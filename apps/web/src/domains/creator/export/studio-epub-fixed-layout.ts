@@ -301,7 +301,7 @@ export function buildFixedLayoutEpubArchive(
   options: EpubFixedLayoutBuildOptions,
 ): EpubFixedLayoutArchiveResult {
   if (options.pages.length === 0) {
-    throw new Error("EPUB으로 내보낼 페이지가 최소 1장 이상 필요합니다.");
+    throw new Error("EPUB으로 내보낼 페이지가 최소 1장 이상 필요해요.");
   }
   const bookTitle = options.title.trim() || "무제 단행본";
   const language = options.language?.trim() || "ko";
@@ -325,7 +325,7 @@ export function buildFixedLayoutEpubArchive(
 
   if (options.coverImage) {
     if (options.coverImage.bytes.byteLength === 0) {
-      throw new Error("표지 이미지 데이터가 비어 있습니다.");
+      throw new Error("표지 이미지 데이터가 비어 있어요.");
     }
     const ext = extensionForMediaType(options.coverImage.mediaType);
     const relPath = `images/cover.${ext}`;
@@ -343,10 +343,10 @@ export function buildFixedLayoutEpubArchive(
     const w = Math.round(page.width);
     const h = Math.round(page.height);
     if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) {
-      throw new Error(`${idx + 1}번째 페이지의 가로·세로 크기가 유효하지 않습니다.`);
+      throw new Error(`${idx + 1}번째 페이지의 가로·세로 크기가 유효하지 않아요.`);
     }
     if (page.imageBytes.byteLength === 0) {
-      throw new Error(`${idx + 1}번째 페이지의 이미지 바이트가 비어 있습니다.`);
+      throw new Error(`${idx + 1}번째 페이지의 이미지 바이트가 비어 있어요.`);
     }
 
     const num = formatThreeDigitIndex(idx + 1);

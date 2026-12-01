@@ -17,7 +17,7 @@ function nextStudioProceduralArtisticBrushRequestSequence(): number {
     >= STUDIO_PROCEDURAL_ARTISTIC_BRUSH_MAX_REQUEST_SEQUENCE
   ) {
     throw new Error(
-      "절차적 브러시 요청 순번 한도에 도달했습니다. 편집기를 다시 열어 주세요.",
+      "절차적 브러시 요청 횟수가 한도에 닿았어요. 편집기를 다시 열어 주세요.",
     );
   }
   studioProceduralArtisticBrushRequestSequence += 1;
@@ -101,7 +101,7 @@ export function StudioProceduralArtisticBrushInspectorSection({
               targetMasterEditMode,
             )
           ) {
-            throw new Error(r3c07StatusText("studio.panelStatus.r3c07.proceduralBrushInspector.layerAddFailed", "절차적 질감 레이어를 현재 문서에 추가하지 못했습니다."));
+            throw new Error(r3c07StatusText("studio.panelStatus.r3c07.proceduralBrushInspector.layerAddFailed", "절차적 질감 레이어를 현재 문서에 추가하지 못했어요."));
           }
           return { message: result.message };
         }}

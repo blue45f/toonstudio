@@ -23,7 +23,7 @@ export function MarketDetailUsageGuide({ kind }: MarketDetailUsageGuideProps) {
             tone: "text-accent",
             title: t("3D 카메라 & 구도 잡기", "3D camera & framing"),
             body: t(
-              "Three.js 뷰포트에서 마우스 회전과 줌으로 하이앵글·로우앵글 투시도를 빠르게 맞출 수 있습니다.",
+              "Three.js 뷰포트에서 마우스 회전과 줌으로 하이앵글·로우앵글 투시도를 빠르게 맞출 수 있어요.",
               "Orbit and zoom in the Three.js viewport to dial in high-angle or low-angle perspective shots.",
             ),
           },
@@ -32,7 +32,7 @@ export function MarketDetailUsageGuide({ kind }: MarketDetailUsageGuideProps) {
             tone: "text-cool",
             title: t("선화(Line) 추출 가이드", "Line extraction tip"),
             body: t(
-              "외곽선 잉크 두께를 1.5~2.0px로 맞추면 일반 G펜 브러시 펜선과 자연스럽게 어울립니다.",
+              "외곽선 잉크 두께를 1.5~2.0px로 맞추면 일반 G펜 브러시 펜선과 자연스럽게 어울려요.",
               "Set outline ink thickness around 1.5–2.0px to blend cleanly with G-pen linework.",
             ),
           },
@@ -53,7 +53,7 @@ export function MarketDetailUsageGuide({ kind }: MarketDetailUsageGuideProps) {
               tone: "text-cool",
               title: t("소점 및 컷 스냅", "Vanishing point & panel snap"),
               body: t(
-                "씬의 소점 가이드를 컷 박스에 맞추어 인물과 배경 사이의 투시 왜곡을 방지합니다.",
+                "씬의 소점 가이드를 컷 박스에 맞추어 인물과 배경 사이의 투시 왜곡을 방지해요.",
                 "Align scene vanishing-point guides to your panel frame to avoid perspective mismatch.",
               ),
             },
@@ -65,7 +65,7 @@ export function MarketDetailUsageGuide({ kind }: MarketDetailUsageGuideProps) {
                 tone: "text-accent",
                 title: t("추천 필압 및 손떨림 보정", "Recommended pressure & stabilization"),
                 body: t(
-                  "선화 작업 시 추천 브러시 크기는 8~14px이며 손떨림 보정 15 내외에서 깔끔한 펜선이 나옵니다.",
+                  "선화 작업 시 추천 브러시 크기는 8~14px이며 손떨림 보정 15 내외에서 깔끔한 펜선이 나와요.",
                   "Use 8–14px brush size with stabilization around 15 for crisp comic lineart.",
                 ),
               },
@@ -74,7 +74,7 @@ export function MarketDetailUsageGuide({ kind }: MarketDetailUsageGuideProps) {
                 tone: "text-cool",
                 title: t("레이어 블렌딩 모드", "Layer blending mode"),
                 body: t(
-                  "음영 채색 시 곱하기(Multiply) 모드에 불투명도 70~80%를 적용하면 자연스러운 입체감을 얻습니다.",
+                  "음영 채색 시 곱하기(Multiply) 모드에 불투명도 70~80%를 적용하면 자연스러운 입체감을 얻어요.",
                   "Apply Multiply blending at 70–80% opacity for smooth cel-shaded depth.",
                 ),
               },
@@ -86,7 +86,7 @@ export function MarketDetailUsageGuide({ kind }: MarketDetailUsageGuideProps) {
                   tone: "text-accent",
                   title: t("배색 황금비율 적용", "60-30-10 color balance"),
                   body: t(
-                    "주조색 60%, 보조색 30%, 강조색 10% 비율로 배색하면 안정된 컷 톤 밸런스가 완성됩니다.",
+                    "주조색 60%, 보조색 30%, 강조색 10% 비율로 배색하면 안정된 컷 톤 밸런스가 완성돼요.",
                     "Balance 60% base, 30% secondary, and 10% accent colors for cohesive panels.",
                   ),
                 },
@@ -95,7 +95,7 @@ export function MarketDetailUsageGuide({ kind }: MarketDetailUsageGuideProps) {
                   tone: "text-cool",
                   title: t("Studio 스와치 등록", "Studio swatch registration"),
                   body: t(
-                    "설치 후 스튜디오 컬러 피커 팔레트 목록에서 스포이드 없이 바로 색상을 선택할 수 있습니다.",
+                    "설치 후 스튜디오 컬러 피커 팔레트 목록에서 스포이드 없이 바로 색상을 선택할 수 있어요.",
                     "Once installed, pick colors directly from the Studio color picker swatch list.",
                   ),
                 },
@@ -106,7 +106,7 @@ export function MarketDetailUsageGuide({ kind }: MarketDetailUsageGuideProps) {
                   tone: "text-accent",
                   title: t("Studio 원터치 핸드오프", "Studio handoff"),
                   body: t(
-                    "스튜디오 작업실로 연결하면 해당 종류의 적용 정책에 맞춰 바로 불러올 수 있습니다.",
+                    "스튜디오 작업실로 연결하면 해당 종류의 적용 정책에 맞춰 바로 불러올 수 있어요.",
                     "Open in Studio to apply according to this package kind's workflow policy.",
                   ),
                 },
@@ -115,7 +115,7 @@ export function MarketDetailUsageGuide({ kind }: MarketDetailUsageGuideProps) {
                   tone: "text-cool",
                   title: t("세로 스크롤 원고 호환", "Vertical scroll manuscript ready"),
                   body: t(
-                    "세로 스크롤 웹툰 컷 규격(720px~1080px 너비)에서 레이어 편집이 용이하도록 구성되어 있습니다.",
+                    "세로 스크롤 웹툰 컷 규격(720px~1080px 너비)에서 레이어 편집이 용이하도록 구성되어 있어요.",
                     "Structured for clean layer editing across standard 720px–1080px vertical webtoon cuts.",
                   ),
                 },

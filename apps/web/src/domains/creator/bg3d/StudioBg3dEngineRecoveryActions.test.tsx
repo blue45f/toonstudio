@@ -43,6 +43,6 @@ describe("explicit blocked-viewport engine recovery", () => {
     const gate = source.slice(start, source.indexOf("<Canvas", start));
     expect(gate).toContain("<StudioBg3dEngineRecoveryActions");
     expect(gate).toContain("onPreferenceChange={engineRuntime.setPreference}");
-    expect(gate).toContain("자동으로 다른 엔진을 실행하지 않습니다");
+    expect(gate).toContain("자동으로 다른 엔진을 실행하지 않아요");
   });
 });

@@ -59,7 +59,7 @@ function errorCopy(code: string, bt: (ko: string, en: string) => string): string
     case "session-not-found":
       return bt("녹음 세션을 찾을 수 없어요. 다시 시작해 주세요.", "The recording session is gone. Please start again.");
     case "project-required":
-      return bt("프로젝트가 정해져 있지 않아 에셋으로 넣을 수 없어요.", "No project is selected, so the take can't be added as an asset.");
+      return bt("프로젝트가 정해져 있지 않아 소재로 넣을 수 없어요.", "No project is selected, so the take can't be added as an asset.");
     case "outside":
       return bt("부스 안에 들어가야 녹음할 수 있어요.", "Step inside the booth to record.");
     case "booking-required":
@@ -130,7 +130,7 @@ function RecordingBoothWorkspace({
       <h2>{bt("녹음부스", "Recording booth")}</h2>
       <p className="space-panel-note">
         {bt(
-          "부스 안에서는 대화 마이크가 자동으로 꺼지고, 녹음은 부스 마이크로 따로 담아요. 녹음한 테이크는 지금 프로젝트 에셋으로 바로 넣을 수 있어요.",
+          "부스 안에서는 대화 마이크가 자동으로 꺼지고, 녹음은 부스 마이크로 따로 담아요. 녹음한 테이크는 지금 프로젝트 소재로 바로 넣을 수 있어요.",
           "Inside the booth your chat mic mutes automatically while the booth mic records separately. Takes can go straight into the current project as assets.",
         )}
       </p>
@@ -202,7 +202,7 @@ function RecordingBoothWorkspace({
       {isGuest ? (
         <p className="space-panel-note">
           {bt(
-            "게스트도 부스를 둘러보고 녹음해 볼 수 있어요. 프로젝트 에셋으로 넣을 때만 로그인이 필요해요.",
+            "게스트도 부스를 둘러보고 녹음해 볼 수 있어요. 프로젝트 소재로 넣을 때만 로그인이 필요해요.",
             "Guests can look around and record. Signing in is only needed to add a take to a project.",
           )}
         </p>
@@ -233,7 +233,7 @@ function RecordingBoothWorkspace({
                 if (window.confirm(bt("이 테이크를 기기에서 지울까요?", "Delete this take from this device?"))) void booth.discardTake(take.id);
               }}>{bt("테이크 삭제", "Delete take")}</button> : null}
               {saveState === "saved" ? (
-                <span>{bt("프로젝트 에셋에 넣었어요", "Added to project assets")}</span>
+                <span>{bt("프로젝트 소재에 넣었어요", "Added to project assets")}</span>
               ) : saveState === "saving" ? (
                 <button type="button" disabled>
                   {bt("저장 중…", "Saving…")}
@@ -247,7 +247,7 @@ function RecordingBoothWorkspace({
                 </>
               ) : (
                 <button type="button" onClick={() => booth.addTakeToProject(take.id)}>
-                  {bt("프로젝트 에셋으로 넣기", "Add to project assets")}
+                  {bt("프로젝트 소재로 넣기", "Add to project assets")}
                 </button>
               )}
             </li>

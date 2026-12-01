@@ -333,7 +333,7 @@ describe("결과 그룹과 카드", () => {
     renderPanel();
     await searchAndWait("비 오는 골목 야경");
     const texts = (await screen.findAllByRole("alert")).map((node) => node.textContent ?? "");
-    expect(texts.some((text) => text.includes("요청이 많습니다. 1분 뒤에 다시 시도하세요."))).toBe(true);
+    expect(texts.some((text) => text.includes("요청이 많아요. 1분 뒤에 다시 시도하세요."))).toBe(true);
     expect(texts.some((text) => text.includes("응답의 형식을 확인하지 못했어요"))).toBe(true);
 
     request.mockReset().mockRejectedValue(new TypeError("offline"));
@@ -545,7 +545,7 @@ describe("행동: 장면 보드 · 스튜디오 · 브리프 · 마켓 · 내 �
     renderPanel();
     await searchAndWait("저작권 걱정 없는 학교 배경");
     const group = screen.getByRole("heading", { name: "마켓 리소스", level: 3 }).closest("section")!;
-    expect(group.textContent).toContain("2D 에셋");
+    expect(group.textContent).toContain("2D 소재");
     expect(group.textContent).toContain("CC0 1.0");
     expect(group.textContent).toContain("#학교");
     expect(within(group).getByRole("link", { name: "마켓에서 찾기 →" }).getAttribute("href")).toContain("/market/browse?");
@@ -678,6 +678,40 @@ describe("AI로 다듬기(선택, 명시적 클릭에서만)", () => {
     fireEvent.click(screen.getByRole("button", { name: "AI로 다듬기" }));
     await waitFor(() => expect(screen.getByText(/규칙 기반 해석을 그대로 두었어요/u)).toBeTruthy());
     expect(screen.queryByRole("alert")).toBeNull();
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it("문장을 바꾸면 이전 요청을 취소하고 최신 응답과 그 원문만 유지한다", async () => {
+    const first = Promise.withResolvers<string | null>();
+    const second = Promise.withResolvers<string | null>();
+    const refineSentence = vi.fn<NonNullable<MaterialSentencePanelProps["refineSentence"]>>()
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise);
+    renderPanel({ refineSentence });
+
+    type("비 내리는 도시");
+    fireEvent.click(screen.getByRole("button", { name: "AI로 다듬기" }));
+    type("햇살이 드는 숲");
+    expect(refineSentence.mock.calls[0]?.[1].aborted).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "AI로 다듬기" }));
+    await act(async () => { second.resolve("햇빛이 비치는 숲길"); });
+    await act(async () => { first.resolve("비 오는 골목 야경"); });
+
+    expect(sentenceInput().value).toBe("햇빛이 비치는 숲길");
+    fireEvent.click(screen.getByRole("button", { name: "원래 문장으로 되돌리기" }));
+    expect(sentenceInput().value).toBe("햇살이 드는 숲");
+    expect(refineSentence).toHaveBeenCalledTimes(2);
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it("다듬은 뒤 다른 예시를 선택하면 이전 원문으로 되돌리는 버튼을 지운다", async () => {
+    renderPanel({ refineSentence: async () => "비 오는 골목 야경" });
+    type("비 내리는 도시");
+    fireEvent.click(screen.getByRole("button", { name: "AI로 다듬기" }));
+    await screen.findByRole("button", { name: "원래 문장으로 되돌리기" });
+    fireEvent.click(screen.getByRole("button", { name: "조선시대 한복 입은 인물 포즈" }));
+    expect(sentenceInput().value).toBe("조선시대 한복 입은 인물 포즈");
+    expect(screen.queryByRole("button", { name: "원래 문장으로 되돌리기" })).toBeNull();
     expect(request).not.toHaveBeenCalled();
   });
 });

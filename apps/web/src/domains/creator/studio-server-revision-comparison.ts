@@ -210,10 +210,10 @@ export function buildStudioServerRevisionComparison(
     })
   );
   if (projectField(targetProject, "format") === "upload") {
-    throw new Error("업로드형 과거 버전은 컷툰 편집기에서 복원할 수 없습니다.");
+    throw new Error("업로드형 과거 버전은 컷툰 편집기에서 복원할 수 없어요.");
   }
   if (projectField(baseProject, "format") === "upload") {
-    throw new Error("현재 서버 작품 형식이 컷툰 편집기와 호환되지 않습니다.");
+    throw new Error("현재 서버 작품 형식이 컷툰 편집기와 호환되지 않아요.");
   }
   const localProject = withCurrentServerMetadata(rawLocalProject, baseProject);
   const localToTarget = diffStudioProjectRevisions(localProject, targetProject);

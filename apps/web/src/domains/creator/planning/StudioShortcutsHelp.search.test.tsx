@@ -47,7 +47,7 @@ describe("StudioShortcutsHelp search and familiar operations", () => {
       target: { value: "존재하지 않는 기능" },
     });
 
-    expect(screen.getByText("찾는 조작이 없습니다")).toBeTruthy();
+    expect(screen.getByText("찾는 조작이 없어요")).toBeTruthy();
     const showAll = screen.getByRole("button", { name: "전체 단축키 보기" });
     expect(showAll.className).toContain("pointer-coarse:min-h-11");
     fireEvent.click(showAll);

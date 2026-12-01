@@ -76,16 +76,16 @@ describe("Studio user manual content", () => {
   it("documents the AI, music and toolchain surfaces without promising automatic results", () => {
     expect(MANUAL_ARTICLES.filter((article) => article.category === "ai-tools").map((article) => article.id))
       .toEqual(["ai-director", "music-ost", "production-tools"]);
-    expect(JSON.stringify(findManualArticle("ai-director"))).toContain("자동으로 반영되지 않습니다");
-    expect(JSON.stringify(findManualArticle("music-ost"))).toContain("자동으로 다시 보내지 않습니다");
-    expect(JSON.stringify(findManualArticle("production-tools"))).toContain("현재 탭에만 저장됩니다");
+    expect(JSON.stringify(findManualArticle("ai-director"))).toContain("자동으로 반영되지 않아요");
+    expect(JSON.stringify(findManualArticle("music-ost"))).toContain("자동으로 다시 보내지 않아요");
+    expect(JSON.stringify(findManualArticle("production-tools"))).toContain("현재 탭에만 저장돼요");
   });
 
   it("includes backup limits and does not promise automatic recovery", () => {
     const recovery = findManualArticle("save-recovery");
     expect(JSON.stringify(recovery)).toContain("이미지 파일만으로는");
     expect(JSON.stringify(recovery)).toContain("사이트 데이터 삭제");
-    expect(JSON.stringify(findManualArticle("troubleshooting"))).toContain("자동으로 실행하지 않습니다");
+    expect(JSON.stringify(findManualArticle("troubleshooting"))).toContain("자동으로 실행하지 않아요");
   });
 
   it("documents the SketchUp import limits and the unit question without promising every file converts", () => {
@@ -99,7 +99,7 @@ describe("Studio user manual content", () => {
     expect(text).toContain(`${STUDIO_BG3D_SKP_CONVERSION_TIMEOUT_MS / 1000}초`);
     expect(text).toContain("모델 크기를 확인해 주세요");
     expect(text).toContain("3D Warehouse");
-    expect(text).toContain("모든 .skp 파일을 변환하지는 못하며");
+    expect(text).toContain("모든 .skp 파일을 변환하지는 못해요");
     expect(text).toContain("Trimble Inc.의 상표");
     expect(searchManual("스케치업")[0]?.id).toBe("background-3d");
     expect(searchManual("skp").map((article) => article.id)).toContain("background-3d");
@@ -117,7 +117,7 @@ describe("Studio user manual content", () => {
     // 연달아 붙이기·키보드·정직한 결과 안내·한계(선택이 크기 없는 요소면 화면 가운데)가 매뉴얼에 있다.
     expect(text).toContain("5초 안에 이어 누르면");
     expect(text).toContain("크기가 없는 요소");
-    expect(text).toContain("편집 중이 아닐 때 Delete는 참을 빼지 않습니다");
+    expect(text).toContain("편집 중이 아닐 때 Delete는 참을 빼지 않아요");
     expect(text).toContain("요청했어요");
     expect(text).toContain("먼저 캔버스를 누르세요");
     expect(searchManual("참 바").map((article) => article.id)).toContain("assets");
@@ -142,11 +142,14 @@ describe("Studio user manual content", () => {
     expect(text).toContain("새로 만드는 VRM에만");
     expect(searchManual("표정 편집").map((article) => article.id)).toContain("character-3d");
     expect(searchManual("흔들림").map((article) => article.id)).toContain("character-3d");
+    expect(text).toContain("흔들림 프리셋을 바꿔도 그대로 남아요");
+    expect(searchManual("충돌 반경").map((article) => article.id)).toContain("character-3d");
+    expect(searchManual("VRM 0.0").map((article) => article.id)).toContain("character-3d");
   });
 
   it("documents shortcut defaults without claiming to read a live user keymap", () => {
     expect(MANUAL_SHORTCUTS).toHaveLength(14);
-    expect(JSON.stringify(findManualArticle("shortcuts"))).toContain("사용자 지정 키맵을 읽거나 변경하지 않습니다");
+    expect(JSON.stringify(findManualArticle("shortcuts"))).toContain("사용자 지정 키맵을 읽거나 변경하지 않아요");
   });
 });
 

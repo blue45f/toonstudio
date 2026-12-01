@@ -22,7 +22,7 @@ describe("artwork study controls", () => {
     expect(container.querySelector("figure")?.style.getPropertyValue("--cf-reveal")).toBe("25%");
     expect(container.querySelector("video")).toBeNull();
     expect(screen.getAllByRole("img")).toHaveLength(1);
-    expect(screen.getByText(/실제 편집 화면이 아닙니다/)).toBeTruthy();
+    expect(screen.getByText(/실제 편집 화면이 아니에요/)).toBeTruthy();
   });
 
   it("allows motion to be paused and resumed, without resetting the comparison", () => {

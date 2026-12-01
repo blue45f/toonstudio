@@ -8,6 +8,7 @@ import {
 } from "./studio-realtime-provider-runtime";
 
 import { withCsrfHeader } from "@/shared/lib/csrf";
+import { runOnlineBackgroundRequest } from "@/shared/lib/online-background-request";
 import { apiPath } from "@/platform/api";
 
 const DEFAULT_TICKET_TIMEOUT_MS = 8_000;
@@ -38,7 +39,7 @@ async function readBoundedResponseBody(response: Response): Promise<string> {
   if (!response.body) {
     const source = await response.text();
     if (responseByteLength(source) > MAX_TICKET_RESPONSE_BYTES) {
-      throw new Error("실시간 입장권 응답이 허용 크기를 초과했습니다.");
+      throw new Error("실시간 입장권 응답이 허용 크기를 넘었어요.");
     }
     return source;
   }
@@ -53,7 +54,7 @@ async function readBoundedResponseBody(response: Response): Promise<string> {
       totalBytes += value.byteLength;
       if (totalBytes > MAX_TICKET_RESPONSE_BYTES) {
         await reader.cancel();
-        throw new Error("실시간 입장권 응답이 허용 크기를 초과했습니다.");
+        throw new Error("실시간 입장권 응답이 허용 크기를 넘었어요.");
       }
       chunks.push(value);
     }
@@ -69,7 +70,7 @@ async function readBoundedResponseBody(response: Response): Promise<string> {
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
-    throw new Error("실시간 입장권 응답을 해석하지 못했습니다.");
+    throw new Error("실시간 입장권 응답을 해석하지 못했어요.");
   }
 }
 
@@ -88,7 +89,7 @@ implements StudioRealtimeTicketIssuer {
   constructor(options: StudioRealtimeHttpTicketIssuerOptions) {
     const endpoint = options.endpoint ?? apiPath("/studio-realtime/tickets");
     if (!endpoint || endpoint.includes("#")) {
-      throw new Error("실시간 입장권 발급 주소가 올바르지 않습니다.");
+      throw new Error("실시간 입장권 발급 주소가 올바르지 않아요.");
     }
     this.endpoint = endpoint;
     this.fetchRequest = options.fetch ?? globalThis.fetch.bind(globalThis);
@@ -112,8 +113,12 @@ implements StudioRealtimeTicketIssuer {
     if (signal.aborted) throw abortError();
     const request = StudioRealtimeTicketRequestSchema.safeParse(unsafeRequest);
     if (!request.success) {
-      throw new Error("실시간 입장권 요청이 올바르지 않습니다.");
+      throw new Error("실시간 입장권 요청이 올바르지 않아요.");
     }
+    return runOnlineBackgroundRequest(() => this.fetchTicket(request.data, signal), signal);
+  }
+
+  private async fetchTicket(request: StudioRealtimeTicketRequest, signal: AbortSignal): Promise<unknown> {
     const controller = new AbortController();
     const abort = () => controller.abort();
     signal.addEventListener("abort", abort, { once: true });
@@ -124,7 +129,7 @@ implements StudioRealtimeTicketIssuer {
         headers: withCsrfHeader({
           "Content-Type": "application/json",
         }),
-        body: JSON.stringify(request.data),
+        body: JSON.stringify(request),
         cache: "no-store",
         credentials: "include",
         redirect: "error",
@@ -135,26 +140,26 @@ implements StudioRealtimeTicketIssuer {
         throw new StudioRealtimeTicketDeniedError();
       }
       if (!response.ok) {
-        throw new Error("실시간 작업실 입장권을 발급받지 못했습니다.");
+        throw new Error("실시간 작업실 입장권을 받지 못했어요.");
       }
       const declaredLength = Number(response.headers.get("Content-Length"));
       if (
         Number.isFinite(declaredLength) &&
         declaredLength > MAX_TICKET_RESPONSE_BYTES
       ) {
-        throw new Error("실시간 입장권 응답이 허용 크기를 초과했습니다.");
+        throw new Error("실시간 입장권 응답이 허용 크기를 넘었어요.");
       }
       const source = await readBoundedResponseBody(response);
       if (
         source.length === 0 ||
         responseByteLength(source) > MAX_TICKET_RESPONSE_BYTES
       ) {
-        throw new Error("실시간 입장권 응답이 올바르지 않습니다.");
+        throw new Error("실시간 입장권 응답이 올바르지 않아요.");
       }
       try {
         return JSON.parse(source) as unknown;
       } catch {
-        throw new Error("실시간 입장권 응답을 해석하지 못했습니다.");
+        throw new Error("실시간 입장권 응답을 해석하지 못했어요.");
       }
     } catch (error) {
       if (controller.signal.aborted) throw abortError();

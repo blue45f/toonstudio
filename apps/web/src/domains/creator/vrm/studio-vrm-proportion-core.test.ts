@@ -211,6 +211,20 @@ describe("플랜 해석 수치", () => {
     expect(resolveStudioVrmProportionMetrics(wide).shoulderSpan).toBeCloseTo(0.09 * 1.4, 12);
   });
 
+  it("어깨 너비는 어깨선을 띄우지 않고 좌우로만 넓힌다", () => {
+    // 쇄골 오프셋에는 세로 성분(기준 골격 0.05)이 있다. 벡터 전체에 배율을 곱하면 어깨를 넓힐
+    // 때 어깨선이 같이 올라간다 — 어깨 본이 없는 생성 리그에서는 위팔 관절이 0.1·키만큼 떴다.
+    const plan = resolveVrmProportionPlan(withProportions({ shoulderWidth: 1.4 }));
+    expect(op(plan, "leftShoulder")?.translateLocal[0]).toBeCloseTo(0.045 * 0.4, 12);
+    expect(op(plan, "leftShoulder")?.translateLocal[1]).toBe(0);
+    expect(op(plan, "leftShoulder")?.translateLocal[2]).toBe(0);
+    expect(op(plan, "rightShoulder")?.translateLocal[1]).toBe(0);
+    // 세로·앞뒤 성분은 전체 키만 따른다.
+    const tall = resolveVrmProportionPlan(withProportions({ shoulderWidth: 1.4, overallHeight: 1.2 }));
+    expect(op(tall, "leftShoulder")?.translateLocal[0]).toBeCloseTo(0.045 * (1.4 * 1.2 - 1), 12);
+    expect(op(tall, "leftShoulder")?.translateLocal[1]).toBeCloseTo(0.05 * 0.2, 12);
+  });
+
   it("손·발 크기는 균등 스케일 연산으로만 표현된다", () => {
     const plan = resolveVrmProportionPlan(withProportions({ handScale: 1.3, footScale: 0.8 }));
     expect(op(plan, "leftHand")?.scale).toBeCloseTo(1.3, 12);
@@ -733,5 +747,37 @@ describe("휴머노이드 유효성 검증", () => {
     expect(targets.map((target) => target.boneName).sort()).toEqual(
       REFERENCE.bones.map((bone) => bone.name).sort()
     );
+  });
+});
+
+describe("체형 둘레(bodyShape)", () => {
+  const shaped = { ...NEUTRAL_STUDIO_VRM_PROPORTIONS, legLength: 1.1, bodyShape: { thighThickness: 0.6, chestDepth: -2, waistWidth: 0 } };
+
+  it("정규화 · 파싱 · 직렬화가 둘레를 지키고 [-1, 1] 로 자른다", () => {
+    const expected = { thighThickness: 0.6, chestDepth: -1 };
+    expect(sanitizeStudioVrmProportions(shaped).bodyShape).toEqual(expected);
+    expect(parseStudioVrmProportions(JSON.stringify(shaped)).bodyShape).toEqual(expected);
+    expect(serializeStudioVrmProportions(shaped).bodyShape).toEqual(expected);
+    // 저장본 왕복.
+    expect(parseStudioVrmProportions(JSON.stringify(serializeStudioVrmProportions(shaped))))
+      .toEqual(sanitizeStudioVrmProportions(shaped));
+  });
+
+  it("중립 둘레는 키를 남기지 않아 중립 비율의 JSON 이 그대로다", () => {
+    const neutralJson = JSON.stringify(sanitizeStudioVrmProportions(NEUTRAL_STUDIO_VRM_PROPORTIONS));
+    for (const bodyShape of [undefined, {}, { thighThickness: 0 }, { hipWidth: "x" }, null]) {
+      const proportions = sanitizeStudioVrmProportions({ ...NEUTRAL_STUDIO_VRM_PROPORTIONS, bodyShape });
+      expect(proportions).not.toHaveProperty("bodyShape");
+      expect(JSON.stringify(proportions)).toBe(neutralJson);
+    }
+    expect(JSON.stringify(sanitizeStudioVrmProportions({ ...NEUTRAL_STUDIO_VRM_PROPORTIONS, bodyShape: { hipWidth: 0.2 } })))
+      .not.toBe(neutralJson);
+  });
+
+  it("관절 플랜 · 타깃은 둘레를 읽지 않는다", () => {
+    const { bodyShape: _bodyShape, ...joints } = shaped;
+    expect(resolveVrmProportionPlan(shaped)).toEqual(resolveVrmProportionPlan(joints));
+    expect(resolveVrmProportionPlan({ ...NEUTRAL_STUDIO_VRM_PROPORTIONS, bodyShape: { thighThickness: 1 } })).toEqual([]);
+    expect(resolveVrmProportionBoneTargets(shaped)).toEqual(resolveVrmProportionBoneTargets(joints));
   });
 });

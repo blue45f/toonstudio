@@ -148,7 +148,7 @@ function draftFromLegacyRecord(record: Record<string, unknown>): CreatorMarketpl
       mode: "update",
       version: text(record.version) || base.release.version,
       previousResourceId: text(record.id) || text(record.resourceId) || undefined,
-      changelog: "마켓 에셋을 Studio에서 수정한 업데이트",
+      changelog: "마켓 소재를 Studio에서 수정한 업데이트",
     },
   });
 }
@@ -171,13 +171,13 @@ function findManifestUrl(record: Record<string, unknown>): string | null {
 
 async function loadRemoteEnvelope(url: string): Promise<Record<string, unknown> | null> {
   const response = await fetch(url, { credentials: "same-origin" });
-  if (!response.ok) throw new Error(marketStatusText("market.status.authoringInstall.manifestLoadFailed", { status: response.status }, "제작 manifest를 불러오지 못했습니다 ({status})."));
+  if (!response.ok) throw new Error(marketStatusText("market.status.authoringInstall.manifestLoadFailed", { status: response.status }, "제작 manifest를 불러오지 못했어요 ({status})."));
   const size = Number(response.headers.get("content-length") ?? 0);
-  if (size > MAX_REMOTE_MANIFEST_BYTES) throw new Error(marketStatusText("market.status.authoringInstall.manifestTooLarge", "제작 manifest가 허용 크기를 초과했습니다."));
+  if (size > MAX_REMOTE_MANIFEST_BYTES) throw new Error(marketStatusText("market.status.authoringInstall.manifestTooLarge", "제작 manifest가 허용 크기를 초과했어요."));
   const contentType = response.headers.get("content-type") ?? "";
   if (!/(json|text)/iu.test(contentType) && !/\.json(?:$|\?)/iu.test(url)) return null;
   const body = await response.text();
-  if (body.length > MAX_REMOTE_MANIFEST_BYTES) throw new Error(marketStatusText("market.status.authoringInstall.manifestTooLarge", "제작 manifest가 허용 크기를 초과했습니다."));
+  if (body.length > MAX_REMOTE_MANIFEST_BYTES) throw new Error(marketStatusText("market.status.authoringInstall.manifestTooLarge", "제작 manifest가 허용 크기를 초과했어요."));
   const parsed: unknown = JSON.parse(body);
   return findAuthoringEnvelope(parsed);
 }
@@ -225,7 +225,7 @@ export function MarketplaceAuthoringInstallAction({
       target.searchParams.set("returnTo", `${window.location.pathname}${window.location.search}`);
       window.location.assign(`${target.pathname}${target.search}`);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : marketStatusText("market.status.authoringInstall.draftCreateFailed", "Studio 업데이트 초안을 만들지 못했습니다."));
+      setError(caught instanceof Error ? caught.message : marketStatusText("market.status.authoringInstall.draftCreateFailed", "Studio 업데이트 초안을 만들지 못했어요."));
       setBusy(false);
     }
   };
@@ -240,8 +240,8 @@ export function MarketplaceAuthoringInstallAction({
           <strong className="text-sm text-fg">제작 원본과 연결</strong>
           <p className="mt-1 text-xs leading-5 text-fg-2">
             {envelope
-              ? "등록 당시 엔진·구성·호환성 manifest를 복구해 새 버전을 만듭니다."
-              : "구형 에셋 메타데이터로 업데이트 초안을 만들고 원본을 다시 연결합니다."}
+              ? "등록 당시 엔진·구성·호환성 manifest를 복구해 새 버전을 만들어요."
+              : "구형 소재 메타데이터로 업데이트 초안을 만들고 원본을 다시 연결해요."}
           </p>
         </div>
         <button

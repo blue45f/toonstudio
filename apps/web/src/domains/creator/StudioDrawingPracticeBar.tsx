@@ -79,7 +79,7 @@ export function StudioDrawingPracticeBar({
       >
         <div className="min-w-0">
           <p className="text-xs font-bold text-fg">{r3c07StatusText("studio.panelStatus.r3c07.drawingPractice.originalNotFound", "따라 그리기 원본을 찾지 못했어요")}</p>
-          <p className="text-[0.7rem] text-fg-3">{r3c07StatusText("studio.panelStatus.r3c07.drawingPractice.originalNotFoundDescription", "내 그림은 그대로 유지됩니다. 같은 원본을 다시 가져오세요.")}</p>
+          <p className="text-[0.7rem] text-fg-3">{r3c07StatusText("studio.panelStatus.r3c07.drawingPractice.originalNotFoundDescription", "내 그림은 그대로 유지돼요. 같은 원본을 다시 가져오세요.")}</p>
         </div>
         <button type="button" className={buttonClass} onClick={onOpenReferencePanel}>
           <Images size={14} aria-hidden /> 레퍼런스 열기

@@ -35,16 +35,17 @@ import {
 import {
   studioInkFallbackPressure,
 } from "./studio-ink-pressure-model";
+import { isStudioBrushBlendMode, type StudioBrushBlendMode } from "./studio-brush-composite-settings";
 import { isStudioStrokePaintModelCompatible } from "./studio-stroke-paint-model";
 
 import type { StudioBrushSymmetrySpec } from "./studio-brush-symmetry";
 import type { DrawEl } from "../studio-element-model";
 import type { StudioInkPressureModel } from "./studio-ink-pressure-model";
 import type { StudioStrokePaintModel } from "./studio-stroke-paint-model";
+import type { StudioCanvasContextLike } from "../canvas/studio-stage-handle-types";
 import type { StudioLiveInkStrokeStyle } from "../live/studio-live-ink-overlay";
-import type Konva from "konva";
 
-export type StudioDraftPreviewCompositeMode = "source-over" | "backdrop-multiply";
+export type StudioDraftPreviewCompositeMode = "source-over" | "backdrop-multiply" | StudioBrushBlendMode;
 
 export interface StudioDraftPreviewCompositeRun {
   readonly elements: readonly DrawEl[];
@@ -91,8 +92,9 @@ export type StudioDraftPreviewActiveLane =
  * it to a mixed run would incorrectly multiply ordinary drafts as well.
  */
 export function resolveStudioDraftPreviewCompositeMode(
-  element: Pick<DrawEl, "brush" | "fill" | "kind" | "mode">,
+  element: Pick<DrawEl, "blendMode" | "brush" | "fill" | "kind" | "mode">,
 ): StudioDraftPreviewCompositeMode {
+  if (element.mode === "pen" && isStudioBrushBlendMode(element.blendMode)) return element.blendMode;
   if (
     element.mode === "pen"
     && (element.kind ?? "freehand") === "freehand"
@@ -114,7 +116,7 @@ function collectStudioDraftPreviewCompositeRuns(
     if (element.mode === "eraser") continue;
     const mode = resolveStudioDraftPreviewCompositeMode(element);
     const previous = runs.at(-1);
-    if (previous?.mode === mode) {
+    if (previous?.mode === mode && !isStudioBrushBlendMode(mode)) {
       previous.elements.push(element);
       continue;
     }
@@ -136,13 +138,14 @@ function collectStudioDraftPreviewCompositeRuns(
  * third full-DPR Konva Layer, so it is also a hard flush boundary.
  */
 export function planStudioDraftPreviewBackdropBoundary(input: {
-  readonly incoming: Pick<DrawEl, "brush" | "fill" | "kind" | "mode">;
+  readonly incoming: Pick<DrawEl, "blendMode" | "brush" | "fill" | "kind" | "mode">;
   readonly pending: readonly DrawEl[];
   readonly hasRetainedDomBackdrop: boolean;
   /** Pending FIFO already lives on the native overlay that will also own this gesture. */
   readonly overlayOwnsPendingAndIncoming?: boolean;
 }): StudioDraftPreviewBackdropBoundaryPlan {
-  if (input.overlayOwnsPendingAndIncoming) {
+  const explicitBlend = isStudioBrushBlendMode(input.incoming.blendMode);
+  if (input.overlayOwnsPendingAndIncoming && !explicitBlend) {
     return { action: "continue", reason: "overlay-owned-fifo" };
   }
   // A destination-out preview must share the retained main canvas with every pixel it can erase.
@@ -152,12 +155,12 @@ export function planStudioDraftPreviewBackdropBoundary(input: {
     return { action: "flush", reason: "eraser-backdrop" };
   }
   const incomingMode = resolveStudioDraftPreviewCompositeMode(input.incoming);
-  if (incomingMode === "backdrop-multiply" && input.hasRetainedDomBackdrop) {
+  if (incomingMode !== "source-over" && input.hasRetainedDomBackdrop) {
     return { action: "flush", reason: "retained-dom-backdrop" };
   }
   const pendingRuns = collectStudioDraftPreviewCompositeRuns(input.pending);
   const projectedRunCount = pendingRuns.length + (
-    pendingRuns.at(-1)?.mode === incomingMode ? 0 : 1
+    pendingRuns.at(-1)?.mode === incomingMode && !explicitBlend ? 0 : 1
   );
   if (projectedRunCount > STUDIO_DRAFT_PREVIEW_MAX_SETTLED_COMPOSITE_LAYERS) {
     return { action: "flush", reason: "third-blend-run" };
@@ -214,6 +217,7 @@ export function resolveStudioDraftPreviewActiveLane(
   active: DrawEl | null,
 ): StudioDraftPreviewActiveLane {
   if (!active || active.mode === "eraser") return null;
+  if (isStudioBrushBlendMode(active.blendMode)) return "normal";
   if (
     active.mode === "pen"
     && resolveStudioCapturedBrushDynamicsPresetId(active) !== null
@@ -381,7 +385,7 @@ export function getSymmetricPoints(
  * 그려 미리보기와 커밋 픽셀이 일치한다.
  */
 export function drawFreehandPenSegments(
-  context: Konva.Context,
+  context: StudioCanvasContextLike,
   smoothed: number[],
   sampledPressures: readonly number[] | null,
   strokeColor: string,
@@ -390,7 +394,7 @@ export function drawFreehandPenSegments(
 ): void {
   if (smoothed.length < 4) return;
   if (composite && composite !== "source-over") {
-    if (typeof (context as { setAttr?: unknown }).setAttr === "function") {
+    if (typeof context.setAttr === "function") {
       context.setAttr("globalCompositeOperation", composite);
     }
     context.globalCompositeOperation = composite;
@@ -435,7 +439,7 @@ export function drawFreehandPenSegments(
 
 /** Canonical new-stroke rasterizer shared with the Canvas live overlay and retained WebGPU path. */
 export function drawStudioCausalInkDabs(
-  context: Konva.Context,
+  context: StudioCanvasContextLike,
   points: readonly number[],
   pressures: readonly number[] | undefined,
   strokeColor: string,
@@ -457,11 +461,11 @@ export function drawStudioCausalInkDabs(
 
 /** Draws the already-resolved contract without reapplying alias or pressure transformations. */
 export function drawStudioCausalInkContract(
-  context: Konva.Context,
+  context: StudioCanvasContextLike,
   contract: StudioCausalInkDrawContract
 ): void {
   if (contract.composite && contract.composite !== "source-over") {
-    if (typeof (context as { setAttr?: unknown }).setAttr === "function") {
+    if (typeof context.setAttr === "function") {
       context.setAttr("globalCompositeOperation", contract.composite);
     }
     context.globalCompositeOperation = contract.composite;
@@ -488,6 +492,7 @@ export function drawStudioCausalInkContract(
 export function isDirectLiveDraftEl(el: DrawEl): boolean {
   if ((el.kind ?? "freehand") !== "freehand") return false;
   if (el.mode === "eraser") return true;
+  if (isStudioBrushBlendMode(el.blendMode)) return false;
   if (isStudioPixelPencilRenderMode(el.brush)) return true;
   const family = resolveStudioBrushRenderFamily(el.brush ?? "pen");
   if (family !== "pen" && family !== "marker") return false;
@@ -510,7 +515,7 @@ export function isDirectLiveStampDraftEl(el: DrawEl): boolean {
 }
 
 /** 다이렉트 라이브 초안을 임페러티브로 그린다 — React 렌더 없이 Konva batchDraw 로만 갱신. */
-export function drawLiveFreehandDraftToContext(context: Konva.Context, el: DrawEl): void {
+export function drawLiveFreehandDraftToContext(context: StudioCanvasContextLike, el: DrawEl): void {
   const isEraser = el.mode === "eraser";
   const contract = resolveStudioCausalInkDrawContract(el);
   const strokeColor = contract.strokeColor;

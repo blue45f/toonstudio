@@ -38,7 +38,7 @@ export class MemoryStorage implements StudioOfflineBranchStorage {
     if (this.beforeSave) await this.beforeSave(bytes);
     if (this.failNextSave) {
       this.failNextSave = false;
-      throw new Error("기기 저장에 실패했습니다.");
+      throw new Error("기기 저장에 실패했어요.");
     }
     this.documents.set(this.key(scope, workId), Uint8Array.from(bytes));
   }
@@ -73,7 +73,7 @@ export class InlineWorker implements StudioOfflineBranchWorkerPort {
     input: CreateStudioOfflineBranchInput,
     bytes: Uint8Array | null,
   ): Promise<StudioOfflineBranchSnapshot> {
-    if (this.failOpen) throw new Error("Worker 복구에 실패했습니다.");
+    if (this.failOpen) throw new Error("Worker 복구에 실패했어요.");
     this.engine?.close();
     this.engine = bytes
       ? StudioOfflineBranchAutomergeEngine.load(bytes, input)

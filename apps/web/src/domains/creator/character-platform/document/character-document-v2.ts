@@ -327,7 +327,7 @@ export function parseCharacterDocumentV2(value: unknown): CharacterDocumentV2 {
   if (!isCharacterDocumentV2(value)) {
     throw new CharacterDocumentValidationError(
       "CHARACTER_DOCUMENT_INVALID",
-      "캐릭터 문서 형식이 올바르지 않습니다.",
+      "캐릭터 문서 형식이 올바르지 않아요.",
     );
   }
   return value;

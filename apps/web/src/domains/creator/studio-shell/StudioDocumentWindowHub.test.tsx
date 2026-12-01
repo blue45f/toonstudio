@@ -160,7 +160,7 @@ describe("StudioDocumentWindowHub", () => {
     expect(writeText.mock.calls[0]?.[0]).toContain(
       "/studio/p/project-1/d/document-1?focus=cut%3A2&language=ko&room=team-a&version=v3&workspace=draw",
     );
-    expect(screen.getByRole("status").textContent).toContain("링크를 복사했습니다");
+    expect(screen.getByRole("status").textContent).toContain("링크를 복사했어요");
   });
 
   it("opens production presets as positioned companion windows", () => {
@@ -223,7 +223,7 @@ describe("StudioDocumentWindowHub", () => {
     fireEvent.click(screen.getByRole("button", { name: "1 창 · 작업공간·창 메뉴" }));
 
     expect(screen.getByRole("status").textContent).toContain(
-      "브라우저가 새 창을 차단했습니다",
+      "브라우저가 새 창을 차단했어요",
     );
   });
 

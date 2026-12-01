@@ -81,7 +81,7 @@ export function useStudioHybridDccUvAtlas({ workspace, workspaceDocumentId, enab
     if (own) releaseAtlasJob(own);
     return own;
   }, []);
-  const changedScopeMessage = useEffectEvent(() => bt("문서·계정·선택이 바뀌어 자동 UV 작업을 취소했습니다.", "Automatic UVs were cancelled because the document, account or selection changed."));
+  const changedScopeMessage = useEffectEvent(() => bt("문서, 계정, 선택이 바뀌어 자동 UV 작업을 취소했어요.", "Automatic UVs were cancelled because the document, account or selection changed."));
   useLayoutEffect(() => {
     live.current = true;
     const own = invalidate();
@@ -98,11 +98,11 @@ export function useStudioHybridDccUvAtlas({ workspace, workspaceDocumentId, enab
     const own = job.current;
     if (!editingDisabled || !own || own.publishing) return;
     invalidate(); setPhase("idle"); setProgress(null); setStage("");
-    setNotice(bt("다른 편집이 시작되어 자동 UV 작업을 취소했습니다.", "Automatic UVs were cancelled because another edit started."));
+    setNotice(bt("다른 편집이 시작되어 자동 UV 작업을 취소했어요.", "Automatic UVs were cancelled because another edit started."));
   }, [editingDisabled, bt, invalidate]);
   useEffect(() => () => { live.current = false; invalidate(); }, [invalidate]);
 
-  const unavailable = !run ? bt("이 화면에서는 자동 UV를 적용할 수 없습니다.", "Automatic UVs cannot be applied in this view.")
+  const unavailable = !run ? bt("이 화면에서는 자동 UV를 적용할 수 없어요.", "Automatic UVs cannot be applied in this view.")
     : !workspace.activeAssetId || !workspace.session.state.geometry.records[workspace.activeAssetId]
       ? bt("UV를 펼칠 오브젝트를 선택하세요.", "Select an object to unwrap.")
       : blocked ? bt("다른 UV 또는 메시 미리보기를 적용하거나 취소한 뒤 사용하세요.", "Apply or cancel the other UV or mesh preview first.") : null;
@@ -114,15 +114,15 @@ export function useStudioHybridDccUvAtlas({ workspace, workspaceDocumentId, enab
     && getAuthSessionRevision() === revision && getAuthUserId() === actor;
   const providerFailure = (reason: StudioXAtlasUvFailureReason) => {
     if (reason === "budget-exceeded" || reason === "time-budget-exceeded" || reason === "progress-budget-exceeded") {
-      return bt("선택한 모델의 자동 UV 계산이 현재 지원 범위를 넘어서 중단됐습니다. 원본은 변경하지 않았습니다.", "Automatic UV calculation exceeded the currently supported limits. The source is unchanged.");
+      return bt("선택한 모델의 자동 UV 계산이 현재 지원 범위를 넘어서 중단됐어요. 원본은 변경하지 않았어요.", "Automatic UV calculation exceeded the currently supported limits. The source is unchanged.");
     }
     if (reason === "worker-unavailable" || reason === "provider-unavailable") {
-      return bt("이 브라우저 환경에서 자동 UV 계산을 시작할 수 없습니다. 브라우저와 연결 상태를 확인한 뒤 다시 시도하세요.", "Automatic UV calculation could not start in this browser environment. Check the browser and connection, then try again.");
+      return bt("이 브라우저 환경에서 자동 UV 계산을 시작할 수 없어요. 브라우저와 연결 상태를 확인한 뒤 다시 시도하세요.", "Automatic UV calculation could not start in this browser environment. Check the browser and connection, then try again.");
     }
     if (reason === "invalid-provider-output" || reason === "cleanup-failure") {
-      return bt("자동 UV 결과를 검증하지 못해 적용하지 않았습니다. 원본과 편집 이력은 그대로입니다.", "The automatic UV result could not be validated and was not applied. The source and edit history are unchanged.");
+      return bt("자동 UV 결과를 검증하지 못해 적용하지 않았어요. 원본과 편집 이력은 그대로예요.", "The automatic UV result could not be validated and was not applied. The source and edit history are unchanged.");
     }
-    return bt("자동 UV 계산에 실패했습니다. 원본은 그대로이므로 다시 시도할 수 있습니다.", "Automatic UV calculation failed. The source is unchanged and you can try again.");
+    return bt("자동 UV 계산에 실패했어요. 원본은 그대로이므로 다시 시도할 수 있어요.", "Automatic UV calculation failed. The source is unchanged and you can try again.");
   };
 
   const start = async () => {
@@ -149,7 +149,7 @@ export function useStudioHybridDccUvAtlas({ workspace, workspaceDocumentId, enab
       }
       const sourceRecord = workspace.activeAssetId ? workspace.session.state.geometry.records[workspace.activeAssetId] : undefined;
       if (sourceRecord && sourceRecord.mesh.vertices.length > limits.maxVerticesPerMesh) {
-        throw new Error(formatI18nTemplate(bt("선택한 모델의 정점 수가 현재 자동 UV 지원 범위인 {count}개를 넘습니다. 원본은 변경하지 않았습니다.", "The selected model exceeds the current automatic UV limit of {count} vertices. The source is unchanged."), { count: limits.maxVerticesPerMesh }));
+        throw new Error(formatI18nTemplate(bt("선택한 모델의 정점 수가 현재 자동 UV 지원 범위인 {count}개를 넘어요. 원본은 변경하지 않았어요.", "The selected model exceeds the current automatic UV limit of {count} vertices. The source is unchanged."), { count: limits.maxVerticesPerMesh }));
       }
       const snapshot = prepareStudioHybridDccUvAtlas(workspace);
       const client = clientModule.createStudioXAtlasUvWorkerClient({ requestEpoch: own.id, documentEpoch: own.id });
@@ -171,29 +171,29 @@ export function useStudioHybridDccUvAtlas({ workspace, workspaceDocumentId, enab
       if (!current(own)) return;
       if (!result.ok) {
         if (result.reason === "cancelled") {
-          setNotice(bt("자동 UV 작업이 취소됐습니다. 원본과 편집 이력은 그대로입니다.", "Automatic UVs were cancelled. The source and edit history are unchanged.")); return;
+          setNotice(bt("자동 UV 작업이 취소됐어요. 원본과 편집 이력은 그대로예요.", "Automatic UVs were cancelled. The source and edit history are unchanged.")); return;
         }
         throw new Error(providerFailure(result.reason));
       }
       const next = workspaceApplyUvAtlas(workspace, snapshot, result.artifact, STUDIO_UV_ATLAS_CANONICAL_BASIS);
       client.dispose(); own.client = null;
-      if (next === workspace) { setNotice(bt("UV에 바뀐 값이 없습니다.", "The UVs are unchanged.")); return; }
+      if (next === workspace) { setNotice(bt("UV에 바뀐 값이 없어요.", "The UVs are unchanged.")); return; }
       own.publishing = true; setPhase("publishing"); setProgress(null); setStage(bt("자동 UV 적용 중", "Applying automatic UVs"));
       const publish = latest.current.run;
-      if (!publish) throw new Error(bt("자동 UV 적용 화면이 닫혔습니다.", "The automatic UV editing view was closed."));
+      if (!publish) throw new Error(bt("자동 UV 적용 화면이 닫혔어요.", "The automatic UV editing view was closed."));
       await publish(bt("자동 UV 펼치기", "Automatic UV unwrap"), (currentWorkspace, selection) => {
-        if (!current(own) || currentWorkspace !== workspace) throw new DOMException("자동 UV 원본이 바뀌었습니다.", "AbortError");
+        if (!current(own) || currentWorkspace !== workspace) throw new DOMException("자동 UV 원본이 바뀌었어요.", "AbortError");
         assertStudioHybridDccUvAtlasSnapshot(currentWorkspace, snapshot);
         return { workspace: next, selection };
       }, () => current(own), () => {
         if (!current(own)) return;
         own.committed = true;
         acknowledged.current = { owner, stateHash: next.session.state.stateHash };
-        setNotice(bt("자동 UV를 적용했습니다. 되돌리기 한 번으로 복원할 수 있습니다.", "Automatic UVs applied. One undo step restores them."));
+        setNotice(bt("자동 UV를 적용했어요. 되돌리기 한 번으로 복원할 수 있어요.", "Automatic UVs applied. One undo step restores them."));
       });
-      if (current(own) && !own.committed) setError(bt("UV 적용을 확인하지 못했습니다. 작업 기록을 확인하세요.", "The UV edit could not be confirmed. Check the activity log."));
+      if (current(own) && !own.committed) setError(bt("UV 적용을 확인하지 못했어요. 작업 기록을 확인하세요.", "The UV edit could not be confirmed. Check the activity log."));
     } catch (cause) {
-      if (current(own)) setError(cause instanceof Error ? cause.message : bt("자동 UV 작업에 실패했습니다.", "Automatic UV generation failed."));
+      if (current(own)) setError(cause instanceof Error ? cause.message : bt("자동 UV 작업에 실패했어요.", "Automatic UV generation failed."));
     } finally {
       releaseAtlasJob(own);
       if (job.current === own && live.current) { job.current = null; setPhase("idle"); setProgress(null); setStage(""); }
@@ -205,7 +205,7 @@ export function useStudioHybridDccUvAtlas({ workspace, workspaceDocumentId, enab
     cancel: () => {
       if (!job.current) return;
       invalidate(); setPhase("idle"); setProgress(null); setStage(""); setError("");
-      setNotice(bt("자동 UV 작업을 취소했습니다. 원본과 편집 이력은 그대로입니다.", "Automatic UVs cancelled. The source and edit history are unchanged."));
+      setNotice(bt("자동 UV 작업을 취소했어요. 원본과 편집 이력은 그대로예요.", "Automatic UVs cancelled. The source and edit history are unchanged."));
     },
     setResolution: (value) => { if (!job.current && !editingDisabled) { setResolution(value); setError(""); } },
     setPadding: (value) => { if (!job.current && !editingDisabled) { setPadding(value); setError(""); } },

@@ -136,7 +136,7 @@ export function FortuneResultPanel({
             </p>
             {/* 오늘의 운세 요약 음성 낭독 */}
             <FortuneVoiceNarration
-              text={`오늘의 운세 ${fortuneResult.today.score}점. ${fortuneResult.today.score >= 90 ? "최고의 하루입니다." : fortuneResult.today.score >= 80 ? "맑고 평온한 하루입니다." : "무난하고 조심스러운 하루입니다."} 행운의 컬러는 ${fortuneResult.today.color}, 행운의 방향은 ${fortuneResult.today.direction}, 행운의 시간대는 ${fortuneResult.today.time}, 행운의 숫자는 ${fortuneResult.today.luckyNumber}입니다.`}
+              text={`오늘의 운세 ${fortuneResult.today.score}점. ${fortuneResult.today.score >= 90 ? "최고의 하루예요." : fortuneResult.today.score >= 80 ? "맑고 평온한 하루예요." : "무난하고 조심스러운 하루예요."} 행운의 컬러는 ${fortuneResult.today.color}, 행운의 방향은 ${fortuneResult.today.direction}, 행운의 시간대는 ${fortuneResult.today.time}, 행운의 숫자는 ${fortuneResult.today.luckyNumber}번이에요.`}
               characterId={selectedChar?.id}
               className="mt-3 rounded-lg border border-line px-3 py-1.5 text-[11px] font-bold text-fg-2 hover:text-fg"
             />
@@ -148,7 +148,7 @@ export function FortuneResultPanel({
               { label: tx("행운의 컬러"), value: fortuneResult.today.color, desc: tx("의상이나 소품으로 챙겨보세요") },
               { label: tx("행운의 방향"), value: fortuneResult.today.direction, desc: tx("이 방향으로 이동해 보세요") },
               { label: tx("행운의 시간대"), value: fortuneResult.today.time, desc: tx("가장 좋은 일이 생길 타이밍") },
-              { label: tx("행운의 숫자"), value: fortuneResult.today.luckyNumber, desc: tx("오늘 당신의 수호 숫자") },
+              { label: tx("행운의 숫자"), value: fortuneResult.today.luckyNumber, desc: tx("오늘 나를 지켜 줄 숫자") },
             ].map((item, idx) => (
               <div key={idx} className="p-3 border border-line/45 bg-card/20 rounded-xl flex flex-col">
                 <span className="text-[10px] font-bold text-accent uppercase tracking-wider">{item.label}</span>
@@ -273,7 +273,7 @@ export function FortuneResultPanel({
           <div className="space-y-2">
             <span className="text-[10px] font-bold text-warn/60 uppercase tracking-wider block">{tx("독서 처방 가이드")}</span>
             <p className="text-xs leading-relaxed text-fg-3 italic">
-              * 아래 추천된 책(웹툰)을 하루 1회, 3화 이상 읽으며 마음에 평온을 부어넣으세요. 부작용으로 몰입 과다에 따른 수면 부족이 생길 수 있으니 주의 바랍니다.
+              * 아래 추천한 책(웹툰)을 하루 한 번, 3화 이상 읽으며 마음에 평온을 채우세요. 너무 몰입하면 잠이 모자랄 수 있으니 조심하세요.
             </p>
           </div>
         </div>
@@ -288,7 +288,7 @@ export function FortuneResultPanel({
             <div className="flex flex-col gap-1 text-center md:text-left">
               <span className="text-[10px] font-bold text-accent uppercase tracking-wider">COMPATIBILITY MATCH</span>
               <h4 className="text-lg font-bold text-fg">웹툰 주인공 같은 두 사람의 만남</h4>
-              <p className="text-xs text-fg-3">오행의 상생 흐름과 상성 결합도를 분석한 결과입니다.</p>
+              <p className="text-xs text-fg-3">오행의 상생 흐름과 상성 결합도를 분석한 결과예요.</p>
             </div>
             <div className="flex items-center gap-3.5 bg-card px-5 py-3.5 rounded-xl border border-line/40">
               <div className="text-right">
@@ -443,8 +443,8 @@ export function FortuneResultPanel({
               </h4>
             </div>
             <p className="text-sm leading-relaxed text-fg-3">
-              오늘 당신이 드로우한 <strong>{fortuneResult.card.name}</strong> 카드는 {fortuneResult.card.type === "upright" ? "순리적인 출발과 원활한 조화" : "통제하기 어려운 과잉 혹은 억압 상태"}를 상징합니다.
-              이 기운에 매핑되는 캐릭터 조언을 곱씹으며 오늘 하루 조심스러운 균형을 잡아보시길 바랍니다.
+              오늘 뽑은 <strong>{fortuneResult.card.name}</strong> 카드는 {fortuneResult.card.type === "upright" ? "순리적인 출발과 원활한 조화" : "통제하기 어려운 과잉 혹은 억압 상태"}를 상징해요.
+              이 기운에 맞는 캐릭터의 조언을 떠올리며 오늘 하루 균형을 잘 잡아 보세요.
             </p>
           </div>
         </div>
@@ -528,7 +528,7 @@ export function FortuneResultPanel({
             <p className="mb-4 flex items-center gap-1.5 text-[11px] text-fg-3">
               <Volume2 className="h-3.5 w-3.5" />
               {selectedChar.id === "ara" || selectedChar.id === "leona"
-                ? "유나 보이스로 낭독됩니다."
+                ? "유나 보이스로 낭독돼요."
                 : "이 캐릭터는 아직 음성이 없어 자막으로 재생돼요. (아라·레오나는 음성 지원)"}
             </p>
           )}

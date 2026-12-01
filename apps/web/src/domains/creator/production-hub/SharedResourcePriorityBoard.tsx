@@ -68,7 +68,7 @@ export function SharedResourcePriorityBoard({
       if (!active) return;
       if (!list) {
         setBoard(null);
-        setError(bt("작품 목록을 불러오지 못했습니다.", "Couldn't load your projects."));
+        setError(bt("작품 목록을 불러오지 못했어요.", "Couldn't load your projects."));
         return;
       }
       const records = await Promise.all(
@@ -80,7 +80,7 @@ export function SharedResourcePriorityBoard({
         .map((item) => item.aggregate);
       if (aggregates.length === 0 && list.projects.length > 0) {
         setBoard(null);
-        setError(bt("공유 자원 현황을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.", "Couldn't load shared resources. Please try again shortly."));
+        setError(bt("공유 자원 현황을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.", "Couldn't load shared resources. Please try again shortly."));
         return;
       }
       setBoard(buildBoard(aggregates));
@@ -93,7 +93,7 @@ export function SharedResourcePriorityBoard({
   }, [bt, refresh]);
 
   if (loading) {
-    return <p role="status">{bt("공유 자원 현황을 모으는 중입니다.", "Gathering shared resources…")}</p>;
+    return <p role="status">{bt("공유 자원 현황을 모으는 중이에요.", "Gathering shared resources…")}</p>;
   }
   if (error) {
     return (
@@ -109,7 +109,7 @@ export function SharedResourcePriorityBoard({
     return (
       <p className="text-sm leading-6 text-fg-2">
         {bt(
-          "아직 집계할 열린 작업이나 에셋 요구가 없습니다. 작품에서 담당자·마감·견적을 넣고 에셋 요구를 등록하면 공유 풀 부하와 우선순위가 여기에 모입니다.",
+          "아직 집계할 열린 작업이나 소재 요구가 없어요. 작품에서 담당자, 마감, 견적을 넣고 소재 요구를 등록하면 공유 풀 부하와 우선순위가 여기에 모여요.",
           "No open work or asset needs to roll up yet. Assign owners, due dates, and estimates on the project screen and shared pool load and priority will gather here.",
         )}
       </p>
@@ -124,7 +124,7 @@ export function SharedResourcePriorityBoard({
     <div>
       <p className="text-sm leading-6 text-fg-2">
         {bt(
-          `앞으로 14일 창 기준 · 열린 작업 ${board.queue.length}건 · 라이선스 차단 에셋 ${board.blockedAssetCount}건 · 배분 제안 ${board.suggestions.length}건`,
+          `앞으로 14일 창 기준 · 열린 작업 ${board.queue.length}건 · 라이선스 차단 소재 ${board.blockedAssetCount}건 · 배분 제안 ${board.suggestions.length}건`,
           `Next-14-days window · ${board.queue.length} open tasks · ${board.blockedAssetCount} license-blocked assets · ${board.suggestions.length} allocation suggestions`,
         )}
         {board.unknownEstimateCount > 0 &&
@@ -226,7 +226,7 @@ export function SharedResourcePriorityBoard({
                   <br />
                   <span className="text-xs text-bad">
                     {bt(
-                      "라이선스가 차단된 에셋이 필요해 배분을 멈췄습니다. 권리부터 확인하세요.",
+                      "라이선스가 차단된 소재가 필요해 배분을 멈췄어요. 권리부터 확인하세요.",
                       "Needs a license-blocked asset — allocation is paused until the rights are sorted.",
                     )}
                   </span>
@@ -238,7 +238,7 @@ export function SharedResourcePriorityBoard({
       </ol>
       <p className="mt-2 text-xs leading-6 text-fg-3">
         {bt(
-          "점수 규칙: 마감 지남 40 · 48시간 이내 30 · 7일 이내 15 · 후반 공정 최대 15 · 긴급 지정 20 · 기다리는 후행 작업 건당 5(최대 15) · 막힌 작업 10. 70점부터 P0입니다.",
+          "점수 규칙: 마감 지남 40 · 48시간 이내 30 · 7일 이내 15 · 후반 공정 최대 15 · 긴급 지정 20 · 기다리는 후행 작업 건당 5(최대 15) · 막힌 작업 10. 70점부터 P0이에요.",
           "Scoring: overdue 40 · due in 48h 30 · due in 7 days 15 · late stage up to 15 · urgent 20 · waiting downstream 5 each (max 15) · blocked 10. P0 starts at 70.",
         )}
       </p>
@@ -261,18 +261,18 @@ export function SharedResourcePriorityBoard({
           </ul>
           <p className="mt-2 text-xs leading-6 text-fg-3">
             {bt(
-              "제안은 초안입니다. 실제 배분은 작품 화면에서 확정하세요. 라이선스가 차단된 에셋이 필요한 작업은 제안에서 제외했습니다.",
+              "제안은 초안이에요. 실제 배분은 작품 화면에서 확정하세요. 라이선스가 차단된 소재가 필요한 작업은 제안에서 제외했어요.",
               "Suggestions are drafts — confirm on the project screen. Tasks needing license-blocked assets are excluded.",
             )}
           </p>
         </>
       )}
 
-      <h3 className="mt-4 text-sm font-bold">{bt("에셋 라이선스 자동 검사", "Asset license checks")}</h3>
+      <h3 className="mt-4 text-sm font-bold">{bt("소재 라이선스 자동 검사", "Asset license checks")}</h3>
       {problemAssets.length === 0 ? (
         <p className="mt-2 text-sm leading-6 text-fg-2">
           {bt(
-            `검사한 에셋 ${board.assetChecks.length}건 모두 배분 가능합니다.`,
+            `검사한 소재 ${board.assetChecks.length}건 모두 배분 가능해요.`,
             `All ${board.assetChecks.length} checked assets are clear to allocate.`,
           )}
         </p>
@@ -299,12 +299,12 @@ export function SharedResourcePriorityBoard({
       )}
       {clearAssetCount > 0 && problemAssets.length > 0 && (
         <p className="mt-2 text-xs leading-6 text-fg-3">
-          {bt(`문제없는 에셋 ${clearAssetCount}건은 목록에서 접었습니다.`, `${clearAssetCount} clear asset(s) are folded out of this list.`)}
+          {bt(`문제없는 소재 ${clearAssetCount}건은 목록에서 접었어요.`, `${clearAssetCount} clear asset(s) are folded out of this list.`)}
         </p>
       )}
       <p className="mt-2 text-xs leading-6 text-fg-3">
         {bt(
-          "검사는 사용·배분 시점에 자동으로 돕니다. 라이선스 메타데이터가 없는 에셋, 권리 미확인, 비상업 라이선스의 상업 사용, 재배포 금지 에셋의 공유, 허용되지 않은 작품·용도, 만료는 차단하고, 만료 임박·출처표기 의무는 경고합니다.",
+          "검사는 사용·배분 시점에 자동으로 돌아요. 라이선스 메타데이터가 없는 소재, 권리 미확인, 비상업 라이선스의 상업 사용, 재배포 금지 소재의 공유, 허용되지 않은 작품·용도, 만료는 차단하고, 만료 임박·출처표기 의무는 경고해요.",
           "Checks run automatically at use and allocation time. Missing metadata, unconfirmed rights, noncommercial licenses in commercial work, sharing redistribution-forbidden assets, unlicensed projects or uses, and expiry block allocation; upcoming expiry and attribution duties warn.",
         )}
       </p>

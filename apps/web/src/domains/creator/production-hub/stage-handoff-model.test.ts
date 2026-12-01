@@ -324,7 +324,7 @@ describe("frozen reference attachment", () => {
     const section = result.sections.find((entry) => entry.kind === "frozenReferences");
     expect(section?.title).toEqual({ ko: "동결 기준본", en: "Frozen references" });
     expect(section?.lines).toEqual([
-      "해온 — 동결 기준본 1판 · 표정 asset-expression-1 · 포즈 asset-pose-1",
+      "해온: 동결 기준본 1판 · 표정 asset-expression-1 · 포즈 asset-pose-1",
     ]);
     expect(result.missing).not.toContain("frozenReferences");
   });
@@ -372,7 +372,7 @@ describe("frozen reference attachment", () => {
     });
     const section = result.sections.find((entry) => entry.kind === "frozenReferences");
     expect(section?.lines).toEqual([
-      "해온 — 동결 기준본 1판 · 표정 asset-expression-1 · 기타 기준 1개 · 빠진 기준본: 포즈 기준본",
+      "해온: 동결 기준본 1판 · 표정 asset-expression-1 · 기타 기준 1개 · 빠진 기준본: 포즈 기준본",
     ]);
     expect(result.frozenReferences[0]?.missingLabels).toEqual([
       { ko: "포즈 기준본", en: "pose reference" },

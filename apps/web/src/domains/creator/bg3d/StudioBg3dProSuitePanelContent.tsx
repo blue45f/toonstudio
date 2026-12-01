@@ -40,12 +40,12 @@ export function StudioBg3dProSuitePanel({
   const locked = disabled || (runtime?.disabled ?? true);
   const modelerUnavailableReason = !onOpenPrecisionModeler
     ? t(
-        "문서 편집기에서 3D 장면을 열면 정밀 3D 모델링으로 이동할 수 있습니다.",
+        "문서 편집기에서 3D 장면을 열면 정밀 3D 모델링으로 이동할 수 있어요.",
         "Open a 3D scene from the document editor to go to precision 3D modeling.",
       )
     : locked
       ? t(
-          "현재 3D 장면이 잠겨 있거나 준비 중입니다.",
+          "현재 3D 장면이 잠겨 있거나 준비 중이에요.",
           "The 3D scene is currently locked or initializing.",
         )
       : undefined;
@@ -59,9 +59,9 @@ export function StudioBg3dProSuitePanel({
     <div className="space-y-3 p-3 text-fg break-keep" data-bg3d-production-workbench="true">
       <div>
         <h2 className="text-sm font-semibold">웹툰 컷 제작</h2>
-        <p className="mt-1 text-xs leading-relaxed text-fg-2">구도를 잡고, 여러 컷으로 저장한 뒤, 레이어가 나뉜 원고로 출력합니다.</p>
+        <p className="mt-1 text-xs leading-relaxed text-fg-2">구도를 잡고, 여러 컷으로 저장한 뒤, 레이어가 나뉜 원고로 출력해요.</p>
       </div>
-      {!runtime ? <p role="status" className="rounded-lg border border-line p-3 text-xs text-fg-2">3D 장면을 연 뒤 사용할 수 있습니다.</p> : null}
+      {!runtime ? <p role="status" className="rounded-lg border border-line p-3 text-xs text-fg-2">3D 장면을 연 뒤 사용할 수 있어요.</p> : null}
       {runtime ? (
         <StudioBg3dProfessionalReadinessPanel readiness={runtime.professionalReadiness} />
       ) : null}
@@ -82,7 +82,7 @@ export function StudioBg3dProSuitePanel({
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-fg-2">
               {t(
-                "책상·의자 같은 소품을 직접 만들고 다듬는 작업대를 엽니다. 지금 장면은 먼저 안전하게 보관되고, 만든 결과는 이 편집기로 돌아옵니다.",
+                "책상·의자 같은 소품을 직접 만들고 다듬는 작업대를 열어요. 지금 장면은 먼저 안전하게 보관되고, 만든 결과는 이 편집기로 돌아와요.",
                 "Open the workbench for building and refining props such as desks and chairs. This scene is safely kept first, and your result comes back to this editor.",
               )}
             </p>
@@ -106,25 +106,25 @@ export function StudioBg3dProSuitePanel({
         {onOpenPrecisionModeler ? (
           <p className="mt-1.5 text-[0.7rem] leading-relaxed text-fg-3">
             {t(
-              "배경 속 물체를 자동으로 바꾸지 않습니다. 새로 만든 모델만 확인을 거쳐 3D 배경 편집기로 전달됩니다.",
+              "배경 속 물체를 자동으로 바꾸지 않아요. 새로 만든 모델만 확인을 거쳐 3D 배경 편집기로 전달돼요.",
               "Objects already in the background are never changed automatically. Only newly built models are checked and sent back to the 3D background editor.",
             )}
           </p>
         ) : (
           <p className="mt-1.5 text-[0.7rem] leading-relaxed text-fg-3" aria-live="polite">
             {t(
-              "문서 편집기에서 3D 장면을 열면 정밀 3D 모델링으로 이동할 수 있습니다.",
+              "문서 편집기에서 3D 장면을 열면 정밀 3D 모델링으로 이동할 수 있어요.",
               "Open a 3D scene from the document editor to go to precision 3D modeling.",
             )}
           </p>
         )}
       </section>
       <button type="button" aria-expanded={assetToolsOpen} aria-controls={`${id}-asset-tools`} disabled={locked}
-        title={locked ? t("3D 장면을 연 뒤 고급 자산 가공을 사용할 수 있습니다.", "Open a 3D scene to use advanced asset processing.") : undefined}
+        title={locked ? t("3D 장면을 연 뒤 고급 자산 가공을 사용할 수 있어요.", "Open a 3D scene to use advanced asset processing.") : undefined}
         className={cx(STUDIO_BG3D_CONTROL_BUTTON, "w-full")} onClick={() => setAssetToolsOpen((open) => !open)}>
         {t("3D 자산 고급 가공 · LOD / 불리언 / 이동 경로", "Advanced 3D assets · LOD / Boolean / Navigation")}
       </button>
-      {assetToolsOpen ? <div id={`${id}-asset-tools`}><Suspense fallback={<StudioPanelLoading label={t("3D 자산 도구를 불러오는 중입니다.", "Loading 3D asset tools.")} />}>
+      {assetToolsOpen ? <div id={`${id}-asset-tools`}><Suspense fallback={<StudioPanelLoading label={t("3D 자산 도구를 불러오는 중이에요.", "Loading 3D asset tools.")} />}>
         <AssetTools disabled={locked || runtime?.proSuiteActive === false} inplaceTools={runtime?.inplaceTools} />
         <SplatReference disabled={locked || runtime?.proSuiteActive === false} />
       </Suspense></div> : null}
@@ -146,11 +146,11 @@ export function StudioBg3dProSuitePanel({
         })}
       </div>
       {TOOLS.map((tool) => <div key={tool.id} role="tabpanel" id={`${id}-${tool.id}-panel`} aria-labelledby={`${id}-${tool.id}-tab`} hidden={activeTab !== tool.id}>
-        {visited.has(tool.id) ? <Suspense fallback={<StudioPanelLoading label={t("제작 도구를 불러오는 중입니다.", "Loading production tools.")} />}>
+        {visited.has(tool.id) ? <Suspense fallback={<StudioPanelLoading label={t("제작 도구를 불러오는 중이에요.", "Loading production tools.")} />}>
           {tool.id === "lens" ? <StudioBg3dCompositionLensPanel disabled={locked} /> : null}
           {tool.id === "director" && runtime ? <Director disabled={locked || activeTab !== "director" || runtime.proSuiteActive === false} /> : null}
           {tool.id === "multipass" && runtime?.productionBatch ? <MultiPass disabled={locked} /> : null}
-          {tool.id === "multipass" && runtime && !runtime.productionBatch ? <p role="status" className="p-3 text-xs text-fg-2">출력할 장면과 컷 정보를 준비하고 있습니다.</p> : null}
+          {tool.id === "multipass" && runtime && !runtime.productionBatch ? <p role="status" className="p-3 text-xs text-fg-2">출력할 장면과 컷 정보를 준비하고 있어요.</p> : null}
         </Suspense> : null}
       </div>)}
     </div>

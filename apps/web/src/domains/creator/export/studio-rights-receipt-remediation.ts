@@ -119,14 +119,14 @@ export function buildRightsRemediationPlan(
         targetAssetLabel: entry.assetLabel,
         previousLicense: entry.license,
         replacement,
-        reason: `비상업·제한 라이선스(${entry.license})를 상업 클린 에셋(${replacement.license})으로 교체합니다.`,
+        reason: `비상업·제한 라이선스(${entry.license})를 상업용으로 쓸 수 있는 소재(${replacement.license})로 교체해요.`,
       });
     } else {
       steps.push({
         kind: "remove-restricted-asset",
         targetAssetLabel: entry.assetLabel,
         previousLicense: entry.license,
-        reason: `매칭되는 대체 에셋이 없어 제한 항목(${entry.license})을 Rights BOM에서 제외합니다.`,
+        reason: `바꿔 넣을 소재가 없어 제한 항목(${entry.license})을 Rights BOM에서 제외해요.`,
       });
     }
   }
@@ -146,15 +146,15 @@ export function buildRightsRemediationPlan(
     steps.push({
       kind: "resign-receipt-hash",
       reason: hashDriftDetected
-        ? "기존 증명서 해시 불일치를 해소하기 위해 최신 팩 기준으로 증명서를 재서명합니다."
-        : "복구된 Rights BOM 기준으로 상업 연재 증명서를 재서명합니다.",
+        ? "기존 증명서 해시 불일치를 해소하기 위해 최신 팩 기준으로 증명서를 재서명해요."
+        : "복구된 Rights BOM 기준으로 상업 연재 증명서를 재서명해요.",
     });
   }
 
   const needsRemediation = steps.length > 0;
   const summary = !needsRemediation
     ? "복구할 항목 없음: 상업 연재 클린 및 무결성 정상"
-    : `복구 계획 생성 완료 (제한 에셋 ${blockedAssetCount}건${hashDriftDetected ? " · 해시 재서명 필요" : ""})`;
+    : `복구 계획 생성 완료 (제한 소재 ${blockedAssetCount}건${hashDriftDetected ? " · 해시 재서명 필요" : ""})`;
 
   return {
     packId: pack.id,

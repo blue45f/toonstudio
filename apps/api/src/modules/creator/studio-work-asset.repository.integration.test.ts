@@ -357,7 +357,7 @@ describeWithDirectPostgres(
 
       await expect(
         deleteCreatorWork(userId, workId, false),
-      ).rejects.toThrow(/생성 에셋 정리가 완료된 뒤/u);
+      ).rejects.toThrow(/생성 소재 정리가 완료된 뒤/u);
       await expect(repository.getStorageReference(
         userId,
         workId,

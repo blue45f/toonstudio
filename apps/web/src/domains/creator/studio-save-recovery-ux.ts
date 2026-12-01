@@ -144,6 +144,7 @@ export type SaveRecoveryAnnouncement =
   | "saved"
   | "failed"
   | "connection-lost"
+  | "local-save-recovered"
   | "recovered";
 
 /**
@@ -152,6 +153,7 @@ export type SaveRecoveryAnnouncement =
  * - failed 진입 → "failed" (위험, 즉시 알림)
  * - offline / server-unavailable 진입 → "connection-lost"
  * - 연결 문제였다가 saved 로 복귀 → "recovered" (일반 저장 완료와 구분)
+ * - failed → saved → "local-save-recovered"
  * - saving → saved → "saved"
  * 그 외 전이(저장 중 진입, readonly 등)는 침묵한다.
  */
@@ -163,6 +165,7 @@ export function saveRecoveryAnnouncement(
   if (next === "failed") return "failed";
   if (next === "offline" || next === "server-unavailable") return "connection-lost";
   if (next === "saved") {
+    if (previous === "failed") return "local-save-recovered";
     return previous === "offline" ||
       previous === "server-unavailable" ||
       previous === "reconnecting"
@@ -181,23 +184,22 @@ export function saveRecoveryAnnouncement(
  * 마지막 쌍이 saving→saved라 "일반 저장 완료"로 읽혀, 사용자가 기다린
  * "복구됐고 동기화가 확인됐다"는 신호가 사라진다.
  *
- * 이 상태 기계는 연결 문제·실패를 겪은 뒤 아직 saved로 확인되지 않은
- * 구간(syncConfirmationPending)을 기억한다:
- * - offline / server-unavailable 진입 → "connection-lost" + 확인 대기 시작
- * - failed 진입 → "failed" + 확인 대기 시작(재시도 후 saved가 와야 해소)
- * - 확인 대기 중 saved 도달 → "recovered" (중간 reconnecting·saving 전이는 침묵)
- * - 확인 대기가 아닌데 saving→saved → "saved"
- * - readonly 진입은 확인 대기를 취소한다(이 탭은 저장 주체가 아니다).
+ * 연결 복구와 로컬 저장 복구를 구분한다. 두 문제가 겹치면 연결 문제를
+ * 기억하고, 다시 저장 가능한 상태가 확인될 때 한 번만 알린다. 읽기 전용
+ * 전환은 이 탭의 확인 대기를 취소한다.
  */
 export interface SaveRecoveryAnnouncementState {
   readonly lastKind: SaveRecoveryKind;
-  readonly syncConfirmationPending: boolean;
+  readonly awaitingConfirmation: "connection" | "local-save" | null;
 }
 
 export function initialSaveRecoveryAnnouncementState(
   kind: SaveRecoveryKind,
 ): SaveRecoveryAnnouncementState {
-  return Object.freeze({ lastKind: kind, syncConfirmationPending: false });
+  const awaitingConfirmation = kind === "offline" || kind === "server-unavailable" || kind === "reconnecting"
+    ? "connection"
+    : kind === "failed" ? "local-save" : null;
+  return Object.freeze({ lastKind: kind, awaitingConfirmation });
 }
 
 export function advanceSaveRecoveryAnnouncement(
@@ -207,36 +209,27 @@ export function advanceSaveRecoveryAnnouncement(
   if (next === state.lastKind) {
     return { state, announcement: "none" };
   }
+  let awaitingConfirmation = state.awaitingConfirmation;
+  let announcement: SaveRecoveryAnnouncement = "none";
   if (next === "failed") {
-    return {
-      state: Object.freeze({ lastKind: next, syncConfirmationPending: true }),
-      announcement: "failed",
-    };
+    awaitingConfirmation ??= "local-save";
+    announcement = "failed";
+  } else if (next === "offline" || next === "server-unavailable") {
+    announcement = "connection-lost";
+    awaitingConfirmation = "connection";
+  } else if (next === "reconnecting") {
+    awaitingConfirmation = "connection";
+  } else if (next === "saved") {
+    announcement = awaitingConfirmation === "connection"
+      ? "recovered"
+      : awaitingConfirmation === "local-save" ? "local-save-recovered" : "saved";
+    awaitingConfirmation = null;
+  } else if (next === "readonly") {
+    awaitingConfirmation = null;
   }
-  if (next === "offline" || next === "server-unavailable") {
-    return {
-      state: Object.freeze({ lastKind: next, syncConfirmationPending: true }),
-      announcement: "connection-lost",
-    };
-  }
-  if (next === "saved") {
-    return {
-      state: Object.freeze({ lastKind: next, syncConfirmationPending: false }),
-      announcement: state.syncConfirmationPending || state.lastKind === "reconnecting"
-        ? "recovered"
-        : "saved",
-    };
-  }
-  if (next === "readonly") {
-    return {
-      state: Object.freeze({ lastKind: next, syncConfirmationPending: false }),
-      announcement: "none",
-    };
-  }
-  // reconnecting·saving: 확인 대기를 유지한 채 침묵한다.
   return {
-    state: Object.freeze({ lastKind: next, syncConfirmationPending: state.syncConfirmationPending }),
-    announcement: "none",
+    state: Object.freeze({ lastKind: next, awaitingConfirmation }),
+    announcement,
   };
 }
 

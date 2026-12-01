@@ -88,7 +88,7 @@ export const WEBTOON_FILTER_PRESETS: readonly WebtoonFilterConfig[] = [
     contrast: 1.25,
     rimLightIntensity: 0.4,
     paperTextureEnabled: false,
-    description: "학원·오피스·현대 판타지에 가장 널리 쓰이는 표준 2단 셀 셰이딩",
+    description: "학원, 오피스, 현대 판타지에 가장 널리 쓰이는 표준 2단 셀 셰이딩",
   },
   {
     id: "dark-action-noir",

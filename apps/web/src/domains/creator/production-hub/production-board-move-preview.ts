@@ -1,3 +1,4 @@
+import "./production-hub-i18n";
 import { transitionProductionTaskBatch } from "@toonstudio/contracts/production-workflow";
 import type {
   ProductionProjectAggregate,
@@ -43,7 +44,7 @@ function evaluate(
     const changed = transitionProductionTaskBatch(aggregate, transitions, at);
     return { allowed: true, reason: translate("productionHub.boardMove.available", "이동 가능"), transitions, changed };
   } catch (cause) {
-    return DENIED(cause instanceof Error ? cause.message : translate("productionHub.boardMove.checkFailed", "이동 조건을 확인하지 못했습니다."));
+    return DENIED(cause instanceof Error ? cause.message : translate("productionHub.boardMove.checkFailed", "이동 조건을 확인하지 못했어요. 잠시 후 다시 시도해 주세요."));
   }
 }
 
@@ -62,10 +63,10 @@ export function previewProductionBoardMove(
   const transitions: ProductionTaskTransition[] = [];
   for (const id of ids) {
     const task = byId.get(id);
-    if (!task) return DENIED(translate("productionHub.boardMove.taskChanged", "작업이 변경되었습니다. 최신 보드에서 다시 선택하세요."));
+    if (!task) return DENIED(translate("productionHub.boardMove.taskChanged", "작업이 변경되었어요. 최신 보드에서 다시 선택하세요."));
     if (task.status !== target) transitions.push({ taskId: id, fromStatus: task.status, toStatus: target });
   }
-  if (!transitions.length) return DENIED(translate("productionHub.boardMove.alreadySameStatus", "이미 같은 상태입니다."));
+  if (!transitions.length) return DENIED(translate("productionHub.boardMove.alreadySameStatus", "이미 같은 상태예요."));
   return evaluate(aggregate, transitions, at, translate);
 }
 
@@ -80,12 +81,12 @@ export function previewProductionBoardRevert(
   at: string,
   translate: ProductionBoardMoveTranslate = defaultTranslate,
 ): ProductionBoardMovePreview {
-  if (!moved.length) return DENIED(translate("productionHub.boardMove.noRevertTarget", "되돌릴 이동이 없습니다."));
+  if (!moved.length) return DENIED(translate("productionHub.boardMove.noRevertTarget", "되돌릴 이동이 없어요."));
   const byId = new Map(aggregate.tasks.map((task) => [task.id, task]));
   const reversed: ProductionTaskTransition[] = [];
   for (const move of moved) {
     const task = byId.get(move.taskId);
-    if (!task || task.status !== move.toStatus) return DENIED(translate("productionHub.boardMove.revertTaskChanged", "그 사이 작업이 바뀌어 되돌릴 수 없습니다."));
+    if (!task || task.status !== move.toStatus) return DENIED(translate("productionHub.boardMove.revertTaskChanged", "그 사이 작업이 바뀌어 되돌릴 수 없어요."));
     reversed.push({ taskId: move.taskId, fromStatus: move.toStatus, toStatus: move.fromStatus });
   }
   return evaluate(aggregate, reversed, at, translate);

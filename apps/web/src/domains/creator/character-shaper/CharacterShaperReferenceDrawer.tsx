@@ -50,9 +50,9 @@ import { cn } from "@/shared/lib/utils";
 type DrawerMode = CharacterShaperReferenceDrawerProps["mode"];
 
 const TABS: readonly { readonly id: DrawerMode; readonly label: string; readonly hint: string }[] = [
-  { id: "reference", label: "참고 이미지 AI 추천", hint: "이미지와 닮은 프리셋을 찾고 색을 뽑습니다" },
-  { id: "photo", label: "사진 포즈", hint: "사진 속 자세를 읽어 모델에 적용합니다" },
-  { id: "webcam", label: "웹캠", hint: "카메라로 표정과 머리 각도를 따라 합니다" },
+  { id: "reference", label: "참고 이미지 AI 추천", hint: "이미지와 닮은 프리셋을 찾고 색을 뽑아요" },
+  { id: "photo", label: "사진 포즈", hint: "사진 속 자세를 읽어 모델에 적용해요" },
+  { id: "webcam", label: "웹캠", hint: "카메라로 표정과 머리 각도를 따라 해요" },
 ];
 
 const ON_DEVICE_NOTE = "MediaPipe 이미지 임베더 · 기기 내 처리 · 업로드 없음";
@@ -217,7 +217,7 @@ export function CharacterShaperReferenceDrawer({
     setApplied(null);
     if (!file.type.startsWith("image/")) {
       setPickedImage(null);
-      setPalette({ status: "error", palette: null, fileName: file.name, message: frozenStatus3Text("studio.frozenStatus3.refDrawer.imageOnlyAllowed", "이미지 파일만 읽을 수 있습니다.") });
+      setPalette({ status: "error", palette: null, fileName: file.name, message: frozenStatus3Text("studio.frozenStatus3.refDrawer.imageOnlyAllowed", "이미지 파일만 읽을 수 있어요.") });
       return;
     }
     if (file.size > MAX_IMAGE_BYTES) {
@@ -234,7 +234,7 @@ export function CharacterShaperReferenceDrawer({
         if (requestRef.current !== request) return;
         if (!image) {
           setGradeImage(null);
-          setPalette({ status: "error", palette: null, fileName: file.name, message: frozenStatus3Text("studio.frozenStatus3.refDrawer.imageUnreadableHere", "이 브라우저에서는 이미지를 읽을 수 없습니다.") });
+          setPalette({ status: "error", palette: null, fileName: file.name, message: frozenStatus3Text("studio.frozenStatus3.refDrawer.imageUnreadableHere", "이 브라우저에서는 이미지를 읽을 수 없어요.") });
           return;
         }
         setGradeImage({ width: image.width, height: image.height, rgba: image.data });
@@ -253,7 +253,7 @@ export function CharacterShaperReferenceDrawer({
         setRecommend({ status: "ready", result: combination });
       } catch {
         if (requestRef.current !== request) return;
-        setPalette({ status: "error", palette: null, fileName: file.name, message: frozenStatus3Text("studio.frozenStatus3.refDrawer.imageReadFailed", "이미지를 읽지 못했습니다. 다른 파일로 다시 시도해 주세요.") });
+        setPalette({ status: "error", palette: null, fileName: file.name, message: frozenStatus3Text("studio.frozenStatus3.refDrawer.imageReadFailed", "이미지를 읽지 못했어요. 다른 파일로 다시 시도해 주세요.") });
       }
     })();
   };
@@ -317,7 +317,7 @@ export function CharacterShaperReferenceDrawer({
     const result = binding.previewEntryId === entry.id && binding.commitPreview
       ? binding.commitPreview(entry)
       : binding.commit(entry);
-    setApplied(result.ok ? frozenStatus3Text("studio.frozenStatus3.refDrawer.presetApplied", { label: entry.label }, "{label} 프리셋을 적용했습니다.") : (result.reason ?? frozenStatus3Text("studio.frozenStatus3.refDrawer.applyUnavailableNow", "지금은 적용할 수 없습니다.")));
+    setApplied(result.ok ? frozenStatus3Text("studio.frozenStatus3.refDrawer.presetApplied", { label: entry.label }, "{label} 프리셋을 적용했어요.") : (result.reason ?? frozenStatus3Text("studio.frozenStatus3.refDrawer.applyUnavailableNow", "지금은 적용할 수 없어요.")));
   };
 
   const applyComboAll = (dimensions: readonly ReferenceDimensionRecommendation[]) => {
@@ -330,7 +330,7 @@ export function CharacterShaperReferenceDrawer({
         : binding.commit(entry);
       if (result.ok) appliedCount += 1;
     }
-    setApplied(frozenStatus3Text("studio.frozenStatus3.refDrawer.comboApplied", { total: dimensions.length, applied: appliedCount }, "추천 조합 {total}개 중 {applied}개를 적용했습니다."));
+    setApplied(frozenStatus3Text("studio.frozenStatus3.refDrawer.comboApplied", { total: dimensions.length, applied: appliedCount }, "추천 조합 {total}개 중 {applied}개를 적용했어요."));
   };
 
   const retryRecommendation = () => {
@@ -363,13 +363,13 @@ export function CharacterShaperReferenceDrawer({
     {
       id: "iris",
       label: "눈동자 색으로",
-      blockedReason: binding.profile.irisTintable === false ? frozenStatus3Text("studio.frozenStatus3.refDrawer.irisBlockedReason", "이 모델에서는 홍채 메시를 찾지 못했습니다.") : null,
+      blockedReason: binding.profile.irisTintable === false ? frozenStatus3Text("studio.frozenStatus3.refDrawer.irisBlockedReason", "이 모델에서는 홍채 메시를 찾지 못했어요.") : null,
       apply: (color) => binding.commitColor("iris", color),
     },
     {
       id: "top",
       label: "상의 색으로",
-      blockedReason: topEquipped ? null : "상의를 먼저 입혀야 색을 바꿀 수 있습니다.",
+      blockedReason: topEquipped ? null : "상의를 먼저 입혀야 색을 바꿀 수 있어요.",
       apply: (color) => h.updateWardrobeEquip?.("top", { color }),
     },
   ];
@@ -396,7 +396,7 @@ export function CharacterShaperReferenceDrawer({
       >
         <p className="text-[0.74rem] font-bold text-fg">참고 이미지에서 색 뽑기</p>
         <p className="mt-1 text-[0.66rem] leading-relaxed text-fg-3">
-          이미지를 끌어다 놓거나 파일을 골라 주세요. 96px로 줄여 기기 안에서만 색을 계산합니다.
+          이미지를 끌어다 놓거나 파일을 골라 주세요. 96px로 줄여 기기 안에서만 색을 계산해요.
         </p>
         <button
           type="button"
@@ -496,7 +496,7 @@ export function CharacterShaperReferenceDrawer({
                       <span className="tabular-nums">{row.color.toUpperCase()}</span>
                     </>
                   ) : (
-                    frozenStatus3Text("studio.frozenStatus3.refDrawer.notFoundValue", "찾지 못했습니다")
+                    frozenStatus3Text("studio.frozenStatus3.refDrawer.notFoundValue", "찾지 못했어요")
                   )}
                 </dd>
               </div>
@@ -515,7 +515,7 @@ export function CharacterShaperReferenceDrawer({
                 onClick={() => {
                   if (activeSwatch === null || target.blockedReason !== null) return;
                   target.apply(activeSwatch);
-                  setApplied(frozenStatus3Text("studio.frozenStatus3.refDrawer.colorChanged", { name: target.label.replace(" 색으로", ""), color: activeSwatch.toUpperCase() }, "{name} 색을 {color}로 바꿨습니다."));
+                  setApplied(frozenStatus3Text("studio.frozenStatus3.refDrawer.colorChanged", { name: target.label.replace(" 색으로", ""), color: activeSwatch.toUpperCase() }, "{name} 색을 {color}로 바꿨어요."));
                 }}
                 className={BUTTON}
               >
@@ -537,7 +537,7 @@ export function CharacterShaperReferenceDrawer({
           disabled={binding.busyReason !== null}
           onClick={() => {
             const result = binding.applyGradeRecommend?.(gradeImage);
-            if (result?.ok) setApplied(frozenStatus3Text("studio.frozenStatus3.refDrawer.gradePresetApplied", "참고 이미지 프리셋 추천을 적용했습니다."));
+            if (result?.ok) setApplied(frozenStatus3Text("studio.frozenStatus3.refDrawer.gradePresetApplied", "참고 이미지 프리셋 추천을 적용했어요."));
             else if (result?.reason) setApplied(result.reason);
           }}
         >
@@ -557,7 +557,7 @@ export function CharacterShaperReferenceDrawer({
           <p className="mt-1 text-[0.64rem] leading-relaxed text-fg-3">
             {t(
               "studio.character.reference.comboNote",
-              "기기 안에서 실루엣과 색을 분석해 체형·헤어·의상 프리셋을 고릅니다. 서버로 보내지 않습니다.",
+              "기기 안에서 실루엣과 색을 분석해 체형, 헤어, 의상 프리셋을 골라요. 서버로 보내지 않아요.",
             )}
           </p>
 
@@ -625,7 +625,7 @@ export function CharacterShaperReferenceDrawer({
                 {t("studio.character.reference.comboApplyAll", "조합 전체 적용")}
               </button>
               <p className="mt-1 text-[0.62rem] leading-relaxed text-fg-3">
-                인물 영역 {Math.round(comboResult.coverage * 100)}% · 전신 설정화일수록 정확합니다.
+                인물 영역 {Math.round(comboResult.coverage * 100)}% · 전신 설정화일수록 정확해요.
                 마음에 드는 조합이 없으면{" "}
                 <button type="button" className="font-semibold text-accent underline" onClick={onClose}>
                   {t("studio.character.reference.browseManually", "프리셋 직접 고르기")}
@@ -703,7 +703,7 @@ export function CharacterShaperReferenceDrawer({
         }}
       />
       <p className="text-xs leading-relaxed text-fg-3">
-        {t("studio.character.reference.photoRecovery", "사진을 읽지 못하면 ‘사진 선택’에서 JPG·PNG·WebP 파일을 다시 골라 주세요. 전신과 팔다리가 선명한 사진이 좋습니다.")}
+        {t("studio.character.reference.photoRecovery", "사진을 읽지 못하면 ‘사진 선택’에서 JPG, PNG, WebP 파일을 다시 골라 주세요. 전신과 팔다리가 선명한 사진이 좋아요.")}
       </p>
       <div className="flex flex-wrap gap-2">
         <button type="button" className={BUTTON} onClick={() => changeMode("webcam")}>
@@ -725,8 +725,8 @@ export function CharacterShaperReferenceDrawer({
   const webcamLoading = Boolean(h.webcamLoading);
   const webcamError: string | null = typeof h.webcamError === "string" && h.webcamError ? h.webcamError : null;
   const webcamRecoveryHint = h.webcamErrorStage === "engine"
-    ? t("studio.character.reference.webcamEngineRecovery", "추적 모델을 준비하지 못했습니다. 연결을 확인한 뒤 다시 시도하거나 사진 포즈를 사용해 주세요.")
-    : t("studio.character.reference.webcamCameraRecovery", "브라우저의 사이트 설정에서 카메라 권한을 확인하고, 카메라를 사용하는 다른 앱을 닫은 뒤 다시 시도해 주세요. 카메라 없이 사진 포즈도 사용할 수 있습니다.");
+    ? t("studio.character.reference.webcamEngineRecovery", "추적 모델을 준비하지 못했어요. 연결을 확인한 뒤 다시 시도하거나 사진 포즈를 사용해 주세요.")
+    : t("studio.character.reference.webcamCameraRecovery", "브라우저의 사이트 설정에서 카메라 권한을 확인하고, 카메라를 사용하는 다른 앱을 닫은 뒤 다시 시도해 주세요. 카메라 없이 사진 포즈도 사용할 수 있어요.");
   const faceDetected = Boolean(h.faceDetected);
   const showConsent = Boolean(h.showConsent);
   const tracking = (h.trackingOptions ?? {}) as Partial<TrackingOptions>;
@@ -747,13 +747,13 @@ export function CharacterShaperReferenceDrawer({
     <div className="space-y-3">
       {!h.vrm ? (
         <p className="rounded-xl border border-dashed border-line bg-card/50 px-3 py-3 text-[0.68rem] leading-relaxed text-fg-3">
-          모델을 먼저 불러오면 웹캠으로 표정과 머리 각도를 옮길 수 있습니다.
+          모델을 먼저 불러오면 웹캠으로 표정과 머리 각도를 옮길 수 있어요.
         </p>
       ) : (
         <>
           <p className="text-[0.68rem] leading-relaxed text-fg-3">
-            카메라 영상은 기기 안에서만 분석되고 어디에도 보내지 않습니다. 원하는 순간에 &ldquo;표정 굳히기&rdquo;를 누르면
-            현재 표정과 머리 각도가 모델에 남습니다.
+            카메라 영상은 기기 안에서만 분석되고 어디에도 보내지 않아요. 원하는 순간에 &ldquo;표정 굳히기&rdquo;를 누르면
+            현재 표정과 머리 각도가 모델에 남아요.
           </p>
 
           {webcamActive ? (
@@ -798,9 +798,9 @@ export function CharacterShaperReferenceDrawer({
 
           {showConsent && !webcamActive ? (
             <div className="rounded-xl border border-accent/35 bg-accent-soft/40 p-3">
-              <p className="text-[0.72rem] font-bold text-accent">카메라 권한이 필요합니다</p>
+              <p className="text-[0.72rem] font-bold text-accent">카메라 권한이 필요해요</p>
               <p className="mt-1 text-[0.66rem] leading-relaxed text-fg-2">
-                영상은 브라우저 밖으로 나가지 않습니다. 이 탭을 닫으면 동의도 함께 사라집니다.
+                영상은 브라우저 밖으로 나가지 않아요. 이 탭을 닫으면 동의도 함께 사라져요.
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 <button
@@ -842,7 +842,7 @@ export function CharacterShaperReferenceDrawer({
                   type="button"
                   className={cn(PRIMARY_BUTTON, "flex-1")}
                   disabled={!faceDetected}
-                  title={faceDetected ? "지금 표정과 머리 각도를 모델에 남깁니다" : "얼굴이 보일 때 사용할 수 있습니다"}
+                  title={faceDetected ? "지금 표정과 머리 각도를 모델에 남겨요" : "얼굴이 보일 때 사용할 수 있어요"}
                   onClick={() => h.handleCapturePose?.()}
                 >
                   <Snowflake size={14} aria-hidden />

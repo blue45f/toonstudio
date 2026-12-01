@@ -131,7 +131,7 @@ export function classifyStudioCrdtFailure(error: unknown): StudioCrdtFailureClas
     message:
       error instanceof Error && error.message.trim()
         ? error.message
-        : "실시간 CRDT 작업을 완료하지 못했습니다.",
+        : "실시간 CRDT 작업을 완료하지 못했어요.",
     // Unknown JavaScript/network failures remain retryable. Only an explicit negative ACK or a
     // locally proven contract violation is allowed to put the editor into terminal recovery.
     disposition: "retryable",

@@ -52,7 +52,7 @@ test("predictive risk stays explainable and requires explicit registration on mo
   await expect(page.getByText("왜 위험한가").first()).toBeVisible();
   await expect(page.getByText("예상 영향").first()).toBeVisible();
   await expect(page.getByText("권장 대응").first()).toBeVisible();
-  await expect(page.getByText(/자동으로 담당자나 일정을 바꾸지 않습니다/u)).toBeVisible();
+  await expect(page.getByText(/자동으로 담당자나 일정을 바꾸지 않아요/u)).toBeVisible();
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 
@@ -65,7 +65,7 @@ test("predictive risk stays explainable and requires explicit registration on mo
   await register.click();
   await expect(signalCard.getByText("위험 목록에 등록됨", { exact: true })).toBeVisible();
   await expect(register).toBeDisabled();
-  await expect(page.getByRole("status").filter({ hasText: "제작 위험으로 등록했습니다" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "제작 위험으로 등록했어요" })).toBeVisible();
 
   await capturePageEvidence(page, testInfo, "production-risk-overview-mobile");
   expect(pageErrors).toEqual([]);
@@ -85,7 +85,7 @@ test("schedule workspace exposes predicted risk as a distinct operational filter
   await expect(filter.locator('option[value="predicted"]')).toHaveText("예측 위험");
   await filter.selectOption("predicted");
   await expect(filter).toHaveValue("predicted");
-  await expect(page.getByText("현재 필터에 맞는 작업이 없습니다.")).toHaveCount(0);
+  await expect(page.getByText("현재 필터에 맞는 작업이 없어요.")).toHaveCount(0);
   await expect(page.getByText(/마감보다 약|선행 작업|현재 작업이 차단/u).first()).toBeVisible();
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
@@ -119,12 +119,12 @@ test("recovery scenarios compare outcomes and apply only an explicit reversible 
   await expect(appliedStatus).toHaveCount(0);
   await expect(apply).toBeEnabled();
   await apply.click();
-  await expect(page.getByRole("status").filter({ hasText: "복구 계획을 적용했습니다" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "복구 계획을 적용했어요" })).toBeVisible();
   const undo = recoveryPanel.getByRole("button", { name: "마감 2일 재조정 복구 계획 되돌리기", exact: true });
   await expect(appliedStatus).toBeVisible();
   await expect(undo).toBeEnabled();
   await undo.click();
-  await expect(page.getByRole("status").filter({ hasText: "복구 계획을 되돌렸습니다" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "복구 계획을 되돌렸어요" })).toBeVisible();
   await expect(undo).toHaveCount(0);
   await expect(appliedStatus).toHaveCount(0);
   await expect(apply).toBeEnabled();

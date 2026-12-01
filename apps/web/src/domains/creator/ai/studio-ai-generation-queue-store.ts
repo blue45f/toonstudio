@@ -13,9 +13,12 @@ import {
 } from "../studio-ai-job";
 import { hydrateStudioPreference } from "../studio-cuttoon-editor/runtime/studio-preference-hydration";
 
+import { translateNow } from "@/shared/lib/i18n";
+
 import {
   MAX_STORED_AI_QUEUE_JOBS,
   parsePersistedQueuePayload,
+  STUDIO_AI_QUEUE_MOVED_SKILLS,
   STUDIO_AI_QUEUE_SKILL_META,
   synthesizeNonDestructiveDraftArtifact,
   type PersistedQueuePayload,
@@ -178,11 +181,11 @@ export function createStudioAiGenerationQueueStore(options: {
         || ("documentId" in envelope && envelope.documentId !== documentId)
         || !("jobs" in envelope) || !Array.isArray(envelope.jobs)
         || !("artifacts" in envelope) || !envelope.artifacts || typeof envelope.artifacts !== "object" || Array.isArray(envelope.artifacts)) {
-        throw new Error("복원할 수 없는 다른 문서 또는 미지원 대기열 기록입니다.");
+        throw new Error("복원할 수 없는 다른 문서 또는 미지원 대기열 기록이에요.");
       }
       const restored = parsePersistedQueuePayload(raw, now);
       if (restored.jobs.length !== Math.min(envelope.jobs.length, MAX_STORED_AI_QUEUE_JOBS)) {
-        throw new Error("손상된 작업이 있는 대기열 원본을 보존합니다.");
+        throw new Error("손상된 작업이 있는 대기열 원본을 보존해요.");
       }
       return restored;
     }
@@ -203,7 +206,7 @@ export function createStudioAiGenerationQueueStore(options: {
     };
     const serialized = JSON.stringify(payload);
     storage.setItem(storageKey, serialized);
-    if (storage.getItem(storageKey) !== serialized) throw new Error("대기열 저장 결과를 확인하지 못했습니다.");
+    if (storage.getItem(storageKey) !== serialized) throw new Error("대기열 저장 결과를 확인하지 못했어요.");
     lastWrittenRaw = serialized;
     return true;
   };
@@ -232,7 +235,7 @@ export function createStudioAiGenerationQueueStore(options: {
       } catch {
         snapshot = Object.freeze({
           ...snapshot,
-          storageError: "대기열 상태를 기기에 저장하지 못했습니다. 현재 화면에서는 계속 작업할 수 있습니다.",
+          storageError: "대기열 상태를 기기에 저장하지 못했어요. 현재 화면에서는 계속 작업할 수 있어요.",
         });
       }
     }
@@ -241,7 +244,7 @@ export function createStudioAiGenerationQueueStore(options: {
 
   const findJobOrThrow = (jobId: string): StudioAiJob => {
     const found = snapshot.jobs.find((job) => job.id === jobId);
-    if (!found) throw new Error(`AI 작업을 찾을 수 없습니다: ${jobId}`);
+    if (!found) throw new Error(`AI 작업을 찾을 수 없어요: ${jobId}`);
     return found;
   };
 
@@ -283,7 +286,7 @@ export function createStudioAiGenerationQueueStore(options: {
       ]);
       if (settled?.status !== "fulfilled") {
         commitState(snapshot.jobs, snapshot.artifacts,
-          { hydrated: true, storageError: "저장된 대기열을 복원하지 못해 현재 초안을 메모리에 보존했습니다." }, true);
+          { hydrated: true, storageError: "저장된 대기열을 복원하지 못해 현재 초안을 메모리에 보존했어요." }, true);
         return false;
       }
       hasRestoredStoredQueue = true;
@@ -308,7 +311,7 @@ export function createStudioAiGenerationQueueStore(options: {
         commitState(
           snapshot.jobs,
           snapshot.artifacts,
-          { hydrated: true, storageError: "저장된 대기열을 복원하지 못해 새 대기열로 시작했습니다." },
+          { hydrated: true, storageError: "저장된 대기열을 복원하지 못해 새 대기열로 시작했어요." },
           true,
         );
       } else if (!snapshot.hydrated || snapshot.storageError !== null) {
@@ -382,22 +385,22 @@ export function createStudioAiGenerationQueueStore(options: {
     async apply(jobId, mode, executor) {
       const current = findJobOrThrow(jobId);
       if (!canApplyStudioAiJob(current)) {
-        return { ok: false, error: "미리보기를 승인한 작업만 문서에 비파괴 적용할 수 있습니다." };
+        return { ok: false, error: "미리보기를 승인한 작업만 문서에 비파괴 적용할 수 있어요." };
       }
       if (mode === "selection" && !current.request.selectionId) {
-        return { ok: false, error: "선택 영역 정보가 없어 새 사본 레이어로만 적용할 수 있습니다." };
+        return { ok: false, error: "선택 영역 정보가 없어 새 사본 레이어로만 적용할 수 있어요." };
       }
       try {
         const artifact = snapshot.artifacts[jobId] ?? null;
         const application = await executor({ job: current, artifact, mode });
         if (!application || application.createdObjectIds.length === 0) {
-          return { ok: false, error: "문서에 비파괴 초안 레이어를 삽입하지 못했습니다. 잠금 상태를 확인해 주세요." };
+          return { ok: false, error: "문서에 비파괴 초안 레이어를 삽입하지 못했어요. 잠금 상태를 확인해 주세요." };
         }
         const applied = transitionStudioAiJob(current, { type: "apply", at: now(), application });
         replaceJob(applied);
         return { ok: true, job: applied };
       } catch (error) {
-        return { ok: false, error: error instanceof Error ? error.message : "초안 레이어를 적용하는 중 문제가 발생했습니다." };
+        return { ok: false, error: error instanceof Error ? error.message : "초안 레이어를 적용하는 중 문제가 발생했어요." };
       }
     },
 
@@ -458,6 +461,10 @@ export function createStudioAiGenerationQueueStore(options: {
       const stepDelayMs = runOptions.stepDelayMs ?? 0;
 
       const defaultRunner: StudioAiQueueJobRunner = async ({ job, signal, reportProgress }) => {
+        // 영역 채우기·캔버스 확장은 그림 레이어 대화 상자로 옮겼다. 자리표시 초안을 만들지 않고 작업 실패로 남긴다.
+        if (STUDIO_AI_QUEUE_MOVED_SKILLS.has(job.skill)) {
+          throw new Error(translateNow("studio.freeImageLayerEdit.queue.relocated", "영역 채우기·캔버스 확장은 그림 레이어의 ‘AI로 지우기·채우기·넓히기’로 옮겼어요. 이 작업은 초안을 만들지 않아요."));
+        }
         for (const checkpoint of [0.28, 0.68, 0.92]) {
           if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
           reportProgress(checkpoint);
@@ -491,7 +498,7 @@ export function createStudioAiGenerationQueueStore(options: {
         const message =
           error instanceof Error && error.message.trim().length > 0
             ? error.message
-            : "초안을 생성하지 못했습니다. 설정을 확인한 뒤 다시 생성해 주세요.";
+            : "초안을 생성하지 못했어요. 설정을 확인한 뒤 다시 생성해 주세요.";
         return store.fail(jobId, "GENERATION_FAILED", message);
       } finally {
         if (activeControllers.get(jobId) === controller) activeControllers.delete(jobId);

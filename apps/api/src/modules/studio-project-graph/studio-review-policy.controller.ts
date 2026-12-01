@@ -23,7 +23,7 @@ export function rethrowReviewPolicyError(error: unknown): never {
 export class StudioReviewPolicyService {
   constructor(@Inject(StudioReviewPolicyRepository) readonly repository: StudioReviewPolicyRepository) {}
   async run<T>(actor: string | undefined, operation: (actorId: string) => Promise<T>): Promise<T> {
-    if (!actor?.trim()) throw new ForbiddenException("로그인이 필요합니다.");
+    if (!actor?.trim()) throw new ForbiddenException("로그인이 필요해요.");
     try { return await operation(actor.trim()); } catch (error) { rethrowReviewPolicyError(error); }
   }
 }

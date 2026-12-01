@@ -152,7 +152,7 @@ export function buildStudioFilterMenuItems({
   ui,
 }: StudioMainMenuItemContext): StudioMainMenuItem[] {
   const filterUnavailableReason = state.filterDisabled
-    ? state.filterUnavailableReason ?? "현재 편집 상태에서는 필터를 적용할 수 없습니다."
+    ? state.filterUnavailableReason ?? "현재 편집 상태에서는 필터를 적용할 수 없어요."
     : undefined;
 
   const items: StudioMainMenuItem[] = [
@@ -166,7 +166,7 @@ export function buildStudioFilterMenuItems({
       unavailableReason: state.filterDisabled
         ? filterUnavailableReason
         : !state.lastFilterDraft
-          ? "아직 다시 열 수 있는 필터 설정이 없습니다."
+          ? "아직 다시 열 수 있는 필터 설정이 없어요."
           : undefined,
       separatorAfter: true,
       onSelect: () => {

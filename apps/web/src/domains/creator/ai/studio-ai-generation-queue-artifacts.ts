@@ -31,6 +31,12 @@ export interface PersistedQueuePayload {
 
 export const MAX_STORED_AI_QUEUE_JOBS = 24;
 
+/** 그림 레이어의 AI 지우기·채우기·넓히기로 옮긴 작업. 자리표시 초안을 만들지 않는다(메타·라벨은 지난 기록 표시용으로 남긴다). */
+export const STUDIO_AI_QUEUE_MOVED_SKILLS: ReadonlySet<StudioAiSkillId> = new Set<StudioAiSkillId>(["image-fill", "image-expand"]);
+const MOVED_UNFINISHED_STATUSES: ReadonlySet<StudioAiJobStatus> = new Set<StudioAiJobStatus>([
+  "draft", "awaiting-confirmation", "queued", "running", "preview-ready", "approved",
+]);
+
 const VALID_STATUSES: ReadonlySet<StudioAiJobStatus> = new Set([
   "draft",
   "awaiting-confirmation",
@@ -173,7 +179,7 @@ export function synthesizeNonDestructiveDraftArtifact(
     const textDraft = [
       `[${meta.labelKo} 초안]`,
       `요청: ${cleanPrompt}`,
-      "제안: 원고 흐름을 해치지 않도록 핵심 장면과 대사를 2단계로 정리한 검토용 사본입니다.",
+      "제안: 원고 흐름을 해치지 않도록 핵심 장면과 대사를 2단계로 정리한 검토용 사본이에요.",
     ].join("\n");
 
     return {
@@ -183,7 +189,7 @@ export function synthesizeNonDestructiveDraftArtifact(
         estimatedCreditsUsed: job.estimatedCredits,
         warnings:
           job.privacy === "local"
-            ? ["기기 내 비파괴 초안으로 생성했습니다. 적용 전 내용을 확인해 주세요."]
+            ? ["기기 내 비파괴 초안으로 생성했어요. 적용 전 내용을 확인해 주세요."]
             : [],
       },
       artifact: {
@@ -191,7 +197,7 @@ export function synthesizeNonDestructiveDraftArtifact(
         kind: "text",
         title: `${meta.labelKo} 초안`,
         textDraft,
-        notes: ["적용 시 새 메모/대사 초안 요소로 삽입되며 기존 원고를 덮어쓰지 않습니다."],
+        notes: ["적용 시 새 메모/대사 초안 요소로 삽입되며 기존 원고를 덮어쓰지 않아요."],
       },
     };
   }
@@ -219,7 +225,7 @@ export function synthesizeNonDestructiveDraftArtifact(
       estimatedCreditsUsed: job.estimatedCredits,
       warnings:
         job.privacy === "local"
-          ? ["기기 내 비파괴 초안 미리보기입니다. 승인 후 새 사본 레이어로 삽입됩니다."]
+          ? ["기기 내 비파괴 초안 미리보기예요. 승인 후 새 사본 레이어로 삽입돼요."]
           : [],
     },
     artifact: {
@@ -229,7 +235,7 @@ export function synthesizeNonDestructiveDraftArtifact(
       dataUrl,
       width,
       height,
-      notes: ["승인 후 적용하면 원본 위에 새 사본 레이어로 추가됩니다."],
+      notes: ["승인 후 적용하면 원본 위에 새 사본 레이어로 추가돼요."],
     },
   };
 }
@@ -265,12 +271,16 @@ export function parsePersistedQueuePayload(
   const rawJobs = Array.isArray(parsed.jobs) ? parsed.jobs.filter(isValidPersistedJob) : [];
   const recoveredAt = now();
   const jobs = rawJobs.slice(0, MAX_STORED_AI_QUEUE_JOBS).map((job) => {
+    // 옮긴 작업의 끝나지 않은 기록은 취소한다(승인하면 자리표시 그림이 원고에 들어가던 거짓 경로).
+    if (STUDIO_AI_QUEUE_MOVED_SKILLS.has(job.skill) && MOVED_UNFINISHED_STATUSES.has(job.status)) {
+      return transitionStudioAiJob(job, { type: "cancel", at: recoveredAt, reason: "moved-to-layer-edit" });
+    }
     if (job.status === "running") {
       return transitionStudioAiJob(job, {
         type: "fail",
         at: recoveredAt,
         code: "SESSION_INTERRUPTED",
-        message: "이전 세션이 종료되어 작업이 중단되었습니다. 다시 생성으로 이어갈 수 있어요.",
+        message: "이전 세션이 종료되어 작업이 중단됐어요. 다시 생성으로 이어갈 수 있어요.",
       });
     }
     return job;

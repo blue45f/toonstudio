@@ -12,22 +12,12 @@ on:
       - "apps/web/public/safari-pinned-tab.svg"
       - "apps/web/public/manifest.webmanifest"
       - "apps/web/public/brand/spectrum-ribbon-v2/**"
+      - "apps/web/public/brand/jewel-atelier-v1/**"
       - "apps/web/src/shared/lib/__tests__/pwa-manifest.test.ts"
       - "scripts/*brand-icons*"
       - ".github/workflows/brand-icon-quality.yml"
-  push:
-    branches: [main]
-    paths:
-      - "apps/web/index.html"
-      - "apps/web/public/favicon*"
-      - "apps/web/public/icon-*"
-      - "apps/web/public/apple-touch-icon.png"
-      - "apps/web/public/safari-pinned-tab.svg"
-      - "apps/web/public/manifest.webmanifest"
-      - "apps/web/public/brand/spectrum-ribbon-v2/**"
-      - "apps/web/src/shared/lib/__tests__/pwa-manifest.test.ts"
-      - "scripts/*brand-icons*"
-      - ".github/workflows/brand-icon-quality.yml"
+  schedule:
+    - cron: "29 20 * * 3"
 
 permissions:
   contents: read
@@ -46,18 +36,18 @@ jobs:
       HUSKY: "0"
       NODE_OPTIONS: --max-old-space-size=8192
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           fetch-depth: 1
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 24
           package-manager-cache: false
       - name: Verify committed images before dependency installation
         run: node scripts/verify-brand-icons.mjs
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 24
           cache: pnpm

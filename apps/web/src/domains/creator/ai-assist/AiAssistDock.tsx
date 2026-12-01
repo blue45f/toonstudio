@@ -83,15 +83,15 @@ export function AiAssistDock() {
     },
     stroke: {
       title: t("선화 정리", "Line cleanup"),
-      desc: t("손떨림 보정·스무딩·대칭 그리기", "Stabilization, smoothing, symmetry"),
+      desc: t("손떨림 보정, 스무딩, 대칭 그리기", "Stabilization, smoothing, symmetry"),
     },
     perspective: {
       title: t("투시 그리드", "Perspective grid"),
-      desc: t("1·2·3점 투시 보조선 — 소실점 드래그", "1/2/3-point guides — drag vanishing points"),
+      desc: t("1, 2, 3점 투시 보조선: 소실점 드래그", "1/2/3-point guides — drag vanishing points"),
     },
     balloon: {
       title: t("말풍선 배치", "Balloon placement"),
-      desc: t("위치·타입·폰트 자동 추천", "Auto placement, type & font picks"),
+      desc: t("위치, 타입, 폰트 자동 추천", "Auto placement, type & font picks"),
     },
   };
 
@@ -123,7 +123,7 @@ export function AiAssistDock() {
           {t("AI 드로잉 어시스턴트", "AI drawing assistant")}
         </h2>
         <p className="ai-dock__subtitle">
-          {t("원하는 기능을 골라 시작하세요 — 전부 무료로 동작합니다", "Pick a feature to start — all run free, on-device")}
+          {t("원하는 기능을 골라 시작하세요. 전부 무료로 동작해요", "Pick a feature to start — all run free, on-device")}
         </p>
       </header>
 

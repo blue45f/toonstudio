@@ -180,7 +180,7 @@ function TemplatePreview({
             {bt(composition.canvasLabelKo, composition.canvasLabelEn)}
           </p>
           <p className="mt-1 text-xs text-fg-3">
-            {bt(`새 프로젝트 · 포함 에셋 ${composition.includedAssetCount}개`, `New project · ${composition.includedAssetCount} included assets`)}
+            {bt(`새 프로젝트 · 포함 소재 ${composition.includedAssetCount}개`, `New project · ${composition.includedAssetCount} included assets`)}
           </p>
           <div className="mt-3 flex flex-wrap gap-1.5">
             {composition.layerLabels.slice(0, 8).map((label) => (
@@ -209,7 +209,7 @@ function TemplatePreview({
               : (bt("이미지 사용 조건을 시작 전에 확인해요", "Review image rights before starting"))}
           </p>
           <p className="mt-1 text-xs leading-5 text-fg-3">
-            {bt("미리보기와 같은 페이지·컷·레이어 구조를 새 프로젝트에 전달합니다. 원본 프로젝트는 변경하지 않습니다.", "The previewed pages, panels and layer structure are handed to a new project without changing originals.")}
+            {bt("미리보기와 같은 페이지·컷·레이어 구조를 새 프로젝트에 전달해요. 원본 프로젝트는 변경하지 않아요.", "The previewed pages, panels and layer structure are handed to a new project without changing originals.")}
           </p>
         </div>
       </div>
@@ -356,7 +356,7 @@ export function StudioTemplatesPage() {
             {bt("무엇을 만들지 고르세요", "Choose what you want to make")}
           </h1>
           <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2 sm:text-base">
-            {bt("웹툰, 일러스트, 홍보물, 발표 자료와 콘티의 전문 구조를 미리 준비했습니다. 복잡한 규격과 기본 레이어는 ToonStudio가 정하고, 필요할 때만 세부 설정을 바꿀 수 있습니다.", "Professional structures for webtoons, illustration, promotion, presentations and storyboards are prepared in advance. ToonStudio chooses safe defaults while keeping expert controls available.")}
+            {bt("웹툰, 일러스트, 홍보물, 발표 자료와 콘티의 전문 구조를 미리 준비했어요. 복잡한 규격과 기본 레이어는 ToonStudio가 정하고, 필요할 때만 세부 설정을 바꿀 수 있어요.", "Professional structures for webtoons, illustration, promotion, presentations and storyboards are prepared in advance. ToonStudio chooses safe defaults while keeping expert controls available.")}
           </p>
           </div>
           <div className="hidden w-60 shrink-0 self-center lg:block xl:w-72" aria-hidden="true">

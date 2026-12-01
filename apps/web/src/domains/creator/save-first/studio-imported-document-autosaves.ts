@@ -36,11 +36,11 @@ export async function commitImportedDocumentAutosaves<T>(input: {
       const { key, payload } = snapshot;
       const document = await ports.openDocument(key);
       held.set(key, document);
-      if (document.role === "follower") throw new Error("다른 탭이 복원할 원고를 편집 중입니다.");
-      if (!document.session && !sqlite) throw new Error("원고를 저장할 기기 저장소를 열 수 없습니다.");
+      if (document.role === "follower") throw new Error("다른 탭이 복원할 원고를 편집 중이에요.");
+      if (!document.session && !sqlite) throw new Error("원고를 저장할 기기 저장소를 열 수 없어요.");
       if (input.storage.getItem(key) !== null || input.storage.getItem(studioLifecycleAutosaveSidecarKey(key)) !== null
         || await document.session?.readLatest(input.signal) || await sqlite?.read(key)) {
-        throw new Error("복원 대상에 기존 원고가 있어 가져오기를 중단했습니다.");
+        throw new Error("복원 대상에 기존 원고가 있어 가져오기를 중단했어요.");
       }
       // 실제로 빈 문서는 라이브러리 메타데이터로 복원된다. 저널은 내용 없는 자동저장을 거부한다.
       if (!studioAutosaveHasContent(payload)) continue;
@@ -63,7 +63,7 @@ export async function commitImportedDocumentAutosaves<T>(input: {
     }
     const results = await Promise.allSettled(cleanup);
     const failed = results.find(result => result.status === "rejected");
-    if (failed) throw new AggregateError([cause, failed.reason], "가져오기를 중단했습니다. 기기 저장소에서 임시 원고 정리를 완료하지 못했습니다.", { cause });
+    if (failed) throw new AggregateError([cause, failed.reason], "가져오기를 중단했어요. 기기 저장소에서 임시 원고 정리를 완료하지 못했어요.", { cause });
     throw cause;
   } finally {
     await Promise.allSettled([...held.values()].map(async ({ session, lease }) => {

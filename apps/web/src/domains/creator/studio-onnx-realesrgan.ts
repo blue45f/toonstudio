@@ -77,9 +77,9 @@ export function createStudioRealEsrganModelRegistry(): StudioOnnxModelRegistry {
 
 function createAbortError(): Error {
   if (typeof DOMException === "function") {
-    return new DOMException("업스케일을 취소했습니다.", "AbortError");
+    return new DOMException("업스케일을 취소했어요.", "AbortError");
   }
-  const error = new Error("업스케일을 취소했습니다.");
+  const error = new Error("업스케일을 취소했어요.");
   error.name = "AbortError";
   return error;
 }
@@ -155,7 +155,7 @@ export function planStudioUpscaleTiles(
     !Number.isSafeInteger(width) || !Number.isSafeInteger(height)
     || width < 1 || height < 1
   ) {
-    throw new RangeError("업스케일할 이미지 크기가 올바르지 않습니다.");
+    throw new RangeError("업스케일할 이미지 크기가 올바르지 않아요.");
   }
   const xs = axisStarts(width);
   const ys = axisStarts(height);
@@ -189,7 +189,7 @@ export function extractStudioUpscaleTilePlane(
   placement: StudioUpscaleTilePlacement,
 ): Float32Array {
   if (sourceRgba.length !== sourceWidth * sourceHeight * 4) {
-    throw new RangeError("원본 RGBA 버퍼 길이가 이미지 크기와 일치하지 않습니다.");
+    throw new RangeError("원본 RGBA 버퍼 길이가 이미지 크기와 일치하지 않아요.");
   }
   const plane = new Float32Array(3 * TILE_PIXELS);
   for (let ty = 0; ty < TILE; ty += 1) {
@@ -218,10 +218,10 @@ export function writeStudioUpscaleTileOutput(
   placement: StudioUpscaleTilePlacement,
 ): void {
   if (tileOutput.length !== 3 * OUTPUT_TILE_PIXELS) {
-    throw new RangeError("업스케일 타일 출력 길이가 모델 계약과 일치하지 않습니다.");
+    throw new RangeError("업스케일 타일 출력 길이가 모델 계약과 일치하지 않아요.");
   }
   if (target.length !== targetWidth * targetHeight * 4) {
-    throw new RangeError("출력 RGBA 버퍼 길이가 이미지 크기와 일치하지 않습니다.");
+    throw new RangeError("출력 RGBA 버퍼 길이가 이미지 크기와 일치하지 않아요.");
   }
   for (let ly = 0; ly < placement.coreHeight * SCALE; ly += 1) {
     const tileY = (placement.coreY - placement.srcY) * SCALE + ly;
@@ -338,10 +338,10 @@ export function createStudioRealEsrganUpscaler(
     plane: Float32Array,
     signal?: AbortSignal,
   ): Promise<StudioRealEsrganUpscaleResult> => {
-    if (disposed) throw new Error("업스케일러가 이미 해제되었습니다.");
+    if (disposed) throw new Error("업스케일러가 이미 해제됐어요.");
     throwIfAborted(signal);
     if (plane.length !== 3 * TILE_PIXELS) {
-      throw new RangeError("업스케일 타일 평면 길이가 모델 입력과 일치하지 않습니다.");
+      throw new RangeError("업스케일 타일 평면 길이가 모델 입력과 일치하지 않아요.");
     }
     const bytes = await loadBytes();
     throwIfAborted(signal);
@@ -394,7 +394,7 @@ export function createStudioRealEsrganUpscaler(
         || !(output.data instanceof Float32Array)
         || output.data.length !== 3 * OUTPUT_TILE_PIXELS
       ) {
-        throw new RangeError("업스케일 출력이 없거나 형식이 다릅니다.");
+        throw new RangeError("업스케일 출력이 없거나 형식이 달라요.");
       }
       return Object.freeze({
         tile: output.data,
@@ -404,7 +404,7 @@ export function createStudioRealEsrganUpscaler(
     }
     throw lastFailure instanceof Error
       ? lastFailure
-      : new Error("업스케일 모델을 실행하지 못했습니다.");
+      : new Error("업스케일 모델을 실행하지 못했어요.");
   };
 
   return Object.freeze({

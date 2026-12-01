@@ -219,7 +219,7 @@ export function buildStudioProjectPackage(input: {
     if (name.endsWith(".autosave.json")) {
       const text = typeof value === "string" ? value : new TextDecoder("utf-8", { fatal: true }).decode(value);
       if (hasStudioBg3dSixPassAutosaveMarkers(JSON.parse(text))) {
-        throw new Error("6패스 묶음 원고는 .toonstudio 형식으로 보관할 수 없습니다. 원고 메뉴에서 .toonproject.zip으로 내보내 주세요.");
+        throw new Error("6패스 묶음 원고는 .toonstudio 형식으로 보관할 수 없어요. 원고 메뉴에서 .toonproject.zip으로 내보내 주세요.");
       }
     }
     if (!/^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,239}$/u.test(name) || name.includes("..")) continue;

@@ -90,7 +90,7 @@ export function createSpatialStoryBoardDocument(
         id: rootBoardId,
         parentBoardId: null,
         titleKo: rootTitleKo,
-        summaryKo: "에피소드·캐릭터·레퍼런스를 자유롭게 배치하는 무한 공간 보드",
+        summaryKo: "에피소드, 캐릭터, 레퍼런스를 자유롭게 배치하는 무한 공간 보드",
       },
     },
     nodes: [],

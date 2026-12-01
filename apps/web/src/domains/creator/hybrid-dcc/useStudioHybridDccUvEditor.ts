@@ -70,17 +70,17 @@ export function useStudioHybridDccUvEditor(
     setCornerIds(applied ? pending.current?.selection?.cornerIds ?? [] : []);
     setFields(studioUvDefaultFields(kind)); setDirty(false); setApplying(false); setOperationError(""); setPackError("");
     if (dirty || applying) setNotice(applied
-      ? bt("UV를 적용했습니다. 되돌리기 한 번으로 복원할 수 있습니다.", "UVs applied. One undo step restores them.")
-      : bt("문서·계정·선택이 바뀌어 UV 미리보기를 취소했습니다.", "The document, account or selection changed, so the UV preview was cancelled."));
+      ? bt("UV를 적용했어요. 되돌리기 한 번으로 복원할 수 있어요.", "UVs applied. One undo step restores them.")
+      : bt("문서, 계정, 선택이 바뀌어 UV 미리보기를 취소했어요.", "The document, account or selection changed, so the UV preview was cancelled."));
     lock.current = false; pending.current = null;
   }
   useEffect(() => { live.current = true; return () => { live.current = false; epoch.current += 1; }; }, []);
   const source = useMemo(() => {
     if (!materialMode) return { model: null, error: "" };
     try { return { model: deriveStudioHybridDccUvEditorModel(workspace), error: "" }; }
-    catch (cause) { return { model: null, error: cause instanceof Error ? cause.message : bt("UV 원본을 읽지 못했습니다.", "Could not read the UV source.") }; }
+    catch (cause) { return { model: null, error: cause instanceof Error ? cause.message : bt("UV 원본을 읽지 못했어요.", "Could not read the UV source.") }; }
   }, [bt, materialMode, workspace]);
-  const unavailable = !run ? bt("이 화면은 읽기 전용입니다.", "This view is read-only.")
+  const unavailable = !run ? bt("이 화면은 읽기 전용이에요.", "This view is read-only.")
     : otherPreviewActive ? bt("다른 메시 미리보기를 적용하거나 취소한 뒤 사용하세요.", "Apply or cancel the other mesh preview first.")
       : !workspace.activeAssetId ? bt("UV를 편집할 오브젝트를 선택하세요.", "Select an object to edit its UVs.") : null;
   const sameContext = seenContext === context;
@@ -96,14 +96,14 @@ export function useStudioHybridDccUvEditor(
       const result = workspaceTransformUvIslands(workspace, selection, request);
       const unchanged = result.workspace.session.state.stateHash === workspace.session.state.stateHash;
       return { result: unchanged ? null : result, request, error: "", neutral: unchanged };
-    } catch (cause) { return { result: null, request, error: cause instanceof Error ? cause.message : bt("UV를 변형할 수 없습니다.", "Could not transform the UVs."), neutral: false }; }
+    } catch (cause) { return { result: null, request, error: cause instanceof Error ? cause.message : bt("UV를 변형할 수 없어요.", "Could not transform the UVs."), neutral: false }; }
   }, [bt, dirty, fields, kind, materialMode, sameContext, selection, unavailable, workspace]);
   const displayModel = useMemo(() => candidate.result ? deriveStudioHybridDccUvEditorModel(candidate.result.workspace) : source.model, [candidate.result, source.model]);
   const locked = editingDisabled || applying || atlas.busy || Boolean(unavailable);
   const resetDraft = () => { setFields(studioUvDefaultFields(kind)); setDirty(false); setOperationError(""); setNotice(""); };
   const cancel = () => {
     if (applying) return;
-    epoch.current += 1; resetDraft(); setNotice(bt("UV 미리보기를 취소했습니다. 원본과 편집 이력은 그대로입니다.", "UV preview cancelled. The source and edit history are unchanged."));
+    epoch.current += 1; resetDraft(); setNotice(bt("UV 미리보기를 취소했어요. 원본과 편집 이력은 그대로예요.", "UV preview cancelled. The source and edit history are unchanged."));
   };
   const cancelFromKey = useEffectEvent(cancel);
   useEffect(() => {
@@ -119,7 +119,7 @@ export function useStudioHybridDccUvEditor(
   }, [applying, dirty, materialMode]);
   useEffect(() => {
     if (!applying || editingDisabled) return;
-    const timer = setTimeout(() => { lock.current = false; pending.current = null; setApplying(false); setOperationError(bt("UV 적용을 확인하지 못했습니다. 작업 기록을 확인하세요.", "The UV edit could not be confirmed. Check the activity log.")); }, 0);
+    const timer = setTimeout(() => { lock.current = false; pending.current = null; setApplying(false); setOperationError(bt("UV 적용을 확인하지 못했어요. 작업 기록을 확인하세요.", "The UV edit could not be confirmed. Check the activity log.")); }, 0);
     return () => clearTimeout(timer);
   }, [applying, bt, editingDisabled]);
   const lease = () => {
@@ -132,14 +132,14 @@ export function useStudioHybridDccUvEditor(
     const current = lease(); lock.current = true; setApplying(true); setOperationError("");
     run(label, (currentWorkspace, componentSelection) => {
       try {
-        if (!current() || currentWorkspace !== workspace) throw new Error(bt("문서나 UV 선택이 바뀌었습니다. 다시 선택하세요.", "The document or UV selection changed. Select again."));
+        if (!current() || currentWorkspace !== workspace) throw new Error(bt("문서나 UV 선택이 바뀌었어요. 다시 선택하세요.", "The document or UV selection changed. Select again."));
         const result = operation(currentWorkspace);
-        if (result.workspace === currentWorkspace) { lock.current = false; setApplying(false); setNotice(bt("UV에 바뀐 값이 없습니다.", "The UVs are unchanged.")); }
+        if (result.workspace === currentWorkspace) { lock.current = false; setApplying(false); setNotice(bt("UV에 바뀐 값이 없어요.", "The UVs are unchanged.")); }
         pending.current = { owner, stateHash: result.workspace.session.state.stateHash, selection: result.selection };
         return { workspace: result.workspace, selection: componentSelection };
       } catch (cause) {
         lock.current = false; setApplying(false);
-        setOperationError(cause instanceof Error ? cause.message : bt("UV 적용에 실패했습니다.", "Could not apply the UV edit.")); throw cause;
+        setOperationError(cause instanceof Error ? cause.message : bt("UV 적용에 실패했어요.", "Could not apply the UV edit.")); throw cause;
       }
     }, current);
   };
@@ -148,7 +148,7 @@ export function useStudioHybridDccUvEditor(
     kind, fields, unwrapMode, packMargin, packRotate, packError, dirty, applying, locked, unavailable, selectedCount: selectedCorners.size,
     previewing: Boolean(candidate.result), canApply: Boolean(candidate.result && !locked),
     error: operationError || candidate.error || packError || source.error,
-    notice: notice || (candidate.result ? bt("2D와 3D 화면은 미리보기입니다. 적용하면 한 번의 편집으로 기록됩니다.", "The 2D and 3D views show a preview. Apply records one edit.") : candidate.neutral ? bt("변경할 값을 입력하세요.", "Enter a value that changes the selection.") : ""),
+    notice: notice || (candidate.result ? bt("2D와 3D 화면은 미리보기예요. 적용하면 한 번의 편집으로 기록돼요.", "The 2D and 3D views show a preview. Apply records one edit.") : candidate.neutral ? bt("변경할 값을 입력하세요.", "Enter a value that changes the selection.") : ""),
     setUnwrapMode,
     setPackMargin: (text: string) => { if (locked || dirty) return; setPackMargin(text); setPackError(""); setOperationError(""); },
     setPackRotate: (rotate: boolean) => { if (locked || dirty) return; setPackRotate(rotate); setPackError(""); setOperationError(""); },

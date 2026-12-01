@@ -38,6 +38,10 @@ export class CustomerSupportController {
   @Header("Cache-Control", "no-store, max-age=0")
   status(@Headers("x-user-id") userId?: string) { return this.service.status(userId); }
 
+  @Get("admin/support/ai-status")
+  @Header("Cache-Control", "no-store, max-age=0")
+  adminAiStatus(@Headers("x-user-id") userId?: string) { return this.service.aiStatus(userId); }
+
   @Get("support/conversations")
   @Header("Cache-Control", "no-store, max-age=0")
   list(@Headers("x-user-id") userId: string | undefined, @Query() query: unknown) { return this.service.list(userId, query); }

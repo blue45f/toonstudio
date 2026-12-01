@@ -166,7 +166,7 @@ export function StudioBg3dSceneCompositionPresetPanel({
           </h3>
           <p className="mt-0.5 text-[0.625rem] leading-relaxed text-fg-3">
             {copy(
-              "씬 카드를 고르면 카메라 앵글과 어울리는 조명·노출이 함께 적용됩니다.",
+              "씬 카드를 고르면 카메라 앵글과 어울리는 조명·노출이 함께 적용돼요.",
               "Pick a scene card to apply its camera angle together with matching lighting and exposure.",
             )}
           </p>
@@ -268,7 +268,7 @@ export function StudioBg3dSceneCompositionPresetPanel({
                     className="w-fit rounded-full border border-accent/35 bg-accent/10 px-1.5 py-0.5 text-[0.5625rem] font-semibold text-accent"
                   >
                     {copy(
-                      `번들 팩 ${bundleLink.packs.length}종 · 에셋 ${bundleLink.totalPlaceable}개`,
+                      `번들 팩 ${bundleLink.packs.length}종 · 소재 ${bundleLink.totalPlaceable}개`,
                       `${bundleLink.packs.length} bundle packs · ${bundleLink.totalPlaceable} assets`,
                     )}
                   </span>
@@ -389,7 +389,7 @@ export function StudioBg3dSceneCompositionPresetPanel({
 
       <p className="mt-1.5 text-[0.625rem] leading-relaxed text-fg-3">
         {copy(
-          "적용 후 카메라나 조명을 직접 바꾸면 '사용자 설정'으로 표시됩니다. 환경 이미지: Poly Haven (CC0)",
+          "적용 후 카메라나 조명을 직접 바꾸면 '사용자 설정'으로 표시돼요. 환경 이미지: Poly Haven (CC0)",
           "Editing the camera or lighting afterwards marks the setup as custom. Environment images: Poly Haven (CC0)",
         )}
       </p>

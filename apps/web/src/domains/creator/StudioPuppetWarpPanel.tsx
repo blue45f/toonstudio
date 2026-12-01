@@ -54,14 +54,14 @@ export function StudioPuppetWarpPanel({
   const [editorMode, setEditorMode] = useState<StudioPuppetWarpEditorMode>(initialMode);
 
   const statusText = busy
-    ? "퍼펫 워프를 원본 해상도로 적용하는 중입니다. 완료될 때까지 설정을 유지합니다."
+    ? "퍼펫 워프를 원본 해상도로 적용하는 중이에요. 끝날 때까지 설정은 그대로 둬요."
     : pins.length === 0
-      ? `이미지를 클릭해 핀을 놓으세요(최대 ${MAX_PUPPET_PINS}개). 핀을 드래그하면 주변 메쉬가 함께 움직입니다.`
+      ? `이미지를 클릭해 핀을 놓으세요(최대 ${MAX_PUPPET_PINS}개). 핀을 드래그하면 주변 메쉬가 함께 움직여요.`
       : !canApply
         ? "핀을 원본 위치에서 움직여 변형을 만든 뒤 적용하세요."
         : r44CreatorStatusText(
             "r44cat1.creator.puppetWarp.readyStatus",
-            "변형을 적용할 준비가 됐습니다. 적용 전까지 원본 픽셀은 바뀌지 않습니다.",
+            "변형을 적용할 준비가 됐어요. 적용 전까지 원본 픽셀은 바뀌지 않아요.",
           );
 
   return (
@@ -90,10 +90,10 @@ export function StudioPuppetWarpPanel({
           onClick={onToggle}
           title={
             busy
-              ? "현재 변형을 적용한 뒤 퍼펫 워프를 종료할 수 있습니다."
+              ? "지금 변형을 적용한 뒤 퍼펫 워프를 끝낼 수 있어요."
               : active
-                ? "퍼펫 워프를 끕니다(놓은 핀은 버려집니다)."
-                : "퍼펫 워프를 켜고 이미지 위에 핀을 놓아 모양을 변형합니다."
+                ? "퍼펫 워프를 꺼요. 놓은 핀은 버려요."
+                : "퍼펫 워프를 켜고 이미지 위에 핀을 놓아 모양을 바꿔요."
           }
         >
           {active ? "조정 중" : "시작"}
@@ -196,7 +196,7 @@ export function StudioPuppetWarpPanel({
             <p id={statusId} className="text-[0.72rem] leading-relaxed text-fg-3" role="status">
               {statusText}
               {!busy && canApply
-                ? " 팔다리를 굽히는 정도의 자연스러운 범위를 권장합니다."
+                ? " 팔다리를 굽히는 정도의 자연스러운 범위가 좋아요."
                 : null}
               {" 잘못 놓은 핀은 캔버스에서 Alt(Option)+클릭으로 바로 지울 수 있어요."}
             </p>
@@ -214,12 +214,12 @@ export function StudioPuppetWarpPanel({
               )}
               title={
                 busy
-                  ? "현재 변형을 적용하는 중입니다."
+                  ? "지금 변형을 적용하는 중이에요."
                   : !canApply
                     ? pins.length === 0
                       ? "이미지에 핀을 먼저 놓으세요."
                       : "핀을 원본 위치에서 움직인 뒤 적용하세요."
-                    : "지금 핀 배치대로 이미지를 원본 해상도로 왜곡해 반영합니다(⌘Z 복구 가능)."
+                    : "지금 핀 배치대로 이미지를 원본 해상도로 왜곡해 반영해요. ⌘Z로 되돌릴 수 있어요."
               }
             >
               <Check className="size-3.5" aria-hidden />
@@ -237,13 +237,13 @@ export function StudioPuppetWarpPanel({
               })}
               title={
                 busy
-                  ? "현재 변형을 적용하는 중입니다."
+                  ? "지금 변형을 적용하는 중이에요."
                   : pins.length === 0
                     ? r3c07StatusText(
                         "studio.panelStatus.r3c07.puppetWarp.noPinsToReset",
-                        "되돌릴 핀이 아직 없습니다.",
+                        "되돌릴 핀이 아직 없어요.",
                       )
-                    : "핀은 그대로 두고 전부 원본 위치로 되돌립니다."
+                    : "핀은 그대로 두고 모두 원래 위치로 되돌려요."
               }
             >
               <RotateCcw className="size-3.5" aria-hidden />
@@ -258,7 +258,7 @@ export function StudioPuppetWarpPanel({
                 variant: "quiet",
                 className: "min-h-11 active:scale-[0.97] motion-reduce:transform-none",
               })}
-              title="핀을 전부 버리고 퍼펫 워프를 종료합니다(Esc)."
+              title="핀을 모두 버리고 퍼펫 워프를 끝내요 (Esc)."
             >
               <X className="size-3.5" aria-hidden />
               취소
@@ -270,8 +270,8 @@ export function StudioPuppetWarpPanel({
           <Sparkles size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
           <p>
             {editorMode === "simple"
-              ? "시작을 누른 뒤 캐릭터 팔·다리 관절에 핀을 찍어 부드럽게 포즈를 조정해 보세요. 적용 전까지 원본은 바뀌지 않습니다."
-              : "시작을 누르면 이미지 위에 메쉬 제어 핀을 배치하고 좌표·변위량(px)을 보며 정밀 변형할 수 있습니다."}
+              ? "시작을 누른 뒤 캐릭터 팔과 다리 관절에 핀을 찍어 포즈를 부드럽게 조정해 보세요. 적용하기 전까지 원본은 바뀌지 않아요."
+              : "시작을 누르면 이미지 위에 메쉬 제어 핀을 놓고, 좌표와 이동량(px)을 보며 정밀하게 변형할 수 있어요."}
           </p>
         </div>
       )}

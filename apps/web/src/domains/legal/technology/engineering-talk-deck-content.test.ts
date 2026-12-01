@@ -442,10 +442,10 @@ describe("세미나 발표 원본: 슬라이드의 수치는 소스와 같다", 
     expect(budget).toContain("key: `${`${host}:${model}`.slice(0, 211)}:${keyTag}`");
     expect(budget).toContain("legacyKey: `${host}:${routeId}`.slice(0, 220)");
     expect(budget).toContain("not provider-advertised quotas");
-    expect(factOf(slide, 0, "주소·모델·키당")).toBe("25");
-    expect(factOf(slide, 1, "주소·모델·키당")).toBe("64,000");
+    expect(factOf(slide, 0, "주소, 모델, 키당")).toBe("25");
+    expect(factOf(slide, 1, "주소, 모델, 키당")).toBe("64,000");
     expect(factOf(slide, 2, "출력 토큰")).toBe("1,024");
-    expect(slide.points.map((point) => point.ko).join("\n")).toMatch(/같은 주소·모델·키마다 하루 25회 · 예약 토큰 64,000 · 출력 1,024/u);
+    expect(slide.points.map((point) => point.ko).join("\n")).toMatch(/같은 주소, 모델, 키마다 하루 25회 · 예약 토큰 64,000 · 출력 1,024/u);
     // 모호한 실패는 다른 키·모델로 다시 보내지 않는다 — 근거 테스트가 실제로 그 약속을 검사한다.
     // (서버 쪽 근거 테스트는 다른 앱 경로라 이 테스트가 직접 읽지 않고, 슬라이드의 근거 경로가 실제로 있는지만 아래에서 확인한다.)
     expect(read("apps/web/src/shared/ai/user-ai-transport.test.ts")).toContain("does not retry an ambiguous provider failure on another key or model");
@@ -492,9 +492,9 @@ describe("세미나 발표 원본: 슬라이드의 수치는 소스와 같다", 
     expect(read("playwright.config.ts")).not.toContain("reducedMotion");
     const accessibilitySpec = read("e2e/a11y-smoke.spec.ts");
     expect(accessibilitySpec).toContain('test.use({ reducedMotion: "reduce" })');
-    expect(accessibilitySpec).toContain(".toBeFocused()");
-    expect(accessibilitySpec).not.toMatch(/keyboard\.|\.press\(|forcedColors|forced-colors/u);
-    expect(slide.notes.ko).toMatch(/모션 감소 설정에서 axe·터치·초점 복귀[^\n]*강제 색상은 수동 매트릭스[^\n]*키보드 탐색 전수 검증은 아닙니다/u);
+    for (const interaction of [".toBeFocused()", 'await page.keyboard.press("Enter")', 'await page.keyboard.press("Escape")']) expect(accessibilitySpec).toContain(interaction);
+    expect(accessibilitySpec).not.toMatch(/forcedColors|forced-colors/u);
+    expect(slide.notes.ko).toMatch(/모션 감소 설정에서 axe, 터치, 초점 복귀와 소재 검색 Enter·Escape[^\n]*강제 색상은 수동 매트릭스[^\n]*키보드 탐색 전수 검증은 아닙니다/u);
   });
 
   it("성능: 번들 기준선과 참고 예산, 크기 상한 없음(관찰)은 기준선·검사 스크립트와 같다", () => {
@@ -526,7 +526,7 @@ describe("세미나 발표 원본: 슬라이드의 수치는 소스와 같다", 
     expect(repoPathExists("docs/perf/bundle-gate.md")).toBe(true);
   });
 
-  it("AI 개발 방식: AGENTS.md 10개, 필수 검사 7개, 루프 명령 23개, OpenWiki 주 1회 PR", () => {
+  it("AI 개발 방식: AGENTS.md 9개, 필수 검사 7개, 루프 명령 23개, OpenWiki 주 1회 PR", () => {
     const slide = slideOf("talk-ai-dev");
     const harness = read("scripts/agent-harness.mjs");
     const requiredFiles = /const REQUIRED_FILES = \[([^\]]*)\];/u.exec(harness)?.[1] ?? "";

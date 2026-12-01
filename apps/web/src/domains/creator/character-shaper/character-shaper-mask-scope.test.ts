@@ -1,68 +1,143 @@
-import { BoxGeometry, Group, Material, Mesh, MeshBasicMaterial, Texture } from "three";
+import {
+  AdditiveBlending,
+  BoxGeometry,
+  CustomBlending,
+  Group,
+  Material,
+  Mesh,
+  MeshBasicMaterial,
+  NormalBlending,
+  OneFactor,
+  OneMinusSrcAlphaFactor,
+  PerspectiveCamera,
+  Scene,
+  Texture,
+  ZeroFactor,
+  type WebGLRenderer,
+} from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import { isolateCharacterMask } from "./character-shaper-mask-scope";
 
+/** `clear` removes what is behind (opaque), `alpha` its alpha share, `keep` nothing, `draw` is untouched. */
+function mode(material: Material): "draw" | "clear" | "alpha" | "keep" {
+  if (material.blending !== CustomBlending || material.blendSrc !== ZeroFactor) return "draw";
+  return material.blendDst === ZeroFactor ? "clear" : material.blendDst === OneMinusSrcAlphaFactor ? "alpha" : "keep";
+}
+
+/**
+ * How three.js would draw one of the mesh's material groups: it calls the mesh's hooks right around
+ * the draw (`slot` null is a single-material mesh, whose hooks get no geometry group).
+ */
+function drawnMode(mesh: Mesh, slot: number | null): ReturnType<typeof mode> {
+  const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+  const material = list[slot ?? 0]!;
+  const group = (slot === null ? null : { start: 0, count: 36, materialIndex: slot }) as unknown as Group;
+  const args = [{} as WebGLRenderer, new Scene(), new PerspectiveCamera(), mesh.geometry, material, group] as const;
+  mesh.onBeforeRender(...args);
+  const drawn = mode(material);
+  mesh.onAfterRender(...args);
+  return drawn;
+}
+
 describe("character semantic mask scope", () => {
-  it("mutes only unwanted slots when a kept draw shares their material", () => {
+  it("holds out every draw it does not keep, so a part in front still covers the kept one", () => {
+    const face = new Mesh(new BoxGeometry(), new Material());
+    const hair = new Mesh(new BoxGeometry(), new Material());
+    const restore = isolateCharacterMask([face, hair], [{ mesh: face, slots: null }]);
+    expect(face.visible && hair.visible).toBe(true);
+    expect(mode(face.material as Material)).toBe("draw");
+    expect(mode(hair.material as Material)).toBe("clear");
+    expect((hair.material as Material).depthWrite).toBe(true);
+    restore();
+    expect(mode(hair.material as Material)).toBe("draw");
+    expect((hair.material as Material).blending).toBe(NormalBlending);
+  });
+
+  it("holds translucent draws out by their alpha and additive ones not at all", () => {
+    const kept = new Mesh(new BoxGeometry(), new Material());
+    const card = new Material();
+    card.transparent = true;
+    const glow = new Material();
+    glow.blending = AdditiveBlending;
+    const others = new Mesh(new BoxGeometry(), [card, glow]);
+    const restore = isolateCharacterMask([kept, others], [{ mesh: kept, slots: null }]);
+    expect([mode(card), mode(glow)]).toEqual(["alpha", "keep"]);
+    expect(glow.blendDst).toBe(OneFactor);
+    restore();
+    expect([card.blending, glow.blending]).toEqual([NormalBlending, AdditiveBlending]);
+  });
+
+  it("holds a shared material out in place and switches it back around the kept draw alone", () => {
     const shared = new MeshBasicMaterial({ map: new Texture() });
     const original = [shared, shared];
     const mesh = new Mesh(new BoxGeometry(), original);
-    const dispose = vi.spyOn(shared, "dispose");
-    const textureDispose = vi.spyOn(shared.map!, "dispose");
+    const clone = vi.spyOn(shared, "clone");
     const restore = isolateCharacterMask([mesh], [{ mesh, slots: new Set([0]) }]);
-    const slots = mesh.material as Material[];
-    expect(slots).not.toBe(original);
-    expect(slots[0]).toBe(shared);
-    expect(slots[1]).not.toBe(shared);
-    expect(slots[1].visible).toBe(false);
-    expect(shared.colorWrite).toBe(true);
-    expect(shared.depthWrite).toBe(true);
-    expect(original).toEqual([shared, shared]);
-    const placeholderDispose = vi.spyOn(slots[1], "dispose");
-    restore();
-    restore();
+    // Same objects, so three.js sorts the draws (by material id) as in the viewport.
     expect(mesh.material).toBe(original);
-    expect(placeholderDispose).toHaveBeenCalledTimes(1);
-    expect(dispose).not.toHaveBeenCalled();
-    expect(textureDispose).not.toHaveBeenCalled();
+    expect(original).toEqual([shared, shared]);
+    expect(clone).not.toHaveBeenCalled();
+    expect(mode(shared)).toBe("clear");
+    expect(drawnMode(mesh, 0)).toBe("draw");
+    expect(mode(shared)).toBe("clear");
+    expect(drawnMode(mesh, 1)).toBe("clear");
+    restore();
+    restore();
+    expect(mode(shared)).toBe("draw");
+    expect(shared.blending).toBe(NormalBlending);
+    expect(Object.hasOwn(mesh, "onBeforeRender") || Object.hasOwn(mesh, "onAfterRender")).toBe(false);
   });
 
-  it("preserves a whole kept mesh sharing a material muted in another kept mesh", () => {
+  it("draws a whole kept mesh with a material another, held-out draw shares", () => {
     const shared = new Material();
     const eye = new Material();
     const headMaterials = [shared, eye];
     const head = new Mesh(new BoxGeometry(), headMaterials);
     const face = new Mesh(new BoxGeometry(), shared);
     const restore = isolateCharacterMask([head, face], [{ mesh: head, slots: new Set([1]) }, { mesh: face, slots: null }]);
-    expect((head.material as Material[])[0].visible).toBe(false);
     expect(face.material).toBe(shared);
-    expect(shared.colorWrite).toBe(true);
-    expect(shared.depthWrite).toBe(true);
-    restore();
     expect(head.material).toBe(headMaterials);
+    expect(drawnMode(face, null)).toBe("draw");
+    expect(drawnMode(head, 0)).toBe("clear");
+    expect(drawnMode(head, 1)).toBe("draw");
+    // Only meshes that draw a shared material for the part get hooks.
+    expect(Object.hasOwn(head, "onBeforeRender")).toBe(false);
+    restore();
+    expect(mode(shared)).toBe("draw");
+    expect(Object.hasOwn(face, "onBeforeRender")).toBe(false);
   });
 
-  it.each([true, false])("keeps selected descendants traversable (shared ancestor material: %s)", (shared) => {
-    const selectedMaterial = new Material();
-    const parentMaterial = shared ? selectedMaterial : new Material();
+  it("runs the mesh's own draw hooks around the switch and restores the same functions", () => {
+    const shared = new Material();
+    const mesh = new Mesh(new BoxGeometry(), [shared, shared]);
+    const calls: string[] = [];
+    const before = vi.fn(() => { calls.push(`before:${mode(shared)}`); });
+    const after = vi.fn(() => { calls.push(`after:${mode(shared)}`); });
+    mesh.onBeforeRender = before;
+    mesh.onAfterRender = after;
+    const restore = isolateCharacterMask([mesh], [{ mesh, slots: new Set([1]) }]);
+    expect(drawnMode(mesh, 1)).toBe("draw");
+    // Their hooks see the frame's state: held out on the way in and on the way out.
+    expect(calls).toEqual(["before:clear", "after:clear"]);
+    restore();
+    expect(mesh.onBeforeRender).toBe(before);
+    expect(mesh.onAfterRender).toBe(after);
+  });
+
+  it("hides nothing: a parent that is not kept holds out and its kept child still draws", () => {
+    const parentMaterial = new Material();
     const parent = new Mesh(new BoxGeometry(), parentMaterial);
     const group = new Group();
-    const child = new Mesh(new BoxGeometry(), selectedMaterial);
+    const child = new Mesh(new BoxGeometry(), new Material());
     parent.add(group);
     group.add(child);
     const restore = isolateCharacterMask([parent, child], [{ mesh: child, slots: null }]);
-    expect(parent.visible).toBe(true);
-    expect(child.visible).toBe(true);
-    expect(parent.material.colorWrite).toBe(false);
-    expect(parent.material.depthWrite).toBe(false);
-    expect(selectedMaterial.colorWrite).toBe(true);
-    const visited: string[] = [];
-    parent.traverseVisible((object) => { if (object === child) visited.push("child"); });
-    expect(visited).toEqual(["child"]);
+    expect(parent.visible && child.visible).toBe(true);
+    expect(mode(parentMaterial)).toBe("clear");
+    expect(mode(child.material as Material)).toBe("draw");
     restore();
-    expect(parent.material).toBe(parentMaterial);
-    expect(parentMaterial.colorWrite).toBe(true);
+    expect(mode(parentMaterial)).toBe("draw");
   });
 
   it("retains preexisting hidden flags and disabled material writes", () => {
@@ -72,42 +147,43 @@ describe("character semantic mask scope", () => {
     hidden.visible = false;
     const muted = new Material();
     muted.depthWrite = false;
+    muted.colorWrite = false;
     const selected = new Material();
     const mixed = new Mesh(new BoxGeometry(), [muted, selected]);
     const restore = isolateCharacterMask([kept, hidden, mixed], [{ mesh: kept, slots: null }, { mesh: mixed, slots: new Set([1]) }]);
     expect(kept.visible).toBe(false);
-    expect(muted.colorWrite).toBe(false);
+    expect(hidden.visible).toBe(false);
     restore();
     expect(kept.visible).toBe(false);
     expect(hidden.visible).toBe(false);
     expect(muted.depthWrite).toBe(false);
-    expect(muted.colorWrite).toBe(true);
+    expect(muted.colorWrite).toBe(false);
+    expect(mode(muted)).toBe("draw");
   });
 
   it("merges repeated slot targets and lets a whole-mesh target win", () => {
     const materials = [new Material(), new Material(), new Material()];
     const mesh = new Mesh(new BoxGeometry(), materials);
     const restore = isolateCharacterMask([mesh], [{ mesh, slots: new Set([0]) }, { mesh, slots: new Set([1]) }]);
-    expect(materials.map((material) => material.colorWrite)).toEqual([true, true, false]);
+    expect(materials.map(mode)).toEqual(["draw", "draw", "clear"]);
     restore();
     const whole = isolateCharacterMask([mesh], [{ mesh, slots: new Set([0]) }, { mesh, slots: null }, { mesh, slots: new Set([2]) }]);
-    expect(materials.every((material) => material.colorWrite)).toBe(true);
+    expect(materials.map(mode)).toEqual(["draw", "draw", "draw"]);
     expect(mesh.material).toBe(materials);
     whole();
   });
 
-  it("restores shared flags once across repeated unselected slots and supports reuse", () => {
+  it("holds a shared material out once across repeated unselected slots and supports reuse", () => {
     const shared = new Material();
     const eye = new Material();
     const materials = [shared, shared, eye];
     const mesh = new Mesh(new BoxGeometry(), materials);
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const restore = isolateCharacterMask([mesh], [{ mesh, slots: new Set([2]) }]);
-      expect(shared.colorWrite).toBe(false);
-      expect(shared.depthWrite).toBe(false);
+      expect(mode(shared)).toBe("clear");
       restore();
-      expect(shared.colorWrite).toBe(true);
-      expect(shared.depthWrite).toBe(true);
+      expect(mode(shared)).toBe("draw");
+      expect(shared.blending).toBe(NormalBlending);
       expect(mesh.material).toBe(materials);
     }
   });
@@ -121,6 +197,7 @@ describe("character semantic mask scope", () => {
       try { throw new Error("render failed"); } finally { restore(); }
     }).toThrow("render failed");
     expect(mesh.material).toBe(original);
-    expect(shared.colorWrite).toBe(true);
+    expect(mode(shared)).toBe("draw");
+    expect(Object.hasOwn(mesh, "onBeforeRender")).toBe(false);
   });
 });

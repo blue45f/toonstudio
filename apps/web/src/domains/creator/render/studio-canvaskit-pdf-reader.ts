@@ -74,14 +74,14 @@ export function readPdf(input: Uint8Array | ArrayBuffer): StudioPdfReadResult {
     return { ok: true, document: parse(bytes) };
   } catch (error) {
     if (error instanceof PdfReadError) return { ok: false, error: error.message };
-    return { ok: false, error: "PDF를 읽지 못했어요. 파일이 손상됐을 수 있습니다." };
+    return { ok: false, error: "PDF를 읽지 못했어요. 파일이 손상됐을 수 있어요." };
   }
 }
 
 function parse(bytes: Uint8Array): StudioPdfReadDocument {
   const text = latin1(bytes);
   const versionMatch = /^%PDF-(\d+\.\d+)/u.exec(text);
-  if (!versionMatch) readFail("PDF 파일이 아니에요(%PDF 헤더가 없습니다).");
+  if (!versionMatch) readFail("PDF 파일이 아니에요(%PDF 헤더가 없어요).");
   const version = versionMatch[1]!;
 
   const startIndex = text.lastIndexOf("startxref");
@@ -103,7 +103,7 @@ function parse(bytes: Uint8Array): StudioPdfReadDocument {
     const start = Number(header[1]);
     const count = Number(header[2]);
     cursor += header[0].length;
-    if (count < 0 || cursor + count * 20 > text.length) readFail("PDF xref 표가 파일 끝을 넘어갑니다.");
+    if (count < 0 || cursor + count * 20 > text.length) readFail("PDF xref 표가 파일 끝을 넘어가요.");
     for (let i = 0; i < count; i++) {
       const entry = text.slice(cursor, cursor + 20);
       cursor += 20;
@@ -142,7 +142,7 @@ function parse(bytes: Uint8Array): StudioPdfReadDocument {
       let dataStart = bodyStart + streamIndex + "stream".length;
       if (text[dataStart] === "\r") dataStart++;
       if (text[dataStart] === "\n") dataStart++;
-      if (dataStart + length > text.length) readFail(`PDF 스트림 오브젝트 ${num}의 /Length가 파일을 넘어갑니다.`);
+      if (dataStart + length > text.length) readFail(`PDF 스트림 오브젝트 ${num}의 /Length가 파일을 넘어가요.`);
       if (!text.startsWith("endstream", skipEol(text, dataStart + length))) {
         readFail(`PDF 스트림 오브젝트 ${num}의 /Length가 실제 데이터 길이와 맞지 않아요.`);
       }

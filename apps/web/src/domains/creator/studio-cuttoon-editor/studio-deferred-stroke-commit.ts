@@ -210,7 +210,7 @@ export function commitStudioDeferredStrokeBatch({
     reportError(
       cause instanceof Error
         ? `실시간 획 확정: ${cause.message}`
-        : "실시간 획을 최종 상태로 확정하지 못했습니다.",
+        : "실시간 획을 최종 상태로 확정하지 못했어요.",
     );
   }
   return true;
@@ -410,7 +410,7 @@ export function createStudioDeferredStrokeCommitEngine(
       }
     }
     if (!advancedFillApplyingRef.current) {
-      invalidateAdvancedFillWork("문서가 바뀌어 진행 중인 계산과 채우기 미리보기를 취소했습니다.");
+      invalidateAdvancedFillWork("문서가 바뀌어 진행 중인 계산과 채우기 미리보기를 취소했어요.");
     }
     // Generic mutations preserve Stage entries and missing/ambiguous tombstones. Revealing an
     // exact source does consume Studio's visibility receipt in the same undo step, so a later
@@ -603,7 +603,7 @@ export function createStudioDeferredStrokeCommitEngine(
       return;
     }
     if (!advancedFillApplyingRef.current) {
-      invalidateAdvancedFillWork("문서가 바뀌어 진행 중인 계산과 채우기 미리보기를 취소했습니다.");
+      invalidateAdvancedFillWork("문서가 바뀌어 진행 중인 계산과 채우기 미리보기를 취소했어요.");
     }
     const localNextPages = commitBasePages.map((p) =>
       p.id === commitPageId ? { ...p, elements: resolved } : p
@@ -1030,7 +1030,7 @@ export function createStudioDeferredStrokeCommitEngine(
       }
     }
     if (!advancedFillApplyingRef.current) {
-      invalidateAdvancedFillWork("문서가 바뀌어 진행 중인 계산과 채우기 미리보기를 취소했습니다.");
+      invalidateAdvancedFillWork("문서가 바뀌어 진행 중인 계산과 채우기 미리보기를 취소했어요.");
     }
     const document = studioCrdtDocumentRef.current;
     let resolvedPages = rebasedNextPages;

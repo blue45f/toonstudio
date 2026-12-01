@@ -362,6 +362,7 @@ export const PRODUCTION_ACTIVITY_LABELS: Readonly<Record<ProductionActivityActio
   "publish-scope-package": { ko: "작업 범위 확정", en: "Scope published" },
   "rebaseline-task": { ko: "작업 일정 다시 잡기", en: "Task rescheduled" },
   "record-review-decision": { ko: "검수 결정 기록", en: "Review decision recorded" },
+  "resubmit-for-review": { ko: "수정본 검수 요청", en: "Revision resubmitted for review" },
   "set-board-order": { ko: "카드 순서 변경", en: "Card order changed" },
   "set-project-cover": { ko: "프로젝트 표지 변경", en: "Project cover changed" },
   "submit-task-output": { ko: "작업물 제출", en: "Task output submitted" },
@@ -524,7 +525,7 @@ export const SCOPE_KIND_LABELS: Readonly<Record<ProductionScopeKind, BilingualLa
   "scroll-segment": { ko: "스크롤", en: "Scroll segment" },
   cut: { ko: "컷", en: "Cut" },
   "layer-group": { ko: "레이어 그룹", en: "Layer group" },
-  asset: { ko: "에셋", en: "Asset" },
+  asset: { ko: "소재", en: "Asset" },
   deliverable: { ko: "산출물", en: "Deliverable" },
 });
 

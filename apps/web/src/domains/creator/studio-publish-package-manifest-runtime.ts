@@ -74,7 +74,7 @@ function decodeJson(value: unknown, label: string): unknown {
   try {
     return JSON.parse(value) as unknown;
   } catch {
-    throw new Error(`${label} JSON을 읽을 수 없습니다.`);
+    throw new Error(`${label} JSON을 읽을 수 없어요.`);
   }
 }
 
@@ -91,7 +91,7 @@ function rejectFutureVersion(record: Record<string, unknown>, label: string): vo
     Number.isFinite(numericVersion) &&
     numericVersion > STUDIO_PUBLISH_PACKAGE_VERSION
   ) {
-    throw new Error(`이 ${label}은(는) 더 최신 버전에서 만들어졌습니다.`);
+    throw new Error(`이 ${label}은(는) 더 최신 버전에서 만들어졌어요.`);
   }
 }
 
@@ -219,7 +219,7 @@ function dedupeManifestArtifacts(
  */
 export function parseStudioPublishPackageManifest(value: unknown): StudioPublishPackageManifest {
   const decoded = decodeJson(value, "게시 패키지 manifest");
-  if (!isRecord(decoded)) throw new Error("올바르지 않은 게시 패키지 manifest입니다.");
+  if (!isRecord(decoded)) throw new Error("게시 패키지 manifest가 올바르지 않아요.");
   rejectFutureVersion(decoded, "게시 패키지 manifest");
   const destination = normalizeStudioPublishPackageSettings({
     destination: decoded.destination ?? decoded.platform ?? decoded.profile,
@@ -244,7 +244,7 @@ export function parseStudioPublishPackageManifest(value: unknown): StudioPublish
       ? decoded.files
       : [];
   if (candidates.length > STUDIO_PUBLISH_PACKAGE_LIMITS.maxArtifacts) {
-    throw new Error("게시 패키지 manifest의 파일 수가 안전 한도를 넘었습니다.");
+    throw new Error("게시 패키지 manifest의 파일 수가 안전 한도를 넘었어요.");
   }
   const artifacts = dedupeManifestArtifacts(
     candidates.flatMap((candidate, index) => {
@@ -344,24 +344,24 @@ export function finalizeStudioPublishPackageManifest(
       STUDIO_PUBLISH_PACKAGE_LIMITS.maxFileNameCodeUnits * 2
     );
     if (!fileName || fileName !== rawFileName || actual.has(fileName)) {
-      throw new Error("실제 게시 패키지 파일명이 비어 있거나 중복되었습니다.");
+      throw new Error("게시 패키지의 파일 이름이 비어 있거나 겹쳐요.");
     }
     const planned = expected.get(fileName);
-    if (!planned) throw new Error(`manifest에 없는 파일이 생성되었습니다: ${fileName}`);
+    if (!planned) throw new Error(`manifest에 없는 파일이 만들어졌어요: ${fileName}`);
     if (!validPositiveInteger(candidate.byteSize, STUDIO_PUBLISH_PACKAGE_LIMITS.maxByteSize)) {
-      throw new Error(`실제 게시 패키지 파일 크기가 올바르지 않습니다: ${fileName}`);
+      throw new Error(`게시 패키지 파일 크기가 올바르지 않아요: ${fileName}`);
     }
     const sha256 = normalizeSha256(candidate.sha256);
-    if (!sha256) throw new Error(`실제 게시 패키지 파일 해시가 올바르지 않습니다: ${fileName}`);
+    if (!sha256) throw new Error(`게시 패키지 파일 해시가 올바르지 않아요: ${fileName}`);
     const mimeType = normalizeText(candidate.mimeType, 120).toLowerCase().split(";", 1)[0] ?? "";
     const plannedMime = normalizeText(planned.mimeType, 120).toLowerCase().split(";", 1)[0] ?? "";
     if (!mimeType || (plannedMime && mimeType !== plannedMime)) {
-      throw new Error(`실제 게시 패키지 파일 형식이 manifest와 다릅니다: ${fileName}`);
+      throw new Error(`게시 패키지 파일 형식이 manifest와 달라요: ${fileName}`);
     }
     actual.set(fileName, { fileName, mimeType, byteSize: candidate.byteSize, sha256 });
   }
   for (const fileName of expected.keys()) {
-    if (!actual.has(fileName)) throw new Error(`게시 패키지 파일이 생성되지 않았습니다: ${fileName}`);
+    if (!actual.has(fileName)) throw new Error(`게시 패키지 파일이 만들어지지 않았어요: ${fileName}`);
   }
 
   const artifacts = manifest.artifacts.map((artifact) => {

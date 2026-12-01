@@ -76,13 +76,13 @@ export function StudioVirtualSpaceSocialPanel({
     <header><h2>{bt("함께 작업하기", "Work together")}</h2><UsersMark /></header>
     <p>{focused
       ? bt("집중 중에는 새 요청을 받거나 보내지 않아요.", "New invitations are paused while focusing.")
-      : bt("팀원을 선택해 인사하거나 함께할 작업을 제안하세요. 상대가 수락하면 시작됩니다.", "Select a teammate to say hello or invite them to an activity. It starts when they accept.")}</p>
+      : bt("팀원을 선택해 인사하거나 함께할 작업을 제안하세요. 상대가 수락하면 시작돼요.", "Select a teammate to say hello or invite them to an activity. It starts when they accept.")}</p>
     <div className="studio-vspace-team-summary" aria-label={bt("팀원 현황", "Teammate overview")}>
       <span>{bt("접속", "Connected")} <strong>{peers.length}</strong></span>
       <span>{bt("초대 가능", "Ready for invitations")} <strong>{availablePeers.length}</strong></span>
       <span>{bt("집중·자리비움", "Focusing or away")} <strong>{peers.filter((peer) => peer.state.activity === "focused" || peer.state.activity === "away").length}</strong></span>
     </div>
-    <label className="block text-sm">{bt("이름·위치·작업 상태 찾기", "Find by name, place or work status")}
+    <label className="block text-sm">{bt("이름, 위치, 작업 상태 찾기", "Find by name, place or work status")}
       <input type="search" className="mt-1 min-h-11 w-full rounded-lg border border-line bg-card px-3" maxLength={120} value={query}
         placeholder={bt("리뷰 갤러리, 검토 중, 편집 참여자…", "Review gallery, reviewing, editor…")}
         onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key !== "Escape") event.stopPropagation(); }} />
@@ -143,10 +143,10 @@ export function StudioVirtualSpaceSocialPanel({
       </button> : null}
       {appearance?.issues.length ? <p className="text-xs text-fg-3">
         {appearance.issues.includes("unknown-skin") || appearance.issues.includes("invalid-appearance")
-          ? bt("상대 캐릭터가 아직 지원되지 않아 기본 캐릭터로 표시합니다.", "This character is not supported here yet, so a default character is shown.")
+          ? bt("상대 캐릭터가 아직 지원되지 않아 기본 캐릭터로 표시해요.", "This character is not supported here yet, so a default character is shown.")
           : appearance.issues.includes("legacy-index")
             ? bt("이전 버전으로 접속한 팀원이에요. 캐릭터 일부 동작은 다르게 보일 수 있어요.", "This teammate uses an older version. Some character actions may appear differently.")
-            : bt("캐릭터 버전이 달라 함께 지원하는 동작으로 표시합니다.", "Character versions differ. Actions supported by both versions are shown.")}
+            : bt("캐릭터 버전이 달라 함께 지원하는 동작으로 표시해요.", "Character versions differ. Actions supported by both versions are shown.")}
       </p> : null}
       <button type="button" disabled={disabled || focused || blocked || !social.greetingReadyPeerIds.includes(selectedPeer.participant.sessionId)
         || selectedPeer.state.activity === "focused" || selectedPeer.state.activity === "away"} onClick={onWave}><Hand size={16} aria-hidden />{bt("인사하기", "Wave hello")}</button>

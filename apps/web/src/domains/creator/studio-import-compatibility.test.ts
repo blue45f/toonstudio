@@ -50,6 +50,24 @@ describe("Studio import compatibility", () => {
     ]);
   });
 
+  it("recognizes .clip as a convertible document import with a loss review", () => {
+    const plan = planStudioImport([
+      { name: "Episode.CLIP", sizeBytes: 1024, mimeType: "image/png" },
+      { name: "episode.psd", sizeBytes: 1024, mimeType: "application/octet-stream" },
+    ]);
+    expect(plan.items[0]).toMatchObject({
+      format: "clip",
+      status: "review",
+      destination: "document",
+      safeAction: "convert-copy",
+      requiresConfirmation: true,
+    });
+    expect(plan.items[0]?.preservedFeatures).toContain("layers");
+    expect(plan.items[0]?.losses).toContain("layer effects");
+    expect(plan.items[0]?.warnings).toEqual([expect.stringContaining("손실은 가져오기 전에 확인")]);
+    expect(plan.items[1]).toMatchObject({ format: "psd", status: "review", safeAction: "convert-copy" });
+  });
+
   it("uses trusted MIME fallbacks only when the extension is absent", () => {
     expect(detectStudioImportFormat({ name: "clipboard", mimeType: "image/png" })).toBe("png");
     expect(detectStudioImportFormat({ name: "voice", mimeType: "audio/mpeg" })).toBe("mp3");

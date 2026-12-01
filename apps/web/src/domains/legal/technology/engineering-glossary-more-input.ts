@@ -9,7 +9,7 @@ export const GLOSSARY_MORE_INPUT: readonly GlossaryTerm[] = [
     category: "input",
     term: t("HTML5 끌어 놓기 vs Pointer Events", "HTML5 drag and drop vs Pointer Events"),
     definition: t(
-      "끌기를 만드는 두 가지 길입니다. HTML5 끌어 놓기는 전달 규칙을 브라우저가 정해 주고, Pointer Events 는 움직임을 전부 직접 처리합니다.",
+      "끌기를 만드는 두 가지 길입니다. HTML5 끌어 놓기는 전달 규칙을 브라우저가 정해 주고, Pointer Events는 움직임을 전부 직접 처리합니다.",
       "Two ways to build dragging: HTML5 drag and drop lets the browser set the hand-over rules, while Pointer Events means handling every movement yourself.",
     ),
     analogy: t(
@@ -17,7 +17,7 @@ export const GLOSSARY_MORE_INPUT: readonly GlossaryTerm[] = [
       "Handing a box over a parcel counter (HTML5) versus pushing your own handcart (Pointer Events): the counter has fixed rules, the cart lets you choose your route.",
     ),
     inToonstudio: t(
-      "일에 따라 세 방식을 직접 구현했고 끌어 놓기 라이브러리는 쓰지 않습니다. 바깥 파일·단순 목록 재정렬은 HTML5(삽입 허브·레이어·페이지), 여러 열을 오가는 칸반·창 이동·스플리터는 Pointer Events, 장면 안 객체는 Konva·three.js 내장 기능입니다. 방식이 달라도 ‘미리보기 → 놓을 때 한 번 커밋 → Esc 취소’ 계약은 같습니다.",
+      "일에 따라 세 방식을 직접 구현했고 끌어 놓기 라이브러리는 쓰지 않습니다. 바깥 파일·단순 목록 재정렬은 HTML5(삽입 허브, 레이어, 페이지), 여러 열을 오가는 칸반·창 이동·스플리터는 Pointer Events, 장면 안 객체는 Konva·three.js 내장 기능입니다. 방식이 달라도 ‘미리보기 → 놓을 때 한 번 커밋 → Esc 취소’ 계약은 같습니다.",
       "Three approaches are built in-house and no drag-and-drop library is used. Outside files and simple list reorders use HTML5 (insert hub, layers, pages); kanban across columns, window moves and splitters use Pointer Events; objects inside a scene use Konva and three.js built-ins. The contract is shared: preview, one commit on drop, Esc cancels.",
     ),
     chapters: ["architecture", "quality"],
@@ -36,7 +36,7 @@ export const GLOSSARY_MORE_INPUT: readonly GlossaryTerm[] = [
       "Like the contents sticker on a moving box: the receiver reads it to decide whether to unpack, but a sticker can lie, so the box must still be checked.",
     ),
     inToonstudio: t(
-      "삽입 허브가 카드를 끌 때 payload 를 쓰고(studio-insert-hub-drag.ts), 놓을 때 읽는 쪽이 검증합니다. 삽입 payload 는 4,096자·정확한 키 구성·제어문자 없음만 통과하고(parseStudioInsertDragPayload), 에셋 끌기는 data URL 약 32MiB·한 변 16,384px·SVG 2MiB 가 상한입니다(studio-shared-asset-drag.ts). 거대한 payload 로 앱이 멈추는 일을 막습니다.",
+      "삽입 허브가 카드를 끌 때 payload를 쓰고(studio-insert-hub-drag.ts), 놓을 때 읽는 쪽이 검증합니다. 삽입 payload는 4,096자·정확한 키 구성·제어문자 없음만 통과하고(parseStudioInsertDragPayload), 에셋 끌기는 data URL 약 32MiB·한 변 16,384px·SVG 2MiB가 상한입니다(studio-shared-asset-drag.ts). 거대한 payload로 앱이 멈추는 일을 막습니다.",
       "The insert hub writes a payload when a card is dragged (studio-insert-hub-drag.ts) and the receiver validates it on drop. An insert payload passes only at 4,096 characters or fewer, with the exact key set and no control characters (parseStudioInsertDragPayload); asset drags are capped at about 32 MiB of data URL, 16,384 px per side and 2 MiB of SVG (studio-shared-asset-drag.ts). A huge payload cannot freeze the app.",
     ),
     chapters: ["quality", "troubleshooting-evidence"],
@@ -47,7 +47,7 @@ export const GLOSSARY_MORE_INPUT: readonly GlossaryTerm[] = [
     category: "input",
     term: t("drop 유효성 검사 (놓은 파일 검증)", "Drop validation"),
     definition: t(
-      "사용자가 놓은 파일을 받아들이기 전에 종류·크기·픽셀 수를 검사해, 위험하거나 너무 큰 입력이 문서에 닿지 못하게 막는 절차입니다.",
+      "사용자가 놓은 파일을 받아들이기 전에 종류, 크기, 픽셀 수를 검사해, 위험하거나 너무 큰 입력이 문서에 닿지 못하게 막는 절차입니다.",
       "Checking a dropped file's type, size and pixel count before accepting it, so risky or oversized input never reaches the document.",
     ),
     analogy: t(
@@ -55,7 +55,7 @@ export const GLOSSARY_MORE_INPUT: readonly GlossaryTerm[] = [
       "Like airport security: any bag (file) goes through the scanner, and anything over the rules is turned back before boarding (entering the document).",
     ),
     inToonstudio: t(
-      "캔버스에 놓은 파일은 먼저 어떤 가져오기 길로 갈지 계획하고(planStudioCanvasFileDrop), 이미지는 inspectStudioUploadSourceImage 가 검사합니다. 원본 12MiB·묶음 48MiB, 디코드 픽셀은 데스크톱 16,777,216 · 모바일 8,388,608 이 상한이고 PSD 는 128MiB 입니다(studio-upload-image-safety.ts, studio-psd-import.ts). 한도를 넘으면 문서에 닿기 전에 막습니다.",
+      "캔버스에 놓은 파일은 먼저 어떤 가져오기 길로 갈지 계획하고(planStudioCanvasFileDrop), 이미지는 inspectStudioUploadSourceImage가 검사합니다. 원본 12MiB·묶음 48MiB, 디코드 픽셀은 데스크톱 16,777,216 · 모바일 8,388,608이 상한이고 PSD는 128MiB 입니다(studio-upload-image-safety.ts, studio-psd-import.ts). 한도를 넘으면 문서에 닿기 전에 막습니다.",
       "A file dropped on the canvas is first planned onto an import route (planStudioCanvasFileDrop), and images are inspected by inspectStudioUploadSourceImage. Caps are 12 MiB per source and 48 MiB per batch, 16,777,216 decoded pixels on desktop and 8,388,608 on mobile, and 128 MiB for PSD (studio-upload-image-safety.ts, studio-psd-import.ts). Anything over is stopped before it touches the document.",
     ),
     chapters: ["quality", "troubleshooting-evidence"],
@@ -74,7 +74,7 @@ export const GLOSSARY_MORE_INPUT: readonly GlossaryTerm[] = [
       "Like never letting go of the rope in a tug of war: even if your hand crosses the line, the rope (the events) stays with you.",
     ),
     inToonstudio: t(
-      "크기 조절 핸들(shared/hooks/use-resizable.ts)이 setPointerCapture 로 포인터를 잡고, pointercancel·lostpointercapture·창 blur 가 오면 끌기를 마무리합니다. 플로팅 패널은 마우스·펜이 8px 넘게 움직여야 시작하고 터치는 250ms 길게 눌러야 시작합니다(studio-floating-surface-pointer-state.ts). 손을 떼는 순간 위치를 한 번만 저장합니다.",
+      "크기 조절 핸들(shared/hooks/use-resizable.ts)이 setPointerCapture로 포인터를 잡고, pointercancel, lostpointercapture, 창 blur가 오면 끌기를 마무리합니다. 플로팅 패널은 마우스·펜이 8px 넘게 움직여야 시작하고 터치는 250ms 길게 눌러야 시작합니다(studio-floating-surface-pointer-state.ts). 손을 떼는 순간 위치를 한 번만 저장합니다.",
       "The resize handle (shared/hooks/use-resizable.ts) grabs the pointer with setPointerCapture and finishes the drag on pointercancel, lostpointercapture or window blur. Floating panels start after a mouse or pen moves 8 px, or a touch holds for 250 ms (studio-floating-surface-pointer-state.ts), and the position is saved just once, on release.",
     ),
     chapters: ["performance", "quality"],
@@ -93,7 +93,7 @@ export const GLOSSARY_MORE_INPUT: readonly GlossaryTerm[] = [
       "The difference between brushing a door handle and pulling to open: only a certain pull counts as opening, and reaching the end of the corridor reveals the next room.",
     ),
     inToonstudio: t(
-      "제작 허브 칸반(production-hub/board/use-board-dnd.ts)은 START_DISTANCE = 5px 를 넘어야 끌기를 시작해 클릭과 구분하고, 가장자리 가로 56px·세로 80px 구역에서 한 번에 최대 22px 씩 자동 스크롤합니다. 터치에서는 카드 본문은 그대로 스크롤되고 손잡이(touch-action: none)에서만 끌기가 시작됩니다.",
+      "제작 허브 칸반(production-hub/board/use-board-dnd.ts)은 START_DISTANCE = 5px를 넘어야 끌기를 시작해 클릭과 구분하고, 가장자리 가로 56px·세로 80px 구역에서 한 번에 최대 22px 씩 자동 스크롤합니다. 터치에서는 카드 본문은 그대로 스크롤되고 손잡이(touch-action: none)에서만 끌기가 시작됩니다.",
       "The production-hub kanban (production-hub/board/use-board-dnd.ts) starts a drag only past START_DISTANCE = 5 px, which separates it from a click, and auto-scrolls up to 22 px per step in edge zones of 56 px horizontally and 80 px vertically. On touch the card body keeps scrolling and only the handle (touch-action: none) starts a drag.",
     ),
     chapters: ["performance", "quality"],
@@ -104,7 +104,7 @@ export const GLOSSARY_MORE_INPUT: readonly GlossaryTerm[] = [
     category: "input",
     term: t("스냅 (자석 정렬)", "Snap (magnetic alignment)"),
     definition: t(
-      "끌던 물체가 격자·가이드선·다른 물체의 가장자리 근처에 오면 정확한 위치로 철컥 달라붙게 하는 보조 기능입니다.",
+      "끌던 물체가 격자, 가이드선, 다른 물체의 가장자리 근처에 오면 정확한 위치로 철컥 달라붙게 하는 보조 기능입니다.",
       "An aid that makes a dragged object click into an exact position when it nears a grid, guide line or another object's edge.",
     ),
     analogy: t(
@@ -112,7 +112,7 @@ export const GLOSSARY_MORE_INPUT: readonly GlossaryTerm[] = [
       "Like a fridge magnet that snaps onto the door when it gets close: a rough hand still lands in the exact spot.",
     ),
     inToonstudio: t(
-      "캔버스 객체 끌기는 화면 기준 6px 안에서 격자에 붙고(studio-object-drag-snap.ts, STUDIO_OBJECT_DRAG_SNAP_TOLERANCE_PX = 6), 줌 배율로 환산하되 격자 칸의 1/3 을 넘지 않습니다. 회전은 Shift 를 누르면 15° 단위로 맞춰지며(studio-transform-interaction.ts) 가장 가까운 눈금이 늘 7.5° 이내라 Shift 를 누르면 항상 눈금에 앉습니다. 문서에는 놓을 때 한 번만 기록합니다.",
+      "캔버스 객체 끌기는 화면 기준 6px 안에서 격자에 붙고(studio-object-drag-snap.ts, STUDIO_OBJECT_DRAG_SNAP_TOLERANCE_PX = 6), 줌 배율로 환산하되 격자 칸의 1/3을 넘지 않습니다. 회전은 Shift를 누르면 15° 단위로 맞춰지며(studio-transform-interaction.ts) 가장 가까운 눈금이 늘 7.5° 이내라 Shift를 누르면 항상 눈금에 앉습니다. 문서에는 놓을 때 한 번만 기록합니다.",
       "Dragging a canvas object snaps to the grid within 6 screen pixels (studio-object-drag-snap.ts, STUDIO_OBJECT_DRAG_SNAP_TOLERANCE_PX = 6), converted by zoom level and never more than a third of a grid cell. Holding Shift quantizes rotation to 15 degrees (studio-transform-interaction.ts); the nearest stop is always within 7.5 degrees, so Shift always lands on one. The document records only once, on release.",
     ),
     chapters: ["performance", "web-3d-engine"],
@@ -123,7 +123,7 @@ export const GLOSSARY_MORE_INPUT: readonly GlossaryTerm[] = [
     category: "input",
     term: t("끌기 동작의 대체 수단 (WCAG 2.5.7)", "Dragging alternatives (WCAG 2.5.7)"),
     definition: t(
-      "끌어서 하는 일은 끌지 않고도(클릭·키보드·버튼) 할 수 있어야 한다는 접근성 기준입니다. 손이 불편하거나 보조기기를 쓰는 사람을 위한 것입니다.",
+      "끌어서 하는 일은 끌지 않고도(클릭, 키보드, 버튼) 할 수 있어야 한다는 접근성 기준입니다. 손이 불편하거나 보조기기를 쓰는 사람을 생각한 기준입니다.",
       "An accessibility criterion saying anything done by dragging must also be doable without dragging (click, keyboard, buttons), for people with limited hand control or assistive tech.",
     ),
     analogy: t(
@@ -131,7 +131,7 @@ export const GLOSSARY_MORE_INPUT: readonly GlossaryTerm[] = [
       "Like a ramp beside the stairs: with stairs (dragging) alone some people cannot get up, so another route to the same place always comes with it.",
     ),
     inToonstudio: t(
-      "끌기마다 짝을 둡니다. 페이지 스트립은 Alt+←/→ 로 같은 이동 함수를 쓰고, 가구 배치 지도는 화살표 16px(Shift 와 함께 1px), VRM 관절은 키보드 4°(Shift 와 함께 1°) 회전, 스플리터는 터치 더블탭(350ms)이 있습니다. 아직 비어 있는 곳은 숨기지 않고 도감 카드에 적어 둡니다.",
+      "끌기마다 짝을 둡니다. 페이지 스트립은 Alt+←/→ 로 같은 이동 함수를 쓰고, 가구 배치 지도는 화살표 16px(Shift와 함께 1px), VRM 관절은 키보드 4°(Shift와 함께 1°) 회전, 스플리터는 터치 더블탭(350ms)이 있습니다. 아직 비어 있는 곳은 숨기지 않고 도감 카드에 적어 둡니다.",
       "Every drag gets a partner. The page strip uses Alt+Left/Right through the same move function; the furniture map moves 16 px per arrow key (1 px with Shift); VRM joints rotate 4 degrees by keyboard (1 degree with Shift); splitters support a touch double tap (350 ms). Gaps that remain are listed in the atlas card rather than hidden.",
     ),
     chapters: ["quality", "quality-gates"],
@@ -169,7 +169,7 @@ export const GLOSSARY_MORE_INPUT: readonly GlossaryTerm[] = [
       "Like a bookmark: even if the shelves are reorganized, the marker keeps your page so you can carry on reading.",
     ),
     inToonstudio: t(
-      "페이지 스트립은 순서를 바꾼 뒤 옮겨진 페이지 버튼에 focus({ preventScroll: true }) 로 초점을 되돌립니다. 새 순서가 화면에 반영된 렌더에서만 되돌리고, REFOCUS_GIVE_UP_MS = 1,000ms 가 지나면 포기합니다. 초점이 이미 캔버스 등 다른 곳에 있으면 훔치지 않습니다(StudioPageSequenceStrip.tsx).",
+      "페이지 스트립은 순서를 바꾼 뒤 옮겨진 페이지 버튼에 focus({ preventScroll: true })로 초점을 되돌립니다. 새 순서가 화면에 반영된 렌더에서만 되돌리고, REFOCUS_GIVE_UP_MS = 1,000ms가 지나면 포기합니다. 초점이 이미 캔버스 등 다른 곳에 있으면 훔치지 않습니다(StudioPageSequenceStrip.tsx).",
       "After a reorder, the page strip returns focus to the moved page's button with focus({ preventScroll: true }). It restores only in the render where the new order is on screen, gives up after REFOCUS_GIVE_UP_MS = 1,000 ms, and never steals focus that already sits elsewhere, such as on the canvas (StudioPageSequenceStrip.tsx).",
     ),
     chapters: ["quality", "quality-gates"],
@@ -188,7 +188,7 @@ export const GLOSSARY_MORE_INPUT: readonly GlossaryTerm[] = [
       "Like laying see-through graph paper over a photo with each square labelled by its owner: read the pressed square's label and you know who it is.",
     ),
     inToonstudio: t(
-      "Konva 가 입력(pointer-input)과 히트 테스트를 맡고(docs/engines/renderer-roles.md), 눈에 보이지 않는 별도 ‘hit-test 캔버스’를 따로 둡니다. 이 캔버스는 픽셀을 자주 되읽으므로 willReadFrequently: true, 라이브 잉크 캔버스는 반대 힌트 desynchronized 라서 둘을 한 캔버스에 섞지 않는 것이 원칙입니다. 역할별 규칙은 정책 모듈(studio-lowlatency-surface-policy.ts)에 있으나 아직 제품에 연결되지 않았습니다.",
+      "Konva가 입력(pointer-input)과 히트 테스트를 맡고(docs/engines/renderer-roles.md), 눈에 보이지 않는 별도 ‘hit-test 캔버스’를 따로 둡니다. 이 캔버스는 픽셀을 자주 되읽으므로 willReadFrequently: true, 라이브 잉크 캔버스는 반대 힌트 desynchronized 라서 둘을 한 캔버스에 섞지 않는 것이 원칙입니다. 역할별 규칙은 정책 모듈(studio-lowlatency-surface-policy.ts)에 있으나 아직 제품에 연결되지 않았습니다.",
       "Konva owns pointer input and hit testing (docs/engines/renderer-roles.md) and keeps a separate invisible ‘hit-test’ canvas. That canvas reads pixels back often, so it is willReadFrequently: true, while live-ink canvases use the opposite hint, desynchronized, so the two are not meant to be mixed on one canvas. The per-role rules live in a policy module (studio-lowlatency-surface-policy.ts) that is not yet wired into the product.",
     ),
     chapters: ["brush-render-authority", "performance"],
@@ -207,10 +207,48 @@ export const GLOSSARY_MORE_INPUT: readonly GlossaryTerm[] = [
       "Like an elevator door sensor: leave it on and the door handles passers-by itself; turn it off and you work the buttons yourself.",
     ),
     inToonstudio: t(
-      "칸반 카드는 본문에서 손가락이 자연스럽게 스크롤되도록 두고, 끌기 손잡이에만 touch-action: none 을 줍니다(ProductionBoardTaskCard.tsx, production-workboard.css). 손잡이는 터치 최소 크기 44px(min-h-11 min-w-11)로 잡아 손끝으로도 누르기 쉽게 합니다.",
+      "칸반 카드는 본문에서 손가락이 자연스럽게 스크롤되도록 두고, 끌기 손잡이에만 touch-action: none을 줍니다(ProductionBoardTaskCard.tsx, production-workboard.css). 손잡이는 터치 최소 크기 44px(min-h-11 min-w-11)로 잡아 손끝으로도 누르기 쉽게 합니다.",
       "Kanban cards leave finger scrolling natural on the body and apply touch-action: none only to the drag handle (ProductionBoardTaskCard.tsx, production-workboard.css). The handle is at least 44 px (min-h-11 min-w-11) so a fingertip can hit it easily.",
     ),
     chapters: ["quality", "performance"],
     atlasIds: ["pointer-drag-kanban"],
+  },
+  {
+    id: "biometric-12d-ink-auth-gyro-webhid",
+    category: "input",
+    term: t("12차원 스타일러스 잉크 인증 · 자이로/WebHID · DCC 핫싱크", "12D biometric stylus ink auth, gyro/WebHID & DCC hot-sync"),
+    definition: t(
+      "필압, 속도, 기울기 12차원 운동 특징으로 본인 필적을 로컬 판별하고, 컴패니언 자이로 다이얼·WebHID/WebMIDI 시프트 레이어·외부 DCC(.psd/.glb) 핫싱크를 묶은 입력 확장입니다.",
+      "An input suite profiling 12D stylus kinematics for local authorship verification alongside companion gyro dials, WebHID/WebMIDI shift layers and .psd/.glb DCC hot-sync.",
+    ),
+    analogy: t(
+      "필압과 속도로 작가 고유의 손버릇을 알아보는 필체 감정기와, 왼손 다이얼·MIDI 패드·외부 Blender/Photoshop 파일 연동을 한 책상에 연결한 입력 장치함입니다.",
+      "Like a handwriting profiler for stylus strokes paired with a gyro dial, MIDI/HID macro pad and live .psd/.glb file drop-box.",
+    ),
+    inToonstudio: t(
+      "StylusBiometricInkProfiler(authentic vs imposter-suspected), CompanionGyroDialController(데드존·EMA), HardwareHidMidiMapper, ExternalDccHotSyncManager(.psd/.glb 매직 헤더)를 검증했습니다.",
+      "Verified across StylusBiometricInkProfiler, CompanionGyroDialController (deadzone/EMA), HardwareHidMidiMapper and ExternalDccHotSyncManager (.psd/.glb magic headers).",
+    ),
+    chapters: ["brush-engine", "blender-mcp-boundary"],
+    atlasIds: ["thermal-pacer-dual-journal-vault-biometric-coldboot", "zero-lag-companion-pairing-ephemeral-redline-hw"],
+  },
+  {
+    id: "markov-idle-prefetch-fitts-radial-hud",
+    category: "input",
+    term: t("2차 마르코프 ≤2ms 선행 프리페처 & 피츠 법칙 44px 방사형 HUD", "2nd-order Markov <=2 ms prefetcher & Fitts >=44 px radial HUD"),
+    definition: t(
+      "작가의 공정 전환 이력을 라플라스 평활화 2차 마르코프 연쇄로 학습해 유휴 ≤2ms 안에 다음 지연 모듈을 예열하고, 섀넌-피츠 공식으로 ≥44×44px 비겹침 8분할 파이 메뉴를 배치하는 인체공학 계층입니다.",
+      "Prewarms predicted lazy wasm64 modules inside <=2 ms idle windows via 2nd-order Laplace Markov chains while optimizing >=44×44 px 8-slice radial pie menus via Fitts' law.",
+    ),
+    analogy: t(
+      "다음 순서를 예측해 도구를 미리 꺼내 두는 조수와 손목만 살짝 움직이면 닿는 큼직한 원형 팔레트, 그리고 말풍선 잘림 없는 9:16 숏폼 뷰파인더를 합친 작업 환경입니다.",
+      "Like an assistant pre-staging the next brush during pauses, paired with a thumb-friendly 8-slice radial palette and a balloon-safe 9:16 viewfinder.",
+    ),
+    inToonstudio: t(
+      "markov-intent-prefetch-orchestrator.ts(Save-Data·발열 보호 ≤2ms 예열), fitts-radial-hud-chord-optimizer.ts(≥44×44px 비겹침·한 손 무충돌 코드), 임계 감쇠 스크롤·9:16 디렉터를 검증했습니다.",
+      "Verified across markov-intent-prefetch-orchestrator.ts (<=2 ms idle prewarm), fitts-radial-hud-chord-optimizer.ts (>=44×44 px slices & safe chords) and 9:16 shortform framing.",
+    ),
+    chapters: ["performance", "quality"],
+    atlasIds: ["wave24-markov-prefetch-fitts-radial-hud", "wave6-to-21-scroll-cinema-saccade-shortform"],
   },
 ];

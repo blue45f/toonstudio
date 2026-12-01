@@ -240,7 +240,7 @@ export function StudioBg3dBlenderFullSections({
       <section className="space-y-2 rounded-lg border border-line bg-panel p-3" aria-label={bt("웹 모델링 작업대", "Web modeling workbench")}>
         <p className="text-xs leading-6 text-fg-2">
           {bt(
-            "점·모서리·면 편집과 비파괴 모디파이어는 웹 3D 모델링 작업대에서 사용합니다. 아래 패널은 설정 검토와 배경 프리셋 생성에 사용합니다.",
+            "점, 모서리, 면 편집과 비파괴 모디파이어는 웹 3D 모델링 작업대에서 사용해요. 아래 패널은 설정 검토와 배경 프리셋 생성에 사용해요.",
             "Use the web 3D modeling workbench to edit vertices, edges and faces and apply non-destructive modifiers. The panels below review settings and generate background presets.",
           )}
         </p>
@@ -332,7 +332,7 @@ export function StudioBg3dBlenderFullSections({
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-mono text-[0.6rem] text-fg-3">
-            에셋 노드 경로: {modEval.assetNodePathsUsed.join(" · ")}
+            소재 노드 경로: {modEval.assetNodePathsUsed.join(" · ")}
           </span>
           <button
             type="button"
@@ -450,7 +450,7 @@ export function StudioBg3dBlenderFullSections({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="flex items-center gap-1 font-semibold text-fg">
             <PenTool className="size-3.5 text-accent" aria-hidden />
-            8. 3D 선화 레이어·마스크·어니언 스킨 설정
+            8. 3D 선화 레이어, 마스크, 어니언 스킨 설정
           </span>
           <span data-testid="bg3d-blender-gp3-readout" className="font-mono text-[0.62rem] text-accent">
             {gp3FreestyleEval.summaryKo}
@@ -585,7 +585,7 @@ export function StudioBg3dBlenderFullSections({
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1 font-semibold text-fg">
               <Waves className="size-3.5 text-accent" aria-hidden />
-              9B. 강체·천·유체 설정
+              9B. 강체, 천, 유체 설정
             </span>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 text-[0.62rem]">

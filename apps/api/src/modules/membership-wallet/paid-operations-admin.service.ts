@@ -51,7 +51,7 @@ export class PaidOperationsAdminService {
   ): Promise<string> {
     const userId = requireUserId(userIdValue);
     if (!(await isAdminUser(userId))) {
-      throw new ForbiddenException("관리자 권한이 필요합니다.");
+      throw new ForbiddenException("관리자 권한이 필요해요.");
     }
     return userId;
   }
@@ -79,7 +79,7 @@ export class PaidOperationsAdminService {
   }) {
     const adminId = await this.requireAdmin(input.adminId);
     if (typeof input.enabled !== "boolean") {
-      throw new BadRequestException("유료 운영 값은 true/false여야 합니다.");
+      throw new BadRequestException("유료 운영 값은 true/false여야 해요.");
     }
     await this.paidOperationsStore.setPaidOperationsEnabled(input.enabled);
     await logAuditAction(

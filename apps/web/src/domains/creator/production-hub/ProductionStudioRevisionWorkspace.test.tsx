@@ -30,7 +30,7 @@ describe("ProductionStudioRevisionWorkspace", () => {
     renderWorkspace();
 
     expect(screen.getByRole("heading", { name: "실제 원고 revision 연결" })).toBeTruthy();
-    expect(screen.getByText("아직 통합 검수 기준이 완성되지 않았습니다")).toBeTruthy();
+    expect(screen.getByText("아직 통합 검수 기준이 완성되지 않았어요")).toBeTruthy();
     expect(screen.getByRole("button", { name: "검수 revision 갱신" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "승인 revision 갱신" })).toBeTruthy();
   });

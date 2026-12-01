@@ -392,7 +392,7 @@ function DualBrushTab({
             const t = STUDIO_DUAL_BRUSH_TEXTURES.find((x) => x.id === textureId);
             return t ? lz(t.labelKo, t.labelEn) : "—";
           })()}{" "}
-          ·{tx("우하단 미니맵은 질감 타일 원본입니다.")}
+          ·{tx("우하단 미니맵은 질감 타일 원본이에요.")}
         </p>
       </div>
     </div>
@@ -614,7 +614,7 @@ function ScreentoneTab({
           aria-label={tx("스크린톤 미리보기")}
         />
         <p className={`mt-2 text-xs ${theme.muted}`}>
-          {tx("중앙 원은 농도 2배의 강조 톤입니다. 영역 채우기용 패턴 타일로 바로 쓸 수 있습니다.")}
+          {tx("중앙 원은 농도 2배의 강조 톤이에요. 영역 채우기용 패턴 타일로 바로 쓸 수 있어요.")}
         </p>
       </div>
     </div>
@@ -754,8 +754,8 @@ function GradientMapTab({
               type="button"
               onClick={addStop}
               disabled={stops.length >= 16}
-              title={stops.length >= 16 ? tx("정지점은 최대 16개까지 추가할 수 있습니다.") : undefined}
-              data-unavailable-reason={stops.length >= 16 ? tx("정지점은 최대 16개까지 추가할 수 있습니다.") : undefined}
+              title={stops.length >= 16 ? tx("정지점은 최대 16개까지 추가할 수 있어요.") : undefined}
+              data-unavailable-reason={stops.length >= 16 ? tx("정지점은 최대 16개까지 추가할 수 있어요.") : undefined}
               className="min-h-11 rounded-lg border border-accent/45 bg-accent-soft px-3 text-xs font-semibold text-accent transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-40"
             >
               {tx("정지점 추가")}
@@ -798,8 +798,8 @@ function GradientMapTab({
                   type="button"
                   onClick={() => removeStop(index)}
                   disabled={stops.length <= 2}
-                  title={stops.length <= 2 ? tx("정지점은 최소 2개가 필요합니다.") : undefined}
-                  data-unavailable-reason={stops.length <= 2 ? tx("정지점은 최소 2개가 필요합니다.") : undefined}
+                  title={stops.length <= 2 ? tx("정지점은 최소 2개가 필요해요.") : undefined}
+                  data-unavailable-reason={stops.length <= 2 ? tx("정지점은 최소 2개가 필요해요.") : undefined}
                   aria-label={tx("정지점 삭제 ") + (index + 1)}
                   className="grid size-11 shrink-0 place-items-center rounded-lg text-sm text-bad transition-colors hover:bg-bad/15 disabled:cursor-not-allowed disabled:opacity-35"
                 >
@@ -825,7 +825,7 @@ function GradientMapTab({
           aria-label={tx("그라데이션 맵 미리보기: 명도가 색상으로 매핑된 테스트 장면")}
         />
         <p className={`mt-2 text-xs ${theme.muted}`}>
-          {tx("좌측 명도 램프 → 그라데이션 위치, 우측 색상 스윕 → 매핑 결과. 명암 구조는 유지되고 색감만 바뀝니다.")}
+          {tx("왼쪽 명도 램프는 그라데이션 위치를, 오른쪽 색상 스윕은 매핑 결과를 보여 줘요. 명암 구조는 그대로이고 색감만 바뀌어요.")}
         </p>
       </div>
     </div>
@@ -1121,7 +1121,7 @@ function TimelapseTab({
         </>
       ) : (
         <p className={`rounded-2xl border border-dashed p-8 text-center text-sm ${theme.card} ${theme.muted}`}>
-          {tx("먼저 “샘플 녹화 만들기”를 눌러 9초짜리 데모 타임라인을 생성하세요. 재생·시크·배속을 바로 실험할 수 있습니다.")}
+          {tx("먼저 “샘플 녹화 만들기”를 눌러 9초짜리 데모 타임라인을 생성하세요. 재생, 시크, 배속을 바로 시험해 볼 수 있어요.")}
         </p>
       )}
     </div>
@@ -1181,7 +1181,7 @@ export function StudioTextureToneLab({
               {tx("브러시에 종이결을 입히고, 만화 톤을 붙이고, 색감을 한 번에 바꾸는 실험실")}
             </h2>
             <p className={`mt-2 text-sm ${theme.muted}`}>
-              {tx("탭을 골라 슬라이더를 움직여보세요. 모든 미리보기는 실시간으로 다시 그려집니다.")}
+              {tx("탭을 골라 슬라이더를 움직여보세요. 모든 미리보기는 실시간으로 다시 그려져요.")}
             </p>
           </div>
           <button

@@ -14,16 +14,16 @@ export function decodeStudioNativeToonMaterial(value: unknown, path: string): St
   const namespace = extras && Object.hasOwn(extras, "toonSpectrum") ? ownRecord(extras.toonSpectrum) : null;
   if (!namespace || (!Object.hasOwn(namespace, "toonMaterial") && !Object.hasOwn(namespace, "toonMaterialHash"))) return null;
   try {
-    if (!Object.hasOwn(namespace, "toonMaterial") || !Object.hasOwn(namespace, "toonMaterialHash")) throw new Error("자체 툰 재질 metadata가 불완전합니다.");
+    if (!Object.hasOwn(namespace, "toonMaterial") || !Object.hasOwn(namespace, "toonMaterialHash")) throw new Error("자체 툰 재질 metadata가 불완전해요.");
     const dto = normalizeStudioHybridDccToonMaterial(namespace.toonMaterial);
-    if (namespace.toonMaterialHash !== hashStudioHybridDccToonMaterial(dto)) throw new Error("자체 툰 재질 내용 해시가 일치하지 않습니다.");
+    if (namespace.toonMaterialHash !== hashStudioHybridDccToonMaterial(dto)) throw new Error("자체 툰 재질 내용 해시가 일치하지 않아요.");
     const expected = createStudioHybridDccToonGltfMaterial(dto);
     const normalized = { ...material, extras: { ...extras, toonSpectrum: { ...namespace, toonMaterial: dto } } };
     if (canonicalStudioCommandJson(normalized, 16 * 1024) !== canonicalStudioCommandJson(expected, 16 * 1024)) {
-      throw new Error("자체 툰 재질 metadata와 실제 PBR·MToon payload가 일치하지 않습니다.");
+      throw new Error("자체 툰 재질 metadata와 실제 PBR·MToon payload가 일치하지 않아요.");
     }
     return dto;
   } catch {
-    return reject("INVALID_TOON_MATERIAL", "자체 툰 재질의 DTO·내용 해시·실제 PBR/MToon 데이터가 일치하지 않아 가져오기를 취소했습니다.", path);
+    return reject("INVALID_TOON_MATERIAL", "자체 툰 재질의 DTO·내용 해시·실제 PBR/MToon 데이터가 일치하지 않아 가져오기를 취소했어요.", path);
   }
 }

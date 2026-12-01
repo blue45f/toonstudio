@@ -228,7 +228,7 @@ export function StudioAutoActionsPanel({
               Auto Actions
             </h2>
             <p className="mt-0.5 max-w-[70ch] text-xs leading-relaxed text-fg-3">
-              허용된 반복 명령만 페이지에 순서대로 적용합니다. 먼저 영향 범위를 확인한 뒤 한 번의 실행취소 단위로 반영하세요.
+              허용된 반복 명령만 페이지에 차례로 적용해요. 먼저 영향 범위를 확인한 뒤, 실행 취소 한 번으로 되돌릴 수 있게 반영하세요.
             </p>
           </div>
           <button
@@ -252,7 +252,7 @@ export function StudioAutoActionsPanel({
                 <p className="mt-1 text-xs leading-relaxed text-fg-3">
                   {actionSet
                     ? `${actionSet.commands.length}단계 · v${actionSet.version} · ${actionSet.description || "설명 없음"}`
-                    : "JSON 파일은 명령 allowlist와 크기 제한을 통과해야 열립니다."}
+                    : "JSON 파일은 허용된 명령인지와 크기 제한을 통과해야 열려요."}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -268,7 +268,7 @@ export function StudioAutoActionsPanel({
                     setFileError(null);
                     void file.text()
                       .then((json) => onImportJson(json, file.name))
-                      .catch(() => setFileError(panelStatusText("studio.panelStatus.autoActions.fileReadFailed", "Action Set 파일을 읽지 못했습니다.")));
+                      .catch(() => setFileError(panelStatusText("studio.panelStatus.autoActions.fileReadFailed", "Action Set 파일을 읽지 못했어요.")));
                   }}
                 />
                 {onStartMacroRecord && onStopMacroRecord ? (
@@ -296,8 +296,8 @@ export function StudioAutoActionsPanel({
                     ].join(" ")}
                     title={
                       macroRecording
-                        ? "녹음을 멈추고 Action Set으로 저장합니다."
-                        : "허용된 레이어·레터링 조작을 매크로로 녹음합니다."
+                        ? "녹음을 멈추고 Action Set으로 저장해요."
+                        : "허용된 레이어 조작과 레터링 조작을 매크로로 녹음해요."
                     }
                   >
                     {macroRecording ? (
@@ -336,8 +336,8 @@ export function StudioAutoActionsPanel({
                   className="flex items-center gap-2 rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-[0.7rem] font-semibold text-bad"
                 >
                   <Circle size={10} className="fill-bad animate-pulse" aria-hidden />
-                  녹음 중 — 불투명도·표시·잠금·블렌드·글꼴·글자 크기/색 변경이 쌓입니다 ({macroCommandCount}/{STUDIO_MACRO_MAX_COMMANDS}단계).
-                  패널을 닫아도 녹음은 계속됩니다.
+                  녹음 중이에요. 불투명도, 표시, 잠금, 블렌드, 글꼴, 글자 크기와 색 변경이 쌓여요 ({macroCommandCount}/{STUDIO_MACRO_MAX_COMMANDS}단계).
+                  패널을 닫아도 녹음은 계속돼요.
                 </p>
                 {macroCommandCount >= STUDIO_MACRO_MAX_COMMANDS ? (
                   <p role="alert" className="mt-2 text-[0.7rem] font-semibold text-warn">
@@ -387,7 +387,7 @@ export function StudioAutoActionsPanel({
               </div>
             ) : onStartMacroRecord && onStopMacroRecord ? (
               <p className="mt-3 text-[0.7rem] leading-relaxed text-fg-3">
-                매크로 녹음을 시작하면 패널이 닫힙니다. 레이어·레터링 조작을 마친 뒤 이 패널을 다시 열어 녹음 종료를 누르면 Action Set으로 변환됩니다.
+                매크로 녹음을 시작하면 패널이 닫혀요. 레이어나 레터링 조작을 마친 뒤 이 패널을 다시 열고 녹음 종료를 누르면 Action Set으로 바뀌어요.
               </p>
             ) : null}
 
@@ -421,7 +421,7 @@ export function StudioAutoActionsPanel({
                 <span>
                   <FileStack size={24} className="mx-auto text-fg-3" aria-hidden />
                   <span className="mt-2 block text-sm font-semibold text-fg-2">반복 작업 JSON 가져오기</span>
-                  <span className="mt-1 block text-xs text-fg-3">임의 스크립트는 실행되지 않습니다.</span>
+                  <span className="mt-1 block text-xs text-fg-3">임의 스크립트는 실행하지 않아요.</span>
                 </span>
               </button>
             )}
@@ -502,7 +502,7 @@ export function StudioAutoActionsPanel({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 id="auto-action-plan-title" className="text-sm font-bold text-fg">Dry run</h3>
-                <p className="mt-0.5 text-xs text-fg-3">문서는 바꾸지 않고 영향만 계산합니다.</p>
+                <p className="mt-0.5 text-xs text-fg-3">문서는 바꾸지 않고 영향만 계산해요.</p>
               </div>
               <button
                 type="button"
@@ -534,12 +534,12 @@ export function StudioAutoActionsPanel({
                 {plan.failures.length > 0 ? (
                   <p className="mt-3 flex items-start gap-2 rounded-lg border border-bad/35 bg-bad/10 px-3 py-2 text-xs leading-relaxed text-bad">
                     <Ban size={14} className="mt-0.5 shrink-0" aria-hidden />
-                    실패 페이지 {new Set(plan.failures.map((failure) => failure.pageId)).size}개가 있어 실행을 차단했습니다.
+                    실패 페이지 {new Set(plan.failures.map((failure) => failure.pageId)).size}개가 있어서 실행을 막았어요.
                   </p>
                 ) : (
                   <p className="mt-3 flex items-start gap-2 rounded-lg border border-good/30 bg-good/10 px-3 py-2 text-xs leading-relaxed text-good">
                     <CheckCircle2 size={14} className="mt-0.5 shrink-0" aria-hidden />
-                    검증을 통과했습니다. 적용하면 호출부가 새 pages를 한 번만 commit해야 합니다.
+                    검증을 통과했어요. 적용하면 바뀐 페이지를 한 번에 반영해요.
                   </p>
                 )}
 
@@ -556,7 +556,7 @@ export function StudioAutoActionsPanel({
             ) : (
               <div className="mt-3 grid min-h-32 place-items-center rounded-xl border border-dashed border-line bg-card/25 px-4 text-center">
                 <p className="max-w-[60ch] text-xs leading-relaxed text-fg-3">
-                  Action Set과 범위를 고른 뒤 영향 계산을 실행하세요. Dry run 없이 실제 적용 버튼은 활성화되지 않습니다.
+                  Action Set과 범위를 고른 뒤 영향 계산을 실행하세요. 미리 계산(Dry run)을 하지 않으면 실제 적용 버튼이 켜지지 않아요.
                 </p>
               </div>
             )}
@@ -577,7 +577,7 @@ export function StudioAutoActionsPanel({
               </p>
             ) : (
               <p className="max-w-[58ch] text-[0.68rem] leading-relaxed text-fg-3">
-                실패·취소 시 원문은 유지됩니다. 실행 직전 자동 복구 지점을 만들고, 성공 결과는 실행취소 한 단계로 반영합니다.
+                실패하거나 취소하면 원문은 그대로 남아요. 실행 직전에 자동 복구 지점을 만들고, 성공한 결과는 실행 취소 한 번으로 되돌릴 수 있게 반영해요.
               </p>
             )}
             {busy && progress ? (

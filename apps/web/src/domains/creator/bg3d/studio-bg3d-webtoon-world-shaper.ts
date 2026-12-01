@@ -79,7 +79,7 @@ export const STUDIO_BG3D_MOOD_PALETTES: Readonly<Record<StudioBg3dMoodId, Studio
     "noir-night": {
       id: "noir-night",
       labelKo: "느와르 야경",
-      descriptionKo: "심야 추격·스릴러 씬을 위한 딥 슬레이트와 골드 네온 포인트",
+      descriptionKo: "심야 추격이나 스릴러 씬에 어울리는 딥 슬레이트와 골드 네온 포인트",
       floorColor: "#2b303c",
       wallColor: "#3a4152",
       trimColor: "#1b202b",
@@ -89,7 +89,7 @@ export const STUDIO_BG3D_MOOD_PALETTES: Readonly<Record<StudioBg3dMoodId, Studio
     "arcane-fantasy": {
       id: "arcane-fantasy",
       labelKo: "아케인 판타지",
-      descriptionKo: "로판 황궁·던전 제단에 어울리는 대리석·벨벳·마력광 팔레트",
+      descriptionKo: "로판 황궁·던전 제단에 어울리는 대리석, 벨벳, 마력광 팔레트",
       floorColor: "#d8d0c5",
       wallColor: "#eee8df",
       trimColor: "#d4af37",

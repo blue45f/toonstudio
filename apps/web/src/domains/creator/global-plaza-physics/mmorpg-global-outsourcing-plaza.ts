@@ -307,7 +307,7 @@ export function convertCutRateAndEscrow(input: {
     allCurrencies,
     milestones,
     rateNoticeKo:
-      "기준 환율 참고표 기준 추정치이며 실제 에스크로 출금은 정산 시점 고시환율을 적용합니다.",
+      "기준 환율 참고표 기준 추정치이며 실제 에스크로 출금은 정산 시점 고시환율을 적용해요.",
   };
 }
 

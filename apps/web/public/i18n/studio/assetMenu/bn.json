@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "এআই সম্পদ তৈরি করা",
   "studio.assetMenu.aiCreatorIdle": "এআই সম্পদ সৃষ্টি",
   "studio.assetMenu.aiCreatorSubtext": "বর্ণনা দিয়ে আপনার নিজস্ব উপাদান তৈরি করুন",
-  "studio.assetMenu.aiDisclosureLine1": "জেনারেটিভ এআই (ওপেনএআই) দিয়ে ছবি তৈরি করুন।",
+  "studio.assetMenu.aiDisclosureLine1": "জেনারেটিভ এআই দিয়ে ছবি তৈরি করুন (নিজের ছবির কী না থাকলে Cloudflare-এর বিনামূল্যের ছবি এআই)।",
   "studio.assetMenu.aiDisclosureLine2": "একটি ব্যাজ প্রদর্শিত হয়,",
   "studio.assetMenu.aiDisclosureLine3": "আমি অন্য মানুষের কাজ বা প্রকৃত মানুষ তৈরি করি না।",
   "studio.assetMenu.promptPlaceholder": "উদাহরণ: বৃষ্টির গলির পটভূমি, ম্যাজিক প্রপস, বিস্মিত অভিব্যক্তি সহ চরিত্র",

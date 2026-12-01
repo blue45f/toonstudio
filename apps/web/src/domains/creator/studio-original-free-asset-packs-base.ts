@@ -35,7 +35,7 @@ export const STUDIO_ORIGINAL_FREE_ASSET_LICENSE: StudioMarketplaceLicense =
     derivativesAllowed: true,
     redistributionAllowed: true,
     sourceVerifiedAt: "2026-07-26",
-    summary: "ToonStudio이 직접 제작해 CC0로 제공하는 원본입니다. 상업 작품 사용·수정·재배포가 가능합니다.",
+    summary: "ToonStudio가 직접 만들어 CC0로 제공하는 원본이에요. 상업 작품에 쓰고, 고치고, 다시 배포할 수 있어요.",
   });
 
 export type StudioOriginalFreeAssetCategory =
@@ -631,7 +631,7 @@ const ALL_STUDIO_ORIGINAL_FREE_ASSET_PACKAGES: readonly StudioOriginalFreeAssetP
     originalPackage({
       id: EVERYDAY_PACKAGE_ID,
       name: "일상 공간 블록아웃",
-      summary: "학교·회사·카페·병원·교통 장면을 빠르게 잡는 독자 제작 벡터 배경입니다.",
+      summary: "학교, 회사, 카페, 병원, 교통 장면을 빠르게 잡는 자체 제작 벡터 배경이에요.",
       category: "현대 배경",
       tags: ["현대", "실내", "도시", "학교", "회사", "카페"],
       includedItems: EVERYDAY_ASSETS,
@@ -641,7 +641,7 @@ const ALL_STUDIO_ORIGINAL_FREE_ASSET_PACKAGES: readonly StudioOriginalFreeAssetP
     originalPackage({
       id: DAILY_PROPS_PACKAGE_ID,
       name: "매일 쓰는 생활 소품",
-      summary: "거리와 실내 장면에 바로 놓는 일상 소품 8종입니다.",
+      summary: "거리와 실내 장면에 바로 놓는 일상 소품 8종이에요.",
       category: "생활 소품",
       tags: ["일상", "소품", "학교", "거리", "인테리어"],
       includedItems: DAILY_PROP_ASSETS,
@@ -651,7 +651,7 @@ const ALL_STUDIO_ORIGINAL_FREE_ASSET_PACKAGES: readonly StudioOriginalFreeAssetP
     originalPackage({
       id: ATMOSPHERE_PACKAGE_ID,
       name: "날씨와 감정 오버레이",
-      summary: "비·눈·안개·햇살·보케·계절 입자로 컷의 분위기를 만드는 오버레이입니다.",
+      summary: "비, 눈, 안개, 햇살, 보케, 계절 입자로 컷의 분위기를 만드는 오버레이예요.",
       category: "자연·효과",
       tags: ["날씨", "오버레이", "입자", "로맨스", "공포"],
       includedItems: ATMOSPHERE_ASSETS,
@@ -661,7 +661,7 @@ const ALL_STUDIO_ORIGINAL_FREE_ASSET_PACKAGES: readonly StudioOriginalFreeAssetP
     originalPackage({
       id: GENRE_PACKAGE_ID,
       name: "판타지·SF 장르 소품",
-      summary: "판타지와 SF 컷에 범용적으로 쓰는 관문·물약·기계·지도 원본입니다.",
+      summary: "판타지와 SF 컷에 두루 쓰는 관문, 물약, 기계, 지도 원본이에요.",
       category: "장르 소품",
       tags: ["판타지", "SF", "마법", "기계", "모험"],
       includedItems: GENRE_ASSETS,

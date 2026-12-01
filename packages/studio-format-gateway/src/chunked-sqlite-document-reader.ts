@@ -20,7 +20,16 @@ import {
   type ClipSqliteValue,
 } from "./chunked-sqlite-document-types";
 import { clipDiagnosticText, type ClipIssueList } from "./chunked-sqlite-issues";
-import { CLIP_LAYER_COLUMNS, projectClipLayerRow, readClipInteger, readClipNumber, type ClipLayerRow } from "./chunked-sqlite-layer-model";
+import {
+  CLIP_CANVAS_ID_COLUMN,
+  CLIP_LAYER_COLUMNS,
+  CLIP_ROW_ID_COLUMN,
+  clipNumberColumn,
+  projectClipLayerRow,
+  readClipInteger,
+  readClipNumber,
+  type ClipLayerRow,
+} from "./chunked-sqlite-layer-model";
 import { stripTrailingNuls } from "./format-common";
 
 export interface ClipReaderContext {
@@ -28,6 +37,16 @@ export interface ClipReaderContext {
   readonly limits: ClipDocumentLimits;
   readonly warnings: ClipIssueList;
   readonly signal: AbortSignal | undefined;
+  /**
+   * 가져오는 캔버스의 `Canvas.MainId`. 레이어 행(`layerRows`) 없이 레이어 칸을 `MainId`로 묶음 조회할 때(시험·도구의 직접 호출)만 돌아온 행의
+   * `CanvasId`를 정수로 읽어 이 값과 견주는 데 쓴다. 레이어 행이 있으면 그 행의 `CanvasId` 셀(`canvasCell`)과 견준다.
+   */
+  readonly canvasId?: number;
+  /**
+   * `readClipLayerRows`가 레이어로 쓴 행. 있으면 벡터 연결 열은 이 행의 값을 쓰고, 텍스트 칸은 `Layer`에 `_PW_ID` 열이 있으면 각 행의 행 ID
+   * (`rowId`)로 읽어 레이어 속성을 읽은 그 행에서 가져온다. 돌아온 행의 캔버스는 이 행의 `CanvasId` 셀과 견준다.
+   */
+  readonly layerRows?: ReadonlyMap<number, ClipLayerRow>;
 }
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -54,15 +73,19 @@ async function query<T>(ctx: ClipReaderContext, operation: () => Promise<T> | T)
   }
 }
 
-async function tableColumns(ctx: ClipReaderContext, table: string): Promise<ReadonlySet<string> | null> {
+/** 표의 열 이름 집합. 일반 표가 없으면 null. */
+export async function tableColumns(ctx: ClipReaderContext, table: string): Promise<ReadonlySet<string> | null> {
   const columns = await query(ctx, () => ctx.db.tableColumns(table));
   if (columns === null) return null;
   if (!Array.isArray(columns)) throw new ClipDocumentError(`${table} 열 목록이 배열이 아니다`, "reader-failed");
   return new Set(columns.filter((name): name is string => typeof name === "string"));
 }
 
-/** `select`를 부르고 판독기 약속(행 수 ≤ limit, 행마다 열 수 일치)을 확인한다. */
-async function selectRows(ctx: ClipReaderContext, request: ClipSqliteSelect): Promise<readonly (readonly ClipSqliteValue[])[]> {
+/**
+ * `select`를 부르고 판독기 약속을 확인한다: 행 수 ≤ `limit`, 행마다 열 수 일치, `limit`을 단 열의 셀 길이(BLOB은 `limit`바이트, TEXT는
+ * `textLimit ?? limit`의 4배 UTF-16 단위 이하). 어기면 `reader-failed`다(옛 계약대로 TEXT를 글자로만 자르는 판독기를 조용히 넘기지 않는다).
+ */
+export async function selectRows(ctx: ClipReaderContext, request: ClipSqliteSelect): Promise<readonly (readonly ClipSqliteValue[])[]> {
   if (request.where !== undefined && request.where.in.length > CLIP_SQLITE_MAX_IN_VALUES) {
     throw new ClipDocumentError(`where.in 값이 ${CLIP_SQLITE_MAX_IN_VALUES}개를 넘는다`, "reader-failed");
   }
@@ -75,11 +98,27 @@ async function selectRows(ctx: ClipReaderContext, request: ClipSqliteSelect): Pr
     if (!Array.isArray(row) || row.length !== request.columns.length) {
       throw new ClipDocumentError(`${request.table} 조회 행의 열 수가 요청(${request.columns.length})과 다르다`, "reader-failed");
     }
+    request.columns.forEach((column, at) => {
+      const excess = cellLimitExcess(column, row[at]);
+      if (excess !== null) {
+        throw new ClipDocumentError(`SQLite 판독기가 ${request.table}.${column.name}의 셀을 약속보다 길게 돌려줬다(${excess})`, "reader-failed");
+      }
+    });
   }
   return rows;
 }
 
-const plain = (name: string): ClipSqliteColumn => ({ name });
+/**
+ * `limit`을 단 열의 셀이 판독기 약속보다 길면 그 길이와 상한을 적은 글을, 아니면 null을 돌려준다. BLOB은 `limit`바이트, TEXT는 UTF-16
+ * `(textLimit ?? limit) × 4`단위까지다(TEXT를 그 수 × 4바이트로 자르면 UTF-16 단위도 그 수 이하다).
+ */
+function cellLimitExcess(column: ClipSqliteColumn, cell: ClipSqliteValue | undefined): string | null {
+  if (column.limit === undefined || (column.mode ?? "value") !== "value") return null;
+  if (cell instanceof Uint8Array) return cell.byteLength > column.limit ? `BLOB ${cell.byteLength}바이트, 상한 ${column.limit}바이트` : null;
+  if (typeof cell !== "string") return null;
+  const bound = (column.textLimit ?? column.limit) * 4;
+  return cell.length > bound ? `TEXT ${cell.length}단위, 상한 ${bound}단위` : null;
+}
 
 function missing(required: readonly string[], present: ReadonlySet<string>): string[] {
   return required.filter((name) => !present.has(name));
@@ -101,18 +140,34 @@ const UNITS = new Map<number, ClipCanvasUnit>([
   [1, "cm"],
   [2, "mm"],
   [3, "inch"],
+  [4, "pica"],
   [5, "pt"],
+  [6, "q"],
+  [7, "jis-point"],
+  [8, "didot-point"],
 ]);
-/** 1인치가 몇 단위인지. */
-const UNITS_PER_INCH: Readonly<Record<Exclude<ClipCanvasUnit, "px">, number>> = { cm: 2.54, mm: 25.4, inch: 1, pt: 72 };
+/** 1인치가 몇 단위인지(R1: CSP의 단위 변환 함수 0x102448888이 쓰는 표의 값 그대로). */
+const UNITS_PER_INCH: Readonly<Record<Exclude<ClipCanvasUnit, "px">, number>> = {
+  cm: 2.54,
+  mm: 25.4,
+  inch: 1,
+  pica: 6,
+  pt: 72,
+  q: 101.6,
+  "jis-point": 72.28114285714285,
+  "didot-point": 67.57116254322958,
+};
+/** CSP가 픽셀 크기를 반올림할 때 더하는 값(R1: 0.5보다 아주 조금 크다). */
+const CSP_ROUNDING_HALF = 0.50000001;
 
-/** 가장 가까운 정수로 반올림하되 정확히 .5면 짝수 쪽으로 간다. */
-export function roundClipHalfEven(value: number): number {
-  const floor = Math.floor(value);
-  const fraction = value - floor;
-  if (fraction < 0.5) return floor;
-  if (fraction > 0.5) return floor + 1;
-  return floor % 2 === 0 ? floor : floor + 1;
+/**
+ * CSP의 캔버스 픽셀 반올림(R1: 0x1027329aa). 0 이상이면 0.50000001을 더해, 음수면 빼서 0 쪽으로 자른다. 곧 0에서 먼 쪽으로 반올림하고
+ * x.49999999 이상도 올린다.
+ */
+export function roundClipCanvasPixel(value: number): number {
+  const rounded = value >= 0 ? Math.trunc(value + CSP_ROUNDING_HALF) : Math.trunc(value - CSP_ROUNDING_HALF);
+  // −0.4 같은 값이 −0이 되지 않게 한다.
+  return rounded === 0 ? 0 : rounded;
 }
 
 export interface ClipCanvasPixelSize {
@@ -123,26 +178,42 @@ export interface ClipCanvasPixelSize {
 }
 
 /**
- * 캔버스 크기를 픽셀로 환산한다. 단위 코드는 S1의 표(0 px, 1 cm, 2 mm, 3 inch, 5 pt)를 따른다. 픽셀이 아닌 단위는 `값 / (단위/인치) * dpi`를
- * 가장 가까운 정수(정확히 .5면 짝수)로 반올림한다 — S1이 "偶数丸め"라고만 적어 규칙이 모호하므로 가정이다(예: 297 mm, 600 dpi → 7016).
- * 단위를 모르거나 값이 유한하지 않으면 null. 픽셀 단위는 해상도를 쓰지 않으므로 해상도가 없어도(null) 된다.
+ * 캔버스 크기를 픽셀로 환산한다(16차 개정에서 R1의 캔버스 픽셀 함수 0x1027329aa·0x1027329ec와 단위 변환 함수 0x102448888에 맞췄다). 단위 코드는
+ * 0 px, 1 cm, 2 mm, 3 inch, 4 파이카, 5 pt, 6 Q, 7 JIS 포인트, 8 디도 포인트다. 픽셀이 아닌 단위는 `값 × dpi / (단위/인치)`를 이 순서로 계산해
+ * CSP처럼 반올림한다(`roundClipCanvasPixel`, 예: 297 mm, 600 dpi → 7016). 폭과 높이는 같은 단위다(CSP는 읽은 뒤 높이의 단위를 `CanvasUnit`으로
+ * 맞춘다). 단위를 모르거나 값이 유한하지 않으면 null. 픽셀 단위는 해상도를 쓰지 않으므로 해상도가 없어도(null) 된다.
  */
 export function computeClipCanvasPixels(unitCode: number, widthValue: number, heightValue: number, resolution: number | null): ClipCanvasPixelSize | null {
   const unit = UNITS.get(unitCode);
   if (unit === undefined || !Number.isFinite(widthValue) || !Number.isFinite(heightValue)) return null;
-  if (unit === "px") return { unit, width: roundClipHalfEven(widthValue), height: roundClipHalfEven(heightValue), source: "pixel-unit" };
+  if (unit === "px") return { unit, width: roundClipCanvasPixel(widthValue), height: roundClipCanvasPixel(heightValue), source: "pixel-unit" };
   if (resolution === null || !Number.isFinite(resolution) || resolution <= 0) return null;
   const perInch = UNITS_PER_INCH[unit];
   return {
     unit,
-    width: roundClipHalfEven((widthValue / perInch) * resolution),
-    height: roundClipHalfEven((heightValue / perInch) * resolution),
+    width: roundClipCanvasPixel((widthValue * resolution) / perInch),
+    height: roundClipCanvasPixel((heightValue * resolution) / perInch),
     source: "unit-conversion",
   };
 }
 
+/** CSP의 `PWCanvas` 생성자가 해상도 칸에 두는 값(19차 개정, R1). `CanvasResolution` 셀이 NULL이면 이 값이 남는다. */
+const CSP_DEFAULT_RESOLUTION = 72;
 const CANVAS_REQUIRED = ["MainId", "CanvasUnit", "CanvasWidth", "CanvasHeight", "CanvasResolution", "CanvasRootFolder"] as const;
 const CANVAS_OPTIONAL = ["CanvasDefaultColorTypeIndex", "CanvasChannelBytes"] as const;
+
+/**
+ * `Project.ProjectCanvas`(rowid 순 첫 행)를 읽는다. CSP는 이 값과 `MainId`가 같은 `Canvas` 행만 연다(21차 개정, R1: 프로젝트 읽기
+ * 0x10322da6c가 이 값을 `PWCanvas::LoadCanvas`에 넘기고 `PWElement::BeginLoad`가 `MainId = 값` 조건으로 행을 고른다). 표나 열이 없으면
+ * `"absent"`, 행이 없거나 값이 양의 정수가 아니면 null.
+ */
+async function readProjectCanvasId(ctx: ClipReaderContext): Promise<number | "absent" | null> {
+  const columns = await tableColumns(ctx, "Project");
+  if (columns === null || !columns.has("ProjectCanvas")) return "absent";
+  const [row] = await selectRows(ctx, { table: "Project", columns: [clipNumberColumn("ProjectCanvas")], limit: 1 });
+  const id = readClipInteger(row?.[0]);
+  return id !== null && id > 0 ? id : null;
+}
 
 export async function readClipCanvas(ctx: ClipReaderContext): Promise<ClipCanvasInfo> {
   const columns = await tableColumns(ctx, "Canvas");
@@ -150,31 +221,49 @@ export async function readClipCanvas(ctx: ClipReaderContext): Promise<ClipCanvas
   const absent = missing(CANVAS_REQUIRED, columns);
   if (absent.length > 0) throw new ClipDocumentError(`Canvas 표에 필수 열이 없다: ${absent.join(", ")}`, "database-invalid");
   const names: string[] = [...CANVAS_REQUIRED, ...CANVAS_OPTIONAL.filter((name) => columns.has(name))];
-  const rows = await selectRows(ctx, { table: "Canvas", columns: names.map(plain), orderBy: "MainId", limit: 2 });
-  const row = rows[0];
+  const canvasColumns = names.map((name) => clipNumberColumn(name));
+  const rows = await selectRows(ctx, { table: "Canvas", columns: canvasColumns, orderBy: "MainId", limit: 2 });
+  let row = rows[0];
   if (row === undefined) throw new ClipDocumentError("Canvas 표에 행이 없다", "database-invalid");
-  if (rows.length > 1) {
-    ctx.warnings.add("metadata", "clip-canvas-multiple", "Canvas 행이 둘 이상이다. MainId가 가장 작은 캔버스만 읽는다");
+  // 21차 개정(R1): CSP처럼 `Project.ProjectCanvas`가 가리키는 행을 읽는다. 값이 없거나 가리키는 행이 없으면 CSP는 이 캔버스를 열지
+  // 않으므로(0이면 쪽 관리용 `ProjectRootCanvasNode` 경로로 간다) 앞선 판처럼 `MainId`가 가장 작은 행을 읽고 알린다.
+  const projectCanvas = await readProjectCanvasId(ctx);
+  let chosen = "MainId가 가장 작은";
+  if (projectCanvas === null) {
+    ctx.warnings.add("metadata", "clip-canvas-project-invalid", "Project.ProjectCanvas가 양의 정수가 아니다. MainId가 가장 작은 캔버스를 읽는다");
+  } else if (projectCanvas !== "absent") {
+    const [target] = await selectRows(ctx, { table: "Canvas", columns: canvasColumns, where: { column: "MainId", in: [projectCanvas] }, limit: 1 });
+    if (target === undefined) {
+      ctx.warnings.add("metadata", "clip-canvas-project-invalid", `Project.ProjectCanvas ${projectCanvas}가 가리키는 Canvas 행이 없다. MainId가 가장 작은 캔버스를 읽는다`);
+    } else {
+      row = target;
+      chosen = "Project.ProjectCanvas가 가리키는";
+    }
   }
-  const cell = (name: string): ClipSqliteValue | undefined => row[names.indexOf(name)];
+  if (rows.length > 1) ctx.warnings.add("metadata", "clip-canvas-multiple", `Canvas 행이 둘 이상이다. ${chosen} 캔버스만 읽는다`);
+  const selected: readonly ClipSqliteValue[] = row;
+  const cell = (name: string): ClipSqliteValue | undefined => selected[names.indexOf(name)];
 
   const id = readClipInteger(cell("MainId"));
   const rootFolderId = readClipInteger(cell("CanvasRootFolder"));
-  // 단위 셀이 NULL이면 픽셀(0)로 본다. 해상도 셀이 NULL이면 해상도 없음이며 픽셀 단위일 때만 허용된다(그 밖의 단위는 환산할 수 없다).
+  // NULL 셀은 CSP처럼 `PWCanvas` 생성자의 값으로 읽는다(19차 개정, R1: 단위 0 픽셀, 해상도 72 dpi. CSP의 DB 행 읽기는 NULL 칸을 덮지 않는다).
   const unitCell = cell("CanvasUnit");
   const unitCode = unitCell === null ? 0 : readClipInteger(unitCell);
   const widthValue = readClipNumber(cell("CanvasWidth"));
   const heightValue = readClipNumber(cell("CanvasHeight"));
   const resolutionCell = cell("CanvasResolution");
-  const resolution = resolutionCell === null ? null : readClipNumber(resolutionCell);
+  const resolution = resolutionCell === null ? CSP_DEFAULT_RESOLUTION : readClipNumber(resolutionCell);
+  if (resolutionCell === null) {
+    ctx.warnings.add("metadata", "clip-canvas-resolution-default", `Canvas.CanvasResolution이 NULL이라 CSP처럼 ${CSP_DEFAULT_RESOLUTION} dpi로 읽었다`);
+  }
   if (id === null || id <= 0) throw new ClipDocumentError("Canvas.MainId가 양의 정수가 아니다", "database-invalid");
   if (rootFolderId === null || rootFolderId <= 0) throw new ClipDocumentError("Canvas.CanvasRootFolder가 양의 정수가 아니다", "database-invalid");
   if (unitCode === null) throw new ClipDocumentError("Canvas.CanvasUnit이 정수가 아니다", "database-invalid");
   if (widthValue === null || heightValue === null) throw new ClipDocumentError("Canvas의 폭·높이 값이 올바른 수가 아니다", "database-invalid");
-  if (resolutionCell !== null && resolution === null) throw new ClipDocumentError("Canvas.CanvasResolution이 올바른 수가 아니다", "database-invalid");
+  if (resolution === null) throw new ClipDocumentError("Canvas.CanvasResolution이 올바른 수가 아니다", "database-invalid");
   const size = computeClipCanvasPixels(unitCode, widthValue, heightValue, resolution);
   if (size === null) {
-    throw new ClipDocumentError(`캔버스 크기를 픽셀로 바꿀 수 없다 (단위 코드 ${unitCode}, 해상도 ${resolution ?? "없음"})`, "database-invalid");
+    throw new ClipDocumentError(`캔버스 크기를 픽셀로 바꿀 수 없다 (단위 코드 ${unitCode}, 해상도 ${resolution})`, "database-invalid");
   }
   if (size.width < 1 || size.height < 1) throw new ClipDocumentError(`캔버스 크기 ${size.width}x${size.height}가 올바르지 않다`, "database-invalid");
   if (size.width > ctx.limits.maxCanvasDimension || size.height > ctx.limits.maxCanvasDimension) {
@@ -202,23 +291,35 @@ export async function readClipCanvas(ctx: ClipReaderContext): Promise<ClipCanvas
 
 const LAYER_REQUIRED = ["MainId", "LayerFirstChildIndex", "LayerNextIndex"] as const;
 
-/** 캔버스의 `Layer` 행을 `MainId` 순으로 읽는다. 행(루트 폴더 포함)이 `maxLayers + 1`개를 넘으면 `limit-exceeded`. */
+/**
+ * 캔버스의 `Layer` 행을 `MainId` 순으로 읽는다. 행(루트 폴더 포함)이 `maxLayers + 1`개를 넘으면 `limit-exceeded`. `MainId`가 되풀이되면 처음
+ * 행만 쓴다. 텍스트 칸을 그 행에서 다시 읽을 수 있게, `Layer`에 `_PW_ID` 열이 있으면 행 ID를 `rowId`로, `CanvasId` 열이 있으면 그 셀을
+ * `canvasCell`로 남긴다. 되풀이된 `MainId` 행이 있을 때 `Layer`에 `_PW_ID` 열이 없거나 그 행의 행 ID가 처음 행과 같으면(행 ID가 행 ID 별칭이
+ * 아닌 표) 칸을 어느 행에서 읽을지 가려낼 수 없어 `rowId`를 null로 둔다.
+ */
 export async function readClipLayerRows(ctx: ClipReaderContext, canvasId: number): Promise<Map<number, ClipLayerRow>> {
   const columns = await tableColumns(ctx, "Layer");
   if (columns === null) throw new ClipDocumentError("문서 DB에 Layer 표가 없다", "database-invalid");
   const absent = missing(LAYER_REQUIRED, columns);
   if (absent.length > 0) throw new ClipDocumentError(`Layer 표에 필수 열이 없다: ${absent.join(", ")}`, "database-invalid");
-  const requested = CLIP_LAYER_COLUMNS.filter((column) => columns.has(column.name));
+  const hasCanvas = columns.has(CLIP_CANVAS_ID_COLUMN.name);
+  const requested = [
+    ...CLIP_LAYER_COLUMNS.filter((column) => columns.has(column.name)),
+    ...(columns.has(CLIP_ROW_ID_COLUMN.name) ? [CLIP_ROW_ID_COLUMN] : []),
+    ...(hasCanvas ? [CLIP_CANVAS_ID_COLUMN] : []),
+  ];
   const maxRows = ctx.limits.maxLayers + 1;
   const rows = await selectRows(ctx, {
     table: "Layer",
     columns: requested,
-    ...(columns.has("CanvasId") ? { where: { column: "CanvasId", in: [canvasId] } } : {}),
+    ...(hasCanvas ? { where: { column: "CanvasId", in: [canvasId] } } : {}),
     orderBy: "MainId",
     limit: maxRows + 1,
   });
   if (rows.length > maxRows) throw new ClipDocumentError(`레이어 행이 ${ctx.limits.maxLayers}개(루트 제외)를 넘는다`, "limit-exceeded");
   const positions = new Map(requested.map((column, index) => [column.name, index] as const));
+  const rowIdAt = positions.get(CLIP_ROW_ID_COLUMN.name);
+  const canvasAt = positions.get(CLIP_CANVAS_ID_COLUMN.name);
   const byId = new Map<number, ClipLayerRow>();
   let skipped = 0;
   for (const row of rows) {
@@ -230,23 +331,56 @@ export async function readClipLayerRows(ctx: ClipReaderContext, canvasId: number
       skipped += 1;
       continue;
     }
-    if (byId.has(projected.id)) {
+    const rowId = rowIdAt === undefined ? undefined : readClipInteger(row[rowIdAt]);
+    const kept = byId.get(projected.id);
+    if (kept !== undefined) {
       ctx.warnings.add("semantic", "clip-layer-duplicate-id", `Layer.MainId ${projected.id}가 두 번 나온다. 처음 행만 쓴다`);
+      if (rowIdAt === undefined || (typeof rowId === "number" && kept.rowId === rowId)) byId.set(projected.id, { ...kept, rowId: null });
       continue;
     }
-    byId.set(projected.id, projected);
+    byId.set(projected.id, {
+      ...projected,
+      ...(rowId === undefined ? {} : { rowId }),
+      ...(canvasAt === undefined ? {} : { canvasCell: row[canvasAt] ?? null }),
+    });
   }
   if (skipped > 0) ctx.warnings.add("semantic", "clip-layer-row-invalid", `MainId가 양의 정수가 아닌 Layer 행 ${skipped}개를 건너뛰었다`);
+  reportDefaultedLayerValues(ctx, byId);
   return byId;
+}
+
+/** 기본값으로 읽은 `Layer` 값을 열마다 세어 한 번씩 알린다(값이 정수가 아닌 열, 없는 `LayerVisibility`). */
+function reportDefaultedLayerValues(ctx: ClipReaderContext, rows: ReadonlyMap<number, ClipLayerRow>): void {
+  const invalid = new Map<string, number>();
+  let visibilityMissing = 0;
+  for (const row of rows.values()) {
+    for (const column of row.invalidColumns) invalid.set(column, (invalid.get(column) ?? 0) + 1);
+    if (row.visibilityMissing) visibilityMissing += 1;
+  }
+  if (invalid.size > 0) {
+    const counts = [...invalid].map(([column, count]) => `${column} ${count}개`).join(", ");
+    ctx.warnings.add("semantic", "clip-layer-value-invalid", `Layer 정수 열의 값이 안전 정수가 아니라 기본값으로 읽었다: ${counts}`);
+  }
+  if (visibilityMissing > 0) {
+    ctx.warnings.add(
+      "semantic",
+      "clip-layer-visibility-missing",
+      `LayerVisibility가 없거나 NULL인 레이어 ${visibilityMissing}개를 보임으로 읽었다(CSP도 NULL이면 레이어의 기본값 1을 두고, 없는 열은 NULL로 더한다)`,
+    );
+  }
 }
 
 /** `VectorObjectList`에 든 레이어 id 집합. 표가 없으면 빈 집합(벡터 레이어를 이 표로 가려내지 못한다). */
 export async function readClipVectorLayerIds(ctx: ClipReaderContext): Promise<Set<number>> {
   try {
     const columns = await tableColumns(ctx, "VectorObjectList");
-    if (columns === null || !columns.has("LayerId")) return new Set();
+    if (columns === null) return new Set();
+    if (!columns.has("LayerId")) {
+      ctx.warnings.add("semantic", "clip-vector-list-columns-missing", "VectorObjectList에 LayerId 열이 없어 벡터 레이어를 가려내지 못했다(vector는 null)");
+      return new Set();
+    }
     const limit = ctx.limits.maxLayers + 1;
-    const rows = await selectRows(ctx, { table: "VectorObjectList", columns: [plain("LayerId")], distinct: true, orderBy: "LayerId", limit });
+    const rows = await selectRows(ctx, { table: "VectorObjectList", columns: [clipNumberColumn("LayerId")], distinct: true, orderBy: "LayerId", limit });
     if (rows.length >= limit) {
       ctx.warnings.add("semantic", "clip-vector-list-truncated", "벡터 레이어 목록이 한도를 넘어 일부 벡터 레이어를 래스터로 판정할 수 있다");
     }
@@ -264,6 +398,65 @@ export async function readClipVectorLayerIds(ctx: ClipReaderContext): Promise<Se
     }
     throw error;
   }
+}
+
+/** 벡터 목록 행 하나(`VectorObjectList`). */
+export interface ClipVectorListRow {
+  /** `VectorObjectList.MainId`(레이어의 `VectorNormal*Index`가 가리키는 값). */
+  readonly id: number;
+  readonly layerId: number;
+  /** `VectorData`가 담은 외부 ID. NULL·빈 값(저장된 데이터 없음)이면 null. */
+  readonly externalId: string | null;
+  /** `VectorData`가 숫자라서 외부 ID가 아니면 true. */
+  readonly externalIdInvalid: boolean;
+}
+
+export interface ClipVectorListRows {
+  readonly rows: readonly ClipVectorListRow[];
+  /**
+   * 목록 행을 다 읽었는지 알 수 없는 레이어 id(행이 `maxRows`를 넘었거나, id가 정수가 아닌 행이 한도를 채운 묶음과 그 뒤 묶음의 레이어).
+   * 비었으면 모든 행을 읽었다.
+   */
+  readonly incompleteLayerIds: readonly number[];
+}
+
+/**
+ * 대상 레이어의 벡터 목록 행을 레이어 묶음마다 `MainId` 순서로 읽는다. 표가 없으면 빈 목록이다. 표는 있는데 열(`MainId`·`LayerId`·
+ * `VectorData`)이 모자라면 `clip-vector-list-columns-missing`을 남기고 빈 목록이다. 행이 요청 한도만큼 오면 거기서 멈추고, 그 묶음부터의
+ * 레이어를 `incompleteLayerIds`에 담는다.
+ */
+export async function readClipVectorListRows(ctx: ClipReaderContext, layerIds: readonly number[], maxRows: number): Promise<ClipVectorListRows> {
+  const rows: ClipVectorListRow[] = [];
+  if (layerIds.length === 0) return { rows, incompleteLayerIds: [] };
+  const columns = await tableColumns(ctx, "VectorObjectList");
+  if (columns === null) return { rows, incompleteLayerIds: [] };
+  const absent = missing(["MainId", "LayerId", "VectorData"], columns);
+  if (absent.length > 0) {
+    ctx.warnings.add("semantic", "clip-vector-list-columns-missing", `VectorObjectList에 ${absent.join(", ")} 열이 없어 벡터 객체를 읽지 않았다(vector는 null)`);
+    return { rows, incompleteLayerIds: [] };
+  }
+  const batches = chunkClipIds([...new Set(layerIds)], CLIP_SQLITE_MAX_IN_VALUES);
+  for (const [at, batch] of batches.entries()) {
+    const limit = maxRows - rows.length + 1;
+    const found = await selectRows(ctx, {
+      table: "VectorObjectList",
+      columns: [clipNumberColumn("MainId"), clipNumberColumn("LayerId"), externalIdColumn("VectorData")],
+      where: { column: "LayerId", in: batch },
+      orderBy: "MainId",
+      limit,
+    });
+    for (const row of found) {
+      if (rows.length >= maxRows) break;
+      const id = readClipInteger(row[0]);
+      const layerId = readClipInteger(row[1]);
+      if (id === null || layerId === null) continue;
+      const { externalId, invalid } = externalIdFromCell(row[2]);
+      rows.push({ id, layerId, externalId, externalIdInvalid: invalid });
+    }
+    // 한도만큼 왔으면 뒤에 행이 더 있을 수 있다(건너뛴 행이 한도를 채운 경우도 같다).
+    if (found.length >= limit) return { rows, incompleteLayerIds: batches.slice(at).flat() };
+  }
+  return { rows, incompleteLayerIds: [] };
 }
 
 // ---------------------------------------------------------------------------
@@ -304,7 +497,7 @@ export async function resolveClipMipmapChains(ctx: ClipReaderContext, mipmapIds:
   for (const batch of chunkClipIds(unique, CLIP_SQLITE_MAX_IN_VALUES)) {
     const rows = await selectRows(ctx, {
       table: "Mipmap",
-      columns: [plain("MainId"), plain("BaseMipmapInfo")],
+      columns: [clipNumberColumn("MainId"), clipNumberColumn("BaseMipmapInfo")],
       where: { column: "MainId", in: batch },
       orderBy: "MainId",
       limit: batch.length,
@@ -322,7 +515,7 @@ export async function resolveClipMipmapChains(ctx: ClipReaderContext, mipmapIds:
   for (const batch of chunkClipIds(infoIds, CLIP_SQLITE_MAX_IN_VALUES)) {
     const rows = await selectRows(ctx, {
       table: "MipmapInfo",
-      columns: [plain("MainId"), plain("Offscreen"), ...(hasScale ? [plain("ThisScale")] : [])],
+      columns: [clipNumberColumn("MainId"), clipNumberColumn("Offscreen"), ...(hasScale ? [clipNumberColumn("ThisScale")] : [])],
       where: { column: "MainId", in: batch },
       orderBy: "MainId",
       limit: batch.length,
@@ -351,6 +544,20 @@ export async function resolveClipMipmapChains(ctx: ClipReaderContext, mipmapIds:
 export const CLIP_ATTRIBUTE_MAX_BYTES = 1_048_576;
 /** `Offscreen.BlockData`(외부 ID)에서 읽는 최대 길이. 정상 ID는 40자이고 이보다 긴 값은 어떤 외부 블록과도 맞지 않는다. */
 export const CLIP_EXTERNAL_ID_READ_LIMIT = 4096;
+/** 외부 ID 셀의 요청. 외부 ID는 ASCII라 TEXT도 같은 바이트 수(`CLIP_EXTERNAL_ID_READ_LIMIT`)까지만 받는다(TEXT는 `textLimit × 4`바이트). */
+const externalIdColumn = (name: string): ClipSqliteColumn => ({ name, limit: CLIP_EXTERNAL_ID_READ_LIMIT, textLimit: CLIP_EXTERNAL_ID_READ_LIMIT / 4 });
+
+/**
+ * 외부 ID 칸(`Offscreen.BlockData`·`VectorObjectList.VectorData`)을 글자로 바꾼다. 글자는 그대로, BLOB은 latin1로 풀고 끝의 NUL을 뗀다.
+ * NULL·빈 값은 저장된 데이터가 없다는 뜻이라 null이고, 숫자는 외부 ID 자리에 다른 종류의 값이 든 손상이라 `invalid`다.
+ */
+function externalIdFromCell(value: ClipSqliteValue | undefined): { readonly externalId: string | null; readonly invalid: boolean } {
+  let externalId: string | null = null;
+  if (typeof value === "string") externalId = value;
+  else if (value instanceof Uint8Array) externalId = LATIN1.decode(value);
+  if (externalId !== null) externalId = stripTrailingNuls(externalId);
+  return { externalId: externalId === null || externalId.length === 0 ? null : externalId, invalid: typeof value === "number" || typeof value === "bigint" };
+}
 
 export interface ClipOffscreenRow {
   /** `Offscreen.Attribute` BLOB. 없거나 BLOB가 아니거나 `CLIP_ATTRIBUTE_MAX_BYTES`를 넘으면 null. */
@@ -359,6 +566,11 @@ export interface ClipOffscreenRow {
   readonly attributeOversized: boolean;
   /** `Offscreen.BlockData`가 담은 외부 ID(`CLIP_EXTERNAL_ID_READ_LIMIT`자까지). 없으면 null. */
   readonly externalId: string | null;
+  /**
+   * `Offscreen.BlockData`가 글자·BLOB가 아닌 숫자(정수·실수)면 true. NULL·빈 값(저장된 데이터 없음)과 달리 외부 ID 자리에 다른 종류의 값이 든
+   * 손상이라 "데이터 없음"으로 읽지 않는다.
+   */
+  readonly externalIdInvalid: boolean;
 }
 
 
@@ -375,7 +587,7 @@ export async function createClipOffscreenReader(ctx: ClipReaderContext): Promise
   return async (ids) => {
     const rows = await selectRows(ctx, {
       table: "Offscreen",
-      columns: [plain("MainId"), { name: "Attribute", limit: CLIP_ATTRIBUTE_MAX_BYTES + 1 }, { name: "BlockData", limit: CLIP_EXTERNAL_ID_READ_LIMIT }],
+      columns: [clipNumberColumn("MainId"), { name: "Attribute", limit: CLIP_ATTRIBUTE_MAX_BYTES + 1, textLimit: 0 }, externalIdColumn("BlockData")],
       where: { column: "MainId", in: ids },
       orderBy: "MainId",
       limit: ids.length,
@@ -385,16 +597,13 @@ export async function createClipOffscreenReader(ctx: ClipReaderContext): Promise
       const id = readClipInteger(row[0]);
       if (id === null || byId.has(id)) continue;
       const attribute = row[1];
-      const blockData = row[2];
-      let externalId: string | null = null;
-      if (typeof blockData === "string") externalId = blockData;
-      else if (blockData instanceof Uint8Array) externalId = LATIN1.decode(blockData);
-      if (externalId !== null) externalId = stripTrailingNuls(externalId);
+      const { externalId, invalid } = externalIdFromCell(row[2]);
       const oversized = attribute instanceof Uint8Array && attribute.byteLength > CLIP_ATTRIBUTE_MAX_BYTES;
       byId.set(id, {
         attribute: attribute instanceof Uint8Array && !oversized ? attribute : null,
         attributeOversized: oversized,
-        externalId: externalId === null || externalId.length === 0 ? null : externalId,
+        externalId,
+        externalIdInvalid: invalid,
       });
     }
     return byId;
@@ -437,9 +646,10 @@ async function readPreview(ctx: ClipReaderContext, canvasId: number): Promise<Ui
     ctx.warnings.add("resource", "clip-preview-too-large", `미리보기 PNG ${size}바이트가 한도 ${ctx.limits.maxPreviewBytes}를 넘어 읽지 않았다`);
     return null;
   }
+  // 값도 한도까지만 받아 길이 물음과 따로 크기를 막는다. PNG는 BLOB이라 TEXT는 옮기지 않는다(빈 글자가 와서 읽지 못했다고 알린다).
   const rows = await selectRows(ctx, {
     table: "CanvasPreview",
-    columns: [plain("ImageData")],
+    columns: [{ name: "ImageData", limit: ctx.limits.maxPreviewBytes, textLimit: 0 }],
     ...where,
     ...order,
     limit: 1,

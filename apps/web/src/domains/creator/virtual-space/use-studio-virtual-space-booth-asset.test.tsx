@@ -51,7 +51,7 @@ describe("useStudioVirtualSpaceBoothAsset", () => {
       durationMs: 42_000,
     });
     expect(io.upload.mock.calls[0]?.[2]).toBe(blob);
-    expect(notify).toHaveBeenCalledWith(expect.stringContaining("프로젝트 에셋에 넣었어요"), "success");
+    expect(notify).toHaveBeenCalledWith(expect.stringContaining("프로젝트 소재에 넣었어요"), "success");
   });
 
   it("업로드가 실패하면 실패를 알리고 false를 돌려준다", async () => {

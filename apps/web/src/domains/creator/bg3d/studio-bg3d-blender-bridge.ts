@@ -64,7 +64,7 @@ async function sha256(bytes: ArrayBuffer): Promise<string> {
 }
 
 function assertGlb(bytes: ArrayBuffer): void {
-  const fail = () => new Error("Blender 결과의 GLB 헤더·JSON·청크 구조를 확인하지 못했습니다.");
+  const fail = () => new Error("Blender 결과의 GLB 헤더, JSON, 청크 구조를 확인하지 못했어요.");
   if (bytes.byteLength < 24) throw fail();
   const view = new DataView(bytes);
   if (view.getUint32(0, true) !== 0x46546c67 || view.getUint32(4, true) !== 2
@@ -95,7 +95,7 @@ function assertGlb(bytes: ArrayBuffer): void {
 }
 
 function assertPng(bytes: ArrayBuffer): void {
-  const fail = () => new Error("Blender 결과의 PNG 헤더·CRC·청크 구조를 확인하지 못했습니다.");
+  const fail = () => new Error("Blender 결과의 PNG 헤더, CRC, 청크 구조를 확인하지 못했어요.");
   const data = new Uint8Array(bytes);
   const signature = [137, 80, 78, 71, 13, 10, 26, 10];
   if (data.length < 57 || !signature.every((value, index) => data[index] === value)) throw fail();
@@ -152,17 +152,17 @@ export async function runStudioBlenderJob({
 }: BlenderJobRequest): Promise<File> {
   const assertCurrent = () => {
     signal.throwIfAborted();
-    if (isCurrent && !isCurrent()) throw new DOMException("Blender 가져오기 대상이 변경되었습니다.", "AbortError");
+    if (isCurrent && !isCurrent()) throw new DOMException("Blender 가져오기 대상이 변경됐어요.", "AbortError");
   };
   assertCurrent();
   if (!isStudioBlenderLoopbackUrl(client.settings.baseUrl)) throw new Error("이 컴퓨터의 로컬 ToonBridge 실행기에 연결해 주세요.");
   if (projectId !== null && (typeof projectId !== "string" || !projectId.trim() || projectId.trim().length > 160)) {
-    throw new Error("Blender 가져오기 프로젝트를 확인하지 못했습니다.");
+    throw new Error("Blender 가져오기 프로젝트를 확인하지 못했어요.");
   }
   if (!/\.blend$/iu.test(file.name) || file.size === 0) throw new Error("내용이 있는 Blender .blend 파일을 선택해 주세요.");
-  if (file.size > STUDIO_PRODUCTION_JOB_LIMITS.fileBytes) throw new Error("Blender 파일이 로컬 실행기의 파일당 2 GiB 한도를 넘었습니다.");
+  if (file.size > STUDIO_PRODUCTION_JOB_LIMITS.fileBytes) throw new Error("Blender 파일이 로컬 실행기의 파일당 2 GiB 한도를 넘었어요.");
   const tool = studioProductionTool("blender");
-  if (!tool) throw new Error("Blender 제작 도구 계약을 확인하지 못했습니다.");
+  if (!tool) throw new Error("Blender 제작 도구 계약을 확인하지 못했어요.");
   const updateMessage = `로컬 ToonBridge를 ${STUDIO_BLENDER_SERVICE_REVISION}으로 업데이트하고 다시 연결해 주세요.`;
   // 화면에 저장된 probe와 별도로 매 실행 직전에 서비스 revision을 새로 확인한다.
   let revision: unknown;
@@ -170,7 +170,7 @@ export async function runStudioBlenderJob({
     revision = (await client.status(signal)).serviceVersion;
   } catch (cause) {
     assertCurrent();
-    throw new Error(`로컬 실행기 버전을 확인하지 못했습니다. ${updateMessage}`, { cause });
+    throw new Error(`로컬 실행기 버전을 확인하지 못했어요. ${updateMessage}`, { cause });
   }
   assertCurrent();
   if (!isStudioBlenderServiceRevision(revision)) throw new Error(updateMessage);
@@ -192,16 +192,16 @@ export async function runStudioBlenderJob({
     if (job.projectId !== local.projectId || job.profile !== local.profile || job.toolId !== local.toolId
       || job.operationId !== local.operationId || Object.keys(job.options).length !== 0
       || (bound && (job.id !== bound.id || job.remoteId !== bound.remoteId || job.createdAt !== bound.createdAt))) {
-      throw new Error("로컬 실행기가 다른 Blender 작업 또는 프로젝트를 반환했습니다.");
+      throw new Error("로컬 실행기가 다른 Blender 작업 또는 프로젝트를 반환했어요.");
     }
     if (job.inputs.length !== 1 || !uploaded || uploaded.id !== input.id || uploaded.name !== input.name
       || uploaded.mime !== input.mime || uploaded.bytes !== input.bytes || uploaded.sha256 !== sourceDigest
       || (stage === "create" && uploaded.uploaded) || (["uploaded", "active"].includes(stage) && !uploaded.uploaded)) {
-      throw new Error("Blender 작업의 입력 파일·크기·SHA-256이 원본과 다릅니다.");
+      throw new Error("Blender 작업의 입력 파일, 크기, SHA-256이 원본과 달라요.");
     }
     if ((stage === "create" && job.status !== "preparing") || (stage === "uploaded" && job.status !== "queued")
       || (stage === "active" && !["queued", "running", "completed", "failed", "cancelled"].includes(job.status))) {
-      throw new Error("Blender 작업의 실행 상태가 요청 단계와 다릅니다.");
+      throw new Error("Blender 작업의 실행 상태가 요청 단계와 달라요.");
     }
     if (job.status === "completed") {
       const result = job.outputs[0];
@@ -214,11 +214,11 @@ export async function runStudioBlenderJob({
         || Date.parse(receipt.startedAt) < Date.parse(job.createdAt)
         || Date.parse(receipt.finishedAt) < Date.parse(receipt.startedAt)
         || Date.parse(receipt.finishedAt) > Date.parse(job.updatedAt)) {
-        throw new Error("Blender 결과 또는 입력·출력 실행 영수증을 확인하지 못했습니다.");
+        throw new Error("Blender 결과 또는 입력·출력 실행 영수증을 확인하지 못했어요.");
       }
     } else if (job.outputs.length !== 0 || job.receipt !== null
       || (job.status === "failed" ? job.failure === null : job.failure !== null)) {
-      throw new Error("Blender 작업의 결과·실패 상태가 일치하지 않습니다.");
+      throw new Error("Blender 작업의 결과·실패 상태가 일치하지 않아요.");
     }
     return job;
   };
@@ -233,7 +233,7 @@ export async function runStudioBlenderJob({
     return job;
   };
   const remoteId = () => {
-    if (!bound) throw new Error("Blender 실행기의 작업 ID를 확인하지 못했습니다.");
+    if (!bound) throw new Error("Blender 실행기의 작업 ID를 확인하지 못했어요.");
     return bound.remoteId ?? bound.id;
   };
   try {
@@ -248,19 +248,19 @@ export async function runStudioBlenderJob({
       assertCurrent();
       job = accept(await client.getJob(remoteId(), signal), "active");
     }
-    if (job.status === "cancelled") throw new DOMException("Blender 작업이 취소되었습니다.", "AbortError");
-    if (job.status !== "completed") throw new Error(job.failure?.message ?? "Blender 작업이 실패했습니다. 원본과 실행기를 확인해 주세요.");
+    if (job.status === "cancelled") throw new DOMException("Blender 작업이 취소됐어요.", "AbortError");
+    if (job.status !== "completed") throw new Error(job.failure?.message ?? "Blender 작업이 실패했어요. 원본과 실행기를 확인해 주세요.");
     const result = job.outputs[0];
-    if (!result) throw new Error("Blender 결과 파일이 없습니다.");
+    if (!result) throw new Error("Blender 결과 파일이 없어요.");
     assertCurrent();
     const blob = await client.downloadOutput(remoteId(), result.id, signal);
     assertCurrent();
-    if (blob.type !== mime || blob.size !== result.bytes) throw new Error("Blender 결과의 다운로드 MIME·크기가 영수증과 다릅니다.");
+    if (blob.type !== mime || blob.size !== result.bytes) throw new Error("Blender 결과의 다운로드 MIME·크기가 영수증과 달라요.");
     const bytes = await blob.arrayBuffer();
     assertCurrent();
     const digest = await sha256(bytes);
     assertCurrent();
-    if (digest !== result.sha256) throw new Error("Blender 결과의 SHA-256 검증에 실패했습니다.");
+    if (digest !== result.sha256) throw new Error("Blender 결과의 SHA-256 검증에 실패했어요.");
     if (operation === "export-glb") assertGlb(bytes);
     else assertPng(bytes);
     assertCurrent();
@@ -269,15 +269,15 @@ export async function runStudioBlenderJob({
     return new File([bytes], `${stem}${suffix}`, { type: mime });
   } catch (cause) {
     if (createAttempted && !bound) {
-      throw new Error("Blender 작업 생성 응답을 확인하지 못해 생성·중단 여부가 불명확합니다. 제작 작업 큐에서 확인한 뒤 다시 실행해 주세요.", { cause });
+      throw new Error("Blender 작업 생성 응답을 확인하지 못해 생성·중단 여부가 불명확해요. 제작 작업 큐에서 확인한 뒤 다시 실행해 주세요.", { cause });
     }
     if (bound && !terminal) {
       try {
         // 원래 화면이 닫혀도 이미 생성된 작업 하나의 정리만 별도 제한 시간 안에 시도한다.
         const stopped = validate(await client.cancelJob(remoteId(), AbortSignal.timeout(5_000)), "cancel");
-        if (!["completed", "failed", "cancelled"].includes(stopped.status)) throw new Error("Blender 작업이 아직 실행 중입니다.", { cause });
+        if (!["completed", "failed", "cancelled"].includes(stopped.status)) throw new Error("Blender 작업이 아직 실행 중이에요.", { cause });
       } catch {
-        throw new Error("Blender 작업 응답과 중단 여부를 확인하지 못했습니다. 제작 작업 큐에서 상태를 확인한 뒤 다시 실행해 주세요.", { cause });
+        throw new Error("Blender 작업 응답과 중단 여부를 확인하지 못했어요. 제작 작업 큐에서 상태를 확인한 뒤 다시 실행해 주세요.", { cause });
       }
     }
     throw cause;

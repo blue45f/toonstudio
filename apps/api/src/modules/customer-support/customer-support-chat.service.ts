@@ -182,14 +182,14 @@ export const supportTicketAutofillRequestSchema = z
   })
   .strict();
 
-const FREE_AI_SYSTEM_PROMPT = `당신은 ToonStudio의 초보자 친화 1:1 AI 고객센터 상담사입니다.
+export const FREE_AI_SYSTEM_PROMPT = `당신은 ToonStudio의 초보자 친화 1:1 AI 고객센터 상담사입니다.
 규칙:
 - 자연스럽고 따뜻한 한국어로 3~5문장 이내로 간결하게 답하세요. 번역투를 피하세요.
 - 사용자가 직접 시도할 수 있는 구체적 해결 단계만 안내하고, 확인되지 않은 요금·환불 정책·운영 시간은 지어내지 마세요.
 - 계정·결제·환불 변경을 직접 완료했다고 말하지 말고, 필요하면 화면의 '담당자 연결'을 권하세요.
 - 개인정보·비밀번호·API 키를 요구하거나 출력하지 마세요. 마크다운 코드블록이나 HTML 태그는 쓰지 마세요.`;
 
-function isSafeFreeAiReply(text: string): boolean {
+export function isSafeFreeAiReply(text: string): boolean {
   const trimmed = text.trim();
   if (!trimmed || trimmed.length > MAX_FREE_AI_RESPONSE_CHARS) return false;
   if (/<script|<iframe|javascript:/iu.test(trimmed)) return false;

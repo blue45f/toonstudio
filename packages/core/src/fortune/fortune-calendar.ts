@@ -56,8 +56,8 @@ export function resolveFortuneBirth(input: FortuneBirthInput) {
     ? converter.setLunarDate(year, month, day, input.leapMonth === true)
     : converter.setSolarDate(year, month, day);
   if (!valid) throw new Error(input.calendar === "lunar"
-    ? "존재하지 않는 음력 날짜 또는 윤달입니다. 평달·윤달과 날짜를 확인해 주세요."
-    : "존재하지 않는 양력 날짜입니다. 윤년과 월별 일수를 확인해 주세요.");
+    ? "존재하지 않는 음력 날짜 또는 윤달이에요. 평달·윤달과 날짜를 확인해 주세요."
+    : "존재하지 않는 양력 날짜예요. 윤년과 월별 일수를 확인해 주세요.");
   const solar = converter.getSolarCalendar();
   if (solar.year < FORTUNE_MIN_YEAR || solar.year > FORTUNE_MAX_YEAR) throw new Error("변환한 양력 날짜가 지원 범위(1900~2050년)를 벗어났어요.");
   const pad = (n: number) => String(n).padStart(2, "0");

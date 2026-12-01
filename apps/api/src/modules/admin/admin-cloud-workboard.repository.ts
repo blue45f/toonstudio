@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   HttpException,
@@ -10,6 +11,7 @@ import {
 } from "@nestjs/common";
 import {
   boardSchema,
+  boardUpdateError,
   cloudWorkboardResponseSchema,
   emptyBoard,
   type Board,
@@ -38,7 +40,7 @@ function digest(value: unknown): string {
 function unavailable(): ServiceUnavailableException {
   return new ServiceUnavailableException({
     code: "cloud_workboard_unavailable",
-    message: "작업 보드 저장소를 확인할 수 없습니다. 데이터베이스 준비 상태를 확인해주세요.",
+    message: "작업 보드 저장소를 확인할 수 없어요. 데이터베이스 준비 상태를 확인해주세요.",
   });
 }
 
@@ -83,7 +85,7 @@ export class AdminCloudWorkboardRepository {
       `SELECT role FROM "user" WHERE id=$1 AND status='active' FOR SHARE`, [actor],
     )).rows[0];
     if (row?.role !== "admin") {
-      throw new ForbiddenException("활성 관리자 계정만 개인 작업 보드를 사용할 수 있습니다.");
+      throw new ForbiddenException("활성 관리자 계정만 개인 작업 보드를 사용할 수 있어요.");
     }
   }
 
@@ -144,7 +146,7 @@ export class AdminCloudWorkboardRepository {
       )).rows[0];
       if (previous) {
         if (previous.request_digest !== requestDigest) {
-          throw new ConflictException({ code: "cloud_workboard_conflict", message: "같은 저장 요청 ID의 내용이 다릅니다." });
+          throw new ConflictException({ code: "cloud_workboard_conflict", message: "같은 저장 요청 ID의 내용이 달라요." });
         }
         // 늦은 재요청으로 다른 기기의 후속 편집을 되돌리지 않도록 현재 스냅샷을 반환한다.
         return this.snapshot(client, actor, row);
@@ -153,8 +155,15 @@ export class AdminCloudWorkboardRepository {
       if (revision !== input.expectedRevision || revision === Number.MAX_SAFE_INTEGER) {
         throw new ConflictException({
           code: "cloud_workboard_conflict", currentRevision: revision,
-          message: "다른 기기에서 보드를 변경했습니다. 최신 내용을 불러온 뒤 다시 저장해주세요.",
+          message: "다른 기기에서 보드를 변경했어요. 최신 내용을 불러온 뒤 다시 저장해주세요.",
         });
+      }
+      const stored = boardSchema.safeParse(row.payload);
+      if (!stored.success) throw unavailable();
+      // 명시적 가져오기는 원본 관측값을 보존한다. 현재 사실 표시는 공통 effective 판정으로 제한한다.
+      const validationError = input.importHistory === true ? null : boardUpdateError(board, stored.data);
+      if (validationError) {
+        throw new BadRequestException({ code: "cloud_workboard_invalid", message: validationError });
       }
       const updated = (await client.query<StoredBoard>(
         `UPDATE admin_cloud_workboard SET payload=$3::jsonb,revision=revision+1,stored_at=clock_timestamp()

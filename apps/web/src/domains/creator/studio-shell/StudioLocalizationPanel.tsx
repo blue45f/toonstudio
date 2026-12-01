@@ -3,6 +3,8 @@ import React, { Suspense, useEffect, useMemo, useState } from "react";
 
 import { createStudioLocalizationUnit, evaluateStudioLocalizationQa, summarizeStudioLocalization, transitionStudioLocalizationUnit, type StudioLocalizationStatus, type StudioLocalizationUnit, type StudioLocalizationUnitKind } from "../studio-localization-workflow";
 import { projectLocalizationDiagnostics, readStudioLocalizationProject, STUDIO_LOCALIZATION_PROJECT_UPDATED_EVENT, writeStudioLocalizationProject, type StudioLocalizationProjectDocument } from "../studio-localization-project-store";
+import { StudioMultilingualBalloonFitCard } from "../lettering/StudioMultilingualBalloonFitCard";
+import { StudioSfxTypoStampPanel } from "../sfx-typo-pro/StudioSfxTypoStampPanel";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n } from "@/shared/lib/i18n";
@@ -139,6 +141,7 @@ export function StudioLocalizationPanel({
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [proSuiteOpen, setProSuiteOpen] = useState(false);
+  const [sfxTypoOpen, setSfxTypoOpen] = useState(false);
 
   useEffect(() => {
     const load = () => {
@@ -150,7 +153,7 @@ export function StudioLocalizationPanel({
           : next.units[0]?.id ?? null);
         setError(null);
       } catch {
-        setError(bt("이 기기에서 현지화 작업을 불러오지 못했습니다.", "Localization work could not be loaded on this device."));
+        setError(bt("이 기기에서 현지화 작업을 불러오지 못했어요.", "Localization work could not be loaded on this device."));
       }
     };
     load();
@@ -191,7 +194,7 @@ export function StudioLocalizationPanel({
     } catch (cause) {
       setError(cause instanceof Error
         ? cause.message
-        : (bt("현지화 작업을 저장하지 못했습니다.", "Localization work could not be saved.")));
+        : (bt("현지화 작업을 저장하지 못했어요.", "Localization work could not be saved.")));
       return false;
     }
   };
@@ -225,7 +228,7 @@ export function StudioLocalizationPanel({
       });
       if (persist(
         [...document.units, unit],
-        bt("번역할 대사를 추가했습니다.", "Added a localization unit."),
+        bt("번역할 대사를 추가했어요.", "Added a localization unit."),
       )) {
         setSelectedId(unit.id);
         setSourceText("");
@@ -257,7 +260,7 @@ export function StudioLocalizationPanel({
       }
       return next;
     } catch {
-      setError(bt("현재 단계에서는 번역문을 수정할 수 없습니다.", "Translation cannot be edited at this stage."));
+      setError(bt("현재 단계에서는 번역문을 수정할 수 없어요.", "Translation cannot be edited at this stage."));
       return null;
     }
   };
@@ -330,7 +333,7 @@ export function StudioLocalizationPanel({
           if (blocking.length > 0) {
             replaceUnit(
               prepared,
-              bt("확인한 원고 상태를 저장했습니다.", "Saved the verified layout state."),
+              bt("확인한 원고 상태를 저장했어요.", "Saved the verified layout state."),
             );
             setError(bt(`완료하려면 오류 ${blocking.length}개를 해결해 주세요.`, `Resolve ${blocking.length} blocking issues before completion.`));
             return;
@@ -344,12 +347,12 @@ export function StudioLocalizationPanel({
       }
       replaceUnit(
         next,
-        bt("현지화 단계를 업데이트했습니다.", "Localization status updated."),
+        bt("현지화 단계를 업데이트했어요.", "Localization status updated."),
       );
     } catch (cause) {
       setError(cause instanceof Error
         ? cause.message
-        : (bt("다음 단계로 이동할 수 없습니다.", "Cannot move to the next step.")));
+        : (bt("다음 단계로 이동할 수 없어요.", "Cannot move to the next step.")));
     }
   };
 
@@ -358,7 +361,7 @@ export function StudioLocalizationPanel({
     const remaining = document.units.filter((unit) => unit.id !== selected.id);
     if (persist(
       remaining,
-      bt("현지화 대사를 삭제했습니다.", "Localization unit removed."),
+      bt("현지화 대사를 삭제했어요.", "Localization unit removed."),
     )) {
       setSelectedId(remaining[0]?.id ?? null);
     }
@@ -383,7 +386,7 @@ export function StudioLocalizationPanel({
             {bt("번역부터 레터링 QA까지 한 흐름으로", "From translation to lettering QA in one flow")}
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
-            {bt("번역 승인만으로 완료되지 않습니다. 실제 원문 제거·배경 복원·레터링·글꼴·읽기 순서와 말풍선 결과를 확인해야 합니다.", "Translation approval is not completion. Verify actual cleanup, restoration, lettering, fonts, reading order and balloon fit.")}
+            {bt("번역 승인만으로 완료되지 않아요. 실제 원문 제거·배경 복원·레터링·글꼴·읽기 순서와 말풍선 결과를 확인해야 해요.", "Translation approval is not completion. Verify actual cleanup, restoration, lettering, fonts, reading order and balloon fit.")}
           </p>
         </div>
         <div className="grid grid-cols-3 gap-2 text-center text-xs">
@@ -490,13 +493,40 @@ export function StudioLocalizationPanel({
                 className="mt-2 w-full rounded-2xl border border-line bg-card px-4 py-3 text-sm leading-6 text-fg disabled:opacity-60"
               />
 
+              {selected.kind === "dialogue" || selected.kind === "narration" || selected.kind === "caption" ? (
+                <StudioMultilingualBalloonFitCard
+                  sourceText={selected.sourceText}
+                  boxWidthPx={layoutDraft.availableWidth}
+                  boxHeightPx={layoutDraft.availableHeight}
+                  fontSizePx={layoutDraft.actualFontSize}
+                  activeTargetLocale={selected.targetLocale}
+                  onApplyRecommendation={
+                    selected.status === "complete"
+                      ? undefined
+                      : (patch) => {
+                          setLayoutDraft((current) => ({
+                            ...current,
+                            availableHeight: patch.availableHeight,
+                            actualFontSize: patch.actualFontSize,
+                          }));
+                          setMessage(
+                            bt(
+                              `권장 말풍선 높이(${patch.availableHeight}px)와 폰트(${patch.actualFontSize}px)를 배치 초안에 반영했어요.`,
+                              `Applied recommended height (${patch.availableHeight}px) and font size (${patch.actualFontSize}px) to the layout draft.`,
+                            ),
+                          );
+                        }
+                  }
+                />
+              ) : null}
+
               {showLayout ? (
                 <fieldset className="mt-5 rounded-2xl border border-line bg-card p-4">
                   <legend className="px-1 text-sm font-black text-fg">
                     {bt("실제 원고 처리 결과", "Verified artwork results")}
                   </legend>
                   <p className="mt-1 text-xs leading-5 text-fg-3">
-                    {bt("실제 편집기나 현지화 처리기가 완료한 항목만 선택하세요. 체크 자체는 이미지 처리를 수행하지 않습니다.", "Select only work completed by the editor or localization processor. These checks do not alter artwork.")}
+                    {bt("실제 편집기나 현지화 처리기가 완료한 항목만 선택하세요. 체크 자체는 이미지 처리를 수행하지 않아요.", "Select only work completed by the editor or localization processor. These checks do not alter artwork.")}
                   </p>
                   <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                     {([
@@ -555,7 +585,7 @@ export function StudioLocalizationPanel({
                     type="button"
                     onClick={() => {
                       const next = translatedUnit(selected);
-                      if (next) replaceUnit(next, bt("번역문을 저장했습니다.", "Translation saved."));
+                      if (next) replaceUnit(next, bt("번역문을 저장했어요.", "Translation saved."));
                     }}
                     className={buttonClass({ variant: "outline", size: "sm", className: "gap-1.5" })}
                   >
@@ -577,10 +607,10 @@ export function StudioLocalizationPanel({
                             type: "request-changes",
                             at: new Date().toISOString(),
                           }),
-                          bt("번역 수정 단계로 되돌렸습니다.", "Returned to translation edits."),
+                          bt("번역 수정 단계로 되돌렸어요.", "Returned to translation edits."),
                         );
                       } catch {
-                        setError(bt("현재 단계에서는 수정 요청을 만들 수 없습니다.", "Changes cannot be requested at this stage."));
+                        setError(bt("현재 단계에서는 수정 요청을 만들 수 없어요.", "Changes cannot be requested at this stage."));
                       }
                     }}
                     className={buttonClass({ variant: "outline", size: "sm", className: "gap-1.5" })}
@@ -604,7 +634,7 @@ export function StudioLocalizationPanel({
                 <h4 className="text-sm font-black text-fg">{bt("현재 QA", "Current QA")}</h4>
                 {qa.length === 0 ? (
                   <p className="mt-2 text-xs font-semibold text-success">
-                    {bt("차단 문제가 없습니다.", "No blocking issues.")}
+                    {bt("차단 문제가 없어요.", "No blocking issues.")}
                   </p>
                 ) : (
                   <ul className="mt-2 space-y-1.5 text-xs leading-5 text-fg-2">
@@ -648,6 +678,32 @@ export function StudioLocalizationPanel({
                 sourceLines={document.units.map((unit) => ({ id: unit.id, sourceText: unit.sourceText }))}
               />
             </Suspense>
+          </div>
+        ) : null}
+      </details>
+
+      <details
+        data-testid="sfx-typo-pro-disclosure"
+        className="group/sfx-pro mt-3 rounded-2xl border border-line bg-panel"
+        aria-label={bt("컷별 자동 효과음(SFX) 타이포 & 원근 스탬프", "Cut SFX Typography & Perspective Vector Stamps")}
+        onToggle={(event) => setSfxTypoOpen(event.currentTarget.open)}
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+          <span className="flex min-w-0 items-center gap-2.5">
+            <Sparkles className="size-4 shrink-0 text-accent" aria-hidden="true" />
+            <span className="min-w-0 [word-break:keep-all]">
+              {bt("효과음(SFX) 자동 타이포 · 번역 스탬프", "Auto SFX Typography · Localized Stamp")}
+            </span>
+          </span>
+          <ChevronDown className="size-4 shrink-0 text-fg-3 transition-transform group-open/sfx-pro:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+        </summary>
+        {sfxTypoOpen ? (
+          <div className="border-t border-line p-3 sm:p-4">
+            <StudioSfxTypoStampPanel
+              projectId={projectId}
+              initialText={selected?.kind === "sfx" && selected.sourceText.trim() ? selected.sourceText : "쾅!"}
+              initialCutId={selected?.id ?? "cut-01"}
+            />
           </div>
         ) : null}
       </details>

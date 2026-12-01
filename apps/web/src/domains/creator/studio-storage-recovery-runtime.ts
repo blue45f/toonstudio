@@ -255,7 +255,7 @@ export async function ensureStudioStorageRecoveryRuntime(): Promise<StudioOpfsRe
           reportStudioReliabilitySignal({
             channel: "storage",
             level: "failed",
-            title: "탭을 닫는 동안 복구 기록을 마무리하지 못했습니다",
+            title: "탭을 닫는 동안 복구 기록을 마무리하지 못했어요",
             detail: causeMessage(error),
             at: now(),
           });
@@ -267,8 +267,8 @@ export async function ensureStudioStorageRecoveryRuntime(): Promise<StudioOpfsRe
       reportStudioReliabilitySignal({
         channel: "storage",
         level: "degraded",
-        title: "내구 복구 저장소를 열지 못했습니다",
-        detail: `${causeMessage(cause)} — 현재 작업은 이 탭 메모리에만 남아 있습니다.`,
+        title: "복구용 저장소를 열지 못했어요",
+        detail: `${causeMessage(cause)} — 현재 작업은 이 탭 메모리에만 남아 있어요.`,
         at: now(),
       });
       return null;
@@ -320,11 +320,11 @@ export function reportStudioAutosaveFailure(cause: unknown): Promise<void> {
     channel: "save",
     level: "failed",
     title: quota
-      ? "저장 공간이 부족해 임시저장에 실패했습니다"
-      : "임시저장에 실패했습니다",
+      ? "저장 공간이 부족해 임시저장하지 못했어요"
+      : "임시저장하지 못했어요",
     detail: quota
-      ? "공간을 회수하는 중입니다. 지금 작업을 파일로 내보내 두는 것이 안전해요."
-      : `${causeMessage(cause)} — 작업을 파일로 내보내 두는 것이 안전해요.`,
+      ? "공간을 되찾고 있어요. 지금 작업을 파일로 내보내 두면 안전해요."
+      : `${causeMessage(cause)} — 작업을 파일로 내보내 두면 안전해요.`,
     at: now(),
   });
   if (!quota) return Promise.resolve();
@@ -341,8 +341,8 @@ export function reportStudioSaveAuthorityDegraded(cause: unknown): void {
   reportStudioReliabilitySignal({
     channel: "save",
     level: "degraded",
-    title: "내구 임시저장 경로를 사용할 수 없습니다",
-    detail: `${causeMessage(cause)} — 현재 작업은 이 탭 메모리에만 남아 있어요. 파일로 내보내 두는 것이 안전합니다.`,
+    title: "안전한 임시저장 경로를 쓸 수 없어요",
+    detail: `${causeMessage(cause)} — 현재 작업은 이 탭 메모리에만 남아 있어요. 파일로 내보내 두면 안전해요.`,
     at: now(),
   });
 }
@@ -357,7 +357,7 @@ export async function reclaimStudioStorage(): Promise<void> {
     reportStudioReliabilitySignal({
       channel: "storage",
       level: "failed",
-      title: "저장 공간을 회수할 수 없습니다",
+      title: "저장 공간을 되찾을 수 없어요",
       detail: "브라우저 저장소 설정에서 공간을 직접 확보해 주세요.",
       at: now(),
     });
@@ -380,7 +380,7 @@ export async function reclaimStudioStorage(): Promise<void> {
       reportStudioReliabilitySignal({
         channel: "storage",
         level: "ok",
-        title: `복구 기록을 정리해 ${formatBytes(result.freedBytes)}를 회수했습니다`,
+        title: `복구 기록을 정리해 ${formatBytes(result.freedBytes)}를 되찾았어요`,
         detail: `정리한 항목 ${result.removedPaths.length}개`,
         at: now(),
       });
@@ -390,7 +390,7 @@ export async function reclaimStudioStorage(): Promise<void> {
     reportStudioReliabilitySignal({
       channel: "storage",
       level: "failed",
-      title: "회수할 수 있는 복구 기록이 없습니다",
+      title: "정리할 수 있는 복구 기록이 없어요",
       detail: "브라우저 저장소 설정에서 공간을 직접 확보해 주세요.",
       at: now(),
     });
@@ -399,7 +399,7 @@ export async function reclaimStudioStorage(): Promise<void> {
       reportStudioReliabilitySignal({
         channel: "storage",
         level: "failed",
-        title: "저장 공간이 가득 차 복구 기록을 정리하지 못했습니다",
+        title: "저장 공간이 가득 차 복구 기록을 정리하지 못했어요",
         detail: "지금 로컬 백업을 내려받은 뒤 브라우저 저장소 공간을 확보해 주세요.",
         at: now(),
       });
@@ -408,7 +408,7 @@ export async function reclaimStudioStorage(): Promise<void> {
     reportStudioReliabilitySignal({
       channel: "storage",
       level: "failed",
-      title: "저장 공간 회수에 실패했습니다",
+      title: "저장 공간을 되찾지 못했어요",
       detail: causeMessage(cause),
       at: now(),
     });

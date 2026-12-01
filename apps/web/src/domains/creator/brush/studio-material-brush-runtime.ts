@@ -302,7 +302,7 @@ export function renderStudioMaterialBrush(context: CanvasRenderingContext2D, ele
 export const STUDIO_MATERIAL_BRUSH_SVG_UTF16_BYTE_BUDGET = 64 * 1024 * 1024;
 export class StudioMaterialBrushSvgBudgetError extends Error {
   constructor(readonly byteBudget: number) {
-    super("재료 브러시 SVG가 내보내기 크기 한도를 넘었습니다. 획을 줄이거나 PNG로 내보내 주세요. 원고의 획은 보존됩니다.");
+    super("재료 브러시 SVG가 내보내기 크기 한도를 넘었어요. 획을 줄이거나 PNG로 내보내 주세요. 원고의 획은 보존돼요.");
     this.name = "StudioMaterialBrushSvgBudgetError";
   }
 }

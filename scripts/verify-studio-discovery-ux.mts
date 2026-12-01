@@ -175,8 +175,10 @@ try {
     assert.equal(await clarity.getAttribute("data-studio-drawing-clarity"), "true", "목적 패널을 열 때 기본 그리기를 유지합니다");
   }
   const properties = page.locator('[data-studio-inspector-primary-tab="properties"]');
-  if (await properties.isVisible().catch(() => false)) await properties.click();
   const trigger = page.locator('[data-studio-drawing-palette-icon-trigger="sub-tools"]');
+  // 속성 패널은 처음 열 때 불러오므로 조작부가 화면에 나타난 뒤 현재 레이아웃을 판별한다.
+  await properties.or(trigger).filter({ visible: true }).first().waitFor({ state: "visible" });
+  if (await properties.isVisible()) await properties.click();
   await trigger.click();
   const actualPalette = page.locator('[data-studio-subtool-palette="true"]');
   await actualPalette.waitFor({ state: "visible" });

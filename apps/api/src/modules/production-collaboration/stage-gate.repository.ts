@@ -33,7 +33,7 @@ function digest(value: unknown): string {
 }
 function quota(resource: string, current: number, limit: number): never {
   throw new HttpException({ code: "usage_limit_reached", resource, current, limit,
-    message: "이용 한도에 도달했습니다. 사용 중인 항목을 정리한 뒤 다시 시도해주세요." }, 429);
+    message: "이용 한도에 도달했어요. 사용 중인 항목을 정리한 뒤 다시 시도해주세요." }, 429);
 }
 const STAGE_ORDER = "CASE stage_id WHEN 'plan' THEN 0 WHEN 'storyboard' THEN 1 ELSE 2 END";
 
@@ -59,7 +59,7 @@ export class StageGateRepository {
   }
   private async activeUser(client: PoolClient, actor: string): Promise<ActiveUser> {
     const result = await client.query<ActiveUser>(`SELECT id,name FROM "user" WHERE id=$1 AND status='active' FOR SHARE`, [actor]);
-    if (!result.rows[0]) throw new ForbiddenException("유효한 로그인이 필요합니다.");
+    if (!result.rows[0]) throw new ForbiddenException("유효한 로그인이 필요해요.");
     return result.rows[0];
   }
   /** 프로젝트 접근 역할. 작품 소유자이거나 활성 협업자여야 하며, 아니면 404다(존재를 숨긴다). */
@@ -68,7 +68,7 @@ export class StageGateRepository {
       FROM production_project p JOIN creator_work cw ON cw.id=p."workId"
       LEFT JOIN creator_work_collaborator c ON c."workId"=cw.id AND c."userId"=$1 AND c.status='active'
       WHERE p.id=$2 AND (cw."userId"=$1 OR c."userId" IS NOT NULL)`, [actor, projectId]);
-    if (!result.rows[0]) throw new NotFoundException("접근 가능한 프로젝트가 없습니다.");
+    if (!result.rows[0]) throw new NotFoundException("접근 가능한 프로젝트가 없어요.");
     return result.rows[0].role;
   }
   /**
@@ -81,7 +81,7 @@ export class StageGateRepository {
       WHERE u.id=$2 AND u.status='active' AND EXISTS (SELECT 1 FROM production_project p JOIN creator_work cw ON cw.id=p."workId"
         LEFT JOIN creator_work_collaborator c ON c."workId"=cw.id AND c."userId"=$2 AND c.status='active'
         WHERE p.id=$1 AND (cw."userId"=$2 OR c."userId" IS NOT NULL))`, [projectId, userId]);
-    if (!result.rows[0]) throw new BadRequestException("리드 리뷰어는 이 프로젝트의 구성원이어야 합니다.");
+    if (!result.rows[0]) throw new BadRequestException("리드 리뷰어는 이 프로젝트의 구성원이어야 해요.");
     return result.rows[0].name;
   }
   private async loadGate(client: PoolClient, projectId: string, episodeId: string, stageId: string, lock = false): Promise<GateRow | null> {
@@ -124,7 +124,7 @@ export class StageGateRepository {
       "SELECT request_digest,response,gate_id FROM production_stage_gate_receipt WHERE actor_user_id=$1 AND mutation_id=$2", [actor, mutationId])).rows[0];
     if (!found) return null;
     if (found.gate_id !== gateId || found.request_digest !== digest(input)) {
-      throw new ConflictException({ code: "idempotency_key_reuse", message: "같은 요청 ID의 내용이 다릅니다." });
+      throw new ConflictException({ code: "idempotency_key_reuse", message: "같은 요청 ID의 내용이 달라요." });
     }
     return found.response;
   }
@@ -140,7 +140,7 @@ export class StageGateRepository {
       const currentRevision = gate?.revision ?? 0;
       if (input.expectedRevision !== currentRevision) {
         throw new ConflictException({ code: "revision_conflict", currentRevision,
-          message: "다른 기기에서 먼저 변경됐습니다. 최신 게이트를 다시 불러온 뒤 시도해 주세요." });
+          message: "다른 기기에서 먼저 변경됐어요. 최신 게이트를 다시 불러온 뒤 시도해 주세요." });
       }
       if (!gate) {
         await client.query(`INSERT INTO production_stage_gate(id,project_id,episode_id,stage_id) VALUES($1,$2,$3,$4)`,
@@ -148,32 +148,32 @@ export class StageGateRepository {
         gate = { id: gateId, episode_id: episodeId, stage_id: stageId, lead_reviewer_id: null, lead_reviewer_name: "", revision: 0 };
       }
       if (input.type === "assign-lead") {
-        if (role !== "owner" && role !== "admin") throw new ForbiddenException("리드 지정은 작품 소유자나 관리자만 할 수 있습니다.");
+        if (role !== "owner" && role !== "admin") throw new ForbiddenException("리드 지정은 작품 소유자나 관리자만 할 수 있어요.");
         const leadName = await this.memberName(client, projectId, input.leadReviewerId);
         await client.query("UPDATE production_stage_gate SET lead_reviewer_id=$2, lead_reviewer_name=$3 WHERE id=$1",
           [gateId, input.leadReviewerId, leadName]);
       } else if (input.type === "submit-round") {
-        if (role === "commenter" || role === "viewer") throw new ForbiddenException("제출은 편집 권한이 있는 구성원만 할 수 있습니다.");
+        if (role === "commenter" || role === "viewer") throw new ForbiddenException("제출은 편집 권한이 있는 구성원만 할 수 있어요.");
         const count = (await client.query<{ count: number; max: number | null }>(
           "SELECT count(*)::int count, max(round) max FROM production_stage_gate_round WHERE gate_id=$1", [gateId])).rows[0];
         if (count.count >= STAGE_GATE_FREE_POLICY.roundsPerGate) quota("roundsPerGate", count.count, STAGE_GATE_FREE_POLICY.roundsPerGate);
         await client.query(`INSERT INTO production_stage_gate_round(gate_id,round,submitted_by_id,submitted_by_name,revision_ref)
           VALUES($1,$2,$3,$4,$5)`, [gateId, (count.max ?? 0) + 1, actor, user.name ?? "구성원", input.revisionRef]);
       } else {
-        if (role === "viewer") throw new ForbiddenException("판정은 보기 전용 구성원을 제외한 구성원만 남길 수 있습니다.");
+        if (role === "viewer") throw new ForbiddenException("판정은 보기 전용 구성원을 제외한 구성원만 남길 수 있어요.");
         if (!gate.lead_reviewer_id) {
-          throw new ConflictException({ code: "lead_not_assigned", message: "아직 검수 리드가 지정되지 않았습니다. 리드를 먼저 지정해 주세요." });
+          throw new ConflictException({ code: "lead_not_assigned", message: "아직 검수 리드가 지정되지 않았어요. 리드를 먼저 지정해 주세요." });
         }
         const conditions = normalizeStageGateConditions(input.conditions);
         const issues = validateStageGateDecisionForStorage({ value: input.value, reason: input.reason, conditions });
         if (issues.length > 0) {
           throw new BadRequestException({ code: issues[0],
-            message: issues[0] === "reason-required" ? "반려하려면 이유를 적어 주세요." : "조건부 승인은 조건을 적어야 합니다." });
+            message: issues[0] === "reason-required" ? "반려하려면 이유를 적어 주세요." : "조건부 승인은 조건을 적어야 해요." });
         }
         const round = (await client.query<{ count: number }>(
           "SELECT count(*)::int count FROM production_stage_gate_decision WHERE gate_id=$1 AND round=$2", [gateId, input.round])).rows[0];
         const roundExists = (await client.query("SELECT 1 FROM production_stage_gate_round WHERE gate_id=$1 AND round=$2", [gateId, input.round])).rowCount;
-        if (!roundExists) throw new NotFoundException("제출된 라운드가 없습니다.");
+        if (!roundExists) throw new NotFoundException("제출된 라운드가 없어요.");
         if (round.count >= STAGE_GATE_FREE_POLICY.decisionsPerRound) quota("decisionsPerRound", round.count, STAGE_GATE_FREE_POLICY.decisionsPerRound);
         // 역할은 클라이언트가 정하지 않는다 — 리드 지정 본인이면 lead, 아니면 participant.
         const decisionRole = actor === gate.lead_reviewer_id ? "lead" : "participant";

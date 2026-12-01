@@ -106,7 +106,7 @@ const DEFAULT_DEPENDENCIES: StudioBg3dShotArtifactPipelineDependencies = {
 
 export function assertStudioBg3dShotArtifactActive(signal: AbortSignal | undefined): void {
   if (signal?.aborted) {
-    throw Object.assign(new Error("컷 출력 artifact 생성을 취소했습니다."), { name: "AbortError" });
+    throw Object.assign(new Error("컷 출력 artifact 생성을 취소했어요."), { name: "AbortError" });
   }
 }
 
@@ -116,7 +116,7 @@ export function assertStudioBg3dShotArtifactBudget(
 ): void {
   if (!Number.isSafeInteger(committedArtifactBytes) || committedArtifactBytes < 0 ||
     committedArtifactBytes > maxTotalBytes) {
-    throw new RangeError("누적 컷 artifact 크기가 브라우저 배치 메모리 예산을 벗어났습니다.");
+    throw new RangeError("누적 컷 artifact 크기가 브라우저 배치 메모리 예산을 벗어났어요.");
   }
 }
 
@@ -181,7 +181,7 @@ export async function buildStudioBg3dShotArtifacts(
       png.size > dependencies.maxImageBytes ||
       input.committedArtifactBytes + artifactBytes + png.size > dependencies.maxTotalBytes
     ) {
-      throw new RangeError("컷 PNG 합계가 브라우저 배치 메모리 예산을 벗어났습니다.");
+      throw new RangeError("컷 PNG 합계가 브라우저 배치 메모리 예산을 벗어났어요.");
     }
     artifactBytes += png.size;
     images.push({

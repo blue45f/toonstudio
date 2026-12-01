@@ -27,22 +27,22 @@ export const VRM_HUMANOID_RIG: EngineeringAtlasEntry = {
       "People differ in height and build, yet everyone's elbow and knee have the same names. VRM is the agreement to put those same labels on the bones of 3D characters. If every character named its bones differently, each motion would need its own translation table; with standard names, a pose made once can be put on any character. 113 VRM files are bundled with the app (apps/web/public/vrm).",
     ),
     t(
-      "VRM은 glTF 파일에 휴머노이드 확장을 얹은 형식입니다. 필수 뼈 15개(엉덩이·척추·머리·팔다리 관절)와 선택 뼈(목·가슴·어깨·손가락 등)를 '이름 → 모델 안의 뼈 노드'로 이어 둡니다. three-vrm은 이를 '정규화 뼈'로 한 겹 더 감싸 기본 자세가 다른 모델도 같은 기준(회전 0)에서 다루게 해 줍니다. 포즈 소재는 이 정규화 뼈의 회전(기준 자세 대비 변화량)만 저장하고 이동·크기·임의 노드 경로는 담지 않습니다.",
+      "VRM은 glTF 파일에 휴머노이드 확장을 얹은 형식입니다. 필수 뼈 15개(엉덩이, 척추, 머리, 팔다리 관절)와 선택 뼈(목, 가슴, 어깨, 손가락 등)를 '이름 → 모델 안의 뼈 노드'로 이어 둡니다. three-vrm은 이를 '정규화 뼈'로 한 겹 더 감싸 기본 자세가 다른 모델도 같은 기준(회전 0)에서 다루게 해 줍니다. 포즈 소재는 이 정규화 뼈의 회전(기준 자세 대비 변화량)만 저장하고 이동, 크기, 임의 노드 경로는 담지 않습니다.",
       "VRM is a glTF file with a humanoid extension on top. It links 15 required bones (hips, spine, head, arm and leg joints) and optional ones (neck, chest, shoulders, fingers and so on) as name-to-bone-node pairs. three-vrm wraps them as normalized bones so models with different rest poses can be handled from the same baseline (zero rotation). A pose material stores only those normalized rotations, as change from the rest pose, and never translation, scale or arbitrary node paths.",
     ),
     t(
-      "대안은 모델마다 뼈 이름을 직접 번역하는 방식이나 특정 엔진 전용 리그입니다. 표준을 쓰면 모델이 바뀌어도 포즈 도구·IK·웹캠 추적·셰이퍼가 같은 코드로 움직이고, 신뢰할 수 없는 파일이 엉뚱한 노드를 건드리는 일도 55개 이름의 허용 목록으로 막습니다. 대가는 모델이 필수 뼈를 갖춰야 하고, 관절 가동 범위와 표정 구성은 모델마다 달라 모델별 검증이 필요하다는 점입니다.",
+      "대안은 모델마다 뼈 이름을 직접 번역하는 방식이나 특정 엔진 전용 리그입니다. 표준을 쓰면 모델이 바뀌어도 포즈 도구, IK, 웹캠 추적·셰이퍼가 같은 코드로 움직이고, 신뢰할 수 없는 파일이 엉뚱한 노드를 건드리는 일도 55개 이름의 허용 목록으로 막습니다. 대가는 모델이 필수 뼈를 갖춰야 하고, 관절 가동 범위와 표정 구성은 모델마다 달라 모델별 검증이 필요하다는 점입니다.",
       "The alternatives are translating bone names model by model or using an engine-specific rig. With a standard, the pose tool, IK, webcam tracking and shaper run the same code when the model changes, and an allowlist of 55 names stops an untrusted file from touching unrelated nodes. The cost is that a model must supply the required bones, and joint ranges and expression sets differ per model, so each needs its own validation.",
     ),
     t(
-      "VRM 0.x 파일은 읽을 때 회전 보정(rotateVRM0)을 거쳐 열 수 있지만, 새로 쓰는 파일은 1.0만 만듭니다. 1.0은 휴머노이드를 노드 번호로 가리켜 브라우저 안에서 파일만 보고 검증할 수 있고, 라이선스 URL도 로더가 받아들이는 값으로 맞춰야 하기 때문입니다.",
-      "VRM 0.x files open after a rotation fix (rotateVRM0), but newly written files are VRM 1.0 only. Version 1.0 refers to the humanoid by node index, so a file can be checked in the browser from its bytes alone, and its license URL must match a value the loader accepts.",
+      "VRM 0.x 파일은 읽을 때 회전 보정(rotateVRM0)을 거쳐 열 수 있습니다. 새로 쓰는 파일은 1.0으로 만들고, 새 VRM 캐릭터는 1.0을 열지 못하는 앱을 위해 0.0 호환 파일로도 내려받을 수 있습니다. 1.0을 기준으로 두는 까닭은 이 앱이 만드는 것(마디마다 다른 흔들림 충돌 반경, 캡슐 콜라이더, 표정 막기, 이용 조건 전부)을 빠짐없이 담는 형식이 1.0이고, 내보내기 검증과 다시 읽기 확인도 1.0 파일에서 하기 때문입니다. 라이선스 URL은 로더가 받아들이는 값으로 맞춥니다. 0.0 파일은 1.0 파일을 Y축으로 180° 돌려 옮겨 쓰고 0.0이 꼭 요구하는 가슴·목 본을 끼운 것이라, 1.0 에만 있는 표정 막기와 일부 이용 조건은 담기지 않습니다.",
+      "VRM 0.x files open after a rotation fix (rotateVRM0). New files are written as VRM 1.0, and a newly made VRM character can also be downloaded as a VRM 0.0 compatibility file for apps that cannot open 1.0. Version 1.0 stays the baseline because it is the format that holds everything the app makes (spring collision radii that differ per joint, capsule colliders, expression overrides and the full set of usage conditions), and the export check and the reload test run on the 1.0 file. Its license URL is set to a value the loader accepts. The 0.0 file is the 1.0 file turned 180° about Y and rewritten, with the chest and neck bones that 0.0 requires added, so expression overrides and some usage conditions that only 1.0 has are left out.",
     ),
   ],
   keyPoints: [
-    t("표준 뼈 이름 55개가 포즈·IK·웹캠의 공통 언어입니다", "55 standard bone names are the shared language of poses, IK and webcam"),
+    t("표준 뼈 이름 55개가 포즈, IK, 웹캠의 공통 언어입니다", "55 standard bone names are the shared language of poses, IK and webcam"),
     t("포즈 소재는 정규화 뼈의 회전만 저장합니다(이동·임의 노드 금지)", "Pose materials store normalized bone rotations only, no translation or arbitrary nodes"),
-    t("읽기는 VRM 0.x·1.0, 새로 쓰는 파일은 1.0만 만듭니다", "Reads VRM 0.x and 1.0; writes VRM 1.0 only"),
+    t("읽기는 VRM 0.x·1.0, 새로 쓰는 파일은 1.0이고 새 캐릭터는 0.0 호환 파일로도 받습니다", "Reads VRM 0.x and 1.0; writes VRM 1.0, and new characters also download as VRM 0.0"),
     t("필수 뼈 15개가 빠진 모델은 내보내지 않습니다", "A model missing any of the 15 required bones is not exported"),
   ],
   diagram: {
@@ -95,7 +95,7 @@ export const VRM_HUMANOID_RIG: EngineeringAtlasEntry = {
     {
       feature: t("3D 캐릭터 편집기 · 포즈 도구", "3D character editor · pose tool"),
       role: t(
-        "손·발 핸들로 만든 포즈를 정규화 뼈 회전으로 저장하고 불러옵니다. 적용 범위는 전신·상체·하체·양손·시선으로 나눕니다.",
+        "손·발 핸들로 만든 포즈를 정규화 뼈 회전으로 저장하고 불러옵니다. 적용 범위는 전신, 상체, 하체, 양손, 시선으로 나눕니다.",
         "Saves and loads poses made with hand and foot handles as normalized bone rotations, with scopes for full body, upper, lower, each hand and gaze.",
       ),
       paths: [
@@ -231,21 +231,21 @@ export function assertCompleteHumanoid(humanBones: Readonly<Record<string, numbe
     ),
     questions: [
       {
-        question: t("모델마다 관절이 다르면 어떻게 되나요?", "What if joints differ between models?"),
+        question: t("모델마다 관절이 다르면 어떻게 됩니까?", "What if joints differ between models?"),
         answer: t(
           "표준은 이름과 연결 구조까지만 보장합니다. 관절 가동 범위와 표정 구성은 모델마다 달라서, ToonStudio는 관절 한계 표(부드러운 한계·하드 한계)를 두고 모델별로 검증해야 한다고 안내합니다.",
           "The standard guarantees names and hierarchy only. Joint ranges and expression sets differ, so ToonStudio keeps a joint-limit table (soft and hard limits) and says each model still needs its own validation.",
         ),
       },
       {
-        question: t("VRM 0.x 파일도 되나요?", "Do VRM 0.x files work?"),
+        question: t("VRM 0.x 파일도 됩니까?", "Do VRM 0.x files work?"),
         answer: t(
-          "읽을 때는 회전 보정(rotateVRM0)을 거쳐 열 수 있고, 새로 만드는 파일은 1.0만 씁니다.",
-          "They open after a rotation fix (rotateVRM0), but new files are written as VRM 1.0 only.",
+          "읽을 때는 회전 보정(rotateVRM0)을 거쳐 열 수 있습니다. 새로 만드는 파일은 1.0으로 쓰고, 새 VRM 캐릭터는 0.0 호환 파일로도 내려받을 수 있습니다.",
+          "They open after a rotation fix (rotateVRM0). New files are written as VRM 1.0, and a newly made VRM character can also be downloaded as a VRM 0.0 compatibility file.",
         ),
       },
       {
-        question: t("뼈 이름이 왜 55개 허용 목록인가요?", "Why an allowlist of 55 bone names?"),
+        question: t("뼈 이름이 왜 55개 허용 목록입니까?", "Why an allowlist of 55 bone names?"),
         answer: t(
           "저장된 포즈나 외부 파일이 임의의 노드 이름을 가리키지 못하게 하려는 안전장치입니다. VRM 1.0의 휴머노이드 어휘만 받습니다.",
           "It is a safeguard so a saved pose or an external file cannot address arbitrary node names. Only the VRM 1.0 humanoid vocabulary is accepted.",
@@ -253,7 +253,7 @@ export function assertCompleteHumanoid(humanBones: Readonly<Record<string, numbe
       },
     ],
     pitfall: t(
-      "'VRM이면 모든 캐릭터가 똑같이 움직인다'고 말하지 마세요. 이름과 뼈대 구조가 같을 뿐 체형·관절 한계·표정은 모델마다 다릅니다. 또 파일을 열 수 있는 것과 작품에 쓸 수 있는 것은 별개의 질문입니다(라이선스 메타 게이트).",
+      "'VRM이면 모든 캐릭터가 똑같이 움직인다'고 말하면 안 됩니다. 이름과 뼈대 구조가 같을 뿐 체형·관절 한계·표정은 모델마다 다릅니다. 또 파일을 열 수 있는 것과 작품에 쓸 수 있는 것은 별개의 질문입니다(라이선스 메타 게이트).",
       "Do not say every character moves identically just because it is VRM. Only names and hierarchy are shared; body shape, joint limits and expressions differ per model. Also, being able to open a file is a different question from being allowed to use it in a work (the license-metadata gate).",
     ),
   },
@@ -274,7 +274,7 @@ export const MEDIAPIPE_WEBCAM_POSE: EngineeringAtlasEntry = {
   title: t("웹캠이 본 얼굴과 몸짓을 브라우저 안에서 캐릭터 동작으로", "Turning what the webcam sees into character motion, inside the browser"),
   status: "live",
   tagline: t(
-    "얼굴 표정·머리·상체·손가락을 웹캠으로 읽어 VRM 캐릭터에 실시간으로 옮깁니다.",
+    "얼굴 표정과 머리, 상체, 손가락을 웹캠으로 읽어 VRM 캐릭터에 실시간으로 옮깁니다.",
     "Reads face, head, body and fingers from a webcam and moves a VRM character in real time.",
   ),
   background: [
@@ -287,7 +287,7 @@ export const MEDIAPIPE_WEBCAM_POSE: EngineeringAtlasEntry = {
       "A frame travels like this. (1) Three MediaPipe models find the face (expression scores and a head-rotation matrix), body (33 joints) and hands (21 points). (2) A neutral pose measured over 20 frames is subtracted as an offset. (3) A One-Euro filter removes jitter. (4) Blinks are stabilized with hysteresis, using different thresholds for opening and closing. (5) Everything becomes VRM standard-bone rotations and expression values on the character. This order is fixed by comments in the code.",
     ),
     t(
-      "고정 비율 평균은 천천히 움직일 때 떨리고 빠르게 움직일 때 늦는 절충이 고정되어, 속도에 따라 필터 세기가 바뀌는 One-Euro 필터로 바꿨습니다. 기기가 느리면 추론 시간 중앙값이 34ms를 넘을 때 품질 단계를 낮추고(손은 격프레임, 그다음 손 끄기와 포즈 격프레임), 20ms 아래가 4초 이어지면 한 단계씩 올립니다. MediaPipe를 고른 이유는 얼굴·몸·손을 같은 런타임에서 브라우저로 돌릴 수 있고 WASM을 같은 출처에 둘 수 있어서입니다. 다른 추적 라이브러리와의 비교 평가 문서는 저장소에서 확인하지 못했습니다.",
+      "고정 비율 평균은 천천히 움직일 때 떨리고 빠르게 움직일 때 늦는 절충이 고정되어, 속도에 따라 필터 세기가 바뀌는 One-Euro 필터로 바꿨습니다. 기기가 느리면 추론 시간 중앙값이 34ms를 넘을 때 품질 단계를 낮추고(손은 격프레임, 그다음 손 끄기와 포즈 격프레임), 20ms 아래가 4초 이어지면 한 단계씩 올립니다. MediaPipe를 고른 이유는 얼굴, 몸, 손을 같은 런타임에서 브라우저로 돌릴 수 있고 WASM을 같은 출처에 둘 수 있어서입니다. 다른 추적 라이브러리와의 비교 평가 문서는 저장소에서 확인하지 못했습니다.",
       "A fixed-ratio average is stuck with a trade-off: jittery when slow, laggy when fast. So the filter was replaced with One-Euro, whose strength changes with speed. On slow devices the quality tier drops when the median inference time exceeds 34 ms (hands every other frame, then hands off and pose every other frame) and rises one step after 4 seconds below 20 ms. MediaPipe was chosen because face, body and hands run in one browser runtime and its WASM can be served from the same origin. No comparison against other tracking libraries was found in the repository.",
     ),
     t(
@@ -345,7 +345,7 @@ export const MEDIAPIPE_WEBCAM_POSE: EngineeringAtlasEntry = {
     {
       feature: t("3D 캐릭터 편집기 · 웹캠 모션", "3D character editor · webcam motion"),
       role: t(
-        "웹캠을 켜면 얼굴 표정·머리·상체·하체·손가락이 VRM 캐릭터에 실시간 반영됩니다. 탭이 숨겨지면 카메라를 끄고, 돌아오면 다시 켭니다.",
+        "웹캠을 켜면 얼굴 표정, 머리, 상체, 하체, 손가락이 VRM 캐릭터에 실시간 반영됩니다. 탭이 숨겨지면 카메라를 끄고, 돌아오면 다시 켭니다.",
         "Turning the webcam on mirrors face, head, upper and lower body and fingers onto the VRM character in real time. The camera is released when the tab is hidden and restarted on return.",
       ),
       paths: [
@@ -356,7 +356,7 @@ export const MEDIAPIPE_WEBCAM_POSE: EngineeringAtlasEntry = {
       route: "/studio/poser",
     },
     {
-      feature: t("떨림·깜빡임·중립 보정", "Jitter, blink and neutral calibration"),
+      feature: t("떨림, 깜빡임, 중립 보정", "Jitter, blink and neutral calibration"),
       role: t(
         "채널 15개마다 One-Euro 필터를 따로 두고, 깜빡임은 히스테리시스로 안정시키며, 중립 자세 오프셋은 SQLite/OPFS에 저장합니다(실패하면 탭 메모리에만 적용).",
         "Each of 15 channels has its own One-Euro filter, blinks are stabilized by hysteresis, and the neutral-pose offset is saved to SQLite/OPFS (applied to the tab only if saving fails).",
@@ -371,7 +371,7 @@ export const MEDIAPIPE_WEBCAM_POSE: EngineeringAtlasEntry = {
     {
       feature: t("적응형 품질 단계", "Adaptive quality tiers"),
       role: t(
-        "추론 시간 중앙값으로 full·reduced·minimal 세 단계를 오갑니다. 저사양 기기는 reduced에서 시작합니다.",
+        "추론 시간 중앙값으로 full, reduced, minimal 세 단계를 오갑니다. 저사양 기기는 reduced에서 시작합니다.",
         "Moves between full, reduced and minimal tiers using the median inference time. Low-end devices start at reduced.",
       ),
       paths: [`${VRM_DIR}/studio-vrm-tracking-quality.ts#AdaptiveQualityController`],
@@ -541,16 +541,16 @@ export async function trackFace(video: HTMLVideoElement, onScores: (scores: Map<
     ),
     questions: [
       {
-        question: t("내 얼굴 영상이 서버로 가나요?", "Does my face video go to a server?"),
+        question: t("내 얼굴 영상이 서버로 갑니까?", "Does my face video go to a server?"),
         answer: t(
           "추적은 브라우저 안(WASM/GPU)에서 하고, 추적 코드에는 영상을 올리는 네트워크 호출이 없습니다. 다만 인식 모델 파일은 Google 저장소에서 내려받습니다. 영상이 아니라 모델이 내려옵니다. 탭이 숨겨지면 카메라도 꺼집니다.",
           "Tracking runs in the browser (WASM/GPU) and the tracking code has no network call that uploads video. The recognition model files are downloaded from a Google bucket, so the model comes down, not the video. The camera is also released when the tab is hidden.",
         ),
       },
       {
-        question: t("왜 MediaPipe인가요?", "Why MediaPipe?"),
+        question: t("왜 MediaPipe입니까?", "Why MediaPipe?"),
         answer: t(
-          "얼굴·몸·손을 같은 런타임으로 브라우저에서 돌릴 수 있고, WASM을 같은 출처에 두어 운영 보안 정책을 지킬 수 있습니다. 다른 라이브러리와의 비교 평가 문서는 저장소에서 확인하지 못했습니다.",
+          "얼굴, 몸, 손을 같은 런타임으로 브라우저에서 돌릴 수 있고, WASM을 같은 출처에 두어 운영 보안 정책을 지킬 수 있습니다. 다른 라이브러리와의 비교 평가 문서는 저장소에서 확인하지 못했습니다.",
           "Face, body and hands run in one browser runtime, and the WASM can sit on the same origin to respect the production security policy. No comparison document against other libraries was found in the repository.",
         ),
       },
@@ -563,7 +563,7 @@ export async function trackFace(video: HTMLVideoElement, onScores: (scores: Map<
       },
     ],
     pitfall: t(
-      "'모든 AI 모델은 해시로 고정'이라고 말하면 틀립니다. 얼굴·포즈·손 모델 3종은 바이트 길이나 SHA-256 고정이 없고, 같은 앱의 이미지 임베더만 고정돼 있습니다. 실제 기기·브라우저별 프레임 시간과 발열 측정도 문서상 미완료이므로 '구현됨, 기기 매트릭스는 미증명'으로 말하세요.",
+      "'모든 AI 모델은 해시로 고정'이라고 말하면 틀립니다. 얼굴, 포즈, 손 모델 3종은 바이트 길이나 SHA-256 고정이 없고, 같은 앱의 이미지 임베더만 고정돼 있습니다. 실제 기기·브라우저별 프레임 시간과 발열 측정도 문서상 미완료이므로 '구현됨, 기기 매트릭스는 미증명'으로 말하십시오.",
       "Saying every AI model is hash-pinned would be wrong: the three face, pose and hand models have no byte-length or SHA-256 pin, and only the app's image embedder is pinned. Frame-time and thermal measurements per real device and browser are also marked incomplete in the docs, so say implemented, device matrix unproven.",
     ),
   },
@@ -571,7 +571,7 @@ export async function trackFace(video: HTMLVideoElement, onScores: (scores: Map<
   facts: [
     { value: "34 ms", label: t("추론 시간 중앙값이 이를 넘으면 품질을 한 단계 낮춤", "Median inference time above which quality drops one tier"), source: `${VRM_DIR}/studio-vrm-tracking-quality.ts` },
     { value: "20 frames", label: t("중립 자세 보정에 쓰는 프레임 수", "Frames measured for neutral-pose calibration"), source: `${VRM_DIR}/studio-vrm-tracking-calibration.ts` },
-    { value: "0.10.35", label: t("앱이 직접 쓰는 @mediapipe/tasks-vision 설치 버전(lock 파일 기준, drei 가 끌어오는 0.10.17 은 별도)", "Installed @mediapipe/tasks-vision version the app uses directly (per the lockfile; the 0.10.17 pulled in by drei is separate)"), source: "pnpm-lock.yaml" },
+    { value: "1.2.3", label: t("SIMD용 SDK 설치 버전. SIMD 미지원 기기는 별도 0.10.35 SDK·WASM 쌍을 사용(lock 파일 기준, drei의 0.10.17은 별도)", "Installed SIMD SDK version. Devices without SIMD use the separate 0.10.35 SDK/WASM pair (per the lockfile; drei uses a separate 0.10.17)"), source: "pnpm-lock.yaml" },
   ],
   reviewedAt: "2026-10-07",
 };

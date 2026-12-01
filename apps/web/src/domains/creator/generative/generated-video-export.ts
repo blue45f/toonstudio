@@ -3,7 +3,7 @@ export interface GeneratedClip { blob:Blob;caption:string }
 export async function exportGeneratedClips(clips:GeneratedClip[],signal:AbortSignal,onProgress:(value:number)=>void):Promise<Blob>{
   if(!clips.length||clips.length>8)throw new Error("1~8개 생성 영상을 선택해 주세요.");
   const mime=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/mp4"].find(type=>typeof MediaRecorder!=="undefined"&&MediaRecorder.isTypeSupported(type));
-  if(!mime)throw new Error("이 브라우저는 영상 연결 녹화를 지원하지 않아요. 개별 생성 영상은 다운로드할 수 있습니다.");
+  if(!mime)throw new Error("이 브라우저는 영상 연결 녹화를 지원하지 않아요. 개별 생성 영상은 다운로드할 수 있어요.");
   const canvas=document.createElement("canvas");canvas.width=832;canvas.height=480;const ctx=canvas.getContext("2d");if(!ctx||!canvas.captureStream)throw new Error("영상 합성을 지원하지 않아요.");
   const videos:HTMLVideoElement[]=[],urls:string[]=[];let stream:MediaStream|undefined,recorder:MediaRecorder|undefined;
   let frame=0;const chunks:Blob[]=[];
@@ -14,7 +14,7 @@ export async function exportGeneratedClips(clips:GeneratedClip[],signal:AbortSig
       if(!Number.isFinite(video.duration)||video.duration<=0||video.duration>30)throw new Error("개별 영상 길이는 최대 30초여야 해요.");
     }
     stream=canvas.captureStream(24);recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6_000_000});
-    const finished=new Promise<void>((resolve,reject)=>{recorder!.ondataavailable=event=>{if(event.data.size)chunks.push(event.data);};recorder!.onstop=()=>resolve();recorder!.onerror=()=>reject(new Error("영상 인코딩이 중단되었어요."));});
+    const finished=new Promise<void>((resolve,reject)=>{recorder!.ondataavailable=event=>{if(event.data.size)chunks.push(event.data);};recorder!.onstop=()=>resolve();recorder!.onerror=()=>reject(new Error("영상 인코딩이 중단됐어요."));});
     // Attach a rejection observer immediately, including while individual video playback awaits.
     void finished.catch(()=>{});recorder.start(250);
     const total=videos.reduce((sum,video)=>sum+video.duration,0);let completed=0;

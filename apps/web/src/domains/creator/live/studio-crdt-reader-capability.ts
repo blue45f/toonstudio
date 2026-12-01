@@ -33,6 +33,6 @@ export function supportsStudioCrdtReaders(value: StudioCrdtReaderMetadata, requi
 }
 export function assertStudioCrdtSupportedReaders(value: StudioCrdtReaderMetadata): void {
   if (value.requiredReaderCapabilities?.some((entry) => !STUDIO_CRDT_READER_CAPABILITIES.includes(entry))) {
-    throw new Error("이 원고의 저장 계약을 지원하는 새 버전이 필요합니다.");
+    throw new Error("이 원고의 저장 계약을 지원하는 새 버전이 필요해요.");
   }
 }

@@ -327,7 +327,7 @@ function criterionLabel(
     case "type":
       return {
         label: "같은 유형",
-        description: `현재 페이지의 다른 ${ELEMENT_TYPE_LABELS[source.type]} 요소를 함께 선택합니다.`,
+        description: `현재 페이지의 다른 ${ELEMENT_TYPE_LABELS[source.type]} 요소를 함께 선택해요.`,
       };
     case "paint":
       return {
@@ -339,17 +339,17 @@ function criterionLabel(
               : source.type === "frame"
                 ? "같은 프레임 외형"
                 : "같은 외형",
-        description: "채우기·선·효과처럼 화면에 그려지는 공통 외형이 같은 요소를 선택합니다.",
+        description: "채우기, 선, 효과처럼 화면에 보이는 외형이 같은 요소를 선택해요.",
       };
     case "typography":
       return {
         label: "같은 글꼴·조판",
-        description: "글꼴·크기·행간·방향·정렬이 같은 레터링을 선택합니다.",
+        description: "글꼴, 크기, 행간, 방향, 정렬이 같은 레터링을 선택해요.",
       };
     case "source":
       return {
         label: source.type === "draw" ? "같은 브러시 원본" : "같은 원본",
-        description: "같은 에셋 또는 브러시 카탈로그 원본에서 만들어진 요소를 선택합니다.",
+        description: "같은 소재나 브러시 카탈로그 원본에서 만들어진 요소를 선택해요.",
       };
   }
 }

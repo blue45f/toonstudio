@@ -79,16 +79,16 @@ export const STROKE_DASH_PRESETS: { id: StrokeDashKind; label: string; tip: stri
 
 /** 선 끝 모양 선택지(라벨은 패널 칩에 그대로 노출). */
 export const STROKE_LINE_CAPS: { id: StrokeLineCap; label: string; tip: string }[] = [
-  { id: "butt", label: "평면", tip: "끝점에서 선을 딱 자릅니다." },
-  { id: "round", label: "둥근", tip: "끝을 반원으로 부드럽게 마감합니다." },
-  { id: "square", label: "사각", tip: "끝을 굵기의 절반만큼 더 나간 사각으로 마감합니다." },
+  { id: "butt", label: "평면", tip: "끝점에서 선을 딱 잘라요." },
+  { id: "round", label: "둥근", tip: "끝을 반원으로 부드럽게 마감해요." },
+  { id: "square", label: "사각", tip: "끝을 굵기의 절반만큼 더 나간 사각으로 마감해요." },
 ];
 
 /** 화살촉 선택지 — 선("line")의 시작/끝에 각각 지정. */
 export const STROKE_ARROW_HEADS: { id: StrokeArrowHead; label: string; tip: string }[] = [
-  { id: "none", label: "없음", tip: "화살촉을 그리지 않습니다." },
-  { id: "arrow", label: "화살촉", tip: "삼각형 화살촉을 그립니다." },
-  { id: "dot", label: "점", tip: "끝점에 채운 원을 찍습니다." },
+  { id: "none", label: "없음", tip: "화살촉을 그리지 않아요." },
+  { id: "arrow", label: "화살촉", tip: "삼각형 화살촉을 그려요." },
+  { id: "dot", label: "점", tip: "끝점에 채운 원을 찍어요." },
 ];
 
 /**

@@ -260,14 +260,14 @@ export function StudioAnimTimelinePanel({
                 hint={playing ? {
                 id: "timeline-playback-pause",
                 title: "타임라인 정지",
-                description: "공유 재생헤드를 현재 프레임에 멈춰 모든 레이어의 키프레임 상태를 함께 확인합니다.",
+                description: "공유 재생헤드를 현재 프레임에 멈추고, 모든 레이어의 키프레임 상태를 함께 확인해요.",
                 preview: "timeline",
                 previewVariant: "pause",
                 tip: "정지한 뒤 눈금이나 빈 프레임 칸을 눌러 원하는 위치로 스크럽할 수 있어요.",
               } : {
                 id: "timeline-playback",
                 title: "타임라인 재생",
-                description: "공유 재생헤드를 움직여 모든 레이어의 키프레임을 같은 시간축에서 미리 봅니다.",
+                description: "공유 재생헤드를 움직여 모든 레이어의 키프레임을 같은 시간축에서 미리 봐요.",
                 preview: "timeline",
                 previewVariant: "play",
                 tip: "재생 중에는 여러 레이어의 타이밍과 겹침을 한 번에 검토할 수 있어요.",
@@ -312,7 +312,7 @@ export function StudioAnimTimelinePanel({
                 title={
                   clips.length >= MAX_TIMELINE_CLIPS
                     ? `클립은 최대 ${MAX_TIMELINE_CLIPS}개까지 만들 수 있어요`
-                    : "전체 타임라인을 덮는 이름 있는 클립을 추가합니다"
+                    : "타임라인 전체를 덮는 이름 있는 클립을 추가해요"
                 }
                 onClick={() => {
                   const id = createTimelineClipId();
@@ -336,7 +336,7 @@ export function StudioAnimTimelinePanel({
             </div>
             {clips.length === 0 ? (
               <p className="text-[0.68rem] leading-relaxed text-fg-3" role="status">
-                이름 있는 클립으로 노출 구간을 표시·선택할 수 있어요. 키프레임 데이터와는 별개입니다.
+                이름 있는 클립으로 노출 구간을 표시하고 고를 수 있어요. 키프레임 데이터와는 따로 관리돼요.
               </p>
             ) : (
               <ul className="space-y-1.5" data-testid="timeline-clip-list">
@@ -491,7 +491,7 @@ export function StudioAnimTimelinePanel({
                           }}
                           title={
                             isKeyframe
-                              ? `프레임 ${col + 1} 키프레임 — 더블클릭/우클릭으로 삭제, 드래그로 이동`
+                              ? `프레임 ${col + 1} 키프레임. 더블클릭이나 우클릭으로 지우고, 드래그로 옮겨요`
                               : `프레임 ${col + 1}${showGhostAdd ? " — 여기에 키프레임 추가" : ""}`
                           }
                           className={cn(
@@ -526,7 +526,7 @@ export function StudioAnimTimelinePanel({
                                 e.stopPropagation();
                                 onRemoveKeyframe(row.id, col);
                               }}
-                              aria-label={`${row.label} 프레임 ${col + 1} 키프레임 — 선택하려면 클릭, 삭제하려면 더블클릭/Delete, 이동하려면 드래그`}
+                              aria-label={`${row.label} 프레임 ${col + 1} 키프레임. 클릭하면 선택하고, 더블클릭이나 Delete로 지우고, 드래그로 옮겨요`}
                               className={cn(
                                 "size-2.5 rounded-full border border-line-strong/60 bg-accent",
                                 canEdit ? "cursor-grab active:cursor-grabbing" : "cursor-default"
@@ -686,8 +686,8 @@ export function StudioAnimTimelinePanel({
                 id: "timeline-keyframe-add",
                 title: replacingKeyframe ? "현재 키프레임 갱신" : "현재 위치에 키프레임 추가",
                 description: replacingKeyframe
-                  ? "현재 재생헤드에 있는 키프레임을 레이어의 최신 모습으로 다시 캡처합니다."
-                  : "현재 재생헤드 위치의 레이어 모습을 캡처해 새 키프레임으로 기록합니다.",
+                  ? "재생헤드 위치의 키프레임을 레이어의 지금 모습으로 다시 캡처해요."
+                  : "재생헤드 위치의 레이어 모습을 캡처해 새 키프레임으로 남겨요.",
                 preview: "keyframe",
                 tip: "다른 프레임으로 이동해 모습을 바꾸고 키프레임을 더하면 타임라인에서 이어 재생할 수 있어요.",
               }}
@@ -773,7 +773,7 @@ export function StudioAnimTimelinePanel({
                 hint={{
                   id: "timeline-onion-skin",
                   title: "어니언스키닝",
-                  description: "현재 키프레임 앞뒤의 레이어 모습을 반투명하게 겹쳐 동작의 간격을 맞춥니다.",
+                  description: "현재 키프레임 앞뒤의 레이어 모습을 반투명하게 겹쳐 보며 동작 간격을 맞춰요.",
                   preview: "onion-skin",
                   tip: "이전 프레임은 빨강, 다음 프레임은 파랑으로 구분하면 움직임 방향을 빠르게 읽을 수 있어요.",
                 }}
@@ -793,7 +793,7 @@ export function StudioAnimTimelinePanel({
                     hint={{
                       id: "timeline-onion-prev-count",
                       title: "이전 프레임 수",
-                      description: "현재 위치보다 앞선 키프레임을 최대 3장까지 겹쳐 표시합니다.",
+                      description: "현재 위치보다 앞선 키프레임을 최대 3장까지 겹쳐 보여 줘요.",
                       preview: "onion-skin",
                     }}
                   >
@@ -812,7 +812,7 @@ export function StudioAnimTimelinePanel({
                     hint={{
                       id: "timeline-onion-next-count",
                       title: "다음 프레임 수",
-                      description: "현재 위치보다 뒤의 키프레임을 최대 3장까지 겹쳐 표시합니다.",
+                      description: "현재 위치보다 뒤에 있는 키프레임을 최대 3장까지 겹쳐 보여 줘요.",
                       preview: "onion-skin",
                     }}
                   >
@@ -831,7 +831,7 @@ export function StudioAnimTimelinePanel({
                     hint={{
                       id: "timeline-onion-opacity",
                       title: "어니언스킨 투명도",
-                      description: "앞뒤 키프레임이 현재 그림을 가리지 않도록 겹침 강도를 조절합니다.",
+                      description: "앞뒤 키프레임이 현재 그림을 가리지 않게 겹침 강도를 조절해요.",
                       preview: "onion-skin",
                     }}
                   >
@@ -851,7 +851,7 @@ export function StudioAnimTimelinePanel({
                     hint={{
                       id: "timeline-onion-tint",
                       title: "앞뒤 프레임 색 구분",
-                      description: "이전 키프레임은 빨강, 다음 키프레임은 파랑으로 표시해 시간 방향을 구분합니다.",
+                      description: "이전 키프레임은 빨강, 다음 키프레임은 파랑으로 표시해 시간 방향을 구분해요.",
                       preview: "onion-skin",
                     }}
                   >

@@ -199,8 +199,8 @@ export function StudioInsertHubDirectDragBoundary({
       data-studio-insert-direct-drag-boundary="true"
     >
       <span id={helpId} className="sr-only">
-        캔버스의 원하는 위치로 끌어 놓을 수 있습니다. 클릭과 키보드 실행은
-        기존 삽입 동작을 그대로 사용합니다.
+        캔버스의 원하는 위치로 끌어 놓을 수 있어요. 클릭과 키보드로 실행하면
+        기존 삽입 방식이 그대로 적용돼요.
       </span>
       {children}
     </div>

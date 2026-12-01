@@ -543,22 +543,22 @@ export function studioLivingWorldAmbientMood(phase: StudioVirtualDayPhase): Stud
     case "dawn":
       return Object.freeze({
         phase, brightness: 0.55, warmth: 0.7, activity: "quiet",
-        noteKo: "동이 트는 스튜디오 — 새벽 공기가 상쾌해요.", noteEn: "Daybreak at the studio — crisp morning air.",
+        noteKo: "동이 트는 스튜디오, 새벽 공기가 상쾌해요.", noteEn: "Daybreak at the studio — crisp morning air.",
       });
     case "day":
       return Object.freeze({
         phase, brightness: 1, warmth: 0.5, activity: "lively",
-        noteKo: "한낮의 제작실 — 밝고 북적이는 시간이에요.", noteEn: "Midday production floor — bustling and bright.",
+        noteKo: "한낮의 제작실, 밝고 북적이는 시간이에요.", noteEn: "Midday production floor — bustling and bright.",
       });
     case "dusk":
       return Object.freeze({
         phase, brightness: 0.65, warmth: 0.9, activity: "calm",
-        noteKo: "노을 지는 창가 — 오늘 작업이 마무리되고 있어요.", noteEn: "Sunset by the windows — today's work winds down.",
+        noteKo: "노을 지는 창가, 오늘 작업이 마무리되고 있어요.", noteEn: "Sunset by the windows — today's work winds down.",
       });
     case "night":
       return Object.freeze({
         phase, brightness: 0.3, warmth: 0.4, activity: "quiet",
-        noteKo: "깊은 밤 — 반딧불이만이 로비를 비춰요.", noteEn: "Late night — only fireflies light the lobby.",
+        noteKo: "깊은 밤, 반딧불이만 로비를 비춰요.", noteEn: "Late night — only fireflies light the lobby.",
       });
   }
 }

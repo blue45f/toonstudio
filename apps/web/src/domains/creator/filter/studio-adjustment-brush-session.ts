@@ -105,7 +105,7 @@ export const STUDIO_ADJUSTMENT_BRUSH_PRESETS: readonly AdjustmentBrushPreset[] =
   {
     id: "exposure-brighten",
     labelKo: "부분 밝히기(노출+)",
-    descriptionKo: "역광이나 인물 얼굴에 부드럽게 빛을 얹습니다.",
+    descriptionKo: "역광이나 인물 얼굴에 부드럽게 빛을 얹어요.",
     adjustmentKind: "exposure",
     defaultParameters: { exposure: 0.75, offset: 0, gamma: 1.05 },
     defaultLayerName: "조정 브러시 · 밝기(노출+)",
@@ -113,7 +113,7 @@ export const STUDIO_ADJUSTMENT_BRUSH_PRESETS: readonly AdjustmentBrushPreset[] =
   {
     id: "exposure-darken",
     labelKo: "부분 어둡히기(노출-)",
-    descriptionKo: "배경 가장자리나 그림자를 비파괴로 깊게 눌러줍니다.",
+    descriptionKo: "배경 가장자리나 그림자를 비파괴로 깊게 눌러줘요.",
     adjustmentKind: "exposure",
     defaultParameters: { exposure: -0.75, offset: 0, gamma: 0.95 },
     defaultLayerName: "조정 브러시 · 음영(노출-)",
@@ -121,7 +121,7 @@ export const STUDIO_ADJUSTMENT_BRUSH_PRESETS: readonly AdjustmentBrushPreset[] =
   {
     id: "contrast-punch",
     labelKo: "명암 대비 강조",
-    descriptionKo: "초점이 모여야 할 인물·소품의 대비만 또렷하게 끌어올립니다.",
+    descriptionKo: "초점이 모여야 할 인물·소품의 대비만 또렷하게 끌어올려요.",
     adjustmentKind: "brightness-contrast",
     defaultParameters: { brightness: 10, contrast: 28, useLegacy: false },
     defaultLayerName: "조정 브러시 · 명암 대비",
@@ -129,7 +129,7 @@ export const STUDIO_ADJUSTMENT_BRUSH_PRESETS: readonly AdjustmentBrushPreset[] =
   {
     id: "vibrance-boost",
     labelKo: "채도·생기 강조",
-    descriptionKo: "피부톤을 과포화시키지 않고 눈동자·소품 색감을 살립니다.",
+    descriptionKo: "피부톤을 과포화시키지 않고 눈동자·소품 색감을 살려요.",
     adjustmentKind: "vibrance",
     defaultParameters: { vibrance: 45, saturation: 12 },
     defaultLayerName: "조정 브러시 · 채도 강조",
@@ -137,7 +137,7 @@ export const STUDIO_ADJUSTMENT_BRUSH_PRESETS: readonly AdjustmentBrushPreset[] =
   {
     id: "temperature-warm",
     labelKo: "따뜻한 색온도",
-    descriptionKo: "노을빛·실내등이 닿는 부위를 따뜻한 색온도로 물들입니다.",
+    descriptionKo: "노을빛·실내등이 닿는 부위를 따뜻한 색온도로 물들여요.",
     adjustmentKind: "color-balance",
     defaultParameters: {
       shadowsCyanRed: 8,
@@ -156,7 +156,7 @@ export const STUDIO_ADJUSTMENT_BRUSH_PRESETS: readonly AdjustmentBrushPreset[] =
   {
     id: "temperature-cool",
     labelKo: "차가운 색온도",
-    descriptionKo: "그림자·야간 역광 부위에 시원한 한색 기운을 입힙니다.",
+    descriptionKo: "그림자·야간 역광 부위에 시원한 한색 기운을 입혀요.",
     adjustmentKind: "color-balance",
     defaultParameters: {
       shadowsCyanRed: -14,
@@ -175,7 +175,7 @@ export const STUDIO_ADJUSTMENT_BRUSH_PRESETS: readonly AdjustmentBrushPreset[] =
   {
     id: "clarity-curve",
     labelKo: "선명도 톤 커브",
-    descriptionKo: "S-커브 톤 보정으로 국소 입체감과 선명도를 높입니다.",
+    descriptionKo: "S-커브 톤 보정으로 국소 입체감과 선명도를 높여요.",
     adjustmentKind: "curves",
     defaultParameters: { rgbPoints: [0, 0, 64, 48, 192, 210, 255, 255] },
     defaultLayerName: "조정 브러시 · 선명도 톤",
@@ -183,7 +183,7 @@ export const STUDIO_ADJUSTMENT_BRUSH_PRESETS: readonly AdjustmentBrushPreset[] =
   {
     id: "hsl-accent",
     labelKo: "부분 색조·채도",
-    descriptionKo: "칠한 영역의 색조·채도·명도를 비파괴로 재조정합니다.",
+    descriptionKo: "칠한 영역의 색조·채도·명도를 비파괴로 재조정해요.",
     adjustmentKind: "hsl",
     defaultParameters: { hue: 0, saturation: 28, lightness: 6 },
     defaultLayerName: "조정 브러시 · 색조/채도",
@@ -338,7 +338,7 @@ export function beginAdjustmentBrushStroke(
       clipToBelow: input.clipToBelow ?? false,
     });
     if (!isAdjustmentEl(rawEl)) {
-      throw new Error("조정 브러시용 조정 레이어 생성에 실패했습니다.");
+      throw new Error("조정 브러시용 조정 레이어 생성에 실패했어요.");
     }
     adjustmentElement = rawEl;
     // 핵심: 생성 직후 전부 0(반전/숨김) 마스크로 시작해 긋는 영역만 조정 노출

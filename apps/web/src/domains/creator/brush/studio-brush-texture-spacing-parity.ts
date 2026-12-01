@@ -31,19 +31,19 @@ export const STUDIO_BRUSH_SPACING_PRESETS: readonly StudioBrushSpacingPreset[] =
     id: "dense",
     label: "촘촘 10%",
     spacingRatio: 0.1,
-    description: "수채·에어브러시처럼 이음매 없이 매끈한 농도 누적에 적합합니다.",
+    description: "수채·에어브러시처럼 이음매 없이 매끈한 농도 누적에 적합해요.",
   },
   {
     id: "balanced",
     label: "균형 18%",
     spacingRatio: 0.18,
-    description: "긴 선화와 건식 연필에서 성능과 질감 밀도의 균형을 맞춥니다.",
+    description: "긴 선화와 건식 연필에서 성능과 질감 밀도의 균형을 맞춰요.",
   },
   {
     id: "textured",
     label: "결 강조 26%",
     spacingRatio: 0.26,
-    description: "목탄·크레용 종이 결을 살리되 구슬 끊김 상한(28%) 안으로 보호합니다.",
+    description: "목탄·크레용 종이 결을 살리되 구슬 끊김 상한(28%) 안으로 보호해요.",
   },
 ]);
 

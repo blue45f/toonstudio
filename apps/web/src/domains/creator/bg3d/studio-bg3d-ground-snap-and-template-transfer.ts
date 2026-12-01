@@ -188,7 +188,7 @@ export function applyWorkCameraToCutCamera(input: {
     },
     nextCutCamera,
     focalLengthMm,
-    summaryKo: `워크 카메라(${focalLengthMm}mm)를 컷 "${input.cutId}"에 적용했습니다.`,
+    summaryKo: `워크 카메라(${focalLengthMm}mm)를 컷 "${input.cutId}"에 적용했어요.`,
   };
 }
 

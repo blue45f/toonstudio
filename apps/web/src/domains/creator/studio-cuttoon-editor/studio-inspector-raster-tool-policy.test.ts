@@ -73,7 +73,7 @@ describe("Studio Inspector raster entry policy", () => {
     [
       "empty",
       resolveStudioRasterToolAvailability("pixel-marquee", {}),
-      "편집할 표시 콘텐츠가 없습니다",
+      "편집할 표시 콘텐츠가 없어요",
       "콘텐츠 추가",
     ],
     [

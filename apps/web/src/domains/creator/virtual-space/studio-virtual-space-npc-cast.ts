@@ -301,7 +301,7 @@ export function studioProceduralNpcSkinByKey(
   const direct = studioProceduralNpcSkin(key, deps);
   if (direct) return direct;
   const fallback = STUDIO_NPC_PROCEDURAL_DEFINITIONS[0];
-  if (!fallback) throw new Error("프로시저럴 NPC 정의가 비어 있습니다.");
+  if (!fallback) throw new Error("프로시저럴 NPC 정의가 비어 있어요.");
   const skin = studioProceduralNpcSkin(fallback.key, deps);
   if (!skin) throw new Error(`프로시저럴 NPC 스킨 생성 실패: ${fallback.key}`);
   return skin;

@@ -71,6 +71,6 @@ describe("Studio group drag cancellation runtime boundary", () => {
       'announceDrawingShortcut({ code: "groupMoveCancelled" })',
     );
     expect(resolveStudioShortcutAnnouncement({ code: "groupMoveCancelled" }))
-      .toBe("그룹 이동을 취소했습니다");
+      .toBe("그룹 이동을 취소했어요");
   });
 });

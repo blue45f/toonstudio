@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "AI சொத்துக்களை உருவாக்குதல்",
   "studio.assetMenu.aiCreatorIdle": "AI சொத்து உருவாக்கம்",
   "studio.assetMenu.aiCreatorSubtext": "விளக்கங்களுடன் உங்கள் சொந்த பொருளை உருவாக்கவும்",
-  "studio.assetMenu.aiDisclosureLine1": "உருவாக்கும் AI (OpenAI) மூலம் படங்களை உருவாக்கவும்.",
+  "studio.assetMenu.aiDisclosureLine1": "உருவாக்கும் AI மூலம் படங்களை உருவாக்கவும் (சொந்த பட விசை இல்லையெனில் Cloudflare-இன் இலவச பட AI).",
   "studio.assetMenu.aiDisclosureLine2": "ஒரு பேட்ஜ் காட்டப்படும்,",
   "studio.assetMenu.aiDisclosureLine3": "நான் மற்றவர்களின் படைப்புகளையோ உண்மையான மனிதர்களையோ உருவாக்கவில்லை.",
   "studio.assetMenu.promptPlaceholder": "எடுத்துக்காட்டுகள்: மழைக்கால சந்து பின்னணி, மேஜிக் முட்டுகள், ஆச்சரியமான வெளிப்பாடு கொண்ட பாத்திரம்",

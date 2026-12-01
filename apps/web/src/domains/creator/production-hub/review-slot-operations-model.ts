@@ -54,7 +54,7 @@ export interface ReviewEscalationCopy {
 
 export const EXPIRED_REVIEW_ESCALATIONS: Readonly<Record<ExpiredReviewAction, ReviewEscalationCopy>> = Object.freeze({
   escalate: {
-    headline: { ko: "응답 기한이 지났어요 — 리드에게 올려야 해요", en: "The response deadline passed — escalate to the lead" },
+    headline: { ko: "응답 기한이 지났어요. 리드에게 올려야 해요", en: "The response deadline passed — escalate to the lead" },
     guidance: {
       ko: "이 검수 정책은 기한 초과 시 리드에게 상향 보고하도록 정해져 있어요. 아직 답하지 않은 검수자를 리드에게 알려, 이 작품의 검수 시간을 다시 확보하세요.",
       en: "This review policy escalates to the lead when the deadline passes. Tell the lead who hasn't responded yet, so this work gets its review time back.",
@@ -62,7 +62,7 @@ export const EXPIRED_REVIEW_ESCALATIONS: Readonly<Record<ExpiredReviewAction, Re
     cta: { ko: "리드에게 알리기", en: "Notify the lead" },
   },
   "replace-reviewer": {
-    headline: { ko: "응답 기한이 지났어요 — 대체 검수자가 필요해요", en: "The response deadline passed — a replacement reviewer is needed" },
+    headline: { ko: "응답 기한이 지났어요. 대체 검수자가 필요해요", en: "The response deadline passed — a replacement reviewer is needed" },
     guidance: {
       ko: "이 검수 정책은 기한 초과 시 검수자를 교체하도록 정해져 있어요. 답하지 않은 검수자 대신 지금 볼 수 있는 검수자를 지정해 슬롯을 이어 가세요.",
       en: "This review policy replaces the reviewer when the deadline passes. Assign someone who can look now, in place of the reviewer who hasn't responded, and keep the slot going.",
@@ -70,7 +70,7 @@ export const EXPIRED_REVIEW_ESCALATIONS: Readonly<Record<ExpiredReviewAction, Re
     cta: { ko: "대체 검수자 지정", en: "Assign a replacement" },
   },
   reschedule: {
-    headline: { ko: "응답 기한이 지났어요 — 검수 일정을 다시 잡아야 해요", en: "The response deadline passed — reschedule the review" },
+    headline: { ko: "응답 기한이 지났어요. 검수 일정을 다시 잡아야 해요", en: "The response deadline passed — reschedule the review" },
     guidance: {
       ko: "이 검수 정책은 기한 초과 시 일정을 다시 잡도록 정해져 있어요. 새 검수 슬롯을 요청해 작품당 검수 시간을 다시 확보하세요.",
       en: "This review policy reschedules when the deadline passes. Request a new review slot, so this work gets dedicated review time again.",
@@ -107,8 +107,8 @@ export type ReviewSlotPhase =
 
 export const REVIEW_SLOT_PHASE_LABELS: Readonly<Record<ReviewSlotPhase, BilingualLabel>> = Object.freeze({
   "no-policy": { ko: "검수 정책 없음", en: "No review policy" },
-  "not-started": { ko: "검수 요청 전 — 슬롯 시작 전", en: "Not requested yet — slot not started" },
-  secured: { ko: "검수 완료 — 슬롯 확보됨", en: "Review done — slot secured" },
+  "not-started": { ko: "검수 요청 전: 슬롯 시작 전", en: "Not requested yet — slot not started" },
+  secured: { ko: "검수 완료: 슬롯 확보됨", en: "Review done — slot secured" },
   open: { ko: "검수 슬롯 진행 중", en: "Review slot open" },
   "due-soon": { ko: "기한 임박", en: "Deadline approaching" },
   overdue: { ko: "응답 기한 초과", en: "Response deadline passed" },

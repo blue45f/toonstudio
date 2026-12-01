@@ -247,7 +247,7 @@ export function GlobalAssetSearchPalette({
         <div id={listboxId} role="listbox" aria-label={bt("검색된 소재 목록", "Matching assets")} className="ts-cmdk-results">
           {results.length === 0 ? (
             <div className="ts-cmdk-empty" role="status">
-              <p>{bt("조건에 맞는 소재가 없습니다.", "No assets match this query.")}</p>
+              <p>{bt("조건에 맞는 소재가 없어요.", "No assets match this query.")}</p>
               <p>{bt("초성(ㄹㅍ·ㅅㅇ·ㅁㅎ)이나 영문 키워드로 다시 검색하거나 필터를 초기화해 보세요.", "Try another Korean/English keyword or reset filters.")}</p>
             </div>
           ) : (

@@ -12,6 +12,8 @@ import {
   resolveStudioProfessionalBrushDynamics,
 } from "../studio-professional-brush-dynamics";
 import { sha256HexPortable } from "../studio-sha256";
+// GPU 로 보내는 dab 채널은 f32 로 반올림하고 -0·비정규 값을 0 으로 접는다(비정규 수를 0 으로 다루는 장치와 같게).
+import { toStudioWebGpuF32 as gpuNumber } from "./studio-webgpu-f32";
 
 import type {
   StudioCanonicalBrushGrain,
@@ -327,12 +329,6 @@ function uint32(value: unknown): value is number {
 
 function unsignedSafeInteger(value: unknown): value is number {
   return Number.isSafeInteger(value) && (value as number) >= 0;
-}
-
-function gpuNumber(value: number): number | null {
-  const rounded = Math.fround(value);
-  if (!Number.isFinite(value) || !Number.isFinite(rounded)) return null;
-  return Object.is(rounded, -0) ? 0 : rounded;
 }
 
 function clamp(value: number, minimum = 0, maximum = 1): number {

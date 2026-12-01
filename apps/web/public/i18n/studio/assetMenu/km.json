@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "ការបង្កើតទ្រព្យសកម្ម AI",
   "studio.assetMenu.aiCreatorIdle": "ការបង្កើតទ្រព្យសកម្ម AI",
   "studio.assetMenu.aiCreatorSubtext": "បង្កើតសម្ភារៈផ្ទាល់ខ្លួនរបស់អ្នកជាមួយនឹងការពិពណ៌នា",
-  "studio.assetMenu.aiDisclosureLine1": "បង្កើតរូបភាពជាមួយ AI ជំនាន់ថ្មី (OpenAI) ។",
+  "studio.assetMenu.aiDisclosureLine1": "បង្កើតរូបភាពជាមួយ AI ច្នៃប្រឌិត (AI រូបភាពឥតគិតថ្លៃរបស់ Cloudflare បើគ្មានសោរូបភាពផ្ទាល់ខ្លួន)។",
   "studio.assetMenu.aiDisclosureLine2": "ផ្លាកសញ្ញាមួយត្រូវបានបង្ហាញ,",
   "studio.assetMenu.aiDisclosureLine3": "ខ្ញុំមិនបង្កើតស្នាដៃរបស់អ្នកដទៃ ឬមនុស្សពិតទេ។",
   "studio.assetMenu.promptPlaceholder": "ឧទាហរណ៍៖ ផ្ទៃ​ខាង​ក្រោយ​ផ្លូវ​ភ្លៀង គ្រឿង​មន្តអាគម តួអក្សរ​ដែល​មាន​ការ​ភ្ញាក់​ផ្អើល",

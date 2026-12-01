@@ -51,7 +51,7 @@ export function isStudioMypaintCc0BrushId(value: unknown): value is string {
 }
 
 function hexToHsv(color: string): readonly [hue: number, saturation: number, value: number] {
-  if (!/^#[0-9a-f]{6}$/iu.test(color)) throw new TypeError("MyPaint 작업 색은 #RRGGBB 형식이어야 합니다.");
+  if (!/^#[0-9a-f]{6}$/iu.test(color)) throw new TypeError("MyPaint 작업 색은 #RRGGBB 형식이어야 해요.");
   const red = Number.parseInt(color.slice(1, 3), 16) / 255;
   const green = Number.parseInt(color.slice(3, 5), 16) / 255;
   const blue = Number.parseInt(color.slice(5, 7), 16) / 255;
@@ -71,7 +71,7 @@ function hexToHsv(color: string): readonly [hue: number, saturation: number, val
 
 function curvePoints(flat: readonly number[], label: string): LibMypaintCurvePoint[] {
   if (flat.length < 4 || flat.length % 2 !== 0 || flat.length > 128) {
-    throw new RangeError(`${label} 곡선 점 수가 올바르지 않습니다.`);
+    throw new RangeError(`${label} 곡선 점 수가 올바르지 않아요.`);
   }
   const points: LibMypaintCurvePoint[] = [];
   let previous = -Infinity;
@@ -79,7 +79,7 @@ function curvePoints(flat: readonly number[], label: string): LibMypaintCurvePoi
     const x = flat[index]!;
     const y = flat[index + 1]!;
     if (!Number.isFinite(x) || !Number.isFinite(y) || x < previous) {
-      throw new RangeError(`${label} 곡선 점이 유한하지 않거나 x 가 감소합니다.`);
+      throw new RangeError(`${label} 곡선 점이 유한하지 않거나 x 가 감소해요.`);
     }
     previous = x;
     points.push([x, y]);
@@ -94,9 +94,9 @@ export function buildStudioMypaintCc0Program(
 ): StudioMypaintCc0Program {
   const [brushId, sourceSha256, rows] = row;
   if (!isStudioMypaintCc0BrushId(brushId)) throw new TypeError(`허용하지 않는 MyPaint 브러시 id: ${String(brushId)}`);
-  if (!/^[0-9a-f]{64}$/u.test(sourceSha256)) throw new TypeError(`${brushId}: 원본 SHA-256 형식이 올바르지 않습니다.`);
+  if (!/^[0-9a-f]{64}$/u.test(sourceSha256)) throw new TypeError(`${brushId}: 원본 SHA-256 형식이 올바르지 않아요.`);
   if (!Number.isFinite(options.diameterPx) || options.diameterPx < 1 || options.diameterPx > 256) {
-    throw new RangeError("MyPaint 변환 지름은 1~256px 이어야 합니다.");
+    throw new RangeError("MyPaint 변환 지름은 1~256px 이어야 해요.");
   }
   const [hue, saturation, value] = hexToHsv(options.color);
   const settings: LibMypaintBrushDocument["settings"] = {};
@@ -105,14 +105,14 @@ export function buildStudioMypaintCc0Program(
   for (const entry of rows) {
     const [name, base, inputs] = entry;
     if (typeof name !== "string" || !/^[a-z0-9_]+$/u.test(name) || !Number.isFinite(base)) {
-      throw new TypeError(`${brushId}: 설정 행 형식이 올바르지 않습니다.`);
+      throw new TypeError(`${brushId}: 설정 행 형식이 올바르지 않아요.`);
     }
-    if (Object.hasOwn(settings, name)) throw new TypeError(`${brushId}: 설정 ${name} 이 중복됩니다.`);
+    if (Object.hasOwn(settings, name)) throw new TypeError(`${brushId}: 설정 ${name} 이 중복돼요.`);
     const curves: Record<string, LibMypaintCurvePoint[]> = {};
     for (const input of Object.keys(inputs ?? {}).sort()) {
       const target = STUDIO_MYPAINT_CC0_INPUT_ALIASES[input] ?? input;
       if (target !== input) aliasedInputs.push(`${name}.${input}`);
-      if (Object.hasOwn(curves, target)) throw new TypeError(`${brushId}: ${name}.${target} 곡선이 별칭과 겹칩니다.`);
+      if (Object.hasOwn(curves, target)) throw new TypeError(`${brushId}: ${name}.${target} 곡선이 별칭과 겹쳐요.`);
       curves[target] = curvePoints(inputs![input]!, `${brushId} ${name}.${input}`);
     }
     for (const input of DEFAULT_BRUSH_CURVES[name] ?? []) {

@@ -365,7 +365,7 @@ async function communityPost(
   const target = cleanText(post.targetLabel, 100);
   const description = compactDescription(
     `${target ? `${target} · ` : ""}${cleanText(post.text, 180)}`,
-    "웹툰 작품과 작가를 주제로 나누는 커뮤니티 토론입니다.",
+    "웹툰 작품과 작가를 주제로 나누는 커뮤니티 토론이에요.",
   );
   const url = `${origin}/community/post/${encodeURIComponent(identifier)}`;
   return resolved({
@@ -407,7 +407,7 @@ async function communityCafe(
   if (!name) return { status: "fallback" };
   const description = compactDescription(
     cafe.description,
-    `${name}에서 웹툰 창작자와 독자가 함께 이야기합니다.`,
+    `${name}에서 웹툰 창작자와 독자가 함께 이야기해요.`,
   );
   const url = `${origin}/community/cafes/${encodeURIComponent(slug)}`;
   return resolved({
@@ -433,8 +433,8 @@ async function communityCafe(
 function pencafe(origin: string, name: string): PublicShareOgDecision {
   const title = `${name} 펜카페`;
   const description = compactDescription(
-    `${name} 독자와 창작자가 대화, 번역 소식과 창작 노하우를 나누는 공개 펜카페입니다.`,
-    "웹툰 독자와 창작자가 함께 이야기하는 공개 펜카페입니다.",
+    `${name} 독자와 창작자가 대화, 번역 소식과 창작 노하우를 나누는 공개 펜카페예요.`,
+    "웹툰 독자와 창작자가 함께 이야기하는 공개 펜카페예요.",
   );
   const url = `${origin}/pencafe/${encodeURIComponent(name)}`;
   return resolved({
@@ -523,7 +523,7 @@ async function promotion(
   const author = personName(post.author);
   const description = compactDescription(
     `${cleanText(post.seriesTitle, 100)} · ${cleanText(post.genre, 40)} · ${cleanText(post.description, 180)}`,
-    `${author} 창작자의 작품 홍보 게시물입니다.`,
+    `${author} 창작자의 작품 홍보 게시물이에요.`,
   );
   const url = `${origin}/community/promote/${encodeURIComponent(identifier)}`;
   const image = absoluteImage(post.cover, origin);

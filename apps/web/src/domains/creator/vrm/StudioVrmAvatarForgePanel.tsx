@@ -187,7 +187,7 @@ const VIEWS: ReadonlyArray<{
 }> = [
   { id: "presets", label: "스타일", hint: "완성형 조합으로 시작", icon: WandSparkles },
   { id: "body", label: "체형", hint: "몸의 실루엣과 비율 조절", icon: PersonStanding },
-  { id: "hair", label: "헤어", hint: "형태·색·광택 조절", icon: Scissors },
+  { id: "hair", label: "헤어", hint: "형태, 색, 광택 조절", icon: Scissors },
   { id: "face", label: "얼굴", hint: "비율·디테일 조절", icon: CircleUserRound },
 ];
 
@@ -350,7 +350,7 @@ export function StudioVrmAvatarForgePanel({
               </span>
             </div>
             <p className="mt-1 max-w-[34rem] text-[0.68rem] leading-relaxed text-fg-3">
-              스타일 프리셋과 슬라이더로 새 VRM을 만들거나, 불러온 모델의 체형·헤어·얼굴을 비파괴로 조형합니다.
+              스타일 프리셋과 슬라이더로 새 VRM을 만들거나, 불러온 모델의 체형, 헤어, 얼굴을 비파괴로 조형해요.
             </p>
           </div>
           <button
@@ -448,7 +448,7 @@ export function StudioVrmAvatarForgePanel({
               <div className="flex items-end justify-between gap-3">
                 <div>
                   <p className="text-[0.7rem] font-extrabold text-fg">완성형 스타일</p>
-                  <p className="mt-0.5 text-[0.6rem] text-fg-3">실제 얼굴·헤어·색 조합을 보고 시작점을 고릅니다.</p>
+                  <p className="mt-0.5 text-[0.6rem] text-fg-3">실제 얼굴, 헤어, 색 조합을 보고 시작점을 골라요.</p>
                 </div>
                 <span className="text-[0.6rem] tabular-nums text-fg-3">{filteredPresets.length}개</span>
               </div>
@@ -458,7 +458,7 @@ export function StudioVrmAvatarForgePanel({
                   type="search"
                   value={presetQuery}
                   aria-label="아바타 스타일 검색"
-                  placeholder="분위기·장르·헤어 검색"
+                  placeholder="분위기, 장르, 헤어 검색"
                   className="min-h-11 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-xs text-fg placeholder:text-fg-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                   onChange={(event) => setPresetQuery(event.currentTarget.value)}
                 />
@@ -522,7 +522,7 @@ export function StudioVrmAvatarForgePanel({
               </div>
             ) : (
               <div className="rounded-xl border border-dashed border-line bg-card/55 p-4 text-center text-[0.65rem] text-fg-3">
-                {frozenStatus5Text("studio.frozenStatus5.forge.stylesEmpty", "검색 조건과 일치하는 스타일이 없습니다.")}
+                {frozenStatus5Text("studio.frozenStatus5.forge.stylesEmpty", "검색 조건과 일치하는 스타일이 없어요.")}
               </div>
             )}
 
@@ -591,7 +591,7 @@ export function StudioVrmAvatarForgePanel({
                     ...state,
                     presetId: undefined,
                     bodyPresetId: undefined,
-                    proportions: preset.proportions,
+                    proportions: { ...preset.proportions, bodyShape: state.proportions.bodyShape },
                   });
                   return (
                     <button
@@ -628,7 +628,7 @@ export function StudioVrmAvatarForgePanel({
                 </span>
               </div>
               <p className="mb-3 text-[0.62rem] leading-relaxed text-fg-3">
-                본을 찌그러뜨리지 않고 관절 사이 거리를 rest 자세 기준으로 다시 계산합니다. 포즈·IK·의상·소품은 같은 리그를 계속 따라가요.
+                본을 찌그러뜨리지 않고 관절 사이 거리를 rest 자세 기준으로 다시 계산해요. 포즈, IK, 의상, 소품은 같은 리그를 계속 따라가요.
               </p>
               <div className="space-y-3">
                 {STUDIO_VRM_PROPORTION_KEYS.map((key) => {
@@ -666,14 +666,14 @@ export function StudioVrmAvatarForgePanel({
               {selectedProportionPreset
                 ? proportionPresetNote
                   ? ` · ${proportionPresetNote}`
-                  : ` · ${selectedProportionPreset.label} 적용 중입니다. 슬라이더를 움직이면 직접 조절로 전환돼요.`
-                : " · 직접 조절 중입니다. 실제 모델의 원래 키를 기준으로 같은 비율이 적용돼요."}
+                  : ` · ${selectedProportionPreset.label} 적용 중이에요. 슬라이더를 움직이면 직접 조절로 전환돼요.`
+                : " · 직접 조절 중이에요. 실제 모델의 원래 키를 기준으로 같은 비율이 적용돼요."}
             </p>
             {proportionUnavailableReason ? (
               <p role="alert" className="rounded-lg border border-danger/35 bg-danger/10 px-3 py-2 text-[0.62rem] leading-relaxed text-danger">
                 {disabled
-                  ? frozenStatus5Text("studio.frozenStatus5.forge.rigPaused", { reason: proportionUnavailableReason }, "리그를 안전한 상태로 확인할 때까지 아바타 조형을 잠시 중단했습니다. {reason}")
-                  : frozenStatus5Text("studio.frozenStatus5.forge.rigUnsupported", { reason: proportionUnavailableReason }, "이 모델은 리그 안전 체형 편집을 사용할 수 없습니다. {reason} 헤어·얼굴 편집은 계속 사용할 수 있어요.")}
+                  ? frozenStatus5Text("studio.frozenStatus5.forge.rigPaused", { reason: proportionUnavailableReason }, "리그를 안전한 상태로 확인할 때까지 아바타 조형을 잠시 중단했어요. {reason}")
+                  : frozenStatus5Text("studio.frozenStatus5.forge.rigUnsupported", { reason: proportionUnavailableReason }, "이 모델은 리그 안전 체형 편집을 사용할 수 없어요. {reason} 헤어·얼굴 편집은 계속 사용할 수 있어요.")}
               </p>
             ) : null}
           </div>
@@ -723,7 +723,7 @@ export function StudioVrmAvatarForgePanel({
                   const previewState = sanitizeAvatarForgeState({
                     ...state,
                     presetId: undefined,
-                    hair: { ...state.hair, bangStyle: option.id },
+                    hair: { ...state.hair, bangStyle: option.id, frontPart: undefined },
                   });
                   return (
                     <button
@@ -861,7 +861,7 @@ export function StudioVrmAvatarForgePanel({
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <p className="text-[0.68rem] font-bold text-fg-2">정밀 헤어 파라미터</p>
-                    <p className="mt-0.5 text-[0.58rem] text-fg-3">가닥 두께·웨이브·광택·묶음 위치를 숫자로 마감합니다.</p>
+                    <p className="mt-0.5 text-[0.58rem] text-fg-3">가닥 두께, 웨이브, 광택, 묶음 위치를 숫자로 마감해요.</p>
                   </div>
                   <span className="rounded-full border border-accent/30 bg-card px-2 py-0.5 text-[0.58rem] font-bold text-accent">
                     {HAIR_DETAIL_KEYS.length}개
@@ -893,7 +893,7 @@ export function StudioVrmAvatarForgePanel({
               >
                 <span>
                   정밀 헤어 조절
-                  <span className="mt-0.5 block text-[0.58rem] font-normal text-fg-3">가닥·웨이브·광택 등 {HAIR_DETAIL_KEYS.length}개</span>
+                  <span className="mt-0.5 block text-[0.58rem] font-normal text-fg-3">가닥, 웨이브, 광택 등 {HAIR_DETAIL_KEYS.length}개</span>
                 </span>
                 <SlidersHorizontal size={15} className="text-accent" aria-hidden />
               </button>
@@ -912,8 +912,8 @@ export function StudioVrmAvatarForgePanel({
                 <span className="block text-[0.68rem] font-bold text-fg-2">선택한 헤어로 원본 교체</span>
                 <span className="block text-[0.6rem] text-fg-3">
                   {detectedOriginalHairCount > 0
-                    ? `새 헤어 선택 시 원본 ${detectedOriginalHairCount}개 메시를 자동으로 숨깁니다. 끄면 겹쳐 비교할 수 있어요.`
-                    : "이 모델은 머리와 헤어가 한 메시라 원본을 안전하게 분리할 수 없습니다."}
+                    ? `새 헤어 선택 시 원본 ${detectedOriginalHairCount}개 메시를 자동으로 숨겨요. 끄면 겹쳐 비교할 수 있어요.`
+                    : "이 모델은 머리와 헤어가 한 메시라 원본을 안전하게 분리할 수 없어요."}
                 </span>
               </label>
             </div>
@@ -926,7 +926,7 @@ export function StudioVrmAvatarForgePanel({
               <div className="mb-2 flex items-end justify-between gap-2">
                 <div>
                   <p className="text-[0.68rem] font-bold text-fg-2">얼굴형 프리셋</p>
-                  <p className="mt-0.5 text-[0.58rem] text-fg-3">원본 눈·코·입 리그를 유지하면서 두상과 턱 실루엣만 안전하게 조절합니다.</p>
+                  <p className="mt-0.5 text-[0.58rem] text-fg-3">원본 눈, 코, 입 리그를 유지하면서 두상과 턱 실루엣만 안전하게 조절해요.</p>
                 </div>
                 <span className="text-[0.58rem] text-fg-3">{FACE_SHAPE_PRESETS.length}종</span>
               </div>
@@ -968,7 +968,7 @@ export function StudioVrmAvatarForgePanel({
             <div className="rounded-xl border border-line bg-card/70 p-3">
               <p className="mb-1 text-[0.68rem] font-bold text-fg-2">리그 보존 얼굴 비율</p>
               <p className="mb-3 text-[0.62rem] leading-relaxed text-fg-3">
-                머리 본의 안전 범위 안에서 실루엣을 조절합니다. 표정·립싱크·시선 리그는 그대로 유지돼요.
+                머리 본의 안전 범위 안에서 실루엣을 조절해요. 표정, 립싱크, 시선 리그는 그대로 유지돼요.
               </p>
               <div className="space-y-3">
                 {(Object.keys(AVATAR_FORGE_FACE_LIMITS) as Array<keyof AvatarForgeFaceParams>).map((key) => {
@@ -999,7 +999,7 @@ export function StudioVrmAvatarForgePanel({
                 <div>
                   <p className="text-[0.68rem] font-bold text-fg-2">적응형 얼굴 디테일</p>
                   <p className="mt-0.5 text-[0.58rem] leading-relaxed text-fg-3">
-                    모델 고유 shape key를 먼저 사용하고, 없는 항목은 머리·눈 랜드마크와 얼굴 메시를 기반으로 부드럽게 조형합니다. 표정·립싱크 채널은 제외합니다.
+                    모델 고유 shape key를 먼저 사용하고, 없는 항목은 머리·눈 랜드마크와 얼굴 메시를 기반으로 부드럽게 조형해요. 표정·립싱크 채널은 제외해요.
                   </p>
                 </div>
                 <span className="shrink-0 rounded-full border border-accent/30 bg-card px-2 py-0.5 text-[0.57rem] font-bold text-accent">
@@ -1041,7 +1041,7 @@ export function StudioVrmAvatarForgePanel({
               ) : (
                 <p className="mt-3 rounded-lg border border-line bg-card/60 px-3 py-2 text-[0.6rem] leading-relaxed text-fg-3">
                   {semanticFaceMorphProfile?.message
-                    ?? frozenStatus5Text("studio.frozenStatus5.forge.faceProfileFallback", "모델을 불러오면 native morph와 적응형 얼굴 메시를 함께 검사합니다.")}
+                    ?? frozenStatus5Text("studio.frozenStatus5.forge.faceProfileFallback", "모델을 불러오면 native morph와 적응형 얼굴 메시를 함께 검사해요.")}
                 </p>
               )}
             </div>

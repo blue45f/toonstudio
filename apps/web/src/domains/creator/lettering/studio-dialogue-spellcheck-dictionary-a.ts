@@ -104,13 +104,13 @@ export const MISSPELLING_ENTRIES_A: readonly MisspellingEntry[] = [
     // 존댓말 조사 '께'+'요'(선생님께요 등)를 오기로 잡던 오탐을 막기 위한 가드.
     pattern: KE_YO_PROMISE_PATTERN,
     replacement: "$1게요",
-    message: "약속·의지의 말끝은 '할게요'처럼 '게요'로 써요. (존댓말 조사 '께'와 다릅니다)",
+    message: "약속·의지의 말끝은 '할게요'처럼 '게요'로 써요. (존댓말 조사 '께'와 달라요)",
     severity: "warning",
   },
   {
     pattern: /할께/g,
     replacement: "할게",
-    message: "'할께'가 아니라 '할게'로 써요. 약속·의지의 말끝은 '게'예요. (존댓말 조사 '께'와 다릅니다)",
+    message: "'할께'가 아니라 '할게'로 써요. 약속·의지의 말끝은 '게'예요. (존댓말 조사 '께'와 달라요)",
     severity: "warning",
   },
   {

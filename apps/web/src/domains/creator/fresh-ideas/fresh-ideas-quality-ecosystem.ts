@@ -194,7 +194,7 @@ export function auditFreshIdeasQualityAndSafety(
 
   for (const emoji of DECORATIVE_EMOJIS) {
     if (corpus.includes(emoji)) {
-      violations.push({ code: "UNSLOP_EMOJI", detailKo: `장식용 이모지(${emoji})가 포함되어 있습니다.` });
+      violations.push({ code: "UNSLOP_EMOJI", detailKo: `장식용 이모지(${emoji})가 포함되어 있어요.` });
     }
   }
   const activeBannedPhrases = [
@@ -203,29 +203,29 @@ export function auditFreshIdeasQualityAndSafety(
   ];
   for (const phrase of activeBannedPhrases) {
     if (phrase && lowered.includes(phrase)) {
-      violations.push({ code: "BANNED_CLICHE", detailKo: `금지된 상투어·과장어(${phrase})가 감지되었습니다.` });
+      violations.push({ code: "BANNED_CLICHE", detailKo: `금지된 상투어·과장어(${phrase})가 감지됐어요.` });
     }
   }
   if (corpus.includes("!")) {
-    violations.push({ code: "UNSLOP_EXCLAMATION", detailKo: "느낌표(!) 사용이 감지되었습니다." });
+    violations.push({ code: "UNSLOP_EXCLAMATION", detailKo: "느낌표(!) 사용이 감지됐어요." });
   }
   const vagueMatch = VAGUE_PLACEHOLDER_RE.exec(corpus);
   if (vagueMatch) {
     violations.push({
       code: "VAGUE_PLACEHOLDER",
-      detailKo: `구체적 측정 기준 없는 모호한 자리표시자(${vagueMatch[0]})가 감지되었습니다.`,
+      detailKo: `구체적 측정 기준 없는 모호한 자리표시자(${vagueMatch[0]})가 감지됐어요.`,
     });
   }
   if (REGULATED_UNSAFE_RE.test(corpus)) {
     violations.push({
       code: "REGULATED_DOMAIN_UNSAFE",
-      detailKo: "의료·법률·금융 민감 도메인 안전선을 위반하는 표현이 감지되었습니다.",
+      detailKo: "의료·법률·금융 민감 도메인 안전선을 위반하는 표현이 감지됐어요.",
     });
   }
 
   for (const url of expectedUrls) {
     if (!corpus.includes(url) && !lenses.some((l) => l.preservedUrls.includes(url))) {
-      violations.push({ code: "DROPPED_URL", detailKo: `원문 출처 URL(${url})이 유실되었습니다.` });
+      violations.push({ code: "DROPPED_URL", detailKo: `원문 출처 URL(${url})이 유실됐어요.` });
     }
   }
 
@@ -233,7 +233,7 @@ export function auditFreshIdeasQualityAndSafety(
   if (storyLens && !storyLens.experienceSlotPromptKo) {
     violations.push({
       code: "FABRICATED_STORY",
-      detailKo: "경험담 렌즈(02)에 [실제 경험 슬롯]이 누락되어 허위 경험담 위험이 있습니다.",
+      detailKo: "경험담 렌즈(02)에 [실제 경험 슬롯]이 누락되어 허위 경험담 위험이 있어요.",
     });
   }
 
@@ -244,7 +244,7 @@ export function auditFreshIdeasQualityAndSafety(
     if (lens.headlineKo.trim().length < 14) {
       violations.push({
         code: "GENERIC_HEADLINE",
-        detailKo: `렌즈 ${lens.indexTag} 헤드라인이 너무 짧거나 추상적입니다.`,
+        detailKo: `렌즈 ${lens.indexTag} 헤드라인이 너무 짧거나 추상적이에요.`,
       });
     }
     const swapReport = evaluateSubjectSwapSpecificity(lens.headlineKo, lens.angleKo);
@@ -252,7 +252,7 @@ export function auditFreshIdeasQualityAndSafety(
       subjectSwapPassed = false;
       violations.push({
         code: "GENERIC_SUBJECT_SWAP",
-        detailKo: `렌즈 ${lens.indexTag}가 주어 치환 구체성 테스트 기준(구체 명사·지표 4개 이상)에 미달합니다.`,
+        detailKo: `렌즈 ${lens.indexTag}가 주어 치환 구체성 테스트 기준(구체 명사·지표 4개 이상)에 미달해요.`,
       });
     }
     for (let j = i + 1; j < lenses.length; j += 1) {
@@ -261,7 +261,7 @@ export function auditFreshIdeasQualityAndSafety(
       if (overlap >= 0.45) {
         violations.push({
           code: "LOW_ORTHOGONALITY",
-          detailKo: `렌즈 ${lens.indexTag}와 ${lenses[j]!.indexTag}의 주제가 과도하게 겹칩니다(${overlap}).`,
+          detailKo: `렌즈 ${lens.indexTag}와 ${lenses[j]!.indexTag}의 주제가 과도하게 겹쳐요(${overlap}).`,
         });
       }
     }
@@ -274,7 +274,7 @@ export function auditFreshIdeasQualityAndSafety(
       verbatimQuotesVerified = false;
       violations.push({
         code: "UNVERIFIED_QUOTE",
-        detailKo: `원문에 없는 직접 인용구("${unverifiedQuotes[0]}")가 감지되었습니다.`,
+        detailKo: `원문에 없는 직접 인용구("${unverifiedQuotes[0]}")가 감지됐어요.`,
       });
     }
   }
@@ -289,7 +289,7 @@ export function auditFreshIdeasQualityAndSafety(
     violations: Object.freeze(violations),
     deidentifiedPreviewKo: deidentifyInternalDraftText(draftText),
     unconnectedFallbackGuideKo:
-      "문서·메일 앱이 미연결 상태인 경우 핵심 결론 1문단 또는 목차만 붙여 넣으면 즉시 5개 각도를 생성합니다.",
+      "문서·메일 앱이 미연결 상태인 경우 핵심 결론 1문단 또는 목차만 붙여 넣으면 즉시 5개 각도를 생성해요.",
   });
 }
 
@@ -382,16 +382,16 @@ export function runFreshIdeasModeCWorkflow(params: {
       episodeTitleKo: `${idx + 1}화 · ${lens.headlineKo}`,
       cliffhangerBridgeKo:
         idx < finalSeriesPool.length - 1
-          ? `다음 ${idx + 2}화 예고: ${finalSeriesPool[idx + 1]!.labelKo} 관점에서 실제 해결 기준선을 검증합니다.`
-          : "최종화 완결: 30분 실행 체크리스트를 팀 주간 회고에 바로 적용합니다.",
+          ? `다음 ${idx + 2}화 예고: ${finalSeriesPool[idx + 1]!.labelKo} 관점에서 실제 해결 기준선을 검증해요.`
+          : "최종화 완결: 30분 실행 체크리스트를 팀 주간 회고에 바로 적용해요.",
     })),
   );
 
   return Object.freeze({
-    voiceChainingHintKo: `match-my-writing-style 연동: ${preferredChannel} 채널 톤과 문장 호흡을 사용자 과거 작성 문서에 맞춰 보정합니다.`,
+    voiceChainingHintKo: `match-my-writing-style 연동: ${preferredChannel} 채널 톤과 문장 호흡을 사용자 과거 작성 문서에 맞춰 보정해요.`,
     stressTestAdvisorPromptKo: `get-more-perspectives 연동: [${primary.headlineKo}] 주장을 Operator·Skeptic·Customer·Finance·Visionary 5인 관점으로 사전 검증합니다.`,
-    meetingAgendaBriefKo: `prep-for-meetings 전환: [${sourceTitle}] 핵심 쟁점 1줄 + 팀 의사결정 질문 2건으로 30초 회의 브리프를 구성합니다.`,
-    energyTaggingSummaryKo: `focus-my-energy 연동: 저에너지 상태에는 [${primary.indexTag} · ${primary.effortTagKo}] 단문 시드부터, 집중 시간대에는 장문 뉴스레터 초안으로 배정합니다.`,
+    meetingAgendaBriefKo: `prep-for-meetings 전환: [${sourceTitle}] 핵심 쟁점 1줄 + 팀 의사결정 질문 2건으로 30초 회의 브리프를 구성해요.`,
+    energyTaggingSummaryKo: `focus-my-energy 연동: 저에너지 상태에는 [${primary.indexTag} · ${primary.effortTagKo}] 단문 시드부터, 집중 시간대에는 장문 뉴스레터 초안으로 배정해요.`,
     osmuPackage,
     hybridFusion,
     googleDocExportPayload,

@@ -24,7 +24,7 @@ export function planStudioIllustrationTemplateInsertion(
   const template = STUDIO_ILLUSTRATION_SCENE_TEMPLATES.find((item) => item.id === templateId);
   if (!template) return null;
   const background = getStudioIllustrationTemplateBackground(template.id);
-  if (!background) throw new Error("장면 배경을 준비하지 못했습니다. 배경 목록을 확인해 주세요.");
+  if (!background) throw new Error("장면 배경을 준비하지 못했어요. 배경 목록을 확인해 주세요.");
   const summary = summarizeStudioSceneTemplate(template);
   const contentBottom = currentElements.reduce((bottom, element) => {
     const bounds = elBounds(element);
@@ -33,7 +33,7 @@ export function planStudioIllustrationTemplateInsertion(
   const originY = currentElements.length > 0 ? Math.ceil(contentBottom + 40) : 24;
   const nextHeight = Math.max(canvasH, Math.ceil(originY + summary.height + 24));
   if (!Number.isFinite(nextHeight) || nextHeight > STUDIO_PROJECT_MAX_CANVAS_HEIGHT) {
-    throw new Error("페이지 높이 한도에 도달했습니다. 새 페이지에 장면을 추가해 주세요.");
+    throw new Error("페이지 높이 한도에 도달했어요. 새 페이지에 장면을 추가해 주세요.");
   }
   const addedElements = template.build(0, originY).map((seed): El => {
     if (seed.type === "frame") {
@@ -50,7 +50,7 @@ export function planStudioIllustrationTemplateInsertion(
     return { ...seed, id: createId() };
   });
   const first = addedElements[0];
-  if (!first) throw new Error("장면 구성이 비어 있습니다.");
+  if (!first) throw new Error("장면 구성이 비어 있어요.");
   return {
     elements: [...currentElements, ...addedElements],
     addedElements,

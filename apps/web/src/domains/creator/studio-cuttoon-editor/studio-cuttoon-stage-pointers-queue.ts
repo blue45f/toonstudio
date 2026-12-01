@@ -230,7 +230,6 @@ import type { StudioCrdtDocument } from "../live/studio-crdt-document";
 import type { StudioBackground3DMagicFilterMask } from "../scene-3d/studio-3d-insert-contract";
 import type { DrawEl, El, FrameEl, ImageEl } from "../studio-element-model";
 import type { PageState } from "../studio-page-state";
-import type Konva from "konva";
 
 import { isStudioInkInputContractV2 } from "@/shared/lib/studio-ink-input-contract";
 
@@ -310,7 +309,7 @@ export function bindStudioCuttoonStagePointersQueue(
     };
     const abortForStaleScope = (): never => {
       throw new DOMException(
-        "3D Magic Layer 또는 공동 편집 권한이 변경되었습니다.",
+        "3D Magic Layer 또는 공동 편집 권한이 변경됐어요.",
         "AbortError"
       );
     };
@@ -332,10 +331,10 @@ export function bindStudioCuttoonStagePointersQueue(
       const width = maskImage.naturalWidth || maskImage.width;
       const height = maskImage.naturalHeight || maskImage.height;
       if (width !== input.mask.width || height !== input.mask.height) {
-        throw new Error("3D Magic Layer 마스크의 디코드 크기가 캡처 계약과 다릅니다.");
+        throw new Error("3D Magic Layer 마스크의 디코드 크기가 캡처 계약과 달라요.");
       }
       const made = createStudioPixelEditCanvas(width, height);
-      if (!made) throw new Error("3D Magic Layer 게시용 픽셀 표면을 만들 수 없습니다.");
+      if (!made) throw new Error("3D Magic Layer 게시용 픽셀 표면을 만들 수 없어요.");
       made.ctx.clearRect(0, 0, width, height);
       made.ctx.drawImage(maskImage, 0, 0);
       const pixels = made.ctx.getImageData(0, 0, width, height).data;
@@ -399,7 +398,7 @@ export function bindStudioCuttoonStagePointersQueue(
           const barrier = studioCrdtAuthoritativeSaveBarrierRef.current;
           if (!barrier) {
             throw new DOMException(
-              "3D Magic Layer 서버 승인 경계가 준비되지 않았습니다.",
+              "3D Magic Layer 서버 승인 경계가 준비되지 않았어요.",
               "AbortError"
             );
           }
@@ -422,7 +421,7 @@ export function bindStudioCuttoonStagePointersQueue(
             admitted.previousCurrentPages,
             admitted.nextCurrentPages
           )) {
-            throw new Error("승인된 3D Magic Layer 참조를 팀 문서에 반영하지 못했습니다.");
+            throw new Error("승인된 3D Magic Layer 참조를 팀 문서에 반영하지 못했어요.");
           }
           pagesHistoryRef.current = admitted.history;
           rebaseStudioHistoryJournal(
@@ -452,8 +451,8 @@ export function bindStudioCuttoonStagePointersQueue(
       }
       setError(
         cause instanceof Error
-          ? `3D Magic Layer 공유 표면 게시: ${cause.message} 인라인 마스크는 안전하게 유지됩니다.`
-          : "3D Magic Layer 공유 표면을 게시하지 못해 인라인 마스크를 유지했습니다."
+          ? `3D Magic Layer 공유 표면 게시: ${cause.message} 인라인 마스크는 안전하게 유지돼요.`
+          : "3D Magic Layer 공유 표면을 게시하지 못해 인라인 마스크를 유지했어요."
       );
     }).finally(() => {
       studioRasterPublicationControllersRef.current.delete(controller);
@@ -490,7 +489,7 @@ export function bindStudioCuttoonStagePointersQueue(
         studioCrdtSceneRuntimeRef.current === input.runtime;
     };
     const abortForStaleScope = (): never => {
-      throw new DOMException("작품 또는 공동 편집 권한이 변경되었습니다.", "AbortError");
+      throw new DOMException("작품 또는 공동 편집 권한이 변경됐어요.", "AbortError");
     };
     const sourceVectorIsCurrent = () => {
       const history = pagesHistoryRef.current;
@@ -528,7 +527,7 @@ export function bindStudioCuttoonStagePointersQueue(
       ]);
       if (!scopeIsCurrent()) abortForStaleScope();
       if (!sourceVectorIsCurrent()) {
-        throw new DOMException("원본 벡터 획이 게시 전에 변경되었습니다.", "AbortError");
+        throw new DOMException("원본 벡터 획이 게시 전에 변경됐어요.", "AbortError");
       }
       const captured = captureModule.captureStudioRasterStroke({
         stroke: input.plan.stroke,
@@ -562,7 +561,7 @@ export function bindStudioCuttoonStagePointersQueue(
         append: (log) => {
           if (!scopeIsCurrent()) abortForStaleScope();
           if (!sourceVectorIsCurrent()) {
-            throw new DOMException("원본 벡터 획이 게시 중 변경되었습니다.", "AbortError");
+            throw new DOMException("원본 벡터 획이 게시 중 변경됐어요.", "AbortError");
           }
           input.document.mergeRasterOperationLog(log);
         },

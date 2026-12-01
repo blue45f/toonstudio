@@ -40,7 +40,7 @@ export function StudioScrollRhythmPanel({
   if (!episode) {
     return (
       <section aria-label="스크롤 리듬" className="rounded-2xl border border-line bg-card/40 p-3">
-        <p className="text-xs text-fg-3">{r3c07StatusText("studio.panelStatus.r3c07.scrollRhythm.episodesEmpty", "표시할 회차가 없습니다.")}</p>
+        <p className="text-xs text-fg-3">{r3c07StatusText("studio.panelStatus.r3c07.scrollRhythm.episodesEmpty", "표시할 회차가 없어요.")}</p>
       </section>
     );
   }
@@ -50,9 +50,9 @@ export function StudioScrollRhythmPanel({
       <section aria-label="스크롤 리듬" className="rounded-2xl border border-line bg-card/40 p-3">
         <h3 className="text-xs font-bold text-fg">스크롤 리듬 · {episode.label}</h3>
         <p className="mt-1 text-[11px] leading-relaxed text-fg-3">
-          이 회차는 콘티 플래너 데이터가 없어 구간 지표를 만들지 않습니다.
+          이 회차는 콘티 플래너 데이터가 없어서 구간 지표를 만들지 않아요.
           {episode.source === "page-meta"
-            ? ` 페이지 메타 기준 약식 지표만 표시합니다 — 컷 ${episode.shotCount}개 · 총 길이 ${episode.totalHeightPx.toLocaleString()}px.`
+            ? ` 페이지 메타 기준 약식 지표만 보여 줘요. 컷 ${episode.shotCount}개, 총 길이 ${episode.totalHeightPx.toLocaleString()}px.`
             : ""}
         </p>
       </section>
@@ -77,14 +77,14 @@ export function StudioScrollRhythmPanel({
         </p>
       ) : (
         <p className="mt-1 text-[11px] text-fg-3">
-          지난 회차 평균은 플래너를 거친 회차가 2개 이상일 때 함께 표시됩니다.
+          지난 회차 평균은 플래너를 거친 회차가 2개 이상일 때 함께 보여 줘요.
         </p>
       )}
 
       <div
         className="mt-3 flex h-14 w-full items-stretch gap-[2px]"
         role="group"
-        aria-label="회차 스크롤 축소 띠 — 컷을 누르면 해당 컷으로 이동합니다"
+        aria-label="회차 스크롤 축소 띠. 컷을 누르면 해당 컷으로 이동해요"
       >
         {episode.shots.map((shot) => {
           const inEmptyRun = episode.emptyRuns.some(
@@ -97,7 +97,7 @@ export function StudioScrollRhythmPanel({
               disabled={!onSelectShot}
               onClick={() => onSelectShot?.(episode.episodeId, shot.beatId)}
               title={`${shot.order + 1}컷 · 대사 비율 ${percent(shot.dialogueRatio)} · 높이 ${shot.heightPx}px · 간격 ${shot.gapAfterPx}px`}
-              aria-label={`${shot.order + 1}컷으로 이동 — 대사 비율 ${percent(shot.dialogueRatio)}`}
+              aria-label={`${shot.order + 1}컷으로 이동, 대사 비율 ${percent(shot.dialogueRatio)}`}
               className={cn(
                 "relative min-w-[4px] overflow-hidden rounded-sm border bg-raised/60",
                 shot.emptyCut ? "border-dashed border-fg-3/60" : "border-line",
@@ -116,7 +116,7 @@ export function StudioScrollRhythmPanel({
         })}
       </div>
       <p className="mt-1.5 text-[10px] text-fg-3">
-        띠의 너비는 컷 높이+간격 비례, 채움 높이는 대사 비율 비례입니다. 점선 테두리는 대사가 없는 컷입니다.
+        띠의 너비는 컷 높이와 간격에, 채움 높이는 대사 비율에 비례해요. 점선 테두리는 대사가 없는 컷이에요.
       </p>
 
       {markedSegments.length > 0 || episode.emptyRuns.length > 0 ? (
@@ -158,7 +158,7 @@ export function StudioScrollRhythmPanel({
         </ul>
       ) : (
         <p className="mt-2 text-[11px] text-fg-3">
-          {r3c07StatusText("studio.panelStatus.r3c07.scrollRhythm.segmentsEmpty", "회차 평균보다 대사 비율이 두드러진 구간이나, 대사 없는 컷의 연속 구간이 없습니다.")}
+          {r3c07StatusText("studio.panelStatus.r3c07.scrollRhythm.segmentsEmpty", "회차 평균보다 대사 비율이 두드러진 구간이나, 대사 없는 컷의 연속 구간이 없어요.")}
         </p>
       )}
     </section>

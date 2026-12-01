@@ -374,7 +374,7 @@ export function StudioAiStoryboardDirectorSection({
               STUDIO_FOCUS_RING,
             )}
           >
-            1화 기·승·전·결 전체 대본 자동 설계
+            1화 기, 승, 전, 결 전체 대본 자동 설계
           </button>
         </div>
 
@@ -416,7 +416,7 @@ export function StudioAiStoryboardDirectorSection({
                   STUDIO_FOCUS_RING,
                 )}
               >
-                스토리라인·대사·스케치 콘티에 반영
+                스토리라인, 대사, 스케치 콘티에 반영
               </button>
             </div>
           ))}
@@ -566,7 +566,7 @@ export function StudioAiStoryboardDirectorSection({
           rows={4}
           value={scriptInput}
           onChange={(e) => onScriptInputChange(e.target.value)}
-          placeholder="한 줄이 한 컷이 됩니다. 장면을 줄바꿈으로 나눠 적어 주세요."
+          placeholder="한 줄이 한 컷이 돼요. 장면을 줄바꿈으로 나눠 적어 주세요."
           aria-invalid={!scriptReady}
           aria-describedby={scriptReady ? undefined : `${idPrefix}-script-error`}
           className={cn(TEXT_FIELD_CLASS, "resize-none font-mono")}
@@ -780,7 +780,7 @@ export function StudioAiStoryboardDirectorSection({
       ) : (
         <StudioAiSuiteInputNeeded
           icon={<Clapperboard size={20} aria-hidden />}
-          description="대본 한 줄이 한 컷이 됩니다. 문장을 적거나 간단한 스케치 의도를 선택하면 샷 사이즈·앵글·효과음을 배정해 드려요."
+          description="대본 한 줄이 한 컷이 돼요. 문장을 적거나 간단한 스케치 의도를 선택하면 샷 사이즈, 앵글, 효과음을 배정해 드려요."
         />
       )}
     </div>

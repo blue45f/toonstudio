@@ -52,7 +52,7 @@ describe("shared advanced color workspace", () => {
     const button = screen.getByRole("button", { name: label }); fireEvent.click(button);
     expect(button.textContent).toBe(label);
     const status = await screen.findByRole("status", { name: "색상 작업 결과" });
-    expect(status.textContent).toContain("저장하지 못했습니다");
+    expect(status.textContent).toContain("저장하지 못했어요");
     expect(status.className).toContain("text-warn");
     expect(save).toHaveBeenCalledOnce();
   });

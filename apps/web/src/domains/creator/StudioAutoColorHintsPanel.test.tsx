@@ -38,9 +38,9 @@ describe("StudioAutoColorHintsPanel presentation", () => {
       ),
     ).toBe("true");
     expect(screen.getByRole("heading", { name: "자동 채색 힌트" })).toBeTruthy();
-    expect(screen.getByText(/확인 후에만 고급 채우기 배치로 적용/)).toBeTruthy();
+    expect(screen.getByText(/확인한 다음에만 고급 채우기로 한꺼번에 적용/)).toBeTruthy();
     expect(
-      screen.getByRole("status", { name: "계획 전용 — 픽셀 자동 적용 없음" }),
+      screen.getByRole("status", { name: "계획만 세우고 픽셀에는 자동으로 적용하지 않아요" }),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "힌트 계획 실행" })).toBeTruthy();
     expect(screen.getByText("스크리블 시드 색")).toBeTruthy();
@@ -72,7 +72,7 @@ describe("StudioAutoColorHintsPanel presentation", () => {
     expect(screen.getByText("권장 시드").parentElement?.textContent).toContain(
       String(summary.recommendationCount),
     );
-    expect(screen.getByText(/데모 선화로 계산했습니다/)).toBeTruthy();
+    expect(screen.getByText(/데모 선화로 계산했어요/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "계획 복사" })).toBeTruthy();
   });
 
@@ -91,7 +91,7 @@ describe("StudioAutoColorHintsPanel presentation", () => {
     await waitFor(() => {
       expect(screen.getByText(/힌트 계획 준비됨/)).toBeTruthy();
     });
-    expect(screen.queryByText(/데모 선화로 계산했습니다/)).toBeNull();
+    expect(screen.queryByText(/데모 선화로 계산했어요/)).toBeNull();
     expect(screen.getByRole("button", { name: "계획 복사" })).toBeTruthy();
   });
 

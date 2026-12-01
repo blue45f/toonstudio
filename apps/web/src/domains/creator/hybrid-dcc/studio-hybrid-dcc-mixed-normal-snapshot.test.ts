@@ -104,7 +104,7 @@ describe("혼합 음영의 원본·캐시 표시 경계", () => {
     expect(snapshot.assets[0]?.cornerNormals).toEqual(sourceNormals);
     expect(snapshot.assets[0]?.mesh).toBe(record.mesh);
     expect(snapshot.assets[0]?.renderHash).toBe(record.meshHash);
-    expect(snapshot.warnings).toEqual([{ assetId: "mixed", message: "화면용 캐시에 공통 표면 속성이 없어 원본 편집 메시로 표시합니다." }]);
+    expect(snapshot.warnings).toEqual([{ assetId: "mixed", message: "화면용 캐시에 공통 표면 속성이 없어 원본 편집 메시로 표시해요." }]);
     expect(legacyWorkspace.bridge).toBe(workspace.bridge);
     expect(legacyWorkspace.session.state.stateHash).toBe(workspace.session.state.stateHash);
     expect(legacyWorkspace.session.state.geometry.records.mixed).toBe(legacyRecord);

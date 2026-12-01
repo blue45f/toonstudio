@@ -12,6 +12,7 @@ import { AdminWorkspaceModule } from "./modules/admin-workspace/admin-workspace.
 import { AuthModule } from "./modules/auth/auth.module";
 import { BusinessInquiryModule } from "./modules/business-inquiry/business-inquiry.module";
 import { BusinessPlanModule } from "./modules/business-plan/business-plan.module";
+import { FinalSubmissionModule } from "./modules/final-submission/final-submission.module";
 import { CustomerSupportModule } from "./modules/customer-support/customer-support.module";
 import { StudioVirtualSpaceDecorationModule } from "./modules/studio-virtual-space-decoration/studio-virtual-space-decoration.module";
 import { StudioProjectLibraryModule } from "./modules/studio-project-library/studio-project-library.module";
@@ -29,6 +30,8 @@ import { CreatorResourcesModule } from "./modules/creator-resources/creator-reso
 import { FeedbackModule } from "./modules/feedback/feedback.module";
 import { FortuneModule } from "./modules/fortune/fortune.module";
 import { HealthModule } from "./modules/health/health.module";
+import { StudioChunkedUploadModule } from "./modules/studio-chunked-upload/studio-chunked-upload.module";
+import { StudioTeamTrashModule } from "./modules/studio-team-trash/studio-team-trash.module";
 import { IntegrationPlatformModule } from "./modules/integration-platform/integration-platform.module";
 import { IpGovernanceModule } from "./modules/ip-governance/ip-governance.module";
 import { LegalModule } from "./modules/legal/legal.module";
@@ -84,6 +87,7 @@ const studioRealtimeTicketModule =
     FeedbackModule,
     BusinessInquiryModule,
     BusinessPlanModule,
+    FinalSubmissionModule,
     CustomerSupportModule,
     StudioVirtualSpaceDecorationModule,
     StudioProjectLibraryModule,
@@ -101,6 +105,8 @@ const studioRealtimeTicketModule =
       ? [studioRealtimeTicketModule]
       : []),
     HealthModule,
+    StudioChunkedUploadModule,
+    StudioTeamTrashModule,
     IntegrationPlatformModule,
     IpGovernanceModule,
     LegalModule,

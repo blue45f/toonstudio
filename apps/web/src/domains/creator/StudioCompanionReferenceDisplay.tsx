@@ -274,19 +274,19 @@ function resolveDisplayState(
 function stateCopy(state: ReferenceDisplayState): { title: string; detail: string } {
   switch (state) {
     case "disconnected":
-      return { title: frozenStatus5Text("studio.frozenStatus5.refState.disconnectedTitle", "기본 스튜디오 연결이 끊겼습니다"), detail: frozenStatus5Text("studio.frozenStatus5.refState.disconnectedDetail", "편집 탭을 다시 열거나 이 창을 새로 연결해 주세요.") };
+      return { title: frozenStatus5Text("studio.frozenStatus5.refState.disconnectedTitle", "기본 스튜디오 연결이 끊겼어요"), detail: frozenStatus5Text("studio.frozenStatus5.refState.disconnectedDetail", "편집 탭을 다시 열거나 이 창을 새로 연결해 주세요.") };
     case "reconnecting":
-      return { title: frozenStatus5Text("studio.frozenStatus5.refState.reconnectingTitle", "기본 스튜디오에 다시 연결하는 중"), detail: frozenStatus5Text("studio.frozenStatus5.refState.reconnectingDetail", "마지막 합성본은 유지하고 새 입력은 잠시 막았습니다.") };
+      return { title: frozenStatus5Text("studio.frozenStatus5.refState.reconnectingTitle", "기본 스튜디오에 다시 연결하는 중"), detail: frozenStatus5Text("studio.frozenStatus5.refState.reconnectingDetail", "마지막 합성본은 유지하고 새 입력은 잠시 막았어요.") };
     case "empty":
-      return { title: frozenStatus5Text("studio.frozenStatus5.refState.emptyTitle", "레퍼런스가 아직 없습니다"), detail: frozenStatus5Text("studio.frozenStatus5.refState.emptyDetail", "기본 스튜디오의 레퍼런스 캔버스에 이미지를 추가하면 여기에 표시됩니다.") };
+      return { title: frozenStatus5Text("studio.frozenStatus5.refState.emptyTitle", "레퍼런스가 아직 없어요"), detail: frozenStatus5Text("studio.frozenStatus5.refState.emptyDetail", "기본 스튜디오의 레퍼런스 캔버스에 이미지를 추가하면 여기에 표시돼요.") };
     case "unavailable":
-      return { title: frozenStatus5Text("studio.frozenStatus5.refState.unavailableTitle", "표시할 수 있는 레퍼런스가 없습니다"), detail: frozenStatus5Text("studio.frozenStatus5.refState.unavailableDetail", "불러오지 못한 항목을 기본 스튜디오에서 확인해 주세요.") };
+      return { title: frozenStatus5Text("studio.frozenStatus5.refState.unavailableTitle", "표시할 수 있는 레퍼런스가 없어요"), detail: frozenStatus5Text("studio.frozenStatus5.refState.unavailableDetail", "불러오지 못한 항목을 기본 스튜디오에서 확인해 주세요.") };
     case "partial":
-      return { title: frozenStatus5Text("studio.frozenStatus5.refState.partialTitle", "일부 레퍼런스만 표시 중"), detail: frozenStatus5Text("studio.frozenStatus5.refState.partialDetail", "사용 가능한 항목으로 합성본을 만들었습니다.") };
+      return { title: frozenStatus5Text("studio.frozenStatus5.refState.partialTitle", "일부 레퍼런스만 표시 중"), detail: frozenStatus5Text("studio.frozenStatus5.refState.partialDetail", "사용 가능한 항목으로 합성본을 만들었어요.") };
     case "loading":
-      return { title: frozenStatus5Text("studio.frozenStatus5.refState.loadingTitle", "레퍼런스 미리보기를 준비하고 있어요"), detail: frozenStatus5Text("studio.frozenStatus5.refState.loadingDetail", "편집을 막지 않도록 안전한 합성본을 만드는 중입니다.") };
+      return { title: frozenStatus5Text("studio.frozenStatus5.refState.loadingTitle", "레퍼런스 미리보기를 준비하고 있어요"), detail: frozenStatus5Text("studio.frozenStatus5.refState.loadingDetail", "편집을 막지 않도록 안전한 합성본을 만드는 중이에요.") };
     case "ready":
-      return { title: frozenStatus5Text("studio.frozenStatus5.refState.readyTitle", "레퍼런스 캔버스가 최신 상태입니다"), detail: frozenStatus5Text("studio.frozenStatus5.refState.readyDetail", "스포이드로 합성본의 색을 기본 스튜디오에 보낼 수 있습니다.") };
+      return { title: frozenStatus5Text("studio.frozenStatus5.refState.readyTitle", "레퍼런스 캔버스가 최신 상태예요"), detail: frozenStatus5Text("studio.frozenStatus5.refState.readyDetail", "스포이드로 합성본의 색을 기본 스튜디오에 보낼 수 있어요.") };
   }
 }
 
@@ -345,7 +345,7 @@ export function StudioCompanionReferenceDisplay({
   const [pan, setPan] = useState<Pan>({ x: 0, y: 0 });
   const [pickerActive, setPickerActive] = useState(false);
   const [spaceHeld, setSpaceHeld] = useState(false);
-  const [feedback, setFeedback] = useState("분리 레퍼런스 캔버스가 열렸습니다.");
+  const [feedback, setFeedback] = useState("분리 레퍼런스 캔버스가 열렸어요.");
   const sendDemandControl = useEffectEvent(onControl);
   const zoomRef = useRef(zoom);
   const panRef = useRef(pan);
@@ -505,7 +505,7 @@ export function StudioCompanionReferenceDisplay({
     setZoom(1);
     setZoomLabel("맞춤");
     setPan({ x: 0, y: 0 });
-    setFeedback("새 레퍼런스 캔버스를 맞춤 보기로 열었습니다.");
+    setFeedback("새 레퍼런스 캔버스를 화면에 맞춰 열었어요.");
   }, [projection?.generation]);
 
   useEffect(() => {
@@ -592,7 +592,7 @@ export function StudioCompanionReferenceDisplay({
     const percent = pendingWheelFeedbackPercentRef.current;
     pendingWheelFeedbackPercentRef.current = null;
     if (percent === null) return;
-    setFeedback(`확대율 ${percent}% · 포인터 위치를 유지했습니다.`);
+    setFeedback(`확대율 ${percent}% · 포인터 위치는 그대로예요.`);
   }
 
   function cancelPendingWheelFeedback(announce: boolean) {
@@ -721,7 +721,7 @@ export function StudioCompanionReferenceDisplay({
     setZoom(1);
     setZoomLabel("맞춤");
     setPan({ x: 0, y: 0 });
-    setFeedback("레퍼런스를 화면에 맞췄습니다.");
+    setFeedback("레퍼런스를 화면에 맞췄어요.");
   }
 
   function setActualSize() {
@@ -746,8 +746,8 @@ export function StudioCompanionReferenceDisplay({
     setZoomLabel(`${percent}%`);
     setPan({ x: 0, y: 0 });
     setFeedback(percent === 100
-      ? "레퍼런스를 원본 100% 크기로 표시합니다."
-      : `창 크기 제한으로 원본을 ${percent}%로 표시합니다.`);
+      ? "레퍼런스를 원본 100% 크기로 보여 줘요."
+      : `창 크기 때문에 원본을 ${percent}%로 보여 줘요.`);
   }
 
   function adjustZoom(direction: 1 | -1) {
@@ -787,14 +787,14 @@ export function StudioCompanionReferenceDisplay({
       referenceRevision: projection.referenceRevision,
       sequence,
     });
-    setFeedback(`색상 위치 ${Math.round(point.x * 100)}%, ${Math.round(point.y * 100)}%를 보냈습니다.`);
+    setFeedback(`색상 위치 ${Math.round(point.x * 100)}%, ${Math.round(point.y * 100)}%를 보냈어요.`);
   }
 
   function togglePicker() {
     if (!pickerReady) return;
     const next = !pickerActive;
     setPickerActive(next);
-    setFeedback(next ? "스포이드가 켜졌습니다." : "스포이드가 꺼졌습니다.");
+    setFeedback(next ? "스포이드를 켰어요." : "스포이드를 껐어요.");
     viewportRef.current?.focus();
   }
 
@@ -885,7 +885,7 @@ export function StudioCompanionReferenceDisplay({
     };
     touchGestureWasPinchRef.current = true;
     suppressClickRef.current = true;
-    setFeedback("두 손가락으로 확대하고 이동할 수 있습니다.");
+    setFeedback("두 손가락으로 확대하고 옮길 수 있어요.");
     return true;
   }
 
@@ -946,7 +946,7 @@ export function StudioCompanionReferenceDisplay({
       if (!pickerActive || pointers.size > 0) event.preventDefault();
       if (!pointers.has(event.pointerId) && pointers.size >= 2) {
         suppressClickRef.current = true;
-        setFeedback("핀치 확대는 두 손가락까지만 사용할 수 있습니다.");
+        setFeedback("핀치 확대는 두 손가락까지만 쓸 수 있어요.");
         return;
       }
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
@@ -957,7 +957,7 @@ export function StudioCompanionReferenceDisplay({
         cancelPendingPan(true);
         panSessionRef.current = null;
         if (!beginPinch(event.currentTarget)) {
-          setFeedback("두 손가락 간격을 벌리면 핀치 확대가 시작됩니다.");
+          setFeedback("두 손가락 사이를 벌리면 핀치 확대가 시작돼요.");
         }
         return;
       }
@@ -1038,7 +1038,7 @@ export function StudioCompanionReferenceDisplay({
       panSessionRef.current = null;
       cancelPendingPan(reason === "up");
       if (reason === "up" && panSession.moved && !wasPinch) {
-        setFeedback("레퍼런스 위치를 옮겼습니다.");
+        setFeedback("레퍼런스 위치를 옮겼어요.");
       }
     }
     if (reason !== "lost") releasePointer(event.currentTarget, event.pointerId);
@@ -1056,7 +1056,7 @@ export function StudioCompanionReferenceDisplay({
       suppressClickRef.current = true;
     } else if (remaining.length === 0) {
       if (wasPinch && reason === "up") {
-        setFeedback("핀치 확대를 마쳤습니다. 한 손가락 이동으로 자연스럽게 이어집니다.");
+        setFeedback("핀치 확대를 마쳤어요. 한 손가락으로 끌면 그대로 이어서 옮길 수 있어요.");
       }
       touchGestureWasPinchRef.current = false;
       if (suppressClickRef.current) {
@@ -1074,7 +1074,7 @@ export function StudioCompanionReferenceDisplay({
     if (!session || session.pointerId !== event.pointerId) return;
     panSessionRef.current = null;
     cancelPendingPan(true);
-    if (session.moved) setFeedback("레퍼런스 위치를 옮겼습니다.");
+    if (session.moved) setFeedback("레퍼런스 위치를 옮겼어요.");
     if (session.suppressPrimaryClick) {
       globalThis.setTimeout(() => {
         suppressClickRef.current = false;
@@ -1105,7 +1105,7 @@ export function StudioCompanionReferenceDisplay({
       if (!spaceHeldRef.current) {
         spaceHeldRef.current = true;
         setSpaceHeld(true);
-        setFeedback("드래그하여 레퍼런스를 이동할 수 있습니다.");
+        setFeedback("드래그해서 레퍼런스를 옮길 수 있어요.");
       }
       return;
     }
@@ -1129,7 +1129,7 @@ export function StudioCompanionReferenceDisplay({
       cancelPendingWheelZoom(false);
       suppressClickRef.current = false;
       setPickerActive(false);
-      setFeedback("스포이드와 이동 조작을 취소했습니다.");
+      setFeedback("스포이드와 이동 조작을 취소했어요.");
     } else if (event.key === "Enter" && pickerActive && pickerReady) {
       event.preventDefault();
       emitPick({ x: 0.5, y: 0.5 });

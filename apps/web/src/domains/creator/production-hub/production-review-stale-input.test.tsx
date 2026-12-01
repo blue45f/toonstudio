@@ -72,7 +72,7 @@ describe("현재 선행 입력과 다른 제출본의 검수 계획", () => {
     const execute = vi.fn(async () => undefined);
     render(<ProductionReviewWorkspace aggregate={{ ...f.aggregate, reviewDecisions: [f.decision] }}
       targetTaskId={f.task.id} roleLens="art" canEdit execute={execute} />);
-    expect(screen.getByText(/선행 입력이 바뀌었습니다/)).toBeTruthy();
+    expect(screen.getByText(/선행 입력이 바뀌었어요/)).toBeTruthy();
     expect(screen.queryByText("검수 통과")).toBeNull();
     expect(screen.getByRole("button", { name: "제출본 승인 확정" }).hasAttribute("disabled")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "승인" }));

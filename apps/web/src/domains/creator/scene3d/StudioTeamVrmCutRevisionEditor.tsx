@@ -46,14 +46,14 @@ export function StudioTeamVrmCutRevisionEditor({scope, loaded, editor, authority
         && authority.currentTarget?.definition.pageId === scope.pageId && authority.purposeContext().grantIds.length > 0;
     }
     if (receipt.sceneSha256 !== loaded.sceneSha256 || meta.workId !== scope.workId || !canEdit)
-      throw new CutEditDenied("현재 이 작품의 캐릭터를 편집할 권한이 없습니다. 원고에서 팀 권한을 확인해 주세요.");
+      throw new CutEditDenied("현재 이 작품의 캐릭터를 편집할 권한이 없어요. 원고에서 팀 권한을 확인해 주세요.");
     return controller.signal;
   }
   function report(cause: unknown) {
     if (cause instanceof Error && cause.name === "AbortError") return;
     if (cause instanceof TeamVrmCutAccessError || isStudioSharedDocumentAccessError(cause)) { onLostAccess(cause.message); return; }
     if (cause instanceof CutEditDenied) cancel();
-    setError(cause instanceof Error ? cause.message : "작품을 확인하지 못했습니다. 다시 시도해 주세요.");
+    setError(cause instanceof Error ? cause.message : "작품을 확인하지 못했어요. 다시 시도해 주세요.");
   }
   async function open(host: StudioScene3dCutBg3dEditorHost, actorId: string) {
     setError("");
@@ -81,7 +81,7 @@ export function StudioTeamVrmCutRevisionEditor({scope, loaded, editor, authority
       const source = host.readSource(stage.pinnedVersionedCut.source);
       const next = reviseTeamVrmCutPaint(stage, source, edit.hash, edit.actorId, {...edit.actor, surfacePaint:paint});
       const cast = next.pinnedVersionedCut?.source.linkedVrm;
-      if (!cast || !current()) throw new Error("확인하는 동안 채색이 바뀌었습니다. 획을 마치고 다시 적용해 주세요.");
+      if (!cast || !current()) throw new Error("확인하는 동안 채색이 바뀌었어요. 획을 마치고 다시 적용해 주세요.");
       teamCutAssetPlan(cast);
       signal.throwIfAborted();
       const { primitives, customModels } = edit.host;
@@ -98,7 +98,7 @@ export function StudioTeamVrmCutRevisionEditor({scope, loaded, editor, authority
   }
   return <TeamVrmCutPaintAction.Provider value={open}>
     {cloneElement(editor, { initialScene: loaded.scene, cutWorkResources: resources })}
-    {editor.props.open !== false && edit && <Suspense fallback={<p role="status" className="fixed bottom-5 left-5 z-[85] bg-panel p-3">캐릭터 포저를 여는 중입니다.</p>}>
+    {editor.props.open !== false && edit && <Suspense fallback={<p role="status" className="fixed bottom-5 left-5 z-[85] bg-panel p-3">캐릭터 포저를 여는 중이에요.</p>}>
       <Poser open onClose={cancel} initialScene={edit.actor} cutPaintSession={edit.session} onApplyCutPaint={apply} onInsert={() => false} />
     </Suspense>}
     {error && <div role="alert" className="fixed inset-x-3 bottom-4 z-[90] mx-auto flex max-w-lg items-center gap-3 rounded-lg border border-line bg-panel p-3 text-fg">

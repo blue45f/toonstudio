@@ -245,7 +245,7 @@ export interface StudioLiveGesturePreviewPayload {
 }
 
 export class StudioLiveGesturePreviewError extends Error {
-  constructor(message = "유효하지 않은 실시간 제스처 미리보기입니다.") {
+  constructor(message = "유효하지 않은 실시간 제스처 미리보기예요.") {
     super(message);
     this.name = "StudioLiveGesturePreviewError";
   }

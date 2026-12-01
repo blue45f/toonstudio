@@ -62,7 +62,7 @@ async function openActualOverview(actorId: string | null) {
   await act(async () => { details.open = true; fireEvent(details, new Event("toggle")); });
   // 상세 열림을 publication한 뒤 등록된 lazy import와 그 반영을 기다린다.
   await act(async () => { await vi.dynamicImportSettled(); });
-  await screen.findByRole("heading", { name: "프로젝트 상태 한눈에" });
+  await screen.findByRole("heading", { name: "프로젝트 상태 요약" });
   await screen.findByRole("heading", { name: "실제 원고 revision 연결" });
   return { aggregate, execute };
 }

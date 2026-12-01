@@ -13,7 +13,7 @@
   "studio.shortcuts.row.drawing.opacity": "불투명도 ±5%",
   "studio.shortcuts.row.drawing.recentBrushSlots": "최근 브러시 슬롯 호출",
   "studio.shortcuts.row.drawing.saveBrushSlot": "현재 브러시를 슬롯에 저장",
-  "studio.shortcuts.row.drawing.straighten": "자유선 → 0°/45°/90° 직선",
+  "studio.shortcuts.row.drawing.straighten": "자유선을 0°/45°/90° 직선으로",
   "studio.shortcuts.row.drawing.swapColors": "주 색 ↔ 보조 색 교체",
   "studio.shortcuts.row.edit.text": "선택 대사 편집 · 최근 레터링 삽입",
   "studio.shortcuts.row.edit.confirmBubble": "대사 입력 확정 · 일괄 말풍선 생성",
@@ -46,6 +46,6 @@
   "studio.shortcuts.keys.shiftArrowKeys": "⇧ + 방향키",
   "studio.shortcuts.keys.commandWheel": "⌘ + 휠",
   "studio.shortcuts.keys.spaceDrag": "Space + 드래그",
-  "studio.shortcuts.notice": "Windows·Linux에서는 ⌘ 대신 Ctrl, ⌥ 대신 Alt를 사용하세요. 입력창·대화상자·검토 또는 협업 잠금 중에는 드로잉 단축키가 비활성화돼요.",
+  "studio.shortcuts.notice": "Windows와 Linux에서는 ⌘ 대신 Ctrl, ⌥ 대신 Alt를 쓰세요. 입력창이나 대화상자를 쓰는 중이거나 검토·협업 잠금 중에는 드로잉 단축키가 꺼져요.",
   "studio.shortcuts.close": "단축키 도움말 닫기"
 }

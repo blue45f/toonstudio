@@ -400,7 +400,7 @@ describe.skipIf(!url || !browserOrigin)("실제 Canvas와 제한 PostgreSQL runt
       await worker.screenshot({ path: artifactDir + "/worker-selected.png" });
       const stage = worker.locator("[data-studio-post-processing-scope] .konvajs-content:visible").first();
       await stage.waitFor({ state: "visible", timeout: 180_000 });
-      expect(await worker.getByText("올바르지 않은 ToonStudio 프로젝트 파일입니다.", { exact: true }).count()).toBe(0);
+      expect(await worker.getByText("올바르지 않은 ToonStudio 프로젝트 파일이에요.", { exact: true }).count()).toBe(0);
       await worker.getByText("맞춤", { exact: true }).click();
       await worker.getByRole("button", { name: "이 범위에서 그리기", exact: true }).click();
       const before = await counters(), beforeWorker = await shared(f.workId);

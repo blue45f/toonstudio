@@ -13,7 +13,7 @@ export function MarketViewToggle({ value, onChange }: {
 }) {
   const bt = useBilingual("MarketViewToggle");
   return (
-    <div role="group" aria-label={bt("에셋 표시 방식", "Asset view")} className="market-view-toggle">
+    <div role="group" aria-label={bt("소재 표시 방식", "Asset view")} className="market-view-toggle">
       {(["grid", "list"] as const).map((layout) => {
         const Icon = layout === "grid" ? LayoutGrid : List;
         const label = layout === "grid" ? bt("카드 보기", "Grid view") : bt("목록 보기", "List view");

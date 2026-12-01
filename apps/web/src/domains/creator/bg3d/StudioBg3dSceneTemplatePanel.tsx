@@ -157,7 +157,7 @@ export function StudioBg3dSceneTemplatePanel({
   return (
     <div>
       <p className="mb-2.5 text-[0.68rem] leading-relaxed text-fg-3">
-        건물·나무·소품 여러 개가 이미 자연스럽게 배치된 완성형 공간을 한 번에 추가합니다. 추가한 뒤에도 각 부품을 따로 선택해 다듬을 수 있어요.
+        건물, 나무, 소품 여러 개가 이미 자연스럽게 배치된 완성형 공간을 한 번에 추가해요. 추가한 뒤에도 각 부품을 따로 선택해 다듬을 수 있어요.
       </p>
 
       <div className="mb-2.5 flex flex-wrap gap-1.5">
@@ -262,7 +262,7 @@ export function StudioBg3dSceneTemplatePanel({
                 type="button"
                 className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-[0.66rem] font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9"
                 disabled={organizationDisabled || !allResetAvailable}
-                title={!allResetAvailable ? t("studio.bg3dPanelStatus.sceneTemplate.resetAllUnavailable", "원본을 찾을 수 없거나 잠긴 템플릿이 있습니다.") : undefined}
+                title={!allResetAvailable ? t("studio.bg3dPanelStatus.sceneTemplate.resetAllUnavailable", "원본을 찾을 수 없거나 잠긴 템플릿이 있어요.") : undefined}
                 onClick={() => { setPendingDelete(null); onResetAllTemplateInstances(); }}
               >
                 <RotateCcw size={13} aria-hidden />
@@ -308,8 +308,8 @@ export function StudioBg3dSceneTemplatePanel({
                 const resetUnavailableReason = instance.lockedNodeCount > 0
                   ? `잠긴 객체 ${instance.lockedNodeCount}개의 잠금을 먼저 해제해 주세요.`
                   : !instance.sourceAvailable
-                    ? t("studio.bg3dPanelStatus.sceneTemplate.resetSourceMissing", "템플릿 원본을 찾을 수 없어 원래 배치로 초기화할 수 없습니다.")
-                    : t("studio.bg3dPanelStatus.sceneTemplate.resetStructureCorrupt", "템플릿 묶음 구조가 손상되어 원래 배치로 초기화할 수 없습니다.");
+                    ? t("studio.bg3dPanelStatus.sceneTemplate.resetSourceMissing", "템플릿 원본을 찾을 수 없어 원래 배치로 초기화할 수 없어요.")
+                    : t("studio.bg3dPanelStatus.sceneTemplate.resetStructureCorrupt", "템플릿 묶음 구조가 손상되어 원래 배치로 초기화할 수 없어요.");
                 return (
                   <article
                     key={instance.id}
@@ -388,7 +388,7 @@ export function StudioBg3dSceneTemplatePanel({
           </>
         ) : (
           <p className="rounded-lg border border-dashed border-line bg-card/40 px-3 py-3 text-center text-[0.66rem] leading-relaxed text-fg-3">
-            {t("studio.bg3dPanelStatus.sceneTemplate.trackedEmpty", "추적 가능한 템플릿 배치가 없습니다. 새 씬 템플릿이나 내 템플릿을 추가하면 이곳에서 한 묶음으로 정리할 수 있어요.")}
+            {t("studio.bg3dPanelStatus.sceneTemplate.trackedEmpty", "추적 가능한 템플릿 배치가 없어요. 새 씬 템플릿이나 내 템플릿을 추가하면 이곳에서 한 묶음으로 정리할 수 있어요.")}
           </p>
         )}
       </section>

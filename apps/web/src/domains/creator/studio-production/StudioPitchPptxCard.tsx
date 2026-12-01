@@ -51,9 +51,9 @@ export function StudioPitchPptxCard({
       anchor.click();
       anchor.remove();
       globalThis.setTimeout(() => URL.revokeObjectURL(url), 0);
-      onNotice("편집 가능한 PowerPoint(.pptx)를 저장했습니다.");
+      onNotice("편집 가능한 PowerPoint(.pptx)를 저장했어요.");
     } catch (cause) {
-      onNotice(cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.production.pitchPptx.createFailed", "PPTX를 만들지 못했습니다."));
+      onNotice(cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.production.pitchPptx.createFailed", "PPTX를 만들지 못했어요."));
     }
   };
 
@@ -63,7 +63,7 @@ export function StudioPitchPptxCard({
         <div>
           <h2 className="text-sm font-bold text-fg">PowerPoint 편집본</h2>
           <p className="mt-1 max-w-3xl text-xs leading-relaxed text-fg-2">
-            제목과 본문을 PowerPoint의 편집 가능한 텍스트 상자로 내보냅니다. 글꼴은 수신 환경에서 대체될 수 있으며 복잡한 원고 그래픽은 이 모드에 자동 포함되지 않습니다.
+            제목과 본문을 PowerPoint의 편집 가능한 텍스트 상자로 내보내요. 글꼴은 수신 환경에서 대체될 수 있으며 복잡한 원고 그래픽은 이 모드에 자동 포함되지 않아요.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -93,7 +93,7 @@ export function StudioPitchPptxCard({
                     const value = normalizedPitchTitle(event.currentTarget.value);
                     if (value === null) {
                       event.currentTarget.value = slide.title;
-                      onNotice(r3c04StatusText("studio.r3c04Status.production.pitchPptx.titleEmpty", "슬라이드 제목은 비워 둘 수 없습니다."));
+                      onNotice(r3c04StatusText("studio.r3c04Status.production.pitchPptx.titleEmpty", "슬라이드 제목은 비워 둘 수 없어요."));
                       return;
                     }
                     event.currentTarget.value = value;

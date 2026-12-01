@@ -168,27 +168,27 @@ export function inspectCharacterCanonicalPartAvailability(
   if (!part.quality.accepted || part.quality.minimumScore < QUALITY_PARITY_FLOOR) {
     return Object.freeze({
       status: "unavailable",
-      reason: `품질 승인 점수가 ${QUALITY_PARITY_FLOOR}점 기준을 충족하지 않습니다.`,
+      reason: `품질 승인 점수가 ${QUALITY_PARITY_FLOOR}점 기준을 충족하지 않아요.`,
     });
   }
   if (!part.provenance.commercialUse || !part.provenance.redistribution || !part.provenance.derivativeUse) {
     return Object.freeze({
       status: "unavailable",
-      reason: "상업 사용·재배포·파생 저작 권리가 모두 확인된 파츠만 사용할 수 있습니다.",
+      reason: "상업 사용·재배포·파생 저작 권리가 모두 확인된 파츠만 사용할 수 있어요.",
     });
   }
   const topology = part.binding.requiredTopologyFamilies;
   if (topology && topology.length > 0 && !topology.includes(manifest.identity.topologyFamily)) {
     return Object.freeze({
       status: "unavailable",
-      reason: `현재 토폴로지 ${manifest.identity.topologyFamily}와 호환되지 않습니다.`,
+      reason: `현재 토폴로지 ${manifest.identity.topologyFamily}와 호환되지 않아요.`,
     });
   }
   const rigs = part.binding.requiredRigRevisions;
   if (rigs && rigs.length > 0 && !rigs.includes(manifest.identity.rigRevision)) {
     return Object.freeze({
       status: "unavailable",
-      reason: `현재 리그 ${manifest.identity.rigRevision}용으로 승인되지 않은 파츠입니다.`,
+      reason: `현재 리그 ${manifest.identity.rigRevision}용으로 승인되지 않은 파츠예요.`,
     });
   }
   if (part.binding.targetSocket) {
@@ -196,7 +196,7 @@ export function inspectCharacterCanonicalPartAvailability(
     if (!socket) {
       return Object.freeze({
         status: "unavailable",
-        reason: `필요한 부착 소켓 ${part.binding.targetSocket}이 현재 모델에 없습니다.`,
+        reason: `필요한 부착 소켓 ${part.binding.targetSocket}이 현재 모델에 없어요.`,
       });
     }
   }

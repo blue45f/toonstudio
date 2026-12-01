@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -15,14 +17,21 @@ import {
   type StudioDrawingErgonomicsSession,
   type StudioDrawingErgonomicsSymmetryType,
 } from "./StudioDrawingQuickErgonomicsBar";
+import { mapPressurePresetToFoleyCurve } from "./studio-drawing-ergonomics-presets";
+import {
+  getStudioPressureCurvePreset,
+  setStudioPressureCurvePreset,
+} from "./studio-live-stroke-foley-bridge";
 
 beforeEach(() => {
   useI18n.setState({ lang: "ko" });
+  setStudioPressureCurvePreset("standard");
 });
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  setStudioPressureCurvePreset("standard");
   useI18n.setState({ lang: "ko" });
 });
 
@@ -344,13 +353,18 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
     render(<StudioDrawingQuickErgonomicsBar session={session} />);
 
     const linearBtn = screen.getByRole("button", { name: "필압 표준" });
+    expect(document.querySelectorAll("[data-studio-pressure-curve]")).toHaveLength(1);
     expect(linearBtn.getAttribute("aria-pressed")).toBe("false");
     expect(linearBtn.getAttribute("data-studio-pressure-preset")).toBe("linear");
+    expect(linearBtn.getAttribute("data-studio-pressure-curve")).toBe("standard");
+    expect(getStudioPressureCurvePreset()).toBe("standard");
     fireEvent.click(linearBtn);
 
     const softBtn = screen.getByRole("button", { name: "필압 부드러움" });
     expect(softBtn.getAttribute("aria-pressed")).toBe("true");
     expect(softBtn.getAttribute("data-studio-pressure-preset")).toBe("soft-ink");
+    expect(softBtn.getAttribute("data-studio-pressure-curve")).toBe("soft");
+    expect(getStudioPressureCurvePreset()).toBe("soft");
     expect(onChangePressureCurvePreset).toHaveBeenLastCalledWith("soft-ink", {
       x1: 0.15,
       y1: 0.45,
@@ -361,15 +375,24 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
 
     const firmBtn = screen.getByRole("button", { name: "필압 단단한 G펜" });
     expect(firmBtn.getAttribute("data-studio-pressure-preset")).toBe("firm-gpen");
+    expect(firmBtn.getAttribute("data-studio-pressure-curve")).toBe("firm");
+    expect(getStudioPressureCurvePreset()).toBe("firm");
     fireEvent.click(firmBtn);
 
     const expressiveBtn = screen.getByRole("button", { name: "필압 강약 강조" });
     expect(expressiveBtn.getAttribute("data-studio-pressure-preset")).toBe("expressive-brush");
+    expect(expressiveBtn.getAttribute("data-studio-pressure-curve")).toBe("firm");
+    expect(getStudioPressureCurvePreset()).toBe("firm");
     fireEvent.click(expressiveBtn);
 
     expect(screen.getByRole("button", { name: "필압 표준" }).getAttribute("aria-pressed")).toBe(
       "false",
     );
+    expect(getStudioPressureCurvePreset()).toBe("standard");
+    expect(mapPressurePresetToFoleyCurve("linear")).toBe("standard");
+    expect(mapPressurePresetToFoleyCurve("soft")).toBe("soft");
+    expect(mapPressurePresetToFoleyCurve("hard")).toBe("firm");
+    expect(mapPressurePresetToFoleyCurve("s-curve")).toBe("firm");
 
     const quickShapeBtn = screen.getByRole("button", { name: "도형 스냅" });
     expect(quickShapeBtn.getAttribute("aria-pressed")).toBe("true");
@@ -395,5 +418,37 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
       expect(descId).toBeTruthy();
       expect(document.getElementById(descId!)?.textContent?.trim()).toBeTruthy();
     }
+  });
+
+  it("퀵 바 전역 줄바꿈 억제(data-own-control-size·단일 행 브러시명)와 우상단 HUD 비겹침 CSS 계약을 유지한다", () => {
+    const session = createErgonomicsSession({
+      activeCatalogBrush: { id: "smooth-pen", name: "매끈한 펜" },
+      stabilizer: 3,
+      effScale: 1.93,
+    });
+    render(<StudioDrawingQuickErgonomicsBar session={session} />);
+
+    const toolbar = screen.getByRole("toolbar", { name: /그리기 옵션/ });
+    expect(toolbar.getAttribute("data-own-control-size")).toBe("true");
+
+    const brushPill = toolbar.querySelector<HTMLButtonElement>('[data-studio-brush-active-pill="true"]');
+    expect(brushPill).toBeTruthy();
+    const brushName = brushPill?.querySelector<HTMLSpanElement>(".studio-drawing-brush-name");
+    expect(brushName?.textContent).toBe("매끈한 펜");
+
+    const clarityCss = readFileSync(
+      resolve(process.cwd(), "apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarity.css"),
+      "utf8",
+    );
+    expect(clarityCss).toContain("#studio-app-shell .studio-drawing-clarity-context-row :is(");
+    expect(clarityCss).toContain("flex-shrink:0;white-space:nowrap;overflow-wrap:normal");
+    expect(clarityCss).toContain("min-width:max-content;white-space:nowrap;overflow-wrap:normal");
+    expect(clarityCss).toContain(".studio-drawing-brush-name{");
+    expect(clarityCss).toContain("overflow:hidden;text-overflow:ellipsis;white-space:nowrap");
+    expect(clarityCss).toContain(
+      "#studio-app-shell[data-studio-drawing-clarity=true]:not([data-studio-drawing-clarity-mobile=true]) [data-studio-floating-controls]{",
+    );
+    expect(clarityCss).toContain("top:3.75rem;");
+    expect(clarityCss).toContain("[data-studio-draft-save-placement=floating]{");
   });
 });

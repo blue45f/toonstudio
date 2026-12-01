@@ -49,7 +49,7 @@ describe("selection border workbench interaction", () => {
     fireEvent.click(screen.getByRole("button", { name: "현재 픽셀 선택 저장" }));
     expect(save).not.toHaveBeenCalled();
     expect(commit).not.toHaveBeenCalled();
-    expect(screen.getByText("저장 선택 데이터가 허용 크기를 초과했습니다. 기존 저장 선택을 정리한 뒤 다시 저장해 주세요.")).toBeTruthy();
+    expect(screen.getByText("저장한 선택 데이터가 허용 크기를 넘었어요. 기존에 저장한 선택을 정리한 뒤 다시 저장해 주세요.")).toBeTruthy();
     expect(screen.getByText("이 이미지 · 이 작품 · 8개")).toBeTruthy();
     expect(encodeStudioSavedSelectionLibrary(library)).toBe(before);
     fireEvent.click(screen.getByRole("button", { name: "보관 0 선택 불러오기" }));
@@ -81,7 +81,7 @@ describe("selection border workbench interaction", () => {
     await act(async () => resolveJob({ execution: "worker", selection: result }));
     expect(commit).toHaveBeenCalledExactlyOnceWith(result, "border");
     expect(worker.dispose).toHaveBeenCalledOnce();
-    expect(screen.getByText(/중앙 테두리 12px를 선택했습니다/)).toBeTruthy();
+    expect(screen.getByText(/중앙 테두리 12px를 선택했어요/)).toBeTruthy();
   });
 
   it.each(["selection", "source", "geometry", "lock", "scope"])("aborts and rejects a late result when %s changes", async (change) => {
@@ -123,7 +123,7 @@ describe("selection border workbench interaction", () => {
   it.each([0, -1, NaN, Infinity])("disables invalid image geometry without crashing the other selection tools (%s)", (width) => {
     render(<StudioSelectionWorkbenchPanel {...base} displayWidth={width} onCommitSelection={vi.fn()} />);
     expect((screen.getByRole("button", { name: "선택 영역을 테두리로 바꾸기" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText("이미지의 너비와 높이를 지정한 뒤 테두리를 선택할 수 있습니다.")).toBeTruthy();
+    expect(screen.getByText("이미지의 너비와 높이를 정한 뒤 테두리를 선택할 수 있어요.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "현재 픽셀 선택 저장" })).toBeTruthy();
   });
 });

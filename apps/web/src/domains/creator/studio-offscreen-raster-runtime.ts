@@ -91,7 +91,7 @@ async function composite(
     return studioOffscreenRasterFailure(
       request.runId,
       "unsupported",
-      describe(error, "OffscreenCanvas 표면을 만들 수 없습니다."),
+      describe(error, "OffscreenCanvas 표면을 만들 수 없어요."),
     );
   }
   const surface = created;
@@ -101,7 +101,7 @@ async function composite(
 
     for (const source of request.sources) {
       if (cancelled()) {
-        return studioOffscreenRasterFailure(request.runId, "cancelled", "래스터화가 취소되었습니다.");
+        return studioOffscreenRasterFailure(request.runId, "cancelled", "래스터화가 취소됐어요.");
       }
       if (source.kind === "bitmap") {
         surface.drawSource(source.bitmap, source.bitmap.width, source.bitmap.height, source.placement);
@@ -117,7 +117,7 @@ async function composite(
     }
 
     if (cancelled()) {
-      return studioOffscreenRasterFailure(request.runId, "cancelled", "래스터화가 취소되었습니다.");
+      return studioOffscreenRasterFailure(request.runId, "cancelled", "래스터화가 취소됐어요.");
     }
 
     if (request.output.kind === "pixels") {
@@ -148,14 +148,14 @@ async function composite(
       return studioOffscreenRasterFailure(
         request.runId,
         "encode-failed",
-        describe(error, "래스터 인코딩에 실패했습니다."),
+        describe(error, "래스터 인코딩에 실패했어요."),
       );
     }
     if (!await isStudioOffscreenRasterEncodedBlobExact(blob, mime)) {
       return studioOffscreenRasterFailure(
         request.runId,
         "encode-failed",
-        `요청한 ${mime} 코덱이 정확한 컨테이너를 생성하지 못했습니다. 다른 형식으로 전환하지 않았습니다.`,
+        `요청한 ${mime} 코덱이 정확한 컨테이너를 생성하지 못했어요. 다른 형식으로 전환하지 않았어요.`,
       );
     }
     return {
@@ -170,7 +170,7 @@ async function composite(
     return studioOffscreenRasterFailure(
       request.runId,
       "raster-failed",
-      describe(error, "래스터 합성에 실패했습니다."),
+      describe(error, "래스터 합성에 실패했어요."),
     );
   } finally {
     try {
@@ -192,11 +192,11 @@ export async function executeStudioOffscreenRasterJob(
     return studioOffscreenRasterFailure(
       runIdOf(request),
       "protocol",
-      "OffscreenCanvas 래스터 요청 형식이 올바르지 않습니다.",
+      "OffscreenCanvas 래스터 요청 형식이 올바르지 않아요.",
     );
   }
   if ((input.isCancelled ?? (() => false))()) {
-    return studioOffscreenRasterFailure(request.runId, "cancelled", "래스터화가 취소되었습니다.");
+    return studioOffscreenRasterFailure(request.runId, "cancelled", "래스터화가 취소됐어요.");
   }
   return composite(input, request);
 }
@@ -267,7 +267,7 @@ export function createStudioOffscreenCanvasHost(): StudioOffscreenRasterHost | n
     createSurface(width, height) {
       const canvas = new OffscreenCanvas(width, height);
       const context = canvas.getContext("2d") as OffscreenContextLike | null;
-      if (!context) throw new Error("OffscreenCanvas 2D 컨텍스트를 만들 수 없습니다.");
+      if (!context) throw new Error("OffscreenCanvas 2D 컨텍스트를 만들 수 없어요.");
       return {
         width,
         height,

@@ -43,9 +43,9 @@ const VERDICT_META = {
 } as const;
 
 const FAIL_REASON_LABEL: Readonly<Record<string, string>> = {
-  "critical-error": panelStatusTextR4("studio.panelStatus.localizationQa.criticalErrorFailReason", "치명 오류가 있으면 점수와 무관하게 미달입니다."),
-  "below-threshold": "품질 점수가 합격선에 못 미칩니다.",
-  "empty-denominator": r5CreatorStatusText("r5cat1.creator.localizationQa.emptyCues", "검사할 대사가 없어 점수를 낼 수 없습니다."),
+  "critical-error": panelStatusTextR4("studio.panelStatus.localizationQa.criticalErrorFailReason", "치명 오류가 있으면 점수와 무관하게 미달이에요."),
+  "below-threshold": "품질 점수가 합격선에 못 미쳐요.",
+  "empty-denominator": r5CreatorStatusText("r5cat1.creator.localizationQa.emptyCues", "검사할 대사가 없어 점수를 낼 수 없어요."),
 };
 
 function severityChip(severity: StudioMqmSeverity) {
@@ -255,7 +255,7 @@ export function StudioLocalizationQaReport({
         {character.status === "ran" && character.registerUnsupportedLocale && (
           <p className="mt-1.5 text-[0.58rem] leading-relaxed text-fg-3">
             이 언어는 존대/반말을 자동 판정하지 않아요(한국어·일본어만 판정). 호칭·고정어·금지어는 그대로
-            검사했습니다.
+            검사했어요.
           </p>
         )}
         {character.status === "ran" && character.registerUnclassifiedCueCount > 0 && (
@@ -270,26 +270,26 @@ export function StudioLocalizationQaReport({
         */}
         {report.legibilityFailCueCount > 0 && (
           <p className="mt-1.5 rounded-lg border border-warn/35 bg-warn/10 px-1.5 py-1 text-[0.58rem] leading-relaxed text-warn">
-            대사 {report.legibilityFailCueCount}개가 말풍선 바탕과의 명도 대비(WCAG)를 밑돕니다.
-            글자색이나 말풍선 색을 조정하세요. 이 항목은 위 번역 품질 점수에는 포함되지 않습니다.
+            대사 {report.legibilityFailCueCount}개가 말풍선 바탕과의 명도 대비(WCAG) 기준에 못 미쳐요.
+            글자색이나 말풍선 색을 조정하세요. 이 항목은 위 번역 품질 점수에는 들어가지 않아요.
           </p>
         )}
         {report.legibilityCheckedCueCount === 0 && report.checkedCueCount > 0 && (
           <p className="mt-1.5 text-[0.58rem] leading-relaxed text-fg-3">
-            {panelStatusText("studio.panelStatus.localizationQa.noLegibilityCues", "명도 대비를 판정한 대사가 없습니다(반투명·그라데이션 채우기이거나 색을 읽지 못했습니다). 대비 미달 0개를 \"통과\"로 읽지 마세요.")}
+            {panelStatusText("studio.panelStatus.localizationQa.noLegibilityCues", "명도 대비를 판정한 대사가 없어요(반투명·그라데이션 채우기이거나 색을 읽지 못했어요). 대비 미달 0개를 \"통과\"로 읽지 마세요.")}
           </p>
         )}
         {/* 점수의 한계를 화면이 직접 말한다 — 임계값 99는 단어 분모로만 교정돼 있다. */}
         {!score.denominator.thresholdCalibrated && (
           <p className="mt-1.5 rounded-lg border border-line bg-panel px-1.5 py-1 text-[0.58rem] leading-relaxed text-fg-3">
-            분모가 글자 수({score.denominator.count}자)입니다. 합격선 {score.passThreshold}은
+            분모가 글자 수({score.denominator.count}자)예요. 합격선 {score.passThreshold}은
             단어 분모 기준으로만 교정된 값이라, 여기서는 상대 비교용으로만 읽으세요.
           </p>
         )}
         {report.style.skippedUnitCount > 0 && (
           <p className="mt-1.5 text-[0.58rem] leading-relaxed text-fg-3">
-            문체 규칙표는 영문 대사 전용입니다 — {report.style.skippedUnitCount}개 대사는 문체
-            검사를 건너뛰었어요(넘침은 그대로 검사했습니다).
+            문체 규칙표는 영문 대사에만 써요. 그래서 대사 {report.style.skippedUnitCount}개는 문체
+            검사를 건너뛰었어요(넘침은 그대로 검사했어요).
           </p>
         )}
       </div>
@@ -321,7 +321,7 @@ export function StudioLocalizationQaReport({
         <StudioEmptyState
           icon={<CheckCircle2 size={20} aria-hidden />}
           title={panelStatusText("studio.panelStatus.localizationQa.emptyTitle", "지적할 곳이 없어요")}
-          description={panelStatusText("studio.panelStatus.localizationQa.emptyDescription", {"count": report.checkedCueCount}, "{count}개 대사에서 문체·넘침 문제를 찾지 못했습니다.")}
+          description={panelStatusText("studio.panelStatus.localizationQa.emptyDescription", {"count": report.checkedCueCount}, "{count}개 대사에서 문체·넘침 문제를 찾지 못했어요.")}
         />
       ) : (
         <div className="space-y-2.5">

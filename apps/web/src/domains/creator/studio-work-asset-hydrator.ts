@@ -101,7 +101,7 @@ export function studioWorkAssetResidentByteCost(
     !Number.isSafeInteger(blobSize) || blobSize < 1 ||
     blobSize !== manifest.byteSize
   ) {
-    throw new Error("공동 작업 에셋의 선언 크기와 실제 크기가 다릅니다.");
+    throw new Error("공동 작업 소재에 적힌 크기와 실제 크기가 달라요.");
   }
   if (manifest.elementType !== "image") return blobSize;
   const intrinsic = manifest.intrinsicImage;
@@ -111,11 +111,11 @@ export function studioWorkAssetResidentByteCost(
     decoded > STUDIO_WORK_ASSET_MAX_IMAGE_DECODED_BYTES ||
     decoded !== intrinsic.width * intrinsic.height * 4
   ) {
-    throw new Error("공동 작업 이미지의 RGBA 디코드 크기 정보가 올바르지 않습니다.");
+    throw new Error("공동 작업 이미지의 RGBA 디코드 크기 정보가 올바르지 않아요.");
   }
   const total = blobSize + decoded;
   if (!Number.isSafeInteger(total)) {
-    throw new Error("공동 작업 이미지의 메모리 비용이 안전 범위를 넘었습니다.");
+    throw new Error("공동 작업 이미지가 쓰는 메모리가 안전 범위를 넘었어요.");
   }
   return total;
 }
@@ -124,10 +124,10 @@ function placeholder(reference: StudioWorkAssetReference): StudioWorkAssetPlaceh
   return {
     ...reference,
     label: reference.elementType === "image"
-      ? "이미지 에셋 불러오는 중"
+      ? "이미지 소재 불러오는 중"
       : reference.elementType === "vrm"
-        ? "VRM 에셋 불러오는 중"
-        : "3D 배경 에셋 불러오는 중",
+        ? "VRM 소재 불러오는 중"
+        : "3D 배경 소재 불러오는 중",
   };
 }
 
@@ -141,7 +141,7 @@ function bootstrapState(
     reference,
     placeholder: placeholder(reference),
     code: "missing",
-    message: "저장된 작품에서만 공동 에셋을 불러올 수 있습니다.",
+    message: "저장된 작품에서만 공동 작업 소재를 불러올 수 있어요.",
   };
 }
 
@@ -218,7 +218,7 @@ export class StudioWorkAssetHydrator {
   ): void {
     if (this.disposed) return;
     if (references.length > STUDIO_WORK_ASSET_MAX_ASSETS_PER_WORK) {
-      throw new Error("공동 작업 에셋 참조 수가 안전 한도를 넘었습니다.");
+      throw new Error("공동 작업 소재 참조 수가 안전 한도를 넘었어요.");
     }
     if (this.runtime) {
       this.runtime.observe(references, options);
@@ -344,7 +344,7 @@ export class StudioWorkAssetHydrator {
     if (this.disposed || this.runtime) return;
     const message = error instanceof Error
       ? error.message
-      : "공동 작업 에셋 실행 모듈을 불러오지 못했습니다.";
+      : "공동 작업 소재를 처리할 모듈을 불러오지 못했어요.";
     const references = this.observation?.references ?? [];
     for (const reference of references) {
       this.bootstrapStates.set(studioWorkAssetReferenceKey(reference), {

@@ -425,7 +425,7 @@ export function PromoVoiceDirector({
       ...(provider === "gemini" ? { voice: geminiVoice } : {}),
     }));
     if (provider === "deepgram" && clips.some((clip) => clip.language !== "en")) {
-      setNotice(frozenStatus4Text("studio.frozenStatus4.promo.deepgramEnglishOnly", "현재 연결된 Deepgram Aura 영어 음성은 영문 대사에만 사용해 주세요. 한국어와 일본어는 Gemini 또는 무료 로컬 음성을 사용합니다."));
+      setNotice(frozenStatus4Text("studio.frozenStatus4.promo.deepgramEnglishOnly", "현재 연결된 Deepgram Aura 영어 음성은 영문 대사에만 사용해 주세요. 한국어와 일본어는 Gemini 또는 무료 로컬 음성을 사용해요."));
       return;
     }
     onChange(studio);
@@ -446,8 +446,8 @@ export function PromoVoiceDirector({
         <span>API 과금 0원</span>
       </div>
       <p className="promo-muted">
-        캐릭터별 화자·대사 시간·발음·자막을 편집하고 브라우저 시스템 음성으로
-        전체 타임라인을 미리듣거나 영상용 음성 파일로 만듭니다.
+        캐릭터별 화자, 대사 시간, 발음, 자막을 편집하고 브라우저 시스템 음성으로
+        전체 타임라인을 미리듣거나 영상용 음성 파일로 만들어요.
       </p>
 
       <div className="promo-button-row">
@@ -819,8 +819,8 @@ export function PromoVoiceDirector({
         </div>
         <p className="promo-muted">
           Gemini는 한국어 자막·대사에 감정과 톤을 적용하고, Deepgram은 영문 홍보물에
-          빠른 Aura 음성을 사용합니다. 각 대사는 순서대로 한 번만 생성하며 실패해도
-          다른 제공처로 자동 재호출하지 않습니다.
+          빠른 Aura 음성을 사용해요. 각 대사는 순서대로 한 번만 생성하며 실패해도
+          다른 제공처로 자동 재호출하지 않아요.
         </p>
         <div className="promo-inline-grid promo-cloud-voice-grid">
           <label htmlFor="promo-gemini-voice">
@@ -875,7 +875,7 @@ export function PromoVoiceDirector({
               ? frozenStatus4Text("studio.frozenStatus4.promo.cloudChecking", "클라우드 음성 연결 상태를 확인하는 중이에요.")
               : `Gemini ${geminiReady ? "연결됨" : "미연결"} · Deepgram ${deepgramReady ? "연결됨" : "미연결"}`)}
           {hasDeepgramUnsupportedClip
-            ? frozenStatus4Text("studio.frozenStatus4.promo.cloudDeepgramDisabled", " · 현재 대사에 비영문이 있어 Deepgram 버튼은 비활성화됩니다.")
+            ? frozenStatus4Text("studio.frozenStatus4.promo.cloudDeepgramDisabled", " · 현재 대사에 비영문이 있어 Deepgram 버튼은 비활성화돼요.")
             : ""}
         </p>
       </div>
@@ -923,10 +923,10 @@ export function PromoVoiceDirector({
       <p className="promo-muted">
         음성 파일 만들기에서는 공유창에서 <strong>현재 탭</strong>과
         <strong> 탭 오디오 공유</strong>를 선택하세요. 모든 화자를 시간 순서대로
-        로컬 녹음해 하나의 영상 내레이션 트랙으로 연결하며 서버에 업로드하지 않습니다.
+        로컬 녹음해 하나의 영상 내레이션 트랙으로 연결하며 서버에 업로드하지 않아요.
         {recordingSupported
           ? ""
-          : " 현재 브라우저에서는 파일 만들기가 지원되지 않아 미리듣기와 기존 음성 업로드만 사용할 수 있습니다."}
+          : " 현재 브라우저에서는 파일 만들기가 지원되지 않아 미리듣기와 기존 음성 업로드만 사용할 수 있어요."}
       </p>
       {notice ? <p className="promo-muted" role="status">{notice}</p> : null}
     </section>

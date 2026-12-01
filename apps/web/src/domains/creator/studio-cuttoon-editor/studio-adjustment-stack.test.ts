@@ -207,6 +207,16 @@ describe("studio adjustment stack", () => {
       studioAdjustmentStackToFilterFields(stack).smartFilterOperations![0]!,
     );
     expect(fields.blurFx).toEqual({ type: "zoom", strength: 65, radius: 24, angle: 0 });
+
+    // CSP 방사·줌 흐림처럼 중심점을 옮긴다(0..100%로 자르고, 가운데면 생략).
+    stack = appendStudioAdjustmentEntry(createEmptyStudioAdjustmentStack(), {
+      engine: "spin-blur",
+      params: { radius: 16, strength: 75, centerX: 25, centerY: 140 },
+    });
+    fields = studioAdjustmentOperationToFilterFields(
+      studioAdjustmentStackToFilterFields(stack).smartFilterOperations![0]!,
+    );
+    expect(fields.blurFx).toEqual({ type: "spin", strength: 75, radius: 16, angle: 0, centerX: 25, centerY: 100 });
   });
 
   it("projects every added commercial filter into a real bounded pixel field", () => {
@@ -535,5 +545,27 @@ describe("studio adjustment stack", () => {
     });
     expect(studioAdjustmentOperationToFilterFields(operations[5]!).clouds)
       .toEqual({ amount: 0.4, scale: 80, seed: 42, mode: "screen" });
+  });
+});
+
+describe("포스터화 계조 수(CSP Posterization 2~20)", () => {
+  const project = (engine: "posterize" | "cutout", levels: number) =>
+    studioAdjustmentOperationToFilterFields({
+      id: `levels-${engine}-${levels}`,
+      engine,
+      enabled: true,
+      params: { ...studioAdjustmentDefaultParams(engine), levels },
+    });
+
+  it("포스터화는 2~20단계를 그대로 쓰고 범위 밖은 2·20으로 자른다", () => {
+    expect(project("posterize", 15)).toMatchObject({ posterize: 15 });
+    expect(project("posterize", 20)).toMatchObject({ posterize: 20 });
+    expect(project("posterize", 99)).toMatchObject({ posterize: 20 });
+    expect(project("posterize", 1)).toMatchObject({ posterize: 2 });
+  });
+
+  it("오려내기 색면 수는 Photoshop Cutout 범위 2~8 을 그대로 지킨다", () => {
+    expect(project("cutout", 15)).toMatchObject({ posterize: 8 });
+    expect(project("cutout", 6)).toMatchObject({ posterize: 6 });
   });
 });

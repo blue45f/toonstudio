@@ -75,7 +75,7 @@ describe("ProductionLandingOverview", () => {
 
   it("진행 현황을 단계별 합산과 가장 가까운 다음 공개로 보여 준다", () => {
     render(<MemoryRouter><ProductionLandingOverview projects={PROJECTS} inboxItems={INBOX} /></MemoryRouter>);
-    expect(screen.getByText("오늘의 제작 한눈에")).toBeTruthy();
+    expect(screen.getByText("오늘의 제작 현황")).toBeTruthy();
     expect(screen.getByText("작품 2개")).toBeTruthy();
     expect(screen.getByText(/만드는 중 5개/u)).toBeTruthy();
     expect(screen.getByText(/검수 대기 3건/u)).toBeTruthy();

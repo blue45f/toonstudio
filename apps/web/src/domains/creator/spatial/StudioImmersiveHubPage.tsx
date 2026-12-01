@@ -181,8 +181,8 @@ export function StudioImmersiveHubPage() {
   ), []);
   const unknown: StudioImmersiveSupport = "unknown";
   const capabilityState = capabilities?.readiness === "ready"
-    ? bt("이 기기에서 몰입형 검수를 시작할 수 있습니다.", "Immersive review is available on this device.")
-    : bt("2D 제작과 감상은 그대로 사용할 수 있으며, 지원되는 기기에서 AR/VR을 추가로 시작합니다.", "2D creation and reading remain available; AR/VR is added on supported devices.");
+    ? bt("이 기기에서 몰입형 검수를 시작할 수 있어요.", "Immersive review is available on this device.")
+    : bt("2D 제작과 감상은 그대로 사용할 수 있으며, 지원되는 기기에서 AR/VR을 추가로 시작해요.", "2D creation and reading remain available; AR/VR is added on supported devices.");
 
   return (
     <div data-studio-immersive-hub="true" className="min-h-[calc(100vh-4rem)] break-keep bg-bg">
@@ -195,7 +195,7 @@ export function StudioImmersiveHubPage() {
               {bt("공간에서 읽고 만들기", "Read and create in space")}
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-fg-2 sm:text-lg">
-              {bt("2D 브러시 원고에서 캐릭터·포즈·3D 배경·모션을 거쳐 AR/VR 프리뷰까지 이어지는 제작 동선입니다. 몰입형 기능이 없는 기기에서도 모든 원고를 2D로 열 수 있습니다.", "Move from 2D brush artwork through characters, poses, 3D backgrounds and motion to AR/VR previews. Every page remains readable in 2D on devices without immersive support.")}
+              {bt("2D 브러시 원고에서 캐릭터, 포즈, 3D 배경, 모션을 거쳐 AR/VR 프리뷰까지 이어지는 제작 동선이에요. 몰입형 기능이 없는 기기에서도 모든 원고를 2D로 열 수 있어요.", "Move from 2D brush artwork through characters, poses, 3D backgrounds and motion to AR/VR previews. Every page remains readable in 2D on devices without immersive support.")}
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link href="/studio/new" className={buttonClass({ size: "lg", className: "gap-2" })}>
@@ -218,7 +218,7 @@ export function StudioImmersiveHubPage() {
             <div>
               <p className="text-xs font-black uppercase tracking-[0.16em] text-accent">Device preflight</p>
               <h2 id="immersive-capability-title" className="mt-2 text-2xl font-black text-fg">
-                {bt("권한 없이 먼저 확인했습니다", "Checked before asking for permissions")}
+                {bt("권한 없이 먼저 확인했어요", "Checked before asking for permissions")}
               </h2>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-fg-2">{capabilityState}</p>
             </div>
@@ -238,7 +238,7 @@ export function StudioImmersiveHubPage() {
           </div>
           {inspectionError ? (
             <p role="alert" className="mt-4 rounded-xl border border-bad/40 bg-bad/10 px-3 py-2 text-sm text-fg">
-              {bt("기기 기능을 확인하지 못했습니다. 2D 모드는 계속 사용할 수 있습니다.", "Device capabilities could not be inspected. 2D mode remains available.")}
+              {bt("기기 기능을 확인하지 못했어요. 2D 모드는 계속 사용할 수 있어요.", "Device capabilities could not be inspected. 2D mode remains available.")}
             </p>
           ) : null}
           <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-live="polite">
@@ -271,7 +271,7 @@ export function StudioImmersiveHubPage() {
             <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-warn/40 bg-warn/10 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="font-black text-fg">
-                  {bt(`${capabilities.inAppBrowser.name ?? "인앱 브라우저"}에서는 AR/VR과 새 창 기능이 제한될 수 있습니다.`, "AR/VR and auxiliary windows may be limited in this in-app browser.")}
+                  {bt(`${capabilities.inAppBrowser.name ?? "인앱 브라우저"}에서는 AR/VR과 새 창 기능이 제한될 수 있어요.`, "AR/VR and auxiliary windows may be limited in this in-app browser.")}
                 </p>
                 <p className="mt-1 text-xs leading-5 text-fg-2">
                   {capabilities.inAppBrowser.escapeHint ?? (bt("기본 브라우저에서 열어 주세요.", "Open this page in your default browser."))}
@@ -285,7 +285,7 @@ export function StudioImmersiveHubPage() {
             </div>
           ) : null}
           <p className="mt-4 text-xs leading-5 text-fg-3">
-            {bt(`WebGPU ${studioImmersiveSupportLabel(capabilities?.webgpu ?? unknown, locale)} · 저장소 API ${studioImmersiveSupportLabel(capabilities?.storageApi ?? unknown, locale)} · 터치 포인트 ${capabilities?.touchPoints ?? 0}. 지원 표시는 권한 승인이나 기기 안전 인증을 의미하지 않습니다.`, `WebGPU ${studioImmersiveSupportLabel(capabilities?.webgpu ?? unknown, locale)} · storage API ${studioImmersiveSupportLabel(capabilities?.storageApi ?? unknown, locale)} · touch points ${capabilities?.touchPoints ?? 0}. Capability status is not permission approval or device safety certification.`)}
+            {bt(`WebGPU ${studioImmersiveSupportLabel(capabilities?.webgpu ?? unknown, locale)} · 저장소 API ${studioImmersiveSupportLabel(capabilities?.storageApi ?? unknown, locale)} · 터치 포인트 ${capabilities?.touchPoints ?? 0}. 지원 표시는 권한 승인이나 기기 안전 인증을 의미하지 않아요.`, `WebGPU ${studioImmersiveSupportLabel(capabilities?.webgpu ?? unknown, locale)} · storage API ${studioImmersiveSupportLabel(capabilities?.storageApi ?? unknown, locale)} · touch points ${capabilities?.touchPoints ?? 0}. Capability status is not permission approval or device safety certification.`)}
           </p>
         </section>
         <section style={taskVisibility("workflow")} data-immersive-task="workflow" className="mt-14" aria-labelledby="immersive-workflow-title">
@@ -295,7 +295,7 @@ export function StudioImmersiveHubPage() {
               {bt("도구 목록이 아니라 하나의 제작 동선", "One production flow, not a pile of tools")}
             </h2>
             <p className="mt-3 text-sm leading-6 text-fg-2">
-              {bt("각 단계는 독립적으로 시작할 수 있고, 표준 2D 원고를 기준 결과물로 유지합니다. 3D와 XR은 제작 보조·검수 레이어로 더해집니다.", "Start at any stage while keeping standard 2D artwork as the canonical result. 3D and XR remain assistive creation and review layers.")}
+              {bt("각 단계는 독립적으로 시작할 수 있고, 표준 2D 원고를 기준 결과물로 유지해요. 3D와 XR은 제작 보조·검수 레이어로 더해져요.", "Start at any stage while keeping standard 2D artwork as the canonical result. 3D and XR remain assistive creation and review layers.")}
             </p>
           </div>
           <ol className="mt-7 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
@@ -351,7 +351,7 @@ export function StudioImmersiveHubPage() {
               </h2>
             </div>
             <Link href="/studio/assets" className={buttonClass({ variant: "quiet", className: "min-h-11 gap-2 self-start sm:self-auto" })}>
-              {bt("전체 에셋 허브", "All assets")}<ArrowRight size={15} aria-hidden />
+              {bt("전체 소재 허브", "All assets")}<ArrowRight size={15} aria-hidden />
             </Link>
           </div>
           <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -399,7 +399,7 @@ export function StudioImmersiveHubPage() {
                 {bt("내 원고를 업로드 없이 바로 펼치기", "Open your pages in space without uploading")}
               </h2>
               <p className="mt-3 text-sm leading-6 text-fg-2">
-                {bt("최대 64장의 이미지를 파일명 순서로 열고, 긴 세로 원고는 겹치는 읽기 구간으로 나눕니다. AR/VR이 없거나 거절돼도 같은 설정으로 2D 감상을 계속합니다.", "Open up to 64 images in filename order and split long vertical pages into overlapping reading segments. The same settings continue in 2D when AR/VR is unavailable or denied.")}
+                {bt("최대 64장의 이미지를 파일명 순서로 열고, 긴 세로 원고는 겹치는 읽기 구간으로 나눠요. AR/VR이 없거나 거절돼도 같은 설정으로 2D 감상을 계속해요.", "Open up to 64 images in filename order and split long vertical pages into overlapping reading segments. The same settings continue in 2D when AR/VR is unavailable or denied.")}
               </p>
             </div>
             <div>
@@ -428,7 +428,7 @@ export function StudioImmersiveHubPage() {
               {bt("웹툰을 입체로 읽고 AR·VR로 감상", "Read webtoons in depth, enjoy in AR and VR")}
             </h2>
             <p className="mt-3 text-sm leading-6 text-fg-2">
-              {bt("스크롤 패럴랙스로 깊이 있게 읽고, 캐릭터를 AR로 소환하고, VR 시어터에서 감상하고, 3D 장면을 웹툰 컷으로 뽑아내세요. XR 기기가 없어도 모든 기능이 2D로 미리보기 됩니다.", "Read with scroll parallax, summon characters in AR, watch in the VR theater, and render 3D sets into webtoon cuts. Everything previews in 2D without XR hardware.")}
+              {bt("스크롤 패럴랙스로 깊이 있게 읽고, 캐릭터를 AR로 소환하고, VR 시어터에서 감상하고, 3D 장면을 웹툰 컷으로 뽑아내세요. XR 기기가 없어도 모든 기능이 2D로 미리보기 돼요.", "Read with scroll parallax, summon characters in AR, watch in the VR theater, and render 3D sets into webtoon cuts. Everything previews in 2D without XR hardware.")}
             </p>
           </div>
           <div className="mt-6 rounded-[2rem] border border-accent/25 bg-canvas p-3 shadow-lg sm:p-5">
@@ -441,17 +441,17 @@ export function StudioImmersiveHubPage() {
             {
               icon: ShieldCheck,
               title: bt("명시적 실행", "Explicit start"),
-              body: bt("카메라와 XR 세션은 사용자가 AR/VR 버튼을 누를 때만 요청합니다.", "Camera and XR sessions are requested only after the artist presses an AR/VR button."),
+              body: bt("카메라와 XR 세션은 사용자가 AR/VR 버튼을 누를 때만 요청해요.", "Camera and XR sessions are requested only after the artist presses an AR/VR button."),
             },
             {
               icon: HardDrive,
               title: bt("로컬 우선", "Local first"),
-              body: bt("가져온 원고 이미지는 임시 URL로 열고 리더를 닫을 때 해제합니다.", "Imported pages use temporary object URLs that are released when the reader closes."),
+              body: bt("가져온 원고 이미지는 임시 URL로 열고 리더를 닫을 때 해제해요.", "Imported pages use temporary object URLs that are released when the reader closes."),
             },
             {
               icon: MonitorSmartphone,
               title: bt("완전한 2D 폴백", "Complete 2D fallback"),
-              body: bt("헤드셋·WebXR·보안 연결이 없어도 읽기와 제작 동선은 막히지 않습니다.", "Reading and production remain usable without a headset, WebXR or secure context."),
+              body: bt("헤드셋, WebXR, 보안 연결이 없어도 읽기와 제작 동선은 막히지 않아요.", "Reading and production remain usable without a headset, WebXR or secure context."),
             },
           ].map(({ icon: Icon, title, body }) => (
             <article key={title} className="rounded-2xl border border-line bg-card p-4">
@@ -463,7 +463,7 @@ export function StudioImmersiveHubPage() {
         </section>
         <footer className="mt-10 flex flex-col gap-3 border-t border-line pt-6 text-xs leading-5 text-fg-3 sm:flex-row sm:items-center sm:justify-between">
           <p>
-            {bt("몰입형 프리뷰는 제작 보조 기능입니다. 실제 배포 전에는 표준 2D 원고·자막·키보드 동선을 함께 검수하세요.", "Immersive preview is an assistive production mode. Review the standard 2D pages, captions and keyboard flow before delivery.")}
+            {bt("몰입형 프리뷰는 제작 보조 기능이에요. 실제 배포 전에는 표준 2D 원고, 자막, 키보드 동선을 함께 검수하세요.", "Immersive preview is an assistive production mode. Review the standard 2D pages, captions and keyboard flow before delivery.")}
           </p>
           <Link href="/studio/manual" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3 font-bold text-accent hover:bg-accent-soft">
             {bt("스튜디오 사용 설명서", "Studio manual")}<ArrowRight size={14} aria-hidden />

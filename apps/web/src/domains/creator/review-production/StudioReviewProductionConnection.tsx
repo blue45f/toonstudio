@@ -22,10 +22,10 @@ function reasonText(reason: StudioReviewProductionReason, bt: (ko: string, en: s
     case "assignment-required": return bt("의견 담당자마다 기존 제작 역할을 선택해 주세요. 없는 역할이나 이 작업의 오래된 담당자는 제작 보드에서 먼저 정리할 수 있어요.", "Select an existing production role for each comment assignee. Create missing roles or update outdated task assignments on the production board first.");
     case "existing-link": return bt("이 작업에는 다른 검수 의견이 연결되어 있어요. 이전 연결을 확인해 교체하거나 다른 작업을 선택해 주세요.", "This task links to another review comment. Review and confirm replacement, or choose a different task.");
     case "conflict": return bt("다른 수정이 먼저 저장되었거나 인계 내용이 바뀌었어요. 최신 작업을 다시 읽고 선택을 확인해 주세요. 자동으로 덮어쓰지 않았어요.", "Another change was saved or the handoff changed. Reload the tasks and check your selection. No automatic overwrite was attempted.");
-    case "uncertain": return bt("검수 의견 자체는 저장되어 보존되었습니다. 후속 제작 작업 연결 저장 결과만 확인하지 못했어요. 선택은 남아 있으니 다시 확인하면 같은 의견의 연결을 먼저 읽고 필요한 경우에만 저장해요.", "The review comment itself is saved and preserved. Only the follow-up task connection could not be confirmed. Your choices are preserved. An explicit retry reads the same comment connection before saving if needed.");
-    case "expired": return bt("작업 정보의 확인 시간이 지나 다시 읽어야 해요. 선택은 남겨 두었습니다.", "Task information needs a fresh read. Your choices are preserved.");
+    case "uncertain": return bt("검수 의견 자체는 저장되어 보존됐어요. 후속 제작 작업 연결 저장 결과만 확인하지 못했어요. 선택은 남아 있으니 다시 확인하면 같은 의견의 연결을 먼저 읽고 필요한 경우에만 저장해요.", "The review comment itself is saved and preserved. Only the follow-up task connection could not be confirmed. Your choices are preserved. An explicit retry reads the same comment connection before saving if needed.");
+    case "expired": return bt("작업 정보의 확인 시간이 지나 다시 읽어야 해요. 선택은 남겨 두었어요.", "Task information needs a fresh read. Your choices are preserved.");
     case "context-changed": return bt("계정이나 화면 상태가 바뀌어 진행 중인 연결을 중단했어요.", "The account or page state changed, so the pending connection was stopped.");
-    default: return bt("검수 의견은 이미 안전하게 저장되어 있습니다. 제작 작업 목록만 지금 확인하지 못했으니 다시 읽어 주세요.", "The review comment is safely saved. Production tasks could not be verified right now; please reload.");
+    default: return bt("검수 의견은 이미 안전하게 저장되어 있어요. 제작 작업 목록만 지금 확인하지 못했으니 다시 읽어 주세요.", "The review comment is safely saved. Production tasks could not be verified right now; please reload.");
   }
 }
 
@@ -49,8 +49,8 @@ function ConnectionForm({ request, actorId, onClose }: { readonly request: Studi
   const busy = snapshot.phase === "saving" || snapshot.phase === "loading", connected = snapshot.phase === "connected";
   const boardHref = studioProjectSectionPath(request.subject.workId, "production");
   return <section aria-label={bt("저장된 의견을 제작 작업에 연결", "Connect saved comment to a production task")} className="mt-3 rounded-xl border border-line bg-card p-4">
-    <p className="text-sm text-fg-3">{bt("이미 저장된 의견을 기존 작업에 연결합니다. 완료 조건은 선택한 인계서에서 관리해요.", "Connect this saved comment to an existing task. Completion criteria stay in the selected handoff brief.")}</p>
-    {connected ? <p role="status" className="mt-3 text-sm font-semibold">{bt("제작 작업에 연결했어요. 의견과 원래 검수본은 그대로 보존됩니다.", "Connected to the production task. The comment and original review are preserved.")}</p> : null}
+    <p className="text-sm text-fg-3">{bt("이미 저장된 의견을 기존 작업에 연결해요. 완료 조건은 선택한 인계서에서 관리해요.", "Connect this saved comment to an existing task. Completion criteria stay in the selected handoff brief.")}</p>
+    {connected ? <p role="status" className="mt-3 text-sm font-semibold">{bt("제작 작업에 연결했어요. 의견과 원래 검수본은 그대로 보존돼요.", "Connected to the production task. The comment and original review are preserved.")}</p> : null}
     {snapshot.reason ? <p role="status" className="mt-3 text-sm">{reasonText(snapshot.reason, bt)}</p> : null}
     {authority && !connected ? <fieldset disabled={busy} className="mt-3 space-y-3">
       <label className="block text-sm">{bt("기존 제작 작업", "Existing production task")}
@@ -76,9 +76,9 @@ function ConnectionForm({ request, actorId, onClose }: { readonly request: Studi
         {handoff ? <div className="rounded-lg bg-muted p-3 text-sm">
           <p className="font-semibold">{bt("이 인계서의 완료 조건", "Completion criteria in this handoff")}</p>
           {handoff.acceptanceCriteria.length ? <ul className="mt-2 list-disc pl-5">{handoff.acceptanceCriteria.map((criterion, index) => <li key={index}>{criterion}</li>)}</ul>
-            : <p>{bt("완료 조건이 아직 없어요. 제작 보드에서 추가할 수 있습니다.", "No completion criteria yet. Add them on the production board.")}</p>}
+            : <p>{bt("완료 조건이 아직 없어요. 제작 보드에서 추가할 수 있어요.", "No completion criteria yet. Add them on the production board.")}</p>}
         </div> : null}
-        {!handoffs.length ? <p className="text-sm">{bt("이 작업과 같은 범위의 인계서가 없어요. 제작 보드에서 만들 수 있습니다.", "No handoff matches this task scope. Create one on the production board.")}</p> : null}
+        {!handoffs.length ? <p className="text-sm">{bt("이 작업과 같은 범위의 인계서가 없어요. 제작 보드에서 만들 수 있어요.", "No handoff matches this task scope. Create one on the production board.")}</p> : null}
         {roleChoices.map((item, index) => {
           const member = authority.team.members.find((candidate) => candidate.userId === item.userId);
           // Match the review roster: the team parser's raw-ID fallback is not a display name.

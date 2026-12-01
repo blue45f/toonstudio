@@ -603,7 +603,7 @@ export function validateStudioStyleTrainingDataset(options: {
       recommendedSteps: 1000,
       qualityTier: "insufficient",
       blockingReason: "작가 본인의 창작 그림체 데이터(또는 학습 허락을 받은 원고)인지 확인해 주세요.",
-      coachingTip: "작가 고유 화풍 보호를 위해 본인 소유 또는 명시적으로 허락된 학습 데이터만 모델로 생성할 수 있습니다.",
+      coachingTip: "작가 고유 화풍 보호를 위해 본인 소유 또는 명시적으로 허락된 학습 데이터만 모델로 생성할 수 있어요.",
     });
   }
   if (invalidFormatCount > 0) {
@@ -612,8 +612,8 @@ export function validateStudioStyleTrainingDataset(options: {
       ready: false,
       recommendedSteps: 1000,
       qualityTier: "insufficient",
-      blockingReason: "학습 세트에 지원하지 않는 형식의 이미지가 섞여 있습니다(PNG·JPEG·WebP만 가능).",
-      coachingTip: "선화와 채색 경계가 깨지지 않도록 PNG 또는 고화질 WebP 원고를 권장합니다.",
+      blockingReason: "학습 세트에 지원하지 않는 형식의 이미지가 섞여 있어요(PNG, JPEG, WebP만 가능).",
+      coachingTip: "선화와 채색 경계가 깨지지 않도록 PNG 또는 고화질 WebP 원고를 권장해요.",
     });
   }
   if (validImageCount < STUDIO_LORA_MIN_TRAINING_IMAGES) {
@@ -622,11 +622,11 @@ export function validateStudioStyleTrainingDataset(options: {
       ready: false,
       recommendedSteps: 1000,
       qualityTier: "insufficient",
-      blockingReason: `학습 이미지가 ${validImageCount}장입니다. fal 학습은 최소 ${STUDIO_LORA_MIN_TRAINING_IMAGES}장을 권합니다.`,
+      blockingReason: `학습 이미지가 ${validImageCount}장이에요. fal 학습은 최소 ${STUDIO_LORA_MIN_TRAINING_IMAGES}장을 권해요.`,
       coachingTip:
         options.kind === "style"
-          ? `클로즈업·미디엄·전신 컷과 대표 채색 컷을 섞어 최소 ${STUDIO_LORA_MIN_TRAINING_IMAGES}장(${STUDIO_LORA_RECOMMENDED_STYLE_IMAGES}장 이상 권장)을 담아 주세요.`
-          : `정면·측면·반측면 표정이 보이는 컷을 최소 ${STUDIO_LORA_MIN_TRAINING_IMAGES}장 담아 주세요.`,
+          ? `클로즈업, 미디엄, 전신 컷과 대표 채색 컷을 섞어 최소 ${STUDIO_LORA_MIN_TRAINING_IMAGES}장(${STUDIO_LORA_RECOMMENDED_STYLE_IMAGES}장 이상 권장)을 담아 주세요.`
+          : `정면, 측면, 반측면 표정이 보이는 컷을 최소 ${STUDIO_LORA_MIN_TRAINING_IMAGES}장 담아 주세요.`,
     });
   }
   if (validImageCount > STUDIO_LORA_MAX_TRAINING_IMAGES) {
@@ -635,7 +635,7 @@ export function validateStudioStyleTrainingDataset(options: {
       ready: false,
       recommendedSteps: 1400,
       qualityTier: "optimal",
-      blockingReason: `학습 이미지는 최대 ${STUDIO_LORA_MAX_TRAINING_IMAGES}장까지 담을 수 있습니다.`,
+      blockingReason: `학습 이미지는 최대 ${STUDIO_LORA_MAX_TRAINING_IMAGES}장까지 담을 수 있어요.`,
       coachingTip: "가장 선명하고 화풍 특징이 잘 드러나는 대표 원고 20장 이내로 추려 주세요.",
     });
   }
@@ -643,8 +643,8 @@ export function validateStudioStyleTrainingDataset(options: {
   const recommendedSteps = Math.min(1600, Math.max(800, validImageCount * 110));
   const coachingTip =
     qualityTier === "optimal"
-      ? "화풍 일반화에 충분한 데이터셋입니다! 스토리보드 컷 생성 시 선 굵기와 채색 톤이 안정적으로 재현됩니다."
-      : `최소 학습 요건을 충족했습니다. ${STUDIO_LORA_RECOMMENDED_STYLE_IMAGES}장 이상 담으면 다양한 카메라 앵글에서도 그림체 일관성이 한층 높아집니다.`;
+      ? "화풍 일반화에 충분한 데이터셋이에요! 스토리보드 컷 생성 시 선 굵기와 채색 톤이 안정적으로 재현돼요."
+      : `최소 학습 요건을 충족했어요. ${STUDIO_LORA_RECOMMENDED_STYLE_IMAGES}장 이상 담으면 다양한 카메라 앵글에서도 그림체 일관성이 한층 높아져요.`;
   return Object.freeze({
     ...baseCounts,
     ready: true,

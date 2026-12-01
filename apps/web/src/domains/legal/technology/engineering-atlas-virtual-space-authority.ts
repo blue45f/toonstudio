@@ -23,19 +23,19 @@ export const VIRTUAL_SPACE_AUTHORITY_CARDS: readonly EngineeringAtlasEntry[] = [
     ),
     background: [
       t(
-        "여러 사람이 같은 지도를 쓰려면 '어느 지도가 진짜인가'를 정해야 합니다. 같은 문서를 두 사람이 동시에 고치면 한쪽이 덮어써 사라지는 일이 생기죠. 그래서 월드를 바꾸는 권한은 서버가 쥐고, 관리자가 '내가 본 버전은 이것'이라고 적어 요청하면 서버가 아직 그 버전이 최신일 때만 새 버전으로 바꿔 줍니다. 공간 화면이 어떤 무대를 쓰든 이 권위만큼은 처음부터 서버에 있었고 지금도 서버에 있습니다.",
+        "여러 사람이 같은 지도를 쓰려면 '어느 지도가 진짜인가'를 정해야 합니다. 같은 문서를 두 사람이 동시에 고치면 한쪽이 덮어써 사라지는 일이 생깁니다. 그래서 월드를 바꾸는 권한은 서버가 쥐고, 관리자가 '내가 본 버전은 이것'이라고 적어 요청하면 서버가 아직 그 버전이 최신일 때만 새 버전으로 바꿔 줍니다. 공간 화면이 어떤 무대를 쓰든 이 권위만큼은 처음부터 서버에 있었고 지금도 서버에 있습니다.",
         "For many people to share one map, something must decide which map is the real one. If two people edit the same document at once, one overwrites the other. So the server holds the right to change the world: a manager sends 'the version I saw is this one', and the server swaps in the new version only if that version is still the latest. Whichever stage draws the space screen, this authority was on the server from the start and remains there.",
       ),
       t(
-        "발행 요청에는 새 매니페스트, 내가 본 현재 발행 버전(expectedPublishedRevisionId), 재시도해도 한 번만 처리되게 하는 Idempotency-Key 가 들어갑니다. 서버는 관리자급(manage) 권한을 확인하고 작업 행을 잠근 뒤, 현재 버전이 기대값과 같을 때만 새 리비전을 쓰면서 키를 정렬한 JSON 의 SHA-256(contentHash)을 함께 기록합니다. 어긋나면 409 충돌입니다. 읽을 때도 서버는 저장된 발행본을 영수증·요청 해시·contentHash 와 다시 대조해 검증하고, 증거가 하나라도 어긋나면 이전 발행본으로 대체하지 않고 실패로 닫습니다.",
+        "발행 요청에는 새 매니페스트, 내가 본 현재 발행 버전(expectedPublishedRevisionId), 재시도해도 한 번만 처리되게 하는 Idempotency-Key가 들어갑니다. 서버는 관리자급(manage) 권한을 확인하고 작업 행을 잠근 뒤, 현재 버전이 기대값과 같을 때만 새 리비전을 쓰면서 키를 정렬한 JSON의 SHA-256(contentHash)을 함께 기록합니다. 어긋나면 409 충돌입니다. 읽을 때도 서버는 저장된 발행본을 영수증·요청 해시·contentHash와 다시 대조해 검증하고, 증거가 하나라도 어긋나면 이전 발행본으로 대체하지 않고 실패로 닫습니다.",
         "A publish request carries the new manifest, the publication version I saw (expectedPublishedRevisionId) and an Idempotency-Key so a retry is processed only once. The server checks manager-level (manage) permission, locks the work row, and writes a new revision only if the current version equals the expected one, recording a SHA-256 (contentHash) of key-sorted JSON alongside it. A mismatch is a 409 conflict. On read, the server also re-verifies the stored publication against its receipt, request hash and contentHash, and if any evidence disagrees it fails closed instead of falling back to an older publication.",
       ),
       t(
-        "소비 쪽도 같은 원칙을 따릅니다. 웹 셸이 발행본을 읽어 콘텐츠 해시를 다시 대조한 뒤 Phaser 캔버스에 매니페스트로 넘기고, 캔버스는 그 매니페스트로 공간을 그립니다. 편집 초안은 읽어 온 리비전을 보관하고, 발행할 때 그 리비전을 기대값으로 보내 서버가 409 로 거절하면 패널은 충돌로 표시하고 재조회 동선을 제시합니다. 정본은 서버, 캔버스와 셸은 소비자라는 경계가 발행 전반에 같습니다.",
+        "소비 쪽도 같은 원칙을 따릅니다. 웹 셸이 발행본을 읽어 콘텐츠 해시를 다시 대조한 뒤 Phaser 캔버스에 매니페스트로 넘기고, 캔버스는 그 매니페스트로 공간을 그립니다. 편집 초안은 읽어 온 리비전을 보관하고, 발행할 때 그 리비전을 기대값으로 보내 서버가 409로 거절하면 패널은 충돌로 표시하고 재조회 동선을 제시합니다. 정본은 서버, 캔버스와 셸은 소비자라는 경계가 발행 전반에 같습니다.",
         "Consumption follows the same principle. The web shell reads the publication, re-checks its content hash, and hands it to the Phaser canvas as a manifest, and the canvas draws the space from that manifest. An editing draft keeps the revision it was read from and sends it as the expected value when publishing, and when the server rejects with 409 the panel marks a conflict and offers a reload path. The boundary, the server is the source of truth and the canvas and shell are consumers, holds across publication.",
       ),
       t(
-        "대안은 '마지막에 저장한 사람이 이긴다'(last-write-wins)인데, 월드는 모두의 화면이 달라지는 공용 설계도라서 조용한 덮어쓰기가 위험합니다. 그래서 비교 후 교체(CAS)를 골랐고, 충돌이 나면 자동 병합하지 않고 사람이 최신본을 보고 다시 판단합니다. 같은 내용을 되돌리는 undo 도 이전 매니페스트를 새 버전으로 다시 발행하는 방식이라 기록이 지워지지 않습니다. 한계도 분명합니다. 서버는 에셋 URL 을 가져와 검사하지 않으므로, 해시로 고정되는 것은 매니페스트이고 URL 뒤 이미지 바이트까지 보장하지는 않습니다.",
+        "대안은 '마지막에 저장한 사람이 이긴다'(last-write-wins)인데, 월드는 모두의 화면이 달라지는 공용 설계도라서 조용한 덮어쓰기가 위험합니다. 그래서 비교 후 교체(CAS)를 골랐고, 충돌이 나면 자동 병합하지 않고 사람이 최신본을 보고 다시 판단합니다. 같은 내용을 되돌리는 undo도 이전 매니페스트를 새 버전으로 다시 발행하는 방식이라 기록이 지워지지 않습니다. 한계도 분명합니다. 서버는 에셋 URL을 가져와 검사하지 않으므로, 해시로 고정되는 것은 매니페스트이고 URL 뒤 이미지 바이트까지 보장하지는 않습니다.",
         "The alternative, last-write-wins, is risky because the world is a shared blueprint that changes everyone's screen, and silent overwrites hurt. So compare-and-swap (CAS) was chosen: on a conflict nothing is merged automatically and a person reviews the latest version and decides again. Even undo is a new publication of an earlier manifest, so history is never erased. The limits are clear too. The server never fetches asset URLs to inspect them, so the hash pins the manifest and does not guarantee the image bytes behind a URL.",
       ),
     ],
@@ -54,7 +54,7 @@ export const VIRTUAL_SPACE_AUTHORITY_CARDS: readonly EngineeringAtlasEntry[] = [
         "The server confirms by compare-and-swap, and the web shell reads and verifies the publication and hands it to the Phaser stage as a manifest.",
       ),
       alt: t(
-        "관리자가 기대 버전과 새 월드, 멱등 키를 서버에 보냅니다. 서버는 잠금을 걸고 현재 버전이 기대값과 같을 때만 새 리비전과 해시를 한 트랜잭션으로 기록하며, 다르면 409 로 거절합니다. 웹 셸은 현재 발행본을 읽는데, 서버는 그때도 저장된 발행본을 영수증과 해시로 다시 검증합니다. 셸은 발행본을 읽어 해시를 다시 대조한 뒤 매니페스트를 Phaser 무대에 넘기고, 무대는 렌더와 이동만 맡습니다.",
+        "관리자가 기대 버전과 새 월드, 멱등 키를 서버에 보냅니다. 서버는 잠금을 걸고 현재 버전이 기대값과 같을 때만 새 리비전과 해시를 한 트랜잭션으로 기록하며, 다르면 409로 거절합니다. 웹 셸은 현재 발행본을 읽는데, 서버는 그때도 저장된 발행본을 영수증과 해시로 다시 검증합니다. 셸은 발행본을 읽어 해시를 다시 대조한 뒤 매니페스트를 Phaser 무대에 넘기고, 무대는 렌더와 이동만 맡습니다.",
         "A manager sends the expected version, the new world and an idempotency key to the server. The server locks and, only if the current version equals the expected one, records a new revision and hash in one transaction; otherwise it rejects with 409. The web shell reads the current publication, and even then the server re-verifies the stored publication against its receipt and hash. The shell reads the publication, re-checks the hash, and hands the manifest to the Phaser stage, which owns only rendering and movement.",
       ),
       actors: [
@@ -79,7 +79,7 @@ export const VIRTUAL_SPACE_AUTHORITY_CARDS: readonly EngineeringAtlasEntry[] = [
       {
         feature: t("월드 발행 서버", "World publishing server"),
         role: t(
-          "관리자가 발행하면 권한을 확인하고 기대 버전이 최신일 때만 새 리비전·해시·영수증을 한 트랜잭션으로 기록합니다. 같은 키로 다시 와도 원래 결과를 돌려줍니다.",
+          "관리자가 발행하면 권한을 확인하고 기대 버전이 최신일 때만 새 리비전, 해시, 영수증을 한 트랜잭션으로 기록합니다. 같은 키로 다시 와도 원래 결과를 돌려줍니다.",
           "When a manager publishes, it checks permission and writes a new revision, hash and receipt in one transaction only if the expected version is current. A retry with the same key returns the original result.",
         ),
         paths: [
@@ -91,7 +91,7 @@ export const VIRTUAL_SPACE_AUTHORITY_CARDS: readonly EngineeringAtlasEntry[] = [
       {
         feature: t("서버 계약 문서", "Server contract document"),
         role: t(
-          "API 모양, 오류 코드(403·409·422), 재시도·undo 규칙, 검증 범위를 적어 둔 현재 서버 계약입니다. 브라우저 발행 UI 는 이 계약의 범위 밖이라고 적혀 있으나, 지금은 브라우저 발행 패널이 실제로 동작합니다.",
+          "API 모양, 오류 코드(403, 409, 422), 재시도·undo 규칙, 검증 범위를 적어 둔 현재 서버 계약입니다. 브라우저 발행 UI는 이 계약의 범위 밖이라고 적혀 있으나, 지금은 브라우저 발행 패널이 실제로 동작합니다.",
           "The current server contract describing the API shape, error codes (403, 409, 422), retry and undo rules, and the verification scope. It states that a browser publication UI is outside this contract's scope, though a browser publication panel actually works today.",
         ),
         paths: ["docs/studio/virtual-studio-world-authority-contract-20260920.md"],
@@ -117,7 +117,7 @@ export const VIRTUAL_SPACE_AUTHORITY_CARDS: readonly EngineeringAtlasEntry[] = [
     samples: [
       {
         kind: "simplified",
-        title: t("서버에서 키 정렬 JSON 을 SHA-256 으로 해시", "Hash key-sorted JSON with SHA-256 on the server"),
+        title: t("서버에서 키 정렬 JSON을 SHA-256으로 해시", "Hash key-sorted JSON with SHA-256 on the server"),
         language: "ts",
         code: `// 키를 정렬한 JSON(canonical JSON)을 SHA-256 으로 해시한다(studioRequestHash 의 단순화).
 
@@ -164,7 +164,7 @@ export async function studioRequestHash(value: unknown): Promise<string> {
 export const matches = async (manifest: unknown, contentHash: string) =>
   (await studioRequestHash(manifest)) === contentHash;`,
         explain: t(
-          "키 순서가 달라도 내용이 같으면 같은 문자열이 되도록 키를 정렬한 뒤 해시합니다. 발행할 때 기록한 contentHash 와 읽을 때 다시 계산한 값이 다르면, 저장된 발행본이 어긋난 것으로 보고 실패로 닫습니다.",
+          "키 순서가 달라도 내용이 같으면 같은 문자열이 되도록 키를 정렬한 뒤 해시합니다. 발행할 때 기록한 contentHash와 읽을 때 다시 계산한 값이 다르면, 저장된 발행본이 어긋난 것으로 보고 실패로 닫습니다.",
           "Keys are sorted so the same content always becomes the same string regardless of key order, then hashed. If the contentHash recorded at publish time differs from the value recomputed on read, the stored publication is treated as broken and the read fails closed.",
         ),
         source: `${API}/studio-project-graph.repository.ts`,
@@ -217,7 +217,7 @@ export function publish(
   return store.current;
 }`,
         explain: t(
-          "첫 발행은 기대 버전이 null 이고, 이후에는 현재 버전과 정확히 같아야 합니다. 실제 서버는 이 비교를 작업 행 잠금과 한 트랜잭션 안에서 해서, 동시에 두 요청이 와도 하나만 성공합니다.",
+          "첫 발행은 기대 버전이 null이고, 이후에는 현재 버전과 정확히 같아야 합니다. 실제 서버는 이 비교를 작업 행 잠금과 한 트랜잭션 안에서 해서, 동시에 두 요청이 와도 하나만 성공합니다.",
           "The first publication expects null, and later ones must equal the current version exactly. The real server does this comparison under a work-row lock inside one transaction, so when two requests arrive together only one succeeds.",
         ),
         verify: "types",
@@ -226,7 +226,7 @@ export function publish(
     links: [
       { title: "Node.js · Crypto", url: "https://nodejs.org/api/crypto.html", kind: "docs", note: t("서버에서 SHA-256 계산", "Computing SHA-256 on the server") },
       { title: "IETF · Idempotency-Key header (draft)", url: "https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/", kind: "spec", note: t("재시도해도 한 번만 처리", "Process a retried request once") },
-      { title: "RFC 9110 · HTTP Semantics", url: "https://www.rfc-editor.org/rfc/rfc9110#name-409-conflict", kind: "spec", note: t("409 Conflict 의 의미", "What 409 Conflict means") },
+      { title: "RFC 9110 · HTTP Semantics", url: "https://www.rfc-editor.org/rfc/rfc9110#name-409-conflict", kind: "spec", note: t("409 Conflict의 의미", "What 409 Conflict means") },
       { title: "PostgreSQL · Explicit Locking", url: "https://www.postgresql.org/docs/current/explicit-locking.html", kind: "docs", note: t("행 잠금(FOR UPDATE)", "Row locks (FOR UPDATE)") },
       { title: "RFC 8785 · JSON Canonicalization Scheme", url: "https://www.rfc-editor.org/rfc/rfc8785", kind: "spec", note: t("비슷한 표준(완전 동일 여부는 미확인)", "A similar standard (full equivalence not verified)") },
       { title: "Wikipedia · Compare-and-swap", url: "https://en.wikipedia.org/wiki/Compare-and-swap", kind: "article", note: t("비교 후 교체의 개념", "The idea behind compare-and-swap") },
@@ -243,29 +243,29 @@ export function publish(
       ),
       questions: [
         {
-          question: t("해시를 읽을 때도 서버가 다시 대조하는 이유는요?", "Why does the server re-check the hash on read as well?"),
+          question: t("해시를 읽을 때도 서버가 다시 대조하는 이유는 무엇입니까?", "Why does the server re-check the hash on read as well?"),
           answer: t(
             "저장된 발행본이 영수증·요청 기록과 어긋나지 않았는지 확인하기 위해서입니다. 하나라도 다르면 이전 발행본으로 몰래 대체하지 않고 실패로 닫습니다.",
             "To confirm the stored publication still agrees with its receipt and request records. If anything differs, it fails closed instead of silently substituting an older publication.",
           ),
         },
         {
-          question: t("충돌이 나면 제 작업은 사라지나요?", "If there is a conflict, is my work lost?"),
+          question: t("충돌이 나면 제 작업은 사라집니까?", "If there is a conflict, is my work lost?"),
           answer: t(
             "서버는 쓰기를 거절할 뿐입니다. 최신 발행본을 검토한 뒤 기대 버전을 맞춰 다시 발행해야 하고, 자동으로 덮어쓰거나 병합하지 않습니다.",
             "The server only refuses the write. After reviewing the latest publication you publish again with the current expected version. Nothing is overwritten or merged automatically.",
           ),
         },
         {
-          question: t("에셋(그림) 변조도 막나요?", "Does it also prevent asset (image) tampering?"),
+          question: t("에셋(그림) 변조도 막습니까?", "Does it also prevent asset (image) tampering?"),
           answer: t(
-            "아니요. 서버는 에셋 URL 을 가져와 검사하지 않고, 해시로 고정되는 것은 매니페스트입니다. URL 뒤 이미지가 바뀌면 보장 범위를 벗어난다고 계약 문서가 밝히고 있습니다.",
+            "아닙니다. 서버는 에셋 URL을 가져와 검사하지 않고, 해시로 고정되는 것은 매니페스트입니다. URL 뒤 이미지가 바뀌면 보장 범위를 벗어난다고 계약 문서가 밝히고 있습니다.",
             "No. The server never fetches asset URLs to inspect them, and the hash pins the manifest. The contract document states that a changed image behind a URL is outside the guarantee.",
           ),
         },
       ],
       pitfall: t(
-        "'운영에서 검증됐다'고 말하지 마세요. 서버 PostgreSQL 통합 테스트는 있지만 운영 DB 의 실제 발행·다중 사용자 실측은 확인하지 못했습니다. 해시 정규화가 RFC 8785 와 같은지도 확인하지 못했습니다. 또 검증 주체는 서버가 정본이고, 브라우저 클라이언트도 발행본을 받을 때 해시를 다시 대조합니다.",
+        "'운영에서 검증됐다'고 말하면 안 됩니다. 서버 PostgreSQL 통합 테스트는 있지만 운영 DB의 실제 발행·다중 사용자 실측은 확인하지 못했습니다. 해시 정규화가 RFC 8785와 같은지도 확인하지 못했습니다. 또 검증 주체는 서버가 정본이고, 브라우저 클라이언트도 발행본을 받을 때 해시를 다시 대조합니다.",
         "Do not say 'verified in production'. A server PostgreSQL integration suite exists, but real publications in the production database and multi-user measurements were not verified. Whether the hash canonicalization equals RFC 8785 was also not verified. The server is the canonical verifier, and the browser client also re-checks the hash when it takes in a publication.",
       ),
     },
@@ -290,19 +290,19 @@ export function publish(
     ),
     background: [
       t(
-        "게임 속 마을에서는 문 앞에 서면 문이 열립니다. 가상 스튜디오도 '가까이 가면 열린다'고 느끼게 만들 수 있지만, '가까이 있다'가 곧 '허락됐다'가 되면 위험합니다. 팀 설정 방 앞에 선 사람이 설정을 바꿀 수 있어서는 안 되니까요. 공간이 Phaser 무대로 돌아온 지금도 원칙은 같습니다. 캔버스는 렌더와 이동을 맡고 웹 셸이 계정 세션과 연결을 맡는 구조에서, 무대 안 위치와 근접은 연출과 안내를 정할 뿐 권한을 만들지 않습니다.",
+        "게임 속 마을에서는 문 앞에 서면 문이 열립니다. 가상 스튜디오도 '가까이 가면 열린다'고 느끼게 만들 수 있지만, '가까이 있다'가 곧 '허락됐다'가 되면 위험합니다. 팀 설정 방 앞에 선 사람이 설정을 바꿀 수 있어서는 안 되기 때문입니다. 공간이 Phaser 무대로 돌아온 지금도 원칙은 같습니다. 캔버스는 렌더와 이동을 맡고 웹 셸이 계정 세션과 연결을 맡는 구조에서, 무대 안 위치와 근접은 연출과 안내를 정할 뿐 권한을 만들지 않습니다.",
         "In a game town, standing at a door opens it. The virtual studio could feel the same, but if being close meant being allowed, it would be dangerous: someone standing in front of the team-settings room must not be able to change settings. The principle is unchanged now that the space is a Phaser stage again. In the structure where the canvas owns rendering and movement and the web shell owns the account session and connection, position and proximity inside the stage only drive presentation and guidance and never create permission.",
       ),
       t(
-        "진짜 관문은 입장 티켓입니다. 실시간 연결에는 서버가 발급한 짧은 수명의 티켓이 필요하고, 티켓에는 닿을 수 있는 범위(scope)와 작업 종류(workloads), 능력(capabilities)이 적혀 있습니다. 웹의 전송 인증 모듈이 티켓 발급과 갱신을 맡고 티켓을 메모리에만 두며 저장·URL·로그에 남기지 않습니다. 게스트는 초대 토큰이나 입장코드 자격을 서버가 먼저 검증한 경우에만 티켓을 받고, 그 티켓도 presence 전용으로 제한됩니다.",
+        "진짜 관문은 입장 티켓입니다. 실시간 연결에는 서버가 발급한 짧은 수명의 티켓이 필요하고, 티켓에는 닿을 수 있는 범위(scope)와 작업 종류(workloads), 능력(capabilities)이 적혀 있습니다. 웹의 전송 인증 모듈이 티켓 발급과 갱신을 맡고 티켓을 메모리에만 두며 저장, URL, 로그에 남기지 않습니다. 게스트는 초대 토큰이나 입장코드 자격을 서버가 먼저 검증한 경우에만 티켓을 받고, 그 티켓도 presence 전용으로 제한됩니다.",
         "The real gate is the admission ticket. A realtime connection needs a short-lived ticket issued by the server, and the ticket carries the reachable scope, the workloads and the capabilities. The web transport-auth module owns ticket issuance and renewal, keeps the ticket in memory only, and never persists it or puts it in a URL or a log. A guest receives a ticket only after the server verifies an invite token or entry-code credential first, and even that ticket is limited to presence only.",
       ),
       t(
-        "구역도 마찬가지입니다. 근처 대화 정책은 비공개 구역이거나 문이 선언된 구역이면 거리가 아무리 가까워도 authority-required 로 거절합니다. 문이 선언된 구역에는 권위 있는 어댑터가 붙어야 하고, 권한 증거가 없다는 것은 열린 것이 아니라 닫힌 것입니다. 구역 판정은 셸 쪽 정책 모듈이 인증된 프레즌스 스냅샷으로 직접 내립니다. 그래도 회의나 댓글 같은 기능 채널의 자격은 각 채널 계약이 따로 정합니다. 게스트에게 회의·댓글 채널을 열지 않는 것이 그 예입니다.",
+        "구역도 마찬가지입니다. 근처 대화 정책은 비공개 구역이거나 문이 선언된 구역이면 거리가 아무리 가까워도 authority-required로 거절합니다. 문이 선언된 구역에는 권위 있는 어댑터가 붙어야 하고, 권한 증거가 없다는 것은 열린 것이 아니라 닫힌 것입니다. 구역 판정은 셸 쪽 정책 모듈이 인증된 프레즌스 스냅샷으로 직접 내립니다. 그래도 회의나 댓글 같은 기능 채널의 자격은 각 채널 계약이 따로 정합니다. 게스트에게 회의·댓글 채널을 열지 않는 것이 그 예입니다.",
         "Zones work the same way. The nearby-conversation policy rejects a private zone or a zone with a declared door as authority-required, however close you stand. A zone with a declared door needs an authoritative adapter attached, and the absence of a grant means closed, never open. Zone judgements are made directly by the shell-side policy module from authenticated presence snapshots. Even so, eligibility for feature channels such as meetings or comments is decided separately by each channel's contract. Not opening meeting and comment channels to guests is one example.",
       ),
       t(
-        "왜 이렇게 나눴을까요? 권한 판단을 장면에 두면 화면마다 판단이 어긋나고, 서버 규칙이 바뀔 때 무대 쪽도 다시 고쳐야 합니다. 캔버스는 안내와 연출, 셸은 세션과 티켓, 서버는 발급과 검증으로 나누면 규칙이 한곳에서 바뀌고 무대는 그 결과를 받아 씁니다. 한계도 있습니다. 이 카드가 확인한 것은 티켓 계약과 셸·캔버스 경계, 구역 정책 코드와 배포 설정값이며, 운영 환경에서 여러 사용자가 실제로 오간 실측은 확인하지 못했습니다.",
+        "이렇게 나눈 이유가 있습니다. 권한 판단을 장면에 두면 화면마다 판단이 어긋나고, 서버 규칙이 바뀔 때 무대 쪽도 다시 고쳐야 합니다. 캔버스는 안내와 연출, 셸은 세션과 티켓, 서버는 발급과 검증으로 나누면 규칙이 한곳에서 바뀌고 무대는 그 결과를 받아 씁니다. 한계도 있습니다. 이 카드가 확인한 것은 티켓 계약과 셸·캔버스 경계, 구역 정책 코드와 배포 설정값이며, 운영 환경에서 여러 사용자가 실제로 오간 실측은 확인하지 못했습니다.",
         "Why split it this way? If permission logic lived in the scene, each screen could disagree and the stage would need fixing whenever server rules change. Splitting guidance and presentation to the canvas, session and tickets to the shell, and issuance and verification to the server lets a rule change in one place while the stage takes in the result. There are limits: what this card verified is the ticket contract, the shell and canvas boundary, the zone policy code and the deployment settings; multi-user behaviour in production was not measured.",
       ),
     ],
@@ -310,7 +310,7 @@ export function publish(
       t("무대 안 위치는 권한을 만들지 않습니다", "Position in the stage creates no permission"),
       t("입장은 서버가 발급한 단기 티켓이 정합니다", "Admission is decided by a short-lived server ticket"),
       t("게스트 티켓은 presence 전용으로 제한됩니다", "Guest tickets are limited to presence only"),
-      t("문이 있는 구역은 가까워도 authority-required 입니다", "A door zone is authority-required however close you are"),
+      t("문이 있는 구역은 가까워도 authority-required입니다", "A door zone is authority-required however close you are"),
     ],
     diagram: {
       id: "space-is-not-permission-diagram",
@@ -321,7 +321,7 @@ export function publish(
         "The stage only reports position and zones; admission and permission are decided by the server ticket and the destination feature.",
       ),
       alt: t(
-        "사용자가 Phaser 무대 안에서 이동하면 캔버스는 구역과 근접을 웹 셸에 콜백으로 알립니다. 입장 자체는 셸이 서버에 티켓을 요청해 받는 것으로 이뤄지고, 티켓은 전송 층의 메모리에만 있습니다. 문이 선언된 구역에서 대화를 시도하면 구역 정책이 authority-required 로 거절합니다. 허용 여부는 위치가 아니라 티켓의 범위와 능력, 도착한 기능의 규칙이 정합니다.",
+        "사용자가 Phaser 무대 안에서 이동하면 캔버스는 구역과 근접을 웹 셸에 콜백으로 알립니다. 입장 자체는 셸이 서버에 티켓을 요청해 받는 것으로 이뤄지고, 티켓은 전송 층의 메모리에만 있습니다. 문이 선언된 구역에서 대화를 시도하면 구역 정책이 authority-required로 거절합니다. 허용 여부는 위치가 아니라 티켓의 범위와 능력, 도착한 기능의 규칙이 정합니다.",
         "When the user moves inside the Phaser stage, the canvas reports zones and proximity to the web shell through callbacks. Entry itself happens when the shell requests a ticket from the server and receives it, and the ticket lives only in the transport layer's memory. Trying to talk in a zone with a declared door is rejected by the zone policy as authority-required. What is allowed is decided not by position but by the ticket's scope and capabilities and the destination feature's rules.",
       ),
       actors: [
@@ -361,7 +361,7 @@ export function publish(
       {
         feature: t("근처 대화 구역 정책", "Nearby-conversation zone policy"),
         role: t(
-          "비공개 구역이나 문이 있는 구역은 authority-required 로 거절하고, 공개 구역에서만 거리·시간 조건으로 입장과 퇴장을 판정합니다. 권한 증거가 없으면 열린 것으로 보지 않습니다.",
+          "비공개 구역이나 문이 있는 구역은 authority-required로 거절하고, 공개 구역에서만 거리·시간 조건으로 입장과 퇴장을 판정합니다. 권한 증거가 없으면 열린 것으로 보지 않습니다.",
           "Private zones or zones with a door are rejected as authority-required, and only public zones judge entry and exit by distance and time conditions. Absence of a grant is never treated as open.",
         ),
         paths: [`${V}/studio-virtual-space-acoustics.ts`],
@@ -456,21 +456,21 @@ export function conversationZone(zones: readonly (Zone | undefined)[]): Decision
       ),
       questions: [
         {
-          question: t("문 앞에 서면 문이 열리나요?", "Does standing at a door open it?"),
+          question: t("문 앞에 서면 문이 열립니까?", "Does standing at a door open it?"),
           answer: t(
-            "아니요. 위치는 안내와 연출만 정합니다. 문이 선언된 구역은 권위 있는 어댑터의 권한 증거가 없으면 닫힌 채이고, 근처 대화도 authority-required 로 거절됩니다.",
+            "아닙니다. 위치는 안내와 연출만 정합니다. 문이 선언된 구역은 권위 있는 어댑터의 권한 증거가 없으면 닫힌 채이고, 근처 대화도 authority-required로 거절됩니다.",
             "No. Position only drives guidance and presentation. A zone with a declared door stays closed without a grant from an authoritative adapter, and nearby conversation there is rejected as authority-required.",
           ),
         },
         {
-          question: t("게스트는 무대에서 무엇을 할 수 있나요?", "What can a guest do in the stage?"),
+          question: t("게스트는 무대에서 무엇을 할 수 있습니까?", "What can a guest do in the stage?"),
           answer: t(
             "서버가 초대 토큰이나 입장코드를 검증한 뒤 presence 전용 티켓을 받습니다. 다른 사람의 존재를 보고 함께 있는 것까지이고, 회의·댓글 채널은 티켓에 실리지 않습니다.",
             "After the server verifies an invite token or entry code, the guest receives a presence-only ticket. They can see others and be present together, and meeting and comment channels are not on the ticket.",
           ),
         },
         {
-          question: t("티켓을 무대가 직접 만들면 안 되나요?", "Why can the stage not mint its own ticket?"),
+          question: t("티켓을 무대가 직접 만들면 안 됩니까?", "Why can the stage not mint its own ticket?"),
           answer: t(
             "티켓은 서버만 발급하고 검증합니다. 셸도 발급을 요청하고 메모리에만 둘 뿐, 저장하거나 URL·로그에 남기지 않습니다. 캔버스는 티켓을 받지 않고, 전송 층이 티켓을 소비해 연결을 엽니다.",
             "Only the server issues and verifies tickets. The shell merely requests issuance and keeps the ticket in memory, never persisting it or putting it in a URL or a log. The canvas never receives a ticket; the transport layer consumes it to open the connection.",
@@ -478,7 +478,7 @@ export function conversationZone(zones: readonly (Zone | undefined)[]): Decision
         },
       ],
       pitfall: t(
-        "'무대 안에서는 권한 걱정이 없다'는 과장입니다. 이 카드는 티켓 계약·셸과 캔버스의 경계·구역 정책 코드·배포 설정값을 확인했을 뿐, 운영 환경의 다중 사용자 실측은 하지 못했습니다. 삭제된 웹 클라이언트의 액션 시트나 오케스트레이터를 현행처럼 말하지 마세요.",
+        "'무대 안에서는 권한 걱정이 없다'는 과장입니다. 이 카드는 티켓 계약·셸과 캔버스의 경계·구역 정책 코드·배포 설정값을 확인했을 뿐, 운영 환경의 다중 사용자 실측은 하지 못했습니다. 삭제된 웹 클라이언트의 액션 시트나 오케스트레이터를 현행처럼 말하면 안 됩니다.",
         "'There are no permission worries inside the stage' would be an exaggeration. This card verified the ticket contract, the shell and canvas boundary, the zone policy code and the deployment settings, but did not measure multi-user behaviour in production. Do not describe the removed web client's action sheet or orchestrator as if they were current.",
       ),
     },

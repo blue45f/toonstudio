@@ -17,7 +17,7 @@ export function workflowEpisodePipeline(
   const remainingHours = (key: string): number => {
     const cached = memo.get(key);
     if (cached !== undefined) return cached;
-    if (visiting.has(key)) throw new Error("공정 의존성에 순환이 있습니다.");
+    if (visiting.has(key)) throw new Error("공정 의존성에 순환이 있어요.");
     visiting.add(key);
     const successors = profile.steps.filter((step) => step.dependsOn.includes(key));
     const hours = Math.max(0, ...successors.map((step) => step.estimateHours + remainingHours(step.key)));
@@ -40,7 +40,7 @@ export function workflowEpisodePipeline(
 export function buildWorkflowEpisodePlan(input: BuildEpisodePipelineInput): EpisodePipelinePlan | null {
   const template = workflowEpisodePipeline(input.aggregate);
   if (!template || !input.aggregate.workflowProfile) return null;
-  if (!Number.isFinite(Date.parse(input.releaseAt))) throw new Error("게시 마감 시간이 올바르지 않습니다.");
+  if (!Number.isFinite(Date.parse(input.releaseAt))) throw new Error("게시 마감 시간이 올바르지 않아요.");
   const now = new Date().toISOString();
   const aggregate = {
     ...input.aggregate,

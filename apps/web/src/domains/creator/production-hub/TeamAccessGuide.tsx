@@ -31,9 +31,9 @@ const TEAM_ROLE_GUIDES: readonly RoleGuide[] = Object.freeze([
     role: "owner",
     icon: Crown,
     label: { ko: "소유자", en: "Owner" },
-    summary: { ko: "팀을 만든 사람입니다. 팀마다 한 명이에요.", en: "The person who created the team. One per team." },
+    summary: { ko: "팀을 만든 사람이에요. 팀마다 한 명이에요.", en: "The person who created the team. One per team." },
     can: [
-      { ko: "팀 이름·구성원·초대·작품 연결 관리", en: "Manage name, members, invites and linked projects" },
+      { ko: "팀 이름, 구성원, 초대, 작품 연결 관리", en: "Manage name, members, invites and linked projects" },
       { ko: "관리자 초대, 소유권 이전", en: "Invite admins and transfer ownership" },
     ],
     cannot: [{ ko: "팀 연결만으로 작품 소유권을 바꾸지 않아요", en: "Linking a team never changes project ownership" }],
@@ -42,7 +42,7 @@ const TEAM_ROLE_GUIDES: readonly RoleGuide[] = Object.freeze([
     role: "admin",
     icon: ShieldCheck,
     label: { ko: "관리자", en: "Admin" },
-    summary: { ko: "소유자와 함께 팀을 운영합니다.", en: "Runs the team together with the owner." },
+    summary: { ko: "소유자와 함께 팀을 운영해요.", en: "Runs the team together with the owner." },
     can: [
       { ko: "구성원 초대·제외, 역할 변경", en: "Invite or remove members and change roles" },
       { ko: "작품 연결·해제, 사용량 확인", en: "Link projects and check usage" },
@@ -53,7 +53,7 @@ const TEAM_ROLE_GUIDES: readonly RoleGuide[] = Object.freeze([
     role: "member",
     icon: Users,
     label: { ko: "멤버", en: "Member" },
-    summary: { ko: "팀에 소속되어 함께 일하는 사람입니다.", en: "Works with the team as a member." },
+    summary: { ko: "팀에 소속되어 함께 일하는 사람이에요.", en: "Works with the team as a member." },
     can: [
       { ko: "팀 구성원과 연결된 작품 목록 보기", en: "See members and linked projects" },
       { ko: "작품 권한을 받으면 원고 편집·검토", en: "Edit or review pages once given project access" },
@@ -64,7 +64,7 @@ const TEAM_ROLE_GUIDES: readonly RoleGuide[] = Object.freeze([
     role: "guest",
     icon: UserCheck,
     label: { ko: "게스트", en: "Guest" },
-    summary: { ko: "초대 링크로 잠깐 참여하는 외부 사람입니다.", en: "An outside person joining through an invite link." },
+    summary: { ko: "초대 링크로 잠깐 참여하는 외부 사람이에요.", en: "An outside person joining through an invite link." },
     can: [{ ko: "허락받은 작품·검수본만 보기", en: "See only the projects and reviews shared with them" }],
     cannot: [
       { ko: "구성원 목록 보기", en: "See the member list" },
@@ -77,17 +77,17 @@ const INVITE_STEPS: readonly { readonly icon: LucideIcon; readonly title: Biling
   {
     icon: Users,
     title: { ko: "팀 만들기", en: "Create a team" },
-    detail: { ko: "팀(워크스페이스)을 만들고 함께 운영할 작품을 연결합니다.", en: "Create a workspace and link the projects you run together." },
+    detail: { ko: "팀(워크스페이스)을 만들고 함께 운영할 작품을 연결해요.", en: "Create a workspace and link the projects you run together." },
   },
   {
     icon: Link2,
     title: { ko: "역할 고르고 초대 링크 만들기", en: "Pick a role, create a link" },
-    detail: { ko: "이메일은 자동으로 보내지 않아요. 만든 링크를 복사해 직접 전달하세요. 7일 동안 유효합니다.", en: "No email is sent. Copy the link and share it yourself. Valid for 7 days." },
+    detail: { ko: "이메일은 자동으로 보내지 않아요. 만든 링크를 복사해 직접 전달하세요. 7일 동안 유효해요.", en: "No email is sent. Copy the link and share it yourself. Valid for 7 days." },
   },
   {
     icon: LogIn,
     title: { ko: "같은 이메일로 로그인해 수락", en: "Accept with the same email" },
-    detail: { ko: "초대받은 이메일 계정만 수락할 수 있어요. 원고 권한은 작품별로 따로 받습니다.", en: "Only the invited email can accept. Manuscript access is granted per project." },
+    detail: { ko: "초대받은 이메일 계정만 수락할 수 있어요. 원고 권한은 작품별로 따로 받아요.", en: "Only the invited email can accept. Manuscript access is granted per project." },
   },
 ];
 
@@ -109,7 +109,7 @@ export function TeamAccessGuide({ className }: { readonly className?: string }) 
       <section aria-labelledby="team-role-guide-title">
         <h2 id="team-role-guide-title" className="text-base font-black text-fg">{bt("역할별로 할 수 있는 일", "What each role can do")}</h2>
         <p className="mt-1 text-xs leading-5 text-fg-2">
-          {bt("팀 역할은 네 가지입니다. 원고를 보고 고치는 권한은 작품마다 따로 정해요.", "There are four team roles. Viewing and editing pages is set per project.")}
+          {bt("팀 역할은 네 가지예요. 원고를 보고 고치는 권한은 작품마다 따로 정해요.", "There are four team roles. Viewing and editing pages is set per project.")}
         </p>
         <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {TEAM_ROLE_GUIDES.map((guide) => {
@@ -174,7 +174,7 @@ export function TeamAccessGuide({ className }: { readonly className?: string }) 
             ))}
           </dl>
           <p className="mt-2 text-[0.6875rem] leading-5 text-fg-3">
-            {bt("한도를 넘어도 기존 자료를 자동으로 지우지 않습니다. 원고 저장 용량은 아직 측정하지 않습니다.", "Going over never deletes existing data. Manuscript storage isn't metered yet.")}
+            {bt("한도를 넘어도 기존 자료를 자동으로 지우지 않아요. 원고 저장 용량은 아직 측정하지 않아요.", "Going over never deletes existing data. Manuscript storage isn't metered yet.")}
           </p>
         </section>
       </div>
@@ -183,7 +183,7 @@ export function TeamAccessGuide({ className }: { readonly className?: string }) 
         data-testid="studio-ecosystem-sdk-monetize-disclosure"
         className="group/ecosystem-sdk rounded-2xl border border-line bg-panel"
         aria-label={bt(
-          "오픈 플러그인 SDK · 하이브리드 요금/₩0 크레딧 · IP 펀딩·계약 원장",
+          "오픈 플러그인 SDK, 하이브리드 요금과 ₩0 크레딧, IP 펀딩·계약 원장",
           "Open Plugin SDK · Hybrid Billing & ₩0 Credits · IP Funding & Contract Ledger",
         )}
         onToggle={(event) => setEcosystemPanelOpen(event.currentTarget.open)}
@@ -193,7 +193,7 @@ export function TeamAccessGuide({ className }: { readonly className?: string }) 
             <Layers className="size-4 shrink-0 text-accent" aria-hidden="true" />
             <span className="min-w-0 [word-break:keep-all]">
               {bt(
-                "오픈 플러그인 SDK · 하이브리드 요금/₩0 크레딧 · IP 펀딩·계약 원장",
+                "오픈 플러그인 SDK, 하이브리드 요금과 ₩0 크레딧, IP 펀딩·계약 원장",
                 "Open Plugin SDK · Hybrid Billing & ₩0 Credits · IP Funding & Contract Ledger",
               )}
             </span>
@@ -208,7 +208,7 @@ export function TeamAccessGuide({ className }: { readonly className?: string }) 
             <Suspense
               fallback={
                 <div role="status" className="rounded-xl border border-line bg-card p-4 text-xs text-fg-2">
-                  {bt("생태계 SDK · 요금 · IP 계약 원장 패널을 불러오는 중입니다.", "Loading ecosystem SDK, billing, and IP contract panel.")}
+                  {bt("생태계 SDK, 요금, IP 계약 원장 패널을 불러오는 중이에요.", "Loading ecosystem SDK, billing, and IP contract panel.")}
                 </div>
               }
             >

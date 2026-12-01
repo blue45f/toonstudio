@@ -53,6 +53,8 @@ const PRODUCER_FILES = [
   "./studio-ai-comic-director-session.ts",
   "./studio-stroke-proposal-bridge.ts",
   "./studio-onnx-colorize-layers.ts",
+  "./studio-ai-free-image-repair.ts",
+  "./studio-ai-free-image-extend.ts",
 ] as const;
 
 const CALL_PATTERN =
@@ -66,9 +68,9 @@ function collectCalls(file: string): Array<{ key: string; fallback: string }> {
 }
 
 describe("studio.aiError T4+T5 사전", () => {
-  it("ko/en 키 집합이 일치하고 91키다", () => {
+  it("ko/en 키 집합이 일치하고 94키다", () => {
     expect(Object.keys(STUDIO_AI_ERROR_T4T5_EN).sort()).toEqual(KO_KEYS);
-    expect(KO_KEYS).toHaveLength(91);
+    expect(KO_KEYS).toHaveLength(94);
     expect(KO_KEYS.every((key) => key.startsWith("studio.aiError."))).toBe(true);
   });
 
@@ -79,10 +81,10 @@ describe("studio.aiError T4+T5 사전", () => {
     }
   });
 
-  it("네임스페이스 구간 수가 트랜치 범위와 대응한다 (issue 43·media 22·onnx 9·scenarioImage 4·comicApi 4·preflight 3·bridge 3·canon 2·session 1)", () => {
+  it("네임스페이스 구간 수가 트랜치 범위와 대응한다 (issue 43·media 25·onnx 9·scenarioImage 4·comicApi 4·preflight 3·bridge 3·canon 2·session 1)", () => {
     const count = (prefix: string) => KO_KEYS.filter((key) => key.startsWith(prefix)).length;
     expect(count("studio.aiError.issue.")).toBe(43);
-    expect(count("studio.aiError.media.")).toBe(22);
+    expect(count("studio.aiError.media.")).toBe(25);
     expect(count("studio.aiError.onnx.")).toBe(9);
     expect(count("studio.aiError.scenarioImage.")).toBe(4);
     expect(count("studio.aiError.comicApi.")).toBe(4);
@@ -221,7 +223,7 @@ describe("media findings·preflight·영속 해석 (T4)", () => {
   it("findings는 id로 해석되고 해상도는 리포트 크기가 채워진다", () => {
     const finding = {
       id: "resolution",
-      message: "원본이 640×480px입니다. 최종 원고 확대 전에 확인하세요.",
+      message: "원본 크기는 640×480px예요. 최종 원고를 확대하기 전에 확인하세요.",
     };
     setLang("ko");
     expect(resolveStudioAiComicFindingMessage(finding, { width: 640, height: 480 })).toBe(finding.message);
@@ -269,7 +271,7 @@ describe("media findings·preflight·영속 해석 (T4)", () => {
     expect(stored).toBe(encodeAiErrorCode("studio.aiError.session.providerCompletionUnverified"));
     expect(stored).not.toMatch(HANGUL);
     setLang("ko");
-    expect(resolvePersistedAiErrorText(stored)).toBe("브라우저 연결이 끊긴 동안 공급자 완료 여부를 확인하지 못했습니다.");
+    expect(resolvePersistedAiErrorText(stored)).toBe("브라우저 연결이 끊긴 동안 공급자 완료 여부를 확인하지 못했어요.");
     setLang("en");
     expect(resolvePersistedAiErrorText(stored)).toBe("While the browser connection was lost, provider completion could not be verified.");
     expect(resolvePersistedAiErrorText("기존 한국어 오류")).toBe("기존 한국어 오류");

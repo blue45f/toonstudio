@@ -1,7 +1,8 @@
-import { Building2, Plus } from "lucide-react";
+import { Building2, ChevronDown, Plus } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { useT } from "@/shared/lib/i18n";
 
+import { StudioPrecision3dCraftPanel } from "../precision-3d-craft";
 import type { BgPrimitive } from "../studio-background-3d-metadata";
 import {
   buildSketchUpArchitecturalComponentPrimitives,
@@ -76,6 +77,7 @@ export function StudioBg3dArchitecturalModelingPanel({
     width: "3.6", height: "3.2", depth: "4.2", x: "0", y: "0", z: "0",
   });
   const [status, setStatus] = useState<string | null>(null);
+  const [precisionCraftOpen, setPrecisionCraftOpen] = useState(false);
   const usesDepth = kind !== "staircase-spiral";
   const usesCount =
     kind.startsWith("staircase-")
@@ -115,15 +117,15 @@ export function StudioBg3dArchitecturalModelingPanel({
     try {
       inserted = onInsertScenePrimitives(primitives, result.labelKo);
     } catch {
-      updateStatus(t("studio.bg3d.architecture.insertError", "건축 요소를 배치하지 못했습니다. 장면 상태를 확인한 뒤 다시 시도하세요."));
+      updateStatus(t("studio.bg3d.architecture.insertError", "건축 요소를 배치하지 못했어요. 장면 상태를 확인한 뒤 다시 시도하세요."));
       return;
     }
     updateStatus(inserted
       ? t("studio.bg3d.architecture.inserted", {
         label: t(`studio.bg3d.architecture.kind.${kind}`, COMPONENT_OPTIONS.find((option) => option.id === kind)?.labelKo ?? result.labelKo),
         count: primitives.length,
-      }, "{label} {count}개 요소를 현재 3D 장면에 배치했습니다.")
-      : t("studio.bg3d.architecture.insertRejected", "건축 요소를 배치하지 못했습니다. 장면의 편집 잠금과 도형 한도를 확인하세요."));
+      }, "{label} {count}개 요소를 현재 3D 장면에 배치했어요.")
+      : t("studio.bg3d.architecture.insertRejected", "건축 요소를 배치하지 못했어요. 장면의 편집 잠금과 도형 한도를 확인하세요."));
   };
 
   return (
@@ -131,8 +133,8 @@ export function StudioBg3dArchitecturalModelingPanel({
       <h3 className="flex items-center gap-1.5 text-sm font-bold text-fg">
         <Building2 className="size-4 text-accent" aria-hidden />{t("studio.bg3d.architecture.title", "배경 건축 도구")}
       </h3>
-      <p className="text-xs text-fg-2">{t("studio.bg3d.architecture.description", "계단·지붕·창호·회랑을 만들고 장면에 배치하세요. 배치한 요소는 3D 편집기에서 선택하고 이동할 수 있습니다.")}</p>
-      <p className="text-xs text-fg-2">{t("studio.bg3d.architecture.dimensionScope", "치수는 기본 부품과 배치 간격의 기준입니다. 처마·회전 계단을 포함한 전체 외곽 크기는 입력값과 다를 수 있습니다.")}</p>
+      <p className="text-xs text-fg-2">{t("studio.bg3d.architecture.description", "계단, 지붕, 창호, 회랑을 만들고 장면에 배치하세요. 배치한 요소는 3D 편집기에서 선택하고 이동할 수 있어요.")}</p>
+      <p className="text-xs text-fg-2">{t("studio.bg3d.architecture.dimensionScope", "치수는 기본 부품과 배치 간격의 기준이에요. 처마·회전 계단을 포함한 전체 외곽 크기는 입력값과 다를 수 있어요.")}</p>
       <div className="flex flex-wrap gap-1.5 rounded-lg border border-line/70 bg-panel/60 p-2" role="group" aria-label="웹툰 건축 빠른 프리셋">
         {QUICK_WEBTOON_ARCH_PRESETS.map((preset) => (
           <button
@@ -177,7 +179,7 @@ export function StudioBg3dArchitecturalModelingPanel({
           </label>
         ))}
       </div>
-      {!usesDepth ? <p id={`${inputId}-depth-unused`} className="text-xs text-fg-2">{t("studio.bg3d.architecture.depthUnused", "나선형 계단은 가로를 기준으로 원형 배치하므로 깊이 입력을 사용하지 않습니다.")}</p> : null}
+      {!usesDepth ? <p id={`${inputId}-depth-unused`} className="text-xs text-fg-2">{t("studio.bg3d.architecture.depthUnused", "나선형 계단은 가로를 기준으로 원형 배치하므로 깊이 입력을 사용하지 않아요.")}</p> : null}
       <label htmlFor={`${inputId}-count`} className="block space-y-1 text-xs text-fg-2">
         <span>{t("studio.bg3d.architecture.count", { count }, "계단 단수 / 열주 경간 수: {count}")}</span>
         <input id={`${inputId}-count`} type="range" min="3" max="24" step="1" disabled={disabled || !usesCount}
@@ -185,15 +187,32 @@ export function StudioBg3dArchitecturalModelingPanel({
           aria-label={t("studio.bg3d.architecture.countLabel", "건축 컴포넌트 분할 수")} value={count}
           onChange={(event) => setCount(Number(event.target.value))} className="min-h-11 w-full accent-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" />
       </label>
-      {!usesCount ? <p id={`${inputId}-count-unused`} className="text-xs text-fg-2">{t("studio.bg3d.architecture.countUnused", "분할 수는 계단 단수와 열주 회랑 경간에만 사용합니다. 선택한 건축 요소에는 적용하지 않습니다.")}</p> : null}
+      {!usesCount ? <p id={`${inputId}-count-unused`} className="text-xs text-fg-2">{t("studio.bg3d.architecture.countUnused", "분할 수는 계단 단수와 열주 회랑 경간에만 사용해요. 선택한 건축 요소에는 적용하지 않아요.")}</p> : null}
       {validationError ? <p id={`${inputId}-error`} role="alert" className="text-xs text-danger">{validationError}</p> : null}
-      {!onInsertScenePrimitives ? <p className="text-xs text-fg-2">{t("studio.bg3d.architecture.noScene", "3D 배경 편집기에서 장면을 열면 건축 요소를 배치할 수 있습니다.")}</p> : null}
+      {!onInsertScenePrimitives ? <p className="text-xs text-fg-2">{t("studio.bg3d.architecture.noScene", "3D 배경 편집기에서 장면을 열면 건축 요소를 배치할 수 있어요.")}</p> : null}
       <button type="button" data-testid="spatial-modeler-arch-insert-scene-btn"
         disabled={disabled || !onInsertScenePrimitives || Boolean(validationError)} onClick={insert}
         className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-bold text-on-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50">
         <Plus className="size-4" aria-hidden />{t("studio.bg3d.architecture.insert", "현재 3D 장면에 건축 요소 배치")}{result ? t("studio.bg3d.architecture.elementCount", { count: result.primitiveCount }, " ({count}개)") : ""}
       </button>
       <p role="status" aria-live="polite" data-testid="bg3d-architecture-status" className="text-xs text-fg-2">{status ?? t("studio.bg3d.architecture.ready", "건축 요소를 고른 뒤 치수와 배치 위치를 입력하세요.")}</p>
+      <details
+        data-testid="studio-precision-3d-craft-disclosure"
+        className="group/p3d-craft rounded-xl border border-line bg-panel"
+        onToggle={(event) => setPrecisionCraftOpen(event.currentTarget.open)}
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+          <span className="[word-break:keep-all]">
+            {t("studio.bg3d.precisionCraft.summary", "최정밀 3D 품질 엔진 · 매니폴드 0 · 베벨 · PBR · GLB 예산")}
+          </span>
+          <ChevronDown className="size-4 shrink-0 text-fg-3 transition-transform group-open/p3d-craft:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+        </summary>
+        {precisionCraftOpen ? (
+          <div className="border-t border-line p-2.5">
+            <StudioPrecision3dCraftPanel />
+          </div>
+        ) : null}
+      </details>
     </section>
   );
 }

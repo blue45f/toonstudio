@@ -71,7 +71,7 @@ describe("private room lifecycle and singular writes", () => {
     expect(await session.send({ type: "messages", text: "hello", audience: "lobby" })).toBe(false);
     await vi.advanceTimersByTimeAsync(60000); expect(client.send).toHaveBeenCalledTimes(1);
     expect(session.getSnapshot()).toMatchObject({ phase: "error", room: null, messages: [], busy: false });
-    expect(session.getSnapshot().notice).toContain("자동으로 다시 전송하지 않습니다"); session.dispose();
+    expect(session.getSnapshot().notice).toContain("자동으로 다시 전송하지 않아요"); session.dispose();
   });
   it("never acknowledges a late write after hiding or disposal", async () => {
     const { session, client, availability } = setup(), pending = deferred<undefined>(); session.start(); await flush();

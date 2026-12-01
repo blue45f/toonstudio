@@ -73,7 +73,7 @@ describe("StudioAnimTimelinePanel motion coach", () => {
     expect(html).toContain("lucide-pause");
     expect(html).toContain(">정지</button>");
     expect(source).toContain('title: "타임라인 정지"');
-    expect(source).toContain("공유 재생헤드를 현재 프레임에 멈춰");
+    expect(source).toContain("공유 재생헤드를 현재 프레임에 멈추고");
   });
 
   it("keeps rich coach targets constant instead of wrapping every generated grid cell", () => {

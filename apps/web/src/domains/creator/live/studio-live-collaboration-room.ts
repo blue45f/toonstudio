@@ -472,7 +472,7 @@ export class StudioLiveRoom {
   /** Explicitly managed leases never fall back to local arbitration or automatic heartbeats. */
   claimAuthoritativeLockAsync(resource: string, renewLeaseId?: string): Promise<StudioLiveLockAcquireResult> {
     if (this.authoritativeLockCapability !== "fenced-v2") {
-      return Promise.resolve({ status: "denied", resource, requestId: "unavailable", code: "unsupported_authority", message: frozenStatus6Text("studio.frozenStatus6.liveRoom.unsupportedAuthority", "서버가 확인하는 공유 자리 기능을 사용할 수 없습니다.") });
+      return Promise.resolve({ status: "denied", resource, requestId: "unavailable", code: "unsupported_authority", message: frozenStatus6Text("studio.frozenStatus6.liveRoom.unsupportedAuthority", "서버가 확인하는 공유 자리 기능을 사용할 수 없어요.") });
     }
     this.manuallyRenewedLocks.add(resource);
     return this.claimLockAsync(resource, { renewLeaseId, leaseMs: 15_000 }).then((result) => {
@@ -524,7 +524,7 @@ export class StudioLiveRoom {
 
   async start(): Promise<void> {
     if (this.phase === "ready") return;
-    if (this.phase === "closed") throw new Error("이미 닫힌 공동작업 세션입니다.");
+    if (this.phase === "closed") throw new Error("이미 닫힌 공동작업 세션이에요.");
     if (this.startPromise) return this.startPromise;
 
     const generation = ++this.connectionGeneration;
@@ -867,7 +867,7 @@ export class StudioLiveRoom {
   claimLockAsync(resource: string, managed?: { renewLeaseId?: string; leaseMs: number }): Promise<StudioLiveLockAcquireResult> {
     if (managed && this.authoritativeLockCapability !== "fenced-v2") {
       return Promise.resolve({ status: "revoked", resource, requestId: "unavailable",
-        code: "authority_unavailable", message: frozenStatus6Text("studio.frozenStatus6.liveRoom.authorityConnectionChanged", "공유 자리 서버 연결이 변경되었습니다.") });
+        code: "authority_unavailable", message: frozenStatus6Text("studio.frozenStatus6.liveRoom.authorityConnectionChanged", "공유 자리 서버 연결이 변경됐어요.") });
     }
     const pendingRelease = this.pendingLockReleases.get(resource);
     if (pendingRelease) {
@@ -896,7 +896,7 @@ export class StudioLiveRoom {
         resource,
         requestId,
         code: "invalid_request",
-        message: error instanceof Error ? error.message : frozenStatus6Text("studio.frozenStatus6.liveRoom.lockRequestInvalid", "편집 잠금 요청이 올바르지 않습니다."),
+        message: error instanceof Error ? error.message : frozenStatus6Text("studio.frozenStatus6.liveRoom.lockRequestInvalid", "편집 잠금 요청이 올바르지 않아요."),
       });
     }
     if (!this.ready) {
@@ -905,7 +905,7 @@ export class StudioLiveRoom {
         resource,
         requestId,
         code: "not_ready",
-        message: frozenStatus6Text("studio.frozenStatus6.liveRoom.connectionNotReady", "공동작업 연결이 준비되지 않았습니다."),
+        message: frozenStatus6Text("studio.frozenStatus6.liveRoom.connectionNotReady", "공동작업 연결이 준비되지 않았어요."),
       });
     }
 
@@ -917,7 +917,7 @@ export class StudioLiveRoom {
         resource,
         requestId,
         code: "lock_conflict",
-        message: frozenStatus6Text("studio.frozenStatus6.liveRoom.lockConflictOwner", { owner: conflict.owner.displayName || "다른 편집자" }, `${conflict.owner.displayName || "다른 편집자"}가 이 영역을 편집 중입니다.`),
+        message: frozenStatus6Text("studio.frozenStatus6.liveRoom.lockConflictOwner", { owner: conflict.owner.displayName || "다른 편집자" }, `${conflict.owner.displayName || "다른 편집자"}가 이 영역을 편집 중이에요.`),
         lock: { ...conflict, owner: copyParticipant(conflict.owner) },
       });
     }
@@ -938,7 +938,7 @@ export class StudioLiveRoom {
           resource,
           requestId,
           code: "transport_error",
-          message: frozenStatus6Text("studio.frozenStatus6.liveRoom.localLockSendFailed", "로컬 편집 잠금 요청을 보내지 못했습니다."),
+          message: frozenStatus6Text("studio.frozenStatus6.liveRoom.localLockSendFailed", "로컬 편집 잠금 요청을 보내지 못했어요."),
         });
       }
       const lock = this.locks.get(resource);
@@ -948,7 +948,7 @@ export class StudioLiveRoom {
           resource,
           requestId,
           code: "lock_conflict",
-          message: frozenStatus6Text("studio.frozenStatus6.liveRoom.lockTaken", "다른 편집 세션이 이 영역의 잠금을 먼저 획득했습니다."),
+          message: frozenStatus6Text("studio.frozenStatus6.liveRoom.lockTaken", "다른 편집 세션이 이 영역의 잠금을 먼저 획득했어요."),
         });
       }
       return Promise.resolve({
@@ -967,7 +967,7 @@ export class StudioLiveRoom {
         resource,
         requestId,
         code: "unsupported_transport",
-        message: frozenStatus6Text("studio.frozenStatus6.liveRoom.lockUnsupported", "현재 팀 연결은 서버 확인형 편집 잠금을 지원하지 않습니다."),
+        message: frozenStatus6Text("studio.frozenStatus6.liveRoom.lockUnsupported", "현재 팀 연결은 서버 확인형 편집 잠금을 지원하지 않아요."),
       });
     }
     let resolveResult!: (result: StudioLiveLockAcquireResult) => void;
@@ -987,7 +987,7 @@ export class StudioLiveRoom {
         status: "timeout",
         resource,
         requestId,
-        message: frozenStatus6Text("studio.frozenStatus6.liveRoom.lockResponseTimeout", "팀 서버의 편집 잠금 응답 시간이 초과되었습니다."),
+        message: frozenStatus6Text("studio.frozenStatus6.liveRoom.lockResponseTimeout", "팀 서버의 편집 잠금 응답 시간이 초과됐어요."),
       });
     }, this.lockAckTimeoutMs);
 
@@ -1006,7 +1006,7 @@ export class StudioLiveRoom {
         resource,
         requestId,
         code: "transport_error",
-        message: error instanceof Error ? error.message : frozenStatus6Text("studio.frozenStatus6.liveRoom.lockSendFailed", "편집 잠금 요청을 보내지 못했습니다."),
+        message: error instanceof Error ? error.message : frozenStatus6Text("studio.frozenStatus6.liveRoom.lockSendFailed", "편집 잠금 요청을 보내지 못했어요."),
       });
       return promise;
     }
@@ -1018,7 +1018,7 @@ export class StudioLiveRoom {
           resource,
           requestId,
           code: "transport_error",
-          message: error instanceof Error ? error.message : frozenStatus6Text("studio.frozenStatus6.liveRoom.lockConfirmFailed", "편집 잠금 요청을 확인하지 못했습니다."),
+          message: error instanceof Error ? error.message : frozenStatus6Text("studio.frozenStatus6.liveRoom.lockConfirmFailed", "편집 잠금 요청을 확인하지 못했어요."),
         });
       }
     );
@@ -1062,7 +1062,7 @@ export class StudioLiveRoom {
         requestId,
         claimId: "unavailable",
         code: "invalid_request",
-        message: error instanceof Error ? error.message : frozenStatus6Text("studio.frozenStatus6.liveRoom.unlockRequestInvalid", "편집 잠금 해제 요청이 올바르지 않습니다."),
+        message: error instanceof Error ? error.message : frozenStatus6Text("studio.frozenStatus6.liveRoom.unlockRequestInvalid", "편집 잠금 해제 요청이 올바르지 않아요."),
       });
     }
     const current = this.locks.get(resource);
@@ -1073,7 +1073,7 @@ export class StudioLiveRoom {
         requestId,
         claimId: current?.claimId ?? "unavailable",
         code: "not_owned",
-        message: frozenStatus6Text("studio.frozenStatus6.liveRoom.noOwnedLock", "현재 세션이 소유한 편집 잠금이 없습니다."),
+        message: frozenStatus6Text("studio.frozenStatus6.liveRoom.noOwnedLock", "현재 세션이 소유한 편집 잠금이 없어요."),
       });
     }
     if (!this.ready) {
@@ -1083,7 +1083,7 @@ export class StudioLiveRoom {
         requestId,
         claimId: current.claimId,
         code: "not_ready",
-        message: frozenStatus6Text("studio.frozenStatus6.liveRoom.connectionNotReady", "공동작업 연결이 준비되지 않았습니다."),
+        message: frozenStatus6Text("studio.frozenStatus6.liveRoom.connectionNotReady", "공동작업 연결이 준비되지 않았어요."),
       });
     }
 
@@ -1137,7 +1137,7 @@ export class StudioLiveRoom {
               requestId,
               claimId: current.claimId,
               code: "unsupported_transport",
-              message: frozenStatus6Text("studio.frozenStatus6.liveRoom.unlockUnsupported", "현재 팀 연결은 서버 확인형 잠금 해제를 지원하지 않습니다."),
+              message: frozenStatus6Text("studio.frozenStatus6.liveRoom.unlockUnsupported", "현재 팀 연결은 서버 확인형 잠금 해제를 지원하지 않아요."),
             }
       );
     }
@@ -1159,7 +1159,7 @@ export class StudioLiveRoom {
         resource,
         requestId,
         claimId: current.claimId,
-        message: frozenStatus6Text("studio.frozenStatus6.liveRoom.unlockResponseTimeout", "팀 서버의 편집 잠금 해제 응답 시간이 초과되었습니다."),
+        message: frozenStatus6Text("studio.frozenStatus6.liveRoom.unlockResponseTimeout", "팀 서버의 편집 잠금 해제 응답 시간이 초과됐어요."),
       });
     }, Math.max(this.lockAckTimeoutMs, STUDIO_LIVE_LOCK_MAX_LEASE_MS + 500));
 
@@ -1173,7 +1173,7 @@ export class StudioLiveRoom {
         requestId,
         claimId: current.claimId,
         code: "transport_error",
-        message: error instanceof Error ? error.message : frozenStatus6Text("studio.frozenStatus6.liveRoom.unlockSendFailed", "편집 잠금 해제 요청을 보내지 못했습니다."),
+        message: error instanceof Error ? error.message : frozenStatus6Text("studio.frozenStatus6.liveRoom.unlockSendFailed", "편집 잠금 해제 요청을 보내지 못했어요."),
       });
       return promise;
     }
@@ -1186,7 +1186,7 @@ export class StudioLiveRoom {
           requestId,
           claimId: current.claimId,
           code: "transport_error",
-          message: error instanceof Error ? error.message : frozenStatus6Text("studio.frozenStatus6.liveRoom.unlockConfirmFailed", "편집 잠금 해제를 확인하지 못했습니다."),
+          message: error instanceof Error ? error.message : frozenStatus6Text("studio.frozenStatus6.liveRoom.unlockConfirmFailed", "편집 잠금 해제를 확인하지 못했어요."),
         });
       }
     );
@@ -1291,14 +1291,14 @@ export class StudioLiveRoom {
 
   async requestCrdtSync(request: StudioCrdtSyncRequest): Promise<StudioCrdtSyncResponse | null> {
     if (!this.ready || !this.transport?.requestCrdtSync) {
-      throw new Error("CRDT 동기화 전송 계층이 준비되지 않았습니다.");
+      throw new Error("CRDT 동기화 전송 계층이 준비되지 않았어요.");
     }
     try {
       const response = await this.transport.requestCrdtSync(request);
       if (response) this.emitCrdt({ type: "sync-response", response, senderSessionId: null });
       return response;
     } catch (error) {
-      const message = error instanceof Error ? error.message : frozenStatus6Text("studio.frozenStatus6.liveRoom.crdtSyncFailed", "CRDT 문서를 동기화하지 못했습니다.");
+      const message = error instanceof Error ? error.message : frozenStatus6Text("studio.frozenStatus6.liveRoom.crdtSyncFailed", "CRDT 문서를 동기화하지 못했어요.");
       this.emitCrdt({ type: "error", operation: "sync", message });
       throw error;
     }
@@ -1311,12 +1311,12 @@ export class StudioLiveRoom {
 
   async publishCrdtUpdate(request: StudioCrdtUpdateRequest): Promise<StudioCrdtUpdateAck> {
     if (!this.ready || !this.transport?.publishCrdtUpdate) {
-      throw new Error("CRDT 업데이트 전송 계층이 준비되지 않았습니다.");
+      throw new Error("CRDT 업데이트 전송 계층이 준비되지 않았어요.");
     }
     try {
       return await this.transport.publishCrdtUpdate(request);
     } catch (error) {
-      const message = error instanceof Error ? error.message : frozenStatus6Text("studio.frozenStatus6.liveRoom.crdtPublishFailed", "CRDT 변경을 게시하지 못했습니다.");
+      const message = error instanceof Error ? error.message : frozenStatus6Text("studio.frozenStatus6.liveRoom.crdtPublishFailed", "CRDT 변경을 게시하지 못했어요.");
       this.emitCrdt({ type: "error", operation: "publish", message });
       throw error;
     }
@@ -1341,11 +1341,11 @@ export class StudioLiveRoom {
     }
     this.revokePendingLockClaims(
       "connection_closed",
-      "공동작업 연결이 종료되어 편집 잠금 요청이 취소되었습니다."
+      "공동작업 연결이 종료되어 편집 잠금 요청이 취소됐어요."
     );
     this.revokePendingLockReleases(
       "connection_closed",
-      "공동작업 연결이 종료되어 편집 잠금 해제 확인이 취소되었습니다."
+      "공동작업 연결이 종료되어 편집 잠금 해제 확인이 취소됐어요."
     );
     this.phase = "closed";
     if (this.heartbeatHandle !== null) this.cancelInterval(this.heartbeatHandle);
@@ -1588,7 +1588,7 @@ export class StudioLiveRoom {
       const entry = this.outboundInkQueue[0]!;
       if (this.transport?.sendInk?.(entry.wire) !== true) {
         if (!sentAny) {
-          this.emit({ type: "transport-error", message: frozenStatus6Text("studio.frozenStatus6.liveRoom.inkSendFailed", "실시간 잉크 메시지를 보내지 못했습니다.") });
+          this.emit({ type: "transport-error", message: frozenStatus6Text("studio.frozenStatus6.liveRoom.inkSendFailed", "실시간 잉크 메시지를 보내지 못했어요.") });
         }
         return sentAny;
       }
@@ -1785,7 +1785,7 @@ export class StudioLiveRoom {
         resource: pending.resource,
         requestId: pending.requestId,
         code: "response_mismatch",
-        message: "팀 서버의 편집 잠금 응답 식별자가 요청과 일치하지 않습니다.",
+        message: "팀 서버의 편집 잠금 응답 식별자가 요청과 일치하지 않아요.",
       });
       return;
     }
@@ -1802,7 +1802,7 @@ export class StudioLiveRoom {
           resource: pending.resource,
           requestId: pending.requestId,
           code: "invalid_response",
-          message: "팀 서버가 유효하지 않은 편집 잠금 정보를 반환했습니다.",
+          message: "팀 서버가 유효하지 않은 편집 잠금 정보를 반환했어요.",
         });
         return;
       }
@@ -1846,7 +1846,7 @@ export class StudioLiveRoom {
         requestId: pending.request.requestId,
         claimId: pending.request.claimId,
         code: "response_mismatch",
-        message: "팀 서버의 편집 잠금 해제 응답 식별자가 요청과 일치하지 않습니다.",
+        message: "팀 서버의 편집 잠금 해제 응답 식별자가 요청과 일치하지 않아요.",
       });
       return;
     }
@@ -1950,7 +1950,7 @@ export class StudioLiveRoom {
     sentAt = this.now()
   ): StudioLiveEnvelope<K> {
     if (this.sequence >= Number.MAX_SAFE_INTEGER) {
-      throw new Error("공동작업 메시지 순번 한도에 도달했습니다. 세션을 다시 열어 주세요.");
+      throw new Error("공동작업 메시지 순번 한도에 도달했어요. 세션을 다시 열어 주세요.");
     }
     return createStudioLiveEnvelope({
       workId: this.workId,
@@ -1975,7 +1975,7 @@ export class StudioLiveRoom {
 
   private sendEnvelope(envelope: StudioLiveEnvelope): boolean {
     if (!this.transport?.send(envelope)) {
-      this.emit({ type: "transport-error", message: frozenStatus6Text("studio.frozenStatus6.liveRoom.envelopeSendFailed", "공동작업 메시지를 보내지 못했습니다.") });
+      this.emit({ type: "transport-error", message: frozenStatus6Text("studio.frozenStatus6.liveRoom.envelopeSendFailed", "공동작업 메시지를 보내지 못했어요.") });
       return false;
     }
     return true;

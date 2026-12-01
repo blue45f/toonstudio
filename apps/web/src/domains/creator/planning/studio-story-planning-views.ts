@@ -64,31 +64,31 @@ const VIEW_SUMMARIES: Readonly<
   Record<StudioProjectStoryPlanningView, { readonly ko: string; readonly en: string }>
 > = Object.freeze({
   episodes: Object.freeze({
-    ko: "회차 줄거리, 시즌 비트 보드, 캐릭터 등장 맵을 한 흐름으로 정리합니다.",
+    ko: "회차 줄거리, 시즌 비트 보드, 캐릭터 등장 맵을 한 흐름으로 정리해요.",
     en: "Plan episode synopses, the season beat board, and character coverage together.",
   }),
   characters: Object.freeze({
-    ko: "캐릭터 성격, 말투, 대표 대사와 인물 관계를 시트로 관리합니다.",
+    ko: "캐릭터 성격, 말투, 대표 대사와 인물 관계를 시트로 관리해요.",
     en: "Maintain character traits, voice notes, signature lines, and relationships.",
   }),
   world: Object.freeze({
-    ko: "장소, 세력, 종족, 규칙, 사건을 설정 허브에 정본으로 기록합니다.",
+    ko: "장소, 세력, 종족, 규칙, 사건을 설정 허브에 정본으로 기록해요.",
     en: "Author canonical locations, factions, species, rules, and world events.",
   }),
   timeline: Object.freeze({
-    ko: "플롯라인별 회차 비트 카드를 배치하고 세계관 연표를 시간순으로 확인합니다.",
+    ko: "플롯라인별 회차 비트 카드를 배치하고 세계관 연표를 시간순으로 확인해요.",
     en: "Arrange plotline beat cards across episodes and inspect the world chronology.",
   }),
   relations: Object.freeze({
-    ko: "세계관 설정 항목과 바이블 캐릭터 사이의 연결을 관계도로 확인합니다.",
+    ko: "세계관 설정 항목과 바이블 캐릭터 사이의 연결을 관계도로 확인해요.",
     en: "Inspect connections across world lore entries and story-bible characters.",
   }),
   foreshadow: Object.freeze({
-    ko: "심은 복선과 회수 예정 구간을 장부로 추적하고 상태를 직접 갱신합니다.",
+    ko: "심은 복선과 회수 예정 구간을 장부로 추적하고 상태를 직접 갱신해요.",
     en: "Track planted foreshadowing seeds, payoff windows, and manual status updates.",
   }),
   concordance: Object.freeze({
-    ko: "회차 기획 본문에서 역추출한 사실 색인을 설정집과 대조하고 수정 기록을 남깁니다.",
+    ko: "회차 기획 본문에서 역추출한 사실 색인을 설정집과 대조하고 수정 기록을 남겨요.",
     en: "Cross-check reverse-extracted terms against canonical lore and log manuscript fixes.",
   }),
 });

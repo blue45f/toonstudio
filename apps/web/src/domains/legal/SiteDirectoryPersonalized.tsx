@@ -87,7 +87,7 @@ export function SiteDirectoryPersonalized({ entries, locale }: {
         <Star size={18} aria-hidden="true" />
         <div>
           <h2 id="directory-personalized-title">{bi("내가 자주 쓰는 공간", "Your quick destinations")}</h2>
-          <p>{bi("즐겨찾기와 최근 방문을 이 기기에만 저장합니다.", "Favorites and recent visits stay on this device.")}</p>
+          <p>{bi("즐겨찾기와 최근 방문을 이 기기에만 저장해요.", "Favorites and recent visits stay on this device.")}</p>
         </div>
       </div>
       <div className="directory-personalized__grid">

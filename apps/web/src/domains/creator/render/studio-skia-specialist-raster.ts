@@ -169,7 +169,7 @@ function finiteNonNegative(value: unknown): value is number {
 }
 
 function abortError(): StudioSkiaSpecialistRasterError {
-  return new StudioSkiaSpecialistRasterError("aborted", "Skia 전문 래스터 준비가 취소되었습니다.");
+  return new StudioSkiaSpecialistRasterError("aborted", "Skia 전문 래스터 준비가 취소됐어요.");
 }
 
 function throwIfAborted(signal: AbortSignal | undefined): void {
@@ -219,13 +219,13 @@ export function planStudioSkiaSpecialistRaster(
   options: StudioSkiaSpecialistRasterPlanOptions = {},
 ): StudioSkiaSpecialistRasterPlan {
   if (element.type !== "image") {
-    throw new StudioSkiaSpecialistRasterError("not-image", "전문 래스터 준비는 image 요소만 지원합니다.");
+    throw new StudioSkiaSpecialistRasterError("not-image", "전문 래스터 준비는 image 요소만 지원해요.");
   }
   if (typeof element.src !== "string" || element.src.trim().length === 0) {
-    throw new StudioSkiaSpecialistRasterError("invalid-source", "이미지 source가 비어 있습니다.");
+    throw new StudioSkiaSpecialistRasterError("invalid-source", "이미지 source가 비어 있어요.");
   }
   if (!finitePositive(element.width) || !finitePositive(element.height)) {
-    throw new StudioSkiaSpecialistRasterError("invalid-dimensions", "이미지 표시 크기가 올바르지 않습니다.");
+    throw new StudioSkiaSpecialistRasterError("invalid-dimensions", "이미지 표시 크기가 올바르지 않아요.");
   }
   const density = finitePositive(options.density) ? Math.min(2, Math.max(1, options.density)) : 1;
   const resolvedPadding = options.padding ?? resolveStudioSkiaSpecialistRasterPadding(element);
@@ -236,7 +236,7 @@ export function planStudioSkiaSpecialistRaster(
   if (contentPixelWidth === null || contentPixelHeight === null || paddingPixels === null) {
     throw new StudioSkiaSpecialistRasterError(
       "invalid-dimensions",
-      "이미지 전문 래스터 크기가 안전한 정수 범위를 벗어났습니다.",
+      "이미지 전문 래스터 크기가 안전한 정수 범위를 벗어났어요.",
     );
   }
   const pixelWidth = contentPixelWidth + paddingPixels * 2;
@@ -254,7 +254,7 @@ export function planStudioSkiaSpecialistRaster(
   ) {
     throw new StudioSkiaSpecialistRasterError(
       "pixel-budget",
-      `이미지 전문 래스터가 ${formatNumber(maxPixels)}px 예산을 초과했습니다.`,
+      `이미지 전문 래스터가 ${formatNumber(maxPixels)}px 예산을 초과했어요.`,
     );
   }
   const hasFilters = hasActiveImageFilters(element);
@@ -265,7 +265,7 @@ export function planStudioSkiaSpecialistRaster(
   if (filterMaskRequested && !filterMaskSource) {
     throw new StudioSkiaSpecialistRasterError(
       "mask-failed",
-      "공유 필터 마스크가 아직 렌더 가능한 source로 materialize되지 않았습니다.",
+      "공유 필터 마스크가 아직 렌더 가능한 source로 materialize되지 않았어요.",
     );
   }
   const layerMaskSource = shouldApplyLayerMask(element)
@@ -283,7 +283,7 @@ export function planStudioSkiaSpecialistRaster(
   ) {
     throw new StudioSkiaSpecialistRasterError(
       "invalid-dimensions",
-      "애니메이션 프레임 revision은 0 이상의 안전 정수여야 합니다.",
+      "애니메이션 프레임 revision은 0 이상의 안전 정수여야 해요.",
     );
   }
   const liveFrameRevision = capturesLiveFrame ? requestedLiveFrameRevision : null;
@@ -411,7 +411,7 @@ function assertImageData(imageData: StudioImageDataLike, label: string): void {
     || !Number.isSafeInteger(expected)
     || imageData.data.length !== expected
   ) {
-    throw new StudioSkiaSpecialistRasterError("decode-failed", `${label} 픽셀 형식이 올바르지 않습니다.`);
+    throw new StudioSkiaSpecialistRasterError("decode-failed", `${label} 픽셀 형식이 올바르지 않아요.`);
   }
 }
 
@@ -439,7 +439,7 @@ async function decodeMaskCoverage(
     if (!coverage) {
       throw new StudioSkiaSpecialistRasterError(
         "mask-failed",
-        mode === "filter" ? "필터 마스크를 해석하지 못했습니다." : "레이어 마스크를 해석하지 못했습니다.",
+        mode === "filter" ? "필터 마스크를 해석하지 못했어요." : "레이어 마스크를 해석하지 못했어요.",
       );
     }
     return coverage;
@@ -484,7 +484,7 @@ export async function prepareStudioSkiaSpecialistRaster(
     ) {
       throw new StudioSkiaSpecialistRasterError(
         "decode-failed",
-        "이미지 source가 계획한 전문 래스터 크기와 일치하지 않습니다.",
+        "이미지 source가 계획한 전문 래스터 크기와 일치하지 않아요.",
       );
     }
     if (plan.cornerRadius > 0 && !applyStudioSkiaRoundedCornerAlphaToPixels({
@@ -499,7 +499,7 @@ export async function prepareStudioSkiaSpecialistRaster(
     })) {
       throw new StudioSkiaSpecialistRasterError(
         "filter-failed",
-        "이미지 둥근 모서리를 전문 래스터에 적용하지 못했습니다.",
+        "이미지 둥근 모서리를 전문 래스터에 적용하지 못했어요.",
       );
     }
     const original = new Uint8ClampedArray(decoded.imageData.data);
@@ -515,7 +515,7 @@ export async function prepareStudioSkiaSpecialistRaster(
         if (signal?.aborted) throw abortError();
         throw new StudioSkiaSpecialistRasterError(
           "filter-failed",
-          "이미지 필터의 최종 픽셀을 준비하지 못했습니다.",
+          "이미지 필터의 최종 픽셀을 준비하지 못했어요.",
           { cause: error },
         );
       }
@@ -523,7 +523,7 @@ export async function prepareStudioSkiaSpecialistRaster(
       if (target.width !== plan.pixelWidth || target.height !== plan.pixelHeight) {
         throw new StudioSkiaSpecialistRasterError(
           "filter-failed",
-          "이미지 필터 결과 크기가 계획한 전문 래스터와 일치하지 않습니다.",
+          "이미지 필터 결과 크기가 계획한 전문 래스터와 일치하지 않아요.",
         );
       }
     }
@@ -548,7 +548,7 @@ export async function prepareStudioSkiaSpecialistRaster(
       if (!applied) {
         throw new StudioSkiaSpecialistRasterError(
           "mask-failed",
-          "필터 마스크를 전문 래스터에 적용하지 못했습니다.",
+          "필터 마스크를 전문 래스터에 적용하지 못했어요.",
         );
       }
     }
@@ -572,7 +572,7 @@ export async function prepareStudioSkiaSpecialistRaster(
       if (!applied) {
         throw new StudioSkiaSpecialistRasterError(
           "mask-failed",
-          "레이어 마스크를 전문 래스터에 적용하지 못했습니다.",
+          "레이어 마스크를 전문 래스터에 적용하지 못했어요.",
         );
       }
     }
@@ -584,14 +584,14 @@ export async function prepareStudioSkiaSpecialistRaster(
       if (signal?.aborted) throw abortError();
       throw new StudioSkiaSpecialistRasterError(
         "encode-failed",
-        "Skia 전문 래스터 PNG를 인코딩하지 못했습니다.",
+        "Skia 전문 래스터 PNG를 인코딩하지 못했어요.",
         { cause: error },
       );
     }
     if (blob.size <= 0 || blob.size > STUDIO_SKIA_SPECIALIST_RASTER_MAX_BYTES) {
       throw new StudioSkiaSpecialistRasterError(
         "encode-failed",
-        "Skia 전문 래스터 PNG 크기가 안전 예산을 벗어났습니다.",
+        "Skia 전문 래스터 PNG 크기가 안전 예산을 벗어났어요.",
       );
     }
     throwIfAborted(signal);
@@ -638,14 +638,14 @@ function createCanvas(width: number, height: number): {
     if (context) return { canvas, context };
   }
   if (typeof document === "undefined") {
-    throw new StudioSkiaSpecialistRasterError("decode-failed", "브라우저 canvas를 사용할 수 없습니다.");
+    throw new StudioSkiaSpecialistRasterError("decode-failed", "브라우저 canvas를 사용할 수 없어요.");
   }
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext("2d", { willReadFrequently: true });
   if (!context) {
-    throw new StudioSkiaSpecialistRasterError("decode-failed", "2D 픽셀 컨텍스트를 만들지 못했습니다.");
+    throw new StudioSkiaSpecialistRasterError("decode-failed", "2D 픽셀 컨텍스트를 만들지 못했어요.");
   }
   return { canvas, context };
 }
@@ -667,7 +667,7 @@ async function encodeCanvasPng(
         return;
       }
       if (!blob) {
-        reject(new StudioSkiaSpecialistRasterError("encode-failed", "PNG blob을 만들지 못했습니다."));
+        reject(new StudioSkiaSpecialistRasterError("encode-failed", "PNG blob을 만들지 못했어요."));
         return;
       }
       resolve(blob);
@@ -693,7 +693,7 @@ export const studioSkiaSpecialistRasterBrowserDependencies: StudioSkiaSpecialist
     const canvasWidth = input.canvasWidth ?? width;
     const canvasHeight = input.canvasHeight ?? height;
     if (![naturalWidth, naturalHeight, width, height, canvasWidth, canvasHeight].every(finitePositive)) {
-      throw new StudioSkiaSpecialistRasterError("decode-failed", "디코드된 이미지 크기가 올바르지 않습니다.");
+      throw new StudioSkiaSpecialistRasterError("decode-failed", "디코드된 이미지 크기가 올바르지 않아요.");
     }
     const out = createCanvas(Math.round(canvasWidth), Math.round(canvasHeight));
     out.context.clearRect(0, 0, Math.round(canvasWidth), Math.round(canvasHeight));

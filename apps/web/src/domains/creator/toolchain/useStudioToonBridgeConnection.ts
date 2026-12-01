@@ -104,7 +104,7 @@ export function useStudioToonBridgeConnection(): StudioToonBridgeConnectionState
 
   const refresh = useCallback(async () => {
     const saved = loadStudioToonBridgeSettings();
-    if (!saved) throw new Error("저장된 로컬 실행기 연결이 없습니다.");
+    if (!saved) throw new Error("저장된 로컬 실행기 연결이 없어요.");
     await readConnection(saved);
   }, [readConnection]);
 

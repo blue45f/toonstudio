@@ -31,7 +31,7 @@ export interface ProductTourChapter {
 const CHAPTERS = [
   {
     start: 0,
-    end: 48,
+    end: 32,
     id: "overview",
     image: "/brand/product-tour/01-overview.png",
     visual: "capture",
@@ -48,8 +48,8 @@ const CHAPTERS = [
     ],
   },
   {
-    start: 48,
-    end: 108,
+    start: 32,
+    end: 62,
     id: "plan",
     image: "/brand/product-tour/02-plan.png",
     visual: "capture",
@@ -66,8 +66,8 @@ const CHAPTERS = [
     ],
   },
   {
-    start: 108,
-    end: 174,
+    start: 62,
+    end: 91,
     id: "draw",
     image: "/brand/product-tour/03-draw.png",
     visual: "capture",
@@ -84,8 +84,8 @@ const CHAPTERS = [
     ],
   },
   {
-    start: 174,
-    end: 228,
+    start: 91,
+    end: 118,
     id: "comic",
     // 컷툰 편집기 캡처가 준비될 때까지 컷 구성 개념 그림을 쓰고 개념 도해로 표기한다.
     image: "/brand/workflow-20260928/storyboard-960.webp",
@@ -102,8 +102,8 @@ const CHAPTERS = [
     ],
   },
   {
-    start: 228,
-    end: 300,
+    start: 118,
+    end: 150,
     id: "three-d",
     image: "/brand/product-tour/05-3d.png",
     visual: "capture",
@@ -120,8 +120,8 @@ const CHAPTERS = [
     ],
   },
   {
-    start: 300,
-    end: 354,
+    start: 150,
+    end: 178,
     id: "space",
     // 가상 스튜디오 UI 캡처가 준비될 때까지 실제 월드 렌더(시네마틱)를 쓰고 개념 도해로 표기한다.
     image: "/assets/virtual-studio/cinematic-v9/campus-social-1024.webp",
@@ -139,8 +139,8 @@ const CHAPTERS = [
     ],
   },
   {
-    start: 354,
-    end: 408,
+    start: 178,
+    end: 205,
     id: "assist",
     image: "/brand/product-tour/06-ai.png",
     visual: "capture",
@@ -156,8 +156,8 @@ const CHAPTERS = [
     ],
   },
   {
-    start: 408,
-    end: 474,
+    start: 205,
+    end: 234,
     id: "production",
     image: "/brand/product-tour/07-production.png",
     visual: "capture",
@@ -175,8 +175,8 @@ const CHAPTERS = [
     ],
   },
   {
-    start: 474,
-    end: 522,
+    start: 234,
+    end: 263,
     id: "learn",
     image: "/brand/product-tour/08-learn.png",
     visual: "capture",
@@ -193,8 +193,8 @@ const CHAPTERS = [
     ],
   },
   {
-    start: 522,
-    end: 558,
+    start: 263,
+    end: 292,
     id: "finish",
     image: "/brand/product-tour/09-publish.png",
     visual: "capture",
@@ -218,7 +218,7 @@ export const PRODUCT_TOUR = {
   poster: "/brand/toonstudio-product-tour-poster.jpg",
   captionsKo: "/brand/toonstudio-product-tour.ko.vtt",
   captionsEn: "/brand/toonstudio-product-tour.en.vtt",
-  duration: 558,
+  duration: 292,
   fps: 30,
   chapters: CHAPTERS,
 } as const;
@@ -245,7 +245,7 @@ export function formatProductTourTime(seconds: number): string {
   return `${minutes}:${String(remainder).padStart(2, "0")}`;
 }
 
-/** 영상 길이를 말로 읽히는 형태로: ko "9분 18초", en "9m 18s". 스크린 리더에도 재생 시간을 명시한다. */
+/** 영상 길이를 말로 읽히는 형태로: ko "4분 52초", en "4m 52s". 스크린 리더에도 재생 시간을 명시한다. */
 export function formatProductTourDuration(
   seconds: number,
   locale: ProductTourLocale,
@@ -265,7 +265,7 @@ export function formatProductTourDuration(
   return [minutes > 0 ? `${minutes}m` : "", showSeconds ? `${remainder}s` : ""].filter(Boolean).join(" ");
 }
 
-/** schema.org VideoObject.duration 용 ISO 8601 기간: 558초 → "PT9M18S". */
+/** schema.org VideoObject.duration 용 ISO 8601 기간: 292초 → "PT4M52S". */
 export function productTourIsoDuration(seconds: number): string {
   const total = Number.isFinite(seconds) ? Math.max(0, Math.round(seconds)) : 0;
   const hours = Math.floor(total / 3600);

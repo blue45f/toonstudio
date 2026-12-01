@@ -72,7 +72,7 @@ describe("선택한 메시 요소의 실제 웹 편집", () => {
     // 면 0의 0→3과 2→1 경계가 XY (0.5, 0.1)에서 실제로 교차한다.
     fireEvent.change(within(region()).getByRole("textbox", { name: "X (m)" }), { target: { value: "1.25" } });
     fireEvent.change(within(region()).getByRole("textbox", { name: "Y (m)" }), { target: { value: "0.5" } });
-    expect(within(region()).getByRole("alert").textContent).toMatch(/변형 후 화면에 표시될 수 없습니다/u);
+    expect(within(region()).getByRole("alert").textContent).toMatch(/변형 후 화면에 표시될 수 없어요/u);
     const apply = within(region()).getByRole("button", { name: "요소 변형 적용" });
     expect(apply).toHaveProperty("disabled", true);
     fireEvent.click(apply);

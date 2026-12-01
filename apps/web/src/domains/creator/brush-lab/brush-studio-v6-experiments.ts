@@ -20,16 +20,16 @@ export interface BrushStudioV6ExperimentField {
 
 /** Only parameters with a corresponding mark source belong in the controlled experiment. */
 export const BRUSH_STUDIO_V6_EXPERIMENT_FIELDS: readonly BrushStudioV6ExperimentField[] = [
-  { key: "size", label: "촉 크기", min: 1, max: 240, step: 1, description: "같은 손동작에서 접촉 폭이 어떻게 달라지는지 비교합니다." },
-  { key: "flow", label: "도포 유량", min: 0.01, max: 1, step: 0.01, description: "안료를 덜 묻히거나 충분히 실었을 때의 획을 비교합니다." },
-  { key: "spacing", label: "다브 간격", min: 0.01, max: 4, step: 0.01, description: "접촉 자국의 밀도와 끊어짐을 같은 궤적에서 비교합니다." },
-  { key: "surfaceTooth", label: "종이 요철", min: 0, max: 1, step: 0.01, description: "종이에 닿는 부분과 비어 있는 부분의 대비를 비교합니다." },
-  { key: "granulation", label: "안료 과립", min: 0, max: 1, step: 0.01, description: "안료 알갱이가 남기는 거친 질감의 강도를 비교합니다." },
-  { key: "wetness", label: "수분", min: 0, max: 1, step: 0.01, description: "수분에 따른 젖은 가장자리와 번짐을 비교합니다." },
-  { key: "bristleStrands", label: "강모 수", min: 8, max: 128, step: 8, description: "개별 털이 남기는 홈과 붓의 밀도를 비교합니다." },
-  { key: "particleCount", label: "입자 수", min: 16, max: 3240, step: 16, description: "같은 시드의 흩뿌림을 사용해 입자의 밀도를 비교합니다." },
-  { key: "patternDensity", label: "문양 밀도", min: 0, max: 1, step: 0.01, description: "문양의 크기와 개수에 따른 반복의 느낌을 비교합니다." },
-  { key: "patternJitter", label: "흩어짐", min: 0, max: 1, step: 0.01, description: "문양과 입자의 방향·배치가 흐트러지는 정도를 비교합니다." },
+  { key: "size", label: "촉 크기", min: 1, max: 240, step: 1, description: "같은 손동작에서 접촉 폭이 어떻게 달라지는지 비교해요." },
+  { key: "flow", label: "도포 유량", min: 0.01, max: 1, step: 0.01, description: "안료를 덜 묻히거나 충분히 실었을 때의 획을 비교해요." },
+  { key: "spacing", label: "다브 간격", min: 0.01, max: 4, step: 0.01, description: "접촉 자국의 밀도와 끊어짐을 같은 궤적에서 비교해요." },
+  { key: "surfaceTooth", label: "종이 요철", min: 0, max: 1, step: 0.01, description: "종이에 닿는 부분과 비어 있는 부분의 대비를 비교해요." },
+  { key: "granulation", label: "안료 과립", min: 0, max: 1, step: 0.01, description: "안료 알갱이가 남기는 거친 질감의 강도를 비교해요." },
+  { key: "wetness", label: "수분", min: 0, max: 1, step: 0.01, description: "수분에 따른 젖은 가장자리와 번짐을 비교해요." },
+  { key: "bristleStrands", label: "강모 수", min: 8, max: 128, step: 8, description: "개별 털이 남기는 홈과 붓의 밀도를 비교해요." },
+  { key: "particleCount", label: "입자 수", min: 16, max: 3240, step: 16, description: "같은 시드의 흩뿌림을 사용해 입자의 밀도를 비교해요." },
+  { key: "patternDensity", label: "문양 밀도", min: 0, max: 1, step: 0.01, description: "문양의 크기와 개수에 따른 반복의 느낌을 비교해요." },
+  { key: "patternJitter", label: "흩어짐", min: 0, max: 1, step: 0.01, description: "문양과 입자의 방향·배치가 흐트러지는 정도를 비교해요." },
 ];
 
 export function brushStudioV6ExperimentFields(program: BrushStudioV6Program) {
@@ -141,7 +141,7 @@ export function compareBrushStudioV6Programs(
 
 /** Refuse unrelated/future files before normalization can replace the user's work with defaults. */
 export function parseBrushStudioV6Import(serialized: string): BrushStudioV6Program {
-  if (serialized.length > BRUSH_AUTHORING_MAX_CHARACTERS) throw new Error("브러시 파일이 허용 크기를 초과했습니다.");
+  if (serialized.length > BRUSH_AUTHORING_MAX_CHARACTERS) throw new Error("브러시 파일이 허용 크기를 초과했어요.");
   const parsed: unknown = JSON.parse(serialized);
   if (hasBrushStudioV6AuthoringEnvelope(parsed)) return parseBrushStudioV6Authoring(parsed);
   const source = parsed && typeof parsed === "object" && "program" in parsed ? parsed.program : parsed;
@@ -149,10 +149,10 @@ export function parseBrushStudioV6Import(serialized: string): BrushStudioV6Progr
   if (!source || typeof source !== "object" || !("schemaVersion" in source) || source.schemaVersion !== 6
     || !("slots" in source) || !source.slots || typeof source.slots !== "object"
     || !("tuning" in source) || !source.tuning || typeof source.tuning !== "object") {
-    throw new Error("지원하는 브러시 파일이 아닙니다. 현재 브러시 설정은 유지됩니다.");
+    throw new Error("지원하는 브러시 파일이 아니에요. 현재 브러시 설정은 유지돼요.");
   }
   if ("pigment" in source.slots && source.slots.pigment === "pigment-mixbox") {
-    throw new Error("이전 Mixbox 설정은 색 결과가 달라질 수 있어 자체 안료로 명시적으로 가져와야 합니다.");
+    throw new Error("이전 Mixbox 설정은 색 결과가 달라질 수 있어 자체 안료로 명시적으로 가져와야 해요.");
   }
   return normalizeBrushStudioV6Program(source);
 }

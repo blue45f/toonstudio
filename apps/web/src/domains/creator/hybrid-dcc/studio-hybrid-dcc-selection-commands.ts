@@ -59,16 +59,16 @@ function build(mesh: StudioHybridDccSelectionMesh): Index {
   if (!Array.isArray(mesh.vertices) || !Array.isArray(mesh.halfEdges) || !Array.isArray(mesh.faces)
     || mesh.vertices.length + mesh.halfEdges.length + mesh.faces.length
       > STUDIO_HYBRID_DCC_SELECTION_COMMAND_LIMITS.maxTopologyRecords) {
-    throw new Error("선택 토폴로지 검사 예산을 초과했거나 메시 배열이 잘못되었습니다.");
+    throw new Error("선택 토폴로지 검사 예산을 초과했거나 메시 배열이 잘못됐어요.");
   }
   const vertices = new Set<number>();
   const faces = new Set<number>();
   for (const vertex of mesh.vertices) {
-    if (!vertex || !stableId(vertex.id) || vertices.has(vertex.id)) throw new Error("정점 ID가 잘못되었거나 중복됩니다.");
+    if (!vertex || !stableId(vertex.id) || vertices.has(vertex.id)) throw new Error("정점 ID가 잘못되었거나 중복돼요.");
     vertices.add(vertex.id);
   }
   for (const face of mesh.faces) {
-    if (!face || !stableId(face.id) || faces.has(face.id)) throw new Error("면 ID가 잘못되었거나 중복됩니다.");
+    if (!face || !stableId(face.id) || faces.has(face.id)) throw new Error("면 ID가 잘못되었거나 중복돼요.");
     faces.add(face.id);
   }
   const halfEdges = mesh.halfEdges;
@@ -78,13 +78,13 @@ function build(mesh: StudioHybridDccSelectionMesh): Index {
       || !stableId(edge.next) || !stableId(edge.prev)
       || halfEdges[edge.next]?.prev !== i || halfEdges[edge.prev]?.next !== i
       || (edge.twin !== -1 && (!stableId(edge.twin) || edge.twin === i
-        || halfEdges[edge.twin]?.twin !== i))) throw new Error("메시 모서리 연결이 유효하지 않습니다.");
+        || halfEdges[edge.twin]?.twin !== i))) throw new Error("메시 모서리 연결이 유효하지 않아요.");
     const origin = halfEdges[edge.prev]!.vertex;
-    if (origin === edge.vertex) throw new Error("길이가 없는 모서리는 선택 그래프로 사용할 수 없습니다.");
+    if (origin === edge.vertex) throw new Error("길이가 없는 모서리는 선택 그래프로 사용할 수 없어요.");
     if (edge.twin >= 0) {
       const twin = halfEdges[edge.twin]!;
       if (twin.vertex !== origin || halfEdges[twin.prev]?.vertex !== edge.vertex
-        || twin.face === edge.face) throw new Error("모서리 쌍의 방향이나 소유 면이 잘못되었습니다.");
+        || twin.face === edge.face) throw new Error("모서리 쌍의 방향이나 소유 면이 잘못됐어요.");
     }
   }
   const owned = new Set<number>();
@@ -95,15 +95,15 @@ function build(mesh: StudioHybridDccSelectionMesh): Index {
     do {
       const edge = halfEdges[id];
       if (!stableId(id) || !edge || edge.face !== face.id || seen.has(id) || owned.has(id)) {
-        throw new Error("면의 모서리 순환이 닫히지 않거나 다른 면과 겹칩니다.");
+        throw new Error("면의 모서리 순환이 닫히지 않거나 다른 면과 겹쳐요.");
       }
-      if (faceVertices.has(edge.vertex)) throw new Error("면에 중복된 정점이 있습니다.");
+      if (faceVertices.has(edge.vertex)) throw new Error("면에 중복된 정점이 있어요.");
       seen.add(id); owned.add(id); faceVertices.add(edge.vertex);
       id = edge.next;
     } while (id !== face.he);
-    if (seen.size < 3) throw new Error("면의 정점이 세 개보다 적습니다.");
+    if (seen.size < 3) throw new Error("면의 정점이 세 개보다 적어요.");
   }
-  if (owned.size !== halfEdges.length) throw new Error("면에 속하지 않는 모서리가 있습니다.");
+  if (owned.size !== halfEdges.length) throw new Error("면에 속하지 않는 모서리가 있어요.");
   const edgeIds = new Map<number, number>();
   const endpoints = new Map<number, readonly number[]>();
   const adjacentFaces = new Map<number, readonly number[]>();
@@ -140,9 +140,9 @@ export function runStudioHybridDccSelectionCommand(
   selection: readonly number[],
   command: StudioHybridDccSelectionCommand,
 ): readonly number[] {
-  if (!["vertex", "edge", "face"].includes(mode)) throw new Error("점·선·면 모드에서 사용하세요.");
+  if (!["vertex", "edge", "face"].includes(mode)) throw new Error("점, 선, 면 모드에서 사용하세요.");
   if (selection.length > STUDIO_HYBRID_DCC_SELECTION_COMMAND_LIMITS.maxSelectedElements) {
-    throw new Error("선택 요소 수가 안전 범위를 벗어났습니다.");
+    throw new Error("선택 요소 수가 안전 범위를 벗어났어요.");
   }
   const index = build(mesh);
   const data = index[mode];
@@ -150,7 +150,7 @@ export function runStudioHybridDccSelectionCommand(
   for (const id of selection) {
     const normalized = mode === "edge" ? index.edgeIds.get(id) : id;
     if (!stableId(id) || normalized === undefined || !data.incidence.has(normalized)) {
-      throw new Error("선택에 현재 메시에서 찾을 수 없는 요소가 있습니다.");
+      throw new Error("선택에 현재 메시에서 찾을 수 없는 요소가 있어요.");
     }
     selected.add(normalized);
   }
@@ -158,13 +158,13 @@ export function runStudioHybridDccSelectionCommand(
   const touch = (count = 1) => {
     work += count;
     if (work > STUDIO_HYBRID_DCC_SELECTION_COMMAND_LIMITS.maxTraversalWork) {
-      throw new Error("선택 탐색 예산을 초과했습니다. 더 작은 영역으로 나누세요.");
+      throw new Error("선택 탐색 예산을 초과했어요. 더 작은 영역으로 나누세요.");
     }
   };
   const checked = (values: Iterable<number>): readonly number[] => {
     const result = canonical(values);
     if (result.length > STUDIO_HYBRID_DCC_SELECTION_COMMAND_LIMITS.maxSelectedElements) {
-      throw new Error("결과가 최대 50,000개 선택 한도를 초과했습니다. 부분 선택은 적용하지 않았습니다.");
+      throw new Error("결과가 최대 50,000개 선택 한도를 초과했어요. 부분 선택은 적용하지 않았어요.");
     }
     return result;
   };
@@ -201,7 +201,7 @@ export function runStudioHybridDccSelectionCommand(
             if (result.has(next)) continue;
             result.add(next);
             if (result.size > STUDIO_HYBRID_DCC_SELECTION_COMMAND_LIMITS.maxSelectedElements) {
-              throw new Error("연결 영역이 최대 50,000개 선택 한도를 초과했습니다.");
+              throw new Error("연결 영역이 최대 50,000개 선택 한도를 초과했어요.");
             }
             if (command === "linked") queue.push(next);
           }
@@ -227,13 +227,13 @@ export function runStudioHybridDccSelectionCommand(
           }
         }
       }
-      if (!previous.has(goal)) throw new Error("두 요소가 서로 다른 연결 영역에 있어 경로가 없습니다.");
+      if (!previous.has(goal)) throw new Error("두 요소가 서로 다른 연결 영역에 있어 경로가 없어요.");
       const path: number[] = [];
       let id: number | null = goal;
       while (id !== null) { path.push(id); id = previous.get(id) ?? null; }
       return checked(path);
     }
-    default: throw new Error("지원하지 않는 선택 명령입니다.");
+    default: throw new Error("지원하지 않는 선택 명령이에요.");
   }
 }
 
@@ -247,9 +247,9 @@ export function planStudioHybridDccSelectionDispatch(
 ): readonly StudioHybridDccSelectionDispatchStep[] {
   const limit = STUDIO_HYBRID_DCC_SELECTION_COMMAND_LIMITS;
   if (before.length > limit.maxSelectedElements || after.length > limit.maxSelectedElements) {
-    throw new Error("선택 요소 수가 안전 범위를 벗어났습니다.");
+    throw new Error("선택 요소 수가 안전 범위를 벗어났어요.");
   }
-  for (const id of [...before, ...after]) if (!stableId(id)) throw new Error("선택 ID가 유효하지 않습니다.");
+  for (const id of [...before, ...after]) if (!stableId(id)) throw new Error("선택 ID가 유효하지 않아요.");
   const old = new Set(before), next = new Set(after);
   const remove = [...old].filter((id) => !next.has(id)).sort(ascending);
   const add = [...next].filter((id) => !old.has(id)).sort(ascending);
@@ -267,7 +267,7 @@ export function planStudioHybridDccSelectionDispatch(
     work += count;
   }
   if (steps.length > limit.maxDispatchChanges || work > limit.maxDispatchSelectionWork) {
-    throw new Error("현재 선택 연결 경로는 한 번에 최대 512개 변경을 지원합니다. 더 작은 영역으로 나누세요. 부분 적용은 하지 않았습니다.");
+    throw new Error("현재 선택 연결 경로는 한 번에 최대 512개 변경을 지원해요. 더 작은 영역으로 나누세요. 부분 적용은 하지 않았어요.");
   }
   return Object.freeze(steps.map((step) => Object.freeze(step)));
 }

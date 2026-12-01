@@ -71,15 +71,15 @@ describe("StudioAiImageReferencePackEditor", () => {
     expect(screen.getByRole("heading", { name: "Character · 캐릭터" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Method · 구도·연출" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Style · 화풍" })).toBeTruthy();
-    expect(screen.getByText(/얼굴·체형·헤어·의상/u)).toBeTruthy();
-    expect(screen.getByText(/카메라 각도·프레이밍/u)).toBeTruthy();
-    expect(screen.getByText(/선질·색 관계·광원/u)).toBeTruthy();
+    expect(screen.getByText(/얼굴, 체형, 헤어, 의상/u)).toBeTruthy();
+    expect(screen.getByText(/카메라 각도, 프레이밍/u)).toBeTruthy();
+    expect(screen.getByText(/선질, 색 관계, 광원/u)).toBeTruthy();
     expect(screen.getAllByRole("combobox")).toHaveLength(3);
   });
 
   it("adds only asset identity metadata and never copies thumbnail data into the document", () => {
     const { onChange } = renderEditor();
-    fireEvent.change(screen.getByRole("combobox", { name: "Character에 추가할 에셋" }), {
+    fireEvent.change(screen.getByRole("combobox", { name: "Character에 추가할 소재" }), {
       target: { value: "asset/hero" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Character 참조 추가" }));
@@ -105,7 +105,7 @@ describe("StudioAiImageReferencePackEditor", () => {
         onChange={onChange}
       />,
     );
-    fireEvent.change(screen.getByRole("combobox", { name: "Character에 추가할 에셋" }), {
+    fireEvent.change(screen.getByRole("combobox", { name: "Character에 추가할 소재" }), {
       target: { value: "asset/hero" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Character 참조 추가" }));
@@ -119,15 +119,15 @@ describe("StudioAiImageReferencePackEditor", () => {
       />,
     );
     expect(
-      within(screen.getByRole("combobox", { name: "Character에 추가할 에셋" }))
+      within(screen.getByRole("combobox", { name: "Character에 추가할 소재" }))
         .queryByRole("option", { name: "주인공 설정화" }),
     ).toBeNull();
     expect(
-      within(screen.getByRole("combobox", { name: "Method에 추가할 에셋" }))
+      within(screen.getByRole("combobox", { name: "Method에 추가할 소재" }))
         .getByRole("option", { name: "주인공 설정화" }),
     ).toBeTruthy();
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Method에 추가할 에셋" }), {
+    fireEvent.change(screen.getByRole("combobox", { name: "Method에 추가할 소재" }), {
       target: { value: "asset/hero" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Method 참조 추가" }));
@@ -169,11 +169,11 @@ describe("StudioAiImageReferencePackEditor", () => {
 
     expect(screen.getByTitle("이름 변경된 원본")).toBeTruthy();
     expect(
-      within(screen.getByRole("combobox", { name: "Character에 추가할 에셋" }))
+      within(screen.getByRole("combobox", { name: "Character에 추가할 소재" }))
         .getByRole("option", { name: "ID만 같은 다른 이미지" }),
     ).toBeTruthy();
     expect(
-      within(screen.getByRole("combobox", { name: "Character에 추가할 에셋" }))
+      within(screen.getByRole("combobox", { name: "Character에 추가할 소재" }))
         .queryByRole("option", { name: "이름 변경된 원본" }),
     ).toBeNull();
   });
@@ -240,7 +240,7 @@ describe("StudioAiImageReferencePackEditor", () => {
     ]);
     expect(
       screen.getAllByTitle(
-        "외부 미리보기는 개인정보 보호를 위해 차단되었습니다.",
+        "외부 미리보기는 개인정보 보호를 위해 차단됐어요.",
       ),
     ).toHaveLength(2);
   });
@@ -278,13 +278,13 @@ describe("StudioAiImageReferencePackEditor", () => {
     }));
     renderEditor({ document: referenceDocument(references) });
 
-    expect(screen.getByText("Character 역할은 최대 6개까지 연결할 수 있습니다.")).toBeTruthy();
+    expect(screen.getByText("Character 역할은 최대 6개까지 연결할 수 있어요.")).toBeTruthy();
     expect(
-      screen.getByRole("combobox", { name: "Character에 추가할 에셋" })
+      screen.getByRole("combobox", { name: "Character에 추가할 소재" })
         .hasAttribute("disabled"),
     ).toBe(true);
     expect(
-      screen.getByRole("combobox", { name: "Method에 추가할 에셋" })
+      screen.getByRole("combobox", { name: "Method에 추가할 소재" })
         .hasAttribute("disabled"),
     ).toBe(false);
   });
@@ -341,8 +341,8 @@ describe("StudioAiImageReferencePackEditor", () => {
         onChange={vi.fn()}
       />,
     );
-    expect(screen.getAllByText("이 역할에 새로 연결할 에셋이 없습니다.")).toHaveLength(3);
-    expect(screen.getAllByText(/참조가 없습니다/u)).toHaveLength(3);
+    expect(screen.getAllByText("이 역할에 새로 연결할 소재가 없어요.")).toHaveLength(3);
+    expect(screen.getAllByText(/참조가 없어요/u)).toHaveLength(3);
 
     rerender(
       <StudioAiImageReferencePackEditor

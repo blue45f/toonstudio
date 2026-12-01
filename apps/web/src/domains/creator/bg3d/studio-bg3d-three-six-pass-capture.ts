@@ -22,14 +22,14 @@ function supportedMaterial(material: THREE.Material): material is AlbedoMaterial
 
 /** 실제 그림자 맵으로 분리할 수 없는 재질을 조용히 단순화하지 않는다. */
 export function assertStudioBg3dThreeSixPassScene(scene: THREE.Scene): void {
-  if (scene.overrideMaterial) throw new Error("6패스 LT는 장면 override 재질을 지원하지 않습니다.");
+  if (scene.overrideMaterial) throw new Error("6패스 LT는 장면 override 재질을 지원하지 않아요.");
   scene.traverseVisible((object) => {
     if (object instanceof THREE.Line || object instanceof THREE.Points || object instanceof THREE.Sprite) {
-      throw new Error("6패스 LT는 선·포인트·스프라이트 장면을 아직 지원하지 않습니다.");
+      throw new Error("6패스 LT는 선, 포인트, 스프라이트 장면을 아직 지원하지 않아요.");
     }
     if (!(object instanceof THREE.Mesh)) return;
     if (object.customDepthMaterial || object.customDistanceMaterial) {
-      throw new Error("6패스 LT는 사용자 정의 그림자 재질을 지원하지 않습니다.");
+      throw new Error("6패스 LT는 사용자 정의 그림자 재질을 지원하지 않아요.");
     }
     const materials = Array.isArray(object.material) ? object.material : [object.material];
     for (const material of materials) {
@@ -40,7 +40,7 @@ export function assertStudioBg3dThreeSixPassScene(scene: THREE.Scene): void {
         || (!studioSixPassPaintedOpacity(object, material) && (material.transparent || material.opacity !== 1 || material.alphaTest !== 0 || ("alphaMap" in material && material.alphaMap)))
         || ("displacementMap" in material && material.displacementMap)
         || (material instanceof THREE.MeshPhysicalMaterial && material.transmission > 0)) {
-        throw new Error("6패스 LT는 불투명 표준 재질과 고정 배우의 표면 채색을 지원합니다. 이 장면에 분리할 수 없는 셰이더·투명·알파 컷·변위 재질이 있습니다.");
+        throw new Error("6패스 LT는 불투명 표준 재질과 고정 배우의 표면 채색을 지원해요. 이 장면에 분리할 수 없는 셰이더, 투명, 알파 컷·변위 재질이 있어요.");
       }
     }
   });
@@ -54,13 +54,13 @@ export function linearizeStudioBg3dSixPassDepth(
   if (!(camera instanceof THREE.PerspectiveCamera || camera instanceof THREE.OrthographicCamera)
     || !Number.isFinite(camera.near) || camera.near < 0 || !Number.isFinite(camera.far) || camera.far <= camera.near
     || (camera instanceof THREE.PerspectiveCamera && camera.near === 0)) {
-    throw new Error("6패스 LT에는 유효한 near/far를 가진 원근·평행 카메라가 필요합니다.");
+    throw new Error("6패스 LT에는 유효한 near/far를 가진 원근·평행 카메라가 필요해요.");
   }
   const { near, far } = camera;
   const linearDepth = new Float32Array(depth.length);
   for (let index = 0; index < depth.length; index += 1) {
     const value = depth[index];
-    if (!Number.isFinite(value) || value < 0 || value > 1) throw new Error("6패스 깊이 값이 유효하지 않습니다.");
+    if (!Number.isFinite(value) || value < 0 || value > 1) throw new Error("6패스 깊이 값이 유효하지 않아요.");
     const distance = camera instanceof THREE.PerspectiveCamera
       ? near * far / (far - value * (far - near))
       : near + value * (far - near);
@@ -113,14 +113,14 @@ export async function captureStudioBg3dThreeSixPassPlanes(input: {
       return hidden;
     }
     const base = supportedMaterial(source) ? source : toon;
-    if (!base) throw new Error("6패스 LT 재질 지원 범위를 벗어났습니다.");
+    if (!base) throw new Error("6패스 LT 재질 지원 범위를 벗어났어요.");
     let actorColor = 0;
     if (pass === "actors" && actor) {
       const previous = actors.get(actor.elementId);
       if (previous && (previous.actor.sourceHash !== actor.sourceHash || previous.actor.placementHash !== actor.placementHash))
-        throw new Error("같은 배우의 서로 다른 원본이 함께 렌더되어 중단했습니다.");
+        throw new Error("같은 배우의 서로 다른 원본이 함께 렌더되어 중단했어요.");
       actorColor = previous?.color ?? colors[actors.size];
-      if (!actorColor) throw new Error("한 컷에는 배우 12명까지 담을 수 있습니다.");
+      if (!actorColor) throw new Error("한 컷에는 배우 12명까지 담을 수 있어요.");
       actors.set(actor.elementId, { actor, color: actorColor });
     }
     const material = pass === "actors"

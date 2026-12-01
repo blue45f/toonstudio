@@ -193,8 +193,8 @@ describe("StudioBg3dLengthField — 정확한 길이 입력", () => {
   });
 
   it("호출자가 준 오류가 형식 오류보다 먼저 보인다", () => {
-    render(<Harness error="방향을 정할 수 없습니다." />);
-    expect(screen.getByRole("alert").textContent).toBe("방향을 정할 수 없습니다.");
+    render(<Harness error="방향을 정할 수 없어요." />);
+    expect(screen.getByRole("alert").textContent).toBe("방향을 정할 수 없어요.");
   });
 
   it("IME 조합 중 Enter는 확정으로 보지 않는다", () => {
@@ -264,7 +264,7 @@ describe("StudioBg3dInferenceKeyboardPicker — 포인터 없이 점 고르기",
   it("장면이 비어 있으면 안내 문구를 보여 준다", () => {
     setup([]);
     fireEvent.click(screen.getByRole("button", { name: /키보드로 점 고르기/u }));
-    expect(screen.getByRole("status").textContent).toContain("고를 수 있는 점이 없습니다");
+    expect(screen.getByRole("status").textContent).toContain("고를 수 있는 점이 없어요");
   });
 
   it("다시 누르면 접힌다", () => {

@@ -297,7 +297,7 @@ export function loadStudioReferenceImageRaster(
   options: { signal?: AbortSignal; maximumPixels?: number } = {}
 ): Promise<StudioReferenceImageRaster> {
   if (!isStudioReferenceLocalRasterDataUrl(dataUrl)) {
-    return Promise.reject(new Error("로컬 PNG, JPG, WebP 또는 GIF 참고 이미지만 색상을 추출할 수 있습니다."));
+    return Promise.reject(new Error("로컬 PNG, JPG, WebP, GIF 참고 이미지에서만 색을 추출할 수 있어요."));
   }
   const maximumPixels = boundedInteger(
     options.maximumPixels,
@@ -318,10 +318,10 @@ export function loadStudioReferenceImageRaster(
     };
     const onAbort = () => finish(() => {
       image.src = "";
-      reject(new DOMException("참고 이미지 색상 분석을 취소했습니다.", "AbortError"));
+      reject(new DOMException("참고 이미지 색상 분석을 취소했어요.", "AbortError"));
     });
 
-    image.onerror = () => finish(() => reject(new Error("참고 이미지를 불러오지 못했습니다.")));
+    image.onerror = () => finish(() => reject(new Error("참고 이미지를 불러오지 못했어요.")));
     image.onload = () => finish(() => {
       const width = image.naturalWidth || image.width;
       const height = image.naturalHeight || image.height;
@@ -334,7 +334,7 @@ export function loadStudioReferenceImageRaster(
         || !Number.isSafeInteger(pixels)
         || pixels > maximumPixels
       ) {
-        reject(new Error("참고 이미지 해상도가 색상 분석 안전 한도를 초과합니다."));
+        reject(new Error("참고 이미지 해상도가 색상 분석 안전 한도를 넘어요."));
         return;
       }
 
@@ -343,12 +343,12 @@ export function loadStudioReferenceImageRaster(
       canvas.height = height;
       try {
         const context = canvas.getContext("2d", { willReadFrequently: true });
-        if (!context) throw new Error("색상 분석 캔버스를 만들 수 없습니다.");
+        if (!context) throw new Error("색상 분석 캔버스를 만들 수 없어요.");
         context.drawImage(image, 0, 0, width, height);
         const imageData = context.getImageData(0, 0, width, height);
         resolve({ width, height, data: new Uint8ClampedArray(imageData.data) });
       } catch (error) {
-        reject(error instanceof Error ? error : new Error("참고 이미지 픽셀을 읽지 못했습니다."));
+        reject(error instanceof Error ? error : new Error("참고 이미지 픽셀을 읽지 못했어요."));
       } finally {
         // Release the backing store immediately; the copied RGBA bytes are the only retained data.
         canvas.width = 1;

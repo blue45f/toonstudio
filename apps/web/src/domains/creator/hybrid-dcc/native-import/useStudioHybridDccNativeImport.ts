@@ -30,12 +30,12 @@ export function useStudioHybridDccNativeImport({ workspace, workspaceDocumentId,
   const invalidate = () => { generation.current += 1; controller.current?.abort(); controller.current = null; publishing.current = null; setPhase("idle"); };
   useLayoutEffect(() => { invalidate(); setError(""); setIssues([]); setNotice(""); }, [owner, workspace]);
   useLayoutEffect(() => {
-    if (busy && controller.current && publishing.current === null) { invalidate(); setNotice(bt("다른 편집이 시작되어 모델 읽기를 중단했습니다.", "Model reading stopped because another edit started.")); }
+    if (busy && controller.current && publishing.current === null) { invalidate(); setNotice(bt("다른 편집이 시작되어 모델 읽기를 중단했어요.", "Model reading stopped because another edit started.")); }
   }, [busy, bt]);
   useEffect(() => { live.current = true; return () => { live.current = false; generation.current += 1; controller.current?.abort(); }; }, []);
   return {
     phase, error, issues, notice, report: readStudioNativeWorkspaceImportReport(workspace.lastImportReport),
-    cancel: () => { invalidate(); setError(""); setIssues([]); setNotice(bt("모델 가져오기를 취소했습니다. 현재 작업은 그대로입니다.", "Model import cancelled. The current work is unchanged.")); },
+    cancel: () => { invalidate(); setError(""); setIssues([]); setNotice(bt("모델 가져오기를 취소했어요. 현재 작업은 그대로예요.", "Model import cancelled. The current work is unchanged.")); },
     open: async (file: File) => {
       if (busy || publishing.current !== null) return;
       invalidate(); const own = generation.current;
@@ -51,7 +51,7 @@ export function useStudioHybridDccNativeImport({ workspace, workspaceDocumentId,
         publishing.current = own; setPhase("publishing");
         await run(bt("모델 가져오기", "Import model"), () => {
           try {
-            if (!current()) throw new DOMException("문서가 바뀌어 모델 가져오기를 중단했습니다.", "AbortError");
+            if (!current()) throw new DOMException("문서가 바뀌어 모델 가져오기를 중단했어요.", "AbortError");
             const result = workspaceImportBytes(workspace, file.name, bytes);
             const report = readStudioNativeWorkspaceImportReport(result.lastImportReport);
             if (report?.outcome === "unsupported") throw new StudioNativeWorkspaceImportError(report.issues);
@@ -59,13 +59,13 @@ export function useStudioHybridDccNativeImport({ workspace, workspaceDocumentId,
           } catch (cause) {
             if (current()) {
               if (cause instanceof StudioNativeWorkspaceImportError) setIssues(cause.issues);
-              else setError(cause instanceof Error ? cause.message : bt("모델 검증에 실패했습니다.", "Model validation failed."));
+              else setError(cause instanceof Error ? cause.message : bt("모델 검증에 실패했어요.", "Model validation failed."));
             }
             throw cause;
           }
         }, current);
       } catch (cause) {
-        if (current() && !abort.signal.aborted) setError(cause instanceof Error ? cause.message : bt("모델 파일을 읽지 못했습니다.", "Could not read the model file."));
+        if (current() && !abort.signal.aborted) setError(cause instanceof Error ? cause.message : bt("모델 파일을 읽지 못했어요.", "Could not read the model file."));
       } finally {
         if (own === generation.current && live.current) { publishing.current = null; controller.current = null; setPhase("idle"); }
       }

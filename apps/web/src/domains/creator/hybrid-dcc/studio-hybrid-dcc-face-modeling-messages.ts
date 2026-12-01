@@ -54,27 +54,27 @@ export function studioFaceModelingToolSummary(bt: StudioFaceModelingBilingual, t
   switch (tool) {
     case "push-pull":
       return bt(
-        "선택한 면을 법선 방향으로 정확한 거리만큼 밀거나(+) 당깁니다(−).",
+        "선택한 면을 법선 방향으로 정확한 거리만큼 밀거나(+) 당겨요(−).",
         "Moves the selected face along its normal by an exact distance: push (+) or pull (−).",
       );
     case "inset":
       return bt(
-        "선택한 면 안쪽에 일정한 폭의 테두리 고리를 만들고 가운데 면을 남깁니다.",
+        "선택한 면 안쪽에 일정한 폭의 테두리 고리를 만들고 가운데 면을 남겨요.",
         "Builds a ring of constant width inside the selected face and keeps the centre face.",
       );
     case "offset":
       return bt(
-        "한 면의 둘레를 안쪽 또는 바깥쪽으로 옮겨 새 면 고리를 만듭니다.",
+        "한 면의 둘레를 안쪽 또는 바깥쪽으로 옮겨 새 면 고리를 만들어요.",
         "Moves the perimeter of one face inward or outward and builds a new face ring.",
       );
     case "draw":
       return bt(
-        "한 면 안쪽에 점을 찍어 닫힌 볼록 도형을 그리면 면이 도형과 그 둘레 면으로 나뉩니다.",
+        "한 면 안쪽에 점을 찍어 닫힌 볼록 도형을 그리면 면이 도형과 그 둘레 면으로 나뉘어요.",
         "Click points inside one face to draw a closed convex shape; the face is split into the shape and the faces around it.",
       );
     case "follow-me":
       return bt(
-        "선택한 면을 연결된 경로를 따라 늘립니다. 경로는 면 중심에서 시작해 먼저 면 바깥 법선 방향으로 나가야 합니다.",
+        "선택한 면을 연결된 경로를 따라 늘려요. 경로는 면 중심에서 시작해 먼저 면 바깥 법선 방향으로 나가야 해요.",
         "Sweeps the selected face along a connected path. Start at the face centre and move outward along its normal first.",
       );
   }
@@ -95,7 +95,7 @@ export function describeStudioFaceModelingDistanceHint(
 ): string {
   if (tool === "push-pull") {
     const base = bt(
-      "양수는 바깥쪽(법선 방향)으로 밀고, 음수는 안쪽으로 당깁니다.",
+      "양수는 바깥쪽(법선 방향)으로 밀고, 음수는 안쪽으로 당겨요.",
       "Positive pushes outward along the normal; negative pulls inward.",
     );
     if (!allowed) return base;
@@ -105,7 +105,7 @@ export function describeStudioFaceModelingDistanceHint(
     })}`;
   }
   const base = bt(
-    "0보다 큰 값만 입력할 수 있습니다. 음수는 쓸 수 없습니다.",
+    "0보다 큰 값만 입력할 수 있어요. 음수는 쓸 수 없어요.",
     "Enter a value greater than 0. Negative values are not allowed.",
   );
   if (!allowed) return base;
@@ -116,7 +116,7 @@ export function describeStudioFaceModelingDistanceHint(
 
 export function describeStudioFaceModelingEntryHint(bt: StudioFaceModelingBilingual): string {
   return bt(
-    "단위를 생략하면 m입니다. 예: 0.25 · 25cm · 250mm",
+    "단위가 없으면 미터로 계산해요. 예: 0.25, 25cm, 250mm",
     "Without a unit the value is in metres. Examples: 0.25, 25cm, 250mm",
   );
 }
@@ -133,7 +133,7 @@ export function describeStudioFaceModelingKeyHint(bt: StudioFaceModelingBilingua
 
 export function describeStudioFaceModelingParseError(bt: StudioFaceModelingBilingual): string {
   return bt(
-    "거리를 읽을 수 없습니다. 숫자와 단위(m·cm·mm), 사칙연산, 괄호만 쓸 수 있습니다. 예: 0.25 · 25cm · 250mm",
+    "거리를 읽을 수 없어요. 숫자와 단위(m·cm·mm), 사칙연산, 괄호만 쓸 수 있어요. 예: 0.25 · 25cm · 250mm",
     "Could not read the distance. Use a number with an optional unit (m, cm, mm), arithmetic and parentheses. Examples: 0.25, 25cm, 250mm",
   );
 }
@@ -145,21 +145,21 @@ export function describeStudioFaceModelingCheck(
 ): string {
   switch (check.reason) {
     case "zero":
-      return bt("거리가 0이라 바뀌는 것이 없습니다.", "A distance of 0 changes nothing.");
+      return bt("거리가 0이라 바뀌는 것이 없어요.", "A distance of 0 changes nothing.");
     case "negative-not-allowed":
       return bt(
-        "이 도구는 음수 거리를 쓸 수 없습니다. 0보다 큰 값을 입력하세요.",
+        "이 도구는 음수 거리를 쓸 수 없어요. 0보다 큰 값을 입력하세요.",
         "This tool does not accept negative distances. Enter a value greater than 0.",
       );
     case "above-max":
       return formatI18nTemplate(
-        bt("허용 범위를 넘었습니다. 최대 {max} m까지 입력할 수 있습니다.", "Out of range. The maximum is {max} m."),
+        bt("허용 범위를 넘었어요. 최대 {max} m까지 입력할 수 있어요.", "Out of range. The maximum is {max} m."),
         { max: formatStudioFaceModelingDistance(check.limit) },
       );
     case "below-min":
       return formatI18nTemplate(
         bt(
-          "너무 깊이 당겼습니다. 최대 {max} m까지 당길 수 있습니다.",
+          "너무 깊이 당겼어요. 최대 {max} m까지 당길 수 있어요.",
           "Pulled too deep. You can pull at most {max} m.",
         ),
         { max: formatStudioFaceModelingDistance(check.limit) },
@@ -167,11 +167,11 @@ export function describeStudioFaceModelingCheck(
     case "no-room":
       return check.side === "push"
         ? bt(
-          "이 선택은 이 방향으로 더 움직일 수 없습니다. 바로 앞에 다른 면이 있거나 면이 너무 작습니다.",
+          "이 선택은 이 방향으로 더 움직일 수 없어요. 바로 앞에 다른 면이 있거나 면이 너무 작아요.",
           "This selection cannot move any further this way: another face is directly in the way or the face is too small.",
         )
         : bt(
-          "이 선택은 안쪽으로 더 당길 수 없습니다.",
+          "이 선택은 안쪽으로 더 당길 수 없어요.",
           "This selection cannot be pulled any further inward.",
         );
   }
@@ -186,7 +186,7 @@ function causeWithLimit(
   if (maxDistance === undefined) return bt(`${copy.ko[0]} ${copy.ko[1]}`, `${copy.en[0]} ${copy.en[1]}`);
   return formatI18nTemplate(
     bt(
-      `${copy.ko[0]} 이 조건에서는 최대 {max} m까지 가능합니다. ${copy.ko[1]}`,
+      `${copy.ko[0]} 이 조건에서는 최대 {max} m까지 가능해요. ${copy.ko[1]}`,
       `${copy.en[0]} Here the maximum is {max} m. ${copy.en[1]}`,
     ),
     { max: formatStudioFaceModelingDistance(maxDistance) },
@@ -202,45 +202,45 @@ export function describeStudioFaceModelingFailure(
   switch (failure.code) {
     case "budget-exceeded":
       return bt(
-        "선택한 면이나 같은 평면 영역, 또는 찍은 점이 너무 많아 한 번에 처리할 수 없습니다. 선택을 줄여 다시 시도하세요.",
+        "선택한 면이나 같은 평면 영역, 또는 찍은 점이 너무 많아 한 번에 처리할 수 없어요. 선택을 줄여 다시 시도하세요.",
         "Too many faces, region faces or points to process in one step. Reduce the selection and try again.",
       );
     case "collapse":
       return causeWithLimit(
         bt,
         {
-          ko: ["이 거리에서는 면이나 옆벽이 접혀 사라집니다.", "더 작은 거리를 입력하세요."],
+          ko: ["이 거리에서는 면이나 옆벽이 접혀 사라져요.", "더 작은 거리를 입력하세요."],
           en: ["At this distance a face or side wall would collapse.", "Enter a smaller distance."],
         },
         failure.maxDistance,
       );
     case "degenerate-input":
-      if (tool === "follow-me") return bt("경로의 점이 너무 가깝거나 구간이 되돌아갑니다. 점 간격과 방향을 바꿔 주세요.", "Path points are too close or a segment turns back. Change the spacing and direction.");
+      if (tool === "follow-me") return bt("경로의 점이 너무 가깝거나 구간이 되돌아가요. 점 간격과 방향을 바꿔 주세요.", "Path points are too close or a segment turns back. Change the spacing and direction.");
       return tool === "draw"
         ? bt(
-          "점이 서로 너무 가깝거나 일직선 위에 있어 면을 만들 수 없습니다. 점을 더 띄우세요.",
+          "점이 서로 너무 가깝거나 일직선 위에 있어 면을 만들 수 없어요. 점을 더 띄우세요.",
           "Points are too close together or lie on one line. Spread them out.",
         )
         : bt(
-          "뾰족한 모서리 때문에 이 거리의 결과가 비정상적으로 길어집니다. 더 작은 거리를 쓰세요.",
+          "뾰족한 모서리 때문에 이 거리의 결과가 비정상적으로 길어져요. 더 작은 거리를 쓰세요.",
           "A sharp corner would stretch the result too far. Use a smaller distance.",
         );
     case "empty-selection":
     case "selection-required":
       return bt(
-        "면을 하나 이상 선택하세요. 3 키로 면 모드에 들어가 3D 화면에서 면을 고릅니다.",
+        "면을 하나 이상 선택하세요. 3 키로 면 모드에 들어가 3D 화면에서 면을 골라요.",
         "Select at least one face. Press 3 for face mode and pick a face in the 3D view.",
       );
     case "invalid-mesh":
       return bt(
-        "이 메시는 면 모델링이 요구하는 닫힌 입체 규칙을 지키지 않아 쓸 수 없습니다. 메시를 확인하거나 다른 오브젝트를 선택하세요.",
+        "이 메시는 면 모델링이 요구하는 닫힌 입체 규칙을 지키지 않아 쓸 수 없어요. 메시를 확인하거나 다른 오브젝트를 선택하세요.",
         "This mesh does not meet the closed-solid rules face modeling needs. Check the mesh or select another object.",
       );
     case "invalid-parameter":
-      if (tool === "follow-me") return bt("첫 점을 면 중심에 맞추고 첫 구간을 면 바깥 법선 방향으로 지정하세요. 모든 좌표는 유효한 숫자여야 합니다.", "Start at the face centre and point the first segment outward along its normal. Every coordinate must be a valid number.");
+      if (tool === "follow-me") return bt("첫 점을 면 중심에 맞추고 첫 구간을 면 바깥 법선 방향으로 지정하세요. 모든 좌표는 유효한 숫자여야 해요.", "Start at the face centre and point the first segment outward along its normal. Every coordinate must be a valid number.");
       return formatI18nTemplate(
         bt(
-          "값이 도구가 받을 수 있는 범위(0.0001 ~ {max} m) 밖입니다.",
+          "값이 도구가 받을 수 있는 범위(0.0001 ~ {max} m) 밖이에요.",
           "The value is outside what the tool accepts (0.0001 to {max} m).",
         ),
         { max: formatStudioFaceModelingDistance(STUDIO_FACE_MODELING_LIMITS.maxDistance) },
@@ -257,72 +257,72 @@ export function describeStudioFaceModelingFailure(
       return bt("먼저 편집할 오브젝트를 선택하세요.", "Select an object to edit first.");
     case "no-coplanar-region":
       return bt(
-        "바깥쪽 오프셋은 같은 평면의 이웃 면이 있어야 합니다. 이 면은 이웃과 평면이 달라 바깥으로 넓힐 수 없습니다.",
+        "바깥쪽 오프셋은 같은 평면의 이웃 면이 있어야 해요. 이 면은 이웃과 평면이 달라 바깥으로 넓힐 수 없어요.",
         "Outward offset needs coplanar neighbouring faces to grow into. This face has none.",
       );
     case "non-convex":
       return tool === "draw"
         ? bt(
-          "그린 도형이 오목합니다. 볼록 도형만 그릴 수 있습니다. 점을 지우거나 옮기세요.",
+          "그린 도형이 오목해요. 볼록 도형만 그릴 수 있어요. 점을 지우거나 옮기세요.",
           "The drawn shape is concave. Only convex shapes are allowed. Remove or move a point.",
         )
         : bt(
-          "이 면은 오목하여 지원하지 않습니다. 볼록한 면을 선택하세요.",
+          "이 면은 오목하여 지원하지 않아요. 볼록한 면을 선택하세요.",
           "This face is concave and not supported. Select a convex face.",
         );
     case "not-found":
       return bt(
-        "선택한 면을 현재 메시에서 찾을 수 없습니다. 면을 다시 선택하세요.",
+        "선택한 면을 현재 메시에서 찾을 수 없어요. 면을 다시 선택하세요.",
         "The selected face is not in the current mesh. Select it again.",
       );
     case "out-of-face":
       return bt(
-        "모든 점은 면 안쪽에 있어야 합니다. 가장자리에 닿거나 면 밖에 있는 점이 있습니다.",
+        "모든 점은 면 안쪽에 있어야 해요. 가장자리에 닿거나 면 밖에 있는 점이 있어요.",
         "Every point must lie inside the face. A point touches the border or lies outside.",
       );
     case "out-of-region":
       return causeWithLimit(
         bt,
         {
-          ko: ["이 거리만큼 바깥으로 넓히면 같은 평면 영역을 벗어납니다.", "더 작은 거리를 입력하세요."],
+          ko: ["이 거리만큼 바깥으로 넓히면 같은 평면 영역을 벗어나요.", "더 작은 거리를 입력하세요."],
           en: ["Growing outward by this distance would leave the coplanar region.", "Enter a smaller distance."],
         },
         failure.maxDistance,
       );
     case "selection-stale":
       return bt(
-        "선택이 현재 메시와 맞지 않습니다. 면을 다시 선택하세요.",
+        "선택이 현재 메시와 맞지 않아요. 면을 다시 선택하세요.",
         "The selection no longer matches the current mesh. Select the face again.",
       );
     case "self-intersection":
-      if (tool === "follow-me") return bt("경로 또는 늘어난 단면이 서로 교차합니다. 경로를 벌리거나 경유점의 순서를 바꿔 주세요.", "The path or swept profiles intersect. Spread the path out or change the waypoint order.");
+      if (tool === "follow-me") return bt("경로 또는 늘어난 단면이 서로 교차해요. 경로를 벌리거나 경유점의 순서를 바꿔 주세요.", "The path or swept profiles intersect. Spread the path out or change the waypoint order.");
       return bt(
-        "그린 선이 서로 교차하거나 닿습니다. 도형이 자기 자신과 겹치지 않게 점을 지우거나 순서를 바꾸세요.",
+        "그린 선이 서로 교차하거나 닿아요. 도형이 자기 자신과 겹치지 않게 점을 지우거나 순서를 바꾸세요.",
         "The outline crosses or touches itself. Remove a point or change the order so it does not overlap.",
       );
     case "single-face-required":
       return bt(
-        "이 도구는 면 하나에만 쓸 수 있습니다. 면을 하나만 선택하세요.",
+        "이 도구는 면 하나에만 쓸 수 있어요. 면을 하나만 선택하세요.",
         "This tool works on exactly one face. Select a single face.",
       );
     case "unrenderable-result":
       return bt(
-        "결과가 3D 화면에서 그릴 수 있는 볼록 평면 면으로 나뉘지 않아 적용하지 않았습니다. 거리를 바꿔 다시 입력하세요.",
+        "결과가 3D 화면에서 그릴 수 있는 볼록 평면 면으로 나뉘지 않아 적용하지 않았어요. 거리를 바꿔 다시 입력하세요.",
         "The result cannot be split into convex planar faces the viewport can draw, so it was not applied. Enter a different distance.",
       );
     case "unsupported-uv":
       return bt(
-        "이 메시의 UV 좌표를 보존하기 위해 이 연산을 적용하지 않았습니다. 원본과 UV는 그대로 유지됩니다.",
+        "이 메시의 UV 좌표를 보존하기 위해 이 연산을 적용하지 않았어요. 원본과 UV는 그대로 유지돼요.",
         "This operation was not applied to preserve this mesh's UV coordinates. The original model and UVs are unchanged.",
       );
     case "unsupported-face":
       return bt(
-        "이 면은 지원하지 않습니다. 평면이 아니거나 모서리가 너무 짧거나 꼭짓점이 너무 많습니다. 다른 면을 선택하세요.",
+        "이 면은 지원하지 않아요. 평면이 아니거나 모서리가 너무 짧거나 꼭짓점이 너무 많아요. 다른 면을 선택하세요.",
         "This face is not supported: it is not planar, has a very short edge or too many corners. Select another face.",
       );
     case "unsupported-region-attributes":
       return bt(
-        "주변 영역의 재질·부드러움 또는 접힘 값을 보존할 수 없어 바깥쪽 오프셋을 적용하지 않았습니다. 원본과 속성은 그대로 유지됩니다.",
+        "주변 영역의 재질·부드러움 또는 접힘 값을 보존할 수 없어 바깥쪽 오프셋을 적용하지 않았어요. 원본과 속성은 그대로 유지돼요.",
         "Outward offset was not applied because the surrounding region's material, smooth shading or crease values cannot be preserved. The original model and its attributes are unchanged.",
       );
     case "unsupported-region":
@@ -332,15 +332,15 @@ export function describeStudioFaceModelingFailure(
           "These faces cannot be pushed or pulled together along one direction: they face very different ways, touch at a single corner, or their outline pinches at a point. Select connected faces that face the same way and try again.",
         )
         : bt(
-          "주변 같은 평면 영역의 모양이 복잡해(구멍이 있거나 볼록하지 않음) 이 연산을 지원하지 않습니다. 다른 면을 선택하세요.",
+          "주변 같은 평면 영역의 모양이 복잡해(구멍이 있거나 볼록하지 않음) 이 연산을 지원하지 않아요. 다른 면을 선택하세요.",
           "The surrounding coplanar region is too complex (holes or a non-convex outline) for this operation. Select another face.",
         );
     case "would-collide":
-      if (tool === "follow-me") return bt("늘어난 단면이 기존 모델과 겹치거나 관통합니다. 경로를 모델 바깥으로 옮겨 주세요.", "The swept profile overlaps or passes through the existing model. Move the path outside the model.");
+      if (tool === "follow-me") return bt("늘어난 단면이 기존 모델과 겹치거나 관통해요. 경로를 모델 바깥으로 옮겨 주세요.", "The swept profile overlaps or passes through the existing model. Move the path outside the model.");
       return causeWithLimit(
         bt,
         {
-          ko: ["이 거리에서는 다른 면과 겹치거나 뚫고 지나갑니다.", "더 작은 거리를 입력하세요."],
+          ko: ["이 거리에서는 다른 면과 겹치거나 뚫고 지나가요.", "더 작은 거리를 입력하세요."],
           en: ["At this distance the result would overlap or pass through another face.", "Enter a smaller distance."],
         },
         failure.maxDistance,

@@ -377,8 +377,8 @@ export interface ApplyStudioBg3dViewportAfterTransitionInput {
 function studioBg3dViewportTransitionError(name: "AbortError" | "TimeoutError"): Error {
   const error = new Error(
     name === "AbortError"
-      ? "3D 컷 카메라 전환을 취소했습니다."
-      : "3D 컷 카메라 전환 준비 시간이 초과되었습니다.",
+      ? "3D 컷 카메라 전환을 취소했어요."
+      : "3D 컷 카메라 전환 준비 시간이 초과됐어요.",
   );
   error.name = name;
   return error;

@@ -81,7 +81,7 @@ describe("StudioSurfaceErrorBoundary", () => {
     );
 
     const recovery = screen.getByRole("alertdialog", {
-      name: "전문 3D 제작 도구를 계속 열 수 없습니다.",
+      name: "전문 3D 제작 도구를 계속 열 수 없어요.",
     });
     expect(recovery).toBeTruthy();
     expect(screen.getByTestId("editor-sentinel")).toBe(editor);

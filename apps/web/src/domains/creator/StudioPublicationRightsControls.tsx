@@ -73,8 +73,8 @@ export function StudioPublicationRightsControls({
             접근성·제작 출처·활용 권한
           </h2>
           <p className="mt-1 max-w-3xl text-xs leading-relaxed text-fg-3">
-            독자가 작품을 이해하고 재사용 가능 범위를 오해하지 않도록 공개 전에 함께 확정합니다.
-            이 값은 작품 원본과 같은 revision에 저장됩니다.
+            독자가 작품을 이해하고 재사용할 수 있는 범위를 오해하지 않게 공개 전에 함께 정해요.
+            이 값은 작품 원본과 같은 버전에 저장돼요.
           </p>
         </div>
       </div>
@@ -135,7 +135,7 @@ export function StudioPublicationRightsControls({
             className={cn(FIELD, "resize-y py-2.5")}
           />
           <span className="mt-1 flex justify-between gap-2 text-[0.68rem] leading-relaxed text-fg-3">
-            <span>이미지를 볼 수 없는 독자도 핵심 장면을 이해할 수 있게 설명합니다.</span>
+            <span>이미지를 볼 수 없는 독자도 핵심 장면을 이해할 수 있게 설명해요.</span>
             <span className="tabular-nums">{metadata.altText.length}/1000</span>
           </span>
         </label>
@@ -160,7 +160,7 @@ export function StudioPublicationRightsControls({
             className={cn(FIELD, "resize-y py-2.5")}
           />
           <span className="mt-1 flex justify-between gap-2 text-[0.68rem] leading-relaxed text-fg-3">
-            <span>AI·에이전트 참여 방식과 다운로드·학습 허용 조건을 명확히 적습니다.</span>
+            <span>AI나 에이전트가 어떻게 참여했는지와 다운로드, 학습 허용 조건을 분명히 적어요.</span>
             <span className="tabular-nums">{metadata.attributionText.length}/240</span>
           </span>
         </label>
@@ -218,7 +218,7 @@ export function StudioPublicationRightsControls({
         </ul>
       ) : (
         <p className="mt-3 flex items-center gap-1.5 text-xs text-good" role="status">
-          <CheckIcon /> 접근성·출처·활용 권한 정보가 준비됐습니다.
+          <CheckIcon /> 접근성, 출처, 활용 권한 정보가 준비됐어요.
         </p>
       )}
     </section>

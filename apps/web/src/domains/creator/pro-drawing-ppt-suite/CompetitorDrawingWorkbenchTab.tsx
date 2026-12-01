@@ -153,7 +153,7 @@ export function CompetitorShapeFillEraserTab() {
     setLastCutInfo(
       res.erasedStrokeId
         ? `${label} 절단 완료 — 제거 길이 ${res.removedLengthPx}px · 교점 ${res.cutPoints.length}곳`
-        : "해당 위치에 닿은 벡터 선분이 없습니다.",
+        : "해당 위치에 닿은 벡터 선분이 없어요.",
     );
   };
 
@@ -164,7 +164,7 @@ export function CompetitorShapeFillEraserTab() {
           <Shapes size={16} aria-hidden="true" /> QuickShape 기하 자동 보정 (Procreate 클린룸)
         </h4>
         <p className="ppt-pro-card-desc">
-          손떨림이 섞인 점열 스트로크를 직선·호·정원·타원·삼각형·사각형·다각형으로 자동 보정합니다.
+          손떨림이 섞인 점열 스트로크를 직선, 호, 정원, 타원, 삼각형, 사각형, 다각형으로 자동 보정해요.
         </p>
 
         <div className="ppt-pro-btn-row">
@@ -275,7 +275,7 @@ export function CompetitorShapeFillEraserTab() {
           data-testid="colordrop-status"
         >
           {colorDropResult.leakedToBorder
-            ? `틈새 누수 감지 (채움 ${colorDropResult.filledPixelCount}px) — 틈새 닫기 값을 4px 이상 올리면 누수가 차단됩니다.`
+            ? `틈새로 색이 새고 있어요(채움 ${colorDropResult.filledPixelCount}px). 틈새 닫기 값을 4px 이상 올리면 막을 수 있어요.`
             : `틈새 봉합 성공 (봉합 ${colorDropResult.sealedGapPixels}px · 채움 ${colorDropResult.filledPixelCount}px · 점유율 ${Math.round(colorDropResult.fillCoverageRatio * 100)}%)`}
         </p>
 
@@ -315,7 +315,7 @@ export function CompetitorShapeFillEraserTab() {
             className="ppt-pro-btn"
             onClick={() => {
               setVectorStrokes(INITIAL_VECTOR_STROKES);
-              setLastCutInfo("벡터 선화를 초기 상태로 복원했습니다.");
+              setLastCutInfo("벡터 선화를 초기 상태로 복원했어요.");
             }}
           >
             <RotateCcw size={15} aria-hidden="true" /> 선화 복원
@@ -423,7 +423,7 @@ export function CompetitorTileSymmetryRulerTab() {
           <Repeat2 size={16} aria-hidden="true" /> Wrap-Around 9-타일 토러스 &amp; Repeat Grid
         </h4>
         <p className="ppt-pro-card-desc">
-          경계를 넘는 붓질을 3×3 토러스 타일로 무봉합 연결하고, 반복 그리드로 패턴·컷을 1클릭 배치합니다.
+          경계를 넘는 붓질을 3×3 토러스 타일로 무봉합 연결하고, 반복 그리드로 패턴·컷을 1클릭 배치해요.
         </p>
 
         <div className="ppt-pro-stage">

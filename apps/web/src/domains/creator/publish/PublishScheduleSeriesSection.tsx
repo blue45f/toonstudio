@@ -2,9 +2,11 @@
  * 게시 명령 센터 아래에 붙는 예약 발행 섹션.
  *
  * 시리즈가 연결된 게시 동선(seriesId)에서만 나타나며, 회차 목록은 게시
- * 명령 센터와 같은 서버 API(`getSeries`)에서 읽는다. 예약 자체는 서버
- * API가 아직 없어 `publish-schedule-store`가 브라우저 localStorage에만
- * 저장한다 — 그 사실을 숨기지 않고 패널 위에 고지로 명시한다.
+ * 명령 센터와 같은 서버 API(`getSeries`)에서 읽는다. 이 섹션의 예약표는
+ * 발행 계획용으로 `publish-schedule-store`가 브라우저 localStorage에만
+ * 저장한다 — 그 사실을 숨기지 않고 패널 위에 고지로 명시한다. 실제 예약
+ * 공개(서버 자동 공개)는 위 ‘연재 운영’ 패널(SeriesPublishingPanel)에서
+ * 승인된 릴리스를 예약 게시하는 흐름이 담당한다.
  *
  * 상태: 로딩 / 불러오기 실패(재시도) / 예약 가능 회차 없음(빈 상태) /
  * 패널 표시. seriesId가 없으면 아무것도 그리지 않는다(호출부가 연결된
@@ -76,7 +78,7 @@ export function PublishScheduleSeriesSection({
           <div role="alert">
             <p className="text-sm font-semibold text-fg">
               {lt(
-                "시리즈 회차를 불러오지 못했어요. 예약 발행은 회차 목록이 필요합니다.",
+                "시리즈 회차를 불러오지 못했어요. 예약 발행은 회차 목록이 필요해요.",
                 "studio.publish.schedule.sectionLoadError",
               )}
             </p>
@@ -91,7 +93,7 @@ export function PublishScheduleSeriesSection({
         ) : publishScheduleEpisodeOptions(state.series).length === 0 ? (
           <p className="text-sm text-fg-2">
             {lt(
-              "예약할 수 있는 회차가 없어요. 게시되지 않은 회차가 생기면 여기서 예약할 수 있습니다.",
+              "예약할 수 있는 회차가 없어요. 게시되지 않은 회차가 생기면 여기서 예약할 수 있어요.",
               "studio.publish.schedule.sectionEmptyEpisodes",
             )}
           </p>
@@ -102,7 +104,7 @@ export function PublishScheduleSeriesSection({
               className="mb-4 rounded-xl border border-warn/35 bg-warn/10 px-3 py-2 text-xs leading-5 text-fg-2"
             >
               {lt(
-                "예약과 발행 패턴은 지금은 이 브라우저에만 저장됩니다(localStorage). 서버 발행과 자동으로 이어지지 않으니, 예약 시각이 되면 게시 명령 센터에서 직접 게시해 주세요.",
+                "이 예약표는 발행 계획용으로 이 브라우저에만 저장돼요(localStorage). 실제 예약 공개는 위 ‘연재 운영’ 패널에서 승인된 릴리스를 예약 게시하면 서버가 예약 시간에 자동으로 공개해요.",
                 "studio.publish.schedule.localOnlyNotice",
               )}
             </p>

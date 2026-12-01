@@ -198,7 +198,7 @@ function finiteTimestamp(value: unknown): number | null {
 
 function iso(timestamp: number): string {
   if (!Number.isFinite(timestamp) || timestamp < 0) {
-    throw new Error("초안 협업 시각이 올바르지 않습니다.");
+    throw new Error("초안 협업 시각이 올바르지 않아요.");
   }
   return new Date(timestamp).toISOString();
 }
@@ -211,7 +211,7 @@ function secureUuid(): string {
   const randomUuid = globalThis.crypto?.randomUUID?.();
   if (randomUuid) return randomUuid;
   if (!globalThis.crypto?.getRandomValues) {
-    throw new Error("이 브라우저에서는 안전한 초안 협업 ID를 만들 수 없습니다.");
+    throw new Error("이 브라우저에서는 안전한 초안 협업 ID를 만들 수 없어요.");
   }
   const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
   bytes[6] = (bytes[6] & 0x0f) | 0x40;
@@ -229,7 +229,7 @@ function secureUuid(): string {
 function requestedUuid(createUuid?: () => string): string {
   const value = createUuid?.() ?? secureUuid();
   if (!UUID_PATTERN.test(value)) {
-    throw new Error("초안 협업 ID 생성기가 올바른 UUID를 반환하지 않았습니다.");
+    throw new Error("초안 협업 ID 생성기가 올바른 UUID를 돌려주지 않았어요.");
   }
   return value.toLowerCase();
 }
@@ -281,20 +281,20 @@ function parseIdentityEnvelope(
 ): PersistedDraftCollaborationIdentity[] {
   if (raw === null) return [];
   if (!raw || utf8ByteLength(raw) > STUDIO_DRAFT_COLLABORATION_POLICY.maxStorageBytes) {
-    throw new Error("초안 협업 SQLite 데이터가 비어 있거나 허용 크기를 초과했습니다.");
+    throw new Error("초안 협업 SQLite 데이터가 비어 있거나 허용 크기를 넘었어요.");
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw) as unknown;
   } catch (cause) {
-    throw new Error("초안 협업 SQLite JSON이 손상되었습니다.", { cause });
+    throw new Error("초안 협업 SQLite JSON이 손상됐어요.", { cause });
   }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error("초안 협업 SQLite envelope 형식이 올바르지 않습니다.");
+    throw new Error("초안 협업 SQLite envelope 형식이 올바르지 않아요.");
   }
   const envelope = parsed as Partial<PersistedDraftCollaborationEnvelope>;
   if (envelope.version !== 1 || !Array.isArray(envelope.identities)) {
-    throw new Error("초안 협업 SQLite envelope 버전이 올바르지 않습니다.");
+    throw new Error("초안 협업 SQLite envelope 버전이 올바르지 않아요.");
   }
   const uniqueIds = new Set<string>();
   const identities = envelope.identities
@@ -306,7 +306,7 @@ function parseIdentityEnvelope(
       return true;
     });
   if (envelope.identities.length > 0 && identities.length === 0) {
-    throw new Error("초안 협업 SQLite identity가 모두 손상되었습니다.");
+    throw new Error("초안 협업 SQLite identity가 모두 손상됐어요.");
   }
   return identities;
 }
@@ -325,7 +325,7 @@ function encodeIdentityEnvelope(
     }
     bounded.pop();
   }
-  throw new Error("초안 협업 SQLite envelope를 허용 크기로 줄일 수 없습니다.");
+  throw new Error("초안 협업 SQLite envelope를 허용 크기로 줄일 수 없어요.");
 }
 
 function publicIdentity(
@@ -349,7 +349,7 @@ function exactRetirementIdentity(
     || !documentScopeKey
     || !ownerScopeKey
   ) {
-    throw new Error("retire할 초안 협업 identity가 올바르지 않습니다.");
+    throw new Error("retire할 초안 협업 identity가 올바르지 않아요.");
   }
   return {
     draftDocumentId: identity.draftDocumentId,
@@ -377,7 +377,7 @@ function nextDraftCollaborationIdentity(
   const documentScopeKey = exactBoundedScope(input.documentScopeKey);
   const ownerScopeKey = exactBoundedScope(input.ownerScopeKey);
   if (!documentScopeKey || !ownerScopeKey) {
-    throw new Error("초안 협업 문서 또는 소유자 범위가 올바르지 않습니다.");
+    throw new Error("초안 협업 문서나 소유자 범위가 올바르지 않아요.");
   }
   const now = input.now ?? Date.now();
   const openedAt = iso(now);
@@ -408,7 +408,7 @@ class DraftCollaborationIdentityWriteError extends Error {
   readonly identity: PersistedDraftCollaborationIdentity;
 
   constructor(identity: PersistedDraftCollaborationIdentity, cause: unknown) {
-    super("초안 협업 SQLite 쓰기를 확인하지 못했습니다.", { cause });
+    super("초안 협업 SQLite 쓰기를 확인하지 못했어요.", { cause });
     this.name = "DraftCollaborationIdentityWriteError";
     this.identity = identity;
   }
@@ -431,14 +431,14 @@ export function createStudioDraftCollaborationIdentityRepository(
     loadOrCreate(input: LoadOrCreateStudioDraftCollaborationInput) {
       const ownerScopeKey = exactBoundedScope(input.ownerScopeKey);
       if (!ownerScopeKey) {
-        return Promise.reject(new Error("초안 협업 소유자 범위가 올바르지 않습니다."));
+        return Promise.reject(new Error("초안 협업 소유자 범위가 올바르지 않아요."));
       }
       const sqliteOwnerKey = studioWorkspaceOwnerScope(ownerScopeKey);
       return serialize(async () => {
         const now = input.now ?? Date.now();
         const current = parseIdentityEnvelope(await store.get(sqliteOwnerKey), now);
         if (current.some((identity) => identity.ownerScopeKey !== ownerScopeKey)) {
-          throw new Error("초안 협업 SQLite owner 행이 다른 계정 identity를 포함합니다.");
+          throw new Error("초안 협업 SQLite owner 행에 다른 계정 identity가 들어 있어요.");
         }
         const next = nextDraftCollaborationIdentity(current, input);
         const encoded = encodeIdentityEnvelope(next.identities);
@@ -467,14 +467,14 @@ export function createStudioDraftCollaborationIdentityRepository(
         if (remaining.length === 0) {
           await store.delete(sqliteOwnerKey);
           if (await store.get(sqliteOwnerKey) !== null) {
-            throw new Error("초안 협업 identity retire 삭제를 확인하지 못했습니다.");
+            throw new Error("초안 협업 identity retire 삭제를 확인하지 못했어요.");
           }
           return true;
         }
         const encoded = encodeIdentityEnvelope(remaining);
         await store.set(sqliteOwnerKey, encoded);
         if (await store.get(sqliteOwnerKey) !== encoded) {
-          throw new Error("초안 협업 identity retire 쓰기를 확인하지 못했습니다.");
+          throw new Error("초안 협업 identity retire 쓰기를 확인하지 못했어요.");
         }
         return true;
       });
@@ -514,7 +514,7 @@ export async function loadOrCreateStudioDraftCollaborationIdentity(
 ): Promise<StudioDraftCollaborationIdentity> {
   // Validate before opening SQLite so malformed scopes never become a memory-only pseudo-success.
   if (!exactBoundedScope(input.documentScopeKey) || !exactBoundedScope(input.ownerScopeKey)) {
-    throw new Error("초안 협업 문서 또는 소유자 범위가 올바르지 않습니다.");
+    throw new Error("초안 협업 문서나 소유자 범위가 올바르지 않아요.");
   }
   iso(input.now ?? Date.now());
   try {
@@ -556,11 +556,11 @@ function assertCurrentOwnedIdentity(
     !actor ||
     identity.ownerScopeKey !== actor
   ) {
-    throw new Error("현재 계정은 이 초안 협업 문서를 소유하지 않습니다.");
+    throw new Error("지금 계정은 이 초안 협업 문서의 소유자가 아니에요.");
   }
   const expiresAt = finiteTimestamp(identity.expiresAt);
   if (expiresAt === null || expiresAt <= now) {
-    throw new Error("초안 협업 ID가 만료되었습니다. 작업실을 다시 열어 주세요.");
+    throw new Error("초안 협업 ID가 만료됐어요. 작업실을 다시 열어 주세요.");
   }
 }
 
@@ -580,7 +580,7 @@ export function createStudioDraftCollaborationProvisionRequest(input: {
   const now = input.now ?? Date.now();
   assertCurrentOwnedIdentity(input.identity, input.actorAuthScopeKey, now);
   if (!STUDIO_DRAFT_COLLABORATION_PROVISION_INTENTS.includes(input.intent)) {
-    throw new Error("초안 협업 시작 목적이 올바르지 않습니다.");
+    throw new Error("초안 협업 시작 목적이 올바르지 않아요.");
   }
   if (
     !Number.isSafeInteger(input.initialSnapshotByteLength) ||
@@ -588,7 +588,7 @@ export function createStudioDraftCollaborationProvisionRequest(input: {
     input.initialSnapshotByteLength >
       STUDIO_DRAFT_COLLABORATION_POLICY.maxInitialSnapshotBytes
   ) {
-    throw new Error("초안 협업 스냅샷이 허용 크기를 초과했습니다.");
+    throw new Error("초안 협업 스냅샷이 허용 크기를 넘었어요.");
   }
   return {
     version: 1,
@@ -690,7 +690,7 @@ export function createStudioDraftCollaborationPromotionRequest(input: {
     roomExpiresAt <= now ||
     !targetWorkId
   ) {
-    throw new Error("초안 협업 작업실을 이 작품으로 승격할 수 없습니다.");
+    throw new Error("초안 협업 작업실을 이 작품으로 승격할 수 없어요.");
   }
   return {
     version: 1,

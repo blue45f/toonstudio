@@ -30,6 +30,8 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
+import { StudioErgonomicsSettingsSection } from "./ergonomics/StudioErgonomicsSettingsSection";
+import { StudioNextGenPerfTelemetryCard } from "./nextgen-perf-engine";
 import {
   STUDIO_APP_SETTINGS_TABS,
   studioAppSettingsTabLabel,
@@ -440,6 +442,8 @@ export function StudioAppSettingsPanel({
             </div>
           </section>
 
+          <StudioErgonomicsSettingsSection reduceMotion={settings.other.reduceMotion} />
+
           <Card
             title={t("studio.settings.center.detailsTitle")}
             description={t("studio.settings.center.detailsDescription")}
@@ -566,6 +570,8 @@ export function StudioAppSettingsPanel({
               </div>
             </Card>
           </div>
+
+          <StudioNextGenPerfTelemetryCard reduceMotion={settings.other.reduceMotion} />
         </div>
 
         <footer className="flex items-center gap-2 border-t border-line px-4 py-3">

@@ -30,20 +30,20 @@ export function parseStudioCrdtBg3dBundleRevisionReference(value: unknown): Stud
     || (value.version !== 1 && value.version !== 2) || !isStudioBg3dSixPassContentHash(value.manifestHash)
     || ![value.pageId, value.bundleId, value.renderRevisionId].every((id) => typeof id === "string" && ID.test(id))
     || (value.parentRevisionId !== null && (typeof value.parentRevisionId !== "string" || !ID.test(value.parentRevisionId)))) {
-    throw new Error("6패스 CRDT revision 참조가 올바르지 않습니다.");
+    throw new Error("6패스 CRDT revision 참조가 올바르지 않아요.");
   }
   return value as unknown as StudioCrdtBg3dBundleRevisionReference;
 }
 function key(...ids: string[]): string { return JSON.stringify(ids); }
 function readReference(raw: unknown): StudioCrdtBg3dBundleRevisionReference {
-  if (typeof raw !== "string" || encoder.encode(raw).byteLength > 1024) throw new Error("6패스 CRDT 참조 예산을 초과했습니다.");
+  if (typeof raw !== "string" || encoder.encode(raw).byteLength > 1024) throw new Error("6패스 CRDT 참조 예산을 초과했어요.");
   return parseStudioCrdtBg3dBundleRevisionReference(JSON.parse(raw));
 }
 export function readStudioCrdtBg3dBundleReferences(doc: Y.Doc, pageId: string): StudioCrdtBg3dBundlePageReferences | undefined {
   const registry = doc.getMap<string>(STUDIO_BG3D_BUNDLE_REVISIONS_ROOT);
   const revisions = [...registry.entries()].flatMap(([entryKey, raw]) => {
     const ref = readReference(raw);
-    if (entryKey !== key(ref.pageId, ref.bundleId, ref.renderRevisionId)) throw new Error("6패스 CRDT 색인이 참조와 다릅니다.");
+    if (entryKey !== key(ref.pageId, ref.bundleId, ref.renderRevisionId)) throw new Error("6패스 CRDT 색인이 참조와 달라요.");
     return ref.pageId === pageId ? [ref] : [];
   });
   if (!revisions.length) return undefined;
@@ -52,7 +52,7 @@ export function readStudioCrdtBg3dBundleReferences(doc: Y.Doc, pageId: string): 
   for (const bundleId of new Set(revisions.map((ref) => ref.bundleId))) {
     const revision = heads.get(key(pageId, bundleId)) ?? "";
     if (revision && !revisions.some((ref) => ref.bundleId === bundleId && ref.renderRevisionId === revision))
-      throw new Error("6패스 활성 revision의 봉인 참조가 없습니다.");
+      throw new Error("6패스 활성 revision의 봉인 참조가 없어요.");
     active[bundleId] = revision || null;
   }
   return { version: 1, minimumProjectVersion: 5, minimumReaderCapability: STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY,
@@ -65,16 +65,16 @@ export function planStudioCrdtBg3dBundleDiff(doc: Y.Doc, pages: readonly { reado
   const active = doc.getMap<string>(STUDIO_BG3D_BUNDLE_ACTIVE_ROOT);
   for (const page of pages) {
     if (!page.bg3dLtBundles) continue;
-    if (!hasStudioBg3dSixPassBundleStateEnvelope(page.bg3dLtBundles)) throw new Error("6패스 보존 상태가 올바르지 않습니다.");
+    if (!hasStudioBg3dSixPassBundleStateEnvelope(page.bg3dLtBundles)) throw new Error("6패스 보존 상태가 올바르지 않아요.");
     for (const bundle of page.bg3dLtBundles.bundles) {
       for (const manifest of bundle.revisions) {
-        if (manifest.pageId !== page.id) throw new Error("6패스 원본 페이지가 다릅니다.");
+        if (manifest.pageId !== page.id) throw new Error("6패스 원본 페이지가 달라요.");
         const ref: StudioCrdtBg3dBundleRevisionReference = { version: manifest.version, pageId: page.id, bundleId: bundle.bundleId,
           renderRevisionId: manifest.renderRevisionId, parentRevisionId: manifest.parentRevisionId,
           manifestHash: studioCrdtBg3dManifestHash(manifest) };
         const entryKey = key(page.id, bundle.bundleId, manifest.renderRevisionId), value = JSON.stringify(ref);
         const previous = registry.get(entryKey);
-        if (previous !== undefined && previous !== value) throw new Error("봉인된 6패스 revision 본문을 교체할 수 없습니다.");
+        if (previous !== undefined && previous !== value) throw new Error("봉인된 6패스 revision 본문을 교체할 수 없어요.");
         if (!previous) additions.set(entryKey, value);
       }
       const entryKey = key(page.id, bundle.bundleId), value = bundle.activeRevisionId ?? "";
@@ -86,7 +86,7 @@ export function planStudioCrdtBg3dBundleDiff(doc: Y.Doc, pages: readonly { reado
   for (const page of pages) for (const bundle of page.bg3dLtBundles?.bundles ?? []) explicitHeads.add(key(page.id, bundle.bundleId));
   for (const entryKey of active.keys()) {
     const parsed: unknown = JSON.parse(entryKey);
-    if (!Array.isArray(parsed) || parsed.length !== 2 || typeof parsed[0] !== "string") throw new Error("6패스 활성 색인이 손상되었습니다.");
+    if (!Array.isArray(parsed) || parsed.length !== 2 || typeof parsed[0] !== "string") throw new Error("6패스 활성 색인이 손상됐어요.");
     if ((!pageIds.has(parsed[0]) || !explicitHeads.has(entryKey)) && active.get(entryKey) !== "") heads.set(entryKey, "");
   }
   const shadow = new Y.Doc();
@@ -97,7 +97,7 @@ export function planStudioCrdtBg3dBundleDiff(doc: Y.Doc, pages: readonly { reado
       for (const [entryKey, value] of additions) shadow.getMap<string>(STUDIO_BG3D_BUNDLE_REVISIONS_ROOT).set(entryKey, value);
       for (const [entryKey, value] of heads) shadow.getMap<string>(STUDIO_BG3D_BUNDLE_ACTIVE_ROOT).set(entryKey, value);
     });
-    if (Y.encodeStateAsUpdate(shadow, vector).byteLength > 48 * 1024 - 1024) throw new Error("6패스 revision 전이가 CRDT 메시지 예산을 초과했습니다.");
+    if (Y.encodeStateAsUpdate(shadow, vector).byteLength > 48 * 1024 - 1024) throw new Error("6패스 revision 전이가 CRDT 메시지 예산을 초과했어요.");
   } finally { shadow.destroy(); }
   return () => {
     for (const [entryKey, value] of additions) registry.set(entryKey, value);

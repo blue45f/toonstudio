@@ -51,7 +51,7 @@ export function PersonalCloudConnectionPanel({
           </h2>
           <p className="mt-1 max-w-2xl text-xs leading-5 text-fg-3">
             {bt(
-              "프로젝트 원본은 연결한 개인 저장소로 직접 전송됩니다. 접근 토큰은 브라우저 저장소에 남기지 않습니다.",
+              "프로젝트 원본은 연결한 개인 저장소로 직접 전송돼요. 접근 토큰은 브라우저 저장소에 남기지 않아요.",
               "Project originals upload directly to your connected storage. Access tokens are not kept in browser storage.",
             )}
           </p>

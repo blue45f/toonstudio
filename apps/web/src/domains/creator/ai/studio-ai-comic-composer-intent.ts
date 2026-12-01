@@ -50,7 +50,7 @@ export function subscribeStudioAiComicComposerOpenRequest(
     void import("./studio-director-editor-return").then(({ restoreDirectorEditorReturn }) => {
       if (active) unsubscribe = restoreDirectorEditorReturn(listener);
     }).catch(() => {
-      if (active) toast("콘티를 열지 못했습니다. 새로고침해 다시 열어 주세요.", { tone: "error" });
+      if (active) toast("콘티를 열지 못했어요. 새로고침해 다시 열어 주세요.", { tone: "error" });
     });
   }
   return () => {

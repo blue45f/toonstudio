@@ -70,7 +70,7 @@ export function evaluateVoiceSynthesisConsentLedger(params: {
     const expiryTime = Date.parse(contract.consentExpiresAtIso);
 
     if (!contract.voiceActorName.trim()) {
-      violations.push("성우 실명/예명 표기가 누락되었습니다.");
+      violations.push("성우 실명/예명 표기가 누락됐어요.");
     }
     if (Number.isNaN(expiryTime) || (!Number.isNaN(releaseTime) && releaseTime > expiryTime)) {
       violations.push(`성우 음성권 계약 기간 만료(${contract.consentExpiresAtIso})`);

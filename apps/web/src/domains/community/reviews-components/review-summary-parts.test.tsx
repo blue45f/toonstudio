@@ -40,7 +40,7 @@ describe("review summary parts", () => {
     const status = screen.getByRole("status");
     expect(status.getAttribute("aria-busy")).toBe("true");
     expect(status.textContent).toContain("리뷰 집계를 불러오는 중");
-    expect(screen.queryByText("아직 집계된 리뷰가 없습니다.")).toBeNull();
+    expect(screen.queryByText("아직 집계된 리뷰가 없어요.")).toBeNull();
     expect(screen.queryByText("리뷰 집계를 지금은 불러올 수 없어요.")).toBeNull();
     expect(screen.queryByRole("list")).toBeNull();
   });
@@ -52,13 +52,13 @@ describe("review summary parts", () => {
       </MemoryRouter>,
     );
     expect(screen.getByText("리뷰 집계를 지금은 불러올 수 없어요.")).toBeTruthy();
-    expect(screen.queryByText("아직 집계된 리뷰가 없습니다.")).toBeNull();
+    expect(screen.queryByText("아직 집계된 리뷰가 없어요.")).toBeNull();
     rerender(
       <MemoryRouter>
         <TopReviewedList items={[]} status="ready" />
       </MemoryRouter>,
     );
-    expect(screen.getByText("아직 집계된 리뷰가 없습니다.")).toBeTruthy();
+    expect(screen.getByText("아직 집계된 리뷰가 없어요.")).toBeTruthy();
     expect(screen.queryByRole("status")).toBeNull();
   });
 });

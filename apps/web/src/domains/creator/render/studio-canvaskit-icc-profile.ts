@@ -135,7 +135,7 @@ function fail(message: string): never {
 
 function requireRange(bytes: Uint8Array, offset: number, length: number, what: string): void {
   if (!Number.isInteger(offset) || offset < 0 || length < 0 || offset + length > bytes.byteLength) {
-    fail(`ICC 프로파일이 손상됐어요(${what} 위치가 파일 범위를 벗어납니다).`);
+    fail(`ICC 프로파일이 손상됐어요(${what} 위치가 파일 범위를 벗어나요).`);
   }
 }
 
@@ -197,22 +197,22 @@ export function parseIccProfile(input: Uint8Array | ArrayBuffer): StudioIccParse
     return { ok: true, profile: parseChecked(bytes) };
   } catch (error) {
     if (error instanceof IccParseError) return { ok: false, error: error.message };
-    return { ok: false, error: "ICC 프로파일을 읽지 못했어요. 파일이 손상됐을 수 있습니다." };
+    return { ok: false, error: "ICC 프로파일을 읽지 못했어요. 파일이 손상됐을 수 있어요." };
   }
 }
 
 function parseChecked(bytes: Uint8Array): StudioIccProfile {
   if (bytes.byteLength < ICC_HEADER_SIZE) {
-    fail("ICC 프로파일이 너무 짧아요(헤더 128바이트에 못 미칩니다).");
+    fail("ICC 프로파일이 너무 짧아요(헤더 128바이트에 못 미쳐요).");
   }
   const signature = readSignature(bytes, 36);
   if (signature !== ICC_FILE_SIGNATURE) {
-    fail("ICC 프로파일이 아니에요('acsp' 서명이 없습니다).");
+    fail("ICC 프로파일이 아니에요('acsp' 서명이 없어요).");
   }
   const profileSize = readUint32(bytes, 0);
   if (profileSize !== bytes.byteLength) {
     fail(
-      `ICC 프로파일 크기가 맞지 않아요(헤더는 ${profileSize}바이트라고 하는데 실제는 ${bytes.byteLength}바이트입니다).`,
+      `ICC 프로파일 크기가 맞지 않아요(헤더는 ${profileSize}바이트라고 하는데 실제는 ${bytes.byteLength}바이트예요).`,
     );
   }
 
@@ -247,10 +247,10 @@ function parseChecked(bytes: Uint8Array): StudioIccProfile {
     const offset = readUint32(bytes, base + 4);
     const size = readUint32(bytes, base + 8);
     if (offset < ICC_HEADER_SIZE) {
-      fail(`ICC 태그 '${tagSignature}'의 위치가 헤더 영역을 침범합니다.`);
+      fail(`ICC 태그 '${tagSignature}'의 위치가 헤더 영역을 침범해요.`);
     }
     if (offset + size > bytes.byteLength) {
-      fail(`ICC 태그 '${tagSignature}'가 파일 끝을 넘어갑니다.`);
+      fail(`ICC 태그 '${tagSignature}'가 파일 끝을 넘어가요.`);
     }
     // 같은 시그니처가 두 번 나오면 어느 쪽이 진짜인지 정의되지 않는다 — 첫 번째만 채택하고 무시.
     if (seen.has(tagSignature)) continue;
@@ -283,13 +283,13 @@ function parseChecked(bytes: Uint8Array): StudioIccProfile {
     kind = "matrix-trc-rgb";
   } else if (header.dataColorSpace.trim() === "GRAY" && tagMap.has("kTRC")) {
     kind = "gray-trc";
-    unsupportedReason = "회색조 프로파일입니다. 색 변환 대신 톤 곡선만 읽을 수 있어요.";
+    unsupportedReason = "회색조 프로파일이에요. 색 변환 대신 톤 곡선만 읽을 수 있어요.";
   } else if (hasLut) {
     kind = "lut-based";
     unsupportedReason =
-      "LUT(A2B/B2A) 기반 프로파일이라 이 앱에서 색 변환을 실행할 수 없어요. 헤더와 렌더링 인텐트만 읽었습니다.";
+      "LUT(A2B/B2A) 기반 프로파일이라 이 앱에서 색 변환을 실행할 수 없어요. 헤더와 렌더링 인텐트만 읽었어요.";
   } else {
-    unsupportedReason = "이 앱이 실행할 수 있는 변환 태그(매트릭스/TRC 또는 LUT)가 없는 프로파일입니다.";
+    unsupportedReason = "이 앱이 실행할 수 있는 변환 태그(매트릭스/TRC 또는 LUT)가 없는 프로파일이에요.";
   }
 
   return { header, tags, description, copyright, kind, matrixTrc, unsupportedReason };
@@ -327,7 +327,7 @@ function readXyzTag(bytes: Uint8Array, tag: StudioIccTag | undefined): { x: numb
 const PARAMETRIC_PARAM_COUNTS: readonly number[] = [1, 3, 4, 5, 7];
 
 function readCurveTag(bytes: Uint8Array, tag: StudioIccTag | undefined): StudioIccCurve {
-  if (!tag) fail("ICC RGB 매트릭스 프로파일에 필요한 TRC 곡선 태그가 없습니다.");
+  if (!tag) fail("ICC RGB 매트릭스 프로파일에 필요한 TRC 곡선 태그가 없어요.");
   // Both curv and para have a 12-byte header. An explicit curv count of zero
   // denotes identity; missing/truncated data must never imply a linear channel.
   if (tag.size < 12) fail(`ICC 곡선 태그 '${tag.signature}'의 헤더가 잘렸어요.`);
@@ -345,7 +345,7 @@ function readCurveTag(bytes: Uint8Array, tag: StudioIccTag | undefined): StudioI
   const count = readUint32(bytes, tag.offset + 8);
   if (count === 0) return { kind: "identity" };
   // 포인트 수 위조 방어 — 선언한 개수가 태그 크기 안에 들어와야 한다.
-  if (12 + count * 2 > tag.size) fail("ICC 곡선 태그의 포인트 수가 태그 크기를 넘습니다.");
+  if (12 + count * 2 > tag.size) fail("ICC 곡선 태그의 포인트 수가 태그 크기를 넘어요.");
   if (count === 1) {
     // u8Fixed8Number 감마.
     return { kind: "gamma", gamma: readUint16(bytes, tag.offset + 12) / 256 };

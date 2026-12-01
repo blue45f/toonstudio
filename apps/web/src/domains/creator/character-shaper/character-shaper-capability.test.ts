@@ -156,20 +156,20 @@ describe("evaluateCharacterSlotEntry", () => {
 
   it("is unavailable while no model is ready, with a status-specific reason", () => {
     expect(evaluateCharacterSlotEntry(eyes, EMPTY_CHARACTER_CAPABILITY_PROFILE)).toEqual({ status: "unavailable", reason: "모델을 먼저 불러와 주세요.", missing: [] });
-    expect(evaluateCharacterSlotEntry(eyes, profileWith({ status: "loading" })).reason).toBe("모델을 불러오는 중입니다.");
-    expect(evaluateCharacterSlotEntry(eyes, profileWith({ status: "error" })).reason).toBe("모델을 불러오지 못했습니다.");
+    expect(evaluateCharacterSlotEntry(eyes, profileWith({ status: "loading" })).reason).toBe("모델을 불러오는 중이에요.");
+    expect(evaluateCharacterSlotEntry(eyes, profileWith({ status: "error" })).reason).toBe("모델을 불러오지 못했어요.");
   });
 
   it("is partial when only some semantic morph ids exist and unavailable when none do", () => {
     const partial = evaluateCharacterSlotEntry(eyes, profileWith({ semanticMorphs: { ...profileWith({}).semanticMorphs, eyeSpacing: null, eyeTilt: null } }));
     expect(partial.status).toBe("partial");
     expect(partial.missing).toEqual(["eyeSpacing", "eyeTilt"]);
-    expect(partial.reason).toBe("눈 간격·눈꼬리 조절은 이 모델에서 지원되지 않아 나머지만 적용됩니다.");
+    expect(partial.reason).toBe("눈 간격·눈꼬리 조절은 이 모델에서 지원되지 않아 나머지만 적용돼요.");
 
     const none = evaluateCharacterSlotEntry(eyes, profileWith({ semanticMorphs: EMPTY_CHARACTER_CAPABILITY_PROFILE.semanticMorphs }));
     expect(none.status).toBe("unavailable");
     expect(none.missing).toEqual(["eyeSize", "eyeSpacing", "eyeTilt"]);
-    expect(none.reason).toBe("이 모델에는 눈 크기·눈 간격·눈꼬리 shape key와 적응형 얼굴 메시가 없어 적용할 수 없습니다.");
+    expect(none.reason).toBe("이 모델에는 눈 크기·눈 간격·눈꼬리 shape key와 적응형 얼굴 메시가 없어 적용할 수 없어요.");
   });
 
   it("keeps a mouth entry partial when only its floor expression is missing", () => {
@@ -179,7 +179,7 @@ describe("evaluateCharacterSlotEntry", () => {
     expect(noHappy.reason).toContain("happy");
     const noExpressions = evaluateCharacterSlotEntry(mouth, profileWith({ expressions: [] }));
     expect(noExpressions.status).toBe("partial");
-    expect(noExpressions.reason).toBe("happy 표정이 없어 입모양 morph만 적용됩니다.");
+    expect(noExpressions.reason).toBe("happy 표정이 없어 입모양 morph만 적용돼요.");
     const nothing = evaluateCharacterSlotEntry(mouth, profileWith({ expressions: [], semanticMorphs: EMPTY_CHARACTER_CAPABILITY_PROFILE.semanticMorphs }));
     expect(nothing.status).toBe("unavailable");
   });
@@ -187,13 +187,13 @@ describe("evaluateCharacterSlotEntry", () => {
   it("explains iris tint, original hair, humanoid, wardrobe and prop requirements in Korean", () => {
     expect(evaluateCharacterSlotEntry(iris, profileWith({ irisTintable: false }))).toEqual({
       status: "unavailable",
-      reason: "이 모델에서 눈동자 메시를 찾지 못해 색을 입힐 수 없습니다.",
+      reason: "이 모델에서 눈동자 메시를 찾지 못해 색을 입힐 수 없어요.",
       missing: [],
     });
-    expect(evaluateCharacterSlotEntry(hairOriginal, profileWith({ originalHairMeshCount: 0 })).reason).toBe("이 모델에서 원본 헤어 메시를 찾지 못했습니다.");
-    expect(evaluateCharacterSlotEntry(pose, profileWith({ humanoid: false })).reason).toBe("humanoid 본이 없는 모델에는 포즈를 적용할 수 없습니다.");
-    expect(evaluateCharacterSlotEntry(shirt, profileWith({ wardrobeMetricsReady: false })).reason).toBe("골격 치수를 아직 재지 못해 의상을 입힐 수 없습니다.");
-    expect(evaluateCharacterSlotEntry(glasses, profileWith({ propsReady: false })).reason).toBe("소품을 붙일 humanoid 본을 찾지 못했습니다.");
+    expect(evaluateCharacterSlotEntry(hairOriginal, profileWith({ originalHairMeshCount: 0 })).reason).toBe("이 모델에서 원본 헤어 메시를 찾지 못했어요.");
+    expect(evaluateCharacterSlotEntry(pose, profileWith({ humanoid: false })).reason).toBe("humanoid 본이 없는 모델에는 포즈를 적용할 수 없어요.");
+    expect(evaluateCharacterSlotEntry(shirt, profileWith({ wardrobeMetricsReady: false })).reason).toBe("골격 치수를 아직 재지 못해 의상을 입힐 수 없어요.");
+    expect(evaluateCharacterSlotEntry(glasses, profileWith({ propsReady: false })).reason).toBe("소품을 붙일 humanoid 본을 찾지 못했어요.");
     expect(evaluateCharacterSlotEntry(glasses, profileWith({})).status).toBe("available");
   });
 
@@ -201,11 +201,11 @@ describe("evaluateCharacterSlotEntry", () => {
     const partial = evaluateCharacterSlotEntry(grin, profileWith({ expressions: ["happy"] }));
     expect(partial.status).toBe("partial");
     expect(partial.missing).toEqual(["blink", "aa"]);
-    expect(partial.reason).toBe("blink·aa 표정이 없어 일부만 적용됩니다.");
+    expect(partial.reason).toBe("blink·aa 표정이 없어 일부만 적용돼요.");
     const none = evaluateCharacterSlotEntry(grin, profileWith({ expressions: ["sad"] }));
     expect(none.status).toBe("unavailable");
-    expect(none.reason).toBe("이 모델에 happy·blink·aa 표정이 없어 적용할 수 없습니다.");
-    expect(evaluateCharacterSlotEntry(grin, profileWith({ expressions: [] })).reason).toBe("이 모델에는 표정(expression) 데이터가 없습니다.");
+    expect(none.reason).toBe("이 모델에 happy·blink·aa 표정이 없어 적용할 수 없어요.");
+    expect(evaluateCharacterSlotEntry(grin, profileWith({ expressions: [] })).reason).toBe("이 모델에는 표정(expression) 데이터가 없어요.");
     expect(evaluateCharacterSlotEntry(findCharacterSlotEntry("expression:xf_neutral")!, profileWith({ expressions: [] })).status).toBe("available");
   });
 });

@@ -35,7 +35,7 @@ function trustedGeneratedAssetUrl(asset: GeneratedStudio2dAsset): string {
     || trusted.bytes !== asset.bytes
     || !/^\/assets\/studio\/generated-backgrounds\/gpt25-v1\/[a-z0-9-]+\/[a-z0-9-]+\/background\.png$/u.test(asset.src)
   ) {
-    throw new TypeError("검증된 1차 생성 배경 참조가 아닙니다.");
+    throw new TypeError("검증된 1차 생성 배경 참조가 아니에요.");
   }
   return trusted.src;
 }
@@ -52,9 +52,9 @@ async function boundedGeneratedBytes(
   });
   const declaredLength = Number(response.headers.get("content-length") ?? 0);
   if (!response.ok || declaredLength > limit) {
-    throw new Error("생성 배경을 불러오지 못했습니다.");
+    throw new Error("생성 배경을 불러오지 못했어요.");
   }
-  if (!response.body) throw new Error("생성 배경 응답 본문이 없습니다.");
+  if (!response.body) throw new Error("생성 배경 응답이 비어 있어요.");
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -65,7 +65,7 @@ async function boundedGeneratedBytes(
       size += value.byteLength;
       if (size > limit) {
         await reader.cancel();
-        throw new Error("생성 배경 다운로드 크기 제한을 초과했습니다.");
+        throw new Error("생성 배경이 다운로드 크기 제한을 넘었어요.");
       }
       chunks.push(value);
     }
@@ -87,7 +87,7 @@ async function createStudioGeneratedImageRecord(
 ): Promise<StudioAsset> {
   signal?.throwIfAborted();
   if (asset.bytes > MAX_GENERATED_IMAGE_BYTES) {
-    throw new Error("생성 배경 다운로드 크기 제한을 초과했습니다.");
+    throw new Error("생성 배경이 다운로드 크기 제한을 넘었어요.");
   }
   const bytes = await boundedGeneratedBytes(
     trustedGeneratedAssetUrl(asset),
@@ -95,26 +95,26 @@ async function createStudioGeneratedImageRecord(
     signal,
   );
   if (bytes.byteLength !== asset.bytes) {
-    throw new Error("생성 배경 파일 크기가 일치하지 않습니다.");
+    throw new Error("생성 배경 파일 크기가 맞지 않아요.");
   }
   const hash = Array.from(
     new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
     (byte) => byte.toString(16).padStart(2, "0"),
   ).join("");
   if (hash !== asset.sha256) {
-    throw new Error("생성 배경 무결성 검증에 실패했습니다.");
+    throw new Error("생성 배경 무결성 검증에 실패했어요.");
   }
   if (
     bytes.byteLength < 24
     || Array.from(bytes.subarray(0, 8)).map((byte) => byte.toString(16).padStart(2, "0")).join("")
       !== "89504e470d0a1a0a"
   ) {
-    throw new Error("생성 배경 PNG 헤더가 올바르지 않습니다.");
+    throw new Error("생성 배경 PNG 헤더가 올바르지 않아요.");
   }
   const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
   try {
     if (bitmap.width !== asset.width || bitmap.height !== asset.height) {
-      throw new Error("생성 배경 이미지 크기가 일치하지 않습니다.");
+      throw new Error("생성 배경 이미지 크기가 맞지 않아요.");
     }
   } finally {
     bitmap.close();
@@ -157,6 +157,6 @@ export async function createStudioMarketplaceImageRecord(
   const generated = findGeneratedStudio2dAsset(asset.id);
   if (generated) return createStudioGeneratedImageRecord(generated, signal);
   const cc0 = findStudioMarketplaceCc0Asset(asset.id);
-  if (!cc0 || cc0.kind === "model") throw new Error("검증된 2D 마켓 에셋이 아닙니다.");
+  if (!cc0 || cc0.kind === "model") throw new Error("검증된 2D 마켓 소재가 아니에요.");
   return createStudioCc0ImageRecord(cc0, signal);
 }

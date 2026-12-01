@@ -154,7 +154,7 @@ describe("NotificationCenterPage 직군 알림 설정 연동", () => {
 
     expect(screen.queryByText("제작 알림 review")).toBeNull();
     expect(screen.getByText("제작 알림 ready")).toBeTruthy();
-    expect(screen.getByText(/직군 알림 설정으로 제작 알림 1건이 숨겨져 있습니다/)).toBeTruthy();
+    expect(screen.getByText(/직군 알림 설정으로 제작 알림 1건이 숨겨져 있어요/)).toBeTruthy();
     expect(cardCount(container)).toBe(1);
   });
 
@@ -216,7 +216,7 @@ describe("저장된 연재 예정 알림의 언어", () => {
       const stored = useEngagement.getState().notifications;
       act(() => useI18n.setState({ lang: "ko" }));
       expect(screen.getByRole("article", { name: "My title 오늘 연재 예정" })).toBeTruthy();
-      expect(screen.getByText("등록된 연재 요일 메타데이터 기준입니다. 새 회차 공개 여부는 제공 플랫폼에서 확인해 주세요.")).toBeTruthy();
+      expect(screen.getByText("등록된 연재 요일 메타데이터 기준이에요. 새 회차 공개 여부는 제공 플랫폼에서 확인해 주세요.")).toBeTruthy();
       expect(useEngagement.getState().notifications).toBe(stored);
     } finally { act(() => useI18n.setState({ lang: previous })); }
   });

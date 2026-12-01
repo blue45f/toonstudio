@@ -21,6 +21,11 @@
       "import": "./src/admin-cloud-workboard.ts",
       "default": "./src/admin-cloud-workboard.ts"
     },
+    "./studio-openrouter-free": {
+      "types": "./src/studio-openrouter-free.ts",
+      "import": "./src/studio-openrouter-free.ts",
+      "default": "./src/studio-openrouter-free.ts"
+    },
     "./ai-operations": {
       "types": "./src/ai-operations.ts",
       "import": "./src/ai-operations.ts",
@@ -182,6 +187,11 @@
       "import": "./src/studio-raster-asset-contract.ts",
       "default": "./src/studio-raster-asset-contract.ts"
     },
+    "./panel-import-rights": {
+      "types": "./src/panel-import-rights.ts",
+      "import": "./src/panel-import-rights.ts",
+      "default": "./src/panel-import-rights.ts"
+    },
     "./studio-bundle-source-credit": {
       "types": "./src/studio-bundle-source-credit.ts",
       "import": "./src/studio-bundle-source-credit.ts",
@@ -221,6 +231,31 @@
       "types": "./src/studio-ink-input-contract.ts",
       "import": "./src/studio-ink-input-contract.ts",
       "default": "./src/studio-ink-input-contract.ts"
+    },
+    "./studio-approved-dialogue-review": {
+      "types": "./src/studio-approved-dialogue-review.ts",
+      "import": "./src/studio-approved-dialogue-review.ts",
+      "default": "./src/studio-approved-dialogue-review.ts"
+    },
+    "./studio-assist-local-macro": {
+      "types": "./src/studio-assist-local-macro.ts",
+      "import": "./src/studio-assist-local-macro.ts",
+      "default": "./src/studio-assist-local-macro.ts"
+    },
+    "./studio-assist-local-script": {
+      "types": "./src/studio-assist-local-script.ts",
+      "import": "./src/studio-assist-local-script.ts",
+      "default": "./src/studio-assist-local-script.ts"
+    },
+    "./studio-openai-assist-result": {
+      "types": "./src/studio-openai-assist-result.ts",
+      "import": "./src/studio-openai-assist-result.ts",
+      "default": "./src/studio-openai-assist-result.ts"
+    },
+    "./studio-pii-redactor": {
+      "types": "./src/studio-pii-redactor.ts",
+      "import": "./src/studio-pii-redactor.ts",
+      "default": "./src/studio-pii-redactor.ts"
     },
     "./studio-live-auth-ticket": {
       "types": "./src/studio-live-auth-ticket.ts",
@@ -422,6 +457,11 @@
       "import": "./src/production-shared-library.ts",
       "default": "./src/production-shared-library.ts"
     },
+    "./org-worldview": {
+      "types": "./src/org-worldview.ts",
+      "import": "./src/org-worldview.ts",
+      "default": "./src/org-worldview.ts"
+    },
     "./production-stage-gate": {
       "types": "./src/production-stage-gate.ts",
       "import": "./src/production-stage-gate.ts",
@@ -536,6 +576,11 @@
       "types": "./src/studio-security-rbac.ts",
       "import": "./src/studio-security-rbac.ts",
       "default": "./src/studio-security-rbac.ts"
+    },
+    "./final-submission": {
+      "types": "./src/final-submission/index.ts",
+      "import": "./src/final-submission/index.ts",
+      "default": "./src/final-submission/index.ts"
     }
   },
   "dependencies": {

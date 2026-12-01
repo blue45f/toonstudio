@@ -294,7 +294,7 @@ export function PdfWorkbenchPage() {
         <h1 className="text-2xl font-bold sm:text-3xl">{bt("PDF 워크벤치", "PDF Workbench")}</h1>
         <p className="max-w-2xl text-sm leading-relaxed text-fg-3 sm:text-base">
           {bt(
-            "발행했거나 받은 PDF를 열어 페이지를 카드처럼 정리해요. 여러 파일을 하나로 합치고, 순서를 바꾸고, 필요한 범위만 나눠서 새 PDF로 내려받습니다. 모든 처리는 이 기기 안에서 끝나고 파일은 서버로 가지 않아요.",
+            "발행했거나 받은 PDF를 열어 페이지를 카드처럼 정리해요. 여러 파일을 하나로 합치고, 순서를 바꾸고, 필요한 범위만 나눠서 새 PDF로 내려받아요. 모든 처리는 이 기기 안에서 끝나고 파일은 서버로 가지 않아요.",
             "Open published or received PDFs and arrange their pages like cards. Merge files, reorder pages, and download the result as a new PDF. Everything happens on this device — files never leave for a server.",
           )}
         </p>
@@ -313,7 +313,7 @@ export function PdfWorkbenchPage() {
             </p>
             <p className="mt-2 text-xs font-semibold text-fg">
               {pickLang(
-                "B5·A5 단행본 재단선·도련 규격과 CMYK 총잉크량·600dpi 망점 프로파일을 대조합니다.",
+                "B5·A5 단행본 재단선·도련 규격과 CMYK 총잉크량·600dpi 망점 프로파일을 대조해요.",
                 "Verify B5/A5 tankobon trim & bleed specs against CMYK total area coverage and 600dpi screentone profiles.",
               )}
             </p>

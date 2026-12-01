@@ -96,7 +96,7 @@ const COPY = {
   panelTitle: ["studio.inspector.panel.title", "설정"],
   panelHint: [
     "studio.inspector.panel.hint",
-    "선택 항목 · 레이어 · 페이지 설정을 한곳에서 바꿉니다",
+    "선택 항목, 레이어, 페이지 설정을 한곳에서 바꿔요",
   ],
   tabTarget: ["studio.inspector.tab.target", "선택 항목"],
   tabLayers: ["studio.inspector.tab.layers", "레이어"],
@@ -108,27 +108,27 @@ const COPY = {
   openTarget: ["studio.inspector.openTarget", "설정 열기"],
   openTargetSelection: [
     "studio.inspector.openTarget.selection",
-    "선택한 그림·글자·말풍선의 설정을 바로 엽니다",
+    "선택한 그림, 글자, 말풍선의 설정을 바로 열어요",
   ],
   openTargetTool: [
     "studio.inspector.openTarget.tool",
-    "현재 그리기 도구의 설정을 바로 엽니다",
+    "지금 그리기 도구의 설정을 바로 열어요",
   ],
   currentTool: ["studio.inspector.currentTool", "현재 도구 설정"],
   publishTitle: ["studio.inspector.publish.title", "작품 정보"],
   publishHint: [
     "studio.inspector.publish.hint",
-    "작품 정보와 게시 준비에 필요한 내용을 확인합니다",
+    "작품 정보와 게시 준비에 필요한 내용을 확인해요",
   ],
   publishBack: ["studio.inspector.publish.back", "편집으로 돌아가기"],
   imageTablist: ["studio.inspector.imageTablist", "이미지 설정"],
   documentTablist: ["studio.inspector.documentTablist", "페이지 설정"],
-  summaryLayers: ["studio.inspector.summary.layers", "순서·그룹·표시 상태"],
+  summaryLayers: ["studio.inspector.summary.layers", "순서, 그룹, 표시 상태"],
   summaryPublish: ["studio.inspector.summary.publish", "게시 준비"],
   summaryDrawing: ["studio.inspector.summary.drawing", "현재 도구"],
   summaryEmpty: [
     "studio.inspector.summary.empty",
-    "그림·글자·말풍선을 선택하면 설정을 바꿀 수 있어요",
+    "그림, 글자, 말풍선을 선택하면 설정을 바꿀 수 있어요",
   ],
   summaryElement: ["studio.inspector.summary.element", "선택 항목"],
   pin: ["studio.inspector.panel.pin", "현재 전문 탭 고정"],
@@ -136,7 +136,7 @@ const COPY = {
   pinned: ["studio.inspector.panel.pinned", "전문 탭 고정"],
   pinnedHint: [
     "studio.inspector.panel.pinnedHint",
-    "선택이 바뀌어도 이미지 전문 탭을 자동 초기화하지 않습니다",
+    "선택이 바뀌어도 이미지 전문 탭을 그대로 둬요",
   ],
   options: ["studio.inspector.panel.options", "작업 패널 구성"],
   closeOptions: [
@@ -145,23 +145,23 @@ const COPY = {
   ],
   optionsHint: [
     "studio.inspector.panel.optionsHint",
-    "자주 쓰는 탭만 남기고 패널 높이를 줄일 수 있습니다",
+    "자주 쓰는 탭만 남기고 패널 높이를 줄일 수 있어요",
   ],
   visibleTabs: ["studio.inspector.panel.visibleTabs", "표시할 탭"],
   compactTabs: ["studio.inspector.panel.compactTabs", "탭 이름을 아이콘으로 접기"],
   compactTabsHint: [
     "studio.inspector.panel.compactTabsHint",
-    "탭의 접근 가능한 이름은 유지하고 세로 공간만 줄입니다",
+    "보조 기술이 읽는 탭 이름은 그대로 두고 세로 공간만 줄여요",
   ],
   dockSide: ["studio.inspector.panel.dockSide", "패널을 왼쪽에 배치"],
   dockSideHint: [
     "studio.inspector.panel.dockSideHint",
-    "데스크톱에서 작업 패널을 캔버스 왼쪽에 고정합니다",
+    "데스크톱에서 작업 패널을 캔버스 왼쪽에 고정해요",
   ],
   resetPanel: ["studio.inspector.panel.reset", "패널 기본값 복원"],
   hiddenSearchHint: [
     "studio.inspector.panel.hiddenSearchHint",
-    "숨긴 탭은 기능·설정 찾기로 열면 자동으로 다시 표시됩니다",
+    "숨긴 탭도 기능·설정 찾기로 열면 다시 나타나요",
   ],
 } as const satisfies Record<string, readonly [string, string]>;
 
@@ -560,8 +560,8 @@ export function StudioInspectorNavigator({
                 const cannotHide = visible
                   && (active || panelState.visiblePrimaryTabs.length === 1);
                 const disabledReason = active
-                  ? "현재 열려 있는 탭은 다른 탭으로 이동한 뒤 숨길 수 있습니다."
-                  : "작업 패널에는 탭 하나 이상이 필요합니다.";
+                  ? "지금 열려 있는 탭은 다른 탭으로 옮긴 뒤 숨길 수 있어요."
+                  : "작업 패널에는 탭이 하나 이상 있어야 해요.";
                 return (
                   <button
                     key={tabId}

@@ -19,7 +19,7 @@ function vector(m: Matrix, v: readonly number[]): number[] {
 function inverse(m: Matrix): number[][] {
   const [[a, b, c], [d, e, f], [g, h, i]] = m as number[][];
   const det = a! * (e! * i! - f! * h!) - b! * (d! * i! - f! * g!) + c! * (d! * h! - e! * g!);
-  if (!Number.isFinite(det) || Math.abs(det) < 1e-8) throw new Error("ICC RGB 행렬이 가역이 아니어서 변환할 수 없습니다.");
+  if (!Number.isFinite(det) || Math.abs(det) < 1e-8) throw new Error("ICC RGB 행렬이 가역이 아니어서 변환할 수 없어요.");
   return [[e! * i! - f! * h!, c! * h! - b! * i!, b! * f! - c! * e!],
     [f! * g! - d! * i!, a! * i! - c! * g!, c! * d! - a! * f!],
     [d! * h! - e! * g!, b! * g! - a! * h!, a! * e! - b! * d!]].map(row => row.map(x => x / det));
@@ -27,23 +27,23 @@ function inverse(m: Matrix): number[][] {
 
 /** Inverse operations admit only continuous, monotone normalized TRCs. LUT/CMYK never approximate. */
 function inverseCurveTable(curve: StudioIccCurve): Float64Array {
-  if (curve.kind === "gamma" && !(curve.gamma! > 0)) throw new Error("ICC 감마가 올바르지 않습니다.");
+  if (curve.kind === "gamma" && !(curve.gamma! > 0)) throw new Error("ICC 감마가 올바르지 않아요.");
   if (curve.kind === "parametric") {
     const p = curve.params!; const kind = curve.functionType!;
     if (!(p[0]! > 0) || (kind > 0 && !(p[1]! > 0)) || (kind >= 3 && !(p[3]! >= 0))) {
-      throw new Error("역변환 가능한 ICC 톤 곡선이 아닙니다.");
+      throw new Error("역변환 가능한 ICC 톤 곡선이 아니에요.");
     }
     const split = kind < 3 ? -p[2]! / p[1]! : p[4]!;
     if (kind > 0 && split > 0 && split < 1) {
       const lo = evaluateIccCurve(curve, Math.max(0, split - 1e-9));
       const hi = evaluateIccCurve(curve, split);
-      if (!Number.isFinite(lo + hi) || Math.abs(lo - hi) > 0.0001) throw new Error("불연속 ICC 톤 곡선은 지원하지 않습니다.");
+      if (!Number.isFinite(lo + hi) || Math.abs(lo - hi) > 0.0001) throw new Error("불연속 ICC 톤 곡선은 지원하지 않아요.");
     }
   }
   const samples = curve.kind === "table" ? curve.table! : Array.from({ length: 1025 }, (_, i) => evaluateIccCurve(curve, i / 1024));
   if (samples.length < 2 || Math.abs(samples[0]!) > 0.0001 || Math.abs(samples.at(-1)! - 1) > 0.0001
     || samples.some((v, i) => !Number.isFinite(v) || v < -0.0001 || v > 1.0001 || (i > 0 && v < samples[i - 1]!))) {
-    throw new Error("0–1 범위의 단조 ICC 톤 곡선만 지원합니다.");
+    throw new Error("0–1 범위의 단조 ICC 톤 곡선만 지원해요.");
   }
   const table = new Float64Array(4097);
   for (let index = 0; index <= 4096; index++) {
@@ -67,7 +67,7 @@ export interface StudioRgbIccTransform {
 }
 function createTransform(profile: StudioIccProfile, bytes: Uint8Array): StudioRgbIccTransform {
   if (profile.kind !== "matrix-trc-rgb" || !profile.matrixTrc || profile.header.pcs !== "XYZ ") {
-    throw new Error("이 프로필은 RGB matrix/TRC 변환 대상이 아닙니다. CMYK·LUT 교정은 아직 지원하지 않습니다.");
+    throw new Error("이 프로필은 RGB matrix/TRC 변환 대상이 아니에요. CMYK·LUT 교정은 아직 지원하지 않아요.");
   }
   const trc = profile.matrixTrc;
   const toTarget = multiply(inverse(trc.matrix), SRGB_D50);
@@ -105,7 +105,7 @@ async function audit(bytes: Uint8Array, expectedHash: string | null) {
 }
 export async function importStudioColorProofProfile(bytes: Uint8Array, name: string, embeddingAuthorized: boolean) {
   if (!embeddingAuthorized) throw new Error("사용 권한이 있는 ICC 프로필을 선택해 주세요.");
-  if (bytes.byteLength > STUDIO_COLOR_PROOF_MAX_PROFILE_BYTES) throw new Error("현재 페이지 ICC 설정은 4KiB 이하 RGB 프로필을 지원합니다.");
+  if (bytes.byteLength > STUDIO_COLOR_PROOF_MAX_PROFILE_BYTES) throw new Error("현재 페이지 ICC 설정은 4KiB 이하 RGB 프로필을 지원해요.");
   const stable = Uint8Array.from(bytes); const admitted = await audit(stable, null);
   const document: StudioColorProofDocument = { version: 1, sourceSpace: "srgb", intent: "media-relative", profile: {
     name: name.slice(0, 128) || "profile.icc", base64: btoa(String.fromCharCode(...stable)), sha256: admitted.sha256, embeddingAuthorized: true,
@@ -113,13 +113,13 @@ export async function importStudioColorProofProfile(bytes: Uint8Array, name: str
   return { document, transform: admitted.transform };
 }
 export async function loadStudioColorProofProfile(value: unknown): Promise<StudioRgbIccTransform> {
-  const doc = parseStudioColorProofDocument(value); if (!doc) throw new Error("저장된 ICC 설정이 올바르지 않습니다.");
+  const doc = parseStudioColorProofDocument(value); if (!doc) throw new Error("저장된 ICC 설정이 올바르지 않아요.");
   const bytes = Uint8Array.from(atob(doc.profile.base64), c => c.charCodeAt(0));
-  if (bytes.byteLength > STUDIO_COLOR_PROOF_MAX_PROFILE_BYTES || btoa(String.fromCharCode(...bytes)) !== doc.profile.base64) throw new Error("ICC 원본 바이트 인코딩이 올바르지 않습니다.");
+  if (bytes.byteLength > STUDIO_COLOR_PROOF_MAX_PROFILE_BYTES || btoa(String.fromCharCode(...bytes)) !== doc.profile.base64) throw new Error("ICC 원본 바이트 인코딩이 올바르지 않아요.");
   return (await audit(bytes, doc.profile.sha256)).transform;
 }
 export async function transformStudioColorProofPixels(input: Uint8ClampedArray, transform: StudioRgbIccTransform, signal?: AbortSignal) {
-  if (input.length === 0 || input.length % 4 !== 0 || input.length > 4 * 16_777_216) throw new Error("ICC 미리보기는 최대 16메가픽셀 RGBA8을 지원합니다.");
+  if (input.length === 0 || input.length % 4 !== 0 || input.length > 4 * 16_777_216) throw new Error("ICC 미리보기는 최대 16메가픽셀 RGBA8을 지원해요.");
   const target = new Uint8ClampedArray(input.length); const proof = new Uint8ClampedArray(input.length); const gamut = new Uint8ClampedArray(input.length);
   let outOfGamutPixels = 0; let visiblePixels = 0;
   for (let i = 0; i < input.length; i += 4) {

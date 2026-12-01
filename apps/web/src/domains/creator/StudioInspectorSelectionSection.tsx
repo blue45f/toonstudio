@@ -8,6 +8,7 @@ import {
 import { hasCustomBubbleShape } from "./lettering/studio-bubble-custom-shape";
 import { normalizeExtraTails } from "./lettering/studio-bubble-path";
 import { localizeStudioRasterToolAvailability } from "./render/studio-raster-tool-reason-localization";
+import { StudioSelectionBrushControl } from "./brush/StudioSelectionBrushControl";
 import { CANVAS_W } from "./studio-assets";
 import { collectStudioDocumentColors } from "./studio-document-colors";
 import { containingPanel } from "./studio-element-geometry";
@@ -36,6 +37,7 @@ import { StudioInspectorMutationLockNotice } from "./StudioInspectorUtilityPanel
 import { StudioPanelLoading } from "./StudioLazySurfaceFallback";
 import { StudioRasterToolRecoveryPanel } from "./StudioRasterToolRecoveryPanel";
 import { StudioSkewPanel } from "./StudioSkewPanel";
+import { STUDIO_LAYER_BLEND_I18N_KO } from "./layer/studio-layer-blend-i18n";
 
 import type { El } from "./studio-element-model";
 import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
@@ -114,13 +116,8 @@ export function StudioInspectorSelectionSection({
     replaceDrawWithHokusaiNaturalMedia,
     prepareNativeBrushDocumentConversion,
     selected,
-    selectedBg3dEditSource,
     selectedBubbleTailGeometry,
     selectedContentMutationLocked,
-    setBg3dInitialDataUrl,
-    setBg3dInitialElementId,
-    setBg3dInitialScene,
-    setBg3dOpen,
     setBubbleShapeEditActive,
     setExtendedBlendMode,
     setExtendedBlendOpacity,
@@ -130,9 +127,6 @@ export function StudioInspectorSelectionSection({
     setPanelSplitActive,
     setPanelSplitHint,
     setPanelSplitRatio,
-    setPoserInitialDataUrl,
-    setPoserInitialElementId,
-    setPoserVrmOpen,
     setSharedDocumentNotice,
     setTool,
     splitFrameSelected,
@@ -171,6 +165,12 @@ export function StudioInspectorSelectionSection({
                   />
                 </div>
               ) : null}
+              {(selected.type === "draw" || (selected.type === "image" && model.selectedReadableImageSource)) && (
+                <StudioSelectionBrushControl key={JSON.stringify([currentPageId, selected.id])}
+                  element={selected} readableSrc={model.selectedReadableImageSource} selection={model.pixelSel}
+                  canvasHeight={canvasH} color={color} onApply={model.applySavedBrush} onAnnounce={announceDrawingShortcut}
+                />
+              )}
               {paperVectorRefinementBusy && inspectorInteractionPolicy.selection.disabled ? (
                 <button
                   type="button"
@@ -187,8 +187,8 @@ export function StudioInspectorSelectionSection({
                 className="m-0 min-w-0 border-0 p-0 disabled:[&_button]:cursor-not-allowed disabled:[&_button]:opacity-50 disabled:[&_input]:cursor-not-allowed disabled:[&_input]:opacity-55 disabled:[&_select]:cursor-not-allowed disabled:[&_select]:opacity-55 disabled:[&_textarea]:cursor-not-allowed disabled:[&_textarea]:opacity-55"
               >
                 <legend className="sr-only">선택 요소 편집 설정</legend>
-                <Suspense fallback={<StudioPanelLoading label={tPanelLoading("studio.canvas.panelLoading.workPanel", "작업 패널을 여는 중...")} />}>
                 <p className="mb-2 text-xs font-semibold text-fg-3">선택한 요소</p>
+                <Suspense fallback={<StudioPanelLoading label={tPanelLoading("studio.canvas.panelLoading.workPanel", "작업 패널을 여는 중...")} />}>
 
               {selected.type === "draw" && (
                 <StudioInspectorShapeSection
@@ -397,7 +397,7 @@ export function StudioInspectorSelectionSection({
                   type="button"
                   onClick={() => void fitSelectedToFrame()}
                   className="mt-2 w-full rounded-lg border border-line bg-card py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised"
-                  title="이미지를 패널(없으면 캔버스)에 비율 유지하며 꽉 채웁니다"
+                  title="이미지를 비율 그대로 패널에 꽉 채워요. 패널이 없으면 캔버스에 채워요."
                 >
                   {containingPanel(selected, elements) ? "패널에 꽉 채우기" : "캔버스에 꽉 채우기"}
                 </button>
@@ -502,7 +502,7 @@ export function StudioInspectorSelectionSection({
                       type="button"
                       onClick={() => void fitBubbleToText()}
                       className="w-full rounded-lg border border-line bg-card py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised"
-                      title="말풍선 높이를 대사 길이에 맞춥니다"
+                      title="말풍선 높이를 대사 길이에 맞춰요"
                     >
                       높이를 텍스트에 맞춤
                     </button>
@@ -511,7 +511,7 @@ export function StudioInspectorSelectionSection({
                 </StudioInspectorSection>
               )}
 
-              <label className="mt-2 flex items-center justify-between gap-2 text-sm text-fg-2" title="바로 아래 레이어의 영역 안으로만 보이게 잘라냅니다(채색·톤 가두기).">
+              <label className="mt-2 flex items-center justify-between gap-2 text-sm text-fg-2" title="바로 아래 레이어 영역 안에서만 보이게 잘라요. 채색이나 톤을 가둘 때 써요.">
                 아래 레이어에 클리핑
                 <input
                   type="checkbox"
@@ -555,6 +555,9 @@ export function StudioInspectorSelectionSection({
                     <option value="darken">어둡게 (Darken)</option>
                     <option value="lighten">밝게 (Lighten)</option>
                     <option value="color-dodge">색상 닷지 (Color Dodge)</option>
+                    <option value="lighter">
+                      {tPanelLoading("studio.layerBlend.addGlow", STUDIO_LAYER_BLEND_I18N_KO["studio.layerBlend.addGlow"])}
+                    </option>
                     <option value="color-burn">색상 번 (Color Burn)</option>
                     <option value="hard-light">하드 라이트 (Hard Light)</option>
                     <option value="soft-light">소프트 라이트 (Soft Light)</option>
@@ -672,20 +675,10 @@ export function StudioInspectorSelectionSection({
               <StudioInspectorSelectedImageTools model={model} tabA11y={tabA11y} />
 
               <StudioInspectorOrderAlignSection
-                selected={selected}
-                selectedBg3dEditSource={selectedBg3dEditSource}
-                patchEl={patchEl}
                 reorder={reorder}
                 alignSelected={alignSelected}
                 duplicateSelected={duplicateSelected}
                 removeSelected={removeSelected}
-                setPoserInitialDataUrl={setPoserInitialDataUrl}
-                setPoserInitialElementId={setPoserInitialElementId}
-                setPoserVrmOpen={setPoserVrmOpen}
-                setBg3dInitialScene={setBg3dInitialScene}
-                setBg3dInitialDataUrl={setBg3dInitialDataUrl}
-                setBg3dInitialElementId={setBg3dInitialElementId}
-                setBg3dOpen={setBg3dOpen}
               />
                 </Suspense>
               </fieldset>

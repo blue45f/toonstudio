@@ -204,7 +204,7 @@ export function StudioWebtoonTensionMapTab({
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="flex items-center gap-1.5 text-[0.8rem] font-bold text-fg">
             <Activity className="size-4 text-accent" aria-hidden />
-            {bi("텐션 맵 — 감정·사건 곡선", "Tension map — emotion & event curve")}
+            {bi("텐션 맵: 감정·사건 곡선", "Tension map — emotion & event curve")}
           </h3>
           <span className="inline-flex shrink-0 items-center gap-1 rounded border border-warn/35 bg-warn/10 px-1.5 py-0.5 text-[0.58rem] font-bold text-warn">
             <AlertTriangle size={11} aria-hidden />
@@ -213,7 +213,7 @@ export function StudioWebtoonTensionMapTab({
         </div>
         <p className="text-[0.65rem] text-fg-3">
           {bi(
-            "컷마다 감정·샷 크기·체류 시간으로 긴장도(0~1)를 계산해 곡선으로 보여 줘요. 계산식과 임계값은 이 저장소가 정한 휴리스틱이며 공식 가이드나 독자 실험으로 검증한 값이 아니에요. 작품의 호흡을 훑어보는 참고용으로만 쓰세요.",
+            "컷마다 감정, 샷 크기, 체류 시간으로 긴장도(0~1)를 계산해 곡선으로 보여 줘요. 계산식과 임계값은 이 저장소가 정한 휴리스틱이며 공식 가이드나 독자 실험으로 검증한 값이 아니에요. 작품의 호흡을 훑어보는 참고용으로만 쓰세요.",
             "Each cut's tension (0–1) is estimated from its emotion, shot size and dwell time and drawn as a curve. The formula and thresholds are this repository's own heuristics, not values verified by an official guide or reader testing. Use them only as a rough look at your episode's rhythm.",
           )}
         </p>

@@ -45,7 +45,7 @@ export const ENVIRONMENT_PRESET_SPECS: Record<
 > = {
   "spring-sakura": {
     labelKo: "봄 벚꽃 (Spring Sakura)",
-    moodSummaryKo: "맑은 연분홍 오후 햇살과 흩날리는 벚꽃잎으로 로맨스 컷 분위기를 완성합니다.",
+    moodSummaryKo: "맑은 연분홍 오후 햇살과 흩날리는 벚꽃잎으로 로맨스 컷 분위기를 완성해요.",
     skyColorOklch: "oklch(0.87 0.06 232)",
     keyLightOklch: "oklch(0.95 0.05 78)",
     ambientFillOklch: "oklch(0.86 0.06 352)",
@@ -64,7 +64,7 @@ export const ENVIRONMENT_PRESET_SPECS: Record<
   },
   "rainy-night": {
     labelKo: "비 오는 밤 (Rainy Night)",
-    moodSummaryKo: "차가운 청남색 야경 빗줄기와 젖은 노면 반사로 스릴러·감정선을 극대화합니다.",
+    moodSummaryKo: "차가운 청남색 야경 빗줄기와 젖은 노면 반사로 스릴러·감정선을 극대화해요.",
     skyColorOklch: "oklch(0.24 0.05 256)",
     keyLightOklch: "oklch(0.68 0.09 235)",
     ambientFillOklch: "oklch(0.34 0.06 248)",
@@ -83,7 +83,7 @@ export const ENVIRONMENT_PRESET_SPECS: Record<
   },
   "snowy-winter": {
     labelKo: "눈 오는 겨울 (Snowy Winter)",
-    moodSummaryKo: "부드러운 한랭 확산광과 굵은 눈송이로 겨울 일상·서정 컷을 연출합니다.",
+    moodSummaryKo: "부드러운 한랭 확산광과 굵은 눈송이로 겨울 일상·서정 컷을 연출해요.",
     skyColorOklch: "oklch(0.84 0.03 236)",
     keyLightOklch: "oklch(0.94 0.02 228)",
     ambientFillOklch: "oklch(0.81 0.04 242)",
@@ -102,7 +102,7 @@ export const ENVIRONMENT_PRESET_SPECS: Record<
   },
   "ruined-aftermath": {
     labelKo: "전투 후 폐허 (Ruined Aftermath)",
-    moodSummaryKo: "균열·파편·재 연기가 흩날리는 저채도 회갈색 전장 상태로 1클릭 전환합니다.",
+    moodSummaryKo: "균열, 파편, 재 연기가 흩날리는 저채도 회갈색 전장 상태로 1클릭 전환해요.",
     skyColorOklch: "oklch(0.42 0.04 54)",
     keyLightOklch: "oklch(0.72 0.09 44)",
     ambientFillOklch: "oklch(0.38 0.03 62)",
@@ -121,7 +121,7 @@ export const ENVIRONMENT_PRESET_SPECS: Record<
   },
   "golden-hour": {
     labelKo: "노을 골든아워 (Golden Hour)",
-    moodSummaryKo: "낮은 고도의 주황빛 역광과 따뜻한 먼지 빛망울로 엔딩 컷 감성을 완성합니다.",
+    moodSummaryKo: "낮은 고도의 주황빛 역광과 따뜻한 먼지 빛망울로 엔딩 컷 감성을 완성해요.",
     skyColorOklch: "oklch(0.74 0.14 52)",
     keyLightOklch: "oklch(0.86 0.16 62)",
     ambientFillOklch: "oklch(0.62 0.11 26)",

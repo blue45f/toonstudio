@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Informacja o obrazach generowanych przez AI",
-  "studio.aiNotice.description": "Ta funkcja tworzy obrazy przy użyciu generatywnej sztucznej inteligencji (OpenAI). Odznaki AI są wyświetlane na utworzonych wynikach.",
+  "studio.aiNotice.description": "Ta funkcja tworzy obrazy przy użyciu generatywnej sztucznej inteligencji. Jeśli masz własny klucz API do obrazów, używany jest dostawca tego klucza; w przeciwnym razie używana jest bezpłatna AI do obrazów od ToonStudio (Cloudflare Workers AI), a wpisany opis jest wysyłany do tego dostawcy. Odznaki AI są wyświetlane na utworzonych wynikach.",
   "studio.aiNotice.ruleCopyright": "Nie twórz cudzych dzieł, postaci ani twarzy prawdziwych osób.",
   "studio.aiNotice.ruleAccuracy": "Wyniki sztucznej inteligencji mogą być niedokładne lub różnić się od zamierzonych.",
   "studio.aiNotice.ruleResponsibility": "Jesteś odpowiedzialny za wykorzystanie tworzonych przez siebie obrazów.",

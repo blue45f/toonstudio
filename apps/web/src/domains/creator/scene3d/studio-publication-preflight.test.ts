@@ -114,7 +114,7 @@ describe("studio publication metadata helpers", () => {
     expect(resolveStudioPublicationSchedule("2026-11-01T01:30", "America/New_York")).toEqual({
       ok: false,
       iso: null,
-      message: "일광절약시간 전환으로 두 번 존재하는 시각입니다. 다른 시간을 선택해 주세요.",
+      message: "서머타임 전환 때문에 두 번 있는 시각이에요. 다른 시간을 골라 주세요.",
     });
   });
 });

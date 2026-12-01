@@ -35,7 +35,7 @@ export class CareerConfirmationRepository {
   constructor(readonly store = new HiringStore()) {}
   private tx<T>(work: (c: PoolClient) => Promise<T>) {
     return this.store.tx(async (c) => { await c.query("SELECT creator_career_confirmation_require_ready()"); return work(c); }).catch((error: unknown) => {
-      if (error instanceof ServiceUnavailableException) throw new ServiceUnavailableException({ available: false, code: "career-confirmation-unavailable", message: "상대방 확인 저장소를 사용할 수 없어요. 기존 경력·이력서 기능은 계속 이용할 수 있습니다." });
+      if (error instanceof ServiceUnavailableException) throw new ServiceUnavailableException({ available: false, code: "career-confirmation-unavailable", message: "상대방 확인 저장소를 사용할 수 없어요. 기존 경력·이력서 기능은 계속 이용할 수 있어요." });
       throw error;
     });
   }
@@ -114,7 +114,7 @@ export class CareerConfirmationRepository {
           WHERE version_id=$1 AND target_id=$2 AND state IN ('requested','confirmed') AND expires_at<=clock_timestamp() RETURNING id,revision)
           INSERT INTO creator_career_confirmation_event(request_id,action,revision) SELECT id,'expired',revision FROM changed`, [input.versionId, input.targetAccountId]);
         if ((await c.query(`SELECT 1 FROM creator_career_confirmation_request WHERE version_id=$1 AND target_id=$2 AND state IN ('requested','confirmed')`, [input.versionId, input.targetAccountId])).rows.length)
-          throw new ConflictException("이 버전에 대한 유효한 요청 또는 확인이 이미 있어요.");
+          throw new ConflictException("이 버전에는 유효한 요청이나 확인이 이미 있어요.");
         const id = randomUUID();
         await c.query(`INSERT INTO creator_career_confirmation_request(id,requester_id,target_id,career_id,version_id,version_revision,team_id,requester_membership_revision,target_membership_revision,snapshot,source_digest,consent)
           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`, [id, actor, input.targetAccountId, input.careerId, input.versionId, preview.versionRevision, input.teamId, preview.requesterMembershipRevision, preview.targetMembershipRevision, JSON.stringify(preview.snapshot), preview.sourceDigest, input.consent]);

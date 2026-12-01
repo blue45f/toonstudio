@@ -44,7 +44,7 @@ export function EngineeringArchitectureOverview({
           {bi("한 장으로 보기", "The whole picture")}
         </p>
         <h2 id="architecture-overview-title" className="text-balance break-keep text-2xl font-black tracking-tight text-fg sm:text-3xl">
-          {bi("먼저 이 지도 한 장만 보세요", "Start with this single map")}
+          {bi("먼저 볼 지도 한 장", "Start with this single map")}
         </h2>
         <p className="max-w-3xl text-sm leading-7 text-fg-2 sm:text-base sm:leading-8">
           {formatI18nTemplate(

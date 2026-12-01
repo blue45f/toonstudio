@@ -5,6 +5,8 @@
  */
 import {
   Expand,
+  FoldHorizontal,
+  Gem,
   Move,
   RotateCcw,
   RotateCw,
@@ -14,6 +16,8 @@ import {
   Waves,
 } from "lucide-react";
 import { useId } from "react";
+
+import { STUDIO_LIQUIFY_REFINE_I18N_KO } from "./liquify/studio-liquify-refine-i18n";
 
 import {
   LIQUIFY_HARDNESS_RANGE,
@@ -31,6 +35,8 @@ import { StudioRetouchQuickGuide } from "./StudioRetouchQuickGuide";
 import type { LucideIcon } from "lucide-react";
 import type { ReactElement } from "react";
 
+import { useT } from "@/shared/lib/i18n";
+
 type LiquifyModePresentation = {
   mode: StudioLiquifyMode;
   label: string;
@@ -44,36 +50,50 @@ const LIQUIFY_MODE_PRESENTATIONS: readonly LiquifyModePresentation[] = [
     mode: "push",
     label: "밀기",
     action: "밀어서 왜곡하기",
-    description: "드래그한 방향으로 픽셀을 자연스럽게 밉니다.",
+    description: "드래그한 방향으로 픽셀을 자연스럽게 밀어요.",
     icon: Move,
   },
   {
     mode: "twirl-clockwise",
     label: "시계 회전",
     action: "시계 방향 회전하기",
-    description: "브러시 중심 둘레를 시계 방향으로 비틉니다.",
+    description: "브러시 중심 둘레를 시계 방향으로 비틀어요.",
     icon: RotateCw,
   },
   {
     mode: "twirl-counterclockwise",
     label: "반시계 회전",
     action: "반시계 방향 회전하기",
-    description: "브러시 중심 둘레를 반시계 방향으로 비틉니다.",
+    description: "브러시 중심 둘레를 반시계 방향으로 비틀어요.",
     icon: RotateCcw,
   },
   {
     mode: "pinch",
     label: "오므리기",
     action: "안쪽으로 오므리기",
-    description: "픽셀을 브러시 중심으로 모아 형태를 좁힙니다.",
+    description: "픽셀을 브러시 중심으로 모아 형태를 좁혀요.",
     icon: Shrink,
   },
   {
     mode: "bloat",
     label: "부풀리기",
     action: "바깥으로 부풀리기",
-    description: "픽셀을 브러시 중심 밖으로 밀어 형태를 키웁니다.",
+    description: "픽셀을 브러시 중심 밖으로 밀어 형태를 키워요.",
     icon: Expand,
+  },
+  {
+    mode: "crystals",
+    label: "결정",
+    action: "결정 조각으로 흩기",
+    description: "획에서 바깥으로 픽셀을 고르지 않게 밀어 날카로운 조각처럼 흩어요.",
+    icon: Gem,
+  },
+  {
+    mode: "edge",
+    label: "가장자리",
+    action: "선으로 접기",
+    description: "획을 따라 그은 선 쪽으로 픽셀을 빨아들여 양쪽을 접은 것처럼 모아요.",
+    icon: FoldHorizontal,
   },
 ] as const;
 
@@ -138,6 +158,7 @@ export function StudioLiquifyPanel({
   onOpenTutorial,
 }: StudioLiquifyPanelProps): ReactElement {
   const titleId = useId();
+  const t = useT();
   const help = studioRetouchToolHelp("liquify");
   const locked = busy || disabled;
   const safeMode = normalizeStudioLiquifyMode(mode);
@@ -151,8 +172,6 @@ export function StudioLiquifyPanel({
     || onStabilizerChange
     || onTogglePressureRadius
     || onTogglePressureStrength
-    || onReconstruct
-    || onSmooth
   );
 
   return (
@@ -209,7 +228,7 @@ export function StudioLiquifyPanel({
         disabled={locked}
         onClick={onToggleActive}
         aria-label={`${current.action} ${active ? "끄기" : "켜기"}`}
-        title={`${current.description} 결과는 손을 뗄 때 한 번에 반영됩니다.`}
+        title={`${current.description} 결과는 손을 뗄 때 한 번에 반영돼요.`}
       >
         <span className="inline-flex items-center gap-1">
           <CurrentIcon className="size-3" aria-hidden />
@@ -238,6 +257,42 @@ export function StudioLiquifyPanel({
         disabled={locked}
         readout={`${strength}%`}
       />
+
+      {onReconstruct || onSmooth ? (
+        <div>
+          <p className="mb-1.5 text-[0.68rem] font-medium text-fg-3">
+            {t("studio.liquifyRefine.heading", STUDIO_LIQUIFY_REFINE_I18N_KO["studio.liquifyRefine.heading"])}
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {onReconstruct ? (
+              <StudioPanelChip
+                disabled={locked}
+                onClick={onReconstruct}
+                title={t(
+                  "studio.liquifyRefine.reconstructHint",
+                  STUDIO_LIQUIFY_REFINE_I18N_KO["studio.liquifyRefine.reconstructHint"],
+                )}
+              >
+                <Undo2 className="size-3" aria-hidden />
+                {t("studio.liquifyRefine.reconstruct", STUDIO_LIQUIFY_REFINE_I18N_KO["studio.liquifyRefine.reconstruct"])}
+              </StudioPanelChip>
+            ) : null}
+            {onSmooth ? (
+              <StudioPanelChip
+                disabled={locked}
+                onClick={onSmooth}
+                title={t(
+                  "studio.liquifyRefine.smoothHint",
+                  STUDIO_LIQUIFY_REFINE_I18N_KO["studio.liquifyRefine.smoothHint"],
+                )}
+              >
+                <Waves className="size-3" aria-hidden />
+                {t("studio.liquifyRefine.smooth", STUDIO_LIQUIFY_REFINE_I18N_KO["studio.liquifyRefine.smooth"])}
+              </StudioPanelChip>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
 
       {hasAdvancedControls ? (
         <details className="group border-t border-line/70 pt-1.5">
@@ -288,7 +343,7 @@ export function StudioLiquifyPanel({
                       disabled={locked}
                       onClick={onTogglePressureRadius}
                       aria-label={`필압으로 크기 조절 ${pressureAffectsRadius ? "끄기" : "켜기"}`}
-                      title="펜을 세게 누를수록 브러시 반경이 커집니다."
+                      title="펜을 세게 누를수록 브러시 반경이 커져요."
                     >
                       크기
                     </StudioToggleChip>
@@ -299,7 +354,7 @@ export function StudioLiquifyPanel({
                       disabled={locked}
                       onClick={onTogglePressureStrength}
                       aria-label={`필압으로 강도 조절 ${pressureAffectsStrength ? "끄기" : "켜기"}`}
-                      title="펜을 세게 누를수록 왜곡 강도가 커집니다."
+                      title="펜을 세게 누를수록 왜곡 강도가 커져요."
                     >
                       늘림 강도
                     </StudioToggleChip>
@@ -319,34 +374,6 @@ export function StudioLiquifyPanel({
                 disabled={locked || !pressureAffectsRadius}
                 readout={`${minimumRadius}%`}
               />
-            ) : null}
-
-            {onReconstruct || onSmooth ? (
-              <div>
-                <p className="mb-1.5 text-[0.68rem] font-medium text-fg-3">변위 다듬기</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {onReconstruct ? (
-                    <StudioPanelChip
-                      disabled={locked}
-                      onClick={onReconstruct}
-                      title="브러시가 닿은 누적 변위를 원래 형태 쪽으로 되돌립니다."
-                    >
-                      <Undo2 className="size-3" aria-hidden />
-                      원형 복원
-                    </StudioPanelChip>
-                  ) : null}
-                  {onSmooth ? (
-                    <StudioPanelChip
-                      disabled={locked}
-                      onClick={onSmooth}
-                      title="주변 변위 벡터를 평균내 울퉁불퉁한 왜곡을 부드럽게 합니다."
-                    >
-                      <Waves className="size-3" aria-hidden />
-                      변위 매끄럽게
-                    </StudioPanelChip>
-                  ) : null}
-                </div>
-              </div>
             ) : null}
           </fieldset>
         </details>

@@ -65,8 +65,8 @@ describe("CreatorAiTrainingConsentField", () => {
   it("처음에는 변경 확인 문구가 비어 있고 한계 고지는 항상 보인다", () => {
     render(<Harness />);
     expect(screen.getByRole("status").textContent).toBe("");
-    expect(screen.getByText(/별도 계약을 대체하지 않습니다/)).toBeTruthy();
-    expect(screen.getByText(/강제할 수 없습니다/)).toBeTruthy();
+    expect(screen.getByText(/별도 계약을 대체하지 않아요/)).toBeTruthy();
+    expect(screen.getByText(/강제할 수 없어요/)).toBeTruthy();
   });
 
   it("허용을 고르면 값을 알리고 변경 확인 문구를 상태 영역에 띄운다", () => {
@@ -78,20 +78,20 @@ describe("CreatorAiTrainingConsentField", () => {
     const status = screen.getByRole("status");
     expect(status.getAttribute("aria-live")).toBe("polite");
     expect(status.getAttribute("data-ai-training-change-notice")).toBe("allowed");
-    expect(status.textContent).toContain("AI 학습 '허용'으로 표기를 바꿨습니다");
-    expect(status.textContent).toContain("되돌릴 수 없습니다");
+    expect(status.textContent).toContain("AI 학습 '허용'으로 표기를 바꿨어요");
+    expect(status.textContent).toContain("되돌릴 수 없어요");
     expect(screen.getByRole<HTMLInputElement>("radio", { name: "허용" }).checked).toBe(true);
   });
 
   it("불허·미지정으로 바꿀 때마다 그 값에 맞는 문구로 갱신된다", () => {
     render(<Harness initial="allowed" />);
     fireEvent.click(screen.getByRole("radio", { name: "불허" }));
-    expect(screen.getByRole("status").textContent).toContain("'불허'로 표기를 바꿨습니다");
-    expect(screen.getByRole("status").textContent).toContain("기술적으로 막을 수는 없습니다");
+    expect(screen.getByRole("status").textContent).toContain("'불허'로 표기를 바꿨어요");
+    expect(screen.getByRole("status").textContent).toContain("기술적으로 막을 수는 없어요");
 
     fireEvent.click(screen.getByRole("radio", { name: "미지정 (기본)" }));
-    expect(screen.getByRole("status").textContent).toContain("'미지정'으로 표기를 바꿨습니다");
-    expect(screen.getByRole("status").textContent).toContain("허용으로 해석되지 않습니다");
+    expect(screen.getByRole("status").textContent).toContain("'미지정'으로 표기를 바꿨어요");
+    expect(screen.getByRole("status").textContent).toContain("허용으로 해석되지 않아요");
   });
 
   it("이미 선택된 값을 다시 눌러도 알리지 않고 문구도 만들지 않는다", () => {
@@ -111,7 +111,7 @@ describe("CreatorAiTrainingConsentField", () => {
     expect(screen.getByRole("status").textContent).toBe("");
 
     rerender(<CreatorAiTrainingConsentField value="allowed" onChange={() => undefined} />);
-    expect(screen.getByRole("status").textContent).toContain("'허용'으로 표기를 바꿨습니다");
+    expect(screen.getByRole("status").textContent).toContain("'허용'으로 표기를 바꿨어요");
 
     rerender(<CreatorAiTrainingConsentField value="prohibited" onChange={() => undefined} />);
     expect(screen.getByRole("status").textContent).toBe("");

@@ -61,7 +61,7 @@ describe("StudioSceneSnapshotDialog", () => {
     expect(dialog.getAttribute("data-studio-modal-owner")).toBe("scene-snapshot");
     expect(dialog.className).toContain("100dvh");
     expect(screen.getByText("개인 · 이 기기 전용")).toBeTruthy();
-    expect(screen.getByText(/팀 공유와 에셋 마켓 게시는 아직 지원하지 않습니다/u)).toBeTruthy();
+    expect(screen.getByText(/팀 공유와 마켓 게시는 아직 지원하지 않아요/u)).toBeTruthy();
     expect(screen.getByRole("button", { name: "장면 스냅샷 닫기" }).className).toContain(
       "size-11"
     );

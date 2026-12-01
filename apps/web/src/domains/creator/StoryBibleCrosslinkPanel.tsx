@@ -106,18 +106,18 @@ export function StoryBibleCrosslinkPanel({
         </span>
       </div>
       <p className="px-4 pt-1.5 text-xs leading-relaxed text-fg-3 sm:px-5">
-        기록 속에서 서로의 이름이 나오면 자동으로 이어 줍니다. 항목을 고르면 어디서
+        기록 속에서 서로의 이름이 나오면 자동으로 이어 줘요. 항목을 고르면 어디서
         언급됐는지 볼 수 있고, 자주 나오는데 아직 항목이 없는 이름은 아래 후보에서
         바로 항목으로 만들 수 있어요.
       </p>
 
       {entities.length === 0 ? (
         <div className="m-4 rounded-xl border border-dashed border-line p-6 text-center text-xs leading-relaxed text-fg-3 sm:mx-5">
-          {r4CreatorStatusText("r4cat1.creator.storyBible.emptyEntities", "아직 연결할 항목이 없습니다. 먼저 장면·장소·소품을 등록하면, 다른 기록에 그 이름이 나올 때 자동으로 연결됩니다.")}
+          {r4CreatorStatusText("r4cat1.creator.storyBible.emptyEntities", "아직 연결할 항목이 없어요. 먼저 장면·장소·소품을 등록하면, 다른 기록에 그 이름이 나올 때 자동으로 연결돼요.")}
         </div>
       ) : documents.length === 0 ? (
         <div className="m-4 rounded-xl border border-dashed border-line p-6 text-center text-xs leading-relaxed text-fg-3 sm:mx-5">
-          {r4CreatorStatusText("r4cat1.creator.storyBible.emptyDocuments", "연결을 찾을 기록이 아직 없습니다. 항목 설명이나 약속·회수 원장에 내용을 적으면 이름이 서로 이어지기 시작합니다.")}
+          {r4CreatorStatusText("r4cat1.creator.storyBible.emptyDocuments", "연결을 찾을 기록이 아직 없어요. 항목 설명이나 약속·회수 원장에 내용을 적으면 이름이 서로 이어지기 시작해요.")}
         </div>
       ) : (
         <div className="grid gap-4 p-4 sm:px-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
@@ -203,7 +203,7 @@ export function StoryBibleCrosslinkPanel({
                 ) : (
                   <p className="mt-3 rounded-lg bg-raised px-3 py-2.5 text-xs leading-relaxed text-fg-3">
                     아직 다른 기록에서 언급되지 않았어요. 회차 기획이나 약속 원장에
-                    이 이름이 나오면 여기에 자동으로 모입니다.
+                    이 이름이 나오면 여기에 자동으로 모여요.
                   </p>
                 )}
                 {selectedDocument ? (
@@ -235,7 +235,7 @@ export function StoryBibleCrosslinkPanel({
               </>
             ) : (
               <p className="text-xs leading-relaxed text-fg-3">
-                왼쪽에서 항목을 고르면 그 항목이 언급된 기록이 여기에 모입니다.
+                왼쪽에서 항목을 고르면 그 항목이 나온 기록이 여기에 모여요.
                 등장 장면을 한 번에 확인해 설정이 어긋나지 않게 관리하세요.
               </p>
             )}

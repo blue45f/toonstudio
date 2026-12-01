@@ -29,7 +29,7 @@ export const ENGINEERING_ATLAS_REALTIME_LOCK: readonly EngineeringAtlasEntry[] =
         "If two people edit the same layer at once, they can overwrite each other, so a short lock that marks a layer as in use is needed. It works like a bank's queue ticket: with numbers, an old message that arrives late cannot overturn the present. ToonStudio's lock is a lease that expires after 15 seconds by default (5 to 30) and is renewed while in use.",
       ),
       t(
-        "작품마다 번호(revision)를 하나씩 올려 주는 시계가 DB에 있고, 락을 얻거나 갱신하거나 풀거나 만료될 때마다 번호가 1씩 올라갑니다. 서버는 작품별 PostgreSQL advisory lock 안에서 한 번에 하나의 판정만 하고(만료 정리, 충돌 검사, 획득), 시각은 앱 서버가 아니라 DB 시계를 씁니다. 브라우저는 이벤트마다 적용·무시·위험을 판정합니다. 스냅샷이나 자원별 최신 번호보다 낡은 이벤트는 무시하고, 순서를 믿을 수 없으면 조용히 쓰지 않고 방에 다시 들어가 상태를 새로 받습니다.",
+        "작품마다 번호(revision)를 하나씩 올려 주는 시계가 DB에 있고, 락을 얻거나 갱신하거나 풀거나 만료될 때마다 번호가 1씩 올라갑니다. 서버는 작품별 PostgreSQL advisory lock 안에서 한 번에 하나의 판정만 하고(만료 정리, 충돌 검사, 획득), 시각은 앱 서버가 아니라 DB 시계를 씁니다. 브라우저는 이벤트마다 적용, 무시, 위험을 판정합니다. 스냅샷이나 자원별 최신 번호보다 낡은 이벤트는 무시하고, 순서를 믿을 수 없으면 조용히 쓰지 않고 방에 다시 들어가 상태를 새로 받습니다.",
         "The database holds a clock per work that raises a revision number by 1 whenever a lock is acquired, renewed, released or expired. The server judges one request at a time inside a per-work PostgreSQL advisory lock (clean up expired locks, check conflicts, acquire) and uses the database clock, not the app server's. The browser rules on each event as apply, ignore or unsafe: events older than the snapshot or the resource's latest number are ignored, and when order cannot be trusted it does not guess but rejoins the room to fetch fresh state.",
       ),
       t(
@@ -43,7 +43,7 @@ export const ENGINEERING_ATLAS_REALTIME_LOCK: readonly EngineeringAtlasEntry[] =
     ],
     keyPoints: [
       t("작품마다 번호표(revision)가 1씩 올라가며 모든 락 변화에 붙습니다", "A per-work revision rises by 1 and is attached to every lock change"),
-      t("브라우저는 이벤트마다 적용·무시·위험을 판정합니다", "The browser rules each event as apply, ignore or unsafe"),
+      t("브라우저는 이벤트마다 적용, 무시, 위험을 판정합니다", "The browser rules each event as apply, ignore or unsafe"),
       t("순서를 못 믿으면 조용히 쓰지 않고 다시 입장해 새로 받습니다", "When order is unclear it rejoins and refetches instead of guessing"),
       t("락은 CRDT 병합을 대신하지 않고 소유권만 맡는 보조 규칙입니다", "A lock complements the CRDT by owning only who is editing"),
     ],
@@ -88,7 +88,7 @@ export const ENGINEERING_ATLAS_REALTIME_LOCK: readonly EngineeringAtlasEntry[] =
       {
         feature: t("공동 작업실 · 레이어 편집 잠금", "Shared workroom · layer edit locks"),
         role: t(
-          "편집하려는 페이지·레이어·요소에 15초 안팎의 임대 잠금을 걸고, 다른 사람이 쓰는 영역에는 소유자를 보여 주며 편집을 막습니다.",
+          "편집하려는 페이지, 레이어, 요소에 15초 안팎의 임대 잠금을 걸고, 다른 사람이 쓰는 영역에는 소유자를 보여 주며 편집을 막습니다.",
           "Takes a lease lock of about 15 seconds on the page, layer or element being edited and, for areas others hold, shows the owner and blocks editing.",
         ),
         paths: [`${LIVE}/studio-live-mutation-lock-coordinator.ts`, `${LIVE}/studio-live-layer-ownership.ts`],
@@ -105,7 +105,7 @@ export const ENGINEERING_ATLAS_REALTIME_LOCK: readonly EngineeringAtlasEntry[] =
       {
         feature: t("공동 작업실 · 늦은 소식 걸러내기", "Shared workroom · filtering late news"),
         role: t(
-          "락 이벤트마다 번호를 비교해 적용·무시·위험을 판정하고, 위험이면 조용히 적용하지 않고 전송 계층의 재입장 정책에 맡깁니다.",
+          "락 이벤트마다 번호를 비교해 적용, 무시, 위험을 판정하고, 위험이면 조용히 적용하지 않고 전송 계층의 재입장 정책에 맡깁니다.",
           "Compares numbers on every lock event to rule apply, ignore or unsafe, and for unsafe leaves it to the transport's rejoin policy instead of applying silently.",
         ),
         paths: [`${LIVE}/studio-live-lock-revision-ledger.ts#acceptStudioLiveLockRevision`],
@@ -188,21 +188,21 @@ export function judge(snapshotFloor: bigint | null, resourceMark: bigint | null,
       ),
       questions: [
         {
-          question: t("CRDT가 있는데 왜 잠금이 또 필요한가요?", "With a CRDT, why are locks needed too?"),
+          question: t("CRDT가 있는데 왜 잠금이 또 필요합니까?", "With a CRDT, why are locks needed too?"),
           answer: t(
             "CRDT는 병합을 맡지만 누가 지금 그 레이어를 만지는지는 알려 주지 않습니다. 잠금은 소유자를 보여 주고 같은 영역을 동시에 고치지 않게 하는 보조 규칙입니다.",
             "A CRDT takes care of merging but does not say who is touching a layer right now. The lock is a complementary rule that shows the owner and keeps two people from editing the same area at once.",
           ),
         },
         {
-          question: t("배포할 때 편집 중인 사용자는요?", "What happens to editors during the rollout?"),
+          question: t("배포할 때 편집 중인 사용자는 어떻게 됩니까?", "What happens to editors during the rollout?"),
           answer: t(
-            "0017 전환은 롤링 배포가 아니라 조율된 컷오버입니다. 최대 30초짜리 임대만 한 번 지워서 열려 있던 편집기는 락을 다시 잡습니다. 작품·페이지·CRDT·댓글·에셋은 건드리지 않습니다.",
+            "0017 전환은 롤링 배포가 아니라 조율된 컷오버입니다. 최대 30초짜리 임대만 한 번 지워서 열려 있던 편집기는 락을 다시 잡습니다. 작품, 페이지, CRDT, 댓글, 에셋은 건드리지 않습니다.",
             "The 0017 switch is a coordinated cutover, not a rolling deploy. It deletes only leases of at most 30 seconds once, so open editors re-acquire their locks. Works, pages, CRDT data, comments and assets are untouched.",
           ),
         },
         {
-          question: t("락이 풀리지 않고 남으면요?", "What if a lock is left behind?"),
+          question: t("락이 풀리지 않고 남으면 어떻게 됩니까?", "What if a lock is left behind?"),
           answer: t(
             "임대라서 기본 15초 뒤 저절로 만료됩니다. 만료도 번호를 하나 소비하고, 서버가 15초마다 만료된 락을 정리해 방 전체에 알립니다. 연결이 끊긴 소유자의 락은 연결 정리 때 풀립니다.",
             "It is a lease, so it expires by itself after 15 seconds by default. Expiry also consumes a number, and every 15 seconds the server clears expired locks and announces it to the room. Locks of owners whose connection dropped are released when the connection is cleaned up.",
@@ -210,7 +210,7 @@ export function judge(snapshotFloor: bigint | null, resourceMark: bigint | null,
         },
       ],
       pitfall: t(
-        "락이 CRDT를 대신한다고 말하지 마세요. 두 규칙은 역할이 다릅니다. 락 상수(작품당 200개, 워터마크 1,024개)는 설계 한도이며 성능 측정값이 아닙니다. 운영 DB에 컷오버가 적용됐는지는 이 카드에서 확인하지 못했고, 코드는 기록이 없으면 API 시작을 막도록 되어 있습니다.",
+        "락이 CRDT를 대신한다고 말하면 안 됩니다. 두 규칙은 역할이 다릅니다. 락 상수(작품당 200개, 워터마크 1,024개)는 설계 한도이며 성능 측정값이 아닙니다. 운영 DB에 컷오버가 적용됐는지는 이 카드에서 확인하지 못했고, 코드는 기록이 없으면 API 시작을 막도록 되어 있습니다.",
         "Do not say the lock replaces the CRDT; they play different roles. The lock constants (200 per work, 1,024 watermarks) are design limits, not performance measurements. Whether the cutover has been applied to the production database was not checked for this card; the code is built to refuse starting the API when it is not recorded.",
       ),
     },

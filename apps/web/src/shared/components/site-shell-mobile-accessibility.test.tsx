@@ -22,6 +22,11 @@ const contextualSubnavCss = readFileSync(
 vi.mock("../../domains/auth/components/auth-menu-shell", () => ({
   AuthMenuShell: () => <button type="button">계정</button>,
 }));
+// 언어 선택·초점 계약은 로컬 사전으로 검증하고 외부 번역 요청은 격리한다.
+vi.mock("@/shared/lib/i18n-runtime-translation", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/shared/lib/i18n-runtime-translation")>();
+  return { ...actual, loadRuntimeTranslationBundle: vi.fn(async () => undefined) };
+});
 
 /**
  * 헤더 1차 메뉴 목적지 (2026-11-18 동선 재구성): 창작 여정 순서의 5개 축이다.
@@ -111,7 +116,7 @@ afterEach(() => {
 describe("mobile site shell accessibility", () => {
   it("isolates the page, loops focus, closes with Escape, and restores the full-menu trigger", async () => {
     const { container } = render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={["/discover"]}>
         <SiteHeader />
         <button type="button" data-testid="page-action">본문 작업</button>
       </MemoryRouter>
@@ -135,9 +140,10 @@ describe("mobile site shell accessibility", () => {
     const technologyEntry = menuDestination(dialog, "/about/technology", "제작 기술");
     expect(technologyEntry.getAttribute("href")).toBe("/about/technology");
 
-    // 빠른 이동은 메뉴 동안 제거되고 실제 본문은 inert/aria-hidden과 초점 가드로 격리된다.
-    expect(quickNavigation.isConnected).toBe(false);
-    expect(container.querySelector('nav[aria-label="빠른 이동"]')).toBeNull();
+    // 하단 버튼의 초점 복귀를 위해 노드는 유지하되 메뉴 동안 숨기고 배경을 격리한다.
+    expect(quickNavigation.isConnected).toBe(true);
+    expect(quickNavigation.hasAttribute("hidden")).toBe(true);
+    expect(screen.queryByRole("navigation", { name: "빠른 이동" })).toBeNull();
     expect(pageAction.hasAttribute("inert")).toBe(true);
     expect(pageAction.getAttribute("aria-hidden")).toBe("true");
 
@@ -171,7 +177,7 @@ describe("mobile site shell accessibility", () => {
     expect(pageAction.hasAttribute("aria-hidden")).toBe(false);
   });
 
-  it("keeps desktop destinations and the four mobile purposes on discovery routes", async () => {
+  it("keeps desktop destinations and four stable mobile actions on discovery routes", async () => {
     const { container } = render(
       <MemoryRouter initialEntries={["/discover"]}>
         <SiteHeader />
@@ -182,9 +188,11 @@ describe("mobile site shell accessibility", () => {
     expect(Array.from(primaryNavigation?.querySelectorAll("a[data-navigation-entry]") ?? []).map((link) => link.getAttribute("href"))).toEqual(PRIMARY_ENTRY_HREFS);
 
     const quickNavigation = await screen.findByRole("navigation", { name: "빠른 이동" });
-    expect(Array.from(quickNavigation.querySelectorAll("a")).map((link) => link.getAttribute("href"))).toEqual(["/studio", "/discover", "/market", "/my", "/sitemap"]);
-    expect(quickNavigation.querySelector(":scope > .grid")?.className).toContain("grid-cols-5");
-    expect(within(quickNavigation).getByRole("link", { name: "작품 찾기" }).getAttribute("aria-current")).toBe("page");
+    expect(Array.from(quickNavigation.querySelectorAll("a")).map((link) => link.getAttribute("href"))).toEqual(["/", "/create", "/studio"]);
+    const grid = quickNavigation.querySelector<HTMLElement>(":scope > .grid");
+    expect(grid?.classList.contains("grid-cols-[repeat(4,minmax(0,1fr))]")).toBe(true);
+    expect(grid?.style.getPropertyValue("--tab-count")).toBe("4");
+    expect(within(quickNavigation).getByRole("button", { name: "더보기" }).getAttribute("aria-current")).toBe("true");
     const trigger = fullMenuTrigger();
     fireEvent.click(trigger);
     const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" });
@@ -193,6 +201,35 @@ describe("mobile site shell accessibility", () => {
     expect(menuDestination(dialog, "/", "사이트 홈").getAttribute("href")).toBe("/");
     fireEvent.keyDown(document, { key: "Escape" });
     await waitFor(() => expect(document.activeElement).toBe(trigger));
+  });
+
+  it("공개 홈의 전체 메뉴에서 내 작업을 찾고 닫은 뒤 머리글 버튼으로 돌아온다", async () => {
+    render(<MemoryRouter initialEntries={["/"]}><SiteHeader /></MemoryRouter>);
+
+    const trigger = fullMenuTrigger();
+    trigger.focus();
+    fireEvent.click(trigger);
+
+    const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" });
+    expect(menuDestination(dialog, "/studio", "내 작업").getAttribute("href")).toBe("/studio");
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+    expect(screen.queryByRole("navigation", { name: "빠른 이동" })).toBeNull();
+  });
+
+  it("더보기에서 연 메뉴는 닫은 뒤 같은 하단 버튼에 초점을 돌린다", async () => {
+    render(<MemoryRouter initialEntries={["/discover"]}><SiteHeader /></MemoryRouter>);
+    const quickNavigation = await screen.findByRole("navigation", { name: "빠른 이동" });
+    const more = within(quickNavigation).getByRole("button", { name: "더보기" });
+    fireEvent.click(more);
+    const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" });
+    expect(more.isConnected).toBe(true);
+    expect(quickNavigation.hasAttribute("inert")).toBe(true);
+    fireEvent.keyDown(within(dialog).getByRole("button", { name: "전체 메뉴 닫기" }), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "전체 메뉴" })).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(more));
+    expect(quickNavigation.hasAttribute("inert")).toBe(false);
+    expect(more.getAttribute("aria-expanded")).toBe("false");
   });
 
   it("shows Korean on the closed search-first language picker", () => {
@@ -231,7 +268,7 @@ describe("mobile site shell accessibility", () => {
 
   it("keeps the desktop full-menu reachable and releases its trap after an explicit close following resize", async () => {
     const { container } = render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={["/discover"]}>
         <SiteHeader />
       </MemoryRouter>
     );
@@ -241,7 +278,7 @@ describe("mobile site shell accessibility", () => {
     const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" });
     const close = within(dialog).getByRole("button", { name: "전체 메뉴 닫기" });
     await waitFor(() => expect(document.activeElement).toBe(close));
-    expect(container.querySelector('nav[aria-label="빠른 이동"]')).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "빠른 이동" })).toBeNull();
     expect(document.body.style.overflow).toBe("hidden");
 
     act(() => {
@@ -256,26 +293,27 @@ describe("mobile site shell accessibility", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "전체 메뉴" })).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(trigger));
-    expect(container.querySelector('nav[aria-label="빠른 이동"]')).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "빠른 이동" })).toBeNull();
     expect(container.querySelector("header")?.hasAttribute("inert")).toBe(false);
     expect(document.body.style.overflow).toBe("");
     expect(document.documentElement.style.overflow).toBe("");
   });
 
-  it("reserves the fixed quick-navigation height below the mobile footer", () => {
-    const { container } = render(
-      <MemoryRouter>
+  it.each([
+    ["/", "pb-[env(safe-area-inset-bottom)]"],
+    ["/discover", "pb-[calc(3.75rem+env(safe-area-inset-bottom))]"],
+  ])("uses the route-specific mobile footer padding on %s", (pathname, mobilePadding) => {
+    render(
+      <MemoryRouter initialEntries={[pathname]}>
         <SiteFooter />
       </MemoryRouter>
     );
 
-    const footer = container.querySelector("footer");
+    const footer = screen.getByRole("contentinfo");
     // S1-3: 푸터도 전체 메뉴·⌘K와 같은 목적지 집합을 쓰므로 "제작 기술"을 더 이상 따로 빼지 않는다.
     expect(screen.getByRole("link", { name: "제작 기술" }).getAttribute("href")).toBe("/about/technology");
-    expect(footer?.className).toContain(
-      "pb-[calc(3.75rem+env(safe-area-inset-bottom))]"
-    );
-    expect(footer?.className).toContain("md:pb-0");
+    expect(Array.from(footer.classList).filter((className) => className.startsWith("pb-"))).toEqual([mobilePadding]);
+    expect(footer.classList.contains("md:pb-0")).toBe(true);
   });
 
   it("closes the mobile full-menu when clicking a link that points to the current pathname", async () => {

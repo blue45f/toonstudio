@@ -42,20 +42,47 @@ export function zlibCompress(bytes: Uint8Array, level = 1): Uint8Array {
   return new Uint8Array(deflateSync(bytes, { level }));
 }
 
-export type FixtureBlockKind = "rgba" | "gray8" | "mask8";
+export type FixtureBlockKind = "rgba" | "gray8" | "mask8" | "gray1" | "mask1";
+
+/** 8비트 값을 `InitColor`처럼 32비트로 펼친다(0x80 → 0x80808080). */
+const spread32 = (value: number): number => (value & 0xff) * 0x0101_0101;
+
+/** 색 오프스크린의 `InitColor`: 초기화 켜짐, 알파 값, 채널 값(메모리 순서 B·G·R·X). */
+export function initRgba(r: number, g: number, b: number, a: number): { readonly initialized: true; readonly initAlpha: number; readonly extras: readonly number[] } {
+  return { initialized: true, initAlpha: spread32(a), extras: [spread32(b), spread32(g), spread32(r), 0] };
+}
+
+/** 마스크(알파 한 평면) 오프스크린의 `InitColor`: 초기화 켜짐, 알파 값(채널 값 없음). */
+export function initMask(value: number): { readonly initialized: true; readonly initAlpha: number } {
+  return { initialized: true, initAlpha: spread32(value) };
+}
 
 export const FIXTURE_FORMATS: Readonly<Record<FixtureBlockKind, { channelOrder: number; channelCount: number; pixelBytesCode: number; decompressedBytes: number }>> = {
   rgba: { channelOrder: 0x21, channelCount: 4, pixelBytesCode: 5, decompressedBytes: BLOCK_PIXELS * 5 },
   gray8: { channelOrder: 0x11, channelCount: 1, pixelBytesCode: 2, decompressedBytes: BLOCK_PIXELS * 2 },
   mask8: { channelOrder: 0x01, channelCount: 0, pixelBytesCode: 1, decompressedBytes: BLOCK_PIXELS },
+  gray1: { channelOrder: 0x11, channelCount: 1, pixelBytesCode: 1, decompressedBytes: (BLOCK_PIXELS / 8) * 2 },
+  mask1: { channelOrder: 0x01, channelCount: 0, pixelBytesCode: 1, decompressedBytes: BLOCK_PIXELS / 8 },
+};
+
+/**
+ * 1비트 형식의 `Parameter` 아홉째 값부터(CELSYS 공식 샘플의 실측값). 열셋째 값 32가 알파 행 바이트 수(1비트)다. 8비트 형식은 앞선 판의
+ * 픽스처 값(열셋째 값 256)을 그대로 쓴다.
+ */
+const ONE_BIT_PARAMETER_TAIL: Readonly<Record<"gray1" | "mask1", readonly number[]>> = {
+  gray1: [8_192, 1, 32, 1, 32, 65_536, FIXTURE_BLOCK_EDGE, FIXTURE_BLOCK_EDGE, 8, 8, 1, 0],
+  mask1: [0, 0, 0, 1, 32, 0, FIXTURE_BLOCK_EDGE, FIXTURE_BLOCK_EDGE, 8, 8, 1, 0],
 };
 
 export interface FixtureAttributeSpec {
   readonly width: number;
   readonly height: number;
   readonly kind: FixtureBlockKind;
-  readonly hasColor?: boolean;
-  readonly packedRgba?: number;
+  /** `InitColor`의 초기화 여부. */
+  readonly initialized?: boolean;
+  /** `InitColor`의 알파 값(32비트로 펼친 값: 0xFFFFFFFF = 255). */
+  readonly initAlpha?: number;
+  /** `InitColor`의 채널 값(메모리 채널 순서: 색은 B·G·R·X, 회색은 하나. 32비트로 펼친 값). */
   readonly extras?: readonly number[];
   /** 생략하면 레코드 크기를 모르는 채로 0을 넣는다(속성 파서 시험용). */
   readonly blockSizes: readonly number[];
@@ -72,14 +99,15 @@ export function encodeOffscreenAttribute(spec: FixtureAttributeSpec): Uint8Array
     utf16be("Parameter"),
     u32be(spec.width, spec.height, columns, rows),
     u32be(format.channelOrder, 1, format.channelCount, format.pixelBytesCode),
-    u32be(65_536, 4, 1_024, 1),
-    u32be(FIXTURE_BLOCK_EDGE, 65_536, FIXTURE_BLOCK_EDGE, spec.kind === "rgba" ? 1_024 : 256),
-    u32be(8, 8, 0, 0),
+    spec.kind === "gray1" || spec.kind === "mask1"
+      ? u32be(...ONE_BIT_PARAMETER_TAIL[spec.kind])
+      : concatBytes(u32be(65_536, 4, 1_024, 1), u32be(FIXTURE_BLOCK_EDGE, 65_536, FIXTURE_BLOCK_EDGE, spec.kind === "rgba" ? 1_024 : 256), u32be(8, 8, 0, 0)),
   );
   const initColor = concatBytes(
     u32be(9),
     utf16be("InitColor"),
-    u32be(20, spec.hasColor === true ? 1 : 0, spec.packedRgba ?? 0, extras.length, format.channelCount),
+    // 머리 크기 20, 초기화 여부, 알파 값, 채널 값 개수, 채널 값 크기 4(CELSYS 공식 샘플과 CSP의 읽기 함수가 같다).
+    u32be(20, spec.initialized === true ? 1 : 0, spec.initAlpha ?? 0, extras.length, 4),
     u32be(...extras),
   );
   const blockSize = concatBytes(u32be(9), utf16be("BlockSize"), u32be(12, spec.blockSizes.length, format.channelCount), u32be(...spec.blockSizes));
@@ -111,12 +139,40 @@ export function encodeBlockRecord(index: number, block: FixtureBlock): Uint8Arra
   return concatBytes(u32be(total), body, tail);
 }
 
-/** 블록 레코드들과 뒤따르는 `BlockStatus`·`BlockCheckSum` 절. `BlockCheckSum`은 0으로 둔다. */
-export function encodeBlockStream(blocks: readonly FixtureBlock[]): { readonly payload: Uint8Array; readonly blockSizes: number[] } {
+/** RFC 1950의 Adler-32(읽기 코드와 따로 쓴 것). */
+export function fixtureAdler32(bytes: Uint8Array): number {
+  let low = 1;
+  let high = 0;
+  for (const byte of bytes) {
+    low = (low + byte) % 65_521;
+    high = (high + low) % 65_521;
+  }
+  return ((high << 16) | low) >>> 0;
+}
+
+/**
+ * 블록의 `BlockCheckSum` 값: `u32le 압축 길이`와 zlib 바이트의 Adler-32, 데이터 없는 블록은 0(제3자 명세 S1과 CELSYS 공식 샘플의 실측).
+ */
+export function blockChecksum(block: FixtureBlock): number {
+  if (block.compressed === null) return 0;
+  const length = new Uint8Array(4);
+  new DataView(length.buffer).setUint32(0, block.compressed.byteLength, true);
+  return fixtureAdler32(concatBytes(length, block.compressed));
+}
+
+/**
+ * 블록 레코드들과 뒤따르는 `BlockStatus`·`BlockCheckSum` 절. 체크섬은 기본이 모두 0(검사하지 않음)이고, `"adler"`면 실제 값, 배열이면 그 값을
+ * 적는다.
+ */
+export function encodeBlockStream(
+  blocks: readonly FixtureBlock[],
+  checksums: "zero" | "adler" | readonly number[] = "zero",
+): { readonly payload: Uint8Array; readonly blockSizes: number[] } {
   const records = blocks.map((block, index) => encodeBlockRecord(index, block));
   const count = blocks.length;
+  const values = checksums === "zero" ? blocks.map(() => 0) : checksums === "adler" ? blocks.map(blockChecksum) : checksums;
   const status = concatBytes(u32be(11), utf16be("BlockStatus"), u32be(12, count, 4), u32be(...blocks.map(() => 1)));
-  const checksum = concatBytes(u32be(13), utf16be("BlockCheckSum"), u32be(12, count, 4), u32be(...blocks.map(() => 0)));
+  const checksum = concatBytes(u32be(13), utf16be("BlockCheckSum"), u32be(12, values.length, 4), u32be(...values));
   return { payload: concatBytes(...records, status, checksum), blockSizes: records.map((record) => record.byteLength) };
 }
 
@@ -160,16 +216,35 @@ export function maskBlockBytes(valueAt: (x: number, y: number) => number): Uint8
   return out;
 }
 
+/** 1비트 평면(행 32바이트 x 256행): 바이트 안에서 상위 비트가 왼쪽 픽셀이다. */
+export function bitPlaneBytes(bitAt: (x: number, y: number) => boolean): Uint8Array {
+  const rowBytes = FIXTURE_BLOCK_EDGE / 8;
+  const out = new Uint8Array(rowBytes * FIXTURE_BLOCK_EDGE);
+  for (let y = 0; y < FIXTURE_BLOCK_EDGE; y += 1) {
+    for (let x = 0; x < FIXTURE_BLOCK_EDGE; x += 1) if (bitAt(x, y)) out[y * rowBytes + (x >> 3)]! |= 0x80 >> (x & 7);
+  }
+  return out;
+}
+
+/** 해제 후 회색 1비트 블록: 알파 평면 뒤에 값 평면(값 1 = 흰색). 128 이상을 1로 본다. */
+export function gray1BlockBytes(pixelAt: (x: number, y: number) => readonly [number, number]): Uint8Array {
+  return concatBytes(bitPlaneBytes((x, y) => pixelAt(x, y)[1] >= 128), bitPlaneBytes((x, y) => pixelAt(x, y)[0] >= 128));
+}
+
 export interface FixtureOffscreenSpec {
   readonly width: number;
   readonly height: number;
   readonly kind: FixtureBlockKind;
-  readonly hasColor?: boolean;
-  readonly packedRgba?: number;
+  readonly initialized?: boolean;
+  readonly initAlpha?: number;
+  readonly extras?: readonly number[];
+  /** 꼬리 절 `BlockCheckSum`에 적을 값(`encodeBlockStream`과 같다). 생략하면 모두 0이다. */
+  readonly checksums?: "zero" | "adler" | readonly number[];
   /** 이 번호의 블록은 데이터 없이 둔다(초기 색을 따른다). */
   readonly emptyBlocks?: ReadonlySet<number>;
   /**
-   * 이미지 좌표 (x, y)의 픽셀. `rgba`는 [r, g, b, a], `gray8`은 [gray, alpha], `mask8`은 [value, 0, 0, 0]의 첫 값을 쓴다.
+   * 이미지 좌표 (x, y)의 픽셀. `rgba`는 [r, g, b, a], `gray8`·`gray1`은 [gray, alpha], `mask8`·`mask1`은 [value, 0, 0, 0]의 첫 값을 쓴다
+   * (1비트는 128 이상을 1로 본다).
    * 오프스크린 밖(블록 가장자리의 남는 부분)은 `padding`을 쓴다.
    */
   readonly pixelAt: (x: number, y: number) => readonly number[];
@@ -206,16 +281,19 @@ export function buildOffscreenFixture(spec: FixtureOffscreenSpec): BuiltOffscree
     let raw: Uint8Array;
     if (spec.kind === "rgba") raw = colorBlockBytes((x, y) => sample(x, y) as FixturePixel);
     else if (spec.kind === "gray8") raw = grayBlockBytes((x, y) => sample(x, y) as readonly [number, number]);
+    else if (spec.kind === "gray1") raw = gray1BlockBytes((x, y) => sample(x, y) as readonly [number, number]);
+    else if (spec.kind === "mask1") raw = bitPlaneBytes((x, y) => sample(x, y)[0]! >= 128);
     else raw = maskBlockBytes((x, y) => sample(x, y)[0]!);
     blocks.push({ compressed: zlibCompress(raw, spec.compressionLevel ?? 1), decompressedBytes: format.decompressedBytes });
   }
-  const stream = encodeBlockStream(blocks);
+  const stream = encodeBlockStream(blocks, spec.checksums);
   const attribute = encodeOffscreenAttribute({
     width: spec.width,
     height: spec.height,
     kind: spec.kind,
-    ...(spec.hasColor === undefined ? {} : { hasColor: spec.hasColor }),
-    ...(spec.packedRgba === undefined ? {} : { packedRgba: spec.packedRgba }),
+    ...(spec.initialized === undefined ? {} : { initialized: spec.initialized }),
+    ...(spec.initAlpha === undefined ? {} : { initAlpha: spec.initAlpha }),
+    ...(spec.extras === undefined ? {} : { extras: spec.extras }),
     blockSizes: stream.blockSizes,
   });
   return { attribute, payload: stream.payload, blocks };

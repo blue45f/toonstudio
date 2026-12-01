@@ -289,7 +289,7 @@ export function buildStudioAmbientDecorSprite(
   if (!definition) throw new Error(`알 수 없는 앰비언트 장식물: ${kind}`);
   const canvas = deps.createCanvas(definition.width, definition.height);
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("2D 캔버스 컨텍스트를 만들지 못했습니다.");
+  if (!ctx) throw new Error("2D 캔버스 컨텍스트를 만들지 못했어요.");
   ctx.clearRect(0, 0, definition.width, definition.height);
   drawDecor(ctx, kind, definition.width, definition.height);
   return Object.freeze({

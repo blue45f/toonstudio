@@ -441,13 +441,13 @@ function solveConcentrations(model: Runtime, rgb: LatentPigmentRgb): void {
 
 function createRuntime(): Runtime {
   if (LATENT_PIGMENT_MODEL_BASIS_ID !== LATENT_PIGMENT_BASIS_ID) {
-    throw new Error("잠재 안료 모델 상수가 현재 다항식 기저와 맞지 않습니다. 모델을 다시 생성하세요.");
+    throw new Error("잠재 안료 모델 상수가 현재 다항식 기저와 맞지 않아요. 모델을 다시 생성하세요.");
   }
   if (
     LATENT_PIGMENT_COEFFICIENTS.length !== CHANNELS
     || LATENT_PIGMENT_COEFFICIENTS.some((channel) => channel.length !== TERMS)
   ) {
-    throw new Error("잠재 안료 모델 계수의 모양이 맞지 않습니다. 모델을 다시 생성하세요.");
+    throw new Error("잠재 안료 모델 계수의 모양이 맞지 않아요. 모델을 다시 생성하세요.");
   }
   const coefficients = new Float64Array(CHANNELS * TERMS);
   LATENT_PIGMENT_COEFFICIENTS.forEach((channel, channelIndex) => {
@@ -525,7 +525,7 @@ function readNumbers(
   rule: (item: number) => boolean,
   requirement: string,
 ): number[] {
-  if (!isList(value, length)) throw new TypeError(`${label}은 길이 ${length}의 숫자 배열이어야 합니다.`);
+  if (!isList(value, length)) throw new TypeError(`${label}은 길이 ${length}의 숫자 배열이어야 해요.`);
   const result: number[] = [];
   for (let index = 0; index < length; index += 1) {
     const item = value[index];
@@ -538,26 +538,26 @@ function readNumbers(
 }
 
 function readRgb(value: unknown, label: string): LatentPigmentRgb {
-  const [red, green, blue] = readNumbers(value, 3, label, (item) => item >= 0 && item <= 1, "0~1 사이의 유한한 수여야 합니다");
+  const [red, green, blue] = readNumbers(value, 3, label, (item) => item >= 0 && item <= 1, "0~1 사이의 유한한 수여야 해요");
   return [red, green, blue];
 }
 
 function readLatent(value: unknown, label: string): LatentPigment {
   if (typeof value !== "object" || value === null || !("concentrations" in value) || !("residual" in value)) {
-    throw new TypeError(`${label}에는 concentrations와 residual이 필요합니다.`);
+    throw new TypeError(`${label}에는 concentrations와 residual이 필요해요.`);
   }
   const concentrations = readNumbers(
     value.concentrations,
     VARIABLES,
     `${label}.concentrations`,
     (item) => item >= -NEGATIVE_TOLERANCE,
-    "0 이상의 유한한 수여야 합니다",
+    "0 이상의 유한한 수여야 해요",
   );
   const total = concentrations.reduce((sum, item) => sum + item, 0);
   if (!(Math.abs(total - 1) <= SUM_TOLERANCE)) {
-    throw new RangeError(`${label}의 농도 합은 1이어야 합니다(받은 합: ${String(total)}).`);
+    throw new RangeError(`${label}의 농도 합은 1이어야 해요(받은 합: ${String(total)}).`);
   }
-  const [red, green, blue] = readNumbers(value.residual, 3, `${label}.residual`, () => true, "유한한 수여야 합니다");
+  const [red, green, blue] = readNumbers(value.residual, 3, `${label}.residual`, () => true, "유한한 수여야 해요");
   return {
     concentrations: [concentrations[0], concentrations[1], concentrations[2], concentrations[3]],
     residual: [red, green, blue],
@@ -566,30 +566,30 @@ function readLatent(value: unknown, label: string): LatentPigment {
 
 function readLatentEntry(entry: unknown, index: number): WeightedLatentPigment {
   if (typeof entry !== "object" || entry === null || !("latent" in entry) || !("weight" in entry)) {
-    throw new TypeError(`entries[${index}]에는 latent와 weight가 필요합니다.`);
+    throw new TypeError(`entries[${index}]에는 latent와 weight가 필요해요.`);
   }
   return { latent: readLatent(entry.latent, `entries[${index}].latent`), weight: readWeight(entry.weight, `entries[${index}]`) };
 }
 
 function readRgbEntry(entry: unknown, index: number): WeightedRgbPigment {
   if (typeof entry !== "object" || entry === null || !("rgb" in entry) || !("weight" in entry)) {
-    throw new TypeError(`entries[${index}]에는 rgb와 weight가 필요합니다.`);
+    throw new TypeError(`entries[${index}]에는 rgb와 weight가 필요해요.`);
   }
   return { rgb: readRgb(entry.rgb, `entries[${index}].rgb`), weight: readWeight(entry.weight, `entries[${index}]`) };
 }
 
 function readWeight(value: unknown, label: string): number {
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
-    throw new RangeError(`${label}의 가중치는 0 이상의 유한한 수여야 합니다(받은 값: ${String(value)}).`);
+    throw new RangeError(`${label}의 가중치는 0 이상의 유한한 수여야 해요(받은 값: ${String(value)}).`);
   }
   return value;
 }
 
 /** 가중치를 합 1로 정규화한다. 가장 큰 값으로 먼저 나눠 합이 넘치거나 사라지는 일을 막는다. */
 function normalizeWeights(weights: readonly number[]): readonly number[] {
-  if (weights.length === 0) throw new RangeError("섞을 색이 하나 이상 필요합니다.");
+  if (weights.length === 0) throw new RangeError("섞을 색이 하나 이상 필요해요.");
   const largest = weights.reduce((a, b) => Math.max(a, b), 0);
-  if (!(largest > 0)) throw new RangeError("가중치 합이 0보다 커야 합니다.");
+  if (!(largest > 0)) throw new RangeError("가중치 합이 0보다 커야 해요.");
   const scaled = weights.map((weight) => weight / largest);
   const total = scaled.reduce((sum, weight) => sum + weight, 0);
   return scaled.map((weight) => weight / total);
@@ -700,7 +700,7 @@ export function latentPigmentToRgb(latent: LatentPigment): LatentPigmentRgb {
 /** 잠재 색들의 가중 평균. 가중치는 합 1로 정규화한다. 음수·NaN 가중치와 빈 목록은 거부한다. */
 export function mixLatentPigments(entries: readonly WeightedLatentPigment[]): LatentPigment {
   const list: unknown = entries;
-  if (!Array.isArray(list)) throw new TypeError("entries는 배열이어야 합니다.");
+  if (!Array.isArray(list)) throw new TypeError("entries는 배열이어야 해요.");
   const checked = list.map(readLatentEntry);
   const weights = normalizeWeights(checked.map((entry) => entry.weight));
   const concentrations = [0, 0, 0, 0];
@@ -720,7 +720,7 @@ export function mixLatentPigments(entries: readonly WeightedLatentPigment[]): La
 /** RGB 색들을 잠재 공간에서 섞어 RGB로 돌려준다. 가중치가 0인 색은 풀이하지 않는다. */
 export function mixRgbPigments(entries: readonly WeightedRgbPigment[]): LatentPigmentRgb {
   const list: unknown = entries;
-  if (!Array.isArray(list)) throw new TypeError("entries는 배열이어야 합니다.");
+  if (!Array.isArray(list)) throw new TypeError("entries는 배열이어야 해요.");
   const checked = list.map(readRgbEntry);
   const weights = normalizeWeights(checked.map((entry) => entry.weight));
   const mixed = mixLatentPigments(checked.map(({ rgb }, index) => ({
@@ -740,7 +740,7 @@ export function mixRgbPigmentsChromaPreserving(
   chromaRetention = 0.45,
 ): LatentPigmentRgb {
   const list: unknown = entries;
-  if (!Array.isArray(list)) throw new TypeError("entries는 배열이어야 합니다.");
+  if (!Array.isArray(list)) throw new TypeError("entries는 배열이어야 해요.");
   const checked = list.map(readRgbEntry);
   const weights = normalizeWeights(checked.map((entry) => entry.weight));
   const retention = clamp01(Number.isFinite(chromaRetention) ? chromaRetention : 0.45);

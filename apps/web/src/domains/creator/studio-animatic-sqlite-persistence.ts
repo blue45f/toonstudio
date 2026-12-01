@@ -34,7 +34,7 @@ function unavailable(error: unknown, operation: "읽기" | "저장"): StudioAnim
   return {
     document: null,
     status: "unavailable",
-    error: `SQLite 애니매틱 ${operation}를 완료하지 못했습니다: ${
+    error: `SQLite 애니매틱 ${operation} 작업을 끝내지 못했어요: ${
       error instanceof Error ? error.message : String(error)
     }`,
   };
@@ -65,7 +65,7 @@ export function createStudioAnimaticSqlitePersistence(
           return {
             document: null,
             status: "invalid",
-            error: "다른 작품 범위의 애니매틱 문서입니다.",
+            error: "다른 작품 범위의 애니매틱 문서예요.",
           };
         }
         return { document: imported.document, status: "ok" };

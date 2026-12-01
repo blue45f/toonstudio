@@ -9,7 +9,43 @@
  * 농도 0%는 완전 투명. 인쇄용 2치화는 toBinaryThreshold로 이어진다.
  */
 
+import {
+  renderScreentoneAndOutlineCpu,
+  type ComputeOutlineMode,
+  type ComputeScreentoneDotShape,
+  type ScreentoneAndOutlineResult,
+} from "../render/gpu-next/gpu-stylus-predict-and-screentone";
+
 import type { ScreentoneLayer, ScreentoneToneKind } from "./screentone-layer";
+import {
+  computeScreentoneAngleSeparationDeg,
+  inspectScreentoneMoireRisk,
+  inspectScreentoneStackMoire,
+  measureHalftoneCellCoverageSpread,
+  recommendSafeScreentoneAngle,
+  snapScreentoneToDevicePixels,
+  type ScreentoneDevicePixelSnapInput,
+  type ScreentoneDevicePixelSnapPlan,
+  type ScreentoneMoireInspectionReport,
+  type ScreentoneMoireSeverity,
+  type ScreentoneMoireWarning,
+  type ScreentoneMoireWarningCode,
+} from "./screentone-moire-guard";
+
+export {
+  computeScreentoneAngleSeparationDeg,
+  inspectScreentoneMoireRisk,
+  inspectScreentoneStackMoire,
+  measureHalftoneCellCoverageSpread,
+  recommendSafeScreentoneAngle,
+  snapScreentoneToDevicePixels,
+  type ScreentoneDevicePixelSnapInput,
+  type ScreentoneDevicePixelSnapPlan,
+  type ScreentoneMoireInspectionReport,
+  type ScreentoneMoireSeverity,
+  type ScreentoneMoireWarning,
+  type ScreentoneMoireWarningCode,
+};
 
 /**
  * renderScreentone이 요구하는 최소 2D 컨텍스트.
@@ -24,6 +60,17 @@ export type ScreentoneRenderContext = {
 export type RenderScreentoneOptions = {
   /** 잉크 색상 [r,g,b] 0..255 — 기본 검정. */
   ink?: readonly [number, number, number];
+  /** 디스플레이 배율(DPR, 예: 1.2 / 1.5). 미지정 시 1. */
+  dpr?: number;
+  /** 뷰포트 줌 배율. 미지정 시 1. */
+  zoomScale?: number;
+  /**
+   * 분수 DPR(120%·150% 등)에서 하프톤 도트 계단 모와레를 막는 디바이스 픽셀 정수 스냅 여부.
+   * 기본값 true(명시적으로 false를 넘길 때만 비정수 주기를 그대로 사용한다).
+   */
+  snapToDevicePixels?: boolean;
+  /** CSS 논리 좌표계 원점 오프셋(px). */
+  originOffsetPx?: readonly [number, number];
 };
 
 /** 선 수(lines) → 망점 셀 한 변(px). lines=10→30px, lines=60→5px. */
@@ -162,7 +209,7 @@ export function renderScreentone(
   const h = Math.floor(height);
   if (!(w > 0) || !(h > 0)) return;
   if (mask != null && mask.length !== w * h) {
-    throw new RangeError("마스크 크기가 캔버스와 다릅니다.");
+    throw new RangeError("마스크 크기가 캔버스와 달라요.");
   }
 
   const ink = options?.ink ?? [0, 0, 0];
@@ -170,7 +217,28 @@ export function renderScreentone(
   const ig = Math.min(255, Math.max(0, Math.round(ink[1] ?? 0)));
   const ib = Math.min(255, Math.max(0, Math.round(ink[2] ?? 0)));
 
-  const cell = screentoneCellSize(params.lines);
+  const snapPlan = snapScreentoneToDevicePixels({
+    lines: params.lines,
+    dpr: options?.dpr,
+    zoomScale: options?.zoomScale,
+    originCssPx: options?.originOffsetPx,
+    cellBasePx: SCREENTONE_CELL_BASE_PX,
+    kind: params.kind,
+  });
+  const useDeviceSnap = options?.snapToDevicePixels !== false;
+  const hasScaleOverride =
+    (options?.dpr !== undefined && Math.abs(snapPlan.dpr - 1) > 1e-4)
+    || (options?.zoomScale !== undefined && Math.abs(snapPlan.zoomScale - 1) > 1e-4);
+  const cell = hasScaleOverride
+    ? (useDeviceSnap ? snapPlan.snappedDeviceCellPx : Math.max(2, snapPlan.rawDeviceCellPx))
+    : screentoneCellSize(params.lines);
+  const originX = useDeviceSnap
+    ? snapPlan.snappedOriginDevicePx[0]
+    : (options?.originOffsetPx?.[0] ?? 0) * snapPlan.effectiveScale;
+  const originY = useDeviceSnap
+    ? snapPlan.snappedOriginDevicePx[1]
+    : (options?.originOffsetPx?.[1] ?? 0) * snapPlan.effectiveScale;
+
   const rad = (params.angle * Math.PI) / 180;
   const cos = Math.cos(rad);
   const sin = Math.sin(rad);
@@ -180,10 +248,11 @@ export function renderScreentone(
   const data = img.data;
   const isInverted = params.invert === true;
   for (let y = 0; y < h; y++) {
+    const sy = y + originY;
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
       const d = screentoneDensityAt(params, x, y, w, h);
-      let cov = patternCoverage(params.kind, x, y, cell, cos, sin, d, seed);
+      let cov = patternCoverage(params.kind, x + originX, sy, cell, cos, sin, d, seed);
       if (isInverted && d > 0) {
         cov = 1 - cov;
       }
@@ -233,10 +302,10 @@ export function toBinaryThreshold(
   const w = Math.floor(source.width);
   const h = Math.floor(source.height);
   if (!(w > 0) || !(h > 0)) {
-    throw new RangeError("2치화 원본 크기가 올바르지 않습니다.");
+    throw new RangeError("2치화 원본 크기가 올바르지 않아요.");
   }
   if (source.data.length < w * h * 4) {
-    throw new RangeError("2치화 원본 데이터 길이가 부족합니다.");
+    throw new RangeError("2치화 원본 데이터 길이가 부족해요.");
   }
   const t =
     typeof threshold === "number" && Number.isFinite(threshold)
@@ -252,4 +321,48 @@ export function toBinaryThreshold(
     bitmap[i] = darkness * 255 >= t ? 1 : 0;
   }
   return { bitmap, width: w, height: h };
+}
+
+export interface ScreentoneComputeOutlineOptions {
+  readonly dotShape?: ComputeScreentoneDotShape;
+  readonly outlineMode?: ComputeOutlineMode;
+  readonly outlineWidthPx?: number;
+  readonly inkRgba?: readonly [number, number, number, number];
+  readonly outlineRgba?: readonly [number, number, number, number];
+  readonly useSourceLuma?: boolean;
+  readonly dpi?: number;
+}
+
+function mapLayerKindToComputeDotShape(kind: ScreentoneToneKind): ComputeScreentoneDotShape {
+  if (kind === "line") return "line";
+  if (kind === "cross") return "cross";
+  return "circle";
+}
+
+/**
+ * 차세대 WebGPU Compute 호환 비파괴 스크린톤·외곽선(Sobel/JFA) 경로로 RGBA 버퍼를 합성한다.
+ * 기존 `ScreentoneLayer` 파라미터를 `gpu-next` Compute/CPU 동등 엔진에 연결한다.
+ */
+export function renderScreentoneWithOutlineFallback(
+  srcRgba8: Uint8ClampedArray | Uint8Array,
+  width: number,
+  height: number,
+  params: ScreentoneLayer,
+  options: ScreentoneComputeOutlineOptions = {},
+): ScreentoneAndOutlineResult {
+  return renderScreentoneAndOutlineCpu(srcRgba8, {
+    width,
+    height,
+    dotShape: options.dotShape ?? mapLayerKindToComputeDotShape(params.kind),
+    lpi: params.lines,
+    dpi: options.dpi ?? SCREENTONE_CELL_BASE_PX,
+    angleDeg: params.angle,
+    density: clamp01(params.density / 100),
+    invertTone: params.invert === true,
+    useSourceLuma: options.useSourceLuma === true,
+    inkRgba: options.inkRgba,
+    outlineMode: options.outlineMode ?? "none",
+    outlineWidthPx: options.outlineWidthPx ?? 2,
+    outlineRgba: options.outlineRgba,
+  });
 }

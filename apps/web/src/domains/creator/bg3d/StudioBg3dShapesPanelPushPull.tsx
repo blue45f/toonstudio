@@ -92,7 +92,7 @@ export function StudioBg3dPushPullSection({
             면 밀기·당기기
           </h4>
           <p className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">
-            선택한 면만 수치만큼 이동하고 반대 면은 그 자리에 고정합니다.
+            선택한 면만 수치만큼 이동하고 반대 면은 그 자리에 고정해요.
           </p>
         </div>
         <span className="shrink-0 rounded-full border border-accent/25 bg-accent-soft px-2 py-0.5 text-[0.6rem] font-bold text-accent">
@@ -185,14 +185,14 @@ export function StudioBg3dPushPullSection({
           >
             {pushPullFeedback
               ?? (snapSettings.enabled
-                ? "입력한 길이를 그대로 적용합니다(눈금 스냅 제외) · 음수는 안쪽으로 당깁니다."
-                : "음수는 안쪽으로 당기며 최소 두께는 0.01m입니다.")}
+                ? "입력한 길이를 그대로 적용해요(눈금 스냅 제외) · 음수는 안쪽으로 당겨요."
+                : "음수는 안쪽으로 당기며 최소 두께는 0.01m예요.")}
           </p>
         </>
       ) : (
         <p className="mt-2 rounded-lg border border-line bg-panel px-2.5 py-2 text-[0.65rem] leading-relaxed text-fg-3">
-          곡면·테이퍼 도형은 형태를 속이지 않도록 비활성화했습니다.
-          현재 상자 전 방향과 기둥·파이프의 높이 면을 지원합니다.
+          곡면·테이퍼 도형은 형태를 속이지 않도록 비활성화했어요.
+          현재 상자 전 방향과 기둥·파이프의 높이 면을 지원해요.
         </p>
       )}
     </section>

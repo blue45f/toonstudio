@@ -56,7 +56,7 @@ test("major tool menus use roomy movable desktop windows", async ({ page }, test
   await openStudio(page);
 
   const cases = [
-    { trigger: "템플릿·에셋", id: "asset-group", label: "에셋", minWidth: 500, minHeight: 600 },
+    { trigger: "템플릿·소재", id: "asset-group", label: "소재", minWidth: 500, minHeight: 600 },
     { trigger: "3D 스튜디오", id: "bg-group", label: "장면", minWidth: 460, minHeight: 580 },
     { trigger: "스타일", id: "style-group", label: "스타일", minWidth: 400, minHeight: 540 },
     { trigger: "AI", id: "ai-group", label: "AI 도우미", minWidth: 520, minHeight: 600 },

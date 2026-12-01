@@ -33,6 +33,7 @@ import {
   type StudioCreatorPackInstallResult,
   type StudioCreatorPackInstallState,
 } from "./studio-creator-pack-runtime";
+import { inspectLocalRenderCacheReadiness } from "./local-render-cache";
 import { filterStudioMarketplacePackages } from "./studio-marketplace-packages";
 
 import { cx } from "@/shared/lib/cx";
@@ -50,7 +51,7 @@ const KIND_OPTIONS: readonly {
   { id: "palette", label: "팔레트", icon: Palette },
   { id: "template", label: "템플릿", icon: LayoutTemplate },
   { id: "3d-preset", label: "3D 프리셋", icon: Box },
-  { id: "3d-asset", label: "3D 에셋", icon: Box },
+  { id: "3d-asset", label: "3D 소재", icon: Box },
 ];
 
 const KIND_LABEL: Record<StudioCreatorPackKind, string> = {
@@ -59,7 +60,7 @@ const KIND_LABEL: Record<StudioCreatorPackKind, string> = {
   palette: "팔레트",
   template: "템플릿",
   "3d-preset": "3D 프리셋",
-  "3d-asset": "3D 에셋",
+  "3d-asset": "3D 소재",
 };
 
 function PackCard({
@@ -93,7 +94,7 @@ function PackCard({
         onStatus({
           status: "storage-error",
           installedCount: 0,
-          message: r3c07StatusText("studio.panelStatus.r3c07.creatorPack.statusReadFailed", { name: pack.metadata.name, source: usesSqlCatalog ? "로컬 SQL 카탈로그" : "기기 저장소", detail: error instanceof Error ? error.message : String(error) }, "{name} · {source} 상태를 읽지 못했습니다: {detail}"),
+          message: r3c07StatusText("studio.panelStatus.r3c07.creatorPack.statusReadFailed", { name: pack.metadata.name, source: usesSqlCatalog ? "로컬 SQL 카탈로그" : "기기 저장소", detail: error instanceof Error ? error.message : String(error) }, "{name} · {source} 상태를 읽지 못했어요: {detail}"),
         });
       })
       .finally(() => {
@@ -219,6 +220,7 @@ export function StudioCreatorPackMarketplacePanel({
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StudioCreatorPackInstallResult | null>(null);
   const [refreshToken, setRefreshToken] = useState(0);
+  const localInfra = open ? inspectLocalRenderCacheReadiness() : null;
   const visible = filterStudioMarketplacePackages(
     STUDIO_CREATOR_PACK_CATALOG.map((pack) => pack.metadata),
     {
@@ -270,9 +272,24 @@ export function StudioCreatorPackMarketplacePanel({
             <div className="flex items-start gap-2 rounded-lg border border-good/25 bg-good/5 p-2.5">
               <ShieldCheck size={15} className="mt-0.5 shrink-0 text-good" aria-hidden />
               <p className="text-[0.6rem] leading-relaxed text-fg-2">
-                작은 JSON은 기존 Studio 라이브러리에 실제 설치합니다. 템플릿·3D는 검증된 내장 ID와 성능 예산만 참조하며 결제·가짜 클라우드 설치는 제공하지 않습니다.
+                작은 JSON은 기존 Studio 라이브러리에 실제 설치돼요. 템플릿과 3D는 검증된 내장 ID와 성능 예산만 참조하고, 결제나 가짜 클라우드 설치는 하지 않아요.
               </p>
             </div>
+            {localInfra ? (
+              <div
+                data-studio-local-render-cache-status="ready"
+                className="mt-2 rounded-lg border border-line bg-card px-2.5 py-2 text-[0.58rem] leading-relaxed text-fg-2 [word-break:keep-all]"
+              >
+                <p className="font-semibold text-fg">
+                  로컬 실행 인프라 준비 완료 (클라우드 렌더 ₩{localInfra.zeroCloudCostKrw})
+                </p>
+                <p className="mt-0.5 tabular-nums text-fg-3">
+                  워커 풀 {localInfra.autoWorkerCount}스레드 · 예산 {localInfra.renderMemoryBudgetMb}MiB · 캐시 RAM{" "}
+                  {localInfra.l1CacheBudgetMb}MiB → OPFS {localInfra.l2CacheBudgetMb}MiB → R2 해시 · dHash 경고 ≤{" "}
+                  {localInfra.dHashWarningThreshold} · 펀딩 BEP 오차 {localInfra.sampleReconciliationErrorKrw}원
+                </p>
+              </div>
+            ) : null}
             <div className="relative mt-2">
               <Search size={13} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" aria-hidden />
               <input
@@ -335,7 +352,7 @@ export function StudioCreatorPackMarketplacePanel({
             </div>
             {visible.length === 0 ? (
               <p role="status" className="mt-2 rounded-lg border border-dashed border-line px-3 py-5 text-center text-xs text-fg-3">
-                {r3c07StatusText("studio.panelStatus.r3c07.creatorPack.packsEmpty", "조건에 맞는 Creator Pack이 없습니다.")}
+                {r3c07StatusText("studio.panelStatus.r3c07.creatorPack.packsEmpty", "조건에 맞는 Creator Pack이 없어요.")}
               </p>
             ) : null}
             {status ? (

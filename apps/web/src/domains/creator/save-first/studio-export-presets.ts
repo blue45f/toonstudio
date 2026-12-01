@@ -109,7 +109,7 @@ export function validateStudioExport(
       code: "empty",
       severity: "error",
       fileName: null,
-      message: "내보낼 페이지가 없습니다.",
+      message: "내보낼 페이지가 없어요.",
     });
   }
 
@@ -121,7 +121,7 @@ export function validateStudioExport(
         code: "format",
         severity: "error",
         fileName: file.name,
-        message: `${file.name}: ${file.format.toUpperCase()} 형식은 이 프리셋에서 허용되지 않습니다.`,
+        message: `${file.name}: ${file.format.toUpperCase()} 형식은 이 프리셋에서 허용되지 않아요.`,
       });
     }
     if (preset.exactWidth !== undefined && file.width !== preset.exactWidth) {
@@ -129,14 +129,14 @@ export function validateStudioExport(
         code: "width",
         severity: "error",
         fileName: file.name,
-        message: `${file.name}: 가로 ${preset.exactWidth}px로 변환해야 합니다.`,
+        message: `${file.name}: 가로 ${preset.exactWidth}px로 변환해야 해요.`,
       });
     } else if (preset.maxWidth !== undefined && file.width > preset.maxWidth) {
       issues.push({
         code: "width",
         severity: "error",
         fileName: file.name,
-        message: `${file.name}: 가로 크기가 최대 ${preset.maxWidth}px를 초과합니다.`,
+        message: `${file.name}: 가로 크기가 최대 ${preset.maxWidth}px를 초과해요.`,
       });
     }
     if (preset.maxHeight !== undefined && file.height > preset.maxHeight) {
@@ -152,7 +152,7 @@ export function validateStudioExport(
         code: "file-size",
         severity: "error",
         fileName: file.name,
-        message: `${file.name}: 파일 용량 제한을 초과합니다.`,
+        message: `${file.name}: 파일 용량 제한을 초과해요.`,
       });
     }
   }
@@ -161,7 +161,7 @@ export function validateStudioExport(
       code: "total-size",
       severity: "error",
       fileName: null,
-      message: "전체 에피소드 파일 용량 제한을 초과합니다.",
+      message: "전체 에피소드 파일 용량 제한을 초과해요.",
     });
   }
 

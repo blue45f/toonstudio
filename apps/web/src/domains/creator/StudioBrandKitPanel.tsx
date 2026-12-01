@@ -299,7 +299,7 @@ export function StudioBrandKitPanel({
       } catch (cause) {
         if (!active || !mountedRef.current || generation !== loadGenerationRef.current) return;
         setStorageState("unavailable");
-        setError(panelStatusText("studio.panelStatus.brandKit.openFailed", {"detail": cause instanceof Error ? cause.message : String(cause)}, "브랜드 킷을 불러오지 못했습니다. 저장 공간을 확인한 뒤 패널을 다시 열어 주세요.\n\n[details] {detail}"));
+        setError(panelStatusText("studio.panelStatus.brandKit.openFailed", {"detail": cause instanceof Error ? cause.message : String(cause)}, "브랜드 킷을 불러오지 못했어요. 저장 공간을 확인한 뒤 패널을 다시 열어 주세요.\n\n[details] {detail}"));
       }
     };
 
@@ -323,7 +323,7 @@ export function StudioBrandKitPanel({
       } catch (cause) {
         if (!active || !mountedRef.current || generation !== paletteLoadGenerationRef.current) return;
         setPalettes([]);
-        setError(panelStatusText("studio.panelStatus.brandKit.paletteLoadFailed", {"detail": cause instanceof Error ? cause.message : String(cause)}, "연결할 팔레트를 불러오지 못했습니다. 저장 공간을 확인하고 다시 열어 주세요.\n\n[details] {detail}"));
+        setError(panelStatusText("studio.panelStatus.brandKit.paletteLoadFailed", {"detail": cause instanceof Error ? cause.message : String(cause)}, "연결할 팔레트를 불러오지 못했어요. 저장 공간을 확인하고 다시 열어 주세요.\n\n[details] {detail}"));
       }
     };
     void hydratePalettes();
@@ -364,7 +364,7 @@ export function StudioBrandKitPanel({
         replaceKits(memoryUpdate(kitsRef.current));
         return "memory";
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : panelStatusText("studio.panelStatus.brandKit.mutationFailed", "브랜드 킷 변경을 적용하지 못했습니다."));
+        setError(cause instanceof Error ? cause.message : panelStatusText("studio.panelStatus.brandKit.mutationFailed", "브랜드 킷 변경을 적용하지 못했어요."));
         return "rejected";
       } finally {
         mutationBusyRef.current = false;
@@ -392,12 +392,12 @@ export function StudioBrandKitPanel({
       } catch (validationError) {
         setError(validationError instanceof Error
           ? validationError.message
-          : panelStatusText("studio.panelStatus.brandKit.mutationFailed", "브랜드 킷 변경을 적용하지 못했습니다."));
+          : panelStatusText("studio.panelStatus.brandKit.mutationFailed", "브랜드 킷 변경을 적용하지 못했어요."));
         return "rejected";
       }
       memoryModeRef.current = true;
       setStorageState("memory");
-      setError(panelStatusText("studio.panelStatus.brandKit.saveFailedMemoryOnly", {"detail": cause instanceof Error ? cause.message : String(cause)}, "변경을 저장하지 못해 현재 탭에만 유지합니다. 새로고침하면 사라집니다. 패널을 닫지 말고 저장 공간을 확보한 뒤 다시 시도해 주세요.\n\n[details] {detail}"));
+      setError(panelStatusText("studio.panelStatus.brandKit.saveFailedMemoryOnly", {"detail": cause instanceof Error ? cause.message : String(cause)}, "변경을 저장하지 못해 현재 탭에만 유지해요. 새로고침하면 사라져요. 패널을 닫지 말고 저장 공간을 확보한 뒤 다시 시도해 주세요.\n\n[details] {detail}"));
       return "memory";
     } finally {
       if (mountedRef.current && generation === mutationGenerationRef.current) {
@@ -476,7 +476,7 @@ export function StudioBrandKitPanel({
       if (!mountedRef.current || outcome === "rejected") return;
       setDoneMsg(outcome === "durable"
         ? creatorStorageText("“{name}” 브랜드 킷을 만들었어요.", "Created brand kit “{name}”.", { name: kit.name })
-        : creatorStorageText("“{name}” 브랜드 킷은 현재 탭에만 유지됩니다. 새로고침하면 사라집니다.", "Brand kit “{name}” remains in this tab only and will be lost on refresh.", { name: kit.name }));
+        : creatorStorageText("“{name}” 브랜드 킷은 현재 탭에만 유지돼요. 새로고침하면 사라져요.", "Brand kit “{name}” remains in this tab only and will be lost on refresh.", { name: kit.name }));
       setDraftName("");
       setDraftPaletteId("");
       setDraftHeadingFont(DEFAULT_BRAND_KIT_FONT);
@@ -497,7 +497,7 @@ export function StudioBrandKitPanel({
       data-studio-brand-kit-authority={storageState}
       aria-busy={mutationBusy || storageState === "loading"}
     >
-      <p className="mb-1.5 text-[0.66rem] font-medium text-fg-3">내 브랜드 킷 — 팔레트·글꼴·로고 묶음</p>
+      <p className="mb-1.5 text-[0.66rem] font-medium text-fg-3">내 브랜드 킷: 팔레트, 글꼴, 로고 묶음</p>
 
       <p className="mb-1.5 text-[0.6rem] font-semibold text-fg-3" aria-live="polite">
         {storageState === "loading"

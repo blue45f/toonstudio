@@ -99,21 +99,21 @@ interface InstalledBindings {
 
 function stageMessage(stage: Stage): string {
   const messages: Readonly<Record<Stage, string>> = {
-    source: "편집 중 원본 또는 선택이 바뀌어 결과를 적용하지 않았습니다.",
-    export: "확정한 면 편집을 내보내지 못했습니다. 메시 상태를 확인해 주세요.",
-    material: "원본의 색·기본 재질을 보존하지 못해 교체하지 않았습니다.",
-    authoring: "정확한 원본 면 편집 데이터를 보존하지 못해 교체하지 않았습니다.",
-    storage: "편집 모델의 Worker 검증 또는 저장에 실패했습니다. 다시 시도해 주세요.",
-    admission: "편집 모델을 현재 품질·렌더 예산으로 준비하지 못했습니다.",
-    commit: "장면 반영 중 오류가 발생했습니다. 현재 장면을 확인한 뒤 다시 시도하세요.",
+    source: "편집 중 원본 또는 선택이 바뀌어 결과를 적용하지 않았어요.",
+    export: "확정한 면 편집을 내보내지 못했어요. 메시 상태를 확인해 주세요.",
+    material: "원본의 색·기본 재질을 보존하지 못해 교체하지 않았어요.",
+    authoring: "정확한 원본 면 편집 데이터를 보존하지 못해 교체하지 않았어요.",
+    storage: "편집 모델의 Worker 검증 또는 저장에 실패했어요. 다시 시도해 주세요.",
+    admission: "편집 모델을 현재 품질·렌더 예산으로 준비하지 못했어요.",
+    commit: "장면 반영 중 오류가 발생했어요. 현재 장면을 확인한 뒤 다시 시도하세요.",
   };
   return messages[stage];
 }
 
 function abortError(signal: AbortSignal): FaceEditApplyError {
   return new FaceEditApplyError("aborted", signal.reason instanceof Error && signal.reason.name === "TimeoutError"
-    ? "면 편집 적용이 제한 시간을 초과했습니다. 원본을 확인한 뒤 다시 시도하세요."
-    : "면 편집 적용을 취소했습니다.");
+    ? "면 편집 적용이 제한 시간을 초과했어요. 원본을 확인한 뒤 다시 시도하세요."
+    : "면 편집 적용을 취소했어요.");
 }
 
 async function digest(bytes: Uint8Array<ArrayBuffer>): Promise<`sha256:${string}`> {
@@ -213,7 +213,7 @@ export async function applyStudioBg3dFaceEditOperation(
       const current = assertSource();
       const policy = deriveStudioBg3dSessionGlbValidationPolicy(current.runtime.document, host.deviceQuality);
       if (policyKey !== null && JSON.stringify(policy) !== policyKey) {
-        throw new FaceEditApplyError("stale-source", "현재 품질·예산이 바뀌었습니다. 최신 설정에서 다시 적용하세요.");
+        throw new FaceEditApplyError("stale-source", "현재 품질·예산이 바뀌었어요. 최신 설정에서 다시 적용하세요.");
       }
       return { current, policy };
     };
@@ -246,12 +246,12 @@ export async function applyStudioBg3dFaceEditOperation(
         assertCurrent();
         if (!source || source.id !== expected.id || source.contentHash !== expected.contentHash
           || source.byteSize !== expected.byteSize || source.mime !== expected.mime || !isSourceHash(source.contentHash)) {
-          throw new FaceEditApplyError("stale-source", "파생본을 저장할 실제 모델 원본을 다시 확인하지 못했습니다.");
+          throw new FaceEditApplyError("stale-source", "파생본을 저장할 실제 모델 원본을 다시 확인하지 못했어요.");
         }
         const provenance = await resolveStudioBg3dModelExportProvenance(source, { signal: combined.signal, assertCurrent });
         if (fingerprintStudioBg3dModelSourceRestriction(provenance.sourceRestriction)
           !== fingerprintStudioBg3dModelSourceRestriction(readStudioBg3dEffectiveModelSourceRestriction(expected))) {
-          throw new FaceEditApplyError("stale-source", "편집 원본의 파일 제한이 바뀌어 파생본을 저장하지 않았습니다.");
+          throw new FaceEditApplyError("stale-source", "편집 원본의 파일 제한이 바뀌어 파생본을 저장하지 않았어요.");
         }
         await assertStudioBg3dModelExportReceiptCurrent(provenance);
         assertCurrent();
@@ -267,7 +267,7 @@ export async function applyStudioBg3dFaceEditOperation(
         maximumCumulativeBytes: policy.budgets[policy.profile].complexity.maxModelBytes, signal: combined.signal });
       const record = disposition.records[0];
       if (disposition.records.length !== 1 || !record || record.contentHash !== hash || record.byteSize !== exported.bytes.byteLength) {
-        throw new FaceEditApplyError("apply-failed", "저장된 편집 모델의 해시·크기가 내보낸 결과와 다릅니다.");
+        throw new FaceEditApplyError("apply-failed", "저장된 편집 모델의 해시·크기가 내보낸 결과와 달라요.");
       }
       const saved = assertCurrent();
       const attachment = host.attachmentByStorageModelIdRef.current.get(record.id) ?? library.createStudioBg3dModelAttachment(record);
@@ -284,7 +284,7 @@ export async function applyStudioBg3dFaceEditOperation(
         onCacheEntryCreated: (id, value) => { ownedStorageId = id; ownedEntry = value; },
       });
       if (entry.runtimeVariant !== studioBg3dModelRuntimeVariant(materialBackend) || entry.record.id !== record.id) {
-        throw new FaceEditApplyError("stale-source", "편집 모델의 재질 backend와 저장 원본이 현재 작업과 다릅니다.");
+        throw new FaceEditApplyError("stale-source", "편집 모델의 재질 backend와 저장 원본이 현재 작업과 달라요.");
       }
       await rereadCurrent();
       const persisted = await library.getStoredBg3dModelV12(record.id, { signal: combined.signal });
@@ -293,7 +293,7 @@ export async function applyStudioBg3dFaceEditOperation(
         || persisted.mime !== record.mime || JSON.stringify(persisted.rights) !== JSON.stringify(record.rights)
         || fingerprintStudioBg3dModelSourceRestriction(readStudioBg3dEffectiveModelSourceRestriction(persisted))
           !== fingerprintStudioBg3dModelSourceRestriction(readStudioBg3dEffectiveModelSourceRestriction(record))) {
-        throw new FaceEditApplyError("apply-failed", "적용 직전 편집 모델의 저장 상태를 다시 확인하지 못했습니다.");
+        throw new FaceEditApplyError("apply-failed", "적용 직전 편집 모델의 저장 상태를 다시 확인하지 못했어요.");
       }
       const read = await acquireStudioBg3dModelReadLeaseV12([
         ...(operation.sourceRecordIdentity ? [operation.sourceRecordIdentity] : []),
@@ -320,23 +320,23 @@ export async function applyStudioBg3dFaceEditOperation(
     }, (asset) => {
       stage = "commit";
       if (!heldReadLease?.isCurrent()) {
-        throw new FaceEditApplyError("stale-source", "원본과 새 모델의 읽기 잠금이 끝나 이전 결과를 적용하지 않았습니다.");
+        throw new FaceEditApplyError("stale-source", "원본과 새 모델의 읽기 잠금이 끝나 이전 결과를 적용하지 않았어요.");
       }
       const latest = assertSource();
       if (JSON.stringify(deriveStudioBg3dSessionGlbValidationPolicy(latest.runtime.document, host.deviceQuality)) !== asset.policyKey) {
-        throw new FaceEditApplyError("stale-source", "현재 품질·예산이 바뀌어 이전 결과를 적용하지 않았습니다.");
+        throw new FaceEditApplyError("stale-source", "현재 품질·예산이 바뀌어 이전 결과를 적용하지 않았어요.");
       }
       const cache = host.modelRootCacheRef.current;
       const attachments = host.attachmentByStorageModelIdRef.current;
       const storageIds = host.storageModelIdByAttachmentIdRef.current;
       const cacheKey = studioBg3dModelCacheKey(asset.record.id, materialBackend);
       const existing = cache.get(cacheKey);
-      if (existing && existing !== asset.entry) throw new FaceEditApplyError("stale-source", "다른 작업이 모델 캐시를 갱신해 이전 결과를 적용하지 않았습니다.");
-      if (existing && readStudioBg3dModelCacheEntry(cache, asset.record.id, materialBackend) !== existing) throw new FaceEditApplyError("stale-source", "현재 재질 backend의 모델 캐시를 확인하지 못했습니다.");
+      if (existing && existing !== asset.entry) throw new FaceEditApplyError("stale-source", "다른 작업이 모델 캐시를 갱신해 이전 결과를 적용하지 않았어요.");
+      if (existing && readStudioBg3dModelCacheEntry(cache, asset.record.id, materialBackend) !== existing) throw new FaceEditApplyError("stale-source", "현재 재질 backend의 모델 캐시를 확인하지 못했어요.");
       const nextAttachments = new Map(attachments);
       const nextStorageIds = new Map(storageIds);
       if (!bindModelAttachment({ attachmentByStorageModelId: nextAttachments, storageModelIdByAttachmentId: nextStorageIds }, asset.record, asset.attachment)) {
-        throw new FaceEditApplyError("apply-failed", "편집 모델의 정본 연결을 설치하지 못했습니다.");
+        throw new FaceEditApplyError("apply-failed", "편집 모델의 정본 연결을 설치하지 못했어요.");
       }
       installed = { cache, attachments, storageIds, asset, addedCache: !cache.has(cacheKey),
         addedAttachment: !attachments.has(asset.record.id), addedStorageId: !storageIds.has(asset.attachment.id) };
@@ -357,12 +357,12 @@ export async function applyStudioBg3dFaceEditOperation(
       committed = true;
     }, { authoritativePersistence: true });
     await releaseReadLease();
-    if (mutation.status === "stale") throw new FaceEditApplyError("stale-source", "편집기 세션이 바뀌어 이전 결과를 적용하지 않았습니다.");
+    if (mutation.status === "stale") throw new FaceEditApplyError("stale-source", "편집기 세션이 바뀌어 이전 결과를 적용하지 않았어요.");
     if (!committed) throw new FaceEditApplyError("apply-failed", stageMessage("commit"));
     try { await host.onAssetCommitted?.(mutation.value.record); }
     catch {
       return { ok: true, nodeId: operation.sourceNodeId, storageModelId: mutation.value.record.id,
-        notificationWarning: true, messageKo: "원본은 반영했지만 모델 목록을 갱신하지 못했습니다. 보관함을 다시 열어 확인하세요." };
+        notificationWarning: true, messageKo: "원본은 반영했지만 모델 목록을 갱신하지 못했어요. 보관함을 다시 열어 확인하세요." };
     }
     return { ok: true, nodeId: operation.sourceNodeId, storageModelId: mutation.value.record.id };
   } catch (error) {
@@ -374,11 +374,11 @@ export async function applyStudioBg3dFaceEditOperation(
     const cleaned = await cleanup();
     const cancelled = signal.aborted || (cause instanceof Error && cause.name === "AbortError");
     const code = cause instanceof FaceEditApplyError ? cause.code : cancelled ? "aborted" : "apply-failed";
-    let messageKo = cause instanceof FaceEditApplyError ? cause.message : cancelled ? "면 편집 적용을 취소했습니다." : stageMessage(stage);
+    let messageKo = cause instanceof FaceEditApplyError ? cause.message : cancelled ? "면 편집 적용을 취소했어요." : stageMessage(stage);
     if (cleaned.status === "retained" && (cleaned.storageIds.length > 0 || !cleaned.resourceFailure)) {
-      messageKo += " 다른 세션·저장 작업이 참조할 수 있어 새 파생본은 삭제하지 않고 보관함에 남겼습니다.";
+      messageKo += " 다른 세션·저장 작업이 참조할 수 있어 새 파생본은 삭제하지 않고 보관함에 남겼어요.";
     }
-    if (cleaned.resourceFailure) messageKo += " 임시 렌더 자원 정리를 확인하지 못했습니다. 다시 시도하기 전에 편집기를 확인해 주세요.";
+    if (cleaned.resourceFailure) messageKo += " 임시 렌더 자원 정리를 확인하지 못했어요. 다시 시도하기 전에 편집기를 확인해 주세요.";
     return { ok: false, code, stage, messageKo, cleanup: cleaned.status, retainedStorageIds: cleaned.storageIds };
   } finally {
     await releaseReadLease();

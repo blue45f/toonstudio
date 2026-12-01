@@ -97,7 +97,7 @@ function ReviewEditor({
       return;
     }
     if (approvalRequired && status === "resolved" && !canApprove) {
-      setError("승인 필수 검수는 승인 권한이 있는 구성원만 해결할 수 있습니다.");
+      setError("승인 필수 검수는 승인 권한이 있는 구성원만 해결할 수 있어요.");
       return;
     }
     onCommit((current) => ({
@@ -115,14 +115,14 @@ function ReviewEditor({
             approvalRequired,
           }
         : candidate),
-    }), `“${nextTitle}” 검수 항목을 저장했습니다.`);
+    }), `“${nextTitle}” 검수 항목을 저장했어요.`);
     setError(null);
   };
 
   const toggleResolved = () => {
     const resolving = issue.status === "open";
     if (resolving && issue.approvalRequired && !canApprove) {
-      setError("승인 필수 검수는 승인 권한이 있는 구성원만 해결할 수 있습니다.");
+      setError("승인 필수 검수는 승인 권한이 있는 구성원만 해결할 수 있어요.");
       return;
     }
     onCommit((current) => ({
@@ -130,14 +130,14 @@ function ReviewEditor({
       reviews: current.reviews.map((candidate) => candidate.id === issue.id
         ? { ...candidate, status: resolving ? "resolved" : "open" }
         : candidate),
-    }), resolving ? "검수 항목을 해결했습니다." : "검수 항목을 다시 열었습니다.");
+    }), resolving ? "검수 항목을 해결했어요." : "검수 항목을 다시 열었어요.");
   };
 
   const remove = () => {
     onCommit((current) => ({
       ...current,
       reviews: current.reviews.filter((candidate) => candidate.id !== issue.id),
-    }), `“${issue.title}” 검수 항목을 삭제했습니다.`);
+    }), `“${issue.title}” 검수 항목을 삭제했어요.`);
   };
 
   return (
@@ -155,13 +155,13 @@ function ReviewEditor({
             <span className={cn(
               "rounded-full border px-2 py-0.5 text-[0.6875rem] font-bold",
               issue.status === "resolved"
-                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                ? "border-good/30 bg-good/10 text-good"
                 : "border-accent/30 bg-accent-soft text-accent",
             )}>
               {issue.status === "resolved" ? "해결" : "열림"}
             </span>
             {issue.approvalRequired ? (
-              <span className="rounded-full border border-violet-500/30 bg-violet-500/10 px-2 py-0.5 text-[0.6875rem] font-bold text-violet-700 dark:text-violet-300">
+              <span className="rounded-full border border-cool/30 bg-cool/10 px-2 py-0.5 text-[0.6875rem] font-bold text-cool">
                 승인 필수
               </span>
             ) : null}
@@ -275,7 +275,7 @@ function ReviewEditor({
             해결 시 승인 권한 필요
           </label>
           {error ? (
-            <p className="text-xs font-semibold text-red-600 md:col-span-2 xl:col-span-4" role="alert">
+            <p className="text-xs font-semibold text-bad md:col-span-2 xl:col-span-4" role="alert">
               {error}
             </p>
           ) : null}
@@ -285,7 +285,7 @@ function ReviewEditor({
               className={buttonClass({
                 variant: "outline",
                 size: "sm",
-                className: "border-red-500/40 text-red-600 hover:border-red-500 hover:bg-red-500/10",
+                className: "border-bad/40 text-bad hover:border-bad hover:bg-bad/10",
               })}
               onClick={remove}
               disabled={!canEdit}
@@ -318,7 +318,7 @@ export function StudioProductionReviewBoard({
   if (workspace.reviews.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-line p-6 text-center">
-        <p className="text-sm font-bold">{r3c04StatusText("studio.r3c04Status.production.reviewBoard.empty", "검수 항목이 없습니다")}</p>
+        <p className="text-sm font-bold">{r3c04StatusText("studio.r3c04Status.production.reviewBoard.empty", "검수 항목이 없어요")}</p>
         <p className="mx-auto mt-1 max-w-xl text-xs leading-relaxed text-fg-2">
           수정 요청을 추가하고 제작 범위·페이지·승인 필수 여부를 지정하세요.
         </p>

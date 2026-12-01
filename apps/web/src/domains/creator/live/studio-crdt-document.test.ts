@@ -405,7 +405,7 @@ describe("StudioCrdtDocument", () => {
       expect(() => document.addStroke({
         ...stroke(`invalid-${index}`, "page-a"),
         payload: invalid,
-      })).toThrow("페인트 모델과 브러시 합성 모드가 호환되지 않습니다");
+      })).toThrow("페인트 모델과 브러시 합성 모드가 호환되지 않아요");
     }
     document.destroy();
   });
@@ -440,7 +440,7 @@ describe("StudioCrdtDocument", () => {
       expect(() => document.addStroke({
         ...stroke(`forged-material-pressure-v${legacyVersion}`, "page-a"),
         payload: { ...versioned, version: legacyVersion },
-      })).toThrow("재질 필압 모델과 페이로드 버전이 호환되지 않습니다");
+      })).toThrow("재질 필압 모델과 페이로드 버전이 호환되지 않아요");
     }
     expect(() => document.addStroke({
       ...stroke("unknown-material-pressure-v3", "page-a"),
@@ -451,7 +451,7 @@ describe("StudioCrdtDocument", () => {
           materialMinimumDiameterRatio: 0.72,
         },
       },
-    })).toThrow("재질 필압 모델이 올바르지 않습니다");
+    })).toThrow("재질 필압 모델이 올바르지 않아요");
     expect(() => document.addStroke({
       ...stroke("model-without-minimum", "page-a"),
       payload: {
@@ -460,14 +460,14 @@ describe("StudioCrdtDocument", () => {
           materialPressureModel: STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1,
         },
       },
-    })).toThrow("재질 최소 굵기 스냅샷이 올바르지 않습니다");
+    })).toThrow("재질 최소 굵기 스냅샷이 올바르지 않아요");
     expect(() => document.addStroke({
       ...stroke("minimum-without-model", "page-a"),
       payload: {
         ...versioned,
         extensions: { materialMinimumDiameterRatio: 0.4 },
       },
-    })).toThrow("재질 필압 모델이 올바르지 않습니다");
+    })).toThrow("재질 필압 모델이 올바르지 않아요");
     for (const [id, extensions] of [
       ["minimum-negative", {
         materialPressureModel: STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1,
@@ -488,7 +488,7 @@ describe("StudioCrdtDocument", () => {
           ...versioned,
           extensions,
         },
-      })).toThrow("재질 최소 굵기 스냅샷이 올바르지 않습니다");
+      })).toThrow("재질 최소 굵기 스냅샷이 올바르지 않아요");
     }
     document.destroy();
   });
@@ -512,7 +512,7 @@ describe("StudioCrdtDocument", () => {
       expect(() => document.addStroke({
         ...stroke(`forged-dynamic-minimum-v${legacyVersion}`, "page-a"),
         payload: { ...versioned, version: legacyVersion },
-      })).toThrow("동적 브러시 최소 굵기 스냅샷이 올바르지 않습니다");
+      })).toThrow("동적 브러시 최소 굵기 스냅샷이 올바르지 않아요");
     }
     for (const [id, minimumDiameterRatio] of [
       ["dynamic-minimum-negative", -0.01],
@@ -525,7 +525,7 @@ describe("StudioCrdtDocument", () => {
           ...versioned,
           brushDynamics: { minimumDiameterRatio },
         },
-      })).toThrow("동적 브러시 최소 굵기 스냅샷이 올바르지 않습니다");
+      })).toThrow("동적 브러시 최소 굵기 스냅샷이 올바르지 않아요");
     }
     document.destroy();
   });
@@ -555,7 +555,7 @@ describe("StudioCrdtDocument", () => {
       expect(() => document.addStroke({
         ...stroke(`forged-segmented-causal-v${legacyVersion}`, "page-a"),
         payload: { ...versioned, version: legacyVersion },
-      })).toThrow("분할 연속 브러시 파이프라인과 페이로드 버전이 호환되지 않습니다");
+      })).toThrow("분할 연속 브러시 파이프라인과 페이로드 버전이 호환되지 않아요");
     }
     document.destroy();
   });
@@ -631,7 +631,7 @@ describe("StudioCrdtDocument", () => {
       expect(() => document.addStroke({
         ...stroke(`forged-r8-grain-v${legacyVersion}`, "page-a"),
         payload: { ...versioned, version: legacyVersion },
-      })).toThrow("R8 브러시 그레인과 페이로드 버전이 호환되지 않습니다");
+      })).toThrow("R8 브러시 그레인과 페이로드 버전이 호환되지 않아요");
     }
     expect(() => document.addStroke({
       ...stroke("malformed-r8-grain-v4", "page-a"),
@@ -646,7 +646,7 @@ describe("StudioCrdtDocument", () => {
           },
         },
       },
-    })).toThrow("R8 브러시 그레인 자산 참조가 올바르지 않습니다");
+    })).toThrow("R8 브러시 그레인 자산 참조가 올바르지 않아요");
     for (const invalidSource of [
       { kind: "r8-texture-v2", asset: r8GrainSource().asset },
       "r8-texture-v1",
@@ -659,7 +659,7 @@ describe("StudioCrdtDocument", () => {
             grain: { source: invalidSource },
           },
         },
-      })).toThrow("R8 브러시 그레인 자산 참조가 올바르지 않습니다");
+      })).toThrow("R8 브러시 그레인 자산 참조가 올바르지 않아요");
     }
     let sourceAccessorReads = 0;
     const accessorGrain: Record<string, unknown> = {};
@@ -676,7 +676,7 @@ describe("StudioCrdtDocument", () => {
         ...versioned,
         brushDynamics: { grain: accessorGrain } as StudioCrdtJsonObject,
       },
-    })).toThrow("R8 브러시 그레인 자산 참조가 올바르지 않습니다");
+    })).toThrow("R8 브러시 그레인 자산 참조가 올바르지 않아요");
     expect(sourceAccessorReads).toBe(0);
     document.destroy();
   });
@@ -1148,7 +1148,7 @@ describe("StudioCrdtDocument", () => {
         ...textElement("unsupported-field").payload,
         props: { ...textElement("unsupported-field").payload.props, src: "data:image/png;base64,AA==" },
       },
-    })).toThrow("src 속성은 동기화할 수 없습니다");
+    })).toThrow("src 속성은 동기화할 수 없어요");
     expect(updates).toHaveLength(0);
     expect(document.getSceneElements({ includeDeleted: true })).toEqual([]);
     document.destroy();
@@ -1696,7 +1696,7 @@ describe("StudioCrdtDocument", () => {
     expect(() => document.beginStroke({
       ...stroke("invalid-stroke", "page-a"),
       payload: payload([1, 2, 3, 4], { pressures: [0.5] }),
-    })).toThrow("정렬되지 않았습니다");
+    })).toThrow("정렬되지 않았어요");
 
     document.destroy();
     expect(() => document.getStrokes()).toThrow("이미 닫힌");

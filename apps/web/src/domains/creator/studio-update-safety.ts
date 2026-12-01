@@ -50,12 +50,12 @@ function evaluateSource(evaluate: StudioUpdateSafetyEvaluator): StudioUpdateSafe
     const value = evaluate();
     return value && typeof value === "object"
       ? value
-      : { safe: false, reason: "unsaved-work", message: "작업 상태를 확인하지 못했습니다." };
+      : { safe: false, reason: "unsaved-work", message: "작업 상태를 확인하지 못했어요." };
   } catch {
     return {
       safe: false,
       reason: "unsaved-work",
-      message: "작업 상태를 확인하지 못했습니다. 저장 후 다시 시도해 주세요.",
+      message: "작업 상태를 확인하지 못했어요. 저장한 뒤 다시 시도해 주세요.",
     };
   }
 }
@@ -67,7 +67,7 @@ export function getStudioUpdateSafetySnapshot(): StudioUpdateSafetySnapshot {
     return {
       safe: true,
       reason: null,
-      message: "업데이트를 적용해도 안전합니다.",
+      message: "지금 업데이트해도 안전해요.",
       pendingCount: 0,
       sourceCount: values.length,
     };
@@ -83,8 +83,8 @@ export function getStudioUpdateSafetySnapshot(): StudioUpdateSafetySnapshot {
     reason: reasons.size > 1 ? "multiple" : [...reasons][0] ?? "unsaved-work",
     message: firstMessage
       ?? (pendingCount > 0
-        ? `서버 반영을 기다리는 변경 ${pendingCount.toLocaleString("ko-KR")}개가 있습니다.`
-        : "아직 저장되지 않은 작업이 있습니다. 저장이 끝난 뒤 업데이트해 주세요."),
+        ? `서버 반영을 기다리는 변경 ${pendingCount.toLocaleString("ko-KR")}개가 있어요.`
+        : "아직 저장하지 않은 작업이 있어요. 저장이 끝난 뒤 업데이트해 주세요."),
     pendingCount,
     sourceCount: values.length,
   };

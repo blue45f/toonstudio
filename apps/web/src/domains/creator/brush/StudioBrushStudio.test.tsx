@@ -143,6 +143,17 @@ describe("StudioBrushStudio", () => {
     expect(fullEditor.getAttribute("href")).toBe("/studio/assets/brushes/new");
   });
 
+  it("편집기의 반응 탭에서 새 획의 혼합 모드와 스캐터 설정을 고른다", async () => {
+    const onSettingsChange = vi.fn();
+    render(<StudioBrushStudio {...props({ brushId: "web-scatter-stamp", onSettingsChange })} />);
+    fireEvent.click(screen.getByRole("button", { name: /현재 브러시 편집/ }));
+    fireEvent.click(await screen.findByRole("tab", { name: /반응/ }));
+    fireEvent.change(screen.getByLabelText("새 획의 혼합 모드"), { target: { value: "overlay" } });
+    expect(onSettingsChange).toHaveBeenLastCalledWith(expect.objectContaining({ strokeBlendMode: "overlay" }));
+    fireEvent.change(screen.getByRole("slider", { name: "입력 지점당 스탬프 수" }), { target: { value: "3" } });
+    expect(onSettingsChange).toHaveBeenLastCalledWith(expect.objectContaining({ scatterCount: { count: 3, jitter: 0 } }));
+  });
+
   it("recovers an incompatible brush through one explicit 44px dynamics preset CTA", async () => {
     const onSelectDynamicsPreset = vi.fn();
     render(
@@ -338,7 +349,7 @@ describe("StudioBrushStudio", () => {
       expect(status?.getAttribute("data-studio-brush-default-restore-status")).toBe(
         "unchanged",
       );
-      expect(status?.textContent).toContain("이미 이 브러시의 기본값입니다.");
+      expect(status?.textContent).toContain("이미 이 브러시의 기본값이에요.");
     });
     expect(onRestoreDefaults).not.toHaveBeenCalled();
   });
@@ -485,7 +496,7 @@ describe("StudioBrushStudio", () => {
       <StudioBrushDualBrushControls settings={settings} onSettingsChange={vi.fn()} />
     );
     expect(html).toContain("듀얼 브러시 사용");
-    expect(html).toContain("간격·산포는 1차 브러시를 따릅니다");
+    expect(html).toContain("간격·산포는 1차 브러시를 따라요");
     expect(html).toContain('aria-label="듀얼 브러시 합성 모드"');
     expect(html).toContain("곱하기");
     expect(html).toContain("스크린");

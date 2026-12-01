@@ -1,8 +1,8 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 
 import { isCreatorPublicationDirectlyReadable } from "@toonstudio/contracts/creator-publication-contract";
 import type { CreatorCommunityReleaseManifest } from "@toonstudio/contracts/creator-community-publication-contract";
-import { creatorWorks, db, users } from "../../platform/database";
+import { creatorSeries, creatorWorks, db, users } from "../../platform/database";
 
 import type { CreatorCommunityTransaction } from "./shared";
 
@@ -48,6 +48,31 @@ export function workIsDirectlyReadable(
   );
 }
 
+// 휴재 중인 시리즈는 새 회차 게시(즉시·예약)만 막는다. 이미 공개된 회차의 교체·
+// 재예약은 허용한다. 시리즈가 없거나(시리즈 미지정 작품) 휴재가 아니면 통과한다.
+export async function assertSeriesNotOnHiatus(
+  executor: CreatorCommunityTransaction | typeof db,
+  seriesId: string | null | undefined,
+): Promise<void> {
+  if (!seriesId) return;
+  const [series] = await executor
+    .select({ status: creatorSeries.status })
+    .from(creatorSeries)
+    .where(eq(creatorSeries.id, seriesId))
+    .limit(1);
+  if (series?.status === "hiatus") {
+    throw new Error("휴재 중인 시리즈는 새 회차를 게시할 수 없어요. 휴재를 해제한 뒤 다시 시도해 주세요.");
+  }
+}
+
+export async function listHiatusSeriesIds(): Promise<Set<string>> {
+  const rows = await db
+    .select({ id: creatorSeries.id })
+    .from(creatorSeries)
+    .where(eq(creatorSeries.status, "hiatus"));
+  return new Set(rows.map((row) => row.id));
+}
+
 export async function selectReleaseSource(
   executor: typeof db | CreatorCommunityTransaction,
   workId: string,
@@ -75,7 +100,7 @@ export async function selectReleaseSource(
     })
     .from(creatorWorks)
     .innerJoin(users, eq(creatorWorks.userId, users.id))
-    .where(eq(creatorWorks.id, workId))
+    .where(and(eq(creatorWorks.id, workId), isNull(creatorWorks.deletedAt)))
     .limit(1);
   return row ?? null;
 }

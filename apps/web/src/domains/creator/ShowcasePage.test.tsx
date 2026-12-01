@@ -227,7 +227,7 @@ describe("ShowcasePage", () => {
     renderShowcase("/showcase?tag=romance&sort=likes&q=missing");
     expect(await screen.findByText("불러온 2개 중 0개")).toBeTruthy();
     const results = within(screen.getByRole("tabpanel"));
-    expect(results.getByText("불러온 작품에서 일치하는 제목·작가가 없습니다.")).toBeTruthy();
+    expect(results.getByText("불러온 작품에서 일치하는 제목·작가가 없어요.")).toBeTruthy();
     expect(results.queryByText("작품 목록을 잠시 불러올 수 없어요")).toBeNull();
     fireEvent.click(results.getByRole("button", { name: "검색 지우기" }));
     expect(await screen.findByText("작품 2개")).toBeTruthy();
@@ -239,7 +239,7 @@ describe("ShowcasePage", () => {
     await screen.findByText("불러온 2개 중 2개");
     fireEvent.click(screen.getByRole("tab", { name: "시리즈" }));
     expect(screen.getByRole("searchbox").getAttribute("disabled")).not.toBeNull();
-    expect(screen.getByText(/이 보기에서는 제목·작가 찾기를 제공하지 않습니다/u)).toBeTruthy();
+    expect(screen.getByText(/이 보기에서는 제목과 작가로 찾을 수 없어요/u)).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "전체 작품" }));
     expect(await screen.findByText("불러온 2개 중 2개")).toBeTruthy();
     expect(screen.getByRole("searchbox").getAttribute("disabled")).toBeNull();

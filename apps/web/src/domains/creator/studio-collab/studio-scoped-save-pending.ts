@@ -32,7 +32,7 @@ const pendingSchema = z.object({
 }).strict();
 
 export function studioScopedSavePendingKey(scope: StudioScopedSavePendingScope): string {
-  if (!identity.safeParse(scope.actorUserId).success || !identity.safeParse(scope.workId).success) throw new Error("저장 확인의 계정·작품을 확인할 수 없습니다.");
+  if (!identity.safeParse(scope.actorUserId).success || !identity.safeParse(scope.workId).success) throw new Error("저장 확인의 계정·작품을 확인할 수 없어요.");
   return JSON.stringify([scope.actorUserId, scope.workId]);
 }
 /** 원문을 다른 계정·작품·배정으로 고쳐 읽지 않는다. 손상된 행도 자동 삭제하지 않는다. */
@@ -48,7 +48,7 @@ export async function decodeStudioScopedSavePending(raw: string, scope: StudioSc
     const { mutationId, ...body } = value.body;
     if (await studioScopedSaveMutationId(scope.actorUserId, scope.workId, body) !== mutationId) throw new Error("digest");
     return value;
-  } catch { throw new Error("이 계정·작품의 이전 저장 원문을 확인하지 못했습니다. 기기 초안을 보존하고 저장 상태를 확인하세요."); }
+  } catch { throw new Error("이 계정·작품의 이전 저장 원문을 확인하지 못했어요. 기기 초안을 보존하고 저장 상태를 확인하세요."); }
 }
 
 /** 저장 시각·보기 선택은 제외하고 실제 원고·master·페이지·작품 정보는 모두 비교한다. */

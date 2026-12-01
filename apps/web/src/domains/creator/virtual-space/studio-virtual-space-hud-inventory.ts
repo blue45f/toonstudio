@@ -40,7 +40,7 @@ export const STUDIO_VIRTUAL_SPACE_HUD_INVENTORY: readonly StudioVirtualSpaceHudO
     category: "always",
     ko: "데스크톱 하단 핵심 툴바",
     en: "Desktop bottom core toolbar",
-    visibilityKo: "항상 표시. 하단 도크 하나에 내 상태·마이크·카메라·화면 공유·리액션·패널·더보기·작업 시작을 둔다.",
+    visibilityKo: "항상 표시. 하단 도크 하나에 내 상태, 마이크, 카메라, 화면 공유, 리액션, 패널, 더보기, 작업 시작을 둔다.",
     visibilityEn: "Always visible. One bottom dock holds my status, mic, camera, screen share, reactions, panels, More and Start work.",
   },
   {
@@ -121,7 +121,7 @@ export const STUDIO_VIRTUAL_SPACE_HUD_INVENTORY: readonly StudioVirtualSpaceHudO
     category: "contextual",
     ko: "첫 방문 미니 투어",
     en: "First-visit mini tour",
-    visibilityKo: "입장 로비를 처음 통과한 세션에서 1회만 표시. 완료·건너뛰기·다시 보지 않기로 종료.",
+    visibilityKo: "입장 로비를 처음 통과한 세션에서 1회만 표시. 완료, 건너뛰기, 다시 보지 않기로 종료.",
     visibilityEn: "Shown once per session right after the entry lobby on first visit. Ends on finish, skip or don't-show-again.",
   },
   {
@@ -154,7 +154,7 @@ export const STUDIO_VIRTUAL_SPACE_HUD_INVENTORY: readonly StudioVirtualSpaceHudO
     category: "hidden",
     ko: "시작 안내 패널",
     en: "Getting-started guide panel",
-    visibilityKo: "'시작 안내' 버튼 뒤. 접힌 키보드 단축키 목록을 포함한다.",
+    visibilityKo: "'시작 안내' 버튼 뒤에 있어요. 접힌 키보드 단축키 목록도 들어 있어요.",
     visibilityEn: "Behind the 'Getting started' button. Includes the collapsed keyboard-shortcut list.",
   },
   {
@@ -203,7 +203,7 @@ export const STUDIO_VIRTUAL_SPACE_COMMAND_BAR_PRIMARY: readonly StudioVirtualSpa
     icon: Search,
     ko: "방·팀원 찾기",
     en: "Find rooms & people",
-    descriptionKo: "방과 팀원을 검색한다. ⌘/Ctrl K.",
+    descriptionKo: "방과 팀원을 검색해요. ⌘/Ctrl K.",
     descriptionEn: "Searches rooms and people. ⌘/Ctrl K.",
   },
   {
@@ -224,7 +224,7 @@ export function studioVirtualSpaceCommandBarOverflow(personal: boolean): readonl
       icon: CalendarDays,
       ko: "오늘의 제작 동선",
       en: "Today",
-      descriptionKo: "오늘 할 일·마감·검수 대기를 한눈에 본다.",
+      descriptionKo: "오늘 할 일, 마감, 검수 대기를 한눈에 본다.",
       descriptionEn: "Today's tasks, deadlines and pending reviews at a glance.",
     },
     {

@@ -97,7 +97,7 @@ export function StudioWebtoonProductionCompanion({
               {bt("현재 화면과 연결된 실제 제작 단계", "Production stages connected to this workspace")}
             </h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
-              {bt("지금 사용하는 기능이 실제 연재 공정의 어디에 해당하는지, 무엇을 확인하고 어디로 넘겨야 하는지 함께 보여줍니다.", "See where this workspace sits in a real serialization pipeline and what should be checked before handoff.")}
+              {bt("지금 사용하는 기능이 실제 연재 공정의 어디에 해당하는지, 무엇을 확인하고 어디로 넘겨야 하는지 함께 보여줘요.", "See where this workspace sits in a real serialization pipeline and what should be checked before handoff.")}
             </p>
           </div>
         </div>

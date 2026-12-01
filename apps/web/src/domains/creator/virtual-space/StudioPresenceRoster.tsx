@@ -58,7 +58,7 @@ export function StudioPresenceRoster({
       data-testid="studio-ai-qa-compliance-disclosure"
       className="group/ai-qa-compliance rounded-2xl border border-line bg-panel"
       aria-label={bt(
-        "7대 웹툰 AI 자동 검수 · 심의·말투·시선·픽셀·라이선스 게이트",
+        "7대 웹툰 AI 자동 검수 · 심의, 말투, 시선, 픽셀, 라이선스 게이트",
         "7-Suite Webtoon AI QA · Compliance, Register, Eyeline, Pixel & Rights Gate",
       )}
       onToggle={(event) => setQaPanelOpen(event.currentTarget.open)}
@@ -68,7 +68,7 @@ export function StudioPresenceRoster({
           <ShieldCheck className="size-4 shrink-0 text-accent" aria-hidden="true" />
           <span className="min-w-0 [word-break:keep-all]">
             {bt(
-              "7대 웹툰 AI 자동 검수 · 심의·말투·시선·픽셀·라이선스 게이트",
+              "7대 웹툰 AI 자동 검수 · 심의, 말투, 시선, 픽셀, 라이선스 게이트",
               "7-Suite Webtoon AI QA · Compliance, Register, Eyeline, Pixel & Rights Gate",
             )}
           </span>
@@ -84,7 +84,7 @@ export function StudioPresenceRoster({
             fallback={
               <div role="status" className="rounded-xl border border-line bg-card p-4 text-xs text-fg-2">
                 {bt(
-                  "7대 웹툰 AI 자동 검수 관제판을 불러오는 중입니다.",
+                  "7대 웹툰 AI 자동 검수 관제판을 불러오는 중이에요.",
                   "Loading 7-Suite Webtoon AI QA Compliance panel.",
                 )}
               </div>

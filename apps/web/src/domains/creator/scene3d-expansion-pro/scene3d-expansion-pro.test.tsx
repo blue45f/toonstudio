@@ -123,7 +123,7 @@ describe("2. 웹툰 전용 박력 과장 원근 렌즈(히어로 퍼스펙티브
 });
 
 describe("3. 2~4인 커플·액션 자석 포즈 스냅", () => {
-  it("포옹·손잡기·업기·검 맞대기·등 맞대기 5종 모두 접점 오차 0.000m로 정렬된다", () => {
+  it("포옹, 손잡기, 업기, 검 맞대기·등 맞대기 5종 모두 접점 오차 0.000m로 정렬된다", () => {
     for (const preset of MULTI_CHARACTER_SNAP_PRESETS) {
       const result = solveMultiCharacterInteractionSnap({
         preset: preset.id,

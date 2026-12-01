@@ -338,13 +338,13 @@ export function redoStudio3d(history: Studio3dHistory): Studio3dHistory {
 
 export function serializeStudio3dScene(scene: Studio3dScene): string {
   const raw = serializeStudioBg3dSceneDocument(scene);
-  if (!raw) throw new Error("배경 3D 장면을 직렬화할 수 없습니다.");
+  if (!raw) throw new Error("배경 3D 장면을 직렬화할 수 없어요.");
   return raw;
 }
 
 export function parseStudio3dScene(raw: string): Studio3dScene {
   const parsed = parseStudioBg3dSceneDocument(raw);
-  if (!parsed) throw new Error("배경 3D 장면을 읽을 수 없습니다.");
+  if (!parsed) throw new Error("배경 3D 장면을 읽을 수 없어요.");
   return parsed;
 }
 

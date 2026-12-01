@@ -209,7 +209,7 @@ describe("generic 3D model manifest", () => {
     // A4 D4 (R11·R15): 집계 경계에서 GLB 코드를 해석한 문구가 패스스루 params에 실린다.
     expect(manifest.admission).toMatchObject({
       messageCode: "passthrough",
-      messageParams: { text: "이 기기의 삼각형 수 기준을 초과했습니다. 메시를 경량화해 주세요." },
+      messageParams: { text: "이 기기의 삼각형 수 기준을 초과했어요. 메시를 경량화해 주세요." },
     });
     expect(manifest.rigStatus).toBe("unverified");
     expect(manifest.classification).toBe("creature");

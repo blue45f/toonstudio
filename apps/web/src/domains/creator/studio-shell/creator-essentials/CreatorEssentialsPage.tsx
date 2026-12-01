@@ -48,9 +48,9 @@ export default function CreatorEssentialsPage() {
     setBusyId(asset.id); setNotice(""); setError("");
     try {
       await downloadCreatorEssential(asset, png, controller.signal);
-      if (!controller.signal.aborted) setNotice(bi(`${asset.label.ko} 다운로드를 요청했습니다. 브라우저 다운로드 목록을 확인하세요.`, `Download requested for ${asset.label.en}. Check your browser downloads.`));
+      if (!controller.signal.aborted) setNotice(bi(`${asset.label.ko} 다운로드를 요청했어요. 브라우저 다운로드 목록을 확인하세요.`, `Download requested for ${asset.label.en}. Check your browser downloads.`));
     } catch {
-      if (!controller.signal.aborted) setError(bi("소재를 확인하거나 저장하지 못했습니다. 연결과 다운로드 권한을 확인한 뒤 다시 시도하세요. PNG 변환이 제한된 브라우저에서는 SVG 원본을 사용하세요.", "The asset could not be verified or saved. Check your connection and download permissions, then retry. Use the SVG original when PNG conversion is unavailable."));
+      if (!controller.signal.aborted) setError(bi("소재를 확인하거나 저장하지 못했어요. 연결과 다운로드 권한을 확인한 뒤 다시 시도하세요. PNG 변환이 제한된 브라우저에서는 SVG 원본을 사용하세요.", "The asset could not be verified or saved. Check your connection and download permissions, then retry. Use the SVG original when PNG conversion is unavailable."));
     } finally {
       if (pending.current === controller) pending.current = null;
       if (!controller.signal.aborted) setBusyId(null);
@@ -60,8 +60,8 @@ export default function CreatorEssentialsPage() {
     <header className="rounded-3xl border border-line bg-panel p-5 sm:p-8">
       <p className="text-xs font-bold tracking-widest text-accent">CREATOR ESSENTIALS · CC0</p>
       <h1 className="mt-3 text-3xl font-bold tracking-tight text-fg sm:text-4xl">{bi("바로 꺼내 쓰는 무료 제작 소재", "Free construction assets, ready to use")}</h1>
-      <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2">{formatI18nTemplate(String(bi("{value0}개의 원본 SVG·GLB. 말풍선과 효과, 2D 포즈 시트, 3D 데생 인형·소품을 저장해 내 편집기에서 활용하세요. 회원가입이나 유료 생성 API가 필요하지 않습니다.", "{value0} original SVG and GLB assets: balloons, effects, 2D pose sheets, 3D mannequins and props. Download for your editor, without an account or paid generation API.")), { value0: CREATOR_ESSENTIALS.length })}</p>
-      <p className="mt-2 text-xs leading-6 text-fg-3">{bi("인형은 이름이 붙은 부품으로 구성한 데생 참고 모델입니다. 자동 2D→3D 복원, 스킨·본 리깅 또는 애니메이션이 포함되지 않습니다. 다운로드만으로 현재 원고가 변경되지는 않습니다.", "Mannequins are named-part drawing references, not automated 2D-to-3D reconstruction, skinned rigs or animations. Downloads never replace your current document.")}</p>
+      <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2">{formatI18nTemplate(String(bi("{value0}개의 원본 SVG·GLB. 말풍선과 효과, 2D 포즈 시트, 3D 데생 인형·소품을 저장해 내 편집기에서 활용하세요. 회원가입이나 유료 생성 API가 필요하지 않아요.", "{value0} original SVG and GLB assets: balloons, effects, 2D pose sheets, 3D mannequins and props. Download for your editor, without an account or paid generation API.")), { value0: CREATOR_ESSENTIALS.length })}</p>
+      <p className="mt-2 text-xs leading-6 text-fg-3">{bi("인형은 이름이 붙은 부품으로 구성한 데생 참고 모델이에요. 자동 2D→3D 복원, 스킨·본 리깅 또는 애니메이션이 포함되지 않아요. 다운로드만으로 현재 원고가 변경되지는 않아요.", "Mannequins are named-part drawing references, not automated 2D-to-3D reconstruction, skinned rigs or animations. Downloads never replace your current document.")}</p>
       <a href="/creator-essentials/LICENSE.txt" download className={`${BUTTON} mt-3`}>{bi("소재 이용 조건 저장", "Download asset license")}</a>
     </header>
     <section className="mt-6 space-y-3" aria-label={bi("소재 찾기", "Find assets")}>
@@ -80,12 +80,12 @@ export default function CreatorEssentialsPage() {
         <p role="status" aria-live="polite" className="text-sm tabular-nums text-fg-2">{formatI18nTemplate(String(bi("{value0} / {value1}개 소재", "{value0} of {value1} assets")), { value0: assets.length, value1: CREATOR_ESSENTIALS.length })}</p>
         {query || kind !== "all" ? <button type="button" onClick={clear} className={BUTTON}>{bi("검색·필터 초기화", "Clear search and filters")}</button> : null}
       </div>
-      <p className="text-xs leading-6 text-fg-3">{bi("2D: SVG 원본 또는 PNG를 저장한 뒤 캔버스의 이미지 가져오기를 사용하세요. 3D: GLB를 저장한 뒤 3D 배경 편집기에서 모델을 가져오세요. 길이 단위는 m, 위쪽은 Y입니다.", "2D: download SVG or PNG and use image import in the canvas. 3D: download GLB and import it in the 3D background editor. Units: meters; Y up.")}</p>
+      <p className="text-xs leading-6 text-fg-3">{bi("2D: SVG 원본 또는 PNG를 저장한 뒤 캔버스의 이미지 가져오기를 사용하세요. 3D: GLB를 저장한 뒤 3D 배경 편집기에서 모델을 가져오세요. 길이 단위는 m이고, 위쪽은 Y예요.", "2D: download SVG or PNG and use image import in the canvas. 3D: download GLB and import it in the 3D background editor. Units: meters; Y up.")}</p>
       {notice ? <p role="status" className="rounded-xl border border-line p-3 text-sm text-fg-2">{notice}</p> : null}
       {error ? <p role="alert" className="rounded-xl border border-line p-3 text-sm text-bad">{error}</p> : null}
     </section>
     {assets.length === 0 ? <section className="mt-6 rounded-2xl border border-dashed border-line p-8 text-center">
-      <h2 className="text-lg font-semibold text-fg">{bi("검색에 맞는 소재가 없습니다", "No matching assets")}</h2>
+      <h2 className="text-lg font-semibold text-fg">{bi("검색에 맞는 소재가 없어요", "No matching assets")}</h2>
       <p className="mt-2 text-sm text-fg-2">{bi("다른 한글·영문 검색어를 쓰거나 위에서 검색·필터를 초기화하세요.", "Try another Korean or English term, or clear the filters above.")}</p>
     </section> : <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {assets.map((asset) => <article key={asset.id} className="min-w-0 rounded-2xl border border-line bg-card p-4" data-essentials-id={asset.id}>

@@ -243,7 +243,7 @@ describe("UserProfilePage tab failure and empty states", () => {
   it("renders an illustrated empty state with a browse CTA when there are no reviews", async () => {
     await renderProfileWithTab("reviews");
 
-    expect(screen.getByText("이 회원이 아직 작성한 리뷰가 없습니다.")).toBeTruthy();
+    expect(screen.getByText("이 회원이 아직 작성한 리뷰가 없어요.")).toBeTruthy();
     expect(screen.getByText("마음에 드는 작품에 첫 리뷰를 남겨 보세요.")).toBeTruthy();
     const cta = screen.getByRole("link", { name: "작품 보러 가기" });
     expect(cta.getAttribute("href")).toBe("/community");

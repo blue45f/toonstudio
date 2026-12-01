@@ -47,7 +47,7 @@ export function classifyRuntimeError(error: unknown): ErrorAnalysis {
     return {
       type: "chunk_load",
       title: "앱 업데이트 및 모듈 로딩 오류",
-      message: "새로운 버전이 배포되었거나 네트워크 연결이 불안정하여 모듈을 불러오지 못했습니다.",
+      message: "새 버전이 배포됐거나 네트워크 연결이 불안정해서 화면 일부를 불러오지 못했어요.",
       details: errMessage,
       isCompatibilityIssue: false,
     };
@@ -62,7 +62,7 @@ export function classifyRuntimeError(error: unknown): ErrorAnalysis {
     return {
       type: "network",
       title: "네트워크 연결 오류",
-      message: "인터넷 연결 상태가 불안정하거나 서버와 통신할 수 없습니다.",
+      message: "인터넷 연결이 불안정하거나 서버와 통신할 수 없어요.",
       details: errMessage,
       isCompatibilityIssue: false,
     };
@@ -78,7 +78,7 @@ export function classifyRuntimeError(error: unknown): ErrorAnalysis {
     return {
       type: "compatibility",
       title: "브라우저 호환성 경고",
-      message: "현재 브라우저에서 필요한 그래픽 또는 웹 기능을 사용할 수 없습니다.",
+      message: "현재 브라우저에서 필요한 그래픽 또는 웹 기능을 사용할 수 없어요.",
       details: errMessage,
       isCompatibilityIssue: true,
       missingFeatures: [],
@@ -88,7 +88,7 @@ export function classifyRuntimeError(error: unknown): ErrorAnalysis {
   return {
     type: "general",
     title: "시스템 실행 오류",
-    message: "화면을 표시하는 중 예상치 못한 문제가 발생했습니다.",
+    message: "화면을 표시하는 중 예상치 못한 문제가 발생했어요.",
     details: errMessage,
     isCompatibilityIssue: false,
   };

@@ -93,7 +93,7 @@ export function normalizeSearchQuery(query: unknown): string {
     throw new SearchProviderError(
       SEARCH_ERROR_CODES.invalidQuery,
       400,
-      "검색 질의는 문자열이어야 합니다.",
+      "검색 질의는 문자열이어야 해요.",
     );
   }
   const trimmed = query.trim();
@@ -101,7 +101,7 @@ export function normalizeSearchQuery(query: unknown): string {
     throw new SearchProviderError(
       SEARCH_ERROR_CODES.invalidQuery,
       400,
-      `검색 질의는 1~${MAX_SEARCH_QUERY_LENGTH}자여야 합니다. 긴 원고는 검색 질의로 보낼 수 없습니다.`,
+      `검색 질의는 1~${MAX_SEARCH_QUERY_LENGTH}자여야 해요. 긴 원고는 검색 질의로 보낼 수 없어요.`,
     );
   }
   return trimmed;
@@ -113,7 +113,7 @@ export function normalizeSearchFetchUrl(url: unknown): string {
     throw new SearchProviderError(
       SEARCH_ERROR_CODES.invalidUrl,
       400,
-      "가져올 페이지 URL이 올바르지 않습니다.",
+      "가져올 페이지 URL이 올바르지 않아요.",
     );
   }
   let parsed: URL;
@@ -123,7 +123,7 @@ export function normalizeSearchFetchUrl(url: unknown): string {
     throw new SearchProviderError(
       SEARCH_ERROR_CODES.invalidUrl,
       400,
-      "가져올 페이지 URL이 올바르지 않습니다.",
+      "가져올 페이지 URL이 올바르지 않아요.",
     );
   }
   if (
@@ -134,7 +134,7 @@ export function normalizeSearchFetchUrl(url: unknown): string {
     throw new SearchProviderError(
       SEARCH_ERROR_CODES.invalidUrl,
       400,
-      "가져올 페이지 URL은 자격증명 없는 http(s) URL이어야 합니다.",
+      "가져올 페이지 URL은 자격증명 없는 http(s) URL이어야 해요.",
     );
   }
   return parsed.toString();

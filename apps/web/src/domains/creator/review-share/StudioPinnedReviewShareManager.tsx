@@ -20,6 +20,10 @@ import {
   listPinnedReviewShares,
   revokePinnedReviewShare,
 } from "./studio-pinned-review-share-client";
+import {
+  StudioScopedHandoffDrawer,
+  buildScopedHandoffManuscriptFromPinnedPages,
+} from "./scoped-handoff";
 
 type Purpose = PinnedShareCreate["purpose"];
 type Role = PinnedShareCreate["role"];
@@ -76,6 +80,7 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
   const bt = useBilingual("StudioPinnedReviewShareManager");
   const key = JSON.stringify(verified.subject);
   const [open, setOpen] = useState(false);
+  const [scopedHandoffOpen, setScopedHandoffOpen] = useState(false);
   const [sources, setSources] = useState<PinnedSharePage[]>([]);
   const [sourceOffset, setSourceOffset] = useState<number | null>(0);
   const [sourceApproved, setSourceApproved] = useState(false);
@@ -148,7 +153,7 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
     }
     if (!online || document.visibilityState === "hidden") {
       setLoading(false);
-      setNotice(bt("연결이 복구되고 화면이 활성화되면 공유 범위를 다시 확인합니다.", "Share scope will be checked again after reconnection and focus."));
+      setNotice(bt("연결이 복구되고 화면이 활성화되면 공유 범위를 다시 확인해요.", "Share scope will be checked again after reconnection and focus."));
       return () => { generation.current = {}; };
     }
     void Promise.all([
@@ -202,6 +207,17 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
   }, [purpose]);
 
   const selectedSet = useMemo(() => new Set(selected), [selected]);
+  const scopedManuscript = useMemo(
+    () => buildScopedHandoffManuscriptFromPinnedPages({
+      workId: verified.subject.workId,
+      projectId: verified.subject.projectId,
+      episodeLabel: verified.review.title,
+      baseRevisionId: verified.revision.id,
+      baseRevisionHash: verified.revision.rootGraphHash,
+      pages: sources,
+    }),
+    [sources, verified.review.title, verified.revision.id, verified.revision.rootGraphHash, verified.subject.projectId, verified.subject.workId],
+  );
   const showcaseAllowed = sourceApproved && verified.review.status === "approved";
   const canCreate = Boolean(actorId) && online && selected.length > 0 && title.trim().length > 0 && !busy
     && (purpose !== "showcase" || (showcaseAllowed && publicationConsent && rightsStatement.trim().length > 0));
@@ -245,7 +261,7 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
         : bt("선택한 고정 검수본으로 공유 링크를 만들었어요.", "Created a link for the selected immutable review pages."));
       await refreshShares();
     } catch {
-      if (currentAuthority(own, sessionRevision)) setNotice(bt("공유 생성 결과를 확인하지 못했어요. 같은 입력으로 다시 시도하면 중복 생성하지 않습니다.", "Could not confirm share creation. Retrying the same input will not create a duplicate."));
+      if (currentAuthority(own, sessionRevision)) setNotice(bt("공유 생성 결과를 확인하지 못했어요. 같은 입력으로 다시 시도하면 중복 생성하지 않아요.", "Could not confirm share creation. Retrying the same input will not create a duplicate."));
     } finally {
       if (currentAuthority(own, sessionRevision)) setBusy(false);
     }
@@ -271,7 +287,7 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
     <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary className="min-h-11 cursor-pointer py-2 text-sm font-bold">{bt("외부 검토·멘토링·전시 링크", "External review, mentoring and showcase links")}</summary>
       {open ? <>
-      <p className="mt-2 text-sm text-fg-2">{bt("현재 편집본이 아니라 선택한 검수 이미지의 해시와 페이지 범위를 고정합니다. 비공개 토큰은 생성 직후 한 번만 표시됩니다.", "Pins the selected review images, hashes and page range rather than the current editable work. Private tokens are shown only once after creation.")}</p>
+      <p className="mt-2 text-sm text-fg-2">{bt("현재 편집본이 아니라 선택한 검수 이미지의 해시와 페이지 범위를 고정해요. 비공개 토큰은 생성 직후 한 번만 표시돼요.", "Pins the selected review images, hashes and page range rather than the current editable work. Private tokens are shown only once after creation.")}</p>
       {loading ? <p role="status" className="mt-3 text-sm">{bt("공유 범위 확인 중…", "Checking share scope…")}</p> : <>
         <fieldset className="mt-4 rounded-lg border border-line p-3">
           <legend className="px-1 text-sm font-semibold">{bt("공유할 페이지", "Pages to share")}</legend>
@@ -339,7 +355,7 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
           </label>
           <label className="flex items-start gap-2 text-sm"><input className="mt-1" type="checkbox" checked={publicationConsent} disabled={busy || !showcaseAllowed}
             onChange={(event) => setPublicationConsent(event.target.checked)} />
-            <span>{bt("이 고정 검수본을 공개 전시에 게시하는 데 명시적으로 동의합니다. 원고 자체의 공개 상태는 바꾸지 않습니다.", "I explicitly consent to publishing this immutable review in the showcase. This does not change the manuscript's publication state.")}</span>
+            <span>{bt("이 고정 검수본을 공개 전시에 게시하는 데 명시적으로 동의해요. 원고 자체의 공개 상태는 바꾸지 않아요.", "I explicitly consent to publishing this immutable review in the showcase. This does not change the manuscript's publication state.")}</span>
           </label>
         </div> : null}
 
@@ -388,5 +404,20 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
       {notice ? <p className="mt-3 text-sm" role="status">{notice}</p> : null}
       </> : null}
     </details>
+    <div className="mt-2 border-t border-line pt-2">
+      <button
+        type="button"
+        data-testid="open-scoped-cut-handoff-btn"
+        onClick={() => setScopedHandoffOpen(true)}
+        className="min-h-11 rounded-lg border border-line bg-card px-3 text-sm font-semibold text-fg transition-colors motion-reduce:transition-none hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        {bt("컷 단위 어시스턴트 전달", "Scoped cut assistant handoff")}
+      </button>
+    </div>
+    <StudioScopedHandoffDrawer
+      open={scopedHandoffOpen}
+      onClose={() => setScopedHandoffOpen(false)}
+      manuscript={scopedManuscript}
+    />
   </section>;
 }

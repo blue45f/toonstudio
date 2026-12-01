@@ -186,7 +186,7 @@ type PublicRevalidationAction = "localInstall" | "assetInsert";
 function publicRevalidationActionLabel(action: PublicRevalidationAction): string {
   return action === "localInstall"
     ? frozenD1Text("studio.frozenD1.community.actionLocalInstall", "로컬 설치를")
-    : frozenD1Text("studio.frozenD1.community.actionAssetInsert", "에셋 삽입을");
+    : frozenD1Text("studio.frozenD1.community.actionAssetInsert", "소재 삽입을");
 }
 
 class PublicRevalidationError extends Error {} // 상품명이 든 완결 문장이라 설치 실패 표시에서 이름을 다시 붙이지 않는다.
@@ -200,7 +200,7 @@ function publicRevalidationError(
     return new PublicRevalidationError(frozenD1Text(
       "studio.frozenD1.community.revalidationNotFound",
       { name: record.name, action: actionLabel },
-      "{name}의 공개 상태를 더 이상 확인할 수 없어 {action} 중단했습니다. 관리자 숨김, 배급자 목록 내림 또는 배급자 계정 상태 변경일 수 있습니다. 공개 목록을 새로고침한 뒤 다시 시도해 주세요."));
+      "{name}의 공개 상태를 더 이상 확인할 수 없어 {action} 중단했어요. 관리자 숨김, 배급자 목록 내림 또는 배급자 계정 상태 변경일 수 있어요. 공개 목록을 새로고침한 뒤 다시 시도해 주세요."));
   }
   return new PublicRevalidationError(frozenD1Text(
     "studio.frozenD1.community.revalidationUnconfirmed",
@@ -209,7 +209,7 @@ function publicRevalidationError(
       action: actionLabel,
       detail: errorText(caught, frozenD1Text("studio.frozenD1.community.revalidationDetailFallback", "네트워크 상태를 확인해 주세요.")),
     },
-    "{name}의 현재 공개 상태를 다시 확인하지 못해 {action} 안전하게 중단했습니다. {detail} 다시 시도해 주세요."));
+    "{name}의 현재 공개 상태를 다시 확인하지 못해 {action} 안전하게 중단했어요. {detail} 다시 시도해 주세요."));
 }
 
 type StudioCommunityT = (key: string, fallback?: string) => string;
@@ -250,7 +250,7 @@ const KIND_OPTIONS: readonly {
   {
     id: "asset",
     labelKey: "studio.community.kind.asset",
-    labelFallback: "에셋",
+    labelFallback: "소재",
     Icon: BadgeCheck,
   },
   {
@@ -286,7 +286,7 @@ const KIND_OPTIONS: readonly {
   {
     id: "3d-asset",
     labelKey: "studio.community.kind.threeDAsset",
-    labelFallback: "3D 에셋",
+    labelFallback: "3D 소재",
     Icon: Cuboid,
   },
 ];
@@ -303,13 +303,13 @@ const KIND_LABEL: Readonly<Record<CreatorMarketplaceResourceKind, string>> =
   });
 const KIND_LABEL_FALLBACK: Readonly<Record<CreatorMarketplaceResourceKind, string>> =
   Object.freeze({
-    asset: "에셋",
+    asset: "소재",
     brush: "브러시",
     filter: "필터",
     palette: "팔레트",
     template: "템플릿",
     "3d-preset": "3D",
-    "3d-asset": "3D 에셋",
+    "3d-asset": "3D 소재",
   });
 
 const LICENSE_LABEL: Readonly<Record<CreatorMarketplaceResourceLicense, string>> =
@@ -417,7 +417,7 @@ async function loadStudioCloudLibraryEntries(
         return {
           item,
           record: null,
-          issue: frozenStatus2Text("studio.frozenStatus2.community.evidenceMismatch", "계정 라이브러리와 공개 카탈로그의 패키지 증거가 일치하지 않습니다."),
+          issue: frozenStatus2Text("studio.frozenStatus2.community.evidenceMismatch", "계정 라이브러리와 공개 카탈로그의 패키지 증거가 일치하지 않아요."),
         };
       }
       return { item, record, issue: null };
@@ -426,7 +426,7 @@ async function loadStudioCloudLibraryEntries(
       return {
         item,
         record: null,
-        issue: errorText(caught, frozenStatus2Text("studio.frozenStatus2.community.releaseLoadFailed", "현재 공개 릴리스를 불러오지 못했습니다.")),
+        issue: errorText(caught, frozenStatus2Text("studio.frozenStatus2.community.releaseLoadFailed", "현재 공개 릴리스를 불러오지 못했어요.")),
       };
     }
   }));
@@ -454,12 +454,12 @@ function StudioCloudLibraryUnavailableCard({
   const { item, issue } = entry;
   const reason = item.catalog.state === "unavailable"
     ? ({
-        moderated: frozenStatus2Text("studio.frozenStatus2.community.reasonModerated", "관리자 검수로 숨겨진 패키지입니다."),
-        "owner-delisted": frozenStatus2Text("studio.frozenStatus2.community.reasonDelisted", "배급자가 현재 공개 목록에서 내린 패키지입니다."),
-        "publisher-unavailable": frozenStatus2Text("studio.frozenStatus2.community.reasonPublisherUnavailable", "배급자 계정을 현재 사용할 수 없습니다."),
-        removed: frozenStatus2Text("studio.frozenStatus2.community.reasonRemoved", "현재 공개 카탈로그에서 제거된 패키지입니다."),
+        moderated: frozenStatus2Text("studio.frozenStatus2.community.reasonModerated", "관리자 검수로 숨겨진 패키지예요."),
+        "owner-delisted": frozenStatus2Text("studio.frozenStatus2.community.reasonDelisted", "배급자가 현재 공개 목록에서 내린 패키지예요."),
+        "publisher-unavailable": frozenStatus2Text("studio.frozenStatus2.community.reasonPublisherUnavailable", "배급자 계정을 현재 사용할 수 없어요."),
+        removed: frozenStatus2Text("studio.frozenStatus2.community.reasonRemoved", "현재 공개 카탈로그에서 제거된 패키지예요."),
       } as const)[item.catalog.reason]
-    : issue ?? frozenStatus2Text("studio.frozenStatus2.community.releaseUnavailable", "현재 공개 릴리스를 사용할 수 없습니다.");
+    : issue ?? frozenStatus2Text("studio.frozenStatus2.community.releaseUnavailable", "현재 공개 릴리스를 사용할 수 없어요.");
   return (
     <article className="rounded-lg border border-line bg-card p-2.5">
       <div className="flex items-start gap-2">
@@ -478,7 +478,7 @@ function StudioCloudLibraryUnavailableCard({
         role={issue ? "alert" : "status"}
         className="mt-2 rounded-md border border-warn/25 bg-warn/10 px-2 py-1.5 text-[0.55rem] leading-relaxed text-warn"
       >
-        {reason} {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "기존 계정 취득·설치 확인 이력은 보존되지만 이 카드에서는 설치할 수 없습니다.")}</p>
+        {reason} {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "기존 계정의 취득 기록과 설치 확인 이력은 그대로 남지만, 이 카드에서는 설치할 수 없어요.")}</p>
       <button
         ref={membershipButtonRef}
         type="button"
@@ -608,7 +608,7 @@ function CommunityRecordCard({
       .catch((error: unknown) => {
         if (active) {
           const storeLabel = usesSqlCatalog ? frozenStatus2Text("studio.frozenStatus2.community.storeSqlCatalog", "로컬 SQL 카탈로그") : frozenStatus2Text("studio.frozenStatus2.community.storeDeviceStorage", "기기 저장소");
-          onStatus(frozenStatus2Text("studio.frozenStatus2.community.installStateReadFailed", { name: record.name, store: storeLabel, detail: error instanceof Error ? error.message : String(error) }, "{name} · {store} 상태를 읽지 못했습니다: {detail}"), true);
+          onStatus(frozenStatus2Text("studio.frozenStatus2.community.installStateReadFailed", { name: record.name, store: storeLabel, detail: error instanceof Error ? error.message : String(error) }, "{name} · {store} 상태를 읽지 못했어요: {detail}"), true);
         }
       })
       .finally(() => {
@@ -716,14 +716,14 @@ function CommunityRecordCard({
       throw new PublicRevalidationError(frozenD1Text(
         "studio.frozenD1.community.revalidationEvidenceChanged",
         { name: record.name, action: publicRevalidationActionLabel(action) },
-        "{name}의 현재 공개 릴리스 증거가 이 카드와 달라 {action} 중단했습니다. 공개 목록을 새로고침한 뒤 정확한 최신 릴리스에서 다시 시도해 주세요."));
+        "{name}의 현재 공개 릴리스 증거가 이 카드와 달라 {action} 중단했어요. 공개 목록을 새로고침한 뒤 정확한 최신 릴리스에서 다시 시도해 주세요."));
     }
     return current;
   }
 
   async function synchronizeVerifiedLocalInstall(): Promise<string> {
     if (projection.status !== "installable") {
-      throw new Error(frozenStatus2Text("studio.frozenStatus2.community.installEvidenceMissing", "설치 가능한 패키지 증거를 찾을 수 없습니다."));
+      throw new Error(frozenStatus2Text("studio.frozenStatus2.community.installEvidenceMissing", "설치 가능한 패키지 증거를 찾을 수 없어요."));
     }
     const synchronized = await synchronizeStudioCommunityMarketplaceInstalledPack(
       record,
@@ -752,7 +752,7 @@ function CommunityRecordCard({
         { storage },
       );
       if (verifiedState !== "installed") {
-        throw new Error(frozenStatus2Text("studio.frozenStatus2.community.installVerifyFailed", "현재 기기에서 이 정확한 패키지 설치를 확인할 수 없습니다."));
+        throw new Error(frozenStatus2Text("studio.frozenStatus2.community.installVerifyFailed", "현재 기기에서 이 정확한 패키지 설치를 확인할 수 없어요."));
       }
       const synchronized = await synchronizeVerifiedLocalInstall();
       if (cloudOperationGenerationRef.current !== generation) return;
@@ -760,9 +760,9 @@ function CommunityRecordCard({
       onStatus(`${record.name} · ${synchronized}`, false);
     } catch (caught: unknown) {
       if (cloudOperationGenerationRef.current !== generation) return;
-      const issue = errorText(caught, frozenStatus2Text("studio.frozenStatus2.community.syncInstallFailed", "계정 라이브러리 설치 확인을 동기화하지 못했습니다."));
+      const issue = errorText(caught, frozenStatus2Text("studio.frozenStatus2.community.syncInstallFailed", "계정 라이브러리 설치 확인을 동기화하지 못했어요."));
       setCloudSyncIssue(issue);
-      onStatus(frozenStatus2Text("studio.frozenStatus2.community.localKeptSyncFailed", { name: record.name, issue }, "{name} · 로컬 설치는 그대로 유지됩니다. 계정 설치 확인 실패: {issue}"), true);
+      onStatus(frozenStatus2Text("studio.frozenStatus2.community.localKeptSyncFailed", { name: record.name, issue }, "{name} · 로컬 설치는 그대로 유지돼요. 계정 설치 확인 실패: {issue}"), true);
     } finally {
       if (cloudOperationGenerationRef.current === generation) {
         setCloudSyncPending(false);
@@ -815,7 +815,7 @@ function CommunityRecordCard({
       ].includes(result.status);
       if (removing) {
         onStatus(
-          `${record.name} · ${result.message} 계정 라이브러리 멤버십과 과거 설치 확인은 유지됩니다.`,
+          `${record.name} · ${result.message} 계정 라이브러리 멤버십과 과거 설치 확인은 그대로 남아요.`,
           localFailure,
         );
       } else if (
@@ -829,9 +829,9 @@ function CommunityRecordCard({
           onStatus(`${record.name} · ${result.message} ${synchronized}`, false);
         } catch (caught: unknown) {
           if (cloudOperationGenerationRef.current !== operationGeneration) return;
-          const issue = errorText(caught, frozenStatus2Text("studio.frozenStatus2.community.syncInstallFailed", "계정 라이브러리 설치 확인을 동기화하지 못했습니다."));
+          const issue = errorText(caught, frozenStatus2Text("studio.frozenStatus2.community.syncInstallFailed", "계정 라이브러리 설치 확인을 동기화하지 못했어요."));
           setCloudSyncIssue(issue);
-          onStatus(frozenStatus2Text("studio.frozenStatus2.community.localKeptSyncFailedAlt", { name: record.name, message: result.message, issue }, "{name} · {message} 로컬 설치는 유지되지만 계정 동기화는 실패했습니다: {issue}"), true);
+          onStatus(frozenStatus2Text("studio.frozenStatus2.community.localKeptSyncFailedAlt", { name: record.name, message: result.message, issue }, "{name} · {message} 로컬 설치는 유지되지만 계정 동기화는 실패했어요: {issue}"), true);
         } finally {
           if (cloudOperationGenerationRef.current === operationGeneration) {
             setCloudSyncPending(false);
@@ -841,7 +841,7 @@ function CommunityRecordCard({
         onStatus(
           `${record.name} · ${result.message}${
             result.status === "installed" && !cloudAuthenticated
-              ? " 로그인하지 않아 계정 라이브러리에는 기록하지 않았습니다."
+              ? " 로그인하지 않아서 계정 라이브러리에는 기록하지 않았어요."
               : ""
           }`,
           localFailure,
@@ -852,7 +852,7 @@ function CommunityRecordCard({
       if (cloudOperationGenerationRef.current !== operationGeneration) return;
       onStatus(caught instanceof PublicRevalidationError
         ? caught.message
-        : `${record.name} · ${errorText(caught, "로컬 설치 작업을 완료하지 못했습니다.")}`, true);
+        : `${record.name} · ${errorText(caught, "로컬 설치를 끝내지 못했어요. 잠시 뒤 다시 설치해 주세요.")}`, true);
     } finally {
       if (publicActionControllerRef.current === publicController) {
         publicActionControllerRef.current = null;
@@ -943,13 +943,13 @@ function CommunityRecordCard({
         inserted
           ? tText(
             t,
-            `${marketplaceImageAssetName(selectedAsset)}을(를) 현재 캔버스 위치에 삽입했습니다.`,
+            `${marketplaceImageAssetName(selectedAsset)}을(를) 현재 캔버스 위치에 삽입했어요.`,
             "studio.community.useAsset.success",
             { resourceName: marketplaceImageAssetName(selectedAsset) },
           )
           : tText(
             t,
-            `${marketplaceImageAssetName(selectedAsset)}을(를) 삽입하지 못했습니다. 캔버스 잠금과 저장 상태를 확인해주세요.`,
+            `${marketplaceImageAssetName(selectedAsset)}을(를) 삽입하지 못했어요. 캔버스 잠금과 저장 상태를 확인해 주세요.`,
             "studio.community.useAsset.failed",
             { resourceName: marketplaceImageAssetName(selectedAsset) },
           ),
@@ -960,7 +960,7 @@ function CommunityRecordCard({
         controller.signal.aborted
         || publicActionGenerationRef.current !== generation
       ) return;
-      onStatus(errorText(caught, frozenStatus2Text("studio.frozenStatus2.community.assetInsertFailed", { name: record.name }, "{name} 에셋 삽입을 완료하지 못했습니다.")), true);
+      onStatus(errorText(caught, frozenStatus2Text("studio.frozenStatus2.community.assetInsertFailed", { name: record.name }, "{name} 소재 삽입을 완료하지 못했어요.")), true);
     } finally {
       if (publicActionControllerRef.current === controller) {
         publicActionControllerRef.current = null;
@@ -1040,7 +1040,7 @@ function CommunityRecordCard({
               {cloudLibraryItem.confirmation.state === "confirmed"
                 ? formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", " · Studio v{v0} 설치 확인 이력"), { v0: String(cloudLibraryItem.confirmation.resourceVersion) })
                 : translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", " · 확인된 Studio 설치 없음")}
-              {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", ". 현재 기기의 설치 상태는 아래 로컬 버튼이 별도로 확인합니다.")}</span>
+              {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", ". 이 기기의 설치 상태는 아래 로컬 버튼으로 따로 확인해요.")}</span>
           </p>
           {onCloudMembershipChange ? (
             <button
@@ -1096,7 +1096,7 @@ function CommunityRecordCard({
             disabled={publicActionPending === "asset"}
             aria-label={tText(
               t,
-              "{resourceName} 에셋 선택",
+              "{resourceName} 소재 선택",
               "studio.community.record.selectAssetAria",
               { resourceName: record.name },
             )}
@@ -1173,7 +1173,7 @@ function CommunityRecordCard({
         ) : null}
       {cloudSyncIssue ? (
         <p role="alert" className="mt-2 rounded-md border border-warn/25 bg-warn/10 px-2 py-1.5 text-[0.55rem] leading-relaxed text-warn">
-          {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "로컬 설치는 유지됩니다. 계정 동기화만 다시 시도하세요: ")}{cloudSyncIssue}
+          {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "로컬 설치는 그대로 남아 있어요. 계정 동기화만 다시 시도하세요: ")}{cloudSyncIssue}
         </p>
       ) : null}
       <CreatorMarketplaceReportAction
@@ -1251,7 +1251,7 @@ export function ShareResourceForm({
       try {
         const brushProduct = await openProductBrushLibraryRepository();
         if (brushProduct.authority !== "sqlite") {
-          throw new Error(frozenStatus2Text("studio.frozenStatus2.community.brushAuthorityUnavailable", "브러시 SQLite/OPFS 권위를 사용할 수 없습니다."));
+          throw new Error(frozenStatus2Text("studio.frozenStatus2.community.brushAuthorityUnavailable", "브러시 SQLite/OPFS 권위를 사용할 수 없어요."));
         }
         const [storedBrushes, storedPalettes] = await Promise.all([
           readAllBrushesFromRepository(brushProduct.repository),
@@ -1372,7 +1372,7 @@ export function ShareResourceForm({
       if (controller.signal.aborted || ownedHeadGenerationRef.current !== generation) return;
       if (v2Head && legacyHead) {
         setOwnedHeadStatus("conflict");
-        setOwnedHeadError(frozenStatus2Text("studio.frozenStatus2.community.headConflict", "이 후보에 v2와 legacy package 이력이 모두 있어 안전한 후속 릴리스를 결정할 수 없습니다. 두 패키지 이력을 확인해 주세요."));
+        setOwnedHeadError(frozenStatus2Text("studio.frozenStatus2.community.headConflict", "이 후보에 v2와 legacy package 이력이 모두 있어 안전한 후속 릴리스를 결정할 수 없어요. 두 패키지 이력을 확인해 주세요."));
         return;
       }
       const exactHead = v2Head ?? legacyHead;
@@ -1397,7 +1397,7 @@ export function ShareResourceForm({
     }).catch((caught: unknown) => {
       if (controller.signal.aborted || ownedHeadGenerationRef.current !== generation) return;
       setOwnedHeadStatus("error");
-      setOwnedHeadError(errorText(caught, frozenStatus2Text("studio.frozenStatus2.community.headLoadFailed", "현재 패키지 릴리스를 확인하지 못했습니다.")));
+      setOwnedHeadError(errorText(caught, frozenStatus2Text("studio.frozenStatus2.community.headLoadFailed", "현재 패키지 릴리스를 확인하지 못했어요.")));
     });
 
     return () => controller.abort();
@@ -1450,7 +1450,7 @@ export function ShareResourceForm({
       if (!canApplySubmissionResult()) return;
       const successMessage = tText(
         t,
-        '"{resourceName}"을(를) 무료 공유 마켓에 게시했습니다.',
+        '"{resourceName}"을(를) 마켓에 게시했어요.',
         "studio.community.share.publishSuccess",
         { resourceName: published.name },
       );
@@ -1485,12 +1485,12 @@ export function ShareResourceForm({
       </div>
       {filterLoadError ? (
         <p role="alert" className="rounded-lg border border-bad/25 bg-bad/10 px-2.5 py-2 text-[0.58rem] text-bad">
-          {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "필터 카탈로그 SQL을 읽지 못했습니다: ")}{filterLoadError}
+          {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "필터 카탈로그 SQL을 읽지 못했어요: ")}{filterLoadError}
         </p>
       ) : null}
       {creativeLoadError ? (
         <p role="alert" className="rounded-lg border border-bad/25 bg-bad/10 px-2.5 py-2 text-[0.58rem] text-bad">
-          {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "브러시·팔레트 SQLite를 읽지 못했습니다: ")}{creativeLoadError}
+          {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "브러시·팔레트 SQLite를 읽지 못했어요: ")}{creativeLoadError}
         </p>
       ) : null}
       <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-1.5">
@@ -1555,14 +1555,14 @@ export function ShareResourceForm({
               </p>
               <p className="mt-1">
                 {ownedHead.hidden
-                  ? translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "관리자 검수로 숨겨진 패키지는 숨김이 해제되기 전까지 다시 공개하거나 새 릴리스를 게시할 수 없습니다.")
+                  ? translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "관리자 검수로 숨겨진 패키지는 숨김이 풀리기 전까지 다시 공개하거나 새 릴리스를 게시할 수 없어요.")
                   : ownedHead.delistedAt
-                    ? translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "목록에서 내린 현재 헤드여도 더 높은 새 버전을 게시하면 이 패키지의 후속 헤드가 됩니다.")
-                  : translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "더 높은 새 버전을 게시하면 이 패키지의 후속 헤드가 됩니다.")}
+                    ? translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "목록에서 내린 현재 헤드여도 더 높은 새 버전을 게시하면 이 패키지의 다음 헤드가 돼요.")
+                  : translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "더 높은 새 버전을 게시하면 이 패키지의 다음 헤드가 돼요.")}
               </p>
             </>
           ) : (
-            <p>{translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "이 후보와 정확히 일치하는 기존 packageId가 없어 v1.0.0을 첫 릴리스로 제안합니다.")}</p>
+            <p>{translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "이 후보와 정확히 일치하는 기존 packageId가 없어서 v1.0.0을 첫 릴리스로 제안해요.")}</p>
           )}
         </div>
       ) : null}
@@ -1803,12 +1803,12 @@ export function StudioCommunityMarketplacePanel({
         if (context.supportedEngines === null) {
           setCompatibilityIssue(frozenStatus2Text("studio.frozenStatus2.community.compatMeasureFailedFull", "기기 엔진 측정을 완료하지 못해 설치 호환성을 확인할 수 없어요. 잠시 후 다시 시도해 주세요."));
         } else if (context.unverifiedEngines.length > 0) {
-          setCompatibilityIssue(context.supportedEngines.length > 0 ? frozenStatus2Text("studio.frozenStatus2.community.compatMeasureFailedPartial", "일부 기기 엔진 측정을 완료하지 못했어요. 확인된 엔진용 자료는 계속 사용할 수 있고, 측정되지 않은 엔진이 필요한 자료만 설치를 보류합니다.") : frozenStatus2Text("studio.frozenStatus2.community.compatMeasureFailedFull", "기기 엔진 측정을 완료하지 못해 설치 호환성을 확인할 수 없어요. 잠시 후 다시 시도해 주세요."));
+          setCompatibilityIssue(context.supportedEngines.length > 0 ? frozenStatus2Text("studio.frozenStatus2.community.compatMeasureFailedPartial", "일부 기기 엔진 측정을 완료하지 못했어요. 확인된 엔진용 자료는 계속 사용할 수 있고, 측정되지 않은 엔진이 필요한 자료만 설치를 보류해요.") : frozenStatus2Text("studio.frozenStatus2.community.compatMeasureFailedFull", "기기 엔진 측정을 완료하지 못해 설치 호환성을 확인할 수 없어요. 잠시 후 다시 시도해 주세요."));
         }
       })
       .catch((caught: unknown) => {
         if (!active) return;
-        setCompatibilityIssue(errorText(caught, frozenStatus2Text("studio.frozenStatus2.community.compatCheckFailed", "기기 엔진 호환성을 확인하지 못했습니다.")));
+        setCompatibilityIssue(errorText(caught, frozenStatus2Text("studio.frozenStatus2.community.compatCheckFailed", "기기 엔진 호환성을 확인하지 못했어요.")));
       });
     return () => {
       active = false;
@@ -1944,7 +1944,7 @@ export function StudioCommunityMarketplacePanel({
         setLibraryEntries([]);
         setNextCursor(null);
         setHasMore(false);
-        setError(errorText(caught, view === "mine" ? t("studio.community.error.loadMine") : view === "library" ? frozenStatus2Text("studio.frozenStatus2.community.libraryLoadFailed", "계정 마켓 라이브러리를 불러오지 못했습니다.") : t("studio.community.error.loadCommunity")));
+        setError(errorText(caught, view === "mine" ? t("studio.community.error.loadMine") : view === "library" ? frozenStatus2Text("studio.frozenStatus2.community.libraryLoadFailed", "계정 마켓 라이브러리를 불러오지 못했어요.") : t("studio.community.error.loadCommunity")));
       })
       .finally(() => {
         if (!isCurrentRequest()) return;
@@ -2129,10 +2129,10 @@ export function StudioCommunityMarketplacePanel({
           delistedAt: new Date().toISOString(),
         },
       }));
-      setStatus({ message: frozenStatus2Text("studio.frozenStatus2.community.delisted", { name: record.name }, "\"{name}\"을(를) 마켓 목록에서 내렸습니다. 카드와 비공개 릴리스 이력은 내 공유 목록에 유지됩니다."), error: false });
+      setStatus({ message: frozenStatus2Text("studio.frozenStatus2.community.delisted", { name: record.name }, "\"{name}\"을(를) 마켓 목록에서 내렸어요. 카드와 비공개 릴리스 이력은 내 공유 목록에 유지돼요."), error: false });
       return true;
     } catch (caught) {
-      setStatus({ message: errorText(caught, frozenStatus2Text("studio.frozenStatus2.community.delistFailed", "공유 리소스를 마켓 목록에서 내리지 못했습니다.")), error: true });
+      setStatus({ message: errorText(caught, frozenStatus2Text("studio.frozenStatus2.community.delistFailed", "공유 리소스를 마켓 목록에서 내리지 못했어요.")), error: true });
       return false;
     }
   }
@@ -2162,9 +2162,9 @@ export function StudioCommunityMarketplacePanel({
         receipt.libraryItemId !== item.id
         || receipt.logicalPackId !== item.logicalPackId
       ) {
-        throw new Error(frozenStatus2Text("studio.frozenStatus2.community.membershipEvidenceMismatch", "계정 라이브러리 변경 응답의 패키지 증거가 일치하지 않습니다."));
+        throw new Error(frozenStatus2Text("studio.frozenStatus2.community.membershipEvidenceMismatch", "계정 라이브러리 변경 응답의 패키지 증거가 일치하지 않아요."));
       }
-      setStatus({ message: receipt.changed ? (archived ? frozenStatus2Text("studio.frozenStatus2.community.archivedToLibrary", { name: item.name }, "\"{name}\"을(를) 계정 라이브러리에 보관했습니다. 이 기기의 로컬 설치는 제거하지 않았습니다.") : frozenStatus2Text("studio.frozenStatus2.community.restoredToActive", { name: item.name }, "\"{name}\"을(를) 계정 라이브러리의 활성 목록으로 복원했습니다. 로컬 설치 상태는 별도로 유지됩니다.")) : archived ? frozenStatus2Text("studio.frozenStatus2.community.alreadyArchived", { name: item.name }, "\"{name}\"은(는) 이미 계정 라이브러리에 보관되어 있습니다.") : frozenStatus2Text("studio.frozenStatus2.community.alreadyActive", { name: item.name }, "\"{name}\"은(는) 이미 계정 라이브러리의 활성 목록에 있습니다."), error: false });
+      setStatus({ message: receipt.changed ? (archived ? frozenStatus2Text("studio.frozenStatus2.community.archivedToLibrary", { name: item.name }, "\"{name}\"을(를) 계정 라이브러리에 보관했어요. 이 기기의 로컬 설치는 제거하지 않았어요.") : frozenStatus2Text("studio.frozenStatus2.community.restoredToActive", { name: item.name }, "\"{name}\"을(를) 계정 라이브러리의 활성 목록으로 복원했어요. 로컬 설치 상태는 별도로 유지돼요.")) : archived ? frozenStatus2Text("studio.frozenStatus2.community.alreadyArchived", { name: item.name }, "\"{name}\"은(는) 이미 계정 라이브러리에 보관되어 있어요.") : frozenStatus2Text("studio.frozenStatus2.community.alreadyActive", { name: item.name }, "\"{name}\"은(는) 이미 계정 라이브러리의 활성 목록에 있어요."), error: false });
       if (receipt.changed && libraryFocusRestoreRef.current) {
         libraryFocusRestoreRef.current = {
           ...libraryFocusRestoreRef.current,
@@ -2177,7 +2177,7 @@ export function StudioCommunityMarketplacePanel({
       }
     } catch (caught: unknown) {
       if (controller.signal.aborted) return;
-      setStatus({ message: errorText(caught, frozenStatus2Text("studio.frozenStatus2.community.membershipChangeFailed", "계정 라이브러리 보관 상태를 변경하지 못했습니다.")), error: true });
+      setStatus({ message: errorText(caught, frozenStatus2Text("studio.frozenStatus2.community.membershipChangeFailed", "계정 라이브러리 보관 상태를 변경하지 못했어요.")), error: true });
     } finally {
       if (libraryMutationControllerRef.current === controller) {
         libraryMutationControllerRef.current = null;
@@ -2194,7 +2194,7 @@ export function StudioCommunityMarketplacePanel({
       ...current,
       [release.resource.id]: { ...release, delistedAt: receipt.delistedAt },
     }));
-    setStatus({ message: receipt.changed ? frozenStatus2Text("studio.frozenStatus2.community.relisted", { name: release.resource.name }, "\"{name}\"을(를) 다시 공개했습니다.") : frozenStatus2Text("studio.frozenStatus2.community.alreadyPublic", { name: release.resource.name }, "\"{name}\"은(는) 이미 공개 중입니다."), error: false });
+    setStatus({ message: receipt.changed ? frozenStatus2Text("studio.frozenStatus2.community.relisted", { name: release.resource.name }, "\"{name}\"을(를) 다시 공개했어요.") : frozenStatus2Text("studio.frozenStatus2.community.alreadyPublic", { name: release.resource.name }, "\"{name}\"은(는) 이미 공개 중이에요."), error: false });
   }
 
   function applySearch(event: FormEvent) {
@@ -2325,7 +2325,7 @@ export function StudioCommunityMarketplacePanel({
                       ))}
                     </div>
                     <p className="mt-1.5 text-[0.55rem] leading-relaxed text-fg-3">
-                      {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "계정 보관 상태는 이 기기의 로컬 설치·제거와 별개입니다. 설치 버튼은 현재 기기의 실제 저장소를 다시 확인합니다.")}</p>
+                      {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "계정 보관 상태는 이 기기의 로컬 설치나 제거와 따로 관리돼요. 설치 버튼은 이 기기의 실제 저장소를 다시 확인해요.")}</p>
                   </div>
                 ) : (
                   <>
@@ -2513,8 +2513,8 @@ export function StudioCommunityMarketplacePanel({
                   <p role="status" className="mt-2 rounded-lg border border-dashed border-line px-3 py-5 text-center text-xs text-fg-3">
                     {view === "library"
                       ? libraryView === "active"
-                        ? translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "계정 라이브러리의 활성 항목이 없습니다. 공개 마켓 상세에서 먼저 추가하세요.")
-                        : translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "계정 라이브러리에 보관된 항목이 없습니다.")
+                        ? translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "계정 라이브러리에 활성 항목이 없어요. 공개 마켓 상세에서 먼저 추가하세요.")
+                        : translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "계정 라이브러리에 보관된 항목이 없어요.")
                       : t("studio.community.panel.empty")}
                   </p>
                 ) : null}

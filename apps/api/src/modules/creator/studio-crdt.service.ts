@@ -979,7 +979,7 @@ export class StudioCrdtService implements OnModuleDestroy {
         }
       }
       if (this.bg3dBundles && transaction) await assertStudioCrdtBg3dBundleAdmission(transaction, workId, doc, probe, readerCapabilities, candidate, update);
-      else if (snapshotStudioCrdtBg3dBundles(probe).revisions.size) throw new StudioCrdtInvalidPayloadError("6패스 봉인 검증 권위가 없습니다.");
+      else if (snapshotStudioCrdtBg3dBundles(probe).revisions.size) throw new StudioCrdtInvalidPayloadError("6패스 봉인 검증 권위가 없어요.");
       return await validateAuthority?.(doc, probe);
     } catch (error) {
       if (isStudioBg3dReaderUpgradeRequired(error)) throw new StudioBg3dReaderUpgradeRequiredError(studioReaderUpgradeRequiredCapabilities(error));

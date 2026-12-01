@@ -166,8 +166,8 @@ describe("Studio interchange capability registry", () => {
     });
   });
 
-  it("독점 CLIP/AI를 직접 지원한다고 과장하지 않고 bridge를 제시한다", () => {
-    for (const id of ["clip", "ai"]) {
+  it("독점 AI를 직접 지원한다고 과장하지 않고 bridge를 제시한다", () => {
+    for (const id of ["ai"]) {
       const capability = studioInterchangeCapability(id)!;
       expect(capability.proprietary).toBe(true);
       expect(capability.import).toBe("unsupported");
@@ -175,6 +175,17 @@ describe("Studio interchange capability registry", () => {
       expect(capability.status).toBe("bridge-only");
       expect(capability.recommendedBridge?.length).toBeGreaterThan(0);
     }
+  });
+
+  it("독점 CLIP은 부분 가져오기를 공개하고 완전 호환으로 과장하지 않는다", () => {
+    const capability = studioInterchangeCapability("clip")!;
+    expect(capability.proprietary).toBe(true);
+    expect(capability.import).toBe("partial");
+    expect(capability.export).toBe("unsupported");
+    expect(capability.roundTrip).toBe("partial");
+    expect(capability.status).toBe("partial");
+    expect(capability.recommendedBridge?.length).toBeGreaterThan(0);
+    expect(capability.lossModel.join(" ")).toContain("레이어 효과");
   });
 
   it("SUT/SUTG는 검증된 Worker 부분 가져오기만 공개하고 공식 호환을 주장하지 않는다", () => {
@@ -417,7 +428,7 @@ describe("Studio interchange capability registry", () => {
     expect(ids).toContain("inkml");
     expect(ids).toContain("ase");
     expect(ids).toContain("avif");
-    expect(ids).not.toContain("clip");
+    expect(ids).toContain("clip");
     expect(ids).not.toContain("heic");
     expect(ids).not.toContain("mp4");
     expect(ids).toContain("gif-apng-export");

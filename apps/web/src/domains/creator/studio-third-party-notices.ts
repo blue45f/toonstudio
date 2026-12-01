@@ -89,7 +89,7 @@ export async function loadStudioGeneratedNotice(
   const url = studioGeneratedNoticeUrl(options.baseUrl ?? "/");
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
   if (typeof fetchImpl !== "function") {
-    return { status: "absent", url, reason: "이 환경에는 fetch 가 없습니다." };
+    return { status: "absent", url, reason: "이 환경에는 fetch 가 없어요." };
   }
   try {
     const response = await fetchImpl(url, {
@@ -101,7 +101,7 @@ export async function loadStudioGeneratedNotice(
       return {
         status: "absent",
         url,
-        reason: `${response.status} — 이 빌드에는 생성 고지가 포함되지 않았습니다. \`pnpm build\` 의 postbuild 단계가 만듭니다.`,
+        reason: `HTTP ${response.status}: 이 빌드에는 생성 고지가 들어 있지 않아요. \`pnpm build\` 의 postbuild 단계에서 만들어져요.`,
       };
     }
     const text = await response.text();
@@ -109,7 +109,7 @@ export async function loadStudioGeneratedNotice(
       return {
         status: "absent",
         url,
-        reason: "생성 고지 파일을 읽었지만 내용이 비었거나 너무 큽니다.",
+        reason: "생성 고지 파일을 읽었지만 내용이 비었거나 너무 커요.",
       };
     }
     return {
@@ -123,7 +123,7 @@ export async function loadStudioGeneratedNotice(
       status: "absent",
       url,
       reason:
-        "생성 고지를 불러오지 못했습니다. 개발 서버에는 빌드 산출물이 없어 정상입니다.",
+        "생성 고지를 불러오지 못했어요. 개발 서버에는 빌드 산출물이 없어 정상이에요.",
     };
   }
 }

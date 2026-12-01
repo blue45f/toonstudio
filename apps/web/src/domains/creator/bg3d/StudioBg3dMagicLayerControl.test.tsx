@@ -120,7 +120,7 @@ describe("Studio BG3D Magic Layer control", () => {
     expect(status?.getAttribute("aria-live")).toBe("polite");
     expect(status?.getAttribute("aria-atomic")).toBe("true");
     expect(status?.textContent).toBe(
-      "3D 배경을 처리하는 동안에는 이 설정을 바꿀 수 없어요. 작업이 끝나면 다시 변경할 수 있습니다.",
+      "3D 배경을 처리하는 동안에는 이 설정을 바꿀 수 없어요. 작업이 끝나면 다시 변경할 수 있어요.",
     );
 
     fireEvent.click(control);
@@ -135,7 +135,7 @@ describe("Studio BG3D Magic Layer control", () => {
     });
 
     expect(control.getAttribute("aria-checked")).toBe("true");
-    expect(screen.getByText("“비대칭 상자”를 동일 프레임에서 정밀 분리합니다."))
+    expect(screen.getByText("“비대칭 상자”를 동일 프레임에서 정밀 분리해요."))
       .toBeTruthy();
   });
 });

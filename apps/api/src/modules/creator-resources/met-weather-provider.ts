@@ -141,7 +141,7 @@ export async function metWeatherSearch(
       hasMore: false,
       total: 0,
       fetchedAt: new Date().toISOString(),
-      message: "도시 이름(예: 서울, 부산, 제주) 또는 위도·경도 두 값을 입력하세요. 좌표는 소수점 네 자리까지만 사용합니다.",
+      message: "도시 이름(예: 서울, 부산, 제주) 또는 위도·경도 두 값을 입력하세요. 좌표는 소수점 네 자리까지만 사용해요.",
     };
   }
   const source = await request(url);

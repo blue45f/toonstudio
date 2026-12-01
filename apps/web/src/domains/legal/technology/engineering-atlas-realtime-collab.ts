@@ -22,7 +22,7 @@ export const ENGINEERING_ATLAS_REALTIME_COLLAB: readonly EngineeringAtlasEntry[]
     title: t("동시에 고쳐도 같은 그림으로 모이는 공유 문서", "A shared document that converges to the same drawing"),
     status: "experimental",
     tagline: t(
-      "획·레이어·삭제를 의미 단위 연산으로 기록해 동시에 편집해도 같은 결과로 모입니다.",
+      "획과 레이어, 삭제를 의미 단위 연산으로 기록해 동시에 편집해도 같은 결과로 모입니다.",
       "Strokes, layers and deletions are recorded as meaningful operations, so concurrent edits converge to one result.",
     ),
     background: [
@@ -35,7 +35,7 @@ export const ENGINEERING_ATLAS_REALTIME_COLLAB: readonly EngineeringAtlasEntry[]
         "ToonStudio keeps strokes, compositing order, pages, layer groups and deletion records in one Yjs document (Y.Doc). A stroke is metadata plus coordinate arrays, so samples keep being appended while drawing and peers see the stroke in progress. A deletion leaves a uniquely numbered deletion record instead of erasing, and a restore acknowledges only the deletions it has seen. So a stroke someone else deleted while I was restoring does not come back (delete-wins).",
       ),
       t(
-        "대안은 서버가 모든 편집을 한 줄로 세우는 OT 방식이나, 한 사람이 쓰는 동안 나머지를 막는 잠금 방식입니다. CRDT는 오프라인 편집 뒤 재접속, 중복 도착, 순서 뒤바뀜에도 병합 규칙만으로 수렴한다는 장점이 있어 그림 편집에 맞다고 보았습니다. 수렴은 2~6명이 18~30번 무작위로 편집·삭제·복원하고 오프라인·중복·재정렬을 겪게 하는 속성 테스트를 고정 시드 5개로 재현해 확인합니다.",
+        "대안은 서버가 모든 편집을 한 줄로 세우는 OT 방식이나, 한 사람이 쓰는 동안 나머지를 막는 잠금 방식입니다. CRDT는 오프라인 편집 뒤 재접속, 중복 도착, 순서 뒤바뀜에도 병합 규칙만으로 수렴한다는 장점이 있어 그림 편집에 맞다고 보았습니다. 수렴은 2~6명이 18~30번 무작위로 편집, 삭제, 복원하고 오프라인, 중복, 재정렬을 겪게 하는 속성 테스트를 고정 시드 5개로 재현해 확인합니다.",
         "Alternatives are OT, where a server lines up every edit, or locks that block others while one person writes. A CRDT converges by merge rules alone after offline edits, duplicate delivery and reordering, which suits drawing. Convergence is checked by a property test that has 2 to 6 peers make 18 to 30 random edits, deletions and restores through offline spells, duplicates and reordering, replayed from 5 fixed seeds.",
       ),
       t(
@@ -44,9 +44,9 @@ export const ENGINEERING_ATLAS_REALTIME_COLLAB: readonly EngineeringAtlasEntry[]
       ),
     ],
     keyPoints: [
-      t("획·순서·삭제를 의미 단위 연산으로 기록해 수렴시킵니다", "Strokes, order and deletions are recorded as operations that converge"),
+      t("획, 순서, 삭제를 의미 단위 연산으로 기록해 수렴시킵니다", "Strokes, order and deletions are recorded as operations that converge"),
       t("삭제는 고유 기록, 복원은 본 삭제만 확인합니다(delete-wins)", "Each deletion is a record; a restore acknowledges only deletions it saw"),
-      t("CRDT는 권한을 모릅니다: 서버가 권한·속도·불변식을 먼저 검사", "A CRDT ignores permissions: the server checks rights, rate and invariants first"),
+      t("CRDT는 권한을 모릅니다: 서버가 권한, 속도, 불변식을 먼저 검사", "A CRDT ignores permissions: the server checks rights, rate and invariants first"),
       t("큰 비트맵은 CRDT 밖: 변경 로그와 체크포인트로 따로 보관", "Big bitmaps stay outside: a change log plus checkpoints"),
     ],
     diagram: {
@@ -114,7 +114,7 @@ export const ENGINEERING_ATLAS_REALTIME_COLLAB: readonly EngineeringAtlasEntry[]
       {
         feature: t("품질 · 수렴 속성 테스트", "Quality · convergence property test"),
         role: t(
-          "오프라인·중복·재정렬을 섞은 무작위 시나리오를 5개 고정 시드로 재현해 모든 복사본이 같은 문서가 되는지 확인합니다.",
+          "오프라인, 중복, 재정렬을 섞은 무작위 시나리오를 5개 고정 시드로 재현해 모든 복사본이 같은 문서가 되는지 확인합니다.",
           "Replays random scenarios mixing offline spells, duplicates and reordering from 5 fixed seeds and checks that every copy ends up the same document.",
         ),
         paths: [`${LIVE}/studio-crdt-convergence.property.test.ts`, `${LIVE}/studio-crdt-convergence-property-helper.ts`],
@@ -233,21 +233,21 @@ export class DeletionLedger {
       ),
       questions: [
         {
-          question: t("충돌이 전혀 안 나나요?", "Do conflicts never happen?"),
+          question: t("충돌이 전혀 안 납니까?", "Do conflicts never happen?"),
           answer: t(
             "병합 때문에 작업이 사라지는 일은 규칙으로 막지만, 같은 값을 동시에 바꾸면 규칙에 따라 한쪽 값이 선택됩니다. 그래서 같은 레이어를 동시에 만지지 않도록 짧은 편집 잠금을 함께 씁니다(락 카드 참조).",
             "Rules prevent merges from losing work, but when the same value is changed at once, a rule picks one side. That is why short edit locks are used alongside it so two people do not touch one layer at once (see the lock card).",
           ),
         },
         {
-          question: t("래스터 이미지는 왜 CRDT에 안 넣나요?", "Why are raster images not in the CRDT?"),
+          question: t("래스터 이미지는 왜 CRDT에 안 넣습니까?", "Why are raster images not in the CRDT?"),
           answer: t(
             "큰 비트맵을 그대로 넣으면 방 메모리, 동기화 지연, 압축 비용이 커집니다. 의미 단위 연산만 CRDT에 두고 래스터는 변경 로그와 체크포인트로 따로 보관합니다(챕터 28).",
             "Putting big bitmaps in directly would inflate room memory, sync latency and compaction cost. Only meaningful operations live in the CRDT; raster work is kept separately as a change log with checkpoints (chapter 28).",
           ),
         },
         {
-          question: t("서버가 병합 결과를 그대로 믿나요?", "Does the server trust the merge result?"),
+          question: t("서버가 병합 결과를 그대로 믿습니까?", "Does the server trust the merge result?"),
           answer: t(
             "믿지 않습니다. 후보 변경을 임시 문서에 적용해 스키마와 삭제 기록 보존 같은 불변식을 검사하고, 어긋나면 영구 거절합니다.",
             "No. It applies the candidate change to a scratch document, checks the schema and invariants such as keeping deletion history, and rejects permanently if anything is off.",
@@ -255,7 +255,7 @@ export class DeletionLedger {
         },
       ],
       pitfall: t(
-        "'CRDT라서 충돌이 없다'고만 말하지 마세요. 병합은 수렴하지만 권한·저장·큰 파일은 해결하지 않고 서버가 따로 막습니다. 획당 샘플 10만 개 같은 상수는 설계 한도이지 성능 측정값이 아닙니다. 속성 테스트는 고정 시드 5개로 재현하는 검증이며 부하 시험이 아닙니다. 실험으로 표시한 이유: 설계 문서(docs/studio-crdt-webgpu-architecture-2026-07-16.md)는 벡터 슬라이스는 출하, 래스터는 옵트인 파일럿이라고 적고 공동 작업실도 이 문서를 실제로 만들어 쓰지만, 운영에서 켜져 있는지와 실기기·부하 검증은 저장소로 확인하지 못했고 챕터 28도 '실험'으로 표시합니다.",
+        "'CRDT라서 충돌이 없다'고만 말하면 안 됩니다. 병합은 수렴하지만 권한, 저장, 큰 파일은 해결하지 않고 서버가 따로 막습니다. 획당 샘플 10만 개 같은 상수는 설계 한도이지 성능 측정값이 아닙니다. 속성 테스트는 고정 시드 5개로 재현하는 검증이며 부하 시험이 아닙니다. 실험으로 표시한 이유: 설계 문서(docs/studio-crdt-webgpu-architecture-2026-07-16.md)는 벡터 슬라이스는 출하, 래스터는 옵트인 파일럿이라고 적고 공동 작업실도 이 문서를 실제로 만들어 쓰지만, 운영에서 켜져 있는지와 실기기·부하 검증은 저장소로 확인하지 못했고 챕터 28도 '실험'으로 표시합니다.",
         "Do not say only 'CRDTs have no conflicts'. Merging converges, but permissions, storage and large files are not solved and the server blocks them separately. Constants such as 100,000 samples per stroke are design limits, not performance measurements. The property test replays 5 fixed seeds; it is not a load test. Why it is marked experimental: the design document (docs/studio-crdt-webgpu-architecture-2026-07-16.md) calls the vector slice shipped and the raster path an opt-in pilot, and the shared workroom does create and use this document, but whether it is switched on in production and any real-device or load verification could not be confirmed from the repository, and chapter 28 is marked experimental too.",
       ),
     },
@@ -294,7 +294,7 @@ export class DeletionLedger {
         "Putting the 30-day cookie session token on the socket would let long-lived connection code and logs touch a long-term secret. So a short admission-only token is used instead, and when a reconnect is refused because the ticket expired, a fresh ticket is fetched for one more attempt. Browser WebSockets cannot add arbitrary headers, so the ticket goes in Socket.IO's auth field, and the upgrade request's Origin is also checked against an allow list. One account may hold 8 connections and a workroom 30 participants.",
       ),
       t(
-        "Socket.IO가 하는 일과 하지 않는 일을 구분해야 합니다. 문서 동기화·잠금·작업실 채팅·입장 승인은 이 경로가 권위이고, 접속 상태와 화면 공유 신호는 가능하면 Cloudflare Durable Objects가 맡습니다. 허들(P2P 대화)의 통화용 SDP/ICE와 채팅은 Socket.IO가 아니라 브라우저 직통 통로로 갑니다. 운영 무료 플랜은 서버 한 대(메모리 어댑터)이고, 여러 대로 늘릴 때는 PostgreSQL 어댑터(STUDIO_LIVE_CLUSTER_ADAPTER=postgres)를 쓰도록 별도 서비스가 준비돼 있습니다.",
+        "Socket.IO가 하는 일과 하지 않는 일을 구분해야 합니다. 문서 동기화, 잠금, 작업실 채팅·입장 승인은 이 경로가 권위이고, 접속 상태와 화면 공유 신호는 가능하면 Cloudflare Durable Objects가 맡습니다. 허들(P2P 대화)의 통화용 SDP/ICE와 채팅은 Socket.IO가 아니라 브라우저 직통 통로로 갑니다. 운영 무료 플랜은 서버 한 대(메모리 어댑터)이고, 여러 대로 늘릴 때는 PostgreSQL 어댑터(STUDIO_LIVE_CLUSTER_ADAPTER=postgres)를 쓰도록 별도 서비스가 준비돼 있습니다.",
         "Be clear about what Socket.IO does and does not do. It is the authority for document sync, locks, workroom chat and admission, while presence and screen-share signals go through Cloudflare Durable Objects when possible. The call SDP/ICE and chat of the huddle (the P2P conversation) do not travel over Socket.IO but over the direct browser channel. The free production plan runs one server (memory adapter); to scale out, a separate service is prepared to use the PostgreSQL adapter (STUDIO_LIVE_CLUSTER_ADAPTER=postgres).",
       ),
     ],
@@ -326,7 +326,7 @@ export class DeletionLedger {
         { from: "browser", to: "api", label: t("쿠키로 입장권 요청", "Ask for a ticket"), note: t("쿠키 세션만 허용", "Cookie sessions only") },
         { from: "api", to: "api", label: t("입장 전용 JWT 서명", "Sign an admission JWT"), note: t("유효 60초 · 세션 만료 이내", "60 s, within session expiry") },
         { from: "api", to: "browser", label: t("입장권 전달", "Return the ticket"), style: "dashed" },
-        { from: "browser", to: "gateway", label: t("wss 연결 + auth 에 입장권", "Connect over wss with the ticket in auth"), note: t("허용 Origin만 업그레이드", "Only allowed origins upgrade") },
+        { from: "browser", to: "gateway", label: t("wss 연결 + auth에 입장권", "Connect over wss with the ticket in auth"), note: t("허용 Origin만 업그레이드", "Only allowed origins upgrade") },
         { from: "gateway", to: "gateway", label: t("검증 후 토큰 지움", "Verify, then delete it"), note: t("서명·audience·만료", "Signature, audience, expiry") },
         { from: "browser", to: "gateway", label: t("studio:join (작품 id)", "studio:join (work id)") },
         { from: "gateway", to: "acl", label: t("멤버 상태·보기 권한 확인", "Check member and view rights") },
@@ -482,7 +482,7 @@ export async function connectWorkroom(endpoint: string, workId: string, requestT
     links: [
       { title: "Socket.IO · The Socket instance (client)", url: "https://socket.io/docs/v4/client-socket-instance/", kind: "docs", note: t("connect_error와 자동 재연결 여부", "connect_error and when it reconnects automatically") },
       { title: "Socket.IO · Middlewares", url: "https://socket.io/docs/v4/middlewares/", kind: "docs", note: t("연결 때 인증하는 방법", "Authenticating at connection time") },
-      { title: "Socket.IO · Client options", url: "https://socket.io/docs/v4/client-options/", kind: "docs", note: t("auth·transports·재연결 옵션", "auth, transports and reconnection options") },
+      { title: "Socket.IO · Client options", url: "https://socket.io/docs/v4/client-options/", kind: "docs", note: t("auth, transports, 재연결 옵션", "auth, transports and reconnection options") },
       { title: "Socket.IO · PostgreSQL adapter", url: "https://socket.io/docs/v4/postgres-adapter/", kind: "docs", note: t("서버를 여러 대로 늘릴 때의 방 전파", "Room fan-out when scaling to several servers") },
       { title: "IETF RFC 6455 · The WebSocket Protocol", url: "https://www.rfc-editor.org/rfc/rfc6455", kind: "spec" },
       { title: "OWASP · WebSocket Security Cheat Sheet", url: "https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html", kind: "guide", note: t("Origin 검사와 인증 위치", "Origin checks and where to authenticate") },
@@ -490,7 +490,7 @@ export async function connectWorkroom(endpoint: string, workId: string, requestT
     chapterIds: ["collaborative-crdt-boundary", "authentication"],
     talk: {
       pitch: t(
-        "공동 작업실은 오래 열려 있는 실시간 연결이라, 로그인 쿠키를 그대로 쓰지 않고 60초짜리 입장권으로 바꿔서 들어갑니다. 서버는 입장권을 확인한 뒤 곧바로 지우고, 작품 멤버 권한을 확인해 방에 넣고, 이후 15초마다 권한을 다시 확인합니다. 편집 권한이 없으면 문서 변경은 거절됩니다. Socket.IO는 문서·잠금·작업실 채팅의 권위 경로이고, 허들 통화용 신호는 브라우저 직통 통로로 갑니다.",
+        "공동 작업실은 오래 열려 있는 실시간 연결이라, 로그인 쿠키를 그대로 쓰지 않고 60초짜리 입장권으로 바꿔서 들어갑니다. 서버는 입장권을 확인한 뒤 곧바로 지우고, 작품 멤버 권한을 확인해 방에 넣고, 이후 15초마다 권한을 다시 확인합니다. 편집 권한이 없으면 문서 변경은 거절됩니다. Socket.IO는 문서, 잠금, 작업실 채팅의 권위 경로이고, 허들 통화용 신호는 브라우저 직통 통로로 갑니다.",
         "A shared workroom is a long-lived realtime connection, so instead of using the login cookie directly we swap it for a 60-second ticket. The server verifies the ticket and deletes it at once, checks the work's membership before admitting the user, and rechecks permissions every 15 seconds. Without edit rights, document changes are refused. Socket.IO is the authoritative path for documents, locks and workroom chat, while huddle call signals go over the direct browser channel.",
       ),
       analogy: t(
@@ -499,21 +499,21 @@ export async function connectWorkroom(endpoint: string, workId: string, requestT
       ),
       questions: [
         {
-          question: t("입장권을 도둑맞으면요?", "What if the ticket is stolen?"),
+          question: t("입장권을 도둑맞으면 어떻게 됩니까?", "What if the ticket is stolen?"),
           answer: t(
             "유효 시간이 60초이고 원래 세션 만료를 넘지 않으며, 서버가 검증 직후 핸드셰이크에서 지웁니다. 용도(audience)가 달라 입장권으로 일반 API에 로그인할 수 없고, 일반 로그인 토큰도 입장권으로는 거부됩니다.",
             "It lasts 60 seconds, never outlives the original session, and the server deletes it from the handshake right after verifying. Its audience differs, so it cannot log in to the normal API, and a normal login token is rejected as a ticket.",
           ),
         },
         {
-          question: t("쿠키를 그냥 쓰면 안 되나요?", "Why not just use the cookie?"),
+          question: t("쿠키를 그냥 쓰면 안 됩니까?", "Why not just use the cookie?"),
           answer: t(
             "소켓은 오래 열려 있어서, 30일짜리 쿠키 세션 토큰이 연결 계층 코드와 로그에 닿는 일을 줄이려고 한 번 더 짧은 토큰으로 바꿉니다.",
             "The socket stays open for a long time, so we swap in a short token to keep the 30-day cookie session token away from connection-layer code and logs.",
           ),
         },
         {
-          question: t("방은 몇 명까지 되나요?", "How many people fit in a room?"),
+          question: t("방은 몇 명까지 됩니까?", "How many people fit in a room?"),
           answer: t(
             "작품 하나의 문서 방은 30명, 한 계정은 연결 8개까지입니다. Cloudflare 접속 상태 방의 64연결과는 다른 층의 숫자입니다.",
             "A work's document room holds 30 people and one account may open 8 connections. The 64 connections of a Cloudflare presence room is a number from a different layer.",
@@ -521,7 +521,7 @@ export async function connectWorkroom(endpoint: string, workId: string, requestT
         },
       ],
       pitfall: t(
-        "'Socket.IO가 WebRTC 시그널링을 한다'는 요약은 부정확합니다(챕터 30). 서버에는 옛 음성 작업실용 신호 중계(studio:voice:*)가 있지만 운영 설정(STUDIO_LIVE_VOICE_ENABLED=false)에서 꺼져 있고 허들 통화는 이 경로를 쓰지 않습니다. 서버를 지나는 WebRTC 신호는 데이터 통로 시작 신호와 화면 공유 신호입니다. Origin이 없는 비브라우저 요청은 Origin 검사를 통과하므로 보호는 입장권 검증이 맡습니다. 운영은 무료 플랜 서버 한 대이고 동시 접속 수를 부하 시험으로 보증한 적이 없다는 점도 함께 말하세요.",
+        "'Socket.IO가 WebRTC 시그널링을 한다'는 요약은 부정확합니다(챕터 30). 서버에는 옛 음성 작업실용 신호 중계(studio:voice:*)가 있지만 운영 설정(STUDIO_LIVE_VOICE_ENABLED=false)에서 꺼져 있고 허들 통화는 이 경로를 쓰지 않습니다. 서버를 지나는 WebRTC 신호는 데이터 통로 시작 신호와 화면 공유 신호입니다. Origin이 없는 비브라우저 요청은 Origin 검사를 통과하므로 보호는 입장권 검증이 맡습니다. 운영은 무료 플랜 서버 한 대이고 동시 접속 수를 부하 시험으로 보증한 적이 없다는 점도 함께 말하십시오.",
         "The summary 'Socket.IO does the WebRTC signaling' is inaccurate (chapter 30): the server does contain signal relaying for the older voice workroom (studio:voice:*), but it is switched off in the production settings (STUDIO_LIVE_VOICE_ENABLED=false) and huddle calls do not use that path. The WebRTC signals that do pass the server are the data-channel start signal and screen-share signals. Requests without an Origin, such as non-browser clients, pass the Origin check, so ticket verification does the protecting. Also say that production is one free-plan server and that concurrent connections have never been load-tested.",
       ),
     },
@@ -543,7 +543,7 @@ export async function connectWorkroom(endpoint: string, workId: string, requestT
     title: t("방 하나가 객체 하나인 Cloudflare 실시간 조정자", "A Cloudflare coordinator where one room is one object"),
     status: "configured",
     tagline: t(
-      "접속 상태·커서·댓글 신호·화면 공유 신호를 방 단위 객체 하나가 순서대로 조정합니다.",
+      "접속 상태와 커서, 댓글 신호, 화면 공유 신호를 방마다 객체 하나가 순서대로 조정합니다.",
       "One object per room coordinates presence, cursors, comment signals and screen-share signals in order.",
     ),
     background: [
@@ -552,7 +552,7 @@ export async function connectWorkroom(endpoint: string, workId: string, requestT
         "When several people enter a room, someone must keep track of who is there and where their cursors are. Cloudflare Durable Objects assigns one room manager (one object) per room. Requests for one room are handled in turn by that single manager, so far less locking is needed to keep order, and a quiet room is unloaded from memory to cut idle cost.",
       ),
       t(
-        "순서는 이렇습니다. 브라우저가 API에서 받은 2분짜리 HMAC 티켓을 WebSocket 서브프로토콜로 제시하면 Worker가 Origin·티켓 서명·방 범위를 확인하고, 'work:<작품>:room:<방>' 이름의 객체로 연결을 넘깁니다. 객체는 티켓을 다시 검증하고 방 정원(64)·계정당 연결(4)·1회용 nonce를 확인한 뒤 하이버네이션이 가능한 연결로 받습니다. presence·comments·screen-signaling 세 채널은 각자 번호를 매겨 SQLite에 기록하고, 놓친 이벤트는 번호 이후만 다시 받습니다.",
+        "순서는 이렇습니다. 브라우저가 API에서 받은 2분짜리 HMAC 티켓을 WebSocket 서브프로토콜로 제시하면 Worker가 Origin·티켓 서명·방 범위를 확인하고, 'work:<작품>:room:<방>' 이름의 객체로 연결을 넘깁니다. 객체는 티켓을 다시 검증하고 방 정원(64)·계정당 연결(4)·1회용 nonce를 확인한 뒤 하이버네이션이 가능한 연결로 받습니다. presence, comments, screen-signaling 세 채널은 각자 번호를 매겨 SQLite에 기록하고, 놓친 이벤트는 번호 이후만 다시 받습니다.",
         "The order: the browser presents a 2-minute HMAC ticket from the API as a WebSocket subprotocol; the Worker checks the origin, ticket signature and room scope, then hands the connection to the object named 'work:<work>:room:<room>'. The object re-verifies the ticket, checks the room cap (64), connections per account (4) and a one-time nonce, then accepts a hibernation-capable connection. Three channels, presence, comments and screen-signaling, are numbered separately and logged in SQLite, and a client that missed events gets only those after its number.",
       ),
       t(
@@ -754,21 +754,21 @@ export class Room extends DurableObject {
       ),
       questions: [
         {
-          question: t("64명이 같이 그릴 수 있나요?", "Can 64 people draw together?"),
+          question: t("64명이 같이 그릴 수 있습니까?", "Can 64 people draw together?"),
           answer: t(
-            "아니요. 64는 한 방이 받는 WebSocket 연결 상한이며 접속 상태용입니다. 문서 협업 방은 30명, 음성·영상은 원격 3명입니다. 모두 설정값이고 부하 시험으로 보증한 수용량이 아닙니다.",
+            "아닙니다. 64는 한 방이 받는 WebSocket 연결 상한이며 접속 상태용입니다. 문서 협업 방은 30명, 음성·영상은 원격 3명입니다. 모두 설정값이고 부하 시험으로 보증한 수용량이 아닙니다.",
             "No. 64 is the WebSocket connection cap of one presence room. The document room holds 30 and voice and video 3 remote peers. All are settings, not load-tested capacity.",
           ),
         },
         {
-          question: t("'재개 창 10초'는 무슨 뜻인가요?", "What does 'resume window of 10 seconds' mean?"),
+          question: t("'재개 창 10초'는 무슨 뜻입니까?", "What does 'resume window of 10 seconds' mean?"),
           answer: t(
             "재접속을 허용하는 시간이 아닙니다. 연결별 재개 요청을 세는 측정 창이고 창당 64건·8MiB까지입니다. 놓친 이벤트는 최대 15분·2,048건까지 다시 받을 수 있습니다.",
             "It is not the time during which reconnecting is allowed. It is a window for counting each connection's resume requests, up to 64 requests or 8 MiB per window. Missed events can be replayed for up to 15 minutes and 2,048 events.",
           ),
         },
         {
-          question: t("Durable Objects가 멈추면요?", "What if Durable Objects stops?"),
+          question: t("Durable Objects가 멈추면 어떻게 됩니까?", "What if Durable Objects stops?"),
           answer: t(
             "접속 상태 같은 임시 기능이 일시 중단될 수 있지만 문서 저장은 영향이 없습니다. 클라이언트는 같은 메시지를 Socket.IO로 되돌릴 수 있게 만들어 뒀고, 운영에서 장애를 일으켜 확인한 기록은 찾지 못했습니다.",
             "Transient features such as presence may pause, but document saving is unaffected. The client can send the same message back over Socket.IO, but no record of verifying this by injecting a failure in production was found.",

@@ -176,7 +176,7 @@ function ChallengeEntries({ challenge }: { challenge: ChallengeSummary }) {
   const entries = useShowcaseResource<WorkSummary[]>(
     JSON.stringify(["challenge-entries", challenge.slug]),
     async (signal) => (await getChallenge(challenge.slug, signal)).works,
-    bt("참여작을 불러오지 못했습니다.", "Couldn't load the entries."),
+    bt("참여작을 불러오지 못했어요.", "Couldn't load the entries."),
   );
 
   if (entries.status === "error") {
@@ -194,8 +194,8 @@ function ChallengeEntries({ challenge }: { challenge: ChallengeSummary }) {
     return (
       <ShowcaseEmptyState
         icon={PenLine}
-        title={bt("아직 참여작이 없습니다.", "No entries yet.")}
-        description={bt("첫 번째 참여자가 되어 보세요. 스튜디오에서 만든 작품에 챌린지가 자동으로 연결됩니다.", "Be the first to join. Works made from the Studio are linked to the challenge automatically.")}
+        title={bt("아직 참여작이 없어요.", "No entries yet.")}
+        description={bt("첫 번째 참여자가 되어 보세요. 스튜디오에서 만든 작품은 챌린지에 자동으로 연결돼요.", "Be the first to join. Works made from the Studio are linked to the challenge automatically.")}
         action={challenge.state === "ended" ? undefined : <JoinFromStudioLink challenge={challenge} />}
       />
     );
@@ -211,19 +211,19 @@ export function CreateChallengesPage() {
   const challengesResource = useShowcaseResource<ChallengeSummary[]>(
     "challenges",
     (signal) => listChallenges(signal),
-    bt("챌린지 목록을 불러오지 못했습니다.", "Couldn't load the challenge list."),
+    bt("챌린지 목록을 불러오지 못했어요.", "Couldn't load the challenge list."),
   );
 
   const steps: readonly ShowcaseStep[] = [
     {
       icon: Lightbulb,
       title: bt("이번 주 주제 확인", "Check this week's theme"),
-      description: bt("카드를 눌러 주제와 마감일, 다른 참여작을 살펴봅니다.", "Tap a card to see the theme, deadline and other entries."),
+      description: bt("카드를 누르면 주제와 마감일, 다른 참여작을 볼 수 있어요.", "Tap a card to see the theme, deadline and other entries."),
     },
     {
       icon: PenLine,
       title: bt("스튜디오에서 참여", "Join from the Studio"),
-      description: bt("‘스튜디오에서 참여하기’로 열면 챌린지가 자동으로 연결된 새 작품이 준비됩니다.", "“Join from Studio” opens a new work already linked to the challenge."),
+      description: bt("‘스튜디오에서 참여하기’로 열면 챌린지에 자동으로 연결된 새 작품이 준비돼요.", "“Join from Studio” opens a new work already linked to the challenge."),
     },
     {
       icon: Share2,
@@ -266,7 +266,7 @@ export function CreateChallengesPage() {
             <StudioPageIntro motif="cards" className="mt-1" />
             <p className="mt-2 max-w-2xl text-pretty break-keep text-base leading-relaxed text-fg-2 sm:text-sm">
               {bt(
-                "매주 새로운 주제로 함께 그리는 창작 이벤트입니다. 주제를 고르고 스튜디오에서 바로 참여해 보세요.",
+                "매주 새 주제로 함께 그리는 창작 이벤트예요. 주제를 고르고 스튜디오에서 바로 참여해 보세요.",
                 "A weekly drawing event with a fresh theme. Pick a theme and join straight from the Studio.",
               )}
             </p>
@@ -303,8 +303,8 @@ export function CreateChallengesPage() {
       ) : challenges.length === 0 ? (
         <ShowcaseEmptyState
           icon={Trophy}
-          title={bt("진행 중인 챌린지가 없습니다.", "No ongoing challenges.")}
-          description={bt("새로운 주간 챌린지가 곧 열립니다. 그동안 자유 주제로 작품을 만들어 갤러리에 공개해 보세요.", "A new weekly challenge opens soon. Meanwhile, publish a free-theme work to the gallery.")}
+          title={bt("진행 중인 챌린지가 없어요.", "No ongoing challenges.")}
+          description={bt("새 주간 챌린지가 곧 열려요. 그동안 자유 주제로 작품을 만들어 갤러리에 공개해 보세요.", "A new weekly challenge opens soon. Meanwhile, publish a free-theme work to the gallery.")}
           action={
             <Link href="/studio" className={buttonClass({ size: "md", variant: "solid", className: "gap-1.5" })}>
               <PenLine size={15} aria-hidden />

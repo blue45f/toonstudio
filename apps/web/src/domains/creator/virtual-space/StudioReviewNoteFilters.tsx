@@ -26,7 +26,7 @@ export function StudioReviewNoteFilters({ comments, view, query, actorId, onView
         className="mt-1 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg" />
     </label>
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <p role="status" className="text-xs text-fg-2">{bt(`${count} / ${comments.length}개 의견 · 필터는 승인 조건을 바꾸지 않습니다.`, `${count} / ${comments.length} notes · Filters do not change approval requirements.`)}</p>
+      <p role="status" className="text-xs text-fg-2">{bt(`${count} / ${comments.length}개 의견 · 필터는 승인 조건을 바꾸지 않아요.`, `${count} / ${comments.length} notes · Filters do not change approval requirements.`)}</p>
       <div className="flex gap-2">
         <button type="button" disabled={!count} onClick={() => onJump(-1)} className="min-h-11 rounded-lg border border-line px-3 text-xs">{bt("이전 의견", "Previous note")}</button>
         <button type="button" disabled={!count} onClick={() => onJump(1)} className="min-h-11 rounded-lg border border-line px-3 text-xs">{bt("다음 의견", "Next note")}</button>

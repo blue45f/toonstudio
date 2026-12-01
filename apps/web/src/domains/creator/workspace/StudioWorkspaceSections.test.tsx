@@ -36,7 +36,7 @@ describe("workspace exposes one purpose-led collaboration journey without granti
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     team("sessions");
     expect(screen.getByRole("link", { name: /면접 대기실·회의 관리/u }).getAttribute("href")).toBe("/collaborate/workspace?panel=rooms");
-    expect(screen.getByText(/프로젝트 공간에서 참여자를 확인하고 대화를 요청합니다/u)).toBeTruthy();
+    expect(screen.getByText(/프로젝트 공간에서 참여자를 확인하고 대화를 요청해요/u)).toBeTruthy();
     expect(document.body.innerHTML).not.toContain("private-project");
     expect(errors).not.toHaveBeenCalled();
   });

@@ -34,7 +34,7 @@ export const StudioVoiceIceUrlSchema = z
   .max(STUDIO_VOICE_ICE_URL_MAX_LENGTH)
   .refine(
     (value) => studioVoiceIceUrlParts(value) !== null,
-    "음성 연결 서버 주소는 사용자 정보나 임의 쿼리 없이 유효한 stun:, stuns:, turn:, turns: 형식이어야 합니다."
+    "음성 연결 서버 주소는 사용자 정보나 임의 쿼리 없이 유효한 stun:, stuns:, turn:, turns: 형식이어야 해요."
   );
 
 export const StudioVoiceIceServerSchema = z
@@ -54,25 +54,25 @@ export const StudioVoiceIceServerSchema = z
     if (hasUsername !== hasCredential || hasCredential !== hasCredentialType) {
       context.addIssue({
         code: "custom",
-        message: "TURN 사용자 이름, 자격 증명, 자격 증명 형식은 함께 제공되어야 합니다.",
+        message: "TURN 사용자 이름, 자격 증명, 자격 증명 형식은 함께 제공되어야 해요.",
       });
     }
     if ((hasUsername || hasCredential || hasCredentialType) && !hasTurnUrl) {
       context.addIssue({
         code: "custom",
-        message: "TURN 자격 증명은 turn: 또는 turns: 주소에만 사용할 수 있습니다.",
+        message: "TURN 자격 증명은 turn: 또는 turns: 주소에만 사용할 수 있어요.",
       });
     }
     if (hasTurnUrl && !(hasUsername && hasCredential && hasCredentialType)) {
       context.addIssue({
         code: "custom",
-        message: "TURN 주소에는 완전한 단기 자격 증명이 필요합니다.",
+        message: "TURN 주소에는 완전한 단기 자격 증명이 필요해요.",
       });
     }
     if (hasTurnUrl && hasStunUrl) {
       context.addIssue({
         code: "custom",
-        message: "STUN과 TURN 주소는 별도 서버 항목으로 제공해야 합니다.",
+        message: "STUN과 TURN 주소는 별도 서버 항목으로 제공해야 해요.",
       });
     }
   });
@@ -101,7 +101,7 @@ export const StudioVoiceIcePolicyResponseSchema = z
       if (policy.iceServers.length > 0 || policy.expiresAt !== null || policy.ttlSeconds !== 0) {
         context.addIssue({
           code: "custom",
-          message: "직접 연결 정책은 외부 서버나 만료 자격 증명을 포함할 수 없습니다.",
+          message: "직접 연결 정책은 외부 서버나 만료 자격 증명을 포함할 수 없어요.",
         });
       }
       return;
@@ -118,7 +118,7 @@ export const StudioVoiceIcePolicyResponseSchema = z
       ) {
         context.addIssue({
           code: "custom",
-          message: "STUN 정책은 자격 증명 없는 STUN 주소만 포함해야 합니다.",
+          message: "STUN 정책은 자격 증명 없는 STUN 주소만 포함해야 해요.",
         });
       }
       return;
@@ -127,7 +127,7 @@ export const StudioVoiceIcePolicyResponseSchema = z
     if (!hasCredentialedTurn || policy.expiresAt === null || policy.ttlSeconds < 1) {
       context.addIssue({
         code: "custom",
-        message: "TURN 정책에는 만료되는 TURN 자격 증명이 필요합니다.",
+        message: "TURN 정책에는 만료되는 TURN 자격 증명이 필요해요.",
       });
       return;
     }
@@ -136,7 +136,7 @@ export const StudioVoiceIcePolicyResponseSchema = z
     if (expiresAt <= issuedAt || expiresAt - issuedAt !== policy.ttlSeconds * 1_000) {
       context.addIssue({
         code: "custom",
-        message: "TURN 정책의 발급 시각, 만료 시각, TTL이 서로 일치해야 합니다.",
+        message: "TURN 정책의 발급 시각, 만료 시각, TTL이 서로 일치해야 해요.",
       });
     }
   });

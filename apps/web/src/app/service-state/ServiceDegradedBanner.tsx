@@ -92,24 +92,24 @@ export function ServiceDegradedBanner({ immersive = false }: { immersive?: boole
   const hiddenCount = Math.max(0, unavailable.length - DETAIL_LIMIT);
   const detail = unavailable.length > 0
     ? bt(
-      `${unavailable.slice(0, DETAIL_LIMIT).map(([ko]) => ko).join(" · ")}${hiddenCount ? ` 외 ${hiddenCount}개` : ""}`,
+      `${unavailable.slice(0, DETAIL_LIMIT).map(([ko]) => ko).join(", ")}${hiddenCount ? ` 외 ${hiddenCount}개` : ""}`,
       `${unavailable.slice(0, DETAIL_LIMIT).map(([, en]) => en).join(" · ")}${hiddenCount ? ` and ${hiddenCount} more` : ""}`,
     )
     : null;
   const title = recovered
-    ? bt("온라인 기능이 복구되었습니다.", "Online features are back.")
+    ? bt("온라인 기능이 다시 연결됐어요.", "Online features are back.")
     : detail
-      ? bt("일부 온라인 기능을 잠시 사용할 수 없습니다.", "Some online features are temporarily unavailable.")
-      : bt("온라인 연결 상태를 다시 확인하고 있습니다.", "Rechecking the online connection.");
+      ? bt("일부 온라인 기능을 잠시 쓸 수 없어요.", "Some online features are temporarily unavailable.")
+      : bt("온라인 연결 상태를 다시 확인하고 있어요.", "Rechecking the online connection.");
   const description = recovered
-    ? bt("대기 중인 저장과 동기화를 순서대로 다시 확인합니다.", "Pending saves and sync are being rechecked in order.")
+    ? bt("대기 중인 저장과 동기화를 순서대로 다시 확인해요.", "Pending saves and sync are being rechecked in order.")
     : detail
       ? bt(
-        `${detail}이 제한됩니다. 탐색과 로컬 편집은 계속 사용할 수 있습니다.`,
+        `지금은 ${detail} 기능이 제한돼요. 탐색과 로컬 편집은 계속할 수 있어요.`,
         `${detail} are limited. Browsing and local editing keep working.`,
       )
       : bt(
-        "일부 온라인 요청의 응답을 확인하지 못했습니다. 서비스 전체 장애로 확인된 것은 아니며, 탐색과 로컬 편집은 계속 사용할 수 있습니다.",
+        "일부 온라인 요청에 응답이 없어요. 서비스 전체 장애로 확인된 건 아니에요. 탐색과 로컬 편집은 계속할 수 있어요.",
         "Some online requests did not respond. This is not a confirmed full outage, and browsing and local editing keep working.",
       );
 

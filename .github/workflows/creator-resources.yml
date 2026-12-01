@@ -68,12 +68,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: .nvmrc
       - name: Install isolated TypeScript checker
-        run: npm install --prefix "$RUNNER_TEMP/creator-checker" --ignore-scripts --no-audit --no-fund typescript@6.0.3 playwright@1.62.1 fast-xml-parser@5.10.1
+        run: |
+          mkdir -p "$RUNNER_TEMP/creator-checker"
+          cp .github/ci-tools/creator-checker/package.json .github/ci-tools/creator-checker/package-lock.json "$RUNNER_TEMP/creator-checker/"
+          cd "$RUNNER_TEMP/creator-checker"
+          npm ci --ignore-scripts --no-audit --no-fund
       - name: Strict types and provider/storage/export regression cases
         run: NODE_PATH="$RUNNER_TEMP/creator-checker/node_modules" node scripts/check-creator-resources.mjs
       - name: Install Chromium for real cross-tab persistence checks
@@ -86,13 +90,13 @@ jobs:
     timeout-minutes: 45
     env:
       HUSKY: '0'
-      NODE_OPTIONS: --max-old-space-size=8192
+      NODE_OPTIONS: --max-old-space-size=12288
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: .nvmrc
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           run_install: false
       - run: pnpm install --frozen-lockfile --prefer-offline

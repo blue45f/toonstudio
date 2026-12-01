@@ -143,7 +143,7 @@ export function createPresenceTransport(
     async sync(request) {
       const raw = await poster(presenceSyncPath(projectId), request);
       const snapshot = parsePresenceSyncSnapshot(raw);
-      if (!snapshot) throw new Error("프레즌스 동기화 응답을 확인하지 못했습니다.");
+      if (!snapshot) throw new Error("프레즌스 동기화 응답을 확인하지 못했어요.");
       return snapshot;
     },
   };

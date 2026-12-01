@@ -70,7 +70,7 @@ describe("deriveStudioBg3dReadinessState", () => {
       selectedBackend: "webgpu",
       hasModelRenderer: false,
       isRestoringScene: true,
-      planNotice: "사용 가능한 WebGPU 어댑터를 찾지 못했습니다.",
+      planNotice: "사용 가능한 WebGPU 어댑터를 찾지 못했어요.",
     })).toMatchObject({
       phase: "error",
       stage: "engine-unavailable",
@@ -85,7 +85,7 @@ describe("deriveStudioBg3dReadinessState", () => {
       selectedBackend: "webgl2",
       hasModelRenderer: false,
       isRestoringScene: true,
-      deviceLostMessage: "WebGL2 그래픽 컨텍스트를 생성하지 못했습니다.",
+      deviceLostMessage: "WebGL2 그래픽 컨텍스트를 생성하지 못했어요.",
     })).toMatchObject({
       phase: "error",
       stage: "engine-failed",

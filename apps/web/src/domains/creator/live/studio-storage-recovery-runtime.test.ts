@@ -78,7 +78,7 @@ describe("studio storage recovery runtime — no silent save failure", () => {
 
     const snapshot = getStudioReliabilityStatusSnapshot();
     expect(snapshot.save?.level).toBe("failed");
-    expect(snapshot.save?.title).toBe("임시저장에 실패했습니다");
+    expect(snapshot.save?.title).toBe("임시저장하지 못했어요");
     expect(snapshot.save?.detail).toContain("disk unplugged");
     // 쿼터가 아니면 Safe Mode 로 내려가지 않는다 — 품질 저하는 원인이 있을 때만.
     expect(snapshot.safeMode.active).toBe(false);
@@ -105,7 +105,7 @@ describe("studio storage recovery runtime — no silent save failure", () => {
     await reportStudioAutosaveFailure(
       new AggregateError(
         [
-          Object.assign(new Error("OPFS 복구 저널 writer lease가 만료되었거나 교체되었습니다."), {
+          Object.assign(new Error("OPFS 복구 저널 writer lease가 만료되었거나 교체됐어요."), {
             code: "LEASE_LOST",
           }),
           new Error("SQLite autosave authority is unavailable"),
@@ -142,7 +142,7 @@ describe("studio storage recovery runtime — no silent save failure", () => {
 
     const snapshot = getStudioReliabilityStatusSnapshot();
     expect(snapshot.storage?.level).toBe("failed");
-    expect(snapshot.storage?.title).toContain("회수할 수 있는");
+    expect(snapshot.storage?.title).toContain("정리할 수 있는");
     expect(snapshot.safeMode.active).toBe(true);
     expect(snapshot.safeMode.reasons).toContain("storage-pressure");
     expect(snapshot.safeMode.quality.livingInkSuspended).toBe(true);
@@ -159,7 +159,7 @@ describe("studio storage recovery runtime — no silent save failure", () => {
     await reclaimStudioStorage();
 
     expect(getStudioReliabilityStatusSnapshot().storage?.title).toContain(
-      "회수에 실패",
+      "되찾지 못했어요",
     );
     expect(getStudioReliabilityStatusSnapshot().storage?.detail).toContain("lease lost");
   });
@@ -171,7 +171,7 @@ describe("studio storage recovery runtime — no silent save failure", () => {
 
     expect(getStudioReliabilityStatusSnapshot().storage?.level).toBe("failed");
     expect(getStudioReliabilityStatusSnapshot().storage?.title).toContain(
-      "회수할 수 없습니다",
+      "되찾을 수 없어요",
     );
   });
 
@@ -182,7 +182,7 @@ describe("studio storage recovery runtime — no silent save failure", () => {
 
     const snapshot = getStudioReliabilityStatusSnapshot();
     expect(snapshot.save?.level).toBe("degraded");
-    expect(snapshot.save?.title).toContain("내구 임시저장 경로");
+    expect(snapshot.save?.title).toContain("안전한 임시저장 경로");
     expect(snapshot.save?.detail).toContain("origin lock unavailable");
     expect(snapshot.save?.detail).toContain("탭 메모리");
   });
@@ -249,7 +249,7 @@ describe("studio storage recovery runtime — no silent save failure", () => {
     await reportStudioAutosaveFailure(wrapped);
 
     const snapshot = getStudioReliabilityStatusSnapshot();
-    expect(snapshot.save?.title).toBe("저장 공간이 부족해 임시저장에 실패했습니다");
+    expect(snapshot.save?.title).toBe("저장 공간이 부족해 임시저장하지 못했어요");
     expect(snapshot.safeMode.reasons).toContain("storage-pressure");
   });
 

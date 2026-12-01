@@ -115,13 +115,13 @@ export function StudioToonProductionBoard({
       direction: extensionDirection,
     });
     if (result.added <= 0) {
-      setExtensionNotice(t("studio.aiStatus.noMoreScenesToAdd", "추가할 수 있는 장면이 없습니다."));
+      setExtensionNotice(t("studio.aiStatus.noMoreScenesToAdd", "추가할 수 있는 장면이 없어요."));
       return;
     }
     onReplaceScenes(result.scenes);
     setActiveIndex(items.length);
     setExtensionNotice(
-      `${result.added}개 연결 장면을 추가했습니다. 남은 확장 가능 수는 ${result.remainingCapacity}개입니다.`,
+      `${result.added}개 연결 장면을 추가했어요. 남은 확장 가능 수는 ${result.remainingCapacity}개예요.`,
     );
   };
 
@@ -150,7 +150,7 @@ export function StudioToonProductionBoard({
         <ListPlus size={28} className="mx-auto text-accent" aria-hidden />
         <h3 className="mt-3 text-base font-black text-fg">먼저 장면을 구성하세요</h3>
         <p className="mt-1 text-sm text-fg-3">
-          AI 코믹 디렉터에서 시나리오를 장면으로 나누면 이곳에서 일괄 생성과 검토를 이어갑니다.
+          AI 코믹 디렉터에서 시나리오를 장면으로 나누면 이곳에서 일괄 생성과 검토를 이어가요.
         </p>
         <button type="button" className={`${PRIMARY} mt-4`} onClick={onOpenDirector}>
           <ScanSearch size={14} aria-hidden /> AI 코믹 디렉터 열기
@@ -267,7 +267,7 @@ export function StudioToonProductionBoard({
               ) : (
                 <div className="max-w-sm text-center text-fg-3">
                   <Images size={32} className="mx-auto opacity-60" aria-hidden />
-                  <p className="mt-2 text-sm font-bold text-fg-2">{t("studio.aiStatus.noGeneratedImages", "아직 생성된 이미지가 없습니다")}</p>
+                  <p className="mt-2 text-sm font-bold text-fg-2">{t("studio.aiStatus.noGeneratedImages", "아직 생성된 이미지가 없어요")}</p>
                   <p className="mt-1 text-xs leading-relaxed">
                     아래 후보 보드에서 이 장면을 선택하고 생성 작업을 여세요.
                   </p>
@@ -282,7 +282,7 @@ export function StudioToonProductionBoard({
             <div className="min-w-0 flex-1">
               <h4 className="text-sm font-black text-fg">장면 속성</h4>
               <p className="mt-0.5 text-[0.66rem] text-fg-3">
-                변경한 프롬프트는 기존 승인 결과를 덮어쓰지 않고 재검토 대상으로 표시됩니다.
+                변경한 프롬프트는 기존 승인 결과를 덮어쓰지 않고 재검토 대상으로 표시돼요.
               </p>
             </div>
             <button
@@ -350,8 +350,8 @@ export function StudioToonProductionBoard({
               <ListPlus size={16} className="text-accent" aria-hidden /> 연결 장면 확장
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-fg-3">
-              마지막 장면의 인물·장소·시간 연속성을 이어받는 편집 가능한 초안을 추가합니다.
-              프로젝트는 최대 {STUDIO_TOON_PRODUCTION_MAX_SCENES}컷까지 확장할 수 있습니다.
+              마지막 장면의 인물, 장소, 시간 연속성을 이어받는 편집 가능한 초안을 추가해요.
+              프로젝트는 최대 {STUDIO_TOON_PRODUCTION_MAX_SCENES}컷까지 확장할 수 있어요.
             </p>
           </div>
           <span className="rounded-full border border-line bg-card px-2.5 py-1 text-[0.65rem] font-bold text-fg-2">

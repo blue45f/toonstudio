@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "AI画像生成のお知らせ",
-  "studio.aiNotice.description": "生成AI（OpenAI）で画像を作成する機能です。生成された結果にはAIバッジが表示されます。",
+  "studio.aiNotice.description": "生成AIで画像を作成する機能です。ご自身の画像APIキーがある場合はそのキーのプロバイダーで、ない場合はToonStudioの無料画像AI（Cloudflare Workers AI）で作成し、入力した説明はそのプロバイダーに送信されます。生成された結果にはAIバッジが表示されます。",
   "studio.aiNotice.ruleCopyright": "他人の著作物・キャラクター、実在の人物の顔は生成しないでください。",
   "studio.aiNotice.ruleAccuracy": "AI の出力は不正確である可能性があり、意図と異なる場合があります。",
   "studio.aiNotice.ruleResponsibility": "生成された画像の使用方法はお客様の責任となります。",

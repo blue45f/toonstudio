@@ -47,9 +47,9 @@ export function createStudioMagicWandModuleWorker(): StudioMagicWandWorkerLike |
 
 function createAbortError(): Error {
   if (typeof DOMException === "function") {
-    return new DOMException("마술봉 선택 계산을 취소했습니다.", "AbortError");
+    return new DOMException("마술봉 선택 계산을 취소했어요.", "AbortError");
   }
-  const error = new Error("마술봉 선택 계산을 취소했습니다.");
+  const error = new Error("마술봉 선택 계산을 취소했어요.");
   error.name = "AbortError";
   return error;
 }
@@ -125,7 +125,7 @@ function runMagicWandWithWorker(
     worker.onmessage = (event) => {
       const response = event.data;
       if (response.version !== STUDIO_MAGIC_WAND_WORKER_PROTOCOL_VERSION) {
-        finish(() => reject(new Error("마술봉 Worker가 알 수 없는 응답을 반환했습니다.")));
+        finish(() => reject(new Error("마술봉 Worker가 알 수 없는 응답을 반환했어요.")));
         return;
       }
       if (response.type === "studio-magic-wand/ready") {
@@ -138,12 +138,12 @@ function runMagicWandWithWorker(
           worker.postMessage(message, studioMagicWandRequestTransfers(message));
           requestPosted = true;
         } catch (error) {
-          rejectWorkerUnavailable("마술봉 Worker에 요청을 전달하지 못했습니다.", error);
+          rejectWorkerUnavailable("마술봉 Worker에 요청을 전달하지 못했어요.", error);
         }
         return;
       }
       if (!requestPosted) {
-        finish(() => reject(new Error("마술봉 Worker가 준비 전에 결과를 반환했습니다.")));
+        finish(() => reject(new Error("마술봉 Worker가 준비 전에 결과를 반환했어요.")));
         return;
       }
       if (response.type === "studio-magic-wand/failure") {
@@ -156,7 +156,7 @@ function runMagicWandWithWorker(
       event.preventDefault?.();
       if (!requestPosted) {
         rejectWorkerUnavailable(
-          "마술봉 Worker가 준비되기 전에 사용할 수 없게 되었습니다.",
+          "마술봉 Worker가 준비되기 전에 사용할 수 없게 됐어요.",
           event.error ?? event.message,
         );
         return;
@@ -165,7 +165,7 @@ function runMagicWandWithWorker(
       const error =
         event.error instanceof Error
           ? event.error
-          : new Error(event.message || "마술봉 Worker 실행 중 오류가 발생했습니다.");
+          : new Error(event.message || "마술봉 Worker 실행 중 오류가 발생했어요.");
       finish(() => reject(error));
     };
 
@@ -175,7 +175,7 @@ function runMagicWandWithWorker(
       return;
     }
     readyTimer = setTimeout(
-      () => rejectWorkerUnavailable("마술봉 Worker 준비 시간이 초과되었습니다."),
+      () => rejectWorkerUnavailable("마술봉 Worker 준비 시간이 초과됐어요."),
       3_000,
     );
   });
@@ -195,14 +195,14 @@ export async function runStudioMagicWandWorker(
   if (executionMode === "direct") return runMagicWandDirect(request, options.signal);
   const factory =
     options.workerFactory === undefined ? createStudioMagicWandModuleWorker : options.workerFactory;
-  if (!factory) throw createWorkerUnavailableError("마술봉 Worker를 만들 수 없습니다.");
+  if (!factory) throw createWorkerUnavailableError("마술봉 Worker를 만들 수 없어요.");
 
   let worker: StudioMagicWandWorkerLike | null;
   try {
     worker = factory();
   } catch (error) {
-    throw createWorkerUnavailableError("마술봉 Worker를 만들 수 없습니다.", error);
+    throw createWorkerUnavailableError("마술봉 Worker를 만들 수 없어요.", error);
   }
-  if (!worker) throw createWorkerUnavailableError("마술봉 Worker를 만들 수 없습니다.");
+  if (!worker) throw createWorkerUnavailableError("마술봉 Worker를 만들 수 없어요.");
   return runMagicWandWithWorker(worker, request, options.signal);
 }

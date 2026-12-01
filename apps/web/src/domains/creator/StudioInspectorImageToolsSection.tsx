@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 
-import { isStudioAiConfigured } from "./ai/studio-ai-client";
+import { useStudioPersonalImageRoute } from "./ai/studio-ai-personal-image-route";
 import { DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS } from "./studio-advanced-fill-settings";
 import { isCropRectNoop, initialCropRect, cropAspectRatio, applyCropAspect } from "./studio-crop";
 import { uid } from "./studio-id";
@@ -8,7 +8,7 @@ import { studioWorkspaceDocumentIdentity } from "./studio-workspace-route";
 import { executeStudioInspectorArmedChange, executeStudioInspectorArmedToggle } from "./studio-inspector-tool-transition";
 import { LIQUIFY_RADIUS_RANGE, LIQUIFY_STRENGTH_RANGE } from "./studio-liquify-contract";
 import {
-  StudioAiColorizePanel, StudioOnnxColorizePanel, StudioOnnxAnimeStylePanel, StudioOnnxUpscalePanel,
+  StudioAiColorizePanel,
   StudioOnnxLineExtractPanel, StudioColorPalettePanel, StudioFloodFillPanel, StudioAutoColorHintsPanel,
   StudioLineCleanupPanel, StudioImageAdjustmentsPanel, StudioSelectionToolsPanel, StudioQuickMaskPanel,
   StudioSmudgePanel, StudioDodgeBurnPanel, StudioWetMixPanel, StudioLiquifyPanel, StudioHealClonePanel,
@@ -19,11 +19,14 @@ import {
   setSelectionFeather, toggleSelectionInvert, emptyPixelSelection, removeLastSubpath, selectAllPixels,
   expandContractSelection, rotateSelection, flipSelection, translateSelection, scaleSelection, isSelectionUsable,
 } from "./studio-selection-tools";
+import { StudioGapRepairPenControl } from "./selection/StudioGapRepairPenControl";
 import { StudioBgRemoveButton } from "./StudioBgRemoveButton";
 import { StudioRasterVectorizeButton } from "./StudioRasterVectorizeButton";
 import { StudioAiColorizeExtras } from "./ai/StudioAiColorizeExtras";
 import { StudioPanelLoading } from "./StudioLazySurfaceFallback";
 import { StudioMagicWandPanel } from "./StudioMagicWandPanel";
+import { StudioOnnxInspectorImageTools } from "./ai/StudioOnnxInspectorImageTools";
+import { StudioFreeImageLayerEditLauncher } from "./ai/StudioFreeImageLayerEditLauncher";
 import { StudioSelectionWorkbenchPanel } from "./StudioSelectionWorkbenchPanel";
 import { StudioRasterToolRecoveryPanel, StudioInspectorFilterLauncher, StudioInspectorPixelSelectionLauncher } from "./StudioRasterToolRecoveryPanel";
 
@@ -66,7 +69,7 @@ export function StudioInspectorSelectedImageTools({
     inspectorInteractionPolicy, inspectorLayout, invertFilterMask, invertLayerMask, invertQuickMask,
     layerMaskBusy, layerMaskHardness, layerMaskPaintActive, layerMaskPaintMode, layerMaskRadius,
     layerMaskStrength, liquifyActive, liquifyBusy, liquifyMode, liquifyRadius, liquifyStrength,
-    onAutoColorPlanImageSize, onColorizeSelected, onQuickMaskTintColorChange, onQuickMaskTintOpacityChange,
+    onAutoColorPlanImageSize, onCancelColorize, onColorizeSelected, onQuickMaskTintColorChange, onQuickMaskTintOpacityChange,
     onTogglePixelMagneticLasso, openFeatureTutorial, openStudioFilter, openStudioLayerLift, patchEl,
     pixelBrushRadius, pixelBusy, pixelCombine, pixelMagneticLasso, pixelSel, pixelSelectionCanRedo,
     pixelSelectionCanUndo, pixelTool, polyLassoSession, puppetWarpActive, puppetWarpBusy, puppetWarpPins,
@@ -92,9 +95,9 @@ export function StudioInspectorSelectedImageTools({
     studioFilterPreparationBusy, studioLayerLiftDisabledReason, toggleAdvancedFill, toggleDodgeBurnTool,
     toggleEffectFavorite, toggleFilterMaskEnabled, toggleLayerMaskEnabled, toggleLiquifyTool,
     toggleSmudgeTool, toggleWetMixTool, undoPixelSelectionState, updateAdvancedFillSettings,
-    wandTolerance, wetMixActive, wetMixBusy, wetMixHardness, wetMixPickup, wetMixRadius,
-    wetMixStrength, wetMixWetness,
+    wandTolerance, wetMixActive, wetMixBusy, wetMixHardness, wetMixPickup, wetMixRadius, wetMixStrength, wetMixWetness,
   } = model;
+  const personalImageRoute = useStudioPersonalImageRoute();
   if (!selected) return null;
   return (
     <>
@@ -129,36 +132,24 @@ export function StudioInspectorSelectedImageTools({
                                 layerLiftDisabledReason={studioLayerLiftDisabledReason}
                               />
                               <StudioAiColorizePanel
-                                configured={isStudioAiConfigured(aiSettings)}
+                                configured={personalImageRoute}
                                 prompt={aiColorizePrompt}
                                 onPromptChange={setAiColorizePrompt}
                                 busy={aiColorizeBusy}
                                 error={aiColorizeError}
                                 onColorize={onColorizeSelected}
+                                onCancel={onCancelColorize}
                               />
                               <StudioAiColorizeExtras
                                 wiring={aiColorizeExtras}
                                 prompt={aiColorizePrompt}
                                 onPromptChange={setAiColorizePrompt}
-                                configured={isStudioAiConfigured(aiSettings)}
+                                configured={personalImageRoute}
                                 busy={aiColorizeBusy}
                                 selectedId={selected.id}
                                 selectedSrc={selected.src}
                               />
-                              <StudioOnnxColorizePanel
-                                src={selected.src}
-                                cloudConfigured={isStudioAiConfigured(aiSettings)}
-                                onResult={(dataUrl) => patchEl(selected.id, { src: dataUrl })}
-                              />
-                              <StudioOnnxUpscalePanel
-                                src={selected.src}
-                                onResult={(dataUrl) => patchEl(selected.id, { src: dataUrl })}
-                              />
-                              <StudioOnnxAnimeStylePanel
-                                src={selected.src}
-                                cloudConfigured={isStudioAiConfigured(aiSettings)}
-                                onResult={(dataUrl) => patchEl(selected.id, { src: dataUrl })}
-                              />
+                              <StudioOnnxInspectorImageTools key={selected.id} model={model} />
                               {selectedReadableImageSource ? (
                                 <StudioRasterVectorizeButton
                                   src={selectedReadableImageSource}
@@ -235,8 +226,8 @@ export function StudioInspectorSelectedImageTools({
                             patchEl(selected.id, { fillReference: !selected.fillReference } as Partial<El>);
                             setAdvancedFillStatus(
                               selected.fillReference
-                                ? "채우기 참조 지정을 해제했습니다."
-                                : "이 래스터를 채우기 참조 선화로 지정했습니다.",
+                                ? "채우기 참조를 해제했어요."
+                                : "이 래스터를 채우기 참조 선화로 지정했어요.",
                             );
                           }
                         }}
@@ -331,21 +322,13 @@ export function StudioInspectorSelectedImageTools({
                               role="status"
                               className="rounded-lg border border-line bg-card/50 px-3 py-2 text-xs text-fg-3"
                             >
-                              검증된 이미지 바이트를 준비하는 중입니다.
+                              검증된 이미지 데이터를 준비하는 중이에요.
                             </p>
                           )}
                           {!selectedWorkAssetDestructiveEditReason ? (
-                            <>
-                              <StudioLineCleanupPanel
-                                src={selected.src}
-                                onResult={(dataUrl) => patchEl(selected.id, { src: dataUrl })}
-                              />
-                              <StudioOnnxLineExtractPanel
-                                src={selected.src}
-                                onResult={(dataUrl) => patchEl(selected.id, { src: dataUrl })}
-                              />
-                            </>
+                            <StudioLineCleanupPanel src={selected.src} onResult={(dataUrl) => patchEl(selected.id, { src: dataUrl })} />
                           ) : null}
+                          <StudioOnnxLineExtractPanel model={model} />
                         </>
                       ) : null}
                     </Suspense>
@@ -362,7 +345,7 @@ export function StudioInspectorSelectedImageTools({
                       />
                       {selected.type === "image" &&
                       rasterAvailability("filter").entry.enabled ? (
-                        <StudioImageAdjustmentsPanel
+                        <StudioImageAdjustmentsPanel key={JSON.stringify([model.currentPageId, selected.id])} onSelectDust={(next) => { clearPolyLassoDraft(); commitPixelSelectionState(next, "magic-wand"); }}
                           selected={selected}
                           readableImageSrc={selectedReadableImageSource}
                           destructiveEditDisabledReason={selectedWorkAssetDestructiveEditReason}
@@ -406,10 +389,13 @@ export function StudioInspectorSelectedImageTools({
                           onPickTool={activatePixelSelectionToolFromInspector}
                           onRecover={handleRasterRecovery}
                         />
-                        {/* 픽셀 선택 도구 — 사각/타원/자유·다각형 올가미/브러시 + 결합/페더/확장·축소. */}
+                        {!model.masterEditMode && !selectedWorkAssetDestructiveEditReason && !selected.isAnimatedGif && (selected.frames?.length ?? 0) <= 1 && (
+                          <StudioGapRepairPenControl active={Boolean(model.gapRepairPenActive)} disabled={pixelBusy || inspectorInteractionPolicy.selection.disabled}
+                            radius={pixelBrushRadius} onRadiusChange={setPixelBrushRadius} onToggle={() => activatePixelSelectionToolFromInspector("brush", "gap-repair")} />
+                        )}
                         <StudioSelectionToolsPanel
                           selection={pixelSel}
-                          activeTool={pixelTool === "wand" || pixelTool === "quick-select" ? null : pixelTool}
+                          activeTool={model.gapRepairPenActive || pixelTool === "wand" || pixelTool === "quick-select" ? null : pixelTool}
                           combineMode={pixelCombine}
                           busy={pixelBusy}
                           brushRadius={pixelBrushRadius}
@@ -489,6 +475,7 @@ export function StudioInspectorSelectedImageTools({
                             activatePixelSelectionToolFromInspector("quick-select");
                           }}
                         />
+                        {!selectedWorkAssetDestructiveEditReason ? <StudioFreeImageLayerEditLauncher key={selected.id} model={model} entry="retouch" /> : null}
                         <StudioSelectionWorkbenchPanel
                           selection={pixelSel}
                           operation={pixelCombine}
@@ -597,6 +584,8 @@ export function StudioInspectorSelectedImageTools({
                           onModeChange={setLiquifyMode}
                           onRadiusChange={setLiquifyRadius}
                           onStrengthChange={setLiquifyStrength}
+                          onReconstruct={model.refineLiquifyStroke && (() => model.refineLiquifyStroke?.("reconstruct"))}
+                          onSmooth={model.refineLiquifyStroke && (() => model.refineLiquifyStroke?.("smooth"))}
                           onOpenTutorial={() => openFeatureTutorial("liquify")}
                         />
                         <StudioHealClonePanel

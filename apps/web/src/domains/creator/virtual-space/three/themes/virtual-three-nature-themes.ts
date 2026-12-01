@@ -25,7 +25,7 @@ export const VIRTUAL_THREE_NATURE_THEMES: readonly VirtualThreeAssetRecipeTheme[
   {
     id: 'forestretreat', kind: 'asset-recipe', version: 1,
     copy: {
-      ko: { name: '숲속 관찰 작업실', description: '나무와 관목, 바위와 버섯을 가까이 관찰하고 이젤에서 장면을 그리는 숲속 작업실입니다.' },
+      ko: { name: '숲속 관찰 작업실', description: '나무와 관목, 바위와 버섯을 가까이 관찰하고 이젤에서 장면을 그리는 숲속 작업실이에요.' },
       en: { name: 'Forest Observation Studio', description: 'Observe trees, shrubs, rocks and mushrooms, then sketch the scene at an easel.' },
     },
     surfacePBR: {
@@ -43,7 +43,7 @@ export const VIRTUAL_THREE_NATURE_THEMES: readonly VirtualThreeAssetRecipeTheme[
   {
     id: 'gardenstudy', kind: 'asset-recipe', version: 1,
     copy: {
-      ko: { name: '정원 관찰 작업실', description: '바나나나무와 재배 모듈, 잎채소와 꽃을 배치한 밝은 식물 관찰 공간입니다. 자료 책상에서 형태와 색을 연구합니다.' },
+      ko: { name: '정원 관찰 작업실', description: '바나나나무와 재배 모듈, 잎채소와 꽃을 배치한 밝은 식물 관찰 공간이에요. 자료 책상에서 형태와 색을 연구해요.' },
       en: { name: 'Garden Study Studio', description: 'Study banana plants, cultivation beds, leafy vegetables and flowers beside a reference desk.' },
     },
     surfacePBR: {

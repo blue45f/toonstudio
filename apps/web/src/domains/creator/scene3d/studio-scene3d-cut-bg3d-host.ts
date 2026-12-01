@@ -182,13 +182,13 @@ export function createStudioScene3dCutBg3dHost(
   const documentScope = h.cutDocumentKey, teamDocument = h.cutTeamDocument;
   const materialBackend = h.materialBackend, modelRenderer = h.modelRenderer, isMaterialBackendCurrent = h.isMaterialBackendCurrent;
   const invalidationReason = () => {
-    if (documentScope !== h.cutDocumentKey || teamDocument !== h.cutTeamDocument) return "원고 또는 팀 접근 범위가 바뀌어 컷 작업을 중단했습니다.";
+    if (documentScope !== h.cutDocumentKey || teamDocument !== h.cutTeamDocument) return "원고 또는 팀 접근 범위가 바뀌어 컷 작업을 중단했어요.";
     if (isMaterialBackendCurrent?.() === false || h.materialBackend !== materialBackend || h.modelRenderer !== modelRenderer)
-      return "표시 엔진이 바뀌어 이전 컷 준비를 중단했습니다.";
+      return "표시 엔진이 바뀌어 이전 컷 준비를 중단했어요.";
     if (h.modalAssetSessionRef?.current !== assetSession)
-      return "편집 세션이 바뀌어 이전 컷 작업을 중단했습니다.";
+      return "편집 세션이 바뀌어 이전 컷 작업을 중단했어요.";
     if (studioScene3dCutProjectId(h) !== projectId)
-      return "다른 편집 세션으로 이동해 이전 컷 작업을 중단했습니다.";
+      return "다른 편집 세션으로 이동해 이전 컷 작업을 중단했어요.";
     return null;
   };
   const blockedReason = () => {
@@ -220,13 +220,13 @@ export function createStudioScene3dCutBg3dHost(
       (h.physicsPhaseRef &&
         isStudioBg3dPhysicsTransientPhase(h.physicsPhaseRef.current))
     )
-      return "장면 복원·출력·변형 작업을 마친 뒤 컷을 편집하세요.";
+      return "장면 복원, 출력, 변형 작업을 마친 뒤 컷을 편집하세요.";
     // 같은 원고의 캐릭터는 연결 전에도 미리보기 후보로 나타난다. 배경만 고정할 때는 후보를 제외한다.
     const pinned = h.sceneBaseDocument.pinnedVersionedCut?.source.linkedVrm;
     if (pinned || h.targetHasLinkedCharacters || (h.sharedSceneSession?.characters.length && h.includeSharedCharactersInCapture !== false)) {
-      if (h.cutTeamDocument && !h.cutWorkId) return "작품 파일 저장 권한을 확인한 뒤 연결 VRM 컷을 고정하거나 복원할 수 있습니다.";
+      if (h.cutTeamDocument && !h.cutWorkId) return "작품 파일 저장 권한을 확인한 뒤 연결 VRM 컷을 고정하거나 복원할 수 있어요.";
       if (!h.cutDocumentKey || (pinned && pinned.documentScope !== h.cutDocumentKey))
-        return "연결 VRM을 고정한 원고와 페이지를 확인할 수 없습니다. 해당 원고에서 컷을 열어 주세요.";
+        return "연결 VRM을 고정한 원고와 페이지를 확인할 수 없어요. 해당 원고에서 컷을 열어 주세요.";
     }
     return null;
   };
@@ -253,7 +253,7 @@ export function createStudioScene3dCutBg3dHost(
       for (const snapshot of snapshots) {
         const reason = invalidationReason();
         if (reason || (h.cutTeamDocument && !h.cutWorkId) || snapshot.documentScope !== h.cutDocumentKey)
-          throw new Error(reason ?? "다른 원고나 팀 원고의 고정 VRM을 현재 컷 보관함에 쓸 수 없습니다.");
+          throw new Error(reason ?? "다른 원고나 팀 원고의 고정 VRM을 현재 컷 보관함에 쓸 수 없어요.");
         const hash = hashStudioScene3dCommandState(snapshot);
         if (!verified.has(hash)) await verifyStudioScene3dCutVrmAssets(snapshot, signal, h.cutWorkResources);
         verified.add(hash);
@@ -266,7 +266,7 @@ export function createStudioScene3dCutBg3dHost(
       const reason = blockedReason();
       if (reason) throw new Error(reason);
       const current = h.readCurrentCanonicalSceneForShot();
-      if (!current) throw new Error("현재 장면을 손실 없이 읽을 수 없습니다.");
+      if (!current) throw new Error("현재 장면을 손실 없이 읽을 수 없어요.");
       const { pinnedVersionedCut: _pinned, ...legacyBg3d } = current;
       const now = previous?.scene.createdAt ?? "2026-09-27T00:00:00.000Z";
       const authority = createStudioScene3dAuthority({
@@ -288,7 +288,7 @@ export function createStudioScene3dCutBg3dHost(
       const shared = (h.targetHasLinkedCharacters || h.includeSharedCharactersInCapture)
         ? (refreshLinked ? h.liveSharedSceneSession?.characters : h.sharedCharacters) ?? h.sharedSceneSession?.characters ?? [] : [];
       const pinned = refreshLinked ? undefined : current.pinnedVersionedCut?.source.linkedVrm;
-      if (!shared.length && !pinned && h.targetHasLinkedCharacters) throw new Error("연결한 VRM 원본을 찾지 못했습니다. 원고의 연결 상태를 확인하세요.");
+      if (!shared.length && !pinned && h.targetHasLinkedCharacters) throw new Error("연결한 VRM 원본을 찾지 못했어요. 원고의 연결 상태를 확인하세요.");
       const linkedVrm = shared.length ? { version: 1, documentScope: h.cutDocumentKey,
         characters: shared.map(({ elementId, label, stageTransform, scene: vrmScene }) => ({ elementId, label, stageTransform, vrmScene })) } : pinned;
       return parseStudioScene3dCutSource({ scene, characters: {}, legacyBg3d, linkedVrm });
@@ -299,16 +299,16 @@ export function createStudioScene3dCutBg3dHost(
       if (reason) throw new Error(reason);
       const source = parseStudioScene3dCutSource(sourceInput);
       if (source.linkedVrm && ((h.cutTeamDocument && !h.cutWorkId) || source.linkedVrm.documentScope !== h.cutDocumentKey))
-        throw new Error("이 원고에서는 고정 VRM 원본을 복원할 수 없습니다. 고정한 로컬 원고와 페이지를 확인하세요.");
+        throw new Error("이 원고에서는 고정 VRM 원본을 복원할 수 없어요. 고정한 로컬 원고와 페이지를 확인하세요.");
       if (source.scene.documentId !== projectId)
         throw new Error(
-          "다른 장면의 컷은 현재 편집 세션에 적용할 수 없습니다."
+          "다른 장면의 컷은 현재 편집 세션에 적용할 수 없어요."
         );
       if (!source.legacyBg3d)
-        throw new Error("이 호스트에서 복원할 BG3D 원본이 없습니다.");
+        throw new Error("이 호스트에서 복원할 BG3D 원본이 없어요.");
       if (source.scene.entities.some((entity) => entity.kind === "character"))
         throw new Error(
-          "V3 캐릭터 원본의 뷰포트 적용 경로가 이 BG3D 호스트에 연결되지 않았습니다."
+          "V3 캐릭터 원본의 뷰포트 적용 경로가 이 BG3D 호스트에 연결되지 않았어요."
         );
       const authority = createStudioScene3dAuthority({
         authorityId: projectId,
@@ -331,7 +331,7 @@ export function createStudioScene3dCutBg3dHost(
       )
         throw new Error(
           projection.issues[0]?.message ??
-            "연결 캐릭터 원본 적용을 확인할 수 없습니다."
+            "연결 캐릭터 원본 적용을 확인할 수 없어요."
         );
       // 원고의 6패스 화면에는 고정 이후 조정한 카메라·광원·출력이 포함된다.
       const layer = h.initialScene?.output.sixPassLt ? h.initialScene : undefined;
@@ -347,7 +347,7 @@ export function createStudioScene3dCutBg3dHost(
       );
       if (!document)
         throw new Error(
-          "컷 원본과 연결 참조가 BG3D 저장 예산 또는 검증 조건을 벗어났습니다."
+          "컷 원본과 연결 참조가 BG3D 저장 예산 또는 검증 조건을 벗어났어요."
         );
       const readInputRevision = () =>
         h.physicsRuntimeSourceRef?.current.revision ??
@@ -369,7 +369,7 @@ export function createStudioScene3dCutBg3dHost(
             !h.modelRootCacheRef ||
             !h.attachmentByStorageModelIdRef
           )
-            throw new Error("컷 모델을 복원할 렌더러가 준비되지 않았습니다.");
+            throw new Error("컷 모델을 복원할 렌더러가 준비되지 않았어요.");
           prepared = await prepareStudioScene3dCutAssets({
             document,
             signal,
@@ -398,17 +398,17 @@ export function createStudioScene3dCutBg3dHost(
             document.nodes.length
         )
           throw new Error(
-            "컷의 모델 원본을 찾지 못했습니다. 해당 모델을 불러온 뒤 다시 시도하세요."
+            "컷의 모델 원본을 찾지 못했어요. 해당 모델을 불러온 뒤 다시 시도하세요."
           );
         const before = h.readCurrentCanonicalSceneForShot();
         if (!before)
-          throw new Error("장면 입력이 잠겨 컷 복귀를 중단했습니다.");
+          throw new Error("장면 입력이 잠겨 컷 복귀를 중단했어요.");
         signal.throwIfAborted();
         const reasonAfterPrepare = blockedReason();
         if (reasonAfterPrepare) throw new Error(reasonAfterPrepare);
         if (readInputRevision() !== inputRevision)
           throw new Error(
-            "모델을 준비하는 동안 장면이 변경되어 컷 복귀를 중단했습니다."
+            "모델을 준비하는 동안 장면이 변경되어 컷 복귀를 중단했어요."
           );
         if (prepared && h.attachmentByStorageModelIdRef) {
           for (const [
@@ -419,7 +419,7 @@ export function createStudioScene3dCutBg3dHost(
               h.attachmentByStorageModelIdRef.current.get(storageId);
             if (previous && previous.id !== attachment.id)
               throw new Error(
-                "같은 모델의 첨부 식별자가 현재 장면과 충돌합니다. 원본 참조를 확인하세요."
+                "같은 모델의 첨부 식별자가 현재 장면과 충돌해요. 원본 참조를 확인하세요."
               );
           }
         }
@@ -432,7 +432,7 @@ export function createStudioScene3dCutBg3dHost(
               h.storageModelIdByAttachmentIdRef.current.get(attachmentId);
             if (previous && previous !== storageId)
               throw new Error(
-                "같은 첨부 식별자가 다른 모델 원본에 연결되어 컷 복귀를 중단했습니다."
+                "같은 첨부 식별자가 다른 모델 원본에 연결되어 컷 복귀를 중단했어요."
               );
           }
         }

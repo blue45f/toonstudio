@@ -57,7 +57,7 @@ export function WorkspaceEvidenceEditor({ record, busy, onSave, onClose }: Props
     const result = await onSave({ ...record, evidence: [...(record.evidence ?? []), evidence], evidenceTarget: target });
     if (result) setError(result); else onClose();
   }
-  return <WorkspaceDialog title="검증 증거 연결" description="실제로 확인한 실행과 배포의 주소·시각·대상을 기록합니다. 모르는 값은 추측하지 말고 기존 근거 메모에 남기세요." busy={busy} onClose={onClose}>
+  return <WorkspaceDialog title="검증 증거 연결" description="실제로 확인한 실행과 배포의 주소, 시각, 대상을 기록해요. 모르는 값은 추측하지 말고 기존 근거 메모에 남기세요." busy={busy} onClose={onClose}>
     <form onSubmit={event => void submit(event)}><div className="workspace-dialog-body"><WorkspaceFormError error={error} />
       <fieldset disabled={busy} className="workspace-fieldset">
         <WorkspaceSection title="증거와 대조 대상">
@@ -68,7 +68,7 @@ export function WorkspaceEvidenceEditor({ record, busy, onSave, onClose }: Props
           <WorkspaceField name="targetScope" label="확인해야 할 범위" value={previousTarget?.scope ?? record.scope} required />
           <WorkspaceField name="scope" label="실제로 검증한 범위" value={prior?.scope ?? ""} required />
           <WorkspaceField name="url" label="실행·배포 증거 주소" type="url" required full />
-          <WorkspaceField name="collectedAt" label="실제로 수집한 시각 (시간대 포함)" help="예: 2026-11-18T13:00:00+09:00. 실행 완료 시각과 구분합니다." required />
+          <WorkspaceField name="collectedAt" label="실제로 수집한 시각 (시간대 포함)" help="예: 2026-11-18T13:00:00+09:00. 실행 완료 시각과는 다른 값이에요." required />
           <WorkspaceField name="availability" label="로그·증거 접근" value="available" options={[{ value: "available", label: "열람 확인" }, { value: "expired", label: "보존 기간 만료" }, { value: "unavailable", label: "열람 불가" }]} />
           {reference !== "commit" ? <>
             <WorkspaceField name="mainSha" label="직접 확인한 원격 main SHA" value={previousTarget?.main?.sha ?? ""} required />
@@ -80,7 +80,7 @@ export function WorkspaceEvidenceEditor({ record, busy, onSave, onClose }: Props
             <WorkspaceField name="targetBaseSha" label="현재 PR base SHA" required />
           </> : null}
         </WorkspaceSection>
-        {kind === "ci" ? <WorkspaceSection title="CI 실행 정보" help="같은 SHA여도 실행 회차·검증 범위가 다르면 별개의 결과입니다. 재실행은 수행하지 않습니다.">
+        {kind === "ci" ? <WorkspaceSection title="CI 실행 정보" help="같은 SHA여도 실행 회차나 검증 범위가 다르면 별개의 결과예요. 재실행은 하지 않아요.">
           <WorkspaceField name="runId" label="Actions 실행 번호" required />
           <WorkspaceField name="runAttempt" label="실행 회차" type="number" value={1} required />
           <WorkspaceField name="event" label="실행 이벤트" value={previousCi?.event ?? "push"} options={["push", "pull_request", "merge_group", "workflow_dispatch", "workflow_run", "schedule"]} />
@@ -91,7 +91,7 @@ export function WorkspaceEvidenceEditor({ record, busy, onSave, onClose }: Props
           <WorkspaceField name="headSha" label="실행 당시 PR head SHA" />
           <WorkspaceField name="baseSha" label="실행 당시 PR base SHA" />
           <WorkspaceField name="conclusion" label="실행 결과" value="unknown" options={resultOptions} />
-          <WorkspaceField name="startedAt" label="해당 회차의 실제 시작 시각 (시간대 포함)" help="최초 run 생성이나 수집 시각과 구분합니다. 모르면 빈칸으로 두며 서로 다른 실행의 선후 판정은 보류될 수 있습니다." />
+          <WorkspaceField name="startedAt" label="해당 회차의 실제 시작 시각 (시간대 포함)" help="처음 run을 만든 시각이나 수집 시각과는 다른 값이에요. 모르면 빈칸으로 두세요. 그러면 서로 다른 실행의 선후 판정이 보류될 수 있어요." />
           <WorkspaceField name="completedAt" label="실제 실행 완료 시각 (시간대 포함)" />
         </WorkspaceSection> : <>
           <WorkspaceSection title="배포 산출물과 적용">
@@ -109,7 +109,7 @@ export function WorkspaceEvidenceEditor({ record, busy, onSave, onClose }: Props
             <WorkspaceField name="targetOrigin" label="확인할 대상 원점 주소" type="url" required />
             <WorkspaceField name="targetDigest" label="확인할 이미지 digest" required />
           </WorkspaceSection>
-          <WorkspaceSection title="원점 준비 상태와 스모크" help="이미지 생성·적용·원점 준비·스모크를 각각 확인해야 현재 배포 증거가 됩니다.">
+          <WorkspaceSection title="원점 준비 상태와 스모크" help="이미지 생성, 적용, 원점 준비, 스모크를 각각 확인해야 현재 배포 증거가 돼요.">
             <WorkspaceField name="readyStatus" label="원점 준비 상태" value="unknown" options={["unknown", "not-ready", "ready"]} />
             <WorkspaceField name="readyAt" label="원점 확인 시각" />
             <WorkspaceField name="readySha" label="원점에서 확인한 SHA" />

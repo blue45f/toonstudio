@@ -15,6 +15,7 @@ import {
   listStudioObjectInsertItems,
   type StudioObjectInsertItem,
 } from "./studio-object-insert-catalog";
+import { extractStudioAssetAutotagMetadata } from "./asset-workspace/studio-asset-smart-autotag";
 
 import {
   SHARED_LIBRARY_SCOPE_LABELS,
@@ -123,7 +124,7 @@ export const STUDIO_UNIFIED_ASSET_CATEGORY_LABELS: Readonly<
   scene: "장면",
   element: "요소",
   "3d": "3D",
-  mine: "내 에셋",
+  mine: "내 소재",
 });
 
 const QUERY_SYNONYMS: Readonly<Record<string, readonly string[]>> = Object.freeze({
@@ -182,7 +183,7 @@ const DEFAULT_NATIVE_TOOLS: readonly StudioUnifiedNativeTool[] = Object.freeze([
     id: "bubble",
     menu: "bubble",
     title: "편집 가능한 말풍선",
-    description: "대사·꼬리·형태를 계속 수정할 수 있는 네이티브 말풍선 도구입니다.",
+    description: "대사와 꼬리, 모양을 나중에도 계속 고칠 수 있는 말풍선 도구예요.",
     keywords: Object.freeze([
       "말풍선",
       "대사",
@@ -373,7 +374,7 @@ function elementItem(
     category: "element",
     scope: "studio",
     title: element.label,
-    description: `${ELEMENT_CATEGORY_LABELS[element.category] ?? "벡터 요소"} · 캔버스에서 크기와 회전을 편집할 수 있습니다.`,
+    description: `${ELEMENT_CATEGORY_LABELS[element.category] ?? "벡터 요소"} · 캔버스에서 크기와 회전을 바꿀 수 있어요.`,
     categoryLabel: ELEMENT_CATEGORY_LABELS[element.category] ?? "벡터 요소",
     keywords: Object.freeze([
       element.id,
@@ -402,7 +403,7 @@ function objectItem(
     category: "3d",
     scope: "studio",
     title: object.label,
-    description: object.hint ?? `${object.familyLabel} 편집 도구에서 엽니다.`,
+    description: object.hint ?? `${object.familyLabel} 편집 도구에서 열려요.`,
     categoryLabel: object.familyLabel,
     keywords: Object.freeze([
       object.id,
@@ -449,28 +450,32 @@ function nativeToolItem(
 function localItem(asset: StudioAsset, index: number): StudioUnifiedAssetItem {
   const aiGenerated = asset.kind === "ai" || asset.rights?.sourceKind === "ai-generated";
   const rightsConfirmed = asset.rights?.rightsConfirmed === true;
+  const autotag = extractStudioAssetAutotagMetadata(asset);
+  const keywordSet = new Set([
+    asset.id,
+    asset.name,
+    asset.kind ?? "",
+    asset.rights?.licenseLabel ?? "",
+    aiGenerated ? "AI 생성" : "업로드",
+    "내 소재", "내 에셋",
+    autotag.reusableBlock.roleLabelKo,
+    ...autotag.allTags,
+  ].filter(Boolean));
   return {
     id: `local:${asset.id}`,
     category: "mine",
     scope: "mine",
     title: asset.name,
     description: `${asset.width} × ${asset.height}px · 내 라이브러리`,
-    categoryLabel: "내 에셋",
-    keywords: Object.freeze([
-      asset.id,
-      asset.name,
-      asset.kind ?? "",
-      asset.rights?.licenseLabel ?? "",
-      aiGenerated ? "AI 생성" : "업로드",
-      "내 에셋",
-    ].filter(Boolean)),
+    categoryLabel: "내 소재",
+    keywords: Object.freeze([...keywordSet]),
     badges: Object.freeze([
-      aiGenerated ? "AI" : "내 에셋",
+      aiGenerated ? "AI" : "내 소재",
       rightsConfirmed ? "권리 확인" : "개인 보관",
     ]),
     preview: { kind: "image", src: asset.dataUrl },
     useMode: "insert",
-    useLabel: "에셋 삽입",
+    useLabel: "소재 삽입",
     discoverability: "standard",
     sortPriority: 620 - index,
     source: { kind: "local", value: asset },

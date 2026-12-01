@@ -16,24 +16,24 @@ export {
 const CollectionOpaqueIdSchema = z
   .string()
   .trim()
-  .min(1, "컬렉션 id가 필요합니다.")
-  .max(MAX_COLLECTION_ID_LENGTH, "컬렉션 id가 너무 깁니다.")
+  .min(1, "컬렉션 id가 필요해요.")
+  .max(MAX_COLLECTION_ID_LENGTH, "컬렉션 id가 너무 길어요.")
   .refine(
     (value) =>
       ![...value].some((character) => {
         const codePoint = character.codePointAt(0) ?? 0;
         return codePoint <= 31 || (codePoint >= 127 && codePoint <= 159);
       }),
-    "컬렉션 id에 제어 문자를 사용할 수 없습니다."
+    "컬렉션 id에 제어 문자를 사용할 수 없어요."
   );
 
 const CollectionClientIdSchema = z
-  .uuidv4("컬렉션 id가 올바른 UUID v4가 아닙니다.")
+  .uuidv4("컬렉션 id가 올바른 UUID v4가 아니에요.")
   .transform((value) => value.toLowerCase());
 const CollectionNameSchema = z
   .string()
   .transform(normalizeCollectionName)
-  .pipe(z.string().min(1, "컬렉션 이름이 필요합니다."));
+  .pipe(z.string().min(1, "컬렉션 이름이 필요해요."));
 const CollectionEmojiSchema = z
   .string()
   .optional()
@@ -41,8 +41,8 @@ const CollectionEmojiSchema = z
 const CollectionTitleIdSchema = z
   .string()
   .trim()
-  .min(1, "titleId가 필요합니다.")
-  .max(MAX_COLLECTION_ID_LENGTH, "titleId가 너무 깁니다.");
+  .min(1, "titleId가 필요해요.")
+  .max(MAX_COLLECTION_ID_LENGTH, "titleId가 너무 길어요.");
 
 const CreateCollectionSchema = z
   .object({

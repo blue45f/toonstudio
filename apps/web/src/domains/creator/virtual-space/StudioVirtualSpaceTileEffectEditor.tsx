@@ -37,7 +37,7 @@ const ZONE_TAG_LABELS: Readonly<Record<StudioTileZoneTag, readonly [string, stri
 
 const ERROR_COPY: Readonly<Record<StudioTileEffectErrorCode, readonly [string, string]>> = {
   "unknown-kind": ["알 수 없는 이펙트 종류예요.", "Unknown effect type."],
-  "invalid-id": ["ID는 영문·숫자·밑줄·하이픈만 쓸 수 있어요.", "IDs may only use letters, numbers, underscores, or hyphens."],
+  "invalid-id": ["ID는 영문, 숫자, 밑줄, 하이픈만 쓸 수 있어요.", "IDs may only use letters, numbers, underscores, or hyphens."],
   "duplicate-id": ["이미 같은 ID의 이펙트가 있어요.", "An effect with this ID already exists."],
   "invalid-tile-x": ["타일 X 좌표는 0 이상 정수여야 해요.", "Tile X must be an integer of 0 or more."],
   "invalid-tile-y": ["타일 Y 좌표는 0 이상 정수여야 해요.", "Tile Y must be an integer of 0 or more."],
@@ -202,7 +202,7 @@ export function StudioVirtualSpaceTileEffectEditor({ effects, onChange }: Studio
       <legend>{bt("타일 이펙트 편집", "Edit tile effects")}</legend>
       <p id={`${id}-help`}>
         {bt(
-          "이펙트 종류를 고르고 속성을 입력한 뒤 추가하세요. 실제 미디어 재생이나 서버 연동 없이 로컬 배치 목록만 관리합니다.",
+          "이펙트 종류를 고르고 속성을 입력한 뒤 추가하세요. 실제 미디어 재생이나 서버 연동 없이 로컬 배치 목록만 관리해요.",
           "Choose an effect type, fill in its properties, then add it. This only manages the local placement list — no media playback or server sync.",
         )}
       </p>
@@ -225,7 +225,7 @@ export function StudioVirtualSpaceTileEffectEditor({ effects, onChange }: Studio
         {form.kind === "spotlight" && (
           <p className="studio-tile-effect-editor__hint">
             {bt(
-              "무대에 올라선 사람이 발표자가 됩니다. 실제 발표 화면 전환은 발표 트랙과 연동됩니다.",
+              "무대에 올라선 사람이 발표자가 돼요. 실제 발표 화면 전환은 발표 트랙과 연동돼요.",
               "Whoever steps on the stage becomes the presenter. The actual presentation view is handled by the presentation track.",
             )}
           </p>
@@ -313,7 +313,7 @@ export function StudioVirtualSpaceTileEffectEditor({ effects, onChange }: Studio
             </label>
             <p className="studio-tile-effect-editor__hint">
               {bt(
-                "iframe은 항상 샌드박스로 열립니다. API를 허용해도 읽기 전용 공간 정보만 postMessage로 주고받습니다.",
+                "iframe은 항상 샌드박스로 열려요. API를 허용해도 읽기 전용 공간 정보만 postMessage로 주고받아요.",
                 "The iframe always opens sandboxed. Even with API allowed, only read-only space info crosses via postMessage.",
               )}
             </p>

@@ -68,7 +68,7 @@ export function inspectStudioBg3dGlbBinaryHeader(
       version: 0,
       meshCount: 0,
       negativeScaleNodeCount: 0,
-      failureReason: "GLB 파일 헤더가 손상되었습니다.",
+      failureReason: "GLB 파일 헤더가 손상됐어요.",
     });
   }
   const view = new DataView(buffer);
@@ -91,7 +91,7 @@ export function inspectStudioBg3dGlbBinaryHeader(
       version,
       meshCount: 0,
       negativeScaleNodeCount: 0,
-      failureReason: "유효한 glTF 2.0 바이너리 규격이 아닙니다.",
+      failureReason: "유효한 glTF 2.0 바이너리 규격이 아니에요.",
     });
   }
   try {
@@ -120,9 +120,9 @@ export function inspectStudioBg3dGlbBinaryHeader(
       meshCount,
       negativeScaleNodeCount,
       failureReason: negativeScaleNodeCount > 0
-        ? `음수 스케일 노드(${negativeScaleNodeCount}개)가 포함되어 외곽선 노멀 반전 위험이 있습니다.`
+        ? `음수 스케일 노드(${negativeScaleNodeCount}개)가 포함되어 외곽선 노멀 반전 위험이 있어요.`
         : meshCount === 0
-          ? "GLB 내부에 메시 데이터가 없습니다."
+          ? "GLB 내부에 메시 데이터가 없어요."
           : null,
     });
   } catch {
@@ -132,7 +132,7 @@ export function inspectStudioBg3dGlbBinaryHeader(
       version,
       meshCount: 0,
       negativeScaleNodeCount: 0,
-      failureReason: "GLB JSON 청크를 읽지 못했습니다.",
+      failureReason: "GLB JSON 청크를 읽지 못했어요.",
     });
   }
 }
@@ -342,7 +342,7 @@ export function resolveStudioBg3dProfessionalRuntimeReadiness(input: {
   if (!adapted.ok) {
     return blocked({
       code: "scene-adaptation-failed",
-      message: "현재 3D 배경 장면을 표준 작업 문서로 변환하지 못했습니다.",
+      message: "현재 3D 배경 장면을 표준 작업 문서로 변환하지 못했어요.",
       revision: input.revision,
       capabilities: input.capabilities,
     });
@@ -360,7 +360,7 @@ export function resolveStudioBg3dProfessionalRuntimeReadiness(input: {
   } catch {
     return blocked({
       code: "scene-authority-failed",
-      message: "배경·외부 모델·캐릭터 장면을 단일 기준으로 통합하지 못했습니다.",
+      message: "배경·외부 모델·캐릭터 장면을 단일 기준으로 통합하지 못했어요.",
       revision: input.revision,
       capabilities: input.capabilities,
     });
@@ -374,13 +374,13 @@ export function resolveStudioBg3dProfessionalRuntimeReadiness(input: {
   if (!input.capabilities.webgpu && !input.capabilities.webgl2) {
     return blocked({
       code: "renderer-unavailable",
-      message: "선택한 Three 렌더러가 준비되지 않아 전문 3D 편집을 시작하지 않았습니다.",
+      message: "선택한 Three 렌더러가 준비되지 않아 전문 3D 편집을 시작하지 않았어요.",
       revision: input.revision,
       authority,
       recovery,
       capabilities: input.capabilities,
       blockers: Object.freeze([
-        "선택한 렌더러를 다시 시작하거나 명시적으로 다른 렌더러를 선택해야 합니다.",
+        "선택한 렌더러를 다시 시작하거나 명시적으로 다른 렌더러를 선택해야 해요.",
       ]),
     });
   }
@@ -399,7 +399,7 @@ export function resolveStudioBg3dProfessionalRuntimeReadiness(input: {
   } catch {
     return blocked({
       code: "professional-plan-failed",
-      message: "전문 렌더·자산·캐릭터 제작 계획을 생성하지 못했습니다.",
+      message: "전문 렌더, 자산, 캐릭터 제작 계획을 생성하지 못했어요.",
       revision: input.revision,
       authority,
       recovery,
@@ -413,10 +413,10 @@ export function resolveStudioBg3dProfessionalRuntimeReadiness(input: {
       ? "review"
       : "blocked";
   const message = plan.productionReady
-    ? "편집·자산·캐릭터·NPR 출력 계약이 모두 준비되었습니다."
+    ? "편집, 자산, 캐릭터, NPR 출력 계약이 모두 준비됐어요."
     : plan.editorReady
-      ? "편집기는 준비됐지만 출력 전 검토 항목이 남아 있습니다."
-      : "선택한 런타임에서 전문 3D 편집을 시작할 수 없습니다.";
+      ? "편집기는 준비됐지만 출력 전 검토 항목이 남아 있어요."
+      : "선택한 런타임에서 전문 3D 편집을 시작할 수 없어요.";
   return Object.freeze({
     status,
     failureCode: null,

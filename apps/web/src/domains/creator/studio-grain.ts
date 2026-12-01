@@ -292,31 +292,31 @@ export const GRAIN_PRESETS: GrainPreset[] = [
   {
     id: "film-grain",
     label: "필름 그레인",
-    tip: "고운 필름 입자를 더해 아날로그 질감을 입힙니다.",
+    tip: "고운 필름 입자를 더해 아날로그 질감을 입혀요.",
     value: normalizeGrain({ type: "film", amount: 30, size: 1, seed: 7 }),
   },
   {
     id: "film-rough",
     label: "거친 필름",
-    tip: "굵고 강한 입자로 거친 고감도 필름 느낌을 냅니다.",
+    tip: "굵고 강한 입자로 거친 고감도 필름 느낌을 내요.",
     value: normalizeGrain({ type: "film", amount: 60, size: 3, seed: 11 }),
   },
   {
     id: "old-paper",
     label: "오래된 종이",
-    tip: "은은한 얼룩으로 낡은 종이결 위에 인쇄한 듯한 질감을 더합니다.",
+    tip: "은은한 얼룩으로 낡은 종이결 위에 인쇄한 듯한 질감을 더해요.",
     value: normalizeGrain({ type: "paper", amount: 40, size: 4, seed: 23 }),
   },
   {
     id: "crt",
     label: "CRT",
-    tip: "가로 주사선을 넣어 브라운관 모니터 화면을 흉내 냅니다.",
+    tip: "가로 주사선을 넣어 브라운관 모니터 화면을 흉내 내요.",
     value: normalizeGrain({ type: "scanline", amount: 50, size: 2, seed: 1 }),
   },
   {
     id: "vintage-dot",
     label: "빈티지 도트",
-    tip: "약한 망점 격자로 빈티지 인쇄물의 도트 질감을 냅니다.",
+    tip: "약한 망점 격자로 빈티지 인쇄물의 도트 질감을 내요.",
     value: normalizeGrain({ type: "halftoneDot", amount: 35, size: 3, seed: 5 }),
   },
 ];

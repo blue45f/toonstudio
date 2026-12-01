@@ -87,7 +87,7 @@ export function StudioLayerNavigatorFilterPanel({
       <div className="flex items-center justify-between gap-2">
         <div>
           <p className="text-xs font-bold text-fg">레이어 필터</p>
-          <p className="text-[0.6rem] text-fg-3">구조 필터와 검색 조건을 조합해 대형 원고를 빠르게 좁힙니다.</p>
+          <p className="text-[0.6rem] text-fg-3">구조 필터와 검색 조건을 조합해 대형 원고를 빠르게 좁혀요.</p>
         </div>
         <button
           type="button"
@@ -289,7 +289,7 @@ export function StudioLayerNavigatorFilterPanel({
           고급 검색 문법
         </summary>
         <div className="mt-2 space-y-1.5 text-[0.58rem] leading-relaxed text-fg-3">
-          <p>공백은 AND, 쉼표는 같은 필드 안의 OR, 앞의 <code className="text-fg-2">-</code>는 제외입니다. 따옴표로 공백이 있는 이름을 묶을 수 있습니다.</p>
+          <p>공백은 AND, 쉼표는 같은 필드 안의 OR, 앞의 <code className="text-fg-2">-</code>는 제외예요. 따옴표로 공백이 있는 이름을 묶을 수 있어요.</p>
           <code className="block rounded bg-panel px-2 py-1 text-fg-2">kind:draw role:lineart -is:hidden</code>
           <code className="block rounded bg-panel px-2 py-1 text-fg-2">group:&quot;주인공 선화&quot; opacity:&lt;50%</code>
           <code className="block rounded bg-panel px-2 py-1 text-fg-2">is:mask-disabled</code>

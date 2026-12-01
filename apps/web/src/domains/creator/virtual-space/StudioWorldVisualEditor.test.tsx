@@ -87,6 +87,6 @@ describe("actual visual layout editing", () => {
   it("rejects a proposal outside the map and retains the original world", () => {
     render(<Harness />); fireEvent.pointerDown(prop(), { pointerId: 1, clientX: 100, clientY: 100, button: 0 });
     fireEvent.pointerUp(map(), { pointerId: 1, clientX: 510, clientY: 100 });
-    expect(current().props[0]!.x).toBe(100); expect(within(screen.getByRole("region", { name: "직접 배치 편집" })).getByRole("status").textContent).toContain("초안은 변경하지 않았습니다");
+    expect(current().props[0]!.x).toBe(100); expect(within(screen.getByRole("region", { name: "직접 배치 편집" })).getByRole("status").textContent).toContain("초안은 변경하지 않았어요");
   });
 });

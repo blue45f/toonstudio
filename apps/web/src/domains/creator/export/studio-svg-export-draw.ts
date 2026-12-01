@@ -628,7 +628,7 @@ function serializeDrawMarkup(ctx: ExportCtx, el: SvgDrawElLike): string {
  */
 export function serializeDraw(ctx: ExportCtx, el: SvgDrawElLike): string {
   if (el.mode === "eraser") {
-    addSkip(ctx, el, "skipped", "지우개 합성은 페이지 순서 마스크에서 처리해야 합니다.");
+    addSkip(ctx, el, "skipped", "지우개 합성은 페이지 순서 마스크에서 처리해야 해요.");
     return "";
   }
   return serializeDrawMarkup(ctx, el);

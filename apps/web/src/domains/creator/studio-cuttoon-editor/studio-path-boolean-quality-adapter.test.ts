@@ -146,7 +146,7 @@ describe("Studio CanvasKit path boolean document adapter", () => {
     );
     expect(result).toEqual({
       ok: false,
-      reason: "CanvasKit Worker 결과에 안전한 contour 영수증이 없습니다.",
+      reason: "CanvasKit Worker 결과에 안전한 contour 영수증이 없어요.",
     });
   });
 });

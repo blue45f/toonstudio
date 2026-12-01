@@ -151,8 +151,8 @@ export function StudioRasterToolRecoveryPanel({
             className="mt-0.5 block text-[0.68rem] leading-relaxed text-fg-3"
           >
             {busy
-              ? r3c07StatusText("studio.panelStatus.r3c07.rasterToolRecovery.preparingCopy", "편집용 래스터 복사본을 준비 중입니다. Esc를 누르면 준비를 취소할 수 있습니다.")
-              : "원본 레이어를 유지하면서 필요한 대상만 안전하게 준비합니다."}
+              ? r3c07StatusText("studio.panelStatus.r3c07.rasterToolRecovery.preparingCopy", "편집용 래스터 복사본을 준비 중이에요. Esc를 누르면 준비를 취소할 수 있어요.")
+              : "원본 레이어는 그대로 두고 필요한 대상만 안전하게 준비해요."}
           </span>
         </span>
       </header>
@@ -360,7 +360,7 @@ export function StudioInspectorPixelSelectionLauncher({
   const policy = resolveStudioInspectorRasterToolPolicy(availability);
   const recovery = availability.entry.action;
   const statusDescription = busy && policy.selectable
-    ? r3c07StatusText("studio.panelStatus.r3c07.rasterToolRecovery.preparingComposite", "페이지 합성본을 준비 중입니다. 다른 선택 도구를 누르면 마지막에 고른 도구로 이어서 실행합니다.")
+    ? r3c07StatusText("studio.panelStatus.r3c07.rasterToolRecovery.preparingComposite", "페이지 합성본을 준비 중이에요. 다른 선택 도구를 누르면 마지막에 고른 도구로 이어서 실행해요.")
     : policy.description;
 
   return (
@@ -466,7 +466,7 @@ export function StudioInspectorPixelSelectionLauncher({
       <p className="rounded-lg border border-line/70 bg-canvas/45 px-2.5 py-2 text-[0.68rem] leading-relaxed text-fg-3">
         <span className="font-semibold text-fg-2">{policy.actionLabel}</span>
         {policy.selectable && policy.state !== "ready"
-          ? " · 원본 레이어는 그대로 보존됩니다."
+          ? " · 원본 레이어는 그대로 남아요."
           : null}
       </p>
 
@@ -527,10 +527,10 @@ export function StudioInspectorFilterLauncher({
     recovery?.id === "create-editable-raster-copy";
   const description = busy
     ? preparesEffectCopy
-      ? "효과용 이미지 복사본을 만드는 중입니다. 완료되면 선택한 효과가 자동으로 열립니다. Esc를 누르면 취소할 수 있어요."
-      : "원본을 보존한 필터 미리보기를 준비하고 있습니다."
+      ? "효과용 이미지 복사본을 만드는 중이에요. 다 만들면 고른 효과가 자동으로 열려요. Esc를 누르면 취소할 수 있어요."
+      : "원본은 그대로 두고 필터 미리보기를 준비하고 있어요."
     : preparesEffectCopy
-      ? "효과를 고르면 현재 보이는 결과를 새 이미지 복사본으로 준비하고 바로 미리보기를 엽니다."
+      ? "효과를 고르면 지금 보이는 결과를 새 이미지 복사본으로 준비하고 바로 미리보기를 열어요."
       : policy.description;
 
   return (
@@ -579,10 +579,10 @@ export function StudioInspectorFilterLauncher({
             <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-good" aria-hidden />
             <div className="min-w-0">
               <p className="text-[0.72rem] font-semibold text-fg">
-                선·도형 원본은 그대로 유지됩니다
+                선과 도형 원본은 그대로 남아요
               </p>
               <p className="mt-0.5 text-[0.66rem] leading-relaxed text-fg-3">
-                필요한 경우 현재 화면을 새 이미지(래스터) 레이어로 준비합니다. 원본을 덮어쓰거나
+                필요하면 지금 화면을 새 이미지(래스터) 레이어로 준비해요. 원본을 덮어쓰거나
                 삭제하지 않아 나중에 선을 다시 수정할 수 있어요.
               </p>
             </div>
@@ -608,7 +608,7 @@ export function StudioInspectorFilterLauncher({
         title={
           policy.selectable
             ? preparesEffectCopy
-              ? "효과를 고르면 이미지 복사본을 자동으로 준비하고 미리보기를 엽니다."
+              ? "효과를 고르면 이미지 복사본을 자동으로 준비하고 미리보기를 열어요."
               : policy.actionLabel
             : policy.unavailableReason ?? undefined
         }
@@ -647,7 +647,7 @@ export function StudioInspectorFilterLauncher({
             {busy
               ? r3c07StatusText("studio.panelStatus.r3c07.rasterToolRecovery.preparingPreview", "미리보기 준비 중…")
               : preparesEffectCopy
-                ? "효과 선택 — 복사본은 자동으로 준비돼요"
+                ? "효과를 고르세요. 복사본은 자동으로 준비돼요"
                 : "필터 선택…"}
           </option>
           {STUDIO_FILTER_ALL_KINDS.map((kind) => (
@@ -674,7 +674,7 @@ export function StudioInspectorFilterLauncher({
             type="button"
             disabled={busy}
             aria-describedby={descriptionId}
-            title="효과를 고르기 전에 이미지(래스터) 복사본을 직접 준비합니다."
+            title="효과를 고르기 전에 이미지(래스터) 복사본을 직접 준비해요."
             {...recoveryIntentProps({ toolId: availability.tool.id, action: recovery })}
             onClick={() => onRecover({ toolId: availability.tool.id, action: recovery })}
             className={cn(
@@ -699,7 +699,7 @@ export function StudioInspectorFilterLauncher({
             <ChevronRight className="size-3.5 shrink-0" aria-hidden />
           </button>
           <p className="px-1 text-[0.62rem] leading-relaxed text-fg-3">
-            ‘래스터 변환’이 필요한 경우 사용하는 안전한 방식입니다. 새 레이어만 만들고 원본은 유지합니다.
+            ‘래스터 변환’이 필요할 때 쓰는 안전한 방식이에요. 새 레이어만 만들고 원본은 그대로 둬요.
           </p>
         </div>
       ) : !policy.selectable && recovery ? (

@@ -48,7 +48,7 @@ async function fetchStudioProject(identifier: string): Promise<StudioProjectReco
 
 function readableError(locale: "ko" | "en"): string {
   return locale === "ko"
-    ? "클라우드 작품 상태를 확인하지 못했습니다. 로컬 원고와 자동 복구 데이터는 그대로 유지됩니다."
+    ? "클라우드 작품 상태를 확인하지 못했어요. 로컬 원고와 자동 복구 데이터는 그대로 유지돼요."
     : "Cloud project state could not be checked. Local documents and recovery data remain unchanged.";
 }
 

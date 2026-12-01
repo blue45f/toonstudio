@@ -5,16 +5,9 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-import { compact, finding, type BrowserKvFinding, type FindingKind } from "./__fixtures__/studio-browser-kv-findings";
-
-interface BrowserKvAllowance {
-  readonly file: string;
-  readonly kind: FindingKind;
-  readonly key: string;
-  readonly occurrences: number;
-  readonly rationale: string;
-  readonly proof: string;
-}
+import { allow, compact, finding, type BrowserKvAllowance, type BrowserKvFinding } from "./__fixtures__/studio-browser-kv-findings";
+import { browserKvDeleteCases } from "./__fixtures__/studio-browser-kv-delete-cases";
+import { createMemoryMapReceiverCheck, receiverAndMethod } from "./__fixtures__/studio-browser-kv-receiver";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WORKSPACE_ROOT = resolve(HERE, "../../../../../");
@@ -112,29 +105,6 @@ function scriptKind(file: string): ts.ScriptKind {
   return ts.ScriptKind.TS;
 }
 
-function receiverAndMethod(
-  expression: ts.LeftHandSideExpression,
-  sourceFile: ts.SourceFile,
-): { readonly receiver: string; readonly method: string } | null {
-  if (ts.isPropertyAccessExpression(expression)) {
-    return {
-      receiver: compact(expression.expression.getText(sourceFile)),
-      method: expression.name.text,
-    };
-  }
-  if (
-    ts.isElementAccessExpression(expression)
-    && expression.argumentExpression
-    && ts.isStringLiteralLike(expression.argumentExpression)
-  ) {
-    return {
-      receiver: compact(expression.expression.getText(sourceFile)),
-      method: expression.argumentExpression.text,
-    };
-  }
-  return null;
-}
-
 function unwrapExpression(expression: ts.Expression): ts.Expression {
   let current = expression;
   while (
@@ -164,7 +134,9 @@ function collectStorageBindings(sourceFile: ts.SourceFile) {
   const localStorageAliases = new Set(["localStorage"]);
   const sessionStorageAliases = new Set(["sessionStorage"]);
   const candidates = new Map<string, Set<string>>();
+  let hasMapConstructor = false;
   const visit = (node: ts.Node): void => {
+    if (ts.isNewExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "Map") hasMapConstructor = true;
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
       const name = node.name.text;
       const initializer = compact(unwrapExpression(node.initializer).getText(sourceFile));
@@ -180,7 +152,7 @@ function collectStorageBindings(sourceFile: ts.SourceFile) {
   const initializers = new Map([...candidates]
     .filter(([, values]) => values.size === 1)
     .map(([name, values]) => [name, [...values][0]!] as const));
-  return { localStorageAliases, sessionStorageAliases, initializers };
+  return { localStorageAliases, sessionStorageAliases, initializers, hasMapConstructor };
 }
 
 function resolvedKeyText(
@@ -228,7 +200,8 @@ function analyzeBrowserKvSource(file: string, source: string): readonly BrowserK
     true,
     scriptKind(file),
   );
-  const { localStorageAliases, sessionStorageAliases, initializers } = collectStorageBindings(sourceFile);
+  const { localStorageAliases, sessionStorageAliases, initializers, hasMapConstructor } = collectStorageBindings(sourceFile);
+  const isMemoryMapReceiver = hasMapConstructor ? createMemoryMapReceiverCheck(sourceFile) : undefined;
   const findings: BrowserKvFinding[] = [];
   const compactSource = compact(source);
   const wrapperModule =
@@ -280,6 +253,7 @@ function analyzeBrowserKvSource(file: string, source: string): readonly BrowserK
         call?.method === "delete"
         && (wrapperModule || /\b(?:IDBDatabase|IDBObjectStore|indexedDB)\b/u.test(source))
         && /(?:db|store|table|transaction)/iu.test(call.receiver)
+        && !isMemoryMapReceiver?.(call.expression)
       ) {
         findings.push(finding(file, sourceFile, node, "indexeddb-cleanup", "delete"));
       } else if (
@@ -303,17 +277,6 @@ function analyzeWorkspace(): readonly BrowserKvFinding[] {
       const file = slash(relative(WORKSPACE_ROOT, absolute));
       return analyzeBrowserKvSource(file, readFileSync(absolute, "utf8"));
     })));
-}
-
-function allow(
-  file: string,
-  kind: FindingKind,
-  key: string,
-  occurrences: number,
-  rationale: string,
-  proof: string,
-): BrowserKvAllowance {
-  return Object.freeze({ file, kind, key, occurrences, rationale, proof });
 }
 
 const UI_ONLY =
@@ -366,6 +329,22 @@ const REVIEW_TOOL_LOCAL_STATE =
   "Device-local working state of a review or QC tool (compare session, compare comments, playlist verdicts, vote sessions, an unsent external-review draft, or a per-episode QC summary); losing it cannot alter the canvas document, the manuscript pin document, or server approval records.";
 
 const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
+  allow("apps/web/src/domains/creator/offline/studio-offline-owner-receipt.ts", "local-storage-cleanup", "offlineWorkCacheKey(workId)", 1, CLEANUP_ONLY, "studio-offline-owner-receipt.test.ts가 해당 작품의 캐시 selector만 제거하고 다른 원고·scope·공개 reader 설정을 보존함을 검증한다. 아래 변이 검사는 쓰기 전환·다른 키·추가 호출을 거부한다."),
+  allow("apps/web/src/domains/creator/offline/studio-offline-owner-receipt.ts", "local-storage-write", "OFFLINE_PREVIEW_SCOPE_KEY", 1, "계정 전환 때 폐기하는 불투명 HTTP 캐시 namespace UUID 한 개다. 사용자·원고 본문·권한·만료 영수증은 기록하지 않으며 쿠키별 서버 응답만 열람 근거가 된다.", "studio-offline-owner-receipt.test.ts가 정확한 키의 UUID 쓰기·재조회 시 쓰기 없음·위조 로컬 영수증의 접근 불가를 검증하고, 기존 쿠키·TTL·세션 전환 검사를 유지한다."),
+  allow("apps/web/src/domains/creator/offline/studio-offline-owner-receipt.ts", "local-storage-write", "key", 1, "offlineWorkCacheKey(workId)의 작품별 캐시 selector UUID 한 개다. 원고 본문이나 소유권 영수증을 저장하지 않으며 거부된 작품의 selector는 별도 삭제한다.", "studio-offline-owner-receipt.test.ts가 work:v1 키와 UUID payload·정확한 호출 수를 고정한다. StudioOfflineOwnerPreview.test.tsx는 서버 영수증과 맞는 OPFS/SQLite 원고·버전만 읽기 전용으로 연다."),
+  allow("apps/web/src/domains/creator/offline/studio-offline-owner-receipt.ts", "local-storage-write", '"toonstudio:offline-preview:reader:v1"', 1, "초기 로더에 전달하는 정적 공개 reader capability 헤더만 기록한다. 세션 쿠키·사용자·원고·권한 영수증을 담지 않으며 이 문자열 자체는 접근 권한을 부여하지 않는다.", "studio-offline-owner-receipt.test.ts가 공개 헤더와 동일한 payload만 쓰고 위조 값으로 권한을 얻지 못함을 검증한다. API controller 검사는 cookie-only·owner·세션/권한 만료 조건을 유지한다."),
+  // 2026-11-22: UI 프리셋·명시 주입 호환 저장소·SHA-256 내용 주소 지정 L2 캐시만 정확한 호출 수로 등록한다.
+  allow("apps/web/src/domains/creator/camera-angles-pro/webtoon-camera-angles.ts", "local-storage-write", '"toonstudio.camera-angles-pro.bookmarks.v1"', 1, "3D 카메라 앵글 북마크(최대 64건) UI 프리셋 목록만 저장하는 기기 로컬 편의 상태이며 원고·장면·SQLite 정본을 소유하지 않는다.", "camera-angles-pro.test.tsx가 64건 한도·필드 검증(isValidBookmarkRecord) 기반 북마크 저장·복원과 저장 불가 시 빈 배열 기본값 복귀를 검증한다."),
+  allow("apps/web/src/domains/creator/continuity-bible/continuity-bible-model.ts", "durable-storage-write", '`${STORAGE_PREFIX}${state.projectId}`', 1, "명시 주입된 Storage 포트로 작품별 작화 일관성 체크시트(상처·소품·복장 메모) 로컬 작업 사본만 저장하며 원고 캔버스·서버 정본을 대체하지 않는다.", "continuity-bible.test.tsx가 주입 storage 기반 projectId별 체크시트 저장·복원 및 마크다운 내보내기를 검증하고 storage 미주입 시 메모리 상태로 동작한다."),
+  allow("apps/web/src/domains/creator/deadline-meter/deadline-meter-engine.ts", "local-storage-write", '"toonstudio.solo-deadline-meter.v1"', 1, "1인 작가 마감일·목표 컷 수·공정 타이머 세션(최대 240건)을 담는 개인 생산성 보조 도구 상태이며 작품 원고·서버 일정을 소유하지 않는다.", "deadline-meter.test.tsx가 로컬 타이머·세션·마감 설정 저장·복원을 검증하며, 읽기 실패·손상 시 결정적 기본 상태로 안전하게 복귀한다."),
+  allow("apps/web/src/domains/creator/genre-skeleton-pro/genre-skeleton-engine.ts", "durable-storage-write", '`${STORAGE_PREFIX}${projectId}`', 1, "명시 주입된 Storage 포트로 작품별 장르 뼈대 선택·목표 컷 수·폭·클리프행어 4개 UI 설정값만 저장하며 원고·회차 정본을 소유하지 않는다.", "genre-skeleton-pro.test.tsx가 닫힌 장르 열거형·수치 클램프 기반 설정 왕복을 검증하며, 실제 회차 반영은 onSavePlan 콜백 경로와 분리되어 있다."),
+  allow("apps/web/src/domains/creator/local-render-cache/hybrid-tier-cache-adapters.ts", "indexeddb-open", "dbName", 1, "OPFS 미지원 환경용 SHA-256 내용 주소 지정 L2 불변 에셋 캐시(LRU 축출·재수신 가능)이며 원고·프로젝트 정본 저장소가 아니다.", "local-render-cache.test.ts가 L3→L2→L1 승격·SHA-256 무결성 거절·LRU 축출을 검증하며, 캐시 삭제 시 R2 L3에서 무손실 복구된다."),
+  allow("apps/web/src/domains/creator/local-render-cache/hybrid-tier-cache-adapters.ts", "indexeddb-write", "put", 2, "L2 SHA-256 불변 에셋 캐시 항목 저장 및 LRU 접근 시각(lastAccessedAtMs) 갱신 전용 쓰기이며 원고·프로젝트 정본을 기록하지 않는다.", "createIndexedDbCacheAdapter의 put 호출 2곳(put·touch)만 고정하며, 모든 바이트는 SHA-256 검증된 재생성 가능 캐시 사본으로 제한된다."),
+  allow("apps/web/src/domains/creator/local-render-cache/hybrid-tier-cache-adapters.ts", "indexeddb-cleanup", "delete", 1, CLEANUP_ONLY, "IndexedDB L2 캐시 어댑터의 쓰기 트랜잭션에서 sha256 키 한 건을 삭제하는 호출만 허용한다."),
+  allow("apps/web/src/domains/creator/sfx-typo-pro/sfx-typo-engine.ts", "local-storage-write", '`${SFX_LIBRARY_STORAGE_PREFIX}${projectId}`', 1, "작품별 자주 쓰는 SFX 타이포 벡터 스탬프 UI 프리셋(최대 48건)만 로컬 저장하며 캔버스 배치·원고 문서·SQLite 정본을 소유하지 않는다.", "sfx-typo-pro.test.tsx가 최대 48건 스탬프 저장·복원과 XML 이스케이프를 검증하며, 저장 불가 시 메모리 프리셋과 SVG 생성이 독립 동작한다."),
+  allow("apps/web/src/domains/creator/hyper-automation-os/hyper-automation-catalog.ts", "local-storage-write", '"toonstudio.hyper-auto.artist-autonomy-presets.v1"', 1, "아홉 공정의 0~99 자율도와 설정 이름·id만 담는 기기 UI 프리셋이다. 파이프라인 산출물·원고·레이어·실행 이력과 SQLite 저장 성공을 소유하지 않는다.", "hyper-automation-os.test.tsx가 실제 저장·재읽기, 닫힌 공정 필드, 추가 원고 필드 제외, 손상 원본·quota·무시된 쓰기 보존과 현재 화면 설정의 저장 실패 안내를 검증한다."),
+  allow("apps/web/src/domains/creator/support-chat-ai/support-ai-chat-client.ts", "local-storage-write", '"toonstudio:ai-support-handoff:v1"', 1, "사용자가 명시 준비한 최근 문의 한 건의 최대64KiB 인계 사본이다. 실제 지원 브리프는 현재 값 콜백으로 전달하고 이 키는 원고·상담 전체·티켓 접수 정본이 아니다.", "support-chat-ai.test.tsx가 닫힌 인계 필드와 재읽기, 원고·대화 필드 제외, 크기·형식·기존 손상 사본 보존 및 quota·무시된 쓰기 실패를 검증한다. 화면 전달 경로는 저장 실패와 분리돼 있다."),
+  allow("apps/web/src/domains/creator/localization-sync-pro/studio-offline-sync-legacy-export.ts", "indexeddb-open", '"toonstudio_offline_sync_v1"', 1, "사용자가 출처를 선택해 명시 실행하는 이전 사본 원문 내보내기만 소유한다. 기존 DB 존재 확인·readonly 읽기 전용이며 자동 복원·DB 생성·쓰기·삭제·원고 적용은 하지 않는다.", "offline-sync-storage-boundary.test.tsx가 제품 부트·샘플 편집의 browser KV 접근 없음, DB 생성 중단, 출처 분리, 작품·형식·8MiB 검증, 실제 버튼 다운로드 원문 일치와 원본 보존을 검증한다."),
   // 2026-11-21: 기기 설정·명시 주입 레지스트리·범위가 확인된 작업 사본만 정확한 호출 수로 등록한다.
   allow("apps/web/src/domains/creator/StudioPressureCalibrationPanel.tsx", "local-storage-write", '"toonstudio:colordrop-settings:v1"', 1, UI_ONLY, "StudioPressureCalibrationPanel.storage.test.tsx가 임계값·대기 시간 두 수치만 저장하는 왕복, 잘못된 값 복원, 저장 거부 시 메모리 설정과 원고 원본 보존을 검증한다."),
   allow("apps/web/src/domains/creator/brush/studio-custom-pattern-tip-registrar.ts", "durable-storage-write", '"toonstudio:custom-pattern-tips:v1"', 1, "기본 레지스트리는 메모리 전용이며 storage를 명시 주입한 호출만 호환용 팁 사본을 저장한다. 제품 부팅에 ambient localStorage 권위를 추가하지 않는다.", "studio-custom-pattern-tip-registrar.test.ts가 기본 인스턴스 간 비영속성, 콘텐츠 해시 중복 제거, 주입 저장소 왕복, 저장 실패의 전파와 기존 원본 보존을 검증한다."),
@@ -383,7 +362,7 @@ const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
   allow("apps/web/src/domains/creator/virtual-space/studio-virtual-space-work-status.ts", "local-storage-cleanup", '"toonstudio:virtual-space:work-status:v1"', 1, CLEANUP_ONLY, "studio-virtual-space-work-status.storage.test.ts가 명시적 배지 해제 시 해당 키만 제거하고 삭제 실패 시 기존 배지·다른 키를 유지함을 검증한다."),
   // 2026-11-12: 함수/주입 포트로 감싸진 sessionStorage 두 곳만 아래 payload·기본 저장소 변이 계약과 함께 허용한다.
   allow("apps/web/src/domains/creator/studio-shell/ActiveProjectContextBridge.tsx", "durable-storage-write", '"toonstudio:active-project-bridge:return:v1"', 1, "현재 history entry의 작품 선택·메뉴·초점 복귀용 탭 표식이며 원고·검색 query·저장 상태는 포함하지 않는다.", "ActiveProjectContextBridge.test.tsx가 native Back/SPA POP 복원과 소비 후 제거·저장 거부를 검증한다. 아래 계약은 sessionStorage 전용 getter와 정확한 다섯 필드 payload를 고정한다."),
-  allow("apps/web/src/domains/creator/studio-shell/guided-flow/studio-assistant-session-store.ts", "durable-storage-write", '`${SESSION_KEY_PREFIX}${projectId}`', 1, "프로젝트별 도우미 입력·모드·검증된 응답의 같은 탭 UI 초안이며 원고 또는 기획 데이터의 정본 저장소가 아니다.", "StudioProjectAssistantPanel.test.tsx가 빈 입력 제거·작품별 분리·취소 시 입력 보존을 검증한다. 아래 계약은 sessionStorage 기본값, 6000자 prompt, 검증 결과만 기록하는 정확한 호출을 고정한다."),
+  allow("apps/web/src/domains/creator/studio-shell/guided-flow/studio-assistant-session-store.ts", "durable-storage-write", 'studioAssistantSessionKey(projectId,ownerId)', 1, "게스트와 계정별로 나눈 프로젝트 탭 초안에 입력·모드·검증된 응답과 중복 생성 방지용 요청 표식만 기록한다.", "StudioProjectAssistantPanel.test.tsx와 studio-assistant-session-store.test.ts가 소유자·작품별 분리, 취소 시 입력 보존과 같은 탭의 요청 재시도를 검증한다."),
   // 2026-11-07: 문서 권위가 아닌 정리와 표시 설정을 실제 저장 payload·복원 테스트로 검토했다.
   allow("apps/web/src/domains/creator/studio-shell/StudioSaveFirstProjectLibraryPage.tsx", "local-storage-cleanup", "studioProjectDocumentStorageKey(project.id)", 1, CLEANUP_ONLY, "프로젝트 제거 성공 뒤 해당 project.id의 메타데이터 키만 removeItem 한다. 아래 변이 검증은 같은 소유자의 setItem·다른 키·추가 호출을 거부한다."),
   allow("apps/web/src/domains/creator/virtual-space/office2d/studio-virtual-space-stage-mode.ts", "local-storage-write", '"toonstudio:virtual-space-stage-mode:v1"', 1, UI_ONLY, "studio-virtual-space-stage-mode.test.ts가 2d/3d enum만 저장하고 잘못된 값과 저장 실패를 거부하며 URL 우선권과 기본값 복원을 검증한다."),
@@ -583,6 +562,7 @@ const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
   allow("apps/web/src/domains/creator/virtual-space/studio-virtual-space-placed-fixtures.ts", "local-storage-write", "storageKey(scope)", 1, REVIEWED_LOCAL_WORKING_COPY, "studio-virtual-space-placed-fixtures.test.ts verifies the localStorage round-trip, scope isolation, corrupt-value rejection, catalog/coordinate/rotation validation, and the 24-item placement cap."),
 
   // Explicit legacy IndexedDB seams. Operation counts prevent a file-level blanket exemption.
+  allow("apps/web/src/domains/creator/character-platform/presets/legacy-character-draft.ts", "indexeddb-open", '"toonstudio-character-lab-work"', 1, LEGACY_IDB, "legacy-character-draft.test.ts verifies explicit read-only import and that a missing database is not created. The editor does not select this database as its save authority."),
   allow("apps/web/src/domains/creator/bg3d/bg3d-model-library.ts", "indexeddb-open", '"toonstudio-studio-bg3d-model-library"', 1, LEGACY_IDB, LEGACY_IDB_PROOF),
   allow("apps/web/src/domains/creator/bg3d/bg3d-model-library.ts", "indexeddb-write", "add", 2, LEGACY_IDB, LEGACY_IDB_PROOF),
   allow("apps/web/src/domains/creator/bg3d/bg3d-model-library.ts", "indexeddb-write", "put", 3, LEGACY_IDB, LEGACY_IDB_PROOF),
@@ -723,6 +703,11 @@ function unauthorizedFindings(
 }
 
 describe("Studio browser-KV authority boundary", () => {
+  it.each(browserKvDeleteCases)("$name", ({ source, expected }) => {
+    const findings = analyzeBrowserKvSource("studio-kv-delete.ts", source);
+    expect(findings.map(({ kind, call }) => ({ kind, call }))).toEqual(expected);
+  });
+
   it("keeps companion layout and presentation-safe product paths free of localStorage authority", () => {
     for (const source of [COMPANION_PAGE_SOURCE, COMPANION_LAYOUT_HOOK_SOURCE]) {
       expect(source).not.toContain("localStorage");
@@ -912,9 +897,28 @@ describe("Studio browser-KV authority boundary", () => {
     },
     {
       owner: "studio-shell/guided-flow/studio-assistant-session-store.ts",
-      key: '`${SESSION_KEY_PREFIX}${projectId}`',
-      call: "storage.setItem(`${SESSION_KEY_PREFIX}${projectId}`,JSON.stringify({prompt:snapshot.prompt.slice(0,6_000),openAiMode:snapshot.openAiMode,lastResult:sanitizedResult,}),)",
-      required: ['if(override!==undefined)returnoverride;', 'returntypeofwindow==="undefined"?null:window.sessionStorage;', 'conststorage=resolveStudioAssistantSessionStorage(storageOverride);', 'constSESSION_KEY_PREFIX="toonstudio:assistant-draft:v1:";', 'isValidStoredSuccess(snapshot.lastResult)', 'raw.length>64_000'],
+      key: 'studioAssistantSessionKey(projectId,ownerId)',
+      call: "storage.setItem(studioAssistantSessionKey(projectId,ownerId),JSON.stringify({prompt:snapshot.prompt.slice(0,MAX_PROMPT_CHARS),openAiMode:snapshot.openAiMode,lastResult:sanitizedResult,submittedPrompt:sanitizedResult?readSubmittedPrompt(snapshot.submittedPrompt):undefined,pendingRequests:pendingRequests.length?pendingRequests:undefined,}),)",
+      required: [
+        'if(override!==undefined)returnoverride;',
+        'returntypeofwindow==="undefined"?null:window.sessionStorage;',
+        'conststorage=resolveStudioAssistantSessionStorage(storageOverride);',
+        'constSESSION_KEY_PREFIX="toonstudio:assistant-draft:v2:";',
+        'ownerId===null?["guest",projectId]:["account",ownerId,projectId]',
+        'getItem(studioAssistantSessionKey(projectId,ownerId))',
+        'removeItem(studioAssistantSessionKey(projectId,ownerId))',
+        'if(!ownerId||!record)return[];',
+        'if(!Array.isArray(list)||list.length>MAX_PENDING_REQUESTS)returnnull;',
+        'constmarker=readPendingRequest(value);',
+        'constMAX_PENDING_REQUESTS=32;',
+        'return{key:value.key,requestHash:value.requestHash,issuedAt:value.issuedAt};',
+        'constMAX_PROMPT_CHARS=6_000;',
+        'raw.length>MAX_SESSION_CHARS',
+        'value.length<=MAX_PROMPT_CHARS',
+        'isValidStudioOpenAiAssistSuccess(record.lastResult)',
+        'isValidStudioOpenAiAssistSuccess(snapshot.lastResult)',
+        'lastResult?readSubmittedPrompt(record.submittedPrompt):undefined',
+      ],
       payload: ["lastResult: sanitizedResult,", "lastResult: snapshot.lastResult,"],
     },
   ])("$owner의 세션 허용은 원고·영구 저장·검증하지 않은 payload로 확장될 수 없다", ({ owner, key, call, required, payload }) => {
@@ -967,13 +971,17 @@ describe("Studio browser-KV authority boundary", () => {
       }
     }
   });
-  it("추가 검토한 생성·인계·제작 메모·배지의 허용은 소유자·키·종류·호출 수를 넘지 않는다", () => {
+  it("추가 검토한 생성·인계·제작 메모·배지·캐시 selector의 허용은 소유자·키·종류·호출 수를 넘지 않는다", () => {
     for (const relativePath of [
+      "offline/studio-offline-owner-receipt.ts",
       "ai/studio-ai-generation-queue-store.ts",
       "bg3d/studio-bg3d-live-ink-bake-bridge.ts",
       "fresh-ideas/serialization-pace-model.ts",
       "studio-shell/studio-project-team-kanban-store.ts",
       "virtual-space/studio-virtual-space-work-status.ts",
+      "hyper-automation-os/hyper-automation-catalog.ts",
+      "support-chat-ai/support-ai-chat-client.ts",
+      "localization-sync-pro/studio-offline-sync-legacy-export.ts",
     ]) {
       const file = `apps/web/src/domains/creator/${relativePath}`;
       const source = readFileSync(resolve(WORKSPACE_ROOT, file), "utf8");

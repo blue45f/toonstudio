@@ -1,14 +1,5 @@
 import { useStudioScopedDraftSaveState } from "./studio-collab/studio-scoped-draft-save";
-import {
-  Cloud,
-  Database,
-  Download,
-  History,
-  Loader2,
-  RefreshCw,
-  Save,
-  X,
-} from "lucide-react";
+import { Cloud, Database, Download, History, Loader2, RefreshCw, Save, X } from "lucide-react";
 import {
   lazy,
   Suspense,
@@ -95,6 +86,7 @@ export interface StudioDraftSaveCenterProps {
   readonly workId?: string | null;
   readonly workHydrated?: boolean;
   readonly workHydrationFailed?: boolean;
+  readonly offlinePreviewPhase?: StudioDraftSaveCenterInput["offlinePreviewPhase"];
   readonly pendingSaveIntent?: "draft" | "published" | null;
   readonly loadedWork?: StudioDraftSaveWorkView | null;
   readonly sharedDocument?: StudioDraftSaveSharedDocumentView | null;
@@ -145,7 +137,7 @@ function readOutboxStorage(): StudioDraftSaveOutboxStorage | null {
 function errorMessage(error: unknown): string {
   if (error instanceof Error && error.message.trim()) return error.message.trim().slice(0, 500);
   if (typeof error === "string" && error.trim()) return error.trim().slice(0, 500);
-  return frozenStatus4Text("studio.frozenStatus4.draft.serverSaveFailed", "서버 초안 저장 요청을 완료하지 못했습니다.");
+  return frozenStatus4Text("studio.frozenStatus4.draft.serverSaveFailed", "서버 초안 저장 요청을 완료하지 못했어요.");
 }
 
 function safeCount(value: number): number {
@@ -195,6 +187,7 @@ export function StudioDraftSaveCenter({
   workId = null,
   workHydrated = true,
   workHydrationFailed = false,
+  offlinePreviewPhase,
   pendingSaveIntent = null,
   loadedWork = null,
   sharedDocument = null,
@@ -263,6 +256,7 @@ export function StudioDraftSaveCenter({
     isOnline,
     hydrated: workHydrated,
     hydrationFailed: workHydrationFailed,
+    offlinePreviewPhase,
     metadataRequired: pendingSaveIntent === "draft",
     saving,
     deferredSave,
@@ -291,6 +285,7 @@ export function StudioDraftSaveCenter({
     durableSaveIntent.entry,
     hasServerDocument,
     isOnline,
+    offlinePreviewPhase,
     lastServerSaveAt,
     pendingSaveIntent,
     reliability.save,
@@ -304,7 +299,7 @@ export function StudioDraftSaveCenter({
     workHydrated,
     workHydrationFailed,
   ]);
-  const model = useMemo(() => resolveStudioDraftSaveCenter(input), [input]);
+  const model = useMemo(() => resolveStudioDraftSaveCenter(input, bt), [input, bt]);
   const anchorAtBottom = mobileImmersive || canvasOnlyMode;
   // 데스크톱 또는 명시한 모바일 저장 자리에만 배치한다. 캔버스 전용 모드는 기존 부유 버튼을 유지한다.
   const menubarSlot = useStudioMenubarStatusSlot("save");
@@ -339,14 +334,14 @@ export function StudioDraftSaveCenter({
     setDeferredSaveQueuedAt(queuedAt);
     setDeferredSaveDurable(durable);
     setDeferredSave(true);
-    setOutboxWarning(durable ? null : frozenStatus4Text("studio.frozenStatus4.draft.outboxRecordFailed", "저장 예약을 새로고침 복구 영역에 기록하지 못했습니다. 이 탭을 유지하고 연결 후 다시 저장해 주세요."));
+    setOutboxWarning(durable ? null : frozenStatus4Text("studio.frozenStatus4.draft.outboxRecordFailed", "저장 예약을 새로고침 복구 영역에 기록하지 못했어요. 이 탭을 유지하고 연결 후 다시 저장해 주세요."));
   }, [hasServerDocument, outboxWorkId, rememberDurableIntent, serverRevision]);
 
   const clearDeferredSave = useCallback((surfaceFailure = false): boolean => {
     const cleared = outboxWorkId === null
       || clearStudioDraftSaveOutbox({ storage: readOutboxStorage(), workId: outboxWorkId });
     if (!cleared && surfaceFailure) {
-      setOutboxWarning(frozenStatus4Text("studio.frozenStatus4.draft.outboxClearFailed", "서버 저장 예약을 정리하지 못했습니다. 중복 저장은 버전 검증으로 차단되지만 새로고침 전에 상태를 다시 확인해 주세요."));
+      setOutboxWarning(frozenStatus4Text("studio.frozenStatus4.draft.outboxClearFailed", "서버 저장 예약을 정리하지 못했어요. 중복 저장은 버전 검증으로 차단되지만 새로고침 전에 상태를 다시 확인해 주세요."));
       return false;
     }
     setDeferredSave(false);
@@ -365,7 +360,7 @@ export function StudioDraftSaveCenter({
     } catch (cause) {
       const serverUnavailable = reportStudioServerRequestFailure(cause);
       if (!confirmExisting && (restoreDeferredOnFailure || serverUnavailable)) queueDeferredSave();
-      setManualSaveError(!confirmExisting && serverUnavailable ? frozenStatus4Text("studio.frozenStatus4.draft.offlineKept", "서버에 연결할 수 없어 이 기기에 저장 예약을 보관했습니다. 연결이 복구되면 자동으로 다시 저장합니다.") : errorMessage(cause));
+      setManualSaveError(!confirmExisting && serverUnavailable ? frozenStatus4Text("studio.frozenStatus4.draft.offlineKept", "서버에 연결할 수 없어 이 기기에 저장 예약을 보관했어요. 연결이 복구되면 자동으로 다시 저장해요.") : errorMessage(cause));
       setOpen(true);
       return false;
     }
@@ -610,12 +605,12 @@ export function StudioDraftSaveCenter({
           ? bt("서버에 저장 중", "Saving to server")
           : null;
   const recordMetrics = <StudioDraftSaveRecordMetrics checkpointCount={checkpointCount} serverRevision={serverRevision} serverRevisionLoading={serverRevisionLoading} serverRevisionCount={serverRevisions.length} lastServerSaveAt={lastServerSaveAt} loadingLabel={frozenStatus4Text("studio.frozenStatus4.draft.revisionsLoading", "버전 기록 불러오는 중")} />;
-  const recordExplanation = <p className="mt-3 text-[0.68rem] leading-relaxed text-fg-3">             같은 탭의 저장 예약과 재실행 후 확인할 기기 기록은 구분됩니다. 저장 대기 기록은 원고 저장 완료를 뜻하지 않습니다. 원고 복구·기기 저장 상태를 확인하고 프로젝트 백업을 보관해 주세요. 충돌 시에는 자동 덮어쓰기 대신 버전 비교·복원 흐름을 사용합니다.           </p>;
+  const recordExplanation = <p className="mt-3 text-[0.68rem] leading-relaxed text-fg-3">             같은 탭의 저장 예약과 다시 연 뒤 확인할 기기 기록은 서로 달라요. 저장 대기 기록이 있다고 원고 저장이 끝난 것은 아니에요. 원고 복구 상태와 기기 저장 상태를 확인하고 프로젝트 백업을 보관해 주세요. 충돌하면 자동으로 덮어쓰지 않고 ‘버전 비교·복원’으로 넘어가요.           </p>;
   const protectionInfo = (
           <div className="mt-3 rounded-xl border border-line bg-card/70 px-3 py-2.5 text-xs text-fg-2">
             <p className="font-bold text-fg">2단계 자동 보호</p>
             <p className="mt-1 leading-relaxed">
-              기기 복구 체크포인트와 서버 저장 번호는 별개입니다. 편집이 멈춘 뒤 약 {formatStudioDraftSaveInterval(STUDIO_SERVER_AUTOSAVE_IDLE_MS)}가 지나면 서버 자동 저장도 시도합니다.
+              기기 복구 체크포인트와 서버 저장 번호는 따로 관리돼요. 편집이 멈추고 약 {formatStudioDraftSaveInterval(STUDIO_SERVER_AUTOSAVE_IDLE_MS)}가 지나면 서버 자동 저장도 시도해요.
             </p>
           </div>
   );
@@ -746,8 +741,8 @@ export function StudioDraftSaveCenter({
               <p className="font-bold">서버 저장 예약 보존 중</p>
               <p className="mt-1 leading-relaxed">
                 {deferredSaveDurable
-                  ? "원고 본문을 복제하지 않고 저장 의도만 이 탭의 세션 저장소에 기록했습니다. 새로고침 후에도 복구합니다."
-                  : "현재 탭 메모리에만 예약되어 있습니다. 새로고침하거나 탭을 닫기 전에 연결 후 저장해 주세요."}
+                  ? "원고 본문은 복제하지 않고 저장하려던 기록만 이 탭의 세션 저장소에 남겼어요. 새로고침해도 다시 불러와요."
+                  : "지금 탭 메모리에만 예약돼 있어요. 새로고침하거나 탭을 닫기 전에 연결해서 저장해 주세요."}
                 {deferredSaveQueuedAt === null ? "" : ` · 예약 ${formatStudioDraftSaveTime(deferredSaveQueuedAt)}`}
               </p>
               <button
@@ -774,7 +769,7 @@ export function StudioDraftSaveCenter({
 
           {serverRevisionError ? (
             <p role="status" className="mt-3 rounded-xl border border-warning/40 bg-warning-soft/25 p-2.5 text-xs font-semibold leading-relaxed text-warning">
-              {frozenStatus4Text("studio.frozenStatus4.draft.revisionsLoadFailed", "서버 버전 기록을 불러오지 못했습니다. 현재 편집 내용은 그대로 두고 체크포인트 패널에서 다시 시도할 수 있습니다.")}
+              {frozenStatus4Text("studio.frozenStatus4.draft.revisionsLoadFailed", "서버 버전 기록을 불러오지 못했어요. 현재 편집 내용은 그대로 두고 체크포인트 패널에서 다시 시도할 수 있어요.")}
             </p>
           ) : null}
 

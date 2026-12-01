@@ -83,7 +83,7 @@ export function buildStatusTransitionNoticeDraft(input: {
       body: [
         `안녕하세요, ${authorName}입니다.`,
         ``,
-        `「${workTitle}」가 잠시 휴재에 들어갑니다. 기다려 주시는 독자분들께 죄송하고 감사한 마음입니다.`,
+        `「${workTitle}」 연재가 잠시 휴재에 들어갑니다. 기다려 주시는 독자분들께 죄송하고 감사한 마음입니다.`,
         `휴재 사유와 재개 일정은 아래에 적어 두겠습니다.`,
         ``,
         `(휴재 사유와 예상 재개 일정을 여기에 적어 주세요.)`,

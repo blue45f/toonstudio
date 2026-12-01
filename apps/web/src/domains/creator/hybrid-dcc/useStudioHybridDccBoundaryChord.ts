@@ -143,7 +143,7 @@ export function useStudioHybridDccBoundaryChord(input: StudioBoundaryChordHookIn
       try {
         run(studioBoundaryChordCommandLabel(), (workspace, selection) => {
           try {
-            if (!current()) throw new StudioBoundaryChordWorkspaceError("stale-preview", "현재 문서·선택 또는 요청이 바뀌었습니다.");
+            if (!current()) throw new StudioBoundaryChordWorkspaceError("stale-preview", "현재 문서·선택 또는 요청이 바뀌었어요.");
             const result = commitStudioHybridDccBoundaryChord({ workspace, selection }, plan);
             expectedCommitHash.current = result.workspace.session.state.stateHash;
             return result;

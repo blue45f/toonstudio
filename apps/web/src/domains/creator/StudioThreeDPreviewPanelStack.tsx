@@ -3,7 +3,7 @@ import { panelStatusText } from "./status-i18n/studio-panel-status-i18n-r3c06-co
 import { Loader2 } from "lucide-react";
 import { Suspense, memo, useEffect, useMemo, useState } from "react";
 
-import { isStudioAiConfigured } from "./ai/studio-ai-client-config";
+import { useStudioPersonalImageRoute } from "./ai/studio-ai-personal-image-route";
 import { subscribeStudioAiComicComposerOpenRequest } from "./ai/studio-ai-comic-composer-intent";
 import {
   StudioBackground3D,
@@ -38,31 +38,13 @@ import {
 } from "./studio-shared-3d-stage-collection";
 
 import type { StudioBg3dSceneDocument } from "./bg3d/studio-bg3d-scene-document";
-import type { BgPrimitiveKind } from "./studio-background-3d-metadata";
+import type { ScrollPreviewPinReturn } from "./StudioScrollPreviewPanel";
+import { resolveStudioBg3dObjectSeed } from "./studio-object-insert-drag";
 import type {
   StudioLazyPanelStackHandlers,
   StudioLazyPanelStackProps,
 } from "./StudioLazyPanelStack";
 
-function asBgPrimitiveKindOrNull(value: string | null): BgPrimitiveKind | null {
-  if (!value) return null;
-  const kinds: readonly string[] = [
-    "box",
-    "cylinder",
-    "plane",
-    "sphere",
-    "hemisphere",
-    "cone",
-    "pyramid",
-    "triangularPrism",
-    "hexPrism",
-    "torus",
-    "tube",
-    "ring",
-    "capsule",
-  ];
-  return kinds.includes(value) ? (value as BgPrimitiveKind) : null;
-}
 
 const EMPTY_STUDIO_PAGE_ELEMENTS: never[] = [];
 const EMPTY_STUDIO_PAGE_GROUPS: never[] = [];
@@ -181,7 +163,7 @@ export type StudioScrollScenarioPreviewPanelStackProps = Pick<
   | "scenarioSceneCountHint"
   | "scenarioStageLabel"
   | "scenarioStoryText"
-  | "scrollPreviewOpen"
+  | "scrollPreview"
   | "readerPreviewOpen"
   | "setScenarioOpen"
   | "setScenarioImageReferenceDocument"
@@ -466,7 +448,7 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
       initialScene={bg3dInitialScene}
       marketplaceModelId={bg3dMarketplaceModelId}
       seedSceneTemplateId={bg3dSeedTemplateId}
-      seedPrimitiveKind={asBgPrimitiveKindOrNull(bg3dSeedPrimitiveKind)}
+      {...resolveStudioBg3dObjectSeed(bg3dSeedPrimitiveKind)}
       onSeedObjectInsertConsumed={onSeedObjectInsertConsumed}
       {...(onOpenPrecisionModeler ? { onOpenPrecisionModeler } : {})}
       cutTeamDocument={cutTeamDocument} cutWorkId={cutWorkScope?.authorized ? cutWorkScope.workId : undefined} cutDocumentKey={cutWorkScope && activePageId ? studioTeamCutVrmDocumentScope(cutWorkScope.workId, activePageId) : studioCutVrmDocumentScope(cutDocumentKey, activePageId)}
@@ -542,6 +524,7 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
       <Suspense fallback={<PoserLoadingOverlay />}>
         {characterShaperOpen ? (
           <StudioCharacterShaper
+            key={poserInitialElementId}
             onInsertLtLayers={insertCharacterLtLayers && (async (layers, signal) => {
               if (!await insertCharacterLtLayers(layers, signal) || signal.aborted) return false;
               setCharacterShaperOpen(false);
@@ -644,7 +627,6 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
 });
 
 export const StudioScrollScenarioPreviewPanelStack = memo(function StudioScrollScenarioPreviewPanelStack({
-  aiSettings,
   composeWorkAssetPreviewPage,
   currentPageId,
   pages,
@@ -662,7 +644,7 @@ export const StudioScrollScenarioPreviewPanelStack = memo(function StudioScrollS
   scenarioSceneCountHint,
   scenarioStageLabel,
   scenarioStoryText,
-  scrollPreviewOpen,
+  scrollPreview: { open: scrollPreviewOpen, documentEpoch: scrollPreviewDocumentEpoch, onOpenPin },
   readerPreviewOpen,
   setScenarioOpen,
   setScenarioImageReferenceDocument,
@@ -673,6 +655,9 @@ export const StudioScrollScenarioPreviewPanelStack = memo(function StudioScrollS
   textAiConfigured,
   stableHandlers,
 }: StudioScrollScenarioPreviewPanelStackProps) {
+  // 호스트와 같은 개인 이미지 경로 판정(쓸 경로가 없으면 버튼을 끄고 키 안내를 보인다).
+  const personalImageRoute = useStudioPersonalImageRoute();
+  const [pinReturn, setPinReturn] = useState<{ epoch: number; point: ScrollPreviewPinReturn }>();
   const {
     onApplyScenarioPreview,
     onCancelScenario,
@@ -710,14 +695,17 @@ export const StudioScrollScenarioPreviewPanelStack = memo(function StudioScrollS
       <Suspense fallback={<ScrollPreviewLoadingOverlay />}>
         {scrollPreviewOpen ? (
           <StudioScrollPreviewPanel
+            key={scrollPreviewDocumentEpoch}
             open
-            onClose={() => setScrollPreviewOpen(false)}
-            pages={pages.map(composeWorkAssetPreviewPage)}
-            currentPageId={currentPageId}
-            onSelectPage={(id) => {
-              setCurrentPageId(id);
+            onOpenFeedbackPin={onOpenPin}
+            initialPinReturn={pinReturn && pinReturn.epoch === scrollPreviewDocumentEpoch ? pinReturn.point : undefined}
+            onClose={(nextReturn) => {
+              setPinReturn(nextReturn && { epoch: scrollPreviewDocumentEpoch, point: nextReturn });
               setScrollPreviewOpen(false);
             }}
+            pages={pages.map(composeWorkAssetPreviewPage)}
+            currentPageId={currentPageId}
+            onSelectPage={setCurrentPageId}
           />
         ) : null}
       </Suspense>
@@ -743,7 +731,7 @@ export const StudioScrollScenarioPreviewPanelStack = memo(function StudioScrollS
             open
             onClose={() => setScenarioOpen(false)}
             textConfigured={textAiConfigured}
-            imageConfigured={isStudioAiConfigured(aiSettings)}
+            imageConfigured={personalImageRoute}
             storyText={scenarioStoryText}
             onStoryTextChange={setScenarioStoryText}
             sceneCountHint={scenarioSceneCountHint}

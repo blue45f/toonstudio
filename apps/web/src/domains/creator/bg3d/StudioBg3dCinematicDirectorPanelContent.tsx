@@ -326,8 +326,8 @@ export function StudioBg3dCinematicDirectorPanel({
 
       <p className="rounded-lg border border-accent/30 bg-accent/5 px-2.5 py-2 text-[0.65rem] leading-relaxed text-fg-2">
         {productionMode
-          ? `앵글을 골라 구도를 잡고 현재 장면을 컷으로 저장하세요. 저장한 컷은 미리보기에서 ${SCENE_SHOT_PREVIEW_INTERVAL_MS / 1_000}초 간격으로 바뀝니다.`
-          : "앵글과 재생 시간을 정해 리허설 컷을 추가하세요. 첫 컷에서 시작해 저장한 순서대로 재생합니다."}
+          ? `앵글을 골라 구도를 잡고 현재 장면을 컷으로 저장하세요. 저장한 컷은 미리보기에서 ${SCENE_SHOT_PREVIEW_INTERVAL_MS / 1_000}초 간격으로 바뀌어요.`
+          : "앵글과 재생 시간을 정해 리허설 컷을 추가하세요. 첫 컷에서 시작해 저장한 순서대로 재생해요."}
       </p>
 
       <section className="grid gap-2 rounded-lg border border-line bg-card p-2.5" aria-label="카메라 전환 설정">
@@ -470,7 +470,7 @@ export function StudioBg3dCinematicDirectorPanel({
               ))}
           </div>
         ) : (
-          <p className="mt-1 text-[0.59rem]">180도 축·화각·카메라 이동에서 큰 단절이 감지되지 않았습니다.</p>
+          <p className="mt-1 text-[0.59rem]">180도 축, 화각, 카메라 이동에서 큰 단절이 감지되지 않았어요.</p>
         )}
       </section>
 
@@ -603,7 +603,7 @@ export function StudioBg3dCinematicDirectorPanel({
               { id: "explosive-shockwave", label: "폭발 충격파", hint: "한 번 쾅! 터지는 강한 충격. 폭발·타격 순간용." },
               { id: "heartbeat-throb", label: "심박 긴장", hint: "쿵쾅 심장박동 리듬의 흔들림. 긴장·공포 연출용." },
               { id: "running-footstep", label: "질주 바운스", hint: "달리는 발걸음에 맞춘 리듬 바운스. 추격·액션용." },
-              { id: "none", label: "셰이크 멈춤", hint: "흔들림을 멈추고 카메라를 고정합니다." },
+              { id: "none", label: "셰이크 멈춤", hint: "흔들림을 멈추고 카메라를 고정해요." },
             ] as const
           ).map((shake) => (
             <button

@@ -15,7 +15,7 @@ describe("session-only high-quality model admission", () => {
     const reloaded = await import("../studio-3d-asset-quality-session");
     expect(reloaded.getStudio3dAssetQualityMode()).toBe("auto");
     reloaded.initializeStudio3dAssetQualitySession();
-    expect(reloaded.getStudio3dAssetQualitySnapshot().notice).toContain("이전 실행");
+    expect(reloaded.getStudio3dAssetQualitySnapshot().notice).toContain("이전에 쓰던");
     expect(reloaded.getStudio3dAssetQualityMode()).toBe("auto");
   });
 

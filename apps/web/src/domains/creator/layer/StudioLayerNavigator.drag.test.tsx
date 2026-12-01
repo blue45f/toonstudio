@@ -200,7 +200,7 @@ describe("StudioLayerNavigator drag workbench", () => {
       { type: "reorder-items", ids: ["middle"], direction: "back" },
     ]);
 
-    fireEvent.change(screen.getByRole("searchbox", { name: "레이어 이름·텍스트·그룹 검색" }), {
+    fireEvent.change(screen.getByRole("searchbox", { name: "레이어 이름, 텍스트, 그룹 검색" }), {
       target: { value: "인물" },
     });
     expect(

@@ -25,7 +25,7 @@ const CHECKSUM_MIGRATION_LEDGER: EngineeringAtlasEntry = {
       "A migration is an SQL file that changes the shape of a database (tables and columns). If a file already applied in production is quietly edited, some databases hold the old version and some the new one. So ToonStudio records a SHA-256 fingerprint (a value that changes if a single character changes) for every applied SQL file in a ledger table and stops with 'add a new numbered file' when the fingerprint differs. It is a ledger written in ink with correction fluid banned.",
     ),
     t(
-      "원장은 앱이 접근하지 못하는 toonspectrum_ops 스키마에 있고, 상태는 applying·applied·failed, 출처는 executed·adopted·bootstrap입니다. 승인형 수동 워크플로의 러너는 ① 파일마다 지문을 계산해 원장과 비교하고 ② 아직 없으면 applying 행을 먼저 선점한 뒤 SQL을 실행하고 ③ 끝나면 applied로 바꿉니다. SQL 이 실패하면 failed 로 기록되고, 결과를 알 수 없게 끊기면(연결 유실 등) applying 이 남습니다. 둘 다 다음 실행이 거부되고 repair 모드에서만 다시 시도합니다. 같은 지문 검사가 API 빌드의 첫 단계에도 있어 적용한 SQL을 고친 커밋은 CI와 배포 빌드에서 모두 막힙니다.",
+      "원장은 앱이 접근하지 못하는 toonspectrum_ops 스키마에 있고, 상태는 applying, applied, failed, 출처는 executed, adopted, bootstrap입니다. 승인형 수동 워크플로의 러너는 ① 파일마다 지문을 계산해 원장과 비교하고 ② 아직 없으면 applying 행을 먼저 선점한 뒤 SQL을 실행하고 ③ 끝나면 applied로 바꿉니다. SQL이 실패하면 failed로 기록되고, 결과를 알 수 없게 끊기면(연결 유실 등) applying이 남습니다. 둘 다 다음 실행이 거부되고 repair 모드에서만 다시 시도합니다. 같은 지문 검사가 API 빌드의 첫 단계에도 있어 적용한 SQL을 고친 커밋은 CI와 배포 빌드에서 모두 막힙니다.",
       "The ledger lives in a toonspectrum_ops schema the app cannot reach, with states applying, applied and failed and provenance executed, adopted and bootstrap. The runner of an approval-gated manual workflow (1) hashes each file and compares it with the ledger, (2) claims an applying row first if none exists and then runs the SQL, and (3) flips it to applied. If the SQL fails, the row is recorded as failed, and if the outcome is unknown (for example a lost connection) applying remains. Either way the next run refuses and only repair mode retries. The same fingerprint check is the first step of the API build, so a commit that edits applied SQL is blocked in CI and in the release build.",
     ),
     t(
@@ -77,7 +77,7 @@ const CHECKSUM_MIGRATION_LEDGER: EngineeringAtlasEntry = {
     {
       feature: t("스키마 변경 승인 절차 (수동 워크플로)", "Schema-change approval (manual workflow)"),
       role: t(
-        "required reviewer 승인 뒤 정확한 40자리 SHA로만 실행하고, 러너가 지문 대조·선점·적용·검증을 맡습니다. DDL 작성자 역할과 앱 런타임 역할은 분리됩니다.",
+        "required reviewer 승인 뒤 정확한 40자리 SHA로만 실행하고, 러너가 지문 대조, 선점, 적용, 검증을 맡습니다. DDL 작성자 역할과 앱 런타임 역할은 분리됩니다.",
         "It runs only after required-reviewer approval with an exact 40-character SHA, and the runner handles fingerprint comparison, claiming, applying and verification. The DDL author role and the app runtime role are kept separate.",
       ),
       paths: [
@@ -121,7 +121,7 @@ const CHECKSUM_MIGRATION_LEDGER: EngineeringAtlasEntry = {
   samples: [
     {
       kind: "simplified",
-      title: t("지문과 상태로 건너뛸지·실행할지·복구할지 정하기", "Deciding to skip, apply or repair from fingerprint and state"),
+      title: t("지문과 상태로 건너뛸지, 실행할지, 복구할지 정하기", "Deciding to skip, apply or repair from fingerprint and state"),
       language: "ts",
       code: [
         'type State = "applying" | "applied" | "failed";',
@@ -260,21 +260,21 @@ const CHECKSUM_MIGRATION_LEDGER: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("적용 도중 실패하면 어떻게 되나요?", "What happens if an apply fails midway?"),
+        question: t("적용 도중 실패하면 어떻게 됩니까?", "What happens if an apply fails midway?"),
         answer: t(
-          "실행 전에 applying 행을 선점해 두므로, SQL 이 실패하면 그 행이 failed 로 바뀌고 결과를 알 수 없게 끊기면 applying 으로 남아, 어느 쪽이든 다음 실행이 거부됩니다. 자동으로 다시 시도하지 않고 사람이 원인을 확인한 뒤 repair 모드를 골라야 합니다.",
+          "실행 전에 applying 행을 선점해 두므로, SQL이 실패하면 그 행이 failed로 바뀌고 결과를 알 수 없게 끊기면 applying으로 남아, 어느 쪽이든 다음 실행이 거부됩니다. 자동으로 다시 시도하지 않고 사람이 원인을 확인한 뒤 repair 모드를 골라야 합니다.",
           "Because an applying row is claimed before running, a failed SQL flips that row to failed and an unknown outcome leaves it applying; either way the next run refuses. It never retries automatically; a person checks the cause and then chooses repair mode.",
         ),
       },
       {
-        question: t("운영에서 drizzle-kit push를 쓰나요?", "Is drizzle-kit push used in production?"),
+        question: t("운영에서 drizzle-kit push를 씁니까?", "Is drizzle-kit push used in production?"),
         answer: t(
-          "아니요. 앱의 build·start·health 어디에서도 DDL이나 push를 실행하지 않는다고 DEPLOY.md에 적혀 있고, 부트스트랩 테스트가 push 호출이 코드에 들어오는 것을 막습니다.",
+          "아닙니다. 앱의 build, start, health 어디에서도 DDL이나 push를 실행하지 않는다고 DEPLOY.md에 적혀 있고, 부트스트랩 테스트가 push 호출이 코드에 들어오는 것을 막습니다.",
           "No. DEPLOY.md states that no app build, start or health command runs DDL or push, and the bootstrap test blocks a push call from entering the code.",
         ),
       },
       {
-        question: t("테이블을 지우는 변경은 어떻게 하나요?", "How are destructive changes like dropping a table handled?"),
+        question: t("테이블을 지우는 변경은 어떻게 합니까?", "How are destructive changes like dropping a table handled?"),
         answer: t(
           "먼저 구 런타임과 호환되는 추가 전용 변경(expand)만 적용하고, 구 바이너리가 완전히 사라진 뒤에 별도 contract 릴리스에서 삭제·이름 변경을 합니다(DEPLOY.md의 expand/contract 절차).",
           "First only an additive change compatible with the old runtime (expand) is applied; deletions and renames wait for a separate contract release after the old binary is gone (the expand/contract procedure in DEPLOY.md).",
@@ -282,7 +282,7 @@ const CHECKSUM_MIGRATION_LEDGER: EngineeringAtlasEntry = {
       },
     ],
     pitfall: t(
-      "'앱은 어디서도 DDL을 하지 않는다'고 단정하지 마세요. 3D 생성 저장소 두 곳은 첫 사용 때 CREATE TABLE IF NOT EXISTS를 실행하는 코드가 있고, 커뮤니티 스키마는 검증이 실패하면 멱등 DDL로 자가 복구를 시도합니다. 최소 권한 런타임 역할에서 어떻게 동작하는지는 확인하지 못했습니다. 빈 DB 부트스트랩을 운영 DB에서 실행한 이력도 저장소만으로는 확인할 수 없습니다.",
+      "'앱은 어디서도 DDL을 하지 않는다'고 단정하면 안 됩니다. 3D 생성 저장소 두 곳은 첫 사용 때 CREATE TABLE IF NOT EXISTS를 실행하는 코드가 있고, 커뮤니티 스키마는 검증이 실패하면 멱등 DDL로 자가 복구를 시도합니다. 최소 권한 런타임 역할에서 어떻게 동작하는지는 확인하지 못했습니다. 빈 DB 부트스트랩을 운영 DB에서 실행한 이력도 저장소만으로는 확인할 수 없습니다.",
       "Do not claim that the app never runs DDL anywhere. Two 3D-generation stores contain code that runs CREATE TABLE IF NOT EXISTS on first use, and the community schema tries an idempotent DDL self-repair when verification fails. How these behave under a least-privilege runtime role was not checked. Whether the empty-database bootstrap was ever run against production is also not visible from the repository.",
     ),
   },
@@ -319,11 +319,11 @@ const SUPABASE_SINGLE_WRITER_AUTHORITY: EngineeringAtlasEntry = {
   ),
   background: [
     t(
-      "계정·작품·결제 같은 핵심 데이터는 어디에 쓰는지가 하나로 정해져 있어야 합니다. 같은 데이터를 두 곳에 동시에 쓰면 한쪽이 느려지거나 끊겼을 때 두 장부가 서로 다른 말을 하게 됩니다. ToonStudio Core API의 영속 원장은 현재 Supabase PostgreSQL이 유일한 쓰기 권위이고, 기존 Neon 프로젝트는 legacy로 보존만 합니다. 운영 정본 문서가 '자동 이중 쓰기 금지, quota 장애를 이유로 한 자동 failover 금지'를 명시합니다.",
+      "계정, 작품, 결제 같은 핵심 데이터는 어디에 쓰는지가 하나로 정해져 있어야 합니다. 같은 데이터를 두 곳에 동시에 쓰면 한쪽이 느려지거나 끊겼을 때 두 장부가 서로 다른 말을 하게 됩니다. ToonStudio Core API의 영속 원장은 현재 Supabase PostgreSQL이 유일한 쓰기 권위이고, 기존 Neon 프로젝트는 legacy로 보존만 합니다. 운영 정본 문서가 '자동 이중 쓰기 금지, quota 장애를 이유로 한 자동 failover 금지'를 명시합니다.",
       "Core data such as accounts, works and payments must have exactly one place to be written. Writing the same data to two places at once makes the two ledgers disagree as soon as one is slow or cut off. The Core API's persistent ledger has Supabase PostgreSQL as its only write authority today, and the earlier Neon project is only preserved as legacy. The canonical operations document forbids automatic dual writes and automatic failover on quota trouble.",
     ),
     t(
-      "연결 계약도 코드로 고정합니다. 연결 문자열의 sslmode가 prefer·require·verify-ca이면 verify-full(서버 인증서와 호스트 이름까지 검증)로 바꿔 쓰고, Supabase는 자체 CA로 서명하므로 공개 Root CA 파일을 컨테이너 이미지에 넣어 NODE_EXTRA_CA_CERTS로 신뢰시킵니다. 인증서 검증을 끄는 설정은 쓰지 않습니다. 풀은 최대 3개 연결, 유휴 10초, 연결 10초, 서버 쿼리 30초, 잠금 대기 5초처럼 모든 값에 상한과 하한을 둡니다.",
+      "연결 계약도 코드로 고정합니다. 연결 문자열의 sslmode가 prefer, require, verify-ca이면 verify-full(서버 인증서와 호스트 이름까지 검증)로 바꿔 쓰고, Supabase는 자체 CA로 서명하므로 공개 Root CA 파일을 컨테이너 이미지에 넣어 NODE_EXTRA_CA_CERTS로 신뢰시킵니다. 인증서 검증을 끄는 설정은 쓰지 않습니다. 풀은 최대 3개 연결, 유휴 10초, 연결 10초, 서버 쿼리 30초, 잠금 대기 5초처럼 모든 값에 상한과 하한을 둡니다.",
       "The connection contract is also fixed in code. A connection string whose sslmode is prefer, require or verify-ca is rewritten to verify-full (the server certificate and host name are both checked), and because Supabase signs with its own CA, the public root CA file goes into the container image and is trusted through NODE_EXTRA_CA_CERTS. Settings that turn off certificate checks are not used. The pool allows at most 3 connections, 10 s idle, 10 s connect, 30 s server query and 5 s lock wait, and every value has a floor and a ceiling.",
     ),
     t(
@@ -373,9 +373,9 @@ const SUPABASE_SINGLE_WRITER_AUTHORITY: EngineeringAtlasEntry = {
   },
   usage: [
     {
-      feature: t("계정·작품·커뮤니티·결제·협업 데이터 저장", "Storing accounts, works, community, payments and collaboration data"),
+      feature: t("계정, 작품, 커뮤니티, 결제, 협업 데이터 저장", "Storing accounts, works, community, payments and collaboration data"),
       role: t(
-        "Core API의 모든 동적 데이터가 Drizzle과 pg 풀을 거쳐 하나의 PostgreSQL 원장에 쌓입니다. 권위 표와 Neon에 대한 명시적 규칙은 운영 정본 문서에 있습니다.",
+        "Core API의 모든 동적 데이터가 Drizzle과 pg 풀을 거쳐 하나의 PostgreSQL 원장에 쌓입니다. 권위 표와 Neon을 다루는 명시적 규칙은 운영 정본 문서에 있습니다.",
         "All dynamic data of the Core API goes through Drizzle and a pg pool into one PostgreSQL ledger. The authority table and the explicit rules on Neon are in the canonical operations document.",
       ),
       paths: [
@@ -551,21 +551,21 @@ const SUPABASE_SINGLE_WRITER_AUTHORITY: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("그래서 원장은 Neon인가요, Supabase인가요?", "So is the ledger on Neon or on Supabase?"),
+        question: t("그래서 원장은 Neon입니까, Supabase입니까?", "So is the ledger on Neon or on Supabase?"),
         answer: t(
           "운영 정본 문서(2026-09-29 기준)와 코드 주석·인프라 기록은 모두 Supabase PostgreSQL이 현재 권위이고 Neon은 legacy 보존이라고 말합니다. 다만 운영에 실제 주입된 연결 문자열은 비밀이라 이 저장소로는 확인하지 못했습니다.",
           "The canonical operations document (dated 2026-09-29) and the code comments and infrastructure records all say Supabase PostgreSQL is the current authority and Neon is preserved as legacy. The connection string actually injected in production is a secret and could not be checked from this repository.",
         ),
       },
       {
-        question: t("한도에 걸리면 자동으로 다른 DB로 넘어가나요?", "Does it fail over automatically when a quota is hit?"),
+        question: t("한도에 걸리면 자동으로 다른 DB로 넘어갑니까?", "Does it fail over automatically when a quota is hit?"),
         answer: t(
-          "아니요. 정책이 자동 유료 전환, 자동 쓰기 failover, 공급자 사이 동기 쓰기를 모두 금지합니다. 2026-09-26의 실제 사례도 자동 전환이 아니라 사람이 승인한 빈 시작이었습니다.",
+          "아닙니다. 정책이 자동 유료 전환, 자동 쓰기 failover, 공급자 사이 동기 쓰기를 모두 금지합니다. 2026-09-26의 실제 사례도 자동 전환이 아니라 사람이 승인한 빈 시작이었습니다.",
           "No. The policy forbids automatic paid overflow, automatic write failover and synchronous cross-provider writes. The real case on 2026-09-26 was a person-approved fresh start, not an automatic switch.",
         ),
       },
       {
-        question: t("DB 연결은 몇 개나 쓰나요?", "How many database connections does it use?"),
+        question: t("DB 연결은 몇 개나 씁니까?", "How many database connections does it use?"),
         answer: t(
           "주 풀의 기본 상한은 3개입니다. 다만 3D 생성·공급자 신원·미디어 추론 저장소와 선택형 Socket.IO 어댑터가 별도 풀을 만들 수 있어 'API는 연결 3개만 쓴다'고 말하면 과장입니다.",
           "The main pool's default cap is 3. But the 3D-generation, provider-identity and media-inference stores and the optional Socket.IO adapter can create separate pools, so 'the API uses only 3 connections' would be an overstatement.",
@@ -573,7 +573,7 @@ const SUPABASE_SINGLE_WRITER_AUTHORITY: EngineeringAtlasEntry = {
       },
     ],
     pitfall: t(
-      "오래된 문서나 주석에는 Neon을 현재 DB처럼 쓴 표현이 남아 있을 수 있습니다. 발표에서는 운영 정본 문서를 따르세요. 또 Render가 소스 빌드인지 이미지 배포인지에 따라 공개 CA(NODE_EXTRA_CA_CERTS)를 어떻게 싣는지가 달라지며, 실제 운영 방식은 저장소만으로 확정할 수 없습니다.",
+      "오래된 문서나 주석에는 Neon을 현재 DB처럼 쓴 표현이 남아 있을 수 있습니다. 발표에서는 운영 정본 문서를 따르십시오. 또 Render가 소스 빌드인지 이미지 배포인지에 따라 공개 CA(NODE_EXTRA_CA_CERTS)를 어떻게 싣는지가 달라지며, 실제 운영 방식은 저장소만으로 확정할 수 없습니다.",
       "Older documents or comments may still describe Neon as the current database; follow the canonical operations document when presenting. Also, how the public CA (NODE_EXTRA_CA_CERTS) is shipped depends on whether Render runs a source build or an image, and the real setup cannot be confirmed from the repository alone.",
     ),
   },
@@ -617,7 +617,7 @@ const FEDERATED_FREE_DATA_PLANE: EngineeringAtlasEntry = {
       "The 'free policy' is verified by code, not by documents. pnpm verify:free-infrastructure checks the policy mode (free-strict), the bans on automatic deploys and automatic paid failover, and whether a forbidden provider reappears, and it fails if a retired infrastructure file comes back or an active document mentions retired infrastructure. Each provider gets an application cap ratio (for example 0.8) so the app stops before the provider reports the limit. If a quota snapshot is older than 900 seconds the router refuses with QUOTA_SNAPSHOT_REQUIRED.",
     ),
     t(
-      "한계도 분명합니다. D1처럼 계정 단위로 공유되는 한도는 DB를 여럿 만들어도 합계가 늘지 않고, 후보·샤드·라우트의 개수는 처리량이 아닙니다. 한도 수치는 파일 단위 확인일(2026-09-26)과 함께 읽어야 하며 공급자 요금은 바뀔 수 있습니다. 문서도 광고된 무료 quota를 코드에 고정하지 않는다는 방침을 적습니다. 60·70·80·85·95% 단계 임계는 정책 파일(config/free-infrastructure-policy.json)과 검증 스크립트에만 있고, 런타임이 집행하는 것은 공급자별 앱 상한 비율(예: 0.8) 하나입니다.",
+      "한계도 분명합니다. D1처럼 계정 단위로 공유되는 한도는 DB를 여럿 만들어도 합계가 늘지 않고, 후보, 샤드, 라우트의 개수는 처리량이 아닙니다. 한도 수치는 파일 단위 확인일(2026-09-26)과 함께 읽어야 하며 공급자 요금은 바뀔 수 있습니다. 문서도 광고된 무료 quota를 코드에 고정하지 않는다는 방침을 적습니다. 60, 70, 80, 85, 95% 단계 임계는 정책 파일(config/free-infrastructure-policy.json)과 검증 스크립트에만 있고, 런타임이 집행하는 것은 공급자별 앱 상한 비율(예: 0.8) 하나입니다.",
       "The limits are clear. An account-wide allowance such as D1's does not grow by creating more databases, and the number of candidates, shards and routes is not throughput. The limit numbers must be read with the file-level verification date (2026-09-26), and provider pricing can change; the docs also state a policy of not hard-coding advertised free quotas. The 60, 70, 80, 85 and 95 percent stage thresholds exist only in the policy file (config/free-infrastructure-policy.json) and its verification script; what the runtime enforces is a single per-provider application cap ratio (for example 0.8).",
     ),
   ],
@@ -855,7 +855,7 @@ const FEDERATED_FREE_DATA_PLANE: EngineeringAtlasEntry = {
   chapterIds: ["cost-engineering", "infrastructure"],
   talk: {
     pitch: t(
-      "무료 서비스 여러 곳의 한도를 합치면 더 많은 사용자를 감당할 수 있겠다는 생각으로, 후보 16곳을 정책 파일에 정리했습니다. 하지만 지금은 계획 단계이고 라우터는 기본으로 꺼져 있으며, 실제 운영 권위는 Supabase PostgreSQL 원장과 Cloudflare, Render, Upstash입니다. 대신 '무료 정책'은 코드가 검사합니다. 정책 파일이 어긋나면 코어 정책 단위 테스트가 실패하고, 전체 검사(verify:free-infrastructure)는 수동 워크플로와 로컬 pnpm run ci 에서 돕니다.",
+      "무료 서비스 여러 곳의 한도를 합치면 더 많은 사용자를 감당할 수 있겠다는 생각으로, 후보 16곳을 정책 파일에 정리했습니다. 하지만 지금은 계획 단계이고 라우터는 기본으로 꺼져 있으며, 실제 운영 권위는 Supabase PostgreSQL 원장과 Cloudflare, Render, Upstash입니다. 대신 '무료 정책'은 코드가 검사합니다. 정책 파일이 어긋나면 코어 정책 단위 테스트가 실패하고, 전체 검사(verify:free-infrastructure)는 수동 워크플로와 로컬 pnpm run ci에서 돕니다.",
       "The idea was that combining the limits of several free services could serve more users, so 16 candidates were organized in a policy file. For now it is a plan: the router is off by default, and the real operating authorities are the Supabase PostgreSQL ledger, Cloudflare, Render and Upstash. What code does check is the free policy: if the policy file drifts, the core policy unit test fails, and the full check (verify:free-infrastructure) runs in a manual workflow and in local pnpm run ci.",
     ),
     analogy: t(
@@ -864,29 +864,29 @@ const FEDERATED_FREE_DATA_PLANE: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("DB를 16곳에 분산했다는 뜻인가요?", "Does this mean the database is spread across 16 places?"),
+        question: t("DB를 16곳에 분산했다는 뜻입니까?", "Does this mean the database is spread across 16 places?"),
         answer: t(
-          "아니요. 16곳은 후보 배치 계획이고, 운영 처리량으로 계산하지 않습니다. 코드는 계획(plan)만 세우고 기본으로 꺼져 있으며, 인증·연결 전인 9곳은 처리량에 포함하지 않습니다.",
+          "아닙니다. 16곳은 후보 배치 계획이고, 운영 처리량으로 계산하지 않습니다. 코드는 계획(plan)만 세우고 기본으로 꺼져 있으며, 인증·연결 전인 9곳은 처리량에 포함하지 않습니다.",
           "No. The 16 are a candidate placement plan and are not counted as operating throughput. The code only plans, it is off by default, and the nine not yet authenticated or connected are excluded from throughput.",
         ),
       },
       {
-        question: t("무료 한도는 얼마인가요?", "How large are the free limits?"),
+        question: t("무료 한도는 얼마입니까?", "How large are the free limits?"),
         answer: t(
           "정책 JSON(2026-09-26 확인)에 적힌 값만 말씀드립니다. 예를 들어 Cloudflare D1은 하루 읽기 5,000,000행·쓰기 100,000행이고 Supabase는 프로젝트당 DB 500,000,000바이트입니다. 공급자 요금은 바뀔 수 있어 게재 전 대시보드로 다시 확인해야 합니다.",
           "I will only quote what the policy JSON records (checked 2026-09-26). For example, Cloudflare D1 lists 5,000,000 rows read and 100,000 rows written per day, and Supabase lists 500,000,000 bytes of database per project. Provider pricing can change, so recheck on the dashboard before relying on it.",
         ),
       },
       {
-        question: t("한도를 넘기면 자동으로 유료로 넘어가나요?", "Does it roll into paid usage when a limit is exceeded?"),
+        question: t("한도를 넘기면 자동으로 유료로 넘어갑니까?", "Does it roll into paid usage when a limit is exceeded?"),
         answer: t(
-          "아니요. 정책이 자동 유료 전환을 금지하고, 검증기가 그 설정을 확인합니다(코어 CI는 정책 단위 테스트, 전체 검사는 수동 워크플로·로컬 ci). 한도 알림은 과금 차단이 아니므로 앱이 더 낮은 상한에서 먼저 멈춥니다.",
+          "아닙니다. 정책이 자동 유료 전환을 금지하고, 검증기가 그 설정을 확인합니다(코어 CI는 정책 단위 테스트, 전체 검사는 수동 워크플로·로컬 ci). 한도 알림은 과금 차단이 아니므로 앱이 더 낮은 상한에서 먼저 멈춥니다.",
           "No. The policy forbids automatic paid overflow and the verifier checks that setting (core CI runs the policy unit test; the full check runs in a manual workflow and local ci). Provider alerts do not block billing, so the app stops first at a lower cap.",
         ),
       },
     ],
     pitfall: t(
-      "'무료 DB 16곳을 쓴다'고 말하면 과장입니다. 정책 JSON의 authorities 항목에는 CockroachDB 같은 후보가 원장 역할로 적혀 있지만 이는 목표 배치이고, 현재 원장 권위는 운영 정본 문서 기준 Supabase PostgreSQL입니다. 한도 수치는 파일 단위 확인일(2026-09-26)의 기록값이며, Workers·R2·Render 등은 저장소에 숫자 기록이 없어 쓰지 않았습니다.",
+      "'무료 DB 16곳을 쓴다'고 말하면 과장입니다. 정책 JSON의 authorities 항목에는 CockroachDB 같은 후보가 원장 역할로 적혀 있지만 이는 목표 배치이고, 현재 원장 권위는 운영 정본 문서 기준 Supabase PostgreSQL입니다. 한도 수치는 파일 단위 확인일(2026-09-26)의 기록값이며, Workers, R2, Render 등은 저장소에 숫자 기록이 없어 쓰지 않았습니다.",
       "Saying 'we use 16 free databases' is an overstatement. The authorities section of the policy JSON lists candidates such as CockroachDB in ledger roles, but that is a target placement; the current ledger authority is Supabase PostgreSQL per the canonical operations document. The limit numbers are values recorded on the file-level check date (2026-09-26), and for Workers, R2, Render and others the repository records no numbers, so none are quoted.",
     ),
   },

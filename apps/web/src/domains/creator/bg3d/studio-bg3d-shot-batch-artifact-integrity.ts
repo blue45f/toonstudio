@@ -66,7 +66,7 @@ function assertShotIdentity(
   artifact: { readonly shotId: string; readonly shotName: string },
 ): void {
   if (artifact.shotId !== shot.shotId || artifact.shotName !== shot.shotName) {
-    throw integrityError("컷 artifact가 고정 계획의 컷과 일치하지 않습니다.");
+    throw integrityError("컷 artifact가 고정 계획의 컷과 일치하지 않아요.");
   }
 }
 
@@ -76,21 +76,21 @@ function snapshotArtifacts(
   for (const image of input.images) {
     if (!hasExactKeys(image, [
       "shotId", "shotName", "width", "height", "pass", "requestedHeight", "wasReduced", "png",
-    ])) throw integrityError("컷 PNG artifact 필드가 올바르지 않습니다.");
+    ])) throw integrityError("컷 PNG artifact 필드가 올바르지 않아요.");
   }
   for (const skipped of input.skippedArtifacts) {
     if (!hasExactKeys(skipped, ["shotId", "shotName", "pass", "reason"])) {
-      throw integrityError("컷 생략 artifact 필드가 올바르지 않습니다.");
+      throw integrityError("컷 생략 artifact 필드가 올바르지 않아요.");
     }
   }
   for (const artifact of input.layeredPsds) {
     if (!hasExactKeys(artifact, ["shotId", "shotName", "width", "height", "psd"])) {
-      throw integrityError("컷 PSD artifact 필드가 올바르지 않습니다.");
+      throw integrityError("컷 PSD artifact 필드가 올바르지 않아요.");
     }
   }
   for (const fallback of input.psdFallbacks) {
     if (!hasExactKeys(fallback, ["shotId", "shotName", "reason"])) {
-      throw integrityError("컷 PSD fallback 필드가 올바르지 않습니다.");
+      throw integrityError("컷 PSD fallback 필드가 올바르지 않아요.");
     }
   }
   return {
@@ -139,7 +139,7 @@ async function verifyPng(
     !(image.png instanceof Blob) || image.png.type !== "image/png" ||
     image.png.size < 24 || image.png.size > STUDIO_BG3D_SHOT_BATCH_MAX_IMAGE_BYTES
   ) {
-    throw integrityError("컷 PNG artifact가 고정 계획 또는 안전 예산과 일치하지 않습니다.");
+    throw integrityError("컷 PNG artifact가 고정 계획 또는 안전 예산과 일치하지 않아요.");
   }
   const receipt = await verifyStudioBg3dRgba8PngFile(image.png, {
     expectedWidth: image.width,
@@ -166,7 +166,7 @@ async function verifyPsd(
     !(artifact.psd instanceof Blob) || artifact.psd.type !== STUDIO_BG3D_SHOT_PSD_MIME ||
     artifact.psd.size < 26 || artifact.psd.size > STUDIO_BG3D_SHOT_PSD_MAX_OUTPUT_BYTES
   ) {
-    throw integrityError("컷 PSD artifact가 고정 계획 또는 안전 예산과 일치하지 않습니다.");
+    throw integrityError("컷 PSD artifact가 고정 계획 또는 안전 예산과 일치하지 않아요.");
   }
   const receipt = await verifyStudioBg3dLayeredPsdFile(artifact.psd, {
     expectedWidth: artifact.width,
@@ -238,7 +238,7 @@ export async function verifyStudioBg3dShotBatchShotArtifacts(
   input: StudioBg3dShotBatchShotArtifacts,
   signal?: AbortSignal,
 ): Promise<StudioBg3dVerifiedShotBatchShotArtifacts> {
-  if (signal?.aborted) throw new DOMException("컷 artifact 검증이 취소되었습니다.", "AbortError");
+  if (signal?.aborted) throw new DOMException("컷 artifact 검증이 취소됐어요.", "AbortError");
   const shot = plan.shots.find((candidate) => candidate.shotId === shotId);
   if (!shot || !hasExactKeys(input, [
     "images", "skippedArtifacts", "layeredPsds", "psdFallbacks",
@@ -247,7 +247,7 @@ export async function verifyStudioBg3dShotBatchShotArtifacts(
     !Array.isArray(input.layeredPsds) || !Array.isArray(input.psdFallbacks) ||
     input.images.length > shot.files.length || input.skippedArtifacts.length > shot.files.length ||
     input.layeredPsds.length > 1 || input.psdFallbacks.length > 1) {
-    throw integrityError("컷 artifact 묶음이 올바르지 않습니다.");
+    throw integrityError("컷 artifact 묶음이 올바르지 않아요.");
   }
   // Snapshot all mutable arrays and metadata before the first await. Blob bytes are immutable;
   // caller-owned objects are not, so validation, hashing, and persistence share this one copy.
@@ -255,7 +255,7 @@ export async function verifyStudioBg3dShotBatchShotArtifacts(
   const imagePasses = new Set<string>();
   for (const image of snapshot.images) {
     if (image.pass === undefined || imagePasses.has(image.pass)) {
-      throw integrityError("컷 PNG pass가 없거나 중복되었습니다.");
+      throw integrityError("컷 PNG pass가 없거나 중복됐어요.");
     }
     imagePasses.add(image.pass);
   }
@@ -265,13 +265,13 @@ export async function verifyStudioBg3dShotBatchShotArtifacts(
     if (!shot.files.some(({ pass }) => pass === skipped.pass) ||
       (skipped.reason !== "disabled" && skipped.reason !== "unavailable") ||
       skippedPasses.has(skipped.pass) || imagePasses.has(skipped.pass)) {
-      throw integrityError("컷 완료/생략 pass가 중복되거나 계획 밖입니다.");
+      throw integrityError("컷 완료/생략 pass가 중복되거나 계획 밖이에요.");
     }
     skippedPasses.add(skipped.pass);
   }
   for (const { pass } of shot.files) {
     if (!imagePasses.has(pass) && !skippedPasses.has(pass)) {
-      throw integrityError("컷의 요청 pass가 완료 또는 생략으로 정확히 설명되지 않았습니다.");
+      throw integrityError("컷의 요청 pass가 완료 또는 생략으로 정확히 설명되지 않았어요.");
     }
   }
   if (
@@ -279,28 +279,28 @@ export async function verifyStudioBg3dShotBatchShotArtifacts(
     (!plan.includeLayeredPsd && (snapshot.layeredPsds.length > 0 || snapshot.psdFallbacks.length > 0)) ||
     snapshot.layeredPsds.length > 1 || snapshot.psdFallbacks.length > 1
   ) {
-    throw integrityError("컷 PSD 완료/fallback 계약이 계획과 일치하지 않습니다.");
+    throw integrityError("컷 PSD 완료/fallback 계약이 계획과 일치하지 않아요.");
   }
   for (const fallback of snapshot.psdFallbacks) {
     assertShotIdentity(shot, fallback);
     if (!(["budget", "unavailable", "worker-failed"] as const).includes(fallback.reason)) {
-      throw integrityError("컷 PSD fallback 사유가 올바르지 않습니다.");
+      throw integrityError("컷 PSD fallback 사유가 올바르지 않아요.");
     }
   }
 
   // Hash sequentially: seven 24 MiB pass blobs plus a PSD must not be copied into memory at once.
   const blobs: StudioBg3dShotBatchVerifiedBlob[] = [];
   for (const image of snapshot.images) {
-    if (signal?.aborted) throw new DOMException("컷 artifact 검증이 취소되었습니다.", "AbortError");
+    if (signal?.aborted) throw new DOMException("컷 artifact 검증이 취소됐어요.", "AbortError");
     blobs.push(await verifyPng(shot, image, signal));
   }
   for (const artifact of snapshot.layeredPsds) {
-    if (signal?.aborted) throw new DOMException("컷 artifact 검증이 취소되었습니다.", "AbortError");
+    if (signal?.aborted) throw new DOMException("컷 artifact 검증이 취소됐어요.", "AbortError");
     blobs.push(await verifyPsd(shot, artifact, signal));
   }
   const totalBytes = blobs.reduce((total, blob) => total + blob.byteSize, 0);
   if (totalBytes > STUDIO_BG3D_SHOT_BATCH_MAX_TOTAL_BYTES) {
-    throw new RangeError("컷 artifact 묶음이 배치 저장 예산을 벗어났습니다.");
+    throw new RangeError("컷 artifact 묶음이 배치 저장 예산을 벗어났어요.");
   }
   return copyArtifacts(snapshot, blobs);
 }
@@ -324,7 +324,7 @@ export async function reverifyStudioBg3dShotBatchShotArtifacts(
       (blob.kind !== "png" && blob.kind !== "psd") ||
       typeof blob.key !== "string" || !SHA256_PATTERN.test(blob.sha256) ||
       !Number.isSafeInteger(blob.byteSize) || blob.byteSize < 1
-    )) throw integrityError("저장된 컷 artifact 무결성 영수증이 올바르지 않습니다.");
+    )) throw integrityError("저장된 컷 artifact 무결성 영수증이 올바르지 않아요.");
   const verified = await verifyStudioBg3dShotBatchShotArtifacts(plan, shotId, {
     images: stored.images,
     skippedArtifacts: stored.skippedArtifacts,
@@ -339,6 +339,6 @@ export async function reverifyStudioBg3dShotBatchShotArtifacts(
       return !receipt || blob.kind !== receipt.kind || blob.key !== receipt.key ||
         blob.sha256 !== receipt.sha256 || blob.byteSize !== receipt.byteSize;
     })
-  ) throw integrityError("저장된 컷 artifact 바이트가 무결성 영수증과 일치하지 않습니다.");
+  ) throw integrityError("저장된 컷 artifact 바이트가 무결성 영수증과 일치하지 않아요.");
   return verified;
 }

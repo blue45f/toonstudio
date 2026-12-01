@@ -54,7 +54,7 @@ const id = (prefix: string, index: number): string => `${prefix}-${String(index)
  * 포함하지 않는다. 사용자 데이터는 인증된 저장소 또는 사용자의 JSON 가져오기로 채운다.
  */
 export function createEmptyBusinessPlanState(now: Date = new Date()): BusinessPlanState {
-  if (!Number.isFinite(now.getTime())) throw new RangeError("보드 생성 시각이 올바르지 않습니다.");
+  if (!Number.isFinite(now.getTime())) throw new RangeError("보드 생성 시각이 올바르지 않아요.");
   const updatedAt = now.toISOString();
   return {
     schemaVersion: 1,

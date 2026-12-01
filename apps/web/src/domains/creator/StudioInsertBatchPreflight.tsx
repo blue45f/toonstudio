@@ -117,7 +117,7 @@ function createBatchItemId(file: File): string {
 function errorMessage(error: unknown): string {
   return error instanceof Error && error.message.trim()
     ? error.message
-    : frozenStatus4Text("studio.frozenStatus4.batch.prepareFailed", "이미지를 준비하지 못했습니다.");
+    : frozenStatus4Text("studio.frozenStatus4.batch.prepareFailed", "이미지를 준비하지 못했어요.");
 }
 
 function resolveSelectionBounds(
@@ -157,7 +157,7 @@ function summarizeRejections(
   if (rejected.length === 1) {
     return `${first.file.name}: ${first.reason}`;
   }
-  return frozenStatus4Text("studio.frozenStatus4.batch.rejectedSummary", { name: first.file.name, reason: first.reason, count: rejected.length - 1 }, "{name}: {reason} 외 {count}개 파일을 제외했습니다.");
+  return frozenStatus4Text("studio.frozenStatus4.batch.rejectedSummary", { name: first.file.name, reason: first.reason, count: rejected.length - 1 }, "{name}: {reason} 외 {count}개 파일을 제외했어요.");
 }
 
 function itemStatusLabel(item: BatchItem): string {
@@ -428,7 +428,7 @@ export function StudioInsertBatchPreflight({
         ),
       ]);
       setExpanded(true);
-      setNotice({ tone: "info", message: frozenStatus4Text("studio.frozenStatus4.batch.staging", { count: staged.length }, "{count}개 이미지를 안전하게 준비하고 있습니다.") });
+      setNotice({ tone: "info", message: frozenStatus4Text("studio.frozenStatus4.batch.staging", { count: staged.length }, "{count}개 이미지를 안전하게 준비하고 있어요.") });
       void prepareAccepted(staged).then(() => {
         if (!aliveRef.current) return;
         const stagedIds = new Set(staged.map((item) => item.id));
@@ -445,7 +445,7 @@ export function StudioInsertBatchPreflight({
           if (failedCount > 0) {
             return { tone: "error", message: frozenStatus4Text("studio.frozenStatus4.batch.readyCheckFailed", { ready: readyCount, failed: failedCount }, "{ready}개 준비 완료 · {failed}개 파일은 목록에서 오류를 확인해 주세요.") };
           }
-          return { tone: "success", message: frozenStatus4Text("studio.frozenStatus4.batch.readyDone", { ready: readyCount }, "{ready}개 파일의 준비를 마쳤습니다.") };
+          return { tone: "success", message: frozenStatus4Text("studio.frozenStatus4.batch.readyDone", { ready: readyCount }, "{ready}개 파일의 준비를 마쳤어요.") };
         });
       });
     }
@@ -531,7 +531,7 @@ export function StudioInsertBatchPreflight({
           : item,
       ),
     );
-    setNotice({ tone: "info", message: frozenStatus4Text("studio.frozenStatus4.batch.retrying", { count: retryItems.length }, "{count}개 오류 파일을 다시 준비하고 있습니다.") });
+    setNotice({ tone: "info", message: frozenStatus4Text("studio.frozenStatus4.batch.retrying", { count: retryItems.length }, "{count}개 오류 파일을 다시 준비하고 있어요.") });
     await prepareAccepted(retryItems);
     if (!aliveRef.current) return;
     const retryIds = new Set(retryItems.map((item) => item.id));
@@ -542,8 +542,8 @@ export function StudioInsertBatchPreflight({
       0,
     );
     setNotice(failedCount > 0
-      ? { tone: "error", message: frozenStatus4Text("studio.frozenStatus4.batch.retryFailed", { count: failedCount }, "{count}개 파일을 다시 준비하지 못했습니다.") }
-      : { tone: "success", message: frozenStatus4Text("studio.frozenStatus4.batch.retryDone", { count: retryItems.length }, "{count}개 파일을 다시 준비했습니다.") });
+      ? { tone: "error", message: frozenStatus4Text("studio.frozenStatus4.batch.retryFailed", { count: failedCount }, "{count}개 파일을 다시 준비하지 못했어요.") }
+      : { tone: "success", message: frozenStatus4Text("studio.frozenStatus4.batch.retryDone", { count: retryItems.length }, "{count}개 파일을 다시 준비했어요.") });
   }
 
   async function insertReadyItems(): Promise<void> {
@@ -576,13 +576,13 @@ export function StudioInsertBatchPreflight({
     const succeeded = new Set<string>();
     const failures: string[] = [];
     setInserting(true);
-    setNotice({ tone: "info", message: frozenStatus4Text("studio.frozenStatus4.batch.inserting", { count: readyItems.length }, "{count}개 이미지를 캔버스에 삽입하고 있습니다.") });
+    setNotice({ tone: "info", message: frozenStatus4Text("studio.frozenStatus4.batch.inserting", { count: readyItems.length }, "{count}개 이미지를 캔버스에 삽입하고 있어요.") });
 
     try {
       for (const item of readyItems) {
         const placement = placementById.get(item.id);
         if (!placement) {
-          failures.push(frozenStatus4Text("studio.frozenStatus4.batch.placementFailed", { name: item.file.name }, "{name}: 배치 위치를 만들지 못했습니다."));
+          failures.push(frozenStatus4Text("studio.frozenStatus4.batch.placementFailed", { name: item.file.name }, "{name}: 배치 위치를 만들지 못했어요."));
           continue;
         }
         try {
@@ -602,7 +602,7 @@ export function StudioInsertBatchPreflight({
             ),
           );
           if (result === false) {
-            throw new Error(frozenStatus4Text("studio.frozenStatus4.batch.canvasRejected", "캔버스가 이미지 삽입을 거절했습니다."));
+            throw new Error(frozenStatus4Text("studio.frozenStatus4.batch.canvasRejected", "캔버스가 이미지 삽입을 거절했어요."));
           }
           succeeded.add(item.id);
         } catch (error) {
@@ -622,7 +622,7 @@ export function StudioInsertBatchPreflight({
       setNotice({ tone: "error", message: frozenStatus4Text("studio.frozenStatus4.batch.insertPartial", { succeeded: succeeded.size, failed: failures.length, first: failures[0] }, "{succeeded}개 삽입, {failed}개 실패 · {first}") });
       return;
     }
-    setNotice({ tone: "success", message: frozenStatus4Text("studio.frozenStatus4.batch.inserted", { count: succeeded.size, label: STUDIO_INSERT_BATCH_LAYOUT_LABELS[layout] }, "{count}개 이미지를 {label}로 삽입했습니다.") });
+    setNotice({ tone: "success", message: frozenStatus4Text("studio.frozenStatus4.batch.inserted", { count: succeeded.size, label: STUDIO_INSERT_BATCH_LAYOUT_LABELS[layout] }, "{count}개 이미지를 {label}로 삽입했어요.") });
   }
 
   return (
@@ -933,7 +933,7 @@ export function StudioInsertBatchPreflight({
               (!notice || notice.tone === "info") && "text-fg-3",
             )}
           >
-            {notice?.message ?? frozenStatus4Text("studio.frozenStatus4.batch.defaultNotice", "파일은 확정 전까지 캔버스와 문서 기록을 변경하지 않습니다.")}
+            {notice?.message ?? frozenStatus4Text("studio.frozenStatus4.batch.defaultNotice", "파일은 확정 전까지 캔버스와 문서 기록을 변경하지 않아요.")}
           </div>
         </div>
       ) : null}

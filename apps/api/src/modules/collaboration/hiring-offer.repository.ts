@@ -27,7 +27,7 @@ export class HiringOfferRepository {
         const slot = await c.query<{ terms: HiringSlotTerms; state: string; revision: number }>(`SELECT terms,state,revision FROM creator_hiring_slot WHERE id=$1 AND post_id=$2 FOR UPDATE`, [slotId, postId]);
         const s = slot.rows[0];
         if (!s || s.revision !== input.expectedRevision || !["open", "matching"].includes(s.state)) throw new ConflictException("모집 조건 또는 상태가 변경되었어요.");
-        if (!slotTermsSchema.safeParse(s.terms).success) throw new ConflictException("지원하지 않거나 유효하지 않은 보수 조건입니다. 모집 조건을 수정해 주세요.");
+        if (!slotTermsSchema.safeParse(s.terms).success) throw new ConflictException("지원하지 않거나 유효하지 않은 보수 조건이에요. 모집 조건을 수정해 주세요.");
         const time = (await c.query<{ now: Date }>(`SELECT clock_timestamp() AS now`)).rows[0].now.getTime();
         if (Date.parse(input.expiresAt) <= time || Date.parse(input.expiresAt) > time + 2 * 3600000) throw new ConflictException("제안 만료 시각은 현재부터 2시간 이내여야 해요.");
         if (!await this.availability.eligible(c, actor, input.candidateId, s.terms, true)) throw new ConflictException("후보의 동의·차단·가능 시간·조건 또는 작업 여력이 변경되었어요.");
@@ -62,7 +62,7 @@ export class HiringOfferRepository {
         const offers = await c.query<OfferRow & { now: Date }>(`SELECT *,clock_timestamp() AS now FROM creator_hiring_offer WHERE id=$1 FOR UPDATE`, [offerId]);
         const offer = offers.rows[0], slot = slots.rows[0];
         if (!offer || !slot || !["open", "matching"].includes(slot.state) || offer.state !== "pending" || offer.expires_at <= offer.now || offer.terms_revision !== slot.revision) throw new ConflictException("제안이 만료되었거나 모집 조건·상태가 변경되었어요.");
-        if (!slotTermsSchema.safeParse(offer.terms).success) throw new ConflictException("지원하지 않거나 유효하지 않은 보수 조건은 확정할 수 없습니다.");
+        if (!slotTermsSchema.safeParse(offer.terms).success) throw new ConflictException("지원하지 않거나 유효하지 않은 보수 조건은 확정할 수 없어요.");
         if (!await this.availability.eligible(c, post.userId, actor, offer.terms, true) || await this.availability.overlap(c, actor, offer.terms) >= capacity) throw new ConflictException("동의·차단·작업 가능 시간 또는 동시 작업 여력이 변경되었어요.");
         const acceptedAt = await this.store.currentOpen(c, post, offer.terms.dueAt);
         if (offer.expires_at <= acceptedAt) throw new ConflictException("제안이 만료되었어요.");

@@ -101,7 +101,7 @@ export function MarketAcquisitionModal({
       .catch(() => {
         if (controller.signal.aborted) return;
         setQuote(null);
-        setQuoteError(t("market.acquisition.quoteLoadFailed", "가격과 결제 정책을 불러오지 못했습니다. 네트워크를 확인한 뒤 다시 열어 주세요."));
+        setQuoteError(t("market.acquisition.quoteLoadFailed", "가격과 결제 정책을 불러오지 못했어요. 네트워크를 확인한 뒤 다시 열어 주세요."));
       })
       .finally(() => {
         if (!controller.signal.aborted) setQuoteLoading(false);
@@ -150,7 +150,7 @@ export function MarketAcquisitionModal({
         setAcquisition(retainedResolution);
         setAgreed(false);
         setVersionNotice(
-          `현재 공개 버전 v${resolved.record.resourceVersion}으로 설치 대상이 변경되었습니다. 최신 라이선스와 출처 조건을 확인한 뒤 다시 동의해 주세요.`,
+          `현재 공개 버전 v${resolved.record.resourceVersion}으로 설치 대상이 변경되었어요. 최신 라이선스와 출처 조건을 확인한 뒤 다시 동의해 주세요.`,
         );
         return;
       }
@@ -163,7 +163,7 @@ export function MarketAcquisitionModal({
       setQuoteError(null);
       if (currentQuote.checkoutRequired) {
         if (!currentQuote.checkoutEnabled) {
-          setError("현재 유료 운영 중이지만 결제 공급자 설정이 아직 준비되지 않았습니다.");
+          setError("현재 유료 운영 중이지만 결제 공급자 설정이 아직 준비되지 않았어요.");
           return;
         }
         acquisitionAbortRef.current = null;
@@ -182,7 +182,7 @@ export function MarketAcquisitionModal({
       ) return;
       if (!acquired) {
         setError(
-          t("market.acquisition.addFailed", "내 에셋에 추가하지 못했습니다. 아직 계정에 보관되지 않았습니다. 네트워크와 로그인 상태를 확인한 뒤 다시 시도해 주세요."),
+          t("market.acquisition.addFailed", "내 소재에 추가하지 못했어요. 아직 계정에 보관되지 않았어요. 네트워크와 로그인 상태를 확인한 뒤 다시 시도해 주세요."),
         );
         return;
       }
@@ -199,7 +199,7 @@ export function MarketAcquisitionModal({
       ) return;
       setError(caught instanceof Error && caught.message.trim()
         ? caught.message
-        : marketStatusText("market.status.acquisition.addFailed", "내 에셋에 추가하지 못했습니다. 현재 에셋은 계정에 보관되지 않았습니다."));
+        : marketStatusText("market.status.acquisition.addFailed", "내 소재에 추가하지 못했어요. 현재 소재는 계정에 보관되지 않았어요."));
     } finally {
       if (acquisitionAbortRef.current === controller) {
         acquisitionAbortRef.current = null;
@@ -243,7 +243,7 @@ export function MarketAcquisitionModal({
         setAcquisition(retainedResolution);
         setAgreed(false);
         setVersionNotice(
-          `현재 공개 버전 v${resolved.record.resourceVersion}으로 설치 대상이 변경되었습니다. 최신 라이선스와 출처 조건을 확인한 뒤 다시 동의해 주세요.`,
+          `현재 공개 버전 v${resolved.record.resourceVersion}으로 설치 대상이 변경되었어요. 최신 라이선스와 출처 조건을 확인한 뒤 다시 동의해 주세요.`,
         );
         return;
       }
@@ -255,7 +255,7 @@ export function MarketAcquisitionModal({
       setQuote(currentQuote);
       setQuoteError(null);
       if (!currentQuote.checkoutRequired) {
-        setError(t("market.acquisition.pointsPolicyChanged", "가격 정책이 바뀌어 포인트로 살 수 없게 됐습니다. 일반 구매 버튼으로 다시 시도해 주세요."));
+        setError(t("market.acquisition.pointsPolicyChanged", "가격 정책이 바뀌어 포인트로 살 수 없게 됐어요. 일반 구매 버튼으로 다시 시도해 주세요."));
         return;
       }
 
@@ -267,8 +267,8 @@ export function MarketAcquisitionModal({
       if (!spend.ok) {
         setError(
           spend.reason === "already-owned"
-            ? "이미 포인트로 구매한 에셋입니다. 내 에셋에서 확인해 주세요."
-            : "포인트 잔액이 부족합니다. 지갑에서 적립 방법을 확인해 주세요.",
+            ? "이미 포인트로 구매한 소재예요. 내 소재에서 확인해 주세요."
+            : "포인트 잔액이 부족해요. 지갑에서 적립 방법을 확인해 주세요.",
         );
         return;
       }
@@ -281,7 +281,7 @@ export function MarketAcquisitionModal({
       if (!acquired) {
         useAssetPointsStore.getState().refundSpend(spendEventId);
         setError(
-          t("market.acquisition.addFailedRefunded", "내 에셋에 추가하지 못해 차감한 포인트를 되돌렸습니다. 네트워크와 로그인 상태를 확인한 뒤 다시 시도해 주세요."),
+          t("market.acquisition.addFailedRefunded", "내 소재에 추가하지 못해 차감한 포인트를 되돌렸어요. 네트워크와 로그인 상태를 확인한 뒤 다시 시도해 주세요."),
         );
         return;
       }
@@ -301,7 +301,7 @@ export function MarketAcquisitionModal({
       ) return;
       setError(caught instanceof Error && caught.message.trim()
         ? caught.message
-        : marketStatusText("market.status.acquisition.purchaseFailed", "포인트 구매를 마치지 못했습니다. 차감한 포인트는 되돌렸습니다."));
+        : marketStatusText("market.status.acquisition.purchaseFailed", "포인트 구매를 마치지 못했어요. 차감한 포인트는 되돌렸어요."));
     } finally {
       if (acquisitionAbortRef.current === controller) {
         acquisitionAbortRef.current = null;
@@ -340,7 +340,7 @@ export function MarketAcquisitionModal({
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <h2 id="market-acquire-title" className="flex items-center gap-2 text-base font-bold text-fg">
             <Sparkles className="size-4 text-accent" aria-hidden="true" />
-            <span>내 에셋에 추가</span>
+            <span>내 소재에 추가</span>
           </h2>
           <button
             type="button"
@@ -370,9 +370,9 @@ export function MarketAcquisitionModal({
 
           <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 rounded-xl border border-line bg-panel/60 p-3 text-[0.7rem] leading-relaxed text-fg-2">
             <span className="flex size-5 items-center justify-center rounded-full bg-accent text-[0.62rem] font-bold text-on-accent">1</span>
-            <span>서버에서 같은 패키지의 현재 공개 릴리스와 제작자·종류·안정 식별자를 확인합니다.</span>
+            <span>서버에서 같은 패키지의 현재 공개 릴리스와 제작자·종류·안정 식별자를 확인해요.</span>
             <span className="flex size-5 items-center justify-center rounded-full bg-raised text-[0.62rem] font-bold text-fg">2</span>
-            <span>현재 릴리스를 내 계정에 보관하면 곧바로 Studio로 이동해 그 정확한 버전을 설치·적용합니다. 별도의 설치 단계는 없습니다.</span>
+            <span>현재 릴리스를 내 계정에 보관하면 곧바로 Studio로 이동해 그 정확한 버전을 설치·적용해요. 별도의 설치 단계는 없어요.</span>
           </div>
 
           <div className="space-y-2 rounded-xl border border-good/40 bg-good/10 p-3.5">
@@ -389,7 +389,7 @@ export function MarketAcquisitionModal({
               </span>
             </div>
             <p className="text-[0.68rem] leading-relaxed text-fg-3">
-              {quote?.policyNotice ?? "운영 정책과 사용권 조건을 함께 확인해 주세요. 상업 이용·수정·출처 표기 범위는 리소스별 라이선스를 따릅니다."}
+              {quote?.policyNotice ?? "운영 정책과 사용권 조건을 함께 확인해 주세요. 상업 이용·수정·출처 표기 범위는 리소스별 라이선스를 따라요."}
             </p>
             <div className="border-t border-good/20 pt-2 text-xs text-fg-2">
               <p className="flex items-center gap-1.5 font-semibold text-good">
@@ -438,7 +438,7 @@ export function MarketAcquisitionModal({
               className="mt-0.5 rounded border-line text-accent focus:ring-accent"
             />
             <span className="text-[0.72rem] leading-relaxed">
-              표시된 라이선스와 출처 조건을 확인했습니다. 이 에셋을 내 계정에 보관하고, 받는 즉시 Studio에 설치·적용하겠습니다.
+              표시된 라이선스와 출처 조건을 확인했어요. 이 소재를 내 계정에 보관하고, 받는 즉시 Studio에 설치·적용하겠어요.
             </span>
           </label>
 
@@ -467,7 +467,7 @@ export function MarketAcquisitionModal({
                 || Boolean(quote?.checkoutRequired && !quote.checkoutEnabled)
               }
               aria-busy={submitting || undefined}
-              title={!agreed ? "라이선스와 출처 조건을 확인하면 추가할 수 있습니다." : undefined}
+              title={!agreed ? "라이선스와 출처 조건을 확인하면 추가할 수 있어요." : undefined}
               className={buttonClass({
                 variant: "solid",
                 size: "md",
@@ -480,10 +480,10 @@ export function MarketAcquisitionModal({
                 : versionNotice
                   ? `현재 v${activeRecord.resourceVersion} 조건 확인 후 추가`
                   : quote?.checkoutRequired
-                    ? "결제하고 내 에셋에 추가"
+                    ? "결제하고 내 소재에 추가"
                     : quoteError && !quote
                       ? "가격 확인하고 추가"
-                      : "내 에셋에 추가"}</span>
+                      : "내 소재에 추가"}</span>
             </button>
           </div>
         </div>

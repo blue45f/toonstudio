@@ -22,7 +22,7 @@ export const ENGINEERING_DEEP_DIVE_CHAPTERS = [
     eyebrow: "16 · WORKER ARCHITECTURE",
     title: { ko: "무거운 계산을 UI 스레드 밖으로 격리하는 법", en: "Isolating heavy computation from the UI thread" },
     thesis: {
-      ko: "Worker는 성능 장식이 아니라 입력·출력·취소·메모리 소유권과 실패 범위를 고정하는 실행 경계입니다.",
+      ko: "Worker는 성능 장식이 아니라 입력, 출력, 취소, 메모리 소유권과 실패 범위를 고정하는 실행 경계입니다.",
       en: "Workers are execution boundaries for inputs, outputs, cancellation, memory ownership and failure—not a decorative performance trick.",
     },
     problem: {
@@ -51,7 +51,7 @@ export const ENGINEERING_DEEP_DIVE_CHAPTERS = [
     reuseSteps: [
       { ko: "UI 지연에 영향을 주는 작업을 측정하고 순수 입력·출력 계약으로 분리합니다.", en: "Measure UI-blocking jobs and isolate them behind pure input/output contracts." },
       { ko: "복제 대신 이전할 ArrayBuffer와 Worker가 소유할 자원을 명시합니다.", en: "Declare which ArrayBuffers transfer and which resources the Worker owns." },
-      { ko: "취소·timeout·messageerror·종료 후 늦은 응답을 프로토콜에 포함합니다.", en: "Model cancellation, timeout, messageerror and late responses after termination." },
+      { ko: "취소, timeout, messageerror, 종료 후 늦은 응답을 프로토콜에 포함합니다.", en: "Model cancellation, timeout, messageerror and late responses after termination." },
       { ko: "Worker 실패 때 동일 작업을 자동 재실행할지 결과의 중복 가능성으로 판단합니다.", en: "Decide replay after Worker failure according to duplicate-result risk." },
     ],
   },
@@ -66,7 +66,7 @@ export const ENGINEERING_DEEP_DIVE_CHAPTERS = [
       en: "The Service Worker restores the app shell and verified static assets, not artwork storage, and updates wait for user approval at a safe moment.",
     },
     problem: {
-      ko: "제작 중 새 Service Worker가 즉시 활성화되거나 오래된 HTML·JS·WASM이 섞이면 획 도중 화면이 바뀌거나 chunk 404와 격리 헤더 불일치가 생깁니다.",
+      ko: "제작 중 새 Service Worker가 즉시 활성화되거나 오래된 HTML, JS, WASM이 섞이면 획 도중 화면이 바뀌거나 chunk 404와 격리 헤더 불일치가 생깁니다.",
       en: "Immediate Service Worker activation or mixed HTML, JS and WASM versions can interrupt a stroke, cause chunk 404s and break isolation headers.",
     },
     decision: {
@@ -110,7 +110,7 @@ export const ENGINEERING_DEEP_DIVE_CHAPTERS = [
       en: "Sending every source asset and intermediate result to a server makes latency, privacy exposure, storage cost and network failure dominate production.",
     },
     decision: {
-      ko: "대형 binary는 OPFS, 검색 가능한 메타데이터는 SQLite WASM, 무거운 계산은 Worker/WASM/GPU에 두고 서버에는 공유·게시·권한 원장만 남깁니다.",
+      ko: "대형 binary는 OPFS, 검색 가능한 메타데이터는 SQLite WASM, 무거운 계산은 Worker/WASM/GPU에 두고 서버에는 공유, 게시, 권한 원장만 남깁니다.",
       en: "Large binaries live in OPFS, queryable metadata in SQLite WASM, heavy computation in Worker/WASM/GPU, while servers retain sharing, publishing and authority records.",
     },
     userValue: {
@@ -132,7 +132,7 @@ export const ENGINEERING_DEEP_DIVE_CHAPTERS = [
       { ko: "데이터를 원본 binary, 메타데이터, 공유 원장과 파생 결과로 분류합니다.", en: "Classify source binaries, metadata, shared authority and derived results." },
       { ko: "각 데이터에 하나의 쓰기 권위와 복구 가능한 내보내기 형식을 정합니다.", en: "Assign one write authority and a recoverable export format to each data class." },
       { ko: "브라우저 quota와 eviction을 감지하고 저장 상태를 기능 UI에 노출합니다.", en: "Detect browser quota and eviction and expose persistence state in the feature UI." },
-      { ko: "네트워크 없이 저장·재시작·복구되는 실제 브라우저 시나리오를 검사합니다.", en: "Test save, restart and recovery in real browsers without a network." },
+      { ko: "네트워크 없이 저장, 재시작, 복구되는 실제 브라우저 시나리오를 검사합니다.", en: "Test save, restart and recovery in real browsers without a network." },
     ],
   },
   {
@@ -146,7 +146,7 @@ export const ENGINEERING_DEEP_DIVE_CHAPTERS = [
       en: "Three.js viewports, VRM, OpenCascade and Manifold WASM, and Blender QA are connected through specialist responsibilities.",
     },
     problem: {
-      ko: "뷰포트, 캐릭터 리깅, CAD 형상, boolean, UV, 내보내기와 오프라인 QA를 한 엔진이 모두 소유하면 번들·메모리·파일 호환 문제가 함께 커집니다.",
+      ko: "뷰포트, 캐릭터 리깅, CAD 형상, boolean, UV, 내보내기와 오프라인 QA를 한 엔진이 모두 소유하면 번들, 메모리, 파일 호환 문제가 함께 커집니다.",
       en: "Letting one engine own viewport, rigging, CAD geometry, booleans, UVs, export and offline QA couples bundle, memory and compatibility risks.",
     },
     decision: {
@@ -154,7 +154,7 @@ export const ENGINEERING_DEEP_DIVE_CHAPTERS = [
       en: "Three.js/R3F own interaction, VRM owns humanoids, OpenCascade precise solids, Manifold bounded booleans and Blender offline validation, connected by GLB/VRM and receipts.",
     },
     userValue: {
-      ko: "브라우저에서 배경·캐릭터·카메라를 조작하면서도 전문 계산을 필요한 순간에만 지연 로드할 수 있습니다.",
+      ko: "브라우저에서 배경, 캐릭터, 카메라를 조작하면서도 전문 계산을 필요한 순간에만 지연 로드할 수 있습니다.",
       en: "Creators can manipulate sets, characters and cameras in-browser while specialist computation loads only when needed.",
     },
     tradeoff: {
@@ -182,7 +182,7 @@ export const ENGINEERING_DEEP_DIVE_CHAPTERS = [
     eyebrow: "20 · BLENDER · MCP · DCC",
     title: { ko: "Blender 자동화와 MCP를 제품 권위에서 분리하기", en: "Separating Blender automation and MCP from product authority" },
     thesis: {
-      ko: "Blender `bpy`는 오프라인 자산 생성·리깅·렌더 QA에 사용하고 MCP 연결은 호스트가 확인될 때만 작동하는 선택형 도구 경계로 둡니다.",
+      ko: "Blender `bpy`는 오프라인 자산 생성, 리깅, 렌더 QA에 사용하고 MCP 연결은 호스트가 확인될 때만 작동하는 선택형 도구 경계로 둡니다.",
       en: "Blender `bpy` handles offline asset generation, rigging and render QA, while MCP remains an optional tool boundary that runs only with a verified host.",
     },
     problem: {
@@ -198,7 +198,7 @@ export const ENGINEERING_DEEP_DIVE_CHAPTERS = [
       en: "Browser output can be validated and automated in a professional DCC without losing work when an external tool is not connected.",
     },
     tradeoff: {
-      ko: "Blender 버전·add-on·VRM importer와 headless 환경을 고정해야 하며 MCP는 현재 기본 제품 경로가 아닙니다.",
+      ko: "Blender 버전, add-on, VRM importer와 headless 환경을 고정해야 하며 MCP는 현재 기본 제품 경로가 아닙니다.",
       en: "Blender versions, add-ons, VRM importers and headless environments must be pinned, and MCP is not the default product path today.",
     },
     technologies: ["Blender bpy", "MCP", "VRM", "GLB", "SHA-256", "Headless QA"],
@@ -210,8 +210,8 @@ export const ENGINEERING_DEEP_DIVE_CHAPTERS = [
     ],
     reuseSteps: [
       { ko: "자연어 요청을 먼저 versioned recipe와 허용된 tool call로 변환합니다.", en: "Translate natural-language intent into a versioned recipe and allowlisted tool calls." },
-      { ko: "DCC 실행은 원본 복사본과 격리된 출력 디렉터리에서 수행합니다.", en: "Run DCC automation on a source copy with an isolated output directory." },
-      { ko: "파일 크기·해시·형식·외부 참조·품질 gate를 가져오기 전에 검증합니다.", en: "Validate size, hash, format, external references and quality gates before import." },
+      { ko: "DCC 실행은 원본 복사본과 격리된 출력 디렉터리에서 실행합니다.", en: "Run DCC automation on a source copy with an isolated output directory." },
+      { ko: "파일 크기, 해시, 형식, 외부 참조·품질 gate를 가져오기 전에 검증합니다.", en: "Validate size, hash, format, external references and quality gates before import." },
       { ko: "호스트 부재와 도구 실패를 성공으로 대체하지 말고 수동 경로를 유지합니다.", en: "Never replace host absence or tool failure with fake success; preserve a manual path." },
     ],
   },
@@ -226,7 +226,7 @@ export const ENGINEERING_DEEP_DIVE_CHAPTERS = [
       en: "The shared free pool, personal free keys and explicit paid BYOK remain separate; exhaustion never silently lowers quality or enables billing.",
     },
     problem: {
-      ko: "무료 티어는 모델·지역·계정별 한도가 달라 단순 순환 호출을 하면 중복 추론, 예상치 못한 과금과 개인정보 재전송이 생깁니다.",
+      ko: "무료 티어는 모델, 지역, 계정별 한도가 달라 단순 순환 호출을 하면 중복 추론, 예상치 못한 과금과 개인정보 재전송이 생깁니다.",
       en: "Free tiers vary by model, region and account, so naïve rotation can duplicate inference, create charges and resend private input.",
     },
     decision: {
@@ -238,7 +238,7 @@ export const ENGINEERING_DEEP_DIVE_CHAPTERS = [
       en: "Users know which provider and key are used, and exhaustion never moves them to an unapproved paid route.",
     },
     tradeoff: {
-      ko: "공급자 정책과 무료 모델 목록은 계속 재검토해야 하며 네트워크·timeout·5xx처럼 결과가 모호한 실패는 자동 재전송하지 않습니다.",
+      ko: "공급자 정책과 무료 모델 목록은 계속 재검토해야 하며 네트워크, timeout, 5xx처럼 결과가 모호한 실패는 자동 재전송하지 않습니다.",
       en: "Provider terms and free-model lists require ongoing review, and ambiguous network, timeout or 5xx failures are never automatically replayed.",
     },
     technologies: ["BYOK", "OpenAI-compatible API", "Quota ledger", "Circuit breaker", "Provider allowlist"],
@@ -262,7 +262,7 @@ export const ENGINEERING_DEEP_DIVE_CHAPTERS = [
     eyebrow: "22 · AI-ASSISTED ENGINEERING",
     title: { ko: "AI 제안을 검증 가능한 엔지니어링 산출물로 바꾸기", en: "Turning AI proposals into verifiable engineering artifacts" },
     thesis: {
-      ko: "AI는 설계·코드·장면 자동화의 제안자일 수 있지만 저장소 검색, typed contract, 테스트, 브라우저 증거와 사람의 승인이 최종 권위입니다.",
+      ko: "AI는 설계, 코드, 장면 자동화의 제안자일 수 있지만 저장소 검색, typed contract, 테스트, 브라우저 증거와 사람의 승인이 최종 권위입니다.",
       en: "AI can propose designs, code and scene automation, while repository evidence, typed contracts, tests, browser proof and human approval remain authoritative.",
     },
     problem: {
@@ -289,7 +289,7 @@ export const ENGINEERING_DEEP_DIVE_CHAPTERS = [
       evidence("workflow", ".github/workflows/technology-story-film.yml", "검토용 영상 산출물 workflow", "Review-only film artifact workflow"),
     ],
     reuseSteps: [
-      { ko: "AI 요청 전에 변경 대상·근거·완료 기준을 파일 수준으로 적습니다.", en: "State target files, evidence and completion criteria before asking AI to change anything." },
+      { ko: "AI 요청 전에 변경 대상, 근거, 완료 기준을 파일 수준으로 적습니다.", en: "State target files, evidence and completion criteria before asking AI to change anything." },
       { ko: "외부 도구 호출은 schema, allowlist, dry-run과 격리된 출력 경로를 사용합니다.", en: "Use schemas, allowlists, dry runs and isolated outputs for external tool calls." },
       { ko: "생성물에는 입력 revision, 도구 버전, 해시와 검증 결과를 manifest로 남깁니다.", en: "Record input revision, tool version, hashes and verification in an artifact manifest." },
       { ko: "AI가 쓴 설명도 코드·테스트와 대조하고 불확실한 항목은 계획·참고로 표시합니다.", en: "Compare AI-written explanations with code and tests, labeling uncertain scope as planned or reference-only." },
@@ -302,7 +302,7 @@ export const ENGINEERING_DEEP_DIVE_CHAPTERS = [
     eyebrow: "23 · COST ENGINEERING",
     title: { ko: "무료 티어를 지키되 품질을 희생하지 않는 인프라", en: "Protecting free tiers without sacrificing product quality" },
     thesis: {
-      ko: "정적·동적·실시간·원장·대형 파일·개인 원본을 다른 실패 도메인으로 나누고 유료 승격은 자동화하지 않습니다.",
+      ko: "정적, 동적, 실시간, 원장, 대형 파일·개인 원본을 다른 실패 도메인으로 나누고 유료 승격은 자동화하지 않습니다.",
       en: "Static, dynamic, realtime, ledger, large-file and private-source workloads live in separate failure domains, with no automatic paid promotion.",
     },
     problem: {
@@ -314,7 +314,7 @@ export const ENGINEERING_DEEP_DIVE_CHAPTERS = [
       en: "Static Assets lead; only dynamic paths use Workers, with a scale-to-zero Core API, Durable Objects for ephemeral coordination, Upstash Redis for distributed limits, immutable R2 assets, one Supabase PostgreSQL ledger (the earlier Neon database is a legacy resource with no automatic dual-write or failover) and OPFS/BYOS private sources.",
     },
     userValue: {
-      ko: "비용 한도에 도달해도 편집·읽기·내보내기 같은 핵심 로컬 기능은 유지되고 몰래 저화질로 바뀌지 않습니다.",
+      ko: "비용 한도에 도달해도 편집, 읽기, 내보내기 같은 핵심 로컬 기능은 유지되고 몰래 저화질로 바뀌지 않습니다.",
       en: "When a quota approaches, core local editing, reading and export remain available without silent quality reduction.",
     },
     tradeoff: {
@@ -329,9 +329,9 @@ export const ENGINEERING_DEEP_DIVE_CHAPTERS = [
       evidence("document", "docs/operations/minimum-cost-deployment-policy.md", "수동 최소 비용 배포 절차", "Manual minimum-cost release procedure"),
     ],
     reuseSteps: [
-      { ko: "요청·저장·CPU·실시간 workload를 비용 단위와 실패 도메인으로 분리합니다.", en: "Split request, storage, CPU and realtime workloads by cost unit and failure domain." },
+      { ko: "요청, 저장, CPU, 실시간 workload를 비용 단위와 실패 도메인으로 분리합니다.", en: "Split request, storage, CPU and realtime workloads by cost unit and failure domain." },
       { ko: "정적 경로가 동적 실행량을 사용하지 않는지 배포 설정과 테스트로 고정합니다.", en: "Verify in deployment config and tests that static paths do not consume dynamic execution." },
-      { ko: "사용량 60·70·80·85·95% 단계별 조치와 애플리케이션 hard cap을 둡니다.", en: "Define 60, 70, 80, 85 and 95 percent actions plus application hard caps." },
+      { ko: "사용량 60, 70, 80, 85, 95% 단계별 조치와 애플리케이션 hard cap을 둡니다.", en: "Define 60, 70, 80, 85 and 95 percent actions plus application hard caps." },
       { ko: "유료 승격·공급자 failover·DB migration은 별도 승인 runbook으로 분리합니다.", en: "Keep paid promotion, provider failover and database migration behind separate approval runbooks." },
     ],
   },
@@ -342,7 +342,7 @@ export const ENGINEERING_DEEP_DIVE_CHAPTERS = [
     eyebrow: "24 · OPEN API · OPEN DATA",
     title: { ko: "무료 Open API를 출처와 권리까지 포함해 연결하기", en: "Integrating free Open APIs with provenance and rights" },
     thesis: {
-      ko: "외부 API 응답을 그대로 UI에 뿌리지 않고 host·path·schema·라이선스·조회 시각을 검증한 내부 resource contract로 정규화합니다.",
+      ko: "외부 API 응답을 그대로 UI에 뿌리지 않고 host, path, schema, 라이선스, 조회 시각을 검증한 내부 resource contract로 정규화합니다.",
       en: "External responses are normalized into an internal resource contract after host, path, schema, license and retrieval-time validation.",
     },
     problem: {
@@ -386,7 +386,7 @@ export const ENGINEERING_DEEP_DIVE_CHAPTERS = [
       en: "Symptoms, wrong hypotheses, root cause, fix, regression test and transferable lesson remain in one reusable record.",
     },
     problem: {
-      ko: "Worker·PWA·WASM·3D·AI·외부 API 장애는 네트워크 문제처럼 보이기 쉬워 임시 새로고침이나 재시도로 원인이 숨겨집니다.",
+      ko: "Worker, PWA, WASM, 3D, AI, 외부 API 장애는 네트워크 문제처럼 보이기 쉬워 임시 새로고침이나 재시도로 원인이 숨겨집니다.",
       en: "Worker, PWA, WASM, 3D, AI and API failures often look like generic network issues, so refreshes and retries hide their real cause.",
     },
     decision: {
@@ -428,7 +428,7 @@ export const ENGINEERING_DEEP_DIVE_GUIDES = [
     },
     outcome: { ko: "중복 실행 없이 취소 가능한 반응형 백그라운드 작업", en: "Responsive cancellable background work without duplicate execution" },
     steps: [
-      { ko: "작업의 입력·출력·최대 크기와 하나의 결과 권위를 정의합니다.", en: "Define inputs, outputs, maximum sizes and one result authority." },
+      { ko: "작업의 입력, 출력, 최대 크기와 하나의 결과 권위를 정의합니다.", en: "Define inputs, outputs, maximum sizes and one result authority." },
       { ko: "requestId와 version을 가진 request/response discriminated union을 만듭니다.", en: "Create versioned request/response discriminated unions with request IDs." },
       { ko: "ArrayBuffer는 Transferable로 넘기고 전송 뒤 원본 접근을 금지합니다.", en: "Transfer ArrayBuffers and forbid source access after ownership moves." },
       { ko: "AbortSignal, timeout, messageerror, worker error와 terminate 정리를 구현합니다.", en: "Implement AbortSignal, timeout, messageerror, Worker error and termination cleanup." },
@@ -437,7 +437,7 @@ export const ENGINEERING_DEEP_DIVE_GUIDES = [
     checklist: [
       { ko: "메인 스레드와 Worker 모두 protocol validator 사용", en: "Protocol validator used on both sides" },
       { ko: "전송 버퍼·응답 byte budget 검사", en: "Transferred buffers and response-byte budgets tested" },
-      { ko: "취소·timeout·늦은 응답 회귀 테스트", en: "Cancellation, timeout and late-response regressions covered" },
+      { ko: "취소, timeout, 늦은 응답 회귀 테스트", en: "Cancellation, timeout and late-response regressions covered" },
     ],
     code: `type Request = { version: 1; id: number; kind: "export"; bytes: ArrayBuffer };
 type Reply = { version: 1; id: number; kind: "ok"; bytes: ArrayBuffer }
@@ -496,13 +496,13 @@ worker.postMessage(request, [request.bytes]);`,
     outcome: { ko: "브라우저 편집 결과를 독립 DCC에서 검증 가능한 3D 파이프라인", en: "A 3D pipeline whose browser output is verifiable in an independent DCC" },
     steps: [
       { ko: "편집 authority와 표시용 scene graph를 분리하고 asset revision을 고정합니다.", en: "Separate edit authority from the display scene graph and pin asset revisions." },
-      { ko: "좌표계·단위·재질·bone·morph 변환을 versioned receipt로 기록합니다.", en: "Record coordinates, units, materials, bones and morph transforms in versioned receipts." },
-      { ko: "정밀 연산은 Worker/WASM에 삼각형·메모리·시간 예산을 둡니다.", en: "Enforce triangle, memory and time budgets around Worker/WASM precision jobs." },
-      { ko: "GLB/VRM 패키지의 해시·경로·외부 URI·품질 점수를 import 전에 확인합니다.", en: "Verify GLB/VRM hashes, paths, external URIs and quality scores before import." },
+      { ko: "좌표계, 단위, 재질, bone, morph 변환을 versioned receipt로 기록합니다.", en: "Record coordinates, units, materials, bones and morph transforms in versioned receipts." },
+      { ko: "정밀 연산은 Worker/WASM에 삼각형, 메모리, 시간 예산을 둡니다.", en: "Enforce triangle, memory and time budgets around Worker/WASM precision jobs." },
+      { ko: "GLB/VRM 패키지의 해시, 경로, 외부 URI·품질 점수를 import 전에 확인합니다.", en: "Verify GLB/VRM hashes, paths, external URIs and quality scores before import." },
       { ko: "Blender headless 렌더와 독립 loader round-trip을 회귀 gate로 사용합니다.", en: "Use Blender headless rendering and independent-loader round trips as regression gates." },
     ],
     checklist: [
-      { ko: "다른 엔진에서 동일 단위·방향·pose 재현", en: "Units, orientation and pose reproduce across engines" },
+      { ko: "다른 엔진에서 동일 단위, 방향, pose 재현", en: "Units, orientation and pose reproduce across engines" },
       { ko: "파일 변조·path traversal·외부 texture 거부", en: "Tampering, path traversal and external textures rejected" },
       { ko: "MCP host 부재 시 명시적 unavailable", en: "Explicit unavailable state when MCP host is absent" },
     ],
@@ -518,14 +518,14 @@ worker.postMessage(request, [request.bytes]);`,
     steps: [
       { ko: "공급자 endpoint, 모델, 무료 상태와 지역을 allowlist합니다.", en: "Allowlist provider endpoints, models, free state and region." },
       { ko: "공용 key는 서버 전용, 개인 key는 메모리 기본·선택형 암호화 vault로 분리합니다.", en: "Keep shared keys server-only and personal keys memory-first with an optional encrypted vault." },
-      { ko: "요청·토큰·본문·응답 크기와 일일 UTC budget을 요청 전에 예약합니다.", en: "Reserve request, token, body, response and UTC-day budgets before sending." },
+      { ko: "요청, 토큰, 본문, 응답 크기와 일일 UTC budget을 요청 전에 예약합니다.", en: "Reserve request, token, body, response and UTC-day budgets before sending." },
       { ko: "공용 풀은 402·429와 허용 목록의 쿼터 코드(Cloudflare 403/5035, Qwen 403 AllocationQuota.FreeTierOnly)만, 개인 키 경로는 401/403(그 키의 인증 실패)·402·429와 앱 자체 예산 소진만 다음 무료 경로로 넘깁니다.", en: "The shared pool advances only on 402, 429 and allowlisted quota codes (Cloudflare 403/5035, Qwen 403 AllocationQuota.FreeTierOnly); personal-key routes advance only on 401/403 (that key's authentication failure), 402, 429 and the app's own budget exhaustion." },
-      { ko: "timeout·network·5xx·잘못된 성공 응답은 재전송하지 않습니다.", en: "Do not replay timeouts, network failures, 5xx or malformed success responses." },
+      { ko: "timeout, network, 5xx, 잘못된 성공 응답은 재전송하지 않습니다.", en: "Do not replay timeouts, network failures, 5xx or malformed success responses." },
     ],
     checklist: [
       { ko: "유료 BYOK 자동 fallback 기본 꺼짐", en: "Paid BYOK automatic fallback disabled by default" },
-      { ko: "ledger에 prompt·output·secret 없음", en: "No prompts, outputs or secrets in ledgers" },
-      { ko: "402·429·Retry-After 회로 차단 검사", en: "402, 429 and Retry-After circuit-breaker tests" },
+      { ko: "ledger에 prompt, output, secret 없음", en: "No prompts, outputs or secrets in ledgers" },
+      { ko: "402, 429, Retry-After 회로 차단 검사", en: "402, 429 and Retry-After circuit-breaker tests" },
     ],
   },
   {
@@ -537,15 +537,15 @@ worker.postMessage(request, [request.bytes]);`,
       en: "Normalize provider responses into a safe internal resource contract and distinguish discovery metadata from usage rights." },
     outcome: { ko: "schema drift와 권리 오해에 강한 외부 자료 검색", en: "External resource search resilient to schema drift and rights confusion" },
     steps: [
-      { ko: "공식 API·dump·feed를 우선하고 host/path를 고정합니다.", en: "Prefer official APIs, dumps and feeds and pin hosts and paths." },
-      { ko: "응답 schema, 문자열·배열·페이지 크기와 URL host를 런타임 검증합니다.", en: "Runtime-validate response schemas, strings, arrays, page sizes and URL hosts." },
+      { ko: "공식 API, dump, feed를 우선하고 host/path를 고정합니다.", en: "Prefer official APIs, dumps and feeds and pin hosts and paths." },
+      { ko: "응답 schema, 문자열, 배열, 페이지 크기와 URL host를 런타임 검증합니다.", en: "Runtime-validate response schemas, strings, arrays, page sizes and URL hosts." },
       { ko: "sourceUrl, credit, license, fetchedAt과 provider message를 정규화합니다.", en: "Normalize sourceUrl, credit, license, fetchedAt and provider guidance." },
       { ko: "cache, timeout, 429, partial result와 공급자별 quota를 적용합니다.", en: "Apply caching, timeout, 429, partial-result and provider quota policies." },
       { ko: "API 검색 결과와 파일 재배포·각색 허가를 UI에서 구분합니다.", en: "Distinguish API discovery from file redistribution or adaptation permission in the UI." },
     ],
     checklist: [
-      { ko: "키가 브라우저·URL·로그에 노출되지 않음", en: "Keys absent from browser, URLs and logs" },
-      { ko: "출처·라이선스·조회일 필수", en: "Source, license and retrieval date required" },
+      { ko: "키가 브라우저, URL, 로그에 노출되지 않음", en: "Keys absent from browser, URLs and logs" },
+      { ko: "출처, 라이선스, 조회일 필수", en: "Source, license and retrieval date required" },
       { ko: "일부 공급자 실패 시 partial 상태", en: "Partial state on individual provider failure" },
     ],
   },
@@ -558,14 +558,14 @@ worker.postMessage(request, [request.bytes]);`,
       en: "Tie user symptoms through regression tests into one incident record, replacing refresh rituals and blind retries." },
     outcome: { ko: "다음 장애에서 바로 사용할 수 있는 증거 기반 복구 절차", en: "Evidence-based recovery procedures reusable in the next incident" },
     steps: [
-      { ko: "시각·브라우저·revision·입력·네트워크 상태와 사용자 증상을 기록합니다.", en: "Record time, browser, revision, input, network state and user symptom." },
+      { ko: "시각, 브라우저, revision, 입력, 네트워크 상태와 사용자 증상을 기록합니다.", en: "Record time, browser, revision, input, network state and user symptom." },
       { ko: "데이터 손실·중복 과금·권한 누출 여부로 우선순위를 정합니다.", en: "Prioritize by data loss, duplicate-charge and permission-leak risk." },
       { ko: "잘못된 가설도 남기고 최소 재현과 실제 root cause를 분리합니다.", en: "Keep rejected hypotheses and separate the minimal reproduction from root cause." },
       { ko: "수정은 feature flag·kill switch·rollback과 함께 적용합니다.", en: "Apply fixes with feature flags, kill switches and rollback." },
-      { ko: "같은 실패 경로의 unit·integration·browser 회귀 검사를 추가합니다.", en: "Add unit, integration and browser regressions for the same failure path." },
+      { ko: "같은 실패 경로의 unit, integration, browser 회귀 검사를 추가합니다.", en: "Add unit, integration and browser regressions for the same failure path." },
     ],
     checklist: [
-      { ko: "증상·원인·해결을 서로 다른 필드로 기록", en: "Symptom, cause and resolution recorded separately" },
+      { ko: "증상, 원인, 해결을 서로 다른 필드로 기록", en: "Symptom, cause and resolution recorded separately" },
       { ko: "사용자 복구 행동과 운영자 rollback 포함", en: "User recovery action and operator rollback included" },
       { ko: "검증 없는 해결책을 완료로 표시하지 않음", en: "No unverified workaround marked complete" },
     ],
@@ -634,7 +634,7 @@ export const ENGINEERING_REFERENCES = [
     title: "Babylon.js",
     linkNames: ["Babylon.js"],
     summary: { ko: "Three.js와 별도 엔진 경계에서 기능·호환성을 비교하고 특정 3D 경로를 검증하는 전문 후보입니다.", en: "A specialist engine boundary used to compare capability and compatibility independently from Three.js." },
-    applied: { ko: "엔진 이름보다 입력·출력·품질 영수증을 고정해 교체 가능성을 유지합니다.", en: "Stable input, output and quality receipts preserve replaceability beyond engine choice." },
+    applied: { ko: "엔진 이름보다 입력, 출력, 품질 영수증을 고정해 교체 가능성을 유지합니다.", en: "Stable input, output and quality receipts preserve replaceability beyond engine choice." },
     caution: { ko: "같은 장면의 최종 권위를 두 엔진이 동시에 가지지 않도록 합니다.", en: "Two engines must never simultaneously own final authority for the same scene." },
     evidence: [
       evidence("code", "package.json", "고정된 Babylon.js 의존성", "Pinned Babylon.js dependencies"),
@@ -710,7 +710,7 @@ export const ENGINEERING_REFERENCES = [
     linkNames: ["WebRTC"],
     summary: { ko: "RTCPeerConnection, RTCDataChannel, ICE restart와 getUserMedia/getDisplayMedia를 사용하는 실시간 미디어 표준 경계입니다.", en: "The realtime-media standards boundary for RTCPeerConnection, RTCDataChannel, ICE restart and media capture." },
     applied: { ko: "방 서버(기본 Durable Objects, 선택형 Socket.IO 폴백)의 admission·presence, DataChannel 직접 레인의 허들 신호·채팅과 RTP media를 분리하고 권한 응답 뒤 recipient revision을 다시 검증합니다.", en: "The room server (Durable Objects by default, optional Socket.IO fallback) owns admission and presence, the DataChannel direct lane carries huddle signals and chat, and RTP carries media, all kept separate, with recipient revision rechecked after permission responses." },
-    caution: { ko: "loopback 성공, STUN-only 연결과 소규모 P2P mesh를 WAN·TURN·SFU 대규모 품질로 해석하지 않습니다.", en: "Loopback success, STUN-only connectivity and a small P2P mesh are not treated as WAN, TURN or SFU-scale quality proof." },
+    caution: { ko: "loopback 성공, STUN-only 연결과 소규모 P2P mesh를 WAN, TURN, SFU 대규모 품질로 해석하지 않습니다.", en: "Loopback success, STUN-only connectivity and a small P2P mesh are not treated as WAN, TURN or SFU-scale quality proof." },
     evidence: [
       evidence("code", "apps/web/src/domains/creator/live/huddle/studio-p2p-huddle-controller.ts", "WebRTC huddle controller", "WebRTC huddle controller"),
       evidence("document", "docs/technology/toonstudio-webrtc-realtime-media-2026-09-25.md", "표준·복구·검증 단계", "Standards, recovery and evidence stages"),
@@ -725,7 +725,7 @@ export const ENGINEERING_REFERENCES = [
     linkNames: ["Gather", "WorkAdventure", "Kumospace", "Magma"],
     summary: { ko: "근접 대화, 방·영역 policy, broadcast, recording과 창작 캔버스 안 미디어 UX를 비교한 제품 참고군입니다.", en: "A product reference set for proximity conversation, room and area policy, broadcast, recording and media inside creative canvases." },
     applied: { ko: "공간상 proximity를 recipient 힌트로만 사용하고 실제 peer scope, screen-share consent, TURN 정책과 목록 대체 경로를 별도 권위로 둡니다.", en: "Spatial proximity remains a recipient hint while peer scope, screen-share consent, TURN policy and list alternatives keep separate authority." },
-    caution: { ko: "공식 도움말은 기능 신호이며 독립적인 지연·암호화·접근성·동시 사용자 성능 검증이 아닙니다. Gather는 최신 2.0과 Classic 문서를 구분해 읽습니다.", en: "Official help material is a capability signal, not independent latency, encryption, accessibility or concurrency evidence. Gather is read with the current 2.0 and Classic documents kept apart." },
+    caution: { ko: "공식 도움말은 기능 신호이며 독립적인 지연, 암호화, 접근성, 동시 사용자 성능 검증이 아닙니다. Gather는 최신 2.0과 Classic 문서를 구분해 읽습니다.", en: "Official help material is a capability signal, not independent latency, encryption, accessibility or concurrency evidence. Gather is read with the current 2.0 and Classic documents kept apart." },
     evidence: [
       evidence("document", "docs/technology/toonstudio-webrtc-realtime-media-2026-09-25.md", "제품 공식 자료 벤치마크", "Official-product-material benchmark"),
       evidence("document", "docs/studio/virtual-studio-benchmark-20260920.md", "Virtual Studio 상세 비교", "Detailed Virtual Studio comparison"),
@@ -754,7 +754,7 @@ export const ENGINEERING_REFERENCES = [
     title: "SketchUp · ACON3D",
     linkNames: ["SketchUp", "ACON3D"],
     summary: { ko: "웹툰 배경 조립, 카메라 재사용, 자산 탐색과 라이선스 전달 방식을 비교한 참고군입니다.", en: "References for webtoon set assembly, reusable cameras, asset discovery and license handoff." },
-    applied: { ko: "3D 장면과 자산 카탈로그를 분리하고 프로젝트에 들어온 자산 revision·출처·권리를 함께 보존합니다.", en: "3D scenes remain separate from catalogs, and imported assets retain revision, provenance and rights." },
+    applied: { ko: "3D 장면과 자산 카탈로그를 분리하고 프로젝트에 들어온 자산 revision, 출처, 권리를 함께 보존합니다.", en: "3D scenes remain separate from catalogs, and imported assets retain revision, provenance and rights." },
     caution: { ko: "상용 소재의 소유권·재배포 조건을 CC0나 자체 제작물과 같은 방식으로 취급하지 않습니다.", en: "Commercial-material ownership and redistribution terms are not treated like CC0 or first-party assets." },
     evidence: [
       evidence("document", "docs/studio-competitor-features.md", "3D·소재 제품 비교", "3D and asset product comparison"),
@@ -769,7 +769,7 @@ export const ENGINEERING_REFERENCES = [
     title: "Poly Haven",
     linkNames: ["Poly Haven"],
     summary: { ko: "CC0 HDRI, texture와 3D 모델을 공식 API에서 검색하고 원문으로 연결합니다.", en: "Official API discovery for CC0 HDRIs, textures and 3D models with links back to origin." },
-    applied: { ko: "미리보기·메타데이터만 정규화하고 대형 파일과 실제 포맷 확인은 원문에서 수행합니다.", en: "Only previews and metadata are normalized; large files and exact formats remain at the origin." },
+    applied: { ko: "미리보기·메타데이터만 정규화하고 대형 파일과 실제 포맷 확인은 원문에서 실행합니다.", en: "Only previews and metadata are normalized; large files and exact formats remain at the origin." },
     caution: { ko: "CC0 표시도 asset ID, 저자, 조회일과 공식 원문을 함께 보존합니다.", en: "Even CC0 records retain asset ID, author, retrieval date and official origin." },
     evidence: [
       evidence("code", "apps/api/src/modules/creator-resources/polyhaven-provider.ts", "Poly Haven provider", "Poly Haven provider"),
@@ -799,7 +799,7 @@ export const ENGINEERING_REFERENCES = [
     title: "Dia · Browser Use Cloud · Vercel AI Gateway · OpenRouter",
     linkNames: ["Dia", "Browser Use Cloud", "Vercel AI Gateway", "OpenRouter"],
     summary: { ko: "공급자 순서, fallback, BYOK, 비용 budget와 브라우저 AI 개인정보 제어를 비교한 참고군입니다.", en: "References for provider order, fallback, BYOK, cost budgets and browser-AI privacy controls." },
-    applied: { ko: "ToonStudio는 자동·우선순위·수동 고정 모드를 분리하고 모호한 실패를 재전송하지 않는 더 보수적인 경계를 선택했습니다.", en: "ToonStudio separates automatic, priority and exact-manual modes and adopts a stricter no-replay rule for ambiguous failures." },
+    applied: { ko: "ToonStudio는 자동, 우선순위, 수동 고정 모드를 분리하고 모호한 실패를 재전송하지 않는 더 보수적인 경계를 선택했습니다.", en: "ToonStudio separates automatic, priority and exact-manual modes and adopts a stricter no-replay rule for ambiguous failures." },
     caution: { ko: "외부 제품의 동작을 동일한 API나 보안 보장으로 표현하지 않습니다. OpenRouter는 비교 대상이면서 공용 무료 풀과 개인 키 경로의 실제 공급자 중 하나이고, 나머지 세 제품은 평가만 했습니다.", en: "External product behavior is not presented as an identical API or security guarantee. OpenRouter is both a comparison subject and one of the actual providers in the shared free pool and personal-key routes; the other three products were only evaluated." },
     evidence: [
       evidence("document", "docs/operations/cloud-ai-routing-benchmark-2026-09-16.md", "AI 라우팅 제품 비교와 결정", "AI routing product comparison and decisions"),
@@ -829,7 +829,7 @@ export const ENGINEERING_REFERENCES = [
     title: "IPFS CID · multiformats",
     linkNames: ["IPFS CID", "multiformats", "Helia"],
     summary: { ko: "내용 해시(CID)로 파일을 주소화하고, 공개 게이트웨이에서 받은 바이트의 SHA-256을 CID와 직접 대조해 검증하며 가져오는 경량 IPFS 표면입니다.", en: "A lightweight IPFS surface that addresses files by content hash (CID) and fetches from public gateways, comparing the received bytes' SHA-256 directly with the CID." },
-    applied: { ko: "풀 노드나 Helia 패키지 대신 multiformats로 CID를 만들고 파싱하며, 게이트웨이(trustless-gateway.link·ipfs.io·dweb.link)에서 fetch한 바이트를 raw 코덱·sha2-256 범위에서 CID와 대조합니다. 개발이 종료된 js-ipfs는 쓰지 않습니다.", en: "Instead of a full node or Helia packages, multiformats creates and parses CIDs, and bytes fetched from gateways (trustless-gateway.link, ipfs.io, dweb.link) are compared with the CID within the raw codec and sha2-256 scope. The discontinued js-ipfs is not used." },
+    applied: { ko: "풀 노드나 Helia 패키지 대신 multiformats로 CID를 만들고 파싱하며, 게이트웨이(trustless-gateway.link, ipfs.io, dweb.link)에서 fetch한 바이트를 raw 코덱·sha2-256 범위에서 CID와 대조합니다. 개발이 종료된 js-ipfs는 쓰지 않습니다.", en: "Instead of a full node or Helia packages, multiformats creates and parses CIDs, and bytes fetched from gateways (trustless-gateway.link, ipfs.io, dweb.link) are compared with the CID within the raw codec and sha2-256 scope. The discontinued js-ipfs is not used." },
     caution: { ko: "@helia/verified-fetch는 전이 의존성 보안 권고가 해소되지 않아 채택하지 않았고(2026-10-07 의존성에서 제거) 필요해지면 다시 검토합니다. 브라우저는 네트워크에 콘텐츠를 제공하지 않습니다. CID는 무결성 주소일 뿐이고 바이트 배포는 게이트웨이가 맡습니다.", en: "@helia/verified-fetch was not adopted because transitive-dependency security advisories remain unresolved (removed from the dependencies on 2026-10-07) and will be reconsidered if needed. The browser does not provide content to the network. A CID is an integrity address; byte distribution belongs to gateways." },
     evidence: [
       evidence("code", "apps/web/src/domains/integrations/ipfs-content-address.ts", "CID 생성·파싱·검증과 게이트웨이 직접 검증 가져오기", "CID creation, parsing and verification plus direct-verification gateway fetch"),
@@ -863,7 +863,7 @@ export const ENGINEERING_TROUBLESHOOTING_CASES = [
     rootCause: { ko: "긴 편집 세션과 Service Worker 생명주기를 같은 짧은 웹 페이지처럼 취급했습니다.", en: "A long editing session was treated like a short-lived web page." },
     resolution: { ko: "새 Worker를 waiting 상태에 두고 업데이트 준비를 알린 뒤 안전한 시점의 사용자 승인으로만 교체합니다.", en: "Keep the new Worker waiting, disclose update readiness and activate only after user approval at a safe point." },
     regression: { ko: "실제 브라우저에서 waiting Worker, 승인 전 controller 유지와 승인 후 revision 교체를 검사합니다.", en: "Real-browser tests verify waiting state, controller stability before approval and revision change afterward." },
-    lesson: { ko: "편집·결제·업로드 앱에서 Service Worker 활성화는 배포 문제가 아니라 사용자 transaction 경계입니다.", en: "In editing, checkout and upload apps, Service Worker activation is a user-transaction boundary, not merely deployment plumbing." },
+    lesson: { ko: "편집, 결제, 업로드 앱에서 Service Worker 활성화는 배포 문제가 아니라 사용자 transaction 경계입니다.", en: "In editing, checkout and upload apps, Service Worker activation is a user-transaction boundary, not merely deployment plumbing." },
     evidence: [
       evidence("code", "apps/web/src/app/service-worker/studio-service-worker-registration.ts", "사용자 승인형 업데이트", "User-approved update flow"),
       evidence("test", "scripts/verify-studio-service-worker.mts", "waiting·activation 브라우저 검사", "Waiting and activation browser probe"),
@@ -957,9 +957,9 @@ export const ENGINEERING_TROUBLESHOOTING_CASES = [
     symptom: { ko: "첫 공급자는 작업을 수락했지만 응답 전에 연결이 끊겨 두 번째 공급자에도 같은 프롬프트가 전송됩니다.", en: "The first provider accepted work but the connection dropped before response, so the same prompt reaches a second provider." },
     wrongTurn: { ko: "모든 오류를 quota 소진으로 간주하고 다음 무료 또는 유료 공급자로 넘겼습니다.", en: "Treating every error as quota exhaustion and advancing to the next free or paid provider." },
     rootCause: { ko: "추론 전 확정 거절과 추론 여부를 알 수 없는 네트워크 실패를 같은 failure class로 묶었습니다.", en: "Definitive pre-inference rejection and ambiguous network failure shared one failure class." },
-    resolution: { ko: "공용 풀은 402·429와 allowlist 쿼터 코드(Cloudflare 403/5035, Qwen 403 AllocationQuota.FreeTierOnly)만, 개인 키 경로는 401/403·402·429만 안전한 advance로 분류하고 network, timeout, 5xx와 malformed success는 즉시 반환합니다.", en: "The shared pool classifies only 402, 429 and allowlisted quota codes (Cloudflare 403/5035, Qwen 403 AllocationQuota.FreeTierOnly) as safe advances, personal-key routes only 401/403, 402 and 429; network, timeout, 5xx and malformed success return immediately." },
+    resolution: { ko: "공용 풀은 402·429와 allowlist 쿼터 코드(Cloudflare 403/5035, Qwen 403 AllocationQuota.FreeTierOnly)만, 개인 키 경로는 401/403, 402, 429만 안전한 advance로 분류하고 network, timeout, 5xx와 malformed success는 즉시 반환합니다.", en: "The shared pool classifies only 402, 429 and allowlisted quota codes (Cloudflare 403/5035, Qwen 403 AllocationQuota.FreeTierOnly) as safe advances, personal-key routes only 401/403, 402 and 429; network, timeout, 5xx and malformed success return immediately." },
     regression: { ko: "공급자별 HTTP·business code와 attempted route 수, Retry-After cooldown을 검사합니다.", en: "Tests cover provider HTTP/business codes, attempted-route counts and Retry-After cooldowns." },
-    lesson: { ko: "AI 라우팅에서 고가용성보다 중복 추론·과금·개인정보 재전송 방지가 먼저입니다.", en: "In AI routing, preventing duplicate inference, charges and data retransmission precedes availability." },
+    lesson: { ko: "AI 라우팅에서 고가용성보다 중복 추론, 과금, 개인정보 재전송 방지가 먼저입니다.", en: "In AI routing, preventing duplicate inference, charges and data retransmission precedes availability." },
     evidence: [
       evidence("code", "apps/web/src/shared/ai/user-ai-transport.ts", "보수적 route advance", "Conservative route advance"),
       evidence("test", "apps/web/src/shared/ai/free-ai-runtime-budget.test.ts", "quota·cooldown 회귀 검사", "Quota and cooldown regressions"),
@@ -975,7 +975,7 @@ export const ENGINEERING_TROUBLESHOOTING_CASES = [
     rootCause: { ko: "외부 JSON을 신뢰했고 공급자별 실패 격리와 runtime schema 검증이 없었습니다.", en: "External JSON was trusted without runtime schema validation or per-provider failure isolation." },
     resolution: { ko: "공식 host/path와 shape를 런타임 검증하고 `Promise.allSettled`, bounded normalization과 `partial` 상태를 사용합니다.", en: "Runtime-validate official host/path and shape, then use `Promise.allSettled`, bounded normalization and a `partial` state." },
     regression: { ko: "잘못된 host, schema, 일부 유형 실패, 중복 ID와 비정상 URL fixture를 공급자 adapter마다 검사합니다.", en: "Provider adapters test wrong hosts, schemas, partial type failure, duplicate IDs and unsafe URLs." },
-    lesson: { ko: "외부 API interface는 컴파일 타입이 아니라 실패 격리·권리·출처까지 포함한 runtime boundary입니다.", en: "An external API interface is a runtime boundary for failure isolation, rights and provenance—not just a compile-time type." },
+    lesson: { ko: "외부 API interface는 컴파일 타입이 아니라 실패 격리, 권리, 출처까지 포함한 runtime boundary입니다.", en: "An external API interface is a runtime boundary for failure isolation, rights and provenance—not just a compile-time type." },
     evidence: [
       evidence("code", "apps/api/src/modules/creator-resources/polyhaven-provider.ts", "부분 성공 Open API adapter", "Partial-success Open API adapter"),
       evidence("test", "apps/api/src/modules/creator-resources/free-resource-providers.test.ts", "공급자 schema drift 검사", "Provider schema-drift tests"),

@@ -99,13 +99,13 @@ describe("StudioWebtoonPosePresetGrid (Shaper식 클릭 적용 UX)", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "포즈 프리셋 검색" }), {
       target: { value: "존재하지않는검색어" },
     });
-    expect(screen.getByText("조건에 맞는 포즈가 없습니다. 필터나 검색어를 바꿔 보세요.")).toBeTruthy();
+    expect(screen.getByText("조건에 맞는 포즈가 없어요. 필터나 검색어를 바꿔 보세요.")).toBeTruthy();
   });
 
   it("한 줄 목적 설명을 한국어로만 보여준다 (영문 병기 없음, B-09)", () => {
     const { container } = render(<StudioWebtoonPosePresetGrid onApplyPreset={() => {}} />);
     expect(
-      screen.getByText("포즈 카드를 클릭하면 3D 캐릭터에 바로 적용됩니다."),
+      screen.getByText("포즈 카드를 클릭하면 3D 캐릭터에 바로 적용돼요."),
     ).toBeTruthy();
     expect(screen.queryByText(/Click a pose card/)).toBeNull();
     expect(container.querySelector('[lang="en"]')).toBeNull();
@@ -134,7 +134,7 @@ describe("StudioWebtoonPosePresetGrid (Shaper식 클릭 적용 UX)", () => {
 
     // 웹툰 프리셋에는 주먹 포즈가 없으므로 빈 상태가 정확하다.
     fireEvent.change(search, { target: { value: "주먹" } });
-    expect(screen.getByText("조건에 맞는 포즈가 없습니다. 필터나 검색어를 바꿔 보세요.")).toBeTruthy();
+    expect(screen.getByText("조건에 맞는 포즈가 없어요. 필터나 검색어를 바꿔 보세요.")).toBeTruthy();
   });
 
   it("좁은 화면에서는 2열 그리드로 카드가 좁아지지 않는다", () => {

@@ -57,7 +57,7 @@ describe("StudioProjectHealthSummary", () => {
     expect(screen.getByText("컷 구조가 없는 페이지 1개")).toBeTruthy();
     expect(screen.getAllByText(/다음 조치 ·/)).toHaveLength(3);
     expect(
-      screen.getByText(/같은 페이지가 여러 항목에 포함될 수 있습니다/),
+      screen.getByText(/같은 페이지가 여러 항목에 들어갈 수 있어요/),
     ).toBeTruthy();
   });
 });

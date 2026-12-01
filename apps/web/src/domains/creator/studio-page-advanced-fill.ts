@@ -247,7 +247,7 @@ export function useStudioAdvancedFill(ctx: StudioAdvancedFillContext): void {
     }
     setAdvancedFillVirtualTarget(null);
     clearStudioAdvancedFillVirtualReference(advancedFillVirtualReferenceRef);
-    setAdvancedFillStatus("다른 도구로 전환해 고급 채우기 계산을 취소했습니다.");
+    setAdvancedFillStatus("다른 도구로 바꿔서 고급 채우기 계산을 취소했어요.");
   }, [
     tool,
     advancedFillActive,
@@ -280,7 +280,7 @@ export function useStudioAdvancedFill(ctx: StudioAdvancedFillContext): void {
     });
     setAdvancedFillBusy(false);
     setAdvancedFillPreview(null);
-    setAdvancedFillStatus("채우기 색상이 바뀌어 이전 미리보기를 취소했습니다. 캔버스를 다시 탭하세요.");
+    setAdvancedFillStatus("채우기 색이 바뀌어 이전 미리보기를 취소했어요. 캔버스를 다시 탭하세요.");
   }, [
     color,
     advancedFillBusy,

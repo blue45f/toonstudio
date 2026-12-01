@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
-
+import "./production-hub-i18n";
 import {
   PRODUCTION_DEPARTMENTS,  PRODUCTION_ROLE_LABELS,
   WEBTOON_PRODUCTION_PIPELINE,
@@ -326,7 +326,7 @@ export function ProductionCrewCoverage({
           </div>
           <h2 className="mt-2 text-lg font-semibold text-fg">담당 역할별 팀 커버리지</h2>
           <p className="mt-1 max-w-3xl text-xs leading-6 text-fg-2">
-            담당 역할 배정은 실제 기여·권리·보상과 분리하면서, 작업 범위별 책임자와 검수 공백을 빠르게 확인합니다.
+            담당 역할 배정은 실제 기여, 권리, 보상과 분리하면서, 작업 범위별 책임자와 검수 공백을 빠르게 확인해요.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -391,7 +391,7 @@ export function ProductionCrewCoverage({
                 })}
                 {assignments.length === 0 ? (
                   <p className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-xs text-fg-3">
-                    {t("productionHub.role.emptyAssignees", "배정된 인력이 없습니다.")}
+                    {t("productionHub.role.emptyAssignees", "배정된 인력이 없어요.")}
                   </p>
                 ) : null}
               </div>
@@ -498,7 +498,7 @@ function PipelineView({
           <div>
             <h2 className="text-sm font-semibold text-fg">웹툰 표준 공정</h2>
             <p className="mt-1 text-xs leading-6 text-fg-2">
-              선화와 배경은 콘티 뒤에 병렬로 진행하고, 채색부터 다시 하나의 통합 정본으로 합류합니다.
+              선화와 배경은 콘티 뒤에 병렬로 진행하고, 채색부터 다시 하나의 통합 정본으로 합류해요.
             </p>
           </div>
           <Pill tone="accent">직군 간 인수인계 {WEBTOON_PRODUCTION_PIPELINE.length - 1}단계</Pill>
@@ -552,7 +552,7 @@ function PipelineView({
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-semibold text-fg">공정별 작업 목록</h2>
-            <p className="mt-1 text-xs text-fg-2">카드를 선택하면 오른쪽 상세에서 담당·검수·상태를 변경합니다.</p>
+            <p className="mt-1 text-xs text-fg-2">카드를 선택하면 오른쪽 상세에서 담당, 검수, 상태를 변경해요.</p>
           </div>
           <Pill>{tasks.length}작업</Pill>
         </div>
@@ -569,7 +569,7 @@ function PipelineView({
           ))}
           {tasks.length === 0 ? (
             <div className="col-span-full rounded-xl border border-dashed border-line p-8 text-center">
-              <p className="text-sm font-bold text-fg">{t("productionHub.role.emptyProcessTasks", "표시할 공정 작업이 없습니다.")}</p>
+              <p className="text-sm font-bold text-fg">{t("productionHub.role.emptyProcessTasks", "표시할 공정 작업이 없어요.")}</p>
               <p className="mt-1 text-xs text-fg-3">회차 필터를 바꾸거나 직군 작업을 추가해 주세요.</p>
             </div>
           ) : null}
@@ -589,7 +589,7 @@ function EmptyInspector() {
       <Layers3 className="mx-auto size-8 text-fg-3" aria-hidden="true" />
       <p className="mt-3 text-sm font-semibold text-fg">작업을 선택해 주세요</p>
       <p className="mt-1 text-xs leading-5 text-fg-3">
-        담당자, 입력 정본, 선행 작업, 검수자와 다음 단계 조건을 확인할 수 있습니다.
+        담당자, 입력 정본, 선행 작업, 검수자와 다음 단계 조건을 확인할 수 있어요.
       </p>
     </aside>
   );
@@ -688,7 +688,7 @@ export function ProductionRoleWorkspace({
     if (!canEdit || assigning.current || !autoAssignable.length) return;
     const currentPlan = buildProductionRoleDispatch(aggregate, visibleTasks, new Date().toISOString());
     if (!currentPlan.length) {
-      setAssignmentError(bt("현재 배정 가능한 담당자가 없습니다. 역할과 계약 기간을 확인해 주세요.", "No eligible assignee is currently available. Check roles and assignment dates."));
+      setAssignmentError(bt("현재 배정 가능한 담당자가 없어요. 역할과 계약 기간을 확인해 주세요.", "No eligible assignee is currently available. Check roles and assignment dates."));
       return;
     }
     assigning.current = true;
@@ -698,9 +698,9 @@ export function ProductionRoleWorkspace({
       await execute({ type: "upsert-task-batch",
         tasks: currentPlan.map(({ task, assignmentId }) => ({ ...task, assignmentIds: [assignmentId] })),
         expectedTasks: currentPlan.map(({ task }) => task),
-      }, bt(`${currentPlan.length}개 미배정 작업을 역할·업무량에 맞게 배치했습니다.`, `Assigned ${currentPlan.length} tasks by role and workload.`));
+      }, bt(`${currentPlan.length}개 미배정 작업을 역할·업무량에 맞게 배치했어요.`, `Assigned ${currentPlan.length} tasks by role and workload.`));
     } catch (cause) {
-      setAssignmentError(cause instanceof Error ? cause.message : bt("담당 배정을 저장하지 못했습니다. 다시 시도해 주세요.", "Could not save assignments. Try again."));
+      setAssignmentError(cause instanceof Error ? cause.message : bt("담당 배정을 저장하지 못했어요. 다시 시도해 주세요.", "Could not save assignments. Try again."));
     } finally { assigning.current = false; setAssignmentBusy(false); }
   };
 
@@ -720,8 +720,8 @@ export function ProductionRoleWorkspace({
                 직군별 제작 셀과 인수인계를 한 화면에서
               </h1>
               <p className="mt-2 text-sm leading-7 text-fg-2">
-                스토리·콘티·선화·배경·채색·식자·편집 직군이 각자의 작업 queue를 가지면서,
-                승인된 산출물이 다음 직군의 고정 입력으로 이어집니다.
+                스토리, 콘티, 선화, 배경, 채색, 식자, 편집 직군이 각자의 작업 queue를 가지면서,
+                승인된 산출물이 다음 직군의 고정 입력으로 이어져요.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -788,7 +788,7 @@ export function ProductionRoleWorkspace({
                 aria-label="제작 작업 검색"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="작업·담당자·회차 검색"
+                placeholder="작업, 담당자, 회차 검색"
                 className="min-h-10 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-xs text-fg outline-none placeholder:text-fg-3 focus:border-accent"
               />
             </label>
@@ -798,7 +798,7 @@ export function ProductionRoleWorkspace({
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <MetricTile label="활성 작업 셀" value={String(activeCellCount)} detail={`${PRODUCTION_DEPARTMENTS.length}개 직군 중`} icon={Workflow} tone="accent" />
-        <MetricTile label="차단 작업" value={String(blockedCount)} detail="선행·입력·담당 조건" icon={LockKeyhole} tone={blockedCount > 0 ? "danger" : "success"} />
+        <MetricTile label="차단 작업" value={String(blockedCount)} detail="선행, 입력, 담당 조건" icon={LockKeyhole} tone={blockedCount > 0 ? "danger" : "success"} />
         <MetricTile label="검수 대기" value={String(reviewCount)} detail="내부·외부 검수 queue" icon={ClipboardCheck} tone={reviewCount > 0 ? "warning" : "neutral"} />
         <MetricTile label="직군 공백" value={String(board.coverageGapDepartmentKeys.length)} detail="열린 작업이 있는 미충원 셀" icon={Users} tone={board.coverageGapDepartmentKeys.length > 0 ? "danger" : "success"} />
         <MetricTile label="예상 잔여 공수" value={`${board.totalLikelyHours}h`} detail="열린 작업 likely 합계" icon={Clock3} />
@@ -851,7 +851,7 @@ export function ProductionRoleWorkspace({
                       : productionDepartment(departmentFilter).label}
                 </h2>
                 <p className="mt-1 text-xs text-fg-3">
-                  {visibleTasks.length}개 작업 · 카드를 선택해 담당과 단계 게이트를 편집합니다.
+                  {visibleTasks.length}개 작업 · 카드를 선택해 담당과 단계 게이트를 편집해요.
                 </p>
               </div>
               <Pill tone={blockedCount > 0 ? "warning" : "success"}>

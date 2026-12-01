@@ -140,14 +140,14 @@ export function classifyOpenSkpFailure(error: unknown): StudioBg3dSkpConversionE
   if (isOutOfMemoryLike(error)) {
     return new StudioBg3dSkpConversionError(
       "skp-too-large",
-      "메모리가 부족해 .skp 파일을 변환하지 못했습니다.",
+      "메모리가 부족해 .skp 파일을 변환하지 못했어요.",
       { reason: "out-of-memory", cause: error },
     );
   }
   const stage = readOpenSkpStage(error);
   const detail = error instanceof Error && error.message ? `: ${error.message}` : "";
   return new StudioBg3dSkpParseError(
-    `.skp 파일 구조를 해석하지 못했습니다${stage ? ` (${stage} 단계)` : ""}${detail}`,
+    `.skp 파일 구조를 해석하지 못했어요${stage ? ` (${stage} 단계)` : ""}${detail}`,
     { cause: error, ...(stage ? { detail: { stage } } : {}) },
   );
 }
@@ -170,7 +170,7 @@ function readPrimitive(value: unknown): StudioBg3dSkpPrimitive {
       geomName: typeof value.geomName === "string" ? value.geomName : "",
     };
   }
-  throw new StudioBg3dSkpParseError("변환 결과의 형상 구조가 올바르지 않습니다.", { reason: "invalid-geometry" });
+  throw new StudioBg3dSkpParseError("변환 결과의 형상 구조가 올바르지 않아요.", { reason: "invalid-geometry" });
 }
 
 interface SceneTextureFacts {
@@ -210,12 +210,12 @@ class ConversionRun {
   async checkpoint(): Promise<void> {
     const hooks = this.options.hooks;
     if (hooks?.isCancelled?.()) {
-      throw new StudioBg3dSkpConversionError("skp-cancelled", "SKP 변환이 취소되었습니다.", { reason: "aborted" });
+      throw new StudioBg3dSkpConversionError("skp-cancelled", "SKP 변환이 취소됐어요.", { reason: "aborted" });
     }
     if (this.options.timeoutMs !== undefined && this.elapsedMs() > this.options.timeoutMs) {
       throw new StudioBg3dSkpConversionError(
         "skp-timeout",
-        "SKP 변환이 제한 시간을 넘었습니다.",
+        "SKP 변환이 제한 시간을 넘었어요.",
         { reason: "timeout", detail: { timeoutMs: this.options.timeoutMs } },
       );
     }
@@ -245,7 +245,7 @@ async function loadModuleOrFail(loadModule: OpenSkpModuleLoader): Promise<OpenSk
   }
   if (!isOpenSkpModuleLike(module)) {
     throw new StudioBg3dSkpConverterUnavailableError(
-      "openskp 패키지의 변환 API(buildScene/toGLB)를 확인하지 못했습니다.",
+      "openskp 패키지의 변환 API(buildScene/toGLB)를 확인하지 못했어요.",
       { reason: "converter-api-mismatch" },
     );
   }
@@ -298,7 +298,7 @@ function buildSceneOrFail(
     throw classifyOpenSkpFailure(error);
   }
   if (!isRecord(scene) || !isUnknownArray(scene.glbPrimitives)) {
-    throw new StudioBg3dSkpParseError("변환 결과에 형상(glbPrimitives)이 없습니다.", { reason: "invalid-geometry" });
+    throw new StudioBg3dSkpParseError("변환 결과에 형상(glbPrimitives)이 없어요.", { reason: "invalid-geometry" });
   }
   return scene;
 }
@@ -464,7 +464,7 @@ export async function convertStudioBg3dSkpBytes(
     const report = buildStudioBg3dSkpImportReport({ ...reportBase, elapsedMs: run.elapsedMs(), warnings });
     throw new StudioBg3dSkpConversionError(
       "skp-empty-scene",
-      "변환 결과에 삼각형이 없습니다. 배치된 형상이 없거나 모두 숨김 상태일 수 있습니다.",
+      "변환 결과에 삼각형이 없어요. 배치된 형상이 없거나 모두 숨김 상태일 수 있어요.",
       { reason: "no-geometry", report },
     );
   }
@@ -482,13 +482,13 @@ export async function convertStudioBg3dSkpBytes(
   }
   const glb = written instanceof Uint8Array ? written : new Uint8Array(written);
   if (glb.byteLength === 0) {
-    throw new StudioBg3dSkpParseError(".skp 변환 결과가 비어 있습니다.", { reason: "invalid-output" });
+    throw new StudioBg3dSkpParseError(".skp 변환 결과가 비어 있어요.", { reason: "invalid-output" });
   }
   try {
     assertStudioBg3dSkpGlbContainer(glb);
   } catch (error) {
     if (error instanceof StudioBg3dSkpConversionError) {
-      throw new StudioBg3dSkpParseError(".skp 변환 결과가 올바른 GLB가 아닙니다.", {
+      throw new StudioBg3dSkpParseError(".skp 변환 결과가 올바른 GLB가 아니에요.", {
         reason: "invalid-output",
         cause: error,
       });

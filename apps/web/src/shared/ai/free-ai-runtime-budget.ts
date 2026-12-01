@@ -1,3 +1,6 @@
+import { OPENROUTER_FREE_REQUEST_OPTIONS } from "@toonstudio/contracts/studio-openrouter-free";
+
+import { assertFreeAiConnection } from "./free-ai-policy";
 import { UserAiTransportError } from "./user-ai-transport-error";
 
 import type {
@@ -339,6 +342,33 @@ function positiveInteger(value: unknown): number | null {
     : null;
 }
 
+// 검색 도구·대체 모델·첨부 파일 등이 유료 작업을 켤 수 있어 텍스트 채팅에 필요한 값만 보낸다.
+const OPENROUTER_TEXT_FIELDS = new Set([
+  "temperature", "top_p", "stop", "seed", "frequency_penalty", "presence_penalty", "response_format",
+  "max_tokens", "max_completion_tokens", "reasoning_effort", "n", "best_of", "logprobs", "store",
+]);
+
+function openRouterFreeTextBody(body: Record<string, unknown>): Record<string, unknown> {
+  if (body.tools || body.web_search_options || body.modalities || body.audio) {
+    throw new Error("OpenRouter 무료 요청은 검색, 도구, 미디어 출력을 지원하지 않아요.");
+  }
+  if (!Array.isArray(body.messages)) throw new Error("OpenRouter 무료 요청에는 텍스트 메시지가 필요해요.");
+  const messages = body.messages.map((message: unknown) => {
+    if (typeof message === "object" && message !== null && "role" in message && "content" in message) {
+      const { role, content } = message;
+      if (typeof content === "string") return { role, content };
+      if (Array.isArray(content) && content.every((part: unknown) =>
+        typeof part === "object" && part !== null && "type" in part && part.type === "text"
+        && "text" in part && typeof part.text === "string")) {
+        return { role, content: content.map((part: { text: string }) => ({ type: "text", text: part.text })) };
+      }
+    }
+    throw new Error("OpenRouter 무료 요청은 텍스트 메시지만 지원해요.");
+  });
+  const parameters = Object.fromEntries(Object.entries(body).filter(([field]) => OPENROUTER_TEXT_FIELDS.has(field)));
+  return { ...parameters, messages, ...OPENROUTER_FREE_REQUEST_OPTIONS };
+}
+
 function prepareManagedBody(
   connection: UserAiConnection,
   body: unknown,
@@ -347,17 +377,18 @@ function prepareManagedBody(
     typeof FormData !== "undefined"
     && body instanceof FormData
   ) {
-    throw new Error("자동 무료 텍스트 경로에는 파일·이미지 폼 요청을 전송하지 않습니다. 이미지용 클라우드 BYOK 경로를 구성하세요.");
+    throw new Error("자동 무료 텍스트 경로에는 파일·이미지 폼 요청을 전송하지 않아요. 이미지용 클라우드 BYOK 경로를 구성하세요.");
   }
   if (!body || typeof body !== "object" || Array.isArray(body)) {
-    throw new Error("외부 무료 티어 텍스트 요청은 JSON 객체 형식이어야 합니다.");
+    throw new Error("외부 무료 티어 텍스트 요청은 JSON 객체 형식이어야 해요.");
   }
 
-  const request = { ...(body as Record<string, unknown>) };
-  if (request.stream === true) {
-    throw new Error("무료량 보호를 위해 외부 무료 티어의 스트리밍 응답을 사용하지 않습니다.");
+  const fields = body as Record<string, unknown>;
+  if (fields.stream === true) {
+    throw new Error("무료량 보호를 위해 외부 무료 티어의 스트리밍 응답을 사용하지 않아요.");
   }
 
+  const request = connection.costPolicy === "openrouter-free" ? openRouterFreeTextBody(fields) : { ...fields };
   // Never trust a caller-provided model for a managed endpoint.
   request.model = connection.textModel;
   if ("n" in request) request.n = 1;
@@ -384,11 +415,11 @@ function prepareManagedBody(
   try {
     serialized = JSON.stringify(request);
   } catch (error) {
-    throw new Error("무료 AI 요청 본문을 안전하게 직렬화할 수 없습니다.", { cause: error });
+    throw new Error("무료 AI 요청 본문을 안전하게 직렬화할 수 없어요.", { cause: error });
   }
   const bytes = new TextEncoder().encode(serialized).byteLength;
   if (bytes > MANAGED_FREE_MAX_REQUEST_BYTES) {
-    throw new Error("외부 무료 티어 요청이 256KiB 안전 한도를 초과했습니다. 작업을 나누거나 명시적 클라우드 BYOK 경로를 사용하세요.");
+    throw new Error("외부 무료 티어 요청이 256KiB 안전 한도를 초과했어요. 작업을 나누거나 명시적 클라우드 BYOK 경로를 사용하세요.");
   }
 
   // UTF-8 bytes / 2 intentionally over-reserves for many Latin prompts and is
@@ -403,29 +434,31 @@ function prepareManagedBody(
 
 function blockMessage(entry: FreeAiBudgetEntry, now: number): string | null {
   if (entry.blockedReason === "payment-required") {
-    return "제공자가 결제를 요구해 이 연결을 잠갔습니다. 결제 없는 무료 계정인지 확인한 뒤 연결을 삭제하고 다시 등록하세요.";
+    return "제공자가 결제를 요구해 이 연결을 잠갔어요. 결제 없는 무료 계정인지 확인한 뒤 연결을 삭제하고 다시 등록하세요.";
   }
   if (!entry.blockedReason || entry.blockedUntil === null || entry.blockedUntil <= now) {
     return null;
   }
   const reset = new Date(entry.blockedUntil).toLocaleString("ko-KR");
   if (entry.blockedReason === "authentication") {
-    return `인증 오류가 반복되지 않도록 ${reset}까지 무료 AI 연결을 일시 중지했습니다.`;
+    return `인증 오류가 반복되지 않도록 ${reset}까지 무료 AI 연결을 일시 중지했어요.`;
   }
   if (entry.blockedReason === "rate-limit") {
-    return `공급자 무료 한도 또는 속도 제한으로 ${reset}까지 요청을 중지했습니다. 유료 모델로 전환하지 않습니다.`;
+    return `공급자 무료 한도 또는 속도 제한으로 ${reset}까지 요청을 중지했어요. 유료 모델로 전환하지 않아요.`;
   }
-  return `앱의 무료 사용 안전 한도에 도달해 ${reset}까지 요청을 중지했습니다. 유료 모델로 전환하지 않습니다.`;
+  return `앱의 무료 사용 안전 한도에 도달해 ${reset}까지 요청을 중지했어요. 유료 모델로 전환하지 않아요.`;
 }
 
 function assertManagedEndpoint(
+  connection: UserAiConnection,
   path: string,
   method: string,
   body: unknown,
 ): void {
-  if (method === "GET" && path === "/models" && body === undefined) return;
+  const metadata = path === "/models" || (connection.costPolicy === "openrouter-free" && path === "/key");
+  if (method === "GET" && metadata && body === undefined) return;
   if (method === "POST" && path === "/chat/completions" && body !== undefined) return;
-  throw new Error("자동 무료 텍스트 경로는 GET /models와 POST /chat/completions만 허용합니다. 다른 작업은 기능별 클라우드 BYOK 경로를 사용하세요.");
+  throw new Error("자동 무료 텍스트 경로는 GET /models와 POST /chat/completions만 허용해요. 다른 작업은 기능별 클라우드 BYOK 경로를 사용하세요.");
 }
 
 export async function guardFreeAiRuntimeRequest(
@@ -445,11 +478,12 @@ export async function guardFreeAiRuntimeRequest(
     };
   }
   if (capability !== "text") {
-    throw new Error("자동 무료 경로는 텍스트 요청만 허용합니다. 이미지·영상·3D는 기능별 클라우드 BYOK 경로를 사용하세요.");
+    throw new Error("자동 무료 경로는 텍스트 요청만 허용해요. 이미지, 영상, 3D는 기능별 클라우드 BYOK 경로를 사용하세요.");
   }
 
   const normalizedMethod = method.toUpperCase();
-  assertManagedEndpoint(path, normalizedMethod, body);
+  assertManagedEndpoint(connection, path, normalizedMethod, body);
+  if (connection.costPolicy === "openrouter-free") assertFreeAiConnection(connection, capability);
   const prepared = body === undefined
     ? { body, reservedTokens: 0, maxOutputTokens: 0 }
     : prepareManagedBody(connection, body);
@@ -475,7 +509,7 @@ export async function guardFreeAiRuntimeRequest(
       entry.updatedAt = now;
       ledger.entries[scope.key] = entry;
       writeLedger(ledger);
-      throw new FreeAiRuntimeBudgetError(`오늘의 앱 무료 요청 안전 한도에 도달했습니다. ${DAILY_RESET_NOTICE}까지 차단하며 유료 모델로 전환하지 않습니다.`);
+      throw new FreeAiRuntimeBudgetError(`오늘의 앱 무료 요청 안전 한도에 도달했어요. ${DAILY_RESET_NOTICE}까지 차단하며 유료 모델로 전환하지 않아요.`);
     }
     if (
       entry.reservedTokens + prepared.reservedTokens
@@ -486,7 +520,7 @@ export async function guardFreeAiRuntimeRequest(
       entry.updatedAt = now;
       ledger.entries[scope.key] = entry;
       writeLedger(ledger);
-      throw new FreeAiRuntimeBudgetError(`오늘의 앱 무료 토큰 예약 한도에 도달했습니다. ${DAILY_RESET_NOTICE}까지 차단하며 유료 모델로 전환하지 않습니다.`);
+      throw new FreeAiRuntimeBudgetError(`오늘의 앱 무료 토큰 예약 한도에 도달했어요. ${DAILY_RESET_NOTICE}까지 차단하며 유료 모델로 전환하지 않아요.`);
     }
 
     entry.requests += 1;

@@ -20,7 +20,10 @@ import type { StudioVrmFingerName } from "../../vrm/studio-vrm-finger-curl";
 import type { FingerRotationMap } from "../../vrm/studio-vrm-poser-utils";
 
 /** 손가락·사진·추적 확정은 호스트를 먼저 변경하지 않고 V3 명령으로 들어온다. */
-export function useCharacterAuthoringInputs(h: StudioVrmPoserHost, authoring: CharacterAuthoringAuthorityHookResult, enabled: boolean): StudioVrmPoserHost {
+export function useCharacterAuthoringInputs(
+  h: StudioVrmPoserHost, authoring: CharacterAuthoringAuthorityHookResult, enabled: boolean,
+  originalCutFingers?: FingerRotationMap,
+): StudioVrmPoserHost {
   const bt = useBilingual("CharacterAuthoringInputs");
   const latest = useRef({ h, authoring, enabled });
   latest.current = { h, authoring, enabled };
@@ -38,7 +41,7 @@ export function useCharacterAuthoringInputs(h: StudioVrmPoserHost, authoring: Ch
   const context = (tracking = false) => {
     const current = latest.current;
     const host = current.h;
-    if (current.authoring.authority !== authoring.authority || host.vrm !== h.vrm) throw new Error("이전 캐릭터의 입력 결과입니다. 현재 캐릭터에서 다시 시도해 주세요.");
+    if (current.authoring.authority !== authoring.authority || host.vrm !== h.vrm) throw new Error("이전 캐릭터의 입력 결과예요. 현재 캐릭터에서 다시 시도해 주세요.");
     const snapshot = current.authoring.authority.getSnapshot();
     if (!current.enabled || !current.authoring.hydrated || host.status !== "ready" || !(host.vrm instanceof VRM)
       || snapshot.previewDocument || host.isCapturing || host.isSharingPose || host.isThumbnailCapturing
@@ -67,8 +70,8 @@ export function useCharacterAuthoringInputs(h: StudioVrmPoserHost, authoring: Ch
       expectedDocumentId: document.documentId, expectedRevision: document.revision,
       operations: [{ kind: "restore-document", document: validateCharacterDocumentV3(document) }],
     });
-    if (result.status !== "applied" && result.status !== "noop") throw new Error(result.reason ?? "입력을 적용하지 못했습니다.");
-    notice(`${label}을 적용했습니다. 실행 취소로 이전 상태를 복원할 수 있습니다.`);
+    if (result.status !== "applied" && result.status !== "noop") throw new Error(result.reason ?? "입력을 적용하지 못했어요.");
+    notice(`${label}을 적용했어요. 실행 취소로 이전 상태를 복원할 수 있어요.`);
     return true;
   };
   const photo = (payload: StudioVrmPhotoPoseApplyPayload): boolean => {
@@ -82,7 +85,7 @@ export function useCharacterAuthoringInputs(h: StudioVrmPoserHost, authoring: Ch
       });
       return commit(current.owner, withCustomHands(current.document, pose), "사진 포즈");
     } catch (error) {
-      notice(error instanceof Error ? error.message : "사진 포즈를 적용하지 못했습니다.");
+      notice(error instanceof Error ? error.message : "사진 포즈를 적용하지 못했어요.");
       return false;
     }
   };
@@ -106,13 +109,13 @@ export function useCharacterAuthoringInputs(h: StudioVrmPoserHost, authoring: Ch
       if (!changed) return;
       commit(current.owner, withCustomHands(current.document, pose, side), bt("손가락 굽힘", "Finger curl"));
     } catch (error) {
-      notice(error instanceof Error ? error.message : bt("손가락 굽힘을 적용하지 못했습니다.", "Could not apply finger curl."));
+      notice(error instanceof Error ? error.message : bt("손가락 굽힘을 적용하지 못했어요.", "Could not apply finger curl."));
     }
   };
   const capture = (): boolean => {
     try {
       const current = context(true);
-      if (!current.host.webcamActive || !current.host.trackingDataRef?.current) throw new Error("확정할 웹캠 추적 결과가 없습니다.");
+      if (!current.host.webcamActive || !current.host.trackingDataRef?.current) throw new Error("확정할 웹캠 추적 결과가 없어요.");
       const observed = captureCharacterPoseRuntimeV3({ source: current.source, includeFingers: true,
         poseId: `webcam:${current.document.pose.generationId + 1}`, generationId: current.document.pose.generationId + 1 });
       const data: unknown = current.host.trackingDataRef.current;
@@ -131,21 +134,21 @@ export function useCharacterAuthoringInputs(h: StudioVrmPoserHost, authoring: Ch
       if (accepted && typeof current.host.setWebcamActive === "function") current.host.setWebcamActive(false);
       return accepted;
     } catch (error) {
-      notice(error instanceof Error ? error.message : "웹캠 포즈를 확정하지 못했습니다.");
+      notice(error instanceof Error ? error.message : "웹캠 포즈를 확정하지 못했어요.");
       return false;
     }
   };
   // 슬라이더도 같은 원본을 읽어야 undo·redo가 실제 뼈대와 표시값을 함께 복원한다.
   const pose = (authoring.snapshot.previewDocument ?? authoring.snapshot.document).pose;
   const source = h.vrm;
-  const fallback = baseline.current.fingers;
+  const fallback = originalCutFingers ?? baseline.current.fingers;
   const tracking = Boolean(h.webcamActive);
   const projection = useMemo(() => {
     try {
       return { fingers: enabled && !tracking && authoring.hydrated && source instanceof VRM
         ? projectCharacterFingerAuthoringEdits(source, pose, fallback ?? {}) : null, error: null };
     } catch (error) {
-      return { fingers: null, error: error instanceof Error ? error.message : bt("손가락 굽힘을 적용하지 못했습니다.", "Could not apply finger curl.") };
+      return { fingers: null, error: error instanceof Error ? error.message : bt("손가락 굽힘을 적용하지 못했어요.", "Could not apply finger curl.") };
     }
   }, [enabled, tracking, authoring.hydrated, source, pose, fallback, bt]);
   const { fingers } = projection;

@@ -23,7 +23,7 @@ export function StudioVirtualSpaceBootRecoveryCard({
   const resolvedReason = failureReason?.trim()
     ? failureReason.trim()
     : bt(
-        "네트워크 지연 또는 그래픽 초기화 오류로 공간 준비가 중단되었습니다.",
+        "네트워크 지연 또는 그래픽 초기화 오류로 공간 준비가 중단됐어요.",
         "Space initialization stopped due to a network delay or graphics setup error.",
       );
 
@@ -38,7 +38,7 @@ export function StudioVirtualSpaceBootRecoveryCard({
       <div className="studio-vspace-engine-card">
         <p className="font-bold">
           {bt(
-            "공간을 불러오지 못했습니다. 연결 상태를 확인한 뒤 다시 시도해 주세요.",
+            "공간을 불러오지 못했어요. 연결 상태를 확인한 뒤 다시 시도해 주세요.",
             "The studio could not load. Check the connection and retry.",
           )}
         </p>

@@ -333,17 +333,17 @@ export function bindStudioBg3dEditorSelectionViewModel(h: Record<string, any>) {
   const selectedRigBakeDisabledReason = !selectedCustomModel
     ? "포즈로 구울 3D 모델을 먼저 선택해 주세요."
     : !selectedHasEffectiveRigConstraint
-      ? "강도가 0보다 큰 IK 또는 에임 제약을 켜야 포즈로 구울 수 있습니다."
+      ? "강도가 0보다 큰 IK 또는 에임 제약을 켜야 포즈로 구울 수 있어요."
       : failedCloneIds.has(selectedCustomModel.id)
-        ? "모델 리그를 불러오지 못해 포즈로 구울 수 없습니다. 모델 파일 상태를 확인해 주세요."
+        ? "모델 리그를 불러오지 못해 포즈로 구울 수 없어요. 모델 파일 상태를 확인해 주세요."
         : !readyCloneIds.has(selectedCustomModel.id)
-          ? "모델 리그를 준비하는 중입니다. 준비가 끝나면 포즈로 구울 수 있습니다."
+          ? "모델 리그를 준비하는 중이에요. 준비가 끝나면 포즈로 구울 수 있어요."
           : isCapturing
-            ? "3D 장면을 캡처하는 중에는 포즈로 구울 수 없습니다. 캡처가 끝난 뒤 다시 시도해 주세요."
+            ? "3D 장면을 캡처하는 중에는 포즈로 구울 수 없어요. 캡처가 끝난 뒤 다시 시도해 주세요."
             : isRestoringScene
-              ? "3D 장면을 복원하는 중에는 포즈로 구울 수 없습니다. 복원이 끝난 뒤 다시 시도해 주세요."
+              ? "3D 장면을 복원하는 중에는 포즈로 구울 수 없어요. 복원이 끝난 뒤 다시 시도해 주세요."
               : physicsInteractionLocked
-                ? "물리 미리보기 중에는 포즈로 구울 수 없습니다. 현재 자세를 적용하거나 미리보기를 초기화해 주세요."
+                ? "물리 미리보기 중에는 포즈로 구울 수 없어요. 현재 자세를 적용하거나 미리보기를 초기화해 주세요."
                 : null;
   const selectedAimConstraint = selectedAimConstraints.find(
     (constraint) => (
@@ -507,7 +507,7 @@ export function bindStudioBg3dEditorSelectionViewModel(h: Record<string, any>) {
     selectedPlaceableModels.some((model) => !isBgObjectTransformBlocked(model));
   const groundSelectionDisabledReason =
     physicsInteractionLocked
-      ? "물리 미리보기 중에는 장면 변형 도구를 잠급니다."
+      ? "물리 미리보기 중에는 장면 변형 도구를 잠가요."
       : selectedEntities.length === 0
       ? "도형 또는 3D 모델을 먼저 선택하세요."
       : !canGroundSelection
@@ -515,7 +515,7 @@ export function bindStudioBg3dEditorSelectionViewModel(h: Record<string, any>) {
         : undefined;
   const centerGroundSelectionDisabledReason =
     physicsInteractionLocked
-      ? "물리 미리보기 중에는 장면 변형 도구를 잠급니다."
+      ? "물리 미리보기 중에는 장면 변형 도구를 잠가요."
       : selectedEntities.length === 0
         ? "도형 또는 3D 모델을 먼저 선택하세요."
         : selectedEntities.length > 1
@@ -524,10 +524,10 @@ export function bindStudioBg3dEditorSelectionViewModel(h: Record<string, any>) {
             ? "선택한 객체의 잠금을 해제하세요."
             : selectedCustomModel && !readyCloneIds.has(selectedCustomModel.id)
               ? failedCloneIds.has(selectedCustomModel.id)
-                ? "모델 지오메트리를 불러오지 못해 정렬할 수 없습니다."
-                : "모델 지오메트리를 준비하는 중입니다."
+                ? "모델 지오메트리를 불러오지 못해 정렬할 수 없어요."
+                : "모델 지오메트리를 준비하는 중이에요."
               : !selectedEntity || !primitiveObjectsRef.current.has(selectedEntity.id)
-                ? "선택한 객체의 지오메트리를 준비하는 중입니다."
+                ? "선택한 객체의 지오메트리를 준비하는 중이에요."
                 : undefined;
   Object.assign(h, {
     firstSelectedId, selectedPrimitive, selectedCustomModel, selectedEntity,

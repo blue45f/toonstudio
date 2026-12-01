@@ -220,7 +220,7 @@ describe("Studio watermark persistence runtime", () => {
       cause: denied,
       settings: settings("session only"),
     });
-    expect(runtime.getSnapshot().message).toMatch(/새로고침하면 사라집니다/u);
+    expect(runtime.getSnapshot().message).toMatch(/새로고침하면 사라져요/u);
   });
 
   it("resolves readiness as memory-only after acquisition failure and retries only explicitly", async () => {

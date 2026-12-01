@@ -190,7 +190,7 @@ export function useStudioTemplateLayout(options: StudioTemplateBackgroundControl
         dialogueScript: script,
       });
       if (!assembled?.composable) {
-        setError("컷 템플릿을 배치하지 못했습니다. 대사 길이를 줄이거나 레이아웃을 바꿔 보세요.");
+        setError("컷 템플릿을 배치하지 못했어요. 대사 길이를 줄이거나 레이아웃을 바꿔 보세요.");
         return;
       }
       setMenu(null);
@@ -208,7 +208,7 @@ export function useStudioTemplateLayout(options: StudioTemplateBackgroundControl
     } catch (error) {
       console.error("Failed to load the Studio panel assembly engine:", error);
       if (canApplyDeferredComipoAction(deferredAction)) {
-        setError("컷 템플릿 엔진을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
+        setError("컷 템플릿 엔진을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
       }
     } finally {
       comipoActionBusyRef.current = false;

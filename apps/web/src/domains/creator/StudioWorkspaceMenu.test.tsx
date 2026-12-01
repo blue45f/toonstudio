@@ -196,7 +196,7 @@ describe("StudioWorkspaceMenu guarded switching and compact navigation", () => {
     expect(html).toContain("취소");
     expect(html).toContain("저장하지 않고 전환");
     expect(html).toContain("사본 저장 후 전환");
-    expect(html).toContain("Esc를 누르면 전환을 취소합니다.");
+    expect(html).toContain("Esc를 누르면 전환을 취소해요.");
   });
 
   it("uses current/recent hierarchy, collapsible catalogs, and local search for larger catalogs", () => {

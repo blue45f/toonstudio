@@ -68,7 +68,7 @@ export function StudioBubbleAnchorPanel({
             type="button"
             onClick={onDetach}
             aria-label="꼬리 자동 부착 해제"
-            title="부착을 해제하고 수동으로 꼬리를 조절합니다."
+            title="부착을 해제하고 수동으로 꼬리를 조절해요."
             className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-line px-2.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:px-3"
           >
             <Unlink2 className="size-3.5 shrink-0" aria-hidden />
@@ -81,7 +81,7 @@ export function StudioBubbleAnchorPanel({
         <StudioToggleChip
           active={pickActive}
           onClick={onTogglePick}
-          title="켜고 캔버스에서 요소를 클릭하면 그 요소에 꼬리가 자동으로 부착됩니다. 빈 곳을 클릭하면 그 좌표에 고정됩니다."
+          title="켜고 캔버스에서 요소를 클릭하면 그 요소에 꼬리가 자동으로 부착돼요. 빈 곳을 클릭하면 그 좌표에 고정돼요."
         >
           <Crosshair className="size-3.5 shrink-0" aria-hidden />
           {pickActive ? "대상을 클릭하세요…" : attached ? "다시 지정" : "대상 지정"}
@@ -93,14 +93,14 @@ export function StudioBubbleAnchorPanel({
           <p className="flex items-start gap-2 text-xs leading-relaxed text-fg-2" role="status" aria-live="polite" aria-atomic="true">
             <Link2 size={14} className="mt-0.5 shrink-0 text-good" aria-hidden />
             <span>
-              <strong className="font-semibold text-fg">{anchorTargetLabel}</strong>에 부착됨 — 대상이 움직이면
-              꼬리가 따라갑니다.
+              <strong className="font-semibold text-fg">{anchorTargetLabel}</strong>에 붙어 있어요. 대상이 움직이면
+              꼬리가 따라가요.
             </span>
           </p>
         ) : (
           <p className="flex items-start gap-2 text-xs leading-relaxed text-warn" role="status" aria-live="polite" aria-atomic="true">
             <TriangleAlert size={14} className="mt-0.5 shrink-0" aria-hidden />
-            <span>{t("studio.brushCanvasStatus.lettering.anchorTargetMissing", "부착 대상을 찾을 수 없어요(삭제됨). 부착이 자동으로 해제됩니다.")}</span>
+            <span>{t("studio.brushCanvasStatus.lettering.anchorTargetMissing", "부착 대상을 찾을 수 없어요(삭제됨). 부착이 자동으로 해제돼요.")}</span>
           </p>
         )
       ) : anchorPoint ? (
@@ -108,14 +108,14 @@ export function StudioBubbleAnchorPanel({
           <MapPin size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden />
           <span>
             고정 좌표
-            <span className="tabular-nums">({Math.round(anchorPoint.x)}, {Math.round(anchorPoint.y)})</span>에 부착됨 —
-            말풍선을 옮기면 꼬리 각도가 따라갑니다.
+            <span className="tabular-nums">({Math.round(anchorPoint.x)}, {Math.round(anchorPoint.y)})</span>에 고정돼 있어요.
+            말풍선을 옮기면 꼬리 각도가 따라가요.
           </span>
         </p>
       ) : pickActive ? (
         <p className="flex items-start gap-2 text-xs leading-relaxed text-fg-3" role="status" aria-live="polite" aria-atomic="true">
           <MousePointerClick size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden />
-          <span>캔버스에서 요소를 클릭해 부착 대상으로 지정하세요. 빈 캔버스를 클릭하면 그 좌표에 고정됩니다.</span>
+          <span>캔버스에서 요소를 클릭해 부착 대상으로 지정하세요. 빈 캔버스를 클릭하면 그 좌표에 고정돼요.</span>
         </p>
       ) : (
         <p className="flex items-start gap-2 text-xs leading-relaxed text-fg-3" role="status" aria-atomic="true">

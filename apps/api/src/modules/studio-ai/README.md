@@ -83,6 +83,7 @@ server에만 두고 `VITE_` 변수를 사용하지 않는다.
   이 모듈 밖의 후속 작업이다.
 - 이미지·임베딩 어댑터(`studio-ai-cloudflare-media.ts`)는 결과에 공식 단가 기준
   Neurons 근사를 함께 돌려준다 (원장 근사 기록용).
+- 이미지 생성은 `POST /studio-ai/images`로 표면에 연결됐다. 아래 "키 없는 무료 이미지 생성" 절을 본다.
 - 실패 전환은 chat과 같은 규칙을 `runStudioAiCapability`가 강제한다: 추론 수락 전 확정
   거절(402·429·Cloudflare 403/5035 등)에서만 다음 후보로 넘어가고, 전환 시 출처를
   결과의 `failover`에 남긴다. 네트워크 오류·5xx·형식이 깨진 성공은 재전송하지 않는다.
@@ -119,6 +120,43 @@ Workers Free 플랜, 남은 할당량이나 다른 서비스·개인 BYOK 연결
 override, 무료 플랜·계정 전체 잔여량을 읽기로 먼저 확인한다. 로그는 모델 ID·상태 코드만
 확인하고 토큰·프롬프트·응답을 노출하지 않는다. 무료 상태가 확인되지 않으면 실제 추론,
 모델 교체, 환경변수 변경과 배포를 실행하지 않는다. 안전한 기본값에는 교체나 재색인이 필요 없다.
+
+## 키 없는 무료 이미지 생성 `POST /studio-ai/images`
+
+개인 이미지 키가 없는 로그인 사용자가 무료 풀의 이미지 능력(Cloudflare FLUX.1-schnell)으로 1024×1024 JPEG 한 장을
+만든다. 웹은 개인 이미지 키가 있으면 그 키만 쓰고, 없을 때만 이 경로를 쓴다(배경 생성·에셋 생성·장면 이미지).
+한국어 등 라틴 문자가 아닌 설명은 웹이 먼저 자동 무료 텍스트 AI(`translation` 작업)로 영어 프롬프트로 바꾸고,
+바꾸지 못하면 원문을 보낸다.
+
+- 코드: `studio-ai-image.service.ts`(흐름), `studio-ai-image-budget.ts`·`.repository.ts`(일일 장수), `studio-ai-image.dto.ts`.
+- 요청: `{ promptVersion: 1, prompt(1~2,000자), seed?, references? }` + `Idempotency-Key`. 스텝 수(4)는 서버가 정한다.
+- 보호: 텍스트 경로와 같은 admission(분당 20건·사용자당 동시 1건·멱등 영수증, 요청 지문에 멱등 키 포함)을 쓴다.
+  원장 확인 뒤 보내기 직전에 같은 token/fence로 lease를 갱신하고(더 새 fence면 보내지 않음), 제공자에 닿기 전에
+  끊긴 요청은 영수증을 풀고 장수에 남기지 않는다.
+- 일일 한도: 사용량 원장의 `task = 'image'` 행을 lease를 잡은 뒤 센다. 사용자 `STUDIO_AI_IMAGE_USER_DAILY_LIMIT`(기본 10),
+  서비스 전체 `STUDIO_AI_IMAGE_GLOBAL_DAILY_LIMIT`(기본 150, 무료 할당 10,000 Neurons/일 중 약 8,700). 추론 전 거절
+  (`provider_rate_limited`·`content_filtered`)은 세지 않고, 처리 여부를 모르는 실패는 센다. 원장이 `image` 작업을 받을 수
+  없는 스키마(마이그레이션 0135 전)이거나 장수를 읽지 못하면 열지 않는다(fail-closed).
+- 실패: 무료 할당 소진·요청 제한 429 → `429 FREE_AI_IMAGE_POOL_EXHAUSTED`, 사용자 한도 → `429 FREE_AI_IMAGE_DAILY_LIMIT`,
+  준비 안 됨·인증 오류 → `503 FREE_AI_IMAGE_UNAVAILABLE`, 설명 거절(4xx) → `422 FREE_AI_IMAGE_REJECTED`. 네트워크·5xx·
+  이미지 없는 성공은 다시 보내지 않고(`502`) 영수증을 `ambiguous`로 남긴다.
+- 저장: 프롬프트·이미지는 서버에 남기지 않는다. 원장에는 작업·제공자·모델·상태·시각만 남긴다.
+- 상태: `GET /studio-ai/status`의 `images`(준비 여부·모델·크기·사용자 일일 장수·약관 배지, 참조 생성 `references`).
+
+### 캐릭터 참조 생성 (FLUX.2 klein 4B)
+
+요청에 `references`(1~4장, `{ contentType: "image/png" | "image/jpeg", base64 }`)가 있으면 같은 경로가
+`@cf/black-forest-labs/flux-2-klein-4b`로 멀티파트(`prompt`·`input_image_0..3`·`width`·`height`·`seed`) 요청을 보낸다
+(공식: <https://developers.cloudflare.com/changelog/post/2026-01-15-flux-2-klein-4b-workers-ai/>). 웹은 무료 모드 장면
+이미지에서 참조 팩(캐릭터 정체성 참조를 먼저)이나 앞 장면 이미지를 504px JPEG로 줄여 보내고, 프롬프트 앞에 `image N`의
+역할 범례를 붙인다.
+
+- 검사: 참조는 admission 전에 형식·바이트 서명·치수를 확인한다(각 변 512 이하, 한 장 768KB 이하). 어기면
+  `422 FREE_AI_IMAGE_REFERENCE_INVALID`이고 장수·영수증을 쓰지 않는다. 요청 지문에는 참조 바이트의 SHA-256이 들어간다.
+- 비용: 출력 512² 타일당 26.05 + 입력 타일당 5.37 Neurons(2026-10-30 가격표)라 1024² 한 장이 schnell의 약 두 배다.
+  서비스 전체 예산(`STUDIO_AI_IMAGE_GLOBAL_DAILY_LIMIT`)에서는 참조 모델 행을 두 단위로 세고, 사용자 한도는 한 장씩 센다.
+- 응답 형식은 문서화돼 있지 않아 바이트 서명(PNG·JPEG·WebP)으로 `contentType`을 정한다. 모르는 형식은 깨진 성공(502)이다.
+- 모델 변경: `STUDIO_AI_FREE_CLOUDFLARE_REFERENCE_IMAGE_MODEL`(allowlist 밖이면 참조 생성만 닫힌다, 503).
 
 ## 무료 티어 데이터 약관 배지
 

@@ -434,7 +434,8 @@ export function StudioVroidShaperProPanel({
       h.handleAvatarForgeChange({
         ...forgeState,
         presetId: nextPresetId,
-        proportions: resolved.proportions,
+        // 등신대는 관절 비율만 바꾼다 — 다른 두신 프리셋처럼 체형 둘레는 그대로 둔다.
+        proportions: { ...resolved.proportions, bodyShape: forgeState.proportions.bodyShape },
       });
     }
     if (typeof h.invalidateViewport === "function") h.invalidateViewport();
@@ -554,7 +555,7 @@ export function StudioVroidShaperProPanel({
             <span className="min-w-0">
               <span className="block truncate text-xs font-bold text-fg">VRoid · Shaper Pro 아틀리에</span>
               <span className="block truncate text-[0.66rem] text-fg-3">
-                헤어·얼굴 36종·등신대·의상·표정 18종·포즈IK 1클릭 전환
+                헤어·얼굴 36종, 등신대, 의상, 표정 18종·포즈IK 1클릭 전환
               </span>
             </span>
           </span>

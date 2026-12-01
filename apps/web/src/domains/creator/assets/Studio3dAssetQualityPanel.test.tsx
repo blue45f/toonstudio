@@ -143,7 +143,7 @@ describe("Studio3dAssetQualityPanel", () => {
     const before = getStudio3dAssetQualitySnapshot();
     view.rerender(<Studio3dAssetQualityPanel {...props} deviceLostMessage="device lost" />);
     expect(getStudio3dAssetQualitySnapshot()).toBe(before);
-    expect(screen.getByRole("alert").textContent).toContain("선택한 메모리 모드는 유지");
+    expect(screen.getByRole("alert").textContent).toContain("고른 메모리 모드는 그대로 두고");
     expect(buttonDisabled("고품질 · 현재 실행만")).toBe(true);
     view.rerender(<Studio3dAssetQualityPanel {...props} deviceLostMessage={null} />);
     expect(getStudio3dAssetQualitySnapshot()).toBe(before);
@@ -199,7 +199,7 @@ describe("Studio3dAssetQualityPanel", () => {
       render(<Studio3dAssetQualityPanel {...props} active />);
       expect(getStudio3dAssetQualitySnapshot()).toBe(before);
       expect(changed).not.toHaveBeenCalled();
-      expect(screen.getByRole("status").textContent).toContain("3D 편집기를 닫아도 선택은 유지");
+      expect(screen.getByRole("status").textContent).toContain("3D 편집기를 닫아도 이 선택은 유지");
     } finally { unsubscribe(); }
   });
 

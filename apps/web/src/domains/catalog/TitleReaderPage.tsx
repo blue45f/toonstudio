@@ -6,8 +6,15 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
 
+import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
+import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
+import {
+  findReaderDiaryReturn, readReaderDiaryIntent, rememberReaderDiaryIntent,
+  READER_DIARY_FOCUS_ID, READER_DIARY_HREF, setReaderDiaryReturnPending,
+} from "@/domains/engagement/public/reader-diary-intent";
+import { useApp } from "@/shared/lib/store";
 import type { Title } from "@/shared/lib/types";
 
 import { resolveTitleEpisodes, resolveTotalEpisodes } from "./title-episodes";
@@ -84,15 +91,22 @@ function ReaderShell({
   total,
   platformLink,
   publishedEpisodes,
+  diaryEpisode,
 }: {
   title: Title;
   episode: number;
   total: number | undefined;
   platformLink: { name: string; href: string } | null;
   publishedEpisodes: readonly number[];
+  diaryEpisode: number | null;
 }) {
   useBilingualI18nRevision();
   const navigate = useNavigate();
+  const location = useLocation();
+  const navigation = useNavigationType();
+  const actorId = useAuthActorId();
+  const appOwner = useApp((state) => state.userId);
+  const ownerId = actorId === appOwner ? actorId : null;
   const trustSeal = useTitleTrustSeal(title.slug, title.title);
   // 실험 기능: 읽는 동안 화면 꺼짐 방지 — 지원 환경에서, 설정이 켜져 있을 때만 붙잡는다.
   const labSettings = useNextgenLabSettings();
@@ -111,6 +125,25 @@ function ReaderShell({
   const [episodeDrawerOpen, setEpisodeDrawerOpen] = useState(false);
 
   const detailPath = `/title/${encodeURIComponent(title.slug)}`;
+  const readerHref = `${detailPath}/read/${episode}${location.search}${location.hash}`;
+  const [returnIntent] = useState(() => {
+    const intent = navigation === "POP" ? findReaderDiaryReturn(location.key, ownerId)
+      : readReaderDiaryIntent(location.state, ownerId);
+    return intent?.readerHref === readerHref && intent.titleId === title.id ? intent : null;
+  });
+  const restoreDiary = returnIntent?.ownerId === ownerId ? returnIntent : null;
+
+  const openDiary = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!ownerId || getAuthUserId() !== ownerId || useApp.getState().userId !== ownerId
+      || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const intent = rememberReaderDiaryIntent({
+      ownerId, titleId: title.id, slug: title.slug, confirmedEpisode: diaryEpisode, readerHref,
+    }, location.key, restoreDiary ?? undefined);
+    if (!intent) return;
+    event.preventDefault();
+    navigate(READER_DIARY_HREF, { state: { readerDiaryIntent: intent.token } });
+  };
+
   const previousEpisode = publishedEpisodes.filter((number) => number < episode).at(-1);
   const nextEpisode = publishedEpisodes.find((number) => number > episode);
   const hasPrev = previousEpisode != null;
@@ -157,10 +190,15 @@ function ReaderShell({
     if (shouldRestore && target?.isConnected) target.focus({ preventScroll: true });
   }, [chromeVisible, settingsOpen, episodeDrawerOpen]);
 
-  // 원고가 없는 안내에서는 메뉴를 타이머로 숨기지 않는다.
+  // 복귀 시 브라우저가 이미 다른 조작부에 준 초점은 유지한다.
   useEffect(() => {
-    rootRef.current?.focus({ preventScroll: true });
-  }, []);
+    if (restoreDiary) setReaderDiaryReturnPending(restoreDiary, false);
+    const active = document.activeElement;
+    if (active && active !== document.body && active !== document.documentElement && active.id !== "main-content") return;
+    const target = restoreDiary ? rootRef.current?.querySelector<HTMLElement>(`#${READER_DIARY_FOCUS_ID}`) : rootRef.current;
+    if (restoreDiary && navigation !== "POP") target?.scrollIntoView?.({ block: "center", behavior: "instant" });
+    target?.focus({ preventScroll: true });
+  }, [restoreDiary, navigation]);
 
   // 이 화면은 외부 감상 안내이며 원고 컷 계약이 없다. 안내문 스크롤이나
   // 종료를 독서 진도로 저장하지 않고, 기존 읽기 기록도 덮어쓰지 않는다.
@@ -360,7 +398,7 @@ function ReaderShell({
           onToggleFocusCalm={toggleFocusCalm}
         />
 
-        <TitleReaderReaBridgeCard title={title} episode={episode} />
+        <TitleReaderReaBridgeCard title={title} episode={episode} reopen={Boolean(restoreDiary)} onOpenDiary={openDiary} />
         <TitleReaderImmersiveCreationBar />
 
       </div>
@@ -505,7 +543,7 @@ export function TitleReaderPage() {
   const titleApiUrl = slug ? `/api/titles/${encodeURIComponent(slug)}` : null;
   const resource = useApiResource<ReaderTitleResponse>(
     titleApiUrl,
-    catalogStatusText("catalog.status.titleReader.loadFailed", "작품 정보를 불러오지 못했습니다."),
+    catalogStatusText("catalog.status.titleReader.loadFailed", "작품 정보를 불러오지 못했어요."),
   );
   const { data, loading, error, notFound, reload } = useLocalCatalogFallback(titleApiUrl, resource);
   const title = data?.title;
@@ -514,6 +552,8 @@ export function TitleReaderPage() {
   const episodeValid = Number.isInteger(episodeNumber) && episodeNumber >= 1;
   const episodes = resolveTitleEpisodes(data);
   const currentEpisode = episodes?.find((item) => item.number === episodeNumber);
+  const diaryMatches = episodes?.filter((item) => item.number === episodeNumber);
+  const diaryEpisode = diaryMatches?.length === 1 && diaryMatches[0]?.status !== "scheduled" ? episodeNumber : null;
   useDocumentTitle(
     title && episodeValid
       ? currentEpisode ? `${title.title} ${episodeNumber}화` : `${title.title} · ${bi("공식 감상 안내", "Official reading guide")}`
@@ -538,7 +578,7 @@ export function TitleReaderPage() {
       <ReaderMessageShell detailPath={requestedDetailPath}>
         <ErrorState
           className="[&>button]:[min-block-size:3rem]!"
-          title={bi("작품을 불러오지 못했습니다", "Couldn't load this title")}
+          title={bi("작품을 불러오지 못했어요", "Couldn't load this title")}
           message={error}
           onRetry={reload}
         />
@@ -611,6 +651,7 @@ export function TitleReaderPage() {
       total={total}
       platformLink={platformLink}
       publishedEpisodes={publishedEpisodes}
+      diaryEpisode={diaryEpisode}
     />
   );
 }

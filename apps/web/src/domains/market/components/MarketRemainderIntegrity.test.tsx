@@ -68,13 +68,13 @@ describe("recovered marketplace integrity", () => {
       </MemoryRouter>,
     );
     const modal = screen.getByRole("dialog");
-    expect(modal.textContent).toContain("이 에셋의 실제 메시가 아닙니다");
+    expect(modal.textContent).toContain("이 소재의 실제 메시가 아니에요");
     expect(modal.textContent).toContain("메시 통계 미제공");
     expect(modal.textContent).not.toContain("45,000");
     expect(modal.textContent).not.toContain("28,000");
     expect(modal.textContent).not.toContain("GLB");
     expect(modal.textContent).not.toContain("NoAI 조건 공개");
-    expect(within(modal).getByRole("link", { name: "Studio에서 실제 에셋 확인" }).getAttribute("href"))
+    expect(within(modal).getByRole("link", { name: "Studio에서 실제 소재 확인" }).getAttribute("href"))
       .toBe(`/studio?installMarketResource=${id}&assetMarket=community`);
     fireEvent.click(within(modal).getByRole("button", { name: "웹툰 은선" }));
     expect(within(modal).getByRole("button", { name: "웹툰 은선" }).getAttribute("aria-pressed")).toBe("true");
@@ -96,7 +96,7 @@ describe("recovered marketplace integrity", () => {
     fireEvent.click(screen.getByRole("button", { name: "3D 렌더 모드 예시 보기" }));
     const modal = screen.getByRole("dialog");
     expect(modal.textContent).not.toContain("GLB");
-    expect(within(modal).getByRole("link", { name: "Studio에서 실제 에셋 확인" }).getAttribute("href"))
+    expect(within(modal).getByRole("link", { name: "Studio에서 실제 소재 확인" }).getAttribute("href"))
       .toBe(`/studio?installMarketResource=${source!.id}&assetMarket=community`);
   });
 });

@@ -39,9 +39,9 @@ export type StudioBg3dInsertBackgroundModeResult =
     };
 
 const FAILURE_REASONS: Readonly<Record<StudioBg3dInsertBackgroundModeErrorCode, string>> = Object.freeze({
-  "invalid-transparent": "3D 삽입 투명 배경 설정이 올바르지 않습니다.",
-  "invalid-background-mode": "3D 삽입 배경 모드가 올바르지 않습니다.",
-  "invalid-clear-color": "3D 삽입 배경 색상이 올바르지 않습니다.",
+  "invalid-transparent": "3D 삽입 투명 배경 설정이 올바르지 않아요.",
+  "invalid-background-mode": "3D 삽입 배경 모드가 올바르지 않아요.",
+  "invalid-clear-color": "3D 삽입 배경 색상이 올바르지 않아요.",
 });
 
 function failure(

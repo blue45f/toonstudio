@@ -46,7 +46,7 @@ test("recruitment filters, detail and creator link", async ({ page }) => {
   await page.getByLabel("작업 분야", { exact: true }).selectOption("background");
   await expect(page).toHaveURL(/role=background/u);
   await page.getByRole("link", { name: "선화 보조 작업자를 구합니다" }).click();
-  await expect(page.getByRole("heading", { name: "협업 조건 한눈에" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "협업 조건 요약" })).toBeVisible();
   await expect(page.getByRole("link", { name: "테스트 작가", exact: true })).toHaveAttribute("href", "/u/artist");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
@@ -81,7 +81,7 @@ test("storage failure stays an error rather than a fake empty list", async ({ pa
   // 저장소 오류(503)는 서버 본문을 그대로 노출하지 않고 플랫폼 표준 안내(api-error.ts)로 바뀌어 보인다.
   const alert = page.getByRole("alert");
   await expect(alert.getByRole("heading", { name: "공고 목록을 지금 불러올 수 없어요" })).toBeVisible();
-  await expect(alert).toContainText("일부 온라인 기능을 일시적으로 사용할 수 없습니다. 입력한 내용은 그대로 유지됩니다.");
+  await expect(alert).toContainText("일부 온라인 기능을 일시적으로 사용할 수 없어요. 입력한 내용은 그대로 유지돼요.");
   await expect(page.getByRole("button", { name: "다시 불러오기", exact: true })).toBeVisible();
   await expect(page.getByText("조건에 맞는 공고가 아직 없어요.")).toHaveCount(0);
 });

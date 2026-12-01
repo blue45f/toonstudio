@@ -198,7 +198,7 @@ export class StudioVrmTexturePaintArtifactError extends Error {
     options?: ErrorOptions,
   ) {
     // ABORTED는 이름 기반 처리라 리졸버 키가 없고, 기존 취소 문구를 message로 유지한다.
-    super(code === "ABORTED" ? "VRM 표면 페인팅 PNG 작업이 취소되었습니다." : detail, options);
+    super(code === "ABORTED" ? "VRM 표면 페인팅 PNG 작업이 취소됐어요." : detail, options);
     this.name = code === "ABORTED" ? "AbortError" : "StudioVrmTexturePaintArtifactError";
   }
 }

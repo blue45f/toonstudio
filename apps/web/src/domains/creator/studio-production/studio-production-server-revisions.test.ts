@@ -86,6 +86,6 @@ describe("studio production server revisions", () => {
     mocks.get.mockResolvedValueOnce({ revision: 4, isOwner: true }).mockResolvedValueOnce([
       { revision: 0, restoredFromRevision: null, createdAt: "invalid" },
     ]);
-    await expect(loadStudioServerRevisions("work:x")).rejects.toThrow("서버 원고 버전을 불러오지 못했습니다.");
+    await expect(loadStudioServerRevisions("work:x")).rejects.toThrow("서버 원고 버전을 불러오지 못했어요.");
   });
 });

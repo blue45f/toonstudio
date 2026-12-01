@@ -100,7 +100,7 @@ export function StudioWorkAssetsPage({
     return title ?? bt(`작품 ${identity}`, `Work ${identity}`);
   }, [bt, remixSourceWorkId, workId]);
 
-  useDocumentTitle(bt(`${workLabel} 에셋`, `${workLabel} assets`));
+  useDocumentTitle(bt(`${workLabel} 소재`, `${workLabel} assets`));
 
   const localAssets = useMemo(
     () => (libraryState.status === "ready" ? libraryState.assets : EMPTY_LOCAL_ASSETS),
@@ -141,14 +141,14 @@ export function StudioWorkAssetsPage({
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0 max-w-2xl">
             <p className="text-[0.65rem] font-black uppercase tracking-[0.16em] text-accent">
-              {bt("작품 에셋", "Work assets")}
+              {bt("작품 소재", "Work assets")}
             </p>
             <h1 className="mt-1 truncate text-2xl font-black tracking-tight sm:text-3xl" title={workLabel}>
               {workLabel}
             </h1>
             <p className="mt-2 text-sm leading-6 text-fg-2">
               {bt(
-                "이 작품에서 사용할 에셋을 골라 편집기에서 원고에 삽입합니다. 타일을 열면 이 작품의 편집기로 이동합니다.",
+                "이 작품에서 쓸 소재를 골라 편집기에서 원고에 넣어요. 타일을 열면 이 작품의 편집기로 이동해요.",
                 "Pick assets to use in this work and insert them into the manuscript from the editor. Opening a tile takes you to this work's editor.",
               )}
             </p>
@@ -158,7 +158,7 @@ export function StudioWorkAssetsPage({
               {bt("이어서 그리기", "Continue drawing")}
             </Link>
             <Link href="/studio/assets" className={SECONDARY_ACTION_CLASS}>
-              {bt("에셋 허브에서 가져오기", "Get from asset hub")}
+              {bt("소재 허브에서 가져오기", "Get from asset hub")}
             </Link>
             <Link href="/showcase" data-studio-route-exit="site" className={SECONDARY_ACTION_CLASS}>
               {bt("창작 게시판으로", "To creator board")}
@@ -167,7 +167,7 @@ export function StudioWorkAssetsPage({
         </header>
 
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <div className="flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-line bg-card p-1" role="group" aria-label={bt("에셋 분류", "Asset categories")}>
+          <div className="flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-line bg-card p-1" role="group" aria-label={bt("소재 분류", "Asset categories")}>
             {ASSET_CATEGORIES.map((candidate) => {
               const active = candidate === category;
               return (
@@ -192,12 +192,12 @@ export function StudioWorkAssetsPage({
           </div>
           <label className="relative min-w-52 flex-1 sm:max-w-xs">
             <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" />
-            <span className="sr-only">{bt("에셋 검색", "Search assets")}</span>
+            <span className="sr-only">{bt("소재 검색", "Search assets")}</span>
             <input
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={bt("에셋 이름·키워드 검색", "Search by name or keyword")}
+              placeholder={bt("소재 이름이나 키워드로 찾기", "Search by name or keyword")}
               className="min-h-11 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-sm text-fg placeholder:text-fg-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
             />
           </label>
@@ -206,7 +206,7 @@ export function StudioWorkAssetsPage({
         {libraryState.status === "loading" ? (
           <div className="mt-6" aria-busy="true">
             <p role="status" className="text-sm text-fg-2">
-              {bt("에셋을 불러오는 중…", "Loading assets…")}
+              {bt("소재를 불러오는 중…", "Loading assets…")}
             </p>
             <ul aria-hidden="true" className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
               {Array.from({ length: 8 }, (_, index) => (
@@ -225,11 +225,11 @@ export function StudioWorkAssetsPage({
         {libraryState.status === "error" ? (
           <section className="mt-6 rounded-3xl border border-line bg-card p-6 text-center sm:p-10" aria-labelledby="studio-work-assets-error-title">
             <h2 id="studio-work-assets-error-title" className="text-lg font-black text-fg">
-              {bt("내 에셋을 불러오지 못했습니다", "Could not load your assets")}
+              {bt("내 소재를 불러오지 못했어요", "Could not load your assets")}
             </h2>
             <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-fg-2">
               {bt(
-                "기기 저장소에서 에셋 라이브러리를 읽지 못했습니다. 저장된 에셋이 지워진 것은 아니니 다시 시도해 주세요.",
+                "기기 저장소에서 소재 서재를 읽지 못했어요. 저장된 소재가 지워진 것은 아니니 다시 시도해 주세요.",
                 "The asset library could not be read from device storage. Your saved assets are not deleted — please try again.",
               )}
             </p>
@@ -245,7 +245,7 @@ export function StudioWorkAssetsPage({
         ) : null}
 
         {libraryState.status === "ready" && visibleItems.length > 0 ? (
-          <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4" aria-label={bt("에셋 목록", "Asset list")}>
+          <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4" aria-label={bt("소재 목록", "Asset list")}>
             {visibleItems.map((item) => {
               const preview = previewById.get(item.id);
               return (
@@ -288,24 +288,24 @@ export function StudioWorkAssetsPage({
           <section className="mt-6 rounded-3xl border border-line bg-card p-6 text-center sm:p-10" aria-labelledby="studio-work-assets-empty-title">
             <h2 id="studio-work-assets-empty-title" className="text-lg font-black text-fg">
               {mineEmpty
-                ? bt("아직 저장한 에셋이 없습니다", "No saved assets yet")
-                : bt("조건에 맞는 에셋이 없습니다", "No assets match")}
+                ? bt("아직 저장한 소재가 없어요", "No saved assets yet")
+                : bt("조건에 맞는 소재가 없어요", "No assets match")}
             </h2>
             <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-fg-2">
               {mineEmpty
                 ? bt(
-                    "편집기에서 이미지를 저장하거나 에셋 허브에서 소재를 가져오면 이 작품에서 바로 사용할 수 있습니다.",
+                    "편집기에서 이미지를 저장하거나 소재 허브에서 소재를 가져오면 이 작품에서 바로 쓸 수 있어요.",
                     "Save an image from the editor or bring materials from the asset hub to use them in this work right away.",
                   )
                 : bt(
-                    "검색어나 분류를 바꾸면 다른 에셋을 볼 수 있습니다.",
+                    "검색어나 분류를 바꾸면 다른 소재를 볼 수 있어요.",
                     "Change the search term or category to see other assets.",
                   )}
             </p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
               {mineEmpty ? (
                 <Link href="/studio/assets" className={PRIMARY_ACTION_CLASS}>
-                  {bt("에셋 허브 열기", "Open asset hub")}
+                  {bt("소재 허브 열기", "Open asset hub")}
                 </Link>
               ) : (
                 <button

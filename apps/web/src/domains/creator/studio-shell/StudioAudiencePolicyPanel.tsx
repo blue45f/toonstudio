@@ -55,11 +55,11 @@ const ADVISORY_COPY: Readonly<Record<StudioContentAdvisory, readonly [string, st
 };
 
 const ISSUE_COPY: Readonly<Record<string, readonly [string, string]>> = {
-  "official-restriction-rating-must-be-19": ["공식 제한 매체는 성인 등급으로 관리해야 합니다.", "Officially restricted media must use the adult rating."],
-  "adult-access-gate-required": ["성인 접근 게이트가 필요합니다.", "An adult access gate is required."],
-  "age-and-identity-verification-required": ["연령·본인 확인 절차가 필요합니다.", "Age and identity verification is required."],
+  "official-restriction-rating-must-be-19": ["공식 제한 매체는 성인 등급으로 관리해야 해요.", "Officially restricted media must use the adult rating."],
+  "adult-access-gate-required": ["성인 접근 게이트가 필요해요.", "An adult access gate is required."],
+  "age-and-identity-verification-required": ["연령·본인 확인 절차가 필요해요.", "Age and identity verification is required."],
   "classification-review-required": ["공개 전에 매체 분류를 확인하세요.", "Review the media classification before publishing."],
-  "content-advisory-recommended": ["등급 사유를 독자가 알 수 있도록 주의 항목을 권장합니다.", "Add content advisories so readers understand the rating."],
+  "content-advisory-recommended": ["등급 사유를 독자가 알 수 있도록 주의 항목을 권장해요.", "Add content advisories so readers understand the rating."],
 };
 
 export function StudioAudiencePolicyPanel({ projectId }: { readonly projectId: string }) {
@@ -109,7 +109,7 @@ export function StudioAudiencePolicyPanel({ projectId }: { readonly projectId: s
           </h2>
           <p className="mt-2 text-sm leading-6 text-fg-2">
             {bt(
-              "전체 서비스에 일괄 연령 인증을 강제하지 않고 작품별 등급을 기본으로 둡니다. 성인 제한 또는 공식 제한 매체로 분류되는 작품만 접근·확인 절차를 강화합니다.",
+              "전체 서비스에 일괄 연령 인증을 강제하지 않고 작품별 등급을 기본으로 둬요. 성인 제한 또는 공식 제한 매체로 분류되는 작품만 접근·확인 절차를 강화해요.",
               "Use project-level ratings instead of forcing age verification across the whole service. Strengthen access and verification only for adult or officially restricted media.",
             )}
           </p>
@@ -160,11 +160,11 @@ export function StudioAudiencePolicyPanel({ projectId }: { readonly projectId: s
       <div className="mt-5 grid gap-3 lg:grid-cols-2">
         <label className="flex min-h-14 items-start gap-3 rounded-2xl border border-line bg-panel p-4 text-sm leading-6 text-fg-2">
           <input className="mt-1.5" type="checkbox" checked={policy.adultAccessGateEnabled} onChange={(event) => patch({ adultAccessGateEnabled: event.target.checked })} />
-          <span><b className="block text-fg">{bt("성인 접근 게이트", "Adult access gate")}</b>{bt("성인 제한 작품 진입 전에 등급 안내와 접근 확인을 거칩니다.", "Show rating and access confirmation before entering adult-restricted work.")}</span>
+          <span><b className="block text-fg">{bt("성인 접근 게이트", "Adult access gate")}</b>{bt("성인 제한 작품 진입 전에 등급 안내와 접근 확인을 거쳐요.", "Show rating and access confirmation before entering adult-restricted work.")}</span>
         </label>
         <label className="flex min-h-14 items-start gap-3 rounded-2xl border border-line bg-panel p-4 text-sm leading-6 text-fg-2">
           <input className="mt-1.5" type="checkbox" checked={policy.identityVerificationRequired} onChange={(event) => patch({ identityVerificationRequired: event.target.checked })} />
-          <span><b className="block text-fg">{bt("연령·본인 확인 필요", "Age & identity verification")}</b>{bt("법적 또는 운영 정책상 본인 확인이 필요한 경우에만 활성화합니다.", "Enable only when legal or service policy requires verified identity.")}</span>
+          <span><b className="block text-fg">{bt("연령·본인 확인 필요", "Age & identity verification")}</b>{bt("법적 또는 운영 정책상 본인 확인이 필요한 경우에만 활성화해요.", "Enable only when legal or service policy requires verified identity.")}</span>
         </label>
       </div>
 
@@ -182,7 +182,7 @@ export function StudioAudiencePolicyPanel({ projectId }: { readonly projectId: s
         </ul>
       ) : null}
       <p className="mt-4 text-[0.68rem] leading-5 text-fg-3">
-        {bt("이 화면은 운영 준비용 메타데이터입니다. 실제 법적 지정·심의 여부와 본인확인 수단은 출시 국가의 법률·심의 결과 및 인증 공급자 설정을 기준으로 확정해야 합니다.", "This is operational metadata. Legal classification and identity-verification methods must be finalized against the launch jurisdiction and verification provider.")}
+        {bt("이 화면은 운영 준비용 메타데이터예요. 실제 법적 지정·심의 여부와 본인확인 수단은 출시 국가의 법률·심의 결과 및 인증 공급자 설정을 기준으로 확정해야 해요.", "This is operational metadata. Legal classification and identity-verification methods must be finalized against the launch jurisdiction and verification provider.")}
       </p>
     </section>
   );

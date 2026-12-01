@@ -16,7 +16,7 @@ export function assertStudioFrozenSixPassResult(result: StudioBackground3DInsert
   if (!cut?.source.linkedVrm || evidence?.sourceHash !== cut.sourceHash || !evidence || !result.bg3dScene.output.sixPassLt
     || result.linkedCharacterCapture || result.magicFilterMask || result.sharedStageMutation?.kind === "unlink"
     || result.materialization?.kind === "detached-editable-composite")
-    throw new Error("고정 원본과 일치하는 6패스 캡처가 필요합니다. 컷 카메라에서 배우를 확인한 뒤 다시 렌더하세요.");
+    throw new Error("고정 원본과 일치하는 6패스 캡처가 필요해요. 컷 카메라에서 배우를 확인한 뒤 다시 렌더하세요.");
   const expected = createStudioShared3dSceneSession(cut.source.linkedVrm.characters.map(({ vrmScene, ...actor }) => ({ ...actor, scene: vrmScene })));
   assertStudioSixPassActorCoverage(expected.characters, evidence.actors, result.width * result.height);
 }
@@ -36,12 +36,12 @@ export async function sealStudioSixPassVrmSource(input: {
   const signal = result.cutWorkSignal ?? new AbortController().signal;
   const check = () => {
     signal.throwIfAborted();
-    if (!input.current()) throw new Error("원고나 편집 권한이 바뀌어 고정 컷 저장을 중단했습니다.");
+    if (!input.current()) throw new Error("원고나 편집 권한이 바뀌어 고정 컷 저장을 중단했어요.");
   };
   check();
   const { getStudioBg3dSixPassRemoteCapabilities } = await import("./studio-bg3d-six-pass-bundle-api");
   const capability = await getStudioBg3dSixPassRemoteCapabilities(workId, 2);
-  if (!capability.enabled || capability.readerCapability !== "bg3d-sixpass-bundle.v2") throw new Error("현재 작품 서버는 고정 VRM 6패스 원본 저장을 지원하지 않습니다.");
+  if (!capability.enabled || capability.readerCapability !== "bg3d-sixpass-bundle.v2") throw new Error("현재 작품 서버는 고정 VRM 6패스 원본 저장을 지원하지 않아요.");
   check();
   if (input.previous) {
     const previous = input.previous;
@@ -49,7 +49,7 @@ export async function sealStudioSixPassVrmSource(input: {
     const receipt = await readTeamVrmCutReceipt({ workId, pageId, anchorId }, signal);
     check();
     if (typeof previous !== "string" && (receipt.sceneSha256 !== previous.sceneSha256 || receipt.manifest.sha256 !== previous.compositeSha256))
-      throw new Error("이전 6패스 원본의 작품 영수증이 바뀌었습니다.");
+      throw new Error("이전 6패스 원본의 작품 영수증이 바뀌었어요.");
     if (studioSixPassCastMatches(receipt.scene, result.bg3dScene))
       return { anchorId, sceneSha256: receipt.sceneSha256, compositeSha256: receipt.manifest.sha256 };
   }
@@ -57,7 +57,7 @@ export async function sealStudioSixPassVrmSource(input: {
   const { sixPassLt: _sixPass, ...output } = result.bg3dScene.output;
   const scene = normalizeStudioBg3dSceneDocument({ ...result.bg3dScene, output });
   const serialized = serializeStudioBg3dSceneDocument(scene);
-  if (!serialized || !studioSixPassCastMatches(scene, result.bg3dScene)) throw new Error("고정한 배우의 원본 문서를 저장할 수 없습니다.");
+  if (!serialized || !studioSixPassCastMatches(scene, result.bg3dScene)) throw new Error("고정한 배우의 원본 문서를 저장할 수 없어요.");
   const composite = await readBoundedStudioWorkAssetLocalImage(result.compositePngDataUrl, signal);
   const placement = createCanvasImageElement({ id: "", src: result.compositePngDataUrl, canvasWidth: result.width, canvasHeight: result.height,
     sourceWidth: result.width, sourceHeight: result.height });
@@ -70,7 +70,7 @@ export async function sealStudioSixPassVrmSource(input: {
   const receipt = await readTeamVrmCutReceipt({ workId, pageId, anchorId }, signal);
   check();
   if (receipt.manifest.sha256 !== manifest.sha256 || !studioSixPassCastMatches(receipt.scene, scene))
-    throw new Error("팀 컷의 봉인 영수증과 6패스에 렌더한 배우가 다릅니다.");
+    throw new Error("팀 컷의 봉인 영수증과 6패스에 렌더한 배우가 달라요.");
   return { anchorId, sceneSha256: receipt.sceneSha256, compositeSha256: receipt.manifest.sha256 };
 }
 
@@ -88,6 +88,6 @@ export async function studioFrozenSixPassRevisionKey(result: StudioBackground3DI
     content.push([layer.role, await digest(layer.pngDataUrl)]);
   }
   const scene = serializeStudioBg3dSceneDocument(result.bg3dScene);
-  if (!scene) throw new Error("6패스의 고정 장면을 직렬화할 수 없습니다.");
+  if (!scene) throw new Error("6패스의 고정 장면을 직렬화할 수 없어요.");
   return `cut6-${(await digest(JSON.stringify([scope.workId, scope.pageId, scope.targetId ?? null, scope.parent ?? null, result.width, result.height, await digest(scene), content]))).slice(0, 40)}`;
 }

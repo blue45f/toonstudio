@@ -18,7 +18,7 @@ export async function createStudioBg3dGltfLoader(options: CreateStudioBg3dGltfLo
       ? import("./studio-bg3d-three-webgpu-entry").then(({ MToonNodeMaterial }) => MToonNodeMaterial)
       : import("../mesh-materials/studio-mtoon-webgl-runtime").then(({ StudioMToonMaterial }) => StudioMToonMaterial),
   ]);
-  if (options.manager !== undefined && !(options.manager instanceof LoadingManager)) throw new Error("3D 로더의 LoadingManager가 올바르지 않습니다.");
+  if (options.manager !== undefined && !(options.manager instanceof LoadingManager)) throw new Error("3D 로더의 LoadingManager가 올바르지 않아요.");
   const loader = new Loader(options.manager);
   loader.register((parser) => new MToonMaterialLoaderPlugin(parser, { materialType }));
   return loader;

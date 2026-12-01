@@ -45,9 +45,9 @@ export function buildTaskOutputCommand({ aggregate, task, actorId, draft, source
   readonly draft: TaskOutputFormDraft; readonly source: TaskOutputCapturePages | null; readonly initialSource: TaskOutputCapturePages | null;
   readonly ids: TaskOutputFormIds; readonly at: number;
 }): SubmitProductionTaskOutputCommand {
-  if (!productionTaskAcceptsOutput(task)) throw new Error("이 상태의 작업에는 새 원고를 제출할 수 없습니다. 허용되는 변경 요청으로 작업 상태를 전환하거나 후속 작업을 만드세요.");
+  if (!productionTaskAcceptsOutput(task)) throw new Error("이 상태의 작업에는 새 원고를 제출할 수 없어요. 허용되는 변경 요청으로 작업 상태를 전환하거나 후속 작업을 만드세요.");
   if (!taskOutputActorAssignments(aggregate, task, actorId, at).some((assignment) => assignment.id === draft.assignmentId)) throw new Error("현재 계정에 연결된 유효한 제출 역할을 선택하세요.");
-  if (!source || source.choice.subject.workId !== aggregate.workId || !draft.documentRole || !draft.selectionMode || !draft.inputMode) throw new Error("문서 역할·저장 원고·사용 범위·고정 입력을 모두 선택하세요.");
+  if (!source || source.choice.subject.workId !== aggregate.workId || !draft.documentRole || !draft.selectionMode || !draft.inputMode) throw new Error("문서 역할, 저장 원고, 사용 범위, 고정 입력을 모두 선택하세요.");
   let selection: ProductionTaskOutputSelection;
   if (draft.selectionMode === "document") selection = { mode: "document" };
   else if (draft.selectionMode === "pages") {
@@ -65,7 +65,7 @@ export function buildTaskOutputCommand({ aggregate, task, actorId, draft, source
   }
   const inputs: SubmitProductionTaskOutputCommand["inputs"] = draft.inputMode === "initial-capture"
     ? (() => {
-      if (!initialSource || initialSource.choice.subject.workId !== aggregate.workId || task.inputRevisionRefs.length || task.outputDeliverableIds.length || task.dependencyTaskIds.length) throw new Error("입력·산출물·선행 작업이 없는 첫 작업의 입력 원고를 별도로 선택하세요.");
+      if (!initialSource || initialSource.choice.subject.workId !== aggregate.workId || task.inputRevisionRefs.length || task.outputDeliverableIds.length || task.dependencyTaskIds.length) throw new Error("입력, 산출물, 선행 작업이 없는 첫 작업의 입력 원고를 별도로 선택하세요.");
       return { mode: "initial-capture" as const, source: { subject: initialSource.choice.subject } };
     })() : { mode: draft.inputMode };
   if ((inputs.mode === "current" && !task.inputRevisionRefs.length)

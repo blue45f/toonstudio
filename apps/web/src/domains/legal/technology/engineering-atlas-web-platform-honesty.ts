@@ -24,7 +24,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_HONESTY: readonly EngineeringAtlasEn
         "This review found eight groups in that state. One, the engine Worker session and the SharedArrayBuffer and Atomics pointer ring buffer. Two, the low-latency pointer-merge adapter. Three, the OPFS shard storage Worker and tile v2 backend. Four, the Memory64 coordinator and large-document runtime. Five, the wide-gamut (display-p3) canvas capability module. Six, the per-feature GPU budget ladder. Seven, the WebCodecs no-automatic-switch planner. Eight, word-unit balloon wrapping with Intl.Segmenter. All have code and unit tests, but no product caller was found.",
       ),
       t(
-        "확인 방법은 단순합니다. 모듈 이름과 대표 함수를 저장소에서 검색해 테스트·하네스·스크립트를 빼고 남는 호출처가 있는지 봅니다. 반대편 사례도 구분합니다. 코드는 연결됐지만 운영 설정이 없는 기능이 있습니다. 예컨대 WebTransport 는 환경에서 옵션으로 이어지는 코드가 없고 서버 쪽 조건도 남아 있어 열 수 없는 상태입니다. 한계: 검색은 정적이라 동적 import 나 문자열을 조합한 호출은 놓칠 수 있어, 미연결 판정은 담당자의 확인을 거쳐야 합니다.",
+        "확인 방법은 단순합니다. 모듈 이름과 대표 함수를 저장소에서 검색해 테스트, 하네스, 스크립트를 빼고 남는 호출처가 있는지 봅니다. 반대편 사례도 구분합니다. 코드는 연결됐지만 운영 설정이 없는 기능이 있습니다. 예컨대 WebTransport는 환경에서 옵션으로 이어지는 코드가 없고 서버 쪽 조건도 남아 있어 열 수 없는 상태입니다. 한계: 검색은 정적이라 동적 import나 문자열을 조합한 호출은 놓칠 수 있어, 미연결 판정은 담당자의 확인을 거쳐야 합니다.",
         "The method is simple: search the repository for the module name and its main function and see whether any caller remains once tests, harnesses and scripts are excluded. The opposite case is told apart too: code that is wired but lacks production configuration. WebTransport, for instance, has no code that turns the environment into the option and still has server-side conditions, so it cannot be opened. Limit: the search is static, so dynamic imports or calls built from strings can be missed, and an unwired verdict needs the owner's confirmation.",
       ),
       t(
@@ -33,10 +33,10 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_HONESTY: readonly EngineeringAtlasEn
       ),
     ],
     keyPoints: [
-      t("테스트 통과는 제품이 호출한다는 뜻이 아니다", "Passing tests does not mean the product calls it"),
-      t("호출처를 검색해 미연결 묶음 8가지를 가렸다", "A caller search sorted out eight unwired groups"),
-      t("미연결은 연결 대기로, 실사용과 구분해 말한다", "Say awaiting wiring, apart from what is in use"),
-      t("정적 검색이라 동적 호출은 놓칠 수 있다", "A static search can miss dynamic calls"),
+      t("테스트 통과는 제품이 호출한다는 뜻이 아닙니다", "Passing tests does not mean the product calls it"),
+      t("호출처를 검색해 미연결 묶음 8가지를 가렸습니다", "A caller search sorted out eight unwired groups"),
+      t("미연결은 연결 대기로, 실사용과 구분해 말합니다", "Say awaiting wiring, apart from what is in use"),
+      t("정적 검색이라 동적 호출은 놓칠 수 있습니다", "A static search can miss dynamic calls"),
     ],
     diagram: {
       id: "implemented-not-wired-modules-diagram",
@@ -74,7 +74,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_HONESTY: readonly EngineeringAtlasEn
       {
         feature: t("엔진 워커 · 펜 입력 링 버퍼 (연결 대기)", "Engine Worker and pen-input ring (awaiting wiring)"),
         role: t(
-          "createStudioEngineWorkerSession 의 호출처가 테스트와 장애 주입 하네스뿐이고, 설계 문서도 연결을 다음 단계로 적고 있습니다.",
+          "createStudioEngineWorkerSession의 호출처가 테스트와 장애 주입 하네스뿐이고, 설계 문서도 연결을 다음 단계로 적고 있습니다.",
           "createStudioEngineWorkerSession is called only by tests and a fault-injection harness, and the design document lists wiring it as a next step.",
         ),
         paths: [
@@ -97,9 +97,9 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_HONESTY: readonly EngineeringAtlasEn
         ],
       },
       {
-        feature: t("입력·색·예산·내보내기·줄바꿈 (연결 대기)", "Input, color, budgets, export and wrapping (awaiting wiring)"),
+        feature: t("입력, 색, 예산, 내보내기, 줄바꿈 (연결 대기)", "Input, color, budgets, export and wrapping (awaiting wiring)"),
         role: t(
-          "저지연 병합 어댑터, display-p3 능력 모듈, GPU 예산 사다리, WebCodecs 계획기, 어절 말풍선 줄바꿈은 자기 테스트 외 호출처가 없습니다. 실제 입력은 collectStudioStrokePointerBatch, 실제 2D 컨텍스트는 sRGB 입니다.",
+          "저지연 병합 어댑터, display-p3 능력 모듈, GPU 예산 사다리, WebCodecs 계획기, 어절 말풍선 줄바꿈은 자기 테스트 외 호출처가 없습니다. 실제 입력은 collectStudioStrokePointerBatch, 실제 2D 컨텍스트는 sRGB입니다.",
           "The low-latency merge adapter, the display-p3 capability module, the GPU budget ladder, the WebCodecs planner and word-unit balloon wrapping have no callers beyond their tests. Real input goes through collectStudioStrokePointerBatch and real 2D contexts are sRGB.",
         ),
         paths: [
@@ -130,18 +130,18 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_HONESTY: readonly EngineeringAtlasEn
         language: "bash",
         ...sampleSource(
           [
-            ["", "모듈의 대표 함수가 테스트·하네스·기술 자료 밖에서 불리는지 찾는다", "find whether the module's main function is called outside tests, harnesses and tech docs"],
+            ["", "모듈의 대표 함수가 테스트, 하네스, 기술 자료 밖에서 불리는지 찾습니다", "find whether the module's main function is called outside tests, harnesses and tech docs"],
             ["rg -n \"createStudioEngineWorkerSession\" apps packages \\"],
             ["  --glob '*.ts' --glob '*.tsx' \\"],
             ["  --glob '!*.test.*' --glob '!**/domains/legal/technology/**'"],
             [""],
-            ["", "정의가 있는 파일 한 줄만 나오면 호출처가 없다 → 연결 대기로 분류한다", "if only the defining file shows up, there is no caller: classify as awaiting wiring"],
-            ["", "동적 import 나 문자열 조합 호출은 놓칠 수 있으니 담당자 확인을 거친다", "dynamic imports or calls built from strings can be missed, so ask the owner"],
+            ["", "정의가 있는 파일 한 줄만 나오면 호출처가 없다 → 연결 대기로 분류합니다", "if only the defining file shows up, there is no caller: classify as awaiting wiring"],
+            ["", "동적 import나 문자열 조합 호출은 놓칠 수 있으니 담당자 확인을 거칩니다", "dynamic imports or calls built from strings can be missed, so ask the owner"],
           ],
           "#",
         ),
         explain: t(
-          "이 카드의 판정에 실제로 쓴 방식입니다. 같은 검색을 발표 직전에 다시 돌려 목록이 바뀌지 않았는지 확인하세요.",
+          "이 카드의 판정에 실제로 쓴 방식입니다. 같은 검색을 발표 직전에 다시 돌려 목록이 바뀌지 않았는지 확인하십시오.",
           "This is the method actually used for the verdicts here. Run the same search again right before presenting to see that the list has not changed.",
         ),
       },
@@ -164,7 +164,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_HONESTY: readonly EngineeringAtlasEn
           ["}"],
         ]),
         explain: t(
-          "기술 도감의 status 값이 뜻하는 바를 코드로 줄인 것입니다. 구현은 있으나 제품에 연결되지 않은 모듈에 live 를 쓰지 않는다는 규칙이 두 번째 줄에 들어 있습니다.",
+          "기술 도감의 status 값이 뜻하는 바를 코드로 줄인 것입니다. 구현은 있으나 제품에 연결되지 않은 모듈에 live를 쓰지 않는다는 규칙이 두 번째 줄에 들어 있습니다.",
           "The meaning of the atlas status values reduced to code. The rule that a module implemented but not wired never gets live sits on the second check.",
         ),
         verify: "types",
@@ -202,21 +202,21 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_HONESTY: readonly EngineeringAtlasEn
       ),
       questions: [
         {
-          question: t("그럼 쓸모없는 코드인가요?", "So is it useless code?"),
+          question: t("그럼 쓸모없는 코드입니까?", "So is it useless code?"),
           answer: t(
             "아닙니다. 설계 문서가 다음 단계로 연결을 예고한 것도 있습니다. 다만 지금 사용자가 체감하는 기능은 아니라는 뜻입니다.",
             "No. Some are announced for wiring in the design document's next step. It only means they are not features users feel today.",
           ),
         },
         {
-          question: t("어떻게 확인했나요?", "How did you check?"),
+          question: t("어떻게 확인했습니까?", "How did you check?"),
           answer: t(
-            "모듈 이름과 대표 함수를 저장소에서 검색해 테스트·하네스·스크립트를 뺀 호출처를 봤습니다. 동적 호출은 놓칠 수 있어 담당자 확인이 필요합니다.",
+            "모듈 이름과 대표 함수를 저장소에서 검색해 테스트, 하네스, 스크립트를 뺀 호출처를 봤습니다. 동적 호출은 놓칠 수 있어 담당자 확인이 필요합니다.",
             "We searched the repository for module names and main functions and looked at callers outside tests, harnesses and scripts. Dynamic calls can be missed, so the owners must confirm.",
           ),
         },
         {
-          question: t("발표에서는 뭐라고 말하나요?", "What do you say in the talk?"),
+          question: t("발표에서는 뭐라고 말합니까?", "What do you say in the talk?"),
           answer: t(
             "설계·검증 완료, 연결 대기라고 말하고, 실제로 쓰는 경로(CRC32 워커, SQLite 워커, 모션 웹툰 WebCodecs 등)와 구분합니다.",
             "Designed and verified, awaiting wiring, kept apart from paths in real use such as the CRC32 Worker, the SQLite Worker and motion-webtoon WebCodecs.",
@@ -224,7 +224,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_HONESTY: readonly EngineeringAtlasEn
         },
       ],
       pitfall: t(
-        "이 목록은 정적 검색 결과입니다. 동적 import 나 문자열 조합 호출은 놓칠 수 있고, 이 카드는 각 모듈을 실행해 보지 않았습니다. 코드는 계속 바뀌므로 발표 직전에 같은 검색을 다시 돌리세요.",
+        "이 목록은 정적 검색 결과입니다. 동적 import나 문자열 조합 호출은 놓칠 수 있고, 이 카드는 각 모듈을 실행해 보지 않았습니다. 코드는 계속 바뀌므로 발표 직전에 같은 검색을 다시 돌리십시오.",
         "This list is the result of a static search. Dynamic imports or calls built from strings can be missed, and no module was run for this card. Code keeps changing, so rerun the same search right before presenting.",
       ),
     },
@@ -260,27 +260,27 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_HONESTY: readonly EngineeringAtlasEn
     ),
     background: [
       t(
-        "코드 주석에 따르면 한국어권 웹툰 트래픽의 대부분은 카카오톡·네이버·인스타그램 같은 앱이 띄운 내장 브라우저(인앱 WebView)로 들어옵니다. 이 환경은 일반 브라우저와 다릅니다. window.open 이 항상 null 이라 새 창을 여는 기능은 조용히 죽고, 주소창과 뒤로 가기가 없어 막다른 화면에서는 앱을 끄는 것 말고 길이 없으며, OPFS·SharedArrayBuffer 같은 저장소·격리 기능은 앱마다 달라 없을 수도 있습니다.",
+        "코드 주석에 따르면 한국어권 웹툰 트래픽의 대부분은 카카오톡, 네이버, 인스타그램 같은 앱이 띄운 내장 브라우저(인앱 WebView)로 들어옵니다. 이 환경은 일반 브라우저와 다릅니다. window.open이 항상 null 이라 새 창을 여는 기능은 조용히 죽고, 주소창과 뒤로 가기가 없어 막다른 화면에서는 앱을 끄는 것 말고 길이 없으며, OPFS·SharedArrayBuffer 같은 저장소·격리 기능은 앱마다 달라 없을 수도 있습니다.",
         "According to a code comment, most Korean-language webtoon traffic arrives in the embedded browsers (in-app WebViews) that apps such as KakaoTalk, Naver and Instagram open. These differ from normal browsers. window.open always returns null so features that open a new window quietly die, there is no address bar or back button so a dead end leaves no way out but quitting the app, and storage and isolation features such as OPFS and SharedArrayBuffer differ per app and may be missing.",
       ),
       t(
-        "그래서 이 모듈은 판별만 합니다. UA 에서 앱 서명(kakaotalk, instagram 등)을 찾고, 서명이 없는 임베디드 WebView 는 Android 의 '; wv)' 표지나 iOS 에서 Safari 계열인데 Version/ 이 없는 경우로 가려냅니다. 확신이 없으면 일반 브라우저로 둡니다. 잘못 인앱으로 몰면 멀쩡한 Safari 사용자에게서 팝업 기능을 빼앗기 때문입니다. 판정 결과는 popupCapable=false 와 탈출 방법으로 돌려줍니다.",
+        "그래서 이 모듈은 판별만 합니다. UA에서 앱 서명(kakaotalk, instagram 등)을 찾고, 서명이 없는 임베디드 WebView는 Android의 '; wv)' 표지나 iOS에서 Safari 계열인데 Version/ 이 없는 경우로 가려냅니다. 확신이 없으면 일반 브라우저로 둡니다. 잘못 인앱으로 몰면 멀쩡한 Safari 사용자에게서 팝업 기능을 빼앗기 때문입니다. 판정 결과는 popupCapable=false와 탈출 방법으로 돌려줍니다.",
         "So this module only identifies. It looks in the UA for an app signature (kakaotalk, instagram and so on), and spots an unsigned embedded WebView by the Android '; wv)' marker or, on iOS, a Safari-family UA without Version/. When unsure it assumes a normal browser, because wrongly treating a plain Safari user as in-app would take popup features away from them. The verdict is returned as popupCapable=false plus an escape method.",
       ),
       t(
-        "탈출 방법은 플랫폼마다 다릅니다. Android 에서 카카오톡은 전용 주소(kakaotalk://web/openExternal?url=...)로, 그 밖의 WebView 는 intent:// 주소로 기본 브라우저를 열어 줍니다. iOS 는 앱 안에서 링크로 나갈 방법이 없어 Safari로 열기를 누르라는 안내 문구만 줍니다. 어떤 기능을 접을지는 각 화면이 정하고, 판별 시점에 접기 때문에 사용자가 죽은 버튼을 누르지 않습니다.",
+        "탈출 방법은 플랫폼마다 다릅니다. Android에서 카카오톡은 전용 주소(kakaotalk://web/openExternal?url=...)로, 그 밖의 WebView는 intent:// 주소로 기본 브라우저를 열어 줍니다. iOS는 앱 안에서 링크로 나갈 방법이 없어 Safari로 열기를 누르라는 안내 문구만 줍니다. 어떤 기능을 접을지는 각 화면이 정하고, 판별 시점에 접기 때문에 사용자가 죽은 버튼을 누르지 않습니다.",
         "The escape differs per platform. On Android, KakaoTalk gets a dedicated address (kakaotalk://web/openExternal?url=...) and other WebViews an intent:// address that opens the default browser. On iOS no link can leave the app, so only a hint to tap Open in Safari is shown. Each screen decides what to fold, and because folding happens at identification time, users never press a dead button.",
       ),
       t(
-        "한계: 인앱 판별은 본질적으로 User-Agent 문자열에 기대므로 앱이 UA 를 바꾸면 틀릴 수 있습니다. 하드웨어 등급 판정이 UA 를 읽지 않는 것과 다른 예외 영역입니다. 모바일 앱 셸(apps/mobile)은 원격 웹을 그대로 싣는 얇은 Capacitor 셸이라, 앞서 본 플랫폼 기능이 그 WebView 안에서 어떻게 동작하는지는 코드로 확인되지 않았습니다.",
+        "한계: 인앱 판별은 본질적으로 User-Agent 문자열에 기대므로 앱이 UA를 바꾸면 틀릴 수 있습니다. 하드웨어 등급 판정이 UA를 읽지 않는 것과 다른 예외 영역입니다. 모바일 앱 셸(apps/mobile)은 원격 웹을 그대로 싣는 얇은 Capacitor 셸이라, 앞서 본 플랫폼 기능이 그 WebView 안에서 어떻게 동작하는지는 코드로 확인되지 않았습니다.",
         "Limits: in-app detection rests on the User-Agent string by nature, so it can be wrong if an app changes its UA. This is the exception to the hardware-tier check, which never reads the UA. The mobile app shell (apps/mobile) is a thin Capacitor shell loading the remote web app as is, so how the platform features above behave inside that WebView was not confirmed from code.",
       ),
     ],
     keyPoints: [
-      t("인앱 브라우저는 새 창이 안 열려 판별이 먼저다", "In-app browsers cannot open windows, so identify first"),
-      t("확신이 없으면 일반 브라우저로 둔다", "When unsure, assume a normal browser"),
-      t("Android 는 탈출 링크, iOS 는 안내 문구", "Android gets an escape link; iOS gets a hint"),
-      t("기능은 판별 시점에 접어 죽은 버튼을 없앤다", "Fold features up front so no button is dead"),
+      t("인앱 브라우저는 새 창이 안 열려 판별이 먼저입니다", "In-app browsers cannot open windows, so identify first"),
+      t("확신이 없으면 일반 브라우저로 둡니다", "When unsure, assume a normal browser"),
+      t("Android는 탈출 링크, iOS는 안내 문구", "Android gets an escape link; iOS gets a hint"),
+      t("기능은 판별 시점에 접어 죽은 버튼을 없앱니다", "Fold features up front so no button is dead"),
     ],
     diagram: {
       id: "inapp-webview-degrade-diagram",
@@ -291,7 +291,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_HONESTY: readonly EngineeringAtlasEn
         "Only an app signature or WebView marker means in-app; anything doubtful stays a normal browser.",
       ),
       alt: t(
-        "User-Agent 를 읽어 앱 서명이 있으면 인앱으로 판정하고, 없으면 임베디드 WebView 표지를 확인합니다. 표지도 없으면 일반 브라우저로 둡니다. 인앱으로 판정되면 탈출 방법을 안내하고 새 창을 여는 기능을 접습니다.",
+        "User-Agent를 읽어 앱 서명이 있으면 인앱으로 판정하고, 없으면 임베디드 WebView 표지를 확인합니다. 표지도 없으면 일반 브라우저로 둡니다. 인앱으로 판정되면 탈출 방법을 안내하고 새 창을 여는 기능을 접습니다.",
         "The User-Agent is read; an app signature means in-app, otherwise an embedded WebView marker is checked, and if that is absent too it stays a normal browser. An in-app verdict shows how to escape and folds the features that open new windows.",
       ),
       nodes: [
@@ -388,12 +388,12 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_HONESTY: readonly EngineeringAtlasEn
           ["  const ua = userAgent.toLowerCase();"],
           ["  const hit = SIGNATURES.find(([token]) => ua.includes(token));"],
           ["  const androidWebView = /;\\s*wv[;)]/u.test(ua);"],
-          ["  if (!hit && !androidWebView) return { inApp: false as const };", "확신이 없으면 일반 브라우저로 둔다", "when unsure, treat it as a normal browser"],
+          ["  if (!hit && !androidWebView) return { inApp: false as const };", "확신이 없으면 일반 브라우저로 둡니다", "when unsure, treat it as a normal browser"],
           ['  const escapeHref = ua.includes("android")'],
           ['    ? hit?.[0] === "kakaotalk"'],
           ["      ? `kakaotalk://web/openExternal?url=${encodeURIComponent(href)}`"],
           ["      : `intent://${href.replace(/^https?:\\/\\//u, \"\")}#Intent;scheme=https;action=android.intent.action.VIEW;end;`"],
-          ["    : null;", "iOS 는 링크가 없어 안내 문구만 준다", "iOS has no link, so only a hint is shown"],
+          ["    : null;", "iOS는 링크가 없어 안내 문구만 줍니다", "iOS has no link, so only a hint is shown"],
           ["  return { inApp: true as const, name: hit?.[1] ?? null, escapeHref, popupCapable: false };"],
           ["}"],
         ]),
@@ -410,19 +410,19 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_HONESTY: readonly EngineeringAtlasEn
         title: "MDN · Window.open()",
         url: "https://developer.mozilla.org/en-US/docs/Web/API/Window/open",
         kind: "docs",
-        note: t("새 창을 열 수 없을 때 null 이 돌아오는 경우", "When null comes back because a window cannot open"),
+        note: t("새 창을 열 수 없을 때 null이 돌아오는 경우", "When null comes back because a window cannot open"),
       },
       {
         title: "Android Developers · WebView",
         url: "https://developer.android.com/reference/android/webkit/WebView",
         kind: "docs",
-        note: t("임베디드 WebView 의 정의", "What an embedded WebView is"),
+        note: t("임베디드 WebView의 정의", "What an embedded WebView is"),
       },
       {
         title: "MDN · Browser detection using the user agent",
         url: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Browser_detection_using_the_user_agent",
         kind: "guide",
-        note: t("UA 로 판별할 때의 한계와 주의", "Limits and cautions of identifying by UA"),
+        note: t("UA로 판별할 때의 한계와 주의", "Limits and cautions of identifying by UA"),
       },
     ],
     chapterIds: ["performance", "troubleshooting-evidence"],
@@ -437,21 +437,21 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_HONESTY: readonly EngineeringAtlasEn
       ),
       questions: [
         {
-          question: t("왜 인앱 브라우저는 따로 다루나요?", "Why treat in-app browsers separately?"),
+          question: t("왜 인앱 브라우저는 따로 다룹니까?", "Why treat in-app browsers separately?"),
           answer: t(
             "새 창이 안 열리고 주소창·뒤로 가기가 없으며 저장소 기능이 앱마다 달라서, 일반 브라우저용 안내가 통하지 않기 때문입니다.",
             "New windows do not open, there is no address bar or back button, and storage features differ per app, so guidance meant for normal browsers does not work.",
           ),
         },
         {
-          question: t("UA 로 판별해도 되나요?", "Is it fine to identify by UA?"),
+          question: t("UA로 판별해도 됩니까?", "Is it fine to identify by UA?"),
           answer: t(
-            "이 경우에는 UA 가 거의 유일한 단서입니다. 대신 판별만 하고 확신이 없으면 일반 브라우저로 두며, GPU 성능 같은 능력 판정에는 UA 를 쓰지 않습니다.",
+            "이 경우에는 UA가 거의 유일한 단서입니다. 대신 판별만 하고 확신이 없으면 일반 브라우저로 두며, GPU 성능 같은 능력 판정에는 UA를 쓰지 않습니다.",
             "Here the UA is nearly the only clue. So it only identifies, assumes a normal browser when unsure, and never uses the UA for capability checks such as GPU tier.",
           ),
         },
         {
-          question: t("iOS 에서는 왜 링크가 없나요?", "Why is there no link on iOS?"),
+          question: t("iOS에서는 왜 링크가 없습니까?", "Why is there no link on iOS?"),
           answer: t(
             "앱 안에서 기본 브라우저로 넘기는 믿을 만한 방법이 없어, Safari로 열기를 누르라는 안내 문구만 보여 줍니다.",
             "There is no reliable way to hand off to the default browser from inside the app, so only a hint to tap Open in Safari is shown.",
@@ -459,7 +459,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_HONESTY: readonly EngineeringAtlasEn
         },
       ],
       pitfall: t(
-        "모바일 앱 셸(Capacitor)에서 이 기능들이 어떻게 동작하는지는 코드로 확인되지 않았습니다. 앱이 UA 를 바꾸면 판별이 틀릴 수 있고, 지원하는 12종 밖의 앱은 일반 브라우저로 취급됩니다.",
+        "모바일 앱 셸(Capacitor)에서 이 기능들이 어떻게 동작하는지는 코드로 확인되지 않았습니다. 앱이 UA를 바꾸면 판별이 틀릴 수 있고, 지원하는 12종 밖의 앱은 일반 브라우저로 취급됩니다.",
         "How these features behave inside the mobile app shell (Capacitor) was not confirmed from code. If an app changes its UA the verdict can be wrong, and apps outside the twelve supported kinds are treated as normal browsers.",
       ),
     },

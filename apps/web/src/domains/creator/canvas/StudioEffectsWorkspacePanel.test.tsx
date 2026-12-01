@@ -16,7 +16,7 @@ describe("StudioEffectsWorkspacePanel", () => {
     expect(screen.getByText("웹툰 레시피 · 렌더 진단")).not.toBeNull();
     expect(screen.getByText("스캔 원고 복원")).not.toBeNull();
     expect(screen.getByText("속도·충격")).not.toBeNull();
-    expect(screen.getByText(/부하 점수는 기기 시간이 아닌 상대적 휴리스틱/u)).not.toBeNull();
+    expect(screen.getByText(/부하 점수는 기기에서 잰 시간이 아니라 상대적인 추정치/u)).not.toBeNull();
     expect(screen.getByRole("button", { name: /전체 15개 레시피 보기/u })).not.toBeNull();
   });
 
@@ -94,6 +94,6 @@ describe("StudioEffectsWorkspacePanel", () => {
     expect(screen.queryByText("스캔 원고 복원")).toBeNull();
 
     fireEvent.change(search, { target: { value: "존재하지않는효과" } });
-    expect(screen.getByText("일치하는 레시피가 없습니다")).not.toBeNull();
+    expect(screen.getByText("일치하는 레시피가 없어요")).not.toBeNull();
   });
 });

@@ -8,10 +8,10 @@ import { preserveStudioBg3dSixPassArtistLayers, preserveStudioBg3dSixPassArtistG
 import { planStudioBg3dLtLayers } from "../bg3d/studio-bg3d-lt-layer-plan";
 import { attachStudioBg3dMagicFilterMaskToLtPlan } from "../bg3d/studio-bg3d-magic-layer-attach";
 import type { StudioBg3dSixPassBundleManifest, StudioBg3dSixPassBundleState } from "@toonstudio/contracts/studio-bg3d-six-pass-bundle";
-import type { StudioBg3dSceneDocument } from "../bg3d/studio-bg3d-scene-document";
+import type { StudioBg3dSceneDocument } from "../contracts/studio-bg3d-scene-document";
 import { expectStudioRasterImagePresentation } from "../render/studio-raster-image-presentation";
 import type { StudioBackground3DInsertResult } from "../scene-3d/studio-3d-insert-contract";
-import { mapStudioBg3dPerspectiveGuidesToAnchor } from "../scene-3d/studio-3d-insert-controller";
+import { mapStudioBg3dPerspectiveGuidesToAnchor } from "../contracts/studio-3d-insert-controller";
 import { CANVAS_W } from "../studio-assets";
 import type { El } from "../studio-element-model";
 import type { PageState } from "../studio-page-state";
@@ -20,7 +20,7 @@ import { createCanvasImageElement } from "../studio-image-placement";
 import { isEffectivelyLocked } from "../studio-layers";
 import { commitStudioLinked3dPreparedPass, prepareStudioLinked3dLinePass } from "../studio-linked-3d-pass-transaction";
 import { detachStudioLinked3dCorrections, materializeStudioLinked3dLinePassLocator, removeStudioLinked3dRenderLinks, upsertStudioLinked3dRenderLink } from "../studio-linked-3d-render-document";
-import { resolveStudioBg3dDetachError, resolveStudioBg3dLtLayerPlanError, resolveStudioShared3dVisibilityError } from "../status-i18n/studio-producer-error-i18n-bg3d-lt";
+import { resolveStudioBg3dDetachError, resolveStudioBg3dLtLayerPlanError, resolveStudioBg3dSnapshotChangedError, resolveStudioShared3dVisibilityError } from "../status-i18n/studio-producer-error-i18n-bg3d-lt";
 import { studioCutVrmDocumentScope, studioTeamCutVrmDocumentScope } from "../studio-shared-3d-scene-runtime";
 import { studioShared3dStageEntryAsDocument } from "../studio-shared-3d-stage-collection";
 
@@ -78,7 +78,7 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
     if (pinnedVrm) {
       const expectedCastScope = workId ? studioTeamCutVrmDocumentScope(workId, activePage.id) : studioCutVrmDocumentScope(cutDocumentKey, activePage.id);
       if (pinnedVrm.documentScope !== expectedCastScope) {
-        setError("고정한 VRM 컷과 현재 원고·페이지가 달라 적용하지 않았습니다.");
+        setError("고정한 VRM 컷과 현재 원고·페이지가 달라 적용하지 않았어요.");
         return false;
       }
     }
@@ -89,26 +89,27 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
         && studioCrdtOperationSyncReady && !collaborationDocumentLocked && !pageEditLocked && !masterEditMode);
       if (!current()) { setError("작품 편집 권한과 원고 동기화를 확인한 뒤 팀 컷을 저장하세요."); return false; }
       const previous = targetElementId ? elementById.get(targetElementId) : undefined;
-      if (targetElementId && (previous?.type !== "image" || isEffectivelyLocked(previous, groups))) { setError("원본 레이어를 찾을 수 없거나 잠겨 있습니다."); return false; }
+      if (targetElementId && (previous?.type !== "image" || isEffectivelyLocked(previous, groups))) { setError("원본 레이어를 찾을 수 없거나 잠겨 있어요."); return false; }
       try {
         const scoped = scopedWriteRuntime?.authority;
         const writeContext = scoped && (!scoped.snapshot?.fullEdit || scoped.mappedFullEdit) ? scoped.purposeContext() : undefined;
         const { publishTeamVrmCutLayer } = await import("../scene3d/studio-team-vrm-cut-publish");
         const added = await publishTeamVrmCutLayer({ workId, pageId: activePage.id, session: ticket, canvasHeight: canvasH,
           current, existing: id => host.activeElementsRef.current.find((el: { id: string }) => el.id === id), add: addEl, result, writeContext, previous });
-        if (added) setStatusNotice("모델과 채색을 작품에 저장하고 고정 컷 레이어를 추가했습니다.");
+        if (added) setStatusNotice("모델과 채색을 작품에 저장하고 고정 컷 레이어를 추가했어요.");
         return added;
       } catch (cause) {
-        const error = cause instanceof Error ? cause : new Error("팀 컷을 저장하지 못했습니다. 권한과 연결을 확인하고 다시 시도하세요.");
+        const error = cause instanceof Error ? cause : new Error("팀 컷을 저장하지 못했어요. 권한과 연결을 확인하고 다시 시도하세요.");
         setError(error.message);
         throw error;
       }
     }
     const originalTargetId = targetElementId;
-    const cutTicket = pinnedVrm ? bg3dMutationTicketRef.current : undefined;
-    const cutAccessCurrent = () => Boolean(cutTicket && bg3dMutationTicketRef.current === cutTicket && canApplyStudioMutation(cutTicket)
-      && currentPageIdRef.current === activePage.id && host.activeElementsRef?.current === elements && host.readCurrentPage?.() === activePage
-      && !masterEditMode && !collaborationDocumentLocked && !pageEditLocked
+    const cutTicket = bg3dMutationTicketRef.current;
+    // 캡처와 CAS 저장은 원고 편집보다 늦게 끝날 수 있다. 계획에 쓴 페이지에서만 결과를 반영한다.
+    const snapshotIsCurrent = () => Boolean(cutTicket && bg3dMutationTicketRef.current === cutTicket && canApplyStudioMutation(cutTicket)
+      && currentPageIdRef.current === activePage.id && host.activeElementsRef.current === elements && host.readCurrentPage() === activePage);
+    const cutAccessCurrent = () => Boolean(snapshotIsCurrent() && !masterEditMode && !collaborationDocumentLocked && !pageEditLocked
       && (workId ? studioAuthUserId && workId === authorizedWorkAssetScopeId && studioCrdtOperationSyncReady
         : canStoreLocalVrmCut?.() && !scopedWriteRuntime?.authority && !authorizedWorkAssetScopeId));
     if (pinnedVrm && sixPass) {
@@ -119,7 +120,7 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
       try {
         const { assertStudioFrozenSixPassResult } = await import("../scene3d/bg3d-six-pass/studio-bg3d-six-pass-vrm-source");
         assertStudioFrozenSixPassResult(result);
-      } catch (cause) { setError(cause instanceof Error ? cause.message : "고정 배우의 6패스를 확인하지 못했습니다."); return false; }
+      } catch (cause) { setError(cause instanceof Error ? cause.message : "고정 배우의 6패스를 확인하지 못했어요."); return false; }
       // 컬러 원본에서 분리 패스를 만들 때에는 원래 레이어와 불변 서버 앵커를 보존한다.
       if (previous && !previous.bg3dLtBundleReference) targetElementId = undefined;
     }
@@ -128,18 +129,24 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
       return false;
     }
     if (sixPass && (masterEditMode || result.bg3dScene.attachments.length || result.bg3dScene.nodes.some((node) => node.kind !== "primitive"))) {
-      setError("6패스 묶음 v1은 일반 원고의 기본 도형 장면을 지원합니다. 문서 마스터와 외부 모델 원본은 아직 지원하지 않습니다.");
+      setError("6패스 묶음 v1은 일반 원고의 기본 도형 장면을 지원해요. 문서 마스터와 외부 모델 원본은 아직 지원하지 않아요.");
       return false;
     }
+    const canCommitSnapshot = () => {
+      if (snapshotIsCurrent()) return true;
+      setError(resolveStudioBg3dSnapshotChangedError());
+      return false;
+    };
+    if (!canCommitSnapshot()) return false;
     let nativeState: StudioBg3dSixPassBundleState | undefined = activePage.bg3dLtBundles;
     let previousBundle = targetElementId ? nativeState?.bundles.find((bundle) => bundle.bundleId === elementById.get(targetElementId)?.bg3dLtBundleId) : undefined;
     if (previousBundle && (!sixPass || result.sharedStageMutation?.kind === "unlink")) {
-      setError("봉인된 6패스 묶음의 일반 LT 전환·연결 해제는 아직 지원하지 않습니다. 원본을 유지한 정적 이미지 복사본을 사용해 주세요.");
+      setError("봉인된 6패스 묶음의 일반 LT 전환·연결 해제는 아직 지원하지 않아요. 원본을 유지한 정적 이미지 복사본을 사용해 주세요.");
       return false;
     }
     const anchorLayer = result.layers.at(-1);
     if (!anchorLayer) {
-      setError("삽입할 3D LT 레이어가 없습니다.");
+      setError("삽입할 3D LT 레이어가 없어요.");
       return false;
     }
     /**
@@ -155,7 +162,7 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
       if (targetElementId) {
         const target = elementById.get(targetElementId);
         if (!target || target.type !== "image") {
-          setError("다시 적용할 3D 배경 이미지를 찾지 못했습니다.");
+          setError("다시 적용할 3D 배경 이미지를 찾지 못했어요.");
           return false;
         }
         if (isEffectivelyLocked(target, groups)) {
@@ -202,10 +209,10 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
 
     if (pinnedVrm && !sixPass) {
       if (targetElementId && elementById.get(targetElementId)?.bg3dLtBundleId) {
-        setError("고정 VRM을 기존 분리 레이어 묶음에 덮어쓸 수 없습니다. 원고에서 새 배경으로 열어 컬러 레이어로 보관하세요.");
+        setError("고정 VRM을 기존 분리 레이어 묶음에 덮어쓸 수 없어요. 원고에서 새 배경으로 열어 컬러 레이어로 보관하세요.");
         return false;
       }
-      return materializeBg3dMergedComposite("고정 VRM 컬러 레이어에는 매직 마스크를 함께 저장할 수 없습니다.");
+      return materializeBg3dMergedComposite("고정 VRM 컬러 레이어에는 매직 마스크를 함께 저장할 수 없어요.");
     }
     // 6패스는 봉인된 분리 본문 경로를 사용하고, 일반 LT의 기존 병합 동작을 유지한다.
     const localTarget = targetElementId && elementById.get(targetElementId);
@@ -306,7 +313,7 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
         nativeState = recovered.state; restoredManifests = recovered.restoredManifests;
         previousBundle = nativeState?.bundles.find(({ bundleId }) => bundleId === recoveryTarget.bg3dLtBundleId);
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : "이전 6패스 봉인 원본을 복구하지 못해 원고를 변경하지 않았습니다.");
+        setError(cause instanceof Error ? cause.message : "이전 6패스 봉인 원본을 복구하지 못해 원고를 변경하지 않았어요.");
         return false;
       }
     }
@@ -324,10 +331,10 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
       ? await (await import("../scene3d/bg3d-six-pass/studio-bg3d-six-pass-vrm-source")).studioFrozenSixPassRevisionKey(result,
           { workId, pageId: activePage.id, targetId: originalTargetId, parent: previousManifest?.renderRevisionId })
       : undefined;
-    if (cutRevisionKey && !cutAccessCurrent()) { setError("원고나 편집 권한이 바뀌어 저장을 중단했습니다."); return false; }
+    if (cutRevisionKey && !cutAccessCurrent()) { setError("원고나 편집 권한이 바뀌어 저장을 중단했어요."); return false; }
     if (cutRevisionKey && !targetElementId) {
       const published = nativeState?.bundles.find(bundle => bundle.bundleId === cutRevisionKey && bundle.revisions.some(rev => rev.renderRevisionId === cutRevisionKey));
-      if (published) { setSelectedId(published.revisions[0].anchorElementId); setStatusNotice("이 고정 컷의 6패스를 이미 원고에 저장했습니다."); return true; }
+      if (published) { setSelectedId(published.revisions[0].anchorElementId); setStatusNotice("이 고정 컷의 6패스를 이미 원고에 저장했어요."); return true; }
     }
     const plan = planStudioBg3dLtLayers<El, StudioBg3dSceneDocument>({
       elements,
@@ -527,9 +534,8 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
               pages: [activePage], nextPage });
             if (authorizedWorkAssetScopeId) {
               const api = await import("../scene3d/bg3d-six-pass/studio-bg3d-six-pass-bundle-api");
-              if (pinnedVrm && !cutAccessCurrent()) throw new Error("원고나 편집 권한이 바뀌어 저장을 중단했습니다.");
               await api.sealStudioBg3dSixPassRemoteBundle({ workId: authorizedWorkAssetScopeId, prepared: bundle, authority: bundleAuthority, writeContext,
-                ...(pinnedVrm ? { signal: result.cutWorkSignal, current: cutAccessCurrent } : {}) });
+                current: pinnedVrm ? cutAccessCurrent : snapshotIsCurrent, signal: result.cutWorkSignal });
             }
           };
           durableElements = bundle.elements; bundleState = bundle.state;
@@ -555,15 +561,10 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
           ownerId: `studio-linked-3d-pass:${activePage.id}:${plan.bundleId}`,
           prepared,
           apply: () => {
-            const mutationTicket = bg3dMutationTicketRef.current;
             if (keepLocalPasses && !canStoreLocalVrmCut()) {
               throw new Error("공동 편집이 시작되어 분리 레이어를 유지한 채 갱신을 멈췄어요. 원고에서 컷을 다시 확인해 주세요.");
             }
-            if (
-              !mutationTicket || (pinnedVrm && !cutAccessCurrent())
-              || !canApplyStudioMutation(mutationTicket)
-              || currentPageIdRef.current !== activePage.id
-            ) return false;
+            if (!canCommitSnapshot() || (pinnedVrm && !cutAccessCurrent())) return false;
             // LT layers, Scene/Shot, Stage, correction reapplication/conflict projection, and CAS
             // receipt enter the existing pagesHistory/CRDT bridge as one undoable transition.
             return commit(durableElements, {
@@ -579,14 +580,14 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
         nextElements = durableElements;
       } catch (cause) {
         if (pinnedVrm && sixPass) {
-          const error = cause instanceof Error ? cause : new Error("고정 컷의 6패스 원본을 저장하지 못했습니다.");
+          const error = cause instanceof Error ? cause : new Error("고정 컷의 6패스 원본을 저장하지 못했어요.");
           setError(error.message);
           throw error;
         }
         setError(
           cause instanceof Error
-            ? `연결형 3D 선화 결과를 이 기기 저장소에 저장하지 못했습니다: ${cause.message}`
-            : "연결형 3D 선화 결과를 이 기기 저장소에 저장하지 못했습니다.",
+            ? `연결형 3D 선화 결과를 이 기기 저장소에 저장하지 못했어요: ${cause.message}`
+            : "연결형 3D 선화 결과를 이 기기 저장소에 저장하지 못했어요.",
         );
         return false;
       }
@@ -636,7 +637,7 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
     setTool("select");
     if (detachEditableComposite) {
       announceDrawingShortcut(
-        `3D 배경을 한 장으로 정리했어요 · 3D 원본 유지 · 캐릭터 원본 ${stageMutation.restoredElementIds.length}명 복원`,
+        `3D 배경을 한 장으로 정리했어요. 3D 원본은 그대로 두고 캐릭터 원본 ${stageMutation.restoredElementIds.length}명을 되살렸어요`,
       );
     } else if (sharedCharacterVisibility.hiddenElementIds.length > 0) {
       announceDrawingShortcut(

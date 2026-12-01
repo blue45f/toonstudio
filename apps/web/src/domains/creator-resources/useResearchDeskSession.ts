@@ -33,7 +33,7 @@ export function useResearchDeskSession() {
       apply(parseResearchDeskSession(window.localStorage.getItem(RESEARCH_DESK_SESSION_KEY)));
     } catch (cause) {
       apply(createResearchDeskSession());
-      setError(cause instanceof Error ? cause.message : "리서치 세션을 읽지 못했습니다.");
+      setError(cause instanceof Error ? cause.message : "리서치 세션을 읽지 못했어요.");
     } finally {
       setReady(true);
     }
@@ -44,7 +44,7 @@ export function useResearchDeskSession() {
         apply(parseResearchDeskSession(event.newValue));
         setError("");
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : "다른 탭의 리서치 세션을 읽지 못했습니다.");
+        setError(cause instanceof Error ? cause.message : "다른 탭의 리서치 세션을 읽지 못했어요.");
       }
     };
     window.addEventListener("storage", receiveStorage);
@@ -63,7 +63,7 @@ export function useResearchDeskSession() {
       setError("");
     } catch (cause) {
       setWritable(false);
-      setError(cause instanceof Error ? cause.message : "리서치 세션을 저장하지 못했습니다.");
+      setError(cause instanceof Error ? cause.message : "리서치 세션을 저장하지 못했어요.");
     }
   }, [apply]);
 
@@ -77,7 +77,7 @@ export function useResearchDeskSession() {
       setError("");
     } catch (cause) {
       setWritable(false);
-      setError(cause instanceof Error ? cause.message : "리서치 세션을 초기화하지 못했습니다.");
+      setError(cause instanceof Error ? cause.message : "리서치 세션을 초기화하지 못했어요.");
     }
   }, [apply]);
 

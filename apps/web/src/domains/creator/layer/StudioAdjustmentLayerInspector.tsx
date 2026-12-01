@@ -411,7 +411,7 @@ export function StudioAdjustmentLayerInspector({
             <Layers className="size-4 shrink-0 text-accent" aria-hidden="true" />
             <h3 className="text-sm font-bold text-fg">비파괴 조정 레이어</h3>
           </div>
-          <p className="mt-0.5 text-xs text-fg-2">원본 픽셀을 건드리지 않고 색감과 명암을 쌓아 올립니다.</p>
+          <p className="mt-0.5 text-xs text-fg-2">원본 픽셀을 건드리지 않고 색감과 명암을 쌓아 올려요.</p>
         </div>
         <span className="shrink-0 rounded-md border border-line bg-raised px-2 py-1 text-xs font-semibold tabular-nums text-fg-2">
           {layers.length}개
@@ -435,7 +435,7 @@ export function StudioAdjustmentLayerInspector({
 
       {layers.length === 0 ? (
         <p className="rounded-xl border border-line bg-card px-3 py-4 text-center text-xs text-fg-2">
-          위 버튼으로 톤 커브·레벨·색조/채도·OKLab 그라데이션 맵 레이어를 추가하세요.
+          위 버튼으로 톤 커브, 레벨, 색조/채도, OKLab 그라데이션 맵 레이어를 추가하세요.
         </p>
       ) : (
         <ul aria-label="조정 레이어 목록" className="space-y-1.5">

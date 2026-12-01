@@ -76,7 +76,33 @@ export type StudioFilterGalleryParamSpec =
     readonly default: string;
   }
   | { readonly key: string; readonly label: string; readonly control: "color"; readonly default: string }
-  | { readonly key: string; readonly label: string; readonly control: "toggle"; readonly default: boolean };
+  | { readonly key: string; readonly label: string; readonly control: "toggle"; readonly default: boolean }
+  | {
+    readonly key: string;
+    readonly label: string;
+    readonly control: "text";
+    readonly default: string;
+    /** 받을 수 있는 최대 글자 수(코드 포인트). 넘으면 잘라서 저장한다. */
+    readonly maxLength: number;
+  };
+
+/**
+ * 글자 매개변수를 정리한다. 줄바꿈·탭 같은 제어 문자(U+0000–001F, U+007F–009F)를 빼고 최대 글자 수(코드 포인트)로
+ * 자른다. 문서에서 읽은 값과 화면 입력이 같은 규칙을 거치도록 등록부와 커널 읽기 함수가 함께 쓴다.
+ */
+export function clipStudioFilterGalleryText(value: string, maxLength: number): string {
+  const limit = Number.isFinite(maxLength) ? Math.max(0, Math.floor(maxLength)) : 0;
+  let out = "";
+  let count = 0;
+  for (const char of value) {
+    const code = char.codePointAt(0) ?? 0;
+    if (code < 0x20 || (code >= 0x7f && code < 0xa0)) continue;
+    if (count >= limit) break;
+    out += char;
+    count += 1;
+  }
+  return out;
+}
 
 /** 실행 문맥. seed 는 스택마다 고정이고 scale 은 문서 px 하나가 이미지 px 몇 개인지다(크기 매개변수 보정). */
 export interface StudioFilterGalleryContext {
@@ -98,7 +124,8 @@ export interface StudioFilterGalleryEffectDef {
   readonly params: readonly StudioFilterGalleryParamSpec[];
   /**
    * 픽셀당 상대 작업량(1 단위 ≈ 픽셀당 50ns, 3×3 이웃 한 번 정도). 예산 거절과 Worker 경로 판단에 쓴다.
-   * 매개변수에 따라 크게 달라지는 효과는 costFor 가 그 값을 낸다(cost 는 기본값의 작업량).
+   * 매개변수에 따라 크게 달라지는 효과는 costFor 가 그 값을 낸다(cost 는 기본값의 작업량). 정의에 costFor 가 없으면
+   * 등록부가 실측 모델(studio-filter-gallery-measured-cost)이 있는 효과에 붙인다.
    */
   readonly cost: number;
   readonly costFor?: (params: StudioFilterGalleryParams) => number;

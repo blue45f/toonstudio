@@ -397,11 +397,11 @@ export function StudioBg3dSceneOutliner({
       )}>
         {controller.items.length === 0 ? (
           <p className="rounded-lg border border-dashed border-line px-3 py-4 text-xs leading-relaxed text-fg-3">
-            {t("studio.bg3dPanelStatus.sceneOutliner.objectsEmpty", "아직 장면 객체가 없습니다. 도형·템플릿·에셋을 추가하면 이곳에서 계층으로 관리할 수 있어요.")}
+            {t("studio.bg3dPanelStatus.sceneOutliner.objectsEmpty", "아직 장면 객체가 없어요. 도형·템플릿·소재를 추가하면 이곳에서 계층으로 관리할 수 있어요.")}
           </p>
         ) : controller.filteredItems.length === 0 ? (
           <p className="rounded-lg border border-dashed border-line px-3 py-4 text-xs leading-relaxed text-fg-3">
-            {t("studio.bg3dPanelStatus.sceneOutliner.searchEmpty", "검색 결과가 없습니다.")}
+            {t("studio.bg3dPanelStatus.sceneOutliner.searchEmpty", "검색 결과가 없어요.")}
           </p>
         ) : (
           <ul className="space-y-1" role="tree" aria-label="3D 장면 객체">

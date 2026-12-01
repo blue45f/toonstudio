@@ -85,7 +85,7 @@ describe("material brush controls inside Studio", () => {
     render(<StudioBrushEngineProgramControls brushId="brush" programSet={{ version: 1, material }} onChange={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "브러시 편집기에서 비교·실험" }));
     expect(navigate).not.toHaveBeenCalled();
-    expect(screen.getByRole("status").textContent).toContain("설정을 전달하지 못했습니다");
+    expect(screen.getByRole("status").textContent).toContain("설정을 전달하지 못했어요");
   });
 
   it("transfers current main-tool size, opacity and color without mutating the material program", () => {
@@ -133,7 +133,7 @@ describe("material brush controls inside Studio", () => {
     render(<StudioBrushEngineProgramControls brushId="brush" programSet={{ version: 1, material }} onChange={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "브러시 편집기에서 비교·실험" }));
     expect(navigate).not.toHaveBeenCalled();
-    expect(screen.getByRole("status").textContent).toContain("자동 변환하지 않습니다");
+    expect(screen.getByRole("status").textContent).toContain("자동 변환하지 않아요");
     expect(localStorage.length).toBe(0);
   });
 

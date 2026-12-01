@@ -77,7 +77,7 @@ export const CONTRACT_REVIEW_SOURCES: readonly ContractReviewSource[] = Object.f
   Object.freeze<ContractReviewSource>({
     id: "korea-kr-2024-changes",
     title: t(
-      "정책브리핑 「‘웹툰 만화 분야 표준계약서’ 이렇게 달라집니다」",
+      "정책브리핑 「‘웹툰 만화 분야 표준계약서’ 이렇게 달라져요」",
       "Policy briefing: “How the webtoon and comics standard contracts change”",
     ),
     publisher: t("문화체육관광부(정책브리핑 게재)", "MCST (published on the Korea Policy Briefing site)"),
@@ -96,7 +96,7 @@ export const CONTRACT_REVIEW_CATEGORIES: readonly ContractReviewCategory[] = Obj
     id: "period-scope",
     title: t("기간과 권리 범위", "Term and scope of rights"),
     description: t(
-      "언제까지, 어디서, 어떤 권리를 넘기는지 먼저 확인합니다.",
+      "언제까지, 어디서, 어떤 권리를 넘기는지 먼저 확인해요.",
       "Start with how long, where, and which rights you are granting.",
     ),
   }),
@@ -104,7 +104,7 @@ export const CONTRACT_REVIEW_CATEGORIES: readonly ContractReviewCategory[] = Obj
     id: "schedule",
     title: t("일정과 분량", "Schedule and volume"),
     description: t(
-      "원고를 넘기는 일정, 회차 분량, 늦어질 때의 책임, 쉬어 갈 권리를 봅니다.",
+      "원고를 넘기는 일정, 회차 분량, 늦어질 때의 책임, 쉬어 갈 권리를 봐요.",
       "Delivery schedule, episode volume, responsibility for delays, and the right to rest.",
     ),
   }),
@@ -112,7 +112,7 @@ export const CONTRACT_REVIEW_CATEGORIES: readonly ContractReviewCategory[] = Obj
     id: "money",
     title: t("대가와 정산", "Payment and settlement"),
     description: t(
-      "연재료, 수익 배분(RS), 공제 방식, 정산 주기와 자료를 따져 봅니다.",
+      "연재료, 수익 배분(RS), 공제 방식, 정산 주기와 자료를 따져 봐요.",
       "Per-episode fee, revenue share (RS), deductions, settlement cycle and records.",
     ),
   }),
@@ -120,7 +120,7 @@ export const CONTRACT_REVIEW_CATEGORIES: readonly ContractReviewCategory[] = Obj
     id: "rights",
     title: t("2차 저작과 작품 통제", "Secondary works and creative control"),
     description: t(
-      "영상화·게임화·상품화 같은 2차 저작 권리와 작품을 바꾸는 권한을 확인합니다.",
+      "영상화·게임화·상품화 같은 2차 저작 권리와 작품을 바꾸는 권한을 확인해요.",
       "Rights to adaptations such as film, games and merchandise, and who may change the work.",
     ),
   }),
@@ -128,7 +128,7 @@ export const CONTRACT_REVIEW_CATEGORIES: readonly ContractReviewCategory[] = Obj
     id: "exit",
     title: t("종료와 반환", "Ending the contract and getting rights back"),
     description: t(
-      "계약을 끝내는 조건과 끝난 뒤 권리·원고가 돌아오는 방식을 봅니다.",
+      "계약을 끝내는 조건과 끝난 뒤 권리·원고가 돌아오는 방식을 봐요.",
       "Conditions for ending the contract and how rights and manuscripts come back.",
     ),
   }),
@@ -136,7 +136,7 @@ export const CONTRACT_REVIEW_CATEGORIES: readonly ContractReviewCategory[] = Obj
     id: "process",
     title: t("검토 절차와 분쟁", "Review process and disputes"),
     description: t(
-      "서명 전 검토 시간, 상담 가능 여부, 분쟁이 생겼을 때의 절차를 확인합니다.",
+      "서명 전 검토 시간, 상담 가능 여부, 분쟁이 생겼을 때의 절차를 확인해요.",
       "Time to review before signing, whether you may consult advisers, and how disputes are handled.",
     ),
   }),
@@ -185,7 +185,7 @@ export const CONTRACT_REVIEW_ITEMS: readonly ContractReviewItem[] = Object.freez
     ],
     attention: "when-absent",
     attentionNote: t(
-      "기간이 적혀 있지 않으면 권리가 언제까지 묶이는지 알 수 없습니다. 기간과 종료 후 권리 허락 기간을 문서로 확인하세요.",
+      "기간이 적혀 있지 않으면 권리가 언제까지 묶이는지 알 수 없어요. 기간과 종료 후 권리 허락 기간을 문서로 확인하세요.",
       "Without a stated term you cannot tell how long your rights are tied up. Ask for the term and any post-term grant period in writing.",
     ),
     standardCore: true,
@@ -210,7 +210,7 @@ export const CONTRACT_REVIEW_ITEMS: readonly ContractReviewItem[] = Object.freez
     ],
     attention: "when-absent",
     attentionNote: t(
-      "범위가 열려 있으면 생각보다 넓은 이용을 허락한 것이 될 수 있습니다. 사이트·언어·지역·독점 여부를 구체적으로 적어 달라고 요청하세요.",
+      "범위가 열려 있으면 생각보다 넓은 이용을 허락한 것이 될 수 있어요. 사이트·언어·지역·독점 여부를 구체적으로 적어 달라고 요청하세요.",
       "An open-ended scope may allow wider use than you intend. Ask for sites, languages, regions and exclusivity to be written explicitly.",
     ),
     standardCore: true,
@@ -242,7 +242,7 @@ export const CONTRACT_REVIEW_ITEMS: readonly ContractReviewItem[] = Object.freez
     ],
     attention: "when-absent",
     attentionNote: t(
-      "분량 기준이 없으면 요구가 늘어도 보상받을 근거가 약해질 수 있습니다. 컷 수와 초과 분량 보상을 적어 달라고 요청하세요.",
+      "분량 기준이 없으면 요구가 늘어도 보상받을 근거가 약해질 수 있어요. 컷 수와 초과 분량 보상을 적어 달라고 요청하세요.",
       "Without a volume standard, extra demands may come with no basis for compensation. Ask for the panel count and a fee for extra panels.",
     ),
     standardCore: true,
@@ -272,7 +272,7 @@ export const CONTRACT_REVIEW_ITEMS: readonly ContractReviewItem[] = Object.freez
     ],
     attention: "when-present",
     attentionNote: t(
-      "표준계약서에 없는 추가 조건입니다. 금액·상한·면책 사유와 상대방의 책임 조항을 꼼꼼히 확인하고, 이해되지 않으면 서명 전에 상담을 받으세요.",
+      "표준계약서에 없는 추가 조건이에요. 금액·상한·면책 사유와 상대방의 책임 조항을 꼼꼼히 확인하고, 이해되지 않으면 서명 전에 상담을 받으세요.",
       "This is an extra condition not found in the standard contract. Check the amount, cap, exemptions and the other side’s reciprocal duties, and get advice before signing if anything is unclear.",
     ),
     standardCore: false,
@@ -303,7 +303,7 @@ export const CONTRACT_REVIEW_ITEMS: readonly ContractReviewItem[] = Object.freez
     ],
     attention: "when-absent",
     attentionNote: t(
-      "휴재 규정이 없으면 쉬는 것이 계약 위반이 될 수 있는지 분명하지 않습니다. 휴재 횟수와 조건을 적어 달라고 요청하세요.",
+      "휴재 규정이 없으면 쉬는 것이 계약 위반이 될 수 있는지 분명하지 않아요. 휴재 횟수와 조건을 적어 달라고 요청하세요.",
       "Without a rest clause it is unclear whether taking a break could count as a breach. Ask for the number and terms of breaks to be written down.",
     ),
     standardCore: true,
@@ -333,7 +333,7 @@ export const CONTRACT_REVIEW_ITEMS: readonly ContractReviewItem[] = Object.freez
     ],
     attention: "when-absent",
     attentionNote: t(
-      "금액이나 지급 시기가 없으면 받을 돈을 특정하기 어렵습니다. 회차당 금액과 지급일을 적어 달라고 요청하세요.",
+      "금액이나 지급 시기가 없으면 받을 돈을 특정하기 어려워요. 회차당 금액과 지급일을 적어 달라고 요청하세요.",
       "Without an amount or payment date it is hard to pin down what you are owed. Ask for the per-episode fee and the payment date.",
     ),
     standardCore: true,
@@ -360,7 +360,7 @@ export const CONTRACT_REVIEW_ITEMS: readonly ContractReviewItem[] = Object.freez
     ],
     attention: "when-absent",
     attentionNote: t(
-      "비율이나 매출액 정의가 없으면 정산 결과를 검증할 기준이 없습니다. RS 비율과 공제 항목을 숫자와 목록으로 적어 달라고 요청하세요.",
+      "비율이나 매출액 정의가 없으면 정산 결과를 검증할 기준이 없어요. RS 비율과 공제 항목을 숫자와 목록으로 적어 달라고 요청하세요.",
       "Without a ratio or a definition of sales there is no yardstick to check a settlement. Ask for the RS ratio and the deductions as numbers and a list.",
     ),
     standardCore: true,
@@ -390,7 +390,7 @@ export const CONTRACT_REVIEW_ITEMS: readonly ContractReviewItem[] = Object.freez
     ],
     attention: "when-absent",
     attentionNote: t(
-      "같은 RS 비율이어도 공제 방식에 따라 실제 수령액이 크게 달라집니다. 공제 순서와 적자 처리 방식을 계산 예시와 함께 적어 달라고 요청하세요.",
+      "같은 RS 비율이어도 공제 방식에 따라 실제 수령액이 크게 달라져요. 공제 순서와 적자 처리 방식을 계산 예시와 함께 적어 달라고 요청하세요.",
       "The same RS ratio can pay out very differently depending on the deduction method. Ask for the order of deduction and the shortfall rule, ideally with a worked example.",
     ),
     standardCore: true,
@@ -419,7 +419,7 @@ export const CONTRACT_REVIEW_ITEMS: readonly ContractReviewItem[] = Object.freez
     ],
     attention: "when-absent",
     attentionNote: t(
-      "주기와 정산서 항목이 없으면 정산이 맞는지 확인할 수 없습니다. 지급일, 정산서 주기, 정산서 항목을 적어 달라고 요청하세요.",
+      "주기와 정산서 항목이 없으면 정산이 맞는지 확인할 수 없어요. 지급일, 정산서 주기, 정산서 항목을 적어 달라고 요청하세요.",
       "Without a cycle and statement contents you cannot check that settlement is correct. Ask for the payment date, statement frequency and contents.",
     ),
     standardCore: true,
@@ -449,7 +449,7 @@ export const CONTRACT_REVIEW_ITEMS: readonly ContractReviewItem[] = Object.freez
     ],
     attention: "when-absent",
     attentionNote: t(
-      "자료를 요구할 권리가 없으면 정산 오류를 확인하기 어렵습니다. 근거 자료 제공과 보관 기간을 계약서에 넣어 달라고 요청하세요.",
+      "자료를 요구할 권리가 없으면 정산 오류를 확인하기 어려워요. 근거 자료 제공과 보관 기간을 계약서에 넣어 달라고 요청하세요.",
       "Without a right to records, errors are hard to spot. Ask for record access and a retention period to be added to the contract.",
     ),
     standardCore: true,
@@ -475,7 +475,7 @@ export const CONTRACT_REVIEW_ITEMS: readonly ContractReviewItem[] = Object.freez
     ],
     attention: "when-absent",
     attentionNote: t(
-      "비용 부담이 불분명하면 나중에 정산에서 예상 밖의 공제가 생길 수 있습니다. 비용과 추가 작업의 부담 주체를 적어 달라고 요청하세요.",
+      "비용 부담이 불분명하면 나중에 정산에서 예상 밖의 공제가 생길 수 있어요. 비용과 추가 작업의 부담 주체를 적어 달라고 요청하세요.",
       "Unclear cost-bearing can lead to unexpected deductions later. Ask who pays which costs and extra work to be written down.",
     ),
     standardCore: false,
@@ -506,7 +506,7 @@ export const CONTRACT_REVIEW_ITEMS: readonly ContractReviewItem[] = Object.freez
     ],
     attention: "when-absent",
     attentionNote: t(
-      "2차 저작 권리의 귀속이 적혀 있지 않으면 범위를 두고 다툼이 생기기 쉽습니다. 권리가 저작권자에게 남는다는 점과 별도 계약 원칙을 적어 달라고 요청하세요.",
+      "2차 저작 권리의 귀속이 적혀 있지 않으면 범위를 두고 다툼이 생기기 쉬워요. 권리가 저작권자에게 남는다는 점과 별도 계약 원칙을 적어 달라고 요청하세요.",
       "If adaptation rights are not addressed, disputes over scope are likely. Ask for wording that they stay with the author and need a separate contract.",
     ),
     standardCore: true,
@@ -565,7 +565,7 @@ export const CONTRACT_REVIEW_ITEMS: readonly ContractReviewItem[] = Object.freez
     ],
     attention: "when-absent",
     attentionNote: t(
-      "수정 권한이 불분명하면 작품이 의도와 다르게 바뀔 수 있습니다. 변경 시 서면 동의와 확인 절차를 적어 달라고 요청하세요.",
+      "수정 권한이 불분명하면 작품이 의도와 다르게 바뀔 수 있어요. 변경 시 서면 동의와 확인 절차를 적어 달라고 요청하세요.",
       "If editing authority is unclear, your work could be changed against your intent. Ask for written consent and a confirmation step for changes.",
     ),
     standardCore: true,
@@ -596,7 +596,7 @@ export const CONTRACT_REVIEW_ITEMS: readonly ContractReviewItem[] = Object.freez
     ],
     attention: "when-absent",
     attentionNote: t(
-      "해지 조건이 없거나 한쪽에만 유리하면 빠져나오기 어려울 수 있습니다. 이행 요구 기간, 해지 사유, 해지 후 정산 방식을 적어 달라고 요청하세요.",
+      "해지 조건이 없거나 한쪽에만 유리하면 빠져나오기 어려울 수 있어요. 이행 요구 기간, 해지 사유, 해지 후 정산 방식을 적어 달라고 요청하세요.",
       "Missing or one-sided exit terms can make it hard to leave. Ask for the cure period, grounds for ending and post-termination settlement to be written down.",
     ),
     standardCore: true,
@@ -622,7 +622,7 @@ export const CONTRACT_REVIEW_ITEMS: readonly ContractReviewItem[] = Object.freez
     ],
     attention: "when-absent",
     attentionNote: t(
-      "반환 절차가 없으면 계약이 끝난 뒤에도 권리와 원고가 상대방에게 남을 수 있습니다. 권리 반환 시점, 말소 기한, 원고 반환·파기 확인을 적어 달라고 요청하세요.",
+      "반환 절차가 없으면 계약이 끝난 뒤에도 권리와 원고가 상대방에게 남을 수 있어요. 권리 반환 시점, 말소 기한, 원고 반환·파기 확인을 적어 달라고 요청하세요.",
       "Without a return procedure, rights and manuscripts may stay with the other side after the end. Ask for the return date, cancellation deadline and return or destruction confirmation.",
     ),
     standardCore: true,
@@ -653,7 +653,7 @@ export const CONTRACT_REVIEW_ITEMS: readonly ContractReviewItem[] = Object.freez
     ],
     attention: "when-absent",
     attentionNote: t(
-      "검토 시간이나 상담 허용이 없다면 서명을 서두르지 말고 시간을 요청하세요. 표준계약서는 최소 15일의 검토 기간과 전문가 자문 예외를 둡니다.",
+      "검토 시간이나 상담 허용이 없다면 서명을 서두르지 말고 시간을 요청하세요. 표준계약서는 최소 15일의 검토 기간과 전문가 자문 예외를 둬요.",
       "If there is no review time or permission to consult, do not rush to sign—ask for time. The standard contract provides at least 15 days and a consultation exception.",
     ),
     standardCore: true,

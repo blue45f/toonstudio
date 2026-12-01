@@ -85,16 +85,16 @@ export function dispatchCharacterCommand<TPayload>(
   options: CharacterCommandDispatchOptions = {},
 ): CharacterCommandDispatchResult {
   if (!nonEmpty(command.commandId) || !nonEmpty(command.kind) || !nonEmpty(command.label)) {
-    return failure(document, "invalid-command", "명령 식별자와 이름이 필요합니다.");
+    return failure(document, "invalid-command", "명령 식별자와 이름이 필요해요.");
   }
   if (!Number.isSafeInteger(command.expectedRevision) || command.expectedRevision < 0) {
-    return failure(document, "invalid-command", "명령의 기준 버전이 올바르지 않습니다.");
+    return failure(document, "invalid-command", "명령의 기준 버전이 올바르지 않아요.");
   }
   if (command.expectedRevision !== document.revision) {
     return failure(
       document,
       "revision-conflict",
-      `캐릭터가 이미 변경되었습니다. 현재 버전은 ${document.revision}입니다.`,
+      `캐릭터가 이미 변경됐어요. 현재 버전은 ${document.revision}번이에요.`,
     );
   }
 
@@ -102,18 +102,18 @@ export function dispatchCharacterCommand<TPayload>(
   try {
     reduced = reducer(document, command.payload);
   } catch (cause) {
-    return failure(document, "reducer-failed", "캐릭터 변경을 준비하지 못했습니다.", cause);
+    return failure(document, "reducer-failed", "캐릭터 변경을 준비하지 못했어요.", cause);
   }
   if (!isCharacterDocumentV2(reduced)) {
-    return failure(document, "invalid-document", "변경 결과가 유효한 캐릭터 문서가 아닙니다.");
+    return failure(document, "invalid-document", "변경 결과가 유효한 캐릭터 문서가 아니에요.");
   }
   if (reduced.documentId !== document.documentId || reduced.schemaVersion !== document.schemaVersion) {
-    return failure(document, "document-identity-changed", "명령은 문서 식별자나 형식 버전을 바꿀 수 없습니다.");
+    return failure(document, "document-identity-changed", "명령은 문서 식별자나 형식 버전을 바꿀 수 없어요.");
   }
 
   const diff = diffCharacterDocuments(document, reduced);
   if (diff.length === 0) {
-    return failure(document, "no-change", "변경할 값이 없습니다.");
+    return failure(document, "no-change", "변경할 값이 없어요.");
   }
 
   const committedAt = options.now?.() ?? new Date().toISOString();
@@ -124,7 +124,7 @@ export function dispatchCharacterCommand<TPayload>(
     updatedAt: committedAt,
   };
   if (!isCharacterDocumentV2(committed)) {
-    return failure(document, "invalid-document", "커밋 결과가 유효한 캐릭터 문서가 아닙니다.");
+    return failure(document, "invalid-document", "커밋 결과가 유효한 캐릭터 문서가 아니에요.");
   }
 
   return {

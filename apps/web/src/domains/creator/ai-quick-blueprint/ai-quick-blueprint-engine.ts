@@ -4,7 +4,7 @@
  * 설계 원칙:
  * 1) 게스트·오프라인에서도 대기 시간 0초로 동작하는 결정적 스마트 설계기(`buildAiQuickBlueprint`)를 기본으로 제공하고,
  *    로그인/AI 연결 환경에서는 선택적 클라우드 AI 문장 윤문(`polishBlueprintWithCloudAi`)으로 업그레이드한다.
- * 2) 모든 한국어/영어 사본은 완전 분리하여 `locale === "en"`에서 한글 누수가 0건이 되도록 보장한다.
+ * 2) 기본 제공 문구는 화면 언어에 맞추고, 사용자가 작성한 소재는 원래 언어 그대로 보존한다.
  * 3) 파일 크기 상한(<=800줄) 준수를 위해 컷 생성(`ai-quick-blueprint-cuts.ts`)과 전달·윤문(`ai-quick-blueprint-handoff.ts`)을 분리한다.
  */
 
@@ -162,12 +162,7 @@ export const AI_BLUEPRINT_TONES: readonly {
 
 function normalizeIdea(rawIdea: string, locale: AiBlueprintLocale): string {
   const cleaned = rawIdea.replace(/\s+/gu, " ").trim().slice(0, 200);
-  if (cleaned.length > 0) {
-    if (locale === "en" && /[가-힣]/u.test(cleaned)) {
-      return AI_IDEA_SPARK_PRESETS[0]?.ideaEn ?? "A mysterious diary appears on a rainy evening";
-    }
-    return cleaned;
-  }
+  if (cleaned) return cleaned;
   return locale === "ko"
     ? (AI_IDEA_SPARK_PRESETS[0]?.ideaKo ?? "비 오는 날 헌책방에서 내일의 일기장을 주웠다")
     : (AI_IDEA_SPARK_PRESETS[0]?.ideaEn ?? "On a rainy evening, I found a diary listing tomorrow's choices");
@@ -188,7 +183,7 @@ function buildTitles(coreTopic: string, toneId: AiBlueprintToneId, locale: AiBlu
       ],
       comedy: [
         `어쩌다 ${coreTopic}!`,
-        `오늘부터 ${coreTopic} 담당입니다`,
+        `오늘부터 ${coreTopic} 담당이에요`,
         `${coreTopic} 생존 일지`,
       ],
       mystery: [
@@ -362,7 +357,7 @@ export function buildAiQuickBlueprint(options: {
   const storyWorksheet = buildStoryLabWorksheetFromIdea(idea, toneId, locale);
   const logline =
     locale === "ko"
-      ? `${idea} — 예상 밖의 조우와 반전 속에서 주인공이 직접 다음 장면을 선택하는 웹툰 블루프린트.`
+      ? `${idea}: 예상 밖의 조우와 반전 속에서 주인공이 직접 다음 장면을 선택하는 웹툰 블루프린트.`
       : `${idea} — an editable webtoon blueprint following an unexpected encounter, twist, and decisive choice.`;
 
   return {
@@ -518,7 +513,7 @@ export function buildContextualInterviewAnswer(options: {
       case "obstacle":
         return `‘${shortSeed}’에는 단 한 번만 선택할 수 있다는 뜻밖의 조건이 붙어 있었다`;
       case "turn":
-        return `우연인 줄 알았던 ‘${shortSeed}’이 사실 처음부터 나를 향해 열려 있었다는 걸 알게 된다 — “이제 내 차례야.”`;
+        return `우연인 줄 알았던 ‘${shortSeed}’이 사실 처음부터 나를 향해 열려 있었다는 걸 알게 된다. “이제 내 차례야.”`;
       case "ending":
         return "망설임을 접고 직접 문을 열며, 어제와는 전혀 다른 내일이 시작된다";
       case "lesson":

@@ -15,7 +15,7 @@ export const SQLITE_WASM_OPFS_SAH_POOL: EngineeringAtlasEntry = {
   title: t("브라우저 안의 관계형 데이터베이스", "A relational database inside the browser"),
   status: "live",
   tagline: t(
-    "전용 Worker 하나가 SQLite를 단독으로 쥐고, 설정·카탈로그·저장 의도를 SQL로 보관합니다.",
+    "전용 Worker 하나가 SQLite를 혼자 쥐고, 설정과 카탈로그, 저장 의도를 SQL로 보관합니다.",
     "One dedicated Worker owns SQLite alone and keeps settings, catalogs and save intents in SQL.",
   ),
   background: [
@@ -28,7 +28,7 @@ export const SQLITE_WASM_OPFS_SAH_POOL: EngineeringAtlasEntry = {
       "It works in four steps. ① The page never opens SQLite itself; it only creates one dedicated Worker, a background thread. ② As soon as the Worker starts, it takes the ‘owner of this device’s database’ seat with a Web Lock. ③ It loads SQLite WASM (SQLite compiled to WebAssembly) on demand and keeps the database file on a pool of pre-opened files in OPFS, the browser’s private file space. ④ The page’s 39 kinds of requests travel as messages and are handled one at a time, in order.",
     ),
     t(
-      "대안은 localStorage(작고 동기식)와 IndexedDB(비동기지만 정렬·검색·여러 표를 묶는 규칙을 직접 짜야 함)입니다. 설계 문서(ADR-0012)는 IndexedDB를 제품 기본으로 쓰지 않고 SQLite로 통일했습니다. OPFS 위의 SQLite에도 여러 방식이 있는데, 별도 보조 Worker를 띄우는 방식과 달리 opfs-sahpool은 파일 핸들을 미리 풀로 잡아 두는 방식이라 보조 Worker가 필요 없고, ToonStudio는 이것만 켭니다.",
+      "대안은 localStorage(작고 동기식)와 IndexedDB(비동기지만 정렬, 검색, 여러 표를 묶는 규칙을 직접 짜야 함)입니다. 설계 문서(ADR-0012)는 IndexedDB를 제품 기본으로 쓰지 않고 SQLite로 통일했습니다. OPFS 위의 SQLite에도 여러 방식이 있는데, 별도 보조 Worker를 띄우는 방식과 달리 opfs-sahpool은 파일 핸들을 미리 풀로 잡아 두는 방식이라 보조 Worker가 필요 없고, ToonStudio는 이것만 켭니다.",
       "The alternatives are localStorage (small and synchronous) and IndexedDB (asynchronous, but sorting, searching and multi-table rules are yours to build). The design record (ADR-0012) unified product data on SQLite instead of using IndexedDB by default. SQLite on OPFS also comes in several flavors; unlike the ones that start an extra helper Worker, opfs-sahpool pre-opens file handles into a pool, needs no helper, and is the only one ToonStudio turns on.",
     ),
     t(
@@ -192,7 +192,7 @@ export const SQLITE_WASM_OPFS_SAH_POOL: EngineeringAtlasEntry = {
         "  });",
         "  return got ? release : null;",
         "}",
-        ["/** 새로고침 직후 옛 Worker가 락을 놓을 시간만 주고, 훔치거나 데이터를 지우지 않는다. */", "/** Gives the previous Worker just enough time to release; never steals the lock or wipes data. */"],
+        ["/** 새로고침 직후 옛 Worker가 락을 놓을 시간만 주고, 훔치거나 데이터를 지우지 않습니다. */", "/** Gives the previous Worker just enough time to release; never steals the lock or wipes data. */"],
         "export async function acquireOwnerLock(name: string): Promise<() => void> {",
         "  for (let attempt = 0; ; attempt++) {",
         "    const release = await tryLock(name);",
@@ -204,7 +204,7 @@ export const SQLITE_WASM_OPFS_SAH_POOL: EngineeringAtlasEntry = {
         "}",
       ]),
       explain: t(
-        "DB 소유 락은 기다리지 않는 방식(ifAvailable)으로 요청합니다. 페이지를 새로고침하면 이전 Worker가 락을 놓기 전에 새 Worker가 뜰 수 있어, 50·100·200·400ms 간격으로 4번만 다시 시도하고 그래도 안 되면 다른 탭이 쓰는 것으로 보고 물러납니다.",
+        "DB 소유 락은 기다리지 않는 방식(ifAvailable)으로 요청합니다. 페이지를 새로고침하면 이전 Worker가 락을 놓기 전에 새 Worker가 뜰 수 있어, 50, 100, 200, 400ms 간격으로 4번만 다시 시도하고 그래도 안 되면 다른 탭이 쓰는 것으로 보고 물러납니다.",
         "The database lock is requested without waiting (ifAvailable). After a reload the new Worker can start before the old one lets go, so it retries four times at 50, 100, 200 and 400 ms, then concludes another tab owns the database and steps back.",
       ),
       verify: "types",
@@ -212,7 +212,7 @@ export const SQLITE_WASM_OPFS_SAH_POOL: EngineeringAtlasEntry = {
   ],
   links: [
     { title: "SQLite Wasm · Documentation", url: "https://sqlite.org/wasm/doc/trunk/index.md", kind: "docs", note: t("공식 문서 첫 화면", "Official documentation entry point") },
-    { title: "SQLite Wasm · Persistence (OPFS VFS 비교)", url: "https://sqlite.org/wasm/doc/trunk/persistence.md", kind: "docs", note: t("opfs 와 opfs-sahpool 의 차이", "How opfs and opfs-sahpool differ") },
+    { title: "SQLite Wasm · Persistence (OPFS VFS 비교)", url: "https://sqlite.org/wasm/doc/trunk/persistence.md", kind: "docs", note: t("opfs와 opfs-sahpool의 차이", "How opfs and opfs-sahpool differ") },
     { title: "MDN · Origin private file system", url: "https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system", kind: "docs" },
     { title: "MDN · FileSystemSyncAccessHandle", url: "https://developer.mozilla.org/en-US/docs/Web/API/FileSystemSyncAccessHandle", kind: "docs", note: t("Worker 안에서만 쓰는 동기 파일 핸들", "The synchronous handle that only Workers can open") },
     { title: "SQLite · PRAGMA statements", url: "https://www.sqlite.org/pragma.html", kind: "docs", note: t("user_version, quick_check 설명", "user_version and quick_check") },
@@ -229,28 +229,28 @@ export const SQLITE_WASM_OPFS_SAH_POOL: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("IndexedDB로는 안 되나요?", "Why not IndexedDB?"),
+        question: t("IndexedDB로는 안 됩니까?", "Why not IndexedDB?"),
         answer: t(
-          "IndexedDB도 브라우저 안의 저장소지만 정렬·검색·여러 표를 묶는 규칙을 직접 짜야 합니다. 1만 개 카탈로그를 정렬해 이어 보여주는 일에는 SQL이 더 단순해서 설계 문서(ADR-0012)가 SQLite로 통일했고, IndexedDB는 옛 데이터를 가져오는 명시적 통로에만 남겼습니다.",
+          "IndexedDB도 브라우저 안의 저장소지만 정렬, 검색, 여러 표를 묶는 규칙을 직접 짜야 합니다. 1만 개 카탈로그를 정렬해 이어 보여주는 일에는 SQL이 더 단순해서 설계 문서(ADR-0012)가 SQLite로 통일했고, IndexedDB는 옛 데이터를 가져오는 명시적 통로에만 남겼습니다.",
           "IndexedDB is also in-browser storage, but sorting, searching and multi-table rules are yours to write. SQL is simpler for paging through a ten-thousand-item catalog, so ADR-0012 unified on SQLite and kept IndexedDB only as an explicit legacy-import path.",
         ),
       },
       {
-        question: t("데이터가 깨지면요?", "What if the data is corrupted?"),
+        question: t("데이터가 깨지면 어떻게 됩니까?", "What if the data is corrupted?"),
         answer: t(
           "처음 열 때 quick_check로 검사하고, 손상이면 파일 풀을 비운 뒤 빈 DB로 다시 엽니다. 이때 SQLite 안의 설정·카탈로그 행은 사라지므로, 작품 자체는 별도 복구 저널과 내보내기 파일로 지키는 구조입니다.",
           "It runs quick_check on open; if the file is damaged it wipes the file pool and reopens an empty database. Settings and catalog rows inside SQLite are lost in that case, which is why the artwork itself is protected by the separate recovery journal and export files.",
         ),
       },
       {
-        question: t("탭을 두 개 열면요?", "What happens with two tabs?"),
+        question: t("탭을 두 개 열면 어떻게 됩니까?", "What happens with two tabs?"),
         answer: t(
           "먼저 연 탭의 Worker가 락을 쥐고, 두 번째 탭은 합계 0.75초 동안만 다시 시도하다 물러나 ‘이 탭 변경은 세션에만 유지돼요’라고 알립니다.",
           "The first tab’s Worker holds the lock; the second tab retries for 0.75 seconds in total, then steps back and says ‘changes in this tab stay in the session only’.",
         ),
       },
       {
-        question: t("얼마나 빠른가요?", "How fast is it?"),
+        question: t("얼마나 빠릅니까?", "How fast is it?"),
         answer: t(
           "저장소에 커밋된 벤치마크(Chromium 140, macOS 개발 기기 1대, 2026-08-08)에서 브러시 1만 개 삽입은 약 2.1초, ID 조회 중앙값은 0.28ms였습니다. 기기와 브라우저에 따라 달라지는 예시 값입니다.",
           "In the benchmark committed to the repository (Chromium 140 on one macOS development machine, 2026-08-08), inserting ten thousand brushes took about 2.1 seconds and the median ID lookup 0.28 ms. These are example values that vary by device and browser.",
@@ -258,7 +258,7 @@ export const SQLITE_WASM_OPFS_SAH_POOL: EngineeringAtlasEntry = {
       },
     ],
     pitfall: t(
-      "‘v12’는 스키마 버전이 아니라 제품 라인 이름입니다(스키마는 v6). 벤치마크는 Chromium·macOS 한 대의 값이고 Safari·Firefox 실측은 없습니다. 브라우저 저장소는 백업이 아니므로 내보내기·개인 클라우드 백업을 함께 말하세요.",
+      "‘v12’는 스키마 버전이 아니라 제품 라인 이름입니다(스키마는 v6). 벤치마크는 Chromium·macOS 한 대의 값이고 Safari·Firefox 실측은 없습니다. 브라우저 저장소는 백업이 아니므로 내보내기·개인 클라우드 백업을 함께 말하십시오.",
       "‘v12’ is the product line name, not the schema version (the schema is v6). The benchmark comes from one Chromium-on-macOS machine; there are no Safari or Firefox measurements. Browser storage is not a backup, so mention export and personal-cloud backup together.",
     ),
   },
@@ -284,7 +284,7 @@ export const AUTOSAVE_CRASH_RECOVERY_JOURNAL: EngineeringAtlasEntry = {
   ),
   background: [
     t(
-      "그림을 그리다 브라우저가 갑자기 꺼지면 마지막 몇 분이 사라질까요? 자동저장은 이 걱정을 줄이려고, 편집이 1.5초 멈추거나 펜을 뗄 때, 탭을 떠날 때마다 작품 상태를 기기 안 파일에 기록합니다. 비유하면 원고를 한 장 쓸 때마다 복사본을 두 칸짜리 서랍에 번갈아 넣어 두는 것입니다. 한 칸에 넣다가 정전이 나도 다른 칸에는 직전 복사본이 온전히 남습니다.",
+      "그림을 그리다 브라우저가 갑자기 꺼지면 마지막 몇 분이 사라집니까? 자동저장은 이 걱정을 줄이려고, 편집이 1.5초 멈추거나 펜을 뗄 때, 탭을 떠날 때마다 작품 상태를 기기 안 파일에 기록합니다. 비유하면 원고를 한 장 쓸 때마다 복사본을 두 칸짜리 서랍에 번갈아 넣어 두는 것입니다. 한 칸에 넣다가 정전이 나도 다른 칸에는 직전 복사본이 온전히 남습니다.",
       "If the browser dies mid-drawing, do the last few minutes vanish? To avoid that, autosave writes the artwork’s state to a file on the device when editing pauses for 1.5 seconds, at every pen-up, and whenever the tab is left. Think of copying each finished manuscript page into a two-compartment drawer, alternating compartments. If the power fails while one compartment is being written, the other still holds the previous copy intact.",
     ),
     t(
@@ -442,7 +442,7 @@ export const AUTOSAVE_CRASH_RECOVERY_JOURNAL: EngineeringAtlasEntry = {
     { title: "MDN · FileSystemFileHandle.createWritable()", url: "https://developer.mozilla.org/en-US/docs/Web/API/FileSystemFileHandle/createWritable", kind: "docs", note: t("스왑 파일에 쓰고 close()에서 교체", "Writes to a swap file and swaps on close()") },
     { title: "MDN · Origin private file system", url: "https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system", kind: "docs" },
     { title: "SQLite · Write-Ahead Logging", url: "https://www.sqlite.org/wal.html", kind: "docs", note: t("‘먼저 기록하고 나중에 반영’ 개념 비교", "The ‘log first, apply later’ idea for comparison") },
-    { title: "Chrome · Page Lifecycle API", url: "https://developer.chrome.com/docs/web-platform/page-lifecycle-api", kind: "guide", note: t("pagehide·visibilitychange 에서 저장하는 이유", "Why to save on pagehide and visibilitychange") },
+    { title: "Chrome · Page Lifecycle API", url: "https://developer.chrome.com/docs/web-platform/page-lifecycle-api", kind: "guide", note: t("pagehide·visibilitychange에서 저장하는 이유", "Why to save on pagehide and visibilitychange") },
     { title: "MDN · Web Locks API", url: "https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API", kind: "docs" },
   ],
   chapterIds: ["storage", "browser-local-compute"],
@@ -457,21 +457,21 @@ export const AUTOSAVE_CRASH_RECOVERY_JOURNAL: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("beforeunload만으로는 안 되나요?", "Is beforeunload not enough?"),
+        question: t("beforeunload만으로는 안 됩니까?", "Is beforeunload not enough?"),
         answer: t(
           "탭 강제 종료나 브라우저 크래시, 모바일 백그라운드 전환에서는 그 이벤트가 오지 않을 수 있습니다. 그래서 편집이 멈추거나 펜을 뗄 때마다 미리 기록하고 pagehide·visibilitychange 때도 저장합니다. beforeunload는 미저장 편집이 처음 생긴 뒤에만 붙여 뒤로가기 캐시(bfcache)를 잃지 않게 합니다.",
           "Forced tab closes, browser crashes and mobile backgrounding may never deliver that event. So it writes ahead at every pause and pen-up and also on pagehide and visibilitychange. beforeunload is attached only after unsaved edits first appear, so the back-forward cache (bfcache) is not lost.",
         ),
       },
       {
-        question: t("저장이 실패하면요?", "What if saving fails?"),
+        question: t("저장이 실패하면 어떻게 됩니까?", "What if saving fails?"),
         answer: t(
           "OPFS 저널이 실패하면 SQLite 단독 저장으로 넘어가고, 둘 다 실패하면 ‘메모리에만 있다’고 상태 레일에 알립니다. 브라우저 KV로 몰래 대체하거나 저장 성공으로 표시하지 않습니다.",
           "If the OPFS journal fails it falls back to SQLite alone, and if both fail the status rail says the work exists only in memory. It never silently swaps to browser KV or reports success.",
         ),
       },
       {
-        question: t("서버 저장과는 어떤 관계인가요?", "How does it relate to the server save?"),
+        question: t("서버 저장과는 어떤 관계입니까?", "How does it relate to the server save?"),
         answer: t(
           "별개입니다. 기기 복구 체크포인트는 1.5초, 서버 revision은 편집이 45초 멈춘 뒤 시도합니다. 둘을 하나의 ‘영수증’으로 묶는 설계(ADR-0023)는 제안(Proposed) 단계라 아직 구현이 아닙니다.",
           "They are separate. The device checkpoint fires after 1.5 s, the server revision is attempted after 45 s of idle. A design that merges both into one ‘receipt’ (ADR-0023) is only Proposed and not implemented yet.",
@@ -594,10 +594,10 @@ export const WEB_LOCKS_BROADCASTCHANNEL_SINGLE_AUTHOR: EngineeringAtlasEntry = {
   samples: [
     {
       kind: "teaching",
-      title: t("첫 탭만 리더가 된다", "Only the first tab becomes the leader"),
+      title: t("첫 탭만 리더가 됩니다", "Only the first tab becomes the leader"),
       language: "ts",
       ...sampleLines([
-        ["/** 같은 문서를 연 첫 탭만 리더(쓰기 권한). 탭이 닫히면 브라우저가 락을 자동 해제한다. */", "/** Only the first tab on a document leads (write access). The browser frees the lock when the tab closes. */"],
+        ["/** 같은 문서를 연 첫 탭만 리더(쓰기 권한). 탭이 닫히면 브라우저가 락을 자동 해제합니다. */", "/** Only the first tab on a document leads (write access). The browser frees the lock when the tab closes. */"],
         "export function becomeLeader(documentKey: string): Promise<boolean> {",
         "  return new Promise((resolve) => {",
         '    void navigator.locks.request("autosave:" + documentKey, { ifAvailable: true }, (lock) => {',
@@ -616,10 +616,10 @@ export const WEB_LOCKS_BROADCASTCHANNEL_SINGLE_AUTHOR: EngineeringAtlasEntry = {
     },
     {
       kind: "teaching",
-      title: t("팔로워는 줄을 서서 승계한다", "A follower queues up and takes over"),
+      title: t("팔로워는 줄을 서서 승계합니다", "A follower queues up and takes over"),
       language: "ts",
       ...sampleLines([
-        ["/** 팔로워: 리더를 밀어내지 않고 줄을 서서, 리더가 락을 놓을 때만 승계한다. */", "/** Follower: does not push the leader out; queues and takes over only when the lock is released. */"],
+        ["/** 팔로워: 리더를 밀어내지 않고 줄을 서서, 리더가 락을 놓을 때만 승계합니다. */", "/** Follower: does not push the leader out; queues and takes over only when the lock is released. */"],
         "export function waitToTakeOver(documentKey: string, onPromote: () => void): () => void {",
         "  const abort = new AbortController();",
         "  void navigator.locks",
@@ -656,21 +656,21 @@ export const WEB_LOCKS_BROADCASTCHANNEL_SINGLE_AUTHOR: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("리더 탭이 먹통이 되면 어떻게 되나요?", "What if the leader tab freezes?"),
+        question: t("리더 탭이 먹통이 되면 어떻게 됩니까?", "What if the leader tab freezes?"),
         answer: t(
           "팔로워는 살아 있는 리더를 밀어내지 않습니다. 리더에게 아직 저장되지 않은 작업이 있을 수 있기 때문입니다. 리더가 닫히거나 크래시로 사라진 뒤에만 승계합니다.",
           "Followers never push out a live leader, because it may hold unsaved work. They take over only after the leader has closed or crashed away.",
         ),
       },
       {
-        question: t("Web Locks를 지원하지 않는 환경은요?", "What about environments without Web Locks?"),
+        question: t("Web Locks를 지원하지 않는 환경은 어떻게 됩니까?", "What about environments without Web Locks?"),
         answer: t(
           "그 탭을 리더로 취급하되 OPFS 쓰기 증표가 실제 쓰기를 막습니다. 복구 저널 백엔드를 고르는 함수는 원본(origin) 락이 없으면 저널을 쓰지 않고 안전하게 닫는(fail-closed) 쪽으로 판단합니다.",
           "The tab is treated as the leader while the OPFS writer lease guards real writes. The function that picks the recovery journal backend fails closed when no origin lock is available.",
         ),
       },
       {
-        question: t("다른 브라우저나 다른 기기에서 열면요?", "And another browser or device?"),
+        question: t("다른 브라우저나 다른 기기에서 열면 어떻게 됩니까?", "And another browser or device?"),
         answer: t(
           "Web Locks는 같은 브라우저 프로필의 같은 사이트 안에서만 조율합니다. 그 바깥의 충돌은 서버 저장(revision 비교)과 공동 편집(CRDT)이 다룹니다.",
           "Web Locks coordinate only within the same site in one browser profile. Conflicts beyond that are handled by the server save (revision checks) and co-editing (CRDT).",
@@ -678,7 +678,7 @@ export const WEB_LOCKS_BROADCASTCHANNEL_SINGLE_AUTHOR: EngineeringAtlasEntry = {
       },
     ],
     pitfall: t(
-      "BroadcastChannel로 리더를 뽑는다고 말하지 마세요. 선출은 Web Locks가 하고 BroadcastChannel은 알림에만 씁니다. 락은 협조적이라 락을 확인하지 않는 코드는 막지 못합니다. 두 탭 실브라우저 검증(pnpm verify:studio-autosave-two-tab)은 야간·수동 워크플로에 연결돼 있고 PR마다 도는 검사는 아닙니다.",
+      "BroadcastChannel로 리더를 뽑는다고 말하면 안 됩니다. 선출은 Web Locks가 하고 BroadcastChannel은 알림에만 씁니다. 락은 협조적이라 락을 확인하지 않는 코드는 막지 못합니다. 두 탭 실브라우저 검증(pnpm verify:studio-autosave-two-tab)은 야간·수동 워크플로에 연결돼 있고 PR마다 도는 검사는 아닙니다.",
       "Do not say the leader is elected over BroadcastChannel: Web Locks elects, and BroadcastChannel only carries notices. Locks are cooperative, so code that ignores them is not stopped. The real-browser two-tab check (pnpm verify:studio-autosave-two-tab) is wired to the nightly and manual workflow, not to every pull request.",
     ),
   },

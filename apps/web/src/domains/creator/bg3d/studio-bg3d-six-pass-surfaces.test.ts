@@ -50,7 +50,7 @@ describe("6패스 LT 지원 표면 경계", () => {
       perspectiveGuides: [], bg3dScene: { ...scene(), pinnedVersionedCut },
     };
     expect(await insert(result)).toBe(false);
-    expect(setError).toHaveBeenLastCalledWith("고정한 VRM 컷과 현재 원고·페이지가 달라 적용하지 않았습니다.");
+    expect(setError).toHaveBeenLastCalledWith("고정한 VRM 컷과 현재 원고·페이지가 달라 적용하지 않았어요.");
     expect(commit).not.toHaveBeenCalled();
     expect(addEl).not.toHaveBeenCalled();
     expect(patchEl).not.toHaveBeenCalled();

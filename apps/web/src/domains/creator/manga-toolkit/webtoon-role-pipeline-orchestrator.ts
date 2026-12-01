@@ -158,7 +158,7 @@ export const WEBTOON_E2E_ROLE_PIPELINE_STAGES: readonly WebtoonPipelineStageSpec
       id: "story-script",
       stepNumber: 1,
       labelKo: "1단계 · 원작·글·각색 대본",
-      summaryKo: "글작가·각색작가·보조 글작가가 듀얼페인 세계관 시트와 대본을 집필하고 잠급니다.",
+      summaryKo: "글작가·각색작가·보조 글작가가 듀얼페인 세계관 시트와 대본을 집필하고 잠가요.",
       primaryRoles: ["story", "adaptation", "associate-writer", "planner"],
       workspaceId: "storyboard",
       ownedLayerGroups: ["story-notes", "dialogue-draft"],
@@ -169,7 +169,7 @@ export const WEBTOON_E2E_ROLE_PIPELINE_STAGES: readonly WebtoonPipelineStageSpec
       id: "storyboard-conte",
       stepNumber: 2,
       labelKo: "2단계 · 콘티·세로 스트립 연출",
-      summaryKo: "콘티·연출작가가 대본을 세로 스크롤 컷과 호흡 간격(WT-*)으로 스테이징합니다.",
+      summaryKo: "콘티·연출작가가 대본을 세로 스크롤 컷과 호흡 간격(WT-*)으로 스테이징해요.",
       primaryRoles: ["storyboard", "creator", "associate-artist"],
       workspaceId: "storyboard",
       ownedLayerGroups: ["storyboard", "panel-frame", "camera-guide"],
@@ -180,7 +180,7 @@ export const WEBTOON_E2E_ROLE_PIPELINE_STAGES: readonly WebtoonPipelineStageSpec
       id: "bg3d-spatial",
       stepNumber: 3,
       labelKo: "3단계 · 3D 공간 배경·LT 추출",
-      summaryKo: "3D 배경작가·배경 어시스턴트가 도형·2점 투시와 6패스 LT 출력을 적용합니다. 6패스는 WebGL·일반 원고 페이지를 지원하며, 단면·태양광은 계산 미리보기입니다.",
+      summaryKo: "3D 배경작가·배경 어시스턴트가 도형·2점 투시와 6패스 LT 출력을 적용해요. 6패스는 WebGL·일반 원고 페이지를 지원하며, 단면·태양광은 계산 미리보기예요.",
       primaryRoles: ["background", "three-d", "background-assistant"],
       workspaceId: "pose-3d",
       ownedLayerGroups: ["background-3d", "background-line", "background-tone"],
@@ -191,7 +191,7 @@ export const WEBTOON_E2E_ROLE_PIPELINE_STAGES: readonly WebtoonPipelineStageSpec
       id: "line-art-ink",
       stepNumber: 4,
       labelKo: "4단계 · 메인 선화·펜터치 클린업",
-      summaryKo: "선화작가가 주연 원화를 그리고 선화 어시스턴트가 의상·소품·모브 선화를 분담합니다.",
+      summaryKo: "선화작가가 주연 원화를 그리고 선화 어시스턴트가 의상·소품·모브 선화를 분담해요.",
       primaryRoles: ["line-art", "character", "line-assistant", "assistant"],
       workspaceId: "csp-migration",
       ownedLayerGroups: ["main-lineart", "assistant-line"],
@@ -202,7 +202,7 @@ export const WEBTOON_E2E_ROLE_PIPELINE_STAGES: readonly WebtoonPipelineStageSpec
       id: "flat-color-mask",
       stepNumber: 5,
       labelKo: "5단계 · 밑색·파츠 색분할 마스크",
-      summaryKo: "밑색 어시스턴트가 메인 선화를 훼손하지 않고 닫힌 영역 채우기와 파츠 마스크를 완성합니다.",
+      summaryKo: "밑색 어시스턴트가 메인 선화를 훼손하지 않고 닫힌 영역 채우기와 파츠 마스크를 완성해요.",
       primaryRoles: ["flat-color-assistant"],
       workspaceId: "photo-edit",
       ownedLayerGroups: ["flat-color", "color-mask"],
@@ -213,7 +213,7 @@ export const WEBTOON_E2E_ROLE_PIPELINE_STAGES: readonly WebtoonPipelineStageSpec
       id: "shading-fx-post",
       stepNumber: 6,
       labelKo: "6단계 · 명암·이펙트·무빙툰 후보정",
-      summaryKo: "채색·명암·효과 어시스턴트가 셀 셰이딩, ABLE 색보정, Rive/Spine 무빙툰 효과를 입힙니다.",
+      summaryKo: "채색·명암·효과 어시스턴트가 셀 셰이딩, ABLE 색보정, Rive/Spine 무빙툰 효과를 입혀요.",
       primaryRoles: ["color", "shading-assistant", "effect-assistant"],
       workspaceId: "photo-edit",
       ownedLayerGroups: ["shading", "fx-overlay"],
@@ -224,7 +224,7 @@ export const WEBTOON_E2E_ROLE_PIPELINE_STAGES: readonly WebtoonPipelineStageSpec
       id: "lettering-sfx",
       stepNumber: 7,
       labelKo: "7단계 · 식자·타이포·효과음(SFX)",
-      summaryKo: "식자 디자이너·어시스턴트가 대사를 흘려넣고 얼굴 침범 없는 말풍선과 효과음을 완성합니다.",
+      summaryKo: "식자 디자이너·어시스턴트가 대사를 흘려넣고 얼굴 침범 없는 말풍선과 효과음을 완성해요.",
       primaryRoles: ["lettering", "lettering-assistant", "localization"],
       workspaceId: "vector-design",
       ownedLayerGroups: ["balloon", "dialogue-text", "sfx-typography"],
@@ -235,7 +235,7 @@ export const WEBTOON_E2E_ROLE_PIPELINE_STAGES: readonly WebtoonPipelineStageSpec
       id: "pd-editorial-review",
       stepNumber: 8,
       labelKo: "8단계 · 편집·PD 검수 및 포털 슬라이스 승인",
-      summaryKo: "편집자·PD·검수자가 WT-* 22개 규칙과 8대 포털 슬라이스를 검증하고 최종본을 동결합니다.",
+      summaryKo: "편집자·PD·검수자가 WT-* 22개 규칙과 8대 포털 슬라이스를 검증하고 최종본을 동결해요.",
       primaryRoles: ["editor", "producer", "reviewer", "educator"],
       workspaceId: "review",
       ownedLayerGroups: ["review-annotation"],
@@ -352,7 +352,7 @@ export function resolveRolePipelinePreset(roleId: CreatorRoleId): ResolvedRolePi
   const stageId = ROLE_TO_STAGE_MAP[roleId] ?? "storyboard-conte";
   const stageIdx = WEBTOON_E2E_ROLE_PIPELINE_STAGES.findIndex((s) => s.id === stageId);
   const stage = WEBTOON_E2E_ROLE_PIPELINE_STAGES[Math.max(0, stageIdx)];
-  if (!stage) throw new Error("분업 계획의 기본 공정이 정의되지 않았습니다.");
+  if (!stage) throw new Error("분업 계획의 기본 공정이 정의되지 않았어요.");
   const nextStage =
     stageIdx >= 0 && stageIdx + 1 < WEBTOON_E2E_ROLE_PIPELINE_STAGES.length
       ? WEBTOON_E2E_ROLE_PIPELINE_STAGES[stageIdx + 1] ?? null
@@ -439,7 +439,7 @@ export function evaluateRoleLayerEditGuard(params: {
     return {
       allowed: false,
       code: "blocked-approved-freeze",
-      reasonKo: `[계획상 최종 동결] '${layerLabel}' 그룹은 ${preset.roleLabelKo}의 편집 계획에서 제외됩니다.`,
+      reasonKo: `[계획상 최종 동결] '${layerLabel}' 그룹은 ${preset.roleLabelKo}의 편집 계획에서 제외돼요.`,
       reasonEn: `Final freeze preview: ${params.targetLayerGroup} is excluded from this role's edit plan.`,
     };
   }
@@ -448,7 +448,7 @@ export function evaluateRoleLayerEditGuard(params: {
     return {
       allowed: false,
       code: "blocked-upstream-freeze",
-      reasonKo: `[계획상 이전 공정 동결] '${layerLabel}' 그룹은 이미 인계한 공정에 속합니다.`,
+      reasonKo: `[계획상 이전 공정 동결] '${layerLabel}' 그룹은 이미 인계한 공정에 속해요.`,
       reasonEn: `Upstream freeze preview: ${params.targetLayerGroup} belongs to an earlier handed-off stage.`,
     };
   }
@@ -457,7 +457,7 @@ export function evaluateRoleLayerEditGuard(params: {
     return {
       allowed: false,
       code: "blocked-other-user-lock",
-      reasonKo: `[선점 잠금 예시] '${layerLabel}' 그룹을 '${params.lockedByOtherUser}' 작업자가 편집하는 조건입니다.`,
+      reasonKo: `[선점 잠금 예시] '${layerLabel}' 그룹을 '${params.lockedByOtherUser}' 작업자가 편집하는 조건이에요.`,
       reasonEn: `Lock preview: ${params.targetLayerGroup} is assigned to another worker.`,
     };
   }
@@ -466,7 +466,7 @@ export function evaluateRoleLayerEditGuard(params: {
     return {
       allowed: false,
       code: "blocked-role-rbac",
-      reasonKo: `[권한 예시상 제외] ${preset.roleLabelKo}의 담당 그룹에 '${layerLabel}'이 없습니다.`,
+      reasonKo: `[권한 예시상 제외] ${preset.roleLabelKo}의 담당 그룹에 '${layerLabel}'이 없어요.`,
       reasonEn: `Permission preview: ${params.targetLayerGroup} is outside this role's planned groups.`,
     };
   }
@@ -475,8 +475,8 @@ export function evaluateRoleLayerEditGuard(params: {
     allowed: true,
     code: "allowed",
     reasonKo: preset.requiresLeadReview
-      ? `[계획상 제안 가능] '${layerLabel}' 그룹의 편집 제안은 책임자 검토가 필요합니다.`
-      : `[계획상 편집 가능] '${layerLabel}' 그룹이 ${preset.roleLabelKo}의 담당 예시에 포함됩니다.`,
+      ? `[계획상 제안 가능] '${layerLabel}' 그룹의 편집 제안은 책임자 검토가 필요해요.`
+      : `[계획상 편집 가능] '${layerLabel}' 그룹이 ${preset.roleLabelKo}의 담당 예시에 포함돼요.`,
     reasonEn: preset.requiresLeadReview
       ? `Proposal preview: edits to ${params.targetLayerGroup} require lead review.`
       : `Edit preview: ${params.targetLayerGroup} is included in this role's planned groups.`,
@@ -523,7 +523,7 @@ export function evaluateRolePipelineHandoff(
 ): RolePipelineHandoffGuardResult {
   const invalidState: RolePipelineHandoffGuardResult = {
     allowed: false, code: "blocked-invalid-state",
-    reasonKo: "공정·담당·동결 이력이 일치하지 않아 계획을 진행하지 않았습니다. 초기화 후 다시 선택해 주세요.",
+    reasonKo: "공정·담당·동결 이력이 일치하지 않아 계획을 진행하지 않았어요. 초기화 후 다시 선택해 주세요.",
     reasonEn: "Stage, assignee and freeze history do not match. Reset this local plan before continuing.",
   };
   if (!state || !Array.isArray(state.frozenLayerGroups) || !Array.isArray(state.handoffHistory)) return invalidState;
@@ -559,23 +559,23 @@ export function evaluateRolePipelineHandoff(
   if (invalid || invalidHistory || !current) return invalidState;
   if (state.isEpisodeApprovedFrozen) return {
     allowed: false, code: "blocked-completed",
-    reasonKo: "최종 동결 계획이 완료됐습니다. 실제 원고 승인이나 권한 변경은 수행하지 않았습니다.",
+    reasonKo: "최종 동결 계획이 완료됐어요. 실제 원고 승인이나 권한 변경은 수행하지 않았어요.",
     reasonEn: "The final freeze plan is complete. No manuscript approval or permissions were changed.",
   };
   const preset = resolveRolePipelinePreset(actorRoleId);
   if (currentIndex === WEBTOON_E2E_ROLE_PIPELINE_STAGES.length - 1 && !preset.canApproveDepartment) return {
     allowed: false, code: "blocked-final-approval",
-    reasonKo: "최종 동결 계획은 총괄 작가·편집자·PD 예시 직군을 선택해야 진행할 수 있습니다.",
+    reasonKo: "최종 동결 계획은 총괄 작가·편집자·PD 예시 직군을 선택해야 진행할 수 있어요.",
     reasonEn: "Select the creator, editor or producer preview role to plan the final freeze.",
   };
   if ((preset.canonWriteAccess === "read-only" || !current.primaryRoles.includes(actorRoleId)) && !preset.canApproveDepartment) return {
     allowed: false, code: "blocked-role",
-    reasonKo: "현재 공정의 담당 직군 또는 총괄 예시 직군을 선택해야 인계 계획을 진행할 수 있습니다.",
+    reasonKo: "현재 공정의 담당 직군 또는 총괄 예시 직군을 선택해야 인계 계획을 진행할 수 있어요.",
     reasonEn: "Select a role from the current stage or a lead preview role to plan this handoff.",
   };
   return {
     allowed: true, code: "allowed",
-    reasonKo: "이 탭의 인계 계획만 다음 단계로 이동합니다. 실제 담당자와 작업공간은 바뀌지 않습니다.",
+    reasonKo: "이 탭의 인계 계획만 다음 단계로 이동해요. 실제 담당자와 작업공간은 바뀌지 않아요.",
     reasonEn: "Only this tab's handoff plan advances. Actual assignees and workspaces remain unchanged.",
   };
 }
@@ -641,8 +641,8 @@ export function evaluateParallelRoleCollaborationPair(
     conflictFree,
     overlappingLayerGroups,
     summaryKo: conflictFree
-      ? `[병렬 협업 가능] ${primaryPreset.roleLabelKo} + ${partnerPreset.roleLabelKo} 직군은 담당 레이어 그룹이 겹치지 않아 무충돌 동시 작업이 가능합니다.`
-      : `[동시 편집 조율 필요] 겹치는 레이어 그룹(${overlappingLayerGroups.join(", ")})이 ${overlappingLayerGroups.length}개 있어 선점 잠금 조율이 필요합니다.`,
+      ? `[병렬 협업 가능] ${primaryPreset.roleLabelKo} + ${partnerPreset.roleLabelKo} 직군은 담당 레이어 그룹이 겹치지 않아 무충돌 동시 작업이 가능해요.`
+      : `[동시 편집 조율 필요] 겹치는 레이어 그룹(${overlappingLayerGroups.join(", ")})이 ${overlappingLayerGroups.length}개 있어 선점 잠금 조율이 필요해요.`,
     summaryEn: conflictFree
       ? `Parallel ready: ${primaryRoleId} and ${partnerRoleId} have disjoint planned layer groups.`
       : `Coordination needed: ${overlappingLayerGroups.length} overlapping layer groups (${overlappingLayerGroups.join(", ")}).`,

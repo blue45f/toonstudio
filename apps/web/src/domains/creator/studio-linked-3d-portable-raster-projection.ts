@@ -48,7 +48,7 @@ function encodeBlobAsDataUrl(blob: Blob, signal?: AbortSignal): Promise<string> 
   throwIfAborted(signal);
   if (typeof globalThis.FileReader !== "function") {
     throw new StudioLinked3dPortableRasterProjectionError(
-      "이 브라우저에서는 연결형 3D raster를 portable SVG로 변환할 수 없습니다.",
+      "이 브라우저에서는 연결형 3D raster를 portable SVG로 변환할 수 없어요.",
     );
   }
   return new Promise((resolve, reject) => {
@@ -66,14 +66,14 @@ function encodeBlobAsDataUrl(blob: Blob, signal?: AbortSignal): Promise<string> 
     reader.onerror = () => {
       cleanup();
       reject(new StudioLinked3dPortableRasterProjectionError(
-        "연결형 3D raster를 portable SVG 데이터로 읽지 못했습니다.",
+        "연결형 3D raster를 portable SVG 데이터로 읽지 못했어요.",
       ));
     };
     reader.onload = () => {
       cleanup();
       if (typeof reader.result !== "string" || !reader.result.startsWith("data:image/png;base64,")) {
         reject(new StudioLinked3dPortableRasterProjectionError(
-          "연결형 3D raster의 portable SVG 데이터가 PNG가 아닙니다.",
+          "연결형 3D raster의 portable SVG 데이터가 PNG가 아니에요.",
         ));
         return;
       }
@@ -103,7 +103,7 @@ export async function projectStudioLinked3dRasterSourcesForPortableExport<
     if (typeof element.src !== "string" || !isReserved(element.src)) return [];
     if (!STRICT_LOCATOR_PATTERN.test(element.src) && !parseStudioBg3dSixPassArtifactSourceUri(element.src)) {
       throw new StudioLinked3dPortableRasterProjectionError(
-        "연결형 3D raster locator가 손상되어 portable 내보내기를 중단했습니다.",
+        "연결형 3D raster locator가 손상되어 portable 내보내기를 중단했어요.",
       );
     }
     return [element.src];
@@ -124,7 +124,7 @@ export async function projectStudioLinked3dRasterSourcesForPortableExport<
     try {
       if (lease.kind !== "linked-3d-cas" || !lease.blob) {
         throw new StudioLinked3dPortableRasterProjectionError(
-          "연결형 3D raster의 검증 lease를 만들지 못했습니다.",
+          "연결형 3D raster의 검증 lease를 만들지 못했어요.",
         );
       }
       totalSourceBytes += lease.blob.size;
@@ -133,7 +133,7 @@ export async function projectStudioLinked3dRasterSourcesForPortableExport<
         || totalSourceBytes > STUDIO_LINKED_3D_PORTABLE_RASTER_MAX_SOURCE_BYTES
       ) {
         throw new StudioLinked3dPortableRasterProjectionError(
-          "portable SVG raster 원본이 64MiB aggregate admission을 넘습니다.",
+          "portable SVG raster 원본이 64MiB aggregate admission을 넘어요.",
         );
       }
       const dataUrl = await encode(lease.blob, options.signal);
@@ -144,7 +144,7 @@ export async function projectStudioLinked3dRasterSourcesForPortableExport<
         || totalEmbeddedBytes > STUDIO_LINKED_3D_PORTABLE_RASTER_MAX_EMBEDDED_BYTES
       ) {
         throw new StudioLinked3dPortableRasterProjectionError(
-          "portable SVG embedded raster가 96MiB admission을 넘습니다.",
+          "portable SVG embedded raster가 96MiB admission을 넘어요.",
         );
       }
       projected.set(locator, dataUrl);

@@ -115,7 +115,7 @@ describe("스토리 연구실 홈 아이디어 시딩", () => {
     render(<MemoryRouter initialEntries={["/story-lab?idea=비 오는 날의 첫사랑"]}><StoryLabPage /></MemoryRouter>);
     const title = document.querySelector<HTMLTextAreaElement>("#story-title");
     expect(title?.value).toBe("비 오는 날의 첫사랑");
-    expect(screen.getByText(/홈에서 입력한 아이디어를 작품 가제로 가져왔습니다/u)).toBeTruthy();
+    expect(screen.getByText(/홈에서 입력한 아이디어를 작품 가제로 가져왔어요/u)).toBeTruthy();
     expect(window.sessionStorage.getItem(GUEST_DRAFT_KEY)).toContain("비 오는 날의 첫사랑");
   });
 
@@ -197,11 +197,11 @@ describe("목적별 기획 입력", () => {
     await waitFor(() => expect(workspaceMock.saveStory).toHaveBeenCalledTimes(1));
     expect(workspaceMock.saveStory.mock.calls[0]?.[0]).toEqual({ version: 1, base: Object.fromEntries(STORY_FIELDS.map((field) => [field, ""])), story: expected });
     expect(window.sessionStorage.getItem(GUEST_DRAFT_KEY)).toContain(expected.ending);
-    expect(screen.queryByText(/기획서를 저장했습니다/u)).toBeNull();
+    expect(screen.queryByText(/기획서를 저장했어요/u)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "기획서 저장" }));
     await waitFor(() => expect(window.sessionStorage.getItem(GUEST_DRAFT_KEY)).toBeNull());
     expect(workspaceMock.saveStory.mock.calls[1]?.[0]).toEqual(workspaceMock.saveStory.mock.calls[0]?.[0]);
-    expect(screen.getByText(/기획서를 저장했습니다/u)).toBeTruthy();
+    expect(screen.getByText(/기획서를 저장했어요/u)).toBeTruthy();
   });
 
   it("숨긴 묶음의 유효성 오류를 제출하면 해당 입력을 열고 초점을 옮긴다", async () => {

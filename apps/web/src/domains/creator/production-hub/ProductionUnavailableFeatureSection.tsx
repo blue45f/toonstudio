@@ -55,7 +55,7 @@ export function ProductionUnavailableFeatureSection({
               data-search-unavailable-reason="true"
               className="mt-1 text-[11px] leading-relaxed text-fg-2"
             >
-              이유: 현재 제작·기획 관리 문서에서는 원고 캔버스 편집 기능을 직접 적용할 수 없습니다.
+              이유: 현재 제작·기획 관리 문서에서는 원고 캔버스 편집 기능을 직접 적용할 수 없어요.
             </p>
             <p
               data-search-required-mode="true"

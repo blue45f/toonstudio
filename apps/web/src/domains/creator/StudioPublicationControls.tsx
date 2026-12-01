@@ -266,7 +266,7 @@ export function StudioPublicationControls({
         <SectionHeading
           icon={<CalendarClock size={16} />}
           title="공개 시점"
-          description="즉시 공개하거나 시간대가 보존되는 예약 공개를 설정합니다."
+          description="바로 공개하거나, 시간대를 그대로 지키는 예약 공개를 설정해요."
         />
         <div className="grid gap-2 sm:grid-cols-2">
           <ChoiceCard
@@ -274,7 +274,7 @@ export function StudioPublicationControls({
             disabled={disabled}
             icon={<Clock3 size={16} />}
             title="저장 즉시 공개"
-            description="사전검사를 통과한 현재 버전을 바로 독자에게 공개합니다."
+            description="사전검사를 통과한 현재 버전을 바로 독자에게 공개해요."
             onClick={() => setMode("immediate")}
           />
           <ChoiceCard
@@ -282,7 +282,7 @@ export function StudioPublicationControls({
             disabled={disabled || directive.visibility === "private"}
             icon={<CalendarClock size={16} />}
             title="예약 공개"
-            description="선택한 지역 시각을 UTC로 고정해 서버가 자동 공개합니다."
+            description="고른 지역 시각을 UTC로 고정해 두면 서버가 그 시각에 자동으로 공개해요."
             onClick={() => setMode("scheduled")}
           />
         </div>
@@ -328,7 +328,7 @@ export function StudioPublicationControls({
         <SectionHeading
           icon={<Eye size={16} />}
           title="공개 범위"
-          description="목록 노출과 정확한 링크 접근 권한을 서로 분리합니다."
+          description="목록에 보이는지와 링크로 들어올 수 있는지를 따로 정해요."
         />
         <div className="grid gap-2 md:grid-cols-3">
           <ChoiceCard
@@ -336,7 +336,7 @@ export function StudioPublicationControls({
             disabled={disabled}
             icon={<Globe2 size={16} />}
             title="전체 공개"
-            description="추천·탐색·시리즈 목록과 직접 링크에서 모두 볼 수 있습니다."
+            description="추천, 탐색, 시리즈 목록과 직접 링크 어디서나 볼 수 있어요."
             onClick={() => setVisibility("public")}
           />
           <ChoiceCard
@@ -344,7 +344,7 @@ export function StudioPublicationControls({
             disabled={disabled}
             icon={<Link2 size={16} />}
             title="링크 공개"
-            description="탐색 화면에는 나오지 않고 정확한 작품 링크로만 접근합니다."
+            description="탐색 화면에는 나오지 않고, 작품 링크를 아는 사람만 들어올 수 있어요."
             onClick={() => setVisibility("unlisted")}
           />
           <ChoiceCard
@@ -352,7 +352,7 @@ export function StudioPublicationControls({
             disabled={disabled}
             icon={<LockKeyhole size={16} />}
             title="비공개"
-            description="게시 상태를 초안으로 유지하며 소유자와 공동 작업자만 확인합니다."
+            description="초안 상태로 두고 소유자와 공동 작업자만 볼 수 있어요."
             onClick={() => setVisibility("private")}
           />
         </div>
@@ -370,7 +370,7 @@ export function StudioPublicationControls({
         <SectionHeading
           icon={<BookOpen size={16} />}
           title="독자 경험"
-          description="작품 형식과 페이지 진행 방향을 게시 메타데이터에 고정합니다."
+          description="작품 형식과 페이지 넘김 방향을 게시 정보에 고정해요."
         />
         <div className="grid gap-2 sm:grid-cols-2">
           <ChoiceCard
@@ -378,7 +378,7 @@ export function StudioPublicationControls({
             disabled={disabled}
             icon={<Smartphone size={16} />}
             title="세로 스크롤"
-            description="모바일 웹툰에 적합하며 위에서 아래로 연속해서 읽습니다."
+            description="모바일 웹툰에 알맞고, 위에서 아래로 이어서 읽어요."
             onClick={() => setReadingMode("vertical")}
           />
           <ChoiceCard
@@ -386,7 +386,7 @@ export function StudioPublicationControls({
             disabled={disabled}
             icon={<LayoutPanelTop size={16} />}
             title="페이지 넘김"
-            description="출판 만화처럼 페이지 단위로 이동하는 작품에 적합합니다."
+            description="출판 만화처럼 한 페이지씩 넘기는 작품에 알맞아요."
             onClick={() => setReadingMode("paged")}
           />
         </div>
@@ -397,7 +397,7 @@ export function StudioPublicationControls({
               disabled={disabled}
               icon={<BookOpen size={16} />}
               title="왼쪽 → 오른쪽"
-              description="한국·서구권 디지털 만화의 일반적인 진행 방향입니다."
+              description="한국과 서구권 디지털 만화에서 흔히 쓰는 진행 방향이에요."
               onClick={() => setReadingDirection("ltr")}
             />
             <ChoiceCard
@@ -405,7 +405,7 @@ export function StudioPublicationControls({
               disabled={disabled}
               icon={<BookOpen size={16} />}
               title="오른쪽 → 왼쪽"
-              description="일본식 단행본 진행 방향을 유지합니다."
+              description="일본식 단행본 진행 방향을 따라요."
               onClick={() => setReadingDirection("rtl")}
             />
           </div>
@@ -416,14 +416,14 @@ export function StudioPublicationControls({
         <SectionHeading
           icon={<ShieldCheck size={16} />}
           title="참여·콘텐츠 정책"
-          description="댓글과 리믹스 권한은 화면 표시뿐 아니라 서버 요청에서도 다시 검사합니다."
+          description="댓글과 리믹스 권한은 화면에서만이 아니라 서버 요청에서도 다시 검사해요."
         />
         <div className="grid gap-2 sm:grid-cols-2">
           <ToggleRow
             checked={directive.comments === "open"}
             disabled={disabled}
             label="새 댓글 허용"
-            description="끄면 기존 댓글은 유지하고 새 댓글 등록만 차단합니다."
+            description="끄면 기존 댓글은 남기고 새 댓글만 막아요."
             onChange={(checked) =>
               patch({ comments: checked ? "open" : "closed" })
             }
@@ -432,7 +432,7 @@ export function StudioPublicationControls({
             checked={directive.allowRemix}
             disabled={disabled}
             label="이어서 편집 허용"
-            description="다른 창작자가 이 작품을 원본으로 리믹스할 수 있습니다."
+            description="다른 창작자가 이 작품을 원본으로 리믹스할 수 있어요."
             onChange={(allowRemix) => patch({ allowRemix })}
           />
         </div>
@@ -464,7 +464,7 @@ export function StudioPublicationControls({
         <SectionHeading
           icon={<Share2 size={16} />}
           title="검색·공유 카드"
-          description="공개 목록과 메신저 링크 미리보기에 사용할 독자용 문구를 준비합니다."
+          description="공개 목록과 메신저 링크 미리보기에 쓸 독자용 문구를 준비해요."
         />
         <ToggleRow
           checked={directive.searchIndexing}
@@ -472,8 +472,8 @@ export function StudioPublicationControls({
           label="검색 색인 허용"
           description={
             directive.visibility === "public"
-              ? "검색 엔진과 내부 검색이 작품을 수집할 수 있도록 표시합니다."
-              : "링크 공개·비공개 작품은 검색 색인을 항상 끕니다."
+              ? "검색 엔진과 사이트 검색이 작품을 수집할 수 있게 표시해요."
+              : "링크 공개 작품과 비공개 작품은 검색 색인을 항상 꺼요."
           }
           onChange={(searchIndexing) => patch({ searchIndexing })}
         />
@@ -556,7 +556,7 @@ export function StudioPublicationControls({
               <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-fg-3">
                 {directive.socialDescription ||
                   description.trim() ||
-                  "작품 설명이 여기에 표시됩니다."}
+                  "작품 설명이 여기에 나타나요."}
               </p>
             </div>
           </div>
@@ -590,7 +590,7 @@ export function StudioPublicationControls({
         </h3>
         {preflight.issues.length === 0 ? (
           <p className="mt-2 text-xs leading-relaxed text-good">
-            {r5CreatorStatusText("r5cat1.creator.publication.noBlockingIssues", "공개를 막는 문제가 없습니다. 최종 미리보기에서 독자 화면을 확인하세요.")}
+            {r5CreatorStatusText("r5cat1.creator.publication.noBlockingIssues", "공개를 막는 문제가 없어요. 최종 미리보기에서 독자 화면을 확인하세요.")}
           </p>
         ) : (
           <ul className="mt-3 space-y-2">

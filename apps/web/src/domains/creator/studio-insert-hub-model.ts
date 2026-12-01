@@ -130,7 +130,7 @@ export const STUDIO_INSERT_HUB_CATEGORY_LABELS: Readonly<
   element: "요소·효과",
   media: "이미지·AI",
   "3d": "3D",
-  mine: "내 에셋",
+  mine: "내 소재",
 });
 
 export const STUDIO_INSERT_HUB_COLLECTION_LABELS: Readonly<
@@ -155,7 +155,7 @@ export const STUDIO_INSERT_ACTIONS = [
     actionId: "text",
     category: "quick",
     title: "텍스트",
-    description: "편집 가능한 텍스트 레이어를 추가하고 바로 입력합니다.",
+    description: "고칠 수 있는 텍스트 레이어를 넣고 바로 입력해요.",
     keywords: ["글자", "문구", "대사", "caption", "text", "type"],
     badges: ["편집 가능", "즉시 입력"],
     useLabel: "텍스트 추가",
@@ -168,7 +168,7 @@ export const STUDIO_INSERT_ACTIONS = [
     category: "quick",
     title: "말풍선",
     description:
-      "꼬리·형태·식자를 계속 수정할 수 있는 말풍선 라이브러리를 엽니다.",
+      "꼬리, 모양, 식자를 나중에도 고칠 수 있는 말풍선 라이브러리를 열어요.",
     keywords: ["대사", "speech", "balloon", "bubble", "꼬리", "식자"],
     badges: ["네이티브", "편집 가능"],
     useLabel: "말풍선 열기",
@@ -181,7 +181,7 @@ export const STUDIO_INSERT_ACTIONS = [
     category: "media",
     title: "기기 이미지",
     description:
-      "PNG·JPEG·WebP·GIF 등 기기의 이미지를 캔버스에 가져옵니다.",
+      "PNG, JPEG, WebP, GIF 같은 기기의 이미지를 캔버스로 가져와요.",
     keywords: ["파일", "업로드", "사진", "이미지", "import", "upload", "gif"],
     badges: ["기기", "이미지"],
     useLabel: "파일 선택",
@@ -194,7 +194,7 @@ export const STUDIO_INSERT_ACTIONS = [
     category: "media",
     title: "스톡 이미지",
     description:
-      "출처와 라이선스 정보를 보존하는 스톡 이미지 검색을 엽니다.",
+      "출처와 라이선스 정보를 함께 남기는 스톡 이미지 검색을 열어요.",
     keywords: ["사진", "무료 이미지", "unsplash", "stock", "photo", "라이선스"],
     badges: ["검색", "출처 보존"],
     useLabel: "스톡 검색",
@@ -207,7 +207,7 @@ export const STUDIO_INSERT_ACTIONS = [
     category: "scene",
     title: "페이지 템플릿",
     description:
-      "캔버스와 컷 구성을 빠르게 시작하는 레이아웃 템플릿을 엽니다.",
+      "캔버스와 컷 구성을 빠르게 시작할 수 있는 레이아웃 템플릿을 열어요.",
     keywords: ["레이아웃", "컷", "페이지", "template", "layout", "panel"],
     badges: ["레이아웃", "재사용"],
     useLabel: "템플릿 열기",
@@ -220,7 +220,7 @@ export const STUDIO_INSERT_ACTIONS = [
     category: "scene",
     title: "이미지 콜라주",
     description:
-      "여러 이미지를 슬롯에 맞춰 정렬하는 콜라주 배치 도구를 엽니다.",
+      "여러 이미지를 칸에 맞춰 정렬하는 콜라주 배치 도구를 열어요.",
     keywords: ["그리드", "여러 장", "사진 배치", "collage", "grid", "slot"],
     badges: ["다중 이미지", "자동 배치"],
     useLabel: "콜라주 열기",
@@ -233,7 +233,7 @@ export const STUDIO_INSERT_ACTIONS = [
     category: "element",
     title: "도형·장식 요소",
     description:
-      "도형, 화살표, 프레임, 패턴과 연출 요소를 찾아 삽입합니다.",
+      "도형, 화살표, 프레임, 패턴, 연출 요소를 찾아 넣어요.",
     keywords: ["도형", "화살표", "프레임", "패턴", "shape", "element", "decor"],
     badges: ["벡터", "크기 조절"],
     useLabel: "요소 열기",
@@ -246,7 +246,7 @@ export const STUDIO_INSERT_ACTIONS = [
     category: "scene",
     title: "장면 템플릿",
     description:
-      "인물·배경·연출이 조합된 장면을 미리 본 뒤 현재 페이지에 배치합니다.",
+      "인물, 배경, 연출이 어우러진 장면을 미리 보고 지금 페이지에 놓아요.",
     keywords: ["장면", "배경", "연출", "scene", "composition", "background"],
     badges: ["미리보기", "장면 구성"],
     useLabel: "장면 열기",
@@ -259,7 +259,7 @@ export const STUDIO_INSERT_ACTIONS = [
     category: "quick",
     title: "저장된 클립",
     description:
-      "자주 쓰는 레이어 묶음과 소품을 저장된 클립에서 다시 삽입합니다.",
+      "자주 쓰는 레이어 묶음과 소품을 저장된 클립에서 다시 넣어요.",
     keywords: ["재사용", "레이어 묶음", "프리셋", "clip", "snippet", "reuse"],
     badges: ["재사용", "레이어 유지"],
     useLabel: "클립 열기",
@@ -272,7 +272,7 @@ export const STUDIO_INSERT_ACTIONS = [
     category: "element",
     title: "만화 효과·스티커",
     description:
-      "효과음, 속도선, 집중선, 오버레이와 스티커를 삽입합니다.",
+      "효과음, 속도선, 집중선, 오버레이, 스티커를 넣어요.",
     keywords: ["효과음", "속도선", "집중선", "오버레이", "sticker", "sfx", "fx"],
     badges: ["연출", "효과"],
     useLabel: "효과 열기",
@@ -285,7 +285,7 @@ export const STUDIO_INSERT_ACTIONS = [
     category: "element",
     title: "이메레스·밑그림",
     description:
-      "구도와 포즈를 잡기 위한 밑그림 틀을 찾아 현재 컷에 배치합니다.",
+      "구도와 포즈를 잡을 밑그림 틀을 찾아 지금 컷에 놓아요.",
     keywords: ["밑그림", "트레이싱", "포즈", "구도", "underlay", "reference"],
     badges: ["밑그림", "구도 보조"],
     useLabel: "이메레스 열기",
@@ -298,7 +298,7 @@ export const STUDIO_INSERT_ACTIONS = [
     category: "3d",
     title: "장면 도우미",
     description:
-      "장소·인물·소품을 고르고 구도와 작화 스타일을 정해 현재 컷에 바로 적용합니다.",
+      "장소, 인물, 소품을 고르고 구도와 작화 스타일을 정해 지금 컷에 바로 적용해요.",
     keywords: ["입체", "배경", "소품", "포즈", "구도", "카메라", "작화", "3d", "object", "bg3d"],
     badges: ["3D", "재편집 가능"],
     useLabel: "장면 만들기",
@@ -311,7 +311,7 @@ export const STUDIO_INSERT_ACTIONS = [
     category: "media",
     title: "AI 이미지·장면 만들기",
     description:
-      "배경, 캐릭터와 장면 구성을 생성한 뒤 출처 메타데이터와 함께 삽입합니다.",
+      "배경, 캐릭터, 장면 구성을 만든 뒤 출처 메타데이터와 함께 넣어요.",
     keywords: ["생성", "캐릭터", "배경", "인공지능", "ai", "generate", "prompt"],
     badges: ["AI", "생성 이력"],
     useLabel: "AI 도구 열기",

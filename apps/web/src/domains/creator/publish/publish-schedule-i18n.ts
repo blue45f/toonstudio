@@ -9,7 +9,7 @@ import { registerI18nLocaleEntries } from "@/shared/lib/i18n";
 registerI18nLocaleEntries("ko", {
   "studio.publish.schedule.title": "예약 발행",
   "studio.publish.schedule.description":
-    "회차별 예약 일시를 정하고 주간 발행 패턴을 관리합니다.",
+    "회차별 예약 일시를 정하고 주간 발행 패턴을 관리해요.",
   "studio.publish.schedule.calendarTitle": "발행 캘린더",
   "studio.publish.schedule.calendarAria": "월간 발행 예약 캘린더",
   "studio.publish.schedule.prevMonth": "이전 달",
@@ -65,12 +65,12 @@ registerI18nLocaleEntries("ko", {
   "studio.publish.schedule.eventWeekEvents": "이 주 일정: {events}",
   "studio.publish.schedule.sectionLoading": "예약할 회차를 불러오는 중…",
   "studio.publish.schedule.sectionLoadError":
-    "시리즈 회차를 불러오지 못했어요. 예약 발행은 회차 목록이 필요합니다.",
+    "시리즈 회차를 불러오지 못했어요. 예약 발행은 회차 목록이 필요해요.",
   "studio.publish.schedule.retryLoad": "다시 불러오기",
   "studio.publish.schedule.sectionEmptyEpisodes":
-    "예약할 수 있는 회차가 없어요. 게시되지 않은 회차가 생기면 여기서 예약할 수 있습니다.",
+    "예약할 수 있는 회차가 없어요. 게시되지 않은 회차가 생기면 여기서 예약할 수 있어요.",
   "studio.publish.schedule.localOnlyNotice":
-    "예약과 발행 패턴은 지금은 이 브라우저에만 저장됩니다(localStorage). 서버 발행과 자동으로 이어지지 않으니, 예약 시각이 되면 게시 명령 센터에서 직접 게시해 주세요.",
+    "예약과 발행 패턴은 지금은 이 브라우저에만 저장돼요(localStorage). 서버 발행과 자동으로 이어지지 않으니, 예약 시각이 되면 게시 명령 센터에서 직접 게시해 주세요.",
 });
 
 registerI18nLocaleEntries("en", {

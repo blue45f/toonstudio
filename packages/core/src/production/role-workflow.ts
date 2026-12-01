@@ -72,7 +72,7 @@ export const PRODUCTION_DEPARTMENTS: readonly ProductionDepartmentDefinition[] =
     key: "story",
     label: "스토리·각색",
     shortLabel: "스토리",
-    description: "시놉시스, 회차 대본, 대사와 StoryLock 정본을 관리합니다.",
+    description: "시놉시스, 회차 대본, 대사와 StoryLock 정본을 관리해요.",
     order: 10,
     primaryRoleTypes: ["story-lead", "writer", "adaptation-writer", "associate-writer"],
     reviewerRoleTypes: ["story-lead", "editor", "producer"],
@@ -83,7 +83,7 @@ export const PRODUCTION_DEPARTMENTS: readonly ProductionDepartmentDefinition[] =
     key: "storyboard",
     label: "콘티·연출",
     shortLabel: "콘티",
-    description: "컷 분할, 세로 리듬, 카메라와 감정 연출을 설계합니다.",
+    description: "컷 분할, 세로 리듬, 카메라와 감정 연출을 설계해요.",
     order: 20,
     primaryRoleTypes: ["storyboard-artist", "associate-artist", "art-lead"],
     reviewerRoleTypes: ["art-lead", "story-lead", "editor", "producer"],
@@ -94,7 +94,7 @@ export const PRODUCTION_DEPARTMENTS: readonly ProductionDepartmentDefinition[] =
     key: "line-art",
     label: "캐릭터·선화",
     shortLabel: "선화",
-    description: "캐릭터 작화, 펜선, 표정과 포즈의 정합성을 책임집니다.",
+    description: "캐릭터 작화, 펜선, 표정과 포즈의 정합성을 책임져요.",
     order: 30,
     primaryRoleTypes: ["line-artist", "art-lead", "associate-artist", "assistant", "line-assistant"],
     reviewerRoleTypes: ["art-lead", "editor"],
@@ -105,18 +105,18 @@ export const PRODUCTION_DEPARTMENTS: readonly ProductionDepartmentDefinition[] =
     key: "background",
     label: "배경·3D",
     shortLabel: "배경",
-    description: "공간, 원근, 3D 블로킹과 광원 기준을 제작합니다.",
+    description: "공간, 원근, 3D 블로킹과 광원 기준을 제작해요.",
     order: 40,
     primaryRoleTypes: ["background-artist", "background-assistant", "vendor", "assistant"],
     reviewerRoleTypes: ["art-lead", "editor", "rights-reviewer"],
     processAliases: ["background", "environment", "bg", "3d", "location", "set"],
-    defaultCompletionCriteria: ["원근·광원 continuity 통과", "캐릭터와 분리된 레이어", "에셋 라이선스와 출처 첨부"],
+    defaultCompletionCriteria: ["원근·광원 continuity 통과", "캐릭터와 분리된 레이어", "소재 라이선스와 출처 첨부"],
   }),
   defineDepartment({
     key: "color",
     label: "밑색·채색",
     shortLabel: "채색",
-    description: "밑색, 명암, 이펙트와 회차 색채 기준을 완성합니다.",
+    description: "밑색, 명암, 이펙트와 회차 색채 기준을 완성해요.",
     order: 50,
     primaryRoleTypes: ["colorist", "art-lead", "assistant", "flat-color-assistant", "shading-assistant", "effect-assistant"],
     reviewerRoleTypes: ["art-lead", "editor"],
@@ -127,7 +127,7 @@ export const PRODUCTION_DEPARTMENTS: readonly ProductionDepartmentDefinition[] =
     key: "lettering",
     label: "식자·효과음",
     shortLabel: "식자",
-    description: "말풍선, 폰트, 효과음과 읽기 순서를 편집합니다.",
+    description: "말풍선, 폰트, 효과음과 읽기 순서를 편집해요.",
     order: 60,
     primaryRoleTypes: ["letterer", "lettering-assistant"],
     reviewerRoleTypes: ["editor", "story-lead", "producer"],
@@ -138,7 +138,7 @@ export const PRODUCTION_DEPARTMENTS: readonly ProductionDepartmentDefinition[] =
     key: "localization",
     label: "번역·현지화",
     shortLabel: "현지화",
-    description: "번역, 문화권별 표현과 지역별 식자 정본을 관리합니다.",
+    description: "번역, 문화권별 표현과 지역별 식자 정본을 관리해요.",
     order: 65,
     primaryRoleTypes: ["localizer", "letterer"],
     reviewerRoleTypes: ["localizer", "editor", "story-lead"],
@@ -149,7 +149,7 @@ export const PRODUCTION_DEPARTMENTS: readonly ProductionDepartmentDefinition[] =
     key: "editorial",
     label: "편집·통합 검수",
     shortLabel: "편집",
-    description: "통합 원고, 연속성, 플랫폼 규격과 공동 교정을 관리합니다.",
+    description: "통합 원고, 연속성, 플랫폼 규격과 공동 교정을 관리해요.",
     order: 70,
     primaryRoleTypes: ["editor", "producer"],
     reviewerRoleTypes: ["editor", "producer", "story-lead", "art-lead", "rights-reviewer"],
@@ -160,7 +160,7 @@ export const PRODUCTION_DEPARTMENTS: readonly ProductionDepartmentDefinition[] =
     key: "production",
     label: "제작·게시 운영",
     shortLabel: "제작",
-    description: "일정, 용량, 납품, 게시 패키지와 대외 커뮤니케이션을 조정합니다.",
+    description: "일정, 용량, 납품, 게시 패키지와 대외 커뮤니케이션을 조정해요.",
     order: 80,
     primaryRoleTypes: ["producer", "vendor"],
     reviewerRoleTypes: ["producer", "editor", "rights-reviewer"],
@@ -171,7 +171,7 @@ export const PRODUCTION_DEPARTMENTS: readonly ProductionDepartmentDefinition[] =
     key: "rights",
     label: "권리·크레딧",
     shortLabel: "권리",
-    description: "저작권, 외부 에셋, AI 사용, 크레딧과 계약 증빙을 검수합니다.",
+    description: "저작권, 외부 소재, AI 사용, 크레딧, 계약 증빙을 검수해요.",
     order: 90,
     primaryRoleTypes: ["rights-reviewer", "producer"],
     reviewerRoleTypes: ["rights-reviewer", "producer", "editor"],
@@ -241,29 +241,29 @@ function definePermissionProfile(
 export const PRODUCTION_ROLE_PERMISSION_PROFILES: Readonly<
   Record<ProductionRoleType, ProductionRolePermissionProfile>
 > = Object.freeze({
-  "story-lead": definePermissionProfile({ roleType: "story-lead", category: "lead", recommendedScopeKind: "project", defaultCapabilities: ["story.write", "canon.write", "story-lock.approve", "handoff.publish", "review.approve"], allowedLayerGroups: ["story-notes", "dialogue-draft"], canonWriteAccess: "full", requiresLeadReview: false, canApproveDepartment: true, summaryKo: "작품 설정집·대본 정본(StoryLock) 확정 및 스토리 인계 승인 권한을 가집니다." }),
-  writer: definePermissionProfile({ roleType: "writer", category: "specialist", recommendedScopeKind: "episode", defaultCapabilities: ["story.write", "dialogue.write", "canon.propose", "handoff.prepare"], allowedLayerGroups: ["story-notes", "dialogue-draft"], canonWriteAccess: "propose-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "회차 시놉시스·대본·대사를 집필하며 설정집 변경은 제안(Propose)을 통해 반영합니다." }),
-  "adaptation-writer": definePermissionProfile({ roleType: "adaptation-writer", category: "specialist", recommendedScopeKind: "episode", defaultCapabilities: ["story.adapt", "scene-beat.write", "dialogue.write", "pacing.adjust", "handoff.prepare"], allowedLayerGroups: ["story-notes", "dialogue-draft", "pacing-guide"], canonWriteAccess: "propose-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "원작 서사를 웹툰 씬·컷 비트와 세로 스크롤 호흡 대본으로 각색합니다. 원작 정본은 읽기 전용으로 보호됩니다." }),
-  "associate-writer": definePermissionProfile({ roleType: "associate-writer", category: "associate", recommendedScopeKind: "episode", defaultCapabilities: ["research.write", "sub-episode.draft", "continuity.check", "canon.propose"], allowedLayerGroups: ["story-notes", "research-board"], canonWriteAccess: "propose-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "자료조사, 서브 에피소드 초안, 설정·대사 연속성 대조를 수행하며 StoryLock 직접 잠금은 제한됩니다." }),
-  "storyboard-artist": definePermissionProfile({ roleType: "storyboard-artist", category: "specialist", recommendedScopeKind: "episode", defaultCapabilities: ["storyboard.write", "panel-cut.edit", "camera.layout", "scroll-rhythm.edit"], allowedLayerGroups: ["storyboard", "panel-frame", "camera-guide", "dialogue-placement"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "컷 분할, 카메라 구도, 세로 스크롤 리듬과 말풍선 더미 배치를 설계합니다." }),
-  "associate-artist": definePermissionProfile({ roleType: "associate-artist", category: "associate", recommendedScopeKind: "scene", defaultCapabilities: ["rough-sketch.write", "anatomy-pose.draft", "sub-character.sketch", "prop.sketch"], allowedLayerGroups: ["rough-sketch", "pose-guide", "sub-character-draft"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "러프 데생, 인체·포즈 잡기, 서브 캐릭터·소품 스케치를 담당하며 메인 펜선 확정 전 작화 리드 검수를 거칩니다." }),
-  "art-lead": definePermissionProfile({ roleType: "art-lead", category: "lead", recommendedScopeKind: "project", defaultCapabilities: ["art.write", "style-guide.write", "thumbnail-lock.approve", "layer-lock.override", "review.approve"], allowedLayerGroups: ["all-visual-layers"], canonWriteAccess: "propose-only", requiresLeadReview: false, canApproveDepartment: true, summaryKo: "작화 스타일 정본, 콘티·선화·채색 최종 승인 및 어시스턴트 레이어 병합 권한을 가집니다." }),
-  "line-artist": definePermissionProfile({ roleType: "line-artist", category: "specialist", recommendedScopeKind: "episode", defaultCapabilities: ["lineart.write", "character-acting.draw", "ink.finalize"], allowedLayerGroups: ["main-lineart", "character-lineart", "expression-detail"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "주연 캐릭터 작화, 감정 연기, 메인 펜선 원화를 책임집니다." }),
-  colorist: definePermissionProfile({ roleType: "colorist", category: "specialist", recommendedScopeKind: "episode", defaultCapabilities: ["color.write", "palette.manage", "lighting.render", "mood.grade"], allowedLayerGroups: ["flat-color", "shading", "lighting-grade", "color-hold"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "회차 색채 설계, 캐릭터 팔레트 정합성, 명암·조명 연출을 총괄합니다." }),
-  "background-artist": definePermissionProfile({ roleType: "background-artist", category: "specialist", recommendedScopeKind: "episode", defaultCapabilities: ["background.write", "three-d.layout", "perspective.setup", "environment.light"], allowedLayerGroups: ["background-3d", "background-line", "background-paint", "environment-light"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "배경 아트워크, 3D 세트 배치, 투시 그리드와 공간 조명을 설계합니다." }),
-  letterer: definePermissionProfile({ roleType: "letterer", category: "specialist", recommendedScopeKind: "episode", defaultCapabilities: ["lettering.write", "balloon.edit", "sfx.design", "typography.style"], allowedLayerGroups: ["balloon", "dialogue-text", "sfx-typography"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "말풍선 조판, 대사 타이포그래피, 효과음(SFX) 디자인과 모바일 가독성을 책임집니다." }),
-  localizer: definePermissionProfile({ roleType: "localizer", category: "specialist", recommendedScopeKind: "episode", defaultCapabilities: ["translation.write", "glossary.propose", "locale-lettering.edit"], allowedLayerGroups: ["locale-dialogue-text", "locale-sfx"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "다국어 번역, 문화권별 대사 현지화 및 지역별 식자 레이어를 편집합니다." }),
-  editor: definePermissionProfile({ roleType: "editor", category: "management", recommendedScopeKind: "project", defaultCapabilities: ["review.approve", "proof.annotate", "continuity.audit", "handoff.mediate"], allowedLayerGroups: ["review-annotation", "proof-overlay"], canonWriteAccess: "propose-only", requiresLeadReview: false, canApproveDepartment: true, summaryKo: "회차 기획·대본·작화·식자 통합 교정 및 검수 승인, 수정 요청(Redline) 권한을 가집니다." }),
-  producer: definePermissionProfile({ roleType: "producer", category: "management", recommendedScopeKind: "project", defaultCapabilities: ["schedule.manage", "assignment.manage", "workflow.configure", "release.package", "review.approve"], allowedLayerGroups: ["review-annotation"], canonWriteAccess: "read-only", requiresLeadReview: false, canApproveDepartment: true, summaryKo: "일정·인력 배정, 공정 파이프라인 설정, 위험 관리 및 게시 패키지 출고를 총괄합니다." }),
-  "rights-reviewer": definePermissionProfile({ roleType: "rights-reviewer", category: "management", recommendedScopeKind: "project", defaultCapabilities: ["rights.audit", "credit.verify", "license.verify", "ai-provenance.audit", "review.approve"], allowedLayerGroups: ["review-annotation"], canonWriteAccess: "read-only", requiresLeadReview: false, canApproveDepartment: true, summaryKo: "저작권, 외부 에셋·폰트 라이선스, AI 이력 및 크레딧 정합성을 감사·승인합니다." }),
-  assistant: definePermissionProfile({ roleType: "assistant", category: "assistant", recommendedScopeKind: "cut", defaultCapabilities: ["assistant.layer-write", "cleanup.edit", "flat-color.fill"], allowedLayerGroups: ["assistant-line", "assistant-flat-color", "assistant-tone"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "배정된 컷·씬 범위 안에서 보조 레이어(선화 정리·밑색·톤)만 편집하며 메인 원화 레이어는 잠금 보호됩니다." }),
-  "line-assistant": definePermissionProfile({ roleType: "line-assistant", category: "assistant", recommendedScopeKind: "cut", defaultCapabilities: ["line-cleanup.write", "sub-ink.draw", "gap-close.edit"], allowedLayerGroups: ["assistant-line", "sub-character-ink", "prop-ink"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "선화 클린업, 잔선 제거, 끊긴 선 연결, 모브·소품 펜터치 레이어만 편집하며 주연 원화 레이어는 보호됩니다." }),
-  "flat-color-assistant": definePermissionProfile({ roleType: "flat-color-assistant", category: "assistant", recommendedScopeKind: "cut", defaultCapabilities: ["flat-color.fill", "color-mask.separate", "palette.apply-locked"], allowedLayerGroups: ["flat-color", "color-mask"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "선화 참조 기반 밑색 채우기와 파츠별(피부·의상·머리카락) 색분할 마스크 레이어만 편집하며 지정 팔레트 임의 변경이 제한됩니다." }),
-  "shading-assistant": definePermissionProfile({ roleType: "shading-assistant", category: "assistant", recommendedScopeKind: "cut", defaultCapabilities: ["shading.write", "cell-shadow.paint", "rim-light.paint"], allowedLayerGroups: ["shading", "highlight", "ambient-occlusion"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "고정된 밑색 클리핑 마스크 위에서 셀 명암, 림라이트, 재질 하이라이트 레이어만 편집합니다." }),
-  "background-assistant": definePermissionProfile({ roleType: "background-assistant", category: "assistant", recommendedScopeKind: "scene", defaultCapabilities: ["three-d.blockout", "line-extract.run", "background-tone.apply", "prop-asset.place"], allowedLayerGroups: ["background-3d", "background-line", "background-tone"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "3D 에셋 배치, 투시선 정합, LT 선화·톤 추출 및 원경 정리 레이어를 담당하며 에셋 라이선스 자동 검증이 적용됩니다." }),
-  "effect-assistant": definePermissionProfile({ roleType: "effect-assistant", category: "assistant", recommendedScopeKind: "cut", defaultCapabilities: ["fx-layer.write", "speedline.draw", "color-grade.propose", "atmosphere.render"], allowedLayerGroups: ["fx-overlay", "speedline", "particles", "post-grade"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "집중선·스피드선, 광학 플레어·파티클, 비·안개 대기와 후보정 필터 레이어만 비파괴 방식으로 편집합니다." }),
-  "lettering-assistant": definePermissionProfile({ roleType: "lettering-assistant", category: "assistant", recommendedScopeKind: "episode", defaultCapabilities: ["balloon.place", "dialogue-text.flow", "sfx-brush.place"], allowedLayerGroups: ["balloon", "dialogue-text", "sfx-typography"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "StoryLock 대사 정본을 말풍선·더미 텍스트에 흘려 넣고 효과음 배치를 보조하며 대사 원문 임의 수정은 차단됩니다." }),
-  vendor: definePermissionProfile({ roleType: "vendor", category: "external", recommendedScopeKind: "episode", defaultCapabilities: ["deliverable.submit", "scope-package.read"], allowedLayerGroups: ["vendor-deliverable"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "계약된 발주 패키지(ScopePackage) 범위 안에서만 산출물을 제출하며 내부 설정집 접근이 격리됩니다." }),
+  "story-lead": definePermissionProfile({ roleType: "story-lead", category: "lead", recommendedScopeKind: "project", defaultCapabilities: ["story.write", "canon.write", "story-lock.approve", "handoff.publish", "review.approve"], allowedLayerGroups: ["story-notes", "dialogue-draft"], canonWriteAccess: "full", requiresLeadReview: false, canApproveDepartment: true, summaryKo: "작품 설정집·대본 정본(StoryLock) 확정 및 스토리 인계 승인 권한을 가져요." }),
+  writer: definePermissionProfile({ roleType: "writer", category: "specialist", recommendedScopeKind: "episode", defaultCapabilities: ["story.write", "dialogue.write", "canon.propose", "handoff.prepare"], allowedLayerGroups: ["story-notes", "dialogue-draft"], canonWriteAccess: "propose-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "회차 시놉시스, 대본, 대사를 써요. 설정집 변경은 제안(Propose)으로 반영해요." }),
+  "adaptation-writer": definePermissionProfile({ roleType: "adaptation-writer", category: "specialist", recommendedScopeKind: "episode", defaultCapabilities: ["story.adapt", "scene-beat.write", "dialogue.write", "pacing.adjust", "handoff.prepare"], allowedLayerGroups: ["story-notes", "dialogue-draft", "pacing-guide"], canonWriteAccess: "propose-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "원작 서사를 웹툰 씬·컷 비트와 세로 스크롤 호흡 대본으로 각색해요. 원작 정본은 읽기 전용으로 보호돼요." }),
+  "associate-writer": definePermissionProfile({ roleType: "associate-writer", category: "associate", recommendedScopeKind: "episode", defaultCapabilities: ["research.write", "sub-episode.draft", "continuity.check", "canon.propose"], allowedLayerGroups: ["story-notes", "research-board"], canonWriteAccess: "propose-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "자료조사, 서브 에피소드 초안, 설정과 대사 연속성 대조를 맡아요. StoryLock을 직접 잠글 수는 없어요." }),
+  "storyboard-artist": definePermissionProfile({ roleType: "storyboard-artist", category: "specialist", recommendedScopeKind: "episode", defaultCapabilities: ["storyboard.write", "panel-cut.edit", "camera.layout", "scroll-rhythm.edit"], allowedLayerGroups: ["storyboard", "panel-frame", "camera-guide", "dialogue-placement"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "컷 분할, 카메라 구도, 세로 스크롤 리듬과 말풍선 더미 배치를 설계해요." }),
+  "associate-artist": definePermissionProfile({ roleType: "associate-artist", category: "associate", recommendedScopeKind: "scene", defaultCapabilities: ["rough-sketch.write", "anatomy-pose.draft", "sub-character.sketch", "prop.sketch"], allowedLayerGroups: ["rough-sketch", "pose-guide", "sub-character-draft"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "러프 데생, 인체·포즈 잡기, 서브 캐릭터·소품 스케치를 맡아요. 메인 펜선을 확정하기 전에 작화 리드 검수를 거쳐요." }),
+  "art-lead": definePermissionProfile({ roleType: "art-lead", category: "lead", recommendedScopeKind: "project", defaultCapabilities: ["art.write", "style-guide.write", "thumbnail-lock.approve", "layer-lock.override", "review.approve"], allowedLayerGroups: ["all-visual-layers"], canonWriteAccess: "propose-only", requiresLeadReview: false, canApproveDepartment: true, summaryKo: "작화 스타일 정본, 콘티·선화·채색 최종 승인 및 어시스턴트 레이어 병합 권한을 가져요." }),
+  "line-artist": definePermissionProfile({ roleType: "line-artist", category: "specialist", recommendedScopeKind: "episode", defaultCapabilities: ["lineart.write", "character-acting.draw", "ink.finalize"], allowedLayerGroups: ["main-lineart", "character-lineart", "expression-detail"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "주연 캐릭터 작화, 감정 연기, 메인 펜선 원화를 책임져요." }),
+  colorist: definePermissionProfile({ roleType: "colorist", category: "specialist", recommendedScopeKind: "episode", defaultCapabilities: ["color.write", "palette.manage", "lighting.render", "mood.grade"], allowedLayerGroups: ["flat-color", "shading", "lighting-grade", "color-hold"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "회차 색채 설계, 캐릭터 팔레트 정합성, 명암·조명 연출을 총괄해요." }),
+  "background-artist": definePermissionProfile({ roleType: "background-artist", category: "specialist", recommendedScopeKind: "episode", defaultCapabilities: ["background.write", "three-d.layout", "perspective.setup", "environment.light"], allowedLayerGroups: ["background-3d", "background-line", "background-paint", "environment-light"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "배경 아트워크, 3D 세트 배치, 투시 그리드와 공간 조명을 설계해요." }),
+  letterer: definePermissionProfile({ roleType: "letterer", category: "specialist", recommendedScopeKind: "episode", defaultCapabilities: ["lettering.write", "balloon.edit", "sfx.design", "typography.style"], allowedLayerGroups: ["balloon", "dialogue-text", "sfx-typography"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "말풍선 조판, 대사 타이포그래피, 효과음(SFX) 디자인과 모바일 가독성을 책임져요." }),
+  localizer: definePermissionProfile({ roleType: "localizer", category: "specialist", recommendedScopeKind: "episode", defaultCapabilities: ["translation.write", "glossary.propose", "locale-lettering.edit"], allowedLayerGroups: ["locale-dialogue-text", "locale-sfx"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "다국어 번역, 문화권별 대사 현지화 및 지역별 식자 레이어를 편집해요." }),
+  editor: definePermissionProfile({ roleType: "editor", category: "management", recommendedScopeKind: "project", defaultCapabilities: ["review.approve", "proof.annotate", "continuity.audit", "handoff.mediate"], allowedLayerGroups: ["review-annotation", "proof-overlay"], canonWriteAccess: "propose-only", requiresLeadReview: false, canApproveDepartment: true, summaryKo: "회차 기획·대본·작화·식자 통합 교정 및 검수 승인, 수정 요청(Redline) 권한을 가져요." }),
+  producer: definePermissionProfile({ roleType: "producer", category: "management", recommendedScopeKind: "project", defaultCapabilities: ["schedule.manage", "assignment.manage", "workflow.configure", "release.package", "review.approve"], allowedLayerGroups: ["review-annotation"], canonWriteAccess: "read-only", requiresLeadReview: false, canApproveDepartment: true, summaryKo: "일정·인력 배정, 공정 파이프라인 설정, 위험 관리 및 게시 패키지 출고를 총괄해요." }),
+  "rights-reviewer": definePermissionProfile({ roleType: "rights-reviewer", category: "management", recommendedScopeKind: "project", defaultCapabilities: ["rights.audit", "credit.verify", "license.verify", "ai-provenance.audit", "review.approve"], allowedLayerGroups: ["review-annotation"], canonWriteAccess: "read-only", requiresLeadReview: false, canApproveDepartment: true, summaryKo: "저작권, 외부 소재와 폰트 라이선스, AI 이력, 크레딧이 맞는지 감사하고 승인해요." }),
+  assistant: definePermissionProfile({ roleType: "assistant", category: "assistant", recommendedScopeKind: "cut", defaultCapabilities: ["assistant.layer-write", "cleanup.edit", "flat-color.fill"], allowedLayerGroups: ["assistant-line", "assistant-flat-color", "assistant-tone"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "배정된 컷·씬 범위 안에서 보조 레이어(선화 정리·밑색·톤)만 편집해요. 메인 원화 레이어는 잠겨 있어요." }),
+  "line-assistant": definePermissionProfile({ roleType: "line-assistant", category: "assistant", recommendedScopeKind: "cut", defaultCapabilities: ["line-cleanup.write", "sub-ink.draw", "gap-close.edit"], allowedLayerGroups: ["assistant-line", "sub-character-ink", "prop-ink"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "선화 클린업, 잔선 제거, 끊긴 선 연결, 모브·소품 펜터치 레이어만 편집해요. 주연 원화 레이어는 보호돼요." }),
+  "flat-color-assistant": definePermissionProfile({ roleType: "flat-color-assistant", category: "assistant", recommendedScopeKind: "cut", defaultCapabilities: ["flat-color.fill", "color-mask.separate", "palette.apply-locked"], allowedLayerGroups: ["flat-color", "color-mask"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "선화 참조 기반 밑색 채우기와 파츠별(피부·의상·머리카락) 색분할 마스크 레이어만 편집해요. 지정 팔레트는 임의로 바꿀 수 없어요." }),
+  "shading-assistant": definePermissionProfile({ roleType: "shading-assistant", category: "assistant", recommendedScopeKind: "cut", defaultCapabilities: ["shading.write", "cell-shadow.paint", "rim-light.paint"], allowedLayerGroups: ["shading", "highlight", "ambient-occlusion"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "고정된 밑색 클리핑 마스크 위에서 셀 명암, 림라이트, 재질 하이라이트 레이어만 편집해요." }),
+  "background-assistant": definePermissionProfile({ roleType: "background-assistant", category: "assistant", recommendedScopeKind: "scene", defaultCapabilities: ["three-d.blockout", "line-extract.run", "background-tone.apply", "prop-asset.place"], allowedLayerGroups: ["background-3d", "background-line", "background-tone"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "3D 소재 배치, 투시선 맞춤, LT 선화와 톤 추출, 원경 정리 레이어를 맡아요. 소재 라이선스는 자동으로 검증돼요." }),
+  "effect-assistant": definePermissionProfile({ roleType: "effect-assistant", category: "assistant", recommendedScopeKind: "cut", defaultCapabilities: ["fx-layer.write", "speedline.draw", "color-grade.propose", "atmosphere.render"], allowedLayerGroups: ["fx-overlay", "speedline", "particles", "post-grade"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "집중선·스피드선, 광학 플레어·파티클, 비·안개 대기와 후보정 필터 레이어만 비파괴 방식으로 편집해요." }),
+  "lettering-assistant": definePermissionProfile({ roleType: "lettering-assistant", category: "assistant", recommendedScopeKind: "episode", defaultCapabilities: ["balloon.place", "dialogue-text.flow", "sfx-brush.place"], allowedLayerGroups: ["balloon", "dialogue-text", "sfx-typography"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "StoryLock 대사 정본을 말풍선·더미 텍스트에 흘려 넣고 효과음 배치를 도와요. 대사 원문은 임의로 고칠 수 없어요." }),
+  vendor: definePermissionProfile({ roleType: "vendor", category: "external", recommendedScopeKind: "episode", defaultCapabilities: ["deliverable.submit", "scope-package.read"], allowedLayerGroups: ["vendor-deliverable"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "계약된 발주 패키지(ScopePackage) 범위 안에서만 산출물을 제출하며 내부 설정집 접근이 격리돼요." }),
 });
 
 export function productionRolePermissionProfile(
@@ -293,14 +293,14 @@ export function evaluateRoleAssignmentPermissionGuardrails(
     isAssistantOrExternal && (assignment.scope.kind === "project" || assignment.scope.kind === "season");
   if (overPrivilegedScope) {
     warnings.push(
-      `${PRODUCTION_ROLE_LABELS[assignment.roleType]} 직군에 작품·시즌 전체 범위가 부여되었습니다. 최소권한 원칙에 따라 '${profile.recommendedScopeKind}' 범위로 축소하는 것을 권장합니다.`,
+      `${PRODUCTION_ROLE_LABELS[assignment.roleType]} 직군에 작품·시즌 전체 범위가 부여됐어요. 최소권한 원칙에 따라 '${profile.recommendedScopeKind}' 범위로 축소하는 것을 권장해요.`,
     );
   }
   const leadFlagMismatch =
     (profile.category === "assistant" || profile.category === "external") && assignment.lead;
   if (leadFlagMismatch) {
     warnings.push(
-      `${PRODUCTION_ROLE_LABELS[assignment.roleType]} 직군은 리드 승인자가 될 수 없습니다. 부서 리드 지정을 해제하세요.`,
+      `${PRODUCTION_ROLE_LABELS[assignment.roleType]} 직군은 리드 승인자가 될 수 없어요. 부서 리드 지정을 해제하세요.`,
     );
   }
   const defaultSet = new Set(profile.defaultCapabilities);
@@ -318,7 +318,7 @@ export function evaluateRoleAssignmentPermissionGuardrails(
   );
   if (unrecommendedCapabilities.length > 0) {
     warnings.push(
-      `직군 표준 범위를 벗어난 고위험 권한(${unrecommendedCapabilities.join(", ")})이 포함되어 있습니다.`,
+      `직군 표준 범위를 벗어난 고위험 권한(${unrecommendedCapabilities.join(", ")})이 포함되어 있어요.`,
     );
   }
   const currentSet = new Set(assignment.capabilities);
@@ -522,14 +522,14 @@ export function evaluateProductionTaskGate(input: {
   const blockers: string[] = [];
   const warnings: string[] = [];
   if (missingDependencyTaskIds.length > 0) {
-    blockers.push(`선행 작업 ${missingDependencyTaskIds.length}개가 완료되지 않았습니다.`);
+    blockers.push(`선행 작업 ${missingDependencyTaskIds.length}개가 완료되지 않았어요.`);
   }
-  if (missingInputRevision) blockers.push("시작 입력 revision이 고정되지 않았습니다.");
-  if (missingAssignee) blockers.push("현재 작업 가능한 주 담당자가 배정되지 않았습니다.");
-  if (missingReviewer) warnings.push("현재 검수 가능한 담당자가 배정되지 않았습니다.");
-  if (missingDeliverable) warnings.push("완료 산출물이 연결되지 않았습니다.");
-  if (overdue) warnings.push("마감 기한이 지났습니다.");
-  else if (dueSoon) warnings.push(`${dueSoonHours}시간 안에 마감됩니다.`);
+  if (missingInputRevision) blockers.push("시작 입력 revision이 고정되지 않았어요.");
+  if (missingAssignee) blockers.push("현재 작업 가능한 주 담당자가 배정되지 않았어요.");
+  if (missingReviewer) warnings.push("현재 검수 가능한 담당자가 배정되지 않았어요.");
+  if (missingDeliverable) warnings.push("완료 산출물이 연결되지 않았어요.");
+  if (overdue) warnings.push("마감 기한이 지났어요.");
+  else if (dueSoon) warnings.push(`${dueSoonHours}시간 안에 마감돼요.`);
   return Object.freeze({
     taskId: input.task.id,
     departmentKey,

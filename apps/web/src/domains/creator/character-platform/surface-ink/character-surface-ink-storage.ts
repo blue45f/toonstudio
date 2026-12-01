@@ -64,13 +64,13 @@ function isStyle(value: unknown): boolean {
 export function parseCharacterSurfaceInkDocument(raw: string | null): CharacterSurfaceInkDocument {
   if (!raw) return createEmptyCharacterSurfaceInkDocument();
   if (new TextEncoder().encode(raw).byteLength > MAX_STORED_BYTES) {
-    throw new Error("저장된 3D 펜선 데이터가 허용 크기를 넘었습니다.");
+    throw new Error("저장된 3D 펜선 데이터가 허용 크기를 넘었어요.");
   }
   const value: unknown = JSON.parse(raw);
-  if (!isRecord(value)) throw new Error("3D 펜선 문서가 올바르지 않습니다.");
+  if (!isRecord(value)) throw new Error("3D 펜선 문서가 올바르지 않아요.");
   const document = value;
   if (document.version !== 1 || !Array.isArray(document.layers) || document.layers.length > MAX_LAYERS) {
-    throw new Error("3D 펜선 문서 버전을 읽을 수 없습니다.");
+    throw new Error("3D 펜선 문서 버전을 읽을 수 없어요.");
   }
   let strokes = 0;
   let anchors = 0;
@@ -78,22 +78,22 @@ export function parseCharacterSurfaceInkDocument(raw: string | null): CharacterS
     if (!isRecord(layer) || !isText(layer.layerId) || !isText(layer.name)
       || typeof layer.visible !== "boolean" || typeof layer.locked !== "boolean"
       || !isUnit(layer.opacity) || (layer.blendMode !== "normal" && layer.blendMode !== "multiply")
-      || !Array.isArray(layer.strokes)) throw new Error("3D 펜선 레이어가 올바르지 않습니다.");
+      || !Array.isArray(layer.strokes)) throw new Error("3D 펜선 레이어가 올바르지 않아요.");
     strokes += layer.strokes.length;
-    if (strokes > MAX_STROKES) throw new Error("3D 펜선 데이터가 안전 한도를 넘었습니다.");
+    if (strokes > MAX_STROKES) throw new Error("3D 펜선 데이터가 안전 한도를 넘었어요.");
     for (const stroke of layer.strokes) {
       if (!isRecord(stroke) || !isText(stroke.strokeId) || !isText(stroke.meshAssetId)
         || !isText(stroke.topologyRevision) || !isStyle(stroke.style)
         || !["valid", "needs-reprojection", "orphaned"].includes(String(stroke.status))
-        || !Array.isArray(stroke.anchors) || stroke.anchors.length < 2) throw new Error("3D 펜선 획이 올바르지 않습니다.");
+        || !Array.isArray(stroke.anchors) || stroke.anchors.length < 2) throw new Error("3D 펜선 획이 올바르지 않아요.");
       anchors += stroke.anchors.length;
-      if (anchors > MAX_ANCHORS) throw new Error("3D 펜선 데이터가 안전 한도를 넘었습니다.");
+      if (anchors > MAX_ANCHORS) throw new Error("3D 펜선 데이터가 안전 한도를 넘었어요.");
       for (const anchor of stroke.anchors) {
         if (!isRecord(anchor) || anchor.meshAssetId !== stroke.meshAssetId
           || anchor.topologyRevision !== stroke.topologyRevision
           || !isIndex(anchor.primitiveIndex) || !isIndex(anchor.triangleIndex)
           || !isUnit(anchor.pressure) || !isFiniteNumber(anchor.width) || anchor.width <= 0) {
-          throw new Error("3D 펜선 표면점이 올바르지 않습니다.");
+          throw new Error("3D 펜선 표면점이 올바르지 않아요.");
         }
         if (!isFiniteTuple(anchor.barycentric, 3)
           || !isFiniteTuple(anchor.localNormal, 3)
@@ -102,12 +102,12 @@ export function parseCharacterSurfaceInkDocument(raw: string | null): CharacterS
           || !(anchor.skinIndices as number[]).every((index) => isIndex(index) && index <= 65535)
           || !isFiniteTuple(anchor.skinWeights, 4)
           || !(anchor.skinWeights as number[]).every(isUnit)) {
-          throw new Error("3D 펜선 표면점 좌표가 올바르지 않습니다.");
+          throw new Error("3D 펜선 표면점 좌표가 올바르지 않아요.");
         }
       }
     }
   }
-  if (strokes > MAX_STROKES || anchors > MAX_ANCHORS) throw new Error("3D 펜선 데이터가 안전 한도를 넘었습니다.");
+  if (strokes > MAX_STROKES || anchors > MAX_ANCHORS) throw new Error("3D 펜선 데이터가 안전 한도를 넘었어요.");
   return document as unknown as CharacterSurfaceInkDocument;
 }
 
@@ -118,7 +118,7 @@ export function loadCharacterSurfaceInkDocument(modelKey: string): Promise<Chara
 export async function saveCharacterSurfaceInkDocument(modelKey: string, document: CharacterSurfaceInkDocument): Promise<void> {
   const serialized = JSON.stringify(document);
   if (new TextEncoder().encode(serialized).byteLength > MAX_STORED_BYTES) {
-    return Promise.reject(new Error("3D 펜선 저장 공간이 가득 찼습니다."));
+    return Promise.reject(new Error("3D 펜선 저장 공간이 가득 찼어요."));
   }
   parseCharacterSurfaceInkDocument(serialized);
   return enqueue(modelKey, async () => (await acquireInkStorage()).set(modelKey, serialized));

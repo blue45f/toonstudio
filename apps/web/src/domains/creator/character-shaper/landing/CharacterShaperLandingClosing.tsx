@@ -26,7 +26,7 @@ export function CharacterShaperLandingClosing({ editor }: { readonly editor: Cha
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-fg-2 [word-break:keep-all] sm:text-base">
             {bt(
-              "내장 샘플 모델로 시작하면 파일을 따로 준비하지 않아도 됩니다. 만든 캐릭터는 투명 PNG로 바로 컷에 들어갑니다.",
+              "내장 샘플 모델로 시작하면 파일을 따로 준비하지 않아도 돼요. 만든 캐릭터는 투명 PNG로 바로 컷에 들어가요.",
               "Start with a built-in sample model — no files to prepare. Your character drops straight into your panels as a transparent PNG.",
             )}
           </p>

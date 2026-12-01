@@ -92,7 +92,7 @@ import { StudioProjectReviewActions } from "./StudioProjectReviewActions";
 import { preloadStudioAssetToolPopoverBody } from "./studio-tool-belt-lazy-ui";
 import { StudioToolHintTarget } from "./StudioToolHint";
 import { StudioWorkspaceContextControls } from "./studio-workspaces/StudioWorkspaceContextControls";
-import { STUDIO_MENUBAR_STATUS_SLOT_REFS } from "./studio-shell/studio-menubar-status-slot";
+import { StudioMenubarStatusSlots } from "./studio-shell/StudioMenubarStatusSlots";
 import type { StudioAiProvenanceDocument } from "./ai/studio-ai-provenance";
 import type { ExportFormat } from "./export/studio-export";
 import type { PsdExportResult } from "./export/studio-psd-export";
@@ -162,89 +162,89 @@ const MENUBAR_HINTS = {
   undo: {
     id: "menubar-undo",
     title: "실행취소",
-    description: "가장 최근의 캔버스 또는 선택 편집을 한 단계 되돌립니다.",
+    description: "캔버스나 선택에서 가장 최근에 한 편집을 한 단계 되돌려요.",
     shortcut: "⌘Z",
     preview: "undo",
   },
   redo: {
     id: "menubar-redo",
     title: "다시실행",
-    description: "되돌린 캔버스 또는 선택 편집을 다시 적용합니다.",
+    description: "되돌린 편집을 다시 적용해요.",
     shortcut: "⌘⇧Z",
     preview: "redo",
   },
   history: {
     id: "menubar-history",
     title: "작업 내역",
-    description: "이 문서의 편집 단계를 확인하고 원하는 시점으로 이동합니다.",
+    description: "이 문서의 편집 단계를 보고 원하는 시점으로 돌아가요.",
     preview: "history",
     tip: "중요한 시점은 프로젝트 메뉴의 버전 기능으로 별도 복구 지점에 저장할 수 있어요.",
   },
   assets: {
     id: "menubar-assets",
-    title: "템플릿·에셋",
-    description: "템플릿, 장면, 캐릭터, 3D, 효과와 내 에셋을 한 번에 검색·미리보기·삽입합니다.",
+    title: "템플릿·소재",
+    description: "템플릿, 장면, 캐릭터, 3D, 효과, 내 소재를 한곳에서 찾아보고 바로 넣어요.",
     preview: "assets",
-    tip: "즐겨찾기와 최근 사용으로 반복 작업을 줄이고 적용 전 형식과 이용 조건을 확인할 수 있어요.",
+    tip: "즐겨찾기와 최근 사용 목록으로 같은 작업을 줄이고, 넣기 전에 형식과 이용 조건을 확인할 수 있어요.",
   },
   bubbles: {
     id: "menubar-bubbles",
     title: "말풍선",
-    description: "말풍선 라이브러리를 열어 형태를 고르고 현재 장면에 배치합니다.",
+    description: "말풍선 라이브러리를 열어 모양을 고르고 지금 장면에 놓아요.",
     preview: "bubble",
     previewVariant: "open-library",
-    tip: "배치 후 우측 속성에서 꼬리, 테두리, 여백과 대사를 정교하게 다듬을 수 있어요.",
+    tip: "놓은 뒤 오른쪽 속성에서 꼬리, 테두리, 여백, 대사를 세밀하게 다듬을 수 있어요.",
   },
   pages: {
     id: "menubar-pages",
     title: "페이지",
-    description: "페이지 목록을 열어 추가·복제·순서를 바꿉니다.",
+    description: "페이지 목록을 열어 페이지를 추가하거나 복제하고 순서를 바꿔요.",
   },
   download: {
     id: "menubar-download",
     title: "다운로드",
-    description: "현재 페이지를 선택한 배율과 이미지 형식으로 즉시 내보냅니다.",
+    description: "지금 페이지를 고른 배율과 이미지 형식으로 바로 내보내요.",
     preview: "export",
-    tip: "인쇄·후편집은 고배율, 빠른 검토 공유는 1×를 권장해요.",
+    tip: "인쇄나 후편집용은 높은 배율, 빠른 검토 공유용은 1×가 좋아요.",
   },
   exportOptions: {
     id: "menubar-export-options",
     title: "내보내기 옵션",
-    description: "배율, 파일 형식, 투명 배경, 워터마크와 플랫폼 프리셋을 설정합니다.",
+    description: "배율, 파일 형식, 투명 배경, 워터마크, 플랫폼 프리셋을 설정해요.",
     preview: "export-options",
   },
   project: {
     id: "menubar-project",
     title: "프로젝트 센터",
-    description: "백업, 기획, 버전, 검수와 게시 도구를 한곳에서 검색해 엽니다.",
+    description: "백업, 기획, 버전, 검수, 게시 도구를 한곳에서 찾아 열어요.",
     preview: "project",
-    tip: "장기 보관이나 다른 기기로 옮길 때는 자산이 포함된 아카이브 백업을 사용하세요.",
+    tip: "오래 보관하거나 다른 기기로 옮길 때는 소재까지 담긴 아카이브 백업을 쓰세요.",
   },
   immersive: {
     id: "menubar-immersive",
     title: "전체 화면 드로잉",
-    description: "사이트 헤더와 보조 UI를 숨기고 모바일 화면을 캔버스 작업에 집중합니다.",
+    description: "사이트 헤더와 보조 화면을 숨기고 모바일 화면을 캔버스 작업에만 써요.",
     preview: "fullscreen",
     previewVariant: "fullscreen",
   },
   immersiveExit: {
     id: "menubar-immersive-exit",
     title: "전체 화면 드로잉 종료",
-    description: "캔버스 집중 화면을 닫고 사이트 헤더와 모바일 창작 메뉴가 보이는 일반 작업 화면으로 돌아갑니다.",
+    description: "캔버스 집중 화면을 닫고, 사이트 헤더와 모바일 창작 메뉴가 보이는 화면으로 돌아가요.",
     preview: "fullscreen",
     previewVariant: "exit-fullscreen",
   },
   draft: {
     id: "menubar-save-draft",
     title: "초안 저장",
-    description: "현재 원고와 편집 상태를 게시하지 않고 서버 초안으로 저장합니다.",
+    description: "지금 원고와 편집 상태를 게시하지 않고 서버에 초안으로 저장해요.",
     shortcut: "⌘S",
     preview: "save",
   },
   publish: {
     id: "menubar-publish",
     title: "게시하기",
-    description: "현재 원고를 게시 상태로 저장합니다. 게시 전 사전검사에서 구조와 고지를 확인할 수 있어요.",
+    description: "지금 원고를 게시 상태로 저장해요. 게시하기 전에 사전검사에서 구조와 고지를 확인할 수 있어요.",
     preview: "publish",
   },
 } satisfies Readonly<Record<string, StudioToolHintSpec>>;
@@ -253,22 +253,22 @@ const MENUBAR_OVERFLOW_HINT = {
   id: "menubar-overflow",
   title: "가려진 메뉴",
   description:
-    "메뉴바 폭이 모자라 잘린 상위 메뉴 목록입니다. 고르면 그 메뉴가 보이는 위치로 이동하며 바로 열립니다.",
+    "메뉴바 폭이 좁아 잘린 상위 메뉴 목록이에요. 고르면 그 메뉴가 보이는 곳으로 이동해 바로 열려요.",
   tip: "폭이 넉넉해지면 이 버튼은 스스로 사라져요.",
 } satisfies StudioToolHintSpec;
 
 /** Hints for command-bar-only surfaces. Ids are globally unique across every hint spec. */
 const COMMAND_BAR_HINTS = {
-  correctStroke: { id: "menubar-correct-stroke", title: "현재 스트로크 교정", description: "최근 펜 스트로크를 편집 가능한 도형으로 다듬습니다.", shortcut: "⌥⇧Q" },
+  correctStroke: { id: "menubar-correct-stroke", title: "현재 스트로크 교정", description: "최근에 그은 펜 획을 고칠 수 있는 도형으로 다듬어요.", shortcut: "⌥⇧Q" },
   zoomFit: {
     id: "menubar-zoom-fit",
     title: "화면 폭 맞춤",
-    description: "캔버스 줌을 현재 작업 창에 맞춰 페이지 전체 폭이 한눈에 보이게 조정합니다.",
+    description: "캔버스 배율을 작업 창에 맞춰 페이지 전체 폭이 다 보이게 해요.",
   },
   customize: {
     id: "menubar-command-bar-customize",
     title: "명령 바 설정",
-    description: "메뉴바 아래 명령 바의 슬롯 구성과 표시 여부를 바꿉니다.",
+    description: "메뉴바 아래 명령 바의 슬롯 구성과 표시 여부를 바꿔요.",
     tip: "자주 쓰는 명령을 앞쪽 슬롯에 두면 손이 가장 빨리 닿아요.",
   },
 } satisfies Readonly<Record<string, StudioToolHintSpec>>;
@@ -296,7 +296,7 @@ const COMMAND_BAR_COMMAND_LABELS: Readonly<Record<StudioCommandBarCommandId, str
  *
  * 나머지 명령은 고정 메뉴바 컨트롤과 이름이 그대로 겹친다 — 초안 저장·게시하기는 액션 레인
  * (`data-studio-menubar-actions`), 현재 페이지 다운로드·내보내기 옵션은 내보내기 클러스터,
- * 템플릿·에셋·말풍선은 xl 삽입 바로가기, 프로젝트 센터은 프로젝트 시트 트리거. 한 화면에
+ * 템플릿·소재·말풍선은 xl 삽입 바로가기, 프로젝트 센터은 프로젝트 시트 트리거. 한 화면에
  * 같은 접근명이 둘이면 스크린리더는 물론 자동화(`getByRole("button", { name })`)도 갈라내지
  * 못하므로 그쪽 슬롯은 슬롯 번호로 한정한 접근명을 쓴다.
  *
@@ -970,6 +970,7 @@ export interface StudioMenubarContentProps {
   liveWorkspaceLayout: StudioWorkspaceLayout;
   /** Samples the input surface in use, for device-aware workspace resolution. */
   resolveWorkspaceDeviceKind: () => StudioWorkspaceDeviceKind | null;
+  appliedWorkspaceDeviceKind?: StudioWorkspaceDeviceKind | null;
   loadedWork: WorkDetail | null;
   masterEditMode: boolean;
   menu: StudioMenu | null;
@@ -1059,6 +1060,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
   isMobile,
   liveWorkspaceLayout,
   resolveWorkspaceDeviceKind,
+  appliedWorkspaceDeviceKind,
   loadedWork,
   masterEditMode,
   menu,
@@ -1359,7 +1361,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
       hint: MENUBAR_HINTS.undo,
       run: undo,
       disabled: undoDisabled,
-      unavailableReason: frozenStatus3Text("studio.frozenStatus3.menubar.undoUnavailable", "되돌릴 편집 작업이 아직 없습니다."),
+      unavailableReason: frozenStatus3Text("studio.frozenStatus3.menubar.undoUnavailable", "되돌릴 편집 작업이 아직 없어요."),
     },
     redo: {
       label: COMMAND_BAR_COMMAND_LABELS.redo,
@@ -1368,7 +1370,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
       hint: MENUBAR_HINTS.redo,
       run: redo,
       disabled: redoDisabled,
-      unavailableReason: frozenStatus3Text("studio.frozenStatus3.menubar.redoUnavailable", "다시 적용할 편집 작업이 아직 없습니다."),
+      unavailableReason: frozenStatus3Text("studio.frozenStatus3.menubar.redoUnavailable", "다시 적용할 편집 작업이 아직 없어요."),
     },
     save: {
       label: scopedDraftSaveState.pendingConfirmation ? pendingSaveLabel : sharedNonOwner ? "공동 저장" : COMMAND_BAR_COMMAND_LABELS.save,
@@ -1395,7 +1397,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
       run: () => void handleSave("published"),
       disabled: saving || collaborationDocumentLocked || sharedNonOwner,
       unavailableReason: sharedNonOwner
-        ? frozenStatus3Text("studio.frozenStatus3.menubar.publishOwnerOnly", "공유 문서의 게시는 소유자만 할 수 있습니다.")
+        ? frozenStatus3Text("studio.frozenStatus3.menubar.publishOwnerOnly", "공유 문서의 게시는 소유자만 할 수 있어요.")
         : collaborationDocumentLocked
           ? collaborationLockMessage()
           : frozenStatus3Text("studio.frozenStatus3.menubar.saveBusyRetry", "현재 저장 작업이 끝난 뒤 다시 시도하세요."),
@@ -1429,7 +1431,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
       hint: COMMAND_BAR_HINTS.zoomFit,
       run: () => zoomToFit?.(),
       disabled: typeof zoomToFit !== "function",
-      unavailableReason: frozenStatus3Text("studio.frozenStatus3.menubar.fitNotConnected", "이 화면에는 화면 맞춤 명령이 아직 연결되지 않았습니다."),
+      unavailableReason: frozenStatus3Text("studio.frozenStatus3.menubar.fitNotConnected", "이 화면에는 화면 맞춤 명령이 아직 연결되지 않았어요."),
     },
     assets: {
       label: COMMAND_BAR_COMMAND_LABELS.assets,
@@ -1470,7 +1472,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
                   <div className={cn("flex items-start justify-between gap-3", !isMobile && "hidden")}>
                     <span className="min-w-0">
                       <span className="block text-sm font-bold tracking-tight text-fg">프로젝트 센터</span>
-                      <span className="mt-0.5 block text-[0.67rem] leading-relaxed text-fg-3">백업 · 기획 · 제작 · 검수 · 게시</span>
+                      <span className="mt-0.5 block text-[0.67rem] leading-relaxed text-fg-3">백업부터 기획, 제작, 검수, 게시까지</span>
                     </span>
                     <button
                       type="button"
@@ -1504,7 +1506,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
                 </div>
                 <StudioProjectCenterSection
                   title="내보내기 · 백업"
-                  description="현재 페이지부터 전체 프로젝트, 장기 보관용 아카이브까지 관리합니다."
+                  description="지금 페이지부터 전체 프로젝트, 장기 보관용 아카이브까지 관리해요."
                 />
           {pageCount > 1 && (
             <button
@@ -1515,12 +1517,12 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
                 variant: "quiet",
                 className: "shrink-0 whitespace-nowrap gap-1.5 bg-accent/10 text-accent hover:bg-accent/20 border-accent/25 border",
               })}
-              title="모든 페이지를 긴 세로 스크롤 웹툰으로 이어 붙여 다운로드 (내보내기 옵션의 배율·포맷 적용)"
+              title="모든 페이지를 긴 세로 스크롤 웹툰으로 이어 붙여 받아요. 내보내기 옵션의 배율과 포맷을 따라요."
             >
               <Download size={14} /> 웹툰 연합 스크롤
             </button>
           )}
-          <button type="button" onClick={handleExportProject} className={buttonClass({ size: "sm", variant: "quiet", className: "shrink-0 whitespace-nowrap gap-1.5" })} title="빠른 가독형 백업입니다. 로컬 3D 모델 GLB는 포함되지 않으므로 다른 기기 이동·장기 보관에는 아카이브 백업을 사용하세요.">
+          <button type="button" onClick={handleExportProject} className={buttonClass({ size: "sm", variant: "quiet", className: "shrink-0 whitespace-nowrap gap-1.5" })} title="빠르게 열어 볼 수 있는 백업이에요. 로컬 3D 모델 GLB는 들어가지 않으니, 다른 기기로 옮기거나 오래 보관할 때는 아카이브 백업을 쓰세요.">
             <Download size={14} /> 백업 (.json)
           </button>
           <button
@@ -1533,14 +1535,14 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
               variant: "quiet",
               className: "min-h-11 shrink-0 whitespace-nowrap gap-1.5 disabled:cursor-wait disabled:opacity-60",
             })}
-            title="프로젝트 JSON과 이미지·마스크를 SHA-256 중복 제거·무결성 검증형 단일 archive로 저장"
+            title="프로젝트 JSON과 이미지, 마스크를 아카이브 파일 하나로 저장해요. SHA-256으로 중복을 덜고 무결성도 검증해요."
           >
             {projectArchiveBusy ? <Loader2 size={14} className="animate-spin" /> : <Package size={14} />}
             아카이브 백업
           </button>
           <StudioProjectCenterSection
             title="기획 · 제작"
-            description="스토리, 캐릭터, 장면, 자동화와 2D·3D 제작 도구를 엽니다."
+            description="스토리, 캐릭터, 장면, 자동화, 2D·3D 제작 도구를 열어요."
           />
           <button
             type="button"
@@ -1551,7 +1553,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
               variant: "quiet",
               className: "min-h-11 min-w-11 shrink-0 whitespace-nowrap gap-1.5 disabled:cursor-not-allowed disabled:opacity-50",
             })}
-            title={collaborationDocumentLocked ? collaborationLockMessage() : "한 줄 기획부터 시놉시스·비트·장면·컷·대사까지 한 흐름으로 설계하고 AI 초안을 검토"}
+            title={collaborationDocumentLocked ? collaborationLockMessage() : "한 줄 기획부터 시놉시스, 비트, 장면, 컷, 대사까지 이어서 설계하고 AI 초안을 검토해요."}
           >
             <Clapperboard size={14} /> Writer Room
             {studioWriterRoomHasContent(writerRoom) ? (
@@ -1568,7 +1570,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
               variant: "quiet",
               className: "min-h-11 shrink-0 whitespace-nowrap gap-1.5",
             })}
-            title="AI 작업의 공급자·모델·상태·토큰 사용량을 확인하고 공개 가능한 요약만 내보내기"
+            title="AI 작업의 공급자, 모델, 상태, 토큰 사용량을 보고, 공개해도 되는 요약만 내보내요."
           >
             <ClipboardCheck size={14} /> AI 작업 이력
             {aiProvenance.operations.length > 0 ? (
@@ -1585,7 +1587,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
               variant: "quiet",
               className: "min-h-11 shrink-0 whitespace-nowrap gap-1.5",
             })}
-            title="페이지·컷의 무음 타이밍, 전환, 카메라 팬·줌과 대사·효과음 큐를 브라우저에서 검수"
+            title="페이지와 컷의 무음 타이밍, 전환, 카메라 팬과 줌, 대사와 효과음 큐를 브라우저에서 검수해요."
           >
             <PlaySquare size={14} /> 애니매틱
           </button>
@@ -1597,9 +1599,9 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
               variant: "quiet",
               className: "min-h-11 shrink-0 whitespace-nowrap gap-1.5",
             })}
-            title="현재 작품에 실제 배치된 에셋의 출처·사용권·페이지 위치를 게시 전에 로컬에서 점검"
+            title="지금 작품에 실제로 놓인 소재의 출처, 사용권, 페이지 위치를 게시 전에 이 기기에서 점검해요."
           >
-            <ShieldCheck size={14} /> 에셋 권리 감사
+            <ShieldCheck size={14} /> 소재 권리 감사
           </button>
           <button
             type="button"
@@ -1610,7 +1612,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
               variant: "quiet",
               className: "min-h-11 min-w-11 shrink-0 whitespace-nowrap gap-1.5 disabled:cursor-not-allowed disabled:opacity-50",
             })}
-            title={collaborationDocumentLocked ? collaborationLockMessage() : "캐릭터 외형·의상·말투·관계와 AI 고정 제약을 문서에 저장"}
+            title={collaborationDocumentLocked ? collaborationLockMessage() : "캐릭터의 외형, 의상, 말투, 관계와 AI가 지킬 조건을 문서에 저장해요."}
           >
             <Bookmark size={14} /> 캐릭터 바이블
             {characterBible.characters.length > 0 ? (
@@ -1631,7 +1633,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
             title={
               collaborationDocumentLocked
                 ? collaborationLockMessage()
-                : "반복 등장하는 장면·장소·소품의 안정 ID, 빛·색·참고 에셋 연결을 로컬 바이블로 관리"
+                : "자주 나오는 장면, 장소, 소품에 고정 ID를 붙이고 빛과 색, 참고 소재 연결을 이 기기의 바이블로 관리해요."
             }
           >
             <MapPinned size={14} /> 제작 바이블
@@ -1648,7 +1650,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
             title={
               collaborationDocumentLocked
                 ? collaborationLockMessage()
-                : "하이브리드 2D·3D DCC: 메시 편집, 불리언, 샷·잉크, CAD/스컬프/클로스, .toon3d"
+                : "2D와 3D를 함께 다루는 DCC 작업 공간이에요. 메시 편집, 불리언, 샷과 잉크, CAD, 스컬프트, 옷감, .toon3d 파일을 다뤄요."
             }
             data-studio-hybrid-dcc-open="true"
           >
@@ -1656,7 +1658,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
           </button>
           <StudioProjectCenterSection
             title="버전 · 가져오기"
-            description="복구 지점을 만들고 외부 문서와 프로젝트 백업을 안전하게 가져옵니다."
+            description="복구 지점을 만들고, 외부 문서와 프로젝트 백업을 안전하게 가져와요."
           />
           <button
             type="button"
@@ -1666,7 +1668,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
               variant: "quiet",
               className: "min-h-11 shrink-0 whitespace-nowrap gap-1.5",
             })}
-            title="현재 페이지 전체를 이름과 태그가 있는 개인 장면으로 보관하거나 이전 장면을 다시 적용"
+            title="지금 페이지 전체를 이름과 태그를 붙인 개인 장면으로 보관하거나, 보관한 장면을 다시 적용해요."
           >
             <Camera size={14} /> 장면 스냅샷
           </button>
@@ -1678,7 +1680,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
               variant: "quiet",
               className: "shrink-0 whitespace-nowrap gap-1.5",
             })}
-            title="현재 문서를 이름 있는 복구 지점으로 브라우저에 저장하거나 이전 시점을 복원"
+            title="지금 문서를 이름 붙인 복구 지점으로 브라우저에 저장하거나, 이전 시점으로 되돌려요."
           >
             <HistoryIcon size={14} /> 버전
           </button>
@@ -1691,7 +1693,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
               variant: "quiet",
               className: "min-h-11 shrink-0 whitespace-nowrap gap-1.5 disabled:cursor-not-allowed disabled:opacity-50",
             })}
-            title={collaborationDocumentLocked ? collaborationLockMessage() : "허용된 반복 편집 명령을 현재·선택·전체 페이지에 dry run 후 한 번의 실행취소 단계로 적용"}
+            title={collaborationDocumentLocked ? collaborationLockMessage() : "허용된 반복 편집 명령을 지금 페이지, 선택한 페이지, 전체 페이지에 미리 돌려 보고 적용해요. 실행취소 한 번으로 되돌릴 수 있어요."}
           >
             <WandSparkles size={14} /> Auto Actions
           </button>
@@ -1701,7 +1703,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
             onClick={() => projectImportInputRef.current?.click()}
             disabled={collaborationDocumentLocked}
             className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 min-w-11 shrink-0 whitespace-nowrap gap-1.5 disabled:cursor-not-allowed disabled:opacity-50" })}
-            title={collaborationDocumentLocked ? collaborationLockMessage() : "빠른 .json 백업을 복구합니다. 포함되지 않은 로컬 3D 모델은 원래 기기의 검증 라이브러리에 있어야 합니다."}
+            title={collaborationDocumentLocked ? collaborationLockMessage() : "빠른 .json 백업을 복구해요. 백업에 없는 로컬 3D 모델은 원래 기기의 검증 라이브러리에 있어야 해요."}
           >
             <Upload size={14} /> 복구 (.json)
           </button>
@@ -1719,7 +1721,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
               projectArchiveBusy && "cursor-wait opacity-60",
               collaborationDocumentLocked && "cursor-not-allowed opacity-50"
             )}
-            title={collaborationDocumentLocked ? collaborationLockMessage() : "무결성 검증형 .toonproject.zip에서 프로젝트와 포함 자산을 복구"}
+            title={collaborationDocumentLocked ? collaborationLockMessage() : "무결성을 검증한 .toonproject.zip에서 프로젝트와 담긴 소재를 복구해요."}
           >
             <Upload size={14} /> 아카이브 복구
           </button>
@@ -1752,7 +1754,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
               psdImportBusy && "border-warn/30 bg-warn/10 text-warn",
               collaborationDocumentLocked && !psdImportBusy && "cursor-not-allowed opacity-50"
             )}
-            title={psdImportBusy ? "현재 PSD 검사를 취소합니다. 기존 문서는 변경하지 않습니다." : collaborationDocumentLocked ? collaborationLockMessage() : "PSD 원본·폴더·레이어를 보관하고 원본 합성본 또는 개별 레이어로 가져와요"}
+            title={psdImportBusy ? "PSD 검사를 취소해요. 지금 문서는 바뀌지 않아요." : collaborationDocumentLocked ? collaborationLockMessage() : "PSD 원본, 폴더, 레이어를 보관하고 원본 합성본이나 개별 레이어로 가져와요"}
           >
             {psdImportBusy ? <X size={14} aria-hidden /> : <Upload size={14} aria-hidden />}
             {psdImportBusy ? "PSD 검사 취소" : "PSD 가져오기"}
@@ -1795,10 +1797,10 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
               collaborationDocumentLocked
                 ? collaborationLockMessage()
                 : interchangeImportBusy
-                  ? "현재 OpenRaster/CBZ/WILL v1 안전 검사를 취소합니다."
+                  ? "OpenRaster/CBZ/WILL v1 안전 검사를 취소해요."
                   : psdImportBusy
-                    ? "PSD 문서 검사가 끝난 뒤 사용할 수 있습니다."
-                  : "OpenRaster 레이어, CBZ 페이지 또는 bounded WILL v1 선을 안전 검사하고 손실 미리보기 후 가져옵니다. WILL은 Wacom 공식 SDK·인증 파일 호환을 보증하지 않습니다."
+                    ? "PSD 문서 검사가 끝나면 쓸 수 있어요."
+                  : "OpenRaster 레이어, CBZ 페이지, 크기 제한이 있는 WILL v1 선을 안전하게 검사하고, 빠지는 내용을 미리 보여 준 뒤 가져와요. WILL은 Wacom 공식 SDK나 인증 파일과의 호환을 보증하지 않아요."
             }
           >
             {interchangeImportBusy
@@ -1822,8 +1824,8 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
             </span>
           ) : null}
           <StudioProjectCenterSection
-            title="연출 · 게시 · 검수"
-            description="연출, 운영, 게시 패키지와 품질 검사를 출고 흐름으로 이어갑니다."
+            title="출고 준비"
+            description="연출과 운영, 게시 패키지, 품질 검사를 출고 순서대로 이어 가요."
           />
           {sharedDocument?.role === "owner" || loadedWork ? (
             <button
@@ -1831,7 +1833,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
               onClick={() => void openOwnerFxPanel()}
               disabled={fxPanelLoading}
               className={buttonClass({ size: "sm", variant: "quiet", className: "shrink-0 whitespace-nowrap gap-1.5 disabled:cursor-wait disabled:opacity-60" })}
-              title="이미 게시된 이 작품의 배경음악·스크롤 모션·컷별 애니메이션 연출을 설정합니다"
+              title="이미 게시한 이 작품의 배경음악, 스크롤 모션, 컷별 애니메이션 연출을 설정해요"
             >
               {fxPanelLoading ? <Loader2 size={14} className="animate-spin" /> : <Music4 size={14} />}
               애니메이션 연출
@@ -1845,7 +1847,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
               variant: "quiet",
               className: "shrink-0 whitespace-nowrap gap-1.5",
             })}
-            title="현재 문서 구조에서 제작 분량·검토·AI 에셋·미해결 항목을 계산"
+            title="지금 문서 구조로 제작 분량, 검토, AI 소재, 미해결 항목을 계산해요"
           >
             <GanttChartSquare size={14} /> 제작 인사이트
           </button>
@@ -1858,7 +1860,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
               variant: "quiet",
               className: "min-h-11 min-w-11 shrink-0 whitespace-nowrap gap-1.5 disabled:cursor-not-allowed disabled:opacity-50",
             })}
-            title={collaborationDocumentLocked ? collaborationLockMessage() : "외부 자동 게시 없이 릴리스 일정과 직접 가져온 성과 기록을 관리"}
+            title={collaborationDocumentLocked ? collaborationLockMessage() : "외부에 자동으로 게시하지 않고, 공개 일정과 직접 가져온 성과 기록을 관리해요"}
           >
             <Package size={14} /> 연재 운영
           </button>
@@ -1870,7 +1872,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
               variant: "quiet",
               className: "shrink-0 whitespace-nowrap gap-1.5",
             })}
-            title="WEBTOON·Tapas·일반 게시 패키지의 구조와 AI 사용 고지를 미리 검사"
+            title="WEBTOON, Tapas, 일반 게시 패키지의 구조와 AI 사용 고지를 미리 검사해요"
           >
             <ShieldCheck size={14} /> 게시 사전검사
           </button>
@@ -1882,7 +1884,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
               variant: "quiet",
               className: "shrink-0 whitespace-nowrap gap-1.5",
             })}
-            title="WEBTOON·Tapas·범용 목적지별 이미지 분할·썸네일·크레딧·검증 매니페스트를 계획"
+            title="WEBTOON, Tapas, 범용 목적지별로 이미지 분할, 썸네일, 크레딧, 검증 매니페스트를 계획해요"
           >
             <Package size={14} /> 게시 패키지
           </button>
@@ -1891,7 +1893,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
             onClick={openPinnedReviewCapture}
             disabled={saving || isExporting || collaborationDocumentLocked}
             className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 shrink-0 whitespace-nowrap gap-1.5" })}
-            title="저장된 원고 버전과 모든 페이지의 PNG를 고정한 공동 검수본 만들기"
+            title="저장된 원고 버전과 모든 페이지 PNG를 묶어 공동 검수본을 만들어요"
           >
             <ShieldCheck size={14} /> 저장된 원고로 검수본 만들기
           </button> : null}
@@ -1931,7 +1933,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
   const workspaceControls = <StudioWorkspaceContextControls
     currentOwnerScope={currentWorkspaceOwnerScope} menuEpoch={workspaceMenuEpoch} syncNotice={workspaceSyncNotice}
     creatorRole={activeRole} state={workspaceState} liveLayout={liveWorkspaceLayout}
-    resolveDeviceKind={resolveWorkspaceDeviceKind} persistence={workspacePersistence}
+    resolveDeviceKind={resolveWorkspaceDeviceKind} appliedDeviceKind={appliedWorkspaceDeviceKind} persistence={workspacePersistence}
     onStateChange={persistStudioWorkspaceState} onApplyLayout={applyStudioWorkspaceLayout}
   />;
   if (drawingToolsOnly) return <>{projectCenter}{commandBar}
@@ -2027,7 +2029,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
               onPointerEnter={preloadStudioAssetToolPopoverBody}
               onPointerDown={preloadStudioAssetToolPopoverBody}
               onFocus={preloadStudioAssetToolPopoverBody}
-              aria-label="템플릿·에셋"
+              aria-label="템플릿·소재"
               aria-haspopup="menu"
               aria-expanded={activeToolbarGroup === "assetGroup"}
               className={cn(
@@ -2036,7 +2038,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
               )}
             >
               <Folder size={14} aria-hidden />
-              <span className="max-2xl:sr-only">템플릿·에셋</span>
+              <span className="max-2xl:sr-only">템플릿·소재</span>
             </button>
           </StudioToolHintTarget>
           <StudioToolHintTarget hint={MENUBAR_HINTS.bubbles} preferredSide="bottom">
@@ -2365,19 +2367,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
             {projectCenter}
           </div>
           {!isMobile && !mobileImmersive ? (
-            <>
-              {/* 동기화·저장 상태가 들어오는 상단 바 자리(Figma식 저장 상태). 포털 내용이 없으면 자리도 숨는다. */}
-              <div
-                ref={STUDIO_MENUBAR_STATUS_SLOT_REFS.sync}
-                data-studio-menubar-status-slot="sync"
-                className="flex shrink-0 items-center empty:hidden"
-              />
-              <div
-                ref={STUDIO_MENUBAR_STATUS_SLOT_REFS.save}
-                data-studio-menubar-status-slot="save"
-                className="flex shrink-0 items-center empty:hidden"
-              />
-            </>
+            <StudioMenubarStatusSlots />
           ) : null}
           <StudioToolHintTarget
             hint={{

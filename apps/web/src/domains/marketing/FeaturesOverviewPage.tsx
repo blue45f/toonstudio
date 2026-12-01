@@ -1,5 +1,5 @@
 import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
-import { ArrowRight, LayoutGrid, Map as MapIcon, Sparkles } from "lucide-react";
+import { ArrowRight, Film, LayoutGrid, Map as MapIcon } from "lucide-react";
 
 import { SitePageHeader } from "@/domains/legal/public/site-page-header";
 import { sitePageHeaderArtFor } from "@/domains/legal/public/site-page-header-art";
@@ -12,6 +12,9 @@ import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
 
 import { FEATURES_AMBIENT_CLIP } from "./brand-clips";
+import { DocumentDownloadSection } from "./DocumentDownloadSection";
+import { StudioFeatureAtlasMenu } from "./flagship-showcase/StudioFeatureAtlasMenu";
+import { buildFeaturesOverviewDocument } from "./technical-document-downloads";
 import { featureOverviewCategoryClip } from "./tool-clips";
 import {
   FEATURE_OVERVIEW_CATEGORIES,
@@ -23,6 +26,7 @@ import {
   FEATURE_OVERVIEW_PLATFORM_COUNT,
   type FeatureOverviewText,
 } from "./features-overview-data";
+import { WORKFLOW_STAGES } from "./public/workflow-stages";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("FeaturesOverviewPage", ko, en);
@@ -32,14 +36,14 @@ const text = (value: FeatureOverviewText): string => bi(value.ko, value.en);
 const PAGE_COPY = {
   ko: {
     eyebrow: "TOONSTUDIO FEATURES",
-    title: "툰스튜디오의 모든 기능을 한눈에.",
+    title: "툰스튜디오 기능을 한곳에 모았어요.",
     description:
-      "기획·스토리부터 그리기, 3D, AI, 제작 관리, 배우기, 작품 발견과 커뮤니티까지 — 웹툰 한 편이 태어나 독자에게 닿는 전 과정을 한곳에서 이어 갑니다. 이 페이지는 영역별 대표 기능을 요약한 지도이고, 직접 열 수 있는 모든 페이지의 목록은 전체 사이트맵이 소유합니다.",
+      "기획과 스토리부터 2D 작화, 3D 배경, AI 보조, 제작 관리, 작품 발견과 커뮤니티까지 웹툰 한 편이 독자에게 닿는 흐름을 영역별로 정리했어요. 세부 페이지와 실험 도구 전체는 사이트맵에서 바로 찾을 수 있어요.",
     start: "새 작품 시작하기",
     sitemap: "전체 사이트맵",
-    pageTitle: "ToonStudio 전체 기능 한눈에 · 기획에서 발견까지",
+    pageTitle: "ToonStudio 전체 기능 지도 · 기획에서 발견까지",
     metaDescription:
-      "기획·스토리, 그리기, 3D, AI, 제작 관리, 배우기, 작품 발견과 커뮤니티까지 툰스튜디오의 기능을 영역별로 요약한 지도입니다. 실험·베타·로그인 필요 같은 사용 조건도 함께 표시합니다.",
+      "기획과 스토리, 2D 그리기, 3D, AI, 제작 관리, 배우기, 작품 발견과 커뮤니티까지 툰스튜디오의 기능을 영역별로 정리한 지도예요. 실험, 베타, 로그인 필요 같은 사용 조건도 함께 표시해요.",
     factsLabel: "서비스 규모",
     factTitles: "외부 플랫폼 작품 정보",
     factPlatforms: "카탈로그에 담긴 플랫폼",
@@ -47,14 +51,24 @@ const PAGE_COPY = {
     factFeatures: "이 페이지의 수록 기능",
     conditionsLabel: "사용 조건",
     conditionBadges: { beta: "베타", experimental: "실험", "sign-in": "로그인 필요", project: "프로젝트 필요", desktop: "데스크톱 권장" },
-    conditionsNote: "베타·실험 표시가 붙은 기능은 아직 검증 중이라 동작과 범위가 바뀔 수 있습니다. 로그인·프로젝트가 필요하거나 데스크톱을 권장하는 기능도 카드에 함께 적었습니다.",
+    conditionsNote: "베타나 실험 표시가 붙은 기능은 아직 검증 중이라 동작과 범위가 바뀔 수 있어요. 로그인이나 프로젝트가 필요한 기능, 데스크톱을 권장하는 기능도 카드에 함께 적었어요.",
     jumpLabel: "영역 바로가기",
     itemsUnit: "개 기능",
     ctaTitle: "찾는 기능이 여기 없나요?",
-    ctaBody: "이 페이지는 대표 기능만 추린 요약입니다. 실험 도구와 세부 페이지를 포함한 전체 목록은 사이트맵에서 검색할 수 있습니다.",
+    ctaBody: "여기에는 영역별 핵심 기능만 추렸어요. 실험 도구와 세부 페이지까지 모두 찾으려면 사이트맵에서 검색해 보세요.",
     ambientBadge: "생성형 AI 배경 영상",
     ctaSitemap: "사이트맵에서 전체 찾기",
     ctaSupport: "문의하기",
+    workflowEyebrow: "SEVEN PRODUCTION STAGES",
+    workflowTitle: "기획에서 연재 운영까지 일곱 단계",
+    workflowBody:
+      "기능은 영역별로 나뉘어 있지만, 한 편의 웹툰은 일곱 단계를 순서대로 거칩니다. 각 단계는 실제 작업공간 한 곳으로 이어지고, 단계의 결과물이 다음 담당자와 다음 작업공간의 입력이 돼요. 지금 있는 단계를 골라 바로 시작하세요.",
+    workflowOutputs: "결과물",
+    workflowStageCta: "제작 과정에서 보기",
+    workflowMore: "제작 과정 자세히 보기",
+    downloadTitle: "기능 지도를 문서로 내려받기",
+    downloadBody:
+      "이 페이지의 영역별 기능과 제작 7단계, 사업계획서 기준(요금제·제품 규모·검증 목표)을 PDF·DOCX·Markdown 정리본으로 저장합니다.",
   },
   en: {
     eyebrow: "TOONSTUDIO FEATURES",
@@ -81,6 +95,16 @@ const PAGE_COPY = {
     ambientBadge: "AI-generated backdrop",
     ctaSitemap: "Search the full sitemap",
     ctaSupport: "Contact support",
+    workflowEyebrow: "SEVEN PRODUCTION STAGES",
+    workflowTitle: "Seven stages from planning to release",
+    workflowBody:
+      "Features are grouped by area, but one webtoon moves through seven stages in order. Each stage leads to one real workspace, and each stage's output becomes the next owner's input. Pick the stage you are in and start there.",
+    workflowOutputs: "Outputs",
+    workflowStageCta: "See it in the production flow",
+    workflowMore: "See the full production flow",
+    downloadTitle: "Download the feature map",
+    downloadBody:
+      "Save this page's features by area, the seven production stages and the business-plan basis (pricing, product scale, validation goals) as a PDF, DOCX or Markdown summary.",
   },
 } as const;
 
@@ -147,6 +171,7 @@ export function FeaturesOverviewPage() {
   const language = useI18n((state) => state.lang);
   const copy = bi((PAGE_COPY).ko, (PAGE_COPY).en);
   const locale = language.toLowerCase().startsWith("ko") ? "ko-KR" : "en-US";
+  const docLocale: "ko" | "en" = language.toLowerCase().startsWith("ko") ? "ko" : "en";
 
   useDocumentTitle(copy.pageTitle);
   useMetaDescription(copy.metaDescription);
@@ -156,7 +181,7 @@ export function FeaturesOverviewPage() {
   const webtoons = FEATURE_OVERVIEW_CATALOG_WEBTOON_TITLES.toLocaleString(locale);
   const webnovels = FEATURE_OVERVIEW_CATALOG_WEBNOVEL_TITLES.toLocaleString(locale);
   const snapshotNote = bi(
-    `작품 정보 ${titles}건은 ${FEATURE_OVERVIEW_CATALOG_SNAPSHOT_DATE} 수집 스냅샷 기준이며 웹툰 ${webtoons}건 · 웹소설 ${webnovels}건입니다. 서비스에 정의된 플랫폼은 ${FEATURE_OVERVIEW_PLATFORM_COUNT}곳이지만 이 카탈로그에 연재처가 기록된 곳은 ${FEATURE_OVERVIEW_CATALOG_PLATFORM_COUNT}곳입니다.`,
+    `작품 정보 ${titles}건은 ${FEATURE_OVERVIEW_CATALOG_SNAPSHOT_DATE} 수집 스냅샷 기준이에요. 웹툰 ${webtoons}건, 웹소설 ${webnovels}건이에요. 서비스에 정의된 플랫폼은 ${FEATURE_OVERVIEW_PLATFORM_COUNT}곳이지만 이 카탈로그에 연재처가 기록된 곳은 ${FEATURE_OVERVIEW_CATALOG_PLATFORM_COUNT}곳이에요.`,
     `The ${titles} catalog entries are a ${FEATURE_OVERVIEW_CATALOG_SNAPSHOT_DATE} collection snapshot: ${webtoons} webtoons and ${webnovels} web novels. ${FEATURE_OVERVIEW_PLATFORM_COUNT} platforms are defined in the service, but this catalog records availability on ${FEATURE_OVERVIEW_CATALOG_PLATFORM_COUNT} of them.`,
   );
 
@@ -184,6 +209,7 @@ export function FeaturesOverviewPage() {
         art={sitePageHeaderArtFor("/features")}
         actions={
           <>
+            <StudioFeatureAtlasMenu variant="page" />
             <Link href="/studio/new" className={buttonClass({ size: "md", className: "min-h-11" })}>
               {copy.start}
             </Link>
@@ -210,6 +236,68 @@ export function FeaturesOverviewPage() {
           <p>{snapshotNote}</p>
           <p>{copy.conditionsNote}</p>
         </div>
+      </section>
+
+      {/* 제작 7단계: 영역별 기능 지도를 한 편의 제작 흐름으로 이어 읽는다.
+          단계·결과물·바로가기는 /about/workflow의 WORKFLOW_STAGES와 같은 원본이다. */}
+      <section className="mt-12 sm:mt-16" aria-labelledby="features-workflow-title">
+        <p className="font-display text-xs font-bold uppercase tracking-[0.12em] text-accent">
+          {copy.workflowEyebrow}
+        </p>
+        <h2
+          id="features-workflow-title"
+          className="mt-1 break-keep text-xl font-bold tracking-[-0.02em] text-fg sm:text-2xl"
+        >
+          {copy.workflowTitle}
+        </h2>
+        <p className="mt-2 max-w-3xl break-keep text-sm leading-6 text-fg-2">
+          {copy.workflowBody}
+        </p>
+        <ol className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {WORKFLOW_STAGES.map((stage, index) => {
+            const stageCopy = bi(stage.ko, stage.en);
+            return (
+              <li
+                key={stage.id}
+                data-testid={`features-workflow-stage-${stage.id}`}
+                className="flex flex-col rounded-3xl border border-line bg-card/75 p-4"
+              >
+                <p className="font-display text-xs font-bold tracking-[0.12em] text-accent">
+                  {String(index + 1).padStart(2, "0")}
+                </p>
+                <h3 className="mt-1 break-keep text-sm font-bold leading-6 text-fg sm:text-base">
+                  {stageCopy.title}
+                </h3>
+                <p className="mt-1 break-keep text-xs leading-5 text-fg-2 sm:text-sm">
+                  {stageCopy.summary}
+                </p>
+                <p className="mt-2 border-t border-line/60 pt-2 text-xs leading-5 text-fg-3">
+                  <strong className="font-semibold text-fg-2">{copy.workflowOutputs}: </strong>
+                  {stageCopy.outputs.join(", ")}
+                </p>
+                <Link
+                  href={`/about/workflow?stage=${stage.id}`}
+                  className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                >
+                  {copy.workflowStageCta}
+                  <ArrowRight size={13} aria-hidden="true" />
+                </Link>
+              </li>
+            );
+          })}
+          <li className="flex flex-col justify-between rounded-3xl border border-accent/40 bg-panel p-4">
+            <p className="break-keep text-sm font-bold leading-6 text-fg">
+              {copy.workflowMore}
+            </p>
+            <Link
+              href="/about/workflow"
+              className={buttonClass({ variant: "outline", size: "md", className: "mt-3 min-h-11 self-start" })}
+            >
+              {copy.workflowMore}
+              <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          </li>
+        </ol>
       </section>
 
       <nav className="mt-8 flex flex-wrap gap-2" aria-label={copy.jumpLabel}>
@@ -288,7 +376,7 @@ export function FeaturesOverviewPage() {
                   </span>
                   {headerClip ? (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 text-xs font-bold text-white">
-                      <Sparkles size={13} aria-hidden="true" />
+                      <Film size={13} aria-hidden="true" />
                       {copy.ambientBadge}
                     </span>
                   ) : null}
@@ -358,7 +446,7 @@ export function FeaturesOverviewPage() {
           </h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-fg-2">{copy.ctaBody}</p>
           <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 text-xs font-bold text-white">
-            <Sparkles size={13} aria-hidden="true" />
+            <Film size={13} aria-hidden="true" />
             {copy.ambientBadge}
           </span>
         </div>
@@ -372,6 +460,14 @@ export function FeaturesOverviewPage() {
           </Link>
         </div>
       </section>
+
+      <DocumentDownloadSection
+        document={buildFeaturesOverviewDocument(docLocale)}
+        locale={docLocale}
+        heading={copy.downloadTitle}
+        description={copy.downloadBody}
+        testId="features-download"
+      />
     </Container>
   );
 }

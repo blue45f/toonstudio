@@ -319,7 +319,7 @@ export const SUPPORT_LOCAL_KB: Readonly<Record<SupportAiTopicId, SupportLocalKbE
     ],
     followUpSteps: [
       "외부 개인 API 키를 직접 입력해 쓰는 경우는 해당 외부 공급자 과금 정책이 별도로 적용돼요.",
-      "이 AI 고객센터 채팅은 항상 ₩0 무료 경로와 로컬 지식 베이스만 사용합니다.",
+      "이 AI 고객센터 채팅은 항상 ₩0 무료 경로와 로컬 지식 베이스만 사용해요.",
       "계정별 플랜이나 별도 문의가 필요하면 담당자 연결로 남겨 주세요.",
     ],
     actionLinks: [
@@ -348,11 +348,11 @@ export const SUPPORT_LOCAL_KB: Readonly<Record<SupportAiTopicId, SupportLocalKbE
       "에셋", "권리", "계약", "프리플라이트", "소재", "사용 허가",
     ],
     replyKo:
-      "연재·출판·상업 배포 전에는 작품에 쓰인 브러시·폰트·3D 소재 출처를 Rights BOM(권리 목록)으로 한 번에 점검해요. 경고가 뜬 소재는 설치·라이선스 화면과 에셋 보관함에서 바로 확인할 수 있어요.",
+      "연재, 출판, 상업 배포 전에는 작품에 쓰인 브러시, 폰트, 3D 소재 출처를 Rights BOM(권리 목록)으로 한 번에 점검해요. 경고가 뜬 소재는 설치·라이선스 화면과 작품 재료 화면에서 바로 확인할 수 있어요.",
     followUpReplyKo:
       "외부 소재의 상업적 사용 범위 해석이나 계약·분쟁은 AI가 법률 판단을 대신할 수 없어요. 문제가 된 소재 이름과 배포 목적을 정리해 담당자 연결로 비공개 문의해 주세요.",
     steps: [
-      "설치·라이선스(/studio/engines)와 에셋 보관함(/studio/assets)에서 소재별 상업 이용 조건을 확인하세요.",
+      "설치·라이선스(/studio/engines)와 작품 재료(/studio/assets)에서 소재별 상업 이용 조건을 확인하세요.",
       "출처 미확인 또는 비상업 전용 소재는 내보내기 전에 안전한 대체 소재로 교체하세요.",
       "공식 권리 기준은 저작권 안내(/copyright)에서 확인할 수 있어요.",
     ],
@@ -362,7 +362,7 @@ export const SUPPORT_LOCAL_KB: Readonly<Record<SupportAiTopicId, SupportLocalKbE
     ],
     actionLinks: [
       { id: "act-licenses", label: "설치·라이선스 확인", to: "/studio/engines", kind: "primary" },
-      { id: "act-assets", label: "에셋 보관함 열기", to: "/studio/assets", kind: "secondary" },
+      { id: "act-assets", label: "작품 재료 열기", to: "/studio/assets", kind: "secondary" },
       { id: "act-copyright", label: "저작권·권리 안내", to: "/copyright", kind: "secondary" },
     ],
     followUpPrompts: [
@@ -370,9 +370,9 @@ export const SUPPORT_LOCAL_KB: Readonly<Record<SupportAiTopicId, SupportLocalKbE
       "내보내기 전 권리 경고를 어떻게 해소하나요?",
     ],
     diagnosticChecklist: [
-      "경고가 표시된 에셋·폰트·3D 소재 이름 확인",
+      "경고가 표시된 소재, 폰트, 3D 모델 이름 확인",
       "배포 목적(무료 공개 / 유료 연재 / 출판 / 2차 사업) 정리",
-      "에셋 보관함(/studio/assets) 라이선스 태그 확인",
+      "작품 재료(/studio/assets)의 라이선스 태그 확인",
       "외부 구매·다운로드 영수증 또는 라이선스 URL 확보 여부 확인",
     ],
   },

@@ -7,6 +7,8 @@ import type { StudioCrdtSceneGraphRuntime } from "../live/StudioLiveCollaboratio
 import type { El } from "../studio-element-model";
 import type { PageState } from "../studio-page-state";
 
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 export { createStudioOfflineCapableResourceLeaseController } from "./createStudioOfflineCapableResourceLeaseController";
 
 export interface StudioOfflineFrontierReconciliationInput {
@@ -116,7 +118,7 @@ export function promoteStudioOfflineBranchPending(input: {
     input.reportError(
       cause instanceof Error
         ? cause.message
-        : "오프라인 변경을 정본에 합치지 못했습니다.",
+        : "오프라인 변경을 정본에 합치지 못했어요.",
     );
   });
 }
@@ -149,9 +151,8 @@ export function stageStudioOfflineSceneTransition(
   if (!offlineBranch?.shouldStageSceneTransition()) return null;
   const result = offlineBranch.stageSceneTransition(previousPages, nextPages);
   if (result.staged) {
-    reportNotice(
-      "오프라인 변경을 보관하는 중입니다. 연결 후 반영 상태를 확인하세요.",
-    );
+    reportNotice(translateBilingualPair("studio.offlineBranch",
+      "오프라인 변경은 서버 반영을 기다리고 있어요.", "Offline changes are waiting to be sent to the server."));
     return true;
   }
   if (result.unsupported.length > 0) {

@@ -22,7 +22,7 @@ export function StudioWorkSessionEntry({ workId }: { readonly workId: string }) 
   return <section className="rounded-xl border border-line bg-card p-4" data-work-session-entry="true">
     <button type="button" className="min-h-11 rounded-lg border border-line bg-panel px-3 text-sm font-semibold" aria-expanded={expanded}
       onClick={() => expanded ? setAttempt({ ...current, expanded: false }) : retry()}>{bt("공동 작업 세션", "Collaborative work sessions")}</button>
-    {expanded ? <div className="mt-4"><SessionBoundary key={current.sequence} fallback={<div role="alert" className="space-y-3 text-sm"><p>{bt("작업 세션 화면을 불러오지 못했습니다. 다시 시도해 주세요. 원고와 제작 보드는 변경하지 않았습니다.", "The session view could not be loaded. Please retry. Your manuscript and production board were not changed.")}</p><button type="button" className="min-h-11 rounded-lg border border-line bg-panel px-3 font-semibold" onClick={retry}>{bt("세션 화면 다시 불러오기", "Retry loading sessions")}</button></div>}>
+    {expanded ? <div className="mt-4"><SessionBoundary key={current.sequence} fallback={<div role="alert" className="space-y-3 text-sm"><p>{bt("작업 세션 화면을 불러오지 못했어요. 원고와 제작 보드는 바뀌지 않았어요. 다시 시도해 주세요.", "The session view could not be loaded. Please retry. Your manuscript and production board were not changed.")}</p><button type="button" className="min-h-11 rounded-lg border border-line bg-panel px-3 font-semibold" onClick={retry}>{bt("세션 화면 다시 불러오기", "Retry loading sessions")}</button></div>}>
       <Suspense fallback={<p role="status" className="text-sm">{bt("세션 화면 불러오는 중…", "Loading sessions…")}</p>}><Workspace workId={workId} /></Suspense>
     </SessionBoundary></div> : null}
   </section>;

@@ -145,7 +145,7 @@ export function StudioCrecoPinFeedbackSection({
           preserveAspectRatio="none"
           className="ccv-redline-svg"
           role="img"
-          aria-label="현재 컷 벡터 레드라인 드로잉 영역: 드래그하여 빨간 펜 보조선과 좌표를 지정할 수 있습니다"
+          aria-label="현재 컷 벡터 레드라인 드로잉 영역: 드래그하여 빨간 펜 보조선과 좌표를 지정할 수 있어요"
           style={{ pointerEvents: "auto" }}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}

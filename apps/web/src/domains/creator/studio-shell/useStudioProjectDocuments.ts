@@ -45,7 +45,7 @@ export interface StudioProjectDocumentsController {
 const STORAGE_ERROR = defineBilingualText(
   "studioProjectDocuments",
   "storageError",
-  "이 기기에서 문서 목록을 저장하지 못했습니다. 현재 원고는 편집기 복구 기능으로 계속 보호됩니다.",
+  "이 기기에서 문서 목록을 저장하지 못했어요. 현재 원고는 편집기 복구 기능으로 계속 보호돼요.",
   "The document list could not be stored on this device. Editor recovery still protects the current manuscript.",
 );
 

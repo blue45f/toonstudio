@@ -57,11 +57,11 @@ export function WorkspaceRecordEditor({ state, record, editable, busy, isNew, on
     else if ((event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "evidence" && onEvidence) onEvidence(next);
     else onClose();
   }
-  return <WorkspaceDialog title={isNew ? "새 기록 추가" : record.title} description={editable ? "원문 근거와 현재 검증을 기록합니다. 핵심 내용이 바뀌면 확인 상태가 해제됩니다." : "읽기 전용입니다. 원문과 현재 검증 기록을 확인할 수 있습니다."} busy={busy} onClose={onClose}>
+  return <WorkspaceDialog title={isNew ? "새 기록 추가" : record.title} description={editable ? "원문 근거와 현재 검증을 기록해요. 핵심 내용이 바뀌면 확인 상태가 해제돼요." : "읽기 전용이에요. 원문과 현재 검증 기록을 확인할 수 있어요."} busy={busy} onClose={onClose}>
     <form onSubmit={event => void submit(event)}>
       <div className="workspace-dialog-body">
         <WorkspaceFormError error={error} />
-        {record.approvalOnly ? <p className="workspace-alert">실행 승인 요청입니다. 진행 상태는 승인 대기로 고정됩니다. {record.approvalReason}</p> : null}
+        {record.approvalOnly ? <p className="workspace-alert">실행 승인 요청이에요. 진행 상태는 승인 대기로 고정돼요. {record.approvalReason}</p> : null}
         {isNew ? <p className="workspace-alert">새 기록은 미확인으로 등록한 뒤 원문을 대조해 검증하세요.</p> : null}
         <fieldset disabled={!editable || busy} className="workspace-fieldset">
           <legend className="workspace-sr-only">작업 기록</legend>
@@ -77,17 +77,17 @@ export function WorkspaceRecordEditor({ state, record, editable, busy, isNew, on
             <WorkspaceField name="nextAction" label="다음 조치" value={record.nextAction} area full />
             <WorkspaceField name="notes" label="검토 메모" value={record.notes} area full />
           </WorkspaceSection>
-          {record.module === "coordination" ? <WorkspaceSection title="기존 작업 연결" help="같은 PR·원본 항목의 작업을 중복 등록하지 않습니다. PR 상태·CI·배포·승인은 각각의 근거로 확인합니다.">
+          {record.module === "coordination" ? <WorkspaceSection title="기존 작업 연결" help="같은 PR이나 원본 항목의 작업은 중복으로 등록하지 않아요. PR 상태, CI, 배포, 승인은 각각의 근거로 확인해요.">
             <WorkspaceField name="linkedRepository" label="연결 저장소 (owner/repo)" value={record.changeIdentity?.repository ?? ""} />
             <WorkspaceField name="linkedPr" label="기존 PR 번호" type="number" value={record.changeIdentity?.pullRequest ?? ""} />
             <WorkspaceField name="workStatus" label="실제 업무 상태" value={record.operationalState?.workStatus ?? "todo"} options={[{ value: "todo", label: "할 일" }, { value: "in_progress", label: "진행 중" }, { value: "blocked", label: "차단됨" }, { value: "done", label: "업무 완료" }]} />
           </WorkspaceSection> : null}
-          <WorkspaceSection title="검증할 주장" help="진행 상태와 사실 확인은 별도로 관리합니다. 출처가 없는 수치와 비교는 미확인입니다.">
+          <WorkspaceSection title="검증할 주장" help="진행 상태와 사실 확인은 따로 관리해요. 출처가 없는 수치와 비교는 미확인이에요.">
             <WorkspaceField name="text" label="검증할 원문 문장" value={record.text} area full />
             <WorkspaceField name="kind" label="주장 유형" value={record.kind} options={numeric ? WORKSPACE_CLAIM_KINDS : ["일반"]} />
-            <WorkspaceField name="freshnessDays" label="재확인 주기 (일)" value={record.freshnessDays} type="number" help="운영 기준이며 원문 기관이 보증하는 유효기간은 아닙니다." />
+            <WorkspaceField name="freshnessDays" label="재확인 주기 (일)" value={record.freshnessDays} type="number" help="운영 기준일 뿐, 원문 기관이 보증하는 유효기간은 아니에요." />
             {numeric ? <>
-              <WorkspaceField name="value" label="수치" value={record.value} help="숫자의 자릿수와 소수 표현을 보존합니다. 미확인 값은 비워 두며 빈칸을 0으로 바꾸지 않습니다." />
+              <WorkspaceField name="value" label="수치" value={record.value} help="숫자의 자릿수와 소수 표현을 그대로 보존해요. 확인하지 않은 값은 비워 두세요. 빈칸을 0으로 바꾸지 않아요." />
               <WorkspaceField name="unit" label="단위·통화" value={record.unit} />
               <WorkspaceField name="period" label="대상 기간" value={record.period} />
               <WorkspaceField name="scope" label="시장·조사 범위" value={record.scope} />
@@ -95,7 +95,7 @@ export function WorkspaceRecordEditor({ state, record, editable, busy, isNew, on
               <WorkspaceField name="assumptions" label="전망 입력 가정" value={record.assumptions} area full />
             </> : null}
           </WorkspaceSection>
-          <WorkspaceSection title="원문 근거" help="시장 규모·매출 전망·비교는 독립된 두 번째 원문과 독립성 대조 기록이 필요합니다.">
+          <WorkspaceSection title="원문 근거" help="시장 규모, 매출 전망, 비교에는 독립된 두 번째 원문과 독립성 대조 기록이 필요해요.">
             <WorkspaceField name="sourceTitle" label="원문 출처·위치" value={record.sourceTitle} full />
             <WorkspaceField name="sourceUrl" label="근거 링크" value={record.sourceUrl} type="url" full />
             <WorkspaceField name="sourceDate" label="원문 발행일" value={record.sourceDate.slice(0, 10)} type="date" />
@@ -106,7 +106,7 @@ export function WorkspaceRecordEditor({ state, record, editable, busy, isNew, on
             <WorkspaceField name="verifiedAt" label="검증일" value={record.verifiedAt.slice(0, 10)} type="date" />
             <WorkspaceField name="verificationNote" label="검증 메모" value={record.verificationNote} area full help="실제 대조 결과와 남은 범위를 적으세요. 비교·시장·전망은 ‘독립성: …’으로 원출처의 독립성을 기록하세요." />
           </WorkspaceSection>
-          {record.module !== "business" ? <WorkspaceSection title="반영 범위" help="main 병합·CI 성공·운영 배포를 구분합니다. 빈 값은 미확인입니다.">
+          {record.module !== "business" ? <WorkspaceSection title="반영 범위" help="main 병합, CI 성공, 운영 배포를 구분해요. 빈 값은 미확인이에요.">
             <WorkspaceField name="localSha" label="로컬 SHA (40자리)" value={record.localSha} />
             <WorkspaceField name="remoteSha" label="원격 SHA (40자리)" value={record.remoteSha} />
             <WorkspaceField name="mainSha" label="main 반영 SHA (40자리)" value={record.mainSha} />
@@ -115,7 +115,7 @@ export function WorkspaceRecordEditor({ state, record, editable, busy, isNew, on
         </fieldset>
         <WorkspaceEvidencePanel record={record} />
         <div className="workspace-inline"><WorkspaceLink url={record.sourceUrl} /><WorkspaceLink url={record.secondSourceUrl}>교차검증 원문</WorkspaceLink></div>
-        {record.origin ? <details className="workspace-source-details"><summary>보존한 원본 기록 <WorkspaceBadge>가져온 자료</WorkspaceBadge></summary><p className="workspace-muted">원본 판정은 현재 사실 확인으로 자동 승격하지 않습니다.</p><pre>{JSON.stringify(record.origin.raw, null, 2)}</pre></details> : null}
+        {record.origin ? <details className="workspace-source-details"><summary>보존한 원본 기록 <WorkspaceBadge>가져온 자료</WorkspaceBadge></summary><p className="workspace-muted">원본 판정을 현재 사실 확인으로 자동 승격하지 않아요.</p><pre>{JSON.stringify(record.origin.raw, null, 2)}</pre></details> : null}
       </div>
       <footer className="workspace-dialog-footer"><button type="button" onClick={onClose} disabled={busy}>닫기</button>{editable && onEvidence ? <button type="submit" value="evidence" disabled={busy}>기록 저장 후 증거 연결</button> : null}{editable ? <button className="workspace-primary" type="submit" disabled={busy}>{busy ? "저장 중…" : "기록 저장"}</button> : null}</footer>
     </form>

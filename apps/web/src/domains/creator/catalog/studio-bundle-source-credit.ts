@@ -1,15 +1,13 @@
-import { parseStudioBundleSourceCredit, requireStudioBundleSourceCredit, type StudioBundleSourceCredit } from "@toonstudio/contracts/studio-bundle-source-credit";
-import { sha256HexPortable } from "../studio-sha256";
+import { requireStudioBundleSourceCredit, type StudioBundleSourceCredit } from "@toonstudio/contracts/studio-bundle-source-credit";
 
 import type { StudioAsset, StudioAssetRightsMetadata } from "../studio-asset-library";
 import type { StudioBundleAsset } from "../studio-bundle-asset-delivery";
 import type { El, FrameEl, ImageEl } from "../studio-element-model";
-import { resolveAssetUrl } from "@/shared/catalog/catalog-static";
 
-export { parseStudioBundleSourceCredit, requireStudioBundleSourceCredit, type StudioBundleSourceCredit } from "@toonstudio/contracts/studio-bundle-source-credit";
+export { parseStudioBundleSourceCredit, requireStudioBundleSourceCredit, studioBundleCreditMatchesSource, type StudioBundleSourceCredit } from "@toonstudio/contracts/studio-bundle-source-credit";
 
 export function createStudioBundleSourceCredit(asset: StudioBundleAsset, contentHash: string): StudioBundleSourceCredit {
-  if (contentHash !== `sha256:${asset.sha256}`) throw new TypeError("번들 원본의 콘텐츠 해시가 다릅니다.");
+  if (contentHash !== `sha256:${asset.sha256}`) throw new TypeError("번들 원본의 콘텐츠 해시가 달라요.");
   return requireStudioBundleSourceCredit({
     schema: "toonstudio.bundle-source-credit.v1", assetId: asset.id, ledgerPackId: asset.rights.ledgerPackId,
     contentHash, sourceUrl: asset.sourceUrl, provider: asset.provider,
@@ -30,10 +28,10 @@ export function studioBundleAssetRights(credit: StudioBundleSourceCredit): Studi
 export function studioBundleSourceCreditProperties(input: { readonly bundleSourceCredit?: unknown; readonly contentHash?: unknown; readonly rights?: unknown }): { readonly bundleSourceCredit?: StudioBundleSourceCredit } {
   if (input.bundleSourceCredit === undefined) return {};
   const credit = requireStudioBundleSourceCredit(input.bundleSourceCredit);
-  if (input.contentHash !== credit.contentHash) throw new TypeError("번들 출처 기록과 이미지 콘텐츠 해시가 다릅니다.");
+  if (input.contentHash !== credit.contentHash) throw new TypeError("번들 출처 기록과 이미지 콘텐츠 해시가 달라요.");
   const rights = input.rights;
   if (!rights || typeof rights !== "object" || Array.isArray(rights)
-    || Object.entries(studioBundleAssetRights(credit)).some(([key, value]) => !Object.hasOwn(rights, key) || Reflect.get(rights, key) !== value)) throw new TypeError("번들 출처 기록과 에셋 권리 메타데이터가 다릅니다.");
+    || Object.entries(studioBundleAssetRights(credit)).some(([key, value]) => !Object.hasOwn(rights, key) || Reflect.get(rights, key) !== value)) throw new TypeError("번들 출처 기록과 소재 권리 메타데이터가 달라요.");
   return { bundleSourceCredit: credit };
 }
 
@@ -48,29 +46,11 @@ export function insertStudioAssetWithBundleCredit(asset: StudioAsset, addImage: 
 
 export function canonicalizeStudioBundleCreditElement(value: unknown): unknown {
   if (!value || typeof value !== "object" || Array.isArray(value) || !("bundleSourceCredit" in value) || value.bundleSourceCredit === undefined) return value;
-  if (!("type" in value) || (value.type !== "image" && value.type !== "frame")) throw new TypeError("번들 출처는 이미지·프레임 배경에만 기록할 수 있습니다.");
+  if (!("type" in value) || (value.type !== "image" && value.type !== "frame")) throw new TypeError("번들 출처는 이미지·프레임 배경에만 기록할 수 있어요.");
   const credit = requireStudioBundleSourceCredit(value.bundleSourceCredit);
   const source = value.type === "image" && "src" in value ? value.src : "bg" in value ? value.bg : undefined;
-  if (typeof source !== "string" || !source) throw new TypeError("번들 출처에 연결된 이미지가 없습니다.");
+  if (typeof source !== "string" || !source) throw new TypeError("번들 출처에 연결된 이미지가 없어요.");
   return { ...value, bundleSourceCredit: credit };
-}
-
-/** 프레임 배경을 다른 URL·색으로 교체했는데 남은 출처를 권리 허가로 사용하지 않는다. */
-export function studioBundleCreditMatchesSource(value: unknown, source: string | undefined, elementId?: string): boolean {
-  const credit = parseStudioBundleSourceCredit(value);
-  if (!credit || !source) return false;
-  if (source.startsWith("data:")) {
-    if (!/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/u.test(source)) return false;
-    const base64 = source.slice(source.indexOf(",") + 1);
-    if (base64.length > 24 * 1024 * 1024) return false;
-    try {
-      const decoded = atob(base64);
-      return credit.contentHash === `sha256:${sha256HexPortable(Uint8Array.from(decoded, (character) => character.charCodeAt(0)))}`;
-    } catch { return false; }
-  }
-  if (elementId && source === `work-asset://image/${encodeURIComponent(elementId)}`) return true;
-  if (source.startsWith("toonstudio-asset://sha256/")) return credit.contentHash === `sha256:${source.slice("toonstudio-asset://sha256/".length)}`;
-  return source === credit.renderPath || source === resolveAssetUrl(credit.renderPath);
 }
 
 export function studioBundleFrameBackgroundPatch(source: { readonly bundleSourceCredit?: StudioBundleSourceCredit }, bg: string): Pick<FrameEl, "bg" | "bundleSourceCredit" | "aiProvenance"> {

@@ -1,3 +1,4 @@
+import "./production-hub-i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { ProductionProjectAggregate } from "@toonstudio/core/production";
@@ -58,7 +59,7 @@ export function useProductionVersionActivity(input: {
         if (controller.signal.aborted || generation.current !== current) return;
         setState({
           status: "error",
-          message: error instanceof Error ? error.message : t("productionHub.versionActivity.loadFailed", "버전 활동을 불러오지 못했습니다."),
+          message: error instanceof Error ? error.message : t("productionHub.versionActivity.loadFailed", "버전 활동을 불러오지 못했어요. 잠시 후 다시 시도해 주세요."),
         });
       },
     );

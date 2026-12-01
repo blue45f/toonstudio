@@ -276,7 +276,7 @@ describe("StudioOfflineBranchAutomergeEngine", () => {
     expect(incomplete.schemaVersion).toBe(2);
     expect(() => StudioOfflineBranchAutomergeEngine.load(Automerge.save(incomplete), {
       workId: "work-1", scope: "user-1", actorId: "actor-1",
-    })).toThrow(/처리 기록이 없습니다/u);
+    })).toThrow(/처리 기록이 없어요/u);
     Automerge.free(incomplete); branch.close();
   });
 

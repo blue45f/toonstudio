@@ -241,19 +241,19 @@ function storageProtectionLabel(health: BrowserStorageHealth, t: StatusT): strin
 function actionStatusText(actionId: StudioFileControlActionId): string {
   switch (actionId) {
     case "new-work":
-      return "새 작업 준비 화면을 열었습니다.";
+      return "새 작업 준비 화면을 열었어요.";
     case "named-version":
-      return "저장 기록을 열었습니다.";
+      return "저장 기록을 열었어요.";
     case "archive-copy":
-      return "완전 사본 내보내기를 시작했습니다.";
+      return "완전 사본 내보내기를 시작했어요.";
     case "archive-recovery":
-      return "프로젝트 아카이브 선택기를 열었습니다.";
+      return "프로젝트 아카이브 선택기를 열었어요.";
     case "project-json-import":
-      return "프로젝트 JSON 선택기를 열었습니다.";
+      return "프로젝트 JSON 선택기를 열었어요.";
     case "psd-import":
-      return "PSD 선택기를 열었습니다.";
+      return "PSD 선택기를 열었어요.";
     case "interchange-import":
-      return "ORA · CBZ · WILL 선택기를 열었습니다.";
+      return "ORA, CBZ, WILL 선택기를 열었어요.";
   }
 }
 
@@ -320,7 +320,7 @@ function FileReport({
           data-project-center-control="true"
           data-project-keep-open
           onClick={() => onOpenImporter(actionId)}
-          className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-accent px-3 text-[0.68rem] font-bold text-accent-contrast transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-accent px-3 text-[0.68rem] font-bold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <Upload size={14} aria-hidden />
           {studioFileControlAction(actionId).label} 열기
@@ -329,7 +329,7 @@ function FileReport({
         <p className="mt-3 rounded-lg border border-line bg-raised px-3 py-2 text-[0.62rem] leading-relaxed text-fg-3">
           {t(
             "studio.panelStatus.fileCenter.fileOpenDirectlyUnavailable",
-            "이 파일은 여기서 직접 열지 않습니다. 위 변환 권장안을 적용한 사본을 준비하세요.",
+            "이 파일은 여기서 직접 열지 않아요. 위 변환 권장안을 적용한 사본을 준비하세요.",
           )}
         </p>
       )}
@@ -399,7 +399,7 @@ export function StudioFileControlCenter(): ReactElement {
         t(
           "studio.panelStatus.fileCenter.actionTargetNotFound",
           { label: action.label },
-          "{label} 실행 위치를 찾지 못했습니다.",
+          "{label} 실행 위치를 찾지 못했어요.",
         ),
       );
       return;
@@ -410,7 +410,7 @@ export function StudioFileControlCenter(): ReactElement {
         t(
           "studio.panelStatus.fileCenter.actionCommandNotFound",
           { label: action.label },
-          "{label}의 기존 프로젝트 명령을 찾지 못했습니다.",
+          "{label}의 기존 프로젝트 명령을 찾지 못했어요.",
         ),
       );
       return;
@@ -422,7 +422,7 @@ export function StudioFileControlCenter(): ReactElement {
           || t(
             "studio.panelStatus.fileCenter.actionUnavailableInState",
             { label: action.label },
-            "{label}은 현재 문서 상태에서 사용할 수 없습니다.",
+            "{label}은 현재 문서 상태에서 사용할 수 없어요.",
           ),
       );
       return;
@@ -440,7 +440,7 @@ export function StudioFileControlCenter(): ReactElement {
       return next;
     });
     setAnnouncement(
-      `${file.name} 형식 사전검사를 마쳤습니다. ${nextReport.tierLabel}.`,
+      `${file.name} 형식 사전검사를 마쳤어요. ${nextReport.tierLabel}.`,
     );
   }, []);
 
@@ -465,7 +465,7 @@ export function StudioFileControlCenter(): ReactElement {
       setAnnouncement(
         t(
           "studio.panelStatus.fileCenter.persistUnsupported",
-          "이 브라우저는 영구 저장소 요청을 지원하지 않습니다.",
+          "이 브라우저는 영구 저장소 요청을 지원하지 않아요.",
         ),
       );
       return;
@@ -475,15 +475,15 @@ export function StudioFileControlCenter(): ReactElement {
       const granted = await navigator.storage.persist();
       setAnnouncement(
         granted
-          ? "브라우저가 복구 저장소의 영구 보관을 허용했습니다."
-          : "브라우저가 영구 보관을 허용하지 않았습니다. 아카이브 사본을 별도로 저장하세요.",
+          ? "브라우저가 복구 저장소를 계속 보관하도록 허용했어요."
+          : "브라우저가 계속 보관하도록 허용하지 않았어요. 아카이브 사본을 따로 저장하세요.",
       );
       setStorageHealth(await readBrowserStorageHealth());
     } catch {
       setAnnouncement(
         t(
           "studio.panelStatus.fileCenter.persistRequestFailed",
-          "브라우저 저장소 보호 요청을 완료하지 못했습니다.",
+          "브라우저 저장소 보호 요청을 완료하지 못했어요.",
         ),
       );
     } finally {
@@ -494,7 +494,7 @@ export function StudioFileControlCenter(): ReactElement {
   const removeRecentFiles = useCallback(() => {
     clearRecentLocalFiles();
     setRecentFiles([]);
-    setAnnouncement("이 브라우저에 저장한 최근 파일명 기록을 지웠습니다.");
+    setAnnouncement("이 브라우저에 저장한 최근 파일명 기록을 지웠어요.");
   }, []);
 
   return (
@@ -513,7 +513,7 @@ export function StudioFileControlCenter(): ReactElement {
             파일 제어 센터
           </h2>
           <p className="mt-1 max-w-2xl text-[0.66rem] leading-relaxed text-fg-3">
-            저장 사본·명명 버전·복구·가져오기 손실을 한곳에서 확인합니다. 실행은 기존 프로젝트 명령에 위임해 저장 경로가 갈라지지 않습니다.
+            저장 사본, 이름 붙인 버전, 복구, 가져오기 손실을 한곳에서 확인해요. 실제 실행은 기존 프로젝트 명령이 맡아서 저장 경로가 갈라지지 않아요.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -572,8 +572,8 @@ export function StudioFileControlCenter(): ReactElement {
               className={cn(
                 "rounded-full border px-2 py-1 text-[0.58rem] font-bold",
                 online
-                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                  : "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
+                  ? "border-good/30 bg-good/10 text-good"
+                  : "border-warn/30 bg-warn/10 text-warn",
               )}
             >
               {online ? "온라인" : "오프라인"}
@@ -606,7 +606,7 @@ export function StudioFileControlCenter(): ReactElement {
             </div>
           </dl>
           <p className="mt-2 text-[0.6rem] leading-relaxed text-fg-3">
-            브라우저 보관 상태는 서버 초안 저장 성공을 뜻하지 않습니다. 장기 보관과 기기 이동에는 .toonproject.zip 사본을 함께 남기세요.
+            브라우저에 보관됐다고 서버 초안 저장까지 된 것은 아니에요. 오래 보관하거나 기기를 옮길 때는 .toonproject.zip 사본도 함께 남기세요.
           </p>
           {storageHealth.status === "ready" && storageHealth.persisted === false ? (
             <button
@@ -631,7 +631,7 @@ export function StudioFileControlCenter(): ReactElement {
             <h3 className="text-[0.72rem] font-black text-fg">가져오기 호환성 사전검사</h3>
           </div>
           <p id={`${inputId}-help`} className="mt-1 text-[0.61rem] leading-relaxed text-fg-3">
-            파일 내용은 업로드하거나 읽지 않고, 파일명·MIME·용량을 감사된 형식 레지스트리와 비교합니다.
+            파일 내용은 업로드하거나 읽지 않고, 파일명과 MIME, 용량만 검증된 형식 목록과 비교해요.
           </p>
           <div
             onDragOver={(event) => event.preventDefault()}
@@ -667,7 +667,7 @@ export function StudioFileControlCenter(): ReactElement {
               <h3 className="text-[0.7rem] font-black text-fg">최근 로컬 파일</h3>
             </div>
             <p className="mt-1 text-[0.59rem] text-fg-3">
-              파일 내용이 아닌 이름·용량·형식만 이 브라우저에 최대 5개 저장합니다.
+              파일 내용이 아니라 이름, 용량, 형식만 이 브라우저에 최대 5개까지 저장해요.
             </p>
           </div>
           {recentFiles.length > 0 ? (
@@ -723,7 +723,7 @@ export function StudioFileControlCenter(): ReactElement {
         ) : (
           <div className="mt-2 flex items-center gap-2 rounded-lg bg-raised/70 px-3 py-2.5 text-[0.62rem] text-fg-3">
             <TriangleAlert size={13} aria-hidden />{" "}
-            {t("studio.panelStatus.fileCenter.recentFilesEmpty", "아직 검사한 로컬 파일이 없습니다.")}
+            {t("studio.panelStatus.fileCenter.recentFilesEmpty", "아직 검사한 로컬 파일이 없어요.")}
           </div>
         )}
       </div>

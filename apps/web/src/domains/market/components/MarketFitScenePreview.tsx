@@ -190,7 +190,7 @@ export function MarketFitScenePreview({ record, evaluation }: MarketFitScenePrev
               htmlFor="market-fit-scene-opacity"
               className="flex items-center justify-between text-xs font-semibold text-fg-2"
             >
-              {t("에셋 투명도", "Asset opacity")}
+              {t("소재 투명도", "Asset opacity")}
               <span className="numeral tnum text-fg-3">{opacity}%</span>
             </label>
             <input
@@ -201,7 +201,7 @@ export function MarketFitScenePreview({ record, evaluation }: MarketFitScenePrev
               step={1}
               value={opacity}
               onChange={(event) => setOpacity(Number(event.target.value))}
-              aria-valuetext={t(`에셋 투명도 ${opacity}%`, `Asset opacity ${opacity}%`)}
+              aria-valuetext={t(`소재 투명도 ${opacity}%`, `Asset opacity ${opacity}%`)}
               className="mt-1.5 h-8 w-full cursor-pointer accent-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 pointer-coarse:h-11"
             />
           </div>
@@ -233,11 +233,11 @@ export function MarketFitScenePreview({ record, evaluation }: MarketFitScenePrev
       <p className="mt-3 text-xs leading-relaxed text-fg-3">
         {filter
           ? t(
-              "필터의 manifest 파라미터를 브라우저 CSS로 근사해 선택한 장면에 적용한 참고 합성입니다. 실제 Studio 렌더와 다를 수 있습니다.",
+              "필터의 manifest 파라미터를 브라우저 CSS로 근사해 선택한 장면에 적용한 참고 합성이에요. 실제 Studio 렌더와 다를 수 있어요.",
               "A reference composite that approximates the filter's manifest parameters with browser CSS on the selected scene. It may differ from the actual Studio render.",
             )
           : t(
-              "마켓 표지 레이어를 실제 배경 이미지 위에 겹친 참고 합성입니다. 실제 Studio 렌더와 다를 수 있습니다.",
+              "마켓 표지 레이어를 실제 배경 이미지 위에 겹친 참고 합성이에요. 실제 Studio 렌더와 다를 수 있어요.",
               "A reference composite of the marketplace cover layer over a real background image. It may differ from the actual Studio render.",
             )}
       </p>

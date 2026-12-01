@@ -72,7 +72,7 @@ export const ENGINEERING_PLAYBOOK_PRINCIPLES = [
     id: "authority-before-library",
     title: { ko: "라이브러리보다 권위", en: "Authority before libraries" },
     body: {
-      ko: "어떤 엔진을 썼는지보다 입력·출력·최종 결과·실패·복구를 누가 소유하는지 먼저 정합니다.",
+      ko: "어떤 엔진을 썼는지보다 입력, 출력, 최종 결과, 실패, 복구를 누가 소유하는지 먼저 정합니다.",
       en: "Define who owns inputs, outputs, final results, failure and recovery before choosing an engine.",
     },
   },
@@ -80,7 +80,7 @@ export const ENGINEERING_PLAYBOOK_PRINCIPLES = [
     id: "fast-path-durable-path",
     title: { ko: "빠른 경로와 내구 경로 분리", en: "Separate fast and durable paths" },
     body: {
-      ko: "즉시 보이는 preview와 저장·공유·재생 가능한 결과를 분리하되 receipt와 revision으로 연결합니다.",
+      ko: "즉시 보이는 preview와 저장, 공유, 재생 가능한 결과를 분리하되 receipt와 revision으로 연결합니다.",
       en: "Separate immediate preview from durable, shareable and replayable results, connected by receipts and revisions.",
     },
   },
@@ -88,7 +88,7 @@ export const ENGINEERING_PLAYBOOK_PRINCIPLES = [
     id: "local-first-not-local-only",
     title: { ko: "로컬 우선이지 로컬 전용은 아님", en: "Local-first, not local-only" },
     body: {
-      ko: "반응성과 개인정보를 위해 로컬 계산·저장을 우선하지만 공유·권한·게시 원장은 서버와 명시적으로 동기화합니다.",
+      ko: "반응성과 개인정보를 위해 로컬 계산·저장을 우선하지만 공유, 권한, 게시 원장은 서버와 명시적으로 동기화합니다.",
       en: "Local computation and storage protect responsiveness and privacy, while sharing, authorization and publishing ledgers synchronize explicitly.",
     },
   },
@@ -96,7 +96,7 @@ export const ENGINEERING_PLAYBOOK_PRINCIPLES = [
     id: "evidence-before-claim",
     title: { ko: "주장보다 증거", en: "Evidence before claims" },
     body: {
-      ko: "운영·설정·실험·문서·설계를 구분하고 각 문장을 코드·테스트·workflow·문서 경로에 연결합니다.",
+      ko: "운영, 설정, 실험, 문서, 설계를 구분하고 각 문장을 코드, 테스트, workflow, 문서 경로에 연결합니다.",
       en: "Separate live, configured, experimental, documented and planned work and connect every claim to code, tests, workflows or documents.",
     },
   },
@@ -104,7 +104,7 @@ export const ENGINEERING_PLAYBOOK_PRINCIPLES = [
     id: "rights-with-feature",
     title: { ko: "기능과 권리를 함께", en: "Rights travel with the feature" },
     body: {
-      ko: "크롤링·AI·3D·브러시·미디어 기능은 출처·라이선스·동의·재배포 범위를 데이터 모델에 포함합니다.",
+      ko: "크롤링, AI, 3D, 브러시, 미디어 기능은 출처, 라이선스, 동의, 재배포 범위를 데이터 모델에 포함합니다.",
       en: "Crawling, AI, 3D, brush and media features carry provenance, license, consent and redistribution scope in the data model.",
     },
   },
@@ -117,7 +117,7 @@ export const ENGINEERING_PLAYBOOK_DOSSIERS = [
     eyebrow: "01 · SERVICE & PRODUCT",
     title: { ko: "검색 서비스에서 연결된 제작 운영체제로", en: "From discovery service to connected production system" },
     question: {
-      ko: "기획·제작·검수·연재가 여러 페이지와 파일로 흩어져도 프로젝트 맥락을 어떻게 잃지 않을까?",
+      ko: "기획, 제작, 검수, 연재가 여러 페이지와 파일로 흩어져도 프로젝트 맥락을 어떻게 잃지 않을까?",
       en: "How can project context survive when planning, production, review and release span many pages and files?",
     },
     background: {
@@ -125,19 +125,19 @@ export const ENGINEERING_PLAYBOOK_DOSSIERS = [
       en: "Webtoon production is a handoff problem across works, episodes, cuts, assets, revisions, approvals and publishing—not a single editor-screen problem. ToonStudio prioritizes reducing the cost of reconstructing current state and intent.",
     },
     architecture: [
-      { ko: "Workspace → Project → Episode → Cut → Asset → Revision → Approval을 개념 계약으로 두며, 코드의 식별자는 Season·Sequence·Panel(컷)·Artifact·Revision·Review(승인)처럼 더 잘게 나뉩니다.", en: "Keep Workspace, Project, Episode, Cut, Asset, Revision and Approval as the conceptual contract; code identifiers are finer-grained, such as Season, Sequence, Panel (the cut), Artifact, Revision and Review (approval)." },
-      { ko: "작업실·목록·가상 공간·공개 페이지는 같은 도메인의 서로 다른 projection으로 만듭니다.", en: "Treat studio, list, virtual-space and public pages as projections of the same domain." },
+      { ko: "Workspace → Project → Episode → Cut → Asset → Revision → Approval을 개념 계약으로 두며, 코드의 식별자는 Season, Sequence, Panel(컷)·Artifact·Revision·Review(승인)처럼 더 잘게 나뉩니다.", en: "Keep Workspace, Project, Episode, Cut, Asset, Revision and Approval as the conceptual contract; code identifiers are finer-grained, such as Season, Sequence, Panel (the cut), Artifact, Revision and Review (approval)." },
+      { ko: "작업실, 목록, 가상 공간·공개 페이지는 같은 도메인의 서로 다른 projection으로 만듭니다.", en: "Treat studio, list, virtual-space and public pages as projections of the same domain." },
       { ko: "전문 엔진은 capability adapter 뒤에 두고 프로젝트 원장을 직접 소유하지 않게 합니다.", en: "Keep specialist engines behind capability adapters and away from direct project-ledger ownership." },
       { ko: "모든 외부 작업은 input, output, revision, provenance와 verification receipt를 남깁니다.", en: "Every external job records input, output, revision, provenance and a verification receipt." },
     ],
     achievements: [
-      { ko: "드로잉·3D·협업·AI·출판을 공통 프로젝트 맥락으로 연결하는 공개 기술 지도를 구성했습니다.", en: "A public engineering map connects drawing, 3D, collaboration, AI and publishing through one project context." },
-      { ko: "페이지 기능 설명과 코드 근거를 같은 chapter ID로 재사용해 웹·발표·영상의 사실을 맞춥니다.", en: "Shared chapter IDs keep facts aligned across web pages, presentations and film." },
+      { ko: "드로잉, 3D, 협업, AI, 출판을 공통 프로젝트 맥락으로 연결하는 공개 기술 지도를 구성했습니다.", en: "A public engineering map connects drawing, 3D, collaboration, AI and publishing through one project context." },
+      { ko: "페이지 기능 설명과 코드 근거를 같은 chapter ID로 재사용해 웹, 발표, 영상의 사실을 맞춥니다.", en: "Shared chapter IDs keep facts aligned across web pages, presentations and film." },
       { ko: "운영 기능과 실험 기능을 같은 완성도로 홍보하지 않는 상태 모델을 적용했습니다.", en: "A status model prevents live and experimental capabilities from being marketed as equivalent." },
     ],
     portability: [
-      { ko: "SaaS 관리도구라면 Account·Workspace·Document·Revision·Approval부터 같은 방식으로 시작할 수 있습니다.", en: "A SaaS management tool can begin with Account, Workspace, Document, Revision and Approval." },
-      { ko: "미디어 서비스라면 Title·Episode·Asset·Review·Release의 권위를 먼저 나눕니다.", en: "A media service can first separate authority for Title, Episode, Asset, Review and Release." },
+      { ko: "SaaS 관리도구라면 Account, Workspace, Document, Revision, Approval부터 같은 방식으로 시작할 수 있습니다.", en: "A SaaS management tool can begin with Account, Workspace, Document, Revision and Approval." },
+      { ko: "미디어 서비스라면 Title, Episode, Asset, Review, Release의 권위를 먼저 나눕니다.", en: "A media service can first separate authority for Title, Episode, Asset, Review and Release." },
     ],
     limits: [
       { ko: "모든 화면을 한 번에 새 도메인으로 바꾸지 않고 실제 두 번째 소비자가 생기는 경계부터 추출합니다.", en: "Do not rewrite every screen into a new domain at once; extract boundaries when a real second consumer appears." },
@@ -159,14 +159,14 @@ export const ENGINEERING_PLAYBOOK_DOSSIERS = [
       en: "Login and sharing look like small buttons but are operating systems spanning provider registration, redirects, sessions, account linking, Open Graph crawlers, app switching, CSP and analytics.",
     },
     architecture: [
-      { ko: "Google·Apple·Kakao·Naver·GitHub의 인증 결과를 제품 HttpOnly 세션으로 교환합니다(Apple은 코드로 구현돼 있으나 운영 등록 여부는 확인하지 못했습니다).", en: "Exchange Google, Apple, Kakao, Naver and GitHub authentication for a first-party HttpOnly session (Apple is implemented in code, but whether it is registered in production was not confirmed)." },
-      { ko: "state·PKCE·nonce, 최소 scope, verified contact와 provider subject를 공급자별로 검증합니다.", en: "Validate state, PKCE, nonce, minimal scopes, verified contacts and provider subjects per provider." },
+      { ko: "Google, Apple, Kakao, Naver, GitHub의 인증 결과를 제품 HttpOnly 세션으로 교환합니다(Apple은 코드로 구현돼 있으나 운영 등록 여부는 확인하지 못했습니다).", en: "Exchange Google, Apple, Kakao, Naver and GitHub authentication for a first-party HttpOnly session (Apple is implemented in code, but whether it is registered in production was not confirmed)." },
+      { ko: "state, PKCE, nonce, 최소 scope, verified contact와 provider subject를 공급자별로 검증합니다.", en: "Validate state, PKCE, nonce, minimal scopes, verified contacts and provider subjects per provider." },
       { ko: "공유는 canonical payload에서 native share, channel URL, copy, QR과 OG를 파생합니다.", en: "Derive native share, channel URLs, copy, QR and Open Graph from one canonical payload." },
-      { ko: "analytics에는 전체 URL·제목 대신 channel·outcome·path(pathname)만 기록합니다.", en: "Record channel, outcome and path (the pathname)—not full URLs or titles—in analytics." },
+      { ko: "analytics에는 전체 URL·제목 대신 channel, outcome, path(pathname)만 기록합니다.", en: "Record channel, outcome and path (the pathname)—not full URLs or titles—in analytics." },
     ],
     achievements: [
       { ko: "공급자 token을 제품 session으로 사용하지 않는 server callback 경계를 마련했습니다.", en: "Server callbacks prevent provider tokens from becoming product sessions." },
-      { ko: "native share·카카오·네이버·LINE·X·Facebook·LinkedIn·Instagram·TikTok·Telegram·이메일·copy·QR 13개 채널의 fallback 계층을 구현했습니다.", en: "A fallback stack covers 13 channels: native share, Kakao, Naver, LINE, X, Facebook, LinkedIn, Instagram, TikTok, Telegram, email, copy and QR." },
+      { ko: "native share, 카카오, 네이버, LINE, X, Facebook, LinkedIn, Instagram, TikTok, Telegram, 이메일, copy, QR 13개 채널의 fallback 계층을 구현했습니다.", en: "A fallback stack covers 13 channels: native share, Kakao, Naver, LINE, X, Facebook, LinkedIn, Instagram, TikTok, Telegram, email, copy and QR." },
       { ko: "UTM, canonical과 OG metadata를 공유 구현과 함께 검증할 수 있는 운영 문서를 갖췄습니다.", en: "Operating documentation connects UTM, canonical and Open Graph verification to sharing implementation." },
     ],
     portability: [
@@ -174,7 +174,7 @@ export const ENGINEERING_PLAYBOOK_DOSSIERS = [
       { ko: "B2B SaaS는 social provider 대신 SSO provider를 같은 계정 연결·해제 모델에 넣을 수 있습니다.", en: "B2B SaaS can place SSO providers into the same account-linking and unlinking model." },
     ],
     limits: [
-      { ko: "공급자 등록·검수·secret 설정이 끝나지 않은 기능은 configured로 표시하며 성공 데모와 운영 준비를 구분합니다.", en: "Capabilities awaiting provider registration, review or secrets remain configured, separating demos from operations." },
+      { ko: "공급자 등록, 검수, secret 설정이 끝나지 않은 기능은 configured로 표시하며 성공 데모와 운영 준비를 구분합니다.", en: "Capabilities awaiting provider registration, review or secrets remain configured, separating demos from operations." },
       { ko: "share API 성공은 실제 열람이나 전환을 증명하지 않습니다.", en: "A successful share API call does not prove viewing or conversion." },
     ],
     evidence: ["docs/social-login-provider-setup.md", "docs/social-sharing.md", "apps/web/src/shared/lib/share.ts", "apps/api/src/modules/auth/auth.controller.ts"],
@@ -183,33 +183,33 @@ export const ENGINEERING_PLAYBOOK_DOSSIERS = [
     id: "brush-rendering-system",
     status: "experimental",
     eyebrow: "03 · BRUSH & RENDERING",
-    title: { ko: "브러시를 입력·재료·합성·문서 시스템으로 분해", en: "Decomposing brushes into input, media, compositing and document systems" },
+    title: { ko: "브러시를 입력, 재료, 합성, 문서 시스템으로 분해", en: "Decomposing brushes into input, media, compositing and document systems" },
     question: {
-      ko: "즉시 반응하는 획과 저장·Undo·재생·내보내기에서 동일한 획을 어떻게 동시에 얻을까?",
+      ko: "즉시 반응하는 획과 저장, Undo, 재생, 내보내기에서 동일한 획을 어떻게 동시에 얻을까?",
       en: "How can a stroke feel immediate yet remain the same through save, undo, replay and export?",
     },
     background: {
-      ko: "브러시는 선을 그리는 함수가 아니라 고밀도 포인터 입력, 예측, 압력·tilt 보정, dab·ribbon·bristle, 재료 축적, blend, 타일 갱신과 history를 하나의 지연 예산 안에서 처리하는 시스템입니다.",
+      ko: "브러시는 선을 그리는 함수가 아니라 고밀도 포인터 입력, 예측, 압력·tilt 보정, dab, ribbon, bristle, 재료 축적, blend, 타일 갱신과 history를 하나의 지연 예산 안에서 처리하는 시스템입니다.",
       en: "A brush is a system for dense pointer input, prediction, pressure and tilt normalization, dabs, ribbons, bristles, media accumulation, blending, tile updates and history within one latency budget.",
     },
     architecture: [
       { ko: "raw PointerEvent를 normalized sample stream과 stroke receipt로 바꿉니다.", en: "Convert raw PointerEvents into normalized sample streams and stroke receipts." },
-      { ko: "렌더러 역할 원장(primary·provider·reference·lab)이 authority마다 primary 소유자 하나를 선언하고, preview·live·commit·export는 획 phase 계약으로 나눕니다.", en: "A renderer role ledger (primary, provider, reference, lab) declares one primary owner per authority, while preview, live, commit and export are phases of the stroke contract." },
-      { ko: "Worker·WASM·GPU backend는 typed protocol과 capability probe 뒤에서 선택합니다.", en: "Select Worker, WASM and GPU backends behind typed protocols and capability probes." },
+      { ko: "렌더러 역할 원장(primary, provider, reference, lab)이 authority마다 primary 소유자 하나를 선언하고, preview, live, commit, export는 획 phase 계약으로 나눕니다.", en: "A renderer role ledger (primary, provider, reference, lab) declares one primary owner per authority, while preview, live, commit and export are phases of the stroke contract." },
+      { ko: "Worker, WASM, GPU backend는 typed protocol과 capability probe 뒤에서 선택합니다.", en: "Select Worker, WASM and GPU backends behind typed protocols and capability probes." },
       { ko: "dirty tile, long-stroke memory, color space와 committed parity를 별도 품질 예산으로 측정합니다.", en: "Measure dirty tiles, long-stroke memory, color space and committed parity as separate quality budgets." },
     ],
     achievements: [
       { ko: "CanvasKit, WebGPU, Rust/WASM과 Canvas2D를 선언된 역할별로 비교 가능한 구조로 만들었습니다.", en: "CanvasKit, WebGPU, Rust/WASM and Canvas2D are comparable by declared role." },
       { ko: "긴 획·GPU commit parity·natural media·bundle activation을 전용 검증 스크립트로 다룹니다.", en: "Dedicated verification covers long strokes, GPU commit parity, natural media and bundle activation." },
-      { ko: "전문 브러시 연구실과 실제 문서 engine 사이에 preset·revision·renderer capability 계약을 둡니다.", en: "Preset, revision and renderer-capability contracts separate the brush lab from document engines." },
+      { ko: "전문 브러시 연구실과 실제 문서 engine 사이에 preset, revision, renderer capability 계약을 둡니다.", en: "Preset, revision and renderer-capability contracts separate the brush lab from document engines." },
     ],
     portability: [
-      { ko: "화이트보드·서명·지도 편집도 pointer normalization과 preview/commit 분리를 그대로 활용할 수 있습니다.", en: "Whiteboards, signatures and map editors can reuse pointer normalization and preview/commit separation." },
+      { ko: "화이트보드, 서명, 지도 편집도 pointer normalization과 preview/commit 분리를 그대로 활용할 수 있습니다.", en: "Whiteboards, signatures and map editors can reuse pointer normalization and preview/commit separation." },
       { ko: "영상·오디오 editor도 scrub preview와 durable render의 권위를 같은 방식으로 나눌 수 있습니다.", en: "Video and audio editors can similarly separate scrub preview from durable render authority." },
     ],
     limits: [
       { ko: "모든 기기에서 동일 backend를 강제하지 않으며, 작업 전에 고른 backend의 quality tier 차이를 공개하고 실패 뒤 자동 fallback은 하지 않습니다.", en: "Do not force one backend on every device; expose quality-tier differences of the backend chosen before the job, and never fall back automatically after a failure." },
-      { ko: "benchmark 숫자는 장비·브라우저·data set·commit과 함께만 사용합니다.", en: "Use benchmark numbers only with device, browser, dataset and commit." },
+      { ko: "benchmark 숫자는 장비, 브라우저, data set·commit과 함께만 사용합니다.", en: "Use benchmark numbers only with device, browser, dataset and commit." },
     ],
     evidence: ["packages/studio-engine-registry/src/renderer-roles.ts", "scripts/verify-studio-brush-latency.mts", "scripts/verify-studio-gpu-committed-parity.mts", "docs/engines/native-brush-benchmark-optimization-2026-09-19.md"],
   },
@@ -223,11 +223,11 @@ export const ENGINEERING_PLAYBOOK_DOSSIERS = [
       en: "How can offline work and reconnects converge without losing control of room memory or document meaning?",
     },
     background: {
-      ko: "CRDT는 충돌을 없애는 마법이 아니라 어떤 operation이 교환 가능하고 어떤 순서·삭제·권한이 제품 의미를 갖는지 명시하는 모델입니다. 픽셀·PSD·GLB와 media stream은 같은 문제에 속하지 않습니다.",
+      ko: "CRDT는 충돌을 없애는 마법이 아니라 어떤 operation이 교환 가능하고 어떤 순서, 삭제, 권한이 제품 의미를 갖는지 명시하는 모델입니다. 픽셀, PSD, GLB와 media stream은 같은 문제에 속하지 않습니다.",
       en: "CRDT is not conflict-removal magic. It models which operations commute and which order, deletion and authorization semantics matter. Pixels, PSD, GLB and media streams are different problems.",
     },
     architecture: [
-      { ko: "Yjs document에는 vector·stylus·layer semantic operation과 bounded metadata를 두고, 오프라인 작업 브랜치의 문서 병합은 플래그로 켜는 Automerge가 맡습니다.", en: "Keep vector, stylus and layer semantic operations plus bounded metadata in the Yjs document, while merging offline work-branch documents is Automerge's job behind a feature flag." },
+      { ko: "Yjs document에는 vector, stylus, layer semantic operation과 bounded metadata를 두고, 오프라인 작업 브랜치의 문서 병합은 플래그로 켜는 Automerge가 맡습니다.", en: "Keep vector, stylus and layer semantic operations plus bounded metadata in the Yjs document, while merging offline work-branch documents is Automerge's job behind a feature flag." },
       { ko: "asset bytes는 content hash, revision과 durable receipt로 외부 저장소를 참조합니다.", en: "Reference external asset storage through content hashes, revisions and durable receipts." },
       { ko: "room transport, awareness, persistence snapshot, compaction과 authorization을 서로 다른 계약으로 둡니다.", en: "Separate room transport, awareness, persistence snapshots, compaction and authorization." },
       { ko: "래스터 replay·checkpoint는 Worker로 보내 UI와 room sync를 분리합니다.", en: "Move raster replay and checkpoints to Workers, separating UI and room synchronization." },
@@ -238,12 +238,12 @@ export const ENGINEERING_PLAYBOOK_DOSSIERS = [
       { ko: "CRDT runtime을 초기 Studio bundle에서 지연 로드하는 경계를 갖췄습니다.", en: "The CRDT runtime remains lazy outside the initial Studio bundle." },
     ],
     portability: [
-      { ko: "문서·보드·설계도·workflow editor는 semantic operation부터 정의해 같은 패턴을 적용할 수 있습니다.", en: "Document, board, diagram and workflow editors can apply the pattern by defining semantic operations first." },
+      { ko: "문서, 보드, 설계도, workflow editor는 semantic operation부터 정의해 같은 패턴을 적용할 수 있습니다.", en: "Document, board, diagram and workflow editors can apply the pattern by defining semantic operations first." },
       { ko: "채팅·presence는 awareness와 durable message ledger를 나누는 방식으로 확장할 수 있습니다.", en: "Chat and presence can extend the pattern by separating awareness from durable message ledgers." },
     ],
     limits: [
       { ko: "CRDT는 server authorization, abuse limit, billing과 durable backup을 대신하지 않습니다.", en: "CRDT does not replace server authorization, abuse limits, billing or durable backups." },
-      { ko: "전체 래스터 공동 편집은 experimental이며 device·room·document budget을 넘으면 fallback합니다.", en: "Full raster collaboration remains experimental and falls back when device, room or document budgets are exceeded." },
+      { ko: "전체 래스터 공동 편집은 experimental이며 device, room, document budget을 넘으면 fallback합니다.", en: "Full raster collaboration remains experimental and falls back when device, room or document budgets are exceeded." },
     ],
     evidence: ["apps/web/src/domains/creator/live/studio-crdt-document.ts", "apps/web/src/domains/creator/contracts/studio-crdt-binary-envelope.ts", "docs/studio-crdt-webgpu-architecture-2026-07-16.md", "scripts/lib/studio-crdt-bundle-boundary.mjs"],
   },
@@ -267,8 +267,8 @@ export const ENGINEERING_PLAYBOOK_DOSSIERS = [
       { ko: "새 버전은 편집 중 기다리고 사용자 승인 뒤 skipWaiting·reload하며 emergency reset 경로를 유지합니다.", en: "New versions wait during editing, activate after user approval and retain an emergency reset path." },
     ],
     achievements: [
-      { ko: "드로잉·3D·파일·database·CRDT 전반에 typed Worker protocol과 전용 회귀 검사를 확장했습니다.", en: "Typed Worker protocols and dedicated regressions span drawing, 3D, files, databases and CRDT." },
-      { ko: "OffscreenCanvas·Transferable·WASM을 필요한 작업에만 적용하고 backend 선택을 job 중간에 바꾸지 않습니다.", en: "OffscreenCanvas, Transferables and WASM are applied only where useful and backends never switch mid-job." },
+      { ko: "드로잉, 3D, 파일, database, CRDT 전반에 typed Worker protocol과 전용 회귀 검사를 확장했습니다.", en: "Typed Worker protocols and dedicated regressions span drawing, 3D, files, databases and CRDT." },
+      { ko: "OffscreenCanvas, Transferable, WASM을 필요한 작업에만 적용하고 backend 선택을 job 중간에 바꾸지 않습니다.", en: "OffscreenCanvas, Transferables and WASM are applied only where useful and backends never switch mid-job." },
       { ko: "PWA cache, COOP/COEP, 대형 WASM 제외와 user-approved update를 운영 계약으로 만들었습니다.", en: "PWA cache, COOP/COEP, large-WASM exclusion and user-approved updates form an operating contract." },
     ],
     portability: [
@@ -296,19 +296,19 @@ export const ENGINEERING_PLAYBOOK_DOSSIERS = [
     },
     architecture: [
       { ko: "versioned world manifest와 compiler가 collision, spawn, object action, art provenance를 검증합니다.", en: "A versioned world manifest and compiler validate collision, spawn, object actions and art provenance." },
-      { ko: "actor locomotion·animation·NPC·interaction·conversation policy를 Phaser/DOM 밖의 순수 module로 둡니다.", en: "Actor locomotion, animation, NPC, interaction and conversation policy live in pure modules outside Phaser and the DOM." },
-      { ko: "프로젝트·멤버십·review·live/huddle는 기존 도메인 API를 adapter로 사용합니다.", en: "Projects, membership, review and live/huddle use existing domain APIs through adapters." },
-      { ko: "방 서버(기본 Durable Objects, 선택형 Socket.IO 폴백)의 admission·presence, RTCDataChannel 직접 레인의 허들 SDP·ICE·채팅, RTP media를 분리하고 실제 수신자 scope 뒤에서 연결합니다.", en: "The room server (Durable Objects by default, optional Socket.IO fallback) owns admission and presence, the RTCDataChannel direct lane carries huddle SDP, ICE and chat, and RTP carries media, all kept separate behind actual recipient scope." },
-      { ko: "목록·검색·키보드·reduced motion·low-power mode를 공간 화면과 동등한 진입점으로 유지합니다.", en: "List, search, keyboard, reduced-motion and low-power modes remain equivalent entry paths." },
+      { ko: "actor locomotion, animation, NPC, interaction, conversation policy를 Phaser/DOM 밖의 순수 module로 둡니다.", en: "Actor locomotion, animation, NPC, interaction and conversation policy live in pure modules outside Phaser and the DOM." },
+      { ko: "프로젝트, 멤버십, review, live/huddle는 기존 도메인 API를 adapter로 사용합니다.", en: "Projects, membership, review and live/huddle use existing domain APIs through adapters." },
+      { ko: "방 서버(기본 Durable Objects, 선택형 Socket.IO 폴백)의 admission·presence, RTCDataChannel 직접 레인의 허들 SDP, ICE, 채팅, RTP media를 분리하고 실제 수신자 scope 뒤에서 연결합니다.", en: "The room server (Durable Objects by default, optional Socket.IO fallback) owns admission and presence, the RTCDataChannel direct lane carries huddle SDP, ICE and chat, and RTP carries media, all kept separate behind actual recipient scope." },
+      { ko: "목록, 검색, 키보드, reduced motion·low-power mode를 공간 화면과 동등한 진입점으로 유지합니다.", en: "List, search, keyboard, reduced-motion and low-power modes remain equivalent entry paths." },
     ],
     achievements: [
       { ko: "공간 page, social panel, world authoring, manifest와 living-world art pipeline을 별도 모듈로 구성했습니다.", en: "Spatial page, social panel, world authoring, manifest and living-world art pipeline are separate modules." },
-      { ko: "Gather(2.0과 Classic을 구분), WorkAdventure와 Kumospace의 공개 도움말을 기능·privacy·접근성 관점에서 비교했습니다.", en: "The public help documentation of Gather (kept distinct between 2.0 and Classic), WorkAdventure and Kumospace was compared across capability, privacy and accessibility." },
+      { ko: "Gather(2.0과 Classic을 구분), WorkAdventure와 Kumospace의 공개 도움말을 기능, privacy, 접근성 관점에서 비교했습니다.", en: "The public help documentation of Gather (kept distinct between 2.0 and Classic), WorkAdventure and Kumospace was compared across capability, privacy and accessibility." },
       { ko: "소규모 P2P huddle, 양방향 동의형 화면 공유와 short-lived TURN policy 갱신 경계를 구현했습니다.", en: "Small P2P huddles, two-sided-consent screen sharing and short-lived TURN-policy refresh boundaries are implemented." },
       { ko: "공간 object가 임의 script 대신 allowlisted action registry를 사용하도록 설계했습니다.", en: "Spatial objects use an allowlisted action registry instead of arbitrary scripts." },
     ],
     portability: [
-      { ko: "원격 업무·교육·행사 서비스는 기존 task/member API를 spatial projection으로 확장할 수 있습니다.", en: "Remote work, education and event services can extend existing task and member APIs as spatial projections." },
+      { ko: "원격 업무, 교육, 행사 서비스는 기존 task/member API를 spatial projection으로 확장할 수 있습니다.", en: "Remote work, education and event services can extend existing task and member APIs as spatial projections." },
       { ko: "게임형 onboarding은 world action을 실제 제품 route·command와 연결하는 방식으로 재사용할 수 있습니다.", en: "Game-like onboarding can connect world actions to real product routes and commands." },
     ],
     limits: [
@@ -328,19 +328,19 @@ export const ENGINEERING_PLAYBOOK_DOSSIERS = [
       en: "How should browser interaction, characters, CAD, booleans, UV and final QA be divided?",
     },
     background: {
-      ko: "웹 3D에서 뷰포트, 파일 교환, 정밀 형상, 리깅과 final render를 한 runtime에 몰면 번들·메모리·호환성 위험이 함께 커집니다.",
+      ko: "웹 3D에서 뷰포트, 파일 교환, 정밀 형상, 리깅과 final render를 한 runtime에 몰면 번들, 메모리, 호환성 위험이 함께 커집니다.",
       en: "Combining viewport, interchange, precision geometry, rigging and final rendering in one web runtime couples bundle, memory and compatibility risk.",
     },
     architecture: [
       { ko: "Three.js/R3F는 상호작용 viewport, VRM은 휴머노이드 교환, OpenCascade·Manifold는 제한된 정밀 계산을 담당합니다.", en: "Three.js/R3F owns the interactive viewport, VRM humanoid interchange, and OpenCascade and Manifold bounded precision work." },
       { ko: "Babylon은 독립 engine boundary에서 특정 기능과 WebGPU 호환성을 비교합니다.", en: "Babylon remains an independent engine boundary for targeted capability and WebGPU compatibility comparisons." },
       { ko: "Blender headless QA는 브라우저 export를 독립 환경에서 검증하고 입력·출력 hash와 receipt를 남깁니다.", en: "Headless Blender QA validates browser exports independently and records input, output hashes and receipts." },
-      { ko: "좌표계·단위·material·skeleton·texture와 provenance를 GLB/VRM package contract에 고정합니다.", en: "Coordinate systems, units, materials, skeletons, textures and provenance are fixed in GLB and VRM package contracts." },
+      { ko: "좌표계, 단위, material, skeleton, texture와 provenance를 GLB/VRM package contract에 고정합니다.", en: "Coordinate systems, units, materials, skeletons, textures and provenance are fixed in GLB and VRM package contracts." },
     ],
     achievements: [
-      { ko: "배경·캐릭터·카메라·gizmo·GLB/VRM을 다루는 웹 viewport와 전문 WASM Worker를 연결했습니다.", en: "Web viewports for sets, characters, cameras, gizmos and GLB/VRM connect to specialist WASM Workers." },
+      { ko: "배경, 캐릭터, 카메라, gizmo, GLB/VRM을 다루는 웹 viewport와 전문 WASM Worker를 연결했습니다.", en: "Web viewports for sets, characters, cameras, gizmos and GLB/VRM connect to specialist WASM Workers." },
       { ko: "VRM import/export round trip과 Blender package preflight를 자동 검사합니다.", en: "Automated tests cover VRM import/export round trips and Blender-package preflight." },
-      { ko: "engine 이름이 아니라 input·output·quality receipt로 대체 가능성을 관리합니다.", en: "Replaceability is managed by input, output and quality receipts—not engine names." },
+      { ko: "engine 이름이 아니라 input, output, quality receipt로 대체 가능성을 관리합니다.", en: "Replaceability is managed by input, output and quality receipts—not engine names." },
     ],
     portability: [
       { ko: "제품 configurator·CAD viewer·교육 simulation도 interaction engine과 authoritative model을 분리할 수 있습니다.", en: "Product configurators, CAD viewers and training simulations can separate interaction engines from authoritative models." },
@@ -356,20 +356,20 @@ export const ENGINEERING_PLAYBOOK_DOSSIERS = [
     id: "ai-assisted-product-engineering",
     status: "experimental",
     eyebrow: "08 · AI ASSISTANCE",
-    title: { ko: "AI를 기능·공급자·개발 도구의 세 층으로 분리", en: "Separating AI into product, provider and engineering-tool layers" },
+    title: { ko: "AI를 기능, 공급자, 개발 도구의 세 층으로 분리", en: "Separating AI into product, provider and engineering-tool layers" },
     question: {
       ko: "AI 도움을 늘리면서 개인정보 재전송, 중복 과금, 출처 상실과 검증 없는 코드 반영을 어떻게 막을까?",
       en: "How can AI assistance grow without repeated private-data transfer, duplicate billing, lost provenance or unverified code changes?",
     },
     background: {
-      ko: "생성 기능과 개발 보조는 모두 불확실한 외부 계산입니다. 공급자 이름을 UI·도메인에 직접 넣으면 비용·권리·실패와 교체가 제품 전체에 퍼집니다.",
+      ko: "생성 기능과 개발 보조는 모두 불확실한 외부 계산입니다. 공급자 이름을 UI·도메인에 직접 넣으면 비용, 권리, 실패와 교체가 제품 전체에 퍼집니다.",
       en: "Generation and engineering assistance are both uncertain external computation. Embedding provider names into UI and domain logic spreads cost, rights, failure and replacement concerns across the product.",
     },
     architecture: [
-      { ko: "image, sound, story, review task를 provider-neutral request·result·receipt 계약 뒤에 둡니다.", en: "Place image, sound, story and review tasks behind provider-neutral request, result and receipt contracts." },
+      { ko: "image, sound, story, review task를 provider-neutral request, result, receipt 계약 뒤에 둡니다.", en: "Place image, sound, story and review tasks behind provider-neutral request, result and receipt contracts." },
       { ko: "무료 allowlist, BYOK, quota ledger와 explicit approval을 분리하고 ambiguous timeout은 자동 replay하지 않습니다.", en: "Separate free allowlists, BYOK, quota ledgers and explicit approval, and never auto-replay ambiguous timeouts." },
       { ko: "ONNX Runtime Web·MediaPipe 같은 local inference는 device capability와 memory budget 뒤에서 선택합니다.", en: "Select local inference such as ONNX Runtime Web and MediaPipe behind device-capability and memory budgets." },
-      { ko: "coding agent·AI review·MCP 결과는 patch·test·artifact와 사람 승인으로 검증합니다.", en: "Verify coding-agent, AI-review and MCP output through patches, tests, artifacts and human approval." },
+      { ko: "coding agent·AI review·MCP 결과는 patch, test, artifact와 사람 승인으로 검증합니다.", en: "Verify coding-agent, AI-review and MCP output through patches, tests, artifacts and human approval." },
     ],
     achievements: [
       { ko: "AI 공급자 교체와 무료/유료 경로를 제품 task 의미와 분리한 routing·budget 계약을 구성했습니다.", en: "Routing and budget contracts separate provider replacement and free or paid paths from product-task meaning." },
@@ -382,7 +382,7 @@ export const ENGINEERING_PLAYBOOK_DOSSIERS = [
     ],
     limits: [
       { ko: "모델·공급자 가용성, 약관과 가격은 변하므로 public 문구와 allowlist를 정기 재검증해야 합니다.", en: "Model and provider availability, terms and pricing change, so public copy and allowlists need periodic revalidation." },
-      { ko: "AI가 생성했다는 이유만으로 코드·미디어의 정확성·안전·권리를 보장하지 않습니다.", en: "AI generation alone guarantees neither correctness, safety nor rights for code or media." },
+      { ko: "AI가 생성했다는 이유만으로 코드·미디어의 정확성, 안전, 권리를 보장하지 않습니다.", en: "AI generation alone guarantees neither correctness, safety nor rights for code or media." },
     ],
     evidence: ["apps/web/src/domains/creator/ai/studio-ai-provenance.ts", "apps/api/src/modules/studio-ai/studio-ai-provider.ts", "docs/operations/quality-preserving-cost-policy.md", ".github/workflows/non-studio-experience-quality.yml"],
   },
@@ -390,9 +390,9 @@ export const ENGINEERING_PLAYBOOK_DOSSIERS = [
     id: "data-crawling-provenance",
     status: "live",
     eyebrow: "09 · CRAWLING & OPEN DATA",
-    title: { ko: "수집보다 출처·권리·변경 감지부터", en: "Provenance, rights and drift detection before collection" },
+    title: { ko: "수집보다 출처, 권리, 변경 감지부터", en: "Provenance, rights and drift detection before collection" },
     question: {
-      ko: "외부 사이트와 Open API를 유용하게 연결하면서 이용 약관·robots·schema drift와 삭제 요청을 어떻게 존중할까?",
+      ko: "외부 사이트와 Open API를 유용하게 연결하면서 이용 약관, robots, schema drift와 삭제 요청을 어떻게 존중할까?",
       en: "How can external sites and Open APIs be useful while respecting terms, robots, schema drift and removal requests?",
     },
     background: {
@@ -401,18 +401,18 @@ export const ENGINEERING_PLAYBOOK_DOSSIERS = [
     },
     architecture: [
       { ko: "API 정책·rate limit·권리와 허용 데이터 범위를 source registry에 둡니다. 수집기(scripts/crawl.mjs)는 로컬 수동 도구이고 robots.txt를 런타임에 읽는 코드는 없으며, 일부 수집기는 소스 주석에 허용 경로만 쓴다고 적어 두었습니다.", en: "Record API policy, rate limits, rights and permitted data scope in a source registry. The crawler (scripts/crawl.mjs) is a local manual tool with no code that reads robots.txt at runtime, and some crawlers state in source comments that they use only allowed paths." },
-      { ko: "provider adapter가 raw response를 schema 검증한 뒤 provenance·license·fetchedAt과 함께 내부 모델로 정규화합니다.", en: "Provider adapters schema-validate raw responses and normalize them with provenance, license and fetchedAt." },
+      { ko: "provider adapter가 raw response를 schema 검증한 뒤 provenance, license, fetchedAt과 함께 내부 모델로 정규화합니다.", en: "Provider adapters schema-validate raw responses and normalize them with provenance, license and fetchedAt." },
       { ko: "원본 HTML·API payload, 파생 metadata와 서비스 노출 copy의 보존 기간을 나눕니다.", en: "Separate retention for source HTML or API payloads, derived metadata and public copy." },
       { ko: "schema·rights drift와 image host 변경을 계약 테스트와 운영 alert로 감지합니다.", en: "Detect schema, rights and image-host drift through contract tests and operating alerts." },
     ],
     achievements: [
-      { ko: "Open API와 crawling source를 출처·권리·quota 관점에서 공개 데이터 페이지와 연결했습니다.", en: "Open APIs and crawling sources connect to public data pages through provenance, rights and quota." },
+      { ko: "Open API와 crawling source를 출처, 권리, quota 관점에서 공개 데이터 페이지와 연결했습니다.", en: "Open APIs and crawling sources connect to public data pages through provenance, rights and quota." },
       { ko: "Google Books, Wikimedia, Poly Haven 등 서로 다른 응답을 provider adapter와 rights metadata로 정규화합니다.", en: "Provider adapters and rights metadata normalize diverse responses such as Google Books, Wikimedia and Poly Haven." },
-      { ko: "selector·schema·rights drift를 장애 기록과 회귀 검사로 남깁니다.", en: "Selector, schema and rights drift remain in incident records and regression tests." },
+      { ko: "selector, schema, rights drift를 장애 기록과 회귀 검사로 남깁니다.", en: "Selector, schema and rights drift remain in incident records and regression tests." },
     ],
     portability: [
-      { ko: "가격 비교·채용·뉴스·리서치 서비스는 source registry와 provenance envelope를 먼저 적용할 수 있습니다.", en: "Price comparison, hiring, news and research products can first adopt source registries and provenance envelopes." },
-      { ko: "AI RAG pipeline도 retrievedAt·source URL·license·chunk hash를 같은 원칙으로 보존할 수 있습니다.", en: "AI retrieval pipelines can preserve retrievedAt, source URL, license and chunk hashes by the same principle." },
+      { ko: "가격 비교, 채용, 뉴스, 리서치 서비스는 source registry와 provenance envelope를 먼저 적용할 수 있습니다.", en: "Price comparison, hiring, news and research products can first adopt source registries and provenance envelopes." },
+      { ko: "AI RAG pipeline도 retrievedAt·source URL, license, chunk hash를 같은 원칙으로 보존할 수 있습니다.", en: "AI retrieval pipelines can preserve retrievedAt, source URL, license and chunk hashes by the same principle." },
     ],
     limits: [
       { ko: "기술적으로 접근 가능하다는 사실만으로는 수집·노출의 근거가 되지 않으며, 정책·권리 근거는 수집 전에 사람이 확인해야 합니다(수집기가 이를 자동으로 강제하지는 않습니다).", en: "Technical accessibility alone is not a basis for collecting or exposing data; people must confirm the policy and rights basis before collection (the crawler does not enforce this automatically)." },
@@ -424,7 +424,7 @@ export const ENGINEERING_PLAYBOOK_DOSSIERS = [
     id: "quality-delivery-promotion",
     status: "live",
     eyebrow: "10 · QUALITY & COMMUNICATION",
-    title: { ko: "코드·테스트·발표·홍보영상을 하나의 사실 원본으로", en: "One factual source for code, tests, decks and promotional film" },
+    title: { ko: "코드, 테스트, 발표, 홍보영상을 하나의 사실 원본으로", en: "One factual source for code, tests, decks and promotional film" },
     question: {
       ko: "기술 자랑이 과장된 카피가 되지 않고 실제 검증과 시장 설명으로 이어지게 하려면?",
       en: "How can technical pride become verified market communication instead of exaggerated copy?",
@@ -434,15 +434,15 @@ export const ENGINEERING_PLAYBOOK_DOSSIERS = [
       en: "Trust and maintainability fall when technology pages, investor decks, seminars and promotional films tell different numbers or status stories.",
     },
     architecture: [
-      { ko: "chapter·guide·reference·field note를 typed content로 만들고 모든 surface가 같은 배열을 사용합니다.", en: "Model chapters, guides, references and field notes as typed content consumed by every surface." },
+      { ko: "chapter, guide, reference, field note를 typed content로 만들고 모든 surface가 같은 배열을 사용합니다.", en: "Model chapters, guides, references and field notes as typed content consumed by every surface." },
       { ko: "각 claim은 status와 repository evidence path를 가지며 secret이나 private endpoint는 제외합니다.", en: "Every claim carries status and repository evidence paths while excluding secrets and private endpoints." },
       { ko: "Remotion film은 scene data와 deterministic timing을 사용하고 실제 측정이 아닌 숫자는 장식으로도 넣지 않습니다.", en: "Remotion films use scene data and deterministic timing and never include unmeasured numbers, even decoratively." },
-      { ko: "PR·CI·artifact review 뒤에만 공개·배포하며 merge와 deploy를 같은 행위로 취급하지 않습니다.", en: "Public release and deployment follow PR, CI and artifact review; merge and deploy remain separate actions." },
+      { ko: "PR, CI, artifact review 뒤에만 공개·배포하며 merge와 deploy를 같은 행위로 취급하지 않습니다.", en: "Public release and deployment follow PR, CI and artifact review; merge and deploy remain separate actions." },
     ],
     achievements: [
       { ko: "동일한 기술 원본에서 story, guide, reference, field note, deck, film과 license 페이지를 구성했습니다.", en: "Story, guide, reference, field-note, deck, film and license pages share one engineering source." },
-      { ko: "투자자·세미나·스터디 깊이를 같은 사실의 서로 다른 편집으로 제공합니다.", en: "Investor, seminar and study depths are edits of the same facts." },
-      { ko: "홍보영상의 재생·다운로드·hash manifest와 품질 검증을 배포 파이프라인과 분리해 reviewable artifact로 만듭니다.", en: "Film playback, download, hash manifests and quality checks produce reviewable artifacts separate from deployment." },
+      { ko: "투자자, 세미나, 스터디 깊이를 같은 사실의 서로 다른 편집으로 제공합니다.", en: "Investor, seminar and study depths are edits of the same facts." },
+      { ko: "홍보영상의 재생, 다운로드, hash manifest와 품질 검증을 배포 파이프라인과 분리해 reviewable artifact로 만듭니다.", en: "Film playback, download, hash manifests and quality checks produce reviewable artifacts separate from deployment." },
     ],
     portability: [
       { ko: "다른 서비스도 claim registry를 만들고 홈페이지·세일즈 deck·채용 페이지가 같은 status와 evidence를 사용하게 할 수 있습니다.", en: "Other products can build a claim registry shared by homepages, sales decks and recruiting pages." },
@@ -450,7 +450,7 @@ export const ENGINEERING_PLAYBOOK_DOSSIERS = [
     ],
     limits: [
       { ko: "저장소 path는 구현 존재를 보여 줄 뿐 운영 성공·시장 성과를 자동 증명하지 않습니다.", en: "Repository paths show implementation existence, not operating success or market outcome." },
-      { ko: "고객·투자자용 정량 수치는 독립적으로 측정하고 시점·표본·환경을 함께 공개해야 합니다.", en: "Customer and investor metrics require independent measurement with time, sample and environment disclosed." },
+      { ko: "고객·투자자용 정량 수치는 독립적으로 측정하고 시점, 표본, 환경을 함께 공개해야 합니다.", en: "Customer and investor metrics require independent measurement with time, sample and environment disclosed." },
     ],
     evidence: ["apps/web/src/domains/legal/technology/engineering-story-published-content.ts", "tools/media/brand-film/src/TechnologyStoryFilm.tsx", "docs/marketing/creator-first-home.md", "docs/marketing/creator-film-playback-hardening.md"],
   },
@@ -466,21 +466,21 @@ export const ENGINEERING_BENCHMARK_GROUPS = [
       en: "Users judge professional quality through layers, pages, file interchange, repetitive workflows and learning ecosystems—not brush feel alone.",
     },
     observedPatterns: [
-      { ko: "Clip Studio Paint는 페이지·소재·3D reference와 desktop 제작 workflow를 하나의 전문 환경으로 연결합니다.", en: "Clip Studio Paint connects pages, materials and 3D reference inside a professional desktop workflow." },
-      { ko: "Krita·Photoshop·Procreate·MediBang은 서로 다른 장치·파일·학습 생태계에 최적화되어 한 제품의 기능 수만으로 비교하기 어렵습니다.", en: "Krita, Photoshop, Procreate and MediBang optimize for different devices, file flows and learning ecosystems, so feature counts alone are misleading." },
+      { ko: "Clip Studio Paint는 페이지, 소재, 3D reference와 desktop 제작 workflow를 하나의 전문 환경으로 연결합니다.", en: "Clip Studio Paint connects pages, materials and 3D reference inside a professional desktop workflow." },
+      { ko: "Krita, Photoshop, Procreate, MediBang은 서로 다른 장치, 파일, 학습 생태계에 맞춰져 있어 한 제품의 기능 수만으로 비교하기 어렵습니다.", en: "Krita, Photoshop, Procreate and MediBang optimize for different devices, file flows and learning ecosystems, so feature counts alone are misleading." },
     ],
     evidenceNote: { ko: "제품 공식 문서와 동일 파일·장치 기반 내부 검증을 구분합니다.", en: "Official product documentation remains separate from our same-file and same-device validation." },
     learned: [
-      { ko: "창작 중 방해를 줄이는 패널·shortcut·tool feedback", en: "Panels, shortcuts and tool feedback that reduce interruption" },
-      { ko: "브러시 preset·material·page와 project 단위 관리", en: "Brush presets, materials, pages and project-level management" },
-      { ko: "PSD·image·3D reference round trip의 중요성", en: "Importance of PSD, image and 3D-reference round trips" },
+      { ko: "창작 중 방해를 줄이는 패널, shortcut, tool feedback", en: "Panels, shortcuts and tool feedback that reduce interruption" },
+      { ko: "브러시 preset, material, page와 project 단위 관리", en: "Brush presets, materials, pages and project-level management" },
+      { ko: "PSD, image, 3D reference round trip의 중요성", en: "Importance of PSD, image and 3D-reference round trips" },
     ],
     applied: [
-      { ko: "렌더러 역할 원장(primary·provider·reference·lab), brush lab와 project revision을 분리했습니다.", en: "The renderer role ledger (primary, provider, reference, lab), the brush lab and project revisions remain separate." },
-      { ko: "기능 수 복제보다 긴 획·복구·파일 왕복을 검증 기준으로 사용합니다.", en: "Long strokes, recovery and file round trips matter more than feature-count copying." },
+      { ko: "렌더러 역할 원장(primary, provider, reference, lab), brush lab와 project revision을 분리했습니다.", en: "The renderer role ledger (primary, provider, reference, lab), the brush lab and project revisions remain separate." },
+      { ko: "기능 수 복제보다 긴 획, 복구, 파일 왕복을 검증 기준으로 사용합니다.", en: "Long strokes, recovery and file round trips matter more than feature-count copying." },
     ],
     doNotClaim: [
-      { ko: "실제 동일 파일·브러시·장비 benchmark 없이 제품 동등성을 주장하지 않습니다.", en: "No parity claim without real file, brush and device benchmarks." },
+      { ko: "실제 동일 파일, 브러시, 장비 benchmark 없이 제품 동등성을 주장하지 않습니다.", en: "No parity claim without real file, brush and device benchmarks." },
       { ko: "desktop 앱의 모든 plugin·color workflow를 브라우저가 대체한다고 말하지 않습니다.", en: "The browser product does not claim to replace every desktop plugin or color workflow." },
     ],
   },
@@ -493,11 +493,11 @@ export const ENGINEERING_BENCHMARK_GROUPS = [
       en: "Collaborative value depends less on cursor count than predictable room authority, presence, share links, migrations and recovery.",
     },
     observedPatterns: [
-      { ko: "Figma·tldraw·Excalidraw 계열은 공유 가능한 문서 room과 ephemeral presence를 분리하는 패턴을 보여 줍니다.", en: "Figma, tldraw and Excalidraw show the value of separating shareable document rooms from ephemeral presence." },
-      { ko: "Magma는 캔버스 안의 대화·통화·화면 공유를 창작 흐름에 붙이고, 공식 도움말은 캔버스 소유자와 관리자가 Admin 메뉴의 Listen·Talk 권한으로 음성 통화를 제한할 수 있다고 설명합니다.", en: "Magma brings conversation, calls and screen sharing into the canvas, and its help documentation says canvas owners and admins can limit voice calls through the Listen and Talk permissions in the Admin menu." },
-      { ko: "문서 동기화와 음성·영상 transport는 사용자 경험상 가까워도 내구성·권한·비용 면에서는 별도 시스템입니다.", en: "Document synchronization and audio or video transport may feel adjacent, but differ in durability, authority and cost." },
+      { ko: "Figma, tldraw, Excalidraw 계열은 공유 가능한 문서 room과 ephemeral presence를 분리하는 패턴을 보여 줍니다.", en: "Figma, tldraw and Excalidraw show the value of separating shareable document rooms from ephemeral presence." },
+      { ko: "Magma는 캔버스 안의 대화, 통화, 화면 공유를 창작 흐름에 붙이고, 공식 도움말은 캔버스 소유자와 관리자가 Admin 메뉴의 Listen·Talk 권한으로 음성 통화를 제한할 수 있다고 설명합니다.", en: "Magma brings conversation, calls and screen sharing into the canvas, and its help documentation says canvas owners and admins can limit voice calls through the Listen and Talk permissions in the Admin menu." },
+      { ko: "문서 동기화와 음성·영상 transport는 사용자 경험상 가까워도 내구성, 권한, 비용 면에서는 별도 시스템입니다.", en: "Document synchronization and audio or video transport may feel adjacent, but differ in durability, authority and cost." },
     ],
-    evidenceNote: { ko: "공식 기능 문서는 workflow 신호이며 동시 사용자 수·지연·복구 parity의 독립 benchmark는 아닙니다.", en: "Official feature documentation is a workflow signal, not an independent concurrency, latency or recovery benchmark." },
+    evidenceNote: { ko: "공식 기능 문서는 workflow 신호이며 동시 사용자 수, 지연, 복구 parity의 독립 benchmark는 아닙니다.", en: "Official feature documentation is a workflow signal, not an independent concurrency, latency or recovery benchmark." },
     learned: [
       { ko: "하나의 document room과 명확한 share·permission 경계", en: "One document room with explicit sharing and permission boundaries" },
       { ko: "ephemeral presence와 durable document state 분리", en: "Separation of ephemeral presence and durable document state" },
@@ -508,23 +508,23 @@ export const ENGINEERING_BENCHMARK_GROUPS = [
       { ko: "room sync를 전체 Studio 초기 bundle에서 지연 로드합니다.", en: "Room sync stays lazy outside the initial Studio bundle." },
     ],
     doNotClaim: [
-      { ko: "CRDT 사용만으로 Figma 수준의 다자 편집·권한·운영을 달성했다고 말하지 않습니다.", en: "Using CRDT alone does not imply Figma-level collaboration, authorization or operations." },
+      { ko: "CRDT 사용만으로 Figma 수준의 다자 편집, 권한, 운영을 달성했다고 말하지 않습니다.", en: "Using CRDT alone does not imply Figma-level collaboration, authorization or operations." },
       { ko: "cursor·presence 데모를 문서 내구성과 동일하게 취급하지 않습니다.", en: "Cursor and presence demos are not durable-document proof." },
     ],
   },
   {
     id: "browser-3d-dcc",
-    title: { ko: "브라우저 3D·DCC·소재", en: "Browser 3D, DCC and assets" },
+    title: { ko: "브라우저 3D, DCC, 소재", en: "Browser 3D, DCC and assets" },
     products: ["Spline", "Blender", "SketchUp", "ACON3D", "VRoid Studio", "MetaHuman"],
     marketSignal: {
       ko: "브라우저 협업과 빠른 조립, desktop DCC의 정밀 편집, 전문 자산 시장은 서로 다른 가치 사슬을 만듭니다.",
       en: "Browser collaboration and assembly, precise desktop DCC work and specialist asset marketplaces form different value chains.",
     },
     observedPatterns: [
-      { ko: "Spline은 브라우저 협업과 빠른 scene 조립, Blender는 topology·rig·render QA, VRoid·MetaHuman은 캐릭터 특화 authoring에 강점이 있습니다.", en: "Spline emphasizes browser collaboration and scene assembly, Blender topology, rigging and render QA, and VRoid or MetaHuman specialized character authoring." },
+      { ko: "Spline은 브라우저 협업과 빠른 scene 조립, Blender는 topology, rig, render QA, VRoid·MetaHuman은 캐릭터 특화 authoring에 강점이 있습니다.", en: "Spline emphasizes browser collaboration and scene assembly, Blender topology, rigging and render QA, and VRoid or MetaHuman specialized character authoring." },
       { ko: "SketchUp·ACON3D 같은 도구와 시장은 정밀 모델링과 검증된 소재 유통이 서로 다른 책임임을 보여 줍니다.", en: "Tools and marketplaces such as SketchUp and ACON3D show that precision authoring and validated asset distribution are different responsibilities." },
     ],
-    evidenceNote: { ko: "파일 왕복, 좌표·재질·skeleton과 권리 provenance를 실제 asset로 검증한 범위만 비교합니다.", en: "Comparisons are limited to real-asset round trips, coordinates, materials, skeletons and rights provenance we actually validate." },
+    evidenceNote: { ko: "파일 왕복, 좌표, 재질, skeleton과 권리 provenance를 실제 asset로 검증한 범위만 비교합니다.", en: "Comparisons are limited to real-asset round trips, coordinates, materials, skeletons and rights provenance we actually validate." },
     learned: [
       { ko: "웹 viewport와 authoritative scene data 분리", en: "Separate web viewports from authoritative scene data" },
       { ko: "GLB·VRM 같은 교환 format과 provenance 유지", en: "Preserve GLB and VRM interchange plus provenance" },
@@ -532,10 +532,10 @@ export const ENGINEERING_BENCHMARK_GROUPS = [
     ],
     applied: [
       { ko: "Three.js, VRM, WASM geometry와 Blender QA를 specialist boundary로 연결했습니다.", en: "Three.js, VRM, WASM geometry and Blender QA connect through specialist boundaries." },
-      { ko: "자산 원본·revision·권리와 scene instance를 구분합니다.", en: "Source assets, revisions and rights remain separate from scene instances." },
+      { ko: "자산 원본, revision, 권리와 scene instance를 구분합니다.", en: "Source assets, revisions and rights remain separate from scene instances." },
     ],
     doNotClaim: [
-      { ko: "한 browser runtime이 Blender·SketchUp·캐릭터 도구 전체를 대체한다고 주장하지 않습니다.", en: "One browser runtime does not replace all of Blender, SketchUp or character tools." },
+      { ko: "한 browser runtime이 Blender, SketchUp, 캐릭터 도구 전체를 대체한다고 주장하지 않습니다.", en: "One browser runtime does not replace all of Blender, SketchUp or character tools." },
       { ko: "상용 marketplace 소재를 CC0나 자체 제작 자산처럼 다루지 않습니다.", en: "Commercial marketplace assets are not treated like CC0 or first-party assets." },
     ],
   },
@@ -544,16 +544,16 @@ export const ENGINEERING_BENCHMARK_GROUPS = [
     title: { ko: "가상 업무·소셜 공간", en: "Spatial work and social spaces" },
     products: ["Gather 2.0", "WorkAdventure", "Kumospace"],
     marketSignal: {
-      ko: "공간은 사람·방·도구 발견성을 높이지만 대화 동의, 실제 media recipient와 목록 대체 경로가 없으면 장식적이고 배타적인 UI가 됩니다.",
+      ko: "공간은 사람, 방, 도구 발견성을 높이지만 대화 동의, 실제 media recipient와 목록 대체 경로가 없으면 장식적이고 배타적인 UI가 됩니다.",
       en: "Space improves discovery of people, rooms and tools, but becomes decorative and exclusionary without conversation consent, real media-recipient disclosure and list alternatives.",
     },
     observedPatterns: [
       { ko: "Gather 2.0 도움말은 근처 사람과의 대화, 잠글 수 있는 미팅룸, 여러 명이 동시에 올릴 수 있는 화면 공유를 구분해 설명합니다. room 전체 Spotlight는 이전(Classic) 도움말 주소에서 인용됐던 기능이며 현행 2.0 도움말에서는 찾지 못했습니다(미확인).", en: "Gather 2.0 help distinguishes talking to people nearby, lockable meeting rooms and screen sharing that several people can start at once. Room-wide Spotlight was cited from an older (Classic) help address and was not found in the current 2.0 help (unverified)." },
-      { ko: "WorkAdventure는 meeting·silent·restricted·personal·lockable area와 room/world megaphone를 map authoring 계약으로 제공합니다.", en: "WorkAdventure models meeting, silent, restricted, personal and lockable areas plus room or world megaphone as map-authoring contracts." },
+      { ko: "WorkAdventure는 meeting, silent, restricted, personal, lockable area와 room/world megaphone를 map authoring 계약으로 제공합니다.", en: "WorkAdventure models meeting, silent, restricted, personal and lockable areas plus room or world megaphone as map-authoring contracts." },
       { ko: "Kumospace는 audio range, room audio, closed room, floor broadcast와 recording 범위를 서로 다른 UX로 노출합니다.", en: "Kumospace exposes audio range, room audio, closed rooms, floor broadcast and recording scope as distinct experiences." },
-      { ko: "세 제품 모두 공간상 거리 기반 대화와 room 전체 전달(화면 공유·megaphone·broadcast)을 서로 다른 기능으로 안내하며 수신 범위를 사용자가 이해할 수 있게 설명합니다.", en: "All three products document distance-based conversation and room-wide delivery (screen sharing, megaphone, broadcast) as different features and explain recipient scope to users." },
+      { ko: "세 제품 모두 공간상 거리 기반 대화와 room 전체 전달(화면 공유, megaphone, broadcast)을 서로 다른 기능으로 안내하며 수신 범위를 사용자가 이해할 수 있게 설명합니다.", en: "All three products document distance-based conversation and room-wide delivery (screen sharing, megaphone, broadcast) as different features and explain recipient scope to users." },
     ],
-    evidenceNote: { ko: "공식 도움말을 2026-10-07에 다시 열어 확인했고 깨진 인용 주소 7개를 바로잡았습니다. 이는 제품 기능 신호이며 WAN 품질·암호화·접근성의 독립 검증은 아닙니다.", en: "Official help material was reopened on 2026-10-07 and seven broken citation addresses were corrected. It is a product signal, not independent proof of WAN quality, encryption or accessibility." },
+    evidenceNote: { ko: "공식 도움말을 2026-10-07에 다시 열어 확인했고 깨진 인용 주소 7개를 바로잡았습니다. 이는 제품 기능 신호이며 WAN 품질, 암호화, 접근성의 독립 검증은 아닙니다.", en: "Official help material was reopened on 2026-10-07 and seven broken citation addresses were corrected. It is a product signal, not independent proof of WAN quality, encryption or accessibility." },
     learned: [
       { ko: "사람 찾기·목적지 이동·회의 요청을 하나의 흐름으로 연결", en: "Connect people search, navigation and meeting requests" },
       { ko: "시각적 방, 음향 범위, 출입 권한과 media 전송 규칙 분리", en: "Separate visual rooms, audio range, access rights and media-routing rules" },
@@ -565,7 +565,7 @@ export const ENGINEERING_BENCHMARK_GROUPS = [
     ],
     doNotClaim: [
       { ko: "화면의 거리·벽만으로 음성·화면 공유 privacy를 보장한다고 말하지 않습니다.", en: "On-screen distance or walls do not prove voice or screen-share privacy." },
-      { ko: "공식 문서에 없는 접근성·암호화·성능을 경쟁 제품의 부재로 단정하지 않습니다.", en: "Unverified accessibility, encryption or performance is not treated as absence in competing products." },
+      { ko: "공식 문서에 없는 접근성, 암호화, 성능을 경쟁 제품의 부재로 단정하지 않습니다.", en: "Unverified accessibility, encryption or performance is not treated as absence in competing products." },
     ],
   },
   {
@@ -573,11 +573,11 @@ export const ENGINEERING_BENCHMARK_GROUPS = [
     title: { ko: "접근 가능한 웹 창작·배포", en: "Accessible web creation and distribution" },
     products: ["Canva", "Adobe Express", "Figma Slides", "Remotion"],
     marketSignal: {
-      ko: "웹 창작 도구는 설치 장벽을 낮추고 template·공유·export를 연결하지만 복잡한 전문 기능은 progressive disclosure가 필요합니다.",
+      ko: "웹 창작 도구는 설치 장벽을 낮추고 template, 공유, export를 연결하지만 복잡한 전문 기능은 progressive disclosure가 필요합니다.",
       en: "Web creation lowers installation friction and connects templates, sharing and export, while professional complexity needs progressive disclosure.",
     },
     observedPatterns: [
-      { ko: "Canva·Adobe Express는 template에서 편집·공유·다운로드까지 첫 성공 경로를 짧게 만들고 고급 기능을 점진적으로 노출합니다.", en: "Canva and Adobe Express shorten the path from templates to edit, share and download while progressively exposing advanced capability." },
+      { ko: "Canva·Adobe Express는 template에서 편집, 공유, 다운로드까지 첫 성공 경로를 짧게 만들고 고급 기능을 점진적으로 노출합니다.", en: "Canva and Adobe Express shorten the path from templates to edit, share and download while progressively exposing advanced capability." },
       { ko: "Figma Slides는 협업 문서와 발표를 연결하고, Remotion은 React 데이터와 frame timeline을 재현 가능한 영상 산출물로 바꿉니다.", en: "Figma Slides connects collaborative documents to presentation, while Remotion turns React data and frame timelines into reproducible film artifacts." },
     ],
     evidenceNote: { ko: "홍보 영상·발표 화면은 제품 동작과 동일한 source data를 사용하되 실제 사용 성과처럼 표현하지 않습니다.", en: "Promotional films and presentations share product source data but are never presented as measured user outcomes." },
@@ -588,7 +588,7 @@ export const ENGINEERING_BENCHMARK_GROUPS = [
     ],
     applied: [
       { ko: "웹 story, deck와 Remotion film이 같은 기술 원본을 사용합니다.", en: "Web stories, decks and Remotion films share one engineering source." },
-      { ko: "공유·다운로드·presentation mode를 별도 artifact로 검증합니다.", en: "Sharing, download and presentation modes are verified as separate artifacts." },
+      { ko: "공유, 다운로드, presentation mode를 별도 artifact로 검증합니다.", en: "Sharing, download and presentation modes are verified as separate artifacts." },
     ],
     doNotClaim: [
       { ko: "template 수나 생성 기능 수만으로 전문 제작 workflow 완성도를 판단하지 않습니다.", en: "Template or generation counts do not prove professional-workflow completeness." },
@@ -602,8 +602,8 @@ export const ENGINEERING_AI_WORKBENCH = [
     id: "product-ai-contracts",
     layer: { ko: "제품 기능", en: "Product capability" },
     tools: ["provider-neutral task adapters", "free-first routing", "BYOK", "quota ledger"],
-    use: { ko: "이미지·사운드·스토리·분석 요청을 공급자 이름이 아닌 사용자 task로 표현합니다.", en: "Express image, sound, story and analysis requests as user tasks rather than provider names." },
-    artifact: { ko: "입력 policy, model/provider revision, 비용·권리·결과 receipt", en: "Input policy, model/provider revision, cost, rights and result receipt" },
+    use: { ko: "이미지, 사운드, 스토리, 분석 요청을 공급자 이름이 아닌 사용자 task로 표현합니다.", en: "Express image, sound, story and analysis requests as user tasks rather than provider names." },
+    artifact: { ko: "입력 policy, model/provider revision, 비용, 권리, 결과 receipt", en: "Input policy, model/provider revision, cost, rights and result receipt" },
     guardrail: { ko: "ambiguous timeout을 다른 공급자에 자동 재전송하지 않고 사용자 승인을 받습니다.", en: "Ambiguous timeouts never auto-replay to another provider without user approval." },
   },
   {
@@ -612,7 +612,7 @@ export const ENGINEERING_AI_WORKBENCH = [
     tools: ["ONNX Runtime Web", "WebGPU/WASM", "MediaPipe", "Worker"],
     use: { ko: "가능한 보조 계산과 vision task를 기기 안에서 실행해 업로드 지연과 개인정보 전송을 줄입니다.", en: "Run eligible assistance and vision tasks on-device to reduce upload latency and private-data transfer." },
     artifact: { ko: "capability probe, model revision, memory budget, 선택·시도한 provider identity", en: "Capability probe, model revision, memory budget and selected or attempted provider identity" },
-    guardrail: { ko: "모델 다운로드·메모리·발열을 감추지 않고 저사양 기기에는 사용자가 고를 수 있는 명시적 대안을 둡니다.", en: "Model download, memory and thermal cost stay visible, with explicit alternatives that users can choose on low-end devices." },
+    guardrail: { ko: "모델 다운로드, 메모리, 발열을 감추지 않고 저사양 기기에는 사용자가 고를 수 있는 명시적 대안을 둡니다.", en: "Model download, memory and thermal cost stay visible, with explicit alternatives that users can choose on low-end devices." },
   },
   {
     id: "coding-agents",
@@ -620,7 +620,7 @@ export const ENGINEERING_AI_WORKBENCH = [
     tools: ["repository-aware agents", "GitHub review", "worktree isolation", "test runners"],
     use: { ko: "코드 탐색, 반복 refactor, 테스트 작성과 문서 갱신을 독립 branch·worktree에서 보조합니다.", en: "Assist code exploration, repetitive refactors, tests and documentation inside isolated branches and worktrees." },
     artifact: { ko: "diff, commit, PR, 실행한 검증 command와 남은 위험", en: "Diff, commit, pull request, verification commands and residual risks" },
-    guardrail: { ko: "성공 메시지 대신 실제 git diff·test·build와 사람 review를 merge 기준으로 사용합니다.", en: "Use actual diffs, tests, builds and human review—not success messages—as merge criteria." },
+    guardrail: { ko: "성공 메시지 대신 실제 git diff, test, build와 사람 review를 merge 기준으로 사용합니다.", en: "Use actual diffs, tests, builds and human review—not success messages—as merge criteria." },
   },
   {
     id: "mcp-tool-calling",
@@ -634,7 +634,7 @@ export const ENGINEERING_AI_WORKBENCH = [
     id: "research-documentation",
     layer: { ko: "기술 조사·학습", en: "Technical research" },
     tools: ["official documentation", "standards/RFCs", "Context7-style library lookup", "benchmark matrices"],
-    use: { ko: "변하는 API·표준·제품 동작은 공식 문서와 실험 날짜를 남기고 source와 target을 구분합니다.", en: "Record official sources and experiment dates for changing APIs, standards and product behavior, separating source from target." },
+    use: { ko: "변하는 API, 표준, 제품 동작은 공식 문서와 실험 날짜를 남기고 source와 target을 구분합니다.", en: "Record official sources and experiment dates for changing APIs, standards and product behavior, separating source from target." },
     artifact: { ko: "열람일, source link, 판단, 적용 범위와 미확인 항목", en: "Access date, source link, decision, application scope and unknowns" },
     guardrail: { ko: "검색 결과 요약만으로 API 존재·제품 기능·시장 parity를 단정하지 않습니다.", en: "Search summaries alone never prove an API, product capability or market parity." },
   },
@@ -642,9 +642,9 @@ export const ENGINEERING_AI_WORKBENCH = [
     id: "media-storytelling",
     layer: { ko: "미디어 제작", en: "Media production" },
     tools: ["image generation adapters", "sound generation adapters", "Remotion", "reference-role metadata"],
-    use: { ko: "서비스 소개 이미지·음향·영상 초안을 만들되 실제 화면·측정치·창작물 출처와 구분합니다.", en: "Create draft service imagery, audio and film while separating them from real screens, measurements and source artwork." },
+    use: { ko: "서비스 소개 이미지, 음향, 영상 초안을 만들되 실제 화면, 측정치, 창작물 출처와 구분합니다.", en: "Create draft service imagery, audio and film while separating them from real screens, measurements and source artwork." },
     artifact: { ko: "prompt/brief, reference role, provider/model revision, rights note, rendered hash", en: "Prompt or brief, reference role, provider/model revision, rights note and rendered hash" },
-    guardrail: { ko: "illustrative asset를 실제 사용자·성과·제품 screenshot처럼 표시하지 않습니다.", en: "Illustrative assets are never presented as real users, outcomes or product screenshots." },
+    guardrail: { ko: "illustrative asset를 실제 사용자, 성과, 제품 screenshot처럼 표시하지 않습니다.", en: "Illustrative assets are never presented as real users, outcomes or product screenshots." },
   },
 ] as const satisfies readonly EngineeringAiWorkbench[];
 
@@ -653,10 +653,10 @@ export const ENGINEERING_FILM_CUTS = [
     id: "teaser-15",
     duration: "15s",
     audience: { ko: "SNS·행사 teaser", en: "Social and event teaser" },
-    promise: { ko: "브라우저에서 기획·그리기·3D·협업이 하나의 프로젝트로 이어진다.", en: "Planning, drawing, 3D and collaboration remain one browser project." },
+    promise: { ko: "브라우저에서 기획, 그리기, 3D, 협업이 하나의 프로젝트로 이어집니다.", en: "Planning, drawing, 3D and collaboration remain one browser project." },
     beats: [
-      { ko: "0–3초: 흩어진 대본·그림·3D·검수 창", en: "0–3s: fragmented scripts, drawings, 3D and reviews" },
-      { ko: "3–10초: 프로젝트 중심 Studio와 즉시 반응하는 brush·공간·3D", en: "3–10s: project-centered Studio with responsive brushes, space and 3D" },
+      { ko: "0–3초: 흩어진 대본, 그림, 3D, 검수 창", en: "0–3s: fragmented scripts, drawings, 3D and reviews" },
+      { ko: "3–10초: 프로젝트 중심 Studio와 즉시 반응하는 brush, 공간, 3D", en: "3–10s: project-centered Studio with responsive brushes, space and 3D" },
       { ko: "10–15초: ‘맥락이 끊기지 않는 창작 스튜디오’와 CTA", en: "10–15s: connected-creation promise and CTA" },
     ],
     proof: [
@@ -672,7 +672,7 @@ export const ENGINEERING_FILM_CUTS = [
     id: "investor-45",
     duration: "45s",
     audience: { ko: "투자자·파트너", en: "Investors and partners" },
-    promise: { ko: "기능 모음이 아니라 프로젝트 맥락·권리·복구를 지키는 확장 가능한 제작 기반", en: "A scalable production foundation protecting project context, rights and recovery—not a feature bundle" },
+    promise: { ko: "기능 모음이 아니라 프로젝트 맥락, 권리, 복구를 지키는 확장 가능한 제작 기반", en: "A scalable production foundation protecting project context, rights and recovery—not a feature bundle" },
     beats: [
       { ko: "문제: 제작 handoff 때마다 맥락과 파일이 분리됨", en: "Problem: context and files fragment at every production handoff" },
       { ko: "방어력: local-first, Worker/PWA, semantic collaboration과 specialist engines", en: "Defensibility: local-first, Worker/PWA, semantic collaboration and specialist engines" },
@@ -681,18 +681,18 @@ export const ENGINEERING_FILM_CUTS = [
     ],
     proof: [
       { ko: "제품 architecture map과 실제 검증 artifact", en: "Product architecture map and real verification artifacts" },
-      { ko: "운영·설정·실험 숫자를 구분한 chapter count", en: "Chapter counts separated by live, configured and experimental status" },
+      { ko: "운영, 설정, 실험 숫자를 구분한 chapter count", en: "Chapter counts separated by live, configured and experimental status" },
     ],
     avoid: [
-      { ko: "시장 규모·전환·사용자 수를 근거 없이 삽입", en: "Unsupported market-size, conversion or user-count claims" },
+      { ko: "시장 규모, 전환, 사용자 수를 근거 없이 삽입", en: "Unsupported market-size, conversion or user-count claims" },
       { ko: "기술 complexity 자체를 사업 방어력으로 간주", en: "Treating technical complexity itself as business defensibility" },
     ],
   },
   {
     id: "overview-90",
     duration: "90s",
-    audience: { ko: "서비스 소개·채용·세미나 오프닝", en: "Service introduction, recruiting and seminar opening" },
-    promise: { ko: "문제, 기술 경계, 사용자 가치와 검증을 한 번에 이해한다.", en: "Understand the problem, technical boundaries, user value and verification in one pass." },
+    audience: { ko: "서비스 소개, 채용, 세미나 오프닝", en: "Service introduction, recruiting and seminar opening" },
+    promise: { ko: "문제, 기술 경계, 사용자 가치와 검증을 한 번에 이해합니다.", en: "Understand the problem, technical boundaries, user value and verification in one pass." },
     beats: [
       { ko: "서비스 문제와 project-centered domain", en: "Service problem and project-centered domain" },
       { ko: "social identity·share와 신뢰 경계", en: "Social identity, sharing and trust boundaries" },
@@ -714,16 +714,16 @@ export const ENGINEERING_FILM_CUTS = [
     id: "seminar-6m",
     duration: "6m",
     audience: { ko: "기술 발표·온보딩", en: "Engineering talks and onboarding" },
-    promise: { ko: "패키지 목록이 아니라 결정·대안·실패·재사용 순서를 배운다.", en: "Learn decisions, alternatives, failures and reuse order—not package lists." },
+    promise: { ko: "패키지 목록이 아니라 결정, 대안, 실패, 재사용 순서를 배웁니다.", en: "Learn decisions, alternatives, failures and reuse order—not package lists." },
     beats: [
       { ko: "1분: 제품·시장 문제와 비교 방법", en: "1m: product and market problem plus benchmark method" },
       { ko: "2분: authority map과 local-first/Worker/PWA", en: "2m: authority map and local-first, Worker and PWA" },
-      { ko: "1분: brush·CRDT·virtual studio의 핵심 tradeoff", en: "1m: core brush, CRDT and virtual-studio tradeoffs" },
-      { ko: "1분: 3D·AI·data provenance", en: "1m: 3D, AI and data provenance" },
+      { ko: "1분: brush, CRDT, virtual studio의 핵심 tradeoff", en: "1m: core brush, CRDT and virtual-studio tradeoffs" },
+      { ko: "1분: 3D, AI, data provenance", en: "1m: 3D, AI and data provenance" },
       { ko: "1분: 장애 기록, 검증과 다른 프로젝트 적용", en: "1m: incident evidence, verification and reuse" },
     ],
     proof: [
-      { ko: "speaker note에 source·demo·fallback·질문 포함", en: "Speaker notes include sources, demo, fallback and discussion questions" },
+      { ko: "speaker note에 source, demo, fallback, 질문 포함", en: "Speaker notes include sources, demo, fallback and discussion questions" },
       { ko: "모든 demo에 녹화 fallback과 실패 시나리오 준비", en: "Every demo has recorded fallback and a prepared failure scenario" },
     ],
     avoid: [
@@ -740,7 +740,7 @@ export const ENGINEERING_SEMINAR_MODULES = [
     title: { ko: "왜 브라우저 제작실인가", en: "Why a browser production studio" },
     learning: [
       { ko: "기능 목록보다 handoff와 맥락 비용을 문제로 정의", en: "Frame handoff and context cost before feature lists" },
-      { ko: "오늘 다룰 live·configured·experimental 상태 이해", en: "Understand live, configured and experimental status" },
+      { ko: "오늘 다룰 live, configured, experimental 상태 이해", en: "Understand live, configured and experimental status" },
     ],
     demo: { ko: "기획 → 컷 → 드로잉 → 검수 route를 60초 안에 이동", en: "Navigate planning to cut, drawing and review routes in 60 seconds" },
     discussion: { ko: "우리 서비스에서 다음 담당자가 가장 자주 복원하는 맥락은 무엇인가?", en: "Which context does the next person reconstruct most often in our product?" },
@@ -750,21 +750,21 @@ export const ENGINEERING_SEMINAR_MODULES = [
     minutes: 10,
     title: { ko: "시장·제품 벤치마크를 parity 주장 없이 읽기", en: "Reading product benchmarks without parity claims" },
     learning: [
-      { ko: "used·evaluated·inspired·alternative 구분", en: "Separate used, evaluated, inspired and alternative references" },
+      { ko: "used, evaluated, inspired, alternative 구분", en: "Separate used, evaluated, inspired and alternative references" },
       { ko: "공식 문서, 실제 사용 실험과 미확인 항목 기록", en: "Record official documentation, product experiments and unknowns" },
     ],
-    demo: { ko: "Clip Studio·Figma·Spline·Gather 비교표에서 한 항목을 source → lesson → boundary로 변환", en: "Turn one Clip Studio, Figma, Spline or Gather benchmark into source, lesson and boundary" },
+    demo: { ko: "Clip Studio, Figma, Spline, Gather 비교표에서 한 항목을 source → lesson → boundary로 변환", en: "Turn one Clip Studio, Figma, Spline or Gather benchmark into source, lesson and boundary" },
     discussion: { ko: "경쟁사 기능을 복제하지 않고 가져올 원칙은 무엇인가?", en: "Which principle should we adopt without copying a competitor feature?" },
   },
   {
     id: "authority-architecture",
     minutes: 15,
-    title: { ko: "권위·receipt·revision 중심 아키텍처", en: "Authority, receipt and revision architecture" },
+    title: { ko: "권위, receipt, revision 중심 아키텍처", en: "Authority, receipt and revision architecture" },
     learning: [
       { ko: "빠른 표시와 durable result 분리", en: "Separate fast display from durable results" },
       { ko: "외부 engine과 provider를 adapter 뒤에 두기", en: "Place external engines and providers behind adapters" },
     ],
-    demo: { ko: "한 기능의 input·output·authority·failure·fallback 표 작성", en: "Build an input, output, authority, failure and fallback table for one feature" },
+    demo: { ko: "한 기능의 input, output, authority, failure, fallback 표 작성", en: "Build an input, output, authority, failure and fallback table for one feature" },
     discussion: { ko: "우리 시스템에서 둘 이상의 component가 최종 결과를 소유하는 곳은 어디인가?", en: "Where do two or more components claim final ownership in our system?" },
   },
   {
@@ -781,7 +781,7 @@ export const ENGINEERING_SEMINAR_MODULES = [
   {
     id: "workers-pwa-local-first",
     minutes: 15,
-    title: { ko: "Worker·PWA·OPFS로 앱 같은 연속성 만들기", en: "App-like continuity with Workers, PWA and OPFS" },
+    title: { ko: "Worker, PWA, OPFS로 앱 같은 연속성 만들기", en: "App-like continuity with Workers, PWA and OPFS" },
     learning: [
       { ko: "typed job, Transferable, cancellation과 late response", en: "Typed jobs, Transferables, cancellation and late responses" },
       { ko: "Service Worker update와 user data recovery 분리", en: "Separate Service Worker updates from user-data recovery" },
@@ -794,7 +794,7 @@ export const ENGINEERING_SEMINAR_MODULES = [
     minutes: 15,
     title: { ko: "CRDT와 실시간 협업의 실제 범위", en: "The real scope of CRDT collaboration" },
     learning: [
-      { ko: "semantic operation·awareness·asset·receipt 분리", en: "Separate semantic operations, awareness, assets and receipts" },
+      { ko: "semantic operation, awareness, asset, receipt 분리", en: "Separate semantic operations, awareness, assets and receipts" },
       { ko: "offline fork, migration, compaction과 room budget", en: "Offline forks, migration, compaction and room budgets" },
     ],
     demo: { ko: "서로 다른 update 순서가 같은 scene snapshot으로 수렴하는 테스트", en: "Run a convergence test where reordered updates produce the same scene snapshot" },
@@ -806,7 +806,7 @@ export const ENGINEERING_SEMINAR_MODULES = [
     title: { ko: "가상 스튜디오와 멀티 엔진 3D", en: "Virtual studio and multi-engine 3D" },
     learning: [
       { ko: "spatial projection과 project authority 분리", en: "Separate spatial projection from project authority" },
-      { ko: "Three.js·VRM·WASM geometry·Blender QA 역할", en: "Roles of Three.js, VRM, WASM geometry and Blender QA" },
+      { ko: "Three.js, VRM, WASM geometry·Blender QA 역할", en: "Roles of Three.js, VRM, WASM geometry and Blender QA" },
     ],
     demo: { ko: "world object action → project route와 GLB export → Blender validation 흐름", en: "Trace a world-object action to a project route and GLB export to Blender validation" },
     discussion: { ko: "공간 UI가 목록 UI보다 불리한 사용자를 위해 어떤 동등 경로가 필요한가?", en: "Which equivalent paths are needed for users disadvantaged by spatial UI?" },
@@ -817,9 +817,9 @@ export const ENGINEERING_SEMINAR_MODULES = [
     title: { ko: "AI·Open API·크롤링과 권리", en: "AI, open APIs, crawling and rights" },
     learning: [
       { ko: "provider-neutral AI, cost ledger와 ambiguous failure", en: "Provider-neutral AI, cost ledgers and ambiguous failure" },
-      { ko: "provenance·license·schema drift를 결과와 함께 저장", en: "Store provenance, license and schema drift with results" },
+      { ko: "provenance, license, schema drift를 결과와 함께 저장", en: "Store provenance, license and schema drift with results" },
     ],
-    demo: { ko: "외부 결과 하나를 source·rights·revision·result receipt로 정규화", en: "Normalize one external result into source, rights, revision and result receipt" },
+    demo: { ko: "외부 결과 하나를 source, rights, revision, result receipt로 정규화", en: "Normalize one external result into source, rights, revision and result receipt" },
     discussion: { ko: "기술적으로 가능하지만 정책상 수집하지 말아야 할 데이터는?", en: "Which technically accessible data should still not be collected?" },
   },
   {
@@ -827,7 +827,7 @@ export const ENGINEERING_SEMINAR_MODULES = [
     minutes: 10,
     title: { ko: "실패 기록·품질 게이트·공개 커뮤니케이션", en: "Incident evidence, quality gates and public communication" },
     learning: [
-      { ko: "증상·원인·수정·regression 분리", en: "Separate symptom, cause, fix and regression" },
+      { ko: "증상, 원인, 수정, regression 분리", en: "Separate symptom, cause, fix and regression" },
       { ko: "status·evidence 기반 홍보와 reviewable artifact", en: "Status and evidence based communication with reviewable artifacts" },
     ],
     demo: { ko: "OAuth callback, PWA reload loop 또는 Worker replay 장애를 runbook으로 재구성", en: "Reconstruct an OAuth callback, PWA reload loop or Worker replay incident as a runbook" },
@@ -842,7 +842,7 @@ export const ENGINEERING_SEMINAR_MODULES = [
       { ko: "작은 first milestone과 failure drill 정하기", en: "Choose a small first milestone and failure drill" },
     ],
     demo: { ko: "참가자별 30일 적용 카드 작성", en: "Write a 30-day adoption card per participant" },
-    discussion: { ko: "월요일에 바로 정의할 authority·budget·fallback은 무엇인가?", en: "Which authority, budget and fallback will you define on Monday?" },
+    discussion: { ko: "월요일에 바로 정의할 authority, budget, fallback은 무엇인가?", en: "Which authority, budget and fallback will you define on Monday?" },
   },
 ] as const satisfies readonly EngineeringSeminarModule[];
 
@@ -863,12 +863,12 @@ export const ENGINEERING_REUSE_BLUEPRINTS = [
     firstBoundary: { ko: "UI thread, Worker job, local storage와 durable export 권위", en: "UI thread, Worker jobs, local storage and durable export authority" },
     firstMilestone: { ko: "한 무거운 작업의 typed Worker + cancellation + OPFS checkpoint", en: "One heavy typed Worker job with cancellation and an OPFS checkpoint" },
     failureDrill: { ko: "Worker crash, tab close, quota 부족과 late response", en: "Worker crash, tab close, quota exhaustion and late response" },
-    doneEvidence: { ko: "task latency·memory·recovery benchmark와 실제 browser restart test", en: "Task latency, memory and recovery benchmark plus a real-browser restart test" },
+    doneEvidence: { ko: "task latency, memory, recovery benchmark와 실제 browser restart test", en: "Task latency, memory and recovery benchmark plus a real-browser restart test" },
   },
   {
     id: "collaborative-editor",
     title: { ko: "실시간 공동 편집기", en: "Realtime collaborative editor" },
-    useWhen: { ko: "오프라인과 동시 수정을 모두 허용하는 문서·보드·workflow를 만들 때", en: "Building documents, boards or workflows with offline and concurrent editing" },
+    useWhen: { ko: "오프라인과 동시 수정을 모두 허용하는 문서, 보드, workflow를 만들 때", en: "Building documents, boards or workflows with offline and concurrent editing" },
     firstBoundary: { ko: "semantic operation, awareness, room authority와 asset storage", en: "Semantic operations, awareness, room authority and asset storage" },
     firstMilestone: { ko: "두 peer의 property·order 수정 convergence + reconnect snapshot", en: "Two-peer property and order convergence plus reconnect snapshot" },
     failureDrill: { ko: "update 재정렬·중복, 구버전 schema와 대형 payload", en: "Reordered or duplicate updates, old schemas and oversized payloads" },
@@ -877,7 +877,7 @@ export const ENGINEERING_REUSE_BLUEPRINTS = [
   {
     id: "spatial-workspace",
     title: { ko: "가상 업무·교육 공간", en: "Spatial work or learning space" },
-    useWhen: { ko: "사람·장소·도구 discovery를 기존 업무 시스템에 공간 UX로 추가할 때", en: "Adding spatial discovery of people, places and tools to an existing work system" },
+    useWhen: { ko: "사람, 장소, 도구 discovery를 기존 업무 시스템에 공간 UX로 추가할 때", en: "Adding spatial discovery of people, places and tools to an existing work system" },
     firstBoundary: { ko: "world projection, project authority, conversation consent와 media recipients", en: "World projection, project authority, conversation consent and media recipients" },
     firstMilestone: { ko: "검색 가능한 한 방 + allowlisted object action + 목록 대체 경로", en: "One searchable room with an allowlisted object action and list alternative" },
     failureDrill: { ko: "이동 불가, locked room, mic 거부, network reconnect와 low-power", en: "Blocked movement, locked rooms, microphone denial, reconnect and low-power mode" },
@@ -889,7 +889,7 @@ export const ENGINEERING_REUSE_BLUEPRINTS = [
     useWhen: { ko: "브라우저 상호작용과 정밀 계산·desktop QA를 함께 사용할 때", en: "Combining browser interaction, precision computation and desktop QA" },
     firstBoundary: { ko: "authoritative scene model, viewport engine, geometry Worker와 DCC package", en: "Authoritative scene model, viewport engine, geometry Worker and DCC package" },
     firstMilestone: { ko: "작은 GLB/VRM의 browser import-edit-export + headless validation", en: "Browser import, edit and export of a small GLB or VRM plus headless validation" },
-    failureDrill: { ko: "coordinate·unit·material·texture·skeleton mismatch와 GPU loss", en: "Coordinate, unit, material, texture and skeleton mismatch plus GPU loss" },
+    failureDrill: { ko: "coordinate, unit, material, texture, skeleton mismatch와 GPU loss", en: "Coordinate, unit, material, texture and skeleton mismatch plus GPU loss" },
     doneEvidence: { ko: "round-trip hash, visual QA, schema preflight와 license provenance", en: "Round-trip hash, visual QA, schema preflight and license provenance" },
   },
   {

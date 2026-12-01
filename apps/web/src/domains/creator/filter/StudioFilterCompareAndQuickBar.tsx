@@ -3,22 +3,30 @@ import {
   Columns2,
   Eye,
   PenTool,
+  Redo2,
   RotateCcw,
   Sparkles,
+  Undo2,
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactElement } from "react";
 
 import { StudioSplitWipeOverlay } from "../studio-cuttoon-editor/StudioSplitWipeOverlay";
 
+import { STUDIO_FILTER_EDIT_HISTORY_I18N_KO } from "./studio-filter-edit-history-i18n";
 import { STUDIO_FILTER_LABELS, type StudioFilterDraft, type StudioFilterKind } from "./studio-filter-menu";
 import { renderStudioFilterSplitPreviewCanvases } from "./studio-filter-split-preview";
 
+import type { StudioFilterDraftHistoryControls } from "./useStudioFilterDraftHistory";
+
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
 export interface StudioFilterCompareAndQuickBarProps {
   readonly activeKind: StudioFilterKind;
   readonly draft: StudioFilterDraft;
+  /** 초안 되돌리기·다시 하기(Procreate 조정 화면 Undo the last change). 없으면 버튼을 그리지 않는다. */
+  readonly draftHistory?: StudioFilterDraftHistoryControls;
   readonly imageSrc?: string | null;
   readonly applying: boolean;
   readonly previewEnabled: boolean;
@@ -65,6 +73,7 @@ const QUICK_CSP_FILTERS: readonly {
 export function StudioFilterCompareAndQuickBar({
   activeKind,
   draft,
+  draftHistory,
   imageSrc,
   applying,
   previewEnabled,
@@ -84,6 +93,19 @@ export function StudioFilterCompareAndQuickBar({
   const afterCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const activeTitle = STUDIO_FILTER_LABELS[activeKind];
+  const t = useT();
+  const undoLabel = t("studio.filterHistory.undo", STUDIO_FILTER_EDIT_HISTORY_I18N_KO["studio.filterHistory.undo"]);
+  const redoLabel = t("studio.filterHistory.redo", STUDIO_FILTER_EDIT_HISTORY_I18N_KO["studio.filterHistory.redo"]);
+  const undoButtonRef = useRef<HTMLButtonElement>(null);
+  const redoButtonRef = useRef<HTMLButtonElement>(null);
+  const historyStep = draftHistory?.step ?? 0;
+  // 누른 버튼이 걸음이 다 떨어져 꺼지면 반대 버튼으로 포커스를 넘긴다(꺼진 버튼에 포커스가 갇히지 않게).
+  useEffect(() => {
+    const focused = document.activeElement;
+    if (!(focused instanceof HTMLButtonElement) || !focused.disabled) return;
+    if (focused === undoButtonRef.current) redoButtonRef.current?.focus();
+    else if (focused === redoButtonRef.current) undoButtonRef.current?.focus();
+  }, [historyStep]);
 
   useEffect(() => {
     if (!splitCompareOpen || !previewEnabled) return;
@@ -150,26 +172,57 @@ export function StudioFilterCompareAndQuickBar({
 
       {/* 기본값 · 원본 비교(누르고 보기) · 분할 비교(Split-Wipe) · 캔버스 미리보기 */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          disabled={applying}
-          onClick={onResetDraft}
-          className={buttonClass({
-            size: "sm",
-            variant: "quiet",
-            className: "min-h-11 pointer-coarse:min-h-11 active:scale-[0.97] motion-reduce:transform-none",
-          })}
-        >
-          <RotateCcw className="size-3.5" aria-hidden />
-          기본값
-        </button>
+        <div className="flex flex-wrap items-center gap-1">
+          <button
+            type="button"
+            disabled={applying}
+            onClick={onResetDraft}
+            className={buttonClass({
+              size: "sm",
+              variant: "quiet",
+              className: "min-h-11 pointer-coarse:min-h-11 active:scale-[0.97] motion-reduce:transform-none",
+            })}
+          >
+            <RotateCcw className="size-3.5" aria-hidden />
+            기본값
+          </button>
+          {draftHistory ? (
+            <>
+              <button
+                ref={undoButtonRef}
+                type="button"
+                disabled={!draftHistory.canUndo}
+                aria-label={undoLabel}
+                aria-keyshortcuts="Control+Z Meta+Z"
+                title={`${undoLabel} (Ctrl+Z)`}
+                onClick={draftHistory.undo}
+                className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 min-w-11 px-0 pointer-coarse:min-h-11" })}
+              >
+                <Undo2 className="size-3.5" aria-hidden />
+              </button>
+              <button
+                ref={redoButtonRef}
+                type="button"
+                disabled={!draftHistory.canRedo}
+                aria-label={redoLabel}
+                aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
+                title={`${redoLabel} (Ctrl+Shift+Z)`}
+                onClick={draftHistory.redo}
+                className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 min-w-11 px-0 pointer-coarse:min-h-11" })}
+              >
+                <Redo2 className="size-3.5" aria-hidden />
+              </button>
+              <p aria-live="polite" aria-atomic="true" className="sr-only">{draftHistory.announcement}</p>
+            </>
+          ) : null}
+        </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             disabled={applying || !previewEnabled}
             aria-pressed={comparingOriginal}
-            title="누르고 있는 동안 원본을 보여줍니다"
+            title="누르고 있는 동안 원본을 보여줘요"
             onPointerDown={(event) => {
               if (event.button !== 0) return;
               event.preventDefault();

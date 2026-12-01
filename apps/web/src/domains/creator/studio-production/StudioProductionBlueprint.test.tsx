@@ -97,7 +97,7 @@ describe("explicit personal saved-view controls", () => {
     const name = screen.getByLabelText("보기 이름"); fireEvent.change(name, { target: { value: "내 일정" } });
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "현재 조건 저장" })); });
     expect(name).toHaveProperty("value", "내 일정");
-    expect(screen.getByRole("status").textContent).toContain("저장하지 못했습니다");
+    expect(screen.getByRole("status").textContent).toContain("저장하지 못했어요");
     expect(apply).not.toHaveBeenCalled();
   });
 });

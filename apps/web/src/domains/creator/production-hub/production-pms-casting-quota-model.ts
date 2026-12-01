@@ -134,13 +134,13 @@ export function evaluateEpisodeAssetReadinessAndLicense(input: {
 
   for (const id of unapprovedAssets) {
     const asset = assetById.get(id);
-    if (asset) warnings.push(`미승인 에셋 '${asset.name}'(으)로 인해 캐스팅된 컷 진행이 보류됩니다.`);
+    if (asset) warnings.push(`미승인 소재 '${asset.name}' 때문에 캐스팅된 컷 진행이 보류돼요.`);
   }
   for (const id of licenseViolations) {
     const asset = assetById.get(id);
     if (asset) {
       warnings.push(
-        `'${asset.name}' 에셋은 현재 [투고용 50% 할인권] 상태입니다. 정식 연재 원고 발행 전 [정식 연재 추가 이용권] 전환이 필수입니다.`,
+        `'${asset.name}' 소재는 현재 [투고용 50% 할인권] 상태예요. 정식 연재 원고 발행 전 [정식 연재 추가 이용권] 전환이 필수예요.`,
       );
     }
   }

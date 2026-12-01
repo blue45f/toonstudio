@@ -15,11 +15,28 @@ import {
   STUDIO_DYNAMIC_BRUSH_DAB_CAP_RANGE,
   STUDIO_DYNAMIC_BRUSH_DEPOSIT_PIPELINE_CAUSAL_V4,
 } from "./brush/studio-brush-dynamics";
+import { clamp, clamp01, finiteNumber, normalizeSignedDegrees as normalizedDegrees } from "./brush/studio-brush-dynamics-normalize";
 import {
   STUDIO_DYNAMIC_BRUSH_CAUSAL_CONTINUATION_DAB_BUDGET,
   STUDIO_DYNAMIC_BRUSH_CAUSAL_CONTINUATION_SEGMENTS,
   STUDIO_DYNAMIC_BRUSH_CAUSAL_DAB_BUDGET,
 } from "./brush/studio-brush-render-budget";
+import {
+  planStudioBrushScatterExtraStamps,
+  resolveStudioBrushScatterStampCount,
+  studioBrushScatterAxisOffset,
+  studioBrushTipFlipFor,
+} from "./brush/studio-brush-dynamics-scatter-count";
+import { studioDabColorFields } from "./brush/studio-brush-stroke-color-dynamics";
+import { smoothStudioBrushSamplePressure } from "./brush/studio-brush-pressure-smoothing";
+import { studioBrushStrokeFalloffOpacity } from "./brush/studio-brush-stroke-falloff";
+import {
+  STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_COORDINATE_ABS as MAX_COORDINATE_ABS,
+  STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_POINTER_SPEED as MAX_POINTER_SPEED,
+  studioCausalDynamicBrushSampleIsValid as sampleIsValid,
+  studioCausalDynamicBrushSegmentFrameIsValid as segmentFrameIsValid,
+  type StudioCausalDynamicBrushSampleV2,
+} from "./brush/studio-causal-dynamic-brush-deposit-guards";
 
 import type {
   NormalizedStudioBrushDynamicsSettings,
@@ -49,24 +66,13 @@ export const DEFAULT_STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_DABS =
   STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_DABS;
 
 const POINT_EPSILON = 1e-6;
-const MAX_COORDINATE_ABS = 1_000_000_000;
-const MAX_POINTER_SPEED = 64;
 const ACTIVE_START_TAPER_REFERENCE_MIN_PX = 96;
 const ACTIVE_START_TAPER_WIDTH_FACTOR = 12;
 // V4 scales the historical 0.25px station floor with the final tip width too. The existing
 // 0.05..4096 diameter bounds keep every step positive without changing any dab/mark budget.
 const V4_MINIMUM_STATION_SPACING = 0.25 * 0.05 / 4_096;
 
-export interface StudioCausalDynamicBrushSampleV2 {
-  readonly x: number;
-  readonly y: number;
-  readonly pressure: number;
-  readonly tangentialPressure: number;
-  readonly speed: number;
-  readonly tiltX: number;
-  readonly tiltY: number;
-  readonly twist: number;
-}
+export type { StudioCausalDynamicBrushSampleV2 };
 
 interface StudioCausalDynamicBrushDepositStateFields {
   readonly previousSample: StudioCausalDynamicBrushSampleV2;
@@ -103,6 +109,8 @@ export type StudioCausalDynamicBrushDepositBeginResultV2 =
       ok: true;
       state: StudioCausalDynamicBrushDepositStateV2;
       dab: StudioDynamicBrushDab;
+      /** Present only with a scatter count: the tap position's remaining stamps (indices 1..). */
+      extraDabs?: readonly StudioDynamicBrushDab[];
     }>
   | Readonly<{
       ok: false;
@@ -129,6 +137,7 @@ export type StudioCausalDynamicBrushDepositBeginResultV3 =
       ok: true;
       state: StudioCausalDynamicBrushDepositStateV3;
       dab: StudioDynamicBrushDab;
+      extraDabs?: readonly StudioDynamicBrushDab[];
     }>
   | Readonly<{
       ok: false;
@@ -215,86 +224,6 @@ export type StudioCausalDynamicBrushDepositSegmentPlanResultV3 =
       ok: false;
       reason: StudioCausalDynamicBrushDepositFailureReasonV2;
     }>;
-
-function clamp(value: number, minimum: number, maximum: number): number {
-  return Math.min(maximum, Math.max(minimum, value));
-}
-
-function clamp01(value: number): number {
-  return clamp(value, 0, 1);
-}
-
-function finiteNumber(value: unknown, fallback: number): number {
-  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
-}
-
-function normalizedDegrees(value: number): number {
-  return ((value + 180) % 360 + 360) % 360 - 180;
-}
-
-function sampleIsValid(sample: StudioCausalDynamicBrushSampleV2): boolean {
-  return Number.isFinite(sample.x)
-    && Math.abs(sample.x) <= MAX_COORDINATE_ABS
-    && Number.isFinite(sample.y)
-    && Math.abs(sample.y) <= MAX_COORDINATE_ABS
-    && Number.isFinite(sample.pressure)
-    && sample.pressure >= 0
-    && sample.pressure <= 1
-    && Number.isFinite(sample.tangentialPressure)
-    && sample.tangentialPressure >= -1
-    && sample.tangentialPressure <= 1
-    && Number.isFinite(sample.speed)
-    && sample.speed >= 0
-    && sample.speed <= MAX_POINTER_SPEED
-    && Number.isFinite(sample.tiltX)
-    && sample.tiltX >= -90
-    && sample.tiltX <= 90
-    && Number.isFinite(sample.tiltY)
-    && sample.tiltY >= -90
-    && sample.tiltY <= 90
-    && Number.isFinite(sample.twist)
-    && sample.twist >= 0
-    && sample.twist <= 359;
-}
-
-function segmentFrameIsValid(
-  frame: StudioDynamicBrushSegmentStartFrame,
-): boolean {
-  return Number.isSafeInteger(frame?.index)
-    && frame.index >= 0
-    && Number.isFinite(frame.sourceX)
-    && Math.abs(frame.sourceX) <= MAX_COORDINATE_ABS
-    && Number.isFinite(frame.sourceY)
-    && Math.abs(frame.sourceY) <= MAX_COORDINATE_ABS
-    && Number.isFinite(frame.direction)
-    && Number.isFinite(frame.size)
-    && frame.size >= 0.05
-    && frame.size <= 4_096
-    && Number.isFinite(frame.roundness)
-    && frame.roundness >= 0.01
-    && frame.roundness <= 1
-    && (
-      frame.distanceFromStrokeStart === undefined
-      || (
-        Number.isFinite(frame.distanceFromStrokeStart)
-        && frame.distanceFromStrokeStart >= 0
-      )
-    )
-    && (
-      frame.contactLoadFromStrokeStart === undefined
-      || (
-        Number.isFinite(frame.contactLoadFromStrokeStart)
-        && frame.contactLoadFromStrokeStart >= 0
-      )
-    )
-    && (
-      frame.contactFactor === undefined
-      || (
-        Number.isFinite(frame.contactFactor)
-        && frame.contactFactor >= 0
-      )
-    );
-}
 
 function stateFieldsAreValid(
   state:
@@ -472,7 +401,9 @@ function dabAt(
     0.05,
     4_096,
   );
-  const opacity = clamp01(recipe.opacity * taper.opacity);
+  const opacity = clamp01(
+    recipe.opacity * taper.opacity * studioBrushStrokeFalloffOpacity(settings.strokeFalloff, cumulativeDistance),
+  );
   // Only V4 snapshots opt into spacing relative to the final tapered diameter. V2/V3 keep their
   // original station positions, dab indices and seeded material pixels on every replay surface.
   const spacingScale = settings.depositPipeline === STUDIO_DYNAMIC_BRUSH_DEPOSIT_PIPELINE_CAUSAL_V4
@@ -508,6 +439,7 @@ function dabAt(
     recipe.roundness,
   ];
   if (!numeric.every(Number.isFinite)) return null;
+  const [scatterX, scatterY] = studioBrushScatterAxisOffset(settings, recipe.scatterOffsetX, recipe.scatterOffsetY, direction);
   return {
     spacing,
     dab: Object.freeze({
@@ -523,8 +455,8 @@ function dabAt(
       ...(segmentStartFrame
         ? { segmentStartFrame: frozenSegmentFrame(segmentStartFrame) }
         : {}),
-      x: sample.x + recipe.scatterOffsetX,
-      y: sample.y + recipe.scatterOffsetY,
+      x: sample.x + scatterX,
+      y: sample.y + scatterY,
       size,
       opacity,
       flow: recipe.flow,
@@ -534,6 +466,8 @@ function dabAt(
       scatter: recipe.scatter,
       angle: recipe.angle,
       roundness: recipe.roundness,
+      ...studioBrushTipFlipFor(settings, index),
+      ...studioDabColorFields(settings, sample),
     }),
   };
 }
@@ -547,6 +481,65 @@ function failure(
   return Object.freeze({ ok: false, reason });
 }
 
+const NO_EXTRA_STAMPS: readonly StudioDynamicBrushDab[] = Object.freeze([]);
+
+/** Scatter-count stamps `[firstIndex, endIndex)` at the primary's position, each with its own seed. */
+function scatterExtraStamps(
+  settings: NormalizedStudioBrushDynamicsSettings,
+  primary: StudioDynamicBrushDab,
+  sample: StudioCausalDynamicBrushSampleV2,
+  applyStartTaper: boolean,
+  firstIndex: number,
+  endIndex: number,
+): readonly StudioDynamicBrushDab[] | null {
+  if (firstIndex >= endIndex) return NO_EXTRA_STAMPS;
+  const stamps = planStudioBrushScatterExtraStamps(primary, firstIndex, endIndex, (index, previous) => dabAt(
+    settings, sample, primary.direction ?? 0, index, primary.distanceFromStrokeStart ?? 0,
+    applyStartTaper, 0, segmentFrameFromDab(previous),
+  )?.dab ?? null);
+  return stamps && Object.freeze(stamps);
+}
+
+/**
+ * Pointer-down tap shared by V2/V3. A scatter count makes the tap one stamp group whose extras take
+ * indices 1.., so the first moved append re-emits the identical index range as the tapered start.
+ */
+function beginTapFields(
+  sample: StudioCausalDynamicBrushSampleV2,
+  settings: NormalizedStudioBrushDynamicsSettings,
+  maximumDabs: number,
+): Readonly<{
+  begun: Readonly<{ dab: StudioDynamicBrushDab; extraDabs?: readonly StudioDynamicBrushDab[] }>;
+  fields: StudioCausalDynamicBrushDepositStateFields;
+}> | null {
+  const initial = dabAt(settings, sample, 0, 0, 0, false);
+  const extraDabs = initial && scatterExtraStamps(
+    settings, initial.dab, sample, false, 1,
+    Math.min(maximumDabs, resolveStudioBrushScatterStampCount(settings, 0)),
+  );
+  if (!initial || !extraDabs) return null;
+  return {
+    begun: { dab: initial.dab, ...(extraDabs.length > 0 ? { extraDabs } : {}) },
+    fields: {
+      previousSample: sample,
+      lastDabFrame: segmentFrameFromDab(extraDabs.at(-1) ?? initial.dab),
+      totalDistance: 0,
+      distanceSinceLastDab: 0,
+      nextDabIndex: 1 + extraDabs.length,
+      lastSpacing: initial.spacing,
+      transitionedFromTap: false,
+      maximumDabs,
+    },
+  };
+}
+
+/** Every dab a successful begin deposited, in index order (one unless a scatter count is set). */
+export function studioCausalDynamicBrushBeginDabs(
+  begun: Readonly<{ dab: StudioDynamicBrushDab; extraDabs?: readonly StudioDynamicBrushDab[] }>,
+): readonly StudioDynamicBrushDab[] {
+  return begun.extraDabs ? [begun.dab, ...begun.extraDabs] : [begun.dab];
+}
+
 export function beginStudioCausalDynamicBrushDepositV2(
   sample: StudioCausalDynamicBrushSampleV2,
   settings: NormalizedStudioBrushDynamicsSettings,
@@ -558,22 +551,9 @@ export function beginStudioCausalDynamicBrushDepositV2(
     || maximumDabs < STUDIO_DYNAMIC_BRUSH_DAB_CAP_RANGE.min
     || maximumDabs > STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_DABS
   ) return failure("invalid-input");
-  const initial = dabAt(settings, sample, 0, 0, 0, false);
-  if (!initial) return failure("numeric-overflow");
-  return Object.freeze({
-    ok: true,
-    dab: initial.dab,
-    state: frozenStateV2({
-      previousSample: sample,
-      lastDabFrame: segmentFrameFromDab(initial.dab),
-      totalDistance: 0,
-      distanceSinceLastDab: 0,
-      nextDabIndex: 1,
-      lastSpacing: initial.spacing,
-      transitionedFromTap: false,
-      maximumDabs,
-    }),
-  });
+  const tap = beginTapFields(sample, settings, maximumDabs);
+  if (!tap) return failure("numeric-overflow");
+  return Object.freeze({ ok: true, ...tap.begun, state: frozenStateV2(tap.fields) });
 }
 
 export function beginStudioCausalDynamicBrushDepositV3(
@@ -588,22 +568,9 @@ export function beginStudioCausalDynamicBrushDepositV3(
     || maximumDabs < STUDIO_DYNAMIC_BRUSH_DAB_CAP_RANGE.min
     || maximumDabs > STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_TOTAL_DABS
   ) return failure("invalid-input");
-  const initial = dabAt(settings, sample, 0, 0, 0, false);
-  if (!initial) return failure("numeric-overflow");
-  return Object.freeze({
-    ok: true,
-    dab: initial.dab,
-    state: frozenStateV3({
-      previousSample: sample,
-      lastDabFrame: segmentFrameFromDab(initial.dab),
-      totalDistance: 0,
-      distanceSinceLastDab: 0,
-      nextDabIndex: 1,
-      lastSpacing: initial.spacing,
-      transitionedFromTap: false,
-      maximumDabs,
-    }),
-  });
+  const tap = beginTapFields(sample, settings, maximumDabs);
+  if (!tap) return failure("numeric-overflow");
+  return Object.freeze({ ok: true, ...tap.begun, state: frozenStateV3(tap.fields) });
 }
 
 type StudioCausalDynamicBrushDepositAppendCoreResult =
@@ -636,8 +603,10 @@ function appendStudioCausalDynamicBrushDepositsCore(
   let dabCapped = false;
   const dabs: StudioDynamicBrushDab[] = [];
 
-  for (const next of samples) {
-    if (!sampleIsValid(next)) return failure("invalid-input");
+  for (const raw of samples) {
+    if (!sampleIsValid(raw)) return failure("invalid-input");
+    // 필압 평활: 앞 샘플이 이미 거른 필압을 들고 있어 실시간 덧붙이기와 저장 뒤 재생이 같다.
+    const next = smoothStudioBrushSamplePressure(previousSample, raw, settings.pressureSmoothing);
     const start = previousSample;
     const dx = next.x - start.x;
     const dy = next.y - start.y;
@@ -650,18 +619,13 @@ function appendStudioCausalDynamicBrushDepositsCore(
 
     const direction = normalizedDegrees(Math.atan2(dy, dx) * 180 / Math.PI);
     if (!transitionedFromTap) {
-      const taperedStart = dabAt(
-        settings,
-        start,
-        direction,
-        0,
-        0,
-        true,
-        0,
-      );
-      if (!taperedStart) return failure("numeric-overflow");
-      dabs.push(taperedStart.dab);
-      lastDabFrame = segmentFrameFromDab(taperedStart.dab);
+      const taperedStart = dabAt(settings, start, direction, 0, 0, true, 0);
+      // The tap group (scatter-count extras included) is replaced over the same [0, nextDabIndex).
+      const startExtras = taperedStart
+        && scatterExtraStamps(settings, taperedStart.dab, start, true, 1, nextDabIndex);
+      if (!taperedStart || !startExtras) return failure("numeric-overflow");
+      dabs.push(taperedStart.dab, ...startExtras);
+      lastDabFrame = segmentFrameFromDab(startExtras.at(-1) ?? taperedStart.dab);
       lastSpacing = taperedStart.spacing;
       transitionedFromTap = true;
       replaceInitialTap = true;
@@ -686,19 +650,19 @@ function appendStudioCausalDynamicBrushDepositsCore(
       const sampled = sampleBetween(start, next, amount);
       const cumulativeDistance = totalDistance + segmentOffset;
       const planned = dabAt(
-        settings,
-        sampled,
-        direction,
-        nextDabIndex,
-        cumulativeDistance,
-        true,
-        lastSpacing,
-        lastDabFrame,
+        settings, sampled, direction, nextDabIndex, cumulativeDistance, true, lastSpacing, lastDabFrame,
       );
-      if (!planned) return failure("numeric-overflow");
-      dabs.push(planned.dab);
-      lastDabFrame = segmentFrameFromDab(planned.dab);
-      nextDabIndex += 1;
+      // Scatter count: this position's remaining stamps consume the following indices, so the
+      // prefix ceiling and every receipt keep counting real dabs.
+      const stampEnd = nextDabIndex + resolveStudioBrushScatterStampCount(settings, nextDabIndex);
+      const extras = planned && scatterExtraStamps(
+        settings, planned.dab, sampled, true, nextDabIndex + 1, Math.min(state.maximumDabs, stampEnd),
+      );
+      if (!planned || !extras) return failure("numeric-overflow");
+      dabs.push(planned.dab, ...extras);
+      lastDabFrame = segmentFrameFromDab(extras.at(-1) ?? planned.dab);
+      nextDabIndex += 1 + extras.length;
+      if (stampEnd > state.maximumDabs) dabCapped = true;
       lastSpacing = planned.spacing;
       distanceSinceLastDab = 0;
       remainingToNext = lastSpacing;
@@ -832,7 +796,7 @@ export function planStudioCausalDynamicBrushDepositsV2(
   if (!appended.ok) return appended;
   const dabs = appended.replaceInitialTap
     ? appended.dabs
-    : [begun.dab, ...appended.dabs];
+    : [...studioCausalDynamicBrushBeginDabs(begun), ...appended.dabs];
   return Object.freeze({
     ok: true,
     dabs: Object.freeze(dabs),
@@ -876,7 +840,7 @@ export function planStudioCausalDynamicBrushDepositsV3(
   if (!appended.ok) return appended;
   const dabs = appended.replaceInitialTap
     ? appended.dabs
-    : [begun.dab, ...appended.dabs];
+    : [...studioCausalDynamicBrushBeginDabs(begun), ...appended.dabs];
   return Object.freeze({
     ok: true,
     dabs: Object.freeze(dabs),

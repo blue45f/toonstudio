@@ -105,7 +105,7 @@ export function buildStudioLayerMenuItems({
       id: "adjustment", commandId: "layer.adjustment", searchActivation: "execute", label: "보정 레이어 만들기",
       icon: SlidersHorizontal, disabled: !ui.createAdjustmentLayer || state.masterEditMode || state.collaborationDocumentLocked || state.saving,
       unavailableReason: !ui.createAdjustmentLayer || state.masterEditMode || state.collaborationDocumentLocked || state.saving
-        ? "현재 편집 상태에서는 보정 레이어를 추가할 수 없습니다."
+        ? "현재 편집 상태에서는 보정 레이어를 추가할 수 없어요."
         : undefined,
       onSelect: () => { ui.createAdjustmentLayer?.(); },
     },
@@ -211,7 +211,7 @@ export function buildStudioLayerMenuItems({
         id: "menu:layer-border-effect",
         title: "레이어 경계 효과",
         description:
-          "선택한 이미지 레이어의 실루엣을 따라 비파괴 테두리(CSP 경계 효과)를 켜고 굵기·색을 조절합니다.",
+          "선택한 이미지 레이어의 실루엣을 따라 원본을 건드리지 않는 테두리(CSP 경계 효과)를 켜고 굵기와 색을 조절해요.",
         tip: "레이어 탭 아래쪽 '경계 효과' 패널에서 바깥/안쪽/중앙을 고를 수 있어요.",
       },
       onSelect: () => {

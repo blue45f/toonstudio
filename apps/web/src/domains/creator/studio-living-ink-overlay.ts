@@ -66,7 +66,7 @@ function canvasPngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => {
       if (blob?.type === "image/png") resolve(blob);
-      else reject(new Error("Living Ink canonical PNG를 인코딩하지 못했습니다."));
+      else reject(new Error("Living Ink canonical PNG를 인코딩하지 못했어요."));
     }, "image/png");
   });
 }
@@ -278,7 +278,7 @@ export class StudioLivingInkOverlayRenderer {
   ): Promise<StudioLivingInkCanonicalPresentation> {
     if (!this.available || !validProjection(projection)) {
       frame.image.close();
-      throw new Error("Living Ink 라이브 표면을 사용할 수 없습니다.");
+      throw new Error("Living Ink 라이브 표면을 사용할 수 없어요.");
     }
     if (this.#raf) {
       globalThis.cancelAnimationFrame(this.#raf);
@@ -296,7 +296,7 @@ export class StudioLivingInkOverlayRenderer {
     const outputContext = output.getContext("2d", { alpha: true });
     if (!outputContext) {
       frame.image.close();
-      throw new Error("Living Ink canonical 표면을 만들 수 없습니다.");
+      throw new Error("Living Ink canonical 표면을 만들 수 없어요.");
     }
     outputContext.drawImage(frame.image, 0, 0);
     const alphaCoverage = measureStudioLivingInkAlphaCoverage(
@@ -305,7 +305,7 @@ export class StudioLivingInkOverlayRenderer {
       output.height,
     );
     const presentation = this.#draw({ frame, routeKey, projection, onPresented });
-    if (!presentation) throw new Error("Living Ink 최종 프레임을 표시하지 못했습니다.");
+    if (!presentation) throw new Error("Living Ink 최종 프레임을 표시하지 못했어요.");
 
     const blob = await canvasPngBlob(output);
     const bytes = new Uint8Array(await blob.arrayBuffer());

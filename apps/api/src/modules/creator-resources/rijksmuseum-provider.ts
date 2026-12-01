@@ -135,6 +135,6 @@ export async function rijksmuseumSearch(
     hasMore: page < 9 && Math.min(total, 100) > page * SIZE,
     total,
     fetchedAt: source.fetchedAt,
-    message: `Rijksmuseum Search와 Linked Data Resolver에서 제목·제작자·설명·권리 표시를 확인한 자료입니다. 첫 100건 안에서 탐색하며 작품별 권리와 원문을 최종 기준으로 사용합니다.${failed ? " 일부 상세 자료는 확인하지 못했습니다." : ""}`,
+    message: `Rijksmuseum Search와 Linked Data Resolver에서 제목·제작자·설명·권리 표시를 확인한 자료예요. 첫 100건 안에서 탐색하며 작품별 권리와 원문을 최종 기준으로 사용해요.${failed ? " 일부 상세 자료는 확인하지 못했어요." : ""}`,
   };
 }

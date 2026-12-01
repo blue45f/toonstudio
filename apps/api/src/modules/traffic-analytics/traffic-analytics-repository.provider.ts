@@ -9,7 +9,7 @@ export function createTrafficAnalyticsRepository(
   const store = environment.TRAFFIC_ANALYTICS_STORE?.trim() || "postgres";
   if (store === "postgres") return new PostgresTrafficAnalyticsRepository();
   if (store === "d1") return new D1TrafficAnalyticsRepository(new TrafficD1HttpExecutor(resolveTrafficD1Config(environment)));
-  throw new Error("트래픽 분석 저장소 선택이 올바르지 않습니다.");
+  throw new Error("트래픽 분석 저장소 선택이 올바르지 않아요.");
 }
 
 export const trafficAnalyticsRepositoryProvider = {

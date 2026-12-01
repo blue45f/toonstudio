@@ -14,32 +14,32 @@ export async function readBoundedStudioAssetResponse(
     !Number.isSafeInteger(maximumBytes) || maximumBytes < 1 ||
     expectedBytes > maximumBytes
   ) {
-    throw new Error("작품 에셋 크기 한도가 올바르지 않습니다.");
+    throw new Error("작품 소재 크기 한도가 올바르지 않아요.");
   }
 
   const rawLength = response.headers.get("content-length");
   let contentLength: number | null = null;
   if (rawLength !== null) {
     if (!/^(0|[1-9]\d*)$/u.test(rawLength.trim())) {
-      throw new Error("작품 에셋 Content-Length가 올바르지 않습니다.");
+      throw new Error("작품 소재의 Content-Length가 올바르지 않아요.");
     }
     contentLength = Number(rawLength);
     if (!Number.isSafeInteger(contentLength)) {
-      throw new Error("작품 에셋 Content-Length가 너무 큽니다.");
+      throw new Error("작품 소재의 Content-Length가 너무 커요.");
     }
   }
   if (contentLength !== null && contentLength !== expectedBytes) {
-    throw new Error("작품 에셋 Content-Length가 manifest와 다릅니다.");
+    throw new Error("작품 소재의 Content-Length가 manifest와 달라요.");
   }
 
   const stream = response.body;
   if (!stream) {
     if (contentLength !== expectedBytes) {
-      throw new Error("이 환경에서는 길이가 확인된 에셋만 받을 수 있습니다.");
+      throw new Error("이 환경에서는 길이가 확인된 소재만 받을 수 있어요.");
     }
     const fallback = new Uint8Array(await response.arrayBuffer());
     if (fallback.byteLength !== expectedBytes || fallback.byteLength > maximumBytes) {
-      throw new Error("작품 에셋 크기가 manifest와 다릅니다.");
+      throw new Error("작품 소재 크기가 manifest와 달라요.");
     }
     return fallback;
   }
@@ -57,7 +57,7 @@ export async function readBoundedStudioAssetResponse(
         }
         throw signal.reason instanceof Error
           ? signal.reason
-          : new DOMException("작품 에셋 다운로드가 취소되었습니다.", "AbortError");
+          : new DOMException("작품 소재 다운로드가 취소됐어요.", "AbortError");
       }
       const chunk = await reader.read();
       if (chunk.done) break;
@@ -67,7 +67,7 @@ export async function readBoundedStudioAssetResponse(
         } catch {
           // Preserve the bounded-read error.
         }
-        throw new Error("작품 에셋 스트림 형식이 올바르지 않습니다.");
+        throw new Error("작품 소재 스트림 형식이 올바르지 않아요.");
       }
       if (
         chunk.value.byteLength > expectedBytes - offset ||
@@ -78,7 +78,7 @@ export async function readBoundedStudioAssetResponse(
         } catch {
           // Preserve the bounded-read error.
         }
-        throw new Error("작품 에셋 응답이 허용 크기를 넘었습니다.");
+        throw new Error("작품 소재 응답이 허용 크기를 넘었어요.");
       }
       bytes.set(chunk.value, offset);
       offset += chunk.value.byteLength;
@@ -87,7 +87,7 @@ export async function readBoundedStudioAssetResponse(
     reader.releaseLock();
   }
   if (offset !== expectedBytes) {
-    throw new Error("작품 에셋 크기가 manifest와 다릅니다.");
+    throw new Error("작품 소재 크기가 manifest와 달라요.");
   }
   return bytes;
 }

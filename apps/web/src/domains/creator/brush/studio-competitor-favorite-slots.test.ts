@@ -240,7 +240,7 @@ describe("studio competitor flagship favorite slots", () => {
     expect(onApply).toHaveBeenCalledTimes(1);
     expect(execResult.appliedBrush).toBeNull();
     expect(execResult.reason).toContain("gpu pipeline unavailable");
-    expect(execResult.reason).toContain("현재 브러시는 그대로 유지됩니다");
+    expect(execResult.reason).toContain("현재 브러시는 그대로 유지돼요");
   });
 
   it("blocks private-grant and incompatible provider presets under fallbackPolicy: none without calling onApply", () => {

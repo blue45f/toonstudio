@@ -104,11 +104,11 @@ async function verifySourceSha256(file: string, expected: string): Promise<void>
     return;
   }
   const response = await fetch(file, { cache: "force-cache" });
-  if (!response.ok) throw new Error(`파츠 원본을 읽지 못했습니다. (${response.status})`);
+  if (!response.ok) throw new Error(`파츠 원본을 읽지 못했어요. (${response.status})`);
   const digest = await crypto.subtle.digest("SHA-256", await response.arrayBuffer());
   const actual = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
   if (actual !== normalizeSha256(expected)) {
-    throw new Error("파츠 원본 SHA-256이 매니페스트와 다릅니다. 적용을 중단했습니다.");
+    throw new Error("파츠 원본 SHA-256이 매니페스트와 달라요. 적용을 중단했어요.");
   }
 }
 
@@ -328,7 +328,7 @@ function mappedTargetBones(source: THREE.SkinnedMesh, sourceVrm: VRM | null, tar
   return source.skeleton.bones.map((sourceBone) => {
     const normalized = sourceHumanoid?.get(sourceBone);
     const target = normalized ? targetHumanBone(targetVrm, normalized) : targetByName.get(sourceBone.name) ?? null;
-    if (!target) throw new Error(`파츠 스킨 본 ${sourceBone.name || "(unnamed)"}을 현재 VRM 리그에 매핑할 수 없습니다.`);
+    if (!target) throw new Error(`파츠 스킨 본 ${sourceBone.name || "(unnamed)"}을 현재 VRM 리그에 매핑할 수 없어요.`);
     return target;
   });
 }
@@ -346,7 +346,7 @@ function bakeRestGeometryToTarget(
   const skinIndex = geometry.getAttribute("skinIndex");
   const skinWeight = geometry.getAttribute("skinWeight");
   if (!position || !skinIndex || !skinWeight || skinIndex.itemSize < 4 || skinWeight.itemSize < 4) {
-    throw new Error(`스킨 파츠 ${source.name || "(unnamed)"}에 position/skinIndex/skinWeight가 없습니다.`);
+    throw new Error(`스킨 파츠 ${source.name || "(unnamed)"}에 position/skinIndex/skinWeight가 없어요.`);
   }
   const sourceBoneInverseWorld = source.skeleton.bones.map((bone) => bone.matrixWorld.clone().invert());
   const targetRootInverse = targetVrm.scene.matrixWorld.clone().invert();
@@ -489,16 +489,16 @@ function targetAnchor(
 ): THREE.Object3D {
   if (part.binding.targetSocket) {
     const socket = manifest.fitting.sockets.find((entry) => entry.id === part.binding.targetSocket);
-    if (!socket) throw new Error(`부착 소켓 ${part.binding.targetSocket}이 없습니다.`);
+    if (!socket) throw new Error(`부착 소켓 ${part.binding.targetSocket}이 없어요.`);
     const node = targetNodeByName(targetVrm, socket.node);
-    if (!node) throw new Error(`부착 소켓 노드 ${socket.node}을 찾지 못했습니다.`);
+    if (!node) throw new Error(`부착 소켓 노드 ${socket.node}을 찾지 못했어요.`);
     return node;
   }
   const boneName = (part.binding.targetBone
     ?? ((part.slot === "hair" || part.slot === "eyes" || part.slot === "irises" || part.slot === "ears") ? "head" : "hips")) as HumanBoneName;
-  if (!HUMAN_BONES.includes(boneName)) throw new Error(`지원하지 않는 humanoid bone ${boneName}입니다.`);
+  if (!HUMAN_BONES.includes(boneName)) throw new Error(`지원하지 않는 사람형 뼈대 이름이에요: ${boneName}`);
   const node = (targetVrm.humanoid as unknown as HumanoidLike).getRawBoneNode(boneName);
-  if (!node) throw new Error(`현재 VRM에 ${boneName} 본이 없습니다.`);
+  if (!node) throw new Error(`현재 VRM에 ${boneName} 본이 없어요.`);
   return node;
 }
 
@@ -618,21 +618,21 @@ export class CharacterCanonicalPartSession {
   }
 
   async apply(part: CharacterCanonicalPartDescriptor, projectedHeightPx = 2048): Promise<CharacterCanonicalInstalledPart> {
-    if (this.#disposed) throw new Error("캐릭터 파츠 세션이 종료되었습니다.");
+    if (this.#disposed) throw new Error("캐릭터 파츠 세션이 종료됐어요.");
     const generation = ++this.#generation;
     const plan = createCharacterCanonicalPartPlan({ manifest: this.#manifest, part, projectedHeightPx });
     if (plan.availability.status !== "supported") throw new Error(plan.availability.reason);
     const sourceLease = await acquireSource(part, plan);
     if (this.#disposed || generation !== this.#generation) {
       sourceLease.release();
-      throw new Error("다른 파츠 작업이 시작되어 이전 로드를 취소했습니다.");
+      throw new Error("다른 파츠 작업이 시작되어 이전 로드를 취소했어요.");
     }
     sourceLease.scene.updateMatrixWorld(true);
     this.#targetVrm.scene.updateMatrixWorld(true);
     const sourceMeshes = collectSourceMeshes(sourceLease.scene, part.source.selector);
     if (sourceMeshes.length === 0) {
       sourceLease.release();
-      throw new Error(`${part.label} 원본에서 지정한 메시를 찾지 못했습니다.`);
+      throw new Error(`${part.label} 원본에서 지정한 메시를 찾지 못했어요.`);
     }
 
     const roots: THREE.Object3D[] = [];
@@ -647,7 +647,7 @@ export class CharacterCanonicalPartSession {
           this.#targetVrm.scene.add(transplanted);
           roots.push(transplanted);
         }
-        if (roots.length === 0) throw new Error(`${part.label}은 스킨 메시를 포함하지 않아 재바인딩할 수 없습니다.`);
+        if (roots.length === 0) throw new Error(`${part.label}은 스킨 메시를 포함하지 않아 재바인딩할 수 없어요.`);
       } else {
         const target = targetAnchor(this.#targetVrm, this.#manifest, part);
         const sourceAnchor = sourceAnchorForRigid(sourceLease.vrm, part);
@@ -666,7 +666,7 @@ export class CharacterCanonicalPartSession {
           cloned.userData.characterSemanticLayer = semanticLayerForSlot(part.slot);
           roots.push(cloned);
         }
-        if (roots.length === 0) throw new Error(`${part.label}은 rigid 파츠 메시를 포함하지 않습니다.`);
+        if (roots.length === 0) throw new Error(`${part.label}은 rigid 파츠 메시를 포함하지 않아요.`);
       }
     } catch (error) {
       roots.forEach(disposeInstalledRoot);

@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "AI ಸ್ವತ್ತುಗಳನ್ನು ರಚಿಸುವುದು",
   "studio.assetMenu.aiCreatorIdle": "AI ಸ್ವತ್ತು ಸೃಷ್ಟಿ",
   "studio.assetMenu.aiCreatorSubtext": "ವಿವರಣೆಗಳೊಂದಿಗೆ ನಿಮ್ಮ ಸ್ವಂತ ವಸ್ತುಗಳನ್ನು ರಚಿಸಿ",
-  "studio.assetMenu.aiDisclosureLine1": "ಉತ್ಪಾದಕ AI (OpenAI) ನೊಂದಿಗೆ ಚಿತ್ರಗಳನ್ನು ರಚಿಸಿ.",
+  "studio.assetMenu.aiDisclosureLine1": "ಉತ್ಪಾದಕ AI ನೊಂದಿಗೆ ಚಿತ್ರಗಳನ್ನು ರಚಿಸಿ (ಸ್ವಂತ ಚಿತ್ರ ಕೀ ಇಲ್ಲದಿದ್ದರೆ Cloudflare ನ ಉಚಿತ ಚಿತ್ರ AI).",
   "studio.assetMenu.aiDisclosureLine2": "ಒಂದು ಬ್ಯಾಡ್ಜ್ ಅನ್ನು ಪ್ರದರ್ಶಿಸಲಾಗುತ್ತದೆ,",
   "studio.assetMenu.aiDisclosureLine3": "ನಾನು ಇತರ ಜನರ ಕೃತಿಗಳನ್ನು ಅಥವಾ ನಿಜವಾದ ಜನರನ್ನು ರಚಿಸುವುದಿಲ್ಲ.",
   "studio.assetMenu.promptPlaceholder": "ಉದಾಹರಣೆಗಳು: ಮಳೆಯ ಅಲ್ಲೆ ಹಿನ್ನೆಲೆ, ಮ್ಯಾಜಿಕ್ ರಂಗಪರಿಕರಗಳು, ಆಶ್ಚರ್ಯಕರ ಅಭಿವ್ಯಕ್ತಿಯೊಂದಿಗೆ ಪಾತ್ರ",

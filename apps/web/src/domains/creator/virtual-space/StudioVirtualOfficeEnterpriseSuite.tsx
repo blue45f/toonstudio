@@ -44,12 +44,12 @@ const SUITE_TABS: readonly {
 }[] = [
   { id: "spatial-floors-knock-audio", labelKo: "층 이동·회의실" },
   { id: "ai-agents-memory-mcp", labelKo: "작업 배정·회의 기록" },
-  { id: "dcc-presence-aikido-multishare", labelKo: "작업 상태·메모·화면 공유" },
+  { id: "dcc-presence-aikido-multishare", labelKo: "작업 상태, 메모, 화면 공유" },
   { id: "host-canvas-pulse-matrix", labelKo: "참가자 관리·자료 고정" },
   { id: "pairing-xr-floor-coaching", labelKo: "작업 페어링·방문자 안내" },
-  { id: "stage-sprint-holo-lounge", labelKo: "발표 준비·품평·집중 시간" },
+  { id: "stage-sprint-holo-lounge", labelKo: "발표 준비, 품평, 집중 시간" },
   { id: "warroom-async-stage", labelKo: "투표·컷 의견·상영" },
-  { id: "holistic-master-command", labelKo: "발표·일정·공간 설정" },
+  { id: "holistic-master-command", labelKo: "발표, 일정, 공간 설정" },
 ];
 
 export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualOfficeEnterpriseSuiteProps) {
@@ -59,9 +59,9 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
   const [statusNotice, setStatusNotice] = useState<string>("");
 
   const [selectedRoomId, setSelectedRoomId] = useState<string>("room-2f-color-booth");
-  const [knockMessageDraft, setKnockMessageDraft] = useState<string>("15화 피날레 배경 톤앤매너 조율차 입장 요청합니다.");
+  const [knockMessageDraft, setKnockMessageDraft] = useState<string>("15화 피날레 배경 톤앤매너 조율차 입장 요청해요.");
   const [shoulderTapReason, setShoulderTapReason] = useState<StudioShoulderTapReasonCategory>("conte-confirm");
-  const [shoulderTapMessage, setShoulderTapMessage] = useState<string>("14화 34컷 역광 레이어 확인 부탁드립니다!");
+  const [shoulderTapMessage, setShoulderTapMessage] = useState<string>("14화 34컷 역광 레이어 확인 부탁드려요!");
   const [tableAppTitleDraft, setTableAppTitleDraft] = useState<string>("14화 컷 45~52 배경 컬러 교정 시트");
   const [chatScope, setChatScope] = useState<StudioFloorChatScope>("floor");
   const [chatInputDraft, setChatInputDraft] = useState<string>("");
@@ -77,7 +77,7 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
   const [selfDccApp, setSelfDccApp] = useState<StudioCreatorDccAppId>("blender-3d");
   const [selfDocTitle, setSelfDocTitle] = useState<string>("EP14_Rooftop_Night_v4.blend");
   const [selfPrivacyMasked, setSelfPrivacyMasked] = useState<boolean>(false);
-  const [deskNoteSummaryDraft, setDeskNoteSummaryDraft] = useState<string>("14화 40컷 캐릭터 시선 방향 수정 가이드를 45초 음성 메모로 남깁니다.");
+  const [deskNoteSummaryDraft, setDeskNoteSummaryDraft] = useState<string>("14화 40컷 캐릭터 시선 방향 수정 가이드를 45초 음성 메모로 남겨요.");
   const [newShareTitleDraft, setNewShareTitleDraft] = useState<string>("Photoshop 14화 후보정 LUT 비교 뷰");
 
   const [newPinTitleDraft, setNewPinTitleDraft] = useState<string>("15화 지하철역 공간 레퍼런스 무드보드");
@@ -123,7 +123,7 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
     const res = moveParticipantToFloor(buildingState, "creator-self", floorId, roomId);
     setBuildingState(res.state);
     if (res.ok) setStatusNotice(`엘리베이터 이동 완료: ${floorId.toUpperCase()} (${res.state.participantRoomMap["creator-self"]})`);
-    else if (res.reason === "room-locked") setStatusNotice("잠긴 방음 회의실입니다. Knock-to-Enter(노크 요청)로 입장을 요청해 주세요.");
+    else if (res.reason === "room-locked") setStatusNotice("잠긴 방음 회의실이에요. Knock-to-Enter(노크 요청)로 입장을 요청해 주세요.");
     else setStatusNotice(`이동 제한: ${res.reason}`);
   };
 
@@ -141,7 +141,7 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
         nowMs: Date.now(),
       }),
     );
-    setStatusNotice("3F 스포일러 보안 콘티 회의실에 노크(Knock-to-Enter) 요청을 전송했습니다.");
+    setStatusNotice("3F 스포일러 보안 콘티 회의실에 노크(Knock-to-Enter) 요청을 전송했어요.");
   };
 
   const handleKnockInputKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -167,7 +167,7 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
       }),
     );
     setChatInputDraft("");
-    setStatusNotice(`${chatScope} 범위로 채팅 메시지를 발송했습니다.`);
+    setStatusNotice(`${chatScope} 범위로 채팅 메시지를 발송했어요.`);
   };
 
   const handleFloorChatKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -181,7 +181,7 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
     const trimmed = agentTaskDraft.trim();
     if (!trimmed) return;
     setEnterpriseState((prev) => dispatchTaskToAiAgentDesk(prev, selectedAgentId, trimmed, "EP.14", Date.now()));
-    setStatusNotice(`AI 에이전트(${selectedAgentId}) 데스크에 신규 자동 검수 태스크를 배정했습니다.`);
+    setStatusNotice(`AI 에이전트(${selectedAgentId}) 데스크에 신규 자동 검수 태스크를 배정했어요.`);
   };
 
   const handleAgentTaskKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -204,7 +204,7 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
     });
     setEnterpriseState(res.state);
     if (res.ok) setStatusNotice(`다중 화면 공유 슬롯 추가 완료 (현재 ${res.state.screenShareSlots.length}/${MAX_SIMULTANEOUS_SCREEN_SHARE_SLOTS} 화면)`);
-    else setStatusNotice(`동시 화면 공유는 최대 ${MAX_SIMULTANEOUS_SCREEN_SHARE_SLOTS}개까지 지원합니다.`);
+    else setStatusNotice(`동시 화면 공유는 최대 ${MAX_SIMULTANEOUS_SCREEN_SHARE_SLOTS}개까지 지원해요.`);
   };
 
   const handleHostModeration = (command: StudioHostModerationCommand) => {
@@ -223,7 +223,7 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
           <div>
             <h3 className="text-sm font-semibold">사무실 운영 연습</h3>
             <p className="text-xs text-fg-2">
-              예시 사무실에서 회의실 입장, 작업 배정, 자료 공유를 연습합니다. 이 패널을 닫으면 연습 기록이 초기화됩니다.
+              예시 사무실에서 회의실 입장, 작업 배정, 자료 공유를 연습해요. 이 패널을 닫으면 연습 기록이 초기화돼요.
             </p>
           </div>
           {statusNotice && <span role="status" aria-live="polite" className="rounded-md border border-accent bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent">
@@ -335,7 +335,7 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
                             type="button"
                             onClick={() => {
                               setBuildingState((prev) => resolveRoomKnock(prev, knock.id, "approved", "creator-edit-sora", Date.now()));
-                              setStatusNotice(`${knock.requesterName}님의 노크 입장을 승인했습니다.`);
+                              setStatusNotice(`${knock.requesterName}님의 노크 입장을 승인했어요.`);
                             }}
                             className="rounded border border-accent bg-accent-soft px-2 py-0.5 text-[11px] text-accent"
                           >
@@ -394,7 +394,7 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
                           nowMs: Date.now(),
                         }),
                       );
-                      setStatusNotice("준 작가에게 어깨 톡(Shoulder Tap)을 보냈습니다.");
+                      setStatusNotice("준 작가에게 어깨 톡(Shoulder Tap)을 보냈어요.");
                     }}
                     className="rounded border border-line bg-panel px-2.5 py-1 text-xs font-medium"
                   >
@@ -433,8 +433,8 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
                   <p className="text-fg-2">
                     현재 재실 <strong>{selectedRoomTableSnapshot.occupantCount}명</strong> ·{" "}
                     {selectedRoomTableSnapshot.isPersistedWhileEmpty
-                      ? "전원 퇴실 상태에서도 테이블 위 원고·검수표가 영구 보존 중입니다"
-                      : "참석자가 테이블 문서를 실시간 공유 중입니다"}
+                      ? "전원 퇴실 상태에서도 테이블 위 원고·검수표가 영구 보존 중이에요"
+                      : "참석자가 테이블 문서를 실시간 공유 중이에요"}
                   </p>
                   <div className="flex gap-1.5">
                     <input
@@ -461,7 +461,7 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
                             stateSummaryKo: "방 테이블에 영구 고정됨 (퇴실 후 자동 유지)",
                           }),
                         );
-                        setStatusNotice(`${selectedRoomTableSnapshot.roomNameKo} 테이블에 문서를 고정했습니다.`);
+                        setStatusNotice(`${selectedRoomTableSnapshot.roomNameKo} 테이블에 문서를 고정했어요.`);
                       }}
                       className="rounded border border-accent bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent"
                     >
@@ -610,7 +610,7 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
                     type="button"
                     onClick={() => {
                       setEnterpriseState((prev) => completeAiAgentDeskTask(prev, selectedAgentId, `${agentTaskDraft} — 결함 0건 자동 승인`, Date.now()));
-                      setStatusNotice("선택한 AI 에이전트 태스크가 완료 처리되었습니다.");
+                      setStatusNotice("선택한 AI 에이전트 태스크가 완료 처리됐어요.");
                     }}
                     className="rounded border border-line bg-panel px-2 py-1 text-xs"
                   >
@@ -623,7 +623,7 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
             <div className="space-y-3 rounded-lg border border-line bg-panel p-3">
               <h4 className="text-xs font-semibold">AI 회의 메모리(Cosmos AI Replay · SoWork Memory) & MCP/API 브리지</h4>
               <div className="space-y-2 rounded border border-line bg-card p-2.5 text-xs">
-                <label htmlFor="memory-search-input" className="block font-medium">회의록·결정사항·액션아이템 시맨틱 검색</label>
+                <label htmlFor="memory-search-input" className="block font-medium">회의록, 결정사항, 액션아이템 시맨틱 검색</label>
                 <input
                   id="memory-search-input"
                   type="search"
@@ -723,7 +723,7 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
                     type="button"
                     onClick={() => {
                       setEnterpriseState((prev) => updateCreatorDccTrueStatus(prev, "creator-self", selfDccApp, selfDocTitle, selfPrivacyMasked, Date.now()));
-                      setStatusNotice("내 실시간 DCC 작업 앱 상태(True Status)를 갱신했습니다.");
+                      setStatusNotice("내 실시간 DCC 작업 앱 상태(True Status)를 갱신했어요.");
                     }}
                     className="rounded border border-accent bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent"
                   >
@@ -769,7 +769,7 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
                           nowMs: Date.now(),
                         }),
                       );
-                      setStatusNotice("준 작가 책상에 비동기 보이스 노트를 남겼습니다.");
+                      setStatusNotice("준 작가 책상에 비동기 보이스 노트를 남겼어요.");
                     }}
                     className="rounded border border-line bg-panel px-2.5 py-1 text-xs font-medium"
                   >
@@ -909,7 +909,7 @@ export function StudioVirtualOfficeEnterpriseSuite({ className }: StudioVirtualO
                       setEnterpriseState((prev) =>
                         pinCanvasReferenceMedia(prev, { id: `pin-media-${Date.now()}`, titleKo: newPinTitleDraft, mediaType: "reference-sheet", x: 240, y: 160, scale: 1, lockedOnCanvas: true, pinnedByName: "수석 배경 아티스트" }),
                       );
-                      setStatusNotice("공간 캔버스에 신규 레퍼런스 미디어를 핀 고정했습니다.");
+                      setStatusNotice("공간 캔버스에 신규 레퍼런스 미디어를 핀 고정했어요.");
                     }}
                     className="rounded border border-line bg-panel px-2.5 py-1 text-xs font-medium"
                   >

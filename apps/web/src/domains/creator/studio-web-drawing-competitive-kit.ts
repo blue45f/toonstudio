@@ -1,3 +1,7 @@
+import { DEFAULT_STUDIO_WEB_SCATTER_STAMP_SPEC, MAX_STUDIO_SCATTER_COUNT, resolveStudioScatterCount, type StudioWebScatterStampSpec } from "./brush/studio-brush-scatter-count";
+
+export { DEFAULT_STUDIO_WEB_SCATTER_STAMP_SPEC, type StudioWebScatterStampSpec } from "./brush/studio-brush-scatter-count";
+
 /**
  * Clean-room competitive web-drawing kit.
  *
@@ -693,23 +697,8 @@ export function planStudioWebDashStitchSamples(
 // Scatter stamp fun brush (Ibis/Pixlr-class decorative stamps)
 // ---------------------------------------------------------------------------
 
-export interface StudioWebScatterStampSpec {
-  readonly stampsPerStation: number;
-  readonly radius: number;
-  readonly seed: number;
-  readonly baseSize: number;
-}
-
-/** How much of a scattered stamp's opacity the throw distance costs it, at the disc edge. */
+/** 스탬프가 가장 멀리 퍼졌을 때의 농도 감소율. */
 const SCATTER_DISTANCE_FALLOFF = 0.28;
-
-export const DEFAULT_STUDIO_WEB_SCATTER_STAMP_SPEC: StudioWebScatterStampSpec =
-  Object.freeze({
-    stampsPerStation: 5,
-    radius: 18,
-    seed: 0x57_a7_0001,
-    baseSize: 12,
-  });
 
 export function planStudioWebScatterStampSamples(
   points: readonly StudioWebPoint[],
@@ -718,7 +707,7 @@ export function planStudioWebScatterStampSamples(
   const stampsPerStation = clampInt(
     spec.stampsPerStation ?? DEFAULT_STUDIO_WEB_SCATTER_STAMP_SPEC.stampsPerStation,
     1,
-    12,
+    MAX_STUDIO_SCATTER_COUNT,
     DEFAULT_STUDIO_WEB_SCATTER_STAMP_SPEC.stampsPerStation,
   );
   const radius = clamp(
@@ -740,13 +729,15 @@ export function planStudioWebScatterStampSamples(
   const path = sanitizePoints(points);
   if (path.length === 0) return Object.freeze([]);
 
+  const jitter = clamp(finite(spec.countJitter, 0), 0, 1);
   const stride = Math.max(1, Math.floor(path.length / 48));
   const samples: StudioWebCompetitiveSample[] = [];
   let index = 0;
   for (let i = 0; i < path.length; i += stride) {
     const p = path[i]!;
     const pressure = clamp(finite(p.pressure, 0.55), 0.05, 1);
-    for (let k = 0; k < stampsPerStation; k++) {
+    const count = resolveStudioScatterCount(stampsPerStation, jitter, hash01(i, 0, 7, seed), MAX_STUDIO_SCATTER_COUNT);
+    for (let k = 0; k < count; k++) {
       const ang = hash01(i, k, 1, seed) * Math.PI * 2;
       const rad = radius * Math.sqrt(hash01(i, k, 2, seed)) * (0.4 + pressure * 0.7);
       samples.push(Object.freeze({
@@ -911,6 +902,7 @@ export function planStudioWebCompetitiveSamplesForBrush(
   brushId: unknown,
   points: readonly StudioWebPoint[],
   options: {
+    readonly scatterCount?: { readonly count: number; readonly jitter: number };
     readonly seed?: number;
     readonly baseSize?: number;
     readonly centerX?: number;
@@ -934,7 +926,7 @@ export function planStudioWebCompetitiveSamplesForBrush(
     case "web-dash-stitch":
       return planStudioWebDashStitchSamples(points, { baseSize });
     case "web-scatter-stamp":
-      return planStudioWebScatterStampSamples(points, { seed, baseSize });
+      return planStudioWebScatterStampSamples(points, { seed, baseSize, stampsPerStation: options.scatterCount?.count, countJitter: options.scatterCount?.jitter });
     case "web-rainbow-flow":
       return planStudioWebRainbowFlowSamples(points, { seed, baseSize });
     case "web-lazy-ink":

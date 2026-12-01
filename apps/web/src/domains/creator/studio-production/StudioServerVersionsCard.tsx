@@ -37,7 +37,7 @@ export function StudioServerVersionsCard({ scopeKey }: { readonly scopeKey: stri
     } catch (cause) {
       setState(null);
       setStatus("error");
-      setError(cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.production.serverVersions.loadFailed", "서버 원고 버전을 불러오지 못했습니다."));
+      setError(cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.production.serverVersions.loadFailed", "서버 원고 버전을 불러오지 못했어요."));
     }
   }, [scopeKey, workId]);
 
@@ -48,7 +48,7 @@ export function StudioServerVersionsCard({ scopeKey }: { readonly scopeKey: stri
   const restore = async (revision: number) => {
     if (!state || status === "restoring" || revision === state.currentRevision) return;
     const accepted = globalThis.confirm(
-      `서버 원고를 revision ${revision} 상태로 복원할까요? 현재 서버 원고는 새 revision으로 보존됩니다.`,
+      `서버 원고를 revision ${revision} 상태로 복원할까요? 현재 서버 원고는 새 revision으로 보존돼요.`,
     );
     if (!accepted) return;
     setStatus("restoring");
@@ -59,11 +59,11 @@ export function StudioServerVersionsCard({ scopeKey }: { readonly scopeKey: stri
       setState(refreshed);
       setStatus(refreshed ? "ready" : "idle");
       if (refreshed?.currentRevision !== nextRevision) {
-        setError("복원은 완료됐지만 최신 revision 확인이 지연되고 있습니다. 새로고침해 주세요.");
+        setError("복원은 완료됐지만 최신 revision 확인이 지연되고 있어요. 새로고침해 주세요.");
       }
     } catch (cause) {
       setStatus("error");
-      setError(cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.production.serverVersions.restoreFailed", "서버 원고 버전을 복원하지 못했습니다."));
+      setError(cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.production.serverVersions.restoreFailed", "서버 원고 버전을 복원하지 못했어요."));
     }
   };
 
@@ -76,9 +76,9 @@ export function StudioServerVersionsCard({ scopeKey }: { readonly scopeKey: stri
             <h2 className="text-sm font-bold text-fg">서버 원고 버전</h2>
           </div>
           <p className="mt-1 text-xs leading-relaxed text-fg-2">
-            실제 원고 snapshot의 owner-only 서버 revision입니다. 위 로컬 작업·검수 체크포인트와 별개입니다.
+            실제 원고 스냅샷을 소유자만 열 수 있게 서버에 보관한 revision이에요. 위의 로컬 작업·검수 체크포인트와는 별개예요.
             작품당 최근 {STUDIO_SERVER_REVISION_RETENTION}개까지 기간 제한 없이 보관하며, 보관 중인 revision은
-            언제든 복원할 수 있습니다.
+            언제든 복원할 수 있어요.
           </p>
         </div>
         {workId ? (
@@ -96,18 +96,18 @@ export function StudioServerVersionsCard({ scopeKey }: { readonly scopeKey: stri
 
       {!workId ? (
         <div className="rounded-xl border border-dashed border-line p-5 text-sm text-fg-2">
-          서버 버전은 저장된 작품의 <code>work:</code> 범위에서만 제공됩니다. 초안과 리믹스 화면은 로컬 체크포인트만 사용합니다.
+          서버 버전은 저장된 작품의 <code>work:</code> 범위에서만 제공돼요. 초안과 리믹스 화면은 로컬 체크포인트만 사용해요.
         </div>
       ) : null}
 
       {workId && status === "loading" ? (
         <p className="rounded-xl border border-line bg-panel p-4 text-sm text-fg-2" role="status">
-          서버 revision을 확인하고 있습니다…
+          서버 revision을 확인하고 있어요…
         </p>
       ) : null}
 
       {error ? (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-fg" role="alert">
+        <div className="rounded-xl border border-bad/30 bg-bad/10 p-4 text-sm text-fg" role="alert">
           <p>{error}</p>
           <button type="button" className="mt-3 font-semibold text-accent" onClick={() => void refresh()}>
             다시 확인
@@ -123,12 +123,12 @@ export function StudioServerVersionsCard({ scopeKey }: { readonly scopeKey: stri
           </div>
           {studioServerRevisionRetentionReached(state.revisions) ? (
             <p className="rounded-xl border border-line bg-panel p-3 text-xs leading-relaxed text-fg-2">
-              보관 상한({STUDIO_SERVER_REVISION_RETENTION}개)에 도달했습니다. 새 저장이 생기면 가장 오래된
+              보관 상한({STUDIO_SERVER_REVISION_RETENTION}개)에 도달했어요. 새 저장이 생기면 가장 오래된
               revision부터 자동 정리되니, 오래 보관할 상태는 체크포인트나 스냅샷으로도 남겨 주세요.
             </p>
           ) : null}
           {state.revisions.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-line p-5 text-sm text-fg-2">{r3c04StatusText("studio.r3c04Status.production.serverVersions.empty", "저장된 서버 revision 이력이 없습니다.")}</div>
+            <div className="rounded-xl border border-dashed border-line p-5 text-sm text-fg-2">{r3c04StatusText("studio.r3c04Status.production.serverVersions.empty", "저장된 서버 revision 이력이 없어요.")}</div>
           ) : state.revisions.map((revision) => {
             const current = revision.revision === state.currentRevision;
             return (

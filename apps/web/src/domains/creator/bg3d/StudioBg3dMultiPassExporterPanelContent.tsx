@@ -186,7 +186,7 @@ export function StudioBg3dMultiPassExporterPanel({
         const source = await resolveMultiPassPsdPasses(config);
         if (psdFlowToken.current !== token) return;
         if (!source) {
-          setPsdNotice({ tone: "info", text: t("studio.bg3dPanelStatus.multiPassExporter.noPassSource", "패스 소스가 없어 PSD 미리보기를 열 수 없습니다.") });
+          setPsdNotice({ tone: "info", text: t("studio.bg3dPanelStatus.multiPassExporter.noPassSource", "패스 소스가 없어 PSD 미리보기를 열 수 없어요.") });
           setPsdPhase("idle");
           setPsdProgress(null);
           return;
@@ -208,7 +208,7 @@ export function StudioBg3dMultiPassExporterPanel({
         if (psdFlowToken.current !== token) return;
         setPsdNotice({
           tone: "bad",
-          text: t("studio.bg3dPanelStatus.multiPassExporter.prepareFailed", "분리 패스를 준비하지 못했습니다."),
+          text: t("studio.bg3dPanelStatus.multiPassExporter.prepareFailed", "분리 패스를 준비하지 못했어요."),
           detail: error instanceof Error ? error.message : undefined,
         });
         setPsdPhase("idle");
@@ -243,7 +243,7 @@ export function StudioBg3dMultiPassExporterPanel({
         });
         if (psdFlowToken.current !== token) return;
         if (!downloadBlob(result.blob, `${safeFileStem(psdTitle)}-multipass.psd`)) {
-          throw new Error(t("studio.bg3dPanelStatus.multiPassExporter.downloadUnavailable", "이 브라우저에서는 파일을 내려받을 수 없습니다."));
+          throw new Error(t("studio.bg3dPanelStatus.multiPassExporter.downloadUnavailable", "이 브라우저에서는 파일을 내려받을 수 없어요."));
         }
         setPsdProgress({ label: "완료", completed: 3, total: 3 });
         const skippedDetail = result.receipt.skipped.length > 0
@@ -259,7 +259,7 @@ export function StudioBg3dMultiPassExporterPanel({
         if (psdFlowToken.current !== token) return;
         setPsdNotice({
           tone: "bad",
-          text: t("studio.bg3dPanelStatus.multiPassExporter.psdSaveFailed", "PSD를 저장하지 못했습니다."),
+          text: t("studio.bg3dPanelStatus.multiPassExporter.psdSaveFailed", "PSD를 저장하지 못했어요."),
           detail: error instanceof Error ? error.message : undefined,
         });
         setPsdPhase("preview");
@@ -278,7 +278,7 @@ export function StudioBg3dMultiPassExporterPanel({
     if (!onStartMultiPassExport) {
       setPsdNotice({
         tone: "info",
-        text: t("studio.bg3dPanelStatus.multiPassExporter.noExportConnection", "내보내기 연결이 없습니다. 형식에서 PSD를 선택하면 이 패널에서 바로 저장할 수 있습니다."),
+        text: t("studio.bg3dPanelStatus.multiPassExporter.noExportConnection", "내보내기 연결이 없어요. 형식에서 PSD를 선택하면 이 패널에서 바로 저장할 수 있어요."),
       });
       return;
     }
@@ -303,9 +303,9 @@ export function StudioBg3dMultiPassExporterPanel({
       </div>
 
       <p className="rounded-lg border border-accent/30 bg-accent/5 px-2.5 py-2 text-[0.65rem] leading-relaxed text-fg-2">
-        원고 작업을 위한 3단계 빠른 동선입니다. ① 아래에서 패스를 고르고, ② 오른쪽
-        형식에서 PSD를 선택하면 레이어별 미리보기가 뜹니다. ③ 미리보기에서 원하는
-        레이어만 켠 뒤 “PSD 저장”을 누르면 원고용 분리본이 다운로드됩니다.
+        원고용 분리본은 세 단계면 만들 수 있어요. ① 아래에서 패스를 고르고, ② 오른쪽
+        형식에서 PSD를 고르면 레이어별 미리보기가 떠요. ③ 미리보기에서 원하는
+        레이어만 켜고 “PSD 저장”을 누르면 원고용 분리본을 내려받아요.
       </p>
 
       <section className="grid gap-2 rounded-lg border border-line bg-card p-2.5" aria-label="멀티패스 빠른 프리셋">
@@ -580,7 +580,7 @@ export function StudioBg3dMultiPassExporterPanel({
           <div className="grid gap-1.5">
             <p className="text-[0.62rem] font-semibold leading-relaxed">
               {copy(
-                "레이어 PSD 제한을 초과했습니다. 레이어 PSD는 캔버스 2,097,152px·최대 4레이어·합계 8,388,608px까지 지원합니다. 큰 타일 PSD는 지원하지 않습니다.",
+                "레이어 PSD 제한을 초과했어요. 레이어 PSD는 캔버스 2,097,152px·최대 4레이어·합계 8,388,608px까지 지원해요. 큰 타일 PSD는 지원하지 않아요.",
                 "Layered PSD limits exceeded. Layered PSD supports a 2,097,152-pixel canvas, up to 4 layers and 8,388,608 aggregate layer pixels. Large tiled PSD is unsupported.",
               )}
             </p>

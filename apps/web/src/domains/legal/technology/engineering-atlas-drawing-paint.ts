@@ -16,18 +16,18 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
     name: "Spectral mixing",
     title: t("파랑 + 노랑 = 초록: 물감처럼 섞이는 분광 혼색", "Blue + yellow = green: paint-like spectral mixing"),
     status: "live",
-    tagline: t("RGB 를 평균 내는 대신 반사율을 곱해 섞어서, 파랑과 노랑이 초록이 됩니다.", "Instead of averaging RGB, reflectances are multiplied so blue and yellow make green."),
+    tagline: t("RGB를 평균 내는 대신 반사율을 곱해 섞어서, 파랑과 노랑이 초록이 됩니다.", "Instead of averaging RGB, reflectances are multiplied so blue and yellow make green."),
     background: [
       t(
-        "화면의 RGB 는 빛을 더하는 방식이라 물감처럼 섞으면 탁해집니다. 파랑과 노랑을 RGB 로 평균 내면 초록이 아니라 칙칙한 올리브색이 됩니다. 실제 물감은 색마다 '어느 파장의 빛을 얼마나 반사하는가'가 정해져 있고, 두 물감이 겹치면 반사율이 대략 곱해져서 둘이 공통으로 반사하는 초록만 남습니다. ToonStudio 의 유화 붓은 이 원리를 흉내 냅니다.",
+        "화면의 RGB는 빛을 더하는 방식이라 물감처럼 섞으면 탁해집니다. 파랑과 노랑을 RGB로 평균 내면 초록이 아니라 칙칙한 올리브색이 됩니다. 실제 물감은 색마다 '어느 파장의 빛을 얼마나 반사하는가'가 정해져 있고, 두 물감이 겹치면 반사율이 대략 곱해져서 둘이 공통으로 반사하는 초록만 남습니다. ToonStudio의 유화 붓은 이 원리를 흉내 냅니다.",
         "Screen RGB adds light, so mixing it like paint turns muddy: averaging blue and yellow in RGB gives a dull olive, not green. A real pigment has a fixed reflectance per wavelength, and when two pigments overlap those reflectances roughly multiply, leaving only the green both reflect. ToonStudio's oil brush imitates that principle.",
       ),
       t(
-        "구현은 libmypaint 의 10밴드 가중 기하평균(WGM)을 그대로 포팅한 것입니다(ISC 라이선스). RGB 색을 빨강·초록·파랑의 기본 반사 스펙트럼 3개로 가중합해 10칸 스펙트럼으로 올리고, 두 스펙트럼을 칸마다 a의 w제곱 × b의 (1−w)제곱으로 섞은 뒤 3×10 행렬로 RGB 로 되돌립니다. paintMode 0 이면 선형 보간, 1 이면 순수 분광이고 유화 레시피는 0.88 입니다.",
+        "구현은 libmypaint의 10밴드 가중 기하평균(WGM)을 그대로 포팅한 것입니다(ISC 라이선스). RGB 색을 빨강, 초록, 파랑의 기본 반사 스펙트럼 3개로 가중합해 10칸 스펙트럼으로 올리고, 두 스펙트럼을 칸마다 a의 w제곱 × b의 (1−w)제곱으로 섞은 뒤 3×10 행렬로 RGB로 되돌립니다. paintMode 0이면 선형 보간, 1이면 순수 분광이고 유화 레시피는 0.88입니다.",
         "It is a direct port of libmypaint's 10-band weighted geometric mean (WGM), under the ISC license. An RGB color is lifted to a 10-band spectrum as a weighted sum of three base reflectance spectra, the two spectra are mixed band by band as a^w times b^(1-w), and a 3x10 matrix converts back to RGB. paintMode 0 is plain linear blending, 1 is pure spectral, and the oil recipe uses 0.88.",
       ),
       t(
-        "규칙 변경이 옛 작품을 바꾸지 않도록 옵트인 핀(spectral-wgm-v1)이 있는 브러시 레인만 이 혼색을 쓰고, 핀 없는 레인은 옛 선형 보간을 바이트 단위로 유지합니다. 유화 리본과 젖은 위 젖은 유화는 기본이 spectral-wgm 이고, 오일파스텔 'wgm-mix' 레인이 핀을 가집니다.",
+        "규칙 변경이 옛 작품을 바꾸지 않도록 옵트인 핀(spectral-wgm-v1)이 있는 브러시 레인만 이 혼색을 쓰고, 핀 없는 레인은 옛 선형 보간을 바이트 단위로 유지합니다. 유화 리본과 젖은 위 젖은 유화는 기본이 spectral-wgm이고, 오일파스텔 'wgm-mix' 레인이 핀을 가집니다.",
         "So that rule changes do not alter old artwork, only brush lanes with the opt-in pin (spectral-wgm-v1) use this mixing, and unpinned lanes keep the old linear blend byte for byte. The oil ribbon and wet-into-wet oil default to spectral-wgm, and the oil-pastel 'wgm-mix' lane carries the pin.",
       ),
       t(
@@ -46,7 +46,7 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
       title: t("같은 두 색, 두 가지 섞는 법", "The same two colors, two ways to mix"),
       caption: t("RGB 평균은 탁한 올리브가 되고, 스펙트럼을 곱해 섞으면 초록이 됩니다.", "An RGB average gives muddy olive; multiplying spectra gives green."),
       alt: t(
-        "파랑과 노랑을 입력으로, 위쪽 경로는 RGB 를 단순 평균해 탁한 올리브가 됩니다. 아래쪽 경로는 색을 10칸 스펙트럼으로 올리고 칸마다 가중 기하평균으로 섞은 뒤 행렬로 RGB 로 되돌려 초록이 됩니다.",
+        "파랑과 노랑을 입력으로, 위쪽 경로는 RGB를 단순 평균해 탁한 올리브가 됩니다. 아래쪽 경로는 색을 10칸 스펙트럼으로 올리고 칸마다 가중 기하평균으로 섞은 뒤 행렬로 RGB로 되돌려 초록이 됩니다.",
         "With blue and yellow as input, the upper path simply averages RGB and ends in a muddy olive. The lower path lifts each color to a 10-band spectrum, mixes it band by band with a weighted geometric mean and converts back to RGB with a matrix, ending in green.",
       ),
       nodes: [
@@ -55,7 +55,7 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
         { id: "mud", label: t("탁한 올리브", "Muddy olive"), sub: t("(126, 122, 67)", "(126, 122, 67)"), tone: "warn", shape: "pill", at: [4, 0] },
         { id: "lift", label: t("스펙트럼으로", "To a spectrum"), sub: t("RGB → 반사율 10칸", "RGB -> 10 bands"), tone: "local", at: [1, 1] },
         { id: "mix", label: t("가중 기하평균", "Weighted geometric mean"), sub: t("칸마다 a^w · b^(1−w)", "Per band: a^w * b^(1-w)"), tone: "local", at: [2, 1] },
-        { id: "back", label: t("RGB 로 복원", "Back to RGB"), sub: t("3×10 행렬", "3x10 matrix"), tone: "local", at: [3, 1] },
+        { id: "back", label: t("RGB로 복원", "Back to RGB"), sub: t("3×10 행렬", "3x10 matrix"), tone: "local", at: [3, 1] },
         { id: "green", label: t("초록", "Green"), sub: t("(45, 124, 19)", "(45, 124, 19)"), tone: "good", shape: "pill", at: [4, 1] },
       ],
       edges: [
@@ -97,7 +97,7 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
       {
         feature: t("브러시 스튜디오 · 안료 비교 패널(제작 도구)", "Brush studio · pigment comparison panel (authoring tool)"),
         role: t(
-          "분광 WGM·Spectral.js·open-km·ColorMix Lab과 자체 잠재 안료의 혼색을 나란히 비교합니다. 이전 Mixbox 안료 노드는 자체 엔진에 연결하고 변경 사실을 표시합니다.",
+          "분광 WGM, Spectral.js, open-km, ColorMix Lab과 자체 잠재 안료의 혼색을 나란히 비교합니다. 이전 Mixbox 안료 노드는 자체 엔진에 연결하고 변경 사실을 표시합니다.",
           "Compares spectral WGM, Spectral.js, open-km, ColorMix Lab and project-authored latent pigment. Former Mixbox pigment nodes use the project engine and display the change.",
         ),
         paths: [
@@ -140,8 +140,8 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
           [
             "가중 기하평균(WGM): 칸마다 a^w * b^(1-w) → 반사율이 곱해지는 감산 혼합",
             "선형 보간: 칸마다 평균 → 칸들이 고르게 섞여 회색빛",
-            "[0.20, 0.49, 0.21] 가운데(초록) 칸이 두드러진다",
-            "[0.43, 0.55, 0.48] 고르게 섞여 탁하다",
+            "[0.20, 0.49, 0.21] 가운데(초록) 칸이 두드러집니다",
+            "[0.43, 0.55, 0.48] 고르게 섞여 탁합니다",
           ],
           [
             "weighted geometric mean (WGM): a^w * b^(1-w) per band -> reflectances multiply, a subtractive mix",
@@ -151,7 +151,7 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
           ],
         ),
         explain: t(
-          "제품은 10밴드이고 이 예제는 3밴드 장난감입니다. 같은 입력에서 곱셈 혼합은 가운데 밴드가 살아남고 평균은 밴드가 고르게 섞여 탁해집니다(Node 로 실행해 확인한 값).",
+          "제품은 10밴드이고 이 예제는 3밴드 장난감입니다. 같은 입력에서 곱셈 혼합은 가운데 밴드가 살아남고 평균은 밴드가 고르게 섞여 탁해집니다(Node로 실행해 확인한 값).",
           "The product uses 10 bands; this toy uses 3. With the same input, multiplicative mixing keeps the middle band while averaging evens the bands out into mud (values checked by running it in Node).",
         ),
         verify: "types",
@@ -159,10 +159,10 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
     ],
     links: [
       { title: "Mixbox — Secret Weapons", url: "https://scrtwpns.com/mixbox/", kind: "article", note: t("Mixbox 제작자의 설명 페이지", "The authors' explanation page") },
-      { title: "Creative Commons · CC BY-NC 4.0", url: "https://creativecommons.org/licenses/by-nc/4.0/", kind: "docs", note: t("Mixbox 의 라이선스 원문", "The license text that governs Mixbox") },
+      { title: "Creative Commons · CC BY-NC 4.0", url: "https://creativecommons.org/licenses/by-nc/4.0/", kind: "docs", note: t("Mixbox의 라이선스 원문", "The license text that governs Mixbox") },
       { title: "libmypaint", url: "https://github.com/mypaint/libmypaint", kind: "repo", note: t("분광 혼색을 포팅해 온 원본(ISC)", "The ISC-licensed source of the ported spectral mixing") },
-      { title: "libmypaint · helpers.c", url: "https://github.com/mypaint/libmypaint/blob/master/helpers.c", kind: "repo", note: t("Burns 의 가중 기하평균 방식을 구현한 원본 코드", "The original code implementing Burns' weighted-geometric-mean method") },
-      { title: "Sochorová & Jamriška · Practical Pigment Mixing for Digital Painting (ACM TOG 2021)", url: "https://doi.org/10.1145/3478513.3480549", kind: "article", note: t("Mixbox 를 소개한 논문", "The paper that introduced Mixbox") },
+      { title: "libmypaint · helpers.c", url: "https://github.com/mypaint/libmypaint/blob/master/helpers.c", kind: "repo", note: t("Burns의 가중 기하평균 방식을 구현한 원본 코드", "The original code implementing Burns' weighted-geometric-mean method") },
+      { title: "Sochorová & Jamriška · Practical Pigment Mixing for Digital Painting (ACM TOG 2021)", url: "https://doi.org/10.1145/3478513.3480549", kind: "article", note: t("Mixbox를 소개한 논문", "The paper that introduced Mixbox") },
       { title: "Wikipedia · Kubelka–Munk theory", url: "https://en.wikipedia.org/wiki/Kubelka%E2%80%93Munk_theory", kind: "article" },
     ],
     chapterIds: ["brush-engine", "licenses"],
@@ -177,29 +177,29 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
       ),
       questions: [
         {
-          question: t("Mixbox 를 쓰나요?", "Do you use Mixbox?"),
+          question: t("Mixbox를 씁니까?", "Do you use Mixbox?"),
           answer: t(
             "외부 Mixbox 패키지는 사용하지 않습니다. 이전 pigment-mixbox 식별자는 자체 잠재 안료 엔진으로 연결하며, 새 획의 색이 달라질 수 있음을 화면에 표시합니다. 기존 WGM 유화 레인의 동작은 유지합니다.",
             "The external Mixbox package is no longer used. Former pigment-mixbox identifiers use the project-authored latent pigment engine, and the interface explains that new stroke colors may change. Existing WGM oil lanes retain their behavior.",
           ),
         },
         {
-          question: t("Mixbox 를 상업적으로 써도 되나요?", "Can Mixbox be used commercially?"),
+          question: t("Mixbox를 상업적으로 써도 됩니까?", "Can Mixbox be used commercially?"),
           answer: t(
             "원본 Mixbox 패키지는 CC BY-NC 4.0이며 이 저장소에서 상업 이용 서면 허가는 확인되지 않았습니다. 이번 변경은 외부 패키지 실행을 제거합니다. 자체 엔진의 출처 분류와 원본 방법·특허 권리 검토는 별개이며, 실행 프로필 검사만으로 배포물의 권리 문제가 해소되지는 않습니다.",
             "The original Mixbox package is CC BY-NC 4.0, and no written commercial grant has been confirmed in this repository. This change removes execution of the external package. Classifying the project engine's provenance is separate from reviewing method and patent rights; a runtime profile check alone does not resolve distribution rights.",
           ),
         },
         {
-          question: t("어느 렌더러에서든 색이 똑같나요?", "Is the color identical in every renderer?"),
+          question: t("어느 렌더러에서든 색이 똑같습니까?", "Is the color identical in every renderer?"),
           answer: t(
-            "아닙니다. 자바스크립트 double 로 계산해 같은 엔진 안에서는 결정적이지만 C 의 float 과 비트가 같지는 않고, 렌더러(Canvas2D·GPU·WASM)마다 같은 색을 보장하지 않습니다.",
+            "아닙니다. 자바스크립트 double로 계산해 같은 엔진 안에서는 결정적이지만 C의 float과 비트가 같지는 않고, 렌더러(Canvas2D, GPU, WASM)마다 같은 색을 보장하지 않습니다.",
             "No. It is computed in JavaScript doubles, so it is deterministic within one engine but not bit-equal to C floats, and no renderer (Canvas2D, GPU, WASM) is guaranteed to give the same color.",
           ),
         },
       ],
       pitfall: t(
-        "본문 수치는 기존 WGM 레인의 요청 비율 0.5 기준이며 물감 50:50 이 아닙니다(알파 가중으로 스펙트럼 비율은 1:2). 자체 잠재 안료와 원본 Mixbox의 시각·성능 동등성은 확인하지 않았습니다. 저장된 획과 새 혼색 출력도 구분합니다.",
+        "본문 수치는 기존 WGM 레인의 요청 비율 0.5 기준이며 물감 50:50이 아닙니다(알파 가중으로 스펙트럼 비율은 1:2). 자체 잠재 안료와 원본 Mixbox의 시각·성능 동등성은 확인하지 않았습니다. 저장된 획과 새 혼색 출력도 구분합니다.",
         "The figures here refer to the existing WGM lane at a requested ratio of 0.5, not a 50:50 paint mix (alpha weighting makes the spectral ratio 1:2). Visual and performance equivalence between the project mixer and Mixbox has not been established. Stored strokes and newly mixed output must also be distinguished.",
       ),
     },
@@ -219,25 +219,25 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
     tagline: t("필압이 종이 접촉면을 바꾸고, 번짐과 붓털도 같은 입력이면 같은 결과가 나옵니다.", "Pressure changes how the paper is touched, and bleeding and bristles also repeat for the same input."),
     background: [
       t(
-        "같은 연필이라도 가볍게 그으면 종이의 볼록한 부분(이빨)만 긁혀 하얀 구멍이 많고, 세게 누르면 골짜기까지 채워집니다. 디지털 브러시의 질감은 보통 텍스처를 곱하는 정도지만, ToonStudio 는 종이를 높이 지도(height field)로 보고 '필압이 접촉 평면을 내린다'는 단순한 가정으로 이 차이를 만듭니다. 건식 매체는 봉우리에, 수채는 골짜기에, 유화는 캔버스 직조가 드러나는 쪽으로 반응합니다.",
+        "같은 연필이라도 가볍게 그으면 종이의 볼록한 부분(이빨)만 긁혀 하얀 구멍이 많고, 세게 누르면 골짜기까지 채워집니다. 디지털 브러시의 질감은 보통 텍스처를 곱하는 정도지만, ToonStudio는 종이를 높이 지도(height field)로 보고 '필압이 접촉 평면을 내린다'는 단순한 가정으로 이 차이를 만듭니다. 건식 매체는 봉우리에, 수채는 골짜기에, 유화는 캔버스 직조가 드러나는 쪽으로 반응합니다.",
         "With the same pencil, a light stroke scrapes only the raised parts of the paper (the tooth) and leaves many white pits, while a hard press fills the valleys too. Digital brush texture is often just a multiplied image, but ToonStudio treats paper as a height field and creates the difference with one simple assumption: pressure lowers a contact plane. Dry media land on the peaks, watercolor settles in the valleys, and oil lets the canvas weave show.",
       ),
       t(
-        "종이 표면은 문서 좌표 (x, y, 시드)만의 함수라 줌이나 획 순서에 영향을 받지 않고, 반복 무늬가 보이지 않도록 황금비(0.618…)만큼 어긋나고 회전한 두 번째 조회를 0.38 의 가중치로 더합니다. 수채 가장자리 번짐(커피링), 종이 섬유를 따라 퍼지는 입자감, 유화 붓털(고정 8ms 스텝의 2D 시뮬레이션)도 '입력 + 시드 + 설정'의 순수 함수라, 재계획 카드와 같은 결정성을 지킵니다.",
+        "종이 표면은 문서 좌표 (x, y, 시드)만의 함수라 줌이나 획 순서에 영향을 받지 않고, 반복 무늬가 보이지 않도록 황금비(0.618…)만큼 어긋나고 회전한 두 번째 조회를 0.38의 가중치로 더합니다. 수채 가장자리 번짐(커피링), 종이 섬유를 따라 퍼지는 입자감, 유화 붓털(고정 8ms 스텝의 2D 시뮬레이션)도 '입력 + 시드 + 설정'의 순수 함수라, 재계획 카드와 같은 결정성을 지킵니다.",
         "The paper surface is a function of document coordinates (x, y, seed) only, so zoom and stroke order do not affect it, and a second lookup offset by the golden ratio (0.618...) and rotated is added with weight 0.38 to hide tiling. Watercolor edge bloom (coffee ring), grain that spreads along paper fibers, and oil bristles (a 2D simulation on a fixed 8 ms step) are also pure functions of input, seed and settings, keeping the determinism described in the replay card.",
       ),
       t(
-        "재료 모델은 모두 키가 있는 옵트인 프로그램입니다. 종이 모델 contact-tooth-v2 는 새 획에만 붙고, 키 없는 옛 획은 옛 규칙(모든 매체가 골짜기에 쌓이고 128텍셀마다 반복)을 바이트 단위로 유지합니다. 수채 번짐은 붓 자국 단위의 결정적 후처리(가장자리 어두워짐·입자)로, Curtis 등의 수채 모델은 설계 참고일 뿐 얕은 물 방정식을 푸는 시뮬레이션이 아닙니다. 유화는 WetBrush 강모 시뮬레이션의 2D 축소판입니다. 다만 수묵 계열 붓(inkwash-pen 등)은 별도의 유체 워시 런타임(Stam 방식)을 씁니다.",
+        "재료 모델은 모두 키가 있는 옵트인 프로그램입니다. 종이 모델 contact-tooth-v2는 새 획에만 붙고, 키 없는 옛 획은 옛 규칙(모든 매체가 골짜기에 쌓이고 128텍셀마다 반복)을 바이트 단위로 유지합니다. 수채 번짐은 붓 자국 단위의 결정적 후처리(가장자리 어두워짐·입자)로, Curtis 등의 수채 모델은 설계 참고일 뿐 얕은 물 방정식을 푸는 시뮬레이션이 아닙니다. 유화는 WetBrush 강모 시뮬레이션의 2D 축소판입니다. 다만 수묵 계열 붓(inkwash-pen 등)은 별도의 유체 워시 런타임(Stam 방식)을 씁니다.",
         "Every material model is a keyed, opt-in program. The paper model contact-tooth-v2 is attached to new strokes only, and keyless old strokes keep the old rule (all media pile into the valleys, with a 128-texel repeat) byte for byte. Watercolor bleeding is a deterministic per-dab post effect (edge darkening, grain); Curtis et al.'s watercolor model is a design reference, not a simulation that solves shallow-water equations. Oil is a 2D reduction of WetBrush's bristle simulation. Ink-wash brushes (such as inkwash-pen), however, use a separate fluid wash runtime (Stam-style).",
       ),
       t(
-        "한계: 완전한 유체 시뮬레이션(Living Ink)은 비용이 커서 긴 웹툰 캔버스에서 품질 하한을 지키지 못해, 새 물리 획은 지금 꺼져 있습니다(STUDIO_LIVING_INK_NEW_PHYSICAL_STROKES_ENABLED 가 false). 12개 표면과 48개 시그니처 레시피를 담은 V7 표면 라이브러리는 브러시 스튜디오(제작 도구)용입니다.",
+        "한계: 완전한 유체 시뮬레이션(Living Ink)은 비용이 커서 긴 웹툰 캔버스에서 품질 하한을 지키지 못해, 새 물리 획은 지금 꺼져 있습니다(STUDIO_LIVING_INK_NEW_PHYSICAL_STROKES_ENABLED가 false). 12개 표면과 48개 시그니처 레시피를 담은 V7 표면 라이브러리는 브러시 스튜디오(제작 도구)용입니다.",
         "A limit: full fluid simulation (Living Ink) is too costly to hold its quality floor on long webtoon canvases, so new physical strokes are currently off (STUDIO_LIVING_INK_NEW_PHYSICAL_STROKES_ENABLED is false). The V7 surface library, with 12 surfaces and 48 signature recipes, is for the brush studio, an authoring tool.",
       ),
     ],
     keyPoints: [
       t("필압이 접촉 평면을 내린다: 가볍게=봉우리, 세게=골짜기", "Pressure lowers a contact plane: light hits peaks, hard fills valleys"),
-      t("종이·번짐·붓털은 입력+시드+설정의 순수 함수", "Paper, bleeding and bristles are pure functions of input"),
+      t("종이, 번짐, 붓털은 입력+시드+설정의 순수 함수", "Paper, bleeding and bristles are pure functions of input"),
       t("전면 유체 시뮬레이션(Living Ink)은 새 획에서 꺼져 있음", "Full fluid simulation (Living Ink) is off for new strokes"),
     ],
     diagram: {
@@ -273,7 +273,7 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
     },
     usage: [
       {
-        feature: t("연필·목탄·수채 · 종이 질감 반응", "Pencil, charcoal, watercolor · paper texture response"),
+        feature: t("연필, 목탄, 수채 · 종이 질감 반응", "Pencil, charcoal, watercolor · paper texture response"),
         role: t(
           "획 시작 때 paperModel 키(contact-tooth-v2)를 붙이고, 필압과 문서 좌표 높이장으로 안료가 앉는 자리를 정합니다.",
           "Stamps the paperModel key (contact-tooth-v2) at stroke start and decides where pigment lands from pressure and the document-coordinate height field.",
@@ -285,7 +285,7 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
         route: "/studio",
       },
       {
-        feature: t("건식 매체 입자(연필·목탄·파스텔)", "Dry-media grain (pencil, charcoal, pastel)"),
+        feature: t("건식 매체 입자(연필, 목탄, 파스텔)", "Dry-media grain (pencil, charcoal, pastel)"),
         role: t(
           "접두 안정 이방성 입자 커널이 스트리밍 청크 경계와 상관없이 바이트 단위로 같은 입자를 만듭니다.",
           "A prefix-stable anisotropic grain kernel produces byte-identical grain regardless of streaming chunk boundaries.",
@@ -305,7 +305,7 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
       {
         feature: t("유화 붓털", "Oil bristles"),
         role: t(
-          "2D 로 줄인 강모 시뮬레이션을 8ms 고정 스텝으로 돌려, 붓이 퍼지고 갈라지고 마르는 모양을 리본에 곱합니다.",
+          "2D로 줄인 강모 시뮬레이션을 8ms 고정 스텝으로 돌려, 붓이 퍼지고 갈라지고 마르는 모양을 리본에 곱합니다.",
           "Runs a reduced 2D bristle simulation on a fixed 8 ms step and multiplies the ribbon by how bristles spread, split and run dry.",
         ),
         paths: [
@@ -343,8 +343,8 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
           ].join("\n"),
           [
             "종이 높이: 문서 좌표 (u, v) 만의 함수 → 줌이나 획 순서와 무관 (0..1)",
-            "필압↑ → 접촉 평면↓: 가벼우면 봉우리만, 세게 누르면 골짜기까지 안료가 닿는다",
-            "light 0.15, heavy 0.93 — 세게 누를수록 더 많이 채워진다",
+            "필압↑ → 접촉 평면↓: 가벼우면 봉우리만, 세게 누르면 골짜기까지 안료가 닿습니다",
+            "light 0.15, heavy 0.93 — 세게 누를수록 더 많이 채워집니다",
           ],
           [
             "paper height: a function of document coordinates (u, v) only, so zoom and stroke order do not matter (0..1)",
@@ -353,7 +353,7 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
           ],
         ),
         explain: t(
-          "제품의 contact-tooth-v2 를 아주 줄인 장난감입니다. 높이 함수와 계수는 임의로 정한 값이고, '필압이 평면을 내린다'는 생각만 같습니다(Node 로 실행한 값).",
+          "제품의 contact-tooth-v2를 아주 줄인 장난감입니다. 높이 함수와 계수는 임의로 정한 값이고, '필압이 평면을 내린다'는 생각만 같습니다(Node로 실행한 값).",
           "A very small toy of the product's contact-tooth-v2. The height function and coefficients are arbitrary; only the idea that pressure lowers the plane is shared (values from running it in Node).",
         ),
         verify: "types",
@@ -376,29 +376,29 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
       ),
       questions: [
         {
-          question: t("수채가 진짜 물 시뮬레이션인가요?", "Is watercolor a real water simulation?"),
+          question: t("수채가 진짜 물 시뮬레이션입니까?", "Is watercolor a real water simulation?"),
           answer: t(
-            "아닙니다. 수채 가장자리 번짐은 붓 자국 단위의 결정적 후처리(커피링·입자·색 번짐)입니다. 전면 유체 시뮬레이션인 Living Ink 는 새 획에서 현재 꺼져 있고, 기존 문서의 Living Ink 레이어만 읽기 전용으로 남습니다. 다만 수묵 계열 붓(inkwash-pen·inkwash-water-brush 등)은 별도의 유체 워시 런타임(Stam 방식)을 씁니다.",
+            "아닙니다. 수채 가장자리 번짐은 붓 자국 단위의 결정적 후처리(커피링, 입자, 색 번짐)입니다. 전면 유체 시뮬레이션인 Living Ink는 새 획에서 현재 꺼져 있고, 기존 문서의 Living Ink 레이어만 읽기 전용으로 남습니다. 다만 수묵 계열 붓(inkwash-pen·inkwash-water-brush 등)은 별도의 유체 워시 런타임(Stam 방식)을 씁니다.",
             "No. Watercolor edge bleeding is a deterministic per-dab post effect (coffee ring, grain, color bleed). Living Ink, the full fluid simulation, is currently off for new strokes, and only existing Living Ink layers in old documents remain read-only. Ink-wash brushes (inkwash-pen, inkwash-water-brush and others), however, use a separate fluid wash runtime (Stam-style).",
           ),
         },
         {
-          question: t("다른 앱의 코드를 가져왔나요?", "Was code copied from other apps?"),
+          question: t("다른 앱의 코드를 가져왔습니까?", "Was code copied from other apps?"),
           answer: t(
-            "수채 번짐 모듈의 주석은 LICENSE 가 없는 참조의 코드를 복사하지 않고 매개변수만 참고한 clean-room 방식이라고 밝힙니다. 법적 검토는 이 카드의 범위 밖입니다.",
+            "수채 번짐 모듈의 주석은 LICENSE가 없는 참조의 코드를 복사하지 않고 매개변수만 참고한 clean-room 방식이라고 밝힙니다. 법적 검토는 이 카드의 범위 밖입니다.",
             "The watercolor module's comments say it follows a clean-room, parameters-only approach for references without a license rather than copying their code. Legal review is outside this card.",
           ),
         },
         {
-          question: t("앱에서 직접 확인하려면요?", "How can I see it in the app?"),
+          question: t("앱에서 직접 확인하려면 어떻게 합니까?", "How can I see it in the app?"),
           answer: t(
-            "같은 연필로 가볍게 그은 선과 세게 누른 선을 나란히 그어 보세요. 정확한 설정 메뉴 이름은 이 카드에서 확인하지 못했습니다.",
+            "같은 연필로 가볍게 그은 선과 세게 누른 선을 나란히 그어 보십시오. 정확한 설정 메뉴 이름은 이 카드에서 확인하지 못했습니다.",
             "Draw a light line and a hard-pressed line side by side with the same pencil. The exact settings menu name was not verified for this card.",
           ),
         },
       ],
       pitfall: t(
-        "'물리 시뮬레이션'이라고 크게 말하지 마세요. 접촉 평면, 번짐, 붓털은 단순화한 모델이고 Living Ink 는 꺼져 있습니다. 반대로 수묵 계열 붓은 유체 워시 런타임을 쓰므로 '유체 계산이 전혀 없다'고도 말하지 마세요. V7 표면 라이브러리의 처리량 수치는 문서에만 있고 현재 빌드에서 재측정한 값을 확인하지 못해 인용하지 않았습니다.",
+        "'물리 시뮬레이션'이라고 크게 말하면 안 됩니다. 접촉 평면, 번짐, 붓털은 단순화한 모델이고 Living Ink는 꺼져 있습니다. 반대로 수묵 계열 붓은 유체 워시 런타임을 쓰므로 '유체 계산이 전혀 없다'고도 말하면 안 됩니다. V7 표면 라이브러리의 처리량 수치는 문서에만 있고 현재 빌드에서 재측정한 값을 확인하지 못해 인용하지 않았습니다.",
         "Do not call it a 'physics simulation' loudly. The contact plane, bleeding and bristles are simplified models and Living Ink is off. Conversely, ink-wash brushes use a fluid wash runtime, so do not say there is no fluid computation at all either. Throughput figures for the V7 surface library exist only in a document and were not re-measured on the current build, so they are not quoted.",
       ),
     },
@@ -427,17 +427,17 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
         "Most modes then collapse to the fixed point of repeated application. The measurements in code comments are black for multiply, exactly 127 for exclusion and black for color burn. Only darken and lighten looked right because they are idempotent: repeating them changes nothing. The fix is to cache() the group so children are first drawn to an offscreen canvas; a cached node is drawn as one bitmap, so the blend is applied exactly once to the whole stroke.",
       ),
       t(
-        "클리핑 마스크 쪽(ClipMaskGroup)은 배치가 반대입니다. 거기서는 합성(source-in)이 자식에 붙고 캐시는 그 합성을 그룹 안에 가두는 역할이며, 블렌드 격리 그룹에서는 합성이 캐시된 그룹 자신에 붙어 평탄화된 결과가 아래 레이어와 섞입니다. 셰이더로 직접 블렌드하는 길은 WebGPU 타일 합성기가 따로 있지만, 문서 표시 권위는 지금 Konva 와 Skia 섬입니다.",
+        "클리핑 마스크 쪽(ClipMaskGroup)은 배치가 반대입니다. 거기서는 합성(source-in)이 자식에 붙고 캐시는 그 합성을 그룹 안에 가두는 역할이며, 블렌드 격리 그룹에서는 합성이 캐시된 그룹 자신에 붙어 평탄화된 결과가 아래 레이어와 섞입니다. 셰이더로 직접 블렌드하는 길은 WebGPU 타일 합성기가 따로 있지만, 문서 표시 권위는 지금 Konva와 Skia 섬입니다.",
         "The clipping-mask side (ClipMaskGroup) is arranged the other way around: there the composite (source-in) is on the children and the cache traps it inside the group, whereas in the blend-isolation group the composite sits on the cached group itself so the flattened result mixes with the layers below. Blending directly in a shader is possible through a separate WebGPU tile compositor, but document display authority currently belongs to Konva and the Skia island.",
       ),
       t(
-        "한계: 캐시 비트맵은 메모리를 쓰고 큰 레이어는 비싸며, 이미지가 늦게 로드되면 그룹 크기가 0 이라 캐시가 실패할 수 있어 120·350·700·1200ms 에 다시 시도합니다. 끝내 캐시하지 못하면 예전의 스탬프별 블렌드로 돌아가는데, 획이 사라지는 것보다는 낫다는 판단이 코드 주석에 적혀 있습니다.",
+        "한계: 캐시 비트맵은 메모리를 쓰고 큰 레이어는 비싸며, 이미지가 늦게 로드되면 그룹 크기가 0 이라 캐시가 실패할 수 있어 120, 350, 700, 1200ms에 다시 시도합니다. 끝내 캐시하지 못하면 예전의 스탬프별 블렌드로 돌아가는데, 획이 사라지는 것보다는 낫다는 판단이 코드 주석에 적혀 있습니다.",
         "Limits: the cached bitmap uses memory, large layers are expensive, and if an image loads late the group has zero size and caching can fail, so it retries at 120, 350, 700 and 1200 ms. If caching never succeeds it reverts to per-stamp blending, which a code comment judges better than the stroke disappearing.",
       ),
     ],
     keyPoints: [
       t("그룹에 모드를 걸면 자식마다 합성돼 곱하기가 검정으로 붕괴", "A group-level mode composites each child; multiply collapses to black"),
-      t("cache() 로 비트맵 한 장을 만들어 한 번만 합성", "cache() makes one bitmap, so the blend runs once"),
+      t("cache()로 비트맵 한 장을 만들어 한 번만 합성", "cache() makes one bitmap, so the blend runs once"),
       t("어둡게·밝게만 멀쩡했던 이유는 멱등성", "Only darken and lighten survived because they are idempotent"),
     ],
     diagram: {
@@ -446,7 +446,7 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
       title: t("같은 획, 두 가지 합성 순서", "The same stroke, two compositing orders"),
       caption: t("스탬프마다 합성하면 무너지고, 먼저 한 장으로 굽고 합성하면 이론값이 나옵니다.", "Blending per stamp collapses; flattening first and blending once gives the theoretical value."),
       alt: t(
-        "획 하나가 스탬프 수십 개로 이루어져 있습니다. 위 경로는 스탬프마다 같은 혼합 모드를 겹쳐 적용해 검정으로 무너집니다. 아래 경로는 cache() 로 비트맵 한 장으로 평탄화한 뒤 아래 레이어와 한 번만 합성해 이론값 그대로의 결과를 얻습니다.",
+        "획 하나가 스탬프 수십 개로 이루어져 있습니다. 위 경로는 스탬프마다 같은 혼합 모드를 겹쳐 적용해 검정으로 무너집니다. 아래 경로는 cache()로 비트맵 한 장으로 평탄화한 뒤 아래 레이어와 한 번만 합성해 이론값 그대로의 결과를 얻습니다.",
         "One stroke consists of dozens of stamps. The upper path applies the same blend mode to each stamp repeatedly and collapses to black. The lower path flattens the stamps into one bitmap with cache() and blends it with the layer below just once, getting the theoretical result.",
       ),
       nodes: [
@@ -471,7 +471,7 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
       {
         feature: t("레이어·요소 인스펙터 · 혼합 모드 16종", "Layer and element inspector · 16 blend modes"),
         role: t(
-          "보통·곱하기·스크린·오버레이 등 16종을 고르면 요소 전체를 한 장으로 평탄화한 뒤 한 번만 합성합니다.",
+          "보통, 곱하기, 스크린, 오버레이 등 16종을 고르면 요소 전체를 한 장으로 평탄화한 뒤 한 번만 합성합니다.",
           "Choosing one of 16 modes such as normal, multiply, screen or overlay flattens the whole element into one bitmap and blends it once.",
         ),
         paths: [
@@ -493,16 +493,16 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
       {
         feature: t("조정 레이어(레벨·곡선 등)", "Adjustment layers (levels, curves, ...)"),
         role: t(
-          "조정 레이어는 CPU 에서 W3C 합성 수식(분리형 모드와 색조·채도 같은 비분리형 모드)을 직접 계산합니다.",
+          "조정 레이어는 CPU에서 W3C 합성 수식(분리형 모드와 색조·채도 같은 비분리형 모드)을 직접 계산합니다.",
           "Adjustment layers compute the W3C compositing formulas (separable modes and non-separable ones such as hue and saturation) directly on the CPU.",
         ),
         paths: ["apps/web/src/domains/creator/studio-adjustment-layer-runtime.ts"],
         route: "/studio",
       },
       {
-        feature: t("내보내기 · PSD·SVG·OpenRaster", "Export · PSD, SVG, OpenRaster"),
+        feature: t("내보내기 · PSD, SVG, OpenRaster", "Export · PSD, SVG, OpenRaster"),
         role: t(
-          "같은 혼합 모드를 외부 포맷의 이름으로 바꿔 보존합니다(예: color-dodge 를 PSD 의 'color dodge' 로).",
+          "같은 혼합 모드를 외부 포맷의 이름으로 바꿔 보존합니다(예: color-dodge를 PSD의 'color dodge'로).",
           "Keeps the same blend mode under each external format's name (for example color-dodge becomes 'color dodge' in PSD).",
         ),
         paths: [
@@ -536,9 +536,9 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
             "console.log('flatten-then-blend multiply:', multiply(0.8, 0.5)); // @3@",
           ].join("\n"),
           [
-            "한 획 = 스탬프 30개. 블렌드를 스탬프마다 적용하면 같은 연산이 30번 겹쳐 고정점으로 붕괴한다.",
+            "한 획 = 스탬프 30개. 블렌드를 스탬프마다 적용하면 같은 연산이 30번 겹쳐 고정점으로 붕괴합니다.",
             "곱하기 ≈ 0(검정), 제외 = 0.5(회색)",
-            "스탬프를 먼저 한 장의 비트맵으로 평탄화한 뒤 블렌드를 한 번만 적용하면 이론값이 나온다.",
+            "스탬프를 먼저 한 장의 비트맵으로 평탄화한 뒤 블렌드를 한 번만 적용하면 이론값이 나옵니다.",
             "0.4",
           ],
           [
@@ -549,7 +549,7 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
           ],
         ),
         explain: t(
-          "곱하기에 0.5 를 30번 곱하면 7.5e-10 으로 사실상 검정이 되고, 제외는 0.5 로 수렴합니다. 반면 먼저 한 장으로 합친 뒤 한 번 곱하면 0.4 입니다. 화면 캡처가 아니라 수식 계산입니다.",
+          "곱하기에 0.5를 30번 곱하면 7.5e-10으로 사실상 검정이 되고, 제외는 0.5로 수렴합니다. 반면 먼저 한 장으로 합친 뒤 한 번 곱하면 0.4입니다. 화면 캡처가 아니라 수식 계산입니다.",
           "Multiplying by 0.5 thirty times gives 7.5e-10, effectively black, and exclusion converges to 0.5, whereas blending once after flattening gives 0.4. This is a formula calculation, not a screen capture.",
         ),
         verify: "types",
@@ -573,21 +573,21 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
       ),
       questions: [
         {
-          question: t("왜 어둡게·밝게만 멀쩡했나요?", "Why did only darken and lighten look fine?"),
+          question: t("왜 어둡게·밝게만 멀쩡했습니까?", "Why did only darken and lighten look fine?"),
           answer: t(
             "두 모드는 같은 값을 여러 번 적용해도 결과가 바뀌지 않는 멱등 연산이라서입니다(코드 주석 설명). 청중에게 먼저 물어보면 좋은 질문입니다.",
             "They are idempotent: applying them repeatedly with the same value changes nothing (as the code comment explains). It is a good question to put to the audience first.",
           ),
         },
         {
-          question: t("GPU 로 하면 이런 문제가 없나요?", "Doesn't doing it on the GPU avoid this?"),
+          question: t("GPU로 하면 이런 문제가 없습니까?", "Doesn't doing it on the GPU avoid this?"),
           answer: t(
-            "WebGPU 타일 합성기가 따로 있지만 문서 표시 권위는 Konva 와 Skia 섬입니다. 어느 엔진이든 혼합 모드를 적용할 격리 단위를 먼저 정해야 한다는 점은 같습니다.",
+            "WebGPU 타일 합성기가 따로 있지만 문서 표시 권위는 Konva와 Skia 섬입니다. 어느 엔진이든 혼합 모드를 적용할 격리 단위를 먼저 정해야 한다는 점은 같습니다.",
             "A separate WebGPU tile compositor exists, but document display authority is Konva and the Skia island. Whatever the engine, you must first decide the isolation unit to which a blend mode applies.",
           ),
         },
         {
-          question: t("비용은 없나요?", "Is there a cost?"),
+          question: t("비용은 없습니까?", "Is there a cost?"),
           answer: t(
             "캐시 비트맵 메모리와 다시 굽는 비용이 듭니다. 큰 레이어는 비싸고, 늦게 로드되는 이미지는 재시도 타이머로 따라잡습니다.",
             "The cached bitmap takes memory and re-baking takes time. Large layers are costly, and late-loading images are caught up with retry timers.",
@@ -610,29 +610,29 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
     id: "gpu-filter-lut-bit-identical",
     category: "drawing",
     name: "GPU filter LUT",
-    title: t("256칸 표는 CPU 가 굽고 GPU 는 찾아보기만: 보정 결과를 비트까지 똑같이", "A 256-entry table baked on the CPU, only looked up on the GPU"),
+    title: t("256칸 표는 CPU가 굽고 GPU는 찾아보기만: 보정 결과를 비트까지 똑같이", "A 256-entry table baked on the CPU, only looked up on the GPU"),
     status: "live",
-    tagline: t("밝기·레벨·커브는 CPU 가 만든 표를 GPU 가 조회만 해서 결과가 비트까지 같습니다.", "Brightness, levels and curves use a CPU-made table the GPU only reads, giving bit-identical results."),
+    tagline: t("밝기와 레벨, 커브는 CPU가 만든 표를 GPU가 조회만 해서 결과가 비트까지 같습니다.", "Brightness, levels and curves use a CPU-made table the GPU only reads, giving bit-identical results."),
     background: [
       t(
-        "이미지 보정(밝기/대비·레벨·톤 커브·색조/채도·컬러 밸런스)은 모든 픽셀에 같은 계산을 하는 일이라 GPU 에 잘 맞습니다. 다만 GPU 와 CPU 의 계산 결과가 미묘하게 다르면 같은 작품이 기기마다 다르게 보이고, 미리보기와 저장 결과가 어긋납니다. 그래서 '빠르게'만큼 '똑같이'가 중요한 설계 조건입니다.",
+        "이미지 보정(밝기/대비, 레벨, 톤 커브, 색조/채도, 컬러 밸런스)은 모든 픽셀에 같은 계산을 하는 일이라 GPU에 잘 맞습니다. 다만 GPU와 CPU의 계산 결과가 미묘하게 다르면 같은 작품이 기기마다 다르게 보이고, 미리보기와 저장 결과가 어긋납니다. 그래서 '빠르게'만큼 '똑같이'가 중요한 설계 조건입니다.",
         "Image adjustments (brightness/contrast, levels, tone curves, hue/saturation, color balance) do the same math on every pixel, which suits the GPU well. But if GPU and CPU results differ subtly, one artwork looks different per device and the preview disagrees with the saved result. So being identical matters as much as being fast.",
       ),
       t(
-        "밝기·대비·레벨·커브는 모두 '0~255 바이트 입력 → 0~255 바이트 출력'인 1차원 함수입니다. 그래서 CPU 가 정확한 256칸 표(LUT, 찾아보기 표)를 R·G·B 채널별로 구워(768칸) GPU 에 올리면, GPU 는 dst = lut[src] 라는 정수 조회만 합니다. 조회에는 반올림 오차가 끼어들 틈이 없어 CPU 결과와 비트 단위로 같습니다. 레벨과 커브는 CPU 엔진의 표 만드는 함수를 그대로 호출합니다.",
+        "밝기, 대비, 레벨, 커브는 모두 '0~255 바이트 입력 → 0~255 바이트 출력'인 1차원 함수입니다. 그래서 CPU가 정확한 256칸 표(LUT, 찾아보기 표)를 R, G, B 채널별로 구워(768칸) GPU에 올리면, GPU는 dst = lut[src]라는 정수 조회만 합니다. 조회에는 반올림 오차가 끼어들 틈이 없어 CPU 결과와 비트 단위로 같습니다. 레벨과 커브는 CPU 엔진의 표 만드는 함수를 그대로 호출합니다.",
         "Brightness, contrast, levels and curves are all one-dimensional functions from a 0-255 byte to a 0-255 byte. So the CPU bakes exact 256-entry tables (LUTs) per R, G and B channel (768 entries) and uploads them, and the GPU only does an integer lookup, dst = lut[src]. A lookup leaves no room for rounding error, so it is bit-identical to the CPU. Levels and curves call the CPU engine's own table builders as they are.",
       ),
       t(
-        "표로 만들 수 없는 색조/채도와 컬러 밸런스는 계수를 CPU 와 같은 64비트 수식으로 먼저 계산해 uniform 에 싣고, 픽셀별 나머지 연산만 GPU(f32)에서 하므로 반올림 경계에서 ±1 정도 차이가 날 수 있다고 코드 주석이 밝힙니다. '비트 동일 구간'과 '±1 허용 구간'의 경계를 정직하게 말하는 것이 신뢰 포인트입니다.",
+        "표로 만들 수 없는 색조/채도와 컬러 밸런스는 계수를 CPU와 같은 64비트 수식으로 먼저 계산해 uniform에 싣고, 픽셀별 나머지 연산만 GPU(f32)에서 하므로 반올림 경계에서 ±1 정도 차이가 날 수 있다고 코드 주석이 밝힙니다. '비트 동일 구간'과 '±1 허용 구간'의 경계를 정직하게 말하는 것이 신뢰 포인트입니다.",
         "Hue/saturation and color balance cannot be a table, so their coefficients are computed in advance with the same 64-bit formulas as the CPU and loaded into a uniform, and only the per-pixel remainder runs on the GPU in f32, so the code comment says results can differ by about 1 at rounding boundaries. Stating the boundary between the bit-identical part and the plus-or-minus-1 part honestly is what builds trust.",
       ),
       t(
-        "필터 계획은 작업마다 provider 를 하나만 고릅니다(지원하는 5가지 필드 체인이면 WebGPU, 아니면 전용 Worker). 실패해도 다른 provider 로 다시 실행하지 않고 마지막으로 보인 프레임을 유지하며, 슬라이더를 끄는 동안에는 GPU→CPU 읽기가 없고 값이 멈춘 뒤(정착)나 내보낼 때 확정 결과를 한 번만 읽습니다. 지금 CPU/GPU 속도 비교 수치는 이 카드에 없습니다.",
+        "필터 계획은 작업마다 provider를 하나만 고릅니다(지원하는 5가지 필드 체인이면 WebGPU, 아니면 전용 Worker). 실패해도 다른 provider로 다시 실행하지 않고 마지막으로 보인 프레임을 유지하며, 슬라이더를 끄는 동안에는 GPU→CPU 읽기가 없고 값이 멈춘 뒤(정착)나 내보낼 때 확정 결과를 한 번만 읽습니다. 지금 CPU/GPU 속도 비교 수치는 이 카드에 없습니다.",
         "Filter planning picks exactly one provider per job (WebGPU for a supported chain of the five adjustment fields, otherwise the dedicated Worker). On failure it does not rerun on another provider and keeps the last presented frame; while a slider is being dragged there is no GPU-to-CPU readback, and the final result is read back only once, after the value settles or at export. This card has no CPU-versus-GPU speed figures.",
       ),
     ],
     keyPoints: [
-      t("표(LUT)는 CPU 가 굽고 GPU 는 조회만: 비트 동일", "CPU bakes the table, GPU only looks up: bit-identical"),
+      t("표(LUT)는 CPU가 굽고 GPU는 조회만: 비트 동일", "CPU bakes the table, GPU only looks up: bit-identical"),
       t("색조·컬러 밸런스는 반올림 경계에서 ±1 가능", "Hue and color balance may differ by 1 at rounding edges"),
       t("필터 계획은 작업마다 provider 하나만 선택", "Filter planning picks one provider per job"),
     ],
@@ -640,9 +640,9 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
       id: "gpu-filter-lut-bit-identical-diagram",
       kind: "graph",
       title: t("표 기반 경로와 공식 기반 경로", "Table-based and formula-based paths"),
-      caption: t("표 기반 보정은 CPU 와 비트 동일, 공식 기반 보정은 ±1 을 허용합니다.", "Table-based adjustments are bit-identical to the CPU; formula-based ones allow plus or minus 1."),
+      caption: t("표 기반 보정은 CPU와 비트 동일, 공식 기반 보정은 ±1을 허용합니다.", "Table-based adjustments are bit-identical to the CPU; formula-based ones allow plus or minus 1."),
       alt: t(
-        "보정 값이 두 갈래로 나뉩니다. 밝기·대비·레벨·커브는 CPU 가 256칸 표로 구워 GPU 에서 조회만 하므로 비트 동일합니다. 색조·컬러 밸런스는 CPU 가 계수를 미리 계산해 uniform 으로 넘기고 GPU 가 f32 행렬 곱을 해서 반올림 경계에서 ±1 차이가 날 수 있습니다.",
+        "보정 값이 두 갈래로 나뉩니다. 밝기·대비·레벨·커브는 CPU가 256칸 표로 구워 GPU에서 조회만 하므로 비트 동일합니다. 색조·컬러 밸런스는 CPU가 계수를 미리 계산해 uniform으로 넘기고 GPU가 f32 행렬 곱을 해서 반올림 경계에서 ±1 차이가 날 수 있습니다.",
         "The adjustment values split in two. Brightness, contrast, levels and curves are baked by the CPU into 256-entry tables that the GPU only looks up, so they are bit-identical. For hue and color balance the CPU precomputes coefficients into a uniform and the GPU does an f32 matrix multiply, which can differ by 1 at rounding boundaries.",
       ),
       nodes: [
@@ -664,9 +664,9 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
     },
     usage: [
       {
-        feature: t("조정 레이어 · 밝기/대비·레벨·커브·색조·컬러 밸런스", "Adjustment layers · brightness/contrast, levels, curves, hue, color balance"),
+        feature: t("조정 레이어 · 밝기/대비, 레벨, 커브, 색조, 컬러 밸런스", "Adjustment layers · brightness/contrast, levels, curves, hue, color balance"),
         role: t(
-          "다섯 가지 보정을 WGSL 컴퓨트 셰이더로 처리하고, 표 기반 세 가지는 CPU 가 만든 LUT 를 올려 조회만 합니다.",
+          "다섯 가지 보정을 WGSL 컴퓨트 셰이더로 처리하고, 표 기반 세 가지는 CPU가 만든 LUT를 올려 조회만 합니다.",
           "Runs five adjustments as WGSL compute shaders; the three table-based ones upload a CPU-made LUT and only look it up.",
         ),
         paths: [
@@ -679,7 +679,7 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
       {
         feature: t("필터 계획(작업마다 provider 1개)", "Filter planning (one provider per job)"),
         role: t(
-          "지원하는 체인이면 WebGPU, 아니면 전용 Worker 를 실행 전에 하나만 고르고, 선택된 쪽이 실패해도 다른 쪽으로 재실행하지 않습니다.",
+          "지원하는 체인이면 WebGPU, 아니면 전용 Worker를 실행 전에 하나만 고르고, 선택된 쪽이 실패해도 다른 쪽으로 재실행하지 않습니다.",
           "Chooses WebGPU for a supported chain or the dedicated Worker otherwise, once before execution, and never reruns elsewhere if the selected one fails.",
         ),
         paths: ["apps/web/src/domains/creator/filter/studio-filter-island-plan.ts"],
@@ -688,7 +688,7 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
       {
         feature: t("품질 게이트(GPU 필터 패리티)", "Quality gate (GPU filter parity)"),
         role: t(
-          "GPU 필터가 CPU 와 맞는지 검증하는 스크립트가 저장소에 있고 CI 레인에 연결돼 있습니다(이 카드에서 실행하지는 않았습니다).",
+          "GPU 필터가 CPU와 맞는지 검증하는 스크립트가 저장소에 있고 CI 레인에 연결돼 있습니다(이 카드에서 실행하지는 않았습니다).",
           "A script that checks GPU filters against the CPU exists in the repository and is wired into a CI lane (it was not run for this card).",
         ),
         paths: ["scripts/verify-studio-gpu-filters.mts", ".github/workflows/main-full-qa-studio.yml"],
@@ -697,7 +697,7 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
     samples: [
       {
         kind: "teaching",
-        title: t("256칸 LUT 로 구워 조회만 하기", "Bake a 256-entry LUT and only look it up"),
+        title: t("256칸 LUT로 구워 조회만 하기", "Bake a 256-entry LUT and only look it up"),
         language: "ts",
         ...commentedCode(
           [
@@ -719,9 +719,9 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
             "console.log([...px]); // @2@",
           ].join("\n"),
           [
-            "밝기/대비/레벨/커브는 '바이트→바이트' 사상이다. 256칸 LUT 로 구우면 GPU 는 정수 조회(dst = lut[src])만 한다.",
-            "알파(i+3)는 건드리지 않는다",
-            "[0, 104, 224, 255] — CPU 가 만든 표라서 GPU 쪽 결과도 비트 단위로 같다",
+            "밝기/대비/레벨/커브는 '바이트→바이트' 사상입니다. 256칸 LUT로 구우면 GPU는 정수 조회(dst = lut[src])만 합니다.",
+            "알파(i+3)는 건드리지 않습니다",
+            "[0, 104, 224, 255] — CPU가 만든 표라서 GPU 쪽 결과도 비트 단위로 같습니다",
           ],
           [
             "Brightness, contrast, levels and curves are byte-to-byte maps. Bake them into a 256-entry LUT and the GPU only does an integer lookup (dst = lut[src]).",
@@ -730,7 +730,7 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
           ],
         ),
         explain: t(
-          "예시 공식으로 표를 만들었을 뿐 제품의 밝기·대비는 Konva 의 nativeBrighten→nativeContrast 를 단계 사이 양자화까지 포함해 그대로 재현한 표를 굽습니다. 핵심은 '표를 만드는 쪽(CPU)'과 '표를 읽는 쪽(GPU)'을 나눈다는 점입니다.",
+          "예시 공식으로 표를 만들었을 뿐 제품의 밝기·대비는 Konva의 nativeBrighten→nativeContrast를 단계 사이 양자화까지 포함해 그대로 재현한 표를 굽습니다. 핵심은 '표를 만드는 쪽(CPU)'과 '표를 읽는 쪽(GPU)'을 나눈다는 점입니다.",
           "The table here is built from an example formula; the product bakes a table that reproduces Konva's nativeBrighten then nativeContrast, including the quantization between stages. The key idea is splitting who builds the table (CPU) from who reads it (GPU).",
         ),
         verify: "types",
@@ -744,7 +744,7 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
     chapterIds: ["performance", "brush-render-authority"],
     talk: {
       pitch: t(
-        "밝기나 레벨 같은 보정은 입력 256단계마다 출력이 정해지는 표입니다. 그 표를 CPU 가 정확히 구워 GPU 에 올리고 GPU 는 찾아보기만 하니, CPU 와 비트까지 같은 결과가 나옵니다. 표로 만들 수 없는 색조와 컬러 밸런스만 ±1 오차를 허용한다고 솔직하게 말합니다.",
+        "밝기나 레벨 같은 보정은 입력 256단계마다 출력이 정해지는 표입니다. 그 표를 CPU가 정확히 구워 GPU에 올리고 GPU는 찾아보기만 하니, CPU와 비트까지 같은 결과가 나옵니다. 표로 만들 수 없는 색조와 컬러 밸런스만 ±1 오차를 허용한다고 솔직하게 말합니다.",
         "Adjustments like brightness and levels are tables that give an output for each of 256 inputs. The CPU bakes the table exactly, the GPU only looks it up, and the result is bit-identical to the CPU. Only hue and color balance, which cannot be tables, allow a plus-or-minus-1 difference, and we say so openly.",
       ),
       analogy: t(
@@ -753,29 +753,29 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
       ),
       questions: [
         {
-          question: t("GPU 결과가 CPU 와 다르면요?", "What if the GPU result differs from the CPU?"),
+          question: t("GPU 결과가 CPU와 다르면 어떻게 됩니까?", "What if the GPU result differs from the CPU?"),
           answer: t(
-            "표 기반(밝기/대비·레벨·커브)은 비트 동일이고 공식 기반(색조·컬러 밸런스)은 반올림 경계에서 ±1 정도라고 커널 주석에 적혀 있습니다. 검증 스크립트는 저장소에 있으나 이 카드에서 실행하지는 않았습니다.",
+            "표 기반(밝기/대비, 레벨, 커브)은 비트 동일이고 공식 기반(색조·컬러 밸런스)은 반올림 경계에서 ±1 정도라고 커널 주석에 적혀 있습니다. 검증 스크립트는 저장소에 있으나 이 카드에서 실행하지는 않았습니다.",
             "Table-based adjustments (brightness/contrast, levels, curves) are bit-identical, while formula-based ones (hue, color balance) can differ by about 1 at rounding boundaries, per the kernel comment. A verification script exists but was not run for this card.",
           ),
         },
         {
-          question: t("GPU 를 못 쓰면 어떻게 되나요?", "What happens without a usable GPU?"),
+          question: t("GPU를 못 쓰면 어떻게 됩니까?", "What happens without a usable GPU?"),
           answer: t(
             "지원하지 않는 체인이면 필터 계획이 실행 전에 전용 Worker CPU 파이프라인을 고릅니다. 실행하다 실패했다고 다른 쪽으로 다시 돌리지는 않습니다.",
             "For an unsupported chain the filter planner picks the dedicated Worker CPU pipeline before execution. It does not rerun elsewhere because a running job failed.",
           ),
         },
         {
-          question: t("왜 텍스처가 아니라 저장 버퍼로 다루나요?", "Why a storage buffer instead of a texture?"),
+          question: t("왜 텍스처가 아니라 저장 버퍼로 다룹니까?", "Why a storage buffer instead of a texture?"),
           answer: t(
-            "픽셀을 u32 로 포장한 저장 버퍼로 다뤄 CPU 의 0~255 바이트 공간 수식을 그대로 재현합니다. 텍스처 unorm 변환의 반올림 규칙에 기대지 않으려는 설계입니다.",
+            "픽셀을 u32로 포장한 저장 버퍼로 다뤄 CPU의 0~255 바이트 공간 수식을 그대로 재현합니다. 텍스처 unorm 변환의 반올림 규칙에 기대지 않으려는 설계입니다.",
             "Pixels are packed into u32 storage buffers so the CPU's 0-255 byte-space formulas are reproduced as they are, rather than relying on a texture's unorm rounding rules.",
           ),
         },
       ],
       pitfall: t(
-        "'GPU 가 CPU 와 항상 같다'고 말하지 마세요. 비트 동일은 표 기반 3종뿐입니다. GPU 가 몇 배 빠르다는 수치는 이 카드에서 확인하지 못했습니다.",
+        "'GPU가 CPU와 항상 같다'고 말하면 안 됩니다. 비트 동일은 표 기반 3종뿐입니다. GPU가 몇 배 빠르다는 수치는 이 카드에서 확인하지 못했습니다.",
         "Do not say the GPU always equals the CPU; bit-identical applies to the three table-based adjustments only. No speed-up factor for the GPU was verified for this card.",
       ),
     },

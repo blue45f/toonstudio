@@ -91,9 +91,9 @@ const EVIDENCE_ICONS: Record<EngineeringEvidenceKind, typeof Code2> = {
 
 const WORKER_PIPELINE = [
   { ko: "UI에서 intent와 작은 metadata 생성", en: "Create intent and small metadata in the UI" },
-  { ko: "payload·byte budget·requestId 검증", en: "Validate payload, byte budget and request ID" },
+  { ko: "payload, byte budget, requestId 검증", en: "Validate payload, byte budget and request ID" },
   { ko: "ArrayBuffer ownership transfer", en: "Transfer ArrayBuffer ownership" },
-  { ko: "Worker에서 계산·WASM·파일 변환", en: "Run compute, WASM or file conversion in the worker" },
+  { ko: "Worker에서 계산, WASM, 파일 변환", en: "Run compute, WASM or file conversion in the worker" },
   { ko: "abort·timeout·late response fencing", en: "Fence abort, timeout and late responses" },
   { ko: "schema 검증 후 문서 commit", en: "Validate schema, then commit to the document" },
 ] as const;
@@ -101,7 +101,7 @@ const WORKER_PIPELINE = [
 const PWA_PIPELINE = [
   { ko: "Web App Manifest와 명시적 설치 선택", en: "Web App Manifest and explicit install choice" },
   { ko: "빌드 manifest에서 precache plan 생성", en: "Generate a precache plan from the build manifest" },
-  { ko: "API·탐색·해시 자산별 전략 분리", en: "Separate API, navigation and hashed-asset strategies" },
+  { ko: "API, 탐색, 해시 자산마다 전략 분리", en: "Separate API, navigation and hashed-asset strategies" },
   { ko: "schema·content hash가 맞을 때만 활성화", en: "Activate only when schema and content hashes match" },
   { ko: "controllerchange one-shot reload guard", en: "Guard controllerchange with a one-shot reload" },
   { ko: "반복 실패 시 unregister·cache cleanup", en: "Unregister and clean caches after repeated failure" },
@@ -209,7 +209,7 @@ function FieldNoteArticle({ note }: { readonly note: EngineeringFieldNote }) {
             </ol>
           </section>
           <section aria-labelledby={`${note.id}-evidence-title`}>
-            <h4 id={`${note.id}-evidence-title`} className="text-sm font-black text-fg">{bi("코드·테스트·공식 자료", "Code, tests and official sources")}</h4>
+            <h4 id={`${note.id}-evidence-title`} className="text-sm font-black text-fg">{bi("코드, 테스트, 공식 자료", "Code, tests and official sources")}</h4>
             <ul className="mt-3 grid gap-2.5">
               {note.evidence.map((item) => {
                 const EvidenceIcon = EVIDENCE_ICONS[item.kind];
@@ -282,7 +282,7 @@ export function EngineeringFieldNotesPage() {
   ] as const;
 
   useDocumentTitle(
-    bi("ToonStudio 기술 심화 노트 · 깊은 구현 판단과 장애·교훈", "ToonStudio field notes · Deep implementation notes, incidents and lessons"),
+    bi("ToonStudio 기술 심화 노트 · 깊은 구현 판단과 장애에서 얻은 교훈", "ToonStudio field notes · Deep implementation notes, incidents and lessons"),
   );
 
   const tocGroups: readonly EngineeringTocGroup[] = [
@@ -323,10 +323,10 @@ export function EngineeringFieldNotesPage() {
 
       <EngineeringKeySummary
         points={[
-          bi("각 노트는 문제 → 적용 패턴 → 경계와 한계 순서이며, 펼치면 다른 프로젝트 적용 순서와 코드 근거가 나옵니다.", "Each note reads problem → pattern → boundary; expand it for reuse steps and code evidence."),
-          bi("장애 기록은 증상 → 원인 → 수정 → 재발 방지(또는 잘못된 접근 → 교훈)까지 잇고, 회귀 테스트 경로를 남깁니다.", "Incidents connect symptom → cause → fix → prevention (or wrong turn → lesson) with regression-test paths."),
+          bi("노트마다 문제, 적용 패턴, 경계와 한계를 차례로 적었고, 펼치면 다른 프로젝트에 적용하는 순서와 코드 근거가 나옵니다.", "Each note reads problem → pattern → boundary; expand it for reuse steps and code evidence."),
+          bi("장애 기록은 증상, 원인, 수정, 재발 방지까지 잇고, 일부는 잘못된 접근과 거기서 얻은 교훈도 남깁니다. 회귀 테스트 경로도 함께 적었습니다.", "Incidents connect symptom → cause → fix → prevention (or wrong turn → lesson) with regression-test paths."),
           bi("구현 수치는 저장소를 직접 세어 확인하며, 값이 바뀌면 콘텐츠 계약 테스트가 실패합니다.", "Implementation figures are counted from the repository; content-contract tests fail when they drift."),
-          bi("무료 티어·API 약관·브라우저 지원은 바뀔 수 있으니 도입 시 공식 문서를 다시 확인하세요.", "Free tiers, API terms and browser support change; recheck official docs before adopting."),
+          bi("무료 티어와 API 약관, 브라우저 지원은 바뀔 수 있으므로 도입할 때 공식 문서를 다시 확인해야 합니다.", "Free tiers, API terms and browser support change; recheck official docs before adopting."),
         ]}
         meta={(
           <>
@@ -404,7 +404,7 @@ export function EngineeringFieldNotesPage() {
                   icon={Search}
                   art="search"
                   title={bi("검색 조건과 일치하는 기술 노트가 없습니다.", "No field notes match the current search.")}
-                  description={bi("검색어를 줄이거나 전체 분야를 선택해 보세요.", "Shorten the query or select all categories.")}
+                  description={bi("검색어를 줄이거나 전체 분야를 고르면 다시 찾을 수 있습니다.", "Shorten the query or select all categories.")}
                   primary={{ href: "/about/technology", label: bi("기술 허브로 가기", "Go to the engineering hub") }}
                 >
                   <button
@@ -434,7 +434,7 @@ export function EngineeringFieldNotesPage() {
                 icon={Workflow}
               />
               <ProcessRail
-                title={bi("PWA 설치·오프라인·업데이트 경계", "PWA install, offline and update boundary")}
+                title={bi("PWA 설치, 오프라인, 업데이트 경계", "PWA install, offline and update boundary")}
                 description={bi("설치 가능성과 캐시 편의보다 오래된 실행 코드가 작업 데이터를 손상시키지 않는 것을 우선합니다.", "Preventing stale runtime code from damaging work takes priority over install and cache convenience.")}
                 steps={PWA_PIPELINE}
                 icon={RefreshCw}
@@ -446,7 +446,7 @@ export function EngineeringFieldNotesPage() {
             <header className="grid gap-3">
               <p className="eyebrow text-accent">OPEN API ADAPTER MAP</p>
               <h2 id="open-api-title" className="text-balance break-keep text-2xl font-black tracking-tight text-fg sm:text-3xl">
-                {bi("Open API마다 데이터보다 먼저 권리·출처·실패 규칙을 정의했습니다.", "Rights, provenance and failure rules precede data for every Open API.")}
+                {bi("Open API마다 데이터보다 먼저 권리와 출처, 실패 규칙을 정했습니다.", "Rights, provenance and failure rules precede data for every Open API.")}
               </h2>
               <p className="max-w-4xl text-sm leading-7 text-fg-2">
                 {bi("API가 공개되어 있다는 사실과 결과물을 다시 배포할 수 있다는 사실은 다릅니다. 제공처마다 다른 공개 이용 flag, 상세 조회, 이미지 호스트와 오류를 따로 검증합니다.", "Public API access does not automatically grant redistribution rights. Each adapter validates provider-specific rights flags, detail data, image hosts and errors independently.")}
@@ -463,7 +463,7 @@ export function EngineeringFieldNotesPage() {
                     <EngineeringStatusBadge status={api.status} />
                   </div>
                   <p className="mt-3 text-sm leading-7 text-fg-2">{bi(api.purpose.ko, api.purpose.en)}</p>
-                  <EngineeringDisclosure className="mt-4" summary={<span>{bi("접근 계약·권리 확인·실패 복구", "Access, rights gate and recovery")}</span>}>
+                  <EngineeringDisclosure className="mt-4" summary={<span>{bi("접근 계약, 권리 확인, 실패 복구", "Access, rights gate and recovery")}</span>}>
                     <dl className="grid gap-2.5 text-xs leading-6">
                       {([
                         [bi("접근 계약", "Access contract"), "text-fg", api.access],
@@ -522,7 +522,7 @@ export function EngineeringFieldNotesPage() {
               <p className="font-black text-fg">{bi("참고한 제품과 채택 경계는 참고 자료로 옮겼습니다.", "Reference products and adoption boundaries moved to References.")}</p>
               <p className="mt-2 max-w-4xl text-sm leading-7 text-fg-2">
                 {formatI18nTemplate(String(bi(
-                  "이 페이지는 {value0} 저장소 구현과 공식 자료를 기준으로 합니다. 실제 도입 시 공식 문서·라이선스·가격·브라우저 호환성을 다시 확인하세요.",
+                  "이 페이지는 {value0} 저장소 구현과 공식 자료를 기준으로 합니다. 실제로 도입할 때는 공식 문서와 라이선스, 가격, 브라우저 호환성을 다시 확인해야 합니다.",
                   "This page reflects repository implementation and official material reviewed on {value0}; recheck docs, licenses, pricing and compatibility before adopting.",
                 )), { value0: ENGINEERING_IMPLEMENTATION_INVENTORY.reviewedAt })}
               </p>

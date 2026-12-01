@@ -232,7 +232,7 @@ describe("OneClickVersionShare", () => {
 
   it("빈 상태에서 '첫 버전 만들기'를 누르면 v1이 생성된다", async () => {
     render(<OneClickVersionShare process={makeProcess(headRevision)} canEdit onChanged={() => {}} />);
-    expect(screen.getByText(/아직 버전이 없습니다/)).toBeTruthy();
+    expect(screen.getByText(/아직 버전이 없어요/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /첫 버전 만들기/ }));
 
@@ -253,7 +253,7 @@ describe("OneClickVersionShare", () => {
     await waitFor(() => {
       expect(screen.queryByRole("alert")).toBeTruthy();
     });
-    expect(screen.getByText(/버전을 저장하지 못했습니다/)).toBeTruthy();
+    expect(screen.getByText(/버전을 저장하지 못했어요/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /다시 시도/ }));
 

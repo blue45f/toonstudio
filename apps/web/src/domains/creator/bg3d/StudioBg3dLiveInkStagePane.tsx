@@ -94,12 +94,12 @@ export function StudioBg3dLiveInkStagePane({
           </span>
           <span className="text-sm font-bold text-fg">
             {isCapturing
-              ? copy("3D 멀티패스 선화를 추출하는 중입니다…", "Extracting 3D multipass live ink…")
+              ? copy("3D 멀티패스 선화를 추출하는 중이에요…", "Extracting 3D multipass live ink…")
               : copy("실시간 라이브 선화 패스 대기 중", "Live Ink pass ready")}
           </span>
           <span className="text-[0.6875rem] leading-relaxed text-fg-3">
             {copy(
-              "현재 3D 뷰포트에서 선화·음영·깊이·접지 음영 패스를 즉시 캡처해 원고 컷과 1:1로 비교합니다.",
+              "현재 3D 뷰포트에서 선화, 음영, 깊이, 접지 음영 패스를 즉시 캡처해 원고 컷과 1:1로 비교해요.",
               "Capture live line, shaded, depth, and AO passes directly from the 3D viewport.",
             )}
           </span>
@@ -110,10 +110,10 @@ export function StudioBg3dLiveInkStagePane({
               title={
                 isCapturing
                   ? copy(
-                      "현재 3D 멀티패스 캡처가 진행 중입니다. 완료 후 다시 누를 수 있습니다.",
+                      "현재 3D 멀티패스 캡처가 진행 중이에요. 완료 후 다시 누를 수 있어요.",
                       "3D multipass capture is in progress. Try again once finished.",
                     )
-                  : copy("현재 3D 뷰포트에서 선화·음영·깊이·AO 패스를 캡처합니다.", "Capture live 3D passes now.")
+                  : copy("현재 3D 뷰포트에서 선화, 음영, 깊이, AO 패스를 캡처해요.", "Capture live 3D passes now.")
               }
               data-testid="studio-bg3d-live-ink-capture-now"
               onClick={onRequestCapture}
@@ -201,10 +201,10 @@ export function StudioBg3dLiveInkStagePane({
               title={
                 isCapturing
                   ? copy(
-                      "현재 3D 멀티패스 캡처가 진행 중입니다. 완료 후 다시 촬영할 수 있습니다.",
+                      "현재 3D 멀티패스 캡처가 진행 중이에요. 완료 후 다시 촬영할 수 있어요.",
                       "3D multipass capture is in progress. Wait to refresh.",
                     )
-                  : copy("현재 3D 구도·조명으로 선화 패스를 다시 촬영합니다.", "Refresh Live Ink passes from current 3D view.")
+                  : copy("현재 3D 구도·조명으로 선화 패스를 다시 촬영해요.", "Refresh Live Ink passes from current 3D view.")
               }
               data-testid="studio-bg3d-live-ink-refresh-btn"
               onClick={onRequestCapture}

@@ -25,7 +25,7 @@ import Link from "@/shared/navigation/router-link";
 const REVIEWS_PAGE_SIZE = 30;
 const SKELETON_CARD_COUNT = 9;
 
-const REVIEWS_FETCH_ERROR = communityStatusText("community.status.reviews.loadFailed", "리뷰 데이터를 불러오지 못했습니다.");
+const REVIEWS_FETCH_ERROR = communityStatusText("community.status.reviews.loadFailed", "리뷰 데이터를 불러오지 못했어요.");
 
 interface FollowingPages {
   readonly base: ReviewsResponse;
@@ -138,7 +138,7 @@ export function ReviewsPage() {
           eyebrow={t("독자 리뷰", "Reader reviews")}
           title={t("독자들이 남긴 한 줄", "One line from every reader")}
           description={t(
-            "정주행의 끝에서 누군가는 별점 대신 문장을 남겼습니다. 마음에 드는 작품을 찾았다면 작품 상세에서 감상을 남겨 보세요.",
+            "정주행의 끝에서 누군가는 별점 대신 문장을 남겼어요. 마음에 드는 작품을 찾았다면 작품 상세에서 감상을 남겨 보세요.",
             "At the end of a binge, some readers leave a sentence instead of a star. Found a story you love? Leave a note on its detail page.",
           )}
           actions={
@@ -199,7 +199,7 @@ export function ReviewsPage() {
                 className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel/50 px-4 py-4 sm:px-5"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-fg">{t("리뷰 데이터를 불러오지 못했습니다.", "Couldn't load reviews.")}</p>
+                  <p className="text-sm font-medium text-fg">{t("리뷰 데이터를 불러오지 못했어요.", "Couldn't load reviews.")}</p>
                   <p className="mt-1 text-xs leading-relaxed text-fg-2">{error}</p>
                 </div>
                 <button
@@ -215,9 +215,9 @@ export function ReviewsPage() {
               <ActionableEmptyState
                 art="generic"
                 icon={PenLine}
-                title={t("아직 등록된 리뷰가 없습니다", "No reviews have been posted yet")}
+                title={t("아직 등록된 리뷰가 없어요", "No reviews have been posted yet")}
                 description={t(
-                  "첫 리뷰를 남겨 보세요. 별점 대신 짧은 문장으로 작품의 첫인상을 남기면 바로 이 피드에 반영됩니다.",
+                  "첫 리뷰를 남겨 보세요. 별점 대신 짧은 문장으로 작품의 첫인상을 남기면 바로 이 피드에 반영돼요.",
                   "Be the first to leave a review. A short sentence about your first impression shows up right here in the feed.",
                 )}
                 primary={{ href: "/discover", label: t("작품 찾고 첫 리뷰 남기기", "Find a title and write the first review") }}
@@ -247,7 +247,7 @@ export function ReviewsPage() {
                 ) : null}
                 {moreFailed && !loadingMore ? (
                   <div className="mt-2 text-center">
-                    <p role="alert" className="text-sm text-fg-3">{t("리뷰를 더 불러오지 못했습니다.", "Couldn't load more reviews.")}</p>
+                    <p role="alert" className="text-sm text-fg-3">{t("리뷰를 더 불러오지 못했어요.", "Couldn't load more reviews.")}</p>
                     <button
                       type="button"
                       onClick={() => void loadMore()}
@@ -332,12 +332,12 @@ export function ReviewsPage() {
                 </div>
                 <p data-testid="reviews-rea-diagnostic-status" className="mt-3 rounded-lg border border-line bg-canvas/55 px-3 py-2 text-xs leading-relaxed text-fg-2">
                   {reviewLens === "sentiment-polarity"
-                    ? t("현재 피드에서는 작화·연출 호평, 복선 회수 반응, 완독 여운 문장이 고르게 모여 있습니다.", "Praise for direction, foreshadowing payoffs, and post-binge reflections lead the current feed.")
+                    ? t("현재 피드에서는 작화·연출 호평, 복선 회수 반응, 완독 여운 문장이 고르게 모여 있어요.", "Praise for direction, foreshadowing payoffs, and post-binge reflections lead the current feed.")
                     : reviewLens === "spoiler-guard-nlp"
-                      ? t("결말 키워드와 특정 회차·컷 언급 문장을 사전 가림 처리해 첫 정주행 독자의 열람 경험을 보호합니다.", "Pre-masks finale keywords and specific cut references to protect first-time binge readers.")
+                      ? t("결말 키워드와 특정 회차·컷 언급 문장을 사전 가림 처리해 첫 정주행 독자의 열람 경험을 보호해요.", "Pre-masks finale keywords and specific cut references to protect first-time binge readers.")
                       : reviewLens === "binge-dropoff-heat"
-                        ? t("세계관 확장 구간 이후 완독 독자의 평점과 공감 반응이 뚜렷하게 높아집니다.", "Ratings and likes rise steadily among readers who finish the worldbuilding arc.")
-                        : t("독자들이 자주 인용한 한 줄 감상과 주요 장면을 스포일러 표시와 함께 모아 봅니다.", "Collects frequently quoted reader lines and key scene notes with spoiler-safe tags.")}
+                        ? t("세계관 확장 구간 이후 완독 독자의 평점과 공감 반응이 뚜렷하게 높아져요.", "Ratings and likes rise steadily among readers who finish the worldbuilding arc.")
+                        : t("독자들이 자주 인용한 한 줄 감상과 주요 장면을 스포일러 표시와 함께 모아 봐요.", "Collects frequently quoted reader lines and key scene notes with spoiler-safe tags.")}
                 </p>
               </section>
             </details>

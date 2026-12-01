@@ -16,7 +16,7 @@ function need<T>(value: T | undefined): T { if (value === undefined) throw new E
 function ok(result: StudioBoundaryChordUvResult): Extract<StudioBoundaryChordUvResult, { ok: true }> {
   if (!result.ok) throw new Error(`${result.code}: ${result.messageKo}`); return result;
 }
-function loops(mesh: StudioEditableMesh) { const result = readStudioMeshFaceLoops(mesh); if (!result) throw new Error("face loop가 없습니다."); return result; }
+function loops(mesh: StudioEditableMesh) { const result = readStudioMeshFaceLoops(mesh); if (!result) throw new Error("face loop가 없어요."); return result; }
 function uvCube(seams = false): StudioEditableMesh {
   const plain = createStudioUnitCubeMesh();
   const base: StudioEditableMesh = { ...plain,

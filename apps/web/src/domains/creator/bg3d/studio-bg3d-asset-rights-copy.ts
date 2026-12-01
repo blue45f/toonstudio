@@ -36,7 +36,7 @@ export const STUDIO_BG3D_ASSET_RIGHTS_CONFLICT_NOTICE =
 
 /** 권리 필터 펼침 머리말. */
 export const STUDIO_BG3D_ASSET_RIGHTS_FILTER_HELP =
-  "라이선스·출처·AI 표기로 소재를 걸러 봐요. 기록이 없는 소재는 '미확인'으로 분류하며, 사용해도 된다는 뜻은 아니에요.";
+  "라이선스, 출처, AI 표기로 소재를 걸러 봐요. 기록이 없는 소재는 '미확인'으로 분류하며, 사용해도 된다는 뜻은 아니에요.";
 
 /** 저장된 권리 기록을 읽는 동안·읽지 못했을 때의 안내. 읽지 못한 경우에는 다음 행동을 함께 적는다. */
 export const STUDIO_BG3D_ASSET_RIGHTS_LOAD_NOTICES = Object.freeze({

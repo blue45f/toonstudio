@@ -1,3 +1,4 @@
+import "./production-hub-i18n";
 import {
   AlertTriangle,
   ArrowRight,
@@ -172,7 +173,7 @@ export function ProductionRiskIntelligencePanel({
       await execute({
         type: "upsert-planning-record",
         record: { kind: "risk", value: risk },
-      }, `${signal.title} 예측 신호를 제작 위험으로 등록했습니다.`);
+      }, `${signal.title} 예측 신호를 제작 위험으로 등록했어요.`);
     } finally {
       setRegisteringId(null);
     }
@@ -194,8 +195,8 @@ export function ProductionRiskIntelligencePanel({
             </div>
             <h2 id="predictive-risk-heading" className="mt-2 text-lg font-black text-fg">위험 미리 보기</h2>
             <p className="mt-1 text-xs leading-5 text-fg-2">
-              이미 늦은 작업뿐 아니라 남은 공수, 담당자 가용량, 선행 작업, 검수, revision 연결과 연재 버퍼를 함께 계산합니다.
-              결과는 규칙 기반 설명이며, 자동으로 담당자나 일정을 바꾸지 않습니다.
+              이미 늦은 작업뿐 아니라 남은 공수, 담당자 가용량, 선행 작업, 검수, revision 연결과 연재 버퍼를 함께 계산해요.
+              결과는 규칙 기반 설명이며, 자동으로 담당자나 일정을 바꾸지 않아요.
             </p>
           </div>
           <Link className={buttonClass({ variant: "outline", size: "sm" })} to={`/production/projects/${encodeURIComponent(projectId)}/planning`}>
@@ -345,8 +346,8 @@ export function ProductionRiskIntelligencePanel({
         {visibleSignals.length === 0 ? (
           <div className="col-span-full rounded-2xl border border-dashed border-line p-10 text-center">
             <CheckCircle2 className="mx-auto size-8 text-good" aria-hidden="true" />
-            <p className="mt-3 text-sm font-black text-fg">{t("productionHub.riskIntelligence.emptySignals", "이 조건에서 감지된 예측 위험이 없습니다")}</p>
-            <p className="mt-1 text-xs text-fg-2">업무·일정·배정·revision 연결이 바뀌면 다시 계산합니다.</p>
+            <p className="mt-3 text-sm font-black text-fg">{t("productionHub.riskIntelligence.emptySignals", "이 조건에서 감지된 예측 위험이 없어요")}</p>
+            <p className="mt-1 text-xs text-fg-2">업무, 일정, 배정, revision 연결이 바뀌면 다시 계산해요.</p>
           </div>
         ) : null}
       </div>

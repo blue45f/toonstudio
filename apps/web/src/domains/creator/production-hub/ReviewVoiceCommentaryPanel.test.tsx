@@ -68,7 +68,7 @@ describe("ReviewVoiceCommentaryPanel 자막 트랙", () => {
       <ReviewVoiceCommentaryPanel episodeId="episode-1" tracks={[track()]} authorName="나" readOnly />,
     );
 
-    expect(screen.getByText(/해설 음성은 1건 최대 5MB/)).toBeTruthy();
+    expect(screen.getByText(/해설 음성은 한 건에 최대 5MB/)).toBeTruthy();
     expect(screen.getByText(/기본 14일/)).toBeTruthy();
     expect(screen.getByText(/최대 30일/)).toBeTruthy();
     expect(screen.getByText(/서버 저장에 실패한 녹음은 이 탭에서만 들을 수 있고/)).toBeTruthy();

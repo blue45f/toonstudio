@@ -260,19 +260,19 @@ function correctionError(error: unknown): StudioLayerLiftCorrectionWorkflowFailu
     if (error.code === "empty-foreground") {
       return failure(
         "empty-foreground",
-        "보정 결과에 남은 전경이 없어 적용하지 않았습니다.",
+        "보정 결과에 남은 전경이 없어 적용하지 않았어요.",
         error.detail,
       );
     }
     return failure(
       error.code === "invalid-inference" ? "invalid-mask" : "correction-rejected",
-      "보정 마스크를 신뢰 가능한 로컬 결과로 확정하지 못했습니다.",
+      "보정 마스크를 신뢰 가능한 로컬 결과로 확정하지 못했어요.",
       `${error.code}:${error.detail}`,
     );
   }
   return failure(
     "correction-rejected",
-    "보정 마스크를 신뢰 가능한 로컬 결과로 확정하지 못했습니다.",
+    "보정 마스크를 신뢰 가능한 로컬 결과로 확정하지 못했어요.",
     "correction-unreadable",
   );
 }
@@ -285,7 +285,7 @@ function asyncFailure(
   if (timedOut) {
     return failure(
       "timeout",
-      "보정된 배경·전경을 다시 만드는 시간이 초과되었습니다.",
+      "보정된 배경·전경을 다시 만드는 시간이 초과됐어요.",
       "composition-timeout",
     );
   }
@@ -299,13 +299,13 @@ function asyncFailure(
   ) {
     return failure(
       "aborted",
-      "레이어 마스크 보정 작업을 취소했습니다.",
+      "레이어 마스크 보정 작업을 취소했어요.",
       "composition-aborted",
     );
   }
   return failure(
     "compositor-failed",
-    "보정된 배경·전경 결과를 다시 만들지 못했습니다.",
+    "보정된 배경·전경 결과를 다시 만들지 못했어요.",
     typeof candidate?.code === "string"
       ? candidate.code
       : typeof candidate?.name === "string"
@@ -346,7 +346,7 @@ function normalizeTimeout(
   ) {
     return failure(
       "invalid-session",
-      "레이어 보정 시간 제한 설정이 올바르지 않습니다.",
+      "레이어 보정 시간 제한 설정이 올바르지 않아요.",
       "invalid-timeout",
     );
   }
@@ -367,7 +367,7 @@ export async function applyStudioLayerLiftCorrectionWorkflow(
   ) {
     return failure(
       "invalid-session",
-      "레이어 보정 작업 정보를 확인하지 못했습니다.",
+      "레이어 보정 작업 정보를 확인하지 못했어요.",
       "invalid-input",
     );
   }
@@ -376,7 +376,7 @@ export async function applyStudioLayerLiftCorrectionWorkflow(
   if (input.signal?.aborted || input.session.ticket.signal.aborted) {
     return failure(
       "aborted",
-      "레이어 마스크 보정 작업을 시작하지 않았습니다.",
+      "레이어 마스크 보정 작업을 시작하지 않았어요.",
       "pre-aborted",
     );
   }
@@ -400,7 +400,7 @@ export async function applyStudioLayerLiftCorrectionWorkflow(
   ) {
     return failure(
       "stale-provenance",
-      "현재 레이어 분리 결과가 원본 작업과 일치하지 않아 보정하지 않았습니다.",
+      "현재 레이어 분리 결과가 원본 작업과 일치하지 않아 보정하지 않았어요.",
       "session-authority-mismatch",
     );
   }
@@ -416,7 +416,7 @@ export async function applyStudioLayerLiftCorrectionWorkflow(
   ) {
     return failure(
       "stale-provenance",
-      "화면의 보정 마스크가 현재 분석 결과와 일치하지 않습니다.",
+      "화면의 보정 마스크가 현재 분석 결과와 일치하지 않아요.",
       "preview-mask-authority-mismatch",
     );
   }
@@ -464,7 +464,7 @@ export async function applyStudioLayerLiftCorrectionWorkflow(
   ) {
     return failure(
       "stale-provenance",
-      "보정 결과가 현재 원본 작업과 일치하지 않아 버렸습니다.",
+      "보정 결과가 현재 원본 작업과 일치하지 않아 버렸어요.",
       "corrected-provider-authority-mismatch",
     );
   }
@@ -472,7 +472,7 @@ export async function applyStudioLayerLiftCorrectionWorkflow(
   if (correctedForeground.mask.sha256 !== hashAlpha(corrected.mask)) {
     return failure(
       "stale-provenance",
-      "보정 결과의 마스크 증명이 일치하지 않아 버렸습니다.",
+      "보정 결과의 마스크 증명이 일치하지 않아 버렸어요.",
       "corrected-mask-digest-mismatch",
     );
   }
@@ -557,8 +557,8 @@ export async function applyStudioLayerLiftCorrectionWorkflow(
     return failure(
       timedOut ? "timeout" : "aborted",
       timedOut
-        ? "보정된 배경·전경을 다시 만드는 시간이 초과되었습니다."
-        : "레이어 마스크 보정 작업을 취소했습니다.",
+        ? "보정된 배경·전경을 다시 만드는 시간이 초과됐어요."
+        : "레이어 마스크 보정 작업을 취소했어요.",
       timedOut ? "composition-timeout" : "post-composition-aborted",
     );
   }
@@ -573,7 +573,7 @@ export async function applyStudioLayerLiftCorrectionWorkflow(
   ) {
     return failure(
       "stale-provenance",
-      "재합성 결과의 원본·레이어·출력 증명이 일치하지 않아 버렸습니다.",
+      "재합성 결과의 원본, 레이어, 출력 증명이 맞지 않아 결과를 버렸어요.",
       "corrected-composition-authority-mismatch",
     );
   }

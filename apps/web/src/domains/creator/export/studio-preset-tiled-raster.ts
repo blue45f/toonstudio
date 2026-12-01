@@ -94,7 +94,7 @@ export async function renderStudioPresetTiledRegion(
       return;
     }
     const pixels = await source.readRegion(input);
-    if (pixels.length !== input.width * input.height * 4) throw new Error("타일 픽셀 크기가 원본 영역과 다릅니다.");
+    if (pixels.length !== input.width * input.height * 4) throw new Error("타일 픽셀 크기가 원본 영역과 달라요.");
     const output = new Uint8ClampedArray(tile.width * tile.height * 4);
     if (source.width === targetWidth && source.height === targetHeight) {
       output.set(pixels);

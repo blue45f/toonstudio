@@ -60,7 +60,7 @@ function externalReviewToken(authorization: string | undefined, fallback: string
   const bearer = bearerExternalReviewToken(authorization);
   const token = bearer || fallback?.trim() || "";
   if (!EXTERNAL_REVIEW_TOKEN_PATTERN.test(token)) {
-    throw new NotFoundException("유효한 외부 검수 링크를 찾을 수 없습니다.");
+    throw new NotFoundException("유효한 외부 검수 링크를 찾을 수 없어요.");
   }
   return token;
 }

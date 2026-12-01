@@ -40,7 +40,7 @@ describe("StudioCompanionAssistantDisplay", () => {
     render(<StudioCompanionAssistantDisplay />);
 
     expect(screen.getAllByText("예시 데이터").length).toBeGreaterThan(0);
-    expect(screen.getByText(/업로드 차단 판단에 쓰지 않습니다/)).toBeTruthy();
+    expect(screen.getByText(/이 결과로 업로드를 막지는 않아요/)).toBeTruthy();
     expect(screen.getByText("포맷 미검사")).toBeTruthy();
     expect(screen.getByText("컷 간 여백 미검사")).toBeTruthy();
     expect((screen.getByLabelText("내보내기 포맷") as HTMLSelectElement).value).toBe("");
@@ -144,7 +144,7 @@ describe("StudioCompanionAssistantDisplay — 스크롤 페이싱", () => {
     // The header describes the canvas input; the active panel must independently label its analysis.
     const panel = within(screen.getByRole("tabpanel", { name: "스크롤 페이싱" }));
     expect(panel.getByText("예시 데이터")).toBeTruthy();
-    expect(panel.getByText(/컷 높이 600px 가정/)).toBeTruthy();
+    expect(panel.getByText(/컷 높이를 600px로 가정/)).toBeTruthy();
     expect(panel.getByText("화면당 컷수 미검사")).toBeTruthy();
   });
 
@@ -212,7 +212,7 @@ describe("StudioCompanionAssistantDisplay — 효과음 목록", () => {
     });
 
     expect(document.querySelector('[data-studio-empty-state="true"]')).toBeTruthy();
-    expect(screen.getByText("검색 결과가 없습니다")).toBeTruthy();
+    expect(screen.getByText("검색 결과가 없어요")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "검색 초기화" }));
     expect(document.querySelector('[data-studio-empty-state="true"]')).toBeNull();
@@ -238,7 +238,7 @@ describe("StudioCompanionAssistantDisplay — 효과음 목록", () => {
     expect(onInsertSfxText).toHaveBeenCalledWith("쿵");
     // kind="inserted" 상태가 리졸버 문구로 렌더되고 톤은 성공(text-good)으로 도출된다.
     const status = screen.getByRole("status");
-    expect(status.textContent).toBe("“쿵”을 캔버스에 삽입했습니다");
+    expect(status.textContent).toBe("“쿵”을 캔버스에 삽입했어요");
     expect(status.className).toContain("text-good");
     expect(status.className).not.toContain("text-bad");
   });
@@ -259,7 +259,7 @@ describe("StudioCompanionAssistantDisplay — 삽입 피드백 상태 전이 (D2
     fireEvent.click(screen.getByRole("button", { name: "쿵 캔버스에 삽입" }));
 
     const status = screen.getByRole("status");
-    expect(status.textContent).toBe("“쿵” 삽입에 실패했습니다");
+    expect(status.textContent).toBe("“쿵” 삽입에 실패했어요");
     expect(status.className).toContain("text-bad");
   });
 
@@ -270,7 +270,7 @@ describe("StudioCompanionAssistantDisplay — 삽입 피드백 상태 전이 (D2
     openTab("효과음 사전");
 
     fireEvent.click(screen.getByRole("button", { name: "쿵 캔버스에 삽입" }));
-    expect(screen.getByRole("status").textContent).toBe("“쿵”을 캔버스에 삽입했습니다");
+    expect(screen.getByRole("status").textContent).toBe("“쿵”을 캔버스에 삽입했어요");
 
     act(() => {
       vi.advanceTimersByTime(1800);
@@ -284,10 +284,10 @@ describe("StudioCompanionAssistantDisplay — 삽입 피드백 상태 전이 (D2
     openTab("효과음 사전");
 
     fireEvent.click(screen.getByRole("button", { name: "쿵 캔버스에 삽입" }));
-    expect(screen.getByRole("status").textContent).toContain("삽입했습니다");
+    expect(screen.getByRole("status").textContent).toContain("삽입했어요");
 
     fireEvent.click(screen.getByRole("button", { name: "쿵 복사" }));
-    expect(screen.getByRole("status").textContent).not.toContain("삽입했습니다");
+    expect(screen.getByRole("status").textContent).not.toContain("삽입했어요");
   });
 });
 
@@ -335,7 +335,7 @@ describe("StudioCompanionAssistantDisplay — 클립보드", () => {
     fireEvent.click(screen.getByRole("button", { name: "쿵 복사" }));
 
     await waitFor(() => {
-      expect(screen.getByRole("status").textContent).toContain("복사 실패");
+      expect(screen.getByRole("status").textContent).toContain("복사하지 못했어요");
     });
     expect(screen.getByRole("button", { name: "쿵 복사 실패" })).toBeTruthy();
   });

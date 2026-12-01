@@ -118,7 +118,7 @@ export class HttpSearchProvider implements SearchProvider {
       throw new SearchProviderError(
         (config.errorCodes ?? SEARCH_ERROR_CODES).auth,
         503,
-        "검색 API 키가 설정되지 않았습니다.",
+        "검색 API 키가 설정되지 않았어요.",
       );
     }
     this.providerName = config.providerName;
@@ -143,7 +143,7 @@ export class HttpSearchProvider implements SearchProvider {
       throw new SearchProviderError(
         codes.upstream,
         502,
-        "검색 API 기본 URL이 설정되지 않았습니다.",
+        "검색 API 기본 URL이 설정되지 않았어요.",
       );
     }
     let parsed: URL;
@@ -153,14 +153,14 @@ export class HttpSearchProvider implements SearchProvider {
       throw new SearchProviderError(
         codes.upstream,
         502,
-        "검색 API 기본 URL이 올바르지 않습니다.",
+        "검색 API 기본 URL이 올바르지 않아요.",
       );
     }
     if (parsed.protocol !== "https:") {
       throw new SearchProviderError(
         codes.upstream,
         502,
-        "검색 API URL은 HTTPS여야 합니다.",
+        "검색 API URL은 HTTPS여야 해요.",
       );
     }
     return parsed.toString().replace(/\/+$/u, "");
@@ -198,21 +198,21 @@ export class HttpSearchProvider implements SearchProvider {
         throw new SearchProviderError(
           this.errorCodes.auth,
           503,
-          "검색 API 키가 유효하지 않거나 권한이 없습니다.",
+          "검색 API 키가 유효하지 않거나 권한이 없어요.",
         );
       }
       if (response.status === 429) {
         throw new SearchProviderError(
           this.errorCodes.rateLimited,
           429,
-          "검색 API 호출 한도에 도달했습니다. 잠시 후 다시 시도하세요.",
+          "검색 API 호출 한도에 도달했어요. 잠시 후 다시 시도하세요.",
         );
       }
       if (!response.ok) {
         throw new SearchProviderError(
           this.errorCodes.upstream,
           502,
-          `검색 API 호출이 실패했습니다 (HTTP ${response.status}).`,
+          `검색 API 호출이 실패했어요 (HTTP ${response.status}).`,
         );
       }
       return await response.json() as unknown;
@@ -222,13 +222,13 @@ export class HttpSearchProvider implements SearchProvider {
         throw new SearchProviderError(
           this.errorCodes.timeout,
           504,
-          "검색 API 호출 시간이 초과되었습니다.",
+          "검색 API 호출 시간이 초과됐어요.",
         );
       }
       throw new SearchProviderError(
         this.errorCodes.upstream,
         502,
-        "검색 API 호출 중 오류가 발생했습니다.",
+        "검색 API 호출 중 오류가 발생했어요.",
       );
     } finally {
       clearTimeout(timer);

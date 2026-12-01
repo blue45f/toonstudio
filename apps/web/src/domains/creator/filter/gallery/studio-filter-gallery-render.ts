@@ -68,7 +68,8 @@ const BLEND_OPTIONS = [
   ["replace", "바꾸기"], ["multiply", "곱하기"], ["screen", "스크린"], ["overlay", "오버레이"], ["soft-light", "소프트 라이트"],
 ] as const;
 type BlendMode = (typeof BLEND_OPTIONS)[number][0];
-const BLEND = choice<BlendMode>("blend", "합성 방식", BLEND_OPTIONS, "replace");
+/** 렌더 계열 공용 합성 방식 선택(파형 그라데이션 모듈도 같은 선택지·기본값을 쓴다). */
+export const BLEND = choice<BlendMode>("blend", "합성 방식", BLEND_OPTIONS, "replace");
 
 /** 한 채널 합성(0~255). base 는 원본, top 은 만든 무늬다. 오버레이·소프트 라이트는 W3C Compositing Level 1 식을 따른다. */
 function blendChannel(mode: BlendMode, base: number, top: number): number {
@@ -91,7 +92,7 @@ function blendChannel(mode: BlendMode, base: number, top: number): number {
 }
 
 /** 만든 색을 offset 픽셀 RGB 에 합성한다. 알파는 건드리지 않고, 알파 0(그림이 없는 곳)은 그대로 둔다. */
-function blendPixel(data: Uint8ClampedArray, offset: number, mode: BlendMode, red: number, green: number, blue: number): void {
+export function blendPixel(data: Uint8ClampedArray, offset: number, mode: BlendMode, red: number, green: number, blue: number): void {
   if (data[offset + 3] === 0) return;
   data[offset] = blendChannel(mode, data[offset]!, red);
   data[offset + 1] = blendChannel(mode, data[offset + 1]!, green);
@@ -123,10 +124,10 @@ const fibers: StudioFilterGalleryEffectDef = {
   id: "render.fibers",
   category: "render",
   label: "섬유",
-  description: "세로로 결이 진 섬유 무늬를 두 색 사이에서 만들어 이미지에 합성합니다.",
+  description: "세로로 결이 진 섬유 무늬를 두 색 사이에서 만들어 이미지에 합성해요.",
   references: ["Photoshop · 섬유"],
   params: [FIBERS_VARIANCE.spec, FIBERS_STRENGTH.spec, FIBERS_COLOR1.spec, FIBERS_COLOR2.spec, BLEND.spec],
-  cost: 1,
+  cost: 1.5,
   apply(image, params, context) {
     const { width, height, data } = image;
     const count = width * height, variance = FIBERS_VARIANCE.read(params);
@@ -217,10 +218,10 @@ const plasma: StudioFilterGalleryEffectDef = {
   id: "render.plasma",
   category: "render",
   label: "플라스마",
-  description: "중점 변위로 만든 채널별 색 플라스마 구름을 이미지에 합성합니다.",
+  description: "중점 변위로 만든 채널별 색 플라스마 구름을 이미지에 합성해요.",
   references: ["GIMP · 플라스마"],
   params: [PLASMA_TURBULENCE.spec, BLEND.spec],
-  cost: 2,
+  cost: 4,
   apply(image, params, context) {
     const { width, height, data } = image;
     const turbulence = PLASMA_TURBULENCE.read(params), mode = BLEND.read(params), seed = effectSeed(context, 0x09a5);
@@ -261,7 +262,7 @@ const voronoi: StudioFilterGalleryEffectDef = {
   id: "render.voronoi",
   category: "render",
   label: "보로노이",
-  description: "흩뿌린 씨앗점마다 가장 가까운 영역을 원본 색·무작위 색·거리 그라데이션으로 칠해 합성합니다.",
+  description: "흩뿌린 씨앗점마다 가장 가까운 영역을 원본 색·무작위 색·거리 그라데이션으로 칠해 합성해요.",
   references: ["Paint.NET · 보로노이 다이어그램", "GIMP · 셀 노이즈"],
   params: [VORONOI_SIZE.spec, VORONOI_COLOR.spec, VORONOI_BORDER.spec, VORONOI_METRIC.spec, BLEND.spec],
   cost: 2,
@@ -389,7 +390,7 @@ const fractal: StudioFilterGalleryEffectDef = {
   id: "render.fractal",
   category: "render",
   label: "프랙털",
-  description: "만델브로·줄리아 집합을 매끈한 반복 횟수 색칠로 그려 이미지에 합성합니다.",
+  description: "만델브로·줄리아 집합을 매끈한 반복 횟수 색칠로 그려 이미지에 합성해요.",
   references: ["Paint.NET · 만델브로 프랙털", "Paint.NET · 줄리아 프랙털"],
   params: [FRACTAL_TYPE.spec, FRACTAL_ZOOM.spec, FRACTAL_ITERATIONS.spec, FRACTAL_REAL.spec, FRACTAL_IMAG.spec, FRACTAL_PALETTE.spec, BLEND.spec],
   cost: 3,
@@ -434,7 +435,7 @@ const checkerboard: StudioFilterGalleryEffectDef = {
   id: "render.checkerboard",
   category: "render",
   label: "체커보드",
-  description: "두 색이 번갈아 놓인 체커보드 무늬를 이미지에 합성합니다.",
+  description: "두 색이 번갈아 놓인 체커보드 무늬를 이미지에 합성해요.",
   references: ["GIMP · 체커보드"],
   params: [CHECKER_SIZE.spec, CHECKER_COLOR1.spec, CHECKER_COLOR2.spec, BLEND.spec],
   cost: 0.25,
@@ -462,7 +463,7 @@ const grid: StudioFilterGalleryEffectDef = {
   id: "render.grid",
   category: "render",
   label: "격자",
-  description: "일정한 간격의 격자선을 그림이 있는 곳 위에 불투명한 색으로 그립니다.",
+  description: "일정한 간격의 격자선을 그림이 있는 곳 위에 불투명한 색으로 그려요.",
   references: ["GIMP · 격자"],
   params: [GRID_SPACING.spec, GRID_WIDTH.spec, GRID_COLOR.spec, GRID_OFFSET_X.spec, GRID_OFFSET_Y.spec],
   cost: 0.25,
@@ -499,10 +500,10 @@ const spiral: StudioFilterGalleryEffectDef = {
   id: "render.spiral",
   category: "render",
   label: "나선",
-  description: "이미지 중심을 감아 도는 두 색 나선 무늬를 합성합니다.",
+  description: "이미지 중심을 감아 도는 두 색 나선 무늬를 합성해요.",
   references: ["GIMP · 나선"],
   params: [SPIRAL_TYPE.spec, SPIRAL_FREQUENCY.spec, SPIRAL_ANGLE.spec, SPIRAL_COLOR1.spec, SPIRAL_COLOR2.spec, SPIRAL_CLOCKWISE.spec, BLEND.spec],
-  cost: 0.75,
+  cost: 1.5,
   apply(image, params) {
     const { width, height, data } = image;
     const logarithmic = SPIRAL_TYPE.read(params) === "logarithmic", frequency = SPIRAL_FREQUENCY.read(params);
@@ -609,7 +610,7 @@ const maze: StudioFilterGalleryEffectDef = {
   id: "render.maze",
   category: "render",
   label: "미로",
-  description: "시드로 정해지는 완전 미로를 벽 색과 길 색으로 그려 이미지에 합성합니다.",
+  description: "시드로 정해지는 완전 미로를 벽 색과 길 색으로 그려 이미지에 합성해요.",
   references: ["GIMP · 미로"],
   params: [MAZE_SIZE.spec, MAZE_ALGORITHM.spec, MAZE_WALL.spec, MAZE_PATH.spec, BLEND.spec],
   cost: 0.5,
@@ -645,7 +646,7 @@ const sinus: StudioFilterGalleryEffectDef = {
   id: "render.sinus",
   category: "render",
   label: "사인 패턴",
-  description: "서로의 위상을 흔드는 두 사인파로 두 색 물결 무늬를 만들어 합성합니다.",
+  description: "서로의 위상을 흔드는 두 사인파로 두 색 물결 무늬를 만들어 합성해요.",
   references: ["GIMP · 사인(Sinus)"],
   params: [SINUS_X.spec, SINUS_Y.spec, SINUS_COMPLEXITY.spec, SINUS_COLOR1.spec, SINUS_COLOR2.spec, BLEND.spec],
   cost: 1,
@@ -678,10 +679,10 @@ const differenceClouds: StudioFilterGalleryEffectDef = {
   id: "render.difference-clouds",
   category: "render",
   label: "차이 구름",
-  description: "프랙털 구름을 만들어 이미지와 차이(|원본 − 구름|)로 섞습니다.",
+  description: "프랙털 구름을 만들어 이미지와 차이(|원본 − 구름|)로 섞어요.",
   references: ["Photoshop · 차이 구름"],
   params: [CLOUDS_SCALE.spec, CLOUDS_DETAIL.spec],
-  cost: 1.5,
+  cost: 3.5,
   apply(image, params, context) {
     const { width, height, data } = image;
     const scale = CLOUDS_SCALE.read(params), octaves = Math.round(CLOUDS_DETAIL.read(params)), seed = effectSeed(context, 0xd1ff);

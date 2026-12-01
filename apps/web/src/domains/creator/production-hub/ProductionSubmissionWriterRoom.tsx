@@ -65,33 +65,33 @@ function WriterRoomReader({ aggregate, submission, actor, authRevision }: {
   useEffect(() => {
     if (!opened || !actor || !evidence || binding.projectId === "sample-project") return;
     if (evidence.subject.workId !== binding.workId || binding.submissionProjectId !== binding.projectId) {
-      setState({ kind: "error", message: "선택한 작품·제작 프로젝트와 제출 대본이 다릅니다." }); return;
+      setState({ kind: "error", message: "선택한 작품·제작 프로젝트와 제출 대본이 달라요." }); return;
     }
     const controller = new AbortController(); setState({ kind: "loading" });
     void getStudioWriterRoomCapture({ productionProjectId: binding.projectId, submissionId: binding.submissionId, subject: evidence.subject }, controller.signal).then((data) => {
       if (controller.signal.aborted || getAuthUserId() !== actor || getAuthSessionRevision() !== authRevision) return;
       if (data.sourceServerRevision !== evidence.sourceServerRevision || data.captureSequence !== evidence.captureSequence
-        || data.sourceServerRevision !== binding.revisionRef.revision || binding.revisionRef.digest !== `sha256:${data.subject.rootGraphHash}`) throw new Error("제출본과 고정 대본의 저장 버전이 다릅니다.");
+        || data.sourceServerRevision !== binding.revisionRef.revision || binding.revisionRef.digest !== `sha256:${data.subject.rootGraphHash}`) throw new Error("제출본과 고정 대본의 저장 버전이 달라요.");
       const href = studioVirtualSpaceReviewHref(data.subject);
       setState({ kind: "ready", data, href });
     }).catch((cause: unknown) => {
-      if (!controller.signal.aborted && getAuthUserId() === actor && getAuthSessionRevision() === authRevision) setState({ kind: "error", message: cause instanceof Error ? cause.message : "고정 대본을 확인하지 못했습니다." });
+      if (!controller.signal.aborted && getAuthUserId() === actor && getAuthSessionRevision() === authRevision) setState({ kind: "error", message: cause instanceof Error ? cause.message : "고정 대본을 확인하지 못했어요." });
     });
     return () => controller.abort();
   }, [opened, actor, authRevision, binding, evidence, attempt]);
   return <section className="space-y-3 border-b border-line bg-panel/50 p-4" aria-label={bt("고정 제출 대본", "Pinned submitted script")}>
     <h3 className="text-sm font-bold">{bt("제출 원고의 고정 대본", "Pinned script in this submission")}</h3>
-    <p className="text-xs text-fg-2">{bt("선택한 제출본에 저장된 모든 작가실 단계와 문단을 읽습니다. 작성 완료 표시는 제작 검수 승인과 별개입니다.", "Read every Writer Room stage and paragraph saved in this submission. Writer Room completion is separate from production approval.")}</p>
-    {!actor ? <p role="status">{bt("로그인 후 고정 대본을 확인할 수 있습니다.", "Sign in to read the pinned script.")}</p> : !evidence ? <p role="status">{bt("이 과거 제출본에는 고정 대본을 검증할 원고 연결 근거가 없습니다.", "This historical submission has no source evidence for a pinned script.")}</p> : <>
+    <p className="text-xs text-fg-2">{bt("선택한 제출본에 저장된 모든 작가실 단계와 문단을 읽어요. 작성 완료 표시는 제작 검수 승인과 별개예요.", "Read every Writer Room stage and paragraph saved in this submission. Writer Room completion is separate from production approval.")}</p>
+    {!actor ? <p role="status">{bt("로그인 후 고정 대본을 확인할 수 있어요.", "Sign in to read the pinned script.")}</p> : !evidence ? <p role="status">{bt("이 과거 제출본에는 고정 대본을 검증할 원고 연결 근거가 없어요.", "This historical submission has no source evidence for a pinned script.")}</p> : <>
       <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11" })} disabled={aggregate.projectId === "sample-project" || (opened && state.kind === "loading")} onClick={() => { open(true); retry((value) => value + 1); }}>{opened ? bt("같은 고정 대본 다시 읽기", "Reload the same pinned script") : bt("제출 고정 대본 열기", "Open the pinned submitted script")}</button>
-      {opened && state.kind === "loading" ? <p role="status">{bt("제출본의 고정 대본과 저장 근거를 확인하고 있습니다.", "Checking the pinned script and saved evidence.")}</p> : null}
+      {opened && state.kind === "loading" ? <p role="status">{bt("제출본의 고정 대본과 저장 근거를 확인하고 있어요.", "Checking the pinned script and saved evidence.")}</p> : null}
       {opened && state.kind === "error" ? <p role="alert" className="text-sm text-bad">{state.message}</p> : null}
       {opened && state.kind === "ready" ? <>
         <p className="break-all text-xs text-fg-2">{submission.id} · {state.data.subject.revisionId} · v{state.data.sourceServerRevision}</p>
         {state.data.status === "available" ? <PinnedWriterRoomDocument document={state.data.writerRoom} /> : <p role="status" className="text-sm">{state.data.status === "missing"
-          ? bt("이 고정 원고에는 Writer Room 본문이 없습니다.", "This pinned manuscript contains no Writer Room document.") : state.data.status === "unbound"
-            ? bt("이 제출본과 고정 대본의 연결 근거가 없습니다.", "This submission has no binding to the pinned script.")
-            : bt("이 고정 대본의 형식이나 전체 분량을 확인할 수 없어 일부 본문으로 대체하지 않았습니다.", "The pinned script format or complete size could not be verified; no partial document is shown.")}</p>}
+          ? bt("이 고정 원고에는 Writer Room 본문이 없어요.", "This pinned manuscript contains no Writer Room document.") : state.data.status === "unbound"
+            ? bt("이 제출본과 고정 대본의 연결 근거가 없어요.", "This submission has no binding to the pinned script.")
+            : bt("이 고정 대본의 형식이나 전체 분량을 확인할 수 없어 일부 본문으로 대체하지 않았어요.", "The pinned script format or complete size could not be verified; no partial document is shown.")}</p>}
         <a className={buttonClass({ variant: "outline", className: "min-h-11" })} href={state.href}>{bt("이 고정 검수의 의견·결정 열기", "Open feedback and decisions for this pinned review")}</a>
       </> : null}
     </>}

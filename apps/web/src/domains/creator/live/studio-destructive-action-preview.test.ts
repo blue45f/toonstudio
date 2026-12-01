@@ -88,7 +88,7 @@ describe("destructive action preview", () => {
     );
 
     expect(preview).toContain(STUDIO_DESTRUCTIVE_UNDO_HINT);
-    expect(preview).toContain("제목·설명·마스터 같은 문서 정보는 되돌아오지 않아요");
+    expect(preview).toContain("제목, 설명, 마스터 같은 문서 정보는 되돌아오지 않아요");
   });
 
   it("summarizes losses for the status rail", () => {
@@ -234,7 +234,7 @@ describe("destructive action transaction", () => {
     expect(status).toBe("refused");
     const record = getStudioDestructiveActionRecord();
     expect(record?.outcome).toBe("refused");
-    expect(record?.summary).toContain("적용하지 못했습니다");
+    expect(record?.summary).toContain("적용하지 못했어요");
     // 아무 일도 일어나지 않은 명령에 실행 취소를 제안하지 않는다.
     expect(record?.undo).toBeNull();
   });

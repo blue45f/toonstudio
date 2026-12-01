@@ -27,7 +27,7 @@ export interface StudioBg3dTemplateOrganizerCommandRequest {
 }
 
 const STALE_ORGANIZER_COMMAND_MESSAGE =
-  "장면 또는 템플릿 구성이 변경되어 정리 작업을 취소했습니다. 현재 상태를 확인한 뒤 다시 시도해 주세요.";
+  "장면 또는 템플릿 구성이 변경되어 정리 작업을 취소했어요. 현재 상태를 확인한 뒤 다시 시도해 주세요.";
 
 function sameStringList(left: readonly string[], right: readonly string[]): boolean {
   return left.length === right.length && left.every((value, index) => value === right[index]);
@@ -71,18 +71,18 @@ function resolveSource(h: any, instance: any): any {
 function arrangementFailureMessage(reason: string): string {
   switch (reason) {
     case "locked-node":
-      return "잠긴 템플릿 객체가 있어 정돈하지 않았습니다. 잠금을 먼저 해제해 주세요.";
+      return "잠긴 템플릿 객체가 있어 정돈하지 않았어요. 잠금을 먼저 해제해 주세요.";
     case "external-parent":
-      return "템플릿 최상위 객체가 다른 그룹에 연결되어 있어 정돈하지 않았습니다.";
+      return "템플릿 최상위 객체가 다른 그룹에 연결되어 있어 정돈하지 않았어요.";
     case "cyclic-hierarchy":
-      return "템플릿 내부 그룹 구조에 순환이 있어 정돈하지 않았습니다.";
+      return "템플릿 내부 그룹 구조에 순환이 있어 정돈하지 않았어요.";
     case "missing-bounds":
     case "invalid-bounds":
-      return "템플릿 지오메트리를 준비하는 중입니다. 장면이 표시된 뒤 다시 시도해 주세요.";
+      return "템플릿 지오메트리를 준비하는 중이에요. 장면이 표시된 뒤 다시 시도해 주세요.";
     case "duplicate-ordinal":
-      return "템플릿 묶음 식별자가 충돌해 정돈하지 않았습니다.";
+      return "템플릿 묶음 식별자가 충돌해 정돈하지 않았어요.";
     default:
-      return "템플릿 배치를 정돈할 수 없습니다.";
+      return "템플릿 배치를 정돈할 수 없어요.";
   }
 }
 
@@ -183,7 +183,7 @@ function reset(h: any, instances: readonly any[]): void {
   for (const instance of instances) {
     const sourceNodes = sourceLayouts(h, instance);
     if (!sourceNodes) {
-      h.setError("이 템플릿의 원본을 찾지 못해 초기화하지 않았습니다. 내 템플릿 목록을 다시 불러와 주세요.");
+      h.setError("이 템플릿의 원본을 찾지 못해 초기화하지 않았어요. 내 템플릿 목록을 다시 불러와 주세요.");
       return;
     }
     const plan = planStudioBg3dTemplateInstanceReset({
@@ -193,8 +193,8 @@ function reset(h: any, instances: readonly any[]): void {
     });
     if (!plan.ok) {
       h.setError(plan.reason === "locked-node"
-        ? "잠긴 템플릿 객체가 있어 초기화하지 않았습니다. 잠금을 먼저 해제해 주세요."
-        : "템플릿의 객체 종류 또는 그룹 구조가 달라져 원래 배치로 안전하게 초기화할 수 없습니다.");
+        ? "잠긴 템플릿 객체가 있어 초기화하지 않았어요. 잠금을 먼저 해제해 주세요."
+        : "템플릿의 객체 종류 또는 그룹 구조가 달라져 원래 배치로 안전하게 초기화할 수 없어요.");
       return;
     }
     updates.push(...plan.updates);
@@ -237,7 +237,7 @@ function remove(h: any, instances: readonly any[]): void {
     entityIds: ids,
   });
   if (!plan.ok) {
-    h.setError("템플릿 객체의 자식 월드 변환을 보존할 수 없어 일괄 삭제를 취소했습니다.");
+    h.setError("템플릿 객체의 자식 월드 변환을 보존할 수 없어 일괄 삭제를 취소했어요.");
     return;
   }
   h.commitImmediateHistoryTransition(

@@ -57,7 +57,7 @@ function isRecord(value: unknown): value is Record<string, unknown> { return typ
 /** 원본 Blob을 다시 검증한 개인 사본과 현재 배치로 자립형 GLB를 만든다. 저장소·문서·렌더 캐시는 쓰지 않는다. */
 export async function createStudioBg3dSceneGlbArtifact(source: StudioBg3dSceneGlbSource, options: StudioBg3dSceneGlbArtifactOptions): Promise<StudioBg3dSceneGlbArtifact> {
   const check = () => {
-    if (options.signal.aborted) throw new StudioBg3dSceneGlbError("aborted", "장면 GLB 저장을 취소했습니다.");
+    if (options.signal.aborted) throw new StudioBg3dSceneGlbError("aborted", "장면 GLB 저장을 취소했어요.");
     options.assertCurrent();
   };
   check();
@@ -79,7 +79,7 @@ export async function createStudioBg3dSceneGlbArtifact(source: StudioBg3dSceneGl
     });
     check();
     if (validated.verifiedSha256 !== asset.attachment.hash || validated.verifiedBytes.byteLength !== asset.attachment.byteSize) {
-      throw new StudioBg3dSceneGlbError("asset-invalid", "모델 원본의 실제 바이트가 장면의 검증 정보와 다릅니다.");
+      throw new StudioBg3dSceneGlbError("asset-invalid", "모델 원본의 실제 바이트가 장면의 검증 정보와 달라요.");
     }
     usedBytes += validated.verifiedBytes.byteLength;
     modelRoots.set(attachmentId, { root: asset.root, animations: asset.entry.animations, sourceBytes: Uint8Array.from(validated.verifiedBytes) });
@@ -127,7 +127,7 @@ export async function createStudioBg3dSceneGlbArtifact(source: StudioBg3dSceneGl
     const exported = await exporter.parseAsync(graph.scene, { binary: true, onlyVisible: true,
       animations: [...graph.animations], includeCustomExtensions: true, maxTextureSize: Infinity });
     check();
-    if (!(exported instanceof ArrayBuffer)) throw new StudioBg3dSceneGlbError("export-failed", "완전한 GLB 파일을 생성하지 못했습니다.");
+    if (!(exported instanceof ArrayBuffer)) throw new StudioBg3dSceneGlbError("export-failed", "완전한 GLB 파일을 생성하지 못했어요.");
     const finalized = finalizeStudioBg3dSceneGlbCamera(images.replaceGlbImages(new Uint8Array(exported)), camera.value, options.signal);
     if (!finalized.ok) throw new StudioBg3dSceneGlbError("export-failed", finalized.messageKo);
     const container = readStudioVrmExportGlb(finalized.value);
@@ -145,7 +145,7 @@ export async function createStudioBg3dSceneGlbArtifact(source: StudioBg3dSceneGl
       supportedRequiredExtensions: STUDIO_BG3D_CANONICAL_REQUIRED_GLTF_EXTENSIONS,
     }, { executionBackend: options.validationBackend ?? "worker", signal: options.signal });
     check();
-    if (!validation.result.ok) throw new StudioBg3dSceneGlbError("export-failed", "생성한 장면 GLB가 안전·형상·텍스처 예산 검사를 통과하지 못했습니다.");
+    if (!validation.result.ok) throw new StudioBg3dSceneGlbError("export-failed", "생성한 장면 GLB가 안전, 형상, 텍스처 예산 검사를 통과하지 못했어요.");
     artifact = { bytes: Uint8Array.from(validation.result.verifiedBytes), fileName: canonicalStudioBg3dGlbFileName(options.name),
       contentHash, exportedNodeCount: source.document.nodes.length - graph.hiddenNodeIds.length, hiddenNodeCount: graph.hiddenNodeIds.length,
       exportProvenance };

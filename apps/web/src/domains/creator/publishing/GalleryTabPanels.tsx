@@ -188,7 +188,7 @@ function WorksTab({ query, bookmarked = false, onResetFilters, searchText = "", 
       portfolio: query.portfolio ? "1" : undefined,
       bookmarked: bookmarked ? "1" : undefined,
     }, signal),
-    bt("창작물 목록을 불러오지 못했습니다.", "Couldn't load the creations list."),
+    bt("창작물 목록을 불러오지 못했어요.", "Couldn't load the creations list."),
   );
 
   if (needsLogin) {
@@ -196,7 +196,7 @@ function WorksTab({ query, bookmarked = false, onResetFilters, searchText = "", 
       <LoginPrompt
         icon={Bookmark}
         title={bt("로그인하고 작품을 북마크해 보세요.", "Log in and bookmark works you love.")}
-        description={bt("다시 보고 싶은 일러스트와 웹툰을 한곳에 모을 수 있습니다.", "Keep the illustrations and webtoons you want to revisit in one place.")}
+        description={bt("다시 보고 싶은 일러스트와 웹툰을 한곳에 모을 수 있어요.", "Keep the illustrations and webtoons you want to revisit in one place.")}
         source="create-gallery-bookmark"
       />
     );
@@ -216,7 +216,7 @@ function WorksTab({ query, bookmarked = false, onResetFilters, searchText = "", 
       return (
         <ShowcaseEmptyState
           icon={Bookmark}
-          title={bt("아직 북마크한 작품이 없습니다.", "No bookmarked works yet.")}
+          title={bt("아직 북마크한 작품이 없어요.", "No bookmarked works yet.")}
           description={bt("다시 보고 싶은 일러스트와 웹툰에서 북마크를 눌러 보세요.", "Tap bookmark on illustrations and webtoons you want to revisit.")}
         />
       );
@@ -225,13 +225,13 @@ function WorksTab({ query, bookmarked = false, onResetFilters, searchText = "", 
     return (
       <IllustratedEmptyState
         title={query.tag
-          ? formatI18nTemplate(bt("#{tag} 태그의 창작물이 아직 없습니다.", "No creations tagged #{tag} yet."), { tag: query.tag })
+          ? formatI18nTemplate(bt("#{tag} 태그의 창작물이 아직 없어요.", "No creations tagged #{tag} yet."), { tag: query.tag })
           : filtered
-            ? bt("조건에 맞는 창작물이 아직 없습니다.", "No creations match these filters yet.")
+            ? bt("조건에 맞는 창작물이 아직 없어요.", "No creations match these filters yet.")
             : bt("첫 번째 작품을 기다리고 있어요.", "Waiting for the first work.")}
         description={filtered
           ? bt("필터를 줄이면 더 많은 작품을 볼 수 있어요. 직접 그린 작품을 공개해 갤러리를 채워 보세요.", "Loosen the filters to see more, or publish your own work to fill the gallery.")
-          : bt("스튜디오에서 그린 웹툰·일러스트를 공개하면 이곳에 가장 먼저 소개됩니다.", "Publish a webtoon or illustration from the Studio and it will appear here first.")}
+          : bt("스튜디오에서 그린 웹툰·일러스트를 공개하면 이곳에 가장 먼저 소개돼요.", "Publish a webtoon or illustration from the Studio and it will appear here first.")}
         onResetFilters={filtered ? onResetFilters : undefined}
       />
     );
@@ -243,7 +243,7 @@ function WorksTab({ query, bookmarked = false, onResetFilters, searchText = "", 
       <WorkResultCount count={matchingWorks.length} loadedCount={needle ? works.data.length : undefined} />
       {matchingWorks.length === 0 ? (
         <div className="rounded-2xl border border-line bg-panel p-5 text-sm text-fg-2" role="status">
-          <p>{bt("불러온 작품에서 일치하는 제목·작가가 없습니다.", "No matching title or creator in the loaded works.")}</p>
+          <p>{bt("불러온 작품에서 일치하는 제목·작가가 없어요.", "No matching title or creator in the loaded works.")}</p>
           {onClearSearch ? <button type="button" onClick={onClearSearch} className={buttonClass({ variant: "outline", className: "mt-3 min-h-11" })}>{bt("검색 지우기", "Clear search")}</button> : null}
         </div>
       ) : <WorkGrid works={matchingWorks} resetKey={(requestKey ?? "") + "|" + needle} desktopColumns={desktopColumns} />}
@@ -277,7 +277,7 @@ function SeriesTab({ sort }: { sort: WorkSort }) {
   const series = useShowcaseResource<SeriesSummary[]>(
     JSON.stringify(["series", sort]),
     (signal) => listSeries({ sort }, signal),
-    bt("시리즈 목록을 불러오지 못했습니다.", "Couldn't load the series list."),
+    bt("시리즈 목록을 불러오지 못했어요.", "Couldn't load the series list."),
   );
 
   const list = series.status === "ready"
@@ -303,8 +303,8 @@ function SeriesTab({ sort }: { sort: WorkSort }) {
       ) : list.length === 0 ? (
         <ShowcaseEmptyState
           icon={BookOpen}
-          title={bt("아직 연재 시리즈가 없습니다.", "No series yet.")}
-          description={bt("시리즈를 만들고 작품 상세에서 회차로 연결하면 연재가 시작됩니다.", "Create a series and link works to it as episodes to start serializing.")}
+          title={bt("아직 연재 시리즈가 없어요.", "No series yet.")}
+          description={bt("시리즈를 만들고 작품 상세에서 회차로 연결하면 연재가 시작돼요.", "Create a series and link works to it as episodes to start serializing.")}
         />
       ) : (
         <>
@@ -332,7 +332,7 @@ function FollowingTab() {
   const feed = useShowcaseResource<WorkSummary[]>(
     userId ? JSON.stringify(["following", userId]) : null,
     (signal) => listFollowingFeed(signal),
-    bt("팔로잉 피드를 불러오지 못했습니다.", "Couldn't load the following feed."),
+    bt("팔로잉 피드를 불러오지 못했어요.", "Couldn't load the following feed."),
   );
 
   if (!userId) {
@@ -340,7 +340,7 @@ function FollowingTab() {
       <LoginPrompt
         icon={UserCheck}
         title={bt("로그인하고 좋아하는 창작자를 팔로우해 보세요.", "Log in and follow your favorite creators.")}
-        description={bt("팔로우한 창작자의 새 작품이 이곳에 모입니다.", "New works from followed creators gather here.")}
+        description={bt("팔로우한 창작자의 새 작품이 이곳에 모여요.", "New works from followed creators gather here.")}
         source="create-gallery-following"
       />
     );
@@ -359,7 +359,7 @@ function FollowingTab() {
     return (
       <ShowcaseEmptyState
         icon={UserCheck}
-        title={bt("아직 팔로우한 창작자가 없습니다.", "No followed creators yet.")}
+        title={bt("아직 팔로우한 창작자가 없어요.", "No followed creators yet.")}
         description={bt("마음에 드는 작품의 작성자 프로필에서 팔로우하면 새 작품을 여기서 볼 수 있어요.", "Follow creators from their profile pages and their new works will appear here.")}
       />
     );

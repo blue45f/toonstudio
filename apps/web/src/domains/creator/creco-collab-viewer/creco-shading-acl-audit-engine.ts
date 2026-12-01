@@ -502,31 +502,31 @@ export function validateSecurityShareLink(
   if (!policy.active) {
     return {
       allowed: false,
-      reason: "비활성화된 공유 링크입니다. 담당자가 링크를 다시 활성화해야 합니다.",
+      reason: "비활성화된 공유 링크예요. 담당자가 링크를 다시 활성화해야 해요.",
       watermarkText: null,
     };
   }
   if (Date.parse(request.nowIso) > Date.parse(policy.expiresAtIso)) {
     return {
       allowed: false,
-      reason: `만료된 공유 링크입니다 (만료 시각: ${policy.expiresAtIso.slice(0, 10)}).`,
+      reason: `만료된 공유 링크예요 (만료 시각: ${policy.expiresAtIso.slice(0, 10)}).`,
       watermarkText: null,
     };
   }
   if (policy.password && request.providedPassword !== policy.password) {
-    return { allowed: false, reason: "공유 링크 비밀번호가 일치하지 않습니다.", watermarkText: null };
+    return { allowed: false, reason: "공유 링크 비밀번호가 일치하지 않아요.", watermarkText: null };
   }
   if (policy.ndaRequired && !request.ndaAccepted) {
     return {
       allowed: false,
-      reason: "기밀 유지(NDA) 안내에 동의해야 원고를 열람할 수 있습니다.",
+      reason: "기밀 유지(NDA) 안내에 동의해야 원고를 열람할 수 있어요.",
       watermarkText: null,
     };
   }
   if (request.wantsDownload && !policy.allowDownload) {
     return {
       allowed: false,
-      reason: "이 보안 링크는 원본 다운로드가 차단되어 있습니다.",
+      reason: "이 보안 링크는 원본 다운로드가 차단되어 있어요.",
       watermarkText: null,
     };
   }
@@ -573,12 +573,12 @@ export function evaluateStageAclAndLog(
   let viaShareLinkId: string | null = null;
 
   if (!member) {
-    reason = `등록되지 않은 작업자(${request.memberId})의 접근이 차단되었습니다.`;
+    reason = `등록되지 않은 작업자(${request.memberId})의 접근이 차단됐어요.`;
   } else {
     const stageLevel: StageAclLevel = member.stagePermissions[request.stageId] ?? "none";
     const allowedActions = ACL_ALLOWED_ACTIONS[stageLevel];
     if (!allowedActions.includes(request.action)) {
-      reason = `${member.name}님은 해당 공정 권한이 "${STAGE_ACL_LABELS[stageLevel]}"이므로 "${request.action}" 작업을 실행할 수 없습니다.`;
+      reason = `${member.name}님은 해당 공정 권한이 "${STAGE_ACL_LABELS[stageLevel]}"이므로 "${request.action}" 작업을 실행할 수 없어요.`;
     } else if (request.shareAccess) {
       viaShareLinkId = state.sharePolicy.linkId;
       const linkResult = validateSecurityShareLink(state.sharePolicy, {

@@ -21,15 +21,15 @@ const PLACEMENT_FAILURE_MESSAGES: Readonly<
     NonNullable<ReturnType<typeof checkStudioBg3dThreeBudgets>>["code"]>, string>
 > = Object.freeze({
   "cached-record-mismatch":
-    "캐시된 3D 모델과 현재 라이브러리 원본의 무결성 정보가 달라 배치를 중단했습니다.",
+    "캐시된 3D 모델과 현재 라이브러리 원본의 무결성 정보가 달라 배치를 중단했어요.",
   "invalid-placement-budget":
-    "현재 장면의 3D 모델 안전 예산을 확인할 수 없어 배치를 중단했습니다.",
+    "현재 장면의 3D 모델 안전 예산을 확인할 수 없어 배치를 중단했어요.",
   "attachment-budget-exceeded":
-    "이 장면의 서로 다른 3D 모델 원본 개수 기준을 초과했습니다. 사용하지 않는 모델을 정리해 주세요.",
+    "이 장면의 서로 다른 3D 모델 원본 개수 기준을 초과했어요. 사용하지 않는 모델을 정리해 주세요.",
   "model-byte-budget-exceeded":
-    "이 장면의 3D 모델 용량 기준을 초과했습니다. 더 작은 모델을 사용해 주세요.",
+    "이 장면의 3D 모델 용량 기준을 초과했어요. 더 작은 모델을 사용해 주세요.",
   "cumulative-byte-budget-exceeded":
-    "프로젝트의 3D 모델 누적 용량 기준을 초과했습니다. 사용하지 않는 모델을 정리해 주세요.",
+    "프로젝트의 3D 모델 누적 용량 기준을 초과했어요. 사용하지 않는 모델을 정리해 주세요.",
 });
 
 export class StudioBg3dModelPlacementAdmissionError extends Error {
@@ -38,7 +38,7 @@ export class StudioBg3dModelPlacementAdmissionError extends Error {
   constructor(code: StudioBg3dModelPlacementAdmissionFailureCode, message?: string) {
     super(message ?? PLACEMENT_FAILURE_MESSAGES[
       code as keyof typeof PLACEMENT_FAILURE_MESSAGES
-    ] ?? "3D 모델이 현재 장면의 안전 예산을 통과하지 못했습니다.");
+    ] ?? "3D 모델이 현재 장면의 안전 예산을 통과하지 못했어요.");
     this.name = "StudioBg3dModelPlacementAdmissionError";
     this.code = code;
   }

@@ -162,7 +162,7 @@ const MAIN_MENU_HINTS: Readonly<Record<string, StudioMainMenuHintMeta>> = {
     titleKey: "studio.mainMenu.hint.help.title",
     descriptionKey: "studio.mainMenu.hint.help.description",
     tipKey: "studio.mainMenu.hint.help.tip",
-    descriptionFallback: "기능 사용법과 단계별 튜토리얼을 찾거나 익숙한 기본 조작과 단축키를 확인합니다.",
+    descriptionFallback: "기능 사용법과 단계별 튜토리얼을 찾고, 익숙한 기본 조작과 단축키를 확인해요.",
     tipFallback: "‘채우기’, ‘색 섞기’, ‘확대’처럼 하고 싶은 결과로 검색해 보세요.",
     preview: "settings",
   },

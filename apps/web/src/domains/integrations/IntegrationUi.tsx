@@ -119,7 +119,7 @@ export function ProviderCard({ provider }: { provider: IntegrationProviderStatus
   );
 }
 
-export function IntegrationLoading({ message = "연동 상태를 확인하고 있습니다." }: { message?: string }) {
+export function IntegrationLoading({ message = "연동 상태를 확인하고 있어요." }: { message?: string }) {
   return (
     <div className="flex items-center gap-3 rounded-2xl border border-line bg-card p-6 text-sm text-fg-2" aria-busy="true">
       <LoadingState variant="pulse" label={message} />

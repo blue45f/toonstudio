@@ -101,7 +101,7 @@ export function MarketResourceReleaseHistory({ resourceId }: MarketResourceRelea
         });
         return;
       }
-      setState({ status: "error", page: null, message: historyErrorMessage(error, t("market.releaseHistory.loadFailed", "릴리스 이력을 불러오지 못했습니다.")) });
+      setState({ status: "error", page: null, message: historyErrorMessage(error, t("market.releaseHistory.loadFailed", "릴리스 이력을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")) });
     });
 
     return () => {
@@ -147,7 +147,7 @@ export function MarketResourceReleaseHistory({ resourceId }: MarketResourceRelea
     }).catch((error: unknown) => {
       if (controller.signal.aborted || requestGenerationRef.current !== generation) return;
       setLoadingMore(false);
-      setLoadMoreError(historyErrorMessage(error, t("market.releaseHistory.loadFailed", "릴리스 이력을 불러오지 못했습니다.")));
+      setLoadMoreError(historyErrorMessage(error, t("market.releaseHistory.loadFailed", "릴리스 이력을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")));
     });
   }, [resourceId, state, t]);
 
@@ -162,7 +162,7 @@ export function MarketResourceReleaseHistory({ resourceId }: MarketResourceRelea
             버전 및 릴리스 노트
           </h2>
           <p className="mt-1 text-xs leading-relaxed text-fg-3">
-            현재 공개 상태인 같은 패키지 릴리스만 표시합니다.
+            현재 공개 상태인 같은 패키지 릴리스만 표시해요.
           </p>
         </div>
       </div>
@@ -188,14 +188,14 @@ export function MarketResourceReleaseHistory({ resourceId }: MarketResourceRelea
         <>
           {!state.page.anchor.listed ? (
             <p role="status" className="mt-4 rounded-lg border border-warn/40 bg-warn/10 p-3 text-xs leading-relaxed text-fg-2">
-              선택한 v{state.page.anchor.resourceVersion} 릴리스는 현재 목록에서 내려갔습니다.
-              아래에는 지금 공개적으로 열 수 있는 릴리스만 표시합니다.
+              선택한 v{state.page.anchor.resourceVersion} 릴리스는 현재 목록에서 내려갔어요.
+              아래에는 지금 공개적으로 열 수 있는 릴리스만 표시해요.
             </p>
           ) : null}
 
           {state.page.items.length === 0 ? (
             <p className="mt-4 rounded-lg bg-panel p-3 text-sm text-fg-2">
-              {t("market.releaseHistory.emptyPrevious", "현재 공개된 이전 릴리스가 없습니다.")}
+              {t("market.releaseHistory.emptyPrevious", "현재 공개된 이전 릴리스가 없어요.")}
             </p>
           ) : (
             <ol className="mt-4 space-y-2">

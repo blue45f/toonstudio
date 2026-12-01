@@ -182,7 +182,7 @@ export function StudioVirtualAvatarCustomizer({ identity }: { readonly identity:
       <h2 className="avatar-customizer__title">{bt("내 아바타 꾸미기", "Customize my avatar")}</h2>
       <p className="avatar-customizer__note">
         {bt(
-          "선택은 이 기기에 바로 저장돼요. 2D 공간에서는 내 캐릭터의 액세서리와 강조색에 반영돼요. 피부·헤어·의상은 미리보기에서만 바뀌며, 월드 캐릭터 전체 모습은 위의 캐릭터 선택으로 바꿔요.",
+          "선택은 이 기기에 바로 저장돼요. 2D 공간에서는 내 캐릭터의 액세서리와 강조색에 반영돼요. 피부, 헤어, 의상은 미리보기에서만 바뀌며, 월드 캐릭터 전체 모습은 위의 캐릭터 선택으로 바꿔요.",
           "Picks save on this device instantly. Accessories and the accent color apply to your character in the 2D space. Skin, hair and outfit changes appear only in the preview; use the character picker above to change your world character's overall look.",
         )}
       </p>

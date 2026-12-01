@@ -40,14 +40,14 @@ export interface ReferenceLens {
   geoLocation?: string; dateBegin?: string; dateEnd?: string; highlightOnly?: boolean;
 }
 export const REFERENCE_LENSES: readonly ReferenceLens[] = [
-  { id: "costume", title: "복식과 실루엣", description: "시대별 옷의 구조, 주름, 장식과 인물 실루엣을 조사합니다.", query: "dress", departmentId: "8" },
-  { id: "armor", title: "무기와 갑주", description: "전투 장비의 결합 방식, 재료, 문양과 무게감을 살펴봅니다.", query: "armor", departmentId: "4" },
-  { id: "interior", title: "가구와 실내", description: "방의 시대성, 생활 동선과 소품 배치를 설계할 자료를 찾습니다.", query: "furniture", departmentId: "12", medium: "Furniture" },
-  { id: "korea", title: "한국 문화권", description: "한국의 공예, 회화, 복식과 생활 물건을 문화권 기준으로 탐색합니다.", query: "Korea", field: "artistCulture", departmentId: "6" },
-  { id: "ornament", title: "문양과 장식", description: "테두리, 패턴, 상징, 반복 리듬을 주제 태그 중심으로 모읍니다.", query: "ornament", field: "tags", departmentId: "9" },
-  { id: "architecture", title: "건축과 공간", description: "입면, 문, 창, 계단과 공간의 깊이를 보여 주는 자료를 찾습니다.", query: "architecture", field: "tags", departmentId: "9" },
-  { id: "vessels", title: "그릇과 소품", description: "손에 잡히는 생활 소품의 비례, 표면과 재료 표현을 조사합니다.", query: "vase", medium: "Ceramics" },
-  { id: "gesture", title: "자세와 동세", description: "몸의 방향, 옷자락, 무게중심이 읽히는 인물 자료를 탐색합니다.", query: "figures", field: "tags" },
+  { id: "costume", title: "복식과 실루엣", description: "시대별 옷의 구조, 주름, 장식과 인물 실루엣을 조사해요.", query: "dress", departmentId: "8" },
+  { id: "armor", title: "무기와 갑주", description: "전투 장비의 결합 방식, 재료, 문양과 무게감을 살펴봐요.", query: "armor", departmentId: "4" },
+  { id: "interior", title: "가구와 실내", description: "방의 시대성, 생활 동선과 소품 배치를 설계할 자료를 찾아요.", query: "furniture", departmentId: "12", medium: "Furniture" },
+  { id: "korea", title: "한국 문화권", description: "한국의 공예, 회화, 복식과 생활 물건을 문화권 기준으로 탐색해요.", query: "Korea", field: "artistCulture", departmentId: "6" },
+  { id: "ornament", title: "문양과 장식", description: "테두리, 패턴, 상징, 반복 리듬을 주제 태그 중심으로 모아요.", query: "ornament", field: "tags", departmentId: "9" },
+  { id: "architecture", title: "건축과 공간", description: "입면, 문, 창, 계단과 공간의 깊이를 보여 주는 자료를 찾아요.", query: "architecture", field: "tags", departmentId: "9" },
+  { id: "vessels", title: "그릇과 소품", description: "손에 잡히는 생활 소품의 비례, 표면과 재료 표현을 조사해요.", query: "vase", medium: "Ceramics" },
+  { id: "gesture", title: "자세와 동세", description: "몸의 방향, 옷자락, 무게중심이 읽히는 인물 자료를 탐색해요.", query: "figures", field: "tags" },
 ] as const;
 export function defaultReferenceSearchState(): ReferenceSearchState {
   return { query: "", page: 1, field: "all", departmentId: "", medium: "", geoLocation: "", dateBegin: "", dateEnd: "", highlightOnly: false };
@@ -129,12 +129,12 @@ export function buildReferenceApiParams(search: ReferenceSearchState): URLSearch
   return params;
 }
 export function referenceSearchValidation(search: ReferenceSearchState): string {
-  if (resolveReferenceQuery(search.query).status === "invalid") return "검색어를 2~80자로 입력하세요. 등록된 한 글자 한글 소재도 검색할 수 있습니다.";
+  if (resolveReferenceQuery(search.query).status === "invalid") return "검색어를 2~80자로 입력하세요. 등록된 한 글자 한글 소재도 검색할 수 있어요.";
   if (Boolean(search.dateBegin) !== Boolean(search.dateEnd)) return "연대 범위는 시작 연도와 종료 연도를 함께 입력하세요.";
   if (search.dateBegin && search.dateEnd) {
     const validYear = (value: string) => /^-?\d{1,5}$/u.test(value) && Number.isInteger(Number(value)) && Number(value) >= -10000 && Number(value) <= 3000;
     if (!validYear(search.dateBegin) || !validYear(search.dateEnd)) return "연대는 기원전 10000년부터 서기 3000년 사이의 정수로 입력하세요.";
-    if (Number(search.dateBegin) > Number(search.dateEnd)) return "시작 연도는 종료 연도보다 늦을 수 없습니다.";
+    if (Number(search.dateBegin) > Number(search.dateEnd)) return "시작 연도는 종료 연도보다 늦을 수 없어요.";
   }
   return "";
 }

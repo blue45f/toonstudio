@@ -3,7 +3,7 @@ export type FortuneGroup = typeof FORTUNE_GROUPS[number];
 export interface FortuneExperience { id: string; title: string; subtitle: string; glyph: string; group: FortuneGroup; input: "birth" | "pair" | "calendar" | "dream" | "none"; tag: string }
 export const FORTUNE_EXPERIENCES: readonly FortuneExperience[] = [
   { id: "saju", title: "사주팔자", subtitle: "나를 이루는 네 기둥, 여덟 글자", glyph: "命", group: "사주·역법", input: "birth", tag: "절입 시각 반영" },
-  { id: "almanac", title: "만세력 달력", subtitle: "양력·음력·일진을 한눈에", glyph: "曆", group: "사주·역법", input: "calendar", tag: "한국 음력" },
+  { id: "almanac", title: "만세력 달력", subtitle: "양력·음력·일진을 한 화면에", glyph: "曆", group: "사주·역법", input: "calendar", tag: "한국 음력" },
   { id: "elements", title: "오행 밸런스", subtitle: "목·화·토·금·수의 다섯 가지 결", glyph: "五", group: "사주·역법", input: "birth", tag: "수치와 해설" },
   { id: "ten-gods", title: "십성 탐구", subtitle: "일간을 중심으로 읽는 관계의 언어", glyph: "十", group: "사주·역법", input: "birth", tag: "천간 십성" },
   { id: "cycles", title: "대운 타임라인", subtitle: "열 해 단위의 전통적 흐름 살펴보기", glyph: "運", group: "사주·역법", input: "birth", tag: "근사 계산·방향 선택" },
@@ -32,7 +32,7 @@ export const FORTUNE_EXPERIENCES: readonly FortuneExperience[] = [
   { id: "lucky", title: "행운 팔레트", subtitle: "색과 숫자로 즐기는 오늘의 무드", glyph: "色", group: "창작·일상", input: "none", tag: "창작 색상 조합" },
   { id: "cookie", title: "포춘쿠키", subtitle: "오늘의 문장과 작은 도전", glyph: "✧", group: "창작·일상", input: "none", tag: "개인정보 없이" },
 ];
-export const FORTUNE_DISCLAIMER = "운세·궁합·카드 해석은 전통과 상징을 활용한 재미·자기성찰 콘텐츠입니다. 미래나 성격을 과학적으로 판정하지 않으며, 점수는 확률이 아닙니다. 투자·의료·채용·관계의 중요한 결정에 사용하지 마세요.";
+export const FORTUNE_DISCLAIMER = "운세·궁합·카드 해석은 전통과 상징을 활용한 재미·자기성찰 콘텐츠예요. 미래나 성격을 과학적으로 판정하지 않으며, 점수는 확률이 아니에요. 투자·의료·채용·관계의 중요한 결정에 사용하지 마세요.";
 export const FORTUNE_ELEMENT_NAMES = ["목", "화", "토", "금", "수"];
 export const FORTUNE_ELEMENT_KEYS = ["wood", "fire", "earth", "metal", "water"] as const;
 export const FORTUNE_ELEMENT_TEXT = [

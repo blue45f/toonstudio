@@ -96,7 +96,7 @@ describe("책걸상 deskSet", () => {
   });
 });
 
-describe("칠판·교탁·사물함", () => {
+describe("칠판, 교탁, 사물함", () => {
   it("칠판: 아래끝 0.95m, 폭 3.6m, 높이 1.2m이고 칠판 면이 틀보다 앞에 있다", () => {
     const parts = studioBg3dRoomFurnitureParts("blackboard", 3);
     const frame = parts.find((part) => part.name === "칠판 틀")!;

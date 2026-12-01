@@ -30,11 +30,11 @@ export const WEBXR_SPATIAL_WEBTOON: EngineeringAtlasEntry = {
       "It is like a building with both stairs and an elevator. If the elevator (XR) is missing or broken you can still reach the top by the stairs (2D), and if it works the trip is easier. This design is called progressive enhancement. WebXR is the web standard that lets a browser do AR (overlaying on the real world) and VR (stepping fully inside). ToonStudio prepares the 3D view only on a secure connection where WebXR exists, and otherwise just shows ordinary 2D reading.",
     ),
     t(
-      "코드에는 공간 읽기가 세 갈래 있습니다. 게시 작품 리더와 스튜디오 공간 스토리보드에서 여는 공간 리더(원고를 초점·호·벽 배치로 읽기), 주소 /read/spatial의 공간 북 리더(컷마다 깊이 레이어 최대 3개), 작가용 /studio/immersive의 XR 웹툰 스튜디오(AR 캐릭터 배치·VR 극장·깊이 패럴랙스·VRM 연출·컷 캡처)입니다. AR에서는 표면을 감지해 놓을 자리를 고르고, 감지가 안 되면 시점 바로 앞에 놓습니다.",
+      "코드에는 공간 읽기가 세 갈래 있습니다. 게시 작품 리더와 스튜디오 공간 스토리보드에서 여는 공간 리더(원고를 초점, 호, 벽 배치로 읽기), 주소 /read/spatial의 공간 북 리더(컷마다 깊이 레이어 최대 3개), 작가용 /studio/immersive의 XR 웹툰 스튜디오(AR 캐릭터 배치·VR 극장·깊이 패럴랙스·VRM 연출·컷 캡처)입니다. AR에서는 표면을 감지해 놓을 자리를 고르고, 감지가 안 되면 시점 바로 앞에 놓습니다.",
       "The code has three kinds of spatial reading: the spatial reader opened from the published-work reader and the studio's spatial storyboard (pages in focus, arc or wall layouts), the spatial-book reader at /read/spatial (up to 3 depth layers per cut), and the XR webtoon studio at /studio/immersive for artists (AR character placement, VR theatre, depth parallax, VRM staging, cut capture). In AR it detects a surface to pick where to place the pages, and if detection fails it places them right in front of the viewpoint.",
     ),
     t(
-      "가장 까다로운 곳은 세션 권한입니다. 브라우저는 클릭 같은 사용자 동작 안에서만 XR 세션 요청을 받아 주므로, 지원 여부 조회는 클릭 전에 따로 해 두고 요청은 클릭 처리 안의 첫 await 이전에 보냅니다. three.js가 세션을 붙이는 작업은 중간에 취소할 수 없어서, 그 사이에 창을 닫으면 1.5초 뒤 세션부터 끝내 카메라·추적 권한을 먼저 풀고 렌더러는 나중에 정리합니다. 방·카메라·공간 좌표는 저장하지 않습니다.",
+      "가장 까다로운 곳은 세션 권한입니다. 브라우저는 클릭 같은 사용자 동작 안에서만 XR 세션 요청을 받아 주므로, 지원 여부 조회는 클릭 전에 따로 해 두고 요청은 클릭 처리 안의 첫 await 이전에 보냅니다. three.js가 세션을 붙이는 작업은 중간에 취소할 수 없어서, 그 사이에 창을 닫으면 1.5초 뒤 세션부터 끝내 카메라·추적 권한을 먼저 풀고 렌더러는 나중에 정리합니다. 방, 카메라, 공간 좌표는 저장하지 않습니다.",
       "The trickiest part is session permission. A browser accepts an XR session request only inside a user action such as a click, so support is probed separately before any click and the request is sent inside the click handler before the first await. Because three.js attaching a session cannot be cancelled midway, closing the window during that step ends the session after 1.5 seconds to release camera and tracking permission first, and cleans up the renderer later. Room, camera and spatial coordinates are not saved.",
     ),
     t(
@@ -46,7 +46,7 @@ export const WEBXR_SPATIAL_WEBTOON: EngineeringAtlasEntry = {
     t("헤드셋이 없어도 2D로 끝까지 읽히고, 있으면 AR·VR로 넓어집니다", "Reads fully in 2D without a headset; AR and VR add more with one"),
     t("지원 조회는 클릭 전에, 세션 요청은 클릭 안에서 따로 합니다", "Support is probed before the click; the session is requested inside it"),
     t("렌더러 연결이 1.5초 넘게 끝나지 않으면 세션부터 끝냅니다", "If renderer attachment stalls over 1.5 s, the session ends first"),
-    t("방·카메라·공간 좌표는 저장하지 않고, 실기기 검증은 아직입니다", "No room or camera pose is saved; real-headset checks are still missing"),
+    t("방, 카메라, 공간 좌표는 저장하지 않고, 실기기 검증은 아직입니다", "No room or camera pose is saved; real-headset checks are still missing"),
   ],
   diagram: {
     id: "webxr-spatial-webtoon-diagram",
@@ -88,7 +88,7 @@ export const WEBXR_SPATIAL_WEBTOON: EngineeringAtlasEntry = {
     {
       feature: t("공간 리더 (게시 작품 · 스튜디오 공간 스토리보드)", "Spatial reader (published works and the studio spatial storyboard)"),
       role: t(
-        "원고 이미지를 초점·호·벽 배치로 읽습니다. WebXR이 있을 때만 3D 런타임을 불러오고, AR/VR 버튼을 눌러야 기기 권한을 요청합니다. 없으면 2D 읽기를 씁니다.",
+        "원고 이미지를 초점, 호, 벽 배치로 읽습니다. WebXR이 있을 때만 3D 런타임을 불러오고, AR/VR 버튼을 눌러야 기기 권한을 요청합니다. 없으면 2D 읽기를 씁니다.",
         "Reads page images in focus, arc or wall layouts. The 3D runtime loads only where WebXR exists and device permission is asked only after an AR/VR button is pressed; otherwise 2D reading is used.",
       ),
       paths: [
@@ -299,29 +299,29 @@ export async function closeXr(
     ),
     questions: [
       {
-        question: t("헤드셋이 없으면 못 쓰나요?", "Can't I use it without a headset?"),
+        question: t("헤드셋이 없으면 못 씁니까?", "Can't I use it without a headset?"),
         answer: t(
-          "아니요. 헤드셋이 없거나 보안 연결이 아니면 3D 런타임을 아예 불러오지 않고 2D 읽기를 보여 줍니다. 구간 이동과 읽기 방향 같은 설정도 2D에서 그대로 됩니다.",
+          "아닙니다. 헤드셋이 없거나 보안 연결이 아니면 3D 런타임을 아예 불러오지 않고 2D 읽기를 보여 줍니다. 구간 이동과 읽기 방향 같은 설정도 2D에서 그대로 됩니다.",
           "You can. Without a headset, or without a secure connection, the 3D runtime is not even loaded and 2D reading is shown. Settings such as segment navigation and reading direction work in 2D too.",
         ),
       },
       {
-        question: t("제 방 구조가 저장되나요?", "Is my room's layout saved?"),
+        question: t("제 방 구조가 저장됩니까?", "Is my room's layout saved?"),
         answer: t(
-          "코드 주석은 세션·기준 공간·프레임·기기 핸들을 프로젝트나 OPFS 문서에 저장하지 않는다고 못 박고, 리더는 방·카메라·공간 좌표를 저장하지 않는다고 안내합니다. 읽던 쪽수와 보기 설정만 이 브라우저에 저장됩니다.",
+          "코드 주석은 세션·기준 공간, 프레임, 기기 핸들을 프로젝트나 OPFS 문서에 저장하지 않는다고 못 박고, 리더는 방, 카메라, 공간 좌표를 저장하지 않는다고 안내합니다. 읽던 쪽수와 보기 설정만 이 브라우저에 저장됩니다.",
           "A code comment states that sessions, reference spaces, frames and device handles are never saved into a project or OPFS document, and the reader says it does not save room, camera or spatial coordinates. Only the page you were on and view settings are stored in this browser.",
         ),
       },
       {
-        question: t("실제 헤드셋에서 확인했나요?", "Was it checked on a real headset?"),
+        question: t("실제 헤드셋에서 확인했습니까?", "Was it checked on a real headset?"),
         answer: t(
-          "아니요. 저장소 문서는 헤드셋 하드웨어를 에뮬레이션하거나 인증하지 않는다고 적고, 휴대용 리더의 검사 결과도 hardwareXRValidated를 false로 기록합니다. 세션 로직은 모의 세션 단위 테스트로, WebXR이 없는 브라우저의 2D 경로는 스모크 테스트로 확인했습니다.",
+          "아닙니다. 저장소 문서는 헤드셋 하드웨어를 에뮬레이션하거나 인증하지 않는다고 적고, 휴대용 리더의 검사 결과도 hardwareXRValidated를 false로 기록합니다. 세션 로직은 모의 세션 단위 테스트로, WebXR이 없는 브라우저의 2D 경로는 스모크 테스트로 확인했습니다.",
           "No. The repository's own document says headset hardware is neither emulated nor certified, and the portable reader's test results record hardwareXRValidated as false. The session logic is covered by mock-session unit tests, and the 2D path in a browser without WebXR by a smoke test.",
         ),
       },
     ],
     pitfall: t(
-      "'VR/AR을 지원한다'고만 말하지 마세요. 실기기 검증이 없고, 지원 여부는 브라우저와 기기마다 다릅니다. 또 공간 읽기 구현이 둘이라 정책이 다릅니다. 공용 세션 권위는 VR에 local만 요구하지만 /read/spatial은 local-floor를 요구하고 hand-tracking도 선택으로 요청합니다.",
+      "'VR/AR을 지원한다'고만 말하면 안 됩니다. 실기기 검증이 없고, 지원 여부는 브라우저와 기기마다 다릅니다. 또 공간 읽기 구현이 둘이라 정책이 다릅니다. 공용 세션 권위는 VR에 local만 요구하지만 /read/spatial은 local-floor를 요구하고 hand-tracking도 선택으로 요청합니다.",
       "Do not just say 'it supports VR and AR'. There is no real-device verification, and support differs by browser and device. Also there are two spatial-reading implementations with different policies: the shared session authority requires only local for VR, while /read/spatial requires local-floor and also asks for hand-tracking as optional.",
     ),
   },

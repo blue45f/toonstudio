@@ -101,14 +101,14 @@ export function ResearchLaunchpad({ assetHref, bookHref }: { assetHref: string; 
     {
       icon: PackageSearch,
       title: bt("사물·공간 레퍼런스", "Objects & places"),
-      body: bt("공개 미술 자료에서 오늘의 장면 요소를 찾습니다.", "Find today's scene elements in open art collections."),
+      body: bt("공개 미술 자료에서 오늘의 장면 요소를 찾아요.", "Find today's scene elements in open art collections."),
       href: assetHref,
       action: bt("창작 자료 검색", "Search references"),
     },
     {
       icon: Sparkles,
       title: bt("작품·판본 리서치", "Works & editions"),
-      body: bt("관련 키워드의 작품과 판본 정보를 비교합니다.", "Compare works and editions for related keywords."),
+      body: bt("관련 키워드의 작품과 판본 정보를 비교해요.", "Compare works and editions for related keywords."),
       href: bookHref,
       action: bt("글로벌 판본 검색", "Search editions"),
     },

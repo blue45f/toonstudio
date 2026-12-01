@@ -273,8 +273,8 @@ describe("SketchUp 3D Background Webtoon Staging Bridge (REA Reverse-Engineered)
     fireEvent.click(screen.getByTestId("sketchup-dc-spawn-btn"));
     expect(insert).toHaveBeenCalledTimes(2);
     expect(status.mock.calls.map(([message]) => message)).toEqual([
-      "현재 장면에 배치하지 못했습니다. 장면 잠금과 삽입 가능 상태를 확인해 주세요.",
-      "현재 장면에 배치하지 못했습니다. 장면 잠금과 삽입 가능 상태를 확인해 주세요.",
+      "현재 장면에 배치하지 못했어요. 장면 잠금과 삽입 가능 상태를 확인해 주세요.",
+      "현재 장면에 배치하지 못했어요. 장면 잠금과 삽입 가능 상태를 확인해 주세요.",
     ]);
   });
 
@@ -309,7 +309,7 @@ describe("SketchUp 3D Background Webtoon Staging Bridge (REA Reverse-Engineered)
     fireEvent.change(screen.getByTestId("sketchup-outliner-tag-preset-select"), { target: { value: "hide-small-props" } });
     expect(insert).not.toHaveBeenCalled();
     expect(camera).not.toHaveBeenCalled();
-    expect(screen.getByTestId("sketchup-staging-scope-notice").textContent).toContain("장면이나 원고에 적용·저장되지 않습니다");
+    expect(screen.getByTestId("sketchup-staging-scope-notice").textContent).toContain("장면이나 원고에 적용·저장되지 않아요");
     expect(screen.getByTestId("sketchup-lt-apply-btn")).toHaveProperty("disabled", true);
     expect(screen.getAllByTestId(/^sketchup-lt-pass-chip-/)).toHaveLength(6);
   });

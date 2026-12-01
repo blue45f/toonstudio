@@ -108,11 +108,11 @@ describe("StudioPublishPackageAiSection", () => {
 
   it("목적지가 AI 생성물을 금지하는 정책일 때만 생성 포함 선택에 경고를 띄운다", () => {
     renderSection({ aiUsage: "generated" }, { generatedProhibited: true });
-    expect(screen.getByText(/Tapas 정책에서는 AI 생성 콘텐츠 게시가 금지됩니다/u)).toBeTruthy();
+    expect(screen.getByText(/Tapas 정책에서는 AI 생성 콘텐츠 게시가 금지돼요/u)).toBeTruthy();
     cleanup();
 
     renderSection({ aiUsage: "generated" }, { generatedProhibited: false });
-    expect(screen.queryByText(/AI 생성 콘텐츠 게시가 금지됩니다/u)).toBeNull();
+    expect(screen.queryByText(/AI 생성 콘텐츠 게시가 금지돼요/u)).toBeNull();
   });
 
   it("저장된 허용·불허 값을 라디오에 그대로 반영한다", () => {

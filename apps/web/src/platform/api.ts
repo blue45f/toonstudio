@@ -191,7 +191,7 @@ export const API_FETCH_READ_DEFAULT_TIMEOUT_MS = 30_000;
 
 function apiFetchTimeoutError(): DOMException {
   return new DOMException(
-    "서버 응답이 지연되고 있습니다. 잠시 후 다시 시도해 주세요.",
+    "서버 응답이 지연되고 있어요. 잠시 후 다시 시도해 주세요.",
     "TimeoutError",
   );
 }
@@ -258,27 +258,27 @@ export const api = {
   get: <T>(path: string, options?: ApiOptions): Promise<T> =>
     requestJson<T>(
       client.get(apiPath(path), readOptions(options)),
-      errorFallback(options, "데이터를 불러오지 못했습니다."),
+      errorFallback(options, "데이터를 불러오지 못했어요."),
     ),
   post: <T>(path: string, body?: unknown, options?: ApiOptions): Promise<T> =>
     requestJson<T>(
       client.post(apiPath(path), { ...writeOptions(options), json: body }),
-      errorFallback(options, "요청을 처리하지 못했습니다."),
+      errorFallback(options, "요청을 처리하지 못했어요."),
     ),
   patch: <T>(path: string, body?: unknown, options?: ApiOptions): Promise<T> =>
     requestJson<T>(
       client.patch(apiPath(path), { ...writeOptions(options), json: body }),
-      errorFallback(options, "변경 내용을 저장하지 못했습니다."),
+      errorFallback(options, "변경 내용을 저장하지 못했어요."),
     ),
   put: <T>(path: string, body?: unknown, options?: ApiOptions): Promise<T> =>
     requestJson<T>(
       client.put(apiPath(path), { ...writeOptions(options), json: body }),
-      errorFallback(options, "변경 내용을 저장하지 못했습니다."),
+      errorFallback(options, "변경 내용을 저장하지 못했어요."),
     ),
   delete: <T = void>(path: string, options?: ApiOptions): Promise<T> =>
     requestJson<T>(
       client.delete(apiPath(path), writeOptions(options)),
-      errorFallback(options, "삭제 요청을 처리하지 못했습니다."),
+      errorFallback(options, "삭제 요청을 처리하지 못했어요."),
     ),
 };
 

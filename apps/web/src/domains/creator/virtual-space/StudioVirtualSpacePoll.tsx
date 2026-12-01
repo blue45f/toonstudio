@@ -269,8 +269,8 @@ const WORK_DECISION_TEMPLATES: readonly StudioPollWorkTemplate[] = [
     questionKo: "현재 화 연출·채색 시안 중 어느 안으로 확정할까요?",
     questionEn: "Which directing/coloring draft should we finalize?",
     optionsKo: [
-      "A안 — 콘트라스트·연출 강조",
-      "B안 — 가독성·안정감 중심",
+      "A안: 콘트라스트와 연출 강조",
+      "B안: 가독성과 안정감 중심",
       "A·B 절충안으로 부분 수정",
     ],
     optionsEn: [
@@ -303,8 +303,8 @@ const WORK_DECISION_TEMPLATES: readonly StudioPollWorkTemplate[] = [
     questionKo: "이번 에피소드 연출안·콘티 확정안에 동의하시나요? (OX)",
     questionEn: "Do you approve this episode's storyboard & direction? (OX)",
     optionsKo: [
-      "⭕ O — 찬성 · 바로 진행해요",
-      "❌ X — 보류 · 추가 논의가 필요해요",
+      "⭕ O: 찬성, 바로 진행해요",
+      "❌ X: 보류, 더 논의가 필요해요",
     ],
     optionsEn: [
       "⭕ O — Approve & proceed",

@@ -16,7 +16,7 @@ export async function openStudioMarketplaceCatalog(
 ): Promise<StudioMarketplaceBundledCatalogOpenResult> {
   const resolution = resolveStudioCreatorBundledCatalogTarget(pack);
   if (resolution.status === "unsupported") return { status: "unsupported", message: resolution.reason };
-  if (!actions.isCurrent() || !actions.canMutate()) return { status: "unsupported", message: "작업 대상이 바뀌어 에셋 열기를 취소했습니다." };
+  if (!actions.isCurrent() || !actions.canMutate()) return { status: "unsupported", message: "작업 대상이 바뀌어 소재 열기를 취소했어요." };
   if (resolution.target.kind === "scene-template-catalog") {
     actions.openTemplate(resolution.target.templateId);
     return { status: "opened", message: "장면 템플릿 카탈로그를 열었어요. 원하는 장면 카드를 눌러 현재 컷에 적용하세요." };
@@ -28,7 +28,7 @@ export async function openStudioMarketplaceCatalog(
       { isCurrent: () => actions.isCurrent() && actions.canMutate() },
     );
     if (!actions.isCurrent() || !actions.canMutate()) {
-      return { status: "unsupported", message: "작업 대상이 바뀌어 3D 에셋 열기를 취소했습니다." };
+      return { status: "unsupported", message: "작업 대상이 바뀌어 3D 소재 열기를 취소했어요." };
     }
     actions.openBackground3d();
     actions.setInitialScene(scene);
@@ -52,7 +52,7 @@ export async function confirmStudioMarketplacePackSync(
   } catch (caught: unknown) {
     guard.assertCurrent();
     const issue = caught instanceof Error && caught.message.trim()
-      ? caught.message : "계정 라이브러리 설치 확인을 동기화하지 못했습니다.";
+      ? caught.message : "계정 라이브러리의 설치 확인을 동기화하지 못했어요.";
     onFailure(issue);
     throw caught;
   }

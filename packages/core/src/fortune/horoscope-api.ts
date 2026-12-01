@@ -146,10 +146,10 @@ export function summarizeHoroscopeKo(text: string): HoroscopeGist {
 
   const summaryKo =
     sentiment === "positive"
-      ? `세계의 점성가들은 오늘 당신에게 '${keywordsKo.join("·") || "긍정"}'의 기운이 강하다고 봅니다.`
+      ? `세계의 점성가들은 오늘 '${keywordsKo.join("·") || "긍정"}'의 기운이 강하다고 봐요.`
       : sentiment === "caution"
-        ? `세계의 점성가들은 오늘 '${keywordsKo.join("·") || "신중"}'이 필요한 날이라고 전합니다.`
-        : `세계의 점성가들은 오늘 '${keywordsKo.join("·") || "균형"}'을 키워드로 꼽았습니다.`;
+        ? `세계의 점성가들은 오늘 '${keywordsKo.join("·") || "신중"}'이 필요한 날이라고 전해요.`
+        : `세계의 점성가들은 오늘 '${keywordsKo.join("·") || "균형"}'을 키워드로 꼽았어요.`;
 
   return { sentiment, keywordsKo, summaryKo };
 }

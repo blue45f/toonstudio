@@ -119,10 +119,10 @@ function responseContentLength(response: Response): number | null {
   const raw = response.headers.get("content-length");
   if (raw === null) return null;
   if (!/^(0|[1-9]\d*)$/u.test(raw.trim())) {
-    throw new Error("로컬 이미지의 Content-Length가 올바르지 않습니다.");
+    throw new Error("로컬 이미지의 크기 정보(Content-Length)가 올바르지 않아요.");
   }
   const length = Number(raw);
-  if (!Number.isSafeInteger(length)) throw new Error("로컬 이미지가 너무 큽니다.");
+  if (!Number.isSafeInteger(length)) throw new Error("로컬 이미지가 너무 커요.");
   return length;
 }
 
@@ -144,20 +144,20 @@ export async function readBoundedStudioWorkAssetLocalImage(
   fetcher: LocalImageFetch = globalThis.fetch.bind(globalThis)
 ): Promise<Blob> {
   if (!isStudioWorkAssetLocalImageSource(source)) {
-    throw new Error("data: 또는 blob: 로컬 이미지만 공동 작업 에셋으로 올릴 수 있습니다.");
+    throw new Error("data: 또는 blob: 로컬 이미지만 공동 작업 소재로 올릴 수 있어요.");
   }
   const maximumBytes = STUDIO_WORK_ASSET_MAX_BYTES_BY_TYPE.image;
   // Avoid asking fetch to eagerly decode a pathological in-memory data URL. Base64 is roughly
   // 4/3 of the decoded size; the small allowance covers the media-type header and padding. A
   // percent-encoded body may be rejected conservatively rather than allocating beyond the budget.
   if (source.startsWith("data:") && source.length > Math.ceil(maximumBytes * 4 / 3) + 2_048) {
-    throw new Error("공동 작업 이미지는 8MB 이하만 사용할 수 있습니다.");
+    throw new Error("공동 작업 이미지는 8MB 이하만 쓸 수 있어요.");
   }
   const response = await fetcher(source, { signal });
-  if (!response.ok) throw new Error("로컬 이미지 원본을 읽지 못했습니다.");
+  if (!response.ok) throw new Error("로컬 이미지 원본을 읽지 못했어요.");
   const declaredLength = responseContentLength(response);
   if (declaredLength !== null && (declaredLength < 1 || declaredLength > maximumBytes)) {
-    throw new Error("공동 작업 이미지는 8MB 이하만 사용할 수 있습니다.");
+    throw new Error("공동 작업 이미지는 8MB 이하만 쓸 수 있어요.");
   }
   const responseMime = response.headers.get("content-type")
     ?.split(";", 1)[0]
@@ -170,11 +170,11 @@ export async function readBoundedStudioWorkAssetLocalImage(
   if (!response.body) {
     // Without a stream, allocation is safe only when the platform declared a bounded length first.
     if (declaredLength === null) {
-      throw new Error("이 환경에서는 크기를 확인할 수 있는 로컬 이미지만 올릴 수 있습니다.");
+      throw new Error("이 환경에서는 크기를 확인할 수 있는 로컬 이미지만 올릴 수 있어요.");
     }
     const bytes = await response.arrayBuffer();
     if (bytes.byteLength !== declaredLength || bytes.byteLength > maximumBytes) {
-      throw new Error("로컬 이미지 크기가 선언값과 다릅니다.");
+      throw new Error("로컬 이미지 크기가 적힌 값과 달라요.");
     }
     return new Blob([bytes], { type: mimeType });
   }
@@ -188,17 +188,17 @@ export async function readBoundedStudioWorkAssetLocalImage(
         await cancelReader(reader);
         throw signal.reason instanceof Error
           ? signal.reason
-          : new DOMException("작품 에셋 업로드가 취소되었습니다.", "AbortError");
+          : new DOMException("작품 소재 업로드를 취소했어요.", "AbortError");
       }
       const chunk = await reader.read();
       if (chunk.done) break;
       if (!(chunk.value instanceof Uint8Array)) {
         await cancelReader(reader);
-        throw new Error("로컬 이미지 스트림 형식이 올바르지 않습니다.");
+        throw new Error("로컬 이미지 스트림 형식이 올바르지 않아요.");
       }
       if (chunk.value.byteLength > maximumBytes - byteLength) {
         await cancelReader(reader);
-        throw new Error("공동 작업 이미지는 8MB 이하만 사용할 수 있습니다.");
+        throw new Error("공동 작업 이미지는 8MB 이하만 쓸 수 있어요.");
       }
       // Copy the exact view so a fetch implementation cannot retain/mutate a larger backing store.
       chunks.push(new Uint8Array(chunk.value));
@@ -208,7 +208,7 @@ export async function readBoundedStudioWorkAssetLocalImage(
     reader.releaseLock();
   }
   if (byteLength < 1 || (declaredLength !== null && declaredLength !== byteLength)) {
-    throw new Error("로컬 이미지 크기가 올바르지 않습니다.");
+    throw new Error("로컬 이미지 크기가 올바르지 않아요.");
   }
   return new Blob(chunks, { type: mimeType });
 }
@@ -293,7 +293,7 @@ function collectCandidates<
         failures.set(element.id, {
           assetId: element.id,
           source: element.src,
-          message: "이미지 배치 또는 필터 값이 안전 범위를 벗어나 업로드하지 않았습니다.",
+          message: "이미지 배치나 필터 값이 안전 범위를 벗어나 업로드하지 않았어요.",
         });
         continue;
       }
@@ -310,7 +310,7 @@ function collectCandidates<
         failures.set(candidate.assetId, {
           assetId: candidate.assetId,
           source: candidate.source,
-          message: "같은 이미지 ID가 서로 다른 로컬 원본을 가리켜 업로드하지 않았습니다.",
+          message: "같은 이미지 ID가 서로 다른 로컬 원본을 가리켜서 업로드하지 않았어요.",
         });
         candidates.delete(candidate.assetId);
         continue;
@@ -461,7 +461,7 @@ export class StudioWorkAssetAdmissionCoordinator {
           manifest.descriptor.element.id !== candidate.assetId ||
           manifest.descriptor.element.type !== "image"
         ) {
-          throw new Error("서버가 승인한 이미지 식별자가 로컬 요소와 다릅니다.");
+          throw new Error("서버가 승인한 이미지 ID가 로컬 요소와 달라요.");
         }
         if (!this.isCurrent(candidate.assetId, key, controller, scopeKey)) {
           await this.cleanupReceipt(workId, manifest);
@@ -489,7 +489,7 @@ export class StudioWorkAssetAdmissionCoordinator {
         if (!this.isCurrent(candidate.assetId, key, controller, scopeKey)) return;
         this.failed.add(key);
         onError(
-          error instanceof Error ? error.message : "공동 작업 이미지를 업로드하지 못했습니다.",
+          error instanceof Error ? error.message : "공동 작업 이미지를 업로드하지 못했어요.",
           candidate
         );
       })
@@ -580,7 +580,7 @@ export function replaceStudioWorkAssetSourceAcrossHistory<
 }): StudioWorkAssetHistoryAdmissionResult<TPage> {
   const canonical = parseStudioWorkAssetSourceUri(input.canonicalSource);
   if (!canonical || canonical.assetId !== input.assetId || canonical.elementType !== "image") {
-    throw new Error("승인된 이미지 참조 URI가 요소 식별자와 일치하지 않습니다.");
+    throw new Error("승인된 이미지 참조 URI가 요소 ID와 맞지 않아요.");
   }
   const currentIndex = Math.max(0, Math.min(input.currentIndex, input.history.length - 1));
   let changed = false;

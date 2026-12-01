@@ -99,9 +99,9 @@ export function studioPixelArtModeHudLabel(mode: StudioPixelArtModeState): strin
 
 export function studioPixelArtModeTutorialSteps(): readonly string[] {
   return Object.freeze([
-    "픽셀 펜으로 정수 셀에만 칠합니다 (Piskel 스타일).",
-    "제한 팔레트를 켜면 모든 색이 가장 가까운 팔레트 색으로 스냅됩니다 (Lospec).",
-    "프레임 애니메이션 패널에서 GIF로 내보낼 수 있습니다.",
-    "격자 스냅을 유지하면 도트가 어긋나지 않습니다.",
+    "픽셀 펜으로 정수 셀에만 칠해요 (Piskel 스타일).",
+    "제한 팔레트를 켜면 모든 색이 가장 가까운 팔레트 색으로 스냅돼요 (Lospec).",
+    "프레임 애니메이션 패널에서 GIF로 내보낼 수 있어요.",
+    "격자 스냅을 유지하면 도트가 어긋나지 않아요.",
   ]);
 }

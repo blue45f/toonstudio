@@ -28,12 +28,12 @@ async function manuscript(context: BrowserContext, origin: URL, workId: string, 
   page.setDefaultTimeout(timeout);
   await page.goto(`${origin.origin}/studio/work/${encodeURIComponent(workId)}/canvas?language=ko`, { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: STUDIO_REVIEW_HOST_TITLE, exact: true }).waitFor();
-  await page.getByTitle("전체 도구 35종 한눈에 열기", { exact: true }).waitFor();
+  await page.getByTitle("전체 도구 35종 모두 보기", { exact: true }).waitFor();
   return page;
 }
 
 async function placeCharacter(page: Page) {
-  await page.getByTitle("전체 도구 35종 한눈에 열기", { exact: true }).click();
+  await page.getByTitle("전체 도구 35종 모두 보기", { exact: true }).click();
   await page.getByRole("dialog", { name: "전체 도구", exact: true }).locator('button[data-studio-catalog-tool-id="vrm3d"]').click();
   const poser = page.locator("[data-studio-vrm-dialog]").filter({ visible: true });
   await poser.locator("canvas").first().waitFor();

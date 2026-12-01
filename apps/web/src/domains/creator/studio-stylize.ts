@@ -327,31 +327,31 @@ export const STYLIZE_PRESETS: StylizePreset[] = [
   {
     id: "emboss",
     label: "엠보스",
-    tip: "방향성 양각으로 금속 부조 같은 입체 질감을 냅니다.",
+    tip: "방향성 양각으로 금속 부조 같은 입체 질감을 내요.",
     value: normalizeStylize({ type: "emboss", strength: 80, detail: 2 }),
   },
   {
     id: "lineart",
     label: "라인아트",
-    tip: "강한 외곽선 추출로 밝은 바탕에 검은 윤곽선만 남깁니다.",
+    tip: "강한 외곽선 추출로 밝은 바탕에 검은 윤곽선만 남겨요.",
     value: normalizeStylize({ type: "findEdges", strength: 100, detail: 1 }),
   },
   {
     id: "solar",
     label: "솔라리",
-    tip: "밝은 톤을 부분 반전해 몽환적인 솔라리제이션 색조를 만듭니다.",
+    tip: "밝은 톤을 부분 반전해 몽환적인 솔라리제이션 색조를 만들어요.",
     value: normalizeStylize({ type: "solarize", strength: 75, detail: 4 }),
   },
   {
     id: "oil",
     label: "유화",
-    tip: "이웃 색을 뭉쳐 붓 터치 같은 유화 질감으로 평탄화합니다.",
+    tip: "이웃 색을 뭉쳐 붓 터치 같은 유화 질감으로 평탄화해요.",
     value: normalizeStylize({ type: "oilPaint", strength: 85, detail: 3 }),
   },
   {
     id: "oil-strong",
     label: "강한 유화",
-    tip: "넓은 반경으로 색을 크게 뭉쳐 두껍고 거친 유화 느낌을 냅니다.",
+    tip: "넓은 반경으로 색을 크게 뭉쳐 두껍고 거친 유화 느낌을 내요.",
     value: normalizeStylize({ type: "oilPaint", strength: 100, detail: 6 }),
   },
 ];

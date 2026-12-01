@@ -45,7 +45,7 @@ export function characterCenterOfMass(
     sum[1] += segment.position[1] * segment.mass;
     sum[2] += segment.position[2] * segment.mass;
   }
-  if (totalMass <= 0) throw new Error("무게중심 계산에는 양수 질량 세그먼트가 필요합니다.");
+  if (totalMass <= 0) throw new Error("무게중심 계산에는 양수 질량 세그먼트가 필요해요.");
   return Object.freeze([sum[0] / totalMass, sum[1] / totalMass, sum[2] / totalMass]);
 }
 

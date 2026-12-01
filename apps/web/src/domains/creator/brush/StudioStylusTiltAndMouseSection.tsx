@@ -149,7 +149,7 @@ export function StudioStylusTiltAndMouseSection({
         <div>
           <p className="text-[0.62rem] font-bold text-fg-2">기울기 곡선 · 마우스 대체 동작</p>
           <p className="text-[0.52rem] text-fg-3">
-            펜 기울기 번짐 곡선과 마우스 속도/테이퍼 대체 필압을 실시간 샘플로 확인합니다.
+            펜 기울기 번짐 곡선과 마우스 속도/테이퍼 대체 필압을 실시간 샘플로 확인해요.
           </p>
         </div>
         <button

@@ -149,11 +149,11 @@ export function AiKeyStatusCard() {
       ) : (
         <div className="mt-4 flex-1">
           <p className="text-sm leading-6 text-fg-2">
-            {r5IntegrationsStatusText("r5cat1.integrations.aiKey.empty", "아직 연결된 AI 키가 없어요. 키 하나만 연결하면 글·이미지 생성 기능을 바로 쓸 수 있습니다. 무료 제공자부터 시작할 수 있어요.")}
+            {r5IntegrationsStatusText("r5cat1.integrations.aiKey.empty", "아직 연결된 AI 키가 없어요. 키 하나만 연결하면 글·이미지 생성 기능을 바로 쓸 수 있어요. 무료 제공자부터 시작할 수 있어요.")}
           </p>
           <ul className="mt-3 list-disc space-y-1 pl-5 text-xs leading-6 text-fg-3">
-            <li>키 없이도 자동 무료 AI가 먼저 동작합니다</li>
-            <li>내 키는 메모리 전용 또는 암호화 보관함에만 저장됩니다</li>
+            <li>키 없이도 자동 무료 AI가 먼저 동작해요</li>
+            <li>내 키는 메모리 전용 또는 암호화 보관함에만 저장돼요</li>
           </ul>
         </div>
       )}

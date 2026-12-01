@@ -80,7 +80,7 @@ try {
   }
   checks.push('personal workspace survives navigation despite multiple existing works');
   await page.goto(`${base}/home?project=not-available`); await ready(page);
-  await page.getByText('이 기기에서 선택한 작품을 찾을 수 없습니다.', { exact: false }).waitFor();
+  await page.getByText('이 기기에서 선택한 작품을 찾지 못했어요.', { exact: false }).waitFor();
   assert.equal(await page.locator('.workspace-statusbar .workspace-primary').count(), 0);
   checks.push('missing explicit project does not resume another work');
   for (const mode of ['목록 보기', '공간 보기']) {

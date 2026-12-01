@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "Tạo nội dung AI",
   "studio.assetMenu.aiCreatorIdle": "Tạo tài sản AI",
   "studio.assetMenu.aiCreatorSubtext": "Tạo tài liệu của riêng bạn với các mô tả",
-  "studio.assetMenu.aiDisclosureLine1": "Tạo hình ảnh với AI tổng quát (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Tạo hình ảnh với AI sáng tạo (AI hình ảnh miễn phí của Cloudflare nếu bạn không có khóa hình ảnh riêng).",
   "studio.assetMenu.aiDisclosureLine2": "Một huy hiệu được hiển thị,",
   "studio.assetMenu.aiDisclosureLine3": "Tôi không tạo ra tác phẩm của người khác hoặc người thật.",
   "studio.assetMenu.promptPlaceholder": "Ví dụ: bối cảnh con hẻm mưa, đạo cụ ảo thuật, nhân vật có biểu cảm ngạc nhiên",

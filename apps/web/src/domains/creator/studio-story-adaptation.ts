@@ -163,7 +163,7 @@ export function buildWriterRoomFromStoryAdaptation(input: {
 }): StudioWriterRoomDocument {
   const { development, plan } = input;
   const chapter = input.chapterId === undefined ? development.chapters[0] : development.chapters.find(item => item.id === input.chapterId);
-  if (input.chapterId !== undefined && !chapter) throw new Error("내보낼 회차를 찾을 수 없습니다.");
+  if (input.chapterId !== undefined && !chapter) throw new Error("내보낼 회차를 찾을 수 없어요.");
   const empty = createEmptyStudioWriterRoomDocument();
   const storyboard = plan.beats.length > 0 ? planStudioStoryboard(plan.beats) : null;
 

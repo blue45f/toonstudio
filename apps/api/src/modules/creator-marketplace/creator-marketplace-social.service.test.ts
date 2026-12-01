@@ -19,8 +19,8 @@ describe("CreatorMarketplaceSocialService policy boundary", () => {
 
   it("requires server-owned acquisition evidence and blocks self reviews", () => {
     expect(serviceSource).toContain("if (resource.publisher.id === userId)");
-    expect(serviceSource).toContain("배급자는 자신의 리소스를 평가할 수 없습니다.");
-    expect(serviceSource).toContain("계정 라이브러리에 리소스를 추가한 뒤 평가할 수 있습니다.");
+    expect(serviceSource).toContain("배급자는 자신의 리소스를 평가할 수 없어요.");
+    expect(serviceSource).toContain("계정 라이브러리에 리소스를 추가한 뒤 평가할 수 있어요.");
     expect(serviceSource).toContain("creatorMarketplaceLibraryItems.lastConfirmedAt");
     expect(serviceSource).toContain("creatorMarketplaceLibraryItems.lastConfirmedResourceVersion");
   });

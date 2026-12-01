@@ -26,16 +26,19 @@ describe("StudioLiquifyPanel", () => {
     expect(screen.queryByRole("group", { name: "리퀴파이 왜곡 방식" })).toBeNull();
   });
 
-  it("연결된 모드 선택기는 다섯 모드를 노출하고 한 번의 클릭으로 정확한 모드를 전달한다", () => {
+  it("연결된 모드 선택기는 일곱 모드(Procreate 결정·가장자리 포함)를 노출하고 한 번의 클릭으로 정확한 모드를 전달한다", () => {
     const onModeChange = vi.fn();
     render(<StudioLiquifyPanel {...props({ mode: "pinch", onModeChange })} />);
 
     const group = screen.getByRole("group", { name: "왜곡 방식" });
-    expect(group.querySelectorAll("button")).toHaveLength(5);
+    expect(group.querySelectorAll("button")).toHaveLength(7);
     expect(screen.getByRole("button", { name: "오므리기" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "반시계 회전" }));
     expect(onModeChange).toHaveBeenCalledOnce();
     expect(onModeChange).toHaveBeenCalledWith("twirl-counterclockwise");
+    fireEvent.click(screen.getByRole("button", { name: "결정" }));
+    fireEvent.click(screen.getByRole("button", { name: "가장자리" }));
+    expect(onModeChange.mock.calls.slice(1).map(([mode]) => mode)).toEqual(["crystals", "edge"]);
   });
 
   it("현재 모드에 맞는 동작·상태 문구를 제공하고 busy 동안 조작을 잠근다", () => {
@@ -79,8 +82,12 @@ describe("StudioLiquifyPanel", () => {
   it("누적 변위 세션이 연결된 경우에만 복원과 스무딩 작업을 제공한다", () => {
     const onReconstruct = vi.fn();
     const onSmooth = vi.fn();
-    render(<StudioLiquifyPanel {...props({ onReconstruct, onSmooth })} />);
-    fireEvent.click(screen.getByText("세부 조절"));
+    const { rerender } = render(<StudioLiquifyPanel {...props()} />);
+    expect(screen.queryByRole("button", { name: /원형 복원/ })).toBeNull();
+    rerender(<StudioLiquifyPanel {...props({ onReconstruct, onSmooth })} />);
+    // 다듬기는 "세부 조절"(경도·필압) 안에 숨지 않고 제 줄에 바로 보인다.
+    expect(screen.queryByText("세부 조절")).toBeNull();
+    expect(screen.getByText("변위 다듬기")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /원형 복원/ }));
     fireEvent.click(screen.getByRole("button", { name: /변위 매끄럽게/ }));

@@ -60,8 +60,8 @@ const profile = (notice: string): ModeProfile => ({
 });
 export function initialOperationPolicy(): OperationPolicyDraft {
   return { schemaVersion: 1, mode: "free", profiles: {
-    free: profile("현재 무료 운영 중입니다. 공통 이용 한도와 작품별 권한이 적용됩니다."),
-    paid: profile("유료 운영 정책이 적용됩니다. 별도 동의 없이 요금이 청구되지 않으며 결제는 아직 제공하지 않습니다."),
+    free: profile("현재 무료 운영 중이에요. 공통 이용 한도와 작품별 권한이 적용돼요."),
+    paid: profile("유료 운영 정책이 적용돼요. 별도 동의 없이 요금이 청구되지 않으며 결제는 아직 제공하지 않아요."),
   }, releaseReview: pendingReview(), featureReviews: { "licensed-assets": pendingReview(), "ai-shading": pendingReview() } };
 }
 /** Evidence is an operator attestation, not an automated legal opinion. */
@@ -73,18 +73,18 @@ export function licenseReviewAllows(review: LicenseReview, mode: OperatingMode, 
 }
 export function operationTransitionBlockers(draft: OperationPolicyDraft, fingerprint: string | null, now: Date): string[] {
   return draft.mode === "paid" && !licenseReviewAllows(draft.releaseReview, "paid", fingerprint, now)
-    ? ["현재 배포물과 일치하는 유료 운영 라이선스 검토 근거가 필요합니다."] : [];
+    ? ["현재 배포물과 일치하는 유료 운영 라이선스 검토 근거가 필요해요."] : [];
 }
 export function resolveOperationPolicy(record: OperationPolicyRecord, fingerprint: string | null, now: Date): EffectiveOperationPolicy {
   const { draft, revision } = record;
   const profile = draft.profiles[draft.mode];
   const blockers = operationTransitionBlockers(draft, fingerprint, now);
   const feature = (key: OperationFeature): { enabled: boolean; reason: string | null } => {
-    if (!profile.features[key]) return { enabled: false, reason: "운영 설정에서 비활성화되어 있습니다." };
+    if (!profile.features[key]) return { enabled: false, reason: "운영 설정에서 비활성화되어 있어요." };
     if (key !== "team-workspace") {
-      if (!licenseReviewAllows(draft.featureReviews[key], draft.mode, fingerprint, now)) return { enabled: false, reason: "이 운영 모드의 라이선스 검토가 필요합니다." };
+      if (!licenseReviewAllows(draft.featureReviews[key], draft.mode, fingerprint, now)) return { enabled: false, reason: "이 운영 모드의 라이선스 검토가 필요해요." };
       // Payment/provider/resource adapters are not activated by this configuration.
-      return { enabled: false, reason: "제공자·권한 경로의 연동 검증이 아직 완료되지 않았습니다." };
+      return { enabled: false, reason: "제공자·권한 경로의 연동 검증이 아직 완료되지 않았어요." };
     }
     return blockers.length ? { enabled: false, reason: blockers[0] } : { enabled: true, reason: null };
   };

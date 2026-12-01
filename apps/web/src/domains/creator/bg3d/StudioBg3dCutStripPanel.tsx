@@ -10,6 +10,18 @@ import {
   storyboardSceneMetaBadgeKo,
   type SceneLinkedStoryboardCut,
 } from "./studio-bg3d-storyboard-cut-link";
+import {
+  StudioBg3dCutScopeBanner,
+  applyBg3dMultiCutResolution,
+  evaluateBg3dCutScope,
+  extractCutLinksFromStoryboardCuts,
+  planBg3dTextureBatchDownsample,
+  type Bg3dEditActionKind,
+  type Bg3dMultiCutResolutionMode,
+  type Bg3dMultiCutResolutionResult,
+  type Bg3dTextureDeviceProfileId,
+  type Bg3dTextureSourceMetadata,
+} from "./cut-scope";
 import { Studio3DContinuityChecker } from "../scene-3d/studio-3d-continuity-checker";
 import {
   CUT_ASPECT_RATIO_UI,
@@ -55,6 +67,20 @@ export interface StudioBg3dCutStripPanelProps {
    * 죽은 버튼은 만들지 않는다.
    */
   readonly onReturnToScene?: (cut: SceneLinkedStoryboardCut) => void;
+  /** 현재 활성 편집 대상 컷 ID (생략 시 첫 컷 기준으로 적용 범위를 표시). */
+  readonly activeCutId?: string;
+  /** 현재 3D 배경 편집 액션 종류 (기본 `"camera-orbit"` = 현재 컷 카메라만). */
+  readonly activeEditAction?: Bg3dEditActionKind;
+  /** 다중 컷 공유 배경 변경 대상 표시명 (예: "카페 테이블"). */
+  readonly pendingEditTargetLabelKo?: string;
+  /** 다중 컷 1줄 확인 바에서 분리 적용 또는 전체 반영 선택 시 호출. */
+  readonly onResolveSharedBackgroundEdit?: (result: Bg3dMultiCutResolutionResult) => void;
+  /** 다중 컷 1줄 확인 바 취소 콜백. */
+  readonly onCancelSharedBackgroundEdit?: () => void;
+  /** 선택적 외부 SKP/GLB 텍스처 목록 (기기 VRAM 프로필 기준 로컬 최적화 요약 산출용). */
+  readonly externalTextureSources?: readonly Bg3dTextureSourceMetadata[];
+  /** 외부 텍스처 다운샘플링에 적용할 기기 프로필 (기본 `"desktop"`). */
+  readonly textureDeviceProfile?: Bg3dTextureDeviceProfileId;
 }
 
 function makeCutId(): string {
@@ -94,6 +120,13 @@ export function StudioBg3dCutStripPanel({
   onExportPsdManifest,
   sceneCutTemplate,
   onReturnToScene,
+  activeCutId,
+  activeEditAction = "camera-orbit",
+  pendingEditTargetLabelKo,
+  onResolveSharedBackgroundEdit,
+  onCancelSharedBackgroundEdit,
+  externalTextureSources,
+  textureDeviceProfile = "desktop",
 }: StudioBg3dCutStripPanelProps) {
   const t = useT();
   const [newCutAspect, setNewCutAspect] = useState<CutAspectRatio>("9:16-vertical-climax");
@@ -154,6 +187,45 @@ export function StudioBg3dCutStripPanel({
 
   const totalHeight = strip.evaluateTotalStripHeight();
 
+  const cutLinks = useMemo(
+    () => extractCutLinksFromStoryboardCuts(cuts, sceneCutTemplate?.sceneMeta.sceneId),
+    [cuts, sceneCutTemplate],
+  );
+
+  const scopeDecision = useMemo(() => {
+    const activeCut =
+      (activeCutId ? cuts.find((cut) => cut.id === activeCutId) : undefined) ?? cuts[0];
+    if (!activeCut) return null;
+    const activeLinked = asSceneLinkedStoryboardCut(activeCut);
+    const backgroundSceneId =
+      activeLinked?.sceneMeta.sceneId ??
+      sceneCutTemplate?.sceneMeta.sceneId ??
+      `isolated-cut:${activeCut.id}`;
+    return evaluateBg3dCutScope({
+      actionKind: activeEditAction,
+      activeCutId: activeCut.id,
+      activeCutNumber: activeCut.cutNumber,
+      backgroundSceneId,
+      linkedCuts: cutLinks,
+      targetLabelKo: pendingEditTargetLabelKo,
+    });
+  }, [activeCutId, activeEditAction, cutLinks, cuts, pendingEditTargetLabelKo, sceneCutTemplate]);
+
+  const textureBatchPlan = useMemo(() => {
+    if (!externalTextureSources || externalTextureSources.length === 0) return null;
+    return planBg3dTextureBatchDownsample(externalTextureSources, textureDeviceProfile);
+  }, [externalTextureSources, textureDeviceProfile]);
+
+  const handleResolveSharedEdit = (resolution: Bg3dMultiCutResolutionMode) => {
+    if (!scopeDecision) return;
+    const result = applyBg3dMultiCutResolution({
+      decision: scopeDecision,
+      resolution,
+      linkedCuts: cutLinks,
+    });
+    onResolveSharedBackgroundEdit?.(result);
+  };
+
   const handleAddCut = () => {
     onAddCut({
       id: makeCutId(),
@@ -178,7 +250,7 @@ export function StudioBg3dCutStripPanel({
       }),
     );
     setNotice(
-      `3D 씬을 컷 ${cuts.length + 1}으로 배치했어요. 카메라·포즈·조명이 함께 저장돼 나중에 씬으로 돌아갈 수 있어요.`,
+      `3D 씬을 컷 ${cuts.length + 1}으로 배치했어요. 카메라, 포즈, 조명이 함께 저장돼 나중에 씬으로 돌아갈 수 있어요.`,
     );
   };
 
@@ -190,7 +262,7 @@ export function StudioBg3dCutStripPanel({
       downloadManifestJson(manifest);
     }
     setNotice(
-      `PSD 명세 준비 완료 — ${manifest.cuts.length}컷, ${manifest.documentWidth}×${manifest.documentHeight}px`,
+      `PSD 명세를 준비했어요: ${manifest.cuts.length}컷, ${manifest.documentWidth}×${manifest.documentHeight}px`,
     );
   };
 
@@ -209,12 +281,22 @@ export function StudioBg3dCutStripPanel({
             컷 스트립
           </h2>
           <p className="mt-1 text-[0.625rem] leading-relaxed text-fg-3">
-            세로 스크롤 웹툰 원고의 컷 순서와 화면비를 잡습니다. 컷을 추가하고
+            세로 스크롤 웹툰 원고의 컷 순서와 화면비를 잡아요. 컷을 추가하고
             순서를 맞춘 뒤, PSD 명세로 내보내면 합성·마감 작업에 바로 쓸 수
             있어요.
           </p>
         </div>
       </div>
+
+      {scopeDecision ? (
+        <StudioBg3dCutScopeBanner
+          decision={scopeDecision}
+          disabled={disabled}
+          onResolve={onResolveSharedBackgroundEdit ? handleResolveSharedEdit : undefined}
+          onCancel={onCancelSharedBackgroundEdit}
+          textureBatchPlan={textureBatchPlan}
+        />
+      ) : null}
 
       {notice ? (
         <p className="rounded-lg border border-good/40 bg-good/10 px-2.5 py-1.5 text-[0.625rem] text-good" role="status">
@@ -236,7 +318,7 @@ export function StudioBg3dCutStripPanel({
           </button>
           <p className="mt-1.5 text-[0.625rem] leading-relaxed text-fg-3">
             {sceneCutTemplate
-              ? `${storyboardSceneMetaBadgeKo(sceneCutTemplate.sceneMeta)} — 지금 구도 그대로 컷이 됩니다.`
+              ? `${storyboardSceneMetaBadgeKo(sceneCutTemplate.sceneMeta)}. 지금 구도 그대로 컷이 돼요.`
               : "3D 씬에서 구도를 잡으면 현재 화면을 바로 컷으로 배치할 수 있어요."}
           </p>
         </div>
@@ -278,7 +360,7 @@ export function StudioBg3dCutStripPanel({
 
       {cuts.length === 0 ? (
         <p className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-[0.65rem] leading-relaxed text-fg-3">
-          {t("studio.bg3dPanelStatus.cutStrip.empty", "아직 컷이 없습니다. 화면비를 고르고 “컷 추가”를 눌러 첫 컷을 만들어 보세요.")}
+          {t("studio.bg3dPanelStatus.cutStrip.empty", "아직 컷이 없어요. 화면비를 고르고 “컷 추가”를 눌러 첫 컷을 만들어 보세요.")}
         </p>
       ) : (
         <ol className="flex flex-col gap-1.5" aria-label="컷 순서">
@@ -361,7 +443,7 @@ export function StudioBg3dCutStripPanel({
                       disabled={disabled}
                       onClick={() => onReturnToScene(linkedCut)}
                       aria-label={`${cut.title} 3D 씬으로 복귀`}
-                      title="저장된 카메라·포즈·조명으로 3D 씬을 다시 엽니다"
+                      title="저장된 카메라, 포즈, 조명으로 3D 씬을 다시 열어요"
                       className="grid min-h-7 min-w-7 place-items-center rounded border border-accent/50 bg-accent/15 text-accent hover:bg-accent/25 disabled:opacity-40"
                     >
                       <RotateCcw size={13} aria-hidden />
@@ -410,7 +492,7 @@ export function StudioBg3dCutStripPanel({
         type="button"
         disabled={disabled || cuts.length === 0}
         onClick={handleExportManifest}
-        title="컷 구성·픽셀 치수·PSD 레이어 채널 명세를 JSON으로 내보냅니다"
+        title="컷 구성·픽셀 치수·PSD 레이어 채널 명세를 JSON으로 내보내요"
         className="flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-accent py-2 text-[0.68rem] font-bold text-on-accent shadow-sm transition-all hover:bg-accent/90 disabled:opacity-45"
       >
         <FileDown className="size-3.5" aria-hidden />

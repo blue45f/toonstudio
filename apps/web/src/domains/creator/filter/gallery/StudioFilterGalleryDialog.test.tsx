@@ -10,6 +10,8 @@ import type { StudioFilterGalleryDialogProps } from "./StudioFilterGalleryDialog
 afterEach(() => {
   cleanup();
   document.body.replaceChildren();
+  // 적용하면 기록(최근 쓴 효과)을 localStorage 에 남기므로 시험마다 비운다.
+  globalThis.localStorage.clear();
 });
 
 function mountRoot(): { current: HTMLElement | null } {
@@ -93,6 +95,15 @@ describe("필터 갤러리 대화상자", () => {
     expect(document.activeElement).toBe(within(list).getByRole("button", { name: "3번째 명도 반전 위로 이동" }));
   });
 
+  it("QR 코드 효과의 글자 칸에 쓴 글자를 매개변수로 넘긴다", () => {
+    const { onApply } = renderDialog();
+    fireEvent.click(effectButton("QR 코드"));
+    fireEvent.change(screen.getByLabelText("글자"), { target: { value: "https://example.com/a" } });
+    fireEvent.click(screen.getByRole("button", { name: "적용" }));
+    const [patch] = onApply.mock.calls[0]!;
+    expect(patch.filterGallery.entries[0]).toMatchObject({ id: "render.qr-code", params: { text: "https://example.com/a" } });
+  });
+
   it("빈 스택을 적용하면 필드를 지우는 패치를 넘긴다", () => {
     const { onApply } = renderDialog({
       image: { filterGallery: { version: 1, seed: 9, entries: [{ id: "color.value-invert", params: {} }] } },
@@ -105,10 +116,17 @@ describe("필터 갤러리 대화상자", () => {
   it("대화상자 안 결과 미리보기 창이 계산할 수 없는 경우를 캔버스 미리보기로 안내한다", () => {
     renderDialog();
     const preview = screen.getByRole("region", { name: "결과 미리보기" });
-    // 크기를 모르는 대상은 계산하지 않고, 비교·실제 크기 단추도 끈다.
-    expect(within(preview).getByText(/미리볼 크기를 알 수 없어요/u)).toBeTruthy();
-    expect((within(preview).getByRole("button", { name: /원본 비교/u }) as HTMLButtonElement).disabled).toBe(true);
+    // 크기를 모르는 대상은 계산하지 않고, 원본 보기·실제 크기 단추도 끈다. 캔버스 미리보기는 켠 채 연다.
+    expect(within(preview).getByRole("status").textContent).toMatch(/미리볼 크기를 알 수 없어요/u);
+    expect((within(preview).getByRole("button", { name: /원본 보기/u }) as HTMLButtonElement).disabled).toBe(true);
     expect((within(preview).getByRole("button", { name: /실제 크기/u }) as HTMLButtonElement).disabled).toBe(true);
+    const toggle = screen.getByRole("button", { name: /^캔버스 미리보기$/u });
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    // 캔버스 미리보기를 끄면 안내 옆에 다시 켜는 단추가 생긴다.
+    expect(within(preview).queryByRole("button", { name: "캔버스 미리보기 켜기" })).toBeNull();
+    fireEvent.click(toggle);
+    fireEvent.click(within(preview).getByRole("button", { name: "캔버스 미리보기 켜기" }));
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
     cleanup();
     // 캔버스가 필터를 끄는 크기(16M 픽셀 초과)는 그 사실을 알린다.
     renderDialog({ image: { width: 5000, height: 4000 }, imageSrc: "data:image/png;base64,AAAA" });
@@ -122,11 +140,25 @@ describe("필터 갤러리 대화상자", () => {
   it("캔버스 미리보기 켜기·끄기는 따로 이름이 붙어 있다", async () => {
     const { onPreview } = renderDialog();
     fireEvent.click(effectButton("명도 반전"));
-    const toggle = screen.getByRole("button", { name: /캔버스 미리보기/u });
+    const toggle = screen.getByRole("button", { name: /^캔버스 미리보기$/u });
     expect(toggle.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
     await waitFor(() => expect(onPreview).toHaveBeenLastCalledWith(null));
+  });
+
+  it("대화상자 안 미리보기가 결과를 보일 수 있으면 캔버스 미리보기는 꺼 둔 채 열고, 켜면 캔버스 패치를 알린다", async () => {
+    const { onPreview } = renderDialog({ image: { width: 320, height: 200 }, imageSrc: "data:image/png;base64,AAAA" });
+    fireEvent.click(effectButton("명도 반전"));
+    const toggle = screen.getByRole("button", { name: /^캔버스 미리보기$/u });
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    await waitFor(() => expect(onPreview).toHaveBeenCalled());
+    expect(onPreview).not.toHaveBeenCalledWith(expect.objectContaining({ filterGallery: expect.anything() }));
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    await waitFor(() => expect(onPreview).toHaveBeenLastCalledWith(
+      expect.objectContaining({ filterGallery: expect.objectContaining({ entries: [{ id: "color.value-invert", params: {} }] }) }),
+    ));
   });
 
   it("작업량 표시가 이 조합을 적용할 수 있는 가장 큰 이미지 크기를 알린다", () => {
@@ -172,8 +204,8 @@ describe("필터 갤러리 대화상자", () => {
     const dialog = screen.getByRole("dialog", { name: "필터 갤러리" });
     expect(dialog.getAttribute("aria-describedby")).toContain("studio-filter-gallery-description");
     const note = document.getElementById("studio-filter-gallery-description");
-    expect(note?.textContent).toContain("선택한 레이어에만 효과를 적용합니다.");
-    expect(note?.textContent).toContain("실행 취소하면 원본이 다시 보입니다.");
+    expect(note?.textContent).toContain("선택한 레이어에만 효과를 적용해요.");
+    expect(note?.textContent).toContain("실행 취소하면 원본이 다시 보여요.");
     expect(screen.queryByRole("radio", { name: "선택 안" })).toBeNull();
     fireEvent.click(effectButton("명도 반전"));
     fireEvent.click(screen.getByRole("button", { name: "적용" }));
@@ -186,5 +218,135 @@ describe("필터 갤러리 대화상자", () => {
     fireEvent.click(screen.getByRole("radio", { name: "선택 밖" }));
     fireEvent.click(screen.getByRole("button", { name: "선택 밖에 적용" }));
     expect(onApply.mock.calls[0]![2]).toBe("outside");
+  });
+});
+
+describe("필터 갤러리 기록 분류(ibisPaint History)", () => {
+  it("적용한 효과를 기록하고, 다음에 열면 '기록' 분류에 최근 것부터 보여 준다", () => {
+    const first = renderDialog();
+    expect(screen.queryByRole("button", { name: /^기록 \d+$/u })).toBeNull();
+    fireEvent.click(effectButton("명도 반전"));
+    fireEvent.click(effectButton("닷지 / 번"));
+    fireEvent.click(screen.getByRole("button", { name: "적용" }));
+    expect(first.onApply).toHaveBeenCalledTimes(1);
+    cleanup();
+    document.body.replaceChildren();
+
+    renderDialog();
+    fireEvent.click(screen.getByRole("button", { name: "기록 2" }));
+    const list = screen.getByRole("list", { name: "효과 목록" });
+    const labels = within(list).getAllByRole("button").map((button) => button.textContent ?? "");
+    expect(labels).toHaveLength(2);
+    expect(labels[0]).toContain("닷지 / 번");
+    expect(labels[1]).toContain("명도 반전");
+  });
+
+  it("숨긴 겹은 기록하지 않는다", () => {
+    renderDialog();
+    fireEvent.click(effectButton("명도 반전"));
+    fireEvent.click(screen.getByRole("button", { name: "명도 반전 끄기" }));
+    fireEvent.click(screen.getByRole("button", { name: "적용" }));
+    cleanup();
+    document.body.replaceChildren();
+    renderDialog();
+    expect(screen.queryByRole("button", { name: /^기록 \d+$/u })).toBeNull();
+  });
+});
+
+describe("필터 갤러리 실행 취소·다시 실행(Procreate Undo the last change)", () => {
+  const undoButton = (): HTMLButtonElement => screen.getByRole("button", { name: "되돌리기" }) as HTMLButtonElement;
+  const redoButton = (): HTMLButtonElement => screen.getByRole("button", { name: "다시 하기" }) as HTMLButtonElement;
+  const stackRowCount = (): number => {
+    const list = screen.queryByRole("list", { name: "쌓인 효과" });
+    return list ? within(list).getAllByRole("listitem").length : 0;
+  };
+  const appliedEntries = (onApply: ReturnType<typeof vi.fn>) => {
+    fireEvent.click(screen.getByRole("button", { name: "적용" }));
+    return onApply.mock.calls[0]![0].filterGallery.entries;
+  };
+
+  it("효과를 더한 걸음을 되돌리고 다시 하며, 되돌린 뒤 새로 바꾸면 다시 하기 목록을 버린다", () => {
+    const { onApply } = renderDialog();
+    expect(undoButton().disabled).toBe(true);
+    expect(redoButton().disabled).toBe(true);
+    fireEvent.click(effectButton("명도 반전"));
+    fireEvent.click(effectButton("닷지 / 번"));
+    fireEvent.click(undoButton());
+    expect(stackRowCount()).toBe(1);
+    expect(redoButton().disabled).toBe(false);
+    fireEvent.click(redoButton());
+    expect(stackRowCount()).toBe(2);
+    expect(redoButton().disabled).toBe(true);
+    fireEvent.click(undoButton());
+    fireEvent.click(effectButton("레티넥스"));
+    expect(redoButton().disabled).toBe(true);
+    expect(appliedEntries(onApply).map((entry: { id: string }) => entry.id)).toEqual(["color.value-invert", "color.retinex"]);
+  });
+
+  it("같은 슬라이더를 잇달아 끌면 한 걸음으로 묶고, 고르기는 한 번이 한 걸음이다", () => {
+    const { onApply } = renderDialog();
+    fireEvent.click(effectButton("닷지 / 번"));
+    for (const value of ["50", "60", "70"]) fireEvent.change(screen.getByLabelText("노출"), { target: { value } });
+    fireEvent.click(undoButton());
+    expect((screen.getByLabelText("노출") as HTMLInputElement).value).toBe("40");
+    expect(stackRowCount()).toBe(1);
+    fireEvent.change(screen.getByLabelText("방식"), { target: { value: "burn" } });
+    fireEvent.change(screen.getByLabelText("범위"), { target: { value: "shadows" } });
+    fireEvent.change(screen.getByLabelText("범위"), { target: { value: "highlights" } });
+    fireEvent.click(undoButton());
+    expect(appliedEntries(onApply)).toEqual([
+      { id: "color.dodge-burn", params: { mode: "burn", range: "shadows", exposure: 40 } },
+    ]);
+  });
+
+  it("값이 그대로인 조작은 걸음을 늘리지 않는다", () => {
+    renderDialog();
+    fireEvent.click(effectButton("닷지 / 번"));
+    fireEvent.click(screen.getByRole("button", { name: "기본값으로" }));
+    fireEvent.click(undoButton());
+    expect(stackRowCount()).toBe(0);
+    expect(undoButton().disabled).toBe(true);
+  });
+
+  it("Ctrl/⌘+Z 로 되돌리고 Ctrl/⌘+Shift+Z·Ctrl+Y 로 다시 하며, 검색 칸에서는 브라우저 글자 되돌리기에 맡긴다", () => {
+    renderDialog();
+    fireEvent.click(effectButton("명도 반전"));
+    const dialog = screen.getByRole("dialog", { name: "필터 갤러리" });
+    fireEvent.keyDown(dialog, { key: "z", ctrlKey: true });
+    expect(stackRowCount()).toBe(0);
+    fireEvent.keyDown(dialog, { key: "Z", ctrlKey: true, shiftKey: true });
+    expect(stackRowCount()).toBe(1);
+    fireEvent.keyDown(dialog, { key: "z", metaKey: true });
+    expect(stackRowCount()).toBe(0);
+    fireEvent.keyDown(dialog, { key: "y", ctrlKey: true });
+    expect(stackRowCount()).toBe(1);
+    // 한글 자판처럼 글자가 영문이 아니어도 물리 키로 본다.
+    fireEvent.keyDown(dialog, { key: "ㅋ", code: "KeyZ", ctrlKey: true });
+    expect(stackRowCount()).toBe(0);
+    fireEvent.keyDown(screen.getByRole("searchbox", { name: "효과 검색" }), { key: "y", ctrlKey: true });
+    expect(stackRowCount()).toBe(0);
+  });
+
+  it("되돌리기 버튼이 꺼지면 다시 하기 버튼으로, 포커스가 있던 겹이 사라지면 대화상자로 포커스를 옮긴다", () => {
+    renderDialog();
+    fireEvent.click(effectButton("명도 반전"));
+    const undo = undoButton();
+    undo.focus();
+    fireEvent.click(undo);
+    expect(undo.disabled).toBe(true);
+    expect(document.activeElement).toBe(redoButton());
+    fireEvent.click(redoButton());
+    const toggle = screen.getByRole("button", { name: "명도 반전 끄기" });
+    toggle.focus();
+    fireEvent.keyDown(toggle, { key: "z", ctrlKey: true });
+    expect(stackRowCount()).toBe(0);
+    expect(document.activeElement).toBe(screen.getByRole("dialog", { name: "필터 갤러리" }));
+  });
+
+  it("잠겨 있으면 되돌리기·다시 하기도 할 수 없다", () => {
+    renderDialog({ mutationLocked: true, initialDraft: { kind: "filter-gallery", stack: { version: 1, seed: 1, entries: [{ id: "color.value-invert", params: {} }] } } });
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "필터 갤러리" }), { key: "z", ctrlKey: true });
+    expect(stackRowCount()).toBe(1);
+    expect(undoButton().disabled).toBe(true);
   });
 });

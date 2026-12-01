@@ -10,6 +10,11 @@
  *   폐기·격리 설정 언급 시 즉시 경고를 발생시킨다.
  */
 
+import type {
+  CharacterVoiceProfile,
+  SpeechRegister,
+} from "../writing-polish/dialogue-voice-cadence-guard";
+
 export interface ScriptSceneCard {
   readonly id: string;
   readonly episodeId: string;
@@ -188,7 +193,7 @@ export function applyScriveningsCompositeEdit(
           ok: false,
           scenes: originalScenes,
           changedSceneIds: Object.freeze([]),
-          errorKo: "씬 경계 구분자가 중복되었거나 손상되어 변경을 반영할 수 없습니다.",
+          errorKo: "씬 경계 구분자가 중복되거나 손상돼서 변경을 반영할 수 없어요.",
         });
       }
       parsedBodies.set(id, { title, lines: [] });
@@ -202,7 +207,7 @@ export function applyScriveningsCompositeEdit(
           ok: false,
           scenes: originalScenes,
           changedSceneIds: Object.freeze([]),
-          errorKo: "첫 번째 씬 구분자 위에 작성된 텍스트는 어느 씬에 속하는지 판별할 수 없습니다.",
+          errorKo: "첫 번째 씬 구분자 위에 쓴 텍스트는 어느 씬에 속하는지 알 수 없어요.",
         });
       }
       continue;
@@ -216,7 +221,7 @@ export function applyScriveningsCompositeEdit(
         ok: false,
         scenes: originalScenes,
         changedSceneIds: Object.freeze([]),
-        errorKo: `원본 씬 구분자(${orig.id})가 유실되어 안전하게 적용을 취소했습니다.`,
+        errorKo: `원본 씬 구분자(${orig.id})가 사라져서 안전을 위해 적용을 취소했어요.`,
       });
     }
   }
@@ -261,7 +266,7 @@ export function splitSceneAtOffset(
   const sorted = [...scenes].sort((a, b) => a.orderIndex - b.orderIndex);
   const idx = sorted.findIndex((s) => s.id === sceneId);
   if (idx < 0) {
-    throw new Error(`분할할 씬을 찾지 못했습니다: ${sceneId}`);
+    throw new Error(`분할할 씬을 찾지 못했어요: ${sceneId}`);
   }
   const target = sorted[idx]!;
   const safeOffset = Math.max(0, Math.min(target.body.length, Math.trunc(cursorOffset)));
@@ -301,7 +306,7 @@ export function mergeAdjacentScenes(
   const idxA = sorted.findIndex((s) => s.id === firstSceneId);
   const idxB = sorted.findIndex((s) => s.id === secondSceneId);
   if (idxA < 0 || idxB < 0 || idxB !== idxA + 1) {
-    throw new Error("인접한 두 씬만 병합할 수 있습니다.");
+    throw new Error("인접한 두 씬만 병합할 수 있어요.");
   }
   const first = sorted[idxA]!;
   const second = sorted[idxB]!;
@@ -472,7 +477,7 @@ export function restoreSceneFromSnapshot(
   readonly autoBackupSnapshot: SceneSnapshotRecord;
 } {
   if (currentScene.id !== targetSnapshot.sceneId) {
-    throw new Error("다른 씬의 스냅샷은 복원할 수 없습니다.");
+    throw new Error("다른 씬의 스냅샷은 복원할 수 없어요.");
   }
   const autoBackupSnapshot = createSceneSnapshot(
     currentScene,
@@ -597,9 +602,9 @@ export function scanTextForCodexMatches(
       const isRetired = out.entity.status === "deprecated" || out.entity.status === "quarantined";
       const warningKo =
         out.entity.status === "deprecated"
-          ? `폐기된 설정 '${out.entity.canonical}'이(가) 대본에 언급되었습니다.`
+          ? `폐기된 설정 '${out.entity.canonical}'이(가) 대본에 언급됐어요.`
           : out.entity.status === "quarantined"
-            ? `격리된 설정 '${out.entity.canonical}'이(가) 대본에 언급되었습니다.`
+            ? `격리된 설정 '${out.entity.canonical}'이(가) 대본에 언급됐어요.`
             : null;
       candidates.push(
         Object.freeze({
@@ -636,4 +641,48 @@ export function scanTextForCodexMatches(
     }
   }
   return Object.freeze(resolved);
+}
+
+function inferRegisterFromCodexVoiceTone(voiceTone: string): SpeechRegister {
+  const tone = voiceTone.trim();
+  if (/하십시오|극존칭|격식|군대/u.test(tone)) return "hapsyo";
+  if (/하오체|사극.*중후|무사/u.test(tone)) return "haoche";
+  if (/고어|하대|왕|군주/u.test(tone)) return "archaic";
+  if (/존댓말|해요|정중|공손/u.test(tone)) return "haeyo";
+  return "banmal";
+}
+
+/**
+ * Writer Room Codex 캐릭터 엔트리의 `voiceTone` 설명에서
+ * 말투 일관성 감지기용 `CharacterVoiceProfile` 목록을 결정론적으로 추출한다.
+ */
+export function buildVoiceProfilesFromCodexEntities(
+  entities: readonly CodexEntityEntry[],
+): readonly CharacterVoiceProfile[] {
+  const profiles: CharacterVoiceProfile[] = [];
+  for (const entity of entities) {
+    if (entity.kind !== "character") continue;
+    if (entity.status === "deprecated" || entity.status === "quarantined") continue;
+    const speechRegister = inferRegisterFromCodexVoiceTone(entity.voiceTone ?? "");
+    const preferredEndings =
+      speechRegister === "hapsyo"
+        ? ["~습니다", "~십시오"]
+        : speechRegister === "haeyo"
+          ? ["~요", "~세요"]
+          : speechRegister === "haoche"
+            ? ["~오", "~소", "~구려"]
+            : speechRegister === "archaic"
+              ? ["~느냐", "~거라"]
+              : ["~어", "~야", "~지", "~다"];
+    profiles.push(
+      Object.freeze({
+        characterId: entity.id,
+        name: entity.canonical,
+        speechRegister,
+        preferredEndings: Object.freeze(preferredEndings),
+        forbiddenWords: Object.freeze([]),
+      }),
+    );
+  }
+  return Object.freeze(profiles);
 }

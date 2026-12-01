@@ -44,20 +44,20 @@ function screenShareStatusCopy(
   bt: (ko: string, en: string) => string,
 ): string {
   switch (status) {
-    case "requesting": return bt("공유할 화면을 선택하는 중입니다…", "Choosing a screen to share…");
+    case "requesting": return bt("공유할 화면을 선택하는 중이에요…", "Choosing a screen to share…");
     case "previewing":
       return liveConnected
-        ? bt("실시간 화면 공유가 활성 상태입니다. WebRTC 피어 및 3D 리뷰 시어터 월 스크린에 송출됩니다.", "Live screen share is active and streaming to WebRTC peers and the 3D review theater wall screen.")
-        : bt("이 브라우저에서만 보이는 로컬 미리보기로 공유 중입니다. 실제 원격 송출은 연결되지 않았습니다.", "Sharing as a local preview in this browser only. Live remote streaming is not connected.");
+        ? bt("실시간 화면 공유가 활성 상태예요. WebRTC 피어 및 3D 리뷰 시어터 월 스크린에 송출돼요.", "Live screen share is active and streaming to WebRTC peers and the 3D review theater wall screen.")
+        : bt("이 브라우저에서만 보이는 로컬 미리보기로 공유 중이에요. 실제 원격 송출은 연결되지 않았어요.", "Sharing as a local preview in this browser only. Live remote streaming is not connected.");
     case "failed":
-      if (error === "unsupported") return bt("이 브라우저는 화면 공유를 지원하지 않습니다. 최신 Chrome·Edge에서 다시 시도해 주세요.", "This browser does not support screen sharing. Please try the latest Chrome or Edge.");
-      if (error === "denied") return bt("화면 공유 권한이 거부됐습니다. 브라우저 주소창의 권한 설정을 확인한 뒤 다시 시도해 주세요.", "Screen sharing permission was denied. Check the permission settings in your browser address bar and try again.");
-      return bt("화면을 가져오지 못했습니다. 공유할 창을 다시 선택해 주세요.", "Could not capture the screen. Please choose the window to share again.");
+      if (error === "unsupported") return bt("이 브라우저는 화면 공유를 지원하지 않아요. 최신 Chrome·Edge에서 다시 시도해 주세요.", "This browser does not support screen sharing. Please try the latest Chrome or Edge.");
+      if (error === "denied") return bt("화면 공유 권한이 거부됐어요. 브라우저 주소창의 권한 설정을 확인한 뒤 다시 시도해 주세요.", "Screen sharing permission was denied. Check the permission settings in your browser address bar and try again.");
+      return bt("화면을 가져오지 못했어요. 공유할 창을 다시 선택해 주세요.", "Could not capture the screen. Please choose the window to share again.");
     case "idle":
     default:
       return liveConnected
-        ? bt("30fps 화면 또는 ToonStudio 2D 캔버스를 근처 팀원과 3D 시어터 스크린에 실시간 공유합니다.", "Stream your 30fps screen or live ToonStudio 2D canvas to nearby teammates and the 3D theater wall.")
-        : bt("이 브라우저에서만 보이는 로컬 미리보기로 공유됩니다. 실제 송출이 아닙니다.", "Shared as a local preview in this browser only. Not streamed remotely.");
+        ? bt("30fps 화면 또는 ToonStudio 2D 캔버스를 근처 팀원과 3D 시어터 스크린에 실시간 공유해요.", "Stream your 30fps screen or live ToonStudio 2D canvas to nearby teammates and the 3D theater wall.")
+        : bt("이 브라우저에서만 보이는 로컬 미리보기로 공유돼요. 실제 송출이 아니에요.", "Shared as a local preview in this browser only. Not streamed remotely.");
   }
 }
 
@@ -86,7 +86,7 @@ export function StudioVirtualSpaceRtcPanel({ live, entryOnly = false, spotlight 
   return <section className="vs2-panel studio-vspace-rtc-panel" aria-label={bt("실시간 협업 진단", "Live collaboration diagnostics")} data-space-interactive="true">
     <header><div><p><Network size={15} aria-hidden /> LIVE CONNECTION</p><h2>{bt("연결과 장치 상태", "Connection & device status")}</h2></div>
       <button type="button" onClick={refresh} aria-label={bt("상태 다시 확인", "Check again")}><RefreshCw size={15} aria-hidden /></button></header>
-    <p>{bt("공간 입장 권한, 실시간 전송 연결, 브라우저 미디어 권한은 서로 다른 상태입니다. 입장만으로 마이크나 카메라 권한을 요청하지 않습니다.", "Space admission, live transport and browser media permission are separate. Entering never requests microphone or camera access.")}</p>
+    <p>{bt("공간 입장 권한, 실시간 전송 연결, 브라우저 미디어 권한은 서로 다른 상태예요. 입장만으로 마이크나 카메라 권한을 요청하지 않아요.", "Space admission, live transport and browser media permission are separate. Entering never requests microphone or camera access.")}</p>
     <div className="studio-vspace-rtc-grid">
       <span data-ok={media?.secureContext || undefined}><LockKeyhole size={15} aria-hidden /><b>HTTPS</b><small>{media?.secureContext ? bt("안전한 주소", "Secure context") : bt("HTTPS 필요", "HTTPS required")}</small></span>
       <span data-ok={media?.webRtcSupported || undefined}><Network size={15} aria-hidden /><b>WebRTC</b><small>{media?.webRtcSupported ? bt("브라우저 지원", "Browser supported") : bt("지원하지 않음", "Unsupported")}</small></span>
@@ -96,14 +96,14 @@ export function StudioVirtualSpaceRtcPanel({ live, entryOnly = false, spotlight 
     {!entryOnly && status ? <div className="studio-vspace-live-status" data-status={status}>
       {status === "ready" ? <CheckCircle2 size={17} aria-hidden /> : status === "connecting" ? <CircleHelp size={17} aria-hidden /> : <TriangleAlert size={17} aria-hidden />}
       <div><strong>{status === "ready" ? bt("실시간 팀 연결 준비됨", "Live team connection ready") : bt(copy?.[0] ?? "연결 상태를 확인해 주세요.", copy?.[1] ?? "Check the connection status.")}</strong>
-        {status === "ready" ? <small>{bt("텍스트·P2P 데이터는 준비됐습니다. 회의 참여와 미디어 장치는 각각 명시적으로 선택합니다.", "Text and P2P data are ready. Meeting participation and media devices remain explicit choices.")}</small> : null}</div>
+        {status === "ready" ? <small>{bt("텍스트·P2P 데이터는 준비됐어요. 회의 참여와 미디어 장치는 각각 명시적으로 선택해요.", "Text and P2P data are ready. Meeting participation and media devices remain explicit choices.")}</small> : null}</div>
     </div> : null}
     {spotlight?.active ? <div className="studio-vspace-live-status" data-status={spotlight.liveConnected ? "ready" : "fallback"}>
       <Presentation size={17} aria-hidden />
       <div><strong>{bt("스포트라이트 우선 송출", "Spotlight priority send")}</strong>
         <small>{spotlight.liveConnected
-          ? bt(`발표자 ${spotlight.presenterLabel}의 음성과 공유 화면을 우선 송출합니다.`, `Prioritizing voice and shared screen from presenter ${spotlight.presenterLabel}.`)
-          : bt(`로컬 발표자 ${spotlight.presenterLabel}로 지정됐습니다. 원격 자동 음소거·우선 송출은 아직 연결되지 않았습니다.`, `Set local presenter ${spotlight.presenterLabel}. Remote auto-mute and priority send are not connected yet.`)}</small></div>
+          ? bt(`발표자 ${spotlight.presenterLabel}의 음성과 공유 화면을 우선 송출해요.`, `Prioritizing voice and shared screen from presenter ${spotlight.presenterLabel}.`)
+          : bt(`로컬 발표자 ${spotlight.presenterLabel}로 지정됐어요. 원격 자동 음소거·우선 송출은 아직 연결되지 않았어요.`, `Set local presenter ${spotlight.presenterLabel}. Remote auto-mute and priority send are not connected yet.`)}</small></div>
     </div> : null}
     {!entryOnly && screenShare ? <div className="studio-vspace-live-status" data-status={screenShare.status === "previewing" ? (screenShare.liveConnected ? "ready" : "fallback") : screenShare.status === "failed" ? "error" : screenShare.status === "requesting" ? "connecting" : "idle"}>
       {screenShare.status === "previewing" ? <ScreenShare size={17} aria-hidden /> : <ScreenShareOff size={17} aria-hidden />}

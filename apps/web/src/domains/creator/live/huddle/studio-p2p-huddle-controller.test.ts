@@ -342,8 +342,8 @@ describe("P2P huddle consent and delivery", () => {
       changeConnectionState("failed");
       expect(restartIce).toHaveBeenCalledTimes(3);
       const message = controller.snapshot().error ?? "";
-      expect(message).toContain("자동 복구하지 못했습니다");
-      expect(message).toContain("중계(TURN) 서버를 사용하지 않아 직접 연결만 시도합니다");
+      expect(message).toContain("자동 복구하지 못했어요");
+      expect(message).toContain("중계(TURN) 서버를 사용하지 않아 직접 연결만 시도해요");
     });
 
     it("허들 연결 구성은 공유 ICE 모듈의 Cloudflare STUN 전용 구성을 그대로 쓴다", () => {
@@ -379,7 +379,7 @@ describe("P2P huddle consent and delivery", () => {
           changeConnectionState("failed");
         }
         expect(restartIce).toHaveBeenCalledTimes(3);
-        expect(controller.snapshot().error).toContain("설정된 중계(TURN) 서버를 통해서도 연결하지 못했습니다");
+        expect(controller.snapshot().error).toContain("설정된 중계(TURN) 서버를 통해서도 연결하지 못했어요");
       } finally {
         vi.unstubAllEnvs();
       }
@@ -402,7 +402,7 @@ describe("P2P huddle consent and delivery", () => {
         changeConnectionState("failed");
       }
       expect(restartIce).toHaveBeenCalledTimes(3);
-      expect(controller.snapshot().error).toContain("자동 복구하지 못했습니다");
+      expect(controller.snapshot().error).toContain("자동 복구하지 못했어요");
       expect(controller.snapshot().failedPeerCount).toBe(1);
 
       controller.retryFailedAudioOnly();

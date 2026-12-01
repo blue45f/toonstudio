@@ -49,7 +49,7 @@ function manifest(): CharacterCanonicalManifestV2 {
     },
     morphs: {},
     fitting: { bodyMeasurements: {}, sockets: [], colliders: [] },
-    exports: { supportedPasses: ["beauty", "flat", "line"], psdLayerMap: {} },
+    exports: { supportedPasses: ["beauty", "flat", "line-outer", "line-inner"], psdLayerMap: {} },
     quality: {
       reportFile: "quality.json",
       minimumScore: 90,

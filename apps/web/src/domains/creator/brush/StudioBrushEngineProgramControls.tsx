@@ -59,21 +59,21 @@ const OIL_PROGRAM_ROWS: readonly {
     key: "bristlePhysics",
     label: "붓털 물리",
     shortLabel: "강모",
-    physical: "필압에 눌린 붓털이 벌어지고 다시 뭉치며 결의 경로 자체를 만듭니다.",
+    physical: "필압에 눌린 붓털이 벌어지고 다시 뭉치며 결의 경로 자체를 만들어요.",
     cost: "중간",
   }),
   Object.freeze({
     key: "bristleLoadDynamics",
     label: "물감 소모",
     shortLabel: "소모",
-    physical: "획을 이어 갈수록 적재된 물감이 줄어 자연스러운 갈필과 재충전 리듬을 만듭니다.",
+    physical: "획을 이어 갈수록 적재된 물감이 줄어 자연스러운 갈필과 재충전 리듬을 만들어요.",
     cost: "낮음",
   }),
   Object.freeze({
     key: "impastoRelief",
     label: "임파스토 릴리프",
     shortLabel: "두께",
-    physical: "이미 쌓인 능선 위에 하이라이트와 그림자를 합성해 실제 물감 두께를 드러냅니다.",
+    physical: "이미 쌓인 능선 위에 하이라이트와 그림자를 합성해 실제 물감 두께를 드러내요.",
     cost: "중간",
   }),
 ]);
@@ -178,8 +178,8 @@ function StudioOilProgramMatrix({
             {presetName ? `${presetName}와 같은 조합` : "커스텀 조합"}
           </p>
           <p className="mt-0.5 text-pretty text-fg-3">
-            실제 유화 획에 적용되는 강모·소모·두께 구성입니다. 현재 효과 {activeCount}개
-            {presetName ? "" : r5CreatorStatusText("r5cat1.creator.brushProgram.noSamePreset", " — 같은 기본 프리셋은 없습니다")}
+            실제 유화 획에 적용되는 강모·소모·두께 구성이에요. 현재 효과 {activeCount}개
+            {presetName ? "" : r5CreatorStatusText("r5cat1.creator.brushProgram.noSamePreset", " · 같은 기본 프리셋은 없어요")}
           </p>
         </div>
         {changed ? (
@@ -201,7 +201,7 @@ function StudioOilProgramMatrix({
             원하는 질감으로 고르기
           </h3>
           <p className="mt-0.5 text-[0.65rem] leading-relaxed text-fg-3">
-            내부 엔진 이름을 몰라도 됩니다. 원하는 결과를 고르면 관련 물리 설정을 함께 바꿉니다.
+            내부 엔진 이름을 몰라도 돼요. 원하는 결과를 고르면 관련 물리 설정을 함께 바꿔요.
           </p>
         </div>
         <span className="rounded-lg border border-line bg-raised px-2 py-1 text-[0.65rem] font-semibold text-fg-2">
@@ -275,7 +275,7 @@ function StudioOilProgramMatrix({
           <li className="flex items-center gap-2 rounded-lg border border-dashed border-line px-3 py-2 text-xs text-fg-3">
             <span className="tabular-nums text-fg-3">1</span>
             <span className="font-medium text-fg-2">물감 본체</span>
-            <span className="text-fg-3">항상 칠해집니다</span>
+            <span className="text-fg-3">항상 칠해져요</span>
           </li>
           {OIL_PROGRAM_ROWS.map((row, index) => {
             const on = current[row.key];
@@ -359,7 +359,7 @@ export function StudioBrushEngineProgramControls({
             <h3 className="mt-0.5 text-sm font-bold text-fg">{guide.label}</h3>
             <p className="mt-1 text-xs leading-5 text-fg-2">목표 결과: {guide.result}</p>
             <p className="mt-2 text-[0.65rem] leading-5 text-fg-3">
-              처음에는 아래 순서만 조절해도 충분합니다. 결과가 더 필요할 때만 전문 엔진 그래프를 여세요.
+              처음에는 아래 순서만 조절해도 충분해요. 결과가 더 필요할 때만 전문 엔진 그래프를 여세요.
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-1.5" aria-label="권장 조절 순서">
               {guide.order.map((label, index) => (
@@ -385,7 +385,7 @@ export function StudioBrushEngineProgramControls({
           <span>
             <span className="block text-xs font-bold text-fg">전문 엔진 그래프</span>
             <span className="mt-0.5 block text-[0.62rem] leading-5 text-fg-3">
-              필기감·캐리어·촉·표면·안료·물리·패턴·출력 엔진을 슬롯별로 직접 조합합니다.
+              필기감·캐리어·촉·표면·안료·물리·패턴·출력 엔진을 슬롯별로 직접 조합해요.
             </span>
           </span>
           <ChevronDown size={16} className="shrink-0 text-fg-3" aria-hidden />
@@ -399,7 +399,7 @@ export function StudioBrushEngineProgramControls({
           />
           {family !== "oil" ? (
             <p className="mt-3 rounded-xl border border-line bg-raised/60 p-3 text-[0.65rem] leading-relaxed text-fg-3">
-              현재 제품 경로에 연결된 노드는 즉시 적용됩니다. 실험·어댑터 노드는 저장 전에 상태와 호환성을 확인하세요.
+              현재 제품 경로에 연결된 노드는 즉시 적용돼요. 실험·어댑터 노드는 저장 전에 상태와 호환성을 확인하세요.
             </p>
           ) : null}
         </div>

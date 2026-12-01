@@ -142,11 +142,11 @@ describe("StudioInterchangeLossPreviewDialog", () => {
 
     expect(screen.getByText("권장")).toBeTruthy();
     expect(screen.getByRole("button", { name: "확인하고 가져오기" })).toHaveProperty("disabled", true);
-    expect(screen.getByText("가져올 위치를 선택해야 계속할 수 있습니다.")).toBeTruthy();
+    expect(screen.getByText("가져올 위치를 골라야 계속할 수 있어요.")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("radio", { name: /새 페이지로 추가/u }));
     expect(screen.getByRole("radio", { name: /새 페이지로 추가/u })).toHaveProperty("checked", true);
-    expect(screen.queryByText("가져올 위치를 선택해야 계속할 수 있습니다.")).toBeNull();
+    expect(screen.queryByText("가져올 위치를 골라야 계속할 수 있어요.")).toBeNull();
 
     const confirm = screen.getByRole("button", { name: "확인하고 가져오기" });
     expect(confirm).toHaveProperty("disabled", false);
@@ -250,7 +250,7 @@ describe("StudioInterchangeLossPreviewDialog", () => {
 
     const dialog = screen.getByRole("dialog", { name: "변환 전 손실 확인" });
     expect(dialog.getAttribute("aria-busy")).toBe("true");
-    expect(screen.getByText("파일을 안전하게 가져오는 중입니다. 필요하면 아래에서 중단할 수 있어요.")).toBeTruthy();
+    expect(screen.getByText("파일을 안전하게 가져오는 중이에요. 필요하면 아래에서 중단할 수 있어요.")).toBeTruthy();
     const abort = screen.getByRole("button", { name: "가져오기 중단" });
     expect(abort).toHaveProperty("disabled", false);
     expect(screen.getByRole("button", { name: "확인하고 가져오기" })).toHaveProperty("disabled", true);
@@ -284,7 +284,7 @@ describe("StudioInterchangeLossPreviewDialog", () => {
 
     const dialog = screen.getByRole("dialog", { name: "변환 전 손실 확인" });
     expect(dialog.getAttribute("data-loss-preview-status")).toBe("blocked");
-    expect(screen.getByRole("alert").textContent).toContain("현재 설정으로는 가져올 수 없습니다");
+    expect(screen.getByRole("alert").textContent).toContain("현재 설정으로는 가져올 수 없어요");
     const blockedRow = document.querySelector("[data-loss-category='layers']");
     expect(blockedRow?.getAttribute("data-loss-severity")).toBe("critical");
     expect(blockedRow?.getAttribute("data-loss-gate")).toBe("blocking");

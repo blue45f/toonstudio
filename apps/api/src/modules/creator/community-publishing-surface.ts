@@ -25,6 +25,7 @@ import {
 import type { CreatorWorkDetail, CreatorWorkSummary } from "./works-contract";
 import { safeDate } from "./shared";
 import {
+  listHiatusSeriesIds,
   parseManifest,
   selectReleaseSource,
   workIsDirectlyReadable,
@@ -57,10 +58,14 @@ export async function promoteDueCreatorCommunityPublications(
     .orderBy(creatorWorkPublications.scheduledAt)
     .limit(Math.max(1, Math.min(100, Math.floor(limit))));
   const promoted: string[] = [];
+  // 휴재 중인 시리즈의 예약은 건너뛴다. 예약 행은 유지돼 휴재 해제 뒤 다음
+  // 순회 때 공개된다.
+  const hiatusSeriesIds = await listHiatusSeriesIds();
   for (const row of rows) {
     const changed = await db.transaction(async (transaction) => {
       const source = await selectReleaseSource(transaction, row.workId);
       if (!source) return false;
+      if (source.seriesId && hiatusSeriesIds.has(source.seriesId)) return false;
       const directive = markCreatorPublicationPublished(
         readCreatorPublicationDirective(source.doc) ??
           createDefaultCreatorPublicationDirective("UTC"),
@@ -226,7 +231,7 @@ export async function toggleCreatorWorkBookmark(
 ) {
   const source = await selectReleaseSource(db, workId);
   if (!source || !workIsDirectlyReadable(source)) {
-    throw new Error("공개된 작품을 찾을 수 없습니다.");
+    throw new Error("공개된 작품을 찾을 수 없어요.");
   }
   return db.transaction(async (transaction) => {
     const deleted = await transaction
@@ -272,7 +277,7 @@ export async function listCreatorExternalPublications(
 ) {
   const source = await selectReleaseSource(db, workId);
   if (!source || (source.userId !== viewerId && !workIsDirectlyReadable(source))) {
-    throw new Error("작품을 찾을 수 없습니다.");
+    throw new Error("작품을 찾을 수 없어요.");
   }
   const ownerView = source.userId === viewerId;
   const rows = await db
@@ -303,7 +308,7 @@ export async function saveCreatorExternalPublication(
 ) {
   const source = await selectReleaseSource(db, workId);
   if (!source || source.userId !== userId) {
-    throw new Error("작품 소유자만 외부 게시 기록을 관리할 수 있습니다.");
+    throw new Error("작품 소유자만 외부 게시 기록을 관리할 수 있어요.");
   }
   let releaseId = input.releaseId;
   if (!releaseId) {
@@ -326,7 +331,7 @@ export async function saveCreatorExternalPublication(
       ),
     )
     .limit(1);
-  if (!ownedRelease) throw new Error("이 작품에 속한 릴리스를 찾을 수 없습니다.");
+  if (!ownedRelease) throw new Error("이 작품에 속한 릴리스를 찾을 수 없어요.");
   const now = new Date();
   const publishedAt = input.publishedAt ? new Date(input.publishedAt) : null;
   const [saved] = await db
@@ -356,7 +361,7 @@ export async function saveCreatorExternalPublication(
       },
     })
     .returning();
-  if (!saved) throw new Error("외부 게시 기록을 저장할 수 없습니다.");
+  if (!saved) throw new Error("외부 게시 기록을 저장할 수 없어요.");
   return externalPublicationResponse(saved);
 }
 
@@ -367,7 +372,7 @@ export async function removeCreatorExternalPublication(
 ) {
   const source = await selectReleaseSource(db, workId);
   if (!source || source.userId !== userId) {
-    throw new Error("작품 소유자만 외부 게시 기록을 관리할 수 있습니다.");
+    throw new Error("작품 소유자만 외부 게시 기록을 관리할 수 있어요.");
   }
   const [removed] = await db
     .update(creatorExternalPublications)
@@ -379,7 +384,7 @@ export async function removeCreatorExternalPublication(
       ),
     )
     .returning();
-  if (!removed) throw new Error("외부 게시 기록을 찾을 수 없습니다.");
+  if (!removed) throw new Error("외부 게시 기록을 찾을 수 없어요.");
   return externalPublicationResponse(removed);
 }
 
@@ -390,7 +395,7 @@ export async function upsertCreatorPortfolioEntry(
 ) {
   const source = await selectReleaseSource(db, workId);
   if (!source || source.userId !== userId) {
-    throw new Error("본인 작품만 포트폴리오에 추가할 수 있습니다.");
+    throw new Error("본인 작품만 포트폴리오에 추가할 수 있어요.");
   }
   const [release] = await db
     .select({ id: creatorWorkReleases.id, state: creatorWorkReleases.state })
@@ -403,7 +408,7 @@ export async function upsertCreatorPortfolioEntry(
     )
     .limit(1);
   if (!release || !["published", "superseded"].includes(release.state)) {
-    throw new Error("공개 이력이 있는 릴리스만 포트폴리오에 추가할 수 있습니다.");
+    throw new Error("공개 이력이 있는 릴리스만 포트폴리오에 추가할 수 있어요.");
   }
   const [publication] = await db
     .select({ id: creatorWorkPublications.id })
@@ -418,7 +423,7 @@ export async function upsertCreatorPortfolioEntry(
     )
     .limit(1);
   if (!publication) {
-    throw new Error("현재 전체 공개 중인 릴리스만 포트폴리오에 추가할 수 있습니다.");
+    throw new Error("현재 전체 공개 중인 릴리스만 포트폴리오에 추가할 수 있어요.");
   }
   const now = new Date();
   const [saved] = await db
@@ -442,7 +447,7 @@ export async function upsertCreatorPortfolioEntry(
       },
     })
     .returning();
-  if (!saved) throw new Error("포트폴리오를 저장할 수 없습니다.");
+  if (!saved) throw new Error("포트폴리오를 저장할 수 없어요.");
   return {
     workId: saved.workId,
     releaseId: saved.releaseId,
@@ -528,9 +533,9 @@ export async function reportCreatorWork(
 ) {
   const source = await selectReleaseSource(db, workId);
   if (!source || !workIsDirectlyReadable(source)) {
-    throw new Error("공개된 작품을 찾을 수 없습니다.");
+    throw new Error("공개된 작품을 찾을 수 없어요.");
   }
-  if (source.userId === reporterId) throw new Error("본인 작품은 신고할 수 없습니다.");
+  if (source.userId === reporterId) throw new Error("본인 작품은 신고할 수 없어요.");
   const now = new Date();
   await db
     .insert(creatorWorkReports)

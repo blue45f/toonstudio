@@ -6,6 +6,7 @@
 import * as THREE from "three";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
+import { planStudio3dInsertCaptureSize } from "../scene-3d/studio-3d-insert-capture-plan";
 import { EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES, POSER_FINGER_BONES } from "../studio-pose-presets";
 import { createTwoBoneDefaultPoleTarget } from "../studio-rig-two-bone-ik";
 
@@ -37,9 +38,16 @@ import {
   type StudioVrmIkEffectorBone,
   type StudioVrmJointHandleBone,
 } from "./StudioVrmJointHandles";
+import { findVrmActionSilhouettePreset } from "./vrm-action-silhouette-presets";
 
-import type { StudioVrmPoseTranslations, StudioVrmSceneDocument } from "./studio-vrm-scene-document";
+import type { LinkedCutFrame } from "./studio-vrm-linked-cut-frame";
+import type { StudioVrmCameraSettings, StudioVrmPoseTranslations, StudioVrmSceneDocument } from "./studio-vrm-scene-document";
 import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
+
+/** 궤도 계산의 배정밀도 잔차는 제외하고 GPU에서 구별되는 카메라 변경을 검출한다. */
+export function studioVrmCaptureCameraIdentity(camera: StudioVrmCameraSettings | null): string | null {
+  return camera ? JSON.stringify(camera, (_key, value: unknown) => typeof value === "number" ? Math.fround(value) : value) : null;
+}
 
 export function studioVrmTexturePaintSceneIdentity(
   scene: StudioVrmSceneDocument | undefined,
@@ -86,8 +94,11 @@ export function extractStudioVrmFingerRotations(
   if (Object.keys(fingers).length > 0) {
     return fingers;
   }
+  const actionPreset = poseId ? findVrmActionSilhouettePreset(poseId) : null;
   const [leftPose, rightPose]: readonly [StudioVrmHandPoseType, StudioVrmHandPoseType] =
-    (poseId ? POSE_PRESET_HAND_PAIR[poseId] : undefined) ?? (["relaxed", "relaxed"] as const);
+    actionPreset?.handPair
+    ?? (poseId ? POSE_PRESET_HAND_PAIR[poseId] : undefined)
+    ?? (["relaxed", "relaxed"] as const);
   return {
     ...createStudioVrmHandPose("left", leftPose),
     ...createStudioVrmHandPose("right", rightPose),
@@ -165,11 +176,12 @@ export function cx(...classes: Array<string | false | null | undefined>) {
 }
 
 export function findPoseById(id: string): PosePreset | null {
-  // 기본 프리셋 → 확장 팩 → 자연 아이들(스폰 기본) 순으로 탐색. 셋 다 같은 본 규약을 쓴다.
+  // 기본 프리셋 → 확장 팩 → 자연 아이들(스폰 기본) → 웹툰 액션 실루엣 12종 순으로 탐색.
   return (
     POSE_PRESETS.find((pose) => pose.id === id) ??
     EXTRA_POSE_PRESETS.find((pose) => pose.id === id) ??
     NATURAL_IDLE_POSES.find((pose) => pose.id === id) ??
+    findVrmActionSilhouettePreset(id) ??
     null
   );
 }
@@ -251,6 +263,21 @@ export function roundExportSize(canvas: HTMLCanvasElement) {
   return { width: Math.round(EXPORT_HEIGHT * aspect), height: EXPORT_HEIGHT };
 }
 
+export function vrmInsertCaptureSize(canvas: HTMLCanvasElement, frame?: LinkedCutFrame) {
+  // Display size = the legacy logical export size (stable placement on the document);
+  // the raster renders denser so the insert stays crisp at 100% zoom on HiDPI and
+  // survives a moderate scale-up. Budget failures fall back to display-density capture.
+  const { width: displayWidth, height: displayHeight } = frame?.source.render ?? roundExportSize(canvas);
+  const capturePlan = frame?.pixels ?? planStudio3dInsertCaptureSize({
+    displayWidth,
+    displayHeight,
+    devicePixelRatio: globalThis.devicePixelRatio || 1,
+  });
+  const width = capturePlan?.width ?? displayWidth;
+  const height = capturePlan?.height ?? displayHeight;
+  return { displayWidth, displayHeight, width, height };
+}
+
 export function roundThumbnailCaptureSize(canvas: HTMLCanvasElement) {
   if (canvas.width <= 0 || canvas.height <= 0) {
     return { width: Math.round(THUMBNAIL_HEIGHT * FALLBACK_EXPORT_WIDTH / EXPORT_HEIGHT), height: THUMBNAIL_HEIGHT };
@@ -316,6 +343,6 @@ export function getErrorMessage(caughtError: unknown, fallback: string) {
 }
 
 export function getVrmLoadErrorMessage(caughtError: unknown) {
-  const message = getErrorMessage(caughtError, "VRM을 불러오지 못했습니다.");
+  const message = getErrorMessage(caughtError, "VRM을 불러오지 못했어요.");
   return /Unexpected token '<'|<!doctype/i.test(message) ? HTML_FALLBACK_VRM_ERROR : message;
 }

@@ -158,7 +158,7 @@ export const STUDIO_UNIFIED_ASSET_EDITABILITY_LABELS: Readonly<
 > = Object.freeze({
   editable: "구성 편집 가능",
   scalable: "크기 편집 가능",
-  flattened: "평면 에셋",
+  flattened: "평면 소재",
 });
 
 export const STUDIO_UNIFIED_ASSET_FLAG_LABELS: Readonly<
@@ -514,7 +514,7 @@ export function deriveStudioUnifiedAssetFacet(
       });
     default: {
       const exhaustive: never = item.source;
-      throw new Error(`지원하지 않는 에셋 소스입니다: ${String(exhaustive)}`);
+      throw new Error(`지원하지 않는 소재 출처예요: ${String(exhaustive)}`);
     }
   }
 }

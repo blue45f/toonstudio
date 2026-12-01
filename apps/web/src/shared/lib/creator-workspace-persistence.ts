@@ -27,17 +27,17 @@ export interface StoryDraft {
 export class WorkspaceConflictError extends Error {
   constructor(readonly fields: readonly StoryField[] = []) {
     super(fields.length
-      ? `다른 탭에서 같은 항목을 수정했습니다: ${fields.map((field) => STORY_LABELS[field]).join(", ")}. 초안을 내보내거나 저장된 내용을 확인한 뒤 다시 편집하세요.`
-      : "다른 탭에서 보드가 변경되었습니다. 최신 내용을 확인하고 다시 시도하세요.");
+      ? `다른 탭에서 같은 항목을 수정했어요: ${fields.map((field) => STORY_LABELS[field]).join(", ")}. 초안을 내보내거나 저장된 내용을 확인한 뒤 다시 편집하세요.`
+      : "다른 탭에서 보드가 변경됐어요. 최신 내용을 확인하고 다시 시도하세요.");
   }
 }
 function normalizedStory(value: unknown): Record<string, string> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("기획서 형식을 확인할 수 없습니다.");
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("기획서 형식을 확인할 수 없어요.");
   const record = recordOf(value);
   const output: Record<string, string> = {};
   for (const field of STORY_FIELDS) {
     const entry = record[field];
-    if (entry !== undefined && (typeof entry !== "string" || entry.length > 2000)) throw new Error("기획 항목은 2,000자 이내의 텍스트여야 합니다.");
+    if (entry !== undefined && (typeof entry !== "string" || entry.length > 2000)) throw new Error("기획 항목은 2,000자 이내의 텍스트여야 해요.");
     output[field] = typeof entry === "string" ? entry : "";
   }
   return output;
@@ -47,9 +47,9 @@ export function createStoryDraft(base: Record<string, string>, story = base): St
 }
 export function parseStoryDraft(raw: string | null): StoryDraft | null {
   if (raw === null) return null;
-  if (new TextEncoder().encode(raw).length > 256000) throw new Error("임시 초안의 크기 제한을 초과했습니다.");
+  if (new TextEncoder().encode(raw).length > 256000) throw new Error("임시 초안의 크기 제한을 초과했어요.");
   const data = recordOf(JSON.parse(raw));
-  if (data.version !== 1) throw new Error("지원하지 않는 임시 초안 형식입니다.");
+  if (data.version !== 1) throw new Error("지원하지 않는 임시 초안 형식이에요.");
   return { version: 1, base: normalizedStory(data.base), story: normalizedStory(data.story) };
 }
 export function changedStoryFields(draft: StoryDraft): StoryField[] {
@@ -62,7 +62,7 @@ export function storyDraftView(current: Record<string, string>, draft: StoryDraf
   return story;
 }
 export function editStoryDraft(draft: StoryDraft | null, current: Record<string, string>, field: StoryField, value: string): StoryDraft {
-  if (!STORY_FIELDS.includes(field) || value.length > 2000) throw new Error("유효하지 않은 기획 항목입니다.");
+  if (!STORY_FIELDS.includes(field) || value.length > 2000) throw new Error("유효하지 않은 기획 항목이에요.");
   const next = draft ? createStoryDraft(draft.base, draft.story) : createStoryDraft(current);
   // Start an untouched field against its current saved value, not an old tab snapshot.
   if (!changedStoryFields(next).includes(field)) next.base[field] = current[field] ?? "";
@@ -77,7 +77,7 @@ export function storyDraftConflicts(current: Record<string, string>, draft: Stor
 }
 /** Explicit user choice rebases one field only; another later edit will conflict again. */
 export function resolveStoryConflict(draft: StoryDraft, current: Record<string, string>, field: StoryField, choice: "saved" | "draft"): StoryDraft {
-  if (!STORY_FIELDS.includes(field)) throw new Error("유효하지 않은 기획 항목입니다.");
+  if (!STORY_FIELDS.includes(field)) throw new Error("유효하지 않은 기획 항목이에요.");
   const next = createStoryDraft(draft.base, draft.story);
   next.base[field] = current[field] ?? "";
   if (choice === "saved") next.story[field] = current[field] ?? "";
@@ -95,10 +95,10 @@ export function applyStoryDraft(current: CreatorWorkspace, input: StoryDraft): C
 }
 export function workspaceWriteError(error: unknown): string {
   if (error instanceof WorkspaceConflictError) return error.message;
-  if (error instanceof Error && error.name === "QuotaExceededError") return "브라우저 저장 공간이 부족합니다. 현재 초안을 내보내고 공간을 확보하세요.";
-  if (error instanceof Error && error.name === "AbortError") return "다른 탭의 저장이 끝나지 않았습니다. 작업은 덮어쓰지 않았으니 다시 저장하세요.";
-  if (error instanceof Error && error.name === "SecurityError") return "브라우저가 저장소 접근을 차단했습니다. 현재 초안을 파일로 내보내세요.";
-  return error instanceof Error ? error.message : "저장하지 못했습니다. 현재 초안을 내보내세요.";
+  if (error instanceof Error && error.name === "QuotaExceededError") return "브라우저 저장 공간이 부족해요. 현재 초안을 내보내고 공간을 확보하세요.";
+  if (error instanceof Error && error.name === "AbortError") return "다른 탭의 저장이 끝나지 않았어요. 작업은 덮어쓰지 않았으니 다시 저장하세요.";
+  if (error instanceof Error && error.name === "SecurityError") return "브라우저가 저장소 접근을 차단했어요. 현재 초안을 파일로 내보내세요.";
+  return error instanceof Error ? error.message : "저장하지 못했어요. 현재 초안을 내보내세요.";
 }
 /** Cooperating tabs share this lock. Unsupported contexts are read/export-only, never race-prone writers. */
 export function browserWorkspaceLock(manager: LockManager | undefined, timeoutMs = 4000, lockName = `${CREATOR_WORKSPACE_KEY}:write`): WorkspaceLock | undefined {
@@ -137,7 +137,7 @@ export function createCreatorWorkspaceStorage(options: {
     return storage.getItem(key);
   };
   async function transaction(change: (raw: string | null) => CreatorWorkspace): Promise<CreatorWorkspace> {
-    if (!options.withLock) throw new Error("안전한 동시 저장을 지원하지 않는 브라우저입니다. HTTPS 환경의 최신 브라우저에서 저장하거나 파일로 내보내세요.");
+    if (!options.withLock) throw new Error("안전한 동시 저장을 지원하지 않는 브라우저예요. HTTPS 환경의 최신 브라우저에서 저장하거나 파일로 내보내세요.");
     const next = await options.withLock(() => {
       const storage = options.storage();
       claimLegacy(storage);

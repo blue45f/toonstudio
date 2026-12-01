@@ -1,12 +1,15 @@
 /** @vitest-environment jsdom */
 
 import { act, cleanup, renderHook } from "@testing-library/react";
+import { Euler, Quaternion } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createEmptyCharacterRecipe } from "../../character-shaper/character-shaper-recipe";
+import { createDefaultStudioVrmSceneDocument } from "../../vrm/studio-vrm-scene-document";
 import { createCharacterDocumentV2, projectCharacterRecipeV1 } from "../document/character-document-v2";
-import { migrateCharacterDocumentV2ToV3, serializeCharacterDocumentV3 } from "../document/character-document-v3";
+import { migrateCharacterDocumentV2ToV3, parseCharacterDocumentV3, serializeCharacterDocumentV3 } from "../document/character-document-v3";
 import { CharacterDocumentV3Repository } from "../document/character-document-v3-repository";
+import { createCharacterPlacementSession } from "../document/character-placement-session";
 import { useCharacterAuthoringAuthority } from "./use-character-authoring-authority";
 
 import type { CharacterDocumentV3 } from "../document/character-document-v3";
@@ -57,6 +60,122 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); });
 
 describe("캐릭터 저작 문서 저장 수명주기", () => {
+  it("아직 준비 중인 뷰포트 대신 저장된 컷의 XYZ 관절·위치·표정으로 편집을 시작한다", async () => {
+    const { repository } = fixture();
+    const original = document();
+    await repository.save(original);
+    const base = createDefaultStudioVrmSceneDocument();
+    const saved = { ...base, characterDocumentId: original.documentId, expressions: { happy: 0.4 }, pose: {
+      ...base.pose, bodyRotationY: 0.25, yOffset: 0.31, translations: { ...base.pose.translations, root: [0.2, 0, -0.4] as const },
+      bones: { rightHand: { rotation: [0.37, -0.28, 0.51] as const } },
+      fingerOverrides: { rightIndexProximal: [0, 0, 0.45] as const },
+    } };
+    const view = renderHook(() => useCharacterAuthoringAuthority(original, "cold", {
+      repository, autosave: false, synchronizeProjection: false, placementScene: saved, modelBaseYaw: 1.1,
+    }));
+    await flush();
+    const hydrated = view.result.current.snapshot.document;
+    expect(hydrated.pose.bones.rightHand).toEqual(new Quaternion().setFromEuler(new Euler(.37, -.28, .51, "XYZ")).toArray());
+    expect(hydrated.pose.bones.rightIndexProximal).toBeUndefined();
+    expect(hydrated.pose.root.position).toEqual([.2, .31, -.4]);
+    expect(hydrated.pose.root.rotation).toEqual(new Quaternion().setFromEuler(new Euler(0, 1.35, 0)).toArray());
+    expect(hydrated.expression.weights).toEqual({ happy: .4 });
+    expect((await repository.load(original.documentId))?.pose).toEqual(original.pose);
+  });
+
+  it("같은 VRM을 쓰는 두 캐릭터의 8컷에서 외형은 6컷에만, 오른손 편집은 한 컷에만 반영한다", async () => {
+    const { repository } = fixture();
+    const base = document();
+    const part = (entryId: string) => ({ entryId, entryVersion: "1", providerId: "studio", catalogRevision: "v1" });
+    const character = {
+      ...base,
+      recipe: { ...base.recipe, slots: { hair: part("hair:bob") }, accessories: [part("accessory:glasses")] },
+    };
+    await repository.save(character);
+    const other = { ...character, documentId: "character:another" };
+    await repository.save(other);
+    const makeCut = (x: number, characterId: string): CharacterDocumentV3 => ({
+      ...base, documentId: characterId,
+      pose: { ...base.pose, root: { ...base.pose.root, position: [x, 0, 0] } },
+      expression: { ...base.expression, weights: { happy: x / 10 } },
+      recipe: { ...base.recipe, slots: { pose: part("pose:seated") }, handPose: { left: part("hand-pose:wave") } },
+      camera: { activeShotId: "camera:cut", shots: { "camera:cut": {
+        id: "camera:cut", name: "컷", position: [0, 0, x], target: [0, 0, 0], projection: "perspective",
+      } } },
+    });
+    const open = (cut: CharacterDocumentV3) => renderHook(() => useCharacterAuthoringAuthority(cut, "fp:cut", {
+      repository, autosave: false, synchronizeProjection: false, placementScene: { characterDocumentId: cut.documentId },
+    }));
+    const cuts = [character, character, character, other, character, character, other, character]
+      .map((owner, index) => makeCut(index + 1, owner.documentId));
+    const original = cuts.slice();
+    const editedIndex = 2;
+    const cutA = cuts[editedIndex];
+    const first = open(cutA);
+    await flush();
+    expect(first.result.current.snapshot.document.recipe.slots).toEqual({ hair: part("hair:bob"), pose: part("pose:seated") });
+    const presented = first.result.current.snapshot.document;
+    expect(presented.pose).toEqual(cutA.pose);
+    expect(presented.expression).toEqual(cutA.expression);
+    expect(presented.camera).toEqual(cutA.camera);
+    expect(presented.recipe.handPose).toEqual(cutA.recipe.handPose);
+    const fingerCurl = [Math.sin(0.25), 0, 0, Math.cos(0.25)] as const;
+    const edited: CharacterDocumentV3 = {
+      ...presented,
+      pose: { ...presented.pose, bones: { ...presented.pose.bones, rightIndexProximal: fingerCurl } },
+      recipe: {
+        ...presented.recipe, slots: { ...presented.recipe.slots, hair: part("hair:ponytail") },
+        accessories: [part("accessory:sunglasses")], handPose: { ...presented.recipe.handPose, right: part("hand-pose:fist") },
+      },
+    };
+    await act(async () => {
+      expect(await first.result.current.importJson(serializeCharacterDocumentV3(edited))).toBe(true);
+    });
+    cuts[editedIndex] = parseCharacterDocumentV3(JSON.parse(serializeCharacterDocumentV3(first.result.current.snapshot.document)));
+    first.unmount();
+    const saved = await repository.load(base.documentId);
+    expect(saved?.pose).toEqual(base.pose);
+    expect(saved?.expression).toEqual(base.expression);
+    expect(saved?.camera).toEqual(base.camera);
+    expect(saved?.recipe.handPose).toEqual(base.recipe.handPose);
+    expect(saved?.recipe.slots.pose).toBeUndefined();
+    expect((await repository.load(other.documentId))?.recipe).toEqual(other.recipe);
+
+    for (const [index, cut] of cuts.entries()) {
+      const hook = open(cut);
+      await flush();
+      const reopened = hook.result.current.snapshot.document;
+      const target = original[index].documentId === character.documentId;
+      expect(reopened.documentId).toBe(original[index].documentId);
+      expect(reopened.model.assetId).toBe(character.model.assetId);
+      expect(reopened.recipe.slots.hair).toEqual(part(target ? "hair:ponytail" : "hair:bob"));
+      expect(reopened.recipe.accessories).toEqual([part(target ? "accessory:sunglasses" : "accessory:glasses")]);
+      expect(reopened.recipe.handPose).toEqual(index === editedIndex ? edited.recipe.handPose : original[index].recipe.handPose);
+      expect(reopened.pose).toEqual(index === editedIndex ? edited.pose : original[index].pose);
+      expect(reopened.expression).toEqual(original[index].expression);
+      expect(reopened.camera).toEqual(original[index].camera);
+      hook.unmount();
+    }
+  });
+
+  it("같은 모델이라도 다른 캐릭터 연결이나 다른 편집 세션의 변경을 덮어쓰지 않는다", async () => {
+    const { repository } = fixture();
+    const base = document();
+    const another = { ...base, documentId: "character:another" };
+    expect(() => createCharacterPlacementSession(base, another, repository, true)).toThrow();
+    const first = createCharacterPlacementSession(base, base, repository, false);
+    const stale = createCharacterPlacementSession(base, base, repository, false);
+    await first.save(base);
+    const recolored = { ...base, look: { ...base.look, colors: { skin: "#123456" } } };
+    await expect(stale.save(recolored)).rejects.toMatchObject({ code: "revision-conflict" });
+    expect((await repository.load(base.documentId))?.look).toEqual(base.look);
+    await first.save(recolored);
+    const second = createCharacterPlacementSession(base, base, repository, true);
+    await expect(second.save({ ...base, look: { ...base.look, colors: { hairBase: "#abcdef" } } }))
+      .rejects.toMatchObject({ code: "revision-conflict" });
+    expect((await repository.load(base.documentId))?.look).toEqual(recolored.look);
+  });
+
   it("취소된 자동저장 타이머를 저장 완료로 간주하지 않는다", async () => {
     const f = fixture();
     const source = document();

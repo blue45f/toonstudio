@@ -132,6 +132,111 @@ describe("planStudioAiExecutionPreflight", () => {
     expect(plan.unavailableReason).toContain("이미지 API가 연결되지 않아");
   });
 
+  it("lets background generation run on the free server image AI without a personal image key", () => {
+    const plan = planStudioAiExecutionPreflight({
+      activeTool: "background",
+      imageConfigured: false,
+      freeImageConfigured: true,
+      textConfigured: true,
+      connectionLabel: "Z.ai 연결됨",
+      connectionOk: true,
+    });
+
+    expect(plan.available).toBe(true);
+    expect(plan.unavailableReason).toBeNull();
+    expect(plan.costCategory).toBe("공용 무료 쿼터");
+  });
+
+  it("does not block the free background route on the text or personal connection label", () => {
+    const plan = planStudioAiExecutionPreflight({
+      activeTool: "background",
+      imageConfigured: false,
+      freeImageConfigured: true,
+      textConfigured: false,
+      connectionLabel: "무료 AI 준비 중 · 개인 키 연결 가능",
+      connectionOk: false,
+    });
+
+    expect(plan.available).toBe(true);
+    expect(plan.unavailableReason).toBeNull();
+  });
+
+  it("keeps a personal image key on the provider-billable route even when free images are ready", () => {
+    const plan = planStudioAiExecutionPreflight({
+      activeTool: "background",
+      imageConfigured: true,
+      freeImageConfigured: true,
+      textConfigured: true,
+      connectionLabel: "이미지 API 연결됨",
+      connectionOk: true,
+    });
+
+    expect(plan.costCategory).toBe("제공자 과금 가능");
+  });
+
+  it("does not open reference-based character generation on the free text-only image route", () => {
+    const plan = planStudioAiExecutionPreflight({
+      activeTool: "character",
+      imageConfigured: false,
+      freeImageConfigured: true,
+      textConfigured: true,
+      connectionLabel: "Z.ai 연결됨",
+      connectionOk: true,
+    });
+
+    expect(plan.available).toBe(false);
+    expect(plan.unavailableReason).toContain("이미지 API가 연결되지 않아");
+  });
+
+  it("lets character generation run on the free reference route and names the real route", () => {
+    const plan = planStudioAiExecutionPreflight({
+      activeTool: "character",
+      imageConfigured: false,
+      freeImageConfigured: true,
+      freeReferenceImageConfigured: true,
+      textConfigured: false,
+      connectionLabel: "무료 AI 준비 중 · 개인 키 연결 가능",
+      connectionOk: false,
+    });
+
+    expect(plan.available).toBe(true);
+    expect(plan.unavailableReason).toBeNull();
+    expect(plan.costCategory).toBe("공용 무료 쿼터");
+    expect(plan.processingRoute).toContain("Cloudflare Workers AI");
+    expect(plan.externalTransferLabel).toContain("기준 캐릭터 이미지를 ToonStudio 서버를 거쳐 Cloudflare Workers AI에 전송");
+    expect(plan.externalTransferLabel).toContain("텍스트 AI로 영어 번역");
+  });
+
+  it("names the free server route for keyless background generation", () => {
+    const plan = planStudioAiExecutionPreflight({
+      activeTool: "background",
+      imageConfigured: false,
+      freeImageConfigured: true,
+      textConfigured: true,
+      connectionLabel: "Z.ai 연결됨",
+      connectionOk: true,
+    });
+
+    expect(plan.processingRoute).toContain("ToonStudio 서버");
+    expect(plan.externalTransferLabel).toContain("Cloudflare Workers AI");
+  });
+
+  it("keeps a personal image key on the provider route for character generation even when free references are ready", () => {
+    const plan = planStudioAiExecutionPreflight({
+      activeTool: "character",
+      imageConfigured: true,
+      freeImageConfigured: true,
+      freeReferenceImageConfigured: true,
+      textConfigured: true,
+      connectionLabel: "이미지 API 연결됨",
+      connectionOk: true,
+    });
+
+    expect(plan.costCategory).toBe("제공자 과금 가능");
+    expect(plan.processingRoute).toContain("연결된 외부 이미지 모델");
+    expect(plan.externalTransferLabel).toContain("선택한 참고 이미지");
+  });
+
   it("reports the relevant text connection as unavailable even when image is connected", () => {
     const plan = planStudioAiExecutionPreflight({
       activeTool: "palette",
@@ -158,7 +263,7 @@ describe("planStudioAiExecutionPreflight", () => {
     expect(plan.connectionLabel.length).toBeLessThanOrEqual(120);
     expect(plan.connectionLabel).not.toContain("  ");
     expect(plan.unavailableReason).toContain(plan.connectionLabel);
-    expect(plan.unavailableReason).toContain("정상으로 확인되지 않았습니다");
+    expect(plan.unavailableReason).toContain("정상으로 확인되지 않았어요");
   });
 
   it("keeps every assist tool explicit, external, non-destructive, and manually retried", () => {

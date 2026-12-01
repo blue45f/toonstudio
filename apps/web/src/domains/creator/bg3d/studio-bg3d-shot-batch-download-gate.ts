@@ -10,7 +10,7 @@ export interface StudioBg3dShotBatchDownloadGateInput {
 }
 
 function downloadAbortError(): Error {
-  return Object.assign(new Error("컷 배치 다운로드가 취소되었습니다."), { name: "AbortError" });
+  return Object.assign(new Error("컷 배치 다운로드가 취소됐어요."), { name: "AbortError" });
 }
 
 function assertActive(input: StudioBg3dShotBatchDownloadGateInput): void {

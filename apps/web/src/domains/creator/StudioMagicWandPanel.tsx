@@ -94,7 +94,7 @@ export function StudioMagicWandPanel({
         <StudioToggleChip
           active={active}
           onClick={onToggleActive}
-          title="켜고 이미지를 클릭하면 비슷한 색으로 이어진 영역이 자동으로 선택됩니다."
+          title="켠 뒤 이미지를 클릭하면 비슷한 색으로 이어진 영역이 자동으로 선택돼요."
         >
           <span className="inline-flex items-center gap-1">
             <Wand2 className="size-3" aria-hidden />
@@ -105,7 +105,7 @@ export function StudioMagicWandPanel({
         <StudioToggleChip
           active={effectiveShrinkActive}
           onClick={handleToggleShrink}
-          title="피사체 바깥을 느슨하게 둘러싸면 배경을 따라 안쪽으로 수축해 외곽선에 밀착 선택합니다."
+          title="피사체 바깥을 느슨하게 둘러싸면 배경을 따라 안쪽으로 줄어들며 외곽선에 딱 맞게 선택해요."
         >
           <span className="inline-flex items-center gap-1">
             <Minimize2 className="size-3" aria-hidden />
@@ -133,7 +133,7 @@ export function StudioMagicWandPanel({
           <StudioToggleChip
             active={effectiveReferenceOnly}
             onClick={handleToggleReferenceOnly}
-            title="참조로 지정한 선화 레이어의 닫힌 경계만 기준으로 선택 영역을 계산합니다."
+            title="참조로 지정한 선화 레이어의 닫힌 경계만 기준으로 선택 영역을 계산해요."
           >
             참조 선화 레이어 기준
           </StudioToggleChip>
@@ -153,10 +153,10 @@ export function StudioMagicWandPanel({
         {busy
           ? "선택 영역을 계산하는 중..."
           : effectiveShrinkActive
-            ? "피사체 둘레를 느슨하게 감싸 그리면 선화 윤곽에서 멈추며 밀착 선택됩니다."
+            ? "피사체 둘레를 느슨하게 감싸 그리면 선화 윤곽에서 멈추며 딱 맞게 선택돼요."
             : active
-              ? "이미지 위 지점을 클릭하면 그 지점과 이어진 비슷한 색 영역이 선택됩니다. 허용 오차가 클수록 더 넓게 선택돼요. 결합(합치기/빼기)은 위 픽셀 선택 패널의 설정을 그대로 따릅니다."
-              : "켜고 이미지 위를 클릭하면 클릭한 지점과 이어진 비슷한 색 영역이 자동으로 선택됩니다."}
+              ? "이미지 위 지점을 클릭하면 그 지점과 이어진 비슷한 색 영역이 선택돼요. 허용 오차가 클수록 더 넓게 선택돼요. 합치기와 빼기는 위 픽셀 선택 패널의 설정을 그대로 따라요."
+              : "켠 뒤 이미지 위를 클릭하면 클릭한 지점과 이어진 비슷한 색 영역이 자동으로 선택돼요."}
       </p>
     </div>
   );

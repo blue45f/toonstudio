@@ -27,8 +27,8 @@ export type HealCloneMode = "heal" | "clone";
 
 /** 모드 선택 칩 목록 — 패널에서 id/라벨/설명으로 사용(SELECTION_TOOLS 와 동일 관례). */
 export const HEAL_CLONE_MODES: { id: HealCloneMode; label: string; tip: string }[] = [
-  { id: "heal", label: "복구 브러시", tip: "복제한 픽셀을 주변 톤에 맞춰 자연스럽게 섞어 칠합니다(먼지·잡선 제거용)." },
-  { id: "clone", label: "도장", tip: "복제한 픽셀을 보정 없이 그대로 옮겨 칠합니다." },
+  { id: "heal", label: "복구 브러시", tip: "복제한 픽셀을 주변 톤에 맞춰 자연스럽게 섞어 칠해요(먼지·잡선 제거용)." },
+  { id: "clone", label: "도장", tip: "복제한 픽셀을 보정 없이 그대로 옮겨 칠해요." },
 ];
 
 // 표시 px 기준 — SELECTION_BRUSH_RADIUS_RANGE 와 동일 관례. 자연 해상도 환산은 호출자(StudioPage) 몫.

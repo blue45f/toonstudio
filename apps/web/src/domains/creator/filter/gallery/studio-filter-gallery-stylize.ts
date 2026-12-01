@@ -37,7 +37,7 @@ const diffuse: StudioFilterGalleryEffectDef = {
   id: "stylize.diffuse",
   category: "stylize",
   label: "확산",
-  description: "픽셀을 정한 거리 안에서 무작위로 뒤섞어 초점이 흐트러진 듯 만들며, 어둡게·밝게만 바꾸거나 색 변화가 적은 쪽으로만 섞을 수 있습니다.",
+  description: "픽셀을 정한 거리 안에서 무작위로 뒤섞어 초점이 흐트러진 듯 만들며, 어둡게·밝게만 바꾸거나 색 변화가 적은 쪽으로만 섞을 수 있어요.",
   references: ["Photoshop · 확산", "GIMP · 흩뿌리기(Spread)"],
   params: [DF_MODE, DF_AMOUNT],
   cost: 3,
@@ -95,10 +95,11 @@ const PYRAMID_LIGHT = [-1 / Math.hypot(1, 1, 1.4), -1 / Math.hypot(1, 1, 1.4), 1
 const EXTRUDE_COST = 3;
 
 /**
- * 돌출 작업량(cost 1 단위 ≈ 픽셀당 50ns). 픽셀당으로 보면 벽 삼각형이 덮는 넓이는 높이/크기, 벽 주사선 수는 높이/크기², 칸마다
- * 드는 고정 비용(평균색·삼각형 8개·정렬)은 1/크기² 에 비례한다. 높이가 가장 큰 경우는 밝기 기반에 흰 이미지(모든 칸이 깊이만큼 솟음)이고,
- * 무작위 높이(0~깊이에 고르게)는 그 0.6~0.7 배, 피라미드(칸마다 삼각형 넷)는 블록 벽의 절반쯤이라 여유를 두고 0.75·0.6 을
- * 곱한다. 계수는 흰 이미지 2048² 실측(ns/px ≈ 35 + 1250/크기² + 높이 × (5/크기 + 22/크기²))이다. 이 효과는 이미지가
+ * 돌출 작업량(cost 1 단위 ≈ 픽셀당 50ns). 픽셀당으로 보면 블록 측면(사다리꼴 하나씩)이 덮는 넓이는 높이/크기, 측면 주사선 수는
+ * 높이/크기², 칸마다 드는 고정 비용(평균색·보이는 측면 다각형·정렬)은 1/크기² 에 비례한다. 높이가 가장 큰 경우는 밝기 기반에 흰
+ * 이미지(모든 칸이 깊이만큼 솟음)이고, 무작위 높이(0~깊이에 고르게)는 그 0.6~0.7 배, 피라미드(칸마다 삼각형 면 넷)는 블록 측면의
+ * 절반쯤이라 여유를 두고 0.75·0.6 을 곱한다. 계수는 측면을 삼각형 둘로 그리던 때의 흰 이미지 2048² 실측(ns/px ≈ 35 + 1250/크기²
+ * + 높이 × (5/크기 + 22/크기²))이고, 사다리꼴로 바꾼 뒤에는 행마다 계산하는 변이 6개에서 4개로 줄어 더 싸므로 넉넉한 쪽이다. 이 효과는 이미지가
  * 클수록 픽셀당 비용이 오르므로(벽이 캐시를 벗어난다), 하드 예산이 받아들이는 가장 큰 이미지(4096²~5792²)의 칸 크기
  * 5~12·중간 깊이까지 덮도록 여유를 1.4 배 둔다. 작은 이미지는 솟은 벽이 화면 밖으로 잘리고 캐시에 들어 더 싸다(256² 는
  * 그 절반 안팎).
@@ -168,7 +169,7 @@ const extrude: StudioFilterGalleryEffectDef = {
   id: "stylize.extrude",
   category: "stylize",
   label: "돌출",
-  description: "이미지를 격자 칸으로 나눠 화면 중심에서 튀어나온 입체 블록이나 피라미드로 그리며, 그려진 면은 칸 평균 알파를 쓰고 완전 투명 칸은 그리지 않습니다.",
+  description: "이미지를 격자 칸으로 나눠 화면 중심에서 튀어나온 입체 블록이나 피라미드로 그리며, 그려진 면은 칸 평균 알파를 쓰고 완전 투명 칸은 그리지 않아요.",
   references: ["Photoshop · 돌출"],
   params: [EX_TYPE, EX_SIZE, EX_DEPTH, EX_DEPTH_MODE, EX_SOLID],
   cost: EXTRUDE_COST,
@@ -340,7 +341,7 @@ const tiles: StudioFilterGalleryEffectDef = {
   id: "stylize.tiles",
   category: "stylize",
   label: "타일",
-  description: "이미지를 정사각형 타일로 쪼개 무작위로 어긋나게 놓고 빈 틈을 배경색·반전·원본·투명 중 하나로 채우며, 투명 채우기는 타일이 알파를 함께 옮기고 틈을 알파 0 으로 만듭니다.",
+  description: "이미지를 정사각형 타일로 쪼개 무작위로 어긋나게 놓고 빈 틈을 배경색·반전·원본·투명 중 하나로 채우며, 투명 채우기는 타일이 알파를 함께 옮기고 틈을 알파 0 으로 만들어요.",
   references: ["Photoshop · 타일"],
   params: [TL_COUNT, TL_OFFSET, TL_FILL, TL_COLOR],
   cost: 1,
@@ -402,7 +403,7 @@ const traceContour: StudioFilterGalleryEffectDef = {
   id: "stylize.trace-contour",
   category: "stylize",
   label: "윤곽선 추적",
-  description: "채널마다 값이 레벨을 넘나드는 경계를 찾아 흰 바탕 위에 등고선 같은 가는 색 윤곽선으로 그립니다.",
+  description: "채널마다 값이 레벨을 넘나드는 경계를 찾아 흰 바탕 위에 등고선 같은 가는 색 윤곽선으로 그려요.",
   references: ["Photoshop · 윤곽선 추적"],
   params: [TC_LEVEL, TC_EDGE],
   cost: 1,
@@ -447,7 +448,7 @@ const wind: StudioFilterGalleryEffectDef = {
   id: "stylize.wind",
   category: "stylize",
   label: "바람",
-  description: "밝고 대비가 큰 가장자리에서 바람이 부는 쪽으로 가는 가로 줄을 끌어 바람에 날린 듯 만듭니다.",
+  description: "밝고 대비가 큰 가장자리에서 바람이 부는 쪽으로 가는 가로 줄을 끌어 바람에 날린 듯 만들어요.",
   references: ["Photoshop · 바람", "GIMP · 바람"],
   params: [WD_METHOD, WD_DIRECTION, WD_STRENGTH],
   cost: 1,
@@ -516,7 +517,7 @@ const engrave: StudioFilterGalleryEffectDef = {
   id: "stylize.engrave",
   category: "stylize",
   label: "판화",
-  description: "높이만큼의 가로 띠마다 띠의 어두운 정도에 비례하는 굵기의 검은 가로선을 새겨 동판화처럼 만듭니다.",
+  description: "높이만큼의 가로 띠마다 띠의 어두운 정도에 비례하는 굵기의 검은 가로선을 새겨 동판화처럼 만들어요.",
   references: ["GIMP · 판화(Engrave)"],
   params: [EN_HEIGHT, EN_LIMIT],
   cost: 1,

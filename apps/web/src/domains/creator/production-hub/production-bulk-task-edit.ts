@@ -1,3 +1,4 @@
+import "./production-hub-i18n";
 import {
   scopeContains,
   stableProductionFingerprint,
@@ -91,7 +92,7 @@ export function buildProductionBulkEditPlan(
   }
   const now = Date.parse(at);
   if (!Number.isFinite(now))
-    throw new Error(translate("productionHub.bulkEdit.timeUnverifiable", "작업 변경 시각을 확인할 수 없습니다."));
+    throw new Error(translate("productionHub.bulkEdit.timeUnverifiable", "작업 변경 시각을 확인할 수 없어요."));
   const currentById = new Map(aggregate.tasks.map((task) => [task.id, task]));
   for (const snapshot of snapshots) {
     const current = currentById.get(snapshot.id);
@@ -102,11 +103,11 @@ export function buildProductionBulkEditPlan(
         stableProductionFingerprint(snapshot)
     ) {
       throw new Error(
-        translate("productionHub.bulkEdit.taskChanged", "선택한 작업이 변경되었습니다. 편집을 닫고 최신 작업을 다시 선택하세요.")
+        translate("productionHub.bulkEdit.taskChanged", "선택한 작업이 변경되었어요. 편집을 닫고 최신 작업을 다시 선택하세요.")
       );
     }
     if (!isProductionTaskBulkEditable(current))
-      throw new Error(translate("productionHub.bulkEdit.closedNotEditable", "승인·완료·보관된 작업은 일괄 편집할 수 없습니다."));
+      throw new Error(translate("productionHub.bulkEdit.closedNotEditable", "승인, 완료, 보관된 작업은 일괄 편집할 수 없어요."));
   }
   const assignment = aggregate.assignments.find(
     (entry) => entry.id === edit.assignmentId

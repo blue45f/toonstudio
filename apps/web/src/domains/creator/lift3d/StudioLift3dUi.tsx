@@ -39,8 +39,8 @@ export const LIBRARY_RIGHTS_OPTIONS: ReadonlyArray<{
   readonly id: StudioLift3dLibraryRights;
   readonly label: string;
 }> = [
-  { id: "unknown", label: "확인 전 — 상업 이용 보류" },
-  { id: "owned", label: "직접 제작 — 내가 만든 원화" },
+  { id: "unknown", label: "확인 전 (상업 이용 보류)" },
+  { id: "owned", label: "직접 제작 (내가 만든 원화)" },
   { id: "public-domain", label: "공개 이용(퍼블릭 도메인)" },
 ];
 export const CARD_CLASS = "rounded-xl border border-line bg-card/60 p-4";

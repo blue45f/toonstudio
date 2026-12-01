@@ -70,7 +70,7 @@ function aborted(signal?: AbortSignal): void {
   if (signal?.aborted)
     throw new Scene3dInplaceError(
       "cancelled",
-      "가공 결과 적용을 취소했습니다. 원본은 유지됩니다.",
+      "가공 결과 적용을 취소했어요. 원본은 유지돼요.",
     );
 }
 
@@ -103,7 +103,7 @@ export function createScene3dInplaceController(
         return {
           available: !applying,
           label: selected.label,
-          reason: applying ? "결과를 적용하는 중입니다." : null,
+          reason: applying ? "결과를 적용하는 중이에요." : null,
         };
       } catch (error) {
         return {
@@ -112,7 +112,7 @@ export function createScene3dInplaceController(
           reason:
             error instanceof Scene3dInplaceError
               ? error.message
-              : "지금은 선택한 모델을 가공할 수 없습니다.",
+              : "지금은 선택한 모델을 가공할 수 없어요.",
         };
       }
     },
@@ -135,7 +135,7 @@ export function createScene3dInplaceController(
       ) {
         throw new Scene3dInplaceError(
           "unsupported",
-          "선택 원본은 검증된 128MiB 이하 GLB여야 합니다.",
+          "선택 원본은 검증된 128MiB 이하 GLB여야 해요.",
         );
       }
       const source = await dependencies.readSource(selected, signal);
@@ -146,7 +146,7 @@ export function createScene3dInplaceController(
       ) {
         throw new Scene3dInplaceError(
           "invalid-result",
-          "원본 바이트와 저장된 해시가 다릅니다. 변경하지 않았습니다.",
+          "원본 바이트와 저장된 해시가 달라요. 변경하지 않았어요.",
         );
       }
       aborted(signal);
@@ -156,7 +156,7 @@ export function createScene3dInplaceController(
       )
         throw new Scene3dInplaceError(
           "stale",
-          "선택 또는 장면이 바뀌었습니다. 원본을 다시 선택해 주세요.",
+          "선택 또는 장면이 바뀌었어요. 원본을 다시 선택해 주세요.",
         );
       const input = Object.freeze({
         bindingId: `scene3d-inplace-${epoch}`,
@@ -185,7 +185,7 @@ export function createScene3dInplaceController(
         return Promise.reject(
           new Scene3dInplaceError(
             "busy",
-            "다른 가공 결과를 적용하고 있습니다.",
+            "다른 가공 결과를 적용하고 있어요.",
           ),
         );
       const selectedBinding = binding;
@@ -203,7 +203,7 @@ export function createScene3dInplaceController(
         )
           throw new Scene3dInplaceError(
             "stale",
-            "장면·선택·모델이 변경되어 이전 결과를 적용하지 않았습니다. 선택 모델을 다시 불러오세요.",
+            "장면, 선택, 모델이 변경되어 이전 결과를 적용하지 않았어요. 선택 모델을 다시 불러오세요.",
           );
       };
       try {
@@ -223,12 +223,12 @@ export function createScene3dInplaceController(
         )
           throw new Scene3dInplaceError(
             "unsupported",
-            "이 결과는 현재 정적 모델 교체 경로에서 지원하지 않습니다.",
+            "이 결과는 현재 정적 모델 교체 경로에서 지원하지 않아요.",
           );
         if (artifact.sha256 === input.sourceSha256)
           throw new Scene3dInplaceError(
             "invalid-result",
-            "원본과 동일한 결과입니다. 새 변경을 만들지 않았습니다.",
+            "원본과 동일한 결과예요. 새 변경을 만들지 않았어요.",
           );
       } catch (error) {
         return Promise.reject(error);
@@ -247,7 +247,7 @@ export function createScene3dInplaceController(
           if ((await digest(owned.bytes)) !== owned.sha256)
             throw new Scene3dInplaceError(
               "invalid-result",
-              "가공 결과 해시 검증에 실패했습니다. 원본은 유지됩니다.",
+              "가공 결과 해시 검증에 실패했어요. 원본은 유지돼요.",
             );
           assertCurrent();
           prepared = await dependencies.prepare(
@@ -280,7 +280,7 @@ export function createScene3dInplaceController(
             } catch {
               throw new Scene3dInplaceError(
                 "persistence",
-                "장면은 변경하지 않았지만 임시 파생본 정리를 확인하지 못했습니다. 보관함을 확인해 주세요.",
+                "장면은 변경하지 않았지만 임시 파생본 정리를 확인하지 못했어요. 보관함을 확인해 주세요.",
               );
             }
           }

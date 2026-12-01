@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "rea
 import { frozenStatus5Text } from "../status-i18n/studio-frozen5-status-i18n";
 import { vrmGenerateStatusText } from "../status-i18n/studio-vrm-generate-status-i18n";
 import { avatarForgeAppearanceSignature, readAvatarForgeVrmAuthoring } from "./studio-vrm-avatar-forge-authoring";
+import { StudioVrmExportError } from "./studio-vrm-export-error";
 import {
   createStudioVrmExportProfileStore,
   type StudioVrmExportProfileStore,
@@ -21,16 +22,32 @@ import {
   type StudioVrmGenerateExportMetaIssue,
   type StudioVrmThumbnailImage,
 } from "./studio-vrm-generate-export-meta";
-import { countStudioVrmEditedExpressions } from "./studio-vrm-generate-expressions";
+import {
+  countStudioVrmEditedExpressions,
+  STUDIO_VRM_EDITABLE_EXPRESSION_PRESETS,
+  studioVrmCustomExpressionDisplayName,
+} from "./studio-vrm-generate-expressions";
 import {
   countStudioVrmHairSwayScopes,
   matchStudioVrmHairSwayPreset,
+  resolveStudioVrmHairSwayScope,
   STUDIO_VRM_HAIR_SWAY_PRESETS,
+  studioVrmHairSwayTakesBones,
 } from "./studio-vrm-generate-hair-sway";
 import { generateStudioVrmCharacter, type StudioVrmGenerateResult } from "./studio-vrm-generate-mcp";
-import { createStudioVrmGenerateRecipe, listStudioVrmGenerateHairSwayChains } from "./studio-vrm-generate-recipe";
-import { rasterizeStudioVrmSvgThumbnail, squareStudioVrmThumbnailImage } from "./studio-vrm-generate-thumbnail";
+import { resolveStudioVrmSkirtParam } from "./studio-vrm-generate-outfit";
+import {
+  createStudioVrmGenerateRecipe,
+  exportStudioVrmFromGenerateRecipe,
+  listStudioVrmGenerateHairSwayChains,
+} from "./studio-vrm-generate-recipe";
+import {
+  rasterizeStudioVrmSvgThumbnail,
+  squareStudioVrmThumbnailImage,
+  studioVrmThumbnailDataUrl,
+} from "./studio-vrm-generate-thumbnail";
 import { formatStudioVrmHeadUnits, resolveStudioVrmProportionMetrics } from "./studio-vrm-proportion-core";
+import { resolveStudioVrmGenerateSkirtPlan } from "./studio-vrm-generate-skirt-rig";
 import { describeStudioVrmAvatarForgeState, StudioVrmAvatarForgePreview } from "./StudioVrmAvatarForgePreview";
 import {
   StudioVrmGenerateExportInfoForm,
@@ -39,11 +56,13 @@ import {
 } from "./StudioVrmGenerateExportInfoForm";
 import { StudioVrmGenerateExpressionEditor } from "./StudioVrmGenerateExpressionEditor";
 import { StudioVrmGenerateHairSwayControls } from "./StudioVrmGenerateHairSwayControls";
+import { StudioVrmGenerateOutfitControls } from "./StudioVrmGenerateOutfitControls";
+import { StudioVrmGenerateThumbnailShot, type StudioVrmThumbnailExpressionOption } from "./StudioVrmGenerateThumbnailShot";
 
 import type { AvatarForgeState } from "./studio-vrm-avatar-forge";
 import type { StudioVrmExportMeta } from "./studio-vrm-export-vrm-extension";
 
-type GenerateOption = "expressions" | "hairSway" | "exportInfo";
+type GenerateOption = "expressions" | "hairSway" | "outfit" | "exportInfo";
 
 
 type GeneratedVrm = {
@@ -137,6 +156,16 @@ export function StudioVrmAvatarForgeGenerateSection({
     readonly fileName: string;
   } | null>(null);
   const [thumbnailError, setThumbnailError] = useState<string | null>(null);
+  // 자동 썸네일 촬영: 고른 표정과 미리 찍은 사진. 사진은 찍을 때의 레시피·표정과 함께 두고, 둘 다 같을 때만 쓴다.
+  const [thumbnailExpression, setThumbnailExpression] = useState("neutral");
+  const [thumbnailShot, setThumbnailShot] = useState<{
+    readonly recipe: object;
+    readonly expression: string;
+    readonly image: StudioVrmThumbnailImage;
+    readonly url: string;
+  } | null>(null);
+  const [thumbnailShotBusy, setThumbnailShotBusy] = useState(false);
+  const [thumbnailShotFailed, setThumbnailShotFailed] = useState(false);
   const [seenSessionKey, setSeenSessionKey] = useState(sessionKey);
   if (seenSessionKey !== sessionKey) {
     // 렌더 중에 이전 값과 비교해 바로 비운다. 효과로 미루면 이전 캐릭터의 이름이 한 번 그려진다.
@@ -189,6 +218,11 @@ export function StudioVrmAvatarForgeGenerateSection({
     () => listStudioVrmGenerateHairSwayChains(JSON.parse(swayAppearanceKey) as AvatarForgeState),
     [swayAppearanceKey],
   );
+  // 치마 길이를 바꿀 수 있는지는 생성될 체형(비율·얼굴)으로 정해진다. 조형이 바뀔 때만 잰다.
+  const skirtLengthAdjustable = useMemo(
+    () => resolveStudioVrmGenerateSkirtPlan(previewRecipe.state).adjustable,
+    [previewRecipe.state],
+  );
   const describedPreview = describeStudioVrmAvatarForgeState(previewRecipe.state);
   const effectiveDraft: StudioVrmGenerateExportMetaDraft = {
     ...draft,
@@ -205,9 +239,53 @@ export function StudioVrmAvatarForgeGenerateSection({
 
   const toggle = (option: GenerateOption) => setOpenOption((current) => (current === option ? null : option));
 
+  // 자동 썸네일은 생성할 캐릭터를 3D 로 정면에서 찍는다. WebGL 이 없거나 그리다 실패하면 조형 미리보기 그림을 쓴다.
+  // 렌더 모듈(three·three-vrm)은 이때만 불러와 편집기 첫 로딩에 싣지 않는다.
+  // 썸네일 표정: 무표정, 감정 프리셋, 그리고 VRM 에 실제로 들어가는(조정한) 커스텀 표정. 고른 커스텀 표정을
+  // 지웠으면 무표정으로 찍는다.
+  const thumbnailExpressions: readonly StudioVrmThumbnailExpressionOption[] = [
+    { id: "neutral", label: "기본" },
+    ...STUDIO_VRM_EDITABLE_EXPRESSION_PRESETS.filter((spec) => spec.parts.length > 1).map((spec) => ({ id: spec.name, label: spec.label })),
+    ...(readAvatarForgeVrmAuthoring(previewRecipe.state)?.expressions?.custom ?? [])
+      .filter((entry) => Object.keys(entry.delta).length > 0)
+      .map((entry) => ({ id: entry.name, label: studioVrmCustomExpressionDisplayName(entry) })),
+  ];
+  const shotExpression = thumbnailExpressions.some((option) => option.id === thumbnailExpression) ? thumbnailExpression : "neutral";
+  const canShootThumbnail = typeof WebGL2RenderingContext !== "undefined";
+  const renderThumbnail = async (): Promise<StudioVrmThumbnailImage | null> => {
+    if (!canShootThumbnail) return null;
+    try {
+      const { renderStudioVrmGenerateThumbnail } = await import("./studio-vrm-generate-render-thumbnail");
+      return await renderStudioVrmGenerateThumbnail(
+        () => exportStudioVrmFromGenerateRecipe(previewRecipe),
+        shotExpression === "neutral" ? {} : { expression: shotExpression },
+      );
+    } catch {
+      return null;
+    }
+  };
+  const currentShot = thumbnailShot && thumbnailShot.recipe === previewRecipe && thumbnailShot.expression === shotExpression
+    ? thumbnailShot
+    : null;
+
+  const handleThumbnailPreview = async () => {
+    setThumbnailShotBusy(true);
+    setThumbnailShotFailed(false);
+    try {
+      const image = await renderThumbnail();
+      setThumbnailShot(image ? { recipe: previewRecipe, expression: shotExpression, image, url: studioVrmThumbnailDataUrl(image) } : null);
+      setThumbnailShotFailed(!image);
+    } finally {
+      setThumbnailShotBusy(false);
+    }
+  };
+
   const resolveThumbnail = async (): Promise<StudioVrmThumbnailImage | null> => {
     if (thumbnailMode === "none") return null;
     if (thumbnailMode === "file") return customThumbnail?.image ?? null;
+    if (currentShot) return currentShot.image;
+    const rendered = await renderThumbnail();
+    if (rendered) return rendered;
     const svg = previewRef.current?.querySelector("svg");
     return svg ? rasterizeStudioVrmSvgThumbnail(svg) : null;
   };
@@ -261,6 +339,38 @@ export function StudioVrmAvatarForgeGenerateSection({
     }
   };
 
+  // VRM 0.0 은 내려받을 때만 VRM 1.0 파일에서 바꾼다. 포저·라이브러리에는 계속 1.0 을 넘긴다.
+  const handleExportVrm0 = async () => {
+    if (!generated) return;
+    let converter: typeof import("./studio-vrm-export-vrm0");
+    try {
+      converter = await import("./studio-vrm-export-vrm0");
+    } catch {
+      // 변환 모듈은 따로 받는 청크라 새 배포·오프라인이면 못 받는다. VRM 1.0 은 라이브러리에 저장되지만, 이 버튼이 쓰는
+      // 생성 결과와 아바타 정보 입력은 이 화면 메모리에만 있어서 자동 새로고침(loadChunkWithReloadRecovery)으로 복구하지
+      // 않고, 무엇을 하면 되는지만 알린다.
+      setUnavailableMessage(vrmGenerateStatusText(
+        "studio.vrmGenerateStatus.vrm0ModuleUnavailable",
+        "VRM 0.0 변환 도구를 불러오지 못했어요. 인터넷 연결을 확인한 뒤 페이지를 새로 고쳐 주세요. 새로 고치면 VRM 을 다시 만들어야 해요.",
+      ));
+      return;
+    }
+    try {
+      downloadStudioVrmFile(converter.convertStudioVrmToVrm0(generated.result.bytes), converter.studioVrm0FileName(generated.fileName));
+      setUnavailableMessage(null);
+    } catch (error) {
+      // 변환은 결정적이라 같은 VRM 을 다시 만들어도 결과가 같다 — 1.0 파일을 쓰라고만 안내한다.
+      setUnavailableMessage(
+        error instanceof StudioVrmExportError
+          ? error.message
+          : vrmGenerateStatusText(
+              "studio.vrmGenerateStatus.vrm0Unavailable",
+              "VRM 0.0 파일을 만들지 못했어요. 이 캐릭터는 VRM 1.0 파일로 내려받아 주세요.",
+            ),
+      );
+    }
+  };
+
   const handleThumbnailFile = async (file: File) => {
     setThumbnailError(null);
     // 새로 고른 이미지가 쓸 수 없으면 이전 이미지로 몰래 내보내지 않도록 먼저 비운다.
@@ -300,9 +410,22 @@ export function StudioVrmAvatarForgeGenerateSection({
   const expressionCount = countStudioVrmEditedExpressions(authoring?.expressions);
   const swayPreset = matchStudioVrmHairSwayPreset(authoring?.hairSway);
   const swayGroups = countStudioVrmHairSwayScopes(authoring?.hairSway, swayChains) - (authoring?.hairSway?.global ? 1 : 0);
+  // 프리셋 판정은 움직임만 보므로, 전체 충돌 반경을 바꿨다면 요약에 따로 적는다.
+  const swayReach = resolveStudioVrmHairSwayScope(authoring?.hairSway, "global").hitRadius;
+  // 전체 본 수도 프리셋 판정 밖이라 자동과 다르면 따로 적는다. 묶음·가닥 본 수는 위 곳 수에 들어간다.
+  // 땋은 머리만 있는 헤어에는 본 수가 닿지 않으므로 적지 않는다.
+  const swayBones = studioVrmHairSwayTakesBones(swayChains) ? authoring?.hairSway?.global?.bones : undefined;
   const swaySummary = `${swayPreset ? STUDIO_VRM_HAIR_SWAY_PRESETS.find((preset) => preset.id === swayPreset)?.label : "직접 조정"}${
     swayGroups > 0 ? ` · 묶음·가닥 ${swayGroups}곳` : ""
-  }`;
+  }${swayReach !== 1 ? ` · 충돌 반경 ${swayReach.toFixed(2)}×` : ""}${swayBones !== undefined ? ` · 본 ${swayBones}개` : ""}`;
+  const skirt = authoring?.outfit?.bottoms;
+  const percent = (value: number) => `${Math.round(value * 100)}%`;
+  const skirtFlare = skirt ? resolveStudioVrmSkirtParam(skirt, "flare") : 0;
+  const outfitSummary = skirt
+    ? `치마 · 길이 ${skirtLengthAdjustable ? percent(resolveStudioVrmSkirtParam(skirt, "length")) : "고정"}${
+      skirtFlare > 0 ? ` · 퍼짐 ${percent(skirtFlare)}` : ""
+    }`
+    : "기본 하의";
 
   return (
     <div data-studio-vrm-generate="" className="space-y-2.5 border-t border-line/70 px-3.5 py-3">
@@ -313,7 +436,7 @@ export function StudioVrmAvatarForgeGenerateSection({
             새 VRM 캐릭터
           </p>
           <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-            위 프리셋·슬라이더를 레시피로 써서 휴머노이드 VRM을 생성합니다. 불러온 모델을 덮어쓰지 않아요.
+            위 프리셋·슬라이더를 레시피로 써서 휴머노이드 VRM을 생성해요. 불러온 모델을 덮어쓰지 않아요.
           </p>
         </div>
         <span
@@ -347,7 +470,10 @@ export function StudioVrmAvatarForgeGenerateSection({
             <span className="truncate text-xs font-semibold text-fg-2">{previewRecipe.label}</span>
           </span>
           <span className="mt-0.5 block">{describedPreview.face} · {describedPreview.hair}</span>
-          <span className="block">{formatStudioVrmHeadUnits(resolveStudioVrmProportionMetrics(previewRecipe.state.proportions).headUnits)} · {describedPreview.body}</span>
+          <span className="block">
+            {formatStudioVrmHeadUnits(resolveStudioVrmProportionMetrics(previewRecipe.state.proportions).headUnits)} · {describedPreview.body}
+            {skirt ? " · 치마" : ""}
+          </span>
           <span className="mt-1 flex items-center gap-1.5">
             <span
               aria-hidden
@@ -365,7 +491,7 @@ export function StudioVrmAvatarForgeGenerateSection({
           className="rounded-xl border border-line bg-raised/60 px-3 py-2 text-xs leading-relaxed text-fg-3"
         >
           아직 고른 스타일이 없어 기본 스타일 <b className="text-fg-2">{previewRecipe.label}</b>로
-          생성됩니다. 위에서 다른 스타일을 고르거나 슬라이더를 조절하면 그 설정이 그대로 쓰입니다.
+          생성돼요. 위에서 다른 스타일을 고르거나 슬라이더를 조절하면 그 설정이 그대로 쓰여요.
         </p>
       ) : null}
 
@@ -395,6 +521,20 @@ export function StudioVrmAvatarForgeGenerateSection({
             state={state}
             previewState={previewRecipe.state}
             chains={swayChains}
+            disabled={disabled}
+            onChange={onChange}
+          />
+        </OptionDisclosure>
+        <OptionDisclosure
+          id="outfit"
+          title="의상 · 하의"
+          summary={outfitSummary}
+          open={openOption === "outfit"}
+          onToggle={() => toggle("outfit")}
+        >
+          <StudioVrmGenerateOutfitControls
+            state={state}
+            lengthAdjustable={skirtLengthAdjustable}
             disabled={disabled}
             onChange={onChange}
           />
@@ -431,6 +571,22 @@ export function StudioVrmAvatarForgeGenerateSection({
               setThumbnailError(null);
             }}
             onThumbnailFile={(file) => void handleThumbnailFile(file)}
+            autoThumbnail={(
+              <StudioVrmGenerateThumbnailShot
+                canShoot={canShootThumbnail}
+                expression={shotExpression}
+                expressions={thumbnailExpressions}
+                previewUrl={currentShot?.url ?? null}
+                busy={thumbnailShotBusy}
+                failed={thumbnailShotFailed && !currentShot}
+                disabled={disabled || generateBusy}
+                onExpressionChange={(expression) => {
+                  setThumbnailExpression(expression);
+                  setThumbnailShotFailed(false);
+                }}
+                onPreview={() => void handleThumbnailPreview()}
+              />
+            )}
           />
         </OptionDisclosure>
       </div>
@@ -465,7 +621,7 @@ export function StudioVrmAvatarForgeGenerateSection({
           {vrmGenerateStatusText(
             "studio.vrmGenerateStatus.generated",
             { name: generated.name },
-            "{name} VRM을 만들었습니다. 라이브러리에 넣고 뷰포트에서 미리볼 수 있어요.",
+            "{name} VRM을 만들었어요. 라이브러리에 넣고 뷰포트에서 미리볼 수 있어요.",
           )}
         </p>
       ) : null}
@@ -475,7 +631,7 @@ export function StudioVrmAvatarForgeGenerateSection({
           type="button"
           data-studio-vrm-generate-submit=""
           disabled={generateBusy}
-          title={generateBusy ? "VRM 파일을 생성하는 중입니다." : undefined}
+          title={generateBusy ? "VRM 파일을 생성하는 중이에요." : undefined}
           onClick={() => void handleGenerate()}
           className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent-soft px-2 text-xs font-semibold text-accent transition-colors hover:bg-accent/15 disabled:opacity-40"
         >
@@ -489,20 +645,40 @@ export function StudioVrmAvatarForgeGenerateSection({
           title={!generated ? "먼저 VRM 생성을 완료해 주세요." : undefined}
           onClick={() => {
             if (!generated) return;
-            const blob = new Blob([generated.result.bytes], { type: "model/gltf-binary" });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement("a");
-            link.href = url;
-            link.download = generated.fileName;
-            link.click();
-            URL.revokeObjectURL(url);
+            downloadStudioVrmFile(generated.result.bytes, generated.fileName);
           }}
           className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised disabled:opacity-40"
         >
           <Download size={14} aria-hidden />
           VRM 내보내기
         </button>
+        <button
+          type="button"
+          data-studio-vrm-generate-export-vrm0=""
+          disabled={generateBusy || !generated}
+          title={
+            !generated
+              ? "먼저 VRM 생성을 완료해 주세요."
+              : "VRM 1.0 을 열지 못하는 앱에 넘길 VRM 0.0 호환 파일을 내려받아요."
+          }
+          onClick={() => void handleExportVrm0()}
+          className="col-span-2 flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised disabled:opacity-40"
+        >
+          <Download size={14} aria-hidden />
+          VRM 0.0 내보내기(호환)
+        </button>
       </div>
     </div>
   );
+}
+
+/** 만든 VRM 바이트를 파일로 내려받게 한다. */
+function downloadStudioVrmFile(bytes: Uint8Array<ArrayBuffer>, fileName: string): void {
+  const blob = new Blob([bytes], { type: "model/gltf-binary" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  URL.revokeObjectURL(url);
 }

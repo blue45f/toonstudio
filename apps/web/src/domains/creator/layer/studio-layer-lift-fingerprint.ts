@@ -84,34 +84,34 @@ export function inspectStudioLayerLiftSource(
   if (duplicateDocumentId(state.elements, state.groups)) {
     return {
       code: "duplicate-id",
-      message: "문서에 중복된 레이어 또는 그룹 ID가 있어 분리를 중단했습니다.",
+      message: "문서에 중복된 레이어 또는 그룹 ID가 있어 분리를 중단했어요.",
     };
   }
   if (!hasContiguousLayerGroups(state.elements)) {
     return {
       code: "noncontiguous-groups",
-      message: "기존 레이어 그룹이 연속하지 않아 분리를 중단했습니다.",
+      message: "기존 레이어 그룹이 연속하지 않아 분리를 중단했어요.",
     };
   }
   const sourceIndex = state.elements.findIndex((element) => element.id === state.sourceId);
   if (sourceIndex < 0) {
     return {
       code: "source-missing",
-      message: "분리할 원본 레이어를 찾을 수 없습니다.",
+      message: "분리할 원본 레이어를 찾을 수 없어요.",
     };
   }
   const element = state.elements[sourceIndex]!;
   if (element.type !== "image") {
     return {
       code: "source-not-image",
-      message: "첫 버전에서는 정적 이미지 레이어만 분리할 수 있습니다.",
+      message: "첫 버전에서는 정적 이미지 레이어만 분리할 수 있어요.",
     };
   }
   const source = element as StudioLayerLiftSource;
   if (source.groupId !== undefined) {
     return {
       code: "source-already-grouped",
-      message: "이미 그룹에 속한 레이어는 분리할 수 없습니다.",
+      message: "이미 그룹에 속한 레이어는 분리할 수 없어요.",
     };
   }
   if (source.hidden === true) {
@@ -129,7 +129,7 @@ export function inspectStudioLayerLiftSource(
   if (!isStaticImage(source)) {
     return {
       code: "source-not-static",
-      message: "애니메이션 이미지 레이어는 현재 분리할 수 없습니다.",
+      message: "애니메이션 이미지 레이어는 현재 분리할 수 없어요.",
     };
   }
   const frontNeighbor = state.elements[sourceIndex + 1];

@@ -249,8 +249,8 @@ export function StudioWorldLoreHub({
       <header>
         <h1>세계관 설정</h1>
         <p>
-          장소·세력·종족·규칙·연표를 항목으로 적어 두면, 회차가 쌓여도 설정이
-          흔들리지 않아요. 이름은 여기서 적은 표기가 정본이 됩니다.
+          장소, 세력, 종족, 규칙, 연표를 항목으로 적어 두면, 회차가 쌓여도 설정이
+          흔들리지 않아요. 이름은 여기서 적은 표기가 정본이 돼요.
         </p>
       </header>
 
@@ -348,7 +348,7 @@ export function StudioWorldLoreHub({
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="이름·별칭·내용으로 찾기"
+              placeholder="이름, 별칭, 내용으로 찾기"
             />
           </label>{" "}
           <button type="button" onClick={() => { setDraft(EMPTY_DRAFT); setDraftError(null); }}>
@@ -432,7 +432,7 @@ export function StudioWorldLoreHub({
               type="text"
               value={draft.workIdsText}
               onChange={(event) => setDraft({ ...draft, workIdsText: event.target.value })}
-              placeholder="쉼표로 구분 — 비우면 전 작품"
+              placeholder="쉼표로 구분: 비우면 전 작품"
             />
           </label>
           <label>
@@ -443,7 +443,7 @@ export function StudioWorldLoreHub({
               onChange={(event) =>
                 setDraft({ ...draft, seasonLabelsText: event.target.value })
               }
-              placeholder="쉼표로 구분 — 예: 시즌 1, 시즌 2 (비우면 전 시즌)"
+              placeholder="쉼표로 구분: 예: 시즌 1, 시즌 2 (비우면 전 시즌)"
             />
           </label>
           <label>
@@ -452,7 +452,7 @@ export function StudioWorldLoreHub({
               type="text"
               value={draft.aliasesText}
               onChange={(event) => setDraft({ ...draft, aliasesText: event.target.value })}
-              placeholder="쉼표로 구분 — 예: 옛 도서관, 물밑 서고"
+              placeholder="쉼표로 구분: 예: 옛 도서관, 물밑 서고"
             />
           </label>
           <label>
@@ -588,7 +588,7 @@ export function StudioWorldLoreHub({
                       {entry.origin === "example" ? " · 예시" : ""}
                     </p>
                     {entry.status === "intentional-gap" && (
-                      <p>{r3c04StatusText("studio.r3c04Status.planning.worldLore.intentionalGapNote", "의도적으로 비워 둔 설정이에요 — 내용을 채우지 않아도 오류가 아니에요.")}</p>
+                      <p>{r3c04StatusText("studio.r3c04Status.planning.worldLore.intentionalGapNote", "일부러 비워 둔 설정이에요. 내용을 채우지 않아도 오류가 아니에요.")}</p>
                     )}
                     {entry.status === "speculative" && (
                       <p>아직 추측 단계예요. 확정하면 다른 설정과의 충돌이 여기서 막혀요.</p>

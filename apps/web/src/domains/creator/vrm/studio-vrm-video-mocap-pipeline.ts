@@ -136,21 +136,21 @@ export function validateLocalMocapVideoSource(
   meta: LocalMocapVideoSourceMeta,
 ): MocapVideoValidationResult {
   if (!meta.isLocalObjectUrl) {
-    return { valid: false, reasonKo: "브라우저 로컬 영상 파일만 처리할 수 있습니다." };
+    return { valid: false, reasonKo: "브라우저 로컬 영상 파일만 처리할 수 있어요." };
   }
   const normalizedMime = meta.mimeType.split(";")[0].trim().toLowerCase();
   const hasAllowedExt = /\.(mp4|webm)$/iu.test(meta.fileName);
   if (!ALLOWED_VIDEO_MIMES.has(normalizedMime) && !hasAllowedExt) {
-    return { valid: false, reasonKo: "MP4 또는 WebM 형식 영상만 지원합니다." };
+    return { valid: false, reasonKo: "MP4 또는 WebM 형식 영상만 지원해요." };
   }
   if (!Number.isFinite(meta.durationSec) || meta.durationSec <= 0 || meta.durationSec > 120) {
-    return { valid: false, reasonKo: "영상 길이는 0초 초과 120초 이하여야 합니다." };
+    return { valid: false, reasonKo: "영상 길이는 0초 초과 120초 이하여야 해요." };
   }
   if (!Number.isFinite(meta.fps) || meta.fps < 10 || meta.fps > 120) {
-    return { valid: false, reasonKo: "프레임률은 10~120 FPS 범위여야 합니다." };
+    return { valid: false, reasonKo: "프레임률은 10~120 FPS 범위여야 해요." };
   }
   if (meta.width < 160 || meta.height < 160) {
-    return { valid: false, reasonKo: "해상도가 너무 낮아 관절 추정이 불안정합니다(최소 160px)." };
+    return { valid: false, reasonKo: "해상도가 너무 낮아 관절 추정이 불안정해요(최소 160px)." };
   }
   return { valid: true, reasonKo: "로컬 모캡 처리 준비 완료" };
 }

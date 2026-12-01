@@ -573,7 +573,7 @@ describe("8. StudioAiQaCompliancePanel UI 인터랙션 & StudioPresenceRoster �
       "utf8",
     );
     expect(rosterSource).toContain('data-testid="studio-ai-qa-compliance-disclosure"');
-    expect(rosterSource).toContain("7대 웹툰 AI 자동 검수 · 심의·말투·시선·픽셀·라이선스 게이트");
+    expect(rosterSource).toContain("7대 웹툰 AI 자동 검수 · 심의, 말투, 시선, 픽셀, 라이선스 게이트");
     expect(rosterSource).toMatch(/const StudioAiQaCompliancePanel = lazyRetry\(/u);
     expect(rosterSource).toContain('import("../ai-qa-compliance/StudioAiQaCompliancePanel")');
     expect(rosterSource).toContain("<Suspense");

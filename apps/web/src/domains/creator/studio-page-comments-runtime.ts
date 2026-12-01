@@ -221,7 +221,7 @@ export function createStudioTeamCommentLiveRefreshRuntime(
           }
           if (liveDecision.status === "defer") {
             setStudioCommentSyncError(
-              "팀 댓글 변경이 아직 동기화 중이에요. 다음 변경 알림에서 자동으로 다시 확인합니다."
+              "팀 댓글 변경이 아직 동기화 중이에요. 다음 변경 알림이 오면 자동으로 다시 확인할게요."
             );
             return;
           }
@@ -448,7 +448,7 @@ export function createStudioCommentPinReanchor(
         updatedAt: new Date().toISOString(),
       }))) return false;
       setStudioCommentInteractionNotice(null);
-      announceDrawingShortcut("댓글 위치를 옮겼습니다");
+      announceDrawingShortcut("댓글 위치를 옮겼어요");
       return true;
     }
 
@@ -461,7 +461,7 @@ export function createStudioCommentPinReanchor(
     );
     if (studioTeamCommentCapabilities?.reanchor !== true && !ownsThread) {
       setStudioCommentInteractionNotice(
-        "자신이 작성한 댓글만 옮길 수 있어요. 소유자·관리자·편집자는 모든 핀을 옮길 수 있습니다."
+        "내가 쓴 댓글만 옮길 수 있어요. 소유자, 관리자, 편집자는 모든 핀을 옮길 수 있어요."
       );
       return false;
     }
@@ -549,8 +549,8 @@ export function createStudioCommentPinReanchor(
         setStudioCommentSyncError(null);
         announceDrawingShortcut(
           payload.source === "keyboard"
-            ? "댓글 위치를 미세 조정했습니다"
-            : "댓글 위치를 옮겼습니다"
+            ? "댓글 위치를 미세하게 조정했어요"
+            : "댓글 위치를 옮겼어요"
         );
         return true;
       } catch (cause) {

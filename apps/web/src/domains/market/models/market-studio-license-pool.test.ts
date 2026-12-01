@@ -105,7 +105,7 @@ describe("market-studio-license-pool (에이콘3D · 픽셀스토어 · 스냅�
       contractEndDateIso: "2026-12-31",
     });
     expect(rawOverflowBatch.rejectedAssets).toHaveLength(1);
-    expect(rawOverflowBatch.rejectedAssets[0]?.reasonKo).toContain("소진되었습니다");
+    expect(rawOverflowBatch.rejectedAssets[0]?.reasonKo).toContain("소진되었어요");
   });
 
   it("단기 외주 계약 종료일이 지난 어시스턴트 시트를 일괄 회수한다", () => {

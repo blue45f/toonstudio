@@ -515,7 +515,7 @@ describe("StudioPptProDrawingPanel UI 인터랙션 및 StageHandoffCard 지연 �
 
     const gapSlider = screen.getByTestId("colordrop-gap-slider");
     fireEvent.change(gapSlider, { target: { value: "0" } });
-    expect(screen.getByTestId("colordrop-status").textContent).toContain("틈새 누수 감지");
+    expect(screen.getByTestId("colordrop-status").textContent).toContain("틈새로 색이 새고 있어요");
 
     fireEvent.change(gapSlider, { target: { value: "6" } });
     expect(screen.getByTestId("colordrop-status").textContent).toContain("틈새 봉합 성공");

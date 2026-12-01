@@ -49,14 +49,14 @@ function ProductTourCaption({ locale }: { readonly locale: ProductTourLocale }) 
           maxWidth: 940,
           padding: "11px 18px 12px",
           borderRadius: 12,
-          background: "rgba(5, 4, 3, 0.84)",
-          boxShadow: "0 8px 32px rgba(0,0,0,.32)",
-          color: "#fffaf5",
+          background: "var(--mk-media-scrim)",
+          boxShadow: "0 8px 32px color-mix(in oklch, var(--mk-media-scrim) 40%, transparent)",
+          color: "var(--mk-on-media)",
           fontSize: 23,
           fontWeight: 720,
           lineHeight: 1.45,
           textAlign: "center",
-          textShadow: "0 2px 4px rgba(0,0,0,.65)",
+          textShadow: "0 2px 4px color-mix(in oklch, var(--mk-media-scrim) 83%, transparent)",
           wordBreak: "keep-all",
         }}
       >

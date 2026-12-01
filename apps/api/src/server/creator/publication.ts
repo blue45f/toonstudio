@@ -20,16 +20,19 @@ import type {
   CreatorCommunityProvenance,
 } from "@toonstudio/contracts/creator-community-publication-contract";
 import {
+  assertSeriesNotOnHiatus,
+  listHiatusSeriesIds,
   projectCreatorWorkDetailWithRelease,
   projectCreatorWorkListWithReleases,
   promoteDueCreatorCommunityPublications,
   resolvePublishedCreatorWorkIdBySlug,
+  unpublishCreatorWork,
 } from "../../modules/creator/community-publishing";
 import {
   rethrowIfDatabaseCapabilityUnavailable,
   withDatabaseCapability,
 } from "../../platform/http/service-availability";
-import { creatorWorks, db } from "../../platform/database";
+import { creatorWorkPublications, creatorWorks, db } from "../../platform/database";
 import {
   CREATOR_WORK_REVISION_MAX,
   CreatorWorkRevisionConflictError,
@@ -188,7 +191,7 @@ async function assertRemixPolicy(
   if (!parentId) return;
   const parent = await rawGetWork(parentId, userId);
   if (parent && !creatorPublicationRemixAllowed(parent.doc)) {
-    throw new Error("원작자가 이 작품의 리믹스를 허용하지 않았습니다.");
+    throw new Error("원작자가 이 작품의 리믹스를 허용하지 않았어요.");
   }
 }
 
@@ -201,6 +204,12 @@ export async function createWork(
     input,
     challengeLinked: referenceId(input.challengeId) !== null,
   });
+  await assertNewPublicationAllowed(
+    prepared,
+    null,
+    null,
+    typeof input.seriesId === "string" ? input.seriesId : null,
+  );
   return rawCreateWork(userId, prepared.input);
 }
 
@@ -210,7 +219,7 @@ export async function updateWork(
   input: CreatorWorkInput,
 ): Promise<CreatorWorkMutationResult> {
   const existing = await rawGetWork(id, userId);
-  if (!existing) throw new Error("작품을 찾을 수 없습니다.");
+  if (!existing) throw new Error("작품을 찾을 수 없어요.");
   const nextChallengeId = hasOwn(input, "challengeId")
     ? referenceId(input.challengeId)
     : existing.challengeId;
@@ -220,7 +229,75 @@ export async function updateWork(
     existingStatus: existing.status,
     challengeLinked: nextChallengeId !== null,
   });
+  await assertNewPublicationAllowed(
+    prepared,
+    existing.status,
+    readCreatorPublicationDirective(existing.doc)?.mode ?? null,
+    existing.seriesId,
+  );
   return rawUpdateWork(userId, id, prepared.input);
+}
+
+// 휴재 검사는 새 게시(즉시·예약)에만 적용한다. 이미 공개된 회차의 교체나
+// 이미 예약된 회차의 재예약은 막지 않는다.
+async function assertNewPublicationAllowed(
+  prepared: PreparedCreatorPublicationMutation,
+  existingStatus: CreatorWorkStatus | null,
+  existingDirectiveMode: string | null,
+  seriesId: string | null,
+): Promise<void> {
+  if (!seriesId) return;
+  const willPublishOrSchedule =
+    prepared.effectiveStatus === "published" ||
+    prepared.directive?.mode === "scheduled";
+  if (!willPublishOrSchedule) return;
+  const alreadyPublishedOrScheduled =
+    existingStatus === "published" || existingDirectiveMode === "scheduled";
+  if (alreadyPublishedOrScheduled) return;
+  await assertSeriesNotOnHiatus(db, seriesId);
+}
+
+export interface CancelScheduledCreatorPublicationResult {
+  workId: string;
+  source: "release" | "legacy";
+  state: "unpublished";
+}
+
+// 예약된 공개를 취소한다. 릴리스 기반 예약은 공개 행을 비공개로 전환하고,
+// 기존 문서 지시어 기반 예약은 지시어를 비공개 초안으로 되돌린다. 예약이
+// 없으면 오류를 던진다.
+export async function cancelScheduledCreatorPublication(
+  userId: string,
+  workId: string,
+): Promise<CancelScheduledCreatorPublicationResult> {
+  const existing = await rawGetWork(workId, userId);
+  if (!existing) throw new Error("작품을 찾을 수 없어요.");
+  const [publication] = await db
+    .select({ state: creatorWorkPublications.state })
+    .from(creatorWorkPublications)
+    .where(eq(creatorWorkPublications.workId, workId))
+    .limit(1);
+  if (publication?.state === "scheduled") {
+    await unpublishCreatorWork(userId, workId);
+    return { workId, source: "release", state: "unpublished" };
+  }
+  const directive = readCreatorPublicationDirective(existing.doc);
+  if (directive?.mode !== "scheduled") {
+    throw new Error("예약된 공개가 없어요.");
+  }
+  const nextDirective = normalizeCreatorPublicationDirective({
+    ...directive,
+    visibility: "private",
+    mode: "immediate",
+    scheduledAt: null,
+    publishedAt: null,
+  });
+  await updateWork(userId, workId, {
+    status: "draft",
+    doc: writeCreatorPublicationDirective(existing.doc, nextDirective),
+    baseRevision: existing.revision,
+  });
+  return { workId, source: "legacy", state: "unpublished" };
 }
 
 export interface CreatorPublicationListOptions {
@@ -561,7 +638,7 @@ export async function addComment(
   await promoteDueCreatorPublicationsSafely();
   const work = await rawGetWork(workId, userId);
   if (work && !creatorPublicationCommentsAllowed(work.doc)) {
-    throw new Error("이 작품은 새 댓글을 받지 않습니다.");
+    throw new Error("이 작품은 새 댓글을 받지 않아요.");
   }
   return rawAddComment(userId, workId, text);
 }
@@ -602,6 +679,9 @@ export async function promoteDueCreatorPublications(
     const nowIso = now.toISOString();
     const limit = Math.max(1, Math.min(100, Math.floor(options.limit ?? 50)));
     const explicitlyPromoted = await promoteDueCreatorCommunityPublications(now, limit);
+    // 휴재 중인 시리즈의 예약은 건너뛴다. 예약은 유지돼 휴재 해제 뒤 다음
+    // 순회 때 공개된다.
+    const hiatusSeriesIds = await listHiatusSeriesIds();
     const candidates = await db
       .select({
         id: creatorWorks.id,
@@ -632,6 +712,10 @@ export async function promoteDueCreatorPublications(
     for (const candidate of candidates) {
       const directive = readCreatorPublicationDirective(candidate.doc);
       if (!directive || !isCreatorPublicationDue(directive, now)) {
+        skipped += 1;
+        continue;
+      }
+      if (candidate.seriesId && hiatusSeriesIds.has(candidate.seriesId)) {
         skipped += 1;
         continue;
       }

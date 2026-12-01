@@ -376,7 +376,7 @@ async function executeWave24ProductionTask<TSchema extends z.ZodTypeAny, TOut>(p
         estimatedUsd: null,
       });
     }
-    throw new Error("사용 가능한 Claude 연결이 없습니다.");
+    throw new Error("사용 가능한 Claude 연결이 없어요.");
   }
   const requestedModel = resolveAssistRequestModel(
     options.model ?? taskRoute.model,

@@ -1,16 +1,24 @@
-import { Sparkles, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
+import { StudioVibrantToolArtwork } from "./canvas-chrome/StudioVibrantToolArtwork";
+import {
+  resolveSafePopoverAnchor,
+  STUDIO_Z_LAYERS,
+} from "./canvas-chrome/studio-hud-collision-guard";
+import { resolveVibrantSpriteForCreationMode } from "./canvas-chrome/studio-vibrant-sprite-catalog";
+import {
+  StudioQuickMigrateWizard,
+  type QuickMigrateAppliedBundle,
+} from "./creator-onboarding-pro";
 import {
   STUDIO_CREATION_MODE_EVENT,
   type StudioCreationMode,
 } from "./studio-creation-mode";
-
-const ICON_ROOT = "/brand/toonstudio-premium-icons";
 
 interface StudioCreationModeDefinition {
   readonly id: StudioCreationMode;
@@ -18,7 +26,6 @@ interface StudioCreationModeDefinition {
   readonly labelEn: string;
   readonly descriptionKo: string;
   readonly descriptionEn: string;
-  readonly art: string;
   readonly accent: string;
 }
 /**
@@ -30,54 +37,48 @@ const CREATION_MODES: readonly StudioCreationModeDefinition[] = [
     id: "draw",
     labelKo: "드로잉",
     labelEn: "Drawing",
-    descriptionKo: "브러시·선화·채색",
+    descriptionKo: "브러시, 선화, 채색",
     descriptionEn: "Brushes, line art, color",
-    art: "canvas.webp",
     accent: "violet",
   },
   {
     id: "story",
     labelKo: "스토리",
     labelEn: "Story",
-    descriptionKo: "컷·대사·말풍선",
+    descriptionKo: "컷, 대사, 말풍선",
     descriptionEn: "Panels, dialogue, balloons",
-    art: "story.webp",
     accent: "blue",
   },
   {
     id: "character",
     labelKo: "캐릭터",
     labelEn: "Characters",
-    descriptionKo: "3D 캐릭터·포즈·의상",
+    descriptionKo: "3D 캐릭터, 포즈, 의상",
     descriptionEn: "3D characters, poses, outfits",
-    art: "character.webp",
     accent: "pink",
   },
   {
     id: "background",
     labelKo: "배경",
     labelEn: "Backgrounds",
-    descriptionKo: "장면·원근·3D 배경",
+    descriptionKo: "장면, 원근, 3D 배경",
     descriptionEn: "Scenes, perspective, 3D",
-    art: "background.webp",
     accent: "cyan",
   },
   {
     id: "assets",
-    labelKo: "에셋",
+    labelKo: "소재",
     labelEn: "Assets",
-    descriptionKo: "소재·이미지·참고",
+    descriptionKo: "이미지와 참고 자료",
     descriptionEn: "Materials, images, references",
-    art: "assets.webp",
     accent: "amber",
   },
   {
     id: "ai",
     labelKo: "AI 디렉터",
     labelEn: "AI director",
-    descriptionKo: "구도·연출·생성",
+    descriptionKo: "구도, 연출, 생성",
     descriptionEn: "Composition, direction, generation",
-    art: "ai-director.webp",
     accent: "aurora",
   },
 ] as const;
@@ -85,37 +86,51 @@ const CREATION_MODES: readonly StudioCreationModeDefinition[] = [
 interface StudioCreationModeLauncherProps {
   readonly className?: string;
   readonly onSelectMode: (mode: StudioCreationMode) => void;
+  readonly onQuickMigrateApplied?: (bundle: QuickMigrateAppliedBundle) => void;
 }
 
 interface PalettePosition {
   readonly left: number;
   readonly top: number;
+  readonly zIndex: number;
 }
 function resolvePalettePosition(trigger: HTMLElement): PalettePosition {
   const rect = trigger.getBoundingClientRect();
-  const width = Math.min(430, Math.max(320, window.innerWidth - 24));
-  const estimatedHeight = 392;
-  const left = Math.min(
-    Math.max(12, rect.right + 12),
-    Math.max(12, window.innerWidth - width - 12),
-  );
-  const top = Math.min(
-    Math.max(12, rect.top - 4),
-    Math.max(12, window.innerHeight - estimatedHeight - 12),
-  );
-  return { left, top };
+  const vw = window.innerWidth > 0 ? window.innerWidth : 1280;
+  const vh = window.innerHeight > 0 ? window.innerHeight : 800;
+  const width = Math.min(430, Math.max(260, vw - 24));
+  const estimatedHeight = Math.min(420, Math.max(240, vh - 24));
+  const anchored = resolveSafePopoverAnchor({
+    triggerRect: {
+      x: rect.left,
+      y: rect.top,
+      width: Math.max(44, rect.width),
+      height: Math.max(44, rect.height),
+    },
+    popoverSize: { width, height: estimatedHeight },
+    viewport: { widthPx: vw, heightPx: vh },
+    preferredSide: "right",
+    zLayer: "creationModePalette",
+  });
+  return { left: anchored.left, top: anchored.top, zIndex: anchored.zIndex };
 }
 
 export function StudioCreationModeLauncher({
   className,
   onSelectMode,
+  onQuickMigrateApplied,
 }: StudioCreationModeLauncherProps) {
   const bt = useBilingual("StudioCreationModeLauncher");
   const titleId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const paletteRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const [position, setPosition] = useState<PalettePosition>({ left: 82, top: 84 });
+  const [migrateWizardOpen, setMigrateWizardOpen] = useState(false);
+  const [position, setPosition] = useState<PalettePosition>({
+    left: 82,
+    top: 84,
+    zIndex: STUDIO_Z_LAYERS.creationModePalette,
+  });
 
   const runMode = useCallback((mode: StudioCreationMode) => {
     onSelectMode(mode);
@@ -169,7 +184,7 @@ export function StudioCreationModeLauncher({
   // 좁은 레일에서는 글자 줄이 CSS 로 접히므로 이름과 풍선 도움말을 속성으로 직접 단다(이름 없는 버튼 방지).
   const triggerLabel = bt("만들기 · 작업 모드 고르기", "Create · choose a work mode");
   const triggerHint = bt(
-    "만들기 — 드로잉·스토리·3D 캐릭터·3D 배경 중 작업 모드를 고릅니다",
+    "드로잉, 스토리, 3D 캐릭터, 3D 배경 중에서 작업 모드를 골라요",
     "Create — pick a work mode: drawing, story, 3D characters or 3D backgrounds",
   );
 
@@ -178,7 +193,12 @@ export function StudioCreationModeLauncher({
       <button
         ref={triggerRef}
         type="button"
-        className={cn("studio-creation-mode-trigger", className)}
+        className={cn(
+          "studio-creation-mode-trigger studio-vibrant-touch-target studio-vibrant-ink-bloom studio-vibrant-press studio-vibrant-anchor-trigger studio-vibrant-keep-all",
+          className,
+        )}
+        data-vibrant-accent="ink"
+        data-vibrant-active={open ? "true" : "false"}
         aria-label={triggerLabel}
         title={triggerHint}
         aria-expanded={open}
@@ -187,13 +207,12 @@ export function StudioCreationModeLauncher({
         onClick={toggle}
       >
         <span className="studio-creation-mode-trigger__art" aria-hidden="true">
-          <img src={`${ICON_ROOT}/create.webp`} alt="" />
+          <StudioVibrantToolArtwork spriteId="emblem-studio" accent="ink" size={28} active={open} />
         </span>
         <span className="studio-creation-mode-trigger__copy">
           <strong>{bt("만들기", "Create")}</strong>
           <small>{bt("작업 모드", "Work mode")}</small>
         </span>
-        <Sparkles size={13} aria-hidden="true" />
       </button>
 
       {open && typeof document !== "undefined" ? createPortal(
@@ -203,47 +222,87 @@ export function StudioCreationModeLauncher({
           role="dialog"
           aria-modal="false"
           aria-labelledby={titleId}
-          className="studio-creation-mode-palette"
-          style={{ left: position.left, top: position.top }}
+          className="studio-creation-mode-palette studio-vibrant-surface studio-vibrant-keep-all studio-vibrant-anchored-popover"
+          style={{ left: position.left, top: position.top, zIndex: position.zIndex }}
           data-studio-creation-mode-palette="true"
+          data-studio-z-layer={STUDIO_Z_LAYERS.creationModePalette}
+          data-hud-collision-free="true"
         >
           <header className="studio-creation-mode-palette__header">
             <div>
-              <span>CREATOR WORKSPACES</span>
               <h2 id={titleId}>{bt("무엇을 만들까요?", "What will you make?")}</h2>
-              <p>{bt("필요한 도구와 패널을 한 번에 준비합니다.", "Gets the tools and panels ready in one step.")}</p>
+              <p>{bt("필요한 도구와 패널을 한 번에 준비해요.", "Gets the tools and panels ready in one step.")}</p>
             </div>
             <button
               type="button"
               aria-label={bt("작업 모드 닫기", "Close work modes")}
+              className="studio-vibrant-touch-target studio-vibrant-press min-h-11 min-w-11"
               onClick={() => setOpen(false)}
             >
               <X size={18} aria-hidden="true" />
             </button>
           </header>
           <div className="studio-creation-mode-palette__grid">
-            {CREATION_MODES.map((mode) => (
-              <button
-                key={mode.id}
-                type="button"
-                data-studio-creation-mode={mode.id}
-                data-accent={mode.accent}
-                onClick={() => runMode(mode.id)}
-              >
-                <span className="studio-creation-mode-palette__art" aria-hidden="true">
-                  <img src={`${ICON_ROOT}/${mode.art}`} alt="" />
+            {CREATION_MODES.map((mode) => {
+              const sprite = resolveVibrantSpriteForCreationMode(mode.id);
+              return (
+                <button
+                  key={mode.id}
+                  type="button"
+                  data-studio-creation-mode={mode.id}
+                  data-accent={mode.accent}
+                  data-vibrant-accent={sprite.accent}
+                  className="studio-vibrant-touch-target studio-vibrant-ink-bloom studio-vibrant-press studio-vibrant-keep-all min-h-11"
+                  onClick={() => runMode(mode.id)}
+                >
+                  <span className="studio-creation-mode-palette__art" aria-hidden="true">
+                    <StudioVibrantToolArtwork
+                      spriteId={sprite.spriteId}
+                      accent={sprite.accent}
+                      size={36}
+                    />
+                  </span>
+                  <span className="studio-creation-mode-palette__copy">
+                    <strong>{bt(mode.labelKo, mode.labelEn)}</strong>
+                    <small>{bt(mode.descriptionKo, mode.descriptionEn)}</small>
+                  </span>
+                  <span className="studio-creation-mode-palette__arrow" aria-hidden="true">↗</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="mt-3 border-t border-line pt-3">
+            <button
+              type="button"
+              data-studio-quick-migrate-trigger="true"
+              data-vibrant-accent="ai"
+              onClick={() => {
+                setOpen(false);
+                setMigrateWizardOpen(true);
+              }}
+              className="studio-vibrant-touch-target studio-vibrant-press flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-line-strong bg-raised px-3.5 py-2.5 text-left text-xs font-medium text-fg transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]"
+            >
+              <span className="flex items-center gap-2">
+                <StudioVibrantToolArtwork spriteId="tech-webgpu" accent="ai" size={20} />
+                <span>
+                  {bt(
+                    "다른 앱 단축키·브러시 가져오기",
+                    "Import shortcuts & brushes from other apps",
+                  )}
                 </span>
-                <span className="studio-creation-mode-palette__copy">
-                  <strong>{bt(mode.labelKo, mode.labelEn)}</strong>
-                  <small>{bt(mode.descriptionKo, mode.descriptionEn)}</small>
-                </span>
-                <span className="studio-creation-mode-palette__arrow" aria-hidden="true">↗</span>
-              </button>
-            ))}
+              </span>
+              <span aria-hidden="true">→</span>
+            </button>
           </div>
         </div>,
         document.body,
       ) : null}
+
+      <StudioQuickMigrateWizard
+        open={migrateWizardOpen}
+        onClose={() => setMigrateWizardOpen(false)}
+        onApply={onQuickMigrateApplied}
+      />
     </>
   );
 }

@@ -115,7 +115,7 @@ const INITIAL_SYNCED_BLOCKS: readonly NotionSyncedBlockContainer[] = [
     syncedBlockId: "sync-rule-seal-sword",
     title: "동기화 블록 #1 · 봉인검 & 성흔 작화 절대 규칙",
     canonicalContent:
-      "[전 회차 공통 작화 주의] 봉인검 검신 길이는 115cm이며 발도 시 푸른 오라(#38BDF8)가 검날 테두리에만 발광합니다. 어시스턴트 채색 시 글로우 레이어 투명도 65% 고정.",
+      "[전 회차 공통 작화 주의] 봉인검 검신 길이는 115cm이며 발도 시 푸른 오라(#38BDF8)가 검날 테두리에만 발광해요. 어시스턴트 채색 시 글로우 레이어 투명도 65% 고정.",
     sourcePageTitle: "세계관 설정 · 마도 병기 도감",
     referenceEpisodeIds: ["1화", "2화", "3화"],
     lastSyncedAtIso: "2026-10-26T09:00:00.000Z",
@@ -124,7 +124,7 @@ const INITIAL_SYNCED_BLOCKS: readonly NotionSyncedBlockContainer[] = [
     syncedBlockId: "sync-rule-mana-law",
     title: "동기화 블록 #2 · 검은 마탑 심야 조명 톤 규칙",
     canonicalContent:
-      "[배경·명암 공통] 검은 마탑 내부 씬은 역광 보라색(#6366F1) 림라이트를 기본 적용합니다.",
+      "[배경·명암 공통] 검은 마탑 내부 씬은 역광 보라색(#6366F1) 림라이트를 기본 적용해요.",
     sourcePageTitle: "세계관 설정 · 검은 마탑 로케이션",
     referenceEpisodeIds: ["2화", "3화"],
     lastSyncedAtIso: "2026-10-26T09:00:00.000Z",
@@ -233,7 +233,7 @@ export function ProductionNotionLorebookWikiSuite() {
     const targetName =
       characters.find((c) => c.characterId === relTargetId)?.name ?? relTargetId;
     setNotice(
-      `'${sourceName} ↔ ${targetName}' 인물 관계를 ${relMirrorInverse ? "양방향 대칭 미러링(relation_toggle_inverse_on)" : "단방향"}으로 저장했습니다.`,
+      `'${sourceName} ↔ ${targetName}' 인물 관계를 ${relMirrorInverse ? "양방향 대칭 미러링(relation_toggle_inverse_on)" : "단방향"}으로 저장했어요.`,
     );
   };
 
@@ -242,7 +242,7 @@ export function ProductionNotionLorebookWikiSuite() {
       updateSyncedBlockCanonicalContent(prev, activeSyncedBlockId, syncedDraft),
     );
     setNotice(
-      `동기화 블록(${activeSyncedBlockId}) 원본을 수정하여 참조 중인 모든 회차 시놉시스·캐릭터 시트에 실시간 반영했습니다.`,
+      `동기화 블록(${activeSyncedBlockId}) 원본을 수정하여 참조 중인 모든 회차 시놉시스·캐릭터 시트에 실시간 반영했어요.`,
     );
   };
 
@@ -256,7 +256,7 @@ export function ProductionNotionLorebookWikiSuite() {
 
   return (
     <section
-      aria-label="노션형 작품 설정집·시놉시스·인물 관계도·캐릭터 시트 아카이브"
+      aria-label="노션형 작품 설정집, 시놉시스, 인물 관계도, 캐릭터 시트 아카이브"
       className="rounded-3xl border border-line bg-card p-5 shadow-sm space-y-5"
     >
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4">
@@ -269,7 +269,7 @@ export function ProductionNotionLorebookWikiSuite() {
             작품 설정집 · 시놉시스 · 양방향 인물 관계도 &amp; 캐릭터 시트 아카이브
           </h3>
           <p className="mt-1 text-xs leading-5 text-fg-2">
-            세계관 설정, 인물 관계도(양방향 대칭 릴레이션), 캐릭터 시트 이미지·컬러칩, 회차 간 동기화 블록(`Synced Block`)을 팀원들과 실시간 공유합니다.
+            세계관 설정, 인물 관계도(양방향 대칭 릴레이션), 캐릭터 시트 이미지·컬러칩, 회차 간 동기화 블록(`Synced Block`)을 팀원들과 실시간 공유해요.
           </p>
         </div>
 
@@ -445,7 +445,7 @@ export function ProductionNotionLorebookWikiSuite() {
             양방향 인물 관계도 매트릭스 (`AssociationRelationStore`)
           </h4>
           <p className="text-xs text-fg-2">
-            선택된 <strong>{selectedCharacter.name}</strong> 기준 정방향·역방향 대칭 미러링 관계입니다.
+            선택된 <strong>{selectedCharacter.name}</strong> 기준 정방향·역방향 대칭 미러링 관계예요.
           </p>
 
           <div className="space-y-2">
@@ -599,7 +599,7 @@ export function ProductionNotionLorebookWikiSuite() {
             </select>
           </div>
           <p className="text-xs text-fg-2">
-            원본 설정 블록을 한 번 수정하면 이 블록을 임베드(`transclusion_reference`)한 모든 회차 시놉시스와 캐릭터 시트에 실시간 반영됩니다.
+            원본 설정 블록을 한 번 수정하면 이 블록을 임베드(`transclusion_reference`)한 모든 회차 시놉시스와 캐릭터 시트에 실시간 반영돼요.
           </p>
           <textarea
             aria-label="동기화 블록 원본 내용"

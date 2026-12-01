@@ -11,12 +11,12 @@ export interface HomeLink {
 }
 
 export const HOME_QUICK_STARTS = [
-  { href: "/create", ko: "작품 시작하기", en: "Start a work", detailKo: "새 작품·템플릿·이어가기 한곳에서", detailEn: "New, template or continue — in one place", image: "storyboard" },
+  { href: "/create", ko: "작품 시작하기", en: "Start a work", detailKo: "새 작품, 템플릿, 이어 하기를 한곳에서", detailEn: "New, template or continue — in one place", image: "storyboard" },
   { href: "/story-lab", ko: "스토리 만들기", en: "Shape a story", detailKo: "아이디어를 대본으로", detailEn: "Ideas into scripts", image: "character-blue" },
-  { href: "/studio/assets/characters/new", ko: "캐릭터 만들기", en: "Create a character", detailKo: "3D 프리셋으로 표정·포즈", detailEn: "3D presets, poses and faces", image: "character-pink" },
+  { href: "/studio/assets/characters/new", ko: "캐릭터 만들기", en: "Create a character", detailKo: "3D 프리셋으로 표정과 포즈 잡기", detailEn: "3D presets, poses and faces", image: "character-pink" },
   { href: "/studio/bg3d", ko: "배경 만들기", en: "Build a world", detailKo: "장면을 완성하는 3D 공간", detailEn: "3D spaces for your scenes", image: "background-city" },
   { href: "/studio/canvas", ko: "빈 캔버스", en: "Blank canvas", detailKo: "지금 바로 그리기", detailEn: "Start drawing now", image: "blank-canvas" },
-  { href: "/production", ko: "제작 허브", en: "Production hub", detailKo: "회차·일정·검토 한곳에서", detailEn: "Episodes, schedules and reviews", image: "project-crimson" },
+  { href: "/production", ko: "제작 허브", en: "Production hub", detailKo: "회차, 일정, 검토를 한곳에서", detailEn: "Episodes, schedules and reviews", image: "project-crimson" },
 ] as const;
 
 /** 예시 작품 선반. 실제 사용자 프로젝트가 아니므로 화면에 '예시'로 표기한다. 회차·날짜 메타도 예시 표기다. */
@@ -57,7 +57,7 @@ export const HOME_CORE_STUDIOS: readonly HomeCoreStudio[] = [
     href: "/studio/canvas",
     image: `${HOME_ART_ROOT}/canvas-noir-640.webp`,
     imageSet: `${HOME_ART_ROOT}/canvas-noir-320.webp 320w, ${HOME_ART_ROOT}/canvas-noir-640.webp 640w`,
-    ko: { title: "드로잉 캔버스", body: "브러시·레이어·컷·말풍선을 한 캔버스에서.", action: "그리기 시작" },
+    ko: { title: "드로잉 캔버스", body: "브러시, 레이어, 컷, 말풍선을 한 캔버스에서 써요.", action: "그리기 시작" },
     en: { title: "Drawing canvas", body: "Brushes, layers, panels and balloons on one canvas.", action: "Start drawing" },
     secondary: { href: "/studio/comic", ko: "컷툰 편집기", en: "Comic editor" },
   },
@@ -75,7 +75,7 @@ export const HOME_CORE_STUDIOS: readonly HomeCoreStudio[] = [
     href: "/production",
     image: "/brand/workflow-20260928/collaborate-640.webp",
     imageSet: "/brand/workflow-20260928/collaborate-320.webp 320w, /brand/workflow-20260928/collaborate-640.webp 640w",
-    ko: { title: "협업 제작 관리", body: "담당자·마감·검토·수정 요청을 작품 단위로 관리해요.", action: "제작 관리 열기" },
+    ko: { title: "협업 제작 관리", body: "담당자, 마감, 검토, 수정 요청을 작품별로 관리해요.", action: "제작 관리 열기" },
     en: { title: "Team production", body: "Owners, deadlines, reviews and revisions per work.", action: "Open production" },
     secondary: { href: "/production/projects/sample-project/overview", ko: "샘플 프로젝트 체험", en: "Try a sample project" },
   },
@@ -106,11 +106,11 @@ export type AboutJourneyHref = (typeof ABOUT_JOURNEY)[number]["href"];
 
 /** 소개 페이지 이전·다음 카드의 한 줄 설명. 순서와 이름은 ABOUT_JOURNEY가 정한다. */
 export const ABOUT_JOURNEY_DETAILS: Readonly<Record<AboutJourneyHref, { readonly ko: string; readonly en: string }>> = {
-  "/about": { ko: "ToonStudio가 잇는 창작 흐름 한눈에", en: "The connected creative flow at a glance" },
+  "/about": { ko: "ToonStudio가 이어 주는 창작 흐름", en: "The connected creative flow at a glance" },
   "/about/studio": { ko: "작업실 화면 구성과 시작 동선", en: "How the studio screens fit together" },
   "/about/workflow": { ko: "기획부터 연재까지 일곱 단계", en: "Seven stages from planning to release" },
   "/about/technology": { ko: "브라우저 작업실이 작품을 지키는 방식", en: "How the browser studio protects the work" },
-  "/about/principles": { ko: "창작 흐름·권리·AI·접근성 기준", en: "Creative flow, rights, AI and accessibility" },
+  "/about/principles": { ko: "창작 흐름과 권리, AI, 접근성 기준", en: "Creative flow, rights, AI and accessibility" },
 };
 
 /**
@@ -120,7 +120,7 @@ export const ABOUT_JOURNEY_DETAILS: Readonly<Record<AboutJourneyHref, { readonly
 export const SERVICE_FLOW = [
   { id: "home", href: "/", ko: "홈", en: "Home" },
   { id: "about", href: "/about", ko: "서비스 소개", en: "About" },
-  { id: "tour", href: "/product-tour", ko: "9분 제품 투어", en: "9-minute tour" },
+  { id: "tour", href: "/product-tour", ko: "4분 52초 제품 투어", en: "4-minute 52-second tour" },
   { id: "start", href: "/studio/new", ko: "첫 작품 시작", en: "Start creating" },
 ] as const satisfies readonly (HomeLink & { readonly id: string })[];
 
@@ -129,9 +129,9 @@ export type ServiceFlowStep = (typeof SERVICE_FLOW)[number]["id"];
 /** 홈 하단 '더 알아보기' — 소개 흐름을 정본 순서로 보여 주고 영상 두 편과 전체 기능 요약을 덧붙인다. */
 export const HOME_LEARN_MORE: readonly HomeLink[] = [
   ...ABOUT_JOURNEY,
-  { href: "/product-tour", ko: "9분 제품 투어", en: "9-minute product tour" },
+  { href: "/product-tour", ko: "4분 52초 제품 투어", en: "4-minute 52-second product tour" },
   { href: "/brand-film", ko: "24초 브랜드 필름", en: "24-second brand film" },
-  { href: "/features", ko: "전체 기능 한눈에", en: "All features at a glance" },
+  { href: "/features", ko: "전체 기능 모아 보기", en: "All features at a glance" },
 ];
 
 export function homeArt(name: string, width: 320 | 640): string {

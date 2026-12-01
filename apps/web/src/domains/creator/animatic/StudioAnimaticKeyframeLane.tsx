@@ -121,7 +121,7 @@ export function StudioAnimaticKeyframeLane({ document, segment, disabled, onDocu
       <label className="block text-xs text-fg-2">움직임 미리보기 위치 ({(scrub * 100).toFixed(0)}%) — 가로 {preview.panXPercent.toFixed(0)}% · 세로 {preview.panYPercent.toFixed(0)}% · 줌 {preview.zoom.toFixed(2)}배 · 불투명도 {Math.round(preview.opacity * 100)}%
         <input className="w-full" type="range" min={0} max={100} step={1} value={Math.round(scrub * 100)} aria-label="키프레임 보간 미리보기 위치" onChange={(event) => setScrub(Number(event.target.value) / 100)} />
       </label>
-      <p className="text-xs text-fg-3">레인의 빈 곳을 누르면 그 위치에 키프레임이 생기고, 다이아몬드를 끌면 위치가 옮겨집니다. 여기서 바꾼 움직임과 불투명도는 미리보기 재생과 WebM 내보내기에 그대로 반영됩니다.</p>
+      <p className="text-xs text-fg-3">레인의 빈 곳을 누르면 그 위치에 키프레임이 생기고, 다이아몬드를 끌면 위치가 옮겨져요. 여기서 바꾼 움직임과 불투명도는 미리보기 재생과 WebM 내보내기에 그대로 반영돼요.</p>
     </div>
   );
 }

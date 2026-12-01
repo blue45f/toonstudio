@@ -78,7 +78,7 @@ export function MarketVerifiedAssetPreview({ reference, compact = false }: {
     return () => { current = false; };
   }, [reference, compact]);
   if (!preview || preview.reference !== reference) return null;
-  if (failedReference === reference) return compact ? null : <p role="status" className="p-4 text-sm text-fg-2">{t("market.verifiedPreview.loadFailed", "원본 미리보기를 불러오지 못했습니다.")}</p>;
+  if (failedReference === reference) return compact ? null : <p role="status" className="p-4 text-sm text-fg-2">{t("market.verifiedPreview.loadFailed", "원본 미리보기를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")}</p>;
   // Dark GLB turntable frames disappear on dark cards; stage them on a warm paper field.
   const stageClass = compact
     ? "absolute inset-0 h-full w-full object-contain bg-[linear-gradient(180deg,#efe8dc_0%,#d9d0c2_100%)]"

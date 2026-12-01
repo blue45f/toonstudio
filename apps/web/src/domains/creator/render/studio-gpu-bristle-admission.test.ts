@@ -78,7 +78,7 @@ describe("proveStudioGpuBristleAdmission", () => {
     expect(verdict.admitted).toBe(false);
     expect(verdict.reasons).toEqual(["impasto-relief-flat"]);
     expect(verdict.message).toContain("임파스토");
-    expect(verdict.message).toContain("다른 엔진으로 자동 전환하지 않습니다");
+    expect(verdict.message).toContain("다른 엔진으로 자동 전환하지 않아요");
     expect(verdict.message).toContain("다음 획");
   });
 
@@ -104,7 +104,7 @@ describe("acceptStudioGpuBristleSurface", () => {
     );
     expect(verdict.accepted).toBe(false);
     expect(verdict.reason).toBe("surface-too-small");
-    expect(verdict.message).toContain("다른 엔진으로 자동 전환하지 않습니다");
+    expect(verdict.message).toContain("다른 엔진으로 자동 전환하지 않아요");
     expect(verdict.message).not.toContain("유화 캐리어");
   });
 

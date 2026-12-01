@@ -27,7 +27,7 @@ export function StudioProjectLibraryManagementHeader({
     setSelectedIds, notice, setNotice, setDeleteRequest, listedProjects,
     viewCounts, visibleProjects, selectedProjects, allVisibleSelected,
     toggleVisibleSelection, archiveProjects, trashProjects, restoreProjects,
-    projectResumeTarget,
+    projectResumeTarget, recentOwnerWork,
   } = controller;
   const hasSearchQuery = query.trim().length > 0;
   const recentProject = view === "active" && !hasSearchQuery
@@ -37,16 +37,16 @@ export function StudioProjectLibraryManagementHeader({
     <div className="studio-library-entry-actions" data-studio-primary-entry-actions="true">
       <Link
         href={STUDIO_START_GATEWAY_HREF}
-        data-studio-library-primary-action={recentProject ? undefined : "new"}
+        data-studio-library-primary-action={recentProject || recentOwnerWork ? undefined : "new"}
         className={buttonClass({
-          variant: "solid",
+          variant: recentProject || recentOwnerWork ? "outline" : "solid",
           className: "min-h-11 min-w-0 gap-2 whitespace-normal rounded-lg px-4 font-semibold",
         })}
       >
         <Plus size={16} strokeWidth={1.7} aria-hidden="true" />
         {bi("새 작업", "New work")}
       </Link>
-      {!recentProject ? (
+      {!recentProject && !recentOwnerWork ? (
         <Link
           href="/studio/import"
           className={buttonClass({
@@ -76,8 +76,8 @@ export function StudioProjectLibraryManagementHeader({
       <button
         type="button"
         disabled={visibleProjects.length === 0}
-        title={visibleProjects.length === 0 ? bi("선택할 작품이 없습니다.", "No work available to select.") : undefined}
-        data-unavailable-reason={visibleProjects.length === 0 ? bi("선택할 작품이 없습니다.", "No work available to select.") : undefined}
+        title={visibleProjects.length === 0 ? bi("선택할 작품이 없어요.", "No work available to select.") : undefined}
+        data-unavailable-reason={visibleProjects.length === 0 ? bi("선택할 작품이 없어요.", "No work available to select.") : undefined}
         onClick={toggleVisibleSelection}
         className={buttonClass({ variant: "outline", size: "sm", className: "min-h-[44px] rounded-lg tabular-nums" })}
       >
@@ -103,10 +103,10 @@ export function StudioProjectLibraryManagementHeader({
           </h1>
           <span className="studio-library-heading-ink" data-ink-enter="line" aria-hidden="true" />
           <p className="studio-library-storage-note"><Laptop size={14} strokeWidth={1.6} aria-hidden="true" />{bi("저장 위치는 작품별로 확인하세요", "Check the storage location for each work")}</p>
-          {!recentProject ? <p className="mt-1.5 text-sm leading-5 text-fg-2 [word-break:keep-all]">
+          {!recentProject && !recentOwnerWork ? <p className="mt-1.5 text-sm leading-5 text-fg-2 [word-break:keep-all]">
             {view === "active" && !hasSearchQuery && !recentProject
               ? listedProjects.length > 0
-                ? bi("개인 작업은 아직 없습니다. 아래 예제를 열어 체험할 수 있어요.", "You have no personal work yet. Try an example below.")
+                ? bi("개인 작업은 아직 없어요. 아래 예제를 열어 체험할 수 있어요.", "You have no personal work yet. Try an example below.")
                 : bi("새 작업을 시작하거나 원고 파일을 가져오세요.", "Start new work or import a manuscript file.")
               : view === "active"
                 ? bi("작업을 이어 하거나 목록에서 원고를 찾으세요.", "Continue your work or find a manuscript below.")
@@ -249,7 +249,7 @@ export function StudioProjectLibraryManagementHeader({
                 {formatI18nTemplate(String(bi("{value0}개 선택", "{value0} selected")), { value0: selectedProjects.length })}
               </p>
               <p className="mt-0.5 text-xs text-fg-3">
-                {bi("검색 결과 전체 선택과 개별 선택을 함께 사용할 수 있습니다.", "Combine select-all results with individual selection.")}
+                {bi("검색 결과 전체 선택과 개별 선택을 함께 사용할 수 있어요.", "Combine select-all results with individual selection.")}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">

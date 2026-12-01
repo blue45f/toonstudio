@@ -45,7 +45,7 @@ function renderArticle(article, slugOf, level) {
     .map((id) => MANUAL_ARTICLES.find((entry) => entry.id === id))
     .filter(Boolean)
     .map((entry) => `[${entry.title}](#${slugOf.get(entry.id)})`);
-  if (related.length) lines.push(`관련 문서: ${related.join(" · ")}`, "");
+  if (related.length) lines.push(`관련 문서: ${related.join(", ")}`, "");
   return lines;
 }
 
@@ -69,9 +69,9 @@ function renderStudioManual() {
     BANNER,
     "# ToonStudio 스튜디오 매뉴얼",
     "",
-    "> 이 문서는 인앱 매뉴얼(`/studio/manual`)의 정본 데이터 `apps/web/src/domains/creator/manual/studio-manual-data.ts`에서 자동 생성됩니다.",
-    "> 내용을 고치려면 인앱 데이터를 수정한 뒤 `pnpm manual:gen`으로 다시 생성하세요. 이 파일을 직접 편집하면 CI의 생성 일치 검증(`pnpm verify:studio-manual-docs`)이 실패합니다.",
-    `> 최종 수정: ${MANUAL_UPDATED} · 분류 ${MANUAL_CATEGORIES.length}개 · 문서 ${MANUAL_ARTICLES.length}개`,
+    "> 이 문서는 인앱 매뉴얼(`/studio/manual`)의 정본 데이터 `apps/web/src/domains/creator/manual/studio-manual-data.ts`에서 자동으로 만들어져요.",
+    "> 내용을 고치려면 인앱 데이터를 수정한 뒤 `pnpm manual:gen`으로 다시 생성하세요. 이 파일을 직접 고치면 CI의 생성 일치 검증(`pnpm verify:studio-manual-docs`)이 실패해요.",
+    `> 최종 수정: ${MANUAL_UPDATED}, 분류 ${MANUAL_CATEGORIES.length}개, 문서 ${MANUAL_ARTICLES.length}개`,
     "",
     "## 목차",
     "",
@@ -107,9 +107,9 @@ function extractLegacyAppendix(current) {
   return [
     "## 부록: 기존 3D DCC 상세 가이드 (보존 원고)",
     "",
-    "아래는 인앱 정본 전환 전에 별도로 유지되던 3D DCC 상세 가이드 원문입니다. 인앱 매뉴얼에 아직 편입되지 않은",
-    "엔진 내부 구조 설명이 포함돼 있어 생성 문서의 부록으로 그대로 보존합니다. 이 부록의 내용만은 예외적으로",
-    "이 파일에서 직접 고칠 수 있고, 재생성해도 마커 사이의 내용은 유지됩니다.",
+    "아래는 인앱 매뉴얼을 정본으로 바꾸기 전에 따로 관리하던 3D DCC 상세 가이드 원문이에요. 인앱 매뉴얼에 아직 옮기지 않은",
+    "엔진 내부 구조 설명이 들어 있어서 생성 문서의 부록으로 그대로 남겨 둬요. 이 부록만은 예외로",
+    "이 파일에서 직접 고칠 수 있고, 다시 생성해도 마커 사이의 내용은 유지돼요.",
     "",
     legacyBody,
   ].join("\n");
@@ -129,9 +129,9 @@ function renderThreeManual(currentThreeDoc) {
     BANNER,
     "# ToonStudio 3D 활용 가이드",
     "",
-    "> 이 문서는 인앱 매뉴얼(`/studio/manual`) 정본 데이터의 '3D 활용' 분류에서 자동 생성됩니다.",
-    "> 본문(부록 제외)을 고치려면 인앱 데이터를 수정한 뒤 `pnpm manual:gen`으로 다시 생성하세요. 직접 편집하면 CI의 생성 일치 검증(`pnpm verify:studio-manual-docs`)이 실패합니다.",
-    "> 전체 매뉴얼은 [STUDIO_MANUAL.md](./STUDIO_MANUAL.md), 사용자가 실제로 여는 정본은 인앱 매뉴얼입니다.",
+    "> 이 문서는 인앱 매뉴얼(`/studio/manual`) 정본 데이터의 '3D 활용' 분류에서 자동으로 만들어져요.",
+    "> 부록을 뺀 본문을 고치려면 인앱 데이터를 수정한 뒤 `pnpm manual:gen`으로 다시 생성하세요. 직접 고치면 CI의 생성 일치 검증(`pnpm verify:studio-manual-docs`)이 실패해요.",
+    "> 전체 매뉴얼은 [STUDIO_MANUAL.md](./STUDIO_MANUAL.md)에 있고, 사용자가 실제로 여는 정본은 인앱 매뉴얼이에요.",
     `> 최종 수정: ${MANUAL_UPDATED}`,
     "",
   ];

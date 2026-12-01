@@ -92,7 +92,7 @@ export function StudioBg3dProceduralStarterPanel({
       if (result.ok) {
         setNotice({
           tone: "success",
-          message: `${asset.label}을(를) ${result.primitives.length}개 편집 파츠로 추가했습니다.`,
+          message: `${asset.label}을(를) ${result.primitives.length}개 편집 파츠로 추가했어요.`,
         });
         return;
       }
@@ -103,7 +103,7 @@ export function StudioBg3dProceduralStarterPanel({
     } catch {
       setNotice({
         tone: "error",
-        message: t("studio.bg3dPanelStatus.proceduralStarter.addPresetFailed", "블록아웃 프리셋을 추가하지 못했습니다. 장면 상태를 확인한 뒤 다시 시도해 주세요."),
+        message: t("studio.bg3dPanelStatus.proceduralStarter.addPresetFailed", "블록아웃 프리셋을 추가하지 못했어요. 장면 상태를 확인한 뒤 다시 시도해 주세요."),
       });
     }
   };
@@ -117,10 +117,10 @@ export function StudioBg3dProceduralStarterPanel({
             className="flex items-center gap-1.5 text-sm font-bold text-fg"
           >
             <Box size={15} className="shrink-0 text-accent" aria-hidden />
-            3D 캐릭터·배경·소품
+            3D 캐릭터, 배경, 소품
           </h3>
           <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
-            포즈 캐릭터, 완성 배경, 상세 소품을 한 번에 삽입합니다. 모든 파츠를 개별 편집·재색상·재배치할 수 있습니다.
+            포즈 캐릭터, 완성 배경, 상세 소품을 한 번에 삽입해요. 모든 파츠를 개별 편집, 재색상, 재배치할 수 있어요.
           </p>
         </div>
         <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-good/35 bg-good/10 px-2 py-1 text-[0.62rem] font-bold text-good">
@@ -137,7 +137,7 @@ export function StudioBg3dProceduralStarterPanel({
         <input
           type="search"
           value={query}
-          aria-label="3D 에셋 검색"
+          aria-label="3D 소재 검색"
           placeholder="캐릭터, 교실, 카페, 카메라…"
           spellCheck={false}
           className="min-h-11 w-full rounded-lg border border-line bg-card py-1.5 pl-8 pr-2 text-xs text-fg placeholder:text-fg-3 focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9"
@@ -178,7 +178,7 @@ export function StudioBg3dProceduralStarterPanel({
       </div>
 
       <p className="mt-2 text-[0.64rem] font-medium text-fg-3" aria-live="polite">
-        {filteredAssets.length}개 3D 에셋 · 파츠별 편집
+        {filteredAssets.length}개 3D 소재 · 파츠별 편집
       </p>
 
       {disabledReason ? (
@@ -210,7 +210,7 @@ export function StudioBg3dProceduralStarterPanel({
 
       {visibleAssets.length === 0 ? (
         <div className="mt-3 rounded-lg border border-dashed border-line bg-card/45 px-3 py-4 text-center text-xs leading-relaxed text-fg-3">
-          {t("studio.bg3dPanelStatus.proceduralStarter.noMatchingAssets", "검색과 카테고리에 맞는 3D 에셋이 없습니다.")}
+          {t("studio.bg3dPanelStatus.proceduralStarter.noMatchingAssets", "검색과 카테고리에 맞는 3D 소재가 없어요.")}
           <button
             type="button"
             className="mt-2 min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-xs font-bold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9"
@@ -288,7 +288,7 @@ export function StudioBg3dProceduralStarterPanel({
           className="mt-3 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-xs font-bold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9"
           onClick={() => setShowAll(true)}
         >
-          3D 에셋 {hiddenCount}개 더 보기
+          3D 소재 {hiddenCount}개 더 보기
         </button>
       ) : showAll && filteredAssets.length > FIRST_PAGE_SIZE ? (
         <button

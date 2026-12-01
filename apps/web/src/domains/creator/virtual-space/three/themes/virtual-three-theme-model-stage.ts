@@ -34,13 +34,13 @@ interface LoadedSource {
   readonly animations: readonly THREE.AnimationClip[];
 }
 function assertActive(signal: AbortSignal): void {
-  if (signal.aborted) throw new DOMException("3D 테마 준비가 취소됐습니다.", "AbortError");
+  if (signal.aborted) throw new DOMException("3D 테마 준비가 취소됐어요.", "AbortError");
 }
 function normalize(model: THREE.Object3D, display: ReturnType<typeof virtualThreeThemeModelDisplaySize>): THREE.Vector3 {
   model.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(model);
   const size = box.getSize(new THREE.Vector3());
-  if (![size.x, size.y, size.z].every((value) => Number.isFinite(value) && value > 0)) throw new TypeError("3D 모델의 실제 경계를 읽을 수 없습니다.");
+  if (![size.x, size.y, size.z].every((value) => Number.isFinite(value) && value > 0)) throw new TypeError("3D 모델의 실제 경계를 읽을 수 없어요.");
   const extent = display.axis === "ground-extent" ? Math.max(size.x, size.z) : size.y;
   model.scale.multiplyScalar(display.meters / extent);
   model.updateMatrixWorld(true);
@@ -98,7 +98,7 @@ function tabletopPosition(tables: readonly THREE.Group[], size: THREE.Vector3, o
       }
     }
   }
-  throw new Error("탁상 소품을 원본 테이블의 안전한 표면에 배치할 수 없습니다.");
+  throw new Error("탁상 소품을 원본 테이블의 안전한 표면에 배치할 수 없어요.");
 }
 
 /** 검증된 바이트를 한 소스씩 준비한다. stage는 controller commit 전에는 실제 장면에 붙지 않는다. */
@@ -132,14 +132,14 @@ export async function prepareVirtualThreeThemeModels(options: {
     for (const instance of instances) release(() => instance.dispose());
     for (const root of roots) root.removeFromParent();
     for (const source of sources.values()) release(() => disposeStudioThreeOwnedModel(source.scene));
-    if (failures.length) throw new AggregateError(failures, "3D 테마 모델 해제에 실패했습니다.");
+    if (failures.length) throw new AggregateError(failures, "3D 테마 모델 해제에 실패했어요.");
   };
   try {
     for (const id of theme.modelAssetIds) {
       assertActive(signal);
       const verified = await loadVirtualThreeThemeModelSource(id, signal);
       assertActive(signal);
-      if (verified.metrics.undeterminedImageDimensions !== 0) throw new TypeError("3D 테마 이미지의 decode 크기를 확인할 수 없습니다.");
+      if (verified.metrics.undeterminedImageDimensions !== 0) throw new TypeError("3D 테마 이미지의 decode 크기를 확인할 수 없어요.");
       // 앞서 parse한 원본들도 아직 clone/장면 설치 전이므로 GPU 준비 예약을 계속 포함한다.
       options.onBeforeDecode?.([...sourceInputs.map((source) => ({ ...source, pendingDecode: true })), { id, blobBytes: verified.byteLength, bufferCopyBytes: verified.byteLength,
         decodedGeometryBytes: verified.metrics.estimatedDecodedGeometryBytes, decodedImageBytes: verified.metrics.estimatedDecodedImageBytes, pendingDecode: true }]);
@@ -162,7 +162,7 @@ export async function prepareVirtualThreeThemeModels(options: {
     for (const role of theme.layoutRoles) for (let index = 0; index < role.count; index += 1) {
       assertActive(signal);
       const source = sources.get(role.modelAssetId);
-      if (!source) throw new TypeError("3D 테마 역할의 검증된 모델이 없습니다.");
+      if (!source) throw new TypeError("3D 테마 역할의 검증된 모델이 없어요.");
       const model = clone(source.scene);
       const root = new THREE.Group();
       const normalization = new THREE.Group();
@@ -195,7 +195,7 @@ export async function prepareVirtualThreeThemeModels(options: {
     }
     const assertCurrent = () => {
       assertActive(signal);
-      if (disposed) throw new Error("이미 해제된 3D 테마 모델입니다.");
+      if (disposed) throw new Error("이미 해제된 3D 테마 모델이에요.");
       for (const source of sources.values()) source.verified.assertCurrent();
     };
     assertCurrent();
@@ -204,7 +204,7 @@ export async function prepareVirtualThreeThemeModels(options: {
       for (const mixer of mixers) mixer.update(Math.min(0.1, Math.max(0, delta)));
     } };
   } catch (error) {
-    try { cleanup(); } catch (cleanupError) { throw new AggregateError([error, cleanupError], "3D 테마 준비와 해제에 실패했습니다.", { cause: cleanupError }); }
+    try { cleanup(); } catch (cleanupError) { throw new AggregateError([error, cleanupError], "3D 테마 준비와 해제에 실패했어요.", { cause: cleanupError }); }
     throw error;
   }
 }
@@ -320,7 +320,7 @@ export async function prepareVirtualThreeHeroSceneStage(options: {
     ];
     const assertCurrent = () => {
       assertActive(signal);
-      if (disposed) throw new Error("이미 해제된 Hero 3D 배경 무대입니다.");
+      if (disposed) throw new Error("이미 해제된 Hero 3D 배경 무대예요.");
       verified.assertCurrent();
     };
     return {
@@ -331,7 +331,7 @@ export async function prepareVirtualThreeHeroSceneStage(options: {
     };
   } catch (error) {
     try { cleanup(); } catch (cleanupError) {
-      throw new AggregateError([error, cleanupError], "Hero 3D 배경 무대 준비와 해제에 실패했습니다.", { cause: cleanupError });
+      throw new AggregateError([error, cleanupError], "Hero 3D 배경 무대 준비와 해제에 실패했어요.", { cause: cleanupError });
     }
     throw error;
   }

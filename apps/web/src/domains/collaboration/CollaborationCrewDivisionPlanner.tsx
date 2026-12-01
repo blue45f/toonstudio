@@ -67,7 +67,7 @@ export function CollaborationCrewDivisionPlanner({
           </h2>
           <p className="mt-1 text-xs leading-5 text-fg-2 sm:text-sm">
             {bt(
-              "목표 컷 수와 마감 가용 시간을 입력하고 6대 공정의 직접 수행/분업 여부를 전환하면, 메인 작가 작업 시간·총 리드타임·회차당 예상 외주비를 즉시 산출합니다.",
+              "목표 컷 수와 마감 가용 시간을 입력하고 6대 공정의 직접 수행/분업 여부를 전환하면, 메인 작가 작업 시간·총 리드타임·회차당 예상 외주비를 즉시 산출해요.",
               "Set your weekly cut target and available hours, toggle solo vs. assistant delegation per stage, and preview creator load, critical path hours, and per-episode cost.",
             )}
           </p>

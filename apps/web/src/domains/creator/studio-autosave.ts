@@ -35,7 +35,7 @@ const LEGACY_PIGMENT_ARCHIVE_AUTOSAVE_KIND = "studio-legacy-pigment-archive-auto
 
 export class StudioAutosaveUnsupportedVersionError extends Error {
   constructor(readonly version: number) {
-    super("더 새로운 ToonStudio에서 저장한 복구 문서입니다. 앱을 업데이트해 주세요.");
+    super("더 최신 ToonStudio에서 저장한 복구 문서예요. 앱을 업데이트해 주세요.");
     this.name = "StudioAutosaveUnsupportedVersionError";
   }
 }
@@ -380,7 +380,7 @@ function normalizeStudioAutosavePages(pages: readonly unknown[]): unknown[] {
     const pageRecord = page as Record<string, unknown>;
     if ((pageRecord.bg3dLtBundles !== undefined && !hasStudioBg3dSixPassBundleStateEnvelope(pageRecord.bg3dLtBundles))
       || (Array.isArray(pageRecord.elements) && pageRecord.elements.some(hasStudioBg3dSixPassImageMarker)
-        && !hasStudioSixPassBundleProjectContent([pageRecord], null))) throw new Error("6패스 묶음 복구 계약이 올바르지 않습니다.");
+        && !hasStudioSixPassBundleProjectContent([pageRecord], null))) throw new Error("6패스 묶음 복구 형식이 올바르지 않아요.");
     const {
       drawingPractice: rawDrawingPractice,
       shared3dStage: rawSharedStage,

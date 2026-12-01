@@ -83,7 +83,7 @@ const CAPABILITY_SET = new Set<string>(STUDIO_PEER_CAPABILITIES);
 function defaultMessageId(): string {
   const uuid = globalThis.crypto?.randomUUID?.();
   if (uuid) return uuid;
-  throw new Error("P2P 메시지 식별자를 안전하게 생성할 수 없습니다.");
+  throw new Error("P2P 메시지 식별자를 안전하게 생성할 수 없어요.");
 }
 
 function boundedTtl(

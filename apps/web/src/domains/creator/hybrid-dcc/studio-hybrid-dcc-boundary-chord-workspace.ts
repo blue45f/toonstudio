@@ -82,7 +82,7 @@ function target(current: StudioBoundaryChordCurrent, request: StudioBoundaryChor
     const admitted = admitStudioHybridDccBoundaryEndpoint(endpoint, source, current.selection);
     if (!admitted.ok) stop(admitted.code, admitted.messageKo);
   }
-  if (start.faceId !== end.faceId) stop("selection-stale", "같은 선택면의 두 경계가 필요합니다.");
+  if (start.faceId !== end.faceId) stop("selection-stale", "같은 선택면의 두 경계가 필요해요.");
   const kernelRequest: StudioBoundaryChordRequest = {
     sourceMeshHash: source.sourceHash, sourceMeshRevision: source.meshRevision,
     faceId: start.faceId, start: start.anchor, end: end.anchor,
@@ -91,24 +91,24 @@ function target(current: StudioBoundaryChordCurrent, request: StudioBoundaryChor
 }
 function guard(source: StudioBoundaryChordCurrent, request: StudioBoundaryChordWorkspaceRequest,
   preparation: StudioBoundaryChordPreparation, current = preparation.readCurrent()): void {
-  if (preparation.signal?.aborted) stop("aborted", "면 나누기 미리보기를 취소했습니다.");
+  if (preparation.signal?.aborted) stop("aborted", "면 나누기 미리보기를 취소했어요.");
   if (!preparation.isCurrent() || current.workspace.session !== source.workspace.session
     || current.workspace.activeAssetId !== source.workspace.activeAssetId) {
-    stop("stale-preview", "문서·선택 또는 미리보기 요청이 바뀌었습니다. 경계를 다시 선택해 주세요.");
+    stop("stale-preview", "문서·선택 또는 미리보기 요청이 바뀌었어요. 경계를 다시 선택해 주세요.");
   }
   // hash가 같은 Undo/Redo ABA도 동적 revision과 원본 mesh identity에서 거부한다.
   target(current, request);
 }
 function issued(plan: StudioBoundaryChordPlan, current: StudioBoundaryChordCurrent): IssuedPlan {
   const entry = plans.get(plan);
-  if (!entry) stop("untrusted-plan", "이 작업공간에서 준비한 면 나누기 계획이 아닙니다.");
+  if (!entry) stop("untrusted-plan", "이 작업공간에서 준비한 면 나누기 계획이 아니에요.");
   guard(entry.source, entry.request, entry.preparation, current);
   guard(entry.source, entry.request, entry.preparation);
   return entry;
 }
 function resultMesh(plan: StudioBoundaryChordPlan, entry: IssuedPlan): StudioEditableMesh {
   const mesh = deserializeStudioEditableMesh(entry.snapshot);
-  if (hashStudioEditableMesh(mesh) !== plan.resultMeshHash) stop("invalid-result", "보관한 면 나누기 결과가 바뀌었습니다.");
+  if (hashStudioEditableMesh(mesh) !== plan.resultMeshHash) stop("invalid-result", "보관한 면 나누기 결과가 바뀌었어요.");
   return mesh;
 }
 function selectionFor(plan: StudioBoundaryChordPlan, mesh: StudioEditableMesh, revision: number): StudioHybridDccComponentSelection {
@@ -116,7 +116,7 @@ function selectionFor(plan: StudioBoundaryChordPlan, mesh: StudioEditableMesh, r
     mode: "face", operation: "replace", ids: plan.selectionFaceIds, activeId: plan.selectionFaceIds.at(-1),
     source: { assetId: plan.assetId, mesh, meshRevision: revision, sourceHash: plan.resultMeshHash },
   });
-  if (!result.ok) stop("invalid-result", "나뉜 두 면의 실제 선택 대응을 만들지 못했습니다.");
+  if (!result.ok) stop("invalid-result", "나뉜 두 면의 실제 선택 대응을 만들지 못했어요.");
   return result.value;
 }
 
@@ -128,7 +128,7 @@ export async function prepareStudioHybridDccBoundaryChord(current: StudioBoundar
   const captured: StudioBoundaryChordWorkspaceRequest = Object.freeze({ tool: "boundary-chord", endpoints });
   const original: StudioBoundaryChordCurrent = Object.freeze({ workspace: current.workspace, selection: current.selection });
   guard(original, captured, preparation);
-  if (!Number.isSafeInteger(preparation.generation) || preparation.generation < 1) stop("stale-preview", "유효한 미리보기 세대가 필요합니다.");
+  if (!Number.isSafeInteger(preparation.generation) || preparation.generation < 1) stop("stale-preview", "유효한 미리보기 세대가 필요해요.");
   const { source, kernelRequest } = target(original, captured);
   const outcome = await (preparation.compute ?? computeStudioHybridDccBoundaryChordInWorker)({
     assetId: source.assetId, mesh: source.mesh, meshHash: source.sourceHash,
@@ -137,11 +137,11 @@ export async function prepareStudioHybridDccBoundaryChord(current: StudioBoundar
   guard(original, captured, preparation);
   if (!outcome.ok) stop(outcome.code, outcome.messageKo);
   if (outcome.sourceMeshHash !== source.sourceHash || outcome.sourceMeshRevision !== source.meshRevision) {
-    stop("invalid-result", "미리보기 결과의 원본 해시 또는 편집 버전이 다릅니다.");
+    stop("invalid-result", "미리보기 결과의 원본 해시 또는 편집 버전이 달라요.");
   }
   const snapshot = serializeStudioEditableMesh(outcome.mesh);
   const resultHash = hashStudioEditableMesh(deserializeStudioEditableMesh(snapshot));
-  if (resultHash === source.sourceHash) stop("invalid-result", "면을 나누지 않은 결과는 확정할 수 없습니다.");
+  if (resultHash === source.sourceHash) stop("invalid-result", "면을 나누지 않은 결과는 확정할 수 없어요.");
   const plan: StudioBoundaryChordPlan = Object.freeze({
     tool: "boundary-chord", assetId: source.assetId, generation: preparation.generation,
     sourceMeshHash: source.sourceHash, sourceMeshRevision: source.meshRevision, resultMeshHash: resultHash,
@@ -158,7 +158,7 @@ export async function prepareStudioHybridDccBoundaryChord(current: StudioBoundar
 export function previewStudioHybridDccBoundaryChord(current: StudioBoundaryChordCurrent, plan: StudioBoundaryChordPlan): StudioBoundaryChordWorkspaceResult {
   const entry = issued(plan, current), mesh = resultMesh(plan, entry), geometry = current.workspace.session.state.geometry;
   const record = geometry.records[plan.assetId];
-  if (!record) stop("stale-preview", "현재 geometry record가 없습니다.");
+  if (!record) stop("stale-preview", "현재 geometry record가 없어요.");
   return {
     plan, selection: selectionFor(plan, mesh, record.revision),
     workspace: { ...current.workspace, session: { ...current.workspace.session, state: { ...current.workspace.session.state,
@@ -173,6 +173,6 @@ export function commitStudioHybridDccBoundaryChord(current: StudioBoundaryChordC
   const session = hybridDccCommitGeometry(current.workspace.session, plan.assetId, mesh);
   const workspace = synchronizeWorkspaceGeometryAuthority(current.workspace, session);
   const record = session.state.geometry.records[plan.assetId];
-  if (!record || record.meshHash !== plan.resultMeshHash) stop("invalid-result", "문서가 면 나누기 결과를 보존하지 못했습니다.");
+  if (!record || record.meshHash !== plan.resultMeshHash) stop("invalid-result", "문서가 면 나누기 결과를 보존하지 못했어요.");
   return { plan, workspace, selection: selectionFor(plan, record.mesh, record.revision) };
 }

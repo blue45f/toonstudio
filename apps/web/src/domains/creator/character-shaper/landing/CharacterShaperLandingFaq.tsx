@@ -44,7 +44,7 @@ export function CharacterShaperLandingFaq() {
         <Section
           eyebrow="SCOPE"
           title={bt("지원 범위와 한계", "Scope and limits")}
-          desc={bt("되는 것과 모델에 따라 달라지는 것을 미리 적어 둡니다.", "What works and what depends on the model, up front.")}
+          desc={bt("되는 것과 모델에 따라 달라지는 것을 미리 적어 둬요.", "What works and what depends on the model, up front.")}
         >
           <ul className="grid gap-2.5" data-character-shaper-scope="true">
             {capabilityNotes.map((note) => {

@@ -312,7 +312,7 @@ export function StudioCreateProductionPlanSection({
           </div>
           <p className="mt-1 text-xs leading-5 text-fg-2">
             {bt(
-              "대본·콘티·제작 인원과 주기를 정하고, 처음 할 일을 준비합니다. 무엇을 고를지 망설여지면 아래 추천 상황 카드를 눌러 보세요.",
+              "대본·콘티·제작 인원과 주기를 정하고, 처음 할 일을 준비해요. 무엇을 고를지 망설여지면 아래 추천 상황 카드를 눌러 보세요.",
               "Set your script, storyboard, team and schedule to prepare the first tasks, or pick a quick preset below.",
             )}
           </p>

@@ -62,7 +62,7 @@ export function useCharacterRenderExtras({ h, document, enabled = true }: {
         materialCount: materialResult.materialCount, strokeCount: result.strokeCount });
     }).catch((error: unknown) => {
       if (current) setState((previous) => ({ ...previous, status: "error",
-        error: error instanceof Error ? error.message : "재질·입체선 표시를 복원하지 못했습니다." }));
+        error: error instanceof Error ? error.message : "재질·입체선 표시를 복원하지 못했어요." }));
     });
     return () => { current = false; };
   }, [root, inputKey, document.geometryStrokes, document.look.materialOverrides, document.look.colors, document.groom, invalidateRef, captureOperationRef, retryRevision]);

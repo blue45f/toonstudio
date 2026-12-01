@@ -44,7 +44,7 @@ export function ProductionSampleJourneyGuide({ location }: { readonly location: 
           </p>
           <p className="mt-1.5 hidden text-xs leading-5 text-fg-2 sm:block">
             {bt(
-              "사람·일정·원고는 모두 예시입니다. 변경은 같은 탭에서만 유지되며, 새로고침하면 처음 상태로 돌아갑니다. 내 프로젝트와 섞이지 않습니다.",
+              "사람, 일정, 원고는 모두 예시예요. 바꾼 내용은 이 탭에서만 남고, 새로고침하면 처음 상태로 돌아가요. 내 프로젝트와 섞이지 않아요.",
               "People, dates and pages are examples. Changes last in this tab, reset on reload and never mix with your projects.",
             )}
           </p>
@@ -121,7 +121,7 @@ export function ProductionSampleJourneyGuide({ location }: { readonly location: 
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-1 text-xs font-bold text-fg-2 outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
           <span>
             {bt(
-              "스튜디오 손익(BEP) · 글로벌 세무 정산 · 팬덤 IP 수익 쉐어 · 소설→스토리보드 디렉터",
+              "제작 경영 도구: 손익분기점, 해외 세무 정산, 팬덤 IP 수익 배분, 소설 스토리보드 변환",
               "Studio BEP · Global Tax Settlement · Fandom IP Share · Novel-to-Storyboard Director",
             )}
           </span>
@@ -135,7 +135,7 @@ export function ProductionSampleJourneyGuide({ location }: { readonly location: 
             <Suspense
               fallback={
                 <p className="rounded-xl border border-line bg-panel px-3 py-3 text-xs text-fg-2">
-                  {bt("스튜디오 제작경영 · 스토리보드 도구를 불러오는 중입니다…", "Loading Studio Biz OS & Storyboard Director…")}
+                  {bt("제작 경영과 스토리보드 도구를 불러오는 중…", "Loading Studio Biz OS & Storyboard Director…")}
                 </p>
               }
             >

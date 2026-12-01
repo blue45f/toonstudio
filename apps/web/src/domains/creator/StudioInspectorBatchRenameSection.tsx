@@ -329,7 +329,7 @@ export function StudioInspectorBatchRenameSection({
                   ))}
                 </ol>
               ) : (
-                <p className="text-[0.6875rem] leading-relaxed text-fg-3">입력하면 변경될 이름을 먼저 보여 줍니다.</p>
+                <p className="text-[0.6875rem] leading-relaxed text-fg-3">입력하면 바뀔 이름을 먼저 보여 줘요.</p>
               )}
               {remainingPreviewCount > 0 ? (
                 <p className="mt-1 text-[0.6875rem] font-medium text-fg-3">외 {remainingPreviewCount}개</p>
@@ -339,12 +339,12 @@ export function StudioInspectorBatchRenameSection({
             {plan.kind === "changed" && plan.duplicateNames.length > 0 ? (
               <p className="flex items-start gap-1.5 rounded-lg bg-warn/10 px-2 py-1.5 text-[0.6875rem] leading-relaxed text-warn">
                 <AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden />
-                같은 이름 {plan.duplicateNames.length}건이 생깁니다. 레이어 이름 중복은 허용되지만 구분이 어려울 수 있어요.
+                같은 이름이 {plan.duplicateNames.length}개 생겨요. 이름이 겹쳐도 되지만 구분하기 어려울 수 있어요.
               </p>
             ) : null}
 
             <p id={statusId} aria-live="polite" className="min-h-4 text-[0.6875rem] leading-relaxed text-fg-3">
-              {status ?? planReason ?? "미리보기를 확인한 뒤 한 번에 적용합니다."}
+              {status ?? planReason ?? "미리보기를 확인한 뒤 한 번에 적용해요."}
             </p>
 
             <button

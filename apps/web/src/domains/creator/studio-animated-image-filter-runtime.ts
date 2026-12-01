@@ -110,71 +110,71 @@ export function evaluateStudioAnimatedImageFilterCapability(
   input: StudioAnimatedImageFilterCapabilityInput,
 ): StudioAnimatedImageFilterStatus {
   if (!input.isAnimatedGif || !input.filterRequested) {
-    return status("inactive", "not-requested", "실시간 GIF 필터가 요청되지 않았습니다.");
+    return status("inactive", "not-requested", "실시간 GIF 필터를 요청하지 않았어요.");
   }
   if (!input.sourceReady) {
-    return status("preparing", "source-loading", "GIF 원본 프레임을 불러오는 중입니다.");
+    return status("preparing", "source-loading", "GIF 원본 프레임을 불러오는 중이에요.");
   }
   if (input.multiFramePlayback) {
     return status(
       "degraded",
       "multi-frame-playback-owner",
-      "다중 프레임 셀 재생기가 이 이미지를 소유해 GIF 실시간 필터를 적용하지 않았습니다.",
+      "다중 프레임 셀 재생기가 이 이미지를 맡고 있어서 GIF 실시간 필터를 적용하지 않았어요.",
     );
   }
   if (input.filterRuntime === "loading") {
-    return status("preparing", "filter-runtime-loading", "GIF 필터 런타임을 불러오는 중입니다.");
+    return status("preparing", "filter-runtime-loading", "GIF 필터 런타임을 불러오는 중이에요.");
   }
   if (input.filterRuntime === "unavailable") {
     return status(
       "degraded",
       "filter-runtime-unavailable",
-      "GIF 필터 런타임을 사용할 수 없어 필터 표시를 중단했습니다.",
+      "GIF 필터 런타임을 쓸 수 없어서 필터 표시를 멈췄어요.",
     );
   }
   if (input.filterCapabilityRuntime === "loading") {
     return status(
       "preparing",
       "filter-capability-runtime-loading",
-      "필터의 안전한 실시간 실행 가능 여부를 확인하는 중입니다.",
+      "필터를 실시간으로 안전하게 실행할 수 있는지 확인하는 중이에요.",
     );
   }
   if (input.filterCapabilityRuntime === "unavailable") {
     return status(
       "degraded",
       "filter-capability-runtime-unavailable",
-      "필터 안전성 검사 런타임을 사용할 수 없어 필터 표시를 중단했습니다.",
+      "필터 안전성 검사 런타임을 쓸 수 없어서 필터 표시를 멈췄어요.",
     );
   }
   if (input.filterMask === "loading") {
-    return status("preparing", "filter-mask-loading", "GIF 필터 마스크를 불러오는 중입니다.");
+    return status("preparing", "filter-mask-loading", "GIF 필터 마스크를 불러오는 중이에요.");
   }
   if (input.filterMask === "unavailable") {
     return status(
       "degraded",
       "filter-mask-unavailable",
-      "필터 마스크를 읽을 수 없어 필터 표시를 중단했습니다.",
+      "필터 마스크를 읽을 수 없어서 필터 표시를 멈췄어요.",
     );
   }
   if (input.runtimeFailure) {
     return status(
       "degraded",
       "runtime-cache-failed",
-      `GIF 프레임 필터 캐시를 갱신하지 못해 필터 표시를 중단했습니다: ${input.runtimeFailure}`,
+      `GIF 프레임 필터 캐시를 갱신하지 못해서 필터 표시를 멈췄어요: ${input.runtimeFailure}`,
     );
   }
   if (input.filterCount <= 0) {
     return status(
       "degraded",
       "empty-filter-program",
-      "요청한 GIF 효과에 실행 가능한 필터 프로그램이 없어 필터 표시를 중단했습니다.",
+      "요청한 GIF 효과에 실행할 수 있는 필터 프로그램이 없어서 필터 표시를 멈췄어요.",
     );
   }
   if (input.requiresOffthreadProvider) {
     return status(
       "degraded",
       "offthread-provider-required",
-      "이 효과는 전용 Worker가 필요해 현재 GIF 프레임에 안전하게 실시간 적용할 수 없습니다.",
+      "이 효과는 전용 Worker가 필요해서 지금 GIF 프레임에 실시간으로 안전하게 적용할 수 없어요.",
     );
   }
   if (
@@ -190,7 +190,7 @@ export function evaluateStudioAnimatedImageFilterCapability(
     return status(
       "degraded",
       "invalid-surface-dimensions",
-      "GIF 필터 표면의 크기가 올바르지 않아 필터 표시를 중단했습니다.",
+      "GIF 필터 표면의 크기가 올바르지 않아서 필터 표시를 멈췄어요.",
     );
   }
 
@@ -201,7 +201,7 @@ export function evaluateStudioAnimatedImageFilterCapability(
     return status(
       "degraded",
       "invalid-surface-dimensions",
-      "GIF 필터 표면의 크기가 안전한 정수 범위를 벗어났습니다.",
+      "GIF 필터 표면의 크기가 안전한 정수 범위를 벗어났어요.",
     );
   }
 
@@ -213,7 +213,7 @@ export function evaluateStudioAnimatedImageFilterCapability(
     return status(
       "degraded",
       "pixel-budget-exceeded",
-      "GIF 실시간 필터의 2MP 프레임 예산을 초과해 필터 표시를 중단했습니다.",
+      "GIF 실시간 필터의 2MP 프레임 예산을 넘어서 필터 표시를 멈췄어요.",
       { density: chosenDensity, ...chosen },
     );
   }
@@ -221,7 +221,7 @@ export function evaluateStudioAnimatedImageFilterCapability(
     return status(
       "degraded",
       "pixel-pass-budget-exceeded",
-      "GIF 실시간 필터의 8M pixel-pass 예산을 초과해 필터 표시를 중단했습니다.",
+      "GIF 실시간 필터의 8M pixel-pass 예산을 넘어서 필터 표시를 멈췄어요.",
       { density: chosenDensity, ...chosen },
     );
   }
@@ -234,14 +234,14 @@ export function evaluateStudioAnimatedImageFilterCapability(
     return status(
       "active",
       "density-capped",
-      "GIF 애니메이션과 필터를 유지하기 위해 실시간 캐시 밀도를 1×로 제한했습니다.",
+      "GIF 애니메이션과 필터를 함께 유지하려고 실시간 캐시 밀도를 1×로 제한했어요.",
       { cacheConfig, density: chosenDensity, ...chosen },
     );
   }
   return status(
     "active",
     "live-frame-cache",
-    "현재 GIF 프레임을 약 12fps로 다시 캐시해 필터와 애니메이션을 함께 표시합니다.",
+    "지금 GIF 프레임을 약 12fps로 다시 캐시해서 필터와 애니메이션을 함께 보여 줘요.",
     { cacheConfig, density: chosenDensity, ...chosen },
   );
 }

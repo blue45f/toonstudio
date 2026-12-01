@@ -27,7 +27,7 @@ describe("admin campaign financial integrity", () => {
 
   it("blocks hard deletion after revenue is linked", () => {
     expect(apiSource).toContain("revenueLedger.campaignId");
-    expect(apiSource).toContain("후원 거래가 연결된 캠페인은 삭제할 수 없습니다");
+    expect(apiSource).toContain("후원 거래가 연결된 캠페인은 삭제할 수 없어요");
   });
 
   it("records create, update, and delete audit actions", () => {

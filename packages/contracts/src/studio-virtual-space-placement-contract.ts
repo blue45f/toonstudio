@@ -180,32 +180,32 @@ export function validateStudioVirtualDecorationSave(input: unknown): StudioVirtu
   }
 
   if (!isOneOf(STUDIO_VIRTUAL_DISTRICT_IDS, body.districtKey)) {
-    return { ok: false, error: "알 수 없는 장소입니다.", reason: "district" };
+    return { ok: false, error: "알 수 없는 장소예요.", reason: "district" };
   }
   if (!isOneOf(STUDIO_VIRTUAL_PRESET_KEYS, body.presetKey)) {
-    return { ok: false, error: "알 수 없는 미리보기입니다.", reason: "preset" };
+    return { ok: false, error: "알 수 없는 미리보기예요.", reason: "preset" };
   }
   if (!isOneOf(STUDIO_VIRTUAL_PRESENTATION_MODES, body.presentationMode)) {
-    return { ok: false, error: "알 수 없는 연출 방식입니다.", reason: "mode" };
+    return { ok: false, error: "알 수 없는 연출 방식이에요.", reason: "mode" };
   }
 
   if (!finite(body.expectedRevision) || body.expectedRevision < 0 || !Number.isInteger(body.expectedRevision)) {
-    return { ok: false, error: "저장 버전이 올바르지 않습니다.", reason: "revision" };
+    return { ok: false, error: "저장 버전이 올바르지 않아요.", reason: "revision" };
   }
 
   const width = finite(body.layoutWidth) ? body.layoutWidth : 1280;
   const height = finite(body.layoutHeight) ? body.layoutHeight : 960;
   if (width <= 0 || height <= 0 || width > STUDIO_VIRTUAL_WORLD_MAX || height > STUDIO_VIRTUAL_WORLD_MAX) {
-    return { ok: false, error: "월드 크기가 허용 범위를 벗어났습니다.", reason: "placement" };
+    return { ok: false, error: "월드 크기가 허용 범위를 벗어났어요.", reason: "placement" };
   }
 
   if (!Array.isArray(body.placements)) {
-    return { ok: false, error: "가구 목록이 올바르지 않습니다.", reason: "placement" };
+    return { ok: false, error: "가구 목록이 올바르지 않아요.", reason: "placement" };
   }
   if (body.placements.length > STUDIO_VIRTUAL_MAX_PLACEMENTS) {
     return {
       ok: false,
-      error: `가구 수는 ${STUDIO_VIRTUAL_MAX_PLACEMENTS}개를 넘을 수 없습니다.`,
+      error: `가구 수는 ${STUDIO_VIRTUAL_MAX_PLACEMENTS}개를 넘을 수 없어요.`,
       reason: "too_many",
     };
   }
@@ -219,11 +219,11 @@ export function validateStudioVirtualDecorationSave(input: unknown): StudioVirtu
   for (const candidate of body.placements) {
     const parsed = parseStudioVirtualPlacement(candidate);
     if (typeof parsed === "string") {
-      return { ok: false, error: "가구 배치 값이 올바르지 않습니다.", reason: "placement" };
+      return { ok: false, error: "가구 배치 값이 올바르지 않아요.", reason: "placement" };
     }
     // 같은 id가 두 번 오면 렌더 순서가 입력 순서에 의존하게 되어 저장 결과가 흔들린다.
     if (seen.has(parsed.id)) {
-      return { ok: false, error: "같은 가구가 두 번 포함되어 있습니다.", reason: "placement" };
+      return { ok: false, error: "같은 가구가 두 번 포함되어 있어요.", reason: "placement" };
     }
     if (parsed.type === "custom" && parsed.assetId) {
       if (!seenAssets.has(parsed.assetId)) {

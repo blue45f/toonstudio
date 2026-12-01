@@ -8,7 +8,7 @@ export function productionSubmissionReviewFixture(episodeId = "episode-12") {
   const sourceTask = original.tasks[0];
   const sourceSubmission = original.submissions.find((entry) => entry.deliverableId === sourceTask?.outputDeliverableIds[0]);
   const sourceDeliverable = original.deliverables.find((entry) => entry.id === sourceSubmission?.deliverableId);
-  if (!sourceTask || !sourceSubmission || !sourceDeliverable) throw new Error("검수 fixture 기준이 없습니다.");
+  if (!sourceTask || !sourceSubmission || !sourceDeliverable) throw new Error("검수 fixture 기준이 없어요.");
   const scope = { kind: "episode" as const, id: episodeId, ancestors: [{ kind: "project" as const, id: original.projectId }] };
   const task = { ...sourceTask, id: "target-task", title: "검수 대상 선화", scope, status: "internal-review" as const, outputDeliverableIds: ["target-deliverable"] };
   const submission: Submission = { ...sourceSubmission, id: "target-submission", deliverableId: "target-deliverable", status: "submitted", inputRevisionRefs: task.inputRevisionRefs };

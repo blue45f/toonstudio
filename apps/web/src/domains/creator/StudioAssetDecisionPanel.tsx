@@ -82,7 +82,7 @@ function ComparisonTray({
   if (entries.length === 0) return null;
   return (
     <section
-      aria-label="에셋 비교함"
+      aria-label="소재 비교함"
       className="rounded-xl border border-line bg-card p-2.5"
     >
       <div className="flex items-center justify-between gap-2">
@@ -314,7 +314,7 @@ export function StudioAssetDecisionPanel({
                   }
                   className="size-4 accent-[var(--accent)]"
                 />
-                라이선스와 원본 출처를 확인했습니다.
+                라이선스와 원본 출처를 확인했어요.
               </label>
             ) : null}
 

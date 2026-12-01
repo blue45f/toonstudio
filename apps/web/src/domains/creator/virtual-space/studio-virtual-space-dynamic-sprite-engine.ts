@@ -611,7 +611,7 @@ export function createInitialPracticalSpriteWorkspaceState(): PracticalSpriteWor
         zoneId: "zone-line-atelier",
         authorPersonaId: "chief-pd",
         targetTaskCode: "EP43-C04",
-        noteKo: "검기 궤적에 크림슨 네온 글로우 레이어 15% 추가하면 완벽합니다!",
+        noteKo: "검기 궤적에 크림슨 네온 글로우 레이어 15% 추가하면 완벽해요!",
         resolved: false,
       },
       {
@@ -756,7 +756,7 @@ export function triggerWorkspaceFeverAwakening(
     collaborators,
     lastCollabEventKo: nextFever
       ? "🔥 [전 팀원 마감 피버 각성] 8인 전원 24fps 궁극기 동작 & 프리즘 스타더스트 VFX 폭발!"
-      : "[마감 피버 해제] 표준 12fps 실무 협업 스튜디오 모드로 전환했습니다.",
+      : "[마감 피버 해제] 표준 12fps 실무 협업 스튜디오 모드로 전환했어요.",
   };
 }
 

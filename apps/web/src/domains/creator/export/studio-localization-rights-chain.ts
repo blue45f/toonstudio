@@ -73,7 +73,7 @@ export function buildGlobalLocalizationRightsManifest(params: {
   const trackEvaluations: EvaluatedLocaleTrackStatus[] = params.tracks.map((track) => {
     const issues: string[] = [];
     if (!track.translatorLabel.trim()) {
-      issues.push("번역/감수 담당자 표기가 비어 있습니다.");
+      issues.push("번역/감수 담당자 표기가 비어 있어요.");
     }
     if (RESTRICTED_LICENSES.has(track.letteringFontLicense)) {
       issues.push(`현지 식자 폰트 라이선스 제한(${track.letteringFontLicense})`);
@@ -82,10 +82,10 @@ export function buildGlobalLocalizationRightsManifest(params: {
       issues.push(`현지화 효과음 라이선스 제한(${track.sfxAssetLicense})`);
     }
     if (track.aiTranslationUsed && !track.humanPostEdited) {
-      issues.push("기계/AI 초벌 번역 사용 시 인간 감수(humanPostEdited) 완료 확인이 필요합니다.");
+      issues.push("기계/AI 초벌 번역 사용 시 인간 감수(humanPostEdited) 완료 확인이 필요해요.");
     }
     if (track.includesVoiceDubbing && !track.voiceActorConsentVerified) {
-      issues.push("보이스 더빙 트랙 포함 시 성우 권리·학습 범위 동의 검증이 필요합니다.");
+      issues.push("보이스 더빙 트랙 포함 시 성우 권리·학습 범위 동의 검증이 필요해요.");
     }
     return {
       locale: track.locale,

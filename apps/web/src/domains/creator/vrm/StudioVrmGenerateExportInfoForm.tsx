@@ -45,6 +45,8 @@ export interface StudioVrmGenerateExportInfoFormProps {
   readonly onForgetProfile: () => void;
   readonly onThumbnailModeChange: (mode: StudioVrmThumbnailMode) => void;
   readonly onThumbnailFile: (file: File) => void;
+  /** 자동 썸네일을 골랐을 때 칩 아래에 놓는 촬영 조작(표정·미리 찍기). */
+  readonly autoThumbnail?: ReactNode;
 }
 
 /**
@@ -67,6 +69,7 @@ export function StudioVrmGenerateExportInfoForm({
   onForgetProfile,
   onThumbnailModeChange,
   onThumbnailFile,
+  autoThumbnail,
 }: StudioVrmGenerateExportInfoFormProps) {
   const id = useId();
   const usagePreset = matchStudioVrmUsagePreset(draft);
@@ -152,7 +155,7 @@ export function StudioVrmGenerateExportInfoForm({
           : !customized
             ? vrmGenerateStatusText(
               "studio.vrmGenerateStatus.profileDefaults",
-              "폼을 쓰지 않으면 기본 정보(제작: ToonStudio, 제작자 전용)로 내보냅니다.",
+              "폼을 쓰지 않으면 기본 정보(제작: ToonStudio, 제작자 전용)로 내보내요.",
             )
             : profileStatus === "remembered"
               ? vrmGenerateStatusText(
@@ -162,11 +165,11 @@ export function StudioVrmGenerateExportInfoForm({
               : rememberProfile
                 ? vrmGenerateStatusText(
                   "studio.vrmGenerateStatus.profileWillRemember",
-                  "VRM 을 만들면 제작자 정보와 이용 조건을 이 기기에 기억해 다음 캐릭터에도 씁니다.",
+                  "VRM 을 만들면 제작자 정보와 이용 조건을 이 기기에 기억해 다음 캐릭터에도 써요.",
                 )
                 : vrmGenerateStatusText(
                   "studio.vrmGenerateStatus.profileNotRemembered",
-                  "제작자 정보를 이 기기에 기억하지 않아요. 이번에 만드는 VRM 에만 들어갑니다.",
+                  "제작자 정보를 이 기기에 기억하지 않아요. 이번에 만드는 VRM 에만 들어가요.",
                 )}
       </p>
 
@@ -233,7 +236,7 @@ export function StudioVrmGenerateExportInfoForm({
         <legend className="text-[0.62rem] font-extrabold text-fg-2">썸네일</legend>
         <div className="flex flex-wrap gap-1.5">
           {([
-            ["auto", "조형 미리보기로 자동"],
+            ["auto", "3D 로 찍어 자동"],
             ["file", "내 이미지"],
             ["none", "넣지 않음"],
           ] as const).map(([mode, label]) => (
@@ -266,6 +269,7 @@ export function StudioVrmGenerateExportInfoForm({
             />
           </label>
         ) : null}
+        {thumbnailMode === "auto" ? autoThumbnail : null}
         {thumbnailError ? <p className="text-[0.58rem] font-bold text-danger">{thumbnailError}</p> : null}
       </fieldset>
 

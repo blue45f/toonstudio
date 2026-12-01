@@ -118,7 +118,7 @@ describe("stable topology selections", () => {
     assert.throws(() => run(strip, "vertex", [10], "path"));
     assert.throws(() => run(strip, "vertex", [10, 10], "path"));
     assert.throws(() => run(strip, "vertex", [10, 20, 30], "path"));
-    assert.throws(() => run(strip, "vertex", [10, 99], "path"), /경로가 없습니다/u);
+    assert.throws(() => run(strip, "vertex", [10, 99], "path"), /경로가 없어요/u);
   });
   it("does not mutate source geometry or its selection input", () => {
     const mesh = structuredClone(strip), original = JSON.stringify(mesh), selected = Object.freeze([7]);

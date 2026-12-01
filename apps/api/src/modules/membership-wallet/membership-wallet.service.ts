@@ -97,7 +97,7 @@ export function requireUserId(userId: string | undefined): string {
 function positiveInteger(value: unknown, label: string, max = 1_000_000_000): number {
   const parsed = Number(value);
   if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > max) {
-    throw new BadRequestException(`${label} 값이 올바르지 않습니다.`);
+    throw new BadRequestException(`${label} 값이 올바르지 않아요.`);
   }
   return parsed;
 }
@@ -105,7 +105,7 @@ function positiveInteger(value: unknown, label: string, max = 1_000_000_000): nu
 function nonNegativeInteger(value: unknown, label: string, max = 1_000_000_000): number {
   const parsed = Number(value);
   if (!Number.isSafeInteger(parsed) || parsed < 0 || parsed > max) {
-    throw new BadRequestException(label + " 값이 올바르지 않습니다.");
+    throw new BadRequestException(label + " 값이 올바르지 않아요.");
   }
   return parsed;
 }
@@ -121,7 +121,7 @@ function signedNonZeroInteger(
     || parsed === 0
     || Math.abs(parsed) > max
   ) {
-    throw new BadRequestException(label + " 값이 올바르지 않습니다.");
+    throw new BadRequestException(label + " 값이 올바르지 않아요.");
   }
   return parsed;
 }
@@ -374,11 +374,11 @@ export class MembershipWalletService {
 
   async estimateCredits(featureValue: unknown, unitsValue: unknown = 1) {
     if (!isCreditFeatureKey(featureValue)) {
-      throw new BadRequestException("지원하지 않는 크레딧 기능입니다.");
+      throw new BadRequestException("지원하지 않는 크레딧 기능이에요.");
     }
     const units = Number(unitsValue);
     if (!Number.isFinite(units) || units < 0 || units > 1_000) {
-      throw new BadRequestException("사용량 단위가 올바르지 않습니다.");
+      throw new BadRequestException("사용량 단위가 올바르지 않아요.");
     }
     const overrides = await this.loadPolicyOverrides();
     const policy = await this.effectiveCreditCost(featureValue, overrides);
@@ -646,7 +646,7 @@ export class MembershipWalletService {
     const amount = positiveInteger(input.amount, "회수량");
     const idempotencyKey = boundedText(input.idempotencyKey, 200);
     if (!idempotencyKey) {
-      throw new BadRequestException("회수 요청 식별자가 필요합니다.");
+      throw new BadRequestException("회수 요청 식별자가 필요해요.");
     }
 
     return this.transaction(async (client) => {
@@ -666,7 +666,7 @@ export class MembershipWalletService {
         };
       }
       if (asInt(account.availableAmount) < amount) {
-        throw new ConflictException("회수 가능한 포인트 잔액이 부족합니다.");
+        throw new ConflictException("회수 가능한 포인트 잔액이 부족해요.");
       }
 
       const lots = await client.query<{
@@ -753,7 +753,7 @@ export class MembershipWalletService {
     const amountToReserve = positiveInteger(input.amount, "예약량");
     const idempotencyKey = boundedText(input.idempotencyKey, 200);
     if (!idempotencyKey) {
-      throw new BadRequestException("예약 요청 식별자가 필요합니다.");
+      throw new BadRequestException("예약 요청 식별자가 필요해요.");
     }
 
     return this.transaction(async (client) => {
@@ -809,7 +809,7 @@ export class MembershipWalletService {
             requested: amountToReserve,
             remaining: Math.max(0, dailyLimit - used),
             nextResetAt: end.toISOString(),
-            message: "오늘 사용할 수 있는 Studio Credit 한도를 초과했습니다.",
+            message: "오늘 사용할 수 있는 Studio Credit 한도를 초과했어요.",
           });
         }
       }
@@ -832,7 +832,7 @@ export class MembershipWalletService {
           asset: input.asset,
           required: amountToReserve,
           available: asInt(account.availableAmount),
-          message: "사용 가능한 잔액이 부족합니다.",
+          message: "사용 가능한 잔액이 부족해요.",
         });
       }
 
@@ -949,7 +949,7 @@ export class MembershipWalletService {
   ) {
     const reservationId = boundedText(reservationIdValue, 120);
     if (!reservationId) {
-      throw new BadRequestException("예약 식별자가 필요합니다.");
+      throw new BadRequestException("예약 식별자가 필요해요.");
     }
 
     return this.transaction(async (client) => {
@@ -965,7 +965,7 @@ export class MembershipWalletService {
       const reservation = result.rows[0];
 
       if (!reservation) {
-        throw new NotFoundException("크레딧 예약을 찾을 수 없습니다.");
+        throw new NotFoundException("크레딧 예약을 찾을 수 없어요.");
       }
       if (reservation.status !== "reserved") {
         return this.projectReservation(reservation);
@@ -982,7 +982,7 @@ export class MembershipWalletService {
         || actual < 0
         || actual > requested
       ) {
-        throw new BadRequestException("실제 사용 크레딧이 올바르지 않습니다.");
+        throw new BadRequestException("실제 사용 크레딧이 올바르지 않아요.");
       }
 
       const allocations = await client.query<AllocationRow>(
@@ -1392,7 +1392,7 @@ export class MembershipWalletService {
   }) {
     const userId = requireUserId(input.userId);
     if (!isActivityPointKey(input.activity)) {
-      throw new BadRequestException("지원하지 않는 포인트 활동입니다.");
+      throw new BadRequestException("지원하지 않는 포인트 활동이에요.");
     }
     const activityKey = input.activity;
     if (await this.rewardAccrualRestricted(userId)) {
@@ -1405,14 +1405,14 @@ export class MembershipWalletService {
     }
     const sourceRef = boundedText(input.sourceRef, 180);
     if (!sourceRef) {
-      throw new BadRequestException("포인트 적립 근거 식별자가 필요합니다.");
+      throw new BadRequestException("포인트 적립 근거 식별자가 필요해요.");
     }
     const policy = this.effectiveActivityPointPolicy(
       activityKey,
       await this.loadPolicyOverrides(),
     );
     if (input.clientClaim === true && policy.claimMode !== "client") {
-      throw new ForbiddenException("이 활동은 서버가 확인한 경우에만 포인트를 적립합니다.");
+      throw new ForbiddenException("이 활동은 서버가 확인한 경우에만 포인트를 적립해요.");
     }
     if (policy.points <= 0 || policy.dailyGrantLimit <= 0) {
       return {
@@ -1564,12 +1564,12 @@ export class MembershipWalletService {
       )
     ) {
       throw new BadRequestException(
-        "지원하지 않는 리워드 마일스톤입니다.",
+        "지원하지 않는 리워드 마일스톤이에요.",
       );
     }
     const sourceRef = boundedText(sourceRefValue, 180);
     if (!sourceRef) {
-      throw new BadRequestException("리워드 근거 식별자가 필요합니다.");
+      throw new BadRequestException("리워드 근거 식별자가 필요해요.");
     }
     if (await this.rewardAccrualRestricted(userId)) {
       return {
@@ -1598,7 +1598,7 @@ export class MembershipWalletService {
   ): Promise<string> {
     const userId = requireUserId(userIdValue);
     if (!(await isAdminUser(userId))) {
-      throw new ForbiddenException("관리자 권한이 필요합니다.");
+      throw new ForbiddenException("관리자 권한이 필요해요.");
     }
     return userId;
   }
@@ -1631,10 +1631,10 @@ export class MembershipWalletService {
     const validCreditKey = key.startsWith("credit:")
       && isCreditFeatureKey(key.slice("credit:".length));
     if (!validPlanKey && !validActivityKey && !validCreditKey) {
-      throw new BadRequestException("지원하지 않는 정책 키입니다.");
+      throw new BadRequestException("지원하지 않는 정책 키예요.");
     }
     if (!input.value || typeof input.value !== "object" || Array.isArray(input.value)) {
-      throw new BadRequestException("정책 값은 객체여야 합니다.");
+      throw new BadRequestException("정책 값은 객체여야 해요.");
     }
     const active = input.active === undefined ? true : input.active === true;
     await dbPool.query(
@@ -1667,7 +1667,7 @@ export class MembershipWalletService {
     const targetUserId = boundedText(input.targetUserId, 160);
     const membershipId = boundedText(input.membershipId, 160);
     if (!targetUserId || !membershipId) {
-      throw new BadRequestException("대상 사용자와 멤버십 ID가 필요합니다.");
+      throw new BadRequestException("대상 사용자와 멤버십 ID가 필요해요.");
     }
     const result = await dbPool.query<{ id: string }>(
       `UPDATE membership_grant
@@ -1677,7 +1677,7 @@ export class MembershipWalletService {
       [membershipId, targetUserId],
     );
     if (!result.rows[0]) {
-      throw new NotFoundException("활성 멤버십을 찾을 수 없습니다.");
+      throw new NotFoundException("활성 멤버십을 찾을 수 없어요.");
     }
     await logAuditAction(
       adminId,
@@ -1696,7 +1696,7 @@ export class MembershipWalletService {
     await this.requireAdmin(adminIdValue);
     const targetUserId = boundedText(targetUserIdValue, 160);
     if (!targetUserId) {
-      throw new BadRequestException("대상 사용자 ID가 필요합니다.");
+      throw new BadRequestException("대상 사용자 ID가 필요해요.");
     }
     return await this.getOverview(targetUserId);
   }
@@ -1712,16 +1712,16 @@ export class MembershipWalletService {
     const adminId = await this.requireAdmin(input.adminId);
     const targetUserId = boundedText(input.targetUserId, 160);
     if (!targetUserId) {
-      throw new BadRequestException("대상 사용자 ID가 필요합니다.");
+      throw new BadRequestException("대상 사용자 ID가 필요해요.");
     }
     if (input.asset !== PUBLIC_WALLET_ASSET && input.asset !== "studio_credit") {
-      throw new BadRequestException("지원하지 않는 지갑 자산입니다.");
+      throw new BadRequestException("지원하지 않는 지갑 자산이에요.");
     }
     const asset: WalletAsset = input.asset;
     const delta = signedNonZeroInteger(input.delta, "지갑 조정량");
     const requestKey = boundedText(input.requestKey, 160);
     if (!requestKey) {
-      throw new BadRequestException("지급 요청 식별자가 필요합니다.");
+      throw new BadRequestException("지급 요청 식별자가 필요해요.");
     }
     const reason = boundedText(input.reason, 240)
       || (delta > 0 ? "관리자 수동 지급" : "관리자 수동 회수");
@@ -1767,10 +1767,10 @@ export class MembershipWalletService {
     const adminId = await this.requireAdmin(input.adminId);
     const targetUserId = boundedText(input.targetUserId, 160);
     if (!targetUserId) {
-      throw new BadRequestException("대상 사용자 ID가 필요합니다.");
+      throw new BadRequestException("대상 사용자 ID가 필요해요.");
     }
     if (!isMembershipPlanId(input.planId)) {
-      throw new BadRequestException("지원하지 않는 멤버십 플랜입니다.");
+      throw new BadRequestException("지원하지 않는 멤버십 플랜이에요.");
     }
     const durationDays = positiveInteger(
       input.durationDays,
@@ -1779,7 +1779,7 @@ export class MembershipWalletService {
     );
     const requestKey = boundedText(input.requestKey, 160);
     if (!requestKey) {
-      throw new BadRequestException("멤버십 요청 식별자가 필요합니다.");
+      throw new BadRequestException("멤버십 요청 식별자가 필요해요.");
     }
     const now = new Date();
     const endsAt = new Date(
@@ -1835,15 +1835,15 @@ export class MembershipWalletService {
   }) {
     const adminId = await this.requireAdmin(input.adminId);
     const targetUserId = boundedText(input.targetUserId, 160);
-    if (!targetUserId) throw new BadRequestException("대상 사용자 ID가 필요합니다.");
+    if (!targetUserId) throw new BadRequestException("대상 사용자 ID가 필요해요.");
     if (!isCreatorLevel(input.creatorLevel)) {
-      throw new BadRequestException("지원하지 않는 Creator Level입니다.");
+      throw new BadRequestException("지원하지 않는 Creator Level이에요.");
     }
     if (!isTrustLevel(input.trustLevel)) {
-      throw new BadRequestException("지원하지 않는 Trust Level입니다.");
+      throw new BadRequestException("지원하지 않는 Trust Level이에요.");
     }
     if (!isSellerLevel(input.sellerLevel)) {
-      throw new BadRequestException("지원하지 않는 Seller Level입니다.");
+      throw new BadRequestException("지원하지 않는 Seller Level이에요.");
     }
     const trustScore = input.trustScore === undefined
       ? 0

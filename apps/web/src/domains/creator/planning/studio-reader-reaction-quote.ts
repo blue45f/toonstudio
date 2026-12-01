@@ -100,7 +100,7 @@ function latestEpisodeQuote(metrics: EpisodeMetrics): ReaderReactionQuote {
     parts.push(`새 구독 ${formatMetricCount(metrics.newSubscribers)}`);
   }
   const verdict = metrics.isDropOff
-    ? " 이탈 지점으로 판정된 회차예요 — 비트와 마무리 훅을 점검해 보세요."
+    ? " 이탈 지점으로 판정된 회차예요. 비트와 마무리 훅을 점검해 보세요."
     : "";
   return Object.freeze({
     id: "latest-episode" as const,

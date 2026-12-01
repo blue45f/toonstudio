@@ -44,7 +44,7 @@ describe("kaistory-kaion-curriculum", () => {
     });
     expect(blockedParent.canDelete).toBe(false);
     expect(blockedParent.childNodeCount).toBeGreaterThan(0);
-    expect(blockedParent.reasonKo).toContain("하위 항목을 먼저 삭제해야 합니다");
+    expect(blockedParent.reasonKo).toContain("하위 항목을 먼저 삭제해야 해요");
 
     const blockedLeafWithQuestions = canDeleteCurriculumNode({
       targetNodeId: "concept-inertia-law",

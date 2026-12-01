@@ -6,13 +6,13 @@ const BoundedIdSchema = z
   .string()
   .min(1)
   .max(160)
-  .refine((value) => value === value.trim(), "식별자 앞뒤에 공백을 사용할 수 없습니다.")
+  .refine((value) => value === value.trim(), "식별자 앞뒤에 공백을 사용할 수 없어요.")
   .refine(
     (value) => !Array.from(value).some((character) => {
       const codePoint = character.codePointAt(0) ?? 0;
       return codePoint <= 31 || (codePoint >= 127 && codePoint <= 159);
     }),
-    "식별자에 제어 문자를 사용할 수 없습니다."
+    "식별자에 제어 문자를 사용할 수 없어요."
   );
 
 const ACTIVITY_SEQUENCE_PATTERN = /^[1-9]\d{0,18}$/u;

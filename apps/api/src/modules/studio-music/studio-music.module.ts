@@ -36,7 +36,7 @@ export class StudioMusicController {
       };
     } catch (error) {
       if (error instanceof MusicError) throw new HttpException(error.message, error.status);
-      throw new HttpException("음악 생성 중 오류가 발생했습니다.", 500);
+      throw new HttpException("음악 생성 중 오류가 발생했어요.", 500);
     } finally {
       request.off("aborted", abort);
       response.off("close", close);

@@ -158,7 +158,7 @@ export function StudioInspectorCurrentBrushSummary({
       ) : null}
       <div className="flex items-center justify-between gap-2 px-1">
         <p className="min-w-0 text-[0.62rem] leading-relaxed text-fg-3">
-          하단 빠른 바와 같은 브러시 목록을 사용합니다. 선화·번짐·에어 모두 크기·농도·색 조작은 같습니다.
+          하단 빠른 바와 같은 브러시 목록을 써요. 선화, 번짐, 에어 모두 크기, 농도, 색을 다루는 방법은 같아요.
         </p>
         {onOpenBrushCatalog ? (
           <button
@@ -285,7 +285,7 @@ export function StudioInspectorDrawColorControls({
               ? "스포이드 끄기"
               : "스포이드로 캔버스 색상 선택"
           }
-          title="스포이드 — 캔버스를 클릭해 그 지점의 색을 그대로 가져와요 (펜 도구 중엔 Alt+클릭으로도 가능)"
+          title="캔버스를 클릭하면 그 지점의 색을 그대로 가져와요. 펜 도구를 쓰는 중에는 Alt+클릭으로도 가져올 수 있어요."
           className={cn(
             "grid size-11 place-items-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:size-5 lg:rounded",
             eyedropperActive
@@ -519,7 +519,7 @@ export function StudioInspectorEmptySelection({
         편집할 요소를 선택하세요
       </p>
       <p className="mx-auto mt-1.5 max-w-[30ch] text-pretty text-[0.68rem] leading-relaxed text-fg-3">
-        캔버스에서 프레임·말풍선·획을 고르면 여기에 기본·전문 설정이 나타납니다. 펜 도구(B)로
+        캔버스에서 프레임, 말풍선, 획을 고르면 여기에 기본 설정과 전문 설정이 나타나요. 펜 도구(B)로
         바로 그릴 수도 있어요.
       </p>
       <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 text-[0.62rem] text-fg-3">
@@ -627,7 +627,7 @@ export function StudioInspectorPublishPanel({
     >
       <p className="text-xs font-semibold text-fg">작품 정보</p>
       <p className="mt-0.5 text-[0.65rem] leading-relaxed text-fg-3">
-        초안 저장과 게시에 함께 쓰는 기본 정보입니다.
+        초안 저장과 게시에 함께 쓰는 기본 정보예요.
       </p>
       <label
         htmlFor={titleId}
@@ -657,7 +657,7 @@ export function StudioInspectorPublishPanel({
       >
         {titleOverLength
           ? `${title.length}/${STUDIO_WORK_TITLE_MAX_LENGTH}자 · ${STUDIO_WORK_TITLE_MAX_LENGTH}자 이하로 줄여 주세요.`
-          : `초안 저장과 게시에 공통으로 사용됩니다. ${title.length}/${STUDIO_WORK_TITLE_MAX_LENGTH}자`}
+          : `초안 저장과 게시에 함께 쓰여요. ${title.length}/${STUDIO_WORK_TITLE_MAX_LENGTH}자`}
       </p>
 
       <fieldset className="mt-3 border-t border-line/70 pt-3">
@@ -718,7 +718,7 @@ export function StudioInspectorPublishPanel({
           {tagsOverCount
             ? `${parsedTags.length}개 입력됨 · 최대 ${STUDIO_WORK_TAG_MAX_COUNT}개까지 입력할 수 있어요.`
             : tagsOverLength
-              ? `태그 하나는 ${STUDIO_WORK_TAG_MAX_LENGTH}자 이하여야 합니다.`
+              ? `태그 하나는 ${STUDIO_WORK_TAG_MAX_LENGTH}자 이하로 써 주세요.`
               : `최대 ${STUDIO_WORK_TAG_MAX_COUNT}개 · 태그당 ${STUDIO_WORK_TAG_MAX_LENGTH}자 · 쉼표 또는 공백으로 구분`}
         </p>
       </fieldset>

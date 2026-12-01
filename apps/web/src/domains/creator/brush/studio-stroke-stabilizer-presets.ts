@@ -11,7 +11,7 @@
  *
  * 강도는 엔진 스케일(0..STABILIZER_MAX)로 환산해 둔다. 초안 amount 0..1 기준:
  * subtle 0.18→1.8, pulled-string 0.72→7.2, massive 0.9→9, weighted 0.6→6,
- * speed-smooth 0.55→5.5, precision-ink 0.85→8.5.
+ * speed-smooth 0.55→5.5, fast-strokes 0.6→6(standard), precision-ink 0.85→8.5.
  */
 
 import { STABILIZER_MAX } from "../studio-brush";
@@ -28,6 +28,7 @@ export const STUDIO_STABILIZER_PRESET_IDS = [
   "massive",
   "weighted",
   "speed-smooth",
+  "fast-strokes",
   "precision-ink",
 ] as const;
 
@@ -53,35 +54,35 @@ export const STUDIO_STABILIZER_PRESETS: readonly StudioStabilizerPreset[] = [
   {
     id: "subtle",
     label: "은은하게",
-    description: "항상 켜 둬도 지연이 느껴지지 않는 최소 보정입니다.",
+    description: "항상 켜 둬도 지연이 느껴지지 않는 최소 보정이에요.",
     mode: "standard",
     strength: presetStrength(0.18),
   },
   {
     id: "pulled-string",
     label: "긴 선화",
-    description: "펜 끝이 끈에 매달린 듯 따라와 천천히 긴 곡선을 그리기 좋습니다.",
+    description: "펜 끝이 끈에 매달린 듯 따라와 천천히 긴 곡선을 그리기 좋아요.",
     mode: "precision",
     strength: presetStrength(0.72),
   },
   {
     id: "massive",
     label: "큰 획",
-    description: "후행이 크지만 멈추면 따라잡습니다. 굵고 표현적인 선에 적합합니다.",
+    description: "후행이 크지만 멈추면 따라잡아요. 굵고 표현적인 선에 적합해요.",
     mode: "standard",
     strength: presetStrength(0.9),
   },
   {
     id: "weighted",
     label: "무게 추",
-    description: "물리 관성으로 따라오고, 속도에서 필압을 도출해 획 끝이 자연스럽게 가늘어집니다.",
+    description: "물리 관성으로 따라오고, 속도에서 필압을 도출해 획 끝이 자연스럽게 가늘어져요.",
     mode: "weighted",
     strength: presetStrength(0.6),
   },
   {
     id: "speed-smooth",
     label: "느릴 때만",
-    description: "천천히 그릴 때만 보정을 걸고 빠른 플릭은 그대로 둡니다.",
+    description: "천천히 그릴 때만 보정을 걸고 빠른 플릭은 그대로 둬요.",
     mode: "adaptive",
     strength: presetStrength(0.55),
     // 초안의 정규화 속도 상한 0.35를 엔진 스케일로 환산: 엔진 적응 모드의
@@ -89,9 +90,19 @@ export const STUDIO_STABILIZER_PRESETS: readonly StudioStabilizerPreset[] = [
     speedGate: { minSpeed: 0, maxSpeed: 0.6 },
   },
   {
+    // ibisPaint 강좌 Stabilizer(lecture no=50) › Real Time › Fast Strokes(빠르게 그을수록 보정이 세짐)의 근사: "느릴 때만"과 같은
+    // 속도 문턱(0.6 CSS px/ms)을 뒤집어, 그보다 빠를 때만(램프 0.08) 보정한다. 연속으로 세지지는 않는다.
+    id: "fast-strokes",
+    label: "빠를 때만",
+    description: "빠르게 그을 때만 보정을 걸고, 천천히 그리면 펜을 바로 따라와요.",
+    mode: "standard",
+    strength: presetStrength(0.6),
+    speedGate: { minSpeed: 0, maxSpeed: 0.6, invert: true },
+  },
+  {
     id: "precision-ink",
     label: "펜 정밀",
-    description: "SAI식 강한 단계 보정입니다. 마감 선화 전용으로 권합니다.",
+    description: "SAI식 강한 단계 보정이에요. 마감 선화 전용으로 권해요.",
     mode: "precision",
     strength: presetStrength(0.85),
   },

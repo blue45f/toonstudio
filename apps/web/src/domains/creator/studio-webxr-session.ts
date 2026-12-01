@@ -532,18 +532,18 @@ export function createStudioWebXrSessionController(
 export function studioWebXrSessionErrorMessage(code: StudioWebXrSessionErrorCode): string {
   switch (code) {
     case "insecure-context":
-      return "AR·VR 미리보기는 HTTPS 보안 연결에서만 열 수 있습니다.";
+      return "AR·VR 미리보기는 HTTPS 보안 연결에서만 열 수 있어요.";
     case "unavailable":
-      return "이 브라우저는 WebXR을 제공하지 않습니다. 기존 3D 미리보기를 계속 사용할 수 있습니다.";
+      return "이 브라우저는 WebXR을 제공하지 않아요. 기존 3D 미리보기를 계속 사용할 수 있어요.";
     case "unsupported":
-      return "이 기기는 선택한 AR·VR 모드를 지원하지 않습니다.";
+      return "이 기기는 선택한 AR·VR 모드를 지원하지 않아요.";
     case "busy":
       return "다른 AR·VR 전환이 끝난 뒤 다시 시도해 주세요.";
     case "request-failed":
-      return "AR·VR 권한이 거절됐거나 기기 세션을 시작하지 못했습니다.";
+      return "AR·VR 권한이 거절됐거나 기기 세션을 시작하지 못했어요.";
     case "renderer-failed":
-      return "3D 렌더러가 AR·VR 세션에 연결되지 않아 기존 보기로 돌아왔습니다.";
+      return "3D 렌더러가 AR·VR 세션에 연결되지 않아 기존 보기로 돌아왔어요.";
     case "disposed":
-      return "닫힌 3D 장면에서는 AR·VR 세션을 시작할 수 없습니다.";
+      return "닫힌 3D 장면에서는 AR·VR 세션을 시작할 수 없어요.";
   }
 }

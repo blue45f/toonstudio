@@ -414,7 +414,7 @@ class StudioLiveP2pOverlayTransport implements StudioLiveTransport {
         requestId: request.requestId,
         // A4 D4 (R13): 잠금 결과는 조건부 구간 — 코드만 부착하고 메시지 병기를 유지한다(설계 §3.8).
         code: "no-authoritative-lock-path",
-        message: "권위 있는 편집 잠금 경로가 없습니다.",
+        message: "권위 있는 편집 잠금 경로가 없어요.",
       });
     }
     return this.primary.acquireLock(request);
@@ -431,7 +431,7 @@ class StudioLiveP2pOverlayTransport implements StudioLiveTransport {
         claimId: request.claimId,
         // A4 D4 (R13): 잠금 결과 조건부 구간 — 기존 공용 code는 유지하고 메시지만 병기한다(설계 §3.8).
         code: "transport_error",
-        message: "권위 있는 편집 잠금 경로가 없습니다.",
+        message: "권위 있는 편집 잠금 경로가 없어요.",
       });
     }
     return this.primary.releaseLock(request);
@@ -439,7 +439,7 @@ class StudioLiveP2pOverlayTransport implements StudioLiveTransport {
 
   requestCrdtSync(request: StudioCrdtSyncRequest): Promise<StudioCrdtSyncResponse | null> {
     if (request.artifactScope === "origin") return this.primary.originArtifactScope === "same-origin" && this.primary.requestCrdtSync
-      ? this.primary.requestCrdtSync(request) : Promise.reject(new Error("기기 전용 6패스 원고는 같은 기기의 탭에서만 동기화할 수 있습니다."));
+      ? this.primary.requestCrdtSync(request) : Promise.reject(new Error("기기 전용 6패스 원고는 같은 기기의 탭에서만 동기화할 수 있어요."));
     // A peer snapshot can repair a peer room, never certify a server save boundary.
     if (this.primary.crdtFanout === "authoritative") {
       return this.primary.requestCrdtSync?.(request) ?? Promise.resolve(null);
@@ -460,7 +460,7 @@ class StudioLiveP2pOverlayTransport implements StudioLiveTransport {
 
   publishCrdtUpdate(request: StudioCrdtUpdateRequest): Promise<StudioCrdtUpdateAck> {
     if (request.artifactScope === "origin") return this.primary.originArtifactScope === "same-origin" && this.primary.publishCrdtUpdate
-      ? this.primary.publishCrdtUpdate(request) : Promise.reject(new Error("기기 전용 6패스 본문은 원격 연결로 전달할 수 없습니다."));
+      ? this.primary.publishCrdtUpdate(request) : Promise.reject(new Error("기기 전용 6패스 본문은 원격 연결로 전달할 수 없어요."));
     // Retain BroadcastChannel for same-profile tabs, but never let its successful receipt hide
     // a failed cross-browser mesh transmission in a room without document authority.
     if (this.primary.publishCrdtUpdate) {
@@ -1099,7 +1099,7 @@ class StudioLiveP2pOverlayTransport implements StudioLiveTransport {
     queueMicrotask(() => {
       if (this.closed || link.closed || link.channel !== channel || channel.readyState !== "open") return;
       const event: StudioLiveTransportControlEvent = { type: "status", status: {
-        state: "ready", message: "P2P 데이터 채널이 연결되어 누락된 원고를 다시 맞춥니다.", recoverable: true,
+        state: "ready", message: "P2P 데이터 채널이 연결되어 누락된 원고를 다시 맞춰요.", recoverable: true,
       } };
       for (const listener of this.controlListeners) {
         try {

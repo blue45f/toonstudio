@@ -28,6 +28,13 @@ export interface SupportAiReservation {
   messages?: SupportMessage[];
   error?: SupportAiError;
 }
+
+/** 관리자 상태 카드용 AI 사용량. 오늘·이번 달 전역 집계다. */
+export interface SupportAiUsage {
+  today: { requests: number; tokens: number };
+  month: { requests: number; tokens: number };
+}
+
 export interface CustomerSupportRepository {
   isOperator(userId: string): Promise<boolean>;
   list(ownerId: string | null, status: SupportConversationStatus | undefined, limit: number, offset?: number): Promise<SupportConversationList>;
@@ -37,6 +44,13 @@ export interface CustomerSupportRepository {
   setStatus(id: string, ownerId: string | null, status: SupportConversationStatus): Promise<void>;
   reserveAi(id: string, ownerId: string): Promise<SupportAiReservation>;
   finishAi(id: string, lease: string, content?: string): Promise<void>;
+  /** 오늘·이번 달 전역 AI 시도 횟수와 예약 토큰. */
+  aiUsage(): Promise<SupportAiUsage>;
+  /**
+   * 프리미엄 AI가 꺼졌을 때 무료 안내 답변을 상담원 메시지로 저장한다.
+   * AI 상담 중인 문의이고 실행 중인 AI 예약이 없을 때만 저장하고 저장 여부를 돌려준다.
+   */
+  saveAssistantMessage(id: string, ownerId: string, content: string): Promise<boolean>;
 }
 
 function conversation(row: ConversationRow): SupportConversation {
@@ -159,12 +173,18 @@ export class PostgresCustomerSupportRepository implements CustomerSupportReposit
       if (!last || last.role !== "user") throw new ConflictException("답변할 새 질문이 없어요.");
       await client.query("SELECT pg_advisory_xact_lock(hashtext('customer-support-ai-budget'))");
       const counts = await client.query<{ total: number; own: number; tokens: string }>('SELECT count(*)::int AS total,count(*) FILTER (WHERE "ownerId"=$1)::int AS own,COALESCE(sum("reservedTokens"),0)::text AS tokens FROM public.customer_support_ai_attempt WHERE "createdAt">=date_trunc(\'day\',now() AT TIME ZONE \'UTC\') AT TIME ZONE \'UTC\'', [ownerId]);
+      const monthCounts = await client.query<{ total: number; own: number; tokens: string }>('SELECT count(*)::int AS total,count(*) FILTER (WHERE "ownerId"=$1)::int AS own,COALESCE(sum("reservedTokens"),0)::text AS tokens FROM public.customer_support_ai_attempt WHERE "createdAt">=date_trunc(\'month\',now() AT TIME ZONE \'UTC\') AT TIME ZONE \'UTC\'', [ownerId]);
       const limits = resolveStudioAiPremiumConfig().limits;
       const reservedTokens = customerSupportAiReservedTokens(rows.rows.map(message));
       if ((counts.rows[0]?.own ?? 0) >= Math.min(30, limits.userDailyRequests)
         || (counts.rows[0]?.total ?? 0) >= Math.min(400, limits.globalDailyRequests)
         || Number(counts.rows[0]?.tokens ?? 0) + reservedTokens > Math.min(3_000_000, limits.globalDailyTokens)) {
         return { error: { code: "SUPPORT_AI_LIMIT", message: "오늘의 AI 상담 한도에 도달했어요. 1:1 문의로 전환하거나 내일 다시 이용해 주세요." } };
+      }
+      if ((monthCounts.rows[0]?.own ?? 0) >= Math.min(300, limits.userMonthlyRequests)
+        || (monthCounts.rows[0]?.total ?? 0) >= Math.min(4_000, limits.globalMonthlyRequests)
+        || Number(monthCounts.rows[0]?.tokens ?? 0) + reservedTokens > Math.min(30_000_000, limits.globalMonthlyTokens)) {
+        return { error: { code: "SUPPORT_AI_LIMIT", message: "이번 달 AI 상담 한도에 도달했어요. 1:1 문의로 전환하거나 다음 달에 다시 이용해 주세요." } };
       }
       const lease = randomUUID();
       await client.query('INSERT INTO public.customer_support_ai_attempt(id,"conversationId","ownerId","reservedTokens") VALUES($1,$2,$3,$4)', [lease, id, ownerId, reservedTokens]);
@@ -180,6 +200,35 @@ export class PostgresCustomerSupportRepository implements CustomerSupportReposit
       if (row.aiLease !== lease || row.status !== "ai") return;
       if (content) await client.query('INSERT INTO public.customer_support_message(id,"conversationId","clientMessageId",role,content) VALUES($1,$2,$3,\'assistant\',$4)', [randomUUID(), id, lease, content.slice(0, 4000)]);
       await client.query('UPDATE public.customer_support_conversation SET "aiLease"=NULL,"aiLeaseUntil"=NULL,"updatedAt"=now() WHERE id=$1', [id]);
+    });
+  }
+
+  async aiUsage(): Promise<SupportAiUsage> {
+    const result = await this.pool.query<{ todayRequests: number; todayTokens: string; monthRequests: number; monthTokens: string }>(
+      `SELECT count(*) FILTER (WHERE "createdAt" >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')::int AS "todayRequests",
+        COALESCE(sum("reservedTokens") FILTER (WHERE "createdAt" >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'), 0)::text AS "todayTokens",
+        count(*) FILTER (WHERE "createdAt" >= date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')::int AS "monthRequests",
+        COALESCE(sum("reservedTokens") FILTER (WHERE "createdAt" >= date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'), 0)::text AS "monthTokens"
+        FROM public.customer_support_ai_attempt`,
+    );
+    const row = result.rows[0];
+    return {
+      today: { requests: row?.todayRequests ?? 0, tokens: Number(row?.todayTokens ?? 0) },
+      month: { requests: row?.monthRequests ?? 0, tokens: Number(row?.monthTokens ?? 0) },
+    };
+  }
+
+  async saveAssistantMessage(id: string, ownerId: string, content: string): Promise<boolean> {
+    return this.transaction(async (client) => {
+      const row = await this.locked(client, id, ownerId);
+      // AI 상담이 아니거나 다른 AI 답변이 작성 중이면 무료 안내를 저장하지 않는다.
+      if (row.status !== "ai") return false;
+      if (row.aiLeaseUntil && row.aiLeaseUntil.getTime() > Date.now()) return false;
+      const count = await client.query<{ count: number }>('SELECT count(*)::int AS count FROM public.customer_support_message WHERE "conversationId"=$1', [id]);
+      if ((count.rows[0]?.count ?? 0) >= 200) return false;
+      await client.query('INSERT INTO public.customer_support_message(id,"conversationId","clientMessageId",role,content) VALUES($1,$2,$3,\'assistant\',$4)', [randomUUID(), id, randomUUID(), content.slice(0, 4000)]);
+      await client.query('UPDATE public.customer_support_conversation SET "aiLease"=NULL,"aiLeaseUntil"=NULL,"updatedAt"=now() WHERE id=$1', [id]);
+      return true;
     });
   }
 }

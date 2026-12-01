@@ -119,7 +119,7 @@ export function validateIpSandboxRules(
     if (!rule.allowedCharacterIds.includes(charId)) {
       violations.push({
         code: "UNAUTHORIZED_CHARACTER",
-        message: `공식 IP '${rule.ipName}'에서 2차 창작이 허용되지 않은 캐릭터(${charId})가 사용되었습니다.`,
+        message: `공식 IP '${rule.ipName}'에서 2차 창작을 허용하지 않은 캐릭터(${charId})를 썼어요.`,
       });
     }
   }
@@ -130,7 +130,7 @@ export function validateIpSandboxRules(
     if (lowerSynopsis.includes(kw.toLowerCase())) {
       violations.push({
         code: "PROHIBITED_COMBINATION",
-        message: `공식 IP 가이드라인에 의해 금지된 키워드/소재('${kw}')가 감지되었습니다.`,
+        message: `공식 IP 가이드라인에서 금지한 키워드나 소재('${kw}')가 들어 있어요.`,
       });
     }
   }

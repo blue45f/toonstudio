@@ -117,7 +117,7 @@ export class Studio3DContinuityChecker {
    * Shot의 연속성 스냅샷을 등록합니다.
    */
   public registerSnapshot(snapshot: ShotContinuitySnapshot): void {
-    if (!snapshot.shotId.trim()) throw new Error("Shot ID는 비어 있을 수 없습니다.");
+    if (!snapshot.shotId.trim()) throw new Error("Shot ID는 비어 있을 수 없어요.");
     this.snapshots.set(snapshot.shotId, this.cloneSnapshot(snapshot));
   }
 

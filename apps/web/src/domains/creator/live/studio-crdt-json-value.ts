@@ -20,27 +20,27 @@ function cloneJson(
   depth = 0
 ): StudioCrdtJsonValue {
   if (depth > MAX_JSON_DEPTH || ++state.entries > MAX_JSON_ENTRIES) {
-    throw new Error("장면 확장 데이터가 허용 범위를 벗어났습니다.");
+    throw new Error("장면 확장 데이터가 허용 범위를 벗어났어요.");
   }
   if (value === null || typeof value === "boolean") return value;
   if (typeof value === "number") {
-    if (!Number.isFinite(value)) throw new Error("장면 확장 데이터에 유한하지 않은 수가 있습니다.");
+    if (!Number.isFinite(value)) throw new Error("장면 확장 데이터에 유한하지 않은 수가 있어요.");
     return value;
   }
   if (typeof value === "string") {
-    if (value.length > MAX_JSON_STRING_LENGTH) throw new Error("장면 확장 문자열이 너무 깁니다.");
+    if (value.length > MAX_JSON_STRING_LENGTH) throw new Error("장면 확장 문자열이 너무 길어요.");
     return value;
   }
   if (Array.isArray(value)) return value.map((item) => cloneJson(item, state, depth + 1));
-  if (typeof value !== "object") throw new Error("장면 확장 데이터는 JSON 형식이어야 합니다.");
+  if (typeof value !== "object") throw new Error("장면 확장 데이터는 JSON 형식이어야 해요.");
   const prototype = Object.getPrototypeOf(value);
   if (prototype !== Object.prototype && prototype !== null) {
-    throw new Error("장면 확장 데이터는 일반 JSON 객체여야 합니다.");
+    throw new Error("장면 확장 데이터는 일반 JSON 객체여야 해요.");
   }
   const result: StudioCrdtJsonObject = {};
   for (const [key, item] of Object.entries(value)) {
     if (!key || key.length > 512 || key.includes("\0")) {
-      throw new Error("장면 확장 데이터 키가 올바르지 않습니다.");
+      throw new Error("장면 확장 데이터 키가 올바르지 않아요.");
     }
     result[key] = cloneJson(item, state, depth + 1);
   }
@@ -50,7 +50,7 @@ function cloneJson(
 export function cloneJsonObject(value: StudioCrdtJsonObject): StudioCrdtJsonObject {
   const cloned = cloneJson(value, { entries: 0 });
   if (!cloned || typeof cloned !== "object" || Array.isArray(cloned)) {
-    throw new Error("장면 확장 데이터는 JSON 객체여야 합니다.");
+    throw new Error("장면 확장 데이터는 JSON 객체여야 해요.");
   }
   return cloned;
 }
@@ -61,7 +61,7 @@ export function boundedString(value: unknown, maximum = MAX_JSON_STRING_LENGTH):
 
 export function finiteRange(value: unknown, minimum: number, maximum: number, label: string): void {
   if (typeof value !== "number" || !Number.isFinite(value) || value < minimum || value > maximum) {
-    throw new Error(`${label} 값이 허용 범위를 벗어났습니다.`);
+    throw new Error(`${label} 값이 허용 범위를 벗어났어요.`);
   }
 }
 

@@ -108,19 +108,19 @@ const ENTRY_KIND_META: Record<
   scene: {
     label: "장면",
     plural: "장면",
-    description: "한 컷 또는 시퀀스의 장소·소품·시간대를 묶습니다.",
+    description: "한 컷이나 시퀀스의 장소, 소품, 시간대를 묶어요.",
     icon: Clapperboard,
   },
   location: {
     label: "장소",
     plural: "장소",
-    description: "반복 등장하는 공간의 구조와 빛, 색 기준을 기록합니다.",
+    description: "반복해서 나오는 공간의 구조와 빛, 색 기준을 기록해요.",
     icon: MapPinned,
   },
   prop: {
     label: "소품",
     plural: "소품",
-    description: "형태가 바뀌면 안 되는 물건과 연결 인물을 관리합니다.",
+    description: "형태가 바뀌면 안 되는 물건과 연결된 인물을 관리해요.",
     icon: Box,
   },
 };
@@ -287,7 +287,7 @@ function LinkField({
         className={`${CONTROL_CLASS} resize-y font-mono text-xs`}
       />
       <p className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">
-        이름이 바뀌어도 연결이 유지되도록 표시 이름 대신 안정 ID를 저장합니다.
+        이름이 바뀌어도 연결이 끊기지 않게 표시 이름 대신 바뀌지 않는 ID를 저장해요.
       </p>
       {options.length > 0 ? (
         <div className="mt-2 flex max-h-32 flex-wrap gap-1.5 overflow-y-auto" aria-label={`${label} 빠른 연결`}>
@@ -546,10 +546,10 @@ export function StudioProductionBiblePanelSurface({
           </div>
           <p className="mt-0.5 max-w-[76ch] text-xs leading-relaxed text-fg-3">
             {view === "reference"
-              ? "장면·장소·소품의 시각 기준을 연결하고 이름이 바뀌어도 유지되는 안정 ID로 관리합니다."
+              ? "장면, 장소, 소품의 시각 기준을 연결하고, 이름이 바뀌어도 그대로인 ID로 관리해요."
               : view === "promise-payoff"
-                ? "독자에게 건 약속의 첫 장면, 중간 단서, 회수 컷과 마감을 한 원장에서 추적합니다."
-                : "항목별 공개 범위와 스포일러 회차 경계로, 작품 페이지에 붙는 공식 설정 위키를 만듭니다."}
+                ? "독자에게 건 약속의 첫 장면, 중간 단서, 회수 컷과 마감을 한 원장에서 추적해요."
+                : "항목마다 공개 범위와 스포일러 회차를 정해, 작품 페이지에 붙는 공식 설정 위키를 만들어요."}
           </p>
         </div>
         <span className="hidden rounded-full border border-line bg-card px-2.5 py-1 text-[0.68rem] tabular-nums text-fg-3 sm:inline-flex">
@@ -720,7 +720,7 @@ export function StudioProductionBiblePanelSurface({
                     {bible.entries.length === 0 ? frozenStatus3Text("studio.frozenStatus3.bible.emptyFirst", "첫 항목을 추가하세요") : frozenStatus3Text("studio.frozenStatus3.bible.emptyNoMatch", "조건에 맞는 항목이 없어요")}
                   </p>
                   <p className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">
-                    장면은 장소와 소품을 연결하는 허브가 됩니다.
+                    장면은 장소와 소품을 잇는 중심이 돼요.
                   </p>
                 </div>
               </div>
@@ -814,12 +814,12 @@ export function StudioProductionBiblePanelSurface({
                 </span>
                 <h3 className="mt-3 text-sm font-bold text-fg">프로덕션 기준을 작품과 함께 쌓으세요</h3>
                 <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
-                  장소의 구조, 소품의 형태, 장면의 시간대를 분리해 기록하면 캐릭터 바이블과 연결해도 중복되지 않습니다.
+                  장소의 구조, 소품의 형태, 장면의 시간대를 따로 기록하면 캐릭터 바이블과 연결해도 겹치지 않아요.
                 </p>
                 <button
                   type="button"
                   onClick={() => addEntry("scene")}
-                  className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-4 text-xs font-semibold text-on-accent transition-colors hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-4 text-xs font-semibold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   <Plus size={14} aria-hidden /> 첫 장면 만들기
                 </button>
@@ -896,7 +896,7 @@ export function StudioProductionBiblePanelSurface({
                     정체성과 검색
                   </h4>
                   <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
-                    표시 이름은 바꿀 수 있지만 연결은 위 안정 ID를 사용합니다.
+                    표시 이름은 바꿀 수 있지만, 연결에는 위의 바뀌지 않는 ID를 써요.
                   </p>
                 </div>
                 <TextField
@@ -931,7 +931,7 @@ export function StudioProductionBiblePanelSurface({
                     시각 일관성
                   </h4>
                   <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
-                    생성 프롬프트와 작화 체크리스트가 공유할 빛·색·형태 기준입니다.
+                    생성 프롬프트와 작화 체크리스트가 함께 쓸 빛, 색, 형태 기준이에요.
                   </p>
                 </div>
                 <ListField
@@ -961,10 +961,10 @@ export function StudioProductionBiblePanelSurface({
               <section aria-labelledby="production-bible-links" className="mt-5">
                 <div className="border-t border-line py-4">
                   <h4 id="production-bible-links" className="text-xs font-bold text-fg">
-                    연결과 참고 에셋
+                    연결과 참고 소재
                   </h4>
                   <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
-                    캐릭터 바이블과 에셋 라이브러리는 외부 ID로 연결하며 원본 데이터를 복제하지 않습니다.
+                    캐릭터 바이블과 소재 라이브러리는 외부 ID로 연결하고, 원본 데이터는 복제하지 않아요.
                   </p>
                 </div>
                 <LinkField
@@ -972,7 +972,7 @@ export function StudioProductionBiblePanelSurface({
                   label="연결 인물"
                   value={selectedEntry.linkedCharacterIds}
                   options={characterOptions}
-                  emptyHint="캐릭터 바이블 통합 전에는 안정 ID를 직접 입력할 수 있습니다."
+                  emptyHint="캐릭터 바이블과 연결되기 전에는 ID를 직접 입력할 수 있어요."
                   onChange={(linkedCharacterIds) => patchEntry({ linkedCharacterIds })}
                 />
                 <LinkField
@@ -980,7 +980,7 @@ export function StudioProductionBiblePanelSurface({
                   label="연결 장소"
                   value={selectedEntry.linkedLocationIds}
                   options={locations}
-                  emptyHint={frozenStatus3Text("studio.frozenStatus3.bible.emptyNoLocations", "등록된 다른 장소가 없습니다.")}
+                  emptyHint={frozenStatus3Text("studio.frozenStatus3.bible.emptyNoLocations", "등록된 다른 장소가 없어요.")}
                   onChange={(linkedLocationIds) => patchEntry({ linkedLocationIds })}
                 />
                 <LinkField
@@ -988,15 +988,15 @@ export function StudioProductionBiblePanelSurface({
                   label="연결 소품"
                   value={selectedEntry.linkedPropIds}
                   options={props}
-                  emptyHint={frozenStatus3Text("studio.frozenStatus3.bible.emptyNoProps", "등록된 다른 소품이 없습니다.")}
+                  emptyHint={frozenStatus3Text("studio.frozenStatus3.bible.emptyNoProps", "등록된 다른 소품이 없어요.")}
                   onChange={(linkedPropIds) => patchEntry({ linkedPropIds })}
                 />
                 <LinkField
                   id={`production-bible-${selectedEntry.id}-assets`}
-                  label="참고 에셋"
+                  label="참고 소재"
                   value={selectedEntry.referenceAssetIds}
                   options={assetOptions}
-                  emptyHint="에셋 라이브러리 통합 전에는 참고 에셋 ID를 직접 입력할 수 있습니다."
+                  emptyHint="소재 라이브러리와 연결되기 전에는 참고 소재 ID를 직접 입력할 수 있어요."
                   onChange={(referenceAssetIds) => patchEntry({ referenceAssetIds })}
                 />
               </section>

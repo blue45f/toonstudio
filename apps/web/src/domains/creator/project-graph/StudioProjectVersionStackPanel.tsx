@@ -15,15 +15,23 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 
 import {
+  getStudioRevisionConflict,
   listStudioArtifactRevisions,
   newStudioProjectGraphId,
   restoreStudioRevision,
+  StudioRevisionConflictError,
 } from "./studio-project-graph-client";
 import type {
   StudioArtifactRecord,
   StudioRevisionRecord,
 } from "./studio-project-graph-contract";
 import { getStudioProjectGraphDeviceId } from "./studio-project-graph-device";
+import { StudioRevisionConflictDialog } from "./StudioRevisionConflictDialog";
+import {
+  buildRevisionConflictView,
+  type RevisionConflictResolution,
+  type RevisionConflictView,
+} from "./studio-revision-conflict-model";
 import { useStudioProjectGraph } from "./useStudioProjectGraph";
 
 function toBilingualLocale(locale: string): "ko" | "en" {
@@ -66,9 +74,12 @@ function chooseArtifact(
 export function StudioProjectVersionStackPanel({
   projectId,
   locale,
+  myDisplayName,
 }: {
   readonly projectId: string;
   readonly locale: string;
+  /** 충돌 창의 "내 변경" 작성자. 없으면 "나"로 표시한다. */
+  readonly myDisplayName?: string;
 }) {
   const copyLocale = toBilingualLocale(locale);
   const location = useLocation();
@@ -88,6 +99,11 @@ export function StudioProjectVersionStackPanel({
   const [restoringRevisionId, setRestoringRevisionId] = useState<string | null>(null);
   const [headOverride, setHeadOverride] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [conflict, setConflict] = useState<{
+    readonly view: RevisionConflictView;
+    readonly targetRevision: StudioRevisionRecord;
+  } | null>(null);
+  const [conflictBusy, setConflictBusy] = useState<RevisionConflictResolution | null>(null);
   const currentHeadRevisionId = headOverride ?? artifact?.headRevisionId ?? null;
 
   const load = useCallback(async () => {
@@ -118,6 +134,115 @@ export function StudioProjectVersionStackPanel({
     void load();
   }, [artifact?.id, load]);
 
+  const buildRestoreInput = (revision: StudioRevisionRecord) => {
+    const now = new Date().toISOString();
+    return {
+      revisionId: newStudioProjectGraphId("revision-restore"),
+      commandId: newStudioProjectGraphId("command-restore"),
+      deviceId: getStudioProjectGraphDeviceId(
+        typeof window === "undefined" ? null : window.localStorage,
+      ),
+      createdAt: now,
+      message: copyLocale === "ko"
+        ? `${formatDate(revision.createdAt, copyLocale)} 버전에서 복원`
+        : `Restored from ${formatDate(revision.createdAt, copyLocale)}`,
+    };
+  };
+
+  // 409 충돌이면 일반 오류 대신 충돌 내용을 불러와 해결 창을 연다.
+  // base 는 복원을 시도하던 당시의 헤드, current 는 서버가 알려준 새 헤드다.
+  const openConflictDialog = async (
+    revision: StudioRevisionRecord,
+    baseRevisionId: string,
+    conflictError: StudioRevisionConflictError,
+  ) => {
+    if (!artifact) return;
+    setError(null);
+    setNotice(copyLocale === "ko"
+      ? "동시에 편집한 내용이 있어 충돌 내용을 불러오고 있어요."
+      : "Someone else saved at the same time. Loading the conflict details.");
+    try {
+      const detail = await getStudioRevisionConflict(
+        artifact.id,
+        baseRevisionId,
+        conflictError.currentRevisionId,
+      );
+      setConflict({
+        view: buildRevisionConflictView({
+          mineSummary: {
+            revisionId: revision.id,
+            kind: revision.kind,
+            commandType: "restore",
+            scopeLabel: artifact.title,
+            authorName: myDisplayName?.trim()
+              ? myDisplayName
+              : copyLocale === "ko" ? "나" : "Me",
+            createdAt: revision.createdAt,
+            message: revision.message,
+          },
+          conflictDetail: detail,
+          locale: copyLocale,
+        }),
+        targetRevision: revision,
+      });
+      setNotice(null);
+    } catch {
+      setError(copyLocale === "ko"
+        ? "버전을 복원하지 못했습니다."
+        : "The revision could not be restored.");
+    }
+  };
+
+  const handleConflictKeepMine = async () => {
+    if (!conflict || !artifact) return;
+    setConflictBusy("keep-mine");
+    try {
+      const result = await restoreStudioRevision(
+        artifact.id,
+        conflict.targetRevision.id,
+        conflict.view.currentRevisionId,
+        buildRestoreInput(conflict.targetRevision),
+      );
+      setHeadOverride(result.headRevisionId);
+      setConfirmRevisionId(null);
+      setConflict(null);
+      setNotice(copyLocale === "ko"
+        ? "새 복원 체크포인트를 만들었습니다. 과거와 현재 버전은 모두 보존됩니다."
+        : "Created a restored checkpoint. Both previous and current versions are preserved.");
+      await Promise.all([load(), graph.refresh()]);
+    } catch (nextError) {
+      if (nextError instanceof StudioRevisionConflictError) {
+        // 그 사이 헤드가 또 움직였으면 새 헤드 기준으로 창을 다시 연다.
+        const target = conflict.targetRevision;
+        const base = conflict.view.currentRevisionId;
+        setConflict(null);
+        await openConflictDialog(target, base, nextError);
+      } else {
+        setConflict(null);
+        setError(await getApiErrorMessage(
+          nextError,
+          copyLocale === "ko" ? "버전을 복원하지 못했습니다." : "The revision could not be restored.",
+        ));
+      }
+    } finally {
+      setConflictBusy(null);
+    }
+  };
+
+  const handleConflictKeepTheirs = async () => {
+    setConflict(null);
+    setConfirmRevisionId(null);
+    setNotice(copyLocale === "ko"
+      ? "상대 변경을 유지합니다. 최신 이력을 다시 불러왔어요."
+      : "Kept the other changes and reloaded the latest history.");
+    await Promise.all([load(), graph.refresh()]);
+  };
+
+  const handleConflictClose = () => {
+    setConflict(null);
+    setConfirmRevisionId(null);
+  };
+
   const restore = async (revision: StudioRevisionRecord) => {
     if (!artifact || !currentHeadRevisionId || !graph.project?.access.edit) return;
     if (confirmRevisionId !== revision.id) {
@@ -131,22 +256,11 @@ export function StudioProjectVersionStackPanel({
     setRestoringRevisionId(revision.id);
     setError(null);
     try {
-      const now = new Date().toISOString();
       const result = await restoreStudioRevision(
         artifact.id,
         revision.id,
         currentHeadRevisionId,
-        {
-          revisionId: newStudioProjectGraphId("revision-restore"),
-          commandId: newStudioProjectGraphId("command-restore"),
-          deviceId: getStudioProjectGraphDeviceId(
-            typeof window === "undefined" ? null : window.localStorage,
-          ),
-          createdAt: now,
-          message: copyLocale === "ko"
-            ? `${formatDate(revision.createdAt, copyLocale)} 버전에서 복원`
-            : `Restored from ${formatDate(revision.createdAt, copyLocale)}`,
-        },
+        buildRestoreInput(revision),
       );
       setHeadOverride(result.headRevisionId);
       setConfirmRevisionId(null);
@@ -155,10 +269,14 @@ export function StudioProjectVersionStackPanel({
         : "Created a restored checkpoint. Both previous and current versions are preserved.");
       await Promise.all([load(), graph.refresh()]);
     } catch (nextError) {
-      setError(await getApiErrorMessage(
-        nextError,
-        copyLocale === "ko" ? "버전을 복원하지 못했습니다." : "The revision could not be restored.",
-      ));
+      if (nextError instanceof StudioRevisionConflictError) {
+        await openConflictDialog(revision, currentHeadRevisionId, nextError);
+      } else {
+        setError(await getApiErrorMessage(
+          nextError,
+          copyLocale === "ko" ? "버전을 복원하지 못했습니다." : "The revision could not be restored.",
+        ));
+      }
     } finally {
       setRestoringRevisionId(null);
     }
@@ -305,6 +423,19 @@ export function StudioProjectVersionStackPanel({
           </p>
         ) : null}
       </div>
+
+      {conflict ? (
+        <StudioRevisionConflictDialog
+          open
+          conflict={conflict.view}
+          busy={conflictBusy}
+          actions={["keep-mine", "keep-theirs"]}
+          onKeepMine={() => { void handleConflictKeepMine(); }}
+          onKeepTheirs={() => { void handleConflictKeepTheirs(); }}
+          onClose={handleConflictClose}
+          locale={copyLocale}
+        />
+      ) : null}
     </section>
   );
 }

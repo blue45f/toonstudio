@@ -259,14 +259,14 @@ function mapPersistenceError(error: unknown): never {
   }
   persistenceError(
     "STORAGE_FAILED",
-    "3D 작업 공간 저장소 작업에 실패했습니다. 기존 저장본은 그대로 유지됩니다.",
+    "3D 작업 공간 저장소 작업에 실패했어요. 기존 저장본은 그대로 유지돼요.",
     error,
   );
 }
 
 function assertRecord(value: unknown, path: string): Record<string, unknown> {
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
-    persistenceError("CORRUPT_PAYLOAD", `${path}는 JSON 객체여야 합니다.`);
+    persistenceError("CORRUPT_PAYLOAD", `${path}는 JSON 객체여야 해요.`);
   }
   return value as Record<string, unknown>;
 }
@@ -278,7 +278,7 @@ function assertExactKeys(
 ): void {
   const ownKeys = Object.keys(value);
   if (ownKeys.length !== keys.length || keys.some((key) => !Object.hasOwn(value, key))) {
-    persistenceError("CORRUPT_PAYLOAD", `${path} 구조에 빠지거나 알 수 없는 필드가 있습니다.`);
+    persistenceError("CORRUPT_PAYLOAD", `${path} 구조에 빠지거나 알 수 없는 필드가 있어요.`);
   }
 }
 
@@ -288,21 +288,21 @@ function assertArray(
   maximum: number,
 ): readonly unknown[] {
   if (!Array.isArray(value) || value.length > maximum) {
-    persistenceError("CORRUPT_PAYLOAD", `${path} 배열 길이가 올바르지 않습니다.`);
+    persistenceError("CORRUPT_PAYLOAD", `${path} 배열 길이가 올바르지 않아요.`);
   }
   return value;
 }
 
 function assertFiniteNumber(value: unknown, path: string): number {
   if (typeof value !== "number" || !Number.isFinite(value)) {
-    persistenceError("CORRUPT_PAYLOAD", `${path}는 유한한 숫자여야 합니다.`);
+    persistenceError("CORRUPT_PAYLOAD", `${path}는 유한한 숫자여야 해요.`);
   }
   return value;
 }
 
 function assertSafeInteger(value: unknown, path: string, minimum = 0): number {
   if (typeof value !== "number" || !Number.isSafeInteger(value) || value < minimum) {
-    persistenceError("CORRUPT_PAYLOAD", `${path}는 ${minimum} 이상의 안전한 정수여야 합니다.`);
+    persistenceError("CORRUPT_PAYLOAD", `${path}는 ${minimum} 이상의 안전한 정수여야 해요.`);
   }
   return value;
 }
@@ -313,14 +313,14 @@ function assertString(
   maximum = 4096,
 ): string {
   if (typeof value !== "string" || value.length > maximum) {
-    persistenceError("CORRUPT_PAYLOAD", `${path} 문자열이 올바르지 않습니다.`);
+    persistenceError("CORRUPT_PAYLOAD", `${path} 문자열이 올바르지 않아요.`);
   }
   return value;
 }
 
 function normalizeScopePart(value: string, label: string): string {
   if (typeof value !== "string") {
-    persistenceError("INVALID_SCOPE", `${label}이 문자열이 아닙니다.`);
+    persistenceError("INVALID_SCOPE", `${label}이 문자열이 아니에요.`);
   }
   const normalized = value.normalize("NFC").trim();
   if (
@@ -333,7 +333,7 @@ function normalizeScopePart(value: string, label: string): string {
   ) {
     persistenceError(
       "INVALID_SCOPE",
-      `${label}은 제어 문자가 없는 1~${MAX_SCOPE_PART_LENGTH}자여야 합니다.`,
+      `${label}은 제어 문자가 없는 1~${MAX_SCOPE_PART_LENGTH}자여야 해요.`,
     );
   }
   return normalized;
@@ -360,13 +360,13 @@ function cloneJsonSafe<T>(value: T, path: string, maxBytes: number): T {
     if (error instanceof StudioCommandJournalError && error.code === "PAYLOAD_TOO_LARGE") {
       persistenceError(
         "PAYLOAD_TOO_LARGE",
-        `${path}이 안전한 저장 용량 한도를 넘었습니다.`,
+        `${path}이 안전한 저장 용량 한도를 넘었어요.`,
         error,
       );
     }
     persistenceError(
       "INVALID_WORKSPACE",
-      `${path}에 JSON으로 안전하게 저장할 수 없는 값이 있습니다.`,
+      `${path}에 JSON으로 안전하게 저장할 수 없는 값이 있어요.`,
       error,
     );
   }
@@ -388,19 +388,19 @@ function decodeUvMap(value: unknown): StudioUvMap | null {
   if (!(["planar-xy", "planar-xz", "planar-yz", "box"] as const).includes(
     record.mode as StudioUvMap["mode"],
   )) {
-    persistenceError("CORRUPT_PAYLOAD", "저장된 UV 투영 방식이 올바르지 않습니다.");
+    persistenceError("CORRUPT_PAYLOAD", "저장된 UV 투영 방식이 올바르지 않아요.");
   }
   if (typeof record.packed !== "boolean") {
-    persistenceError("CORRUPT_PAYLOAD", "저장된 UV packed 값이 올바르지 않습니다.");
+    persistenceError("CORRUPT_PAYLOAD", "저장된 UV packed 값이 올바르지 않아요.");
   }
   const values = assertArray(record.values, "$.payload.aux.lastUvMap.values", 2_000_000);
   if (values.length % 2 !== 0) {
-    persistenceError("CORRUPT_PAYLOAD", "저장된 UV 좌표 수가 짝수가 아닙니다.");
+    persistenceError("CORRUPT_PAYLOAD", "저장된 UV 좌표 수가 짝수가 아니에요.");
   }
   const numeric = values.map((entry, index) => {
     const finite = assertFiniteNumber(entry, `$.payload.aux.lastUvMap.values[${index}]`);
     if (Math.abs(finite) > FLOAT32_MAX) {
-      persistenceError("CORRUPT_PAYLOAD", "저장된 UV 값이 Float32 범위를 벗어났습니다.");
+      persistenceError("CORRUPT_PAYLOAD", "저장된 UV 값이 Float32 범위를 벗어났어요.");
     }
     return finite;
   });
@@ -430,14 +430,14 @@ function decodeOcctResult(value: unknown): StudioOcctSolidResult | null {
   try {
     mesh = deserializeStudioEditableMesh(meshSnapshot);
   } catch (error) {
-    persistenceError("CORRUPT_PAYLOAD", "저장된 OCCT 결과 메시가 손상되었습니다.", error);
+    persistenceError("CORRUPT_PAYLOAD", "저장된 OCCT 결과 메시가 손상됐어요.", error);
   }
   if (
     record.ok !== true
     || (record.bodyKind !== "solid" && record.bodyKind !== "surface")
     || record.backend !== "opencascade-wasm"
   ) {
-    persistenceError("CORRUPT_PAYLOAD", "저장된 OCCT 결과 헤더가 올바르지 않습니다.");
+    persistenceError("CORRUPT_PAYLOAD", "저장된 OCCT 결과 헤더가 올바르지 않아요.");
   }
   for (const key of ["faceCount", "triangleCount", "vertexCount"] as const) {
     assertSafeInteger(record[key], `$.payload.aux.lastOcct.${key}`);
@@ -445,7 +445,7 @@ function decodeOcctResult(value: unknown): StudioOcctSolidResult | null {
   assertFiniteNumber(record.volumeApprox, "$.payload.aux.lastOcct.volumeApprox");
   assertString(record.operation, "$.payload.aux.lastOcct.operation", 512);
   if (record.loadPath !== undefined && record.loadPath !== "browser" && record.loadPath !== "node") {
-    persistenceError("CORRUPT_PAYLOAD", "저장된 OCCT 로드 경로가 올바르지 않습니다.");
+    persistenceError("CORRUPT_PAYLOAD", "저장된 OCCT 로드 경로가 올바르지 않아요.");
   }
   return { ...(record as Omit<StudioOcctSolidResult, "mesh">), mesh };
 }
@@ -468,7 +468,7 @@ function snapshotWorkspace(
   maxBytes: number,
 ): PersistedHybridDccWorkspaceV1 {
   if (workspace.revision !== STUDIO_HYBRID_DCC_WORKSPACE_REVISION) {
-    persistenceError("INVALID_WORKSPACE", "지원하지 않는 Hybrid DCC workspace revision입니다.");
+    persistenceError("INVALID_WORKSPACE", "지원하지 않는 Hybrid DCC workspace revision이에요.");
   }
   const payload: PersistedHybridDccWorkspaceV1 = {
     session: snapshotSession(workspace.session),
@@ -510,10 +510,10 @@ function validateSnapshot(
   try {
     state = restoreStudioHybridDccStateFromSnapshot(snapshot);
   } catch (error) {
-    persistenceError("CORRUPT_PAYLOAD", `${path} 문서 스냅샷을 복구할 수 없습니다.`, error);
+    persistenceError("CORRUPT_PAYLOAD", `${path} 문서 스냅샷을 복구할 수 없어요.`, error);
   }
   if (typeof snapshot.stateHash !== "string" || !SHA256_PATTERN.test(snapshot.stateHash)) {
-    persistenceError("CORRUPT_PAYLOAD", `${path} 문서 stateHash 형식이 올바르지 않습니다.`);
+    persistenceError("CORRUPT_PAYLOAD", `${path} 문서 stateHash 형식이 올바르지 않아요.`);
   }
   const legacyMeshHashByAssetId = new Map<string, string>();
   let migratedPreSliceAuthority = false;
@@ -527,22 +527,22 @@ function validateSnapshot(
       && legacyMeshHashByAssetId.size !== snapshot.assets.length) {
       persistenceError(
         "INTEGRITY_FAILED",
-        `${path} legacy/exact mesh hash의 부분 이관 상태는 허용되지 않습니다.`,
+        `${path} legacy/exact mesh hash의 부분 이관 상태는 허용되지 않아요.`,
       );
     }
     if (legacyMeshHashByAssetId.size > 0) {
-      if (state.materials) persistenceError("INTEGRITY_FAILED", `${path} legacy 문서 해시는 툰 재질 권위를 검증할 수 없습니다.`);
+      if (state.materials) persistenceError("INTEGRITY_FAILED", `${path} legacy 문서 해시는 툰 재질 권위를 검증할 수 없어요.`);
       const preSliceHash = hashPreSliceV3Snapshot(snapshot, state);
       if (preSliceHash !== snapshot.stateHash) {
-        persistenceError("INTEGRITY_FAILED", `${path} legacy v3 문서 stateHash가 일치하지 않습니다.`);
+        persistenceError("INTEGRITY_FAILED", `${path} legacy v3 문서 stateHash가 일치하지 않아요.`);
       }
       migratedPreSliceAuthority = true;
     } else if (state.stateHash !== snapshot.stateHash) {
-      persistenceError("INTEGRITY_FAILED", `${path} 문서 stateHash가 일치하지 않습니다.`);
+      persistenceError("INTEGRITY_FAILED", `${path} 문서 stateHash가 일치하지 않아요.`);
     }
   }
   if (expectedDocumentId !== null && state.documentId !== expectedDocumentId) {
-    persistenceError("CORRUPT_PAYLOAD", `${path} 문서 ID가 현재 작업 문서와 다릅니다.`);
+    persistenceError("CORRUPT_PAYLOAD", `${path} 문서 ID가 현재 작업 문서와 달라요.`);
   }
   // The document restorer rebuilds runtime geometry records. Retain the persisted authority
   // revisions as well; they are not part of the content hash but are meaningful DCC evidence.
@@ -571,7 +571,7 @@ function validateSnapshot(
 function validateGroupId(value: unknown, path: string): string | null {
   if (value === null) return null;
   if (typeof value !== "string" || !SAFE_GROUP_ID.test(value)) {
-    persistenceError("CORRUPT_PAYLOAD", `${path} 명령 그룹 ID가 올바르지 않습니다.`);
+    persistenceError("CORRUPT_PAYLOAD", `${path} 명령 그룹 ID가 올바르지 않아요.`);
   }
   return value;
 }
@@ -632,7 +632,7 @@ function restoreSession(value: unknown): RestoredPersistedSession {
     validateGroupId(id, `$.payload.session.redoGroupStack[${index}]`) as string
   ));
   if (undoStack.length !== undoGroupStack.length || redoStack.length !== redoGroupStack.length) {
-    persistenceError("CORRUPT_PAYLOAD", "undo/redo 스냅샷과 명령 그룹 수가 일치하지 않습니다.");
+    persistenceError("CORRUPT_PAYLOAD", "undo/redo 스냅샷과 명령 그룹 수가 일치하지 않아요.");
   }
   const commandJournal = assertString(
     record.commandJournal,
@@ -643,11 +643,11 @@ function restoreSession(value: unknown): RestoredPersistedSession {
   try {
     journal = restoreStudioCommandJournal(commandJournal);
   } catch (error) {
-    persistenceError("CORRUPT_PAYLOAD", "저장된 3D 명령 저널 검증에 실패했습니다.", error);
+    persistenceError("CORRUPT_PAYLOAD", "저장된 3D 명령 저널 검증에 실패했어요.", error);
   }
   const lamport = assertSafeInteger(record.lamport, "$.payload.session.lamport");
   if (lamport < current.state.commandCount) {
-    persistenceError("CORRUPT_PAYLOAD", "저장된 Lamport 시계가 문서 명령 수보다 작습니다.");
+    persistenceError("CORRUPT_PAYLOAD", "저장된 Lamport 시계가 문서 명령 수보다 작아요.");
   }
   return {
     session: {
@@ -678,7 +678,7 @@ function validateBridgeObject(value: unknown, path: string): StudioSharedSetObje
   const geometryHash = assertString(record.geometryHash, `${path}.geometryHash`, 512);
   const materialId = assertString(record.materialId, `${path}.materialId`, 160);
   if (!id || typeof record.visible !== "boolean") {
-    persistenceError("CORRUPT_PAYLOAD", `${path} 공유 오브젝트가 올바르지 않습니다.`);
+    persistenceError("CORRUPT_PAYLOAD", `${path} 공유 오브젝트가 올바르지 않아요.`);
   }
   return {
     id,
@@ -699,7 +699,7 @@ function restoreBridge(value: unknown): StudioLiveBridgeDocument {
     "$.payload.bridge",
   );
   if (record.revision !== STUDIO_LIVE_2D3D_BRIDGE_REVISION) {
-    persistenceError("UNSUPPORTED_VERSION", "지원하지 않는 2D↔3D bridge revision입니다.");
+    persistenceError("UNSUPPORTED_VERSION", "지원하지 않는 2D↔3D bridge revision이에요.");
   }
   const setRecord = assertRecord(record.set, "$.payload.bridge.set");
   assertExactKeys(setRecord, ["id", "objects", "setHash"], "$.payload.bridge.set");
@@ -713,11 +713,11 @@ function restoreBridge(value: unknown): StudioLiveBridgeDocument {
     validateBridgeObject(object, `$.payload.bridge.set.objects[${index}]`)
   ));
   if (new Set(objects.map((object) => object.id)).size !== objects.length) {
-    persistenceError("CORRUPT_PAYLOAD", "2D↔3D bridge에 중복 오브젝트 ID가 있습니다.");
+    persistenceError("CORRUPT_PAYLOAD", "2D↔3D bridge에 중복 오브젝트 ID가 있어요.");
   }
   const set = createStudioSharedSet(setId, objects);
   if (set.setHash !== setRecord.setHash) {
-    persistenceError("INTEGRITY_FAILED", "2D↔3D bridge setHash가 일치하지 않습니다.");
+    persistenceError("INTEGRITY_FAILED", "2D↔3D bridge setHash가 일치하지 않아요.");
   }
   const shots = assertArray(record.shots, "$.payload.bridge.shots", MAX_BRIDGE_SHOTS);
   const shotIds = new Set<string>();
@@ -732,14 +732,14 @@ function restoreBridge(value: unknown): StudioLiveBridgeDocument {
     const id = assertString(shot.id, `$.payload.bridge.shots[${index}].id`, 160);
     assertString(shot.name, `$.payload.bridge.shots[${index}].name`, 512);
     if (shotIds.has(id)) {
-      persistenceError("CORRUPT_PAYLOAD", "2D↔3D bridge에 중복 shot ID가 있습니다.");
+      persistenceError("CORRUPT_PAYLOAD", "2D↔3D bridge에 중복 shot ID가 있어요.");
     }
     shotIds.add(id);
     assertRecord(shot.overrides, `$.payload.bridge.shots[${index}].overrides`);
     const hashes = assertRecord(shot.passHashes, `$.payload.bridge.shots[${index}].passHashes`);
     for (const [kind, hash] of Object.entries(hashes)) {
       if (!passKinds.has(kind) || typeof hash !== "string") {
-        persistenceError("CORRUPT_PAYLOAD", "저장된 toon pass hash가 올바르지 않습니다.");
+        persistenceError("CORRUPT_PAYLOAD", "저장된 toon pass hash가 올바르지 않아요.");
       }
     }
     const dirty = assertArray(
@@ -751,13 +751,13 @@ function restoreBridge(value: unknown): StudioLiveBridgeDocument {
       new Set(dirty).size !== dirty.length
       || dirty.some((kind) => typeof kind !== "string" || !passKinds.has(kind))
     ) {
-      persistenceError("CORRUPT_PAYLOAD", "저장된 dirty toon pass 목록이 올바르지 않습니다.");
+      persistenceError("CORRUPT_PAYLOAD", "저장된 dirty toon pass 목록이 올바르지 않아요.");
     }
   }
   const corrections = assertRecord(record.artistCorrections, "$.payload.bridge.artistCorrections");
   assertExactKeys(corrections, ["revision", "deltas"], "$.payload.bridge.artistCorrections");
   if (corrections.revision !== 1) {
-    persistenceError("UNSUPPORTED_VERSION", "지원하지 않는 artist correction revision입니다.");
+    persistenceError("UNSUPPORTED_VERSION", "지원하지 않는 artist correction revision이에요.");
   }
   assertArray(corrections.deltas, "$.payload.bridge.artistCorrections.deltas", MAX_ARTIST_DELTAS);
   const commandSequence = assertSafeInteger(
@@ -823,7 +823,7 @@ function migratePreSliceBridgeAuthority(
       if (isVerifiedPreSliceRoomBridgeObject(object)) return object;
       persistenceError(
         "INTEGRITY_FAILED",
-        `legacy bridge object ${object.id}가 문서 geometry authority와 연결되지 않습니다.`,
+        `legacy bridge object ${object.id}가 문서 geometry authority와 연결되지 않아요.`,
       );
     }
     if (object.geometryHash !== legacyHash) {
@@ -837,7 +837,7 @@ function migratePreSliceBridgeAuthority(
       if (!isDisposableModifierPreview) {
         persistenceError(
           "INTEGRITY_FAILED",
-          `legacy bridge object ${object.id}의 geometryHash가 검증된 mesh hash와 다릅니다.`,
+          `legacy bridge object ${object.id}의 geometryHash가 검증된 mesh hash와 달라요.`,
         );
       }
     }
@@ -890,16 +890,16 @@ function restoreWorkspace(value: unknown): RestoredPersistedWorkspace {
     ? null
     : assertString(aux.activeAssetId, "$.payload.aux.activeAssetId", 160);
   if (activeAssetId !== null && !Object.hasOwn(session.state.geometry.records, activeAssetId)) {
-    persistenceError("CORRUPT_PAYLOAD", "활성 3D 오브젝트가 문서 geometry authority에 없습니다.");
+    persistenceError("CORRUPT_PAYLOAD", "활성 3D 오브젝트가 문서 geometry authority에 없어요.");
   }
   const clothStep = assertSafeInteger(aux.clothStep, "$.payload.aux.clothStep");
   const animSampleTime = assertFiniteNumber(aux.animSampleTime, "$.payload.aux.animSampleTime");
   if (animSampleTime < 0) {
-    persistenceError("CORRUPT_PAYLOAD", "저장된 애니메이션 샘플 시간이 음수입니다.");
+    persistenceError("CORRUPT_PAYLOAD", "저장된 애니메이션 샘플 시간이 음수예요.");
   }
   const bom = assertRecord(aux.bom, "$.payload.aux.bom") as unknown as StudioManufacturingBom;
   if (bom.revision !== 1 || bom.documentId !== session.state.documentId) {
-    persistenceError("CORRUPT_PAYLOAD", "저장된 BOM이 현재 3D 문서와 일치하지 않습니다.");
+    persistenceError("CORRUPT_PAYLOAD", "저장된 BOM이 현재 3D 문서와 일치하지 않아요.");
   }
   assertArray(bom.materials, "$.payload.aux.bom.materials", 100_000);
   assertArray(bom.lines, "$.payload.aux.bom.lines", 250_000);
@@ -908,7 +908,7 @@ function restoreWorkspace(value: unknown): RestoredPersistedWorkspace {
     "$.payload.aux.collab",
   ) as unknown as StudioDccCollabRoom;
   if (collab.revision !== 4 || !Array.isArray(collab.peers) || !Array.isArray(collab.ops)) {
-    persistenceError("UNSUPPORTED_VERSION", "지원하지 않는 3D 협업 room revision입니다.");
+    persistenceError("UNSUPPORTED_VERSION", "지원하지 않는 3D 협업 room revision이에요.");
   }
   assertSafeInteger(collab.epoch, "$.payload.aux.collab.epoch");
   assertRecord(collab.locks, "$.payload.aux.collab.locks");
@@ -964,7 +964,7 @@ function maxPayloadBytes(value: number | undefined): number {
   ) {
     persistenceError(
       "INVALID_WORKSPACE",
-      `3D 작업 공간 저장 한도는 4KB~${STUDIO_HYBRID_DCC_WORKSPACE_PERSISTENCE_MAX_BYTES}바이트여야 합니다.`,
+      `3D 작업 공간 저장 한도는 4KB~${STUDIO_HYBRID_DCC_WORKSPACE_PERSISTENCE_MAX_BYTES}바이트여야 해요.`,
     );
   }
   return resolved;
@@ -979,13 +979,13 @@ function createEnvelope(input: {
   readonly maxBytes: number;
 }): { readonly envelope: StudioHybridDccWorkspacePersistenceEnvelopeV1; readonly bytes: Uint8Array } {
   if (!Number.isSafeInteger(input.savedAt) || input.savedAt < 0) {
-    persistenceError("INVALID_WORKSPACE", "저장 시각은 0 이상의 안전한 정수여야 합니다.");
+    persistenceError("INVALID_WORKSPACE", "저장 시각은 0 이상의 안전한 정수여야 해요.");
   }
   let payloadJson: string;
   try {
     payloadJson = canonicalStudioCommandJson(input.payload, input.maxBytes);
   } catch (error) {
-    persistenceError("PAYLOAD_TOO_LARGE", "3D 작업 공간이 안전한 저장 용량 한도를 넘었습니다.", error);
+    persistenceError("PAYLOAD_TOO_LARGE", "3D 작업 공간이 안전한 저장 용량 한도를 넘었어요.", error);
   }
   const payloadBytes = TEXT_ENCODER.encode(payloadJson);
   const sourceHash = `sha256:${sha256HexPortable(payloadBytes)}` as const;
@@ -1008,11 +1008,11 @@ function createEnvelope(input: {
   try {
     envelopeJson = canonicalStudioCommandJson(envelope, input.maxBytes);
   } catch (error) {
-    persistenceError("PAYLOAD_TOO_LARGE", "3D 작업 공간 envelope가 저장 한도를 넘었습니다.", error);
+    persistenceError("PAYLOAD_TOO_LARGE", "3D 작업 공간 envelope가 저장 한도를 넘었어요.", error);
   }
   const bytes = TEXT_ENCODER.encode(envelopeJson);
   if (bytes.byteLength > input.maxBytes) {
-    persistenceError("PAYLOAD_TOO_LARGE", "3D 작업 공간 envelope가 저장 한도를 넘었습니다.");
+    persistenceError("PAYLOAD_TOO_LARGE", "3D 작업 공간 envelope가 저장 한도를 넘었어요.");
   }
   return { envelope, bytes };
 }
@@ -1046,7 +1046,7 @@ function decodeEnvelope(input: {
   readonly workspace: StudioHybridDccWorkspace | null;
 } {
   if (input.bytes.byteLength === 0 || input.bytes.byteLength > input.maxBytes) {
-    persistenceError("PAYLOAD_TOO_LARGE", "저장된 3D 작업 공간 byte 길이가 허용 범위를 벗어났습니다.");
+    persistenceError("PAYLOAD_TOO_LARGE", "저장된 3D 작업 공간 byte 길이가 허용 범위를 벗어났어요.");
   }
   let text: string;
   let parsed: unknown;
@@ -1054,16 +1054,16 @@ function decodeEnvelope(input: {
     text = TEXT_DECODER.decode(input.bytes);
     parsed = JSON.parse(text) as unknown;
   } catch (error) {
-    persistenceError("CORRUPT_PAYLOAD", "저장된 3D 작업 공간 JSON을 읽을 수 없습니다.", error);
+    persistenceError("CORRUPT_PAYLOAD", "저장된 3D 작업 공간 JSON을 읽을 수 없어요.", error);
   }
   let canonical: string;
   try {
     canonical = canonicalStudioCommandJson(parsed, input.maxBytes);
   } catch (error) {
-    persistenceError("CORRUPT_PAYLOAD", "저장된 3D 작업 공간이 JSON-safe 계약을 위반했습니다.", error);
+    persistenceError("CORRUPT_PAYLOAD", "저장된 3D 작업 공간이 JSON-safe 계약을 위반했어요.", error);
   }
   if (canonical !== text) {
-    persistenceError("CORRUPT_PAYLOAD", "저장된 3D 작업 공간이 canonical JSON이 아닙니다.");
+    persistenceError("CORRUPT_PAYLOAD", "저장된 3D 작업 공간이 canonical JSON이 아니에요.");
   }
   const record = assertRecord(parsed, "$");
   assertExactKeys(record, [
@@ -1082,40 +1082,40 @@ function decodeEnvelope(input: {
     "payload",
   ], "$");
   if (record.format !== STUDIO_HYBRID_DCC_WORKSPACE_PERSISTENCE_FORMAT) {
-    persistenceError("CORRUPT_PAYLOAD", "3D 작업 공간 저장 포맷이 올바르지 않습니다.");
+    persistenceError("CORRUPT_PAYLOAD", "3D 작업 공간 저장 포맷이 올바르지 않아요.");
   }
   if (record.version !== STUDIO_HYBRID_DCC_WORKSPACE_PERSISTENCE_VERSION) {
-    persistenceError("UNSUPPORTED_VERSION", "지원하지 않는 3D 작업 공간 저장 버전입니다.");
+    persistenceError("UNSUPPORTED_VERSION", "지원하지 않는 3D 작업 공간 저장 버전이에요.");
   }
   if (record.scopeKey !== input.scopeKey) {
-    persistenceError("SCOPE_MISMATCH", "다른 사용자 또는 작품의 3D 작업 공간은 열 수 없습니다.");
+    persistenceError("SCOPE_MISMATCH", "다른 사용자 또는 작품의 3D 작업 공간은 열 수 없어요.");
   }
   if (
     record.workspaceRevision !== STUDIO_HYBRID_DCC_WORKSPACE_REVISION
     || record.bridgeRevision !== STUDIO_LIVE_2D3D_BRIDGE_REVISION
   ) {
-    persistenceError("UNSUPPORTED_VERSION", "3D 엔진 구성 버전이 현재 앱과 호환되지 않습니다.");
+    persistenceError("UNSUPPORTED_VERSION", "3D 엔진 구성 버전이 현재 앱과 호환되지 않아요.");
   }
   const documentVersion = assertSafeInteger(record.documentVersion, "$.documentVersion");
   if (documentVersion !== STUDIO_HYBRID_DCC_DOCUMENT_VERSION
     && documentVersion !== STUDIO_HYBRID_DCC_PREVIOUS_DOCUMENT_VERSION
     && documentVersion !== STUDIO_HYBRID_DCC_LEGACY_DOCUMENT_VERSION) {
-    persistenceError("UNSUPPORTED_VERSION", "지원하지 않는 Hybrid DCC 문서 버전입니다.");
+    persistenceError("UNSUPPORTED_VERSION", "지원하지 않는 Hybrid DCC 문서 버전이에요.");
   }
   const savedAt = assertSafeInteger(record.savedAt, "$.savedAt");
   const payloadByteLength = assertSafeInteger(record.payloadByteLength, "$.payloadByteLength");
   const payloadCrc32 = assertSafeInteger(record.payloadCrc32, "$.payloadCrc32");
   if (payloadCrc32 > 0xffff_ffff) {
-    persistenceError("CORRUPT_PAYLOAD", "3D 작업 공간 CRC32 범위가 올바르지 않습니다.");
+    persistenceError("CORRUPT_PAYLOAD", "3D 작업 공간 CRC32 범위가 올바르지 않아요.");
   }
   if (typeof record.sourceHash !== "string" || !SHA256_PATTERN.test(record.sourceHash)) {
-    persistenceError("CORRUPT_PAYLOAD", "3D 작업 공간 sourceHash 형식이 올바르지 않습니다.");
+    persistenceError("CORRUPT_PAYLOAD", "3D 작업 공간 sourceHash 형식이 올바르지 않아요.");
   }
   let payloadJson: string;
   try {
     payloadJson = canonicalStudioCommandJson(record.payload, input.maxBytes);
   } catch (error) {
-    persistenceError("CORRUPT_PAYLOAD", "3D 작업 공간 payload가 JSON-safe 계약을 위반했습니다.", error);
+    persistenceError("CORRUPT_PAYLOAD", "3D 작업 공간 payload가 JSON-safe 계약을 위반했어요.", error);
   }
   const payloadBytes = TEXT_ENCODER.encode(payloadJson);
   if (
@@ -1123,16 +1123,16 @@ function decodeEnvelope(input: {
     || calculateStudioCrc32(payloadBytes) !== payloadCrc32
     || `sha256:${sha256HexPortable(payloadBytes)}` !== record.sourceHash
   ) {
-    persistenceError("INTEGRITY_FAILED", "3D 작업 공간 payload checksum/sourceHash가 일치하지 않습니다.");
+    persistenceError("INTEGRITY_FAILED", "3D 작업 공간 payload checksum/sourceHash가 일치하지 않아요.");
   }
   if (record.kind !== "workspace" && record.kind !== "tombstone") {
-    persistenceError("CORRUPT_PAYLOAD", "3D 작업 공간 envelope 종류가 올바르지 않습니다.");
+    persistenceError("CORRUPT_PAYLOAD", "3D 작업 공간 envelope 종류가 올바르지 않아요.");
   }
   if (record.kind === "tombstone") {
     const tombstone = assertRecord(record.payload, "$.payload");
     assertExactKeys(tombstone, ["cleared"], "$.payload");
     if (tombstone.cleared !== true || record.documentStateHash !== null) {
-      persistenceError("CORRUPT_PAYLOAD", "3D 작업 공간 삭제 표식이 손상되었습니다.");
+      persistenceError("CORRUPT_PAYLOAD", "3D 작업 공간 삭제 표식이 손상됐어요.");
     }
     return {
       envelope: record as unknown as StudioHybridDccWorkspacePersistenceEnvelopeV1,
@@ -1140,7 +1140,7 @@ function decodeEnvelope(input: {
     };
   }
   if (typeof record.documentStateHash !== "string" || !SHA256_PATTERN.test(record.documentStateHash)) {
-    persistenceError("CORRUPT_PAYLOAD", "3D 문서 stateHash 형식이 올바르지 않습니다.");
+    persistenceError("CORRUPT_PAYLOAD", "3D 문서 stateHash 형식이 올바르지 않아요.");
   }
   const restored = restoreWorkspace(record.payload);
   const workspace = restored.workspace;
@@ -1148,7 +1148,7 @@ function decodeEnvelope(input: {
   const sessionRecord = assertRecord(payloadRecord.session, "$.payload.session");
   const stateRecord = assertRecord(sessionRecord.state, "$.payload.session.state");
   if (stateRecord.version !== documentVersion) {
-    persistenceError("CORRUPT_PAYLOAD", "envelope와 문서 스냅샷 버전이 일치하지 않습니다.");
+    persistenceError("CORRUPT_PAYLOAD", "envelope와 문서 스냅샷 버전이 일치하지 않아요.");
   }
   const persistedStateHash = assertString(
     stateRecord.stateHash,
@@ -1156,10 +1156,10 @@ function decodeEnvelope(input: {
     256,
   );
   if (persistedStateHash !== restored.persistedStateHash) {
-    persistenceError("INTEGRITY_FAILED", "복구 전 3D 문서 stateHash 권위가 일치하지 않습니다.");
+    persistenceError("INTEGRITY_FAILED", "복구 전 3D 문서 stateHash 권위가 일치하지 않아요.");
   }
   if (persistedStateHash !== record.documentStateHash) {
-    persistenceError("INTEGRITY_FAILED", "복구한 3D 문서 stateHash가 envelope와 일치하지 않습니다.");
+    persistenceError("INTEGRITY_FAILED", "복구한 3D 문서 stateHash가 envelope와 일치하지 않아요.");
   }
   const migratedEnvelope = restored.migratedPreSliceAuthority
     && documentVersion === STUDIO_HYBRID_DCC_DOCUMENT_VERSION
@@ -1220,7 +1220,7 @@ async function collectPayload(
   for await (const chunk of journal.readPayload(entry)) {
     byteLength += chunk.byteLength;
     if (byteLength > maximum) {
-      persistenceError("PAYLOAD_TOO_LARGE", "저장된 3D 작업 공간이 현재 byte 한도를 넘었습니다.");
+      persistenceError("PAYLOAD_TOO_LARGE", "저장된 3D 작업 공간이 현재 byte 한도를 넘었어요.");
     }
     chunks.push(chunk);
   }
@@ -1246,14 +1246,14 @@ export class StudioHybridDccWorkspacePersistence {
     if (!options.adapter) {
       persistenceError(
         "OPFS_UNAVAILABLE",
-        "이 브라우저에는 안전한 OPFS 저장소가 없어 3D 작업 공간 영속화를 시작하지 않았습니다.",
+        "이 브라우저에는 안전한 OPFS 저장소가 없어 3D 작업 공간 영속화를 시작하지 않았어요.",
       );
     }
     this.#identity = resolveStudioHybridDccWorkspacePersistenceScope(options.scope);
     this.#scope = Object.freeze({ ...options.scope });
     this.#ownerId = options.ownerId ?? "hybrid-dcc-workspace-writer";
     if (!SAFE_GROUP_ID.test(this.#ownerId)) {
-      persistenceError("INVALID_SCOPE", "3D 작업 공간 writer ID가 올바르지 않습니다.");
+      persistenceError("INVALID_SCOPE", "3D 작업 공간 writer ID가 올바르지 않아요.");
     }
     this.#maxPayloadBytes = maxPayloadBytes(options.maxPayloadBytes);
     this.#now = options.now ?? (() => Date.now());
@@ -1314,7 +1314,7 @@ export class StudioHybridDccWorkspacePersistence {
         if (operationError === undefined) mapPersistenceError(releaseError);
       }
     }
-    persistenceError("STORAGE_FAILED", "3D 작업 공간 writer가 결과 없이 종료되었습니다.");
+    persistenceError("STORAGE_FAILED", "3D 작업 공간 writer가 결과 없이 종료됐어요.");
   }
 
   #withWriter<T>(
@@ -1398,7 +1398,7 @@ export class StudioHybridDccWorkspacePersistence {
         });
       }
       if (!decoded.workspace || decoded.envelope.documentStateHash === null) {
-        persistenceError("CORRUPT_PAYLOAD", "3D 작업 공간 envelope에 복구 문서가 없습니다.");
+        persistenceError("CORRUPT_PAYLOAD", "3D 작업 공간 envelope에 복구 문서가 없어요.");
       }
       return Object.freeze({
         status: "restored",

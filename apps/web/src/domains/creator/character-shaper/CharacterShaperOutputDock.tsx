@@ -51,7 +51,8 @@ const DRAWER_BUTTONS: readonly { readonly id: DrawerMode; readonly label: string
 
 const NOTICE_MS = 9000;
 const PSD_PROGRESS_LABELS: Readonly<Record<string, string>> = {
-  beauty: "미리보기", flat: "밑색", shading: "음영·하이라이트", line: "주선",
+  beauty: "미리보기", flat: "밑색", shading: "음영·하이라이트",
+  "line-outer": "외곽선", "line-inner": "내부선", "line-ink": "3D 펜선", "line-hair": "머리 선",
   shadow: "음영", highlight: "하이라이트", "surface-paint": "표면 드로잉",
   "mask-face": "얼굴 마스크", "mask-eyes": "눈 마스크", "mask-hair": "머리카락 마스크",
   "mask-skin": "피부 마스크", "mask-top": "상의 마스크", "mask-bottom": "하의 마스크",
@@ -127,7 +128,7 @@ export function CharacterShaperOutputDock({
   const exportRef = useRef<CharacterExportSession | null>(null);
   const helperLeaseRef = useRef<(() => void) | null>(null);
   const { psdOptions, setPsdOptions, exportEdge, setExportEdge } = useCharacterShaperOutputSettings();
-  const { createHairLayer: psdHairLayerSplit, extractLuminanceOutline: psdLuminanceOutline } = psdOptions;
+  const { createHairLayer: psdHairLayerSplit } = psdOptions;
   const sheetRef = useRef<HTMLDivElement>(null);
   const sheetTriggerRef = useRef<HTMLButtonElement>(null);
   const [running, setRunning] = useState<ExportKind | null>(null);
@@ -212,29 +213,30 @@ export function CharacterShaperOutputDock({
   const runExport = (kind: ExportKind) => {
     if (exportBlocked || exportRef.current !== null) return;
     const capture = readCapture();
-    if (!capture) { fail(t("studio.r3c04Status.shaper.outputDock.captureNotReady", "캡처할 3D 장면이 아직 준비되지 않았습니다.")); return; }
-    if (!h.vrm) { fail(t("studio.r3c04Status.shaper.outputDock.noCharacter", "내보낼 캐릭터가 없습니다.")); return; }
+    if (!capture) { fail(t("studio.r3c04Status.shaper.outputDock.captureNotReady", "캡처할 3D 장면이 아직 준비되지 않았어요.")); return; }
+    if (!h.vrm) { fail(t("studio.r3c04Status.shaper.outputDock.noCharacter", "내보낼 캐릭터가 없어요.")); return; }
     let session: CharacterExportSession;
     try {
       session = acquireCharacterExportSession(h, () => hostRef.current);
     } catch (error) {
-      fail(error instanceof Error ? error.message : t("studio.r3c04Status.shaper.outputDock.captureStartFailed", "캡처를 시작하지 못했습니다."));
+      fail(error instanceof Error ? error.message : t("studio.r3c04Status.shaper.outputDock.captureStartFailed", "캡처를 시작하지 못했어요."));
       return;
     }
     exportRef.current = session;
     setRunning(kind);
     setNotice(null);
-    setProgress(kind === "png" ? t("studio.r3c04Status.shaper.outputDock.progressPng", "PNG로 굽는 중") : kind === "psd" ? t("studio.r3c04Status.shaper.outputDock.progressPsd", "레이어를 나누는 중 · 밑색 · 음영 · 하이라이트 · 주선") : t("studio.r3c04Status.shaper.outputDock.progressSheet", "다각도 설정화 준비 중"));
+    setProgress(kind === "png" ? t("studio.r3c04Status.shaper.outputDock.progressPng", "PNG로 굽는 중") : kind === "psd" ? t("studio.r3c04Status.shaper.outputDock.progressPsd", "레이어를 나누는 중 · 밑색 · 음영 · 하이라이트 · 선화") : t("studio.r3c04Status.shaper.outputDock.progressSheet", "다각도 설정화 준비 중"));
     void (async () => {
       let releaseHelpers: (() => void) | undefined;
       try {
-        // Let the host commit the capture lock so camera, animation and paint are frozen.
+        await session.freezeSettledPose();
+        // 정지 상태를 화면에 반영한 뒤 카메라·포즈와 의상의 표면을 읽는다.
         await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
         session.assertCurrent();
         // Finish the frozen raw-bone pose and cloth solve before taking the first layer.
         h.vrm.update?.(0);
         for (const sync of h.wardrobeXpbdCaptureSyncRef?.current?.values() ?? []) {
-          if (!sync().ok) throw new Error(t("studio.r3c04Status.shaper.outputDock.clothSyncFailed", "의상 천 물리를 현재 포즈에 맞추지 못했습니다. 다시 시도해 주세요."));
+          if (!sync().ok) throw new Error(t("studio.r3c04Status.shaper.outputDock.clothSyncFailed", "의상 천 물리를 현재 포즈에 맞추지 못했어요. 다시 시도해 주세요."));
         }
         const sourceCamera = capture.camera as ThreeCamera;
         const gl = capture.gl as { domElement: HTMLCanvasElement };
@@ -288,7 +290,7 @@ export function CharacterShaperOutputDock({
           helperLeaseRef.current = null;
           if (aliveRef.current) setProgress("PNG 파일 압축 중");
           blob = await encodeStudioVrmCapturePngBlob(rgba, size, { signal: session.signal, session: h.pngSessionRef?.current ?? undefined });
-          receipt = { tone: "good", text: `PNG를 저장했습니다 · ${size.width}×${size.height}${transparent ? " · 투명 배경" : ""}` };
+          receipt = { tone: "good", text: `PNG를 저장했어요 · ${size.width}×${size.height}${transparent ? " · 투명 배경" : ""}` };
         } else {
           const sceneInputs = resolveCharacterSemanticSceneInputs(h, capture.scene as never);
           let result;
@@ -297,7 +299,6 @@ export function CharacterShaperOutputDock({
               capture: { gl: capture.gl as never, scene: capture.scene as never, camera: exportCamera },
               vrm: h.vrm, width: size.width, height: size.height, title: modelName,
               createHairLayer: psdHairLayerSplit,
-              extractLuminanceOutline: psdLuminanceOutline,
               screenOutlineScale: framed.screenOutlineScale,
               garmentRoots: sceneInputs.garmentRoots,
               propRoots: sceneInputs.propRoots,
@@ -321,10 +322,7 @@ export function CharacterShaperOutputDock({
           }
           blob = result.blob;
           const skipped = result.receipt.skipped;
-          const shaperPsdFlags = [
-            psdHairLayerSplit ? "헤어 3분할" : null,
-            psdLuminanceOutline ? "휘도 선화(a=1-r)" : null,
-          ].filter(Boolean).join(" · ");
+          const shaperPsdFlags = psdHairLayerSplit ? "머리카락 그룹" : "";
           receipt = {
             tone: skipped.length > 0 ? "info" : "good",
             text: `PSD 레이어 ${result.receipt.layerNames.length}개 저장 · ${size.width}×${size.height}${shaperPsdFlags ? ` · ${shaperPsdFlags}` : ""}${skipped.length > 0 ? ` · 건너뛴 패스 ${skipped.length}개` : ""}`,
@@ -334,15 +332,15 @@ export function CharacterShaperOutputDock({
         session.assertCurrent();
         if (!aliveRef.current) return;
         if (!downloadBlob(blob, `${safeFileStem(modelName)}-${timestamp()}${kind.startsWith("sheet") ? `-${kind}` : ""}.${kind === "psd" ? "psd" : "png"}`)) {
-          fail(t("studio.r3c04Status.shaper.outputDock.downloadUnavailable", "이 브라우저에서는 파일을 내려받을 수 없습니다."));
+          fail(t("studio.r3c04Status.shaper.outputDock.downloadUnavailable", "이 브라우저에서는 파일을 내려받을 수 없어요."));
           return;
         }
         setNotice(receipt);
       } catch (error) {
         if (session.signal.aborted) {
-          if (aliveRef.current) setNotice({ tone: "info", text: "내보내기를 취소했습니다." });
+          if (aliveRef.current) setNotice({ tone: "info", text: "내보내기를 취소했어요." });
         } else {
-          fail(kind === "png" ? t("studio.r3c04Status.shaper.outputDock.pngSaveFailed", "PNG를 저장하지 못했습니다.") : kind === "psd" ? t("studio.r3c04Status.shaper.outputDock.psdExportFailed", "PSD를 내보내지 못했습니다.") : t("studio.r3c04Status.shaper.outputDock.sheetExportFailed", "설정화를 내보내지 못했습니다."),
+          fail(kind === "png" ? t("studio.r3c04Status.shaper.outputDock.pngSaveFailed", "PNG를 저장하지 못했어요.") : kind === "psd" ? t("studio.r3c04Status.shaper.outputDock.psdExportFailed", "PSD를 내보내지 못했어요.") : t("studio.r3c04Status.shaper.outputDock.sheetExportFailed", "설정화를 내보내지 못했어요."),
             error instanceof Error ? error.message : undefined);
         }
       } finally {
@@ -373,8 +371,8 @@ export function CharacterShaperOutputDock({
       disabled={capturing || exportBusy || auditionActive}
       title={
         transparent
-          ? "투명 배경 · 캔버스와 PNG에 캐릭터만 남습니다"
-          : `배경색 ${insertBackgroundColor.toUpperCase()}로 채웁니다`
+          ? "투명 배경 · 캔버스와 PNG에 캐릭터만 남아요"
+          : `배경색 ${insertBackgroundColor.toUpperCase()}로 채워요`
       }
       onClick={() => h.setTransparentBackground(!transparent)}
       className={cn(BUTTON, transparent && ACTIVE_BUTTON)}
@@ -428,7 +426,7 @@ export function CharacterShaperOutputDock({
       type="button"
       disabled={exportBlocked}
       aria-label="PSD 내보내기"
-      title="밑색 · 음영 · 하이라이트 · 주선을 레이어로 나눠 저장합니다"
+      title="밑색, 음영, 하이라이트, 선화를 레이어로 나눠 저장해요. 선화는 외곽선, 내부선, 3D 펜선으로 다시 나눠요"
       onClick={exportPsd}
       className={icon ? ICON_BUTTON : BUTTON}
     >
@@ -453,36 +451,24 @@ export function CharacterShaperOutputDock({
       <label className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-card px-2.5 text-[0.7rem] font-semibold text-fg-2">
         <input
           type="checkbox"
-          aria-label="헤어 분리 (Base · Shadow · Line)"
+          aria-label="머리카락 그룹 분리 (선 · 음영 · 밑색)"
           data-testid="shaper-dock-psd-hair-split"
           checked={psdHairLayerSplit}
           disabled={exportBlocked}
           onChange={(event) => setPsdOptions({ ...psdOptions, createHairLayer: event.currentTarget.checked })}
           className={cn("size-4 accent-accent", STUDIO_FOCUS_RING)}
         />
-        헤어 분리 (Base · Shadow · Line)
-      </label>
-      <label className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-card px-2.5 text-[0.7rem] font-semibold text-fg-2">
-        <input
-          type="checkbox"
-          aria-label="선화 휘도 알파 추출 (a=1-r)"
-          data-testid="shaper-dock-psd-outline-alpha"
-          checked={psdLuminanceOutline}
-          disabled={exportBlocked}
-          onChange={(event) => setPsdOptions({ ...psdOptions, extractLuminanceOutline: event.currentTarget.checked })}
-          className={cn("size-4 accent-accent", STUDIO_FOCUS_RING)}
-        />
-        선화 휘도 알파 추출 (a=1-r)
+        머리카락 그룹 분리 (선 · 음영 · 밑색)
       </label>
     </div>
     {framing.aspect !== "viewport" ? <p className="text-[0.65rem] text-fg-3">{fileTarget
-      ? "가이드는 파일에 포함되지 않습니다."
-      : "가이드는 파일에 포함되지 않습니다. 캔버스에 추가는 현재 화면 전체를 사용합니다."}</p> : null}
+      ? "가이드는 파일에 포함되지 않아요."
+      : "가이드는 파일에 포함되지 않아요. 캔버스에 추가는 현재 화면 전체를 사용해요."}</p> : null}
     </div>
   );
 
   const statusLine = progress ?? notice?.text ?? (auditionActive
-    ? `후보 미리보기 중 · 클릭해 확정하거나 Esc로 취소한 뒤 ${fileTarget ? "저장할" : "원고에 적용할"} 수 있습니다.`
+    ? `후보 미리보기 중 · 클릭해 확정하거나 Esc로 취소한 뒤 ${fileTarget ? "저장할" : "원고에 적용할"} 수 있어요.`
     : null);
 
   return (
@@ -532,7 +518,7 @@ export function CharacterShaperOutputDock({
         data-character-dock-action="paint"
         aria-label="표면 드로잉"
         disabled={capturing || exportBusy || paintBlocked || (!paintActive && !modelReady)}
-        title={paintBlocked ? paintDisabledReason : "모델 표면에 직접 그립니다 (B)"}
+        title={paintBlocked ? paintDisabledReason : "모델 표면에 직접 그려요 (B)"}
         onClick={onTogglePaint}
         className={cn(compact ? ICON_BUTTON : BUTTON, paintActive && ACTIVE_BUTTON)}
       >
@@ -553,7 +539,7 @@ export function CharacterShaperOutputDock({
             disabled={exportBlocked}
             data-character-dock-action="insert"
             aria-label="캔버스에 추가"
-            title={auditionActive ? "후보를 확정하거나 취소한 뒤 캔버스에 넣을 수 있습니다" : "지금 화면 그대로 현재 페이지에 넣습니다"}
+            title={auditionActive ? "후보를 확정하거나 취소한 뒤 캔버스에 넣을 수 있어요" : "지금 화면 그대로 현재 페이지에 넣어요"}
             onClick={insert}
             className={compact ? cn(ICON_BUTTON, "border-accent/60 bg-accent text-on-accent hover:bg-accent-2") : PRIMARY_BUTTON}
           >

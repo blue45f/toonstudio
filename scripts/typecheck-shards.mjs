@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir, totalmem } from "node:os";
 import { dirname, relative, resolve } from "node:path";
@@ -125,6 +126,7 @@ export function parseArguments(args, runtimeOrEnv) {
     heapMb: DEFAULT_HEAP_MB,
     maxBytes: DEFAULT_MAX_SOURCE_BYTES,
     list: false,
+    printCacheKey: false,
     autoTune: env.TOONSTUDIO_TYPECHECK_AUTO_TUNE === "1",
     noCache: env.TOONSTUDIO_TYPECHECK_NO_CACHE === "1",
     tuningTier: "explicit",
@@ -132,6 +134,7 @@ export function parseArguments(args, runtimeOrEnv) {
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index];
     if (arg === "--list" || arg === "--dry-run") options.list = true;
+    else if (arg === "--print-cache-key") options.printCacheKey = true;
     else if (arg === "--auto-tune") options.autoTune = true;
     else if (arg === "--no-cache" || arg === "--fresh") options.noCache = true;
     else if (["--project", "--report", "--heap-mb", "--max-source-bytes"].includes(arg)) {
@@ -170,9 +173,58 @@ export function parseArguments(args, runtimeOrEnv) {
   return options;
 }
 
+const CACHE_KEY_ROOT_FILES = new Set([
+  "pnpm-lock.yaml",
+  "tsconfig.json",
+  "package.json",
+  "eslint.config.mjs",
+  "postcss.config.mjs",
+]);
+const CACHE_KEY_EXCLUDED_TREES = /^(?:\.github|apps\/api|artifacts|dist|worktrees|\.worktrees|\.claude\/worktrees)\//u;
+const CACHE_KEY_NON_WEB_TREES = /^(?:docs|apps\/admin-web|apps\/mobile|apps\/desktop-sync|apps\/brush-lab)\//u;
+const CACHE_KEY_SOURCE_EXTENSION = /\.(?:[cm]?[jt]sx?|jsonc?)$/u;
+
+/** 루트 tsconfig.json 프로그램 입력에 영향을 줄 수 있는 Git 추적 경로를 판별한다. */
+export function isTypecheckShardsCacheInputPath(relativePath) {
+  if (typeof relativePath !== "string" || relativePath.length === 0) return false;
+  if (CACHE_KEY_ROOT_FILES.has(relativePath)) return true;
+  if (CACHE_KEY_EXCLUDED_TREES.test(relativePath)) return false;
+  if (relativePath.endsWith(".mts")) return true;
+  if (CACHE_KEY_NON_WEB_TREES.test(relativePath)) return false;
+  return CACHE_KEY_SOURCE_EXTENSION.test(relativePath);
+}
+
+/**
+ * Git 트리 객체만으로 typecheck-shards 캐시 키 다이제스트를 계산한다(lazy fetch·작업 트리 스캔 없음).
+ * 실제 재사용 가능 여부는 실행 시 extractReusableCheckpoint의 전체 TS fingerprint 대조로 fail-closed 검증한다.
+ */
+export function computeTypecheckShardsCacheKey({
+  cwd = REPOSITORY_ROOT,
+  run = execFileSync,
+} = {}) {
+  const tree = String(run("git", ["ls-tree", "-r", "-z", "HEAD"], {
+    cwd,
+    env: { ...process.env, GIT_NO_LAZY_FETCH: "1" },
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  }));
+  const relevant = [];
+  for (const entry of tree.split("\0")) {
+    if (!entry) continue;
+    const tab = entry.indexOf("\t");
+    if (tab < 0) continue;
+    const filePath = entry.slice(tab + 1);
+    if (isTypecheckShardsCacheInputPath(filePath)) relevant.push(entry);
+  }
+  relevant.sort((left, right) => left.localeCompare(right, "en"));
+  return createHash("sha256")
+    .update(`typecheck-shards-cache-v1\n${relevant.join("\n")}`)
+    .digest("hex");
+}
+
 /**
  * 동일 입력 fingerprint의 기존 체크포인트를 검증해 완전 재사용 또는 미완료 샤드 이어달리기를 판정한다.
- * 입력·프로젝트·TS 버전 중 하나라도 달라지면 fail-closed로 캐시를 폐기한다.
+ * 입력·프로젝트·TS 버전·워커 coverage·진단 합계 중 하나라도 달라지면 fail-closed로 캐시를 폐기한다.
  */
 export function extractReusableCheckpoint(existingReport, { project, identity, fingerprint }) {
   if (!existingReport || typeof existingReport !== "object") return { mode: "none" };
@@ -184,18 +236,6 @@ export function extractReusableCheckpoint(existingReport, { project, identity, f
     || !Array.isArray(existingReport.diagnostics)
   ) {
     return { mode: "none" };
-  }
-
-  const expectedCount = identity.files.length;
-  if (
-    existingReport.complete === true
-    && !existingReport.failure
-    && existingReport.phases?.finalSnapshot?.fingerprint === fingerprint
-    && existingReport.phases?.preflight?.fingerprint === fingerprint
-    && existingReport.phases?.semantic?.checkedFiles === expectedCount
-    && existingReport.phases?.semantic?.expectedFiles === expectedCount
-  ) {
-    return { mode: "complete", report: existingReport };
   }
 
   const preflight = existingReport.phases?.preflight;
@@ -234,6 +274,20 @@ export function extractReusableCheckpoint(existingReport, { project, identity, f
     reusedWorkers.push({ ...worker, reused: true });
   }
 
+  const expectedCount = identity.files.length;
+  const mergedDiagnostics = mergeDiagnostics([preflight.diagnostics, ...shardDiagnostics]);
+  if (
+    existingReport.complete === true
+    && !existingReport.failure
+    && existingReport.phases?.finalSnapshot?.fingerprint === fingerprint
+    && existingReport.phases?.semantic?.checkedFiles === expectedCount
+    && existingReport.phases?.semantic?.expectedFiles === expectedCount
+    && checkedSet.size === expectedCount
+    && JSON.stringify(existingReport.diagnostics) === JSON.stringify(mergedDiagnostics)
+  ) {
+    return { mode: "complete", report: existingReport };
+  }
+
   if (reusedWorkers.length === 0) return { mode: "none" };
   return {
     mode: "partial",
@@ -256,6 +310,47 @@ function readExistingCheckpoint(reportPath) {
 
 function withoutHeapOption(value = "") {
   return value.replace(/(?:^|\s)--max[-_]old[-_]space[-_]size(?:=|\s+)\d+/gu, " ").trim();
+}
+
+function parseNodeOptionsHeapMb(value = "") {
+  let highest = null;
+  for (const match of String(value).matchAll(/(?:^|\s)--max[-_]old[-_]space[-_]size(?:=|\s+)(\d+)/gu)) {
+    const parsed = Number(match[1]);
+    if (Number.isSafeInteger(parsed) && parsed >= 1024) {
+      highest = highest === null ? parsed : Math.max(highest, parsed);
+    }
+  }
+  return highest;
+}
+
+/**
+ * 호스트 물리 메모리(>= 14GiB)와 부모 프로세스의 NODE_OPTIONS(--max-old-space-size)를 고려해
+ * 워커 힙과 초기 샤드 바이트 예산을 안전 범위(물리 메모리 72% 이하)로 상향한다.
+ * 전체 프로그램·파일·진단 기준은 전혀 완화하지 않고 반복 OOM 분할·Program 재파싱만 줄인다.
+ */
+export function resolveRuntimeExecutionBudget(
+  options,
+  { env = process.env, totalMemoryBytes = totalmem() } = {},
+) {
+  const totalGiB = Number.isFinite(totalMemoryBytes) && totalMemoryBytes > 0
+    ? totalMemoryBytes / GIB
+    : 0;
+  const nodeOptionsHeapMb = parseNodeOptionsHeapMb(env?.NODE_OPTIONS ?? "");
+  if (nodeOptionsHeapMb === null || nodeOptionsHeapMb <= options.heapMb || totalGiB < 14) {
+    return options;
+  }
+  const safeHostHeapMb = Math.floor((totalMemoryBytes / (1024 * 1024)) * 0.72);
+  const heapMb = Math.max(options.heapMb, Math.min(nodeOptionsHeapMb, safeHostHeapMb));
+  if (heapMb <= options.heapMb) return options;
+  const maxBytes = heapMb >= 11264
+    ? Math.max(options.maxBytes, 18 * 1024 * 1024)
+    : options.maxBytes;
+  return {
+    ...options,
+    heapMb,
+    maxBytes,
+    tuningTier: `${options.tuningTier ?? "explicit"}+host-heap`,
+  };
 }
 
 function describeWorkerFailure(result) {
@@ -385,10 +480,20 @@ export function verifyInShards(options, runWorker, onProgress = () => {}, onChec
     if (result.failed) {
       if (result.memoryFailure && files.length > 1) {
         const middle = Math.ceil(files.length / 2);
-        pending.unshift(files.slice(0, middle), files.slice(middle));
+        const adaptedPending = [];
+        for (const queued of pending) {
+          if (queued.length <= middle) {
+            adaptedPending.push(queued);
+          } else {
+            for (let offset = 0; offset < queued.length; offset += middle) {
+              adaptedPending.push(queued.slice(offset, offset + middle));
+            }
+          }
+        }
+        pending = [files.slice(0, middle), files.slice(middle), ...adaptedPending];
         report.workers.push({ files, ...result, retry: "bisect" });
         onCheckpoint(report);
-        onProgress(`메모리 한도로 ${files.length}개 그룹을 ${middle}/${files.length - middle}개로 나눠 다시 검사합니다.`);
+        onProgress(`메모리 한도로 ${files.length}개 그룹을 ${middle}/${files.length - middle}개로 나눠 다시 검사하고 남은 큐 상한도 ${middle}개로 조정합니다.`);
         continue;
       }
       report.failure = { files, ...result };
@@ -427,7 +532,12 @@ export function verifyInShards(options, runWorker, onProgress = () => {}, onChec
 }
 
 export function main(args = process.argv.slice(2)) {
-  const options = parseArguments(args);
+  const parsedOptions = parseArguments(args);
+  if (parsedOptions.printCacheKey) {
+    process.stdout.write(`${computeTypecheckShardsCacheKey()}\n`);
+    return 0;
+  }
+  const options = parsedOptions.list ? parsedOptions : resolveRuntimeExecutionBudget(parsedOptions);
   const scratch = mkdtempSync(resolve(tmpdir(), "toonstudio-typecheck-shards-"));
   try {
     const runWorker = createWorkerRunner(options, scratch);

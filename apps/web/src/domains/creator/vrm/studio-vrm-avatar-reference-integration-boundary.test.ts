@@ -87,7 +87,7 @@ describe("Avatar Forge reference recommendation clean-room boundary", () => {
   it("keeps reference bytes ephemeral and requires explicit preview/apply callbacks", () => {
     expect(panelSource).toContain("onPreview");
     expect(panelSource).toContain("onApply");
-    expect(panelSource).toContain("추천은 자동 적용되지 않습니다");
+    expect(panelSource).toContain("추천은 자동 적용되지 않아요");
     expect(panelSource).not.toMatch(/localStorage|indexedDB|showSaveFilePicker|FileSystem|fetch\(/u);
     expect(inferenceSource).not.toMatch(/localStorage|indexedDB|showSaveFilePicker|FileSystem/u);
     expect(workerSource).not.toMatch(/localStorage|indexedDB|showSaveFilePicker|FileSystem/u);

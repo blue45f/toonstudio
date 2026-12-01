@@ -75,7 +75,7 @@ export function useStudioDraftCollaborationRuntime({
     await navigator.clipboard.writeText(
       buildStudioLiveShareHref(provisionalWorkId, window.location.origin, provisionalWorkId),
     );
-    announce("팀 초대 링크를 복사했습니다 · 팀원 권한을 추가한 뒤 전달하세요");
+    announce("팀 초대 링크를 복사했어요 · 팀원 권한을 추가한 뒤 전달하세요");
   }
 
   async function requestShare(): Promise<void> {
@@ -126,7 +126,7 @@ export function useStudioDraftCollaborationRuntime({
       await new Promise<void>((resolve) => globalThis.requestAnimationFrame(() => resolve()));
       if (controller.signal.aborted) return;
       const snapshot = getProjectSnapshot();
-      if (studioProjectHasLocalVrmCut(snapshot)) throw new Error("이 원고에는 기기에 보관한 VRM 컷이 있습니다. 공유하려면 원본을 .toonproject.zip으로 백업한 뒤 고정 컷 레이어를 이미지로 변환하거나 제거하세요.");
+      if (studioProjectHasLocalVrmCut(snapshot)) throw new Error("이 원고에는 기기에 보관한 VRM 컷이 있어요. 공유하려면 원본을 .toonproject.zip으로 백업한 뒤 고정 컷 레이어를 이미지로 변환하거나 제거하세요.");
       const snapshotJson = JSON.stringify(snapshot);
       const request = createStudioDraftCollaborationProvisionRequest({
         identity,
@@ -142,7 +142,7 @@ export function useStudioDraftCollaborationRuntime({
       try {
         await copyShareLink(room.provisionalWorkId);
       } catch {
-        announce("임시 팀 작업실이 준비됐습니다 · 팀 패널에서 멤버를 추가하세요");
+        announce("임시 팀 작업실이 준비됐어요 · 팀 패널에서 멤버를 추가하세요");
       }
     } catch (cause) {
       if (controller.signal.aborted || provisionAbortRef.current !== controller) return;

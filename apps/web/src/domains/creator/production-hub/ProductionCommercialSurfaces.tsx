@@ -1,3 +1,4 @@
+import "./production-hub-i18n";
 import {
   BriefcaseBusiness,
   Coins,
@@ -136,7 +137,7 @@ export function ProductionProcurementSurface({ aggregate }: { readonly aggregate
       {aggregate.scopePackages.map((scopePackage) => {
         const proposals = aggregate.proposals.filter((entry) => entry.scopePackageId === scopePackage.id && entry.scopePackageRevision === scopePackage.revision);
         return (
-          <ProductionSectionCard key={`${scopePackage.id}:${scopePackage.revision}`} title={bt(`외주 범위 · ${scopePackage.revision}번째 버전`, `Outsourcing scope · version ${scopePackage.revision}`)} description={bt(`내용이 바뀌면 새 버전으로 다시 공개합니다 · 확인값 ${scopePackage.digest.slice(0, 18)}…`, `Changes are published as a new version · checksum ${scopePackage.digest.slice(0, 18)}…`)} action={<ProductionPill tone={scopePackage.status === "published" ? "success" : "neutral"}>{label(SCOPE_PACKAGE_STATUS, scopePackage.status, bt)}</ProductionPill>}>
+          <ProductionSectionCard key={`${scopePackage.id}:${scopePackage.revision}`} title={bt(`외주 범위 · ${scopePackage.revision}번째 버전`, `Outsourcing scope · version ${scopePackage.revision}`)} description={bt(`내용이 바뀌면 새 버전으로 다시 공개해요 · 확인값 ${scopePackage.digest.slice(0, 18)}…`, `Changes are published as a new version · checksum ${scopePackage.digest.slice(0, 18)}…`)} action={<ProductionPill tone={scopePackage.status === "published" ? "success" : "neutral"}>{label(SCOPE_PACKAGE_STATUS, scopePackage.status, bt)}</ProductionPill>}>
             <div className="grid gap-4 lg:grid-cols-[0.85fr_0.85fr_1.3fr]">
               <div><p className="text-xs font-bold text-fg">{hubText("산출물")}</p><ul className="mt-2 space-y-1.5 text-xs leading-5 text-fg-2">{scopePackage.deliverableSpecifications.map((entry) => <li key={entry}>• {entry}</li>)}</ul></div>
               <div><p className="text-xs font-bold text-fg">{hubText("완료 기준")}</p><ul className="mt-2 space-y-1.5 text-xs leading-5 text-fg-2">{scopePackage.acceptanceCriteria.map((entry) => <li key={entry}>• {entry}</li>)}</ul></div>
@@ -150,14 +151,14 @@ export function ProductionProcurementSurface({ aggregate }: { readonly aggregate
                   <div className="mt-3 space-y-1.5">{proposal.milestoneDrafts.map((milestone) => <div key={milestone.title} className="flex justify-between rounded-lg bg-raised px-3 py-2 text-xs"><span className="text-fg-2">{milestone.title}</span><span className="font-semibold text-fg">{milestone.amountMinor.toLocaleString("ko-KR")}{hubText("원")}</span></div>)}</div>
                 </article>
               ))}
-              {proposals.length === 0 ? <ProductionEmptyState title={t("productionHub.status.commercialEmptyProposals", "제안서가 없어요")} description={hubText("범위 revision에 고정된 제안서를 접수해 가격·일정·수정 조건을 비교하세요.")} /> : null}
+              {proposals.length === 0 ? <ProductionEmptyState title={t("productionHub.status.commercialEmptyProposals", "제안서가 없어요")} description={hubText("범위 revision에 고정된 제안서를 접수해 가격, 일정, 수정 조건을 비교하세요.")} /> : null}
             </div>
           </ProductionSectionCard>
         );
       })}
 
       <div className="grid gap-4 xl:grid-cols-[1.1fr_0.9fr]">
-        <ProductionSectionCard title={hubText("계약·마일스톤")} description={hubText("선택한 제안과 외주 범위 버전을 계약 내용으로 확정합니다.")}>
+        <ProductionSectionCard title={hubText("계약·마일스톤")} description={hubText("선택한 제안과 외주 범위 버전을 계약 내용으로 확정해요.")}>
           <div className="space-y-3">
             {activeAgreements.map((agreement) => {
               const milestones = aggregate.contractMilestones.filter((entry) => entry.agreementId === agreement.id).sort((a, b) => a.sequence - b.sequence);
@@ -171,12 +172,12 @@ export function ProductionProcurementSurface({ aggregate }: { readonly aggregate
           </div>
         </ProductionSectionCard>
 
-        <ProductionSectionCard title={hubText("납품·청구·지급 증빙")} description={hubText("외부 결제의 참조와 증빙이 확인되기 전에는 지급 완료로 표시하지 않습니다.")}>
+        <ProductionSectionCard title={hubText("납품, 청구, 지급 증빙")} description={hubText("외부 결제의 참조와 증빙이 확인되기 전에는 지급 완료로 표시하지 않아요.")}>
           <div className="space-y-2">
             {aggregate.deliveryRevisions.map((delivery) => <div key={delivery.id} className="rounded-xl border border-line bg-panel p-3"><div className="flex items-center justify-between gap-2"><p className="text-xs font-bold text-fg">{bt(`납품 ${delivery.revision}차`, `Delivery ${delivery.revision}`)}</p><ProductionPill tone={delivery.status === "accepted" ? "success" : "warning"}>{label(DELIVERY_STATUS, delivery.status, bt)}</ProductionPill></div><p className="mt-2 text-[0.6875rem] text-fg-3">{bt(`제출물 ${delivery.submissionIds.length} · 라이선스 증빙 ${delivery.licenseEvidenceRefs.length} · AI 사용 기록 ${delivery.aiUseReceiptRefs.length}`, `Submissions ${delivery.submissionIds.length} · license evidence ${delivery.licenseEvidenceRefs.length} · AI receipts ${delivery.aiUseReceiptRefs.length}`)}</p></div>)}
             {aggregate.invoices.map((invoice) => {
               const payment = aggregate.paymentRecords.find((entry) => entry.invoiceId === invoice.id);
-              return <div key={invoice.id} className="rounded-xl border border-line bg-panel p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-bold text-fg">{hubText("청구 ")}{invoice.amountMinor.toLocaleString("ko-KR")} {invoice.currency}</p><p className="mt-1 text-[0.6875rem] text-fg-3">{invoice.externalInvoiceRef ?? hubText("외부 청구 참조 없음")}</p></div><ProductionPill tone={invoice.status === "settled" ? "success" : "warning"}>{label(INVOICE_STATUS, invoice.status, bt)}</ProductionPill></div>{payment ? <div className={cn("mt-3 rounded-lg border p-2.5 text-xs", payment.status === "verified-paid" ? "border-good/30 bg-good/10" : "border-warn/30 bg-warn/10")}><p className="font-semibold text-fg">{payment.status === "verified-paid" ? hubText("지급 검증 완료") : hubText("지급 기록 · 검증 대기")}</p><p className="mt-1 text-fg-2">{payment.externalPaymentRef ?? hubText("외부 결제 참조와 증빙이 아직 없습니다.")}</p></div> : null}</div>;
+              return <div key={invoice.id} className="rounded-xl border border-line bg-panel p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-bold text-fg">{hubText("청구 ")}{invoice.amountMinor.toLocaleString("ko-KR")} {invoice.currency}</p><p className="mt-1 text-[0.6875rem] text-fg-3">{invoice.externalInvoiceRef ?? hubText("외부 청구 참조 없음")}</p></div><ProductionPill tone={invoice.status === "settled" ? "success" : "warning"}>{label(INVOICE_STATUS, invoice.status, bt)}</ProductionPill></div>{payment ? <div className={cn("mt-3 rounded-lg border p-2.5 text-xs", payment.status === "verified-paid" ? "border-good/30 bg-good/10" : "border-warn/30 bg-warn/10")}><p className="font-semibold text-fg">{payment.status === "verified-paid" ? hubText("지급 검증 완료") : hubText("지급 기록 · 검증 대기")}</p><p className="mt-1 text-fg-2">{payment.externalPaymentRef ?? hubText("외부 결제 참조와 증빙이 아직 없어요.")}</p></div> : null}</div>;
             })}
           </div>
         </ProductionSectionCard>
@@ -201,7 +202,7 @@ export function ProductionRightsSurface({ aggregate }: { readonly aggregate: Pro
   const plan = aggregate.compensationPlans[0];
   return (
     <div className="grid gap-4 xl:grid-cols-2">
-      <ProductionSectionCard title={bt("공개 크레딧", "Public credits")} description={hubText("실제로 공개할 파일 버전과 공개 크레딧을 함께 확정합니다.")}>
+      <ProductionSectionCard title={bt("공개 크레딧", "Public credits")} description={hubText("실제로 공개할 파일 버전과 공개 크레딧을 함께 확정해요.")}>
         {manifest ? <div className="space-y-3">
           <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-panel p-3"><div><p className="text-xs text-fg-3">{hubText("상태")}</p><p className="mt-1 font-bold text-fg">{label(CREDIT_STATUS, manifest.status, bt)} · v{manifest.revision}</p></div><ProductionPill tone={preflight.passed ? "success" : "warning"}>{preflight.passed ? hubText("공개 준비 완료") : formatI18nTemplate(hubText("막힌 항목 {v0}"), { v0: String(preflight.blockers.length) })}</ProductionPill></div>
           {[...manifest.entries].sort((a, b) => a.order - b.order).map((entry) => <div key={entry.id} className="flex items-center gap-3 rounded-xl border border-line bg-panel p-3"><div className="flex size-9 items-center justify-center rounded-full bg-raised font-black text-accent">{entry.order}</div><div><p className="text-sm font-semibold text-fg">{entry.publicName}</p><p className="text-xs text-fg-2">{entry.roleLabel} · {entry.media.join(", ")}</p></div></div>)}
@@ -210,7 +211,7 @@ export function ProductionRightsSurface({ aggregate }: { readonly aggregate: Pro
         </div> : <ProductionEmptyState title={t("productionHub.status.commercialEmptyCredits", "공개 크레딧 목록이 없어요")} description={hubText("기여 기록과 계약 버전을 근거로 작성하세요.")} />}
       </ProductionSectionCard>
 
-      <ProductionSectionCard title={hubText("권리·동의 원장")} description={hubText("AI 처리 동의와 AI 학습 동의를 별도 권리 항목으로 보존합니다.")}>
+      <ProductionSectionCard title={hubText("권리·동의 원장")} description={hubText("AI 처리 동의와 AI 학습 동의를 별도 권리 항목으로 보존해요.")}>
         <div className="space-y-2">
           {aggregate.rightsInterests.map((interest) => (
             <div key={interest.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel p-3 text-xs">
@@ -223,7 +224,7 @@ export function ProductionRightsSurface({ aggregate }: { readonly aggregate: Pro
         </div>
       </ProductionSectionCard>
 
-      <ProductionSectionCard className="xl:col-span-2" title={hubText("보상·수익 배분")} description={hubText("기여 기록만으로 배분율이 바뀌지 않으며, 계약 버전에서만 확정됩니다.")}>
+      <ProductionSectionCard className="xl:col-span-2" title={hubText("보상·수익 배분")} description={hubText("기여 기록만으로 배분율이 바뀌지 않으며, 계약 버전에서만 확정돼요.")}>
         {plan ? <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {plan.revenueShareRules.map((rule) => (
             <div key={rule.id} className="rounded-xl border border-line bg-panel p-3">
@@ -242,7 +243,7 @@ export function ProductionRightsSurface({ aggregate }: { readonly aggregate: Pro
         id="production-contract-review"
         title={bt("계약서 검토 체크리스트", "Contract review checklist")}
         description={bt(
-          "서명 전에 내 계약서를 표준계약서 항목과 대조합니다. 지체상금·2차 저작·수익 배분·정산 주기·해지와 권리 반환을 다루며 법률 자문이 아닙니다.",
+          "서명 전에 내 계약서를 표준계약서 항목과 대조해요. 지체상금, 2차 저작, 수익 배분, 정산 주기, 해지와 권리 반환을 다루며 법률 자문이 아니에요.",
           "Compare your contract with the standard contract topics before signing: late-delivery penalties, secondary works, revenue share, settlement cycle, termination and rights return. Not legal advice.",
         )}
       >

@@ -134,6 +134,31 @@ describe("StudioDialogueTranslatePanel translation-memory bridge", () => {
   });
 });
 
+describe("StudioDialogueTranslatePanel 머리 — 화면 전환 토글이 넷이어도 꺾이지 않는다(UL-8)", () => {
+  it("제목과 닫기는 첫 줄, 토글은 다음 줄에 두고 토글·닫기는 줄지 않으며 긴 공급자 이름은 말줄임한다", () => {
+    const longLabel = "자동: ToonStudio 고성능 AI → 무료 AI";
+    renderPanel({ providerLabel: longLabel, onOcrBuildDrafts: vi.fn() });
+
+    const close = screen.getByRole("button", { name: "대사 번역 닫기" });
+    const toggles = ["OCR 가져오기", "대조 검수", "현지화 QA"].map((name) => screen.getByRole("button", { name }));
+    const titleRow = close.parentElement;
+    const toggleRow = toggles[0]?.parentElement;
+    if (!titleRow || !toggleRow) throw new Error("머리 줄이 없어요");
+    expect(titleRow).not.toBe(toggleRow);
+    expect(titleRow.compareDocumentPosition(toggleRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(close.className).toContain("shrink-0");
+    for (const toggle of toggles) {
+      expect(toggle.parentElement).toBe(toggleRow);
+      expect(toggle.className).toContain("shrink-0");
+      expect(toggle.className).toContain("whitespace-nowrap");
+    }
+    const provider = within(titleRow).getByText(`· ${longLabel}`);
+    expect(provider.className).toContain("truncate");
+    expect(provider.getAttribute("title")).toBe(longLabel);
+    expect(provider.parentElement?.className).toContain("min-w-0");
+  });
+});
+
 // ── 현지화 QA 화면 ──────────────────────────────────────────────────────────
 
 /** 결정적 측정기 — 글자 하나를 fontPx×0.6 폭으로 센다(캔버스 없이 넘침 판정을 재현한다). */
@@ -415,7 +440,7 @@ describe("StudioDialogueTranslatePanel 번역 대조 검수 화면", () => {
     const { onReviewTextChange } = renderReview({ glossary: "민수: Min-su" });
 
     // 원문에 "민수"가 있는데 번역에 정본 "Min-su"가 없다 — 행 단위 위반 표시.
-    expect(screen.getByText(/규칙과 일치하지 않습니다/)).toBeTruthy();
+    expect(screen.getByText(/규칙과 일치하지 않아요/)).toBeTruthy();
     expect(screen.getByRole("status").textContent).toContain("용어집 위반 1행");
 
     const textareas = screen.getAllByLabelText("1페이지 대사 번역") as HTMLTextAreaElement[];
@@ -492,7 +517,7 @@ describe("StudioDialogueTranslatePanel 현지화 QA 용어집 검사", () => {
     );
 
     expect(screen.queryByText("지적할 곳이 없어요")).toBeNull();
-    expect(screen.getByText(/규칙과 일치하지 않습니다/)).toBeTruthy();
+    expect(screen.getByText(/규칙과 일치하지 않아요/)).toBeTruthy();
   });
 
   it("용어집 규칙을 지킨 초안은 위반 없이 통과한다", () => {
@@ -506,7 +531,7 @@ describe("StudioDialogueTranslatePanel 현지화 QA 용어집 검사", () => {
     );
 
     expect(screen.getByText("지적할 곳이 없어요")).toBeTruthy();
-    expect(screen.queryByText(/규칙과 일치하지 않습니다/)).toBeNull();
+    expect(screen.queryByText(/규칙과 일치하지 않아요/)).toBeNull();
   });
 });
 

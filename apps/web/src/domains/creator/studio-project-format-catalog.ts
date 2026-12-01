@@ -73,7 +73,7 @@ const verticalTemplates = STUDIO_WEBTOON_CANVAS_PRESETS.map((preset) => template
   preset.id,
   preset.labelKo,
   preset.labelEn,
-  "긴 세로 원고 1개를 모바일 스크롤 기준으로 시작합니다.",
+  "긴 세로 원고 1개를 모바일 스크롤 기준으로 시작해요.",
   "Starts one long vertical manuscript for mobile scrolling.",
   1,
 ));
@@ -84,7 +84,7 @@ export const STUDIO_PROJECT_FORMAT_PROFILES: readonly StudioProjectFormatProfile
     projectKind: "webtoon",
     titleKo: "세로 연재 웹툰",
     titleEn: "Vertical serial webtoon",
-    descriptionKo: "회차·장면·컷을 긴 세로 원고와 모바일 읽기 흐름으로 제작합니다.",
+    descriptionKo: "회차·장면·컷을 긴 세로 원고와 모바일 읽기 흐름으로 제작해요.",
     descriptionEn: "Produce episodes, scenes and panels as a long mobile-first scroll.",
     defaultTitleKo: "새 세로 웹툰",
     defaultTitleEn: "New vertical webtoon",
@@ -109,7 +109,7 @@ export const STUDIO_PROJECT_FORMAT_PROFILES: readonly StudioProjectFormatProfile
     projectKind: "webtoon",
     titleKo: "컷툰·SNS 만화",
     titleEn: "Card comic & social series",
-    descriptionKo: "여러 장의 카드를 순서대로 읽는 짧은 만화를 채널 비율에 맞춰 만듭니다.",
+    descriptionKo: "여러 장의 카드를 순서대로 읽는 짧은 만화를 채널 비율에 맞춰 만들어요.",
     descriptionEn: "Create short, ordered card comics for social channel ratios.",
     defaultTitleKo: "새 컷툰",
     defaultTitleEn: "New card comic",
@@ -138,7 +138,7 @@ export const STUDIO_PROJECT_FORMAT_PROFILES: readonly StudioProjectFormatProfile
     projectKind: "webtoon",
     titleKo: "페이지 만화",
     titleEn: "Page comic",
-    descriptionKo: "페이지와 좌우 스프레드, 재단 여백과 읽기 방향을 기준으로 제작합니다.",
+    descriptionKo: "페이지와 좌우 스프레드, 재단 여백과 읽기 방향을 기준으로 제작해요.",
     descriptionEn: "Author pages and spreads with trim, gutter and reading-direction controls.",
     defaultTitleKo: "새 페이지 만화",
     defaultTitleEn: "New page comic",
@@ -166,7 +166,7 @@ export const STUDIO_PROJECT_FORMAT_PROFILES: readonly StudioProjectFormatProfile
     projectKind: "animation",
     titleKo: "모션툰·세로 영상",
     titleEn: "Motion toon & vertical video",
-    descriptionKo: "컷, 카메라 움직임, 음성, 자막과 오디오를 시간축에서 편집합니다.",
+    descriptionKo: "컷, 카메라 움직임, 음성, 자막과 오디오를 시간축에서 편집해요.",
     descriptionEn: "Edit panels, camera motion, voice, captions and audio on a timeline.",
     defaultTitleKo: "새 모션툰",
     defaultTitleEn: "New motion toon",
@@ -194,7 +194,7 @@ export const STUDIO_PROJECT_FORMAT_PROFILES: readonly StudioProjectFormatProfile
     projectKind: "illustration",
     titleKo: "일러스트·키비주얼",
     titleEn: "Illustration & key visual",
-    descriptionKo: "한 장의 완성 이미지에 집중해 브러시, 레이어, 색과 레퍼런스로 제작합니다.",
+    descriptionKo: "한 장의 완성 이미지에 집중해 브러시, 레이어, 색과 레퍼런스로 제작해요.",
     descriptionEn: "Focus on a finished image with brushes, layers, color and references.",
     defaultTitleKo: "새 일러스트",
     defaultTitleEn: "New illustration",
@@ -221,10 +221,10 @@ export const STUDIO_PROJECT_FORMAT_PROFILES: readonly StudioProjectFormatProfile
 ]);
 
 export const STUDIO_PROJECT_START_POINT_OPTIONS: readonly StudioProjectIntentOption<StudioProjectStartPoint>[] = Object.freeze([
-  { id: "idea", titleKo: "아이디어부터", titleEn: "Start from an idea", descriptionKo: "줄거리와 인물부터 정리합니다.", descriptionEn: "Outline the story and its characters." },
-  { id: "script", titleKo: "대본이 있어요", titleEn: "I have a script", descriptionKo: "대본을 쓰고 장면과 컷을 나눕니다.", descriptionEn: "Write your script and divide it into scenes and panels." },
-  { id: "storyboard", titleKo: "콘티·이미지가 있어요", titleEn: "I have boards or images", descriptionKo: "원고에 콘티와 이미지를 배치합니다.", descriptionEn: "Lay out storyboard panels and images on the page." },
-  { id: "files", titleKo: "작업 파일이 있어요", titleEn: "I have working files", descriptionKo: "새 프로젝트로 작업 파일을 가져옵니다.", descriptionEn: "Bring working files into the new project." },
+  { id: "idea", titleKo: "아이디어부터", titleEn: "Start from an idea", descriptionKo: "줄거리와 인물부터 정리해요.", descriptionEn: "Outline the story and its characters." },
+  { id: "script", titleKo: "대본이 있어요", titleEn: "I have a script", descriptionKo: "대본을 쓰고 장면과 컷을 나눠요.", descriptionEn: "Write your script and divide it into scenes and panels." },
+  { id: "storyboard", titleKo: "콘티·이미지가 있어요", titleEn: "I have boards or images", descriptionKo: "원고에 콘티와 이미지를 배치해요.", descriptionEn: "Lay out storyboard panels and images on the page." },
+  { id: "files", titleKo: "작업 파일이 있어요", titleEn: "I have working files", descriptionKo: "새 프로젝트로 작업 파일을 가져와요.", descriptionEn: "Bring working files into the new project." },
 ]);
 
 export const STUDIO_PROJECT_PURPOSE_OPTIONS: readonly StudioProjectIntentOption<StudioProjectPurpose>[] = Object.freeze([
@@ -241,11 +241,11 @@ export const STUDIO_PROJECT_COLLABORATION_OPTIONS: readonly StudioProjectIntentO
 ]);
 
 export const STUDIO_AUXILIARY_WORKSPACE_OPTIONS: readonly StudioAuxiliaryWorkspaceOption[] = Object.freeze([
-  { id: "storyboard", titleKo: "스토리보드만 열기", titleEn: "Storyboard only", descriptionKo: "대본을 장면과 샷으로 분해합니다.", descriptionEn: "Break a script into scenes and shots.", defaultTitleKo: "새 스토리보드", defaultTitleEn: "New storyboard", templateId: "storyboard-webtoon" },
-  { id: "image", titleKo: "이미지 편집", titleEn: "Image editing", descriptionKo: "보정·합성·배경 제거를 시작합니다.", descriptionEn: "Start retouching, compositing and background removal.", defaultTitleKo: "새 이미지 작업", defaultTitleEn: "New image edit", templateId: "image-edit" },
-  { id: "three-d", titleKo: "3D 장면", titleEn: "3D scene", descriptionKo: "배경·포즈·카메라 레퍼런스를 만듭니다.", descriptionEn: "Create background, pose and camera references.", defaultTitleKo: "새 3D 장면", defaultTitleEn: "New 3D scene", templateId: "3d-background" },
-  { id: "design", titleKo: "표지·홍보 디자인", titleEn: "Cover & promotion", descriptionKo: "표지·썸네일·SNS 파생본을 만듭니다.", descriptionEn: "Create covers, thumbnails and social variants.", defaultTitleKo: "새 홍보 디자인", defaultTitleEn: "New promotion design", templateId: "design-cover" },
-  { id: "slides", titleKo: "발표 자료", titleEn: "Presentation", descriptionKo: "작품 피칭과 제작 공유용 자료를 만듭니다.", descriptionEn: "Create pitch and production review slides.", defaultTitleKo: "새 발표 자료", defaultTitleEn: "New presentation", templateId: "slides-pitch" },
+  { id: "storyboard", titleKo: "스토리보드만 열기", titleEn: "Storyboard only", descriptionKo: "대본을 장면과 샷으로 분해해요.", descriptionEn: "Break a script into scenes and shots.", defaultTitleKo: "새 스토리보드", defaultTitleEn: "New storyboard", templateId: "storyboard-webtoon" },
+  { id: "image", titleKo: "이미지 편집", titleEn: "Image editing", descriptionKo: "보정·합성·배경 제거를 시작해요.", descriptionEn: "Start retouching, compositing and background removal.", defaultTitleKo: "새 이미지 작업", defaultTitleEn: "New image edit", templateId: "image-edit" },
+  { id: "three-d", titleKo: "3D 장면", titleEn: "3D scene", descriptionKo: "배경·포즈·카메라 레퍼런스를 만들어요.", descriptionEn: "Create background, pose and camera references.", defaultTitleKo: "새 3D 장면", defaultTitleEn: "New 3D scene", templateId: "3d-background" },
+  { id: "design", titleKo: "표지·홍보 디자인", titleEn: "Cover & promotion", descriptionKo: "표지·썸네일·SNS 파생본을 만들어요.", descriptionEn: "Create covers, thumbnails and social variants.", defaultTitleKo: "새 홍보 디자인", defaultTitleEn: "New promotion design", templateId: "design-cover" },
+  { id: "slides", titleKo: "발표 자료", titleEn: "Presentation", descriptionKo: "작품 피칭과 제작 공유용 자료를 만들어요.", descriptionEn: "Create pitch and production review slides.", defaultTitleKo: "새 발표 자료", defaultTitleEn: "New presentation", templateId: "slides-pitch" },
 ]);
 
 export function studioProjectFormatProfile(id: StudioProjectFormat): StudioProjectFormatProfile {

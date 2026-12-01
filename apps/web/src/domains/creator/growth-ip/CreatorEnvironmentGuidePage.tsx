@@ -61,7 +61,7 @@ export function CreatorEnvironmentGuidePage() {
         </h1>
         <StudioPageIntro motif="leaf" className="mt-2" />
         <p className="mt-4 max-w-4xl text-sm leading-7 text-fg-2">
-          {bi("정적인 권장 사양표 대신 현재 브라우저의 기능을 직접 확인합니다. 드로잉 입력, 저장, PWA, 웹캠·마이크, 공유, 3D, 음성 안내 상태와 해결 방법을 함께 보여 줍니다.", "Instead of a static compatibility table, this page detects browser capabilities and explains readiness for drawing input, storage, PWA, camera/microphone, sharing, 3D and voice guidance.")}
+          {bi("정적인 권장 사양표 대신 현재 브라우저의 기능을 직접 확인해요. 드로잉 입력, 저장, PWA, 웹캠·마이크, 공유, 3D, 음성 안내 상태와 해결 방법을 함께 보여 줘요.", "Instead of a static compatibility table, this page detects browser capabilities and explains readiness for drawing input, storage, PWA, camera/microphone, sharing, 3D and voice guidance.")}
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
           <button type="button" className={PRIMARY} disabled={pwa.status === "installed"} onClick={install}>

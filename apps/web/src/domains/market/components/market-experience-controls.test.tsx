@@ -24,7 +24,7 @@ describe("market experience controls", () => {
   it("가려진 분류에 초점을 옮기면 분류 영역만 이동하고 선택과 창 위치는 보존한다", () => {
     const onSelect = vi.fn();
     render(<MemoryRouter><MarketHomePresets activeId="all" onSelect={onSelect} allButtonRef={null} /></MemoryRouter>);
-    const group = screen.getByRole("group", { name: "에셋 프리셋 선택" });
+    const group = screen.getByRole("group", { name: "소재 프리셋 선택" });
     const buttons = within(group).getAllByRole("button");
     expect(buttons).toHaveLength(6);
     const first = buttons[0];

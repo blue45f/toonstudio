@@ -33,7 +33,7 @@ export const StudioFilterMaskSurfaceIdSchema = z
         value.slice(STUDIO_FILTER_MASK_SURFACE_ID_PREFIX.length)
       )
     ),
-    "필터 마스크 surface ID가 올바르지 않습니다."
+    "필터 마스크 surface ID가 올바르지 않아요."
   )
   .transform((value) => value as StudioFilterMaskSurfaceId);
 

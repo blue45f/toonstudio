@@ -136,14 +136,14 @@ export const CreatorAssetDraftSchema = z
       context.addIssue({
         code: "custom",
         path: ["publishedReleaseId"],
-        message: "게시 완료 초안은 공개 릴리스 식별자가 필요합니다.",
+        message: "게시 완료 초안은 공개 릴리스 식별자가 필요해요.",
       });
     }
     if (draft.state !== "published" && draft.publishedReleaseId !== null) {
       context.addIssue({
         code: "custom",
         path: ["publishedReleaseId"],
-        message: "게시 전 초안은 공개 릴리스를 참조할 수 없습니다.",
+        message: "게시 전 초안은 공개 릴리스를 참조할 수 없어요.",
       });
     }
   });
@@ -240,14 +240,14 @@ export const CreatorAssetArtifactDescriptorSchema = z
       context.addIssue({
         code: "custom",
         path: ["width"],
-        message: "2D 크기는 가로와 세로가 함께 존재하거나 함께 없어야 합니다.",
+        message: "2D 크기는 가로와 세로가 함께 존재하거나 함께 없어야 해요.",
       });
     }
     if (artifact.role === "source-original" && artifact.purpose !== "source") {
       context.addIssue({
         code: "custom",
         path: ["purpose"],
-        message: "원본 artifact는 source 저장 목적을 사용해야 합니다.",
+        message: "원본 artifact는 source 저장 목적을 사용해야 해요.",
       });
     }
   });
@@ -275,7 +275,7 @@ export const CreatorAssetArtifactSetDescriptorSchema = z
         context.addIssue({
           code: "custom",
           path: ["artifacts", index, "id"],
-          message: "Artifact Set 안에서 artifact id는 고유해야 합니다.",
+          message: "Artifact Set 안에서 artifact id는 고유해야 해요.",
         });
       }
       ids.add(artifact.id);
@@ -287,14 +287,14 @@ export const CreatorAssetArtifactSetDescriptorSchema = z
       context.addIssue({
         code: "custom",
         path: ["sourceDigest"],
-        message: "정확히 하나의 원본 artifact가 sourceDigest와 일치해야 합니다.",
+        message: "정확히 하나의 원본 artifact가 sourceDigest와 일치해야 해요.",
       });
     }
     if (!set.artifacts.some((artifact) => artifact.role === "thumbnail")) {
       context.addIssue({
         code: "custom",
         path: ["artifacts"],
-        message: "게시 가능한 Artifact Set에는 대표 썸네일이 필요합니다.",
+        message: "게시 가능한 Artifact Set에는 대표 썸네일이 필요해요.",
       });
     }
     const runtimeRoles: ReadonlySet<CreatorAssetArtifactDescriptor["role"]> =
@@ -309,7 +309,7 @@ export const CreatorAssetArtifactSetDescriptorSchema = z
       context.addIssue({
         code: "custom",
         path: ["artifacts"],
-        message: "Artifact Set에는 적어도 하나의 실행 가능한 파생본이 필요합니다.",
+        message: "Artifact Set에는 적어도 하나의 실행 가능한 파생본이 필요해요.",
       });
     }
   });
@@ -387,7 +387,7 @@ export const CreatorAssetLicenseSnapshotSchema = z
       context.addIssue({
         code: "custom",
         path: ["reviewedBy"],
-        message: "승인된 라이선스 스냅샷에는 검토자가 필요합니다.",
+        message: "승인된 라이선스 스냅샷에는 검토자가 필요해요.",
       });
     }
   });
@@ -437,7 +437,7 @@ export const CreatorMarketplaceEntitlementGrantSchema = z
       context.addIssue({
         code: "custom",
         path: ["releaseId"],
-        message: "exact 권리는 특정 릴리스를 가리켜야 합니다.",
+        message: "exact 권리는 특정 릴리스를 가리켜야 해요.",
       });
     }
     if (
@@ -447,7 +447,7 @@ export const CreatorMarketplaceEntitlementGrantSchema = z
       context.addIssue({
         code: "custom",
         path: ["minimumOrdinal"],
-        message: "range 권리는 시작·종료 릴리스 순번이 필요합니다.",
+        message: "range 권리는 시작·종료 릴리스 순번이 필요해요.",
       });
     }
     if (
@@ -458,7 +458,7 @@ export const CreatorMarketplaceEntitlementGrantSchema = z
       context.addIssue({
         code: "custom",
         path: ["maximumOrdinal"],
-        message: "최대 릴리스 순번은 최소 순번보다 작을 수 없습니다.",
+        message: "최대 릴리스 순번은 최소 순번보다 작을 수 없어요.",
       });
     }
   });
@@ -547,7 +547,7 @@ export function resolveCreatorMarketplaceEntitlement(
       code: "security-blocked",
       allowed: false,
       grantId: null,
-      reason: "보안 차단된 릴리스는 파일을 전달할 수 없습니다.",
+      reason: "보안 차단된 릴리스는 파일을 전달할 수 없어요.",
     };
   }
   if (
@@ -558,7 +558,7 @@ export function resolveCreatorMarketplaceEntitlement(
       code: "rights-suspended",
       allowed: false,
       grantId: null,
-      reason: "권리 검토 중이거나 회수된 릴리스입니다.",
+      reason: "권리 검토 중이거나 회수된 릴리스예요.",
     };
   }
   if (
@@ -569,14 +569,14 @@ export function resolveCreatorMarketplaceEntitlement(
       code: "deny",
       allowed: false,
       grantId: null,
-      reason: "현재 배포가 중단된 릴리스입니다.",
+      reason: "현재 배포가 중단된 릴리스예요.",
     };
   }
   if (request.actorId === request.publisherId) {
     return allowDecision(
       request.attributionRequired,
       null,
-      "제작자는 자신의 활성 릴리스를 사용할 수 있습니다.",
+      "제작자는 자신의 활성 릴리스를 사용할 수 있어요.",
     );
   }
 
@@ -613,7 +613,7 @@ export function resolveCreatorMarketplaceEntitlement(
           code: "allow-existing-work-only",
           allowed: true,
           grantId: grant.id,
-          reason: "만료 전 작품의 기존 사용 권리는 유지됩니다.",
+          reason: "만료 전 작품의 기존 사용 권리는 유지돼요.",
         };
       }
       continue;
@@ -629,7 +629,7 @@ export function resolveCreatorMarketplaceEntitlement(
     return allowDecision(
       request.attributionRequired,
       grant.id,
-      "유효한 사용 권한을 확인했습니다.",
+      "유효한 사용 권한을 확인했어요.",
     );
   }
 
@@ -638,7 +638,7 @@ export function resolveCreatorMarketplaceEntitlement(
       code: "seat-limit-exceeded",
       allowed: false,
       grantId: null,
-      reason: "요청한 팀 좌석 수가 사용 권한의 한도를 넘었습니다.",
+      reason: "요청한 팀 좌석 수가 사용 권한의 한도를 넘었어요.",
     };
   }
   if (sawTeamScopeProblem) {
@@ -646,14 +646,14 @@ export function resolveCreatorMarketplaceEntitlement(
       code: "require-team-license",
       allowed: false,
       grantId: null,
-      reason: "조직 프로젝트에는 팀 또는 기업 사용 권한이 필요합니다.",
+      reason: "조직 프로젝트에는 팀 또는 기업 사용 권한이 필요해요.",
     };
   }
   if (request.accessModel === "free") {
     return allowDecision(
       request.attributionRequired,
       null,
-      "무료 활성 릴리스는 별도 결제 없이 사용할 수 있습니다.",
+      "무료 활성 릴리스는 별도 결제 없이 사용할 수 있어요.",
     );
   }
   if (sawMatchingVersion) {
@@ -664,7 +664,7 @@ export function resolveCreatorMarketplaceEntitlement(
           : "require-subscription",
       allowed: false,
       grantId: null,
-      reason: "해당 권리가 만료되었거나 현재 사용 범위와 맞지 않습니다.",
+      reason: "해당 권리가 만료되었거나 현재 사용 범위와 맞지 않아요.",
     };
   }
   return {
@@ -676,7 +676,7 @@ export function resolveCreatorMarketplaceEntitlement(
           : "require-acquisition",
     allowed: false,
     grantId: null,
-    reason: "이 릴리스를 사용할 수 있는 권리를 찾지 못했습니다.",
+    reason: "이 릴리스를 사용할 수 있는 권리를 찾지 못했어요.",
   };
 }
 

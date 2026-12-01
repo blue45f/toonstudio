@@ -113,7 +113,7 @@ describe("admin revenue authority and plans", () => {
   });
   it.each([
     ["missing update target", { ...plan, id: "absent" }, [[]], /수정 대상/],
-    ["duplicate update code", { ...plan, id: "p1" }, [[{ id: "p1" }], [{ id: "p2" }]], /동일한/],
+    ["duplicate update code", { ...plan, id: "p1" }, [[{ id: "p1" }], [{ id: "p2" }]], /같은 플랜 코드/],
     ["duplicate create code", plan, [[{ id: "p2" }]], /중복/],
     ["invalid plan", { ...plan, name: " " }, [], /플랜 이름/],
   ])("rejects %s without changing plans", async (_name, payload, rows, error) => {

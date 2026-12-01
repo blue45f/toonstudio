@@ -6,7 +6,7 @@ import { QualityDialog, QualityFormError, qualityFormValue, qualityIsoTime, qual
 import type { QualityBoard, QualityCheck, QualityQaResult, QualityStatus } from "./ci-quality-model";
 
 export function downloadQualityJson(filename: string, content: string): void {
-  if (typeof URL.createObjectURL !== "function") throw new Error("이 브라우저는 파일 내보내기를 지원하지 않습니다. JSON 내용을 복사해 백업하세요.");
+  if (typeof URL.createObjectURL !== "function") throw new Error("이 브라우저에서는 파일을 내보낼 수 없어요. JSON 내용을 복사해서 백업하세요.");
   const url = URL.createObjectURL(new Blob([content], { type: "application/json" }));
   const anchor = document.createElement("a");
   anchor.href = url;
@@ -20,7 +20,7 @@ export function downloadQualityJson(filename: string, content: string): void {
 export function CiQualityJsonDialog({ board, onImport, onClose }: { board: QualityBoard | null; onImport: (board: QualityBoard) => string | null; onClose: () => void }) {
   const [initial] = useState(() => {
     try { return { json: board ? exportQualityBoardJson(board) : "", error: "" }; }
-    catch (cause) { return { json: "", error: cause instanceof Error ? cause.message : "현재 기록을 JSON으로 읽지 못했습니다." }; }
+    catch (cause) { return { json: "", error: cause instanceof Error ? cause.message : "현재 기록을 JSON으로 읽지 못했어요." }; }
   });
   const [json, setJson] = useState(initial.json);
   const [error, setError] = useState(initial.error);
@@ -31,36 +31,36 @@ export function CiQualityJsonDialog({ board, onImport, onClose }: { board: Quali
   function exportFile(template = false) {
     try {
       downloadQualityJson(template ? "toonstudio-ci-qa-template.json" : `toonstudio-ci-qa-${new Date().toISOString().slice(0, 10)}.json`, exportQualityBoardJson(template ? createQualityBoard() : board ?? createQualityBoard()));
-      setNotice("JSON 파일을 내보냈습니다.");
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "내보내기를 완료하지 못했습니다."); }
+      setNotice("JSON 파일을 내보냈어요.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "내보내기를 마치지 못했어요."); }
   }
 
-  return <QualityDialog title="JSON 관리" description="수동 기록을 백업하거나 다른 브라우저로 옮깁니다. 가져오기는 검토 후 현재 보드의 전체 기록을 대체합니다." onClose={onClose}>
+  return <QualityDialog title="JSON 관리" description="수동 기록을 백업하거나 다른 브라우저로 옮겨요. 가져오기를 하면 검토한 뒤 현재 보드의 기록 전체를 대체해요." onClose={onClose}>
     <div className="ci-quality-dialog-body">
-      <p className="ci-quality-warning">기존 기록을 먼저 내보내세요. 토큰·쿠키·키를 포함하지 마세요. 가져온 JSON으로 Testifly 후보 상태나 작업 실행 제한을 바꿀 수 없습니다.</p>
+      <p className="ci-quality-warning">기존 기록을 먼저 내보내세요. 토큰, 쿠키, 키는 넣지 마세요. 가져온 JSON으로 Testifly 후보 상태나 작업 실행 제한을 바꿀 수는 없어요.</p>
       <label>보드 JSON<textarea className="ci-quality-json" rows={15} value={json} maxLength={2000000} onChange={(event) => { setJson(event.target.value); setPending(null); setError(""); }} /></label>
       <label>JSON 파일 가져오기<input type="file" accept=".json,application/json" disabled={busy} onChange={(event) => {
         const file = event.currentTarget.files?.[0];
         if (!file) return;
         setPending(null);
-        if (file.size > 2000000) { setError("JSON 파일은 2MB 이하만 허용합니다."); return; }
+        if (file.size > 2000000) { setError("JSON 파일은 2MB 이하만 허용해요."); return; }
         setBusy(true);
-        void file.text().then((text) => { setJson(text); setError(""); setNotice("파일을 읽었습니다. 가져오기 검토로 형식을 확인하세요."); })
-          .catch(() => setError("파일을 읽지 못했습니다."))
+        void file.text().then((text) => { setJson(text); setError(""); setNotice("파일을 읽었어요. 가져오기 검토로 형식을 확인하세요."); })
+          .catch(() => setError("파일을 읽지 못했어요."))
           .finally(() => setBusy(false));
       }} /></label>
-      <div className="ci-quality-actions"><button type="button" onClick={() => exportFile(true)}>초기 양식 다운로드</button><button type="button" disabled={!board} onClick={() => { if (board) { try { setJson(exportQualityBoardJson(board)); setPending(null); setError(""); } catch (cause) { setError(cause instanceof Error ? cause.message : "현재 기록을 JSON으로 읽지 못했습니다."); } } }}>현재 기록 다시 불러오기</button></div>
-      {pending && <section className="ci-quality-card" aria-label="가져오기 검토 결과"><h3>가져오기 검토 완료</h3><p>{summarizeQualityBoard(pending).tracked}개 검사 · 기준 SHA {pending.commit.sha.slice(0, 9)} · Testifly reference-only</p><p>현재 검증·참고 QA·승인 메모·이력을 모두 대체합니다. 외부 작업은 실행하지 않습니다.</p></section>}
+      <div className="ci-quality-actions"><button type="button" onClick={() => exportFile(true)}>초기 양식 다운로드</button><button type="button" disabled={!board} onClick={() => { if (board) { try { setJson(exportQualityBoardJson(board)); setPending(null); setError(""); } catch (cause) { setError(cause instanceof Error ? cause.message : "현재 기록을 JSON으로 읽지 못했어요."); } } }}>현재 기록 다시 불러오기</button></div>
+      {pending && <section className="ci-quality-card" aria-label="가져오기 검토 결과"><h3>가져오기 검토 완료</h3><p>{summarizeQualityBoard(pending).tracked}개 검사 · 기준 SHA {pending.commit.sha.slice(0, 9)} · Testifly reference-only</p><p>현재 검증, 참고 QA, 승인 메모, 이력을 모두 대체해요. 외부 작업은 실행하지 않아요.</p></section>}
       {notice && <p role="status">{notice}</p>}
       <QualityFormError error={error} />
     </div>
-    <footer className="ci-quality-dialog-footer"><button type="button" disabled={!board || busy} onClick={() => exportFile()}>현재 기록 내보내기</button>{pending ? <button type="button" className="ci-quality-primary" onClick={() => { try { const message = onImport(pending); if (message) setError(message); } catch (cause) { setError(cause instanceof Error ? cause.message : "기록을 가져오지 못했습니다."); } }}>전체 대체 확인</button> : <button type="button" className="ci-quality-primary" disabled={busy} onClick={() => { try { setPending(parseQualityBoardJson(json)); setError(""); setNotice(""); } catch (cause) { setError(cause instanceof Error ? cause.message : "JSON 형식을 확인하세요."); } }}>가져오기 검토</button>}</footer>
+    <footer className="ci-quality-dialog-footer"><button type="button" disabled={!board || busy} onClick={() => exportFile()}>현재 기록 내보내기</button>{pending ? <button type="button" className="ci-quality-primary" onClick={() => { try { const message = onImport(pending); if (message) setError(message); } catch (cause) { setError(cause instanceof Error ? cause.message : "기록을 가져오지 못했어요."); } }}>전체 대체 확인</button> : <button type="button" className="ci-quality-primary" disabled={busy} onClick={() => { try { setPending(parseQualityBoardJson(json)); setError(""); setNotice(""); } catch (cause) { setError(cause instanceof Error ? cause.message : "JSON 형식을 확인하세요."); } }}>가져오기 검토</button>}</footer>
   </QualityDialog>;
 }
 
 export function CiQualitySettingsDialog({ board, onSave, onClose }: { board: QualityBoard; onSave: (board: QualityBoard) => string | null; onClose: () => void }) {
   const [error, setError] = useState("");
-  return <QualityDialog title="기준 커밋과 최신성" description="기준 SHA나 TTL을 바꾸면 모든 근거의 최신성을 다시 계산합니다. 자동 GitHub 조회는 없습니다." onClose={onClose}>
+  return <QualityDialog title="기준 커밋과 최신성" description="기준 SHA나 TTL을 바꾸면 모든 근거의 최신성을 다시 계산해요. GitHub을 자동으로 조회하지는 않아요." onClose={onClose}>
     <form noValidate onSubmit={(event) => {
       event.preventDefault();
       const data = new FormData(event.currentTarget);
@@ -80,17 +80,17 @@ export function CiQualitySettingsDialog({ board, onSave, onClose }: { board: Qua
         <label>커밋 시각 (이 기기의 시간대)<input type="datetime-local" name="committedAt" defaultValue={qualityLocalTime(board.commit.committedAt)} /></label>
         <label>TTL (시간)<input type="number" name="ttlHours" min={1} max={720} step={1} required defaultValue={board.ttlHours} /></label>
         <label className="ci-quality-full">커밋 URL<input type="url" name="url" defaultValue={board.commit.url} maxLength={2048} /></label>
-        <p className="ci-quality-full">기준 커밋 변경은 수동 기록입니다. 기존 결과를 현재 커밋의 성공으로 재사용하지 않습니다.</p>
+        <p className="ci-quality-full">기준 커밋 변경은 수동 기록이에요. 기존 결과를 현재 커밋의 성공으로 다시 쓰지 않아요.</p>
         <div className="ci-quality-full"><QualityFormError error={error} /></div>
       </div>
-      <footer className="ci-quality-dialog-footer"><span>최신성 기준은 1~720시간입니다.</span><button type="submit" className="ci-quality-primary">기준 저장</button></footer>
+      <footer className="ci-quality-dialog-footer"><span>최신성 기준은 1~720시간이에요.</span><button type="submit" className="ci-quality-primary">기준 저장</button></footer>
     </form>
   </QualityDialog>;
 }
 
 export function CiQualityGateDialog({ onAdd, onClose }: { onAdd: (check: QualityCheck) => string | null; onClose: () => void }) {
   const [error, setError] = useState("");
-  return <QualityDialog title="전용 게이트 추가" description="추적할 검증 항목을 추가합니다. 입력한 명령은 실행하지 않습니다." onClose={onClose}>
+  return <QualityDialog title="전용 게이트 추가" description="추적할 검증 항목을 추가해요. 입력한 명령은 실행하지 않아요." onClose={onClose}>
     <form noValidate onSubmit={(event) => {
       event.preventDefault();
       const data = new FormData(event.currentTarget);
@@ -105,14 +105,14 @@ export function CiQualityGateDialog({ onAdd, onClose }: { onAdd: (check: Quality
         <label className="ci-quality-full">참조 명령<textarea name="command" rows={3} maxLength={8000} /></label><label className="ci-quality-full">근거 출처<input name="source" maxLength={2048} /></label>
         <div className="ci-quality-full"><QualityFormError error={error} /></div>
       </div>
-      <footer className="ci-quality-dialog-footer"><span>초기 상태는 미확인입니다.</span><button type="submit" className="ci-quality-primary">게이트 추가</button></footer>
+      <footer className="ci-quality-dialog-footer"><span>처음 상태는 미확인이에요.</span><button type="submit" className="ci-quality-primary">게이트 추가</button></footer>
     </form>
   </QualityDialog>;
 }
 
 export function CiQualityQaDialog({ result, onSave, onClose }: { result?: QualityQaResult; onSave: (result: QualityQaResult) => string | null; onClose: () => void }) {
   const [error, setError] = useState("");
-  return <QualityDialog title="외부 QA 참고 결과 기록" description="Testifly 후보 상태는 유지되며 정본 CI의 통계·완료율에 합산하지 않습니다." onClose={onClose}>
+  return <QualityDialog title="외부 QA 참고 결과 기록" description="Testifly는 후보 상태로 남고, 정본 CI의 통계와 완료율에 합산하지 않아요." onClose={onClose}>
     <form noValidate onSubmit={(event) => {
       event.preventDefault();
       const data = new FormData(event.currentTarget);
@@ -132,7 +132,7 @@ export function CiQualityQaDialog({ result, onSave, onClose }: { result?: Qualit
         <label className="ci-quality-full">참고 결과 요약<textarea name="summary" defaultValue={result?.summary} rows={4} maxLength={12000} /></label>
         <div className="ci-quality-full"><QualityFormError error={error} /></div>
       </div>
-      <footer className="ci-quality-dialog-footer"><span>실제 연결·실행 증거를 확인한 것으로 간주하지 않습니다.</span><button type="submit" className="ci-quality-primary">참고 결과 저장</button></footer>
+      <footer className="ci-quality-dialog-footer"><span>실제 연결이나 실행 증거를 확인한 것으로 보지 않아요.</span><button type="submit" className="ci-quality-primary">참고 결과 저장</button></footer>
     </form>
   </QualityDialog>;
 }

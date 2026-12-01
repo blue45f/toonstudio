@@ -426,7 +426,7 @@ describe("크래시 제로 타임머신 스냅샷 & 비상 복구", () => {
     const seed = createSyncTimeMachineWorkspaceSeed("proj-missing");
     expect(() =>
       rollbackToTimeMachineSnapshot(seed.timeline, "snap-not-found", "2026-11-21T10:45:00Z"),
-    ).toThrow(/찾을 수 없습니다/u);
+    ).toThrow(/찾을 수 없어요/u);
   });
 
   it("메모리 압박(memory-pressure) 감지 시 즉시 비상 스냅샷을 저장하고 복구 횟수를 증가시킨다", () => {

@@ -12,6 +12,7 @@ import {
   UsersRound,
 } from "lucide-react";
 
+import { INVESTOR_DEFENSE_QA } from "./ir-bizplan-shared-facts";
 import { productTourChapterById } from "./product-tour-content";
 
 /** 이전 제품 투어에서 발췌한 IR 편집 영상. 현재 전체 투어의 길이·챕터 구성과 구분한다. */
@@ -140,8 +141,8 @@ export const CAPABILITIES = [
 
 export const BUSINESS_MODEL = [
   { ko: { tier: "Free", body: "기획·드로잉·협업의 기본 흐름을 무료로 제공하고, AI는 크레딧 한도 안에서 이용하는 방향입니다. 사용 가능한 범위와 추가 비용은 실행 전에 확인합니다." }, en: { tier: "Free", body: "The plan is to offer the basic planning, drawing and collaboration flow for free, with AI use within credit limits. Check availability and additional costs before running AI." } },
-  { ko: { tier: "Pro", body: "고급 제작 기능, 저장·버전 관리와 자동화를 묶은 개인 유료 플랜을 검토하고 있어요. 월 19,900원은 개인 플랜 예시 가격이며 팀 가격이 아니에요. 아직 확정된 가격은 아니에요." }, en: { tier: "Pro", body: "We are considering an individual paid plan for advanced tools, storage, versions and automation. KRW 19,900 a month is an example price for an individual plan, not a team price or a confirmed price." } },
-  { ko: { tier: "Team · Education", body: "팀의 권한·공정·자산 관리와 교육용 반·과제 운영을 위한 플랜을 검토하고 있어요. 팀 가격은 미결정이며, 사용 검증 후 정합니다." }, en: { tier: "Team · Education", body: "We are considering plans for team permissions, workflow and assets, and for classes and assignments. Team pricing is undecided and will follow usage validation." } },
+  { ko: { tier: "개인 구독", body: "고급 제작 기능, 저장·버전 관리와 자동화를 묶은 개인 유료 플랜이에요. 개인 구독은 월 9,900원(20GB, 부가세 별도)이며, 과금은 2027년 6월부터 시작합니다." }, en: { tier: "Personal", body: "An individual paid plan bundling advanced tools, storage, versions and automation. Personal subscription is KRW 9,900 a month (20 GB, VAT excluded); billing starts June 2027." } },
+  { ko: { tier: "Team · Education", body: "팀의 권한·공정·자산 관리와 교육용 반·과제 운영을 위한 플랜이에요. 팀 5석 월 29,000원(80GB), 팀 15석 월 79,000원(250GB), 부가세 별도이며, 과금은 2027년 6월부터 시작합니다. 제작사 요금은 월 99만 원으로 2년차에 엽니다." }, en: { tier: "Team · Education", body: "Plans for team permissions, workflow and assets, and for classes and assignments. Team 5 seats KRW 29,000 a month (80 GB) and 15 seats KRW 79,000 a month (250 GB), VAT excluded; billing starts June 2027. The studio plan is KRW 990,000 a month from year 2." } },
   { ko: { tier: "Marketplace", body: "향후 계획이에요. 브러시·소재·3D·템플릿을 사고팔고, 산 것은 제작 화면에 바로 갖다 쓰는 거래 수수료 모델로 준비하고 있어요. 아직 운영 중인 마켓은 아니에요." }, en: { tier: "Marketplace", body: "A future plan, not a running market: brushes, materials, 3D and templates traded on transaction fees, usable right in the studio." } },
 ] as const;
 
@@ -157,6 +158,15 @@ export const VALIDATION_GOALS = [
   { value: "30명", ko: "무료 베타 창작자", en: "Free beta creators" },
   { value: "10명+", ko: "직무별 심층 인터뷰", en: "In-depth interviews by role" },
   { value: "3–6개월", ko: "유료로 쓸 의향 검증", en: "Willingness-to-pay validation" },
+] as const;
+
+/** 최종 제출 사업계획서 기준 중장기 매출 목표 — 목표이며 실적이 아니다. 과금은 2027년 6월부터 시작한다. */
+export const REVENUE_GOALS = [
+  { value: "0.37억 원", ko: "1년차 목표 매출 (~2027.11)", en: "Year 1 target revenue (~Nov 2027)" },
+  { value: "3.35억 원", ko: "2년차 목표 매출 (~2028.11)", en: "Year 2 target revenue (~Nov 2028)" },
+  { value: "12.70억 원", ko: "3년차 목표 매출 (~2029.11)", en: "Year 3 target revenue (~Nov 2029)" },
+  { value: "28.90억 원", ko: "4년차 목표 매출 (~2030.11)", en: "Year 4 target revenue (~Nov 2030)" },
+  { value: "50.46억 원", ko: "5년차 목표 매출 (~2031.11)", en: "Year 5 target revenue (~Nov 2031)" },
 ] as const;
 
 export const ASKS = [
@@ -175,36 +185,5 @@ export const FOUNDER_CAREER = [
   { ko: "엔씨소프트 — 모바일 퍼블리싱 플랫폼을 다뤘어요.", en: "NCSOFT — worked on the mobile publishing platform." },
 ] as const;
 
-/** 투자자 미팅 핵심 Q&A 요약 — 현재 운영 범위·개발 중 점검과 고객 검증 목표를 구분해 답한다. */
-export const INVESTOR_QA_ITEMS = [
-  {
-    ko: {
-      question: "클립스튜디오가 표준인데 왜 ToonStudio를 함께 쓰나요?",
-      answer: "클립스튜디오를 당장 버리게 하는 대체재가 아니라, 기존 원고(PSD)를 그대로 불러와 핀 검수·승인 기록·3D 배경/캐릭터 턴어라운드 일관성을 잇는 공존형 제작 OS로 진입합니다.",
-    },
-    en: {
-      question: "Clip Studio is the standard — why adopt ToonStudio alongside it?",
-      answer: "Rather than forcing creators to drop Clip Studio on day one, ToonStudio imports existing PSD manuscripts and adds pin review, approval logs, and 3D set/character turnaround consistency in one browser flow.",
-    },
-  },
-  {
-    ko: {
-      question: "배경·캐릭터·브러시의 표현 차이는 어떻게 다루나요?",
-      answer: "연결 도구로 색·그림자·선의 차이를 비교하고 조절하는 흐름을 다듬고 있습니다. 개발 중의 점검 수치를 작품 품질 보장으로 제시하지 않으며, 출력과 이용 권한은 사람이 확인합니다.",
-    },
-    en: {
-      question: "How do you handle visual differences between settings, characters and brushes?",
-      answer: "We are refining a workflow for comparing and adjusting color, shadows and strokes across tools. Development checks do not guarantee artwork quality; people must review the output and usage rights.",
-    },
-  },
-  {
-    ko: {
-      question: "스튜디오 보안과 인프라 비용(적자 위험)은 어떻게 관리하나요?",
-      answer: "기기 내 임시 보관과 원본 파일·개인 드라이브 저장을 구분합니다. 현재 운영은 Cloudflare 정적 웹과 onpod API·DB이며, 다른 환경의 배포 예제가 운영 성공을 뜻하지 않습니다. AI는 제공자·크레딧·개인 키·로컬 모델의 조건과 비용을 확인한 뒤 이용합니다.",
-    },
-    en: {
-      question: "How do you handle studio security and infrastructure/AI cost risk?",
-      answer: "Temporary device storage is distinct from file or personal-drive saves. Production uses the Cloudflare static web and onpod API and database; examples for other environments do not prove a production deployment. AI use requires checking provider, credit, personal-key and local-model conditions and costs.",
-    },
-  },
-] as const;
+/** 투자자·심사위원 5대 핵심 방어 Q&A — ir-bizplan-shared-facts.ts 단일 정본을 공유한다. */
+export const INVESTOR_QA_ITEMS = INVESTOR_DEFENSE_QA.map(({ ko, en }) => ({ ko, en }));

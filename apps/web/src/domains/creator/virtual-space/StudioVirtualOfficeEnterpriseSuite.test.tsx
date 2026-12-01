@@ -16,13 +16,13 @@ describe("StudioVirtualOfficeEnterpriseSuite", () => {
     render(<StudioVirtualOfficeEnterpriseSuite />);
     const first = screen.getByRole("tab", { name: "층 이동·회의실" });
     fireEvent.keyDown(first, { key: "End" });
-    const last = screen.getByRole("tab", { name: "발표·일정·공간 설정" });
+    const last = screen.getByRole("tab", { name: "발표, 일정, 공간 설정" });
     expect(document.activeElement).toBe(last);
-    expect(screen.getByRole("tabpanel", { name: "발표·일정·공간 설정" }).id).toBe(last.getAttribute("aria-controls"));
+    expect(screen.getByRole("tabpanel", { name: "발표, 일정, 공간 설정" }).id).toBe(last.getAttribute("aria-controls"));
     const search = screen.getByRole("searchbox");
     fireEvent.click(screen.getByRole("button", { name: "Wave 2" }));
     fireEvent.change(search, { target: { value: "결과 없는 제품명" } });
-    expect(screen.getByText("검색 조건에 맞는 제품이 없습니다.")).toBeTruthy();
+    expect(screen.getByText("검색 조건에 맞는 제품이 없어요.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "모든 제품 보기" }));
     expect((search as HTMLInputElement).value).toBe("");
     expect(screen.getByRole("button", { name: "전체 (40)" }).getAttribute("aria-pressed")).toBe("true");
@@ -40,11 +40,11 @@ describe("StudioVirtualOfficeEnterpriseSuite", () => {
 
     // 노크 입장 승인
     fireEvent.click(screen.getByRole("button", { name: "입장 승인" }));
-    expect(screen.getByRole("status").textContent).toContain("노크 입장을 승인했습니다");
+    expect(screen.getByRole("status").textContent).toContain("노크 입장을 승인했어요");
 
     // 어깨 톡 전송
     fireEvent.click(screen.getByRole("button", { name: "어깨 톡 전송" }));
-    expect(screen.getByRole("status").textContent).toContain("어깨 톡(Shoulder Tap)을 보냈습니다");
+    expect(screen.getByRole("status").textContent).toContain("어깨 톡(Shoulder Tap)을 보냈어요");
 
     // 영구 테이블 문서 고정
     fireEvent.click(screen.getByRole("button", { name: "테이블에 문서 고정" }));
@@ -64,10 +64,10 @@ describe("StudioVirtualOfficeEnterpriseSuite", () => {
 
     expect(screen.getAllByText(/소피아 회의록·메모리 봇/u).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "태스크 지시" }));
-    expect(screen.getByRole("status").textContent).toContain("신규 자동 검수 태스크를 배정했습니다");
+    expect(screen.getByRole("status").textContent).toContain("신규 자동 검수 태스크를 배정했어요");
 
     fireEvent.click(screen.getByRole("button", { name: "즉시 완료 산출" }));
-    expect(screen.getByRole("status").textContent).toContain("완료 처리되었습니다");
+    expect(screen.getByRole("status").textContent).toContain("완료 처리됐어요");
 
     // MCP 오피스 컨텍스트 쿼리 전환
     fireEvent.change(screen.getByLabelText("MCP 오피스 쿼리 인텐트"), {
@@ -81,7 +81,7 @@ describe("StudioVirtualOfficeEnterpriseSuite", () => {
 
     fireEvent.click(
       screen.getByRole("tab", {
-        name: /작업 상태·메모·화면 공유/u,
+        name: /작업 상태, 메모, 화면 공유/u,
       }),
     );
 
@@ -90,7 +90,7 @@ describe("StudioVirtualOfficeEnterpriseSuite", () => {
     expect(screen.getByText("Blender 4.2 LTS · 보안 마스킹 작업 파일")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "책상에 노트 드롭" }));
-    expect(screen.getByRole("status").textContent).toContain("비동기 보이스 노트를 남겼습니다");
+    expect(screen.getByRole("status").textContent).toContain("비동기 보이스 노트를 남겼어요");
 
     fireEvent.click(screen.getByRole("button", { name: "동시 화면 추가" }));
     expect(screen.getByText(/활성 스트림: 3\/4/u)).toBeTruthy();
@@ -167,7 +167,7 @@ describe("StudioVirtualOfficeEnterpriseSuite", () => {
 
     fireEvent.click(
       screen.getByRole("tab", {
-        name: /발표 준비·품평·집중 시간/u,
+        name: /발표 준비, 품평, 집중 시간/u,
       }),
     );
 
@@ -244,7 +244,7 @@ describe("StudioVirtualOfficeEnterpriseSuite", () => {
 
     fireEvent.click(
       screen.getByRole("tab", {
-        name: /발표·일정·공간 설정/u,
+        name: /발표, 일정, 공간 설정/u,
       }),
     );
 
@@ -335,10 +335,16 @@ describe("StudioVirtualOfficeEnterpriseSuite", () => {
     );
   });
 
-  it("REA UI/UX 공간 플로어 레이더 캔버스 · 지향성 음성 콘 SVG · 플로팅 글래스모피즘 독 · ⌘K 공간 커맨드 런처를 제어한다", () => {
+  it("공간 플로어 레이더 캔버스 · 지향성 음성 콘 SVG · 플로팅 퀵 컨트롤 독 · ⌘K 공간 커맨드 런처를 제어하고 내부 개발자 용어를 노출하지 않는다", () => {
     render(<StudioVirtualOfficeEnterpriseSuite />);
 
-    expect(screen.getByTestId("studio-virtual-office-spatial-canvas-hud")).toBeTruthy();
+    const spatialHud = screen.getByTestId("studio-virtual-office-spatial-canvas-hud");
+    expect(spatialHud).toBeTruthy();
+    expect(spatialHud.textContent).not.toContain("REA UI 토큰");
+    expect(spatialHud.getAttribute("aria-label")).not.toContain("REA");
+    expect(screen.getByTestId("spatial-hud-status-badge").textContent).toContain(
+      "작업실 실시간 동기화",
+    );
     expect(screen.getByTestId("spatial-voice-cone-svg")).toBeTruthy();
     expect(screen.getByTestId("spatial-illustrated-floor-backdrop")).toBeTruthy();
     expect(screen.getByTestId("spatial-companion-mascot-follower")).toBeTruthy();

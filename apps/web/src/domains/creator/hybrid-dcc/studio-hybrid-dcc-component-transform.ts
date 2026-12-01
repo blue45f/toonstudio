@@ -41,7 +41,7 @@ export interface StudioHybridDccComponentTransformResult {
 
 function selectedValue<T>(result: StudioHybridDccSelectionResult<T>): T {
   if (!result.ok) {
-    throw new Error(`선택한 컴포넌트를 확인할 수 없습니다: ${result.diagnostics.map(({ code }) => code).join(" · ")}`);
+    throw new Error(`선택한 컴포넌트를 확인할 수 없어요: ${result.diagnostics.map(({ code }) => code).join(" · ")}`);
   }
   return result.value;
 }
@@ -77,7 +77,7 @@ function validateGeometry(mesh: StudioEditableMesh): void {
     for (const coordinate of [vertex.position.x, vertex.position.y, vertex.position.z]) {
       if (!Number.isFinite(coordinate)
         || Math.abs(coordinate) > STUDIO_GEOMETRY_MAX_ABSOLUTE_COORDINATE) {
-        throw new Error("변환 결과가 편집 좌표의 유한 범위를 벗어났습니다.");
+        throw new Error("변환 결과가 편집 좌표의 유한 범위를 벗어났어요.");
       }
     }
   }
@@ -91,7 +91,7 @@ function validateGeometry(mesh: StudioEditableMesh): void {
       const a = mesh.vertices[edge.vertex]!.position;
       const b = mesh.vertices[mesh.halfEdges[edge.next]!.vertex]!.position;
       if (Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) <= 1e-12) {
-        throw new Error("변환으로 모서리의 길이가 0이 되어 적용할 수 없습니다.");
+        throw new Error("변환으로 모서리의 길이가 0이 되어 적용할 수 없어요.");
       }
       nx += (a.y - b.y) * (a.z + b.z);
       ny += (a.z - b.z) * (a.x + b.x);
@@ -99,7 +99,7 @@ function validateGeometry(mesh: StudioEditableMesh): void {
       current = edge.next;
     } while (current !== face.he);
     if (Math.hypot(nx, ny, nz) / 2 <= STUDIO_EDITABLE_MESH_LIMITS.areaEpsilon) {
-      throw new Error("변환으로 면의 넓이가 0이 되어 적용할 수 없습니다.");
+      throw new Error("변환으로 면의 넓이가 0이 되어 적용할 수 없어요.");
     }
   }
 }
@@ -114,15 +114,15 @@ export function workspaceTransformComponents(
   request: StudioHybridDccComponentTransform,
 ): StudioHybridDccComponentTransformResult {
   if (selection.mode === "object" || selection.elementIds.length === 0) {
-    throw new Error("변환할 정점·모서리·면을 먼저 선택하세요.");
+    throw new Error("변환할 정점, 모서리, 면을 먼저 선택하세요.");
   }
   const source = workspaceComponentSelectionSource(workspace);
-  if (!source) throw new Error("선택한 오브젝트의 원본 메시가 없습니다.");
+  if (!source) throw new Error("선택한 오브젝트의 원본 메시가 없어요.");
   const admitted = validateStudioEditableMeshSerializableAuthority(source.mesh);
-  if (!admitted.ok) throw new Error(`원본 메시를 편집할 수 없습니다: ${admitted.detail}`);
+  if (!admitted.ok) throw new Error(`원본 메시를 편집할 수 없어요: ${admitted.detail}`);
   selectedValue(validateStudioHybridDccComponentSelection(selection, source));
   if (!request || !["translate", "rotate", "scale"].includes(request.kind) || !request.value) {
-    throw new Error("컴포넌트 변환 종류와 세 축의 값이 필요합니다.");
+    throw new Error("컴포넌트 변환 종류와 세 축의 값이 필요해요.");
   }
   const components = [request.value.x, request.value.y, request.value.z] as const;
   let transform = createStudioHybridDccIdentityTransform();
@@ -133,7 +133,7 @@ export function workspaceTransformComponents(
         : request.kind === "rotate" ? { rotationEulerRad: components } : { scale: components }),
     });
   } catch {
-    throw new Error("유한한 변환 값을 입력하세요. 크기 배율은 0에 가까울 수 없고 편집 범위를 넘을 수 없습니다.");
+    throw new Error("유한한 변환 값을 입력하세요. 크기 배율은 0에 가까울 수 없고 편집 범위를 넘을 수 없어요.");
   }
   if (components.every((value) => value === (request.kind === "scale" ? 1 : 0))) {
     validateGeometry(source.mesh);

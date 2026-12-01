@@ -82,7 +82,7 @@ function slotReadiness(
       status: "missing",
       productionPartCount: 0,
       bestQualityScore: null,
-      reasons: Object.freeze(["승인된 production mesh가 없습니다."]),
+      reasons: Object.freeze(["승인된 production mesh가 없어요."]),
     });
   }
 
@@ -91,9 +91,9 @@ function slotReadiness(
   const hasGoldenCoverage = candidates.some(hasRequiredGoldenCoverage);
   const hasLodCoverage = candidates.some(hasRequiredLodCoverage);
   const reasons: string[] = [];
-  if (!hasExcellentQuality) reasons.push("경쟁 우위 기준 품질 점수 95 이상 에셋이 없습니다.");
-  if (!hasGoldenCoverage) reasons.push("골든 포즈 2개·카메라 4개 이상의 검증 커버리지가 없습니다.");
-  if (!hasLodCoverage) reasons.push("근·중·원거리 3단계 LOD가 없습니다.");
+  if (!hasExcellentQuality) reasons.push("경쟁 우위 기준 품질 점수 95 이상인 소재가 없어요.");
+  if (!hasGoldenCoverage) reasons.push("골든 포즈 2개·카메라 4개 이상의 검증 커버리지가 없어요.");
+  if (!hasLodCoverage) reasons.push("근·중·원거리 3단계 LOD가 없어요.");
 
   return Object.freeze({
     slot,

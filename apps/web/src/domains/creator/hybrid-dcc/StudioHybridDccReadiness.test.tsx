@@ -14,6 +14,11 @@ vi.mock("@react-three/fiber", () => ({
   useThree: () => ({ gl: {}, scene: {} }),
 }));
 
+// 이 테스트는 실제 R3F 프레임 루프 대신 상태 표시와 도구 진입을 확인한다.
+vi.mock("./StudioHybridDccOrbitControls", () => ({
+  StudioHybridDccOrbitControls: () => null,
+}));
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -24,7 +29,7 @@ describe("StudioHybridDcc cold-entry cover & WebGL2 readiness alignment", () => 
     const onClose = vi.fn();
     render(
       <StudioHybridDccRouteColdEntryCover
-        label="전문 3D 제작 도구를 여는 중입니다."
+        label="전문 3D 제작 도구를 여는 중이에요."
         detail="편집 권한과 로컬 복구 범위는 확인됐습니다."
         onClose={onClose}
       />,
@@ -32,7 +37,7 @@ describe("StudioHybridDcc cold-entry cover & WebGL2 readiness alignment", () => 
 
     const cover = document.querySelector('[data-studio-hybrid-dcc-cold-cover="true"]');
     expect(cover).not.toBeNull();
-    expect(cover?.textContent).toContain("전문 3D 제작 도구를 여는 중입니다.");
+    expect(cover?.textContent).toContain("전문 3D 제작 도구를 여는 중이에요.");
 
     fireEvent.click(screen.getByRole("button", { name: "캔버스로 돌아가기" }));
     expect(onClose).toHaveBeenCalledTimes(1);

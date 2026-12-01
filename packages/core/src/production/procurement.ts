@@ -91,12 +91,12 @@ export function evaluateProcurementRequirementsGate(
   gate: Omit<ProcurementRequirementsGate, "blockingReasons">,
 ): ProcurementRequirementsGate {
   const reasons: string[] = [];
-  if (!gate.approvedScope) reasons.push("발주 범위가 승인되지 않았습니다.");
-  if (!gate.sourceMaterialsAvailable) reasons.push("원본 자료가 준비되지 않았습니다.");
-  if (!gate.styleReferencesAvailable) reasons.push("스타일·캐릭터 기준 자료가 없습니다.");
-  if (!gate.accessProvisioned) reasons.push("제한된 작업 접근권이 발급되지 않았습니다.");
-  if (!gate.fileSpecificationConfirmed) reasons.push("파일·레이어 규격이 확인되지 않았습니다.");
-  if (!gate.ndaConfirmed) reasons.push("비밀유지 조건이 확인되지 않았습니다.");
-  if (!gate.paymentConditionConfirmed) reasons.push("착수·지급 조건이 확인되지 않았습니다.");
+  if (!gate.approvedScope) reasons.push("발주 범위가 승인되지 않았어요.");
+  if (!gate.sourceMaterialsAvailable) reasons.push("원본 자료가 준비되지 않았어요.");
+  if (!gate.styleReferencesAvailable) reasons.push("스타일·캐릭터 기준 자료가 없어요.");
+  if (!gate.accessProvisioned) reasons.push("제한된 작업 접근권이 발급되지 않았어요.");
+  if (!gate.fileSpecificationConfirmed) reasons.push("파일·레이어 규격이 확인되지 않았어요.");
+  if (!gate.ndaConfirmed) reasons.push("비밀유지 조건이 확인되지 않았어요.");
+  if (!gate.paymentConditionConfirmed) reasons.push("착수·지급 조건이 확인되지 않았어요.");
   return Object.freeze({ ...gate, blockingReasons: Object.freeze(reasons) });
 }

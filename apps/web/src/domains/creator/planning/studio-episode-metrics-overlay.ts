@@ -281,7 +281,7 @@ export function formatEpisodeMetricsDetail(
     parts.push(`직전 화 대비 이탈 ${formatPct(metrics.dropOffPct)}%`);
   }
   if (parts.length === 0) return null;
-  return `${metrics.episodeNumber}화 성과 — ${parts.join(" · ")}`;
+  return `${metrics.episodeNumber}화 성과: ${parts.join(" · ")}`;
 }
 
 const PERIOD_DAYS: Readonly<Record<CreatorAnalyticsPeriod, number>> = {

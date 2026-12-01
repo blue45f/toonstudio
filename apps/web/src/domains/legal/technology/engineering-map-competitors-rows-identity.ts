@@ -70,7 +70,7 @@ export const COMPETITOR_ROWS_IDENTITY: readonly EngineeringMapRow[] = [
     url: "https://docs.github.com/en/apps/oauth-apps",
     urlTitle: "GitHub OAuth apps",
     what: t(
-      "GitHub 계정으로 로그인하는 방식입니다. 비교 문서는 창작 도구·개발자·오픈소스 사용자에게 맞는다고 보아 새 실연동으로 정했습니다.",
+      "GitHub 계정으로 로그인하는 방식입니다. 비교 문서는 창작 도구, 개발자, 오픈소스 사용자에게 맞는다고 보아 새 실연동으로 정했습니다.",
       "Signing in with a GitHub account. The comparison document chose a new real integration as a good fit for creative-tool, developer and open-source users.",
     ),
     learned: t(

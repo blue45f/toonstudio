@@ -6,12 +6,12 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 import type { CompositionCameraSnapshot } from "../ai/studio-composition-generation-brief";
-import { readStudioMannequinCaptureCamera } from "./studio-mannequin-capture-camera";
+import { readStudioMannequinCaptureCamera, studioMannequinBoundsFitCamera } from "./studio-mannequin-capture-camera";
 import { STUDIO_BG3D_LT_RENDER_MAX_PIXELS } from "../bg3d/studio-bg3d-lt-render";
 import { captureStudioVrmRgba, encodeStudioVrmCapturePngDataUrl } from "../vrm/studio-vrm-raster-capture";
 
 import { fitStudioMannequinCameraToBounds } from "./studio-mannequin-camera-framing";
-import { resolveStudioMannequinSurfaceMode, type StudioMannequinSurfaceMode } from "./studio-mannequin-ecorche-anatomy";
+import { resolveStudioMannequinSurfaceMode, type StudioMannequinHandState, type StudioMannequinSurfaceMode } from "./studio-mannequin-ecorche-anatomy";
 import { StudioMannequinWebglUnavailableError, probeStudioMannequinWebgl2Support } from "./studio-mannequin-webgl-probe";
 import { solveStudioMannequinTwoBoneIk } from "./studio-mannequin-ik";
 import {
@@ -103,6 +103,7 @@ export interface StudioMannequinSceneOptions {
 
 /** 2인 구도의 상대 인형 — 스펙·포즈와 주인공 로컬 프레임 기준 배치(위치·요). */
 export interface StudioMannequinScenePartner {
+  readonly hands?: StudioMannequinHandState;
   readonly spec: StudioMannequinSpec;
   readonly pose: StudioMannequinPose;
   readonly offset: StudioMannequinVec3;
@@ -117,7 +118,7 @@ export interface StudioMannequinScenePartnerListener {
 }
 
 export interface StudioMannequinSceneHandle {
-  setBodySpec(spec: StudioMannequinSpec): void;
+  setBodySpec(spec: StudioMannequinSpec, change?: "fingers"): void;
   setPose(pose: StudioMannequinPose): void;
   getPose(): StudioMannequinPose;
   setJointRotation(jointId: StudioMannequinJointId, rotation: StudioMannequinVec3): void;
@@ -143,12 +144,10 @@ export interface StudioMannequinSceneHandle {
     scale: number,
     options?: { signal?: AbortSignal },
   ): Promise<StudioMannequinCaptureResult>;
-  // ── 2인 구도(선택 기능) ──
   setPartner?(partner: StudioMannequinScenePartner | null): void;
   setActiveFigure?(figure: StudioMannequinFigureId): void;
   setPartnerListener?(listener: StudioMannequinScenePartnerListener | null): void;
   frameAll?(): void;
-  // ── v3 에코르셰·프로 키네마틱스·작화 보조선(선택 기능 — 기존 테스트 스텁 하위 호환) ──
   setSurfaceMode?(mode: StudioMannequinSurfaceMode): void;
   getSurfaceMode?(): StudioMannequinSurfaceMode;
   setEcorcheState?(next: Partial<StudioMannequinFigureEcorcheState>): void;
@@ -209,18 +208,18 @@ export const STUDIO_MANNEQUIN_CAMERA_PRESET_UI: Readonly<
   home: Object.freeze({
     labelKo: "기본",
     labelEn: "Home",
-    descriptionKo: "전신을 한눈에 담는 시작 시점.",
+    descriptionKo: "전신이 다 들어오는 처음 시점.",
     descriptionEn: "Default view framing the whole figure.",
-    tooltipKo: "기본 — 전신이 들어오는 시작 카메라로 되돌립니다.",
+    tooltipKo: "전신이 들어오는 처음 카메라로 되돌려요.",
     tooltipEn: "Home — return to the default full-figure camera.",
     icon: "home",
   }),
   front: Object.freeze({
     labelKo: "정면",
     labelEn: "Front",
-    descriptionKo: "얼굴·표정·의상 앞면을 확인하는 정면 샷.",
+    descriptionKo: "얼굴, 표정, 의상 앞면을 확인하는 정면 샷.",
     descriptionEn: "Straight-on shot for face, expression and outfit.",
-    tooltipKo: "정면 — 캐릭터 정면에서 바라보는 앵글. 표정·의상 확인용.",
+    tooltipKo: "캐릭터를 정면에서 봐요. 표정과 의상을 확인할 때 좋아요.",
     tooltipEn: "Front — camera straight ahead. Best for faces and outfits.",
     icon: "user",
   }),
@@ -229,7 +228,7 @@ export const STUDIO_MANNEQUIN_CAMERA_PRESET_UI: Readonly<
     labelEn: "Side",
     descriptionKo: "옆모습 실루엣과 자세 균형을 보는 측면 샷.",
     descriptionEn: "Profile shot for silhouette and pose balance.",
-    tooltipKo: "측면 — 옆에서 본 실루엣. 자세 균형과 옆선 확인용.",
+    tooltipKo: "옆에서 본 실루엣이에요. 자세 균형과 옆선을 확인할 때 좋아요.",
     tooltipEn: "Side — profile view for silhouette and pose balance.",
     icon: "users",
   }),
@@ -238,7 +237,7 @@ export const STUDIO_MANNEQUIN_CAMERA_PRESET_UI: Readonly<
     labelEn: "Back",
     descriptionKo: "등·뒷모습 디테일을 확인하는 후면 샷.",
     descriptionEn: "Rear shot for back and costume-back details.",
-    tooltipKo: "후면 — 뒤에서 바라보는 앵글. 등·뒷모습 확인용.",
+    tooltipKo: "뒤에서 봐요. 등과 뒷모습을 확인할 때 좋아요.",
     tooltipEn: "Back — view from behind. Check back details.",
     icon: "video",
   }),
@@ -247,7 +246,7 @@ export const STUDIO_MANNEQUIN_CAMERA_PRESET_UI: Readonly<
     labelEn: "Top",
     descriptionKo: "위에서 수직으로 내려다보는 배치 확인용.",
     descriptionEn: "Straight-down view for layout checks.",
-    tooltipKo: "탑뷰 — 위에서 수직으로 내려다봅니다. 배치·동선 확인용.",
+    tooltipKo: "위에서 수직으로 내려다봐요. 배치와 동선을 확인할 때 좋아요.",
     tooltipEn: "Top — straight down. For layout and staging checks.",
     icon: "arrow-down-to-line",
   }),
@@ -256,7 +255,7 @@ export const STUDIO_MANNEQUIN_CAMERA_PRESET_UI: Readonly<
     labelEn: "High angle",
     descriptionKo: "위에서 내려다봐 작고 위축된 인상을 주는 앵글.",
     descriptionEn: "Looking down — makes the subject feel small.",
-    tooltipKo: "하이앵글 — 위에서 내려다보는 부감. 위축·고립감 연출.",
+    tooltipKo: "위에서 내려다봐요. 위축되거나 고립된 느낌을 낼 때 써요.",
     tooltipEn: "High angle — looking down. Lonely or vulnerable mood.",
     icon: "arrow-down-from-line",
   }),
@@ -265,7 +264,7 @@ export const STUDIO_MANNEQUIN_CAMERA_PRESET_UI: Readonly<
     labelEn: "Low angle",
     descriptionKo: "아래에서 올려다봐 웅장하고 강한 인상을 주는 앵글.",
     descriptionEn: "Looking up — makes the subject feel heroic.",
-    tooltipKo: "로우앵글 — 아래에서 올려다보는 앙각. 위압감·영웅감 연출.",
+    tooltipKo: "아래에서 올려다봐요. 위압감이나 영웅다운 느낌을 낼 때 써요.",
     tooltipEn: "Low angle — looking up. Heroic, imposing mood.",
     icon: "arrow-up-from-line",
   }),
@@ -473,9 +472,7 @@ export function createStudioMannequinScene(
   let rangeArcBuiltKey: string | null = null;
   scene.add(rangeArcGroup);
 
-  let currentPose = normalizeStudioMannequinPose(
-    options.initialPose ?? createStudioMannequinRestPose(),
-  );
+  let currentPose = normalizeStudioMannequinPose(options.initialPose ?? createStudioMannequinRestPose());
   const lead = createStudioMannequinSceneFigure({
     id: "lead",
     spec,
@@ -603,13 +600,13 @@ export function createStudioMannequinScene(
     controls.update();
   }
 
-  function frameFigures(direction?: StudioMannequinVec3): void {
+  function frameFigures(direction?: StudioMannequinVec3, onlyIfClipped = false): void {
     scene.updateMatrixWorld(true);
     const box = new THREE.Box3();
     for (const figure of allFigures()) {
       for (const mesh of figure.bodyMeshes()) box.expandByObject(mesh);
     }
-    if (box.isEmpty()) return;
+    if (box.isEmpty() || (onlyIfClipped && studioMannequinBoundsFitCamera(activeCamera, box))) return;
     const current = activeCamera.position.clone().sub(cameraTarget);
     const viewDirection: StudioMannequinVec3 = direction
       ?? (current.lengthSq() > 1e-9 ? [current.x, current.y, current.z] : cameraPresetDirection("home"));
@@ -1148,7 +1145,7 @@ export function createStudioMannequinScene(
     scale: number,
     captureOptions: { signal?: AbortSignal } = {},
   ): Promise<StudioMannequinCaptureResult> {
-    if (disposed) throw new Error("이미 정리된 3D 데생 인형 씬입니다.");
+    if (disposed) throw new Error("이미 정리된 3D 데생 인형 씬이에요.");
     const { width, height } = clampCaptureDimensions(scale);
     const displayWidth = viewWidth;
     const displayHeight = viewHeight;
@@ -1225,18 +1222,16 @@ export function createStudioMannequinScene(
         spec: next.spec,
         pose,
         materials: figureMaterials,
-        initialEcorcheState: { surfaceMode: lead.getEcorcheState().surfaceMode },
+        initialEcorcheState: { surfaceMode: lead.getEcorcheState().surfaceMode, ...next.hands },
       });
       scene.add(partner.root);
-    } else if (partner.spec() !== next.spec) {
-      partner.rebuild(next.spec, pose);
     } else {
-      partner.applyPose(pose);
+      partner.applyPartnerPose(next.spec, pose, next.hands);
     }
     partner.setPlacement(next.offset, next.yawRad);
     applySelectionTint();
     applyHandleVisibility();
-    if (isNew) frameFigures();
+    if (isNew || fullBodyFramed) frameFigures(undefined, !isNew);
     invalidate();
   }
 
@@ -1246,21 +1241,25 @@ export function createStudioMannequinScene(
   renderNow();
 
   return {
-    setBodySpec(nextSpec) {
+    setBodySpec(nextSpec, change) {
       if (disposed) return;
       spec = nextSpec;
-      lead.rebuild(spec, currentPose);
-      proOverlays.rebuildFigureGuides(spec, lead.joints());
-      proOverlays.syncBalanceOverlay(spec, currentPose);
-      applySelectionTint();
-      applyHandleVisibility();
-      frameFigures();
+      if (change === "fingers") lead.setFingerSpec(spec);
+      else {
+        lead.rebuild(spec, currentPose);
+        proOverlays.rebuildFigureGuides(spec, lead.joints());
+        proOverlays.syncBalanceOverlay(spec, currentPose);
+        applySelectionTint();
+        applyHandleVisibility();
+        frameFigures();
+      }
       invalidate();
     },
     setPose(posePatch) {
       if (disposed) return;
       currentPose = normalizeStudioMannequinPose(posePatch);
       applyPoseToGraph(currentPose);
+      if (fullBodyFramed) frameFigures(undefined, true);
       invalidate();
     },
     getPose() {
@@ -1363,13 +1362,13 @@ export function createStudioMannequinScene(
     },
     resize(width, height) {
       if (disposed) return;
-      if (width / height < viewWidth / viewHeight) fullBodyFramed = false;
       viewWidth = Math.max(1, Math.floor(width));
       viewHeight = Math.max(1, Math.floor(height));
       renderer.setSize(viewWidth, viewHeight, false);
       perspectiveCamera.aspect = viewWidth / viewHeight;
       perspectiveCamera.updateProjectionMatrix();
       updateOrthographicFrustum();
+      if (fullBodyFramed) frameFigures(undefined, true);
       invalidate();
     },
     invalidate,
@@ -1404,15 +1403,13 @@ export function createStudioMannequinScene(
     },
     setEcorcheState(next) {
       if (disposed) return;
-      lead.setEcorcheState(next, currentPose);
-      proOverlays.rebuildFigureGuides(spec, lead.joints());
-      applySelectionTint();
-      applyHandleVisibility();
+      if (lead.setEcorcheState(next, currentPose)) {
+        proOverlays.rebuildFigureGuides(spec, lead.joints());
+        applyHandleVisibility();
+      }
       invalidate();
     },
-    getEcorcheState() {
-      return lead.getEcorcheState();
-    },
+    getEcorcheState: () => lead.getEcorcheState(),
     setGuideVisibility(next) {
       if (disposed) return;
       proOverlays.setVisibility(next);

@@ -6,6 +6,7 @@ import {
   Images,
   Languages,
   ListChecks,
+  ScanEye,
   ScanText,
   Settings2,
   Sparkles,
@@ -31,7 +32,7 @@ import {
 import { StudioPanelLoading } from "../StudioLazySurfaceFallback";
 
 import { pushStudioAiRecentPrompt } from "./studio-ai-assist-ux";
-import { isStudioAiConfigured } from "./studio-ai-client";
+import { useStudioPersonalImageRoute } from "./studio-ai-personal-image-route";
 import {
   requestStudioGenerated3dArtifact,
   useStudioGenerated3dHostBridge,
@@ -41,6 +42,7 @@ import { requestStudioAiComicComposerOpen } from "./studio-ai-comic-composer-int
 import { requestStudioAiEpisodeProductionOpen } from "./studio-ai-episode-production-intent";
 import { preloadStudioAiEpisodeProductionModal } from "./studio-ai-episode-production-loader";
 import { requestStudioAiSuperSuiteOpen } from "./studio-ai-super-suite-intent";
+import { requestStudioFreeLayerEdit, studioFreeLayerEditRouteNoticeKey } from "./studio-free-image-layer-edit-request";
 import { preloadStudioAiSuperSuiteModal } from "./studio-ai-super-suite-loader";
 import { StudioAiEpisodeProductionGateway } from "./StudioAiEpisodeProductionGateway";
 import { StudioAiGenerationQueueGateway } from "./StudioAiGenerationQueueGateway";
@@ -59,7 +61,8 @@ import {
 } from "@/shared/ai/user-ai-store";
 import { useT } from "@/shared/lib/i18n";
 
-
+import "../lettering/studio-dialogue-ocr-i18n";
+import "./studio-free-image-layer-edit-i18n";
 
 export interface StudioAiToolPopoverBodyProps {
   readonly toolBelt: StudioToolBeltContentProps;
@@ -92,6 +95,7 @@ export function StudioAiToolPopoverBody({
     aiDialogueSuggestCandidates,
     aiDialogueSuggestError,
     aiDialogueSuggestIncludeContext,
+    aiDialogueSuggestLockedTarget,
     aiDialogueSuggestSituation,
     aiPaletteSuggestBusy,
     aiPaletteSuggestError,
@@ -131,12 +135,16 @@ export function StudioAiToolPopoverBody({
     announceDrawingShortcut,
     applyAiAssistPresetPrompt,
     beginTrackedStudioAiOperation,
+    cancelSuggestDialogueLines,
     disarmAllPixelTools,
     executeSuggestColorPalette,
     executeSuggestDialogueLines,
     insertAiCompositionNote,
     insertDialogueSuggestionToSelected,
     insertStockImage,
+    onCancelAiBackground,
+    onCancelAiCharacter,
+    onCancelSuggestColorPalette,
     onGenerateAiBackground,
     onGenerateAiCharacter,
     pendingTextAiProviderContext,
@@ -179,9 +187,10 @@ export function StudioAiToolPopoverBody({
   const textAiReady = personalTextConfigured
     || managedTextReady
     || (textAiTransport.mode !== "server" && textAiConfigured);
-  const imageAiConfigured = isStudioAiConfigured(aiSettings);
+  // 개인 키로 이미지를 그릴 경로가 있을 때만 참(텍스트 키만 있으면 서버 무료 이미지 경로를 쓴다).
+  const imageAiConfigured = useStudioPersonalImageRoute();
 
-  const openTranslationSurface = (surface: "translate" | "qa" | "review") => {
+  const openTranslationSurface = (surface: "translate" | "qa" | "review" | "ocr") => {
     setDialogueTranslateOpen(surface);
     setMenu(null);
     announceDrawingShortcut(
@@ -189,8 +198,18 @@ export function StudioAiToolPopoverBody({
         ? "대사 번역 검토 화면을 열었어요."
         : surface === "qa"
           ? "현지화 QA와 말풍선 넘침 검사를 열었어요."
-          : "번역 대조 검수 화면을 열었어요.",
+          : surface === "review"
+            ? "번역 대조 검수 화면을 열었어요."
+            : t("studio.aiToolPopover.comicOcrOpened", "그림 속 글자 번역 화면을 열었어요."),
     );
+  };
+
+  // 그림 레이어 AI 지우기·채우기·넓히기: 인스펙터에 열기 요청을 보내고 결과를 알린다(REA 8회차).
+  const openLayerEdit = () => {
+    const routed = requestStudioFreeLayerEdit("remove");
+    const [noticeKey, noticeKo] = studioFreeLayerEditRouteNoticeKey(routed.outcome);
+    setMenu(null);
+    announceDrawingShortcut(t(noticeKey, { reason: routed.reason ?? "" }, noticeKo));
   };
 
   const applyEpisodeProductionPlan = (plan: StudioAiEpisodeProductionPlan) => {
@@ -230,7 +249,7 @@ export function StudioAiToolPopoverBody({
         icon={WandSparkles}
         title={lt("AI 연동", "studio.aiToolPopover.title")}
         description={lt(
-          "회차 제작·초안·스톡·시나리오를 연결하고, 키 설정은 연동 탭에서 관리합니다.",
+          "회차 제작, 초안, 스톡, 시나리오를 연결하고, 키 설정은 연동 탭에서 관리해요.",
           "studio.aiToolPopover.description"
         )}
         className="shrink-0"
@@ -392,7 +411,7 @@ export function StudioAiToolPopoverBody({
                     </label>
                     <p className="mt-1.5 text-[0.65rem] leading-relaxed text-fg-3">
                       {lt(
-                        "무료 한도·요청 제한으로 추론 전에 거절된 경우에만 다음 무료 제공자로 전환합니다. 네트워크 오류·타임아웃·5xx에는 중복 요청하지 않아요.",
+                        "무료 한도·요청 제한으로 추론 전에 거절된 경우에만 다음 무료 제공자로 전환해요. 네트워크 오류, 타임아웃, 5xx에는 중복 요청하지 않아요.",
                         "studio.aiToolPopover.serverFallbackMessage"
                       )}
                     </p>
@@ -402,6 +421,20 @@ export function StudioAiToolPopoverBody({
               }
               toolPanel={
                 <>
+                  <button
+                    type="button"
+                    onClick={openLayerEdit}
+                    data-studio-ai-layer-edit-launcher="true"
+                    className="flex min-h-12 w-full min-w-0 items-center gap-2 rounded-xl border border-line bg-card/55 px-2.5 py-2 text-left transition-colors hover:border-accent/45 hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  >
+                    <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-accent/10 text-accent">
+                      <WandSparkles size={14} aria-hidden />
+                    </span>
+                    <span className="min-w-0">
+                      <strong className="block truncate text-[0.66rem] font-black text-fg">{t("studio.aiToolPopover.layerEdit", "그림 레이어 AI 지우기·채우기·넓히기")}</strong>
+                      <span className="block truncate text-[0.55rem] text-fg-3">{t("studio.aiToolPopover.layerEditHint", "선택한 그림에서 열어요 · 지우기는 기기에서 무제한")}</span>
+                    </span>
+                  </button>
                   <section
                     className="rounded-xl border border-line bg-card/55 p-2"
                     aria-label="AI 번역·검수 바로가기"
@@ -453,11 +486,25 @@ export function StudioAiToolPopoverBody({
                           <span className="block truncate text-[0.55rem] text-fg-3">원문·번역 나란히 승인/수정 필요</span>
                         </span>
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => openTranslationSurface("ocr")}
+                        data-studio-ai-comic-ocr-launcher="true"
+                        className="col-span-2 flex min-h-12 min-w-0 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 py-2 text-left transition-colors hover:border-accent/45 hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      >
+                        <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-accent/10 text-accent">
+                          <ScanEye size={14} aria-hidden />
+                        </span>
+                        <span className="min-w-0">
+                          <strong className="block truncate text-[0.66rem] font-black text-fg">{t("studio.aiToolPopover.comicOcr", "그림 속 글자 번역")}</strong>
+                          <span className="block truncate text-[0.55rem] text-fg-3">{t("studio.aiToolPopover.comicOcrHint", "기기 안에서 읽고, 지우고, 식자해요")}</span>
+                        </span>
+                      </button>
                     </div>
                   </section>
                   {aiAssistTool === "background" ? (
                     <StudioAiBackgroundPanel
-                      configured={isStudioAiConfigured(aiSettings)}
+                      configured={imageAiConfigured}
                       prompt={aiBgPrompt}
                       onPromptChange={setAiBgPrompt}
                       size={aiBgSize}
@@ -465,12 +512,13 @@ export function StudioAiToolPopoverBody({
                       busy={aiBgBusy}
                       error={aiBgError}
                       onGenerate={onGenerateAiBackground}
+                      onCancel={onCancelAiBackground}
                     />
                   ) : null}
                   {aiAssistTool === "character" ? (
                     <>
                     <StudioAiCharacterConsistencyPanel
-                      configured={isStudioAiConfigured(aiSettings)}
+                      configured={imageAiConfigured}
                       hasReference={selected?.type === "image"}
                       referenceThumbnail={selected?.type === "image" ? selected.src : null}
                       prompt={aiCharacterPrompt}
@@ -493,6 +541,7 @@ export function StudioAiToolPopoverBody({
                         }
                         onGenerateAiCharacter();
                       }}
+                      onCancel={onCancelAiCharacter}
                     />
                     <StudioAiLoraTrainingPanel
                       selectedImageSrc={selected?.type === "image" ? selected.src : null}
@@ -509,6 +558,8 @@ export function StudioAiToolPopoverBody({
                       configured={textAiReady}
                       sceneText={aiCompositionDraft}
                       onSceneTextChange={setAiCompositionDraft}
+                      activePageId={activePage.id}
+                      activePageLabel={activePage.name}
                       onInsertAsNote={insertAiCompositionNote}
                       onOperationStart={(prompt) => {
                         setAiRecentPrompts(
@@ -527,8 +578,8 @@ export function StudioAiToolPopoverBody({
                           references: [],
                         });
                       }}
-                      onOperationSettled={({ operationId, result, textProvenance }) => {
-                        settleTrackedTextAiOperation(operationId, result, textProvenance);
+                      onOperationSettled={({ operationId, result, textProvenance, aborted }) => {
+                        settleTrackedTextAiOperation(operationId, result, textProvenance, aborted);
                       }}
                     />
                   ) : null}
@@ -554,8 +605,18 @@ export function StudioAiToolPopoverBody({
                         }
                         void executeSuggestDialogueLines();
                       }}
+                      onGenerateLocally={() => void executeSuggestDialogueLines(true)}
+                      onCancel={cancelSuggestDialogueLines}
                       canInsertToSelected={
                         !!selected && (selected.type === "bubble" || selected.type === "text")
+                      }
+                      lockedTarget={aiDialogueSuggestLockedTarget}
+                      currentPageId={activePage.id}
+                      currentSelectedId={selected?.id ?? null}
+                      currentSelectedOriginalText={
+                        selected && (selected.type === "bubble" || selected.type === "text")
+                          ? selected.text
+                          : null
                       }
                       onAddToScript={addDialogueSuggestionToScript}
                       onInsertToSelected={insertDialogueSuggestionToSelected}
@@ -579,6 +640,7 @@ export function StudioAiToolPopoverBody({
                         }
                         void executeSuggestColorPalette();
                       }}
+                      onCancel={onCancelSuggestColorPalette}
                       onSaveToLibrary={saveSuggestedPaletteToLibrary}
                     />
                   ) : null}

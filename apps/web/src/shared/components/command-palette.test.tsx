@@ -82,7 +82,7 @@ describe("CommandPalette", () => {
 
     // 명령어 항목들이 노출되는지 확인
     await waitFor(() => {
-      expect(screen.getAllByText("효과음(SFX) 토글").length).toBeGreaterThan(0);
+      expect(screen.getAllByText("효과음(SFX) 켜고 끄기").length).toBeGreaterThan(0);
       expect(screen.getByText("현재 페이지 링크 복사")).toBeDefined();
     });
   });

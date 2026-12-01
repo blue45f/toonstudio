@@ -24,8 +24,8 @@ import type {
   StudioRasterEncoded,
   StudioRasterInterchangeFormat,
 } from "./studio-raster-interchange";
+import type { StudioExportStageLike } from "../canvas/studio-stage-handle-types";
 import type { WatermarkSettings } from "../studio-watermark";
-import type Konva from "konva";
 import { formatNumber } from "@toonstudio/core/format";
 
 /** 선택된 페이지 그레이드 합성 표면을 만들 수 없어 원본으로 대체하지 않았음을 나타낸다. */
@@ -58,7 +58,7 @@ export function bakeStudioPageGradeIntoCanvas(
 
 /** Capture at the requested output scale so the current viewport zoom cannot drop a pixel. */
 export function captureStudioRasterAtExportScale(
-  stage: Konva.Stage,
+  stage: StudioExportStageLike,
   effectiveScale: number,
   exportScale: number,
 ): HTMLCanvasElement {
@@ -96,7 +96,7 @@ export interface StudioRasterExportOrchestrationInput {
     canvas: HTMLCanvasElement,
     settings: WatermarkSettings,
   ) => void;
-  readonly captureReadyStageForPage: (page: PageState, onReady?: (page: PageState) => void) => Promise<Konva.Stage>;
+  readonly captureReadyStageForPage: (page: PageState, onReady?: (page: PageState) => void) => Promise<StudioExportStageLike>;
   readonly preserveStudioViewBeforeCapture: () => void;
   readonly setExportMenuOpen: (open: boolean) => void;
   readonly setSelectedId: (id: string | null) => void;
@@ -342,7 +342,7 @@ export function createStudioRasterExportOrchestration({
     format: StudioRasterInterchangeFormat
   ): Promise<StudioRasterEncoded> {
     if (!ensureSharedDocumentAvailableForExport()) {
-      throw new Error("공유 문서를 불러온 뒤 내보낼 수 있습니다.");
+      throw new Error("공유 문서를 불러온 뒤 내보낼 수 있어요.");
     }
     const watermarkForExport = await ensureWatermarkLoaded();
     const originalSelectedId = selectedId;
@@ -368,7 +368,7 @@ export function createStudioRasterExportOrchestration({
       );
       drawWatermarkOnCanvas(canvas, watermarkForExport);
       const context = canvas.getContext("2d", { willReadFrequently: true });
-      if (!context) throw new Error("출력 픽셀을 읽을 수 없습니다.");
+      if (!context) throw new Error("출력 픽셀을 읽을 수 없어요.");
       const image = context.getImageData(0, 0, canvas.width, canvas.height);
       const { encodeStudioRasterInterchangeAsync } = await import( "./studio-raster-interchange-worker-client"
       );

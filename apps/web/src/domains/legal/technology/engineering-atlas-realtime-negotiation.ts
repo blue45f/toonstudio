@@ -104,7 +104,7 @@ export const ENGINEERING_ATLAS_REALTIME_NEGOTIATION: readonly EngineeringAtlasEn
       {
         feature: t("허들 통화 · 신호 형식과 검증", "Huddle calls · signal format and validation"),
         role: t(
-          "오퍼·앤서·ICE 후보를 epoch와 함께 JSON 패킷으로 직통 레인에 싣고, 받을 때 크기(SDP 32,000자, 후보 4,096자)와 형식을 검사해 규격 밖 패킷을 버립니다.",
+          "오퍼, 앤서, ICE 후보를 epoch와 함께 JSON 패킷으로 직통 레인에 싣고, 받을 때 크기(SDP 32,000자, 후보 4,096자)와 형식을 검사해 규격 밖 패킷을 버립니다.",
           "Carries offers, answers and ICE candidates with an epoch as JSON packets on the direct lane and, on receipt, checks size (SDP 32,000 characters, candidate 4,096) and shape, discarding out-of-spec packets.",
         ),
         paths: [`${HUDDLE}/studio-p2p-huddle-protocol.ts#parseHuddlePacket`],
@@ -222,7 +222,7 @@ export async function handleDescription(
     links: [
       { title: "MDN · Perfect negotiation", url: "https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Perfect_negotiation", kind: "guide", note: t("polite·impolite 역할과 충돌 처리", "Polite and impolite roles and handling collisions") },
       { title: "W3C · WebRTC 1.0 · Perfect Negotiation Example", url: "https://www.w3.org/TR/webrtc/#perfect-negotiation-example", kind: "spec" },
-      { title: "IETF RFC 9429 · JSEP", url: "https://www.rfc-editor.org/rfc/rfc9429", kind: "spec", note: t("오퍼·앤서·롤백의 기본 규칙", "Base rules for offer, answer and rollback") },
+      { title: "IETF RFC 9429 · JSEP", url: "https://www.rfc-editor.org/rfc/rfc9429", kind: "spec", note: t("오퍼, 앤서, 롤백의 기본 규칙", "Base rules for offer, answer and rollback") },
       { title: "MDN · negotiationneeded event", url: "https://developer.mozilla.org/en-US/docs/Web/API/RTCPeerConnection/negotiationneeded_event", kind: "docs" },
       { title: "MDN · RTCPeerConnection.restartIce()", url: "https://developer.mozilla.org/en-US/docs/Web/API/RTCPeerConnection/restartIce", kind: "docs" },
       { title: "Mozilla WebRTC blog · Perfect Negotiation in WebRTC", url: "https://blog.mozilla.org/webrtc/perfect-negotiation-in-webrtc/", kind: "article", note: t("패턴이 만들어진 이유", "Why the pattern was devised") },
@@ -239,21 +239,21 @@ export async function handleDescription(
       ),
       questions: [
         {
-          question: t("왜 서버가 정해 주지 않나요?", "Why does a server not decide?"),
+          question: t("왜 서버가 정해 주지 않습니까?", "Why does a server not decide?"),
           answer: t(
             "이 신호는 서버를 거치지 않는 직통 레인으로 오갑니다. 두 쪽이 서로의 sessionId를 이미 알고 있어, 같은 비교를 각자 해도 결과가 같습니다.",
             "These signals travel on the direct lane, not through a server. Both sides already know each other's sessionId, so each making the same comparison gives the same result.",
           ),
         },
         {
-          question: t("누가 양보하나요?", "Who yields?"),
+          question: t("누가 양보합니까?", "Who yields?"),
           answer: t(
             "sessionId가 큰 쪽이 양보합니다. 어느 쪽이 더 낫다는 뜻은 아니고 둘을 가르는 임의의 기준일 뿐입니다.",
             "The side with the larger sessionId yields. It does not mean either side is better; it is just an arbitrary tiebreaker.",
           ),
         },
         {
-          question: t("연결이 끊기면 어떻게 되나요?", "What happens when the connection drops?"),
+          question: t("연결이 끊기면 어떻게 됩니까?", "What happens when the connection drops?"),
           answer: t(
             "4초 이상 간격으로 최대 3번 ICE를 재시작합니다. 그래도 안 되면 안내 문구를 띄웁니다. TURN 중계는 쓰지 않으므로 제한된 네트워크에서는 실패할 수 있습니다(ICE 카드 참조).",
             "It restarts ICE up to 3 times, at least 4 seconds apart. If that still fails, a notice appears. No TURN relay is used, so it can fail on restrictive networks (see the ICE card).",

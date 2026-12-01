@@ -269,7 +269,7 @@ export function validateMotionEpisode(episode: MotionEpisode): MotionValidationI
     if (!cut.imageUrl.trim()) {
       issues.push({
         cutIndex,
-        messageKo: "컷 이미지가 비어 있습니다.",
+        messageKo: "컷 이미지가 비어 있어요.",
         messageEn: "Cut image is empty.",
       });
     }
@@ -277,14 +277,14 @@ export function validateMotionEpisode(episode: MotionEpisode): MotionValidationI
       if (!dialogue.text.trim()) {
         issues.push({
           cutIndex,
-          messageKo: "빈 대사가 있습니다.",
+          messageKo: "빈 대사가 있어요.",
           messageEn: "There is an empty dialogue line.",
         });
       }
       if (!characterIds.has(dialogue.characterId)) {
         issues.push({
           cutIndex,
-          messageKo: "등록되지 않은 캐릭터의 대사가 있습니다.",
+          messageKo: "등록되지 않은 캐릭터의 대사가 있어요.",
           messageEn: "A dialogue line references an unknown character.",
         });
       }

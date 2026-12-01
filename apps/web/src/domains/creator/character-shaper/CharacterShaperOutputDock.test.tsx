@@ -7,6 +7,7 @@ import { VRM, VRMHumanoid, VRMLookAt } from "@pixiv/three-vrm";
 import { characterFramedExportSize } from "./character-shaper-framing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createStudioVrmGripSettlement } from "../vrm/studio-vrm-grip-settlement";
 import { CHARACTER_SLOT_KINDS } from "./character-shaper-contract";
 import { CharacterShaperOutputDock } from "./CharacterShaperOutputDock";
 import { CharacterShaperSessionSettingsProvider } from "./CharacterShaperSessionSettingsProvider";
@@ -247,7 +248,7 @@ describe("실제 VRMLookAt과 파일 캡처 권위", () => {
     };
     captureStudioVrmRgbaCooperatively.mockImplementationOnce(async () => { inspectCapture(); return new Uint8ClampedArray(4); });
     fireEvent.click(screen.getByRole("button", { name: "PNG 저장" }));
-    expect(await screen.findByText(/PNG를 저장했습니다/u)).toBeTruthy();
+    expect(await screen.findByText(/PNG를 저장했어요/u)).toBeTruthy();
     // 저장 안내와 시선 lease의 effect는 서로 다른 React 커밋에서 반영될 수 있다.
     await waitFor(() => {
       expect(lookAt.autoUpdate).toBe(mode === "cam");
@@ -326,7 +327,7 @@ describe("CharacterShaperOutputDock", () => {
     const { h } = renderDock();
     fireEvent.click(screen.getByRole("button", { name: "PNG 저장" }));
 
-    expect(await screen.findByText(/PNG를 저장했습니다/u)).toBeTruthy();
+    expect(await screen.findByText(/PNG를 저장했어요/u)).toBeTruthy();
     expect(captureStudioVrmRgbaCooperatively).toHaveBeenCalledTimes(1);
     expect(h.acquireVrmCaptureHelperLease).toHaveBeenCalledWith({ subjectOnly: true });
     expect(vi.mocked(h.acquireVrmCaptureHelperLease).mock.results[0]?.value).toHaveBeenCalledTimes(1);
@@ -360,7 +361,7 @@ describe("CharacterShaperOutputDock", () => {
     captureStudioVrmRgbaCooperatively.mockImplementationOnce(() => { throw new Error("readback failed"); });
     const { h } = renderDock();
     fireEvent.click(screen.getByRole("button", { name: "PNG 저장" }));
-    expect(await screen.findByText("PNG를 저장하지 못했습니다.")).toBeTruthy();
+    expect(await screen.findByText("PNG를 저장하지 못했어요.")).toBeTruthy();
     expect(vi.mocked(h.acquireVrmCaptureHelperLease).mock.results[0]?.value).toHaveBeenCalledTimes(1);
   });
 
@@ -388,14 +389,14 @@ describe("CharacterShaperOutputDock", () => {
     renderDock({ h: makeHost({ captureRef: { current: { gl: null, scene: null, camera: null } } }) });
     fireEvent.click(screen.getByRole("button", { name: "PSD 내보내기" }));
     expect(exportCharacterSemanticPsd).not.toHaveBeenCalled();
-    expect(screen.getByRole("status").textContent).toContain("캡처할 3D 장면이 아직 준비되지 않았습니다.");
+    expect(screen.getByRole("status").textContent).toContain("캡처할 3D 장면이 아직 준비되지 않았어요.");
   });
 
   it("reports a failed export instead of staying silent", async () => {
-    exportCharacterSemanticPsd.mockRejectedValueOnce(new Error("레이어 캡처 크기가 올바르지 않습니다."));
+    exportCharacterSemanticPsd.mockRejectedValueOnce(new Error("레이어 캡처 크기가 올바르지 않아요."));
     renderDock();
     fireEvent.click(screen.getByRole("button", { name: "PSD 내보내기" }));
-    expect(await screen.findByText(/PSD를 내보내지 못했습니다/u)).toBeTruthy();
+    expect(await screen.findByText(/PSD를 내보내지 못했어요/u)).toBeTruthy();
   });
 
 
@@ -415,6 +416,19 @@ describe("CharacterShaperOutputDock", () => {
     expect(h.captureOperationRef.current).toBeNull();
     expect(h.setIsCapturing).toHaveBeenLastCalledWith(false);
     expect(h.texturePaintMutationBlockedRef.current).toBe(false);
+  });
+
+  it("머그 파지가 끝나기 전에 누른 PNG 저장은 보정된 프레임만 내려받는다", async () => {
+    const { h } = renderDock();
+    const grip = createStudioVrmGripSettlement(h.vrm, vi.fn());
+    fireEvent.click(screen.getByRole("button", { name: "PNG 저장" }));
+    expect(h.captureOperationRef.current).toBe("export");
+    expect(h.setIsCapturing).not.toHaveBeenCalledWith(true);
+    expect(captureStudioVrmRgbaCooperatively).not.toHaveBeenCalled();
+    await act(async () => { grip.ready(true); });
+    expect(await screen.findByText(/PNG를 저장했어요/u)).toBeTruthy();
+    expect(captureStudioVrmRgbaCooperatively).toHaveBeenCalledTimes(1);
+    grip.dispose();
   });
 
   it("supports a 4K PNG without altering viewport framing", async () => {
@@ -439,7 +453,7 @@ describe("CharacterShaperOutputDock", () => {
     expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
     expect(h.captureOperationRef.current).toBeNull();
     expect(vi.mocked(h.acquireVrmCaptureHelperLease).mock.results[0]?.value).toHaveBeenCalledOnce();
-    expect(await screen.findByText("내보내기를 취소했습니다.")).toBeTruthy();
+    expect(await screen.findByText("내보내기를 취소했어요.")).toBeTruthy();
   });
 
   it("cancels an encoding export without downloading or leaving a capture lock", async () => {
@@ -453,7 +467,7 @@ describe("CharacterShaperOutputDock", () => {
     await act(async () => { finish(new Blob(["png"])); });
     expect(h.captureOperationRef.current).toBeNull();
     expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
-    expect(await screen.findByText("내보내기를 취소했습니다.")).toBeTruthy();
+    expect(await screen.findByText("내보내기를 취소했어요.")).toBeTruthy();
   });
 
   it("does not download a pending export after the workshop unmounts", async () => {
@@ -472,7 +486,7 @@ describe("CharacterShaperOutputDock", () => {
     const h = makeHost({ acquireVrmCaptureHelperLease: vi.fn(() => { throw new Error("helper failed"); }) });
     renderDock({ h });
     fireEvent.click(screen.getByRole("button", { name: "PNG 저장" }));
-    expect(await screen.findByText("PNG를 저장하지 못했습니다.")).toBeTruthy();
+    expect(await screen.findByText("PNG를 저장하지 못했어요.")).toBeTruthy();
     expect(h.captureOperationRef.current).toBeNull();
     expect((screen.getByRole("button", { name: "PNG 저장" }) as HTMLButtonElement).disabled).toBe(false);
   });
@@ -481,7 +495,7 @@ describe("CharacterShaperOutputDock", () => {
     render(<StrictMode><CharacterShaperOutputDock h={makeHost()} binding={makeBinding()} drawer={null}
       onOpenDrawer={vi.fn()} paintActive={false} onTogglePaint={vi.fn()} compact={false} /></StrictMode>);
     fireEvent.click(screen.getByRole("button", { name: "PNG 저장" }));
-    expect(await screen.findByText(/PNG를 저장했습니다/u)).toBeTruthy();
+    expect(await screen.findByText(/PNG를 저장했어요/u)).toBeTruthy();
   });
 
   it("collapses to icon buttons with an overflow sheet on mobile", () => {
@@ -508,7 +522,8 @@ it("참조 작업면의 출력 설정은 팝오버로 열리고 Escape로 닫으
   expect(panel.id).toBe(trigger.getAttribute("aria-controls"));
   expect(trigger.getAttribute("aria-expanded")).toBe("true");
   expect((screen.getByTestId("shaper-dock-psd-hair-split") as HTMLInputElement).checked).toBe(true);
-  expect((screen.getByTestId("shaper-dock-psd-outline-alpha") as HTMLInputElement).checked).toBe(true);
+  expect(screen.queryByTestId("shaper-dock-psd-outline-alpha")).toBeNull();
+  expect(screen.getByRole("checkbox", { name: "머리카락 그룹 분리 (선 · 음영 · 밑색)" })).toBeTruthy();
   fireEvent.click(screen.getByTestId("shaper-dock-psd-hair-split"));
   expect((screen.getByTestId("shaper-dock-psd-hair-split") as HTMLInputElement).checked).toBe(false);
   fireEvent.keyDown(window, { key: "Escape" });
@@ -525,7 +540,7 @@ it("작업실 밖의 HUD는 연결되지 않은 조작을 비활성화한다", (
   expect(cameraStyle.disabled).toBe(true);
   const eyeballTracking = screen.getByTestId("shaper-eyeball-tracking-select") as HTMLSelectElement;
   expect(eyeballTracking.disabled).toBe(true);
-  expect(screen.getByText("이 모델에 VRM LookAt이 없어 시선을 바꿀 수 없습니다.")).toBeTruthy();
+  expect(screen.getByText("이 모델에 VRM LookAt이 없어 시선을 바꿀 수 없어요.")).toBeTruthy();
 
   const keycaps = screen.getByTestId("shaper-hud-context-keycaps");
   expect(keycaps.textContent).toContain("F10");
@@ -541,8 +556,8 @@ it("공유 preflight 옵션을 바꾸면 실제 PSD 출력 인자도 동일한 �
     const preflight = createCharacterExportPreflight({ format: "psd", ...size, transparent: true,
       profile: binding.profile, compatibility: createCharacterCompatibilityReport(binding.profile), hasSurfacePaint: false, canonical: false,
       ...psdOptions });
-    return <><button onClick={() => { setPsdOptions({ createHairLayer: false, extractLuminanceOutline: false }); setExportEdge(1024); setFraming({ aspect: "portrait", guide: "none", safeArea: false }); }}>검수에서 출력 설정</button>
-      <output data-testid="shared-preflight">{preflight.width}×{preflight.height}/{preflight.shaperHairThreeLayers?.length ? "hair" : "no-hair"}/{preflight.shaperLuminanceOutlineFormula ?? "no-luma"}</output></>;
+    return <><button onClick={() => { setPsdOptions({ createHairLayer: false }); setExportEdge(1024); setFraming({ aspect: "portrait", guide: "none", safeArea: false }); }}>검수에서 출력 설정</button>
+      <output data-testid="shared-preflight">{preflight.width}×{preflight.height}/{preflight.hairGroupLayers.length ? "hair" : "no-hair"}</output></>;
   }
   function SharedDock() {
     const { framing, setFraming } = useCharacterShaperOutputSettings();
@@ -551,11 +566,12 @@ it("공유 preflight 옵션을 바꾸면 실제 PSD 출력 인자도 동일한 �
   }
   render(<CharacterShaperSessionSettingsProvider><Preflight /><SharedDock /></CharacterShaperSessionSettingsProvider>);
   fireEvent.click(screen.getByRole("button", { name: "검수에서 출력 설정" }));
-  expect(screen.getByTestId("shared-preflight").textContent).toBe("768×1024/no-hair/no-luma");
+  expect(screen.getByTestId("shared-preflight").textContent).toBe("768×1024/no-hair");
   expect((screen.getByTestId("shaper-dock-psd-hair-split") as HTMLInputElement).checked).toBe(false);
   fireEvent.click(screen.getByRole("button", { name: "PSD 내보내기" }));
   await waitFor(() => expect(exportCharacterSemanticPsd).toHaveBeenCalled());
-  expect(exportCharacterSemanticPsd.mock.calls[0]?.[0]).toMatchObject({ createHairLayer: false, extractLuminanceOutline: false, width: 768, height: 1024 });
+  expect(exportCharacterSemanticPsd.mock.calls[0]?.[0]).toMatchObject({ createHairLayer: false, width: 768, height: 1024 });
+  expect(exportCharacterSemanticPsd.mock.calls[0]?.[0]).not.toHaveProperty("extractLuminanceOutline");
 });
 
 

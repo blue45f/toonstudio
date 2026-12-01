@@ -149,10 +149,10 @@ export function createStudioInterchangeImportOrchestration(
       documentImportOperationRef.current !== null
     ) return;
     const extension = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
-    if (extension !== ".ora" && extension !== ".cbz" && extension !== ".will") {
+    if (extension !== ".ora" && extension !== ".cbz" && extension !== ".will" && extension !== ".clip") {
       setInterchangeImportStatus({
         tone: "bad",
-        text: "이 경로에서는 OpenRaster(.ora), Comic Book ZIP(.cbz), bounded WILL v1(.will)만 가져올 수 있어요.",
+        text: "이 경로에서는 OpenRaster(.ora), Comic Book ZIP(.cbz), bounded WILL v1(.will), CLIP STUDIO PAINT(.clip)만 가져올 수 있어요.",
       });
       return;
     }
@@ -178,7 +178,9 @@ export function createStudioInterchangeImportOrchestration(
         ? "OpenRaster 구조·PNG·메모리 예산을 검사하는 중…"
         : extension === ".cbz"
           ? "CBZ 페이지 순서·이미지 header·메모리 예산을 검사하는 중…"
-          : "전용 Worker에서 bounded WILL v1 구조·경로·메모리 예산을 검사하는 중…",
+          : extension === ".clip"
+            ? "CLIP 레이어·벡터·텍스트·색조 보정을 편집 가능 요소로 바꾸는 중…"
+            : "전용 Worker에서 bounded WILL v1 구조·경로·메모리 예산을 검사하는 중…",
     });
     try {
       if (extension === ".will") {
@@ -220,6 +222,7 @@ export function createStudioInterchangeImportOrchestration(
         extension,
         signal: controller.signal,
         canvasWidth: CANVAS_W,
+        createId: uid,
         maxEmbeddedBytes: deviceProfile.maxEmbeddedBytes,
         currentPageCount: pages.length,
         canAddPage: pages.length < STUDIO_PROJECT_MAX_PAGES,
@@ -412,7 +415,7 @@ export function createStudioInterchangeImportOrchestration(
     ) {
       setInterchangeImportStatus({
         tone: "bad",
-        text: `CBZ를 추가하면 프로젝트 저장 한도 ${STUDIO_PROJECT_MAX_PAGES}페이지를 넘습니다. 파일을 나누거나 기존 페이지를 정리해 주세요.`,
+        text: `CBZ를 추가하면 프로젝트 저장 한도 ${STUDIO_PROJECT_MAX_PAGES}페이지를 넘어요. 파일을 나누거나 기존 페이지를 정리해 주세요.`,
       });
       return;
     }

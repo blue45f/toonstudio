@@ -111,7 +111,7 @@ describe("TasteOnboardingPage", () => {
     renderPage();
 
     expect(await screen.findByText(/지금은 보여 줄 인기 작품이 없어요/)).toBeTruthy();
-    expect(screen.queryByText("인기 작품 목록을 불러오지 못했습니다")).toBeNull();
+    expect(screen.queryByText("인기 작품 목록을 불러오지 못했어요")).toBeNull();
   });
 
   it("응답이 오기 전에는 스켈레톤 상태를 표시한다", () => {
@@ -126,9 +126,9 @@ describe("TasteOnboardingPage", () => {
     apiFetchMock.mockResolvedValue({ ok: false, json: async () => ({}) });
     renderPage();
 
-    expect(await screen.findByText("인기 작품 목록을 불러오지 못했습니다")).toBeTruthy();
+    expect(await screen.findByText("인기 작품 목록을 불러오지 못했어요")).toBeTruthy();
     // 실패를 빈 목록으로 위장하지 않고, 작품 선택 자리에도 실패를 알린다
-    expect(screen.getByText(/작품 목록을 불러오지 못해 건너뜁니다/)).toBeTruthy();
+    expect(screen.getByText(/작품 목록을 불러오지 못해 건너뛰어요/)).toBeTruthy();
   });
 
   it("Step 2 감상 강도와 Step 3 회피 태그 토글 그룹이 role=group·aria-label·aria-pressed·44px 터치 타깃·키보드 포커스 클래스를 제공한다 (GAP-R6-03)", async () => {

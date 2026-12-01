@@ -1,3 +1,4 @@
+import { planStudioLiquifySessionRun } from "./liquify/studio-liquify-session-field";
 import { applyLiquifyDisplacement, buildLiquifyDisplacementField } from "./studio-liquify";
 import {
   STUDIO_LIQUIFY_WORKER_PROTOCOL_VERSION,
@@ -23,9 +24,9 @@ workerScope.postMessage({
 
 function serializeWorkerError(error: unknown): StudioLiquifyWorkerFailureMessage["error"] {
   if (error instanceof Error) {
-    return { name: error.name || "Error", message: error.message || "리퀴파이 Worker 실행에 실패했습니다." };
+    return { name: error.name || "Error", message: error.message || "리퀴파이 Worker 실행에 실패했어요." };
   }
-  return { name: "Error", message: "리퀴파이 Worker 실행에 실패했습니다." };
+  return { name: "Error", message: "리퀴파이 Worker 실행에 실패했어요." };
 }
 
 // 기본 client가 capacity 1로 직렬화하므로 이 런타임은 ready를 한 번만 보낸 뒤 순차 run 요청을
@@ -43,25 +44,43 @@ workerScope.onmessage = (event) => {
 
   try {
     assertStudioLiquifyRequest(message.request);
-    const { src, dst } = message.request;
-    const field = "stroke" in message.request
+    const { request } = message;
+    const { src, dst } = request;
+    const canvasWidth = request.region?.canvasWidth ?? src.width;
+    const canvasHeight = request.region?.canvasHeight ?? src.height;
+    const isStroke = "stroke" in request;
+    const field = isStroke
       ? buildLiquifyDisplacementField(
-          message.request.stroke.points,
-          message.request.stroke.radiusPx,
-          message.request.stroke.strength,
-          message.request.region?.canvasWidth ?? src.width,
-          message.request.region?.canvasHeight ?? src.height,
-          message.request.stroke.options,
+          request.stroke.points,
+          request.stroke.radiusPx,
+          request.stroke.strength,
+          canvasWidth,
+          canvasHeight,
+          request.stroke.options,
         )
-      : message.request.field;
-    if (field) applyLiquifyDisplacement(src, dst, field, {
-      ...(message.request.region === undefined ? {} : { region: message.request.region }),
+      : request.field;
+    // 세션 필드 합성·보정도 이 Worker 안에서 한다(메인 스레드는 필드 계산을 하지 않는다).
+    const plan = planStudioLiquifySessionRun({
+      field,
+      isStroke,
+      returnField: isStroke && request.returnField === true,
+      ...(isStroke && request.accumulate ? { accumulate: request.accumulate } : {}),
+      ...(!isStroke && request.refine ? { refine: request.refine } : {}),
+      canvasWidth,
+      canvasHeight,
+    });
+    if (plan.applyField) applyLiquifyDisplacement(src, dst, plan.applyField, {
+      ...(request.region === undefined ? {} : { region: request.region }),
     });
     const response: StudioLiquifyWorkerSuccessMessage = {
       type: "studio-liquify/success",
       version: STUDIO_LIQUIFY_WORKER_PROTOCOL_VERSION,
-      applied: field !== null,
+      applied: plan.applyField !== null,
       dst,
+      // 세션 필드는 이 요청 지역 값이라 소유권을 그대로 넘겨도 다른 요청과 섞이지 않는다.
+      ...(plan.sessionField ? { field: plan.sessionField } : {}),
+      ...(plan.composed === undefined ? {} : { fieldComposed: plan.composed }),
+      ...(plan.hasDisplacement === undefined ? {} : { fieldHasDisplacement: plan.hasDisplacement }),
     };
     workerScope.postMessage(response, studioLiquifySuccessTransfers(response));
   } catch (error) {

@@ -137,16 +137,16 @@ describe("formatStudioAdvancedFillRasterSizeError", () => {
     const error = expectRejectedSize(4096, 4097, "pixel-cap-exceeded");
     const message = formatStudioAdvancedFillRasterSizeError(error);
 
-    expect(message).toContain("브라우저 메모리 보호");
+    expect(message).toContain("브라우저 메모리를 보호하려고");
     expect(message).toContain("최대 16,777,216픽셀");
     expect(message).toContain("4,096 × 4,097 (16,781,312픽셀)");
     expect(message).toContain("이미지를 나누거나 해상도를 낮춘 뒤 다시 시도해 주세요");
   });
 
   it.each([
-    [Number.NaN, 1, "invalid-number", "픽셀 정보를 확인할 수 없습니다"],
-    [1.5, 1, "non-integer", "정수 픽셀이어야 합니다"],
-    [0, 1, "non-positive", "1픽셀 이상이어야 합니다"],
+    [Number.NaN, 1, "invalid-number", "픽셀 정보를 확인할 수 없어요"],
+    [1.5, 1, "non-integer", "정수 픽셀이어야 해요"],
+    [0, 1, "non-positive", "1픽셀 이상이어야 해요"],
     [Number.MAX_SAFE_INTEGER + 1, 1, "unsafe-integer", "안전하게 계산할 수 있는 크기"],
     [Number.MAX_SAFE_INTEGER, 2, "pixel-count-overflow", "안전하게 계산할 수 있는 크기"],
   ] as const)("formats %s failures with Korean guidance", (width, height, code, copy) => {
@@ -157,7 +157,7 @@ describe("formatStudioAdvancedFillRasterSizeError", () => {
 
   it("provides safe Korean fallback copy for unrelated errors", () => {
     expect(formatStudioAdvancedFillRasterSizeError(new Error("internal"))).toBe(
-      "고급 채우기용 이미지 크기를 확인하지 못했습니다. 이미지를 다시 불러온 뒤 시도해 주세요.",
+      "고급 채우기용 이미지 크기를 확인하지 못했어요. 이미지를 다시 불러온 뒤 시도해 주세요.",
     );
   });
 });

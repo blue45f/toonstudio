@@ -52,11 +52,12 @@ import {
 
 test("manifest lists every numbered SQL migration exactly once in order", () => {
   const manifest = loadMigrationManifest();
-  expect(manifest).toHaveLength(132);
+  expect(manifest).toHaveLength(141);
   expect(manifest[0].id).toBe("0001_studio_ai_usage_ledger");
   expect(manifest[130].id).toBe("0131_studio_space_poll");
-  expect(manifest.at(-1).id).toBe("0132_admin_production_changes");
-  expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(132);
+  expect(manifest[132].id).toBe("0133_production_division_os");
+  expect(manifest.at(-1).id).toBe("0141_service_incident");
+  expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(141);
 });
 
 test("음성 검수 함수 복구는 기배포 0093 원문과 체크섬을 보존한다", () => {
@@ -329,6 +330,50 @@ test("Studio AI ledger reservation migration only adds a nullable non-negative c
   expect(sql).toMatch(/^--[\s\S]*BEGIN;[\s\S]*COMMIT;\s*$/u);
   expect(sql).not.toMatch(/\bDROP\b/iu);
   expect(sql).not.toMatch(/NOT NULL|SET DEFAULT|\bDEFAULT\b/iu);
+});
+
+test("Studio AI image generation migration only widens the task check and adds a budget index", () => {
+  const migration = loadMigrationManifest().find(
+    ({ id }) => id === "0135_studio_ai_image_generation_ledger",
+  );
+  expect(migration?.id).toBe("0135_studio_ai_image_generation_ledger");
+  const sql = migration?.contents ?? "";
+
+  for (const requiredFragment of [
+    "'assistant', 'composition', 'scenario', 'translation', 'dialogue', 'palette', 'image'",
+    'DROP CONSTRAINT IF EXISTS "studio_ai_usage_task_check"',
+    'VALIDATE CONSTRAINT "studio_ai_usage_task_check"',
+    'CREATE INDEX IF NOT EXISTS "idx_studio_ai_usage_task_started"',
+  ]) {
+    expect(sql).toContain(requiredFragment);
+  }
+  expect(sql).toMatch(/^--[\s\S]*BEGIN;[\s\S]*COMMIT;\s*$/u);
+  expect(sql).not.toMatch(/DROP\s+(?:TABLE|SCHEMA|INDEX|COLUMN)/iu);
+  expect(sql).not.toMatch(/ADD COLUMN|SET DEFAULT|NOT NULL/iu);
+});
+
+test("organization worldview migration adds org-owned worldview, character, link, change and placement tables", () => {
+  const migration = loadMigrationManifest().find(
+    ({ id }) => id === "0140_org_worldview",
+  );
+  expect(migration?.id).toBe("0140_org_worldview");
+  const sql = migration?.contents ?? "";
+
+  for (const requiredFragment of [
+    "CREATE TABLE IF NOT EXISTS org_worldview",
+    "CREATE TABLE IF NOT EXISTS org_worldview_character",
+    "CREATE TABLE IF NOT EXISTS org_worldview_work_link",
+    "CREATE TABLE IF NOT EXISTS org_worldview_change",
+    "CREATE TABLE IF NOT EXISTS shared_library_placement",
+    "REFERENCES production_organization(id) ON DELETE CASCADE",
+    "REFERENCES creator_work(id) ON DELETE CASCADE",
+    "CHECK (permission IN ('read','edit','approve'))",
+  ]) {
+    expect(sql).toContain(requiredFragment);
+  }
+  expect(sql).toMatch(/^--[\s\S]*BEGIN;[\s\S]*COMMIT;\s*$/u);
+  expect(sql).not.toMatch(/DROP\s+(?:TABLE|SCHEMA|INDEX|COLUMN)/iu);
+  expect(sql).not.toMatch(/ALTER TABLE .* ADD COLUMN/iu);
 });
 
 test("creator community publishing migration separates immutable releases from discovery state", () => {
@@ -1409,6 +1454,9 @@ test("historical adoption and post-baseline relations exactly partition runtime 
     "admin_business_plan_receipt",
     "admin_business_plan_revision",
     "admin_content_reports",
+    "admin_final_submission",
+    "admin_final_submission_audit",
+    "admin_final_submission_receipt",
     "admin_member_test_accounts",
     "admin_nestjs_quality_board",
     "admin_nestjs_quality_history",
@@ -1508,7 +1556,7 @@ test("historical adoption and post-baseline relations exactly partition runtime 
     "membership_resource_state",
     "membership_resource_usage_event",
     "membership_reward_reversal",
-    "personal_cloud_connection",
+    "personal_cloud_connection", "production_binary_lock", "production_cut_slice",
     "production_episode_voice_commentary",
     "production_integration_connection",
     "production_integration_oauth_state",
@@ -1526,7 +1574,7 @@ test("historical adoption and post-baseline relations exactly partition runtime 
     "production_project",
     "production_project_event",
     "production_project_mutation_receipt",
-    "production_push_subscription",
+    "production_push_subscription", "production_qa_inspection", "production_royalty_ledger",
     "production_stage_gate",
     "production_stage_gate_audit",
     "production_stage_gate_decision",

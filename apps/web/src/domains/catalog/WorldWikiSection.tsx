@@ -79,7 +79,7 @@ export function WorldWikiSection({
             {catalogStatusText("catalog.status.worldWiki.empty", "아직 공개된 설정이 없어요")}
           </p>
           <p className="mx-auto mt-1 max-w-[52ch] text-xs leading-[1.6] text-fg-3">
-            작가가 설정을 공개하면 이곳에 캐릭터·장소·소품의 공식 설정이 모입니다.
+            작가가 설정을 공개하면 이곳에 캐릭터·장소·소품의 공식 설정이 모여요.
           </p>
         </div>
       ) : (

@@ -1,4 +1,4 @@
-import { Swords } from "lucide-react";
+import { ArrowRight, Scale, Swords } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -6,6 +6,7 @@ import { SitePageHeader } from "@/domains/legal/public/site-page-header";
 import { sitePageHeaderArtFor, sitePageHeaderArtPlacementFor } from "@/domains/legal/public/site-page-header-art";
 import { CompareView } from "@/shared/components/compare-view";
 import { Container } from "@/shared/components/section";
+import Link from "@/shared/navigation/router-link";
 import {
   translateCurrentStaticSourceText,
   useBilingual,
@@ -30,10 +31,10 @@ type CompareReaCohortId =
   | "season-finale";
 
 const COMPARE_RADAR_PRESETS = Object.freeze([
-  { id: "binge-retention", labelKo: "정주행 몰입·연독률 가중치 (왓챠·시리즈)", labelEn: "Binge Retention Weight (Watcha · Series)", detailKo: "1~10화 초기 이탈 방어율(42%) + 25화 이후 정주행 탄력도(38%) + 컷 호흡 밀도(20%) 중심으로 두 작품의 연독 시너지를 비교합니다.", detailEn: "Compares read-through synergy weighted by Ep 1-10 retention (42%), Ep 25+ binge momentum (38%) & panel pacing density (20%)." },
-  { id: "worldbuilding-lore", labelKo: "세계관·복선 치밀도 (AniList·MAL·Bookmeter)", labelEn: "Worldbuilding & Lore Density (AniList · MAL)", detailKo: "설정집·코덱스 깊이, 복선 회수율, 장기 서사 완결성 지표를 중심으로 세계관 몰입도를 대조합니다.", detailEn: "Contrasts lore depth, foreshadowing payoff ratio & long-arc narrative completeness across AniList/MAL/Bookmeter cohorts." },
-  { id: "action-direction", labelKo: "카메라 연출·작화 타격감 (점프+·카카오웹툰)", labelEn: "Camera Direction & Action Impact (Jump+ · Kakao)", detailKo: "세로 스크롤 낙하 속도감, 2.5D 심도 연출, 액션 컷 프레임 밀도를 기준으로 시각적 쾌감을 비교합니다.", detailEn: "Evaluates vertical scroll velocity, 2.5D depth staging & action panel frame density for visual impact." },
-  { id: "waitfree-conversion", labelKo: "24h 기다무·유료 결제 전환율 (픽코마·타파스)", labelEn: "24h Wait-Free & Paid Conversion (Piccoma · Tapas)", detailKo: "무료 회차 종료 직후 클리프행어 강도와 대여권/소장권 전환 탄력성을 기준으로 상업적 포텐셜을 비교합니다.", detailEn: "Benchmarks cliffhanger pull at the free-tier boundary and wait-free ticket to paid episode conversion elasticity." },
+  { id: "binge-retention", labelKo: "정주행 몰입·연독률 가중치 (왓챠·시리즈)", labelEn: "Binge Retention Weight (Watcha · Series)", detailKo: "1~10화 초기 이탈 방어율(42%) + 25화 이후 정주행 탄력도(38%) + 컷 호흡 밀도(20%) 중심으로 두 작품의 연독 시너지를 비교해요.", detailEn: "Compares read-through synergy weighted by Ep 1-10 retention (42%), Ep 25+ binge momentum (38%) & panel pacing density (20%)." },
+  { id: "worldbuilding-lore", labelKo: "세계관·복선 치밀도 (AniList·MAL·Bookmeter)", labelEn: "Worldbuilding & Lore Density (AniList · MAL)", detailKo: "설정집·코덱스 깊이, 복선 회수율, 장기 서사 완결성 지표를 중심으로 세계관 몰입도를 대조해요.", detailEn: "Contrasts lore depth, foreshadowing payoff ratio & long-arc narrative completeness across AniList/MAL/Bookmeter cohorts." },
+  { id: "action-direction", labelKo: "카메라 연출·작화 타격감 (점프+·카카오웹툰)", labelEn: "Camera Direction & Action Impact (Jump+ · Kakao)", detailKo: "세로 스크롤 낙하 속도감, 2.5D 심도 연출, 액션 컷 프레임 밀도를 기준으로 시각적 쾌감을 비교해요.", detailEn: "Evaluates vertical scroll velocity, 2.5D depth staging & action panel frame density for visual impact." },
+  { id: "waitfree-conversion", labelKo: "24h 기다무·유료 결제 전환율 (픽코마·타파스)", labelEn: "24h Wait-Free & Paid Conversion (Piccoma · Tapas)", detailKo: "무료 회차 종료 직후 클리프행어 강도와 대여권/소장권 전환 탄력성을 기준으로 상업적 포텐셜을 비교해요.", detailEn: "Benchmarks cliffhanger pull at the free-tier boundary and wait-free ticket to paid episode conversion elasticity." },
 ] as const);
 
 const COMPARE_COHORT_WINDOWS = Object.freeze([
@@ -133,11 +134,92 @@ export function ComparePage() {
         icon={Swords}
         eyebrow={`${txEn("COMPARE")} · ${tx("작품 비교")}`}
         title={tx("두 작품, 맞대보기")}
-        description={tx("고민되는 두 작품을 나란히 두고 별점·조회·관심·완독률·장르까지 한눈에 비교하세요.")}
+        description={tx("고민되는 두 작품을 나란히 두고 별점, 조회, 관심, 완독률, 장르까지 비교해 보세요.")}
         art={sitePageHeaderArtFor("/compare")}
         artPlacement={sitePageHeaderArtPlacementFor("/compare")}
       />
       <SiteContextualSubNav pathnameOverride="/compare" className="mb-5" />
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card px-4 py-3 text-xs text-fg-2">
+        <span className="inline-flex items-center gap-2 font-medium">
+          <Scale size={15} className="shrink-0 text-accent" aria-hidden="true" />
+          {bt(
+            "웹툰 제작 도구(Clip Studio Paint · Procreate · Blender 등 7종)와 ToonStudio 비교를 찾으시나요?",
+            "Looking to compare ToonStudio with 7 creative tools (Clip Studio Paint, Procreate, Blender, etc.)?",
+          )}
+        </span>
+        <Link
+          href="/about/compare"
+          className="inline-flex min-h-11 items-center rounded-xl border border-accent/50 bg-accent-soft px-3.5 py-2 text-xs font-semibold text-accent transition-colors hover:border-accent"
+        >
+          {bt("경쟁 도구 7종 비교 보기", "View 7-tool comparison")}
+        </Link>
+      </div>
+      <div
+        data-testid="compare-showcase-color-cards"
+        className="mb-5 grid gap-3 md:grid-cols-2"
+      >
+        <Link
+          href="/compare/studio"
+          data-testid="compare-hub-link-studio-benchmark"
+          className="group flex min-h-11 items-center gap-4 rounded-2xl border border-accent/50 bg-accent-soft/60 p-4 transition-colors hover:border-accent hover:bg-accent-soft"
+        >
+          <img
+            src="/assets/studio/vibrant-sprites/emblem-benchmark.webp"
+            alt=""
+            aria-hidden="true"
+            width={56}
+            height={56}
+            decoding="async"
+            className="h-14 w-14 shrink-0 object-contain"
+          />
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-[11px] font-bold tracking-[0.1em] text-accent uppercase">
+              STUDIO BENCHMARK · 7 AXES
+            </p>
+            <p className="mt-0.5 break-keep text-sm font-bold text-fg">
+              {bt("ToonStudio vs 글로벌 제작 도구 6종 벤치마크", "ToonStudio vs. 6 Global Studio Tools Benchmark")}
+            </p>
+            <p className="mt-0.5 break-keep text-xs leading-5 text-fg-2">
+              {bt(
+                "CSP·Procreate·Photoshop·Rebelle 7·Blender·ibisPaint 공개 스펙 비교 + 라이브 브라우저 신호등",
+                "Official-spec matrix vs CSP, Procreate, Photoshop, Rebelle 7, Blender & ibisPaint + live API probe",
+              )}
+            </p>
+          </div>
+          <ArrowRight size={18} className="shrink-0 text-accent transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+        </Link>
+
+        <Link
+          href="/tech"
+          data-testid="compare-hub-link-tech-showcase"
+          className="group flex min-h-11 items-center gap-4 rounded-2xl border border-cool/50 bg-cool/10 p-4 transition-colors hover:border-cool hover:bg-cool/15"
+        >
+          <img
+            src="/assets/studio/vibrant-sprites/emblem-tech-lab.webp"
+            alt=""
+            aria-hidden="true"
+            width={56}
+            height={56}
+            decoding="async"
+            className="h-14 w-14 shrink-0 object-contain"
+          />
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-[11px] font-bold tracking-[0.1em] text-cool uppercase">
+              NEXT-GEN WEB · REMOTION · AI
+            </p>
+            <p className="mt-0.5 break-keep text-sm font-bold text-fg">
+              {bt("개발자용 차세대 웹·Remotion·AI 기술 쇼케이스", "Next-Gen Web, Remotion & AI Engineering Showcase")}
+            </p>
+            <p className="mt-0.5 break-keep text-xs leading-5 text-fg-2">
+              {bt(
+                "WebGPU·SQLite OPFS·Remotion 코드 레시피·AI 스웜 하네스·차세대 크롬 웹 API 8선 체험",
+                "WebGPU, SQLite OPFS, Remotion code recipes, AI harness & 8 live Chrome Web APIs",
+              )}
+            </p>
+          </div>
+          <ArrowRight size={18} className="shrink-0 text-cool transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+        </Link>
+      </div>
       <section
         data-testid="compare-rea-multi-axis-bar"
         aria-label={bt(

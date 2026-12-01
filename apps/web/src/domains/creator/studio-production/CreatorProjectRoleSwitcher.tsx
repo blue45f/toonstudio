@@ -71,7 +71,7 @@ export function CreatorProjectRoleSwitcher({
     void persistProfile(
       withCreatorProjectRolePreference(profile.creatorRoleProfile, projectKey, role),
       `role:${role}`,
-      r3c04StatusText("studio.r3c04Status.production.roleSwitcher.roleSaveFailed", "프로젝트 작업 모드를 저장하지 못했습니다."),
+      r3c04StatusText("studio.r3c04Status.production.roleSwitcher.roleSaveFailed", "프로젝트 작업 모드를 저장하지 못했어요."),
     );
   };
 
@@ -80,7 +80,7 @@ export function CreatorProjectRoleSwitcher({
     void persistProfile(
       withCreatorProjectNotificationPreference(profile.creatorRoleProfile, projectKey, next),
       "notification",
-      r3c04StatusText("studio.r3c04Status.production.roleSwitcher.notificationSaveFailed", "프로젝트 알림 설정을 저장하지 못했습니다."),
+      r3c04StatusText("studio.r3c04Status.production.roleSwitcher.notificationSaveFailed", "프로젝트 알림 설정을 저장하지 못했어요."),
     );
   };
   return (
@@ -102,7 +102,7 @@ export function CreatorProjectRoleSwitcher({
           <p className="mt-1 flex items-center gap-1.5 text-[0.7rem] leading-5 text-fg-3">
             <ShieldCheck size={13} className="shrink-0" aria-hidden="true" />
             {locale === "ko"
-              ? "화면 정렬과 추천만 바뀌며 프로젝트 접근 권한은 변경하지 않습니다."
+              ? "화면 정렬과 추천만 바뀌며 프로젝트 접근 권한은 변경하지 않아요."
               : "This changes layout and recommendations only, never project access permissions."}
           </p>
         </div>

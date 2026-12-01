@@ -156,7 +156,7 @@ function kindName(kind: PacketKindCode): StudioWillV1OpcPackedKind {
   if (kind === PacketKindCode.ExportInput) return "export-input";
   if (kind === PacketKindCode.BuildResult) return "build-result";
   if (kind === PacketKindCode.ImportResult) return "import-result";
-  return fail("INVALID_PACKET", "WILL v1 OPC packed kind가 올바르지 않습니다.");
+  return fail("INVALID_PACKET", "WILL v1 OPC packed kind가 올바르지 않아요.");
 }
 
 function kindCode(kind: StudioWillV1OpcPackedKind): PacketKindCode {
@@ -224,7 +224,7 @@ function resolveLimits(options: StudioWillV1OpcPackedOptions = {}): ResolvedPack
     || limits.maxCoordinateMagnitude > STUDIO_WILL_V1_LIMITS.maxCoordinateMagnitude
     || limits.maxStrokeWidth > STUDIO_WILL_V1_LIMITS.maxStrokeWidth
   ) {
-    return fail("RESOURCE_LIMIT", "WILL v1 OPC packed 처리 한도가 올바르지 않습니다.");
+    return fail("RESOURCE_LIMIT", "WILL v1 OPC packed 처리 한도가 올바르지 않아요.");
   }
   return limits;
 }
@@ -232,7 +232,7 @@ function resolveLimits(options: StudioWillV1OpcPackedOptions = {}): ResolvedPack
 function safeAdd(left: number, right: number, maximum: number): number {
   const value = left + right;
   if (!Number.isSafeInteger(value) || value > maximum) {
-    return fail("RESOURCE_LIMIT", "WILL v1 OPC packed 바이트 예산을 넘었습니다.");
+    return fail("RESOURCE_LIMIT", "WILL v1 OPC packed 바이트 예산을 넘었어요.");
   }
   return value;
 }
@@ -245,7 +245,7 @@ function safeMultiply(left: number, right: number, maximum: number): number {
     || right < 0
     || (left !== 0 && right > Math.floor(maximum / left))
   ) {
-    return fail("RESOURCE_LIMIT", "WILL v1 OPC packed 바이트 예산을 넘었습니다.");
+    return fail("RESOURCE_LIMIT", "WILL v1 OPC packed 바이트 예산을 넘었어요.");
   }
   return left * right;
 }
@@ -269,14 +269,14 @@ function encodeMetadata(
   limits: ResolvedPackedLimits,
 ): EncodedMetadata {
   if (values.length !== 4) {
-    return fail("MODEL_INVALID", "WILL v1 OPC packed metadata 수가 올바르지 않습니다.");
+    return fail("MODEL_INVALID", "WILL v1 OPC packed metadata 수가 올바르지 않아요.");
   }
   const encoded: (Uint8Array | undefined)[] = [];
   let byteLength = 16;
   for (const value of values) {
     if (value === undefined) {
       if (required) {
-        return fail("MODEL_INVALID", "WILL v1 OPC packed metadata가 누락되었습니다.");
+        return fail("MODEL_INVALID", "WILL v1 OPC packed metadata가 누락됐어요.");
       }
       encoded.push(undefined);
       continue;
@@ -287,17 +287,17 @@ function encodeMetadata(
       || codePointLength(value) > limits.maxMetadataCharacters
       || (encoded.length === 3 && codePointLength(value) > 64)
     ) {
-      return fail("MODEL_INVALID", "WILL v1 OPC packed metadata가 올바르지 않습니다.");
+      return fail("MODEL_INVALID", "WILL v1 OPC packed metadata가 올바르지 않아요.");
     }
     const bytes = textEncoder.encode(value);
     let roundTrip: string;
     try {
       roundTrip = textDecoder.decode(bytes);
     } catch {
-      return fail("MODEL_INVALID", "WILL v1 OPC packed metadata UTF-8이 올바르지 않습니다.");
+      return fail("MODEL_INVALID", "WILL v1 OPC packed metadata UTF-8이 올바르지 않아요.");
     }
     if (roundTrip !== value) {
-      return fail("MODEL_INVALID", "WILL v1 OPC packed metadata UTF-8이 보존되지 않습니다.");
+      return fail("MODEL_INVALID", "WILL v1 OPC packed metadata UTF-8이 보존되지 않아요.");
     }
     byteLength = safeAdd(byteLength, bytes.byteLength, limits.maxPackedBytes);
     encoded.push(bytes);
@@ -334,7 +334,7 @@ function assertPath(
     || path.strokeWidths.length < 1
     || path.strokeWidths.length > path.points.length
   ) {
-    return fail("MODEL_INVALID", `WILL v1 OPC packed path ${index} 구조가 올바르지 않습니다.`);
+    return fail("MODEL_INVALID", `WILL v1 OPC packed path ${index} 구조가 올바르지 않아요.`);
   }
   for (const point of path.points) {
     if (
@@ -351,12 +351,12 @@ function assertPath(
         limits.maxCoordinateMagnitude,
       )
     ) {
-      return fail("MODEL_INVALID", `WILL v1 OPC packed path ${index} 좌표가 올바르지 않습니다.`);
+      return fail("MODEL_INVALID", `WILL v1 OPC packed path ${index} 좌표가 올바르지 않아요.`);
     }
   }
   for (const width of path.strokeWidths) {
     if (!finiteInRange(width, Number.MIN_VALUE, limits.maxStrokeWidth)) {
-      return fail("MODEL_INVALID", `WILL v1 OPC packed path ${index} 선폭이 올바르지 않습니다.`);
+      return fail("MODEL_INVALID", `WILL v1 OPC packed path ${index} 선폭이 올바르지 않아요.`);
     }
   }
   const color = path.strokeColor;
@@ -367,7 +367,7 @@ function assertPath(
       (channel) => Number.isInteger(channel) && channel >= 0 && channel <= 255,
     )
   ) {
-    return fail("MODEL_INVALID", `WILL v1 OPC packed path ${index} 색상이 올바르지 않습니다.`);
+    return fail("MODEL_INVALID", `WILL v1 OPC packed path ${index} 색상이 올바르지 않아요.`);
   }
   const start = path.startParameter;
   const end = path.endParameter;
@@ -384,7 +384,7 @@ function assertPath(
       )
     )
   ) {
-    return fail("MODEL_INVALID", `WILL v1 OPC packed path ${index} 속성이 올바르지 않습니다.`);
+    return fail("MODEL_INVALID", `WILL v1 OPC packed path ${index} 속성이 올바르지 않아요.`);
   }
   if (output) {
     const candidate = path as StudioWillV1Path;
@@ -394,7 +394,7 @@ function assertPath(
       || precision === undefined
       || candidate.segmentCount !== path.points.length - 3
     ) {
-      return fail("MODEL_INVALID", `WILL v1 OPC packed path ${index} 결과가 올바르지 않습니다.`);
+      return fail("MODEL_INVALID", `WILL v1 OPC packed path ${index} 결과가 올바르지 않아요.`);
     }
   }
 }
@@ -421,7 +421,7 @@ function encodeLoss(
     || !Array.isArray(loss.items)
     || loss.items.length > pathCount * 4
   ) {
-    return fail("MODEL_INVALID", "WILL v1 OPC packed loss report가 올바르지 않습니다.");
+    return fail("MODEL_INVALID", "WILL v1 OPC packed loss report가 올바르지 않아요.");
   }
   const messages: Uint8Array[] = [];
   let textBytes = 0;
@@ -440,17 +440,17 @@ function encodeLoss(
       || item.message.length < 1
       || item.message.length > 2_048
     ) {
-      return fail("MODEL_INVALID", "WILL v1 OPC packed loss item이 올바르지 않습니다.");
+      return fail("MODEL_INVALID", "WILL v1 OPC packed loss item이 올바르지 않아요.");
     }
     const message = textEncoder.encode(item.message);
     let roundTrip: string;
     try {
       roundTrip = textDecoder.decode(message);
     } catch {
-      return fail("MODEL_INVALID", "WILL v1 OPC packed loss message UTF-8이 올바르지 않습니다.");
+      return fail("MODEL_INVALID", "WILL v1 OPC packed loss message UTF-8이 올바르지 않아요.");
     }
     if (roundTrip !== item.message) {
-      return fail("MODEL_INVALID", "WILL v1 OPC packed loss message UTF-8이 보존되지 않습니다.");
+      return fail("MODEL_INVALID", "WILL v1 OPC packed loss message UTF-8이 보존되지 않아요.");
     }
     textBytes = safeAdd(textBytes, message.byteLength, limits.maxPackedBytes);
     messages.push(message);
@@ -490,7 +490,7 @@ function packModel(model: PackModel, options: StudioWillV1OpcPackedOptions): Uin
     || model.paths.length < 1
     || model.paths.length > limits.maxPaths
   ) {
-    return fail("MODEL_INVALID", "WILL v1 OPC packed path 목록이 올바르지 않습니다.");
+    return fail("MODEL_INVALID", "WILL v1 OPC packed path 목록이 올바르지 않아요.");
   }
   if (
     model.kind === PacketKindCode.ImportResult
@@ -500,10 +500,10 @@ function packModel(model: PackModel, options: StudioWillV1OpcPackedOptions): Uin
       !finiteInRange(model.width, Number.MIN_VALUE, limits.maxDimension)
       || !finiteInRange(model.height, Number.MIN_VALUE, limits.maxDimension)
     ) {
-      return fail("MODEL_INVALID", "WILL v1 OPC packed 문서 크기가 올바르지 않습니다.");
+      return fail("MODEL_INVALID", "WILL v1 OPC packed 문서 크기가 올바르지 않아요.");
     }
   } else if (model.width !== 0 || model.height !== 0) {
-    return fail("MODEL_INVALID", "WILL v1 OPC packed build result 크기가 올바르지 않습니다.");
+    return fail("MODEL_INVALID", "WILL v1 OPC packed build result 크기가 올바르지 않아요.");
   }
   const output = model.kind !== PacketKindCode.ExportInput;
   let totalPoints = 0;
@@ -522,13 +522,13 @@ function packModel(model: PackModel, options: StudioWillV1OpcPackedOptions): Uin
     model.kind === PacketKindCode.BuildResult
     && metadata.block.byteLength !== 16
   ) {
-    return fail("MODEL_INVALID", "WILL v1 OPC packed build result metadata가 올바르지 않습니다.");
+    return fail("MODEL_INVALID", "WILL v1 OPC packed build result metadata가 올바르지 않아요.");
   }
   const loss = encodeLoss(model.loss, model.paths.length, limits);
   if (
     (model.kind === PacketKindCode.BuildResult) !== (model.loss !== undefined)
   ) {
-    return fail("MODEL_INVALID", "WILL v1 OPC packed loss report 종류가 올바르지 않습니다.");
+    return fail("MODEL_INVALID", "WILL v1 OPC packed loss report 종류가 올바르지 않아요.");
   }
 
   const pathBytes = safeMultiply(model.paths.length, PATH_RECORD_BYTES, limits.maxPackedBytes);
@@ -644,7 +644,7 @@ function readLayout(
     || packet.byteLength < HEADER_BYTES
     || packet.byteLength > limits.maxPackedBytes
   ) {
-    return fail("INVALID_PACKET", "WILL v1 OPC packed buffer 소유권 또는 크기가 올바르지 않습니다.");
+    return fail("INVALID_PACKET", "WILL v1 OPC packed buffer 소유권 또는 크기가 올바르지 않아요.");
   }
   const view = new DataView(packet.buffer);
   const magic = textDecoder.decode(packet.subarray(0, 8));
@@ -659,7 +659,7 @@ function readLayout(
     || !headerReservedBytesAreZero(packet)
     || (kind === PacketKindCode.BuildResult ? flags > 1 : flags !== 0)
   ) {
-    return fail("INVALID_PACKET", "WILL v1 OPC packed header가 올바르지 않습니다.");
+    return fail("INVALID_PACKET", "WILL v1 OPC packed header가 올바르지 않아요.");
   }
   const layout: PacketLayout = {
     byteLength: view.getUint32(20, true),
@@ -687,7 +687,7 @@ function readLayout(
   ) {
     return fail(
       "RESOURCE_LIMIT",
-      "WILL v1 OPC packed 객체 materialization 예산을 넘었습니다.",
+      "WILL v1 OPC packed 객체 materialization 예산을 넘었어요.",
     );
   }
   if (
@@ -702,7 +702,7 @@ function readLayout(
           || !finiteInRange(layout.height, Number.MIN_VALUE, limits.maxDimension)
     )
   ) {
-    return fail("INVALID_PACKET", "WILL v1 OPC packed count 또는 크기가 올바르지 않습니다.");
+    return fail("INVALID_PACKET", "WILL v1 OPC packed count 또는 크기가 올바르지 않아요.");
   }
   const pathBytes = safeMultiply(layout.pathCount, PATH_RECORD_BYTES, limits.maxPackedBytes);
   const pointBytes = safeMultiply(layout.totalPoints, 16, limits.maxPackedBytes);
@@ -731,7 +731,7 @@ function readLayout(
     || layout.lossTextOffset !== expectedLossText
     || expectedEnd !== packet.byteLength
   ) {
-    return fail("INVALID_PACKET", "WILL v1 OPC packed section 경계가 올바르지 않습니다.");
+    return fail("INVALID_PACKET", "WILL v1 OPC packed section 경계가 올바르지 않아요.");
   }
   validateMetadata(packet, view, layout, limits);
   validatePathRecords(packet, view, layout, limits, expectedKind !== "export-input");
@@ -746,7 +746,7 @@ function validateMetadata(
   limits: ResolvedPackedLimits,
 ): void {
   if (layout.metadataBytes < 16) {
-    return fail("INVALID_PACKET", "WILL v1 OPC packed metadata header가 잘렸습니다.");
+    return fail("INVALID_PACKET", "WILL v1 OPC packed metadata header가 잘렸어요.");
   }
   let cursor = layout.metadataOffset + 16;
   const end = layout.metadataOffset + layout.metadataBytes;
@@ -754,32 +754,32 @@ function validateMetadata(
     const byteLength = view.getUint32(layout.metadataOffset + index * 4, true);
     if (byteLength === 0xffff_ffff) {
       if (layout.kind === PacketKindCode.ImportResult) {
-        return fail("INVALID_PACKET", "WILL v1 OPC packed 필수 metadata가 누락되었습니다.");
+        return fail("INVALID_PACKET", "WILL v1 OPC packed 필수 metadata가 누락됐어요.");
       }
       continue;
     }
     if (layout.kind === PacketKindCode.BuildResult) {
-      return fail("INVALID_PACKET", "WILL v1 OPC packed build result metadata가 허용되지 않습니다.");
+      return fail("INVALID_PACKET", "WILL v1 OPC packed build result metadata가 허용되지 않아요.");
     }
     if (byteLength < 1 || byteLength > end - cursor) {
-      return fail("INVALID_PACKET", "WILL v1 OPC packed metadata 길이가 올바르지 않습니다.");
+      return fail("INVALID_PACKET", "WILL v1 OPC packed metadata 길이가 올바르지 않아요.");
     }
     let value: string;
     try {
       value = textDecoder.decode(packet.subarray(cursor, cursor + byteLength));
     } catch {
-      return fail("INVALID_PACKET", "WILL v1 OPC packed metadata UTF-8이 올바르지 않습니다.");
+      return fail("INVALID_PACKET", "WILL v1 OPC packed metadata UTF-8이 올바르지 않아요.");
     }
     if (
       codePointLength(value) > limits.maxMetadataCharacters
       || (index === 3 && codePointLength(value) > 64)
     ) {
-      return fail("RESOURCE_LIMIT", "WILL v1 OPC packed metadata 예산을 넘었습니다.");
+      return fail("RESOURCE_LIMIT", "WILL v1 OPC packed metadata 예산을 넘었어요.");
     }
     cursor += byteLength;
   }
   if (cursor !== end) {
-    return fail("INVALID_PACKET", "WILL v1 OPC packed metadata tail이 올바르지 않습니다.");
+    return fail("INVALID_PACKET", "WILL v1 OPC packed metadata tail이 올바르지 않아요.");
   }
 }
 
@@ -822,7 +822,7 @@ function validatePathRecords(
       || view.getUint16(offset + 22, true) !== 0
       || view.getUint32(offset + 44, true) !== 0
     ) {
-      return fail("INVALID_PACKET", `WILL v1 OPC packed path ${index} record가 올바르지 않습니다.`);
+      return fail("INVALID_PACKET", `WILL v1 OPC packed path ${index} record가 올바르지 않아요.`);
     }
     pointCursor = safeAdd(pointCursor, pointCount, layout.totalPoints);
     widthCursor = safeAdd(widthCursor, widthCount, layout.totalWidths);
@@ -840,7 +840,7 @@ function validatePathRecords(
           limits.maxCoordinateMagnitude,
         )
       ) {
-        return fail("INVALID_PACKET", `WILL v1 OPC packed path ${index} 좌표가 올바르지 않습니다.`);
+        return fail("INVALID_PACKET", `WILL v1 OPC packed path ${index} 좌표가 올바르지 않아요.`);
       }
     }
     for (let widthIndex = widthStart; widthIndex < widthCursor; widthIndex += 1) {
@@ -851,12 +851,12 @@ function validatePathRecords(
           limits.maxStrokeWidth,
         )
       ) {
-        return fail("INVALID_PACKET", `WILL v1 OPC packed path ${index} 선폭이 올바르지 않습니다.`);
+        return fail("INVALID_PACKET", `WILL v1 OPC packed path ${index} 선폭이 올바르지 않아요.`);
       }
     }
   }
   if (pointCursor !== layout.totalPoints || widthCursor !== layout.totalWidths) {
-    return fail("INVALID_PACKET", "WILL v1 OPC packed path offset 합계가 올바르지 않습니다.");
+    return fail("INVALID_PACKET", "WILL v1 OPC packed path offset 합계가 올바르지 않아요.");
   }
   void packet;
 }
@@ -868,7 +868,7 @@ function validateLossRecords(
 ): void {
   if (layout.kind !== PacketKindCode.BuildResult) {
     if (layout.lossTextBytes !== 0) {
-      return fail("INVALID_PACKET", "WILL v1 OPC packed loss section이 허용되지 않습니다.");
+      return fail("INVALID_PACKET", "WILL v1 OPC packed loss section이 허용되지 않아요.");
     }
     return;
   }
@@ -896,7 +896,7 @@ function validateLossRecords(
       || messageLength > layout.lossTextBytes - messageOffset
       || !finiteInRange(maximumError, 0, Number.MAX_VALUE)
     ) {
-      return fail("INVALID_PACKET", `WILL v1 OPC packed loss item ${index}이 올바르지 않습니다.`);
+      return fail("INVALID_PACKET", `WILL v1 OPC packed loss item ${index}이 올바르지 않아요.`);
     }
     let message: string;
     try {
@@ -907,15 +907,15 @@ function validateLossRecords(
         ),
       );
     } catch {
-      return fail("INVALID_PACKET", "WILL v1 OPC packed loss message UTF-8이 올바르지 않습니다.");
+      return fail("INVALID_PACKET", "WILL v1 OPC packed loss message UTF-8이 올바르지 않아요.");
     }
     if (message.length < 1 || message.length > 2_048) {
-      return fail("INVALID_PACKET", "WILL v1 OPC packed loss message 길이가 올바르지 않습니다.");
+      return fail("INVALID_PACKET", "WILL v1 OPC packed loss message 길이가 올바르지 않아요.");
     }
     expectedTextOffset += messageLength;
   }
   if (expectedTextOffset !== layout.lossTextBytes) {
-    return fail("INVALID_PACKET", "WILL v1 OPC packed loss text tail이 올바르지 않습니다.");
+    return fail("INVALID_PACKET", "WILL v1 OPC packed loss text tail이 올바르지 않아요.");
   }
 }
 

@@ -117,7 +117,7 @@ async function callAssistPromptText(
 ): Promise<string> {
   const activeRoute = resolveActiveAssistRoute(options.route);
   if (!activeRoute) {
-    throw new Error("사용 가능한 Claude 연결이 없습니다.");
+    throw new Error("사용 가능한 Claude 연결이 없어요.");
   }
   const requestedModel = resolveAssistRequestModel(
     options.model,
@@ -427,7 +427,7 @@ async function runWave21StructuredRunner<T extends z.ZodTypeAny>(
   const activeRoute = resolveActiveAssistRoute(runOptions.route);
   if (!activeRoute) {
     if (runOptions.fallbackOnError !== false) return null;
-    throw new Error("사용 가능한 Claude 연결이 없습니다.");
+    throw new Error("사용 가능한 Claude 연결이 없어요.");
   }
   const requestedModel = resolveAssistRequestModel(
     routed.mergedOptions.model,
@@ -480,7 +480,7 @@ export function buildDeterministicGazeSaccadePupilHighlightLockView(gazeNoteKo =
     binocularVergenceRuleKo: cleanSingleLineText(gazeNoteKo, 110) || "양안 동공 중심축이 동일 응시점(1.2m 거리 상대방 미간)에 수렴하도록 고정 — 외사시/내사시 작붕 차단",
     pupilDilationRatioRuleKo: "충격/공포 클로즈업에서는 홍채 대비 동공 직경 22% 수축(Pinpoint Pupil) · 호감/각성 시 55% 확장",
     saccadeTrajectoryRuleKo: "상대방 눈 → 입술 → 손에 쥔 단검 순서로 3단계 시선 도약(Saccade) 앵커 일관성 유지",
-    directorNoteKo: "좌우 눈의 메인 캐치라이트 방향(10시 방향 주광원)은 고개를 갸웃거려도 월드 좌표 광원 방향을 유지해야 합니다.",
+    directorNoteKo: "좌우 눈의 메인 캐치라이트 방향(10시 방향 주광원)은 고개를 갸웃거려도 월드 좌표 광원 방향을 유지해야 해요.",
     usage: EMPTY_ASSIST_TOKEN_USAGE, estimatedUsd: null,
   });
 }

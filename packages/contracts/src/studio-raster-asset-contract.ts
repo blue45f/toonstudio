@@ -28,7 +28,7 @@ export const STUDIO_RASTER_ASSET_SHA256_PATTERN = /^[a-f0-9]{64}$/u;
 
 export const StudioRasterAssetIdSchema = z
   .string()
-  .regex(STUDIO_RASTER_ASSET_SHA256_PATTERN, "소문자 SHA-256 래스터 자산 ID가 필요합니다.");
+  .regex(STUDIO_RASTER_ASSET_SHA256_PATTERN, "소문자 SHA-256 래스터 자산 ID가 필요해요.");
 
 export const StudioRasterAssetMediaTypeSchema = z.literal(STUDIO_RASTER_ASSET_MEDIA_TYPE);
 
@@ -50,7 +50,7 @@ function requireContentAddress(
     context.addIssue({
       code: "custom",
       path: ["assetId"],
-      message: "래스터 자산 ID는 내용의 SHA-256과 정확히 같아야 합니다.",
+      message: "래스터 자산 ID는 내용의 SHA-256과 정확히 같아야 해요.",
     });
   }
 }

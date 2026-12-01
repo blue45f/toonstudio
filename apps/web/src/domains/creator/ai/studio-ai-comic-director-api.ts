@@ -228,7 +228,7 @@ export function createStudioAiComicDirectorApiClient(input: {
               : "http_error",
         message: serverMessage(
           body,
-          aiErrorText("studio.aiError.comicApi.requestFailedWithStatus", { status: response.status }, "요청이 실패했습니다 (HTTP {status})."),
+          aiErrorText("studio.aiError.comicApi.requestFailedWithStatus", { status: response.status }, "요청이 실패했어요 (HTTP {status})."),
         ),
         ...(typeof parsed?.currentRevision === "number"
           ? { currentRevision: parsed.currentRevision }

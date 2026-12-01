@@ -28,7 +28,7 @@ export function createStudioThemeCharacterSkin(source: StudioThemeCharacterSourc
     || studioCharacterAtlasGridFrames(atlas).length !== 32 || source.frames.length !== 32
     || source.frames.some((frame) => ![frame.originX, frame.originY, frame.displayHeightRatio].every(Number.isFinite)
       || frame.displayHeightRatio <= 0 || (frame.seatOriginY !== undefined && !Number.isFinite(frame.seatOriginY)))) {
-    throw new Error("테마 캐릭터에는 검증된 8×4 원본과 32개 프레임 표시 좌표가 필요합니다.");
+    throw new Error("테마 캐릭터에는 검증된 8×4 원본과 32개 프레임 표시 좌표가 필요해요.");
   }
   const frames = Object.freeze(source.frames.map((frame) => Object.freeze({ ...frame })));
   const sheet = { textureUrl: source.textureUrl, frameWidth: source.width / 8, frameHeight: source.height / 4, atlas };

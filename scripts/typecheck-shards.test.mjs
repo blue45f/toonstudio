@@ -9,11 +9,14 @@ import ts from "typescript";
 
 import {
   assertCompleteCoverage,
+  computeTypecheckShardsCacheKey,
   extractReusableCheckpoint,
+  isTypecheckShardsCacheInputPath,
   mergeDiagnostics,
   parseArguments,
   partitionFiles,
   resolveAdaptiveTypecheckLimits,
+  resolveRuntimeExecutionBudget,
   verifyInShards,
 } from "./typecheck-shards.mjs";
 import { loadFullProgram, runWorker, serializeDiagnostic } from "./typecheck-shards-worker.mjs";
@@ -388,9 +391,11 @@ test("CLI 연속 실행은 동일 fingerprint 완료 리포트를 재사용하�
 test("호스팅 CI의 초기 바이트 예산은 명시된 경우에만 기본 CLI 값을 덮어쓴다", () => {
   const args = ["--heap-mb", "8192", "--max-source-bytes", "12582912"];
   const local = parseArguments(args, {});
-  const hosted = parseArguments(args, { TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: "6291456" });
   assert.equal(local.maxBytes, 12582912);
-  assert.deepEqual(hosted, { ...local, maxBytes: 6291456 });
+  for (const maxBytes of [3145728, 6291456]) {
+    const hosted = parseArguments(args, { TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: String(maxBytes) });
+    assert.deepEqual(hosted, { ...local, maxBytes });
+  }
   assert.equal(parseArguments([], {}).maxBytes, 4 * 1024 * 1024);
   for (const value of ["", "0", "-1", "2.5", "NaN", "Infinity", "9007199254740992"]) {
     assert.throws(() => parseArguments(args, { TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: value }),
@@ -398,4 +403,190 @@ test("호스팅 CI의 초기 바이트 예산은 명시된 경우에만 기본 C
   }
   assert.throws(() => parseArguments(["--max-source-bytes", "0"], { TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: "6291456" }),
     /--max-source-bytes/u);
+});
+
+test("16GiB CI 러너에서 NODE_OPTIONS 12GiB가 주어지면 물리 메모리 72% 상한 내에서 워커 힙과 샤드 예산을 안전하게 확장한다", () => {
+  const base = parseArguments(
+    ["--heap-mb", "8192", "--max-source-bytes", "12582912"],
+    { CI: "1", TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: "6291456" },
+  );
+  const runner16g = resolveRuntimeExecutionBudget(base, {
+    env: { NODE_OPTIONS: "--max-old-space-size=12288" },
+    totalMemoryBytes: 16 * 1024 ** 3,
+  });
+  assert.equal(runner16g.heapMb, Math.floor(16 * 1024 * 0.72));
+  assert.equal(runner16g.maxBytes, 18 * 1024 * 1024);
+
+  // 7GiB 러너나 NODE_OPTIONS 상향이 없는 경우는 기존 8192MB·6MiB 예산을 유지한다.
+  const runner7g = resolveRuntimeExecutionBudget(base, {
+    env: { NODE_OPTIONS: "--max-old-space-size=12288" },
+    totalMemoryBytes: 7 * 1024 ** 3,
+  });
+  assert.deepEqual(runner7g, base);
+
+  const unchanged = resolveRuntimeExecutionBudget(base, {
+    env: { NODE_OPTIONS: "--max-old-space-size=8192" },
+    totalMemoryBytes: 16 * 1024 ** 3,
+  });
+  assert.deepEqual(unchanged, base);
+});
+
+test("메모리 실패 발생 시 남은 큐 샤드도 즉시 안전한 절반 상한으로 분할해 반복 OOM 재시도를 방지한다", () => {
+  const files = ["a", "b", "c", "d", "e", "f", "g", "h"].map((path) => ({ path, bytes: 10 }));
+  const identity = { version: "fixture", options: {}, files };
+  const semanticBatches = [];
+  const worker = (job) => {
+    if (job.phase === "inventory") return { identity, fingerprint: "same" };
+    if (job.phase === "preflight") return { fingerprint: "same", semanticAllowed: true, diagnostics: [] };
+    semanticBatches.push(job.files);
+    if (job.files.length > 2) return { failed: true, memoryFailure: true, exit: 134 };
+    return { checked: job.files, fingerprint: "same", diagnostics: [], elapsedMs: 1, peakRssBytes: 1 };
+  };
+  const report = verifyInShards({ maxBytes: 40 }, worker);
+  assert.equal(report.complete, true);
+  assert.equal(report.phases.semantic.checkedFiles, 8);
+  // 첫 4개 그룹만 OOM 1회 발생하고, 두 번째 4개 그룹은 미리 2개씩 분할돼 OOM 없이 통과한다.
+  const oomRetries = report.workers.filter((item) => item.retry === "bisect");
+  assert.equal(oomRetries.length, 1);
+  assert.deepEqual(semanticBatches, [
+    ["a", "b", "c", "d"],
+    ["a", "b"],
+    ["c", "d"],
+    ["e", "f"],
+    ["g", "h"],
+  ]);
+});
+
+test("CI의 3MiB 초기 바이트 예산(3145728)도 16GiB 러너에서는 11796MB·18MiB로 승격되고 7GiB에서는 3MiB를 유지한다", () => {
+  const ciBase = parseArguments(
+    ["--heap-mb", "8192", "--max-source-bytes", "12582912"],
+    { CI: "1", TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: "3145728" },
+  );
+  assert.equal(ciBase.heapMb, 8192);
+  assert.equal(ciBase.maxBytes, 3145728);
+
+  const runner16g = resolveRuntimeExecutionBudget(ciBase, {
+    env: { NODE_OPTIONS: "--max-old-space-size=12288" },
+    totalMemoryBytes: 16 * 1024 ** 3,
+  });
+  assert.equal(runner16g.heapMb, Math.floor(16 * 1024 * 0.72));
+  assert.equal(runner16g.maxBytes, 18 * 1024 * 1024);
+
+  const runner7g = resolveRuntimeExecutionBudget(ciBase, {
+    env: { NODE_OPTIONS: "--max-old-space-size=12288" },
+    totalMemoryBytes: 7 * 1024 ** 3,
+  });
+  assert.deepEqual(runner7g, ciBase);
+});
+
+test("완료 체크포인트 재사용은 워커 coverage 누락·진단 변조·preflight 불허를 fail-closed로 거부한다", () => {
+  const identity = {
+    version: "fixture-ts",
+    options: { skipLibCheck: true },
+    files: [{ path: "a.ts", bytes: 10 }, { path: "b.ts", bytes: 10 }],
+  };
+  const validComplete = {
+    schemaVersion: 1,
+    project: "/repo/tsconfig.json",
+    typescriptVersion: "fixture-ts",
+    fingerprint: "fp-same",
+    complete: true,
+    phases: {
+      preflight: { fingerprint: "fp-same", semanticAllowed: true, diagnostics: [] },
+      semantic: { checkedFiles: 2, expectedFiles: 2 },
+      finalSnapshot: { fingerprint: "fp-same" },
+    },
+    workers: [
+      { files: ["a.ts"], checked: 1, fingerprint: "fp-same", diagnostics: [] },
+      { files: ["b.ts"], checked: 1, fingerprint: "fp-same", diagnostics: [{ code: 2322, category: 1, message: "err", file: "b.ts" }] },
+    ],
+    diagnostics: [{ code: 2322, category: 1, message: "err", file: "b.ts" }],
+  };
+  assert.equal(extractReusableCheckpoint(validComplete, { project: "/repo/tsconfig.json", identity, fingerprint: "fp-same" }).mode, "complete");
+
+  // 1) 최상위 diagnostics를 빈 배열로 변조해 워커 오류를 숨기면 완료 재사용 거부
+  const hiddenError = structuredClone(validComplete);
+  hiddenError.diagnostics = [];
+  assert.notEqual(extractReusableCheckpoint(hiddenError, { project: "/repo/tsconfig.json", identity, fingerprint: "fp-same" }).mode, "complete");
+
+  // 2) 워커 목록에서 b.ts가 빠졌는데 checkedFiles만 2로 기록된 손상 리포트는 완료 재사용 거부
+  const missingWorker = structuredClone(validComplete);
+  missingWorker.workers = [validComplete.workers[0]];
+  missingWorker.diagnostics = [];
+  assert.notEqual(extractReusableCheckpoint(missingWorker, { project: "/repo/tsconfig.json", identity, fingerprint: "fp-same" }).mode, "complete");
+
+  // 3) preflight semanticAllowed가 false이면 완전 폐기
+  const blockedPreflight = structuredClone(validComplete);
+  blockedPreflight.phases.preflight.semanticAllowed = false;
+  assert.equal(extractReusableCheckpoint(blockedPreflight, { project: "/repo/tsconfig.json", identity, fingerprint: "fp-same" }).mode, "none");
+});
+
+test("typecheck-shards 캐시 키는 비웹·문서 변경에 불변이고 웹·패키지·설정·mts 변경에 즉시 달라진다", () => {
+  for (const included of [
+    "pnpm-lock.yaml",
+    "tsconfig.json",
+    "package.json",
+    "apps/web/src/app/main.tsx",
+    "apps/web/public/assets/3d/environments/refined-v6/manifest.json",
+    "packages/core/src/index.ts",
+    "crates/studio-engine-vello/pkg/studio_engine_vello.d.ts",
+    "config/studio-production-toolchain.json",
+    "scripts/verify-studio-menus.mts",
+    "scripts/typecheck-shards.mjs",
+    "docs/example.mts",
+  ]) {
+    assert.equal(isTypecheckShardsCacheInputPath(included), true, included);
+  }
+  for (const excluded of [
+    ".github/workflows/ci.yml",
+    "docs/operations/ai-deployment-quickstart.md",
+    "apps/api/src/main.ts",
+    "apps/api/scripts/tool.mts",
+    "apps/admin-web/src/App.tsx",
+    "apps/brush-lab/src/main.ts",
+    "apps/web/public/assets/3d/model.glb",
+    "apps/web/src/styles/app.css",
+  ]) {
+    assert.equal(isTypecheckShardsCacheInputPath(excluded), false, excluded);
+  }
+
+  const baseTree = [
+    "100644 blob 1111111111111111111111111111111111111111\tpnpm-lock.yaml",
+    "100644 blob 2222222222222222222222222222222222222222\tapps/web/src/app/main.tsx",
+    "100644 blob 3333333333333333333333333333333333333333\tdocs/README.md",
+    "100644 blob 4444444444444444444444444444444444444444\t.github/workflows/ci.yml",
+  ];
+  const digest = (entries) => computeTypecheckShardsCacheKey({
+    run: (_cmd, args, opts) => {
+      assert.deepEqual(args, ["ls-tree", "-r", "-z", "HEAD"]);
+      assert.equal(opts.env.GIT_NO_LAZY_FETCH, "1");
+      return `${entries.join("\0")}\0`;
+    },
+  });
+  const initial = digest(baseTree);
+  assert.match(initial, /^[a-f0-9]{64}$/u);
+  // 문서·워크플로만 바뀌면 캐시 키 동일
+  const docAndWorkflowChanged = digest([
+    baseTree[0],
+    baseTree[1],
+    "100644 blob aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\tdocs/README.md",
+    "100644 blob bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\t.github/workflows/ci.yml",
+  ]);
+  assert.equal(docAndWorkflowChanged, initial);
+  // 웹 소스 변경 시 즉시 달라짐
+  const webChanged = digest([
+    baseTree[0],
+    "100644 blob cccccccccccccccccccccccccccccccccccccccc\tapps/web/src/app/main.tsx",
+    baseTree[2],
+    baseTree[3],
+  ]);
+  assert.notEqual(webChanged, initial);
+
+  // 실제 CLI --print-cache-key 동작 확인
+  const cli = spawnSync(process.execPath, [
+    fileURLToPath(new URL("./typecheck-shards.mjs", import.meta.url)),
+    "--print-cache-key",
+  ], { encoding: "utf8" });
+  assert.equal(cli.status, 0, cli.stderr);
+  assert.match(cli.stdout.trim(), /^[a-f0-9]{64}$/u);
 });

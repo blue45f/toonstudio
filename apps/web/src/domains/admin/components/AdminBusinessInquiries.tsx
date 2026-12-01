@@ -24,6 +24,7 @@ import {
 import { api, getApiErrorMessage, httpStatus } from "@/platform/api";
 import { AdminBusinessVerifications } from "./AdminBusinessVerifications";
 import { AdminEmptyState, AdminSpinner } from "./admin-ui";
+import { AdminSupportAiStatus } from "./AdminSupportAiStatus";
 
 function formatDate(value: string): string {
   const timestamp = Date.parse(value);
@@ -386,6 +387,7 @@ export function AdminCustomerSupport() {
         <button type="button" disabled={loading || busy} onClick={() => { denied.current = false; setAuthDenied(false); setRefresh((value) => value + 1); }} className="min-h-11 rounded-xl border border-line px-4 text-sm font-semibold text-fg disabled:opacity-60">{t("고객 상담 새로고침", "Refresh customer support")}</button>
       </header>
       {authDenied ? <p role="alert" className="text-sm text-danger">{t("관리자 권한을 확인할 수 없습니다. 관리자 계정으로 다시 로그인한 뒤 새로고침해 주세요.", "Administrator access could not be verified. Sign in as an administrator and refresh.")}</p> : <>
+        <AdminSupportAiStatus />
         <label className="flex flex-wrap items-center gap-3 text-sm text-fg-2">{t("고객 상담 상태", "Customer support status")}
           <select aria-label={t("고객 상담 상태", "Customer support status")} value={filter} disabled={busy} onChange={(event) => {
             const next = SUPPORT_STATES.find((value) => value === event.target.value);

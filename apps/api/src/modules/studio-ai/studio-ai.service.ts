@@ -107,13 +107,7 @@ function fallbackSafeGatewayDispatch(
   if (dispatchResult.reason === "aborted" || dispatchResult.reason === "delivery-unknown") {
     return false;
   }
-  if (
-    dispatchResult.attempts.length > 0 &&
-    dispatchResult.attempts.some((attempt) => attempt.outcome !== "request-rejected")
-  ) {
-    return false;
-  }
-  return true;
+  return dispatchResult.attempts.every((attempt) => attempt.outcome === "request-rejected");
 }
 
 function normalizeGatewayUsage(usage: unknown): StudioAiTokenUsage {
@@ -273,7 +267,7 @@ function providerFailure(
             ? "FREE_AI_PROVIDER_QUOTA_EXHAUSTED"
             : "AI_BILLING_QUOTA_EXHAUSTED",
           message: classification.kind === STUDIO_AI_FREE_QUOTA_FAILOVER_REASON
-            ? "이 무료 AI 제공자의 사용량이 소진됐습니다. 다음 무료 제공자를 확인합니다."
+            ? "이 무료 AI 제공자의 사용량이 소진됐어요. 다음 무료 제공자를 확인해요."
             : "AI 제공자의 잔액 또는 패키지 사용 한도가 소진됐어요.",
         },
         HttpStatus.TOO_MANY_REQUESTS,
@@ -360,15 +354,15 @@ async function safeProviderErrorPayload(response: Response): Promise<unknown> {
 
 type RequestAbortSource = "client" | "timeout";
 
-function clientClosedRequestException(): HttpException {
+export function clientClosedRequestException(): HttpException {
   return new HttpException("AI 요청 연결이 종료됐어요.", CLIENT_CLOSED_REQUEST_STATUS);
 }
 
-function timeoutException(): GatewayTimeoutException {
+export function timeoutException(): GatewayTimeoutException {
   return new GatewayTimeoutException("AI 응답 시간이 초과됐어요. 잠시 후 다시 시도해 주세요.");
 }
 
-function usageLedgerUnavailableException(): ServiceUnavailableException {
+export function usageLedgerUnavailableException(): ServiceUnavailableException {
   return new ServiceUnavailableException("서버 AI 사용량 확인을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.");
 }
 
@@ -376,40 +370,40 @@ function dailyQuotaExceededException(): HttpException {
   return new HttpException(
     {
       code: "FREE_AI_POOL_EXHAUSTED",
-      message: "오늘의 자동 무료 AI 사용량이 모두 소진되었습니다. 개인 무료 API 키를 입력하거나 UTC 자정 이후 다시 시도하세요.",
+      message: "오늘의 자동 무료 AI 사용량이 모두 소진됐어요. 개인 무료 API 키를 입력하거나 UTC 자정 이후 다시 시도하세요.",
       settingsHref: "/settings/ai",
     },
     HttpStatus.TOO_MANY_REQUESTS,
   );
 }
 
-function admissionUnavailableException(): ServiceUnavailableException {
+export function admissionUnavailableException(): ServiceUnavailableException {
   return new ServiceUnavailableException(
     "서버 AI 요청 보호 상태를 확인하지 못했어요. 잠시 후 다시 시도해 주세요."
   );
 }
 
-function admissionRateLimitException(): HttpException {
+export function admissionRateLimitException(): HttpException {
   return new HttpException(
     "AI 요청이 너무 많아요. 잠시 후 다시 시도해 주세요.",
     HttpStatus.TOO_MANY_REQUESTS
   );
 }
 
-function admissionBusyException(): HttpException {
+export function admissionBusyException(): HttpException {
   return new HttpException(
     "이미 처리 중인 서버 AI 요청이 있어요. 완료된 뒤 다시 시도해 주세요.",
     HttpStatus.TOO_MANY_REQUESTS
   );
 }
 
-function invalidIdempotencyKeyException(): BadRequestException {
+export function invalidIdempotencyKeyException(): BadRequestException {
   return new BadRequestException(
     "AI 작업 식별자가 없거나 올바르지 않아요. 페이지를 새로고침한 뒤 다시 시도해 주세요."
   );
 }
 
-function idempotencyConflictException(reason: StudioAiIdempotencyConflictReason): HttpException {
+export function idempotencyConflictException(reason: StudioAiIdempotencyConflictReason): HttpException {
   if (reason === "request_admitted" || reason === "request_sent") {
     return new HttpException(
       "같은 AI 작업이 이미 처리 중이에요. 완료 상태를 확인한 뒤 다시 시도해 주세요.",
@@ -557,8 +551,8 @@ export class StudioAiService {
       throw new ServiceUnavailableException({
         code: "FREE_AI_POOL_UNAVAILABLE",
         message: providerPreference === "auto"
-          ? "자동 무료 AI가 아직 연결되지 않았습니다. 개인 무료 API 키를 입력하면 계속 사용할 수 있습니다."
-          : "선택한 무료 AI 제공자가 준비되지 않았습니다. 자동 선택이나 개인 무료 API 키를 이용하세요.",
+          ? "자동 무료 AI가 아직 연결되지 않았어요. 개인 무료 API 키를 입력하면 계속 사용할 수 있어요."
+          : "선택한 무료 AI 제공자가 준비되지 않았어요. 자동 선택이나 개인 무료 API 키를 이용하세요.",
         settingsHref: "/settings/ai",
       });
     }
@@ -682,7 +676,8 @@ export class StudioAiService {
     providerTimeoutMs: number,
     clientSignal?: AbortSignal
   ): Promise<StudioAiCompletionResult | null> {
-    if (!this.capabilityDispatcher) return null;
+    // 분산 웹훅의 입력 계약은 OpenRouter를 받지 않는다. 무료 요청은 아래 직접 경로에서 가격·플러그인 제한을 전송한다.
+    if (!this.capabilityDispatcher || (provider.id === "openrouter" && provider.freePool)) return null;
 
     const payload = {
       operation: "studio-ai-chat",
@@ -978,7 +973,7 @@ export class StudioAiService {
             throw new HttpException(
               {
                 code: "FREE_AI_POOL_EXHAUSTED",
-                message: "연결된 자동 무료 AI 제공자가 모두 무료 한도 또는 요청 제한 상태입니다. 개인 무료 API 키를 입력하거나 제한 해제 후 다시 시도하세요.",
+                message: "연결된 자동 무료 AI 제공자가 모두 무료 한도 또는 요청 제한 상태예요. 개인 무료 API 키를 입력하거나 제한 해제 후 다시 시도하세요.",
                 settingsHref: "/settings/ai",
               },
               HttpStatus.TOO_MANY_REQUESTS,

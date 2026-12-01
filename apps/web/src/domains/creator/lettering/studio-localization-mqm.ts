@@ -794,13 +794,13 @@ export function detectStudioMqmTruncationErrors(
     let note = "";
     if (observation.textLost === true) {
       severity = "critical";
-      note = "말풍선 높이에 맞지 않아 렌더가 대사 일부를 버렸습니다.";
+      note = "말풍선 높이에 맞지 않아 렌더가 대사 일부를 버렸어요.";
     } else if (!observation.fits) {
       severity = "major";
-      note = "번역문이 말풍선을 넘칩니다.";
+      note = "번역문이 말풍선을 넘쳐요.";
     } else if (shrunkBelowFloor) {
       severity = "minor";
-      note = `글자를 ${Math.round((shrinkRatio as number) * 100)}%까지 줄여야 들어갑니다.`;
+      note = `글자를 ${Math.round((shrinkRatio as number) * 100)}%까지 줄여야 들어가요.`;
     }
     if (severity === null) continue;
 

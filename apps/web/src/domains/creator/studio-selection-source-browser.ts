@@ -51,9 +51,9 @@ export interface StudioGeneralSubjectSelectionResult {
 
 function createAbortError(): Error {
   if (typeof DOMException === "function") {
-    return new DOMException("선택 소스 분석을 취소했습니다.", "AbortError");
+    return new DOMException("선택 소스 분석을 취소했어요.", "AbortError");
   }
-  const error = new Error("선택 소스 분석을 취소했습니다.");
+  const error = new Error("선택 소스 분석을 취소했어요.");
   error.name = "AbortError";
   return error;
 }
@@ -64,7 +64,7 @@ function throwIfAborted(signal?: AbortSignal): void {
 
 function assertSource(src: string): void {
   if (typeof src !== "string" || src.length === 0) {
-    throw new TypeError("선택할 이미지 소스가 없습니다.");
+    throw new TypeError("선택할 이미지 소스가 없어요.");
   }
 }
 
@@ -90,7 +90,7 @@ function loadImage(src: string, signal?: AbortSignal): Promise<HTMLImageElement>
     });
     image.crossOrigin = "anonymous";
     image.onload = () => finish(() => resolve(image));
-    image.onerror = () => finish(() => reject(new Error("선택할 이미지를 불러오지 못했습니다.")));
+    image.onerror = () => finish(() => reject(new Error("선택할 이미지를 불러오지 못했어요.")));
     signal?.addEventListener("abort", onAbort, { once: true });
     if (signal?.aborted) {
       onAbort();
@@ -151,7 +151,7 @@ async function readImageAlphaMask(
   const sourceWidth = image.naturalWidth || image.width;
   const sourceHeight = image.naturalHeight || image.height;
   if (sourceWidth < 1 || sourceHeight < 1) {
-    throw new RangeError("선택할 이미지 크기를 확인할 수 없습니다.");
+    throw new RangeError("선택할 이미지 크기를 확인할 수 없어요.");
   }
   const { width, height } = fittedRasterSize(
     sourceWidth,
@@ -163,7 +163,7 @@ async function readImageAlphaMask(
   canvas.width = width;
   canvas.height = Math.min(256, height);
   const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) throw new Error("선택 분석 캔버스를 만들 수 없습니다.");
+  if (!context) throw new Error("선택 분석 캔버스를 만들 수 없어요.");
   const alpha = new Uint8ClampedArray(width * height);
   try {
     // RGBA 전체 복사 대신 256행씩 읽어 원본 해상도와 작은 구멍을 유지한다.
@@ -178,7 +178,7 @@ async function readImageAlphaMask(
     }
   } catch (error) {
     if ((error as { name?: string } | null)?.name === "AbortError") throw error;
-    throw new Error("이미지 보안 정책 때문에 투명도 픽셀을 읽을 수 없습니다.", { cause: error });
+    throw new Error("이미지 보안 정책 때문에 투명도 픽셀을 읽을 수 없어요.", { cause: error });
   } finally {
     canvas.width = 1;
     canvas.height = 1;
@@ -308,8 +308,8 @@ export async function selectGeneralSubjectFromImageSource(
 }
 
 export function studioSelectionSourceErrorMessage(error: unknown): string {
-  if ((error as { name?: string } | null)?.name === "AbortError") return "선택 분석을 취소했습니다.";
+  if ((error as { name?: string } | null)?.name === "AbortError") return "선택 분석을 취소했어요.";
   return error instanceof Error && error.message
     ? error.message
-    : "선택 영역을 만들지 못했습니다.";
+    : "선택 영역을 만들지 못했어요.";
 }

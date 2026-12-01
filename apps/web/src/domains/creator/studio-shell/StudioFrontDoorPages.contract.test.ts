@@ -6,6 +6,10 @@ const source = readFileSync(
   new URL("./StudioFrontDoorPages.tsx", import.meta.url),
   "utf8",
 );
+const illustratedSurfaceCss = readFileSync(
+  new URL("./studio-illustrated-project-surfaces.css", import.meta.url),
+  "utf8",
+);
 const projectHome = readFileSync(
   new URL("./StudioProjectLibraryManagementPage.tsx", import.meta.url),
   "utf8",
@@ -46,7 +50,7 @@ describe("Studio front door UX contract", () => {
 
     expect(rolePanelIndex).toBeGreaterThanOrEqual(0);
     expect(startPanelIndex).toBeGreaterThan(rolePanelIndex);
-    expect(projectStartPanel).toContain("기존 프로젝트는 아래에서 바로 이어서 작업할 수 있습니다");
+    expect(projectStartPanel).toContain("기존 프로젝트는 아래에서 바로 이어서 작업할 수 있어요");
   });
 
   it("starts from what the user currently has instead of asking for expertise", () => {
@@ -78,9 +82,9 @@ describe("Studio front door UX contract", () => {
   });
 
   it("does not silently flatten unsupported imported objects", () => {
-    expect(source).toContain("지원하지 않는 객체는 몰래 평탄화하지 않습니다");
+    expect(source).toContain("지원하지 않는 객체는 몰래 평탄화하지 않아요");
     expect(source).toContain("완전 보존, 편집 가능한 변환, 래스터 변환과 제외 항목");
-    expect(source).toContain("원본 파일을 별도로 보관합니다");
+    expect(source).toContain("원본 파일을 별도로 보관해요");
   });
 
   it("keeps long labels and calls to action visible on narrow screens", () => {
@@ -95,7 +99,7 @@ describe("Studio front door UX contract", () => {
   it("uses recoverable notices instead of passive explanatory panels", () => {
     expect(source).toContain("<RecoverableActionNotice");
     // 원본 보존 약속은 가져오기 페이지의 복구 가능 안내가 맡는다.
-    expect(source).toContain("원본 파일을 별도로 보관합니다");
+    expect(source).toContain("원본 파일을 별도로 보관해요");
   });
 
   it("keeps a single studio home surface instead of a duplicate front-door home", () => {
@@ -107,5 +111,26 @@ describe("Studio front door UX contract", () => {
     expect(source).toContain("export function StudioAssetsPage");
     // WCAG 2.5.8 / 터치 타깃: 브레드크럼 링크가 16px로 축소되지 않고 44×44px 히트 영역을 보장한다.
     expect(source).toContain("min-h-11 min-w-11");
+  });
+
+  it("polishes /studio/import breadcrumb and 3 import cards without raw colors or transition-all", () => {
+    // 원시 색 토큰 및 transition-all 0건
+    expect(source).not.toMatch(/\btransition-all\b/u);
+    expect(source).not.toMatch(
+      /\b(?:bg|text|border|ring|from|to|via|shadow|accent)-(?:white|black|slate|amber|rose|sky|emerald|violet|fuchsia|red|green|blue|yellow|orange|indigo|purple|pink|cyan|teal|zinc|gray|neutral)(?:-[0-9]{2,3})?(?:\/[0-9]+)?|\b(?:bg|text|border)-\[#[0-9a-fA-F]{3,8}\]/u,
+    );
+
+    // 브레드크럼 span[aria-current="page"]에 왼쪽 주황 커서처럼 보이는 inset 2px 바가 붙지 않도록 링크/버튼에만 한정한다.
+    expect(illustratedSurfaceCss).toContain('a[aria-current="page"], button[aria-current="page"]');
+    expect(illustratedSurfaceCss).not.toMatch(/:where\(\[aria-current="page"\]/u);
+    expect(source).toContain('data-studio-import-breadcrumb="true"');
+    expect(source).toContain("select-none text-fg-3/60");
+    expect(source).toContain("focus-visible:outline-accent");
+
+    // 가져오기 카드 3종 촉각 hover/press · 44px 터치 · 한글 어절 줄바꿈
+    expect(source).toContain('data-studio-import-card="true"');
+    expect(source).toContain("transition-[background-color,border-color,color,transform] duration-150");
+    expect(source).toContain("active:scale-[0.99]");
+    expect(source).toContain("[word-break:keep-all]");
   });
 });

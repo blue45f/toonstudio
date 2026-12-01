@@ -1,0 +1,176 @@
+# 드로잉 앱 공개 문서 기능 대조와 빈자리 순위 — 2026-11-29
+
+작성 기준일: 2026-11-30 · 성격: 특정 시점의 대조 기록(역사 자료). 현재 동작의 정본은 각 기능 문서다.
+
+이 보고서는 주요 드로잉 앱 다섯 곳과 습식 잉크·수채 공개 데모의 **공개 문서**에 적힌 필터·브러시·관련 기능을 ToonStudio 와
+하나씩 대조한 결과, 빈자리 순위, 그중 이미 채운 것을 적는다.
+[`brush-filter-rea-internalization-2026-10-29.md`](brush-filter-rea-internalization-2026-10-29.md) 가 [미확인]으로 남긴
+Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
+
+## 1. 방법과 근거 범위
+
+- **근거**: 각 앱의 공식 공개 문서만 썼다. 앱 바이너리·설치본·웹 번들·셰이더·상수·브러시 파일·프리셋은 열거나 분석하지 않았다.
+  [ADR-0026](../adr/0026-labs-experimental-apps-engine-selection-and-promotion.md) 18항(경쟁 제품은 공개 매뉴얼의 파라미터 의미와
+  기능 목록만 쓴다)을 따른다.
+- **출처**(2026-11-29 열람):
+  - Procreate Handbook v5.4(`help.procreate.com`): 조정 15종, Brush Studio 설정, 듀얼 브러시, 칠하기·문지르기·지우기, Apple Pencil,
+    QuickShape·그리기 도우미 등 22쪽.
+  - ibisPaint X 공식 강좌(`ibispaint.com/lecture`, 영·일 202강, 필터 강좌 76강)와 새 기능 안내(Ver.3.2~14.1).
+  - MediBang Paint 공식 사이트(`medibangpaint.com`)의 PC·Steam 릴리스 노트와 튜토리얼.
+  - Clip Studio Paint 사용자 가이드 Ver.5.0(`help.clip-studio.com`).
+  - Photopea 설명서(`photopea.com/learn`): 조정·필터, 브러시 도구, 흐림 갤러리, 소실점 등.
+  - Krita 설명서(`docs.krita.org`, 2026-11-30 열람): 브러시 센서 목록(`brush_settings/tablet_sensors.html`). 3절의 획 무작위
+    입력에만 썼고, 2절 결과 표의 출처에는 넣지 않았다.
+  - 습식 잉크·수채: "Miralab Wet Ink" 라는 공개 저장소·사이트는 없다. 가장 가까운 공개 데모·논문(MoXi, Curtis et al. 1997 등)으로
+    대조했다.
+- **분류**: 항목마다 ToonStudio 의 대응 모듈을 찾아 충족(제품에 연결됨), 부분(엔진만 있음·매개변수나 모드가 모자람), 없음으로 나눴다.
+  분류는 대조한 사람의 판단이며, 앱의 실제 동작과 픽셀 단위로 같다는 뜻이 아니다.
+
+## 2. 결과
+
+| 출처 | 항목 | 충족 | 부분 | 없음 |
+| --- | ---: | ---: | ---: | ---: |
+| Procreate | 233 | 121 | 71 | 41 |
+| ibisPaint X | 167 | 111 | 48 | 8 |
+| MediBang Paint | 94 | 63 | 29 | 2 |
+| Clip Studio Paint | 156 | 84 | 68 | 4 |
+| Photopea | 95 | 70 | 19 | 6 |
+| 습식 잉크·수채 공개 데모·논문 | 87 | 42 | 32 | 13 |
+| **합계** | **832** | **491** | **267** | **74** |
+
+- 빈자리 341개(부분 267·없음 74)를 같은 기능끼리 묶어 99개 빈자리로 정리했다. 다시 확인해 충족으로 옮긴 것 7개, 보류 8개다.
+- 빈자리의 대부분(267/341)은 "없음"이 아니라 "부분"이다. 엔진은 있는데 매개변수·모드·제품 연결이 모자란 경우라, 새 엔진보다
+  노출·연결의 비용 대비 효과가 크다.
+- 보류: Apple Pencil Pro 쥐기·두 번 탭·호버(웹 API 없음), Scribble(iPadOS 가 웹 입력란에 제공), Procreate 구버전 호환 토글
+  (Classic Taper·Classic Normal Combine), Photoshop 호환 8bf 플러그인(웹에서 실행 불가), 동작이 공개되지 않은 기능.
+
+## 3. 이미 채운 것
+
+| 빈자리 | 공개 근거 | 구현 |
+| --- | --- | --- |
+| 삼각·육각 픽셀화, 점(사각·육각) | ibisPaint 강좌 | `pixelate.triangle`·`pixelate.hexagon`·`pixelate.color-dots`([blue45f/toonstudio#3019](https://github.com/blue45f/toonstudio/pull/3019)) |
+| 노이즈 양식(구름·뭉게·능선)·크기·옥타브·난류·채널 | Procreate 핸드북 | `noise.procedural`(같은 PR) |
+| 색수차(원근·이동·확대) | Procreate 핸드북, ibisPaint 강좌 | `distort.chromatic-aberration`(같은 PR) |
+| 입체화(원근) | ibisPaint 강좌 | `stylize.perspective-extrude`(같은 PR) |
+| 색 바꾸기 | ibisPaint 강좌, Photopea 설명서 | `color.replace-color`([blue45f/toonstudio#3020](https://github.com/blue45f/toonstudio/pull/3020)) |
+| 평행선·동심원·방사선 그라데이션 | ibisPaint 강좌 | `render.wave-gradation`(같은 PR) |
+| 시어(비침 무늬) | ibisPaint 강좌 | `texture.sheer`(같은 PR) |
+| 스캐터 점당 개수·개수 지터(순위 19) | 네 앱 | 브러시 동역학 `stampsPerPosition`·`stampsPerPositionJitter`([blue45f/toonstudio#3030](https://github.com/blue45f/toonstudio/pull/3030)) |
+| 리퀴파이 복원·매끄럽게(순위 18) | Procreate 핸드북, GIMP 설명서 | 여러 획 누적 세션·브러시 크기 매끄럽게([blue45f/toonstudio#3033](https://github.com/blue45f/toonstudio/pull/3033)) |
+| 글리치 4방식 | Procreate 핸드북 | `distort.glitch`([blue45f/toonstudio#3034](https://github.com/blue45f/toonstudio/pull/3034)) |
+| 평균색 | Photopea 안내 | `blur.average`(같은 PR) |
+| 젖빛 유리 보통·확대·이동 | ibisPaint 강좌 | `blur.frosted-glass`(같은 PR) |
+| 극좌표(위상·여백, 양방향) | ibisPaint 강좌 | `distort.polar-coordinates`(같은 PR) |
+| 입체화(평행) | ibisPaint 강좌 | `stylize.parallel-extrude`(같은 PR) |
+| 회전 대칭 갈래 수 2~32(홀수 포함) | MediBang 강좌(회전 대칭 펜의 "수", 꽃잎 5갈래) | 대칭 갈래 수 선택지 2·3·4·5·6·8·10·12·16·24·32(같은 PR) |
+| 사각 모자이크 큰 칸 2~256·회전(순위 23) | MediBang 설명서, ibisPaint 강좌 | `pixelate.square`([blue45f/toonstudio#3035](https://github.com/blue45f/toonstudio/pull/3035)) |
+| 렌즈 흐림 빛 강조·조리개(순위 20) | MediBang 설명서, ibisPaint 강좌 | `blur.lens-bokeh`(같은 PR) |
+| 결정화(칸 크기·무작위도·타일링, 순위 82 일부) | CSP 사용 설명서(Filters › Crystallize), Photopea 4.2 안내 | `pixelate.crystallize`([blue45f/toonstudio#3036](https://github.com/blue45f/toonstudio/pull/3036)) |
+| 획 시작 무작위 회전, 획마다 한 번 정하는 입력(순위 76 일부) | Procreate 핸드북(Shape › Randomized), Krita 설명서(Sensors › Fuzzy Stroke) | 브러시 동역학 입력원 `stroke-random`("획 무작위", 각도에 켜면 −180~180°)(같은 PR) |
+| 전통 문양 일곱 가지(순위 58) | MediBang 안내(和柄フィルター: 이름·크기·각도·밀도·투명 바탕·색 바꾸기·무작위 색) | `render.traditional-pattern`([blue45f/toonstudio#3037](https://github.com/blue45f/toonstudio/pull/3037)) |
+| 극좌표 역변환(극 → 직교)·최근접 보간이 스마트 필터에서 실제로 그려짐(순위 63 일부) | CSP 사용 설명서, ibisPaint 강좌 | 렌더 속성 누락 수정(같은 PR) |
+| 단일 브러시 `.brush` 가져오기(순위 30 일부) | Procreate 핸드북(브러시 가져오기·공유) | 브러시 파일 선택기·형식 감지에 `.brush` 추가, 기존 `.brushset` 해석기가 루트 `Brush.archive` 를 읽음(같은 PR). `.brushlibrary` 는 아직 없음 |
+| 톤 지우기·회색으로(순위 80) | CSP 사용 설명서(Smart Tools › Remove tones) | `noise.remove-tones`([blue45f/toonstudio#3038](https://github.com/blue45f/toonstudio/pull/3038)) |
+| 색 지터 밝게·어둡게 분리(순위 67 일부) | Procreate 핸드북(Brush Studio › Color dynamics) | 색 동역학 `valueJitterBalance`, 브러시 설정의 밝게·어둡게 지터 슬라이더(같은 PR) |
+| 움직임·방사·회전 흐림의 방향·거리·옮기는 중심(순위 17 일부) | CSP 사용 설명서(Filters › Blur), Procreate 핸드북(Perspective Blur) | 필터 갤러리 `blur.motion`·`blur.radial`·`blur.spin`([blue45f/toonstudio#3040](https://github.com/blue45f/toonstudio/pull/3040)). 중심은 캔버스 위 끌기 대신 % 슬라이더 |
+| 커스텀 노이즈의 두 색·지속성·컷오프·감마·오프셋·늘이기·각도·포스터화(순위 83 일부) | MediBang 설명서(Custom Noise) | 필터 갤러리 `render.two-tone-noise`([blue45f/toonstudio#3042](https://github.com/blue45f/toonstudio/pull/3042)). 프리셋·공유 코드는 없음 |
+| 망점 톤 생성: 선수·농도·각도·위치, 원·사각·마름모·타원·선·십자·X·별·모래, 원본 명암·고정·그라데이션 농도, 풀컬러(순위 13 일부) | CSP 사용 설명서(Screentones), ibisPaint 강좌(Screen Tone) | 필터 갤러리 `sketch.screentone`(같은 PR) |
+| 사진·그림 → 만화 원고(선 + 명도 구간 톤, 순위 14 일부) | CSP 사용 설명서(Convert to lines and tones) | 필터 갤러리 `sketch.lines-and-tones`(같은 PR). 아티스틱(색면) 변환·3D 캡처 입력은 없음 |
+| 사진 → 애니메이션 배경(색면 + 선, 색만·선만, 순위 14 일부) | CSP 사용 설명서(Filters › Artistic) | 필터 갤러리 `artistic.color-and-lines`([blue45f/toonstudio#3043](https://github.com/blue45f/toonstudio/pull/3043)) |
+| 수채 젖은 가장자리 필터(폭·세기, 순위 41 일부) | ibisPaint 강좌(Wet Edge) | 필터 갤러리 `artistic.wet-edge`(같은 PR). 레이어 효과·브러시와 공유하는 커널은 아님 |
+| 선화 추출 3점 레벨(어두운·중간·밝은 점, 종이 → 투명, 순위 12 일부) | MediBang 설명서(Line Extraction) | 필터 갤러리 `sketch.line-levels`(같은 PR) |
+| 수미나가시(먹·물 동심 고리, 부채질 흐름·소용돌이·빗질 한 방향/오가기, 원본 그림 흘리기, 순위 99 일부) | Lu·Jaffer 외 "Mathematical Marbling"(IEEE CG&A 2012), Jaffer 공개 노트(Dropping Paint·Mathematics·Serpentine) | 필터 갤러리 `render.suminagashi`([blue45f/toonstudio#3044](https://github.com/blue45f/toonstudio/pull/3044)). 3D NPR 수채·사진 자동 수채(기존 `watercolor` 엔진)·무지개 자동 스플랫은 그대로 |
+| 브러시 보조색 섞기(필압·속도·기울기로 보조 그리기 색 쪽으로)·획마다 색 변화가 실제 획 색에 들어감, CSP 고급 설정이 정규화·저장·협업·커밋 재생·SVG 내보내기에 남음(순위 75 일부) | CSP 사용 설명서([Color jitter](https://help.clip-studio.com/en-us/manual_en/810_subtools/C.htm): 붓끝 색 바꾸기·획마다 무작위·보조 그리기 색과 섞기) | 브러시 동역학 dab 의 `subColorMix`·`strokeColorShift`, 정규화의 `cspBrushExtensions` 보존([blue45f/toonstudio#3045](https://github.com/blue45f/toonstudio/pull/3045)). 보조색·획 색은 기본 프리셋의 인과 적층 계획에도 연결([blue45f/toonstudio#3048](https://github.com/blue45f/toonstudio/pull/3048)). 들어가기/빼기·모서리·체류·괘선·패턴은 인과 계획에서 아직(5절) |
+| 필압·기울기·펜 회전 → 색조·채도·밝기·보조색(순위 75 나머지) | Procreate 핸드북 v5.4(Brush Studio › Color dynamics › [Color Pressure·Color Tilt·Color barrel roll](https://help.procreate.com/procreate/handbook/brushes/brush-studio-settings)) | 색 동역학 `colorDynamics.inputColor`(입력마다 색조·채도·밝기 −100~100%, 보조색 0~100%), 브러시 설정 "펜 입력 → 색" 슬라이더 12개([blue45f/toonstudio#3052](https://github.com/blue45f/toonstudio/pull/3052)). 공개 문구만으로 정한 해석: 양 ±1 이 입력 범위에서 색조 360°·채도와 밝기 두 단위를 쓸고(밝기는 흰색·검정 쪽으로 섞기), 필압 0.5·세운 펜·회전 0° 에서는 고른 색 그대로다. 양수는 입력이 커질수록 속성을 올리므로 핸드북의 필압 밝기 100%("흰색에서 검정으로")는 −100%, 필압 채도 100%("흰색에서 완전히 채도 높은 색으로")는 +100% 다. 보조색은 양 × 입력이라 약한 필압은 기본 색이다. 획 단위 색 지터의 밝게·어둡게 분리와 획 단위 보조색은 아직(획 단위 색조·채도·명도는 CSP 고급 설정) |
+| 획 진행 감쇠(순위 38 일부) | Procreate 핸드북 v5.4(Brush Studio › Stroke path › [Fall Off](https://help.procreate.com/procreate/handbook/brushes/brush-studio-settings): 완전한 불투명도로 시작해 갈수록 흐리게, 끝까지 올리면 빠르게 보이지 않게) | 브러시 동역학 `strokeFalloff`(0~100%), 브러시 설정 "테이퍼 세부 조정"의 "획 진행 감쇠" 슬라이더([blue45f/toonstudio#3053](https://github.com/blue45f/toonstudio/pull/3053)). 공개 문구만으로 정한 해석: 불투명도가 획 길이 4096·(1 − 양)² + 16 문서 px 마다 반으로 준다(50% 면 약 1,040 px, 100% 면 16 px). 걸어간 거리만 보므로 그리는 중 앞부분 dab 이 바뀌지 않고 크기·위치는 그대로다. 카스레·잉크 고갈·정지 시 재충전은 아직 |
+| 물방울(둥글게)(순위 89) | ibisPaint X 강좌 [Filter (Style): Waterdrop (Rounded)](https://ibispaint.com/lecture/index.jsp?no=144)(새 레이어에 그린 빗방울 점 → 유리 위 빗방울, 광원 위치·거리·평평함·높이) | 필터 갤러리 `stylize.waterdrop`([blue45f/toonstudio#3053](https://github.com/blue45f/toonstudio/pull/3053)). 광원은 위치 대신 방향, 반짝임·그림자 세기·물 진하기는 더함. 방울마다 제 크기의 돔 높이·음영·그림자 식은 공개 설명만 보고 정한 해석 |
+| 아이리스 흐림(순위 91 일부) | Photopea 설명서 [Blur Gallery Filter](https://www.photopea.com/learn/blur-gallery)(Iris Blur: 타원 가운데 흐림 0, 윤곽 쪽으로 정한 값까지 서서히 커짐) | 필터 갤러리 `blur.iris`([blue45f/toonstudio#3053](https://github.com/blue45f/toonstudio/pull/3053)). 캔버스 조절점 대신 슬라이더, 여러 핀의 필드 흐림·경로 흐림은 아직 |
+| 옆·진행 방향 흩어짐(순위 76 일부) | Procreate 핸드북 v5.4(Brush Studio › Stroke path › Jitter Lateral·Jitter Linear: 도장을 획에 수직·같은 방향으로 옮김) | 브러시 동역학 `scatterLateral`·`scatterLinear`(산포 원의 옆·진행 몫 0~100%), 브러시 스튜디오 산포 묶음 슬라이더 2개([blue45f/toonstudio#3053](https://github.com/blue45f/toonstudio/pull/3053)). 원형도 가로/세로·비틀기 기준은 아직 |
+| 혼색 물감 흐림·흐림 무작위·섞기 무작위(순위 46 일부) | Procreate 핸드북 v5.4(Brush Studio › Wet Mix › Blur·Blur Jitter·Wetness Jitter) | 혼색 브러시 `blur`·`blurJitter`·`wetnessJitter`(탭 단위 선택, 혼색 패널 슬라이더 3개)([blue45f/toonstudio#3057](https://github.com/blue45f/toonstudio/pull/3057)). 흐림은 발자국 안 R/4 상자 흐림, 무작위는 획 첫 점과 도장 순번의 해시. Dilution·Charge·Attack·Pull·Grade 의 나머지 세부와 입력 매핑은 아직 |
+| QR 코드 그리기(순위 70) | ibisPaint X 강좌 [Filter (Draw): QR Code](https://ibispaint.com/lecture/index.jsp?no=145)(글자를 넣고 크기·색을 고른 뒤 위치를 정함) | 필터 갤러리 `render.qr-code`([blue45f/toonstudio#3057](https://github.com/blue45f/toonstudio/pull/3057)). 기호는 qrcode 패키지(MIT), 그리기는 픽셀마다 모듈 넓이를 나눈 상자 적분. 위치는 끌기 대신 % 슬라이더, 오류 정정·여백·밝은 칸 칠하기는 더함 |
+| 필압 평활(순위 8 일부) | Krita 설명서 [Freehand Brush Tool](https://docs.krita.org/en/reference_manual/tools/freehand_brush.html)(Smoothing › Smooth Pressure: 필압 입력에도 평활을 걸어 굵기 등이 고르게 됨) | 브러시 동역학 `pressureSmoothing`(획을 따라 걸어간 거리 기반 한 극 저역 필터, 인과 적층·일반 계획 공통), "입력원별 반응" 묶음 슬라이더([blue45f/toonstudio#3058](https://github.com/blue45f/toonstudio/pull/3058)). Krita 는 손떨림 보정의 부가 선택이지만 여기서는 브러시별 설정이고 식은 여기서 정함. 모션 필터링·빠른 획 강화·시작점 평균은 아직 |
+| 획마다 보조색 무작위(순위 67 일부) | Procreate 핸드북 v5.4(Brush Studio › Color dynamics › Stroke color jitter › Secondary color: 획마다 기본 색과 보조색 사이의 무작위 색) | 색 동역학 `strokeSecondaryJitter`(획 시드로 정한 0~양 비율을 그 획 모든 dab 의 보조색 섞기로), 색상 변화 및 지터 묶음 슬라이더([blue45f/toonstudio#3059](https://github.com/blue45f/toonstudio/pull/3059)). 도장마다 보조색은 기존 전경/배경색 혼합 지터(기준 비율 둘레 ± 무작위)가 맡고, 색 지터 대상 선택은 아직 |
+| 혼색 희석·물감 양·결 깊이, 흐림 설정 전달 고침(순위 46 나머지) | Procreate 핸드북 v5.4(Brush Studio › Wet Mix › Dilution·Charge·Grade, Attack·Pull) | 혼색 패널 슬라이더 3개: 희석 → 코어 `solventDilution`, 물감 양 → 도장당 소모 0.06 × ((1 − 양) ÷ 0.5)², 결 깊이 → `paperGrainDepth`. Attack·Pull 은 기존 도포량·묻힘율이 맡음. 순위 46 일부 행의 흐림 세 값이 Worker 요청 복사에서 빠져 실제 화면에 적용되지 않던 것을 고치고 요청을 끝까지 거치는 시험을 더함([blue45f/toonstudio#3060](https://github.com/blue45f/toonstudio/pull/3060)). Attack 의 기울기·방위각·배럴 롤 연결은 아직 |
+| 팁 뒤집기 X/Y(순위 68) | Procreate 핸드북 v5.4(Brush Studio › Shape › Flip X·Flip Y), Photoshop 도움말(Shape Dynamics › Flip X·Y Jitter) | 브러시 동역학 `tipFlipX`·`tipFlipY`(도장마다 뒤집을 확률, 1=항상·0.5=무작위), dab `flipX`·`flipY`. 팁 알파 맵을 거울처럼 뒤집어(캐시) 표본 팁·R8 팁·SVG 내보내기가 같은 맵을 그리고, 보조 팁은 합성 전체를 함께 뒤집음. 산포 묶음 슬라이더 2개([blue45f/toonstudio#3061](https://github.com/blue45f/toonstudio/pull/3061)). 역방향 획에서 뒤집기와 정규 dry-media GPU 경로는 아직 |
+| 손떨림 보정 빠를 때만(순위 8 일부) | ibisPaint X 강좌 [Stabilizer](https://ibispaint.com/lecture/index.jsp?no=50)(Real Time › Fast Strokes: 빠르게 그을수록 보정이 세짐) | 손떨림 보정 프리셋 "빠를 때만"(표준 강도 6, "느릴 때만"과 같은 0.6 CSS px/ms 문턱을 뒤집은 속도 게이트)([blue45f/toonstudio#3065](https://github.com/blue45f/toonstudio/pull/3065)). 문턱 위에서 켜지는 근사라 속도에 비례해 연속으로 세지지는 않음. 고정(Constant)과 빠른 획을 한 번에 섞는 조합, 모션 필터링은 아직 |
+| 포스터화 2~20단계·색 균형 밝기 유지(순위 65 일부) | CSP 사용 설명서 [Tonal Correction](https://help.clip-studio.com/en-us/manual_en/390_filters/Tonal_Correction_Effects.htm)(Posterization: 2~20단계, Color balance › Keep brightness) | 이미지 보정·스마트 필터 포스터화 상한 8 → 20(`STUDIO_POSTERIZE_MAX_LEVELS`, 오려내기 색면 수는 Photoshop Cutout 범위 2~8 그대로), 색 균형 패널 "밝기 유지". 엔진에만 있던 `preserveLuminosity` 를 실시간(Konva)·Worker·WebGPU 셰이더가 함께 따르게 함([blue45f/toonstudio#3065](https://github.com/blue45f/toonstudio/pull/3065)). HSV/HLS 고르기·색 맞춤 그라데이션 원본은 아직 |
+| 메시 변형 격자 1~12칸·세로/가로 연동(순위 79) | MediBang Paint 설명서 [[PC] Using Mesh Transformation](https://medibangpaint.com/en/use/2017/04/pc-how-to-mesh-transform/)(열·행 1~12, Vertical Link·Horizontal Link: 켜면 줄이 함께 움직임) | 메시 변형 제어점 줄 수 2~13(칸 1~12, 기존 2~8 포함), `moveRasterMeshNode` 연동 옵션(잡은 점의 세로줄·가로줄을 같은 이동량으로), 고급 래스터 변형 인스펙터 체크박스·캔버스 메쉬 오버레이 토글([blue45f/toonstudio#3067](https://github.com/blue45f/toonstudio/pull/3067)). 기본 격자는 기존 4×4 제어점(MediBang 기본은 4×4칸), 줄 수를 바꾸면 변형이 초기화되는 동작은 그대로 |
+| 더하기(발광) 레이어·브러시 혼합 라이브(순위 3 일부) | CSP 사용 설명서 [Blending modes](https://help.clip-studio.com/en-us/manual_en/180_layers/Blending_modes.htm)(Add (Glow): Add 보다 강한 효과), [Ink](https://help.clip-studio.com/en-us/manual_en/810_subtools/I.htm) › Blending mode(같은 레이어에 새 색을 겹치는 방식) | 레이어 혼합 선택지와 브러시 합성 목록에 `lighter`(Canvas 사전 곱 더하기)를 더해 그리는 중·저장·PNG 내보내기가 같은 합성을 씀. SVG 는 `mix-blend-mode:plus-lighter`, PSD 는 Linear Dodge 로 내보내고 가져올 때 되돌림(대응표 `export/studio-psd-blend-modes.ts` 공용)([blue45f/toonstudio#3067](https://github.com/blue45f/toonstudio/pull/3067)). CSP 의 정확한 식은 공개되지 않아 Canvas lighter 를 근사로 씀. 반전·실시간 협업 미리보기·자동 작업의 합성 목록은 아직 |
+| 레트로 필름(순위 82 일부) | CSP 사용 설명서 [Filters](https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm)(Retro film: 프리셋 Vintage·Modern·Warm, 효과 세피아·빛샘(대각선·전체)·조합, 세기는 방사 색수차와 중심, 노이즈 세기) | 필터 갤러리 `color.retro-film`([blue45f/toonstudio#3069](https://github.com/blue45f/toonstudio/pull/3069)). 프리셋이 정하는 값은 공개되지 않아 톤(노출·대비·검정 들뜸·흰색 눌림·채도·색 기울기)으로 해석하고 효과·세기·노이즈는 따로 고름. 세피아 섞는 몫·빛샘 색·입자 진폭은 여기서 정함. 노멀맵 Y 방향·연필화 토글은 아직 |
+| 노멀 맵 Y 방향(순위 82 일부) | CSP 사용 설명서 [Filters](https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm)(Normal map: 강도는 Z 축 크기, Y 방향 Y 위(OpenGL·Clip Studio 3D 표준)·Y 아래(DirectX)) | 필터 갤러리 `map.normal-map`([blue45f/toonstudio#3069](https://github.com/blue45f/toonstudio/pull/3069)). 높이는 휘도 × 알파, 3×3 소벨 기울기, Z = 강도 ÷ 10 은 여기서 정함. 팩 필터 `normal-map` 은 Y 아래 한 가지 그대로 |
+| 연필화(순위 82 일부) | CSP 사용 설명서 [Filters](https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm)(Pencil drawing: 윤곽선·해칭 켜기, 해칭 굵기·거칠기·각도, 회색조 출력) | 필터 갤러리 `sketch.pencil-drawing`([blue45f/toonstudio#3073](https://github.com/blue45f/toonstudio/pull/3073)). 바탕 씻김·윤곽선 문턱·선 간격·거칠기의 흔들림과 끊김·흑연 색은 여기서 정함. 팩 필터 `pencil-art` 는 그대로 |
+| 최근 사용 필터 기록(순위 25) | ibisPaint 새 기능 안내 [newFeature](https://ibispaint.com/newFeature.jsp)(필터 분류 메뉴에 지난번에 쓴 필터를 보여 주는 History 분류, 최대 20개) | 필터 갤러리 대화상자 "기록" 분류: 적용할 때 켜진 겹의 효과 id 를 최근 것부터 최대 20개 localStorage 에 남기고 다음에 열 때 보여 줌([blue45f/toonstudio#3077](https://github.com/blue45f/toonstudio/pull/3077)). 단일 필터 메뉴는 기존 `filter.last` 다시 열기 그대로, 매개변수는 기록하지 않음 |
+| 필터 대화상자 실행 취소·다시 실행(순위 22) | Procreate 핸드북 [Adjustments Interface](https://help.procreate.com/procreate/handbook/adjustments/adjustments-interface)(Undo the last change and remain in the interface) | 단일 필터·필터 갤러리 대화상자 "되돌리기"·"다시 하기" 버튼과 Ctrl/⌘+Z·Ctrl/⌘+Shift+Z·Ctrl/⌘+Y([blue45f/toonstudio#3082](https://github.com/blue45f/toonstudio/pull/3082)). 대화상자 상태를 한 걸음씩 최근 50걸음까지 남기고, 같은 슬라이더·색·글자 칸은 마지막 변경 뒤 1초 안을 한 걸음으로 묶음(걸음 수·묶음 간격은 여기서 정함). 필터 종류를 바꾸면 기록을 새로 시작하고 대화상자를 닫으면 사라짐 |
+| 캔버스 끌기로 필터 양 조절(순위 26) | Procreate 핸드북 [Gaussian Blur·Motion Blur](https://help.procreate.com/procreate/handbook/adjustments/adjustments-blur)(Slide to adjust: 오른쪽으로 끌면 커지고 왼쪽이면 작아짐, 모션 흐림은 끄는 방향이 흐림 방향) | 단일 필터 대화상자의 캔버스 미리보기 구멍을 끌면 주 매개변수가 바뀜([blue45f/toonstudio#3082](https://github.com/blue45f/toonstudio/pull/3082)). 가우시안 반지름·필터 팩의 양 슬라이더는 구멍 너비만큼 끌면 범위 전체, 모션 블러는 끈 방향·길이가 각도·거리. 6px 넘게 움직여야 끌기이고 그보다 짧으면 예전처럼 닫기, 한 번 끈 것은 실행 취소 한 걸음. 끌기 문턱·범위 대응·팩 주 매개변수 고르기는 여기서 정함. 필터 갤러리 대화상자와 여러 값을 고르는 보정(색조·채도·명도, 밝기·대비, 곡선)은 아직 |
+| 회전·줌 흐림 중심점(순위 17 나머지) | CSP 사용 설명서 [Filters](https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm)(Radial blur·Spin blur 의 중심) | 블러 패널·스마트 필터 `spin-blur`·`zoom-blur`·필터 팩 방사형·줌 블러가 함께 쓰는 `blurFx` 스핀·줌에 중심 X·Y(그림 너비·높이의 %, 기본 50)([blue45f/toonstudio#3082](https://github.com/blue45f/toonstudio/pull/3082)). 가운데면 저장 값에서 생략해 이전 문서·프리셋은 그대로. 캔버스 위 끌기로 중심 옮기기는 아직 |
+| 리퀴파이 결정·가장자리(순위 43 일부) | Procreate 핸드북 [Liquify](https://help.procreate.com/procreate/handbook/adjustments/adjustments-liquify)(Crystals: 획 주변 픽셀을 고르지 않게 밀어 날카로운 조각, Edge: 점이 아니라 선으로 빨아들여 두 반쪽을 접음) | 리퀴파이 모드 `crystals`·`edge`([blue45f/toonstudio#3082](https://github.com/blue45f/toonstudio/pull/3082)). 결정은 부풀리기를 dab 둘레 12조각마다 다른 양(0.2~1, 결정적 해시)으로 나누고, 가장자리는 앞뒤 dab 으로 잰 획 방향 선의 법선 성분만 오므린다. 조각 수·세기 범위는 여기서 정함. Distortion·Momentum 과 펜 비틀기는 아직 |
+
+2026-11-30 main 에는 다른 작업(커밋 `b82d0862a`, "기존 드로잉 엔진을 원고 편집과 브러시 설정에 연결")이 아래 4절의 1·4·5·6·10·12위에
+해당하는 기능을 연결했다: 올가미 지우개(`fill/studio-lasso-eraser.ts`), 틈 메우기 펜과 작은 영역 선택(`selection/studio-gap-repair-pen.ts`·
+`selection/studio-small-region-selection.ts`), 문서 보기 영역 가이드(`reader-preview/StudioDocumentViewAreaGuide.tsx`), 브러시 합성 방식
+(`brush/studio-brush-composite-settings.ts`), 그라데이션 맵 사용자 라이브러리(`filter/studio-gradient-map-library.ts`), 원고 선화 추출
+(`lt-convert/studio-manuscript-line-extract.ts`). 이 대조는 그 연결이 공개 문서의 세부(예: 올가미 지우개의 "모든 레이어")까지 맞는지
+다시 확인하지 않았다.
+
+같은 날 GPU 커널 세 개(잠재 안료, 셰이더 필압·이빨, 젖은 종이 흐름층)를 소프트웨어 WebGPU·WebGL2 에서 실제로 돌려 CPU 재현과
+대조했다([`brush-filter-rea-internalization-2026-10-29.md`](brush-filter-rea-internalization-2026-10-29.md) 6절).
+
+## 4. 남은 빈자리 상위(다음 차례)
+
+노력은 추정치다(S 1~2일, M 며칠).
+
+| 순위 | 빈자리 | 출처 | 노력 | 현재 |
+| ---: | --- | --- | --- | --- |
+| 1 | 올가미 지우개 + 모든 레이어 지우기 | CSP·ibisPaint·MediBang | S | 다른 작업이 올가미 지우개 연결(3절) |
+| 3 | 더하기(발광)·반전 라이브 혼합 | CSP·ibisPaint | S | 더하기(발광) 레이어·브러시 라이브와 SVG·PSD 매핑(3절). 반전, 실시간 협업 미리보기·자동 작업의 합성 목록은 아직이고 선형 닷지는 병합 베이크 전용 |
+| 4 | 덜 칠한 부분 칠하기 펜 + 먼지→선택 영역 | CSP | S | 다른 작업이 틈 메우기 펜·작은 영역 선택 연결(3절) |
+| 5 | 캔버스 위 휴대폰 한 화면 가이드 | CSP | S | 다른 작업이 보기 영역 가이드 연결(3절) |
+| 6 | 브러시별 혼합 모드(그리기 전에 선택) | CSP·Procreate·ibisPaint·Photopea | M | 다른 작업이 브러시 합성 방식 연결(3절) |
+| 7 | 어떤 브러시로든 지우기·문지르기 | CSP·Procreate·MediBang | M | 지우개 프리셋만 |
+| 8 | 손떨림 보정 확장(필압 평활·모션 필터링·빠른 획 강화) | CSP·Procreate·ibisPaint | M | 프리셋 7종(빠를 때만 포함), 브러시별 필압 평활(3절). 모션 필터링·고정과 빠른 획 조합은 아직 |
+| 9 | 래스터 그라데이션 도구 | ibisPaint | M | 도형·배경 전용 엔진 |
+| 10 | 그라데이션 맵 편집기·사용자 라이브러리 | Procreate·MediBang | M | 다른 작업이 사용자 라이브러리 연결(3절) |
+| 11 | 팁·그레인 만들기 + 무이음 자동 반복 | 네 앱 | M | 등록기 엔진만 |
+| 12 | 선화 추출 통합 대화상자 | CSP·MediBang | M | 다른 작업이 원고 선화 추출 대화상자 연결(3절). 필터 갤러리 선화 추출(레벨, 3점 레벨·종이 → 투명) |
+| 13 | 망점(톤) 체계 확장 | 네 앱 | M | 필터 갤러리 망점 톤(선수·농도·각도·위치·9모양·풀컬러, 3절). 톤 레이어 대화상자·명도 구간 분리·망점 브러시는 아직 |
+| 14 | 사진·3D → 웹툰 배경 변환(만화 선+톤 / 아티스틱 색면+선) | CSP·ibisPaint | M | 필터 갤러리 선화·톤 변환·색·선 아티스틱(3절). 3D 캡처 입력·선/톤 레이어 나누기·변환 프리셋은 아직 |
+| 17 | 블러 중심·방향·거리 확장 | 네 앱 | M | 필터 갤러리 움직임·방사·회전 흐림(중심·방향·거리)과 블러 패널·스마트 필터·필터 팩의 회전·줌 중심점(3절). 캔버스 위 끌기로 중심 옮기기는 아직 |
+
+## 5. 근거 경계와 확인할 것
+
+- 기존 `apps/web/src/domains/creator/drawing/studio-procreate-*.ts` 다섯 파일(조정 엔진, Brush Studio, 브러시 프리셋, silica 코덱,
+  기능 모음)의 머리말은 "REA 를 통해 역공학한 Procreate" 라고 적고 Procreate 웹 번들(`procreate-ipad-features.js`,
+  `procreate-handbook-app.js`)의 REA 증거 id 를 근거로 든다. ADR-0026 18항(경쟁 제품의 프리셋 복제·리버스엔지니어링 금지)과의
+  관계를 확인해야 한다. 이 대조와 위 구현은 그 파일을 가져다 쓰지 않았다.
+  - 2026-11-30 확인한 참조처: 브러시 커스텀 실험실 패널(`brush-custom-lab/StudioBrushCustomLabPanel.tsx`)이 브러시 감사 로더
+    (`brush-master-audit/brush-catalog-unified-loader.ts`)를 거쳐 `studio-procreate-brush-presets.ts` 를 가져온다. 형식 변환 계획 표
+    (`studio-format-convert-plan.ts`)가 `studio-procreate-superpowers.ts` 경로를 적고, 마운트되지 않은 쇼케이스가 Brush Studio 를 쓴다.
+    조정 엔진은 시험만 가져온다.
+- 2026-10-29 보고서의 Photopea 행은 REA 증거 id 를 함께 적었다. 이번 대조의 Photopea 항목은 공개 설명서만 근거로 삼았다.
+- 브러시 설정의 CSP 고급 설정(들어가기/빼기·모서리 뾰족·체류 농도·괘선·패턴·보조색·획 색)은 2026-11-30 까지 브러시 동역학
+  정규화(`normalizeStudioBrushDynamicsSettings`)가 버려 브러시 선택 스냅숏·정규 JSON(저장·협업)·커밋 재생·SVG 내보내기에서
+  사라졌고, 보조색·획 색은 계획이 만든 `rgbTint`(전경색을 받지 못해 [24, 24, 24]·[220, 96, 64] 로 계산)를 어느 렌더도 읽지 않았다.
+  빈자리 12차가 정규화 보존과 색 연결을 고쳤다. 기본 프리셋은 인과 적층 파이프라인(`causal-deposit-v4-taper-spacing`)으로
+  dab 을 계획하는데, 빈자리 13차가 그 계획(`dabAt`)에도 보조색·획 색을 연결했다(dab 마다 자기 입력 표본과 획 시드로 정해 그리는
+  중 앞부분이 바뀌지 않는다). 들어가기/빼기·모서리 뾰족·체류 농도·괘선·패턴은 인과 계획의 간격·접두 영수증과 얽혀 아직 그 핀이
+  없는 일반 계획 경로(가져온 ABR·SUT 브러시 등)에서만 획에 나타난다. `brush/studio-brush-stroke-color-dynamics.ts` 머리말은 CSP
+  정적 분석(REA) 근거를 적는다.
+  이번 연결은 CSP 사용 설명서의 Color jitter 설명과 같은 동작만 이었다.
+- 상표·이름: 타사 기능명(StreamLine 등)은 UI 문구로 쓰지 않는다. QR Code 는 DENSO WAVE 의 등록상표다.
+- 자산: 브러시·그레인·톤·무늬 이미지와 프리셋 색 조합은 복제하지 않는다. 절차적으로 만들거나 CC0 출처를 쓴다.
+- 대조 원자료(인벤토리 832개, 99개 순위표, 배정 검증 스크립트)는 작성 세션의 작업 공간에만 있었고 저장소에는 없다.
+
+## 6. 대조 이후 편집기에 연결한 항목 (2026-11-30)
+
+아래 번호는 4절의 원순위다. 2절의 수치는 대조 당시 집계다.
+
+| 순위 | 편집기에서 사용할 수 있는 범위 |
+| ---: | --- |
+| 5 | 세로 원고 위에서 휴대폰 화면비를 고르고 실제 컷 경계와 스크롤 위치를 확인한다. 가이드는 편집 화면에만 표시된다. |
+| 1 | 올가미 안쪽을 현재 래스터 레이어나 표시 중인 편집 가능 래스터 레이어들에서 지운다. 여러 레이어를 한 번에 되돌릴 수 있으며 잠금·참조 레이어를 보호한다. |
+| 10 | 그라데이션 맵의 색상 지점을 추가·이동·삭제하고 이름을 붙여 다른 컷에서 다시 불러온다. 적용한 색상표는 원고에 저장된다. |
+| 6·19 | 그리기 전에 브러시 혼합 모드를 선택한다. 스캐터 스탬프에서 한 번에 찍는 개수와 그 변동 폭을 설정한다. |
+| 11 | 직접 그린 획이나 이미지 선택 영역으로 도장·리본 팁을 등록해 브러시 목록에서 다시 쓴다. 리본은 가로 이음새를 보정한다. 사방 무이음 그레인은 별도 항목이다. |
+| 12 | 선택한 사진·3D 배경·3D 장면 캡처에 맞는 선화 설정이 열린다. 확인한 미리보기 결과를 적용하며 3D 원본은 보존한다. |
+| 18 | 현재 편집 세션에서 마지막 리퀴파이 획을 그리기 전 상태로 복원하거나 그 획의 변위를 평활화한다. |
+| 4 | 먼지 선택은 연결된 작은 영역을 실제 픽셀 선택으로 만든다. 보정 펜은 그은 자리에 닿는 작은 미채색 틈에 주변 색을 이어 칠한다. 두 경로의 영역 검출에는 공통 OpenCV 연결 성분 워커를 사용한다. |

@@ -71,7 +71,7 @@ export function createStudioTranslationMemorySqlitePersistence(
             entries: [],
             status: "invalid",
             error:
-              "SQLite 번역 메모리에 유효하지 않거나 중복된 항목이 있어 전체 로드를 중단했습니다.",
+              "SQLite 번역 메모리에 유효하지 않거나 중복된 항목이 있어 전체 로드를 중단했어요.",
           };
         }
         return { entries: imported.entries, status: "ok" };

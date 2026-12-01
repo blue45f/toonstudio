@@ -29,7 +29,7 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
   const document = authoring.snapshot.document;
   const recipe = characterDocumentRecipe(document, runtime.handSide);
   const snapshot = characterDocumentSnapshot(document, runtime.profile, runtime.handSide);
-  const busyReason = runtime.busyReason ?? (!authoring.hydrated ? authoring.persistenceError ?? "캐릭터 원본을 복원하는 중입니다." : null);
+  const busyReason = runtime.busyReason ?? (!authoring.hydrated ? authoring.persistenceError ?? "캐릭터 원본을 복원하는 중이에요." : null);
   useEffect(() => {
     if (authoring.hydrated && baseline.current?.owner !== authoring.authority) baseline.current = { owner: authoring.authority, document: authoring.authority.getSnapshot().document };
   }, [authoring.authority, authoring.hydrated]);
@@ -46,13 +46,13 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
     if (h.vrm instanceof VRM) for (const step of steps) {
       if (step.kind !== "hand-pose") continue;
       const kind = STUDIO_VRM_HAND_POSE_TYPES.find((value) => value === step.poseType);
-      if (!kind) throw new Error("손 모양 프리셋을 찾을 수 없습니다.");
+      if (!kind) throw new Error("손 모양 프리셋을 찾을 수 없어요.");
       const previous = pose ?? current.pose;
       const fingers = {
         ...(step.side !== "right" ? createStudioVrmHandPose("left", kind) : {}),
         ...(step.side !== "left" ? createStudioVrmHandPose("right", kind) : {}),
       };
-      const prepared = planCharacterPoseAuthoringInput({ source: h.vrm, previous, kind: "manual", bones: {}, fingers,
+      const prepared = planCharacterPoseAuthoringInput({ source: h.vrm, previous, kind: "manual", bones: {}, fingers, handPreset: kind,
         lockedBones: h.lockedPoseBones });
       pose = { ...prepared, poseId: previous.poseId, source: previous.source };
     }
@@ -76,7 +76,7 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
       const target = planSteps(current, plan.steps);
       const receipt = dispatchTarget(target, plan.label, previewId);
       return { ok: receipt.status === "applied" || receipt.status === "noop", plan, reason: receipt.status === "applied" || receipt.status === "noop" ? null : receipt.reason };
-    } catch (error) { return { ok: false, plan, reason: error instanceof Error ? error.message : "캐릭터 명령을 계산하지 못했습니다." }; }
+    } catch (error) { return { ok: false, plan, reason: error instanceof Error ? error.message : "캐릭터 명령을 계산하지 못했어요." }; }
   };
   const precision = (steps: readonly CharacterApplyStep[], label: string, colors: Partial<CharacterRecipe["colors"]> = {}) => {
     if (busyReason || authoring.authority.getSnapshot().previewDocument) return;
@@ -94,7 +94,7 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
       const current = authoring.authority.getSnapshot();
       const plan = planEntry(entry);
       if (!current.previewDocument) return execute(plan);
-      if (busyReason || current.previewCommandId !== `shaper.preview/${entry.id}`) return { ok: false, plan, reason: busyReason ?? "다른 미리보기가 열려 있습니다." };
+      if (busyReason || current.previewCommandId !== `shaper.preview/${entry.id}`) return { ok: false, plan, reason: busyReason ?? "다른 미리보기가 열려 있어요." };
       const receipt = authoring.commitPreview();
       return { ok: receipt?.status === "applied" || receipt?.status === "noop", plan, reason: receipt?.reason ?? null };
     },
@@ -152,7 +152,7 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
         let target = authoring.authority.getSnapshot().document;
         for (const id of [saved.face, saved.hair, saved.clothes]) {
           const entry = findCharacterSlotEntry(id);
-          if (!entry) throw new Error("세션의 파츠를 찾을 수 없습니다.");
+          if (!entry) throw new Error("세션의 파츠를 찾을 수 없어요.");
           const prepared = planCharacterSlotApply(entry, runtime.profile, { snapshot: characterDocumentSnapshot(target, runtime.profile, runtime.handSide), handSide: runtime.handSide });
           if (prepared.availability.status === "unavailable") return false;
           target = planSteps(target, prepared.steps);
@@ -169,7 +169,7 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
         const target = planSteps(current, prepared.steps, prepared.colors, prepared.expression);
         const receipt = dispatchTarget(target, `프리셋: ${preset.name}`);
         return { ok: receipt.status === "applied" || receipt.status === "noop", reason: receipt.status === "applied" || receipt.status === "noop" ? null : receipt.reason };
-      } catch (error) { return { ok: false, reason: error instanceof Error ? error.message : "프리셋을 계산하지 못했습니다." }; }
+      } catch (error) { return { ok: false, reason: error instanceof Error ? error.message : "프리셋을 계산하지 못했어요." }; }
     },
   };
 }

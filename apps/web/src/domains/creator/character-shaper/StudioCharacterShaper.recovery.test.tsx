@@ -56,10 +56,10 @@ describe("StudioCharacterShaper render-failure recovery", () => {
     const onClose = vi.fn();
     render(<StudioCharacterShaper {...props({ onClose })} />);
 
-    const recovery = screen.getByRole("alertdialog", { name: "캐릭터 셰이퍼를 계속 열 수 없습니다." });
+    const recovery = screen.getByRole("alertdialog", { name: "캐릭터 셰이퍼를 계속 열 수 없어요." });
     expect(recovery.textContent).toContain("그래픽 가속(WebGL)");
     // 원고와 편집 기록은 그대로라는 점을 알린다.
-    expect(recovery.textContent).toContain("현재 원고와 편집 기록은 그대로 보존되어 있습니다");
+    expect(recovery.textContent).toContain("현재 원고와 편집 기록은 그대로 보존되어 있어요");
 
     // 복구 화면은 머리줄과 본문에 같은 '돌아가기' 동작을 둔다. 어느 쪽이든 편집기를 닫는다.
     const exits = screen.getAllByRole("button", { name: "원고로 돌아가기" });

@@ -17,8 +17,8 @@ import {
 } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
-  "r5cat1.creatorResources.atlas.boardLoaded": "보드와 제작 메모를 불러왔습니다.",
-  "r5cat1.creatorResources.atlas.boardLoadedMissing": "보드를 불러왔습니다. 현재 카탈로그에 없는 소재 {missing}개는 제외했습니다.",
+  "r5cat1.creatorResources.atlas.boardLoaded": "보드와 제작 메모를 불러왔어요.",
+  "r5cat1.creatorResources.atlas.boardLoadedMissing": "보드를 불러왔어요. 현재 카탈로그에 없는 소재 {missing}개는 제외했어요.",
 });
 
 registerI18nLocaleEntries("en", {

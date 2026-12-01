@@ -55,7 +55,7 @@ describe("HelpCenterPage", () => {
   it.each([
     ["저장이 안 돼요", "/studio"],
     ["말풍선", "/studio/manual"],
-    ["에셋 라이선스", "/market"],
+    ["소재 라이선스", "/market"],
   ])("returns results for the search box example %j", (query, href) => {
     renderHelp();
     const searchbox = screen.getByRole("searchbox");
@@ -63,7 +63,7 @@ describe("HelpCenterPage", () => {
     expect(searchbox.getAttribute("placeholder")).toContain(query);
     fireEvent.change(searchbox, { target: { value: query } });
     expect(topicLinks().map((link) => link.getAttribute("href"))).toContain(href);
-    expect(screen.queryByText("일치하는 주제를 찾지 못했습니다.")).toBeNull();
+    expect(screen.queryByText("일치하는 주제를 찾지 못했어요.")).toBeNull();
   });
 
   it.each([
@@ -94,13 +94,13 @@ describe("HelpCenterPage", () => {
     const topicHrefs = screen.queryAllByRole("link", { name: /관련 화면 열기/ }).map((link) => link.getAttribute("href"));
     expect(hrefs.some((href) => topicHrefs.includes(href))).toBe(false);
     // 주제가 하나도 맞지 않아도 막다른 빈 상태 대신 관련 화면으로 안내한다.
-    expect(screen.queryByText("일치하는 주제를 찾지 못했습니다.")).toBeNull();
+    expect(screen.queryByText("일치하는 주제를 찾지 못했어요.")).toBeNull();
   });
 
   it("offers a way out when nothing matches", () => {
     renderHelp();
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "존재하지않는주제" } });
-    expect(screen.getByText("일치하는 주제를 찾지 못했습니다.")).toBeTruthy();
+    expect(screen.getByText("일치하는 주제를 찾지 못했어요.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "검색어 지우기" }));
     expect(topicLinks()).toHaveLength(8);
   });
@@ -113,7 +113,7 @@ describe("HelpCenterPage", () => {
     const hrefs = [...cards].map((card) => card.getAttribute("href"));
     // learn §2.16의 예시 질문("밑색이 새요")이 닿아야 할 바로 그 문서가 결과에 있다.
     expect(hrefs).toContain("/studio/manual/selection-fill");
-    expect(screen.queryByText("일치하는 주제를 찾지 못했습니다.")).toBeNull();
+    expect(screen.queryByText("일치하는 주제를 찾지 못했어요.")).toBeNull();
   });
 
   it("reaches manual articles from a problem sentence too", () => {
@@ -133,7 +133,7 @@ describe("HelpCenterPage", () => {
     const hrefs = [...cards].map((card) => card.getAttribute("href"));
     // /learn 강좌 검색(matchesSearch)이 닿는 바로 그 강좌가 도움말 결과에도 있다.
     expect(hrefs).toContain("/learn/lessons/story-board");
-    expect(screen.queryByText("일치하는 주제를 찾지 못했습니다.")).toBeNull();
+    expect(screen.queryByText("일치하는 주제를 찾지 못했어요.")).toBeNull();
   });
 
   it("does not show the empty state when only a course matches", () => {
@@ -143,7 +143,7 @@ describe("HelpCenterPage", () => {
     const cards = heading.parentElement?.querySelectorAll("a[data-site-link-card]") ?? [];
     const hrefs = [...cards].map((card) => card.getAttribute("href"));
     expect(hrefs).toContain("/learn/lessons/camera-perspective");
-    expect(screen.queryByText("일치하는 주제를 찾지 못했습니다.")).toBeNull();
+    expect(screen.queryByText("일치하는 주제를 찾지 못했어요.")).toBeNull();
   });
 
   it("shows the topics as icon-and-name tiles and keeps the self-diagnostics after the FAQ", () => {

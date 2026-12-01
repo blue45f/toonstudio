@@ -86,7 +86,7 @@ function parseRateLimit(limit: number, windowMs: number, key: string): void {
   if (recent.length >= limit) {
     CommunityRateLimitStore[key] = recent;
     throw new HttpException(
-      { error: "요청이 너무 잦습니다.", status: HttpStatus.TOO_MANY_REQUESTS },
+      { error: "요청이 너무 잦아요.", status: HttpStatus.TOO_MANY_REQUESTS },
       HttpStatus.TOO_MANY_REQUESTS,
     );
   }

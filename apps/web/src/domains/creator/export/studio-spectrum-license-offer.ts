@@ -41,18 +41,18 @@ export function validateRevenueParticipants(
   participants: readonly SpectrumRevenueParticipant[],
 ): { readonly valid: boolean; readonly totalPercent: number; readonly error: string | null } {
   if (participants.length === 0) {
-    return { valid: false, totalPercent: 0, error: "수익 분배 참여자가 최소 1명 이상 필요합니다." };
+    return { valid: false, totalPercent: 0, error: "수익 분배 참여자가 최소 1명 이상 필요해요." };
   }
   let sum = 0;
   for (const p of participants) {
     if (!p.displayName.trim()) {
-      return { valid: false, totalPercent: sum, error: "참여자 이름이 비어 있습니다." };
+      return { valid: false, totalPercent: sum, error: "참여자 이름이 비어 있어요." };
     }
     if (!Number.isFinite(p.sharePercent) || p.sharePercent <= 0 || p.sharePercent > 100) {
       return {
         valid: false,
         totalPercent: sum,
-        error: `${p.displayName}의 분배율(${p.sharePercent}%)이 유효 범위(0~100%)를 벗어났습니다.`,
+        error: `${p.displayName}의 분배율(${p.sharePercent}%)이 유효 범위(0~100%)를 벗어났어요.`,
       };
     }
     sum += p.sharePercent;
@@ -61,7 +61,7 @@ export function validateRevenueParticipants(
     return {
       valid: false,
       totalPercent: sum,
-      error: `수익 분배율 합계가 100%가 아닙니다 (현재 ${sum}%).`,
+      error: `수익 분배율 합계가 100%가 아니에요 (현재 ${sum}%).`,
     };
   }
   return { valid: true, totalPercent: 100, error: null };
@@ -86,7 +86,7 @@ export function buildStudioSpectrumLicenseOffer(params: {
 
   let rejectionReason: string | null = null;
   if (!params.receipt.clearedForCommercialExport) {
-    rejectionReason = `상업 연재 제한 라이선스(${params.receipt.blockedLicenses.join(", ")})가 포함되어 라이선스 계약을 발급할 수 없습니다.`;
+    rejectionReason = `상업 연재 제한 라이선스(${params.receipt.blockedLicenses.join(", ")})가 포함되어 라이선스 계약을 발급할 수 없어요.`;
   } else if (!splitCheck.valid) {
     rejectionReason = splitCheck.error;
   } else if (
@@ -94,9 +94,9 @@ export function buildStudioSpectrumLicenseOffer(params: {
     params.optOutManifest.tdmReservation === 1
   ) {
     rejectionReason =
-      "현재 AI 학습 금지(tdm-reservation: 1)가 활성화되어 있어 Opt-In 로열티 티어를 발급할 수 없습니다.";
+      "현재 AI 학습 금지(tdm-reservation: 1)가 활성화되어 있어 Opt-In 로열티 티어를 발급할 수 없어요.";
   } else if (!Number.isFinite(params.baseLicenseFeeKrw) || params.baseLicenseFeeKrw < 0) {
-    rejectionReason = "기준 라이선스 금액은 0원 이상이어야 합니다.";
+    rejectionReason = "기준 라이선스 금액은 0원 이상이어야 해요.";
   }
 
   const eligible = rejectionReason === null;

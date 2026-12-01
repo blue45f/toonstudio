@@ -33,7 +33,7 @@ export function useVoiceCompareController(runtime: VoiceCompareRuntime): string 
   const [replayError, setReplayError] = useState<string | null>(null);
   const currentRef = useRef<VoiceCompareRuntime | null>(null);
   const unavailableRef = useRef("");
-  const unavailable = bt("해설이 가리키는 비교 소스를 현재 풀에서 찾지 못했습니다. 해당 버전을 불러온 뒤 다시 재생해 주세요.",
+  const unavailable = bt("해설이 가리키는 비교 소스를 현재 풀에서 찾지 못했어요. 해당 버전을 불러온 뒤 다시 재생해 주세요.",
     "The comparison source in this commentary is unavailable. Load that version and play again.");
   useLayoutEffect(() => { currentRef.current = runtime; unavailableRef.current = unavailable; });
   useLayoutEffect(() => () => { currentRef.current = null; }, []);

@@ -77,7 +77,7 @@ function smoothAdjacency(indices: Uint32Array, vertexCount: number) {
   for (let pass = 0; pass < 2; pass += 1) {
     for (let t = 0; t < indices.length; t += 3) {
       const a = indices[t], b = indices[t + 1], c = indices[t + 2];
-      if (a === undefined || b === undefined || c === undefined) throw new Error("Smooth 원본 삼각형의 코너가 누락됐습니다.");
+      if (a === undefined || b === undefined || c === undefined) throw new Error("Smooth 원본 삼각형의 코너가 누락됐어요.");
       const triangle = [a, b, c];
       for (const [corner, vertex] of triangle.entries()) {
         // 이전 includes(i)는 한 triangle을 한 번만 방문했다. 반복 target도 중복 방문하지 않는다.
@@ -87,7 +87,7 @@ function smoothAdjacency(indices: Uint32Array, vertexCount: number) {
           if (pass === 0) offsets[vertex + 1] = (offsets[vertex + 1] ?? 0) + 1;
           else {
             const write = cursor[vertex];
-            if (write === undefined) throw new Error("Smooth 원본 정점의 이웃 범위를 찾지 못했습니다.");
+            if (write === undefined) throw new Error("Smooth 원본 정점의 이웃 범위를 찾지 못했어요.");
             neighbors[write] = neighbor;
             cursor[vertex] = write + 1;
           }
@@ -113,13 +113,13 @@ export function applyStudioSculptStroke(
   }
   if (mesh.uvLayer !== undefined) {
     const valid = validateStudioEditableMeshSerializableAuthority(mesh);
-    if (!valid.ok) return { ok: false, detail: `UV 원본 메시를 확인할 수 없습니다: ${valid.detail}` };
+    if (!valid.ok) return { ok: false, detail: `UV 원본 메시를 확인할 수 없어요: ${valid.detail}` };
   }
   const surface = planStudioMeshSurface(mesh, undefined, { allowCreaseMetadata: true, topologyPolicy: "editable" });
-  if (!surface.ok) return { ok: false, detail: `Sculpt 원본 표면을 확인할 수 없습니다: ${surface.issue.detail}` };
+  if (!surface.ok) return { ok: false, detail: `Sculpt 원본 표면을 확인할 수 없어요: ${surface.issue.detail}` };
   let soup: StudioMeshSurfaceRenderProjection;
   try { soup = projectStudioMeshSurfaceForRender(mesh, surface.value); }
-  catch (error) { return { ok: false, detail: error instanceof Error ? error.message : "Sculpt 원본 표면을 표시할 수 없습니다." }; }
+  catch (error) { return { ok: false, detail: error instanceof Error ? error.message : "Sculpt 원본 표면을 표시할 수 없어요." }; }
   const positions = new Float32Array(soup.positions);
   const n = positions.length / 3;
   const cx = stroke.center.x;
@@ -228,7 +228,7 @@ export function applyStudioSculptStroke(
           }
         }
         if (normalX === undefined || normalY === undefined || normalZ === undefined) {
-          return { ok: false, detail: "조형 정점 법선의 원본 대응을 확인할 수 없습니다." };
+          return { ok: false, detail: "조형 정점 법선의 원본 대응을 확인할 수 없어요." };
         }
         const amount = stroke.kind === "clay" ? w * 0.5 : stroke.kind === "crease" ? -w * 0.5 : w;
         positions[i * 3] = x + normalX * amount;
@@ -256,7 +256,7 @@ export function applyStudioSculptStroke(
         const end = smoothNeighborhood.offsets[i + 1] ?? start;
         for (let adjacent = start; adjacent < end; adjacent += 1) {
           const j = smoothNeighborhood.neighbors[adjacent];
-          if (j === undefined) throw new Error("Smooth 원본 이웃 정점이 누락됐습니다.");
+          if (j === undefined) throw new Error("Smooth 원본 이웃 정점이 누락됐어요.");
           ax += sourcePositions[j * 3]!;
           ay += sourcePositions[j * 3 + 1]!;
           az += sourcePositions[j * 3 + 2]!;
@@ -279,10 +279,10 @@ export function applyStudioSculptStroke(
     const triangles = soupToMesh(positions, soup.indices);
     const result = remapStudioMeshUvTriangleSoup(mesh, triangles, soup.indices);
     const planned = planStudioMeshSurface(result, undefined, { allowCreaseMetadata: true, topologyPolicy: "editable" });
-    if (!planned.ok) return { ok: false, detail: `Sculpt 결과 표면을 표시할 수 없습니다: ${planned.issue.detail}` };
+    if (!planned.ok) return { ok: false, detail: `Sculpt 결과 표면을 표시할 수 없어요: ${planned.issue.detail}` };
     return { ok: true, mesh: result };
   } catch (error) {
-    return { ok: false, detail: error instanceof Error ? error.message : "Sculpt UV 코너 대응을 확인할 수 없습니다." };
+    return { ok: false, detail: error instanceof Error ? error.message : "Sculpt UV 코너 대응을 확인할 수 없어요." };
   }
 }
 

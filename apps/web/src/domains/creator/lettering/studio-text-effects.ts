@@ -50,17 +50,17 @@ export type TextFxPreset = { id: string; label: string; tip: string; patch: Text
 // 값 범위: strokeWidth 0..20, shadowBlur 0..40, shadowOffsetX/Y -20..20, shadowOpacity 0..1.
 // gradient 프리셋은 fillType:"gradient" + gradientColorStart/End를 함께 지정한다. 색은 #rrggbb.
 export const TEXT_FX_PRESETS: TextFxPreset[] = [
-  { id: "plain", label: "기본", tip: "모든 텍스트 효과를 제거하고 원본 스타일로 되돌립니다.", patch: textFxResetPatch() },
+  { id: "plain", label: "기본", tip: "모든 텍스트 효과를 제거하고 원본 스타일로 되돌려요.", patch: textFxResetPatch() },
   {
     id: "outline-bold",
     label: "외곽선 굵게",
-    tip: "흰 글자에 검은 외곽선을 둘러 어떤 배경에서도 또렷하게 보이게 합니다.",
+    tip: "흰 글자에 검은 외곽선을 둘러 어떤 배경에서도 또렷하게 보이게 해요.",
     patch: { fill: "#ffffff", stroke: "#000000", strokeWidth: 4, fontStyle: "bold" },
   },
   {
     id: "impact",
     label: "충격",
-    tip: "빨간 글자에 검은 외곽선과 그림자로 강한 충격 효과음을 연출합니다.",
+    tip: "빨간 글자에 검은 외곽선과 그림자로 강한 충격 효과음을 연출해요.",
     patch: {
       fill: "#ff2d2d",
       stroke: "#000000",
@@ -76,13 +76,13 @@ export const TEXT_FX_PRESETS: TextFxPreset[] = [
   {
     id: "scream",
     label: "비명",
-    tip: "굵은 글자에 강한 외곽선을 더해 터져 나오는 비명을 표현합니다.",
+    tip: "굵은 글자에 강한 외곽선을 더해 터져 나오는 비명을 표현해요.",
     patch: { fill: "#ffffff", stroke: "#111111", strokeWidth: 8, fontStyle: "bold italic" },
   },
   {
     id: "whisper",
     label: "속삭임",
-    tip: "연한 회색 글자에 옅은 그림자로 작게 속삭이는 대사를 만듭니다.",
+    tip: "연한 회색 글자에 옅은 그림자로 작게 속삭이는 대사를 만들어요.",
     patch: {
       fill: "#9aa0a6",
       shadowColor: "#000000",
@@ -95,7 +95,7 @@ export const TEXT_FX_PRESETS: TextFxPreset[] = [
   {
     id: "horror",
     label: "공포",
-    tip: "검은 글자에 번지는 핏빛 그림자로 오싹한 공포 분위기를 냅니다.",
+    tip: "검은 글자에 번지는 핏빛 그림자로 오싹한 공포 분위기를 내요.",
     patch: {
       fill: "#0a0a0a",
       shadowColor: "#a40000",
@@ -108,7 +108,7 @@ export const TEXT_FX_PRESETS: TextFxPreset[] = [
   {
     id: "metal",
     label: "금속",
-    tip: "밝은 회색에서 어두운 회색으로 떨어지는 그라디언트로 금속 질감을 입힙니다.",
+    tip: "밝은 회색에서 어두운 회색으로 떨어지는 그라디언트로 금속 질감을 입혀요.",
     patch: {
       stroke: "#3a3a3a",
       strokeWidth: 2,
@@ -122,7 +122,7 @@ export const TEXT_FX_PRESETS: TextFxPreset[] = [
   {
     id: "neon",
     label: "네온",
-    tip: "밝은 색 글자에 같은 색의 넓은 글로우 그림자로 네온사인처럼 빛나게 합니다.",
+    tip: "밝은 색 글자에 같은 색의 넓은 글로우 그림자로 네온사인처럼 빛나게 해요.",
     patch: {
       fill: "#39ff14",
       shadowColor: "#39ff14",
@@ -136,13 +136,13 @@ export const TEXT_FX_PRESETS: TextFxPreset[] = [
   {
     id: "cartoon-sfx",
     label: "만화 효과음",
-    tip: "노란 글자에 굵은 검은 외곽선으로 통통 튀는 만화 효과음을 만듭니다.",
+    tip: "노란 글자에 굵은 검은 외곽선으로 통통 튀는 만화 효과음을 만들어요.",
     patch: { fill: "#ffd400", stroke: "#000000", strokeWidth: 7, fontStyle: "bold" },
   },
   {
     id: "rainbow",
     label: "무지개 그라디언트",
-    tip: "보라에서 빨강으로 흐르는 무지개빛 그라디언트로 화사하게 강조합니다.",
+    tip: "보라에서 빨강으로 흐르는 무지개빛 그라디언트로 화사하게 강조해요.",
     patch: {
       fontStyle: "bold",
       fillType: "gradient",
@@ -154,7 +154,7 @@ export const TEXT_FX_PRESETS: TextFxPreset[] = [
   {
     id: "sunset",
     label: "석양 그라디언트",
-    tip: "주황에서 분홍으로 번지는 노을빛 그라디언트를 입힙니다.",
+    tip: "주황에서 분홍으로 번지는 노을빛 그라디언트를 입혀요.",
     patch: {
       fillType: "gradient",
       gradientColorStart: "#ff7a18",
@@ -165,7 +165,7 @@ export const TEXT_FX_PRESETS: TextFxPreset[] = [
   {
     id: "ice",
     label: "얼음",
-    tip: "하늘색 그라디언트에 흰 외곽선을 더해 시린 얼음 효과음을 만듭니다.",
+    tip: "하늘색 그라디언트에 흰 외곽선을 더해 시린 얼음 효과음을 만들어요.",
     patch: {
       stroke: "#ffffff",
       strokeWidth: 3,
@@ -179,7 +179,7 @@ export const TEXT_FX_PRESETS: TextFxPreset[] = [
   {
     id: "flame",
     label: "불꽃",
-    tip: "빨강에서 노랑으로 타오르는 그라디언트로 불꽃 효과음을 연출합니다.",
+    tip: "빨강에서 노랑으로 타오르는 그라디언트로 불꽃 효과음을 연출해요.",
     patch: {
       stroke: "#5a1500",
       strokeWidth: 3,
@@ -193,7 +193,7 @@ export const TEXT_FX_PRESETS: TextFxPreset[] = [
   {
     id: "shadow-pop",
     label: "그림자 강조",
-    tip: "오프셋이 큰 검은 그림자로 글자를 배경에서 도드라지게 띄웁니다.",
+    tip: "오프셋이 큰 검은 그림자로 글자를 배경에서 도드라지게 띄워요.",
     patch: {
       fill: "#ffffff",
       fontStyle: "bold",
@@ -207,7 +207,7 @@ export const TEXT_FX_PRESETS: TextFxPreset[] = [
   {
     id: "punch",
     label: "펀치",
-    tip: "굵은 글자에 큰 외곽선과 묵직한 그림자로 강타하는 타격감을 줍니다.",
+    tip: "굵은 글자에 큰 외곽선과 묵직한 그림자로 강타하는 타격감을 줘요.",
     patch: {
       fill: "#ffffff",
       stroke: "#000000",
@@ -223,7 +223,7 @@ export const TEXT_FX_PRESETS: TextFxPreset[] = [
   {
     id: "vintage",
     label: "빈티지",
-    tip: "세피아빛 글자에 갈색 외곽선으로 오래된 활자 느낌을 냅니다.",
+    tip: "세피아빛 글자에 갈색 외곽선으로 오래된 활자 느낌을 내요.",
     patch: { fill: "#e9d8a6", stroke: "#5c4326", strokeWidth: 3, fontStyle: "italic" },
   },
 ];

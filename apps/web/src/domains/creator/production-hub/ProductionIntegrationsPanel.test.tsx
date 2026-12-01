@@ -161,7 +161,7 @@ afterEach(() => {
 describe("ProductionIntegrationsPanel zero-cost integration UI", () => {
   it("shows local fallbacks and keeps unconfigured external writes disabled", async () => {
     await renderReady();
-    expect(screen.getByText("비용 없는 경로를 기본값으로 사용합니다.")).toBeTruthy();
+    expect(screen.getByText("비용 없는 경로를 기본값으로 사용해요.")).toBeTruthy();
     expect(screen.getByText(/정책 zero-cost-only/u)).toBeTruthy();
     expect(screen.getByRole("link", { name: "ICS 내려받기" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "프로젝트 전체 백업" })).toBeTruthy();

@@ -52,12 +52,12 @@ export interface StudioBg3dCreatePrimitiveEditAuthoringInput {
 }
 
 const MESSAGES: Readonly<Record<StudioBg3dPrimitiveEditAuthoringErrorCode, string>> = {
-  "invalid-json": "원본 면 편집 데이터에 안전하게 읽을 수 없는 값이 있습니다.",
-  "invalid-schema": "원본 면 편집 데이터의 항목·좌표·재질 형식이 올바르지 않습니다.",
-  "unsupported-version": "지원하지 않는 원본 면 편집 데이터 버전입니다.",
-  "budget-exceeded": "원본 면 편집 데이터가 저장 용량 또는 형상 개수 한도를 넘었습니다.",
-  "mesh-invalid": "원본 면 편집 메시를 정규 형상과 같은 ID로 복원할 수 없습니다.",
-  "hash-mismatch": "복원한 원본 면 편집 메시가 저장된 형상 지문과 다릅니다.",
+  "invalid-json": "원본 면 편집 데이터에 안전하게 읽을 수 없는 값이 있어요.",
+  "invalid-schema": "원본 면 편집 데이터의 항목, 좌표, 재질 형식이 올바르지 않아요.",
+  "unsupported-version": "지원하지 않는 원본 면 편집 데이터 버전이에요.",
+  "budget-exceeded": "원본 면 편집 데이터가 저장 용량 또는 형상 개수 한도를 넘었어요.",
+  "mesh-invalid": "원본 면 편집 메시를 정규 형상과 같은 ID로 복원할 수 없어요.",
+  "hash-mismatch": "복원한 원본 면 편집 메시가 저장된 형상 지문과 달라요.",
 };
 
 class AuthoringFailure extends Error {

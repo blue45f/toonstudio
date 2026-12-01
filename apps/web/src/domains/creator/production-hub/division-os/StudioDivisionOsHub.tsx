@@ -251,7 +251,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
     setStitchResult(null);
     setStatusMessage(
       bt(
-        `${TOTAL_EPISODE_CUTS}컷을 ${nextSlices.length}개 Cut-Slice로 분할했습니다.`,
+        `${TOTAL_EPISODE_CUTS}컷을 ${nextSlices.length}개 Cut-Slice로 분할했어요.`,
         `Partitioned ${TOTAL_EPISODE_CUTS} cuts into ${nextSlices.length} Cut-Slices.`,
       ),
     );
@@ -330,7 +330,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
       ),
     }));
     setStatusMessage(
-      bt("NC 라이선스 브러시를 상업 안전 CC0 에셋으로 교체했습니다.", "Swapped NC brush to CC0 commercial asset."),
+      bt("NC 라이선스 브러시를 상업 안전 CC0 소재로 교체했어요.", "Swapped NC brush to CC0 commercial asset."),
     );
   };
 
@@ -364,7 +364,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
         createdAtIso: FIXED_SIM_NOW_ISO,
       });
     });
-    setStatusMessage(bt("비동기 레드라인 스트로크·음성 핀을 추가했습니다.", "Added async redline stroke & voice pin."));
+    setStatusMessage(bt("비동기 레드라인 스트로크·음성 핀을 추가했어요.", "Added async redline stroke & voice pin."));
   };
 
   const handleLeaseSlice = (sliceId: string) => {
@@ -516,7 +516,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
             </div>
             <p className="mt-1 text-xs text-fg-2 [word-break:keep-all]">
               {bt(
-                `${aggregate.title} · 컷 분할·RBAC·5주 매트릭스·AD 5종 QA·Studio No.9 인세·포렌식 워터마크 통합`,
+                `${aggregate.title} · 컷 분할, RBAC, 5주 매트릭스, AD 5종 QA, Studio No.9 인세·포렌식 워터마크 통합`,
                 `${aggregate.title} · Cut-Slice, RBAC, 5-week matrix, AD 5-point QA, Studio No.9 royalty, forensic watermark`,
               )}
             </p>
@@ -596,7 +596,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
               setStatusMessage(
                 hours > 0
                   ? bt(`13화 명암 공정 +${hours}h 지연 파급 시뮬레이션 실행`, `Simulated +${hours}h delay ripple on Ep.13 Shade.`)
-                  : bt("지연 시뮬레이션을 초기화했습니다.", "Reset delay simulation."),
+                  : bt("지연 시뮬레이션을 초기화했어요.", "Reset delay simulation."),
               );
             }}
             onApplyReassignment={handleApplyReassignment}
@@ -620,7 +620,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
             onAddRedlinePin={handleAddRedlinePin}
             onResolvePin={(pinId) => {
               setReviewSession((prev) => resolveVoicePin(prev, pinId));
-              setStatusMessage(bt("AD 블로커 음성 핀을 해결 처리했습니다.", "Resolved AD blocker voice pin."));
+              setStatusMessage(bt("AD 블로커 음성 핀을 해결 처리했어요.", "Resolved AD blocker voice pin."));
             }}
             onSetCompareMode={(mode: CompareViewMode) =>
               setReviewSession((prev) => toggleCompareMode(prev, mode))
@@ -675,7 +675,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
           <Suspense
             fallback={
               <div role="status" className="divos-card text-xs text-fg-2">
-                {bt("휴재·지각 방지 SOS 관제실을 불러오는 중입니다…", "Loading Hiatus Shield SOS Control Room…")}
+                {bt("휴재·지각 방지 SOS 관제실을 불러오는 중이에요…", "Loading Hiatus Shield SOS Control Room…")}
               </div>
             }
           >

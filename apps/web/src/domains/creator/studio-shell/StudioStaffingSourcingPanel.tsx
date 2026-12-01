@@ -98,7 +98,7 @@ export function StudioStaffingSourcingPanel({ projectId }: { readonly projectId:
         <div className="max-w-3xl">
           <p className="flex items-center gap-2 text-[0.65rem] font-black uppercase tracking-[0.16em] text-accent"><Users size={15} aria-hidden="true" /> CREATOR STAFFING</p>
           <h2 id="staffing-title" className="mt-2 text-xl font-black text-fg">{bt("어시스트·제작 인력 소싱 브리프", "Assistant and production staffing brief")}</h2>
-          <p className="mt-2 text-sm leading-6 text-fg-2">{bt("역할·지역·예산·언어·근무 시간·NDA·권리 조건을 먼저 명세하고 후보군과 매칭합니다. 동남아 원격 인력도 같은 계약·검증 기준을 사용합니다.", "Define role, region, budget, language, overlap, NDA and rights terms before matching. Southeast Asian remote talent uses the same contract and verification gates.")}</p>
+          <p className="mt-2 text-sm leading-6 text-fg-2">{bt("역할·지역·예산·언어·근무 시간·NDA·권리 조건을 먼저 명세하고 후보군과 매칭해요. 동남아 원격 인력도 같은 계약·검증 기준을 사용해요.", "Define role, region, budget, language, overlap, NDA and rights terms before matching. Southeast Asian remote talent uses the same contract and verification gates.")}</p>
         </div>
         <Link to={`/production/projects/${encodeURIComponent(projectId)}/overview`} className={buttonClass({ variant: "outline", className: "gap-2" })}><Handshake size={16} aria-hidden="true" /> {bt("프로덕션 허브", "Production hub")}</Link>
       </div>
@@ -127,7 +127,7 @@ export function StudioStaffingSourcingPanel({ projectId }: { readonly projectId:
       </div>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <div><h3 className="text-sm font-black text-fg">{bt("매칭 후보군", "Matching pools")}</h3><p className="mt-1 text-xs text-fg-3">{bt("현재 후보군은 연동 전 UX 검증용 샘플입니다. 실제 개인을 의미하지 않습니다.", "Current pools are pre-integration UX samples and do not represent real individuals.")}</p></div>
+        <div><h3 className="text-sm font-black text-fg">{bt("매칭 후보군", "Matching pools")}</h3><p className="mt-1 text-xs text-fg-3">{bt("현재 후보군은 연동 전 UX 검증용 샘플이에요. 실제 개인을 의미하지 않아요.", "Current pools are pre-integration UX samples and do not represent real individuals.")}</p></div>
         <button type="button" onClick={() => downloadBrief(brief)} className={buttonClass({ variant: "quiet", className: "gap-2" })}><Download size={16} aria-hidden="true" /> {bt("소싱 브리프 내보내기", "Export sourcing brief")}</button>
       </div>
 
@@ -148,7 +148,7 @@ export function StudioStaffingSourcingPanel({ projectId }: { readonly projectId:
         ))}
       </div>
 
-      <p className="mt-4 text-[0.68rem] leading-5 text-fg-3">{bt("실거래 단계에서는 신원·사업자/세금·계약 주체·지식재산권 귀속·현지 노동/용역 규정·지급/환불/분쟁 절차를 공급자와 별도 검증해야 합니다.", "Live sourcing must additionally verify identity, tax/business status, contracting entity, IP ownership, local labor/contractor rules, payment, refunds and dispute handling.")}</p>
+      <p className="mt-4 text-[0.68rem] leading-5 text-fg-3">{bt("실거래 단계에서는 신원·사업자/세금·계약 주체·지식재산권 귀속·현지 노동/용역 규정·지급/환불/분쟁 절차를 공급자와 별도 검증해야 해요.", "Live sourcing must additionally verify identity, tax/business status, contracting entity, IP ownership, local labor/contractor rules, payment, refunds and dispute handling.")}</p>
     </section>
   );
 }

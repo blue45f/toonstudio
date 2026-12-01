@@ -107,7 +107,7 @@ describe("학습 잡 제출", () => {
     expect(result).toEqual({
       ok: false,
       code: "not_configured",
-      error: "fal.ai 키가 등록되어 있지 않습니다.",
+      error: "fal.ai 키가 등록되어 있지 않아요.",
     });
     expect(calls).toHaveLength(0);
   });
@@ -279,7 +279,7 @@ describe("학습 모델 생성(큐 폴링)", () => {
     );
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.error).toContain("계속 처리될 수 있습니다");
+      expect(result.error).toContain("계속 처리될 수 있어요");
     }
   });
 });

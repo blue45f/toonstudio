@@ -14,7 +14,7 @@ describe("retryable on-demand world authoring", () => {
   it("recovers a failed module only after an explicit retry without touching world state", async () => {
     loader.mockRejectedValueOnce(new Error("fixture network error")).mockResolvedValueOnce({ default: Loaded });
     render(<StudioWorldAuthoringEntry {...Props} />);
-    expect((await screen.findByRole("alert")).textContent).toContain("초안은 그대로 유지됩니다");
+    expect((await screen.findByRole("alert")).textContent).toContain("초안은 그대로 유지돼요");
     expect(loader).toHaveBeenCalledTimes(1); expect(Props.onChange).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "공간 편집 다시 불러오기" }));
     await screen.findByText("Editor for work-a"); expect(loader).toHaveBeenCalledTimes(2);

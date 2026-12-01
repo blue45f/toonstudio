@@ -272,12 +272,12 @@ function makeHost(overrides: Record<string, unknown> = {}): StudioVrmPoserHost {
 
 function installMatchMedia(width: number, height = 900, coarse = false) {
   vi.stubGlobal("matchMedia", (query: string) => {
-    const match = /\(min-width:\s*(\d+)px\)/u.exec(query);
-    const matches = query.includes("orientation: portrait")
-      ? coarse && height >= width && width <= 1023
-      : query.includes("pointer: coarse")
-        ? coarse && width >= 600 && width > height && height <= 500
-        : match ? width >= Number(match[1]) : false;
+    const matches = query.split(",").some((alternative) => {
+      if (alternative.includes("orientation: portrait")) return coarse && height >= width && width <= 1023;
+      if (alternative.includes("pointer: coarse")) return coarse && width >= 600 && width > height && height <= 500;
+      const match = /\(min-width:\s*(\d+)px\)/u.exec(alternative);
+      return match ? width >= Number(match[1]) : false;
+    });
     return {
       matches,
       media: query,
@@ -514,6 +514,30 @@ describe("StudioCharacterShaperDialog shell", () => {
     expect(screen.getAllByRole("button", { name: /^확대$/ })).toHaveLength(1);
   });
 
+  it.each([390, 1440])("헤어와 손 슬롯을 열면 %spx에서도 원하는 부위만 한 번에 확대한다", (width) => {
+    const { h } = renderDialog({ width });
+    fireEvent.click(categoryButton("hair"));
+    expect(h.setActiveCameraId).not.toHaveBeenCalled();
+    for (const [name, id] of [["헤어 정면", "hairFront"], ["헤어 측면", "hairProfile"], ["헤어 후면", "hairBack"]]) {
+      fireEvent.click(screen.getByRole("button", { name }));
+      expect(h.setActiveCameraId).toHaveBeenLastCalledWith(id);
+    }
+    fireEvent.click(categoryButton("pose"));
+    fireEvent.click(subslotButton("hand-pose"));
+    for (const [name, id] of [["왼손 확대", "inspectLeftHand"], ["오른손 확대", "inspectRightHand"]]) {
+      fireEvent.click(screen.getByRole("button", { name }));
+      expect(h.setActiveCameraId).toHaveBeenLastCalledWith(id);
+    }
+    expect(h.onClose).not.toHaveBeenCalled();
+  });
+
+  it("선택한 시점을 다시 누르면 자유 회전으로 바뀐 구도를 복구한다", () => {
+    const { h } = renderDialog({ h: makeHost({ activeCameraId: "hairBack" }) });
+    fireEvent.click(categoryButton("hair"));
+    fireEvent.click(screen.getByRole("button", { name: "헤어 후면" }));
+    expect(h.handleViewReset).toHaveBeenCalledOnce();
+  });
+
   it("owns a single viewport chrome and routes contact inspection through the existing camera", () => {
     const { h } = renderDialog({ width: 390 });
     expect(screen.getByTestId("viewport").getAttribute("data-presentation")).toBe("shaper");
@@ -747,7 +771,7 @@ describe("StudioCharacterShaperDialog shell", () => {
     expect(h.onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("collapses the inspector column on desktop and folds it into a slide-over on tablet", () => {
+  it("데스크톱과 태블릿에서 정밀 조절을 열고 닫아도 모델을 덮지 않는다", () => {
     const desktop = renderDialog({ width: 1440 });
     fireEvent.click(screen.getByRole("button", { name: "정밀 조절" }));
     expect(screen.queryByRole("complementary", { name: "정밀 조절" })).toBeNull();
@@ -756,7 +780,8 @@ describe("StudioCharacterShaperDialog shell", () => {
     renderDialog({ width: 1024 });
     expect(dialogRoot()?.getAttribute("data-character-shaper-layout")).toBe("tablet");
     const aside = screen.getByRole("complementary", { name: "정밀 조절" });
-    expect(aside.getAttribute("data-character-shaper-inspector")).toBe("slide-over");
+    expect(aside.getAttribute("data-character-shaper-inspector")).toBe("column");
+    expect(aside.closest("[data-character-shaper-viewport]")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "정밀 조절 닫기" }));
     expect(screen.queryByRole("complementary", { name: "정밀 조절" })).toBeNull();
   });
@@ -860,14 +885,47 @@ describe("터치 첫 사용 조작 안내", () => {
   it("세로 모바일에서 처음 한 번 실제 제스처만 안내하고, 닫은 뒤 도구 버튼으로 다시 연다", () => {
     renderDialog({ width: 390, coarse: true });
     const guide = screen.getByRole("region", { name: "화면 조작 안내" });
+    expect(guide.getAttribute("data-character-gesture-guide-layout")).toBe("slim-bar");
     expect(guide.textContent).toContain("한 손가락으로 끌기");
     expect(guide.textContent).toContain("두 손가락 벌리기·오므리기");
     expect(guide.textContent).toContain("버튼 길게 누르기");
-    fireEvent.click(screen.getByRole("button", { name: "확인" }));
+    const confirm = screen.getByRole("button", { name: "확인" });
+    expect(confirm.classList.contains("min-h-11")).toBe(true);
+    expect(confirm.classList.contains("min-w-11")).toBe(true);
+    fireEvent.click(confirm);
     expect(screen.queryByRole("region", { name: "화면 조작 안내" })).toBeNull();
     expect(localStorage.getItem(CHARACTER_SHAPER_GESTURE_GUIDE_KEY)).toBe("seen");
     fireEvent.click(screen.getByRole("button", { name: "화면 조작 안내 보기" }));
     expect(screen.getByRole("region", { name: "화면 조작 안내" })).toBeTruthy();
+  });
+
+  it("모바일 뷰포트 HUD 빠른 도구는 기본 접힘 상태이며 토글로 펼치고 접는다", () => {
+    localStorage.setItem(CHARACTER_SHAPER_GESTURE_GUIDE_KEY, "seen");
+    const mobile = renderDialog({ width: 390, coarse: true });
+    const toggle = screen.getByTestId("shaper-hud-tools-toggle");
+    const toolsPanel = document.querySelector<HTMLElement>('[data-character-hud-tools="true"]');
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(toggle.classList.contains("min-h-11")).toBe(true);
+    expect(toolsPanel?.id).toBe(toggle.getAttribute("aria-controls"));
+    expect(toolsPanel?.getAttribute("data-compact-tools-open")).toBe("false");
+    expect(toolsPanel?.classList.contains("hidden")).toBe(true);
+    expect(screen.getByRole("button", { name: "화면 조작 안내 보기" })).toBeTruthy();
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(toolsPanel?.getAttribute("data-compact-tools-open")).toBe("true");
+    expect(toolsPanel?.classList.contains("hidden")).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "화면 조작 안내 보기" }));
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(toolsPanel?.getAttribute("data-compact-tools-open")).toBe("false");
+    expect(screen.getByRole("region", { name: "화면 조작 안내" })).toBeTruthy();
+
+    mobile.unmount();
+    cleanup();
+    renderDialog({ width: 1440 });
+    expect(screen.queryByTestId("shaper-hud-tools-toggle")).toBeNull();
+    expect(document.querySelector('[data-character-hud-tools="true"]')?.getAttribute("data-compact-tools-open")).toBe("true");
   });
 
   it("Escape는 편집기를 닫기 전에 안내부터 닫는다", () => {

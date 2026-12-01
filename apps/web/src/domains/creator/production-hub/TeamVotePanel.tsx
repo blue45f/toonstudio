@@ -122,7 +122,7 @@ export function TeamVotePanel({ projectId, episodeId, currentUserId, canEdit, co
       </h3>
       <p className="mt-1 text-xs leading-5 text-fg-2">
         {bt(
-          "표지 시안·콘티 방향 같은 팀 결정을 투표로 모읍니다. 마감하면 득표와 동률이 결정 기록으로 남고, 마감 뒤에는 표를 바꿀 수 없습니다.",
+          "표지 시안·콘티 방향 같은 팀 결정을 투표로 모아요. 마감하면 득표와 동률이 결정 기록으로 남고, 마감 뒤에는 표를 바꿀 수 없어요.",
           "Collect team decisions such as cover drafts or storyboard direction. Closing keeps counts and ties as a decision record, and ballots lock afterwards.",
         )}
       </p>
@@ -130,7 +130,7 @@ export function TeamVotePanel({ projectId, episodeId, currentUserId, canEdit, co
       {loaded.broken ? (
         <p className="mt-3 rounded-xl border border-bad/35 bg-bad/10 p-3 text-xs leading-5 text-fg" role="alert">
           {bt(
-            "저장된 투표 데이터를 읽을 수 없어 표시하지 않습니다. 기존 데이터를 덮지 않으려면 이 화면에서 새 투표를 만들지 마세요.",
+            "저장된 투표 데이터를 읽을 수 없어 표시하지 않아요. 기존 데이터를 덮지 않으려면 이 화면에서 새 투표를 만들지 마세요.",
             "Saved vote data could not be read, so it is not shown. Avoid creating new votes here so the stored data is not overwritten.",
           )}
         </p>
@@ -139,7 +139,7 @@ export function TeamVotePanel({ projectId, episodeId, currentUserId, canEdit, co
       {!currentUserId ? (
         <p className="mt-3 flex items-start gap-1.5 text-xs leading-5 text-fg-3" role="status">
           <LockKeyhole className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-          {bt("이 회차의 팀 배정이 있어야 투표할 수 있습니다.", "You need a team assignment on this episode to vote.")}
+          {bt("이 회차의 팀 배정이 있어야 투표할 수 있어요.", "You need a team assignment on this episode to vote.")}
         </p>
       ) : null}
 
@@ -216,7 +216,7 @@ export function TeamVotePanel({ projectId, episodeId, currentUserId, canEdit, co
                 {record.decided
                   ? bt(`결정 기록: "${record.leaderLabels[0]}" — ${tally.totalVoters}명 참여`, `Decision record: "${record.leaderLabels[0]}" — ${tally.totalVoters} voters`)
                   : record.isTie
-                    ? bt(`결정 기록: 동률(${record.leaderLabels.join(", ")}) — 결정 보류`, `Decision record: tie (${record.leaderLabels.join(", ")}) — undecided`)
+                    ? bt(`결정 기록: 동률(${record.leaderLabels.join(", ")}): 결정 보류`, `Decision record: tie (${record.leaderLabels.join(", ")}) — undecided`)
                     : bt("결정 기록: 표가 없어 결정 없음", "Decision record: no ballots, no decision")}
               </p>
             ) : canEdit ? (
@@ -235,7 +235,7 @@ export function TeamVotePanel({ projectId, episodeId, currentUserId, canEdit, co
 
       {sessions.length === 0 && !loaded.broken ? (
         <p className="mt-3 rounded-xl border border-dashed border-line p-3 text-xs text-fg-3">
-          {bt("아직 투표가 없습니다. 시안 결정이 필요하면 아래에서 새 투표를 여세요.", "No votes yet. Open one below when the team needs to decide.")}
+          {bt("아직 투표가 없어요. 시안 결정이 필요하면 아래에서 새 투표를 여세요.", "No votes yet. Open one below when the team needs to decide.")}
         </p>
       ) : null}
 

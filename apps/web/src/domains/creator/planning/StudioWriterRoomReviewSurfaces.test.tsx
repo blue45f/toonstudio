@@ -223,7 +223,7 @@ describe("StudioWriterRoomSuggestionsPanel", () => {
     );
 
     expect(screen.getByText("대기 0개 · 처리 1개")).toBeTruthy();
-    expect(screen.getByText("검토할 제안이 없습니다")).toBeTruthy();
+    expect(screen.getByText("검토할 제안이 없어요")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "승인" })).toBeNull();
   });
 });

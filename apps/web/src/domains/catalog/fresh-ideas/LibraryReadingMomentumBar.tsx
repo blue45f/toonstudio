@@ -155,7 +155,7 @@ export function LibraryReadingMomentumBar({ titlesById }: LibraryReadingMomentum
               </p>
               <p className="mt-0.5 text-xs text-fg-3 [word-break:keep-all]">
                 {bt(
-                  "첫 작품을 담으면 완독률과 오늘 이어 볼 추천이 자동으로 채워집니다.",
+                  "첫 작품을 담으면 완독률과 오늘 이어 볼 추천이 자동으로 채워져요.",
                   "Save your first story to unlock completion tracking and your daily continue pick.",
                 )}
               </p>

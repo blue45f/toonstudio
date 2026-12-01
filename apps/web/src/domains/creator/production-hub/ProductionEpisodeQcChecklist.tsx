@@ -85,7 +85,7 @@ export function ProductionEpisodeQcChecklist({
     <ProductionSectionCard
       title={bt("게시 전 QC 체크리스트", "Pre-release QC checklist")}
       description={bt(
-        "게시를 막는 조건을 회차 기준으로 한곳에 모았습니다. 막힌 항목은 해당 화면에서 풀 수 있어요.",
+        "게시를 막는 조건을 회차 기준으로 한곳에 모았어요. 막힌 항목은 해당 화면에서 풀 수 있어요.",
         "Everything that can block a release, in one place. Blocked items link to the screen that clears them.",
       )}
       action={(
@@ -119,7 +119,7 @@ export function ProductionEpisodeQcChecklist({
           </p>
           <p className="mt-1 text-[0.6875rem] leading-4 text-fg-2">
             {bt(
-              "실제 게시는 스튜디오에서 작품을 게시하면 됩니다. 외부 납품본은 원고 납품 화면에서, 외부 플랫폼용 게시 패키지는 발행 센터에서 만들 수 있어요.",
+              "실제 게시는 스튜디오에서 작품을 게시하면 돼요. 외부 납품본은 원고 납품 화면에서, 외부 플랫폼용 게시 패키지는 발행 센터에서 만들 수 있어요.",
               "Publishing itself happens in the Studio. Build external delivery files from the manuscript delivery view, and platform packages in the Publish Center.",
             )}
           </p>

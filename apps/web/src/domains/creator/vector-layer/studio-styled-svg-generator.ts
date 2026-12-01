@@ -372,22 +372,22 @@ export function generateProceduralStyledSvg(
 export function auditStyledSvgSafety(svgMarkup: string): SvgSafetyAuditResult {
   const violations: string[] = [];
   if (hasForbiddenSvgElement(svgMarkup)) {
-    violations.push("실행 가능하거나 외부 자원을 포함하는 금지 SVG 요소가 검출되었습니다.");
+    violations.push("실행 가능하거나 외부 자원을 포함하는 금지 SVG 요소가 검출됐어요.");
   }
   if (hasEventHandlerAttribute(svgMarkup)) {
-    violations.push("인라인 이벤트 핸들러 속성(on*=)이 검출되었습니다.");
+    violations.push("인라인 이벤트 핸들러 속성(on*=)이 검출됐어요.");
   }
   for (const target of cssUrlTargets(svgMarkup)) {
     const trimmed = target.trim();
     if (!trimmed.startsWith("#")) {
-      violations.push(`외부 CSS url() 참조는 허용되지 않습니다: ${trimmed}`);
+      violations.push(`외부 CSS url() 참조는 허용되지 않아요: ${trimmed}`);
     }
   }
   if (imageElementTags(svgMarkup).length > 0) {
-    violations.push("외부 래스터 <image>/<feImage> 요소는 순수 벡터 계약에서 허용되지 않습니다.");
+    violations.push("외부 래스터 <image>/<feImage> 요소는 순수 벡터 계약에서 허용되지 않아요.");
   }
   if (/javascript\s*:/iu.test(svgMarkup)) {
-    violations.push("javascript: URI 스킴이 검출되었습니다.");
+    violations.push("javascript: URI 스킴이 검출됐어요.");
   }
   return Object.freeze({
     safe: violations.length === 0,

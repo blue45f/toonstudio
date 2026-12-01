@@ -207,11 +207,11 @@ export function MarketCreatorStorefrontPage({
         <section className="mt-6 rounded-2xl border border-line bg-card p-8 text-center">
           <Store className="mx-auto size-10 text-fg-3" aria-hidden="true" />
           <h1 className="mt-3 text-lg font-bold text-fg">
-            {t("올바르지 않은 배급자 주소입니다", "Invalid publisher storefront URL")}
+            {t("올바르지 않은 배급자 주소예요", "Invalid publisher storefront URL")}
           </h1>
           <p className="mx-auto mt-2 max-w-md text-sm text-fg-2">
             {t(
-              "배급자 식별자(UUID) 형식이 올바르지 않습니다. 전체 마켓 목록에서 작가나 배급자를 다시 선택해 주세요.",
+              "배급자 식별자(UUID) 형식이 올바르지 않아요. 전체 마켓 목록에서 작가나 배급자를 다시 선택해 주세요.",
               "The publisher identifier format is invalid. Please select a creator from the main browse catalog.",
             )}
           </p>
@@ -289,7 +289,7 @@ export function MarketCreatorStorefrontPage({
                   </h1>
                   <p className="mt-1 text-xs leading-relaxed text-fg-2 sm:text-sm">
                     {t(
-                      "서버 manifest로 검증된 이 배급자의 공개 패키지 카탈로그입니다. 허위 평점 없이 라이선스·AI 사용 공개·호환 엔진 정보를 투명하게 표시합니다.",
+                      "서버 manifest로 검증된 이 배급자의 공개 패키지 카탈로그예요. 허위 평점 없이 라이선스·AI 사용 공개·호환 엔진 정보를 투명하게 표시해요.",
                       "Server-manifest-verified public catalog for this publisher, showing transparent license, AI disclosure, and engine compatibility.",
                     )}
                   </p>
@@ -371,7 +371,7 @@ export function MarketCreatorStorefrontPage({
               </div>
               <div className="rounded-xl border border-line bg-panel/60 px-3 py-2.5">
                 <dt className="text-[0.68rem] font-semibold text-fg-3">
-                  {t("제공 에셋 분야", "Resource kinds")}
+                  {t("제공 소재 분야", "Resource kinds")}
                 </dt>
                 <dd className="mt-0.5 flex flex-wrap gap-1 text-xs font-semibold text-fg-2">
                   {stats.byKind.size === 0 ? (
@@ -418,7 +418,7 @@ export function MarketCreatorStorefrontPage({
                 maxLength={CREATOR_MARKETPLACE_RESOURCE_QUERY_SEARCH_MAX_CHARACTERS}
                 aria-label={t("배급자 스토어 내 검색", "Search within creator storefront")}
                 placeholder={t(
-                  "이 배급자의 에셋 이름·태그·설명 검색…",
+                  "이 배급자의 소재 이름·태그·설명 검색…",
                   "Search this creator's assets by name, tag, or description…",
                 )}
                 className="h-10 w-full rounded-xl border border-line bg-card pl-9 pr-16 text-sm text-fg focus:border-accent focus:outline-none"
@@ -572,7 +572,7 @@ export function MarketCreatorStorefrontPage({
             className="mt-6 rounded-2xl border border-warn/40 bg-warn/10 p-8 text-center"
           >
             <p className="text-sm font-bold text-fg">
-              {t("배급자 카탈로그를 불러오지 못했습니다", "Could not load creator catalog")}
+              {t("배급자 카탈로그를 불러오지 못했어요", "Could not load creator catalog")}
             </p>
             <p className="mt-1 text-sm text-fg-2">{page.error}</p>
             <button
@@ -588,7 +588,7 @@ export function MarketCreatorStorefrontPage({
           <div className="mt-6 rounded-2xl border border-dashed border-line bg-panel p-10 text-center">
             <Store className="mx-auto size-9 text-fg-3" aria-hidden="true" />
             <p className="mt-3 text-sm font-bold text-fg">
-              {t("조건에 맞는 공개 패키지가 없습니다", "No public packages match these filters")}
+              {t("조건에 맞는 공개 패키지가 없어요", "No public packages match these filters")}
             </p>
             <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-fg-2">
               {t(
@@ -634,7 +634,7 @@ export function MarketCreatorStorefrontPage({
               ) : null}
               {page.loadingMore
                 ? t("불러오는 중", "Loading")
-                : t("이 배급자의 에셋 더 보기", "Load more from this creator")}
+                : t("이 배급자의 소재 더 보기", "Load more from this creator")}
             </button>
           </div>
         ) : null}

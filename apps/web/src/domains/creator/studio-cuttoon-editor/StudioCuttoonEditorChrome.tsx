@@ -38,11 +38,6 @@ export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
     aiCharacterError,
     aiCharacterPrompt,
     aiCompositionDraft,
-    aiDialogueSuggestBusy,
-    aiDialogueSuggestCandidates,
-    aiDialogueSuggestError,
-    aiDialogueSuggestIncludeContext,
-    aiDialogueSuggestSituation,
     aiPaletteSuggestBusy,
     aiPaletteSuggestError,
     aiPaletteSuggestMood,
@@ -84,6 +79,7 @@ export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
     configuredServerAiProviders,
     continuityOpen,
     currentStudioWorkspaceDeviceKind,
+    appliedWorkspaceDeviceKind,
     currentWorkspaceOwnerScope,
     dialogueScript,
     displayLinkedTitleId,
@@ -358,6 +354,7 @@ export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
           isMobile={isMobile}
           liveWorkspaceLayout={liveWorkspaceLayout}
           resolveWorkspaceDeviceKind={currentStudioWorkspaceDeviceKind}
+          appliedWorkspaceDeviceKind={appliedWorkspaceDeviceKind}
           loadedWork={loadedWork}
           masterEditMode={masterEditMode}
           menu={menu}
@@ -449,12 +446,12 @@ export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
           hint={{
             id: "menubar-comment-inbox",
             title: "댓글 검토함",
-            description: "문서 댓글을 검색·필터링하고 읽음·해결 상태를 관리하며 연결된 캔버스 위치로 이동합니다.",
+            description: "문서 댓글을 찾아 걸러 보고, 읽음과 해결 상태를 정리하고, 댓글이 달린 캔버스 위치로 바로 가요.",
             preview: "comment-inbox",
             tip:
               openStudioCommentCount > 0
                 ? `아직 해결되지 않은 댓글이 ${openStudioCommentCount}개 있어요.`
-                : "댓글 핀을 남기면 검토자가 정확한 페이지·컷·요소 맥락을 바로 확인할 수 있어요.",
+                : "댓글 핀을 남기면 검토자가 어느 페이지의 어느 컷, 어떤 요소인지 바로 알 수 있어요.",
           }}
         >
           <button
@@ -561,7 +558,7 @@ export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
             className="my-1 flex flex-wrap items-center gap-2 rounded-lg border border-warn/40 bg-warn/10 px-2.5 py-1.5 text-xs text-warn"
           >
             <span className="min-w-0 flex-1 break-words">
-              {studioMarketplaceCloudSyncRetry.record.name}의 로컬 설치는 유지됩니다. 계정 설치 확인만 다시 맞춰야 합니다: {studioMarketplaceCloudSyncRetry.issue}
+              {studioMarketplaceCloudSyncRetry.record.name}의 로컬 설치는 유지돼요. 계정 설치 확인만 다시 맞춰야 해요: {studioMarketplaceCloudSyncRetry.issue}
             </span>
             <button
               ref={marketplaceCloudSyncRetryButtonRef}
@@ -646,7 +643,7 @@ export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
                 {collaborationDocumentLocked
                   ? collaborationLockMessage()
                   : sharedDocumentNotice ??
-                    `서버 버전 #${sharedDocument?.revision ?? "—"} 기준으로 안전하게 저장합니다.`}
+                    `서버 버전 #${sharedDocument?.revision ?? "—"} 기준으로 안전하게 저장해요.`}
               </span>
             </span>
             {sharedDocument ? (
@@ -758,11 +755,12 @@ export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
           aiCharacterError={aiCharacterError}
           aiCharacterPrompt={aiCharacterPrompt}
           aiCompositionDraft={aiCompositionDraft}
-          aiDialogueSuggestBusy={aiDialogueSuggestBusy}
-          aiDialogueSuggestCandidates={aiDialogueSuggestCandidates}
-          aiDialogueSuggestError={aiDialogueSuggestError}
-          aiDialogueSuggestIncludeContext={aiDialogueSuggestIncludeContext}
-          aiDialogueSuggestSituation={aiDialogueSuggestSituation}
+          aiDialogueSuggestBusy={s.aiDialogueSuggestBusy}
+          aiDialogueSuggestCandidates={s.aiDialogueSuggestCandidates}
+          aiDialogueSuggestError={s.aiDialogueSuggestError}
+          aiDialogueSuggestIncludeContext={s.aiDialogueSuggestIncludeContext}
+          aiDialogueSuggestLockedTarget={s.aiDialogueSuggestLockedTarget}
+          aiDialogueSuggestSituation={s.aiDialogueSuggestSituation}
           aiPaletteSuggestBusy={aiPaletteSuggestBusy}
           aiPaletteSuggestError={aiPaletteSuggestError}
           aiPaletteSuggestion={aiPaletteSuggestion}
@@ -968,7 +966,7 @@ export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
           )}
         >
           <span className="inline-flex items-center gap-1.5 font-semibold">
-            <Lock size={13} aria-hidden /> 현재 페이지는 검토 잠금 상태라 콘텐츠 변경이 차단됩니다.
+            <Lock size={13} aria-hidden /> 현재 페이지는 검토 잠금 상태라 콘텐츠 변경이 차단돼요.
           </span>
           <button
             type="button"

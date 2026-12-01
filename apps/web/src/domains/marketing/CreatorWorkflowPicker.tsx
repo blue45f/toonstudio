@@ -16,6 +16,7 @@ export function CreatorWorkflowPicker({ copy, stage, onChange, placement = "prev
           type="button"
           data-creator-stage={item.id}
           aria-pressed={stage === index}
+          aria-label={`${item.label} — ${item.title}`}
           aria-controls="creator-stage-description"
           onClick={() => onChange(index)}
           onKeyDown={(event) => {

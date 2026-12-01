@@ -42,7 +42,8 @@ import type { DrawEl, El, FrameEl, ImageEl } from "../studio-element-model";
 import type { PageState } from "../studio-page-state";
 import type { StudioCuttoonStagePointersHost } from "./studio-cuttoon-stage-pointers-types";
 import type { StudioCuttoonStagePointersApi } from "./studio-cuttoon-stage-pointers-api";
-import type Konva from "konva";
+import type { StudioLiveStrokeFoleyBridgeRuntime } from "./studio-live-stroke-foley-bridge";
+import type { StudioStageLike } from "../canvas/studio-stage-handle-types";
 
 export function createStudioCuttoonStagePointerFinishHandler(
   h: StudioCuttoonStagePointersHost,
@@ -126,7 +127,7 @@ export function createStudioCuttoonStagePointerFinishHandler(
     // Preserve a completed stroke before cancelling its live draft when another page still owns
     // the rejected batch. Nothing may seal pixels without a page-owned document payload.
     salvageRejectedStroke(finished, "페이지 동기화", "previous-page-commit-pending");
-    setError("이전 페이지의 획을 확정하지 못했어요. 현재 획은 상태 레일의 '획 복구'에 보관했습니다.");
+    setError("이전 페이지의 획을 확정하지 못했어요. 현재 획은 상태 레일의 '획 복구'에 보관했어요.");
     discardDrawingPointerSession();
     return false;
   }
@@ -207,7 +208,7 @@ export function createStudioCuttoonStagePointerFinishHandler(
     return handoff;
   }
   function finishDrawingPointer(
-    stage: Konva.Stage | null,
+    stage: StudioStageLike | null,
     pointerEvent: PointerEvent,
     options: { consumeReleaseSample?: boolean; coordinateMapper?: StudioStagePointerBatchMapper; quickShapeSnapshot?: ReturnType<typeof snapshotQuickShapeTracking> } = {}
   ) {
@@ -222,6 +223,7 @@ export function createStudioCuttoonStagePointerFinishHandler(
       // 이전 GPU/자연매체의 확정 표면은 이 접촉이 소유하지 않는다. 일반 표면 정리를 호출하지 않는다.
       releaseDrawingPointerSession();
       drawingRef.current = null;
+      ((globalThis as Record<PropertyKey, unknown>)[Symbol.for("toonstudio.liveStrokeFoleyBridge")] as StudioLiveStrokeFoleyBridgeRuntime | undefined)?.studioLiveStrokeFoley.onStrokeEnd();
       stopQuickShapeTracking();
       scheduleLiveDrawPressure(null);
       h.endLiveResourceEdit();
@@ -317,7 +319,7 @@ export function createStudioCuttoonStagePointerFinishHandler(
         if (livingInkWaterNoopStrokeIdsRef.current.has(finished.id)) {
           completeStudioLivingInkRejectedNoop(
             finished.id,
-            "물리 route가 시작 전에 거부되었습니다.",
+            "물리 route가 시작 전에 거부됐어요.",
           );
           return;
         }
@@ -388,8 +390,8 @@ export function createStudioCuttoonStagePointerFinishHandler(
           const outcome = `${selectedOverlaySeal.result.status}/${selectedOverlaySeal.result.reason}`;
           const salvaged = salvageRejectedStroke(finished, selectedOverlaySeal.provider, outcome).action === "salvage";
           setError(
-            `${selectedOverlaySeal.provider} 엔진이 획을 확정하지 못했습니다: ${outcome}. `
-              + (salvaged ? "완성된 획은 상태 레일의 '획 복구'로 되살릴 수 있습니다. " : "")
+            `${selectedOverlaySeal.provider} 엔진이 획을 확정하지 못했어요: ${outcome}. `
+              + (salvaged ? "완성된 획은 상태 레일의 '획 복구'로 되살릴 수 있어요. " : "")
               + "다른 렌더러를 선택한 뒤 새 획으로 다시 시도해 주세요.",
           );
           discardDrawingPointerSession();
@@ -469,7 +471,7 @@ export function createStudioCuttoonStagePointerFinishHandler(
               setError(
                 cause instanceof Error
                   ? `실시간 획 확정: ${cause.message}`
-                  : "실시간 획을 최종 상태로 확정하지 못했습니다.",
+                  : "실시간 획을 최종 상태로 확정하지 못했어요.",
               );
             }
             if (!masterEditMode) {
@@ -564,7 +566,7 @@ export function createStudioCuttoonStagePointerFinishHandler(
           setError(
             cause instanceof Error
               ? `미완성 획 정리: ${cause.message}`
-              : "미완성 실시간 획을 정리하지 못했습니다."
+              : "미완성 실시간 획을 정리하지 못했어요."
           );
         }
       }
@@ -578,6 +580,7 @@ export function createStudioCuttoonStagePointerFinishHandler(
       // No error or stale tool ref may strand DOM capture or a predicted RAF after the stroke ends.
       releaseDrawingPointerSession();
       drawingRef.current = null;
+      ((globalThis as Record<PropertyKey, unknown>)[Symbol.for("toonstudio.liveStrokeFoleyBridge")] as StudioLiveStrokeFoleyBridgeRuntime | undefined)?.studioLiveStrokeFoley.onStrokeEnd();
       companionRuntimeRef.current?.schedulePublish();
       perspectiveRayRef.current = null;
       isometricAxisRayRef.current = null;

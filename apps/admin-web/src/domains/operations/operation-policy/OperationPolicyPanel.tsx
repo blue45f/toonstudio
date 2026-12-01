@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AdminApiError } from "../../../platform/http/admin-api";
+import { OpsCutoverOverviewCard } from "../cutover-overview/OpsCutoverOverviewCard";
 
 import { applyOperationPolicy, loadOperationPolicy, previewOperationPolicy } from "./api/operation-policy-api";
 
@@ -124,7 +125,7 @@ export function OperationPolicyPanel() {
     setDraft(data.policy.draft);
     setTab(data.policy.draft.mode);
     setImpact(null);
-    setNotice("초안을 서버 저장본 상태로 되돌렸습니다.");
+    setNotice("초안을 서버 저장본 상태로 되돌렸어요.");
   }
 
   function updateProfile(patch: Partial<ModeProfile>) {
@@ -166,7 +167,7 @@ export function OperationPolicyPanel() {
     setFailureStatus(null);
     try {
       const result = await applyOperationPolicy(data.policy.revision, draft, impact.digest, reason.trim(), mutationId.current);
-      setNotice(`정책 revision ${result.acceptedRevision} 저장 완료. 사용자 청구는 시작되지 않았습니다.`);
+      setNotice(`정책 revision ${result.acceptedRevision} 저장을 마쳤어요. 사용자 청구는 시작되지 않았어요.`);
       setReload((value) => value + 1);
     } catch (cause) {
       reportFailure(cause, "저장 실패");
@@ -208,15 +209,15 @@ export function OperationPolicyPanel() {
       <header className="policy-header">
         <p className="admin-eyebrow">ToonStudio / 운영 설정</p>
         <h1 id="policy-title">운영 모드와 라이선스</h1>
-        <p>당분간 무료로 운영하고, 검토를 마친 뒤 유료 운영 정책으로 전환합니다. 운영 모드와 실제 청구는 서로 다릅니다.</p>
+        <p>당분간 무료로 운영하고, 검토를 마친 뒤 유료 운영 정책으로 전환해요. 운영 모드와 실제 청구는 별개예요.</p>
         <details className="policy-onboarding-guide">
           <summary>처음 사용하는 관리자를 위한 4단계 안전 가이드 (클릭하여 열기)</summary>
           <div className="policy-onboarding-guide__body">
             <ol>
-              <li><strong>1단계 (모드 선택)</strong>: 적용할 운영 모드(무료/유료)를 선택합니다. 선택만으로는 즉시 반영되지 않습니다.</li>
-              <li><strong>2단계 (한도·기능 구성)</strong>: 무료/유료 각 모드의 워크스페이스·프로젝트·구성원 한도와 활성 기능을 설정합니다.</li>
-              <li><strong>3단계 (라이선스·SHA-256 검토)</strong>: 배포물 전체 및 유료/AI 기능의 라이선스 근거 문서와 SHA-256 다이제스트를 검증합니다.</li>
-              <li><strong>4단계 (영향 미리보기 → 적용)</strong>: 5자 이상의 변경 사유를 입력하고 <kbd>Alt</kbd>+<kbd>P</kbd> 또는 <em>변경 영향 미리보기</em>로 차단 사유가 없는지 확인한 뒤 최종 적용합니다.</li>
+              <li><strong>1단계 (모드 선택)</strong>: 적용할 운영 모드(무료/유료)를 선택해요. 선택만 해서는 바로 반영되지 않아요.</li>
+              <li><strong>2단계 (한도·기능 구성)</strong>: 무료/유료 각 모드의 워크스페이스, 프로젝트, 구성원 한도와 활성 기능을 설정해요.</li>
+              <li><strong>3단계 (라이선스·SHA-256 검토)</strong>: 배포물 전체와 유료/AI 기능의 라이선스 근거 문서, SHA-256 다이제스트를 검증해요.</li>
+              <li><strong>4단계 (영향 미리보기 → 적용)</strong>: 5자 이상의 변경 사유를 입력하고 <kbd>Alt</kbd>+<kbd>P</kbd> 또는 <em>변경 영향 미리보기</em>로 차단 사유가 없는지 확인한 뒤 최종 적용해요.</li>
             </ol>
           </div>
         </details>
@@ -228,11 +229,11 @@ export function OperationPolicyPanel() {
           <button type="button" disabled={busy} onClick={() => setReload((value) => value + 1)}>
             {failureStatus === 401 || failureStatus === 403 ? "로그인·권한 다시 확인" : failureStatus === 409 ? "변경된 정책 다시 읽기" : "연결 확인 후 다시 읽기"}
           </button>
-          {(failureStatus === 401 || failureStatus === 403) && <p>로그인 또는 서비스 관리자 권한이 필요합니다. 웹 관리자에서 계정을 확인한 뒤 다시 시도하세요.</p>}
+          {(failureStatus === 401 || failureStatus === 403) && <p>로그인 또는 서비스 관리자 권한이 필요해요. 웹 관리자에서 계정을 확인한 뒤 다시 시도하세요.</p>}
         </div>
       )}
       {notice && <p role="status" className="policy-notice">{notice}</p>}
-      {busy && <p role="status" className="policy-busy">처리 중입니다.</p>}
+      {busy && <p role="status" className="policy-busy">처리 중이에요.</p>}
 
       {data && draft && (
         <>
@@ -298,7 +299,7 @@ export function OperationPolicyPanel() {
                 </label>
               ))}
             </div>
-            <p>선택만으로 저장되지 않습니다. 변경 영향과 라이선스를 확인한 뒤 적용합니다.</p>
+            <p>선택만으로는 저장되지 않아요. 변경 영향과 라이선스를 확인한 뒤 적용하세요.</p>
           </fieldset>
 
           <section className="policy-card" aria-labelledby="profile-title">
@@ -366,14 +367,14 @@ export function OperationPolicyPanel() {
                   onChange={(event) => updateProfile({ notice: event.target.value })}
                 />
               </label>
-              <p>초과한 기존 자료나 구성원을 자동 삭제·추방하지 않습니다. 유료 구성의 한도도 유료 가입이나 구매 권한을 자동 부여하지 않습니다.</p>
+              <p>한도를 넘는 기존 자료나 구성원을 자동으로 삭제하거나 추방하지 않아요. 유료 구성의 한도를 정해도 유료 가입이나 구매 권한이 자동으로 부여되지는 않아요.</p>
             </fieldset>
           </section>
 
           <section className="policy-card" aria-labelledby="license-title">
             <h2 id="license-title">라이선스 검토</h2>
             <p>
-              무료 제공도 곧 비상업적 이용을 뜻하지 않습니다. 승인 근거는 실제 배포물·용도·버전과 일치해야 합니다. 이 화면은 법률 검토를 대신하지 않습니다.
+              무료로 제공해도 비상업적 이용이라는 뜻은 아니에요. 승인 근거는 실제 배포물, 용도, 버전과 일치해야 해요. 이 화면은 법률 검토를 대신하지 않아요.
             </p>
             <p>
               배포물 fingerprint: <code className="policy-digest">{data.runtimeFingerprint ?? "미등록 — 유료 전환 차단"}</code>
@@ -465,7 +466,7 @@ export function OperationPolicyPanel() {
                 </details>
               );
             })}
-            <p>자산·AI는 검토 상태를 승인으로 바꾸어도 제공자 연동이 준비되지 않으면 실행되지 않습니다. 배포물 교체나 승인 만료 시 다시 검토합니다.</p>
+            <p>자산과 AI 기능은 검토 상태를 승인으로 바꿔도 제공자 연동이 준비되지 않으면 실행되지 않아요. 배포물을 교체하거나 승인이 만료되면 다시 검토해요.</p>
           </section>
 
           <section className="policy-card">
@@ -547,10 +548,12 @@ export function OperationPolicyPanel() {
             )}
           </section>
 
+          <OpsCutoverOverviewCard compact />
+
           <section className="policy-card">
             <h2>최근 변경 이력</h2>
             {data.audit.length === 0 ? (
-              <p>아직 변경 이력이 없습니다.</p>
+              <p>아직 변경 이력이 없어요.</p>
             ) : (
               <ol>
                 {data.audit.map((entry) => (
@@ -567,7 +570,7 @@ export function OperationPolicyPanel() {
           </section>
         </>
       )}
-      {!busy && !data && <p>이 관리 화면과 API는 같은 출처에서 제공되어야 합니다. 기존 서비스 관리자 계정의 로그인 세션이 필요합니다.</p>}
+      {!busy && !data && <p>이 관리 화면과 API는 같은 출처에서 제공돼야 해요. 기존 서비스 관리자 계정으로 로그인한 세션이 필요해요.</p>}
     </section>
   );
 }

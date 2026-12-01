@@ -110,7 +110,7 @@ export function StudioBg3dModelingProDrawer({
     const current = workingGeoRef.current;
     if (!current) return;
     const result = extrudeFaceAlongNormal(current, [0, 1, 0], pushPullMeters, { groundAtY0: true });
-    commitGeometry(result.geometry, `면 밀고 당기기 완료 — ${result.summaryKo}`);
+    commitGeometry(result.geometry, `면을 밀고 당겼어요: ${result.summaryKo}`);
   };
 
   const handleFollowMe = () => {
@@ -127,7 +127,7 @@ export function StudioBg3dModelingProDrawer({
       [1.0, 0.9, -1.2],
     ];
     const result = sweepProfileAlongPath(profile, path, { closedPath: false, groundAtY0: true });
-    commitGeometry(result.geometry, `경로 따라 뽑기 완료 — ${result.summaryKo}`);
+    commitGeometry(result.geometry, `경로를 따라 뽑았어요: ${result.summaryKo}`);
   };
 
   const handleSectionSlice = () => {
@@ -138,7 +138,7 @@ export function StudioBg3dModelingProDrawer({
       { normal: [0, 1, 0], constant: -sectionHeightM },
       { generateCap: true, groundAtY0: true },
     );
-    commitGeometry(result.geometry, `단면 절단·캡 완료 — ${result.summaryKo}`);
+    commitGeometry(result.geometry, `단면을 자르고 캡을 씌웠어요: ${result.summaryKo}`);
   };
 
   const handleComponentArray = () => {
@@ -169,7 +169,7 @@ export function StudioBg3dModelingProDrawer({
     const current = workingGeoRef.current;
     if (!current) return;
     const result = applyMicroBevelChamfer(current, bevelMm / 1000, bevelSegments, { groundAtY0: true });
-    commitGeometry(result.geometry, `모서리 다듬기 완료 — ${result.summaryKo}`);
+    commitGeometry(result.geometry, `모서리를 다듬었어요: ${result.summaryKo}`);
   };
 
   const handleSymmetricMirror = () => {
@@ -184,7 +184,7 @@ export function StudioBg3dModelingProDrawer({
         clipAcrossPlane: true,
         groundAtY0: true,
       });
-      commitGeometry(result.geometry, `좌우 대칭 완료 — ${result.summaryKo}`);
+      commitGeometry(result.geometry, `좌우 대칭을 맞췄어요: ${result.summaryKo}`);
     } finally {
       shifted.dispose();
     }
@@ -194,7 +194,7 @@ export function StudioBg3dModelingProDrawer({
     const current = workingGeoRef.current;
     if (!current) return;
     const result = subdivideGeometrySmooth(current, 1, subdivScheme, { groundAtY0: true });
-    commitGeometry(result.geometry, `부드럽게 세분화 완료 — ${result.summaryKo}`);
+    commitGeometry(result.geometry, `부드럽게 세분화했어요: ${result.summaryKo}`);
   };
 
   const handleBooleanOp = () => {
@@ -208,7 +208,7 @@ export function StudioBg3dModelingProDrawer({
         resolution: 12,
         groundAtY0: true,
       });
-      commitGeometry(result.geometry, `불리언 연산 완료 — ${result.summaryKo}`);
+      commitGeometry(result.geometry, `불리언 연산을 마쳤어요: ${result.summaryKo}`);
     } finally {
       cutter.dispose();
     }
@@ -275,7 +275,7 @@ export function StudioBg3dModelingProDrawer({
             <Box size={14} className="shrink-0 text-accent" aria-hidden />
             SketchUp 건축 직관 모델링 (4종)
           </span>
-          <span className="text-[11px] text-fg-3">압출·스윕·단면·배열</span>
+          <span className="text-[11px] text-fg-3">압출, 스윕, 단면, 배열</span>
         </summary>
         <div className="space-y-2.5 border-t border-line p-2.5">
           <div className="grid grid-cols-2 gap-1.5">
@@ -385,7 +385,7 @@ export function StudioBg3dModelingProDrawer({
       <details className="rounded-xl border border-line bg-card">
         <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-2.5 py-2 font-semibold text-fg">
           <span>Blender 정밀 메시 연산 (4종)</span>
-          <span className="text-[11px] text-fg-3">베벨·대칭·세분화·불리언</span>
+          <span className="text-[11px] text-fg-3">베벨, 대칭, 세분화, 불리언</span>
         </summary>
         <div className="space-y-2.5 border-t border-line p-2.5">
           <div className="grid grid-cols-2 gap-1.5">

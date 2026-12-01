@@ -83,7 +83,7 @@ export function buildDerivativeIpChainManifest(params: {
       blockedReasons.push(`원작 트러스트 배지 비활성 (${liveStatus.summary})`);
     }
     if (!params.seal.commercialAssetsCleared) {
-      blockedReasons.push("원작 상업 에셋 라이선스 미승인");
+      blockedReasons.push("원작 상업 소재 라이선스 미승인");
     }
     if (req.requiresVoiceSynthesis && !params.seal.voiceConsentVerified) {
       blockedReasons.push("성우 AI 음성권 계약 미인증으로 무빙툰·더빙 파생 불가");

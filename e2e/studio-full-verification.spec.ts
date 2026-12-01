@@ -199,7 +199,7 @@ test.describe("스튜디오 & 창작 마켓 mock 브라우저 검증", () => {
 
     // 자산 메뉴 및 커뮤니티 패널 영역 확인
     await expect(page.locator("body")).toBeVisible();
-    await expect(page.getByText(/커뮤니티|내 에셋|자산|에셋/).first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/커뮤니티|내 소재|내 에셋|소재|자산|에셋/).first()).toBeVisible({ timeout: 15_000 });
   });
 
   test("4. 창작 마켓 -> 유효 패키지 다운로드 -> Studio 설치 -> 마켓 설치 증거 재확인", async ({ page }) => {

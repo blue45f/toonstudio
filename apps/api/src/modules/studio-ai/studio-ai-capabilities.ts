@@ -123,13 +123,27 @@ function groqCapabilityConfig(
  * 2026-10-06 확인) 안에서 쓸 모델만 허용한다. Workers Paid 플랜이 필요한 모델은
  * 모델 페이지에 그 사실이 명시되는데(공식 limits 문서), 아래 두 모델은 가격표에
  * Neurons 단가가 등재돼 있고 모델 페이지에 유료 플랜 요구가 없어 무료 할당으로
- * 동작한다. Leonardo 계열과 FLUX 2 계열은 이미지당 Neurons가 수십 배라 제외했다.
+ * 동작한다. Leonardo 계열과 FLUX.2 [dev]는 이미지당 Neurons가 수십 배라 제외했다.
  */
 const CLOUDFLARE_IMAGE_MODELS = new Set(["@cf/black-forest-labs/flux-1-schnell"]);
 export const STUDIO_AI_CLOUDFLARE_DEFAULT_IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
 
 export function isCloudflareImageModel(model: string): boolean {
   return CLOUDFLARE_IMAGE_MODELS.has(model.trim().toLowerCase());
+}
+
+/**
+ * 참조 이미지(캐릭터 시트 등, 최대 4장)를 함께 받아 같은 인물을 그리는 무료 이미지 모델.
+ * FLUX.2 [klein] 4B는 스텝이 4로 고정된 증류 모델이라 단가가 스텝과 무관하다(공식 가격표 2026-10-30 확인:
+ * 출력 512² 타일당 26.05, 입력 타일당 5.37 Neurons). 1024² 한 장에 참조 두 장이면 약 115 Neurons로
+ * FLUX.1-schnell 한 장(약 58)의 두 배라, 서비스 전체 일일 예산에서는 두 장으로 센다.
+ */
+const CLOUDFLARE_REFERENCE_IMAGE_MODELS = new Set(["@cf/black-forest-labs/flux-2-klein-4b"]);
+export const STUDIO_AI_CLOUDFLARE_DEFAULT_REFERENCE_IMAGE_MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
+export const STUDIO_AI_CLOUDFLARE_REFERENCE_IMAGE_MODEL_IDS: readonly string[] = [...CLOUDFLARE_REFERENCE_IMAGE_MODELS];
+
+export function isCloudflareReferenceImageModel(model: string): boolean {
+  return CLOUDFLARE_REFERENCE_IMAGE_MODELS.has(model.trim().toLowerCase());
 }
 
 /** bge-m3는 다국어(한국어 포함) 임베딩이라 작품·설정 텍스트에 맞다. 영어 전용 bge-large는 넣지 않는다. */
@@ -144,7 +158,6 @@ function cloudflareCapabilityConfig(
   capability: "image-generation" | "embedding",
   env: EnvLike,
 ): StudioAiCapabilityConfig {
-  const [cloudflare] = resolveStudioAiProviders("cloudflare", env);
   const model = capability === "image-generation"
     ? boundedText(
         env.STUDIO_AI_FREE_CLOUDFLARE_IMAGE_MODEL,
@@ -159,6 +172,16 @@ function cloudflareCapabilityConfig(
   const modelAllowed = capability === "image-generation"
     ? isCloudflareImageModel(model)
     : isCloudflareEmbeddingModel(model);
+  return cloudflareModelConfig(capability, model, modelAllowed, env);
+}
+
+function cloudflareModelConfig(
+  capability: "image-generation" | "embedding",
+  model: string,
+  modelAllowed: boolean,
+  env: EnvLike,
+): StudioAiCapabilityConfig {
+  const [cloudflare] = resolveStudioAiProviders("cloudflare", env);
   // 계정 ID는 chat provider가 32-hex 검증을 마치고 만든 endpoint에서만 가져온다.
   const accountId = cloudflare?.endpoint.match(/\/accounts\/([0-9a-f]{32})\//u)?.[1] ?? "";
   const configured = Boolean(cloudflare) && modelAllowed && accountId.length > 0;
@@ -205,6 +228,22 @@ export function resolveStudioAiCapabilityProviders(
   }
   const config = cloudflareCapabilityConfig(capability, env);
   return config.configured ? [config] : [];
+}
+
+/**
+ * 참조 이미지 생성(이미지 생성 능력의 한 갈래) 설정. 능력 목록(status)에는 따로 싣지 않고, 이미지 상태의
+ * references 칸으로만 알린다. allowlist 밖 모델로 바꾸면 조용히 다른 모델로 넘어가지 않고 비활성화된다.
+ */
+export function resolveStudioAiReferenceImageProvider(
+  env: EnvLike = process.env,
+): StudioAiCapabilityConfig | null {
+  const model = boundedText(
+    env.STUDIO_AI_FREE_CLOUDFLARE_REFERENCE_IMAGE_MODEL,
+    STUDIO_AI_CLOUDFLARE_DEFAULT_REFERENCE_IMAGE_MODEL,
+    200,
+  );
+  const config = cloudflareModelConfig("image-generation", model, isCloudflareReferenceImageModel(model), env);
+  return config.configured ? config : null;
 }
 
 /** 상태 응답용으로 비밀값을 제거한 능력 목록. configured가 아닌 능력도 모델·약관 배지와 함께 노출한다. */

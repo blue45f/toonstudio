@@ -54,21 +54,21 @@ import type { WardrobeItemDef } from "../vrm/studio-vrm-wardrobe";
 /* -------------------------------------------------------------------------- */
 
 export const CHARACTER_SLOT_METAS: readonly CharacterSlotMeta[] = Object.freeze([
-  { id: "face-shape", label: "얼굴형", labelEn: "Face shape", hint: "두상·볼·턱 비율을 한 번에 바꿉니다", group: "identity", icon: "Studio3dFaceShape", multi: false },
-  { id: "eyes", label: "눈", labelEn: "Eyes", hint: "눈 크기·간격·눈꼬리 조합", group: "identity", icon: "Studio3dEyes", multi: false },
+  { id: "face-shape", label: "얼굴형", labelEn: "Face shape", hint: "두상, 볼, 턱 비율을 한 번에 바꿔요", group: "identity", icon: "Studio3dFaceShape", multi: false },
+  { id: "eyes", label: "눈", labelEn: "Eyes", hint: "눈 크기, 간격, 눈꼬리 조합", group: "identity", icon: "Studio3dEyes", multi: false },
   { id: "irises", label: "눈동자", labelEn: "Irises", hint: "홍채 크기와 색", group: "identity", icon: "Studio3dIrises", multi: false },
   { id: "nose", label: "코", labelEn: "Nose", hint: "코 높이와 너비", group: "identity", icon: "Studio3dNose", multi: false },
   { id: "mouth", label: "입", labelEn: "Mouth", hint: "입 너비·입술 볼륨과 기본 입모양", group: "identity", icon: "Studio3dMouth", multi: false },
   { id: "ears", label: "귀", labelEn: "Ears", hint: "귀 크기, 엘프·동물 귀", group: "identity", icon: "Studio3dEars", multi: false },
   { id: "hair", label: "헤어", labelEn: "Hair", hint: "원본 헤어 또는 절차형 스타일", group: "identity", icon: "Studio3dHair", multi: false },
   { id: "body", label: "체형", labelEn: "Body", hint: "두신 비율 프리셋", group: "figure", icon: "Studio3dBody", multi: false },
-  { id: "top", label: "상의", labelEn: "Top", hint: "티셔츠·셔츠·겉옷", group: "figure", icon: "Studio3dTop", multi: false },
+  { id: "top", label: "상의", labelEn: "Top", hint: "티셔츠, 셔츠, 겉옷", group: "figure", icon: "Studio3dTop", multi: false },
   { id: "bottom", label: "하의", labelEn: "Bottom", hint: "스커트·팬츠", group: "figure", icon: "Studio3dBottom", multi: false },
-  { id: "shoes", label: "신발", labelEn: "Shoes", hint: "스니커즈·부츠·힐", group: "figure", icon: "Studio3dShoes", multi: false },
-  { id: "accessory", label: "액세서리", labelEn: "Accessory", hint: "모자·안경·가방을 여러 개 조합", group: "figure", icon: "Studio3dAccessory", multi: true },
+  { id: "shoes", label: "신발", labelEn: "Shoes", hint: "스니커즈, 부츠, 힐", group: "figure", icon: "Studio3dShoes", multi: false },
+  { id: "accessory", label: "액세서리", labelEn: "Accessory", hint: "모자, 안경, 가방을 여러 개 조합", group: "figure", icon: "Studio3dAccessory", multi: true },
   { id: "expression", label: "표정", labelEn: "Expression", hint: "VRM 표정 조합", group: "performance", icon: "Studio3dExpression", multi: false },
   { id: "pose", label: "포즈", labelEn: "Pose", hint: "전신 포즈 프리셋", group: "performance", icon: "Studio3dPose", multi: false },
-  { id: "hand-pose", label: "손 포즈", labelEn: "Hand pose", hint: "손 모양, 왼손·오른손·양손", group: "performance", icon: "Studio3dHandPose", multi: false },
+  { id: "hand-pose", label: "손 포즈", labelEn: "Hand pose", hint: "손 모양, 왼손, 오른손, 양손", group: "performance", icon: "Studio3dHandPose", multi: false },
 ] satisfies readonly CharacterSlotMeta[]);
 
 const SLOT_META_BY_ID = new Map(CHARACTER_SLOT_METAS.map((meta) => [meta.id, meta] as const));
@@ -105,7 +105,7 @@ function faceParams(
 }
 
 const FACE_SHAPES: readonly (Omit<EntrySeed, "preview" | "apply" | "requires" | "exportLayer"> & { readonly face: AvatarForgeFaceParams })[] = [
-  { name: "balanced", label: "균형", labelEn: "Balanced", hint: "기본 비율. 어떤 장르에도 무난합니다", tags: ["daily", "modern"], keywords: ["기본", "표준", "default", "neutral"], face: faceParams(1, 1, 1, 0.35, 1), featured: true },
+  { name: "balanced", label: "균형", labelEn: "Balanced", hint: "기본 비율. 어떤 장르에도 무난해요", tags: ["daily", "modern"], keywords: ["기본", "표준", "default", "neutral"], face: faceParams(1, 1, 1, 0.35, 1), featured: true },
   { name: "oval", label: "계란형", labelEn: "Oval", hint: "갸름한 세로 실루엣의 로맨스 얼굴", tags: ["romance", "modern"], keywords: ["갸름", "타원", "oval", "slim"], face: faceParams(0.97, 1.05, 1, 0.3, 1.04), featured: true },
   { name: "round", label: "둥근 얼굴", labelEn: "Round", hint: "볼이 도톰한 친근한 얼굴", tags: ["comedy", "daily"], keywords: ["동글", "귀여운", "round", "cute"], face: faceParams(1.06, 0.97, 1.02, 0.62, 0.95), featured: true },
   { name: "sharp", label: "샤프", labelEn: "Sharp", hint: "턱선이 살아 있는 날카로운 얼굴", tags: ["action", "noir"], keywords: ["날카로운", "턱선", "sharp", "chiseled"], face: faceParams(0.94, 1.04, 0.98, 0.18, 1.08), featured: true },
@@ -350,7 +350,7 @@ const HAIR_STYLES: readonly {
   readonly tags: readonly CharacterGenreTag[]; readonly keywords: readonly string[];
   readonly hair: Partial<AvatarForgeHairParams>; readonly featured?: boolean;
 }[] = [
-  { name: "none", label: "헤어 없음", labelEn: "No hair", hint: "원본 헤어를 숨깁니다. 모자·민머리 컷", tags: ["fantasy", "comedy"], keywords: ["민머리", "숨김", "bald", "none", "hide"], hair: hairStyle("none") },
+  { name: "none", label: "헤어 없음", labelEn: "No hair", hint: "원본 헤어를 숨겨요. 모자·민머리 컷", tags: ["fantasy", "comedy"], keywords: ["민머리", "숨김", "bald", "none", "hide"], hair: hairStyle("none") },
   { name: "short", label: "숏", labelEn: "Short", hint: "가벼운 기본 숏 커트", tags: ["daily", "school", "modern"], keywords: ["짧은", "숏컷", "short", "crop"], hair: hairStyle("short"), featured: true },
   { name: "pixie", label: "픽시", labelEn: "Pixie", hint: "짧게 친 경쾌한 픽시 커트", tags: ["modern", "action"], keywords: ["픽시", "짧은", "pixie"], hair: hairStyle("pixie", { length: 0.7, volume: 0.86, fringe: 0.6, bangStyle: "side-swept" }) },
   { name: "bob", label: "보브", labelEn: "Bob", hint: "턱선에서 끊기는 보브 커트", tags: ["romance", "daily"], keywords: ["단발", "보브", "bob"], hair: hairStyle("bob", { curl: 0.25, bangStyle: "blunt" }), featured: true },
@@ -371,7 +371,7 @@ function buildHairEntries(): CharacterSlotEntry[] {
     name: "original",
     label: "원본 유지",
     labelEn: "Original hair",
-    hint: "모델이 가진 헤어 메시를 그대로 씁니다",
+    hint: "모델이 가진 헤어 메시를 그대로 써요",
     tags: ["daily"],
     keywords: ["원본", "기본", "모델 헤어", "original", "native", "default"],
     preview: { kind: "hair-original" },
@@ -469,7 +469,7 @@ const GARMENT_FLAVOR: Readonly<Record<string, { readonly hint: string; readonly 
   sweater: { hint: "겨울·지적 캐릭터의 터틀넥", tags: ["daily", "romance"], keywords: ["스웨터", "니트", "터틀넥", "sweater", "knit"] },
   sailor: { hint: "교복·마린 컷 세일러 톱", tags: ["school"], keywords: ["세일러", "교복", "sailor", "uniform"], featured: true },
   tank: { hint: "여름·트레이닝 탱크톱", tags: ["action", "daily"], keywords: ["탱크톱", "민소매", "tank", "sleeveless"] },
-  dress: { hint: "상하 일체형 원피스. 하의를 비웁니다", tags: ["romance"], keywords: ["원피스", "드레스", "dress"] },
+  dress: { hint: "상하 일체형 원피스. 하의를 비워요", tags: ["romance"], keywords: ["원피스", "드레스", "dress"] },
   scrubs: { hint: "의료 스크럽 상의", tags: ["medical"], keywords: ["스크럽", "수술복", "scrubs", "medical"] },
   blazer: { hint: "교복·오피스 블레이저", tags: ["school", "modern"], keywords: ["블레이저", "자켓", "blazer", "jacket"], featured: true },
   hoodie: { hint: "캐주얼·스트릿 후드집업", tags: ["modern", "daily"], keywords: ["후드", "집업", "hoodie"], featured: true },
@@ -505,19 +505,19 @@ const GARMENT_SLOT_SPEC: Readonly<Record<GarmentSlotKind, {
   top: {
     wardrobeSlots: ["top", "outer"],
     originalRef: { kind: "costume-original", wardrobeSlot: "top", costumeSlots: ["outer", "tops", "onepiece"] },
-    originalHint: "모델이 입고 있는 상의를 그대로 씁니다",
+    originalHint: "모델이 입고 있는 상의를 그대로 써요",
     exportLayer: "top",
   },
   bottom: {
     wardrobeSlots: ["bottom"],
     originalRef: { kind: "costume-original", wardrobeSlot: "bottom", costumeSlots: ["bottoms", "onepiece"] },
-    originalHint: "모델이 입고 있는 하의를 그대로 씁니다",
+    originalHint: "모델이 입고 있는 하의를 그대로 써요",
     exportLayer: "bottom",
   },
   shoes: {
     wardrobeSlots: ["shoes"],
     originalRef: { kind: "costume-original", wardrobeSlot: "shoes", costumeSlots: ["shoes"] },
-    originalHint: "모델이 신고 있는 신발을 그대로 씁니다",
+    originalHint: "모델이 신고 있는 신발을 그대로 써요",
     exportLayer: "shoes",
   },
 };

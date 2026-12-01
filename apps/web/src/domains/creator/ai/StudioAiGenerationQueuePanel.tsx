@@ -32,8 +32,12 @@ import {
   type StudioAiQueueArtifact,
   type StudioAiQueueJobRunner,
 } from "./studio-ai-generation-queue-store";
+import { requestStudioFreeLayerEdit, studioFreeLayerEditRouteNoticeKey } from "./studio-free-image-layer-edit-request";
 
+import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
+
+import "./studio-free-image-layer-edit-i18n";
 
 export interface StudioAiGenerationQueuePanelProps {
   readonly documentId: string;
@@ -57,8 +61,6 @@ type QueueFilterId = "all" | "attention" | "active" | "done";
 const COMPOSER_SKILLS: readonly StudioAiSkillId[] = [
   "line-cleanup",
   "flat-color",
-  "image-fill",
-  "image-expand",
   "relight",
   "character-consistency",
   "dialogue-rewrite",
@@ -151,6 +153,7 @@ export function StudioAiGenerationQueuePanel({
   const [applyError, setApplyError] = useState<string | null>(null);
   const [applyingJobId, setApplyingJobId] = useState<string | null>(null);
   const formId = useId();
+  const t = useT();
 
   useEffect(() => {
     void store.hydrate();
@@ -186,13 +189,13 @@ export function StudioAiGenerationQueuePanel({
     };
     if (saveAsDraftOnly) {
       store.createDraft(input);
-      announce(`${skillMeta.labelKo} 요청을 초안 상태로 대기열에 준비했습니다.`);
+      announce(`${skillMeta.labelKo} 요청을 초안 상태로 대기열에 준비했어요.`);
     } else {
       store.submitForConfirmation(input);
       announce(
         privacy === "local"
-          ? `${skillMeta.labelKo} 작업 확인 단계로 올렸습니다.`
-          : `${skillMeta.labelKo} 외부 전송 확인 단계로 올렸습니다.`,
+          ? `${skillMeta.labelKo} 작업 확인 단계로 올렸어요.`
+          : `${skillMeta.labelKo} 외부 전송 확인 단계로 올렸어요.`,
       );
     }
     setPrompt("");
@@ -207,15 +210,15 @@ export function StudioAiGenerationQueuePanel({
       ...(selectionId ? { selectionId } : {}),
     });
     setFilter("all");
-    announce("추천 선화 정리 초안을 확인 단계로 올렸습니다.");
+    announce("추천 선화 정리 초안을 확인 단계로 올렸어요.");
   };
 
   const runJob = async (jobId: string) => {
     const result = await store.executeQueuedJob(jobId, { runner, stepDelayMs });
     if (result.status === "preview-ready") {
-      announce("미리보기가 준비되었습니다. 검토 후 승인해 주세요.");
+      announce("미리보기가 준비됐어요. 검토 후 승인해 주세요.");
     } else if (result.status === "failed") {
-      announce("작업을 완료하지 못했습니다. 오류를 확인한 뒤 다시 생성할 수 있습니다.");
+      announce("작업을 완료하지 못했어요. 오류를 확인한 뒤 다시 생성할 수 있어요.");
     }
   };
 
@@ -223,10 +226,10 @@ export function StudioAiGenerationQueuePanel({
     setApplyError(null);
     const next = store.confirm(jobId, accepted);
     if (!accepted) {
-      announce("전송 확인을 거절해 요청을 취소했습니다.");
+      announce("전송 확인을 거절해 요청을 취소했어요.");
       return;
     }
-    announce("작업을 대기열에 등록했습니다.");
+    announce("작업을 대기열에 등록했어요.");
     if (autoRunOnConfirm && next.status === "queued") {
       void runJob(jobId);
     }
@@ -250,13 +253,13 @@ export function StudioAiGenerationQueuePanel({
         };
       });
       if (!result.ok) {
-        setApplyError(result.error ?? "초안 레이어를 삽입하지 못했습니다.");
+        setApplyError(result.error ?? "초안 레이어를 삽입하지 못했어요.");
         return;
       }
       announce(
         mode === "selection"
-          ? "승인한 결과를 선택 영역에 비파괴 사본으로 반영했습니다."
-          : "승인한 결과를 새 비파괴 초안 레이어로 문서에 삽입했습니다.",
+          ? "승인한 결과를 선택 영역에 비파괴 사본으로 반영했어요."
+          : "승인한 결과를 새 비파괴 초안 레이어로 문서에 삽입했어요.",
       );
     } finally {
       setApplyingJobId(null);
@@ -266,7 +269,7 @@ export function StudioAiGenerationQueuePanel({
   const handleRetry = (jobId: string) => {
     setApplyError(null);
     const next = store.retry(jobId);
-    announce("작업을 다시 대기열에 올렸습니다.");
+    announce("작업을 다시 대기열에 올렸어요.");
     if (autoRunOnConfirm && next.status === "queued") {
       void runJob(jobId);
     }
@@ -305,7 +308,7 @@ export function StudioAiGenerationQueuePanel({
           ) : null}
         </div>
         <p className="text-[0.7rem] leading-relaxed text-fg-3">
-          원본을 덮어쓰지 않고 승인한 초안만 새 레이어로 삽입합니다.
+          원본을 덮어쓰지 않고 승인한 초안만 새 레이어로 삽입해요.
         </p>
       </header>
 
@@ -360,6 +363,16 @@ export function StudioAiGenerationQueuePanel({
             </div>
           </div>
         </div>
+        <p className="flex flex-wrap items-center gap-2 text-[0.68rem] text-fg-3" data-studio-ai-queue-layer-edit="true">
+          {t("studio.freeImageLayerEdit.queue.moved", "영역 채우기·캔버스 확장은 그림 레이어에서 실제 결과로 해요.")}
+          <button type="button" onClick={() => {
+            const routed = requestStudioFreeLayerEdit("fill");
+            const [noticeKey, noticeKo] = studioFreeLayerEditRouteNoticeKey(routed.outcome);
+            announce(t(noticeKey, { reason: routed.reason ?? "" }, noticeKo));
+          }} className="inline-flex min-h-11 items-center rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg">
+            {t("studio.freeImageLayerEdit.queue.open", "AI 지우기·채우기·넓히기 열기")}
+          </button>
+        </p>
 
         <label className="flex flex-col gap-1 text-xs font-semibold text-fg-2">
           <span>요청 내용</span>
@@ -376,7 +389,7 @@ export function StudioAiGenerationQueuePanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-[0.68rem] text-fg-3">
             {privacy === "local"
-              ? "외부 전송 없이 기기 안에서 초안을 만듭니다."
+              ? "외부 전송 없이 기기 안에서 초안을 만들어요."
               : `외부 전송 동의 후 시작 · 예상 ${skillMeta.defaultCredits} 크레딧`}
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -449,7 +462,7 @@ export function StudioAiGenerationQueuePanel({
             type="button"
             onClick={() => {
               store.clearSettled();
-              announce("완료·취소된 작업을 대기열에서 정리했습니다.");
+              announce("완료·취소된 작업을 대기열에서 정리했어요.");
             }}
             className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-fg-3 transition-[transform,background-color,color] duration-150 hover:bg-raised hover:text-fg active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none"
           >
@@ -475,9 +488,9 @@ export function StudioAiGenerationQueuePanel({
       ) : visibleJobs.length === 0 ? (
         <div className="space-y-2.5 rounded-xl border border-dashed border-accent/35 bg-[linear-gradient(140deg,color-mix(in_oklch,var(--color-accent)_8%,var(--color-card)),var(--color-card))] p-4 text-xs leading-relaxed text-fg-2">
           <div>
-            <p className="font-semibold text-fg">표시할 생성 작업이 없습니다</p>
+            <p className="font-semibold text-fg">표시할 생성 작업이 없어요</p>
             <p className="mt-1 text-fg-3">
-              선화 정리·밑색 채색·대사 다듬기를 요청하면 확인 게이트와 미리보기를 거쳐 원본을 덮어쓰지 않고 새 레이어로 넣습니다.
+              선화 정리, 밑색 채색, 대사 다듬기를 요청하면 확인 게이트와 미리보기를 거쳐 원본을 덮어쓰지 않고 새 레이어로 넣어요.
             </p>
           </div>
           {filter === "all" ? (
@@ -545,8 +558,8 @@ export function StudioAiGenerationQueuePanel({
                 {job.status === "awaiting-confirmation" ? (
                   <p className="rounded-xl border border-warn/35 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-fg-2">
                     {job.requiresExternalTransfer
-                      ? "외부 모델로 현재 원고 스냅샷과 요청문을 전송합니다. 동의한 뒤에만 생성을 시작합니다."
-                      : "기기 내 처리 경로로 비파괴 초안을 생성합니다. 확인하면 바로 실행합니다."}
+                      ? "외부 모델로 현재 원고 스냅샷과 요청문을 전송해요. 동의한 뒤에만 생성을 시작해요."
+                      : "기기 내 처리 경로로 비파괴 초안을 생성해요. 확인하면 바로 실행해요."}
                   </p>
                 ) : null}
 
@@ -636,7 +649,7 @@ export function StudioAiGenerationQueuePanel({
                       <span className="font-bold tabular-nums">
                         {job.application.createdObjectIds.length}
                       </span>
-                      개 초안 요소를 비파괴 반영했습니다.
+                      개 초안 요소를 비파괴 반영했어요.
                     </span>
                   </div>
                 ) : null}
@@ -653,7 +666,7 @@ export function StudioAiGenerationQueuePanel({
                       type="button"
                       onClick={() => {
                         store.requestConfirmation(job.id);
-                        announce("전송 확인 단계로 넘겼습니다.");
+                        announce("전송 확인 단계로 넘겼어요.");
                       }}
                       className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-3 text-xs font-semibold text-on-accent transition-[transform,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none"
                     >
@@ -698,7 +711,7 @@ export function StudioAiGenerationQueuePanel({
                       type="button"
                       onClick={() => {
                         store.approve(job.id);
-                        announce("미리보기를 승인했습니다. 이제 사본 레이어로 삽입할 수 있습니다.");
+                        announce("미리보기를 승인했어요. 이제 사본 레이어로 삽입할 수 있어요.");
                       }}
                       className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-3 text-xs font-semibold text-on-accent transition-[transform,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none"
                     >
@@ -747,7 +760,7 @@ export function StudioAiGenerationQueuePanel({
                       type="button"
                       onClick={() => {
                         store.cancel(job.id, "user-cancelled");
-                        announce("작업을 취소했습니다.");
+                        announce("작업을 취소했어요.");
                       }}
                       className="inline-flex min-h-11 items-center gap-1 rounded-xl px-3 text-xs font-medium text-fg-3 hover:bg-raised hover:text-fg"
                     >

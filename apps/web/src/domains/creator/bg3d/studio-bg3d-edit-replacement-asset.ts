@@ -71,7 +71,7 @@ export function validateStudioBg3dEditReplacementAsset(
   const { record, attachment, cache, storageModelId } = asset;
     let backend: StudioBg3dMaterialBackend;
     try { backend = resolveStudioBg3dMaterialBackend({ renderer: host.modelRenderer, materialBackend: host.materialBackend }); }
-    catch { return failure("asset-mismatch", "교체 모델의 현재 재질 backend를 확인하지 못했습니다."); }
+    catch { return failure("asset-mismatch", "교체 모델의 현재 재질 backend를 확인하지 못했어요."); }
     const bound = host.attachmentByStorageModelIdRef.current.get(storageModelId);
     const normalizedAttachment = normalizeStudioBg3dGlbAttachment(attachment);
     if (host.isMaterialBackendCurrent?.() === false || storageModelId !== record.id || readStudioBg3dModelCacheEntry(host.modelRootCacheRef.current, storageModelId, backend) !== cache
@@ -79,10 +79,10 @@ export function validateStudioBg3dEditReplacementAsset(
       || JSON.stringify(normalizeStudioBg3dGlbAttachment(bound)) !== JSON.stringify(normalizedAttachment) || attachment.id === storageModelId
       || attachment.hash !== record.contentHash || attachment.byteSize !== record.byteSize || attachment.mime !== record.mime
       || !sameRights(attachment.rights, record.rights)) {
-      return failure("asset-mismatch", "저장한 모델·캐시·장면 원본 연결이 달라 상자를 교체하지 않았습니다.");
+      return failure("asset-mismatch", "저장한 모델, 캐시, 장면 원본 연결이 달라 상자를 교체하지 않았어요.");
     }
     const scale = normalizedCache(asset);
-    if (scale === null || !plainGeneratedMaterial(asset)) return failure("invalid-replacement", "모델 원점·정규화 배율·기본 재질을 안전하게 확인할 수 없습니다.");
+    if (scale === null || !plainGeneratedMaterial(asset)) return failure("invalid-replacement", "모델 원점·정규화 배율·기본 재질을 안전하게 확인할 수 없어요.");
   return { ok: true, normalizationScale: scale };
 }
 
@@ -90,13 +90,13 @@ export function validateStudioBg3dEditReplacementAsset(
 export function measureStudioBg3dEditReplacementAsset(asset: StudioBg3dPrimitiveEditReplacementAsset, budgets: StudioBg3dSceneBudgets): StudioBg3dEditReplacementMetricsResult {
     const { cache } = asset;
     const measured = measureStudioBg3dThreeMetrics([cache.root], []);
-    if (!measured.ok) return failure("invalid-replacement", "교체 모델의 실제 렌더 구조를 확인하지 못했습니다.");
+    if (!measured.ok) return failure("invalid-replacement", "교체 모델의 실제 렌더 구조를 확인하지 못했어요.");
     const cachedMetrics: Readonly<Record<string, number>> = { ...cache.metrics };
     if (Object.entries(measured.metrics).some(([key, value]) => cachedMetrics[key] !== value)
       || measured.metrics.textures !== 0 || measured.metrics.animations !== 0 || measured.metrics.skins !== 0
       || measured.metrics.joints !== 0 || measured.metrics.morphTargets !== 0 || measured.metrics.triangles < 1
       || checkStudioBg3dThreeBudgets(measured.metrics, budgets)) {
-      return failure("budget-exceeded", "교체 모델의 실제 렌더 정보가 admission 또는 현재 장면 예산과 다릅니다.");
+      return failure("budget-exceeded", "교체 모델의 실제 렌더 정보가 admission 또는 현재 장면 예산과 달라요.");
     }
   return { ok: true, metrics: measured.metrics };
 }

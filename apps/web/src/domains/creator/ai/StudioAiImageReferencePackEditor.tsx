@@ -68,8 +68,8 @@ const ROLE_PRESENTATION: Readonly<
   character: {
     eyebrow: "Character",
     title: "캐릭터",
-    description: "얼굴·체형·헤어·의상처럼 반복되어야 할 정체성만 참고합니다.",
-    emptyLabel: "캐릭터 정체성 참조가 없습니다.",
+    description: "얼굴, 체형, 헤어, 의상처럼 반복되어야 할 정체성만 참고해요.",
+    emptyLabel: "캐릭터 정체성 참조가 없어요.",
     icon: UserRound,
     iconClassName: "text-accent",
     iconSurfaceClassName: "border-accent/25 bg-accent-soft/45",
@@ -77,8 +77,8 @@ const ROLE_PRESENTATION: Readonly<
   method: {
     eyebrow: "Method",
     title: "구도·연출",
-    description: "카메라 각도·프레이밍·포즈·공간 배치만 참고합니다.",
-    emptyLabel: "구도와 연출 참조가 없습니다.",
+    description: "카메라 각도, 프레이밍, 포즈, 공간 배치만 참고해요.",
+    emptyLabel: "구도와 연출 참조가 없어요.",
     icon: Camera,
     iconClassName: "text-warning",
     iconSurfaceClassName: "border-warning/25 bg-warning/10",
@@ -86,8 +86,8 @@ const ROLE_PRESENTATION: Readonly<
   style: {
     eyebrow: "Style",
     title: "화풍",
-    description: "선질·색 관계·광원·질감·마감 방식만 참고합니다.",
-    emptyLabel: "화풍 참조가 없습니다.",
+    description: "선질, 색 관계, 광원, 질감, 마감 방식만 참고해요.",
+    emptyLabel: "화풍 참조가 없어요.",
     icon: Paintbrush,
     iconClassName: "text-fg",
     iconSurfaceClassName: "border-line-strong bg-raised",
@@ -260,7 +260,7 @@ function ReferenceRow({
         <div
           title={
             option?.thumbnailUrl && !thumbnailUrl
-              ? "외부 미리보기는 개인정보 보호를 위해 차단되었습니다."
+              ? "외부 미리보기는 개인정보 보호를 위해 차단됐어요."
               : undefined
           }
           className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-raised text-fg-3"
@@ -359,16 +359,16 @@ function ReferenceRoleSection({
     || providerLimitReached
     || availableOptions.length === 0;
   const availabilityMessage = disabled
-    ? t("studio.aiStatus.referenceReadOnly", "읽기 전용 상태에서는 참조를 변경할 수 없습니다.")
+    ? t("studio.aiStatus.referenceReadOnly", "읽기 전용 상태에서는 참조를 변경할 수 없어요.")
     : loading
-      ? t("studio.aiStatus.loadingProjectAssets", "프로젝트 에셋을 불러오는 중입니다.")
+      ? t("studio.aiStatus.loadingProjectAssets", "프로젝트 소재를 불러오는 중이에요.")
       : providerLimitReached
-        ? t("studio.aiStatus.referencePack.providerLimitReached", { max: STUDIO_AI_IMAGE_REFERENCE_PROVIDER_SAFE_MAX }, `AI 제공자 안전 한도 ${STUDIO_AI_IMAGE_REFERENCE_PROVIDER_SAFE_MAX}개에 도달했습니다. 기존 참조를 제거한 뒤 추가하세요.`)
+        ? t("studio.aiStatus.referencePack.providerLimitReached", { max: STUDIO_AI_IMAGE_REFERENCE_PROVIDER_SAFE_MAX }, `AI 제공자 안전 한도 ${STUDIO_AI_IMAGE_REFERENCE_PROVIDER_SAFE_MAX}개에 도달했어요. 기존 참조를 제거한 뒤 추가하세요.`)
         : roleLimitReached
-          ? t("studio.aiStatus.referencePack.roleLimitReached", { role: presentation.eyebrow, max: STUDIO_AI_IMAGE_REFERENCE_LIMITS.maxReferencesPerRole }, `${presentation.eyebrow} 역할은 최대 ${STUDIO_AI_IMAGE_REFERENCE_LIMITS.maxReferencesPerRole}개까지 연결할 수 있습니다.`)
+          ? t("studio.aiStatus.referencePack.roleLimitReached", { role: presentation.eyebrow, max: STUDIO_AI_IMAGE_REFERENCE_LIMITS.maxReferencesPerRole }, `${presentation.eyebrow} 역할은 최대 ${STUDIO_AI_IMAGE_REFERENCE_LIMITS.maxReferencesPerRole}개까지 연결할 수 있어요.`)
           : availableOptions.length === 0
-            ? t("studio.aiStatus.noMoreAssetsForRole", "이 역할에 새로 연결할 에셋이 없습니다.")
-            : t("studio.aiStatus.referencePack.sameImageOtherRoles", "같은 이미지를 다른 역할에도 의도적으로 연결할 수 있습니다.");
+            ? t("studio.aiStatus.noMoreAssetsForRole", "이 역할에 새로 연결할 소재가 없어요.")
+            : t("studio.aiStatus.referencePack.sameImageOtherRoles", "같은 이미지를 다른 역할에도 의도적으로 연결할 수 있어요.");
 
   useEffect(() => {
     if (
@@ -438,7 +438,7 @@ function ReferenceRoleSection({
           htmlFor={`${id}-asset`}
           className="mb-1 block text-[0.68rem] font-semibold text-fg-2"
         >
-          에셋 추가
+          소재 추가
         </label>
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_44px] gap-2">
           <select
@@ -446,16 +446,16 @@ function ReferenceRoleSection({
             value={pendingAssetId}
             onChange={(event) => setPendingAssetId(event.target.value)}
             disabled={addUnavailable}
-            aria-label={`${presentation.eyebrow}에 추가할 에셋`}
+            aria-label={`${presentation.eyebrow}에 추가할 소재`}
             aria-describedby={`${id}-availability`}
             className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg outline-none transition-colors hover:border-line-strong focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/25 disabled:cursor-not-allowed disabled:bg-raised/45 disabled:text-fg-3"
           >
             <option value="">
               {loading
-                ? t("studio.aiStatus.loadingAssets", "에셋 불러오는 중…")
+                ? t("studio.aiStatus.loadingAssets", "소재 불러오는 중…")
                 : availableOptions.length > 0
-                  ? "이미지 에셋 선택…"
-                  : "추가할 에셋 없음"}
+                  ? "이미지 소재 선택…"
+                  : "추가할 소재 없음"}
             </option>
             {availableOptions.map((option) => (
               <option key={option.id} value={option.id}>
@@ -578,7 +578,7 @@ export function StudioAiImageReferencePackEditor({
           </h2>
           <StudioAiConnectionBadge kind="editor-only" className="mt-1" />
           <p className="mt-1 text-[0.7rem] leading-relaxed text-fg-2">
-            이미지마다 역할을 분리해 정체성·구도·화풍이 서로 섞이는 현상을 줄입니다.
+            이미지마다 역할을 분리해 정체성, 구도, 화풍이 서로 섞이는 현상을 줄여요.
           </p>
         </div>
         <span
@@ -594,12 +594,12 @@ export function StudioAiImageReferencePackEditor({
           role="status"
           className="mt-2.5 flex min-h-11 items-center rounded-lg border border-line bg-raised/60 px-3 text-xs text-fg-2"
         >
-          {t("studio.aiStatus.loadingProjectImageAssets", "프로젝트 이미지 에셋을 불러오는 중…")}
+          {t("studio.aiStatus.loadingProjectImageAssets", "프로젝트 이미지 소재를 불러오는 중…")}
         </p>
       ) : null}
       {disabled ? (
         <p className="mt-2.5 rounded-lg border border-line bg-raised/60 px-3 py-2 text-[0.68rem] leading-relaxed text-fg-2">
-          {t("studio.aiStatus.referencePack.readOnlyNotice", "읽기 전용 상태입니다. 현재 참조와 지침은 확인할 수 있지만 변경할 수 없습니다.")}
+          {t("studio.aiStatus.referencePack.readOnlyNotice", "읽기 전용 상태예요. 현재 참조와 지침은 확인할 수 있지만 변경할 수 없어요.")}
         </p>
       ) : null}
 

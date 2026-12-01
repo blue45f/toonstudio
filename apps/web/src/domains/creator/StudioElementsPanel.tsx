@@ -210,13 +210,13 @@ export function StudioElementsPanel({
     catalog.dispatch({ kind: "favorite", id: item.id, value: !catalog.state.favoriteIds.includes(item.id) });
   }
   function resetCatalogFilters() { setQuery(""); setCategory("all"); setOrientation("all"); setFavoritesOnly(false); setVisibleLimit(60); }
-  useEffect(() => { setVisibleLimit(60); }, [category, query, sort, orientation, favoritesOnly]);
+  useEffect(() => { setVisibleLimit(60); }, [category, query, sort, orientation, favoritesOnly, objectFamily, surface]);
   const objectFamilies = listStudioObjectInsertFamilies();
   const objectItems = showObject3d
     ? filterStudioObjectInsertItems({
         query,
         family: objectFamily,
-        limit: 120,
+        limit: 500,
       })
     : [];
   const recentItems = recentIds
@@ -288,8 +288,8 @@ export function StudioElementsPanel({
           </p>
           <p className="text-[0.62rem] leading-snug text-fg-3">
             {surface === "object3d"
-              ? "기본 입체·소품·씬 템플릿을 검색해 BG3D·VRM 도구로 바로 엽니다."
-              : "고급 도형·컷 패널·효과음·효과선·배경 패턴을 검색해 바로 배치합니다."}
+              ? "기본 입체, 소품, 씬 템플릿을 찾아 BG3D나 VRM 도구로 바로 열어요."
+              : "고급 도형, 컷 패널, 효과음, 효과선, 배경 패턴을 찾아 바로 배치해요."}
           </p>
         </div>
       </div>
@@ -339,7 +339,7 @@ export function StudioElementsPanel({
 
       {preferenceAuthority === "memory-only" ? (
         <p role="status" className="rounded-lg border border-warning/40 bg-warning/10 px-2 py-1 text-[0.62rem] text-fg-2">
-          최근 요소는 저장소를 다시 연결하기 전까지 이번 탭에서만 유지됩니다.
+          최근 요소는 저장소를 다시 연결하기 전까지 이번 탭에서만 유지돼요.
         </p>
       ) : null}
 
@@ -464,17 +464,17 @@ export function StudioElementsPanel({
             id={resultsId}
             role="tabpanel"
             data-studio-elements-3d-results="true"
-            className="grid max-h-72 grid-cols-2 gap-1.5 overflow-y-auto overscroll-contain pr-0.5 [scrollbar-width:thin]"
+            className="grid max-h-72 auto-rows-max grid-cols-2 content-start gap-1.5 overflow-y-auto overscroll-contain pr-0.5 [scrollbar-width:thin]"
           >
             {objectItems.length === 0 ? (
               <div className="col-span-2 flex h-24 flex-col items-center justify-center rounded-lg border border-dashed border-line text-center">
-                <p className="text-xs font-semibold text-fg-2">{r3c07StatusText("studio.panelStatus.r3c07.elements.searchEmpty", "검색 결과가 없습니다")}</p>
+                <p className="text-xs font-semibold text-fg-2">{r3c07StatusText("studio.panelStatus.r3c07.elements.searchEmpty", "검색 결과가 없어요")}</p>
                 <p className="mt-1 text-[0.62rem] text-fg-3">
                   ‘검’, ‘교실’, ‘상자’처럼 소품·씬·도형 이름으로 찾아보세요.
                 </p>
               </div>
             ) : (
-              objectItems.map((item) => (
+              objectItems.slice(0, visibleLimit).map((item) => (
                 <button
                   key={item.id}
                   type="button"
@@ -492,6 +492,10 @@ export function StudioElementsPanel({
                     "hover:border-accent/45 hover:bg-raised",
                   )}
                 >
+                  {item.thumbnailUrl && (
+                    <img src={item.thumbnailUrl} alt="" loading="lazy" decoding="async" draggable={false}
+                      className={cn("mb-1 h-20 w-full shrink-0 rounded-md bg-raised", item.bundledEnvironmentId ? "object-cover" : "object-contain")} />
+                  )}
                   <span className="text-[0.68rem] font-semibold text-fg">{item.label}</span>
                   <span className="text-[0.55rem] text-fg-3">{item.familyLabel}</span>
                   <span className="inline-flex w-full items-center justify-between gap-1 text-[0.52rem] font-medium text-accent">
@@ -512,6 +516,7 @@ export function StudioElementsPanel({
               ))
             )}
           </div>
+          {objectItems.length > visibleLimit && <button type="button" className={STUDIO_CATALOG_CONTROL} onClick={() => setVisibleLimit((limit) => limit + 60)}>더 보기 ({visibleLimit}/{objectItems.length})</button>}
         </>
       ) : (
         <>
@@ -581,8 +586,8 @@ export function StudioElementsPanel({
           <div id={resultsId} role="tabpanel" aria-labelledby={`${resultsId}-${category}`}>
             {items.length === 0 ? (
               <div className="flex h-24 flex-col items-center justify-center rounded-lg border border-dashed border-line text-center">
-                <p className="text-xs font-semibold text-fg-2">{r3c07StatusText("studio.panelStatus.r3c07.elements.searchEmpty", "검색 결과가 없습니다")}</p>
-                <p className="mt-1 text-xs text-fg-3">검색어·형태·즐겨찾기 조건을 줄여보세요.</p>
+                <p className="text-xs font-semibold text-fg-2">{r3c07StatusText("studio.panelStatus.r3c07.elements.searchEmpty", "검색 결과가 없어요")}</p>
+                <p className="mt-1 text-xs text-fg-3">검색어, 형태, 즐겨찾기 조건을 줄여 보세요.</p>
                 <button type="button" onClick={resetCatalogFilters} className={`${STUDIO_CATALOG_CONTROL} mt-2`}>필터 초기화 · 전체 보기</button>
               </div>
             ) : (
@@ -614,8 +619,8 @@ export function StudioElementsPanel({
           <button type="button" className={`${STUDIO_CATALOG_PRIMARY_CONTROL} flex-1`} onClick={() => { handlePick(previewItem); setPreviewItem(null); }}>캔버스에 추가</button>
         </>}>
         <p className="font-medium text-fg">{STUDIO_ELEMENT_CATEGORY_CHIPS.find((chip) => chip.id === previewItem.category)?.label} · {previewItem.width} × {previewItem.height} 기준 크기</p>
-        <p>내장 SVG 원본 · 캔버스에는 이미지 요소로 삽입됩니다. 내부 대사·선·도형은 개별 편집되지 않습니다.</p>
-        <p className="text-xs text-fg-3">미리보기 배경과 확대는 캔버스 원본에 영향을 주지 않습니다.</p>
+        <p>내장 SVG 원본 · 캔버스에는 이미지 요소로 삽입돼요. 안에 든 대사, 선, 도형은 따로 편집할 수 없어요.</p>
+        <p className="text-xs text-fg-3">미리보기 배경과 확대는 캔버스 원본에 영향을 주지 않아요.</p>
         <div className="flex flex-wrap gap-1">{previewItem.keywords.slice(0, 8).map((keyword) => <span key={keyword} className="rounded-full border border-line px-2 py-1 text-xs">{keyword}</span>)}</div>
       </StudioCatalogPreviewDialog>}
     </div>

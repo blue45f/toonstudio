@@ -233,7 +233,7 @@ export function resolveContextPromptMode(selectedCutIds: readonly string[]): {
       mode: "create",
       labelKo: "새 컷 추가",
       buttonLabelKo: "새 컷 만들기",
-      hintKo: "장면 지문을 적으면 컷 스트립 끝에 새 컷이 추가됩니다.",
+      hintKo: "장면 지문을 적으면 컷 스트립 끝에 새 컷이 추가돼요.",
     };
   }
   if (selectedCutIds.length === 1) {
@@ -241,14 +241,14 @@ export function resolveContextPromptMode(selectedCutIds: readonly string[]): {
       mode: "edit",
       labelKo: "선택 컷 수정",
       buttonLabelKo: "선택 컷 반영",
-      hintKo: "선택한 1개 컷의 구도·연출 지시를 바로 수정하거나 화풍만 바꿉니다.",
+      hintKo: "선택한 컷 1개의 구도와 연출 지시를 바로 고치거나 화풍만 바꿔요.",
     };
   }
   return {
     mode: "compose-ref",
     labelKo: `컷 ${selectedCutIds.length}개 참조 합치기`,
     buttonLabelKo: "참조 컷 합성 만들기",
-    hintKo: `선택한 ${selectedCutIds.length}개 컷의 소재와 구도를 순서대로 참조한 연결 컷을 만듭니다.`,
+    hintKo: `선택한 ${selectedCutIds.length}개 컷의 소재와 구도를 순서대로 참조해 연결 컷을 만들어요.`,
   };
 }
 
@@ -332,7 +332,7 @@ export function stepBatchCutQueue(
         phase: hasCuts ? "building-cuts" : "done",
         pendingAssetIds: Object.freeze([]),
         statusMessageKo: hasCuts
-          ? `소재 기준 확정 완료! 빈 컷 ${queue.queuedCutIds.length}건을 동시 3컷씩 조립합니다…`
+          ? `소재 기준 확정 완료! 빈 컷 ${queue.queuedCutIds.length}건을 동시 3컷씩 조립해요…`
           : "비어 있던 소재 기준을 모두 채웠어요.",
       }),
     };
@@ -382,7 +382,7 @@ export function cancelBatchCutQueue(queue: PlotrBatchQueueState): PlotrBatchQueu
     active: false,
     cancelled: true,
     phase: "cancelled",
-    statusMessageKo: `일괄 조립을 중단했어요. 완료된 ${queue.completedCutIds.length}컷은 그대로 유지됩니다.`,
+    statusMessageKo: `일괄 조립을 중단했어요. 완료된 ${queue.completedCutIds.length}컷은 그대로 유지돼요.`,
   });
 }
 

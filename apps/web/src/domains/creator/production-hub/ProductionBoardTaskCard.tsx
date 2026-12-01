@@ -485,7 +485,7 @@ export function ProductionBoardTaskCard({
             }}
           >
             {assigneeOptions.length === 0 ? (
-              <p className="px-2 py-1 text-xs text-fg-3">{bt("배정할 수 있는 담당자가 없습니다", "No one available to assign")}</p>
+              <p className="px-2 py-1 text-xs text-fg-3">{bt("배정할 수 있는 담당자가 없어요", "No one available to assign")}</p>
             ) : (
               <ul className="max-h-48 overflow-y-auto">
                 {assigneeOptions.map((option) => (

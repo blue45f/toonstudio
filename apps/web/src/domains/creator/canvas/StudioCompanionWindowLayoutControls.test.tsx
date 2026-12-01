@@ -71,9 +71,9 @@ describe("StudioCompanionWindowLayoutControls", () => {
     expect(onEnabledChange).toHaveBeenCalledWith(false);
     expect(onCapture).toHaveBeenCalledOnce();
     expect(onClear).toHaveBeenCalledOnce();
-    expect(screen.getByRole("status").textContent).toContain("저장된 배치로 복원");
-    expect(screen.getByText(/최소한의 모니터 크기·배율·상대 배치 특성/)).toBeTruthy();
-    expect(screen.getByText(/모니터 이름·ID와 작품·세션·계정 정보는 저장하지 않습니다/))
+    expect(screen.getByRole("status").textContent).toContain("저장된 배치로 되살려요");
+    expect(screen.getByText(/꼭 필요한 모니터 크기, 배율, 상대 배치 정보/)).toBeTruthy();
+    expect(screen.getByText(/모니터 이름과 ID, 작품, 세션, 계정 정보는 저장하지 않아요/))
       .toBeTruthy();
   });
 

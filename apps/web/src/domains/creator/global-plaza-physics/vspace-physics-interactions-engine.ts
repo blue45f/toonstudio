@@ -149,7 +149,7 @@ export function createDefaultStudioPhysicsWorld(): StudioPhysicsWorldState {
     rooms: ACOUSTIC_ROOMS,
     projectiles: [],
     activeRoomId: resolveAcousticRoomAt(ACOUSTIC_ROOMS, initialPlayer),
-    lastInteractionLog: "오픈 라운지에 입장했습니다. 바닥을 클릭해 이동하거나 오브젝트와 상호작용하세요.",
+    lastInteractionLog: "오픈 라운지에 입장했어요. 바닥을 클릭해 이동하거나 오브젝트와 상호작용하세요.",
     tickCount: 0,
   };
 }
@@ -480,7 +480,7 @@ export function interactWithStudioObject(
 ): ObjectInteractionOutcome {
   const target = world.objects.find((obj) => obj.id === objectId);
   if (!target) {
-    return { world, ok: false, messageKo: "대상 오브젝트를 찾을 수 없습니다." };
+    return { world, ok: false, messageKo: "대상 오브젝트를 찾을 수 없어요." };
   }
 
   const applyPatch = (
@@ -504,7 +504,7 @@ export function interactWithStudioObject(
     case "sit-chair": {
       const alreadySeated = world.seatedObjectId === target.id;
       const snap = target.snapPoint ?? { x: target.x, y: target.y };
-      const messageKo = alreadySeated ? `${target.nameKo}에서 일어났습니다.` : `${target.nameKo}에 착석했습니다.`;
+      const messageKo = alreadySeated ? `${target.nameKo}에서 일어났어요.` : `${target.nameKo}에 착석했어요.`;
       return applyPatch(
         messageKo,
         { active: !alreadySeated, stateLabelKo: alreadySeated ? "착석 대기" : "착석 중" },
@@ -523,7 +523,7 @@ export function interactWithStudioObject(
         `원고 검수 핀 #${world.whiteboardNotes.length + 1}: 컷 경계 여백과 말풍선 정렬 확인`;
       const nextNotes = [...world.whiteboardNotes, note];
       return applyPatch(
-        `공유 화이트보드에 메모를 기록했습니다 (총 ${nextNotes.length}건).`,
+        `공유 화이트보드에 메모를 기록했어요 (총 ${nextNotes.length}건).`,
         { active: true, stateLabelKo: `검수 메모 ${nextNotes.length}건` },
         { whiteboardNotes: nextNotes },
       );
@@ -565,7 +565,7 @@ export function interactWithStudioObject(
         "night-crunch": "야간 마감 조명 (Night)",
       };
       return applyPatch(
-        `스튜디오 조명을 ${moodLabel[nextMood]} 모드로 바꿨습니다.`,
+        `스튜디오 조명을 ${moodLabel[nextMood]} 모드로 바꿨어요.`,
         { active: nextMood !== "night-crunch", stateLabelKo: moodLabel[nextMood] },
         { lightingMood: nextMood },
       );
@@ -573,9 +573,9 @@ export function interactWithStudioObject(
 
     case "asset-pedestal": {
       const nextIdx = (world.inspectedAssetIndex + 1) % world.showcaseAssets.length;
-      const assetName = world.showcaseAssets[nextIdx] ?? "3D 배경 에셋";
+      const assetName = world.showcaseAssets[nextIdx] ?? "3D 배경 소재";
       return applyPatch(
-        `3D 에셋 진열대 회전: ${assetName} 미리보기 활성.`,
+        `3D 소재 진열대 회전: ${assetName} 미리보기 활성.`,
         { active: true, stateLabelKo: assetName },
         { inspectedAssetIndex: nextIdx },
       );
@@ -585,7 +585,7 @@ export function interactWithStudioObject(
       const snap = target.snapPoint ?? { x: target.x, y: target.y };
       const nextStamina = Math.min(100, Math.round(world.stamina + 30));
       return applyPatch(
-        `아틀리에 소파에서 휴식했습니다 (스태미나 ${nextStamina}%).`,
+        `아틀리에 소파에서 휴식했어요 (스태미나 ${nextStamina}%).`,
         { active: true, stateLabelKo: `휴식 중 (${nextStamina}%)` },
         {
           player: { ...world.player, x: snap.x, y: snap.y, vx: 0, vy: 0 },
@@ -624,7 +624,7 @@ export function interactWithStudioObject(
       };
       const nextProjectiles = [...world.projectiles.slice(-11), projectile];
       return applyPatch(
-        `${projectile.labelKo}를 발사했습니다 (활성 소품 ${nextProjectiles.length}개).`,
+        `${projectile.labelKo}를 발사했어요 (활성 소품 ${nextProjectiles.length}개).`,
         { active: true, stateLabelKo: `비행 중 ${nextProjectiles.length}개` },
         { projectiles: nextProjectiles },
         "projectile-launched",
@@ -634,7 +634,7 @@ export function interactWithStudioObject(
     case "quest-kiosk": {
       const nextCount = world.questBoardOpenCount + 1;
       return applyPatch(
-        `글로벌 외주 게시판 키오스크를 열었습니다 (${nextCount}회 조회).`,
+        `글로벌 외주 게시판 키오스크를 열었어요 (${nextCount}회 조회).`,
         { active: true, stateLabelKo: `게시판 연결됨 (${nextCount}회)` },
         { questBoardOpenCount: nextCount },
         "open-quest-board",

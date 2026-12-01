@@ -52,7 +52,7 @@ export class StudioPeerBulkExchange implements StudioPeerBulkExchangePort {
     targetSessionId: string,
     input: StudioPeerBulkSendInput,
   ): Promise<StudioPeerBulkTransferReceipt> {
-    if (this.closed) return Promise.reject(new Error("P2P bulk exchange가 종료되었습니다."));
+    if (this.closed) return Promise.reject(new Error("P2P bulk exchange가 종료됐어요."));
     return this.transfer.send(targetSessionId, input);
   }
 
@@ -109,7 +109,7 @@ export class StudioPeerBulkExchange implements StudioPeerBulkExchangePort {
     const handlers = this.acceptedHandlers.get(key);
     this.acceptedHandlers.delete(key);
     if (!handlers?.length) {
-      throw new Error("수신한 P2P bulk transfer의 승인 소비자가 없습니다.");
+      throw new Error("수신한 P2P bulk transfer의 승인 소비자가 없어요.");
     }
     await Promise.all(handlers.map((handler) => handler.receive(received)));
   }

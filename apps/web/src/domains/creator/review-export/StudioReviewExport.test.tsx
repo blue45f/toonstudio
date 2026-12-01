@@ -95,7 +95,7 @@ describe("approved review export action", () => {
         expect(cancelButton.className).toContain("min-h-11");
         fireEvent.click(cancelButton);
         expect(screen.getByText("파일 준비를 취소했어요.")).toBeTruthy();
-        expect(screen.getByText(/승인 기록은 그대로 유지되며 내려받은 파일은 없습니다/u)).toBeTruthy();
+        expect(screen.getByText(/승인 기록은 그대로 유지되며 내려받은 파일은 없어요/u)).toBeTruthy();
         expect(document.activeElement).toBe(saveButton);
       } else if (action === "unmount") {
         view.unmount();
@@ -162,7 +162,7 @@ describe("approved review export action", () => {
     expect(options.signal.aborted).toBe(true);
     const offlineAlert = await screen.findByRole("alert");
     expect(offlineAlert.textContent).toContain("연결이 복구되기 전에는");
-    expect(offlineAlert.textContent).toContain("자동으로 활성화됩니다");
+    expect(offlineAlert.textContent).toContain("자동으로 활성화돼요");
     expect((save as HTMLButtonElement).disabled).toBe(true);
     expect(save.getAttribute("aria-describedby")).toBe(offlineAlert.id);
     await act(async () => {
@@ -210,9 +210,9 @@ describe("approved review export action", () => {
       failAttempt(new MockExportError("integrity"));
     });
     expect(
-      screen.getByText("저장된 이미지의 내용이나 전체 목록을 확인하지 못했어요. 파일을 저장하지 않았습니다."),
+      screen.getByText("저장된 이미지의 내용이나 전체 목록을 확인하지 못했어요. 파일을 저장하지 않았어요."),
     ).toBeTruthy();
-    expect(screen.getByText(/불완전한 파일은 내려받지 않도록 차단했습니다/u)).toBeTruthy();
+    expect(screen.getByText(/불완전한 파일은 내려받지 않도록 차단했어요/u)).toBeTruthy();
 
     f.prepare.mockRejectedValueOnce(new Error("private server detail"));
     fireEvent.click(screen.getByRole("button", { name: "승인 검수본 ZIP 저장" }));
@@ -244,8 +244,8 @@ describe("approved source preflight", () => {
     ).not.toBe(0);
 
     expect(contentsBlock.textContent).toContain("플랫폼 규격 변환 없음");
-    expect(contentsBlock.textContent).toContain("편집 가능한 작업 원본·검토 의견·팀원 명단·서명 URL은 포함하지 않습니다");
-    expect(contentsBlock.textContent).toContain("수신자의 인수 확인이 아닙니다");
+    expect(contentsBlock.textContent).toContain("편집 가능한 작업 원본, 검토 의견, 팀원 명단, 서명 URL은 포함하지 않아요");
+    expect(contentsBlock.textContent).toContain("수신자의 인수 확인이 아니에요");
     expect(identifiersBlock.textContent).toContain(value.subject.revisionId);
     expect(identifiersBlock.textContent).toContain(value.subject.rootGraphHash);
     expect(f.prepare).not.toHaveBeenCalled();

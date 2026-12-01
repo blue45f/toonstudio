@@ -4,13 +4,24 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
+import { StrictMode, useState } from "react";
+import { StudioPoserCutHandoffHost } from "../studio-cuttoon-editor/StudioPoserCutHandoffHost";
+import { POSER_CUT_QUERY, type PoserCutRaster } from "../studio-cuttoon-editor/studio-poser-cut-handoff";
+import { resolveStudioLiveInstantWorkIdForTab } from "../live/studio-live-jam-session";
+import { StudioDocumentLayoutContext, type StudioDocumentLayoutRuntime } from "../studio-router/studio-document-layout-context";
+import { createStudioProject } from "../studio-project-library-store";
+import { createStudioProjectDocument } from "../studio-project-document-store";
 import { StudioPoserPage } from "./StudioPoserPage";
 
+import { SessionContext, type SessionContextValue } from "@/domains/auth/public/session/auth-session-store";
 import { useI18n } from "@/shared/lib/i18n";
 import { useToastStore } from "@/shared/lib/toast-store";
 
 afterEach(() => {
   cleanup();
+  sessionStorage.clear();
+  localStorage.clear();
+  vi.restoreAllMocks();
   useI18n.setState({ lang: "ko" });
 });
 
@@ -44,7 +55,11 @@ vi.mock("./StudioMannequinPoserPanel", () => ({
       </button>
       <button
         type="button"
-        onClick={() => onInsert({ pngDataUrl: "data:image/png;base64,AAAA", width: 4, height: 4 })}
+        onClick={() => {
+          try {
+            if (onInsert({ pngDataUrl: "data:image/png;base64,AAAA", width: 4, height: 4 }) && captureTarget !== "download") onClose();
+          } catch (error) { useToastStore.getState().show(String(error), { tone: "error" }); }
+        }}
       >
         캡처 저장
       </button>
@@ -57,12 +72,40 @@ function LocationProbe(): React.JSX.Element {
   return <span data-testid="location">{location.pathname}</span>;
 }
 
-function renderPage(initialEntry = "/studio/poser"): void {
+function CutEditorProbe() {
+  const location = useLocation();
+  const [layers, setLayers] = useState<ReadonlyMap<string, PoserCutRaster>>(new Map());
+  const params = new URLSearchParams(location.search);
+  const token = params.get(POSER_CUT_QUERY);
+  const room = params.get("room");
+  const [instantWorkId] = useState(() => resolveStudioLiveInstantWorkIdForTab({
+    workId: null, remixId: null, roomId: room, storage: sessionStorage, navigationType: "navigate",
+  }));
+  const runtime: StudioDocumentLayoutRuntime = {
+    documentKey: "test", documentId: null, draftId: null, documentWorkspace: null, draftSessionEpoch: 0,
+    instantWorkId, liveRoomParam: room, liveInviteRoleParam: null,
+    projectId: null, remixId: null, workId: null,
+  };
+  return <><LocationProbe />{token && (
+    <StudioDocumentLayoutContext value={runtime}>
+      <StudioPoserCutHandoffHost ready id={token} owner={null} exists={(id) => layers.has(id)}
+        insert={(cut, id) => { setLayers((previous) => new Map(previous).set(id, cut)); return true; }} />
+    </StudioDocumentLayoutContext>
+  )}
+    {[...layers].map(([id, cut]) => <img key={id} alt="포즈 레이어" src={cut.pngDataUrl} width={cut.width} height={cut.height} />)}</>;
+}
+
+const readyGuest: SessionContextValue = {
+  data: null, ready: true, status: "unauthenticated", update: async () => null,
+};
+function renderPage(initialEntry = "/studio/poser", session = readyGuest): void {
   render(
     <MemoryRouter initialEntries={[initialEntry]}>
       <Routes>
-        <Route path="/studio/poser" element={<StudioPoserPage />} />
+        <Route path="/studio/poser" element={<SessionContext value={session}><StudioPoserPage /></SessionContext>} />
         <Route path="/studio" element={<LocationProbe />} />
+        <Route path="/studio/canvas" element={<StrictMode><CutEditorProbe /></StrictMode>} />
+        <Route path="/studio/p/:project/d/:document" element={<StrictMode><CutEditorProbe /></StrictMode>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -98,27 +141,62 @@ describe("StudioPoserPage (/studio/poser)", () => {
     expect(screen.getByTestId("location").textContent).toBe("/studio");
   });
 
-  it("기본 캡처는 2D 컷 레이어 삽입으로 동작하고 보조 모드에서 PNG 다운로드를 지원한다", () => {
+  it("독립 포저의 캡처를 실제 원고 선택 경로로 전달하고 레이어 하나만 소비한다", () => {
+    createStudioProject(localStorage, { id: "p1", title: "연재", kind: "webtoon" });
+    createStudioProjectDocument(localStorage, "p1", { id: "d1", title: "1화", kind: "webtoon" });
+    createStudioProjectDocument(localStorage, "p1", { id: "d2", title: "2화", kind: "webtoon" });
+    renderPage("/studio/poser?project=p1");
+    fireEvent.change(screen.getByRole("combobox", { name: "대상 원고 문서" }), { target: { value: "d2" } });
+    fireEvent.click(screen.getByRole("button", { name: "캡처 저장" }));
+    expect(screen.getByTestId("location").textContent).toBe("/studio/p/p1/d/d2");
+    expect(screen.getAllByAltText("포즈 레이어")).toHaveLength(1);
+    expect(screen.getByAltText("포즈 레이어").getAttribute("src")).toBe("data:image/png;base64,AAAA");
+    expect(Object.keys(sessionStorage).some((key) => key.startsWith("toonstudio:poser:cut:"))).toBe(false);
+  });
+
+  it("저장 공간이 부족하면 포저를 유지하고 같은 화면에서 다시 캡처한다", () => {
     useToastStore.setState({ toasts: [] });
-    window.sessionStorage.clear();
+    renderPage();
+    const setItem = Storage.prototype.setItem;
+    let quotaExceeded = false;
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
+      if (key.startsWith("toonstudio:poser:cut:") && !quotaExceeded) {
+        quotaExceeded = true;
+        throw new DOMException("quota", "QuotaExceededError");
+      }
+      setItem.call(this, key, value);
+    });
+    fireEvent.click(screen.getByRole("button", { name: "캡처 저장" }));
+    expect(screen.getByTestId("poser-panel")).toBeTruthy();
+    expect(useToastStore.getState().toasts.at(-1)?.tone).toBe("error");
+    fireEvent.click(screen.getByRole("button", { name: "캡처 저장" }));
+    expect(screen.getByAltText("포즈 레이어")).toBeTruthy();
+  });
+
+  it("계정 확인 전에는 전달을 등록하지 않는다", () => {
+    renderPage("/studio/poser", { ...readyGuest, ready: false });
+    fireEvent.click(screen.getByRole("button", { name: "캡처 저장" }));
+    expect(screen.getByTestId("poser-panel")).toBeTruthy();
+    expect(useToastStore.getState().toasts.at(-1)?.message).toContain("계정을 확인한 뒤");
+    expect(Object.keys(sessionStorage).some((key) => key.startsWith("toonstudio:poser:cut:"))).toBe(false);
+  });
+
+  it("이전 판본의 목적지 없는 캡처는 원고를 선택해 명시적으로 복구한다", () => {
+    sessionStorage.setItem("toonstudio:poser:pending-cut-layer", JSON.stringify({ pngDataUrl: "data:image/png;base64,AAAA", width: 4, height: 4 }));
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "이전 포즈 컷 복구" }));
+    expect(screen.getByAltText("포즈 레이어")).toBeTruthy();
+    expect(sessionStorage.getItem("toonstudio:poser:pending-cut-layer")).toBeNull();
+  });
+
+  it("보조 모드에서는 PNG를 직접 저장하고 포저에 머문다", () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
     renderPage();
-    const panel = screen.getByTestId("poser-panel");
-    expect(panel.getAttribute("data-capture-target")).toBe("canvas");
-    fireEvent.click(screen.getByRole("button", { name: "캡처 저장" }));
-    expect(click).not.toHaveBeenCalled();
-    expect(window.sessionStorage.getItem("toonstudio:poser:pending-cut-layer")).toContain("data:image/png");
-    expect(useToastStore.getState().toasts.at(-1)?.message).toContain("2D 컷 레이어를 준비했어요");
-
     fireEvent.click(screen.getByTestId("studio-poser-capture-mode-download"));
-    expect(panel.getAttribute("data-capture-target")).toBe("download");
+    expect(screen.getByTestId("poser-panel").getAttribute("data-capture-target")).toBe("download");
     fireEvent.click(screen.getByRole("button", { name: "캡처 저장" }));
     expect(click).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId("location")).toBeNull();
-    expect(screen.getByTestId("poser-panel")).toBeTruthy();
-    expect(useToastStore.getState().toasts.at(-1)?.message).toContain("PNG를 저장했어요");
-    click.mockRestore();
-    useToastStore.setState({ toasts: [] });
   });
 
   it("체형·의상 정밀 워크벤치 토글로 도크를 열고 외부 브랜드 잔재 없이 체형 비율 적용 토스트를 띄운다", async () => {
@@ -156,7 +234,7 @@ describe("StudioPoserPage (/studio/poser)", () => {
   it("REA 포저 투시 워크벤치에서 카메라 렌즈·관절 보정을 한국어로 표시하고 en 로케일에서 한글을 포함하지 않는다", () => {
     useI18n.setState({ lang: "ko" });
     renderPage();
-    expect(screen.getByTestId("studio-poser-varco3d-workbench-toggle").textContent).toContain("에셋 140종 · 리깅 66종");
+    expect(screen.getByTestId("studio-poser-varco3d-workbench-toggle").textContent).toContain("소재 140종 · 리깅 66종");
     const bar = screen.getByTestId("studio-poser-rea-foreshortening-bar");
     expect(bar.textContent).not.toContain("Clip Studio");
     expect(screen.getByTestId("poser-rea-lens-manga-18mm-foreshorten").getAttribute("aria-pressed")).toBe("true");

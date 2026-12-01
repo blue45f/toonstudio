@@ -40,12 +40,12 @@ export function StudioPublishContextBanner({
         {series && (
           <p>
             <span className="font-semibold text-accent">{series.title}</span> 시리즈의{" "}
-            <span className="numeral font-bold">{series.nextEpisodeNo}화</span>로 게시됩니다.
+            <span className="numeral font-bold">{series.nextEpisodeNo}화</span>로 게시돼요.
           </p>
         )}
         {challenge && (
           <p className={series ? "mt-1" : undefined}>
-            챌린지 <span className="font-semibold text-accent">{challenge.title}</span>에 참여합니다.
+            챌린지 <span className="font-semibold text-accent">{challenge.title}</span>에 참여해요.
             {challenge.theme ? (
               <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">{challenge.theme}</span>
             ) : null}

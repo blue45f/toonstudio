@@ -207,7 +207,7 @@ export function StudioGlobalBizOsPanel({ initialTab = "bep" }: StudioGlobalBizOs
       return;
     }
     setFandomEntries((prev) => [entry, ...prev]);
-    setFandomStatusBanner(`${entry.ledgerCode} 등록 완료 — ${entry.statusMessageKo}`);
+    setFandomStatusBanner(`${entry.ledgerCode} 등록 완료: ${entry.statusMessageKo}`);
   }
 
   function handleSyncShotToOmnibus(shot: DirectedStoryboardShot): void {
@@ -235,7 +235,7 @@ export function StudioGlobalBizOsPanel({ initialTab = "bep" }: StudioGlobalBizOs
             스튜디오 제작경영 · 글로벌 정산 · IP 수익 쉐어 · 스토리보드 디렉터
           </h3>
           <p className="gbiz-subtitle">
-            외부 과금 없는 ₩0 결정론 엔진으로 회차별 손익분기(BEP), 7개국 원천징수 정산서, 팬덤 2차 창작 100% 분배 원장, 웹소설→가상 스튜디오 촬영 프리셋을 한곳에서 점검합니다.
+            외부 과금 없는 결정론 엔진(비용 ₩0)으로 회차별 손익분기(BEP), 7개국 원천징수 정산서, 팬덤 2차 창작 수익 분배 원장, 웹소설을 가상 스튜디오 촬영 프리셋으로 옮기는 흐름을 한곳에서 점검해요.
           </p>
         </div>
         <span className="gbiz-zero-badge">

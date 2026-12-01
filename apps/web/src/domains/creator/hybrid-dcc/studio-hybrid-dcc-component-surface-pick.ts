@@ -21,9 +21,9 @@ export function readStudioHybridDccComponentSurfacePlan(mesh: StudioEditableMesh
 export function pickStudioHybridDccSurfaceTriangle(mesh: StudioEditableMesh, faceIndex: number,
   faces: ReadonlyMap<number, PickFace>, provenance: StudioHybridDccSelectionProvenance): StudioHybridDccRayHitMapping | null {
   const plan = readStudioHybridDccComponentSurfacePlan(mesh);
-  if (!plan.ok) throw new Error(`공유 표면을 선택할 수 없습니다: ${plan.issue.detail}`);
+  if (!plan.ok) throw new Error(`공유 표면을 선택할 수 없어요: ${plan.issue.detail}`);
   const triangle = plan.value.triangles[faceIndex]; if (!triangle) return null;
-  const face = faces.get(triangle.faceId); if (!face) throw new Error("표시 삼각형에 대응하는 원본 면이 없습니다.");
+  const face = faces.get(triangle.faceId); if (!face) throw new Error("표시 삼각형에 대응하는 원본 면이 없어요.");
   const edgeByEndpoints = new Map(face.edges.map((edge) => [`${edge.vertexIds[0]}:${edge.vertexIds[1]}`, edge.id]));
   const boundary = (a: number, b: number) => edgeByEndpoints.get(`${Math.min(a, b)}:${Math.max(a, b)}`) ?? null;
   const [a, b, c] = triangle.vertexIds;

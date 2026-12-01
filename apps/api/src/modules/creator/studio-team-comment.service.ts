@@ -168,46 +168,46 @@ export class StudioTeamCommentService {
       return await operation();
     } catch (error) {
       if (error instanceof StudioTeamCommentCursorError) {
-        throw new BadRequestException("댓글 페이지 커서가 올바르지 않습니다.");
+        throw new BadRequestException("댓글 페이지 커서가 올바르지 않아요.");
       }
       if (error instanceof StudioTeamCommentNotFoundError) {
         throw new NotFoundException(
           error.target === "work"
-            ? "작품을 찾을 수 없습니다."
-            : "팀 검수 댓글을 찾을 수 없습니다."
+            ? "작품을 찾을 수 없어요."
+            : "팀 검수 댓글을 찾을 수 없어요."
         );
       }
       if (error instanceof StudioTeamCommentForbiddenError) {
         const message = error.operation === "view"
-          ? "이 작품의 팀 검수 댓글을 볼 권한이 없습니다."
+          ? "이 작품의 팀 검수 댓글을 볼 권한이 없어요."
           : error.operation === "comment"
-            ? "이 작품에 팀 검수 댓글을 작성할 권한이 없습니다."
+            ? "이 작품에 팀 검수 댓글을 작성할 권한이 없어요."
             : error.operation === "resolve"
-              ? "이 작품의 팀 검수 댓글을 해결하거나 다시 열 권한이 없습니다."
-              : "이 댓글의 위치를 변경할 권한이 없습니다.";
+              ? "이 작품의 팀 검수 댓글을 해결하거나 다시 열 권한이 없어요."
+              : "이 댓글의 위치를 변경할 권한이 없어요.";
         throw new ForbiddenException(message);
       }
       if (error instanceof StudioTeamCommentActivityConflictError) {
         throw new ConflictException(
-          "댓글이 다른 작업으로 변경되었습니다. 최신 댓글을 불러온 뒤 위치를 다시 옮겨 주세요."
+          "댓글이 다른 작업으로 변경됐어요. 최신 댓글을 불러온 뒤 위치를 다시 옮겨 주세요."
         );
       }
       if (error instanceof StudioTeamCommentStateConflictError) {
         throw new ConflictException(
-          "해결된 팀 검수 댓글에는 답글을 추가할 수 없습니다. 댓글을 다시 연 뒤 작성해 주세요."
+          "해결된 팀 검수 댓글에는 답글을 추가할 수 없어요. 댓글을 다시 연 뒤 작성해 주세요."
         );
       }
       if (error instanceof StudioTeamCommentMutationConflictError) {
         throw new ConflictException(
-          "같은 댓글 요청 식별자가 다른 내용에 이미 사용되었습니다. 새 요청으로 다시 시도해 주세요."
+          "같은 댓글 요청 식별자가 다른 내용에 이미 사용됐어요. 새 요청으로 다시 시도해 주세요."
         );
       }
       if (error instanceof StudioTeamCommentQuotaError) {
         const message = error.quota === "threads"
-          ? "한 작품에 저장할 수 있는 팀 검수 댓글 수를 초과했습니다."
+          ? "한 작품에 저장할 수 있는 팀 검수 댓글 수를 초과했어요."
           : error.quota === "thread_messages"
-            ? "한 팀 검수 댓글에 추가할 수 있는 답글 수를 초과했습니다. 새 댓글로 검수를 이어가 주세요."
-            : "이 작품에 저장할 수 있는 팀 검수 메시지 수를 초과했습니다.";
+            ? "한 팀 검수 댓글에 추가할 수 있는 답글 수를 초과했어요. 새 댓글로 검수를 이어가 주세요."
+            : "이 작품에 저장할 수 있는 팀 검수 메시지 수를 초과했어요.";
         throw new PayloadTooLargeException(
           message
         );

@@ -140,10 +140,10 @@ export function validatePromotion(input: unknown): PromotionResult<PromotionInpu
 }
 export function promotionCursor(value: unknown): { date: Date; id: string } | null {
   if (value === undefined || value === "") return null;
-  if (typeof value !== "string" || value.length > 90) throw new Error("잘못된 페이지 커서입니다.");
+  if (typeof value !== "string" || value.length > 90) throw new Error("잘못된 페이지 커서예요.");
   const [stamp, id, extra] = value.split("|");
   const date = new Date(stamp);
-  if (extra !== undefined || !id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(id) || !Number.isFinite(date.getTime()) || date.toISOString() !== stamp) throw new Error("잘못된 페이지 커서입니다.");
+  if (extra !== undefined || !id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(id) || !Number.isFinite(date.getTime()) || date.toISOString() !== stamp) throw new Error("잘못된 페이지 커서예요.");
   return { date, id };
 }
 export function isPromotionPost(value: unknown): value is PromotionPost {

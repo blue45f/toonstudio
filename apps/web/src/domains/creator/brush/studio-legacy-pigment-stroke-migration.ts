@@ -11,13 +11,13 @@ import type { LayerGroup } from "../studio-layers";
 function migrateMaterial(source: BrushStudioV6MaterialConfig): BrushStudioV6MaterialConfig {
   if (source.version === 2) {
     const migration = migrateBrushStudioV6LegacyMixboxMaterial(source);
-    if (!migration) throw new Error("이전 혼색 실행 정보를 확인하지 못했습니다. 원본은 유지됩니다.");
+    if (!migration) throw new Error("이전 혼색 실행 정보를 확인하지 못했어요. 원본은 유지돼요.");
     return migration.material;
   }
   // V1은 당시 접촉·팁 어댑터를 유지한다. V2로 올려 다른 획 동작까지 바꾸지 않는다.
   const normalized = normalizeBrushStudioV6MaterialConfig(source);
   if (!normalized || !sameBrushStudioData(normalized, source) || source.slots.pigment !== "pigment-mixbox") {
-    throw new Error("이전 획 설정을 변경 없이 읽지 못했습니다. 원본은 유지됩니다.");
+    throw new Error("이전 획 설정을 변경 없이 읽지 못했어요. 원본은 유지돼요.");
   }
   return { ...normalized, slots: { ...normalized.slots, pigment: "pigment-latent" } };
 }
@@ -34,23 +34,23 @@ export function planLegacyPigmentStrokeCopies(
   let archiveGroupId: string | null = null;
   const allocateId = () => {
     const id = createId();
-    if (!id || occupied.has(id) || id.length > MAX_ID_LENGTH) throw new Error("자체 혼색 보관본의 새 식별자를 만들지 못했습니다.");
+    if (!id || occupied.has(id) || id.length > MAX_ID_LENGTH) throw new Error("자체 혼색 보관본의 새 식별자를 만들지 못했어요.");
     occupied.add(id); return id;
   };
   const next = elements.map((element, sourceIndex): El => {
     if (element.type !== "draw" || (element.kind ?? "freehand") !== "freehand" || element.mode === "eraser" || isEffectivelyHidden(element, [...groups])
       || !requiresLegacyMixboxStrokeMigration(element.brushEnginePrograms?.material)) return element;
-    if (isEffectivelyLocked(element, [...groups])) throw new Error("잠긴 이전 혼색 획이 있습니다. 잠금과 편집 권한을 먼저 확인하세요.");
-    if (element.legacyPigmentArchive !== undefined) throw new Error("보관한 원본은 복구 자료로 다시 불러오세요. 보관 정보를 덮어쓰지 않았습니다.");
+    if (isEffectivelyLocked(element, [...groups])) throw new Error("잠긴 이전 혼색 획이 있어요. 잠금과 편집 권한을 먼저 확인하세요.");
+    if (element.legacyPigmentArchive !== undefined) throw new Error("보관한 원본은 복구 자료로 다시 불러오세요. 보관 정보를 덮어쓰지 않았어요.");
     const material = element.brushEnginePrograms?.material;
-    if (!material || !element.brushEnginePrograms) throw new Error("이전 획의 재료 정보가 없습니다.");
+    if (!material || !element.brushEnginePrograms) throw new Error("이전 획의 재료 정보가 없어요.");
     const migrated = migrateMaterial(material);
     if (options.archiveInGroup !== false) archiveGroupId ??= allocateId();
     const legacyPigmentArchive = parseStudioLegacyPigmentArchive({ version: 1, sourceElementId: element.id, sourceIndex,
       ...(element.groupId === undefined ? {} : { sourceGroupId: element.groupId }),
       ...(element.hidden === undefined ? {} : { sourceHidden: element.hidden }),
     });
-    if (!legacyPigmentArchive) throw new Error("이전 획의 원본 관계를 보존하지 못했습니다.");
+    if (!legacyPigmentArchive) throw new Error("이전 획의 원본 관계를 보존하지 못했어요.");
     const archive: DrawEl = { ...structuredClone(element), id: allocateId(), hidden: true, legacyPigmentArchive };
     if (archiveGroupId) archive.groupId = archiveGroupId;
     else delete archive.groupId;

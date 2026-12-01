@@ -297,7 +297,7 @@ export function StudioProjectTeamKanbanBridge({
             </div>
             <p className="break-keep text-xs leading-relaxed text-fg-2">
               {bt(
-                "각 공정의 상태와 담당자를 지정하고 원클릭으로 다음 공정에 인계하세요. 변경 내용은 이 기기에 자동 저장됩니다.",
+                "각 공정의 상태와 담당자를 지정하고 원클릭으로 다음 공정에 인계하세요. 변경 내용은 이 기기에 자동 저장돼요.",
                 "Update each stage's status and assignee, then hand off to the next step with one click. Changes are saved automatically.",
               )}
             </p>

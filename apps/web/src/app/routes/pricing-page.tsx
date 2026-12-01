@@ -30,13 +30,13 @@ const COPY = {
   description: defineBilingualText(
     "pricingPage",
     "description",
-    "ToonStudio의 핵심 창작 기능은 당분간 무료로 운영합니다. 더 크게 만들고 싶을 때 등급을 올리세요.",
+    "ToonStudio의 핵심 창작 기능은 당분간 무료예요. 더 크게 만들고 싶을 때 등급을 올리세요.",
     "ToonStudio's core creative features stay free for now. Upgrade when you need more room to grow.",
   ),
   betaNotice: defineBilingualText(
     "pricingPage",
     "betaNotice",
-    "지금은 베타 기간이라 결제가 꺼져 있습니다. 모든 등급의 기능을 무료로 써 보고, 정식 과금이 시작되기 전에 미리 안내해 드릴게요.",
+    "지금은 베타 기간이라 결제가 꺼져 있어요. 모든 등급의 기능을 무료로 써 보세요. 정식 과금을 시작하기 전에 미리 알려 드릴게요.",
     "Billing is turned off during the beta. Try every tier free for now — we'll announce well before paid billing starts.",
   ),
   freePrice: defineBilingualText("pricingPage", "freePrice", "무료", "Free"),
@@ -56,7 +56,7 @@ const COPY = {
   compareCaption: defineBilingualText(
     "pricingPage",
     "compareCaption",
-    "Creator와 Team 등급은 특정 활동·역할에 맞춰 열립니다. 자세한 한도는 멤버십 정책에서 확인하세요.",
+    "Creator와 Team 등급은 특정 활동이나 역할에 맞춰 열려요. 자세한 한도는 멤버십 정책에서 확인하세요.",
     "Creator and Team tiers open up for specific activities and roles. See the membership policy for exact limits.",
   ),
   compareEyebrow: defineBilingualText("pricingPage", "compareEyebrow", "등급 비교", "Compare tiers"),
@@ -66,38 +66,39 @@ const COPY = {
   faqFreeA: defineBilingualText(
     "pricingPage",
     "faqFreeA",
-    "네. ToonStudio의 핵심 기능은 당분간 무료로 운영합니다. Free 등급만으로도 작품 제작·커뮤니티·기본 AI 기능을 쓸 수 있어요.",
+    "네. ToonStudio의 핵심 기능은 당분간 무료예요. Free 등급만으로도 작품 제작과 커뮤니티, 기본 AI 기능을 쓸 수 있어요.",
     "Yes. ToonStudio's core features stay free for now. The Free tier already covers creating, community, and basic AI features.",
   ),
   faqDonateQ: defineBilingualText("pricingPage", "faqDonateQ", "후원하면 등급이 올라가나요?", "Does donating raise my tier?"),
   faqDonateA: defineBilingualText(
     "pricingPage",
     "faqDonateA",
-    "아니요. 후원은 완전히 선택 사항이며, 후원 여부나 금액은 계정 등급·기능 제한 해제와 연결되지 않습니다. 후원은 서버·스토리지 같은 운영비를 돕는 1회성 응원입니다.",
+    "아니요. 후원은 완전히 선택 사항이에요. 후원 여부나 금액은 계정 등급이나 기능 제한 해제와 연결되지 않아요. 후원은 서버와 스토리지 같은 운영비를 돕는 1회성 응원이에요.",
     "No. Donations are entirely optional and never tied to account tiers or unlocked features. They are one-time contributions toward operating costs like servers and storage.",
   ),
   faqTierQ: defineBilingualText("pricingPage", "faqTierQ", "등급별 정확한 한도가 궁금해요.", "Where are the exact tier limits?"),
   faqTierA: defineBilingualText(
     "pricingPage",
     "faqTierA",
-    "멤버십 정책 페이지에서 저장공간·업로드·협업·AI·크레딧 한도와 활동 포인트 정책을 자세히 확인할 수 있습니다.",
+    "멤버십 정책 페이지에서 저장공간, 업로드, 협업, AI, 크레딧 한도와 활동 포인트 정책을 자세히 볼 수 있어요.",
     "See the membership policy page for exact storage, upload, collaboration, AI, and credit limits plus activity point policies.",
   ),
   faqPaidQ: defineBilingualText("pricingPage", "faqPaidQ", "유료 과금은 언제 시작되나요?", "When does paid billing start?"),
   faqPaidA: defineBilingualText(
     "pricingPage",
     "faqPaidA",
-    "아직 정해지지 않았습니다. 정식 과금이 시작되기 전에 공지로 충분히 미리 알려드리며, 그전까지는 모든 등급을 무료로 이용할 수 있습니다.",
+    "아직 정하지 않았어요. 정식 과금을 시작하기 전에 공지로 충분히 미리 알려 드릴게요. 그전까지는 모든 등급을 무료로 쓸 수 있어요.",
     "Not decided yet. We'll announce well in advance before paid billing begins — until then every tier is free to use.",
   ),
   membershipPolicyCta: defineBilingualText("pricingPage", "membershipPolicyCta", "멤버십 정책 자세히 보기", "See membership policy"),
+  competitorCompareCta: defineBilingualText("pricingPage", "competitorCompareCta", "경쟁 도구 7종 기능·비용 비교", "Compare 7 creative tools"),
   supportCta: defineBilingualText("pricingPage", "supportCta", "ToonStudio 응원하기", "Support ToonStudio"),
   startCta: defineBilingualText("pricingPage", "startCta", "무료로 시작하기", "Start free"),
   // MEMBERSHIP_PLAN_POLICIES의 description은 한국어 고정이므로 페이지에서 bilingual로 덮는다.
-  planDescriptionFree: defineBilingualText("pricingPage", "planDescriptionFree", "기본 창작·커뮤니티 기능과 개인 작업을 위한 시작 등급", "The starter tier for core creation, community, and personal projects"),
-  planDescriptionCreator: defineBilingualText("pricingPage", "planDescriptionCreator", "꾸준히 작품을 제작·공개하는 개인 창작자를 위한 운영 등급", "The operating tier for creators who publish works regularly"),
-  planDescriptionPro: defineBilingualText("pricingPage", "planDescriptionPro", "고용량 제작·배포와 고급 협업을 위한 전문 창작자 등급", "The professional tier for high-volume production and advanced collaboration"),
-  planDescriptionTeam: defineBilingualText("pricingPage", "planDescriptionTeam", "스튜디오·팀 단위 장기 제작과 다인 협업을 위한 최상위 운영 등급", "The top tier for studio-scale, long-term team production"),
+  planDescriptionFree: defineBilingualText("pricingPage", "planDescriptionFree", "기본 창작과 커뮤니티 기능, 개인 작업에 맞는 시작 등급", "The starter tier for core creation, community, and personal projects"),
+  planDescriptionCreator: defineBilingualText("pricingPage", "planDescriptionCreator", "작품을 꾸준히 만들고 공개하는 개인 창작자에게 맞는 등급", "The operating tier for creators who publish works regularly"),
+  planDescriptionPro: defineBilingualText("pricingPage", "planDescriptionPro", "대용량 제작과 배포, 고급 협업이 필요한 전문 창작자 등급", "The professional tier for high-volume production and advanced collaboration"),
+  planDescriptionTeam: defineBilingualText("pricingPage", "planDescriptionTeam", "스튜디오나 팀 단위로 여럿이 오래 제작할 때 쓰는 최상위 등급", "The top tier for studio-scale, long-term team production"),
 } as const;
 
 const GB = 1_000_000_000;
@@ -379,6 +380,7 @@ export function PricingPage() {
 
       <div className="flex flex-wrap justify-center gap-3 py-10 sm:py-12">
         <Link href="/studio/new" className={buttonClass({ className: "min-h-11 gap-2" })}>{t(COPY.startCta)}</Link>
+        <Link href="/about/compare" className={buttonClass({ variant: "outline", className: "min-h-11" })}>{t(COPY.competitorCompareCta)}</Link>
         <Link href="/membership" className={buttonClass({ variant: "quiet", className: "min-h-11" })}>{t(COPY.membershipPolicyCta)}</Link>
         <Link href="/support-us" className={buttonClass({ variant: "quiet", className: "min-h-11" })}>{t(COPY.supportCta)}</Link>
       </div>

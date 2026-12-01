@@ -116,7 +116,7 @@ describe("StudioProductionBiblePanel", () => {
     expect(html).toContain("은색 열쇠");
     expect(html).toContain("character-yun");
     expect(html).toContain("asset-shot");
-    expect(html).toContain("이름이 바뀌어도 연결이 유지되도록");
+    expect(html).toContain("이름이 바뀌어도 연결이 끊기지 않게");
     expect(html).toContain('aria-pressed="true"');
   });
 
@@ -129,7 +129,7 @@ describe("StudioProductionBiblePanel", () => {
       assetOptions: [],
     });
     expect(knownEmpty).toContain("캐릭터 바이블에 없는 ID");
-    expect(knownEmpty).toContain("로컬 에셋에 없는 ID");
+    expect(knownEmpty).toContain("로컬 소재에 없는 ID");
   });
 
   it("teaches the empty state and keeps all three production entry types one tap away", () => {

@@ -45,7 +45,7 @@ export function ConfidenceBadge({ confidence }: { readonly confidence: Plausibil
 export function CategoryGuide() {
   return (
     <details className="plausibility-details">
-      <summary>점검표 보기 — 이 허브가 묻는 아홉 가지</summary>
+      <summary>점검표 보기: 이 허브가 묻는 아홉 가지</summary>
       <ul aria-label="개연성 점검표" className="plausibility-sources">
         {PLAUSIBILITY_CATEGORIES.map((category) => (
           <li key={category.id}>

@@ -70,7 +70,7 @@ function Harness({ source, probe, project = "toon-project", readOnly = false, bu
 
 function source(material: StudioHybridDccToonMaterial = createStudioHybridDccDefaultToonMaterial()) {
   let workspace = workspaceAddUnitCube(createStudioHybridDccWorkspace("toon-editor-doc"), "cube");
-  const mesh = workspace.session.state.geometry.records.cube?.mesh; if (!mesh) throw new Error("원본 메시가 없습니다.");
+  const mesh = workspace.session.state.geometry.records.cube?.mesh; if (!mesh) throw new Error("원본 메시가 없어요.");
   workspace = synchronizeWorkspaceGeometryAuthority(workspace, hybridDccCommitGeometry(workspace.session, "cube",
     { ...mesh, faces: mesh.faces.map((face) => ({ ...face, materialSlot: face.id < 3 ? 0 : 7 })) }));
   workspace = workspaceUnwrapUvActive(workspace);

@@ -113,7 +113,7 @@ function fail(
 }
 
 function throwIfAborted(signal?: AbortSignal): void {
-  if (signal?.aborted) fail("ABORTED", "문서 가져오기가 취소되었습니다.");
+  if (signal?.aborted) fail("ABORTED", "문서 가져오기를 취소했어요.");
 }
 
 function resolvePositiveInteger(
@@ -123,7 +123,7 @@ function resolvePositiveInteger(
 ): number {
   const resolved = value ?? fallback;
   if (!Number.isSafeInteger(resolved) || resolved <= 0 || resolved > fallback) {
-    fail("INVALID_DIMENSION", `${label} 한도가 올바르지 않습니다.`);
+    fail("INVALID_DIMENSION", `${label} 한도가 올바르지 않아요.`);
   }
   return resolved;
 }
@@ -155,7 +155,7 @@ function resolveLimits(value?: Partial<StudioArchiveImportApplyLimits>): StudioA
 
 function safeDimension(value: number, label: string): number {
   if (!Number.isSafeInteger(value) || value <= 0) {
-    fail("INVALID_DIMENSION", `${label} 크기가 올바르지 않습니다.`);
+    fail("INVALID_DIMENSION", `${label} 크기가 올바르지 않아요.`);
   }
   return value;
 }
@@ -171,7 +171,7 @@ function safeCanvasHeight(value: number, maximum: number): number {
   if (height > maximum) {
     fail(
       "INVALID_DIMENSION",
-      `가져온 페이지 높이 ${height.toLocaleString("ko-KR")}px가 프로젝트 저장 한도 ${maximum.toLocaleString("ko-KR")}px를 넘습니다. 원본을 나누거나 크기를 줄여 주세요.`,
+      `가져온 페이지 높이 ${height.toLocaleString("ko-KR")}px가 프로젝트 저장 한도 ${maximum.toLocaleString("ko-KR")}px를 넘어요. 원본을 나누거나 크기를 줄여 주세요.`,
     );
   }
   return height;
@@ -209,7 +209,7 @@ function sumProjectedDataUrlStorageBytes(blobs: readonly Blob[], maximum: number
     if (projected > maximum - total) {
       fail(
         "EMBEDDED_SIZE_LIMIT",
-        `가져올 이미지의 프로젝트 저장 payload가 포함 한도 ${Math.round(maximum / 1024 / 1024)}MB를 넘습니다. 파일을 나누거나 원본 크기를 줄여 주세요.`,
+        `가져올 이미지의 프로젝트 저장 payload가 포함 한도 ${Math.round(maximum / 1024 / 1024)}MB를 넘어요. 파일을 나누거나 원본 크기를 줄여 주세요.`,
       );
     }
     total += projected;
@@ -233,7 +233,7 @@ export function readStudioArchiveBlobAsDataUrl(
       if (typeof reader.result !== "string") {
         reject(new StudioArchiveImportApplyError(
           "SOURCE_READ_FAILED",
-          "가져온 이미지 데이터를 프로젝트 형식으로 변환하지 못했습니다.",
+          "가져온 이미지 데이터를 프로젝트 형식으로 바꾸지 못했어요.",
         ));
         return;
       }
@@ -243,12 +243,12 @@ export function readStudioArchiveBlobAsDataUrl(
       cleanup();
       reject(new StudioArchiveImportApplyError(
         "SOURCE_READ_FAILED",
-        "가져온 이미지 데이터를 읽지 못했습니다.",
+        "가져온 이미지 데이터를 읽지 못했어요.",
       ));
     }, { once: true });
     reader.addEventListener("abort", () => {
       cleanup();
-      reject(new StudioArchiveImportApplyError("ABORTED", "문서 가져오기가 취소되었습니다."));
+      reject(new StudioArchiveImportApplyError("ABORTED", "문서 가져오기를 취소했어요."));
     }, { once: true });
     signal?.addEventListener("abort", onAbort, { once: true });
     reader.readAsDataURL(blob);
@@ -271,7 +271,7 @@ export async function decodeStudioArchiveImageBlob(
       throwIfAborted(signal);
       throw new StudioArchiveImportApplyError(
         "IMAGE_DECODE_FAILED",
-        "이미지 픽셀 스트림을 브라우저가 해독하지 못했습니다. 손상되지 않은 원본으로 다시 시도해 주세요.",
+        "브라우저가 이미지 픽셀 데이터를 읽지 못했어요. 손상되지 않은 원본으로 다시 시도해 주세요.",
       );
     } finally {
       bitmap?.close();
@@ -296,11 +296,11 @@ export async function decodeStudioArchiveImageBlob(
           image.onerror = null;
           if (result === "abort") {
             image.src = "";
-            reject(new StudioArchiveImportApplyError("ABORTED", "문서 가져오기가 취소되었습니다."));
+            reject(new StudioArchiveImportApplyError("ABORTED", "문서 가져오기를 취소했어요."));
           } else if (result === "error") {
             reject(new StudioArchiveImportApplyError(
               "IMAGE_DECODE_FAILED",
-              "이미지 픽셀 스트림을 브라우저가 해독하지 못했습니다. 손상되지 않은 원본으로 다시 시도해 주세요.",
+              "브라우저가 이미지 픽셀 데이터를 읽지 못했어요. 손상되지 않은 원본으로 다시 시도해 주세요.",
             ));
           } else {
             resolve({
@@ -322,7 +322,7 @@ export async function decodeStudioArchiveImageBlob(
 
   fail(
     "IMAGE_DECODE_FAILED",
-    "이 브라우저에서는 가져온 이미지의 실제 픽셀 무결성을 검사할 수 없습니다.",
+    "이 브라우저에서는 가져온 이미지의 실제 픽셀 무결성을 검사할 수 없어요.",
   );
 }
 
@@ -338,7 +338,7 @@ async function verifyImageBlobs(
     if (decoded.width !== image.width || decoded.height !== image.height) {
       fail(
         "IMAGE_DECODE_FAILED",
-        `${normalizeName(image.label, "이미지")}의 실제 크기 ${decoded.width.toLocaleString("ko-KR")}×${decoded.height.toLocaleString("ko-KR")}px가 파일 헤더의 ${image.width.toLocaleString("ko-KR")}×${image.height.toLocaleString("ko-KR")}px와 다릅니다.`,
+        `${normalizeName(image.label, "이미지")}의 실제 크기 ${decoded.width.toLocaleString("ko-KR")}×${decoded.height.toLocaleString("ko-KR")}px가 파일 헤더의 ${image.width.toLocaleString("ko-KR")}×${image.height.toLocaleString("ko-KR")}px와 달라요.`,
       );
     }
   }
@@ -360,7 +360,7 @@ async function encodeBlobs(
     if (!Number.isSafeInteger(totalStorageBytes) || totalStorageBytes > maximum) {
       fail(
         "EMBEDDED_SIZE_LIMIT",
-        `변환된 이미지 payload가 프로젝트 포함 한도 ${Math.round(maximum / 1024 / 1024)}MB를 넘습니다. 파일을 나누거나 원본 크기를 줄여 주세요.`,
+        `변환된 이미지 payload가 프로젝트 포함 한도 ${Math.round(maximum / 1024 / 1024)}MB를 넘어요. 파일을 나누거나 원본 크기를 줄여 주세요.`,
       );
     }
     encoded.push(dataUrl);
@@ -382,7 +382,7 @@ export async function prepareStudioOpenRasterImportPage(
 ): Promise<StudioArchiveImportPageDraft> {
   const limits = resolveLimits(options.limits);
   if (source.layers.length === 0 || source.layers.length > limits.maxLayersPerPage) {
-    fail("LAYER_COUNT_LIMIT", "OpenRaster 레이어 수가 Studio 적용 한도를 벗어났습니다.");
+    fail("LAYER_COUNT_LIMIT", "OpenRaster 레이어 수가 Studio에서 적용할 수 있는 한도를 넘었어요.");
   }
   const sourceWidth = safeDimension(source.width, "OpenRaster 캔버스 너비");
   const sourceHeight = safeDimension(source.height, "OpenRaster 캔버스 높이");
@@ -485,14 +485,14 @@ export async function prepareStudioCbzImportPages(
   const limits = resolveLimits(options.limits);
   const existingPageCount = options.existingPageCount ?? 0;
   if (!Number.isSafeInteger(existingPageCount) || existingPageCount < 0) {
-    fail("PAGE_COUNT_LIMIT", "현재 Studio 페이지 수를 확인할 수 없습니다.");
+    fail("PAGE_COUNT_LIMIT", "지금 Studio 페이지 수를 확인할 수 없어요.");
   }
   if (
     source.pages.length === 0 ||
     source.pages.length > limits.maxPages ||
     existingPageCount > limits.maxPages - source.pages.length
   ) {
-    fail("PAGE_COUNT_LIMIT", "CBZ 페이지 수가 Studio 적용 한도를 벗어났습니다.");
+    fail("PAGE_COUNT_LIMIT", "CBZ 페이지 수가 Studio에서 적용할 수 있는 한도를 넘었어요.");
   }
   for (const page of source.pages) {
     safeDimension(page.width, `${page.path} 너비`);

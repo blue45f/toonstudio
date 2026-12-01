@@ -12,11 +12,11 @@ export const ARCHITECTURE_GUIDE_OVERVIEW: ArchitectureGuideOverview = {
     kind: "graph",
     title: t("ToonStudio 한 장 지도", "ToonStudio on one map"),
     caption: t(
-      "원본은 내 기기에, 화면은 Cloudflare 가 바로, 기록은 서버 원장 하나에 — 물건마다 주인이 정해져 있습니다.",
+      "원본은 내 기기에, 화면은 Cloudflare가 바로, 기록은 서버 원장 하나에 — 물건마다 주인이 정해져 있습니다.",
       "Sources live on your device, pages come straight from Cloudflare, records go to one server ledger: every kind of data has one owner.",
     ),
     alt: t(
-      "사용자 브라우저가 화면과 API 를 요청하면 Cloudflare 가 정적 화면은 바로 돌려주고, 로그인·저장 같은 동적 요청만 Core API 로 전달합니다. Core API 는 서버 원장(PostgreSQL)과 비공개 파일 저장소에 기록하고 AI 공급자를 부릅니다. 접속 상태는 Cloudflare 의 실시간 방이, 통화는 사람 사이의 직통 통로가 맡지만 아직 실험 단계이고, 코드는 승인한 커밋만 사람이 수동으로 배포합니다.",
+      "사용자 브라우저가 화면과 API를 요청하면 Cloudflare가 정적 화면은 바로 돌려주고, 로그인·저장 같은 동적 요청만 Core API로 전달합니다. Core API는 서버 원장(PostgreSQL)과 비공개 파일 저장소에 기록하고 AI 공급자를 부릅니다. 접속 상태는 Cloudflare의 실시간 방이, 통화는 사람 사이의 직통 통로가 맡지만 아직 실험 단계이고, 코드는 승인한 커밋만 사람이 수동으로 배포합니다.",
       "The browser asks Cloudflare for pages and API calls; static pages come straight back and only dynamic requests such as sign-in and saving are forwarded to the Core API. The Core API writes to the server ledger (PostgreSQL) and private file storage, and calls AI providers. Cloudflare realtime rooms carry presence, people call each other over a direct channel (still experimental), and only approved commits are deployed, by hand.",
     ),
     nodes: [
@@ -50,26 +50,26 @@ export const ARCHITECTURE_GUIDE_OVERVIEW: ArchitectureGuideOverview = {
     {
       title: t("원본은 내 기기, 서버는 원장만", "Sources on your device, a ledger on the server"),
       body: t(
-        "작업 원본은 OPFS·SQLite 에 두고, 서버는 계정·권한·거래, 함께 편집하고 게시한 작품처럼 여럿이 함께 믿어야 하는 기록을 맡습니다.",
+        "작업 원본은 OPFS·SQLite에 두고, 서버는 계정, 권한, 거래, 함께 편집하고 게시한 작품처럼 여럿이 함께 믿어야 하는 기록을 맡습니다.",
         "Working sources stay in OPFS and SQLite; the server keeps what many people must trust together: accounts, permissions, transactions and the shared works they co-edit and publish.",
       ),
     },
     {
       title: t("정적은 곧장, 계산은 필요할 때만", "Static straight through, compute only when needed"),
       body: t(
-        "화면 파일은 Cloudflare 가 바로 내주고, Worker 는 지정한 경로에서만, 서버는 동적 요청에만 깨어나 무료 플랜의 한도를 아낍니다.",
+        "화면 파일은 Cloudflare가 바로 내주고, Worker는 지정한 경로에서만, 서버는 동적 요청에만 깨어나 무료 플랜의 한도를 아낍니다.",
         "Cloudflare serves page files directly; the Worker runs only on listed paths and the server wakes only for dynamic requests, which saves free-plan limits.",
       ),
     },
     {
       title: t("쓰기 권위는 하나, 몰래 갈아타지 않기", "One write authority, no silent switching"),
       body: t(
-        "데이터마다 쓰기 권위를 하나만 두고, GPU·DB 가 막혀도 슬쩍 다른 것으로 바꾸지 않고 알립니다. AI 도 애매한 실패는 다시 보내지 않습니다.",
+        "데이터마다 쓰기 권위를 하나만 두고, GPU·DB가 막혀도 슬쩍 다른 것으로 바꾸지 않고 알립니다. AI도 애매한 실패는 다시 보내지 않습니다.",
         "Each kind of data has one write authority; when a GPU or database is blocked the app says so instead of quietly switching, and AI never resends an ambiguous failure.",
       ),
     },
     {
-      title: t("AI 는 제안만, 확정은 사람이", "AI proposes, people decide"),
+      title: t("AI는 제안만, 확정은 사람이", "AI proposes, people decide"),
       body: t(
         "글 도구의 결과는 제안으로 돌아오고, 호출 전에 예산을 예약하며, 유료 길은 사용자가 허락해야 열립니다.",
         "AI text-tool results come back as proposals, budget is reserved before each call, and paid routes open only when the user allows them.",
@@ -78,12 +78,12 @@ export const ARCHITECTURE_GUIDE_OVERVIEW: ArchitectureGuideOverview = {
     {
       title: t("지키는 일은 문서가 아니라 검사가", "Checks guard it, not documents"),
       body: t(
-        "경계·접근성·번들 예산은 테스트와 래칫이 지키고, 배포는 승인한 커밋 하나를 사람이 올립니다.",
+        "경계, 접근성, 번들 예산은 테스트와 래칫이 지키고, 배포는 승인한 커밋 하나를 사람이 올립니다.",
         "Boundaries, accessibility and bundle budgets are held by tests and ratchets, and a person ships exactly one approved commit.",
       ),
     },
     {
-      title: t("확인한 것만 말한다", "Say only what was verified"),
+      title: t("확인한 것만 말합니다", "Say only what was verified"),
       body: t(
         "상태 배지는 코드·설정으로 확인한 현재 상태이고, 운영에서 확인하지 못한 것은 그렇다고 적었습니다.",
         "Status badges show what code and configuration confirm today, and anything not confirmed in production is marked as such.",
@@ -92,7 +92,7 @@ export const ARCHITECTURE_GUIDE_OVERVIEW: ArchitectureGuideOverview = {
   ],
   howToRead: [
     t(
-      "한 줄 요약 → '쉽게 말해' → 도식 → 흐름 단계 순으로 읽으면 비전문가도 구조가 그려집니다.",
+      "한 줄 요약, '쉽게 말해', 도식, 흐름 단계 순으로 읽으면 비전문가도 구조가 그려집니다.",
       "Read the one-line summary, the plain-words box, the diagram and then the flow steps; the structure takes shape even without a technical background.",
     ),
     t(
@@ -100,7 +100,7 @@ export const ARCHITECTURE_GUIDE_OVERVIEW: ArchitectureGuideOverview = {
       "Diagram colors mostly show who is responsible, and two more mark approval or caution points and where work remains. The legend sits under the single map at the top.",
     ),
     t(
-      "개발자는 구간마다 '배경 지식'·'서비스에서 쓰인 곳'·'선택과 대가'를 펼쳐 동작 원리, 실제 파일 경로, 선택의 대가를 확인하세요.",
+      "개발자는 구간마다 '배경 지식'·'서비스에서 쓰인 곳'·'선택과 대가'를 펼쳐 동작 원리, 실제 파일 경로, 선택의 대가를 확인하십시오.",
       "Developers can open 'Background', 'Where the service uses it' and 'Choices and their costs' in each section to see how it works, the real file paths and what each choice cost.",
     ),
     t(

@@ -102,10 +102,10 @@ export async function exportStudioCurrentPageVectorPdf(
   input: StudioVectorPdfProductInput,
 ): Promise<StudioVectorPdfExportResult> {
   if (!(input.canvas instanceof HTMLCanvasElement) || input.canvas.width < 1 || input.canvas.height < 1) {
-    throw new Error("벡터 PDF로 내보낼 현재 페이지 캡처가 올바르지 않습니다.");
+    throw new Error("벡터 PDF로 내보낼 현재 페이지 캡처가 올바르지 않아요.");
   }
   if (!Number.isFinite(input.logicalWidth) || !Number.isFinite(input.logicalHeight) || input.logicalWidth <= 0 || input.logicalHeight <= 0) {
-    throw new Error("벡터 PDF의 원고 크기가 올바르지 않습니다.");
+    throw new Error("벡터 PDF의 원고 크기가 올바르지 않아요.");
   }
 
   const jpeg = await canvasToBlob(input.canvas, "image/jpeg", 0.96);
@@ -140,13 +140,13 @@ export async function exportStudioCurrentPageVectorPdf(
     originTopLeft: true,
   });
   const warnings: string[] = [
-    "현재 화면은 고품질 JPEG 배경으로 보존하고, 지원되는 펜 자유곡선만 PDF 벡터 패스로 중첩합니다.",
+    "현재 화면은 고품질 JPEG 배경으로 보존하고, 지원되는 펜 자유곡선만 PDF 벡터 패스로 중첩해요.",
   ];
   if (vector.skippedStrokeCount > 0) {
-    warnings.push(`지우개·도형 등 ${vector.skippedStrokeCount}개 드로잉 요소는 화면 배경에만 포함됩니다.`);
+    warnings.push(`지우개·도형 등 ${vector.skippedStrokeCount}개 드로잉 요소는 화면 배경에만 포함돼요.`);
   }
   if (vector.approximatedColors > 0) {
-    warnings.push(`CSS 복합 색상 ${vector.approximatedColors}개는 벡터 패스에서 짙은 중성색으로 근사했습니다.`);
+    warnings.push(`CSS 복합 색상 ${vector.approximatedColors}개는 벡터 패스에서 짙은 중성색으로 근사했어요.`);
   }
   return Object.freeze({
     bytes: bytes.slice(),

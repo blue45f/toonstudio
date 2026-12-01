@@ -273,13 +273,13 @@ export async function openLocalArtworkFile(
   const support = detectFileSystemAccessSupport(options.env);
   const picker = resolveOpenPicker(options.env);
   if (!support.canOpenDirect || !picker) {
-    return makeOpenError("unsupported", "현재 환경에서는 로컬 디스크 직접 열기(showOpenFilePicker)를 지원하지 않습니다.");
+    return makeOpenError("unsupported", "현재 환경에서는 로컬 디스크 직접 열기(showOpenFilePicker)를 지원하지 않아요.");
   }
   try {
     const handle = (await picker({ multiple: false, types: options.types ?? STUDIO_NATIVE_FILE_TYPES }))[0];
-    if (!handle) return makeOpenError("cancelled", "파일 선택을 취소했습니다.");
+    if (!handle) return makeOpenError("cancelled", "파일 선택을 취소했어요.");
     if (!(await ensureHandlePermission(handle, "read"))) {
-      return makeOpenError("permission-denied", "로컬 파일 읽기 권한이 거부되었습니다.");
+      return makeOpenError("permission-denied", "로컬 파일 읽기 권한이 거부됐어요.");
     }
     const file = await handle.getFile();
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -299,10 +299,10 @@ export async function openLocalArtworkFile(
     const status = classifyFsError(caught);
     const message =
       status === "cancelled"
-        ? "사용자가 파일 열기를 취소했습니다."
+        ? "사용자가 파일 열기를 취소했어요."
         : status === "permission-denied"
-          ? "로컬 파일 읽기 권한이 상실되었거나 거부되었습니다."
-          : caught instanceof Error ? caught.message : "로컬 파일을 열지 못했습니다.";
+          ? "로컬 파일 읽기 권한이 상실되었거나 거부됐어요."
+          : caught instanceof Error ? caught.message : "로컬 파일을 열지 못했어요.";
     return makeOpenError(status, message);
   }
 }
@@ -327,7 +327,7 @@ export async function saveLocalArtworkFile(
       if (!handle && savePicker) {
         handle = await savePicker({ suggestedName, types: options.types ?? STUDIO_NATIVE_FILE_TYPES });
       }
-      if (!handle) return makeSaveResult("cancelled", "fs-access", suggestedName, 0, null, "파일 저장을 취소했습니다.");
+      if (!handle) return makeSaveResult("cancelled", "fs-access", suggestedName, 0, null, "파일 저장을 취소했어요.");
       if (!(await ensureHandlePermission(handle, "readwrite"))) {
         return makeSaveResult(
           "permission-denied",
@@ -335,7 +335,7 @@ export async function saveLocalArtworkFile(
           handle.name || suggestedName,
           0,
           null,
-          "로컬 파일 쓰기 권한이 만료되었거나 거부되었습니다. 다시 저장 위치를 선택해 주세요.",
+          "로컬 파일 쓰기 권한이 만료되었거나 거부됐어요. 다시 저장 위치를 선택해 주세요.",
         );
       }
       const writable = await handle.createWritable();
@@ -363,10 +363,10 @@ export async function saveLocalArtworkFile(
       const status = classifyFsError(caught);
       const message =
         status === "cancelled"
-          ? "사용자가 저장 대화상자를 취소했습니다."
+          ? "사용자가 저장 대화상자를 취소했어요."
           : status === "permission-denied"
-            ? "로컬 디스크 쓰기 권한이 거부되었습니다."
-            : caught instanceof Error ? caught.message : "로컬 디스크 직접 저장 중 오류가 발생했습니다.";
+            ? "로컬 디스크 쓰기 권한이 거부됐어요."
+            : caught instanceof Error ? caught.message : "로컬 디스크 직접 저장 중 오류가 발생했어요.";
       return makeSaveResult(status, "fs-access", handle?.name || suggestedName, 0, null, message);
     }
   }
@@ -399,7 +399,7 @@ export async function saveLocalArtworkFile(
     }
   }
 
-  return makeSaveResult("unsupported", "none", suggestedName, 0, null, "로컬 디스크 저장과 다운로드 폴백을 모두 사용할 수 없는 환경입니다.");
+  return makeSaveResult("unsupported", "none", suggestedName, 0, null, "로컬 디스크 저장과 다운로드 폴백을 모두 사용할 수 없는 환경이에요.");
 }
 
 /* -------------------------------------------------------------------------- */
@@ -649,7 +649,7 @@ export function computeCmykSoftProofGamutOverlay(input: CmykSoftProofInput): Cmy
   const total = width * height;
   if (input.rgba.length < total * 4) {
     throw new RangeError(
-      `RGBA 버퍼 길이(${input.rgba.length})가 지정 해상도(${width}×${height}×4=${total * 4})보다 작습니다.`,
+      `RGBA 버퍼 길이(${input.rgba.length})가 지정 해상도(${width}×${height}×4=${total * 4})보다 작아요.`,
     );
   }
 

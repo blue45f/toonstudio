@@ -50,9 +50,9 @@ export interface AssistRuntimeOptions {
 }
 
 const CANCELLED_MESSAGE =
-  "AI 요청이 취소되거나 제한 시간을 초과했습니다. 앱은 같은 요청을 자동 재전송하지 않습니다.";
+  "AI 요청이 취소되거나 제한 시간을 초과했어요. 앱은 같은 요청을 자동 재전송하지 않아요.";
 const NETWORK_MESSAGE =
-  "클라우드 제공자 연결·CORS·네트워크 상태를 확인하세요. 다른 경로로 중복 전송하지 않았습니다.";
+  "클라우드 제공자 연결, CORS, 네트워크 상태를 확인하세요. 다른 경로로 중복 전송하지 않았어요.";
 
 export function createAssistClient(
   route: AssistRuntimeRoute,
@@ -107,53 +107,53 @@ export function mapAssistError(error: unknown): Error {
     if (status === 401) {
       return new UserAiTransportError(
         "authentication",
-        "Claude API 키 인증에 실패했습니다 (HTTP 401). 키가 맞는지, 폐기되지 않았는지 확인하세요.",
+        "Claude API 키 인증에 실패했어요 (HTTP 401). 키가 맞는지, 폐기되지 않았는지 확인하세요.",
         401,
       );
     }
     if (status === 403) {
       return new UserAiTransportError(
         "authentication",
-        "이 Claude API 키로는 요청을 보낼 권한이 없습니다 (HTTP 403). 워크스페이스·모델 권한을 확인하세요.",
+        "이 Claude API 키로는 요청을 보낼 권한이 없어요 (HTTP 403). 워크스페이스·모델 권한을 확인하세요.",
         403,
       );
     }
     if (status === 429) {
       return new UserAiTransportError(
         "quota-exhausted",
-        "Claude 요청 한도에 도달했습니다 (HTTP 429). 잠시 후 다시 시도하세요. 자동으로 재전송하지 않았습니다.",
+        "Claude 요청 한도에 도달했어요 (HTTP 429). 잠시 후 다시 시도하세요. 자동으로 재전송하지 않았어요.",
         429,
       );
     }
     if (status === 400 && isBillingFailure(error)) {
       return new UserAiTransportError(
         "quota-exhausted",
-        "Anthropic 계정의 크레딧이 부족합니다. 콘솔에서 결제·크레딧 상태를 확인하세요. 다른 공급자로 자동 전환하지 않았습니다.",
+        "Anthropic 계정의 크레딧이 부족해요. 콘솔에서 결제·크레딧 상태를 확인하세요. 다른 공급자로 자동 전환하지 않았어요.",
         400,
       );
     }
     if (status === 404) {
       return new UserAiTransportError(
         "http-error",
-        "Claude 모델이나 경로를 찾지 못했습니다 (HTTP 404). 모델 ID를 확인하세요.",
+        "Claude 모델이나 경로를 찾지 못했어요 (HTTP 404). 모델 ID를 확인하세요.",
         404,
       );
     }
     if (typeof status === "number" && status >= 500) {
       return new UserAiTransportError(
         "http-error",
-        `Claude 서버가 일시적으로 응답하지 않습니다 (HTTP ${status}). 앱은 자동 재시도하지 않습니다.`,
+        `Claude 서버가 일시적으로 응답하지 않아요 (HTTP ${status}). 앱은 자동 재시도하지 않아요.`,
         status,
       );
     }
     const detail = apiErrorDetail(error);
     return new UserAiTransportError(
       "http-error",
-      `Claude가 요청을 처리하지 못했습니다 (HTTP ${status ?? "?"})${detail ? `: ${detail}` : ""}`,
+      `Claude가 요청을 처리하지 못했어요 (HTTP ${status ?? "?"})${detail ? `: ${detail}` : ""}`,
       status,
     );
   }
-  return error instanceof Error ? error : new Error("Claude 요청 중 알 수 없는 오류가 발생했습니다.");
+  return error instanceof Error ? error : new Error("Claude 요청 중 알 수 없는 오류가 발생했어요.");
 }
 
 /** 한 번의 Messages 호출. 자동 재시도 없음. */

@@ -110,7 +110,7 @@ export const ENGINEERING_MAP_OPEN_API: EngineeringMap | null = {
     "An Open API is a window another organization opens with the promise: ask at this address and we will hand over data. This map lists which windows ToonStudio uses, for which feature, and which safeguards a reply must pass before we trust it.",
   ),
   takeaway: t(
-    "남의 데이터는 빌려 쓰는 것입니다. 정해진 시간·크기·출처 안에서만 받고, 권리가 확인된 것만 자유 이용으로 올립니다. 우리가 밖에 여는 개발자용 Open API는 아직 '계약 선언'까지입니다.",
+    "남의 데이터는 빌려 쓰는 것입니다. 정해진 시간, 크기, 출처 안에서만 받고, 권리가 확인된 것만 자유 이용으로 올립니다. 우리가 밖에 여는 개발자용 Open API는 아직 '계약 선언'까지입니다.",
     "Outside data is borrowed, not owned. We take it only within set time, size and source limits and promote only what passes the rights check. The developer Open API we offer to others is, so far, a published contract rather than a working product.",
   ),
   columns: [
@@ -129,11 +129,11 @@ export const ENGINEERING_MAP_OPEN_API: EngineeringMap | null = {
   diagram: OPEN_API_GATE_DIAGRAM,
   notes: [
     t(
-      "공급자는 언제든 바뀔 수 있어 이 지도는 확인 날짜(2026-10-07)와 함께 읽습니다. 상태는 코드 읽기 기준이며, 운영 서버의 키 등록·실제 호출 성공·남은 한도는 확인하지 못했습니다(미확인). 약관 검토일(2026-09-25)과 한도 수치는 저장소 기록을 그대로 옮겼습니다. CSP는 브라우저가 접속을 허락하는 주소 목록입니다. 로그인·결제·클라우드 백업·AI 공급자 연동은 이 지도 밖입니다.",
+      "공급자는 언제든 바뀔 수 있어 이 지도는 확인 날짜(2026-10-07)와 함께 읽습니다. 상태는 코드 읽기 기준이며, 운영 서버의 키 등록·실제 호출 성공·남은 한도는 확인하지 못했습니다(미확인). 약관 검토일(2026-09-25)과 한도 수치는 저장소 기록을 그대로 옮겼습니다. CSP는 브라우저가 접속을 허락하는 주소 목록입니다. 로그인, 결제, 클라우드 백업·AI 공급자 연동은 이 지도 밖입니다.",
       "Providers can change at any time, so read this map together with its review date (2026-10-07). Statuses come from reading the code; key registration on the production server, real call success and remaining quotas were not verified. Terms-review dates (2026-09-25) and quota figures are copied from repository records. CSP is the list of addresses a browser is allowed to contact. Login, payment, cloud backup and AI-provider integrations are outside this map.",
     ),
     t(
-      "권리 게이트: 공급자가 CC0(저작권을 내려놓아 누구나 자유롭게 쓸 수 있다는 표시)라고 적었다고 믿지 않고, 공급자별 조건·호스트·형식을 모두 통과한 항목만 CC0로 올립니다. 못 올리면 참고 전용·메타데이터 전용으로 내리고(메타데이터 전용이면 이미지 주소도 지워집니다), 이 등급과 출처·조회 시각을 '출처 영수증'에 적습니다. 다만 영수증 모양이 6종(엔진·Creator Intelligence·운세·KMAS·커넥터·Open Creation)으로 통일돼 있지 않고, 등급을 읽어 화면의 가져오기를 막는 코드도 아직 없습니다(코드 검색 기준).",
+      "권리 게이트: 공급자가 CC0(저작권을 내려놓아 누구나 자유롭게 쓸 수 있다는 표시)라고 적었다고 믿지 않고, 공급자별 조건, 호스트, 형식을 모두 통과한 항목만 CC0로 올립니다. 못 올리면 참고 전용·메타데이터 전용으로 내리고(메타데이터 전용이면 이미지 주소도 지워집니다), 이 등급과 출처·조회 시각을 '출처 영수증'에 적습니다. 다만 영수증 모양이 6종(엔진·Creator Intelligence, 운세, KMAS, 커넥터, Open Creation)으로 통일돼 있지 않고, 등급을 읽어 화면의 가져오기를 막는 코드도 아직 없습니다(코드 검색 기준).",
       "Rights gate: a provider's own CC0 label (the creator gave up copyright so anyone may use the work freely) is not taken on faith. Only items that pass the provider-specific rules, host and format checks are promoted to CC0; the rest are lowered to reference-only or metadata-only (metadata-only items lose their image address), and the grade, source and fetch time are written on a source receipt. The receipt has six different shapes (engine, Creator Intelligence, fortune, KMAS, connectors, Open Creation) that are not unified, and no code yet reads the grade to block an import button (by code search).",
     ),
     t(

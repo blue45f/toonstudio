@@ -204,9 +204,11 @@ export function ensureSampleManuscriptSeeded(
 /** 이미 만들어 둔 연습 사본(활성 상태)이 있으면 모드와 함께 돌려준다. */
 export function findSampleManuscriptPracticeCopy(
   storage: StudioSampleManuscriptStorage,
+  requestedMode?: SamplePracticeMode,
 ): SamplePracticeCopyRef | null {
   const library = readStudioProjectLibrary(storage);
   for (const mode of Object.keys(SAMPLE_PRACTICE_TEMPLATE_IDS) as SamplePracticeMode[]) {
+    if (requestedMode && mode !== requestedMode) continue;
     const project = library.projects.find(
       (entry) => entry.templateId === SAMPLE_PRACTICE_TEMPLATE_IDS[mode] && entry.status === "active",
     );
@@ -350,8 +352,8 @@ export function createSampleManuscriptPracticeCopy(
   if (seeded.status === "trashed") return { status: "sample-trashed" };
   if (seeded.status === "full") return { status: "full" };
 
-  const existing = findSampleManuscriptPracticeCopy(storage);
-  if (existing && existing.mode === mode) {
+  const existing = findSampleManuscriptPracticeCopy(storage, mode);
+  if (existing) {
     return {
       status: "already-created",
       ...existing,
@@ -384,8 +386,8 @@ export function createSampleManuscriptPracticeCopy(
     kind: "webtoon",
     templateId: SAMPLE_PRACTICE_TEMPLATE_IDS[mode],
     description: mode === "trace"
-      ? "샘플 원고를 흐리게 깔고 그 위에서 따라 그리는 연습 사본입니다. 원본 샘플은 바뀌지 않습니다."
-      : "샘플 원고의 레이어 구조를 자유롭게 뜯어보는 복습 사본입니다. 원본 샘플은 바뀌지 않습니다.",
+      ? "샘플 원고를 흐리게 깔고 그 위에 따라 그리는 연습 사본이에요. 원본 샘플은 바뀌지 않아요."
+      : "샘플 원고의 레이어 구조를 자유롭게 뜯어보는 복습 사본이에요. 원본 샘플은 바뀌지 않아요.",
     primaryLocale: "ko-KR",
     createdAt: at,
   }, { target: options.target });

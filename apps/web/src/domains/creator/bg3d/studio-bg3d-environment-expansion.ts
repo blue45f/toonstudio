@@ -41,7 +41,7 @@ export const STUDIO_BG3D_CURRENT_EXPANSION_ENVIRONMENTS = Object.freeze(
     const revision = revisions.get(original.id);
     if (!revision) return original;
     if (revision.sourceSha256 !== original.sha256 || revision.fileName !== original.fileName) {
-      throw new Error(`배경 판의 원본 해시가 일치하지 않습니다: ${original.id}`);
+      throw new Error(`배경 판의 원본 해시가 일치하지 않아요: ${original.id}`);
     }
     return defineEnvironment({
       ...original,

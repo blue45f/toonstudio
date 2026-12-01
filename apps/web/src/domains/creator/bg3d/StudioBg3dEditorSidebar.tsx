@@ -19,8 +19,14 @@ import { StudioBg3dMissingTexturePanel } from "./StudioBg3dMissingTexturePanel";
 import { StudioBg3dWebglRecoveryNotice } from "./StudioBg3dWebglRecoveryNotice";
 import { listOfferedStudio3dCommands } from "./studio-bg3d-grade-plates";
 import { StudioPanelLoading } from "../StudioLazySurfaceFallback";
+import { bg3dPanelStatusText } from "../studio-bg3d-panel-status-i18n";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { hasStudioBg3dTemplateContent } from "./studio-bg3d-measurement-template";
+
+const LazyVerifiedScenesPanel = createSidebarLazy(() =>
+  import("./StudioBg3dVerifiedScenesPanel").then(module => ({ default: module.StudioBg3dVerifiedScenesPanel })),
+);
 
 const LazySidebarCharacterCompositePanel = createSidebarLazy(() =>
   import("./StudioBg3dCharacterCompositePanel").then((m) => ({
@@ -35,6 +41,7 @@ const LazySidebarModelingProDrawer = createSidebarLazy(() =>
 
 export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro = () => {} }: { h: Record<string, any>; experienceMode?: "simple" | "pro"; onOpenPro?: () => void }) {
   const t = useT();
+  const bt = useBilingual("StudioBg3dEditorSidebar");
   const {
     THREE, OrbitControls, OrthographicCamera, PerspectiveCamera, TransformControls, View,
     Canvas, useThree, Aperture, Boxes, Camera, ChevronDown, CircleDashed, Copy, Crosshair, Eye,
@@ -361,12 +368,12 @@ export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro =
   const [sidebarModelingProOpen, setSidebarModelingProOpen] = useSidebarState(false);
   const [sidebarCompositeStageOpen, setSidebarCompositeStageOpen] = useSidebarState(false);
   const simplePanelCopy: Record<string, { label: string; hint: string }> = {
-    shapes: { label: "소품", hint: "가구·물건·기본 도형을 장면에 배치" },
-    templates: { label: "배경", hint: "교실·거리·카페 같은 장소를 빠르게 구성" },
-    layers: { label: "장면", hint: "현재 장면의 인물·배경·소품을 관리" },
-    view: { label: "구도", hint: "카메라 각도·원근·조명으로 장면 연출" },
-    lt: { label: "웹툰", hint: "선화·톤·컬러 가이드로 작화 준비" },
-    models: { label: "인물", hint: "캐릭터·포즈·3D 에셋을 장면에 배치" },
+    shapes: { label: "소품", hint: "가구와 물건, 기본 도형 놓기" },
+    templates: { label: "배경", hint: "교실이나 거리, 카페 같은 장소 만들기" },
+    layers: { label: "장면", hint: "장면 속 인물과 배경, 소품 관리" },
+    view: { label: "구도", hint: "카메라 각도와 원근, 조명으로 장면 연출" },
+    lt: { label: "웹툰", hint: "선화와 톤, 컬러 가이드로 작화 준비" },
+    models: { label: "인물", hint: "캐릭터와 포즈, 3D 소재 놓기" },
   };
   const panelTabs = simpleMode
     ? BG_PANEL_TABS.map((tab: any) => ({ ...tab, ...simplePanelCopy[tab.id] }))
@@ -560,11 +567,11 @@ export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro =
                 >
                   <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-fg">
                     <span>Blender · SketchUp 고급 3D 모델링</span>
-                    <span className="text-[11px] text-fg-3">압출·스윕·베벨·대칭</span>
+                    <span className="text-[11px] text-fg-3">압출, 스윕, 베벨, 대칭</span>
                   </summary>
                   {sidebarModelingProOpen ? (
                     <div className="border-t border-line p-2.5">
-                      <SidebarSuspense fallback={<p className="p-2 text-xs text-fg-3">고급 모델링 도구를 불러오는 중이에요…</p>}>
+                      <SidebarSuspense fallback={<p className="p-2 text-xs text-fg-3">{bg3dPanelStatusText("studio.bg3dPanelStatus.editorSidebar.modelingLoading", "고급 모델링 도구를 불러오는 중이에요…")}</p>}>
                         <LazySidebarModelingProDrawer disabled={isCapturing || isRestoringScene || physicsInteractionLocked} />
                       </SidebarSuspense>
                     </div>
@@ -615,6 +622,11 @@ export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro =
                       onResetAllTemplateInstances={h.resetAllTemplateInstances}
                       onDeleteTemplateInstance={h.deleteTemplateInstance}
                       onDeleteAllTemplateInstances={h.deleteAllTemplateInstances}
+                    />
+                    <LazyVerifiedScenesPanel
+                      disabled={isRestoringScene || isUploadingModel || isSavingTemplate || applyingTemplateId !== null}
+                      onApply={entry => applyUserTemplate(entry, "verified-scene")}
+                      onLinked={() => setModelsPanelActivated(false)}
                     />
                     <StudioBg3dUserTemplateLibraryPanel
                       entries={templateLibrary}
@@ -678,7 +690,7 @@ export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro =
                       </summary>
                       {sidebarCompositeStageOpen ? (
                         <div className="border-t border-line p-2.5">
-                          <SidebarSuspense fallback={<p className="p-2 text-xs text-fg-3">실시간 합성 스테이지를 불러오는 중이에요…</p>}>
+                          <SidebarSuspense fallback={<p className="p-2 text-xs text-fg-3">{bg3dPanelStatusText("studio.bg3dPanelStatus.editorSidebar.compositeLoading", "실시간 합성 스테이지를 불러오는 중이에요…")}</p>}>
                             <LazySidebarCharacterCompositePanel
                               disabled={isCapturing || isRestoringScene || physicsInteractionLocked}
                               activeAtmosphereId={h.activeWebtoonAtmosphereId ?? null}
@@ -711,13 +723,16 @@ export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro =
               }}
               sharedStageUpdateBlockedReason={sharedStageUpdateBlockedReason}
               onOpenSharedStage={() => setActivePanelTab("layers")}
-              error={error} outputUnavailableReason={h.sixPassLtInsertUnavailableReason}
+              error={error} outputUnavailableReason={placementActive
+                ? bt("장면에서 배치를 확정하거나 배치 도구에서 취소한 뒤 계속하세요.", "Finish the placement in the scene or cancel it from the placement controls to continue.")
+                : h.sixPassLtInsertUnavailableReason}
               saveNotice={librarySaveNotice}
               isCapturing={isCapturing}
               deletingModelInProgress={deletingModelId !== null}
               saveDisabled={
                 (primitives.length === 0 && customModels.length === 0)
                 || isCapturing
+                || placementActive
                 || insertBlocked
                 || immersiveSceneActive
               }
@@ -729,6 +744,7 @@ export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro =
                 sharedCharacterCaptureElementIds.length === 0 &&
                 !mayApplyEmptySharedStageMutation
               ) || isCapturing
+                || placementActive
                 || insertBlocked
                 || immersiveSceneActive
                 || sharedStageUpdateBlockedReason !== null || Boolean(h.sixPassLtInsertUnavailableReason)}

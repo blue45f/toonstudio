@@ -32,14 +32,14 @@ export type StudioBg3dAssetMetadataStoreErrorCode =
   | "transaction-failed";
 
 const ERROR_MESSAGES: Readonly<Record<StudioBg3dAssetMetadataStoreErrorCode, string>> = Object.freeze({
-  aborted: "3D 자산 메타데이터 작업이 취소되었습니다.",
-  "invalid-content-hash": "3D 자산의 SHA-256 식별자가 올바르지 않습니다.",
-  "invalid-metadata": "3D 자산 메타데이터가 안전한 저장 형식이 아닙니다.",
-  "invalid-stored-metadata": "저장된 3D 자산 메타데이터가 손상되어 사용할 수 없습니다.",
-  "metadata-conflict": "같은 3D 자산에 서로 다른 메타데이터가 존재합니다.",
-  "not-found": "업데이트할 3D 자산 메타데이터를 찾을 수 없습니다.",
-  "storage-unavailable": "이 환경에서는 로컬 3D 자산 메타데이터 저장소를 사용할 수 없습니다.",
-  "transaction-failed": "로컬 3D 자산 메타데이터 저장 작업을 완료하지 못했습니다.",
+  aborted: "3D 자산 메타데이터 작업이 취소됐어요.",
+  "invalid-content-hash": "3D 자산의 SHA-256 식별자가 올바르지 않아요.",
+  "invalid-metadata": "3D 자산 메타데이터가 안전한 저장 형식이 아니에요.",
+  "invalid-stored-metadata": "저장된 3D 자산 메타데이터가 손상되어 사용할 수 없어요.",
+  "metadata-conflict": "같은 3D 자산에 서로 다른 메타데이터가 존재해요.",
+  "not-found": "업데이트할 3D 자산 메타데이터를 찾을 수 없어요.",
+  "storage-unavailable": "이 환경에서는 로컬 3D 자산 메타데이터 저장소를 사용할 수 없어요.",
+  "transaction-failed": "로컬 3D 자산 메타데이터 저장 작업을 완료하지 못했어요.",
 });
 
 export class StudioBg3dAssetMetadataStoreError extends Error {

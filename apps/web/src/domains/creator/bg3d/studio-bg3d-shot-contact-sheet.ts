@@ -25,13 +25,13 @@ export interface StudioBg3dShotContactSheetBuildOptions {
 }
 
 function abortError(): Error {
-  const error = new Error("컷 콘택트 시트 생성을 취소했습니다.");
+  const error = new Error("컷 콘택트 시트 생성을 취소했어요.");
   error.name = "AbortError";
   return error;
 }
 
 function unsupportedRuntimeError(): Error {
-  const error = new Error("이 브라우저 Worker는 OffscreenCanvas PNG 합성을 지원하지 않습니다.");
+  const error = new Error("이 브라우저 Worker는 OffscreenCanvas PNG 합성을 지원하지 않아요.");
   error.name = "NotSupportedError";
   return error;
 }
@@ -109,7 +109,7 @@ function drawShot(
     bitmap.width !== image.width ||
     bitmap.height !== image.height
   ) {
-    throw new TypeError("디코딩된 콘택트 시트 이미지 크기가 PNG IHDR와 일치하지 않습니다.");
+    throw new TypeError("디코딩된 콘택트 시트 이미지 크기가 PNG IHDR와 일치하지 않아요.");
   }
   const column = slotIndex % layout.columns;
   const row = Math.floor(slotIndex / layout.columns);
@@ -193,11 +193,11 @@ export async function buildStudioBg3dShotContactSheets(
         STUDIO_BG3D_SHOT_CONTACT_SHEET_MAX_OUTPUT_BYTES,
       );
       if (dimensions.width !== layout.sheetWidth || dimensions.height !== layout.sheetHeight) {
-        throw new TypeError("생성된 콘택트 시트 PNG 크기가 Canvas 레이아웃과 일치하지 않습니다.");
+        throw new TypeError("생성된 콘택트 시트 PNG 크기가 Canvas 레이아웃과 일치하지 않아요.");
       }
       totalOutputBytes += png.size;
       if (totalOutputBytes > STUDIO_BG3D_SHOT_CONTACT_SHEET_MAX_TOTAL_OUTPUT_BYTES) {
-        throw new RangeError("콘택트 시트 PNG 합계가 출력 메모리 예산을 벗어났습니다.");
+        throw new RangeError("콘택트 시트 PNG 합계가 출력 메모리 예산을 벗어났어요.");
       }
       sheets.push({
         sheetNumber: sheetIndex + 1,
@@ -222,7 +222,7 @@ export async function buildStudioBg3dShotContactSheets(
 
   const result: StudioBg3dShotContactSheetResult = { layout, sheets };
   if (!isStudioBg3dShotContactSheetResult(result)) {
-    throw new TypeError("생성된 콘택트 시트 결과가 내부 계약을 충족하지 않습니다.");
+    throw new TypeError("생성된 콘택트 시트 결과가 내부 계약을 충족하지 않아요.");
   }
   await validateStudioBg3dShotContactSheetResult(result, images, layout, options.signal);
   return result;

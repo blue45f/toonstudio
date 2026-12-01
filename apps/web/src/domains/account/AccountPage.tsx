@@ -399,7 +399,7 @@ function ProfileTab({ userId }: { userId: string }) {
         </h2>
         <p className="mt-1.5 text-[0.78rem] leading-relaxed text-fg-3">
           {bi(
-            "연결 계정·계정 병합·탈퇴는 설정의 계정 탭에서 관리해요.",
+            "연결 계정과 계정 병합, 탈퇴는 설정의 계정 탭에서 관리해요.",
             "Connected accounts, account merging, and deletion live in the Account tab of Settings.",
           )}
         </p>

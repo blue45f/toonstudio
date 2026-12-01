@@ -124,7 +124,7 @@ export function StudioCharacterShaperUnifiedPanel() {
             <h2 className="csu-title">통합 3D 캐릭터 셰이퍼 &amp; 페이지 구조 정본 지도</h2>
             <p className="csu-subtitle">
               외부 랩 의존 없이 툰스튜디오 안에서 한국 웹툰 6종 체형과 8축 비율·헤어 밀착·15-DOF 손 포즈를
-              바로 다듬어 캔버스나 3D 배경 스테이지로 넘기고, 중복된 사이트 라우트의 정본 구조도 함께 점검합니다.
+              바로 다듬어 캔버스나 3D 배경 스테이지로 넘기고, 중복된 사이트 라우트의 정본 구조도 함께 점검해요.
             </p>
           </div>
           <div className="csu-header-badges">
@@ -227,7 +227,7 @@ export function StudioCharacterShaperUnifiedPanel() {
                 <div>
                   <h3 className="csu-section-heading">1. 한국 웹툰 대표 6종 체형 베이스</h3>
                   <p className="csu-section-caption">
-                    장르에 맞는 기준 체형을 고르면 8축 비율·헤어·의상·15-DOF 손 포즈·소품이 함께 맞춰집니다.
+                    장르에 맞는 기준 체형을 고르면 8축 비율, 헤어, 의상, 15-DOF 손 포즈·소품이 함께 맞춰져요.
                   </p>
                 </div>
                 <div className="csu-preset-grid" role="group" aria-label="웹툰 체형 베이스 프리셋">
@@ -253,7 +253,7 @@ export function StudioCharacterShaperUnifiedPanel() {
                 <div>
                   <h3 className="csu-section-heading">2. 체형·비율 8축 정밀 조절</h3>
                   <p className="csu-section-caption">
-                    등신(5.5~8.5)과 상·하체, 얼굴 비율 8축을 조정하면 미터 신장과 접지 규격이 자동 재계산됩니다.
+                    등신(5.5~8.5)과 상·하체, 얼굴 비율 8축을 조정하면 미터 신장과 접지 규격이 자동 재계산돼요.
                   </p>
                 </div>
                 <div className="csu-slider-grid">
@@ -525,10 +525,10 @@ export function StudioCharacterShaperUnifiedPanel() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="csu-section-heading">
-                      5. VRM 1.0 / GLB 규격 검증 &amp; 원클릭 스튜디오 투입
+                      5. VRM 1.0 / GLB 규격 검증과 스튜디오로 보내기
                     </h3>
                     <p className="csu-section-caption">
-                      표준 계약 `{CHARACTER_SHAPER_HANDOFF_SCHEMA}`로 캔버스나 3D 배경 스테이지에 바로 넘깁니다.
+                      표준 계약 `{CHARACTER_SHAPER_HANDOFF_SCHEMA}`로 캔버스나 3D 배경 스테이지에 바로 넘겨요.
                     </p>
                   </div>
                   <div className="csu-chip-row" role="group" aria-label="내보내기 규격 선택">
@@ -580,8 +580,8 @@ export function StudioCharacterShaperUnifiedPanel() {
                   <div className="csu-handoff-banner" role="status" data-testid="csu-handoff-status">
                     <p className="m-0 font-bold">
                       {lastHandoff.target === "studio-canvas-2d"
-                        ? "스튜디오 2D 캔버스 투입 페이로드를 생성했습니다."
-                        : "3D 배경 스테이지 배치 페이로드를 생성했습니다."}{" "}
+                        ? "스튜디오 2D 캔버스 투입 페이로드를 생성했어요."
+                        : "3D 배경 스테이지 배치 페이로드를 생성했어요."}{" "}
                       ({lastHandoff.targetRoute} · {lastHandoff.checksum})
                     </p>
                     <p className="mt-1 mb-0 text-xs text-fg-2 csu-num">

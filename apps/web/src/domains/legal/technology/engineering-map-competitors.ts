@@ -118,7 +118,7 @@ const LANDSCAPE_DIAGRAM: EngineeringDiagram = {
     { from: "animation", to: "toonstudio", label: { ko: "리깅·변형", en: "Rigs, deform" } },
     { from: "three-d", to: "toonstudio", label: { ko: "프리셋·분리 출력", en: "Presets, layers" } },
     { from: "design", to: "toonstudio", label: { ko: "빠른 첫 결과", en: "Quick start" } },
-    { from: "storyboard", to: "toonstudio", label: { ko: "상태 한눈에", en: "Status board" } },
+    { from: "storyboard", to: "toonstudio", label: { ko: "상태 모아 보기", en: "Status board" } },
     { from: "ai", to: "toonstudio", label: { ko: "안전한 재시도", en: "Safe retries" } },
     { from: "collab", to: "toonstudio", label: { ko: "커서·따라가기", en: "Cursors, follow" } },
     { from: "publishing", to: "toonstudio", label: { ko: "게시 전 점검", en: "Publish check" } },
@@ -153,7 +153,7 @@ export const ENGINEERING_MAP_COMPETITORS: EngineeringMap | null = {
       en: `Of the ${TOTAL} entries, ${STUDIED} are products where a repository document records a comparison, an adoption or a decision not to adopt, and ${UNRESEARCHED} are named only on a product watch list or a benchmark's target list and are marked not researched. Being listed does not mean the product was used or adopted.`,
     },
     {
-      ko: "이 표의 비교는 저장소 문서에 기록된 관찰만 담았습니다. 경쟁 제품의 가격·점유율·최신 버전·기능 우열은 조사하지 않았으므로 싣지 않았고, 문서가 적지 않은 것은 ‘미확인’이라고 적었습니다. ADR은 ‘설계 결정 기록’입니다.",
+      ko: "이 표의 비교는 저장소 문서에 기록된 관찰만 담았습니다. 경쟁 제품의 가격, 점유율, 최신 버전·기능 우열은 조사하지 않았으므로 싣지 않았고, 문서가 적지 않은 것은 ‘미확인’이라고 적었습니다. ADR은 ‘설계 결정 기록’입니다.",
       en: "Comparisons here use only observations recorded in repository documents. Competitors' prices, market share, latest versions and feature rankings were not researched, so none appear, and anything the documents do not say is marked unconfirmed. An ADR is an architecture decision record.",
     },
     {
@@ -161,7 +161,7 @@ export const ENGINEERING_MAP_COMPETITORS: EngineeringMap | null = {
       en: "Each source document was written on a different date. The discovery-service (Spectrum) document is from 2026-05 and should be read only as what was referenced. Market judgments in documents (such as star ratings having collapsed), self-assessment tables ('parity+') and marketing claims about performance or speed are not carried over as facts or figures.",
     },
     {
-      ko: "넣은 기준은 저장소의 문서·ADR·코드 주석이 벤치마크했거나 참고했다고 적은 외부 제품·서비스·표준입니다. 의존성으로 쓰는 라이브러리는 오픈소스 지도에, 연동한 API는 Open API 지도에 있어 여기에는 평가·대안으로 검토한 것만 넣었습니다. 논문, 다른 제품 설명 안에서 지나가듯 언급된 서비스, 라이선스 원장에 ‘금지’로만 적힌 저장소는 넣지 않았습니다.",
+      ko: "넣은 기준은 저장소의 문서, ADR, 코드 주석이 벤치마크했거나 참고했다고 적은 외부 제품, 서비스, 표준입니다. 의존성으로 쓰는 라이브러리는 오픈소스 지도에, 연동한 API는 Open API 지도에 있어 여기에는 평가·대안으로 검토한 것만 넣었습니다. 논문, 다른 제품 설명 안에서 지나가듯 언급된 서비스, 라이선스 원장에 ‘금지’로만 적힌 저장소는 넣지 않았습니다.",
       en: "Entries are the external products, services and standards that a repository document, ADR or code comment says were benchmarked or referenced. Libraries used as dependencies are on the open-source map and integrated APIs on the Open API map, so only those evaluated as alternatives appear here. Papers, services mentioned only in passing inside another product's description, and repositories that the license ledger lists only as prohibited are left out.",
     },
     {

@@ -382,7 +382,7 @@ export function validateContiKeywords(rawKeywords: readonly string[]): {
       return {
         ok: false,
         keywords: Object.freeze(cleaned),
-        errorKo: `키워드는 ${MAX_KEYWORD_LENGTH}자까지입니다`,
+        errorKo: `키워드는 ${MAX_KEYWORD_LENGTH}자까지예요`,
       };
     }
     if (!seen.has(trimmed)) {
@@ -394,7 +394,7 @@ export function validateContiKeywords(rawKeywords: readonly string[]): {
     return {
       ok: false,
       keywords: Object.freeze(cleaned.slice(0, MAX_KEYWORDS_PER_SCOPE)),
-      errorKo: `키워드는 ${MAX_KEYWORDS_PER_SCOPE}개까지입니다`,
+      errorKo: `키워드는 ${MAX_KEYWORDS_PER_SCOPE}개까지예요`,
     };
   }
   return { ok: true, keywords: Object.freeze(cleaned) };
@@ -420,7 +420,7 @@ export function configureContiPageSpread(
     return {
       ok: false,
       pages,
-      messageKo: "펼침 설정 실패: 다음 페이지가 존재하지 않습니다.",
+      messageKo: "펼침 설정 실패: 다음 페이지가 존재하지 않아요.",
     };
   }
   if (hostPage.cuts.length === 0 || partnerPage.cuts.length === 0) {
@@ -513,12 +513,12 @@ export function compileAnimationFirstFramePrompt(input: {
       : `원화 비율(${ratioLabel})에 맞춰, 모자라는 쪽은 같은 배경을 자연스럽게 이어 그려 채우고 남는 쪽은 인물을 자르지 않는 선에서만 덜어 냅니다.`;
 
   const prompt = [
-    "첨부한 원화(웹툰 한 컷)를 가로 16:9 화면에 꼭 맞게 다시 그려 주세요 — 애니메이션 영상의 첫 장면으로 씁니다.",
+    "첨부한 원화(웹툰 한 컷)를 가로 16:9 화면에 꼭 맞게 다시 그려 주세요 — 애니메이션 영상의 첫 장면으로 써요.",
     "원화의 그림체·가는 선·채색·인물의 얼굴·머리색·옷·표정·포즈는 그대로 두고 새로 디자인하지 마세요.",
     `[맞추는 법] ${framingGuide}`,
     `이어 그릴 배경: ${input.backgroundHint.trim() || "원화와 동일한 주변 배경"}`,
     `빛·분위기: ${input.lightingMood.trim() || "원화의 조명과 공기감 유지"}`,
-    "[움직일 여유] 카메라가 천천히 밀어 들어가도 인물이 잘리지 않게, 인물 둘레와 화면 가장자리에 여유를 둡니다.",
+    "[움직일 여유] 카메라가 천천히 밀어 들어가도 인물이 잘리지 않게, 인물 둘레와 화면 가장자리에 여유를 둬요.",
   ].join("\n");
 
   return { already16By9, prompt };

@@ -105,6 +105,6 @@ describe("studio-ip-expansion", () => {
     expect(md).toContain("성좌의 공방 외전");
     expect(md).toContain("파일럿 3컷 시장성 사전검증");
     expect(md).toContain("시즌 팬덤 펀딩 시뮬레이션");
-    expect(md).toContain("수정 가능 레이어 · 에셋 자동 로열티 정산");
+    expect(md).toContain("수정 가능 레이어 · 소재 자동 로열티 정산");
   });
 });

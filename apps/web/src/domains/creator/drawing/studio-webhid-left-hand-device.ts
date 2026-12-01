@@ -308,7 +308,7 @@ export function detectWebHidSupport(env?: WebHidProbeEnv): WebHidSupportReport {
     return Object.freeze({
       supported: false,
       secureContext,
-      reason: "현재 브라우저는 WebHID API(`navigator.hid`)를 지원하지 않습니다. Chrome/Edge 데스크톱에서 연결할 수 있습니다.",
+      reason: "현재 브라우저는 WebHID API(`navigator.hid`)를 지원하지 않아요. Chrome/Edge 데스크톱에서 연결할 수 있어요.",
       availableProfilesCount,
     });
   }
@@ -316,7 +316,7 @@ export function detectWebHidSupport(env?: WebHidProbeEnv): WebHidSupportReport {
     return Object.freeze({
       supported: false,
       secureContext: false,
-      reason: "WebHID 장치 접근은 HTTPS 또는 localhost 보안 컨텍스트에서만 허용됩니다.",
+      reason: "WebHID 장치 접근은 HTTPS 또는 localhost 보안 컨텍스트에서만 허용돼요.",
       availableProfilesCount,
     });
   }
@@ -628,7 +628,7 @@ export function createWebHidLeftHandController(options?: {
         const filters = buildWebHidDeviceFilters(preferredProfile ? [preferredProfile] : undefined);
         const selected = (await hid.requestDevice({ filters }))[0];
         if (!selected) {
-          return Object.freeze({ status: "cancelled", profileId: null, deviceName: null, message: "사용자가 장치 선택을 취소했습니다." });
+          return Object.freeze({ status: "cancelled", profileId: null, deviceName: null, message: "사용자가 장치 선택을 취소했어요." });
         }
         await detachCurrent();
         if (!selected.opened) await selected.open();
@@ -645,16 +645,16 @@ export function createWebHidLeftHandController(options?: {
       } catch (caught) {
         const errName = classifyErrorName(caught);
         if (errName === "AbortError") {
-          return Object.freeze({ status: "cancelled", profileId: null, deviceName: null, message: "장치 연결 요청이 취소되었습니다." });
+          return Object.freeze({ status: "cancelled", profileId: null, deviceName: null, message: "장치 연결 요청이 취소됐어요." });
         }
         if (errName === "NotAllowedError" || errName === "SecurityError") {
-          return Object.freeze({ status: "permission-denied", profileId: null, deviceName: null, message: "WebHID 장치 접근 권한이 거부되었습니다." });
+          return Object.freeze({ status: "permission-denied", profileId: null, deviceName: null, message: "WebHID 장치 접근 권한이 거부됐어요." });
         }
         return Object.freeze({
           status: "error",
           profileId: null,
           deviceName: null,
-          message: caught instanceof Error ? caught.message : "장치 연결 중 오류가 발생했습니다.",
+          message: caught instanceof Error ? caught.message : "장치 연결 중 오류가 발생했어요.",
         });
       }
     },

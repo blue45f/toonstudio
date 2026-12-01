@@ -54,7 +54,7 @@ const EDUCATION_ENTRIES: EducationEntry[] = [
     name: "청강문화산업대학교 만화콘텐츠스쿨",
     kind: "university",
     region: "경기 이천",
-    summary: "웹툰·만화, 웹소설·장르문학, 캐릭터 일러스트레이션을 스토리 IP 관점에서 교육하는 전공 과정입니다.",
+    summary: "웹툰·만화, 웹소설·장르문학, 캐릭터 일러스트레이션을 스토리 IP 관점에서 교육하는 전공 과정이에요.",
     focus: ["웹툰", "웹소설", "일러스트", "웹툰PD", "포트폴리오"],
     sourceUrl: "https://www.ck.ac.kr/school-department/manwha/school",
     sourceLabel: "청강문화산업대학교 공식",
@@ -65,7 +65,7 @@ const EDUCATION_ENTRIES: EducationEntry[] = [
     name: "한국만화웹툰아카데미",
     kind: "public",
     region: "경기 부천 · 프로그램별 상이",
-    summary: "예비·신진 창작자를 대상으로 멘토링과 작품 제작을 연결하는 한국만화영상진흥원 교육 프로그램입니다.",
+    summary: "예비·신진 창작자를 대상으로 멘토링과 작품 제작을 연결하는 한국만화영상진흥원 교육 프로그램이에요.",
     focus: ["작가양성", "멘토링", "작품제작", "데뷔", "청소년캠프"],
     sourceUrl: "https://www.komacon.kr/b_sys/index.asp?b_code=4&s_cate=1&s_fld=&s_txt=",
     sourceLabel: "한국만화영상진흥원 공식",
@@ -77,7 +77,7 @@ const EDUCATION_ENTRIES: EducationEntry[] = [
     name: "서울IT아카데미 홍대 · 웹툰/애니메이션",
     kind: "academy",
     region: "서울 마포",
-    summary: "기획·콘티·배경·채색·선화와 포트폴리오를 묶은 웹툰 제작 취업과정을 운영합니다.",
+    summary: "기획·콘티·배경·채색·선화와 포트폴리오를 묶은 웹툰 제작 취업과정을 운영해요.",
     focus: ["기획", "콘티", "배경", "채색", "선화", "취업"],
     sourceUrl: "https://www.seoulit.or.kr/edu/class_index_u.html",
     sourceLabel: "서울IT아카데미 공식",
@@ -89,7 +89,7 @@ const EDUCATION_ENTRIES: EducationEntry[] = [
     name: "MBC C&I AI Multi-contents Creator Academy",
     kind: "online",
     region: "과정별 온·오프라인",
-    summary: "웹툰·웹소설·OTT 등 생성형 AI 기반 콘텐츠 제작을 실제 포트폴리오까지 연결하는 통합 교육 과정입니다.",
+    summary: "웹툰·웹소설·OTT 등 생성형 AI 기반 콘텐츠 제작을 실제 포트폴리오까지 연결하는 통합 교육 과정이에요.",
     focus: ["AI", "웹툰", "웹소설", "영상", "포트폴리오"],
     sourceUrl: "https://www.mbcac.com/amca2026/",
     sourceLabel: "MBC C&I AMCA 공식",
@@ -124,7 +124,7 @@ export function EducationHubPage() {
     <CreatorEcosystemLayout
       title={bt("웹툰 성장 · 교육 허브", "Webtoon growth · education hub")}
       intro={bt(
-        "학과·학원·공공 교육을 한곳에서 비교하고, 지원사업과 공모 일정까지 창작 경로로 이어갑니다. 교육기관 정보는 공식 출처 확인일을 함께 표시합니다.",
+        "학과·학원·공공 교육을 한곳에서 비교하고, 지원사업과 공모 일정까지 창작 경로로 이어가요. 교육기관 정보는 공식 출처 확인일을 함께 표시해요.",
         "Compare departments, academies, and public programs in one place, and connect subsidies and contest schedules into your creative path. Each institution shows when its official source was verified.",
       )}
     >
@@ -238,7 +238,7 @@ export function EducationHubPage() {
             <h2 id="education-connect-title" className="font-black">{bt("교육만 보지 말고 모집 기회까지 연결하세요", "Don't stop at education — connect to opportunities")}</h2>
             <p className="mt-2 text-sm leading-6 text-fg-2">
               {bt(
-                "기존 작가 기회센터의 지원사업 검색과 연결해 교육 → 포트폴리오 → 공모·지원 → 데뷔 흐름을 이어갑니다.",
+                "작가 기회센터의 지원사업 검색과 이어져서, 교육부터 포트폴리오, 공모와 지원, 데뷔까지 한 흐름으로 이어가요.",
                 "Connects to the creator opportunity center's subsidy search: education → portfolio → contests → debut.",
               )}
             </p>

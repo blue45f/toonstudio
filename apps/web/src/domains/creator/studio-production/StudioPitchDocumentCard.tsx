@@ -112,7 +112,7 @@ export function StudioPitchDocumentCard({
   const submit = (apply: boolean) => {
     const normalized = normalizedDocument(draft);
     if (!normalized) {
-      onNotice(r3c04StatusText("studio.r3c04Status.production.pitchDocument.saveBlocked", "이름이 비어 있는 캐릭터 행이 있어 기획서를 저장하지 않았습니다."));
+      onNotice(r3c04StatusText("studio.r3c04Status.production.pitchDocument.saveBlocked", "이름이 비어 있는 캐릭터 행이 있어 기획서를 저장하지 않았어요."));
       return;
     }
     setDraft(normalized);
@@ -129,14 +129,14 @@ export function StudioPitchDocumentCard({
             기획서 작성
           </h2>
           <p className="mt-1 max-w-3xl text-xs leading-relaxed text-fg-2">
-            작품 소개에 필요한 로그라인·시놉시스·주요 캐릭터·연재 계획을 한곳에서 씁니다.
-            다 쓴 뒤 “슬라이드로 반영”을 누르면 아래 PowerPoint 편집본에 기획서 슬라이드가 채워져 바로 PPTX로 저장할 수 있습니다.
+            작품 소개에 필요한 로그라인, 시놉시스, 주요 캐릭터, 연재 계획을 한곳에서 써요.
+            다 쓴 뒤 “슬라이드로 반영”을 누르면 아래 PowerPoint 편집본에 기획서 슬라이드가 채워져 바로 PPTX로 저장할 수 있어요.
           </p>
           <p className="mt-2 text-xs font-semibold text-fg-2" aria-live="polite">
             기획서 구성 {completion.totalCount}개 중 {completion.filledCount}개 작성됨
             {completion.missingSections.length > 0
               ? ` · 남은 항목: ${completion.missingSections.join(", ")}`
-              : " · 모든 항목을 채웠습니다"}
+              : " · 모든 항목을 채웠어요"}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -186,7 +186,7 @@ export function StudioPitchDocumentCard({
         <fieldset className="space-y-3">
           <legend className="text-xs font-semibold text-fg-2">주요 캐릭터</legend>
           {draft.characters.length === 0 ? (
-            <p className="rounded-xl border border-line bg-panel p-3 text-xs leading-relaxed text-fg-2">{r3c04StatusText("studio.r3c04Status.production.pitchDocument.emptyCharacters", "아직 등록한 캐릭터가 없습니다. “캐릭터 추가”로 주인공부터 적어 보세요.")}</p>
+            <p className="rounded-xl border border-line bg-panel p-3 text-xs leading-relaxed text-fg-2">{r3c04StatusText("studio.r3c04Status.production.pitchDocument.emptyCharacters", "아직 등록한 캐릭터가 없어요. “캐릭터 추가”로 주인공부터 적어 보세요.")}</p>
           ) : null}
           {draft.characters.map((character, index) => (
             <article key={character.id} className="grid gap-2 rounded-xl border border-line bg-panel p-3">
@@ -249,7 +249,7 @@ export function StudioPitchDocumentCard({
             캐릭터 추가
           </button>
           {draft.characters.length >= PITCH_MAX_CHARACTERS ? (
-            <p className="text-xs text-fg-2">기획서에는 주요 캐릭터를 최대 {PITCH_MAX_CHARACTERS}명까지 담습니다.</p>
+            <p className="text-xs text-fg-2">기획서에는 주요 캐릭터를 최대 {PITCH_MAX_CHARACTERS}명까지 담아요.</p>
           ) : null}
         </fieldset>
 

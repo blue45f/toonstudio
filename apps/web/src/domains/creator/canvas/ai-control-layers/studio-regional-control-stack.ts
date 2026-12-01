@@ -269,8 +269,8 @@ export function compileRegionalConditioningPayload(input: {
     return {
       ok: false,
       code: "CANVAS_TOO_SMALL",
-      message: "캔버스 크기가 최소 생성 단위(64x64px)보다 작습니다.",
-      blockingReasons: ["캔버스 가로·세로 모두 최소 64px 이상이어야 합니다."],
+      message: "캔버스 크기가 최소 생성 단위(64x64px)보다 작아요.",
+      blockingReasons: ["캔버스 가로·세로 모두 최소 64px 이상이어야 해요."],
     };
   }
 
@@ -278,8 +278,8 @@ export function compileRegionalConditioningPayload(input: {
     return {
       ok: false,
       code: "BYOK_CONSENT_REQUIRED",
-      message: "외부 BYOK AI 제공자 전송 동의가 확인되지 않아 생성을 중단합니다.",
-      blockingReasons: ["BYOK 모델 키 및 전송 범위 동의가 필요합니다."],
+      message: "외부 BYOK AI 제공자 전송 동의가 확인되지 않아 생성을 중단해요.",
+      blockingReasons: ["BYOK 모델 키 및 전송 범위 동의가 필요해요."],
     };
   }
 
@@ -291,9 +291,9 @@ export function compileRegionalConditioningPayload(input: {
       return {
         ok: false,
         code: "RIGHTS_BOM_BLOCKED",
-        message: "상업용 내보내기 대상에 참고 전용 또는 미검증 라이선스 소스가 포함되어 있습니다.",
+        message: "상업용 내보내기 대상에 참고 전용 또는 미검증 라이선스 소스가 포함되어 있어요.",
         blockingReasons: [
-          `라이선스 미충족 에셋 ${blockedAssets.length}건(reference-only/unverified)을 제거하거나 대체해야 합니다.`,
+          `라이선스 미충족 소재 ${blockedAssets.length}건(reference-only/unverified)을 제거하거나 대체해야 해요.`,
         ],
       };
     }
@@ -306,7 +306,7 @@ export function compileRegionalConditioningPayload(input: {
     return {
       ok: false,
       code: "NO_ACTIVE_GUIDANCE",
-      message: "활성화된 지역 가이던스 레이어가 없습니다.",
+      message: "활성화된 지역 가이던스 레이어가 없어요.",
       blockingReasons: ["최소 1개 이상의 지역 프롬프트 마스크 레이어를 활성화하세요."],
     };
   }
@@ -318,7 +318,7 @@ export function compileRegionalConditioningPayload(input: {
   );
   const warnings: string[] = [];
   if (genBox.wasSnapped) {
-    warnings.push("생성 경계 상자(BBox)가 64px 격자에 맞춰 자동 정규화되었습니다.");
+    warnings.push("생성 경계 상자(BBox)가 64px 격자에 맞춰 자동 정규화됐어요.");
   }
 
   const compiledRegions: CompiledRegionalRegion[] = activeRegions.map((region) => {
@@ -358,11 +358,11 @@ export function compileRegionalConditioningPayload(input: {
 
       if (a.characterAnchorId && b.characterAnchorId && a.characterAnchorId !== b.characterAnchorId) {
         warnings.push(
-          `캐릭터 앵커(${a.characterAnchorId}, ${b.characterAnchorId}) 마스크가 ${(iou * 100).toFixed(0)}% 겹쳐 프롬프트 번짐 위험이 있습니다.`,
+          `캐릭터 앵커(${a.characterAnchorId}, ${b.characterAnchorId}) 마스크가 ${(iou * 100).toFixed(0)}% 겹쳐 프롬프트 번짐 위험이 있어요.`,
         );
       } else if (!a.characterAnchorId || !b.characterAnchorId) {
         warnings.push(
-          `레이어(${a.layerId}, ${b.layerId}) 중 캐릭터 앵커가 비어 있는 중첩 영역이 감지되었습니다.`,
+          `레이어(${a.layerId}, ${b.layerId}) 중 캐릭터 앵커가 비어 있는 중첩 영역이 감지됐어요.`,
         );
       }
     }

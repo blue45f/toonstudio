@@ -16,10 +16,10 @@ function original(pixels: Uint8Array, width: number, height: number, edges: Nati
     if (!pixels[(y * width + x) * 4 + 3]) continue;
     visible = true;
     if ((x === 0 && !edges[0]) || (y === 0 && !edges[1]) || (x === width - 1 && !edges[2]) || (y === height - 1 && !edges[3])) {
-      return "브러시 자국이 변환 영역을 벗어나 결과를 적용하지 않았습니다. 더 작은 굵기로 다시 시도하세요.";
+      return "브러시 자국이 변환 영역을 벗어나 결과를 적용하지 않았어요. 더 작은 굵기로 다시 시도하세요.";
     }
   }
-  return visible ? "ok" : "선택한 엔진이 빈 획을 반환하여 원본을 유지했습니다.";
+  return visible ? "ok" : "선택한 엔진이 빈 획을 반환하여 원본을 유지했어요.";
 }
 
 describe("native output alpha inspection", () => {

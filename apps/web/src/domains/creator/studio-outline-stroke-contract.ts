@@ -267,7 +267,7 @@ function normalizeProfileSnapshot(
     return issue(
       "unsupported-profile",
       "profile",
-      "외곽선 브러시 프로필 스냅샷의 필드가 올바르지 않습니다.",
+      "외곽선 브러시 프로필 스냅샷의 필드가 올바르지 않아요.",
     );
   }
   if (typeof profile.id !== "string" || !PROFILE_IDS.has(
@@ -276,7 +276,7 @@ function normalizeProfileSnapshot(
     return issue(
       "unsupported-profile",
       "profile.id",
-      "이 클라이언트가 지원하지 않는 외곽선 브러시 프로필입니다.",
+      "이 클라이언트가 지원하지 않는 외곽선 브러시 프로필이에요.",
     );
   }
   if (
@@ -292,7 +292,7 @@ function normalizeProfileSnapshot(
     return issue(
       "unsupported-profile",
       "profile",
-      "외곽선 브러시 프로필 스냅샷의 값이 안전 범위를 벗어났습니다.",
+      "외곽선 브러시 프로필 스냅샷의 값이 안전 범위를 벗어났어요.",
     );
   }
 
@@ -318,7 +318,7 @@ function normalizeCapsuleProfileSnapshot(
     return issue(
       "unsupported-profile",
       "profile",
-      "캡슐 브러시 프로필 스냅샷의 필드가 올바르지 않습니다.",
+      "캡슐 브러시 프로필 스냅샷의 필드가 올바르지 않아요.",
     );
   }
   // The program id must still exist in the frozen program table — an unknown/removed id must be
@@ -330,7 +330,7 @@ function normalizeCapsuleProfileSnapshot(
     return issue(
       "unsupported-profile",
       "profile.id",
-      "이 클라이언트가 지원하지 않는 캡슐 브러시 프로그램입니다.",
+      "이 클라이언트가 지원하지 않는 캡슐 브러시 프로그램이에요.",
     );
   }
   if (
@@ -344,7 +344,7 @@ function normalizeCapsuleProfileSnapshot(
     return issue(
       "unsupported-profile",
       "profile",
-      "캡슐 브러시 프로필 스냅샷의 값이 안전 범위를 벗어났습니다.",
+      "캡슐 브러시 프로필 스냅샷의 값이 안전 범위를 벗어났어요.",
     );
   }
 
@@ -400,7 +400,7 @@ export function captureStudioOutlineStrokeContractV1(
     throw new StudioOutlineStrokeContractError(issue(
       "unsupported-pressure-source",
       "pressureSource",
-      "외곽선 획의 필압 출처를 pointer-start에서 명시해야 합니다.",
+      "외곽선 획의 필압 출처를 pointer-start에서 명시해야 해요.",
     ));
   }
   // Explicit catalog program pin wins: a pinned lane id captures the capsule engine snapshot
@@ -416,7 +416,7 @@ export function captureStudioOutlineStrokeContractV1(
       throw new StudioOutlineStrokeContractError(issue(
         "unsupported-pressure-source",
         "pressureSource",
-        "캡슐 외곽선 획은 recorded 필압만 캡처할 수 있습니다.",
+        "캡슐 외곽선 획은 recorded 필압만 캡처할 수 있어요.",
       ));
     }
     return Object.freeze({
@@ -490,7 +490,7 @@ export function resolveStudioOutlineStrokeContract(
       issue: issue(
         "malformed-contract",
         "$",
-        "외곽선 획 계약은 JSON 객체여야 합니다.",
+        "외곽선 획 계약은 JSON 객체여야 해요.",
       ),
     });
   }
@@ -501,7 +501,7 @@ export function resolveStudioOutlineStrokeContract(
       issue: issue(
         "unsupported-kind",
         "kind",
-        "지원하지 않는 외곽선 획 계약 종류입니다.",
+        "지원하지 않는 외곽선 획 계약 종류예요.",
       ),
     });
   }
@@ -512,7 +512,7 @@ export function resolveStudioOutlineStrokeContract(
       issue: issue(
         "unsupported-version",
         "version",
-        "이 클라이언트가 지원하지 않는 외곽선 획 계약 버전입니다.",
+        "이 클라이언트가 지원하지 않는 외곽선 획 계약 버전이에요.",
       ),
     });
   }
@@ -524,7 +524,7 @@ export function resolveStudioOutlineStrokeContract(
       issue: issue(
         "unsupported-engine",
         "engine",
-        "이 클라이언트가 지원하지 않는 외곽선 렌더 엔진입니다.",
+        "이 클라이언트가 지원하지 않는 외곽선 렌더 엔진이에요.",
       ),
     });
   }
@@ -535,7 +535,7 @@ export function resolveStudioOutlineStrokeContract(
       issue: issue(
         "unsupported-adapter-version",
         "adapterVersion",
-        "이 클라이언트가 지원하지 않는 외곽선 어댑터 버전입니다.",
+        "이 클라이언트가 지원하지 않는 외곽선 어댑터 버전이에요.",
       ),
     });
   }
@@ -555,8 +555,8 @@ export function resolveStudioOutlineStrokeContract(
         "unsupported-package-algorithm",
         "packageAlgorithm",
         capsuleEngine
-          ? "이 클라이언트가 지원하지 않는 croquis 캡슐 알고리즘입니다."
-          : "이 클라이언트가 지원하지 않는 perfect-freehand 알고리즘입니다.",
+          ? "이 클라이언트가 지원하지 않는 croquis 캡슐 알고리즘이에요."
+          : "이 클라이언트가 지원하지 않는 perfect-freehand 알고리즘이에요.",
       ),
     });
   }
@@ -570,7 +570,7 @@ export function resolveStudioOutlineStrokeContract(
       issue: issue(
         "unsupported-pressure-source",
         "pressureSource",
-        "이 클라이언트가 지원하지 않는 외곽선 필압 출처입니다.",
+        "이 클라이언트가 지원하지 않는 외곽선 필압 출처예요.",
       ),
     });
   }
@@ -581,7 +581,7 @@ export function resolveStudioOutlineStrokeContract(
       issue: issue(
         "malformed-contract",
         "$",
-        "외곽선 획 계약의 필드가 올바르지 않습니다.",
+        "외곽선 획 계약의 필드가 올바르지 않아요.",
       ),
     });
   }

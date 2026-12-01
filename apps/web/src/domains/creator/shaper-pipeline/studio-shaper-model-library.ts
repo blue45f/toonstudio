@@ -54,10 +54,10 @@ export function createModelLibraryEntry(
 ): StudioModelLibraryEntry {
   const name = input.name.trim();
   if (name.length === 0) {
-    throw new Error("모델 이름이 비어 있습니다.");
+    throw new Error("모델 이름이 비어 있어요.");
   }
   if (input.id.trim().length === 0 || input.projectId.trim().length === 0) {
-    throw new Error("모델 id와 프로젝트 id는 필수입니다.");
+    throw new Error("모델 id와 프로젝트 id는 필수예요.");
   }
   return {
     ...input,
@@ -110,7 +110,7 @@ export function addOutfitVariation(
   variation: StudioModelOutfitVariation,
 ): StudioModelLibraryEntry {
   if (variation.variationId.trim().length === 0) {
-    throw new Error("바리에이션 id가 비어 있습니다.");
+    throw new Error("바리에이션 id가 비어 있어요.");
   }
   const next = entry.outfitVariations.filter((item) => item.variationId !== variation.variationId);
   next.push(variation);

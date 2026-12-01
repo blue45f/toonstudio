@@ -276,7 +276,7 @@ export class StudioLivingInkStudioCoordinator {
     this.#queue = Promise.resolve();
     const normalized = normalizeJournal(input.journal ?? []);
     if (!normalized) {
-      if (epoch === this.#epoch) this.#setState("failed", "물리 operation journal이 손상되었습니다.");
+      if (epoch === this.#epoch) this.#setState("failed", "물리 operation journal이 손상됐어요.");
       return false;
     }
     let candidate: StudioLivingInkCoordinatorProvider | null = null;
@@ -332,7 +332,7 @@ export class StudioLivingInkStudioCoordinator {
         replayFrame.image.close();
         if (!accepted) {
           throw new Error(
-            "Living Ink 재열기 결과가 저장된 최종 GPU 영수증과 달라 물리 편집을 비활성화했습니다.",
+            "Living Ink 재열기 결과가 저장된 최종 GPU 영수증과 달라 물리 편집을 비활성화했어요.",
           );
         }
       }
@@ -357,7 +357,7 @@ export class StudioLivingInkStudioCoordinator {
         this.#committedJournal = [];
         this.#committedReceipt = null;
         this.#workingJournal = [];
-        this.#setState("failed", cause instanceof Error ? cause.message : "Living Ink Worker를 시작하지 못했습니다.");
+        this.#setState("failed", cause instanceof Error ? cause.message : "Living Ink Worker를 시작하지 못했어요.");
       }
       return false;
     }
@@ -379,7 +379,7 @@ export class StudioLivingInkStudioCoordinator {
     const remainingCapacity = MAX_JOURNAL_OPERATIONS - this.#workingJournal.length;
     if (remainingCapacity < MAX_OPERATIONS_PER_STROKE + 1) {
       this.#capacityDiagnostic = [
-        "Living Ink 물리 기록 용량이 부족해 새 획을 안전하게 시작하지 않았습니다.",
+        "Living Ink 물리 기록 용량이 부족해 새 획을 안전하게 시작하지 않았어요.",
         "현재 PNG는 보존되며, 물리 스냅샷 재열기 기능이 준비될 때까지 새 물리 레이어를 사용해 주세요.",
       ].join(" ");
       this.#options.onCapacityDiagnostic?.(this.#capacityDiagnostic);
@@ -426,7 +426,7 @@ export class StudioLivingInkStudioCoordinator {
     );
     if (active.operationCount + requiredOperations > MAX_OPERATIONS_PER_STROKE) {
       active.failed = new Error(
-        "Living Ink 한 획의 안전 기록 한도를 넘었습니다. 현재 획은 벡터 원본으로 보존됩니다.",
+        "Living Ink 한 획의 안전 기록 한도를 넘었어요. 현재 획은 벡터 원본으로 보존돼요.",
       );
       this.#capacityDiagnostic = active.failed.message;
       this.#options.onCapacityDiagnostic?.(active.failed.message);
@@ -462,9 +462,9 @@ export class StudioLivingInkStudioCoordinator {
       } catch (cause) {
         active.failed = new Error(
           [
-            "Living Ink 입력 간격이 한 번의 물리 연산 mark 한도를 넘었습니다.",
-            "잘린 물리 획을 저장하지 않고 전체 벡터 원본으로 복구합니다.",
-            cause instanceof Error ? cause.message : "mark 예산을 계산하지 못했습니다.",
+            "Living Ink 입력 간격이 한 번의 물리 연산 mark 한도를 넘었어요.",
+            "잘린 물리 획을 저장하지 않고 전체 벡터 원본으로 복구해요.",
+            cause instanceof Error ? cause.message : "mark 예산을 계산하지 못했어요.",
           ].join(" "),
         );
         this.#capacityDiagnostic = active.failed.message;
@@ -495,7 +495,7 @@ export class StudioLivingInkStudioCoordinator {
         if (owner.failed) return;
         const provider = this.#provider;
         if (!provider || this.#active !== owner || !owner.routeKey) {
-          throw new Error("Living Ink pointer route가 operation 완료 전에 변경되었습니다.");
+          throw new Error("Living Ink pointer route가 operation 완료 전에 변경됐어요.");
         }
         const applied = await provider.apply(operation, {
           quality,
@@ -513,7 +513,7 @@ export class StudioLivingInkStudioCoordinator {
         // still updated in-order here, but it never crosses GPU→CPU while the pen is down. A single
         // canonical readback occurs after the deterministic release settle in finishStroke().
       } catch (cause) {
-        owner.failed = cause instanceof Error ? cause : new Error("Living Ink operation이 실패했습니다.");
+        owner.failed = cause instanceof Error ? cause : new Error("Living Ink operation이 실패했어요.");
       }
     });
   }
@@ -525,13 +525,13 @@ export class StudioLivingInkStudioCoordinator {
       || active.strokeId !== strokeId
       || active.routeKey !== routeKey
       || active.finishing
-    ) throw new Error("Living Ink 최종화 route가 현재 획과 일치하지 않습니다.");
+    ) throw new Error("Living Ink 최종화 route가 현재 획과 일치하지 않아요.");
     if (active.failed) throw active.failed;
     if (active.operationCount + (active.pendingSamples.length > 0 ? 1 : 0) > MAX_OPERATIONS_PER_STROKE) {
-      throw new Error("Living Ink 한 획의 안전 기록 한도를 넘어 최종화할 수 없습니다.");
+      throw new Error("Living Ink 한 획의 안전 기록 한도를 넘어 최종화할 수 없어요.");
     }
     if (!this.#flushCanonicalSampleChunks(active, true)) {
-      throw active.failed ?? new Error("Living Ink mark 한도를 넘어 최종화할 수 없습니다.");
+      throw active.failed ?? new Error("Living Ink mark 한도를 넘어 최종화할 수 없어요.");
     }
     active.finishing = true;
     const advance: StudioLivingInkOperation = Object.freeze({
@@ -548,7 +548,7 @@ export class StudioLivingInkStudioCoordinator {
     if (active.failed) throw active.failed;
     const provider = this.#provider;
     if (!provider || this.#active !== active) {
-      throw new Error("Living Ink Worker가 최종 프레임 전에 교체되었습니다.");
+      throw new Error("Living Ink Worker가 최종 프레임 전에 교체됐어요.");
     }
     const frame = await provider.render("composite");
     return Object.freeze({
@@ -599,7 +599,7 @@ export class StudioLivingInkStudioCoordinator {
       || this.#pendingActionRouteKey
       || (input.scope === "selection" && !input.selection)
       || this.#workingJournal.length >= MAX_JOURNAL_OPERATIONS
-    ) throw new Error("Living Ink 물리 상태가 준비되지 않았거나 선택 범위가 없습니다.");
+    ) throw new Error("Living Ink 물리 상태가 준비되지 않았거나 선택 범위가 없어요.");
     const provider = this.#provider;
     this.#pendingActionRouteKey = input.routeKey;
     this.#workingJournal = cloneOperations(this.#committedJournal);

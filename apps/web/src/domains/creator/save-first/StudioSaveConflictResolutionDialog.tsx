@@ -78,13 +78,13 @@ export function StudioSaveConflictResolutionDialog({
                 id="save-conflict-dialog-title"
                 className="text-base font-semibold tracking-tight text-fg [word-break:keep-all]"
               >
-                서로 다른 저장본이 발견되었습니다
+                서로 다른 저장본이 발견됐어요
               </h2>
               <p
                 id="save-conflict-dialog-desc"
                 className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]"
               >
-                <strong className="font-semibold text-fg">{summary.documentTitle}</strong>에 이 기기에서 작업한 내용과 다른 곳에서 저장된 최신 내용이 함께 있습니다. 원하는 복구 방법을 선택하세요.
+                <strong className="font-semibold text-fg">{summary.documentTitle}</strong>에 이 기기에서 작업한 내용과 다른 곳에서 저장된 최신 내용이 함께 있어요. 원하는 복구 방법을 선택하세요.
               </p>
             </div>
           </div>
@@ -136,7 +136,7 @@ export function StudioSaveConflictResolutionDialog({
                   두 버전 모두 보존하기 (추천)
                 </span>
                 <span className="block text-[0.7rem] opacity-85 [word-break:keep-all]">
-                  이 기기 작업은 유지하고, 다른 곳의 최신본은 별도 사본으로 저장합니다.
+                  이 기기 작업은 유지하고, 다른 곳의 최신본은 별도 사본으로 저장해요.
                 </span>
               </span>
             </span>
@@ -156,7 +156,7 @@ export function StudioSaveConflictResolutionDialog({
                   이 기기 작업본으로 계속하기
                 </span>
                 <span className="block text-[0.7rem] text-fg-3 [word-break:keep-all]">
-                  현재 화면에 보이는 작업을 기준으로 이어서 저장합니다.
+                  현재 화면에 보이는 작업을 기준으로 이어서 저장해요.
                 </span>
               </span>
             </span>
@@ -176,7 +176,7 @@ export function StudioSaveConflictResolutionDialog({
                   다른 곳의 최신본 불러오기
                 </span>
                 <span className="block text-[0.7rem] text-fg-3 [word-break:keep-all]">
-                  이 기기의 미반영 변경을 내려놓고 최신본으로 교체합니다.
+                  이 기기의 미반영 변경을 내려놓고 최신본으로 교체해요.
                 </span>
               </span>
             </span>

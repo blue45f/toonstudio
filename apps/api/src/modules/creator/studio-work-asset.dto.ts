@@ -9,13 +9,13 @@ const ExactAssetIdSchema = z
   .string()
   .min(1)
   .max(160)
-  .refine((value) => value.trim().length > 0, "에셋 식별자가 비어 있습니다.")
+  .refine((value) => value.trim().length > 0, "소재 식별자가 비어 있어요.")
   .refine(
     (value) => ![...value].some((character) => {
       const codePoint = character.codePointAt(0) ?? 0;
       return codePoint <= 31 || (codePoint >= 127 && codePoint <= 159);
     }),
-    "에셋 식별자에 제어 문자를 사용할 수 없습니다."
+    "소재 식별자에 제어 문자를 사용할 수 없어요."
   );
 
 const GeneratedObjectPurposeSchema = z.enum(["derived", "export"]);

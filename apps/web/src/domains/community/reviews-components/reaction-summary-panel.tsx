@@ -91,7 +91,7 @@ export function ReactionSummaryPanel({
         <h3 className="text-base font-semibold text-fg">{bt("반응 요약으로 보기", "Reaction summary")}</h3>
         <p className="mt-1.5 text-sm leading-relaxed text-fg-3">
           {bt(
-            "댓글을 감정·주제별로 분류해 집계만 보여줘요. 원본은 아래에서 직접 열 때만 볼 수 있고, 인신공격으로 분류된 댓글은 원본을 표시하지 않습니다. 분류는 규칙 기반 1차 판정이라 실제와 다를 수 있어요 — 항목별 '분류가 달라요'로 알려 주세요.",
+            "댓글을 감정·주제별로 분류해 집계만 보여줘요. 원본은 아래에서 직접 열 때만 볼 수 있고, 인신공격으로 분류된 댓글은 원본을 표시하지 않아요. 분류는 규칙 기반 1차 판정이라 실제와 다를 수 있어요 — 항목별 '분류가 달라요'로 알려 주세요.",
             "Comments are classified by sentiment and topic and shown only as aggregates. Originals appear only when you open them below, and comments classified as personal attacks are never shown in full. Classification is a first-pass rules-based guess and can be wrong — use “Wrong category” on any item to report it.",
           )}
         </p>
@@ -129,7 +129,7 @@ export function ReactionSummaryPanel({
             <ShieldAlert size={16} className="mt-0.5 shrink-0 text-bad" aria-hidden="true" />
             <span>
               {bt(
-                `인신공격으로 분류된 댓글 ${summary.shieldedCount}개는 원본을 보여주지 않아요. 작품에 대한 비판은 위 집계에 그대로 포함돼 있습니다.`,
+                `인신공격으로 분류된 댓글 ${summary.shieldedCount}개는 원본을 보여주지 않아요. 작품 비판은 위 집계에 그대로 포함돼 있어요.`,
                 `${summary.shieldedCount} comment(s) classified as personal attacks are not shown in full. Criticism of the work itself is still included in the aggregates above.`,
               )}
             </span>
@@ -176,7 +176,7 @@ export function ReactionSummaryPanel({
                     <p className="flex items-center gap-2 text-sm text-fg-3">
                       <ShieldAlert size={14} className="shrink-0 text-bad" aria-hidden="true" />
                       {bt(
-                        "인신공격으로 분류되어 가려진 댓글이에요. 원본은 표시하지 않습니다.",
+                        "인신공격으로 분류되어 가려진 댓글이에요. 원본은 표시하지 않아요.",
                         "Hidden as a personal attack. The original text is not shown.",
                       )}
                     </p>

@@ -27,7 +27,7 @@ export class StudioRemoteReferenceImageRequestError extends Error {
 function abortReason(signal: AbortSignal): Error {
   return signal.reason instanceof Error
     ? signal.reason
-    : new DOMException("원격 참고 이미지 요청이 취소되었습니다.", "AbortError");
+    : new DOMException("원격 참고 이미지 요청이 취소됐어요.", "AbortError");
 }
 
 async function cancelReader(
@@ -52,7 +52,7 @@ async function readBoundedJsonResponse(
     .toLowerCase();
   if (contentType !== "application/json") {
     throw new StudioRemoteReferenceImageRequestError(
-      "원격 참고 이미지 서버 응답이 JSON 형식이 아닙니다.",
+      "원격 참고 이미지 서버 응답이 JSON 형식이 아니에요.",
       null
     );
   }
@@ -66,7 +66,7 @@ async function readBoundedJsonResponse(
   if (rawLength !== null) {
     if (!/^(?:0|[1-9]\d*)$/u.test(rawLength.trim())) {
       throw new StudioRemoteReferenceImageRequestError(
-        "원격 참고 이미지 응답 길이가 올바르지 않습니다.",
+        "원격 참고 이미지 응답 길이가 올바르지 않아요.",
         null
       );
     }
@@ -77,7 +77,7 @@ async function readBoundedJsonResponse(
       contentLength > STUDIO_REMOTE_REFERENCE_IMAGE_MAX_JSON_BYTES
     ) {
       throw new StudioRemoteReferenceImageRequestError(
-        "원격 참고 이미지 응답이 안전 크기 한도를 넘었습니다.",
+        "원격 참고 이미지 응답이 안전 크기 한도를 넘었어요.",
         null
       );
     }
@@ -87,7 +87,7 @@ async function readBoundedJsonResponse(
   const stream = response.body;
   if (!stream) {
     throw new StudioRemoteReferenceImageRequestError(
-      "원격 참고 이미지 응답 스트림을 읽을 수 없습니다.",
+      "원격 참고 이미지 응답 스트림을 읽을 수 없어요.",
       null
     );
   }
@@ -105,14 +105,14 @@ async function readBoundedJsonResponse(
       if (!(chunk.value instanceof Uint8Array)) {
         await cancelReader(reader, "remote_reference_invalid_chunk");
         throw new StudioRemoteReferenceImageRequestError(
-          "원격 참고 이미지 응답 스트림이 올바르지 않습니다.",
+          "원격 참고 이미지 응답 스트림이 올바르지 않아요.",
           null
         );
       }
       if (chunk.value.byteLength > STUDIO_REMOTE_REFERENCE_IMAGE_MAX_JSON_BYTES - byteLength) {
         await cancelReader(reader, "remote_reference_too_large");
         throw new StudioRemoteReferenceImageRequestError(
-          "원격 참고 이미지 응답이 안전 크기 한도를 넘었습니다.",
+          "원격 참고 이미지 응답이 안전 크기 한도를 넘었어요.",
           null
         );
       }
@@ -124,7 +124,7 @@ async function readBoundedJsonResponse(
   }
   if (byteLength < 1) {
     throw new StudioRemoteReferenceImageRequestError(
-      "원격 참고 이미지 서버가 빈 응답을 반환했습니다.",
+      "원격 참고 이미지 서버가 빈 응답을 반환했어요.",
       null
     );
   }
@@ -137,7 +137,7 @@ async function readBoundedJsonResponse(
     declaredLength !== byteLength
   ) {
     throw new StudioRemoteReferenceImageRequestError(
-      "원격 참고 이미지 응답 길이가 Content-Length와 일치하지 않습니다.",
+      "원격 참고 이미지 응답 길이가 Content-Length와 일치하지 않아요.",
       null
     );
   }
@@ -153,7 +153,7 @@ async function readBoundedJsonResponse(
     text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch (error) {
     throw new StudioRemoteReferenceImageRequestError(
-      "원격 참고 이미지 응답 인코딩이 올바르지 않습니다.",
+      "원격 참고 이미지 응답 인코딩이 올바르지 않아요.",
       null,
       error
     );
@@ -162,7 +162,7 @@ async function readBoundedJsonResponse(
     return JSON.parse(text) as unknown;
   } catch (error) {
     throw new StudioRemoteReferenceImageRequestError(
-      "원격 참고 이미지 응답을 해석하지 못했습니다.",
+      "원격 참고 이미지 응답을 해석하지 못했어요.",
       null,
       error
     );
@@ -183,7 +183,7 @@ function decodeExactBase64(
     (expectedPadding === 0 && encoded.includes("="))
   ) {
     throw new StudioRemoteReferenceImageRequestError(
-      "원격 참고 이미지 data URL 길이가 응답 계약과 일치하지 않습니다.",
+      "원격 참고 이미지 data URL 길이가 응답 계약과 일치하지 않아요.",
       null
     );
   }
@@ -192,14 +192,14 @@ function decodeExactBase64(
     binary = globalThis.atob(encoded);
   } catch (error) {
     throw new StudioRemoteReferenceImageRequestError(
-      "원격 참고 이미지 data URL을 해석하지 못했습니다.",
+      "원격 참고 이미지 data URL을 해석하지 못했어요.",
       null,
       error
     );
   }
   if (binary.length !== response.byteLength) {
     throw new StudioRemoteReferenceImageRequestError(
-      "원격 참고 이미지 바이트 길이가 응답 계약과 일치하지 않습니다.",
+      "원격 참고 이미지 바이트 길이가 응답 계약과 일치하지 않아요.",
       null
     );
   }
@@ -217,7 +217,7 @@ async function sha256Hex(
   if (signal?.aborted) throw abortReason(signal);
   if (!globalThis.crypto?.subtle) {
     throw new StudioRemoteReferenceImageRequestError(
-      "이 브라우저에서는 원격 참고 이미지 무결성을 확인할 수 없습니다.",
+      "이 브라우저에서는 원격 참고 이미지 무결성을 확인할 수 없어요.",
       null
     );
   }
@@ -237,7 +237,7 @@ async function verifyBrowserDecodableImage(
   const decode = globalThis.createImageBitmap;
   if (typeof decode !== "function") {
     throw new StudioRemoteReferenceImageRequestError(
-      "이 브라우저에서는 원격 참고 이미지의 실제 픽셀을 검증할 수 없습니다.",
+      "이 브라우저에서는 원격 참고 이미지의 실제 픽셀을 검증할 수 없어요.",
       null
     );
   }
@@ -247,7 +247,7 @@ async function verifyBrowserDecodableImage(
     bitmap = await decode(blob);
   } catch (error) {
     throw new StudioRemoteReferenceImageRequestError(
-      "원격 참고 이미지의 압축 픽셀 데이터를 해석하지 못했습니다.",
+      "원격 참고 이미지의 압축 픽셀 데이터를 해석하지 못했어요.",
       null,
       error
     );
@@ -256,7 +256,7 @@ async function verifyBrowserDecodableImage(
     if (signal?.aborted) throw abortReason(signal);
     if (bitmap.width !== response.width || bitmap.height !== response.height) {
       throw new StudioRemoteReferenceImageRequestError(
-        "원격 참고 이미지의 실제 크기가 서버 검증 결과와 일치하지 않습니다.",
+        "원격 참고 이미지의 실제 크기가 서버 검증 결과와 일치하지 않아요.",
         null
       );
     }
@@ -297,14 +297,14 @@ export async function importStudioRemoteReferenceImage(
     );
     if (!parsed.success) {
       throw new StudioRemoteReferenceImageRequestError(
-        "원격 참고 이미지 서버 응답 계약이 올바르지 않습니다.",
+        "원격 참고 이미지 서버 응답 계약이 올바르지 않아요.",
         null
       );
     }
     const bytes = decodeExactBase64(parsed.data);
     if ((await sha256Hex(bytes, signal)) !== parsed.data.sha256) {
       throw new StudioRemoteReferenceImageRequestError(
-        "원격 참고 이미지 SHA-256 무결성 검증에 실패했습니다.",
+        "원격 참고 이미지 SHA-256 무결성 검증에 실패했어요.",
         null
       );
     }
@@ -318,6 +318,6 @@ export async function importStudioRemoteReferenceImage(
   } catch (error) {
     if (signal?.aborted) throw abortReason(signal);
     if (error instanceof StudioRemoteReferenceImageRequestError) throw error;
-    throw await requestError(error, "원격 참고 이미지를 가져오지 못했습니다.");
+    throw await requestError(error, "원격 참고 이미지를 가져오지 못했어요.");
   }
 }

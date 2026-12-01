@@ -54,7 +54,7 @@ if (!host) {
       post(studioOffscreenRasterFailure(
         typeof (data as { runId?: unknown })?.runId === "number" ? (data as { runId: number }).runId : 1,
         "protocol",
-        "이전 래스터 잡이 아직 실행 중입니다.",
+        "이전 래스터 잡이 아직 실행 중이에요.",
       ));
       return;
     }

@@ -24,7 +24,7 @@ function throwIfAborted(signal?: AbortSignal): void {
   if (!signal?.aborted) return;
   throw signal.reason instanceof Error
     ? signal.reason
-    : new DOMException("래스터 서버 승인 확인이 취소되었습니다.", "AbortError");
+    : new DOMException("래스터 서버 승인 확인이 취소됐어요.", "AbortError");
 }
 
 /**
@@ -38,7 +38,7 @@ export async function sha256StudioRasterOperationLogAuthority(
 ): Promise<string> {
   throwIfAborted(signal);
   if (!globalThis.crypto?.subtle) {
-    throw new Error("이 브라우저에서는 래스터 서버 승인 SHA-256을 계산할 수 없습니다.");
+    throw new Error("이 브라우저에서는 래스터 서버 승인 SHA-256을 계산할 수 없어요.");
   }
   const encoded = new TextEncoder().encode(canonicalStudioRasterJson({
     authorityVersion: 1,
@@ -64,7 +64,7 @@ export async function captureStudioRasterServerAuthoritySnapshot(
   );
   for (let index = 1; index < sorted.length; index += 1) {
     if (sorted[index - 1]!.surface.surfaceId === sorted[index]!.surface.surfaceId) {
-      throw new Error("같은 래스터 surface의 서버 승인 상태가 중복되었습니다.");
+      throw new Error("같은 래스터 surface의 서버 승인 상태가 중복됐어요.");
     }
   }
   const entries = await Promise.all(sorted.map(async (log) => Object.freeze({
@@ -188,7 +188,7 @@ export class StudioRasterServerAuthorityCoordinator {
     this.dirty = false;
     if (this.timer !== null) this.cancelTimeout(this.timer);
     this.timer = null;
-    this.controller.abort(new DOMException("래스터 서버 승인 범위가 변경되었습니다.", "AbortError"));
+    this.controller.abort(new DOMException("래스터 서버 승인 범위가 변경됐어요.", "AbortError"));
   }
 
   private beginRun(): Promise<void> {

@@ -8,7 +8,7 @@ export const STUDIO_LIVE_ATTENTION_CLOCK_SKEW_MS = 5_000;
  * ephemeral room-chat line; v19 clients identify the metadata in messageId and show a follow CTA.
  */
 export const STUDIO_LIVE_ATTENTION_FALLBACK_TEXT =
-  "📍 현재 작업 위치로 초대했습니다. 참여자 메뉴에서 보낸 사람을 따라가세요.";
+  "📍 현재 작업 위치로 초대했어요. 참여자 메뉴에서 보낸 사람을 따라가세요.";
 
 const CURSOR_CHAT_ID_PREFIX = "live-cursor-chat:";
 const ATTENTION_ID_PREFIX = "live-attention:";
@@ -30,7 +30,7 @@ export type StudioLiveChatControl =
 function canonicalControlId(value: string): string {
   const normalized = value.trim();
   if (!CONTROL_ID_PATTERN.test(normalized)) {
-    throw new Error("유효한 실시간 협업 제어 식별자가 필요합니다.");
+    throw new Error("유효한 실시간 협업 제어 식별자가 필요해요.");
   }
   return normalized;
 }
@@ -59,7 +59,7 @@ export function createStudioLiveAttentionMessageId(
   expiresAt: number
 ): string {
   if (!Number.isSafeInteger(expiresAt) || expiresAt < 0) {
-    throw new Error("유효한 집중 요청 만료 시각이 필요합니다.");
+    throw new Error("유효한 집중 요청 만료 시각이 필요해요.");
   }
   return `${ATTENTION_ID_PREFIX}${canonicalControlId(requestId)}:${expiresAt.toString(36)}`;
 }

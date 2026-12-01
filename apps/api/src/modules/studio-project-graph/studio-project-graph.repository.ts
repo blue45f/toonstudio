@@ -1,21 +1,17 @@
 import { assertActiveProjectReviewers, assertReviewPolicyApproval, hasPeerDesignatedReviewer,
   upsertStudioReviewReviewers } from "./studio-review-policy-store";
-import { createHash } from "node:crypto";
 
 import { Injectable } from "@nestjs/common";
 
 import { canonicalJson, reviewAnchorSchema, reviewPenStrokesSchema, scopeContains, scopeRefSchema } from "@toonstudio/studio-project-model";
-import { STUDIO_WORLD_ARTIFACT_PREFIX } from "@toonstudio/studio-project-model/world-publication";
 import { STUDIO_WORK_SESSION_ARTIFACT_PREFIX } from "@toonstudio/studio-project-model/work-session";
 import {
   compatibilityReportSchema,
   createCompatibilityReport,
   type CompatibilityReport,
 } from "@toonstudio/studio-format-gateway";
-import type { PoolClient } from "pg";
 import { STUDIO_REVIEW_PREVIEW_PAGE_SIZE, type StudioReviewPreviewBlobRow,
   type StudioReviewPreviewSource, type StudioReviewPreviewSubject } from "./studio-review-preview";
-import { lockStudioReviewPreviewStorage } from "./studio-review-preview-storage";
 import { studioReviewMappingsFromOperation } from "./studio-review-source-map";
 import { loadStudioReviewResolutionCaptures } from "./studio-review-capture-attestation";
 import { attachStudioReviewCaptureSources } from "./studio-review-capture-source-revision";
@@ -24,14 +20,11 @@ import type { StudioReviewPreviewCapture } from "./studio-review-preview-produce
 import { mapStudioReviewComment, sameStudioReviewCommentMutation, validateStudioReviewCommentSource,
   type StudioReviewCommentRecord, type StudioReviewCommentRow, type StudioReviewExistingCommentRow } from "./studio-review-comment-store";
 import { dbPool } from "../../platform/database";
-import {
-  resolveCreatorCollaborationAccess,
-  type CreatorCollaborationAccess,
-} from "../creator/creator-collaboration.policy";
 
 import type {
   CommitStudioRevision,
   CreateStudioArtifact,
+  CreateStudioConflictCopy,
   CreateCompatibilityReport,
   CreateStudioProjectGraph,
   CreateStudioReview,
@@ -42,349 +35,32 @@ import type {
   RegisterStudioBlob,
 } from "./studio-project-graph.dto";
 
+import {
+  assertAccess, mapPostgresError, projectAccess, resolveStudioDisplayName, sha256, StudioBlobNotReadyError,
+  StudioCompatibilityApprovalRequiredError, studioConflictCopyCommandId, studioConflictCopyMessage,
+  StudioIdempotencyConflictError, studioIdempotencyKeyHash, StudioProjectForbiddenError,
+  StudioProjectIdentityConflictError, StudioProjectNotFoundError, StudioRepositoryInvariantError, studioRequestHash,
+  StudioRevisionConflictError, toIso, type StudioProjectRecord, type StudioRevisionCommitResponse,
+  type StudioRevisionConflictChange, type StudioRevisionConflictCopyResponse, type StudioRevisionConflictDetail,
+  type StudioRevisionRecord,
+} from "./studio-project-graph.records";
+import {
+  assertGenericWorkSessionArtifact, assertGenericWorldArtifact, loadArtifactAccess, loadHeadRevisionConflictCurrent,
+  loadProjectAccess, loadRevisionConflictEntry, verifyBlobRefsReady,
+} from "./studio-project-graph.access-queries";
+
+export {
+  assertAccess, projectAccess, resolveStudioDisplayName, STUDIO_UNKNOWN_AUTHOR_NAME, StudioBlobNotReadyError,
+  StudioCompatibilityApprovalRequiredError, studioConflictCopyCommandId, studioConflictCopyMessage,
+  StudioIdempotencyConflictError, studioIdempotencyKeyHash, StudioProjectForbiddenError,
+  StudioProjectIdentityConflictError, StudioProjectNotFoundError, StudioRepositoryInvariantError, studioRequestHash,
+  StudioRevisionConflictError, type StudioArtifactRecord, type StudioExternalFileBindingRecord,
+  type StudioProjectAccess, type StudioProjectRecord, type StudioRevisionCommitResponse,
+  type StudioRevisionConflictChange, type StudioRevisionConflictCopyResponse, type StudioRevisionConflictCurrent,
+  type StudioRevisionConflictDetail, type StudioRevisionConflictDetailEntry, type StudioRevisionRecord,
+} from "./studio-project-graph.records";
+export { loadArtifactAccess, studioUnreadyBlobHashes } from "./studio-project-graph.access-queries";
 export type { StudioReviewCommentRecord } from "./studio-review-comment-store";
-
-export interface StudioProjectAccess extends CreatorCollaborationAccess {
-  readonly owner: boolean;
-  readonly role: "owner" | "admin" | "editor" | "commenter" | "viewer" | null;
-}
-
-export interface StudioProjectRecord {
-  readonly id: string;
-  readonly workId: string;
-  readonly schemaVersion: 3;
-  readonly authorityVersion: "legacy-v2" | "project-graph-v3";
-  readonly ownerUserId: string;
-  readonly createdAt: string;
-  readonly updatedAt: string;
-  readonly access: StudioProjectAccess;
-  readonly artifacts: readonly StudioArtifactRecord[];
-}
-
-export interface StudioArtifactRecord {
-  readonly id: string;
-  readonly projectId: string;
-  readonly kind: string;
-  readonly title: string;
-  readonly scope: Record<string, unknown>;
-  readonly headRevisionId: string;
-  readonly approvedRevisionId: string | null;
-  readonly ownerWorkspaceId: string;
-  readonly createdAt: string;
-  readonly updatedAt: string;
-}
-
-export interface StudioRevisionRecord {
-  readonly id: string;
-  readonly artifactId: string;
-  readonly kind: string;
-  readonly parentIds: readonly string[];
-  readonly rootGraphHash: string;
-  readonly operationFirst: number | null;
-  readonly operationLast: number | null;
-  readonly createdBy: string | null;
-  readonly deviceId: string;
-  readonly createdAt: string;
-  readonly message: string | null;
-  readonly compatibilityReportId: string | null;
-  readonly provenanceManifestId: string | null;
-  readonly blobRefs: readonly {
-    sha256: string;
-    role: string;
-    ordinal: number;
-  }[];
-}
-
-export interface StudioExternalFileBindingRecord {
-  readonly id: string;
-  readonly artifactId: string;
-  readonly provider: "local-file" | "filesystem-handle" | "google-drive" | "dropbox" | "onedrive";
-  readonly providerAccountId: string | null;
-  readonly remoteFileId: string;
-  readonly displayPath: string;
-  readonly syncMode: "import-only" | "export-only" | "bidirectional" | "backup-mirror";
-  readonly remoteVersion: string | null;
-  readonly remoteEtag: string | null;
-  readonly contentHash: string | null;
-  readonly lastSyncedRevisionId: string | null;
-  readonly lastSyncedAt: string | null;
-  readonly createdAt: string;
-  readonly updatedAt: string;
-}
-
-export interface StudioRevisionCommitResponse {
-  readonly artifactId: string;
-  readonly revisionId: string;
-  readonly headRevisionId: string;
-  readonly approvedRevisionId: string | null;
-  readonly sequence: number;
-  readonly replayed: boolean;
-}
-
-export class StudioProjectNotFoundError extends Error {
-  constructor(readonly target: "work" | "project" | "artifact" | "revision" | "review" | "comment" | "report" | "binding") {
-    super(`studio_${target}_not_found`);
-    this.name = "StudioProjectNotFoundError";
-  }
-}
-
-export class StudioProjectForbiddenError extends Error {
-  constructor(readonly operation: "view" | "comment" | "edit" | "manage") {
-    super(`studio_${operation}_forbidden`);
-    this.name = "StudioProjectForbiddenError";
-  }
-}
-
-export class StudioProjectIdentityConflictError extends Error {
-  constructor(readonly code: "project_exists" | "work_already_linked" | "artifact_exists" | "revision_exists" | "binding_exists") {
-    super(code);
-    this.name = "StudioProjectIdentityConflictError";
-  }
-}
-
-export class StudioRevisionConflictError extends Error {
-  constructor(readonly currentRevisionId: string) {
-    super("studio_revision_conflict");
-    this.name = "StudioRevisionConflictError";
-  }
-}
-
-export class StudioIdempotencyConflictError extends Error {
-  constructor() {
-    super("studio_idempotency_conflict");
-    this.name = "StudioIdempotencyConflictError";
-  }
-}
-
-export class StudioBlobNotReadyError extends Error {
-  constructor(readonly hashes: readonly string[]) {
-    super("studio_blob_not_ready");
-    this.name = "StudioBlobNotReadyError";
-  }
-}
-
-export class StudioCompatibilityApprovalRequiredError extends Error {
-  constructor(readonly reportId: string) {
-    super("studio_compatibility_approval_required");
-    this.name = "StudioCompatibilityApprovalRequiredError";
-  }
-}
-
-export class StudioRepositoryInvariantError extends Error {
-  constructor(readonly causeCode: string, message: string) {
-    super(message);
-    this.name = "StudioRepositoryInvariantError";
-  }
-}
-
-interface ProjectAccessRow {
-  projectId: string;
-  workId: string;
-  ownerUserId: string;
-  membershipRole: string | null;
-  membershipStatus: string | null;
-}
-
-interface ArtifactAccessRow extends ProjectAccessRow {
-  artifactId: string;
-  headRevisionId: string;
-  approvedRevisionId: string | null;
-  projectScope: Record<string, unknown>;
-}
-
-function sha256(value: string): string {
-  return createHash("sha256").update(value, "utf8").digest("hex");
-}
-
-export function studioRequestHash(value: unknown): string {
-  return sha256(canonicalJson(value));
-}
-
-export function studioIdempotencyKeyHash(value: string): string {
-  return sha256(value);
-}
-
-function toIso(value: Date | string): string {
-  return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
-}
-
-export function projectAccess(
-  actorUserId: string,
-  row: ProjectAccessRow,
-): StudioProjectAccess {
-  const owner = actorUserId === row.ownerUserId;
-  const role = owner
-    ? "owner" as const
-    : row.membershipRole === "admin"
-      || row.membershipRole === "editor"
-      || row.membershipRole === "commenter"
-      || row.membershipRole === "viewer"
-      ? row.membershipRole
-      : null;
-  const resolved = resolveCreatorCollaborationAccess({
-    actorUserId,
-    ownerUserId: row.ownerUserId,
-    membership: role && role !== "owner"
-      ? {
-          userId: actorUserId,
-          role,
-          status: row.membershipStatus,
-        }
-      : null,
-  });
-  return Object.freeze({ ...resolved, owner, role });
-}
-
-export function assertAccess(
-  access: StudioProjectAccess,
-  operation: "view" | "comment" | "edit" | "manage",
-): void {
-  const allowed = operation === "view"
-    ? access.view
-    : operation === "comment"
-      ? access.comment
-      : operation === "edit"
-        ? access.edit
-        : access.manageMembers;
-  if (!allowed) throw new StudioProjectForbiddenError(operation);
-}
-
-async function loadProjectAccess(
-  client: PoolClient,
-  actorUserId: string,
-  projectId: string,
-  lock = false,
-): Promise<{ row: ProjectAccessRow; access: StudioProjectAccess } | null> {
-  // Graph는 work와 1:1이며 runtime에서 불변이다. 멤버 회수와 같은 work 행을 먼저 잠근다.
-  const suffix = lock ? " FOR UPDATE OF work" : "";
-  const result = await client.query<ProjectAccessRow>(
-    `SELECT
-       project.id AS "projectId",
-       project."workId" AS "workId",
-       work."userId" AS "ownerUserId",
-       membership.role AS "membershipRole",
-       membership.status AS "membershipStatus"
-     FROM studio_project_graph project
-     JOIN creator_work work ON work.id = project."workId"
-     LEFT JOIN creator_work_collaborator membership
-       ON membership."workId" = work.id AND membership."userId" = $2
-     WHERE project.id = $1${suffix}`,
-    [projectId, actorUserId],
-  );
-  const row = result.rows[0];
-  return row ? { row, access: projectAccess(actorUserId, row) } : null;
-}
-
-export async function loadArtifactAccess(
-  client: PoolClient,
-  actorUserId: string,
-  artifactId: string,
-  lock = false,
-): Promise<{ row: ArtifactAccessRow; access: StudioProjectAccess } | null> {
-  assertGenericWorkSessionArtifact(artifactId);
-  const suffix = lock ? " FOR UPDATE OF artifact" : "";
-  const result = await client.query<ArtifactAccessRow>(
-    `SELECT
-       artifact.id AS "artifactId",
-       artifact."projectId" AS "projectId",
-       artifact."headRevisionId" AS "headRevisionId",
-       artifact."approvedRevisionId" AS "approvedRevisionId",
-       artifact.scope AS "projectScope",
-       project."workId" AS "workId",
-       work."userId" AS "ownerUserId",
-       membership.role AS "membershipRole",
-       membership.status AS "membershipStatus"
-     FROM studio_artifact artifact
-     JOIN studio_project_graph project ON project.id = artifact."projectId"
-     JOIN creator_work work ON work.id = project."workId"
-     LEFT JOIN creator_work_collaborator membership
-       ON membership."workId" = work.id AND membership."userId" = $2
-     WHERE artifact.id = $1${suffix}`,
-    [artifactId, actorUserId],
-  );
-  const row = result.rows[0];
-  return row ? { row, access: projectAccess(actorUserId, row) } : null;
-}
-
-interface StudioBlobReadinessRow {
-  readonly hash: string;
-  readonly malwareStatus: string;
-  readonly formatStatus: string;
-}
-
-export function studioUnreadyBlobHashes(
-  blobRefs: readonly { readonly sha256: string; readonly role: string }[],
-  rows: readonly StudioBlobReadinessRow[],
-): readonly string[] {
-  const rolesByHash = new Map<string, Set<string>>();
-  for (const blob of blobRefs) {
-    const roles = rolesByHash.get(blob.sha256) ?? new Set<string>();
-    roles.add(blob.role);
-    rolesByHash.set(blob.sha256, roles);
-  }
-  const rowByHash = new Map(rows.map((row) => [row.hash, row] as const));
-  const missing: string[] = [];
-  for (const [hash, roles] of rolesByHash) {
-    const row = rowByHash.get(hash);
-    const clean = row?.malwareStatus === "clean";
-    const formatReady = row?.formatStatus === "valid"
-      || (row?.formatStatus === "unsupported" && [...roles].every((role) => role === "source"));
-    if (!clean || !formatReady) missing.push(hash);
-  }
-  return Object.freeze(missing);
-}
-
-async function verifyBlobRefsReady(
-  client: PoolClient,
-  blobRefs: readonly { readonly sha256: string; readonly role: string }[],
-  workId: string,
-): Promise<void> {
-  for (const hash of [...new Set(blobRefs.filter((blob) => blob.role === "preview").map((blob) => blob.sha256))].sort()) {
-    try { await lockStudioReviewPreviewStorage(client, workId, hash); }
-    catch { throw new StudioBlobNotReadyError([hash]); }
-  }
-  const hashes = [...new Set(blobRefs.map((blob) => blob.sha256))];
-  if (hashes.length === 0) return;
-  const result = await client.query<StudioBlobReadinessRow>(
-    `SELECT hash, "malwareStatus", "formatStatus"
-     FROM studio_blob
-     WHERE hash = ANY($1::text[])`,
-    [hashes],
-  );
-  const missing = studioUnreadyBlobHashes(blobRefs, result.rows);
-  if (missing.length > 0) throw new StudioBlobNotReadyError(missing);
-}
-
-function mapPostgresError(error: unknown): never {
-  const code = typeof error === "object" && error !== null && "code" in error
-    ? String((error as { code?: unknown }).code ?? "")
-    : "";
-  const constraint = typeof error === "object" && error !== null && "constraint" in error
-    ? String((error as { constraint?: unknown }).constraint ?? "")
-    : "";
-  if (code === "23505") {
-    if (constraint === "studio_review_comment_pkey") throw new StudioIdempotencyConflictError();
-    if (constraint.includes("work_unique")) {
-      throw new StudioProjectIdentityConflictError("work_already_linked");
-    }
-    if (constraint.includes("project_graph_pkey")) {
-      throw new StudioProjectIdentityConflictError("project_exists");
-    }
-    if (constraint.includes("artifact_pkey")) {
-      throw new StudioProjectIdentityConflictError("artifact_exists");
-    }
-    if (constraint.includes("revision_pkey")) {
-      throw new StudioProjectIdentityConflictError("revision_exists");
-    }
-  }
-  if (code === "23514" || code === "23503" || code === "55000") {
-    throw new StudioRepositoryInvariantError(
-      code,
-      error instanceof Error ? error.message : "Studio repository invariant failed",
-    );
-  }
-  throw error;
-}
 
 export interface StudioProjectCreateResponse {
   readonly projectId: string;
@@ -451,17 +127,6 @@ function mapStudioReviewSummary(
     reviewerIds: Object.freeze([...row.reviewerIds]),
     openRequiredCommentCount: Number(row.openRequiredCommentCount),
   });
-}
-
-/** Server-owned world assets must not be written through generic graph commands or restore. */
-function assertGenericWorldArtifact(artifactId: string): void {
-  if (artifactId.startsWith(STUDIO_WORLD_ARTIFACT_PREFIX)) {
-    throw new StudioRepositoryInvariantError("world_publication_endpoint_required", "World publication requires its dedicated authority endpoint");
-  }
-}
-
-function assertGenericWorkSessionArtifact(id: string): void {
-  if (id.startsWith(STUDIO_WORK_SESSION_ARTIFACT_PREFIX)) throw new StudioRepositoryInvariantError("work_session_endpoint_required", "Work sessions require the dedicated authorized endpoint");
 }
 
 @Injectable()
@@ -875,6 +540,64 @@ export class StudioProjectGraphRepository {
     }
   }
 
+  async getRevisionConflict(
+    actorUserId: string,
+    artifactId: string,
+    baseRevisionId: string,
+    currentRevisionId: string,
+  ): Promise<StudioRevisionConflictDetail> {
+    const client = await dbPool.connect();
+    try {
+      const accessResult = await loadArtifactAccess(client, actorUserId, artifactId);
+      if (!accessResult) throw new StudioProjectNotFoundError("artifact");
+      assertAccess(accessResult.access, "view");
+      const base = await loadRevisionConflictEntry(client, artifactId, baseRevisionId);
+      if (!base) throw new StudioProjectNotFoundError("revision");
+      const current = await loadRevisionConflictEntry(client, artifactId, currentRevisionId);
+      if (!current) throw new StudioProjectNotFoundError("revision");
+      // 두 리비전 중 하나라도 연산 범위가 없으면 이후 변경을 셀 수 없으므로 빈 목록을 돌려준다.
+      let changesSinceBase: StudioRevisionConflictChange[] = [];
+      if (base.operationLast !== null && current.operationLast !== null) {
+        const changes = await client.query<{
+          sequence: string | number;
+          commandType: string;
+          actorUserId: string | null;
+          actorName: string | null;
+          issuedAt: Date;
+        }>(
+          `SELECT operation.sequence,
+                  operation."commandType" AS "commandType",
+                  operation."actorUserId" AS "actorUserId",
+                  author.name AS "actorName",
+                  operation."issuedAt" AS "issuedAt"
+           FROM studio_operation operation
+           LEFT JOIN "user" author ON author.id = operation."actorUserId"
+           WHERE operation."artifactId" = $1
+             AND operation.sequence > $2
+             AND operation.sequence <= $3
+           ORDER BY operation.sequence ASC`,
+          [artifactId, base.operationLast, current.operationLast],
+        );
+        changesSinceBase = changes.rows.map((row) => ({
+          commandType: row.commandType,
+          actorUserId: row.actorUserId,
+          actorName: resolveStudioDisplayName(row.actorName),
+          issuedAt: toIso(row.issuedAt),
+          sequence: Number(row.sequence),
+        }));
+      }
+      return {
+        artifactId,
+        headRevisionId: accessResult.row.headRevisionId,
+        base: base.entry,
+        current: current.entry,
+        changesSinceBase,
+      };
+    } finally {
+      client.release();
+    }
+  }
+
   async registerBlob(
     actorUserId: string,
     projectId: string,
@@ -985,7 +708,12 @@ export class StudioProjectGraphRepository {
       }
 
       if (accessResult.row.headRevisionId !== expectedHeadRevisionId) {
-        throw new StudioRevisionConflictError(accessResult.row.headRevisionId);
+        const current = await loadHeadRevisionConflictCurrent(
+          client,
+          artifactId,
+          accessResult.row.headRevisionId,
+        );
+        throw new StudioRevisionConflictError(accessResult.row.headRevisionId, current);
       }
       const artifactScope = scopeRefSchema.safeParse(accessResult.row.projectScope);
       if (!artifactScope.success) {
@@ -1239,7 +967,12 @@ export class StudioProjectGraphRepository {
         return { ...receipt.rows[0].response, replayed: true };
       }
       if (accessResult.row.headRevisionId !== expectedHeadRevisionId) {
-        throw new StudioRevisionConflictError(accessResult.row.headRevisionId);
+        const current = await loadHeadRevisionConflictCurrent(
+          client,
+          artifactId,
+          accessResult.row.headRevisionId,
+        );
+        throw new StudioRevisionConflictError(accessResult.row.headRevisionId, current);
       }
       if (targetRevisionId === expectedHeadRevisionId) {
         throw new StudioRepositoryInvariantError(
@@ -1386,6 +1119,219 @@ export class StudioProjectGraphRepository {
         || error instanceof StudioProjectForbiddenError
         || error instanceof StudioRevisionConflictError
         || error instanceof StudioIdempotencyConflictError
+        || error instanceof StudioRepositoryInvariantError
+      ) {
+        throw error;
+      }
+      mapPostgresError(error);
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
+   * 충돌한 커밋 시도를 헤드를 움직이지 않는 사본으로 저장한다. 사본은 옛 기준에서
+   * 갈라진 브랜치로 남고 listRevisions로 조회할 수 있다. commitRevision과 같은
+   * 멱등 영수증·블롭 준비·범위 검사를 거치지만, 헤드 부모 규칙과 헤드 갱신은 적용하지 않는다.
+   */
+  async createConflictCopy(
+    actorUserId: string,
+    artifactId: string,
+    idempotencyKey: string,
+    input: CreateStudioConflictCopy,
+  ): Promise<StudioRevisionConflictCopyResponse> {
+    assertGenericWorldArtifact(artifactId);
+    const client = await dbPool.connect();
+    const keyHash = studioIdempotencyKeyHash(idempotencyKey);
+    const requestHash = studioRequestHash({ artifactId, input });
+    try {
+      await client.query("BEGIN");
+      const accessResult = await loadArtifactAccess(
+        client,
+        actorUserId,
+        artifactId,
+        true,
+      );
+      if (!accessResult) throw new StudioProjectNotFoundError("artifact");
+      assertAccess(accessResult.access, "edit");
+
+      const receipt = await client.query<{
+        requestHash: string;
+        response: StudioRevisionConflictCopyResponse;
+      }>(
+        `SELECT "requestHash", response
+         FROM studio_mutation_receipt
+         WHERE "artifactId" = $1 AND "actorUserId" = $2 AND "idempotencyKeyHash" = $3`,
+        [artifactId, actorUserId, keyHash],
+      );
+      if (receipt.rows[0]) {
+        if (receipt.rows[0].requestHash !== requestHash) {
+          throw new StudioIdempotencyConflictError();
+        }
+        await client.query("COMMIT");
+        return { ...receipt.rows[0].response, replayed: true };
+      }
+
+      // 충돌 당시 헤드는 같은 아티팩트의 리비전이어야 한다.
+      const conflictedHead = await client.query<{ id: string }>(
+        `SELECT id FROM studio_revision WHERE id = $1 AND "artifactId" = $2`,
+        [input.conflictedHeadRevisionId, artifactId],
+      );
+      if (!conflictedHead.rows[0]) throw new StudioProjectNotFoundError("revision");
+
+      const artifactScope = scopeRefSchema.safeParse(accessResult.row.projectScope);
+      if (!artifactScope.success) {
+        throw new StudioRepositoryInvariantError(
+          "artifact_scope_invalid",
+          "stored artifact scope is invalid",
+        );
+      }
+      if (!scopeContains(artifactScope.data, input.command.scope)) {
+        throw new StudioRepositoryInvariantError(
+          "scope_outside_artifact",
+          "command scope must stay inside the artifact scope",
+        );
+      }
+
+      await verifyBlobRefsReady(client, input.blobRefs, accessResult.row.workId);
+      if (input.compatibilityReportId) {
+        const report = await client.query<{
+          projectId: string;
+          artifactId: string | null;
+          requiresApproval: boolean;
+          approvedBy: string | null;
+        }>(
+          `SELECT "projectId", "artifactId", "requiresApproval", "approvedBy"
+           FROM studio_compatibility_report WHERE id = $1`,
+          [input.compatibilityReportId],
+        );
+        const row = report.rows[0];
+        if (!row) throw new StudioProjectNotFoundError("report");
+        if (
+          row.projectId !== accessResult.row.projectId
+          || (row.artifactId !== null && row.artifactId !== artifactId)
+        ) {
+          throw new StudioRepositoryInvariantError(
+            "compatibility_report_scope_mismatch",
+            "compatibility report does not belong to the artifact",
+          );
+        }
+        if (row.requiresApproval && row.approvedBy === null) {
+          throw new StudioCompatibilityApprovalRequiredError(
+            input.compatibilityReportId,
+          );
+        }
+      }
+
+      const sequenceResult = await client.query<{ next: string | number }>(
+        `SELECT COALESCE(MAX(sequence), 0) + 1 AS next
+         FROM studio_operation WHERE "artifactId" = $1`,
+        [artifactId],
+      );
+      const sequence = Number(sequenceResult.rows[0]?.next ?? 1);
+      const message = studioConflictCopyMessage(
+        input.message,
+        input.conflictedHeadRevisionId,
+      );
+
+      await client.query(
+        `INSERT INTO studio_revision (
+           id, "artifactId", kind, "rootGraphHash", "operationFirst", "operationLast",
+           "createdBy", "deviceId", "createdAt", message,
+           "compatibilityReportId", "provenanceManifestId"
+         ) VALUES ($1, $2, $3, $4, $5, $5, $6, $7, $8, $9, $10, $11)`,
+        [
+          input.revisionId,
+          artifactId,
+          input.kind,
+          input.rootGraphHash,
+          sequence,
+          actorUserId,
+          input.deviceId,
+          input.createdAt,
+          message,
+          input.compatibilityReportId ?? null,
+          input.provenanceManifestId ?? null,
+        ],
+      );
+      for (const [ordinal, parentId] of input.parentIds.entries()) {
+        await client.query(
+          `INSERT INTO studio_revision_parent (
+             "revisionId", "parentRevisionId", ordinal
+           ) VALUES ($1, $2, $3)`,
+          [input.revisionId, parentId, ordinal],
+        );
+      }
+      for (const blob of input.blobRefs) {
+        await client.query(
+          `INSERT INTO studio_revision_blob (
+             "revisionId", "blobHash", role, ordinal
+           ) VALUES ($1, $2, $3, $4)`,
+          [input.revisionId, blob.sha256, blob.role, blob.ordinal],
+        );
+      }
+
+      const operationRecord = {
+        commandId: input.command.id,
+        type: input.command.type,
+        idempotencyKeyHash: keyHash,
+        deterministicSeed: input.command.deterministicSeed,
+        payload: input.command.payload,
+        patches: input.command.patches,
+        inversePatches: input.command.inversePatches,
+        invalidations: input.command.invalidations,
+        conflictCopy: true,
+        conflictedHeadRevisionId: input.conflictedHeadRevisionId,
+      };
+      await client.query(
+        `INSERT INTO studio_operation (
+           "artifactId", sequence, "commandId", "baseRevisionId", "resultRevisionId",
+           "actorUserId", "deviceId", "commandType", scope, "payloadHash",
+           operation, "issuedAt"
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11::jsonb, $12)`,
+        [
+          artifactId,
+          sequence,
+          studioConflictCopyCommandId(input.command.id),
+          input.parentIds[0] ?? input.conflictedHeadRevisionId,
+          input.revisionId,
+          actorUserId,
+          input.deviceId,
+          input.command.type,
+          JSON.stringify(input.command.scope),
+          input.command.payloadHash,
+          JSON.stringify(operationRecord),
+          input.command.issuedAt,
+        ],
+      );
+      // 충돌 사본은 헤드를 움직이지 않는다. studio_artifact와
+      // studio_project_graph의 updatedAt도 그대로 둔다.
+
+      const response: StudioRevisionConflictCopyResponse = {
+        artifactId,
+        revisionId: input.revisionId,
+        headRevisionId: accessResult.row.headRevisionId,
+        conflictCopyId: input.revisionId,
+        replayed: false,
+      };
+      await client.query(
+        `INSERT INTO studio_mutation_receipt (
+           "artifactId", "actorUserId", "idempotencyKeyHash", "requestHash",
+           "resultRevisionId", response
+         ) VALUES ($1, $2, $3, $4, $5, $6::jsonb)`,
+        [artifactId, actorUserId, keyHash, requestHash, input.revisionId, JSON.stringify(response)],
+      );
+      await client.query("COMMIT");
+      return response;
+    } catch (error) {
+      await client.query("ROLLBACK");
+      if (
+        error instanceof StudioProjectNotFoundError
+        || error instanceof StudioProjectForbiddenError
+        || error instanceof StudioRevisionConflictError
+        || error instanceof StudioIdempotencyConflictError
+        || error instanceof StudioBlobNotReadyError
+        || error instanceof StudioCompatibilityApprovalRequiredError
         || error instanceof StudioRepositoryInvariantError
       ) {
         throw error;

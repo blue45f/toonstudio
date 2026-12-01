@@ -85,7 +85,7 @@ function assertCommandPrecondition(
   ) {
     throw new StudioScene3dDocumentCommandError(
       "DOCUMENT_ID_MISMATCH",
-      "다른 3D 장면을 대상으로 만든 명령이라 적용하지 않았습니다.",
+      "다른 3D 장면을 대상으로 만든 명령이라 적용하지 않았어요.",
     );
   }
   if (
@@ -94,7 +94,7 @@ function assertCommandPrecondition(
   ) {
     throw new StudioScene3dDocumentCommandError(
       "DOCUMENT_REVISION_MISMATCH",
-      "3D 장면이 명령 생성 이후 변경되어 적용하지 않았습니다.",
+      "3D 장면이 명령 생성 이후 변경되어 적용하지 않았어요.",
     );
   }
 }
@@ -112,13 +112,13 @@ export function createStudioScene3dDocumentCommand(
   if (input.operations.length === 0) {
     throw new StudioScene3dDocumentCommandError(
       "EMPTY_TRANSACTION",
-      "3D 장면 명령에는 하나 이상의 작업이 필요합니다.",
+      "3D 장면 명령에는 하나 이상의 작업이 필요해요.",
     );
   }
   if (input.operations.length > STUDIO_SCENE3D_COMMAND_MAX_TRANSACTION_STEPS) {
     throw new StudioScene3dDocumentCommandError(
       "TRANSACTION_TOO_LARGE",
-      `3D 장면 명령은 최대 ${STUDIO_SCENE3D_COMMAND_MAX_TRANSACTION_STEPS}개 작업을 포함할 수 있습니다.`,
+      `3D 장면 명령은 최대 ${STUDIO_SCENE3D_COMMAND_MAX_TRANSACTION_STEPS}개 작업을 포함할 수 있어요.`,
     );
   }
 
@@ -155,7 +155,7 @@ function findEntity(
   if (!entity) {
     throw new StudioScene3dDocumentCommandError(
       "ENTITY_NOT_FOUND",
-      `3D 객체 ${entityId}를 찾을 수 없습니다.`,
+      `3D 객체 ${entityId}를 찾을 수 없어요.`,
     );
   }
   return entity;
@@ -169,7 +169,7 @@ function requireEditableEntity(
   if (entity.locked) {
     throw new StudioScene3dDocumentCommandError(
       "ENTITY_LOCKED",
-      `${entity.name} 객체가 잠겨 있어 변경하지 않았습니다.`,
+      `${entity.name} 객체가 잠겨 있어 변경하지 않았어요.`,
     );
   }
   return entity;
@@ -269,13 +269,13 @@ export function createStudioScene3dReparentCommand(input: {
         if (!document.entities.some((candidate) => candidate.id === input.parentId)) {
           throw new StudioScene3dDocumentCommandError(
             "PARENT_NOT_FOUND",
-            "부모로 지정한 3D 객체를 찾을 수 없습니다.",
+            "부모로 지정한 3D 객체를 찾을 수 없어요.",
           );
         }
         if (wouldCreateParentCycle(document, input.entityId, input.parentId)) {
           throw new StudioScene3dDocumentCommandError(
             "CYCLIC_PARENT",
-            "자기 자신 또는 하위 객체를 부모로 지정할 수 없습니다.",
+            "자기 자신 또는 하위 객체를 부모로 지정할 수 없어요.",
           );
         }
       }
@@ -334,7 +334,7 @@ export function createStudioScene3dCameraCommand(input: {
       if (!current) {
         throw new StudioScene3dDocumentCommandError(
           "CAMERA_NOT_FOUND",
-          "변경할 3D 카메라를 찾을 수 없습니다.",
+          "변경할 3D 카메라를 찾을 수 없어요.",
         );
       }
       const nextCamera = Object.freeze({ ...current, ...patch });

@@ -738,7 +738,7 @@ describe("editable raster copy planning", () => {
       includeBackground: false,
     });
     expect(unsupported).toMatchObject({ ok: false, code: "unsupported-fidelity" });
-    expect(unsupported.ok ? "" : resolveStudioRasterEditReason(unsupported.reason)).toContain("원본은 그대로 유지했습니다");
+    expect(unsupported.ok ? "" : resolveStudioRasterEditReason(unsupported.reason)).toContain("원본은 그대로 유지했어요");
     expect(unsupported.ok ? "" : resolveStudioRasterEditReason(unsupported.reason)).toContain("‘클립 선화’");
     expect(unsupported.ok ? "" : resolveStudioRasterEditReason(unsupported.reason)).not.toContain("병합");
 
@@ -925,7 +925,7 @@ describe("Worker-fused editable raster preparation", () => {
 
     expect(result).toMatchObject({ ok: false, code: "unsupported-fidelity" });
     expect(result.ok ? "" : resolveStudioRasterEditReason(result.reason)).toContain("‘클립 선화’");
-    expect(result.ok ? "" : resolveStudioRasterEditReason(result.reason)).toContain("원본은 그대로 유지했습니다");
+    expect(result.ok ? "" : resolveStudioRasterEditReason(result.reason)).toContain("원본은 그대로 유지했어요");
     expect(result.ok ? "" : resolveStudioRasterEditReason(result.reason)).not.toMatch(/지우개|병합/u);
     expect(render).not.toHaveBeenCalled();
   });

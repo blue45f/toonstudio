@@ -1,3 +1,5 @@
+import { attachStudioVrmBlazerUnderarm } from "./studio-vrm-blazer-underarm";
+import { studioVrmGarmentPartMatrix } from "./studio-vrm-garment-part-frame";
 import { createPortal, useFrame } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -229,6 +231,7 @@ export function StudioVrmPropAttachment({
     uid: string,
     propId: string,
     status: StudioVrmProjectionAttachmentStatus,
+    detail?: "asset-load-failed",
   ) => void;
 }) {
   const boneNode = useMemo(
@@ -259,7 +262,7 @@ export function StudioVrmPropAttachment({
   const [loadedGltfProp, setLoadedGltfProp] = useState<{
     readonly propId: string;
     readonly url: string;
-    readonly lease: StudioVrmPropAssetLease;
+    readonly lease: StudioVrmPropAssetLease | null;
   } | null>(null);
   const definition = propDefById(instance.propId);
 
@@ -277,9 +280,10 @@ export function StudioVrmPropAttachment({
     : null;
   const gltfObject = loadedGltfProp?.propId === instance.propId
     && loadedGltfProp.url === gltfUrl
-    && !loadedGltfProp.lease.released
+    && loadedGltfProp.lease && !loadedGltfProp.lease.released
     ? loadedGltfProp.lease.object
     : null;
+  const loadFailed = loadedGltfProp?.propId === instance.propId && loadedGltfProp.url === gltfUrl && loadedGltfProp.lease === null;
   const object = proceduralObject ?? gltfObject;
   const resolved = definition ? resolvePropAttachment(definition, instance, metrics) : null;
   const secondary = definition ? resolveSecondaryPropTarget(definition, instance) : null;
@@ -320,7 +324,7 @@ export function StudioVrmPropAttachment({
         setLoadedGltfProp({ propId: instance.propId, url: source.url, lease: loadedLease });
       })
       .catch(() => {
-        // GLB 항목은 절차형 큐브로 위장하지 않는다. object=null이 attachment unavailable을 보고한다.
+        if (active) setLoadedGltfProp({ propId: instance.propId, url: source.url, lease: null });
       });
 
     return () => {
@@ -331,19 +335,12 @@ export function StudioVrmPropAttachment({
 
   useLayoutEffect(() => {
     if (!onAttachmentStatus) return;
-    const primaryReady = Boolean(
-      boneNode
-      && object
-      && (!instance.rig || resolved?.usesSmartRig === true),
-    );
-    const initialStatus = !primaryReady
-      ? "unavailable" as const
-      : !secondaryActive
-        ? "ready" as const
-        : null;
+    const primaryReady = boneNode && object && (!instance.rig || resolved?.usesSmartRig);
+    // Smart followers report only after the actual socket transform and any two-hand constraint.
+    const initialStatus = !primaryReady ? "unavailable" : instance.rig ? null : "ready";
     if (initialStatus && attachmentStatusRef.current !== initialStatus) {
       attachmentStatusRef.current = initialStatus;
-      onAttachmentStatus(instance.uid, instance.propId, initialStatus);
+      onAttachmentStatus(instance.uid, instance.propId, initialStatus, loadFailed ? "asset-load-failed" : undefined);
     }
     return () => {
       onAttachmentStatus(instance.uid, instance.propId, "detached");
@@ -357,7 +354,7 @@ export function StudioVrmPropAttachment({
     object,
     onAttachmentStatus,
     resolved?.usesSmartRig,
-    secondaryActive,
+    loadFailed,
   ]);
 
   useEffect(() => {
@@ -398,7 +395,7 @@ export function StudioVrmPropAttachment({
   useFrame((_, rawDelta) => {
     if (capturePaused) return;
     const group = smartGroupRef.current;
-    if (!group || !boneNode || !resolved?.usesSmartRig) {
+    if (!group?.parent || object?.parent !== group || !boneNode || !resolved?.usesSmartRig) {
       if (instance.rig) reportAttachmentStatus("unavailable");
       return;
     }
@@ -496,9 +493,11 @@ export function StudioVrmPropAttachment({
         target,
         Math.max(0, Math.min(1, secondary.influence)),
         secondary.elbowHint,
-        { targetQuaternion, state: secondaryGripState }
+        { targetQuaternion, state: secondaryGripState, fadeBeyondReach: resolved.anchorId === "cover-grip" }
       );
       reportAttachmentStatus(applied ? "ready" : "unavailable");
+    } else {
+      reportAttachmentStatus("ready");
     }
   }, VRM_FRAME_PROP_PRIORITY);
 
@@ -665,7 +664,7 @@ function measureTorsoSilhouette(vrm: VRM, anchors: {
   neck: THREE.Vector3 | null;
   leftUpperArm: THREE.Vector3 | null;
   rightUpperArm: THREE.Vector3 | null;
-}): BodySilhouette | null {
+}): { silhouette: BodySilhouette | null; forward: Vec3 } | null {
   const humanoid = vrm.humanoid;
   const spine = anchors.spine;
   if (!humanoid || !spine || !anchors.up) return null;
@@ -692,12 +691,14 @@ function measureTorsoSilhouette(vrm: VRM, anchors: {
   });
   if (!frame) return null;
 
+  const torsoBoundary = new Set(["neck", "head", "leftShoulder", "rightShoulder", "leftUpperArm", "rightUpperArm", "leftUpperLeg", "rightUpperLeg"]
+    .map((name) => humanoid.getRawBoneNode(name as VRMHumanBoneName)).filter(Boolean));
   const torsoNodes = new Set<THREE.Object3D>();
   for (const boneName of TORSO_SILHOUETTE_BONES) {
     const boneNode = humanoid.getRawBoneNode(boneName);
     if (boneNode) torsoNodes.add(boneNode);
   }
-  if (torsoNodes.size === 0) return null;
+  if (torsoNodes.size === 0) return { silhouette: null, forward: frame.forward };
 
   const worldToSpine = new THREE.Matrix4().copy(spine.matrixWorld).invert();
   const vertex = new THREE.Vector3();
@@ -735,7 +736,10 @@ function measureTorsoSilhouette(vrm: VRM, anchors: {
     // Dominant bones select the torso region only. Actual shape uses every skin weight and morph.
     const torsoBoneIndices = new Set<number>();
     skeleton.bones.forEach((bone, index) => {
-      if (torsoNodes.has(bone)) torsoBoneIndices.add(index);
+      // 가슴·안쪽 셔츠의 보조 스킨 본은 원래 소속인 몸통 본까지 추적한다.
+      let owner: THREE.Object3D | null = bone;
+      while (owner && !torsoNodes.has(owner) && !torsoBoundary.has(owner)) owner = owner.parent;
+      if (owner && torsoNodes.has(owner)) torsoBoneIndices.add(index);
     });
     if (torsoBoneIndices.size === 0) return;
     const sampleVertex = createStudioVrmSurfaceVertexSampler(mesh, worldToSpine);
@@ -763,8 +767,7 @@ function measureTorsoSilhouette(vrm: VRM, anchors: {
     }
   });
 
-  if (samples.length < TORSO_MIN_SAMPLES) return null;
-  return buildBodySilhouette(samples);
+  return { silhouette: samples.length < TORSO_MIN_SAMPLES ? null : buildBodySilhouette(samples), forward: frame.forward };
 }
 
 
@@ -1016,17 +1019,9 @@ export function measureStudioVrmWardrobeMetrics(vrm: VRM): WardrobeMetrics {
     right: limb("rightLowerLeg", "rightFoot", fallback.lowerLeg.right),
   };
 
+  const torso = measureTorsoSilhouette(vrm, { spine: node("spine"), up: upLocal, hips, neck: neckW, leftUpperArm: lUpArm, rightUpperArm: rUpArm });
   return sanitizeWardrobeMetrics({
-    source: rigSource,
-    // 스킨 표면 실측. 앵커나 표면 정점이 모자라면 null이 되고, 재단은 아래 골격 치수만 쓴다.
-    torso: measureTorsoSilhouette(vrm, {
-      spine: node("spine"),
-      up: upLocal,
-      hips,
-      neck: neckW,
-      leftUpperArm: lUpArm,
-      rightUpperArm: rUpArm,
-    }),
+    source: rigSource, torso: torso?.silhouette, torsoForward: torso?.forward,
     shoulderW: localDistanceBetween("spine", lUpArm, rUpArm),
     hipW: localDistanceBetween("hips", lUpLeg, rUpLeg),
     hipsToSpine: spine ? localVector("hips", spine)?.length() : undefined,
@@ -1050,8 +1045,6 @@ export function measureStudioVrmWardrobeMetrics(vrm: VRM): WardrobeMetrics {
   });
 }
 
-const GARMENT_Y = new THREE.Vector3(0, 1, 0);
-const GARMENT_Z = new THREE.Vector3(0, 0, 1);
 
 function createGarmentWeaveTexture(fabricId: WardrobeEquip["fabricId"]): THREE.DataTexture | null {
   return createStudioVrmGarmentWeaveNormalTexture(fabricId);
@@ -1113,14 +1106,7 @@ function assembleGarmentGroups(
     const mesh = new THREE.Mesh(geometry, material);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
-    mesh.position.set(part.offset[0], part.offset[1], part.offset[2]);
-    if (part.align) {
-      // 실린더/박스/구는 +Y, 토러스는 링 축(+Z)을 목표 방향으로 정렬.
-      const source = part.shape.kind === "torus" ? GARMENT_Z : GARMENT_Y;
-      const target = new THREE.Vector3(part.align[0], part.align[1], part.align[2]).normalize();
-      if (target.lengthSq() > 1e-8) mesh.quaternion.setFromUnitVectors(source, target);
-    }
-    if (part.squash) mesh.scale.set(part.squash[0], part.squash[1], part.squash[2]);
+    studioVrmGarmentPartMatrix(part).decompose(mesh.position, mesh.quaternion, mesh.scale);
     attachStudioVrmGarmentOutlineMesh(mesh, material, profile);
     group.add(mesh);
   }
@@ -1163,6 +1149,7 @@ function assembleSkinnedGarment(
     disposeGarmentMaterials(materials);
   } else {
     if (materials[0]) attachStudioVrmGarmentOutlineMesh(built.surface.mesh, materials[0], profile);
+    if (name === "wardrobe:outer:blazer" && materials[0]) attachStudioVrmBlazerUnderarm(vrm, built.surface.mesh, materials[0]);
     syncStudioVrmCustomPartToActiveVrm(built.surface.mesh, vrm);
   }
   return built;

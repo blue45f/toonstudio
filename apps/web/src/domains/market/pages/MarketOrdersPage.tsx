@@ -30,7 +30,7 @@ import {
   useMetaDescription,
 } from "@/shared/seo/use-document-title";
 
-type OrderFilterGroup = "all" | "completed" | "pending" | "canceled";
+type OrderFilterGroup = "all" | "completed" | "pending" | "partially-refunded" | "canceled";
 
 interface MarketOrdersState {
   readonly ownerId: string | null;
@@ -62,6 +62,7 @@ const PAYMENT_METHOD_LABELS: Readonly<Record<string, readonly [string, string]>>
 
 function classifyOrderGroup(status: CommerceOrderStatus): Exclude<OrderFilterGroup, "all"> {
   if (status === "DONE") return "completed";
+  if (status === "PARTIAL_CANCELED") return "partially-refunded";
   if (status === "READY" || status === "IN_PROGRESS" || status === "WAITING_FOR_DEPOSIT") {
     return "pending";
   }
@@ -126,7 +127,7 @@ export function MarketOrdersPage() {
         loading: false,
         error: caught instanceof Error && caught.message
           ? caught.message
-          : t("주문 내역을 불러오지 못했습니다.", "Could not load your orders."),
+          : t("주문 내역을 불러오지 못했어요.", "Could not load your orders."),
       }));
     }
   }, [t, userId]);
@@ -142,15 +143,22 @@ export function MarketOrdersPage() {
   const summary = useMemo(() => {
     let completedCount = 0;
     let pendingCount = 0;
+    let partiallyRefundedCount = 0;
     let canceledCount = 0;
-    let totalApprovedKrw = 0;
+    let confirmedNetPaidKrw = 0;
+    let unknownRefundBalanceCount = 0;
     for (const order of orders) {
       const group = classifyOrderGroup(order.status);
       if (group === "completed") {
         completedCount += 1;
-        totalApprovedKrw += order.balanceAmount ?? order.amount;
+        confirmedNetPaidKrw += order.balanceAmount ?? order.amount;
       } else if (group === "pending") {
         pendingCount += 1;
+      } else if (group === "partially-refunded") {
+        partiallyRefundedCount += 1;
+        const balance = order.balanceAmount ?? null;
+        if (balance === null) unknownRefundBalanceCount += 1;
+        else confirmedNetPaidKrw += balance;
       } else {
         canceledCount += 1;
       }
@@ -159,8 +167,12 @@ export function MarketOrdersPage() {
       totalCount: orders.length,
       completedCount,
       pendingCount,
+      partiallyRefundedCount,
       canceledCount,
-      totalApprovedKrw,
+      confirmedNetPaidKrw: unknownRefundBalanceCount > 0 && unknownRefundBalanceCount === completedCount + partiallyRefundedCount
+        ? null
+        : confirmedNetPaidKrw,
+      hasUnknownRefundBalance: unknownRefundBalanceCount > 0,
     };
   }, [orders]);
 
@@ -204,7 +216,7 @@ export function MarketOrdersPage() {
         };
       case "PARTIAL_CANCELED":
         return {
-          label: t("부분 취소", "Partially refunded"),
+          label: t("부분 환불", "Partially refunded"),
           className: "border-warn/30 bg-warn/10 text-warn",
           icon: XCircle,
         };
@@ -239,8 +251,8 @@ export function MarketOrdersPage() {
           </div>
           <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-fg-2">
             {t(
-              "유료 소재 결제 영수증과 계정 이용 권한 부여 상태를 확인합니다. 결제가 완료된 소재는 내 에셋 보관함(/market/library)과 Studio에서 바로 사용할 수 있습니다.",
-              "Check payment receipts and account entitlements for paid market packages. Completed purchases are immediately available in My Assets and Studio.",
+              "유료 소재의 주문 상태와 영수증을 확인하세요. 현재 사용할 수 있는 소재는 내 소재에서 확인할 수 있어요.",
+              "Review paid asset orders and receipts. Check My Assets for the resources available to you.",
             )}
           </p>
           {config?.policyNotice ? (
@@ -254,7 +266,7 @@ export function MarketOrdersPage() {
             className={buttonClass({ variant: "outline", size: "sm", className: "gap-1.5" })}
           >
             <Library className="size-3.5" aria-hidden="true" />
-            {t("내 에셋 보관함", "My Assets")}
+            {t("내 소재", "My Assets")}
           </Link>
           {userId ? (
             <button
@@ -277,7 +289,7 @@ export function MarketOrdersPage() {
         <div role="status" className="mt-8 rounded-2xl border border-line bg-card p-8 text-center">
           <LoaderCircle className="mx-auto size-8 animate-spin text-accent" aria-hidden="true" />
           <p className="mt-3 text-sm text-fg-2">
-            {t("계정 정보를 확인하고 있습니다…", "Checking your session…")}
+            {t("계정 정보를 확인하고 있어요…", "Checking your session…")}
           </p>
         </div>
       ) : !userId ? (
@@ -288,7 +300,7 @@ export function MarketOrdersPage() {
           </h2>
           <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-fg-2">
             {t(
-              "주문 원장과 영수증은 계정 단위로 보호됩니다. 로그인하면 구매한 유료 소재와 영수증을 바로 조회할 수 있습니다.",
+              "주문 원장과 영수증은 계정 단위로 보호돼요. 로그인하면 구매한 유료 소재와 영수증을 바로 조회할 수 있어요.",
               "Order ledgers and receipts are protected per account. Sign in to view your purchases and receipts.",
             )}
           </p>
@@ -322,9 +334,16 @@ export function MarketOrdersPage() {
               <dd className="numeral tnum mt-1 text-xl font-bold text-fg">{summary.pendingCount}</dd>
             </div>
             <div className="rounded-2xl border border-line bg-card p-4">
-              <dt className="text-xs font-semibold text-fg-3">{t("누적 승인 금액", "Approved total")}</dt>
+              <dt className="text-xs font-semibold text-fg-3">{t("환불 반영 결제액", "Net paid after refunds")}</dt>
               <dd className="numeral tnum mt-1 text-xl font-bold text-accent">
-                {formatKrw(summary.totalApprovedKrw)}
+                {summary.confirmedNetPaidKrw === null
+                  ? t("금액 확인 필요", "Amount unavailable")
+                  : formatKrw(summary.confirmedNetPaidKrw)}
+              </dd>
+              <dd className="mt-1 text-xs leading-relaxed text-fg-3">
+                {summary.hasUnknownRefundBalance
+                  ? t("조회된 주문 중 확인된 금액만 포함", "Includes only confirmed amounts from the listed orders")
+                  : t("조회된 주문 기준", "Based on the listed orders")}
               </dd>
             </div>
           </dl>
@@ -340,6 +359,7 @@ export function MarketOrdersPage() {
                   ["all", t("전체", "All"), summary.totalCount],
                   ["completed", t("결제 완료", "Paid"), summary.completedCount],
                   ["pending", t("결제 대기", "Pending"), summary.pendingCount],
+                  ["partially-refunded", t("부분 환불", "Partially refunded"), summary.partiallyRefundedCount],
                   ["canceled", t("취소·실패", "Canceled"), summary.canceledCount],
                 ] as const
               ).map(([id, label, count]) => {
@@ -351,7 +371,7 @@ export function MarketOrdersPage() {
                     aria-pressed={active}
                     onClick={() => setFilterGroup(id)}
                     className={cn(
-                      "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors",
+                      "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors",
                       active
                         ? "border-accent bg-accent text-on-accent"
                         : "border-line bg-card text-fg-2 hover:text-fg",
@@ -373,9 +393,9 @@ export function MarketOrdersPage() {
                 type="search"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                aria-label={t("주문번호 또는 에셋명 검색", "Search by order ID or asset name")}
-                placeholder={t("주문번호·에셋명 검색…", "Search order ID or asset…")}
-                className="h-9 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-xs text-fg focus:border-accent focus:outline-none"
+                aria-label={t("주문번호 또는 소재명 검색", "Search by order ID or asset name")}
+                placeholder={t("주문번호·소재명 검색…", "Search order ID or asset…")}
+                className="min-h-11 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-xs text-fg focus:border-accent focus:outline-none lg:min-h-9"
               />
             </div>
           </div>
@@ -405,12 +425,12 @@ export function MarketOrdersPage() {
               <h2 className="mt-3 text-base font-bold text-fg">
                 {orders.length === 0
                   ? t("아직 결제한 마켓 주문 내역이 없어요", "No market orders yet")
-                  : t("선택한 조건에 맞는 주문이 없습니다", "No orders match your filter")}
+                  : t("선택한 조건에 맞는 주문이 없어요", "No orders match your filter")}
               </h2>
               <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-fg-2 sm:text-sm">
                 {orders.length === 0
                   ? t(
-                    "무료 공개 소재는 결제 없이 내 에셋 보관함(/market/library)에 바로 담기며, 유료 소재를 결제하면 이곳에 주문번호와 영수증이 기록됩니다.",
+                    "무료 공개 소재는 결제 없이 내 소재(/market/library)에 바로 담기며, 유료 소재를 결제하면 이곳에 주문번호와 영수증이 기록돼요.",
                     "Free resources go straight to My Assets without checkout; paid package orders and receipts appear here.",
                   )
                   : t("상태 필터나 검색어를 초기화해 전체 주문을 확인해 보세요.", "Reset your status filter or search query.")}
@@ -426,7 +446,7 @@ export function MarketOrdersPage() {
                   href="/market/library"
                   className={buttonClass({ variant: "outline", size: "sm" })}
                 >
-                  {t("내 에셋 보관함 확인", "Open My Assets")}
+                  {t("내 소재 확인", "Open My Assets")}
                 </Link>
               </div>
             </div>
@@ -439,7 +459,9 @@ export function MarketOrdersPage() {
                 const methodLabel = methodTuple
                   ? t(methodTuple[0], methodTuple[1])
                   : order.method || t("결제 수단 미지정", "Unspecified");
-                const timestamp = order.approvedAt ?? order.canceledAt;
+                const timestamp = order.canceledAt ?? order.approvedAt;
+                const partiallyRefunded = order.status === "PARTIAL_CANCELED";
+                const refundBalance = order.balanceAmount ?? null;
 
                 return (
                   <li
@@ -486,9 +508,16 @@ export function MarketOrdersPage() {
                       </div>
 
                       <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
-                        <div className="numeral tnum text-lg font-extrabold text-fg">
-                          {formatKrw(order.balanceAmount ?? order.amount)}
-                        </div>
+                        {partiallyRefunded ? (
+                          <div className="space-y-0.5 sm:text-right">
+                            <p className="text-xs text-fg-3">{t("환불 후 결제액", "Paid after refund")}</p>
+                            <p className="numeral tnum text-lg font-extrabold text-fg">
+                              {refundBalance === null ? t("금액 확인 필요", "Amount unavailable") : formatKrw(refundBalance)}
+                            </p>
+                          </div>
+                        ) : (
+                          <p className="numeral tnum text-lg font-extrabold text-fg">{formatKrw(order.balanceAmount ?? order.amount)}</p>
+                        )}
                         <div className="flex flex-wrap items-center gap-2">
                           {order.receiptUrl ? (
                             <a
@@ -513,7 +542,7 @@ export function MarketOrdersPage() {
                               className: "gap-1 text-xs",
                             })}
                           >
-                            {t("에셋 상세", "Asset details")}
+                            {t("소재 상세", "Asset details")}
                             <ArrowUpRight className="size-3.5" aria-hidden="true" />
                           </Link>
                         </div>

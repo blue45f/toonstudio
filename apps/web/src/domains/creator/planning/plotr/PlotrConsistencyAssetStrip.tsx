@@ -108,7 +108,7 @@ export function PlotrConsistencyAssetStrip({
             : prev.cuts,
       }),
       res.action === "cleared-visual"
-        ? "외형 메모를 비워 빈 슬롯(+)으로 되돌렸어요. 한 번 더 누르면 소재가 삭제됩니다."
+        ? "외형 메모를 비워 빈 슬롯(+)으로 되돌렸어요. 한 번 더 누르면 소재가 삭제돼요."
         : "빈 소재를 삭제했어요. 원하면 바로 되돌릴 수 있어요.",
     );
   };

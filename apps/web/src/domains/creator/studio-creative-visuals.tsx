@@ -7,14 +7,13 @@ import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
 import { STUDIO_DRAW_SHAPE_PICKER_KINDS as DRAW_SHAPE_PICKER_KINDS } from "./brush/studio-draw-hud";
 import { StudioToolHintTarget } from "./StudioToolHint";
 
-import { StudioStarterCardArt, type StudioStarterArtId } from "./studio-creative-starter-art";
-
 import type { StudioToolHintSpec } from "./studio-tool-hints";
 import type { ReactElement } from "react";
 
 import { cn } from "@/shared/lib/utils";
 
-export { StudioStarterCardArt, type StudioStarterArtId };
+export { StudioStarterCardArt, type StudioStarterArtId } from "./studio-creative-starter-art";
+export { StudioPressureHudMeter } from "./live/StudioPressureHudMeter";
 
 /** Re-export pure kind list for pickers (SSOT: studio-draw-hud). */
 export const STUDIO_DRAW_SHAPE_PICKER_KINDS = DRAW_SHAPE_PICKER_KINDS;
@@ -38,28 +37,28 @@ export type StudioShapePickerItem = {
 };
 
 const SHAPE_PICKER_DESCRIPTION_BY_KIND: Readonly<Record<string, string>> = {
-  line: "시작점에서 끝점까지 드래그해 곧은 선을 그립니다. Shift를 누르면 수평·수직·45° 방향으로 고정해요.",
-  rect: "한 모서리에서 반대 모서리까지 드래그해 사각형을 만듭니다. Shift를 누르면 정사각형으로 고정해요.",
-  ellipse: "바깥 영역을 드래그해 타원을 만듭니다. Shift를 누르면 가로세로 비율이 같은 정원으로 고정해요.",
-  star: "대각선으로 드래그해 별의 위치와 크기를 정합니다. 별 꼭짓점과 안쪽 반경은 도형 속성에서 다듬을 수 있어요.",
-  arrow: "시작점에서 가리킬 곳까지 드래그해 방향 화살표를 만듭니다. 드래그 방향이 화살촉의 방향이 돼요.",
-  triangle: "대각선으로 드래그해 삼각형의 바깥 영역을 정합니다. Shift를 누르면 균형 잡힌 비율로 고정해요.",
-  polygon: "대각선으로 드래그해 정다각형의 위치와 크기를 정합니다. 변의 수는 도형 속성에서 바꿀 수 있어요.",
+  line: "시작점에서 끝점까지 드래그해 곧은 선을 그려요. Shift를 누르면 수평, 수직, 45° 방향으로 고정해요.",
+  rect: "한 모서리에서 반대 모서리까지 드래그해 사각형을 만들어요. Shift를 누르면 정사각형으로 고정해요.",
+  ellipse: "바깥 영역을 드래그해 타원을 만들어요. Shift를 누르면 가로세로 비율이 같은 정원으로 고정해요.",
+  star: "대각선으로 드래그해 별의 위치와 크기를 정해요. 별 꼭짓점과 안쪽 반경은 도형 속성에서 다듬을 수 있어요.",
+  arrow: "시작점에서 가리킬 곳까지 드래그해 방향 화살표를 만들어요. 드래그한 방향이 화살촉의 방향이 돼요.",
+  triangle: "대각선으로 드래그해 삼각형의 바깥 영역을 정해요. Shift를 누르면 균형 잡힌 비율로 고정해요.",
+  polygon: "대각선으로 드래그해 정다각형의 위치와 크기를 정해요. 변의 수는 도형 속성에서 바꿀 수 있어요.",
 };
 
 const SHAPE_PICKER_TIP_BY_KIND: Readonly<Record<string, string>> = {
-  line: "투시·아이소메트릭 자가 켜져 있으면 선이 활성 가이드에 맞춰집니다.",
+  line: "투시자나 아이소메트릭 자가 켜져 있으면 선이 켜진 가이드에 맞춰져요.",
   rect: "채우기를 켜면 외곽선과 내부 색을 함께 만들 수 있어요.",
   ellipse: "정원이 필요할 때는 드래그하는 동안 Shift를 유지하세요.",
-  star: "별의 뾰족함은 안쪽 반경 값을 낮출수록 강해집니다.",
-  arrow: "화살표는 채우기 없이 선 색과 굵기를 그대로 사용합니다.",
-  triangle: "채우기를 켠 뒤 드래그하면 내부가 닫힌 도형으로 생성됩니다.",
+  star: "안쪽 반경 값을 낮출수록 별이 더 뾰족해져요.",
+  arrow: "화살표는 채우기 없이 선 색과 굵기를 그대로 써요.",
+  triangle: "채우기를 켠 뒤 드래그하면 안쪽이 닫힌 도형으로 만들어져요.",
   polygon: "변 수를 먼저 정하면 반복 배경과 소품 형태를 빠르게 만들 수 있어요.",
 };
 
 function shapePickerUnavailableReason(item: StudioShapePickerItem): string | undefined {
   if (!item.disabled) return undefined;
-  return item.unavailableReason ?? r3c07StatusText("studio.panelStatus.r3c07.creativeVisuals.shapeUnavailable", "현재 작업 상태에서는 이 도형을 사용할 수 없습니다.");
+  return item.unavailableReason ?? r3c07StatusText("studio.panelStatus.r3c07.creativeVisuals.shapeUnavailable", "현재 작업 상태에서는 이 도형을 사용할 수 없어요.");
 }
 
 /** Shared semantic contract for both the inspector grid and compact shape strip. */
@@ -69,7 +68,7 @@ export function studioShapePickerHint(item: Pick<StudioShapePickerItem, "kind" |
     title: `${item.label} 도형`,
     description:
       SHAPE_PICKER_DESCRIPTION_BY_KIND[item.kind]
-      ?? `${item.label} 도형을 선택하고 캔버스에서 드래그해 위치와 크기를 정합니다.`,
+      ?? `${item.label} 도형을 고르고 캔버스에서 드래그해 위치와 크기를 정해요.`,
     preview: "shape",
     previewVariant: item.kind,
     tip: SHAPE_PICKER_TIP_BY_KIND[item.kind],
@@ -531,41 +530,6 @@ export function StudioPostCorrectGlyph({ className }: { className?: string }): R
         strokeLinecap="round"
       />
     </svg>
-  );
-}
-
-/** Concepts/Krita-style live pressure meter for status HUD. */
-export function StudioPressureHudMeter({
-  ratio,
-  className,
-}: {
-  /** 0–1, or null when no pen sample. */
-  ratio: number | null;
-  className?: string;
-}): ReactElement | null {
-  if (ratio === null) return null;
-  const pct = Math.round(ratio * 100);
-  return (
-    <span
-      data-studio-pressure-meter="true"
-      role="meter"
-      className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap [word-break:keep-all] rounded-full border border-line/70 bg-card/80 px-1.5 py-0.5",
-        className
-      )}
-      aria-label="실시간 필압"
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={pct}
-    >
-      <span className="relative h-1.5 w-10 shrink-0 overflow-hidden rounded-full bg-raised ring-1 ring-line/50">
-        <span
-          className="absolute inset-y-0 left-0 rounded-full bg-accent transition-[width] duration-75"
-          style={{ width: `${pct}%` }}
-        />
-      </span>
-      <span className="min-w-[2.25rem] shrink-0 text-right tabular-nums text-[0.58rem] font-bold text-fg-2">{pct}%</span>
-    </span>
   );
 }
 

@@ -34,7 +34,7 @@ export const RELATED_SETTINGS: ReadonlyArray<{
   {
     href: "/membership",
     icon: Crown,
-    title: ["멤버십 · 포인트 · 용량 정책", "Membership, points & storage"],
+    title: ["멤버십과 포인트, 용량 정책", "Membership, points & storage"],
     description: ["내 등급의 저장공간·업로드 한도와 활동 포인트 적립 기준 확인", "Review storage, upload limits and activity-point rules for your tier"],
   },
   {
@@ -59,7 +59,7 @@ export const RELATED_SETTINGS: ReadonlyArray<{
     href: "/settings/integrations",
     icon: PlugZap,
     title: ["외부 시스템 연동", "External integrations"],
-    description: ["저장소·업무·알림·게시·결제 연결 상태와 권한 확인", "Review storage, work, notification, publishing and payment connections"],
+    description: ["저장소, 업무, 알림, 게시, 결제 연결 상태와 권한 확인", "Review storage, work, notification, publishing and payment connections"],
   },
   {
     href: "/settings/notifications",
@@ -215,7 +215,7 @@ export const SETTINGS_SEARCH_SECTIONS: readonly SettingsSearchEntry[] = [
   { key: "region", title: ["지역 · 언어", "Region & language"], hint: ["지역·필터 탭", "Region & filters tab"], keywords: "언어 지역 날짜 시간대 통화 언어팩 language locale region", anchor: "#settings-region" },
   { key: "filters", title: ["필터 기억", "Remember filters"], hint: ["지역·필터 탭", "Region & filters tab"], keywords: "필터 기억 검색 조건 정렬 filter remember", anchor: "#settings-filters" },
   { key: "age", title: ["연령 확인", "Age verification"], hint: ["연령 확인 탭", "Age verification tab"], keywords: "연령 성인 확인 age verify adult", anchor: "#settings-age" },
-  { key: "data", title: ["내 데이터 · 백업 · 초기화", "My data, backup & reset"], hint: ["내 데이터 탭", "My data tab"], keywords: "백업 내보내기 가져오기 초기화 삭제 기록 서재 data backup export import reset", anchor: "#settings-data" },
+  { key: "data", title: ["내 데이터, 백업, 초기화", "My data, backup & reset"], hint: ["내 데이터 탭", "My data tab"], keywords: "백업 내보내기 가져오기 초기화 삭제 기록 서재 data backup export import reset", anchor: "#settings-data" },
   { key: "account", title: ["계정 보안 · 연동 계정", "Account security & linked accounts"], hint: ["계정 탭", "Account tab"], keywords: "계정 보안 연동 병합 로그인 account security linked merge", anchor: "#account-security" },
 ];
 
@@ -288,7 +288,7 @@ export function SettingsSearchAndRelatedPanel({
             onKeyDown={(event) => {
               if (event.key === "Escape") setSettingsQuery("");
             }}
-            placeholder={bi("설정 검색 — 예: 알림, 테마, 백업, 직군", "Search settings — e.g. notifications, theme, backup, role")}
+            placeholder={bi("설정 검색 (예: 알림, 테마, 백업, 직군)", "Search settings — e.g. notifications, theme, backup, role")}
             className="min-h-12 w-full rounded-2xl border border-line bg-panel pl-10 pr-4 text-sm text-fg outline-none placeholder:text-fg-3 focus:border-accent"
           />
         </div>

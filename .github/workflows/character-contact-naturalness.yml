@@ -13,10 +13,21 @@ on:
       - apps/web/tools/browser-harnesses/hand-compare-main.ts
       - apps/web/tools/browser-harnesses/props-compare.html
       - apps/web/tools/browser-harnesses/props-compare-main.ts
+      - apps/web/tools/browser-harnesses/vrm-hand-review-camera.ts
+      - apps/web/tools/browser-harnesses/vrm-prop-review-visibility.ts
       - apps/web/src/domains/creator/vrm/studio-vrm-contact-refinement.ts
       - apps/web/src/domains/creator/vrm/studio-vrm-grip-contact-targets.ts
       - apps/web/src/domains/creator/vrm/studio-vrm-grip-contact-targets.test.ts
       - apps/web/src/domains/creator/vrm/studio-vrm-hand-palm-orientation.test.ts
+      - apps/web/src/domains/creator/vrm/studio-vrm-grip-body-surface.ts
+      - apps/web/src/domains/creator/vrm/studio-vrm-grip-settlement.ts
+      - apps/web/src/domains/creator/vrm/studio-vrm-held-prop-contacts.ts
+      - apps/web/src/domains/creator/vrm/studio-vrm-idle-grip-body-clearance.ts
+      - apps/web/src/domains/creator/vrm/studio-vrm-mug-collision-shape.ts
+      - apps/web/src/domains/creator/vrm/use-studio-vrm-idle-grip-clearance.ts
+      - apps/web/src/domains/creator/vrm/studio-vrm-preset-torso.ts
+      - apps/web/src/domains/creator/vrm/studio-vrm-book-thigh-clearance.test.ts
+      - apps/web/src/domains/creator/vrm/studio-vrm-mug-cloth-clearance.test.ts
       - apps/web/src/domains/creator/vrm/studio-vrm-prop-rig.ts
       - apps/web/src/domains/creator/vrm/studio-vrm-poser-utils.ts
       - apps/web/src/domains/creator/vrm/studio-vrm-portrait-framing.ts
@@ -33,10 +44,21 @@ on:
       - apps/web/tools/browser-harnesses/hand-compare-main.ts
       - apps/web/tools/browser-harnesses/props-compare.html
       - apps/web/tools/browser-harnesses/props-compare-main.ts
+      - apps/web/tools/browser-harnesses/vrm-hand-review-camera.ts
+      - apps/web/tools/browser-harnesses/vrm-prop-review-visibility.ts
       - apps/web/src/domains/creator/vrm/studio-vrm-contact-refinement.ts
       - apps/web/src/domains/creator/vrm/studio-vrm-grip-contact-targets.ts
       - apps/web/src/domains/creator/vrm/studio-vrm-grip-contact-targets.test.ts
       - apps/web/src/domains/creator/vrm/studio-vrm-hand-palm-orientation.test.ts
+      - apps/web/src/domains/creator/vrm/studio-vrm-grip-body-surface.ts
+      - apps/web/src/domains/creator/vrm/studio-vrm-grip-settlement.ts
+      - apps/web/src/domains/creator/vrm/studio-vrm-held-prop-contacts.ts
+      - apps/web/src/domains/creator/vrm/studio-vrm-idle-grip-body-clearance.ts
+      - apps/web/src/domains/creator/vrm/studio-vrm-mug-collision-shape.ts
+      - apps/web/src/domains/creator/vrm/use-studio-vrm-idle-grip-clearance.ts
+      - apps/web/src/domains/creator/vrm/studio-vrm-preset-torso.ts
+      - apps/web/src/domains/creator/vrm/studio-vrm-book-thigh-clearance.test.ts
+      - apps/web/src/domains/creator/vrm/studio-vrm-mug-cloth-clearance.test.ts
       - apps/web/src/domains/creator/vrm/studio-vrm-prop-rig.ts
       - apps/web/src/domains/creator/vrm/studio-vrm-poser-utils.ts
       - apps/web/src/domains/creator/vrm/studio-vrm-portrait-framing.ts
@@ -56,7 +78,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -65,7 +87,7 @@ jobs:
             /scripts/verify-character-contact-naturalness.mjs
             /apps/web/src/domains/creator/vrm/studio-vrm-contact-refinement.ts
             /apps/web/src/domains/creator/vrm/studio-vrm-portrait-framing.ts
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 24
       - name: Verify contact, rollback, replay and portrait math
@@ -75,11 +97,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 24
           cache: pnpm
@@ -96,7 +118,7 @@ jobs:
         run: pnpm exec tsx scripts/verify-vrm-hand-visual-audit.mts
       - name: Upload hand visual evidence
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: vrm-hand-visual-audit
           path: artifacts/vrm-hand-visual-audit/

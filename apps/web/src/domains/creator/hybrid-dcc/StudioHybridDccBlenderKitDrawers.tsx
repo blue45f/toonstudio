@@ -74,7 +74,7 @@ const BLENDER_KIT_DRAWER_GROUPS: readonly KitDrawerGroupSpec[] = [
     key: "v31-props",
     summaryTestId: "studio-hybrid-dcc-v31-props-kit-summary",
     icon: Archive,
-    titleKo: `세부 장르 히어로 소품: 사물함·수사보드·각성비석 V31 (CC0 · ${STUDIO_HYBRID_DCC_BLENDER_V31_PROPS_KIT.length}종)`,
+    titleKo: `세부 장르 히어로 소품: 사물함, 수사보드, 각성비석 V31 (CC0 · ${STUDIO_HYBRID_DCC_BLENDER_V31_PROPS_KIT.length}종)`,
     titleEn: `Sub-genre hero props: Locker, Pinboard & Obelisk V31 (CC0 · ${STUDIO_HYBRID_DCC_BLENDER_V31_PROPS_KIT.length})`,
     items: STUDIO_HYBRID_DCC_BLENDER_V31_PROPS_KIT,
   },
@@ -82,7 +82,7 @@ const BLENDER_KIT_DRAWER_GROUPS: readonly KitDrawerGroupSpec[] = [
     key: "v30-genre",
     summaryTestId: "studio-hybrid-dcc-v30-genre-kit-summary",
     icon: Clapperboard,
-    titleKo: `8대 장르 확장: 학원·느와르·헌터 V30 (CC0 · ${STUDIO_HYBRID_DCC_BLENDER_V30_GENRE_KIT.length}종)`,
+    titleKo: `8대 장르 확장: 학원, 느와르, 헌터 V30 (CC0 · ${STUDIO_HYBRID_DCC_BLENDER_V30_GENRE_KIT.length}종)`,
     titleEn: `Expanded genres: Academy, Noir & Hunter V30 (CC0 · ${STUDIO_HYBRID_DCC_BLENDER_V30_GENRE_KIT.length})`,
     items: STUDIO_HYBRID_DCC_BLENDER_V30_GENRE_KIT,
   },
@@ -138,7 +138,7 @@ const BLENDER_KIT_DRAWER_GROUPS: readonly KitDrawerGroupSpec[] = [
     key: "v23-zdepth",
     summaryTestId: "studio-hybrid-dcc-v23-zdepth-kit-summary",
     icon: Type,
-    titleKo: `Z-심도 효과음·군중·시간대 V23 (CC0 · ${STUDIO_HYBRID_DCC_BLENDER_V23_ZDEPTH_KIT.length}종)`,
+    titleKo: `Z-심도 효과음, 군중, 시간대 V23 (CC0 · ${STUDIO_HYBRID_DCC_BLENDER_V23_ZDEPTH_KIT.length}종)`,
     titleEn: `Z-depth SFX, crowd & ToD V23 (CC0 · ${STUDIO_HYBRID_DCC_BLENDER_V23_ZDEPTH_KIT.length})`,
     items: STUDIO_HYBRID_DCC_BLENDER_V23_ZDEPTH_KIT,
   },
@@ -170,7 +170,7 @@ const BLENDER_KIT_DRAWER_GROUPS: readonly KitDrawerGroupSpec[] = [
     key: "v19-datum",
     summaryTestId: "studio-hybrid-dcc-v19-datum-kit-summary",
     icon: Compass,
-    titleKo: `공통 기준선 현대·무협·SF V19 (CC0 · ${STUDIO_HYBRID_DCC_BLENDER_V19_DATUM_KIT.length}종)`,
+    titleKo: `공통 기준선 현대, 무협, SF V19 (CC0 · ${STUDIO_HYBRID_DCC_BLENDER_V19_DATUM_KIT.length}종)`,
     titleEn: `Shared datum modern/murim/sci-fi V19 (CC0 · ${STUDIO_HYBRID_DCC_BLENDER_V19_DATUM_KIT.length})`,
     items: STUDIO_HYBRID_DCC_BLENDER_V19_DATUM_KIT,
   },
@@ -287,11 +287,11 @@ export function StudioHybridDccBlenderKitDrawers({
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder={bt(
-            "19개 에셋 서랍 초성·키워드 검색 (예: ㅅㅁㅎ, ㄴㅇㄹ, ㅎㅌ, 한옥)",
+            "19개 소재 서랍 초성·키워드 검색 (예: ㅅㅁㅎ, ㄴㅇㄹ, ㅎㅌ, 한옥)",
             "Search 19 CC0 kit drawers (e.g. locker, noir, hunter)",
           )}
           aria-label={bt(
-            "CC0 에셋 서랍 초성·키워드 통합 검색",
+            "CC0 소재 서랍 초성·키워드 통합 검색",
             "Search CC0 kit drawers",
           )}
           data-testid="studio-hybrid-dcc-kit-search-input"
@@ -327,7 +327,7 @@ export function StudioHybridDccBlenderKitDrawers({
           className="rounded-xl border border-line bg-canvas/35 px-3 py-2 text-xs text-fg-3"
         >
           {bt(
-            "일치하는 CC0 배경·마네킹 에셋이 없습니다.",
+            "일치하는 CC0 배경·마네킹 소재가 없어요.",
             "No matching CC0 kit assets found.",
           )}
         </p>

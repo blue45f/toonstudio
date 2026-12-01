@@ -279,7 +279,7 @@ export async function transcribeAudioFileWithGroq(
       if (signal.aborted) {
         throw new GroqTranscriptionError(
           "aborted",
-          "전사가 취소되었거나 제한 시간을 초과했어요. 같은 파일을 자동 재전송하지 않았습니다.",
+          "전사가 취소되었거나 제한 시간을 초과했어요. 같은 파일을 자동 재전송하지 않았어요.",
         );
       }
       if (error instanceof TypeError) {

@@ -20,10 +20,17 @@
  */
 import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
 import { resolveStudioScrollRhythmEndingLabel, resolveStudioScrollRhythmInsight } from "./status-i18n/studio-producer-error-i18n-scroll-rhythm";
-import { Activity, LocateFixed, Pause, Play, Smartphone, X } from "lucide-react";
-import { useEffect, useRef, useState, type ReactElement } from "react";
+import { Activity, LocateFixed, MapPin, Pause, Play, Smartphone, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
+import {
+  resolveReaderFeedbackPinJumpTarget,
+  type ReaderFeedbackPin,
+  type ReaderFeedbackPinJumpTarget,
+} from "./reader-pins/reader-feedback-pins-model";
+import { StudioReaderFeedbackPinOverlay } from "./reader-pins/StudioReaderFeedbackPinOverlay";
+import { StudioReaderFeedbackPinsWidget } from "./reader-pins/StudioReaderFeedbackPinsWidget";
 import { CANVAS_W } from "./studio-assets";
 import { pageDisplayName } from "./studio-page-meta";
 import {
@@ -32,6 +39,7 @@ import {
   type StudioScrollRhythmAnalysis,
   type StudioScrollRhythmInsightSeverity,
 } from "./studio-scroll-rhythm";
+import { StudioMobileScrollCutRhythmSection } from "./reader-preview/StudioMobileScrollCutRhythmSection";
 import { StudioPageThumbnail } from "./StudioPageThumbnails";
 
 import type { ThumbPageLike } from "./studio-page-thumbs";
@@ -45,9 +53,18 @@ import { reducedMotion } from "@/shared/hooks/use-in-view";
  *  표시(pageDisplayName)에 필요한 만큼만 옵셔널로 얹는다. */
 export type ScrollPreviewPage = ThumbPageLike & { name?: string };
 
+export interface ScrollPreviewPinReturn {
+  readonly pins: readonly ReaderFeedbackPin[];
+  readonly pinId: string;
+  readonly viewportFraction: number;
+  readonly frameWidthId: FrameWidthId;
+  readonly showRhythmAnalysis: boolean;
+}
+
 export interface StudioScrollPreviewPanelProps {
   open: boolean;
-  onClose: () => void;
+  onClose: (pinReturn?: ScrollPreviewPinReturn) => void;
+  initialPinReturn?: ScrollPreviewPinReturn;
   /** composeThumbPage(master, p)가 이미 적용된 상태로 호출측(StudioPage)이 전달 — 이 패널은
    *  DocumentMaster 타입을 몰라도 된다(StudioStoryboardGridPanel과 동일 계약). */
   pages: ScrollPreviewPage[];
@@ -55,7 +72,16 @@ export interface StudioScrollPreviewPanelProps {
   currentPageId: string;
   /** 페이지 클릭 시 그 페이지로 점프 + 패널 닫기. 생략하면 클릭 핸들러 자체가 붙지 않는다
    *  (순수 열람 모드). */
-  onSelectPage?: (pageId: string) => void;
+  onSelectPage?: (pageId: string) => boolean | void;
+  onOpenFeedbackPin?: (target: ReaderFeedbackPinJumpTarget) => boolean;
+  /** 초기 독자·어시스턴트 피드백 핀 목록(선택). */
+  initialFeedbackPins?: readonly ReaderFeedbackPin[];
+  /** 피드백 핀 목록이 변경될 때 호출되는 콜백(선택). */
+  onFeedbackPinsChange?: (pins: readonly ReaderFeedbackPin[]) => void;
+  /** 피드백 핀에서 해당 컷/좌표로 점프할 때 호출되는 콜백(선택). */
+  onJumpToFeedbackPin?: (target: ReaderFeedbackPinJumpTarget) => void;
+  /** 피드백 핀 사이드 섹션 초기 펼침 여부(기본 false). */
+  defaultFeedbackPinsOpen?: boolean;
 }
 
 const FRAME_WIDTH_PRESETS = [
@@ -95,10 +121,14 @@ function buildPageLabelMap(pages: readonly ScrollPreviewPage[]): ReadonlyMap<str
 
 function RhythmSummaryCard({
   analysis,
+  pages,
   pageLabels,
+  onJumpToPage,
 }: {
   analysis: StudioScrollRhythmAnalysis;
+  pages: readonly ScrollPreviewPage[];
   pageLabels: ReadonlyMap<string, string>;
+  onJumpToPage: (pageId: string) => void;
 }): ReactElement {
   return (
     <aside
@@ -155,7 +185,7 @@ function RhythmSummaryCard({
         </div>
         {analysis.insights.length === 0 ? (
           <p className="rounded-lg border border-dashed border-line px-2.5 py-3 text-[0.68rem] leading-4 text-fg-3">
-            {r3c07StatusText("studio.panelStatus.r3c07.scrollPreview.noIssues", "현재 분석 예산 안에서 큰 리듬 문제를 찾지 못했습니다.")}
+            {r3c07StatusText("studio.panelStatus.r3c07.scrollPreview.noIssues", "현재 분석 예산 안에서 큰 리듬 문제를 찾지 못했어요.")}
           </p>
         ) : (
           analysis.insights.slice(0, 5).map((insight, index) => {
@@ -191,6 +221,14 @@ function RhythmSummaryCard({
           })
         )}
       </div>
+
+      <StudioMobileScrollCutRhythmSection
+        pages={pages}
+        pageLabels={pageLabels}
+        pageGapPx={PAGE_GAP_PX}
+        canvasWidthPx={CANVAS_W}
+        onJumpToPage={onJumpToPage}
+      />
     </aside>
   );
 }
@@ -201,9 +239,28 @@ export function StudioScrollPreviewPanel({
   pages,
   currentPageId,
   onSelectPage,
+  onOpenFeedbackPin,
+  initialPinReturn,
+  initialFeedbackPins,
+  onFeedbackPinsChange,
+  onJumpToFeedbackPin,
+  defaultFeedbackPinsOpen = false,
 }: StudioScrollPreviewPanelProps): ReactElement | null {
-  const [frameWidthId, setFrameWidthId] = useState<FrameWidthId>("normal");
-  const [showRhythmAnalysis, setShowRhythmAnalysis] = useState(true);
+  const [frameWidthId, setFrameWidthId] = useState<FrameWidthId>(initialPinReturn?.frameWidthId ?? "normal");
+  const [showRhythmAnalysis, setShowRhythmAnalysis] = useState(initialPinReturn?.showRhythmAnalysis ?? true);
+  const [showFeedbackPins, setShowFeedbackPins] = useState(Boolean(initialPinReturn) || defaultFeedbackPinsOpen);
+  const [feedbackPins, setFeedbackPins] = useState<readonly ReaderFeedbackPin[]>(
+    () => initialPinReturn?.pins.filter((pin) => pages.some((page) => page.id === pin.pageId))
+      ?? initialFeedbackPins ?? [],
+  );
+  const [returnPin] = useState(() => feedbackPins.find((pin) => pin.id === initialPinReturn?.pinId));
+  const [activePinId, setActivePinId] = useState<string | null>(returnPin?.id ?? null);
+  const [pinPlacementMode, setPinPlacementMode] = useState(false);
+  const [draftPinCoordinate, setDraftPinCoordinate] = useState<{
+    readonly pageId: string;
+    readonly x: number;
+    readonly y: number;
+  } | null>(null);
   const [autoScrollSpeed, setAutoScrollSpeed] = useState(240);
   const [autoScrolling, setAutoScrolling] = useState(false);
   const pageRefs = useRef(new Map<string, HTMLDivElement>());
@@ -213,10 +270,20 @@ export function StudioScrollPreviewPanel({
   // 의미론). "현재 페이지로" 버튼은 이 스냅샷이 아니라 최신 currentPageId prop 을 직접 읽는다.
   const initialPageId = useRef(currentPageId).current;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
+    const viewport = scrollViewportRef.current;
+    const marker = returnPin && pageRefs.current.get(returnPin.pageId)
+      ?.querySelector<HTMLButtonElement>('[data-feedback-pin-marker][aria-pressed="true"]');
+    if (initialPinReturn && viewport && marker) {
+      const rect = marker.getBoundingClientRect();
+      viewport.scrollTop += rect.top + rect.height / 2 - viewport.getBoundingClientRect().top
+        - viewport.clientHeight * initialPinReturn.viewportFraction;
+      marker.focus({ preventScroll: true });
+      return;
+    }
     pageRefs.current.get(initialPageId)?.scrollIntoView({ block: "start", behavior: "auto" });
-  }, [initialPageId, open]);
+  }, [initialPageId, initialPinReturn, open, returnPin]);
 
   useEffect(() => {
     if (!open) return;
@@ -265,6 +332,44 @@ export function StudioScrollPreviewPanel({
     pageGapPx: PAGE_GAP_PX,
   });
   const pageLabels = buildPageLabelMap(pages);
+  const pageOptions = pages.map((page, index) => ({
+    id: page.id,
+    label: pageDisplayName(page, index),
+  }));
+  const openFeedbackPinCount = feedbackPins.filter((pin) => pin.status === "open").length;
+
+  const updateFeedbackPins = (nextPins: readonly ReaderFeedbackPin[]) => {
+    setFeedbackPins(nextPins);
+    onFeedbackPinsChange?.(nextPins);
+  };
+
+  const jumpToFeedbackPin = (target: ReaderFeedbackPinJumpTarget) => {
+    setActivePinId(target.pinId);
+    pageRefs.current
+      .get(target.pageId)
+      ?.scrollIntoView({ block: "center", behavior: reducedMotion() ? "auto" : "smooth" });
+    onJumpToFeedbackPin?.(target);
+  };
+
+  const openFeedbackPinInEditor = onSelectPage
+    ? (target: ReaderFeedbackPinJumpTarget) => {
+        const viewport = scrollViewportRef.current;
+        const page = pageRefs.current.get(target.pageId)?.getBoundingClientRect();
+        const pinOffset = viewport && page && viewport.clientHeight > 0
+          ? (page.top + page.height * target.y - viewport.getBoundingClientRect().top) / viewport.clientHeight
+          : 0.5;
+        onJumpToFeedbackPin?.(target);
+        if ((onOpenFeedbackPin ? onOpenFeedbackPin(target) : onSelectPage(target.pageId)) === false) return;
+        onClose({
+          pins: feedbackPins,
+          pinId: target.pinId,
+          // 모바일 목록에서 화면 밖 핀을 열었으면 돌아올 때 마커를 가운데 놓는다.
+          viewportFraction: pinOffset >= 0 && pinOffset <= 1 ? pinOffset : 0.5,
+          frameWidthId,
+          showRhythmAnalysis,
+        });
+      }
+    : undefined;
 
   const modal = (
     <div
@@ -282,7 +387,7 @@ export function StudioScrollPreviewPanel({
         type="button"
         aria-hidden="true"
         tabIndex={-1}
-        onClick={onClose}
+        onClick={() => onClose()}
         className="absolute inset-0 z-0 cursor-default"
       />
       <div className="relative z-10 mx-auto flex h-full w-full max-w-[100rem] flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl">
@@ -317,9 +422,26 @@ export function StudioScrollPreviewPanel({
                 "flex min-h-8 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised",
                 showRhythmAnalysis && "border-accent/50 bg-accent-soft text-accent"
               )}
-              title="정보 밀도·대사량·컷 간 호흡·엔딩 여백을 원고 안에서 계산합니다"
+              title="정보 밀도, 대사량, 컷 사이 호흡, 엔딩 여백을 원고 안에서 계산해요"
             >
               <Activity size={13} aria-hidden /> 리듬 분석
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowFeedbackPins((visible) => !visible)}
+              aria-pressed={showFeedbackPins}
+              className={cn(
+                "flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised",
+                showFeedbackPins && "border-accent/50 bg-accent-soft text-accent"
+              )}
+              title="독자와 어시스턴트가 남긴 오탈자, 작화 피드백 핀을 모으고 해당 컷으로 바로 가요"
+            >
+              <MapPin size={13} aria-hidden /> 피드백 핀
+              {openFeedbackPinCount > 0 ? (
+                <span className="rounded-full bg-accent px-1.5 py-0.5 text-[0.6rem] font-bold tabular-nums text-on-accent">
+                  {openFeedbackPinCount}
+                </span>
+              ) : null}
             </button>
             <div
               role="group"
@@ -374,7 +496,7 @@ export function StudioScrollPreviewPanel({
               type="button"
               aria-label="닫기"
               title="닫기 (Esc)"
-              onClick={onClose}
+              onClick={() => onClose()}
               className="grid size-8 place-items-center rounded-lg border border-line bg-card text-fg-3 transition-colors hover:bg-accent-soft hover:text-accent"
             >
               <X size={15} aria-hidden />
@@ -389,11 +511,20 @@ export function StudioScrollPreviewPanel({
           <div
             className={cn(
               "mx-auto flex w-full items-start justify-center gap-4",
-              showRhythmAnalysis ? "max-w-5xl flex-col lg:flex-row" : "max-w-max"
+              showRhythmAnalysis || showFeedbackPins ? "max-w-6xl flex-col lg:flex-row" : "max-w-max"
             )}
           >
             {showRhythmAnalysis && (
-              <RhythmSummaryCard analysis={rhythmAnalysis} pageLabels={pageLabels} />
+              <RhythmSummaryCard
+                analysis={rhythmAnalysis}
+                pages={pages}
+                pageLabels={pageLabels}
+                onJumpToPage={(pageId) =>
+                  pageRefs.current
+                    .get(pageId)
+                    ?.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" })
+                }
+              />
             )}
             <div className="mx-auto shrink-0" style={{ width: framePx, maxWidth: "100%" }}>
               {pages.length === 0 ? (
@@ -405,6 +536,7 @@ export function StudioScrollPreviewPanel({
                   const canvasH = page.canvasH > 0 ? page.canvasH : 1080;
                   const displayName = pageDisplayName(page, index);
                   const rhythmMetric = rhythmAnalysis.pages[index];
+                  const pagePins = feedbackPins.filter((pin) => pin.pageId === page.id);
                   return (
                     <div
                       key={page.id}
@@ -436,22 +568,56 @@ export function StudioScrollPreviewPanel({
                           {rhythmMetric.score} · 밀도 {rhythmMetric.densityPerScreen}
                         </span>
                       )}
-                      {onSelectPage && (
+                      {onSelectPage && !pinPlacementMode && (
                         <button
                           type="button"
                           onClick={() => {
-                            onSelectPage(page.id);
-                            onClose();
+                            if (onSelectPage(page.id) !== false) onClose();
                           }}
                           aria-label={`${displayName} 편집하기`}
                           className="absolute inset-0 z-10 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         />
                       )}
+                      <StudioReaderFeedbackPinOverlay
+                        pageId={page.id}
+                        pageLabel={displayName}
+                        pins={pagePins}
+                        activePinId={activePinId}
+                        placementMode={pinPlacementMode}
+                        onSelectPin={(pin) => {
+                          setShowFeedbackPins(true);
+                          jumpToFeedbackPin(resolveReaderFeedbackPinJumpTarget(pin));
+                        }}
+                        onPickCoordinate={(targetPageId, x, y) => {
+                          setDraftPinCoordinate({ pageId: targetPageId, x, y });
+                          setPinPlacementMode(false);
+                          setShowFeedbackPins(true);
+                        }}
+                      />
                     </div>
                   );
                 })
               )}
             </div>
+            {showFeedbackPins ? (
+              <aside
+                aria-label="피드백 핀 패널"
+                className="w-full shrink-0 rounded-xl border border-line bg-panel/95 p-3 shadow-lg lg:sticky lg:top-0 lg:w-80"
+              >
+                <StudioReaderFeedbackPinsWidget
+                  pages={pageOptions}
+                  currentPageId={currentPageId}
+                  pins={feedbackPins}
+                  activePinId={activePinId}
+                  placementMode={pinPlacementMode}
+                  draftCoordinate={draftPinCoordinate}
+                  onChangePins={updateFeedbackPins}
+                  onTogglePlacementMode={() => setPinPlacementMode((prev) => !prev)}
+                  onJumpToPin={jumpToFeedbackPin}
+                  onOpenPinInEditor={openFeedbackPinInEditor}
+                />
+              </aside>
+            ) : null}
           </div>
         </div>
       </div>

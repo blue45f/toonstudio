@@ -70,28 +70,28 @@ export const STUDIO_PRACTICAL_WORK_MODES: readonly StudioPracticalWorkModeSpec[]
     labelKo: "초집중 작화 (DND)",
     badgeKo: "방해금지 · 긴급 노크만 허용",
     dndShieldActive: true,
-    descriptionKo: "외부 음성 호출을 자동 차단하고 펜 ASMR과 마감 타이머에 집중합니다.",
+    descriptionKo: "외부 음성 호출을 자동 차단하고 펜 ASMR과 마감 타이머에 집중해요.",
   },
   {
     id: "open-critique",
     labelKo: "합평·질문 환영",
     badgeKo: "근접 음성 즉시 연결",
     dndShieldActive: false,
-    descriptionKo: "PD 및 동료 작가가 데스크 반경 내 접근 시 즉시 원고 합평을 시작합니다.",
+    descriptionKo: "PD 및 동료 작가가 데스크 반경 내 접근 시 즉시 원고 합평을 시작해요.",
   },
   {
     id: "pair-drawing",
     labelKo: "듀얼 공동 작화",
     badgeKo: "와콤 화면·레이어 동기화",
     dndShieldActive: false,
-    descriptionKo: "선화·배경·채색 작가가 동일 컷 캔버스를 실시간 페어링으로 함께 작업합니다.",
+    descriptionKo: "선화, 배경, 채색 작가가 동일 컷 캔버스를 실시간 페어링으로 함께 작업해요.",
   },
   {
     id: "coffee-break",
     labelKo: "라운지 리프레시",
     badgeKo: "타이머 일시정지 · 휴식",
     dndShieldActive: false,
-    descriptionKo: "에스프레소 바 및 마스코트 고양이 라운지에서 손목 스트레칭 및 휴식을 취합니다.",
+    descriptionKo: "에스프레소 바 및 마스코트 고양이 라운지에서 손목 스트레칭 및 휴식을 취해요.",
   },
 ];
 
@@ -148,7 +148,7 @@ export function createInitialPracticalWorkbenchState(): StudioPracticalWorkbench
           {
             id: "rt-c04-1",
             authorKo: "박서준 PD",
-            noteKo: "참격 궤적 각도를 15도 더 가파르게 올리면 각성 타격감이 극대화됩니다.",
+            noteKo: "참격 궤적 각도를 15도 더 가파르게 올리면 각성 타격감이 극대화돼요.",
             resolved: false,
           },
         ],

@@ -9,20 +9,20 @@ const forbiddenKeys = new Set(["__proto__", "constructor", "prototype"]);
 export const reviewTextFields = ["title", "group", "result", "historicalResult", "confidence", "regression", "summary", ...editableRecordFields.filter(key => key !== "verifiedAt" && key !== "verificationSha"), "sourceStatus", "sourceResult"] as const;
 
 export function reviewObject(value: unknown, label: string): Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`${label}: 객체가 필요합니다.`);
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`${label}: 객체가 필요해요.`);
   return value as Record<string, unknown>;
 }
 export function reviewText(value: unknown, label: string, max = 15_000): string {
-  if (typeof value !== "string" || value.length > max) throw new Error(`${label}: ${max}자 이하 문자열이 필요합니다.`);
+  if (typeof value !== "string" || value.length > max) throw new Error(`${label}: ${max}자 이하 문자열이 필요해요.`);
   return value;
 }
 export function reviewArray(value: unknown, label: string, max = 100): unknown[] {
-  if (!Array.isArray(value) || value.length > max) throw new Error(`${label}: 최대 ${max}개 배열이 필요합니다.`);
+  if (!Array.isArray(value) || value.length > max) throw new Error(`${label}: 최대 ${max}개 배열이 필요해요.`);
   return value;
 }
 export function reviewSha(value: unknown, label = "근거 SHA"): string {
   const sha = reviewText(value, label, 40);
-  if (!SHA.test(sha)) throw new Error(`${label}: 40자리 커밋 SHA가 필요합니다.`);
+  if (!SHA.test(sha)) throw new Error(`${label}: 40자리 커밋 SHA가 필요해요.`);
   return sha.toLowerCase();
 }
 export function reviewDate(value: unknown, label: string, now = Date.now(), optional = false): string {
@@ -36,7 +36,7 @@ export function reviewDate(value: unknown, label: string, now = Date.now(), opti
   if (!ISO.test(date) || month < 1 || month > 12 || day < 1 || day > days[month - 1]
     || Number(date.slice(11, 13)) > 23 || Number(date.slice(14, 16)) > 59
     || !Number.isFinite(Date.parse(date)) || Date.parse(date) > now + 300_000) {
-    throw new Error(`${label}: 미래가 아닌 올바른 ISO 시각과 시간대가 필요합니다.`);
+    throw new Error(`${label}: 미래가 아닌 올바른 ISO 시각과 시간대가 필요해요.`);
   }
   return date;
 }
@@ -47,7 +47,7 @@ export function reviewUrl(value: unknown, label = "링크", optional = false): s
     const url = new URL(text);
     if (url.protocol === "https:" && !url.username && !url.password) return text;
   } catch { /* 아래의 명시적인 형식 오류로 처리한다. */ }
-  throw new Error(`${label}: 인증 정보가 없는 HTTPS URL이 필요합니다.`);
+  throw new Error(`${label}: 인증 정보가 없는 HTTPS URL이 필요해요.`);
 }
 export function isRepositoryEvidence(value: string): boolean {
   try {
@@ -58,7 +58,7 @@ export function isRepositoryEvidence(value: string): boolean {
 }
 export function assertReviewJsonSize(value: string): void {
   if (value.length > REVIEW_JSON_MAX_BYTES || new TextEncoder().encode(value).byteLength > REVIEW_JSON_MAX_BYTES) {
-    throw new Error("의존성 검토 JSON은 UTF-8 기준 2MB 이하만 허용합니다.");
+    throw new Error("의존성 검토 JSON은 UTF-8 기준 2MB 이하만 허용해요.");
   }
 }
 /** 알려진 필드를 읽기 전에 중첩된 위험 키와 과도한 입력을 거부한다. */
@@ -66,25 +66,25 @@ export function assertReviewJsonValue(value: unknown): void {
   let nodes = 0;
   const visit = (entry: unknown, depth: number): void => {
     nodes += 1;
-    if (nodes > 30_000 || depth > 20) throw new Error("JSON의 중첩 또는 항목 수가 너무 많습니다.");
+    if (nodes > 30_000 || depth > 20) throw new Error("JSON의 중첩이나 항목 수가 너무 많아요.");
     if (entry === null || typeof entry === "boolean" || typeof entry === "string") return;
     if (typeof entry === "number" && Number.isFinite(entry)) return;
     if (Array.isArray(entry)) { entry.forEach(item => visit(item, depth + 1)); return; }
     if (entry && typeof entry === "object") {
       for (const [key, item] of Object.entries(entry)) {
-        if (forbiddenKeys.has(key)) throw new Error("JSON에 허용하지 않는 키가 있습니다.");
+        if (forbiddenKeys.has(key)) throw new Error("JSON에 허용하지 않는 키가 있어요.");
         visit(item, depth + 1);
       }
       return;
     }
-    throw new Error("JSON 값만 기록할 수 있습니다.");
+    throw new Error("JSON 값만 기록할 수 있어요.");
   };
   visit(value, 0);
 }
 export function parseReviewJson(input: string): Record<string, unknown> {
   assertReviewJsonSize(input);
   let parsed: unknown;
-  try { parsed = JSON.parse(input); } catch { throw new Error("JSON 문법이 올바르지 않습니다."); }
+  try { parsed = JSON.parse(input); } catch { throw new Error("JSON 문법이 올바르지 않아요."); }
   assertReviewJsonValue(parsed);
   return reviewObject(parsed, "의존성 검토 JSON");
 }
@@ -94,7 +94,7 @@ export function validateReviewSnapshot(value: unknown, now = Date.now()): Review
   const sha = reviewSha(s.sha, "기준 SHA");
   const commitUrl = reviewUrl(s.commitUrl, "기준 커밋 링크");
   if (new URL(commitUrl).pathname !== `/blue45f/toonstudio/commit/${sha}` || new URL(commitUrl).origin !== "https://github.com") {
-    throw new Error("기준 커밋 링크와 ToonStudio SHA가 일치해야 합니다.");
+    throw new Error("기준 커밋 링크와 ToonStudio SHA가 일치해야 해요.");
   }
   return {
     sha, checkedAt: reviewDate(s.checkedAt, "기준 관측 시각", now),
@@ -105,24 +105,24 @@ export function validateReviewSnapshot(value: unknown, now = Date.now()): Review
 export function validateReviewRecord(value: unknown, now = Date.now()): ReviewRecord {
   const r = reviewObject(value, "작업 기록");
   const id = reviewText(r.id, "작업 ID", 80);
-  if (!Object.hasOwn(recordDefinitions, id)) throw new Error("알 수 없는 의존성 검토 작업 ID입니다.");
+  if (!Object.hasOwn(recordDefinitions, id)) throw new Error("알 수 없는 의존성 검토 작업 ID예요.");
   const definition = recordDefinitions[id as keyof typeof recordDefinitions];
-  if (r.category !== definition.category) throw new Error("작업 분류를 바꿀 수 없습니다.");
+  if (r.category !== definition.category) throw new Error("작업 분류는 바꿀 수 없어요.");
   const causes = reviewArray(r.causeIds, "원인 관계", 2).map(v => reviewText(v, "원인 ID", 80));
-  if (JSON.stringify(causes) !== JSON.stringify(definition.causeIds)) throw new Error("Remotion·deepmerge·별도 브라우저 원인 관계를 보존해야 합니다.");
-  if (!workflowStatuses.some(status => status === r.status)) throw new Error("허용된 6단계 작업 상태가 아닙니다.");
-  if (r.category === "approval" && r.status !== "승인 대기") throw new Error("코드 수정·푸시·병합·배포는 승인 대기로만 기록합니다.");
-  if (r.category === "archive" && r.status !== "main 머지 완료") throw new Error("PR #2789는 별도 완료 보관 항목입니다.");
+  if (JSON.stringify(causes) !== JSON.stringify(definition.causeIds)) throw new Error("Remotion, deepmerge, 별도 브라우저 원인 관계를 보존해야 해요.");
+  if (!workflowStatuses.some(status => status === r.status)) throw new Error("허용된 6단계 작업 상태가 아니에요.");
+  if (r.category === "approval" && r.status !== "승인 대기") throw new Error("코드 수정, 푸시, 병합, 배포는 승인 대기로만 기록해요.");
+  if (r.category === "archive" && r.status !== "main 머지 완료") throw new Error("PR #2789는 별도 완료 보관 항목이에요.");
   if (r.provenance !== "repository-snapshot" && r.provenance !== "manual-record" && r.provenance !== "sites-import") throw new Error("기록의 출처를 확인하세요.");
-  if (!Number.isSafeInteger(r.revision) || Number(r.revision) < 0) throw new Error("기록 revision이 올바르지 않습니다.");
+  if (!Number.isSafeInteger(r.revision) || Number(r.revision) < 0) throw new Error("기록 revision이 올바르지 않아요.");
   if (typeof r.edited !== "boolean") throw new Error("기록 편집 여부를 확인하세요.");
   const texts = Object.fromEntries(reviewTextFields.map(key => [key, reviewText(r[key], key)])) as Pick<ReviewRecord, typeof reviewTextFields[number]>;
-  if (!texts.title.trim()) throw new Error("작업 제목이 필요합니다.");
+  if (!texts.title.trim()) throw new Error("작업 제목이 필요해요.");
   const verifiedAt = reviewDate(r.verifiedAt, "검증일", now, true);
   const verificationSha = r.verificationSha === "" ? "" : reviewSha(r.verificationSha, "수동 검증 SHA");
   if (!["미확인", "통과", "실패", "취소", "미실행"].includes(texts.recordedResult)) throw new Error("수동 검사 결과는 미확인·통과·실패·취소·미실행 중에서 기록하세요.");
   if ((r.status === "검증 완료" || r.status === "main 머지 완료") && (!texts.evidence.trim() || !verifiedAt)) {
-    throw new Error("완료 상태에는 확정 근거와 검증일이 필요합니다.");
+    throw new Error("완료 상태로 기록하려면 확정 근거와 검증일이 필요해요.");
   }
   const links = reviewArray(r.links, "근거 링크", 30).map(value => {
     const link = reviewObject(value, "근거 링크");
@@ -170,22 +170,22 @@ export function validateReviewHistory(value: unknown, now = Date.now()): ReviewH
     const h = reviewObject(entry, "이력");
     return { id: reviewText(h.id, "이력 ID", 200), recordId: reviewText(h.recordId, "이력 작업 ID", 80), summary: reviewText(h.summary, "이력 내용", 2000), createdAt: reviewDate(h.createdAt, "이력 시각", now) };
   });
-  if (new Set(history.map(h => h.id)).size !== history.length) throw new Error("중복 이력 ID가 있습니다.");
+  if (new Set(history.map(h => h.id)).size !== history.length) throw new Error("중복 이력 ID가 있어요.");
   return history;
 }
 export function validateDependencyReviewBoard(value: unknown, now = Date.now()): DependencyReviewBoard {
   assertReviewJsonValue(value);
   const b = reviewObject(value, "의존성 검토 보드");
-  if (b.schemaVersion !== 1 || b.kind !== "toonstudio-dependency-review") throw new Error("의존성 검토 전용 schemaVersion 1 JSON이 필요합니다. 기존 CI·QA JSON과 구분하세요.");
-  if (typeof b.ttlHours !== "number" || !Number.isFinite(b.ttlHours) || b.ttlHours < 1 || b.ttlHours > 720) throw new Error("최신성 TTL은 1~720시간입니다.");
+  if (b.schemaVersion !== 1 || b.kind !== "toonstudio-dependency-review") throw new Error("의존성 검토 전용 schemaVersion 1 JSON이 필요해요. 기존 CI·QA JSON과 구분하세요.");
+  if (typeof b.ttlHours !== "number" || !Number.isFinite(b.ttlHours) || b.ttlHours < 1 || b.ttlHours > 720) throw new Error("최신성 TTL은 1~720시간이에요.");
   const records = reviewArray(b.records, "작업 기록", 12).map(r => validateReviewRecord(r, now));
-  if (records.length !== 12 || new Set(records.map(r => r.id)).size !== 12) throw new Error("중복 없는 의존성 검토 12개 항목이 필요합니다.");
+  if (records.length !== 12 || new Set(records.map(r => r.id)).size !== 12) throw new Error("중복 없는 의존성 검토 항목 12개가 필요해요.");
   const snapshot = validateReviewSnapshot(b.snapshot, now);
   for (const record of records) {
     if (record.category !== "check" || record.status !== "검증 완료") continue;
     const links = [...record.links.map(link => link.url), ...record.ciLinks.split(/\s+/u)];
     if (record.recordedResult !== "통과" || record.verificationSha !== snapshot.sha || !record.evidence.includes(record.verificationSha) || !links.some(isRepositoryEvidence)) {
-      throw new Error("검사 검증 완료에는 통과 결과·현재 기준 SHA·해당 SHA가 명시된 근거·저장소 증빙 링크가 모두 필요합니다.");
+      throw new Error("검사를 검증 완료로 기록하려면 통과 결과, 현재 기준 SHA, 그 SHA를 적은 근거, 저장소 증빙 링크가 모두 필요해요.");
     }
   }
   const imports = reviewArray(b.imports, "가져오기 원본", 20).map(entry => {
@@ -196,7 +196,7 @@ export function validateDependencyReviewBoard(value: unknown, now = Date.now()):
     parseReviewJson(sourceJson);
     return { fingerprint, sourceJson, importedAt: reviewDate(i.importedAt, "가져온 시각", now), snapshotSha: reviewSha(i.snapshotSha), exportedAt: reviewDate(i.exportedAt, "원본 내보낸 시각", now) };
   });
-  if (new Set(imports.map(i => i.fingerprint)).size !== imports.length) throw new Error("같은 원본이 중복 기록되었습니다.");
+  if (new Set(imports.map(i => i.fingerprint)).size !== imports.length) throw new Error("같은 원본이 중복으로 기록됐어요.");
   return {
     schemaVersion: 1, kind: "toonstudio-dependency-review", snapshot, ttlHours: b.ttlHours,
     records, dependencies: validateDependencyRows(b.dependencies), prs: validatePrComparisons(b.prs), commands: validateValidationCommands(b.commands),
@@ -210,7 +210,7 @@ export function exportDependencyReviewBoard(board: DependencyReviewBoard, now = 
 }
 export function updateDependencyRecord(board: DependencyReviewBoard, draft: ReviewRecord, now = Date.now()): DependencyReviewBoard {
   const current = board.records.find(r => r.id === draft.id);
-  if (!current || current.revision !== draft.revision) throw new Error("기록이 변경되었습니다. 최신 기록을 다시 열어 주세요.");
+  if (!current || current.revision !== draft.revision) throw new Error("기록이 바뀌었어요. 최신 기록을 다시 열어 주세요.");
   const changes = Object.fromEntries(editableRecordFields.map(key => [key, draft[key]]));
   const next = validateReviewRecord({ ...current, ...changes, status: draft.status, revision: current.revision + 1, updatedAt: new Date(now).toISOString(), edited: true, provenance: "manual-record" }, now);
   if (current.provenance === "sites-import") {
@@ -224,16 +224,16 @@ export function updateDependencyRecord(board: DependencyReviewBoard, draft: Revi
     if (next.verificationSha !== board.snapshot.sha || !next.evidence.includes(next.verificationSha)) throw new Error("완료 전환의 수동 검증 SHA와 근거에 현재 기준의 40자리 SHA를 명시하세요.");
     if (next.category === "check" && next.status === "검증 완료" && next.recordedResult !== "통과") throw new Error("검사 검증 완료에는 해당 SHA의 수동 검사 결과 통과를 기록하세요.");
     const links = [...next.links.map(link => link.url), ...next.ciLinks.split(/\s+/u)];
-    if (!links.some(isRepositoryEvidence)) throw new Error("완료 전환에는 ToonStudio CI·PR·커밋 근거 링크가 필요합니다.");
+    if (!links.some(isRepositoryEvidence)) throw new Error("완료로 전환하려면 ToonStudio CI, PR, 커밋 근거 링크가 필요해요.");
   }
   const updated = validateDependencyReviewBoard({ ...board, records: board.records.map(r => r.id === next.id ? next : r), history: [{ id: `${next.id}:${next.revision}:${now}`, recordId: next.id, summary: `${next.title} · ${next.status} 수동 기록`, createdAt: new Date(now).toISOString() }, ...board.history].slice(0, 200) }, now);
   exportDependencyReviewBoard(updated, now);
   return updated;
 }
 export function getRecordFreshness(record: ReviewRecord, board: DependencyReviewBoard, now = Date.now()): RecordFreshness {
-  if (record.provenance === "sites-import") return { kind: "review", label: "가져온 기록 · 검토 필요", reason: "원본의 완료 주장은 보존했으며 GitHub 실행 결과를 새로 검증하지 않았습니다." };
-  if ((record.verificationSha || record.snapshotSha) !== board.snapshot.sha) return { kind: "stale", label: "이전 SHA 증빙", reason: "기록의 SHA가 기준 main과 다릅니다. 현재 검사 성공으로 집계하지 않습니다." };
-  if (!record.verifiedAt || !record.evidence.trim()) return { kind: "missing", label: "최신 실행 미확인", reason: "해당 SHA의 실행 증빙을 확인해야 합니다." };
-  if (now - Date.parse(board.snapshot.checkedAt) > board.ttlHours * 3_600_000 || now - Date.parse(record.verifiedAt) > board.ttlHours * 3_600_000) return { kind: "stale", label: "증빙 갱신 필요", reason: "기준 관측 또는 근거가 TTL을 초과했습니다. 최신 main은 자동 조회하지 않습니다." };
-  return { kind: "recorded", label: record.provenance === "manual-record" ? "수동 기록 · 형식 일치" : "소스 관측 기록", reason: "SHA·시각의 형식과 기준 일치만 확인합니다. 작업 상태는 현재 CI 성공을 뜻하지 않습니다." };
+  if (record.provenance === "sites-import") return { kind: "review", label: "가져온 기록 · 검토 필요", reason: "원본의 완료 주장은 보존했고, GitHub 실행 결과를 새로 검증하지 않았어요." };
+  if ((record.verificationSha || record.snapshotSha) !== board.snapshot.sha) return { kind: "stale", label: "이전 SHA 증빙", reason: "기록의 SHA가 기준 main과 달라요. 현재 검사 성공으로 집계하지 않아요." };
+  if (!record.verifiedAt || !record.evidence.trim()) return { kind: "missing", label: "최신 실행 미확인", reason: "이 SHA의 실행 증빙을 확인해야 해요." };
+  if (now - Date.parse(board.snapshot.checkedAt) > board.ttlHours * 3_600_000 || now - Date.parse(record.verifiedAt) > board.ttlHours * 3_600_000) return { kind: "stale", label: "증빙 갱신 필요", reason: "기준 관측이나 근거가 TTL을 넘었어요. 최신 main은 자동으로 조회하지 않아요." };
+  return { kind: "recorded", label: record.provenance === "manual-record" ? "수동 기록 · 형식 일치" : "소스 관측 기록", reason: "SHA와 시각의 형식, 기준 일치만 확인해요. 작업 상태가 현재 CI 성공을 뜻하지는 않아요." };
 }

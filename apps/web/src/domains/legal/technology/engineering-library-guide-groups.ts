@@ -26,7 +26,7 @@ export const LIBRARY_GROUP_SCREEN: LibraryAreaGroup = {
 export const LIBRARY_GROUP_SHARE: LibraryAreaGroup = {
   id: "share",
   label: t("함께 작업하고 보관하는 부품", "Parts that share and keep work"),
-  diagramLabel: t("협업·저장·서버", "Sharing, storage, server"),
+  diagramLabel: t("협업, 저장, 서버", "Sharing, storage, server"),
   hint: t("협업, 기기 안 저장, AI, 서버와 데이터", "Collaboration, on-device storage, AI, server and data"),
   areaIds: ["collab-realtime", "local-storage-pwa", "ai-on-device", "server-data"],
 };

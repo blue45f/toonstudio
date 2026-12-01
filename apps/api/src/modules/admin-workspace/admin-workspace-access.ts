@@ -47,7 +47,7 @@ function sameValue(a: unknown, b: unknown): boolean {
 
 /** 권한 밖 필드를 조용히 받아들이거나 전체 대체하지 않는다. */
 export function requireScopedWorkspace(state: AdminWorkspace, scope: AdminWorkspaceScope): void {
-  if (!sameValue(state, projectWorkspaceScope(state, scope))) throw new ForbiddenException("허용된 작업 범위의 기록만 저장할 수 있습니다. 비공개 원문은 별도 권한으로 확인해 주세요.");
+  if (!sameValue(state, projectWorkspaceScope(state, scope))) throw new ForbiddenException("허용된 작업 범위의 기록만 저장할 수 있어요. 비공개 원문은 별도 권한으로 확인해 주세요.");
 }
 
 /** 화면에서 제거한 원문 연결과 다른 영역은 원본에서 복원하여 그대로 보존한다. */
@@ -59,7 +59,7 @@ export function mergeWorkspaceScope(previous: AdminWorkspace | null, next: Admin
   const visible = new Map(visibleBefore.records.map(record => [record.id, record]));
   const records = next.records.map(record => {
     const old = originals.get(record.id);
-    if (old && (old.module === "business") !== (scope === "business")) throw new ForbiddenException("허용된 작업 범위의 기록만 저장할 수 있습니다.");
+    if (old && (old.module === "business") !== (scope === "business")) throw new ForbiddenException("허용된 작업 범위의 기록만 저장할 수 있어요.");
     const projected = visible.get(record.id);
     return {
       ...record,

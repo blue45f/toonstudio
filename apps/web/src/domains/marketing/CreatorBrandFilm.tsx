@@ -193,7 +193,7 @@ export function CreatorBrandFilm({ copy, locale, hideHeading = false, controller
               <span className="mk-film__play" aria-hidden="true"><Play size={28} fill="currentColor" /></span>
               <span className="mk-film__caption">
                 {bi("브랜드 필름 재생 · 00:24", "Play the brand film · 00:24")}
-                <small className="mk-film__era">{bi("제작 당시 아트 디렉션 · 현재 브랜드 색과 다릅니다", "Original art direction · differs from the current brand colors")}</small>
+                <small className="mk-film__era">{bi("제작 당시 아트 디렉션 · 현재 브랜드 색과 달라요", "Original art direction · differs from the current brand colors")}</small>
               </span>
             </button>
           )}

@@ -41,7 +41,7 @@ export async function quickSelectionScanFromImage(
   const img = await loadFloodFillSourceImage(src);
   const naturalW = img.naturalWidth || img.width;
   const naturalH = img.naturalHeight || img.height;
-  if (!naturalW || !naturalH) throw new Error("이미지 크기를 확인할 수 없습니다.");
+  if (!naturalW || !naturalH) throw new Error("이미지 크기를 확인할 수 없어요.");
 
   const maxDim = opts?.maxProxyDim ?? QUICK_SELECTION_PROXY_MAX_DIM;
   const scale = Math.min(1, maxDim / Math.max(naturalW, naturalH));
@@ -52,7 +52,7 @@ export async function quickSelectionScanFromImage(
   canvas.width = proxyW;
   canvas.height = proxyH;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("캔버스를 만들 수 없습니다.");
+  if (!ctx) throw new Error("캔버스를 만들 수 없어요.");
   ctx.imageSmoothingEnabled = false; // 다운스케일 시 색 경계가 번지지 않도록(허용 오차 매칭 안정화).
   ctx.drawImage(img, 0, 0, proxyW, proxyH);
   const { data } = ctx.getImageData(0, 0, proxyW, proxyH);

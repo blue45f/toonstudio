@@ -128,7 +128,7 @@ export function studioGeometryMeshPlane(
   const triangles = studioGeometryTriangleCount(mesh);
   const vertices = studioGeometryVertexCount(mesh);
   if (triangles === 0 || vertices === 0) {
-    return studioGeometryFail("empty-geometry", "평면을 추정할 면이 없습니다.");
+    return studioGeometryFail("empty-geometry", "평면을 추정할 면이 없어요.");
   }
   let nx = 0;
   let ny = 0;
@@ -141,7 +141,7 @@ export function studioGeometryMeshPlane(
   }
   const length = Math.sqrt(nx * nx + ny * ny + nz * nz);
   if (!(length > 0)) {
-    return studioGeometryFail("non-planar", "면 법선 합이 0 입니다(앞뒤가 섞였거나 퇴화한 메시).");
+    return studioGeometryFail("non-planar", "면 법선 합이 0이에요. 앞뒤 방향이 섞였거나 퇴화한 메시예요.");
   }
   const normal: [number, number, number] = [nx / length, ny / length, nz / length];
   let cx = 0;
@@ -170,7 +170,7 @@ export function studioGeometryMeshPlane(
     if (Math.abs(distance) > tolerance) {
       return studioGeometryFail(
         "non-planar",
-        `정점 ${i} 가 평면에서 ${distance.toFixed(6)} 만큼 벗어났습니다(허용 ${tolerance.toFixed(6)}).`
+        `정점 ${i} 가 평면에서 ${distance.toFixed(6)} 만큼 벗어났어요(허용 ${tolerance.toFixed(6)}).`
       );
     }
   }
@@ -220,12 +220,12 @@ export function studioGeometryBoundaryRings(
 ): StudioGeometryResult<number[][]> {
   const boundary = studioGeometryBoundaryEdges(mesh);
   if (boundary.length === 0) {
-    return studioGeometryFail("open-boundary", "경계 엣지가 없습니다(닫힌 입체는 평면 불리언 대상이 아닙니다).");
+    return studioGeometryFail("open-boundary", "경계 엣지가 없어요. 닫힌 입체는 평면 불리언 대상이 아니에요.");
   }
   const next = new Map<number, number>();
   for (const [a, b] of boundary) {
     if (next.has(a)) {
-      return studioGeometryFail("degenerate-input", `정점 ${a} 에서 경계가 갈라집니다(비다양체).`);
+      return studioGeometryFail("degenerate-input", `정점 ${a} 에서 경계가 갈라져요(비다양체).`);
     }
     next.set(a, b);
   }
@@ -241,7 +241,7 @@ export function studioGeometryBoundaryRings(
       ring.push(cursor);
       const step = next.get(cursor);
       if (step === undefined) {
-        return studioGeometryFail("open-boundary", `정점 ${cursor} 에서 경계 링이 끊깁니다.`);
+        return studioGeometryFail("open-boundary", `정점 ${cursor} 에서 경계 링이 끊겨요.`);
       }
       if (step === start) {
         cursor = start;
@@ -250,7 +250,7 @@ export function studioGeometryBoundaryRings(
       cursor = step;
     }
     if (cursor !== start || ring.length < 3) {
-      return studioGeometryFail("open-boundary", "경계 링이 닫히지 않습니다.");
+      return studioGeometryFail("open-boundary", "경계 링이 닫히지 않아요.");
     }
     rings.push(ring);
   }
@@ -294,7 +294,7 @@ export function studioGeometryProjectMeshToPolygons(
     projectedRings.push(projected);
   }
   if (projectedRings.length === 0) {
-    return studioGeometryFail("degenerate-input", "면적을 가진 경계 링이 없습니다.");
+    return studioGeometryFail("degenerate-input", "면적을 가진 경계 링이 없어요.");
   }
   let dominantArea = 0;
   for (const ring of projectedRings) {
@@ -309,7 +309,7 @@ export function studioGeometryProjectMeshToPolygons(
     else holes.push(ring);
   }
   if (outer.length === 0) {
-    return studioGeometryFail("degenerate-input", "면적을 가진 외곽 링이 없습니다.");
+    return studioGeometryFail("degenerate-input", "면적을 가진 외곽 링이 없어요.");
   }
   const polygons: StudioPathPolygon[] = outer.map((ring) => [ring]);
   if (holes.length > 0) {
@@ -527,7 +527,7 @@ export function studioGeometryPlanarBoolean(
 ): StudioGeometryResult<StudioGeometryMesh> {
   const budgets = options.budgets ?? STUDIO_GEOMETRY_DEFAULT_BUDGETS;
   if (!options.backend) {
-    return studioGeometryFail("boolean-backend-missing", "2D 불리언 백엔드가 주입되지 않았습니다.");
+    return studioGeometryFail("boolean-backend-missing", "2D 불리언 백엔드가 주입되지 않았어요.");
   }
   const weldedA = studioGeometryMergeVertices(a).mesh;
   const weldedB = studioGeometryMergeVertices(b).mesh;
@@ -542,13 +542,13 @@ export function studioGeometryPlanarBoolean(
     frame.plane.normal[1] * other.normal[1] +
     frame.plane.normal[2] * other.normal[2];
   if (Math.abs(Math.abs(dot) - 1) > 1e-3) {
-    return studioGeometryFail("coplanar-mismatch", `두 입력의 법선이 평행하지 않습니다(dot=${dot.toFixed(6)}).`);
+    return studioGeometryFail("coplanar-mismatch", `두 입력의 법선이 평행하지 않아요(dot=${dot.toFixed(6)}).`);
   }
   const alignedOffset = dot >= 0 ? other.offset : -other.offset;
   if (Math.abs(alignedOffset - frame.plane.offset) > 1e-3) {
     return studioGeometryFail(
       "coplanar-mismatch",
-      `두 입력이 같은 평면 위에 있지 않습니다(Δ=${(alignedOffset - frame.plane.offset).toFixed(6)}).`
+      `두 입력이 같은 평면 위에 있지 않아요(Δ=${(alignedOffset - frame.plane.offset).toFixed(6)}).`
     );
   }
   // b 는 a 의 프레임으로 다시 투영해야 축 순서가 일치한다.
@@ -560,10 +560,10 @@ export function studioGeometryPlanarBoolean(
     combined = options.backend.combine(planarA.value.polygons, reprojectedB.value, op);
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
-    return studioGeometryFail("boolean-backend-failed", `2D 불리언이 이 도형을 처리하지 못했습니다: ${detail}`);
+    return studioGeometryFail("boolean-backend-failed", `2D 불리언이 이 도형을 처리하지 못했어요: ${detail}`);
   }
   if (!Array.isArray(combined) || combined.length === 0) {
-    return studioGeometryFail("boolean-empty", "결합 결과가 비었습니다.");
+    return studioGeometryFail("boolean-empty", "결합 결과가 비었어요.");
   }
 
   const positions: number[] = [];
@@ -584,7 +584,7 @@ export function studioGeometryPlanarBoolean(
     }
     if (ringSignedArea2(ring) < 0) ring = ring.slice().reverse();
     const clipped = earClip(ring);
-    if (!clipped) return studioGeometryFail("triangulation-failed", "결과 폴리곤을 삼각화하지 못했습니다.");
+    if (!clipped) return studioGeometryFail("triangulation-failed", "결과 폴리곤을 삼각화하지 못했어요.");
     let triangulatedArea = 0;
     for (let t = 0; t < clipped.length; t += 3) {
       const [ax, ay] = ring[clipped[t]];
@@ -595,7 +595,7 @@ export function studioGeometryPlanarBoolean(
     if (Math.abs(triangulatedArea - expectedArea) > Math.max(MIN_RING_AREA, expectedArea * AREA_TOLERANCE_RATIO)) {
       return studioGeometryFail(
         "triangulation-failed",
-        `삼각화 면적 ${triangulatedArea.toFixed(6)} 가 폴리곤 면적 ${expectedArea.toFixed(6)} 와 다릅니다.`
+        `삼각화 면적 ${triangulatedArea.toFixed(6)} 가 폴리곤 면적 ${expectedArea.toFixed(6)} 와 달라요.`
       );
     }
     const base = positions.length / 3;
@@ -606,7 +606,7 @@ export function studioGeometryPlanarBoolean(
     for (const index of clipped) indices.push(base + index);
   }
   if (indices.length === 0) {
-    return studioGeometryFail("boolean-empty", "삼각형이 하나도 남지 않았습니다.");
+    return studioGeometryFail("boolean-empty", "삼각형이 하나도 남지 않았어요.");
   }
   const built = createStudioGeometryMesh(
     { positions: new Float32Array(positions), indices: new Uint32Array(indices), normals: null, uvs: null },

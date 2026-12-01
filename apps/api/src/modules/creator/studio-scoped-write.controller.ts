@@ -13,7 +13,7 @@ class ScopedManagementDto extends createZodDto(StudioScopedWriteManagementComman
 export class StudioScopedWriteService {
   constructor(@Inject(StudioScopedWriteRepository) private readonly repository: StudioScopedWriteRepository) {}
   async run(actor: string | undefined, workId: string, command?: ScopedManagementDto) {
-    if (!actor) throw new ForbiddenException("로그인이 필요합니다.");
+    if (!actor) throw new ForbiddenException("로그인이 필요해요.");
     try { return StudioScopedWritePolicySchema.parse(await (command ? this.repository.manage(actor, workId, command) : this.repository.read(actor, workId))); }
     catch (error) {
       if (error instanceof StudioScopedWriteDeniedError) throw new BadRequestException({ code: `studio_scoped_${error.code}`, message: error.message });

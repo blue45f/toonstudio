@@ -60,7 +60,7 @@ export function ProductionLandingOverview({
 
   return (
     <div className="mb-4">
-      <h3 className="text-sm font-semibold text-fg">{bt("오늘의 제작 한눈에", "Production at a glance")}</h3>
+      <h3 className="text-sm font-semibold text-fg">{bt("오늘의 제작 현황", "Production at a glance")}</h3>
       <div className="mt-3 grid gap-3 md:grid-cols-3">
         <div className="rounded-2xl border border-line bg-panel p-4">
           <p className="flex items-center gap-2 text-xs font-semibold text-fg-2">
@@ -72,9 +72,9 @@ export function ProductionLandingOverview({
           </p>
           <p className="mt-1 text-xs leading-5 tabular-nums text-fg-2">
             {bt(`만드는 중 ${activeEpisodes}개`, `${activeEpisodes} in progress`)}
-            <span aria-hidden="true"> → </span>
+            <span>, </span>
             {bt(`검수 대기 ${reviewWaiting}건`, `${reviewWaiting} waiting review`)}
-            <span aria-hidden="true"> → </span>
+            <span>, </span>
             {bt(`게시 준비 ${readyBuffer}회`, `${readyBuffer} ready to publish`)}
           </p>
           <p className="mt-2 text-[0.6875rem] tabular-nums text-fg-3">

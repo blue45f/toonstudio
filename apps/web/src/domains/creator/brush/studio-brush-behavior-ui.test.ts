@@ -21,7 +21,7 @@ describe("studio brush behavior presentation", () => {
   it("keeps wash presentation coaching consistent with shared size/opacity controls", () => {
     const wash = resolveStudioBrushBehaviorPresentation("watercolor");
     expect(wash.labelKo).toBe("번짐·수채");
-    expect(wash.hintKo).toMatch(/크기·농도·색/);
+    expect(wash.hintKo).toMatch(/크기, 농도, 색/);
     expect(resolveStudioBrushRenderFamily("watercolor-flat-wash")).toBe("watercolor");
   });
 });

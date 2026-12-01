@@ -109,7 +109,7 @@ export function StudioRoleAiRescuePanel() {
             </span>
           </div>
           <p className="text-xs leading-5 text-fg-2">
-            직군을 고르면 원클릭 자동화와 주간 절감 시간을 즉시 계산합니다. 모든 보정은 수동 편집 레이어로 분리되며 잠근 단계는 덮어쓰지 않습니다.
+            직군을 고르면 원클릭 자동화와 주간 절감 시간을 즉시 계산해요. 모든 보정은 수동 편집 레이어로 분리되며 잠근 단계는 덮어쓰지 않아요.
           </p>
         </div>
 

@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -63,6 +63,21 @@ describe("로컬 실샘플 코퍼스", () => {
   });
 });
 
+/** 실제 `.clip`에서 나와도 되는 경고: 외부 블록이 없어 저장된 데이터가 없는 것으로 본 오프스크린·벡터 목록(제3자 명세 S1·S2가 적은 정상 상태). */
+const CLIP_ALLOWED_WARNING_CODES: ReadonlySet<string> = new Set(["clip-offscreen-external-absent", "clip-vector-external-absent"]);
+
+/** 샘플 종류를 가리려고 파일 앞부분만 읽는다(시험을 등록할 때 큰 파일 전체를 읽지 않는다). */
+function readPrefix(path: string, length: number): Uint8Array {
+  const descriptor = openSync(path, "r");
+  try {
+    const buffer = new Uint8Array(length);
+    const read = readSync(descriptor, buffer, 0, length, 0);
+    return buffer.subarray(0, read);
+  } finally {
+    closeSync(descriptor);
+  }
+}
+
 function registerClipSamples(): void {
   describe("청크형 SQLite 컨테이너 로컬 실샘플", () => {
     for (const name of CLIP_SAMPLES) {
@@ -84,7 +99,7 @@ function registerClipSamples(): void {
         }
       });
 
-      if (inspectClipContainerKind(new Uint8Array(readFileSync(join(SAMPLE_DIR, name)).subarray(0, 64))) !== "csfchunk") continue;
+      if (inspectClipContainerKind(readPrefix(join(SAMPLE_DIR, name), 64)) !== "csfchunk") continue;
 
       it(
         `${name}: 문서 가져오기가 레이어 트리와 픽셀을 일관되게 읽는다`,
@@ -95,8 +110,9 @@ function registerClipSamples(): void {
           expect(result.canvas.width).toBeGreaterThan(0);
           expect(result.canvas.height).toBeGreaterThan(0);
           expect(result.layers.length).toBeGreaterThan(0);
-          // 연결·순환 같은 구조 진단이 없다. 코드별 총계(`diagnosticCounts`)로 본다: 진단 목록은 코드당 50건에서 접히기 때문이다.
-          expect(Object.keys(result.diagnosticCounts.warnings).filter((code) => code.startsWith("clip-layer-") || code.startsWith("clip-raster-"))).toEqual([]);
+          // 경고는 허용 목록(저장된 데이터가 없는 오프스크린)만 통과한다. 연결·순환 같은 구조 진단, 컨테이너 진단, 미리보기·보조 표 경고는 모두 실제
+          // 파일에서 가정이 어긋났다는 신호다. 코드별 총계(`diagnosticCounts`)로 본다: 진단 목록은 코드당 50건에서 접히기 때문이다.
+          expect(Object.keys(result.diagnosticCounts.warnings).filter((code) => !CLIP_ALLOWED_WARNING_CODES.has(code))).toEqual([]);
           // 읽지 못한 레이어가 없다. 의도적으로 읽지 않는 종류·형식을 알리는 진단만 허용하고, 이것 말고 `unsupported`에 남는 항목은 실제
           // 파일에서 가정이 어긋났다는 신호다.
           expect(Object.keys(result.diagnosticCounts.unsupported).filter((code) => !CLIP_BY_DESIGN_UNSUPPORTED_CODES.has(code))).toEqual([]);
@@ -108,6 +124,14 @@ function registerClipSamples(): void {
             expect(
               rasterWithPixels.some((layer) => (layer.storedBlocks ?? 0) > 0),
               "픽셀을 읽은 래스터 레이어가 모두 저장된 블록 0개다: Offscreen.BlockData와 CHNKExta의 외부 ID 대조 가정을 확인하라",
+            ).toBe(true);
+          }
+          // 벡터 목록도 같다: 외부 블록이 없다고 본 목록이 있는데 객체를 읽은 목록이 하나도 없으면 VectorData와 CHNKExta의 대조 가정을 의심한다.
+          const vectorLists = result.layers.flatMap((layer) => layer.vector?.lists ?? []);
+          if ((result.diagnosticCounts.warnings["clip-vector-external-absent"] ?? 0) > 0) {
+            expect(
+              vectorLists.some((list) => list.objects.length > 0),
+              "외부 블록이 없다고 본 벡터 목록만 있고 객체를 읽은 목록이 없다: VectorObjectList.VectorData와 CHNKExta의 외부 ID 대조 가정을 확인하라",
             ).toBe(true);
           }
           for (const layer of result.layers) {

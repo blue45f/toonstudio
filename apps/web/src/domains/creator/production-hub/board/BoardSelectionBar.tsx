@@ -80,9 +80,9 @@ export function BoardSelectionBar({ selectedIds, canBulkEdit, busy, target, onTa
       ) : null}
       <p id={noteId} className={cn("w-full text-[0.6875rem] leading-5 text-fg-3", count === 0 && "sr-only")}>
         {count > 0 && !canBulkEdit ? (
-          <span className="text-warn">{productionText("일괄 편집하려면 승인·완료·보관된 작업의 선택을 해제하세요.")} </span>
+          <span className="text-warn">{productionText("일괄 편집하려면 승인, 완료, 보관된 작업의 선택을 해제하세요.")} </span>
         ) : null}
-        {productionText("하나라도 선행 조건을 충족하지 못하면 선택한 작업 전체가 이동하지 않습니다. 필터를 바꾸면 선택이 해제됩니다.")}
+        {productionText("하나라도 선행 조건을 충족하지 못하면 선택한 작업 전체가 이동하지 않아요. 필터를 바꾸면 선택이 해제돼요.")}
       </p>
     </div>
   );

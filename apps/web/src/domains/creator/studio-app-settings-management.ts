@@ -31,31 +31,31 @@ export const STUDIO_APP_SETTINGS_PROFILES: readonly StudioAppSettingsProfile[] =
   {
     id: "balanced",
     label: "균형형",
-    description: "표준 화면 밀도와 예측 가능한 입력을 사용하는 안전한 기본 구성입니다.",
+    description: "표준 화면 밀도와 예측 가능한 입력을 사용하는 안전한 기본 구성이에요.",
     recommendedFor: "처음 사용하는 환경 · 노트북",
   },
   {
     id: "pen-display",
     label: "펜 디스플레이",
-    description: "손가락은 화면 이동에 쓰고 선 보정 지연과 정밀 가이드를 더 잘 보이게 합니다.",
+    description: "손가락은 화면 이동에 쓰고 선 보정 지연과 정밀 가이드를 더 잘 보이게 해요.",
     recommendedFor: "액정 태블릿 · 스타일러스",
   },
   {
     id: "touch-first",
     label: "터치 우선",
-    description: "큰 조작 영역과 멀티터치 탐색을 우선해 실수 입력을 줄입니다.",
+    description: "큰 조작 영역과 멀티터치 탐색을 우선해 실수 입력을 줄여요.",
     recommendedFor: "태블릿 · 2-in-1",
   },
   {
     id: "mouse-keyboard",
     label: "마우스·키보드",
-    description: "휠 확대, 가운데 버튼 이동, 전체 기능 화면을 빠른 단축키 작업에 맞춥니다.",
+    description: "휠 확대, 가운데 버튼 이동, 전체 기능 화면을 빠른 단축키 작업에 맞춰요.",
     recommendedFor: "데스크톱 · 외장 모니터",
   },
   {
     id: "focus-accessible",
     label: "집중·접근성",
-    description: "움직임을 줄이고 핵심 도구와 명확한 안내만 남겨 시각적 부담을 낮춥니다.",
+    description: "움직임을 줄이고 핵심 도구와 명확한 안내만 남겨 시각적 부담을 낮춰요.",
     recommendedFor: "집중 작업 · 멀미/주의 분산 완화",
   },
 ]);
@@ -74,6 +74,9 @@ export const STUDIO_APP_SETTINGS_SEARCH_INDEX: readonly StudioAppSettingsSearchE
   { id: "cursor", tab: "general", label: "브러시 커서", description: "윤곽선·점·숨김", keywords: ["cursor", "outline", "dot", "포인터"] },
   { id: "stroke-guide", tab: "general", label: "선 보정 안내선", description: "포인터와 지연된 잉크 위치 연결", keywords: ["stabilizer", "guide", "latency", "보정"] },
   { id: "clear-confirm", tab: "general", label: "레이어 지우기 확인", description: "파괴적 동작 전에 확인", keywords: ["confirm", "clear", "삭제", "안전"] },
+  { id: "handedness", tab: "general", label: "왼손잡이 미러 UI", description: "도구 막대·패널 좌우 배치 원터치 전환", keywords: ["왼손", "왼손잡이", "미러", "태블릿", "lefty", "mirror", "handedness"] },
+  { id: "night-comfort", tab: "general", label: "야간 색온도 가드", description: "UI 크롬 눈 보호 및 채색 시 자동 중립 복귀", keywords: ["야간", "색온도", "눈", "블루라이트", "night", "comfort", "warm", "color"] },
+  { id: "rest-nudge", tab: "general", label: "손목·눈 휴식 넛지", description: "60분 연속 작업 시 비침습 1줄 휴식 알림", keywords: ["손목", "휴식", "스트레칭", "60분", "타이머", "rest", "nudge", "wrist"] },
   { id: "shortcuts", tab: "shortcuts", label: "단축키 편집", description: "키 기록·해제·충돌 확인", keywords: ["keyboard", "hotkey", "shortcut", "키보드"] },
   { id: "wheel", tab: "mouse", label: "마우스 휠", description: "확대·이동·브러시 크기", keywords: ["wheel", "zoom", "pan", "mouse"] },
   { id: "mouse-buttons", tab: "mouse", label: "마우스 버튼", description: "가운데·오른쪽 버튼 동작", keywords: ["middle", "right", "context", "eyedropper"] },
@@ -276,34 +279,34 @@ export function serializeStudioAppSettings(
 
 export function importStudioAppSettings(raw: string): StudioAppSettingsImportResult {
   const trimmed = raw.trim();
-  if (!trimmed) return { ok: false, reason: "empty", message: "가져올 설정 파일이 비어 있습니다." };
+  if (!trimmed) return { ok: false, reason: "empty", message: "가져올 설정 파일이 비어 있어요." };
   if (new TextEncoder().encode(trimmed).byteLength > STUDIO_APP_SETTINGS_IMPORT_MAX_BYTES) {
-    return { ok: false, reason: "too-large", message: "설정 파일이 허용 크기(128KB)를 초과했습니다." };
+    return { ok: false, reason: "too-large", message: "설정 파일이 허용 크기(128KB)를 초과했어요." };
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(trimmed) as unknown;
   } catch {
-    return { ok: false, reason: "invalid-json", message: "올바른 JSON 설정 파일이 아닙니다." };
+    return { ok: false, reason: "invalid-json", message: "올바른 JSON 설정 파일이 아니에요." };
   }
-  if (!isRecord(parsed)) return { ok: false, reason: "invalid-settings", message: "설정 객체를 찾지 못했습니다." };
+  if (!isRecord(parsed)) return { ok: false, reason: "invalid-settings", message: "설정 객체를 찾지 못했어요." };
   if ("kind" in parsed || "version" in parsed || "settings" in parsed) {
     if (parsed.kind !== STUDIO_APP_SETTINGS_EXPORT_KIND) {
-      return { ok: false, reason: "unsupported-kind", message: "ToonStudio 설정 파일 형식이 아닙니다." };
+      return { ok: false, reason: "unsupported-kind", message: "ToonStudio 설정 파일 형식이 아니에요." };
     }
     if (parsed.version !== STUDIO_APP_SETTINGS_EXPORT_VERSION) {
-      return { ok: false, reason: "unsupported-version", message: "지원하지 않는 설정 파일 버전입니다." };
+      return { ok: false, reason: "unsupported-version", message: "지원하지 않는 설정 파일 버전이에요." };
     }
     if (
       !isRecord(parsed.settings)
       || !hasValidStudioAppSettingsSections(parsed.settings, true)
     ) {
-      return { ok: false, reason: "invalid-settings", message: "설정 데이터가 손상되었습니다." };
+      return { ok: false, reason: "invalid-settings", message: "설정 데이터가 손상됐어요." };
     }
     return { ok: true, settings: normalizeStudioAppSettings(parsed.settings), source: "envelope" };
   }
   if (!hasValidStudioAppSettingsSections(parsed, false)) {
-    return { ok: false, reason: "invalid-settings", message: "설정 데이터가 손상되었습니다." };
+    return { ok: false, reason: "invalid-settings", message: "설정 데이터가 손상됐어요." };
   }
   return { ok: true, settings: normalizeStudioAppSettings(parsed), source: "legacy" };
 }

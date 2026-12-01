@@ -51,7 +51,7 @@ export function spaceNpcZoneGuide(input: {
 
 /** 오늘의 팁. 날짜와 '다른 팁' 횟수로 돌아가며 보여 준다. */
 export const SPACE_NPC_TIPS: readonly SpaceNpcLine[] = [
-  { ko: "책상·게시판·화이트보드에 가까이 다가가 X를 누르면 앉거나 바로 열 수 있어요.", en: "Walk up to a desk, board or whiteboard and press X to sit or open it.", moment: "tip" },
+  { ko: "책상, 게시판, 화이트보드에 가까이 다가가 X를 누르면 앉거나 바로 열 수 있어요.", en: "Walk up to a desk, board or whiteboard and press X to sit or open it.", moment: "tip" },
   { ko: "⌘/Ctrl+K로 방이나 팀원을 찾아 그 자리까지 바로 걸어갈 수 있어요.", en: "Press ⌘/Ctrl+K to find a room or teammate and walk straight there.", moment: "tip" },
   { ko: "집중이 필요하면 도크의 '나'에서 '집중 작업 중'으로 바꾸세요. 새 대화 요청을 잠시 받지 않아요.", en: "Need focus? Switch to 'Focusing' from 'Me' in the dock. New conversation requests pause.", moment: "tip" },
   { ko: "검수는 '검수 초대'로 같은 검수본을 함께 열면 코멘트가 엇갈리지 않아요.", en: "Use 'Review invite' to open the same review snapshot together so comments stay in sync.", moment: "tip" },

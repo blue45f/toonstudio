@@ -17,7 +17,7 @@ function composition(id: string, label: string, category: string, description: s
 }
 
 export const STUDIO_AUTHORED_SCENE_TEMPLATES: readonly SceneTemplate[] = [
-  composition("school-exam-silence", "시험 종료의 정적", "school", "긴 안내 컷과 짧은 반응 컷으로 긴장 뒤의 정적을 나눕니다.", [
+  composition("school-exam-silence", "시험 종료의 정적", "school", "긴 안내 컷과 짧은 반응 컷으로 긴장 뒤의 정적을 나눠요.", [
     frame(30, 0, 660, 360, "#f6f5ed"), frame(30, 420, 660, 200),
     bubble("펜을 내려놓으세요.", 62, 30, 350, 90, "box", "none"), text("…", 296, 236, 120, 54),
     bubble("마지막 문제…", 376, 458, 268, 100, "thought", "right"),
@@ -27,7 +27,7 @@ export const STUDIO_AUTHORED_SCENE_TEMPLATES: readonly SceneTemplate[] = [
     bubble("이게 뭐지?", 58, 22, 244, 90, "thought"), text("방과 후, 도서관에서.", 399, 78, 260, 22),
     bubble("누가 남긴 걸까…", 286, 334, 350, 100, "whisper", "right"),
   ]),
-  composition("daily-office-negotiation", "회의실의 조건", "daily", "제안과 반론을 좌우로 배치하고 아래 컷에서 결론을 받습니다. 회사·사무실·면접.", [
+  composition("daily-office-negotiation", "회의실의 조건", "daily", "제안과 반론을 좌우로 배치하고 아래 컷에서 결론을 받아요. 회사·사무실·면접.", [
     frame(30, 0, 660, 340, "#f0f3f6"), frame(30, 382, 660, 220),
     bubble("일정을 먼저 정하죠.", 56, 26, 288, 98), bubble("품질 기준도 필요합니다.", 356, 174, 304, 104, "speech", "right"),
     bubble("그럼 이렇게 합의할까요?", 142, 426, 438, 108, "box", "none"),
@@ -43,12 +43,12 @@ export const STUDIO_AUTHORED_SCENE_TEMPLATES: readonly SceneTemplate[] = [
     bubble("잠깐만. 곧 연락할게.", 204, 198, 374, 106, "phone", "right"),
     text("읽음", 470, 328, 90, 18), text("30분 후", 264, 484, 192, 22),
   ]),
-  composition("romance-cafe-empty-seat", "카페의 빈자리", "romance", "기다리는 대사와 빈 공간 뒤에 짧은 도착 반응을 붙입니다.", [
+  composition("romance-cafe-empty-seat", "카페의 빈자리", "romance", "기다리는 대사와 빈 공간 뒤에 짧은 도착 반응을 붙여요.", [
     frame(30, 0, 660, 440, "#fff5e9"), frame(30, 490, 660, 230, "#fff9f3"),
     bubble("오늘은 먼저 와 있네.", 64, 36, 330, 104), text("딸랑", 478, 334, 158, 32),
     bubble("많이 기다렸어?", 334, 528, 302, 102, "speech", "right"),
   ]),
-  composition("romance-parallel-thoughts", "서로 다른 속마음", "romance", "평행한 두 컷의 생각을 마지막 공통 대사로 연결합니다.", [
+  composition("romance-parallel-thoughts", "서로 다른 속마음", "romance", "평행한 두 컷의 생각을 마지막 공통 대사로 연결해요.", [
     frame(30, 0, 310, 380, "#fff2f4"), frame(378, 0, 312, 380, "#f0f4fc"),
     bubble("먼저 말해볼까?", 54, 28, 262, 120, "thought"), bubble("왜 조용하지…", 402, 206, 264, 120, "thought", "right"),
     bubble("저기…!", 208, 438, 304, 120, "double", "none"),
@@ -57,7 +57,7 @@ export const STUDIO_AUTHORED_SCENE_TEMPLATES: readonly SceneTemplate[] = [
     frame(30, 0, 660, 520, "#f5efdf"), bubble("왕실의 이름으로 귀하를 초대합니다.", 104, 62, 512, 154, "box", "none"),
     text("붉은 봉인이 찍혀 있었다.", 150, 252, 420, 24), bubble("이 초대는… 명령이군.", 274, 360, 360, 112, "whisper", "right"),
   ]),
-  composition("fantasy-portal-choice", "문 너머의 선택", "fantasy", "두 갈림길과 중앙의 선택 질문. 시스템 문구를 개별 수정합니다.", [
+  composition("fantasy-portal-choice", "문 너머의 선택", "fantasy", "두 갈림길과 중앙의 선택 질문. 시스템 문구를 개별 수정해요.", [
     frame(30, 0, 310, 440, "#eaf2f8"), frame(380, 0, 310, 440, "#f8ece9"),
     bubble("기억을 되찾는 문", 54, 36, 262, 92, "system", "none"), bubble("모든 것을 잊는 문", 402, 306, 264, 94, "system", "none"),
     bubble("무엇을 선택하시겠습니까?", 122, 496, 476, 110, "system", "none"),
@@ -66,7 +66,7 @@ export const STUDIO_AUTHORED_SCENE_TEMPLATES: readonly SceneTemplate[] = [
     frame(30, 0, 660, 340, "#e9eeef"), frame(30, 386, 260, 206, "#eef2ee"), frame(332, 386, 358, 206),
     text("CAM 04  ·  23:17", 58, 22, 280, 20), text("확대", 60, 414, 200, 22), bubble("시간이 맞지 않아.", 354, 432, 306, 108, "whisper"),
   ]),
-  composition("action-knock-suspense", "문밖의 세 번 노크", "action", "짧은 반복 컷 두 개와 길어진 침묵 컷으로 공포의 리듬을 만듭니다.", [
+  composition("action-knock-suspense", "문밖의 세 번 노크", "action", "짧은 반복 컷 두 개와 길어진 침묵 컷으로 공포의 리듬을 만들어요.", [
     frame(30, 0, 660, 120, "#e9e9ee"), frame(30, 168, 660, 120, "#dedee7"), frame(30, 382, 660, 360, "#d3d3df"),
     text("똑", 294, 30, 132, 38), text("똑, 똑", 270, 198, 180, 38),
     bubble("…아무도 없어야 하는데.", 232, 438, 408, 110, "scared", "right"),

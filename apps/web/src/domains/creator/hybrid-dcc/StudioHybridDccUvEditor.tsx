@@ -16,7 +16,7 @@ export function StudioHybridDccUvEditor({ model }: { readonly model: StudioHybri
   if (!model.visible) return null;
   return <section ref={model.sectionRef} aria-labelledby={`${id}-title`} className="mt-3 min-w-0 space-y-3 rounded-xl border border-line bg-panel p-3" data-studio-hybrid-dcc-uv-editor="true" data-previewing={model.previewing || undefined} data-source-hash={model.sourceModel?.sourceHash ?? ""}>
     <h3 id={`${id}-title`} className="text-sm font-semibold text-fg">{bt("UV 편집", "UV editing")}</h3>
-    <p id={`${id}-help`} className="text-xs leading-relaxed text-fg-2">{bt("원본 메시의 면 코너 UV를 편집합니다. 3D 체크무늬는 좌표 확인용이며, 이미지 텍스처를 저장하지 않습니다. 변형 결과는 적용 전까지 저장되지 않습니다.", "Edit the source mesh's face-corner UVs. The 3D checker is a coordinate guide and does not save an image texture. Transform previews are not saved until applied.")}</p>
+    <p id={`${id}-help`} className="text-xs leading-relaxed text-fg-2">{bt("원본 메시의 면 코너 UV를 편집해요. 3D 체크무늬는 좌표 확인용이며, 이미지 텍스처를 저장하지 않아요. 변형 결과는 적용 전까지 저장되지 않아요.", "Edit the source mesh's face-corner UVs. The 3D checker is a coordinate guide and does not save an image texture. Transform previews are not saved until applied.")}</p>
     <StudioHybridDccUvAtlasTools model={model.atlas} />
     <fieldset disabled={model.locked} className="flex flex-wrap items-end gap-2">
       <legend className="sr-only">{bt("UV 생성", "Generate UVs")}</legend>
@@ -31,11 +31,11 @@ export function StudioHybridDccUvEditor({ model }: { readonly model: StudioHybri
       </label>
       <button type="button" className={CONTROL} disabled={model.dirty} onClick={model.unwrap}>{model.sourceModel ? bt("UV 다시 펼치기", "Unwrap UVs again") : bt("UV 펼치기", "Unwrap UVs")}</button>
     </fieldset>
-    {model.sourceModel ? <p className="text-xs leading-relaxed text-fg-3">{bt("다시 펼치면 현재 UV를 교체하며 되돌릴 수 있습니다. 아일랜드는 공유 변 양끝의 UV가 정확히 같은 면들을 묶습니다.", "Unwrapping replaces the current UVs and can be undone. Islands join faces whose UVs match exactly at both ends of a shared edge.")}</p> : <p className="text-xs text-fg-2">{bt("UV를 펼치면 2D 선택 화면과 3D 체크무늬가 나타납니다.", "Unwrap UVs to show the 2D selection view and the 3D checker.")}</p>}
+    {model.sourceModel ? <p className="text-xs leading-relaxed text-fg-3">{bt("다시 펼치면 현재 UV를 교체하며 되돌릴 수 있어요. 아일랜드는 공유 변 양끝의 UV가 정확히 같은 면들을 묶어요.", "Unwrapping replaces the current UVs and can be undone. Islands join faces whose UVs match exactly at both ends of a shared edge.")}</p> : <p className="text-xs text-fg-2">{bt("UV를 펼치면 2D 선택 화면과 3D 체크무늬가 나타나요.", "Unwrap UVs to show the 2D selection view and the 3D checker.")}</p>}
     {model.sourceModel ? <form aria-labelledby={`${id}-pack-title`} className="space-y-2 rounded-lg border border-line bg-canvas/30 p-3" onSubmit={(event) => { event.preventDefault(); model.pack(); }} data-studio-hybrid-dcc-uv-pack="true">
       <h4 id={`${id}-pack-title`} className="text-xs font-semibold text-fg">{bt("아일랜드 정리", "Pack islands")}</h4>
-      <p id={`${id}-pack-help`} className="text-xs leading-relaxed text-fg-2">{bt("현재 오브젝트의 모든 UV 아일랜드를 감싸는 사각형을 기준으로, 비율을 유지하며 0~1 타일 안에 정리합니다. 여백은 타일에 대한 비율로 0~0.25를 입력하세요. 적용하면 한 번의 편집으로 기록됩니다.", "Pack all UV islands of the current object into the 0–1 tile using their bounding rectangles, preserving their proportions. Enter a margin from 0 to 0.25 as a fraction of the tile. Apply records one edit.")}</p>
-      <p className="text-xs leading-relaxed text-fg-3">{bt("여백이 0이어도 UV 연결이 합쳐지지 않도록 최소 간격을 둡니다.", "Even with zero margin, a minimum gap keeps UV islands from joining.")}</p>
+      <p id={`${id}-pack-help`} className="text-xs leading-relaxed text-fg-2">{bt("현재 오브젝트의 모든 UV 아일랜드를 감싸는 사각형을 기준으로, 비율을 유지하며 0~1 타일 안에 정리해요. 여백은 타일 크기의 비율로 0~0.25 사이를 입력하세요. 적용하면 한 번의 편집으로 기록돼요.", "Pack all UV islands of the current object into the 0–1 tile using their bounding rectangles, preserving their proportions. Enter a margin from 0 to 0.25 as a fraction of the tile. Apply records one edit.")}</p>
+      <p className="text-xs leading-relaxed text-fg-3">{bt("여백이 0이어도 UV 연결이 합쳐지지 않도록 최소 간격을 둬요.", "Even with zero margin, a minimum gap keeps UV islands from joining.")}</p>
       <fieldset disabled={model.locked || model.dirty} className="flex flex-wrap items-end gap-3">
         <legend className="sr-only">{bt("UV 정리 설정", "UV packing settings")}</legend>
         <label htmlFor={`${id}-pack-margin`} className="grid min-w-0 flex-1 gap-1 text-xs text-fg-2">{bt("UV 여백", "UV margin")}
@@ -50,7 +50,7 @@ export function StudioHybridDccUvEditor({ model }: { readonly model: StudioHybri
       <StudioHybridDccUvSelectionSurface key={`${model.sourceModel.documentId}:${model.sourceModel.assetId}:${model.sourceModel.sourceHash}`} model={model} />
       <form className="min-w-0 space-y-3" onSubmit={(event) => { event.preventDefault(); model.apply(); }}>
         <p className="text-xs text-fg-2">{formatI18nTemplate(bt("선택한 UV 코너 {count}개", "{count} UV corners selected"), { count: model.selectedCount })}</p>
-        <p className="text-xs leading-relaxed text-fg-3">{bt("회전·크기는 선택한 코너들의 평균 중심을 기준으로 합니다. 같은 좌표의 코너도 각각 계산합니다. 음수 좌표·타일 밖·0배율을 허용합니다.", "Rotation and scale use the average of the selected corners, counting separate corners at the same coordinate. Negative coordinates, other tiles and zero scale are allowed.")}</p>
+        <p className="text-xs leading-relaxed text-fg-3">{bt("회전·크기는 선택한 코너들의 평균 중심을 기준으로 해요. 같은 좌표의 코너도 각각 계산해요. 음수 좌표·타일 밖·0배율을 허용해요.", "Rotation and scale use the average of the selected corners, counting separate corners at the same coordinate. Negative coordinates, other tiles and zero scale are allowed.")}</p>
         <fieldset disabled={model.locked || !model.selectedCount} className="space-y-3">
           <legend className="sr-only">{bt("UV 변형 값", "UV transform values")}</legend>
           <label className="grid gap-1 text-xs text-fg-2" htmlFor={`${id}-kind`}>{bt("UV 변형 종류", "UV transform type")}<select id={`${id}-kind`} className={CONTROL} value={model.kind} onChange={(event) => {

@@ -79,7 +79,7 @@ describe("ProductionDivisionHandoffTriageSuite 실제 작업", () => {
     const aggregate = { ...liveFixture(), handoffs: [] };
     render(<MemoryRouter><ProductionHandoffSurface aggregate={aggregate} canEdit={false} isDemo={false} roleLens="producer" execute={vi.fn().mockResolvedValue(undefined)} /></MemoryRouter>);
     expect(screen.getByRole("heading", { name: "실제 선화 인계" })).toBeTruthy();
-    expect(screen.getByText("스토리 인계 패키지가 없습니다")).toBeTruthy();
+    expect(screen.getByText("스토리 인계 패키지가 없어요")).toBeTruthy();
     expect(screen.queryByText(/시뮬레이터/)).toBeNull();
   });
 
@@ -120,9 +120,9 @@ describe("ProductionDivisionHandoffTriageSuite 실제 작업", () => {
     mount({ ...aggregate, tasks: aggregate.tasks.map((task) => ({ ...task, inputRevisionRefs: [] })) });
     expect(screen.getByRole("button", { name: "작업 시작·재개" }).hasAttribute("disabled")).toBe(true);
     expect(screen.getByText(/작업을 시작하기 전에 입력 버전을 고정/)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("작업·공정·담당자 검색"), { target: { value: "없는 작업" } });
-    expect(screen.getByText("조건에 맞는 작업이 없습니다")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("작업·공정·담당자 검색"), { target: { value: "실제 선화" } });
+    fireEvent.change(screen.getByLabelText("작업, 공정, 담당자 검색"), { target: { value: "없는 작업" } });
+    expect(screen.getByText("조건에 맞는 작업이 없어요")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("작업, 공정, 담당자 검색"), { target: { value: "실제 선화" } });
     expect(screen.getByRole("link", { name: "작업 상세·배정" }).getAttribute("href")).toContain("openTask=");
   });
 

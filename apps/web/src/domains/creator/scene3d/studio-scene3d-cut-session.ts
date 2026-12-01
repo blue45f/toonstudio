@@ -55,7 +55,7 @@ export class StudioScene3dCutSession {
     phase: "loading",
     project: null,
     selectedId: null,
-    notice: "컷 프로젝트를 복원하고 있습니다.",
+    notice: "컷 프로젝트를 복원하고 있어요.",
     dirty: false,
     canUndo: false,
     canRedo: false,
@@ -116,7 +116,7 @@ export class StudioScene3dCutSession {
     const controller = new AbortController();
     this.#operation = controller;
     const epoch = ++this.#epoch;
-    this.#publish({ phase, notice: "작업 중입니다." });
+    this.#publish({ phase, notice: "작업 중이에요." });
     return {
       signal: controller.signal,
       current: () => !controller.signal.aborted && this.#epoch === epoch,
@@ -136,7 +136,7 @@ export class StudioScene3dCutSession {
       notice:
         error instanceof Error
           ? error.message
-          : "컷 작업을 완료하지 못했습니다.",
+          : "컷 작업을 완료하지 못했어요.",
     });
   }
   async restore() {
@@ -151,7 +151,7 @@ export class StudioScene3dCutSession {
       if (invalidated) throw new Error(invalidated);
       if (saved && this.host.readRevision?.() !== hostRevision)
         throw new Error(
-          "불러오는 동안 장면이 변경되어 저장된 원본을 적용하지 않았습니다. 다시 불러오기를 선택하세요."
+          "불러오는 동안 장면이 변경되어 저장된 원본을 적용하지 않았어요. 다시 불러오기를 선택하세요."
         );
       const pinned = this.host.readPinnedCut?.();
       if (!saved && !pinned && !this.#snapshot.project) {
@@ -199,7 +199,7 @@ export class StudioScene3dCutSession {
           hashStudioScene3dCommandState(existing) !==
             hashStudioScene3dCommandState(retained)
         )
-          throw new Error("원고 고정 컷 식별자가 다른 저장 버전과 충돌합니다.");
+          throw new Error("원고 고정 컷 식별자가 다른 저장 버전과 충돌해요.");
         project = validateStudioWebAuthoringProjectV3({
           ...project,
           ...source,
@@ -229,12 +229,12 @@ export class StudioScene3dCutSession {
               serializeStudioWebAuthoringProjectV3(saved))
       );
       const notice = pinnedConflict
-        ? "원고에 고정된 승인 버전으로 복원했습니다. 저장된 다른 버전도 별도 컷으로 보존했습니다."
+        ? "원고에 고정된 승인 버전으로 복원했어요. 저장된 다른 버전도 별도 컷으로 보존했어요."
         : pinned
-        ? "원고에 고정된 컷 원본과 승인 상태를 복원했습니다."
+        ? "원고에 고정된 컷 원본과 승인 상태를 복원했어요."
         : saved
-        ? "저장한 컷과 원본을 복원했습니다."
-        : "새 컷 프로젝트가 준비되었습니다.";
+        ? "저장한 컷과 원본을 복원했어요."
+        : "새 컷 프로젝트가 준비됐어요.";
       this.#publish({
         project,
         phase: "ready",
@@ -244,7 +244,7 @@ export class StudioScene3dCutSession {
         canRedo: false,
         notice:
           applied === "deferred"
-            ? `${notice} 카메라는 뷰포트 준비 후 적용됩니다.`
+            ? `${notice} 카메라는 뷰포트 준비 후 적용돼요.`
             : notice,
       });
     } catch (error) {
@@ -258,7 +258,7 @@ export class StudioScene3dCutSession {
     this.#publish({
       phase: this.#hydrated ? "ready" : "error",
       notice:
-        "작업을 취소했습니다. 저장 중이었다면 재복원으로 저장 상태를 확인하세요.",
+        "작업을 취소했어요. 저장 중이었다면 재복원으로 저장 상태를 확인하세요.",
     });
   }
   dispose() {
@@ -269,7 +269,7 @@ export class StudioScene3dCutSession {
       this.#publish({
         phase: "error",
         notice:
-          "이전 작업이 중단되었습니다. 로컬 다시 불러오기로 저장 상태를 확인하세요.",
+          "이전 작업이 중단됐어요. 로컬 다시 불러오기로 저장 상태를 확인하세요.",
       });
     this.#listeners.clear();
   }
@@ -286,7 +286,7 @@ export class StudioScene3dCutSession {
       revision: ++this.#revision,
       updatedAt: new Date().toISOString(),
     });
-    if (!this.#timeline) throw new Error("컷 history가 준비되지 않았습니다.");
+    if (!this.#timeline) throw new Error("컷 history가 준비되지 않았어요.");
     this.#timeline.commit({
       id: "scene3d.cut.edit",
       label,
@@ -307,7 +307,7 @@ export class StudioScene3dCutSession {
   }
   #cut(project: StudioWebAuthoringProjectV3, id: string) {
     const cut = this.#cuts(project).find((item) => item.id === id);
-    if (!cut) throw new Error("선택한 컷이 없습니다.");
+    if (!cut) throw new Error("선택한 컷이 없어요.");
     return cut;
   }
   #replace(
@@ -346,7 +346,7 @@ export class StudioScene3dCutSession {
         ...source, linkedVrm: source.linkedVrm,
         shotVersions: { version: 1, cuts: [...this.#cuts(project), cut] },
       },
-      "현재 장면·카메라·포즈를 새 컷에 고정했습니다."
+      "현재 장면, 카메라, 포즈를 새 컷에 고정했어요."
     );
     this.#publish({ selectedId: cut.id });
   }
@@ -363,7 +363,7 @@ export class StudioScene3dCutSession {
         ...project,
         shotVersions: { version: 1, cuts: [...this.#cuts(project), copy] },
       },
-      "컷을 복제했습니다."
+      "컷을 복제했어요."
     );
     this.#publish({ selectedId: copy.id });
   }
@@ -373,7 +373,7 @@ export class StudioScene3dCutSession {
     this.#replace(
       project,
       { ...cut, name: name.trim(), revision: cut.revision + 1 },
-      "컷 이름을 변경했습니다."
+      "컷 이름을 변경했어요."
     );
   }
   remove(id: string) {
@@ -382,7 +382,7 @@ export class StudioScene3dCutSession {
     const cuts = this.#cuts(project).filter((item) => item.id !== id);
     this.#commit(
       { ...project, shotVersions: { version: 1, cuts } },
-      "컷을 삭제했습니다. 컷 실행 취소로 복구할 수 있습니다."
+      "컷을 삭제했어요. 컷 실행 취소로 복구할 수 있어요."
     );
     this.#publish({ selectedId: cuts[0]?.id ?? null });
   }
@@ -402,7 +402,7 @@ export class StudioScene3dCutSession {
     this.#replace(
       { ...project, ...source },
       updateStudioScene3dCutSource(this.#cut(project, id), source, selection),
-      "선택한 원본을 갱신했습니다. 보정과 출력을 재검토하세요."
+      "선택한 원본을 갱신했어요. 보정과 출력을 재검토하세요."
     );
   }
   savePerformance(id: string) {
@@ -446,7 +446,7 @@ export class StudioScene3dCutSession {
     this.#replace(
       { ...project, ...source },
       next,
-      "현재 카메라·포즈를 저장했습니다. 승인을 다시 확인하세요."
+      "현재 카메라·포즈를 저장했어요. 승인을 다시 확인하세요."
     );
   }
   approve(id: string) {
@@ -454,7 +454,7 @@ export class StudioScene3dCutSession {
     this.#replace(
       project,
       approveStudioScene3dVersionedCut(this.#cut(project, id)),
-      "선택한 컷 버전을 승인했습니다."
+      "선택한 컷 버전을 승인했어요."
     );
   }
   reviewScreen(id: string, correctionId: string) {
@@ -463,7 +463,7 @@ export class StudioScene3dCutSession {
     const correction = cut.corrections.find((item) => item.id === correctionId);
     if (!correction || correction.kind !== "screen-space")
       throw new Error(
-        "표면 부착은 재투영을 지원하지 않아 원본 도구에서 다시 부착해야 합니다."
+        "표면 부착은 재투영을 지원하지 않아 원본 도구에서 다시 부착해야 해요."
       );
     this.#replace(
       project,
@@ -471,7 +471,7 @@ export class StudioScene3dCutSession {
         ...correction,
         status: "current",
       }),
-      "화면 보정을 검토했습니다."
+      "화면 보정을 검토했어요."
     );
   }
   async apply(id: string) {
@@ -486,8 +486,8 @@ export class StudioScene3dCutSession {
           selectedId: id,
           notice:
             applied === "deferred"
-              ? "컷 문서를 복원했습니다. 카메라는 뷰포트 준비 후 적용됩니다."
-              : "고정한 컷으로 돌아왔습니다.",
+              ? "컷 문서를 복원했어요. 카메라는 뷰포트 준비 후 적용돼요."
+              : "고정한 컷으로 돌아왔어요.",
         });
     } catch (error) {
       if (task.current()) this.#fail(error);
@@ -514,8 +514,8 @@ export class StudioScene3dCutSession {
       canRedo: this.#timeline?.canRedo,
       notice:
         direction === "undo"
-          ? "컷 변경을 취소했습니다."
-          : "컷 변경을 다시 적용했습니다.",
+          ? "컷 변경을 취소했어요."
+          : "컷 변경을 다시 적용했어요.",
     });
   }
   async save() {
@@ -543,8 +543,8 @@ export class StudioScene3dCutSession {
         phase: "ready",
         dirty: changedWhileSaving,
         notice: changedWhileSaving
-          ? "요청한 버전은 저장했습니다. 저장 중 바뀐 장면은 다시 저장하세요."
-          : "로컬 컷 프로젝트를 저장했습니다.",
+          ? "요청한 버전은 저장했어요. 저장 중 바뀐 장면은 다시 저장하세요."
+          : "로컬 컷 프로젝트를 저장했어요.",
       });
     } catch (error) {
       if (task.current()) this.#fail(error);
@@ -571,10 +571,10 @@ export class StudioScene3dCutSession {
   async importJson(raw: string) {
     const current = this.#assertReady();
     if (new TextEncoder().encode(raw).byteLength > 32 * 1024 * 1024)
-      throw new Error("JSON 백업이 32 MiB 가져오기 한도를 초과했습니다.");
+      throw new Error("JSON 백업이 32 MiB 가져오기 한도를 초과했어요.");
     const imported = parseStudioWebAuthoringProjectV3(raw);
     if (imported.projectId !== this.host.projectId)
-      throw new Error("다른 프로젝트의 백업은 이 장면에 덮어쓸 수 없습니다.");
+      throw new Error("다른 프로젝트의 백업은 이 장면에 덮어쓸 수 없어요.");
     validateStudioScene3dShotVersionCollection(
       imported.shotVersions ?? { version: 1, cuts: [] }
     );
@@ -606,8 +606,8 @@ export class StudioScene3dCutSession {
       this.#commit(
         restoredProject,
         applied === "deferred"
-          ? "JSON 문서를 가져왔습니다. 카메라는 뷰포트 준비 후 적용됩니다. 로컬 저장으로 확정하세요."
-          : "JSON 백업을 가져왔습니다. 로컬 저장으로 확정하세요."
+          ? "JSON 문서를 가져왔어요. 카메라는 뷰포트 준비 후 적용돼요. 로컬 저장으로 확정하세요."
+          : "JSON 백업을 가져왔어요. 로컬 저장으로 확정하세요."
       );
       this.#publish({ selectedId: activeCut?.id ?? importedSourceCut?.id ?? imported.shotVersions?.cuts[0]?.id ?? null });
     } catch (error) {

@@ -643,13 +643,13 @@ describe("Studio VRM texture-paint production integration boundary", () => {
 
   it("keeps direct-brush, ColorDrop, and eyedropper guidance aligned", () => {
     expect(poserSource).toContain(
-      "스포이드가 준비됐습니다. 캐릭터 표면을 한 번 누르면 색상만 가져오고 ColorDrop으로 돌아갑니다.",
+      "스포이드가 준비됐어요. 캐릭터 표면을 한 번 누르면 색상만 가져오고 ColorDrop으로 돌아가요.",
     );
     expect(poserSource).toContain(
-      "표면을 한 번 눌러 ColorDrop으로 채우세요. Ctrl/⌘+Z로 이 채우기를 되돌릴 수 있습니다.",
+      "표면을 한 번 눌러 ColorDrop으로 채우세요. Ctrl/⌘+Z로 이 채우기를 되돌릴 수 있어요.",
     );
     expect(poserSource).toContain(
-      "모델 표면을 드래그해 직접 그리세요. Ctrl/⌘+Z로 이 텍스처 획을 되돌릴 수 있습니다.",
+      "모델 표면을 드래그해 직접 그리세요. Ctrl/⌘+Z로 이 텍스처 획을 되돌릴 수 있어요.",
     );
     expect(poserSource).toContain("STUDIO_VRM_SURFACE_BRUSH_UNAVAILABLE_REASON");
     expect(poserSource).toContain("texturePaintSurfaceToolSnapshot.message");
@@ -762,7 +762,7 @@ describe("Studio VRM texture-paint production integration boundary", () => {
     expect(instructions).toBeGreaterThan(-1);
     expect(canvas).toBeGreaterThan(instructions);
     expect(poserSource.slice(instructions, canvas)).toContain(
-      "캐릭터 회전은 잠겨 있습니다.",
+      "캐릭터 회전은 잠겨 있어요.",
     );
     expect(poserSource.slice(canvas, canvas + 720)).toContain('role="group"');
     expect(poserSource.slice(canvas, canvas + 720)).toContain("tabIndex={0}");

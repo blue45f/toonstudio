@@ -95,7 +95,7 @@ describe("Studio toolbar disclosure integration", () => {
 
   it("opens the unified asset workspace from the primary template and asset entry", () => {
     const { toolBelt } = setup();
-    fireEvent.click(screen.getByRole("button", { name: "템플릿·에셋" }));
+    fireEvent.click(screen.getByRole("button", { name: "템플릿·소재" }));
     expect(toolBelt.setMenu).toHaveBeenCalledWith("asset");
   });
 

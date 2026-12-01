@@ -86,7 +86,7 @@ export function MarketPublishAuthorityPage() {
       values ? i18nT(key, values, fallback) : i18nT(key, fallback),
     [i18nT],
   );
-  useDocumentTitle(t("에셋 등록 · 툰스튜디오 에셋", "Register asset · ToonStudio Assets"));
+  useDocumentTitle(t("소재 등록 · 툰스튜디오 마켓", "Register asset · ToonStudio Assets"));
   useMetaDescription(
     t(
       "Studio 저작 초안을 이어서 편집하고, 검증 가능한 manifest만 서버 공개 릴리스로 게시하세요.",
@@ -189,7 +189,7 @@ export function MarketPublishAuthorityPage() {
       id: "enterprise-ip-unlimited",
       label: t("엔터프라이즈·제작사 무제한", "Enterprise Studio Unlimited IP"),
       scope: t(
-        "제작사 전 작품·외주 파이프라인·2차 영상화 파생 에셋 무제한 사용권",
+        "제작사 전 작품·외주 파이프라인·2차 영상화 파생 소재 무제한 사용권",
         "Unlimited studio-wide titles, outsource pipeline & secondary media adaptation rights",
       ),
     },
@@ -216,10 +216,10 @@ export function MarketPublishAuthorityPage() {
     let current = true;
     const controller = new AbortController();
     void getCreatorMarketplaceResourceIdentity(updateTarget, controller.signal).then((parent) => {
-      if (parent.publisherId !== userId) throw new Error(t("본인이 게시한 에셋만 업데이트할 수 있습니다.", "You can only update assets you published."));
+      if (parent.publisherId !== userId) throw new Error(t("본인이 게시한 소재만 업데이트할 수 있어요.", "You can only update assets you published."));
       if (current) setUpdateParent(parent);
     }).catch((caught: unknown) => {
-      if (current) setParentError(marketAuthorityErrorMessage(caught, t("업데이트할 기존 에셋을 확인하지 못했습니다.", "Could not verify the existing asset to update.")));
+      if (current) setParentError(marketAuthorityErrorMessage(caught, t("업데이트할 기존 소재를 확인하지 못했어요.", "Could not verify the existing asset to update.")));
     });
     return () => { current = false; controller.abort(); };
   }, [userId, updateTarget, parentLookupAttempt, t]);
@@ -240,7 +240,7 @@ export function MarketPublishAuthorityPage() {
     setError(null);
     setPublishedRecord(null);
     if (file.size > MAX_SOURCE_FILE_BYTES) {
-      setError(t("공개 manifest JSON은 512KB 이하여야 합니다.", "The public manifest JSON must be 512KB or smaller."));
+      setError(t("공개 manifest JSON은 512KB 이하여야 해요.", "The public manifest JSON must be 512KB or smaller."));
       return;
     }
     if (!/json|toonmarket/iu.test(`${file.type} ${file.name}`)) {
@@ -254,7 +254,7 @@ export function MarketPublishAuthorityPage() {
       setSourceName(file.name);
     } catch (caught) {
       if (requestRef.current.generation !== generation) return;
-      setError(marketAuthorityErrorMessage(caught, t("manifest 파일을 읽지 못했습니다.", "Could not read the manifest file.")));
+      setError(marketAuthorityErrorMessage(caught, t("manifest 파일을 읽지 못했어요.", "Could not read the manifest file.")));
     }
   }
 
@@ -276,7 +276,7 @@ export function MarketPublishAuthorityPage() {
       if (requestRef.current.generation !== generation) return;
       setError(marketAuthorityErrorMessage(
         caught,
-        t("서버 게시에 실패했습니다. 에셋은 공개되지 않았습니다.", "Server publishing failed. The asset was not made public."),
+        t("서버 게시에 실패했어요. 소재는 공개되지 않았어요.", "Server publishing failed. The asset was not made public."),
       ));
     } finally {
       if (requestRef.current.generation === generation) {
@@ -298,7 +298,7 @@ export function MarketPublishAuthorityPage() {
   return (
     <Container size="wide" className="min-w-0 py-7 sm:py-10">
       <header className="mb-4">
-        <h1 className="text-2xl font-bold tracking-tight text-fg">{t("에셋 등록", "Register an asset")}</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-fg">{t("소재 등록", "Register an asset")}</h1>
         <p className="mt-1 text-sm text-fg-2">{t("초안을 만들거나, 준비한 파일을 서버에 게시하세요.", "Create a draft or publish a prepared file to the server.")}</p>
       </header>
       <div role="group" aria-label={t("등록 작업 선택", "Choose a registration task")} className={section === "choose" ? "mb-4 grid gap-3 sm:grid-cols-2" : "mb-4 flex flex-wrap gap-2"}>
@@ -314,7 +314,7 @@ export function MarketPublishAuthorityPage() {
             {t("제작 워크숍", "Authoring workshop")}
           </h2>
           <p className="mt-1 text-xs leading-relaxed text-fg-2">
-            {t("Brush Studio와 Studio에서 전달한 저작 handoff를 여기서 이어서 편집합니다. 워크숍 초안과 소스 패키지는 공개 릴리스가 아니며, 아래 서버 게시 검증을 통과해야 공개됩니다.", "Continue editing the authoring handoff delivered from Brush Studio and Studio here. Workshop drafts and source packages are not public releases — they must pass the server publish verification below to go public.")}
+            {t("Brush Studio와 Studio에서 전달한 저작 handoff를 여기서 이어서 편집해요. 워크숍 초안과 소스 패키지는 공개 릴리스가 아니며, 아래 서버 게시 검증을 통과해야 공개돼요.", "Continue editing the authoring handoff delivered from Brush Studio and Studio here. Workshop drafts and source packages are not public releases — they must pass the server publish verification below to go public.")}
           </p>
           <details className="mt-3 rounded-xl border border-line bg-card px-4 py-1">
             <summary className="flex min-h-11 cursor-pointer list-none items-center py-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden">
@@ -327,11 +327,11 @@ export function MarketPublishAuthorityPage() {
               </div>
               <div className="flex gap-2">
                 <dt className="shrink-0 font-bold text-fg">{t("manifest · 공개 명세서", "manifest · public spec")}</dt>
-                <dd className="text-fg-2">{t("에셋의 이름·종류·사용권·파일 구성을 적은 JSON 문서. 서버가 이 명세서를 검증한 것만 공개합니다", "A JSON document describing the asset's name, kind, license, and file contents. Only specs verified by the server are published")}</dd>
+                <dd className="text-fg-2">{t("소재의 이름·종류·사용권·파일 구성을 적은 JSON 문서. 서버가 이 명세서를 검증한 것만 공개해요", "A JSON document describing the asset's name, kind, license, and file contents. Only specs verified by the server are published")}</dd>
               </div>
               <div className="flex gap-2">
                 <dt className="shrink-0 font-bold text-fg">{t("immutable 릴리스 · 수정 불가 확정판", "immutable release · locked final version")}</dt>
-                <dd className="text-fg-2">{t("한 번 공개되면 내용을 바꿀 수 없는 확정 버전. 수정은 새 버전으로만 가능합니다", "A finalized version that cannot be changed once published. Changes require a new version")}</dd>
+                <dd className="text-fg-2">{t("한 번 공개되면 내용을 바꿀 수 없는 확정 버전. 수정은 새 버전으로만 가능해요", "A finalized version that cannot be changed once published. Changes require a new version")}</dd>
               </div>
             </dl>
           </details>
@@ -348,14 +348,14 @@ export function MarketPublishAuthorityPage() {
               <CheckCircle2 className="size-9" aria-hidden="true" />
             </div>
             <h2 id="market-server-publish-heading" className="mt-4 text-xl font-bold text-fg">
-              {t("서버 게시가 완료되었습니다", "Published to the server")}
+              {t("서버 게시가 완료되었어요", "Published to the server")}
             </h2>
             <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-fg-2">
-              {t("서버가 반환한 immutable 릴리스 ID로 공개 성공을 확정했습니다. 브라우저 초안과 패키지 생성 성공만으로는 공개 상태를 만들지 않습니다.", "Publication is confirmed by the immutable release ID returned by the server. Browser drafts and package creation alone do not make an asset public.")}
+              {t("서버가 반환한 immutable 릴리스 ID로 공개 성공을 확정했어요. 브라우저 초안과 패키지 생성 성공만으로는 공개 상태를 만들지 않아요.", "Publication is confirmed by the immutable release ID returned by the server. Browser drafts and package creation alone do not make an asset public.")}
             </p>
 
             <dl className="mt-5 divide-y divide-line rounded-xl border border-line bg-panel px-4 text-left text-xs">
-              <MetaRow label={t("에셋", "Asset")} value={publishedRecord.name} />
+              <MetaRow label={t("소재", "Asset")} value={publishedRecord.name} />
               <MetaRow label={t("릴리스", "Release")} value={`v${publishedRecord.resourceVersion} · ${publishedRecord.id}`} numeric />
               <MetaRow
                 label={t("종류·사용권", "Kind · License")}
@@ -386,7 +386,7 @@ export function MarketPublishAuthorityPage() {
                     {t("검증된 manifest 게시", "Publish a verified manifest")}
                   </h2>
                   <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-2">
-                    {t("Studio 런타임 계약에 맞는 공개 manifest JSON을 불러옵니다. 계약 검증과 서버 게시가 모두 성공한 경우에만 공개 완료로 표시됩니다.", "Load a public manifest JSON that matches the Studio runtime contract. It is marked as published only when both contract verification and server publishing succeed.")}
+                    {t("Studio 런타임 계약에 맞는 공개 manifest JSON을 불러와요. 계약 검증과 서버 게시가 모두 성공한 경우에만 공개 완료로 표시돼요.", "Load a public manifest JSON that matches the Studio runtime contract. It is marked as published only when both contract verification and server publishing succeed.")}
                   </p>
                 </div>
                 <Link href="/studio?assetMarket=community&communityView=share" className={buttonClass({ variant: "outline", size: "sm" })}>
@@ -475,19 +475,19 @@ export function MarketPublishAuthorityPage() {
                 <div role="alert" className="mt-4 flex items-start gap-2 rounded-xl border border-bad/40 bg-bad/10 p-3 text-sm text-fg">
                   <AlertTriangle className="mt-0.5 size-4 shrink-0 text-bad" aria-hidden="true" />
                   <div>
-                    <p className="font-semibold">{t("게시되지 않았습니다", "Not published")}</p>
+                    <p className="font-semibold">{t("게시되지 않았어요", "Not published")}</p>
                     <p className="mt-1 text-xs leading-relaxed text-fg-2">{error}</p>
                   </div>
                 </div>
               ) : null}
 
               {!ready ? (
-                <p role="status" className="mt-4 text-xs text-fg-3">{t("로그인 세션을 확인하고 있습니다.", "Checking your login session.")}</p>
+                <p role="status" className="mt-4 text-xs text-fg-3">{t("로그인 세션을 확인하고 있어요.", "Checking your login session.")}</p>
               ) : !authenticated ? (
                 <div className="mt-4 rounded-xl border border-warn/40 bg-warn/10 p-3 text-sm text-fg">
-                  <p className="font-semibold">{t("로그인이 필요합니다", "Login required")}</p>
+                  <p className="font-semibold">{t("로그인이 필요해요", "Login required")}</p>
                   <p className="mt-1 text-xs leading-relaxed text-fg-2">
-                    {t("입력한 JSON은 화면에 유지되지만 로그인 전에는 서버 공개 게시를 실행하지 않습니다.", "The JSON you entered stays on screen, but server publishing will not run until you log in.")}
+                    {t("입력한 JSON은 화면에 유지되지만 로그인 전에는 서버 공개 게시를 실행하지 않아요.", "The JSON you entered stays on screen, but server publishing will not run until you log in.")}
                   </p>
                 </div>
               ) : null}
@@ -522,7 +522,7 @@ export function MarketPublishAuthorityPage() {
               <section className="rounded-xl border border-line bg-panel p-4">
                 <h3 className="text-sm font-bold text-fg">{t("초안과 공개 상태 분리", "Drafts are separate from published state")}</h3>
                 <p className="mt-2 text-xs leading-relaxed text-fg-2">
-                  {t("워크숍 자동 저장, 소스 패키지 생성, 네트워크 실패는 공개 성공이 아닙니다. 실패한 요청은 성공 화면이나 공개 상세 링크를 만들지 않습니다.", "Workshop auto-save, source package creation, and network failures are not publication successes. Failed requests produce no success screen or public detail link.")}
+                  {t("워크숍 자동 저장, 소스 패키지 생성, 네트워크 실패는 공개 성공이 아니에요. 실패한 요청은 성공 화면이나 공개 상세 링크를 만들지 않아요.", "Workshop auto-save, source package creation, and network failures are not publication successes. Failed requests produce no success screen or public detail link.")}
                 </p>
               </section>
             </aside>
@@ -533,7 +533,7 @@ export function MarketPublishAuthorityPage() {
       <section
         data-testid="market-publish-rea-preflight-bar"
         aria-label={t(
-          "사전 게시 에셋 무결성 및 라이선스 프리플라이트 시뮬레이터",
+          "사전 게시 소재 무결성 및 라이선스 프리플라이트 시뮬레이터",
           "Pre-Publish Asset Integrity & License Preflight Simulator",
         )}
         className="mt-6 rounded-2xl border border-line bg-panel p-4 sm:p-5"
@@ -542,7 +542,7 @@ export function MarketPublishAuthorityPage() {
           <div>
             <p className="text-[11px] font-bold tracking-wider text-accent uppercase">
               {t(
-                "REA PRE-PUBLISH PREFLIGHT · 에셋 무결성·라이선스 사전 검수",
+                "REA PRE-PUBLISH PREFLIGHT · 소재 무결성·라이선스 사전 검수",
                 "REA PRE-PUBLISH PREFLIGHT · ASSET INTEGRITY & LICENSE VALIDATOR",
               )}
             </p>
@@ -635,32 +635,32 @@ export function MarketPublishAuthorityPage() {
       <VisualStepGuide
         className="mt-8"
         eyebrow="PUBLISH PIPELINE"
-        heading={t("게시는 5단계로 진행됩니다", "Publishing takes 5 steps")}
+        heading={t("게시는 5단계로 진행돼요", "Publishing takes 5 steps")}
         steps={[
           {
             illustration: <PublishStepArt><PenTool className="size-8" aria-hidden="true" /></PublishStepArt>,
             title: t("작성", "Draft"),
-            body: t("제작 워크숍에서 에셋 초안을 만들고 다듬습니다.", "Create and refine your asset draft in the authoring workshop."),
+            body: t("제작 워크숍에서 소재 초안을 만들고 다듬어요.", "Create and refine your asset draft in the authoring workshop."),
           },
           {
             illustration: <PublishStepArt><ShieldCheck className="size-8" aria-hidden="true" /></PublishStepArt>,
             title: t("계약 검증", "Contract check"),
-            body: t("Studio 런타임 계약에 맞는지 자동으로 검사합니다.", "Automatically checked against the Studio runtime contract."),
+            body: t("Studio 런타임 계약에 맞는지 자동으로 검사해요.", "Automatically checked against the Studio runtime contract."),
           },
           {
             illustration: <PublishStepArt><FileJson className="size-8" aria-hidden="true" /></PublishStepArt>,
             title: t("명세서 생성", "Manifest"),
-            body: t("공개 명세서(manifest) JSON 파일을 만듭니다.", "Generate the public manifest JSON file."),
+            body: t("공개 명세서(manifest) JSON 파일을 만들어요.", "Generate the public manifest JSON file."),
           },
           {
             illustration: <PublishStepArt><CheckCircle2 className="size-8" aria-hidden="true" /></PublishStepArt>,
             title: t("확정", "Lock in"),
-            body: t("서버에 게시하면 수정 불가 확정판이 됩니다.", "Publishing to the server locks in an immutable release."),
+            body: t("서버에 게시하면 수정 불가 확정판이 돼요.", "Publishing to the server locks in an immutable release."),
           },
           {
             illustration: <PublishStepArt><Palette className="size-8" aria-hidden="true" /></PublishStepArt>,
             title: t("Studio 검증", "Verify in Studio"),
-            body: t("내 Studio에서 바로 불러와 결과를 확인합니다.", "Load it in your Studio and check the result right away."),
+            body: t("내 Studio에서 바로 불러와 결과를 확인해요.", "Load it in your Studio and check the result right away."),
           },
         ]}
       />
@@ -689,7 +689,7 @@ export function MarketPublishAuthorityPage() {
 
       <MarketSellerCenterTabs active="register" />
       <p className="mt-3 text-xs leading-relaxed text-fg-3">
-        {t("이 페이지는 판매자 센터의 등록 탭입니다. 제작 워크숍에서 초안을 다듬고, 아래 게시 단계(작성 → 계약 검증 → 명세서 생성 → 확정 → Studio 검증)를 거쳐 공개합니다.", "This page is the seller center's register tab. Refine your draft in the authoring workshop, then publish through the steps below (draft, contract check, manifest, lock in, verify in Studio).")}
+        {t("이 페이지는 판매자 센터의 등록 탭이에요. 제작 워크숍에서 초안을 다듬고, 아래 게시 단계(작성 → 계약 검증 → 명세서 생성 → 확정 → Studio 검증)를 거쳐 공개해요.", "This page is the seller center's register tab. Refine your draft in the authoring workshop, then publish through the steps below (draft, contract check, manifest, lock in, verify in Studio).")}
       </p>
 
       </SiteDisclosure>

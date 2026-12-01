@@ -442,7 +442,7 @@ export function StudioShadingAssistWiredPanel({
       {/* 상단: 간편 9방향 광원 프리셋 + 캔버스 광원 볼 토글 */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[0.72rem] leading-relaxed text-fg-3">
-          3D 구면 볼륨과 림라이트로 음영 레이어를 바로 생성합니다.
+          3D 구면 볼륨과 림라이트로 음영 레이어를 바로 생성해요.
         </p>
         <div className="flex flex-wrap items-center gap-1.5">
           <button
@@ -490,7 +490,7 @@ export function StudioShadingAssistWiredPanel({
           <LazyQuickShadingAssistPanel
             onApplyShading={(params) => {
               patchOptions(computedShadingParamsToOptionPatch(params, options));
-              setStatusMessage("간편 9방향 광원 설정을 반영했습니다.");
+              setStatusMessage("간편 9방향 광원 설정을 반영했어요.");
             }}
             onGenerateShadingLayer={(params) => {
               const nextOptions = normalizeShadingAssistOptions({

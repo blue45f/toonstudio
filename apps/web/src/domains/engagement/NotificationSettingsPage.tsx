@@ -123,8 +123,8 @@ function RoleNotificationSummary() {
         <div className="min-w-0">
           <h2 className="text-sm font-black text-fg">직군 알림 (제작 알림에 함께 적용)</h2>
           <p className="mt-1 max-w-2xl text-xs leading-5 text-fg-3">
-            종류별 설정과 직군 알림은 함께 적용됩니다. 어느 한쪽에서 끈 알림은 목록과 알림 뱃지에서 숨겨지고,
-            저장된 알림은 삭제되지 않습니다.
+            종류별 설정과 직군 알림은 함께 적용돼요. 어느 한쪽에서 끈 알림은 목록과 알림 뱃지에서 숨겨지고,
+            저장된 알림은 삭제되지 않아요.
           </p>
         </div>
         <Link
@@ -155,7 +155,7 @@ function RoleNotificationSummary() {
       ) : state === "error" ? (
         <div className="mt-3">
           <p role="alert" className="text-xs leading-5 text-danger">
-            {engagementStatusText("engagement.status.notificationSettings.roleLoadFailed", "직군 알림 설정을 불러오지 못했어요. 지금은 직군으로 거르지 않고 모든 제작 알림을 보여줍니다.")}
+            {engagementStatusText("engagement.status.notificationSettings.roleLoadFailed", "직군 알림 설정을 불러오지 못했어요. 지금은 직군으로 거르지 않고 모든 제작 알림을 보여줘요.")}
           </p>
           <button
             type="button"
@@ -171,7 +171,7 @@ function RoleNotificationSummary() {
         </p>
       ) : state === "signed-out" ? (
         <p className="mt-3 text-xs leading-5 text-fg-3">
-          로그인하면 직군 알림이 적용돼요. 지금은 직군으로 거르지 않고 모든 제작 알림을 보여줍니다.
+          로그인하면 직군 알림이 적용돼요. 지금은 직군으로 거르지 않고 모든 제작 알림을 보여줘요.
         </p>
       ) : (
         <p className="mt-3 text-xs leading-5 text-fg-3">
@@ -209,16 +209,16 @@ export function NotificationSettingsPage() {
             <p className="eyebrow text-accent">NOTIFICATION SETTINGS</p>
             <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">알림 설정</h1>
             <p className="mt-3 text-sm leading-7 text-fg-2">
-              어떤 알림을 받을지 종류별로 정합니다. 여기서 끈 종류는 알림 센터 목록과 알림 뱃지에서
-              숨겨지지만, 이미 받은 알림이 삭제되지는 않습니다. 제작 알림에는 아래 직군 알림 설정도
-              함께 적용됩니다.
+              어떤 알림을 받을지 종류별로 정해요. 여기서 끈 종류는 알림 센터 목록과 알림 뱃지에서
+              숨겨지지만, 이미 받은 알림이 삭제되지는 않아요. 제작 알림에는 아래 직군 알림 설정도
+              함께 적용돼요.
             </p>
           </div>
           {/* 설정 화면 헤더 템플릿 통일 (디자인 웨이브 7) — API 키 허브와 같은 아트 어사이드 문법. */}
           <div className="hidden w-full max-w-sm shrink-0 lg:block">
             <SitePageArt
               kind="community"
-              caption="브랜드 콘셉트 아트 · 실제 화면이 아닙니다"
+              caption="브랜드 콘셉트 아트 · 실제 화면이 아니에요"
             />
           </div>
         </div>
@@ -228,7 +228,7 @@ export function NotificationSettingsPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-black text-fg">종류별 알림 받기</h2>
-            <p className="mt-1 text-xs leading-5 text-fg-3">끄면 해당 종류의 알림은 목록과 알림 뱃지에서 숨겨집니다. 저장된 알림은 삭제되지 않습니다.</p>
+            <p className="mt-1 text-xs leading-5 text-fg-3">끄면 해당 종류의 알림은 목록과 알림 뱃지에서 숨겨져요. 저장된 알림은 삭제되지 않아요.</p>
           </div>
           <div className="flex items-center gap-2">
             {hydrated ? (
@@ -250,7 +250,7 @@ export function NotificationSettingsPage() {
         </div>
         {hydrated && enabledCategoryCount === 0 ? (
           <p role="alert" className="mt-3 text-xs leading-5 text-warn">
-            {r44EngagementStatusText("r44cat1.engagement.notificationSettings.allCategoriesOff", "지금은 모든 종류가 꺼져 있어 알림 센터에 새 알림이 표시되지 않습니다. 필요한 종류만 골라 켜도 됩니다.")}
+            {r44EngagementStatusText("r44cat1.engagement.notificationSettings.allCategoriesOff", "지금은 모든 종류가 꺼져 있어 알림 센터에 새 알림이 표시되지 않아요. 필요한 종류만 골라 켜도 돼요.")}
           </p>
         ) : null}
         {!hydrated ? (

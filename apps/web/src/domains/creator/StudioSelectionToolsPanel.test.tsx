@@ -162,9 +162,9 @@ describe("StudioSelectionToolsPanel", () => {
       canRedoSelection: false,
     });
     expect(noSelectionHtml).toContain('data-unavailable-reason="먼저 이미지에서 픽셀 영역을 선택하세요."');
-    expect(noSelectionHtml).toContain('data-unavailable-reason="해제할 선택 영역이 없습니다."');
-    expect(noSelectionHtml).toContain('data-unavailable-reason="되돌릴 선택 작업이 없습니다."');
-    expect(noSelectionHtml).toContain('data-unavailable-reason="다시 적용할 선택 작업이 없습니다."');
+    expect(noSelectionHtml).toContain('data-unavailable-reason="해제할 선택 영역이 없어요."');
+    expect(noSelectionHtml).toContain('data-unavailable-reason="되돌릴 선택 작업이 없어요."');
+    expect(noSelectionHtml).toContain('data-unavailable-reason="다시 적용할 선택 작업이 없어요."');
 
     const zeroValueHtml = renderPanel();
     expect(zeroValueHtml).toContain('data-unavailable-reason="밝기 값을 0이 아닌 값으로 조절하세요."');
@@ -178,7 +178,7 @@ describe("StudioSelectionToolsPanel", () => {
         invert: true,
       },
     });
-    const boundaryReason = "전체 이미지 선택에는 변형할 점선 선택 경계가 없습니다.";
+    const boundaryReason = "전체 이미지 선택에는 변형할 점선 선택 경계가 없어요.";
     const boundaryHintIds = [
       "pixel-selection-expand",
       "pixel-selection-contract",
@@ -225,7 +225,7 @@ describe("StudioSelectionToolsPanel", () => {
     const html = renderPanel({ selection: null, activeTool: "rect" });
 
     expect(componentSource).not.toContain("마칭앤츠");
-    expect(html).toContain("점선 선택 경계가 영역을 표시합니다.");
+    expect(html).toContain("점선 선택 경계로 영역이 보여요.");
   });
 
   it("keeps selection-only shortcuts in the rich hint copy", () => {
@@ -251,7 +251,7 @@ describe("StudioSelectionToolsPanel", () => {
     expect(activeToolHint).not.toContain('data-hint-disabled="true"');
     expect(activeToolButton).not.toContain('disabled=""');
     expect(inactiveToolButton).toContain('disabled=""');
-    expect(html).toContain("현재 선택 도구는 종료할 수 있습니다.");
+    expect(html).toContain("지금 선택 도구는 끝낼 수 있어요.");
     expect(html.match(/data-hint-disabled="true"/gu)?.length).toBe(38);
     expect(html.match(new RegExp(`data-unavailable-reason="${busyReason}"`, "gu"))?.length).toBe(38);
     expect(disabledRangeCount).toBe(rangeCount);
@@ -308,7 +308,7 @@ describe("StudioSelectionToolsPanel — 색상 범위(Color Range)", () => {
   it("mirrors the armed pick state from props (page-owned, fully controlled)", () => {
     const armed = renderPanel({ ...colorRangeProps, colorRangePickArmed: true });
     expect(armed).toMatch(/aria-pressed="true"[^>]*aria-label="캔버스 색 추출 종료"/u);
-    expect(armed).toContain("이미지 위를 클릭하면 그 지점의 색이 샘플로 추가됩니다.");
+    expect(armed).toContain("이미지 위를 클릭하면 그 지점의 색이 샘플로 추가돼요.");
 
     const disarmed = renderPanel(colorRangeProps);
     expect(disarmed).toMatch(/aria-pressed="false"[^>]*aria-label="캔버스에서 색 추출"/u);
@@ -324,9 +324,9 @@ describe("StudioSelectionToolsPanel — 색상 범위(Color Range)", () => {
 
   it("explains why apply/preview are unavailable without samples", () => {
     const html = renderPanel({ ...colorRangeProps, colorRangeSamples: [] });
-    expect(html).toContain("아직 추출한 색이 없습니다.");
+    expect(html).toContain("아직 추출한 색이 없어요.");
     expect(html).toContain('data-unavailable-reason="먼저 캔버스에서 색을 추출하세요."');
-    expect(html).toContain('data-unavailable-reason="지울 색 샘플이 없습니다."');
+    expect(html).toContain('data-unavailable-reason="지울 색 샘플이 없어요."');
     expect(html).toMatch(/aria-label="색상 범위로 선택"[^>]*|disabled[^>]*aria-label="색상 범위로 선택"/u);
   });
 
@@ -352,6 +352,6 @@ describe("StudioSelectionToolsPanel — 색상 범위(Color Range)", () => {
     expect(openingButtonForAriaLabel(html, "색상 범위 미리보기 종료")).not.toContain(
       'disabled=""'
     );
-    expect(html).toContain("색 추출 도구는 지금 종료할 수 있습니다.");
+    expect(html).toContain("색 추출 도구는 지금 끝낼 수 있어요.");
   });
 });

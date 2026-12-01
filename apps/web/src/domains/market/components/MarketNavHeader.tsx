@@ -36,8 +36,8 @@ const MARKET_PLACES: ReadonlyArray<{
 }> = [
   // "찾아보기"의 도착지는 목록(/market/browse)이다 — 마켓 홈(/market)은 상단 브랜드 링크가 맡는다 (personal P-10).
   { id: "find", href: "/market/browse", icon: Search, label: ["찾아보기", "Browse"] },
-  { id: "library", href: "/market/library", icon: Library, label: ["내 에셋", "My assets"] },
-  { id: "wishlist", href: "/market/wishlist", icon: Heart, label: ["찜 목록", "Wishlist"] },
+  { id: "library", href: "/market/library", icon: Library, label: ["내 소재", "My assets"] },
+  { id: "wishlist", href: "/market/wishlist", icon: Heart, label: ["찜한 소재", "Wishlist"] },
   // 판매 진입은 판매자 센터 하나만 노출한다 (S1-5). 등록·관리는 센터의 탭이다.
   { id: "seller", href: "/market/seller", icon: PackagePlus, label: ["판매자 센터", "Seller center"] },
 ];

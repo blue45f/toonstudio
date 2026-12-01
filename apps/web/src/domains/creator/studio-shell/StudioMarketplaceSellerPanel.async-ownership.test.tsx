@@ -28,7 +28,7 @@ describe("seller file verification ownership", () => {
     attach("alpha.toon-brush");
     await waitFor(() => expect(crypto.subtle.digest).toHaveBeenCalledTimes(1));
     view.rerender(<StudioMarketplaceSellerPanel sellerId="beta" locale="ko" />);
-    fireEvent.change(screen.getByLabelText("에셋 이름"), { target: { value: "Beta draft" } });
+    fireEvent.change(screen.getByLabelText("소재 이름"), { target: { value: "Beta draft" } });
     const before = localStorage.getItem(key("beta"));
     await act(async () => pending.resolve(DIGEST));
     expect(localStorage.getItem(key("beta"))).toBe(before);

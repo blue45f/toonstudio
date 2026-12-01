@@ -23,12 +23,12 @@ export function translationState(row: DialogueRow, draft: TranslationDraft | und
   return draft.approved ? "approved" : "draft";
 }
 export function validateAiTranslations(value: unknown, rows: readonly DialogueRow[]): Array<{ elementId: string; text: string }> {
-  if (!Array.isArray(value) || value.length !== rows.length || value.length > 20) throw new Error("선택한 대사 수와 AI 결과 수가 다릅니다.");
+  if (!Array.isArray(value) || value.length !== rows.length || value.length > 20) throw new Error("선택한 대사 수와 AI 결과 수가 달라요.");
   const expected = new Set(rows.map(row => row.elementId));
   const seen = new Set<string>();
   return value.map(item => {
     if (!item || typeof item !== "object" || typeof item.id !== "string" || !expected.has(item.id) || seen.has(item.id)
-      || typeof item.text !== "string" || !item.text.trim() || item.text.length > 12_000) throw new Error("AI 번역 결과의 ID·중복·텍스트를 확인하지 못했습니다.");
+      || typeof item.text !== "string" || !item.text.trim() || item.text.length > 12_000) throw new Error("AI 번역 결과의 ID·중복·텍스트를 확인하지 못했어요.");
     seen.add(item.id); return { elementId: item.id, text: item.text.trim() };
   });
 }
@@ -78,10 +78,10 @@ export function applyWorldChange(pages: readonly PageState[], released: readonly
 export function importBetaFeedback(raw: unknown, record: EcosystemRecord): EcosystemRecord {
   const pack = BETA_FEEDBACK_PACKAGE_SCHEMA.parse(raw);
   const receipt = record.betaReceipts.find(item => item.id === pack.packageId && item.documentId === pack.documentId);
-  if (pack.documentId !== record.documentId || !receipt) throw new Error("이 문서에서 만든 검토 패키지가 아닙니다.");
+  if (pack.documentId !== record.documentId || !receipt) throw new Error("이 문서에서 만든 검토 패키지가 아니에요.");
   const existing = new Set(record.feedback.map(item => item.id));
   const incoming = pack.feedback.filter(item => !existing.has(item.id));
-  if (new Set(incoming.map(item => item.id)).size !== incoming.length || incoming.some(item => item.packageId !== pack.packageId || !Object.hasOwn(receipt.fingerprints, item.pageId))) throw new Error("검토 대상 페이지 또는 응답 ID가 올바르지 않습니다.");
-  if (record.feedback.length + incoming.length > 500) throw new Error("검토 응답은 문서당 500개까지 보관합니다. 기존 응답을 백업하세요.");
+  if (new Set(incoming.map(item => item.id)).size !== incoming.length || incoming.some(item => item.packageId !== pack.packageId || !Object.hasOwn(receipt.fingerprints, item.pageId))) throw new Error("검토 대상 페이지 또는 응답 ID가 올바르지 않아요.");
+  if (record.feedback.length + incoming.length > 500) throw new Error("검토 응답은 문서당 500개까지 보관해요. 기존 응답을 백업하세요.");
   return { ...record, feedback: [...record.feedback, ...incoming] };
 }

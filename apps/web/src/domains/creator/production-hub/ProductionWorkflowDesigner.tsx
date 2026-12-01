@@ -59,7 +59,7 @@ const WORKFLOW_PRESET_DETAILS: readonly {
 }[] = [
   { preset: "monochrome-manga", Icon: Contrast, summary: "8단계 · 채색 없이 톤으로 마감" },
   { preset: "background-split", Icon: Layers, summary: "9단계 · 배경 원화·합성을 나눠 선화와 병렬" },
-  { preset: "proof-heavy", Icon: ClipboardCheck, summary: "10단계 · 1차 교정·수정 반영·최종 검수" },
+  { preset: "proof-heavy", Icon: ClipboardCheck, summary: "10단계 · 1차 교정, 수정 반영, 최종 검수" },
 ];
 export function ProductionWorkflowDesigner({ aggregate, canManage, execute, onClose }: Props) {
   useProductionCopy();
@@ -101,7 +101,7 @@ export function ProductionWorkflowDesigner({ aggregate, canManage, execute, onCl
     if (!canManage || busy) return;
     update({ ...profile, steps: moveProductionItem(profile.steps, from, to) });
     setAnnouncement(
-      `${profile.steps[from]?.name ?? "공정"}을 ${to + 1}번째로 이동했습니다. 선행 연결은 유지됩니다.`,
+      `${profile.steps[from]?.name ?? "공정"}을 ${to + 1}번째로 이동했어요. 선행 연결은 유지돼요.`,
     );
   };
   const applyReplacement = (replacement: PendingReplacement) => {
@@ -144,11 +144,11 @@ export function ProductionWorkflowDesigner({ aggregate, canManage, execute, onCl
           profile: { ...normalized, updatedAt: new Date().toISOString() },
           expectedWorkflowRevision: session.expectedRevision,
         },
-        "팀 공정 설정을 저장했습니다. 기존 작업은 유지됩니다.",
+        "팀 공정 설정을 저장했어요. 기존 작업은 유지돼요.",
       );
       saved = true;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : bt("공정 설정을 저장하지 못했습니다.", "Could not save the workflow settings."));
+      setError(cause instanceof Error ? cause.message : bt("공정 설정을 저장하지 못했어요.", "Could not save the workflow settings."));
     } finally {
       saving.current = false;
       setBusy(false);
@@ -159,7 +159,7 @@ export function ProductionWorkflowDesigner({ aggregate, canManage, execute, onCl
     <ProductionWorkspaceDialog
       title={productionText("우리 팀의 제작 프로세스")}
       description={productionText(
-        "공정을 직접 배치하고 선행 관계·역할·동시 작업 수를 설정하세요. 공정 설정은 공식 검수나 승인 권한을 바꾸지 않습니다.",
+        "공정을 직접 배치하고 선행 관계, 역할, 동시 작업 수를 설정하세요. 공정 설정은 공식 검수나 승인 권한을 바꾸지 않아요.",
       )}
       onClose={onClose}
       dirty={dirty}
@@ -210,7 +210,7 @@ export function ProductionWorkflowDesigner({ aggregate, canManage, execute, onCl
         </div>
         <h3 className="mt-5 text-sm font-bold">{productionText("작품 유형 프리셋")}</h3>
         <p className="mt-1 text-xs leading-5 text-fg-3">
-          {productionText("작품 형식에 맞는 공정 구성을 통째로 가져옵니다. 규모 프리셋과 마찬가지로 저장 전까지는 미리 보기입니다.")}
+          {productionText("작품 형식에 맞는 공정 구성을 통째로 가져와요. 규모 프리셋과 마찬가지로 저장 전까지는 미리 보기예요.")}
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           {WORKFLOW_PRESET_DETAILS.map(({ preset, Icon, summary }) => (
@@ -228,13 +228,13 @@ export function ProductionWorkflowDesigner({ aggregate, canManage, execute, onCl
           ))}
         </div>
         {pendingReplacement ? <section aria-label={bt("프리셋 교체 확인", "Confirm preset replacement")} className="mt-3 rounded-xl border border-warn/40 bg-warn/10 p-4">
-          <p className="text-sm">{bt("프리셋을 적용하면 현재 편집 중인 공정 구성이 교체됩니다. 기존 제작 작업은 유지되며, 저장 전까지 서버에는 반영되지 않습니다.", "Applying a preset replaces the workflow draft, not existing tasks. Nothing reaches the server until you save.")}</p>
+          <p className="text-sm">{bt("프리셋을 적용하면 현재 편집 중인 공정 구성이 교체돼요. 기존 제작 작업은 유지되며, 저장 전까지 서버에는 반영되지 않아요.", "Applying a preset replaces the workflow draft, not existing tasks. Nothing reaches the server until you save.")}</p>
           <button type="button" disabled={busy || !canManage} className="mr-2 mt-2 min-h-11 rounded-lg border border-line px-3" onClick={() => applyReplacement(pendingReplacement)}>{bt("프리셋으로 바꾸기", "Replace with preset")}</button>
           <button type="button" className="mt-2 min-h-11 rounded-lg border border-line px-3" onClick={() => setPendingReplacement(null)}>{bt("현재 편집 유지", "Keep editing")}</button>
         </section> : null}
         <p className="mt-3 text-xs leading-5 text-fg-3">
           {productionText(
-            "프리셋은 저장 전까지 미리 보기입니다. 배치 순서와 선행 관계는 별개이며, 기존 작업의 상태·담당자·승인은 그대로 유지됩니다.",
+            "프리셋은 저장 전까지 미리 보기예요. 배치 순서와 선행 관계는 별개이며, 기존 작업의 상태, 담당자, 승인은 그대로 유지돼요.",
           )}
         </p>
         <label className="mt-5 block text-sm font-semibold">
@@ -252,7 +252,7 @@ export function ProductionWorkflowDesigner({ aggregate, canManage, execute, onCl
         {stale ? (
           <div role="alert" className="mt-4 rounded-xl bg-warn/10 p-3 text-sm">
             <p>
-              {productionText("다른 관리자가 공정을 변경했습니다. 지금 편집한 내용은 보존되어 있습니다.")}
+              {productionText("다른 관리자가 공정을 변경했어요. 지금 편집한 내용은 보존되어 있어요.")}
             </p>
             <button
               type="button"
@@ -480,7 +480,7 @@ export function ProductionWorkflowDesigner({ aggregate, canManage, execute, onCl
                 <h4 className="text-xs font-semibold text-fg-2">{productionText("선행 공정")}</h4>
                 <p className="mt-1 text-xs leading-5 text-fg-3">
                   {productionText(
-                    "여러 공정을 선택하면 모두 완료된 뒤 시작합니다. 선택하지 않으면 독립적으로 시작합니다.",
+                    "여러 공정을 선택하면 모두 완료된 뒤 시작해요. 선택하지 않으면 독립적으로 시작해요.",
                   )}
                 </p>
                 <div className="mt-2 grid gap-1 sm:grid-cols-2">
@@ -551,7 +551,7 @@ export function ProductionWorkflowDesigner({ aggregate, canManage, execute, onCl
                 >
                   <p className="text-sm">
                     {bt(
-                      `이 공정에는 아직 끝나지 않은 작업이 ${countOpenProductionTasksForStep(aggregate.tasks, active.key)}개 있습니다. 이대로 저장하면 삭제가 거부됩니다. 작업을 완료하거나 작업 편집에서 다른 공정으로 옮긴 뒤 삭제하세요.`,
+                      `이 공정에는 아직 끝나지 않은 작업이 ${countOpenProductionTasksForStep(aggregate.tasks, active.key)}개 있어요. 이대로 저장하면 삭제가 거부돼요. 작업을 완료하거나 작업 편집에서 다른 공정으로 옮긴 뒤 삭제하세요.`,
                       "This step still has unfinished tasks. Saving now will reject the removal. Finish the tasks or move them to another step first.",
                     )}
                   </p>
@@ -578,7 +578,7 @@ export function ProductionWorkflowDesigner({ aggregate, canManage, execute, onCl
         <ProductionWorkflowImpact previous={aggregate.workflowProfile} draft={normalized} tasks={aggregate.tasks} />
         {!canManage ? (
           <p className="mt-5 rounded-xl bg-raised p-3 text-sm text-fg-2">
-            {productionText("공정은 열람할 수 있습니다. 변경·저장은 프로젝트 관리 권한이 필요합니다.")}
+            {productionText("공정은 열람할 수 있어요. 변경·저장은 프로젝트 관리 권한이 필요해요.")}
           </p>
         ) : null}
         {issues.length > 0 ? (

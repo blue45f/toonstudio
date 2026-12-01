@@ -118,7 +118,7 @@ export function ProductionCollabHubTimelineSection({
       </div>
       <p className="mt-1 text-xs text-fg-2">
         {bt(
-          "작성자·메모·시각을 확인하고 복원 시 현재 상태를 먼저 자동 백업하여 유실을 방지합니다.",
+          "작성자, 메모, 시각을 확인하고 복원 시 현재 상태를 먼저 자동 백업하여 유실을 방지해요.",
           "Inspect author, note, and timestamp. Restoring automatically backs up the current version first.",
         )}
       </p>

@@ -40,7 +40,7 @@ export const COMPETITOR_ROWS_ENGINES: readonly EngineeringMapRow[] = [
     domain: D.engines,
     url: "https://google.github.io/filament/",
     what: t(
-      "모바일을 겨냥한 물리 기반 렌더링(PBR) 엔진입니다. 문서는 WASM 판의 WebGL2 백엔드와 glTF/GLB, 압축 확장(Draco·KTX2·meshopt), 스킨·모프 애니메이션 지원을 정리했습니다.",
+      "모바일을 겨냥한 물리 기반 렌더링(PBR) 엔진입니다. 문서는 WASM 판의 WebGL2 백엔드와 glTF/GLB, 압축 확장(Draco, KTX2, meshopt), 스킨·모프 애니메이션 지원을 정리했습니다.",
       "A mobile-oriented physically based rendering (PBR) engine. The document noted the WASM build's WebGL2 backend, glTF/GLB, compression extensions (Draco, KTX2, meshopt) and skin and morph animation.",
     ),
     learned: t(
@@ -57,7 +57,7 @@ export const COMPETITOR_ROWS_ENGINES: readonly EngineeringMapRow[] = [
     url: "https://cesium.com/learn/cesiumjs-fundamentals/",
     urlTitle: "CesiumJS fundamentals",
     what: t(
-      "지구 전체(WGS84) 지도와 지형, 3D Tiles 스트리밍을 다루는 WebGL 엔진입니다. 문서는 도시·거리·지형을 큰 규모로 스트리밍해 카메라 구도를 뽑는 쓰임을 비교했습니다.",
+      "지구 전체(WGS84) 지도와 지형, 3D Tiles 스트리밍을 다루는 WebGL 엔진입니다. 문서는 도시, 거리, 지형을 큰 규모로 스트리밍해 카메라 구도를 뽑는 쓰임을 비교했습니다.",
       "A WebGL engine for a WGS84 globe, terrain and 3D Tiles streaming. The document compared its use for streaming cities, streets and terrain at scale and extracting camera compositions.",
     ),
     learned: t(
@@ -110,7 +110,7 @@ export const COMPETITOR_ROWS_ENGINES: readonly EngineeringMapRow[] = [
       "A visualization framework that draws large geographic and data layers on top of luma.gl. The document also records that its official docs say WebGPU is not yet production-ready.",
     ),
     learned: t(
-      "결론: 수십만 개 지리 객체·점·경로를 데이터 중심으로 보여 주는 데이터 시각화 전용 보조로만 검토. 일반 편집 엔진으로 쓰지 않음.",
+      "결론: 수십만 개 지리 객체, 점, 경로를 데이터 중심으로 보여 주는 데이터 시각화 전용 보조로만 검토. 일반 편집 엔진으로 쓰지 않음.",
       "Conclusion: considered only as a data-visualization helper for showing hundreds of thousands of geographic objects, points and paths. Not used as a general editing engine.",
     ),
     overlap: t("3D 배경 런타임 위상 표의 deck.gl 실험(lab) 자리.", "The deck.gl lab slot in the 3D background runtime topology."),
@@ -127,7 +127,7 @@ export const COMPETITOR_ROWS_ENGINES: readonly EngineeringMapRow[] = [
       "An open-source library that draws vector-tile maps with WebGL. The document notes a custom 3D layer contract that shares the map camera and depth.",
     ),
     learned: t(
-      "결론: 배경 지도·건물·경로를 스트리밍해 Studio 카메라와 배치로 바꾸는 지도 전용 보조 후보. 일반 3D 편집 엔진으로 쓰지 않음.",
+      "결론: 배경 지도, 건물, 경로를 스트리밍해 Studio 카메라와 배치로 바꾸는 지도 전용 보조 후보. 일반 3D 편집 엔진으로 쓰지 않음.",
       "Conclusion: a map-only helper candidate for streaming background maps, buildings and routes and turning them into Studio camera and placement. Not used as a general 3D editing engine.",
     ),
     overlap: t("3D 배경 런타임 위상 표의 MapLibre 실험(lab) 자리.", "The MapLibre lab slot in the 3D background runtime topology."),
@@ -139,7 +139,7 @@ export const COMPETITOR_ROWS_ENGINES: readonly EngineeringMapRow[] = [
     domain: D.engines,
     url: "https://kitware.github.io/vtk-js/",
     what: t(
-      "과학·의료 데이터를 시각화하는 Kitware의 웹 라이브러리입니다. 문서는 GPU 볼륨 렌더링과 스칼라·벡터·텐서 파이프라인, 위젯을 정리했습니다.",
+      "과학·의료 데이터를 시각화하는 Kitware의 웹 라이브러리입니다. 문서는 GPU 볼륨 렌더링과 스칼라, 벡터, 텐서 파이프라인, 위젯을 정리했습니다.",
       "Kitware's web library for scientific and medical visualization. The document noted GPU volume rendering, scalar, vector and tensor pipelines, and widgets.",
     ),
     learned: t(
@@ -173,7 +173,7 @@ export const COMPETITOR_ROWS_ENGINES: readonly EngineeringMapRow[] = [
     url: "https://engine.needle.tools/docs/",
     urlTitle: "Needle Engine documentation",
     what: t(
-      "Three.js 위의 컴포넌트 시스템으로, Rapier 물리·XR·네트워킹과 Blender·Unity 제작 도구, 에셋 압축 파이프라인을 묶는다고 문서가 적었습니다.",
+      "Three.js 위의 컴포넌트 시스템으로, Rapier 물리, XR, 네트워킹과 Blender·Unity 제작 도구, 에셋 압축 파이프라인을 묶는다고 문서가 적었습니다.",
       "A component system on top of Three.js that, per the document, bundles Rapier physics, XR, networking, Blender and Unity authoring and an asset-compression pipeline.",
     ),
     learned: t(
@@ -205,7 +205,7 @@ export const COMPETITOR_ROWS_ENGINES: readonly EngineeringMapRow[] = [
     domain: D.engines,
     url: "https://bevy.org/",
     what: t(
-      "Rust로 만든 ECS(개체-구성요소-시스템) 게임 엔진입니다. 문서는 웹(WASM) 배포를 위한 크기 최적화 설정과 네이티브·웹 코드 공유를 정리했습니다.",
+      "Rust로 만든 ECS(개체-구성요소-시스템) 게임 엔진입니다. 문서는 웹(WASM) 배포용 크기 최적화 설정과 네이티브·웹 코드 공유를 정리했습니다.",
       "A Rust ECS (entity-component-system) game engine. The document noted size-optimization settings for web (WASM) delivery and code shared between native and web.",
     ),
     learned: t(
@@ -288,7 +288,7 @@ export const COMPETITOR_ROWS_ENGINES: readonly EngineeringMapRow[] = [
       "A 2D library for layers and shapes on the HTML5 canvas. It is the Studio editor's current canvas engine and the baseline against which other canvas libraries were evaluated.",
     ),
     learned: t(
-      "결론: 화이트보드 도구로 편집기 몸체를 갈아엎지 않고 Konva를 확정 요소·변형·레이어 탐색의 정본으로 유지. 다만 장기 목표는 이후 브라우저 네이티브 엔진 계획이 이어받았고 Konva는 단계적 이전 동안 복구 정본으로 남음.",
+      "결론: 화이트보드 도구로 편집기 몸체를 갈아엎지 않고 Konva를 확정 요소, 변형, 레이어 탐색의 정본으로 유지. 다만 장기 목표는 이후 브라우저 네이티브 엔진 계획이 이어받았고 Konva는 단계적 이전 동안 복구 정본으로 남음.",
       "Conclusion: keep Konva as the authority for committed elements, transforms and layer navigation instead of swapping the editor body for a whiteboard tool. The long-term target was later taken over by a browser-native engine plan, with Konva remaining the recovery authority during the staged migration.",
     ),
     overlap: t("스튜디오 편집기의 확정 요소·레이어 탐색·내보내기 폴백 경로.", "Studio's committed elements, layer navigation and export fallback."),
@@ -355,7 +355,7 @@ export const COMPETITOR_ROWS_ENGINES: readonly EngineeringMapRow[] = [
       "A public framework (Multidimensional Quality Metrics) that rates translation quality by error categories and severity scores. The document records its seven dimensions, 38 subtypes and severity weights from the official source.",
     ),
     learned: t(
-      "배움: 심각도 가중치(0/1/5/25)·합격선·치명 오류 1건 즉시 불합격을 코드에 옮기고, 분모 단위(단어·글자·행)를 결과에 밝힘. 말풍선 넘침은 ‘텍스트 확장’ 오류로 자동 채점. BLEU는 게이트로 쓰지 않음.",
+      "배움: 심각도 가중치(0/1/5/25)·합격선·치명 오류 1건 즉시 불합격을 코드에 옮기고, 분모 단위(단어, 글자, 행)를 결과에 밝힘. 말풍선 넘침은 ‘텍스트 확장’ 오류로 자동 채점. BLEU는 게이트로 쓰지 않음.",
       "Learned: severity weights (0/1/5/25), a pass line and automatic fail on one critical error are in code, with the denominator unit (words, characters, lines) stated. Balloon overflow is auto-scored as a text-expansion error. BLEU is not used as a gate.",
     ),
     overlap: t("현지화 QA 계층의 MQM 채점(studio-localization-mqm).", "The localization QA layer's MQM scoring (studio-localization-mqm)."),
@@ -371,7 +371,7 @@ export const COMPETITOR_ROWS_ENGINES: readonly EngineeringMapRow[] = [
       "An international standard for evaluating translation output (overview only). The document cites its allowance to use characters or lines instead of words as the denominator, which balloons need.",
     ),
     learned: t(
-      "배움: 분모 단위를 단어·글자·행 중에서 결과에 명시. 안 한 점: 수치 배수는 유료 규격이라 확인하지 못해 ‘미검증’으로 남기고 새 숫자를 만들지 않음.",
+      "배움: 분모 단위를 단어, 글자, 행 중에서 결과에 명시. 안 한 점: 수치 배수는 유료 규격이라 확인하지 못해 ‘미검증’으로 남기고 새 숫자를 만들지 않음.",
       "Learned: state the denominator unit (word, character or line) in results. Not adopted: its numeric multipliers sit in the paid text and were not verified, so they stay marked unverified and no new numbers were invented.",
     ),
     overlap: t("현지화 QA 채점의 분모 단위 표기.", "Denominator-unit labelling in localization QA scoring."),
@@ -404,7 +404,7 @@ export const COMPETITOR_ROWS_ENGINES: readonly EngineeringMapRow[] = [
       "The W3C internationalization article 'Text size in translation'. It holds expansion rates by source length and per-language width ratios; the document flags its 51 to 70 character row as inconsistent and a suspected typo.",
     ),
     learned: t(
-      "배움: 글자 폭 예산으로 말풍선 넘침을 미리 예측하고 줄바꿈→축소→확대→사람 순으로 처방. 근거 없는 언어쌍은 숫자를 만들지 않으며, 의심스러운 표 값도 임의로 고치지 않음.",
+      "배움: 글자 폭 예산으로 말풍선 넘침을 미리 예측하고 줄바꿈, 축소, 확대, 사람 순으로 처방. 근거 없는 언어쌍은 숫자를 만들지 않으며, 의심스러운 표 값도 임의로 고치지 않음.",
       "Learned: predict balloon overflow from a width budget and prescribe re-break, shrink, enlarge, then a human. No numbers are invented for language pairs without a source, and the suspect table value is not silently fixed.",
     ),
     overlap: t("현지화 넘침 게이트(studio-localization-overflow-gate).", "The localization overflow gate (studio-localization-overflow-gate)."),

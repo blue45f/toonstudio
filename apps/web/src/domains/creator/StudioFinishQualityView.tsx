@@ -79,25 +79,25 @@ const STATUS_COPY: Readonly<
   >
 > = {
   blocked: {
-    title: "출고를 차단해야 하는 원고 손상이 있습니다",
+    title: "내보내기 전에 꼭 고쳐야 할 원고 손상이 있어요",
     description: "차단 항목을 먼저 해결한 뒤 다시 검사하세요.",
     className: "border-bad/40 bg-bad/10",
     icon: ShieldAlert,
   },
   "needs-work": {
-    title: "수정이 필요한 마감 항목이 있습니다",
+    title: "고쳐야 할 마감 항목이 있어요",
     description: panelStatusTextR4("studio.panelStatus.finishQuality.needsWorkDescription", "오류 위치로 이동해 원고와 검토 상태를 정리하세요."),
     className: "border-bad/30 bg-bad/5",
     icon: XCircle,
   },
   review: {
-    title: r45CreatorStatusText("r45cat1.creator.finishQuality.reviewTitle", "자동 검사는 통과했고 사람의 최종 확인이 필요합니다"),
+    title: r45CreatorStatusText("r45cat1.creator.finishQuality.reviewTitle", "자동 검사는 통과했고 사람의 최종 확인이 필요해요"),
     description: "경고는 연출 의도와 실제 독자 화면을 기준으로 판단하세요.",
     className: "border-warning/35 bg-warning-soft/15",
     icon: AlertTriangle,
   },
   ready: {
-    title: "현재 자동 마감 검사를 통과했습니다",
+    title: "자동 마감 검사를 통과했어요",
     description: "최종 독자 미리보기와 담당자 승인을 이어서 진행하세요.",
     className: "border-good/35 bg-good/10",
     icon: CheckCircle2,
@@ -217,7 +217,7 @@ export function StudioFinishQualityView({
             마감 품질 검사
           </h3>
           <p className="mt-0.5 text-[0.72rem] leading-relaxed text-fg-2">
-            원고 구조·대사·말풍선·레이어·이미지·획·애니메이션·승인·댓글을 현재 문서에서 결정적으로 검사합니다.
+            원고 구조, 대사, 말풍선, 레이어, 이미지, 획, 애니메이션, 승인, 댓글을 현재 문서 기준으로 늘 같은 규칙에 따라 검사해요.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -322,7 +322,7 @@ export function StudioFinishQualityView({
 
       {result.truncated ? (
         <p className="mt-3 rounded-lg border border-warning/35 bg-warning-soft/15 px-3 py-2 text-[0.7rem] leading-relaxed text-warning">
-          문제 수가 안전 상한을 넘어 일부 결과만 표시합니다. 심각한 구조 문제부터 줄인 뒤 다시 검사하세요.
+          문제가 너무 많아 일부 결과만 보여 줘요. 심각한 구조 문제부터 줄인 뒤 다시 검사하세요.
         </p>
       ) : null}
 
@@ -331,7 +331,7 @@ export function StudioFinishQualityView({
           <div>
             <CheckCircle2 size={22} aria-hidden className="mx-auto text-good" />
             <p className="mt-2 text-xs font-bold text-fg">
-              {result.issues.length === 0 ? panelStatusText("studio.panelStatus.finishQuality.noIssues", "자동 검사에서 문제를 찾지 못했습니다") : panelStatusText("studio.panelStatus.finishQuality.noFilteredIssues", "현재 필터에 맞는 문제가 없습니다")}
+              {result.issues.length === 0 ? panelStatusText("studio.panelStatus.finishQuality.noIssues", "자동 검사에서 문제를 찾지 못했어요") : panelStatusText("studio.panelStatus.finishQuality.noFilteredIssues", "현재 필터에 맞는 문제가 없어요")}
             </p>
           </div>
         </div>
@@ -344,7 +344,7 @@ export function StudioFinishQualityView({
       )}
 
       <p className="mt-3 text-[0.66rem] leading-relaxed text-fg-3">
-        자동 검사는 확정 가능한 구조와 기계적 위험만 판단합니다. 연출·표현·문맥과 플랫폼 최신 정책은 작가와 검수자가 최종 결정합니다.
+        자동 검사는 확실히 가릴 수 있는 구조와 기계적인 위험만 판단해요. 연출, 표현, 문맥, 플랫폼의 최신 정책은 작가와 검수자가 최종 결정해요.
       </p>
     </section>
   );

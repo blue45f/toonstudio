@@ -277,6 +277,16 @@ export interface CharacterSlotAvailability {
   readonly missing: readonly string[];
 }
 
+export interface CharacterOriginalHairColors {
+  readonly baseColor: string;
+  /** 원본 모발에서 가장 많이 그리는 재질의 텍스처와 색 계수를 곱한 값. */
+  readonly dominantMaterial?: {
+    readonly baseColor: string;
+    readonly rimColor: string;
+  };
+  readonly tipColor: string;
+}
+
 export interface CharacterCapabilityProfile {
   readonly status: "empty" | "loading" | "ready" | "error";
   readonly modelId: string | null;
@@ -291,6 +301,8 @@ export interface CharacterCapabilityProfile {
   readonly propsReady: boolean;
   readonly irisTintable: boolean;
   readonly originalHairMeshCount: number;
+  /** Sampled base/tip hex colors from the loaded VRM's original hair meshes, when available. */
+  readonly originalHairColors?: CharacterOriginalHairColors | null;
   readonly surfacePaintReady: boolean;
 }
 
@@ -432,7 +444,14 @@ export type CharacterSemanticPassId =
   | "flat"
   | "shadow"
   | "highlight"
-  | "line"
+  /** Outer contour: line ink outside the clean silhouette. */
+  | "line-outer"
+  /** Lines inside the silhouette: occlusion edges of the toon outline, or colour edges. */
+  | "line-inner"
+  /** 3D pen strokes drawn on the model surface, rendered on their own. */
+  | "line-ink"
+  /** The hair's own toon outline, rendered alone to route the hair's lines into its group. */
+  | "line-hair"
   | "surface-paint"
   | "mask-face"
   | "mask-eyes"

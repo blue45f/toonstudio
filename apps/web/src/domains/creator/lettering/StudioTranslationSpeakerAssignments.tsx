@@ -117,7 +117,7 @@ export function StudioTranslationSpeakerAssignments({
       </div>
       <p className="text-[0.62rem] leading-relaxed text-fg-3">
         {bi(
-          "화자를 지정한 대사에만 인물 카드가 AI 번역 요청과 QA에 적용돼요. 지정하지 않은 대사는 추정하지 않고 그대로 둡니다.",
+          "화자를 지정한 대사에만 인물 카드가 AI 번역 요청과 QA에 적용돼요. 지정하지 않은 대사는 추정하지 않고 그대로 둬요.",
           "Character cards apply to AI translation requests and QA only for dialogue with an assigned speaker. Unassigned lines are never guessed.",
         )}
       </p>

@@ -244,7 +244,7 @@ export function matchMembershipPlanByWorkstyle(
   let reasonEn: string;
 
   if (upgradedBy === "both") {
-    reasonKo = `협업 ${collaborators}명과 마켓 판매·고해상도 내보내기를 모두 만족하는 최소 등급이 ${policy.label}입니다 (${baseLabel} 한도 ${baseMetrics.collaborationMembers}명 초과).`;
+    reasonKo = `협업 ${collaborators}명과 마켓 판매, 고해상도 내보내기를 모두 지원하는 가장 낮은 등급은 ${policy.label} 등급이에요 (${baseLabel} 한도 ${baseMetrics.collaborationMembers}명 초과).`;
     reasonEn = `${policy.label} is the lowest tier covering ${collaborators} collaborators plus market selling and high-res export (${baseLabel} caps at ${baseMetrics.collaborationMembers}).`;
   } else if (upgradedBy === "collaborators") {
     reasonKo = `협업 인원 ${collaborators}명은 ${baseLabel} 한도(${baseMetrics.collaborationMembers}명)를 넘어, 최대 ${formatPolicyNumber(metrics.collaborationMembers)}명까지 지원하는 ${policy.label}가 알맞아요.`;

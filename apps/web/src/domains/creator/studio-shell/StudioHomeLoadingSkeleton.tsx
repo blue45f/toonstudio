@@ -40,7 +40,7 @@ export function StudioHomeLoadingSkeleton({ variant = "home" }: { readonly varia
       data-studio-home-skeleton={variant}
       className="min-w-0"
     >
-      <span className="sr-only">{bt("작품 홈을 여는 중입니다.", "Opening your studio home.")}</span>
+      <span className="sr-only">{bt("작품 홈을 여는 중이에요.", "Opening your studio home.")}</span>
       <Container size="wide" className="skeleton-group min-w-0 py-7 sm:py-11">
         {variant === "home" ? (
           <div className="grid gap-4" aria-hidden="true">
@@ -89,7 +89,7 @@ export function StudioHomeLoadingSkeleton({ variant = "home" }: { readonly varia
         {slow ? (
           <p className="mt-4 break-keep text-center text-xs font-semibold leading-5 text-fg-2">
             {bt(
-              "작품 홈 화면을 준비하고 있어요. 이 기기에 저장된 작업은 그대로 보관되어 있습니다.",
+              "작품 홈 화면을 준비하고 있어요. 이 기기에 저장된 작업은 그대로 보관되어 있어요.",
               "Preparing your studio home. Work saved on this device is kept safely.",
             )}
           </p>

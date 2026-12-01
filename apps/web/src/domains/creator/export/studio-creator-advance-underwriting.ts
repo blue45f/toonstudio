@@ -44,16 +44,16 @@ export function evaluateCreatorAdvanceUnderwriting(params: {
 
   if (!dossier.allEpisodesCleared) {
     declineReasons.push(
-      `저작권 실사 미통과 회차(${dossier.blockedEpisodes}화)가 존재해 선정산 한도를 승인할 수 없습니다.`,
+      `저작권 실사 미통과 회차(${dossier.blockedEpisodes}화)가 존재해 선정산 한도를 승인할 수 없어요.`,
     );
   }
   if (mgReport.reliabilityTier === "tier-c-review-required") {
     declineReasons.push(
-      `창작자 정산 신뢰 등급이 미달(tier-c-review-required · 통과율 ${mgReport.releaseRatePercent}%)입니다.`,
+      `창작자 정산 신뢰 등급이 기준에 못 미쳐요(tier-c-review-required, 통과율 ${mgReport.releaseRatePercent}%).`,
     );
   }
   if (mgReport.averageGrossPerEpisodeKrw <= 0) {
-    declineReasons.push("검증된 회차 평균 정산 매출이 0원 이하입니다.");
+    declineReasons.push("검증된 회차 평균 정산 매출이 0원 이하예요.");
   }
 
   let decision: AdvanceUnderwritingDecision;

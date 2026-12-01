@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "AI išteklių kūrimas",
   "studio.assetMenu.aiCreatorIdle": "AI turto kūrimas",
   "studio.assetMenu.aiCreatorSubtext": "Sukurkite savo medžiagą su aprašymais",
-  "studio.assetMenu.aiDisclosureLine1": "Kurkite vaizdus naudodami generatyvųjį AI (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Kurkite vaizdus naudodami generatyvųjį AI (jei neturite savo vaizdų rakto – nemokamas Cloudflare vaizdų AI).",
   "studio.assetMenu.aiDisclosureLine2": "Rodomas ženklelis,",
   "studio.assetMenu.aiDisclosureLine3": "Nekuriu kitų darbų ar tikrų žmonių.",
   "studio.assetMenu.promptPlaceholder": "Pavyzdžiai: lietingos alėjos fonas, stebuklinga rekvizitai, nustebintos išraiškos personažas",

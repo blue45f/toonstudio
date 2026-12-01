@@ -1,4 +1,4 @@
-import { freshness, matchingCI, safeUrl, stageTone } from "@toonstudio/contracts/admin-cloud-workboard";
+import { effectiveCI, safeUrl, stageTone } from "@toonstudio/contracts/admin-cloud-workboard";
 import { useEffect, useId, useRef } from "react";
 
 import type { Task } from "@toonstudio/contracts/admin-cloud-workboard";
@@ -38,9 +38,9 @@ export function WorkStage({ value }: { value: string }) {
 }
 
 export function WorkCiBadge({ task, now }: { task: Task; now: number }) {
-  if (task.ciStatus !== "미확인" && freshness(task, now) !== "24시간 내 확인") return <WorkBadge>CI 미확인 · 재확인</WorkBadge>;
-  const tone = task.ciStatus.includes("실패") ? "red" : task.ciStatus === "통과" && matchingCI(task) ? "green" : task.ciStatus === "대기·실행 중" ? "blue" : "gray";
-  const text = task.ciStatus === "통과" && !matchingCI(task) ? "다른 SHA 통과" : task.ciStatus === "미확인" ? "CI 미확인" : `CI ${task.ciStatus}`;
+  const status = effectiveCI(task, now);
+  const tone = status.includes("실패") ? "red" : status === "통과" ? "green" : status === "대기·실행 중" ? "blue" : "gray";
+  const text = status === "미확인" && task.ciStatus !== "미확인" ? "CI 미확인 · 재확인" : `CI ${status}`;
   return <WorkBadge tone={tone}>{text}</WorkBadge>;
 }
 
@@ -49,7 +49,7 @@ export function WorkLink({ url, children }: { url: string; children: ReactNode }
   return href ? <a className="cw-source-link" href={href} target="_blank" rel="noopener noreferrer">{children}<WorkIcon name="link" size={12} /></a> : <span className="cw-muted">{children}</span>;
 }
 
-export function WorkEmpty({ title = "조건에 맞는 작업이 없습니다", detail = "검색어와 필터를 변경해 보세요." }: { title?: string; detail?: string }) {
+export function WorkEmpty({ title = "조건에 맞는 작업이 없어요", detail = "검색어와 필터를 바꿔 보세요." }: { title?: string; detail?: string }) {
   return <div className="cw-empty"><WorkIcon name="list" size={28} /><h3>{title}</h3><p>{detail}</p></div>;
 }
 

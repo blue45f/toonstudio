@@ -99,14 +99,14 @@ export async function restoreCurrentStudioBrushDefaults(
   if (!profile) {
     return {
       status: "unavailable",
-      summary: "이 브러시의 원본 프로필을 찾지 못했습니다.",
+      summary: "이 브러시의 원본 프로필을 찾지 못했어요.",
     };
   }
   const transaction = planStudioBrushDefaultRestore(currentSnapshot, profile);
   if (transaction.changes.length === 0) {
     return {
       status: "unchanged",
-      summary: "이미 원본 기본값과 같습니다.",
+      summary: "이미 원본 기본값과 같아요.",
     };
   }
   onRestoreDefaults(transaction, "redo");

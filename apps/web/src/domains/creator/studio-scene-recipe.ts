@@ -255,7 +255,7 @@ export function diagnoseStudioSceneRecipe(
     if (seenSlotIds.has(slot.id)) {
       pushDiagnostic(diagnostics, {
         code: "duplicate-id",
-        message: `캐릭터 슬롯 id가 중복됩니다: ${slot.id}`,
+        message: `캐릭터 슬롯 id가 중복돼요: ${slot.id}`,
         slotId: slot.id,
       });
     }
@@ -264,7 +264,7 @@ export function diagnoseStudioSceneRecipe(
       && !catalog.characters.has(slot.characterRef)) {
       pushDiagnostic(diagnostics, {
         code: "dangling-character-ref",
-        message: `캐릭터 레퍼런스를 찾을 수 없습니다: ${slot.characterRef}`,
+        message: `캐릭터 레퍼런스를 찾을 수 없어요: ${slot.characterRef}`,
         slotId: slot.id,
       });
     }
@@ -272,7 +272,7 @@ export function diagnoseStudioSceneRecipe(
       && !catalog.expressions.has(slot.expressionRef)) {
       pushDiagnostic(diagnostics, {
         code: "dangling-expression-ref",
-        message: `표정 레퍼런스를 찾을 수 없습니다: ${slot.expressionRef}`,
+        message: `표정 레퍼런스를 찾을 수 없어요: ${slot.expressionRef}`,
         slotId: slot.id,
       });
     }
@@ -280,7 +280,7 @@ export function diagnoseStudioSceneRecipe(
       && !catalog.poses.has(slot.poseRef)) {
       pushDiagnostic(diagnostics, {
         code: "dangling-pose-ref",
-        message: `포즈 레퍼런스를 찾을 수 없습니다: ${slot.poseRef}`,
+        message: `포즈 레퍼런스를 찾을 수 없어요: ${slot.poseRef}`,
         slotId: slot.id,
       });
     }
@@ -288,7 +288,7 @@ export function diagnoseStudioSceneRecipe(
       && !catalog.costumes.has(slot.costumeRef)) {
       pushDiagnostic(diagnostics, {
         code: "dangling-costume-ref",
-        message: `의상 레퍼런스를 찾을 수 없습니다: ${slot.costumeRef}`,
+        message: `의상 레퍼런스를 찾을 수 없어요: ${slot.costumeRef}`,
         slotId: slot.id,
       });
     }
@@ -298,7 +298,7 @@ export function diagnoseStudioSceneRecipe(
     && !catalog.sets.has(recipe.setRef)) {
     pushDiagnostic(diagnostics, {
       code: "dangling-set-ref",
-      message: `세트 레퍼런스를 찾을 수 없습니다: ${recipe.setRef}`,
+      message: `세트 레퍼런스를 찾을 수 없어요: ${recipe.setRef}`,
     });
   }
 
@@ -307,7 +307,7 @@ export function diagnoseStudioSceneRecipe(
     if (seenShotIds.has(shot.id)) {
       pushDiagnostic(diagnostics, {
         code: "duplicate-id",
-        message: `컷 id가 중복됩니다: ${shot.id}`,
+        message: `컷 id가 중복돼요: ${shot.id}`,
         shotId: shot.id,
       });
     }
@@ -317,7 +317,7 @@ export function diagnoseStudioSceneRecipe(
       if (!seenSlotIds.has(slotId)) {
         pushDiagnostic(diagnostics, {
           code: "unknown-slot-override",
-          message: `레시피 캐스트에 없는 슬롯을 오버라이드합니다: ${slotId}`,
+          message: `레시피 캐스트에 없는 슬롯을 오버라이드해요: ${slotId}`,
           shotId: shot.id,
           slotId,
         });
@@ -328,7 +328,7 @@ export function diagnoseStudioSceneRecipe(
       if (catalog?.effects && !catalog.effects.has(effect.effectRef)) {
         pushDiagnostic(diagnostics, {
           code: "dangling-effect-ref",
-          message: `효과 레퍼런스를 찾을 수 없습니다: ${effect.effectRef}`,
+          message: `효과 레퍼런스를 찾을 수 없어요: ${effect.effectRef}`,
           shotId: shot.id,
         });
       }
@@ -337,7 +337,7 @@ export function diagnoseStudioSceneRecipe(
         || effect.intensity > EFFECT_INTENSITY_RANGE.max) {
         pushDiagnostic(diagnostics, {
           code: "invalid-number",
-          message: `효과 강도가 0..1 범위 밖입니다: ${effect.intensity}`,
+          message: `효과 강도가 0..1 범위 밖이에요: ${effect.intensity}`,
           shotId: shot.id,
         });
       }
@@ -347,7 +347,7 @@ export function diagnoseStudioSceneRecipe(
       if (catalog?.beats && !catalog.beats.has(beatRef)) {
         pushDiagnostic(diagnostics, {
           code: "dangling-beat-ref",
-          message: `비트 레퍼런스를 찾을 수 없습니다: ${beatRef}`,
+          message: `비트 레퍼런스를 찾을 수 없어요: ${beatRef}`,
           shotId: shot.id,
         });
       }

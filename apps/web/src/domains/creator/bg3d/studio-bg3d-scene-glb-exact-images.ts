@@ -11,9 +11,9 @@ const UINT32_MAX = 0xffff_ffff;
 export class StudioBg3dSceneGlbExactImageError extends Error {
   constructor(readonly code: "aborted" | "budget-exceeded" | "invalid-rgba" | "invalid-png" | "invalid-glb"
     | "invalid-texture-source" | "conflicting-image" | "unobserved-texture" | "disposed", readonly reason: string) {
-    super(code === "aborted" ? "장면 이미지 저장을 취소했습니다."
-      : code === "budget-exceeded" ? "원본 품질의 장면 이미지가 내보내기 메모리·파일 예산을 넘습니다."
-      : "장면 이미지의 원본 RGBA와 GLB 참조를 안전하게 보존하지 못했습니다.");
+    super(code === "aborted" ? "장면 이미지 저장을 취소했어요."
+      : code === "budget-exceeded" ? "원본 품질의 장면 이미지가 내보내기 메모리·파일 예산을 넘어요."
+      : "장면 이미지의 원본 RGBA와 GLB 참조를 안전하게 보존하지 못했어요.");
     this.name = "StudioBg3dSceneGlbExactImageError";
   }
 }

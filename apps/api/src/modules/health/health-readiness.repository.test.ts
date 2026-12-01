@@ -34,6 +34,11 @@ const ASSET_PLATFORM_RELATIONS = [
   "creator_work_catalog_asset_binding",
 ] as const;
 
+const PRODUCTION_DIVISION_RELATIONS = [
+  "production_binary_lock", "production_cut_slice",
+  "production_qa_inspection", "production_royalty_ledger",
+] as const;
+
 function completeSchemaCatalog() {
   return {
     relationNames: [...REQUIRED_DATABASE_RELATIONS],
@@ -68,7 +73,7 @@ function completeSchemaCatalog() {
 }
 
 describe("PostgresHealthReadinessRepository", () => {
-  it.each(ASSET_PLATFORM_RELATIONS)(
+  it.each([...ASSET_PLATFORM_RELATIONS, ...PRODUCTION_DIVISION_RELATIONS])(
     "rejects otherwise complete infrastructure when %s is missing",
     async (missingRelation) => {
       expect(REQUIRED_DATABASE_RELATIONS).toContain(missingRelation);
@@ -518,6 +523,7 @@ describe("PostgresHealthReadinessRepository", () => {
       "../../platform/database/migrations/0066_share_analytics_events.sql",
       "../../platform/database/migrations/0077_membership_operations.sql",
       "../../platform/database/migrations/0118_customer_support.sql",
+      "../../platform/database/migrations/0134_admin_final_submission.sql",
     ].flatMap((path) => [
       ...readFileSync(new URL(path, import.meta.url), "utf8").matchAll(
         /\bCREATE TABLE(?: IF NOT EXISTS)? public\.([a-z_]+)/gu,
@@ -539,6 +545,9 @@ describe("PostgresHealthReadinessRepository", () => {
     ];
     expect(migrationRelations.toSorted()).toEqual([
       ...ASSET_PLATFORM_RELATIONS,
+      "admin_final_submission",
+      "admin_final_submission_audit",
+      "admin_final_submission_receipt",
       "creator_role_workspace_preference",
       "customer_support_ai_attempt",
       "customer_support_conversation",

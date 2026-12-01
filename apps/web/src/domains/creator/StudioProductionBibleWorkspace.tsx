@@ -31,7 +31,7 @@ const INITIAL_PERSISTENCE: StudioProductionBiblePersistenceResult = {
   backend: "unavailable",
   persisted: false,
   localOnly: true,
-  warning: "SQLite/OPFS 저장 권위를 확인하고 있습니다.",
+  warning: "SQLite/OPFS 저장소를 확인하고 있어요.",
 };
 
 /**
@@ -84,7 +84,7 @@ export function StudioProductionBibleWorkspace({
           backend: "unavailable",
           persisted: false,
           localOnly: true,
-          warning: r3c07StatusText("studio.panelStatus.r3c07.productionBible.readFailed", { detail: error instanceof Error ? error.message : String(error) }, "SQLite/OPFS 바이블 읽기에 실패했습니다: {detail}"),
+          warning: r3c07StatusText("studio.panelStatus.r3c07.productionBible.readFailed", { detail: error instanceof Error ? error.message : String(error) }, "SQLite/OPFS 바이블 읽기에 실패했어요: {detail}"),
         });
       }
     );
@@ -109,7 +109,7 @@ export function StudioProductionBibleWorkspace({
           backend: "memory",
           persisted: false,
           localOnly: true,
-          warning: r3c07StatusText("studio.panelStatus.r3c07.productionBible.saveFailedMemoryOnly", { detail: error instanceof Error ? error.message : String(error) }, "SQLite/OPFS 저장에 실패해 변경을 세션 메모리에만 유지합니다: {detail}"),
+          warning: r3c07StatusText("studio.panelStatus.r3c07.productionBible.saveFailedMemoryOnly", { detail: error instanceof Error ? error.message : String(error) }, "SQLite/OPFS 저장에 실패해 변경을 세션 메모리에만 유지해요: {detail}"),
         });
       }
     );

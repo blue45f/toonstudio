@@ -276,7 +276,7 @@ export function validateCreatorPublicationDirective(
         add(
           "SCHEDULE_TOO_SOON",
           "error",
-          "예약 시간은 현재보다 최소 1분 뒤여야 합니다.",
+          "예약 시간은 현재보다 최소 1분 뒤여야 해요.",
           "scheduledAt",
         );
       }
@@ -293,7 +293,7 @@ export function validateCreatorPublicationDirective(
       add(
         "PRIVATE_SCHEDULE_UNSUPPORTED",
         "error",
-        "비공개 원고는 예약 게시할 수 없습니다. 링크 공개 또는 전체 공개를 선택해 주세요.",
+        "비공개 원고는 예약 게시할 수 없어요. 링크 공개 또는 전체 공개를 선택해 주세요.",
         "visibility",
       );
     }
@@ -303,7 +303,7 @@ export function validateCreatorPublicationDirective(
     add(
       "CHALLENGE_REQUIRES_PUBLIC",
       "error",
-      "챌린지 참여작은 전체 공개로 게시해야 합니다.",
+      "챌린지 참여작은 전체 공개로 게시해야 해요.",
       "challengeId",
     );
   }
@@ -312,7 +312,7 @@ export function validateCreatorPublicationDirective(
     add(
       "SOCIAL_TITLE_MISSING",
       "warning",
-      "공유 카드 제목을 입력하면 링크를 보낼 때 작품을 더 잘 설명할 수 있습니다.",
+      "공유 카드 제목을 입력하면 링크를 보낼 때 작품을 더 잘 설명할 수 있어요.",
       "socialTitle",
     );
   }
@@ -320,7 +320,7 @@ export function validateCreatorPublicationDirective(
     add(
       "SOCIAL_DESCRIPTION_MISSING",
       "warning",
-      "공유 카드 설명을 입력하면 검색·메신저 미리보기 품질이 좋아집니다.",
+      "공유 카드 설명을 입력하면 검색·메신저 미리보기 품질이 좋아져요.",
       "socialDescription",
     );
   }
@@ -328,7 +328,7 @@ export function validateCreatorPublicationDirective(
     add(
       "CANONICAL_SLUG_MISSING",
       "warning",
-      "읽기 쉬운 주소 슬러그를 지정하지 않았습니다. 작품 ID 주소를 사용합니다.",
+      "읽기 쉬운 주소 슬러그를 지정하지 않았어요. 작품 ID 주소를 사용해요.",
       "canonicalSlug",
     );
   }

@@ -112,7 +112,7 @@ export function StudioLayerNavigatorTree({
             <Layers3 size={22} className="mx-auto text-fg-3" aria-hidden />
           )}
           <p className="mt-2 text-xs font-semibold text-fg-2">
-            {filterActive ? subStatusText("studio.subStatus.tree.searchEmpty", "조건에 맞는 레이어가 없습니다") : subStatusText("studio.subStatus.tree.noLayers", "아직 레이어가 없습니다")}
+            {filterActive ? subStatusText("studio.subStatus.tree.searchEmpty", "조건에 맞는 레이어가 없어요") : subStatusText("studio.subStatus.tree.noLayers", "아직 레이어가 없어요")}
           </p>
           <p className="mt-1 text-[0.62rem] leading-relaxed text-fg-3">
             {filterActive

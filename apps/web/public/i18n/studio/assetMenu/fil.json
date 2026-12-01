@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "Paglikha ng mga asset ng AI",
   "studio.assetMenu.aiCreatorIdle": "Paglikha ng asset ng AI",
   "studio.assetMenu.aiCreatorSubtext": "Lumikha ng iyong sariling materyal na may mga paglalarawan",
-  "studio.assetMenu.aiDisclosureLine1": "Lumikha ng mga larawan gamit ang generative AI (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Lumikha ng mga larawan gamit ang generative AI (libreng image AI ng Cloudflare kung wala kang sariling image key).",
   "studio.assetMenu.aiDisclosureLine2": "Isang badge ang ipinapakita,",
   "studio.assetMenu.aiDisclosureLine3": "Hindi ako gumagawa ng mga gawa ng ibang tao o mga totoong tao.",
   "studio.assetMenu.promptPlaceholder": "Mga halimbawa: background ng maulan na eskinita, magic props, karakter na may nagulat na ekspresyon",

@@ -51,11 +51,11 @@ export function ProductionCreateProjectDialog({ actorId, onClose }: {
     setLoading(true); setLoadError(null); setWorks([]);
     void (async () => {
       try {
-        if (getAuthSession()?.user.id !== actorId) throw new Error(bt("현재 로그인 계정을 확인할 수 없습니다.", "Could not confirm the signed-in account."));
+        if (getAuthSession()?.user.id !== actorId) throw new Error(bt("현재 로그인 계정을 확인할 수 없어요.", "Could not confirm the signed-in account."));
         const result = await loadProductionCreateOwnedWorks(actorId, controller.signal);
         if (active && getAuthSession()?.user.id === actorId) setWorks(result);
       } catch (cause) {
-        const message = await getApiErrorMessage(cause, bt("저장된 내 작품을 불러오지 못했습니다.", "Could not load your saved works."));
+        const message = await getApiErrorMessage(cause, bt("저장된 내 작품을 불러오지 못했어요.", "Could not load your saved works."));
         if (active) setLoadError(message);
       } finally { if (active) setLoading(false); }
     })();
@@ -71,7 +71,7 @@ export function ProductionCreateProjectDialog({ actorId, onClose }: {
     setError(null); setBusy(false);
     void (async () => {
       try {
-        if (!current()) throw new Error(bt("계정이 변경되어 작품 확인을 중지했습니다.", "The account changed. Work verification stopped."));
+        if (!current()) throw new Error(bt("계정이 변경되어 작품 확인을 중지했어요.", "The account changed. Work verification stopped."));
         const scope = { actorUserId: actorId, workId }, stored = await productionCreatePendingStore.load(scope);
         if (!current()) return;
         const team = await getStudioTeam(workId);
@@ -84,7 +84,7 @@ export function ProductionCreateProjectDialog({ actorId, onClose }: {
         setSelection({ workId, loading: false, pending: stored,
           linkedProjectId: linked?.aggregate.projectId ?? null, owner, error: null });
       } catch (cause) {
-        const message = await getApiErrorMessage(cause, bt("현재 작품과 보관한 요청을 확인하지 못했습니다.", "Could not verify this work and its saved request."));
+        const message = await getApiErrorMessage(cause, bt("현재 작품과 보관한 요청을 확인하지 못했어요.", "Could not verify this work and its saved request."));
         if (current()) setSelection({ workId, loading: false, pending: null, linkedProjectId: null, owner: false, error: message });
       }
     })();
@@ -107,7 +107,7 @@ export function ProductionCreateProjectDialog({ actorId, onClose }: {
         if (!current()) return;
         setSelection((value) => value?.workId === workId ? { ...value, pending: original } : value);
         if (original.digest !== candidate.digest) {
-          setError(bt("이미 보관한 생성 요청이 있습니다. 원래 요청의 생성 상태 확인을 눌러 주세요.", "A saved creation request already exists. Confirm its original result."));
+          setError(bt("이미 보관한 생성 요청이 있어요. 원래 요청의 생성 상태 확인을 눌러 주세요.", "A saved creation request already exists. Confirm its original result."));
           return;
         }
       }
@@ -116,7 +116,7 @@ export function ProductionCreateProjectDialog({ actorId, onClose }: {
       navigate("/production/projects/" + encodeURIComponent(projectId) + "/settings");
       onClose();
     } catch (cause) {
-      const message = await getApiErrorMessage(cause, bt("생성 결과를 확인하지 못했습니다. 보관한 원래 요청의 상태를 확인하세요.", "Could not confirm creation. Check the original saved request."));
+      const message = await getApiErrorMessage(cause, bt("생성 결과를 확인하지 못했어요. 보관한 원래 요청의 상태를 확인하세요.", "Could not confirm creation. Check the original saved request."));
       if (current()) setError(message);
     } finally { if (current()) setBusy(false); }
   };
@@ -128,10 +128,10 @@ export function ProductionCreateProjectDialog({ actorId, onClose }: {
   const linkedPath = selected?.linkedProjectId
     ? "/production/projects/" + encodeURIComponent(selected.linkedProjectId) + "/settings" : null;
   return <ProductionWorkspaceDialog title={bt("제작 프로젝트 만들기", "Create a production project")}
-    description={bt("저장된 내 작품을 제작 관리에 연결합니다. 생성 후 설정에서 실제 참여자와 담당 공정을 배정할 수 있습니다.",
+    description={bt("저장된 내 작품을 제작 관리에 연결해요. 생성 후 설정에서 실제 참여자와 담당 공정을 배정할 수 있어요.",
       "Connect a saved work to production management, then assign real people and production roles in settings.")}
     onClose={onClose} busy={busy} dirty={!pending && Boolean(workId)}>
-    {loading ? <p role="status">{bt("저장된 내 작품을 불러오고 있습니다.", "Loading your saved works.")}</p> : null}
+    {loading ? <p role="status">{bt("저장된 내 작품을 불러오고 있어요.", "Loading your saved works.")}</p> : null}
     {loadError ? <div role="alert"><p>{loadError}</p><button type="button" className={buttonClass({ variant: "outline" })}
       onClick={() => setReload((value) => value + 1)}>{bt("작품 다시 불러오기", "Reload works")}</button></div> : null}
     {!loading && !loadError && !works.length ? <div className="space-y-3">
@@ -146,18 +146,18 @@ export function ProductionCreateProjectDialog({ actorId, onClose }: {
           {works.map((work) => <option key={work.id} value={work.id}>{work.title}</option>)}
         </select>
       </label>
-      {selected?.loading ? <p role="status">{bt("현재 소유권과 이전 생성 요청을 확인하고 있습니다.", "Checking ownership and previous creation requests.")}</p> : null}
+      {selected?.loading ? <p role="status">{bt("현재 소유권과 이전 생성 요청을 확인하고 있어요.", "Checking ownership and previous creation requests.")}</p> : null}
       {selected?.error ? <div role="alert"><p>{selected.error}</p>
         <button type="button" className={buttonClass({ variant: "outline" })} onClick={() => setReload((value) => value + 1)}>{bt("선택 작품 다시 확인", "Check this work again")}</button></div> : null}
-      {selected && !selected.loading && !selected.error && !selected.owner ? <p role="alert">{bt("현재 작품 소유자만 생성할 수 있습니다.", "Only the current work owner can create a project.")}</p> : null}
+      {selected && !selected.loading && !selected.error && !selected.owner ? <p role="alert">{bt("현재 작품 소유자만 생성할 수 있어요.", "Only the current work owner can create a project.")}</p> : null}
       {pending ? <div className="space-y-2 rounded-xl border border-warn/40 bg-warn/10 p-4" role="status">
         <p className="font-semibold">{bt("보관한 원래 요청의 생성 상태 확인", "Confirm the original saved creation request")}</p>
         <p className="text-sm">{pending.input.title} · {bt(...MODEL_LABELS[pending.input.collaborationModel])}</p>
         <p className="break-all text-xs text-fg-2">{pending.input.workId} · {pending.input.projectId}</p>
-        <p className="text-xs text-fg-2">{bt("제목·작품·식별자를 바꾸지 않고 같은 요청의 결과만 확인합니다. 새로고침만으로 전송하지 않습니다.",
+        <p className="text-xs text-fg-2">{bt("제목, 작품, 식별자를 바꾸지 않고 같은 요청의 결과만 확인해요. 새로고침만으로 전송하지 않아요.",
           "Confirms the same request with its original title, work and IDs. Reloading never sends it automatically.")}</p>
       </div> : linkedPath ? <div className="space-y-3">
-        <p>{bt("이미 연결된 제작 프로젝트가 있습니다.", "A production project is already connected.")}</p>
+        <p>{bt("이미 연결된 제작 프로젝트가 있어요.", "A production project is already connected.")}</p>
         <Link to={linkedPath} className={buttonClass({ variant: "outline" })}>{bt("연결된 프로젝트 설정 열기", "Open connected project settings")}</Link>
       </div> : <>
         <label className="block space-y-2 text-sm font-semibold"><span>{bt("제작 프로젝트 제목", "Production project title")}</span>

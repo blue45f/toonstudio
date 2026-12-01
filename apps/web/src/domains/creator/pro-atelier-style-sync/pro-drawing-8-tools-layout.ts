@@ -470,30 +470,30 @@ export function encodeTeamBrushShareCode(preset: TeamBrushSharePreset): string {
 export function decodeTeamBrushShareCode(code: string): TeamBrushDecodeResult {
   const trimmed = code.trim();
   if (!trimmed.startsWith(SHARE_CODE_PREFIX)) {
-    return { ok: false, errorCode: "INVALID_PREFIX", messageKo: "공유 코드는 TSB1- 접두어로 시작해야 합니다." };
+    return { ok: false, errorCode: "INVALID_PREFIX", messageKo: "공유 코드는 TSB1- 접두어로 시작해야 해요." };
   }
   const body = trimmed.slice(SHARE_CODE_PREFIX.length);
   const dotIndex = body.lastIndexOf(".");
   if (dotIndex <= 0 || dotIndex === body.length - 1) {
-    return { ok: false, errorCode: "MALFORMED_PAYLOAD", messageKo: "공유 코드 형식이 손상되었습니다." };
+    return { ok: false, errorCode: "MALFORMED_PAYLOAD", messageKo: "공유 코드 형식이 손상됐어요." };
   }
   const payload = body.slice(0, dotIndex);
   const checksum = body.slice(dotIndex + 1);
   if (fnv1aHex32(payload) !== checksum) {
-    return { ok: false, errorCode: "CHECKSUM_MISMATCH", messageKo: "체크섬 검증에 실패했습니다. 코드 일부가 누락되었거나 변조되었습니다." };
+    return { ok: false, errorCode: "CHECKSUM_MISMATCH", messageKo: "체크섬 검증에 실패했어요. 코드 일부가 누락되었거나 변조됐어요." };
   }
   const bytes = base64UrlToBytes(payload);
   if (!bytes) {
-    return { ok: false, errorCode: "MALFORMED_PAYLOAD", messageKo: "Base64URL 데이터를 복원할 수 없습니다." };
+    return { ok: false, errorCode: "MALFORMED_PAYLOAD", messageKo: "Base64URL 데이터를 복원할 수 없어요." };
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(new TextDecoder().decode(bytes));
   } catch {
-    return { ok: false, errorCode: "MALFORMED_PAYLOAD", messageKo: "브러시 JSON 구조가 올바르지 않습니다." };
+    return { ok: false, errorCode: "MALFORMED_PAYLOAD", messageKo: "브러시 JSON 구조가 올바르지 않아요." };
   }
   if (typeof parsed !== "object" || parsed === null) {
-    return { ok: false, errorCode: "INVALID_SCHEMA", messageKo: "브러시 프리셋 객체 형식이 아닙니다." };
+    return { ok: false, errorCode: "INVALID_SCHEMA", messageKo: "브러시 프리셋 객체 형식이 아니에요." };
   }
   const rec = parsed as Record<string, unknown>;
   const curve = rec.pressureCurve;
@@ -538,7 +538,7 @@ export function decodeTeamBrushShareCode(code: string): TeamBrushDecodeResult {
     dual.rotationJitterDeg <= 360;
 
   if (!valid) {
-    return { ok: false, errorCode: "INVALID_SCHEMA", messageKo: "브러시 파라미터 범위 또는 필수 필드가 규격을 벗어났습니다." };
+    return { ok: false, errorCode: "INVALID_SCHEMA", messageKo: "브러시 파라미터 범위 또는 필수 필드가 규격을 벗어났어요." };
   }
   return { ok: true, preset: parsed as TeamBrushSharePreset, checksum };
 }

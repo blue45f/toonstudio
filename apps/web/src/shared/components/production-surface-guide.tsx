@@ -26,11 +26,11 @@ export function ProductionSurfaceGuide({ surface }: { surface: ProductionSurface
       <p className="min-w-0 flex-1 leading-relaxed">
         {isHub
           ? bt(
-              "프로젝트 제작 운영은 여기가 정본입니다. 공정 보드·일정·인계·검수를 프로젝트 단위로 끝내는 화면입니다.",
+              "프로젝트 제작 운영은 여기가 정본이에요. 공정 보드·일정·인계·검수를 프로젝트 단위로 끝내는 화면이에요.",
               "This is the canonical home of project production operations — process board, schedule, handoffs and reviews, per project.",
             )
           : bt(
-              "여기는 편집 중인 작품의 작업·검토·버전·공유를 다루는 화면입니다. 역할·공정 보드 진입은 장기적으로 제작 허브로 모아 갑니다.",
+              "여기는 편집 중인 작품의 작업·검토·버전·공유를 다루는 화면이에요. 역할·공정 보드 진입은 장기적으로 제작 허브로 모아 가요.",
               "This is where you handle tasks, reviews, versions and sharing for the work you are editing. Role and process-board entry points will converge into the Production hub over time.",
             )}
       </p>

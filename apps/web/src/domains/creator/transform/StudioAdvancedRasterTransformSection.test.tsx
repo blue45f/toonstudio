@@ -136,4 +136,39 @@ describe("StudioAdvancedRasterTransformSection", () => {
       expect(onCommitImageSrc).toHaveBeenCalledWith("data:image/png;base64,MESH_6x6"),
     );
   });
+
+  it("세로 연동을 켜고 제어점 X 를 바꾸면 같은 세로줄 전체가 같은 만큼 움직인 격자로 적용한다", async () => {
+    const onApplyMeshTransform = vi.fn();
+    vi.spyOn(runnerMod, "runStudioRasterDataUrlProcessor").mockImplementation(
+      async (_src, processor) => {
+        const out = processor(new Uint8ClampedArray(6 * 6 * 4).fill(180), 6, 6);
+        return `data:image/png;base64,MESH_${out.width}x${out.height}`;
+      },
+    );
+    const { container } = render(
+      <StudioAdvancedRasterTransformSection
+        imageWidth={120}
+        imageHeight={90}
+        imageSrc="data:image/png;base64,SRC"
+        onCommitImageSrc={vi.fn()}
+        onApplyMeshTransform={onApplyMeshTransform}
+      />,
+    );
+    openAllDisclosures(container);
+    expect(screen.getByText("세로 연동은 같은 세로줄, 가로 연동은 같은 가로줄의 제어점을 함께 움직여요.")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "세로 연동" }));
+    // 기본 4×4 격자의 (2행, 2열) = index (1, 1): restX = 119/3.
+    fireEvent.change(screen.getByRole("spinbutton", { name: "선택 제어점 X" }), {
+      target: { value: "50" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "메쉬 변형 적용" }));
+    const lattice = onApplyMeshTransform.mock.calls[0]?.[0];
+    const dx = 50 - 119 / 3;
+    for (let row = 0; row < 4; row += 1) {
+      expect(lattice.nodes[row * 4 + 1].x).toBeCloseTo(119 / 3 + dx, 6);
+      expect(lattice.nodes[row * 4 + 2].x).toBeCloseTo((119 / 3) * 2, 6);
+    }
+    await waitFor(() => expect(runnerMod.runStudioRasterDataUrlProcessor).toHaveBeenCalled());
+  });
 });

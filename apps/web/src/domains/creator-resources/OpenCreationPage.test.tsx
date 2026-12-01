@@ -37,7 +37,7 @@ test("board tab shows moodboard order badges on tiles", async () => {
 test("empty board shows a collage placeholder with guidance", () => {
   mount();
   fireEvent.click(screen.getByRole("button", { name: /재료 보드 0\/60/u }));
-  expect(screen.getByText("아직 담은 재료가 없습니다")).toBeTruthy();
+  expect(screen.getByText("아직 담은 재료가 없어요")).toBeTruthy();
   expect(screen.getByText(/담은 순서가 무드보드의 번호 배지/u)).toBeTruthy();
 });
 test("Commons search sends the browser API user agent", async () => {

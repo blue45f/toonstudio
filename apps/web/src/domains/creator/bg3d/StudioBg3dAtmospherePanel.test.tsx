@@ -21,7 +21,7 @@ describe("StudioBg3dAtmospherePanel", () => {
     );
 
     expect(markup).toContain("하늘·기상 설정 미리보기 (12종)");
-    expect(markup).toContain("현재 3D 장면에는 적용하거나 저장하지 않습니다.");
+    expect(markup).toContain("현재 3D 장면에는 적용하거나 저장하지 않아요.");
     expect(markup).toContain("쾌청한 한낮");
     expect(markup).toContain("골든 아워");
     expect(markup).toContain("사이버펑크 네온 나이트");

@@ -115,10 +115,10 @@ export function useStudioBg3dResourceRecoveryHost(
 
   const returnTo2d = useCallback(() => {
     if (placementSessionRef?.current?.phase === "preview") {
-      cancelCustomModelPlacement?.("2D 원고로 복귀해 모델 배치 미리보기를 닫았습니다.");
+      cancelCustomModelPlacement?.("2D 원고로 복귀해 모델 배치 미리보기를 닫았어요.");
     }
     if (measurementActiveRef?.current) {
-      cancelMeasurement?.("2D 원고로 복귀해 줄자 측정을 종료했습니다.");
+      cancelMeasurement?.("2D 원고로 복귀해 줄자 측정을 종료했어요.");
     }
     if (surfaceSnapArmedRef?.current) {
       cancelSurfaceSnap?.();

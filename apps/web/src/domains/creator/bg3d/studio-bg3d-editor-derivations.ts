@@ -43,7 +43,7 @@ import type { StudioBg3dPhysicsPhase } from "./studio-bg3d-physics-ui";
 import type { CSSProperties } from "react";
 
 export const SHARED_CHARACTER_CAPTURE_AUTHORITY_ERROR_MESSAGE =
-  "연결된 3D 캐릭터의 모델·의상·소품이 같은 캡처 프레임에서 완전히 준비됐는지 확인할 수 없어 출력을 중단했어요. 준비 표시를 확인한 뒤 다시 시도해 주세요.";
+  "연결된 3D 캐릭터의 모델, 의상, 소품이 같은 캡처 프레임에서 완전히 준비됐는지 확인할 수 없어 출력을 중단했어요. 준비 표시를 확인한 뒤 다시 시도해 주세요.";
 
 /* ── 헬퍼: 라디안 ↔ 도(deg) 변환. 상태 자체는 항상 라디안(BgPrimitive 계약)으로 두고
    숫자 패널 경계에서만 변환한다 — three.js 회전 API와의 단위 불일치를 막기 위함. */
@@ -148,19 +148,19 @@ export function describeStudioBg3dPhysicsStatus(
 ): string {
   switch (phase) {
     case "idle":
-      return "물리 미리보기를 시작할 준비가 되었습니다.";
+      return "물리 미리보기를 시작할 준비가 됐어요.";
     case "loading":
-      return "물리 미리보기 계산을 시작했습니다.";
+      return "물리 미리보기 계산을 시작했어요.";
     case "running":
-      return "물리 미리보기 재생을 시작했습니다.";
+      return "물리 미리보기 재생을 시작했어요.";
     case "paused":
-      return "물리 미리보기를 일시정지했습니다.";
+      return "물리 미리보기를 일시정지했어요.";
     case "complete":
-      return "물리 미리보기 재생이 완료되었습니다. 다시 재생하거나 현재 자세를 적용할 수 있습니다.";
+      return "물리 미리보기 재생이 완료됐어요. 다시 재생하거나 현재 자세를 적용할 수 있어요.";
     case "baking":
-      return "현재 물리 자세를 장면에 적용하고 있습니다.";
+      return "현재 물리 자세를 장면에 적용하고 있어요.";
     case "error":
-      return errorMessage ?? "물리 미리보기를 계속할 수 없습니다.";
+      return errorMessage ?? "물리 미리보기를 계속할 수 없어요.";
   }
 }
 
@@ -217,21 +217,21 @@ export function ltUserPresetFailureMessage(
 ): string {
   switch (reason) {
     case "built-in-id":
-      return "기본 프리셋과 같은 ID는 사용할 수 없습니다.";
+      return "기본 프리셋과 같은 ID는 사용할 수 없어요.";
     case "duplicate-id":
-      return "같은 사용자 프리셋 ID가 이미 있습니다.";
+      return "같은 사용자 프리셋 ID가 이미 있어요.";
     case "max-count":
-      return `사용자 프리셋은 최대 ${STUDIO_BG3D_LT_PRESET_MAX_COUNT}개까지 저장할 수 있습니다.`;
+      return `사용자 프리셋은 최대 ${STUDIO_BG3D_LT_PRESET_MAX_COUNT}개까지 저장할 수 있어요.`;
     case "not-found":
-      return "선택한 사용자 프리셋을 찾을 수 없습니다. 목록을 다시 열어 주세요.";
+      return "선택한 사용자 프리셋을 찾을 수 없어요. 목록을 다시 열어 주세요.";
     case "invalid-name":
       return "이름은 앞뒤 공백이나 제어 문자 없이 입력해 주세요.";
     case "invalid-payload":
-      return "프리셋 라이브러리 상태가 올바르지 않아 저장하지 않았습니다.";
+      return "프리셋 라이브러리 상태가 올바르지 않아 저장하지 않았어요.";
     case "invalid-preset":
       return "이름·설명과 현재 LT 설정을 확인해 주세요.";
     case "serialization-failed":
-      return "프리셋을 안전한 저장 형식으로 만들지 못했습니다.";
+      return "프리셋을 안전한 저장 형식으로 만들지 못했어요.";
   }
 }
 
@@ -249,7 +249,7 @@ export function studioBg3dMagicCaptureCompatibilityMessage(
     document.background.mode === "sky-preset" &&
     document.background.skyPresetId !== "blank"
   ) {
-    return "첫 단계에서는 단색·투명·빈 하늘 배경에서만 매직 마스크를 만들 수 있어요.";
+    return "첫 단계에서는 단색, 투명, 빈 하늘 배경에서만 매직 마스크를 만들 수 있어요.";
   }
   if (document.output.tone.mode === "none" || document.output.tone.opacity <= 0) {
     return "매직 마스크를 붙일 컬러 또는 톤 베이스 출력을 먼저 켜 주세요.";

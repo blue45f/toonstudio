@@ -49,14 +49,14 @@ export class FeedbackService {
   async getPost(postId: string, viewerId?: string) { return boundary(() => getFeedbackPost(postId, viewerId)); }
   async createPost(userId: string, body: unknown) {
     const parsed = validateFeedbackPost(body);
-    if (parsed.error || !parsed.value) throw new BadRequestException(parsed.error ?? "잘못된 입력입니다.");
+    if (parsed.error || !parsed.value) throw new BadRequestException(parsed.error ?? "잘못된 입력이에요.");
     const value = parsed.value;
     return boundary(() => createFeedbackPost(userId, value));
   }
   async listReplies(postId: string) { return boundary(() => listFeedbackReplies(postId)); }
   async createReply(postId: string, userId: string, body: unknown) {
     const parsed = validateFeedbackReply(body);
-    if (parsed.error || !parsed.text) throw new BadRequestException(parsed.error ?? "잘못된 입력입니다.");
+    if (parsed.error || !parsed.text) throw new BadRequestException(parsed.error ?? "잘못된 입력이에요.");
     const text = parsed.text;
     return boundary(async () => createFeedbackReply({
       postId, parentId: parsed.parentId ?? null, userId, text, isOfficial: await isOfficialUser(userId),

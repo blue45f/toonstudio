@@ -10,7 +10,7 @@ export function StudioBg3dSkpSidecarScopeNote() {
     <span data-studio-bg3d-skp-sidecar-scope="">
       {t(
         "studio.bg3dScene.skp.importScope",
-        "가져온 컴포넌트·태그·장면 이름은 배치한 모델에 이름으로만 연결돼요. 컴포넌트 계층, 태그(레이어) 표시 상태, 장면(카메라)은 되살리지 않고, 장면 이름은 메모 후보로만 보여 줘요.",
+        "가져온 컴포넌트, 태그, 장면 이름은 배치한 모델에 이름으로만 연결돼요. 컴포넌트 계층, 태그(레이어) 표시 상태, 장면(카메라)은 되살리지 않고, 장면 이름은 메모 후보로만 보여 줘요.",
       )}
     </span>
   );

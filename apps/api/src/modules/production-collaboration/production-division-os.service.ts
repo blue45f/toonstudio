@@ -150,7 +150,7 @@ export class ProductionDivisionOsService {
   ): Promise<PartitionEpisodeSlicesResponse> {
     const access = await this.repository.resolveActorAccess(actorUserId, input.projectId);
     if (!access.isPd && !access.isAd) {
-      throw new ForbiddenException("컷 슬라이스 분할은 PD 또는 AD 권한이 필요합니다.");
+      throw new ForbiddenException("컷 슬라이스 분할은 PD 또는 AD 권한이 필요해요.");
     }
 
     const now = this.now();
@@ -165,12 +165,12 @@ export class ProductionDivisionOsService {
     for (const plan of plans) {
       if (plan.cutEnd > totalCuts) {
         throw new BadRequestException(
-          `슬라이스 종료 컷(${plan.cutEnd})이 회차 총 컷 수(${totalCuts})를 초과할 수 없습니다.`,
+          `슬라이스 종료 컷(${plan.cutEnd})이 회차 총 컷 수(${totalCuts})를 초과할 수 없어요.`,
         );
       }
       if (input.stageCode !== "qa_final" && plan.allowedFolders.includes("99_AD_REDLINE")) {
         throw new BadRequestException(
-          "99_AD_REDLINE 폴더 쓰기 권위는 qa_final 공정에서만 부여할 수 있습니다.",
+          "99_AD_REDLINE 폴더 쓰기 권위는 qa_final 공정에서만 부여할 수 있어요.",
         );
       }
     }
@@ -213,26 +213,26 @@ export class ProductionDivisionOsService {
   ): Promise<StitchSliceResponse> {
     const anchor = await this.repository.getSliceById(sliceId);
     if (!anchor) {
-      throw new NotFoundException("합본 대상 컷 슬라이스를 찾을 수 없습니다.");
+      throw new NotFoundException("합본 대상 컷 슬라이스를 찾을 수 없어요.");
     }
     if (input.projectId && input.projectId !== anchor.projectId) {
-      throw new NotFoundException("해당 프로젝트에서 컷 슬라이스를 찾을 수 없습니다.");
+      throw new NotFoundException("해당 프로젝트에서 컷 슬라이스를 찾을 수 없어요.");
     }
 
     const access = await this.repository.resolveActorAccess(actorUserId, anchor.projectId);
     if (!access.isPd && !access.isAd) {
-      throw new ForbiddenException("마스터 원고 합본은 PD 또는 AD 권한이 필요합니다.");
+      throw new ForbiddenException("마스터 원고 합본은 PD 또는 AD 권한이 필요해요.");
     }
 
     let targetSlices: readonly CutSliceRecord[];
     if (input.sliceIds && input.sliceIds.length > 0) {
       const uniqueIds = [...new Set(input.sliceIds)];
       if (!uniqueIds.includes(sliceId)) {
-        throw new BadRequestException("요청 경로의 sliceId가 sliceIds 목록에 포함되어야 합니다.");
+        throw new BadRequestException("요청 경로의 sliceId가 sliceIds 목록에 포함되어야 해요.");
       }
       const loaded = await this.repository.listSlicesByIds(uniqueIds);
       if (loaded.length !== uniqueIds.length) {
-        throw new NotFoundException("지정한 슬라이스 중 존재하지 않는 항목이 있습니다.");
+        throw new NotFoundException("지정한 슬라이스 중 존재하지 않는 항목이 있어요.");
       }
       const mismatched = loaded.find(
         (item) =>
@@ -242,7 +242,7 @@ export class ProductionDivisionOsService {
       );
       if (mismatched) {
         throw new BadRequestException(
-          "같은 프로젝트·회차·공정의 슬라이스만 함께 합본할 수 있습니다.",
+          "같은 프로젝트·회차·공정의 슬라이스만 함께 합본할 수 있어요.",
         );
       }
       targetSlices = loaded;
@@ -260,7 +260,7 @@ export class ProductionDivisionOsService {
     if (!validation.valid) {
       throw new ConflictException({
         code: "slice_stitch_precondition_failed",
-        message: "미승인·리비전 누락·컷 누락 또는 겹침이 있어 마스터 원고를 합본할 수 없습니다.",
+        message: "미승인·리비전 누락·컷 누락 또는 겹침이 있어 마스터 원고를 합본할 수 없어요.",
         unapprovedSliceIds: validation.unapprovedSliceIds,
         missingRevisionSliceIds: validation.missingRevisionSliceIds,
         missingCutRanges: validation.missingCutRanges,
@@ -310,10 +310,10 @@ export class ProductionDivisionOsService {
   ): Promise<AcquireBinaryLockResponse> {
     const access = await this.repository.resolveActorAccess(actorUserId, input.projectId);
     if (!access.edit) {
-      throw new ForbiddenException("바이너리 에셋 체크아웃은 편집 권한이 필요합니다.");
+      throw new ForbiddenException("바이너리 소재 체크아웃은 편집 권한이 필요해요.");
     }
     if (input.forceTakeover && !access.isPd) {
-      throw new ForbiddenException("활성 잠금 강제 회수는 PD 권한이 필요합니다.");
+      throw new ForbiddenException("활성 잠금 강제 회수는 PD 권한이 필요해요.");
     }
 
     const result = await this.repository.acquireBinaryLock({
@@ -344,10 +344,10 @@ export class ProductionDivisionOsService {
   ): Promise<ReleaseBinaryLockResponse> {
     const existing = await this.repository.getBinaryLock(assetKey);
     if (!existing) {
-      throw new NotFoundException("해당 에셋의 활성 잠금을 찾을 수 없습니다.");
+      throw new NotFoundException("해당 소재의 활성 잠금을 찾을 수 없어요.");
     }
     if (query.projectId && query.projectId !== existing.projectId) {
-      throw new NotFoundException("해당 프로젝트에서 에셋 잠금을 찾을 수 없습니다.");
+      throw new NotFoundException("해당 프로젝트에서 소재 잠금을 찾을 수 없어요.");
     }
 
     const access = await this.repository.resolveActorAccess(actorUserId, existing.projectId);
@@ -358,18 +358,18 @@ export class ProductionDivisionOsService {
     if (!isHolder) {
       if (isExpired) {
         if (!access.edit && !access.isPd && !access.isAd) {
-          throw new ForbiddenException("만료된 잠금 정리는 프로젝트 편집 권한이 필요합니다.");
+          throw new ForbiddenException("만료된 잠금 정리는 프로젝트 편집 권한이 필요해요.");
         }
       } else {
         if (!access.isPd) {
           throw new ForbiddenException(
-            "다른 작업자가 보유 중인 잠금은 본인 또는 PD만 회수할 수 있습니다.",
+            "다른 작업자가 보유 중인 잠금은 본인 또는 PD만 회수할 수 있어요.",
           );
         }
         if (query.force === false) {
           throw new ConflictException({
             code: "binary_lock_force_required",
-            message: "타인의 활성 잠금을 해제하려면 force=true 옵션을 허용해야 합니다.",
+            message: "타인의 활성 잠금을 해제하려면 force=true 옵션을 허용해야 해요.",
             holderUserId: existing.holderUserId,
           });
         }
@@ -396,15 +396,15 @@ export class ProductionDivisionOsService {
   ): Promise<QaInspectSliceResponse> {
     const slice = await this.repository.getSliceById(sliceId);
     if (!slice) {
-      throw new NotFoundException("검수 대상 컷 슬라이스를 찾을 수 없습니다.");
+      throw new NotFoundException("검수 대상 컷 슬라이스를 찾을 수 없어요.");
     }
     if (input.projectId && input.projectId !== slice.projectId) {
-      throw new NotFoundException("해당 프로젝트에서 컷 슬라이스를 찾을 수 없습니다.");
+      throw new NotFoundException("해당 프로젝트에서 컷 슬라이스를 찾을 수 없어요.");
     }
 
     const access = await this.repository.resolveActorAccess(actorUserId, slice.projectId);
     if (!access.isAd && !access.isPd) {
-      throw new ForbiddenException("AD 5종 자동 검수 저장은 AD 또는 PD 권한이 필요합니다.");
+      throw new ForbiddenException("AD 5종 자동 검수 저장은 AD 또는 PD 권한이 필요해요.");
     }
 
     const qaSummary = evaluateAdFiveChecks({
@@ -419,7 +419,7 @@ export class ProductionDivisionOsService {
     if (verdict === "approved" && qaSummary.hardBlockedForApproval) {
       throw new BadRequestException({
         code: "rights_bom_approval_blocked",
-        message: "Rights BOM 미통과 슬라이스는 승인할 수 없습니다.",
+        message: "Rights BOM 미통과 슬라이스는 승인할 수 없어요.",
         failedChecks: qaSummary.failedChecks,
       });
     }
@@ -527,7 +527,7 @@ export class ProductionDivisionOsService {
     const access = await this.repository.resolveActorAccess(actorUserId, projectId);
     const canViewAll = access.isPd || access.isAd;
     if (!canViewAll && query.payeeUserId && query.payeeUserId !== actorUserId) {
-      throw new ForbiddenException("타 작업자의 정산 원장은 PD 또는 AD만 조회할 수 있습니다.");
+      throw new ForbiddenException("타 작업자의 정산 원장은 PD 또는 AD만 조회할 수 있어요.");
     }
 
     const entries = await this.repository.listProjectRoyaltyLedger({

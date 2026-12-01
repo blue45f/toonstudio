@@ -40,25 +40,25 @@ const STEPS = [
   {
     icon: Sparkles, number: "1",
     title: "시작 브러시 선택", enTitle: "Pick a Starting Brush",
-    description: "실제 결과와 손맛이 구분되는 제품 브러시나 목적별 레시피에서 시작합니다.",
+    description: "실제 결과와 손맛이 구분되는 제품 브러시나 목적별 레시피에서 시작해요.",
     enDescription: "Start from a studio-grade brush or purpose-built recipe with distinct stroke feel.",
   },
   {
     icon: Brush, number: "2",
     title: "실제 입력으로 시험", enTitle: "Test with Live Input",
-    description: "현재 펜의 필압·기울기·속도로 직접 그리며 결과를 확인합니다.",
+    description: "현재 펜의 필압·기울기·속도로 직접 그리며 결과를 확인해요.",
     enDescription: "Draw directly with stylus pressure, tilt, and velocity to verify response.",
   },
   {
     icon: SlidersHorizontal, number: "3",
     title: "결과부터 조절", enTitle: "Tune Material & Edge",
-    description: "기본 편집은 재료와 질감에 집중하고 엔진·물리는 필요할 때만 엽니다.",
+    description: "기본 편집은 재료와 질감에 집중하고 엔진·물리는 필요할 때만 열어요.",
     enDescription: "Focus on material, taper, and grain first; open engine physics only when needed.",
   },
   {
     icon: CheckCircle2, number: "4",
     title: "저장하고 원고에 적용", enTitle: "Save & Paint on Canvas",
-    description: "완성한 브러시를 라이브러리에 저장하고 원래 원고에서 바로 사용합니다.",
+    description: "완성한 브러시를 라이브러리에 저장하고 원래 원고에서 바로 사용해요.",
     enDescription: "Save to your brush library and return directly to your active manuscript.",
   },
 ] as const;
@@ -332,7 +332,7 @@ export function StudioBrushLabPage() {
             </span>
             <p className="text-xs leading-5 text-fg-2">
               {pickLang(
-                "이 작업 공간은 원본 작품에서 갈라져 나온 리믹스 전용입니다. 여기서 만든 브러시는 리믹스 원고에만 적용되고, 원본 작품은 바뀌지 않아요.",
+                "이 작업 공간은 원본 작품에서 갈라져 나온 리믹스 전용이에요. 여기서 만든 브러시는 리믹스 원고에만 적용되고, 원본 작품은 바뀌지 않아요.",
                 "This workspace belongs to a forked remix. Brushes saved here apply only to your remix draft without altering the original work.",
               )}
             </p>
@@ -340,21 +340,21 @@ export function StudioBrushLabPage() {
         ) : null}
 
         <details className="relative z-10 mt-4"><summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">{pickLang("시작 방법과 전문가 설정 안내", "Getting started and advanced settings guide")}</summary>
-        <p className="mt-3 text-sm leading-7 text-fg-2">{editingSavedBrush ? pickLang("저장한 브러시를 실제 획으로 비교하면서 재료·입력·패턴·엔진 구성을 한곳에서 다듬습니다.", "Refine your saved brush with live stroke comparison across material, stylus input, pattern, and engine nodes.") : pickLang("시작 브러시를 고른 뒤 실제 획으로 시험하고, 재료·입력·패턴을 필요한 깊이까지 조절합니다.", "Select a starting brush, test live strokes, and tune material, input, and pattern to the depth you need.")} {pickLang("기본 편집과 전문가 설정은 같은 브러시 정의와 저장 경로를 사용합니다.", "Quick and expert modes share the exact same brush definition and persistence pipeline.")}</p>
-        <figure className="relative mt-4"><img src={heroArt.src} srcSet={heroArt.srcSet} sizes="(max-width: 1920px) 100vw, 1856px" width={1680} height={560} alt={heroArt.alt} loading="lazy" decoding="async" className="block aspect-[3/1] w-full rounded-2xl object-cover" /><figcaption className="mt-1 text-xs text-fg-3">{pickLang("브랜드 콘셉트 아트 · 실제 편집 화면이 아닙니다", "Atelier concept illustration · not an editor screenshot")}</figcaption></figure>
+        <p className="mt-3 text-sm leading-7 text-fg-2">{editingSavedBrush ? pickLang("저장한 브러시를 실제 획으로 비교하면서 재료·입력·패턴·엔진 구성을 한곳에서 다듬어요.", "Refine your saved brush with live stroke comparison across material, stylus input, pattern, and engine nodes.") : pickLang("시작 브러시를 고른 뒤 실제 획으로 시험하고, 재료·입력·패턴을 필요한 깊이까지 조절해요.", "Select a starting brush, test live strokes, and tune material, input, and pattern to the depth you need.")} {pickLang("기본 편집과 전문가 설정은 같은 브러시 정의와 저장 경로를 사용해요.", "Quick and expert modes share the exact same brush definition and persistence pipeline.")}</p>
+        <figure className="relative mt-4"><img src={heroArt.src} srcSet={heroArt.srcSet} sizes="(max-width: 1920px) 100vw, 1856px" width={1680} height={560} alt={heroArt.alt} loading="lazy" decoding="async" className="block aspect-[3/1] w-full rounded-2xl object-cover" /><figcaption className="mt-1 text-xs text-fg-3">{pickLang("브랜드 콘셉트 아트 · 실제 편집 화면이 아니에요", "Atelier concept illustration · not an editor screenshot")}</figcaption></figure>
         <section className="mt-6 grid gap-2 md:grid-cols-2" aria-label={pickLang("브러시 스튜디오 편집 깊이", "Brush Studio editing depth")}>
           <article className="rounded-2xl border border-line bg-panel/45 p-4">
             <span className="text-[0.62rem] font-black uppercase tracking-[0.14em] text-fg-3">QUICK</span>
             <h2 className="mt-1 text-sm font-black text-fg">{pickLang(STUDIO_BRUSH_LABELS.editCurrent, "Quick Canvas Brush Edit")}</h2>
             <p className="mt-1 text-xs leading-5 text-fg-3">
-              {pickLang("캔버스 안에서 크기·필압·펜촉·질감을 빠르게 조절합니다. 현재 작업을 끊지 않는 간편 모드입니다.", "Adjust size, pressure, nib, and grain right inside the canvas without interrupting drawing.")}
+              {pickLang("캔버스 안에서 크기·필압·펜촉·질감을 빠르게 조절해요. 현재 작업을 끊지 않는 간편 모드예요.", "Adjust size, pressure, nib, and grain right inside the canvas without interrupting drawing.")}
             </p>
           </article>
           <article aria-current="page" className="rounded-2xl border border-accent/45 bg-accent/10 p-4">
             <span className="text-[0.62rem] font-black uppercase tracking-[0.14em] text-accent">FULL · CURRENT</span>
             <h2 className="mt-1 text-sm font-black text-fg">{pickLang(`${STUDIO_BRUSH_LABELS.product} · ${STUDIO_BRUSH_LABELS.fullEditor}`, "Brush Studio · Full Editor")}</h2>
             <p className="mt-1 text-xs leading-5 text-fg-3">
-              {pickLang("시작점 선택, 실제 입력 시험, A/B 비교, 재료·물리·패턴·엔진 구성과 저장을 한 화면에서 진행합니다.", "Choose recipes, test live stylus strokes, run A/B comparisons, and configure material physics in one studio.")}
+              {pickLang("시작점 선택, 실제 입력 시험, A/B 비교, 재료·물리·패턴·엔진 구성과 저장을 한 화면에서 진행해요.", "Choose recipes, test live stylus strokes, run A/B comparisons, and configure material physics in one studio.")}
             </p>
           </article>
         </section>
@@ -377,12 +377,12 @@ export function StudioBrushLabPage() {
         <details className="mt-4 rounded-2xl border border-line bg-panel/35 p-3.5">
           <summary className={`flex min-h-11 cursor-pointer items-center gap-2 text-xs font-bold text-fg-2 ${STUDIO_FOCUS_RING}`}>
             <Gauge size={15} className="text-accent" aria-hidden />
-            {pickLang("전문가 설정은 필요할 때만 표시됩니다", "Expert engine settings appear only on demand")}
+            {pickLang("전문가 설정은 필요할 때만 표시돼요", "Expert engine settings appear only on demand")}
           </summary>
           <div className="mt-3 border-t border-line pt-3">
             <p className="text-xs leading-6 text-fg-3">
               {pickLang(
-                "기본 편집에서는 레시피·비교·재료·입력·패턴에 집중합니다. 전문가 설정을 켜면 엔진 조합, 물리 패스, 공급자 호환성과 실행 비용을 추가로 확인할 수 있습니다.",
+                "기본 편집에서는 레시피·비교·재료·입력·패턴에 집중해요. 전문가 설정을 켜면 엔진 조합, 물리 패스, 공급자 호환성과 실행 비용을 추가로 확인할 수 있어요.",
                 "Default editing focuses on recipes, A/B comparison, material, stylus input, and patterns. Enable expert mode to inspect engine passes, physics nodes, and runtime cost.",
               )}
             </p>
@@ -456,7 +456,7 @@ export function StudioBrushLabPage() {
             </p>
             <p className="mt-2 text-xs font-semibold text-fg">
               {pickLang(
-                "듀얼 팁·습식 안료 커널과 필압·기울기 응답 곡선을 조합해 실제 획감을 조율합니다.",
+                "듀얼 팁·습식 안료 커널과 필압·기울기 응답 곡선을 조합해 실제 획감을 조율해요.",
                 "Tune dual-tip and wet-pigment WGSL kernels with stylus pressure and tilt curves.",
               )}
             </p>
@@ -568,7 +568,7 @@ export function StudioBrushLabPage() {
             </p>
             <p className="mt-1 text-xs text-fg-2">
               {pickLang(
-                "아래 플래그십 브러시는 드로잉 캔버스 머티리얼 엔진(V7.4)과 브러시 스튜디오에 동시 등록되어 바로 사용할 수 있습니다.",
+                "아래 플래그십 브러시는 드로잉 캔버스 머티리얼 엔진(V7.4)과 브러시 스튜디오에 동시 등록되어 바로 사용할 수 있어요.",
                 "Flagship V7.4 recipes below run natively inside both Brush Studio and the live drawing canvas.",
               )}
             </p>
@@ -716,7 +716,7 @@ export function StudioBrushLabPage() {
             </h2>
             <p className="mt-2 max-w-3xl text-sm leading-7 text-fg-2">
               {pickLang(
-                "브러시에 종이결을 입히고, 만화 톤을 붙이고, 색감을 한 번에 바꾸는 실험실입니다. 이중 브러시·스크린톤·그라데이션 맵을 실시간 캔버스 프리뷰로 시험해 보세요.",
+                "브러시에 종이결을 입히고, 만화 톤을 붙이고, 색감을 한 번에 바꾸는 실험실이에요. 이중 브러시·스크린톤·그라데이션 맵을 실시간 캔버스 프리뷰로 시험해 보세요.",
                 "Layer paper grain onto brushes, apply manga screentones, and remap color palettes in one place. Test dual brushes, screentones, and gradient maps live.",
               )}
             </p>

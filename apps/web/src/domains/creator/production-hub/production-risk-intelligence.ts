@@ -6,7 +6,7 @@ import {
   type ProductionTaskStatus,
   type ScopeRef,
 } from "@toonstudio/core/production";
-
+import "./production-hub-i18n";
 import type { ProductionOperationsOverview } from "./production-episode-operations";
 
 const DAY_MS = 86_400_000;
@@ -404,7 +404,7 @@ function buildTaskSignals(
         kind: "blocker",
         score,
         title: task.title,
-        summary: blocked ? translate("productionHub.riskSignal.blockerBlocked", "현재 작업이 차단되어 후속 공정의 시작 시점이 밀립니다.") : translate("productionHub.riskSignal.blockerNeedsInput", "필수 입력이 없어 실제 작업을 시작할 수 없습니다."),
+        summary: blocked ? translate("productionHub.riskSignal.blockerBlocked", "이 작업이 차단돼서 다음 공정의 시작이 늦어져요.") : translate("productionHub.riskSignal.blockerNeedsInput", "필수 입력이 없어서 실제 작업을 시작할 수 없어요."),
         causes: [
           `현재 상태: ${statusLabel(task.status)}`,
           forecast.unresolvedDependencies.length > 0
@@ -412,11 +412,11 @@ function buildTaskSignals(
             : "작업 상태에 차단 원인이 기록됨",
         ],
         impact: forecast.projectedDelayDays
-          ? `현재 조건이 유지되면 약 ${forecast.projectedDelayDays}일 마감 초과가 예상됩니다.`
-          : "후속 작업이 대기하면서 회차 전체 여유 시간이 줄어듭니다.",
+          ? `현재 조건이 유지되면 약 ${forecast.projectedDelayDays}일 마감 초과가 예상돼요.`
+          : "후속 작업이 대기하면서 회차 전체 여유 시간이 줄어들어요.",
         mitigations: [
-          "차단 원인과 필요한 입력을 한 문장으로 확정합니다.",
-          "담당자·답변 기한을 지정하고 해소 전까지 후속 작업을 재배치합니다.",
+          "차단 원인과 필요한 입력을 한 문장으로 확정해요.",
+          "담당자·답변 기한을 지정하고 해소 전까지 후속 작업을 재배치해요.",
         ],
         projectedDelayDays: forecast.projectedDelayDays,
         category: "schedule",
@@ -436,8 +436,8 @@ function buildTaskSignals(
         score,
         title: `${task.title} 마감 예측`,
         summary: delay > 0
-          ? `남은 공수와 현재 가용량을 기준으로 마감보다 약 ${delay}일 늦을 가능성이 있습니다.`
-          : "예측 완료 시점과 마감 사이의 여유가 하루 이하입니다.",
+          ? `남은 공수와 현재 가용량을 기준으로 마감보다 약 ${delay}일 늦을 가능성이 있어요.`
+          : "예측 완료 시점과 마감 사이의 여유가 하루 이하예요.",
         causes: [
           `잔여 공수 약 ${forecast.remainingHours}h · 일 가용량 약 ${forecast.dailyCapacityHours}h`,
           forecast.unresolvedDependencies.length > 0
@@ -445,15 +445,15 @@ function buildTaskSignals(
             : `현재 단계 ${statusLabel(task.status)}`,
         ],
         impact: delay > 0
-          ? `예상 완료가 마감을 ${delay}일 초과해 후속 검수·게시 일정까지 이동할 수 있습니다.`
-          : "작은 수정이나 입력 지연도 즉시 마감 초과로 이어질 수 있습니다.",
+          ? `예상 완료가 마감을 ${delay}일 초과해 후속 검수·게시 일정까지 이동할 수 있어요.`
+          : "작은 수정이나 입력 지연도 즉시 마감 초과로 이어질 수 있어요.",
         mitigations: [
           forecast.unresolvedDependencies.length > 0
-            ? "가장 늦은 선행 작업을 먼저 해소하고 후속 작업의 병렬 가능 범위를 확인합니다."
-            : "남은 작업을 4–8시간 단위로 분할해 오늘 완료할 범위를 고정합니다.",
+            ? "가장 늦은 선행 작업을 먼저 해소하고 후속 작업의 병렬 가능 범위를 확인해요."
+            : "남은 작업을 4–8시간 단위로 분할해 오늘 완료할 범위를 고정해요.",
           task.assignmentIds.length > 0
-            ? "담당자의 다른 임박 업무를 재배치하거나 지원 인력을 사용자 확인 후 추가합니다."
-            : "책임자를 지정하고 실제 시작 가능 시간을 확인합니다.",
+            ? "담당자의 다른 임박 업무를 재배치하거나 지원 인력을 사용자 확인 후 추가해요."
+            : "책임자를 지정하고 실제 시작 가능 시간을 확인해요.",
         ],
         projectedDelayDays: delay,
         category: "schedule",
@@ -480,7 +480,7 @@ function buildTaskSignals(
           kind: "dependency-chain",
           score,
           title: `${task.title} 선행 작업 병목`,
-          summary: `미완료 선행 작업 ${forecast.unresolvedDependencies.length}개가 현재 작업의 시작 가능 시점을 제한합니다.`,
+          summary: `미완료 선행 작업 ${forecast.unresolvedDependencies.length}개가 현재 작업의 시작 가능 시점을 제한해요.`,
           causes: [
             dependencyTitles.join(" · "),
             forecast.dependencyCycle
@@ -488,13 +488,13 @@ function buildTaskSignals(
               : `선행 작업 예상 종료까지 약 ${Math.ceil(forecast.dependencyFinishDays)}일`,
           ],
           impact: forecast.projectedDelayDays
-            ? `의존 경로를 그대로 두면 약 ${forecast.projectedDelayDays}일의 연쇄 지연이 예상됩니다.`
-            : "마감 여유가 선행 작업 완료 시점에 대부분 소진됩니다.",
+            ? `의존 경로를 그대로 두면 약 ${forecast.projectedDelayDays}일의 연쇄 지연이 예상돼요.`
+            : "마감 여유가 선행 작업 완료 시점에 대부분 소진돼요.",
           mitigations: [
-            "가장 늦은 선행 작업 한 건을 병목 소유 작업으로 지정합니다.",
+            "가장 늦은 선행 작업 한 건을 병목 소유 작업으로 지정해요.",
             forecast.dependencyCycle
-              ? "순환 의존을 끊고 실제 입력·산출물 방향으로 다시 연결합니다."
-              : "완료 정의와 인계 revision을 확인한 뒤 가능한 작업을 병렬로 전환합니다.",
+              ? "순환 의존을 끊고 실제 입력·산출물 방향으로 다시 연결해요."
+              : "완료 정의와 인계 revision을 확인한 뒤 가능한 작업을 병렬로 전환해요.",
           ],
           projectedDelayDays: forecast.projectedDelayDays,
           category: "schedule",
@@ -516,8 +516,8 @@ function buildTaskSignals(
         score,
         title: missingOwner ? `${task.title} 책임자 미배정` : `${task.title} 담당자 과부하`,
         summary: missingOwner
-          ? translate("productionHub.riskSignal.capacityNoOwner", "열린 작업에 책임자가 없어 시작·완료 예측을 확정할 수 없습니다.")
-          : `담당자의 향후 14일 작업량이 최대 ${maxLoad}%입니다.`,
+          ? translate("productionHub.riskSignal.capacityNoOwner", "열린 작업에 책임자가 없어서 시작과 완료 예측을 확정할 수 없어요.")
+          : `담당자의 향후 14일 작업량이 최대 ${maxLoad}%예요.`,
         causes: missingOwner
           ? [translate("productionHub.riskSignal.capacityNoAssigneesCause", "assignmentIds가 비어 있음"), `예상 공수 ${taskLikelyHours(task)}h`]
           : assignmentLoads
@@ -525,13 +525,13 @@ function buildTaskSignals(
             .slice(0, 2)
             .map((entry) => `${entry.name} ${entry.loadPercent}% · ${entry.remainingHours}h/${entry.capacityHours}h`),
         impact: missingOwner
-          ? "책임자가 정해지기 전까지 후속 작업과 검수 예약이 불확실합니다."
-          : "예상보다 작은 수정도 담당자의 다른 작업과 충돌해 마감 초과로 이어질 수 있습니다.",
+          ? "책임자가 정해지기 전까지 후속 작업과 검수 예약이 불확실해요."
+          : "예상보다 작은 수정도 담당자의 다른 작업과 충돌해 마감 초과로 이어질 수 있어요.",
         mitigations: [
           missingOwner
-            ? "역할·범위·활성 기간을 확인하고 적합한 담당자를 사용자 확인 후 배정합니다."
-            : "임박하지 않은 작업을 이동하거나 작업을 분할해 부하를 100% 이하로 낮춥니다.",
-          "배정 변경 전 당사자의 실제 가용 시간을 확인합니다.",
+            ? "역할, 범위, 활성 기간을 확인하고 적합한 담당자를 사용자 확인 후 배정해요."
+            : "임박하지 않은 작업을 이동하거나 작업을 분할해 부하를 100% 이하로 낮춰요.",
+          "배정 변경 전 당사자의 실제 가용 시간을 확인해요.",
         ],
         projectedDelayDays: forecast.projectedDelayDays,
         category: "capacity",
@@ -549,15 +549,15 @@ function buildTaskSignals(
           kind: "uncertainty",
           score,
           title: `${task.title} 공수 불확실성`,
-          summary: `낙관 ${task.estimateHours.optimistic}h와 비관 ${task.estimateHours.pessimistic}h의 차이가 큽니다.`,
+          summary: `낙관 ${task.estimateHours.optimistic}h와 비관 ${task.estimateHours.pessimistic}h의 차이가 커요.`,
           causes: [
             `공수 범위 ${spread}h · 기준 ${task.estimateHours.likely}h`,
             `현재 상태 ${statusLabel(task.status)}`,
           ],
-          impact: "상황이 나쁜 쪽으로 흘러가면 계획된 담당자 용량과 후속 마감이 함께 흔들릴 수 있습니다.",
+          impact: "상황이 나쁜 쪽으로 흘러가면 계획된 담당자 용량과 후속 마감이 함께 흔들릴 수 있어요.",
           mitigations: [
-            "불확실한 하위 작업을 분리하고 각각 완료 기준과 공수를 다시 추정합니다.",
-            "첫 산출물 또는 샘플을 빠르게 검수해 남은 공수 범위를 좁힙니다.",
+            "불확실한 하위 작업을 분리하고 각각 완료 기준과 공수를 다시 추정해요.",
+            "첫 산출물 또는 샘플을 빠르게 검수해 남은 공수 범위를 좁혀요.",
           ],
           projectedDelayDays: forecast.projectedDelayDays,
           category: "schedule",
@@ -575,16 +575,16 @@ function buildTaskSignals(
         score,
         title: `${task.title} 검수 병목`,
         summary: missingReviewer
-          ? translate("productionHub.riskSignal.reviewNoReviewer", "검수 담당자가 없어 승인·수정 결정을 시작할 수 없습니다.")
-          : `마감이 가까운 상태에서 ${statusLabel(task.status)} 단계에 머물러 있습니다.`,
+          ? translate("productionHub.riskSignal.reviewNoReviewer", "검수 담당자가 없어서 승인이나 수정 결정을 시작할 수 없어요.")
+          : `마감이 가까운 상태에서 ${statusLabel(task.status)} 단계에 머물러 있어요.`,
         causes: [
           missingReviewer ? translate("productionHub.riskSignal.reviewNoReviewerCause", "reviewerAssignmentIds가 비어 있음") : `검수 담당 ${task.reviewerAssignmentIds.length}명`,
           task.dueAt ? `마감까지 약 ${Math.max(0, Math.ceil(forecast.dueDays ?? 0))}일` : "검수 마감 미정",
         ],
-        impact: "검수 결정이 늦어지면 수정 작업과 승인본 고정 시간이 함께 줄어듭니다.",
+        impact: "검수 결정이 늦어지면 수정 작업과 승인본 고정 시간이 함께 줄어들어요.",
         mitigations: [
-          missingReviewer ? "필수 검수 역할과 결정 권한을 먼저 지정합니다." : "검수 질문을 승인·수정·차단으로 분류하고 결정 기한을 고정합니다.",
-          "수정 요청은 대상 revision과 위치를 연결해 재검수 범위를 제한합니다.",
+          missingReviewer ? "필수 검수 역할과 결정 권한을 먼저 지정해요." : "검수 질문을 승인, 수정, 차단으로 분류하고 결정 기한을 고정해요.",
+          "수정 요청은 대상 revision과 위치를 연결해 재검수 범위를 제한해요.",
         ],
         projectedDelayDays: forecast.projectedDelayDays,
         category: "schedule",
@@ -601,15 +601,15 @@ function buildTaskSignals(
         kind: "revision-gap",
         score,
         title: `${task.title} 입력·산출물 연결 누락`,
-        summary: "업무가 실제 Studio revision 또는 산출물과 완전히 연결되지 않았습니다.",
+        summary: "업무가 실제 Studio revision 또는 산출물과 완전히 연결되지 않았어요.",
         causes: [
           ...(missingInputRevision ? [translate("productionHub.riskSignal.revisionInputMissingCause", "선행 작업이 있지만 inputRevisionRefs가 비어 있음")] : []),
           ...(missingOutput ? [translate("productionHub.riskSignal.revisionOutputMissingCause", "outputDeliverableIds가 비어 있음")] : []),
         ],
-        impact: "작업 상태가 완료되어도 어떤 입력으로 무엇을 만들었는지 증명하거나 안전하게 되돌리기 어렵습니다.",
+        impact: "작업 상태가 완료되어도 어떤 입력으로 무엇을 만들었는지 증명하거나 안전하게 되돌리기 어려워요.",
         mitigations: [
-          "시작 전에 승인된 입력 revision을 고정합니다.",
-          "완료 기준을 실제 산출물 ID와 연결하고 인계 시 자동 검증합니다.",
+          "시작 전에 승인된 입력 revision을 고정해요.",
+          "완료 기준을 실제 산출물 ID와 연결하고 인계 시 자동 검증해요.",
         ],
         projectedDelayDays: forecast.projectedDelayDays,
         category: "visual",
@@ -642,15 +642,15 @@ function buildClarificationSignals(
         score: 76 + dueUrgency(dueDays),
         confidence: "high",
         title: entry.question,
-        summary: translate("productionHub.riskSignal.clarificationBlocked", "차단 질문의 결정이 기록되기 전까지 관련 제작 작업을 안전하게 확정할 수 없습니다."),
+        summary: translate("productionHub.riskSignal.clarificationBlocked", "차단 질문의 결정을 기록하기 전에는 관련 제작 작업을 안전하게 확정할 수 없어요."),
         causes: [
           `상태 ${entry.status === "answered" ? "답변됨·결정 대기" : "답변 대기"}`,
           entry.dueAt ? `결정 기한 ${entry.dueAt.slice(0, 10)}` : "결정 기한 미정",
         ],
-        impact: "대본·콘티·작화가 서로 다른 가정으로 진행되어 재작업이 발생할 수 있습니다.",
+        impact: "대본, 콘티, 작화가 서로 다른 가정으로 진행되어 재작업이 발생할 수 있어요.",
         mitigations: [
-          "답변을 단일 결정 기록으로 확정하고 영향받는 revision을 표시합니다.",
-          "결정 전 병렬 진행 가능한 작업과 중단할 작업을 구분합니다.",
+          "답변을 단일 결정 기록으로 확정하고 영향받는 revision을 표시해요.",
+          "결정 전 병렬 진행 가능한 작업과 중단할 작업을 구분해요.",
         ],
         href: signalHref(aggregate.projectId, "blocker", episodeId),
         scope: entry.scope,
@@ -688,15 +688,15 @@ function buildReleaseSignal(
     score,
     confidence: "high",
     title: `${next.title} 연재 버퍼 부족`,
-    summary: `게시 준비 회차가 ${operations.readyBufferCount}개이고 다음 연재까지 ${daysUntilRelease}일 남았습니다.`,
+    summary: `게시 준비 회차가 ${operations.readyBufferCount}개이고 다음 연재까지 ${daysUntilRelease}일 남았어요.`,
     causes: [
       `다음 회차 상태: ${next.healthReasons.join(" · ") || next.health}`,
       `잔여 공수 ${next.remainingHours}h · 준비 버퍼 ${operations.readyBufferCount}회`,
     ],
-    impact: "현재 회차가 지연되면 대체 게시본 없이 연재 일정이 바로 영향을 받을 수 있습니다.",
+    impact: "현재 회차가 지연되면 대체 게시본 없이 연재 일정이 바로 영향을 받을 수 있어요.",
     mitigations: [
-      "다음 연재 회차의 필수 게시 조건만 남긴 복구 계획을 확정합니다.",
-      "후속 회차 중 게시 준비에 가장 가까운 회차를 버퍼 후보로 지정합니다.",
+      "다음 연재 회차의 필수 게시 조건만 남긴 복구 계획을 확정해요.",
+      "후속 회차 중 게시 준비에 가장 가까운 회차를 버퍼 후보로 지정해요.",
     ],
     href: signalHref(aggregate.projectId, "release-buffer", next.episode.episodeId),
     scope: episodeScope(aggregate.projectId, next.episode.episodeId),
@@ -728,7 +728,7 @@ function buildRegisteredSignals(aggregate: ProductionProjectAggregate): Producti
         title: risk.title,
         summary: risk.description,
         causes: [risk.trigger || "등록된 위험 조건", `상태 ${risk.status}`],
-        impact: `확률 P${risk.probability} × 영향 I${risk.impact}로 등록된 제작 위험입니다.`,
+        impact: `확률 P${risk.probability} × 영향 I${risk.impact}로 등록된 제작 위험이에요.`,
         mitigations: [risk.mitigation || "완화 계획을 추가하세요."],
         href: signalHref(aggregate.projectId, "registered", episodeId),
         scope: risk.scope,

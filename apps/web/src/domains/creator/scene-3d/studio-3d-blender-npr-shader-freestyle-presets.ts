@@ -14,7 +14,7 @@ export const BLENDER_NPR_SHADER_PRESETS: readonly BlenderNprShaderPreset[] =
       nameKo: "성기사 황금 판금 갑주 (4단 셀)",
       categoryKo: "갑주·무기 금속",
       descriptionKo:
-        "4단 툰 채색과 모서리 하이라이트를 조합한 판금 갑주용 금속 광택 설정입니다.",
+        "4단 툰 채색과 모서리 하이라이트를 조합한 판금 갑주용 금속 광택 설정이에요.",
       toonComponent: "GLOSSY",
       toonSize: 0.42,
       toonSmooth: 0.06,
@@ -41,7 +41,7 @@ export const BLENDER_NPR_SHADER_PRESETS: readonly BlenderNprShaderPreset[] =
       nameKo: "고대 마력 수정·보석 코어",
       categoryKo: "보석·마법 아티팩트",
       descriptionKo:
-        "높은 Fresnel IOR(2.15)과 LayerWeight Facing 그라데이션, 자체 발광 램프를 결합해 무기 소켓 보석과 마법석의 영롱한 만화적 굴절을 구현합니다.",
+        "높은 Fresnel IOR(2.15)과 LayerWeight Facing 그라데이션, 자체 발광 램프를 결합해 무기 소켓 보석과 마법석의 영롱한 만화적 굴절을 구현해요.",
       toonComponent: "GLOSSY",
       toonSize: 0.35,
       toonSmooth: 0.18,
@@ -69,7 +69,7 @@ export const BLENDER_NPR_SHADER_PRESETS: readonly BlenderNprShaderPreset[] =
       nameKo: "고룡 흑요석 비늘·마그마 균열",
       categoryKo: "몬스터·드래곤 외피",
       descriptionKo:
-        "깊은 Ambient Occlusion 비늘 틈새 암부와 붉은 용암 프레넬 림을 결합해 거대 드래곤·마수의 위압적인 질감을 만화적으로 렌더링합니다.",
+        "깊은 Ambient Occlusion 비늘 틈새 암부와 붉은 용암 프레넬 림을 결합해 거대 드래곤·마수의 위압적인 질감을 만화적으로 렌더링해요.",
       toonComponent: "DIFFUSE",
       toonSize: 0.52,
       toonSmooth: 0.08,
@@ -96,7 +96,7 @@ export const BLENDER_NPR_SHADER_PRESETS: readonly BlenderNprShaderPreset[] =
       nameKo: "판타지 주인공 실크·웜톤 셀",
       categoryKo: "인물·의상 복식",
       descriptionKo:
-        "3단 EASE 소프트 컬러램프와 은은한 서브서피스 코랄 중간톤으로 주인공 클로즈업 컷의 화사한 만화 채색을 완성합니다.",
+        "3단 EASE 소프트 컬러램프와 은은한 서브서피스 코랄 중간톤으로 주인공 클로즈업 컷의 화사한 만화 채색을 완성해요.",
       toonComponent: "DIFFUSE",
       toonSize: 0.62,
       toonSmooth: 0.22,
@@ -122,7 +122,7 @@ export const BLENDER_NPR_SHADER_PRESETS: readonly BlenderNprShaderPreset[] =
       nameKo: "마검 암흑 검기·네온 오라",
       categoryKo: "검기·마법 무기 이펙트",
       descriptionKo:
-        "칠흑 같은 중심부와 강렬한 자홍·청록 LayerWeight 외곽 발광으로 판타지 웹툰 특유의 오라 검기를 셰이더 수준에서 생성합니다.",
+        "칠흑 같은 중심부와 강렬한 자홍·청록 LayerWeight 외곽 발광으로 판타지 웹툰 특유의 오라 검기를 셰이더 수준에서 생성해요.",
       toonComponent: "GLOSSY",
       toonSize: 0.3,
       toonSmooth: 0.04,
@@ -148,7 +148,7 @@ export const BLENDER_NPR_SHADER_PRESETS: readonly BlenderNprShaderPreset[] =
       nameKo: "뤼미에르 황실 벨벳·금사 브로케이드",
       categoryKo: "로판 황실 드레스·보석 장신구",
       descriptionKo:
-        "블렌더 5.3 OpenPBR 프리즘 분산과 4단 EASE 버건디 벨벳 컬러램프, 샴페인 골드 가장자리 광택으로 로판 연회 복식과 보석 브로치를 우아하게 채색합니다.",
+        "블렌더 5.3 OpenPBR 프리즘 분산과 4단 EASE 버건디 벨벳 컬러램프, 샴페인 골드 가장자리 광택으로 로판 연회 복식과 보석 브로치를 우아하게 채색해요.",
       toonComponent: "GLOSSY",
       toonSize: 0.48,
       toonSmooth: 0.24,
@@ -182,7 +182,7 @@ export const BLENDER_FREESTYLE_INK_PRESETS: readonly BlenderFreestyleInkPreset[]
       id: "fantasy-action-gpen-calligraphic",
       nameKo: "판타지 액션 G펜 캘리그래피",
       descriptionKo:
-        "강한 필압 대비(Calligraphic 35° 펜촉)와 끝점 뻗침(BackboneStretcher)으로 무기 검격·갑주 외곽선의 박력 있는 만화 펜선을 생성합니다.",
+        "강한 필압 대비(Calligraphic 35° 펜촉)와 끝점 뻗침(BackboneStretcher)으로 무기 검격·갑주 외곽선의 박력 있는 만화 펜선을 생성해요.",
       enabledEdgeTypes: [
         "SILHOUETTE",
         "CREASE",
@@ -208,7 +208,7 @@ export const BLENDER_FREESTYLE_INK_PRESETS: readonly BlenderFreestyleInkPreset[]
       id: "monster-rough-brush-ink",
       nameKo: "몬스터 거친 붓펜·먹선",
       descriptionKo:
-        "높은 SpatialNoise 떨림과 낮은 Crease 임계각(85°)으로 거대 마수·드래곤 비늘과 근육의 거친 디테일 선화를 추출합니다.",
+        "높은 SpatialNoise 떨림과 낮은 Crease 임계각(85°)으로 거대 마수·드래곤 비늘과 근육의 거친 디테일 선화를 추출해요.",
       enabledEdgeTypes: [
         "SILHOUETTE",
         "CREASE",
@@ -234,7 +234,7 @@ export const BLENDER_FREESTYLE_INK_PRESETS: readonly BlenderFreestyleInkPreset[]
       id: "architectural-clean-lineart",
       nameKo: "성채·배경 정밀 LineArt",
       descriptionKo:
-        "떨림 없는 균일 펜선과 재질 경계(MaterialBoundary) 검출로 판타지 왕성·신전 배경의 깔끔한 건축 선화를 보장합니다.",
+        "떨림 없는 균일 펜선과 재질 경계(MaterialBoundary) 검출로 판타지 왕성·신전 배경의 깔끔한 건축 선화를 보장해요.",
       enabledEdgeTypes: ["SILHOUETTE", "CREASE", "BORDER", "MATERIAL_BOUNDARY"],
       creaseAngleDeg: 115,
       suggestiveContourKrEpsilon: 0.2,
@@ -255,7 +255,7 @@ export const BLENDER_FREESTYLE_INK_PRESETS: readonly BlenderFreestyleInkPreset[]
       id: "arcane-blueprint-xray-lineart",
       nameKo: "마법진·투시 차폐 LineArt (Occlusion)",
       descriptionKo:
-        "가림 단계에 따른 선화 설정으로 마법 구체 내부 코어나 결계 너머의 구조선을 표현하는 프리셋입니다.",
+        "가림 단계에 따른 선화 설정으로 마법 구체 내부 코어나 결계 너머의 구조선을 표현하는 프리셋이에요.",
       enabledEdgeTypes: ["SILHOUETTE", "CREASE", "BORDER"],
       creaseAngleDeg: 100,
       suggestiveContourKrEpsilon: 0.1,
@@ -276,7 +276,7 @@ export const BLENDER_FREESTYLE_INK_PRESETS: readonly BlenderFreestyleInkPreset[]
       id: "rofan-delicate-dip-pen-lace",
       nameKo: "로판 세밀 둥근펜·레이스 금박선",
       descriptionKo:
-        "미세한 1.35px 둥근펜 테이퍼링과 재질 경계선 검출로 티아라·레이스 프릴·찻잔 세공의 섬세한 순정·로판 펜선 디테일을 살립니다.",
+        "미세한 1.35px 둥근펜 테이퍼링과 재질 경계선 검출로 티아라·레이스 프릴·찻잔 세공의 섬세한 순정·로판 펜선 디테일을 살려요.",
       enabledEdgeTypes: [
         "SILHOUETTE",
         "CREASE",

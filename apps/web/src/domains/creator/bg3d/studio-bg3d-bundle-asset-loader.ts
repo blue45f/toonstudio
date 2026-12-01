@@ -102,20 +102,20 @@ function sourceIsCurrent(id: string, identity: string): boolean {
 }
 
 function assertGlbHeader(bytes: Uint8Array, byteSize: number): void {
-  if (bytes.byteLength !== byteSize) throw new Error("번들 에셋 응답 크기가 테마 팩 메타데이터와 다릅니다.");
-  if (bytes.byteLength < 12) throw new Error("번들 에셋 응답이 GLB로 보기에는 너무 짧습니다.");
+  if (bytes.byteLength !== byteSize) throw new Error("번들 소재 응답 크기가 테마 팩 메타데이터와 달라요.");
+  if (bytes.byteLength < 12) throw new Error("번들 소재 응답이 GLB로 보기에는 너무 짧아요.");
   // GLB magic "glTF"를 확인한다. 버전·길이·구조 검증은 GLB 검증 파이프라인의 몫이다.
   if (bytes[0] !== 0x67 || bytes[1] !== 0x6c || bytes[2] !== 0x54 || bytes[3] !== 0x46) {
-    throw new Error("번들 에셋 응답이 GLB 형식이 아닙니다.");
+    throw new Error("번들 소재 응답이 GLB 형식이 아니에요.");
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  if (view.getUint32(4, true) !== 2) throw new Error("번들 에셋 응답의 GLB 버전이 지원 범위 밖입니다.");
-  if (view.getUint32(8, true) !== bytes.byteLength) throw new Error("번들 에셋 응답의 GLB 길이가 헤더와 다릅니다.");
+  if (view.getUint32(4, true) !== 2) throw new Error("번들 소재 응답의 GLB 버전이 지원 범위 밖이에요.");
+  if (view.getUint32(8, true) !== bytes.byteLength) throw new Error("번들 소재 응답의 GLB 길이가 헤더와 달라요.");
 }
 
 async function fetchAssetBytes(asset: StudioBg3dBundleThemePackAsset, url: string, signal?: AbortSignal): Promise<StudioBg3dBundleAssetBytes> {
   const response = await fetch(url, { signal, credentials: "same-origin" });
-  if (!response.ok) throw new Error(`번들 에셋을 불러오지 못했습니다 (HTTP ${response.status}).`);
+  if (!response.ok) throw new Error(`번들 소재를 불러오지 못했어요 (HTTP ${response.status}).`);
   const bytes = new Uint8Array(await response.arrayBuffer());
   assertGlbHeader(bytes, asset.bytes);
   return { bytes, mimeType: "model/gltf-binary" };
@@ -222,17 +222,17 @@ async function loadRecordFromSource(
   prepare: StudioBg3dBundleRecordPreparer,
 ): Promise<Bg3dVerifiedStoredRecord> {
   const identity = recordSourceIdentity.get(source);
-  if (!identity || !sourceIsCurrent(source.id, identity)) throw new TypeError("번들 에셋의 출처·권리가 변경됐습니다. 목록을 새로 읽어 주세요.");
+  if (!identity || !sourceIsCurrent(source.id, identity)) throw new TypeError("번들 소재의 출처·권리가 변경됐어요. 목록을 새로 읽어 주세요.");
   const existing = verifiedRecordPromiseById.get(source.id);
   if (existing?.identity === identity) {
     const record = await existing.pending;
     if (verifiedRecordPromiseById.get(source.id) !== existing || !sourceIsCurrent(source.id, identity)) {
-      throw new TypeError("번들 에셋의 출처·권리가 변경됐습니다. 목록을 새로 읽어 주세요.");
+      throw new TypeError("번들 소재의 출처·권리가 변경됐어요. 목록을 새로 읽어 주세요.");
     }
     return record;
   }
   const pending = source.loadSource().then(async (loaded) => {
-    if (!sourceIsCurrent(source.id, identity)) throw new TypeError("번들 에셋의 출처·권리가 변경됐습니다. 목록을 새로 읽어 주세요.");
+    if (!sourceIsCurrent(source.id, identity)) throw new TypeError("번들 소재의 출처·권리가 변경됐어요. 목록을 새로 읽어 주세요.");
     const record = await prepare({
       file: {
         name: source.fileName,
@@ -251,7 +251,7 @@ async function loadRecordFromSource(
       executionBackend,
     });
     if (verifiedRecordPromiseById.get(source.id) !== entry || !sourceIsCurrent(source.id, identity)) {
-      throw new TypeError("번들 에셋의 출처·권리가 변경됐습니다. 목록을 새로 읽어 주세요.");
+      throw new TypeError("번들 소재의 출처·권리가 변경됐어요. 목록을 새로 읽어 주세요.");
     }
     return record;
   }).finally(() => {

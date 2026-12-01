@@ -6,10 +6,12 @@
  */
 import { RotateCcw } from "lucide-react";
 
+import { StudioCanonicalFilterNotice } from "./filter/StudioCanonicalFilterNotice";
 import { DUOTONE_PRESETS } from "./studio-color-palettes";
 import {
   IMAGE_ADJUSTMENT_RANGES,
   IMAGE_FILTER_PRESETS,
+  STUDIO_POSTERIZE_MAX_LEVELS,
   imageFilterResetPatch,
   type ImageFilterPatch,
 } from "./studio-filters";
@@ -189,7 +191,7 @@ export function StudioImageFilterPanel({
             <input
               type="range"
               min={0}
-              max={8}
+              max={STUDIO_POSTERIZE_MAX_LEVELS}
               step={1}
               value={values.posterize ?? 0}
               onChange={(e) => onPatch({ posterize: Number(e.target.value) })}
@@ -383,6 +385,7 @@ export function StudioImageFilterPanel({
           </>
         )}
       </div>
+      <StudioCanonicalFilterNotice panelId="StudioImageFilterPanel" />
     </div>
   );
 }

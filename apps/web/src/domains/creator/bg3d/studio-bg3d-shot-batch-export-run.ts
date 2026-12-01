@@ -201,7 +201,7 @@ export function createStudioBg3dShotBatchExportRunner(
   } = ctx;
   async function exportSavedShotsAsZip() {
     if (captureInFlightRef.current) {
-      setError(frozenStatus6Text("studio.frozenStatus6.shotBatch.captureBusy", "다른 3D 캡처가 진행 중입니다. 완료하거나 취소한 뒤 컷 배치 출력을 다시 실행해 주세요."));
+      setError(frozenStatus6Text("studio.frozenStatus6.shotBatch.captureBusy", "다른 3D 캡처가 진행 중이에요. 완료하거나 취소한 뒤 컷 배치 출력을 다시 실행해 주세요."));
       return;
     }
     if (shotBatchBlockedReason) {
@@ -222,15 +222,15 @@ export function createStudioBg3dShotBatchExportRunner(
     }
     const batchSourceRevision = serializeStudioBg3dSceneDocument(currentDocument);
     if (!batchSourceRevision) {
-      setError(frozenStatus6Text("studio.frozenStatus6.shotBatch.revisionPinFailed", "컷 배치 장면 revision을 안전하게 고정하지 못했습니다."));
+      setError(frozenStatus6Text("studio.frozenStatus6.shotBatch.revisionPinFailed", "컷 배치 장면 revision을 안전하게 고정하지 못했어요."));
       return;
     }
     if (!recoveryScope) {
-      setError(frozenStatus6Text("studio.frozenStatus6.shotBatch.recoveryScopePreparing", "컷 배치 복구 범위를 준비하는 중입니다. 잠시 후 다시 실행해 주세요."));
+      setError(frozenStatus6Text("studio.frozenStatus6.shotBatch.recoveryScopePreparing", "컷 배치 복구 범위를 준비하는 중이에요. 잠시 후 다시 실행해 주세요."));
       return;
     }
     if (!captureRef.current.adapter || !originalViewportApi) {
-      setError(frozenStatus6Text("studio.frozenStatus6.shotBatch.viewportNotReady", "컷을 렌더할 3D 뷰포트가 아직 준비되지 않았습니다."));
+      setError(frozenStatus6Text("studio.frozenStatus6.shotBatch.viewportNotReady", "컷을 렌더할 3D 뷰포트가 아직 준비되지 않았어요."));
       return;
     }
     const sharedCharacterAuthorityResult = acquireSharedCharacterCaptureAuthority();
@@ -276,13 +276,13 @@ export function createStudioBg3dShotBatchExportRunner(
     } catch (cause) {
       finishShotBatchBeforeSession(
         cause instanceof Error && cause.name === "AbortError"
-          ? frozenStatus6Text("studio.frozenStatus6.shotBatch.aborted", "컷 일괄 렌더를 중단했습니다.")
-          : "컷 일괄 출력 런타임을 불러오지 못했습니다. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.",
+          ? frozenStatus6Text("studio.frozenStatus6.shotBatch.aborted", "컷 일괄 렌더를 중단했어요.")
+          : "컷 일괄 출력 런타임을 불러오지 못했어요. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.",
       );
       return;
     }
     if (!componentActiveRef.current || controller.signal.aborted) {
-      finishShotBatchBeforeSession(frozenStatus6Text("studio.frozenStatus6.shotBatch.aborted", "컷 일괄 렌더를 중단했습니다."));
+      finishShotBatchBeforeSession(frozenStatus6Text("studio.frozenStatus6.shotBatch.aborted", "컷 일괄 렌더를 중단했어요."));
       return;
     }
     const {
@@ -319,8 +319,8 @@ export function createStudioBg3dShotBatchExportRunner(
     } catch (cause) {
       finishShotBatchBeforeSession(
         cause instanceof Error && cause.message.trim().length > 0
-          ? `컷 일괄 출력 런타임을 초기화하지 못했습니다. ${cause.message}`
-          : "컷 일괄 출력 런타임을 초기화하지 못했습니다.",
+          ? `컷 일괄 출력 런타임을 초기화하지 못했어요. ${cause.message}`
+          : "컷 일괄 출력 런타임을 초기화하지 못했어요.",
       );
       return;
     }
@@ -340,7 +340,7 @@ export function createStudioBg3dShotBatchExportRunner(
       if (allowed) return;
       if (!controller.signal.aborted) recoveryAccessRevoked = true;
       controller.abort();
-      throw Object.assign(new Error("컷 배치 복구 접근 권한이 변경되었습니다."), {
+      throw Object.assign(new Error("컷 배치 복구 접근 권한이 변경됐어요."), {
         name: "AbortError",
       });
     };
@@ -370,7 +370,7 @@ export function createStudioBg3dShotBatchExportRunner(
         signal: controller.signal,
         timeoutMs: 15_000,
       });
-      if (!transitionedViewport) throw new Error("컷 계획용 단일 viewport를 준비하지 못했습니다.");
+      if (!transitionedViewport) throw new Error("컷 계획용 단일 viewport를 준비하지 못했어요.");
       planningViewportApi = transitionedViewport;
       const planningAdapter = await acquireStudioBg3dCaptureAdapterAfterViewTransition({
         isActive: () => componentActiveRef.current && !controller.signal.aborted,
@@ -379,7 +379,7 @@ export function createStudioBg3dShotBatchExportRunner(
         signal: controller.signal,
         timeoutMs: 15_000,
       });
-      if (!planningAdapter) throw new Error("컷 계획용 3D 캡처 adapter를 준비하지 못했습니다.");
+      if (!planningAdapter) throw new Error("컷 계획용 3D 캡처 adapter를 준비하지 못했어요.");
       const sourceSize = await getStudioBg3dCaptureSourceSize(planningAdapter);
       const captureQuality = resolveStudioBg3dDeviceQuality({
         document: currentDocument,
@@ -390,7 +390,7 @@ export function createStudioBg3dShotBatchExportRunner(
       const captureSpecs: StudioBg3dShotBatchCaptureSpecInput[] = shots.map((sourceShot) => {
         const appliedShot = applyStudioBg3dShot(currentDocument, sourceShot.id);
         const applied = appliedShot ? freezeStudioBg3dShotAnimationsForBatch(appliedShot) : null;
-        if (!applied) throw new Error("컷의 고정 캡처 계획을 만들 수 없습니다.");
+        if (!applied) throw new Error("컷의 고정 캡처 계획을 만들 수 없어요.");
         const requestedHeight = shotBatchExportHeight === "per-shot"
           ? applied.output.exportHeight
           : shotBatchExportHeight;
@@ -402,7 +402,7 @@ export function createStudioBg3dShotBatchExportRunner(
           maxPixels,
           maxEdge: STUDIO_BG3D_SHOT_BATCH_MAX_DIMENSION,
         });
-        if (!size) throw new Error("컷 출력 해상도를 안전한 예산 안에서 동결하지 못했습니다.");
+        if (!size) throw new Error("컷 출력 해상도를 안전한 예산 안에서 동결하지 못했어요.");
         const background = createStudioBg3dCaptureBackgroundSnapshot({
           background: applied.background,
           transparent: applied.output.transparentBackground,
@@ -416,7 +416,7 @@ export function createStudioBg3dShotBatchExportRunner(
           shotQuality.maxRenderPixels !== captureQuality.maxRenderPixels ||
           shotQuality.textureScale !== captureQuality.textureScale ||
           shotQuality.lodBias !== captureQuality.lodBias) {
-          throw new Error("컷별 캡처 품질이 공통 기기 프로필과 일치하지 않습니다.");
+          throw new Error("컷별 캡처 품질이 공통 기기 프로필과 일치하지 않아요.");
         }
         return {
           shotId: sourceShot.id,
@@ -494,8 +494,8 @@ export function createStudioBg3dShotBatchExportRunner(
           setShotBatchProgress(null);
           setError(resolveStudioBg3dShotBatchPlanErrorFromCause(cause) ?? resolveStudioBg3dShotBatchRecoveryErrorFromCause(cause) ?? (cause instanceof StudioBg3dShotBatchRecoveryError ? cause.message
             : cause instanceof Error && cause.name === "AbortError"
-              ? recoveryAccessRevoked ? frozenStatus6Text("studio.frozenStatus6.shotBatch.accessChangedAbort", "작품 열람 권한 또는 저장 대상이 변경되어 컷 일괄 렌더를 안전하게 중단했습니다.") : frozenStatus6Text("studio.frozenStatus6.shotBatch.aborted", "컷 일괄 렌더를 중단했습니다.")
-              : cause instanceof Error ? cause.message : frozenStatus6Text("studio.frozenStatus6.shotBatch.planFailed", "결정적 컷 계획을 만들지 못했습니다.")));
+              ? recoveryAccessRevoked ? frozenStatus6Text("studio.frozenStatus6.shotBatch.accessChangedAbort", "작품 열람 권한 또는 저장 대상이 변경되어 컷 일괄 렌더를 안전하게 중단했어요.") : frozenStatus6Text("studio.frozenStatus6.shotBatch.aborted", "컷 일괄 렌더를 중단했어요.")
+              : cause instanceof Error ? cause.message : frozenStatus6Text("studio.frozenStatus6.shotBatch.planFailed", "결정적 컷 계획을 만들지 못했어요.")));
           });
       }
       return;
@@ -529,7 +529,7 @@ export function createStudioBg3dShotBatchExportRunner(
       for (let index = 0; index < batchPlan.shots.length; index += 1) {
         if (controller.signal.aborted) throw Object.assign(new Error("취소됨"), { name: "AbortError" });
         const shot = batchPlan.shots[index];
-        if (!shot) throw new Error("컷 순서를 읽지 못했습니다.");
+        if (!shot) throw new Error("컷 순서를 읽지 못했어요.");
         const queueItem = recoverySession.queue.items[index];
         if (queueItem?.status === "succeeded") continue;
         if (document.visibilityState === "hidden") {
@@ -554,7 +554,7 @@ export function createStudioBg3dShotBatchExportRunner(
               applied,
             )
           : null;
-        if (!applied || !projected) throw new Error("컷 장면을 렌더 상태로 복원하지 못했습니다.");
+        if (!applied || !projected) throw new Error("컷 장면을 렌더 상태로 복원하지 못했어요.");
         const backgroundSnapshot = createStudioBg3dCaptureBackgroundSnapshot({
           background: applied.background,
           transparent: applied.output.transparentBackground,
@@ -564,7 +564,7 @@ export function createStudioBg3dShotBatchExportRunner(
           plannedBackground.color.toLowerCase() !== shot.capture.background.color.toLowerCase() ||
           plannedBackground.alpha !== shot.capture.background.alpha
         ) {
-          throw new Error("컷 배경이 동결된 캡처 계획과 달라졌습니다.");
+          throw new Error("컷 배경이 동결된 캡처 계획과 달라졌어요.");
         }
         const appliedCaptureQuality = resolveStudioBg3dDeviceQuality({
           document: applied,
@@ -579,7 +579,7 @@ export function createStudioBg3dShotBatchExportRunner(
           appliedCaptureQuality.lodBias !== batchPlan.captureOwner.lodBias ||
           appliedCaptureQuality.shadows !== shot.capture.shadows ||
           appliedCaptureQuality.shadowMapSize !== shot.capture.shadowMapSize) {
-          throw new Error("컷별 렌더 품질이 동결된 캡처 계획과 달라졌습니다.");
+          throw new Error("컷별 렌더 품질이 동결된 캡처 계획과 달라졌어요.");
         }
         const previousViewportApi = renderedViewportApi;
         const projectionChanged = renderedProjection !== applied.camera.projection;
@@ -606,7 +606,7 @@ export function createStudioBg3dShotBatchExportRunner(
           timeoutMs: 15_000,
         });
         if (!appliedViewportApi) {
-          throw new Error("컷 카메라를 새 viewport에 안전하게 복원하지 못했습니다.");
+          throw new Error("컷 카메라를 새 viewport에 안전하게 복원하지 못했어요.");
         }
         pendingInitialCameraRef.current = null;
         renderedViewportApi = appliedViewportApi;
@@ -664,7 +664,7 @@ export function createStudioBg3dShotBatchExportRunner(
             ].filter((value): value is string => value !== null);
             if (captureOwnerMismatches.length > 0) {
               throw new Error(
-                `3D 캡처 소유자가 동결된 컷 계획과 달라졌습니다: ${captureOwnerMismatches.join(", ")}.`,
+                `3D 캡처 소유자가 동결된 컷 계획과 달라졌어요: ${captureOwnerMismatches.join(", ")}.`,
               );
             }
             const rasterAuthority = verifySharedCharacterCaptureAuthority(
@@ -745,7 +745,7 @@ export function createStudioBg3dShotBatchExportRunner(
           committedArtifactBytes: accumulatedArtifactBytes,
           signal: controller.signal,
         });
-        if (!activeRunToken) throw new Error("컷 배치 실행 토큰을 읽지 못했습니다.");
+        if (!activeRunToken) throw new Error("컷 배치 실행 토큰을 읽지 못했어요.");
         assertStudioBg3dShotRequestedOutput({
           includeLayeredPsd: batchPlan.includeLayeredPsd,
           shots: [shot],
@@ -799,7 +799,7 @@ export function createStudioBg3dShotBatchExportRunner(
       }
       await assertRecoveryAccess();
       if (images.length === 0) {
-        throw new Error("선택한 패스가 모든 컷에서 꺼져 있어 출력 artifact가 없습니다.");
+        throw new Error("선택한 패스가 모든 컷에서 꺼져 있어 출력 artifact가 없어요.");
       }
       const requestedOutput = {
         includeLayeredPsd: batchPlan.includeLayeredPsd,
@@ -974,7 +974,7 @@ export function createStudioBg3dShotBatchExportRunner(
         ? "브라우저 복구 저장소"
         : "현재 탭 메모리";
       const recoveryWarning = recoveryTransitionFailed
-        ? " 복구 상태 전이를 기록하지 못해 다음 실행에서 현재 컷을 다시 검증합니다."
+        ? " 복구 상태 전이를 기록하지 못해 다음 실행에서 현재 컷을 다시 검증해요."
         : recoverySession.degradedReason
           ? ` ${resolveStudioBg3dShotBatchRecoveryDegradedReason(recoverySession.degradedReason)}`
           : "";
@@ -984,16 +984,16 @@ export function createStudioBg3dShotBatchExportRunner(
         if (aborted) {
           setError(
             recoveryAccessRevoked
-              ? "작품 열람 권한 또는 저장 대상이 변경되어 컷 일괄 렌더를 중단하고 복구 lease를 해제했습니다."
+              ? "작품 열람 권한 또는 저장 대상이 변경되어 컷 일괄 렌더를 중단하고 복구 lease를 해제했어요."
               : completedShots > 0
-              ? `${completedShots}개 컷 artifact를 ${recoveryLocation}에 보존했습니다. 같은 계획으로 다시 실행하면 이어서 렌더합니다.${recoveryWarning}`
-              : `컷 일괄 렌더를 중단했습니다. 같은 계획으로 다시 실행할 수 있습니다.${recoveryWarning}`,
+              ? `${completedShots}개 컷 artifact를 ${recoveryLocation}에 보존했어요. 같은 계획으로 다시 실행하면 이어서 렌더해요.${recoveryWarning}`
+              : `컷 일괄 렌더를 중단했어요. 같은 계획으로 다시 실행할 수 있어요.${recoveryWarning}`,
           );
         } else {
           setError(
             budgetExceeded
-              ? `컷 artifact 합계가 배치 예산을 넘었습니다. 이전 완료 컷은 ${recoveryLocation}에 보존했습니다. 컷이나 패스를 줄여 주세요.${recoveryWarning}`
-              : `컷 일괄 렌더를 완료하지 못했습니다. 완료 artifact를 ${recoveryLocation}에 보존했으므로 같은 계획으로 다시 시도해 주세요.${failureDetail}${recoveryWarning}`,
+              ? `컷 artifact 합계가 배치 예산을 넘었어요. 이전 완료 컷은 ${recoveryLocation}에 보존했어요. 컷이나 패스를 줄여 주세요.${recoveryWarning}`
+              : `컷 일괄 렌더를 완료하지 못했어요. 완료 artifact를 ${recoveryLocation}에 보존했으므로 같은 계획으로 다시 시도해 주세요.${failureDetail}${recoveryWarning}`,
           );
         }
       }
@@ -1047,7 +1047,7 @@ export function createStudioBg3dShotBatchExportRunner(
           setIsCapturing(false);
           setShotBatchProgress(null);
           if (restoreFailed) {
-            setError(frozenStatus6Text("studio.frozenStatus6.shotBatch.cameraRestoreDeferred", "컷 배치 후 원래 카메라 구도를 즉시 복원하지 못했습니다. viewport가 준비되면 자동으로 다시 적용합니다."));
+            setError(frozenStatus6Text("studio.frozenStatus6.shotBatch.cameraRestoreDeferred", "컷 배치 후 원래 카메라 구도를 즉시 복원하지 못했어요. viewport가 준비되면 자동으로 다시 적용해요."));
           }
         });
       }

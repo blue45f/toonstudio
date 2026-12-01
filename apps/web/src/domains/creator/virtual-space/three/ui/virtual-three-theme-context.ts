@@ -24,6 +24,6 @@ export const VirtualThreeThemeContext = createContext<VirtualThreeThemeContextVa
 
 export function useVirtualThreeThemeContext(): VirtualThreeThemeContextValue {
   const value = useContext(VirtualThreeThemeContext);
-  if (!value) throw new Error("3D 테마는 공간 범위의 provider 안에서 사용해야 합니다.");
+  if (!value) throw new Error("3D 테마는 공간 범위의 provider 안에서 사용해야 해요.");
   return value;
 }

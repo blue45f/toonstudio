@@ -6,7 +6,7 @@ import { AdminWorkspaceRepository } from "./admin-workspace.repository";
 
 function requireActor(value: string | undefined): string {
   if (typeof value !== "string" || !value.trim() || value.length > 256) {
-    throw new ForbiddenException("로그인이 필요합니다.");
+    throw new ForbiddenException("로그인이 필요해요.");
   }
   return value;
 }

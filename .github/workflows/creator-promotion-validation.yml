@@ -11,7 +11,7 @@ on:
       - 'apps/web/src/domains/collaboration/**'
       - 'apps/web/src/platform/collaboration-client.ts'
       - 'e2e/creator-hub.spec.ts'
-      - 'playwright.creator-hub.config.ts'
+      - 'config/playwright/playwright.creator-hub.config.ts'
       - 'apps/api/src/modules/promotion/**'
       - 'apps/api/src/platform/database/schema/promotion.schema.ts'
       - 'apps/api/src/platform/database/migrations/0046_creator_promotion_community.sql'
@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           sparse-checkout: |
@@ -42,7 +42,7 @@ jobs:
             apps/api/src/platform/database/migrations/0046_creator_promotion_community.sql
             config/http-response-headers.json
           sparse-checkout-cone-mode: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 24
       - name: Validate inputs, responses, routes and additive migration
@@ -50,29 +50,29 @@ jobs:
   types-and-components:
     name: Creator hub types and regression tests
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 50
     env:
       HUSKY: '0'
       NODE_OPTIONS: --max-old-space-size=12288
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile --prefer-offline
-      - name: Web typecheck
+      # 한 번에 도는 tsc --noEmit은 25분 상한을 넘겨 취소됐다(11-13, 11-26, 12-01).
+      # Core와 같은 샤드 타입 검사로 웹·API 전체를 그대로 검사한다.
+      - name: Web and API typecheck
         env:
-          NODE_OPTIONS: --max-old-space-size=16384
-        run: pnpm exec tsc --noEmit --pretty false
-      - name: API typecheck
-        run: pnpm exec tsc -p apps/api/tsconfig.json --noEmit --pretty false
+          TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
+        run: pnpm run typecheck
       - name: Recruitment, privacy and video regressions
         run: pnpm exec vitest run packages/core/src/collaboration.test.ts apps/api/src/modules/collaboration/collaboration.repository.test.ts apps/web/src/domains/promotion/PromotionVideo.test.tsx apps/web/src/domains/promotion/promotion-draft.test.ts apps/web/src/domains/promotion/PromotionEditorPage.test.tsx apps/api/src/session-middleware.test.ts apps/api/src/csrf-middleware.test.ts
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
       - name: Desktop and mobile checks with explicit API fixtures
-        run: pnpm exec playwright test --config playwright.creator-hub.config.ts
+        run: pnpm exec playwright test --config config/playwright/playwright.creator-hub.config.ts

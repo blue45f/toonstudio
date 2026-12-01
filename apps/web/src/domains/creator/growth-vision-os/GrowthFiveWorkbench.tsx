@@ -139,7 +139,7 @@ export function GrowthFiveWorkbench({ activeTab, onSelectTab }: GrowthFiveWorkbe
           성장 단계 5대 인터랙티브 워크벤치
         </h3>
         <p className="gvos-subtitle">
-          드로잉 방송 스포일러 자동 블러, 해외 바이어 영·일문 피치 룸, 멘토 라이브 첨삭, 오프라인 이어 그리기, 휴재기 캐릭터 Q&amp;A를 바로 시험하고 검증합니다.
+          드로잉 방송 스포일러 자동 블러, 해외 바이어 영·일문 피치 룸, 멘토 라이브 첨삭, 오프라인 이어 그리기, 휴재기 캐릭터 Q&amp;A를 바로 시험하고 검증해요.
         </p>
       </div>
 

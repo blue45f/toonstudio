@@ -157,11 +157,11 @@ export function validateStudioLift3dSource(
   source: StudioLift3dSourceImage | null | undefined,
 ): StudioLift3dResult<StudioLift3dSourceImage> {
   if (!source || typeof source !== "object") {
-    return studioLift3dFailure("invalid-source", "원본 이미지가 필요합니다");
+    return studioLift3dFailure("invalid-source", "원본 이미지가 필요해요");
   }
   const { width, height, pixels } = source;
   if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height)) {
-    return studioLift3dFailure("invalid-source", "이미지 크기는 정수여야 합니다");
+    return studioLift3dFailure("invalid-source", "이미지 크기는 정수여야 해요");
   }
   const { minSourceDimension, maxSourceDimension, maxSourcePixels } = STUDIO_LIFT3D_LIMITS;
   if (
@@ -172,19 +172,19 @@ export function validateStudioLift3dSource(
   ) {
     return studioLift3dFailure(
       "invalid-source",
-      `이미지 한 변은 ${minSourceDimension}px 이상 ${maxSourceDimension}px 이하여야 합니다`,
+      `이미지 한 변은 ${minSourceDimension}px 이상 ${maxSourceDimension}px 이하여야 해요`,
     );
   }
   if (width * height > maxSourcePixels) {
-    return studioLift3dFailure("budget-exceeded", "이미지가 너무 큽니다(32MP 초과)");
+    return studioLift3dFailure("budget-exceeded", "이미지가 너무 커요(32MP 초과)");
   }
   if (!(pixels instanceof Uint8ClampedArray) && !(pixels instanceof Uint8Array)) {
-    return studioLift3dFailure("invalid-source", "픽셀 버퍼는 Uint8(Clamped)Array 여야 합니다");
+    return studioLift3dFailure("invalid-source", "픽셀 버퍼는 Uint8(Clamped)Array 여야 해요");
   }
   if (pixels.length !== width * height * 4) {
     return studioLift3dFailure(
       "invalid-source",
-      "픽셀 버퍼 길이가 선언된 이미지 크기와 맞지 않습니다",
+      "픽셀 버퍼 길이가 선언된 이미지 크기와 맞지 않아요",
     );
   }
   return studioLift3dSuccess(source);
@@ -218,7 +218,7 @@ export function clampStudioLift3dResolution(
       resolution: fallback,
       warning: studioLift3dWarning(
         "resolution-clamped",
-        `해상도 값이 유효하지 않아 기본값 ${fallback}으로 대체했습니다`,
+        `해상도 값이 유효하지 않아 기본값 ${fallback}으로 대체했어요`,
       ),
     };
   }
@@ -226,7 +226,7 @@ export function clampStudioLift3dResolution(
   const clamped = Math.min(upper, Math.max(minResolution, rounded));
   if (clamped === rounded) return { resolution: clamped, warning: null };
   const reason = upper < maxResolution
-    ? `레이어를 겹쳐 쌓느라 상한이 ${upper}으로 내려가, 해상도를 ${clamped}으로 조정했습니다`
-    : `해상도를 ${minResolution}~${upper} 범위의 ${clamped}으로 조정했습니다`;
+    ? `레이어를 겹쳐 쌓느라 상한이 ${upper}으로 내려가, 해상도를 ${clamped}으로 조정했어요`
+    : `해상도를 ${minResolution}~${upper} 범위의 ${clamped}으로 조정했어요`;
   return { resolution: clamped, warning: studioLift3dWarning("resolution-clamped", reason) };
 }

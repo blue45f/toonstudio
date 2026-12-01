@@ -106,7 +106,7 @@ describe("daily inspiration dashboard", () => {
     expect(within(screen.getByLabelText("최근 14일 영감")).getAllByRole("button")).toHaveLength(1);
 
     fireEvent.click(screen.getByRole("button", { name: /완주\s*0/u }));
-    expect(screen.getByText("이 조건에 맞는 영감이 아직 없습니다.")).toBeTruthy();
+    expect(screen.getByText("이 조건에 맞는 영감이 아직 없어요.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "전체 아카이브 보기" }));
     expect(within(screen.getByLabelText("최근 14일 영감")).getAllByRole("button")).toHaveLength(DAILY_THEMES.length);
   });
@@ -146,7 +146,7 @@ describe("daily inspiration dashboard", () => {
     });
 
     expect(within(screen.getByLabelText("이번 주 창작 페이스")).getByText("1일")).toBeTruthy();
-    expect(screen.getByText("오늘의 루프를 완주했습니다.", { exact: false })).toBeTruthy();
+    expect(screen.getByText("오늘의 루프를 완주했어요.", { exact: false })).toBeTruthy();
     fireEvent.click(checks[0]!);
     await waitFor(() => expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("80"));
     expect(parseNowState(localStorage.getItem(NOW_STORAGE_KEY)).completedDates).not.toContain(getKstDay().iso);
@@ -206,7 +206,7 @@ describe("daily inspiration dashboard", () => {
     expect(screen.getByRole("button", { name: "영감 저장 해제" })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "브리프 복사" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("클립보드에 복사하지 못했습니다");
+    expect((await screen.findByRole("alert")).textContent).toContain("클립보드에 복사하지 못했어요");
   });
 
   it("keeps every section one tab away and routes old anchors and the next-step action to their tab", async () => {

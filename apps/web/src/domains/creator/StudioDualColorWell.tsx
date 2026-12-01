@@ -13,10 +13,10 @@ import { cn } from "@/shared/lib/utils";
 
 /* eslint-disable react-refresh/only-export-components -- shared typed hints are tested with their controls */
 export const STUDIO_DUAL_COLOR_WELL_HINTS = {
-  primary: studioToolHintFromLabel("주 색", "펜·도형·채우기에 사용할 주 색을 편집합니다.", undefined, "color-palette", "primary-color"),
-  secondary: studioToolHintFromLabel("보조 색", "주 색과 교환할 보조 색을 같은 색상 편집기에서 고릅니다.", undefined, "color-palette", "secondary-color"),
-  swap: studioToolHintFromLabel("주·보조 색 교체", "두 색의 역할을 한 번에 맞바꿉니다.", "X", "color-palette", "swap-colors"),
-  transparent: studioToolHintFromLabel("지우개로 전환", "마지막으로 사용한 지우개로 전환합니다. 현재 브러시로 투명색을 그리는 기능과 다릅니다.", "E", "color-palette"),
+  primary: studioToolHintFromLabel("주 색", "펜, 도형, 채우기에 쓸 주 색을 고쳐요.", undefined, "color-palette", "primary-color"),
+  secondary: studioToolHintFromLabel("보조 색", "주 색과 맞바꿀 보조 색을 같은 색상 편집기에서 골라요.", undefined, "color-palette", "secondary-color"),
+  swap: studioToolHintFromLabel("주·보조 색 교체", "두 색의 역할을 한 번에 맞바꿔요.", "X", "color-palette", "swap-colors"),
+  transparent: studioToolHintFromLabel("지우개로 전환", "마지막으로 쓴 지우개로 바꿔요. 지금 브러시로 투명색을 칠하는 기능과는 달라요.", "E", "color-palette"),
 } as const;
 
 const TOOLBAR_RECENT_COLOR_LIMIT = 12;

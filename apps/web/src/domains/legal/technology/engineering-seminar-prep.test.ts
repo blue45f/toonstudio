@@ -103,20 +103,24 @@ const PREP_FACTS: readonly PrepFact[] = [
     },
   },
   {
-    atlasId: "toon-shading-outline", needles: ["컬러 또는 톤", "6패스를 선택하면", "그림자·깊이", "여섯 역할"],
+    atlasId: "toon-shading-outline", needles: ["컬러 또는 톤", "6패스를 선택하면", "그림자, 깊이", "여섯 역할"],
     check: () => {
-      expect(readText("apps", "web", "src", "domains", "creator", "runtime-leaves", "studio-bg3d-lt-layer-anchor.ts")).toContain('["color", "tone", "shadow", "depth", "texture-line", "main-line"]');
-      expect(readText("apps", "web", "src", "domains", "creator", "bg3d", "studio-bg3d-lt-layer-plan.ts")).toContain("STUDIO_BG3D_LT_LAYER_ROLES");
+      const roles = flat("apps", "web", "src", "domains", "creator", "runtime-leaves", "studio-bg3d-lt-layer-anchor.ts");
+      expect(roles).toMatch(/STUDIO_BG3D_LT_LAYER_ROLES = \[\s*"color",\s*"tone",\s*"shadow",\s*"depth",\s*"texture-line",\s*"main-line",?\s*\]/u);
+      const planner = flat("apps", "web", "src", "domains", "creator", "bg3d", "studio-bg3d-lt-layer-plan.ts");
+      expect(planner).toMatch(/import \{[^}]*\bSTUDIO_BG3D_LT_LAYER_ROLES\b[^}]*\} from "\.\.\/runtime-leaves\/studio-bg3d-lt-layer-anchor";/u);
+      expect(planner).toMatch(/export \{[^}]*\bSTUDIO_BG3D_LT_LAYER_ROLES\b[^}]*\}/u);
+      expect(planner).toContain("const layers = STUDIO_BG3D_LT_LAYER_ROLES.flatMap");
       const render = readText("apps", "web", "src", "domains", "creator", "bg3d", "studio-bg3d-lt-render.ts");
       expect(render).toContain('role: tone.type === "color" ? "color" : "tone"');
       expect(render).toContain("if (settings.sixPassLt !== undefined) {");
       expect(render).toContain("layers: assembleStudioBg3dSixPassLtLayers(rasterInput, settings.sixPassLt,");
       const card = findAtlasEntry("toon-shading-outline");
-      expect(card?.facts).toContainEqual(expect.objectContaining({ value: "6", label: expect.objectContaining({ ko: "지원하는 레이어 역할: 컬러·톤·그림자·깊이·질감선·주선" }) }));
+      expect(card?.facts).toContainEqual(expect.objectContaining({ value: "6", label: expect.objectContaining({ ko: "지원하는 레이어 역할: 컬러, 톤, 그림자, 깊이, 질감선, 주선" }) }));
       expect(card?.tagline.ko).toContain("기본 LT는 설정에 따라 컬러 또는 톤");
       expect(card?.tagline.en).toContain("six-pass LT separates six roles");
       const architecture = readText("apps", "web", "src", "domains", "legal", "technology", "engineering-architecture-guide-runtime-c.ts");
-      expect(architecture).toContain("6패스 선택 시 컬러·톤·그림자·깊이·질감선·주선 여섯 역할");
+      expect(architecture).toContain("6패스 선택 시 컬러, 톤, 그림자, 깊이, 질감선, 주선 여섯 역할");
       expect(architecture).toContain("selecting six passes inserts color, tone, shadow, depth, texture lines and main lines");
     },
   },
@@ -160,19 +164,19 @@ const PREP_FACTS: readonly PrepFact[] = [
     },
   },
   {
-    atlasId: "oss-pnpm-patches-no-unsafe-eval", needles: ["포크 2개", "30.0.1", "toon-fabric", "unsafe-eval", "braces", "깊이 100"],
+    atlasId: "oss-pnpm-patches-no-unsafe-eval", needles: ["포크 1개", "30.0.1", "toon-fabric", "unsafe-eval", "braces", "깊이 100"],
     check: () => {
       // 패치 개수는 하드코딩하지 않고 pnpm-workspace.yaml 의 patchedDependencies 에서 센다. 패치 파일 수와도 맞아야 한다.
       const count = patchedDependencyCount();
       expect(readdirSync(repo("patches")).filter((name) => name.endsWith(".patch"))).toHaveLength(count);
       const item = questions.find((candidate) => candidate.atlasId === "oss-pnpm-patches-no-unsafe-eval");
       expect(item?.answer.ko).toContain(`pnpm 패치 ${count}개`);
-      expect(item?.answer.en).toContain(`${["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][count]} pnpm patches`);
+      expect(item?.answer.en).toContain(`${["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"][count]} pnpm patches`);
       const cargo = readText("crates", "vendor", "wgpu-toon", "Cargo.toml");
       expect(cargo).toMatch(/name = "wgpu"\s+version = "30\.0\.1"/u);
       expect(cargo).toContain("toon-fabric = []");
-      expect(flat("pnpm-workspace.yaml")).toContain("'braces@>=3.0.0 <3.0.4': 'file:patches/braces'");
-      expect(readText("patches", "braces", "lib", "constants.js")).toContain("MAX_DEPTH: 100,");
+      expect(flat("pnpm-workspace.yaml")).toContain("braces@3.0.3: patches/braces@3.0.3.patch");
+      expect(readText("patches", "braces@3.0.3.patch")).toContain("MAX_DEPTH: 100,");
       // 카드의 패치 개수 표기는 카드 담당이 갱신하므로 숫자는 묻지 않고 '3개는 new Function' 구조만 본다.
       expect(cardText("oss-pnpm-patches-no-unsafe-eval")).toMatch(/패치 \d+개 중 3개는 new Function/u);
     },
@@ -213,11 +217,11 @@ const PREP_FACTS: readonly PrepFact[] = [
     },
   },
   {
-    atlasId: "onnx-runtime-web-inference", needles: ["119,438,571", "79MB", "123MB", "SHA-256", "512×512", "2026-10-03"],
+    atlasId: "onnx-runtime-web-inference", needles: ["157,764,436", "79MB", "123MB", "SHA-256", "512×512", "2026-10-03"],
     check: () => {
       const files = onnxModelFiles();
-      expect(files).toHaveLength(6);
-      expect(files.reduce((sum, file) => sum + file.bytes, 0)).toBe(119_438_571);
+      expect(files).toHaveLength(10);
+      expect(files.reduce((sum, file) => sum + file.bytes, 0)).toBe(157_764_436);
       expect(Math.max(...files.map((file) => file.bytes))).toBe(79_269_994);
       expect(readText("apps", "web", "src", "domains", "creator", "studio-onnx-tag2pix.ts")).toContain("STUDIO_TAG2PIX_INPUT_SIZE = 512");
       expect(cardText("transformers-js-translation")).toContain("123");
@@ -385,7 +389,7 @@ describe("준비실 예상 질문 계약", () => {
     const named = KNOWN_PRODUCTS.filter((product) => item?.answer.ko.includes(product));
     expect(named.length).toBeGreaterThanOrEqual(1);
     expect(named.length).toBeLessThanOrEqual(4);
-    expect(item?.answer.ko).toMatch(/가격·점유율·우열은 확인하지 않았습니다/u);
+    expect(item?.answer.ko).toMatch(/가격, 점유율, 우열은 확인하지 않았습니다/u);
     // 우리 제품 차별점 질문도 경쟁 제품의 가격·점유율·기능 우열을 조사하지 않았다고 밝힌다.
     const differentiation = questions.find((candidate) => candidate.atlasId === "renderer-role-ledger");
     expect(differentiation?.answer.ko).toContain("조사하지 않았습니다");

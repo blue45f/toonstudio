@@ -65,7 +65,7 @@ export class StudioP2pCreativeHuddleController extends StudioP2pHuddleController
   private action(run: () => boolean): boolean {
     if (!this.bridge.active || super.snapshot().closed) return false;
     this.alignPeers(super.snapshot()); const sent = run();
-    this.activityError = sent ? null : "활동 전송을 확인하지 못했습니다. 입력·참여자를 확인해 주세요. 연결이 회복되면 현재 상태를 다시 보냅니다.";
+    this.activityError = sent ? null : "활동 전송을 확인하지 못했어요. 입력·참여자를 확인해 주세요. 연결이 회복되면 현재 상태를 다시 보내요.";
     this.emitActivities(); return sent;
   }
   startChallenge(id: string): boolean { return this.action(() => this.activities.startChallenge(id)); }

@@ -73,7 +73,7 @@ describe("StudioSelectionWorkbenchPanel", () => {
     expect(html).toContain('aria-label="선택 경계 균형 스무딩"');
     expect(html).toContain('aria-label="선택 경계 강하게 스무딩"');
     expect(html).toContain('aria-label="현재 픽셀 선택 저장"');
-    expect(html).toContain("프로젝트 데이터에는 포함되지 않습니다.");
+    expect(html).toContain("프로젝트 데이터에는 포함되지 않아요.");
   });
 
   it("hydrates a scoped saved-selection library from the injected storage boundary", () => {
@@ -110,7 +110,7 @@ describe("StudioSelectionWorkbenchPanel", () => {
       selection: { ...emptyPixelSelection(), invert: true },
     });
     expect(openingButtonForLabel(fullImage, "선택 경계 균형 스무딩")).toContain('disabled=""');
-    expect(fullImage).toContain("자유형 또는 점이 충분한 선택 경계");
+    expect(fullImage).toContain("자유형 선택 경계나 점이 충분한 선택 경계");
   });
 
   it("locks all entry points while another pixel operation is busy", () => {

@@ -160,13 +160,13 @@ export const FALSE_PERSPECTIVE_PRESETS: Readonly<Record<FalsePerspectivePresetId
   neutral: {
     id: "neutral",
     labelKo: "표준 원근",
-    summaryKo: "과장 없이 카메라 본래 투시를 유지합니다.",
+    summaryKo: "과장 없이 카메라 본래 투시를 유지해요.",
     config: createDefaultFalsePerspectiveConfig(),
   },
   "action-punch": {
     id: "action-punch",
     labelKo: "액션 펀치 돌출",
-    summaryKo: "전경 오른주먹을 극대화하고 머리를 살짝 줄여 타격감을 높입니다.",
+    summaryKo: "앞쪽 오른주먹을 크게 키우고 머리를 살짝 줄여 타격감을 높여요.",
     config: {
       ...createDefaultFalsePerspectiveConfig(),
       enabled: true,
@@ -197,7 +197,7 @@ export const FALSE_PERSPECTIVE_PRESETS: Readonly<Record<FalsePerspectivePresetId
   "dynamic-kick": {
     id: "dynamic-kick",
     labelKo: "하이킥 발 과장",
-    summaryKo: "앞으로 뻗은 발과 하체를 웅장하게 확대합니다.",
+    summaryKo: "앞으로 뻗은 발과 하체를 웅장하게 확대해요.",
     config: {
       ...createDefaultFalsePerspectiveConfig(),
       enabled: true,
@@ -220,7 +220,7 @@ export const FALSE_PERSPECTIVE_PRESETS: Readonly<Record<FalsePerspectivePresetId
   "sword-thrust": {
     id: "sword-thrust",
     labelKo: "무기 찌르기 원근",
-    summaryKo: "칼끝·무기 소품만 카메라 쪽으로 뻗어 나오게 과장합니다.",
+    summaryKo: "칼끝·무기 소품만 카메라 쪽으로 뻗어 나오게 과장해요.",
     config: {
       ...createDefaultFalsePerspectiveConfig(),
       enabled: true,
@@ -242,7 +242,7 @@ export const FALSE_PERSPECTIVE_PRESETS: Readonly<Record<FalsePerspectivePresetId
   "heroic-low-angle": {
     id: "heroic-low-angle",
     labelKo: "영웅 로우앵글",
-    summaryKo: "양발을 묵직하게 키우고 머리를 미세하게 줄여 장신 실루엣을 만듭니다.",
+    summaryKo: "양발을 묵직하게 키우고 머리를 미세하게 줄여 장신 실루엣을 만들어요.",
     config: {
       ...createDefaultFalsePerspectiveConfig(),
       enabled: true,

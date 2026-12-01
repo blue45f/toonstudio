@@ -90,7 +90,7 @@ export function StudioBalloonPenAndTailsDrawer({
         <button
           type="button"
           disabled={disabled}
-          title="제어점 기반 매끄러운 스플라인 외곽선을 생성합니다."
+          title="제어점 기반 매끄러운 스플라인 외곽선을 생성해요."
           onClick={() => {
             const authored = authorBalloonFromCurveControlPoints([
               { x: 24, y: 8 },
@@ -121,7 +121,7 @@ export function StudioBalloonPenAndTailsDrawer({
             key={item.kind}
             type="button"
             disabled={disabled}
-            title={`${item.label} 외곽선을 생성해 적용합니다.`}
+            title={`${item.label} 외곽선을 생성해 적용해요.`}
             onClick={() => {
               const plan = buildMultiJointBalloonTail({
                 kind: item.kind,

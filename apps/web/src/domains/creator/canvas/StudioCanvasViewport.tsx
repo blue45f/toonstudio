@@ -1,4 +1,6 @@
-import { memo, useCallback, useId } from "react";
+import { memo, Suspense, useCallback, useId } from "react";
+import { StudioDocumentViewAreaGuide } from "../studio-page-lazy-ui";
+import { useStudioDocumentGuide } from "../reader-preview/StudioDocumentGuideContext";
 
 import { CANVAS_W } from "../studio-assets";
 import { studioUiDensityAllows } from "../studio-ui-density";
@@ -11,6 +13,7 @@ import { StudioCinematicCanvasWelcome } from "./StudioCinematicCanvasWelcome";
 import { shouldShowStudioCinematicCanvasWelcome } from "./studio-cinematic-canvas-welcome-visibility";
 import { useStudioCanvasViewportInteraction } from "./studio-canvas-viewport-interaction";
 import { useStudioCanvasViewportLiveSurfaces } from "./studio-canvas-viewport-live-surfaces";
+import { useStudioCanvasAutoScale } from "./use-studio-canvas-auto-scale";
 import { localizeText } from "./studio-canvas-viewport-primitives";
 import { useStudioHandNavigation } from "./useStudioHandNavigation";
 import { useStudioHandShortcutController } from "./useStudioHandShortcutController";
@@ -36,11 +39,19 @@ export {
   type StudioLivingInkOverlaySurfaceBinding,
 };
 
+
 export const StudioCanvasViewport = memo(function StudioCanvasViewport({
   zoomHostRef,
   ...rest
 }: StudioCanvasViewportProps) {
   const props: StudioCanvasViewportProps = { zoomHostRef, ...rest };
+  const documentGuide = useStudioDocumentGuide();
+  useStudioCanvasAutoScale({
+    wrapRef: props.wrapRef,
+    documentWidth: props.canvasRotation === 90 || props.canvasRotation === 270 ? props.canvasH : CANVAS_W,
+    maximumScale: props.autoFitMaximumScale,
+    setScale: props.setScale,
+  });
   const clarity = useStudioDrawingClarity();
   const inputNoticeId = useId();
   const existingSourceNotice = props.sourceHydrationPending || props.collaborationDocumentUnavailable;
@@ -382,7 +393,7 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
         aria-describedby={props.canvasInputStatus && props.canvasInputStatus !== "ready" ? `${canvasLiveSummaryId} ${inputNoticeId}` : canvasLiveSummaryId}
         aria-label={localizeText(
           t,
-          "작업 캔버스 — 휠로 세로 이동, Shift+휠로 가로 이동, H·스페이스·휠 버튼 드래그 또는 방향키로 자유 이동",
+          "작업 캔버스: 휠로 세로 이동, Shift+휠로 가로 이동, H·스페이스·휠 버튼 드래그나 방향키로 자유 이동",
           "studio.canvas.canvasAriaLabel"
         )}
         onDragLeave={onWrapDragLeave}
@@ -477,6 +488,13 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
           bindZoomHost={bindZoomHost}
         />
       </div>
+      {documentGuide?.projectId && live.pixiMountParent && !props.isExporting && !props.masterEditMode && !existingSourceNotice && !workHydrationFailed ? (
+        <Suspense fallback={null}>
+          <StudioDocumentViewAreaGuide key={documentGuide.projectId} projectId={documentGuide.projectId}
+            host={live.pixiMountParent} viewport={props} transform={live.pixiSceneDocumentTransform}
+            onClose={() => documentGuide.select(null)} />
+        </Suspense>
+      ) : null}
       {!existingSourceNotice && <StudioCanvasInputNotice status={props.canvasInputStatus} id={inputNoticeId} />}
       <StudioCanvasViewportHudOverlays
         viewport={props}

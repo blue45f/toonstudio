@@ -41,7 +41,7 @@ export function MyNewslettersPage() {
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-fg-2">
             {t(
-              "구독한 작가의 새 화 소식을 이메일로 받아 봅니다. 기본은 주 1회 묶음 발송이라 메일함이 붐비지 않아요.",
+              "구독한 작가의 새 화 소식을 이메일로 받아 봐요. 기본은 주 1회 묶음 발송이라 메일함이 붐비지 않아요.",
               "Get new-episode news from authors you subscribe to by email. The default is a weekly digest, so your inbox stays calm.",
             )}
           </p>
@@ -79,7 +79,7 @@ export function MyNewslettersPage() {
             {t("로그인하면 구독을 관리할 수 있어요", "Sign in to manage your subscriptions")}
           </h2>          <p className="mt-2 text-sm leading-relaxed text-fg-2">
             {t(
-              "구독 목록과 해지는 내 계정에 묶여 있어요. 둘러보기는 로그인 없이 계속할 수 있습니다.",
+              "구독 목록과 해지는 내 계정에 묶여 있어요. 둘러보기는 로그인 없이 계속할 수 있어요.",
               "Your subscription list is tied to your account. You can keep browsing without signing in.",
             )}
           </p>
@@ -93,7 +93,7 @@ export function MyNewslettersPage() {
         </section>
       ) : !hydrated ? (
         <p role="status" className="text-sm text-fg-2">
-          {t("구독 목록을 불러오는 중입니다…", "Loading your subscriptions…")}
+          {t("구독 목록을 불러오는 중이에요…", "Loading your subscriptions…")}
         </p>
       ) : mySubscriptions.length === 0 ? (
         <ActionableEmptyState

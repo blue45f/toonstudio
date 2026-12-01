@@ -214,7 +214,7 @@ export function MarketFilterPreview({ filter, className }: MarketFilterPreviewPr
         ))}
       </div>
       <p id="market-filter-preview-note" className="border-t border-line bg-panel/30 px-4 py-2 text-[0.68rem] leading-relaxed text-fg-3">
-        실제 Studio 렌더가 아닌, 브라우저에서 지원되는 일부 파라미터를 단순 적용한 참고 일러스트입니다.
+        실제 Studio 렌더가 아닌, 브라우저에서 지원되는 일부 파라미터를 단순 적용한 참고 일러스트예요.
       </p>
     </div>
   );

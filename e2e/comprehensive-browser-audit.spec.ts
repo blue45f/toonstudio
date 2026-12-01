@@ -221,7 +221,7 @@ test.describe("스튜디오 & 마켓 mock 브라우저 상호작용 감사", () 
     await expect(
       page.getByRole("heading", { name: "3D 프리셋 참고 일러스트 (사이버펑크 거리)" }),
     ).toBeVisible();
-    await expect(page.getByText("실제 Studio 렌더 결과가 아닙니다", { exact: false })).toBeVisible();
+    await expect(page.getByText("실제 Studio 렌더 결과가 아니에요", { exact: false })).toBeVisible();
 
     // 3. 템플릿 리소스
     const templateId = "123e4567-e89b-12d3-a456-426614174103";

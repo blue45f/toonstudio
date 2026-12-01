@@ -560,7 +560,7 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1 font-bold text-fg">
               <BookOpen size={12} className="text-accent" aria-hidden="true" />
-              뷰어 (다크·라이트·세피아 · 14/17/20px · 실시간 번역)
+              뷰어 (다크, 라이트, 세피아 · 14/17/20px · 실시간 번역)
             </span>
             <button
               type="button"

@@ -20,13 +20,13 @@ import {
 
 registerI18nLocaleEntries("ko", {
   "studio.writerRoomReview.canvasPlan.applyFailed": "컷 플랜을 캔버스에 적용하지 못했어요.",
-  "studio.writerRoomReview.canvasPlan.readyWithApply": "검토된 컷 순서대로 새 페이지를 만듭니다. 버튼을 누르기 전에는 캔버스를 바꾸지 않습니다.",
-  "studio.writerRoomReview.canvasPlan.readyWithoutApply": "컷과 페이지 구성이 준비되었습니다. 캔버스 적용 연결은 아직 제공되지 않습니다.",
+  "studio.writerRoomReview.canvasPlan.readyWithApply": "검토된 컷 순서대로 새 페이지를 만들어요. 버튼을 누르기 전에는 캔버스를 바꾸지 않아요.",
+  "studio.writerRoomReview.canvasPlan.readyWithoutApply": "컷과 페이지 구성이 준비됐어요. 캔버스 적용 연결은 아직 제공되지 않아요.",
   "studio.writerRoomReview.suggestion.bulkDecideFailed": "제안 묶음을 처리하지 못했어요.",
   "studio.writerRoomReview.suggestion.decideFailed": "제안을 처리하지 못했어요.",
-  "studio.writerRoomReview.suggestion.emptyTitle": "검토할 제안이 없습니다",
+  "studio.writerRoomReview.suggestion.emptyTitle": "검토할 제안이 없어요",
   "studio.writerRoomReview.suggestion.emptyValue": "비어 있음",
-  "studio.writerRoomReview.suggestion.pendingNotice": "AI 결과는 여기서 대기하며, 승인 버튼을 누르기 전에는 원고에 적용되지 않습니다.",
+  "studio.writerRoomReview.suggestion.pendingNotice": "AI 결과는 여기서 대기하며, 승인 버튼을 누르기 전에는 원고에 적용되지 않아요.",
   "studio.writerRoomReview.suggestion.undoFailed": "마지막 결정을 되돌리지 못했어요.",
 });
 

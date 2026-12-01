@@ -8,6 +8,7 @@ import {
 } from "react";
 
 import { StudioLiveCollaborationQuickControls } from "../live/StudioLiveCollaborationQuickControls";
+import { StudioOfflineOwnerPreview } from "../offline/StudioOfflineOwnerPreview";
 import { creatorWorkHref } from "../publishing/showcase-links";
 import { StudioLivePresenceDockConnected } from "../studio-page-lazy-ui";
 import { adoptMissingPage } from "../studio-pages";
@@ -143,6 +144,15 @@ export function renderStudioCanvasStickyBanners({
   const viewBaseScale = deriveStudioViewBaseScale(effScale, zoom);
   const magnificationBounds =
     resolveStudioViewMagnificationBounds(viewBaseScale);
+
+  function renderSourceNotice(notice: ReactNode) {
+    if (!sourceHydrationPending || !workId || remixId || workHydrationUnsupportedFormat) return notice;
+    return (
+      <StudioOfflineOwnerPreview workId={workId} noticeId={inputNoticeId} onReconnect={onRetrySourceHydration}>
+        {notice}
+      </StudioOfflineOwnerPreview>
+    );
+  }
 
   return (
     <Fragment>
@@ -291,7 +301,7 @@ export function renderStudioCanvasStickyBanners({
           </div>
         </div>
       ) : null}
-      {sourceHydrationPending || collaborationDocumentUnavailable ? (
+      {sourceHydrationPending || collaborationDocumentUnavailable ? renderSourceNotice(
         <div id={inputNoticeId} role="status" className="sticky left-0 top-0 z-20 grid min-h-[15rem] w-full place-items-center px-6 py-10 text-center lg:min-h-[20rem]">
           <span className="max-w-sm">
             <Lock size={22} className="mx-auto text-warn" aria-hidden />
@@ -312,10 +322,10 @@ export function renderStudioCanvasStickyBanners({
               {sourceHydrationPending
                 ? workHydrationFailed
                   ? workHydrationUnsupportedFormat
-                    ? localizeText(t, "원본을 보호하기 위해 컷툰 편집을 잠갔습니다. 업로드 편집 화면으로 이동해 주세요.", "studio.brushCanvasStatus.canvas.stickyLockedUploadDesc")
-                    : localizeText(t, "빈 캔버스로 덮어쓰지 않도록 잠금을 유지합니다. 다시 불러와 주세요.", "studio.brushCanvasStatus.canvas.stickyLockedKeptDesc")
-                  : localizeText(t, "불러오기가 끝날 때까지 편집·저장·가져오기·내보내기를 잠급니다.", "studio.brushCanvasStatus.canvas.stickyLockedLoadingDesc")
-                : localizeText(t, "이전 계정이나 다른 작품의 캔버스는 표시·내보내지 않습니다.", "studio.brushCanvasStatus.canvas.stickyOtherAccountDesc")}
+                    ? localizeText(t, "원본을 보호하기 위해 컷툰 편집을 잠갔어요. 업로드 편집 화면으로 이동해 주세요.", "studio.brushCanvasStatus.canvas.stickyLockedUploadDesc")
+                    : localizeText(t, "빈 캔버스로 덮어쓰지 않도록 잠금을 유지해요. 다시 불러와 주세요.", "studio.brushCanvasStatus.canvas.stickyLockedKeptDesc")
+                  : localizeText(t, "불러오기가 끝날 때까지 편집, 저장, 가져오기, 내보내기를 잠가요.", "studio.brushCanvasStatus.canvas.stickyLockedLoadingDesc")
+                : localizeText(t, "이전 계정이나 다른 작품의 캔버스는 표시·내보내지 않아요.", "studio.brushCanvasStatus.canvas.stickyOtherAccountDesc")}
             </span>
             {sourceHydrationPending && workHydrationFailed && workHydrationError ? (
               <span role="alert" className="mt-2 block text-xs leading-relaxed text-warn">

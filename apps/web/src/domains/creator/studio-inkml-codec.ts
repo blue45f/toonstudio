@@ -159,7 +159,7 @@ function boundedPositiveInteger(
   ) {
     return fail(
       "limit-exceeded",
-      `${label} 예산은 1 이상 ${maximum} 이하의 안전한 정수여야 합니다.`,
+      `${label} 예산은 1 이상 ${maximum} 이하의 안전한 정수여야 해요.`,
     );
   }
   return value;
@@ -213,7 +213,7 @@ function finiteInRange(
     || value < minimum
     || value > maximum
   ) {
-    return fail("invalid-document", `${label} 값이 허용 범위를 벗어났습니다.`);
+    return fail("invalid-document", `${label} 값이 허용 범위를 벗어났어요.`);
   }
   return Object.is(value, -0) ? 0 : value;
 }
@@ -270,7 +270,7 @@ function pointerTwist(value: unknown): number {
     || value < 0
     || value >= 360
   ) {
-    return fail("invalid-document", "펜 회전 값이 허용 범위를 벗어났습니다.");
+    return fail("invalid-document", "펜 회전 값이 허용 범위를 벗어났어요.");
   }
   return Object.is(value, -0) ? 0 : value;
 }
@@ -284,11 +284,11 @@ function sampleCountOf(
     || trace.points.length === 0
     || trace.points.length % 2 !== 0
   ) {
-    return fail("invalid-document", "InkML 획의 좌표 배열이 올바르지 않습니다.");
+    return fail("invalid-document", "InkML 획의 좌표 배열이 올바르지 않아요.");
   }
   const count = trace.points.length / 2;
   if (count > limits.maxSamplesPerStroke) {
-    return fail("limit-exceeded", "InkML 단일 획 샘플 예산을 초과했습니다.");
+    return fail("limit-exceeded", "InkML 단일 획 샘플 예산을 초과했어요.");
   }
   return count;
 }
@@ -309,7 +309,7 @@ function assertOptionalChannelLengths(
     if (values !== undefined && values.length !== sampleCount) {
       fail(
         "invalid-document",
-        `InkML ${name} 채널 길이가 좌표 샘플 수와 다릅니다.`,
+        `InkML ${name} 채널 길이가 좌표 샘플 수와 달라요.`,
       );
     }
   }
@@ -376,7 +376,7 @@ function traceText(
     ].map(decimal).join(" ");
     emittedCharacters += sample.length + (index === 0 ? 0 : 1);
     if (emittedCharacters > maximumCharacters) {
-      fail("limit-exceeded", "InkML 문서 바이트 예산을 초과했습니다.");
+      fail("limit-exceeded", "InkML 문서 바이트 예산을 초과했어요.");
     }
     samples[index] = sample;
   }
@@ -385,7 +385,7 @@ function traceText(
 
 function assertOutputBudget(value: string, limits: ResolvedLimits): void {
   if (TEXT_ENCODER.encode(value).byteLength > limits.maxBytes) {
-    fail("limit-exceeded", "InkML 문서 바이트 예산을 초과했습니다.");
+    fail("limit-exceeded", "InkML 문서 바이트 예산을 초과했어요.");
   }
 }
 
@@ -396,7 +396,7 @@ export function encodeStudioInkMl(
 ): string {
   const limits = limitsOf(options);
   if (!Array.isArray(traces) || traces.length > limits.maxStrokes) {
-    return fail("limit-exceeded", "InkML 획 개수 예산을 초과했습니다.");
+    return fail("limit-exceeded", "InkML 획 개수 예산을 초과했어요.");
   }
 
   const prefix = [
@@ -420,7 +420,7 @@ export function encodeStudioInkMl(
   const suffix = "</ink>";
   let totalCharacters = prefix.length + suffix.length;
   if (totalCharacters > limits.maxBytes) {
-    return fail("limit-exceeded", "InkML 문서 바이트 예산을 초과했습니다.");
+    return fail("limit-exceeded", "InkML 문서 바이트 예산을 초과했어요.");
   }
 
   let totalSamples = 0;
@@ -430,11 +430,11 @@ export function encodeStudioInkMl(
     assertOptionalChannelLengths(trace, sampleCount);
     totalSamples += sampleCount;
     if (totalSamples > limits.maxSamples) {
-      return fail("limit-exceeded", "InkML 전체 샘플 예산을 초과했습니다.");
+      return fail("limit-exceeded", "InkML 전체 샘플 예산을 초과했어요.");
     }
     const id = normalizeId(trace.id, `trace-${index + 1}`);
     if (emittedTraceIds.has(id)) {
-      return fail("invalid-document", "InkML 획 ID가 중복되었습니다.");
+      return fail("invalid-document", "InkML 획 ID가 중복됐어요.");
     }
     emittedTraceIds.add(id);
     const opening =
@@ -443,13 +443,13 @@ export function encodeStudioInkMl(
     const bodyBudget =
       limits.maxBytes - totalCharacters - opening.length - closing.length;
     if (bodyBudget < 1) {
-      return fail("limit-exceeded", "InkML 문서 바이트 예산을 초과했습니다.");
+      return fail("limit-exceeded", "InkML 문서 바이트 예산을 초과했어요.");
     }
     const body = traceText(trace, sampleCount, bodyBudget);
     const encodedTrace = `${opening}${body}${closing}`;
     totalCharacters += encodedTrace.length;
     if (totalCharacters > limits.maxBytes) {
-      return fail("limit-exceeded", "InkML 문서 바이트 예산을 초과했습니다.");
+      return fail("limit-exceeded", "InkML 문서 바이트 예산을 초과했어요.");
     }
     return encodedTrace;
   });
@@ -513,12 +513,12 @@ function parseOptionalNumber(
   if (!numericPattern(type).test(value)) {
     return fail(
       "unsupported-channel-encoding",
-      `${label} 채널 경계 숫자 문법이 ${type} 형식과 다릅니다.`,
+      `${label} 채널 경계 숫자 문법이 ${type} 형식과 달라요.`,
     );
   }
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) {
-    return fail("invalid-document", `${label} 채널 경계가 올바르지 않습니다.`);
+    return fail("invalid-document", `${label} 채널 경계가 올바르지 않아요.`);
   }
   return parsed;
 }
@@ -542,7 +542,7 @@ function assertSupportedChannelSemantics(channel: ParsedChannel): void {
   ) {
     fail(
       "unsupported-channel-encoding",
-      `InkML ${channel.name} 채널 단위 ${channel.units ?? "(없음)"}를 안전하게 해석할 수 없습니다.`,
+      `InkML ${channel.name} 채널 단위 ${channel.units ?? "(없음)"}를 안전하게 해석할 수 없어요.`,
     );
   }
   if (
@@ -552,7 +552,7 @@ function assertSupportedChannelSemantics(channel: ParsedChannel): void {
   ) {
     fail(
       "invalid-document",
-      `InkML ${channel.name} 채널의 min/max 범위가 올바르지 않습니다.`,
+      `InkML ${channel.name} 채널의 min/max 범위가 올바르지 않아요.`,
     );
   }
   if (
@@ -562,13 +562,13 @@ function assertSupportedChannelSemantics(channel: ParsedChannel): void {
   ) {
     fail(
       "unsupported-channel-encoding",
-      "InkML device 필압 채널에는 정규화를 위한 min/max가 모두 필요합니다.",
+      "InkML device 필압 채널을 정규화하려면 min/max가 모두 있어야 해요.",
     );
   }
   if (channel.name === "TS.S" && channel.units !== "px/ms") {
     fail(
       "unsupported-channel-encoding",
-      "InkML TS.S 속도 채널에는 px/ms 단위가 필요합니다.",
+      "InkML TS.S 속도 채널에는 px/ms 단위가 필요해요.",
     );
   }
   if (
@@ -581,7 +581,7 @@ function assertSupportedChannelSemantics(channel: ParsedChannel): void {
   ) {
     fail(
       "unsupported-channel-encoding",
-      "InkML TS.TP 배럴 압력에는 dev 단위와 min/max가 모두 필요합니다.",
+      "InkML TS.TP 배럴 압력에는 dev 단위와 min/max가 모두 필요해요.",
     );
   }
 }
@@ -594,25 +594,25 @@ function channelsOf(format: Element): readonly ParsedChannel[] {
     if (element.localName === "intermittentChannels") {
       return fail(
         "unsupported-channel-encoding",
-        "간헐 채널이 포함된 InkML traceFormat은 아직 지원하지 않습니다.",
+        "간헐 채널이 포함된 InkML traceFormat은 아직 지원하지 않아요.",
       );
     }
     if (element.localName !== "channel") continue;
     if (channels.length >= STUDIO_INKML_LIMITS.maxChannelsPerFormat) {
       return fail(
         "limit-exceeded",
-        "InkML traceFormat 채널 개수 예산을 초과했습니다.",
+        "InkML traceFormat 채널 개수 예산을 초과했어요.",
       );
     }
     const name = element.getAttribute("name");
     if (!name) {
-      return fail("invalid-document", "InkML 채널 이름이 없습니다.");
+      return fail("invalid-document", "InkML 채널 이름이 없어요.");
     }
     const type = element.getAttribute("type") ?? "decimal";
     if (!["integer", "decimal", "double"].includes(type)) {
       return fail(
         "unsupported-channel-encoding",
-        `InkML 숫자 채널 형식 ${type}을 지원하지 않습니다.`,
+        `InkML 숫자 채널 형식 ${type}을 지원하지 않아요.`,
       );
     }
     const parsedType = type as ParsedChannel["type"];
@@ -620,7 +620,7 @@ function channelsOf(format: Element): readonly ParsedChannel[] {
     if (orientation !== null && orientation !== "+ve") {
       return fail(
         "unsupported-channel-encoding",
-        `InkML ${name} 채널의 ${orientation} orientation은 안전 프로필에서 지원하지 않습니다.`,
+        `InkML ${name} 채널의 ${orientation} orientation은 안전 프로필에서 지원하지 않아요.`,
       );
     }
     if (
@@ -629,7 +629,7 @@ function channelsOf(format: Element): readonly ParsedChannel[] {
     ) {
       return fail(
         "unsupported-channel-encoding",
-        `InkML ${name} 채널의 respectTo 또는 mapping은 안전 프로필에서 지원하지 않습니다.`,
+        `InkML ${name} 채널의 respectTo 또는 mapping은 안전 프로필에서 지원하지 않아요.`,
       );
     }
     channels.push(Object.freeze({
@@ -643,10 +643,10 @@ function channelsOf(format: Element): readonly ParsedChannel[] {
   channels.forEach(assertSupportedChannelSemantics);
   const names = new Set(channels.map((channel) => channel.name));
   if (names.size !== channels.length) {
-    return fail("invalid-document", "InkML traceFormat 채널 이름이 중복되었습니다.");
+    return fail("invalid-document", "InkML traceFormat 채널 이름이 중복됐어요.");
   }
   if (!names.has("X") || !names.has("Y")) {
-    return fail("invalid-document", "InkML traceFormat에 X/Y 채널이 필요합니다.");
+    return fail("invalid-document", "InkML traceFormat에 X/Y 채널이 필요해요.");
   }
   return Object.freeze(channels);
 }
@@ -662,7 +662,7 @@ function parseNumericSample(
   ) {
     return fail(
       "limit-exceeded",
-      "InkML 숫자 샘플 토큰 길이 예산을 초과했습니다.",
+      "InkML 숫자 샘플 토큰 길이 예산을 초과했어요.",
     );
   }
   const tokens = text.trim().split(/\s+/u);
@@ -672,7 +672,7 @@ function parseNumericSample(
   ) {
     return fail(
       "unsupported-channel-encoding",
-      "InkML 상대·미분 압축 또는 채널 개수가 다른 샘플은 지원하지 않습니다.",
+      "InkML 상대·미분 압축 또는 채널 개수가 다른 샘플은 지원하지 않아요.",
     );
   }
   const values = tokens.map((token, index) => {
@@ -681,7 +681,7 @@ function parseNumericSample(
     if (!pattern.test(token)) {
       return fail(
         "unsupported-channel-encoding",
-        `InkML ${channel.name} 채널 숫자 문법이 ${channel.type} 형식과 다릅니다.`,
+        `InkML ${channel.name} 채널 숫자 문법이 ${channel.type} 형식과 달라요.`,
       );
     }
     const value = Number(token);
@@ -691,13 +691,13 @@ function parseNumericSample(
     ) {
       return fail(
         "invalid-document",
-        `InkML ${channel.name} 채널 값이 선언된 min/max 범위를 벗어났습니다.`,
+        `InkML ${channel.name} 채널 값이 선언된 min/max 범위를 벗어났어요.`,
       );
     }
     return value;
   });
   if (values.some((value) => !Number.isFinite(value))) {
-    return fail("invalid-document", "InkML 샘플에 유한하지 않은 숫자가 있습니다.");
+    return fail("invalid-document", "InkML 샘플에 유한하지 않은 숫자가 있어요.");
   }
   return Object.freeze(values);
 }
@@ -733,7 +733,7 @@ function normalizedTangentialPressure(
   ) {
     return fail(
       "unsupported-channel-encoding",
-      "InkML 배럴 압력의 정규화 범위를 해석할 수 없습니다.",
+      "InkML 배럴 압력의 정규화 범위를 해석할 수 없어요.",
     );
   }
   if (channel.minimum === -1 && channel.maximum === 1) {
@@ -762,21 +762,21 @@ function resolveTraceChannels(
     if (!contextId) {
       return fail(
         "unsupported-channel-encoding",
-        "InkML trace의 contextRef 형식을 지원하지 않습니다.",
+        "InkML trace의 contextRef 형식을 지원하지 않아요.",
       );
     }
     const formatId = contexts.get(contextId);
     if (!formatId) {
       return fail(
         "unsupported-channel-encoding",
-        "InkML trace의 contextRef를 해석할 수 없습니다.",
+        "InkML trace의 contextRef를 해석할 수 없어요.",
       );
     }
     const channels = formats.get(formatId);
     if (!channels) {
       return fail(
         "unsupported-channel-encoding",
-        "InkML context가 참조하는 traceFormat을 찾을 수 없습니다.",
+        "InkML context가 참조하는 traceFormat을 찾을 수 없어요.",
       );
     }
     return channels;
@@ -826,7 +826,7 @@ function parser(): DOMParser {
   if (typeof DOMParser === "undefined") {
     return fail(
       "runtime-unavailable",
-      "현재 런타임에 안전한 XML DOMParser가 없습니다.",
+      "현재 런타임에 안전한 XML DOMParser가 없어요.",
     );
   }
   return new DOMParser();
@@ -834,7 +834,7 @@ function parser(): DOMParser {
 
 function assertSafeXmlSource(source: string, limits: ResolvedLimits): string {
   if (TEXT_ENCODER.encode(source).byteLength > limits.maxBytes) {
-    return fail("limit-exceeded", "InkML 문서 바이트 예산을 초과했습니다.");
+    return fail("limit-exceeded", "InkML 문서 바이트 예산을 초과했어요.");
   }
   const withoutDeclaration = source.replace(
     /^\uFEFF?<\?xml\s+version=(?:"1\.[01]"|'1\.[01]')(?:\s+encoding=(?:"UTF-8"|'UTF-8'))?(?:\s+standalone=(?:"(?:yes|no)"|'(?:yes|no)'))?\s*\?>/iu,
@@ -845,7 +845,7 @@ function assertSafeXmlSource(source: string, limits: ResolvedLimits): string {
   ) {
     return fail(
       "unsupported-channel-encoding",
-      "DTD, entity, CDATA, 주석 또는 처리 명령이 포함된 InkML은 지원하지 않습니다.",
+      "DTD, entity, CDATA, 주석 또는 처리 명령이 포함된 InkML은 지원하지 않아요.",
     );
   }
   type XmlPreflightFrame = {
@@ -870,7 +870,7 @@ function assertSafeXmlSource(source: string, limits: ResolvedLimits): string {
     ) nameEnd += 1;
     const qualifiedName = withoutDeclaration.slice(nameStart, nameEnd);
     if (qualifiedName.length === 0) {
-      return fail("invalid-document", "InkML XML 태그 이름이 없습니다.");
+      return fail("invalid-document", "InkML XML 태그 이름이 없어요.");
     }
     const localName = qualifiedName.split(":").at(-1)!;
     let quote = 0;
@@ -888,7 +888,7 @@ function assertSafeXmlSource(source: string, limits: ResolvedLimits): string {
       if (character === 0x3c) {
         return fail(
           "invalid-document",
-          "InkML XML 태그가 닫히기 전에 새 태그가 시작되었습니다.",
+          "InkML XML 태그가 닫히기 전에 새 태그가 시작됐어요.",
         );
       }
       if (character === 0x3e) {
@@ -897,7 +897,7 @@ function assertSafeXmlSource(source: string, limits: ResolvedLimits): string {
       }
     }
     if (tagEnd < 0 || quote !== 0) {
-      return fail("invalid-document", "InkML XML 태그가 완결되지 않았습니다.");
+      return fail("invalid-document", "InkML XML 태그가 완결되지 않았어요.");
     }
     let beforeEnd = tagEnd - 1;
     while (
@@ -911,7 +911,7 @@ function assertSafeXmlSource(source: string, limits: ResolvedLimits): string {
       if (stack.length === 0) {
         return fail(
           "invalid-document",
-          "InkML XML 닫는 태그의 중첩 구조가 올바르지 않습니다.",
+          "InkML XML 닫는 태그의 중첩 구조가 올바르지 않아요.",
         );
       }
       stack.pop();
@@ -922,7 +922,7 @@ function assertSafeXmlSource(source: string, limits: ResolvedLimits): string {
     if (elementStarts > STUDIO_INKML_LIMITS.maxElements) {
       return fail(
         "limit-exceeded",
-        "InkML XML 요소 개수 예산을 초과했습니다.",
+        "InkML XML 요소 개수 예산을 초과했어요.",
       );
     }
 
@@ -931,18 +931,18 @@ function assertSafeXmlSource(source: string, limits: ResolvedLimits): string {
       if (traceFormats > STUDIO_INKML_LIMITS.maxTraceFormats) {
         return fail(
           "limit-exceeded",
-          "InkML traceFormat 개수 예산을 초과했습니다.",
+          "InkML traceFormat 개수 예산을 초과했어요.",
         );
       }
     } else if (localName === "context") {
       contexts += 1;
       if (contexts > STUDIO_INKML_LIMITS.maxContexts) {
-        return fail("limit-exceeded", "InkML context 개수 예산을 초과했습니다.");
+        return fail("limit-exceeded", "InkML context 개수 예산을 초과했어요.");
       }
     } else if (localName === "trace") {
       traces += 1;
       if (traces > limits.maxStrokes) {
-        return fail("limit-exceeded", "InkML 획 개수 예산을 초과했습니다.");
+        return fail("limit-exceeded", "InkML 획 개수 예산을 초과했어요.");
       }
     }
 
@@ -951,7 +951,7 @@ function assertSafeXmlSource(source: string, limits: ResolvedLimits): string {
       if (localName === "intermittentChannels") {
         return fail(
           "unsupported-channel-encoding",
-          "간헐 채널이 포함된 InkML traceFormat은 아직 지원하지 않습니다.",
+          "간헐 채널이 포함된 InkML traceFormat은 아직 지원하지 않아요.",
         );
       }
       if (localName === "channel") {
@@ -959,7 +959,7 @@ function assertSafeXmlSource(source: string, limits: ResolvedLimits): string {
         if (parent.directChannels > STUDIO_INKML_LIMITS.maxChannelsPerFormat) {
           return fail(
             "limit-exceeded",
-            "InkML traceFormat 채널 개수 예산을 초과했습니다.",
+            "InkML traceFormat 채널 개수 예산을 초과했어요.",
           );
         }
       }
@@ -970,7 +970,7 @@ function assertSafeXmlSource(source: string, limits: ResolvedLimits): string {
       if (stack.length > STUDIO_INKML_LIMITS.maxXmlDepth) {
         return fail(
           "limit-exceeded",
-          "InkML XML 중첩 깊이 예산을 초과했습니다.",
+          "InkML XML 중첩 깊이 예산을 초과했어요.",
         );
       }
     }
@@ -983,7 +983,7 @@ function boundedSampleTexts(
   maximumSamples: number,
 ): readonly string[] {
   if (value === "") {
-    return fail("invalid-document", "InkML 획에 샘플이 없습니다.");
+    return fail("invalid-document", "InkML 획에 샘플이 없어요.");
   }
   let sampleCount = 1;
   for (let index = 0; index < value.length; index += 1) {
@@ -992,7 +992,7 @@ function boundedSampleTexts(
     if (sampleCount > maximumSamples) {
       return fail(
         "limit-exceeded",
-        "InkML 단일 획 샘플 예산을 초과했습니다.",
+        "InkML 단일 획 샘플 예산을 초과했어요.",
       );
     }
   }
@@ -1025,7 +1025,7 @@ function assertDeclaredProfileContract(
   contexts: ReadonlyMap<string, string>,
   traces: readonly Element[],
 ): void {
-  const profileError = "선언된 ToonStudio InkML v1 구조가 정확한 프로필 계약과 다릅니다.";
+  const profileError = "선언된 ToonStudio InkML v1 구조가 정확한 프로필 계약과 달라요.";
   const rootChildren = Array.from(root.children);
   const definitions = directChildren(root, "definitions");
   const annotations = directChildren(root, "annotation");
@@ -1142,7 +1142,7 @@ export function decodeStudioInkMl(
   options: StudioInkMlCodecOptions = {},
 ): StudioInkMlDocument {
   if (typeof source !== "string") {
-    return fail("invalid-document", "InkML 입력은 문자열이어야 합니다.");
+    return fail("invalid-document", "InkML 입력은 문자열이어야 해요.");
   }
   const limits = limitsOf(options);
   // Run every lexical budget before constructing even the parser. Some server-side DOM polyfills
@@ -1151,20 +1151,20 @@ export function decodeStudioInkMl(
   const safeSource = assertSafeXmlSource(source, limits);
   const document = parser().parseFromString(safeSource, "application/xml");
   if (document.getElementsByTagName("parsererror").length > 0) {
-    return fail("invalid-document", "InkML XML 문서를 해석할 수 없습니다.");
+    return fail("invalid-document", "InkML XML 문서를 해석할 수 없어요.");
   }
   const root = document.documentElement;
   if (
     root.localName !== "ink"
     || root.namespaceURI !== STUDIO_INKML_NAMESPACE
   ) {
-    return fail("invalid-document", "W3C InkML 네임스페이스의 ink 루트가 필요합니다.");
+    return fail("invalid-document", "W3C InkML 네임스페이스의 ink 루트가 필요해요.");
   }
   if (
     root.getElementsByTagName("*").length + 1
       > STUDIO_INKML_LIMITS.maxElements
   ) {
-    return fail("limit-exceeded", "InkML XML 요소 개수 예산을 초과했습니다.");
+    return fail("limit-exceeded", "InkML XML 요소 개수 예산을 초과했어요.");
   }
 
   const profileAnnotations = directChildren(root, "annotation").filter((annotation) =>
@@ -1173,7 +1173,7 @@ export function decodeStudioInkMl(
   if (profileAnnotations.length > 1) {
     return fail(
       "invalid-document",
-      "ToonStudio InkML 프로필 선언이 중복되었습니다.",
+      "ToonStudio InkML 프로필 선언이 중복됐어요.",
     );
   }
   const profileAnnotation = profileAnnotations[0];
@@ -1188,7 +1188,7 @@ export function decodeStudioInkMl(
   ) {
     return fail(
       "unsupported-profile",
-      "ToonStudio InkML 프로필 선언은 확장 요소 없는 정확한 텍스트여야 합니다.",
+      "ToonStudio InkML 프로필 선언은 확장 요소 없는 정확한 텍스트여야 해요.",
     );
   }
   const declaredProfile = profileAnnotation?.textContent ?? undefined;
@@ -1198,7 +1198,7 @@ export function decodeStudioInkMl(
   ) {
     return fail(
       "unsupported-profile",
-      `지원하지 않는 ToonStudio InkML 프로필입니다: ${declaredProfile}`,
+      `지원하지 않는 ToonStudio InkML 프로필이에요: ${declaredProfile}`,
     );
   }
 
@@ -1207,12 +1207,12 @@ export function decodeStudioInkMl(
     const id = elementId(element);
     if (id === null) return;
     if (!ID_PATTERN.test(id)) {
-      fail("invalid-document", "InkML xml:id 형식이 올바르지 않습니다.");
+      fail("invalid-document", "InkML xml:id 형식이 올바르지 않아요.");
     }
     if (globalIds.has(id)) {
       fail(
         "invalid-document",
-        "InkML xml:id는 문서 전체에서 고유해야 합니다.",
+        "InkML xml:id는 문서 전체에서 고유해야 해요.",
       );
     }
     globalIds.add(id);
@@ -1229,7 +1229,7 @@ export function decodeStudioInkMl(
     "traceFormat",
   );
   if (formatElements.length > STUDIO_INKML_LIMITS.maxTraceFormats) {
-    return fail("limit-exceeded", "InkML traceFormat 개수 예산을 초과했습니다.");
+    return fail("limit-exceeded", "InkML traceFormat 개수 예산을 초과했어요.");
   }
   const formatMap = new Map<string, readonly ParsedChannel[]>();
   const referenceableFormatIds = new Set<string>();
@@ -1241,13 +1241,13 @@ export function decodeStudioInkMl(
     ) {
       return fail(
         "unsupported-channel-encoding",
-        "스트리밍 current traceFormat은 안전 프로필에서 지원하지 않습니다.",
+        "스트리밍 current traceFormat은 안전 프로필에서 지원하지 않아요.",
       );
     }
     const declaredId = elementId(format);
     const id = declaredId ?? `anonymous-format-${index}`;
     if (formatMap.has(id)) {
-      return fail("invalid-document", "InkML traceFormat ID가 중복되었습니다.");
+      return fail("invalid-document", "InkML traceFormat ID가 중복됐어요.");
     }
     formatMap.set(id, channelsOf(format));
     if (declaredId !== null) referenceableFormatIds.add(declaredId);
@@ -1258,7 +1258,7 @@ export function decodeStudioInkMl(
     "context",
   );
   if (contextElements.length > STUDIO_INKML_LIMITS.maxContexts) {
-    return fail("limit-exceeded", "InkML context 개수 예산을 초과했습니다.");
+    return fail("limit-exceeded", "InkML context 개수 예산을 초과했어요.");
   }
   const contextMap = new Map<string, string>();
   let hasStreamingContext = false;
@@ -1272,7 +1272,7 @@ export function decodeStudioInkMl(
     if (!isDirectRootContext && !isDirectDefinitionContext) {
       return fail(
         "unsupported-channel-encoding",
-        "InkML context는 ink 또는 그 직계 definitions 아래에만 둘 수 있습니다.",
+        "InkML context는 ink 또는 그 직계 definitions 아래에만 둘 수 있어요.",
       );
     }
     hasStreamingContext ||= isDirectRootContext;
@@ -1281,12 +1281,12 @@ export function decodeStudioInkMl(
       new Set(["traceFormatRef"]),
       true,
       "unsupported-channel-encoding",
-      "context 상속·캔버스·브러시·타임스탬프 의미는 안전 프로필에서 지원하지 않습니다.",
+      "context 상속·캔버스·브러시·타임스탬프 의미는 안전 프로필에서 지원하지 않아요.",
     );
     if (context.children.length !== 0 || (context.textContent?.trim() ?? "") !== "") {
       return fail(
         "unsupported-channel-encoding",
-        "InkML context의 자식 요소는 안전 프로필에서 지원하지 않습니다.",
+        "InkML context의 자식 요소는 안전 프로필에서 지원하지 않아요.",
       );
     }
     const id = elementId(context);
@@ -1300,7 +1300,7 @@ export function decodeStudioInkMl(
     ) {
       return fail(
         "unsupported-channel-encoding",
-        "InkML context에는 유효한 xml:id와 기존 traceFormat의 #참조가 필요합니다.",
+        "InkML context에는 유효한 xml:id와 기존 traceFormat의 #참조가 필요해요.",
       );
     }
     contextMap.set(id, formatId);
@@ -1311,21 +1311,21 @@ export function decodeStudioInkMl(
     "trace",
   );
   if (traceNodeList.length > limits.maxStrokes) {
-    return fail("limit-exceeded", "InkML 획 개수 예산을 초과했습니다.");
+    return fail("limit-exceeded", "InkML 획 개수 예산을 초과했어요.");
   }
   if (
     root.getElementsByTagNameNS(STUDIO_INKML_NAMESPACE, "traceGroup").length > 0
   ) {
     return fail(
       "unsupported-channel-encoding",
-      "traceGroup 상속 context는 안전 프로필에서 지원하지 않습니다.",
+      "traceGroup 상속 context는 안전 프로필에서 지원하지 않아요.",
     );
   }
   const traceElements = Array.from(traceNodeList);
   if (traceElements.some((trace) => trace.parentElement !== root)) {
     return fail(
       "unsupported-channel-encoding",
-      "InkML trace는 안전 프로필에서 ink 루트의 직계 자식이어야 합니다.",
+      "InkML trace는 안전 프로필에서 ink 루트의 직계 자식이어야 해요.",
     );
   }
   if (declaredProfile === STUDIO_INKML_PROFILE) {
@@ -1340,7 +1340,7 @@ export function decodeStudioInkMl(
     if (traceType !== null && traceType !== "penDown") {
       return fail(
         "unsupported-channel-encoding",
-        `InkML ${traceType} trace는 그리기 획으로 가져올 수 없습니다.`,
+        `InkML ${traceType} trace는 그리기 획으로 가져올 수 없어요.`,
       );
     }
     if (
@@ -1350,19 +1350,19 @@ export function decodeStudioInkMl(
     ) {
       return fail(
         "unsupported-channel-encoding",
-        "InkML continuation, priorRef 또는 brushRef trace는 안전 프로필에서 지원하지 않습니다.",
+        "InkML continuation, priorRef 또는 brushRef trace는 안전 프로필에서 지원하지 않아요.",
       );
     }
     if (hasStreamingContext && !trace.hasAttribute("contextRef")) {
       return fail(
         "unsupported-channel-encoding",
-        "스트리밍 current context를 사용하는 trace는 명시적 contextRef가 필요합니다.",
+        "스트리밍 current context를 사용하는 trace는 명시적 contextRef가 필요해요.",
       );
     }
     if (trace.children.length > 0) {
       return fail(
         "unsupported-channel-encoding",
-        "InkML trace 내부의 요소 기반 확장은 안전 프로필에서 지원하지 않습니다.",
+        "InkML trace 내부의 요소 기반 확장은 안전 프로필에서 지원하지 않아요.",
       );
     }
     const channels = resolveTraceChannels(trace, formatMap, contextMap);
@@ -1377,7 +1377,7 @@ export function decodeStudioInkMl(
     const traceTextValue = trace.textContent?.trim() ?? "";
     const remainingSamples = limits.maxSamples - totalSamples;
     if (remainingSamples < 1) {
-      return fail("limit-exceeded", "InkML 전체 샘플 예산을 초과했습니다.");
+      return fail("limit-exceeded", "InkML 전체 샘플 예산을 초과했어요.");
     }
     const sampleTexts = boundedSampleTexts(
       traceTextValue,
@@ -1385,7 +1385,7 @@ export function decodeStudioInkMl(
     );
     totalSamples += sampleTexts.length;
     if (totalSamples > limits.maxSamples) {
-      return fail("limit-exceeded", "InkML 전체 샘플 예산을 초과했습니다.");
+      return fail("limit-exceeded", "InkML 전체 샘플 예산을 초과했어요.");
     }
 
     const points: number[] = [];
@@ -1496,7 +1496,7 @@ export function decodeStudioInkMl(
 
     const id = normalizeId(elementId(trace), `trace-${traceIndex + 1}`);
     if (decodedTraceIds.has(id)) {
-      return fail("invalid-document", "InkML 획 ID가 중복되었습니다.");
+      return fail("invalid-document", "InkML 획 ID가 중복됐어요.");
     }
     decodedTraceIds.add(id);
     return Object.freeze({
@@ -1529,7 +1529,7 @@ export function studioDrawElementToInkMlTrace(
   if (element.kind !== undefined && element.kind !== "freehand") {
     return fail(
       "invalid-document",
-      "자유곡선이 아닌 도형은 InkML trace로 변환할 수 없습니다.",
+      "자유곡선이 아닌 도형은 InkML trace로 변환할 수 없어요.",
     );
   }
   return Object.freeze({

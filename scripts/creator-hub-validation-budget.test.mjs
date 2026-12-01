@@ -8,12 +8,14 @@ test("the full creator typecheck retains the established core heap budget and al
   const heap = (text) => text.match(/NODE_OPTIONS: --max-old-space-size=(\d+)/u)?.[1];
   expect(heap(workflow)).toBe(heap(core));
   expect(heap(workflow)).toBe("12288");
+  const shardBytes = (text) => text.match(/TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '(\d+)'/u)?.[1];
+  expect(shardBytes(workflow)).toBe(shardBytes(core));
+  expect(workflow).not.toContain("pnpm exec tsc --noEmit");
   for (const stage of [
-    "pnpm exec tsc --noEmit --pretty false",
-    "pnpm exec tsc -p apps/api/tsconfig.json --noEmit --pretty false",
+    "run: pnpm run typecheck",
     "pnpm exec vitest run packages/core/src/collaboration.test.ts",
-    "pnpm exec playwright test --config playwright.creator-hub.config.ts",
+    "pnpm exec playwright test --config config/playwright/playwright.creator-hub.config.ts",
   ]) expect(workflow).toContain(stage);
   expect(workflow).toContain("runs-on: ubuntu-latest");
-  expect(workflow).toContain("timeout-minutes: 25");
+  expect(workflow).toContain("timeout-minutes: 50");
 });

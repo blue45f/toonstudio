@@ -63,9 +63,9 @@ describe("academy product surfaces", () => {
     fireEvent.click(screen.getByRole("tab", { name: /과제/u }));
     const addAssignment = screen.getByText("새 과제 추가").closest("details") as HTMLDetailsElement;
     expect(addAssignment.open).toBe(true);
-    expect(screen.getByRole("heading", { name: "아직 만든 과제가 없습니다." })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "아직 만든 과제가 없어요." })).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: /기관 확장/u }));
-    expect(screen.getByRole("heading", { name: "교육기관 확장을 위한 다음 연결점" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "교육기관으로 넓혀 갈 다음 연결점" })).toBeTruthy();
     // 다음 행동: 자료 라이브러리와 리서치 데스크로 이어진다.
     expect(screen.getAllByRole("link", { name: /강좌·자료 라이브러리/u }).length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: /리서치 데스크/u }).getAttribute("href")).toBe("/research");

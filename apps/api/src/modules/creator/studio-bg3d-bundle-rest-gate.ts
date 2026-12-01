@@ -33,16 +33,16 @@ async function assertStudioBg3dCommittedRegistryInTransaction(transaction: Studi
       if (!value || typeof value !== "object" || Array.isArray(value)) continue;
       const page = value as Record<string, unknown>;
       if (page.bg3dLtBundles === undefined) continue;
-      if (typeof page.id !== "string" || !Array.isArray(page.elements)) throw new ConflictException({ code: "studio_bg3d_committed_registry_required", message: "6패스 보존 원본은 실제 원고 페이지에 결박해야 합니다." });
+      if (typeof page.id !== "string" || !Array.isArray(page.elements)) throw new ConflictException({ code: "studio_bg3d_committed_registry_required", message: "6패스 보존 원본은 실제 원고 페이지에 결박해야 해요." });
       const state = parseStudioBg3dSixPassBundleState(page.bg3dLtBundles);
       for (const bundle of state.bundles) for (const manifest of bundle.revisions) {
-        if (manifest.pageId !== page.id) throw new ConflictException({ code: "studio_bg3d_committed_registry_required", message: "6패스 보존 원본이 다른 페이지를 가리킵니다." });
+        if (manifest.pageId !== page.id) throw new ConflictException({ code: "studio_bg3d_committed_registry_required", message: "6패스 보존 원본이 다른 페이지를 가리켜요." });
         incoming.set(JSON.stringify([manifest.pageId, manifest.bundleId, manifest.renderRevisionId]), hashStudioBg3dSixPassBundleManifest(manifest));
       }
     }
     for (const [key, { ref }] of committed.revisions) if (incoming.get(key) !== ref.manifestHash) {
       throw new ConflictException({ code: "studio_bg3d_committed_registry_required",
-        message: "이미 팀 원고에 게시한 6패스 원본이 저장 문서에 없습니다. 최신 원고를 동기화한 뒤 다시 저장해 주세요." });
+        message: "이미 팀 원고에 게시한 6패스 원본이 저장 문서에 없어요. 최신 원고를 동기화한 뒤 다시 저장해 주세요." });
     }
   } finally { doc.destroy(); }
 }

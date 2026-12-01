@@ -82,24 +82,24 @@ export type CharacterStylePackErrorCode =
 export const CHARACTER_STYLE_PACK_ERROR_MESSAGES: Readonly<
   Record<CharacterStylePackErrorCode, string>
 > = Object.freeze({
-  "not-an-object": "스타일 팩 형식이 아닙니다.",
-  "unsupported-version": "지원하지 않는 스타일 팩 버전입니다.",
-  "invalid-id": "스타일 팩 id가 올바르지 않습니다.",
+  "not-an-object": "스타일 팩 형식이 아니에요.",
+  "unsupported-version": "지원하지 않는 스타일 팩 버전이에요.",
+  "invalid-id": "스타일 팩 id가 올바르지 않아요.",
   "invalid-name": "팩 이름은 1~40자로 입력해 주세요.",
-  "invalid-description": "팩 설명은 120자까지 입력할 수 있습니다.",
-  "invalid-tags": "태그는 최대 6개, 각 16자까지 입력할 수 있습니다.",
-  "invalid-appearance": "팩의 코디 구성이 올바르지 않습니다.",
-  "unknown-preset": "카탈로그에 없는 아이템이 포함된 팩입니다.",
-  "category-mismatch": "아이템이 속한 범주와 팩의 범주가 다릅니다.",
-  "invalid-color": "아이템 색상은 #rrggbb 형식이어야 합니다.",
-  "invalid-timestamp": "팩의 저장 시각이 올바르지 않습니다.",
-  empty: "공유 코드가 비어 있습니다.",
-  "not-a-style-pack-code": "스타일 팩 공유 코드가 아닙니다.",
-  "checksum-mismatch": "공유 코드가 손상됐습니다. 코드 전체를 다시 복사해 주세요.",
-  "invalid-payload": "공유 코드의 내용을 해석할 수 없습니다.",
-  "too-large": "스타일 팩이 너무 커서 처리할 수 없습니다.",
-  "pack-limit": `내 스타일 팩은 최대 ${CHARACTER_STYLE_PACK_MAX_USER_PACKS}개까지 저장할 수 있습니다.`,
-  "storage-unavailable": "저장 공간에 접근할 수 없습니다.",
+  "invalid-description": "팩 설명은 120자까지 입력할 수 있어요.",
+  "invalid-tags": "태그는 최대 6개, 각 16자까지 입력할 수 있어요.",
+  "invalid-appearance": "팩의 코디 구성이 올바르지 않아요.",
+  "unknown-preset": "카탈로그에 없는 아이템이 포함된 팩이에요.",
+  "category-mismatch": "아이템이 속한 범주와 팩의 범주가 달라요.",
+  "invalid-color": "아이템 색상은 #rrggbb 형식이어야 해요.",
+  "invalid-timestamp": "팩의 저장 시각이 올바르지 않아요.",
+  empty: "공유 코드가 비어 있어요.",
+  "not-a-style-pack-code": "스타일 팩 공유 코드가 아니에요.",
+  "checksum-mismatch": "공유 코드가 손상됐어요. 코드 전체를 다시 복사해 주세요.",
+  "invalid-payload": "공유 코드의 내용을 해석할 수 없어요.",
+  "too-large": "스타일 팩이 너무 커서 처리할 수 없어요.",
+  "pack-limit": `내 스타일 팩은 최대 ${CHARACTER_STYLE_PACK_MAX_USER_PACKS}개까지 저장할 수 있어요.`,
+  "storage-unavailable": "저장 공간에 접근할 수 없어요.",
 });
 
 export type CharacterStylePackResult<T> =
@@ -342,8 +342,8 @@ export function applyCharacterStylePack(
       colorCount: Object.keys(pack.appearance.colors).length,
       summaryKo:
         changedCategories.length === 0
-          ? `'${pack.name}' 팩이 이미 적용돼 있습니다.`
-          : `'${pack.name}' 팩을 적용했습니다 — ${changedCategories
+          ? `'${pack.name}' 팩이 이미 적용돼 있어요.`
+          : `'${pack.name}' 팩을 적용했어요 — ${changedCategories
               .map((category) => categoryLabelKo(category))
               .join("·")} 교체.`,
     }),

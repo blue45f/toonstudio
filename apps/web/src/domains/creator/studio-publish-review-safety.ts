@@ -99,15 +99,15 @@ export function studioPublishEnvironmentDescription(
   environment: StudioPublishEnvironment,
 ): string {
   if (environment === "production") {
-    return "실제 운영 서비스입니다. 전체 공개 또는 링크 공개로 게시하면 독자에게 즉시 노출될 수 있습니다.";
+    return "실제 운영 서비스예요. 전체 공개나 링크 공개로 게시하면 독자에게 바로 보일 수 있어요.";
   }
   if (environment === "preview") {
-    return "미리보기 환경입니다. 여기서 만든 게시 결과는 운영 사이트에 자동 반영되지 않습니다.";
+    return "미리보기 환경이에요. 여기서 게시한 결과는 운영 사이트에 자동으로 반영되지 않아요.";
   }
   if (environment === "local") {
-    return "로컬 개발 환경입니다. 여기서 만든 게시 결과는 운영 사이트에 반영되지 않습니다.";
+    return "로컬 개발 환경이에요. 여기서 게시한 결과는 운영 사이트에 반영되지 않아요.";
   }
-  return "현재 호스트를 운영·미리보기·로컬 중 하나로 확인하지 못했습니다. URL을 검토한 뒤 계속하세요.";
+  return "지금 주소가 운영, 미리보기, 로컬 중 어디인지 확인하지 못했어요. URL을 검토한 뒤 계속하세요.";
 }
 
 export function resolveStudioPublishAudienceReview(
@@ -118,13 +118,13 @@ export function resolveStudioPublishAudienceReview(
     return mode === "anonymous"
       ? {
           label: "비로그인 독자에게 비공개",
-          description: "로그인하지 않은 독자는 이 원고를 열 수 없습니다.",
+          description: "로그인하지 않은 독자는 이 원고를 열 수 없어요.",
           anonymousAccessible: false,
           discoverable: false,
         }
       : {
           label: "소유 계정의 비공개 원고",
-          description: "공개 작품으로 전환하기 전까지 일반 독자 화면과 탐색 목록에 노출되지 않습니다.",
+          description: "공개 작품으로 바꾸기 전까지는 일반 독자 화면과 탐색 목록에 나오지 않아요.",
           anonymousAccessible: false,
           discoverable: false,
         };
@@ -133,13 +133,13 @@ export function resolveStudioPublishAudienceReview(
     return mode === "anonymous"
       ? {
           label: "직접 링크가 있는 비로그인 독자",
-          description: "비로그인 독자도 정확한 작품 링크를 알고 있으면 열 수 있지만, 공개 탐색 목록에는 노출되지 않습니다.",
+          description: "로그인하지 않은 독자도 정확한 작품 링크를 알면 열 수 있지만, 공개 탐색 목록에는 나오지 않아요.",
           anonymousAccessible: true,
           discoverable: false,
         }
       : {
           label: "링크 공개 독자",
-          description: "로그인 여부와 관계없이 직접 링크로 접근할 수 있으며 공개 탐색 목록에는 노출되지 않습니다.",
+          description: "로그인하지 않아도 직접 링크로 들어올 수 있고, 공개 탐색 목록에는 나오지 않아요.",
           anonymousAccessible: true,
           discoverable: false,
         };
@@ -147,13 +147,13 @@ export function resolveStudioPublishAudienceReview(
   return mode === "anonymous"
     ? {
         label: "비로그인 독자도 공개 열람",
-        description: "로그인하지 않은 독자도 작품 페이지를 열 수 있고 공개 탐색 대상이 됩니다.",
+        description: "로그인하지 않은 독자도 작품 페이지를 열 수 있고, 공개 탐색 목록에도 나와요.",
         anonymousAccessible: true,
         discoverable: true,
       }
     : {
         label: "전체 공개 독자",
-        description: "로그인한 독자와 비로그인 독자 모두 작품을 열 수 있고 공개 탐색 대상이 됩니다.",
+        description: "로그인 여부와 관계없이 모든 독자가 작품을 열 수 있고, 공개 탐색 목록에도 나와요.",
         anonymousAccessible: true,
         discoverable: true,
       };

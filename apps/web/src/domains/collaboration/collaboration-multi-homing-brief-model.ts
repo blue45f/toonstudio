@@ -92,8 +92,8 @@ export function evaluateMultiHomingBriefSync(
   const isolationSafe = input.enforcePrivateManuscriptIsolation;
 
   const statusSummaryKo = !isolationSafe
-    ? "경고: 비공개 원고 전체 접근 차단(최소 권한 격리) 옵션이 해제되어 있습니다. 담당 레이어 좌석만 개방하도록 격리를 활성화하세요."
-    : `Asana형 멀티호밍 동기화 완료 (${syncedBoardCount}/4개 보드 연결 · 준비도 ${readinessScore}점) — 데이터 중복 없이 공고·채용·제작·스튜디오 좌석이 단일 브리프 원장으로 연결됩니다.`;
+    ? "경고: 비공개 원고 전체 접근 차단(최소 권한 격리) 옵션이 해제되어 있어요. 담당 레이어 좌석만 개방하도록 격리를 활성화하세요."
+    : `Asana형 멀티호밍 동기화 완료 (${syncedBoardCount}/4개 보드 연결 · 준비도 ${readinessScore}점) — 데이터 중복 없이 공고·채용·제작·스튜디오 좌석이 단일 브리프 원장으로 연결돼요.`;
 
   const statusSummaryEn = !isolationSafe
     ? "Warning: Private manuscript isolation is disabled. Enable least-privilege layer seat isolation."

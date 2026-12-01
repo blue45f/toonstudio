@@ -21,11 +21,12 @@ import { cn } from "@/shared/lib/utils";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 
 const LazyStudioEdgeQuickSlidersAndHoldEyedropper = lazyRetry(
-  () =>
-    import("../drawing/StudioEdgeQuickSlidersAndHoldEyedropper").then((mod) => ({
-      default: mod.StudioEdgeQuickSlidersAndHoldEyedropper,
-    })),
+  () => import("../drawing/StudioEdgeQuickSlidersAndHoldEyedropper").then((mod) => ({ default: mod.StudioEdgeQuickSlidersAndHoldEyedropper })),
   "StudioEdgeQuickSlidersAndHoldEyedropper",
+);
+const LazyStudioNibTactileVfxOverlay = lazyRetry(
+  () => import("../brush-feel-vfx/StudioNibTactileVfxOverlay").then((mod) => ({ default: mod.StudioNibTactileVfxOverlay })),
+  "StudioNibTactileVfxOverlay",
 );
 
 export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSession) {
@@ -608,7 +609,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
           quickShapeActive={quickShapeActive}
           remixId={remixId}
           saving={saving}
-          scale={scale}
+          scale={scale} setScale={s.setScale} autoFitMaximumScale={s.isFullscreen || s.maximized || s.mobileImmersive || s.canvasOnlyMode ? 4 : 2.5}
           selected={selected}
           selectedId={selectedId}
           setAppSettingsInitialTab={setAppSettingsInitialTab}
@@ -827,8 +828,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
             s.commitPixelSelectionState(null, "clear");
           }}
         />
-
-
+        {!isExporting ? <Suspense fallback={null}><LazyStudioNibTactileVfxOverlay className="pointer-events-none absolute inset-0 z-10 h-full w-full" /></Suspense> : null}
         {pointCommentComposer ? (
           <Suspense fallback={null}>
             <StudioPointCommentComposer

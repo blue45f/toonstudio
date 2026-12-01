@@ -93,6 +93,8 @@ const VRM_PANEL_STATUS_KEYS = [
 ] as const;
 
 const BG3D_PANEL_STATUS_KEYS = [
+  "studio.bg3dPanelStatus.editorSidebar.modelingLoading",
+  "studio.bg3dPanelStatus.editorSidebar.compositeLoading",
   "studio.bg3dPanelStatus.measurement.document-rejected",
   "studio.bg3dPanelStatus.measurement.measurement-invalid",
   "studio.bg3dPanelStatus.measurement.scene-unavailable",
@@ -249,6 +251,7 @@ const VRM_CONSUMERS = [
 ] as const;
 
 const BG3D_CONSUMERS = [
+  "bg3d/StudioBg3dEditorSidebar.tsx",
   "bg3d/StudioBg3dImmersivePanel.tsx",
   "bg3d/StudioReferenceRebuildPresets.tsx",
   "bg3d/StudioBg3dSharedStagePanel.tsx",
@@ -298,13 +301,13 @@ describe("studio vrm/bg3d panel status i18n batch3", () => {
       expect(HANGUL.test(blocks.en[key] ?? ""), `en value has Hangul: ${key}`).toBe(false);
     }
     expect(blocks.ko["studio.vrmPanelStatus.poseMaterial.storageReadFailed"]).toBe(
-      "포즈 소재 저장소를 읽지 못했습니다.",
+      "포즈 소재 저장소를 읽지 못했어요.",
     );
     expect(blocks.ko["studio.vrmPanelStatus.poseMaterial.hydrationFailed"]).toBe(
-      "SQLite/OPFS 포즈 소재를 검증해 불러오지 못했습니다. 원문 보호를 위해 변경을 막았습니다: {detail}",
+      "SQLite/OPFS 포즈 소재를 검증해 불러오지 못했어요. 원문 보호를 위해 변경을 막았어요: {detail}",
     );
     expect(blocks.ko["studio.vrmPanelStatus.characterLibrary.loadingCharacters"]).toBe(
-      "저장된 캐릭터를 불러오는 중입니다.",
+      "저장된 캐릭터를 불러오는 중이에요.",
     );
   });
 
@@ -337,13 +340,13 @@ describe("studio vrm/bg3d panel status i18n batch3", () => {
     }
     expect(blocks.ko["studio.bg3dPanelStatus.sharedStage.processingLabel"]).toBe("장면 처리 중");
     expect(blocks.ko["studio.bg3dPanelStatus.sharedStage.preparingMessage"]).toBe(
-      "캐릭터 렌더 {ready}/{total}명 준비됨 · 모두 준비되면 이 배경과 연결할 수 있습니다.",
+      "캐릭터 렌더 {ready}/{total}명 준비됨 · 모두 준비되면 이 배경과 연결할 수 있어요.",
     );
     expect(blocks.ko["studio.bg3dPanelStatus.assetLibrary.listLoading"]).toBe(
-      "저장된 3D 모델을 불러오는 중입니다.",
+      "저장된 3D 모델을 불러오는 중이에요.",
     );
     expect(blocks.ko["studio.bg3dPanelStatus.bundleThemePack.loadingPacks"]).toBe(
-      "테마 팩을 불러오는 중입니다.",
+      "테마 팩을 불러오는 중이에요.",
     );
   });
 

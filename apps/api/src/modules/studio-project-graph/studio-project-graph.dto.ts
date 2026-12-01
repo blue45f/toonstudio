@@ -156,7 +156,17 @@ export const StudioCommandCommitSchema = z
   })
   .strict();
 
-export const CommitStudioRevisionSchema = z
+export const StudioRevisionConflictQuerySchema = z
+  .object({
+    baseRevisionId: studioEntityIdSchema,
+    currentRevisionId: studioEntityIdSchema,
+  })
+  .strict();
+export class StudioRevisionConflictQueryDto extends createZodDto(
+  StudioRevisionConflictQuerySchema,
+) {}
+
+const CommitStudioRevisionObjectSchema = z
   .object({
     revisionId: studioEntityIdSchema,
     kind: revisionKindSchema,
@@ -177,45 +187,62 @@ export const CommitStudioRevisionSchema = z
     provenanceManifestId: studioEntityIdSchema.optional(),
     command: StudioCommandCommitSchema,
   })
-  .strict()
-  .superRefine((input, context) => {
-    if (new Set(input.parentIds).size !== input.parentIds.length) {
-      context.addIssue({
-        code: "custom",
-        path: ["parentIds"],
-        message: "parent revision ids must be unique",
-      });
-    }
-    if (input.parentIds.includes(input.revisionId)) {
-      context.addIssue({
-        code: "custom",
-        path: ["parentIds"],
-        message: "revision cannot parent itself",
-      });
-    }
-    if (
-      input.operationRange !== undefined
-      && input.operationRange.last < input.operationRange.first
-    ) {
-      context.addIssue({
-        code: "custom",
-        path: ["operationRange", "last"],
-        message: "operation range last must be >= first",
-      });
-    }
-    const blobKeys = input.blobRefs.map(
-      (blob) => `${blob.role}:${blob.ordinal}:${blob.sha256}`,
-    );
-    if (new Set(blobKeys).size !== blobKeys.length) {
-      context.addIssue({
-        code: "custom",
-        path: ["blobRefs"],
-        message: "blob references must be unique",
-      });
-    }
-  });
+  .strict();
+
+function refineCommitStudioRevision(
+  input: z.infer<typeof CommitStudioRevisionObjectSchema>,
+  context: z.RefinementCtx,
+): void {
+  if (new Set(input.parentIds).size !== input.parentIds.length) {
+    context.addIssue({
+      code: "custom",
+      path: ["parentIds"],
+      message: "parent revision ids must be unique",
+    });
+  }
+  if (input.parentIds.includes(input.revisionId)) {
+    context.addIssue({
+      code: "custom",
+      path: ["parentIds"],
+      message: "revision cannot parent itself",
+    });
+  }
+  if (
+    input.operationRange !== undefined
+    && input.operationRange.last < input.operationRange.first
+  ) {
+    context.addIssue({
+      code: "custom",
+      path: ["operationRange", "last"],
+      message: "operation range last must be >= first",
+    });
+  }
+  const blobKeys = input.blobRefs.map(
+    (blob) => `${blob.role}:${blob.ordinal}:${blob.sha256}`,
+  );
+  if (new Set(blobKeys).size !== blobKeys.length) {
+    context.addIssue({
+      code: "custom",
+      path: ["blobRefs"],
+      message: "blob references must be unique",
+    });
+  }
+}
+
+export const CommitStudioRevisionSchema = CommitStudioRevisionObjectSchema
+  .superRefine(refineCommitStudioRevision);
 export class CommitStudioRevisionDto extends createZodDto(
   CommitStudioRevisionSchema,
+) {}
+
+/** 충돌 사본 저장 요청. 커밋 본문에 충돌 당시 헤드 리비전을 덧붙인다. */
+export const CreateStudioConflictCopySchema = CommitStudioRevisionObjectSchema
+  .extend({
+    conflictedHeadRevisionId: studioEntityIdSchema,
+  })
+  .superRefine(refineCommitStudioRevision);
+export class CreateStudioConflictCopyDto extends createZodDto(
+  CreateStudioConflictCopySchema,
 ) {}
 
 export const RestoreStudioRevisionSchema = z
@@ -419,6 +446,7 @@ export class CreateCompatibilityReportDto extends createZodDto(
 export type CreateStudioProjectGraph = z.infer<typeof CreateStudioProjectGraphSchema>;
 export type CreateStudioArtifact = z.infer<typeof CreateStudioArtifactSchema>;
 export type CommitStudioRevision = z.infer<typeof CommitStudioRevisionSchema>;
+export type CreateStudioConflictCopy = z.infer<typeof CreateStudioConflictCopySchema>;
 export type RestoreStudioRevision = z.infer<typeof RestoreStudioRevisionSchema>;
 export type RegisterStudioBlob = z.infer<typeof RegisterStudioBlobSchema>;
 export type CreateStudioReview = z.infer<typeof CreateStudioReviewSchema>;

@@ -131,7 +131,7 @@ describe("desktop menubar status placement", () => {
     expect(root.className).toContain("fixed");
     expect(root.className).toContain("top-[calc(5.25rem+env(safe-area-inset-top))]");
     // 오프라인 문구가 이미 상태에 들어 있으므로 연결 배지를 겹쳐 달지 않는다.
-    const trigger = screen.getByRole("button", { name: "저장 상태: 오프라인 · 기기 저장" });
+    const trigger = screen.getByRole("button", { name: "저장 상태: 오프라인" });
     expect(trigger.textContent?.match(/오프라인/gu)).toHaveLength(1);
   });
 
@@ -152,7 +152,7 @@ describe("desktop menubar status placement", () => {
     expect(root.getAttribute("data-studio-shell-force-visible")).toBe("true");
     expect(root.className).not.toContain("fixed");
 
-    const trigger = screen.getByRole("button", { name: "저장 상태: 오프라인 · 기기 저장" });
+    const trigger = screen.getByRole("button", { name: "저장 상태: 오프라인" });
     expect(trigger.getAttribute("data-studio-draft-save-trigger")).toBe("menubar");
     fireEvent.click(trigger);
 
@@ -193,7 +193,7 @@ describe("desktop menubar status placement", () => {
     setOnline(false);
     const view = render(<><ClarityMobileSaveSlot /><SaveCenter mobileImmersive /></>);
     const host = screen.getByTestId("mobile-save-slot");
-    const trigger = within(host).getByRole("button", { name: "저장 상태: 오프라인 · 기기 저장" });
+    const trigger = within(host).getByRole("button", { name: "저장 상태: 오프라인" });
     expect(host.contains(saveRoot())).toBe(true);
     expect(saveRoot().getAttribute("data-studio-draft-save-placement")).toBe("menubar");
     expect(saveRoot().getAttribute("data-studio-shell-inline-docked")).toBe("true");
@@ -426,8 +426,11 @@ describe("desktop menubar status placement", () => {
 });
 
 
-function embeddedDrawingSave(overrides: Partial<ComponentProps<typeof StudioDraftSaveCenter>> = {}) {
-  render(<><StudioSaveSyncStatusCenter presentation="drawing" journal={createEmptyOperationJournal("drawing-embedded")} /><SaveCenter mobileImmersive {...overrides} /></>);
+function embeddedDrawingSave(
+  overrides: Partial<ComponentProps<typeof StudioDraftSaveCenter>> = {},
+  statusOverride?: ComponentProps<typeof StudioSaveSyncStatusCenter>["statusOverride"],
+) {
+  render(<><StudioSaveSyncStatusCenter presentation="drawing" statusOverride={statusOverride} journal={createEmptyOperationJournal("drawing-embedded")} /><SaveCenter mobileImmersive {...overrides} /></>);
   const dialog = document.querySelector<HTMLDialogElement>('[data-studio-drawing-save-dialog="true"]');
   if (!dialog) throw new Error("drawing save purpose screen missing");
   dialog.showModal = vi.fn(() => dialog.setAttribute("open", ""));
@@ -436,6 +439,18 @@ function embeddedDrawingSave(overrides: Partial<ComponentProps<typeof StudioDraf
 }
 
 describe("drawing save screen embeds existing draft authorities", () => {
+  it("기기 쓰기 실패 뒤 다른 기기 안내에 원고가 보관됐다고 표시하지 않는다", () => {
+    setOnline(false);
+    const dialog = embeddedDrawingSave({}, {
+      documentId: "drawing-embedded", localDurable: false, pendingOperationsCount: 1,
+      lastSavedAt: 1000, lastCheckpointAt: 1000, cloudSyncStatus: "offline", summaryText: "",
+    });
+    fireEvent.click(screen.getByRole("button", { name: "저장 상태 열기: 저장 확인 필요" }));
+    const handoff = within(dialog).getByRole("region", { name: "다른 기기에서 이어서" });
+    expect(within(handoff).getByText("인터넷에 연결하면 원고를 서버에 저장할 수 있어요.")).toBeTruthy();
+    expect(handoff.textContent).not.toMatch(/이 기기 자동 저장|이 기기에는 계속 보관/);
+  });
+
   it("keeps backup and actual server actions in one dialog, moving version counts into named records", async () => {
     setOnline(true);
     const onSaveDraft = vi.fn(() => Promise.resolve()), onExportBackup = vi.fn(), onOpenVersions = vi.fn();

@@ -153,7 +153,7 @@ describe("procedural artistic brush inspector boundary", () => {
     expect(snippet).toContain("targetPageId,");
     expect(snippet).toContain("targetMasterEditMode,");
     expect(snippet).toContain(
-      "절차적 질감 레이어를 현재 문서에 추가하지 못했습니다.",
+      "절차적 질감 레이어를 현재 문서에 추가하지 못했어요.",
     );
     expect(inspector).toContain("collaborationDocumentLocked");
     expect(inspector).toContain("activeSurfaceReviewLocked");

@@ -310,7 +310,7 @@ function assertMatchingSurfaces(
     || filtered.height !== base.height
     || filtered.data.length !== filteredBytes
   ) {
-    throw new Error("스마트 필터 합성: 원본과 필터 결과의 RGBA 크기가 일치해야 합니다.");
+    throw new Error("스마트 필터 합성: 원본과 필터 결과의 RGBA 크기가 일치해야 해요.");
   }
 }
 

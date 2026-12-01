@@ -273,7 +273,7 @@ describe("StudioLiveCollaborationProvider lifecycle", () => {
     expect(live.availability).toBe("error");
     expect(live.mode).toBe("server");
     expect(live.usingLocalFallback).toBe(false);
-    expect(live.error).toContain("자동 전환하지 않았습니다");
+    expect(live.error).toContain("자동 전환하지 않았어요");
   });
 
   it("latches a terminal authorization failure across retries and transport rotation", async () => {
@@ -534,7 +534,7 @@ describe("StudioLiveCollaborationProvider lifecycle", () => {
     lifecycle.roomStart = "resolve";
     lifecycle.bindingStatusOnStart = {
       state: "ready",
-      message: "팀 원고와 로컬 복구 저장소가 동기화됩니다.",
+      message: "팀 원고와 로컬 복구 저장소가 동기화돼요.",
       pendingCount: 0,
       persistenceDurability: "durable",
       transportReady: true,
@@ -567,7 +567,7 @@ describe("StudioLiveCollaborationProvider lifecycle", () => {
     lifecycle.roomStart = "resolve";
     lifecycle.bindingStatusOnStart = {
       state: "ready",
-      message: "팀 원고와 로컬 복구 저장소가 동기화됩니다.",
+      message: "팀 원고와 로컬 복구 저장소가 동기화돼요.",
       pendingCount: 0,
       persistenceDurability: "durable",
       transportReady: true,
@@ -641,9 +641,9 @@ describe("StudioLiveCollaborationProvider lifecycle", () => {
     expect(lifecycle.bindings[0]?.authoritativeBarrierCount).toBe(0);
     hooks.unmount();
     expect(onCrdtDocumentChange).toHaveBeenLastCalledWith(null, null);
-    await expect(runtime.flushAndWaitForDelivery()).rejects.toThrow("원고가 변경되었습니다");
-    await expect(runtime.flushAndWaitForDraftProtection()).rejects.toThrow("원고가 변경되었습니다");
-    await expect(runtime.acknowledgeDraftProtection(["update-2"])).rejects.toThrow("원고가 변경되었습니다");
+    await expect(runtime.flushAndWaitForDelivery()).rejects.toThrow("원고가 변경됐어요");
+    await expect(runtime.flushAndWaitForDraftProtection()).rejects.toThrow("원고가 변경됐어요");
+    await expect(runtime.acknowledgeDraftProtection(["update-2"])).rejects.toThrow("원고가 변경됐어요");
     expect(lifecycle.bindings[0]?.deliveryTimeouts).toEqual([321]);
     expect(lifecycle.bindings[0]?.draftProtectionTimeouts).toEqual([654]);
   });
@@ -656,7 +656,7 @@ describe("StudioLiveCollaborationProvider lifecycle", () => {
     const previous = onCrdtDocumentChange.mock.calls.find(([document]) => document !== null)![1] as StudioCrdtSceneGraphRuntime;
     let release!: () => void;
     lifecycle.bindings[0]!.deliveryBarrier = new Promise<void>((resolve) => { release = resolve; });
-    const rejected = expect(previous.flushAndWaitForDelivery()).rejects.toThrow("원고가 변경되었습니다");
+    const rejected = expect(previous.flushAndWaitForDelivery()).rejects.toThrow("원고가 변경됐어요");
     await renderProvider({ workId: "work-b", onCrdtDocumentChange });
     await vi.waitFor(() => expect(lifecycle.bindings).toHaveLength(2));
     const current = onCrdtDocumentChange.mock.calls.filter(([document]) => document !== null).at(-1)![1] as StudioCrdtSceneGraphRuntime;
@@ -672,7 +672,7 @@ describe("StudioLiveCollaborationProvider lifecycle", () => {
     lifecycle.roomStart = "resolve";
     lifecycle.bindingStatusOnStart = {
       state: "ready",
-      message: "팀 원고와 로컬 복구 저장소가 동기화됩니다.",
+      message: "팀 원고와 로컬 복구 저장소가 동기화돼요.",
       pendingCount: 0,
       persistenceDurability: "durable",
       transportReady: true,
@@ -706,7 +706,7 @@ describe("StudioLiveCollaborationProvider lifecycle", () => {
     lifecycle.roomStart = "resolve";
     lifecycle.bindingStatusOnStart = {
       state: "ready",
-      message: "팀 원고가 실시간으로 동기화됩니다.",
+      message: "팀 원고가 실시간으로 동기화돼요.",
     };
     const onCrdtDocumentChange = vi.fn();
     const options = { onCrdtDocumentChange, serverRequired: true };

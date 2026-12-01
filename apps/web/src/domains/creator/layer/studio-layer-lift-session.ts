@@ -196,7 +196,7 @@ export function createStudioLayerLiftSession(
         ...current,
         phase: "error",
         progressLabel: null,
-        error: "분리할 이미지가 현재 페이지에 없습니다.",
+        error: "분리할 이미지가 현재 페이지에 없어요.",
         session: null,
         preview: null,
       }));
@@ -222,8 +222,8 @@ export function createStudioLayerLiftSession(
         phase: "error",
         progressLabel: null,
         error: wantsGeneralSubject
-          ? "일반 피사체 분석 엔진이 이 화면에 연결되어 있지 않습니다."
-          : "로컬 레이어 분석 엔진을 준비하지 못했습니다.",
+          ? "일반 피사체 분석 엔진이 이 화면에 연결되어 있지 않아요."
+          : "로컬 레이어 분석 엔진을 준비하지 못했어요.",
       }));
       return;
     }
@@ -328,7 +328,7 @@ export function createStudioLayerLiftSession(
         progressLabel: null,
         error: previewError instanceof Error
           ? previewError.message
-          : "레이어 분리 비교 미리보기를 만들지 못했습니다.",
+          : "레이어 분리 비교 미리보기를 만들지 못했어요.",
         session: null,
         preview: null,
       }));
@@ -386,7 +386,7 @@ export function createStudioLayerLiftSession(
         ...state,
         phase: "error",
         progressLabel: null,
-        error: "보정할 레이어 경계가 없습니다. 다시 분석해 주세요.",
+        error: "보정할 레이어 경계가 없어요. 다시 분석해 주세요.",
       }));
       return;
     }
@@ -396,7 +396,7 @@ export function createStudioLayerLiftSession(
         ...state,
         phase: "error",
         progressLabel: null,
-        error: "원고나 선택이 바뀌어 이전 경계를 보정하지 않았습니다. 다시 분석해 주세요.",
+        error: "원고나 선택이 바뀌어 이전 경계를 보정하지 않았어요. 다시 분석해 주세요.",
       }));
       return;
     }
@@ -446,7 +446,7 @@ export function createStudioLayerLiftSession(
         ...state,
         phase: "error",
         progressLabel: null,
-        error: "재합성 중 원고나 선택이 바뀌어 보정 결과를 버렸습니다.",
+        error: "재합성 중 원고나 선택이 바뀌어 보정 결과를 버렸어요.",
       }));
       return;
     }
@@ -485,7 +485,7 @@ export function createStudioLayerLiftSession(
         progressLabel: null,
         error: previewError instanceof Error
           ? previewError.message
-          : "보정된 레이어 미리보기를 만들지 못했습니다.",
+          : "보정된 레이어 미리보기를 만들지 못했어요.",
       }));
       return;
     }
@@ -528,7 +528,7 @@ export function createStudioLayerLiftSession(
         ...state,
         phase: "error",
         progressLabel: null,
-        error: "적용할 레이어 복원 미리보기가 없습니다. 다시 분석해 주세요.",
+        error: "적용할 레이어 복원 미리보기가 없어요. 다시 분석해 주세요.",
       }));
       return;
     }
@@ -573,7 +573,7 @@ export function createStudioLayerLiftSession(
         ...state,
         phase: "error",
         progressLabel: null,
-        error: "원고 상태가 바뀌어 레이어 그룹을 적용하지 못했습니다. 다시 분석해 주세요.",
+        error: "원고 상태가 바뀌어 레이어 그룹을 적용하지 못했어요. 다시 분석해 주세요.",
         session: null,
       }));
       return;
@@ -585,7 +585,7 @@ export function createStudioLayerLiftSession(
     });
     closeStudioLayerLift();
     announceDrawingShortcut(
-      "컷 레이어 복원 완료 · 원본 백업, 분리 배경, 분리 전경 · 실행 취소 1회"
+      "컷 레이어를 복원했어요. 원본 백업, 분리 배경, 분리 전경이 생겼고 실행 취소 한 번으로 되돌릴 수 있어요."
     );
   }
 

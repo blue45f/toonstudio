@@ -32,7 +32,7 @@ registerI18nLocaleEntries("ko", {
   "studio.frozenStatus5.bible.saveFailed": "캐릭터 바이블을 저장하지 못했어요.",
   "studio.frozenStatus5.bible.addFailed": "캐릭터를 추가하지 못했어요.",
   "studio.frozenStatus5.bible.relationsEmpty": "아직 등록된 관계가 없어요. 아래에서 첫 관계를 추가하세요.",
-  "studio.frozenStatus5.bible.mapEmpty": "관계를 추가하면 이곳에 관계 맵이 그려집니다.",
+  "studio.frozenStatus5.bible.mapEmpty": "관계를 추가하면 이곳에 관계 맵이 그려져요.",
   "studio.frozenStatus5.bible.charactersEmpty": "등장인물을 먼저 추가하세요",
 });
 registerI18nLocaleEntries("en", {
@@ -83,9 +83,9 @@ registerI18nLocaleEntries("en", {
 // ── StudioBrushStudio
 registerI18nLocaleEntries("ko", {
   "studio.frozenStatus5.brushStudio.tipImporting": "펜촉 변환 중…",
-  "studio.frozenStatus5.brushStudio.restoreGuidance": "가져온 브러시는 저장된 브러시 라이브러리에서 다시 적용해 원본 설정으로 돌아갈 수 있습니다.",
-  "studio.frozenStatus5.brushStudio.restoreProfileNotFound": "이 브러시의 검증된 기본 프로필을 찾지 못했습니다.",
-  "studio.frozenStatus5.brushStudio.restoreLoadFailed": "기본 프로필을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+  "studio.frozenStatus5.brushStudio.restoreGuidance": "가져온 브러시는 저장된 브러시 라이브러리에서 다시 적용해 원본 설정으로 돌아갈 수 있어요.",
+  "studio.frozenStatus5.brushStudio.restoreProfileNotFound": "이 브러시의 검증된 기본 프로필을 찾지 못했어요.",
+  "studio.frozenStatus5.brushStudio.restoreLoadFailed": "기본 프로필을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
   "studio.frozenStatus5.brushStudio.engineToolsLoading": "엔진 시험 도구를 불러오는 중…",
   "studio.frozenStatus5.brushStudio.restoringDefaults": "기본값 불러오는 중",
 });
@@ -112,12 +112,12 @@ registerI18nLocaleEntries("en", {
 
 // ── StudioVrmPoserViewport
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus5.vrmViewport.undoPaintLocked": "표면 페인트 획을 마친 뒤 실행 취소할 수 있습니다.",
-  "studio.frozenStatus5.vrmViewport.undoUnavailable": "되돌릴 캐릭터 변경이 없습니다.",
-  "studio.frozenStatus5.vrmViewport.redoPaintLocked": "표면 페인트 획을 마친 뒤 다시 실행할 수 있습니다.",
-  "studio.frozenStatus5.vrmViewport.redoUnavailable": "다시 적용할 캐릭터 변경이 없습니다.",
-  "studio.frozenStatus5.vrmViewport.loading": "VRM을 불러오는 중입니다.",
-  "studio.frozenStatus5.vrmViewport.loadFailed": "불러오기에 실패했습니다.",
+  "studio.frozenStatus5.vrmViewport.undoPaintLocked": "표면 페인트 획을 마친 뒤 실행 취소할 수 있어요.",
+  "studio.frozenStatus5.vrmViewport.undoUnavailable": "되돌릴 캐릭터 변경이 없어요.",
+  "studio.frozenStatus5.vrmViewport.redoPaintLocked": "표면 페인트 획을 마친 뒤 다시 실행할 수 있어요.",
+  "studio.frozenStatus5.vrmViewport.redoUnavailable": "다시 적용할 캐릭터 변경이 없어요.",
+  "studio.frozenStatus5.vrmViewport.loading": "VRM을 불러오는 중이에요.",
+  "studio.frozenStatus5.vrmViewport.loadFailed": "불러오기에 실패했어요.",
   "studio.frozenStatus5.vrmViewport.loadFailedDetail": "파일 형식 또는 경로를 확인해 주세요.",
 });
 registerI18nLocaleEntries("en", {
@@ -132,9 +132,9 @@ registerI18nLocaleEntries("en", {
 
 // ── StudioBg3dEditorViewport
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus5.bg3dViewport.undoUnavailable": "되돌릴 3D 장면 변경이 없습니다.",
-  "studio.frozenStatus5.bg3dViewport.redoUnavailable": "다시 적용할 3D 장면 변경이 없습니다.",
-  "studio.frozenStatus5.bg3dViewport.turntableLoading": "턴테이블 컨트롤을 불러오는 중입니다.",
+  "studio.frozenStatus5.bg3dViewport.undoUnavailable": "되돌릴 3D 장면 변경이 없어요.",
+  "studio.frozenStatus5.bg3dViewport.redoUnavailable": "다시 적용할 3D 장면 변경이 없어요.",
+  "studio.frozenStatus5.bg3dViewport.turntableLoading": "턴테이블 컨트롤을 불러오는 중이에요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus5.bg3dViewport.undoUnavailable": "There are no 3D scene changes to undo.",
@@ -144,15 +144,15 @@ registerI18nLocaleEntries("en", {
 
 // ── StudioLift3dPage
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus5.lift.decodeFailed": "이미지를 여는 중 문제가 생겼습니다. 다른 파일로 다시 시도해 주세요.",
-  "studio.frozenStatus5.lift.convertFailedWithDetail": "변환 중 문제가 생겼습니다: {detail}",
-  "studio.frozenStatus5.lift.convertFailedUnknown": "변환 중 알 수 없는 문제가 생겼습니다. 해상도를 낮춰 다시 시도해 주세요.",
-  "studio.frozenStatus5.lift.libraryRegisteredStale": "{prefix}등록했습니다. 지금 화면의 설정으로는 다시 등록해 주세요.",
-  "studio.frozenStatus5.lift.libraryRegistered": "배경 3D 편집기의 모델 목록에 등록했습니다.",
-  "studio.frozenStatus5.lift.libraryOpenFailed": "3D 모델 라이브러리를 열 수 없습니다. 대신 GLB 파일로 저장해 주세요.",
-  "studio.frozenStatus5.lift.previewUnavailable": "원화 미리보기를 사용할 수 없습니다.",
-  "studio.frozenStatus5.lift.converting": "변환하는 중입니다...",
-  "studio.frozenStatus5.lift.noResultYet": "아직 변환 결과가 없습니다.",
+  "studio.frozenStatus5.lift.decodeFailed": "이미지를 여는 중 문제가 생겼어요. 다른 파일로 다시 시도해 주세요.",
+  "studio.frozenStatus5.lift.convertFailedWithDetail": "변환 중 문제가 생겼어요: {detail}",
+  "studio.frozenStatus5.lift.convertFailedUnknown": "변환 중 알 수 없는 문제가 생겼어요. 해상도를 낮춰 다시 시도해 주세요.",
+  "studio.frozenStatus5.lift.libraryRegisteredStale": "{prefix}등록했어요. 지금 화면의 설정으로는 다시 등록해 주세요.",
+  "studio.frozenStatus5.lift.libraryRegistered": "배경 3D 편집기의 모델 목록에 등록했어요.",
+  "studio.frozenStatus5.lift.libraryOpenFailed": "3D 모델 라이브러리를 열 수 없어요. 대신 GLB 파일로 저장해 주세요.",
+  "studio.frozenStatus5.lift.previewUnavailable": "원화 미리보기를 사용할 수 없어요.",
+  "studio.frozenStatus5.lift.converting": "변환하는 중이에요...",
+  "studio.frozenStatus5.lift.noResultYet": "아직 변환 결과가 없어요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus5.lift.decodeFailed": "Something went wrong while opening the image. Please try again with a different file.",
@@ -168,10 +168,10 @@ registerI18nLocaleEntries("en", {
 
 // ── StudioToonAutomationWorkspace
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus5.automation.reviewDone": "자연스러운 호흡으로 음성 검수를 마쳤습니다.",
-  "studio.frozenStatus5.automation.reviewPlayFailed": "이 브라우저에서 음성 검수를 재생하지 못했습니다.",
-  "studio.frozenStatus5.automation.reviewUnavailable": "이 브라우저에서는 음성 검수를 사용할 수 없습니다.",
-  "studio.frozenStatus5.automation.charactersEmpty": "등록된 캐릭터가 없습니다.",
+  "studio.frozenStatus5.automation.reviewDone": "자연스러운 호흡으로 음성 검수를 마쳤어요.",
+  "studio.frozenStatus5.automation.reviewPlayFailed": "이 브라우저에서 음성 검수를 재생하지 못했어요.",
+  "studio.frozenStatus5.automation.reviewUnavailable": "이 브라우저에서는 음성 검수를 사용할 수 없어요.",
+  "studio.frozenStatus5.automation.charactersEmpty": "등록된 캐릭터가 없어요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus5.automation.reviewDone": "Finished the voice review with a natural breathing pace.",
@@ -182,11 +182,11 @@ registerI18nLocaleEntries("en", {
 
 // ── StudioVrmAvatarForgePanel
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus5.forge.rigPaused": "리그를 안전한 상태로 확인할 때까지 아바타 조형을 잠시 중단했습니다. {reason}",
-  "studio.frozenStatus5.forge.rigUnsupported": "이 모델은 리그 안전 체형 편집을 사용할 수 없습니다. {reason} 헤어·얼굴 편집은 계속 사용할 수 있어요.",
-  "studio.frozenStatus5.forge.faceProfileFallback": "모델을 불러오면 native morph와 적응형 얼굴 메시를 함께 검사합니다.",
+  "studio.frozenStatus5.forge.rigPaused": "리그를 안전한 상태로 확인할 때까지 아바타 조형을 잠시 중단했어요. {reason}",
+  "studio.frozenStatus5.forge.rigUnsupported": "이 모델은 리그 안전 체형 편집을 사용할 수 없어요. {reason} 헤어·얼굴 편집은 계속 사용할 수 있어요.",
+  "studio.frozenStatus5.forge.faceProfileFallback": "모델을 불러오면 native morph와 적응형 얼굴 메시를 함께 검사해요.",
   "studio.frozenStatus5.forge.generating": "생성 중…",
-  "studio.frozenStatus5.forge.stylesEmpty": "검색 조건과 일치하는 스타일이 없습니다.",
+  "studio.frozenStatus5.forge.stylesEmpty": "검색 조건과 일치하는 스타일이 없어요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus5.forge.rigPaused": "Avatar shaping is paused until the rig can be verified as safe. {reason}",
@@ -198,8 +198,8 @@ registerI18nLocaleEntries("en", {
 
 // ── StudioVrmPhotoPoseScanner
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus5.photoPose.recognizeFailed": "사진 포즈를 인식하지 못했습니다.",
-  "studio.frozenStatus5.photoPose.applyFailed": "포즈를 캐릭터에 적용하지 못했습니다. 다시 시도해 주세요.",
+  "studio.frozenStatus5.photoPose.recognizeFailed": "사진 포즈를 인식하지 못했어요.",
+  "studio.frozenStatus5.photoPose.applyFailed": "포즈를 캐릭터에 적용하지 못했어요. 다시 시도해 주세요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus5.photoPose.recognizeFailed": "Could not recognize the photo pose.",
@@ -211,16 +211,16 @@ registerI18nLocaleEntries("ko", {
   "studio.frozenStatus5.liftLayer.recompositing": "보정 경계를 다시 합성하는 중…",
   "studio.frozenStatus5.liftLayer.analyzingGeneral": "일반 피사체 경계를 찾고 있어요",
   "studio.frozenStatus5.liftLayer.analyzingPerson": "인물·캐릭터 경계를 찾고 있어요",
-  "studio.frozenStatus5.liftLayer.analyzeFailed": "분석을 완료하지 못했습니다",
+  "studio.frozenStatus5.liftLayer.analyzeFailed": "분석을 완료하지 못했어요",
   "studio.frozenStatus5.liftLayer.readyToAnalyze": "분석 준비 완료",
-  "studio.frozenStatus5.liftLayer.firstRunSlow": "첫 실행은 로컬 모델을 준비하느라 조금 더 걸릴 수 있습니다.",
+  "studio.frozenStatus5.liftLayer.firstRunSlow": "첫 실행은 로컬 모델을 준비하느라 조금 더 걸릴 수 있어요.",
   "studio.frozenStatus5.liftLayer.startOnRight": "오른쪽에서 분석을 시작해 주세요.",
   "studio.frozenStatus5.liftLayer.analyzingOnDevice": "기기에서 분석 중",
   "studio.frozenStatus5.liftLayer.applyingGroup": "레이어 그룹 적용 중",
   "studio.frozenStatus5.liftLayer.recheckNeeded": "다시 확인이 필요해요",
   "studio.frozenStatus5.liftLayer.readyShort": "분석 준비",
   "studio.frozenStatus5.liftLayer.retryAfterCheck": "이미지와 모델 상태를 확인한 뒤 다시 분석해 주세요.",
-  "studio.frozenStatus5.liftLayer.mutationLockedFallback": "현재 문서 상태에서는 결과를 적용할 수 없습니다.",
+  "studio.frozenStatus5.liftLayer.mutationLockedFallback": "현재 문서 상태에서는 결과를 적용할 수 없어요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus5.liftLayer.recompositing": "Recompositing the corrected boundary…",
@@ -240,12 +240,12 @@ registerI18nLocaleEntries("en", {
 
 // ── StudioLiveCanvasOverlay
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus5.live.movingGuide": "댓글 위치 이동 중입니다. 손가락이나 포인터를 놓으면 저장합니다.",
-  "studio.frozenStatus5.live.moved": "댓글 위치를 옮겼습니다.",
-  "studio.frozenStatus5.live.moveCanceled": "댓글 위치 이동을 취소했습니다.",
-  "studio.frozenStatus5.live.movedLarge": "댓글 위치를 크게 옮겼습니다.",
-  "studio.frozenStatus5.live.movedSmall": "댓글 위치를 조금 옮겼습니다.",
-  "studio.frozenStatus5.live.moveFailed": "댓글 위치를 옮길 수 없습니다. {reason}",
+  "studio.frozenStatus5.live.movingGuide": "댓글 위치 이동 중이에요. 손가락이나 포인터를 놓으면 저장해요.",
+  "studio.frozenStatus5.live.moved": "댓글 위치를 옮겼어요.",
+  "studio.frozenStatus5.live.moveCanceled": "댓글 위치 이동을 취소했어요.",
+  "studio.frozenStatus5.live.movedLarge": "댓글 위치를 크게 옮겼어요.",
+  "studio.frozenStatus5.live.movedSmall": "댓글 위치를 조금 옮겼어요.",
+  "studio.frozenStatus5.live.moveFailed": "댓글 위치를 옮길 수 없어요. {reason}",
   "studio.frozenStatus5.live.noPermission": "이 댓글 위치를 옮길 권한이 없어요.",
 });
 registerI18nLocaleEntries("en", {
@@ -261,14 +261,14 @@ registerI18nLocaleEntries("en", {
 // ── StudioProjectCenterSearch
 registerI18nLocaleEntries("ko", {
   "studio.frozenStatus5.search.fileControlLoading": "파일 제어 센터를 불러오는 중…",
-  "studio.frozenStatus5.search.actionUnavailable": "{label}은 현재 프로젝트 상태에서 사용할 수 없습니다.",
+  "studio.frozenStatus5.search.actionUnavailable": "{label}은 현재 프로젝트 상태에서 사용할 수 없어요.",
   "studio.frozenStatus5.search.actionExecuted": "{label} 실행",
-  "studio.frozenStatus5.search.emptyNoMatch": "일치하는 프로젝트 도구가 없습니다",
-  "studio.frozenStatus5.search.emptyFavorites": "즐겨찾기한 프로젝트 도구가 없습니다",
-  "studio.frozenStatus5.search.emptyRecent": "최근 실행한 프로젝트 도구가 없습니다",
+  "studio.frozenStatus5.search.emptyNoMatch": "일치하는 프로젝트 도구가 없어요",
+  "studio.frozenStatus5.search.emptyFavorites": "즐겨찾기한 프로젝트 도구가 없어요",
+  "studio.frozenStatus5.search.emptyRecent": "최근 실행한 프로젝트 도구가 없어요",
   "studio.frozenStatus5.search.emptyNoMatchHint": "백업, archive, 검수, publish, 버전처럼 작업 목적을 입력해 보세요.",
-  "studio.frozenStatus5.search.emptyFavoritesHint": "검색 결과의 별 버튼으로 반복 작업을 고정할 수 있습니다.",
-  "studio.frozenStatus5.search.emptyRecentHint": "프로젝트 도구를 실행하면 이 기기의 최근 목록에 기록됩니다.",
+  "studio.frozenStatus5.search.emptyFavoritesHint": "검색 결과의 별 버튼으로 반복 작업을 고정할 수 있어요.",
+  "studio.frozenStatus5.search.emptyRecentHint": "프로젝트 도구를 실행하면 이 기기의 최근 목록에 기록돼요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus5.search.fileControlLoading": "Loading the file control center…",
@@ -284,12 +284,12 @@ registerI18nLocaleEntries("en", {
 
 // ── StudioBrushLibrarySheet
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus5.brushSheet.profileNotFound": "브러시 프로필을 찾을 수 없습니다.",
-  "studio.frozenStatus5.brushSheet.loadFailed": "브러시를 불러오지 못했습니다. 다시 시도해 주세요.",
+  "studio.frozenStatus5.brushSheet.profileNotFound": "브러시 프로필을 찾을 수 없어요.",
+  "studio.frozenStatus5.brushSheet.loadFailed": "브러시를 불러오지 못했어요. 다시 시도해 주세요.",
   "studio.frozenStatus5.brushSheet.searchingAll": "재질 분류와 관계없이 전체 {count}종에서 검색 중",
   "studio.frozenStatus5.brushSheet.emptyFavorites": "즐겨찾기한 {label}가 없어요. ☆로 추가해 보세요.",
   "studio.frozenStatus5.brushSheet.emptyRecent": "최근 사용한 {label}가 아직 없어요.",
-  "studio.frozenStatus5.brushSheet.emptySearch": "검색 결과가 없습니다.",
+  "studio.frozenStatus5.brushSheet.emptySearch": "검색 결과가 없어요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus5.brushSheet.profileNotFound": "Could not find the brush profile.",
@@ -302,14 +302,14 @@ registerI18nLocaleEntries("en", {
 
 // ── StudioCompanionAssistantDisplay
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus5.assistant.colorCopied": "색상 코드를 복사했습니다",
-  "studio.frozenStatus5.assistant.colorCopyFailed": "색상 코드 복사에 실패했습니다",
-  "studio.frozenStatus5.assistant.sfxSearchEmpty": "검색 결과가 없습니다",
-  "studio.frozenStatus5.assistant.noWarnings": "현재 입력에서는 긴 공백·과밀 경고가 없습니다.",
-  "studio.frozenStatus5.assistant.inserted": "“{text}”을 캔버스에 삽입했습니다",
-  "studio.frozenStatus5.assistant.insertFailed": "“{text}” 삽입에 실패했습니다",
+  "studio.frozenStatus5.assistant.colorCopied": "색상 코드를 복사했어요",
+  "studio.frozenStatus5.assistant.colorCopyFailed": "색상 코드 복사에 실패했어요",
+  "studio.frozenStatus5.assistant.sfxSearchEmpty": "검색 결과가 없어요",
+  "studio.frozenStatus5.assistant.noWarnings": "현재 입력에서는 긴 공백·과밀 경고가 없어요.",
+  "studio.frozenStatus5.assistant.inserted": "“{text}”을 캔버스에 삽입했어요",
+  "studio.frozenStatus5.assistant.insertFailed": "“{text}” 삽입에 실패했어요",
   "studio.frozenStatus5.assistant.sfxCopied": "“{text}” 복사됨",
-  "studio.frozenStatus5.assistant.sfxCopyFailed": "“{text}” 복사 실패 — 브라우저가 클립보드를 막았습니다",
+  "studio.frozenStatus5.assistant.sfxCopyFailed": "브라우저가 클립보드를 막아서 “{text}”을(를) 복사하지 못했어요",
   "studio.frozenStatus5.assistant.sfxCopyLabel": "{text} 복사",
   "studio.frozenStatus5.assistant.sfxCopiedLabel": "{text} 복사됨",
   "studio.frozenStatus5.assistant.sfxCopyFailedLabel": "{text} 복사 실패",
@@ -330,20 +330,20 @@ registerI18nLocaleEntries("en", {
 
 // ── StudioCompanionReferenceDisplay
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus5.refState.disconnectedTitle": "기본 스튜디오 연결이 끊겼습니다",
+  "studio.frozenStatus5.refState.disconnectedTitle": "기본 스튜디오 연결이 끊겼어요",
   "studio.frozenStatus5.refState.disconnectedDetail": "편집 탭을 다시 열거나 이 창을 새로 연결해 주세요.",
   "studio.frozenStatus5.refState.reconnectingTitle": "기본 스튜디오에 다시 연결하는 중",
-  "studio.frozenStatus5.refState.reconnectingDetail": "마지막 합성본은 유지하고 새 입력은 잠시 막았습니다.",
-  "studio.frozenStatus5.refState.emptyTitle": "레퍼런스가 아직 없습니다",
-  "studio.frozenStatus5.refState.emptyDetail": "기본 스튜디오의 레퍼런스 캔버스에 이미지를 추가하면 여기에 표시됩니다.",
-  "studio.frozenStatus5.refState.unavailableTitle": "표시할 수 있는 레퍼런스가 없습니다",
+  "studio.frozenStatus5.refState.reconnectingDetail": "마지막 합성본은 유지하고 새 입력은 잠시 막았어요.",
+  "studio.frozenStatus5.refState.emptyTitle": "레퍼런스가 아직 없어요",
+  "studio.frozenStatus5.refState.emptyDetail": "기본 스튜디오의 레퍼런스 캔버스에 이미지를 추가하면 여기에 표시돼요.",
+  "studio.frozenStatus5.refState.unavailableTitle": "표시할 수 있는 레퍼런스가 없어요",
   "studio.frozenStatus5.refState.unavailableDetail": "불러오지 못한 항목을 기본 스튜디오에서 확인해 주세요.",
   "studio.frozenStatus5.refState.partialTitle": "일부 레퍼런스만 표시 중",
-  "studio.frozenStatus5.refState.partialDetail": "사용 가능한 항목으로 합성본을 만들었습니다.",
+  "studio.frozenStatus5.refState.partialDetail": "사용 가능한 항목으로 합성본을 만들었어요.",
   "studio.frozenStatus5.refState.loadingTitle": "레퍼런스 미리보기를 준비하고 있어요",
-  "studio.frozenStatus5.refState.loadingDetail": "편집을 막지 않도록 안전한 합성본을 만드는 중입니다.",
-  "studio.frozenStatus5.refState.readyTitle": "레퍼런스 캔버스가 최신 상태입니다",
-  "studio.frozenStatus5.refState.readyDetail": "스포이드로 합성본의 색을 기본 스튜디오에 보낼 수 있습니다.",
+  "studio.frozenStatus5.refState.loadingDetail": "편집을 막지 않도록 안전한 합성본을 만드는 중이에요.",
+  "studio.frozenStatus5.refState.readyTitle": "레퍼런스 캔버스가 최신 상태예요",
+  "studio.frozenStatus5.refState.readyDetail": "스포이드로 합성본의 색을 기본 스튜디오에 보낼 수 있어요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus5.refState.disconnectedTitle": "Disconnected from the main studio",
@@ -388,7 +388,7 @@ registerI18nLocaleEntries("en", {
 
 // ── StudioGuidedHelpDialog
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus5.guidedHelp.notFound": "작성형 가이드에서 찾지 못했습니다",
+  "studio.frozenStatus5.guidedHelp.notFound": "작성형 가이드에서 찾지 못했어요",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus5.guidedHelp.notFound": "Not found in the written guides",
@@ -396,9 +396,9 @@ registerI18nLocaleEntries("en", {
 
 // ── StudioContextHelpDialog
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus5.contextHelp.toolUnknown": "현재 도구를 확인할 수 없습니다",
-  "studio.frozenStatus5.contextHelp.guideInPreparation": "핵심 도구 가이드를 준비 중입니다",
-  "studio.frozenStatus5.contextHelp.noRecipes": "일치하는 해결 레시피가 없습니다",
+  "studio.frozenStatus5.contextHelp.toolUnknown": "현재 도구를 확인할 수 없어요",
+  "studio.frozenStatus5.contextHelp.guideInPreparation": "핵심 도구 가이드를 준비 중이에요",
+  "studio.frozenStatus5.contextHelp.noRecipes": "일치하는 해결 레시피가 없어요",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus5.contextHelp.toolUnknown": "Cannot identify the current tool",
@@ -422,8 +422,8 @@ registerI18nLocaleEntries("en", {
 
 // ── StudioQuickComicWizard
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus5.quickComic.readabilityOk": "추가로 확인할 가독성 문제가 없습니다.",
-  "studio.frozenStatus5.quickComic.layoutLoadFailed": "선택한 구성을 읽지 못했습니다. 이전 단계에서 레이아웃을 다시 골라 주세요.",
+  "studio.frozenStatus5.quickComic.readabilityOk": "추가로 확인할 가독성 문제가 없어요.",
+  "studio.frozenStatus5.quickComic.layoutLoadFailed": "선택한 구성을 읽지 못했어요. 이전 단계에서 레이아웃을 다시 골라 주세요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus5.quickComic.readabilityOk": "No more readability issues to check.",
@@ -442,14 +442,14 @@ registerI18nLocaleEntries("en", {
 
 // ── StudioVrmPropPanel
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus5.vrmProp.gripNoProfile": "손 부착과 그립 프로필이 모두 있는 소품에서 사용할 수 있습니다.",
-  "studio.frozenStatus5.vrmProp.gripIncompleteRig": "이 캐릭터에서 필요한 손가락 관절을 모두 찾지 못해 자동 그립을 적용할 수 없습니다. 현재 손 포즈는 그대로 유지됩니다.",
-  "studio.frozenStatus5.vrmProp.gripContactConflict": "같은 손에 자동 그립 소품이 둘 이상 연결되어 있습니다. 한 소품만 켜면 손가락이 다시 맞춰집니다.",
-  "studio.frozenStatus5.vrmProp.gripInvalidContact": "소품 접촉점이나 자동 크기 값을 안전하게 계산하지 못했습니다. 스마트 소켓 맞춤을 초기화해 보세요.",
-  "studio.frozenStatus5.vrmProp.gripNotHand": "부착 부위를 왼손 또는 오른손으로 선택하면 사용할 수 있습니다.",
-  "studio.frozenStatus5.vrmProp.gripUnsupported": "이 소품은 손가락 자동 그립을 지원하지 않습니다.",
-  "studio.frozenStatus5.vrmProp.equippedEmpty": "아직 장착된 소품이 없습니다.",
-  "studio.frozenStatus5.vrmProp.searchEmpty": "검색 결과가 없습니다.",
+  "studio.frozenStatus5.vrmProp.gripNoProfile": "손 부착과 그립 프로필이 모두 있는 소품에서 사용할 수 있어요.",
+  "studio.frozenStatus5.vrmProp.gripIncompleteRig": "이 캐릭터에서 필요한 손가락 관절을 모두 찾지 못해 자동 그립을 적용할 수 없어요. 현재 손 포즈는 그대로 유지돼요.",
+  "studio.frozenStatus5.vrmProp.gripContactConflict": "같은 손에 자동 그립 소품이 둘 이상 연결되어 있어요. 한 소품만 켜면 손가락이 다시 맞춰져요.",
+  "studio.frozenStatus5.vrmProp.gripInvalidContact": "소품 접촉점이나 자동 크기 값을 안전하게 계산하지 못했어요. 스마트 소켓 맞춤을 초기화해 보세요.",
+  "studio.frozenStatus5.vrmProp.gripNotHand": "부착 부위를 왼손 또는 오른손으로 선택하면 사용할 수 있어요.",
+  "studio.frozenStatus5.vrmProp.gripUnsupported": "이 소품은 손가락 자동 그립을 지원하지 않아요.",
+  "studio.frozenStatus5.vrmProp.equippedEmpty": "아직 장착된 소품이 없어요.",
+  "studio.frozenStatus5.vrmProp.searchEmpty": "검색 결과가 없어요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus5.vrmProp.gripNoProfile": "Available for props that have both hand attachment and a grip profile.",
@@ -464,8 +464,8 @@ registerI18nLocaleEntries("en", {
 
 // ── StudioDrawOptionsBar
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus5.drawOptions.fillUnavailable": "선과 화살표는 내부 영역이 없어요. 사각형·타원·다각형을 선택하면 채우기를 사용할 수 있어요.",
-  "studio.frozenStatus5.drawOptions.fillUnavailableHint": "선과 화살표는 내부 영역이 없어 채울 수 없습니다. 사각형·타원·다각형을 선택하면 활성화돼요.",
+  "studio.frozenStatus5.drawOptions.fillUnavailable": "선과 화살표는 내부 영역이 없어요. 사각형, 타원, 다각형을 선택하면 채우기를 쓸 수 있어요.",
+  "studio.frozenStatus5.drawOptions.fillUnavailableHint": "선과 화살표는 내부 영역이 없어 채울 수 없어요. 사각형, 타원, 다각형을 선택하면 켤 수 있어요.",
   "studio.frozenStatus5.drawOptions.resettingDefaults": "{source} 기본값을 불러오는 중",
 });
 registerI18nLocaleEntries("en", {
@@ -476,7 +476,7 @@ registerI18nLocaleEntries("en", {
 
 // ── StudioWebtoonAssistantContent
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus5.webtoonAssistant.sfxSearchEmpty": "검색 결과가 없습니다",
+  "studio.frozenStatus5.webtoonAssistant.sfxSearchEmpty": "검색 결과가 없어요",
   "studio.frozenStatus5.webtoonAssistant.copied": "복사됨",
   "studio.frozenStatus5.webtoonAssistant.copyFailed": "복사 실패",
 });
@@ -488,8 +488,8 @@ registerI18nLocaleEntries("en", {
 
 // ── StudioProductionOperationsPanel
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus5.productionOps.structureEmpty": "아직 제작 구조가 없습니다. 에피소드부터 추가하세요.",
-  "studio.frozenStatus5.productionOps.handoffsEmpty": "아직 인계 브리프가 없습니다.",
+  "studio.frozenStatus5.productionOps.structureEmpty": "아직 제작 구조가 없어요. 에피소드부터 추가하세요.",
+  "studio.frozenStatus5.productionOps.handoffsEmpty": "아직 인계 브리프가 없어요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus5.productionOps.structureEmpty": "No production structure yet. Start by adding an episode.",
@@ -498,8 +498,8 @@ registerI18nLocaleEntries("en", {
 
 // ── StudioHybridDccModifierInspector
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus5.hybridModifier.previewFailed": "미리보기를 계산하지 못했습니다",
-  "studio.frozenStatus5.hybridModifier.modifiersEmpty": "아직 쌓인 변형이 없습니다",
+  "studio.frozenStatus5.hybridModifier.previewFailed": "미리보기를 계산하지 못했어요",
+  "studio.frozenStatus5.hybridModifier.modifiersEmpty": "아직 쌓인 변형이 없어요",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus5.hybridModifier.previewFailed": "Couldn't compute the preview",
@@ -516,7 +516,7 @@ registerI18nLocaleEntries("en", {
 
 // ── StudioStoryboardGridPanel
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus5.storyboardGrid.pagesEmpty": "조건에 맞는 페이지가 없습니다.",
+  "studio.frozenStatus5.storyboardGrid.pagesEmpty": "조건에 맞는 페이지가 없어요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus5.storyboardGrid.pagesEmpty": "No pages match the conditions.",
@@ -524,7 +524,7 @@ registerI18nLocaleEntries("en", {
 
 // ── StudioPageListPaneBase
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus5.pageList.pagesEmpty": "조건에 맞는 페이지가 없습니다",
+  "studio.frozenStatus5.pageList.pagesEmpty": "조건에 맞는 페이지가 없어요",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus5.pageList.pagesEmpty": "No pages match the conditions",
@@ -532,10 +532,12 @@ registerI18nLocaleEntries("en", {
 
 // ── StudioBg3dSceneAssistantWorkspace
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus5.bg3dAssistant.assetsEmpty": "표시할 준비된 소재가 없습니다.",
+  "studio.frozenStatus5.bg3dAssistant.assetsEmpty": "표시할 준비된 소재가 없어요.",
+  "studio.frozenStatus5.bg3dAssistant.proLabLoading": "3D 프로 랩 불러오는 중…",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus5.bg3dAssistant.assetsEmpty": "No ready assets to show.",
+  "studio.frozenStatus5.bg3dAssistant.proLabLoading": "Loading the 3D Pro Lab…",
 });
 
 export function frozenStatus5Text(key: string, koFallback: string): string;

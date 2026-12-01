@@ -91,7 +91,7 @@ describe("studio-external-3d-intake", () => {
       fileName: "tee.glb",
     });
     expect(held.admission).toBe("held");
-    expect(held.reasonsKo.join(" ")).toContain("입고하지 않습니다");
+    expect(held.reasonsKo.join(" ")).toContain("입고하지 않아요");
   });
 
   it("예산 초과·비GLB 결과는 거부된다", () => {

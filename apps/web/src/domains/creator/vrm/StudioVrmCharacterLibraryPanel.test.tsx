@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { STUDIO_VRM_1_PUBLIC_LICENSE_URL } from "./studio-vrm-license-metadata";
 import { inspectStudioVrmLicenseAuthority } from "./studio-vrm-license-product-gate";
 import { StudioVrmCharacterLibraryPanel } from "./StudioVrmCharacterLibraryPanel";
+import { SAMPLE_VRM_ENTRIES } from "./vrm-library";
 
 import type { VrmLibraryEntry } from "./vrm-library";
 import type { ComponentProps } from "react";
@@ -112,11 +113,22 @@ afterEach(() => {
 });
 
 describe("StudioVrmCharacterLibraryPanel", () => {
+  it("실제 라이브러리에서 원고 캐릭터 17종의 캐스팅 초상화가 원래 모델을 선택한다", () => {
+    const view = renderPanel({ entries: SAMPLE_VRM_ENTRIES, activeModelId: "sample-vrm" });
+    fireEvent.click(screen.getByRole("button", { name: /캐릭터 5명 더 보기/ }));
+    for (const entry of SAMPLE_VRM_ENTRIES) {
+      const image = view.container.querySelector(`img[src="${entry.thumbnail}"]`);
+      const card = image?.closest("button");
+      if (!card) throw new Error(`${entry.id} 캐스팅 카드 누락`);
+      fireEvent.click(card);
+      expect(view.props.onSelect).toHaveBeenLastCalledWith(entry);
+    }
+  });
   it("renders loading, error, upload-empty, and search-no-result states", () => {
     const view = renderPanel({ entries: [], libraryStatus: "loading" });
 
-    expect(screen.getByText("저장된 캐릭터를 불러오는 중입니다.")).toBeTruthy();
-    expect(screen.getByText(/업로드한 캐릭터가 아직 없습니다/)).toBeTruthy();
+    expect(screen.getByText("저장된 캐릭터를 불러오는 중이에요.")).toBeTruthy();
+    expect(screen.getByText(/업로드한 캐릭터가 아직 없어요/)).toBeTruthy();
     expect(view.container.querySelector('[role="tabpanel"]')?.getAttribute("aria-busy")).toBe("true");
 
     view.rerender(
@@ -384,7 +396,7 @@ describe("StudioVrmCharacterLibraryPanel", () => {
       licenseNotice: {
         label: "니코니 솔리드 라이선스",
         summary:
-          "Alicia Solid · © DWANGO Co., Ltd. — 니코니 솔리드 라이선스가 적용됩니다. 재배포·2차 이용 시 이 라이선스 고지가 필요합니다.",
+          "Alicia Solid · © DWANGO Co., Ltd. — 니코니 솔리드 라이선스가 적용돼요. 재배포·2차 이용 시 이 라이선스 고지가 필요해요.",
         licenseUrl: "https://3d.nicovideo.jp/alicia/rule.html",
       },
     });

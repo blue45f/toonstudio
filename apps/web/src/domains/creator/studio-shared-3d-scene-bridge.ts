@@ -16,6 +16,7 @@ import {
   createStudioVrmLinkedAppearanceProjectionPlan,
   type StudioVrmLinkedAppearanceProjectionPlan,
 } from "./vrm/studio-vrm-linked-appearance-projection-plan";
+import { isStudioVrmBodyShapeEnvelope } from "./vrm/studio-vrm-body-shape-core";
 import { STUDIO_VRM_PROPORTION_KEYS } from "./vrm/studio-vrm-proportion-core";
 import {
   parseStudioVrmSceneDocument,
@@ -342,11 +343,8 @@ const AVATAR_FORGE_ACCENT_IDS = new Set([
   "freckles",
   "beauty-mark",
 ]);
-const AVATAR_FORGE_PROPORTION_KEYS = new Set([
-  "version",
-  "presetId",
-  ...STUDIO_VRM_PROPORTION_KEYS,
-]);
+// 체형 둘레(`bodyShape`)는 알려진 키 · 유한한 숫자만 담은 중첩 레코드일 때만 통과한다(아래 검사).
+const AVATAR_FORGE_PROPORTION_KEYS = new Set(["version", "presetId", "bodyShape", ...STUDIO_VRM_PROPORTION_KEYS]);
 
 const NEUTRAL_AVATAR_FORGE = createAvatarForgeState();
 const NEUTRAL_AVATAR_FORGE_FACE_TEXT = canonicalDataText(NEUTRAL_AVATAR_FORGE.face);
@@ -413,6 +411,7 @@ function inspectAvatarForgePreviewOmission(
     || !hasKnownOptionalRecord(envelope, "body", AVATAR_FORGE_BODY_KEYS)
     || !hasKnownOptionalRecord(envelope, "hair", AVATAR_FORGE_HAIR_KEYS)
     || !hasKnownOptionalRecord(envelope, "proportions", AVATAR_FORGE_PROPORTION_KEYS)
+    || !isStudioVrmBodyShapeEnvelope((envelope.proportions as { bodyShape?: unknown } | null | undefined)?.bodyShape)
   ) {
     return "unsupported-envelope";
   }

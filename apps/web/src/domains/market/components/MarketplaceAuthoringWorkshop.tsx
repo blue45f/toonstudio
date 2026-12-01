@@ -52,7 +52,7 @@ const KIND_LABELS: Readonly<Record<CreatorMarketplaceAuthoringKind, string>> = {
   tone: "톤·패턴",
   palette: "팔레트",
   pose: "포즈",
-  "3d": "3D 에셋",
+  "3d": "3D 소재",
   background: "배경",
   bubble: "말풍선",
   template: "템플릿",
@@ -362,7 +362,7 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
             name: file.name,
           },
         });
-        setStatus("원본과 엔진 프로그램을 가져왔습니다.");
+        setStatus("원본과 엔진 프로그램을 가져왔어요.");
         return;
       } catch {
         // Native binary formats remain package sources and are checked by the existing importer.
@@ -377,7 +377,7 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
         sourceMimeType: file.type || "application/octet-stream",
       },
     }));
-    setStatus("원본 파일을 연결했습니다. 게시 전 호환성 검사를 실행하세요.");
+    setStatus("원본 파일을 연결했어요. 게시 전 호환성 검사를 실행하세요.");
   };
 
   const launchBrushStudio = (): void => {
@@ -405,8 +405,8 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
     const result = applyDraftToPublishForm(normalized);
     setStatus(
       result.packageAttached
-        ? `등록 폼 ${result.applied}개 항목과 제작 패키지를 연결했습니다.`
-        : `등록 폼 ${result.applied}개 항목을 연결했습니다. 패키지는 내려받아 첨부하세요.`,
+        ? `등록 폼 ${result.applied}개 항목과 제작 패키지를 연결했어요.`
+        : `등록 폼 ${result.applied}개 항목을 연결했어요. 패키지는 내려받아 첨부하세요.`,
     );
   };
 
@@ -427,11 +427,11 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
               id="marketplace-authoring-heading"
               className="text-balance text-2xl font-bold text-fg sm:text-3xl"
             >
-              제작부터 업데이트까지 이어지는 에셋 등록 워크숍
+              제작부터 업데이트까지 이어지는 소재 등록 워크숍
             </h2>
             <p className="mt-3 text-sm leading-6 text-fg-2">
               Brush Studio 원본, 엔진 조합, 실사용 미리보기, 호환성, 권리와 릴리스
-              이력을 하나의 게시 초안으로 보존합니다.
+              이력을 하나의 게시 초안으로 보존해요.
             </p>
           </div>
           <div className="grid min-w-[260px] grid-cols-3 gap-2" aria-label="게시 준비 상태">
@@ -465,7 +465,7 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
 
       <nav
         className="overflow-x-auto border-b border-line bg-card px-3 sm:px-5"
-        aria-label="에셋 등록 단계"
+        aria-label="소재 등록 단계"
       >
         <div className="flex min-w-max gap-1 py-2" role="tablist">
           {STEPS.map((item, index) => {
@@ -502,13 +502,13 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
           <div id="market-authoring-panel-source" role="tabpanel" className="space-y-6">
             <SectionTitle
               title="제작 원본과 검색 정보"
-              description="원본은 업데이트·재편집·설치 복구의 기준이 됩니다."
+              description="원본은 업데이트·재편집·설치 복구의 기준이 돼요."
             />
             <div className="grid gap-3 lg:grid-cols-3">
               {normalized.kind === "brush" && (
                 <SourceCard
                   title="Brush Studio에서 계속"
-                  description="현재 게시 초안을 보존하고 전문 브러시 편집 화면으로 이동합니다."
+                  description="현재 게시 초안을 보존하고 전문 브러시 편집 화면으로 이동해요."
                   action="Brush Studio 열기"
                   onClick={launchBrushStudio}
                   emphasized
@@ -516,13 +516,13 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
               )}
               <SourceCard
                 title="원본 파일 가져오기"
-                description="Brush Studio JSON, 브러시 세트, 이미지·3D·템플릿 패키지를 연결합니다."
+                description="Brush Studio JSON, 브러시 세트, 이미지·3D·템플릿 패키지를 연결해요."
                 action="파일 선택"
                 onClick={() => fileRef.current?.click()}
               />
               <SourceCard
-                title="새 에셋으로 설계"
-                description="빈 레시피에서 엔진·번들·호환성 계약을 직접 구성합니다."
+                title="새 소재로 설계"
+                description="빈 레시피에서 엔진·번들·호환성 계약을 직접 구성해요."
                 action="초기화"
                 onClick={() => setDraft(createCreatorMarketplaceAuthoringDraft(normalized.kind))}
               />
@@ -540,7 +540,7 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
               }}
             />
             <div className="grid gap-4 lg:grid-cols-2">
-              <Field label="에셋 이름" hint="검색 결과와 설치 화면에 표시됩니다.">
+              <Field label="소재 이름" hint="검색 결과와 설치 화면에 표시돼요.">
                 <input
                   value={normalized.title}
                   onChange={(event) => updateDraft((current) => ({
@@ -576,7 +576,7 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
                 className={`${INPUT_CLASS} resize-y`}
               />
             </Field>
-            <Field label="검색 태그" hint="쉼표 또는 #으로 구분합니다.">
+            <Field label="검색 태그" hint="쉼표 또는 #으로 구분해요.">
               <div className="flex gap-2">
                 <input
                   value={tagInput}
@@ -624,8 +624,8 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
               title={normalized.kind === "brush" ? "실제 브러시 엔진 조합" : `${KIND_LABELS[normalized.kind]} 구성`}
               description={
                 normalized.kind === "brush"
-                  ? "Brush Studio native enginePrograms와 정규화된 조합 그래프를 함께 보존합니다."
-                  : "구성 요소와 기술 메타데이터를 패키지에 명시합니다."
+                  ? "Brush Studio native enginePrograms와 정규화된 조합 그래프를 함께 보존해요."
+                  : "구성 요소와 기술 메타데이터를 패키지에 명시해요."
               }
             />
             {normalized.kind === "brush" ? (
@@ -653,8 +653,8 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
                     엔진 패스 추가
                   </button>
                   <p className="text-xs leading-5 text-fg-2">
-                    순서·블렌드·백엔드·입력 채널·팁 레이어를 조합합니다. 지원되지 않는
-                    조합은 검수 전에 차단됩니다.
+                    순서·블렌드·백엔드·입력 채널·팁 레이어를 조합해요. 지원되지 않는
+                    조합은 검수 전에 차단돼요.
                   </p>
                 </div>
 
@@ -957,7 +957,7 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
           <div id="market-authoring-panel-preview" role="tabpanel" className="space-y-6">
             <SectionTitle
               title="실사용 미리보기와 검증 시나리오"
-              description="장식용 썸네일뿐 아니라 실제 사용 조건을 설명하는 미디어를 구성합니다."
+              description="장식용 썸네일뿐 아니라 실제 사용 조건을 설명하는 미디어를 구성해요."
             />
             {normalized.kind === "brush" && (
               <canvas
@@ -1040,8 +1040,8 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
         {step === "bundle" && (
           <div id="market-authoring-panel-bundle" role="tabpanel" className="space-y-6">
             <SectionTitle
-              title="패키지 구성·종속 에셋"
-              description="설치 시 함께 필요한 팁·그레인·텍스처·폰트·포즈·3D 모델을 명시합니다."
+              title="패키지 구성·종속 소재"
+              description="설치 시 함께 필요한 팁·그레인·텍스처·폰트·포즈·3D 모델을 명시해요."
             />
             <div className="grid gap-3 md:grid-cols-3">
               {(["texture", "palette", "reference"] as const).map((kind) => (
@@ -1123,7 +1123,7 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
                 </div>
               ))}
               {normalized.bundle.length === 0 && (
-                <EmptyState text="단독 설치 에셋입니다. 필요한 종속 에셋이 있으면 추가하세요." />
+                <EmptyState text="단독 설치 소재예요. 필요한 종속 소재가 있으면 추가하세요." />
               )}
             </div>
           </div>
@@ -1133,7 +1133,7 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
           <div id="market-authoring-panel-compatibility" role="tabpanel" className="space-y-6">
             <SectionTitle
               title="런타임·입력·버전 호환성"
-              description="지원하지 않는 환경을 숨기지 않고 설치 전에 명확히 안내합니다."
+              description="지원하지 않는 환경을 숨기지 않고 설치 전에 명확히 안내해요."
             />
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {(["canvas2d", "webgl2", "webgpu", "wasm"] as const).map((backend) => (
@@ -1210,7 +1210,7 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
           <div id="market-authoring-panel-rights" role="tabpanel" className="space-y-6">
             <SectionTitle
               title="라이선스와 권리 확인"
-              description="구매·설치 전에 사용 범위를 구조화하고, 검수 시 원본 권리를 확인합니다."
+              description="구매·설치 전에 사용 범위를 구조화하고, 검수 시 원본 권리를 확인해요."
             />
             <div className="grid gap-4 lg:grid-cols-2">
               <Field label="라이선스">
@@ -1261,7 +1261,7 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
             )}
             <div className="space-y-2 rounded-xl border border-line bg-raised/30 p-4">
               <CheckRow
-                label="이 에셋을 게시할 권리를 보유하고 있습니다."
+                label="이 소재를 게시할 권리를 보유하고 있어요."
                 checked={normalized.rights.originalWorkAttested}
                 onChange={(checked) => updateDraft((current) => ({
                   ...current,
@@ -1269,7 +1269,7 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
                 }))}
               />
               <CheckRow
-                label="미리보기 이미지·영상의 게시 권리를 보유하고 있습니다."
+                label="미리보기 이미지·영상의 게시 권리를 보유하고 있어요."
                 checked={normalized.rights.previewRightsAttested}
                 onChange={(checked) => updateDraft((current) => ({
                   ...current,
@@ -1284,7 +1284,7 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
           <div id="market-authoring-panel-release" role="tabpanel" className="space-y-6">
             <SectionTitle
               title="버전·검수·배포"
-              description="신규 공개와 업데이트를 같은 초안 수명주기로 관리합니다."
+              description="신규 공개와 업데이트를 같은 초안 수명주기로 관리해요."
             />
             <div className="grid gap-4 lg:grid-cols-3">
               <Field label="배포 방식">
@@ -1365,7 +1365,7 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
             <div className="space-y-2" data-testid="market-authoring-diagnostics">
               {diagnostics.length === 0 ? (
                 <div className="rounded-xl border border-success/30 bg-success/10 p-4 text-sm font-semibold text-success">
-                  필수 사전 검사를 통과했습니다.
+                  필수 사전 검사를 통과했어요.
                 </div>
               ) : diagnostics.map((diagnostic) => (
                 <div

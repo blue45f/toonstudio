@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 
+import type { StudioAiImageRequest } from "./studio-ai-image.dto";
 import type { StudioAiMessagesRequest } from "./studio-ai-messages.dto";
 import type { StudioAiChatDto } from "./studio-ai.dto";
 
@@ -90,6 +91,25 @@ export function studioAiCanonicalMessagesRequestHash(
     input.system ?? null,
     input.messages,
     input.output_config ?? null,
+  ]);
+}
+
+export function studioAiCanonicalImageRequestHash(
+  input: StudioAiImageRequest,
+  idempotencyKey: string,
+): Uint8Array<ArrayBuffer> {
+  // 참조 이미지는 원본 대신 형식·바이트 지문만 넣는다. 참조가 없으면 튜플이 이전과 같다.
+  const references = input.references?.map((reference) => [
+    reference.contentType,
+    createHash("sha256").update(reference.base64, "utf8").digest("hex"),
+  ]);
+  return digestCanonicalTuple([
+    "toonstudio-studio-ai-image-v1",
+    idempotencyKey,
+    input.promptVersion,
+    input.prompt,
+    input.seed ?? null,
+    ...(references?.length ? [references] : []),
   ]);
 }
 

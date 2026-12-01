@@ -55,7 +55,7 @@ export interface ExistenceMatch {
 /** 존재 여부 확인 응답에 항상 포함되는 고지 — 법적 의견이 아니다. */
 export const EXISTENCE_CHECK_DISCLAIMER =
   "이 결과는 공개 웹 검색에 걸린 자료의 나열일 뿐이며, 상표 등록 가능성이나 " +
-  "저작권 침해 여부에 대한 법적 의견이 아닙니다. 권리 판단이 필요하면 변리사·변호사에게 확인하세요.";
+  "저작권 침해 여부를 판단한 법적 의견이 아니에요. 권리 판단이 필요하면 변리사나 변호사에게 확인하세요.";
 
 export interface ExistenceCheckResult {
   readonly query: string;
@@ -225,7 +225,7 @@ export function trendDigestToMarkdown(
       );
     }
     if (section.items.length === 0) {
-      lines.push("- 검색 결과가 없습니다.", "");
+      lines.push("- 검색 결과가 없어요.", "");
       continue;
     }
     for (const item of section.items) {
@@ -247,7 +247,7 @@ export async function buildTrendDigest(
   now: () => Date = () => new Date(),
 ): Promise<TrendDigest> {
   if (input.queries.length < 1 || input.queries.length > 10) {
-    throw new Error("트렌드 다이제스트 질의는 1~10건이어야 합니다.");
+    throw new Error("트렌드 다이제스트 질의는 1~10건이어야 해요.");
   }
   const queries = input.queries.map((query) => normalizeSearchQuery(query));
   const sections: TrendDigestSection[] = [];

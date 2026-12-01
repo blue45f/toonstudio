@@ -24,7 +24,7 @@ function page(elements: El[]): PageState {
 }
 function original(): El[] { return [text("text-before"), image(), text("text-after")]; }
 function targetPlan(next: El[]) { return planStudioOfflineSceneTransition([page(original())], [page(next)]); }
-const referenceError = "cafe-existing: 에셋 참조 요소는 서버 정본 연결 후 수정해 주세요.";
+const referenceError = "cafe-existing: 소재 참조 요소는 서버 정본 연결 후 수정해 주세요.";
 const insertionCases = [0, 1, 2, 3, "chain", "updated-chain", "delete-before", "delete-after", "replace-before"] as const;
 function insertedElements(position: (typeof insertionCases)[number]): El[] {
   const next = structuredClone(original());
@@ -111,7 +111,7 @@ describe("오프라인 변경에서 불변 참조와 실제 참조 편집 구분
   it("소재의 페이지 이동은 계속 거절한다", () => {
     const previous = [page(original()), { ...page([]), id: "page-2" }];
     const next = [page(original().filter((element) => element.id !== "cafe-existing")), { ...page([image()]), id: "page-2" }];
-    expect(planStudioOfflineSceneTransition(previous, next).unsupported).toContain("cafe-existing: 페이지 간 요소 이동은 온라인 정본 연결이 필요합니다.");
+    expect(planStudioOfflineSceneTransition(previous, next).unsupported).toContain("cafe-existing: 페이지 간 요소 이동은 온라인 정본 연결이 필요해요.");
   });
 
   it("참조를 일반 대사 종류로 바꾸어도 거절한다", () => {
@@ -122,7 +122,7 @@ describe("오프라인 변경에서 불변 참조와 실제 참조 편집 구분
     const malformed: El = { ...image(), frameClipId: "bad\nclip" };
     const plan = planStudioOfflineSceneTransition([page([malformed])], [page([structuredClone(malformed), text("new-text")])]);
     expect(plan.unsupported.length).toBeGreaterThan(0);
-    expect(plan.unsupported.join(" ")).toContain("원고 컷 클립 ID가 올바르지 않습니다.");
+    expect(plan.unsupported.join(" ")).toContain("원고 컷 클립 ID가 올바르지 않아요.");
   });
 
   it.each(insertionCases)("%s 위치 대사는 저널 재열기 후 정확한 순서로 복원되며 정본·서버 영수증이 아니다", async (position) => {

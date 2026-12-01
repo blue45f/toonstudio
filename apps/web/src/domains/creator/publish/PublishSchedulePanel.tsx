@@ -170,7 +170,7 @@ export function PublishSchedulePanel({
           </h2>
           <p className="psched__subtitle">
             {lt(
-              "회차별 예약 일시를 정하고 주간 발행 패턴을 관리합니다.",
+              "회차별 예약 일시를 정하고 주간 발행 패턴을 관리해요.",
               "studio.publish.schedule.description",
             )}
           </p>

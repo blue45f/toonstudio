@@ -72,7 +72,7 @@ export function StudioBg3dSharedCharacterStatusOverlay({
       ) : null}
       {capacityOmissionCount > 0 ? (
         <p className="mt-0.5 text-warning">
-          기기 보호를 위해 나머지 {capacityOmissionCount}명은 이번 미리보기에서 제외했어요.
+          기기에 무리가 가지 않게 나머지 {capacityOmissionCount}명은 이번 미리보기에서 뺐어요.
         </p>
       ) : null}
     </div>

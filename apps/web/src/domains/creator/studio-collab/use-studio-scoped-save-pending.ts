@@ -20,7 +20,7 @@ export function useStudioScopedSavePendingStatus(scope: StudioScopedSavePendingS
         if (active && generation === run) setState({ key, pending: entry !== null, loading: false, error: null });
       }).catch((error: unknown) => {
         if (active && generation === run) setState({ key, pending: false, loading: false,
-          error: error instanceof Error ? error.message : "이전 저장 상태를 확인하지 못했습니다." });
+          error: error instanceof Error ? error.message : "이전 저장 상태를 확인하지 못했어요." });
       });
     };
     const unsubscribe = subscribeStudioScopedSavePending((changed, pending) => {

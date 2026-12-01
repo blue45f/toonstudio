@@ -13,8 +13,8 @@ const shortQuery = (label: string): z.ZodString =>
   z
     .string()
     .trim()
-    .min(1, `${label}이 비어 있습니다.`)
-    .max(128, `${label}은 128자 이하여야 합니다.`);
+    .min(1, `${label}이 비어 있어요.`)
+    .max(128, `${label}은 128자 이하여야 해요.`);
 
 export const ResearchBriefSchema = z
   .object({
@@ -39,8 +39,8 @@ export const TrendDigestSchema = z
   .object({
     queries: z
       .array(shortQuery("트렌드 질의"))
-      .min(1, "트렌드 질의는 1건 이상이어야 합니다.")
-      .max(10, "트렌드 질의는 10건 이하여야 합니다."),
+      .min(1, "트렌드 질의는 1건 이상이어야 해요.")
+      .max(10, "트렌드 질의는 10건 이하여야 해요."),
     fetchSources: z.boolean().optional(),
   })
   .strict()
@@ -49,7 +49,7 @@ export const TrendDigestSchema = z
       context.addIssue({
         code: "custom",
         path: ["queries"],
-        message: "트렌드 질의에 중복 항목이 있습니다.",
+        message: "트렌드 질의에 중복 항목이 있어요.",
       });
     }
   });

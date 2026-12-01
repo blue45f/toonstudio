@@ -143,7 +143,7 @@ describe("appendStudioAiOperation", () => {
     expect(document.operations[0].error).toEqual({
       category: "provider",
       code: "RATE_LIMIT",
-      message: "AI 제공자 요청이 실패했습니다.",
+      message: "AI 제공자 요청이 실패했어요.",
       retriable: true,
     });
     expect(JSON.stringify(document)).not.toContain(SECRET_PROMPT);

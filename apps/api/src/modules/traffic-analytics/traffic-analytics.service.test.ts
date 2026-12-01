@@ -86,13 +86,13 @@ describe("traffic analytics privacy boundaries", () => {
     expect(requireTrafficShareOutcome("cancelled")).toBe("cancelled");
 
     expect(() => requireTrafficShareChannel("javascript:alert(1)")).toThrow(
-      "공유 채널이 올바르지 않습니다.",
+      "공유 채널이 올바르지 않아요.",
     );
     expect(() => requireTrafficShareChannel(undefined)).toThrow(
-      "공유 채널이 올바르지 않습니다.",
+      "공유 채널이 올바르지 않아요.",
     );
     expect(() => requireTrafficShareOutcome("unknown")).toThrow(
-      "공유 결과가 올바르지 않습니다.",
+      "공유 결과가 올바르지 않아요.",
     );
   });
 

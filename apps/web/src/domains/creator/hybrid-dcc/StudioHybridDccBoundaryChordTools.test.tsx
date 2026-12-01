@@ -82,7 +82,7 @@ function setup(options: { readonly compute?: StudioBoundaryChordHookInput["compu
     const pointLocked = mode === null || busy || model.pending || model.applying || Boolean(model.preview);
     return <>
       <StudioHybridDccBoundaryChordTools model={model} mode={mode} busy={busy}
-        unavailable={options.readOnly ? "이 화면은 읽기 전용입니다." : null}
+        unavailable={options.readOnly ? "이 화면은 읽기 전용이에요." : null}
         onModeChange={setMode} onCancel={() => { model.cancel(); setMode(null); }}
         onRestart={() => { model.clear(); setMode(mode ?? "edge"); }} />
       <button type="button" disabled={pointLocked} onClick={() => { if (mode) model.pickEndpoint(hit, mode, projection(0, 0.25)); }}>시작 경계점 선택</button>
@@ -193,7 +193,7 @@ describe("경계선 면 나누기 전용 도구와 실제 hook", () => {
 
   it("읽기 전용 사유가 있으면 실제 계산·host 호출 없이 모드와 적용 버튼을 잠근다", () => {
     const computeSpy = vi.fn(compute), f = setup({ readOnly: true, compute: computeSpy });
-    expect(screen.getByText("이 화면은 읽기 전용입니다.")).toBeTruthy();
+    expect(screen.getByText("이 화면은 읽기 전용이에요.")).toBeTruthy();
     for (const name of ["모서리에서 선택", "꼭짓점에서 선택", "면 나누기 적용"]) expect(button(name)).toHaveProperty("disabled", true);
     fireEvent.click(button("모서리에서 선택")); fireEvent.click(button("시작 경계점 선택")); fireEvent.click(button("면 나누기 적용"));
     expect(computeSpy).not.toHaveBeenCalled(); expect(f.published).not.toHaveBeenCalled(); expect(f.observed.workspace).toBe(f.original);

@@ -134,7 +134,7 @@ export function useStudioPageViewControls({
       wrap.scrollTop = 0;
     }
     setZoom(1);
-    announceDrawingShortcut("캔버스 전체를 화면에 맞췄습니다");
+    announceDrawingShortcut("캔버스 전체를 화면에 맞췄어요");
   }
   function preserveStudioViewBeforeCapture() {
     if (viewTransformSuppressed || captureSuppressedViewRef.current) return;
@@ -237,7 +237,7 @@ export function useStudioPageViewControls({
     if (viewTransformSuppressed) return;
     const wrap = wrapRef.current;
     if (!wrap) {
-      announceDrawingShortcut("현재 보기를 저장할 수 없습니다");
+      announceDrawingShortcut("현재 보기를 저장할 수 없어요");
       return;
     }
     setSavedStudioView(captureStudioView({
@@ -260,7 +260,7 @@ export function useStudioPageViewControls({
     if (viewTransformSuppressed || zoomLockedRef.current) return;
     const wrap = wrapRef.current;
     if (!savedStudioView || !wrap) {
-      announceDrawingShortcut("저장된 보기가 없습니다");
+      announceDrawingShortcut("저장된 보기가 없어요");
       return;
     }
     const initialPlan = planStudioViewRestore({
@@ -272,7 +272,7 @@ export function useStudioPageViewControls({
       canvasHeight: canvasH,
     });
     if (!initialPlan) {
-      announceDrawingShortcut("이 페이지에 저장된 보기가 없습니다");
+      announceDrawingShortcut("이 페이지에 저장된 보기가 없어요");
       return;
     }
 

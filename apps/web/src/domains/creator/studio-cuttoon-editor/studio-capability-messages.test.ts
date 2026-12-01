@@ -85,7 +85,7 @@ describe("describeStudioCapabilityBudget — 강등 사유별 문구", () => {
     );
     expect(describeStudioCapabilityBudget(budget)).toBe(
       "이 브라우저 GPU의 저장 버퍼 바인딩 한도(192MB) 때문에 연기 시뮬 해상도를 " +
-        "128³에서 96³까지 낮췄습니다. (필요 32MB / 배정 24MB)",
+        "128³에서 96³까지 낮췄어요. (필요 32MB / 배정 24MB)",
     );
   });
 
@@ -93,7 +93,7 @@ describe("describeStudioCapabilityBudget — 강등 사유별 문구", () => {
     const budget = resolveStudioSmokeGridBudget(classify({ limits: limits({ maxBufferSize: 384 * MIB }) }));
     expect(describeStudioCapabilityBudget(budget)).toBe(
       "이 브라우저 GPU의 버퍼 한도(384MB) 때문에 연기 시뮬 해상도를 128³에서 96³까지 " +
-        "낮췄습니다. (필요 120MB / 배정 96MB)",
+        "낮췄어요. (필요 120MB / 배정 96MB)",
     );
   });
 
@@ -102,7 +102,7 @@ describe("describeStudioCapabilityBudget — 강등 사유별 문구", () => {
       classify({ limits: STUDIO_CAPABILITY_SPEC_FLOOR_LIMITS }),
     );
     expect(describeStudioCapabilityBudget(budget)).toBe(
-      "이 기기의 GPU 등급이 '경량'이라 연기 시뮬 해상도를 128³에서 64³까지 낮췄습니다.",
+      "이 기기의 GPU 등급이 '경량'이라 연기 시뮬 해상도를 128³에서 64³까지 낮췄어요.",
     );
   });
 
@@ -112,7 +112,7 @@ describe("describeStudioCapabilityBudget — 강등 사유별 문구", () => {
     );
     expect(describeStudioCapabilityBudget(budget)).toBe(
       "이 문서가 교차 출처 격리(SharedArrayBuffer) 상태가 아니라 스컬프트 최대 정점 수를 " +
-        "8,388,608개에서 2,097,152개까지 낮췄습니다.",
+        "8,388,608개에서 2,097,152개까지 낮췄어요.",
     );
   });
 
@@ -120,7 +120,7 @@ describe("describeStudioCapabilityBudget — 강등 사유별 문구", () => {
     const budget = resolveStudioPbrIblBudget(classify({ features: ["shader-f16"] }));
     expect(describeStudioCapabilityBudget(budget)).toBe(
       "이 브라우저 GPU에 'float32-filterable' 기능이 없어 PBR 환경광 큐브맵 크기를 " +
-        "512px에서 256px까지 낮췄습니다.",
+        "512px에서 256px까지 낮췄어요.",
     );
   });
 
@@ -130,7 +130,7 @@ describe("describeStudioCapabilityBudget — 강등 사유별 문구", () => {
     );
     expect(describeStudioCapabilityBudget(plan.accumulation)).toBe(
       "이 브라우저 GPU의 셰이더 단계당 저장 버퍼 개수 한도(4개)가 필요한 6개에 못 미쳐 " +
-        "패스 트레이서를 껐습니다.",
+        "패스 트레이서를 껐어요.",
     );
   });
 
@@ -141,14 +141,14 @@ describe("describeStudioCapabilityBudget — 강등 사유별 문구", () => {
     );
     expect(describeStudioCapabilityBudget(plan.accumulation)).toBe(
       "이 브라우저 GPU의 저장 버퍼 바인딩 한도(128MB)로는 가장 낮은 설정도 실행할 수 없어 " +
-        "패스 트레이서를 껐습니다. (필요 256MB / 배정 32MB)",
+        "패스 트레이서를 껐어요. (필요 256MB / 배정 32MB)",
     );
   });
 
   it("WebGPU 자체가 없으면 기능을 껐다고만 말한다", () => {
     const budget = resolveStudioSmokeGridBudget(classify({ webgpuAvailable: false }));
     expect(describeStudioCapabilityBudget(budget)).toBe(
-      "이 기기에서는 WebGPU 3D 가속을 쓸 수 없어 연기 시뮬레이션을 껐습니다.",
+      "이 기기에서는 WebGPU 3D 가속을 쓸 수 없어 연기 시뮬레이션을 껐어요.",
     );
   });
 
@@ -159,7 +159,7 @@ describe("describeStudioCapabilityBudget — 강등 사유별 문구", () => {
     );
     expect(describeStudioCapabilityBudget(plan.accumulation)).toBe(
       "이 브라우저 GPU의 저장 버퍼 바인딩 한도(128MB) 때문에 패스 트레이서 누적 버퍼 " +
-        "해상도를 7,680×4,320에서 1,920×1,080까지 낮췄습니다. (필요 126.6MB / 배정 32MB)",
+        "해상도를 7,680×4,320에서 1,920×1,080까지 낮췄어요. (필요 126.6MB / 배정 32MB)",
     );
   });
 
@@ -177,35 +177,35 @@ describe("describeStudioCapabilityBudget — 강등 사유별 문구", () => {
 describe("describeStudioCapabilityTier", () => {
   it("full 이면 낮출 것이 없다고 말한다", () => {
     expect(describeStudioCapabilityTier(classify())).toBe(
-      "이 기기의 GPU 한도가 스튜디오 3D 기능 전체를 감당합니다. ('고급' 등급)",
+      "이 기기의 GPU 한도로 스튜디오 3D 기능을 모두 쓸 수 있어요. ('고급' 등급)",
     );
   });
 
   it("WebGPU 미지원과 어댑터 실패를 구분해 말한다", () => {
     expect(describeStudioCapabilityTier(classify({ webgpuAvailable: false }))).toBe(
-      "이 브라우저에서 WebGPU를 사용할 수 없어 스튜디오 3D 가속 기능을 껐습니다.",
+      "이 브라우저에서 WebGPU를 사용할 수 없어 스튜디오 3D 가속 기능을 껐어요.",
     );
     expect(
       describeStudioCapabilityTier(
         classify({ adapterAvailable: false, probeFailure: "adapter-request-timeout" }),
       ),
-    ).toBe("GPU 어댑터가 시간 안에 응답하지 않아 스튜디오 3D 가속 기능을 껐습니다.");
+    ).toBe("GPU 어댑터가 시간 안에 응답하지 않아 스튜디오 3D 가속 기능을 껐어요.");
     expect(
       describeStudioCapabilityTier(
         classify({ adapterAvailable: false, probeFailure: "adapter-request-failed" }),
       ),
-    ).toBe("GPU 어댑터를 요청하는 중 오류가 발생해 스튜디오 3D 가속 기능을 껐습니다.");
+    ).toBe("GPU 어댑터를 요청하는 중 오류가 발생해 스튜디오 3D 가속 기능을 껐어요.");
     expect(
       describeStudioCapabilityTier(
         classify({ adapterAvailable: false, probeFailure: "adapter-unavailable" }),
       ),
-    ).toBe("이 기기에서 사용할 수 있는 GPU 어댑터를 찾지 못해 스튜디오 3D 가속 기능을 껐습니다.");
+    ).toBe("이 기기에서 사용할 수 있는 GPU 어댑터를 찾지 못해 스튜디오 3D 가속 기능을 껐어요.");
   });
 
   it("기준선 미달이면 어떤 한도가 얼마나 모자란지 말한다", () => {
     expect(describeStudioCapabilityTier(classify({ limits: limits({ maxBufferSize: 64 * MIB }) }))).toBe(
       "이 브라우저 GPU의 버퍼 한도(64MB)가 최소 실행 기준(256MB)에 못 미쳐 " +
-        "스튜디오 3D 가속 기능을 껐습니다.",
+        "스튜디오 3D 가속 기능을 껐어요.",
     );
   });
 
@@ -214,7 +214,7 @@ describe("describeStudioCapabilityTier", () => {
       STUDIO_CAPABILITY_FULL_TIER_LIMITS;
     expect(describeStudioCapabilityTier(classify({ limits: withoutTexture3d }))).toBe(
       "이 브라우저 GPU의 3D 텍스처 최대 크기 값을 확인할 수 없어 " +
-        "스튜디오 3D 가속 기능을 껐습니다.",
+        "스튜디오 3D 가속 기능을 껐어요.",
     );
   });
 
@@ -223,16 +223,16 @@ describe("describeStudioCapabilityTier", () => {
       describeStudioCapabilityTier(classify({ limits: STUDIO_CAPABILITY_SPEC_FLOOR_LIMITS })),
     ).toBe(
       "이 브라우저 GPU의 버퍼 한도(256MB)가 '표준' 등급 기준(384MB)에 못 미쳐 " +
-        "'경량' 등급으로 실행합니다.",
+        "'경량' 등급으로 실행해요.",
     );
   });
 
   it("호스트 신호로 내려간 경우 GPU 가 아니라 기기 이야기를 한다", () => {
     expect(describeStudioCapabilityTier(classify({ hardwareConcurrency: 4 }))).toBe(
-      "이 기기의 CPU 코어 수(4개)가 '고급' 등급 기준(8개)에 못 미쳐 '표준' 등급으로 실행합니다.",
+      "이 기기의 CPU 코어 수(4개)가 '고급' 등급 기준(8개)에 못 미쳐 '표준' 등급으로 실행해요.",
     );
     expect(describeStudioCapabilityTier(classify({ deviceMemoryGb: 2 }))).toBe(
-      "이 기기의 메모리 용량(2GB)가 '표준' 등급 기준(4GB)에 못 미쳐 '경량' 등급으로 실행합니다.",
+      "이 기기의 메모리 용량(2GB)가 '표준' 등급 기준(4GB)에 못 미쳐 '경량' 등급으로 실행해요.",
     );
   });
 });

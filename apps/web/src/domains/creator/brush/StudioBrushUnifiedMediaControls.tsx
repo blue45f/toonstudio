@@ -16,6 +16,13 @@ import {
   type StudioBrushEngineProgramSet,
 } from "./studio-brush-engine-program-set";
 import type { StudioBrushUnifiedMediaPhysics } from "./studio-brush-studio-constants";
+import { DEFAULT_STUDIO_SCATTER_COUNT, MAX_STUDIO_SCATTER_COUNT } from "./studio-brush-scatter-count";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import {
+  STUDIO_BRUSH_BLEND_LABELS,
+  isStudioBrushBlendMode,
+  studioBrushBlendEnglishLabel,
+} from "./studio-brush-composite-settings";
 import { RangeRow, ToggleRow } from "./StudioBrushSettingRows";
 
 import { cn } from "@/shared/lib/utils";
@@ -53,6 +60,7 @@ export function StudioBrushUnifiedMediaControls({
   onMediaPhysicsChange,
   defaultOpen = false,
 }: StudioBrushUnifiedMediaControlsProps) {
+  const bt = useBilingual("StudioBrushUnifiedMediaControls");
   const spectralWetActive =
     settings.colorDynamics.pigmentMixProgramId === STUDIO_SPECTRAL_WGM_COLOR_MIX_PROGRAM_ID
     || mediaPhysics.wetMixStrength > 0;
@@ -110,6 +118,31 @@ export function StudioBrushUnifiedMediaControls({
   };
 
   return (
+    <>
+        <label className="flex items-center justify-between gap-3 text-xs text-fg">
+          {bt("새 획의 혼합 모드", "New stroke blend mode")}
+          <select className="rounded border border-line bg-card px-2 py-1"
+            value={settings.strokeBlendMode ?? "source-over"}
+            onChange={(event) => {
+              const { strokeBlendMode: _previous, ...rest } = settings;
+              const mode = event.currentTarget.value;
+              onSettingsChange(isStudioBrushBlendMode(mode) ? { ...rest, strokeBlendMode: mode } : rest);
+            }}>
+            <option value="source-over">{bt("보통", "Normal")}</option>
+            {Object.entries(STUDIO_BRUSH_BLEND_LABELS).map(([mode, label]) => (
+              <option key={mode} value={mode}>{bt(label, studioBrushBlendEnglishLabel(mode))}</option>
+            ))}
+          </select>
+        </label>
+        {brushId === "web-scatter-stamp" && <>
+          <RangeRow label={bt("입력 지점당 스탬프 수", "Stamps per point")} min={1} max={MAX_STUDIO_SCATTER_COUNT} step={1}
+            value={settings.scatterCount?.count ?? DEFAULT_STUDIO_SCATTER_COUNT}
+            display={String(settings.scatterCount?.count ?? DEFAULT_STUDIO_SCATTER_COUNT)}
+            onChange={(count) => onSettingsChange({ ...settings, scatterCount: { count, jitter: settings.scatterCount?.jitter ?? 0 } })} />
+          <RangeRow label={bt("스탬프 수 편차", "Stamp count jitter")} min={0} max={1} step={0.05}
+            value={settings.scatterCount?.jitter ?? 0} display={`${Math.round((settings.scatterCount?.jitter ?? 0) * 100)}%`}
+            onChange={(jitter) => onSettingsChange({ ...settings, scatterCount: { count: settings.scatterCount?.count ?? DEFAULT_STUDIO_SCATTER_COUNT, jitter } })} />
+        </>}
     <details
       open={defaultOpen}
       data-studio-brush-unified-media="true"
@@ -153,7 +186,7 @@ export function StudioBrushUnifiedMediaControls({
           </p>
           <ToggleRow
             label="임파스토 릴리프 사용"
-            description="쌓인 물감 능선에 광원 하이라이트와 그림자를 표현합니다"
+            description="쌓인 물감 능선에 광원 하이라이트와 그림자를 표현해요"
             checked={oilPrograms.impastoRelief || mediaPhysics.impastoDepth > 0}
             onChange={handleToggleImpastoRelief}
           />
@@ -164,7 +197,7 @@ export function StudioBrushUnifiedMediaControls({
             max={1}
             step={0.05}
             display={`${Math.round(mediaPhysics.impastoDepth * 100)}%`}
-            hint="높을수록 붓자국 능선이 두껍고 입체적으로 살아납니다"
+            hint="높을수록 붓자국 능선이 두껍고 입체적으로 살아나요"
             onChange={handleImpastoDepthChange}
           />
         </div>
@@ -177,7 +210,7 @@ export function StudioBrushUnifiedMediaControls({
           </p>
           <ToggleRow
             label="스펙트럼 감산 혼색 사용"
-            description="청·황 혼합 시 탁한 회색 대신 선명한 녹색 안료 반응을 유지합니다"
+            description="청·황 혼합 시 탁한 회색 대신 선명한 녹색 안료 반응을 유지해요"
             checked={spectralWetActive}
             onChange={handleToggleSpectralWetMix}
           />
@@ -248,7 +281,7 @@ export function StudioBrushUnifiedMediaControls({
                 max={0.98}
                 step={0.02}
                 display={`${Math.round(mediaPhysics.railroadThreshold * 100)}%`}
-                hint="이 필압 이상으로 누르면 두 갈래 잉크 선이 분리됩니다"
+                hint="이 필압 이상으로 누르면 두 갈래 잉크 선이 분리돼요"
                 onChange={(railroadThreshold) => onMediaPhysicsChange({ railroadThreshold })}
               />
             </>
@@ -256,5 +289,6 @@ export function StudioBrushUnifiedMediaControls({
         </div>
       </div>
     </details>
+    </>
   );
 }

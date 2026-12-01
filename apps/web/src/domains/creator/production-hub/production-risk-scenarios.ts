@@ -304,7 +304,7 @@ export function deriveProductionRecoveryScenarios(
       kind: "extend-deadline",
       idSuffix: "extend-2d",
       title: "마감 2일 재조정",
-      description: "현재 공수와 의존 관계를 유지한 채 이 작업의 마감을 2일 뒤로 옮긴 결과를 비교합니다.",
+      description: "현재 공수와 의존 관계를 유지한 채 이 작업의 마감을 2일 뒤로 옮긴 결과를 비교해요.",
       rationale: [
         `현재 마감 ${task.dueAt.slice(0, 10)}`,
         `예측 지연 ${input.signal.projectedDelayDays ?? 0}일`,
@@ -327,7 +327,7 @@ export function deriveProductionRecoveryScenarios(
       kind: "add-support",
       idSuffix: `support-${support.assignment.id}`,
       title: `${support.name} 지원 배정`,
-      description: "역할·범위가 맞고 현재 예상 부하가 가장 낮은 후보를 공동 담당자로 추가했을 때를 계산합니다.",
+      description: "역할·범위가 맞고 현재 예상 부하가 가장 낮은 후보를 공동 담당자로 추가했을 때를 계산해요.",
       rationale: [
         `현재 예상 부하 ${support.loadPercent}%`,
         `기존 담당 ${task.assignmentIds.length}명 → ${task.assignmentIds.length + 1}명`,
@@ -352,7 +352,7 @@ export function deriveProductionRecoveryScenarios(
       kind: "resolve-blocker",
       idSuffix: "resolve-blocker",
       title: "막힌 입력 즉시 확정",
-      description: "필수 입력과 결정이 확보되어 작업이 바로 시작 가능한 상태가 되는 경우를 미리 계산합니다.",
+      description: "필수 입력과 결정이 확보되어 작업이 바로 시작 가능한 상태가 되는 경우를 미리 계산해요.",
       rationale: [
         `현재 상태 ${task.status === "blocked" ? "막힘" : "입력 필요"}`,
         "막힘 해소 뒤 상태를 시작 가능으로 가정",
@@ -360,7 +360,7 @@ export function deriveProductionRecoveryScenarios(
       updates: [{ taskId: task.id, patch: { status: "ready" } }],
       canApplyDirectly: false,
       applyLabel: "차단 해소 작업 열기",
-      caution: "실제 입력·결정 증거 없이 상태만 바꾸면 안 되므로 미리보기만 제공합니다.",
+      caution: "실제 입력·결정 증거 없이 상태만 바꾸면 안 되므로 미리보기만 제공해요.",
     }));
   }
 
@@ -379,7 +379,7 @@ export function deriveProductionRecoveryScenarios(
       kind: "fast-track-dependency",
       idSuffix: `dependency-${dependency.id}`,
       title: `${dependency.title} 우선 완료`,
-      description: "가장 큰 병목 선행 작업을 먼저 완료하고 인계한 경우 후속 일정 변화를 계산합니다.",
+      description: "가장 큰 병목 선행 작업을 먼저 완료하고 인계한 경우 후속 일정 변화를 계산해요.",
       rationale: [
         `선행 작업 잔여 공수 약 ${remainingTaskHours(dependency)}h`,
         `선행 상태 ${dependency.status}`,
@@ -387,7 +387,7 @@ export function deriveProductionRecoveryScenarios(
       updates: [{ taskId: dependency.id, patch: { status: "done" } }],
       canApplyDirectly: false,
       applyLabel: "선행 작업 열기",
-      caution: "실제 산출물과 승인 없이 완료 처리할 수 없어 미리보기만 제공합니다.",
+      caution: "실제 산출물과 승인 없이 완료 처리할 수 없어 미리보기만 제공해요.",
     }));
   }
 
@@ -402,7 +402,7 @@ export function deriveProductionRecoveryScenarios(
       kind: "split-scope",
       idSuffix: "split-20",
       title: "작업 범위 20% 분리",
-      description: "반복 컷·보조 작업 등 전체 공수의 20%를 별도 작업으로 분리하거나 이관한 경우를 계산합니다.",
+      description: "반복 컷·보조 작업 등 전체 공수의 20%를 별도 작업으로 분리하거나 이관한 경우를 계산해요.",
       rationale: [
         `기준 공수 ${task.estimateHours?.likely ?? 0}h`,
         `분리 후 주 작업 공수 ${round((task.estimateHours?.likely ?? 0) * factor)}h`,
@@ -419,7 +419,7 @@ export function deriveProductionRecoveryScenarios(
       }],
       canApplyDirectly: false,
       applyLabel: "작업 분할 검토",
-      caution: "공수 숫자만 줄이지 말고 실제 범위·산출물·담당자를 새 작업으로 분리해야 합니다.",
+      caution: "공수 숫자만 줄이지 말고 실제 범위, 산출물, 담당자를 새 작업으로 분리해야 해요.",
     }));
   }
 

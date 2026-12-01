@@ -147,7 +147,7 @@ describe("클래스 페이지", () => {
     fireEvent.click(screen.getByRole("button", { name: "포인트 사용하고 등록" }));
 
     expect(await screen.findByText(/수강 중/u)).toBeTruthy();
-    expect(screen.getByText(/990P를 사용해 수강 등록이 완료됐습니다/u)).toBeTruthy();
+    expect(screen.getByText(/990P를 사용해 수강 등록이 완료됐어요/u)).toBeTruthy();
     expect(storedEnrollments()["first-episode-masterclass"]?.status).toBe("enrolled");
     expect(storedEnrollments()["first-episode-masterclass"]?.pointPricePaid).toBe(990);
     const spends = storedPointEvents().filter((event) => event.kind === "spend");
@@ -157,7 +157,7 @@ describe("클래스 페이지", () => {
     expect(screen.getByText("1,010P")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "수강 취소" }));
-    expect(await screen.findByText(/수강을 취소하고 990P를 돌려받았습니다/u)).toBeTruthy();
+    expect(await screen.findByText(/수강을 취소하고 990P를 돌려받았어요/u)).toBeTruthy();
     expect(storedEnrollments()["first-episode-masterclass"]?.status).toBe("cancelled");
     expect(storedPointEvents().filter((event) => event.kind === "spend_refund")).toHaveLength(1);
     expect(screen.getByText("2,000P")).toBeTruthy();
@@ -169,7 +169,7 @@ describe("클래스 페이지", () => {
 
     fireEvent.click(screen.getAllByRole("button", { name: "수강 등록하기" })[1]);
 
-    expect(await screen.findByText(/무료로 수강 등록이 완료됐습니다/u)).toBeTruthy();
+    expect(await screen.findByText(/무료로 수강 등록이 완료됐어요/u)).toBeTruthy();
     expect(storedEnrollments()["visual-finish-class"]?.status).toBe("enrolled");
     expect(storedEnrollments()["visual-finish-class"]?.pointPricePaid).toBe(0);
     expect(storedPointEvents()).toHaveLength(0);

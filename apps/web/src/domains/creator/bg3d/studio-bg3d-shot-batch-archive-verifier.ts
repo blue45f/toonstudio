@@ -120,7 +120,7 @@ function equalUnorderedJsonArrays(left: unknown, right: unknown): boolean {
 }
 
 function abortError(): Error {
-  return Object.assign(new Error("컷 배치 ZIP 검증을 취소했습니다."), { name: "AbortError" });
+  return Object.assign(new Error("컷 배치 ZIP 검증을 취소했어요."), { name: "AbortError" });
 }
 
 function throwIfAborted(signal: AbortSignal | undefined): void {

@@ -6,6 +6,7 @@
 import { Activity, Box, GraduationCap, Layers, Palette, Sparkles, Wand2 } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { formatI18nTemplate, translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
@@ -76,6 +77,9 @@ import {
 } from "./assist/assist-localize";
 import type { WebtoonProductionAssistInput } from "./assist/assist-webtoon-production-schemas";
 import { StudioRea39ExtendedTabPanels } from "./StudioRea39ExtendedTabPanels";
+import { useRea15PlatformSearch } from "./studio-rea15-platform-search";
+
+const REA15_I18N_SCOPE = "domains.creator.ai.StudioRea15PlatformsWorkbenchPanel";
 
 export interface StudioRea15PlatformsWorkbenchPanelProps {
   readonly assistInput: WebtoonProductionAssistInput;
@@ -112,6 +116,7 @@ export function StudioRea15PlatformsWorkbenchPanel({
 
   const platformThemes = useMemo(() => listRea15PlatformThemes(), []);
   const activePlatformTheme = useMemo(() => getRea15PlatformTheme(selectedPlatformId), [selectedPlatformId]);
+  const platformSearch = useRea15PlatformSearch(platformThemes, selectedPlatformId);
 
   const currentGlimnavi = useMemo(() => glimnaviEnv?.report ?? buildLocalGlimnaviRelightAndLineartV23Report(assistInput), [glimnaviEnv, assistInput]);
   const currentKaistory = useMemo(() => kaistoryEnv?.report ?? buildLocalKaistorySingleEnvelopeAndKaionReport(assistInput), [kaistoryEnv, assistInput]);
@@ -221,7 +226,7 @@ export function StudioRea15PlatformsWorkbenchPanel({
       } else if (activeTab === "sketchup-blender-petalica-magma-recraft") {
         const res = await runSketchupBlenderPetalicaMagmaRecraftStudioAssist(assistInput);
         setSketchupStudioEnv(res);
-        onAppendDirectionLine(`[공간 모델러·Blender·Petalica·Magma·Recraft (${res.modelUsed})] ${res.report.hybridStudioExecutiveSummaryKo}`);
+        onAppendDirectionLine(`[공간 모델러, Blender, Petalica, Magma, Recraft (${res.modelUsed})] ${res.report.hybridStudioExecutiveSummaryKo}`);
       } else if (activeTab === "tapas-tappytoon-ridi-postype-sudowrite-novelcrafter") {
         const res = await runTapasTappytoonRidiPostypeSudowriteNovelcrafterAssist(assistInput);
         setTapasCodexEnv(res);
@@ -229,7 +234,7 @@ export function StudioRea15PlatformsWorkbenchPanel({
       } else {
         const res = await runMixamoMarvelousCoolorsNoonnuBlambotToonboomEagleAssist(assistInput);
         setMixamoToonboomEnv(res);
-        onAppendDirectionLine(`[Mixamo·Marvelous·Coolors·눈누·Blambot·ToonBoom·Eagle (${res.modelUsed})] ${res.report.productionPipelineSummaryKo}`);
+        onAppendDirectionLine(`[Mixamo, Marvelous, Coolors, 눈누, Blambot, ToonBoom, Eagle (${res.modelUsed})] ${res.report.productionPipelineSummaryKo}`);
       }
     } finally {
       setIsRunning(false);
@@ -246,7 +251,7 @@ export function StudioRea15PlatformsWorkbenchPanel({
         <div className="flex items-center gap-1.5">
           <Palette className="size-3.5 text-accent" aria-hidden="true" />
           <span className="font-bold text-fg">
-            Phase 7 · 100대 웹툰·스토리보드·3D·드로잉·오디오·무빙툰·출판·식자·애니메이션 AI 플랫폼 전수 REA UI/UX 디자인 토큰 & 16대 AI 워크벤치
+            Phase 7 · 100대 웹툰, 스토리보드, 3D, 드로잉, 오디오, 무빙툰, 출판, 식자, 애니메이션 AI 플랫폼 전수 REA UI/UX 디자인 토큰 & 16대 AI 워크벤치
           </span>
           <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[0.54rem] font-semibold text-accent">
             100개 플랫폼 · 102 브라우저 캡처 · 205만+ AST 노드 검증
@@ -277,7 +282,7 @@ export function StudioRea15PlatformsWorkbenchPanel({
       >
         <div className="flex flex-wrap items-center justify-between gap-1">
           <span className="font-bold text-fg">
-            100대 웹툰·창작 AI 플랫폼 REA 디자인 토큰 & 라우트 인스펙터 ({platformThemes.length}종)
+            {formatI18nTemplate(translateCurrentStaticSourceText(REA15_I18N_SCOPE, "ko", "웹툰·창작 AI 플랫폼 REA 디자인 토큰 & 라우트 인스펙터 ({v0}종)"), { v0: String(platformThemes.length) })}
           </span>
           <button
             type="button"
@@ -297,13 +302,28 @@ export function StudioRea15PlatformsWorkbenchPanel({
           </button>
         </div>
 
+        <div className="flex flex-wrap items-center gap-1.5">
+          <input
+            type="search"
+            data-testid="rea15-platform-search"
+            aria-label={translateCurrentStaticSourceText(REA15_I18N_SCOPE, "ko", "플랫폼 검색")}
+            placeholder={translateCurrentStaticSourceText(REA15_I18N_SCOPE, "ko", "플랫폼 이름으로 찾기")}
+            value={platformSearch.query}
+            onChange={(event) => platformSearch.setQuery(event.target.value)}
+            className={cn("min-w-0 flex-1 rounded border border-line bg-card px-1.5 py-0.5 text-[0.56rem] text-fg", STUDIO_FOCUS_RING)}
+          />
+          <span data-testid="rea15-platform-match-note" className="text-[0.54rem] text-fg-3">
+            {formatI18nTemplate(translateCurrentStaticSourceText(REA15_I18N_SCOPE, "ko", "{v0}종 중 {v1}개 표시"), { v0: String(platformSearch.matchedThemes.length), v1: String(platformSearch.shownMatchCount) })}
+          </span>
+        </div>
         <div className="flex flex-wrap gap-1">
-          {platformThemes.map((theme) => {
+          {platformSearch.visibleThemes.map((theme) => {
             const isSelected = theme.platformId === selectedPlatformId;
             return (
               <button
                 key={theme.platformId}
                 type="button"
+                aria-pressed={isSelected}
                 data-testid={`rea15-platform-chip-${theme.platformId}`}
                 onClick={() => setSelectedPlatformId(theme.platformId)}
                 className={cn(

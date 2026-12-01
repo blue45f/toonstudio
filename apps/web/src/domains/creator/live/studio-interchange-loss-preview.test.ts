@@ -94,7 +94,7 @@ describe("summarizeStudioInterchangeLoss", () => {
       resultValue: "1개",
     });
     expect(summary.findings.find((finding) => finding.category === "proxy")?.detail)
-      .toContain("복원할 수 없습니다");
+      .toContain("복원할 수 없어요");
   });
 
   it("blocks a CBZ import when all source pages would be dropped while treating layers as not applicable", () => {

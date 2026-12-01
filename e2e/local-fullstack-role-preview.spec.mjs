@@ -30,7 +30,7 @@ async function openPlan(page) {
   await page.getByRole("button", { name: "분업 계획·만화 프리셋 펼치기", exact: true }).click();
   const panel = page.getByTestId("webtoon-role-pipeline-section");
   await expect(panel).toBeVisible();
-  await expect(panel.getByTestId("role-pipeline-scope-notice")).toContainText("실제 원고·서버 권한·담당자·작업공간은 변경하지 않습니다");
+  await expect(panel.getByTestId("role-pipeline-scope-notice")).toContainText("실제 원고·서버 권한·담당자·작업공간은 변경하지 않아요");
   return panel;
 }
 async function roleProfile(page) {

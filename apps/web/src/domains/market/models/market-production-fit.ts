@@ -95,7 +95,7 @@ export const MARKET_PRODUCTION_PROFILE_PRESETS = Object.freeze([
   {
     id: "commercial-serial",
     label: "상업 연재",
-    description: "상업 이용을 허용하고 AI 포함 리소스는 적용 전에 확인합니다.",
+    description: "상업 이용을 허용하고 AI 포함 리소스는 적용 전에 확인해요.",
     patch: {
       usage: "commercial",
       aiPolicy: "review",
@@ -107,7 +107,7 @@ export const MARKET_PRODUCTION_PROFILE_PRESETS = Object.freeze([
   {
     id: "original-strict",
     label: "엄격한 원본",
-    description: "배급자 원본·비AI·독립 패키지만 통과시킵니다.",
+    description: "배급자 원본·비AI·독립 패키지만 통과시켜요.",
     patch: {
       usage: "commercial",
       aiPolicy: "exclude",
@@ -119,7 +119,7 @@ export const MARKET_PRODUCTION_PROFILE_PRESETS = Object.freeze([
   {
     id: "reference-research",
     label: "레퍼런스 탐색",
-    description: "비상업 검토 단계에서 출처와 AI 정보를 열어 둡니다.",
+    description: "비상업 검토 단계에서 출처와 AI 정보를 열어 둬요.",
     patch: {
       usage: "noncommercial",
       aiPolicy: "allow",
@@ -392,7 +392,7 @@ function studioVersionCheck(
       id: "studio-version",
       label,
       status: "review",
-      summary: translate("market.fit.versionUnknown", "리소스의 최소 버전을 판정할 수 없습니다."),
+      summary: translate("market.fit.versionUnknown", "리소스의 최소 버전을 판정할 수 없어요."),
       evidence: `manifest: ${record.minimumStudioVersion}`,
     };
   }
@@ -401,7 +401,7 @@ function studioVersionCheck(
       id: "studio-version",
       label,
       status: "review",
-      summary: translate("market.fit.versionInputNeeded", "현재 Studio 버전을 입력하면 설치 가능 여부를 판정합니다."),
+      summary: translate("market.fit.versionInputNeeded", "현재 Studio 버전을 입력하면 설치 가능 여부를 판정해요."),
       evidence: translate("market.fit.evidenceMin", "최소 v{minimum}", { minimum }),
     };
   }
@@ -419,7 +419,7 @@ function studioVersionCheck(
       id: "studio-version",
       label,
       status: "block",
-      summary: translate("market.fit.versionTooLow", "Studio v{minimum} 이상이 필요합니다.", { minimum }),
+      summary: translate("market.fit.versionTooLow", "Studio v{minimum} 이상이 필요해요.", { minimum }),
       evidence: translate("market.fit.evidenceCurrent", "현재 v{current} · 최소 v{minimum}", { current: profile.studioVersion, minimum }),
     };
   }
@@ -427,7 +427,7 @@ function studioVersionCheck(
     id: "studio-version",
     label,
     status: "pass",
-    summary: translate("market.fit.versionPass", "선택한 Studio 버전에서 사용할 수 있습니다."),
+    summary: translate("market.fit.versionPass", "선택한 Studio 버전에서 사용할 수 있어요."),
     evidence: translate("market.fit.evidenceCurrent", "현재 v{current} · 최소 v{minimum}", { current: profile.studioVersion, minimum }),
   };
 }
@@ -444,7 +444,7 @@ function engineCheck(
       id: "engine",
       label,
       status: "pass",
-      summary: translate("market.fit.engineUnrestricted", "렌더러 제한을 적용하지 않았습니다."),
+      summary: translate("market.fit.engineUnrestricted", "렌더러 제한을 적용하지 않았어요."),
       evidence: `manifest: ${evidence}`,
     };
   }
@@ -453,7 +453,7 @@ function engineCheck(
       id: "engine",
       label,
       status: "block",
-      summary: translate("market.fit.engineMissing", "{engine} 호환 선언이 없습니다.", { engine: ENGINE_LABELS[profile.engine] }),
+      summary: translate("market.fit.engineMissing", "{engine} 호환 선언이 없어요.", { engine: ENGINE_LABELS[profile.engine] }),
       evidence: `manifest: ${evidence}`,
     };
   }
@@ -461,7 +461,7 @@ function engineCheck(
     id: "engine",
     label,
     status: "pass",
-    summary: translate("market.fit.enginePass", "{engine} 호환이 선언되어 있습니다.", { engine: ENGINE_LABELS[profile.engine] }),
+    summary: translate("market.fit.enginePass", "{engine} 호환이 선언되어 있어요.", { engine: ENGINE_LABELS[profile.engine] }),
     evidence: `manifest: ${evidence}`,
   };
 }
@@ -478,7 +478,7 @@ function licenseCheck(
       id: "license",
       label: translate("market.fit.check.license", "이용 범위"),
       status: "block",
-      summary: translate("market.fit.licenseBlocked", "상업 연재 조건과 맞지 않는 비상업 전용 사용권입니다."),
+      summary: translate("market.fit.licenseBlocked", "상업 연재 조건과 맞지 않는 비상업 전용 사용권이에요."),
       evidence: label,
     };
   }
@@ -487,8 +487,8 @@ function licenseCheck(
     label: translate("market.fit.check.license", "이용 범위"),
     status: "pass",
     summary: profile.usage === "commercial"
-      ? translate("market.fit.licenseCommercialPass", "상업 작품 사용이 허용된 사용권입니다.")
-      : translate("market.fit.licenseNoncommercialPass", "선택한 비상업 검토 범위에서 사용할 수 있습니다."),
+      ? translate("market.fit.licenseCommercialPass", "상업 작품 사용이 허용된 사용권이에요.")
+      : translate("market.fit.licenseNoncommercialPass", "선택한 비상업 검토 범위에서 사용할 수 있어요."),
     evidence: label,
   };
 }
@@ -505,7 +505,7 @@ function attributionCheck(
       id: "attribution",
       label,
       status: "pass",
-      summary: translate("market.fit.attributionNotRequired", "이 사용권은 저작자 표시를 필수로 요구하지 않습니다."),
+      summary: translate("market.fit.attributionNotRequired", "이 사용권은 저작자 표시를 필수로 요구하지 않아요."),
       evidence: LICENSE_LABELS[record.license],
     };
   }
@@ -514,7 +514,7 @@ function attributionCheck(
       id: "attribution",
       label,
       status: "review",
-      summary: translate("market.fit.attributionTextMissing", "표시는 필요하지만 manifest에 사용할 문구가 없습니다."),
+      summary: translate("market.fit.attributionTextMissing", "표시는 필요하지만 manifest에 사용할 문구가 없어요."),
       evidence: translate("market.fit.attributionEvidenceMissing", "{license} · 표시 문구 없음", { license: LICENSE_LABELS[record.license] }),
     };
   }
@@ -523,7 +523,7 @@ function attributionCheck(
       id: "attribution",
       label,
       status: "block",
-      summary: translate("market.fit.attributionUnsupported", "현재 배포 흐름에서 필수 표시를 유지할 수 없습니다."),
+      summary: translate("market.fit.attributionUnsupported", "현재 배포 흐름에서 필수 표시를 유지할 수 없어요."),
       evidence: record.attributionText,
     };
   }
@@ -531,7 +531,7 @@ function attributionCheck(
     id: "attribution",
     label,
     status: "pass",
-    summary: translate("market.fit.attributionPass", "필수 표시 문구를 작품 크레딧에 보존할 수 있습니다."),
+    summary: translate("market.fit.attributionPass", "필수 표시 문구를 작품 크레딧에 보존할 수 있어요."),
     evidence: record.attributionText,
   };
 }
@@ -547,7 +547,7 @@ function aiDisclosureCheck(
       id: "ai-disclosure",
       label,
       status: "pass",
-      summary: translate("market.fit.aiNonePass", "manifest가 AI 미포함으로 선언되어 있습니다."),
+      summary: translate("market.fit.aiNonePass", "manifest가 AI 미포함으로 선언되어 있어요."),
       evidence: "containsAi: false",
     };
   }
@@ -556,7 +556,7 @@ function aiDisclosureCheck(
       id: "ai-disclosure",
       label,
       status: "block",
-      summary: translate("market.fit.aiBlocked", "AI 포함 리소스를 제외하는 제작 정책과 충돌합니다."),
+      summary: translate("market.fit.aiBlocked", "AI 포함 리소스를 제외하는 제작 정책과 충돌해요."),
       evidence: "containsAi: true",
     };
   }
@@ -573,7 +573,7 @@ function aiDisclosureCheck(
     id: "ai-disclosure",
     label,
     status: "pass",
-    summary: translate("market.fit.aiAllowedPass", "현재 제작 정책은 AI 포함 리소스를 허용합니다."),
+    summary: translate("market.fit.aiAllowedPass", "현재 제작 정책은 AI 포함 리소스를 허용해요."),
     evidence: "containsAi: true",
   };
 }
@@ -589,7 +589,7 @@ function provenanceCheck(
       id: "provenance",
       label,
       status: "pass",
-      summary: translate("market.fit.provenanceOriginalPass", "배급자가 직접 만든 원본으로 선언했습니다."),
+      summary: translate("market.fit.provenanceOriginalPass", "배급자가 직접 만든 원본으로 선언했어요."),
       evidence: "origin: original · authoredByPublisher: true",
     };
   }
@@ -598,7 +598,7 @@ function provenanceCheck(
       id: "provenance",
       label,
       status: "block",
-      summary: translate("market.fit.provenanceBlocked", "배급자 원본만 허용하는 제작 정책과 충돌합니다."),
+      summary: translate("market.fit.provenanceBlocked", "배급자 원본만 허용하는 제작 정책과 충돌해요."),
       evidence: `${record.provenance.sourceName} · ${record.provenance.sourceLicenseUrl}`,
     };
   }
@@ -606,7 +606,7 @@ function provenanceCheck(
     id: "provenance",
     label,
     status: "pass",
-    summary: translate("market.fit.provenancePass", "원 출처와 사용권 원문 링크가 함께 기록되어 있습니다."),
+    summary: translate("market.fit.provenancePass", "원 출처와 사용권 원문 링크가 함께 기록되어 있어요."),
     evidence: `${record.provenance.sourceName} · ${record.provenance.sourceLicenseUrl}`,
   };
 }
@@ -627,7 +627,7 @@ function deliveryCheck(
       id: "delivery",
       label,
       status: "block",
-      summary: translate("market.fit.deliveryBlocked", "내장 참조 {count}개가 있어 독립 패키지 조건을 충족하지 않습니다.", { count: builtinCount }),
+      summary: translate("market.fit.deliveryBlocked", "내장 참조 {count}개가 있어 독립 패키지 조건을 충족하지 않아요.", { count: builtinCount }),
       evidence,
     };
   }
@@ -636,8 +636,8 @@ function deliveryCheck(
     label,
     status: "pass",
     summary: profile.deliveryPolicy === "self-contained"
-      ? translate("market.fit.deliverySelfContainedPass", "모든 항목이 패키지 안에 포함된 portable 정의입니다.")
-      : translate("market.fit.deliveryPass", "manifest에 기록된 전달 방식을 허용합니다."),
+      ? translate("market.fit.deliverySelfContainedPass", "모든 항목이 패키지 안에 포함된 portable 정의예요.")
+      : translate("market.fit.deliveryPass", "manifest에 기록된 전달 방식을 허용해요."),
     evidence,
   };
 }
@@ -695,7 +695,7 @@ export function evaluateMarketProductionFit(
     reviewCount,
     blockCount,
     headline: translate("market.fit.headlineReady", "현재 제작 조건과 일치"),
-    guidance: translate("market.fit.guidanceReady", "manifest 기준의 사전점검을 통과했습니다. 실제 적용 전 미리보기를 확인하세요."),
+    guidance: translate("market.fit.guidanceReady", "manifest 기준의 사전점검을 통과했어요. 실제 적용 전 미리보기를 확인하세요."),
   };
 }
 

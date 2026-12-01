@@ -94,7 +94,7 @@ function StudioReviewExportForActor({
           "Reconnect before verifying approval and access again.",
         ),
         nextStep: bt(
-          "네트워크가 연결되면 저장 버튼이 다시 열립니다.",
+          "네트워크가 연결되면 저장 버튼이 다시 열려요.",
           "The save button re-enables once your connection returns.",
         ),
       });
@@ -179,11 +179,11 @@ function StudioReviewExportForActor({
             ? {
                 kind: "integrity-error",
                 primary: bt(
-                  "저장된 이미지의 내용이나 전체 목록을 확인하지 못했어요. 파일을 저장하지 않았습니다.",
+                  "저장된 이미지의 내용이나 전체 목록을 확인하지 못했어요. 파일을 저장하지 않았어요.",
                   "The stored images or complete page list could not be verified. No file was downloaded.",
                 ),
                 nextStep: bt(
-                  "불완전한 파일은 내려받지 않도록 차단했습니다. 잠시 후 다시 시도하거나 원본 검수 스냅샷 상태를 점검해 주세요.",
+                  "불완전한 파일은 내려받지 않도록 차단했어요. 잠시 후 다시 시도하거나 원본 검수 스냅샷 상태를 점검해 주세요.",
                   "Incomplete archives are never downloaded. Try again shortly or inspect the pinned review snapshot.",
                 ),
               }
@@ -249,7 +249,7 @@ function StudioReviewExportForActor({
           </h3>
           <p className="mt-1 text-sm leading-6 text-fg-2">
             {bt(
-              "이 검수본에 저장된 원본 이미지와 페이지별 확인 정보를 ZIP으로 저장합니다. 원고를 다시 렌더링하거나 게시하지 않아요.",
+              "이 검수본에 저장된 원본 이미지와 페이지별 확인 정보를 ZIP으로 저장해요. 원고를 다시 렌더링하거나 게시하지 않아요.",
               "Save this review's original stored images and page checksums as a ZIP. This does not re-render or publish the document.",
             )}
           </p>
@@ -301,18 +301,18 @@ function StudioReviewExportForActor({
                     "Sign in and verify approved-export access again.",
                   )
                 : bt(
-                    "연결이 복구되기 전에는 승인본 파일 준비를 시작하지 않습니다.",
+                    "연결이 복구되기 전에는 승인본 파일 준비를 시작하지 않아요.",
                     "Approved-export preparation is disabled until reconnection.",
                   )}
             </p>
             <p className="mt-1 text-xs leading-5 text-fg-2">
               {!actorId
                 ? bt(
-                    "로그인 상태를 복구한 뒤 위쪽 ‘검토 기록 새로 확인’을 누르면 저장 버튼이 열립니다.",
+                    "로그인 상태를 복구한 뒤 위쪽 ‘검토 기록 새로 확인’을 누르면 저장 버튼이 열려요.",
                     "Sign in again and press 'Refresh review' above to re-enable saving.",
                   )
                 : bt(
-                    "인터넷 연결이 복구되면 페이지를 새로고침하지 않아도 저장 버튼이 자동으로 활성화됩니다.",
+                    "인터넷 연결이 복구되면 페이지를 새로고침하지 않아도 저장 버튼이 자동으로 활성화돼요.",
                     "The save button re-enables automatically once your internet connection returns.",
                   )}
             </p>
@@ -348,7 +348,7 @@ function StudioReviewExportForActor({
                     "File preparation cancelled.",
                   ),
                   nextStep: bt(
-                    "승인 기록은 그대로 유지되며 내려받은 파일은 없습니다. 다시 받으려면 ‘승인 검수본 ZIP 저장’을 눌러 처음부터 시작하세요.",
+                    "승인 기록은 그대로 유지되며 내려받은 파일은 없어요. 다시 받으려면 ‘승인 검수본 ZIP 저장’을 눌러 처음부터 시작하세요.",
                     "Approval remains intact and no file was downloaded. Press 'Save approved review ZIP' whenever you want to start again.",
                   ),
                 });
@@ -368,7 +368,7 @@ function StudioReviewExportForActor({
             <p className="font-medium text-fg">{progressLabel}</p>
             <p className="mt-1 text-xs text-fg-2">
               {bt(
-                "취소해도 승인 상태는 바뀌지 않으며 준비 중이던 묶음은 즉시 폐기됩니다.",
+                "취소해도 승인 상태는 바뀌지 않으며 준비 중이던 묶음은 즉시 폐기돼요.",
                 "Cancelling keeps the approval unchanged and discards any partial archive.",
               )}
             </p>

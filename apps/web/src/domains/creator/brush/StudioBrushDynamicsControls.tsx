@@ -14,9 +14,20 @@ import {
   updateStudioBrushDynamicsGrain,
   updateStudioBrushDynamicsJitter,
   updateStudioBrushDynamicsMapping,
+  updateStudioBrushDynamicsPressureSmoothing,
+  updateStudioBrushDynamicsStrokeFalloff,
   updateStudioBrushDynamicsTaper,
   type StudioBrushDynamicsPropertyKey,
 } from "./studio-brush-dynamics-editor";
+import { STUDIO_BRUSH_DYNAMICS_SOURCE_I18N_KO } from "./studio-brush-dynamics-source-i18n";
+import { STUDIO_BRUSH_COLOR_JITTER_I18N_KO } from "./studio-brush-color-jitter-i18n";
+import { STUDIO_BRUSH_PRESSURE_SMOOTHING_I18N_KO } from "./studio-brush-pressure-smoothing-i18n";
+import { STUDIO_BRUSH_TAPER_I18N_KO } from "./studio-brush-taper-i18n";
+import { CompactRange } from "./StudioBrushCompactRange";
+import {
+  studioBrushValueJitterFromLightnessDarkness,
+  studioBrushValueJitterLightnessDarkness,
+} from "./studio-brush-material-dynamics";
 
 import type {
   NormalizedStudioBrushDynamicsMapping,
@@ -26,10 +37,14 @@ import type {
 } from "./studio-brush-dynamics";
 
 import { SwitchIndicator } from "@/shared/components/ui/switch";
+import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
 const StudioBrushAdvancedCspSection = lazy(() =>
   import("./StudioBrushAdvancedCspSection").then((m) => ({ default: m.StudioBrushAdvancedCspSection })),
+);
+const StudioBrushInputColorSection = lazy(() =>
+  import("./StudioBrushInputColorSection").then((m) => ({ default: m.StudioBrushInputColorSection })),
 );
 
 interface StudioBrushDynamicsControlsProps {
@@ -53,10 +68,14 @@ const OUTPUTS: readonly {
   { id: "roundness", label: "원형도", description: "펜촉의 납작한 정도" },
 ] as const;
 
+type StudioBrushDynamicsSourceI18nKey = keyof typeof STUDIO_BRUSH_DYNAMICS_SOURCE_I18N_KO;
+
 const SOURCES: readonly {
   id: StudioBrushDynamicsUiSource;
   label: string;
   hint: string;
+  /** Translation keys for sources added after the Korean-only list; label/hint stay the fallback. */
+  i18n?: { label: StudioBrushDynamicsSourceI18nKey; hint: StudioBrushDynamicsSourceI18nKey };
 }[] = [
   { id: "pressure", label: "필압", hint: "펜을 누르는 힘" },
   { id: "tangential-pressure", label: "배럴 압력", hint: "지원 펜의 옆면 압력" },
@@ -65,6 +84,15 @@ const SOURCES: readonly {
   { id: "tilt-azimuth", label: "기울기 방향", hint: "펜을 눕힌 방향" },
   { id: "twist", label: "펜 회전", hint: "지원 펜의 배럴 회전" },
   { id: "direction", label: "획 방향", hint: "현재 획이 진행하는 방향" },
+  {
+    id: "stroke-random",
+    label: STUDIO_BRUSH_DYNAMICS_SOURCE_I18N_KO["studio.brushDynamics.source.strokeRandom"],
+    hint: STUDIO_BRUSH_DYNAMICS_SOURCE_I18N_KO["studio.brushDynamics.source.strokeRandomHint"],
+    i18n: {
+      label: "studio.brushDynamics.source.strokeRandom",
+      hint: "studio.brushDynamics.source.strokeRandomHint",
+    },
+  },
   { id: "random", label: "랜덤", hint: "획마다 재현되는 결정론적 변화" },
 ] as const;
 
@@ -79,6 +107,8 @@ function defaultMapping(
   source: StudioBrushDynamicsSource
 ): StudioBrushDynamicsMappingSettings {
   if (property === "angle") {
+    // Procreate Shape "Randomized": a whole-turn rotation drawn once at stroke start, centred on base.
+    if (source === "stroke-random") return { source, mode: "add", from: -180, to: 180, amount: 1, curve: 1 };
     if (source === "direction" || source === "twist" || source === "tilt-azimuth") {
       return { source, mode: "add", from: 0, to: 360, amount: 1, curve: 1 };
     }
@@ -129,45 +159,6 @@ function inputIsActive(
   return isRandomSource(source)
     ? settings[property].jitter !== null
     : findStudioBrushDynamicsMapping(settings, property, source) !== null;
-}
-
-interface CompactRangeProps {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  step: number;
-  display: string;
-  onChange: (value: number) => void;
-}
-
-function CompactRange({
-  label,
-  value,
-  min,
-  max,
-  step,
-  display,
-  onChange,
-}: CompactRangeProps) {
-  return (
-    <label className="block rounded-lg border border-line bg-card/55 px-2.5 py-2">
-      <span className="flex items-center justify-between gap-2 text-[0.68rem] font-semibold text-fg-2">
-        <span>{label}</span>
-        <span className="tabular-nums text-fg">{display}</span>
-      </span>
-      <input
-        type="range"
-        aria-label={label}
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(event) => onChange(Number(event.currentTarget.value))}
-        className="mt-1 h-8 w-full cursor-pointer accent-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-      />
-    </label>
-  );
 }
 
 function SourceControl({
@@ -368,6 +359,10 @@ export function StudioBrushDynamicsInputMatrix({
   settings,
   onSettingsChange,
 }: StudioBrushDynamicsControlsProps) {
+  const t = useT();
+  const sources = SOURCES.map((source) => (source.i18n
+    ? { ...source, label: t(source.i18n.label, source.label), hint: t(source.i18n.hint, source.hint) }
+    : source));
   return (
     <details className="group rounded-xl border border-line bg-card/45">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2.5 px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
@@ -388,11 +383,24 @@ export function StudioBrushDynamicsInputMatrix({
       </summary>
       <div className="space-y-2 border-t border-line p-2.5">
         <p className="rounded-lg bg-canvas/45 px-2.5 py-2 text-[0.63rem] leading-relaxed text-fg-3">
-          켠 입력은 위에서 아래 순서로 누적됩니다. 랜덤은 같은 획을 다시 열거나 협업으로
-          재생해도 동일하게 복원됩니다.
+          켠 입력은 위에서 아래 순서로 누적돼요. 랜덤은 같은 획을 다시 열거나 협업으로
+          재생해도 동일하게 복원돼요.
+        </p>
+        {/* 필압 평활(Krita Smooth Pressure): 필압 입력원이 읽는 값을 획을 따라 부드럽게 한다. */}
+        <CompactRange
+          label={t("studio.brushInput.pressureSmoothing", STUDIO_BRUSH_PRESSURE_SMOOTHING_I18N_KO["studio.brushInput.pressureSmoothing"])}
+          value={settings.pressureSmoothing ?? 0}
+          min={0}
+          max={1}
+          step={0.01}
+          display={`${Math.round((settings.pressureSmoothing ?? 0) * 100)}%`}
+          onChange={(next) => onSettingsChange(updateStudioBrushDynamicsPressureSmoothing(settings, next))}
+        />
+        <p className="px-1 text-[0.6rem] leading-relaxed text-fg-3">
+          {t("studio.brushInput.pressureSmoothingHint", STUDIO_BRUSH_PRESSURE_SMOOTHING_I18N_KO["studio.brushInput.pressureSmoothingHint"])}
         </p>
         {OUTPUTS.map((output) => {
-          const activeSources = SOURCES.filter((source) => (
+          const activeSources = sources.filter((source) => (
             inputIsActive(settings, output.id, source.id)
           ));
           return (
@@ -417,7 +425,7 @@ export function StudioBrushDynamicsInputMatrix({
                 />
               </summary>
               <div className="grid gap-1.5 border-t border-line p-2 sm:grid-cols-2">
-                {SOURCES.map((source) => (
+                {sources.map((source) => (
                   <SourceControl
                     key={source.id}
                     settings={settings}
@@ -442,6 +450,8 @@ export function StudioBrushTaperAdvancedControls({
   settings,
   onSettingsChange,
 }: StudioBrushDynamicsControlsProps) {
+  const t = useT();
+  const strokeFalloff = settings.strokeFalloff ?? 0;
   return (
     <details className="group rounded-xl border border-line bg-card/45">
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
@@ -478,6 +488,16 @@ export function StudioBrushTaperAdvancedControls({
           onChange={(curve) => onSettingsChange(
             updateStudioBrushDynamicsTaper(settings, { curve })
           )}
+        />
+        {/* 테이퍼와 따로, 획 시작부터 걸어간 거리만큼 흐려진다(Procreate Stroke path › Fall Off). */}
+        <CompactRange
+          label={t("studio.brushTaper.strokeFalloff", STUDIO_BRUSH_TAPER_I18N_KO["studio.brushTaper.strokeFalloff"])}
+          value={strokeFalloff}
+          min={0}
+          max={1}
+          step={0.01}
+          display={`${Math.round(strokeFalloff * 100)}%`}
+          onChange={(next) => onSettingsChange(updateStudioBrushDynamicsStrokeFalloff(settings, next))}
         />
       </div>
     </details>
@@ -643,12 +663,19 @@ export function StudioBrushColorDynamicsControls({
   settings,
   onSettingsChange,
 }: StudioBrushDynamicsControlsProps) {
+  const t = useT();
   const colorDynamics = settings.colorDynamics;
+  const { lightness, darkness } = studioBrushValueJitterLightnessDarkness(colorDynamics);
+  const setValueRange = (nextLightness: number, nextDarkness: number) => onSettingsChange(
+    updateStudioBrushDynamicsColorDynamics(settings, studioBrushValueJitterFromLightnessDarkness(nextLightness, nextDarkness)),
+  );
   const isJitterActive =
     colorDynamics.hueJitter > 0 ||
     colorDynamics.saturationJitter > 0 ||
     colorDynamics.valueJitter > 0 ||
-    colorDynamics.foregroundBackgroundJitter > 0;
+    colorDynamics.foregroundBackgroundJitter > 0 ||
+    colorDynamics.inputColor !== undefined ||
+    colorDynamics.strokeSecondaryJitter !== undefined;
 
   return (
     <details
@@ -703,18 +730,24 @@ export function StudioBrushColorDynamicsControls({
             )
           }
         />
+        {/* 명도 지터를 밝게·어둡게 두 범위로 나눈다(Procreate Lightness·Darkness). 같으면 예전 명도 지터와 같다. */}
         <CompactRange
-          label="명도 지터 (Value Jitter)"
-          value={colorDynamics.valueJitter}
+          label={t("studio.brushColorJitter.lightness", STUDIO_BRUSH_COLOR_JITTER_I18N_KO["studio.brushColorJitter.lightness"])}
+          value={lightness}
           min={0}
           max={1}
           step={0.01}
-          display={`${Math.round(colorDynamics.valueJitter * 100)}%`}
-          onChange={(valueJitter) =>
-            onSettingsChange(
-              updateStudioBrushDynamicsColorDynamics(settings, { valueJitter }),
-            )
-          }
+          display={`${Math.round(lightness * 100)}%`}
+          onChange={(next) => setValueRange(next, darkness)}
+        />
+        <CompactRange
+          label={t("studio.brushColorJitter.darkness", STUDIO_BRUSH_COLOR_JITTER_I18N_KO["studio.brushColorJitter.darkness"])}
+          value={darkness}
+          min={0}
+          max={1}
+          step={0.01}
+          display={`${Math.round(darkness * 100)}%`}
+          onChange={(next) => setValueRange(lightness, next)}
         />
         <CompactRange
           label="전경/배경색 혼합 지터"
@@ -731,9 +764,19 @@ export function StudioBrushColorDynamicsControls({
             )
           }
         />
+        <CompactRange
+          label={t("studio.brushColorJitter.strokeSecondary", STUDIO_BRUSH_COLOR_JITTER_I18N_KO["studio.brushColorJitter.strokeSecondary"])}
+          value={colorDynamics.strokeSecondaryJitter ?? 0}
+          min={0}
+          max={1}
+          step={0.01}
+          display={`${Math.round((colorDynamics.strokeSecondaryJitter ?? 0) * 100)}%`}
+          onChange={(strokeSecondaryJitter) => onSettingsChange(updateStudioBrushDynamicsColorDynamics(settings, { strokeSecondaryJitter }))}
+        />
       </div>
-      <div className="border-t border-line/70 p-2">
+      <div className="grid gap-2 border-t border-line/70 p-2">
         <Suspense fallback={null}>
+          <StudioBrushInputColorSection settings={settings} onSettingsChange={onSettingsChange} />
           <StudioBrushAdvancedCspSection
             value={settings.cspBrushExtensions}
             onChange={(cspBrushExtensions) => {

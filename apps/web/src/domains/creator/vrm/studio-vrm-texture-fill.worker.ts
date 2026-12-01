@@ -46,7 +46,7 @@ function serializeWorkerError(error: unknown): StudioVrmTextureFillWorkerSeriali
       code?: string;
     } = {
       name: safeErrorString(error.name, "Error", 128),
-      message: safeErrorString(error.message, "3D 표면 채우기 계산에 실패했습니다.", 1_024),
+      message: safeErrorString(error.message, "3D 표면 채우기 계산에 실패했어요.", 1_024),
     };
     const code = Object.getOwnPropertyDescriptor(error, "code");
     if (code && "value" in code && typeof code.value === "string" && code.value.length > 0) {
@@ -56,7 +56,7 @@ function serializeWorkerError(error: unknown): StudioVrmTextureFillWorkerSeriali
   }
   return {
     name: "Error",
-    message: "3D 표면 채우기 계산에 실패했습니다.",
+    message: "3D 표면 채우기 계산에 실패했어요.",
   };
 }
 
@@ -77,7 +77,7 @@ scope.addEventListener("message", (event: MessageEvent<unknown>) => {
   const message = event.data;
   const requestId = safeRequestId(message);
   if (!isStudioVrmTextureFillWorkerRunMessage(message)) {
-    postFailure(requestId, new TypeError("유효하지 않은 3D 표면 채우기 Worker 요청입니다."));
+    postFailure(requestId, new TypeError("유효하지 않은 3D 표면 채우기 Worker 요청이에요."));
     return;
   }
 

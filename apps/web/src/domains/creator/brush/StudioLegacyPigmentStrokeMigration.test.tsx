@@ -45,7 +45,7 @@ describe("원고의 이전 혼색 사본 UI", () => {
     const f = fixture(); const raw = JSON.stringify(f.source);
     render(<StudioLegacyPigmentStrokeMigration {...f.props} />);
     expect(screen.getByRole("region", { name: "이전 혼색 획 확인" })).toBeTruthy();
-    expect(screen.getByText(/색이 달라질 수 있습니다/u)).toBeTruthy();
+    expect(screen.getByText(/색이 달라질 수 있어요/u)).toBeTruthy();
     expect(screen.getByText(/레이어 위치·클리핑·애니메이션은 유지/u)).toBeTruthy();
     expect(f.commit).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "원본 보존·자체 혼색 사본 만들기" }));

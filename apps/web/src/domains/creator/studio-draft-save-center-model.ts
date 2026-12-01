@@ -1,3 +1,4 @@
+import type { StudioOfflinePreviewPhase } from "./offline/studio-offline-owner-preview-visibility";
 /**
  * Draft-save status projection for the Studio chrome.
  *
@@ -61,6 +62,7 @@ export interface StudioDraftSaveCenterInput {
   readonly isOnline: boolean;
   readonly hydrated: boolean;
   readonly hydrationFailed: boolean;
+  readonly offlinePreviewPhase?: StudioOfflinePreviewPhase;
   readonly metadataRequired: boolean;
   readonly saving: boolean;
   readonly durableSaveIntentPending?: boolean;
@@ -172,7 +174,7 @@ function deviceSection(input: StudioDraftSaveCenterInput): StudioDraftSaveStatus
     return {
       tone: "progress",
       title: "복구 저장 시작 대기 중",
-      detail: "원고를 모두 불러온 뒤 이 기기에 저장합니다.",
+      detail: "원고를 모두 불러온 뒤 이 기기에 저장해요.",
     };
   }
 
@@ -180,7 +182,7 @@ function deviceSection(input: StudioDraftSaveCenterInput): StudioDraftSaveStatus
     return {
       tone: "success",
       title: "이 기기 자동 저장",
-      detail: "이 탭이 변경 내용을 이 기기에 보관합니다.",
+      detail: "이 탭이 변경 내용을 이 기기에 보관해요.",
     };
   }
 
@@ -188,7 +190,7 @@ function deviceSection(input: StudioDraftSaveCenterInput): StudioDraftSaveStatus
     return {
       tone: "warning",
       title: "다른 탭에서 기기에 저장 중",
-      detail: "먼저 연 탭에서 저장합니다. 그 탭을 닫으면 이어받습니다.",
+      detail: "먼저 연 탭에서 저장해요. 그 탭을 닫으면 이 탭이 이어받아요.",
     };
   }
 
@@ -199,7 +201,7 @@ function deviceSection(input: StudioDraftSaveCenterInput): StudioDraftSaveStatus
   };
 }
 
-function serverSection(input: StudioDraftSaveCenterInput): StudioDraftSaveStatusSection {
+function serverSection(input: StudioDraftSaveCenterInput, t: (ko: string, en: string) => string): StudioDraftSaveStatusSection {
   if (input.hydrationFailed) {
     return {
       tone: "danger",
@@ -220,7 +222,7 @@ function serverSection(input: StudioDraftSaveCenterInput): StudioDraftSaveStatus
     return {
       tone: "warning",
       title: "서버 초안 저장 잠김",
-      detail: "문서 잠금이 해제되면 서버 초안 저장을 다시 시도합니다. 공동 편집 동기화와 기기 복구는 별도 상태로 표시됩니다.",
+      detail: "문서 잠금이 풀리면 서버 초안 저장을 다시 시도해요. 공동 편집 동기화와 기기 복구는 따로 표시돼요.",
     };
   }
 
@@ -228,7 +230,7 @@ function serverSection(input: StudioDraftSaveCenterInput): StudioDraftSaveStatus
     return {
       tone: "warning",
       title: "저장 전 작품 정보 필요",
-      detail: "제목 등 필수 정보를 입력하면 저장을 이어갑니다.",
+      detail: "제목 같은 필수 정보를 입력하면 저장을 이어 가요.",
     };
   }
 
@@ -236,7 +238,7 @@ function serverSection(input: StudioDraftSaveCenterInput): StudioDraftSaveStatus
     return {
       tone: "progress",
       title: "서버 초안 저장 중",
-      detail: "그림과 공동 작업 내용을 확인해 서버에 저장합니다.",
+      detail: "그림과 공동 작업 내용을 확인해 서버에 저장해요.",
     };
   }
 
@@ -254,7 +256,7 @@ function serverSection(input: StudioDraftSaveCenterInput): StudioDraftSaveStatus
     return {
       tone: "warning",
       title: "연결 후 서버 저장 예약됨",
-      detail: "연결되면 저장을 한 번 다시 시도합니다.",
+      detail: "연결되면 저장을 한 번 다시 시도해요.",
     };
   }
 
@@ -262,7 +264,7 @@ function serverSection(input: StudioDraftSaveCenterInput): StudioDraftSaveStatus
     return {
       tone: "warning",
       title: "서버는 오프라인",
-      detail: "이 기기에는 계속 보관하며, 서버 저장은 연결 후 가능합니다.",
+      detail: t("인터넷에 연결하면 원고를 서버에 저장할 수 있어요.", "Reconnect to save the manuscript to the server."),
     };
   }
 
@@ -270,7 +272,7 @@ function serverSection(input: StudioDraftSaveCenterInput): StudioDraftSaveStatus
     return {
       tone: "progress",
       title: "공동 변경 동기화 중",
-      detail: "팀원 변경 내용을 확인한 뒤 저장합니다.",
+      detail: "팀원이 바꾼 내용을 확인한 뒤 저장해요.",
     };
   }
 
@@ -296,16 +298,34 @@ function serverSection(input: StudioDraftSaveCenterInput): StudioDraftSaveStatus
   return {
     tone: "neutral",
     title: "아직 서버에 저장하지 않았어요",
-    detail: "지금 저장하면 계정에 첫 기록을 남깁니다.",
+    detail: "지금 저장하면 계정에 첫 기록이 남아요.",
   };
 }
 
 export function resolveStudioDraftSaveCenter(
   input: StudioDraftSaveCenterInput,
+  t: (ko: string, en: string) => string = (ko) => ko,
 ): StudioDraftSaveCenterViewModel {
-  const device = deviceSection(input);
-  const server = serverSection(input);
   const localRisk = hasLocalDurabilityRisk(input);
+  const preview = !input.isOnline && !input.hydrated ? input.offlinePreviewPhase : undefined;
+  const checkingLabel = preview === "checking" ? t("기기 사본 확인 중", "Checking the on-device copy") : null;
+  const previewLabel = checkingLabel ?? (preview === "visible" ? t("읽기 전용", "Read-only") : null);
+  const device: StudioDraftSaveStatusSection = checkingLabel && !localRisk
+    ? { tone: "progress", title: checkingLabel, detail: t("원고의 열람 권한과 기기 사본을 확인하고 있어요.", "Checking access to this manuscript and its on-device copy.") }
+    : preview === "visible" && !localRisk
+    ? {
+      tone: "neutral",
+      title: t("기기에 저장된 원고", "On-device manuscript"),
+      detail: t("저장된 사본을 읽기 전용으로 열었어요.", "The saved copy is open in read-only mode."),
+    }
+    : deviceSection(input);
+  const server: StudioDraftSaveStatusSection = preview
+    ? {
+      tone: "neutral",
+      title: t("오프라인", "Offline"),
+      detail: t("연결이 돌아오면 서버 원고를 다시 확인해요.", "The manuscript will be checked with the server when you reconnect."),
+    }
+    : serverSection(input, t);
   const hasServerRisk = server.tone === "danger";
   const serverRevision = normalizedRevision(input.serverRevision);
   const serverConflict = Boolean(
@@ -318,7 +338,13 @@ export function resolveStudioDraftSaveCenter(
   let headline: string;
   let detail: string;
 
-  if (input.hydrationFailed) {
+  if (previewLabel && !localRisk) {
+    phase = preview === "checking" ? "loading" : "offline";
+    tone = device.tone;
+    compactLabel = previewLabel;
+    headline = preview === "checking" ? device.detail : device.title;
+    detail = server.detail;
+  } else if (input.hydrationFailed && !preview) {
     phase = "load-risk";
     tone = "danger";
     compactLabel = "원고 복구 확인";
@@ -341,7 +367,7 @@ export function resolveStudioDraftSaveCenter(
     tone = "warning";
     compactLabel = "서버 초안 잠김";
     headline = "문서 잠금으로 서버 초안 저장을 멈췄어요";
-    detail = "서버 초안은 잠금이 풀릴 때까지 저장하지 않습니다. 공동 편집 동기화와 이 기기 복구 상태는 별도로 확인할 수 있어요.";
+    detail = "서버 초안은 잠금이 풀릴 때까지 저장하지 않아요. 공동 편집 동기화와 이 기기 복구 상태는 따로 확인할 수 있어요.";
   } else if (input.metadataRequired) {
     phase = "metadata-required";
     tone = "warning";
@@ -371,13 +397,13 @@ export function resolveStudioDraftSaveCenter(
     tone = "warning";
     compactLabel = "저장 대기 기록 확인";
     headline = "이 문서의 서버 저장 대기 기록이 있어요";
-    detail = "기기 복구본과 현재 원고를 확인한 뒤 직접 서버에 저장해 주세요. 재실행한 기록만으로 자동 저장하지 않습니다.";
+    detail = "기기 복구본과 지금 원고를 확인한 뒤 직접 서버에 저장해 주세요. 다시 연 기록만으로는 자동 저장하지 않아요.";
   } else if (!input.isOnline) {
     phase = "offline";
     tone = "warning";
-    compactLabel = input.localRole === "leader" ? "오프라인 · 기기 저장" : "오프라인";
+    compactLabel = "오프라인";
     headline = "서버 연결 없이 작업 중이에요";
-    detail = `${device.title}. ${server.detail}`;
+    detail = server.detail;
   } else if (input.collaborationSyncPending) {
     phase = "syncing";
     tone = "progress";
@@ -462,7 +488,7 @@ export function resolveStudioDraftSaveCenter(
     device,
     server,
     primaryAction,
-    saveActionLabel,
+    saveActionLabel: previewLabel ?? saveActionLabel,
     saveActionDisabled,
     canOpenVersions: true,
     shouldPromoteBackup: localRisk

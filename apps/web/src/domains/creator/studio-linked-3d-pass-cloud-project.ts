@@ -56,7 +56,7 @@ export async function hydrateStudioLinked3dPassCloudProject<T>(input: {
     const result = await input.apply(input.project);
     if (result === false) {
       throw new StudioLinked3dPassCloudProjectError(
-        "Studio가 현재 경로와 다른 작품의 cloud hydration을 거절했습니다.",
+        "Studio가 현재 경로와 다른 작품의 cloud hydration을 거절했어요.",
       );
     }
     return result;

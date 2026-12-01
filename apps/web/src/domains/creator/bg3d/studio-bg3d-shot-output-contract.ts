@@ -20,7 +20,7 @@ export function assertStudioBg3dShotPsdCaptureSupported(input: {
     capture.width * capture.height > STUDIO_BG3D_SHOT_PSD_MAX_CANVAS_PIXELS ||
     input.needsTiles(capture.width, capture.height));
   if (unsupported) {
-    throw new Error(`${unsupported.shotName}: 이 크기의 타일 레이어 PSD는 지원하지 않습니다. 출력 크기를 유지하려면 ‘분리 PNG 패스로 전환’을 선택한 뒤 다시 실행하세요. PSD가 필요하면 지원 범위의 출력 크기를 직접 선택하세요.`);
+    throw new Error(`${unsupported.shotName}: 이 크기의 타일 레이어 PSD는 지원하지 않아요. 출력 크기를 유지하려면 ‘분리 PNG 패스로 전환’을 선택한 뒤 다시 실행하세요. PSD가 필요하면 지원 범위의 출력 크기를 직접 선택하세요.`);
   }
 }
 
@@ -31,7 +31,7 @@ export function assertStudioBg3dShotRequestedOutput(input: StudioBg3dShotRequest
     const artifacts = input.layeredPsds.filter(({ shotId }) => shotId === shot.shotId);
     if (artifacts.length !== 1 || !artifacts[0]?.psd.size ||
       input.psdFallbacks.some(({ shotId }) => shotId === shot.shotId)) {
-      throw new Error(`${shot.shotName}: 요청한 레이어 PSD를 생성하지 못해 다운로드를 중단했습니다. PSD를 다시 시도하거나 ‘분리 PNG 패스로 전환’을 직접 선택하세요.`);
+      throw new Error(`${shot.shotName}: 요청한 레이어 PSD를 생성하지 못해 다운로드를 중단했어요. PSD를 다시 시도하거나 ‘분리 PNG 패스로 전환’을 직접 선택하세요.`);
     }
   }
 }

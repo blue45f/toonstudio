@@ -97,24 +97,24 @@ const saveSchema = z.object({
 
 function requireSize(value: unknown): void {
   let text: string | undefined;
-  try { text = JSON.stringify(value); } catch { throw new Error("보드 기록을 JSON으로 읽을 수 없습니다."); }
+  try { text = JSON.stringify(value); } catch { throw new Error("보드 기록을 JSON으로 읽을 수 없어요."); }
   if (text === undefined || new TextEncoder().encode(text).byteLength > MAX_AI_OPERATIONS_BYTES) {
-    throw new Error("보드 기록은 UTF-8 기준 2 MiB 이내여야 합니다. 긴 로그는 근거 링크로 기록하세요.");
+    throw new Error("보드 기록은 UTF-8 기준 2 MiB 이내여야 해요. 긴 로그는 근거 링크로 기록하세요.");
   }
 }
 function parse<T>(schema: z.ZodType<T>, value: unknown, label: string): T {
   const result = schema.safeParse(value);
   if (!result.success) {
     const fieldPath = result.error.issues[0]?.path.map(String).join(".");
-    throw new Error(`${label} 형식이 올바르지 않습니다${fieldPath ? ` (${fieldPath})` : ""}.`);
+    throw new Error(`${label} 형식이 올바르지 않아요${fieldPath ? ` (${fieldPath})` : ""}.`);
   }
   return result.data;
 }
 function requireUnique(values: readonly string[], label: string): void {
-  if (new Set(values).size !== values.length) throw new Error(`${label}에 중복 식별자가 있습니다.`);
+  if (new Set(values).size !== values.length) throw new Error(`${label}에 중복 식별자가 있어요.`);
 }
 function requireObservedAt(value: string | null, now: number, label: string): void {
-  if (value && Date.parse(value) > now) throw new Error(`${label}에 미래의 확인 시각을 기록할 수 없습니다.`);
+  if (value && Date.parse(value) > now) throw new Error(`${label}에 미래의 확인 시각을 기록할 수 없어요.`);
 }
 function isCommitEvidence(value: string, commit: string): boolean {
   const parsed = new URL(value);
@@ -122,13 +122,13 @@ function isCommitEvidence(value: string, commit: string): boolean {
     && parsed.pathname.toLowerCase() === `/blue45f/toonstudio/commit/${commit.toLowerCase()}`;
 }
 function validateSnapshot(snapshot: BoardSnapshot, prior: BoardSnapshot | null | undefined, now: number): void {
-  if (!Number.isFinite(now)) throw new Error("검증 기준 시각이 올바르지 않습니다.");
+  if (!Number.isFinite(now)) throw new Error("검증 기준 시각이 올바르지 않아요.");
   requireUnique(snapshot.items.map((item) => item.id), "항목");
   requireUnique(snapshot.sources.map((source) => source.id), "근거");
   requireUnique((snapshot.importedActivity ?? []).map((entry) => entry.id), "가져온 이력");
   requireObservedAt(snapshot.meta.snapshotAt, now, "기준 스냅샷");
   if (snapshot.meta.mainCommitUrl && (!snapshot.meta.mainSha || !isCommitEvidence(snapshot.meta.mainCommitUrl, snapshot.meta.mainSha))) {
-    throw new Error("기준 main SHA와 ToonStudio 커밋 링크가 일치해야 합니다.");
+    throw new Error("기준 main SHA와 ToonStudio 커밋 링크가 일치해야 해요.");
   }
   const sources = new Map(snapshot.sources.map((source) => [source.id, source]));
   for (const source of snapshot.sources) requireObservedAt(source.observedAt, now, "근거");
@@ -136,28 +136,28 @@ function validateSnapshot(snapshot: BoardSnapshot, prior: BoardSnapshot | null |
   for (const item of snapshot.items) {
     requireUnique(item.fields.map((entry) => entry.key), "상세 필드");
     requireUnique(item.sourceIds, "항목의 근거");
-    if (item.sourceIds.some((sourceId) => !sources.has(sourceId))) throw new Error("등록되지 않은 출처 ID가 있습니다.");
+    if (item.sourceIds.some((sourceId) => !sources.has(sourceId))) throw new Error("등록되지 않은 출처 ID가 있어요.");
     requireObservedAt(item.verifiedAt, now, "항목");
-    if (item.approvalRequired && item.status !== "승인 대기") throw new Error("운영 변경 승인 항목은 승인 대기로 유지해야 합니다.");
+    if (item.approvalRequired && item.status !== "승인 대기") throw new Error("운영 변경 승인 항목은 승인 대기로 유지해야 해요.");
     const extraUrl = item.fields.find((entry) => entry.key === "userEvidenceUrl")?.value;
-    if (extraUrl && !safeEvidenceUrl(extraUrl)) throw new Error("추가 증빙 링크는 로그인 정보가 없는 HTTPS URL이어야 합니다.");
+    if (extraUrl && !safeEvidenceUrl(extraUrl)) throw new Error("추가 증빙 링크는 로그인 정보가 없는 HTTPS URL이어야 해요.");
     if (item.status !== "검증 완료" && item.status !== "main 반영 완료") continue;
-    if (!item.verifiedAt || !item.verificationNote.trim()) throw new Error("완료 상태에는 실제 검증 시각과 검증 결과가 필요합니다.");
+    if (!item.verifiedAt || !item.verificationNote.trim()) throw new Error("완료 상태에는 실제 검증 시각과 검증 결과가 필요해요.");
     const evidence = item.sourceIds.map((sourceId) => sources.get(sourceId)!.url);
     if (extraUrl) evidence.push(extraUrl);
-    if (!evidence.length) throw new Error("완료 상태에는 검증 증빙 링크가 필요합니다.");
+    if (!evidence.length) throw new Error("완료 상태에는 검증 증빙 링크가 필요해요.");
     // URL의 형식만 검증한다. PR·CI·배포의 실제 내용 일치는 운영자가 별도로 확인한다.
     if (item.status === "main 반영 완료" && (!item.mainSha || !evidence.some((entry) => isCommitEvidence(entry, item.mainSha!)))) {
-      throw new Error("main 반영 완료에는 전체 SHA와 정확히 일치하는 ToonStudio 커밋 증빙이 필요합니다.");
+      throw new Error("main 반영 완료에는 전체 SHA와 정확히 일치하는 ToonStudio 커밋 증빙이 필요해요.");
     }
   }
   const next = new Map(snapshot.items.map((item) => [item.id, item]));
   for (const item of prior?.items ?? []) {
     const replacement = next.get(item.id);
     if (item.approvalRequired && (!replacement || !replacement.approvalRequired)) {
-      throw new Error("기존 운영 변경 항목의 승인 제한을 해제하거나 삭제할 수 없습니다.");
+      throw new Error("기존 운영 변경 항목의 승인 제한을 해제하거나 삭제할 수 없어요.");
     }
-    if (replacement && item.type !== replacement.type) throw new Error("기존 항목의 종류는 변경할 수 없습니다.");
+    if (replacement && item.type !== replacement.type) throw new Error("기존 항목의 종류는 변경할 수 없어요.");
   }
 }
 
@@ -186,9 +186,9 @@ const wrapperSchema = z.object({
 
 /** Sites의 원본 JSON도 읽되, 원본 revision과 이력을 서버 권한으로 승격하지 않는다. */
 export function parseAiOperationsImport(text: string, now = Date.now()): BoardSnapshot {
-  if (new TextEncoder().encode(text).byteLength > MAX_AI_OPERATIONS_BYTES) throw new Error("가져올 JSON은 UTF-8 기준 2 MiB 이내여야 합니다.");
+  if (new TextEncoder().encode(text).byteLength > MAX_AI_OPERATIONS_BYTES) throw new Error("가져올 JSON은 UTF-8 기준 2 MiB 이내여야 해요.");
   let value: unknown;
-  try { value = JSON.parse(text); } catch { throw new Error("올바른 JSON 파일이 아닙니다. 기존 기록은 변경되지 않았습니다."); }
+  try { value = JSON.parse(text); } catch { throw new Error("올바른 JSON 파일이 아니에요. 기존 기록은 변경되지 않았어요."); }
   if (value && typeof value === "object" && "kind" in value) {
     const wrapper = parse(wrapperSchema, value, "내보낸 보드");
     requireObservedAt(wrapper.exportedAt ?? null, now, "내보내기");
@@ -197,7 +197,7 @@ export function parseAiOperationsImport(text: string, now = Date.now()): BoardSn
   const legacy = parse(importSchema, value, "가져온 보드");
   const { activity, revision: _revision, exportedAt, ...snapshot } = legacy;
   requireObservedAt(exportedAt ?? null, now, "내보내기");
-  if (activity && snapshot.importedActivity) throw new Error("과거 이력 필드가 중복되어 있습니다. 원본 보드에서 다시 내보내세요.");
+  if (activity && snapshot.importedActivity) throw new Error("과거 이력 필드가 중복되어 있어요. 원본 보드에서 다시 내보내세요.");
   return parseAiOperationsSnapshot({ ...snapshot, ...(activity ? { importedActivity: activity } : {}) }, undefined, now);
 }
 

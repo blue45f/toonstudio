@@ -22,11 +22,11 @@ const LAYER_PANEL_REORDER_DND: EngineeringAtlasEntry = {
       "It works like moving a book on a shelf: you point at the gap with a finger, and only when you are sure do you slide the book in. The layer panel decides the drop target by whether the dragged layer is over the upper or lower half of another row, and previews it with an insertion line. The document is untouched at that stage and changes once, when you let go.",
     ),
     t(
-      "행의 위·아래 절반은 대상 앞/뒤 삽입, 그룹 행의 가운데(28%~72%)는 '그룹에 넣기', 그룹 가장자리는 그룹 밖 순서 변경입니다. 레이어를 여럿 선택해 끌면(최대 500개) 묶음이 함께 움직입니다. 순서를 정하는 순수 함수 reorderLayerSelectionToTarget 은 같은 그룹이 반드시 연속이어야 한다는 규칙을 지키고, 결과가 같거나 규칙을 확인할 수 없으면 원본 참조를 돌려줘 불필요한 기록을 만들지 않습니다.",
+      "행의 위·아래 절반은 대상 앞/뒤 삽입, 그룹 행의 가운데(28%~72%)는 '그룹에 넣기', 그룹 가장자리는 그룹 밖 순서 변경입니다. 레이어를 여럿 선택해 끌면(최대 500개) 묶음이 함께 움직입니다. 순서를 정하는 순수 함수 reorderLayerSelectionToTarget은 같은 그룹이 반드시 연속이어야 한다는 규칙을 지키고, 결과가 같거나 규칙을 확인할 수 없으면 원본 참조를 돌려줘 불필요한 기록을 만들지 않습니다.",
       "The upper or lower half of a row means insert before or after the target, the middle of a group row (28% to 72%) means move into the group, and a group's edges mean reorder outside it. Dragging several selected layers (up to 500) moves them as one bundle. The pure function reorderLayerSelectionToTarget keeps the rule that a group must stay contiguous, and when the result is unchanged or the rule cannot be confirmed it returns the original reference so no needless record is created.",
     ),
     t(
-      "대안은 dnd-kit 같은 정렬 라이브러리나 Pointer Events 직접 구현인데, 이 저장소에는 DnD 라이브러리가 없습니다. 레이어 패널이 표준 끌어 놓기를 고른 이유를 직접 비교한 문서는 찾지 못했고, 설계 문서가 밝힌 원칙은 두 가지입니다. 한 번의 드롭은 한 번의 문서 커밋이라는 것, 그리고 행 전체가 아니라 전용 핸들만 draggable 로 두어 표시·잠금·불투명도 버튼과 부딪히지 않게 한다는 것입니다.",
+      "대안은 dnd-kit 같은 정렬 라이브러리나 Pointer Events 직접 구현인데, 이 저장소에는 DnD 라이브러리가 없습니다. 레이어 패널이 표준 끌어 놓기를 고른 이유를 직접 비교한 문서는 찾지 못했고, 설계 문서가 밝힌 원칙은 두 가지입니다. 한 번의 드롭은 한 번의 문서 커밋이라는 것, 그리고 행 전체가 아니라 전용 핸들만 draggable로 두어 표시, 잠금, 불투명도 버튼과 부딪히지 않게 한다는 것입니다.",
       "The alternatives are a sortable library such as dnd-kit or a hand-written Pointer Events version, but this repository has no drag-and-drop library. I found no document comparing why the layer panel uses standard drag and drop; the design note states two principles: one drop is one document commit, and only a dedicated handle is draggable, not the whole row, so it does not clash with the visibility, lock and opacity controls.",
     ),
     t(
@@ -48,14 +48,14 @@ const LAYER_PANEL_REORDER_DND: EngineeringAtlasEntry = {
       "Preview shows only the intent and the document changes once on drop: two separate phases.",
     ),
     alt: t(
-      "레이어 행의 핸들을 끌기 시작하면 필터 중인지, 읽기 전용인지, 다른 참가자가 편집 중인지를 먼저 확인하고 막히면 끌기를 취소해 이유를 알립니다. 허용되면 dragover 마다 순수 함수가 의도를 계산해 삽입선과 그룹 강조만 보여 주고 문서는 바꾸지 않습니다. 손을 놓으면 마지막 의도로 onAction 을 한 번 보내 기존 레이어 작업 경로가 문서를 커밋하고, 결과를 aria-live 문구로 알립니다.",
+      "레이어 행의 핸들을 끌기 시작하면 필터 중인지, 읽기 전용인지, 다른 참가자가 편집 중인지를 먼저 확인하고 막히면 끌기를 취소해 이유를 알립니다. 허용되면 dragover마다 순수 함수가 의도를 계산해 삽입선과 그룹 강조만 보여 주고 문서는 바꾸지 않습니다. 손을 놓으면 마지막 의도로 onAction을 한 번 보내 기존 레이어 작업 경로가 문서를 커밋하고, 결과를 aria-live 문구로 알립니다.",
       "When a layer row's handle starts to drag, the panel first checks whether a filter is active, the panel is read-only or another participant is editing; if so, the drag is cancelled with a reason. Otherwise, on every dragover a pure function computes the intent and only the insertion line and group highlight are shown, with no document change. On release, one onAction call with the last intent lets the existing layer-operation path commit the document, and the result is announced through aria-live text.",
     ),
     nodes: [
       { id: "handle", label: t("핸들 끌기", "Drag the handle"), sub: t("24px · 정밀 포인터용", "24 px; fine pointers"), tone: "local", shape: "pill", at: [0, 1] },
       { id: "gate", label: t("끌어도 되나?", "Allowed to drag?"), sub: t("잠금·필터 확인", "Checks locks"), tone: "neutral", shape: "diamond", at: [1, 1] },
       { id: "cancel", label: t("끌기 취소", "Cancel the drag"), sub: t("preventDefault + 안내", "preventDefault + notice"), tone: "warn", at: [1, 2] },
-      { id: "intent", label: t("의도 계산", "Compute intent"), sub: t("dragover 마다 계산", "Runs on each dragover"), tone: "local", at: [2, 1] },
+      { id: "intent", label: t("의도 계산", "Compute intent"), sub: t("dragover마다 계산", "Runs on each dragover"), tone: "local", at: [2, 1] },
       { id: "mark", label: t("삽입선·그룹 강조", "Insertion line"), sub: t("보여 주기만, 문서 무변경", "Display only; no change"), tone: "local", at: [2, 0] },
       { id: "drop", label: t("놓기 (drop)", "Release (drop)"), sub: t("마지막 의도를 확정", "Confirms the last intent"), tone: "neutral", at: [3, 1] },
       { id: "action", label: t("onAction 한 번", "One onAction call"), sub: t("drop-items · assign-items", "drop-items, assign-items"), tone: "local", at: [4, 1] },
@@ -81,7 +81,7 @@ const LAYER_PANEL_REORDER_DND: EngineeringAtlasEntry = {
     {
       feature: t("스튜디오 편집기 · 레이어 패널 끌어 순서 바꾸기", "Studio editor · reordering layers in the layer panel"),
       role: t(
-        "24px 핸들만 draggable 로 두고, 선택한 레이어(최대 500개)를 한 묶음으로 끕니다. dragover 마다 삽입선과 그룹 강조(의도)만 갱신하며, 타인이 편집 중이면 끌기를 막고 이유를 알립니다.",
+        "24px 핸들만 draggable로 두고, 선택한 레이어(최대 500개)를 한 묶음으로 끕니다. dragover마다 삽입선과 그룹 강조(의도)만 갱신하며, 타인이 편집 중이면 끌기를 막고 이유를 알립니다.",
         "Only the 24 px handle is draggable, and the selected layers (up to 500) are dragged as one bundle. Each dragover updates only the insertion line and group highlight (the intent), and if someone else is editing, the drag is blocked with a reason.",
       ),
       paths: [
@@ -105,7 +105,7 @@ const LAYER_PANEL_REORDER_DND: EngineeringAtlasEntry = {
     {
       feature: t("한 번의 드롭 = 한 번의 변경", "One drop is one change"),
       role: t(
-        "drop 에서 onAction 을 한 번 보내면 레이어 작업 처리부가 평탄 배열에서 같은 그룹이 연속이라는 규칙을 지키며 순서를 바꾸고, 바뀐 것이 있을 때만 commit 합니다.",
+        "drop에서 onAction을 한 번 보내면 레이어 작업 처리부가 평탄 배열에서 같은 그룹이 연속이라는 규칙을 지키며 순서를 바꾸고, 바뀐 것이 있을 때만 commit 합니다.",
         "On drop, a single onAction call lets the layer-operations code reorder the flat array while keeping each group contiguous, and it commits only when something actually changed.",
       ),
       paths: [
@@ -116,7 +116,7 @@ const LAYER_PANEL_REORDER_DND: EngineeringAtlasEntry = {
     {
       feature: t("끌지 않는 경로 · 키보드와 일괄 버튼", "Paths without dragging · keyboard and batch buttons"),
       role: t(
-        "Alt+↑/↓, Shift+Alt+↑/↓, ⌘/Ctrl+[ ] 로 같은 순서 변경을 하고, 선택 일괄 맨 앞/뒤 버튼은 터치에서도 보입니다. 결과는 aria-live 영역으로 알립니다.",
+        "Alt+↑/↓, Shift+Alt+↑/↓, ⌘/Ctrl+[ ]로 같은 순서 변경을 하고, 선택 일괄 맨 앞/뒤 버튼은 터치에서도 보입니다. 결과는 aria-live 영역으로 알립니다.",
         "Alt+Up/Down, Shift+Alt+Up/Down and Cmd/Ctrl+[ ] do the same reordering, and the batch bring-to-front and send-to-back buttons are visible on touch too. Results are announced through an aria-live region.",
       ),
       paths: [
@@ -161,7 +161,7 @@ export function reorder<T>(list: readonly T[], from: number, slot: number): T[] 
 }
 // reorder(["a", "b", "c"], 0, 3) → ["b", "c", "a"]`,
       explain: t(
-        "드롭 위치를 '요소 사이의 틈(슬롯)'으로 생각하면 계산이 쉬워집니다. 앞에서 하나를 빼면 뒤쪽 슬롯 번호가 하나 당겨지므로 slot > from 일 때 1을 뺍니다.",
+        "드롭 위치를 '요소 사이의 틈(슬롯)'으로 생각하면 계산이 쉬워집니다. 앞에서 하나를 빼면 뒤쪽 슬롯 번호가 하나 당겨지므로 slot > from일 때 1을 뺍니다.",
         "Thinking of the drop position as a gap between elements (a slot) keeps the math simple. Removing an item shifts later slots down by one, so subtract 1 when slot > from.",
       ),
       verify: "types",
@@ -209,7 +209,7 @@ export function groupRowIntent(p: Payload, groupId: string, firstChildId: string
   return { kind: "around", targetId: firstChildId, side: y < 0.5 ? "front" : "back" }; // edges: change order
 }`,
       explain: t(
-        "실제 resolveStudioLayerGroupDropIntent 의 뼈대만 남긴 것입니다(내부 mode 구분 units·to-root 는 생략). 같은 입력이면 같은 의도가 나오는 순수 함수라서 DOM 없이 테스트할 수 있습니다.",
+        "실제 resolveStudioLayerGroupDropIntent의 뼈대만 남긴 것입니다(내부 mode 구분 units·to-root는 생략). 같은 입력이면 같은 의도가 나오는 순수 함수라서 DOM 없이 테스트할 수 있습니다.",
         "This keeps only the skeleton of the real resolveStudioLayerGroupDropIntent (the internal units and to-root modes are omitted). It is a pure function, so it can be tested without a DOM.",
       ),
       source: `${CREATOR}/layer/studio-layer-drag.ts`,
@@ -247,29 +247,29 @@ export function groupRowIntent(p: Payload, groupId: string, firstChildId: string
     ),
     questions: [
       {
-        question: t("왜 dragover 에서 바로 순서를 바꾸지 않나요?", "Why not change the order directly during dragover?"),
+        question: t("왜 dragover에서 바로 순서를 바꾸지 않습니까?", "Why not change the order directly during dragover?"),
         answer: t(
           "미리보기마다 문서를 바꾸면 변경 기록과 자동 저장이 드래그 중에 쌓입니다. 설계 문서는 '한 드롭은 한 번의 문서 커밋'을 원칙으로 두었고, 미리보기는 의도(삽입선·강조)만 갱신합니다.",
           "Changing the document on every preview would pile up change history and autosaves during the drag. The design note makes one drop one document commit, and the preview updates only the intent (the line and highlight).",
         ),
       },
       {
-        question: t("터치에서는 어떻게 하나요?", "How does this work on touch devices?"),
+        question: t("터치에서는 어떻게 합니까?", "How does this work on touch devices?"),
         answer: t(
           "핸들은 정밀 포인터(마우스)에서만 보입니다. 터치에서는 선택 레이어의 맨 앞/뒤 버튼과 작업 메뉴를 씁니다. 터치 끌기의 브라우저 편차를 억지로 숨기지 않고 별도 명령 경로를 둔 것이 설계 결정입니다.",
           "The handle appears only for fine pointers (a mouse). On touch you use the bring-to-front and send-to-back buttons and the action menu. The design decision is to keep a separate command path rather than hide browser differences in touch dragging.",
         ),
       },
       {
-        question: t("중첩 폴더도 되나요?", "Are nested folders supported?"),
+        question: t("중첩 폴더도 됩니까?", "Are nested folders supported?"),
         answer: t(
-          "아니요. 현재 데이터 모델은 평면 그룹이고 중첩 폴더는 설계 문서가 의도적으로 제외했습니다. 실제 캔버스 썸네일 미리보기와 복제도 이 변경에 넣지 않았습니다.",
+          "아닙니다. 현재 데이터 모델은 평면 그룹이고 중첩 폴더는 설계 문서가 의도적으로 제외했습니다. 실제 캔버스 썸네일 미리보기와 복제도 이 변경에 넣지 않았습니다.",
           "No. The current data model has flat groups, and the design note deliberately leaves nested folders out. Real canvas thumbnails and duplication were also left out of this change.",
         ),
       },
     ],
     pitfall: t(
-      "Clip Studio Paint·Krita·ibisPaint 와 같은 동작이라고 말하지 마세요. 설계 문서는 그 제품들의 공개된 작업 개념을 참고했다고만 밝힙니다. 실제 브라우저·터치 기기별 동작은 확인하지 못했습니다(미확인).",
+      "Clip Studio Paint, Krita, ibisPaint와 같은 동작이라고 말하면 안 됩니다. 설계 문서는 그 제품들의 공개된 작업 개념을 참고했다고만 밝힙니다. 실제 브라우저·터치 기기별 동작은 확인하지 못했습니다(미확인).",
       "Do not say it behaves like Clip Studio Paint, Krita or ibisPaint; the design note says only that it drew on their publicly known workflow concepts. Behaviour across real browsers and touch devices was not verified.",
     ),
   },
@@ -301,16 +301,16 @@ const PAGE_STRIP_KEYBOARD_REORDER: EngineeringAtlasEntry = {
   title: t("페이지 순서를 끌어서도, 키보드로도 바꾸기", "Reordering pages by dragging or by keyboard"),
   status: "live",
   tagline: t(
-    "페이지 스트립은 끌기와 Alt+←/→ 가 같은 이동 함수를 쓰고, 결과를 말로 알려 주며 포커스를 되돌립니다.",
+    "페이지 스트립은 끌기와 Alt+←/→가 같은 이동 함수를 쓰고, 결과를 말로 알려 주며 포커스를 되돌립니다.",
     "In the page strip, dragging and Alt+Left/Right share one move function, announce the result aloud and restore focus.",
   ),
   background: [
     t(
-      "마우스를 쓰기 어려운 사람도, 트랙패드로 정밀하게 끌기 어려운 사람도 있습니다. 웹 접근성 기준 WCAG 2.2 의 2.5.7(끌기 동작)은 끌어서 하는 기능에 끌지 않고 클릭·탭으로 할 수 있는 대안을 요구하고, 2.1.1(키보드)은 키보드로도 할 수 있어야 한다고 요구합니다. 하단 페이지 스트립은 썸네일을 끌어 순서를 바꾸고, 같은 일을 Alt+←/→ 로도 할 수 있습니다.",
+      "마우스를 쓰기 어려운 사람도, 트랙패드로 정밀하게 끌기 어려운 사람도 있습니다. 웹 접근성 기준 WCAG 2.2의 2.5.7(끌기 동작)은 끌어서 하는 기능에 끌지 않고 클릭·탭으로 할 수 있는 대안을 요구하고, 2.1.1(키보드)은 키보드로도 할 수 있어야 한다고 요구합니다. 하단 페이지 스트립은 썸네일을 끌어 순서를 바꾸고, 같은 일을 Alt+←/→ 로도 할 수 있습니다.",
       "Some people cannot use a mouse and some cannot drag precisely on a trackpad. WCAG 2.2's 2.5.7 (Dragging Movements) asks for an alternative that needs a click or tap instead of dragging, and 2.1.1 (Keyboard) asks that everything work from a keyboard. The bottom page strip lets you drag a thumbnail to reorder it, and do the same with Alt+Left/Right.",
     ),
     t(
-      "썸네일을 끌 때는 카드 안 포인터 위치(왼쪽·오른쪽 절반)로 '카드 사이 틈'(슬롯)을 정하고, 놓을 때 '제거 후 삽입' 인덱스로 바꿉니다. 키보드는 ←/→ 로 초점 이동, Home/End 로 처음·끝, Alt+←/→ 로 한 칸, Shift+Alt+←/→ 로 맨 앞·뒤 이동입니다. 두 입력은 같은 reorderPage 를 거쳐 commitPages 로 문서에 반영되고, 결과('3번 페이지를 2번째로 옮겼어요')는 role=status 영역으로 읽어 줍니다. 포커스는 새 순서가 그려진 뒤에만 되돌립니다.",
+      "썸네일을 끌 때는 카드 안 포인터 위치(왼쪽·오른쪽 절반)로 '카드 사이 틈'(슬롯)을 정하고, 놓을 때 '제거 후 삽입' 인덱스로 바꿉니다. 키보드는 ←/→ 로 초점 이동, Home/End로 처음·끝, Alt+←/→ 로 한 칸, Shift+Alt+←/→ 로 맨 앞·뒤 이동입니다. 두 입력은 같은 reorderPage를 거쳐 commitPages로 문서에 반영되고, 결과('3번 페이지를 2번째로 옮겼어요')는 role=status 영역으로 읽어 줍니다. 포커스는 새 순서가 그려진 뒤에만 되돌립니다.",
       "While dragging a thumbnail, the pointer's position inside the card (left or right half) selects a gap between cards (a slot), which becomes a remove-then-insert index on drop. On the keyboard, Left/Right move focus, Home/End jump to the ends, Alt+Left/Right moves one place and Shift+Alt+Left/Right moves to the very front or back. Both inputs go through the same reorderPage into commitPages, and the result ('moved page 3 to position 2') is read out through a role=status region. Focus is restored only after the new order has rendered.",
     ),
     t(
@@ -324,7 +324,7 @@ const PAGE_STRIP_KEYBOARD_REORDER: EngineeringAtlasEntry = {
   ],
   keyPoints: [
     t("끌기와 Alt+←/→ 가 같은 이동 함수·같은 커밋 경로를 사용", "Dragging and Alt+Left/Right share one move function and commit path"),
-    t("이동 결과를 role=status 로 읽어 주고 포커스를 되돌림", "The result is read via role=status and focus is restored"),
+    t("이동 결과를 role=status로 읽어 주고 포커스를 되돌림", "The result is read via role=status and focus is restored"),
     t("끌기만 있는 기능에 끌지 않는 경로를 함께 둠(WCAG 2.5.7)", "Dragging always has a non-dragging path (WCAG 2.5.7)"),
   ],
   diagram: {
@@ -336,7 +336,7 @@ const PAGE_STRIP_KEYBOARD_REORDER: EngineeringAtlasEntry = {
       "Dragging and Alt+arrow keys share one move function and commit path, and the result is also spoken.",
     ),
     alt: t(
-      "사용자가 썸네일 버튼에서 Alt+→ 를 누르면 UI 가 키 규칙 순수 함수에 입력을 넘기고, 함수는 이동 또는 초점 이동 같은 행동을 돌려줍니다. UI 는 onReorderPage 로 페이지 관리 컨트롤러에 순서 변경을 요청하고 컨트롤러는 commitPages 로 문서를 바꿉니다. 이어서 이동 결과를 role=status 로 알리고, 새 순서가 그려지면 포커스를 되돌립니다.",
+      "사용자가 썸네일 버튼에서 Alt+→ 를 누르면 UI가 키 규칙 순수 함수에 입력을 넘기고, 함수는 이동 또는 초점 이동 같은 행동을 돌려줍니다. UI는 onReorderPage로 페이지 관리 컨트롤러에 순서 변경을 요청하고 컨트롤러는 commitPages로 문서를 바꿉니다. 이어서 이동 결과를 role=status로 알리고, 새 순서가 그려지면 포커스를 되돌립니다.",
       "When the user presses Alt+Right on a thumbnail button, the UI passes the input to a pure key-rule function, which returns an action such as reorder or focus. The UI asks the page-management controller to reorder through onReorderPage, and the controller changes the document with commitPages. The UI then announces the result through role=status and restores focus once the new order has rendered.",
     ),
     actors: [
@@ -351,7 +351,7 @@ const PAGE_STRIP_KEYBOARD_REORDER: EngineeringAtlasEntry = {
       { from: "strip", to: "rules", label: t("키·수정키·rtl·잠금 전달", "Pass key, modifiers, rtl, lock"), note: t("Ctrl/Meta 조합은 건드리지 않음", "Ctrl and Meta combos are left alone") },
       { from: "rules", to: "strip", style: "dashed", label: t("reorder → 새 자리", "reorder, new position"), note: t("끝이면 edge: 키만 소비", "At an end: edge, key consumed only") },
       { from: "strip", to: "controller", label: t("onReorderPage(from, to)", "onReorderPage(from, to)"), note: t("마우스 놓기도 같은 함수", "A mouse drop calls it too") },
-      { from: "controller", to: "controller", label: t("commitPages 로 커밋", "Commit via commitPages"), note: t("문서 변경은 이 한 길", "The one path that changes the document") },
+      { from: "controller", to: "controller", label: t("commitPages로 커밋", "Commit via commitPages"), note: t("문서 변경은 이 한 길", "The one path that changes the document") },
       { from: "strip", to: "reader", label: t("이동 결과 문구", "Move result text"), note: t("'3번 페이지를 2번째로 옮겼어요'", "'Moved page 3 to position 2'") },
       { from: "controller", to: "strip", style: "dashed", label: t("새 순서 렌더", "New order rendered") },
       { from: "strip", to: "strip", label: t("포커스 복구", "Restore focus"), note: t("그려진 뒤에만, 1초 안에", "Only after render, within 1 s") },
@@ -361,7 +361,7 @@ const PAGE_STRIP_KEYBOARD_REORDER: EngineeringAtlasEntry = {
     {
       feature: t("스튜디오 편집기 · 하단 페이지 스트립", "Studio editor · bottom page strip"),
       role: t(
-        "각 썸네일 버튼에 aria-keyshortcuts 로 키 조합을 선언하고, ←/→·Home/End 로 초점 이동, Alt+←/→ 로 순서 변경을 합니다. 결과는 role=status 로 읽어 주고, 새 순서가 그려진 뒤 포커스를 되돌립니다.",
+        "각 썸네일 버튼에 aria-keyshortcuts로 키 조합을 선언하고, ←/→·Home/End로 초점 이동, Alt+←/→ 로 순서 변경을 합니다. 결과는 role=status로 읽어 주고, 새 순서가 그려진 뒤 포커스를 되돌립니다.",
         "Each thumbnail button declares its key combinations with aria-keyshortcuts; Left/Right and Home/End move focus and Alt+Left/Right changes the order. The result is read out through role=status and focus returns once the new order has rendered.",
       ),
       paths: [
@@ -373,7 +373,7 @@ const PAGE_STRIP_KEYBOARD_REORDER: EngineeringAtlasEntry = {
     {
       feature: t("페이지 스트립 · 끌어서 순서 변경", "Page strip · drag to reorder"),
       role: t(
-        "썸네일을 끌면 가로 위치 절반으로 슬롯을 정해 삽입선을 보이고, 놓을 때 제거 후 삽입 인덱스로 바꿔 onReorder 를 부릅니다. Firefox 는 text 데이터가 없으면 끌기를 시작하지 않아 text/plain 도 함께 씁니다.",
+        "썸네일을 끌면 가로 위치 절반으로 슬롯을 정해 삽입선을 보이고, 놓을 때 제거 후 삽입 인덱스로 바꿔 onReorder를 부릅니다. Firefox는 text 데이터가 없으면 끌기를 시작하지 않아 text/plain도 함께 씁니다.",
         "Dragging a thumbnail picks a slot from the horizontal half, shows an insertion line, and on drop converts it to a remove-then-insert index and calls onReorder. Firefox does not start a drag without text data, so text/plain is written as well.",
       ),
       paths: [
@@ -395,7 +395,7 @@ const PAGE_STRIP_KEYBOARD_REORDER: EngineeringAtlasEntry = {
     {
       feature: t("협업 잠금 · 이동 전용으로 낮추기", "Collaboration lock · degrade to navigation only"),
       role: t(
-        "문서가 잠긴 상태에서는 onReorderPage 를 주지 않아 끌기와 Alt 조합이 모두 꺼지고 탐색만 남습니다.",
+        "문서가 잠긴 상태에서는 onReorderPage를 주지 않아 끌기와 Alt 조합이 모두 꺼지고 탐색만 남습니다.",
         "While the document is locked, onReorderPage is not provided, so dragging and the Alt combinations both switch off and only navigation remains.",
       ),
       paths: [
@@ -500,7 +500,7 @@ export function stripKeyAction(
   return null;
 }`,
       explain: t(
-        "실제 resolveStudioPageStripKeyAction 을 줄인 것입니다(Home/End 처리 생략). 키 해석을 컴포넌트 밖 순수 함수로 두면 rtl·잠금·끝 같은 경계 조건을 DOM 없이 테스트할 수 있습니다.",
+        "실제 resolveStudioPageStripKeyAction을 줄인 것입니다(Home/End 처리 생략). 키 해석을 컴포넌트 밖 순수 함수로 두면 rtl, 잠금, 끝 같은 경계 조건을 DOM 없이 테스트할 수 있습니다.",
         "A trimmed version of the real resolveStudioPageStripKeyAction (Home and End handling omitted). Keeping key interpretation in a pure function outside the component lets edge cases such as rtl, locks and ends be tested without a DOM.",
       ),
       source: `${CREATOR}/page/studio-page-strip-keyboard.ts`,
@@ -534,7 +534,7 @@ export function stripKeyAction(
   chapterIds: ["quality", "brush-engine"],
   talk: {
     pitch: t(
-      "페이지 순서는 썸네일을 끌어서 바꿀 수 있고, 같은 일을 키보드 Alt+방향키로도 할 수 있습니다. 두 방법은 같은 함수와 같은 저장 경로를 쓰기 때문에 결과가 같고, 키보드로 옮기면 '3번 페이지를 2번째로 옮겼어요'처럼 스크린리더가 읽어 줍니다. 끌기가 어려운 사람을 위한 대안을 처음부터 같이 만든 사례입니다.",
+      "페이지 순서는 썸네일을 끌어서 바꿀 수 있고, 같은 일을 키보드 Alt+방향키로도 할 수 있습니다. 두 방법은 같은 함수와 같은 저장 경로를 쓰기 때문에 결과가 같고, 키보드로 옮기면 '3번 페이지를 2번째로 옮겼어요'처럼 스크린리더가 읽어 줍니다. 끌기가 어려운 사람이 쓸 대안을 처음부터 같이 만든 사례입니다.",
       "You can reorder pages by dragging a thumbnail, and do the same with Alt plus the arrow keys. Both use the same function and the same save path, so the result is identical, and a keyboard move is read aloud by a screen reader, for example 'moved page 3 to position 2'. It is an example of building the alternative for people who cannot drag at the same time as the drag itself.",
     ),
     analogy: t(
@@ -543,21 +543,21 @@ export function stripKeyAction(
     ),
     questions: [
       {
-        question: t("WCAG 2.5.7 을 만족한다고 말해도 되나요?", "Can we say this meets WCAG 2.5.7?"),
+        question: t("WCAG 2.5.7을 만족한다고 말해도 됩니까?", "Can we say this meets WCAG 2.5.7?"),
         answer: t(
-          "스트립만으로는 그렇게 말하기 어렵습니다. 2.5.7 은 끌지 않고 클릭·탭으로 할 수 있는 방법을 요구하는데 그 역할은 페이지 목록의 ↑/↓ 버튼과 오거나이저 이동 버튼이 하고, 스트립의 Alt+방향키는 키보드 접근(2.1.1) 쪽입니다. 외부 감사나 인증 기록은 확인하지 못했습니다.",
+          "스트립만으로는 그렇게 말하기 어렵습니다. 2.5.7은 끌지 않고 클릭·탭으로 할 수 있는 방법을 요구하는데 그 역할은 페이지 목록의 ↑/↓ 버튼과 오거나이저 이동 버튼이 하고, 스트립의 Alt+방향키는 키보드 접근(2.1.1) 쪽입니다. 외부 감사나 인증 기록은 확인하지 못했습니다.",
           "Not on the strip alone. 2.5.7 asks for a click or tap alternative to dragging, which the page list's up and down buttons and the organizer's move buttons provide, while the strip's Alt+arrow keys serve keyboard access (2.1.1). I found no record of an external audit or certification.",
         ),
       },
       {
-        question: t("모바일(터치)에서는요?", "What about mobile (touch)?"),
+        question: t("모바일(터치)에서는 어떻게 됩니까?", "What about mobile (touch)?"),
         answer: t(
           "스트립은 데스크톱 폭에서만 보이고 코드는 끌기를 마우스·펜 대상으로 밝힙니다. 터치에서는 페이지 목록의 이동 버튼을 쓰며, 길게 눌러 끌기는 구현을 확인하지 못했습니다.",
           "The strip appears only at desktop widths and the code says dragging targets mouse and pen. On touch you use the page list's move buttons, and I could not confirm press-and-hold dragging.",
         ),
       },
       {
-        question: t("맨 끝에서 더 옮기면 어떻게 되나요?", "What happens if I move past the end?"),
+        question: t("맨 끝에서 더 옮기면 어떻게 됩니까?", "What happens if I move past the end?"),
         answer: t(
           "키는 소비하되 문서를 바꾸지 않고 '이미 맨 앞 페이지예요' 같은 안내만 읽어 줍니다.",
           "The key is consumed without changing the document, and a notice such as 'this page is already first' is read out.",
@@ -565,7 +565,7 @@ export function stripKeyAction(
       },
     ],
     pitfall: t(
-      "'완벽한 접근성'이라고 말하지 마세요. 확인한 것은 키보드 경로, 안내 문구, 포커스 복구와 단위 테스트입니다. 실제 스크린리더(NVDA·VoiceOver 등)로 들어 본 검증은 이 저장소에서 확인하지 못했습니다(미확인).",
+      "'완벽한 접근성'이라고 말하면 안 됩니다. 확인한 것은 키보드 경로, 안내 문구, 포커스 복구와 단위 테스트입니다. 실제 스크린리더(NVDA·VoiceOver 등)로 들어 본 검증은 이 저장소에서 확인하지 못했습니다(미확인).",
       "Do not call it perfectly accessible. What was verified is the keyboard path, the announcement text, focus restoration and unit tests. Verification with real screen readers such as NVDA or VoiceOver was not found in this repository (unconfirmed).",
     ),
   },

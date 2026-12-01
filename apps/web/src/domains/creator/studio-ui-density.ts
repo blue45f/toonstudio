@@ -329,15 +329,15 @@ export function resolveStudioUiDensityInitialMode(
 }
 
 const DENSITY_LABEL_FALLBACK: Readonly<Record<StudioUiDensityMode, string>> = {
-  simple: "기본 작업",
+  simple: "표준 작업",
   focus: "집중 작업",
-  full: "전체 도구",
+  full: "전체 기능",
 };
 
 const DENSITY_DESCRIPTION_FALLBACK: Readonly<Record<StudioUiDensityMode, string>> = {
-  simple: "자주 쓰는 도구와 설정을 보여 주고 고급 기능은 필요할 때 펼칩니다.",
-  focus: "캔버스와 그리기·말풍선·소재 같은 핵심 도구만 남깁니다.",
-  full: "AI·3D를 포함한 모든 전문 도구와 패널을 표시합니다.",
+  simple: "자주 쓰는 도구와 설정을 보여 주고 고급 기능은 필요할 때 펼쳐요.",
+  focus: "캔버스와 그리기, 말풍선, 소재 같은 핵심 도구만 남겨 작업에 집중해요.",
+  full: "AI·3D를 포함한 모든 전문 도구와 패널을 표시해요.",
 };
 
 function translatedOrFallback(
@@ -406,8 +406,8 @@ export function studioUiAdvancedToolsToggleAccessibleName(expanded: boolean): st
 
 export function studioUiAdvancedToolsToggleTooltip(expanded: boolean): string {
   return expanded
-    ? "도구 막대에서 펼친 고급 도구 묶음을 다시 접습니다. 메뉴 안의 '고급 도구 펼치기 (N개)'와는 별개입니다."
-    : "도구 막대에 접어 둔 고급 도구 묶음을 펼칩니다. 메뉴 안의 '고급 도구 펼치기 (N개)'와는 별개입니다.";
+    ? "도구 막대에서 펼친 고급 도구 묶음을 다시 접어요. 메뉴 안의 '고급 도구 펼치기 (N개)'와는 따로 움직여요."
+    : "도구 막대에 접어 둔 고급 도구 묶음을 펼쳐요. 메뉴 안의 '고급 도구 펼치기 (N개)'와는 따로 움직여요.";
 }
 
 /** Map the existing mobile immersive flag without changing established non-immersive sessions. */

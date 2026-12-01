@@ -42,7 +42,7 @@ export function createStudioLayerLiftSessionLazy(ctx: StudioLayerLiftSessionCont
       void layerLiftSessionLoader.load().then(
         (mod) => mod.createStudioLayerLiftSession(ctx).openStudioLayerLift(),
         () => {
-          ctx.setError("컷 레이어 분리 도구를 불러오지 못했습니다. 다시 시도해 주세요.");
+          ctx.setError("컷 레이어 분리 도구를 불러오지 못했어요. 다시 시도해 주세요.");
         },
       );
     },

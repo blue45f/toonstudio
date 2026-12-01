@@ -8,6 +8,12 @@
  */
 
 import {
+  computeStudioBrushAntiGridSampleJitter,
+  studioBrushTipUsesAnalyticSoftFalloff,
+  studioDynamicBrushUsesFullTextureAuthority,
+} from "./brush/studio-brush-antigrid-parity";
+import {
+  STUDIO_DRY_MEDIA_KERNEL_PROGRAM_VERSION,
   isStudioDynamicBrushCausalDepositPipeline,
   isStudioSoftFalloffLinearAccumulationProgramPin,
   type NormalizedStudioBrushDynamicsSettings,
@@ -49,6 +55,7 @@ import {
   studioBrushDualTipUsesSolidEllipse,
   type StudioBrushComposableDab,
 } from "./brush/studio-brush-tip-composition";
+import { flipStudioBrushTipAlphaMap } from "./brush/studio-brush-tip-flip";
 import {
   buildStudioBrushTipAlphaMap,
   studioBrushTipUsesSolidEllipse,
@@ -118,6 +125,7 @@ import {
 } from "./studio-splatter-origin-anchor";
 
 import type { StudioPaperMediumV1 } from "./brush/studio-paper-media-profile-v1";
+import { applyStudioTactileReliefToTileContext } from "./brush/studio-tactile-physical-relief-runtime";
 
 export const STUDIO_DYNAMIC_COVERAGE_TILE_PIXEL_SIZE = 256;
 
@@ -568,12 +576,10 @@ export interface StudioDynamicBrushCoverageRenderOptions {
   readonly activeDraft: boolean;
   readonly opacity: number;
   readonly surfaceFactory?: StudioCoverageSurfaceFactory;
-  /**
-   * Stable identity for an immutable committed mark plan. When present on a committed render, the
-   * prepared coverage tiles are reused across retained layer redraws at the same physical scale.
-   * Reusing a key for a different marks array safely replaces the stale entry.
-   */
+  /** Stable identity for reusing committed coverage tiles across retained redraws. */
   readonly committedCacheKey?: object | string;
+  /** Optional brush identifier for 2.5D tactile relief shading on prepared tiles. */
+  readonly brushId?: string;
 }
 
 export type StudioDynamicBrushCoverageRenderResult =
@@ -770,23 +776,6 @@ function proceduralSoftTipFalloffExponent(
 ): number {
   // Mirrors the renderer-neutral procedural soft-tip contract in studio-brush-tip-stamp.
   return 1.4 + tip.softness * 2.2;
-}
-
-function tipUsesAnalyticSoftFalloff(
-  tip: NormalizedStudioBrushTipSettings,
-  primary: boolean,
-  dualBrush: NormalizedStudioBrushDynamicsSettings["dualBrush"],
-  fullTextureAuthority: boolean,
-): boolean {
-  const activeDual = primary && studioBrushDualBrushIsActive(dualBrush);
-  return tip.shape === "soft"
-    && tip.alphaMapBase64 === null
-    // Any enabled dual tip is a single precomposed full alpha map. Splitting a screen union into
-    // an analytic carrier plus a sampled secondary changed command count and could reveal circles.
-    && (
-      !activeDual
-      || (!fullTextureAuthority && dualBrush?.blendMode === "screen")
-    );
 }
 
 /** Path2D memo for frozen carrier ribbons, keyed by ribbon identity (see the paint path below). */
@@ -1183,9 +1172,7 @@ export function planStudioDynamicBrushCoverageMarks(
   ];
   const grainActive = dynamics.grain.amount > 0;
   const dualBrush = dynamics.dualBrush;
-  const fullTextureAuthority = isStudioDynamicBrushCausalDepositPipeline(
-    dynamics.depositPipeline,
-  );
+  const fullTextureAuthority = studioDynamicBrushUsesFullTextureAuthority(dynamics);
   const decomposedLegacyScreenDual = !fullTextureAuthority
     && studioBrushDualBrushIsActive(dualBrush)
     && dualBrush?.blendMode === "screen"
@@ -1199,7 +1186,7 @@ export function planStudioDynamicBrushCoverageMarks(
       : null;
   const tipUsesAnalyticFalloff = tipDefinitions.map((tip, tipIndex) => (
     r8GrainSampler === null
-    && tipUsesAnalyticSoftFalloff(
+    && studioBrushTipUsesAnalyticSoftFalloff(
         tip,
         tipIndex === 0,
         dualBrush,
@@ -1271,10 +1258,15 @@ export function planStudioDynamicBrushCoverageMarks(
    */
   const paperResponse = input.paper?.response;
   const paperModel = input.paper?.model;
+  const paperSurface = input.paper?.surface ?? resolveStudioDocumentPaperSurface();
+  const sheetContactSeed = dryMediaKernelTipMaterial !== null
+    && dynamics.dryMediaKernelProgram?.version === STUDIO_DRY_MEDIA_KERNEL_PROGRAM_VERSION
+    ? paperSurface.seed
+    : undefined;
   const paperTile: StudioPaperGranulationTile | null =
     paperResponse && studioPaperGranulationIsActive(paperResponse)
       ? acquireStudioPaperGranulationTile(
-          input.paper?.surface ?? resolveStudioDocumentPaperSurface(),
+          paperSurface,
           paperResponse,
           paperModel,
         )
@@ -1441,7 +1433,8 @@ export function planStudioDynamicBrushCoverageMarks(
           ))
         : clampAlpha(composedDab.opacity * composedDab.flow);
       if (depositionAlpha <= 0) return "ok";
-      const tipAlphaMap = kernelTipMaterial
+      // Tip flip (studio-brush-tip-flip): every bitmap path below draws the dab's mirrored map.
+      const tipAlphaMap = flipStudioBrushTipAlphaMap(kernelTipMaterial
         ? resolveStudioDryMediaKernelTipAlphaMap(
             kernelTipMaterial,
             dynamics.tip,
@@ -1456,7 +1449,7 @@ export function planStudioDynamicBrushCoverageMarks(
             // instead of travel-aligned streaks. Banded wax ignores it by contract.
             composedDab.roundness,
           )
-        : tipAlphaMaps[tipIndex] ?? null;
+        : tipAlphaMaps[tipIndex] ?? null, composedDab);
       if (r8GrainSampler) {
         if (!tipAlphaMap) return "invalid-mark";
         const radiusX = Math.max(0.25, composedDab.size / 2);
@@ -1495,31 +1488,31 @@ export function planStudioDynamicBrushCoverageMarks(
       const appendSampledTipMap = (
         sampledDab: StudioBrushComposableDab,
         alphaMap: StudioBrushTipAlphaMap,
+        tipChannel = tipIndex,
       ): "ok" | "invalid-mark" | "mark-budget" => {
         let failure: "invalid-mark" | "mark-budget" | null = null;
+        let sampleOrdinal = 0;
+        const dabOrdinal = composedDab.index ?? paperCompositionDabIndex;
         visitStudioBrushTipStampSamples(
           sampledDab,
           alphaMap,
           (dx, dy, alpha, radius) => {
             if (failure) return;
-            const sampleX = sampledDab.x + dx;
-            const sampleY = sampledDab.y + dy;
+            const antiGrid = computeStudioBrushAntiGridSampleJitter({
+              seed: dynamicSeed, dabOrdinal, tipIndex: tipChannel, sampleOrdinal,
+              stampGrid, sampleRadius: radius, dabSize: sampledDab.size, dabRoundness: sampledDab.roundness,
+            });
+            sampleOrdinal += 1;
+            const sampleX = sampledDab.x + dx + antiGrid.jitterX;
+            const sampleY = sampledDab.y + dy + antiGrid.jitterY;
             const sampledMark: StudioDynamicBrushCoverageMark = {
-              x: sampleX,
-              y: sampleY,
-              radiusX: radius,
-              radiusY: radius,
+              x: sampleX, y: sampleY, radiusX: antiGrid.radius, radiusY: antiGrid.radius,
               angleRadians: 0,
-              alpha: clampAlpha(
-                depositionAlpha * alpha * grainAt(sampleX, sampleY),
-              ),
+              alpha: clampAlpha(depositionAlpha * alpha * grainAt(sampleX, sampleY)),
               color: dabColor,
             };
-            if (!markIsValid(sampledMark)) {
-              failure = "invalid-mark";
-            } else if (!appendMark(sampledMark)) {
-              failure = "mark-budget";
-            }
+            if (!markIsValid(sampledMark)) failure = "invalid-mark";
+            else if (!appendMark(sampledMark)) failure = "mark-budget";
           },
           { grid: stampGrid },
         );
@@ -1611,6 +1604,7 @@ export function planStudioDynamicBrushCoverageMarks(
         return appendSampledTipMap(
           secondaryDab,
           decomposedLegacyScreenDual.alphaMap,
+          tipIndex + 16,
         );
       }
 
@@ -1646,23 +1640,9 @@ export function planStudioDynamicBrushCoverageMarks(
           angleRadians,
           medium: paperMedium,
           pressure: paperContactPressure,
+          gainFloor: kernelTipPaperGainFloor,
         });
         if (composed) texturedAlphaMap = composed;
-        if (composed && kernelTipPaperGainFloor > 0) {
-          /*
-           * 조성 맵의 골 텍셀은 0까지 가라앉는다 — 스칼라 하한만으로는 짧은 획의 dab이
-           * 통째로 스킵 구간에 빠지는 것을 막지 못한다(실측 플레이크). 원본 팁 맵 방향으로
-           * 하한 비율만큼 블렌드해 최소 가시 기반을 보장하면서 상대적 종이 결은 유지한다.
-           */
-          const floor = kernelTipPaperGainFloor;
-          const lifted = {
-            ...composed,
-            alphas: composed.alphas.map((texel, texelIndex) => (
-              Math.max(texel, tipAlphaMap.alphas[texelIndex]! * floor)
-            )),
-          };
-          texturedAlphaMap = lifted;
-        }
       }
       const strokeToothMultiplier = kernelTipMaterial
         ? studioDryMediaKernelStrokeToothMultiplier(
@@ -1681,6 +1661,8 @@ export function planStudioDynamicBrushCoverageMarks(
             strokeOriginX,
             strokeOriginY,
             dynamicSeed,
+            sheetContactSeed,
+            depositionAlpha,
           )
         : 1;
       /*
@@ -1700,7 +1682,7 @@ export function planStudioDynamicBrushCoverageMarks(
       const texturedMarkAlpha = clampAlpha(
         Math.max(
           depositionAlpha
-            * (paperFitsInsideDab
+            * (paperFitsInsideDab && (sheetContactSeed === undefined || texturedAlphaMap !== tipAlphaMap)
               ? resolveNormalizedStudioBrushFootprintGrainAlphaMultiplierAt(
                   composedDab.x,
                   composedDab.y,
@@ -1740,10 +1722,10 @@ export function planStudioDynamicBrushCoverageMarks(
         // evolves the same deterministic grain into per-fragment paper tooth.
         // 종이 이득이 알파맵 텍셀마다 들어가는 마크에서는 캐리어에 한 번 더 곱하지 않는다 —
         // 두 번 곱하면 같은 물리를 제곱해 획이 근거 없이 어두워진다. 판정 기준은 "합성이
-        // 성공했는가"가 아니라 "이 dab이 종이를 맵 안에 담을 수 있는가"다: 예산 소진으로
-        // 합성을 건너뛰더라도 알파는 그대로 남아 질감만 옅어지고 획의 농도는 흔들리지 않는다.
+        // 성공했는가"로 정한다. 새 건식 커널은 예산 뒤에도 문서 좌표의 9점 종이 접촉을
+        // 이어가고 기존 획은 과거의 footprint 크기 판정을 보존한다.
         alpha: texturedMarkAlpha,
-                color: dabColor,
+        color: dabColor,
         texture: {
           kind: "alpha-map",
           alphaMap: texturedAlphaMap,
@@ -1771,7 +1753,7 @@ export function planStudioDynamicBrushCoverageMarks(
         stroke,
         dab.index,
         dynamicSeed,
-        dynamics.colorDynamics
+        dynamics.colorDynamics, dab
       );
       if (dryMediaUnionRibbonAuthority || competitorDirectFootprint) {
         /*
@@ -1870,7 +1852,7 @@ export function planStudioDynamicBrushCoverageMarks(
         stroke,
         originAnchor.index,
         dynamicSeed,
-        dynamics.colorDynamics,
+        dynamics.colorDynamics, originAnchor,
       );
       const anchorResult = appendTipDab(
         originAnchor,
@@ -2501,7 +2483,8 @@ export function studioDynamicCoverageCommittedCacheStats(): Readonly<{
 function prepareTileSurfaces(
   plan: TilePlan,
   marks: readonly StudioDynamicBrushCoverageMark[],
-  factory: StudioCoverageSurfaceFactory
+  factory: StudioCoverageSurfaceFactory,
+  brushId?: string,
 ): readonly PreparedTile[] | null {
   const tilePixels = STUDIO_DYNAMIC_COVERAGE_TILE_PIXEL_SIZE;
   const bleedPixels = STUDIO_DYNAMIC_COVERAGE_TILE_BLEED_PIXELS;
@@ -2518,18 +2501,11 @@ function prepareTileSurfaces(
       context.setTransform(1, 0, 0, 1, 0, 0);
       context.clearRect(0, 0, surfacePixels, surfacePixels);
       context.globalCompositeOperation = "source-over";
-      context.setTransform(
-        plan.scale,
-        0,
-        0,
-        plan.scale,
-        bleedPixels - bin.tileX * tilePixels,
-        bleedPixels - bin.tileY * tilePixels
-      );
+      context.setTransform(plan.scale, 0, 0, plan.scale, bleedPixels - bin.tileX * tilePixels, bleedPixels - bin.tileY * tilePixels);
       for (const markIndex of bin.markIndexes) {
-        const mark = marks[markIndex]!;
-        renderStudioDynamicBrushCoverageMark(context, mark, 1, factory);
+        renderStudioDynamicBrushCoverageMark(context, marks[markIndex]!, 1, factory);
       }
+      if (brushId) applyStudioTactileReliefToTileContext(context, { width: surfacePixels, height: surfacePixels, brushIdOrFamily: brushId, worldOriginX: (bin.tileX * tilePixels - bleedPixels) / plan.scale, worldOriginY: (bin.tileY * tilePixels - bleedPixels) / plan.scale, worldScale: plan.scale });
       prepared.push({ ...bin, surface });
     }
     return prepared;
@@ -2602,6 +2578,7 @@ function compositeCommittedCoverageStreaming(
   plan: TilePlan,
   opacity: number,
   factory: StudioCoverageSurfaceFactory,
+  brushId?: string,
 ): StudioCommittedCoverageStreamingResult {
   const tilePixels = STUDIO_DYNAMIC_COVERAGE_TILE_PIXEL_SIZE;
   const bleedPixels = STUDIO_DYNAMIC_COVERAGE_TILE_BLEED_PIXELS;
@@ -2630,36 +2607,15 @@ function compositeCommittedCoverageStreaming(
       surfaceContext.setTransform(1, 0, 0, 1, 0, 0);
       surfaceContext.clearRect(0, 0, surfacePixels, surfacePixels);
       surfaceContext.globalCompositeOperation = "source-over";
-      surfaceContext.setTransform(
-        plan.scale,
-        0,
-        0,
-        plan.scale,
-        bleedPixels - bin.tileX * tilePixels,
-        bleedPixels - bin.tileY * tilePixels,
-      );
+      surfaceContext.setTransform(plan.scale, 0, 0, plan.scale, bleedPixels - bin.tileX * tilePixels, bleedPixels - bin.tileY * tilePixels);
       for (const markIndex of bin.markIndexes) {
-        renderStudioDynamicBrushCoverageMark(
-          surfaceContext,
-          marks[markIndex]!,
-          1,
-          factory,
-        );
+        renderStudioDynamicBrushCoverageMark(surfaceContext, marks[markIndex]!, 1, factory);
       }
+      if (brushId) applyStudioTactileReliefToTileContext(surfaceContext, { width: surfacePixels, height: surfacePixels, brushIdOrFamily: brushId, worldOriginX: (bin.tileX * tilePixels - bleedPixels) / plan.scale, worldOriginY: (bin.tileY * tilePixels - bleedPixels) / plan.scale, worldScale: plan.scale });
 
       phase = "destination";
       destinationStarted = true;
-      context.drawImage(
-        surface,
-        bleedPixels,
-        bleedPixels,
-        tilePixels,
-        tilePixels,
-        bin.tileX * tileLogicalSize,
-        bin.tileY * tileLogicalSize,
-        tileLogicalSize,
-        tileLogicalSize,
-      );
+      context.drawImage(surface, bleedPixels, bleedPixels, tilePixels, tilePixels, bin.tileX * tileLogicalSize, bin.tileY * tileLogicalSize, tileLogicalSize, tileLogicalSize);
     }
     context.restore();
     destinationSaved = false;
@@ -2739,13 +2695,7 @@ export function renderStudioDynamicBrushCoverage(
         selectedPlan = committedPlan;
         break;
       }
-      const streamed = compositeCommittedCoverageStreaming(
-        context,
-        marks,
-        committedPlan,
-        opacity,
-        factory,
-      );
+      const streamed = compositeCommittedCoverageStreaming(context, marks, committedPlan, opacity, factory, options.brushId);
       if (streamed.status !== "rendered") {
         return streamed.status === "partial"
           ? { status: "partial", reason: streamed.reason }
@@ -2777,8 +2727,7 @@ export function renderStudioDynamicBrushCoverage(
   }
   if (!selectedPlan) return { status: "rejected", reason: lastFailure };
 
-  const prepared = selectedCacheEntry?.prepared
-    ?? prepareTileSurfaces(selectedPlan, marks, factory);
+  const prepared = selectedCacheEntry?.prepared ?? prepareTileSurfaces(selectedPlan, marks, factory, options.brushId);
   if (!prepared) {
     return {
       status: "unavailable",

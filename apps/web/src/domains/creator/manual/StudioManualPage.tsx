@@ -59,7 +59,7 @@ export function StudioManualPage() {
   const searching = query.trim().length > 0 || category !== "all";
   const notFound = Boolean(articleId && !article);
   const title = notFound
-    ? bt("문서를 찾을 수 없습니다", "Article not found")
+    ? bt("문서를 찾을 수 없어요", "Article not found")
     : article?.title ?? bt("스튜디오 매뉴얼", "Studio manual");
   const categoryTitle = article ? findManualCategory(article.category) : undefined;
 
@@ -161,7 +161,7 @@ export function StudioManualPage() {
                 <p className="manual-eyebrow">ToonStudio user guide</p>
                 <h1 id="manual-title">{searching ? bt("매뉴얼 검색", "Search the manual") : bt("무엇을 도와드릴까요?", "How can we help?")}</h1>
                 {!searching ? (
-                  <p className="manual-summary">{bt("처음 시작하는 한 컷부터 AI·음악 도구와 문제 해결까지. 필요한 순간, 필요한 기능을 찾아보세요.", "From your first panel to AI, music tools and troubleshooting — find what you need, when you need it.")}</p>
+                  <p className="manual-summary">{bt("처음 그리는 한 컷부터 AI와 음악 도구, 문제 해결까지 필요한 기능을 찾아보세요.","From your first panel to AI, music tools and troubleshooting — find what you need, when you need it.")}</p>
                 ) : null}
                 {searchBar}
                 <div className="manual-chips manual-no-print" aria-label={bt("추천 검색어", "Suggested searches")}>
@@ -171,7 +171,7 @@ export function StudioManualPage() {
                   ))}
                 </div>
                 {!language.startsWith("ko") ? (
-                  <p className="manual-language-note">{bt("매뉴얼 본문은 현재 한국어로 제공됩니다.", "Article text is currently available in Korean.")}</p>
+                  <p className="manual-language-note">{bt("매뉴얼 본문은 아직 한국어로만 볼 수 있어요.","Article text is currently available in Korean.")}</p>
                 ) : null}
                 </div>
                 {!searching ? (
@@ -198,15 +198,15 @@ export function StudioManualPage() {
             ) : (
               <div className="manual-empty">
                 <h1 id="manual-title">{title}</h1>
-                <p>{bt("주소가 변경되었거나 존재하지 않는 문서입니다. 목차 또는 검색으로 필요한 기능을 찾아보세요.", "This address changed or the article doesn't exist. Use the contents or search to find what you need.")}</p>
+                <p>{bt("주소가 바뀌었거나 없는 문서예요. 목차나 검색으로 필요한 기능을 찾아보세요.","This address changed or the article doesn't exist. Use the contents or search to find what you need.")}</p>
                 <Link className="manual-secondary" to={MANUAL_BASE_PATH}>{bt("매뉴얼 홈으로 돌아가기", "Back to the manual home")}</Link>
               </div>
             )}
           </article>
           <footer className="manual-footer manual-no-print">
-            <p>{bt("제작 강좌는 표현 방법을 배우는 곳, 매뉴얼은 프로그램 조작을 찾아보는 곳입니다.", "Courses teach creative technique; this manual explains how the program works.")}</p>
+            <p>{bt("표현 방법은 제작 강좌에서 배우고, 프로그램 조작법은 이 매뉴얼에서 찾아보세요.","Courses teach creative technique; this manual explains how the program works.")}</p>
             <Link to="/feedback">{bt("설명이 부족하거나 기능에 문제가 있나요? 의견 보내기", "Something unclear or broken? Send feedback")} →</Link>
-            <p>{bt("작업 공간·기기·사용자 설정에 따라 제공되는 기능이 다를 수 있습니다. 실제 화면의 지원 안내를 함께 확인하세요.", "Available features depend on the workspace, device and settings. Check the in-app notes as well.")}</p>
+            <p>{bt("작업 공간이나 기기, 사용자 설정에 따라 쓸 수 있는 기능이 다를 수 있어요. 실제 화면의 지원 안내도 함께 확인하세요.","Available features depend on the workspace, device and settings. Check the in-app notes as well.")}</p>
           </footer>
         </div>
       </div>

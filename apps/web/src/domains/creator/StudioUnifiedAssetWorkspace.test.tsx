@@ -238,7 +238,7 @@ describe("StudioUnifiedAssetWorkspace", () => {
       />,
     );
 
-    fireEvent.change(screen.getByRole("searchbox", { name: "에셋 통합 검색" }), {
+    fireEvent.change(screen.getByRole("searchbox", { name: "소재 통합 검색" }), {
       target: { value: "의자" },
     });
 
@@ -259,7 +259,7 @@ describe("StudioUnifiedAssetWorkspace", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "비 오는 밤 학교 배경 삽입" }));
     await waitFor(() => expect(onUseItem).toHaveBeenCalledWith(items[0], "auto"));
-    expect(await screen.findByText("비 오는 밤 학교을(를) 캔버스에 삽입했습니다.")).toBeTruthy();
+    expect(await screen.findByText("비 오는 밤 학교을(를) 캔버스에 삽입했어요.")).toBeTruthy();
   });
 
   it("미리보기 더블클릭은 원고를 변경하지 않는다", () => {
@@ -349,7 +349,7 @@ describe("StudioUnifiedAssetWorkspace", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "출처 확인 배경 배경 삽입" }));
     expect(onUseItem).not.toHaveBeenCalled();
-    expect(await screen.findByText(/권리와 출처 확인이 필요한 에셋/)).toBeTruthy();
+    expect(await screen.findByText(/권리와 출처 확인이 필요한 소재/)).toBeTruthy();
 
     const detail = container.querySelector('[data-studio-asset-detail="scene:caution"]');
     expect(detail).toBeTruthy();
@@ -377,7 +377,7 @@ describe("StudioUnifiedAssetWorkspace", () => {
     fireEvent.keyDown(screen.getByRole("button", { name: "출처 확인 배경 상세 미리보기" }), { key: "Enter" });
     expect(onUseItem).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "출처 확인 배경 배경 삽입" }));
-    expect(await screen.findByText(/권리와 출처 확인이 필요한 에셋/)).toBeTruthy();
+    expect(await screen.findByText(/권리와 출처 확인이 필요한 소재/)).toBeTruthy();
   });
 
   it("상세 하단의 권리 확인은 본문으로 이동하고 동의 전 적용을 허용하지 않는다", async () => {
@@ -431,7 +431,7 @@ describe("StudioUnifiedAssetWorkspace", () => {
     const actions = screen.getByRole("group", { name: "선택한 소재 적용" });
     const apply = within(actions).getByRole("button", { name: "배경 삽입" });
     expect((apply as HTMLButtonElement).disabled).toBe(true);
-    expect(within(actions).getByText("검토 잠금을 해제한 뒤 추가할 수 있습니다.")).toBeTruthy();
+    expect(within(actions).getByText("검토 잠금을 해제한 뒤 추가할 수 있어요.")).toBeTruthy();
     fireEvent.click(apply);
     expect(onUseItem).not.toHaveBeenCalled();
   });
@@ -539,7 +539,7 @@ describe("StudioUnifiedAssetWorkspace", () => {
       />,
     );
 
-    fireEvent.change(screen.getByRole("searchbox", { name: "에셋 통합 검색" }), {
+    fireEvent.change(screen.getByRole("searchbox", { name: "소재 통합 검색" }), {
       target: { value: "심해 우주 정거장" },
     });
     fireEvent.click(screen.getByRole("button", { name: "AI 도구에서 만들기" }));
@@ -558,7 +558,7 @@ describe("StudioUnifiedAssetWorkspace", () => {
     );
 
     expect(screen.getByTestId("deep-linked-library")).toBeTruthy();
-    expect(screen.queryByRole("searchbox", { name: "에셋 통합 검색" })).toBeNull();
+    expect(screen.queryByRole("searchbox", { name: "소재 통합 검색" })).toBeNull();
   });
 
   it("reports a rejected route without a false success message", async () => {
@@ -572,8 +572,8 @@ describe("StudioUnifiedAssetWorkspace", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "교실 의자 3D 도구 열기" }));
-    expect(await screen.findByText("현재 캔버스 상태에서는 이 에셋을 사용할 수 없습니다.")).toBeTruthy();
-    expect(screen.queryByText("교실 의자 편집 도구를 열었습니다.")).toBeNull();
+    expect(await screen.findByText("현재 캔버스 상태에서는 이 소재를 사용할 수 없어요.")).toBeTruthy();
+    expect(screen.queryByText("교실 의자 편집 도구를 열었어요.")).toBeNull();
   });
 
   it("숨겨진 이미지 가져오기 입력에도 화면 낭독기가 읽을 이름이 있다", () => {
@@ -600,7 +600,7 @@ describe("StudioUnifiedAssetWorkspace", () => {
       <div key={surface}><StudioUnifiedAssetWorkspace items={items} legacyContent={<div>기존 보관함</div>} onUseItem={vi.fn()} onOpenAi={vi.fn()} /></div>
     </StudioUnifiedAssetWorkspaceSessionProvider>;
     const view = render(tree("desktop"));
-    fireEvent.change(screen.getByRole("searchbox", { name: "에셋 통합 검색" }), { target: { value: "학교" } });
+    fireEvent.change(screen.getByRole("searchbox", { name: "소재 통합 검색" }), { target: { value: "학교" } });
     fireEvent.click(screen.getByRole("button", { name: "비 오는 밤 학교 즐겨찾기 추가" }));
     fireEvent.click(screen.getByText("필터·도구"));
     fireEvent.click(screen.getByRole("button", { name: /2D 배경/u }));
@@ -610,7 +610,7 @@ describe("StudioUnifiedAssetWorkspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "비 오는 밤 학교 상세 미리보기" }));
 
     view.rerender(tree("mobile"));
-    expect((screen.getByRole("searchbox", { name: "에셋 통합 검색" }) as HTMLInputElement).value).toBe("학교");
+    expect((screen.getByRole("searchbox", { name: "소재 통합 검색" }) as HTMLInputElement).value).toBe("학교");
     expect(screen.getByRole("heading", { level: 3, name: "비 오는 밤 학교" })).toBeTruthy();
     expect(view.container.querySelector("[data-studio-asset-results-grid]")?.getAttribute("data-density")).toBe("compact");
     expect(view.container.querySelector(".studio-unified-assets__filter-current")?.textContent).toContain("2D 배경");
@@ -621,7 +621,7 @@ describe("StudioUnifiedAssetWorkspace", () => {
     view.rerender(tree("desktop-again"));
     expect(screen.getByText("기존 보관함")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "통합 탐색" }));
-    expect((screen.getByRole("searchbox", { name: "에셋 통합 검색" }) as HTMLInputElement).value).toBe("학교");
+    expect((screen.getByRole("searchbox", { name: "소재 통합 검색" }) as HTMLInputElement).value).toBe("학교");
   });
 
   it("삽입 처리 중 다시 마운트해도 권리 동의와 중복 삽입 방지를 유지한다", async () => {
@@ -632,7 +632,7 @@ describe("StudioUnifiedAssetWorkspace", () => {
       <div key={surface}><StudioUnifiedAssetWorkspace items={items} legacyContent={null} onUseItem={onUseItem} onOpenAi={vi.fn()} /></div>
     </StudioUnifiedAssetWorkspaceSessionProvider>;
     const view = render(tree("desktop"));
-    fireEvent.change(screen.getByRole("searchbox", { name: "에셋 통합 검색" }), { target: { value: "권리" } });
+    fireEvent.change(screen.getByRole("searchbox", { name: "소재 통합 검색" }), { target: { value: "권리" } });
     fireEvent.click(screen.getByRole("button", { name: "출처 확인 배경 상세 미리보기" }));
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: "배경 삽입" }));
@@ -651,9 +651,9 @@ describe("StudioUnifiedAssetWorkspace", () => {
     expect(onUseItem).toHaveBeenCalledOnce();
     await act(async () => { if (!finish) throw new Error("삽입 완료 콜백이 없습니다"); finish(true); });
     await waitFor(() => expect((screen.getByRole("button", { name: "배경 삽입" }) as HTMLButtonElement).disabled).toBe(false));
-    expect(screen.getByText("출처 확인 배경을(를) 캔버스에 삽입했습니다.")).toBeTruthy();
+    expect(screen.getByText("출처 확인 배경을(를) 캔버스에 삽입했어요.")).toBeTruthy();
     expect(window.localStorage.getItem("toonstudio-studio-insert-hub:v1")).toContain("scene:caution");
-    fireEvent.change(screen.getByRole("searchbox", { name: "에셋 통합 검색" }), { target: { value: "" } });
+    fireEvent.change(screen.getByRole("searchbox", { name: "소재 통합 검색" }), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "비 오는 밤 학교 상세 미리보기" }));
     fireEvent.click(screen.getByRole("button", { name: "출처 확인 배경 상세 미리보기" }));
     expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(false);

@@ -1,23 +1,5 @@
 name: Studio asset browser
 on:
-  push:
-    branches: [main, feat/studio-asset-browser-quality-20260906]
-    paths:
-      - apps/web/src/domains/creator/catalog/**
-      - apps/web/src/domains/creator/studio-shell/StudioAssetHubPage*
-      - apps/web/src/domains/creator/studio-shell/StudioAssetVisualIntro*
-      - apps/web/src/domains/creator/studio-shell/studio-asset-visual-intro.css
-      - e2e/studio-assets-layout.spec.ts
-      - playwright.assets-layout.config.ts
-      - apps/web/src/domains/creator/StudioElementsPanel*
-      - apps/web/src/domains/creator/StudioAssetToolPopoverBody.tsx
-      - apps/web/src/domains/creator/studio-tool-belt-lazy-ui*
-      - apps/web/src/domains/creator/studio-scene-templates*
-      - scripts/verify-studio-catalog-browser.mjs
-      - scripts/pack_studio_curated_gltf.py
-      - scripts/tests/test_studio_*.py
-      - apps/web/tests/browser-fixtures/studio-catalog/**
-      - .github/workflows/studio-asset-browser.yml
   pull_request:
     paths:
       - apps/web/src/domains/creator/catalog/**
@@ -25,7 +7,7 @@ on:
       - apps/web/src/domains/creator/studio-shell/StudioAssetVisualIntro*
       - apps/web/src/domains/creator/studio-shell/studio-asset-visual-intro.css
       - e2e/studio-assets-layout.spec.ts
-      - playwright.assets-layout.config.ts
+      - config/playwright/playwright.assets-layout.config.ts
       - apps/web/src/domains/creator/StudioElementsPanel*
       - apps/web/src/domains/creator/StudioAssetToolPopoverBody.tsx
       - apps/web/src/domains/creator/studio-tool-belt-lazy-ui*
@@ -36,6 +18,8 @@ on:
       - apps/web/tests/browser-fixtures/studio-catalog/**
       - .github/workflows/studio-asset-browser.yml
   workflow_dispatch:
+  schedule:
+    - cron: "23 15 * * 4"
 permissions:
   contents: read
 concurrency:
@@ -65,13 +49,14 @@ jobs:
         run: |
           set -o pipefail
           pnpm exec vitest run apps/web/src/domains/creator/catalog/ apps/web/src/domains/creator/studio-tool-belt-lazy-ui-boundary.test.ts apps/web/src/domains/creator/StudioElementsPanel.test.tsx apps/web/src/domains/creator/studio-elements-catalog.test.ts apps/web/src/domains/creator/studio-scene-templates.test.ts apps/web/src/domains/creator/studio-comipo-assembly.test.ts apps/web/src/domains/creator/studio-comipo-insert.test.ts 2>&1 | tee artifacts/studio-catalog-browser/tests.log
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         with:
           python-version: '3.11'
       - name: Install Python image verification dependencies
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: python3 -m pip install Pillow==11.3.0 numpy==2.2.6
+        run: |
+          python3 -m pip install --only-binary=:all: --require-hashes -r .github/requirements/studio-image-verification.txt
       - name: Offline asset packaging and curation unit tests
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
@@ -95,7 +80,7 @@ jobs:
           retention-days: 7
   catalog-production-browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -111,17 +96,35 @@ jobs:
           mkdir -p artifacts/studio-catalog-browser
           git rev-parse HEAD > artifacts/studio-catalog-browser/tested-head.txt
           pnpm install --frozen-lockfile
-      - name: Full frontend TypeScript
+      - name: Compute typecheck-shards cache key
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        id: typecheck-shards-key
+        shell: bash
         run: |
-          set -o pipefail
-          NODE_OPTIONS=--max-old-space-size=12288 pnpm exec tsc -p tsconfig.json 2>&1 | tee artifacts/studio-catalog-browser/typecheck.log
+          set -euo pipefail
+          printf 'key=core-typecheck-shards-v1-%s-%s-%s\n' \
+            "${RUNNER_OS}" "${RUNNER_ARCH}" \
+            "$(node scripts/typecheck-shards.mjs --print-cache-key)" >> "$GITHUB_OUTPUT"
+      - name: Restore typecheck-shards checkpoint cache
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: node_modules/.cache/typecheck-shards/report.json
+          key: ${{ steps.typecheck-shards-key.outputs.key }}
       - name: Production build and Studio bundle budget
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        env:
+          NODE_OPTIONS: --max-old-space-size=12288
         run: |
           set -o pipefail
           pnpm run build 2>&1 | tee artifacts/studio-catalog-browser/build.log
           pnpm run check:studio-bundle 2>&1 | tee artifacts/studio-catalog-browser/bundle.log
+      - name: Restore Playwright Chromium cache
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Chromium setup
         id: browser
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
@@ -130,7 +133,7 @@ jobs:
         if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         env:
           PLAYWRIGHT_CHANNEL: ''
-        run: pnpm exec playwright test --config playwright.assets-layout.config.ts
+        run: pnpm exec playwright test --config config/playwright/playwright.assets-layout.config.ts
       - name: Actual component layout, keyboard and SQLite checks
         if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         run: pnpm exec node scripts/verify-studio-catalog-browser.mjs

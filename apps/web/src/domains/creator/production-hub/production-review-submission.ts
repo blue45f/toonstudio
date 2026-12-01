@@ -106,14 +106,14 @@ export function planProductionSubmissionReview(
   at: string,
 ): readonly SubmissionReviewStep[] {
   assertCurrentSubmission(aggregate, submission);
-  if (policyForProductionSubmission(aggregate, submission)?.id !== policy.id || decision.reviewRoundId !== submission.id) throw new Error("제출본과 검수 정책이 변경되었습니다. 현재 버전에서 다시 확인하세요.");
+  if (policyForProductionSubmission(aggregate, submission)?.id !== policy.id || decision.reviewRoundId !== submission.id) throw new Error("제출본과 검수 정책이 변경됐어요. 현재 버전에서 다시 확인하세요.");
   const candidate = { ...aggregate, reviewDecisions: [...aggregate.reviewDecisions, decision] };
   const decisions = decisionsForProductionSubmission(candidate, submission, policy, at);
   const deliverable = aggregate.deliverables.find((entry) => entry.id === submission.deliverableId);
   const eligible = deliverable && (policy.quorumBasis === "accounts" ? eligibleProductionReviewAssignments(aggregate, deliverable.scope, at)
     : activeAssignments(aggregate.assignments, at).filter((entry) => entry.status === "active" && entry.projectId === aggregate.projectId && scopeContains(entry.scope, deliverable.scope)));
   // 새 요청의 계정 stamp는 서버가 기록한다. 자격 검증과 이미 확인된 표의 집계를 구분한다.
-  if (!eligible || !eligible.some((entry) => entry.id === decision.assignmentId) || validateReviewDecision(policy, decision).length) throw new Error("현재 범위의 유효한 검수 담당자만 결정을 기록할 수 있습니다.");
+  if (!eligible || !eligible.some((entry) => entry.id === decision.assignmentId) || validateReviewDecision(policy, decision).length) throw new Error("현재 범위의 유효한 검수 담당자만 결정을 기록할 수 있어요.");
   const steps: SubmissionReviewStep[] = [];
   if (submission.status === "submitted") steps.push({ stage: "start-review", command: { type: "upsert-submission", submission: { ...submission, status: "in-review" } } });
   steps.push({ stage: "record-decision", command: { type: "record-review-decision", policyId: policy.id, decision } });
@@ -135,7 +135,7 @@ export function planProductionSubmissionApproval(
   at: string,
 ): SubmissionReviewStep {
   assertCurrentSubmission(aggregate, submission);
-  if (productionSubmissionStaleDependencyTasks(aggregate, submission).length) throw new Error("선행 입력이 바뀌었습니다. 현재 승인된 선행 입력으로 새 제출본을 준비한 뒤 승인을 확정하세요.");
+  if (productionSubmissionStaleDependencyTasks(aggregate, submission).length) throw new Error("선행 입력이 바뀌었어요. 현재 승인된 선행 입력으로 새 제출본을 준비한 뒤 승인을 확정하세요.");
   if (productionSubmissionBlockingClarifications(aggregate, submission).length) throw new Error("진행을 막는 인계 질문을 해결한 뒤 제출본 승인을 확정하세요.");
   const decisions = decisionsForProductionSubmission(aggregate, submission, policy, at);
   if (submission.status !== "in-review" || policyForProductionSubmission(aggregate, submission)?.id !== policy.id

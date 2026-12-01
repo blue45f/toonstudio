@@ -63,22 +63,22 @@ function supportEntry(
  * 주는 드리프트를 막는다.
  */
 export const PSD_ADJUSTMENT_SUPPORT_TABLE: readonly PsdAdjustmentSupportEntry[] = [
-  supportEntry("levels", "levels", "exact", "채널별 입·출력 레벨과 중간톤을 그대로 변환해 레벨 실행기가 적용합니다."),
-  supportEntry("curves", "curves", "exact", "채널별 곡선 점을 그대로 변환해 곡선 실행기가 적용합니다."),
-  supportEntry("hue/saturation", "hsl", "approximated", "마스터 색조/채도는 즉시 적용하고, 색상 범위별 조정은 파라미터로만 보존합니다."),
-  supportEntry("color balance", "color-balance", "exact", "톤 영역별 균형값과 휘도 보존 옵션을 그대로 변환합니다."),
-  supportEntry("channel mixer", "channel-mixer", "exact", "출력 채널별 혼합 비율과 단색 옵션을 그대로 변환합니다."),
-  supportEntry("gradient map", "gradient-map", "approximated", "스톱은 그대로 옮기지만 노이즈 그라디언트는 솔리드 근사이고, RGB가 아닌 스톱은 제외됩니다."),
-  supportEntry("brightness/contrast", "brightness-contrast", "approximated", "값은 PSD 척도 그대로 보존하고, Photoshop 비공개 곡선 대신 선형 근사로 실행합니다."),
-  supportEntry("exposure", "exposure", "exact", "노출·오프셋·감마를 기존 노출 실행기에 그대로 위임합니다."),
-  supportEntry("vibrance", "vibrance", "exact", "활기와 채도를 PSD와 같은 -100..100 척도로 기존 활기 실행기에 위임합니다."),
-  supportEntry("invert", "invert", "exact", "파라미터 없는 반전을 그대로 적용합니다."),
-  supportEntry("posterize", "posterize", "exact", "단계 수(2..255)를 그대로 양자화에 적용합니다."),
-  supportEntry("threshold", "threshold", "exact", "임계 레벨을 휘도 경계 규칙 그대로 적용합니다."),
-  supportEntry("black & white", "black-white", "approximated", "6색 가중은 헥스콘 분해 근사로 실행하고, 틴트도 근사로 적용합니다."),
-  supportEntry("photo filter", "photo-filter", "exact", "색·밀도·휘도 보존 규약이 기존 포토 필터 엔진과 같아 그대로 위임합니다."),
-  supportEntry("selective color", "selective-color", "approximated", "9범위 CMYK 값은 무손실 보존하고, 실행은 색상 섹터 분류 기준 근사입니다."),
-  supportEntry("color lookup", "color-lookup", "preserved-only", "내장 .cube 데이터가 있을 때만 픽셀에 적용하고, 그 외에는 파라미터만 보존합니다."),
+  supportEntry("levels", "levels", "exact", "채널별 입·출력 레벨과 중간톤을 그대로 변환해 레벨 실행기가 적용해요."),
+  supportEntry("curves", "curves", "exact", "채널별 곡선 점을 그대로 변환해 곡선 실행기가 적용해요."),
+  supportEntry("hue/saturation", "hsl", "approximated", "마스터 색조/채도는 즉시 적용하고, 색상 범위별 조정은 파라미터로만 보존해요."),
+  supportEntry("color balance", "color-balance", "exact", "톤 영역별 균형값과 휘도 보존 옵션을 그대로 변환해요."),
+  supportEntry("channel mixer", "channel-mixer", "exact", "출력 채널별 혼합 비율과 단색 옵션을 그대로 변환해요."),
+  supportEntry("gradient map", "gradient-map", "approximated", "스톱은 그대로 옮기지만 노이즈 그라디언트는 솔리드 근사이고, RGB가 아닌 스톱은 제외돼요."),
+  supportEntry("brightness/contrast", "brightness-contrast", "approximated", "값은 PSD 척도 그대로 보존하고, Photoshop 비공개 곡선 대신 선형 근사로 실행해요."),
+  supportEntry("exposure", "exposure", "exact", "노출·오프셋·감마를 기존 노출 실행기에 그대로 위임해요."),
+  supportEntry("vibrance", "vibrance", "exact", "활기와 채도를 PSD와 같은 -100..100 척도로 기존 활기 실행기에 위임해요."),
+  supportEntry("invert", "invert", "exact", "파라미터 없는 반전을 그대로 적용해요."),
+  supportEntry("posterize", "posterize", "exact", "단계 수(2..255)를 그대로 양자화에 적용해요."),
+  supportEntry("threshold", "threshold", "exact", "임계 레벨을 휘도 경계 규칙 그대로 적용해요."),
+  supportEntry("black & white", "black-white", "approximated", "6색 가중은 헥스콘 분해 근사로 실행하고, 틴트도 근사로 적용해요."),
+  supportEntry("photo filter", "photo-filter", "exact", "색·밀도·휘도 보존 규약이 기존 포토 필터 엔진과 같아 그대로 위임해요."),
+  supportEntry("selective color", "selective-color", "approximated", "9범위 CMYK 값은 무손실 보존하고, 실행은 색상 섹터 분류 기준 근사예요."),
+  supportEntry("color lookup", "color-lookup", "preserved-only", "내장 .cube 데이터가 있을 때만 픽셀에 적용하고, 그 외에는 파라미터만 보존해요."),
 ];
 
 const SUPPORT_BY_KIND = new Map<StudioAdjustmentKind, PsdAdjustmentSupportEntry>(
@@ -101,7 +101,7 @@ export function psdAdjustmentSupportForPsdType(
 }
 
 /** 변환 메모에 이 문구가 있으면 그 항목은 픽셀에 적용되지 않은 것이다. */
-const NOT_APPLIED_MARKERS = ["픽셀에는 적용되지 않습니다", "픽셀 적용은"] as const;
+const NOT_APPLIED_MARKERS = ["픽셀에는 적용되지 않아요", "픽셀 적용은"] as const;
 
 /**
  * 변환된 조정 1건의 실제 충실도를 판정한다. 대응표의 대표값에서 출발하되,

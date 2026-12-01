@@ -156,6 +156,42 @@ describe("SiteBackgroundMusicPlayer", () => {
     vi.restoreAllMocks();
   });
 
+  it("오프라인 첫 진입에서 재생 설정을 보존하고 복구 후 게시 목록을 한 번 읽는다", async () => {
+    const online = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    const fetch = mockManifest();
+    mocks.enabled = true;
+    const previous = renderAt("/studio");
+    previous.unmount();
+    renderAt("/studio");
+    expect(fetch).not.toHaveBeenCalled();
+    expect(mocks.setEnabled).not.toHaveBeenCalledWith(false);
+    online.mockReturnValue(true);
+    act(() => window.dispatchEvent(new Event("online")));
+    await waitFor(() => expect(mocks.register).toHaveBeenCalled(), SLOW_MACHINE);
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(mocks.setEnabled).not.toHaveBeenCalledWith(false);
+    expect(mocks.resumeAudio).not.toHaveBeenCalled();
+  });
+
+  it("목록 요청 중 실제로 연결이 끊기면 재생 설정을 보존하고 다음 연결에서 재개한다", async () => {
+    const online = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(true);
+    const fetch = mockManifest();
+    fetch.mockImplementationOnce(async () => {
+      online.mockReturnValue(false);
+      throw new TypeError("Failed to fetch");
+    });
+    mocks.enabled = true;
+    renderAt("/studio");
+    await act(async () => {});
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(mocks.setEnabled).not.toHaveBeenCalledWith(false);
+    online.mockReturnValue(true);
+    act(() => window.dispatchEvent(new Event("online")));
+    await waitFor(() => expect(mocks.register).toHaveBeenCalled(), SLOW_MACHINE);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(mocks.setEnabled).not.toHaveBeenCalledWith(false);
+  });
+
   it("게시된 음악이 켜지고 음소거되지 않았을 때만 공통 메뉴에 설정 켜짐을 알린다", async () => {
     const view = renderAt("/ranking");
     await catalogueReady();
@@ -179,7 +215,7 @@ describe("SiteBackgroundMusicPlayer", () => {
     await catalogueReady();
     await expandPlayer();
     fireEvent.click(screen.getByRole("button", { name: "음악 재생" }));
-    await screen.findByText("음악 재생을 시작하지 못했습니다. 재생 버튼을 다시 눌러 주세요.");
+    await screen.findByText("음악 재생을 시작하지 못했어요. 재생 버튼을 다시 눌러 주세요.");
     // opt-in 복원과 오류 상태가 함께 남아도 성공/재생으로 해석하지 않는다.
     mocks.enabled = true;
     view.rerender(<MemoryRouter initialEntries={["/ranking"]}><SiteBackgroundMusicPlayer /></MemoryRouter>);
@@ -275,7 +311,7 @@ describe("SiteBackgroundMusicPlayer", () => {
     await waitFor(() => expect(mocks.setEnabled).toHaveBeenCalledWith(false));
 
     await expandPlayer();
-    expect(await screen.findByText("검수 완료된 오리지널 OST가 아직 게시되지 않았습니다.")).toBeTruthy();
+    expect(await screen.findByText("검수 완료된 오리지널 OST가 아직 게시되지 않았어요.")).toBeTruthy();
   });
 
   it("fails closed when the same-origin catalogue is unavailable", async () => {
@@ -283,7 +319,7 @@ describe("SiteBackgroundMusicPlayer", () => {
     renderAt("/");
     await expandPlayer();
 
-    expect(await screen.findByText("사이트 OST 목록을 불러오지 못했습니다.")).toBeTruthy();
+    expect(await screen.findByText("사이트 OST 목록을 불러오지 못했어요.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "OST 재생" }) as HTMLButtonElement).disabled).toBe(true);
     expect(mocks.register).toHaveBeenCalledWith([]);
     expect(mocks.setEnabled).toHaveBeenCalledWith(false);
@@ -321,7 +357,7 @@ describe("SiteBackgroundMusicPlayer", () => {
     await catalogueReady();
     fireEvent.click(screen.getByRole("button", { name: "OST 재생" }));
     await expandPlayer();
-    expect(await screen.findByText("음악 재생을 시작하지 못했습니다. 재생 버튼을 다시 눌러 주세요.")).toBeTruthy();
+    expect(await screen.findByText("음악 재생을 시작하지 못했어요. 재생 버튼을 다시 눌러 주세요.")).toBeTruthy();
     expect(mocks.setEnabled).not.toHaveBeenCalledWith(true);
     expect(mocks.setEnabled).toHaveBeenCalledWith(false);
   });

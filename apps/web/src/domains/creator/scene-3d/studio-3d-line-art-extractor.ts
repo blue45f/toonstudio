@@ -36,7 +36,7 @@ export const EDGE_DETECTION_ALGORITHM_UI: Readonly<
     labelEn: "Sobel (default)",
     descriptionKo: "빠르고 안정적인 기본 외곽선 추출.",
     descriptionEn: "Fast, reliable default outline extraction.",
-    tooltipKo: "Sobel — 명암 변화가 큰 경계를 찾는 기본 알고리즘. 가장 빠르고 안정적입니다.",
+    tooltipKo: "명암 변화가 큰 경계를 찾는 기본 알고리즘이에요. 가장 빠르고 안정적이에요.",
     tooltipEn: "Sobel — finds strong brightness edges. Fastest and most stable.",
   }),
   canny: Object.freeze({
@@ -44,7 +44,7 @@ export const EDGE_DETECTION_ALGORITHM_UI: Readonly<
     labelEn: "Canny (precise)",
     descriptionKo: "얇고 끊김 없는 정밀 선화. 느리지만 깔끔.",
     descriptionEn: "Thin, continuous precise lines. Slower but clean.",
-    tooltipKo: "Canny — 노이즈를 억제하고 얇은 선을 이어주는 정밀 알고리즘.",
+    tooltipKo: "노이즈를 줄이고 얇은 선을 이어 주는 정밀한 알고리즘이에요.",
     tooltipEn: "Canny — suppresses noise and links thin continuous lines.",
   }),
   dog: Object.freeze({
@@ -52,7 +52,7 @@ export const EDGE_DETECTION_ALGORITHM_UI: Readonly<
     labelEn: "DoG (manga ink)",
     descriptionKo: "만화 잉크 질감의 굵기 변화 선화.",
     descriptionEn: "Manga-ink strokes with varying weight.",
-    tooltipKo: "DoG — 만화 잉크 특유의 굵기 변화를 살리는 엣지 추출.",
+    tooltipKo: "만화 잉크 특유의 굵기 변화를 살려 엣지를 뽑아요.",
     tooltipEn: "DoG — edge extraction with manga-ink stroke weight.",
   }),
   "normal-depth": Object.freeze({
@@ -60,7 +60,7 @@ export const EDGE_DETECTION_ALGORITHM_UI: Readonly<
     labelEn: "Normal·depth (3D)",
     descriptionKo: "3D 형상 기준 실루엣·주름선. 색에 속지 않음.",
     descriptionEn: "Geometry-based silhouette and creases.",
-    tooltipKo: "노멀·깊이 — 표면 방향·거리 차이로 선을 찾아 색상 무늬에 속지 않습니다.",
+    tooltipKo: "표면 방향과 거리 차이로 선을 찾아서 색상 무늬에 속지 않아요.",
     tooltipEn: "Normal·depth — finds lines from surface direction and distance.",
   }),
   hybrid: Object.freeze({
@@ -68,7 +68,7 @@ export const EDGE_DETECTION_ALGORITHM_UI: Readonly<
     labelEn: "Hybrid",
     descriptionKo: "Sobel + 3D 형상 결합. 가장 풍부한 선화.",
     descriptionEn: "Sobel + 3D geometry. Richest line art.",
-    tooltipKo: "하이브리드 — 명암 엣지와 3D 형상 엣지를 합쳐 가장 풍부하게.",
+    tooltipKo: "명암 엣지와 3D 형상 엣지를 합쳐 선을 가장 풍부하게 뽑아요.",
     tooltipEn: "Hybrid — combines brightness and geometry edges.",
   }),
 });
@@ -430,9 +430,9 @@ function computeDoGEdges(
 
   const edges = new Uint8Array(total);
   for (let i = 0; i < total; i += 1) {
-    const diff = blur1[i] - 0.97 * blur2[i];
-    // Hyperbolic tangent or threshold activation for crisp inking
-    if (diff < -threshold * 0.1 || diff > threshold * 0.1) {
+    // 정규화한 두 흐림 값의 차이는 단색 면에서 밝기와 무관하게 0이다.
+    const diff = Math.abs(blur1[i] - blur2[i]);
+    if (diff > threshold * 0.1) {
       edges[i] = 255;
     }
   }

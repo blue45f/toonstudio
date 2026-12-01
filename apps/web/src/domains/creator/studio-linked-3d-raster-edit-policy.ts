@@ -19,7 +19,7 @@ export function studioLinked3dPassDestructiveEditReason(
     && typeof element.src === "string"
     && (element.src.startsWith("studio-opfs-cas:") || element.src.startsWith("bg3d-lt-artifact:"))
     ? element.src.startsWith("bg3d-lt-artifact:")
-      ? "6패스 원본은 장면·역할·봉인 영수증과 함께 관리됩니다. 픽셀을 바꾸려면 편집 가능한 정적 복사본을 먼저 만드세요."
+      ? "6패스 원본은 장면·역할·봉인 영수증과 함께 관리돼요. 픽셀을 바꾸려면 편집 가능한 정적 복사본을 먼저 만드세요."
       : STUDIO_LINKED_3D_PASS_DESTRUCTIVE_EDIT_REASON
     : null;
 }

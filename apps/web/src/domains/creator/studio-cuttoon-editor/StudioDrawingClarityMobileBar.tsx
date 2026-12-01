@@ -11,6 +11,7 @@ import { parseStudioWorkspaceRoute } from "../studio-workspace-route";
 import { installStudioCommandExecutionBindings } from "../studio-command-execution-registry";
 import { hasStudioCommandSearchHost, requestStudioCommandSearch, subscribeStudioCommandSearchHostReadiness } from "../studio-help-center-channel";
 import { requestStudioAllTools } from "../studio-toolbar-channel";
+import { openStudioSupergapRuntimeHub } from "../runtime-leaves/studio-supergap-runtime-hub-lazy-bridge";
 import { preloadStudioAssetToolPopoverBody } from "../studio-tool-belt-lazy-ui";
 import { useStudioDrawingCommandPresentation } from "./useStudioDrawingCommandPresentation";
 import { createStudioDrawingClarityCommandBindings } from "./StudioDrawingClarityCommands";
@@ -34,10 +35,12 @@ export type StudioDrawingClarityMobileSession = StudioDrawingClaritySaveSession 
 /** 하단 도구·모바일 시트는 그대로 두고 문서와 실제 저장 상태·빠른 검색·공유를 표시한다. */
 export function StudioDrawingClarityMobileBar({
   session: s,
+  onOpenExpandedTools,
   onOpenShare,
   onExportTrigger,
 }: {
   readonly session: StudioDrawingClarityMobileSession;
+  readonly onOpenExpandedTools: (trigger: HTMLElement) => void;
   readonly onOpenShare?: (trigger: HTMLButtonElement) => void;
   readonly onExportTrigger?: (trigger: HTMLElement) => void;
 }) {
@@ -74,7 +77,7 @@ export function StudioDrawingClarityMobileBar({
       data-studio-device-guide-entry={guideSurface ?? undefined}
       className="studio-drawing-clarity-header studio-drawing-clarity-mobile-header">
       <StudioEditorReturnButton variant="lane" onReturn={returnFromStudioEditorInBrowser} />
-      <div className="studio-drawing-clarity-title"><h1 title={s.title}>{s.title.trim() || bt("제목 없는 원고", "Untitled draft")}</h1><StudioDocumentChromeSlot /></div>
+      <div className="studio-drawing-clarity-title flex-1 min-w-0 leading-tight"><h1 title={s.title}>{s.title.trim() || bt("제목 없는 원고", "Untitled draft")}</h1><StudioDocumentChromeSlot /></div>
       <StudioDrawingClaritySaveButton session={s} />
       <button
         type="button"
@@ -85,13 +88,13 @@ export function StudioDrawingClarityMobileBar({
           onExportTrigger?.(event.currentTarget);
           s.setExportMenuOpen(true);
         }}
-        title={bt("세로 스크롤 분할 PNG·PSD 출고", "Export draft")}
+        title={bt("원고 내보내기 (PNG·PSD)", "Export draft (PNG·PSD)")}
       >
         <span>{bt("출고", "Export")}</span>
       </button>
       <button type="button" className="studio-drawing-compact-edit-toggle"
         aria-controls="studio-mobile-edit-options" aria-expanded={editBarExpanded}
-        title={bt("페이지·검색·공유 옵션을 펼칩니다", "Toggle page, search, and share options")}
+        title={bt("페이지, 검색, 공유 열기", "Open page, search, and share")}
         onClick={() => setEditBarExpanded(value => !value)}>
         {bt("편집", "Edit")}<span aria-hidden="true">{editBarExpanded ? "▴" : "▾"}</span>
       </button>
@@ -105,12 +108,17 @@ export function StudioDrawingClarityMobileBar({
         ...(brushLibrary && !brushLibrary.disabled ? [{ id: "brush", label: bt("내 브러시 관리", "Manage my brushes"), run: () => { s.setMobileSheet(null); brushLibrary.onSelect(); } }] : []),
         ...(poseCommand && !poseCommand.disabled ? [{ id: "character3d", label: bt("3D 캐릭터·포즈", "3D character and pose"), run: () => { s.setMobileSheet(null); poseCommand.onSelect(); } }] : []),
         { id: "all", label: bt("전체 도구", "All tools"), run: (trigger) => { s.setMobileSheet(null); requestStudioAllTools(trigger); } },
+        { id: "expanded", label: bt("확장 전문 도구", "Expanded tools"), run: (trigger) => { if (trigger === moreRef.current) onOpenExpandedTools(trigger); } },
         { id: "search", label: bt("도구·기능 검색", "Search tools and features"), run: openSearch },
         { id: "team", label: bt("함께 작업", "Work together"), run: () => s.setTeamPanelOpen(true) },
         { id: "windows", label: bt("프로젝트·창 도구", "Project and window tools"), run: (trigger) => clarity.reveal("commands", trigger) },
         { id: "help", label: bt("그리기·손가락 안내", "Drawing and touch guide"), run: () => setHelpOpen(true) },
         { id: "device", label: bt("이 기기에서 할 수 있는 작업", "Tasks available on this device"), run: (trigger) => { if (guideSurface) requestStudioMobileDeviceGuide(`studio-editor-${guideSurface}`, trigger); } },
         { id: "view", label: bt("화면과 작업 환경", "Display and workspace"), run: requestStudioShellFloatingLayoutManagerOpen },
+        { id: "engine", label: bt("엔진 상태", "Engine status"), run: (trigger) => {
+          s.setMobileSheet(null);
+          openStudioSupergapRuntimeHub(() => moreRef.current ?? trigger);
+        } },
         { id: "status", label: bt("저장·화면 문제 해결", "Save and display troubleshooting"), run: requestStudioDrawingReliability },
       ]} />
     </div>

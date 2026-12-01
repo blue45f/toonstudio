@@ -368,7 +368,7 @@ export function StudioStoryToWebtoonStartupWorkbench({
 
       <p className="mt-1 text-[0.64rem] leading-4 text-fg-2">
         {ko
-          ? "한 줄 줄거리(LlamaGen·투닝플러스 Stories)나 AI-Free 코믹 마크업 대본(Mangaplay Fountain)을 입력하면 3D 카메라·포즈 연출, 캐릭터 일관성 시드(젠툰·KomikoAI), 6개국어 OCR/식자(Mantra·Ichigo·Mokuro·letr.ai) 및 숏폼 릴스 타임코드(오노마AI 인서툰)까지 즉시 웹툰 컷으로 변환합니다."
+          ? "한 줄 줄거리(LlamaGen·투닝플러스 Stories)나 AI-Free 코믹 마크업 대본(Mangaplay Fountain)을 입력하면 3D 카메라·포즈 연출, 캐릭터 일관성 시드(젠툰·KomikoAI), 6개국어 OCR/식자(Mantra·Ichigo·Mokuro·letr.ai) 및 숏폼 릴스 타임코드(오노마AI 인서툰)까지 즉시 웹툰 컷으로 변환해요."
           : "Enter a story logline (LlamaGen / Tooning Plus Stories) or AI-Free comic markup (Mangaplay Fountain) to instantly generate webtoon panels with 3D camera/pose framing, Character DNA locks (GenToon / KomikoAI), 6-language OCR typesetting (Mantra / Ichigo / Mokuro / LETR AI), and Shorts/Reels timecodes (Onoma AI Insertoon)."}
       </p>
 
@@ -719,8 +719,9 @@ export function StudioStoryToWebtoonStartupWorkbench({
                 </div>
                 <div className="mt-1.5 flex items-center justify-between gap-1 pt-1">
                   <span className="font-mono text-[0.58rem] font-extrabold text-accent">SFX: {ko ? cut.sfxKo : cut.sfxEn} · {cut.shortsDurationSec.toFixed(1)}s</span>
-                  <button type="button" data-testid={`story-to-webtoon-inpaint-cut-${cut.cutNumber}`} onClick={() => setInpaintedCutIndex(cut.cutNumber)} className="rounded border border-line bg-panel px-1.5 py-0.5 text-[0.56rem] font-bold text-fg-2 hover:border-accent/50 hover:text-accent">
-                    {isInpainted ? (ko ? "Komiko 부분 인페인팅 완료" : "Komiko Inpaint Applied") : (ko ? "부분 인페인팅 보정" : "Inpaint Region")}
+                  <button type="button" data-testid={`story-to-webtoon-inpaint-cut-${cut.cutNumber}`} aria-pressed={isInpainted} onClick={() => setInpaintedCutIndex(cut.cutNumber)} className="rounded border border-line bg-panel px-1.5 py-0.5 text-[0.56rem] font-bold text-fg-2 hover:border-accent/50 hover:text-accent"
+                    title={ko ? "그림을 고치려면 그림 레이어의 ‘AI로 지우기·채우기·넓히기’를 쓰세요" : "To change the art, use “Erase, fill and expand with AI” on the image layer"}>
+                    {isInpainted ? (ko ? "수정할 컷 표시됨" : "Marked for revision") : (ko ? "수정할 컷으로 표시" : "Mark for revision")}
                   </button>
                 </div>
               </div>

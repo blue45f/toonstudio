@@ -107,7 +107,7 @@ describe("뉴스 페이지", () => {
   it("불러오지 못하면 오류와 다시 시도를 보여 주고, 불러오는 동안에는 필터를 숨긴다", () => {
     mockResource({ error: "연결 실패" });
     renderPage();
-    expect(screen.getByRole("alert").textContent).toContain("뉴스를 불러오지 못했습니다.");
+    expect(screen.getByRole("alert").textContent).toContain("뉴스를 불러오지 못했어요.");
     fireEvent.click(screen.getByRole("button", { name: /재시도/u }));
     expect(resource.reload).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("group", { name: "소식 카테고리" })).toBeNull();

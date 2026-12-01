@@ -1,13 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AppApiError } from "@/platform/api-error";
+
 import {
+  commitStudioRevision,
   getStudioProjectByWork,
+  getStudioRevisionConflict,
   listStudioArtifactRevisions,
   newStudioMutationKey,
   newStudioProjectGraphId,
   restoreStudioRevision,
+  saveStudioRevisionConflictCopy,
   createStudioReviewComment,
   getStudioReview,
+  StudioRevisionConflictError,
 } from "./studio-project-graph-client";
 
 const http = vi.hoisted(() => ({
@@ -154,6 +160,193 @@ describe("Studio ProjectGraph browser client", () => {
     expect(key).toMatch(/^revision-restore:/u);
     expect(key.length).toBeGreaterThanOrEqual(8);
     expect(key.length).toBeLessThanOrEqual(240);
+  });
+});
+
+describe("Studio revision conflicts (409 studio_revision_conflict)", () => {
+  // api 래퍼가 실제로 던지는 모양: AppApiError(409, code) + 원인 HTTPError(data).
+  const conflictRejection = () => {
+    const httpError = new Error("Request failed with status code 409 Conflict");
+    Object.assign(httpError, {
+      name: "HTTPError",
+      response: { status: 409 },
+      data: {
+        code: "studio_revision_conflict",
+        currentRevisionId: "revision-new-head",
+        current: {
+          revisionId: "revision-new-head",
+          kind: "checkpoint",
+          createdBy: "editor-2",
+          createdByName: "김희준",
+          createdAt: NOW,
+          message: "상대 체크포인트",
+        },
+      },
+    });
+    return new AppApiError("다른 곳에서 내용이 변경되었습니다. 최신 상태를 확인해 주세요.", {
+      kind: "conflict",
+      status: 409,
+      code: "studio_revision_conflict",
+      cause: httpError,
+    });
+  };
+
+  const commitInput = {
+    revisionId: "revision-new",
+    kind: "checkpoint" as const,
+    parentIds: ["revision-head"],
+    rootGraphHash: HASH,
+    deviceId: "device-1",
+    createdAt: NOW,
+    message: "내 체크포인트",
+    command: {
+      id: "command-1",
+      type: "canvas-2d.apply-patches",
+      scope: { projectId: "project-1" },
+      payloadHash: HASH,
+      issuedAt: NOW,
+    },
+  };
+
+  const restoreInput = {
+    revisionId: "revision-restored",
+    commandId: "command-restore-1",
+    deviceId: "device-1",
+    createdAt: NOW,
+    message: "검수 전 상태 복원",
+  };
+
+  beforeEach(() => vi.clearAllMocks());
+
+  it("turns a 409 conflict on commit into the typed error with the current head", async () => {
+    http.post.mockRejectedValueOnce(conflictRejection());
+
+    let caught: unknown;
+    try {
+      await commitStudioRevision("artifact-1", "revision-head", commitInput, "commit-key-1");
+    } catch (error) {
+      caught = error;
+    }
+    if (!(caught instanceof StudioRevisionConflictError)) {
+      throw new Error("expected a StudioRevisionConflictError");
+    }
+    expect(caught.currentRevisionId).toBe("revision-new-head");
+    expect(caught.current).toMatchObject({
+      revisionId: "revision-new-head",
+      createdByName: "김희준",
+      message: "상대 체크포인트",
+    });
+  });
+
+  it("turns a 409 conflict on restore into the same typed error", async () => {
+    http.post.mockRejectedValueOnce(conflictRejection());
+
+    await expect(restoreStudioRevision(
+      "artifact-1",
+      "revision-old",
+      "revision-head",
+      restoreInput,
+      "restore-key-1",
+    )).rejects.toBeInstanceOf(StudioRevisionConflictError);
+  });
+
+  it("keeps non-conflict failures untouched", async () => {
+    const serverError = new AppApiError("요청을 처리하지 못했습니다.", {
+      kind: "server",
+      status: 500,
+    });
+    http.post.mockRejectedValueOnce(serverError);
+
+    await expect(commitStudioRevision("artifact-1", "revision-head", commitInput))
+      .rejects.toBe(serverError);
+
+    http.post.mockRejectedValueOnce(new Error("network down"));
+    await expect(restoreStudioRevision(
+      "artifact-1",
+      "revision-old",
+      "revision-head",
+      restoreInput,
+    )).rejects.toThrow("network down");
+  });
+
+  it("keeps a 409 without a conflict body untouched", async () => {
+    const plainConflict = new AppApiError("충돌", {
+      kind: "conflict",
+      status: 409,
+      code: "other_conflict",
+    });
+    http.post.mockRejectedValueOnce(plainConflict);
+
+    await expect(commitStudioRevision("artifact-1", "revision-head", commitInput))
+      .rejects.toBe(plainConflict);
+  });
+
+  it("reads the conflict detail with base and current revision ids", async () => {
+    const detail = {
+      artifactId: "artifact-1",
+      headRevisionId: "revision-new-head",
+      base: {
+        revisionId: "revision-old-head",
+        kind: "checkpoint",
+        createdBy: "owner-1",
+        createdByName: "김희준",
+        createdAt: NOW,
+        message: "검수 전 상태",
+        rootGraphHash: HASH,
+      },
+      current: {
+        revisionId: "revision-new-head",
+        kind: "checkpoint",
+        createdBy: "editor-2",
+        createdByName: "김희준",
+        createdAt: NOW,
+        message: "상대 체크포인트",
+        rootGraphHash: HASH,
+      },
+      changesSinceBase: [{
+        commandType: "canvas-2d.apply-patches",
+        actorUserId: "editor-2",
+        actorName: "김희준",
+        issuedAt: NOW,
+        sequence: 11,
+      }],
+    };
+    http.get.mockResolvedValueOnce(detail);
+
+    await expect(getStudioRevisionConflict(
+      "artifact-1",
+      "revision-old-head",
+      "revision-new-head",
+    )).resolves.toEqual(detail);
+    expect(http.get).toHaveBeenCalledWith(
+      "/studio-project-graph/artifacts/artifact-1/conflicts",
+      { params: { baseRevisionId: "revision-old-head", currentRevisionId: "revision-new-head" } },
+    );
+  });
+
+  it("saves a conflict copy with the conflicted head and an idempotency key", async () => {
+    http.post.mockResolvedValueOnce({
+      artifactId: "artifact-1",
+      revisionId: "revision-new",
+      headRevisionId: "revision-new-head",
+      conflictCopyId: "conflict-copy-1",
+      replayed: false,
+    });
+
+    await expect(saveStudioRevisionConflictCopy(
+      "artifact-1",
+      commitInput,
+      "revision-new-head",
+      "conflict-copy-key-1",
+    )).resolves.toMatchObject({
+      conflictCopyId: "conflict-copy-1",
+      headRevisionId: "revision-new-head",
+    });
+    expect(http.post).toHaveBeenCalledWith(
+      "/studio-project-graph/artifacts/artifact-1/conflict-copies",
+      { ...commitInput, conflictedHeadRevisionId: "revision-new-head" },
+      { headers: { "Idempotency-Key": "conflict-copy-key-1" } },
+    );
   });
 });
 

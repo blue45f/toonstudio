@@ -8,6 +8,8 @@
  * 과금 폭주 방지: 후보 수 상한을 기본 3으로 고정한다.
  */
 
+import type { StudioEditorMutationTicket } from "../studio-editor-scope";
+
 export interface StudioAiColorizeCandidate {
   readonly id: string;
   readonly dataUrl: string;
@@ -25,6 +27,26 @@ export interface StudioAiColorizeCandidateSession {
 }
 
 export const STUDIO_AI_COLORIZE_CANDIDATE_CAP = 3;
+
+/** 채색 후보 대상 열쇠(면·요소·원본·문서 세대). */
+export interface StudioAiColorizeCandidateTargetKey {
+  readonly surface: { readonly kind: string; readonly pageId: string };
+  readonly elementId: string;
+  readonly src: string;
+  readonly ticket: StudioEditorMutationTicket;
+}
+
+/** 이전 후보 세션을 이어 쓰는지. 호스트의 후보 모으기와 단추 상한 잠금이 함께 쓴다. */
+export function isStudioAiColorizeCandidateSessionReusable(
+  previous: StudioAiColorizeCandidateTargetKey | null | undefined,
+  next: StudioAiColorizeCandidateTargetKey,
+): boolean {
+  if (!previous) return false;
+  const [a, b] = [previous.ticket, next.ticket];
+  return previous.elementId === next.elementId && previous.src === next.src && previous.surface.kind === next.surface.kind
+    && previous.surface.pageId === next.surface.pageId && a.documentGeneration === b.documentGeneration
+    && a.accessGeneration === b.accessGeneration && a.authScopeKey === b.authScopeKey && a.workId === b.workId;
+}
 
 export type StudioAiColorizeCandidateResult =
   | { readonly ok: true; readonly session: StudioAiColorizeCandidateSession }

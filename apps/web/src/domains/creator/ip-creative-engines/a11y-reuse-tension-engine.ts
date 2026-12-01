@@ -239,13 +239,13 @@ function buildHaloCorrection(
     ? `0 0 ${outerGlowBlurPx}px ${haloColorOklch}, ${shadowPx}px 0 0 ${haloColorOklch}, -${shadowPx}px 0 0 ${haloColorOklch}, 0 ${shadowPx}px 0 ${haloColorOklch}, 0 -${shadowPx}px 0 ${haloColorOklch}`
     : "none";
 
-  let reasonKo = "현재 대비와 색각 가독성이 기준을 충족해 추가 외곽선 보정이 필요 없습니다.";
+  let reasonKo = "현재 대비와 색각 가독성이 기준을 충족해 추가 외곽선 보정이 필요 없어요.";
   if (darkModeBuried) {
-    reasonKo = "야간 다크 배경에 잉크가 매몰됩니다. 밝은 외곽선(Halo)을 둘러 컷 경계 밖에서도 즉시 읽히게 교정합니다.";
+    reasonKo = "야간 다크 배경에 잉크가 매몰돼요. 밝은 외곽선(Halo)을 둘러 컷 경계 밖에서도 즉시 읽히게 교정해요.";
   } else if (minCvdContrast < requiredContrast) {
-    reasonKo = "색각 이상 시뮬레이션에서 대비가 떨어집니다. 명도 분리 외곽선으로 색 구별 의존도를 제거합니다.";
+    reasonKo = "색각 이상 시뮬레이션에서 대비가 떨어져요. 명도 분리 외곽선으로 색 구별 의존도를 제거해요.";
   } else if (normalContrast < requiredContrast) {
-    reasonKo = "저시력 WCAG 대비 기준에 못 미쳐 외곽선 두께와 배경 명도 분리를 강화해야 합니다.";
+    reasonKo = "저시력 WCAG 대비 기준에 못 미쳐 외곽선 두께와 배경 명도 분리를 강화해야 해요.";
   }
 
   return {

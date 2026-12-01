@@ -260,27 +260,27 @@ function resolveGaussianSplatBackend(input: {
 
   if (input.capabilities.webgpu && input.software.threeNativeGaussianSplat) {
     input.reasons.push(
-      "Gaussian Splat은 Three primary 안의 승인된 native path를 사용해 장면 authority를 분리하지 않습니다.",
+      "Gaussian Splat은 Three primary 안의 승인된 native path를 사용해 장면 authority를 분리하지 않아요.",
     );
     return "three-native";
   }
   if (input.software.sparkGaussianSplat) {
     input.specialists.push("spark-gsplat");
     input.reasons.push(
-      "Gaussian Splat은 승인된 Spark specialist를 명시적으로 사용하며 Scene3D authority는 Three에 유지합니다.",
+      "Gaussian Splat은 승인된 Spark specialist를 명시적으로 사용하며 Scene3D authority는 Three에 유지해요.",
     );
     return "spark-specialist";
   }
   if (input.software.playcanvasGaussianSplat) {
     input.specialists.push("playcanvas-gsplat");
     input.reasons.push(
-      "Gaussian Splat은 승인된 PlayCanvas specialist를 명시적으로 사용하며 Scene3D authority는 Three에 유지합니다.",
+      "Gaussian Splat은 승인된 PlayCanvas specialist를 명시적으로 사용하며 Scene3D authority는 Three에 유지해요.",
     );
     return "playcanvas-specialist";
   }
 
   input.reasons.push(
-    "Gaussian Splat 자산이 있지만 현재 제품에 admission을 통과한 실행 backend가 없어 출력 준비를 차단합니다.",
+    "Gaussian Splat 자산이 있지만 현재 제품에 admission을 통과한 실행 backend가 없어 출력 준비를 차단해요.",
   );
   return "unavailable";
 }
@@ -314,13 +314,13 @@ export function resolveStudioScene3dRuntimePlan(
 
   if (needs.specialistCadOrBim) {
     specialists.push("babylon");
-    reasons.push("CAD/BIM 전문 경로는 기존 Babylon specialist boundary를 사용합니다.");
+    reasons.push("CAD/BIM 전문 경로는 기존 Babylon specialist boundary를 사용해요.");
   }
   if (!capabilities.webgpu) {
-    reasons.push("WebGPU를 사용할 수 없어 Three WebGL2 compatibility renderer를 사용합니다.");
+    reasons.push("WebGPU를 사용할 수 없어 Three WebGL2 compatibility renderer를 사용해요.");
   }
   if (!webgpuCompute && needs.liveClothOrHair) {
-    reasons.push("GPU compute가 없어 실시간 cloth/hair는 CPU 저비용 solver 또는 정적 결과로 강등합니다.");
+    reasons.push("GPU compute가 없어 실시간 cloth/hair는 CPU 저비용 solver 또는 정적 결과로 강등해요.");
   }
 
   const qualityTier = !capabilities.webgpu
@@ -333,11 +333,11 @@ export function resolveStudioScene3dRuntimePlan(
   const budget = resolveWorkloadBudget(workload, qualityTier);
 
   if (workload === "character-detail") {
-    reasons.push("캐릭터 디테일 작업은 높은 근거리 LOD와 60Hz secondary motion을 우선합니다.");
+    reasons.push("캐릭터 디테일 작업은 높은 근거리 LOD와 60Hz secondary motion을 우선해요.");
   } else if (workload === "environment-compose") {
-    reasons.push("대규모 배경 구성은 draw-call 수용량과 빠른 원거리 LOD 전환을 우선합니다.");
+    reasons.push("대규모 배경 구성은 draw-call 수용량과 빠른 원거리 LOD 전환을 우선해요.");
   } else if (workload === "webtoon-output") {
-    reasons.push("웹툰 출력은 고정 해상도·고품질 그림자·근거리 LOD를 우선합니다.");
+    reasons.push("웹툰 출력은 고정 해상도·고품질 그림자·근거리 LOD를 우선해요.");
   }
 
   return Object.freeze({

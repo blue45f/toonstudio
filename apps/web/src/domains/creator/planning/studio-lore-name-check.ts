@@ -276,7 +276,7 @@ export function checkLoreNames(
           found: token.text,
           suggestion: best.surface + particle,
           sourceId: best.entry.sourceId,
-          message: `"${token.text}" — 사전의 "${best.entry.canonical}" 표기와 비슷해요. 같은 대상이라면 정본 "${best.surface}"로 맞추는 게 좋아요.`,
+          message: `"${token.text}": 사전의 "${best.entry.canonical}" 표기와 비슷해요. 같은 대상이라면 정본 "${best.surface}"로 맞추는 게 좋아요.`,
         });
       }
     }

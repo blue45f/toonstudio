@@ -21,7 +21,7 @@ export function assertStudio3dInlineInputBudget(
   const totalBytes = studio3dInlineInputBytes(files);
   if (totalBytes > STUDIO_3D_INLINE_RAW_INPUT_MAX_BYTES) {
     throw new RangeError(
-      "3D 입력 파일 합계는 현재 인라인 전송 경로에서 10MB 이하여야 합니다. 파일을 줄이거나 나누어 다시 시도해 주세요.",
+      "3D 입력 파일 합계는 현재 인라인 전송 경로에서 10MB 이하여야 해요. 파일을 줄이거나 나누어 다시 시도해 주세요.",
     );
   }
   return totalBytes;

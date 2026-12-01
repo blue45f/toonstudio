@@ -36,7 +36,7 @@ import {
   type PanelTab,
 } from "./studio-vrm-poser-catalogs";
 import {
-  getErrorMessage,
+  getErrorMessage, studioVrmCaptureCameraIdentity,
 } from "./studio-vrm-poser-helpers";
 import {
   selectSharedPoseAssets,
@@ -189,7 +189,7 @@ export function useStudioVrmPoserRuntimeA(h: StudioVrmPoserHost): void {
 
   const readVrmCaptureCameraIdentity = useCallback((): string | null => {
     const camera = viewportApiRef.current?.readCamera() ?? null;
-    return camera ? JSON.stringify(camera) : null;
+    return studioVrmCaptureCameraIdentity(camera);
   }, []);
 
   const acquireVrmCaptureHelperLease = useCallback((options?: {
@@ -330,7 +330,7 @@ export function useStudioVrmPoserRuntimeA(h: StudioVrmPoserHost): void {
         setTexturePaintPersistenceStatus("error");
         setTexturePaintPersistenceError(
           resolveStudioVrmTexturePaintArtifactErrorFromCause(cause)
-          ?? getErrorMessage(cause, "저장된 표면 페인팅 원본을 복원하지 못했습니다."),
+          ?? getErrorMessage(cause, "저장된 표면 페인팅 원본을 복원하지 못했어요."),
         );
       });
 
@@ -461,7 +461,7 @@ export function useStudioVrmPoserRuntimeA(h: StudioVrmPoserHost): void {
       setActivePoseId(`shared-${asset.id}`);
       setSharedPoseSelectionAssetId(null);
       void markSharedAssetUsed(asset.id);
-      notify?.(t("studio.vrmPoser.notice.sharedPoseApplied", { name: asset.name.replace("[3D_POSE] ", "") }, `공유된 포즈 '${asset.name.replace("[3D_POSE] ", "")}'를 적용했습니다.`), "success");
+      notify?.(t("studio.vrmPoser.notice.sharedPoseApplied", { name: asset.name.replace("[3D_POSE] ", "") }, `공유된 포즈 '${asset.name.replace("[3D_POSE] ", "")}'를 적용했어요.`), "success");
     } catch (caughtError: unknown) {
       if (
         controller.signal.aborted ||
@@ -469,7 +469,7 @@ export function useStudioVrmPoserRuntimeA(h: StudioVrmPoserHost): void {
         generation !== requestId
       ) return;
       console.error(caughtError);
-      notify?.(t("studio.vrmPoser.notice.sharedPoseLoadFailed", "공유 포즈를 불러오지 못했습니다."), "error");
+      notify?.(t("studio.vrmPoser.notice.sharedPoseLoadFailed", "공유 포즈를 불러오지 못했어요. 잠시 후 다시 시도해 주세요."), "error");
     } finally {
       if (sharedPoseSelectAbortRef.current === controller) {
         sharedPoseSelectAbortRef.current = null;
@@ -490,13 +490,13 @@ export function useStudioVrmPoserRuntimeA(h: StudioVrmPoserHost): void {
     cancelPendingSharedPoseSelection();
     try {
       await deleteSharedAsset(asset.id);
-      notify?.(t("studio.vrmPoser.notice.sharedPoseDeleted", "공유된 포즈가 성공적으로 삭제되었습니다."), "success");
+      notify?.(t("studio.vrmPoser.notice.sharedPoseDeleted", "공유한 포즈를 삭제했어요."), "success");
       setSharedPoseReloadToken((token: number) => token + 1);
       setSharedPoseHasMore(false);
       setSharedPoseNextOffset(null);
     } catch (err) {
       console.error(err);
-      notify?.(t("studio.vrmPoser.notice.deleteFailed", "삭제에 실패했습니다."), "error");
+      notify?.(t("studio.vrmPoser.notice.deleteFailed", "삭제하지 못했어요. 다시 시도해 주세요."), "error");
     }
   }
 
@@ -557,6 +557,7 @@ export function useStudioVrmPoserRuntimeA(h: StudioVrmPoserHost): void {
     },
     [],
   );
+  const invalidateViewport = useCallback(() => texturePaintInvalidateRef.current?.(), [texturePaintInvalidateRef]);
 
   const handleTexturePaintSettingsChange = useCallback(
     (update: StudioVrmTexturePaintSettingsUpdate) => {
@@ -752,6 +753,7 @@ export function useStudioVrmPoserRuntimeA(h: StudioVrmPoserHost): void {
     handleTabKeyDown,
     handleCharacterTabKeyDown,
     handleViewportReady,
+    invalidateViewport,
     handleTexturePaintInvalidateReady,
     handleTexturePaintSettingsChange,
     handleTexturePaintColorSampled,

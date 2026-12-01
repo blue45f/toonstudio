@@ -211,7 +211,7 @@ export function selectStudioInsertBatchFiles<
       rejected.push({
         file,
         code: "duplicate",
-        reason: "이미 준비 목록에 있는 동일한 파일입니다.",
+        reason: "이미 준비 목록에 있는 파일이에요.",
       });
       continue;
     }
@@ -219,7 +219,7 @@ export function selectStudioInsertBatchFiles<
       rejected.push({
         file,
         code: "unsupported",
-        reason: "지원하는 이미지 파일 형식이 아닙니다.",
+        reason: "지원하지 않는 이미지 형식이에요.",
       });
       continue;
     }
@@ -228,7 +228,7 @@ export function selectStudioInsertBatchFiles<
       rejected.push({
         file,
         code: "empty",
-        reason: "비어 있거나 크기를 확인할 수 없는 파일입니다.",
+        reason: "비어 있거나 크기를 알 수 없는 파일이에요.",
       });
       continue;
     }
@@ -239,7 +239,7 @@ export function selectStudioInsertBatchFiles<
       rejected.push({
         file,
         code: "file-too-large",
-        reason: `${isOpenRasterFile(file) ? "고급 래스터" : "이미지"} 원본은 ${formatStudioInsertBatchBytes(fileLimit)} 이하여야 합니다.`,
+        reason: `${isOpenRasterFile(file) ? "고급 래스터" : "이미지"} 원본은 ${formatStudioInsertBatchBytes(fileLimit)} 이하만 넣을 수 있어요.`,
       });
       continue;
     }
@@ -247,7 +247,7 @@ export function selectStudioInsertBatchFiles<
       rejected.push({
         file,
         code: "too-many",
-        reason: `한 번에 최대 ${maxItems}개까지 준비할 수 있습니다.`,
+        reason: `한 번에 ${maxItems}개까지 준비할 수 있어요.`,
       });
       continue;
     }
@@ -255,7 +255,7 @@ export function selectStudioInsertBatchFiles<
       rejected.push({
         file,
         code: "batch-too-large",
-        reason: `준비 목록의 원본 합계는 ${formatStudioInsertBatchBytes(maxTotalBytes)} 이하여야 합니다.`,
+        reason: `준비 목록 원본은 모두 합쳐 ${formatStudioInsertBatchBytes(maxTotalBytes)} 이하여야 해요.`,
       });
       continue;
     }
@@ -271,7 +271,7 @@ export function selectStudioInsertBatchFiles<
 
 function assertFinitePositive(value: number, label: string): void {
   if (!Number.isFinite(value) || value <= 0) {
-    throw new Error(`${label} 값이 올바르지 않습니다.`);
+    throw new Error(`${label} 값이 올바르지 않아요.`);
   }
 }
 
@@ -281,17 +281,17 @@ function assertPlacementInputs(
 ): void {
   if (sources.length > STUDIO_INSERT_BATCH_MAX_ITEMS) {
     throw new Error(
-      `한 번에 배치할 수 있는 이미지는 최대 ${STUDIO_INSERT_BATCH_MAX_ITEMS}개입니다.`,
+      `이미지는 한 번에 ${STUDIO_INSERT_BATCH_MAX_ITEMS}개까지 배치할 수 있어요.`,
     );
   }
   assertFinitePositive(target.width, "배치 영역 너비");
   assertFinitePositive(target.height, "배치 영역 높이");
   if (!Number.isFinite(target.x) || !Number.isFinite(target.y)) {
-    throw new Error("배치 영역 좌표가 올바르지 않습니다.");
+    throw new Error("배치 영역 좌표가 올바르지 않아요.");
   }
   for (const source of sources) {
     if (!source.id.trim()) {
-      throw new Error("배치할 이미지 식별자가 비어 있습니다.");
+      throw new Error("배치할 이미지의 ID가 비어 있어요.");
     }
     assertFinitePositive(source.width, "이미지 너비");
     assertFinitePositive(source.height, "이미지 높이");
@@ -430,7 +430,7 @@ function stripPlacements(
     ? target.height
     : (target.height - gap * (count - 1)) / count;
   if (cellWidth <= 0 || cellHeight <= 0) {
-    throw new Error("선택한 간격으로 이미지를 배치할 공간이 부족합니다.");
+    throw new Error("이 간격으로는 이미지를 놓을 공간이 부족해요. 간격을 줄여 보세요.");
   }
   return sources.map((source, index) =>
     containInCell(source, {
@@ -456,7 +456,7 @@ function cascadePlacements(
   const cellWidth = target.width - offset * stepCount;
   const cellHeight = target.height - offset * stepCount;
   if (cellWidth <= 0 || cellHeight <= 0) {
-    throw new Error("계단식 배치를 만들 공간이 부족합니다.");
+    throw new Error("계단식으로 놓을 공간이 부족해요. 배치 영역을 넓히거나 이미지 수를 줄여 보세요.");
   }
   return sources.map((source, index) =>
     containInCell(source, {
@@ -495,7 +495,7 @@ export function computeStudioInsertBatchPlacements(
       break;
     default: {
       const neverLayout: never = options.layout;
-      throw new Error(`지원하지 않는 다중 배치 방식입니다: ${neverLayout}`);
+      throw new Error(`지원하지 않는 다중 배치 방식이에요: ${neverLayout}`);
     }
   }
 

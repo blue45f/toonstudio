@@ -47,7 +47,7 @@ describe("StudioInspectorFilterLauncher user flow", () => {
     );
     expect(screen.getByText("자동 준비")).toBeTruthy();
     expect(screen.getByRole("note", { name: "효과 적용 안내" })).toBeTruthy();
-    expect(screen.getByText("선·도형 원본은 그대로 유지됩니다")).toBeTruthy();
+    expect(screen.getByText("선과 도형 원본은 그대로 남아요")).toBeTruthy();
     expect(screen.getByRole("list", { name: "효과 적용 단계" }).textContent).toContain(
       "효과 선택",
     );

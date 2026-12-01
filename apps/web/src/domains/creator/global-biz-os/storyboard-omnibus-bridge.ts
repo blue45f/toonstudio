@@ -111,7 +111,7 @@ export const DIRECTOR_STYLE_OPTIONS: readonly {
 
 export const DEFAULT_WEBNOVEL_SAMPLE = [
   "비 내리는 새벽, 젖은 아스팔트 위로 낡은 가로등 불빛이 길게 번졌다. 텅 빈 골목 끝에서 우체국 시계탑이 두 시를 알렸다.",
-  "\"이 편지는 오늘 밤이 지나기 전에 반드시 전해야 합니다.\" 하윤은 빗물에 젖은 봉투를 쥔 채 떨리는 눈빛으로 상대를 바라보았다.",
+  "\"이 편지는 오늘 밤이 지나기 전에 반드시 전해야 해요.\" 하윤은 빗물에 젖은 봉투를 쥔 채 떨리는 눈빛으로 상대를 바라보았다.",
   "그 순간 어둠 속에서 검은 코트를 입은 그림자가 튀어나와 가로막았고, 하윤은 재빨리 가방을 끌어안으며 뒤로 뛰어 물러났다!",
   "잠시 뒤 붉은 석양의 기억이 스쳐 지나갔다. 오래전 편지를 건네주던 할아버지의 따뜻한 미소가 촛불처럼 떠올랐다.",
 ].join("\n\n");
@@ -262,7 +262,7 @@ export function directNovelToStoryboard(input: {
   const normalizedParagraphs =
     paragraphs.length > 0
       ? paragraphs
-      : ["빈 원고입니다. 웹소설 문단을 입력하면 씬과 컷별 카메라·조명 프리셋을 산출합니다."];
+      : ["빈 원고예요. 웹소설 문단을 입력하면 씬과 컷별 카메라·조명 프리셋을 산출해요."];
 
   let sceneNumber = 1;
   const shots: DirectedStoryboardShot[] = normalizedParagraphs.map((paragraph, index) => {
@@ -284,27 +284,27 @@ export function directNovelToStoryboard(input: {
       lensMm = input.directorStyle === "action-shonen" ? 24 : 28;
       framing = input.directorStyle === "noir-thriller" ? "dutch-tilt" : "low-angle";
       beatTypeKo = "액션·충돌 비트";
-      directionNoteKo = "광각 원근 왜곡과 로우앵글로 움직임 속도와 위압감을 강조합니다.";
+      directionNoteKo = "광각 원근 왜곡과 로우앵글로 움직임 속도와 위압감을 강조해요.";
     } else if (isDialogue) {
       lensMm = input.directorStyle === "romance-soft" ? 85 : 50;
       framing = "over-shoulder";
       beatTypeKo = "대사·시선 교차 비트";
-      directionNoteKo = "어깨 너머 시선축을 고정하고 얕은 심도로 화자의 대사 몰입도를 높입니다.";
+      directionNoteKo = "어깨 너머 시선축을 고정하고 얕은 심도로 화자의 대사 몰입도를 높여요.";
     } else if (isEmotion) {
       lensMm = 85;
       framing = "close-up";
       beatTypeKo = "감정 클로즈업 비트";
-      directionNoteKo = "85mm 인물 망원 압축과 f/1.8 보케로 미세한 표정과 눈빛 변화를 포착합니다.";
+      directionNoteKo = "85mm 인물 망원 압축과 f/1.8 보케로 미세한 표정과 눈빛 변화를 포착해요.";
     } else if (isEstablishing || index === 0) {
       lensMm = 24;
       framing = "high-angle";
       beatTypeKo = "공간 확립(Establishing) 비트";
-      directionNoteKo = "24mm 광각 하이앵글로 공간 규모와 시간대 분위기를 한 컷에 제시합니다.";
+      directionNoteKo = "24mm 광각 하이앵글로 공간 규모와 시간대 분위기를 한 컷에 제시해요.";
     } else {
       lensMm = 35;
       framing = "eye-level-wide";
       beatTypeKo = "서사 전개 비트";
-      directionNoteKo = "35mm 시네마 표준 화각으로 인물 동선과 주변 배경을 균형 있게 연결합니다.";
+      directionNoteKo = "35mm 시네마 표준 화각으로 인물 동선과 주변 배경을 균형 있게 연결해요.";
     }
 
     const lighting = detectLighting(paragraph, input.directorStyle);

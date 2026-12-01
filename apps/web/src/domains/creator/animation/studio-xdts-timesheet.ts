@@ -196,21 +196,21 @@ export function resolveXdtsCellExposures(
 }
 
 function parseTrack(raw: unknown): XdtsTrack {
-  if (!isRecord(raw)) throw new Error("XDTS 트랙 항목이 객체 형식이 아닙니다.");
+  if (!isRecord(raw)) throw new Error("XDTS 트랙 항목이 객체 형식이 아니에요.");
   const trackNo = Number(raw.trackNo);
   if (!Number.isInteger(trackNo) || trackNo < 0) {
-    throw new Error("XDTS trackNo는 0 이상의 정수여야 합니다.");
+    throw new Error("XDTS trackNo는 0 이상의 정수여야 해요.");
   }
   const rawFrames = Array.isArray(raw.frames) ? raw.frames : [];
   const frames: XdtsTrackFrameEntry[] = rawFrames.map((fRaw) => {
-    if (!isRecord(fRaw)) throw new Error("XDTS 프레임 항목이 올바르지 않습니다.");
+    if (!isRecord(fRaw)) throw new Error("XDTS 프레임 항목이 올바르지 않아요.");
     const frame = Number(fRaw.frame);
     if (!Number.isInteger(frame) || frame < 0) {
-      throw new Error("XDTS frame 번호는 0 이상의 정수여야 합니다.");
+      throw new Error("XDTS frame 번호는 0 이상의 정수여야 해요.");
     }
     const rawData = Array.isArray(fRaw.data) ? fRaw.data : [];
     const data: XdtsFrameDataItem[] = rawData.map((dRaw) => {
-      if (!isRecord(dRaw)) throw new Error("XDTS 프레임 data 항목이 올바르지 않습니다.");
+      if (!isRecord(dRaw)) throw new Error("XDTS 프레임 data 항목이 올바르지 않아요.");
       const id = Number.isInteger(Number(dRaw.id)) ? Number(dRaw.id) : 0;
       const values = Array.isArray(dRaw.values)
         ? dRaw.values.map((v) => String(v))
@@ -230,27 +230,27 @@ export function parseXdtsTimesheet(rawText: string): StudioXdtsDocument {
   const normalized = rawText.replace(/^\uFEFF/u, "").replace(/\r\n?/gu, "\n").trim();
   const newlineIdx = normalized.indexOf("\n");
   if (newlineIdx < 0) {
-    throw new Error("XDTS 파일 헤더와 JSON 본문이 구분되어 있지 않습니다.");
+    throw new Error("XDTS 파일 헤더와 JSON 본문이 구분되어 있지 않아요.");
   }
   const firstLine = normalized.slice(0, newlineIdx).trim();
   if (firstLine !== XDTS_MAGIC_HEADER) {
-    throw new Error(`지원하지 않는 XDTS 헤더입니다: "${firstLine}"`);
+    throw new Error(`지원하지 않는 XDTS 헤더예요: "${firstLine}"`);
   }
   const jsonBody = normalized.slice(newlineIdx + 1).trim();
   let parsed: unknown;
   try {
     parsed = JSON.parse(jsonBody) as unknown;
   } catch {
-    throw new Error("XDTS JSON 본문을 구문 분석할 수 없습니다.");
+    throw new Error("XDTS JSON 본문을 구문 분석할 수 없어요.");
   }
   if (!isRecord(parsed)) {
-    throw new Error("XDTS 루트 구조가 객체가 아닙니다.");
+    throw new Error("XDTS 루트 구조가 객체가 아니에요.");
   }
   if (parsed.version !== XDTS_SUPPORTED_VERSION) {
-    throw new Error(`지원하지 않는 XDTS 버전입니다(필수: ${XDTS_SUPPORTED_VERSION}, 입력: ${String(parsed.version)}).`);
+    throw new Error(`지원하지 않는 XDTS 버전이에요(필수: ${XDTS_SUPPORTED_VERSION}, 입력: ${String(parsed.version)}).`);
   }
   if (!Array.isArray(parsed.timeTables) || parsed.timeTables.length === 0) {
-    throw new Error("XDTS 문서에 최소 1개의 timeTable이 필요합니다.");
+    throw new Error("XDTS 문서에 최소 1개의 timeTable이 필요해요.");
   }
 
   let header: XdtsHeaderInfo | undefined;
@@ -263,10 +263,10 @@ export function parseXdtsTimesheet(rawText: string): StudioXdtsDocument {
   }
 
   const timeTables: XdtsTimeTable[] = parsed.timeTables.map((ttRaw, index) => {
-    if (!isRecord(ttRaw)) throw new Error(`XDTS timeTables[${index}] 형식이 올바르지 않습니다.`);
+    if (!isRecord(ttRaw)) throw new Error(`XDTS timeTables[${index}] 형식이 올바르지 않아요.`);
     const duration = Number(ttRaw.duration);
     if (!Number.isInteger(duration) || duration <= 0) {
-      throw new Error(`XDTS timeTables[${index}].duration은 양의 정수여야 합니다.`);
+      throw new Error(`XDTS timeTables[${index}].duration은 양의 정수여야 해요.`);
     }
     const name = typeof ttRaw.name === "string" && ttRaw.name.trim() ? ttRaw.name.trim() : `타임시트 ${index + 1}`;
 

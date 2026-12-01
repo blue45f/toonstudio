@@ -1,4 +1,3 @@
-
 import { Grid3X3, SlidersHorizontal, Sun } from "lucide-react";
 import { useId, useState } from "react";
 
@@ -17,6 +16,7 @@ import {
 } from "./character-shaper-session-settings";
 import { CHARACTER_SHAPER_CAMERA_PRESET_IDS } from "./character-shaper-ui-model";
 
+import type { CharacterSlotKind } from "./character-shaper-contract";
 import type { StudioVrmPoserHost } from "../vrm/StudioVrmPoserHost";
 import type { CharacterShaperGazeMode } from "./character-shaper-session-settings";
 import type { CharacterShaperViewportHudProps } from "./character-shaper-ui-contract";
@@ -46,8 +46,16 @@ function isCharacterShaperGazeMode(value: string): value is CharacterShaperGazeM
   return value === "cam" || value === "fix" || value === "light" || value === "world";
 }
 
+const SLOT_CAMERA_PRESETS: Partial<Record<CharacterSlotKind, readonly string[]>> = {
+  hair: ["hairFront", "hairProfile", "hairBack", "bust", "fullBody"],
+  "hand-pose": ["inspectLeftHand", "inspectRightHand", "threeQuarter", "bust", "fullBody"],
+};
+
 /** 단일 44px 컴팩트 카메라 필 바 — 모바일에서는 프리셋·정면광·세부 카메라 1줄로 3D 뷰포트를 지키고, 보조 4종은 1탭으로 펼친다. */
-export function CharacterShaperCameraControls({ h, compact }: Pick<CharacterShaperViewportHudProps, "h" | "compact">) {
+export function CharacterShaperCameraControls({ h, compact, slot }: Pick<CharacterShaperViewportHudProps, "h" | "compact"> & {
+  readonly slot?: CharacterSlotKind;
+}) {
+  const bt = useBilingual("CharacterShaperCameraControls");
   const extrasId = useId();
   const [focalMm, setFocalMm] = useState(50);
   const [frontLightLocked, setFrontLightLocked] = useState(false);
@@ -55,7 +63,8 @@ export function CharacterShaperCameraControls({ h, compact }: Pick<CharacterShap
   const activeCameraId = typeof h.activeCameraId === "string" ? h.activeCameraId : "front";
   const cameraLocked = Boolean(h.viewportCameraInteractionLocked || h.isCapturing || h.isSharingPose || h.isThumbnailCapturing);
   const disabled = cameraLocked || h.status !== "ready";
-  const presets = CHARACTER_SHAPER_CAMERA_PRESET_IDS
+  const slotPresets = slot ? SLOT_CAMERA_PRESETS[slot] : undefined;
+  const presets = (slotPresets ?? CHARACTER_SHAPER_CAMERA_PRESET_IDS)
     .map((id) => CAMERA_PRESETS.find((preset) => preset.id === id) ?? null)
     .filter((preset): preset is (typeof CAMERA_PRESETS)[number] => preset !== null);
   const selectClass = cn(
@@ -63,6 +72,24 @@ export function CharacterShaperCameraControls({ h, compact }: Pick<CharacterShap
     "disabled:cursor-not-allowed disabled:opacity-40",
     STUDIO_FOCUS_RING,
   );
+  const inspectionViews = slotPresets
+    ? [...STUDIO_VRM_INSPECTION_VIEWS, ...CAMERA_PRESETS.filter((preset) =>
+        CHARACTER_SHAPER_CAMERA_PRESET_IDS.includes(preset.id) && !slotPresets.includes(preset.id))]
+    : STUDIO_VRM_INSPECTION_VIEWS;
+  const pickCamera = (id: string) => {
+    if (id === activeCameraId) h.handleViewReset();
+    else h.setActiveCameraId(id);
+  };
+  const cameraLabel = (preset: { id: string; label: string }) => {
+    switch (preset.id) {
+      case "hairFront": return bt("헤어 정면", "Hair front");
+      case "hairProfile": return bt("헤어 측면", "Hair profile");
+      case "hairBack": return bt("헤어 후면", "Hair back");
+      case "inspectLeftHand": return bt("왼손 확대", "Left hand");
+      case "inspectRightHand": return bt("오른손 확대", "Right hand");
+      default: return preset.label;
+    }
+  };
   const handleFocalChange = (nextMm: number) => {
     setFocalMm(nextMm);
     const runtime = h.captureRef?.current as { readonly camera?: Parameters<typeof applyCameraFocalLengthToCamera>[0] } | null | undefined;
@@ -79,6 +106,19 @@ export function CharacterShaperCameraControls({ h, compact }: Pick<CharacterShap
     applyFrontLightLockToScene(runtime?.scene, runtime?.camera?.position, next);
     if (typeof h.invalidateViewport === "function") h.invalidateViewport();
   };
+  const inspectionSelect = (
+    <select
+      aria-label="부위·방향 확대 검사"
+      title="측면·후면과 착장 접점을 확대해요. 드래그로 자유롭게 회전할 수 있어요."
+      disabled={disabled}
+      value={inspectionViews.some((view) => view.id === activeCameraId) ? activeCameraId : ""}
+      onChange={(event) => pickCamera(event.currentTarget.value)}
+      className={cn(selectClass, compact ? "max-w-full md:max-w-[10.5rem]" : "max-w-[10.5rem]")}
+    >
+      <option value="" disabled>부위·방향 확대 검사</option>
+      {inspectionViews.map((view) => <option key={view.id} value={view.id}>{view.label}</option>)}
+    </select>
+  );
   const primaryRow = (
     <div
       data-character-shaper-camera-pill-bar="true"
@@ -97,7 +137,7 @@ export function CharacterShaperCameraControls({ h, compact }: Pick<CharacterShap
             aria-pressed={preset.id === activeCameraId}
             disabled={disabled}
             title={`카메라: ${preset.label}`}
-            onClick={() => h.setActiveCameraId(preset.id)}
+            onClick={() => pickCamera(preset.id)}
             className={cn(
               "min-h-11 shrink-0 rounded-full px-3 text-xs font-semibold transition-colors motion-reduce:transition-none",
               STUDIO_FOCUS_RING,
@@ -105,7 +145,7 @@ export function CharacterShaperCameraControls({ h, compact }: Pick<CharacterShap
               "disabled:cursor-not-allowed disabled:opacity-40",
             )}
           >
-            {preset.label}
+            {cameraLabel(preset)}
           </button>
         ))}
       </div>
@@ -114,7 +154,7 @@ export function CharacterShaperCameraControls({ h, compact }: Pick<CharacterShap
         data-testid="shaper-front-light-toggle"
         aria-pressed={frontLightLocked}
         aria-label="정면 조명 고정"
-        title="조명을 정면에 고정해 얼굴 그림자를 깔끔하게 정리합니다."
+        title="조명을 정면에 고정해 얼굴 그림자를 깔끔하게 정리해요."
         disabled={disabled}
         onClick={handleToggleFrontLight}
         className={cn(
@@ -153,27 +193,15 @@ export function CharacterShaperCameraControls({ h, compact }: Pick<CharacterShap
       {!compact ? <span aria-hidden className="hidden h-5 w-px shrink-0 bg-line/70 xl:block" /> : null}
       {!compact ? (
         <div data-character-camera-selects="true" className="flex flex-wrap items-center gap-1">
-          <select
-            aria-label="부위·방향 확대 검사"
-            title="측면·후면과 착장 접점을 확대합니다. 드래그로 자유롭게 회전할 수 있습니다."
-            disabled={disabled}
-            value={STUDIO_VRM_INSPECTION_VIEWS.some((view) => view.id === activeCameraId) ? activeCameraId : ""}
-            onChange={(event) => {
-              if (event.target.value) h.setActiveCameraId(event.target.value);
-            }}
-            className={cn(selectClass, "max-w-[9.5rem]")}
-          >
-            <option value="" disabled>부위·방향 확대 검사</option>
-            {STUDIO_VRM_INSPECTION_VIEWS.map((view) => <option key={view.id} value={view.id}>{view.label}</option>)}
-          </select>
+          {inspectionSelect}
           <select
             aria-label="카메라 렌즈 초점거리"
             data-testid="shaper-camera-focal-select"
-            title="초점거리를 바꿉니다(24mm 광각 ~ 135mm 망원)."
+            title="초점거리를 바꿔요(24mm 광각 ~ 135mm 망원)."
             disabled={disabled}
             value={String(focalMm)}
             onChange={(event) => handleFocalChange(Number(event.currentTarget.value))}
-            className={cn(selectClass, "max-w-[7.5rem]")}
+            className={cn(selectClass, "max-w-[8.5rem]")}
           >
             {SHAPER_CAMERA_FOCAL_PRESETS.map((lens) => (
               <option key={lens.focalMm} value={String(lens.focalMm)}>
@@ -202,27 +230,15 @@ export function CharacterShaperCameraControls({ h, compact }: Pick<CharacterShap
           compactExtrasOpen ? "grid grid-cols-2 gap-1.5 pt-1.5 md:flex md:flex-wrap md:items-center md:gap-1 md:pt-0" : "hidden md:flex md:flex-wrap md:items-center md:gap-1",
         )}
       >
-        <select
-          aria-label="부위·방향 확대 검사"
-          title="측면·후면과 착장 접점을 확대합니다. 드래그로 자유롭게 회전할 수 있습니다."
-          disabled={disabled}
-          value={STUDIO_VRM_INSPECTION_VIEWS.some((view) => view.id === activeCameraId) ? activeCameraId : ""}
-          onChange={(event) => {
-            if (event.target.value) h.setActiveCameraId(event.target.value);
-          }}
-          className={cn(selectClass, "max-w-full md:max-w-[9.5rem]")}
-        >
-          <option value="" disabled>부위·방향 확대 검사</option>
-          {STUDIO_VRM_INSPECTION_VIEWS.map((view) => <option key={view.id} value={view.id}>{view.label}</option>)}
-        </select>
+        {inspectionSelect}
         <select
           aria-label="카메라 렌즈 초점거리"
           data-testid="shaper-camera-focal-select"
-          title="초점거리를 바꿉니다(24mm 광각 ~ 135mm 망원)."
+          title="초점거리를 바꿔요(24mm 광각 ~ 135mm 망원)."
           disabled={disabled}
           value={String(focalMm)}
           onChange={(event) => handleFocalChange(Number(event.currentTarget.value))}
-          className={cn(selectClass, "max-w-full md:max-w-[7.5rem]")}
+          className={cn(selectClass, "max-w-full md:max-w-[8.5rem]")}
         >
           {SHAPER_CAMERA_FOCAL_PRESETS.map((lens) => (
             <option key={lens.focalMm} value={String(lens.focalMm)}>
@@ -242,7 +258,7 @@ const SESSION_SELECT = cn(
   STUDIO_FOCUS_RING,
 );
 const COMPACT_PILL_SELECT = cn(
-  "min-h-11 max-w-[9.5rem] shrink-0 rounded-xl border border-line/70 bg-card px-2.5 text-xs font-medium text-fg disabled:opacity-40",
+  "min-h-11 min-w-0 max-w-full shrink-0 rounded-xl border border-line/70 bg-card px-2.5 text-xs font-medium text-fg disabled:opacity-40 md:w-auto md:max-w-[12.5rem]",
   STUDIO_FOCUS_RING,
 );
 
@@ -262,18 +278,22 @@ export function CharacterShaperCameraStyleSelect({
       <span className="sr-only">{bt("카메라 조작", "Camera controls")}</span>
       <select
         aria-label={workbench ? bt("3D 카메라 조작 스타일", "3D camera control style") : bt("카메라 조작 방식", "Camera control style")}
+        title={bt(
+          "기본: 우클릭 회전 · 중간 버튼 이동 / Blender: 중간 버튼 회전 / 3ds Max: Alt+중간 버튼 회전",
+          "Default: right orbit, middle pan / Blender: middle orbit / 3ds Max: Alt+middle orbit",
+        )}
         data-testid={workbench ? "workbench-camera-style-select" : "shaper-camera-style-select"}
         disabled={disabled || !settings}
         value={settings?.cameraStyle ?? "unity"}
         onChange={(event) => settings?.setCameraStyle(event.currentTarget.value as ShaperCameraControlStyle)}
-        className={compactPill ? COMPACT_PILL_SELECT : SESSION_SELECT}
+        className={compactPill ? cn(COMPACT_PILL_SELECT, "w-full") : SESSION_SELECT}
       >
-        <option value="unity">{bt("기본 · 우클릭 회전 / 중간 버튼 이동", "Default · right orbit / middle pan")}</option>
+        <option value="unity">{bt("기본 · 우클릭 회전", "Default · right orbit")}</option>
         <option value="blender">{bt("중간 버튼 회전", "Middle-button orbit")}</option>
-        <option value="max">{bt("3ds Max · Alt+중간 버튼 회전", "3ds Max · Alt+middle orbit")}</option>
+        <option value="max">{bt("3ds Max · Alt+중간 회전", "3ds Max · Alt+middle")}</option>
       </select>
       {!settings && !compactPill ? (
-        <span className="block">{bt("셰이퍼 작업실에서만 조작 방식을 바꿀 수 있습니다.", "Control styles are available in the Shaper workspace.")}</span>
+        <span className="block">{bt("셰이퍼 작업실에서만 조작 방식을 바꿀 수 있어요.", "Control styles are available in the Shaper workspace.")}</span>
       ) : null}
     </label>
   );
@@ -297,7 +317,8 @@ export function CharacterShaperGazeSelect({
   const activeOffset = settings?.gazeOffset ?? DEFAULT_CHARACTER_SHAPER_GAZE_OFFSET;
 
   return (
-    <div className={cn("relative min-w-0 max-w-full text-[0.65rem] text-fg-3", compactPill ? "flex shrink-0 items-center gap-1" : "space-y-1")}>
+    <div data-character-camera-gaze={compactPill ? "compact" : undefined}
+      className={cn("relative min-w-0 max-w-full text-[0.65rem] text-fg-3", compactPill ? "flex shrink-0 items-center gap-1" : "space-y-1")}>
       <select
         aria-label={workbench ? bt("안구 시선 모드", "Eye gaze mode") : bt("시선 추적 모드", "Gaze tracking mode")}
         data-testid={workbench ? "workbench-eyeball-tracking-select" : "shaper-eyeball-tracking-select"}
@@ -307,7 +328,7 @@ export function CharacterShaperGazeSelect({
           const next = event.currentTarget.value;
           if (isCharacterShaperGazeMode(next)) settings?.setGazeMode(next);
         }}
-        className={compactPill ? COMPACT_PILL_SELECT : SESSION_SELECT}
+        className={compactPill ? cn(COMPACT_PILL_SELECT, "flex-1 md:flex-none") : SESSION_SELECT}
       >
         <option value="cam">{bt("시선: 카메라 응시", "Gaze: follow camera")}</option>
         <option value="fix">{bt("시선: 정면 고정 (F10)", "Gaze: fixed forward (F10)")}</option>
@@ -382,9 +403,9 @@ export function CharacterShaperGazeSelect({
         </button>
       ) : null}
       {!supported ? (
-        <p className={compactPill ? "sr-only" : undefined}>{bt("이 모델에 VRM LookAt이 없어 시선을 바꿀 수 없습니다.", "This model has no VRM LookAt gaze controller.")}</p>
+        <p className={compactPill ? "sr-only" : undefined}>{bt("이 모델에 VRM LookAt이 없어 시선을 바꿀 수 없어요.", "This model has no VRM LookAt gaze controller.")}</p>
       ) : h.webcamActive ? (
-        <p className={compactPill ? "sr-only" : undefined}>{bt("웹캠 추적 중에는 웹캠이 시선을 제어합니다.", "Webcam tracking currently controls gaze.")}</p>
+        <p className={compactPill ? "sr-only" : undefined}>{bt("웹캠 추적 중에는 웹캠이 시선을 제어해요.", "Webcam tracking currently controls gaze.")}</p>
       ) : null}
     </div>
   );

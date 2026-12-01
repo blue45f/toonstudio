@@ -35,13 +35,13 @@ export async function decodeProductionCreatePending(raw: string, scope: Producti
       || parsed.input.workId !== scope.workId || await digest(body) !== checksum) throw new Error("scope");
     return parsed;
   } catch {
-    throw new Error("이 계정·작품의 이전 생성 원문을 확인하지 못했습니다. 보관한 요청을 유지하고 서버 전송을 중지했습니다.");
+    throw new Error("이 계정·작품의 이전 생성 원문을 확인하지 못했어요. 보관한 요청을 유지하고 서버 전송을 중지했어요.");
   }
 }
 export async function prepareProductionCreatePending(scope: ProductionCreateScope,
   input: Omit<ProductionCreateInput, "projectId" | "ownerPartyId">): Promise<ProductionCreatePending> {
   productionCreatePendingKey(scope);
-  if (input.workId !== scope.workId) throw new Error("생성할 작품과 현재 선택이 다릅니다.");
+  if (input.workId !== scope.workId) throw new Error("생성할 작품과 현재 선택이 달라요.");
   const body = { version: 1 as const, ...scope, input: ProductionCreateInputSchema.parse({ ...input,
     projectId: crypto.randomUUID(), ownerPartyId: crypto.randomUUID() }),
     clientMutationId: crypto.randomUUID(), queuedAt: Date.now() };

@@ -85,7 +85,7 @@ interface ResidentResource {
 function abortError(signal: AbortSignal): Error {
   return signal.reason instanceof Error
     ? signal.reason
-    : new DOMException("필터 마스크 표면 복원이 취소되었습니다.", "AbortError");
+    : new DOMException("필터 마스크 표면 복원이 취소됐어요.", "AbortError");
 }
 
 function throwIfAborted(signal: AbortSignal): void {
@@ -136,7 +136,7 @@ function hydrationError(
   }
   const message = error instanceof Error
     ? error.message
-    : "필터 마스크 표면을 불러오지 못했습니다.";
+    : "필터 마스크 표면을 불러오지 못했어요.";
   const status = error && typeof error === "object"
     ? (error as { status?: unknown }).status
     : undefined;
@@ -164,14 +164,14 @@ function assertHydratableMagicLog(
     || log.surface.surfaceId !== surfaceId
     || !isStudioFilterMaskSurfaceSpec(log.surface)
   ) {
-    throw new Error("Magic 필터 마스크 surface 계약이 올바르지 않습니다.");
+    throw new Error("Magic 필터 마스크 surface 계약이 올바르지 않아요.");
   }
   if (
     log.operations.length !== 1
     || log.undoOperations.length !== 0
     || log.undoAcknowledgements.length !== 0
   ) {
-    throw new Error("Magic 필터 마스크 v1은 하나의 불변 paint 작업만 허용합니다.");
+    throw new Error("Magic 필터 마스크 v1은 하나의 불변 paint 작업만 허용해요.");
   }
   const operation = log.operations[0]!;
   if (
@@ -185,7 +185,7 @@ function assertHydratableMagicLog(
       || patch.effect.payload.mediaType !== "image/png"
     ))
   ) {
-    throw new Error("Magic 필터 마스크 v1 래스터 작업이 허용된 합성 형식이 아닙니다.");
+    throw new Error("Magic 필터 마스크 v1 래스터 작업이 허용된 합성 형식이 아니에요.");
   }
   return log.surface;
 }
@@ -196,7 +196,7 @@ function assertMaterializedMagicPixels(result: StudioRasterReplayRuntimeResult):
     || result.undoneOperationIds.length !== 0
     || result.appliedOperationIds.length !== 1
   ) {
-    throw new Error("Magic 필터 마스크 래스터 재생이 하나의 확정 결과로 수렴하지 않았습니다.");
+    throw new Error("Magic 필터 마스크 래스터 재생이 하나의 확정 결과로 수렴하지 않았어요.");
   }
   for (const tile of result.tiles) {
     const rgba = tile.copyRgba();
@@ -209,7 +209,7 @@ function assertMaterializedMagicPixels(result: StudioRasterReplayRuntimeResult):
           && (rgba[offset] !== 255 || rgba[offset + 1] !== 255 || rgba[offset + 2] !== 255)
         )
       ) {
-        throw new Error("Magic 필터 마스크 픽셀이 white/binary-alpha 계약을 위반했습니다.");
+        throw new Error("Magic 필터 마스크 픽셀이 white/binary-alpha 계약을 위반했어요.");
       }
     }
   }
@@ -243,7 +243,7 @@ function createFilterMaskCanvas(width: number, height: number): FilterMaskCanvas
     const context = canvas.getContext("2d", { alpha: true });
     if (context) return { kind: "html", canvas, context };
   }
-  throw new Error("필터 마스크 PNG를 만들 Canvas2D 표면을 사용할 수 없습니다.");
+  throw new Error("필터 마스크 PNG를 만들 Canvas2D 표면을 사용할 수 없어요.");
 }
 
 function htmlCanvasToPngBlob(canvas: HTMLCanvasElement, signal: AbortSignal): Promise<Blob> {
@@ -253,7 +253,7 @@ function htmlCanvasToPngBlob(canvas: HTMLCanvasElement, signal: AbortSignal): Pr
       if (signal.aborted) {
         reject(abortError(signal));
       } else if (!blob || blob.type !== "image/png" || blob.size < 1) {
-        reject(new Error("필터 마스크 PNG 인코딩에 실패했습니다."));
+        reject(new Error("필터 마스크 PNG 인코딩에 실패했어요."));
       } else {
         resolve(blob);
       }
@@ -271,7 +271,7 @@ export async function materializeStudioFilterMaskReplayPng(
 ): Promise<Blob> {
   throwIfAborted(signal);
   if (!isStudioFilterMaskSurfaceSpec(result.surface)) {
-    throw new Error("필터 마스크 재생 surface가 Magic v1 계약과 다릅니다.");
+    throw new Error("필터 마스크 재생 surface가 Magic v1 계약과 달라요.");
   }
   assertMaterializedMagicPixels(result);
   const surface = createFilterMaskCanvas(result.surface.width, result.surface.height);
@@ -283,7 +283,7 @@ export async function materializeStudioFilterMaskReplayPng(
       || tile.width < 1
       || tile.height < 1
     ) {
-      throw new Error("필터 마스크 재생 타일의 표면 또는 크기가 올바르지 않습니다.");
+      throw new Error("필터 마스크 재생 타일의 표면 또는 크기가 올바르지 않아요.");
     }
     const image = surface.context.createImageData(tile.width, tile.height);
     image.data.set(tile.copyRgba());
@@ -299,7 +299,7 @@ export async function materializeStudioFilterMaskReplayPng(
     : await htmlCanvasToPngBlob(surface.canvas, signal);
   throwIfAborted(signal);
   if (blob.type !== "image/png" || blob.size < 1) {
-    throw new Error("필터 마스크 materializer가 유효한 PNG를 만들지 못했습니다.");
+    throw new Error("필터 마스크 materializer가 유효한 PNG를 만들지 못했어요.");
   }
   return blob;
 }
@@ -389,7 +389,7 @@ export class StudioFilterMaskSurfaceHydrator {
   ): void {
     const unique = [...new Set(surfaceIds.filter(isStudioFilterMaskSurfaceId))];
     if (unique.length > STUDIO_FILTER_MASK_MAX_OBSERVED_SURFACES) {
-      throw new Error("동시에 복원할 필터 마스크 surface 수가 안전 한도를 넘었습니다.");
+      throw new Error("동시에 복원할 필터 마스크 surface 수가 안전 한도를 넘었어요.");
     }
     const allowed = new Set(unique);
     const nextPriority = new Set(
@@ -452,7 +452,7 @@ export class StudioFilterMaskSurfaceHydrator {
   }
 
   private requireWorkId(): string {
-    if (!this.workId) throw new Error("저장된 작품에서만 필터 마스크 표면을 복원할 수 있습니다.");
+    if (!this.workId) throw new Error("저장된 작품에서만 필터 마스크 표면을 복원할 수 있어요.");
     return this.workId;
   }
 
@@ -495,7 +495,7 @@ export class StudioFilterMaskSurfaceHydrator {
         status: "error",
         surfaceId,
         code: "missing",
-        message: "저장된 공동 작품에서만 필터 마스크 표면을 복원할 수 있습니다.",
+        message: "저장된 공동 작품에서만 필터 마스크 표면을 복원할 수 있어요.",
       });
       this.emit();
       this.drain();
@@ -505,7 +505,7 @@ export class StudioFilterMaskSurfaceHydrator {
     void document.getRasterOperationLogAsync(surfaceId, { signal: controller.signal })
       .then(async (log) => {
         throwIfAborted(controller.signal);
-        if (!log) throw new Error("필터 마스크 래스터 로그를 찾을 수 없습니다.");
+        if (!log) throw new Error("필터 마스크 래스터 로그를 찾을 수 없어요.");
         const surface = assertHydratableMagicLog(surfaceId, log);
         const result = await this.replay({
           workId,
@@ -522,7 +522,7 @@ export class StudioFilterMaskSurfaceHydrator {
           || result.surface.width !== surface.width
           || result.surface.height !== surface.height
         ) {
-          throw new Error("필터 마스크 재생 결과가 요청한 surface와 다릅니다.");
+          throw new Error("필터 마스크 재생 결과가 요청한 surface와 달라요.");
         }
         const blob = await this.materializePng(result, controller.signal);
         throwIfAborted(controller.signal);
@@ -536,7 +536,7 @@ export class StudioFilterMaskSurfaceHydrator {
             status: "error",
             surfaceId,
             code: "resource",
-            message: "필터 마스크 표면이 현재 브라우저의 메모리 보호 한도를 넘었습니다.",
+            message: "필터 마스크 표면이 현재 브라우저의 메모리 보호 한도를 넘었어요.",
           });
           this.emit();
           return;
@@ -616,7 +616,7 @@ export class StudioFilterMaskSurfaceHydrator {
         status: "error",
         surfaceId,
         code: "resource",
-        message: "다른 페이지의 필터 마스크를 메모리 보호를 위해 잠시 해제했습니다.",
+        message: "다른 페이지의 필터 마스크를 메모리 보호를 위해 잠시 해제했어요.",
       });
     }
     return this.residentBytes + byteLength <= this.maximumResidentBytes;

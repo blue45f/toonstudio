@@ -208,10 +208,10 @@ function validateBakeInput(
   opts: ResolvedBakeOptions,
 ): string | null {
   if (text.length > opts.maxChars) {
-    return `텍스트가 최대 문자 수(${opts.maxChars})를 초과했습니다`;
+    return `텍스트가 최대 문자 수(${opts.maxChars})를 초과했어요`;
   }
   if (!Number.isFinite(opts.fontSize) || opts.fontSize <= 0) {
-    return "폰트 크기가 유효하지 않습니다";
+    return "폰트 크기가 유효하지 않아요";
   }
   return null;
 }
@@ -303,7 +303,7 @@ export function bakeTextLineToVectorPath(
   const pathData = allParts.join("");
   if (pathData.length > opts.maxPathDataLength) {
     return emptyBakeResult(
-      `베이크 결과가 최대 길이(${opts.maxPathDataLength})를 초과했습니다`,
+      `베이크 결과가 최대 길이(${opts.maxPathDataLength})를 초과했어요`,
     );
   }
 

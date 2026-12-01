@@ -47,6 +47,6 @@ describe("StudioFloodFillPanel ColorDrop gesture surface", () => {
     const html = renderPanel({ colorDropGesture: { percent: 73, startPercent: 13 } });
 
     expect(html).toContain("임계값 드래그 중 73%");
-    expect(html).toContain("취소하면 13%로 돌아갑니다");
+    expect(html).toContain("취소하면 13%로 돌아가요");
   });
 });

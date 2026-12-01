@@ -13,6 +13,10 @@
  * 것 포함)를 패널이 결정할 수 있다.
  */
 
+import {
+  formatStudioGpuNextTelemetrySummary,
+  type StudioGpuNextDiagnosticsSnapshot,
+} from "./render/gpu-next/gpu-next-runtime-bridge";
 import { STUDIO_CAPABILITY_TIER_LABELS } from "./studio-capability-messages";
 import { describeStudioSafeModeReason } from "./studio-reliability-status-store";
 
@@ -86,6 +90,8 @@ export interface StudioDiagnosticsInput {
   readonly appVersion: string;
   /** 하드웨어 동시성 등 `capability` 가 담지 않는 페이지 컨텍스트. */
   readonly secureContext: boolean | null;
+  /** 차세대 WebGPU 버퍼 풀·프리웜업·HDR·프레임 버제팅 실측 스냅샷(선택). */
+  readonly gpuNext?: StudioGpuNextDiagnosticsSnapshot | null;
 }
 
 /* -------------------------------------------------------------- formatting */
@@ -143,32 +149,32 @@ function browserGroup(input: StudioDiagnosticsInput): StudioDiagnosticsGroup {
     fields: [
       browser
         ? field("browser.name", "브라우저", `${browser.name} ${browser.version}`)
-        : unmeasured("browser.name", "브라우저", "브라우저 점검을 아직 돌리지 않았습니다."),
+        : unmeasured("browser.name", "브라우저", "브라우저 점검을 아직 하지 않았어요."),
       browser
         ? field("browser.os", "운영체제", browser.os)
-        : unmeasured("browser.os", "운영체제", "브라우저 점검을 아직 돌리지 않았습니다."),
+        : unmeasured("browser.os", "운영체제", "브라우저 점검을 아직 하지 않았어요."),
       browser
         ? field(
             "browser.support",
             "지원 판정",
             browser.isSupported
               ? browser.isLegacy
-                ? "지원(구버전 — 업데이트 권장)"
+                ? "지원(구버전, 업데이트 권장)"
                 : "지원"
               : "미지원",
             browser.missingFeatures.length > 0
               ? `없는 기능: ${browser.missingFeatures.join(", ")}`
               : undefined,
           )
-        : unmeasured("browser.support", "지원 판정", "브라우저 점검을 아직 돌리지 않았습니다."),
+        : unmeasured("browser.support", "지원 판정", "브라우저 점검을 아직 하지 않았어요."),
       input.secureContext === null
-        ? unmeasured("browser.secure-context", "보안 컨텍스트", "페이지 컨텍스트를 읽지 못했습니다.")
+        ? unmeasured("browser.secure-context", "보안 컨텍스트", "페이지 컨텍스트를 읽지 못했어요.")
         : field("browser.secure-context", "보안 컨텍스트", yesNo(input.secureContext)),
       field(
         "app.version",
         "앱 빌드 모드",
         input.appVersion,
-        "빌드 파이프라인이 버전 식별자를 주입하지 않아 모드만 보고합니다.",
+        "빌드 과정에서 버전 식별자가 들어가지 않아 모드만 보여 줘요.",
       ),
     ],
   };
@@ -184,7 +190,7 @@ function gpuGroup(input: StudioDiagnosticsInput): StudioDiagnosticsGroup {
 
   if (!capability || !snapshot) {
     fields.push(
-      unmeasured("gpu.webgpu", "WebGPU 지원", "능력 프로브를 아직 돌리지 않았습니다."),
+      unmeasured("gpu.webgpu", "WebGPU 지원", "기능 점검을 아직 하지 않았어요."),
     );
   } else {
     fields.push(
@@ -216,8 +222,8 @@ function gpuGroup(input: StudioDiagnosticsInput): StudioDiagnosticsGroup {
             "gpu.max-texture",
             "최대 2D 텍스처",
             snapshot.adapterAvailable
-              ? "어댑터가 한계값을 노출하지 않았습니다."
-              : "어댑터를 얻지 못해 한계값을 읽지 못했습니다.",
+              ? "어댑터가 한계값을 알려 주지 않았어요."
+              : "어댑터를 가져오지 못해서 한계값을 읽지 못했어요.",
           )
         : field(
             "gpu.max-texture",
@@ -239,10 +245,10 @@ function gpuGroup(input: StudioDiagnosticsInput): StudioDiagnosticsGroup {
         yesNo(snapshot.sharedArrayBufferAvailable),
       ),
       snapshot.hardwareConcurrency === null
-        ? unmeasured("gpu.cores", "논리 코어", "브라우저가 값을 노출하지 않았습니다.")
+        ? unmeasured("gpu.cores", "논리 코어", "브라우저가 값을 알려 주지 않았어요.")
         : field("gpu.cores", "논리 코어", `${snapshot.hardwareConcurrency}개`),
       snapshot.deviceMemoryGb === null
-        ? unmeasured("gpu.device-memory", "기기 메모리", "브라우저가 값을 노출하지 않았습니다.")
+        ? unmeasured("gpu.device-memory", "기기 메모리", "브라우저가 값을 알려 주지 않았어요.")
         : field("gpu.device-memory", "기기 메모리", `${snapshot.deviceMemoryGb} GB`),
     );
   }
@@ -252,14 +258,14 @@ function gpuGroup(input: StudioDiagnosticsInput): StudioDiagnosticsGroup {
       ? unmeasured(
           "gpu.render-backend",
           "현재 래스터 백엔드",
-          "이 세션에서 아직 백엔드 전환 보고가 없었습니다.",
+          "이 세션에서는 아직 백엔드 전환 보고가 없어요.",
         )
       : field("gpu.render-backend", "현재 래스터 백엔드", input.renderBackend),
     fabric === null
       ? unmeasured(
           "gpu.device",
           "GPU 디바이스",
-          "이 세션에서 GPUDevice 를 잡은 적이 없어 디바이스 한계를 잴 수 없습니다.",
+          "이 세션에서 GPUDevice를 연 적이 없어서 디바이스 한계를 잴 수 없어요.",
         )
       : field(
           "gpu.device",
@@ -273,7 +279,7 @@ function gpuGroup(input: StudioDiagnosticsInput): StudioDiagnosticsGroup {
       ? unmeasured(
           "gpu.adapter-identity",
           "어댑터 신원",
-          "조회하지 않았습니다(4MB 대 WebGPU 프로브 모듈을 내려받아야 합니다).",
+          "조회하지 않았어요. 4MB 정도 되는 WebGPU 점검 모듈을 내려받아야 해요.",
         )
       : adapter.supported
         ? field(
@@ -293,6 +299,18 @@ function gpuGroup(input: StudioDiagnosticsInput): StudioDiagnosticsGroup {
           ),
   );
 
+  if (input.gpuNext) {
+    const next = input.gpuNext;
+    fields.push(
+      field(
+        "gpu.next-pipeline",
+        "차세대 WebGPU 파이프라인",
+        formatStudioGpuNextTelemetrySummary(next),
+        `누수 버퍼 ${next.bufferPool.leakedGpuBuffers}건 · 회수 타일 ${next.tileResidency.totalEvictedTiles}개 · EMA ${next.frameBudget.emaFrameMs.toFixed(1)}ms`,
+      ),
+    );
+  }
+
   return { id: "gpu", label: "GPU · 렌더링", fields };
 }
 
@@ -304,7 +322,7 @@ function storageGroup(input: StudioDiagnosticsInput): StudioDiagnosticsGroup {
     label: "저장소",
     fields: [
       sqlite === null
-        ? unmeasured("storage.sqlite", "SQLite(wasm)", "프로브를 아직 돌리지 않았습니다.")
+        ? unmeasured("storage.sqlite", "SQLite(wasm)", "점검을 아직 하지 않았어요.")
         : field(
             "storage.sqlite",
             "SQLite(wasm)",
@@ -312,15 +330,15 @@ function storageGroup(input: StudioDiagnosticsInput): StudioDiagnosticsGroup {
             sqlite.reason,
           ),
       sqlite === null
-        ? unmeasured("storage.opfs", "OPFS 동기 접근", "프로브를 아직 돌리지 않았습니다.")
+        ? unmeasured("storage.opfs", "OPFS 동기 접근", "점검을 아직 하지 않았어요.")
         : field("storage.opfs", "OPFS 동기 접근", sqlite.opfs ? "사용 가능" : "사용 불가"),
       storage === null
-        ? unmeasured("storage.usage", "저장소 사용량", "쿼터 추정을 아직 돌리지 않았습니다.")
+        ? unmeasured("storage.usage", "저장소 사용량", "저장 공간 추정을 아직 하지 않았어요.")
         : storage.usage === null
           ? unmeasured(
               "storage.usage",
               "저장소 사용량",
-              "브라우저가 사용량을 노출하지 않았습니다.",
+              "브라우저가 사용량을 알려 주지 않았어요.",
             )
           : field(
               "storage.usage",

@@ -43,6 +43,13 @@
  */
 
 import { STUDIO_HUMANOID_BONE_NAMES, type StudioHumanoidBoneName } from "../studio-humanoid-bones";
+import { sanitizeStudioVrmBodyShape, type StudioVrmBodyShape } from "./studio-vrm-body-shape-core";
+import {
+  MAX_BONE_DEPTH,
+  hipsTargetOffset,
+  scaleVec,
+  shoulderSpanOffset,
+} from "./studio-vrm-proportion-joint-offsets";
 
 export const STUDIO_VRM_PROPORTION_VERSION = 1 as const;
 
@@ -90,6 +97,8 @@ export type StudioVrmProportionKey = (typeof STUDIO_VRM_PROPORTION_KEYS)[number]
  * - `neckLength` — neck→head 세그먼트 길이.
  * - `shoulderWidth` — 쇄골+어깨 좌우 오프셋(팔 자체 길이는 불변).
  * - `handScale` / `footScale` — 손·발 서브트리 균등 배수(손가락·발가락 포함).
+ * - `bodyShape` — 굵기·볼륨·어깨 기울기·허리선 높이 12개(-1..1, studio-vrm-body-shape-core). 관절을 옮기지 않고
+ *   스킨 메시 모프로만 반영되므로 플랜은 읽지 않는다. 모두 중립이면 키 자체가 없다(중립 비교의 JSON 이 그대로다).
  */
 export type StudioVrmProportions = {
   readonly version: typeof STUDIO_VRM_PROPORTION_VERSION;
@@ -103,6 +112,7 @@ export type StudioVrmProportions = {
   readonly handScale: number;
   readonly footScale: number;
   readonly neckLength: number;
+  readonly bodyShape?: StudioVrmBodyShape;
 };
 
 export type StudioVrmProportionLimit = {
@@ -119,7 +129,7 @@ export const STUDIO_VRM_PROPORTION_LIMITS: Readonly<
   Record<StudioVrmProportionKey, StudioVrmProportionLimit>
 > = Object.freeze({
   overallHeight: { label: "전체 키", hint: "관절 간격 전체 배수(두신비 불변)", min: 0.55, max: 1.6, step: 0.01, unit: "×" },
-  headBodyRatio: { label: "두신비(머리 크기)", hint: "클수록 머리가 커지고 두신 수가 줄어듭니다", min: 0.5, max: 3.6, step: 0.01, unit: "×" },
+  headBodyRatio: { label: "두신비(머리 크기)", hint: "클수록 머리가 커지고 두신 수가 줄어들어요", min: 0.5, max: 3.6, step: 0.01, unit: "×" },
   armLength: { label: "팔 길이", hint: "위팔+아래팔", min: 0.6, max: 1.45, step: 0.01, unit: "×" },
   legLength: { label: "다리 길이", hint: "허벅지+정강이", min: 0.55, max: 1.55, step: 0.01, unit: "×" },
   torsoLength: { label: "몸통 길이", hint: "골반→목 밑", min: 0.7, max: 1.35, step: 0.01, unit: "×" },
@@ -272,7 +282,6 @@ const BONE_ORDER = new Map<StudioHumanoidBoneName, number>(
 );
 const BONE_NAME_SET = new Set<string>(STUDIO_HUMANOID_BONE_NAMES);
 const ZERO_VEC3: StudioVrmVec3 = Object.freeze([0, 0, 0]) as StudioVrmVec3;
-const MAX_BONE_DEPTH = 64;
 
 function has(list: readonly StudioHumanoidBoneName[], name: StudioHumanoidBoneName) {
   return list.includes(name);
@@ -410,6 +419,7 @@ export function sanitizeStudioVrmProportions(raw: unknown): StudioVrmProportions
     typeof source.presetId === "string" && source.presetId.trim()
       ? source.presetId.trim().slice(0, 64)
       : undefined;
+  const bodyShape = sanitizeStudioVrmBodyShape(source.bodyShape);
 
   return {
     version: STUDIO_VRM_PROPORTION_VERSION,
@@ -423,6 +433,7 @@ export function sanitizeStudioVrmProportions(raw: unknown): StudioVrmProportions
     handScale: clampParam(source.handScale, "handScale"),
     footScale: clampParam(source.footScale, "footScale"),
     neckLength: clampParam(source.neckLength, "neckLength"),
+    ...(bodyShape ? { bodyShape } : {}),
   };
 }
 
@@ -498,50 +509,6 @@ function isInsideUniformScaleSubtree(
   return false;
 }
 
-function scaleVec(offset: StudioVrmVec3, factor: number): StudioVrmVec3 {
-  return [offset[0] * factor, offset[1] * factor, offset[2] * factor];
-}
-
-function chainLengthY(
-  byName: Map<StudioHumanoidBoneName, StudioVrmBoneRest>,
-  from: StudioHumanoidBoneName,
-  to: StudioHumanoidBoneName
-): number {
-  // from(조상) → to(자손) 사이 rest 오프셋 Y 누적. 체인이 끊기면 0.
-  let total = 0;
-  let cursor: StudioHumanoidBoneName | null = to;
-  for (let depth = 0; depth < MAX_BONE_DEPTH && cursor; depth += 1) {
-    if (cursor === from) return total;
-    const bone: StudioVrmBoneRest | undefined = byName.get(cursor);
-    if (!bone) return 0;
-    total += bone.restOffset[1];
-    cursor = bone.parent;
-  }
-  return 0;
-}
-
-function hipsTargetOffset(
-  byName: Map<StudioHumanoidBoneName, StudioVrmBoneRest>,
-  hips: StudioVrmBoneRest,
-  p: StudioVrmProportions
-): StudioVrmVec3 {
-  // 다리가 길어지거나 발이 커지면 발바닥이 바닥을 뚫으므로 hips 를 그만큼 들어올린다.
-  // 각 항이 `rest * (factor - 1)` 꼴이라 중립에서는 정확히 0 이 된다.
-  const ankleName: StudioHumanoidBoneName = byName.has("leftFoot") ? "leftFoot" : "rightFoot";
-  const legDropY = chainLengthY(byName, "hips", ankleName); // 보통 음수(아래로 내려감)
-  const ankleHeight = hips.restOffset[1] + legDropY;
-  const legRest = -legDropY;
-
-  const deltaY =
-    ankleHeight * (p.footScale * p.overallHeight - 1) + legRest * (p.legLength * p.overallHeight - 1);
-
-  return [
-    hips.restOffset[0] * (p.overallHeight - 1),
-    deltaY,
-    hips.restOffset[2] * (p.overallHeight - 1),
-  ];
-}
-
 /**
  * 비율 → 본별 연산 플랜. 순수 함수이며 스냅샷에 실제 존재하는 본에 대해서만,
  * {@link STUDIO_HUMANOID_BONE_NAMES} 순서로 결정적으로 연산을 만든다.
@@ -565,7 +532,9 @@ export function resolveVrmProportionPlan(
     const translateLocal =
       name === "hips"
         ? hipsTargetOffset(byName, bone, p)
-        : scaleVec(bone.restOffset, segmentFactor(name, p) * p.overallHeight - 1);
+        : has(SHOULDER_SPAN_BONES, name)
+          ? shoulderSpanOffset(bone.restOffset, p)
+          : scaleVec(bone.restOffset, segmentFactor(name, p) * p.overallHeight - 1);
 
     const isIdentity =
       scale === 1 && translateLocal[0] === 0 && translateLocal[1] === 0 && translateLocal[2] === 0;

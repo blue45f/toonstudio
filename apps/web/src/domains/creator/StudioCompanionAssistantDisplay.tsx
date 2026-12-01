@@ -342,12 +342,12 @@ export function StudioCompanionAssistantDisplay({
     ? ""
     : sfxCopy.current.status === "copied"
       ? frozenStatus5Text("studio.frozenStatus5.assistant.sfxCopied", { text: copyText }, "“{text}” 복사됨")
-      : frozenStatus5Text("studio.frozenStatus5.assistant.sfxCopyFailed", { text: copyText }, "“{text}” 복사 실패 — 브라우저가 클립보드를 막았습니다");
+      : frozenStatus5Text("studio.frozenStatus5.assistant.sfxCopyFailed", { text: copyText }, "브라우저가 클립보드를 막아서 “{text}”을(를) 복사하지 못했어요");
   const insertFeedbackMessage = insertFeedback === null
     ? ""
     : insertFeedback.kind === "inserted"
-      ? frozenStatus5Text("studio.frozenStatus5.assistant.inserted", { text: insertFeedback.text }, "“{text}”을 캔버스에 삽입했습니다")
-      : frozenStatus5Text("studio.frozenStatus5.assistant.insertFailed", { text: insertFeedback.text }, "“{text}” 삽입에 실패했습니다");
+      ? frozenStatus5Text("studio.frozenStatus5.assistant.inserted", { text: insertFeedback.text }, "“{text}”을 캔버스에 삽입했어요")
+      : frozenStatus5Text("studio.frozenStatus5.assistant.insertFailed", { text: insertFeedback.text }, "“{text}” 삽입에 실패했어요");
 
   const colorAssistant = useMemo(() => new WebtoonColorHarmonyAssistant(), []);
   const [selectedSkinTone, setSelectedSkinTone] = useState<SkinToneId>("warm-fair");
@@ -477,7 +477,7 @@ export function StudioCompanionAssistantDisplay({
           <div className="min-w-0">
             <h2 className="truncate text-sm font-bold">웹툰 보조 툴킷</h2>
             <p className="mt-0.5 text-[0.62rem] leading-relaxed text-fg-3">
-              검사 근거와 데이터 출처를 구분하고 결과에서 바로 다음 작업으로 이어집니다.
+              검사 근거와 데이터 출처를 나눠 보여 주고, 결과에서 바로 다음 작업으로 넘어갈 수 있어요.
             </p>
           </div>
         </div>
@@ -503,10 +503,10 @@ export function StudioCompanionAssistantDisplay({
               <p className="font-bold text-fg">원고 검사 입력</p>
               <p className="mt-0.5 text-[0.62rem] leading-relaxed text-fg-3">
                 {specSource === "example"
-                  ? "실제 원고가 연결되지 않아 예시값을 보여줍니다. 이 결과는 업로드 차단 판단에 쓰지 않습니다."
+                  ? "실제 원고가 연결되지 않아서 예시값을 보여 줘요. 이 결과로 업로드를 막지는 않아요."
                   : specSource === "connected"
-                    ? "현재 원고에서 받은 크기 정보입니다. 포맷·컷 간격이 없으면 해당 항목은 검사하지 않습니다."
-                    : "직접 입력한 값입니다. 내보내기 파일과 값이 같은지 마지막으로 확인하세요."}
+                    ? "현재 원고에서 받은 크기 정보예요. 포맷이나 컷 간격이 없으면 그 항목은 검사하지 않아요."
+                    : "직접 입력한 값이에요. 내보내기 파일과 값이 같은지 마지막으로 확인하세요."}
               </p>
             </div>
             <DataSourceBadge source={specSource} />
@@ -665,7 +665,7 @@ export function StudioCompanionAssistantDisplay({
                 {auditResult.summary}
               </p>
               <p className="mt-0.5 text-[0.62rem] leading-relaxed opacity-90">
-                권장 슬라이스 {auditResult.recommendedSliceCount}장 · 판정 근거는 이슈별 출처 태그를 따릅니다.
+                권장 슬라이스 {auditResult.recommendedSliceCount}장 · 판정 근거는 이슈마다 붙은 출처 태그를 따라요.
               </p>
               {auditResult.issues.slice(0, 4).map((issue, index) => (
                 <p key={`${issue.field}-${index}`} className="mt-1 text-[0.62rem] leading-relaxed">
@@ -692,8 +692,8 @@ export function StudioCompanionAssistantDisplay({
               <p className="font-bold text-fg">모바일 호흡 간이 시뮬레이션</p>
               <p className="mt-0.5 text-[0.62rem] leading-relaxed text-fg-3">
                 {pacingSource === "connected"
-                  ? "현재 원고의 패널 위치를 분석합니다."
-                  : "입력한 컷 사이 여백과 컷 높이 600px 가정으로 비교합니다. 완독 시간은 추정치입니다."}
+                  ? "현재 원고의 패널 위치를 분석해요."
+                  : "입력한 컷 사이 여백과, 컷 높이를 600px로 가정한 값으로 비교해요. 완독 시간은 추정치예요."}
               </p>
             </div>
             <DataSourceBadge source={pacingSource} />
@@ -802,7 +802,7 @@ export function StudioCompanionAssistantDisplay({
             </div>
           ) : (
             <div className="rounded-xl border border-good/35 bg-good/10 p-2.5 text-good">
-              <p className="font-bold">{frozenStatus5Text("studio.frozenStatus5.assistant.noWarnings", "현재 입력에서는 긴 공백·과밀 경고가 없습니다.")}</p>
+              <p className="font-bold">{frozenStatus5Text("studio.frozenStatus5.assistant.noWarnings", "현재 입력에서는 긴 공백·과밀 경고가 없어요.")}</p>
             </div>
           )}
 
@@ -883,7 +883,7 @@ export function StudioCompanionAssistantDisplay({
           {filteredSfx.length === 0 ? (
             <StudioEmptyState
               icon={<Search className="size-5" aria-hidden />}
-              title={frozenStatus5Text("studio.frozenStatus5.assistant.sfxSearchEmpty", "검색 결과가 없습니다")}
+              title={frozenStatus5Text("studio.frozenStatus5.assistant.sfxSearchEmpty", "검색 결과가 없어요")}
               description="다른 낱말이나 태그로 찾아보세요. 예: 쿵, 심장, 번개, 문, 폭발."
               action={
                 sfxIsFiltered ? (
@@ -1010,7 +1010,7 @@ export function StudioCompanionAssistantDisplay({
           <div>
             <p className="font-bold text-fg">피부톤 프리셋</p>
             <p className="mt-0.5 text-[0.62rem] text-fg-3">
-              프리셋 선택 후 밑색을 미세 조정하면 하이라이트와 2단계 음영을 다시 계산합니다.
+              프리셋을 고른 뒤 밑색을 조금씩 조정하면 하이라이트와 2단계 음영을 다시 계산해요.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
@@ -1122,8 +1122,8 @@ export function StudioCompanionAssistantDisplay({
             <p role="status" aria-live="polite" className="mt-1 min-h-3 text-[0.6rem] font-semibold text-good">
               {colorCopy.current
                 ? colorCopy.current.status === "copied"
-                  ? frozenStatus5Text("studio.frozenStatus5.assistant.colorCopied", "색상 코드를 복사했습니다")
-                  : frozenStatus5Text("studio.frozenStatus5.assistant.colorCopyFailed", "색상 코드 복사에 실패했습니다")
+                  ? frozenStatus5Text("studio.frozenStatus5.assistant.colorCopied", "색상 코드를 복사했어요")
+                  : frozenStatus5Text("studio.frozenStatus5.assistant.colorCopyFailed", "색상 코드 복사에 실패했어요")
                 : ""}
             </p>
           </div>

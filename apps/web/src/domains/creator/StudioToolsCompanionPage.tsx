@@ -329,7 +329,7 @@ export function StudioToolsCompanionPage({
         kind: "restored",
         text: localizeText(
           t,
-          "이 역할에 저장된 창 위치와 크기를 복원했습니다.",
+          "이 역할에 저장된 창 위치와 크기를 복원했어요.",
           "studio.toolsCompanion.screenPlacement.restored"
         ),
       });
@@ -339,7 +339,7 @@ export function StudioToolsCompanionPage({
         kind: "stale",
         text: localizeText(
           t,
-          "모니터 구성이 바뀌어 자동 복원을 멈췄습니다. 창을 원하는 곳으로 옮긴 뒤 ‘현재 위치 저장’을 눌러 주세요.",
+          "모니터 구성이 바뀌어 자동 복원을 멈췄어요. 창을 원하는 곳으로 옮긴 뒤 ‘현재 위치 저장’을 눌러 주세요.",
           "studio.toolsCompanion.screenPlacement.stale"
         ),
       });
@@ -365,7 +365,7 @@ export function StudioToolsCompanionPage({
       setPresentationSafeTransport("memory-only");
       setLastError(localizeText(
         t,
-        "채널 전송에 실패했습니다. 기본 스튜디오 탭이 같은 출처인지 확인하세요.",
+        "채널 전송에 실패했어요. 기본 스튜디오 탭이 같은 출처인지 확인하세요.",
         "studio.toolsCompanion.error.channelSend"
       ));
       return false;
@@ -627,7 +627,7 @@ export function StudioToolsCompanionPage({
       companionInstanceIdRef.current = null;
       setLastError(localizeText(
         t,
-        "유효한 분리 세션이 없습니다. 기본 스튜디오에서 도구 창을 다시 열어 주세요.",
+        "유효한 분리 세션이 없어요. 기본 스튜디오에서 도구 창을 다시 열어 주세요.",
         "studio.toolsCompanion.error.invalidSession"
       ));
       return;
@@ -636,7 +636,7 @@ export function StudioToolsCompanionPage({
       companionInstanceIdRef.current = null;
       setLastError(localizeText(
         t,
-        "유효한 컴패니언 보기 모드가 없습니다. 기본 스튜디오에서 창을 다시 열어 주세요.",
+        "유효한 컴패니언 보기 모드가 없어요. 기본 스튜디오에서 창을 다시 열어 주세요.",
         "studio.toolsCompanion.error.invalidSurface"
       ));
       return;
@@ -644,7 +644,7 @@ export function StudioToolsCompanionPage({
     if (companionDocumentScopeKey === null) {
       companionInstanceIdRef.current = null;
       setLastError(
-        "유효한 작품 범위가 없습니다. 기본 스튜디오에서 도구 창을 다시 열어 주세요.",
+        "유효한 작품 범위가 없어요. 기본 스튜디오에서 도구 창을 다시 열어 주세요.",
       );
       return;
     }
@@ -668,7 +668,7 @@ export function StudioToolsCompanionPage({
       setPresentationSafeTransport("memory-only");
       setLastError(localizeText(
         t,
-        "이 브라우저는 BroadcastChannel을 지원하지 않습니다.",
+        "이 브라우저에서는 두 창 연결을 쓸 수 없어요. Chrome·Edge 같은 최신 브라우저에서 열어 주세요.",
         "studio.toolsCompanion.error.unsupportedBroadcast"
       ));
       return;
@@ -1129,7 +1129,7 @@ export function StudioToolsCompanionPage({
       kind: "requesting",
       text: localizeText(
         t,
-        "연결된 화면을 확인하고 있습니다…",
+        "연결된 화면을 확인하고 있어요…",
         "studio.toolsCompanion.screenPlacement.requesting"
       ),
     });
@@ -1139,7 +1139,7 @@ export function StudioToolsCompanionPage({
         kind: "unsupported",
         text: localizeText(
           t,
-          "이 브라우저는 자동 창 배치를 지원하지 않습니다. 창 제목 표시줄을 끌어 직접 옮겨 주세요.",
+          "이 브라우저는 자동 창 배치를 지원하지 않아요. 창 제목 표시줄을 끌어 직접 옮겨 주세요.",
           "studio.toolsCompanion.screenPlacement.unsupported"
         ),
       });
@@ -1166,7 +1166,7 @@ export function StudioToolsCompanionPage({
           kind: "no-secondary",
           text: localizeText(
             t,
-            "사용 가능한 다른 화면을 찾지 못했습니다. 화면 연결 상태를 확인해 주세요.",
+            "사용 가능한 다른 화면을 찾지 못했어요. 화면 연결 상태를 확인해 주세요.",
             "studio.toolsCompanion.screenPlacement.noSecondary"
           ),
         });
@@ -1184,7 +1184,7 @@ export function StudioToolsCompanionPage({
         kind: "requested",
         text: localizeText(
           t,
-          "다른 화면으로 이동을 요청했습니다.",
+          "다른 화면으로 이동을 요청했어요.",
           "studio.toolsCompanion.screenPlacement.requested"
         ),
       });
@@ -1198,7 +1198,7 @@ export function StudioToolsCompanionPage({
               kind: "denied",
               text: localizeText(
                 t,
-                "창 관리 권한이 필요합니다. 주소창의 사이트 설정에서 권한을 허용하거나 직접 옮겨 주세요.",
+                "창 관리 권한이 필요해요. 주소창의 사이트 설정에서 권한을 허용하거나 직접 옮겨 주세요.",
                 "studio.toolsCompanion.screenPlacement.denied"
               ),
             }
@@ -1207,7 +1207,7 @@ export function StudioToolsCompanionPage({
                 kind: "timeout",
                 text: localizeText(
                   t,
-                  "화면 정보를 받지 못했습니다. 다시 시도하거나 창 제목 표시줄을 끌어 옮겨 주세요.",
+                  "화면 정보를 받지 못했어요. 다시 시도하거나 창 제목 표시줄을 끌어 옮겨 주세요.",
                   "studio.toolsCompanion.screenPlacement.timeout"
                 ),
               }
@@ -1215,7 +1215,7 @@ export function StudioToolsCompanionPage({
                 kind: "failed",
                 text: localizeText(
                   t,
-                  "화면 이동을 요청하지 못했습니다. 창 제목 표시줄을 끌어 직접 옮겨 주세요.",
+                  "화면 이동을 요청하지 못했어요. 창 제목 표시줄을 끌어 직접 옮겨 주세요.",
                   "studio.toolsCompanion.screenPlacement.failed"
                 ),
               }
@@ -1367,7 +1367,7 @@ export function StudioToolsCompanionPage({
             : companionWindowLayout.synchronizationDegraded
               ? localizeText(
                 t,
-                "창 간 배치 동기화를 사용할 수 없어 이 창은 SQLite 저장본만 사용합니다.",
+                "창끼리 배치를 맞출 수 없어서 이 창은 SQLite에 저장된 배치만 써요.",
                 "studio.toolsCompanion.layoutSettings.liveSyncDegraded",
               )
               : null;
@@ -1558,7 +1558,7 @@ export function StudioToolsCompanionPage({
             <p className="text-xs text-fg-2">
               {localizeText(
                 t,
-                "기본 스튜디오와 연결되지 않았습니다.",
+                "기본 스튜디오와 연결되지 않았어요.",
                 "studio.toolsCompanion.exit.disconnected",
               )}
             </p>

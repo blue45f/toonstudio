@@ -36,7 +36,7 @@ export function RecommendPage() {
         icon={Sparkles}
         eyebrow={`${txEn("RECOMMENDATIONS")} · ${tx("추천")}`}
         title={tx("오늘 뭐 볼까")}
-        description={tx("취향을 고르면 그 자리에서 추천이 만들어집니다. 평가를 남길수록, 추천은 점점 더 당신을 닮아갑니다.")}
+        description={tx("취향을 고르면 바로 추천이 나와요. 평가를 남길수록 추천이 내 취향에 가까워져요.")}
         art={sitePageHeaderArtFor("/recommend")}
         artPlacement={sitePageHeaderArtPlacementFor("/recommend")}
       />

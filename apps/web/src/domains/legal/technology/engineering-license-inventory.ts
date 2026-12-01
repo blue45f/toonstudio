@@ -123,11 +123,11 @@ export const ENGINEERING_LIBRARY_LICENSES: readonly EngineeringLibraryLicense[] 
   },
   {
     name: "@mediapipe/tasks-vision",
-    version: "0.10.35",
+    version: "1.2.3",
     license: "Apache-2.0",
     url: "https://mediapipe.dev/",
     surface: "web",
-    role: { ko: "웹캠 포즈·손·얼굴 추적", en: "Webcam pose, hand and face tracking" },
+    role: { ko: "웹캠으로 포즈와 손, 얼굴 추적", en: "Webcam pose, hand and face tracking" },
   },
   {
     name: "@pixiv/three-vrm",
@@ -229,7 +229,7 @@ export const ENGINEERING_LIBRARY_LICENSES: readonly EngineeringLibraryLicense[] 
   },
   {
     name: "@thorvg/webcanvas",
-    version: "1.1.2",
+    version: "1.1.4",
     license: "MIT",
     url: "https://www.thorvg.org/",
     surface: "web",
@@ -481,7 +481,7 @@ export const ENGINEERING_LIBRARY_LICENSES: readonly EngineeringLibraryLicense[] 
     license: "MIT",
     url: "https://pdf-lib.js.org",
     surface: "web",
-    role: { ko: "PDF 워크벤치의 병합·재배열·회전·분할(브라우저 안 실행)", en: "Merge, reorder, rotate and split in the PDF workbench (runs in the browser)" },
+    role: { ko: "PDF 워크벤치의 병합, 재배열, 회전, 분할(브라우저 안에서 실행)", en: "Merge, reorder, rotate and split in the PDF workbench (runs in the browser)" },
   },
   {
     name: "pdfjs-dist",

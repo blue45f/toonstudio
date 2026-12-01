@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "ხელოვნური ინტელექტის აქტივების შექმნა",
   "studio.assetMenu.aiCreatorIdle": "AI აქტივების შექმნა",
   "studio.assetMenu.aiCreatorSubtext": "შექმენით საკუთარი მასალა აღწერილობებით",
-  "studio.assetMenu.aiDisclosureLine1": "შექმენით სურათები გენერაციული AI (OpenAI) გამოყენებით.",
+  "studio.assetMenu.aiDisclosureLine1": "შექმენით სურათები გენერაციული AI-ის გამოყენებით (თუ სურათების საკუთარი გასაღები არ გაქვთ, Cloudflare-ის უფასო სურათების AI).",
   "studio.assetMenu.aiDisclosureLine2": "გამოსახულია სამკერდე ნიშანი,",
   "studio.assetMenu.aiDisclosureLine3": "მე არ ვქმნი სხვის ნამუშევრებს ან რეალურ ადამიანებს.",
   "studio.assetMenu.promptPlaceholder": "მაგალითები: წვიმიანი ხეივნის ფონი, ჯადოსნური რეკვიზიტები, პერსონაჟი გაკვირვებული გამომეტყველებით",

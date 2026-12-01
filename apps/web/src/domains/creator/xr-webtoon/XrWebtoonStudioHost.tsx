@@ -154,7 +154,7 @@ export function XrWebtoonStudioHost({
             setSessionActive(false);
             const message = errorMessageRef.current;
             setSessionError(
-              message ? message(state.code as never) : t("XR 세션을 시작하지 못했습니다.", "Could not start the XR session."),
+              message ? message(state.code as never) : t("XR 세션을 시작하지 못했어요.", "Could not start the XR session."),
             );
           } else if (state.status === "idle") {
             setSessionActive(false);
@@ -177,12 +177,12 @@ export function XrWebtoonStudioHost({
           setSessionError(
             cause instanceof Error && cause.message === "webgl-unavailable"
               ? t(
-                  "이 브라우저에서는 3D 렌더러를 만들 수 없어 2D 미리보기만 제공됩니다.",
+                  "이 브라우저에서는 3D 렌더러를 만들 수 없어 2D 미리보기만 제공돼요.",
                   "This browser can't create the 3D renderer, so only 2D previews are available.",
                 )
               : cause instanceof Error
                 ? cause.message
-                : t("XR 세션을 시작하지 못했습니다.", "Could not start the XR session."),
+                : t("XR 세션을 시작하지 못했어요.", "Could not start the XR session."),
           );
         });
     },
@@ -220,7 +220,7 @@ export function XrWebtoonStudioHost({
           link.remove();
           setNotice(
             t(
-              `${fileName} 렌더가 끝났습니다. 다운로드 폴더를 확인해 주세요.`,
+              `${fileName} 렌더가 끝났어요. 다운로드 폴더를 확인해 주세요.`,
               `${fileName} rendered. Check your downloads folder.`,
             ),
           );
@@ -229,7 +229,7 @@ export function XrWebtoonStudioHost({
           if (!liveRef.current) return;
           setNotice(
             t(
-              "컷 렌더에 실패했습니다. 이 브라우저에서 WebGL이 막혀 있을 수 있어요.",
+              "컷 렌더에 실패했어요. 이 브라우저에서 WebGL이 막혀 있을 수 있어요.",
               "Cut rendering failed. WebGL may be blocked in this browser.",
             ),
           );
@@ -250,7 +250,7 @@ export function XrWebtoonStudioHost({
           if (liveRef.current) {
             setNotice(
               t(
-                "캐릭터 배치가 3D 무대에 반영됐습니다. AR/VR에서 확인해 보세요.",
+                "캐릭터 배치가 3D 무대에 반영됐어요. AR/VR에서 확인해 보세요.",
                 "Character staging applied to the 3D stage. Check it in AR/VR.",
               ),
             );
@@ -260,7 +260,7 @@ export function XrWebtoonStudioHost({
           if (liveRef.current) {
             setNotice(
               t(
-                "배치 반영에 실패했습니다. 이 브라우저에서 WebGL이 막혀 있을 수 있어요.",
+                "배치 반영에 실패했어요. 이 브라우저에서 WebGL이 막혀 있을 수 있어요.",
                 "Staging failed. WebGL may be blocked in this browser.",
               ),
             );
@@ -286,7 +286,7 @@ export function XrWebtoonStudioHost({
           }}
         >
           {t(
-            "XR 지원을 확인하지 못했습니다. 2D 미리보기는 그대로 사용할 수 있어요.",
+            "XR 지원을 확인하지 못했어요. 2D 미리보기는 그대로 사용할 수 있어요.",
             "Couldn't check XR support. 2D previews still work.",
           )}
         </p>

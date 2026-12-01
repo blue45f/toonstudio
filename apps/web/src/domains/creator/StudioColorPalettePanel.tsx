@@ -108,7 +108,7 @@ export function StudioColorPalettePanel({
     <div className="flex flex-col gap-2.5 rounded-2xl border border-white/10 bg-panel/70 p-3.5 shadow-md backdrop-blur-md">
       {/* Header with Title and Count Selector */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1.5 text-sm font-semibold text-fg-1">
+        <div className="flex items-center gap-1.5 text-sm font-semibold text-fg">
           {busy ? <Loader2 size={15} className="animate-spin text-accent" /> : <Palette size={15} className="text-accent" />}
           <span>이미지 주요 색상</span>
           {colors.length > 0 && (
@@ -128,7 +128,7 @@ export function StudioColorPalettePanel({
               className={`rounded-md px-2 py-0.5 font-medium transition-all ${
                 sampleCount === cnt
                   ? "bg-accent text-on-accent font-semibold shadow-sm"
-                  : "text-fg-3 hover:text-fg-1"
+                  : "text-fg-3 hover:text-fg"
               }`}
             >
               {cnt}색
@@ -190,7 +190,7 @@ export function StudioColorPalettePanel({
                       />
                     ) : null}
                   </span>
-                  <span className="font-mono text-[0.62rem] text-fg-3 group-hover:text-fg-1 tracking-tight">
+                  <span className="font-mono text-[0.62rem] text-fg-3 group-hover:text-fg tracking-tight">
                     {isCopied ? "복사됨" : copyFailed ? panelStatusText("studio.panelStatus.colorPalette.copyFailed", "복사 실패") : hex}
                   </span>
                 </button>
@@ -244,7 +244,7 @@ export function StudioColorPalettePanel({
 
       {!error && (
         <p className="text-[0.65rem] leading-relaxed text-fg-3">
-          100% 브라우저 클라이언트에서 고속 추출돼 서버 비용이 없습니다. 스와치를 클릭하면 즉시 주 색으로 적용되고 클립보드에 복사됩니다.
+          모든 추출을 브라우저 안에서 빠르게 처리해서 서버 비용이 들지 않아요. 스와치를 클릭하면 바로 주 색이 되고 클립보드에도 복사돼요.
         </p>
       )}
     </div>

@@ -17,7 +17,7 @@ import {
   type Bg3dModelVerificationOptions,
   type Bg3dVerifiedStoredRecord,
 } from "../bg3d/bg3d-model-library";
-import { STUDIO_BG3D_GLB_MIME } from "../bg3d/studio-bg3d-scene-document";
+import { STUDIO_BG3D_GLB_MIME } from "../contracts/studio-bg3d-scene-document";
 
 import type { StudioLift3dGlbFile } from "./studio-lift3d-glb";
 
@@ -145,13 +145,13 @@ function workerFailureDetail(error: unknown): string | null {
   const { code } = error as { readonly code?: unknown };
   switch (code) {
     case "timeout":
-      return "3D 모델 검사가 제한 시간을 넘겼습니다. 해상도를 낮춰 다시 만들어 등록해 보세요.";
+      return "3D 모델 검사가 제한 시간을 넘겼어요. 해상도를 낮춰 다시 만들어 등록해 보세요.";
     case "basis-worker-attestation-required":
-      return "3D 모델 검사기를 신뢰할 수 없어 등록을 멈췄습니다. 페이지를 새로고침한 뒤 다시 시도해 주세요.";
+      return "3D 모델 검사기를 신뢰할 수 없어 등록을 멈췄어요. 페이지를 새로고침한 뒤 다시 시도해 주세요.";
     case "disposed":
     case "protocol":
     case "worker-failed":
-      return "3D 모델 검사가 중간에 끊겼습니다. 잠시 후 다시 등록해 주세요.";
+      return "3D 모델 검사가 중간에 끊겼어요. 잠시 후 다시 등록해 주세요.";
     default:
       return null;
   }
@@ -181,7 +181,7 @@ export async function saveStudioLift3dToBg3dLibrary(
     return { ok: true, record };
   } catch (error) {
     if (isAbort(error)) {
-      return { ok: false, detail: "3D 모델 등록을 취소했습니다." };
+      return { ok: false, detail: "3D 모델 등록을 취소했어요." };
     }
     const workerDetail = workerFailureDetail(error);
     if (workerDetail !== null) return { ok: false, detail: workerDetail };
@@ -189,7 +189,7 @@ export async function saveStudioLift3dToBg3dLibrary(
       ok: false,
       detail: error instanceof Error && error.message.length > 0
         ? error.message
-        : "3D 모델 라이브러리에 등록하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+        : "3D 모델 라이브러리에 등록하지 못했어요. 잠시 후 다시 시도해 주세요.",
     };
   }
 }

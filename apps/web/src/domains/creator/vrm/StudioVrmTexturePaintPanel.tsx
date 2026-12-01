@@ -165,8 +165,8 @@ export function StudioVrmTexturePaintPanel({
           <div className="min-w-0">
             <h3 className="text-sm font-bold text-fg">3D 표면 페인트</h3>
             <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
-              모델 표면을 따라 직접 그리거나 ColorDrop으로 연결 영역을 채웁니다. 스포이드 버튼
-              또는 Alt+클릭으로 선택한 채널 값을 가져오며, 결과는 삽입 이미지와 캡처에 바로 반영됩니다.
+              모델 표면을 따라 직접 그리거나 ColorDrop으로 연결 영역을 채워요. 스포이드 버튼
+              또는 Alt+클릭으로 선택한 채널 값을 가져오며, 결과는 삽입 이미지와 캡처에 바로 반영돼요.
             </p>
           </div>
         </div>
@@ -185,7 +185,7 @@ export function StudioVrmTexturePaintPanel({
               {activeTextureLabel ?? "칠할 표면을 선택하세요"}
             </span>
             <span className="mt-0.5 block leading-relaxed">
-              {status || "뷰포트에서 옷·피부·머리 표면을 누르면 해당 텍스처가 선택됩니다."}
+              {status || "뷰포트에서 옷, 피부, 머리 표면을 누르면 해당 텍스처가 선택돼요."}
             </span>
           </span>
           <span className="shrink-0 tabular-nums" aria-label={`편집 중인 텍스처 ${targetCount}개`}>
@@ -200,7 +200,7 @@ export function StudioVrmTexturePaintPanel({
             <span className="flex min-w-0 items-start gap-2 leading-relaxed">
               <AlertTriangle className="mt-0.5 shrink-0 text-bad" size={14} aria-hidden />
               <span>
-                <span className="block font-bold text-fg">{t("studio.vrmPanelStatus.texturePaint.restoreInterrupted", "원본 텍스처 복원이 중단됐습니다.")}</span>
+                <span className="block font-bold text-fg">{t("studio.vrmPanelStatus.texturePaint.restoreInterrupted", "원본 텍스처 복원이 중단됐어요.")}</span>
                 <span className="mt-0.5 block">{restoreError}</span>
               </span>
             </span>
@@ -225,7 +225,7 @@ export function StudioVrmTexturePaintPanel({
           <button
             type="button"
             aria-pressed={settings.tool === "surface-brush"}
-            title="3D 모델 표면을 따라 직접 그립니다. 필압과 기울기는 로컬 UV 브러시에 반영됩니다."
+            title="3D 모델 표면을 따라 직접 그려요. 필압과 기울기는 로컬 UV 브러시에 반영돼요."
             className={cn(
               "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-2 text-[0.68rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
               settings.tool === "surface-brush"
@@ -240,7 +240,7 @@ export function StudioVrmTexturePaintPanel({
           <button
             type="button"
             aria-pressed={settings.tool === "fill"}
-            title="표면의 비슷한 색 영역을 서버 전송 없이 로컬 Worker에서 채웁니다."
+            title="표면의 비슷한 색 영역을 서버 전송 없이 로컬 Worker에서 채워요."
             className={cn(
               "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-2 text-[0.68rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
               settings.tool === "fill"
@@ -255,8 +255,8 @@ export function StudioVrmTexturePaintPanel({
         </div>
         <p className="text-[0.64rem] leading-relaxed text-fg-3">
           {settings.tool === "surface-brush"
-            ? "모델 위를 드래그해 직접 그립니다. 필압은 굵기에 반영되고 한 번의 제스처가 하나의 실행 취소 단계가 됩니다."
-            : "표면을 한 번 눌러 채웁니다. 계산은 기기 안에서 처리되며 텍스처 경계를 넘어 번지지 않습니다."}
+            ? "모델 위를 드래그해 직접 그려요. 필압은 굵기에 반영되고 한 번의 제스처가 하나의 실행 취소 단계가 돼요."
+            : "표면을 한 번 눌러 채워요. 계산은 기기 안에서 처리되며 텍스처 경계를 넘어 번지지 않아요."}
         </p>
       </fieldset>
 
@@ -297,7 +297,7 @@ export function StudioVrmTexturePaintPanel({
               disabled={editingDisabled}
               aria-label={eyedropperActive ? "표면 스포이드 취소" : "표면 스포이드"}
               aria-pressed={eyedropperActive}
-              title="한 번 눌러 표면 색을 선택합니다. 데스크톱에서는 Alt+클릭으로 잠시 사용할 수 있습니다."
+              title="한 번 눌러 표면 색을 선택해요. 데스크톱에서는 Alt+클릭으로 잠시 사용할 수 있어요."
               className={cn(
                 "inline-flex size-11 shrink-0 items-center justify-center rounded-lg border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45",
                 eyedropperActive
@@ -479,7 +479,7 @@ export function StudioVrmTexturePaintPanel({
           </label>
 
           <p className="text-[0.62rem] leading-relaxed text-fg-3">
-            현재 제품 경로는 round 촉과 혼색 없음만 지원합니다. 미지원 촉·혼색은 자동 대체하지 않습니다.
+            현재 제품 경로는 round 촉과 혼색 없음만 지원해요. 미지원 촉·혼색은 자동 대체하지 않아요.
           </p>
         </div>
 
@@ -528,8 +528,8 @@ export function StudioVrmTexturePaintPanel({
           </div>
           <p className="text-[0.62rem] leading-relaxed text-fg-3">
             {settings.fillScope === "contiguous"
-              ? "누른 지점과 이어진 비슷한 색만 채웁니다."
-              : "현재 텍스처 전체에서 비슷한 색을 찾습니다. 떨어진 UV 조각도 함께 바뀔 수 있습니다."}
+              ? "누른 지점과 이어진 비슷한 색만 채워요."
+              : "현재 텍스처 전체에서 비슷한 색을 찾아요. 떨어진 UV 조각도 함께 바뀔 수 있어요."}
           </p>
         </fieldset>
         </div>
@@ -559,8 +559,8 @@ export function StudioVrmTexturePaintPanel({
           disabled={disabled || strokeActive || !hasActiveTexture}
           aria-pressed={resetArmed}
           title={resetArmed
-            ? "한 번 더 누르면 선택한 텍스처를 원본으로 복원하고 편집 기록을 비웁니다."
-            : "원본 복원은 되돌릴 수 없습니다. 실수를 막기 위해 두 번 눌러 확인합니다."}
+            ? "한 번 더 누르면 선택한 텍스처를 원본으로 복원하고 편집 기록을 비워요."
+            : "원본 복원은 되돌릴 수 없어요. 실수를 막기 위해 두 번 눌러 확인해요."}
           className={cn(
             "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-2 text-[0.68rem] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40",
             resetArmed

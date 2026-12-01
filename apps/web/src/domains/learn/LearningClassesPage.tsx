@@ -101,8 +101,8 @@ function ClassCard({
       setStage("idle");
       setNotice(
         result.pointPricePaid > 0
-          ? `${formatPoints(result.pointPricePaid)}를 사용해 수강 등록이 완료됐습니다.`
-          : "무료로 수강 등록이 완료됐습니다.",
+          ? `${formatPoints(result.pointPricePaid)}를 사용해 수강 등록이 완료됐어요.`
+          : "무료로 수강 등록이 완료됐어요.",
       );
       return;
     }
@@ -115,8 +115,8 @@ function ClassCard({
     setStage("idle");
     setNotice(
       result.kind === "storage-unavailable"
-        ? learnStatusText("learn.status.classes.walletLoadFailed", "포인트 지갑을 불러오지 못했습니다. 잠시 뒤 다시 시도하세요.")
-        : learnStatusText("learn.status.classes.enrollFailed", "수강 등록을 완료하지 못했습니다. 잠시 뒤 다시 시도하세요."),
+        ? learnStatusText("learn.status.classes.walletLoadFailed", "포인트 지갑을 불러오지 못했어요. 잠시 뒤 다시 시도하세요.")
+        : learnStatusText("learn.status.classes.enrollFailed", "수강 등록을 완료하지 못했어요. 잠시 뒤 다시 시도하세요."),
     );
   }
 
@@ -124,8 +124,8 @@ function ClassCard({
     const refundedPoints = onCancel(product);
     setNotice(
       refundedPoints > 0
-        ? `수강을 취소하고 ${formatPoints(refundedPoints)}를 돌려받았습니다.`
-        : "수강을 취소했습니다.",
+        ? `수강을 취소하고 ${formatPoints(refundedPoints)}를 돌려받았어요.`
+        : "수강을 취소했어요.",
     );
   }
 
@@ -168,7 +168,7 @@ function ClassCard({
       </ol>
 
       <p className="learn-class-progress" role="status">
-        연결 강좌 {lessonsDone}/{lessonIds.length} 완료 — 등록 없이도 강좌와 실습 미션은 그대로 이용할 수 있습니다.
+        연결 강좌 {lessonsDone}/{lessonIds.length} 완료 — 등록 없이도 강좌와 실습 미션은 그대로 이용할 수 있어요.
       </p>
 
       <div className="learn-class-buybox">
@@ -185,9 +185,9 @@ function ClassCard({
         ) : stage === "confirming" ? (
           <div className="learn-class-confirm" role="group" aria-label={`${product.title} 등록 확인`}>
             <p>
-              등록하면 <strong>{formatPoints(product.pointPrice)}</strong>가 차감됩니다.
+              등록하면 <strong>{formatPoints(product.pointPrice)}</strong>가 차감돼요.
               현재 잔액 {formatPoints(balance)} → 등록 후 {formatPoints(balance - product.pointPrice)}.
-              현금 결제는 없습니다.
+              현금 결제는 없어요.
             </p>
             <div className="learn-actions">
               <button type="button" className="learn-primary" disabled={submitting} onClick={() => void submitEnroll()}>
@@ -201,12 +201,12 @@ function ClassCard({
         ) : stage === "insufficient" ? (
           <div className="learn-class-confirm" role="group" aria-label={`${product.title} 포인트 부족 안내`}>
             <p>
-              포인트가 <strong>{formatPoints(missingPoints)}</strong> 부족합니다.
+              포인트가 <strong>{formatPoints(missingPoints)}</strong> 부족해요.
               필요 {formatPoints(product.pointPrice)} · 현재 잔액 {formatPoints(shortageBalance)}.
             </p>
             <p>
-              포인트는 현금으로 살 수 없고 활동으로만 모을 수 있습니다.
-              하루 첫 로그인 10P, 컷츠 클립 게시 30P처럼 작품 활동과 학습을 이어 가면 쌓입니다.
+              포인트는 현금으로 살 수 없고 활동으로만 모을 수 있어요.
+              하루 첫 로그인 10P, 컷츠 클립 게시 30P처럼 작품 활동과 학습을 이어 가면 쌓여요.
             </p>
             <div className="learn-actions">
               <button type="button" className="learn-secondary" onClick={() => setStage("idle")}>
@@ -251,7 +251,7 @@ export function LearningClassesPage() {
   function persist(next: ClassEnrollmentState): boolean {
     setEnrollments(next);
     const saved = saveClassEnrollments(browserStorage(), next, enrollmentOwnerKey);
-    setWarning(saved ? "" : learnStatusText("learn.status.classes.saveWarning", "수강 등록 기록을 이 기기에 저장하지 못했습니다. 새로고침하면 등록 내역이 사라질 수 있습니다."));
+    setWarning(saved ? "" : learnStatusText("learn.status.classes.saveWarning", "수강 등록 기록을 이 기기에 저장하지 못했어요. 새로고침하면 등록 내역이 사라질 수 있어요."));
     return saved;
   }
 
@@ -288,15 +288,15 @@ export function LearningClassesPage() {
         <p className="learn-eyebrow">TOONSTUDIO CLASSES</p>
         <h1>강좌에서 끝내지 않고,<br />완성까지 가는 클래스.</h1>
         <p className="learn-intro">
-          클래스는 주차별 커리큘럼으로 강좌와 스튜디오 실습 미션을 하나로 묶은 과정입니다.
-          현금 결제는 없고, 무료이거나 활동으로 모은 포인트로 등록합니다.
-          연결된 강좌와 실습 미션은 등록 없이도 지금처럼 이용할 수 있습니다.
+          클래스는 주차별 커리큘럼으로 강좌와 스튜디오 실습 미션을 하나로 묶은 과정이에요.
+          현금 결제는 없고, 무료이거나 활동으로 모은 포인트로 등록해요.
+          연결된 강좌와 실습 미션은 등록 없이도 지금처럼 이용할 수 있어요.
         </p>
         <p className="learn-class-balance" role="status">
-          내 포인트 <strong>{formatPoints(balance)}</strong> · 포인트는 현금으로 살 수 없고 활동으로만 모을 수 있습니다.
+          내 포인트 <strong>{formatPoints(balance)}</strong> · 포인트는 현금으로 살 수 없고 활동으로만 모을 수 있어요.
         </p>
         <p className="learn-small">
-          클래스는 개인이 직접 등록해 듣는 수강 상품입니다. 교육기관에서 커리큘럼을 짜는 도구를 찾는다면{" "}
+          클래스는 개인이 직접 등록해 듣는 수강 상품이에요. 교육기관에서 커리큘럼을 짜는 도구를 찾는다면{" "}
           <Link to="/learn/classroom">클래스룸(교육기관)</Link>으로 가세요.
         </p>
       </header>
@@ -304,13 +304,13 @@ export function LearningClassesPage() {
       <aside className="learn-caution">
         <h2>포인트는 활동으로 모아요</h2>
         <p>
-          하루 첫 로그인 10P, 컷츠 클립 게시 30P처럼 매일의 활동이 포인트로 쌓입니다.
-          포인트 클래스에 등록할 때만 차감되고, 수강을 취소하면 그대로 돌려받습니다.
+          하루 첫 로그인 10P, 컷츠 클립 게시 30P처럼 매일의 활동이 포인트로 쌓여요.
+          포인트 클래스에 등록할 때만 차감되고, 수강을 취소하면 그대로 돌려받아요.
         </p>
       </aside>
 
       {warning && <p className="learn-caution" role="status">{warning}</p>}
-      {enrolledCount > 0 && <p className="learn-small" role="status">내 수강 클래스 {enrolledCount}건 · 등록 내역은 이 브라우저에 저장됩니다.</p>}
+      {enrolledCount > 0 && <p className="learn-small" role="status">내 수강 클래스 {enrolledCount}건 · 등록 내역은 이 브라우저에 저장돼요.</p>}
 
       <div className="learn-class-grid">
         {CLASS_PRODUCTS.map((product) => (
@@ -330,7 +330,7 @@ export function LearningClassesPage() {
         <div>
           <p className="learn-eyebrow">FREE FIRST</p>
           <h2>먼저 무료 강좌로 시작해 보세요.</h2>
-          <p>클래스의 모든 연결 강좌는 무료로 열려 있습니다. 진도를 쌓으며 포인트도 함께 모아 보세요.</p>
+          <p>클래스의 모든 연결 강좌는 무료로 열려 있어요. 진도를 쌓으며 포인트도 함께 모아 보세요.</p>
         </div>
         <Link className="learn-secondary" to="/learn">전체 강좌 보기 →</Link>
       </section>

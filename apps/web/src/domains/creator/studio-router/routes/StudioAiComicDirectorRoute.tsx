@@ -45,7 +45,7 @@ interface StudioAiComicDirectorRouteProps {
 
 function uid(): string {
   return createSecureRandomUuid(
-    creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.sessionIdUnavailable", "이 브라우저에서는 안전한 AI 코믹 디렉터 세션 ID를 만들 수 없습니다."),
+    creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.sessionIdUnavailable", "이 브라우저에서는 안전한 AI 코믹 디렉터 세션 ID를 만들 수 없어요."),
   );
 }
 
@@ -127,7 +127,7 @@ function DirectorDeviceSession({ resolution }: StudioAiComicDirectorRouteProps) 
     const write = (expected: string | null, value: string) => writeDirectorDeviceDraft(id, expected, value);
     readDirectorDeviceDraft(id).then(({ session, raw }) => {
       if (!active) return;
-      if (session && (session.workId !== workId || session.remixSourceWorkId !== remixSourceWorkId)) throw Error("다른 작품의 대본입니다.");
+      if (session && (session.workId !== workId || session.remixSourceWorkId !== remixSourceWorkId)) throw Error("다른 작품의 대본이에요.");
       const seed = session ? { ...session, jobs: reconcileStudioAiComicDirectorJobs(session.jobs) }
         : createStudioAiComicDirectorSession({ id, workId, remixSourceWorkId, title: "새 AI 코믹 디렉터 세션" });
       setDraft(new StudioDirectorDraftSync(seed, raw, write));
@@ -197,14 +197,14 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
   const rejectMismatchedScope = useCallback(() => {
     setScopeRejected(true);
     setSyncState("error");
-    setMessage(creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.scopeMismatch", "이 작품과 저장된 대본이 일치하지 않습니다. 현재 대본을 보존했습니다."));
+    setMessage(creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.scopeMismatch", "이 작품과 저장된 대본이 일치하지 않아요. 현재 대본을 보존했어요."));
   }, []);
 
   const reflectRemote = useCallback((kind: "read" | "save" | "reload", issued: StudioAiComicDirectorSessionDocument, remote: StudioAiComicDirectorSessionDocument) => {
     const state = draft.receive(kind, issued, remote);
     setDraftView(draft.snapshot());
     setSyncState(state);
-    if (state === "conflict") setMessage("서버의 원고와 이 기기의 수정본이 달라요. 로컬 대본을 유지했습니다.");
+    if (state === "conflict") setMessage("서버의 원고와 이 기기의 수정본이 달라요. 로컬 대본을 유지했어요.");
     if (state === "local") setMessage("응답을 기다리는 동안 수정한 대본은 계속 편집할 수 있어요.");
     return state;
   }, [draft]);
@@ -289,7 +289,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
       if (!mounted.current) return;
       if (result.ok) {
         if (reflectRemote(kind, issued, result.data) === "saved") {
-          setMessage(kind === "save" ? "클라우드에 대본과 제작 기준을 저장했습니다." : "클라우드에 저장된 콘티를 불러왔습니다.");
+          setMessage(kind === "save" ? "클라우드에 대본과 제작 기준을 저장했어요." : "클라우드에 저장된 콘티를 불러왔어요.");
         }
       } else {
         if (result.code === "conflict") draft.conflicted = true;
@@ -338,11 +338,11 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
     if (result.ok) {
       if (draft.current.visualBible !== session.visualBible) {
         setSyncState("local");
-        setMessage("먼저 보낸 작품 기준을 저장했습니다. 이후 수정한 기준은 이 기기에 남아 있습니다.");
+        setMessage("먼저 보낸 작품 기준을 저장했어요. 이후 수정한 기준은 이 기기에 남아 있어요.");
         return;
       }
       patchSession({ visualBible: result.data });
-      setMessage(`작품 바이블 버전 #${result.data.revision}을 저장했습니다.`);
+      setMessage(`작품 바이블 버전 #${result.data.revision}을 저장했어요.`);
     } else {
       setSyncState(result.code === "not_authenticated" ? "local" : "error");
       setMessage(result.message);
@@ -355,7 +355,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
     if (!mounted.current || actor !== useApp.getState().userId) return;
     const href = saved && draft.current === session && prepareDirectorEditorReturn(session, resolution.editorHref, request);
     if (!href) {
-      setMessage(creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.handoffFailed", "콘티를 원고로 넘기지 못했습니다. 이 기기의 저장 공간과 작품 로그인을 확인해 주세요."));
+      setMessage(creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.handoffFailed", "콘티를 원고로 넘기지 못했어요. 이 기기의 저장 공간과 작품 로그인을 확인해 주세요."));
       return;
     }
     if (window.crossOriginIsolated) navigate(href);
@@ -510,12 +510,12 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
         {storageFailed && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warn/45 bg-warn/10 p-3">
             <p role="alert" className="min-w-0 flex-1 basis-60 text-sm text-fg">
-              {creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.deviceSaveFailed", "이 기기에 대본을 저장하지 못했습니다. 창을 닫기 전에 다시 저장하거나 대본을 복사하세요.")}
+              {creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.deviceSaveFailed", "이 기기에 대본을 저장하지 못했어요. 창을 닫기 전에 다시 저장하거나 대본을 복사하세요.")}
             </p>
             <button type="button" className={cn("min-h-11 rounded-lg border border-line bg-card px-3 text-sm font-semibold", STUDIO_FOCUS_RING)}
               onClick={async () => {
                 await retryFailedStudioLocalDatabaseOpen();
-                if (await draft.persist(true) && mounted.current) setMessage(creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.deviceSaved", "이 기기에 대본을 저장했습니다."));
+                if (await draft.persist(true) && mounted.current) setMessage(creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.deviceSaved", "이 기기에 대본을 저장했어요."));
               }}>
               {creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.retryDeviceSave", "이 기기에 다시 저장")}
             </button>
@@ -584,7 +584,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
                     <div>
                       <h2 className="text-sm font-bold">이야기와 제작 기준</h2>
                       <p className="text-xs text-fg-3">
-                        원문은 보존되고 Studio 편집기로 그대로 전달됩니다.
+                        원문은 보존되고 Studio 편집기로 그대로 전달돼요.
                       </p>
                     </div>
                   </div>
@@ -689,7 +689,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
               <section className="rounded-2xl border border-line bg-panel p-4">
                 <h2 className="text-sm font-bold">컷 연출 준비</h2>
                 <p className="mt-1 text-xs text-fg-3">
-                  현재 세션에는 {session.scenes.length}개 컷이 있습니다. Studio 편집기에서 체크박스 다중 선택, 비트·카메라·대사·연속성 기준을 조정할 수 있습니다.
+                  현재 세션에는 {session.scenes.length}개 컷이 있어요. Studio 편집기에서 체크박스 다중 선택, 비트, 카메라, 대사, 연속성 기준을 조정할 수 있어요.
                 </p>
                 <button
                   type="button"
@@ -705,7 +705,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
               <div className="grid gap-4 xl:grid-cols-2">
                 <section className="rounded-2xl border border-line bg-panel p-4">
                   <div className="flex items-center gap-2"><Sparkles size={16} className="text-accent" aria-hidden /><h2 className="text-sm font-bold">제작 작업</h2></div>
-                  <p className="mt-1 text-xs text-fg-3">생성·부분 수리·품질 분석·레이어 분리 작업은 작업 번호와 안전 잠금으로 복구 가능하게 기록됩니다.</p>
+                  <p className="mt-1 text-xs text-fg-3">생성, 부분 수리, 품질 분석, 레이어 분리 작업은 작업 번호와 안전 잠금과 함께 기록돼 복구할 수 있어요.</p>
                   <div className="mt-3 space-y-2">
                     {session.jobs.length ? session.jobs.map((job) => (
                       <article key={job.id} className="rounded-xl border border-line bg-card p-3">
@@ -713,7 +713,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
                         <p className="mt-1 text-xs tabular-nums text-fg-3" title={job.operationId}>{job.progressDone}/{job.progressTotal} · 작업 #{job.operationId.slice(0, 8)}</p>
                         {job.error ? <p className="mt-1 text-xs text-bad">{resolvePersistedAiErrorText(job.error)}</p> : null}
                       </article>
-                    )) : <p className="rounded-xl border border-dashed border-line p-5 text-center text-xs text-fg-3">{creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.jobsEmpty", "아직 작업 기록이 없습니다.")}</p>}
+                    )) : <p className="rounded-xl border border-dashed border-line p-5 text-center text-xs text-fg-3">{creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.jobsEmpty", "아직 작업 기록이 없어요.")}</p>}
                   </div>
                 </section>
                 <section className="rounded-2xl border border-line bg-panel p-4">

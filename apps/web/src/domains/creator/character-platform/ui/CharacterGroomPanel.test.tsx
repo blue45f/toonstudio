@@ -16,7 +16,7 @@ import type { CharacterGroomRuntimeState } from "../groom/use-character-groom-ru
 vi.mock("@/shared/lib/i18n", () => ({ useT: () => (_key: string, fallback: string) => fallback }));
 afterEach(cleanup);
 
-function fixture(options: { readonly supported?: boolean; readonly hydrated?: boolean; readonly anchored?: boolean; readonly anchorAttached?: boolean; readonly notices?: readonly string[] } = {}) {
+function fixture(options: { readonly supported?: boolean; readonly hydrated?: boolean; readonly anchored?: boolean; readonly anchorAttached?: boolean; readonly notices?: readonly string[]; readonly compact?: boolean } = {}) {
   const document = migrateCharacterDocumentV2ToV3(createCharacterDocumentV2({
     documentId: "character:groom-ui",
     model: { assetId: "model:hero", assetVersion: "1", contentSha256: null, mode: "canonical", topologyFamily: "family:test", topologyRevision: "topology:test", rigRevision: "rig:1", morphRevision: "morph:1", rendererRevision: "renderer:1" },
@@ -47,7 +47,8 @@ function fixture(options: { readonly supported?: boolean; readonly hydrated?: bo
       undo: () => authority.undo(), redo: () => authority.redo(), exportJson: () => "", importJson: async () => false,
       saveNow: async () => true, retryRestore: () => undefined, setRuntimeSyncPending: () => undefined,
     };
-    return <CharacterGroomPanel authoring={hook} runtime={runtime} />;
+    return <CharacterGroomPanel authoring={hook} runtime={runtime} previewPrefix="groom-preview/test/"
+      compactPreview={options.compact === true && snapshot.previewCommandId?.startsWith("groom-preview/test/") === true} />;
   }
   render(<Harness />);
   return authority;
@@ -64,10 +65,49 @@ function ribbon(authority: CharacterAuthoringAuthority) {
 }
 
 describe("CharacterGroomPanel", () => {
+  it("가닥 끝의 음수 입력 중 미완성 값은 미리보기를 보존하고 표시 반올림은 원본을 바꾸지 않는다", () => {
+    const authority = fixture();
+    click("그룹 추가"); click("헤어 미리보기");
+    fireEvent.change(screen.getByRole("combobox", { name: "제어점" }), { target: { value: "3" } });
+    const x = screen.getByRole<HTMLInputElement>("spinbutton", { name: "X (m)" });
+    fireEvent.change(x, { target: { value: "0.0187654321" } });
+    fireEvent.blur(x);
+    expect(x.value).toBe("0.01877");
+    fireEvent.change(x, { target: { value: "" } });
+    expect(x.value).toBe("");
+    const before = authority.getSnapshot().previewDocument?.groom.groups[0].guides[0];
+    expect(before?.points[3].position[0]).toBe(0.0187654321);
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.change(x, { target: { value: "-0.035" } });
+    fireEvent.blur(x);
+    click("헤어 적용");
+    const after = authority.getSnapshot().document.groom.groups[0].guides[0];
+    expect(after.points.slice(0, 3)).toEqual(before?.points.slice(0, 3));
+    expect(after.points[3].position[0]).toBe(-0.035);
+  });
+
+  it("작은 화면에서 미리보기를 편집하면 초안을 이어가고 적용·취소는 원본과 이력을 구분한다", () => {
+    const authority = fixture({ compact: true });
+    click("그룹 추가"); click("가이드 추가"); click("헤어 미리보기");
+    expect(screen.queryByRole("button", { name: "그룹 추가" })).toBeNull();
+    click("헤어 가이드 편집");
+    expect(authority.getSnapshot().previewDocument).toBeNull();
+    expect(screen.getByRole("combobox", { name: "헤어 가이드" }).querySelectorAll("option")).toHaveLength(2);
+    expect(authority.getSnapshot().canUndo).toBe(false);
+    click("헤어 미리보기"); click("헤어 적용");
+    const savedGroom = authority.getSnapshot().document.groom;
+    expect(savedGroom.groups[0]?.guides).toHaveLength(2);
+    click("가이드 추가"); click("헤어 미리보기"); click("헤어 취소");
+    expect(authority.getSnapshot().previewDocument).toBeNull();
+    expect(authority.getSnapshot().document.groom).toEqual(savedGroom);
+    click("저작 실행 취소");
+    expect(authority.getSnapshot().document.groom.groups).toHaveLength(0);
+  });
+
   it("부착된 임포트 가이드의 profile·표시를 V3 preview/apply/undo로 편집하며 앵커 원본을 보존한다", () => {
     const authority = fixture({ anchored: true, anchorAttached: true });
     const anchor = authority.getSnapshot().document.groom.groups[0]?.guides[0]?.points[0]?.surfaceAnchor;
-    expect(screen.getByText(/두피 루트 앵커가 원본 표면에 부착되었습니다/).textContent).toContain("자동 재투영은 지원하지 않습니다");
+    expect(screen.getByText(/머리카락이 머리에 붙었어요/).textContent).toContain("자동 재투영은 지원하지 않아요");
     expect(screen.getByRole("spinbutton", { name: "길이 배율" }).hasAttribute("disabled")).toBe(false);
     expect(screen.getByRole("group", { name: "선택 가이드 곡선" }).hasAttribute("disabled")).toBe(true);
     fireEvent.change(screen.getByRole("spinbutton", { name: "길이 배율" }), { target: { value: "1.6" } });
@@ -84,9 +124,9 @@ describe("CharacterGroomPanel", () => {
 
   it("확인되지 않은 두피 토폴로지는 부착 완료로 표시하지 않고 구체적인 복구 제한을 알린다", () => {
     fixture({ anchored: true, notices: ["두피 토폴로지가 원본과 다릅니다. 원래 모델을 복원해 주세요."] });
-    expect(screen.queryByText(/두피 루트 앵커가 원본 표면에 부착되었습니다/)).toBeNull();
+    expect(screen.queryByText(/머리카락이 머리에 붙었어요/)).toBeNull();
     expect(screen.getByText(/두피 토폴로지가 원본과 다릅니다/)).toBeTruthy();
-    expect(screen.getByText(/다른 topology, 여러 점의 앵커/)).toBeTruthy();
+    expect(screen.getByText(/토폴로지가 다르거나 앵커가 여러 점이거나/)).toBeTruthy();
   });
 
   it("그룹·가이드를 추가하고 실제 미리보기 좌표를 수정한 뒤 취소하면 원본을 유지한다", () => {

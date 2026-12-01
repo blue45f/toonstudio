@@ -3,6 +3,14 @@ import { CheckCircle2, MonitorCog, Save, Trash2, TriangleAlert } from "lucide-re
 import { useId } from "react";
 
 import type { StudioCompanionWindowLayoutSurface } from "./studio-companion-window-layout";
+import {
+  DEFAULT_PANEL_SNAP_OPTIONS,
+  inspectRuntimeResilienceReadiness,
+  snapAndClampPanelToDisplay,
+  type DisplayMonitorBounds,
+  type PanelClampResolution,
+  type PinnedPanelRect,
+} from "./runtime-resilience";
 
 import { SwitchIndicator } from "@/shared/components/ui/switch";
 import { cn } from "@/shared/lib/utils";
@@ -23,6 +31,12 @@ export interface StudioCompanionWindowLayoutControlsProps {
   /** Optional until the companion page wires manual capture into its placement runtime. */
   onCapture?: () => void;
   onClear: () => void;
+  /** Optional multi-monitor bounds used to snap and clamp detached panel positions on capture. */
+  displayBounds?: readonly DisplayMonitorBounds[];
+  /** Optional current panel rectangle to guard against off-screen escape across monitors. */
+  panelRect?: PinnedPanelRect;
+  /** Optional callback receiving the clamped multi-monitor panel resolution on capture. */
+  onResolvePinnedLayout?: (resolution: PanelClampResolution) => void;
 }
 
 const SURFACE_LABELS: Readonly<Record<StudioCompanionWindowSurface, string>> = {
@@ -40,7 +54,7 @@ function describePersistence(
   if (status === "unsupported") {
     return {
       label: "자동 배치 미지원",
-      detail: r3c07StatusText("studio.panelStatus.r3c07.companionLayout.restoreUnsupported", "이 브라우저에서는 창 위치 자동 복원을 지원하지 않습니다."),
+      detail: r3c07StatusText("studio.panelStatus.r3c07.companionLayout.restoreUnsupported", "이 브라우저에서는 창 위치 자동 복원을 지원하지 않아요."),
       warning: true,
     };
   }
@@ -49,8 +63,8 @@ function describePersistence(
     return {
       label: "현재 세션만",
       detail: enabled
-        ? "브라우저 저장이 제한되어 창을 닫기 전까지만 기억합니다."
-        : "브라우저 저장이 제한되어 켜더라도 현재 세션에서만 유지됩니다.",
+        ? "브라우저 저장이 제한돼서 창을 닫기 전까지만 기억해요."
+        : "브라우저 저장이 제한돼서 켜더라도 지금 세션에서만 유지돼요.",
       warning: true,
     };
   }
@@ -58,7 +72,7 @@ function describePersistence(
   if (!enabled) {
     return {
       label: "기억 꺼짐",
-      detail: "켜면 이 역할의 창 위치와 크기를 자동으로 기억합니다.",
+      detail: "켜면 이 역할의 창 위치와 크기를 자동으로 기억해요.",
       warning: false,
     };
   }
@@ -66,14 +80,14 @@ function describePersistence(
   if (hasSavedLayout) {
     return {
       label: "배치 저장됨",
-      detail: "다음에 같은 역할의 창을 열면 저장된 배치로 복원합니다.",
+      detail: "다음에 같은 역할의 창을 열면 저장된 배치로 되살려요.",
       warning: false,
     };
   }
 
   return {
     label: "이동 후 저장",
-    detail: "창을 옮기거나 크기를 바꾸면 이 역할의 배치를 기억합니다.",
+    detail: "창을 옮기거나 크기를 바꾸면 이 역할의 배치를 기억해요.",
     warning: false,
   };
 }
@@ -87,6 +101,9 @@ export function StudioCompanionWindowLayoutControls({
   onEnabledChange,
   onCapture,
   onClear,
+  displayBounds,
+  panelRect,
+  onResolvePinnedLayout,
 }: StudioCompanionWindowLayoutControlsProps) {
   const id = useId();
   const titleId = `${id}-title`;
@@ -95,16 +112,33 @@ export function StudioCompanionWindowLayoutControls({
   const privacyId = `${id}-privacy`;
   const surfaceLabel = SURFACE_LABELS[surface];
   const persistence = describePersistence(persistenceStatus, enabled, hasSavedLayout);
+  const resilienceReadiness = inspectRuntimeResilienceReadiness();
+  const pinnedResolution =
+    panelRect && displayBounds && displayBounds.length > 0
+      ? snapAndClampPanelToDisplay(panelRect, displayBounds, DEFAULT_PANEL_SNAP_OPTIONS)
+      : null;
+  const displayPinGuardState = pinnedResolution
+    ? pinnedResolution.wasClamped
+      ? "clamped"
+      : "aligned"
+    : resilienceReadiness.layoutPinGuard;
   const switchDisabled = disabled || persistenceStatus === "unsupported";
   const captureDisabled = disabled
     || !enabled
     || persistenceStatus === "unsupported"
     || !onCapture;
   const clearDisabled = disabled || !hasSavedLayout;
+  const handleCapture = () => {
+    if (pinnedResolution) {
+      onResolvePinnedLayout?.(pinnedResolution);
+    }
+    onCapture?.();
+  };
 
   return (
     <section
       aria-labelledby={titleId}
+      data-display-pin-guard={displayPinGuardState}
       className="min-w-0 rounded-lg border border-line/70 bg-card/70 p-2.5"
     >
       <div className="flex min-w-0 items-start gap-2.5">
@@ -137,7 +171,7 @@ export function StudioCompanionWindowLayoutControls({
             </span>
           </div>
           <p id={descriptionId} className="mt-0.5 text-[0.66rem] leading-relaxed text-fg-3">
-            역할마다 독립적으로 위치와 크기를 복원합니다.
+            역할마다 위치와 크기를 따로 되살려요.
           </p>
         </div>
       </div>
@@ -170,7 +204,7 @@ export function StudioCompanionWindowLayoutControls({
           type="button"
           aria-describedby={`${descriptionId} ${statusId} ${privacyId}`}
           disabled={captureDisabled}
-          onClick={onCapture}
+          onClick={handleCapture}
           className={cn(
             "inline-flex min-h-11 min-w-0 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-raised px-2",
             "text-[0.68rem] font-semibold text-fg-2 outline-none transition-[border-color,background-color,color] duration-150",
@@ -213,8 +247,8 @@ export function StudioCompanionWindowLayoutControls({
         {persistence.detail}
       </p>
       <p id={privacyId} className="mt-0.5 break-words text-[0.61rem] leading-relaxed text-fg-3">
-        창 위치·크기와 복원에 필요한 최소한의 모니터 크기·배율·상대 배치 특성만 이 기기에 저장합니다.
-        모니터 이름·ID와 작품·세션·계정 정보는 저장하지 않습니다.
+        창 위치와 크기, 그리고 되살리는 데 꼭 필요한 모니터 크기, 배율, 상대 배치 정보만 이 기기에 저장해요.
+        모니터 이름과 ID, 작품, 세션, 계정 정보는 저장하지 않아요.
       </p>
     </section>
   );

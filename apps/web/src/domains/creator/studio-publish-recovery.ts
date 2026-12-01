@@ -61,12 +61,12 @@ export function privateStudioPublicationDirective(
 function assertOwnedRevision(work: WorkDetail): number {
   if (!work.isOwner) {
     throw new StudioPublishRecoveryError(
-      "작품 소유자만 게시를 취소하거나 비공개로 전환할 수 있습니다.",
+      "작품 소유자만 게시를 취소하거나 비공개로 바꿀 수 있어요.",
     );
   }
   if (!Number.isSafeInteger(work.revision) || Number(work.revision) < 1) {
     throw new StudioPublishRecoveryError(
-      "최신 작품 revision을 확인하지 못했습니다. 작품을 다시 불러와 주세요.",
+      "작품의 최신 revision을 확인하지 못했어요. 작품을 다시 불러와 주세요.",
     );
   }
   return Number(work.revision);
@@ -82,14 +82,14 @@ export function studioPublishRecoveryRequest(input: {
       : "studio.work.make-private",
     title: input.scheduled ? "게시 예약 취소" : "작품 비공개 전환",
     intro: input.scheduled
-      ? `“${title}”의 예약 공개를 취소하고 비공개 초안으로 돌립니다.`
-      : `“${title}”을 공개 화면과 탐색 결과에서 내리고 비공개 초안으로 돌립니다.`,
+      ? `“${title}”의 예약 공개를 취소하고 비공개 초안으로 돌려요.`
+      : `공개 화면과 탐색 결과에서 “${title}” 작품을 내리고 비공개 초안으로 돌려요.`,
     losses: input.scheduled
       ? [{ label: "설정한 예약 공개 시각" }]
       : [{ label: "현재 공개 페이지와 탐색 노출" }],
     gains: ["소유자만 열 수 있는 비공개 초안"],
     reversibility: "document-untouched",
-    undoNote: "원고와 revision은 유지되며 게시 설정에서 다시 공개할 수 있습니다.",
+    undoNote: "원고와 revision은 그대로 남고, 게시 설정에서 다시 공개할 수 있어요.",
     confirmLabel: input.scheduled ? "예약 취소하고 비공개로" : "비공개로 전환",
   };
 }
@@ -101,7 +101,7 @@ export async function makeStudioPublishedWorkPrivate(input: {
 }): Promise<StudioPublishRecoveryResult> {
   const workId = input.workId.trim();
   if (!workId) {
-    throw new StudioPublishRecoveryError("비공개로 전환할 작품 ID가 없습니다.");
+    throw new StudioPublishRecoveryError("비공개로 바꿀 작품 ID가 없어요.");
   }
   const load = input.dependencies?.loadWork ?? getWork;
   const update = input.dependencies?.updateWork ?? updateWork;

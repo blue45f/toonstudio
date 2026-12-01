@@ -46,6 +46,39 @@ const failedStorageSignal = {
 };
 
 describe("resolveStudioDraftSaveCenter", () => {
+  it("오프라인 사본을 확인하는 동안 저장 완료나 불러오기 실패를 표시하지 않는다", () => {
+    const cold = input({ isOnline: false, hydrated: false, hydrationFailed: true, offlinePreviewPhase: "checking" });
+    expect(resolveStudioDraftSaveCenter(cold)).toMatchObject({
+      phase: "loading", tone: "progress", compactLabel: "기기 사본 확인 중",
+      saveActionLabel: "기기 사본 확인 중", saveActionDisabled: true,
+      server: { title: "오프라인" }, device: { title: "기기 사본 확인 중" },
+    });
+    expect(resolveStudioDraftSaveCenter(cold, (_ko, en) => en).compactLabel).toBe("Checking the on-device copy");
+    expect(resolveStudioDraftSaveCenter({ ...cold, isOnline: true }).phase).toBe("load-risk");
+  });
+
+  it("확인한 오프라인 기기 사본을 읽기 전용으로 안내하고 서버 저장은 계속 잠근다", () => {
+    const coldDraft = input({ isOnline: false, hydrated: false, hydrationFailed: true, offlinePreviewPhase: "visible" });
+    const status = resolveStudioDraftSaveCenter(coldDraft);
+    expect(status).toMatchObject({
+      phase: "offline", compactLabel: "읽기 전용", saveActionDisabled: true,
+      device: { title: "기기에 저장된 원고" }, server: { title: "오프라인" },
+    });
+    expect(resolveStudioDraftSaveCenter({ ...coldDraft, offlinePreviewPhase: undefined })).toMatchObject({
+      phase: "load-risk", primaryAction: "versions", saveActionLabel: "버전·복구 열기",
+    });
+    const english = resolveStudioDraftSaveCenter(coldDraft, (_ko, en) => en);
+    expect(english).toMatchObject({
+      compactLabel: "Read-only", headline: "On-device manuscript", saveActionLabel: "Read-only",
+      device: { detail: "The saved copy is open in read-only mode." }, server: { title: "Offline" },
+    });
+    const storageFailure = { level: "failed", title: "기기 저장 실패", at: 10 } as const;
+    expect(resolveStudioDraftSaveCenter({ ...coldDraft, storageSignal: storageFailure })).toMatchObject({
+      phase: "local-risk", primaryAction: "save", saveActionLabel: "읽기 전용", saveActionDisabled: true,
+    });
+    expect(resolveStudioDraftSaveCenter({ ...coldDraft, isOnline: true }).phase).toBe("load-risk");
+  });
+
   it("keeps device recovery and server revision as separate saved authorities", () => {
     const model = resolveStudioDraftSaveCenter(input());
 
@@ -85,12 +118,17 @@ describe("resolveStudioDraftSaveCenter", () => {
     expect(model.saveActionLabel).toBe("초안 저장 계속");
   });
 
-  it("does not call an offline document cloud-saved", () => {
+  it("오프라인에서 쓰기 권한만 있는 원고에 기기 저장이나 서버 저장을 알리지 않는다", () => {
     const model = resolveStudioDraftSaveCenter(input({ isOnline: false }));
 
     expect(model.phase).toBe("offline");
-    expect(model.compactLabel).toBe("오프라인 · 기기 저장");
+    expect(model.compactLabel).toBe("오프라인");
+    expect(model.ariaLiveMessage).toBe("오프라인. 서버 연결 없이 작업 중이에요");
     expect(model.server.title).toBe("서버는 오프라인");
+    expect(model.detail).toBe("인터넷에 연결하면 원고를 서버에 저장할 수 있어요.");
+    expect(model.detail).toBe(model.server.detail);
+    expect(resolveStudioDraftSaveCenter(input({ isOnline: false }), (_ko, en) => en).detail)
+      .toBe("Reconnect to save the manuscript to the server.");
     expect(model.saveActionLabel).toBe("연결 후 저장 예약");
     expect(model.saveActionDisabled).toBe(false);
   });

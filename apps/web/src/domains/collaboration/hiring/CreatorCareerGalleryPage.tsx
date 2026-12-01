@@ -272,7 +272,7 @@ export function CreatorCareerGalleryPage() {
           {translateCurrentStaticSourceText("domains.collaboration.hiring.CreatorCareerPanel", "ko", "면책 안내")}
         </summary>
         <p className="mt-2 pb-1 text-xs leading-6 text-fg-3">
-          창작자가 공개 권리를 확인하고 올린 링크입니다. 경력은 본인 작성이며 검증 배지가 아닙니다. 커버 이미지는 창작자가 등록한 외부 주소를 그대로 불러와 보여 주며, 이곳에 복제·저장하지 않습니다.
+          창작자가 공개 권리를 확인하고 올린 링크예요. 경력은 본인 작성이며 검증 배지가 아니에요. 커버 이미지는 창작자가 등록한 외부 주소를 그대로 불러와 보여 주며, 이곳에 복제·저장하지 않아요.
         </p>
       </details>
 
@@ -307,7 +307,7 @@ export function CreatorCareerGalleryPage() {
         <div className="rounded-xl border border-dashed border-line px-4 py-8 text-center">
           <img src="/images/empty-library.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" className="mx-auto mb-4 h-32 w-full max-w-sm rounded-xl border border-line/60 object-cover" />
           <p className="text-sm font-medium text-fg">{t("collaboration.careerGallery.empty", "공개된 포트폴리오가 아직 없어요.")}</p>
-          <p className="mt-1 text-xs leading-6 text-fg-3">경력·포트폴리오 탭에서 경력을 작성하고 공개 전시를 켜면 이곳에 표시됩니다.</p>
+          <p className="mt-1 text-xs leading-6 text-fg-3">경력·포트폴리오 탭에서 경력을 작성하고 공개 전시를 켜면 이곳에 표시돼요.</p>
         </div>
       )}
 

@@ -11,9 +11,9 @@ export function createSubmissionSnapshot(
 ): BusinessPlanParseResult<BusinessPlanDocument> {
   const errors: string[] = [];
   if (!label.trim() || label.length > 500) errors.push("제출 후보 이름은 1~500자로 입력해 주세요.");
-  if (!substantive(document.workingText)) errors.push("제출 후보에 보관할 작업용 원문이 없습니다.");
-  if (!parseDate(document.updatedAt)) errors.push("작업용 문서의 수정 시각이 올바르지 않습니다.");
-  if (!Number.isFinite(now.getTime())) errors.push("제출 후보의 생성 시각이 올바르지 않습니다.");
+  if (!substantive(document.workingText)) errors.push("제출 후보에 보관할 작업용 원문이 없어요.");
+  if (!parseDate(document.updatedAt)) errors.push("작업용 문서의 수정 시각이 올바르지 않아요.");
+  if (!Number.isFinite(now.getTime())) errors.push("제출 후보의 생성 시각이 올바르지 않아요.");
   if (errors.length) return { ok: false, errors };
   const history = document.history.map((item) => ({ ...item }));
   if (document.submission) history.push({ ...document.submission, type: "제출 후보" });

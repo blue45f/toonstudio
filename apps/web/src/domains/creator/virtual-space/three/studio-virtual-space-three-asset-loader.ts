@@ -63,7 +63,7 @@ export function disposeStudioThreeOwnedModel(root: THREE.Object3D): void {
   for (const bitmap of bitmaps) {
     try { bitmap.close(); } catch (error) { failures.push(error); }
   }
-  if (failures.length) throw new AggregateError(failures, "3D 모델 자원 해제에 실패했습니다.");
+  if (failures.length) throw new AggregateError(failures, "3D 모델 자원 해제에 실패했어요.");
 }
 
 /** 전송 최적화된 실제 GLB·PBR 텍스처·스키닝과 내장 모션을 보존하며 장면에 배치한다. */
@@ -132,7 +132,7 @@ export function loadStudioThreeModelProps(
     getPendingRevision: () => pending.getPendingRevision(),
     async whenIdle() {
       await pending.whenIdle();
-      if (cleanupFailures.length) throw new AggregateError([...cleanupFailures], "3D 소품 원본 해제에 실패했습니다.");
+      if (cleanupFailures.length) throw new AggregateError([...cleanupFailures], "3D 소품 원본 해제에 실패했어요.");
     },
     update(deltaSeconds) {
       if (reducedMotion?.matches) return;
@@ -157,7 +157,7 @@ export function loadStudioThreeModelProps(
       }
       roots.length = 0;
       mixers.length = 0;
-      if (failures.length) throw new AggregateError(failures, "3D 소품 인스턴스 해제에 실패했습니다.");
+      if (failures.length) throw new AggregateError(failures, "3D 소품 인스턴스 해제에 실패했어요.");
     },
   };
 }

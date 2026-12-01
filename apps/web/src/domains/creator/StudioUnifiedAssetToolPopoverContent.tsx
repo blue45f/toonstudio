@@ -107,6 +107,9 @@ function routeUnifiedAsset(
         canvasHeight: toolBelt.canvasH,
         selectionBounds,
       });
+      if (item.source.value.kind === "bg3d" && handlers.insertSavedBg3dMaterial) {
+        return handlers.insertSavedBg3dMaterial(item.source.value, { placement });
+      }
       if (!placement) {
         return insertStudioAssetWithBundleCredit(item.source.value, handlers.addRenderedImage);
       }
@@ -138,7 +141,7 @@ function routeUnifiedAsset(
       toolBelt.setMenu(item.source.value.menu);
       return true;
     default:
-      throw new Error(r3c07StatusText("studio.panelStatus.r3c07.unifiedPopover.unsupportedKind", { id: item.id }, "지원하지 않는 통합 에셋 종류입니다: {id}"));
+      throw new Error(r3c07StatusText("studio.panelStatus.r3c07.unifiedPopover.unsupportedKind", { id: item.id }, "지원하지 않는 통합 소재 종류예요: {id}"));
   }
 }
 
@@ -191,7 +194,7 @@ function routeInsertAction(
       return true;
     default: {
       const neverAction: never = actionId;
-      throw new Error(r3c07StatusText("studio.panelStatus.r3c07.unifiedPopover.unsupportedAction", { action: String(neverAction) }, "지원하지 않는 삽입 동작입니다: {action}"));
+      throw new Error(r3c07StatusText("studio.panelStatus.r3c07.unifiedPopover.unsupportedAction", { action: String(neverAction) }, "지원하지 않는 삽입 동작이에요: {action}"));
     }
   }
 }

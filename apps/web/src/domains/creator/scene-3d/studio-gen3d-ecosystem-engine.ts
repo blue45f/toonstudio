@@ -65,7 +65,7 @@ export const GEN3D_STUDIO_12_WORKSPACES: readonly Gen3dStudioWorkspaceItem[] = O
     labelKo: "파트 보완",
     creditCost: 20,
     summaryKo: "분할된 서브메시 내부의 가려진 단면을 방수(Watertight) 메시로 보완",
-    guardrailKo: "선행 시맨틱 분할(Segmentation) 완료 에셋 필수",
+    guardrailKo: "선행 시맨틱 분할(Segmentation) 완료 소재 필수",
   },
   {
     id: "retopology",
@@ -218,10 +218,10 @@ export function evaluateGen3dStudioWorkspaceGuard(options: {
   }
   if (options.workspaceId === "segmentation") {
     if (options.quad) {
-      blockersKo.push("시맨틱 분할(Segmentation)은 쿼드(Quad) 모델에서 사용할 수 없습니다.");
+      blockersKo.push("시맨틱 분할(Segmentation)은 쿼드(Quad) 모델에서 사용할 수 없어요.");
     }
     if (options.rigged) {
-      blockersKo.push("시맨틱 분할(Segmentation)은 리깅된(Rigged) 모델에서 사용할 수 없습니다.");
+      blockersKo.push("시맨틱 분할(Segmentation)은 리깅된(Rigged) 모델에서 사용할 수 없어요.");
     }
   }
 

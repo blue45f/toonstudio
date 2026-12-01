@@ -81,9 +81,9 @@ try {
     await page.getByRole("button", { name: "차분한 화면", exact: true }).first().click();
     await page.locator('[data-site-experience="vivid"]').waitFor();
     await context.setOffline(true);
-    await page.getByText(/인터넷 연결이 끊겼습니다/).waitFor();
+    await page.getByText(/인터넷 연결이 끊겼(?:습니다|어요)/).waitFor();
     await context.setOffline(false);
-    await page.getByText(/인터넷 연결이 끊겼습니다/).waitFor({ state: "hidden" });
+    await page.getByText(/인터넷 연결이 끊겼(?:습니다|어요)/).waitFor({ state: "hidden" });
     await page.screenshot({ path: resolve(output, `branch-components-${width}.png`), fullPage: true });
     assert.deepEqual(errors, [], "No branch component runtime errors");
     results.push({ width, passed: true, checks: ["actual React and CSS", "Korean directory search", "sorting", "valid board endpoint", "contextual links", "calm persistence", "offline recovery", "reduced motion", "no overflow", "no runtime errors"], fixtureData: true });

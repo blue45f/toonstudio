@@ -37,15 +37,15 @@ function workspaceManifests(): readonly Record<string, unknown>[] {
 const megabytes = (path: string): number => statSync(path).size / 1_000_000;
 
 describe("라이브러리 해설 영역 5~8 · 숫자 주장", () => {
-  it("pnpm 패치·override 전체와 대표 포크 두 개가 원본 설정·기능과 같다", () => {
+  it("pnpm 패치·override 전체와 대표 포크 한 개가 원본 설정·기능과 같다", () => {
     const workspace = parse(read("pnpm-workspace.yaml")) as { patchedDependencies?: Record<string, string>; overrides?: Record<string, string> };
     const patches = Object.keys(workspace.patchedDependencies ?? {}).length;
     const overrides = Object.keys(workspace.overrides ?? {}).length;
-    const bracesFork = Object.entries(workspace.overrides ?? {}).some(([key, value]) => key.startsWith("braces@") && value === "file:patches/braces");
-    expect(bracesFork, "braces 포크 override").toBe(true);
-    expect(repoPathExists("patches/braces/package.json")).toBe(true);
+    // braces는 레지스트리 3.0.3에 깊이 100 가드 패치를 얹는다(2026-12-01, Scorecard #805).
+    expect(workspace.patchedDependencies?.["braces@3.0.3"]).toBe("patches/braces@3.0.3.patch");
+    expect(repoPathExists("patches/braces@3.0.3.patch")).toBe(true);
     expect(repoPathExists("crates/vendor/wgpu-toon")).toBe(true);
-    expect(read("patches/braces/lib/constants.js")).toContain("MAX_DEPTH: 100,");
+    expect(read("patches/braces@3.0.3.patch")).toContain("MAX_DEPTH: 100,");
     expect(read("crates/vendor/wgpu-toon/Cargo.toml")).toContain("toon-fabric = []");
 
     const build = area("build-quality-media");
@@ -53,8 +53,8 @@ describe("라이브러리 해설 영역 5~8 · 숫자 주장", () => {
     expect(build).toContain(`override ${overrides}개`);
     expect(build).toContain(`${patches} patches`);
     expect(build).toContain(`${overrides} overrides`);
-    expect(build).toContain("대표 포크 2개(braces·wgpu-toon)");
-    expect(build).toContain("2 representative forks (braces and wgpu-toon)");
+    expect(build).toContain("대표 포크 1개(wgpu-toon)");
+    expect(build).toContain("1 representative fork (wgpu-toon)");
     // 낡은 개수가 남지 않았는지: 본문에 적힌 "패치 N개"는 모두 현재 값이어야 한다.
     // (ag-psd 카드의 "pnpm 패치 1개"처럼 개별 패치를 가리키는 문장은 제외하고, 전체 묶음을 가리키는 문장만 본다.)
     for (const match of build.matchAll(/(?:라이브러리|pnpm) 패치 (\d+)개(?!로)/gu)) expect(Number(match[1])).toBe(patches);
@@ -132,7 +132,8 @@ describe("라이브러리 해설 영역 5~8 · 숫자 주장", () => {
     const claims: readonly (readonly [string, string, number, number])[] = [
       ["storage", "node_modules/@sqlite.org/sqlite-wasm/dist/sqlite3.wasm", 0.86, 0.05],
       ["ai", "node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.wasm", 29.5, 0.2],
-      ["ai", "node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_internal.wasm", 11.2, 0.1],
+      ["ai", "node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_internal.wasm", 14.7, 0.1],
+      ["ai", "node_modules/@mediapipe/tasks-vision-nosimd/wasm/vision_wasm_nosimd_internal.wasm", 10.5, 0.1],
       ["ai", "node_modules/@techstark/opencv-js/dist/opencv.js", 13.3, 0.2],
       ["ai", "apps/web/src/domains/creator/assets/tag2pix.onnx", 79.3, 0.2],
     ];
@@ -213,7 +214,7 @@ describe("라이브러리 해설 영역 5~8 · 숫자 주장", () => {
 
   it("고정된 Remotion 4 라이선스의 무료 상업 사용과 인원 미검증을 구별한다", () => {
     const manifest = JSON.parse(read("node_modules/remotion/package.json")) as { version: string };
-    expect(manifest.version).toBe("4.0.543");
+    expect(manifest.version).toBe("4.0.545");
     const license = read("node_modules/remotion/LICENSE.md");
     expect(license).toContain("- an individual");
     expect(license).toContain("- a for-profit organization with up to 3 employees");

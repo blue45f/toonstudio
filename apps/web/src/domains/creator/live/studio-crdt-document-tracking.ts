@@ -146,9 +146,9 @@ export function isDeleted(host: StudioCrdtDocumentHost, record: Y.Map<unknown>, 
   }
 
 export function addDeletionOperation(host: StudioCrdtDocumentHost, target: string): void {
-    if (!parseDeletionTarget(target)) throw new Error("삭제 대상 식별자가 올바르지 않습니다.");
+    if (!parseDeletionTarget(target)) throw new Error("삭제 대상 식별자가 올바르지 않아요.");
     if (host.deletionOps.size >= STUDIO_CRDT_DELETION_OPERATION_MAX_ENTRIES) {
-      throw new Error("삭제 작업 기록이 최대 한도를 초과했습니다. 문서를 압축해 주세요.");
+      throw new Error("삭제 작업 기록이 최대 한도를 초과했어요. 문서를 압축해 주세요.");
     }
     for (let attempt = 0; attempt < 8; attempt += 1) {
       const operationId = createDeletionOperationId();
@@ -156,7 +156,7 @@ export function addDeletionOperation(host: StudioCrdtDocumentHost, target: strin
       host.deletionOps.set(operationId, target);
       return;
     }
-    throw new Error("충돌 없는 삭제 작업 식별자를 생성하지 못했습니다.");
+    throw new Error("충돌 없는 삭제 작업 식별자를 생성하지 못했어요.");
   }
 
 export function acknowledgeCurrentDeletionOperations(host: StudioCrdtDocumentHost, record: Y.Map<unknown>, target: string): void {
@@ -166,14 +166,14 @@ export function acknowledgeCurrentDeletionOperations(host: StudioCrdtDocumentHos
       const current = host.deletionAcks.get(operationId);
       if (current === undefined) newAcknowledgementCount += 1;
       else if (current !== target) {
-        throw new Error("삭제 복원 승인 기록이 손상되었습니다.");
+        throw new Error("삭제 복원 승인 기록이 손상됐어요.");
       }
     }
     if (
       host.deletionAcks.size + newAcknowledgementCount >
       STUDIO_CRDT_DELETION_OPERATION_MAX_ENTRIES
     ) {
-      throw new Error("삭제 복원 승인 기록이 최대 한도를 초과했습니다. 문서를 압축해 주세요.");
+      throw new Error("삭제 복원 승인 기록이 최대 한도를 초과했어요. 문서를 압축해 주세요.");
     }
     // `deleted` is a read-only legacy fallback for normal edits. Only an explicit restore may
     // clear it; new deletes and all ordinary writes live exclusively in the OR-set roots.

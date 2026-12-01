@@ -211,7 +211,7 @@ export function ManuscriptPinDraftPopover({
           onChange={mention.handleChange}
           onSelect={mention.handleSelect}
           onKeyDown={mention.handleKeyDown}
-          placeholder={bt("이 위치에 대한 피드백을 남겨보세요…", "Leave feedback for this spot…")}
+          placeholder={bt("이 위치에 피드백을 남겨 보세요…", "Leave feedback for this spot…")}
           aria-label={bt("새 핀 코멘트", "New pin comment")}
           role="combobox"
           aria-expanded={mention.open}

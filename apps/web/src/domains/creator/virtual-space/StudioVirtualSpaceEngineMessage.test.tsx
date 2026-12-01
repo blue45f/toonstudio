@@ -49,7 +49,7 @@ describe("월드 로딩·실패 안내 카드", () => {
       />,
     );
     const alert = screen.getByRole("alert");
-    expect(alert.textContent).toContain("공간을 불러오지 못했습니다.");
+    expect(alert.textContent).toContain("공간을 불러오지 못했어요.");
     expect(alert.textContent).toContain("실패 이유: 리소스 응답 시간 초과");
     fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
     expect(onRetry).toHaveBeenCalledOnce();

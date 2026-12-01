@@ -108,7 +108,7 @@ export function StudioHybridDccSurfaceMaterial({
       if (disposed) resources.dispose();
       else { owned = resources; setState({ key, resources }); }
     }).catch((cause: unknown) => {
-      if (!disposed) setState({ key, error: cause instanceof Error ? cause.message : "툰 재질을 만들지 못했습니다." });
+      if (!disposed) setState({ key, error: cause instanceof Error ? cause.message : "툰 재질을 만들지 못했어요." });
     });
     return () => { disposed = true; owned?.dispose(); };
   }, [active, key, request]);

@@ -29,6 +29,7 @@
 import { mixSpectral38BandSrgb8 } from "@toonstudio/studio-brush-platform/spectral-km";
 
 import { mixSrgb8LatentPigmentTableInto } from "../brush-lab/pigment/latent-pigment-table";
+import { mixKm7SpectralSrgb8 } from "../render/studio-webgpu-km7-spectral-core";
 import { dodgeBurnBrushFalloff } from "../studio-dodge-burn";
 import {
   resolveStudioHandFeelMediaLoadV1,
@@ -82,8 +83,14 @@ export type WetMixSettings = {
   paperGrainDepth?: number;
   /** 0..1 수분·용제 희석(Solvent Dilution — 반투명 글레이즈 희석율). 기본 0. */
   solventDilution?: number;
-  /** 분광 혼색 파장 밴드 수: `38`(기본 38밴드 CIE 1931 D65 Kubelka-Munk) 또는 `10`(레거시 WGM). */
-  spectralBands?: 10 | 38;
+  /** 분광 혼색 파장 밴드 수: `38`(기본 38밴드 CIE 1931 D65 Kubelka-Munk), `7`(클린룸 7밴드 SIMD KM+Oklab), 또는 `10`(레거시 WGM). */
+  spectralBands?: 7 | 10 | 38;
+  /** 0..1 — 도장 발자국 안 물감을 흐리는 양(Procreate Wet Mix › Blur). 기본 0. */
+  blur?: number;
+  /** 0..1 — 도장마다 흐림 양을 무작위로 줄이는 폭(Blur Jitter). 기본 0. */
+  blurJitter?: number;
+  /** 0..1 — 도장마다 혼색율을 무작위로 흔드는 폭(Wetness Jitter). 기본 0. */
+  wetnessJitter?: number;
 };
 
 // 표시 px 기준 범위 — DODGE_BURN_RADIUS_RANGE 와 동일 관례(자연 해상도 환산은 호출자 몫).
@@ -106,6 +113,17 @@ const WET_MIX_STEP_RATIO = 0.35;
 const WET_MIX_MAX_DABS = 2000;
 // 샘플 가중 합이 이보다 작으면 "발자국 전체가 투명" 으로 본다(0 나눗셈 방어).
 const WET_MIX_SAMPLE_EPSILON = 1e-6;
+
+/** 획 첫 점과 도장 순번으로 정해지는 [0, 1) 값(정수 해시라 재생·Worker 와 같다). Math.random 을 쓰지 않는다. */
+function wetMixDabUnit(seed: number, index: number, salt: number): number {
+  let value = (seed ^ Math.imul((index + 1) >>> 0, 0x9e37_79b1) ^ salt) >>> 0;
+  value ^= value >>> 16;
+  value = Math.imul(value, 0x7feb_352d);
+  value ^= value >>> 15;
+  value = Math.imul(value, 0x846c_a68b);
+  value ^= value >>> 16;
+  return (value >>> 0) / 0x1_0000_0000;
+}
 
 function clamp01(v: number): number {
   if (!Number.isFinite(v)) return 0;
@@ -288,6 +306,78 @@ export function applyWetMixDab(
   }
 }
 
+/** 흐림 상자 반지름(px) — 발자국 반지름의 1/4, 최소 1. */
+function wetMixBlurRadius(radiusPx: number): number {
+  return Math.max(1, Math.round(radiusPx / 4));
+}
+
+/** 가로 또는 세로 한 줄의 4채널 상자 평균(가장자리 복제). line 은 줄 길이 × 4 이상. */
+function boxBlurWetMixLine(
+  planes: Float32Array, start: number, stride: number, length: number, radius: number, line: Float32Array,
+): void {
+  const window = 2 * radius + 1;
+  for (let channel = 0; channel < 4; channel += 1) {
+    let sum = 0;
+    for (let k = -radius; k <= radius; k += 1) sum += planes[start + clampInt(k, 0, length - 1) * stride + channel]!;
+    for (let i = 0; i < length; i += 1) {
+      line[i * 4 + channel] = sum / window;
+      sum += planes[start + Math.min(length - 1, i + radius + 1) * stride + channel]!
+        - planes[start + Math.max(0, i - radius) * stride + channel]!;
+    }
+  }
+  for (let i = 0; i < length; i += 1) {
+    for (let channel = 0; channel < 4; channel += 1) planes[start + i * stride + channel] = line[i * 4 + channel]!;
+  }
+}
+
+/**
+ * 도장 발자국 안 물감을 흐린다(Procreate Wet Mix › Blur: 붓이 캔버스 위 물감을 흐리는 양). 발자국을 감싸는 상자에서 알파를
+ * 곱한 색을 반지름 R/4 상자 흐림으로 가로·세로 한 번씩 흐리고, 원 안 픽셀을 경도 감쇠 × 양만큼 그 값 쪽으로 섞는다.
+ * planes 는 상자 넓이 × 4 이상, line 은 상자 긴 변 × 4 이상이어야 한다(호출부가 획마다 한 번 만든다).
+ */
+function blurWetMixFootprint(
+  data: Uint8ClampedArray, w: number, h: number, center: WetMixPixelPoint, radiusPx: number, hardness: number,
+  amount: number, planes: Float32Array, line: Float32Array,
+): void {
+  const R = radiusPx, blurRadius = wetMixBlurRadius(R);
+  const minX = clampInt(Math.floor(center.x - R) - blurRadius, 0, w - 1);
+  const maxX = clampInt(Math.ceil(center.x + R) + blurRadius, 0, w - 1);
+  const minY = clampInt(Math.floor(center.y - R) - blurRadius, 0, h - 1);
+  const maxY = clampInt(Math.ceil(center.y + R) + blurRadius, 0, h - 1);
+  const bw = maxX - minX + 1, bh = maxY - minY + 1;
+  if (bw <= 0 || bh <= 0 || bw * bh * 4 > planes.length || Math.max(bw, bh) * 4 > line.length) return;
+  for (let y = 0; y < bh; y += 1) {
+    for (let x = 0; x < bw; x += 1) {
+      const idx = ((minY + y) * w + minX + x) * 4, k = (y * bw + x) * 4, a = data[idx + 3]! / 255;
+      planes[k] = data[idx]! * a;
+      planes[k + 1] = data[idx + 1]! * a;
+      planes[k + 2] = data[idx + 2]! * a;
+      planes[k + 3] = a;
+    }
+  }
+  for (let y = 0; y < bh; y += 1) boxBlurWetMixLine(planes, y * bw * 4, 4, bw, blurRadius, line);
+  for (let x = 0; x < bw; x += 1) boxBlurWetMixLine(planes, x * 4, bw * 4, bh, blurRadius, line);
+  for (let y = 0; y < bh; y += 1) {
+    for (let x = 0; x < bw; x += 1) {
+      const px = minX + x, py = minY + y, dx = px - center.x, dy = py - center.y;
+      if (dx * dx + dy * dy > R * R) continue;
+      const f = dodgeBurnBrushFalloff(Math.sqrt(dx * dx + dy * dy), R, hardness) * amount;
+      if (f <= 0) continue;
+      const idx = (py * w + px) * 4, k = (y * bw + x) * 4, a = data[idx + 3]! / 255;
+      const outA = a + (planes[k + 3]! - a) * f;
+      if (outA <= WET_MIX_SAMPLE_EPSILON) {
+        data[idx + 3] = 0;
+        continue;
+      }
+      for (let channel = 0; channel < 3; channel += 1) {
+        const own = data[idx + channel]! * a;
+        data[idx + channel] = (own + (planes[k + channel]! - own) * f) / outA;
+      }
+      data[idx + 3] = outA * 255;
+    }
+  }
+}
+
 /**
  * 혼색 스트로크 적용 — data(RGBA Uint8ClampedArray, w*h*4)를 제자리에서 변형하고 같은 참조를
  * 반환한다(smudgeStroke/dodgeBurnStroke 계약과 동일 — 호출부가 imageData.data 를 그대로 넘기고
@@ -373,6 +463,13 @@ export function wetMixStroke(
   const paperGrainDepth = clamp01(settings.paperGrainDepth ?? 0);
   const solventDilution = clamp01(settings.solventDilution ?? 0);
   const dilutionScale = 1 - solventDilution * 0.65;
+  const blur = clamp01(settings.blur ?? 0), blurJitter = clamp01(settings.blurJitter ?? 0);
+  const wetnessJitter = clamp01(settings.wetnessJitter ?? 0);
+  // 무작위는 획 첫 점(1/16 px)과 도장 순번으로 정한다 — 같은 획은 Worker·재시도에서도 같다.
+  const jitterSeed = (Math.imul(Math.round(points[0]!.x * 16), 0x2c1b_3c6d) ^ Math.imul(Math.round(points[0]!.y * 16), 0x297a_2d39)) >>> 0;
+  const blurSide = Math.ceil(2 * safeRadius) + 2 * wetMixBlurRadius(safeRadius) + 3;
+  const blurPlanes = blur > 0 ? new Float32Array(blurSide * blurSide * 4) : null;
+  const blurLine = blur > 0 ? new Float32Array(blurSide * 4) : null;
 
   const step = safeRadius * WET_MIX_STEP_RATIO;
   const resampled = resampleSmudgePath(points, step).slice(0, WET_MIX_MAX_DABS);
@@ -407,24 +504,33 @@ export function wetMixStroke(
         wellB += (sampled.b - wellB) * pickup;
       }
     }
+    const dabWetness = wetnessJitter > 0
+      ? clamp01(wetness + (wetMixDabUnit(jitterSeed, dabIndex, 0x5bd1_e995) * 2 - 1) * wetnessJitter)
+      : wetness;
     // 머금은 색이 아직 없으면(투명 캔버스 시작) 현재 색만 얹는다 — deposit = paint.
     let depR = paintR;
     let depG = paintG;
     let depB = paintB;
     if (hasWell) {
       if (spectralMix) {
-        const mixed = settings.spectralBands === 10
-          ? mixStudioSpectralWgmSrgb8(
+        const mixed = settings.spectralBands === 7
+          ? mixKm7SpectralSrgb8(
               { r: paintR, g: paintG, b: paintB },
               { r: wellR, g: wellG, b: wellB },
-              1 - wetness,
-              STUDIO_OSS_OIL_FILM_RECIPE.paintMode,
+              dabWetness,
             )
-          : mixSpectral38BandSrgb8(
-              { r: paintR, g: paintG, b: paintB },
-              { r: wellR, g: wellG, b: wellB },
-              wetness,
-            );
+          : settings.spectralBands === 10
+            ? mixStudioSpectralWgmSrgb8(
+                { r: paintR, g: paintG, b: paintB },
+                { r: wellR, g: wellG, b: wellB },
+                1 - dabWetness,
+                STUDIO_OSS_OIL_FILM_RECIPE.paintMode,
+              )
+            : mixSpectral38BandSrgb8(
+                { r: paintR, g: paintG, b: paintB },
+                { r: wellR, g: wellG, b: wellB },
+                dabWetness,
+              );
         depR = mixed.r;
         depG = mixed.g;
         depB = mixed.b;
@@ -432,29 +538,29 @@ export function wetMixStroke(
         // RGB→RYB([1−g, 1−r, 1−b])는 Gossett–Chen 큐브의 역변환이 아니라 왕복하면 색이 바뀐다. 잠재 안료 경로처럼
         // RGB 선형 혼합에 "RYB 혼합 − 두 끝점 왕복값의 선형 혼합"만큼의 차이를 더해, 혼색율 0·1 과 같은 색끼리 섞기에서는
         // 원래 색이 그대로 나오게 한다. 끝점에서 바이트가 정확하도록 a·(1−w) + b·w 꼴로 섞는다.
-        const keep = 1 - wetness;
+        const keep = 1 - dabWetness;
         const paintRyb = studioFluidPaintRgbToRyb(paintR / 255, paintG / 255, paintB / 255);
         const wellRyb = studioFluidPaintRgbToRyb(wellR / 255, wellG / 255, wellB / 255);
         const mixed = studioFluidPaintRybToRgb(
-          paintRyb[0] * keep + wellRyb[0] * wetness,
-          paintRyb[1] * keep + wellRyb[1] * wetness,
-          paintRyb[2] * keep + wellRyb[2] * wetness,
+          paintRyb[0] * keep + wellRyb[0] * dabWetness,
+          paintRyb[1] * keep + wellRyb[1] * dabWetness,
+          paintRyb[2] * keep + wellRyb[2] * dabWetness,
         );
         const paintBack = studioFluidPaintRybToRgb(paintRyb[0], paintRyb[1], paintRyb[2]);
         const wellBack = studioFluidPaintRybToRgb(wellRyb[0], wellRyb[1], wellRyb[2]);
-        depR = clampChannel(paintR * keep + wellR * wetness + (mixed[0] - (paintBack[0] * keep + wellBack[0] * wetness)) * 255);
-        depG = clampChannel(paintG * keep + wellG * wetness + (mixed[1] - (paintBack[1] * keep + wellBack[1] * wetness)) * 255);
-        depB = clampChannel(paintB * keep + wellB * wetness + (mixed[2] - (paintBack[2] * keep + wellBack[2] * wetness)) * 255);
+        depR = clampChannel(paintR * keep + wellR * dabWetness + (mixed[0] - (paintBack[0] * keep + wellBack[0] * dabWetness)) * 255);
+        depG = clampChannel(paintG * keep + wellG * dabWetness + (mixed[1] - (paintBack[1] * keep + wellBack[1] * dabWetness)) * 255);
+        depB = clampChannel(paintB * keep + wellB * dabWetness + (mixed[2] - (paintBack[2] * keep + wellBack[2] * dabWetness)) * 255);
       } else if (latentDeposit !== null) {
         // 혼색율 = 머금은 색 쪽 비율. 0 이면 현재 색, 1 이면 머금은 색이 그대로 돌아온다(표 경로의 무손실 끝점).
-        mixSrgb8LatentPigmentTableInto(paintR, paintG, paintB, wellR, wellG, wellB, wetness, latentDeposit);
+        mixSrgb8LatentPigmentTableInto(paintR, paintG, paintB, wellR, wellG, wellB, dabWetness, latentDeposit);
         depR = latentDeposit[0];
         depG = latentDeposit[1];
         depB = latentDeposit[2];
       } else {
-        depR = paintR + (wellR - paintR) * wetness;
-        depG = paintG + (wellG - paintG) * wetness;
-        depB = paintB + (wellB - paintB) * wetness;
+        depR = paintR + (wellR - paintR) * dabWetness;
+        depG = paintG + (wellG - paintG) * dabWetness;
+        depB = paintB + (wellB - paintB) * dabWetness;
       }
     }
     applyWetMixDab(
@@ -467,6 +573,10 @@ export function wetMixStroke(
         ? { tangentX, tangentY, bristleStreak, paperGrainDepth }
         : undefined,
     );
+    if (blurPlanes && blurLine) {
+      const dabBlur = blur * (1 - blurJitter * wetMixDabUnit(jitterSeed, dabIndex, 0x68e3_1da4));
+      if (dabBlur > 0) blurWetMixFootprint(data, w, h, p, safeRadius, hardness, dabBlur, blurPlanes, blurLine);
+    }
     if (depletion > 0 && load > 0) {
       load = Math.max(0, load * (1 - depletion));
     }

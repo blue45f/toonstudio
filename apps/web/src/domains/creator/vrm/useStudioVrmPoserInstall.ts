@@ -5,6 +5,7 @@
 import {
   pickNaturalIdlePose,
 } from "../studio-pose-presets";
+import { retargetStudioVrmPresetTorso } from "./studio-vrm-preset-torso";
 
 import {
   disposeStudioVrmAsset as disposeVrm,
@@ -159,7 +160,7 @@ export function useStudioVrmPoserInstall(h: StudioVrmPoserHost): void {
     if (!measurement) {
       proportionRigRuntimeRef.current = null;
       setProportionRigStatus("unavailable");
-      setProportionRigMessage("머리와 신체의 기준 길이를 안전하게 계산하지 못했습니다.");
+      setProportionRigMessage("머리와 신체의 기준 길이를 안전하게 계산하지 못했어요.");
       return null;
     }
 
@@ -184,7 +185,7 @@ export function useStudioVrmPoserInstall(h: StudioVrmPoserHost): void {
       setProportionRigStatus("unavailable");
       setProportionRigMessage(
         created.ok
-          ? "캐릭터가 교체되어 체형 리그 준비를 취소했습니다."
+          ? "캐릭터가 교체되어 체형 리그 준비를 취소했어요."
           : created.message,
       );
       return null;
@@ -232,8 +233,8 @@ export function useStudioVrmPoserInstall(h: StudioVrmPoserHost): void {
       // 고정 문구(행동 안내)는 유지하고, 세부 사유가 실린 실패만 해석 문구를 뒤에 병기한다
       // (구분자는 bg3d export-run failureDetail의 ` 원인: ` 관례를 따른다).
       const fixedProportionMessage = reloadRequired
-        ? "리그를 안전한 상태로 되돌리지 못했습니다. 캐릭터를 다시 불러와 주세요."
-        : "새 체형을 적용하지 못해 직전의 안전한 체형으로 되돌렸습니다.";
+        ? "리그를 안전한 상태로 되돌리지 못했어요. 캐릭터를 다시 불러와 주세요."
+        : "새 체형을 적용하지 못해 직전의 안전한 체형으로 되돌렸어요.";
       const proportionDetailMessage = resolveStudioVrmProportionDetailFromFailure(result);
       setProportionRigMessage(
         proportionDetailMessage
@@ -246,7 +247,7 @@ export function useStudioVrmPoserInstall(h: StudioVrmPoserHost): void {
     const measurements = transaction.measurements();
     if (!measurements.wardrobe || !measurements.props) {
       setProportionRigStatus("reload-required");
-      setProportionRigMessage("새 리그의 의상·소품 맞춤 치수를 확인하지 못했습니다. 캐릭터를 다시 불러와 주세요.");
+      setProportionRigMessage("새 리그의 의상·소품 맞춤 치수를 확인하지 못했어요. 캐릭터를 다시 불러와 주세요.");
       return "reload-required" as const;
     }
     proportionRigReceiptRef.current = result;
@@ -358,7 +359,7 @@ export function useStudioVrmPoserInstall(h: StudioVrmPoserHost): void {
       } else {
         // 스폰 기본 포즈: T-포즈 대신 캐릭터 id로 결정되는 자연 아이들 포즈를 적용한다.
         const spawnPose = pickNaturalIdlePose(nextModelId);
-        const strippedSpawn = stripFingerBones(spawnPose.bones);
+        const strippedSpawn = retargetStudioVrmPresetTorso(nextVrm, stripFingerBones(spawnPose.bones));
         const spawnFingers = extractStudioVrmFingerRotations(spawnPose.bones);
         setActivePoseId(spawnPose.id);
         setCustomBones(strippedSpawn);
@@ -398,8 +399,8 @@ export function useStudioVrmPoserInstall(h: StudioVrmPoserHost): void {
           clearCurrentVrm();
           setError(
             freshProportionOutcome === "reload-required"
-              ? "새 캐릭터의 체형 리그를 안전하게 초기화하지 못했습니다. 모델을 다시 불러와 주세요."
-              : "새 캐릭터의 관절·의상 기준을 확인하지 못해 불러오기를 중단했습니다.",
+              ? "새 캐릭터의 체형 리그를 안전하게 초기화하지 못했어요. 모델을 다시 불러와 주세요."
+              : "새 캐릭터의 관절·의상 기준을 확인하지 못해 불러오기를 중단했어요.",
           );
           setStatus("error");
           return false;

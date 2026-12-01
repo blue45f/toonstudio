@@ -168,7 +168,6 @@ function applyFragment(image: StudioFilterGalleryImage, params: StudioFilterGall
   const distance = readSlider(params, FRAGMENT_DISTANCE);
   const rotation = (readSlider(params, FRAGMENT_ROTATION) * Math.PI) / 180;
   const { width, height, data } = image;
-  const source = data.slice();
   // 사본은 고른 각도로 같은 거리만큼 민다. 민 거리를 정수 픽셀로 반올림하면 거리·회전 여러 칸이 같은 그림이 되므로(기본값의
   // 회전 360칸 중 328칸), 소수 위치는 이웃 네 픽셀을 쌍선형 가중치로 읽는다. 정수 이동(회전 0·90·180·270°)은 한 픽셀만 읽어
   // 예전처럼 또렷하다. 탭마다 가중치 × 알파로 색을 섞어 투명 픽셀의 숨은 RGB 가 새지 않는다. 그림 밖은 가장자리 반복이다.
@@ -188,11 +187,12 @@ function applyFragment(image: StudioFilterGalleryImage, params: StudioFilterGall
   }
   // 알파를 곱한 색(정수라 Float32 로 정확하다)을 미리 펴 둔다. 모든 탭이 그림 안인 픽셀은 고정 오프셋으로 읽고, 나머지는
   // 행마다 한 번 접어 둔 탭 행에 열만 접어 읽는다.
-  const premultiplied = new Float32Array(source.length);
-  for (let offset = 0; offset < source.length; offset += 4) {
-    const opacity = source[offset + 3];
-    premultiplied[offset] = source[offset] * opacity; premultiplied[offset + 1] = source[offset + 1] * opacity;
-    premultiplied[offset + 2] = source[offset + 2] * opacity; premultiplied[offset + 3] = opacity;
+  // 원본을 따로 복사하지 않는다: 이 표를 다 만든 뒤에야 data 에 쓴다.
+  const premultiplied = new Float32Array(data.length);
+  for (let offset = 0; offset < data.length; offset += 4) {
+    const opacity = data[offset + 3];
+    premultiplied[offset] = data[offset] * opacity; premultiplied[offset + 1] = data[offset + 1] * opacity;
+    premultiplied[offset + 2] = data[offset + 2] * opacity; premultiplied[offset + 3] = opacity;
   }
   const tapOffset = new Int32Array(taps), tapRow = new Int32Array(taps);
   for (let tap = 0; tap < taps; tap += 1) tapOffset[tap] = (tapY[tap] * width + tapX[tap]) * 4;
@@ -219,13 +219,9 @@ function applyFragment(image: StudioFilterGalleryImage, params: StudioFilterGall
       if (alpha > 0) {
         data[offset] = red / alpha; data[offset + 1] = green / alpha; data[offset + 2] = blue / alpha;
       } else {
-        // 탭이 모두 투명하면(결과 알파 0) 숨은 색의 단순 평균을 남긴다.
-        let plainRed = 0, plainGreen = 0, plainBlue = 0;
-        for (let tap = 0; tap < taps; tap += 1) {
-          const from = (tapRow[tap] + clampIndex(x + tapX[tap], width)) * 4, share = tapWeight[tap];
-          plainRed += source[from] * share; plainGreen += source[from + 1] * share; plainBlue += source[from + 2] * share;
-        }
-        data[offset] = plainRed / copies; data[offset + 1] = plainGreen / copies; data[offset + 2] = plainBlue / copies;
+        // 탭이 모두 투명하면(결과 알파 0) 색은 보이지 않으므로 0 으로 둔다. 예전에는 숨은 색의 단순 평균을 탭마다 한 번 더 읽어
+        // 남겨, 투명 바탕이 넓은 선화에서 불투명 그림보다 3배 넘게 느렸다(보이는 픽셀은 같다).
+        data[offset] = 0; data[offset + 1] = 0; data[offset + 2] = 0;
       }
       data[offset + 3] = alpha / copies;
     }
@@ -587,7 +583,7 @@ export const STUDIO_FILTER_GALLERY_PIXELATE_EFFECTS: readonly StudioFilterGaller
     id: "pixelate.facet",
     category: "pixelate",
     label: "단면화",
-    description: "가운데 픽셀을 품은 네 사분면 중 휘도 분산이 가장 작은 쪽의 알파 가중 평균색을 골라 비슷한 색을 평평한 면으로 뭉칩니다(알파 유지).",
+    description: "가운데 픽셀을 품은 네 사분면 중 휘도 분산이 가장 작은 쪽의 알파 가중 평균색을 골라 비슷한 색을 평평한 면으로 뭉쳐요(알파 유지).",
     references: ["Photoshop · 단면화"],
     params: [FACET_STRENGTH],
     cost: 2.5,
@@ -597,7 +593,7 @@ export const STUDIO_FILTER_GALLERY_PIXELATE_EFFECTS: readonly StudioFilterGaller
     id: "pixelate.fragment",
     category: "pixelate",
     label: "조각",
-    description: "고른 각도로 같은 거리만큼 밀린 사본 여러 장을 알파 가중으로 평균해 흔들린 다중 노출처럼 만듭니다(알파도 사본 평균).",
+    description: "고른 각도로 같은 거리만큼 밀린 사본 여러 장을 알파 가중으로 평균해 흔들린 다중 노출처럼 만들어요(알파도 사본 평균).",
     references: ["Photoshop · 조각", "Paint.NET · 조각"],
     params: [FRAGMENT_COUNT, FRAGMENT_DISTANCE, FRAGMENT_ROTATION],
     cost: 1.6,
@@ -607,17 +603,17 @@ export const STUDIO_FILTER_GALLERY_PIXELATE_EFFECTS: readonly StudioFilterGaller
     id: "pixelate.mezzotint",
     category: "pixelate",
     label: "메조틴트 패턴",
-    description: "채널마다 고른 모양(점·선·획)의 무작위 문턱값으로 이진화해 0과 255만 남긴 동판화 메조틴트 무늬를 만듭니다(알파 유지).",
+    description: "채널마다 고른 모양(점·선·획)의 무작위 문턱값으로 이진화해 0과 255만 남긴 동판화 메조틴트 무늬를 만들어요(알파 유지).",
     references: ["Photoshop · 메조틴트"],
     params: [MEZZOTINT_TYPE],
-    cost: 3,
+    cost: 5.5,
     apply: applyMezzotint,
   },
   {
     id: "pixelate.video-degradation",
     category: "pixelate",
     label: "비디오 열화",
-    description: "브라운관 형광체·섀도 마스크 같은 RGB 무늬를 색에 곱하거나 더해 오래된 화면처럼 만듭니다(알파 유지).",
+    description: "브라운관 형광체·섀도 마스크 같은 RGB 무늬를 색에 곱하거나 더해 오래된 화면처럼 만들어요(알파 유지).",
     references: ["GIMP · 비디오 열화"],
     params: [VIDEO_PATTERN, VIDEO_ADDITIVE, VIDEO_ROTATED],
     cost: 0.5,
@@ -627,10 +623,10 @@ export const STUDIO_FILTER_GALLERY_PIXELATE_EFFECTS: readonly StudioFilterGaller
     id: "pixelate.pixel-art",
     category: "pixelate",
     label: "픽셀 아트",
-    description: "칸마다 알파 가중 평균으로 줄이고 중앙값 분할 팔레트·디더링·외곽선을 거쳐 최근접 확대해 픽셀 아트로 만듭니다(칸 알파는 평균에 따라 0 또는 255).",
+    description: "칸마다 알파 가중 평균으로 줄이고 중앙값 분할 팔레트·디더링·외곽선을 거쳐 최근접 확대해 픽셀 아트로 만들어요(칸 알파는 평균에 따라 0 또는 255).",
     references: ["Aseprite · 픽셀 아트 작업 흐름", "Photoshop · 모자이크+인덱스 색상"],
     params: [PIXEL_SIZE, PIXEL_COLORS, PIXEL_DITHERING, PIXEL_OUTLINE],
-    cost: 0.7,
+    cost: 1.1,
     apply: applyPixelArt,
   },
 ];

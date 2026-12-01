@@ -97,7 +97,7 @@ function originalDelivery(asset: Record<string, unknown>): StudioCc0OriginalDeli
     || original.sourceUrl !== license.sourceUrl
     || typeof original.visuallyEquivalentToDefault !== "boolean"
   ) {
-    throw new TypeError("에셋 원본 파일의 경로·무결성·CC0 출처 기록이 올바르지 않습니다.");
+    throw new TypeError("소재 원본 파일의 경로, 무결성, CC0 출처 기록이 올바르지 않아요.");
   }
   return Object.freeze({
     path: original.path,
@@ -121,7 +121,7 @@ function curationText(asset: Record<string, unknown>, key: string, fallback: str
       return code <= 0x1f || code === 0x7f;
     })
   ) {
-    throw new TypeError("에셋 검수 기록 형식이 올바르지 않습니다.");
+    throw new TypeError("소재 검수 기록 형식이 올바르지 않아요.");
   }
   return value.trim() || fallback;
 }
@@ -129,7 +129,7 @@ function curationText(asset: Record<string, unknown>, key: string, fallback: str
 function curationBoolean(asset: Record<string, unknown>, key: string): boolean {
   const value = asset[key];
   if (value !== undefined && typeof value !== "boolean") {
-    throw new TypeError("에셋 검수 기록 형식이 올바르지 않습니다.");
+    throw new TypeError("소재 검수 기록 형식이 올바르지 않아요.");
   }
   return value === true;
 }
@@ -152,7 +152,7 @@ function parseCurationMetadata(asset: Record<string, unknown>) {
 export function studioCc0AssetUrl(relativePath: string): string {
   if (!/^(?:assets|previews)\/[a-zA-Z0-9_./-]+\.(?:glb|webp|png|jpg)$/u.test(relativePath)
     || relativePath.split("/").some(part => !part || part === "." || part === "..")) {
-    throw new TypeError("허용되지 않은 내장 에셋 경로입니다.");
+    throw new TypeError("허용되지 않은 내장 소재 경로예요.");
   }
   return STUDIO_CC0_DELIVERY_ROOT + relativePath;
 }
@@ -160,7 +160,7 @@ export function studioCc0AssetUrl(relativePath: string): string {
 export function parseStudioCc0Catalog(value: unknown): readonly StudioCc0Asset[] {
   const manifest = record(value);
   if (manifest?.schema !== "toonstudio.asset-delivery.v1" || !Array.isArray(manifest.assets)
-    || manifest.assets.length > 2400) throw new TypeError("에셋 목록 형식이 올바르지 않습니다.");
+    || manifest.assets.length > 2400) throw new TypeError("소재 목록 형식이 올바르지 않아요.");
   const ids = new Set<string>();
   return Object.freeze(manifest.assets.map((input: unknown): StudioCc0Asset => {
     const asset = record(input);
@@ -176,27 +176,27 @@ export function parseStudioCc0Catalog(value: unknown): readonly StudioCc0Asset[]
       || (license.url !== undefined && license.url !== CC0_LICENSE_URL)
       || (license.checkedOn !== undefined
         && (typeof license.checkedOn !== "string" || !/^\d{4}-\d{2}-\d{2}$/u.test(license.checkedOn)))) {
-      throw new TypeError("에셋 출처·해시·라이선스 검증에 실패했습니다.");
+      throw new TypeError("소재의 출처, 해시, 라이선스 검증에 실패했어요.");
     }
     const source = new URL(license.sourceUrl);
     const expectedHost = CC0_PROVIDER_HOSTS.get(license.provider);
     if (!expectedHost || source.protocol !== "https:" || source.hostname !== expectedHost
-      || source.username || source.password || source.port) throw new TypeError("확인되지 않은 에셋 공급처입니다.");
+      || source.username || source.password || source.port) throw new TypeError("확인되지 않은 소재 공급처예요.");
     studioCc0AssetUrl(asset.path);
     if (asset.previewPath !== undefined) {
-      if (typeof asset.previewPath !== "string") throw new TypeError("에셋 미리보기 경로가 올바르지 않습니다.");
+      if (typeof asset.previewPath !== "string") throw new TypeError("소재 미리보기 경로가 올바르지 않아요.");
       studioCc0AssetUrl(asset.previewPath);
     }
     const kind = asset.kind as StudioCc0AssetKind;
-    if ((kind === "model") !== asset.path.endsWith(".glb")) throw new TypeError("에셋 형식이 맞지 않습니다.");
+    if ((kind === "model") !== asset.path.endsWith(".glb")) throw new TypeError("소재 형식이 맞지 않아요.");
     if (kind === "model") {
       if (asset.browserRenderVerified !== true || typeof asset.previewPath !== "string") {
-        throw new TypeError("렌더링 검증을 통과하지 않은 3D 에셋입니다.");
+        throw new TypeError("렌더링 검증을 통과하지 않은 3D 소재예요.");
       }
       studioCc0AssetUrl(asset.previewPath);
     } else if (!asset.path.endsWith(".webp") || !Number.isSafeInteger(asset.width) || !Number.isSafeInteger(asset.height)
       || Number(asset.width) < 1 || Number(asset.height) < 1 || Number(asset.width) * Number(asset.height) > 32 * 1024 * 1024
-      || Number(asset.bytes) > MAX_IMAGE_BYTES) throw new TypeError("이미지 크기 또는 형식이 맞지 않습니다.");
+      || Number(asset.bytes) > MAX_IMAGE_BYTES) throw new TypeError("이미지 크기나 형식이 맞지 않아요.");
     ids.add(asset.id);
     return Object.freeze({id: asset.id, name: asset.name, kind, category: asset.category,
       path: asset.path, ...(typeof asset.previewPath === "string" ? {previewPath: asset.previewPath} : {}),
@@ -217,8 +217,8 @@ export function filterStudioCc0Assets(assets: readonly StudioCc0Asset[], query: 
 
 async function boundedBytes(url: string, limit: number, signal?: AbortSignal, cache: RequestCache = "default"): Promise<Uint8Array<ArrayBuffer>> {
   const response = await fetch(url, {signal, credentials: "same-origin", redirect: "error", cache});
-  if (!response.ok || Number(response.headers.get("content-length") ?? 0) > limit) throw new Error("에셋을 불러오지 못했습니다.");
-  if (!response.body) throw new Error("에셋 응답 본문이 없습니다.");
+  if (!response.ok || Number(response.headers.get("content-length") ?? 0) > limit) throw new Error("소재를 불러오지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.");
+  if (!response.body) throw new Error("소재 응답이 비어 있어요. 잠시 뒤 다시 시도해 주세요.");
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -227,7 +227,7 @@ async function boundedBytes(url: string, limit: number, signal?: AbortSignal, ca
       const {done, value} = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > limit) { await reader.cancel(); throw new Error("에셋 다운로드 크기 제한을 초과했습니다."); }
+      if (size > limit) { await reader.cancel(); throw new Error("소재가 다운로드 크기 제한을 넘었어요."); }
       chunks.push(value);
     }
   } finally { reader.releaseLock(); }
@@ -243,13 +243,13 @@ export async function loadStudioCc0Catalog(signal?: AbortSignal): Promise<readon
 }
 
 export async function createStudioCc0ImageRecord(asset: StudioCc0Asset, signal?: AbortSignal): Promise<StudioAsset> {
-  if (asset.kind === "model") throw new TypeError("3D 에셋은 3D 모델 가져오기를 사용해 주세요.");
+  if (asset.kind === "model") throw new TypeError("3D 소재는 3D 모델 가져오기로 넣어 주세요.");
   const bytes = await boundedBytes(studioCc0AssetUrl(asset.path), MAX_IMAGE_BYTES, signal);
   const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), byte => byte.toString(16).padStart(2, "0")).join("");
-  if (bytes.byteLength !== asset.bytes || hash !== asset.sha256) throw new Error("에셋 무결성 검증에 실패했습니다.");
+  if (bytes.byteLength !== asset.bytes || hash !== asset.sha256) throw new Error("소재 무결성 검증에 실패했어요. 다시 시도해 주세요.");
   const bitmap = await createImageBitmap(new Blob([bytes], {type: "image/webp"}));
   try {
-    if (bitmap.width !== asset.width || bitmap.height !== asset.height) throw new Error("에셋 이미지 크기가 일치하지 않습니다.");
+    if (bitmap.width !== asset.width || bitmap.height !== asset.height) throw new Error("소재 이미지 크기가 기록과 맞지 않아요.");
   } finally { bitmap.close(); }
   signal?.throwIfAborted();
   let binary = "";
@@ -265,28 +265,28 @@ export async function createStudioCc0ImageRecord(asset: StudioCc0Asset, signal?:
 export async function createStudioCc0ModelPreviewImageRecord(asset: StudioCc0Asset, signal?: AbortSignal): Promise<StudioAsset> {
   signal?.throwIfAborted();
   if (asset.kind !== "model" || typeof asset.previewPath !== "string" || !asset.previewPath.endsWith(".png")) {
-    throw new TypeError("렌더링 미리보기가 있는 3D 에셋이 아닙니다.");
+    throw new TypeError("렌더링 미리보기가 있는 3D 소재가 아니에요.");
   }
   const bytes = await boundedBytes(studioCc0AssetUrl(asset.previewPath), MAX_IMAGE_BYTES, signal);
-  if (bytes.byteLength < 24) throw new Error("3D 미리보기 PNG 헤더가 올바르지 않습니다.");
+  if (bytes.byteLength < 24) throw new Error("3D 미리보기 PNG 헤더가 올바르지 않아요.");
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (
     view.getUint32(0, false) !== 0x89504e47
     || view.getUint32(4, false) !== 0x0d0a1a0a
     || view.getUint32(12, false) !== 0x49484452
   ) {
-    throw new Error("3D 미리보기 PNG 시그니처가 올바르지 않습니다.");
+    throw new Error("3D 미리보기 PNG 시그니처가 올바르지 않아요.");
   }
   const width = view.getUint32(16, false);
   const height = view.getUint32(20, false);
   if (width < 1 || height < 1 || width > 4096 || height > 4096) {
-    throw new Error("3D 미리보기 이미지 크기가 허용 범위를 벗어났습니다.");
+    throw new Error("3D 미리보기 이미지 크기가 허용 범위를 벗어났어요.");
   }
   const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), byte => byte.toString(16).padStart(2, "0")).join("");
   if (typeof createImageBitmap === "function") {
     const bitmap = await createImageBitmap(new Blob([bytes], {type: "image/png"}));
     try {
-      if (bitmap.width !== width || bitmap.height !== height) throw new Error("에셋 이미지 크기가 일치하지 않습니다.");
+      if (bitmap.width !== width || bitmap.height !== height) throw new Error("소재 이미지 크기가 기록과 맞지 않아요.");
     } finally { bitmap.close(); }
   }
   signal?.throwIfAborted();
@@ -317,14 +317,14 @@ export async function createStudioCc0ModelPreviewImageRecord(asset: StudioCc0Ass
 /** The resulting file still requires the existing GLB structural/device admission pipeline. */
 export async function createStudioCc0ModelFile(asset: StudioCc0Asset, signal?: AbortSignal): Promise<File> {
   signal?.throwIfAborted();
-  if (asset.kind !== "model" || !asset.path.endsWith(".glb")) throw new TypeError("3D 모델 참조가 아닙니다.");
+  if (asset.kind !== "model" || !asset.path.endsWith(".glb")) throw new TypeError("3D 모델 참조가 아니에요.");
   const bytes = await boundedBytes(studioCc0AssetUrl(asset.path), asset.bytes, signal);
   const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), byte => byte.toString(16).padStart(2, "0")).join("");
-  if (bytes.byteLength !== asset.bytes || hash !== asset.sha256) throw new Error("3D 에셋 무결성 검증에 실패했습니다.");
-  if (bytes.byteLength < 20) throw new Error("GLB 헤더가 올바르지 않습니다.");
+  if (bytes.byteLength !== asset.bytes || hash !== asset.sha256) throw new Error("3D 소재 무결성 검증에 실패했어요. 다시 시도해 주세요.");
+  if (bytes.byteLength < 20) throw new Error("GLB 헤더가 올바르지 않아요.");
   const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (header.getUint32(0, true) !== 0x46546c67 || header.getUint32(4, true) !== 2 || header.getUint32(8, true) !== bytes.byteLength) {
-    throw new Error("GLB 헤더가 올바르지 않습니다.");
+    throw new Error("GLB 헤더가 올바르지 않아요.");
   }
   signal?.throwIfAborted();
   return new File([bytes], `${asset.id}.glb`, { type: "model/gltf-binary" });
@@ -358,7 +358,7 @@ export function createStudioCc0SceneObjectInstance(
   existingCount = 0,
 ): StudioCc0SceneObjectInstance {
   if (asset.kind !== "model" || !asset.path.endsWith(".glb")) {
-    throw new TypeError("3D 모델 에셋만 3D 씬 인스턴스로 배치할 수 있습니다.");
+    throw new TypeError("3D 모델 소재만 3D 씬 인스턴스로 배치할 수 있어요.");
   }
   const modelUrl = studioCc0AssetUrl(asset.path);
   const basePos = CC0_MODEL_CATEGORY_DEFAULT_POSITIONS[asset.category] ?? [0, 0, -1.0];

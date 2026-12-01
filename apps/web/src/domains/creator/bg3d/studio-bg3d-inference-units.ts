@@ -186,16 +186,16 @@ function scan(text: string, startIndex: number): {
   while (index < text.length) {
     const rest = text.slice(index);
     if (/^\d+(?:\.\d+)?[eE][+-]?\d/u.test(rest)) {
-      return { terms, failure: fail("scientific-notation", "지수 표기(1e3)는 쓸 수 없습니다. 2.4m처럼 숫자와 단위만 입력하세요.") };
+      return { terms, failure: fail("scientific-notation", "지수 표기(1e3)는 쓸 수 없어요. 2.4m처럼 숫자와 단위만 입력하세요.") };
     }
     const numberMatch = /^(?:\d+\.\d+|\d+|\.\d+)/u.exec(rest);
     if (!numberMatch) {
       const char = rest[0] ?? "";
       if (char === ",") {
-        return { terms, failure: fail("decimal-comma", "쉼표(,)는 쓸 수 없습니다. 소수점은 마침표(.)로 입력하세요. 예: 2.4m") };
+        return { terms, failure: fail("decimal-comma", "쉼표(,)는 쓸 수 없어요. 소수점은 마침표(.)로 입력하세요. 예: 2.4m") };
       }
       if (char === "/") {
-        return { terms, failure: fail("fraction", "분수(1/2)는 지원하지 않습니다. 소수로 입력하세요. 예: 3.5\"") };
+        return { terms, failure: fail("fraction", "분수(1/2)는 지원하지 않아요. 소수로 입력하세요. 예: 3.5\"") };
       }
       if (char === ".") {
         return { terms, failure: fail("missing-number", "소수점 앞뒤에 숫자를 입력하세요. 예: 0.5m") };
@@ -203,7 +203,7 @@ function scan(text: string, startIndex: number): {
       if (/[a-zA-Z가-힣'"]/u.test(char)) {
         return { terms, failure: fail("missing-number", `단위 '${char}' 앞에 숫자를 입력하세요. 예: 2.4m`) };
       }
-      return { terms, failure: fail("invalid-character", `'${char}'은(는) 입력할 수 없는 문자입니다. 숫자와 단위(m, cm, mm, ', ")만 쓸 수 있습니다.`) };
+      return { terms, failure: fail("invalid-character", `'${char}'은(는) 입력할 수 없는 문자예요. 숫자와 단위(m, cm, mm, ', ")만 쓸 수 있어요.`) };
     }
     const numberText = numberMatch[0];
     index += numberText.length;
@@ -212,15 +212,15 @@ function scan(text: string, startIndex: number): {
       return {
         terms,
         failure: /\d/u.test(afterDot)
-          ? fail("multiple-decimal-points", "소수점은 숫자 하나에 한 번만 쓸 수 있습니다.")
-          : fail("trailing-decimal-point", "소수점 뒤에 숫자가 없습니다. 2.4m처럼 소수점 뒤에도 숫자를 입력하세요."),
+          ? fail("multiple-decimal-points", "소수점은 숫자 하나에 한 번만 쓸 수 있어요.")
+          : fail("trailing-decimal-point", "소수점 뒤에 숫자가 없어요. 2.4m처럼 소수점 뒤에도 숫자를 입력하세요."),
       };
     }
     if (text[index] === ",") {
-      return { terms, failure: fail("decimal-comma", "쉼표(,)는 쓸 수 없습니다. 소수점은 마침표(.)로 입력하세요. 천 단위 구분 기호도 쓰지 않습니다.") };
+      return { terms, failure: fail("decimal-comma", "쉼표(,)는 쓸 수 없어요. 소수점은 마침표(.)로 입력하세요. 천 단위 구분 기호도 쓰지 않아요.") };
     }
     if (text[index] === "/") {
-      return { terms, failure: fail("fraction", "분수(1/2)는 지원하지 않습니다. 소수로 입력하세요. 예: 3.5\"") };
+      return { terms, failure: fail("fraction", "분수(1/2)는 지원하지 않아요. 소수로 입력하세요. 예: 3.5\"") };
     }
     skipSpaces();
     let unit: CanonicalUnit | null = null;
@@ -236,7 +236,7 @@ function scan(text: string, startIndex: number): {
         if (!resolved) {
           return {
             terms,
-            failure: fail("unknown-unit", `'${unitMatch[0]}'은(는) 알 수 없는 단위입니다. mm, cm, m, 피트('), 인치(")를 쓸 수 있습니다.`),
+            failure: fail("unknown-unit", `'${unitMatch[0]}'은(는) 알 수 없는 단위예요. mm, cm, m, 피트('), 인치(")를 쓸 수 있어요.`),
           };
         }
         unit = resolved;
@@ -260,14 +260,14 @@ export function parseStudioBg3dLengthInput(
     return fail("not-text", "길이는 텍스트로 입력해 주세요. 예: 2.4m, 80cm");
   }
   if (raw.length > STUDIO_BG3D_LENGTH_INPUT_MAX_CHARACTERS * 2) {
-    return fail("too-long", `입력이 너무 깁니다. ${STUDIO_BG3D_LENGTH_INPUT_MAX_CHARACTERS}자 이내로 입력하세요.`);
+    return fail("too-long", `입력이 너무 길어요. ${STUDIO_BG3D_LENGTH_INPUT_MAX_CHARACTERS}자 이내로 입력하세요.`);
   }
   const text = normalizeText(raw);
   if (text.length === 0) {
     return fail("empty", "길이를 입력하세요. 예: 2.4m, 80cm, 1200mm, 3'6\"");
   }
   if (text.length > STUDIO_BG3D_LENGTH_INPUT_MAX_CHARACTERS) {
-    return fail("too-long", `입력이 너무 깁니다. ${STUDIO_BG3D_LENGTH_INPUT_MAX_CHARACTERS}자 이내로 입력하세요.`);
+    return fail("too-long", `입력이 너무 길어요. ${STUDIO_BG3D_LENGTH_INPUT_MAX_CHARACTERS}자 이내로 입력하세요.`);
   }
 
   let negative = false;
@@ -307,17 +307,17 @@ export function parseStudioBg3dLengthInput(
       } else {
         return fail(
           "ambiguous-trailing-number",
-          `'${term.text}'의 단위를 알 수 없습니다. 모든 숫자에 단위를 붙이거나 3'6처럼 피트 뒤에서만 생략하세요.`,
+          `'${term.text}'의 단위를 알 수 없어요. 모든 숫자에 단위를 붙이거나 3'6처럼 피트 뒤에서만 생략하세요.`,
         );
       }
     }
     const info = UNIT_INFO[unit];
     if (system !== null && system !== info.system) {
-      return fail("mixed-systems", "미터법(m, cm, mm)과 피트·인치(', \")는 한 번에 섞어 쓸 수 없습니다.");
+      return fail("mixed-systems", "미터법(m, cm, mm)과 피트·인치(', \")는 한 번에 섞어 쓸 수 없어요.");
     }
     system = info.system;
     if (seen.has(unit)) {
-      return fail("unit-repeated", `단위 ${UNIT_LABEL_KO[unit]}를 두 번 쓸 수 없습니다.`);
+      return fail("unit-repeated", `단위 ${UNIT_LABEL_KO[unit]}를 두 번 쓸 수 없어요.`);
     }
     if (info.rank <= lastRank) {
       return fail("unit-order", "큰 단위부터 순서대로 입력하세요. 예: 1m 20cm, 3'6\"");
@@ -329,19 +329,19 @@ export function parseStudioBg3dLengthInput(
   }
 
   if (!Number.isFinite(totalMeters)) {
-    return fail("not-finite", "입력한 값이 너무 커서 계산할 수 없습니다.");
+    return fail("not-finite", "입력한 값이 너무 커서 계산할 수 없어요.");
   }
   const meters = Math.round(totalMeters * 1e9) / 1e9;
   if (totalMeters > 0 && meters === 0) {
-    return fail("too-small", "너무 짧습니다. 0.000001m(0.001mm) 이상으로 입력하세요.");
+    return fail("too-small", "너무 짧아요. 0.000001m(0.001mm) 이상으로 입력하세요.");
   }
   const signedMeters = negative ? -meters : meters;
   if (negative && meters !== 0 && !options.allowNegative) {
-    return fail("negative-not-allowed", "이 입력에는 음수를 쓸 수 없습니다. 0보다 큰 길이를 입력하세요.");
+    return fail("negative-not-allowed", "이 입력에는 음수를 쓸 수 없어요. 0보다 큰 길이를 입력하세요.");
   }
   if (meters === 0) {
     if (!options.allowZero) {
-      return fail("zero-not-allowed", "0은 길이로 쓸 수 없습니다. 0보다 큰 길이를 입력하세요.");
+      return fail("zero-not-allowed", "0은 길이로 쓸 수 없어요. 0보다 큰 길이를 입력하세요.");
     }
   }
   const minMeters = options.minMeters ?? STUDIO_BG3D_LENGTH_INPUT_DEFAULT_MIN_METERS;
@@ -349,13 +349,13 @@ export function parseStudioBg3dLengthInput(
   if (meters !== 0 && meters < minMeters) {
     return fail(
       "too-small",
-      `너무 짧습니다. ${formatStudioBg3dMeasurementLength(minMeters, "mm", 6) ?? `${minMeters}m`} 이상으로 입력하세요.`,
+      `너무 짧아요. ${formatStudioBg3dMeasurementLength(minMeters, "mm", 6) ?? `${minMeters}m`} 이상으로 입력하세요.`,
     );
   }
   if (meters > maxMeters) {
     return fail(
       "too-large",
-      `너무 깁니다. ${trimNumber(maxMeters)}m 이하로 입력하세요.`,
+      `너무 길어요. ${trimNumber(maxMeters)}m 이하로 입력하세요.`,
     );
   }
   return Object.freeze({

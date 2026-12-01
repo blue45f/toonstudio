@@ -80,7 +80,7 @@ export function StudioWorkspaceArrangementControls({
         if (alive.current) {
           setNotice(saved
             ? "클릭 시점의 배치를 이 기기에 저장했어요."
-            : panelStatusText("studio.panelStatus.workspaceArrangement.deviceSaveUnconfirmed", "기기 저장을 확인하지 못했어요. 현재 배치는 유지됩니다."));
+            : panelStatusText("studio.panelStatus.workspaceArrangement.deviceSaveUnconfirmed", "기기 저장을 확인하지 못했어요. 현재 배치는 유지돼요."));
         }
       } else {
         const saved = await device.load();

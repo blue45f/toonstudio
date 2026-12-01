@@ -191,7 +191,7 @@ describe("ProductTourPlayer Remotion runtime", () => {
     );
 
     fireEvent.click(chapterButtons[4]!);
-    expect(playerHarness.seekTo).toHaveBeenCalledWith(228 * 30);
+    expect(playerHarness.seekTo).toHaveBeenCalledWith(118 * 30);
     expect(playerHarness.play).toHaveBeenCalledOnce();
   });
 
@@ -210,7 +210,7 @@ describe("ProductTourPlayer Remotion runtime", () => {
   it("falls back to the resilient MP4 player at the current position after a fatal error", async () => {
     const { container } = renderPlayer("ko");
     fireEvent.click(container.querySelector<HTMLButtonElement>(".product-tour-player__poster")!);
-    playerHarness.currentFrame = 229 * 30;
+    playerHarness.currentFrame = 119 * 30;
 
     act(() => playerHarness.emit("error", { error: new Error("runtime audio failed") }));
 
@@ -225,7 +225,7 @@ describe("ProductTourPlayer Remotion runtime", () => {
   it("falls back to MP4 when the composition render itself fails", async () => {
     const { container } = renderPlayer("ko");
     fireEvent.click(container.querySelector<HTMLButtonElement>(".product-tour-player__poster")!);
-    playerHarness.currentFrame = 191 * 30;
+    playerHarness.currentFrame = 100 * 30;
 
     const errorFallback = playerHarness.lastProps?.errorFallback as
       | ((info: { readonly error: Error }) => ReactNode)
@@ -246,7 +246,7 @@ describe("ProductTourPlayer Remotion runtime", () => {
   it("falls back to MP4 when a runtime audio element fails", async () => {
     const { container } = renderPlayer("ko");
     fireEvent.click(container.querySelector<HTMLButtonElement>(".product-tour-player__poster")!);
-    playerHarness.currentFrame = 191 * 30;
+    playerHarness.currentFrame = 100 * 30;
 
     act(() => inputProps().onAudioIssue?.({
       channel: "narration",
@@ -257,14 +257,14 @@ describe("ProductTourPlayer Remotion runtime", () => {
   });
 
   it("최초 딥링크와 연속 탐색은 초기 프레임·마지막 요청을 유지한다", () => {
-    window.history.replaceState(null, "", "/product-tour?t=228");
+    window.history.replaceState(null, "", "/product-tour?t=118");
     const { container } = renderPlayer("ko");
     fireEvent.click(container.querySelector<HTMLButtonElement>(".product-tour-player__poster")!);
-    expect(playerHarness.lastProps?.initialFrame).toBe(6840);
-    expect(playerHarness.seekTo).toHaveBeenLastCalledWith(6840);
+    expect(playerHarness.lastProps?.initialFrame).toBe(3540);
+    expect(playerHarness.seekTo).toHaveBeenLastCalledWith(3540);
     const buttons = container.querySelectorAll<HTMLButtonElement>(".product-tour-player__chapter > button");
     fireEvent.click(buttons[2]!);
-    expect(playerHarness.seekTo).toHaveBeenLastCalledWith(3240);
+    expect(playerHarness.seekTo).toHaveBeenLastCalledWith(1860);
     act(() => playerHarness.emit("timeupdate", { frame: 7000 }));
     expect(buttons[2]?.getAttribute("aria-current")).toBe("step");
     expect(playerHarness.pause.mock.invocationCallOrder[0]).toBeLessThan(playerHarness.seekTo.mock.invocationCallOrder[0]);
@@ -274,7 +274,7 @@ describe("ProductTourPlayer Remotion runtime", () => {
   it("현재 챕터 패널이 영상 속 기능과 관련 기능으로 바로 연결한다", () => {
     const { container, getByRole } = renderPlayer("ko");
     fireEvent.click(container.querySelectorAll<HTMLButtonElement>(".product-tour-player__chapter > button")[4]!);
-    act(() => playerHarness.emit("timeupdate", { frame: 228 * 30 + 15 }));
+    act(() => playerHarness.emit("timeupdate", { frame: 118 * 30 + 15 }));
 
     const panel = container.querySelector(".product-tour-player__now")!;
     expect(panel.textContent).toContain("캐릭터·포즈·3D 장면");
@@ -283,7 +283,7 @@ describe("ProductTourPlayer Remotion runtime", () => {
       .toEqual(["/studio/assets/characters/new", "/studio/poser"]);
 
     fireEvent.click(getByRole("button", { name: /다음 장면/u }));
-    expect(playerHarness.seekTo).toHaveBeenLastCalledWith(300 * 30);
+    expect(playerHarness.seekTo).toHaveBeenLastCalledWith(150 * 30);
   });
 
   it("키보드로 챕터 이동·자막·전체화면을 조작하되 음량 슬라이더 입력은 가로채지 않는다", async () => {
@@ -293,7 +293,7 @@ describe("ProductTourPlayer Remotion runtime", () => {
     const chapterButton = container.querySelector<HTMLElement>("#product-tour-video .mk-key-scope button")!;
 
     fireEvent.keyDown(chapterButton, { key: "ArrowRight" });
-    expect(playerHarness.seekTo).toHaveBeenLastCalledWith(48 * 30);
+    expect(playerHarness.seekTo).toHaveBeenLastCalledWith(32 * 30);
     fireEvent.keyDown(chapterButton, { key: "ArrowLeft" });
     expect(playerHarness.seekTo).toHaveBeenLastCalledWith(0);
 
@@ -316,8 +316,8 @@ describe("ProductTourPlayer Remotion runtime", () => {
         <ProductTourPlayer locale="ko" controllerRef={controller} />
       </MemoryRouter>,
     );
-    act(() => controller.current?.playFrom(354));
-    expect(playerHarness.seekTo).toHaveBeenLastCalledWith(354 * 30);
+    act(() => controller.current?.playFrom(178));
+    expect(playerHarness.seekTo).toHaveBeenLastCalledWith(178 * 30);
     expect(playerHarness.play).toHaveBeenCalledOnce();
   });
 

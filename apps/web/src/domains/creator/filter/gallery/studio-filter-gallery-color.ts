@@ -100,22 +100,52 @@ const levelQuantizer = (levels: number): Quantizer => {
   return (red, green, blue, out) => { out[0] = snap(red); out[1] = snap(green); out[2] = snap(blue); };
 };
 
-/** 15비트 색 키 → 가장 가까운 팔레트 번호. 같은 색을 매번 전수 탐색하지 않도록 지연 채운다. */
+/** 가장 가까운 색을 재는 채널 가중치(사람 눈의 민감도를 거칠게 반영한 가중 유클리드 거리). */
+const QUANTIZE_WEIGHT_RED = 0.3, QUANTIZE_WEIGHT_GREEN = 0.59, QUANTIZE_WEIGHT_BLUE = 0.11;
+const QUANTIZE_WEIGHTS = [QUANTIZE_WEIGHT_RED, QUANTIZE_WEIGHT_GREEN, QUANTIZE_WEIGHT_BLUE] as const;
+
+/**
+ * 팔레트에서 가장 가까운 색을 고른다(같으면 앞 색).
+ *
+ * 15비트 색 칸(채널마다 8단계)마다, 칸 안의 어떤 색에도 가장 가까울 수 있는 후보만 한 번 추려 두고 픽셀마다 후보 안에서
+ * 정확히 고른다. 칸 안 어느 점에서나 가장 가까운 색은 "칸까지 가장 짧은 거리 ≤ 모든 색 중 칸까지 가장 긴 거리의 최솟값"을
+ * 만족하므로 후보에서 빠지지 않는다 — 전수 탐색과 같은 결과다. 칸의 첫 픽셀이 고른 색을 칸 전체에 쓰면 칸 안의 다른 색이
+ * 자기에게 더 가까운 색을 잃는다(사진형 그림의 16색에서 픽셀 약 7.6%).
+ */
 function paletteQuantizer(palette: Float32Array): Quantizer {
   const entries = palette.length / 3;
-  const cache = new Int16Array(32768).fill(-1);
+  const candidates: Array<Int16Array | undefined> = new Array(32768);
+  const nearest = new Float64Array(entries);
+  const candidatesFor = (key: number): Int16Array => {
+    const low = [(key >> 10) << 3, ((key >> 5) & 31) << 3, (key & 31) << 3] as const;
+    let bound = Infinity;
+    for (let entry = 0; entry < entries; entry += 1) {
+      let near = 0, far = 0;
+      for (let channel = 0; channel < 3; channel += 1) {
+        // 오차 확산 입력은 소수라 칸은 [low, low + 8) 이다. 끝을 8 로 넉넉히 잡는다.
+        const value = palette[entry * 3 + channel]!, from = low[channel]!, to = from + 8;
+        const gap = value < from ? from - value : value > to ? value - to : 0;
+        const reach = Math.max(value - from, to - value);
+        near += QUANTIZE_WEIGHTS[channel] * gap * gap;
+        far += QUANTIZE_WEIGHTS[channel] * reach * reach;
+      }
+      nearest[entry] = near;
+      if (far < bound) bound = far;
+    }
+    const picked: number[] = [];
+    // 반올림 오차로 경계의 후보를 잃지 않게 조금 넉넉히 둔다(후보가 늘 뿐 결과는 같다).
+    for (let entry = 0; entry < entries; entry += 1) if (nearest[entry]! <= bound + 1e-6) picked.push(entry);
+    return Int16Array.from(picked);
+  };
   return (red, green, blue, out) => {
     const key = ((red >> 3) << 10) | ((green >> 3) << 5) | (blue >> 3);
-    let best = cache[key]!;
-    if (best < 0) {
-      let bestDistance = Infinity;
-      for (let entry = 0; entry < entries; entry += 1) {
-        const dr = palette[entry * 3]! - red, dg = palette[entry * 3 + 1]! - green, db = palette[entry * 3 + 2]! - blue;
-        // 사람 눈의 민감도를 거칠게 반영한 가중 유클리드 거리.
-        const distance = 0.3 * dr * dr + 0.59 * dg * dg + 0.11 * db * db;
-        if (distance < bestDistance) { bestDistance = distance; best = entry; }
-      }
-      cache[key] = best;
+    const list = candidates[key] ??= candidatesFor(key);
+    let best = list[0]!, bestDistance = Infinity;
+    for (let index = 0; index < list.length; index += 1) {
+      const entry = list[index]!;
+      const dr = palette[entry * 3]! - red, dg = palette[entry * 3 + 1]! - green, db = palette[entry * 3 + 2]! - blue;
+      const distance = QUANTIZE_WEIGHT_RED * dr * dr + QUANTIZE_WEIGHT_GREEN * dg * dg + QUANTIZE_WEIGHT_BLUE * db * db;
+      if (distance < bestDistance) { bestDistance = distance; best = entry; }
     }
     out[0] = palette[best * 3]!; out[1] = palette[best * 3 + 1]!; out[2] = palette[best * 3 + 2]!;
   };
@@ -219,7 +249,7 @@ const errorDiffusionDither: StudioFilterGalleryEffectDef = {
   id: "color.error-diffusion-dither",
   category: "color",
   label: "오차 확산 디더",
-  description: "적은 색으로 줄이면서 남는 오차를 이웃 픽셀로 퍼뜨려 점묘 같은 계조를 만듭니다.",
+  description: "적은 색으로 줄이면서 남는 오차를 이웃 픽셀로 퍼뜨려 점묘 같은 계조를 만들어요.",
   references: ["Paint.NET · 디더링", "GIMP · 디더", "Krita · 디더", "Photoshop · 인덱스 색상(확산 디더)"],
   params: [
     {
@@ -257,7 +287,7 @@ const quantize: StudioFilterGalleryEffectDef = {
   id: "color.quantize",
   category: "color",
   label: "색 줄이기",
-  description: "그림에서 대표 색을 뽑아 지정한 색 수의 팔레트로 다시 칠합니다.",
+  description: "그림에서 대표 색을 뽑아 지정한 색 수의 팔레트로 다시 칠해요.",
   references: ["Paint.NET · 양자화", "Krita · 팔레트화", "Photoshop · 인덱스 색상", "GIMP · 인덱스 모드 변환"],
   params: [
     { key: "colors", label: "색 수", control: "slider", min: 2, max: 256, step: 1, default: 16 },
@@ -278,7 +308,7 @@ const channelExtreme: StudioFilterGalleryEffectDef = {
   id: "color.channel-extreme",
   category: "color",
   label: "채널 최대화 / 최소화",
-  description: "픽셀마다 가장 큰(또는 가장 작은) 채널만 남기고 나머지 채널을 0으로 만듭니다.",
+  description: "픽셀마다 가장 큰(또는 가장 작은) 채널만 남기고 나머지 채널을 0으로 만들어요.",
   references: ["Krita · 채널 최대화", "Krita · 채널 최소화", "GIMP · 최대 RGB"],
   params: [
     {
@@ -305,7 +335,7 @@ const slopeOffsetPower: StudioFilterGalleryEffectDef = {
   id: "color.slope-offset-power",
   category: "color",
   label: "기울기·오프셋·거듭제곱",
-  description: "영상 색보정의 ASC CDL 식(입력×기울기+오프셋)^거듭제곱과 채도로 톤을 다듬습니다.",
+  description: "영상 색보정의 ASC CDL 식(입력×기울기+오프셋)^거듭제곱과 채도로 톤을 다듬어요.",
   references: ["Krita · 기울기·오프셋·거듭제곱", "ASC CDL · 색 결정 목록"],
   params: [
     { key: "slope", label: "기울기", control: "slider", min: 0, max: 4, step: 0.01, default: 1.2 },
@@ -313,7 +343,7 @@ const slopeOffsetPower: StudioFilterGalleryEffectDef = {
     { key: "power", label: "거듭제곱", control: "slider", min: 0.2, max: 4, step: 0.01, default: 1.1 },
     { key: "saturation", label: "채도", control: "slider", min: 0, max: 2, step: 0.01, default: 1.15 },
   ],
-  cost: 0.3,
+  cost: 0.9,
   apply(image, params) {
     const slope = numberParam(params, "slope", 1.2, 0, 4);
     const offsetValue = numberParam(params, "offset", -0.05, -0.5, 0.5);
@@ -337,7 +367,7 @@ const colorSplash: StudioFilterGalleryEffectDef = {
   id: "color.color-splash",
   category: "color",
   label: "컬러 스플래시",
-  description: "고른 색상 범위만 원래 색으로 남기고 나머지를 흑백으로 바꿉니다.",
+  description: "고른 색상 범위만 원래 색으로 남기고 나머지를 흑백으로 바꿔요.",
   references: ["사진 앱 공통 · 컬러 스플래시"],
   params: [
     { key: "hue", label: "남길 색상", control: "slider", min: 0, max: 360, step: 1, default: 0, suffix: "°" },
@@ -345,7 +375,7 @@ const colorSplash: StudioFilterGalleryEffectDef = {
     { key: "feather", label: "경계 부드럽게", control: "slider", min: 0, max: 90, step: 1, default: 20, suffix: "°" },
     { key: "minSaturation", label: "최소 채도", control: "slider", min: 0, max: 100, step: 1, default: 15, suffix: "%" },
   ],
-  cost: 0.6,
+  cost: 1.5,
   apply(image, params) {
     const hue = numberParam(params, "hue", 0, 0, 360);
     const half = numberParam(params, "range", 40, 5, 180) / 2;
@@ -372,7 +402,7 @@ const splitToning: StudioFilterGalleryEffectDef = {
   id: "color.split-toning",
   category: "color",
   label: "분할 토닝",
-  description: "어두운 영역과 밝은 영역에 서로 다른 색조를 입히되 밝기는 그대로 둡니다.",
+  description: "어두운 영역과 밝은 영역에 서로 다른 색조를 입히되 밝기는 그대로 둬요.",
   references: ["Lightroom · 분할 토닝"],
   params: [
     { key: "highlightHue", label: "밝은 영역 색상", control: "slider", min: 0, max: 360, step: 1, default: 40, suffix: "°" },
@@ -383,7 +413,7 @@ const splitToning: StudioFilterGalleryEffectDef = {
     // 범위만 좁혔으므로 저장된 ±90 너머 값은 ±90 으로 정규화되어 예전과 같은 그림이 된다.
     { key: "balance", label: "균형", control: "slider", min: -90, max: 90, step: 1, default: 0 },
   ],
-  cost: 0.5,
+  cost: 0.9,
   apply(image, params) {
     const tint = (hue: number, saturation: number): [number, number, number] => {
       const rgb = new Float32Array(3);
@@ -418,7 +448,7 @@ const adaptiveThreshold: StudioFilterGalleryEffectDef = {
   id: "color.adaptive-threshold",
   category: "color",
   label: "적응형 임계값",
-  description: "주변 평균보다 어두운 픽셀만 잉크로 남겨 조명이 고르지 않은 스캔 선화도 깨끗한 흑백으로 바꿉니다(종이 투명을 켜면 알파가 바뀝니다).",
+  description: "주변 평균보다 어두운 픽셀만 잉크로 남겨 조명이 고르지 않은 스캔 선화도 깨끗한 흑백으로 바꿔요(종이 투명을 켜면 알파가 바뀌어요).",
   references: ["OpenCV · 적응형 임계값", "ImageJ · 국소 자동 임계값", "Clip Studio Paint · 선화 추출(작업 흐름)"],
   params: [
     { key: "radius", label: "주변 반경", control: "slider", min: 1, max: 100, step: 1, default: 12, suffix: "px" },
@@ -467,7 +497,7 @@ const dodgeBurn: StudioFilterGalleryEffectDef = {
   id: "color.dodge-burn",
   category: "color",
   label: "닷지 / 번",
-  description: "어두운·중간·밝은 영역 중 고른 톤만 밝게(닷지) 하거나 어둡게(번) 합니다.",
+  description: "어두운·중간·밝은 영역 중 고른 톤만 밝게(닷지) 하거나 어둡게(번) 해요.",
   references: ["Krita · 닷지 필터", "Krita · 번 필터", "Photoshop · 닷지/번 범위"],
   params: [
     {
@@ -499,7 +529,7 @@ const valueInvert: StudioFilterGalleryEffectDef = {
   id: "color.value-invert",
   category: "color",
   label: "명도 반전",
-  description: "색상과 채도는 그대로 두고 명도(HSV의 V)만 뒤집습니다.",
+  description: "색상과 채도는 그대로 두고 명도(HSV의 V)만 뒤집어요.",
   references: ["GIMP · 명도 반전"],
   params: [],
   cost: 0.2,
@@ -520,7 +550,7 @@ const retinex: StudioFilterGalleryEffectDef = {
   id: "color.retinex",
   category: "color",
   label: "레티넥스",
-  description: "여러 크기의 주변 밝기로 나눠 그늘진 곳의 디테일과 색을 살리는 다중 척도 레티넥스 보정입니다.",
+  description: "여러 크기의 주변 밝기로 나눠 그늘진 곳의 디테일과 색을 살리는 다중 척도 레티넥스 보정이에요.",
   references: ["GIMP · 레티넥스"],
   params: [
     {

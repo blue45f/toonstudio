@@ -10,9 +10,9 @@ function toBilingualLocale(locale: string): "ko" | "en" {
 
 const COPY = {
   ko: {
-    eyebrow: "가져오기도 한눈에",
+    eyebrow: "가져오기도 미리 확인",
     title: "파일을 고르면,\n무엇이 일어나는지 먼저 보여드려요.",
-    body: "PSD·PNG·이미지와 외부 저장소 파일을 바로 열기 전에 구조와 안전성을 확인하고, 어떤 상태로 Studio에 들어오는지 미리 보여줍니다.",
+    body: "PSD·PNG·이미지와 외부 저장소 파일을 바로 열기 전에 구조와 안전성을 확인하고, 어떤 상태로 Studio에 들어오는지 미리 보여줘요.",
     heroAlt: "원고 가져오기 안내용 흑백 웹툰 일러스트",
     sources: [
       ["내 파일", "PSD · PNG · JPEG · 프로젝트 원본"],

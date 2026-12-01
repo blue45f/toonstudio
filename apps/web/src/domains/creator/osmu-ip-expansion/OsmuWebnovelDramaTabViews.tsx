@@ -549,7 +549,7 @@ export function DramaOttPitchTabView({
           </ul>
           {pitch.seasonArc.length > 12 ? (
             <p className="text-[0.6875rem] text-fg-3">
-              총 {pitch.seasonArc.length}화 전체 시즌 아크가 JSON 패키지에 포함됩니다.
+              총 {pitch.seasonArc.length}화 전체 시즌 아크가 JSON 패키지에 포함돼요.
             </p>
           ) : null}
         </section>

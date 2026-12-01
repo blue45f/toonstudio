@@ -14,6 +14,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { useId } from "react";
+import { StudioLassoActionControl } from "./fill/StudioLassoActionControl";
 
 import { computeStudioFloodFillBleedPreview } from "./brush/studio-flood-fill-bleed-preview";
 import {
@@ -178,6 +179,7 @@ export function StudioFloodFillPanel({
     (settings.referenceScope === "reference" && safeReferenceLayerCount === 0) ||
     (settings.referenceScope === "all-visible" && safeVisibleRasterCount === 0);
   const hasAccumulatedPreview = statusMessage?.startsWith("누적 미리보기") ?? false;
+  const erasing = typeof settings.lassoFill === "string";
   const cannotArm = Boolean(targetUnsupportedReason);
   // A missing reference is precisely when the artist needs this control. Keep designation available
   // even when the fill tool itself cannot arm; the panel is rendered only for an image selection.
@@ -211,13 +213,13 @@ export function StudioFloodFillPanel({
                 고급 채우기
               </h3>
               <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">
-                메인 캔버스에서 선화 안쪽을 바로 채웁니다.
+                메인 캔버스에서 선화 안쪽을 바로 채워요.
               </p>
             </div>
           </div>
           <span
             className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full border border-good/30 bg-good/10 px-2 text-[0.64rem] font-semibold text-good"
-            title="이미지와 설정은 서버로 전송되지 않습니다."
+            title="이미지와 설정은 서버로 보내지 않아요."
           >
             <ShieldCheck size={12} aria-hidden="true" />
             브라우저 로컬
@@ -226,6 +228,7 @@ export function StudioFloodFillPanel({
       </header>
 
       <div className="space-y-3 p-3">
+        <StudioLassoActionControl settings={settings} disabled={busy} onChange={onSettingsChange} />
         <div>
           <button
             type="button"
@@ -257,6 +260,7 @@ export function StudioFloodFillPanel({
               ? active
                 ? "계산 취소"
                 : "계산 중…"
+              : erasing ? (active ? r3c07StatusText("studio.lassoEraser.stop", "올가미 지우개 종료") : r3c07StatusText("studio.lassoEraser.arm", "올가미 지우개 켜기"))
               : active
                 ? "채우기 도구 종료"
                 : "캔버스에서 채우기"}
@@ -264,10 +268,12 @@ export function StudioFloodFillPanel({
           <p id={toolHelpId} className="mt-1.5 text-center text-[0.67rem] leading-relaxed text-fg-3">
             {busy
               ? active
-                ? "진행 중에도 이 버튼으로 계산과 채우기 도구를 종료할 수 있습니다."
-                : "이전 계산이 끝나면 채우기 도구를 다시 켤 수 있습니다."
+                ? "진행 중에도 이 버튼으로 계산과 채우기 도구를 끝낼 수 있어요."
+                : "이전 계산이 끝나면 채우기 도구를 다시 켤 수 있어요."
+              : erasing ? r3c07StatusText("studio.lassoEraser.guide", "지울 영역을 둘러싸세요. 손을 떼면 적용되며 한 번에 되돌릴 수 있어요.")
+              : settings.lassoFill ? r3c07StatusText("studio.lassoEraser.fillGuide", "도구를 켜고 채울 영역을 둘러싸세요.")
               : active
-                ? "캔버스를 탭하면 현재 설정으로 채웁니다."
+                ? "캔버스를 탭하면 지금 설정으로 채워요."
                 : "도구를 켠 다음 채울 영역을 캔버스에서 탭하세요."}
           </p>
         </div>
@@ -283,6 +289,7 @@ export function StudioFloodFillPanel({
           </p>
         ) : null}
 
+        {!erasing && <>
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_4rem] items-end gap-2">
           <div className="min-w-0 pb-1">
             <label htmlFor={`${scopeId}-color`} className="block text-xs font-semibold text-fg-2">
@@ -361,7 +368,7 @@ export function StudioFloodFillPanel({
             )}
           >
             {selectedScopeUnavailable
-              ? r3c07StatusText("studio.panelStatus.r3c07.floodFill.scopeUnavailable", "선택한 참조 범위에 사용할 수 있는 레이어가 없습니다.")
+              ? r3c07StatusText("studio.panelStatus.r3c07.floodFill.scopeUnavailable", "선택한 참조 범위에 사용할 수 있는 레이어가 없어요.")
               : STUDIO_ADVANCED_FILL_REFERENCE_SCOPE_DESCRIPTIONS[settings.referenceScope]}
           </p>
         </div>
@@ -401,7 +408,7 @@ export function StudioFloodFillPanel({
               />
               <p id={toleranceHelpId} className="mt-1.5 text-[0.67rem] leading-relaxed text-fg-3">
                 캔버스에서 채울 지점을 누른 채 옆으로 드래그하면 허용 오차를 %로 조절하며 미리볼
-                수 있어요. 손을 떼면 그 값으로 채우고, 취소하면 원래 값으로 돌아갑니다.
+                수 있어요. 손을 떼면 그 값으로 채우고, 취소하면 원래 값으로 돌아가요.
               </p>
               {colorDropGesture ? (
                 <p
@@ -409,7 +416,7 @@ export function StudioFloodFillPanel({
                   className="mt-1.5 rounded-lg border border-accent/40 bg-accent-soft px-2.5 py-1.5 text-[0.67rem] font-semibold leading-relaxed text-accent"
                 >
                   임계값 드래그 중 {Math.round(colorDropGesture.percent)}% · 손을 떼면 이 값으로
-                  채우고, 취소하면 {Math.round(colorDropGesture.startPercent)}%로 돌아갑니다.
+                  채우고, 취소하면 {Math.round(colorDropGesture.startPercent)}%로 돌아가요.
                 </p>
               ) : null}
             </div>
@@ -478,8 +485,8 @@ export function StudioFloodFillPanel({
                 )}
               />
               <p id={closeGapHelpId} className="mt-1.5 text-[0.67rem] leading-relaxed text-fg-3">
-                펜 선이 조금 끊겨 있어도 색이 밖으로 새지 않게 틈을 메워 채웁니다. 0으로 두면 틈을
-                메우지 않습니다.
+                펜 선이 조금 끊겨 있어도 색이 밖으로 새지 않게 틈을 메워 채워요. 0으로 두면 틈을
+                메우지 않아요.
               </p>
             </div>
           </div>
@@ -591,28 +598,28 @@ export function StudioFloodFillPanel({
                 checked={settings.contiguous}
                 disabled={busy}
                 label={STUDIO_ADVANCED_FILL_SETTING_LABELS.contiguous}
-                description="시드와 이어진 영역만 채웁니다."
+                description="시드와 이어진 영역만 채워요."
                 onChange={(checked) => updateSetting("contiguous", checked)}
               />
               <ToggleSetting
                 checked={settings.antiAlias}
                 disabled={busy}
                 label={STUDIO_ADVANCED_FILL_SETTING_LABELS.antiAlias}
-                description="채운 영역의 외곽 픽셀을 부드럽게 정리합니다."
+                description="채운 영역의 가장자리 픽셀을 부드럽게 다듬어요."
                 onChange={(checked) => updateSetting("antiAlias", checked)}
               />
               <ToggleSetting
                 checked={settings.continuousFill}
                 disabled={busy}
                 label={STUDIO_ADVANCED_FILL_SETTING_LABELS.continuousFill}
-                description="한 번 채운 뒤에도 도구를 켜 둡니다."
+                description="한 번 채운 뒤에도 도구를 켜 둬요."
                 onChange={(checked) => updateSetting("continuousFill", checked)}
               />
               <ToggleSetting
                 checked={settings.leakGuard}
                 disabled={busy}
                 label={STUDIO_ADVANCED_FILL_SETTING_LABELS.leakGuard}
-                description="예상보다 넓게 번진 결과는 적용 전에 차단합니다."
+                description="예상보다 넓게 번진 결과는 적용하기 전에 막아요."
                 onChange={(checked) => updateSetting("leakGuard", checked)}
               />
               <div
@@ -654,7 +661,7 @@ export function StudioFloodFillPanel({
                 checked={settings.treatCanvasEdgeAsBoundary}
                 disabled={busy}
                 label={STUDIO_ADVANCED_FILL_SETTING_LABELS.treatCanvasEdgeAsBoundary}
-                description="열린 선이 캔버스 밖으로 새는 것을 줄입니다."
+                description="열린 선 때문에 색이 캔버스 밖으로 새는 것을 줄여요."
                 onChange={(checked) => updateSetting("treatCanvasEdgeAsBoundary", checked)}
               />
             </div>
@@ -703,11 +710,12 @@ export function StudioFloodFillPanel({
         <p className="flex min-w-0 items-start gap-2 border-y border-line/60 py-2.5 text-[0.67rem] leading-relaxed text-fg-3">
           <Info size={14} className="mt-0.5 shrink-0 text-cool" aria-hidden="true" />
           <span className="min-w-0 break-words">
-            ‘표시 래스터’는 보이는 래스터 원본만 합성하고 편집 대상은 제외합니다. 필터·마스크·기울임
-            변형·혼합 모드·아래 레이어 클리핑·페이지 색보정은 아직 참조 이미지에 굽지 않습니다.
+            ‘표시 래스터’는 보이는 래스터 원본만 합성하고 편집 대상은 빼요. 필터, 마스크, 기울임
+            변형, 혼합 모드, 아래 레이어 클리핑, 페이지 색보정은 아직 참조 이미지에 굽지 않아요.
           </span>
         </p>
 
+        </>}
         {statusMessage || diagnostics || busy ? (
           <div
             role="status"

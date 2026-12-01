@@ -102,26 +102,27 @@ export function StudioSaveStatusBar({
     const kind = advanced.announcement;
     if (kind === "saved") {
       setAnnouncement(hasLocalReceipt
-        ? bi("모든 변경이 이 기기에 저장됐습니다.", "All changes saved on this device.")
-        : bi("아직 이 기기에 저장된 기록이 없습니다.", "No save has been recorded on this device yet."));
+        ? bi("모든 변경이 이 기기에 저장됐어요.", "All changes saved on this device.")
+        : bi("아직 이 기기에 저장된 기록이 없어요.", "No save has been recorded on this device yet."));
     } else if (kind === "failed") {
       setAnnouncement(bi(
-        "저장이 확인되지 않았습니다. 화면을 닫기 전에 다시 시도해 주세요.",
+        "저장됐는지 확인하지 못했어요. 화면을 닫기 전에 다시 시도해 주세요.",
         "Save could not be confirmed. Please retry before closing this page.",
       ));
+    } else if (kind === "local-save-recovered") {
+      setAnnouncement(hasLocalReceipt
+        ? bi("저장을 확인했어요. 모든 변경이 이 기기에 저장됐어요.", "Save confirmed. All changes saved on this device.")
+        : bi("다시 확인했어요. 아직 이 기기에 저장된 기록은 없어요.", "Save checked again. No save has been recorded on this device yet."));
     } else if (kind === "connection-lost") {
-      setAnnouncement(bi(
-        "연결이 끊겼습니다. 작업은 이 기기에 계속 저장됩니다.",
-        "Connection lost. Your work keeps saving on this device.",
-      ));
+      setAnnouncement(bi("연결이 끊겼어요.", "Connection lost."));
     } else if (kind === "recovered") {
       setAnnouncement(hasLocalReceipt
         ? bi(
-          "연결이 복구됐고 모든 변경이 이 기기에 저장됐습니다.",
+          "연결이 돌아왔고 모든 변경이 이 기기에 저장됐어요.",
           "Connection restored and all changes saved on this device.",
         )
         : bi(
-          "연결이 복구됐습니다. 아직 이 기기에 저장된 기록이 없습니다.",
+          "연결이 돌아왔어요. 아직 이 기기에 저장된 기록은 없어요.",
           "Connection restored. No save has been recorded on this device yet.",
         ));
     }
@@ -201,7 +202,7 @@ export function StudioSaveStatusBar({
           type="button"
           onClick={onRetrySave}
           data-studio-inline-save-retry="true"
-          className="flex min-h-8 items-center gap-1 rounded-full border border-line bg-card px-2.5 text-[0.75rem] font-semibold text-fg hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent pointer-coarse:min-h-11"
+          className="flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full border border-line bg-card px-3 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <RotateCcw className="size-3.5" aria-hidden="true" />
           {bi("다시 시도", "Retry")}
@@ -211,7 +212,7 @@ export function StudioSaveStatusBar({
         <button
           type="button"
           onClick={onRecheckConnection}
-          className="flex min-h-8 items-center gap-1 rounded-full border border-line bg-card px-2.5 text-[0.75rem] font-semibold text-fg hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent pointer-coarse:min-h-11"
+          className="flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full border border-line bg-card px-3 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <RotateCcw className="size-3.5" aria-hidden="true" />
           {bi("연결 다시 확인", "Check connection")}

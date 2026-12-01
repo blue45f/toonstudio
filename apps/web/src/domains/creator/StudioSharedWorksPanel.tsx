@@ -130,10 +130,10 @@ function CurrentReadOnlyNotice({ work }: { work: StudioSharedWork }) {
     >
       <LockKeyhole className="mt-0.5 shrink-0 text-warn" size={16} aria-hidden="true" />
       <div className="min-w-0 text-xs leading-relaxed">
-        <p className="font-semibold text-fg">이 작품은 서버 저장이 제한됩니다</p>
+        <p className="font-semibold text-fg">이 작품은 서버 저장이 제한돼요</p>
         <p className="mt-0.5 text-fg-2">
-          {ROLE_LABEL[work.role]} 권한으로 열었습니다. 원고를 살펴볼 수 있지만 서버 원본은
-          덮어쓰지 않습니다.
+          {ROLE_LABEL[work.role]} 권한으로 열었어요. 원고를 살펴볼 수 있지만 서버 원본은
+          덮어쓰지 않아요.
         </p>
       </div>
     </div>
@@ -264,7 +264,7 @@ export function StudioSharedWorksPanelView({
             ) : null}
           </div>
           <p className="mt-1 max-w-[38ch] text-xs leading-relaxed text-fg-3">
-            내가 소유하거나 참여 중인 작품을 역할에 맞는 모드로 엽니다.
+            내가 가진 작품이나 참여 중인 작품을 역할에 맞는 모드로 열어요.
           </p>
         </div>
         <button
@@ -288,7 +288,7 @@ export function StudioSharedWorksPanelView({
           <UserRound className="mx-auto text-fg-3" size={25} aria-hidden="true" />
           <p className="mt-2 text-sm font-semibold text-fg">로그인이 필요해요</p>
           <p className="mt-1 text-xs leading-relaxed text-fg-3">
-            팀 작품은 초대를 수락한 계정에 안전하게 연결됩니다.
+            팀 작품은 초대를 수락한 계정에 안전하게 연결돼요.
           </p>
         </div>
       ) : loading && works.length === 0 ? (
@@ -325,7 +325,7 @@ export function StudioSharedWorksPanelView({
             {t("studio.panelStatus.sharedWorks.emptyWorks", "참여 중인 팀 작품이 없어요")}
           </p>
           <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-fg-3">
-            팀 초대를 수락하면 여기에서 역할과 저장 가능 여부를 확인하고 바로 열 수 있습니다.
+            팀 초대를 수락하면 여기에서 역할과 저장할 수 있는지 확인하고 바로 열 수 있어요.
           </p>
         </div>
       ) : (
@@ -391,7 +391,7 @@ export function StudioSharedWorksPanelView({
           className="mt-3 text-center text-xs text-fg-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
           tabIndex={-1}
         >
-          {t("studio.panelStatus.sharedWorks.allLoaded", "모든 팀 작품을 불러왔습니다.")}
+          {t("studio.panelStatus.sharedWorks.allLoaded", "모든 팀 작품을 불러왔어요.")}
         </p>
       ) : null}
 
@@ -403,7 +403,7 @@ export function StudioSharedWorksPanelView({
 function errorMessage(error: unknown, t: StatusT): string {
   return error instanceof Error && error.message
     ? error.message
-    : t("studio.panelStatus.sharedWorks.loadFailedFallback", "공유 작품을 불러오지 못했습니다.");
+    : t("studio.panelStatus.sharedWorks.loadFailedFallback", "공유 작품을 불러오지 못했어요.");
 }
 
 export function StudioSharedWorksPanel({

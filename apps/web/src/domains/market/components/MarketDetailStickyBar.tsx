@@ -76,7 +76,7 @@ export function MarketDetailStickyBar({
   return (
     <aside
       ref={barRef}
-      aria-label="에셋 빠른 실행 바"
+      aria-label="소재 빠른 실행 바"
       data-market-sticky-bar="true"
       style={{ bottom: "max(0px, calc(var(--site-float-base, 1rem) - 1rem))" }}
       className={cn(
@@ -151,7 +151,7 @@ export function MarketDetailStickyBar({
                 })}
               >
                 <Download className="size-3.5 shrink-0" />
-                <span className="min-w-0 whitespace-normal text-center leading-5">내 에셋에 추가</span>
+                <span className="min-w-0 whitespace-normal text-center leading-5">내 소재에 추가</span>
               </button>
             </>
           )}

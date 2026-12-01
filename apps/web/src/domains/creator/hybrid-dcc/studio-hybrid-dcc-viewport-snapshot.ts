@@ -83,34 +83,34 @@ function resolveRoomMaterialColor(materialId: string): `#${string}` | null {
 function validateRenderCache(record: StudioGeometryAuthorityRecord, cache: StudioRenderMeshCache, expectedGeometryHash: string | null): CacheValidation {
   let modifierSourceHash: string;
   try { modifierSourceHash = hashStudioEditableMesh(record.modifierStack.source); }
-  catch { return { ok: false, message: "변형 스택의 원본 구조를 검증하지 못해 현재 권위 메시로 표시합니다." }; }
-  if (modifierSourceHash !== record.meshHash) return { ok: false, message: "변형 스택의 원본 해시가 현재 권위 메시와 달라 원본 메시로 표시합니다." };
-  if (!expectedGeometryHash) return { ok: false, message: "공유 장면에 화면용 메시의 provenance가 없어 원본 메시로 표시합니다." };
+  catch { return { ok: false, message: "변형 스택의 원본 구조를 검증하지 못해 현재 권위 메시로 표시해요." }; }
+  if (modifierSourceHash !== record.meshHash) return { ok: false, message: "변형 스택의 원본 해시가 현재 권위 메시와 달라 원본 메시로 표시해요." };
+  if (!expectedGeometryHash) return { ok: false, message: "공유 장면에 화면용 메시의 provenance가 없어 원본 메시로 표시해요." };
   if (!/^(?:mesh:[0-9a-f]{8}|mesh:sha256:[0-9a-f]{64}|sha256:[0-9a-f]{64})$/iu.test(cache.derivedFromHash)
-    || cache.derivedFromHash !== expectedGeometryHash) return { ok: false, message: "화면용 메시의 파생 해시가 현재 장면과 달라 원본 메시로 표시합니다." };
+    || cache.derivedFromHash !== expectedGeometryHash) return { ok: false, message: "화면용 메시의 파생 해시가 현재 장면과 달라 원본 메시로 표시해요." };
   if (!(cache.positions instanceof Float32Array) || cache.positions.length === 0 || cache.positions.length % 3 !== 0) {
-    return { ok: false, message: "화면용 메시의 정점 배열이 잘못되어 원본 메시로 표시합니다." };
+    return { ok: false, message: "화면용 메시의 정점 배열이 잘못되어 원본 메시로 표시해요." };
   }
   if (!(cache.indices instanceof Uint32Array) || cache.indices.length === 0 || cache.indices.length % 3 !== 0) {
-    return { ok: false, message: "화면용 메시의 삼각형 배열이 잘못되어 원본 메시로 표시합니다." };
+    return { ok: false, message: "화면용 메시의 삼각형 배열이 잘못되어 원본 메시로 표시해요." };
   }
   const vertexCount = cache.positions.length / 3, triangleCount = cache.indices.length / 3;
   if (vertexCount > STUDIO_HYBRID_DCC_ASSET_LAYOUT_LIMITS.maxVerticesPerAsset || triangleCount > PROFILE.maxSynchronousTrianglesPerAsset) {
-    return { ok: false, message: "화면용 메시가 안전한 동기 표시 예산을 넘어 원본 메시로 표시합니다." };
+    return { ok: false, message: "화면용 메시가 안전한 동기 표시 예산을 넘어 원본 메시로 표시해요." };
   }
   const validationWork = cache.positions.length + cache.indices.length;
-  if (validationWork > PROFILE.maxSynchronousLinearWorkPerAsset) return { ok: false, message: "화면용 메시 검사 예산을 넘어 원본 메시로 표시합니다." };
+  if (validationWork > PROFILE.maxSynchronousLinearWorkPerAsset) return { ok: false, message: "화면용 메시 검사 예산을 넘어 원본 메시로 표시해요." };
   for (const coordinate of cache.positions) {
-    if (!Number.isFinite(coordinate)) return { ok: false, message: "화면용 메시에 유한하지 않은 좌표가 있어 원본 메시로 표시합니다." };
-    if (Math.abs(coordinate) > STUDIO_HYBRID_DCC_ASSET_LAYOUT_LIMITS.maxAbsoluteCoordinate) return { ok: false, message: "화면용 메시 좌표가 안전 범위를 넘어 원본 메시로 표시합니다." };
+    if (!Number.isFinite(coordinate)) return { ok: false, message: "화면용 메시에 유한하지 않은 좌표가 있어 원본 메시로 표시해요." };
+    if (Math.abs(coordinate) > STUDIO_HYBRID_DCC_ASSET_LAYOUT_LIMITS.maxAbsoluteCoordinate) return { ok: false, message: "화면용 메시 좌표가 안전 범위를 넘어 원본 메시로 표시해요." };
   }
   for (let offset = 0; offset < cache.indices.length; offset += 3) {
     const a = cache.indices[offset]!, b = cache.indices[offset + 1]!, c = cache.indices[offset + 2]!;
-    if (a >= vertexCount || b >= vertexCount || c >= vertexCount) return { ok: false, message: "화면용 메시 인덱스가 정점 범위를 넘어 원본 메시로 표시합니다." };
-    if (a === b || b === c || a === c) return { ok: false, message: "화면용 메시의 퇴화 삼각형을 감지해 원본 메시로 표시합니다." };
+    if (a >= vertexCount || b >= vertexCount || c >= vertexCount) return { ok: false, message: "화면용 메시 인덱스가 정점 범위를 넘어 원본 메시로 표시해요." };
+    if (a === b || b === c || a === c) return { ok: false, message: "화면용 메시의 퇴화 삼각형을 감지해 원본 메시로 표시해요." };
   }
-  if (record.renderCache !== cache || !assertRenderCacheIsNotAuthority(record)) return { ok: false, message: "화면용 메시의 원본·변형·내용 해시가 현재 권위 상태와 달라 원본 메시로 표시합니다." };
-  if (!cache.surface) return { ok: false, message: "화면용 캐시에 공통 표면 속성이 없어 원본 편집 메시로 표시합니다." };
+  if (record.renderCache !== cache || !assertRenderCacheIsNotAuthority(record)) return { ok: false, message: "화면용 메시의 원본, 변형, 내용 해시가 현재 권위 상태와 달라 원본 메시로 표시해요." };
+  if (!cache.surface) return { ok: false, message: "화면용 캐시에 공통 표면 속성이 없어 원본 편집 메시로 표시해요." };
   return { ok: true, value: {
     positions: cache.positions, indices: cache.indices, cornerNormals: cache.surface.cornerNormals,
     cornerUvs: cache.surface.cornerUvs, triangleMaterialSlots: cache.surface.triangleMaterialSlots,
@@ -124,10 +124,10 @@ function sourceProjection(record: StudioGeometryAuthorityRecord, renderSource: "
 function sculptProjection(record: StudioGeometryAuthorityRecord, preview: StudioSculptGeometryPreview) {
   if (preview.sourceMesh !== record.mesh || preview.sourceMeshRevision !== record.revision
     || preview.sourceMeshHash !== record.meshHash || hashStudioEditableMesh(record.mesh) !== preview.sourceMeshHash
-    || !Number.isSafeInteger(preview.strokeRevision) || preview.strokeRevision < 1) throw new Error("조형 미리보기의 원본·수정 번호가 현재 메시와 다릅니다.");
+    || !Number.isSafeInteger(preview.strokeRevision) || preview.strokeRevision < 1) throw new Error("조형 미리보기의 원본·수정 번호가 현재 메시와 달라요.");
   const canonical = validateStudioEditableMeshSerializableAuthority(preview.mesh);
-  if (!canonical.ok) throw new Error(`조형 미리보기 메시가 올바르지 않습니다: ${canonical.detail}`);
-  if (hashStudioEditableMesh(preview.mesh) !== preview.meshHash) throw new Error("조형 미리보기의 내용 해시가 실제 메시와 다릅니다.");
+  if (!canonical.ok) throw new Error(`조형 미리보기 메시가 올바르지 않아요: ${canonical.detail}`);
+  if (hashStudioEditableMesh(preview.mesh) !== preview.meshHash) throw new Error("조형 미리보기의 내용 해시가 실제 메시와 달라요.");
   const preflight = inspectMesh(preview.mesh);
   if (!preflight.ok) throw new Error(preflight.message);
   const projection: RenderProjection = { ...projectStudioMeshSurfaceForRender(preview.mesh, preflight.value.plan),
@@ -165,7 +165,7 @@ export function deriveStudioHybridDccViewportSnapshot(
   const errors: Array<{ readonly assetId: string; readonly message: string }> = [];
   const warnings: Array<{ readonly assetId: string; readonly message: string }> = [];
   const boundedRecords = records.slice(0, STUDIO_HYBRID_DCC_ASSET_LAYOUT_LIMITS.maxAssets);
-  for (const record of records.slice(boundedRecords.length)) errors.push({ assetId: record.assetId, message: "동시 표시 에셋 예산을 초과했습니다." });
+  for (const record of records.slice(boundedRecords.length)) errors.push({ assetId: record.assetId, message: "동시 표시 소재 예산을 초과했어요." });
   const accepted: StudioGeometryAuthorityRecord[] = [];
   const acceptedByAsset = new Map<string, StudioGeometryAuthorityRecord>();
   const preflightByAsset = new Map<string, MeshPreflight>();
@@ -182,7 +182,7 @@ export function deriveStudioHybridDccViewportSnapshot(
           const candidate = sculptProjection(record, sculptPreview);
           projection = candidate.projection; preflight = candidate.preflight;
         } catch (error) {
-          warnings.push({ assetId: record.assetId, message: error instanceof Error ? error.message : "조형 미리보기를 확인하지 못해 원본 메시로 표시합니다." });
+          warnings.push({ assetId: record.assetId, message: error instanceof Error ? error.message : "조형 미리보기를 확인하지 못해 원본 메시로 표시해요." });
           projection = sourceProjection(record, "authority-edit-cage");
         }
       } else if (selectionMode === "object" && !preferSource && record.renderCache) {
@@ -191,18 +191,18 @@ export function deriveStudioHybridDccViewportSnapshot(
         else { warnings.push({ assetId: record.assetId, message: validated.message }); projection = sourceProjection(record, "authority-cache-fallback"); }
       } else projection = sourceProjection(record, selectionMode === "object" && !preferSource ? "authority-source" : "authority-edit-cage");
     } catch (error) {
-      errors.push({ assetId: record.assetId, message: error instanceof Error ? error.message : "메시 변환에 실패했습니다." }); continue;
+      errors.push({ assetId: record.assetId, message: error instanceof Error ? error.message : "메시 변환에 실패했어요." }); continue;
     }
     const projectionTriangles = projection.indices.length / 3;
     if (projection.renderSource !== "modifier-cache" && projectionTriangles !== preflight.triangleCount) {
-      errors.push({ assetId: record.assetId, message: "권위 메시와 파생 삼각형 수가 일치하지 않습니다." }); continue;
+      errors.push({ assetId: record.assetId, message: "권위 메시와 파생 삼각형 수가 일치하지 않아요." }); continue;
     }
     const nextLinearWork = cumulativeLinearWork + preflight.linearWork + projection.validationWork;
     const nextPolygonPairWork = cumulativePolygonPairWork + preflight.polygonPairWork;
     const nextEarTests = cumulativeEarTests + preflight.earTests, nextTriangles = cumulativeTriangles + projectionTriangles;
     if (nextLinearWork > PROFILE.maxSynchronousLinearWorkTotal || nextPolygonPairWork > PROFILE.maxSynchronousPolygonPairWorkTotal
       || nextTriangles > PROFILE.maxSynchronousTrianglesTotal || nextEarTests > STUDIO_MESH_SURFACE_INTERACTIVE_TOTAL_EAR_TESTS) {
-      errors.push({ assetId: record.assetId, message: "동시 표시 변환 예산을 초과했습니다. 에셋을 나누거나 대용량 worker 경로를 사용해 주세요." }); continue;
+      errors.push({ assetId: record.assetId, message: "동시 표시 변환 예산을 초과했어요. 소재를 나누거나 대용량 worker 경로를 사용해 주세요." }); continue;
     }
     cumulativeLinearWork = nextLinearWork; cumulativePolygonPairWork = nextPolygonPairWork;
     cumulativeEarTests = nextEarTests; cumulativeTriangles = nextTriangles;
@@ -219,8 +219,8 @@ export function deriveStudioHybridDccViewportSnapshot(
   for (const item of layout.items) {
     try {
       const record = acceptedByAsset.get(item.assetId), projection = projectionByAsset.get(item.assetId), preflight = preflightByAsset.get(item.assetId);
-      if (!record || !projection || !preflight) throw new Error("뷰포트 메시 projection을 찾지 못했습니다.");
-      if (projection.renderHash !== item.presentationHash) throw new Error("뷰포트 경계와 화면용 메시의 파생 해시가 일치하지 않습니다.");
+      if (!record || !projection || !preflight) throw new Error("뷰포트 메시 projection을 찾지 못했어요.");
+      if (projection.renderHash !== item.presentationHash) throw new Error("뷰포트 경계와 화면용 메시의 파생 해시가 일치하지 않아요.");
       const materialId = sharedObjectById.get(item.assetId)?.materialId ?? "default";
       assets.push({
         assetId: item.assetId, meshHash: item.meshHash, meshRevision: record.revision, mesh: item.mesh,
@@ -232,7 +232,7 @@ export function deriveStudioHybridDccViewportSnapshot(
         normalMode: preflight.normalMode, ...(projection.cornerNormals ? { cornerNormals: projection.cornerNormals } : {}),
         vertexCount: projection.positions.length / 3, triangleCount: projection.indices.length / 3,
       });
-    } catch (error) { errors.push({ assetId: item.assetId, message: error instanceof Error ? error.message : "메시 변환에 실패했습니다." }); }
+    } catch (error) { errors.push({ assetId: item.assetId, message: error instanceof Error ? error.message : "메시 변환에 실패했어요." }); }
   }
   return { assets, errors, warnings, center: layout.center, radius: layout.radius, gridSize: layout.gridSize,
     signature: layout.signature + studioHybridDccToonPresentationSignature(workspace.session.state, toonPreview),

@@ -43,6 +43,24 @@ export interface SupportStatus {
   ai: SupportAiStatus;
 }
 
+/** 관리자 전용 AI 문의 응대 상태. 키·비밀값은 절대 포함하지 않는다. */
+export interface SupportAdminAiStatus {
+  premium: {
+    available: boolean;
+    reason: "configured" | "missing_key" | "disabled";
+    model: string;
+    daily: { requests: number; requestsLimit: number; tokens: number; tokensLimit: number };
+    monthly: { requests: number; requestsLimit: number; tokens: number; tokensLimit: number };
+  };
+  freeChat: {
+    activeCloudCount: number;
+    configuredCloudCount: number;
+    blockedCloudCount: number;
+    localFallbackReady: boolean;
+  };
+  freeFallbackEnabled: boolean;
+}
+
 export interface CreateSupportConversation {
   subject: string;
   mode: "ai" | "human";

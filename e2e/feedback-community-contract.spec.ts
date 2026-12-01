@@ -64,7 +64,7 @@ test("a failed refresh preserves the draft but revokes readiness until a verifie
   await expect(form.getByRole("button", { name: "공개 제보 등록" })).toBeEnabled();
   const title = form.getByLabel("제목", { exact: false });
   const body = form.getByLabel("어떤 문제가 있었나요?");
-  const confirmation = form.getByLabel("제보 내용이 공개되는 것을 확인했습니다.");
+  const confirmation = form.getByLabel("제보 내용이 공개된다는 것을 확인했어요.");
   const submit = form.getByRole("button", { name: "공개 제보 등록" });
   await expect(submit).toBeEnabled();
   await title.fill("작성 중인 제보를 보존합니다");
@@ -72,7 +72,7 @@ test("a failed refresh preserves the draft but revokes readiness until a verifie
   await confirmation.check();
   refreshUnavailable = true;
   await page.getByRole("button", { name: "제보 목록 새로고침" }).click();
-  await expect(page.getByRole("alert")).toContainText("일부 온라인 기능을 일시적으로 사용할 수 없습니다. 입력한 내용은 그대로 유지됩니다.");
+  await expect(page.getByRole("alert")).toContainText("일부 온라인 기능을 일시적으로 사용할 수 없어요. 입력한 내용은 그대로 유지돼요.");
   await expect(page.getByRole("alert")).not.toContainText("새로고침 일시 실패");
   expect(failedReads).toBe(3);
   expect(listReads).toBe(4);

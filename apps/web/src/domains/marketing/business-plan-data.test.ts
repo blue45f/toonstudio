@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { BUSINESS_PLAN_SECTIONS } from "./business-plan-data";
+import { BUSINESS_PLAN_DOCUMENT_BASIS, BUSINESS_PLAN_SECTIONS } from "./business-plan-data";
 
 /** 사업계획서 페이지 본문 데이터 계약: 문항 순서·표 형태·금지 표기를 고정한다. */
 
@@ -64,13 +64,25 @@ describe("사업계획서 페이지 본문 데이터", () => {
     }
   });
 
-  it("Q3에서 팀 가격 미결정과 크레딧 중심 방향을 명시한다", () => {
+  it("Q3에서 최종 제출본 요금제(개인 9,900원·팀 29,000원/79,000원)와 크레딧 중심 방향을 명시한다", () => {
     const q3 = BUSINESS_PLAN_SECTIONS.find((section) => section.id === "q3");
-    expect(q3?.title).toContain("팀 가격은 지금 정하지 않는다");
+    expect(q3?.title).toContain("개인 9,900원");
     expect(q3?.lead).toContain("크레딧");
-    const pricing = q3?.tables.flatMap((table) => table.rows).find((row) => row[0] === "ToonStudio (방향)");
-    expect(pricing?.[2]).toContain("개인 Pro 월 19,900원은 예시 가격이며 미확정");
-    expect(pricing?.[2]).not.toContain("월 9,900원");
+    const pricing = q3?.tables.flatMap((table) => table.rows).find((row) => row[0] === "ToonStudio (요금제)");
+    expect(pricing?.[1]).toContain("개인 구독 월 9,900원");
+    expect(pricing?.[1]).toContain("팀 5석 월 29,000원");
+    expect(pricing?.[1]).toContain("팀 15석 월 79,000원");
+    expect(pricing?.[2]).toContain("부가세 별도");
+    expect(pricing?.[2]).toContain("2027년 6월");
+    expect(JSON.stringify(q3)).not.toContain("19,900원");
+    const revenue = q3?.tables.find((table) => table.caption.startsWith("중장기 매출 목표"));
+    expect(revenue?.rows.map((row) => row[1])).toEqual([
+      "0.37억 원",
+      "3.35억 원",
+      "12.70억 원",
+      "28.90억 원",
+      "50.46억 원",
+    ]);
   });
 
   it("붙임에서 기능 설명과 검증 목표를 구분하고 미검증 수량을 제공량으로 표시하지 않는다", () => {
@@ -101,4 +113,31 @@ describe("사업계획서 페이지 본문 데이터", () => {
     expect(serialized).toContain("승인·검증 후 수동 배포");
     expect(serialized).not.toMatch(/7개 환경|Vercel|171개|프리플라이트 100% 통과|96\.84|96\.74/);
   });
+
+  it("2026-11-25 웨이브 45~49 구현·보안 기록을 운영 매출·고객 성과와 분리해 반영한다", () => {
+    expect(BUSINESS_PLAN_DOCUMENT_BASIS).toContain("2026-11-25");
+    const q2 = BUSINESS_PLAN_SECTIONS.find((section) => section.id === "q2");
+    const milestoneTable = q2?.tables.find((table) => table.caption.startsWith("2026-11-25 현재 구현 기록"));
+    expect(milestoneTable?.caption).toContain("운영 매출·고객 성과가 아니다");
+    const serializedQ2 = JSON.stringify(milestoneTable);
+    expect(serializedQ2).toContain("spectrum-editorial-theme.css");
+    expect(serializedQ2).toContain("ReferenceCreatorDashboard.tsx");
+    expect(serializedQ2).toContain("180° 카메라 앵글 리프레이밍");
+    expect(serializedQ2).toContain("15관절 손 자동 그립");
+    expect(serializedQ2).toContain("120Hz 목표 프레임 예산 가드");
+    expect(serializedQ2).toContain("USB HID 0x0D");
+    expect(serializedQ2).toContain("최종 SHA 기준 재검증 필요");
+    expect(serializedQ2).toContain("rustix 관련 패치");
+    expect(serializedQ2).toContain("실제 장면 적용·저장·권한 검증은 별도");
+    expect(serializedQ2).toContain("/compare/studio");
+  });
+  it("내려받기 원본의 새 마일스톤도 예제와 미검증 성과를 구분한다", () => {
+    const table = BUSINESS_PLAN_SECTIONS.find((section) => section.id === "q2")?.tables.find((item) => item.caption.startsWith("2026-11-25 현재 구현 기록"));
+    const text = JSON.stringify(table);
+    expect(text).toContain("계산 예제"); expect(text).toContain("합성 입력");
+    expect(text).toContain("실기기·운영 GPU 성능 미검증");
+    expect(text).toContain("최종 SHA 기준 재검증 필요");
+    expect(text).not.toMatch(/106\/106|pnpm audit 보안 문제 0건/);
+  });
+
 });

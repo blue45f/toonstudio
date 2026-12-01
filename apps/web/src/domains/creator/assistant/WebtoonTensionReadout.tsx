@@ -177,7 +177,7 @@ export function TensionCutDetail({ cut, cuts, segments }: TensionCutDetailProps)
             <dd className="mt-0.5 text-fg">
               {row.score === null ? (
                 <span className="text-fg-3">
-                  {bi("알 수 없음 — 계산에서 뺐어요", "Unknown — left out of the sum")}
+                  {bi("알 수 없음: 계산에서 뺐어요", "Unknown — left out of the sum")}
                 </span>
               ) : (
                 <>
@@ -197,7 +197,7 @@ export function TensionCutDetail({ cut, cuts, segments }: TensionCutDetailProps)
       {missing ? (
         <p className="text-[0.62rem] text-fg-3">
           {bi(
-            "알 수 없는 근거는 0이나 중립값으로 채우지 않고 합에서 빼요. 남은 근거의 비중을 다시 맞춰 계산합니다.",
+            "알 수 없는 근거는 0이나 중립값으로 채우지 않고 합에서 빼요. 남은 근거의 비중을 다시 맞춰 계산해요.",
             "Unknown bases are not filled with zero or a neutral value; they are dropped, and the remaining weights are renormalised.",
           )}
         </p>
@@ -374,7 +374,7 @@ export function TensionMethodNotes() {
       <div className="mt-2 flex flex-col gap-3 text-[0.68rem] text-fg-2">
         <p className="rounded-lg border border-warn/35 bg-warn/10 p-2 text-warn">
           {bi(
-            "아래 계수와 임계값은 이 저장소가 정한 값이에요. 공식 가이드·독자 실험·논문으로 검증하지 않았고, 긴장도는 독자 반응을 예측하지 않는 상대 지표예요. 출처가 있는 값은 표에서 따로 표시해요.",
+            "아래 계수와 임계값은 이 저장소가 정한 값이에요. 공식 가이드, 독자 실험, 논문으로 검증하지 않았고, 긴장도는 독자 반응을 예측하지 않는 상대 지표예요. 출처가 있는 값은 표에서 따로 표시해요.",
             "These coefficients and thresholds are this repository's own choices. They are not verified by an official guide, reader testing or research, and tension is a relative indicator, not a prediction of reader response. Values with a source are marked in the table.",
           )}
         </p>

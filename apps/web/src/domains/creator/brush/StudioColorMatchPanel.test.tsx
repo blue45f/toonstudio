@@ -91,7 +91,7 @@ describe("StudioColorMatchPanel", () => {
         refusedCount: 0,
       }),
     );
-    expect(screen.getByText(/2컷에 색감을 적용했습니다/)).toBeDefined();
+    expect(screen.getByText(/2컷에 색감을 적용했어요/)).toBeDefined();
   });
 
   it("disables episode apply when the episode has no pages", () => {

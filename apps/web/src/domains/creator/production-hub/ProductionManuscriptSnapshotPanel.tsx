@@ -1,3 +1,4 @@
+import "./production-hub-i18n";
 import {
   BadgeCheck,
   Bookmark,
@@ -225,7 +226,7 @@ export function ProductionManuscriptSnapshotPanel({
   const takeSnapshot = useCallback(() => {
     const head = process.headRevision;
     if (!head) {
-      setError(t("productionHub.snapshot.noHeadForSnapshot", "작업본(HEAD)이 없어 스냅샷을 만들 수 없습니다."));
+      setError(t("productionHub.snapshot.noHeadForSnapshot", "작업본(HEAD)이 없어서 스냅샷을 만들 수 없어요."));
       return;
     }
     const created = createProductionManuscriptSnapshot(artifactId, {
@@ -240,7 +241,7 @@ export function ProductionManuscriptSnapshotPanel({
     }
     setMemoDraft("");
     setError(null);
-    setNotice(`${created.name} 스냅샷을 저장했습니다. 메모는 목록에서 언제든 수정할 수 있습니다.`);
+    setNotice(`${created.name} 스냅샷을 저장했어요. 메모는 목록에서 언제든 수정할 수 있어요.`);
     refresh();
     requestSync();
   }, [artifactId, memoDraft, process.headRevision, refresh, requestSync, t]);
@@ -316,7 +317,7 @@ export function ProductionManuscriptSnapshotPanel({
       );
       setRestoreTarget(null);
       setCompareIds([]);
-      setNotice("새 복원 체크포인트를 만들었습니다. 과거와 현재 버전은 모두 보존됩니다.");
+      setNotice("새 복원 체크포인트를 만들었어요. 과거와 현재 버전은 모두 보존돼요.");
       refresh();
       onChanged();
     } catch (cause) {
@@ -340,10 +341,10 @@ export function ProductionManuscriptSnapshotPanel({
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">VERSION SNAPSHOTS</p>
         <h2 id={headingId} className="mt-2 text-xl font-semibold text-fg">원클릭 버전 스냅샷</h2>
         <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">
-          작업 중 언제든 현재 작업본(HEAD)의 참조를 버전으로 저장합니다. 스냅샷은 ProjectGraph revision을 덮어쓰지 않으며,
-          복원은 기존 이력을 보존한 채 새 체크포인트를 만듭니다.
+          작업 중 언제든 현재 작업본(HEAD)의 참조를 버전으로 저장해요. 스냅샷은 ProjectGraph revision을 덮어쓰지 않으며,
+          복원은 기존 이력을 보존한 채 새 체크포인트를 만들어요.
           스냅샷은 원고당 최대 {PRODUCTION_MANUSCRIPT_SNAPSHOT_RETENTION}개까지 기간 제한 없이 보관되며,
-          보관 중인 스냅샷은 언제든 복원할 수 있습니다.
+          보관 중인 스냅샷은 언제든 복원할 수 있어요.
         </p>
       </div>
       {canEdit ? <div className="flex w-full flex-col gap-2 sm:flex-row lg:w-auto lg:items-center">
@@ -361,7 +362,7 @@ export function ProductionManuscriptSnapshotPanel({
           type="button"
           onClick={takeSnapshot}
           disabled={!process.headRevision}
-          title={process.headRevision ? "현재 작업본을 버전 스냅샷으로 저장" : t("productionHub.snapshot.noWorkingCopy", "작업본이 없어 스냅샷을 만들 수 없습니다")}
+          title={process.headRevision ? "현재 작업본을 버전 스냅샷으로 저장" : t("productionHub.snapshot.noWorkingCopy", "작업본이 없어서 스냅샷을 만들 수 없어요")}
           className={buttonClass({ size: "sm" })}
         >
           <Camera className="size-4" aria-hidden="true" /> 스냅샷 찍기
@@ -435,7 +436,7 @@ export function ProductionManuscriptSnapshotPanel({
           </div>
         </div>
         <p className="text-xs leading-5 text-fg-2">
-          두 버전의 기록 카드를 겹쳐 표시합니다. 이미지 픽셀 단위의 겹치기 비교는 검수 스냅샷이 있는 버전의 전문 비교 작업대에서 확인하세요.
+          두 버전의 기록 카드를 겹쳐 표시해요. 이미지 픽셀 단위의 겹치기 비교는 검수 스냅샷이 있는 버전의 전문 비교 작업대에서 확인하세요.
         </p>
       </div> : <div className="mt-4 grid min-w-0 gap-3 md:grid-cols-2">
         {([
@@ -460,12 +461,12 @@ export function ProductionManuscriptSnapshotPanel({
         </div>)}
       </div>}
       <p className="mt-3 text-xs leading-5 text-fg-2">
-        나란히 보기에서는 한쪽을 스크롤하면 다른 쪽도 같은 비율로 함께 움직입니다.
+        나란히 보기에서는 한쪽을 스크롤하면 다른 쪽도 같은 비율로 함께 움직여요.
       </p>
     </div> : null}
 
     {snapshots.length >= PRODUCTION_MANUSCRIPT_SNAPSHOT_RETENTION ? <p className="mt-5 rounded-xl border border-warn/35 bg-warn/10 px-3 py-2 text-xs leading-5 text-fg-2" role="status">
-      보관 상한({PRODUCTION_MANUSCRIPT_SNAPSHOT_RETENTION}개)에 도달했습니다. 새 스냅샷을 찍으면 가장 오래된
+      보관 상한({PRODUCTION_MANUSCRIPT_SNAPSHOT_RETENTION}개)에 도달했어요. 새 스냅샷을 찍으면 가장 오래된
       스냅샷부터 목록에서 정리되니, 오래 보관할 스냅샷은 메모를 남겨 구분해 주세요.
     </p> : null}
 
@@ -518,9 +519,9 @@ export function ProductionManuscriptSnapshotPanel({
       })}
     </div> : <div className="mt-5 rounded-2xl border border-dashed border-line p-8 text-center">
       <Camera className="mx-auto size-7 text-fg-3" aria-hidden="true" />
-      <p className="mt-2 font-semibold text-fg">{t("productionHub.snapshot.empty", "아직 스냅샷이 없습니다")}</p>
+      <p className="mt-2 font-semibold text-fg">{t("productionHub.snapshot.empty", "아직 스냅샷이 없어요")}</p>
       <p className="mt-1 text-sm text-fg-2">
-        작업 중 스냅샷 찍기를 누르면 현재 작업본이 v1부터 자동 이름으로 저장됩니다.
+        작업 중 스냅샷 찍기를 누르면 현재 작업본이 v1부터 자동 이름으로 저장돼요.
       </p>
     </div>}
 
@@ -536,10 +537,10 @@ export function ProductionManuscriptSnapshotPanel({
         <p className="mt-2 text-sm leading-6 text-fg-2">
           <span className="font-semibold text-fg">{restoreTarget.name}</span>
           {restoreTarget.memo ? <span> · {restoreTarget.memo}</span> : null}
-          <span> ({formatDate(restoreTarget.createdAt)}) 시점의 원고를 현재 작업본으로 복원합니다.</span>
+          <span> ({formatDate(restoreTarget.createdAt)}) 시점의 원고를 현재 작업본으로 복원해요.</span>
         </p>
         <p className="mt-2 text-sm leading-6 text-fg-2">
-          복원은 기존 이력을 덮어쓰지 않고 새 체크포인트를 만듭니다. 현재 작업 내용은 그대로 보존됩니다.
+          복원은 기존 이력을 덮어쓰지 않고 새 체크포인트를 만들어요. 현재 작업 내용은 그대로 보존돼요.
         </p>
         <div className="mt-5 flex justify-end gap-2">
           <button

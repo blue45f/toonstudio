@@ -16,7 +16,7 @@ export function StudioPigmentLayerComparison({ primary, secondary }: { readonly 
   ] as const;
   return <section aria-label="KM 혼합과 겹칠 비교" className="mt-3 space-y-3 rounded-xl border border-line p-3">
     <h3 className="text-sm font-bold text-fg">같은 양 · 섞기와 겹쳐 칠하기</h3>
-    <p className="text-xs leading-5 text-fg-2">같은 두 색과 총 도막 두께로 세 결과를 계산합니다. K와 S를 섞는 것과 층을 올리는 것은 다른 연산입니다. 겹칠 때 중간 색을 RGB로 바꾸지 않습니다.</p>
+    <p className="text-xs leading-5 text-fg-2">같은 두 색과 총 도막 두께로 세 결과를 계산해요. K와 S를 섞는 것과 층을 올리는 것은 다른 연산이에요. 겹칠 때 중간 색을 RGB로 바꾸지 않아요.</p>
     <div className="grid gap-3 sm:grid-cols-2">
       <label htmlFor={`${id}-first`} className="text-xs font-bold text-fg">주 색 도막 두께 · {firstThickness.toFixed(2)}
         <input id={`${id}-first`} type="range" min="0" max="5" step="0.05" value={firstThickness}
@@ -37,6 +37,6 @@ export function StudioPigmentLayerComparison({ primary, secondary }: { readonly 
         <output aria-label={label} className="font-mono text-sm text-fg">{color}</output>
       </div>)}
     </div>
-    <p role="note" className="text-xs leading-5 text-fg-3">RGB 복원 분광값과 S=1을 쓰는 합성 안료 실험입니다. 두께는 실측 길이·알파값이 아닙니다. 바탕색·두께는 저장되지 않고, 실제 캔버스의 겹칠·스머지에는 아직 적용되지 않습니다.</p>
+    <p role="note" className="text-xs leading-5 text-fg-3">RGB 복원 분광값과 S=1을 쓰는 합성 안료 실험이에요. 두께는 실측 길이·알파값이 아니에요. 바탕색·두께는 저장되지 않고, 실제 캔버스의 겹칠·스머지에는 아직 적용되지 않아요.</p>
   </section>;
 }

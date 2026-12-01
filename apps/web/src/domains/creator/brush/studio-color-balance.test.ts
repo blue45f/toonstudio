@@ -341,3 +341,28 @@ describe("preserveLuminosity (휘도 보존)", () => {
     expect(after).not.toEqual(before);
   });
 });
+
+describe("colorBalanceKonvaFilter 밝기 유지(cbPreserve, CSP Keep brightness)", () => {
+  const midtonesRed = { cbShadows: [0, 0, 0], cbMidtones: [100, 0, 0], cbHighlights: [0, 0, 0] };
+
+  it("cbPreserve=1 이면 applyColorBalance(preserveLuminosity) 와 같은 픽셀을 낸다", () => {
+    const pixels = [[128, 128, 128, 255], [80, 140, 200, 200]];
+    const img = makeImage(2, 1, pixels);
+    colorBalanceKonvaFilter.call({ attrs: { ...midtonesRed, cbPreserve: 1 } }, img);
+    const ref = makeImage(2, 1, pixels);
+    applyColorBalance(ref, {
+      shadows: [0, 0, 0], midtones: [100, 0, 0], highlights: [0, 0, 0],
+      preserveLuminosity: true,
+    });
+    expect(Array.from(img.data)).toEqual(Array.from(ref.data));
+    expect(pixelAt(img, 0)).toEqual([197, 99, 99, 255]);
+  });
+
+  it("cbPreserve 가 정확히 1 이 아니면(없음·문자열·boolean·0) 끈 것과 같다", () => {
+    for (const extra of [{}, { cbPreserve: "1" }, { cbPreserve: true }, { cbPreserve: 0 }]) {
+      const img = makeImage(1, 1, [[128, 128, 128, 255]]);
+      colorBalanceKonvaFilter.call({ attrs: { ...midtonesRed, ...extra } }, img);
+      expect(pixelAt(img, 0)).toEqual([255, 128, 128, 255]);
+    }
+  });
+});

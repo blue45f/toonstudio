@@ -53,10 +53,10 @@ export function ProductionRolePipelinePanel({ policy, aggregate, disabled, onCom
   return <section aria-label={bt("실제 직군별 원고 보호", "Actual role-based manuscript protection")} className="space-y-3 rounded-xl border border-accent/30 p-3">
     <h3 className="font-bold">{bt("프로젝트 직군별 원고 보호", "Project role-based manuscript protection")}</h3>
     <p role="status" className="text-sm">{pipeline?.enabled ? bt("이 프로젝트의 원고 보호 켜짐", "Protection enabled for this project") : bt("이 프로젝트의 원고 보호 꺼짐 (기본값)", "Protection disabled for this project (default)")}</p>
-    <p className="text-sm text-fg-2">{bt("아래에서 연결한 실제 원고만 보호합니다. 켜면 전체 편집자도 현재 직군 배정 없이 수정할 수 없으며, 인계·승인된 범위는 새 제작 작업으로 재개해야 합니다. 개인 작업 모드와 분업 계획은 권한을 부여하지 않습니다.", "Only explicitly mapped manuscripts are protected. Full editors also need a current role assignment; handed-off or approved scopes require new production tasks. Personal modes and planning previews never grant access.")}</p>
+    <p className="text-sm text-fg-2">{bt("아래에서 연결한 실제 원고만 보호해요. 켜면 전체 편집자도 현재 직군 배정 없이 수정할 수 없으며, 인계·승인된 범위는 새 제작 작업으로 재개해야 해요. 개인 작업 모드와 분업 계획은 권한을 부여하지 않아요.", "Only explicitly mapped manuscripts are protected. Full editors also need a current role assignment; handed-off or approved scopes require new production tasks. Personal modes and planning previews never grant access.")}</p>
     {pipeline?.enabled ? <div className="space-y-2 rounded-lg border border-line p-2 text-sm">
       <p>{bt("현재 실제 공정", "Current actual stage")}: {stageLabel(pipeline.activeStageId)}</p>
-      <p>{pipeline.approvedAt ? bt("최종 승인 잠금 — 재작업으로만 재개", "Final approval lock — restart through rework") : bt(`인계 완료 ${pipeline.frozenStageIds.length}단계`, `${pipeline.frozenStageIds.length} stages handed off`)}</p>
+      <p>{pipeline.approvedAt ? bt("최종 승인 잠금: 재작업으로만 재개", "Final approval lock — restart through rework") : bt(`인계 완료 ${pipeline.frozenStageIds.length}단계`, `${pipeline.frozenStageIds.length} stages handed off`)}</p>
       <button type="button" className={buttonClass({ size: "sm" })} disabled={disabled || !canHandoff || Boolean(pipeline.approvedAt)}
         onClick={() => onCommand({ type: "handoff-role-pipeline", expectedProjectRevision: aggregate.revision })}>{bt("승인된 제출을 확인하고 실제 다음 공정으로 인계", "Verify approved submission and hand off to the next stage")}</button>
       {policy.canManage ? <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={disabled || reworkRequired}
@@ -64,7 +64,7 @@ export function ProductionRolePipelinePanel({ policy, aggregate, disabled, onCom
       <ul className="space-y-1">{pipeline.history.map((entry) => <li key={entry.mutationId}>{entry.createdAt} · {entry.kind === "restart" ? bt("재작업", "Rework") : bt("인계", "Handoff")} · {stageLabel(entry.fromStageId)} → {entry.toStageId ? stageLabel(entry.toStageId) : bt("최종 승인", "Final approval")}</li>)}</ul>
     </div> : null}
     {policy.canManage ? <>
-    {reworkRequired ? <p role="status" className="text-sm text-warn">{bt("인계·승인된 기록을 보존합니다. 여덟 공정에 새 제작 작업을 연결한 뒤 재작업으로 재개하세요.", "Handoff and approval records are preserved. Link new tasks for all eight stages and restart through rework.")}</p> : null}
+    {reworkRequired ? <p role="status" className="text-sm text-warn">{bt("인계·승인된 기록을 보존해요. 여덟 공정에 새 제작 작업을 연결한 뒤 재작업으로 재개하세요.", "Handoff and approval records are preserved. Link new tasks for all eight stages and restart through rework.")}</p> : null}
     <fieldset disabled={disabled} className="space-y-3">
       <legend className="text-sm font-semibold">{bt("1. 실제 계정의 15개 제작 직군 연결", "1. Link actual accounts to 15 production roles")}</legend>
       <div className="grid gap-2 sm:grid-cols-2">{STUDIO_ROLE_PIPELINE_ROLES.map((role) => <label key={role.id} className="text-sm">{bt(role.label, role.id.replaceAll("-", " "))}
@@ -77,7 +77,7 @@ export function ProductionRolePipelinePanel({ policy, aggregate, disabled, onCom
         </select></label>)}</div>
     </fieldset>
     <fieldset disabled={disabled} className="space-y-2"><legend className="text-sm font-semibold">{bt("2. 18개 제작 레이어 그룹과 실제 등록 원고 연결", "2. Map 18 production layer groups to registered manuscripts")}</legend>
-      <p className="text-xs text-fg-2">{bt("아래 기존 담당 범위 등록에서 실제 페이지·컷·레이어를 먼저 등록하세요. 한 실제 범위는 하나의 제작 그룹에만 연결할 수 있습니다.", "First register actual pages, frames and layers in range management below. A range can be mapped to one production group only.")}</p>
+      <p className="text-xs text-fg-2">{bt("아래 기존 담당 범위 등록에서 실제 페이지, 컷, 레이어를 먼저 등록하세요. 한 실제 범위는 하나의 제작 그룹에만 연결할 수 있어요.", "First register actual pages, frames and layers in range management below. A range can be mapped to one production group only.")}</p>
       <label className="block text-sm">{bt("연결할 제작 레이어 그룹", "Production layer group to map")}<select className={FIELD} value={groupId} onChange={(event) => {
         const id = STUDIO_ROLE_PIPELINE_GROUP_IDS.find((id) => id === event.target.value);
         if (id) { selectGroup(id); setOffset(0); }
@@ -92,7 +92,7 @@ export function ProductionRolePipelinePanel({ policy, aggregate, disabled, onCom
             checked={selected} onChange={(event) => selectTarget(groupId, target.definition.id, event.target.checked)} />
             {target.definition.pageId} / {target.definition.layerId ?? target.definition.frameId ?? bt("페이지", "Page")} · {target.definition.id}
           </label>;
-        })}{!matchingTargets.length ? <p className="text-xs">{bt("등록된 실제 원고 범위가 없습니다.", "No registered manuscript ranges.")}</p> : null}
+        })}{!matchingTargets.length ? <p className="text-xs">{bt("등록된 실제 원고 범위가 없어요.", "No registered manuscript ranges.")}</p> : null}
       </fieldset>
       {matchingTargets.length > 100 ? <div className="flex gap-2"><button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!offset} onClick={() => setOffset(Math.max(0, offset - 100))}>{bt("이전 범위", "Previous ranges")}</button>
         <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={offset + 100 >= matchingTargets.length} onClick={() => setOffset(offset + 100)}>{bt("다음 범위", "Next ranges")}</button></div> : null}
@@ -105,7 +105,7 @@ export function ProductionRolePipelinePanel({ policy, aggregate, disabled, onCom
         </select></label>)}
     </fieldset>
     <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" disabled={disabled} checked={acknowledged} onChange={(event) => acknowledge(event.target.checked)} />
-      {bt("연결한 실제 범위에 전체 편집자도 포함하는 보호를 적용함을 확인했습니다.", "I understand protection includes full editors in the mapped scopes.")}</label>
+      {bt("연결한 실제 범위에 전체 편집자도 포함하는 보호를 적용함을 확인했어요.", "I understand protection includes full editors in the mapped scopes.")}</label>
     {error ? <p role="alert" className="text-sm text-bad">{error}</p> : null}
     <div className="flex flex-wrap gap-2"><button type="button" className={buttonClass({ size: "sm" })} disabled={disabled || !acknowledged || reworkRequired} onClick={() => submit(false)}>
       {pipeline?.enabled ? bt("실제 보호 연결 저장", "Save actual protection mappings") : bt("이 프로젝트의 원고 보호 켜기", "Enable protection for this project")}</button>

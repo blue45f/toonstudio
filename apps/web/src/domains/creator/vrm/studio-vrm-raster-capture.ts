@@ -74,7 +74,7 @@ export interface StudioVrmRasterCaptureDependencies {
   ) => Promise<string>;
 }
 
-function abortError(message = "VRM 캡처를 취소했습니다."): Error {
+function abortError(message = "VRM 캡처를 취소했어요."): Error {
   const error = new Error(message);
   error.name = "AbortError";
   return error;
@@ -99,11 +99,11 @@ function assertDimensions(
     !Number.isSafeInteger(width) || width < 1 || width > STUDIO_BG3D_SHOT_BATCH_MAX_DIMENSION ||
     !Number.isSafeInteger(height) || height < 1 || height > STUDIO_BG3D_SHOT_BATCH_MAX_DIMENSION
   ) {
-    throw new RangeError("VRM 캡처 크기가 허용 범위를 벗어났습니다.");
+    throw new RangeError("VRM 캡처 크기가 허용 범위를 벗어났어요.");
   }
   const pixels = width * height;
   if (!Number.isSafeInteger(pixels) || pixels > STUDIO_VRM_PNG_MAX_PIXELS) {
-    throw new RangeError("VRM 캡처 픽셀 예산을 초과했습니다.");
+    throw new RangeError("VRM 캡처 픽셀 예산을 초과했어요.");
   }
   return dimensions;
 }
@@ -118,7 +118,7 @@ function assertRgba(
     !(rgba.buffer instanceof ArrayBuffer) ||
     rgba.byteLength !== dimensions.width * dimensions.height * 4
   ) {
-    throw new TypeError("VRM 캡처 RGBA 저장소가 올바르지 않습니다.");
+    throw new TypeError("VRM 캡처 RGBA 저장소가 올바르지 않아요.");
   }
 }
 
@@ -138,7 +138,7 @@ export function flipStudioVrmCaptureRows(
     !(source.buffer instanceof ArrayBuffer) ||
     source.byteLength !== rowBytes * height
   ) {
-    throw new TypeError("VRM WebGL readback 저장소가 올바르지 않습니다.");
+    throw new TypeError("VRM WebGL readback 저장소가 올바르지 않아요.");
   }
 
   const output = new Uint8ClampedArray(source.byteLength);
@@ -335,7 +335,7 @@ export function captureStudioVrmRgba(
   const tiles = captureStudioVrmRgbaTiles(renderer, scene, camera, dimensions, background);
   let step = tiles.next();
   while (!step.done) step = tiles.next();
-  if (!step.value) throw new Error("VRM 캡처가 완료되지 않았습니다.");
+  if (!step.value) throw new Error("VRM 캡처가 완료되지 않았어요.");
   return step.value;
 }
 
@@ -375,13 +375,13 @@ export async function captureStudioVrmRgbaCooperatively(
   assertDimensions(dimensions);
   const outlineScale = options.screenOutlineScale ?? 1;
   if (!Number.isFinite(outlineScale) || outlineScale <= 0 || outlineScale > 100) {
-    throw new RangeError("원고 프레임 선폭 보정값이 올바르지 않습니다.");
+    throw new RangeError("원고 프레임 선폭 보정값이 올바르지 않아요.");
   }
   const assertCurrent = () => {
     if (options.signal?.aborted) throw abortError();
     options.assertCurrent?.();
     if (renderer.getContext?.().isContextLost()) {
-      throw new Error("3D 화면 연결이 끊겨 내보내기를 중단했습니다. 화면을 다시 연 뒤 시도해 주세요.");
+      throw new Error("3D 화면 연결이 끊겨 내보내기를 중단했어요. 화면을 다시 연 뒤 시도해 주세요.");
     }
   };
   assertCurrent();
@@ -393,7 +393,7 @@ export async function captureStudioVrmRgbaCooperatively(
       const step = tiles.next();
       assertCurrent();
       if (step.done) {
-        if (!step.value) throw new Error("VRM 캡처가 완료되지 않았습니다.");
+        if (!step.value) throw new Error("VRM 캡처가 완료되지 않았어요.");
         return step.value;
       }
       options.onProgress?.(step.value);
@@ -414,7 +414,7 @@ async function validatePngBlob(
     png.type !== "image/png" || png.size < 24 ||
     png.size > STUDIO_VRM_PNG_MAX_OUTPUT_BYTES
   ) {
-    throw new TypeError("VRM PNG 결과가 올바르지 않습니다.");
+    throw new TypeError("VRM PNG 결과가 올바르지 않아요.");
   }
   const header = new Uint8Array(await png.slice(0, 24).arrayBuffer());
   if (signal?.aborted) throw abortError();
@@ -428,7 +428,7 @@ async function validatePngBlob(
     view.getUint32(16, false) !== dimensions.width ||
     view.getUint32(20, false) !== dimensions.height
   ) {
-    throw new TypeError("VRM PNG 헤더가 캡처 크기와 일치하지 않습니다.");
+    throw new TypeError("VRM PNG 헤더가 캡처 크기와 일치하지 않아요.");
   }
 }
 
@@ -441,10 +441,10 @@ export async function encodeStudioVrmCapturePngOnMainThread(
   assertRgba(rgba, dimensions);
   if (options.signal?.aborted) throw abortError();
   if (dimensions.width * dimensions.height > STUDIO_VRM_CAPTURE_MAIN_THREAD_MAX_PIXELS) {
-    throw new RangeError("VRM PNG 메인 스레드 인코더의 픽셀 예산을 초과했습니다.");
+    throw new RangeError("VRM PNG 메인 스레드 인코더의 픽셀 예산을 초과했어요.");
   }
   if (typeof document === "undefined") {
-    throw new Error("VRM PNG 메인 스레드 인코더를 사용할 수 없습니다.");
+    throw new Error("VRM PNG 메인 스레드 인코더를 사용할 수 없어요.");
   }
 
   const canvas = document.createElement("canvas");
@@ -454,7 +454,7 @@ export async function encodeStudioVrmCapturePngOnMainThread(
   if (!context || typeof canvas.toBlob !== "function") {
     canvas.width = 1;
     canvas.height = 1;
-    throw new Error("VRM PNG 메인 스레드 인코더를 준비하지 못했습니다.");
+    throw new Error("VRM PNG 메인 스레드 인코더를 준비하지 못했어요.");
   }
 
   try {
@@ -473,13 +473,13 @@ export async function encodeStudioVrmCapturePngOnMainThread(
       };
       const handleAbort = () => finish(() => reject(abortError()));
       const timeoutId = setTimeout(() => finish(() => reject(
-        timeoutError("VRM PNG 메인 스레드 인코딩 시간이 초과되었습니다."),
+        timeoutError("VRM PNG 메인 스레드 인코딩 시간이 초과됐어요."),
       )), timeoutMs);
       options.signal?.addEventListener("abort", handleAbort, { once: true });
       canvas.toBlob((result) => {
         if (options.signal?.aborted) finish(() => reject(abortError()));
         else if (result) finish(() => resolve(result));
-        else finish(() => reject(new Error("VRM PNG 메인 스레드 인코딩에 실패했습니다.")));
+        else finish(() => reject(new Error("VRM PNG 메인 스레드 인코딩에 실패했어요.")));
       }, "image/png");
     });
     await validatePngBlob(png, dimensions, options.signal);
@@ -500,10 +500,10 @@ export function readStudioVrmPngBlobAsDataUrl(
     png.type !== "image/png" || png.size < 24 ||
     png.size > STUDIO_VRM_PNG_MAX_OUTPUT_BYTES
   ) {
-    return Promise.reject(new TypeError("VRM PNG 결과가 올바르지 않습니다."));
+    return Promise.reject(new TypeError("VRM PNG 결과가 올바르지 않아요."));
   }
   if (typeof FileReader !== "function") {
-    return Promise.reject(new Error("VRM PNG 직렬화를 지원하지 않는 브라우저입니다."));
+    return Promise.reject(new Error("VRM PNG 직렬화를 지원하지 않는 브라우저예요."));
   }
 
   return new Promise<string>((resolve, reject) => {
@@ -536,17 +536,17 @@ export function readStudioVrmPngBlobAsDataUrl(
     });
     const handleTimeout = () => finish(() => {
       abortReader();
-      reject(timeoutError("VRM PNG 직렬화 시간이 초과되었습니다."));
+      reject(timeoutError("VRM PNG 직렬화 시간이 초과됐어요."));
     });
     reader.onload = () => {
       const value = reader.result;
       if (typeof value !== "string" || !value.startsWith("data:image/png;base64,")) {
-        finish(() => reject(new TypeError("VRM PNG data URL이 올바르지 않습니다.")));
+        finish(() => reject(new TypeError("VRM PNG data URL이 올바르지 않아요.")));
         return;
       }
       finish(() => resolve(value));
     };
-    reader.onerror = () => finish(() => reject(new Error("VRM PNG를 직렬화하지 못했습니다.")));
+    reader.onerror = () => finish(() => reject(new Error("VRM PNG를 직렬화하지 못했어요.")));
     reader.onabort = () => finish(() => reject(abortError()));
     signal?.addEventListener("abort", handleAbort, { once: true });
     if (signal?.aborted) handleAbort();
@@ -586,7 +586,7 @@ export async function encodeStudioVrmCapturePngBlob(
   };
   const encoderBackend = options.encoderBackend ?? "worker";
   if (encoderBackend !== "worker" && encoderBackend !== "main-thread") {
-    throw new TypeError("VRM PNG 인코더 백엔드가 올바르지 않습니다.");
+    throw new TypeError("VRM PNG 인코더 백엔드가 올바르지 않아요.");
   }
   const png = encoderBackend === "main-thread"
     ? await dependencies.encodePngOnMainThread(rgba, dimensions, options)

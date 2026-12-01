@@ -401,7 +401,7 @@ describe("StudioLayerNavigator selection interaction", () => {
 
   it("keeps range selection inside filtered rows", () => {
     render(<Harness />);
-    fireEvent.change(screen.getByLabelText("레이어 이름·텍스트·그룹 검색"), { target: { value: "선화" } });
+    fireEvent.change(screen.getByLabelText("레이어 이름, 텍스트, 그룹 검색"), { target: { value: "선화" } });
     fireEvent.keyDown(row(/인물 선화/), { key: "End", shiftKey: true });
     expect(row(/인물 선화/).getAttribute("aria-current")).toBe("true");
     expect(screen.getByRole("status").textContent).toContain("선택 1");

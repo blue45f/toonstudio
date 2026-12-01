@@ -65,7 +65,7 @@ export function saveStudioEpisodePoseMapping(
   const episodeId = input.episodeId.trim();
   const characterId = input.characterId.trim();
   if (episodeId.length === 0 || characterId.length === 0) {
-    throw new StudioEpisodePoseError("회차 ID와 캐릭터 ID는 비어 있을 수 없습니다.");
+    throw new StudioEpisodePoseError("회차 ID와 캐릭터 ID는 비어 있을 수 없어요.");
   }
   const mapping: StudioEpisodePoseMapping = {
     id: nextMappingId(),
@@ -185,14 +185,14 @@ export function checkStudioEpisodePoseConsistency(
   if (previous.outfitId && previous.outfitId !== current.outfitId) {
     warnings.push({
       code: "outfit-missing",
-      message: `이전 회차 의상(${previous.outfitId})이 현재 설정에 없습니다.`,
+      message: `이전 회차 의상(${previous.outfitId})이 현재 설정에 없어요.`,
     });
   }
   for (const propId of previous.propIds) {
     if (!current.propIds.includes(propId)) {
       warnings.push({
         code: "prop-missing",
-        message: `이전 회차 소품(${propId})이 현재 설정에 없습니다.`,
+        message: `이전 회차 소품(${propId})이 현재 설정에 없어요.`,
       });
     }
   }

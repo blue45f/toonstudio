@@ -531,7 +531,7 @@ export function StudioKaistoryProductionWorkbench({
           </h2>
           <p className="mt-1 text-xs leading-5 text-fg-2">
             {bt(
-              "conti(콘티 저작) → design(편집·변환) → editor(렌더·그래픽노블·TTS 내보내기) → story(독자 배포·학습카드 동기화) 전 과정을 한 화면에서 실행합니다.",
+              "conti(콘티 저작) → design(편집·변환) → editor(렌더·그래픽노블·TTS 내보내기) → story(독자 배포·학습카드 동기화) 전 과정을 한 화면에서 실행해요.",
               "Run the complete conti → design → editor → story pipeline in one workspace.",
             )}
           </p>
@@ -758,7 +758,7 @@ export function StudioKaistoryProductionWorkbench({
           naverAlternatingApplied={naverAlternatingApplied}
           onToggleNaverAlternating={() => {
             setNaverAlternatingApplied((prev) => !prev);
-            setStatusBanner("네이버 문법 말풍선 좌/우 번갈아 배치를 전환했습니다.");
+            setStatusBanner("네이버 문법 말풍선 좌/우 번갈아 배치를 전환했어요.");
           }}
           editorBubbles={editorBubbles}
           initialDialogues={INITIAL_DIALOGUES}

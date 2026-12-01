@@ -82,7 +82,7 @@ export function StudioBg3dTexturePaintPanel({
     if (!stroke) return;
     const next = appendStudioBg3dTexturePaintStroke(paint, stroke);
     if (!next) {
-      setNotice(t("studio.bg3dPanelStatus.texturePaint.strokeLimitReached", "획 한도에 닿아 다시 실행할 수 없습니다."));
+      setNotice(t("studio.bg3dPanelStatus.texturePaint.strokeLimitReached", "획 한도에 닿아 다시 실행할 수 없어요."));
       return;
     }
     setRedoStack((stack) => stack.slice(0, -1));
@@ -93,7 +93,7 @@ export function StudioBg3dTexturePaintPanel({
   const handleClear = () => {
     if (!paint) return;
     setRedoStack([]);
-    setNotice(r5CreatorStatusText("r5cat1.creator.bg3dTexturePaint.clearedNotice", "표면 그림을 모두 지웠습니다. 실행 취소로 되돌릴 수 없습니다."));
+    setNotice(r5CreatorStatusText("r5cat1.creator.bg3dTexturePaint.clearedNotice", "표면 그림을 모두 지웠어요. 실행 취소로 되돌릴 수 없어요."));
     onPaintChange(primitive.id, null);
   };
 
@@ -114,9 +114,9 @@ export function StudioBg3dTexturePaintPanel({
       anchor.href = url;
       anchor.download = `bg3d-texture-${primitive.id.replace(/[^a-zA-Z0-9_-]/g, "_")}.png`;
       anchor.click();
-      setNotice("텍스처 PNG를 내보냈습니다.");
+      setNotice("텍스처 PNG를 내보냈어요.");
     } catch {
-      setNotice(t("studio.bg3dPanelStatus.texturePaint.exportUnsupported", "이 환경에서는 텍스처 내보내기가 지원되지 않습니다."));
+      setNotice(t("studio.bg3dPanelStatus.texturePaint.exportUnsupported", "이 환경에서는 텍스처 내보내기가 지원되지 않아요."));
     }
   };
 
@@ -138,8 +138,8 @@ export function StudioBg3dTexturePaintPanel({
       <p className="text-[0.68rem] leading-relaxed text-fg-3">
         {disabledReason
           ?? (paintActive
-            ? "상자·원기둥 같은 도형 표면을 드래그하면 그 자리에 그림이 그려집니다. 그린 획은 저장하면 다시 열어도 유지됩니다."
-            : "그리기 모드를 켜면 선택한 도형 표면에 브러시로 직접 그릴 수 있습니다.")}
+            ? "상자·원기둥 같은 도형 표면을 드래그하면 그 자리에 그림이 그려져요. 그린 획은 저장하면 다시 열어도 유지돼요."
+            : "그리기 모드를 켜면 선택한 도형 표면에 브러시로 직접 그릴 수 있어요.")}
       </p>
 
       <div className="flex items-center gap-1.5" role="group" aria-label="브러시 색상">

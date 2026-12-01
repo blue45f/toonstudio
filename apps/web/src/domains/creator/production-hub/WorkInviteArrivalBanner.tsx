@@ -62,7 +62,7 @@ export function WorkInviteArrivalBanner({
         if (!active || controller.signal.aborted) return;
         const message = await getApiErrorMessage(
           cause,
-          bt("받은 작품 초대를 불러오지 못했습니다.", "Couldn't load your work invitations."),
+          bt("받은 작품 초대를 불러오지 못했어요.", "Couldn't load your work invitations."),
         );
         if (active && !controller.signal.aborted) {
           setState({ kind: "error", message });

@@ -25,7 +25,7 @@ const businessPages: readonly [Page, string][] = [["tasks", "작업 보드"], ["
 const operationPages: readonly [Page, string][] = [["tasks", "운영 기록"], ["approvals", "승인 대기"], ["sources", "가져온 원문"]];
 
 export function AdminWorkspace({ actor }: { actor: WorkspaceActor }) {
-  if (!actor.id.trim() || !["admin", "operator"].includes(actor.role)) return <p role="alert">관리자 인증을 확인한 뒤 작업실을 열 수 있습니다.</p>;
+  if (!actor.id.trim() || !["admin", "operator"].includes(actor.role)) return <p role="alert">관리자 인증을 확인한 뒤에 작업실을 열 수 있어요.</p>;
   return <WorkspaceSession key={actor.id + ":" + actor.role} actor={actor} />;
 }
 
@@ -39,8 +39,8 @@ function WorkspaceSession({ actor }: { actor: WorkspaceActor }) {
     if (session.phase !== "denied") return;
     setModal(null); setModule("coordination"); setPage("tasks"); setError("");
   }, [session.phase]);
-  if (session.phase === "loading") return <section className="admin-workspace"><p role="status" className="workspace-alert">인증된 공유 작업실을 불러오고 있습니다.</p></section>;
-  if (session.phase === "error" || session.phase === "denied" || !session.state) return <section className="admin-workspace"><div className="workspace-alert workspace-alert--bad" role="alert"><h1>작업실을 열 수 없습니다.</h1><p>{session.error || "관리자 로그인과 연결을 확인해 주세요."}</p><button onClick={() => void session.reload()} disabled={session.loading}>다시 확인</button></div></section>;
+  if (session.phase === "loading") return <section className="admin-workspace"><p role="status" className="workspace-alert">인증된 공유 작업실을 불러오고 있어요.</p></section>;
+  if (session.phase === "error" || session.phase === "denied" || !session.state) return <section className="admin-workspace"><div className="workspace-alert workspace-alert--bad" role="alert"><h1>작업실을 열 수 없어요.</h1><p>{session.error || "관리자 로그인과 연결을 확인해 주세요."}</p><button onClick={() => void session.reload()} disabled={session.loading}>다시 확인</button></div></section>;
   const state = session.state;
   const busy = session.saving || session.loading;
   const editable = session.canEdit && module === "coordination" && session.scope === "operations";
@@ -66,16 +66,16 @@ function WorkspaceSession({ actor }: { actor: WorkspaceActor }) {
   const saveRecord = async (record: WorkspaceRecord): Promise<string | null> => {
     if (record.module !== "coordination") return "상세 업무는 연결된 전문 보드에서 편집하세요.";
     const exists = state.records.some(value => value.id === record.id);
-    if (!exists && workspaceDuplicateGroups([...state.records, record]).some(group => group.certainty === "same-reference" && group.recordIds.includes(record.id))) return "같은 PR 또는 원본 항목이 이미 등록되어 있습니다. 기존 기록에 연결하세요.";
+    if (!exists && workspaceDuplicateGroups([...state.records, record]).some(group => group.certainty === "same-reference" && group.recordIds.includes(record.id))) return "같은 PR이나 원본 항목이 이미 등록돼 있어요. 기존 기록에 연결하세요.";
     const base: WorkspaceState = exists ? state : { ...state, records: [...state.records, createWorkspaceRecord(record.id, record.module, record.recordType)] };
     const result = updateWorkspaceRecord(base, record);
     if (!result.ok) return result.errors.join("\n");
-    return session.commit(result.value, "작업과 검증 근거를 저장했습니다. 핵심 근거가 바뀐 항목은 미확인으로 되돌렸습니다.");
+    return session.commit(result.value, "작업과 검증 근거를 저장했어요. 핵심 근거가 바뀐 항목은 미확인으로 되돌렸어요.");
   };
   const exportCurrent = async (suffix = "backup"): Promise<boolean> => {
     if (!(await session.authorizeExport())) return false;
     try { downloadWorkspace(state, suffix); setError(""); return true; }
-    catch { setError("백업 파일을 만들지 못했습니다. 브라우저 다운로드 설정을 확인해 주세요."); return false; }
+    catch { setError("백업 파일을 만들지 못했어요. 브라우저 다운로드 설정을 확인해 주세요."); return false; }
   };
   const reload = async () => {
     if (session.dirty && !(await exportCurrent("before-reload"))) return;
@@ -87,7 +87,7 @@ function WorkspaceSession({ actor }: { actor: WorkspaceActor }) {
     if (await session.reload(scope)) { setModule(scope === "business" ? "business" : "coordination"); setPage("tasks"); setModal(null); }
   };
   return <section className="admin-workspace" aria-label="사업계획·운영 작업실">
-    <header className="workspace-heading"><div><p className="workspace-eyebrow">TOONSTUDIO · ADMIN WORKSPACE</p><h1>사업계획·운영 작업실</h1><p>업무별 보드를 연결하고 검증 증거와 다음 조치를 함께 확인합니다.</p></div><div className="workspace-heading-actions">
+    <header className="workspace-heading"><div><p className="workspace-eyebrow">TOONSTUDIO · ADMIN WORKSPACE</p><h1>사업계획·운영 작업실</h1><p>업무별 보드를 연결하고 검증 증거와 다음 조치를 함께 확인해요.</p></div><div className="workspace-heading-actions">
       <WorkspaceBadge tone={session.dirty ? "warn" : "neutral"}>{session.dirty ? "미저장 편집 있음" : session.revision ? "공유 기록 저장됨" : "초기 템플릿"}</WorkspaceBadge>
       {(actor.role === "operator" && session.scope === "operations") || !session.serverCanEdit ? <WorkspaceBadge tone="info">읽기 전용</WorkspaceBadge> : null}
       {session.canExport ? <button onClick={() => void exportCurrent()} disabled={busy}>JSON 백업</button> : null}
@@ -111,7 +111,7 @@ function WorkspaceSession({ actor }: { actor: WorkspaceActor }) {
     <WorkspaceDuplicateNotice records={state.records} />
     <nav className="workspace-tabs" aria-label="작업실 보기">{(privateArchive ? businessPages : operationPages).map(([id, label]) => <button key={id} aria-current={page === id ? "page" : undefined} onClick={() => setPage(id)}>{label}</button>)}</nav>
     {page === "tasks" || page === "claims" ? <div className={"workspace-overview" + (module === "business" && page === "tasks" ? "" : " workspace-overview--single")}>
-      <WorkspaceRecords key={module + ":" + page} records={records} now={session.now} title={page === "claims" ? "이전 주장·근거" : module === "coordination" ? "통합 검토 기록" : moduleLabel + " 이전 기록"} description={page === "claims" ? "출처·숫자·기간·단위·독립성을 확인하고 미확인 범위를 기록합니다." : "진행 상태, 근거 확인, 담당 작업과 다음 조치를 함께 관리합니다."} editable={editable} onOpen={showRecord} onAdd={addRecord} />
+      <WorkspaceRecords key={module + ":" + page} records={records} now={session.now} title={page === "claims" ? "이전 주장·근거" : module === "coordination" ? "통합 검토 기록" : moduleLabel + " 이전 기록"} description={page === "claims" ? "출처, 숫자, 기간, 단위, 독립성을 확인하고 미확인 범위를 기록해요." : "진행 상태, 근거 확인, 담당 작업과 다음 조치를 함께 관리해요."} editable={editable} onOpen={showRecord} onAdd={addRecord} />
       {privateArchive && page === "tasks" ? <aside className="workspace-summary" aria-label="제출 준비 요약">
         <section className="workspace-panel"><header className="workspace-panel-header"><h2>문서·버전</h2><button onClick={() => setPage("documents")}>전체 보기</button></header><div className="workspace-panel-body">{state.documents.slice(0, 3).map(document => <button className="workspace-summary-link" key={document.id} onClick={() => setModal({ kind: "document", document })}><strong>{document.title}</strong><span>작업용 {document.working.label}</span><span>제출 후보 {document.submission?.label ?? "미지정"}</span></button>)}</div></section>
         <section className="workspace-panel"><header className="workspace-panel-header"><h2>멘토 요청</h2><button onClick={() => setPage("review")}>전체 보기</button></header><div className="workspace-panel-body">{state.mentor.slice(0, 3).map(item => <button className="workspace-summary-link" key={item.id} onClick={() => setModal({ kind: "review", target: { kind: "mentor", item } })}><strong>{item.text}</strong><span>{item.status} · {item.location || "반영 위치 미기록"}</span></button>)}</div></section>
@@ -121,15 +121,15 @@ function WorkspaceSession({ actor }: { actor: WorkspaceActor }) {
       : page === "review" ? <WorkspaceReview state={state} now={session.now} editable={false} onEdit={target => setModal({ kind: "review", target })} />
         : page === "approvals" ? <WorkspaceApprovals state={state} editable={false} onRecord={showRecord} onEdit={target => setModal({ kind: "review", target })} />
           : <WorkspaceSources state={state} />}
-    <footer className="workspace-footer"><span>현재 검증과 원본 기록을 구분합니다.</span><button onClick={() => setModal({ kind: "reload" })} disabled={busy}>최신 기록 확인</button></footer>
+    <footer className="workspace-footer"><span>현재 검증과 원본 기록을 구분해요.</span><button onClick={() => setModal({ kind: "reload" })} disabled={busy}>최신 기록 확인</button></footer>
     {modal?.kind === "record" && (modal.record.module !== "business" || privateArchive) ? <WorkspaceRecordEditor state={state} record={modal.record} isNew={modal.isNew} editable={modal.record.module === "coordination" && session.canEdit} busy={busy} onSave={saveRecord} onClose={close} onEvidence={record => setModal({ kind: "evidence", record })} /> : null}
     {modal?.kind === "document" && privateArchive ? <WorkspaceDocumentEditor state={state} document={modal.document} editable={false} busy={busy} onSave={session.commit} onClose={close} /> : null}
-    {modal?.kind === "freeze" && privateArchive ? <WorkspaceFreezeDialog document={modal.document} busy={busy} onClose={close} onFreeze={async () => { const result = freezeWorkspaceDocument(state, modal.document.id, workspaceId("snapshot")); return result.ok ? session.commit(result.value, "제출 후보와 당시 검증 기록을 고정했습니다. 외부 제출은 실행하지 않았습니다.") : result.errors.join("\n"); }} /> : null}
+    {modal?.kind === "freeze" && privateArchive ? <WorkspaceFreezeDialog document={modal.document} busy={busy} onClose={close} onFreeze={async () => { const result = freezeWorkspaceDocument(state, modal.document.id, workspaceId("snapshot")); return result.ok ? session.commit(result.value, "제출 후보와 당시 검증 기록을 고정했어요. 외부 제출은 하지 않았어요.") : result.errors.join("\n"); }} /> : null}
     {modal?.kind === "review" && privateArchive ? <WorkspaceReviewEditor state={state} target={modal.target} editable={false} busy={busy} onSave={session.commit} onClose={close} /> : null}
     {modal?.kind === "import" ? <WorkspaceImportDialog state={state} scope={session.scope} canExport={session.canExport} editable={session.canEdit} busy={busy} backup={() => exportCurrent("before-import")} onSave={session.commit} onClose={close} /> : null}
     {modal?.kind === "evidence" && session.canEdit && modal.record.module === "coordination" ? <WorkspaceEvidenceEditor record={modal.record} busy={busy} onSave={saveRecord} onClose={close} /> : null}
     {modal?.kind === "access" && session.access?.business.canManageAccess ? <WorkspaceAccessManager onClose={close} onDenied={() => { close(); void session.reload(); }} /> : null}
-    {modal?.kind === "claim" ? <WorkspaceDialog title="비공개 이전 자료 보관함 만들기" description="빈 이전 자료 보관함에 한해 현재 관리자 계정을 소유자로 지정합니다. 기존 자료나 다른 소유자가 있으면 생성하지 않습니다." onClose={close} busy={busy}><div className="workspace-dialog-body"><p>기존 Sites 백업은 이 보관함의 비공개 원문으로 보존할 수 있습니다. 상세 업무와 현재 제출 문서는 전문 사업계획서 보드에서 편집하세요. 다른 계정은 소유자가 허용해야 접근할 수 있습니다.</p><WorkspaceFormError error={error || session.error} /></div><footer className="workspace-dialog-footer"><button onClick={close} disabled={busy}>취소</button><button onClick={() => void session.claimArchive().then(result => { if (result) setError(result); else { setModule("business"); setPage("sources"); close(); } })} disabled={busy}>내 계정을 소유자로 지정</button></footer></WorkspaceDialog> : null}
-    {modal?.kind === "reload" ? <WorkspaceDialog title="백업 후 최신 기록 불러오기" description="현재 화면의 데이터를 JSON으로 보관한 뒤 공유 저장본을 다시 읽습니다. 두 버전은 자동으로 합치지 않습니다." onClose={close} busy={busy}><div className="workspace-dialog-body"><p>{session.dirty ? "저장되지 않은 편집을 먼저 백업합니다. 최신 기록을 불러오면 파일의 변경 내용을 비교해 반영하세요." : "현재 기록을 백업하고 서버에 저장된 최신 내용을 확인합니다."}</p><WorkspaceFormError error={session.error} /></div><footer className="workspace-dialog-footer"><button onClick={close} disabled={busy}>취소</button><button className="workspace-primary" onClick={() => void reload()} disabled={busy}>백업하고 최신 읽기</button></footer></WorkspaceDialog> : null}
+    {modal?.kind === "claim" ? <WorkspaceDialog title="비공개 이전 자료 보관함 만들기" description="이전 자료 보관함이 비어 있을 때만 현재 관리자 계정을 소유자로 지정해요. 기존 자료나 다른 소유자가 있으면 생성하지 않아요." onClose={close} busy={busy}><div className="workspace-dialog-body"><p>기존 Sites 백업은 이 보관함에 비공개 원문으로 보존할 수 있어요. 상세 업무와 현재 제출 문서는 전문 사업계획서 보드에서 편집하세요. 다른 계정은 소유자가 허용해야 접근할 수 있어요.</p><WorkspaceFormError error={error || session.error} /></div><footer className="workspace-dialog-footer"><button onClick={close} disabled={busy}>취소</button><button onClick={() => void session.claimArchive().then(result => { if (result) setError(result); else { setModule("business"); setPage("sources"); close(); } })} disabled={busy}>내 계정을 소유자로 지정</button></footer></WorkspaceDialog> : null}
+    {modal?.kind === "reload" ? <WorkspaceDialog title="백업 후 최신 기록 불러오기" description="현재 화면의 데이터를 JSON으로 보관한 뒤 공유 저장본을 다시 읽어요. 두 버전을 자동으로 합치지는 않아요." onClose={close} busy={busy}><div className="workspace-dialog-body"><p>{session.dirty ? "저장되지 않은 편집을 먼저 백업해요. 최신 기록을 불러온 뒤 파일의 변경 내용을 비교해서 반영하세요." : "현재 기록을 백업하고 서버에 저장된 최신 내용을 확인해요."}</p><WorkspaceFormError error={session.error} /></div><footer className="workspace-dialog-footer"><button onClick={close} disabled={busy}>취소</button><button className="workspace-primary" onClick={() => void reload()} disabled={busy}>백업하고 최신 읽기</button></footer></WorkspaceDialog> : null}
   </section>;
 }

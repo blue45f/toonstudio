@@ -45,7 +45,7 @@ export function StudioMobileFilterSelect({
     ? frozenStatus4Text("studio.frozenStatus4.dock.filterLocked", "편집 잠금을 해제한 뒤 필터를 적용하세요.") : null);
   const disabled = reason !== null || filterPreparationBusy;
   const guidance = filterPreparationBusy
-    ? frozenStatus4Text("studio.frozenStatus4.dock.filterPreparing", { target }, "{target}: 필터 미리보기를 준비하는 중입니다.")
+    ? frozenStatus4Text("studio.frozenStatus4.dock.filterPreparing", { target }, "{target}: 필터 미리보기를 준비하는 중이에요.")
     : reason ? `${target}: ${reason}`
       : frozenStatus4Text("studio.frozenStatus4.dock.filterSelect", { target }, "{target}: 적용할 필터를 선택하세요.");
   const shared = {

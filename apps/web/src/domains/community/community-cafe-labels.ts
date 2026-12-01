@@ -91,25 +91,25 @@ export const COMMUNITY_SCOPE_DESCRIPTION_KEYS: Readonly<Record<CommunityScope, s
   title: defineBilingualText(
     "communityScope",
     "descriptionTitle",
-    "작품별 토론 스레드를 한 곳에 모아 탐색합니다.",
+    "작품별 토론 스레드를 한 곳에 모아 탐색해요.",
     "Browse discussion threads gathered by work.",
   ),
   author: defineBilingualText(
     "communityScope",
     "descriptionAuthor",
-    "작가 작품과 에피소드 중심으로 토론이 올라옵니다.",
+    "작가 작품과 에피소드 중심으로 토론이 올라와요.",
     "Discussions centered on a creator's works and episodes.",
   ),
   pencafe: defineBilingualText(
     "communityScope",
     "descriptionPencafe",
-    "번역·편집·연재 운영 노하우를 함께 정리합니다.",
+    "번역·편집·연재 운영 노하우를 함께 정리해요.",
     "Share translation, editing, and serialization know-how together.",
   ),
   cafe: defineBilingualText(
     "communityScope",
     "descriptionCafe",
-    "회원이 직접 만든 작품·창작자·장르·스터디 소모임을 둘러보고 가입합니다.",
+    "회원이 직접 만든 작품·창작자·장르·스터디 소모임을 둘러보고 가입해요.",
     "Browse and join member-made clubs around works, creators, genres and study.",
   ),
 };

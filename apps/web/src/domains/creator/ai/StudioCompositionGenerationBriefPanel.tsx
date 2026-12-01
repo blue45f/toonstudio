@@ -37,10 +37,10 @@ const COPY = Object.freeze({
     empty: "먼저 포저나 3D 배경에서 캐릭터와 카메라를 잡아 주세요.",
     providerPending:
       "AI 생성 연결은 준비 중이에요. 지금은 아래 브리프를 보고 프롬프트를 복사해 쓰거나, 캡처를 그대로 넣을 수 있어요.",
-    providerNotice: "외부 AI 이미지 제공자는 아직 연결되지 않았어요. 연결되면 생성 버튼이 나타납니다.",
+    providerNotice: "외부 AI 이미지 제공자는 아직 연결되지 않았어요. 연결되면 생성 버튼이 나타나요.",
     localFallback: "브리프는 이 기기에서 바로 만들어져요. 프롬프트 복사와 캡처 그대로 넣기는 지금 쓸 수 있어요.",
     copyBrief: "AI용 프롬프트 복사",
-    copyBriefTitle: "이미지 생성 도구에 붙여 넣을 영문 프롬프트를 복사합니다.",
+    copyBriefTitle: "이미지 생성 도구에 붙여 넣을 영문 프롬프트를 복사해요.",
     copied: "복사했어요",
     insertCapture: "캡처 그대로 넣기",
     requestGeneration: "이 구도로 생성하기",

@@ -25,7 +25,7 @@ describe("CreateWorkPage reader focus contract", () => {
   it("offers a true anonymous reader preview to the owner without publishing management controls", () => {
     expect(source).toContain("buildCreatorPublicReaderPreviewHref(work.id)");
     expect(source).toContain("실제 비로그인 독자 응답으로 확인 중");
-    expect(source).toContain("현재 로그인 세션을 서버 조회에서 제외");
+    expect(source).toContain("지금 로그인한 세션을 빼고 서버에서 불러와");
     expect(source).toContain("!readerView ? <CampusObjectSource");
   });
 });

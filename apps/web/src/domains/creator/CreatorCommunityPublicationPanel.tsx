@@ -4,7 +4,6 @@ import {
   ExternalLink,
   Flag,
   Globe2,
-  Plus,
   Save,
   ShieldCheck,
   Trash2,
@@ -19,7 +18,7 @@ import { CreatorAiTrainingConsentField } from "./ai-training-consent/CreatorAiTr
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useT } from "@/shared/lib/i18n";
-import { cn, relativeDate } from "@/shared/lib/utils";
+import { cn } from "@/shared/lib/utils";
 
 import "./studio-panel-status-i18n";
 import {
@@ -39,12 +38,9 @@ import {
   type CreatorCommunityFeedbackTopic,
   type CreatorCommunityMetadata,
   type CreatorCommunityProvenance,
-  type CreatorCommunityReleaseSummary,
 } from "@/shared/lib/creator-community-publication-contract";
 import {
-  createWorkRelease,
   listExternalPublications,
-  listWorkReleases,
   removeExternalPublication,
   reportWork,
   saveExternalPublication,
@@ -52,6 +48,7 @@ import {
   type WorkDetail,
   type WorkReportReason,
 } from "@/platform/creator-client";
+import { CreatorCommunityPublicationReleases } from "./publish/CreatorCommunityPublicationReleases";
 
 const DESCRIPTOR_LABEL: Record<CreatorCommunityContentDescriptor, string> = {
   violence: "폭력",
@@ -86,14 +83,6 @@ const PLATFORM_LABEL: Record<CreatorCommunityExternalPlatform, string> = {
   other: "기타",
 };
 
-const RELEASE_STATE_LABEL = {
-  review: "승인 검토",
-  approved: "게시 준비",
-  published: "공개됨",
-  superseded: "이전 버전",
-  withdrawn: "철회됨",
-} as const;
-
 function toggleValue<Value extends string>(
   values: readonly Value[],
   value: Value,
@@ -117,15 +106,14 @@ export function CreatorCommunityPublicationPanel({
   );
   const [open, setOpen] = useState(false);
   const [metadata, setMetadata] = useState<CreatorCommunityMetadata>(initialMetadata);
-  const [releases, setReleases] = useState<CreatorCommunityReleaseSummary[]>([]);
   const [external, setExternal] = useState<CreatorCommunityExternalPublication[]>([]);
   const [saving, setSaving] = useState(false);
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [platform, setPlatform] = useState<CreatorCommunityExternalPlatform>("naver");
   const [externalUrl, setExternalUrl] = useState("");
-  const [creatingRelease, setCreatingRelease] = useState(false);
   const [savingExternal, setSavingExternal] = useState(false);
+  // 외부 연재 이력 폼이 기본 릴리스로 쓰는 최신 릴리스 ID(릴리스 섹션에서 알림).
+  const [latestReleaseId, setLatestReleaseId] = useState<string | undefined>(undefined);
   const metadataIssues = useMemo(
     () => validateCreatorCommunityMetadata(metadata, {
       format: work.format,
@@ -140,27 +128,18 @@ export function CreatorCommunityPublicationPanel({
     if (!open) return;
     let alive = true;
     const controller = new AbortController();
-    setLoading(true);
     setError(null);
-    Promise.all([
-      listWorkReleases(work.id, controller.signal),
-      listExternalPublications(work.id, controller.signal),
-    ])
-      .then(([releaseItems, externalItems]) => {
-        if (!alive) return;
-        setReleases(releaseItems);
-        setExternal(externalItems);
+    listExternalPublications(work.id, controller.signal)
+      .then((externalItems) => {
+        if (alive) setExternal(externalItems);
       })
       .catch((caught: unknown) => {
         if (!alive || controller.signal.aborted) return;
         setError(
           caught instanceof Error
             ? caught.message
-            : t("studio.panelStatus.communityPublication.loadFailed", "발행 정보를 불러오지 못했습니다."),
+            : t("studio.panelStatus.communityPublication.loadFailed", "발행 정보를 불러오지 못했어요."),
         );
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
       });
     return () => {
       alive = false;
@@ -187,28 +166,10 @@ export function CreatorCommunityPublicationPanel({
       setError(
         caught instanceof Error
           ? caught.message
-          : t("studio.panelStatus.communityPublication.settingsSaveFailed", "커뮤니티 설정을 저장하지 못했습니다."),
+          : t("studio.panelStatus.communityPublication.settingsSaveFailed", "커뮤니티 설정을 저장하지 못했어요."),
       );
     } finally {
       setSaving(false);
-    }
-  }
-
-  async function createRelease() {
-    if (creatingRelease) return;
-    setCreatingRelease(true);
-    setError(null);
-    try {
-      const created = await createWorkRelease(work.id);
-      setReleases((current) => [created, ...current.filter((item) => item.id !== created.id)]);
-    } catch (caught) {
-      setError(
-        caught instanceof Error
-          ? caught.message
-          : t("studio.panelStatus.communityPublication.releaseCreateFailed", "릴리스를 만들지 못했습니다."),
-      );
-    } finally {
-      setCreatingRelease(false);
     }
   }
 
@@ -221,7 +182,7 @@ export function CreatorCommunityPublicationPanel({
       const saved = await saveExternalPublication(work.id, {
         platform,
         externalUrl: url,
-        releaseId: releases[0]?.id,
+        releaseId: latestReleaseId,
         status: "published",
       });
       setExternal((current) => [saved, ...current.filter((item) => item.id !== saved.id)]);
@@ -230,7 +191,7 @@ export function CreatorCommunityPublicationPanel({
       setError(
         caught instanceof Error
           ? caught.message
-          : t("studio.panelStatus.communityPublication.externalSaveFailed", "외부 게시 이력을 저장하지 못했습니다."),
+          : t("studio.panelStatus.communityPublication.externalSaveFailed", "외부 게시 이력을 저장하지 못했어요."),
       );
     } finally {
       setSavingExternal(false);
@@ -246,7 +207,7 @@ export function CreatorCommunityPublicationPanel({
       setError(
         caught instanceof Error
           ? caught.message
-          : t("studio.panelStatus.communityPublication.externalRemoveFailed", "외부 게시 이력을 정리하지 못했습니다."),
+          : t("studio.panelStatus.communityPublication.externalRemoveFailed", "외부 게시 이력을 정리하지 못했어요."),
       );
     }
   }
@@ -276,10 +237,10 @@ export function CreatorCommunityPublicationPanel({
           <div className="rounded-xl border border-accent/25 bg-accent-soft/20 p-3 text-xs leading-relaxed text-fg-2">
             <p className="flex items-center gap-1.5 font-semibold text-fg">
               <ShieldCheck size={14} className="text-accent" />
-              비공개 원본과 공개 릴리스는 분리됩니다
+              비공개 원본과 공개 릴리스는 따로 관리돼요
             </p>
             <p className="mt-1 text-fg-3">
-              아래 설정을 저장해도 원본 공개 범위는 바뀌지 않습니다. 공개 발행은 스튜디오의 게시 설정에서 명시적으로 선택하고, 여기서는 현재 저장본의 불변 릴리스와 외부 연재 이력을 관리합니다.
+              아래 설정을 저장해도 원본 공개 범위는 바뀌지 않아요. 공개 발행은 스튜디오의 게시 설정에서 직접 고르고, 여기서는 현재 저장본으로 만든 고정 릴리스와 외부 연재 이력을 관리해요.
             </p>
           </div>
 
@@ -341,7 +302,7 @@ export function CreatorCommunityPublicationPanel({
             </label>
           </div>
           <p className="text-[0.7rem] leading-relaxed text-fg-3">
-            가상 전시관에는 이 항목을 선택한 공개 작품만 배치됩니다. 저장만 한 초안이나 비공개 원본은 표시되지 않으며, 이 선택 자체가 작품을 공개하지도 않습니다.
+            가상 전시관에는 이 항목을 고른 공개 작품만 걸려요. 저장만 한 초안이나 비공개 원본은 보이지 않고, 이 항목을 골라도 작품이 공개되지는 않아요.
           </p>
 
           <CreatorAiTrainingConsentField
@@ -468,61 +429,15 @@ export function CreatorCommunityPublicationPanel({
                 : "작품 정보 저장"}
             </button>
             <span className="text-[0.7rem] text-fg-3">
-              저장은 공개가 아닙니다. 공개 범위는 기존 게시 설정에서만 변경됩니다.
+              저장한다고 공개되지는 않아요. 공개 범위는 기존 게시 설정에서만 바꿀 수 있어요.
             </span>
           </div>
 
-          <div className="border-t border-line pt-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <div>
-                <h3 className="text-xs font-semibold text-fg">불변 릴리스</h3>
-                <p className="mt-0.5 text-[0.7rem] text-fg-3">
-                  현재 저장본을 외부 배포·검수용으로 고정합니다.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={createRelease}
-                disabled={creatingRelease}
-                className={buttonClass({ size: "sm", variant: "outline", className: "ml-auto gap-1.5" })}
-              >
-                <Plus size={14} />
-                {creatingRelease
-                  ? t("studio.panelStatus.communityPublication.creating", "생성 중…")
-                  : "현재 저장본 릴리스"}
-              </button>
-            </div>            {loading ? (
-              <div className="skeleton mt-3 h-16 rounded-lg" aria-hidden />
-            ) : releases.length > 0 ? (
-              <div className="mt-3 space-y-2">
-                {releases.slice(0, 6).map((release) => (
-                  <div
-                    key={release.id}
-                    className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-line bg-canvas px-3 py-2 text-xs"
-                  >
-                    <span className="font-semibold text-fg">v{release.releaseNo}</span>
-                    <span className="text-fg-2">revision {release.workRevision}</span>
-                    <span className="rounded-full bg-raised px-2 py-0.5 text-[0.7rem] text-fg-2">
-                      {RELEASE_STATE_LABEL[release.state]}
-                    </span>
-                    <span className="ml-auto text-[0.7rem] text-fg-3">
-                      {relativeDate(release.createdAt)}
-                    </span>
-                    <code className="w-full truncate text-[0.65rem] text-fg-3">
-                      sha256:{release.fingerprint.slice(0, 16)}…
-                    </code>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="mt-3 rounded-lg border border-dashed border-line px-3 py-4 text-center text-xs text-fg-3">
-                {t(
-                  "studio.panelStatus.communityPublication.releasesEmpty",
-                  "아직 릴리스가 없습니다. 저장을 마친 뒤 현재 저장본을 고정해 보세요.",
-                )}
-              </p>
-            )}
-          </div>
+          <CreatorCommunityPublicationReleases
+            work={work}
+            onUpdated={onUpdated}
+            onLatestReleaseId={setLatestReleaseId}
+          />
 
           <div className="border-t border-line pt-4">
             <div className="flex items-center gap-2">
@@ -530,7 +445,7 @@ export function CreatorCommunityPublicationPanel({
               <div>
                 <h3 className="text-xs font-semibold text-fg">외부 연재·게시 이력</h3>
                 <p className="mt-0.5 text-[0.7rem] text-fg-3">
-                  어느 플랫폼에 어떤 릴리스를 올렸는지 기록합니다.
+                  어느 플랫폼에 어떤 릴리스를 올렸는지 기록해요.
                 </p>
               </div>
             </div>
@@ -556,14 +471,14 @@ export function CreatorCommunityPublicationPanel({
               <button
                 type="button"
                 onClick={addExternalPublication}
-                disabled={!externalUrl.trim() || savingExternal || releases.length === 0}
+                disabled={!externalUrl.trim() || savingExternal || !latestReleaseId}
                 className={buttonClass({ size: "sm", variant: "outline", className: "h-10 gap-1.5" })}
               >
                 <ExternalLink size={14} />
                 기록
               </button>
             </div>
-            {releases.length === 0 && (
+            {!latestReleaseId && (
               <p className="mt-2 text-[0.7rem] text-fg-3">
                 외부 게시 주소를 기록하려면 먼저 현재 저장본의 릴리스를 생성해 주세요.
               </p>
@@ -641,14 +556,14 @@ export function CreatorWorkReportControl({
     setMessage(null);
     try {
       await reportWork(workId, reason, details);
-      setMessage("신고가 접수되었습니다. 운영 검토 후 필요한 조치를 진행합니다.");
+      setMessage("신고를 접수했어요. 운영팀이 검토한 뒤 필요한 조치를 할게요.");
       setDetails("");
       setOpen(false);
     } catch (caught) {
       setMessage(
         caught instanceof Error
           ? caught.message
-          : t("studio.panelStatus.communityPublication.reportSubmitFailed", "신고를 접수하지 못했습니다."),
+          : t("studio.panelStatus.communityPublication.reportSubmitFailed", "신고를 접수하지 못했어요."),
       );
     } finally {
       setSubmitting(false);
@@ -660,7 +575,7 @@ export function CreatorWorkReportControl({
         type="button"
         onClick={() => {
           if (!authenticated) {
-            setMessage("로그인 후 작품을 신고할 수 있습니다.");
+            setMessage("로그인하면 작품을 신고할 수 있어요.");
             return;
           }
           setOpen((value) => !value);

@@ -22,7 +22,7 @@ export interface StudioBg3dSubgenreHeroPropsBarProps {
  */
 export function StudioBg3dSubgenreHeroPropsBar({
   disabled = false,
-  disabledReason = "읽기 전용 상태에서는 세부 장르 소품을 전환할 수 없습니다",
+  disabledReason = "읽기 전용 상태에서는 세부 장르 소품을 전환할 수 없어요",
   evaluation,
   onSelectPropId,
 }: StudioBg3dSubgenreHeroPropsBarProps) {

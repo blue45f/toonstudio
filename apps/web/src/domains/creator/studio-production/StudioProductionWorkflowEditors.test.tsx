@@ -323,7 +323,7 @@ describe("production editor refresh and mutation safety", () => {
     const acknowledged = update(workspace());
     v.component.rerender(<StudioProductionTaskBoard {...v.props} workspace={acknowledged} />);
     expect(v.title).toHaveProperty("value", "수정한 선화");
-    expect(within(v.article).queryByText("저장하지 않은 작업 정보가 있습니다.")).toBeNull();
+    expect(within(v.article).queryByText("저장하지 않은 작업 정보가 있어요.")).toBeNull();
   });
   it("rejects a queued closure after concurrent task changes or scope switch", async () => {
     const commit = vi.fn(), v = view(workspace(), commit);
@@ -353,7 +353,7 @@ describe("production editor refresh and mutation safety", () => {
     fireEvent.click(screen.getByRole("button", {name: "일정 보기"}));
     const calendar = screen.getByRole("region", {name: "제작 일정"});
     fireEvent.change(within(calendar).getByLabelText("표시할 달"), {target:{value:"2026-09"}});
-    fireEvent.click(within(calendar).getByRole("button", {name:/선화/u}));
+    fireEvent.click(within(calendar).getByRole("button", { name: /^선화\s*작화 작가 · 35% · 진행 중$/u }));
     fireEvent.change(screen.getByLabelText("작업 정렬"), {target:{value:"priority"}});
     expect(v.title).toHaveProperty("value", "캘린더 왕복 입력");
     expect(v.article.querySelector("details")!.open).toBe(true);

@@ -622,15 +622,15 @@ export function buildStudioLift3dGeometry(
   options: StudioLift3dGeometryOptions,
 ): StudioLift3dResult<StudioLift3dGeometry> {
   if (mask.bounds === null) {
-    return studioLift3dFailure("empty-subject", "실루엣을 찾지 못했습니다");
+    return studioLift3dFailure("empty-subject", "실루엣을 찾지 못했어요");
   }
   if (!Number.isFinite(options.targetHeight) || options.targetHeight <= 0) {
-    return studioLift3dFailure("invalid-option", "targetHeight 는 양수여야 합니다");
+    return studioLift3dFailure("invalid-option", "targetHeight 는 양수여야 해요");
   }
   // 유한성 검사를 건너뛰면 NaN 이 두께를 타고 정점 좌표까지 흘러가, 이 모듈이 약속한
   // "실패는 사유 코드로" 대신 createStudioEditableMeshFromPolygons 가 예외를 던진다.
   if (!Number.isFinite(options.depthScale) || options.depthScale < 0) {
-    return studioLift3dFailure("invalid-option", "depthScale 은 0 이상의 유한한 값이어야 합니다");
+    return studioLift3dFailure("invalid-option", "depthScale 은 0 이상의 유한한 값이어야 해요");
   }
   // depthScale 0 이 뜻을 갖는 건 부조뿐이다 — 뒷판(baseScale)이 따로 두께를 주므로 납작한 판이
   // 나온다. inflate·parallax 는 모든 두께가 depthScale 에서 나오므로 0 이면 앞껍질과 뒷껍질이
@@ -639,18 +639,18 @@ export function buildStudioLift3dGeometry(
   if (options.mode !== "relief" && options.depthScale <= 0) {
     return studioLift3dFailure(
       "invalid-option",
-      "depthScale 은 0보다 커야 합니다(두께 0 은 부피 없는 메시가 됩니다)",
+      "depthScale 은 0보다 커야 해요(두께 0 은 부피 없는 메시가 돼요)",
     );
   }
   if (options.baseScale !== undefined
     && (!Number.isFinite(options.baseScale) || options.baseScale < 0)) {
-    return studioLift3dFailure("invalid-option", "baseScale 은 0 이상의 유한한 값이어야 합니다");
+    return studioLift3dFailure("invalid-option", "baseScale 은 0 이상의 유한한 값이어야 해요");
   }
   // clampStudioLift3dUnit 은 비유한 값을 조용히 0 으로 떨어뜨린다. 여기서 걸러내지 않으면
   // NaN 을 넣은 호출이 "앞쪽 두께 0" 이라는 엉뚱한 결과로 성공해 버린다.
   if (options.frontRatio !== undefined
     && (!Number.isFinite(options.frontRatio) || options.frontRatio < 0 || options.frontRatio > 1)) {
-    return studioLift3dFailure("invalid-option", "frontRatio 는 0..1 사이의 유한한 값이어야 합니다");
+    return studioLift3dFailure("invalid-option", "frontRatio 는 0..1 사이의 유한한 값이어야 해요");
   }
   // 이 함수는 파이프라인을 거치지 않고도 불릴 수 있다. clampStudioLift3dBandCount 는 비유한 값을
   // 조용히 1 로 떨어뜨리므로, 여기서 걸러내지 않으면 "카드 한 장짜리 시차 레이어" 라는 앞뒤 안
@@ -664,7 +664,7 @@ export function buildStudioLift3dGeometry(
       || options.layerBands > STUDIO_LIFT3D_MAX_DEPTH_BANDS)) {
     return studioLift3dFailure(
       "invalid-option",
-      `layerBands 는 1~${STUDIO_LIFT3D_MAX_DEPTH_BANDS} 사이의 정수여야 합니다`,
+      `layerBands 는 1~${STUDIO_LIFT3D_MAX_DEPTH_BANDS} 사이의 정수여야 해요`,
     );
   }
   if (estimatedVertexBudget(mask) > STUDIO_EDITABLE_MESH_LIMITS.maxVertices) {
@@ -758,7 +758,7 @@ export function buildStudioLift3dGeometry(
   const layerCount = options.mode === "parallax" ? shells.length : 1;
 
   if (plannedQuads === 0) {
-    return studioLift3dFailure("degenerate-geometry", "면을 하나도 만들지 못했습니다");
+    return studioLift3dFailure("degenerate-geometry", "면을 하나도 만들지 못했어요");
   }
   if (exceedsFaceBudget(plannedQuads)) {
     // 시차 레이어는 해상도와 레이어 수가 **함께** 예산을 먹는다. "해상도를 낮추라" 고만 하면
@@ -789,9 +789,9 @@ export function buildStudioLift3dGeometry(
     if (crossings > 0 && gaps / crossings >= DEPTH_GAP_WARNING_RATIO) {
       warnings.push(studioLift3dWarning(
         "layer-depth-gap",
-        `옆으로 맞닿은 카드가 ${gaps}곳에서 최대 ${maxGap}층 떨어져 있습니다. `
-        + "그 자리는 카메라를 돌리면 틈으로 벌어집니다 — 레이어 수를 낮추면 단차가 한 층으로 "
-        + "합쳐집니다(잔결이 고운 원화라면 해상도를 올려도 듣습니다). 끊김 없는 깊이가 "
+        `옆으로 맞닿은 카드가 ${gaps}곳에서 최대 ${maxGap}층 떨어져 있어요. `
+        + "그 자리는 카메라를 돌리면 틈으로 벌어져요. 레이어 수를 낮추면 단차가 한 층으로 "
+        + "합쳐져요(잔결이 고운 원화라면 해상도를 올려도 들어요). 끊김 없는 깊이가 "
         + "필요하면 relief 위상을 쓰세요",
       ));
     }
@@ -800,7 +800,7 @@ export function buildStudioLift3dGeometry(
   if (droppedPinches > 0) {
     warnings.push(studioLift3dWarning(
       "pinch-faces-dropped",
-      `위상이 꼬이는 대각 연결 ${droppedPinches}곳을 정리했습니다`,
+      `위상이 꼬이는 대각 연결 ${droppedPinches}곳을 정리했어요`,
     ));
   }
   // 앞쪽 두께를 옮겨 달라고 했는데 나눌 부피가 없으면 조용히 넘기지 않는다. 슬라이더를 끝까지
@@ -808,7 +808,7 @@ export function buildStudioLift3dGeometry(
   if (options.mode === "inflate" && frontRatio !== 0.5 && !hasInteriorVertex(shells[0]!.grid)) {
     warnings.push(studioLift3dWarning(
       "front-ratio-inert",
-      "실루엣이 어디서나 두 칸 이하라 앞쪽 두께 비율이 형태를 바꾸지 못합니다. 해상도를 올려 보세요",
+      "실루엣이 어디서나 두 칸 이하라 앞쪽 두께 비율이 형태를 바꾸지 못해요. 해상도를 올려 보세요",
     ));
   }
 

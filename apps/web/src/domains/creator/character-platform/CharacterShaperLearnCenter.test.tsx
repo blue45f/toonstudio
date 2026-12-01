@@ -51,7 +51,7 @@ describe("CharacterShaperLearnCenter", () => {
     expect(panel?.getAttribute("id")).toBe(tabs[0]?.getAttribute("aria-controls"));
     expect(panel?.getAttribute("aria-labelledby")).toBe(tabs[0]?.getAttribute("id"));
 
-    expect(screen.getByText("15개 슬롯 카드를 고르고 되돌리는 기본 동작을 30초씩 익힙니다.")).toBeTruthy();
+    expect(screen.getByText("슬롯 카드 15개를 고르고 되돌리는 기본 동작을 30초씩 익혀요.")).toBeTruthy();
   });
 
   it("moves between tracks with the arrow keys", () => {
@@ -91,7 +91,7 @@ describe("CharacterShaperLearnCenter", () => {
       expect(within(panel).getAllByText("0:30").length).toBe(tabData.clips.length);
       // 실제 영상이 없으므로 video 요소가 없고, 준비 중 안내는 클립마다가 아니라 한 번만 나온다.
       expect(panel.querySelector("video")).toBeNull();
-      expect(within(panel).getAllByText(/영상은 아직 준비 중입니다/)).toHaveLength(1);
+      expect(within(panel).getAllByText(/영상은 아직 준비 중이에요/)).toHaveLength(1);
     }
   });
 

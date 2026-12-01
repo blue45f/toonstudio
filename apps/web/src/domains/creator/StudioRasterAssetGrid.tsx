@@ -78,7 +78,7 @@ export function StudioRasterAssetGrid({
             고품질 장면 일러스트
           </h3>
           <p className="mt-0.5 text-[0.65rem] leading-relaxed text-fg-3">
-            소품·말풍선 장식·효과·질감을 원본 이미지로 배치합니다.
+            소품, 말풍선 장식, 효과, 질감을 원본 이미지 그대로 배치해요.
           </p>
         </div>
         <button
@@ -103,7 +103,7 @@ export function StudioRasterAssetGrid({
           className="rounded-xl border border-dashed border-line bg-card px-3 py-5 text-center"
         >
           <Star size={18} className="mx-auto text-fg-3" aria-hidden />
-          <p className="mt-2 text-[0.68rem] font-semibold text-fg-2">{r3c07StatusText("studio.panelStatus.r3c07.rasterAssetGrid.favoritesEmpty", "아직 즐겨찾기한 소품이 없습니다.")}</p>
+          <p className="mt-2 text-[0.68rem] font-semibold text-fg-2">{r3c07StatusText("studio.panelStatus.r3c07.rasterAssetGrid.favoritesEmpty", "아직 즐겨찾기한 소품이 없어요.")}</p>
           <p className="mt-1 text-[0.6rem] leading-relaxed text-fg-3">
             별 버튼을 눌러 자주 쓰는 소품을 이곳에 모아보세요.
           </p>

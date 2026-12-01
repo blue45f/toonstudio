@@ -83,7 +83,7 @@ const COMMAND_CATALOG: readonly Omit<
   {
     id: "undo",
     label: "되돌리기",
-    description: "마지막 편집을 되돌립니다.",
+    description: "마지막 편집을 되돌려요.",
     category: "편집",
     keywords: ["실행 취소", "undo"],
     shortcut: "⌘Z",
@@ -91,7 +91,7 @@ const COMMAND_CATALOG: readonly Omit<
   {
     id: "redo",
     label: "다시 실행",
-    description: "되돌린 편집을 다시 적용합니다.",
+    description: "되돌린 편집을 다시 적용해요.",
     category: "편집",
     keywords: ["redo"],
     shortcut: "⇧⌘Z",
@@ -99,7 +99,7 @@ const COMMAND_CATALOG: readonly Omit<
   {
     id: "save",
     label: "초안 저장",
-    description: "현재 원고를 서버 초안으로 저장합니다.",
+    description: "지금 원고를 서버에 초안으로 저장해요.",
     category: "파일",
     keywords: ["저장", "save"],
     shortcut: "⌘S",
@@ -107,7 +107,7 @@ const COMMAND_CATALOG: readonly Omit<
   {
     id: "pen",
     label: "펜",
-    description: "마지막으로 사용한 펜과 굵기로 전환합니다.",
+    description: "마지막으로 쓴 펜과 굵기로 바꿔요.",
     category: "도구",
     keywords: ["브러시", "그리기", "ink"],
     shortcut: "B",
@@ -115,7 +115,7 @@ const COMMAND_CATALOG: readonly Omit<
   {
     id: "eraser",
     label: "지우개",
-    description: "지우개로 전환합니다.",
+    description: "지우개로 바꿔요.",
     category: "도구",
     keywords: ["삭제", "erase"],
     shortcut: "E",
@@ -123,7 +123,7 @@ const COMMAND_CATALOG: readonly Omit<
   {
     id: "fill",
     label: "채우기",
-    description: "현재 레이어의 닫힌 영역을 채웁니다.",
+    description: "현재 레이어의 닫힌 영역을 채워요.",
     category: "도구",
     keywords: ["페인트 버킷", "버킷", "fill"],
     shortcut: "G",
@@ -131,7 +131,7 @@ const COMMAND_CATALOG: readonly Omit<
   {
     id: "eyedropper",
     label: "스포이드",
-    description: "캔버스에서 색을 추출합니다.",
+    description: "캔버스에서 색을 집어 와요.",
     category: "도구",
     keywords: ["색 추출", "color picker"],
     shortcut: "I",
@@ -139,7 +139,7 @@ const COMMAND_CATALOG: readonly Omit<
   {
     id: "select",
     label: "오브젝트 선택",
-    description: "요소를 선택하고 이동하는 도구로 전환합니다.",
+    description: "요소를 고르고 옮기는 도구로 바꿔요.",
     category: "도구",
     keywords: ["선택", "이동", "object"],
     shortcut: "V",
@@ -147,14 +147,14 @@ const COMMAND_CATALOG: readonly Omit<
   {
     id: "transform",
     label: "픽셀 선택 변형",
-    description: "현재 이미지의 픽셀 선택 영역을 변형합니다.",
+    description: "현재 이미지에서 선택한 픽셀 영역을 변형해요.",
     category: "편집",
     keywords: ["변형", "크기", "회전", "transform"],
   },
   {
     id: "fit-canvas",
     label: "화면에 맞게",
-    description: "현재 원고 폭이 작업 영역에 맞도록 보기를 조정합니다.",
+    description: "원고 폭이 작업 영역에 맞도록 보기를 조정해요.",
     category: "보기",
     keywords: ["맞춤", "줌", "fit"],
     shortcut: "Home",
@@ -162,14 +162,14 @@ const COMMAND_CATALOG: readonly Omit<
   {
     id: "properties",
     label: "도구 속성",
-    description: "현재 도구와 선택 항목의 속성 팔레트를 엽니다.",
+    description: "현재 도구와 선택 항목의 속성 팔레트를 열어요.",
     category: "팔레트",
     keywords: ["속성", "인스펙터", "property"],
   },
   {
     id: "duplicate",
     label: "선택 복제",
-    description: "선택한 요소를 복제합니다.",
+    description: "선택한 요소를 복제해요.",
     category: "편집",
     keywords: ["복사", "duplicate"],
     shortcut: "⌘D",
@@ -177,7 +177,7 @@ const COMMAND_CATALOG: readonly Omit<
   {
     id: "delete",
     label: "선택 삭제",
-    description: "선택한 요소를 삭제합니다.",
+    description: "선택한 요소를 삭제해요.",
     category: "편집",
     keywords: ["지우기", "delete"],
     shortcut: "Delete",
@@ -185,21 +185,21 @@ const COMMAND_CATALOG: readonly Omit<
   {
     id: "bring-front",
     label: "맨 앞으로",
-    description: "선택한 요소를 레이어 맨 앞으로 보냅니다.",
+    description: "선택한 요소를 맨 앞으로 보내요.",
     category: "레이어",
     keywords: ["순서", "앞", "layer"],
   },
   {
     id: "add-bubble",
     label: "말풍선 추가",
-    description: "기본 대사 말풍선을 현재 페이지에 추가합니다.",
+    description: "기본 대사 말풍선을 현재 페이지에 추가해요.",
     category: "삽입",
     keywords: ["대사", "speech bubble"],
   },
   {
     id: "quick-mask",
     label: "퀵 마스크",
-    description: "현재 이미지의 퀵 마스크 편집을 켜거나 적용합니다.",
+    description: "현재 이미지의 퀵 마스크 편집을 켜거나 적용해요.",
     category: "선택",
     keywords: ["마스크", "선택", "mask"],
     shortcut: "Q",
@@ -207,18 +207,18 @@ const COMMAND_CATALOG: readonly Omit<
   {
     id: "wet-mix",
     label: "물감 혼합",
-    description: "선택한 이미지에서 물감 혼합 도구를 켭니다.",
+    description: "선택한 이미지에서 물감 혼합 도구를 켜요.",
     category: "보정",
     keywords: ["블렌드", "혼색", "wet mix"],
   },
   {
     id: "dodge-burn",
     label: "닷지 · 번",
-    description: "선택한 이미지에서 밝기 보정 브러시를 켭니다.",
+    description: "선택한 이미지에서 밝기 보정 브러시를 켜요.",
     category: "보정",
     keywords: ["밝게", "어둡게", "dodge", "burn"],
   },
-  { id: "correct-current-stroke", label: "현재 스트로크 교정", description: "최근 펜 스트로크를 편집 가능한 도형으로 다듬습니다.", category: "도구", keywords: ["도형", "Smart Shape", "Edit Shape"], shortcut: "⌥⇧Q" },
+  { id: "correct-current-stroke", label: "현재 스트로크 교정", description: "최근 펜 획을 편집할 수 있는 도형으로 다듬어요.", category: "도구", keywords: ["도형", "Smart Shape", "Edit Shape"], shortcut: "⌥⇧Q" },
 ]);
 
 const EXECUTION_INTENTS: Readonly<

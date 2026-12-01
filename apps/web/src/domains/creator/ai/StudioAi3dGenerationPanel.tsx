@@ -15,6 +15,7 @@ import {
 } from "./studio-3d-generation-client";
 import { StudioAiConnectionBadge } from "./StudioAiConnectionBadge";
 import { aiStatusText } from "./studio-ai-status-i18n";
+import { formatStudio3dByteLimit, resolveStudio3dUploadLimitPolicy } from "../import-safety/studio-3d-upload-limit-policy";
 
 const TERMINAL = new Set(["ready", "failed", "cancelled", "expired"]);
 
@@ -106,6 +107,10 @@ export function StudioAi3dGenerationPanel({
     });
   }, [advanced, preset, provider, seed, targetFaceCount]);
 
+  const local3dLimitLabel = useMemo(
+    () => formatStudio3dByteLimit(resolveStudio3dUploadLimitPolicy().maxLocalModelBytes),
+    [],
+  );
   const expectedFileCount = mode === "image-to-3d" ? 1 : mode === "multiview-to-3d" ? 2 : mode === "texture-only" ? 1 : 0;
   const inputBytes = files.reduce((total, file) => total + file.size, modelFile?.size ?? 0);
   const inputWithinBudget = inputBytes <= STUDIO_3D_INLINE_INPUT_MAX_BYTES;
@@ -196,7 +201,7 @@ export function StudioAi3dGenerationPanel({
       const next = await client.cancel(job.id);
       setJob(next);
       setHistory((current) => [next, ...current.filter((item) => item.id !== next.id)]);
-      setStatusMessage("3D 생성 작업을 취소했습니다.");
+      setStatusMessage("3D 생성 작업을 취소했어요.");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
     } finally {
@@ -228,9 +233,9 @@ export function StudioAi3dGenerationPanel({
     >
       <header>
         <h3 className="text-sm font-bold">{translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "AI 3D 생성")}</h3>
-        <StudioAiConnectionBadge kind="provider-ready" detail="주입된 3D 생성 클라이언트(Hyper3D/Rodin 개인 키)로 잡을 제출합니다. 키가 없으면 이 패널은 상위에서 고지로 대체됩니다." className="mt-1" />
+        <StudioAiConnectionBadge kind="provider-ready" detail="주입된 3D 생성 클라이언트(Hyper3D/Rodin 개인 키)로 잡을 제출해요. 키가 없으면 이 패널은 상위에서 고지로 대체돼요." className="mt-1" />
         <p className="mt-1 text-[0.63rem] leading-relaxed text-fg-3">
-          {translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "입력은 실행 전 확인 후 Hyper3D/Rodin으로 전송됩니다. 통합 AI 설정의 개인 키만 요청 단위로 사용하며 브라우저 번들·작업 기록·오류 로그에 저장하지 않습니다.")}</p>
+          {translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "입력은 실행 전 확인 후 Hyper3D/Rodin으로 전송돼요. 통합 AI 설정의 개인 키만 요청 단위로 사용하며 브라우저 번들, 작업 기록, 오류 로그에 저장하지 않아요.")}</p>
       </header>
 
       <div className="flex gap-1 overflow-x-auto" role="tablist" aria-label={translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "3D 생성 입력 방식")}>
@@ -291,8 +296,8 @@ export function StudioAi3dGenerationPanel({
 
       {mode !== "text-to-3d" ? (
         <p className={`rounded-lg border px-2.5 py-2 text-[0.63rem] leading-relaxed ${inputWithinBudget ? "border-line bg-panel/50 text-fg-3" : "border-bad/35 bg-bad/10 text-bad"}`}>
-          현재 전송 방식은 선택한 이미지와 모델 합계 10MB까지 지원합니다. 선택됨 {(inputBytes / 1024 / 1024).toFixed(1)}MB / 10MB.
-          더 큰 자산은 객체 저장소 업로드 경로가 제공되기 전까지 전송하지 않습니다.
+          현재 전송 방식은 선택한 이미지와 모델 합계 10MB까지 지원해요. 선택됨 {(inputBytes / 1024 / 1024).toFixed(1)}MB / 10MB.
+          서버 AI 인라인 전송은 10MB 계약으로 제한되지만, 더 큰 3D 모델(최대 {local3dLimitLabel})은 3D 배경·VRM 라이브러리에서 로컬 OPFS 우선으로 즉시 작업할 수 있어요.
         </p>
       ) : null}
 
@@ -329,7 +334,7 @@ export function StudioAi3dGenerationPanel({
       </details>
 
       <div className="rounded-lg border border-warn/30 bg-warn/10 p-2 text-[0.63rem] leading-relaxed text-fg-2">
-        <strong>{translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "실행 전 확인")}</strong> {translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "· 외부 전송 있음 · 예상 비용 ")}{preset === "quality" ? translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "높음") : preset === "blockout" ? translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "낮음") : translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "보통")} {translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "· 결과 URL은 장기 저장하지 않고 서버가 즉시 내부 자산 revision으로 수집합니다.")}</div>
+        <strong>{translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "실행 전 확인")}</strong> {translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "· 외부 전송 있음 · 예상 비용 ")}{preset === "quality" ? translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "높음") : preset === "blockout" ? translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "낮음") : translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "보통")} {translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "· 결과 URL은 장기 저장하지 않고 서버가 즉시 내부 자산 revision으로 수집해요.")}</div>
 
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => void create()} disabled={!inputValid || busy || Boolean(job && !TERMINAL.has(job.state))} className="min-h-11 flex-1 rounded-lg bg-accent px-4 text-xs font-bold text-on-accent disabled:opacity-50">

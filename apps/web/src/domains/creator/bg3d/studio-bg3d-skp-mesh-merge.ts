@@ -35,21 +35,21 @@ function invalidGeometry(message: string): StudioBg3dSkpParseError {
 export function validateStudioBg3dSkpPrimitive(primitive: StudioBg3dSkpPrimitive): number {
   const { positions, normals, uvs, indices, materialIndex } = primitive;
   if (!Number.isSafeInteger(materialIndex) || materialIndex < 0) {
-    throw invalidGeometry("변환 결과의 재질 번호가 올바르지 않습니다.");
+    throw invalidGeometry("변환 결과의 재질 번호가 올바르지 않아요.");
   }
   if (positions.length % 3 !== 0 || normals.length !== positions.length) {
-    throw invalidGeometry("변환 결과의 정점·법선 배열 길이가 서로 맞지 않습니다.");
+    throw invalidGeometry("변환 결과의 정점·법선 배열 길이가 서로 맞지 않아요.");
   }
   const vertexCount = positions.length / 3;
   if (uvs.length !== vertexCount * 2) {
-    throw invalidGeometry("변환 결과의 UV 배열 길이가 정점 수와 맞지 않습니다.");
+    throw invalidGeometry("변환 결과의 UV 배열 길이가 정점 수와 맞지 않아요.");
   }
   if (indices.length % 3 !== 0) {
-    throw invalidGeometry("변환 결과의 인덱스 수가 3의 배수가 아닙니다.");
+    throw invalidGeometry("변환 결과의 인덱스 수가 3의 배수가 아니에요.");
   }
   for (let index = 0; index < indices.length; index += 1) {
     if (indices[index] >= vertexCount) {
-      throw invalidGeometry("변환 결과의 인덱스가 정점 범위를 벗어났습니다.");
+      throw invalidGeometry("변환 결과의 인덱스가 정점 범위를 벗어났어요.");
     }
   }
   return vertexCount;
@@ -106,7 +106,7 @@ export function mergeStudioBg3dSkpPrimitivesByMaterial(
       buckets.set(primitive.materialIndex, bucket);
     }
     if (bucket.vertexCount + vertexCount > MAX_MERGED_VERTICES) {
-      throw invalidGeometry("합친 정점 수가 32비트 인덱스 범위를 넘습니다.");
+      throw invalidGeometry("합친 정점 수가 32비트 인덱스 범위를 넘어요.");
     }
     bucket.members.push(primitive);
     bucket.vertexCount += vertexCount;

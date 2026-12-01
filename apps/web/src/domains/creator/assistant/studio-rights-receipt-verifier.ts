@@ -63,7 +63,7 @@ export function verifySubmittedRightsReceipt(
       packName: null,
       integrityHash: null,
       blockedLicenses: [],
-      summary: "올바른 rights-bom-receipt.json(schemaVersion: 1) 형식이 아닙니다.",
+      summary: "올바른 rights-bom-receipt.json(schemaVersion: 1) 형식이 아니에요.",
     };
   }
 
@@ -80,7 +80,7 @@ export function verifySubmittedRightsReceipt(
       packName: receipt.packName,
       integrityHash: receipt.integrityHash,
       blockedLicenses: receipt.blockedLicenses,
-      summary: "해시 불일치: 증명서 발급 이후 팩 구성 또는 라이선스가 변경되었습니다.",
+      summary: "해시 불일치: 증명서 발급 이후 팩 구성 또는 라이선스가 변경됐어요.",
     };
   }
 

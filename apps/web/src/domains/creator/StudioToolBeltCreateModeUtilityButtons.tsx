@@ -73,7 +73,7 @@ export const StudioToolBeltCreateModeUtilityButtons = memo(function StudioToolBe
       <StudioToolBeltHintTarget
         hint={hints.timelapse}
         disabled={masterEditMode}
-        unavailableReason={masterEditMode ? r3c07StatusText("studio.panelStatus.r3c07.toolBeltUtility.timelapseBlocked", "마스터 편집 중에는 타임랩스를 녹화할 수 없습니다.") : undefined}
+        unavailableReason={masterEditMode ? r3c07StatusText("studio.panelStatus.r3c07.toolBeltUtility.timelapseBlocked", "마스터 편집 중에는 타임랩스를 녹화할 수 없어요.") : undefined}
       >
         <button
           type="button"
@@ -133,8 +133,8 @@ export const StudioToolBeltCreateModeUtilityButtons = memo(function StudioToolBe
           title: "문서 댓글",
           description:
             sharedDocument?.access === "view"
-              ? "팀 댓글을 읽고 연결된 페이지·컷·요소 위치로 바로 이동합니다."
-              : `페이지·컷·요소에 ${sharedDocument ? "팀 댓글을 남기고 서버로 동기화합니다." : "댓글을 남겨 프로젝트와 함께 저장합니다."}`,
+              ? "팀 댓글을 읽고, 댓글이 달린 페이지나 컷, 요소 위치로 바로 이동해요."
+              : `페이지, 컷, 요소에 ${sharedDocument ? "팀 댓글을 남기면 서버에 동기화돼요." : "댓글을 남기면 프로젝트와 함께 저장돼요."}`,
           preview: "comment-inbox",
           tip:
             openStudioCommentCount > 0
@@ -250,7 +250,7 @@ export const StudioToolBeltCreateModeUtilityButtons = memo(function StudioToolBe
       <StudioToolBeltHintTarget
         hint={hints.timeline}
         disabled={masterEditMode}
-        unavailableReason={masterEditMode ? r3c07StatusText("studio.panelStatus.r3c07.toolBeltUtility.timelineBlocked", "마스터 편집 중에는 타임라인을 열 수 없습니다.") : undefined}
+        unavailableReason={masterEditMode ? r3c07StatusText("studio.panelStatus.r3c07.toolBeltUtility.timelineBlocked", "마스터 편집 중에는 타임라인을 열 수 없어요.") : undefined}
       >
         <button
           type="button"

@@ -190,25 +190,25 @@ export const PLOTR_FORMAT_META: Readonly<
   webtoon: Object.freeze({
     labelKo: "웹툰 콘티",
     shortKo: "웹툰",
-    hintKo: "세로 스크롤 호흡에 맞춰 컷과 여백을 나눕니다.",
+    hintKo: "세로 스크롤 호흡에 맞춰 컷과 여백을 나눠요.",
     aspectLabel: "세로 스크롤",
   }),
   cuttoon: Object.freeze({
     labelKo: "컷만화",
     shortKo: "컷만화",
-    hintKo: "1:1 정사각·4컷 호흡으로 짧은 장면을 또렷하게 끊습니다.",
+    hintKo: "1:1 정사각·4컷 호흡으로 짧은 장면을 또렷하게 끊어요.",
     aspectLabel: "1:1 · 4컷",
   }),
   "print-manga": Object.freeze({
     labelKo: "출판만화 콘티",
     shortKo: "출판만화",
-    hintKo: "쪽과 칸 단위로 단행본 페이지 구성을 정리합니다.",
+    hintKo: "쪽과 칸 단위로 단행본 페이지 구성을 정리해요.",
     aspectLabel: "쪽 · 칸",
   }),
   "video-storyboard": Object.freeze({
     labelKo: "영상 스토리보드",
     shortKo: "영상",
-    hintKo: "샷 크기·앵글·재생 시간(초)을 영상 문법으로 정리합니다.",
+    hintKo: "샷 크기·앵글·재생 시간(초)을 영상 문법으로 정리해요.",
     aspectLabel: "16:9 · 샷",
   }),
 });

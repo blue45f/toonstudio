@@ -74,7 +74,7 @@ let defaultTable: LatentPigmentTable | null = null;
 function getKernel(): Kernel {
   if (kernel !== null) return kernel;
   if (LATENT_PIGMENT_COEFFICIENTS.length !== CHANNELS || LATENT_PIGMENT_COEFFICIENTS.some((row) => row.length !== TERMS)) {
-    throw new Error("잠재 안료 모델 계수의 모양이 맞지 않습니다. 모델을 다시 생성하세요.");
+    throw new Error("잠재 안료 모델 계수의 모양이 맞지 않아요. 모델을 다시 생성하세요.");
   }
   const coefficients = new Float64Array(CHANNELS * TERMS);
   LATENT_PIGMENT_COEFFICIENTS.forEach((row, channel) => coefficients.set(row, channel * TERMS));
@@ -125,7 +125,7 @@ function evaluatePolynomial(model: Kernel, concentrations: Float64Array, out: Fl
 function validateSize(size: number): number {
   if (!Number.isSafeInteger(size) || size < LATENT_PIGMENT_TABLE_MIN_SIZE || size > LATENT_PIGMENT_TABLE_MAX_SIZE) {
     throw new RangeError(
-      `잠재 안료 표 크기는 ${LATENT_PIGMENT_TABLE_MIN_SIZE}~${LATENT_PIGMENT_TABLE_MAX_SIZE} 사이의 정수여야 합니다(받은 값: ${String(size)}).`,
+      `잠재 안료 표 크기는 ${LATENT_PIGMENT_TABLE_MIN_SIZE}~${LATENT_PIGMENT_TABLE_MAX_SIZE} 사이의 정수여야 해요(받은 값: ${String(size)}).`,
     );
   }
   return size;
@@ -183,7 +183,7 @@ export function assertLatentPigmentTable(table: LatentPigmentTable): LatentPigme
     || !(table.concentrations instanceof Float32Array)
     || table.concentrations.length !== size * size * size * LATENT_PIGMENT_TABLE_COMPONENTS
   ) {
-    throw new TypeError("잠재 안료 표의 모양이 올바르지 않습니다.");
+    throw new TypeError("잠재 안료 표의 모양이 올바르지 않아요.");
   }
   return table;
 }
@@ -250,14 +250,14 @@ function toRgbInto(model: Kernel, concentrations: Float64Array, residual: Float6
 
 function readUnitRgb(value: unknown, label: string): LatentPigmentRgb {
   if (typeof value !== "object" || value === null || !("length" in value) || value.length !== 3) {
-    throw new TypeError(`${label}은 길이 3의 숫자 배열이어야 합니다.`);
+    throw new TypeError(`${label}은 길이 3의 숫자 배열이어야 해요.`);
   }
   const list = value as ArrayLike<unknown>;
   const result: number[] = [];
   for (let index = 0; index < 3; index += 1) {
     const item = list[index];
     if (typeof item !== "number" || !Number.isFinite(item) || item < 0 || item > 1) {
-      throw new RangeError(`${label}의 ${index}번째 값은 0~1 사이의 유한한 수여야 합니다(받은 값: ${String(item)}).`);
+      throw new RangeError(`${label}의 ${index}번째 값은 0~1 사이의 유한한 수여야 해요(받은 값: ${String(item)}).`);
     }
     result.push(item);
   }
@@ -266,7 +266,7 @@ function readUnitRgb(value: unknown, label: string): LatentPigmentRgb {
 
 function readWeight(value: unknown, label: string): number {
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
-    throw new RangeError(`${label}의 가중치는 0 이상의 유한한 수여야 합니다(받은 값: ${String(value)}).`);
+    throw new RangeError(`${label}의 가중치는 0 이상의 유한한 수여야 해요(받은 값: ${String(value)}).`);
   }
   return value;
 }
@@ -306,7 +306,7 @@ export function mixRgbLatentPigmentTable(
 ): LatentPigmentRgb {
   const a = readUnitRgb(first, "첫 색");
   const b = readUnitRgb(second, "둘째 색");
-  if (typeof t !== "number" || !Number.isFinite(t)) throw new RangeError(`혼합 비율은 유한한 수여야 합니다(받은 값: ${String(t)}).`);
+  if (typeof t !== "number" || !Number.isFinite(t)) throw new RangeError(`혼합 비율은 유한한 수여야 해요(받은 값: ${String(t)}).`);
   const out = new Float64Array(CHANNELS);
   mixUnitInto(assertLatentPigmentTable(table), a[0], a[1], a[2], b[0], b[1], b[2], clamp01(t), out);
   return frozenRgb(out);
@@ -376,16 +376,16 @@ export function mixRgbLatentPigmentsTable(
   table: LatentPigmentTable = getLatentPigmentTable(),
 ): LatentPigmentRgb {
   const list: unknown = entries;
-  if (!Array.isArray(list)) throw new TypeError("entries는 배열이어야 합니다.");
+  if (!Array.isArray(list)) throw new TypeError("entries는 배열이어야 해요.");
   const checked = list.map((entry: unknown, index) => {
     if (typeof entry !== "object" || entry === null || !("rgb" in entry) || !("weight" in entry)) {
-      throw new TypeError(`entries[${index}]에는 rgb와 weight가 필요합니다.`);
+      throw new TypeError(`entries[${index}]에는 rgb와 weight가 필요해요.`);
     }
     return { rgb: readUnitRgb(entry.rgb, `entries[${index}].rgb`), weight: readWeight(entry.weight, `entries[${index}]`) };
   });
-  if (checked.length === 0) throw new RangeError("섞을 색이 하나 이상 필요합니다.");
+  if (checked.length === 0) throw new RangeError("섞을 색이 하나 이상 필요해요.");
   const largest = checked.reduce((maximum, entry) => Math.max(maximum, entry.weight), 0);
-  if (!(largest > 0)) throw new RangeError("가중치 합이 0보다 커야 합니다.");
+  if (!(largest > 0)) throw new RangeError("가중치 합이 0보다 커야 해요.");
   const scaled = checked.map((entry) => entry.weight / largest);
   const total = scaled.reduce((sum, weight) => sum + weight, 0);
   const verified = assertLatentPigmentTable(table);

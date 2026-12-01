@@ -22,13 +22,13 @@ const COPY = {
   desktopTitle: defineBilingualText(
     "siteRouteBoundary",
     "desktopTitle",
-    "정밀 편집은 큰 화면에서 지원됩니다.",
+    "정밀 편집은 큰 화면에서 지원돼요.",
     "Precision editing requires a larger screen.",
   ),
   desktopBody: defineBilingualText(
     "siteRouteBoundary",
     "desktopBody",
-    "모바일에서는 보기와 검토를 중심으로 사용할 수 있습니다. 키보드·펜을 사용할 수 있는 환경에서 편집을 이어가세요.",
+    "모바일에서는 보기와 검토를 중심으로 사용할 수 있어요. 키보드·펜을 사용할 수 있는 환경에서 편집을 이어가세요.",
     "Use mobile for viewing and review, then continue editing with a keyboard or pen on a larger screen.",
   ),
   viewSupport: defineBilingualText(
@@ -40,7 +40,7 @@ const COPY = {
   offlineBody: defineBilingualText(
     "siteRouteBoundary",
     "offlineBody",
-    "저장 상태 표시에서 현재 변경 내용이 이 기기에 보관됐는지 확인하세요. 연결이 돌아오면 지원되는 작업은 다시 동기화됩니다.",
+    "저장 상태 표시에서 현재 변경 내용이 이 기기에 보관됐는지 확인하세요. 연결이 돌아오면 지원되는 작업은 다시 동기화돼요.",
     "Check the workspace save status to confirm whether current changes are stored on this device. Supported work can sync after reconnection.",
   ),
 } as const;

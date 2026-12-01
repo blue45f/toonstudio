@@ -52,7 +52,7 @@ export function useCreatorWorkspace() {
     mounted.current = true;
     const sync = () => {
       try { setWorkspace(browserStore(ownerKey).read()); setReadError(""); }
-      catch { setReadError("저장 보드를 읽을 수 없습니다. 기존 데이터를 덮어쓰지 않으니 백업과 브라우저 저장소 설정을 확인하세요."); }
+      catch { setReadError("저장 보드를 읽을 수 없어요. 기존 데이터를 덮어쓰지 않으니 백업과 브라우저 저장소 설정을 확인하세요."); }
       setReady(true);
       setWritable(Boolean(navigator.locks?.request));
     };
@@ -76,7 +76,7 @@ export function useCreatorWorkspace() {
       // Do not report an already successful write as a failed commit if a later read fails.
       if (mounted.current) {
         try { setWorkspace(browserStore(ownerKey).read()); }
-        catch { setWorkspace(committed); setReadError("저장은 완료했지만 최신 보드를 다시 읽지 못했습니다."); }
+        catch { setWorkspace(committed); setReadError("저장은 완료했지만 최신 보드를 다시 읽지 못했어요."); }
       }
       return true;
     } catch (cause) {

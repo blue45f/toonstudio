@@ -79,7 +79,7 @@ export function StreakRecoveryPanel({ hasAccount = true }: { hasAccount?: boolea
       return;
     }
     setState(next);
-    setNotice(r44LearnStatusText("r44cat1.learn.streakRecovery.hiatusDeclared", { track: STREAK_TRACK_META[track].label }, "{track} 휴재를 선언했어요. 그 기간은 기록이 끊기지 않습니다."));
+    setNotice(r44LearnStatusText("r44cat1.learn.streakRecovery.hiatusDeclared", { track: STREAK_TRACK_META[track].label }, "{track} 휴재를 선언했어요. 그 기간은 기록이 끊기지 않아요."));
   }
 
   function handleEndHiatus(track: StreakTrack, hiatusId: string) {
@@ -94,7 +94,7 @@ export function StreakRecoveryPanel({ hasAccount = true }: { hasAccount?: boolea
         <h2 id="streak-recovery-title">끊겨도 괜찮은 연속 기록</h2>
         <p>
           하루 비어도 기록은 리셋되지 않아요. 프리즈가 빈 날을 지켜주고,
-          휴재를 선언하면 그 기간은 건너뛰어 셉니다. 학습 기록과 연재 기록은 따로 표시됩니다.
+          휴재를 선언하면 그 기간은 빼고 계산해요. 학습 기록과 연재 기록은 따로 표시돼요.
         </p>
       </header>
       {notice && <p className="learn-caution" role="status">{notice}</p>}

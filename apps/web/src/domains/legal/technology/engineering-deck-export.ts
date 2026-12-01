@@ -341,7 +341,7 @@ export function buildOfflineEngineeringDeck(slides: readonly ExportableDeckSlide
     ${slide.flow?.length ? `<p class="flow">${slide.flow.map(escapeDeckHtml).join(" → ")}</p>` : ""}
     ${bodyBlocks(slide, options, text, labels)}
     ${slide.stack?.length ? `<p class="tech">${slide.stack.map(escapeDeckHtml).join(" · ")}</p>` : ""}
-    <details><summary>${ko ? "발표자 노트 · 청중 화면에서는 닫아두세요" : "Speaker notes · Keep closed on the audience screen"}</summary><p class="notes">${escapeDeckHtml(slide.notes)}</p>${slide.question ? `<p>${escapeDeckHtml(slide.question)}</p>` : ""}</details>
+    <details><summary>${ko ? "발표자 노트 · 청중 화면에서는 닫아두십시오" : "Speaker notes · Keep closed on the audience screen"}</summary><p class="notes">${escapeDeckHtml(slide.notes)}</p>${slide.question ? `<p>${escapeDeckHtml(slide.question)}</p>` : ""}</details>
   </article>`;
   }).join("\n");
   const options_ = slides.map((slide, index) => `<option value="${index}">${index + 1}. ${escapeDeckHtml(slide.title)}</option>`).join("");

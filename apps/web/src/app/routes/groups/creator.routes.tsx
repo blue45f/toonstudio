@@ -4,6 +4,7 @@ import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { studioRoutePath } from "@/domains/creator/studio-route-registry";
 import { defineAppRoutes } from "../app-route-definition";
+import { creatorCharacterAliasRoutes } from "./creator-character-alias-routes";
 import {
   CharacterShaperLandingPage, CreatorEnvironmentGuidePage, CreatorEcosystemPage,
   CreatorGrowthIpPage, CreatorGrowthLabPage, CreatorEcosystemViewerPage,
@@ -86,7 +87,7 @@ export const creatorRoutes = defineAppRoutes([
   // /motion-webtoon은 레지스트리 별칭 선언만 있고 이 항목이 없어 전역 404로 떨어졌다 (F-B21-1).
   { id: "creator-motion-webtoon", path: "/motion-webtoon", element: <Navigate to={studioRoutePath("motion-webtoon")} replace /> },
   { id: "creator-music", path: "/music", element: <Navigate to={studioRoutePath("asset-audio")} replace /> },
-  { id: "creator-character-shaper", path: "/shaper", element: <Navigate to={studioRoutePath("asset-character-new")} replace /> },
+  ...creatorCharacterAliasRoutes,
   { id: "creator-brush-lab", path: "/brush-lab", element: <Navigate to={studioRoutePath("asset-brush-new")} replace /> },
   { id: "creator-studio-brush-lab", path: "/studio/brush-lab", element: <Navigate to={studioRoutePath("asset-brush-new")} replace /> },
 

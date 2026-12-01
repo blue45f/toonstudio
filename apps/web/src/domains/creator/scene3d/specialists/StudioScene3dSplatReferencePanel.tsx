@@ -52,7 +52,7 @@ export function StudioScene3dSplatReferencePanel({
       )
         throw new Error(
           t(
-            "현재 뷰어는 64MB 이하의 native .splat 파일을 지원합니다.",
+            "현재 뷰어는 64MB 이하의 native .splat 파일을 지원해요.",
             "This viewer supports native .splat files up to 64 MB.",
           ),
         );
@@ -70,7 +70,7 @@ export function StudioScene3dSplatReferencePanel({
           if (epoch === generation.current && !next.signal.aborted) {
             setError(
               t(
-                "GPU 참고 뷰어를 렌더링하지 못했습니다. 뷰어를 닫고 지원되는 브라우저에서 다시 열어 주세요.",
+                "GPU 참고 뷰어를 렌더링하지 못했어요. 뷰어를 닫고 지원되는 브라우저에서 다시 열어 주세요.",
                 "The GPU reference viewer could not render. Close it and reopen in a supported browser.",
               ),
             );
@@ -103,7 +103,7 @@ export function StudioScene3dSplatReferencePanel({
       <h3 className="text-sm font-bold">Spark · Gaussian Splat</h3>
       <p className="text-xs leading-relaxed text-fg-2">
         {t(
-          "로컬 native .splat 파일을 3D로 확인합니다. 참고 전용이며 현재 작품의 장면·원고 출력에 삽입하지 않습니다. 파일은 서버로 보내지 않습니다.",
+          "로컬 native .splat 파일을 3D로 확인해요. 참고 전용이며 현재 작품의 장면·원고 출력에 삽입하지 않아요. 파일은 서버로 보내지 않아요.",
           "Inspect a local native .splat file in 3D. Reference only: it is not inserted into the project scene or final output. Files are not uploaded.",
         )}
       </p>
@@ -136,7 +136,7 @@ export function StudioScene3dSplatReferencePanel({
           : count !== null
             ? `${formatNumber(count)} splats · ${t("드래그로 회전 · 휠/핀치로 확대", "Drag to orbit · wheel/pinch to zoom")}`
             : t(
-                "파일 선택 후 뷰어를 시작합니다.",
+                "파일 선택 후 뷰어를 시작해요.",
                 "Select a file to start the viewer.",
               )}
       </p>

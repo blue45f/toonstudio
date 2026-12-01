@@ -87,7 +87,7 @@ export function compositeStudioBg3dCyclesLayers(
   buffers: StudioBg3dCyclesPassBufferMap,
 ): Uint8ClampedArray {
   if (!Number.isSafeInteger(width) || width < 1 || !Number.isSafeInteger(height) || height < 1) {
-    throw new RangeError("Cycles 멀티패스 합성 캔버스 크기가 올바르지 않습니다.");
+    throw new RangeError("Cycles 멀티패스 합성 캔버스 크기가 올바르지 않아요.");
   }
   const pixelCount = width * height;
   const out = new Uint8ClampedArray(pixelCount * 4);
@@ -97,7 +97,7 @@ export function compositeStudioBg3dCyclesLayers(
     const src = buffers[layer.pass];
     if (!src) continue;
     if (src.length !== pixelCount * 4) {
-      throw new TypeError(`${layer.pass} 패스 버퍼 크기가 ${width}×${height}와 일치하지 않습니다.`);
+      throw new TypeError(`${layer.pass} 패스 버퍼 크기가 ${width}×${height}와 일치하지 않아요.`);
     }
     const opacity = clampOpacity(layer.opacity, 1);
     const isMultiply = layer.blendMode === "multiply";
@@ -148,26 +148,26 @@ export function buildStudioBg3dCyclesMultiPassPsd(
 ): BuildStudioBg3dCyclesMultiPassPsdResult {
   const { width, height, layers, buffers } = input;
   if (!Number.isSafeInteger(width) || width < 1 || !Number.isSafeInteger(height) || height < 1) {
-    throw new RangeError("Cycles PSD 캔버스 크기가 올바르지 않습니다.");
+    throw new RangeError("Cycles PSD 캔버스 크기가 올바르지 않아요.");
   }
   const pixels = width * height;
   if (pixels > STUDIO_BG3D_SHOT_PSD_MAX_CANVAS_PIXELS) {
     throw new RangeError(
-      `Cycles PSD 캔버스는 최대 ${STUDIO_BG3D_SHOT_PSD_MAX_CANVAS_PIXELS.toLocaleString("ko-KR")}px까지 지원합니다.`,
+      `Cycles PSD 캔버스는 최대 ${STUDIO_BG3D_SHOT_PSD_MAX_CANVAS_PIXELS.toLocaleString("ko-KR")}px까지 지원해요.`,
     );
   }
 
   const availableLayers = layers.filter((layer) => Boolean(buffers[layer.pass]));
   if (availableLayers.length === 0) {
-    throw new RangeError("PSD로 내보낼 Cycles 렌더 패스 버퍼가 없습니다.");
+    throw new RangeError("PSD로 내보낼 Cycles 렌더 패스 버퍼가 없어요.");
   }
   if (availableLayers.length > STUDIO_BG3D_SHOT_PSD_MAX_LAYERS) {
     throw new RangeError(
-      `Cycles PSD는 최대 ${STUDIO_BG3D_SHOT_PSD_MAX_LAYERS}레이어까지 지원합니다.`,
+      `Cycles PSD는 최대 ${STUDIO_BG3D_SHOT_PSD_MAX_LAYERS}레이어까지 지원해요.`,
     );
   }
   if (pixels * availableLayers.length > STUDIO_BG3D_SHOT_PSD_MAX_AGGREGATE_LAYER_PIXELS) {
-    throw new RangeError("Cycles PSD 레이어 합계 픽셀이 예산을 초과했습니다.");
+    throw new RangeError("Cycles PSD 레이어 합계 픽셀이 예산을 초과했어요.");
   }
 
   // ag-psd children[0]은 레이어 패널 최상단이므로 아래→위 합성 순서를 뒤집어 위→아래로 배치한다.
@@ -175,7 +175,7 @@ export function buildStudioBg3dCyclesMultiPassPsd(
   const children: Layer[] = topToBottom.map((layer) => {
     const rgba = buffers[layer.pass]!;
     if (rgba.length !== pixels * 4) {
-      throw new TypeError(`${layer.pass} 패스 버퍼 크기가 ${width}×${height}와 맞지 않습니다.`);
+      throw new TypeError(`${layer.pass} 패스 버퍼 크기가 ${width}×${height}와 맞지 않아요.`);
     }
     const blendMode: BlendMode = layer.blendMode === "multiply" ? "multiply" : "normal";
     return {
@@ -218,7 +218,7 @@ export function buildStudioBg3dCyclesMultiPassPsd(
     bytes[2] !== 0x50 ||
     bytes[3] !== 0x53
   ) {
-    throw new RangeError("Cycles 멀티패스 PSD 인코딩 결과가 유효하지 않거나 출력 예산을 초과했습니다.");
+    throw new RangeError("Cycles 멀티패스 PSD 인코딩 결과가 유효하지 않거나 출력 예산을 초과했어요.");
   }
 
   const blobBuffer =

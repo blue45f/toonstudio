@@ -90,7 +90,7 @@ export function PwaStatusPanel({
       </dl>
       {pwa.serviceWorkerStatus === "update-waiting" ? (
         <p role="note" className="mt-3 rounded-xl bg-accent-soft p-3 text-xs leading-[1.6] text-fg">
-          {bi("새 버전이 준비되었습니다. 진행 중 작업을 저장한 뒤 앱을 다시 열어 최신 버전을 적용하세요.", "A new version is ready. Save active work, then reopen the app to apply it safely.")}
+          {bi("새 버전이 준비됐어요. 진행 중 작업을 저장한 뒤 앱을 다시 열어 최신 버전을 적용하세요.", "A new version is ready. Save active work, then reopen the app to apply it safely.")}
         </p>
       ) : null}
       <button type="button" className={`${GROWTH_PRIMARY} mt-4 w-full`} disabled={installed} onClick={onInstall}>

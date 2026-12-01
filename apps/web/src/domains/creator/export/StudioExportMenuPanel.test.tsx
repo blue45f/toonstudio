@@ -507,7 +507,7 @@ describe("StudioExportMenuPanel print resolution honesty", () => {
         capturePagesForPreset={vi.fn(async () => [])}
       />,
     );
-    expect(html).toContain("트림·도련은 픽셀에 적용하지 않습니다");
+    expect(html).toContain("트림과 도련은 픽셀에 적용하지 않아요");
     expect(html).toContain("pHYs");
     expect(html).toContain("목표 DPI");
   });

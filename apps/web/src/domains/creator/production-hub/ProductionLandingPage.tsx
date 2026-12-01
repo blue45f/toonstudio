@@ -1,3 +1,4 @@
+import "./production-hub-i18n";
 import "../studio-shell/creator-workflow-surfaces.css";
 import "./production-front-door.css";
 import {
@@ -67,6 +68,8 @@ import { useApp } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
 import { trimTrailingSlashes } from "@/shared/lib/trim-trailing-slashes";
+import { VibrantPageIdentityBanner } from "@/shared/ui/vibrant-identity/VibrantPageIdentityBanner";
+import { VibrantVisualEmptyState } from "@/shared/ui/vibrant-identity/VibrantVisualEmptyState";
 
 const SAMPLE_BASE = "/production/projects/sample-project";
 
@@ -120,12 +123,12 @@ interface ModuleCard {
 }
 
 const MODULES: readonly ModuleCard[] = [
-  { icon: Kanban, title: { ko: "공정 보드", en: "Process board" }, copy: { ko: "담당·마감·진행 상태 관리", en: "Manage owners, deadlines and progress" }, href: `${SAMPLE_BASE}/production` },
+  { icon: Kanban, title: { ko: "공정 보드", en: "Process board" }, copy: { ko: "담당과 마감, 진행 상태 관리", en: "Manage owners, deadlines and progress" }, href: `${SAMPLE_BASE}/production` },
   { icon: MessageSquareMore, title: { ko: "회차 룸", en: "Episode room" }, copy: { ko: "원고 뷰어와 핀 코멘트", en: "Page viewer with pinned comments" }, href: `${SAMPLE_BASE}/episodes/episode-12` },
   { icon: Layers3, title: { ko: "원고·버전", en: "Manuscripts" }, copy: { ko: "최신본과 최종본을 나눠 관리", en: "Latest vs. final versions" }, href: `${SAMPLE_BASE}/manuscripts` },
   { icon: Columns2, title: { ko: "버전 비교", en: "Compare versions" }, copy: { ko: "선화와 채색을 나란히 확인", en: "Compare line art and color versions" }, href: `${SAMPLE_BASE}/episodes/episode-12?roomView=compare` },
   { icon: ClipboardCheck, title: { ko: "검수·승인", en: "Review" }, copy: { ko: "역할별 승인과 게시 조건 확인", en: "Check role approvals and publishing requirements" }, href: `${SAMPLE_BASE}/review` },
-  { icon: Users, title: { ko: "사람·권한", en: "People & access" }, copy: { ko: "소유자·관리자·멤버·게스트", en: "Owner, admin, member, guest" }, href: "/team/people" },
+  { icon: Users, title: { ko: "사람·권한", en: "People & access" }, copy: { ko: "소유자부터 게스트까지 역할별 권한", en: "Owner, admin, member, guest" }, href: "/team/people" },
   { icon: BriefcaseBusiness, title: { ko: "구인·의뢰", en: "Hiring" }, copy: { ko: "팀원 모집과 작업 의뢰", en: "Recruit and commission work" }, href: "/collaborate" },
   { icon: GalleryVerticalEnd, title: { ko: "검수본 공개 전시", en: "Approved showcase" }, copy: { ko: "작가가 공개를 허락한 검수본", en: "Reviews creators chose to show" }, href: "/showcase/reviews" },
   { icon: LayoutDashboard, title: { ko: "샘플 프로젝트", en: "Sample project" }, copy: { ko: "로그인 없이 전체 흐름 체험", en: "Try the whole flow without signing in" }, href: `${SAMPLE_BASE}/overview` },
@@ -149,7 +152,7 @@ function HeroPreview() {
       <img src="/brand/workflow-20260928/create-640.webp"
         srcSet="/brand/workflow-20260928/create-320.webp 320w, /brand/workflow-20260928/create-640.webp 640w, /brand/workflow-20260928/create-960.webp 960w"
         sizes="(min-width: 1024px) 32rem, 90vw" width={960} height={600} alt="" aria-hidden="true" loading="eager" decoding="async" />
-      <figcaption>{bt("제작 안내를 위한 브랜드 아트", "Brand artwork illustrating production")}</figcaption>
+      <figcaption>{bt("제작 안내용 브랜드 아트", "Brand artwork illustrating production")}</figcaption>
     </figure>
   );
 }
@@ -217,7 +220,7 @@ function ModuleGrid() {
           {bt("제작 도구 더 보기", "More production tools")}
           <ChevronDown className="size-4 shrink-0 transition-transform group-open/tools:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
         </summary>
-        <p className="mt-2 text-xs leading-5 text-fg-2">{bt("원고·버전과 팀 관리, 구인·의뢰를 찾을 수 있습니다. 샘플 화면의 데이터는 모두 예시입니다.", "Find manuscripts, versions, team management and hiring. Data in sample screens is illustrative.")}</p>
+        <p className="mt-2 text-xs leading-5 text-fg-2">{bt("원고와 버전, 팀 관리, 구인·의뢰 도구가 모여 있어요. 샘플 화면의 데이터는 모두 예시예요.", "Find manuscripts, versions, team management and hiring. Data in sample screens is illustrative.")}</p>
         <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {MODULES.map((module) => {
             const Icon = module.icon;
@@ -272,7 +275,7 @@ function PortfolioSection({
       <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="production-portfolio-title" className="text-base font-semibold text-fg">{bt("내 제작 포트폴리오", "My production portfolio")}</h2>
-          <p className="mt-1 max-w-3xl text-xs leading-relaxed text-fg-2">{bt("여러 작품의 다음 연재와 막힌 작업·검수 대기·담당 없는 작업을 같은 기준으로 비교합니다. 위험한 작품이 먼저 보입니다.", "Compare upcoming releases, blocked work, pending reviews and unassigned tasks across projects. Riskier projects come first.")}</p>
+          <p className="mt-1 max-w-3xl text-xs leading-relaxed text-fg-2">{bt("작품마다 다음 연재, 막힌 작업, 검수 대기, 담당 없는 작업을 같은 기준으로 비교해요. 위험한 작품이 먼저 보여요.", "Compare upcoming releases, blocked work, pending reviews and unassigned tasks across projects. Riskier projects come first.")}</p>
         </div>
         <Link className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })} to="/create"><Plus className="size-4" aria-hidden="true" />{bt("작품 시작하기", "Start a work")}</Link>
       </header>
@@ -301,7 +304,7 @@ function PortfolioSection({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-semibold text-fg">{bt("내 통합 작업함", "My inbox")}</h3>
-                <p className="mt-1 text-xs text-fg-2">{bt("모든 작품에서 오늘 제출·진행·검수·입력 대기 업무를 우선순위 순으로 모았습니다.", "Due-today, in-progress, review and waiting work from every project, by priority.")}</p>
+                <p className="mt-1 text-xs text-fg-2">{bt("모든 작품의 오늘 제출, 진행 중, 검수, 입력 대기 업무를 급한 순서로 모았어요.", "Due-today, in-progress, review and waiting work from every project, by priority.")}</p>
               </div>
               <ProductionPill tone="accent" className="tabular-nums">{bt(`조치 ${inboxItems.length}건`, `${inboxItems.length} items`)}</ProductionPill>
             </div>
@@ -329,7 +332,22 @@ function PortfolioSection({
                   </Link>
                 );
               })}
-              {inboxItems.length === 0 ? <div className="rounded-xl border border-dashed border-line p-5 text-center text-xs text-fg-3 sm:col-span-2 md:col-span-3 xl:col-span-4">{bt("현재 배정된 조치 업무가 없습니다.", "Nothing assigned to you right now.")}</div> : null}
+              {inboxItems.length === 0 ? (
+                <VibrantVisualEmptyState
+                  pageId="production"
+                  compact
+                  className="sm:col-span-2 md:col-span-3 xl:col-span-4"
+                  title={bt("지금 처리할 업무가 없어요.", "Nothing assigned to you right now.")}
+                  description={bt(
+                    "공정 보드에서 담당을 정하거나 샘플 프로젝트로 흐름을 먼저 살펴보세요.",
+                    "Assign upcoming tasks on the process board or preview the sample project flow.",
+                  )}
+                  primaryAction={{
+                    label: bt("샘플 공정 보드 열기", "Open sample board"),
+                    href: `${SAMPLE_BASE}/production`,
+                  }}
+                />
+              ) : null}
             </div>
           </div>
           <div className="rounded-2xl border border-line bg-panel p-4">
@@ -339,7 +357,7 @@ function PortfolioSection({
               onOpenItem={onOpenCollabItem}
               onMarkAllRead={onMarkAllCollabRead}
             />
-            <p className="mt-3 text-xs leading-5 text-fg-3">{bt("읽음 표시는 이 기기에 저장됩니다.", "Read marks are stored on this device.")}</p>
+            <p className="mt-3 text-xs leading-5 text-fg-3">{bt("읽음 표시는 이 기기에 저장돼요.", "Read marks are stored on this device.")}</p>
           </div>
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {projects.map((project) => {
@@ -372,7 +390,7 @@ function PortfolioSection({
         <ActionableEmptyState
           icon={LayoutDashboard}
           title={bt("첫 제작 프로젝트를 연결하세요", "Connect your first production project")}
-          description={bt("새 작품을 만든 뒤 제작 관리에 연결하면 회차·담당·마감·검수를 한 흐름에서 운영할 수 있습니다.", "Create a work, then connect it to run episodes, owners, deadlines and reviews in one flow.")}
+          description={bt("새 작품을 만들고 제작 관리에 연결하면 회차, 담당, 마감, 검수를 한곳에서 챙길 수 있어요.", "Create a work, then connect it to run episodes, owners, deadlines and reviews in one flow.")}
           primary={{ href: "/create", label: bt("작품 시작하기", "Start a work") }}
           secondary={{ href: "/studio", label: bt("기존 작품 열기", "Open existing works") }}
           sample={{ href: `${SAMPLE_BASE}/overview`, label: bt("샘플로 먼저 보기", "See the sample first") }}
@@ -419,7 +437,7 @@ export function ProductionLandingPage() {
         setInboxItems(inboxResult.items);
       })
       .catch(async (cause: unknown) => {
-        if (active) setProjectsError(await getApiErrorMessage(cause, t("productionHub.landing.portfolioLoadFailed", "제작 포트폴리오를 불러오지 못했습니다.")));
+        if (active) setProjectsError(await getApiErrorMessage(cause, t("productionHub.landing.portfolioLoadFailed", "제작 포트폴리오를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")));
       })
       .finally(() => {
         if (active) setProjectsLoading(false);
@@ -522,7 +540,7 @@ export function ProductionLandingPage() {
               </IntroHeading>
               <p className="mt-4 max-w-2xl text-sm leading-7 text-fg-2 [word-break:keep-all] sm:text-base">
                 {bt(
-                  "공정을 정리하고, 원고에 피드백을 남기고, 검수하세요. 샘플로 먼저 둘러볼 수 있습니다.",
+                  "공정을 정리하고, 원고에 피드백을 남기고, 검수하세요. 샘플로 먼저 둘러볼 수 있어요.",
                   "Organize production, give manuscript feedback and review. Explore the sample first.",
                 )}
               </p>
@@ -537,7 +555,7 @@ export function ProductionLandingPage() {
               </div>
               <p className="mt-4 flex items-center gap-2 text-xs text-fg-3">
                 <CloudOff className="size-3.5 shrink-0" aria-hidden="true" />
-                {bt("로그인 없는 예시입니다. 변경은 같은 탭에서만 유지되고 새로고침하면 초기화됩니다.", "A sample without sign-in. Changes last in this tab and reset on reload.")}
+                {bt("로그인 없이 보는 예시예요. 바꾼 내용은 이 탭에서만 남고, 새로고침하면 처음 상태로 돌아가요.", "A sample without sign-in. Changes last in this tab and reset on reload.")}
               </p>
             </div>
             <div className="pb-6">
@@ -557,7 +575,12 @@ export function ProductionLandingPage() {
         ];
       })} />
       <div className="mx-auto max-w-[90rem] px-4 py-6 sm:px-6 lg:px-8">
-
+        <VibrantPageIdentityBanner
+          pageId="production"
+          compact
+          activeStep={userId ? 2 : 1}
+          className="mb-6"
+        />
 
         {userId ? (
           <>
@@ -577,7 +600,7 @@ export function ProductionLandingPage() {
         ) : directoryMode ? (
           <section className="creator-workflow-panel mt-8 rounded-2xl border border-line bg-card p-5" aria-labelledby="production-directory-title">
             <h2 id="production-directory-title" className="text-base font-semibold text-fg">{bt("제작 프로젝트를 한곳에서 관리하세요", "Manage production projects in one place")}</h2>
-            <p className="mt-1 max-w-3xl text-xs leading-6 text-fg-2">{bt("로그인하면 팀 프로젝트가 일정·담당·검수 상태와 함께 표시됩니다. 기기 안의 개인 작품은 작품 라이브러리에서 계속 작업할 수 있습니다.", "Sign in to see team projects with schedule, owners and review status. Personal works stay in your library.")}</p>
+            <p className="mt-1 max-w-3xl text-xs leading-6 text-fg-2">{bt("로그인하면 팀 프로젝트를 일정, 담당, 검수 상태와 함께 볼 수 있어요. 이 기기에 있는 개인 작품은 작품 라이브러리에서 이어서 작업하세요.", "Sign in to see team projects with schedule, owners and review status. Personal works stay in your library.")}</p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Link className={buttonClass({ className: "min-h-11" })} to="/studio">{bt("내 작품 라이브러리", "My library")}</Link>
               <Link className={buttonClass({ variant: "outline", className: "min-h-11" })} to={`${SAMPLE_BASE}/overview`}>{bt("샘플 제작 프로젝트", "Sample project")}</Link>
@@ -613,7 +636,7 @@ export function ProductionLandingPage() {
         <details open={hasCollabDeepLink || undefined} className="group/collab-demo mt-6 rounded-2xl border border-line bg-card p-3 sm:p-4">
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-1 text-sm font-semibold text-fg outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
             <span className="flex flex-wrap items-center gap-2 [word-break:keep-all]">
-              <span>{bt("공동 작업 · 핀 검수 체험실 열기", "Open live collaboration & pin review lab")}</span>
+              <span>{bt("공동 작업과 핀 검수 체험실 열기", "Open live collaboration & pin review lab")}</span>
               <ProductionSampleBadge label={bt("합성 데모 · 5개 기능", "Synthetic demo · 5 tools")} />
             </span>
             <ChevronDown className="size-4 shrink-0 transition-transform group-open/collab-demo:rotate-180 motion-reduce:transition-none" aria-hidden="true" />

@@ -77,7 +77,7 @@ export function connectStudioOfflineBranchPeerSync({
     onError?.(
       cause instanceof Error
         ? cause.message
-        : "피어 오프라인 branch 동기화에 실패했습니다.",
+        : "피어 오프라인 branch 동기화에 실패했어요.",
     );
   };
 
@@ -151,7 +151,7 @@ export function connectStudioOfflineBranchPeerSync({
       enqueueSender(received.sender.sessionId, async () => {
         const bundle = decodeStudioOfflineBranchPeerBundle(received.bytes);
         if (bundle.workId !== workId || bundle.scope !== scope) {
-          throw new Error("피어 오프라인 branch가 다른 작업 범위를 가리킵니다.");
+          throw new Error("피어 오프라인 branch가 다른 작업 범위를 가리켜요.");
         }
         for (const payload of bundle.payloads) {
           await runtime.acceptPeerPayload(payload.hash, payload.bytes);

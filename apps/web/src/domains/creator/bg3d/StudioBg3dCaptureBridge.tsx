@@ -65,7 +65,7 @@ export function CaptureBridge({
       if (disposed) { created.dispose?.(); return; }
       adapter = created;
       registerStudioBg3dCaptureEnvironmentAdapter(created, async (options) => {
-        const assertActive = () => { if (disposed) throw new Error("3D 캡처 환경 소유자가 해제되었습니다."); };
+        const assertActive = () => { if (disposed) throw new Error("3D 캡처 환경 소유자가 해제됐어요."); };
         assertActive();
         const receipt = await acquireStudioBg3dCaptureEnvironmentReceipt(scene, gl, options);
         assertActive();

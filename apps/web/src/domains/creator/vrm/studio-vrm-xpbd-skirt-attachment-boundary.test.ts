@@ -174,7 +174,7 @@ describe("Studio VRM XPBD skirt product boundary", () => {
 
   it("keeps the UI honest about unsupported self collision", () => {
     expect(poserSource).toContain("천 물리 · 자기충돌 X");
-    expect(poserSource).toContain("자기 충돌은 아직 지원하지 않습니다.");
+    expect(poserSource).toContain("자기 충돌은 아직 지원하지 않아요.");
     expect(attachmentSource).toContain(
       "selfCollisionEnabled: STUDIO_VRM_XPBD_SKIRT_SELF_COLLISION_ENABLED",
     );

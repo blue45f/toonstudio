@@ -420,8 +420,8 @@ export function fitTextIntoBalloon(
     fillRatio: Math.min(1.5, Math.round(((chosenWidth * chosenHeight) / (effectiveWidth * effectiveHeight)) * 100) / 100),
     overflow: !fits,
     recommendationKo: !fits
-      ? `최소 글자 크기(${spec.minFontSizePx}px)에서도 말풍선 높이를 초과합니다. 번역문을 압축하거나 말풍선을 확장하세요.`
-      : `최적 폰트 ${chosenFont}px · ${chosenLines.length}줄로 말풍선 내부에 안정적으로 배치됩니다.`,
+      ? `최소 글자 크기(${spec.minFontSizePx}px)에서도 말풍선 높이를 초과해요. 번역문을 압축하거나 말풍선을 확장하세요.`
+      : `최적 폰트 ${chosenFont}px · ${chosenLines.length}줄로 말풍선 내부에 안정적으로 배치돼요.`,
   });
 }
 
@@ -464,9 +464,9 @@ export function runRegionalComplianceAndReadingQa(
 ): readonly RegionalQaFinding[] {
   const findings: RegionalQaFinding[] = [];
   if (targetLang === "ja" && readingFlow === "comic-ltr") {
-    findings.push({ code: "QA_JP_READING_DIR", severity: "warning", messageKo: "일본 단행본 출판 시 좌→우(LTR) 대신 우→좌(RTL) 세로쓰기 흐름이 표준입니다.", actionKo: "읽기 방향을 'manga-rtl' 또는 세로쓰기 모드로 전환하세요." });
+    findings.push({ code: "QA_JP_READING_DIR", severity: "warning", messageKo: "일본 단행본 출판 시 좌→우(LTR) 대신 우→좌(RTL) 세로쓰기 흐름이 표준이에요.", actionKo: "읽기 방향을 'manga-rtl' 또는 세로쓰기 모드로 전환하세요." });
   } else if ((targetLang === "en" || targetLang === "es" || targetLang === "id") && readingFlow === "manga-rtl") {
-    findings.push({ code: "QA_WESTERN_READING_DIR", severity: "warning", messageKo: `${LOCALIZATION_LANGUAGE_SPECS[targetLang].labelKo} 독자는 좌→우(LTR) 말풍선 순서를 기대합니다.`, actionKo: "읽기 방향을 'comic-ltr' 또는 'vertical-webtoon'으로 맞추세요." });
+    findings.push({ code: "QA_WESTERN_READING_DIR", severity: "warning", messageKo: `${LOCALIZATION_LANGUAGE_SPECS[targetLang].labelKo} 독자는 좌→우(LTR) 말풍선 순서를 기대해요.`, actionKo: "읽기 방향을 'comic-ltr' 또는 'vertical-webtoon'으로 맞추세요." });
   }
 
   for (const item of items) {
@@ -474,22 +474,22 @@ export function runRegionalComplianceAndReadingQa(
       findings.push({ code: `QA_GLOSSARY_${item.region.id}`, severity: "error", regionId: item.region.id, messageKo: `${item.region.id}: ${item.translation.violations.join(", ")}`, actionKo: "고유명사 용어집 잠금 단어가 정확히 포함되도록 수정하세요." });
     }
     if (item.fit.overflow) {
-      findings.push({ code: `QA_OVERFLOW_${item.region.id}`, severity: "error", regionId: item.region.id, messageKo: `${item.region.id}: 번역문이 말풍선 영역을 넘칩니다(${item.fit.estimatedHeightPx}px).`, actionKo: "문장을 간결하게 다듬거나 말풍선 여유 폭을 늘리세요." });
+      findings.push({ code: `QA_OVERFLOW_${item.region.id}`, severity: "error", regionId: item.region.id, messageKo: `${item.region.id}: 번역문이 말풍선 영역을 넘쳐요(${item.fit.estimatedHeightPx}px).`, actionKo: "문장을 간결하게 다듬거나 말풍선 여유 폭을 늘리세요." });
     }
     const text = `${item.region.sourceText} ${item.translation.translatedText}`;
     if (targetLang === "zh" && /피|유혈|해골|시체|도박|혈/u.test(text)) {
-      findings.push({ code: `QA_CN_CENSOR_${item.region.id}`, severity: "warning", regionId: item.region.id, messageKo: `${item.region.id}: 중국 유통 심의 주의 표현(유혈·해골·도박 키워드)이 감지되었습니다.`, actionKo: "중국어 판본에서 혈흔 색감 완화 또는 표현 순화 검토가 필요합니다." });
+      findings.push({ code: `QA_CN_CENSOR_${item.region.id}`, severity: "warning", regionId: item.region.id, messageKo: `${item.region.id}: 중국 유통 심의 주의 표현(유혈·해골·도박 키워드)이 감지됐어요.`, actionKo: "중국어 판본에서 혈흔 색감 완화 또는 표현 순화 검토가 필요해요." });
     }
     if ((targetLang === "th" || targetLang === "id") && /술|음주|담배|도박/u.test(text)) {
-      findings.push({ code: `QA_SEA_RATING_${item.region.id}`, severity: "warning", regionId: item.region.id, messageKo: `${item.region.id}: 동남아(${LOCALIZATION_LANGUAGE_SPECS[targetLang].labelKo}) 등급 심의 대상 표현이 포함되었습니다.`, actionKo: "플랫폼 연령 등급 표기 또는 모자이크 옵션을 확인하세요." });
+      findings.push({ code: `QA_SEA_RATING_${item.region.id}`, severity: "warning", regionId: item.region.id, messageKo: `${item.region.id}: 동남아(${LOCALIZATION_LANGUAGE_SPECS[targetLang].labelKo}) 등급 심의 대상 표현이 포함됐어요.`, actionKo: "플랫폼 연령 등급 표기 또는 모자이크 옵션을 확인하세요." });
     }
     if (targetLang === "ja" && /[\u4E00-\u9FFF]{4,}/u.test(item.translation.translatedText)) {
-      findings.push({ code: `QA_JP_FURIGANA_${item.region.id}`, severity: "warning", regionId: item.region.id, messageKo: `${item.region.id}: 4자 이상 연속 한자어가 있어 일본 독자용 후리가나(루비) 표기를 권장합니다.`, actionKo: "일본 세로쓰기 탭에서 <ruby><rt> 후리가나를 적용하세요." });
+      findings.push({ code: `QA_JP_FURIGANA_${item.region.id}`, severity: "warning", regionId: item.region.id, messageKo: `${item.region.id}: 4자 이상 연속 한자어가 있어 일본 독자용 후리가나(루비) 표기를 권장해요.`, actionKo: "일본 세로쓰기 탭에서 <ruby><rt> 후리가나를 적용하세요." });
     }
   }
 
   if (findings.length === 0) {
-    findings.push({ code: "QA_ALL_CLEAR", severity: "pass", messageKo: `${LOCALIZATION_LANGUAGE_SPECS[targetLang].labelKo} 기준 용어집·말풍선 피팅·국가별 QA를 모두 통과했습니다.`, actionKo: "바로 식자 레이어 적용 또는 인쇄 프리플라이트로 넘어가세요." });
+    findings.push({ code: "QA_ALL_CLEAR", severity: "pass", messageKo: `${LOCALIZATION_LANGUAGE_SPECS[targetLang].labelKo} 기준 용어집·말풍선 피팅·국가별 QA를 모두 통과했어요.`, actionKo: "바로 식자 레이어 적용 또는 인쇄 프리플라이트로 넘어가세요." });
   }
   return Object.freeze(findings);
 }

@@ -73,17 +73,17 @@ export type StudioAbrImportErrorCode =
   | "aborted";
 
 const ERROR_MESSAGES: Record<StudioAbrImportErrorCode, string> = {
-  empty: "ABR 파일이 비어 있습니다.",
+  empty: "ABR 파일이 비어 있어요.",
   "file-type": "Photoshop 브러시(.abr) 파일을 선택해 주세요.",
-  "file-size": "ABR 파일은 32MB 이하여야 합니다.",
-  signature: "올바른 Photoshop ABR 파일을 읽지 못했습니다.",
-  "unsupported-version": "이 ABR 버전은 아직 지원하지 않습니다. Photoshop에서 최신 ABR로 다시 저장해 주세요.",
-  limits: "ABR 브러시나 펜촉 데이터가 안전 처리 한도를 초과했습니다.",
-  parse: "ABR 브러시 데이터를 해석하지 못했습니다.",
-  "no-brushes": "가져올 수 있는 브러시가 ABR 파일에 없습니다.",
-  worker: "ABR 변환 워커를 시작하지 못했습니다.",
-  timeout: "ABR 변환 시간이 너무 오래 걸려 중지했습니다.",
-  aborted: "ABR 가져오기를 취소했습니다.",
+  "file-size": "ABR 파일은 32MB 이하여야 해요.",
+  signature: "Photoshop ABR 파일 형식이 아니라서 읽지 못했어요.",
+  "unsupported-version": "이 ABR 버전은 아직 지원하지 않아요. Photoshop에서 최신 ABR로 다시 저장해 주세요.",
+  limits: "ABR 브러시나 펜촉 데이터가 안전하게 처리할 수 있는 한도를 넘었어요.",
+  parse: "ABR 브러시 데이터를 읽지 못했어요.",
+  "no-brushes": "ABR 파일에 가져올 수 있는 브러시가 없어요.",
+  worker: "ABR 변환 작업을 시작하지 못했어요.",
+  timeout: "ABR 변환이 너무 오래 걸려서 멈췄어요.",
+  aborted: "ABR 가져오기를 취소했어요.",
 };
 
 export function isStudioAbrImportErrorCode(value: unknown): value is StudioAbrImportErrorCode {
@@ -367,8 +367,10 @@ function brushSnapshot(
   const flowMappings = multiplicativeMapping(flowDyn, approximated);
   const angleMappings = additiveAngleMapping(brush.shapeDynamics?.angleDynamics, approximated);
   const roundnessMappings = multiplicativeMapping(brush.shapeDynamics?.roundnessDynamics, approximated);
+  // Scattering's Count/Count Jitter now map to the per-position stamp count below, so only the
+  // scatter jitter sizes the positional spread (count jitter used to stand in for it).
   const scatterAmount = brush.scatter
-    ? clamp(Math.max(brush.scatter.scatterDynamics.jitter, brush.scatter.countDynamics.jitter), 0, 1)
+    ? clamp(brush.scatter.scatterDynamics.jitter, 0, 1)
     : 0;
   const scatterMappings = brush.scatter
     ? multiplicativeMapping(brush.scatter.scatterDynamics, approximated)
@@ -451,6 +453,10 @@ function brushSnapshot(
       : DEFAULT_STUDIO_BRUSH_DYNAMICS_SETTINGS.fallbackPressure,
     spacingRatio,
     scatterRatio: scatterAmount > 0 ? scatterAmount * 2 : null,
+    // ag-psd parses Scattering `Cnt ` (1..16) and its count dynamics; the normalizer clamps both.
+    ...(brush.scatter
+      ? { stampsPerPosition: brush.scatter.count, stampsPerPositionJitter: brush.scatter.countDynamics.jitter }
+      : {}),
     ...(taperSettings ? { taper: taperSettings } : {}),
     tip,
     ...(dualBrushSettings ? { dualBrush: dualBrushSettings } : {}),

@@ -133,7 +133,7 @@ describe("StudioEdgeQuickSlidersAndHoldEyedropper (AC-002 T1 · T4 · T5 · T12)
       width: 34,
       height: 34,
     });
-    expect(screen.getByText("손바닥 터치를 무시했습니다")).toBeTruthy();
+    expect(screen.getByText("손바닥 터치를 무시했어요")).toBeTruthy();
 
     // T1: 2-finger tap -> Undo (with realistic DOMHighResTimeStamp vs Unix Epoch Date.now() clock separation regression test!)
     vi.setSystemTime(1_760_000_000_000);

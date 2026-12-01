@@ -21,7 +21,7 @@ scope.addEventListener("message", (event: MessageEvent<unknown>) => {
     const { blob, receipt } = buildCharacterSemanticPsd(request.passes, request.skipped, {
       title: request.title,
       createHairLayer: request.createHairLayer,
-      extractLuminanceOutline: request.extractLuminanceOutline,
+      extractedLines: request.extractedLines,
     });
     post({ version: CHARACTER_PSD_WORKER_VERSION, kind: "result", requestId: request.requestId, blob, receipt });
   } catch {

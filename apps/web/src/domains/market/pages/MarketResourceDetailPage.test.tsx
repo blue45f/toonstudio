@@ -176,7 +176,7 @@ describe("MarketResourceDetailPage", () => {
     expect(actions.textContent).not.toContain("Rights BOM");
     expect(within(actions).getByRole("link", { name: locale === "ko" ? "원고 위 시험 (Fit Lab)" : "Test in Fit Lab" }).getAttribute("href"))
       .toBe("/market/fit-lab?slug=brush-ink-pro");
-    expect(within(actions).getByRole("link", { name: locale === "ko" ? "Studio 에셋 허브 열기" : "Open Studio Asset Hub" }).getAttribute("href"))
+    expect(within(actions).getByRole("link", { name: locale === "ko" ? "Studio 소재 허브 열기" : "Open Studio Asset Hub" }).getAttribute("href"))
       .toBe("/studio/assets");
   });
 });

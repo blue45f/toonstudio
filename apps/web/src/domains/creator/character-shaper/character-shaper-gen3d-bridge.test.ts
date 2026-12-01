@@ -105,7 +105,7 @@ describe("character-shaper-gen3d-bridge — SHAPER REA × Tripo 3D V3 MCP 리얼
     });
   });
 
-  it("PSD Worker 프로토콜이 createHairLayer 및 extractLuminanceOutline 옵션을 검증하고 레이어에 반영한다", () => {
+  it("PSD Worker 프로토콜이 createHairLayer 옵션을 검증하고 머리카락 그룹을 레이어에 반영한다", () => {
     const rgba = new Uint8ClampedArray([
       40, 60, 80, 255,
       100, 120, 140, 255,
@@ -113,19 +113,19 @@ describe("character-shaper-gen3d-bridge — SHAPER REA × Tripo 3D V3 MCP 리얼
       0, 0, 0, 0,
     ]);
     const validRequest = {
-      version: 1 as const,
+      version: 3 as const,
       kind: "assemble" as const,
       requestId: 7,
       title: "shaper-psd",
       createHairLayer: true,
-      extractLuminanceOutline: true,
       passes: [
         { id: "beauty" as const, width: 4, height: 1, rgba: new Uint8ClampedArray(rgba) },
         // 0a708efc 이후 헤어 분리는 실제 밑색과 별도 음영 패스를 요구한다. Beauty로 대체하지 않는다.
         { id: "flat" as const, width: 4, height: 1, rgba: new Uint8ClampedArray(rgba) },
         { id: "shadow" as const, width: 4, height: 1, rgba: new Uint8ClampedArray(rgba) },
         { id: "mask-hair" as const, width: 4, height: 1, rgba: new Uint8ClampedArray(rgba) },
-        { id: "line" as const, width: 4, height: 1, rgba: new Uint8ClampedArray(rgba) },
+        { id: "line-inner" as const, width: 4, height: 1, rgba: new Uint8ClampedArray(rgba) },
+        { id: "line-hair" as const, width: 4, height: 1, rgba: new Uint8ClampedArray(rgba) },
       ],
       skipped: [],
     };
@@ -140,18 +140,17 @@ describe("character-shaper-gen3d-bridge — SHAPER REA × Tripo 3D V3 MCP 리얼
     const assembled = buildCharacterSemanticPsd(validRequest.passes, [], {
       title: validRequest.title,
       createHairLayer: validRequest.createHairLayer,
-      extractLuminanceOutline: validRequest.extractLuminanceOutline,
     });
-    expect(assembled.receipt.layerNames).toContain("헤어 (SHAPER 3-Layer)");
-    expect(assembled.receipt.layerNames).toContain("Hair Base");
-    expect(assembled.receipt.layerNames).toContain("Hair Shadow");
-    expect(assembled.receipt.layerNames).toContain("Hair Line");
+    expect(assembled.receipt.layerNames).toContain("머리카락");
+    expect(assembled.receipt.layerNames).toContain("머리 밑색");
+    expect(assembled.receipt.layerNames).toContain("머리 음영");
+    expect(assembled.receipt.layerNames).toContain("머리 선");
     const missingFlat = buildCharacterSemanticPsd(validRequest.passes.filter((pass) => pass.id !== "flat"), [], {
-      title: validRequest.title, createHairLayer: true, extractLuminanceOutline: true,
+      title: validRequest.title, createHairLayer: true,
     });
-    expect(missingFlat.receipt.layerNames).not.toContain("헤어 (SHAPER 3-Layer)");
+    expect(missingFlat.receipt.layerNames).not.toContain("머리카락");
     expect(missingFlat.receipt.skipped).toEqual(expect.arrayContaining([
-      expect.objectContaining({ pass: "mask-hair", reason: expect.stringContaining("실제 밑색") }),
+      expect.objectContaining({ pass: "mask-hair", reason: expect.stringContaining("밑색") }),
     ]));
   });
 

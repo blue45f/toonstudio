@@ -62,8 +62,8 @@ export const SUPPORT_QUICK_TEMPLATES: readonly SupportQuickTemplate[] = Object.f
   {
     id: "tpl-rights",
     category: "rights-license",
-    labelKo: "에셋/IP 상업 라이선스",
-    subjectKo: "3D 에셋·폰트 Rights BOM 검증 문의",
+    labelKo: "소재·IP 상업 라이선스",
+    subjectKo: "3D 소재·폰트 Rights BOM 검증 문의",
     starterMessageKo: "상업 연재 및 2차 IP 확장 전 Rights BOM 라이선스 충돌 해결 방법을 알고 싶어요.",
   },
   {
@@ -110,7 +110,7 @@ export function classifySupportIntent(text: string): SupportAiTriageResult {
       category: "billing-refund",
       confidence: 0.94,
       instantChecklistKo: [
-        "결제 내역은 [계정 > 결제 및 정산]에서 영수증과 상태를 바로 확인할 수 있습니다.",
+        "결제 내역은 [계정 > 결제 및 정산]에서 영수증과 상태를 바로 확인할 수 있어요.",
         "중복 결제나 환불은 주문번호와 함께 1:1 상담원 연결을 눌러 주세요.",
       ],
       suggestHumanEscalation: true,
@@ -136,7 +136,7 @@ export function classifySupportIntent(text: string): SupportAiTriageResult {
       category: "rights-license",
       confidence: 0.88,
       instantChecklistKo: [
-        "출고 프리플라이트의 [Rights BOM] 탭에서 NC/GPL 충돌 항목을 확인할 수 있습니다.",
+        "출고 프리플라이트의 [Rights BOM] 탭에서 NC/GPL 충돌 항목을 확인할 수 있어요.",
         "2차 IP 확장 계약 검토는 IP 확장 스튜디오의 피치 바이블을 첨부해 주세요.",
       ],
       suggestHumanEscalation: false,
@@ -150,7 +150,7 @@ export function classifySupportIntent(text: string): SupportAiTriageResult {
       confidence: 0.9,
       instantChecklistKo: [
         "구인 광장 공고의 만화인 헬프데스크 6대 안전 점검 항목을 먼저 확인하세요.",
-        "정산·계약 분쟁은 증빙 스크린샷을 첨부해 1:1 운영자에게 접수할 수 있습니다.",
+        "정산·계약 분쟁은 증빙 스크린샷을 첨부해 1:1 운영자에게 접수할 수 있어요.",
       ],
       suggestHumanEscalation: true,
       estimatedQueueMinutes: 4,
@@ -163,7 +163,7 @@ export function classifySupportIntent(text: string): SupportAiTriageResult {
       confidence: 0.93,
       instantChecklistKo: [
         "로컬에서 `node tools/toonstudio-mcp/cli.mjs list`로 사용 가능한 도구를 확인하세요.",
-        "MCP 클라이언트는 stdio 모드로 `node tools/toonstudio-mcp/server.mjs`를 등록합니다.",
+        "MCP 클라이언트는 stdio 모드로 `node tools/toonstudio-mcp/server.mjs`를 등록해요.",
       ],
       suggestHumanEscalation: false,
       estimatedQueueMinutes: 3,
@@ -174,7 +174,7 @@ export function classifySupportIntent(text: string): SupportAiTriageResult {
     category: "general",
     confidence: 0.65,
     instantChecklistKo: [
-      "증상이 발생한 화면 경로와 스크린샷을 함께 남겨주시면 더 빠르게 도와드릴 수 있습니다.",
+      "증상이 생긴 화면 경로와 스크린샷을 함께 남겨 주시면 더 빠르게 도와드릴 수 있어요.",
     ],
     suggestHumanEscalation: false,
     estimatedQueueMinutes: 5,
@@ -189,16 +189,16 @@ export function validateSupportImageAttachment(input: {
   readonly existingCount: number;
 }): { readonly ok: true; readonly attachment: SupportImageAttachment } | { readonly ok: false; readonly reasonKo: string } {
   if (input.existingCount >= SUPPORT_MAX_ATTACHMENTS) {
-    return { ok: false, reasonKo: `이미지는 최대 ${SUPPORT_MAX_ATTACHMENTS}장까지 첨부할 수 있습니다.` };
+    return { ok: false, reasonKo: `이미지는 최대 ${SUPPORT_MAX_ATTACHMENTS}장까지 첨부할 수 있어요.` };
   }
   if (!ALLOWED_IMAGE_MIMES.has(input.mimeType as SupportImageAttachment["mimeType"])) {
-    return { ok: false, reasonKo: "PNG, JPG, WebP, GIF 이미지만 첨부할 수 있습니다." };
+    return { ok: false, reasonKo: "PNG, JPG, WebP, GIF 이미지만 첨부할 수 있어요." };
   }
   if (input.sizeBytes <= 0 || input.sizeBytes > SUPPORT_MAX_ATTACHMENT_BYTES) {
-    return { ok: false, reasonKo: "이미지 크기는 5MB 이하여야 합니다." };
+    return { ok: false, reasonKo: "이미지 크기는 5MB 이하여야 해요." };
   }
   if (!input.dataUrl.startsWith("data:image/")) {
-    return { ok: false, reasonKo: "올바른 이미지 데이터 형식이 아닙니다." };
+    return { ok: false, reasonKo: "올바른 이미지 데이터 형식이 아니에요." };
   }
   return {
     ok: true,

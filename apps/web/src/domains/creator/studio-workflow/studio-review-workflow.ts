@@ -295,7 +295,7 @@ export function evaluateStudioReviewApproval(input: {
 }): StudioReviewApprovalDecision {
   const reasons: string[] = [];
   if (input.cycle.status !== "in-review") {
-    reasons.push("검수 중인 회차만 승인할 수 있습니다.");
+    reasons.push("검수 중인 회차만 승인할 수 있어요.");
   }
   if (
     input.cycle.currentSnapshotId !== input.snapshot.id
@@ -303,7 +303,7 @@ export function evaluateStudioReviewApproval(input: {
     || input.snapshot.workId !== input.cycle.workId
     || !input.cycle.snapshotIds.includes(input.snapshot.id)
   ) {
-    reasons.push("현재 검수 회차와 검수본이 일치하지 않습니다.");
+    reasons.push("현재 검수 회차와 검수본이 일치하지 않아요.");
   }
   const blockingThreadIds = input.threads
     .filter((thread) =>
@@ -313,7 +313,7 @@ export function evaluateStudioReviewApproval(input: {
     )
     .map((thread) => thread.id);
   if (blockingThreadIds.length > 0) {
-    reasons.push("미해결 Blocker 댓글이 있습니다.");
+    reasons.push("미해결 Blocker 댓글이 있어요.");
   }
   return {
     allowed: reasons.length === 0,

@@ -190,7 +190,7 @@ export interface CodeLayout {
   readonly lineHeight: number;
 }
 
-/** 줄 높이를 줄여도 최소 크기에서 안 들어가는 아주 긴 코드를 위한 단계(읽을 수 있는 한계까지만 줄인다). */
+/** 줄 높이를 줄여도 최소 크기에서 안 들어가는 아주 긴 코드용 단계(읽을 수 있는 한계까지만 줄인다). */
 const CODE_TIGHT_LINE_HEIGHTS = [1.5, 1.42] as const;
 
 /**

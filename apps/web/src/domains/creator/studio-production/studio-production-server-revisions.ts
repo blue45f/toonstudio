@@ -51,9 +51,9 @@ function validRevision(value: unknown): value is number {
 }
 
 function parseRevisionRows(value: unknown): StudioServerRevisionSummary[] {
-  if (!Array.isArray(value)) throw new Error("서버 버전 목록 형식이 올바르지 않습니다.");
+  if (!Array.isArray(value)) throw new Error("서버 버전 목록 형식이 올바르지 않아요.");
   return value.map((row) => {
-    if (!row || typeof row !== "object") throw new Error("서버 버전 항목 형식이 올바르지 않습니다.");
+    if (!row || typeof row !== "object") throw new Error("서버 버전 항목 형식이 올바르지 않아요.");
     const candidate = row as Partial<StudioServerRevisionSummary>;
     if (
       !validRevision(candidate.revision)
@@ -61,7 +61,7 @@ function parseRevisionRows(value: unknown): StudioServerRevisionSummary[] {
       || typeof candidate.createdAt !== "string"
       || Number.isNaN(Date.parse(candidate.createdAt))
     ) {
-      throw new Error("서버 버전 항목 형식이 올바르지 않습니다.");
+      throw new Error("서버 버전 항목 형식이 올바르지 않아요.");
     }
     return {
       revision: candidate.revision,
@@ -81,11 +81,11 @@ export async function loadStudioServerRevisions(scopeKey: string): Promise<Studi
       api.get<unknown>(`/creator/works/${encoded}/revisions`, { params: { limit: STUDIO_SERVER_REVISION_RETENTION } }),
     ]);
     if (head.isOwner !== true || !validRevision(head.revision)) {
-      throw new Error("현재 원고의 서버 revision을 확인할 수 없습니다.");
+      throw new Error("현재 원고의 서버 revision을 확인할 수 없어요.");
     }
     return { workId, currentRevision: head.revision, revisions: parseRevisionRows(rows) };
   } catch (error) {
-    throw new Error(await getApiErrorMessage(error, "서버 원고 버전을 불러오지 못했습니다."), { cause: error });
+    throw new Error(await getApiErrorMessage(error, "서버 원고 버전을 불러오지 못했어요."), { cause: error });
   }
 }
 
@@ -93,16 +93,16 @@ export async function restoreStudioServerRevision(
   state: StudioServerRevisionState,
   targetRevision: number,
 ): Promise<number> {
-  if (!validRevision(targetRevision)) throw new Error("복원할 서버 revision이 올바르지 않습니다.");
+  if (!validRevision(targetRevision)) throw new Error("복원할 서버 revision이 올바르지 않아요.");
   const encoded = encodeURIComponent(state.workId);
   try {
     const result = await api.post<CreatorWorkMutationRevision>(
       `/creator/works/${encoded}/revisions/${targetRevision}/restore`,
       { baseRevision: state.currentRevision },
     );
-    if (!validRevision(result.revision)) throw new Error("복원 응답의 revision이 올바르지 않습니다.");
+    if (!validRevision(result.revision)) throw new Error("복원 응답의 revision이 올바르지 않아요.");
     return result.revision;
   } catch (error) {
-    throw new Error(await getApiErrorMessage(error, "서버 원고 버전을 복원하지 못했습니다."), { cause: error });
+    throw new Error(await getApiErrorMessage(error, "서버 원고 버전을 복원하지 못했어요."), { cause: error });
   }
 }

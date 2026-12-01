@@ -41,13 +41,13 @@ describe("kaistory-conti-model", () => {
 
     const tooLong = validateContiKeywords(["가".repeat(101)]);
     expect(tooLong.ok).toBe(false);
-    expect(tooLong.errorKo).toContain("100자까지입니다");
+    expect(tooLong.errorKo).toContain("100자까지예요");
 
     const tooMany = validateContiKeywords(
       Array.from({ length: 31 }, (_, idx) => `키워드_${idx}`),
     );
     expect(tooMany.ok).toBe(false);
-    expect(tooMany.errorKo).toContain("30개까지입니다");
+    expect(tooMany.errorKo).toContain("30개까지예요");
   });
 
   it("두 페이지 모두 컷이 있을 때만 2페이지 펼침(합침/숨김)을 허용한다", () => {

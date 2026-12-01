@@ -75,7 +75,7 @@ export function StudioHybridDccIntro({ id, busy = false, onStart, onDismiss, lay
     {
       term: bt("무엇", "What"),
       body: bt(
-        "책상·의자·교실처럼 컷에 자주 나오는 소품과 배경을 3D로 만드는 작업대",
+        "책상, 의자, 교실처럼 컷에 자주 나오는 소품과 배경을 3D로 만드는 작업대",
         "A 3D workbench for the props and sets that keep appearing in your panels",
       ),
     },
@@ -89,7 +89,7 @@ export function StudioHybridDccIntro({ id, busy = false, onStart, onDismiss, lay
     {
       term: bt("왜", "Why"),
       body: bt(
-        "카메라 각도만 바꿔 컷마다 다시 그리지 않고, 선화로 바꿔 원고에 넣습니다",
+        "카메라 각도만 바꿔 컷마다 다시 그리지 않고, 선화로 바꿔 원고에 넣어요",
         "Move the camera instead of redrawing, then bring the line art into your page",
       ),
     },
@@ -100,7 +100,7 @@ export function StudioHybridDccIntro({ id, busy = false, onStart, onDismiss, lay
       icon: Cuboid,
       title: bt("시작하기", "Start"),
       body: bt(
-        "큐브나 교실 세트로 시작하거나 GLB·OBJ·VRM 같은 3D 파일을 가져옵니다.",
+        "큐브나 교실 세트로 시작하거나 GLB·OBJ·VRM 같은 3D 파일을 가져와요.",
         "Begin with a cube or a classroom set, or import a GLB, OBJ or VRM file.",
       ),
     },
@@ -108,7 +108,7 @@ export function StudioHybridDccIntro({ id, busy = false, onStart, onDismiss, lay
       icon: Wand2,
       title: bt("다듬기", "Shape"),
       body: bt(
-        "면 밀어내기·모서리 둥글리기·좌우 대칭으로 모양을 만듭니다. 모든 편집은 되돌릴 수 있습니다.",
+        "면 밀어내기·모서리 둥글리기·좌우 대칭으로 모양을 만들어요. 모든 편집은 되돌릴 수 있어요.",
         "Extrude, round edges and mirror to get the shape. Every edit can be undone.",
       ),
     },
@@ -116,7 +116,7 @@ export function StudioHybridDccIntro({ id, busy = false, onStart, onDismiss, lay
       icon: Clapperboard,
       title: bt("컷으로 보내기", "Send to panels"),
       body: bt(
-        "‘컷·선화’ 탭에서 카메라 컷을 만들고 3D 배경 편집기로 열어 원고에 넣습니다.",
+        "‘컷·선화’ 탭에서 카메라 컷을 만들고 3D 배경 편집기로 열어 원고에 넣어요.",
         "In the Shots tab, frame camera shots and open them in the 3D background editor to place them on your page.",
       ),
     },
@@ -132,21 +132,21 @@ export function StudioHybridDccIntro({ id, busy = false, onStart, onDismiss, lay
     {
       icon: MonitorSmartphone,
       body: bt(
-        "WebGL을 지원하는 최신 Chrome·Edge·Safari에서 동작합니다. 3D 화면이 계속 비어 있으면 브라우저 설정에서 하드웨어 가속을 켜 주세요.",
+        "WebGL을 지원하는 최신 Chrome, Edge, Safari에서 동작해요. 3D 화면이 계속 비어 있으면 브라우저 설정에서 하드웨어 가속을 켜 주세요.",
         "Runs in recent Chrome, Edge and Safari with WebGL. If the 3D view stays blank, turn on hardware acceleration in your browser settings.",
       ),
     },
     {
       icon: Smartphone,
       body: bt(
-        "휴대폰에서는 보기와 간단한 편집 위주로 쓰고, 치수 입력 같은 정밀 작업은 태블릿·데스크톱을 권장합니다.",
+        "휴대폰에서는 보기와 간단한 편집 위주로 쓰고, 치수 입력 같은 정밀 작업은 태블릿·데스크톱을 권장해요.",
         "On phones, stick to viewing and light edits; precise work such as typed dimensions is easier on a tablet or desktop.",
       ),
     },
     {
       icon: Save,
       body: bt(
-        "작업은 이 기기의 브라우저에 자동 저장됩니다(클라우드 백업 아님). 저장할 수 없으면 위쪽 저장 상태에 표시됩니다.",
+        "작업은 이 기기의 브라우저에 자동 저장돼요(클라우드 백업 아님). 저장할 수 없으면 위쪽 저장 상태에 표시돼요.",
         "Work autosaves in this browser on this device (not a cloud backup). If saving is unavailable, the save status above says so.",
       ),
     },
@@ -251,7 +251,7 @@ export function StudioHybridDccIntro({ id, busy = false, onStart, onDismiss, lay
             ) : (
               <p className="mt-3 rounded-xl border border-dashed border-line-strong px-3 py-2.5 text-sm text-fg-2 [word-break:keep-all]">
                 {bt(
-                  "3D 작업대를 준비하고 있습니다. 준비가 끝나면 이 자리에 시작 버튼이 나타납니다.",
+                  "3D 작업대를 준비하고 있어요. 준비가 끝나면 이 자리에 시작 버튼이 나타나요.",
                   "The 3D workbench is getting ready. Start buttons appear here once it loads.",
                 )}
               </p>
@@ -268,7 +268,7 @@ export function StudioHybridDccIntro({ id, busy = false, onStart, onDismiss, lay
             />
             <figcaption className="mt-1.5 text-[0.7rem] leading-relaxed text-fg-3">
               {bt(
-                "예시 그림입니다. 실제 결과는 장면과 카메라 설정에 따라 달라집니다.",
+                "예시 그림이에요. 실제 결과는 장면과 카메라 설정에 따라 달라져요.",
                 "Illustration only. Real results depend on your scene and camera.",
               )}
             </figcaption>
@@ -401,7 +401,7 @@ export function StudioHybridDccIntro({ id, busy = false, onStart, onDismiss, lay
           ) : (
             <p className="order-2 mt-4 rounded-xl border border-dashed border-line-strong px-3 py-2.5 text-sm text-fg-2 [word-break:keep-all] lg:order-none">
               {bt(
-                "3D 작업대를 준비하고 있습니다. 준비가 끝나면 이 자리에 시작 버튼이 나타납니다.",
+                "3D 작업대를 준비하고 있어요. 준비가 끝나면 이 자리에 시작 버튼이 나타나요.",
                 "The 3D workbench is getting ready. Start buttons appear here once it loads.",
               )}
             </p>
@@ -423,7 +423,7 @@ export function StudioHybridDccIntro({ id, busy = false, onStart, onDismiss, lay
             <span>{bt("컷 선화", "Panel line art")}</span>
             <span className="col-span-3 text-fg-2 md:text-fg-3">
               {bt(
-                "예시 그림입니다. 실제 결과는 장면과 카메라 설정에 따라 달라집니다.",
+                "예시 그림이에요. 실제 결과는 장면과 카메라 설정에 따라 달라져요.",
                 "Illustration only. Real results depend on your scene and camera.",
               )}
             </span>

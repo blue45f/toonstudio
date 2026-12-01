@@ -90,7 +90,7 @@ export function createStudioBg3dThreeSixPassSceneGuard(scene: THREE.Scene, rende
   return () => {
     const current = read();
     if (current.length !== initial.length || current.some((value, index) => !Object.is(value, initial[index]))) {
-      throw new Error("6패스 LT 캡처 중 장면이 변경되었습니다. 애니메이션·턴테이블을 멈춘 뒤 다시 실행해 주세요.");
+      throw new Error("6패스 LT 캡처 중 장면이 변경됐어요. 애니메이션·턴테이블을 멈춘 뒤 다시 실행해 주세요.");
     }
   };
 }

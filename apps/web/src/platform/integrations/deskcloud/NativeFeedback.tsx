@@ -242,7 +242,7 @@ export function NativeFeedback() {
                 <span className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-good/15 text-good">
                   <Check size={24} aria-hidden="true" />
                 </span>
-                <h2 className="text-base font-bold text-fg">소중한 의견 감사합니다</h2>
+                <h2 className="text-base font-bold text-fg">소중한 의견 감사해요</h2>
                 <p className="mx-auto mt-2 max-w-[34ch] text-pretty text-sm leading-relaxed text-fg-2">
                   보내 주신 피드백은 서비스 개선에 활용할게요.
                 </p>
@@ -370,7 +370,7 @@ function QuestionField({
       <QuestionBody question={question} value={value} labelId={labelId} describedBy={invalid ? errorId : undefined} onChange={onChange} />
       {invalid && (
         <p id={errorId} data-survey-error className="mt-2 text-xs text-bad" role="alert">
-          필수 항목입니다
+          필수 항목이에요
         </p>
       )}
     </div>
@@ -427,8 +427,8 @@ function QuestionBody({
             ))}
           </div>
           <div className="mt-1.5 flex justify-between text-xs text-fg-3" aria-hidden="true">
-            <span>전혀 아니다</span>
-            <span>매우 그렇다</span>
+            <span>전혀 아니에요</span>
+            <span>매우 그래요</span>
           </div>
         </div>
       );

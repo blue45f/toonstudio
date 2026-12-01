@@ -421,10 +421,10 @@ function buildCoachingTip(params: {
     return `${prefix}시선이 동공과 표정에 즉시 꽂히도록 배경 디테일을 덜어내고 말풍선은 컷 상단 가장자리에 비켜 배치하세요.`;
   }
   if (cutNum === totalCuts && totalCuts > 1) {
-    return `${prefix}회차/장면 마무리 훅 컷입니다. ${cameraAngle} 연출과 세로 긴 패널 호흡으로 다음 화 궁금증을 극대화하세요.`;
+    return `${prefix}회차/장면 마무리 훅 컷이에요. ${cameraAngle} 연출과 세로 긴 패널 호흡으로 다음 화 궁금증을 극대화하세요.`;
   }
   if (creatorLevel === "aspiring") {
-    return `${prefix}입문 팁: ${shotScale}에서는 피사체 머리 위쪽 20%를 말풍선 안전 영역으로 비워 두면 모바일에서도 그림과 대사가 겹치지 않습니다.`;
+    return `${prefix}입문 팁: ${shotScale}에서는 피사체 머리 위쪽 20%를 말풍선 안전 영역으로 비워 두면 모바일에서도 그림과 대사가 겹치지 않아요.`;
   }
   return `${prefix}${shotScale} (${cameraAngle}) 호흡으로 인물 시선 방향과 다음 컷 스크롤 동선을 자연스럽게 연결하세요.`;
 }
@@ -477,7 +477,7 @@ export class StudioAiStoryboardDirector {
         globalKWebtoonReadiness: {
           verticalScrollRhythmScore: 100,
           localizationSafeBubbleRatio: 1,
-          summary: "대본 또는 간단한 스케치를 입력하면 글로벌 K-웹툰 연출 지표가 계산됩니다.",
+          summary: "대본 또는 간단한 스케치를 입력하면 글로벌 K-웹툰 연출 지표가 계산돼요.",
         },
       };
     }
@@ -509,8 +509,8 @@ export class StudioAiStoryboardDirector {
         localizationSafeBubbleRatio,
         summary:
           localizationSafeBubbleRatio >= 0.85
-            ? "모바일 세로 스크롤 호흡과 다국어 번역 말풍선 여유 공간이 모두 안정적입니다."
-            : "일부 컷의 대사 밀도가 높습니다. 글로벌 번역(영어·스페인어)을 위해 대사를 두 컷으로 나누는 것을 권장합니다.",
+            ? "모바일 세로 스크롤 호흡과 다국어 번역 말풍선 여유 공간이 모두 안정적이에요."
+            : "일부 컷의 대사 밀도가 높아요. 글로벌 번역(영어·스페인어)을 위해 대사를 두 컷으로 나누는 것을 권장해요.",
       },
     };
   }

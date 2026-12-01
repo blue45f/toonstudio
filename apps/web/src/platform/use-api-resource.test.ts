@@ -59,7 +59,7 @@ describe("useApiResource fetch 계약", () => {
     ) as unknown as typeof fetch;
 
     await expect(fetchApiResource("/api/home", "홈 데이터를 불러오지 못했습니다.")).rejects.toThrow(
-      "일부 온라인 기능을 일시적으로 사용할 수 없습니다."
+      "일부 온라인 기능을 일시적으로 사용할 수 없어요."
     );
   });
 });

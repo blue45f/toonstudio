@@ -183,7 +183,7 @@ function PreSearchGuide({ provider, onRunSearch }: { provider: ResourceSearchPro
       <section aria-label="검색 전 대표 자료" className="space-y-3 py-2 text-left">
         <div>
           <h3 className="text-base font-bold">검색 전에 둘러보기</h3>
-          <p className="mt-1 text-sm leading-6 text-fg-2">‘{featured.query}’ 검색으로 확인한 {RESOURCE_LABELS[provider]} 대표 자료입니다. 타일을 누르면 같은 검색을 바로 실행합니다.</p>
+          <p className="mt-1 text-sm leading-6 text-fg-2">‘{featured.query}’ 검색으로 확인한 {RESOURCE_LABELS[provider]} 대표 자료예요. 타일을 누르면 같은 검색을 바로 실행해요.</p>
         </div>
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {curation.items.map((item) => <CurationTile key={item.id} item={item} provider={provider} query={featured.query} onRunSearch={onRunSearch} />)}
@@ -218,7 +218,7 @@ function WikimediaPreSearch({ isSaved, onToggleItem, saveDisabled, onRunSearch }
     return (
       <section aria-label="기본 주제 조회 추이" className="space-y-3 py-2 text-left">
         <p className="text-sm leading-6 text-fg-2">
-          기본 주제 <strong className="text-fg">‘{topic}’</strong>의 최근 30일 조회 추이입니다. 다른 백과 문서는 위에서 검색하면 그 문서의 추이로 바뀝니다.
+          기본 주제 <strong className="text-fg">‘{topic}’</strong>의 최근 30일 조회 추이예요. 다른 백과 문서는 위에서 검색하면 그 문서의 추이로 바뀌어요.
         </p>
         <WikimediaInterestDashboard
           item={state.item}
@@ -303,13 +303,13 @@ export function ResourceSearchPage({ provider, preSearchGuide, cardDecoration, h
     const search = new URLSearchParams({ provider, q: effectiveQuery, page: String(page) });
     void apiFetch(apiPath(`/api/creator-resources/search?${search}`), { signal: controller.signal, headers: { Accept: "application/json" } })
       .then(async (response) => {
-        if (response.status === 429) throw new Error("요청이 많습니다. 1분 후 다시 검색하세요.");
-        if (!response.ok) throw new Error(resourceStatusText("resources.status.resourceSearch.serverConnectFailed", "검색 서버에 연결하지 못했습니다. 공식 사이트를 이용하거나 다시 시도하세요."));
+        if (response.status === 429) throw new Error("요청이 많아요. 1분 후 다시 검색하세요.");
+        if (!response.ok) throw new Error(resourceStatusText("resources.status.resourceSearch.serverConnectFailed", "검색 서버에 연결하지 못했어요. 공식 사이트를 이용하거나 다시 시도하세요."));
         const parsed = parseSearchResult(await response.json());
-        if (!parsed || parsed.provider !== provider) throw new Error(resourceStatusText("resources.status.resourceSearch.responseFormatFailed", "검색 응답의 형식을 확인하지 못했습니다."));
+        if (!parsed || parsed.provider !== provider) throw new Error(resourceStatusText("resources.status.resourceSearch.responseFormatFailed", "검색 응답의 형식을 확인하지 못했어요."));
         if (!disposed) setResult(parsed);
       }).catch((cause: unknown) => {
-        if (!disposed) setRequestError(controller.signal.aborted ? resourceStatusText("resources.status.resourceSearch.searchTimeout", "검색 시간이 초과되었습니다. 다시 시도하세요.") : cause instanceof Error ? cause.message : resourceStatusText("resources.status.resourceSearch.searchFailed", "검색하지 못했습니다."));
+        if (!disposed) setRequestError(controller.signal.aborted ? resourceStatusText("resources.status.resourceSearch.searchTimeout", "검색 시간이 초과됐어요. 다시 시도하세요.") : cause instanceof Error ? cause.message : resourceStatusText("resources.status.resourceSearch.searchFailed", "검색하지 못했어요."));
       }).finally(() => { window.clearTimeout(timeout); if (!disposed) setLoading(false); });
     return () => { disposed = true; window.clearTimeout(timeout); controller.abort(); };
   }, [provider, query, effectiveQuery, page, retry, savedOnly]);
@@ -355,7 +355,7 @@ export function ResourceSearchPage({ provider, preSearchGuide, cardDecoration, h
     <section aria-labelledby="resource-results-heading">
     <h2 id="resource-results-heading" className="sr-only">검색 결과</h2>
     <div aria-live="polite" aria-atomic="true" className="text-sm leading-6 text-fg-2">
-      {!savedOnly && loading && <p role="status">공식 제공처에서 자료를 확인하고 있습니다…</p>}
+      {!savedOnly && loading && <p role="status">공식 제공처에서 자료를 확인하고 있어요…</p>}
       {!savedOnly && requestError && <p role="alert">{requestError}</p>}
       {!savedOnly && result && <p>{result.status === "not_configured" ? "API 연결 대기 · " : result.status === "unavailable" ? resourceStatusText("resources.status.resourceSearch.temporarilyUnavailable", "일시적으로 이용 불가 · ") : ""}{result.message}</p>}
       {!savedOnly && !query && (provider === "wikimedia"
@@ -368,7 +368,7 @@ export function ResourceSearchPage({ provider, preSearchGuide, cardDecoration, h
         : preSearchGuide ? preSearchGuide(searchFor) : <PreSearchGuide provider={provider} onRunSearch={searchFor} />)}
       {!loading && !items.length && (savedOnly || result?.status === "ready") && <div className="flex flex-col items-center py-4 text-center">
         <EmptySearchArt />
-        <p>{savedOnly ? resourceStatusText("resources.status.resourceSearch.savedEmpty", "이 제공처에서 저장한 자료가 없습니다.") : resourceStatusText("resources.status.resourceSearch.resultsEmpty", "현재 검색 범위에 표시할 자료가 없습니다. 다른 검색어 또는 다음 페이지를 확인하세요.")}</p>
+        <p>{savedOnly ? resourceStatusText("resources.status.resourceSearch.savedEmpty", "이 제공처에서 저장한 자료가 없어요.") : resourceStatusText("resources.status.resourceSearch.resultsEmpty", "현재 검색 범위에 표시할 자료가 없어요. 다른 검색어 또는 다음 페이지를 확인하세요.")}</p>
         {!savedOnly && <div className="mt-3 flex flex-wrap justify-center gap-2">
           {config.examples.filter((value) => value !== query).map((value) => <button key={value} type="button" className={RESOURCE_BUTTON} onClick={() => searchFor(value)}>{value}</button>)}
         </div>}

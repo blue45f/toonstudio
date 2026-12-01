@@ -44,9 +44,9 @@ interface CanvasScenePreset {
 const CANVAS_START_ACTIONS: readonly CanvasStartAction[] = [
   { mode: "draw", labelKo: "직접 그리기", labelEn: "Draw", descriptionKo: "브러시와 선화부터", descriptionEn: "Brushes & line art", icon: Brush, accent: "violet" },
   { mode: "story", labelKo: "컷과 대사", labelEn: "Panels & dialogue", descriptionKo: "말풍선·텍스트 구성", descriptionEn: "Balloons & text", icon: BookOpenText, accent: "blue" },
-  { mode: "character", labelKo: "캐릭터 배치", labelEn: "Place characters", descriptionKo: "3D 캐릭터·표정·포즈", descriptionEn: "3D characters, expression & pose", icon: UserRound, accent: "pink" },
-  { mode: "background", labelKo: "배경 만들기", labelEn: "Backgrounds", descriptionKo: "장면·원근·3D 배경", descriptionEn: "Scene, perspective, 3D", icon: Mountain, accent: "cyan" },
-  { mode: "assets", labelKo: "에셋 불러오기", labelEn: "Add assets", descriptionKo: "소재와 참고 이미지", descriptionEn: "Materials & references", icon: ImageIcon, accent: "amber" },
+  { mode: "character", labelKo: "캐릭터 배치", labelEn: "Place characters", descriptionKo: "3D 캐릭터, 표정, 포즈", descriptionEn: "3D characters, expression & pose", icon: UserRound, accent: "pink" },
+  { mode: "background", labelKo: "배경 만들기", labelEn: "Backgrounds", descriptionKo: "장면, 원근, 3D 배경", descriptionEn: "Scene, perspective, 3D", icon: Mountain, accent: "cyan" },
+  { mode: "assets", labelKo: "소재 불러오기", labelEn: "Add assets", descriptionKo: "소재와 참고 이미지", descriptionEn: "Materials & references", icon: ImageIcon, accent: "amber" },
   { mode: "ai", labelKo: "AI 첫 장면", labelEn: "AI first scene", descriptionKo: "구도와 연출 제안", descriptionEn: "Composition ideas", icon: WandSparkles, accent: "aurora" },
 ] as const;
 
@@ -89,7 +89,7 @@ export function StudioCanvasStartMethods({
           <h2 id={headingId}>{bt("첫 장면을 어떻게 시작할까요?", "How do you want to start?")}</h2>
           <p>
             {bt(
-              "바로 그려도 됩니다. 방식을 고르면 필요한 도구와 패널을 준비해요.",
+              "바로 그려도 돼요. 방식을 고르면 필요한 도구와 패널을 준비해요.",
               "Start drawing right away, or pick a way to start and the right tools open.",
             )}
           </p>

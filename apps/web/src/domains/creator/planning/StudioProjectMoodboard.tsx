@@ -186,7 +186,7 @@ function ProjectBoardSession({ projectId, imageCatalog }: StudioProjectMoodboard
     </div>
     {saveError && <div role="alert">
       {saveError === "changed"
-        ? <>다른 탭에서 보드가 바뀌었어요. 지금 화면의 수정 내용은 저장되지 않았습니다. <button type="button" onClick={() => void reload()}>내 변경을 버리고 저장본 열기</button></>
+        ? <>다른 탭에서 보드가 바뀌었어요. 지금 화면의 수정 내용은 저장되지 않았어요. <button type="button" onClick={() => void reload()}>내 변경을 버리고 저장본 열기</button></>
         : <>저장 공간이나 브라우저 설정을 확인해 주세요. 수정한 카드는 이 탭에 남아 있어요. <button type="button" onClick={() => persist(board)}>다시 저장</button></>}
     </div>}
     {!saveError && <StudioMoodboardCheckpointPanel projectId={projectId} board={board} onRestore={snapshot =>

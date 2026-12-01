@@ -183,7 +183,7 @@ export function StudioCommandSearchHost({
         }
         return {
           status: "disabled" as const,
-          reason: binding.unavailableReason ?? "현재 편집 상태에서는 이 기능을 사용할 수 없습니다.",
+          reason: binding.unavailableReason ?? "지금 편집 상태에서는 이 기능을 쓸 수 없어요.",
         };
       }
       if (request.commandId === "tool.liquify") {

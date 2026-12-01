@@ -92,7 +92,7 @@ try {
     if (i < 4) await page.getByRole('button', { name: '다음 색 도전 →', exact: true }).click();
   }
   await expect(page.getByRole('button', { name: '새로운 5라운드', exact: true })).toBeVisible();
-  await expect(page.locator('.play-feedback')).toContainText('5라운드를 마쳤습니다');
+  await expect(page.locator('.play-feedback')).toContainText('5라운드를 마쳤어요');
   done('complete five-round color exercise');
 
   await open('palette-lab');
@@ -117,7 +117,7 @@ try {
   await page.getByLabel('콘티 JSON 파일 열기').setInputFiles(json);
   await expect(page.locator('.play-feedback')).toContainText('복원');
   await page.getByLabel('콘티 JSON 파일 열기').setInputFiles({ name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from('{"version": 999}') });
-  await expect(page.locator('.play-feedback')).toContainText('현재 작업은 변경하지 않았습니다');
+  await expect(page.locator('.play-feedback')).toContainText('현재 작업은 변경하지 않았어요');
   await expect(page.getByRole('textbox', { name: '작품 제목', exact: true })).toHaveValue('브라우저 검증 콘티');
   await download(page.getByRole('button', { name: 'PNG 저장', exact: true }), 'storyboard.png');
   done('four-panel captions, reorder, completion, JSON roundtrip, invalid import preservation and PNG export');

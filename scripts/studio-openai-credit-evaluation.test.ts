@@ -2,8 +2,11 @@
 
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { buildModeSystemInstruction, MODE_JSON_SCHEMAS } from "../apps/api/src/modules/studio-ai/openai-assist/studio-openai-prompt-catalog";
+import { OpenAiDialoguePolishOutputSchema, OpenAiIdeaRemixOutputSchema } from "../apps/api/src/modules/studio-ai/studio-openai-creative-assist.dto";
+
 import { buildCreditEvaluationPlan, CALL_INTERVAL_MS, CreditExecutionEvidenceSchema, fingerprintApiKey, readCreditUsage, runCreditEvaluation, type CreditEvaluationOptions, type CreditEvaluationReport } from "./studio-openai-credit-evaluation-core";
-import { CREDIT_EVALUATION_FIXTURES } from "./studio-openai-credit-evaluation-fixtures";
+import { CREDIT_EVALUATION_FIXTURES, evaluateCreditOutput } from "./studio-openai-credit-evaluation-fixtures";
 
 const NOW = new Date("2026-11-18T05:00:00.000Z");
 const ENV = { OPENAI_API_KEY: "test-only-placeholder", OPENAI_ORG_ID: "org-evaluation", OPENAI_PROJECT_ID: "proj_evaluation" };
@@ -25,7 +28,11 @@ function evidence(changes: Record<string, unknown> = {}): Record<string, unknown
 function structuredOutput(schemaName: string): object {
   if (schemaName === "toonstudio_dialogue_polish") return {
     readabilityNote: "가상 응답의 형식만 검사합니다.",
-    balloons: ["구어체", "핵심형", "여운형"].map((toneLabel) => ({ toneLabel, line: "내일 오전까지 보내도 괜찮을까요?", subBubble: "", reason: "허락을 구하는 문장입니다." })),
+    balloons: [
+      { toneLabel: "자연스러운 구어체", line: "내일 오전까지 보내도 괜찮을까요?" },
+      { toneLabel: "짧고 강한 핵심형", line: "내일 오전까지 보내도 될까요?" },
+      { toneLabel: "감정 여운 강조형", line: "혹시… 내일 오전까지 보내도 괜찮을까요?" },
+    ].map((item) => ({ ...item, subBubble: "", reason: "허락을 구하는 문장입니다." })),
   };
   if (schemaName === "toonstudio_script_to_cuts") return {
     episodeGoal: "가상 컷의 구조를 확인합니다.", pacingTip: "행동 뒤에 여백을 둡니다.",
@@ -33,7 +40,13 @@ function structuredOutput(schemaName: string): object {
   };
   if (schemaName === "toonstudio_idea_remix") return {
     summary: "가상 발상의 형식을 확인합니다.",
-    angles: ["contrarian", "personal-hook", "detail-evidence", "four-cut-playbook", "missed-angle"].map((lens) => ({ lens, lensLabelKo: "발상", headline: "반납함의 책", pitch: "사서가 책을 살펴본다.", firstCutHint: "반납함에 손을 넣는 사서의 손을 그린다." })),
+    angles: [
+      { lens: "contrarian", lensLabelKo: "뒤집기", headline: "비어 있는 날", pitch: "사서는 아무 책도 없는 반납함 앞에서 내일이 휴관일임을 깨닫는다.", firstCutHint: "사서가 빈 반납함 바닥을 들여다본다." },
+      { lens: "personal-hook", lensLabelKo: "공감", headline: "내가 빌린 책", pitch: "사서는 내일 돌아올 줄 알았던 책이 자기 가방에 아직 들어 있음을 발견한다.", firstCutHint: "사서가 같은 표지 두 권을 책상에 늘어놓는다." },
+      { lens: "detail-evidence", lensLabelKo: "단서", headline: "날짜 도장", pitch: "사서는 책마다 찍힌 내일 자 도장을 모아 반납 순서를 재구성한다.", firstCutHint: "책날개에 어긋나게 찍힌 도장 두 개를 보여 준다." },
+      { lens: "four-cut-playbook", lensLabelKo: "네 컷", headline: "젖은 책", pitch: "사서는 반납함에서 꺼낸 젖은 책을 말리고 내일의 일기 예보를 펼친다.", firstCutHint: "반납함 틈으로 물 한 방울이 떨어진다." },
+      { lens: "missed-angle", lensLabelKo: "다른 시선", headline: "간식 영수증", pitch: "사서는 대출 기록 대신 책갈피로 끼워진 내일의 영수증을 모은다.", firstCutHint: "책장 사이에서 구겨진 영수증이 삐져나온다." },
+    ],
   };
   return {
     readinessSummary: "제공된 문구만 점검했습니다.", episodeBlurbSuggestion: "우산을 건넨 뒤 남겨진 마음.",
@@ -59,7 +72,6 @@ function options(changes: Partial<CreditEvaluationOptions> = {}): CreditEvaluati
   };
 }
 
-beforeAll(async () => { planHash = (await runCreditEvaluation()).planHash; });
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
@@ -67,7 +79,87 @@ beforeEach(() => {
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
+describe("대사 대안 계약", () => {
+  const alternatives = [
+    { toneLabel: "자연스러운 구어체", line: "주소만 확인했어요.", subBubble: "아직 만난 적은 없어요.", reason: "사실을 차례로 전한다." },
+    { toneLabel: "짧고 강한 핵심형", line: "주소만 확인했어요.", subBubble: "대면은 아직이에요.", reason: "뒷말을 짧게 맺는다." },
+    { toneLabel: "감정 여운 강조형", line: "아직 만나진 못했어요.", subBubble: "확인한 건 주소뿐이에요.", reason: "확인한 사실을 마지막에 둔다." },
+  ];
+  const evaluate = (balloons: typeof alternatives) =>
+    evaluateCreditOutput({ mode: "dialogue-polish", data: { readabilityNote: "대면 여부를 보존한다.", balloons } })[0]?.passed;
+
+  it("생성 요청에서 세 톤과 항목의 단위를 일치시킨다", () => {
+    const labels = alternatives.map(({ toneLabel }) => toneLabel);
+    const prompt = buildModeSystemInstruction("dialogue-polish");
+    for (const label of labels) expect(prompt).toContain(label);
+    expect(MODE_JSON_SCHEMAS["dialogue-polish"].schema).toMatchObject({
+      properties: { balloons: {
+        description: expect.stringContaining("총 3개"),
+        items: { properties: { toneLabel: { enum: labels } } },
+      } },
+    });
+  });
+
+  it("보조 말풍선까지 읽어 대안을 구분하고 원문을 그대로 둔다", () => {
+    const reordered = [...alternatives].reverse();
+    const snapshot = structuredClone(reordered);
+    expect(evaluate(reordered)).toBe(true);
+    expect(reordered).toEqual(snapshot);
+  });
+
+  it("허용 길이 끝에 있는 보조 대사까지 비교한다", () => {
+    const [first, second, third] = alternatives;
+    const line = "가".repeat(200);
+    const prefix = "나".repeat(156);
+    const balloons = [
+      { ...first, line, subBubble: prefix + "없어요." },
+      { ...second, line, subBubble: prefix + "없지요." },
+      third,
+    ];
+    const parsed = OpenAiDialoguePolishOutputSchema.parse({ readabilityNote: "경계값", balloons });
+    expect(evaluate(parsed.balloons)).toBe(true);
+    expect(parsed.balloons).toEqual(balloons);
+  });
+
+  it("같은 톤을 나눈 7개 항목, 세 항목 안의 중복 톤, 경계만 옮긴 같은 대사를 거부한다", () => {
+    const [first, second, third] = alternatives;
+    expect(evaluate([...alternatives, ...alternatives, first])).toBe(false);
+    expect(evaluate([first, { ...second, toneLabel: first.toneLabel }, third])).toBe(false);
+    expect(evaluate([first, { ...second, line: first.line + "\n" + first.subBubble, subBubble: "" }, third])).toBe(false);
+  });
+
+  it("기존 두 항목 응답은 공용 파서로 읽을 수 있고 새 생성 평가에서는 탈락한다", () => {
+    const balloons = alternatives.slice(0, 2);
+    expect(OpenAiDialoguePolishOutputSchema.safeParse({ readabilityNote: "기존 결과", balloons }).success).toBe(true);
+    expect(evaluate(balloons)).toBe(false);
+  });
+});
+
 describe("OpenAI 크레딧 검증 오프라인 계획", () => {
+  it("렌즈·제목·첫 컷이 달라도 같은 발상 본문을 돌려쓰면 탈락한다", () => {
+    const data = OpenAiIdeaRemixOutputSchema.parse(structuredOutput("toonstudio_idea_remix"));
+    const firstPitch = data.angles[0].pitch;
+    const angles = data.angles.map((angle, index) => ({
+      ...angle,
+      pitch: index === 1 ? firstPitch.normalize("NFD").replaceAll(" ", "\n  ") : angle.pitch,
+    }));
+    expect(evaluateCreditOutput({ mode: "idea-remix", data: { ...data, angles } })).toContainEqual({
+      name: "distinct-idea-pitches", passed: false,
+    });
+  });
+
+  it("서로 다른 발상은 첫 컷 구도를 공유할 수 있고 빈 첫 컷 제안은 탈락한다", () => {
+    const data = OpenAiIdeaRemixOutputSchema.parse(structuredOutput("toonstudio_idea_remix"));
+    const angles = data.angles.map((angle) => ({ ...angle, firstCutHint: "반납함에 손을 넣는 사서." }));
+    expect(evaluateCreditOutput({ mode: "idea-remix", data: { ...data, angles } }).every((check) => check.passed)).toBe(true);
+    for (const incomplete of [" \n ", "…!"]) {
+      angles[2].firstCutHint = incomplete;
+      expect(evaluateCreditOutput({ mode: "idea-remix", data: { ...data, angles } })).toContainEqual({
+        name: "first-cut-per-idea", passed: false,
+      });
+    }
+  });
+
   it("기본 실행은 키 없이 20개 계획만 만들며 외부 transport와 전역 fetch를 호출하지 않는다", async () => {
     const transport = vi.fn<typeof fetch>();
     const report = await runCreditEvaluation({ transport });
@@ -90,6 +182,13 @@ describe("OpenAI 크레딧 검증 오프라인 계획", () => {
       expect(body.store).toBe(false);
       expect(body.max_completion_tokens).toBe(1400);
       expect(body.messages).toHaveLength(2);
+      if (entry.fixture.input.mode === "dialogue-polish") {
+        expect(body.messages[0]).toMatchObject({
+          role: "system",
+          content: expect.stringContaining("사건이 실제로 일어났는지와 화자가 무엇을 부정하는지"),
+        });
+        expect(body.messages[0]).toHaveProperty("content", buildModeSystemInstruction("dialogue-polish"));
+      }
       expect(body.response_format.json_schema.strict).toBe(true);
       expect(entry.reservedInputTokens).toBeGreaterThan(Buffer.byteLength(entry.body, "utf8"));
     }
@@ -99,6 +198,7 @@ describe("OpenAI 크레딧 검증 오프라인 계획", () => {
 });
 
 describe("OpenAI 실행 승인·시도·예약 경계", () => {
+  beforeAll(async () => { planHash = (await runCreditEvaluation()).planHash; });
   it.each([
     { label: "증거 없음", value: undefined },
     { label: "잔액 부족", value: () => evidence({ availablePromotionalCreditUsd: 0.99 }) },
@@ -237,6 +337,23 @@ describe("OpenAI 실행 승인·시도·예약 경계", () => {
     expect(report.results[0]?.errorCode).toBe("output-contract-failed");
     expect(report.estimatedUsd).toBeGreaterThan(0);
     expect(report.humanEvaluation.status).toBe("not-performed");
+  });
+
+  it("다섯 렌즈가 한 줄거리를 반복하면 해당 합성 사례에서 멈추고 다음 모델로 넘기지 않는다", async () => {
+    const repeated = OpenAiIdeaRemixOutputSchema.parse(structuredOutput("toonstudio_idea_remix"));
+    for (const angle of repeated.angles) angle.pitch = "사서가 반납함의 책을 살펴본다.";
+    const transport = vi.fn<typeof fetch>(async (_url, init) => {
+      const request = JSON.parse(String(init?.body)) as { response_format: { json_schema: { name: string } } };
+      if (request.response_format.json_schema.name !== "toonstudio_idea_remix") return response(init);
+      return response(init, { choices: [{ finish_reason: "stop", message: { content: JSON.stringify(repeated) } }] });
+    });
+    const report = await runCreditEvaluation(options({ transport }));
+    expect(report).toMatchObject({ completedAllContracts: false, attempts: 17 });
+    expect(report.results[16]).toMatchObject({
+      fixtureId: "I1-five-angles", outcome: "stopped", errorCode: "output-contract-failed",
+      checks: expect.arrayContaining([{ name: "distinct-idea-pitches", passed: false }]),
+    });
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("요청 전 취소는 비용 예약·외부 호출 없이 끝난다", async () => {

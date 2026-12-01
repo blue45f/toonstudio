@@ -79,7 +79,7 @@ export function answerHiatusFanQuestion(
     topic: "공백기 인사",
     answer: `지금은 ${bible.approvedUpToEpisode}화까지 공개된 이야기로만 답할 수 있어요. 다음 연재 복귀 때 시계탑에서 다시 만나요!`,
     behindTitle: "연재 복귀 전 공식 설정 노트",
-    behindFact: `${bible.characterName}의 공식 프로필은 현재 ${bible.approvedUpToEpisode}화까지 작가 승인 검증을 마쳤습니다.`,
+    behindFact: `${bible.characterName}의 공식 프로필은 현재 ${bible.approvedUpToEpisode}화까지 작가 승인 검증을 마쳤어요.`,
     moodTag: "공식 안전 카드",
   };
 
@@ -170,7 +170,7 @@ export const DEFAULT_HIATUS_CHARACTER_BIBLE: HiatusCharacterBible = {
       topic: "은빛 회중시계 설정",
       answer: "제 손에 늘 들려 있는 은빛 회중시계는 1화 시계탑 지하 공방에서 처음 깨웠어요. 태엽을 거꾸로 감을 때마다 차가운 박하 향이 살짝 납니다.",
       behindTitle: "1화 회중시계 톱니바퀴 개수 비밀",
-      behindFact: "작가가 실제 19세기 회중시계 도면을 참고해 톱니 12개 중 3시 방향 하나만 깎아 둔 채 그렸습니다.",
+      behindFact: "작가가 실제 19세기 회중시계 도면을 참고해 톱니 12개 중 3시 방향 하나만 깎아 둔 채 그렸어요.",
       moodTag: "소품 비하인드",
     },
     {
@@ -180,7 +180,7 @@ export const DEFAULT_HIATUS_CHARACTER_BIBLE: HiatusCharacterBible = {
       topic: "좋아하는 차와 공방 일상",
       answer: "밤샘 수리를 할 땐 베르가못 홍차에 각설탕 두 개를 꼭 넣어요. 9화에서 카인이 몰래 놓고 간 레몬 타르트도 사실 끝까지 다 먹었답니다.",
       behindTitle: "9화 공방 책상 위 찻잔 디테일",
-      behindFact: "9화~14화 내내 세레나의 찻잔 손잡이에 금이 가 있는데, 1화 종탑 진동 때 생긴 흔적입니다.",
+      behindFact: "9화~14화 내내 세레나의 찻잔 손잡이에 금이 가 있는데, 1화 종탑 진동 때 생긴 흔적이에요.",
       moodTag: "일상 비하인드",
     },
     {
@@ -190,7 +190,7 @@ export const DEFAULT_HIATUS_CHARACTER_BIBLE: HiatusCharacterBible = {
       topic: "카인과의 공조 계기",
       answer: "18화 다리 붕괴 사건 이후로 서로 등을 맡기기로 했어요. 무뚝뚝해 보여도 늘 제 공구 가방 무게부터 확인해 주는 사람이에요.",
       behindTitle: "18화 빗속 대치 컷 초기 콘티",
-      behindFact: "원래 18화 우산 컷은 실내 대화였지만, 북부 기사의 결심을 강조하려고 빗속 석교로 바꿨습니다.",
+      behindFact: "원래 18화 우산 컷은 실내 대화였지만, 북부 기사의 결심을 강조하려고 빗속 석교로 바꿨어요.",
       moodTag: "연출 비하인드",
     },
     {
@@ -200,7 +200,7 @@ export const DEFAULT_HIATUS_CHARACTER_BIBLE: HiatusCharacterBible = {
       topic: "미공개 30화 흑막 정체",
       answer: "30화에서 시계탑 설계자 대공이 흑막으로 밝혀집니다.",
       behindTitle: "30화 미공개 반전",
-      behindFact: "30화 콘티에서만 공개되는 대공의 이중 계약서 설정입니다.",
+      behindFact: "30화 콘티에서만 공개되는 대공의 이중 계약서 설정이에요.",
       moodTag: "미공개",
     },
   ],
@@ -218,12 +218,12 @@ export const DEFAULT_HIATUS_CHARACTER_BIBLE: HiatusCharacterBible = {
     {
       term: "배신",
       unlocksAtEpisode: 28,
-      safeDeflection: "누군가의 배신 여부는 아직 미공개 구간이에요. 지금은 18화 북부 석교 공조까지의 공식 설정만 안전하게 열려 있습니다.",
+      safeDeflection: "누군가의 배신 여부는 아직 미공개 구간이에요. 지금은 18화 북부 석교 공조까지의 공식 설정만 안전하게 열려 있어요.",
     },
     {
       term: "죽",
       unlocksAtEpisode: 42,
-      safeDeflection: "인물의 생사 전개는 미공개 스포일러로 보호 중입니다. 대신 공식 1~21화 비하인드 카드를 먼저 열어 보실래요?",
+      safeDeflection: "인물의 생사 전개는 미공개 스포일러로 보호 중이에요. 대신 공식 1~21화 비하인드 카드를 먼저 열어 보실래요?",
     },
   ],
 };

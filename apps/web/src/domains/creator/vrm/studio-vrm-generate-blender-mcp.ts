@@ -39,7 +39,7 @@ export function probeBlenderVrmGenerateMcp(
       blenderCommand: null,
       mcpCommand,
       available: false,
-      reason: "Blender 실행 파일을 찾지 못했습니다.",
+      reason: "Blender 실행 파일을 찾지 못했어요.",
     };
   }
   if (!mcpCommand) {
@@ -47,7 +47,7 @@ export function probeBlenderVrmGenerateMcp(
       blenderCommand,
       mcpCommand: null,
       available: false,
-      reason: "blender-mcp 브릿지를 찾지 못했습니다.",
+      reason: "blender-mcp 브릿지를 찾지 못했어요.",
     };
   }
   return {
@@ -55,7 +55,7 @@ export function probeBlenderVrmGenerateMcp(
     mcpCommand,
     available: false,
     reason:
-      "blender-mcp는 Blender 씬 제어만 하고 프리셋에서 VRM 바이트를 만들지 않습니다. toonstudio-vrm-generate 호스트를 사용하세요.",
+      "blender-mcp는 Blender 씬 제어만 하고 프리셋에서 VRM 바이트를 만들지 않아요. toonstudio-vrm-generate 호스트를 사용하세요.",
   };
 }
 

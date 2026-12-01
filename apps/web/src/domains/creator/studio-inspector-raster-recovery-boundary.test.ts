@@ -122,7 +122,9 @@ describe("Studio inspector raster recovery boundary", () => {
     "applySmudgeStroke",
     "applyDodgeBurnStroke",
     "applyWetMixStroke",
-    "applyLiquifyStroke",
+    // 리퀴파이 획·복원·매끄럽게 커밋은 세션 헬퍼에 있다(readStudioCuttoonEditorSource 가 함께 읽는다).
+    "runStudioLiquifyStrokeCommit",
+    "runStudioLiquifyRefinementCommit",
     "bakeHealCloneDragStroke",
   ])("expects an exact presentation only after %s commits its new src", (functionName) => {
     const implementation = functionBody(pageSource, functionName);
@@ -140,12 +142,16 @@ describe("Studio inspector raster recovery boundary", () => {
     const stageDown = functionBody(pageSource, "onStageDown");
     const stageMove = functionBody(pageSource, "onStageMove");
     const pendingEnd = functionBody(pageSource, "finishPendingRasterRetouchGesture");
+    const pendingEndHelperStart = pageSource.indexOf("export function runStudioPendingRasterRetouchGestureFinish");
+    const pendingEndHelperEnd = pageSource.indexOf("export function runStudioPixelSelectionPointerSessionFinish", pendingEndHelperStart);
+    const pendingEndHelper = pageSource.slice(pendingEndHelperStart, pendingEndHelperEnd);
     const nodeInteractionBegin = functionBody(pageSource, "nodeInteractionBegin");
 
     expect(stageDown).toContain("studioRasterRetouchPreparationRef.current");
     expect(stageDown).toContain("journalPendingRasterRetouchGesture");
     expect(stageMove).toContain("appendStudioPendingRasterRetouchGesturePoint");
-    expect(pendingEnd).toContain("endStudioPendingRasterRetouchGesture");
+    expect(pendingEnd).toContain("runStudioPendingRasterRetouchGestureFinish({");
+    expect(pendingEndHelper).toContain("endStudioPendingRasterRetouchGesture");
     expect(pendingEnd).toContain("queuePendingRasterRetouchGesture");
     expect(pageSource).toContain("normalizeStudioPendingRasterRetouchGesture");
     expect(pageSource).toContain("applyQueuedRasterRetouchReplayRef.current");
@@ -194,7 +200,7 @@ describe("Studio inspector raster recovery boundary", () => {
     // 2026-10-23(4a59b310, A4 D4): 단축키 공지는 구조화 코드로 내고 Host 게시 지점이 같은 한글 원문으로 해석한다.
     expect(escapeBranch).toContain('announceDrawingShortcut({ code: "rasterPrepCancelled" })');
     expect(resolveStudioShortcutAnnouncement({ code: "rasterPrepCancelled" }))
-      .toBe("편집용 래스터 준비를 취소했습니다");
+      .toBe("편집용 래스터 준비를 취소했어요");
 
     const flushStart = preparation.indexOf("flushSync(() => {");
     const finalPreCommitAuthorityGuard = preparation.slice(0, flushStart).lastIndexOf(

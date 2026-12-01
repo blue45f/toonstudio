@@ -506,7 +506,7 @@ export function evaluateLineOfAction180Guard(
       currentSideSign: currentFloorplan.cameraSideSign,
       axisCrossed: false,
       status: "insufficient-actors",
-      message: "180도 가상선 비교를 위해 직전·현재 컷 모두 2인 이상 배치가 필요합니다.",
+      message: "180도 가상선을 비교하려면 직전 컷과 현재 컷 모두에 두 명 이상 있어야 해요.",
     };
   }
 
@@ -521,7 +521,7 @@ export function evaluateLineOfAction180Guard(
       currentSideSign: currSign,
       axisCrossed: false,
       status: "safe",
-      message: "180도 가상선 반평면이 일관되게 유지되고 있습니다.",
+      message: "180도 가상선 반평면이 일관되게 유지되고 있어요.",
     };
   }
 
@@ -532,7 +532,7 @@ export function evaluateLineOfAction180Guard(
       currentSideSign: currSign,
       axisCrossed: true,
       status: "intentional-override-approved",
-      message: "의도적 가상선 월선이 승인되어 연출 전환으로 기록되었습니다.",
+      message: "의도적 가상선 월선이 승인되어 연출 전환으로 기록됐어요.",
     };
   }
 
@@ -543,7 +543,7 @@ export function evaluateLineOfAction180Guard(
     axisCrossed: true,
     status: "axis-cross-warning",
     message:
-      "경고: 직전 컷과 반대쪽 반평면으로 카메라가 넘어가 인물 좌우 시선이 역전됩니다(180도 가상선 월선).",
+      "경고: 직전 컷과 반대쪽 반평면으로 카메라가 넘어가 인물 좌우 시선이 역전돼요(180도 가상선 월선).",
   };
 }
 

@@ -52,11 +52,11 @@ export function StudioUnifiedAssetWorkspaceDetail({
       )
     : undefined;
   const applyUnavailableReason = pendingId !== null
-    ? bi("다른 소재를 적용하는 중입니다.", "Another asset action is in progress.")
+    ? bi("다른 소재를 적용하는 중이에요.", "Another asset action is in progress.")
     : reviewLocked
-      ? bi("검토 잠금을 해제한 뒤 추가할 수 있습니다.", "Unlock review before adding assets.")
+      ? bi("검토 잠금을 해제한 뒤 추가할 수 있어요.", "Unlock review before adding assets.")
       : requiresReview && !acknowledged
-        ? bi("위 권리·출처 확인에 체크한 뒤 적용할 수 있습니다.", "Check the rights and source acknowledgement above before applying.")
+        ? bi("위 권리·출처 확인에 체크한 뒤 적용할 수 있어요.", "Check the rights and source acknowledgement above before applying.")
         : undefined;
   const facts = [
     ...new Set([...preview.facts, ...assetWorkspaceDetailsForItem(item)]),
@@ -178,7 +178,7 @@ export function StudioUnifiedAssetWorkspaceDetail({
                 {bi("권리·출처 확인 필요", "Review rights and source")}
               </strong>
               {bi(
-                "이 에셋의 사용 조건을 확인했으며 현재 작품에서 사용할 책임이 있음을 이해했습니다.",
+                "이 소재의 사용 조건을 확인했으며 현재 작품에서 사용할 책임이 있음을 이해했어요.",
                 "I have reviewed the usage conditions and understand my responsibility for using this asset in this work."
               )}
             </span>
@@ -186,7 +186,7 @@ export function StudioUnifiedAssetWorkspaceDetail({
         ) : (
           <p className="mt-3 border-t border-line pt-3 text-xs text-fg-3">
             {bi(
-              "내장 또는 확인된 소재입니다. 작품에 맞는 사용 조건을 확인하세요.",
+              "내장 또는 확인된 소재예요. 작품에 맞는 사용 조건을 확인하세요.",
               "A built-in or reviewed asset. Check the usage conditions for your work."
             )}
           </p>
@@ -236,7 +236,7 @@ export function StudioUnifiedAssetWorkspaceDetail({
         {reviewLocked ? (
           <p className="mt-2 text-xs text-warn break-keep">
             {bi(
-              "검토 잠금을 해제한 뒤 추가할 수 있습니다.",
+              "검토 잠금을 해제한 뒤 추가할 수 있어요.",
               "Unlock review before adding assets."
             )}
           </p>

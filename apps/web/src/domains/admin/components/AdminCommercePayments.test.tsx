@@ -49,9 +49,9 @@ describe("AdminCommercePayments 상태 표면 정합", () => {
     api.mockRejectedValue(new Error("결제 정보를 불러오지 못했습니다."));
     render(<AdminCommercePayments uid="admin" />);
     expect(
-      await screen.findByText("결제 내역을 불러오지 못했습니다. 잠시 후 다시 시도하세요."),
+      await screen.findByText("결제 내역을 불러오지 못했어요. 잠시 후 다시 시도해 주세요."),
     ).toBeTruthy();
-    expect(screen.queryByText("마켓 결제 내역이 없습니다.")).toBeNull();
+    expect(screen.queryByText("마켓 결제 내역이 없어요.")).toBeNull();
     // 실패 화면에서 로딩 스피너가 계속 돌면 안 된다.
     expect(screen.queryByRole("status", { name: "불러오는 중" })).toBeNull();
     expect(screen.getAllByRole("alert").length).toBeGreaterThanOrEqual(1);
@@ -64,7 +64,7 @@ describe("AdminCommercePayments 상태 표면 정합", () => {
         : Promise.resolve(commerceSettings),
     );
     render(<AdminCommercePayments uid="admin" />);
-    expect(await screen.findByText("마켓 결제 내역이 없습니다.")).toBeTruthy();
+    expect(await screen.findByText("마켓 결제 내역이 없어요.")).toBeTruthy();
     // 페이지 h1은 셸이 소유한다 — 임베드된 자손은 h1을 만들지 않는다.
     expect(
       screen.getByRole("heading", { level: 2, name: "사이트 무료/유료 운영" }),
@@ -87,7 +87,7 @@ describe("AdminCommercePayments 상태 표면 정합", () => {
     });
 
     render(<AdminCommercePayments uid="admin" />);
-    await screen.findByText("마켓 결제 내역이 없습니다.");
+    await screen.findByText("마켓 결제 내역이 없어요.");
     expect(listMarketplace).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByRole("searchbox", { name: "마켓 패키지 검색" }), {

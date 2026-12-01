@@ -1,4 +1,4 @@
-import { Bone, BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene } from "three";
+import { Bone, BufferGeometry, CustomBlending, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, ZeroFactor } from "three";
 import { describe, expect, it } from "vitest";
 
 import { captureCharacterSemanticPasses } from "../../character-shaper/character-shaper-semantic-psd";
@@ -11,10 +11,10 @@ import { CharacterGeometryStrokeThreeRuntime } from "./character-geometry-stroke
 import { executeCharacterAuthoringTask } from "./character-authoring-worker-runtime";
 
 import type { VRM } from "@pixiv/three-vrm";
-import type { WebGLRenderer } from "three";
+import type { Material, WebGLRenderer } from "three";
 
 describe("저작 파생 메시의 기존 PNG/PSD 장면 연결", () => {
-  it("beauty에는 groom·입체선·펜선을 함께 포함하고 각 semantic mask에서는 다른 부위를 숨긴다", async () => {
+  it("beauty에는 groom·입체선·펜선을 함께 포함하고 각 semantic mask에서는 그 부위만 색을 그린다", async () => {
     const scene = new Scene();
     const root = new Group(); root.name = "model"; scene.add(root);
     const head = new Bone(); head.name = "head-bone"; root.add(head);
@@ -52,21 +52,39 @@ describe("저작 파생 메시의 기존 PNG/PSD 장면 연결", () => {
       vrm: { scene: root } as VRM, width: 2, height: 2,
       onProgress: (progress) => { if (progress.phase === "render") pass = progress.pass; },
     }, { captureRgba: () => {
+      // 색을 그리는 메시만 센다: 보이는 메시 가운데 재질이 숨겨지지 않았고 홀드아웃(뒤를 지우기만 함)도 아닌 것.
       const names: string[] = [];
-      scene.traverseVisible((node) => { if (node instanceof Mesh) names.push(node.name); });
+      scene.traverseVisible((node) => {
+        if (!(node instanceof Mesh)) return;
+        const materials = (Array.isArray(node.material) ? node.material : [node.material]) as Material[];
+        const draws = materials.some((material) => material.visible
+          && !(material.blending === CustomBlending && material.blendSrc === ZeroFactor));
+        if (draws) names.push(node.name);
+      });
       visibleByPass.set(pass, names);
       return new Uint8ClampedArray(16).fill(255);
     } });
     const beauty = visibleByPass.get("beauty") ?? [];
-    const hair = beauty.find((name) => name.includes("groom"));
+    const hair = beauty.find((name) => name.startsWith("character-hair-groom:"));
+    const hairOutline = beauty.find((name) => name.startsWith("character-hair-groom-outline:"));
     const free = beauty.find((name) => name.includes("geometry-stroke:"));
     const line = beauty.find((name) => name.includes("surface-ink:"));
-    expect(hair).toBeDefined(); expect(free).toBeDefined(); expect(line).toBeDefined();
+    expect(hair).toBeDefined(); expect(hairOutline).toBeDefined(); expect(free).toBeDefined(); expect(line).toBeDefined();
+    // 마스크는 밑색과 같은 깨끗한 실루엣이다. 헤어 외곽선과 펜선은 선 그리기라 숨기고, 다른 부위는
+    // 홀드아웃으로 남아 앞에 있으면 그 부위를 가린다.
     expect(visibleByPass.get("mask-hair")).toEqual([hair]);
     expect(visibleByPass.get("mask-accessory")).toEqual([free]);
-    expect(visibleByPass.get("mask-face")).toEqual(["Face", line]);
+    expect(visibleByPass.get("mask-face")).toEqual(["Face"]);
+    if (!hair || !hairOutline) throw new Error("헤어 본체와 외곽선이 모두 필요합니다.");
+    const outline = root.getObjectByName(hairOutline);
+    expect(outline?.parent).toBe(root.getObjectByName(hair));
+    expect(outline?.userData.studioVrmCustomPartOutline).toBe(true);
+    expect(outline?.userData.toonstudioComponent).toBe("hair");
     expect(result.passes.map((entry) => entry.id)).toEqual(expect.arrayContaining(["beauty", "mask-hair", "mask-accessory", "mask-face"]));
     expect(source.visible).toBe(true);
+    const restored: string[] = [];
+    scene.traverseVisible((node) => { if (node instanceof Mesh) restored.push(node.name); });
+    expect(restored).toEqual(beauty);
     disposeCharacterSurfaceInkGroup(ink); geometry.dispose(); groom.dispose();
   });
 });

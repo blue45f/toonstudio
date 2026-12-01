@@ -37,13 +37,13 @@ describe("StudioBg3dProceduralStarterPanel", () => {
     );
 
     expect(screen.getByText("오리지널 · CC0")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "3D 캐릭터·배경·소품" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "3D 캐릭터, 배경, 소품" })).toBeTruthy();
     expect(screen.queryByText("절차형 무료 에셋")).toBeNull();
     expect(screen.getByText(/직접 제작 · CC0 1.0/)).toBeTruthy();
-    expect(screen.getByText("41개 3D 에셋 · 파츠별 편집")).toBeTruthy();
+    expect(screen.getByText("41개 3D 소재 · 파츠별 편집")).toBeTruthy();
     expect(screen.getAllByRole("button", { name: /장면에 추가$/ })).toHaveLength(6);
 
-    fireEvent.click(screen.getByRole("button", { name: "3D 에셋 35개 더 보기" }));
+    fireEvent.click(screen.getByRole("button", { name: "3D 소재 35개 더 보기" }));
     expect(screen.getAllByRole("button", { name: /장면에 추가$/ })).toHaveLength(41);
     expect(screen.getByRole("button", { name: "처음 6개만 보기" })).toBeTruthy();
   });
@@ -53,14 +53,14 @@ describe("StudioBg3dProceduralStarterPanel", () => {
       <StudioBg3dProceduralStarterPanel onInsert={(assetId) => successPlan(assetId)} />,
     );
 
-    fireEvent.change(screen.getByRole("searchbox", { name: "3D 에셋 검색" }), {
+    fireEvent.change(screen.getByRole("searchbox", { name: "3D 소재 검색" }), {
       target: { value: "가구" },
     });
     expect(screen.getAllByRole("button", { name: /장면에 추가$/ })).toHaveLength(6);
 
     fireEvent.click(screen.getByRole("radio", { name: "문·창호" }));
-    expect(screen.getByText("0개 3D 에셋 · 파츠별 편집")).toBeTruthy();
-    expect(screen.getByText("검색과 카테고리에 맞는 3D 에셋이 없습니다.")).toBeTruthy();
+    expect(screen.getByText("0개 3D 소재 · 파츠별 편집")).toBeTruthy();
+    expect(screen.getByText("검색과 카테고리에 맞는 3D 소재가 없어요.")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "검색·필터 초기화" }));
     expect(screen.getByRole("radio", { name: "전체" }).getAttribute("aria-checked")).toBe(
@@ -76,7 +76,7 @@ describe("StudioBg3dProceduralStarterPanel", () => {
 
     expect(onInsert).toHaveBeenCalledWith("ts3d-room-shell-v1");
     expect(screen.getByRole("status").textContent).toContain(
-      "오픈 룸 셸을(를) 4개 편집 파츠로 추가했습니다.",
+      "오픈 룸 셸을(를) 4개 편집 파츠로 추가했어요.",
     );
   });
 
@@ -95,12 +95,12 @@ describe("StudioBg3dProceduralStarterPanel", () => {
     const onInsert = vi.fn((assetId: string) => successPlan(assetId));
     render(
       <StudioBg3dProceduralStarterPanel
-        disabledReason="3D 장면을 복원하는 중입니다."
+        disabledReason="3D 장면을 복원하는 중이에요."
         onInsert={onInsert}
       />,
     );
 
-    expect(screen.getByText("3D 장면을 복원하는 중입니다.")).toBeTruthy();
+    expect(screen.getByText("3D 장면을 복원하는 중이에요.")).toBeTruthy();
     for (const button of screen.getAllByRole("button", { name: /장면에 추가$/ })) {
       expect((button as HTMLButtonElement).disabled).toBe(true);
     }

@@ -169,7 +169,7 @@ export const WEBTOON_DIVISION_STAGES: readonly WebtoonDivisionStageSpec[] = [
   {
     key: "compositing_vfx",
     order: 7,
-    labelKo: "7. 후보정·원꾸·이펙트",
+    labelKo: "7. 후보정, 원꾸, 이펙트",
     labelEn: "7. Compositing & VFX",
     ownerRoleKo: "후보정·조명 아티스트",
     ownerRoleEn: "Compositing & VFX",
@@ -238,7 +238,7 @@ export const DEFAULT_DIVISION_HANDOFF_PACKETS: readonly DivisionHandoffPacket[] 
     slaRemainingHours: 11,
     layerConflictCount: 0,
     checklist: [
-      { id: "chk-7", labelKo: "3D 배경 에셋 상업적 라이선스·귀속 증명서 매핑", labelEn: "3D asset commercial license & attribution mapped", mandatory: true, passed: true },
+      { id: "chk-7", labelKo: "3D 배경 소재 상업적 라이선스·귀속 증명서 매핑", labelEn: "3D asset commercial license & attribution mapped", mandatory: true, passed: true },
       { id: "chk-8", labelKo: "Z-Depth 안개 패스 및 그림자 멀티플라이 레이어 분리", labelEn: "Z-Depth fog pass & shadow multiply separated", mandatory: true, passed: true },
       { id: "chk-9", labelKo: "소실점 가이드라인(Perspective Ruler) 포함", labelEn: "Perspective ruler guide layer included", mandatory: false, passed: true },
     ],
@@ -358,7 +358,7 @@ export function evaluateHandoffPreflightGate(packet: DivisionHandoffPacket): Han
   const blockersEn: string[] = [];
 
   if (!specValid) {
-    blockersKo.push(`캔버스 규격 미달 (${packet.canvasWidthPx}px / ${packet.dpi}DPI — 최소 1200px / 300DPI 필요)`);
+    blockersKo.push(`캔버스 규격 미달 (${packet.canvasWidthPx}px / ${packet.dpi}DPI: 최소 1200px / 300DPI 필요)`);
     blockersEn.push(`Canvas spec below threshold (${packet.canvasWidthPx}px / ${packet.dpi}DPI — requires >=1200px / >=300DPI)`);
   }
   if (packet.layerConflictCount > 0) {
@@ -422,8 +422,8 @@ export function simulateStageBranchMerge(
     totalConflictingLayers,
     mergedCutCount,
     summaryKo: canAutoMerge
-      ? `모든 작업 브랜치(${branches.length}개)가 Ready for Stage 상태이며 레이어 충돌 없이 즉시 병합 가능합니다.`
-      : `총 ${branches.length}개 브랜치 중 ${readyBranches}개 준비 완료 · 레이어 충돌 ${totalConflictingLayers}건을 먼저 해결해야 자동 병합됩니다.`,
+      ? `모든 작업 브랜치(${branches.length}개)가 Ready for Stage 상태이며 레이어 충돌 없이 즉시 병합 가능해요.`
+      : `총 ${branches.length}개 브랜치 중 ${readyBranches}개 준비 완료 · 레이어 충돌 ${totalConflictingLayers}건을 먼저 해결해야 자동 병합돼요.`,
     summaryEn: canAutoMerge
       ? `All ${branches.length} stage branches are Ready for Stage and can auto-merge with zero layer conflicts.`
       : `${readyBranches}/${branches.length} branches ready · resolve ${totalConflictingLayers} layer conflict(s) before auto-merge.`,

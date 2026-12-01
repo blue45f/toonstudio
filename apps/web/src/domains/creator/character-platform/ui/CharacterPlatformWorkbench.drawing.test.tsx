@@ -263,7 +263,9 @@ describe("CharacterPlatformWorkbench drawing mode", () => {
       const psdOptions = screen.getByTestId("shaper-psd-preflight-options");
       expect(psdOptions.textContent).toContain("비활성");
       expect(screen.getByText(/헤어 분리 생략:/u)).toBeTruthy();
-      expect(psdOptions.textContent).toContain("a = 1 - r");
+      expect(psdOptions.textContent).toContain("머리카락 그룹 분리");
+      expect(psdOptions.textContent).not.toContain("a = 1 - r");
+      expect(psdOptions.textContent).not.toContain("SHAPER");
 
       const camSelect = screen.getByTestId("workbench-camera-style-select") as HTMLSelectElement;
       expect(camSelect.value).toBe("unity");
@@ -272,7 +274,7 @@ describe("CharacterPlatformWorkbench drawing mode", () => {
 
       const gazeLockBtn = screen.getByTestId("workbench-eyeball-gaze-lock");
       expect((gazeLockBtn as HTMLButtonElement).disabled).toBe(true);
-      expect(screen.getByText("이 모델에 VRM LookAt이 없어 시선을 바꿀 수 없습니다.")).toBeTruthy();
+      expect(screen.getByText("이 모델에 VRM LookAt이 없어 시선을 바꿀 수 없어요.")).toBeTruthy();
 
       fireEvent.click(screen.getByRole("tab", { name: "웹 코어" }));
       const licenseMatrix = screen.getByTestId("workbench-vrm-license-matrix");

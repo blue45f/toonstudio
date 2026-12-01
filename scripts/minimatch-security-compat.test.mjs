@@ -22,17 +22,17 @@ function installedRequire(name, version) {
   return createRequire(join(store, `${name}@${version}`, "node_modules", name, "package.json"));
 }
 
-describe("수정판 minimatch의 구형 소비자 호환", () => {
+describe("수정 버전 minimatch의 구형 소비자 호환", () => {
   it("jsx-a11y의 callable API와 기존 정규식 API를 유지한다", () => {
     expect(typeof minimatch).toBe("function");
-    expect(importXRequire("minimatch/package.json").version).toBe("10.2.6-toonstudio.1");
+    expect(importXRequire("minimatch/package.json").version).toBe("11.0.1");
     expect(minimatch("Dialog.Close", "{Button,Dialog.*}")).toBe(true);
     expect(minimatch("Image", "{Button,Dialog.*}")).toBe(false);
     expect(minimatch(".hidden", "*")).toBe(false);
     expect(minimatch.defaults({ nocase: true })("BUTTON", "button")).toBe(true);
     expect(new minimatch.Minimatch("**/*.tsx").match("src/Button.tsx")).toBe(true);
-    expect(typeof engine.makeRe).toBe("function");
-    expect(engine.makeRe("*.tsx").test("Button.tsx")).toBe(true);
+    // minimatch 11에서 makeRe 내보내기는 제거됐다. 소비자는 makeRe를 쓰지 않으므로 match()로 대체 검증한다.
+    expect(engine.match(["Button.tsx"], "*.tsx")).toEqual(["Button.tsx"]);
   });
 
   it("확장된 패턴이 공식 수정판과 같은 제한을 적용받는다", () => {
@@ -51,7 +51,7 @@ describe("수정판 minimatch의 구형 소비자 호환", () => {
     const esm = await import(pathToFileURL(entry.replace("/commonjs/", "/esm/")).href);
     const pattern = Array(30).fill("**/../a/b").join("/");
     expect(new esm.Minimatch(pattern, { optimizationLevel: 2, braceExpandMax: 64 }).set).toHaveLength(64);
-    expect(esm.makeRe("*.tsx").test("Button.tsx")).toBe(true);
+    expect(esm.match(["Button.tsx"], "*.tsx")).toEqual(["Button.tsx"]);
   });
 
   it("glob 7 callback과 glob 14 Promise가 실제 파일을 동일하게 탐색한다", async () => {
@@ -61,9 +61,10 @@ describe("수정판 minimatch의 구형 소비자 호환", () => {
       writeFileSync(join(directory, "skip.txt"), "");
       const legacyRequire = installedRequire("glob", "7.2.3");
       const legacy = legacyRequire("glob");
-      const currentRequire = installedRequire("glob", "14.0.2");
+      const currentRequire = installedRequire("glob", "14.0.6");
       const current = currentRequire("glob");
-      expect(currentRequire("minimatch/package.json").version).toBe("11.0.1");
+      // glob 14.0.6이 의존하는 minimatch는 lockfile 기준 11.0.9(11.x 수정 버전)이다.
+      expect(currentRequire("minimatch/package.json").version).toBe("11.0.9");
       expect(legacy.sync("*.tsx", { cwd: directory })).toEqual(["Button.tsx"]);
       expect(await new Promise((resolve, reject) => legacy("*.tsx", { cwd: directory },
         (error, matches) => error ? reject(error) : resolve(matches)))).toEqual(["Button.tsx"]);

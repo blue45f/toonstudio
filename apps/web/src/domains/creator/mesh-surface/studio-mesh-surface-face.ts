@@ -33,7 +33,7 @@ export function triangulateStudioHybridDccRenderQuad(
   if (vertexIds.length !== 4 || points.length !== 4 || new Set(vertexIds).size !== 4
     || !vertexIds.every((id) => Number.isSafeInteger(id) && id >= 0)
     || a === undefined || b === undefined || c === undefined || d === undefined) {
-    throw new Error(`면 ${faceId}는 검증된 quad 파생 경로가 필요합니다.`);
+    throw new Error(`면 ${faceId}는 검증된 quad 파생 경로가 필요해요.`);
   }
   validateStudioHybridDccFanPolygon(points, faceId);
   return [[a, b, c], [a, c, d]];

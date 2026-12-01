@@ -48,16 +48,16 @@ interface PoolEntry {
 }
 
 function abortError(): DOMException {
-  return new DOMException("Skia image source 요청이 취소되었습니다.", "AbortError");
+  return new DOMException("Skia image source 요청이 취소됐어요.", "AbortError");
 }
 
 function disposedError(): Error {
-  return new Error("Skia image source pool이 이미 해제되었습니다.");
+  return new Error("Skia image source pool이 이미 해제됐어요.");
 }
 
 function normalizeSource(source: string): string {
   const normalized = typeof source === "string" ? source.trim() : "";
-  if (!normalized) throw new TypeError("Skia image source는 비어 있을 수 없습니다.");
+  if (!normalized) throw new TypeError("Skia image source는 비어 있을 수 없어요.");
   return normalized;
 }
 
@@ -82,7 +82,7 @@ function raceWithAbort<T>(promise: Promise<T>, signal: AbortSignal | undefined):
 }
 
 async function loadBrowserImage(source: string, signal: AbortSignal): Promise<HTMLImageElement> {
-  if (typeof Image !== "function") throw new Error("브라우저 이미지 디코더를 사용할 수 없습니다.");
+  if (typeof Image !== "function") throw new Error("브라우저 이미지 디코더를 사용할 수 없어요.");
   if (signal.aborted) throw abortError();
   const image = new Image();
   image.decoding = "async";
@@ -106,7 +106,7 @@ async function loadBrowserImage(source: string, signal: AbortSignal): Promise<HT
     image.onerror = () => {
       cleanup();
       image.src = "";
-      reject(new Error("Skia image source를 디코딩하지 못했습니다."));
+      reject(new Error("Skia image source를 디코딩하지 못했어요."));
     };
     image.src = source;
   });

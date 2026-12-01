@@ -126,14 +126,14 @@ export function StudioDrawingInputProfileLibraryPanel({
       setProfiles(snapshot.profiles);
       setNotice(
         snapshot.malformed
-          ? "손상된 프로필 저장값은 사용하지 않고 안전한 빈 라이브러리로 열었습니다."
+          ? "손상된 프로필 저장값은 사용하지 않고 안전한 빈 라이브러리로 열었어요."
           : snapshot.profiles.length > 0
-            ? `내 입력 프로필 ${snapshot.profiles.length}개를 불러왔습니다.`
-            : "현재 입력감을 이름 붙여 저장하면 다른 문서에서도 바로 다시 쓸 수 있습니다.",
+            ? `내 입력 프로필 ${snapshot.profiles.length}개를 불러왔어요.`
+            : "현재 입력감을 이름 붙여 저장하면 다른 문서에서도 바로 다시 쓸 수 있어요.",
       );
     } catch (cause) {
       setNotice(
-        translateNow("studio.brushCanvasStatus.brush.profileOpenFailed", { detail: cause instanceof Error ? cause.message : String(cause) }, "입력 프로필 저장소를 열지 못했습니다. 현재 작업 설정은 그대로 유지됩니다: {detail}"),
+        translateNow("studio.brushCanvasStatus.brush.profileOpenFailed", { detail: cause instanceof Error ? cause.message : String(cause) }, "입력 프로필 저장소를 열지 못했어요. 현재 작업 설정은 그대로 유지돼요: {detail}"),
       );
     } finally {
       setBusy(false);
@@ -176,12 +176,12 @@ export function StudioDrawingInputProfileLibraryPanel({
       setName("");
       setNotice(
         existing
-          ? `${normalizedName} 프로필을 현재 입력감으로 갱신했습니다.`
-          : `${normalizedName} 프로필을 이 기기에 저장했습니다.`,
+          ? `${normalizedName} 프로필을 현재 입력감으로 갱신했어요.`
+          : `${normalizedName} 프로필을 이 기기에 저장했어요.`,
       );
     } catch (cause) {
       setNotice(
-        translateNow("studio.brushCanvasStatus.brush.profileSaveFailed", { detail: cause instanceof Error ? cause.message : String(cause) }, "입력 프로필을 저장하지 못했습니다. 현재 입력감은 바뀌지 않았습니다: {detail}"),
+        translateNow("studio.brushCanvasStatus.brush.profileSaveFailed", { detail: cause instanceof Error ? cause.message : String(cause) }, "입력 프로필을 저장하지 못했어요. 현재 입력감은 바뀌지 않았어요: {detail}"),
       );
     } finally {
       setBusy(false);
@@ -194,10 +194,10 @@ export function StudioDrawingInputProfileLibraryPanel({
       const repository = await acquireProductStudioDrawingInputProfileLibrary();
       const result = await repository.deleteProfile(profile.id);
       setProfiles(result.profiles);
-      setNotice(`${profile.name} 프로필을 삭제했습니다.`);
+      setNotice(`${profile.name} 프로필을 삭제했어요.`);
     } catch (cause) {
       setNotice(
-        translateNow("studio.brushCanvasStatus.brush.profileDeleteFailed", { detail: cause instanceof Error ? cause.message : String(cause) }, "프로필을 삭제하지 못했습니다: {detail}"),
+        translateNow("studio.brushCanvasStatus.brush.profileDeleteFailed", { detail: cause instanceof Error ? cause.message : String(cause) }, "프로필을 삭제하지 못했어요: {detail}"),
       );
     } finally {
       setBusy(false);
@@ -220,7 +220,7 @@ export function StudioDrawingInputProfileLibraryPanel({
             내 입력 프로필
           </h2>
           <p className="mt-0.5 text-[0.6rem] leading-relaxed text-fg-3">
-            브러시 자체가 아니라 안정화·후처리·필압 응답만 기기에 저장합니다.
+            브러시 자체가 아니라 안정화·후처리·필압 응답만 기기에 저장해요.
           </p>
         </div>
         <button
@@ -279,14 +279,14 @@ export function StudioDrawingInputProfileLibraryPanel({
             </button>
           </div>
           <p className="mt-1.5 text-[0.52rem] leading-relaxed text-fg-3">
-            같은 이름으로 다시 저장하면 갱신합니다 · 최대 {STUDIO_DRAWING_INPUT_CUSTOM_PROFILE_LIMIT}개
+            같은 이름으로 다시 저장하면 갱신해요 · 최대 {STUDIO_DRAWING_INPUT_CUSTOM_PROFILE_LIMIT}개
           </p>
         </section>
 
         <section aria-label="저장된 입력 프로필" className="space-y-1.5">
           {profiles.length === 0 ? (
             <p className="rounded-xl border border-dashed border-line px-3 py-5 text-center text-[0.58rem] leading-relaxed text-fg-3">
-              {t("studio.brushCanvasStatus.brush.profileEmpty", "저장된 프로필이 없습니다. 현재 잘 맞는 입력감을 저장해 두면 캔버스나 문서가 바뀌어도 다시 적용할 수 있습니다.")}
+              {t("studio.brushCanvasStatus.brush.profileEmpty", "저장된 프로필이 없어요. 현재 잘 맞는 입력감을 저장해 두면 캔버스나 문서가 바뀌어도 다시 적용할 수 있어요.")}
             </p>
           ) : profiles.map((profile) => {
             const active = snapshotMatches(currentSnapshot, profile.snapshot);
@@ -303,7 +303,7 @@ export function StudioDrawingInputProfileLibraryPanel({
                   aria-pressed={active}
                   onClick={() => {
                     applySnapshot(profile.snapshot);
-                    setNotice(`${profile.name} 프로필을 적용했습니다.`);
+                    setNotice(`${profile.name} 프로필을 적용했어요.`);
                   }}
                   className={cn(
                     "min-h-10 min-w-0 flex-1 rounded-lg px-1 text-left",

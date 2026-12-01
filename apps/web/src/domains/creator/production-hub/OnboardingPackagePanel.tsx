@@ -54,7 +54,7 @@ export function OnboardingPackagePanel({
       </div>
       <p className="mt-1 text-xs leading-5 text-fg-2">
         {bt(
-          "역할 규칙·참조 컷·일정 규칙·첫 작업 브리프가 초대에 함께 묶입니다. 수락하면 아래 순서대로 확인하세요.",
+          "역할 규칙, 참조 컷, 일정 규칙, 첫 작업 브리프가 초대에 함께 묶여요. 수락하면 아래 순서대로 확인하세요.",
           "Role rules, reference cuts, schedule rules, and the first-task brief travel with this invite. After accepting, go through them in order.",
         )}
       </p>
@@ -87,7 +87,7 @@ export function OnboardingPackagePanel({
           {pkg.referenceCutsMissing && (
             <p className="mt-1 text-[0.6875rem] leading-5 text-warn">
               {bt(
-                "연결된 참조 컷이 아직 없습니다. 작품 참조 보드에서 위 안내에 맞는 컷을 골라 주세요 — 없는 컷을 패키지가 지어내지 않습니다.",
+                "연결된 참조 컷이 아직 없어요. 작품 참조 보드에서 위 안내에 맞는 컷을 골라 주세요. 없는 컷을 패키지가 지어내지 않아요.",
                 "No reference cuts are linked yet. Pick cuts matching the guide from the project reference board — the package never invents cuts.",
               )}
             </p>
@@ -118,7 +118,7 @@ export function OnboardingPackagePanel({
           ) : (
             <p className="mt-1 text-[0.6875rem] leading-5 text-fg-3">
               {bt(
-                "작품을 함께 초대하면 브리프가 그 작품의 제작 보드로 바로 이어집니다.",
+                "작품을 함께 초대하면 브리프가 그 작품의 제작 보드로 바로 이어져요.",
                 "Invite with a project and the brief links straight to that project's production board.",
               )}
             </p>
@@ -149,12 +149,12 @@ export function OnboardingPackagePanel({
         </button>
         {copied && (
           <span role="status" className="text-xs font-bold text-accent">
-            {bt("패키지를 복사했습니다. 초대 링크와 함께 전달하세요.", "Package copied. Send it together with the invite link.")}
+            {bt("패키지를 복사했어요. 초대 링크와 함께 전달하세요.", "Package copied. Send it together with the invite link.")}
           </span>
         )}
         {copyFailed && (
           <span role="alert" className="text-xs font-bold text-bad">
-            {bt("복사 권한이 없습니다. 아래 텍스트를 선택해 직접 복사하세요.", "No clipboard permission. Select the text below and copy it manually.")}
+            {bt("복사 권한이 없어요. 아래 텍스트를 선택해 직접 복사하세요.", "No clipboard permission. Select the text below and copy it manually.")}
           </span>
         )}
       </div>

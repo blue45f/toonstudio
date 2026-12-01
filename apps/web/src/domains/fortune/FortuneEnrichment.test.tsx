@@ -17,7 +17,7 @@ describe("optional fortune enrichment UI", () => {
     await waitFor(() => expect(screen.getByText("29일의 음력 날짜·윤달·요일 대조 일치")).toBeTruthy());
     expect(fetcher.mock.calls[0][0]).toBe("/api/fortune/calendar?month=2024-02");
     expect(fetcher.mock.calls[0][1]).toMatchObject({ credentials: "omit", cache: "no-store" });
-    expect(screen.getByText(/운세 예측력이나 사주 전체의 공식 인증이 아닙니다/)).toBeTruthy();
+    expect(screen.getByText(/운세 예측력이나 사주 전체의 공식 인증이 아니에요/)).toBeTruthy();
   });
   it.each(["network", "wrong-month", "partial", "duplicate", "expired"])("retains base content after %s failure", async (mode) => {
     const result = checks();
@@ -28,7 +28,7 @@ describe("optional fortune enrichment UI", () => {
     const fetcher = vi.fn(); if (mode === "network") fetcher.mockRejectedValue(new Error("offline")); else fetcher.mockResolvedValue(new Response(JSON.stringify(result)));
     vi.stubGlobal("fetch", fetcher); render(<FortuneEnrichment reading={base} />);
     fireEvent.click(screen.getByRole("button", { name: "공공 데이터로 대조하기" }));
-    await waitFor(() => expect(screen.getByText(/추가 데이터를 확인할 수 없어 기본 로컬 해석을 유지합니다/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/추가 데이터를 확인할 수 없어 기본 로컬 해석을 유지해요/)).toBeTruthy());
   });
   it("provides Korean daily/weekly/monthly content without a server", () => {
     const fetcher = vi.fn(); vi.stubGlobal("fetch", fetcher);

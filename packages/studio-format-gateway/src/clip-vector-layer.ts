@@ -1,10 +1,13 @@
 /**
  * `.clip` 문서 벡터·스크린톤 레이어 복원 파서 & `.sut` 커스텀 PNG 브러시 팁/종이 텍스처 추출기.
  *
- * 공개 명세(S1 nanikasheila/CLIP_STUDIO_PAINT_Format, S2 wamsoft/clipparse)와 기존
- * `chunked-sqlite-document-types.ts` · `csp-sut.ts` 판독기 계약 위에 구축된 순수 방어적 파서다.
- * 신뢰할 수 없는 외부 바이너리에 대해 엄격한 바이트·픽셀·스트로크 상한을 강제하고,
- * 미인식 레코드는 조용히 버리지 않고 진단 경고로 남긴다.
+ * 주의(2026-11-29 대조): 이 파일의 `.clip` 벡터·스크린톤 부분은 공개 명세(S1 05·S2)와 다른 배치를 읽는다. 명세에서 벡터 목록은
+ * `VectorObjectList.VectorData`가 가리키는 외부 청크(빅엔디언 객체와 점)이고, `VectorNormal` 표와 `"TSV4"` 형식은 명세에 없다. 스크린톤 복원이
+ * 읽는 `LayerUseEffect`·`LayerTone*` 열도 명세에 없다. 그래서 실제 `.clip`에서는 빈 결과나 뜻 없는 값이 나올 수 있다. 명세에 기반한 판독은
+ * `importChunkedSqliteDocument`가 돌려주는 `ClipLayer.vector`(`chunked-sqlite-vector.ts`)를 쓴다. 근거는 설계 문서
+ * `docs/design/chunked-sqlite-document-reader-secondary-spec-2026-10-29.md` 8절에 있다. `.sut` 소재 추출 부분은 이 대조의 대상이 아니었다.
+ *
+ * 신뢰할 수 없는 외부 바이너리에 대해 엄격한 바이트·픽셀·스트로크 상한을 강제하고, 미인식 레코드는 조용히 버리지 않고 진단 경고로 남긴다.
  */
 import {
   CLIP_SQLITE_MAX_IN_VALUES,
@@ -93,8 +96,10 @@ function bytesEqualAt(haystack: Uint8Array, needle: Uint8Array, offset: number):
  * - 구조화 헤더 `"TSV4"`(little-endian): `[4B magic][2B flags][2B strokeCount]` +
  *   각 스트로크 `[4B pointCount][4B brushWidth f32][4B rgba u8*4][1B flags (bit0=closed, bit1=spline)]`
  *   + 각 제어점 `[4B x16 i32 (1/16 서브픽셀)][4B y16 i32][2B pressure u16][2B widthScale u16][2B density u16]`
- * - 레거시 big-endian 스트로크 덩어리(S1 관찰 기반): `[4B strokeCount BE]` +
+ * - 레거시 big-endian 스트로크 덩어리: `[4B strokeCount BE]` +
  *   각 스트로크 `[4B pointCount BE][8B brushWidth f64 BE][4B rgba]` + 각 제어점 `[8B x f64 BE][8B y f64 BE][8B pressure f64 BE]`
+ *
+ * @deprecated 두 형식 모두 공개 명세(S1 05)의 `VectorData` 배치가 아니다. `.clip` 벡터는 `ClipLayer.vector`를 쓴다.
  */
 export function parseClipVectorStrokeBlob(
   bytes: Uint8Array,
@@ -256,7 +261,11 @@ export function parseClipVectorStrokeBlob(
   return { strokes: [], warnings };
 }
 
-/** 테스트·교환 직렬화용 TSV4 바이너리 벡터 스트로크 인코더. */
+/**
+ * 테스트·교환 직렬화용 TSV4 바이너리 벡터 스트로크 인코더.
+ *
+ * @deprecated TSV4는 공개 명세의 형식이 아니다(위 `parseClipVectorStrokeBlob` 참조).
+ */
 export function encodeClipVectorStrokeBlob(strokes: readonly ClipVectorStroke[]): Uint8Array {
   let totalBytes = 8;
   for (const stroke of strokes) {
@@ -305,7 +314,12 @@ function asNumber(value: ClipSqliteValue | undefined): number | null {
   return null;
 }
 
-/** SQLite 문서 DB에서 벡터 레이어 스트로크를 복원한다. */
+/**
+ * SQLite 문서 DB에서 벡터 레이어 스트로크를 복원한다.
+ *
+ * @deprecated 공개 명세에 없는 `VectorNormal` 표와 인라인 BLOB을 읽는다. 명세에서 획은 `VectorObjectList.VectorData`가 가리키는 외부 청크에
+ * 있으므로 DB만으로는 읽을 수 없다. `.clip` 벡터는 `ClipLayer.vector`를 쓴다.
+ */
 export async function restoreClipVectorLayersFromSqlite(
   db: ClipSqliteDatabase,
   layerIds: readonly number[],
@@ -421,7 +435,11 @@ const TONE_SHAPE_MAP: Readonly<Record<number, ClipScreentonePattern>> = Object.f
   5: "noise",
 });
 
-/** SQLite `Layer` 표의 스크린톤(톤화) 메타데이터를 복원한다. */
+/**
+ * SQLite `Layer` 표의 스크린톤(톤화) 메타데이터를 복원한다.
+ *
+ * @deprecated 읽는 `LayerUseEffect`·`LayerTone*` 열이 공개 명세(S1·S2)에 없다. 명세의 레이어 효과는 `LayerEffectAttached`·`LayerEffectInfo`다.
+ */
 export async function restoreClipScreentoneLayersFromSqlite(
   db: ClipSqliteDatabase,
   layerIds: readonly number[],
@@ -475,7 +493,7 @@ export async function restoreClipScreentoneLayersFromSqlite(
       const useEffect = asInteger(get("LayerUseEffect")) ?? 0;
       const effectType = asInteger(get("LayerEffectType")) ?? 0;
       const toneLines = asNumber(get("LayerToneLines"));
-      // S1/S2: LayerUseEffect 비트가 켜져 있거나 명시적 LayerToneLines > 0이면 톤 레이어로 판정
+      // 출처 없는 가정: LayerUseEffect 비트가 켜져 있거나 LayerToneLines > 0이면 톤 레이어로 본다(이 열들은 공개 명세에 없다)
       const enabled = (useEffect !== 0 && (effectType === 0 || (effectType & 2) !== 0)) || (toneLines !== null && toneLines > 0);
       if (!enabled) continue;
       const shapeCode = asInteger(get("LayerToneShape")) ?? 0;

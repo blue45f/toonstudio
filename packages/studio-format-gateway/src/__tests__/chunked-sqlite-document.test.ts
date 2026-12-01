@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
+import { initMask, initRgba } from "../../../../tests/corpus/formats/chunked-sqlite-block-fixtures";
 import {
   buildClipDocument,
   fixtureExternalId,
@@ -238,24 +239,52 @@ describe("importChunkedSqliteDocument: 레이어 속성", () => {
     });
 
     expect(layerNamed(result, "plain")).toMatchObject({ clipToBelow: false, editLocked: false, transparencyLocked: false, lockRaw: 0, uuid: "00000000-0000-4000-8000-000000000002" });
-    expect(layerNamed(result, "g")).toMatchObject({ kind: "folder", clipToBelow: true, editLocked: true, transparencyLocked: true, lockRaw: 17, folderFlags: 17, uuid: "11111111-2222-4333-8444-555555555555" });
+    expect(layerNamed(result, "g")).toMatchObject({ kind: "folder", clipToBelow: true, editLocked: true, transparencyLocked: true, lockRaw: 17, folderFlags: 17, folderCollapsed: true, uuid: "11111111-2222-4333-8444-555555555555" });
+    expect(layerNamed(result, "plain").folderCollapsed).toBe(false);
   });
 
-  it("잠금은 비트 0(편집)과 비트 4(투명 픽셀)만 풀어 읽고 나머지 비트는 원본 값으로만 남긴다", async () => {
+  it("폴더 플래그의 비트 0(폴더)과 비트 4(접힘)가 모두 켜져야 접힌 폴더다(15차 개정, R1)", async () => {
+    const result = await importSpec({
+      layers: [
+        { id: 1, children: [2, 3, 4] },
+        { id: 2, name: "open", folder: true, overrides: { LayerFolder: 1 } },
+        { id: 3, name: "closed", folder: true, overrides: { LayerFolder: 0x11 } },
+        rasterLayer(4, "flag-only", 2, 2, { overrides: { LayerFolder: 0x10 } }),
+      ],
+    });
+    expect([layerNamed(result, "open"), layerNamed(result, "closed"), layerNamed(result, "flag-only")].map((layer) => [layer.kind, layer.folderFlags, layer.folderCollapsed])).toEqual([
+      ["folder", 1, false],
+      ["folder", 0x11, true],
+      ["raster", 0x10, false],
+    ]);
+  });
+
+  it("잠금은 비트 0(편집)·4(투명 픽셀)·5(위치)·6(화상 픽셀)을 풀어 읽고 나머지 비트는 원본 값으로만 남긴다", async () => {
     const lockOf = async (lock: number) => {
       const result = await importSpec({ layers: [{ id: 1, children: [2] }, { id: 2, name: "x", folder: true, lock }] });
       const layer = result.layers[0]!;
-      return [layer.editLocked, layer.transparencyLocked, layer.lockRaw];
+      return [layer.editLocked, layer.transparencyLocked, layer.positionLocked, layer.imageLocked, layer.lockRaw];
     };
 
-    expect(await lockOf(1)).toEqual([true, false, 1]);
-    expect(await lockOf(16)).toEqual([false, true, 16]);
-    expect(await lockOf(17)).toEqual([true, true, 17]);
-    expect(await lockOf(2)).toEqual([false, false, 2]);
-    expect(await lockOf(4)).toEqual([false, false, 4]);
-    expect(await lockOf(8)).toEqual([false, false, 8]);
-    expect(await lockOf(32)).toEqual([false, false, 32]);
-    expect(await lockOf(0)).toEqual([false, false, 0]);
+    expect(await lockOf(1)).toEqual([true, false, false, false, 1]);
+    expect(await lockOf(16)).toEqual([false, true, false, false, 16]);
+    expect(await lockOf(17)).toEqual([true, true, false, false, 17]);
+    expect(await lockOf(32)).toEqual([false, false, true, false, 32]);
+    expect(await lockOf(64)).toEqual([false, false, false, true, 64]);
+    expect(await lockOf(0x71)).toEqual([true, true, true, true, 0x71]);
+    expect(await lockOf(2)).toEqual([false, false, false, false, 2]);
+    expect(await lockOf(4)).toEqual([false, false, false, false, 4]);
+    expect(await lockOf(8)).toEqual([false, false, false, false, 8]);
+    expect(await lockOf(128)).toEqual([false, false, false, false, 128]);
+    expect(await lockOf(0)).toEqual([false, false, false, false, 0]);
+  });
+
+  it("클리핑은 CSP처럼 LayerClip의 비트 0만 본다(19차 개정)", async () => {
+    const result = await importSpec({
+      layers: [{ id: 1, children: [2, 3, 4] }, { id: 2, name: "c1", folder: true, clip: 1 }, { id: 3, name: "c2", folder: true, clip: 2 }, { id: 4, name: "c3", folder: true, clip: 3 }],
+    });
+
+    expect(["c1", "c2", "c3"].map((name) => layerNamed(result, name).clipToBelow)).toEqual([true, false, true]);
   });
 
   it("레이어 색은 32비트 값의 상위 8비트이고 켜짐 여부를 따로 알린다", async () => {
@@ -348,7 +377,7 @@ describe("importChunkedSqliteDocument: 색 형식과 초기 색", () => {
     const result = await importSpec({
       layers: [
         { id: 1, children: [2, 3] },
-        { id: 2, name: "red", raster: { width: 300, height: 10, kind: "rgba", hasColor: true, packedRgba: 0xff0000ff, emptyBlocks: new Set([0, 1]), pixelAt: () => [9, 9, 9, 9] } },
+        { id: 2, name: "red", raster: { width: 300, height: 10, kind: "rgba", ...initRgba(255, 0, 0, 255), emptyBlocks: new Set([0, 1]), pixelAt: () => [9, 9, 9, 9] } },
         { id: 3, name: "clear", raster: { width: 4, height: 4, kind: "rgba", emptyBlocks: new Set([0]), pixelAt: () => [9, 9, 9, 9] } },
       ],
     });
@@ -358,6 +387,29 @@ describe("importChunkedSqliteDocument: 색 형식과 초기 색", () => {
     expect(Array.from(red.pixels!.subarray(0, 4))).toEqual([255, 0, 0, 255]);
     expect(Array.from(red.pixels!.subarray(red.pixels!.byteLength - 4))).toEqual([255, 0, 0, 255]);
     expect(layerNamed(result, "clear").initialPixel).toEqual([0, 0, 0, 0]);
+  });
+
+  it("BlockCheckSum이 맞지 않는 블록은 CSP처럼 데이터를 버리고 초기 색으로 두며 레이어마다 경고한다(맞으면 그대로 읽는다)", async () => {
+    const result = await importSpec({
+      layers: [
+        { id: 1, children: [2, 3] },
+        { id: 2, name: "checked", raster: { width: 300, height: 4, kind: "rgba", checksums: "adler", pixelAt: () => [1, 2, 3, 255] } },
+        { id: 3, name: "corrupt", raster: { width: 300, height: 4, kind: "rgba", checksums: [1, 2], pixelAt: () => [1, 2, 3, 255] } },
+      ],
+    });
+
+    expect(layerNamed(result, "checked")).toMatchObject({ storedBlocks: 2 });
+    const corrupt = layerNamed(result, "corrupt");
+    expect(corrupt.storedBlocks).toBe(0);
+    expect(new Set(corrupt.pixels)).toEqual(new Set([0]));
+    expect(result.warnings).toEqual([
+      {
+        scope: "resource",
+        code: "clip-block-checksum-mismatch",
+        message: "픽셀: 블록 2개의 BlockCheckSum(Adler-32)이 맞지 않아 CSP처럼 그 블록의 데이터를 버리고 초기 색을 썼다",
+        path: 'layers[0] (id 3 "corrupt")',
+      },
+    ]);
   });
 });
 
@@ -380,12 +432,12 @@ describe("importChunkedSqliteDocument: 마스크", () => {
     expect(layerNamed(result, "mask-off").mask).toMatchObject({ enabled: false });
   });
 
-  it("마스크의 바깥 값은 InitColor에서 온다: 색이 있으면 알파 바이트, 없으면 0", async () => {
+  it("마스크의 바깥 값은 InitColor에서 온다: 초기화가 켜져 있으면 알파 값의 상위 바이트, 꺼져 있으면 0", async () => {
     const result = await importSpec({
       layers: [
         { id: 1, children: [2, 3, 4] },
-        rasterLayer(2, "visible-outside", 4, 4, { mask: maskOf(4, 4, { hasColor: true, packedRgba: 0xffffffff, emptyBlocks: new Set([0]) }) }),
-        rasterLayer(3, "half-outside", 4, 4, { mask: maskOf(4, 4, { hasColor: true, packedRgba: 0x00000080, emptyBlocks: new Set([0]) }) }),
+        rasterLayer(2, "visible-outside", 4, 4, { mask: maskOf(4, 4, { ...initMask(255), emptyBlocks: new Set([0]) }) }),
+        rasterLayer(3, "half-outside", 4, 4, { mask: maskOf(4, 4, { ...initMask(0x80), emptyBlocks: new Set([0]) }) }),
         rasterLayer(4, "hidden-outside", 4, 4, { mask: maskOf(4, 4, { emptyBlocks: new Set([0]) }) }),
       ],
     });
@@ -485,7 +537,7 @@ describe("importChunkedSqliteDocument: 레이어 종류", () => {
     expect(result.unsupported[1]!.path).toContain("id 2");
   });
 
-  it("텍스트·벡터·채움 레이어는 저장된 픽셀이 있어도 읽지 않고 clip-layer-kind-not-rendered로 알린다", async () => {
+  it("텍스트·벡터·채움 레이어는 저장된 픽셀이 있어도 읽지 않고 알린다(텍스트는 글자 이미지만 놓는다, 22차 개정)", async () => {
     const result = await importSpec({
       layers: [
         { id: 1, children: [2, 3, 4] },
@@ -501,7 +553,7 @@ describe("importChunkedSqliteDocument: 레이어 종류", () => {
       ["fill", null],
       ["text", null],
     ]);
-    expect(codes(result.unsupported)).toEqual(["clip-layer-kind-not-rendered", "clip-layer-kind-not-rendered", "clip-layer-kind-not-rendered"]);
+    expect(codes(result.unsupported)).toEqual(["clip-layer-kind-not-rendered", "clip-layer-kind-not-rendered", "clip-layer-text-glyphs-only"]);
     expect(result.unsupported.map((issue) => issue.scope)).toEqual(["semantic", "semantic", "semantic"]);
     expect(result.unsupported[0]!.message).toContain("벡터");
     expect(result.unsupported[1]!.message).toContain("채움");
@@ -519,7 +571,13 @@ describe("importChunkedSqliteDocument: 레이어 종류", () => {
     });
 
     expect(result.layers.every((layer) => layer.pixels === null)).toBe(true);
-    expect(codes(result.unsupported).sort()).toEqual(["clip-layer-adjustment-not-applied", "clip-layer-kind-unsupported", "clip-layer-kind-unsupported"]);
+    // 판정 표에 맞지 않은 other는 의도된 미지원과 다른 코드를 써서 실파일 검증이 판정 실패를 따로 볼 수 있다.
+    expect(codes(result.unsupported).sort()).toEqual(["clip-layer-adjustment-not-applied", "clip-layer-kind-unknown", "clip-layer-kind-unsupported"]);
+    expect(CLIP_BY_DESIGN_UNSUPPORTED_CODES.has("clip-layer-kind-unsupported")).toBe(true);
+    expect(CLIP_BY_DESIGN_UNSUPPORTED_CODES.has("clip-layer-kind-unknown")).toBe(false);
+    expect(result.unsupported.find((issue) => issue.code === "clip-layer-kind-unknown")?.message).toBe(
+      "other 레이어: 명세의 종류 판정 표 어디에도 맞지 않아 종류를 모르며 픽셀도 읽지 않는다 (LayerType 0)",
+    );
   });
 
   it("용지와 폴더는 픽셀을 읽지 않고 오류도 남기지 않는다", async () => {
@@ -550,12 +608,14 @@ describe("importChunkedSqliteDocument: 캔버스 크기", () => {
     ["cm", 1, 29.7, 21, 600, 7016, 4961],
     ["inch", 3, 8.5, 11, 300, 2550, 3300],
     ["pt", 5, 612, 792, 144, 1224, 1584],
+    ["pica", 4, 51, 66, 300, 2550, 3300],
+    ["q", 6, 1188, 840, 600, 7016, 4961],
   ] as const)("%s 단위를 dpi로 환산한다 (%f x %f @ %i dpi → %i x %i)", async (unit, code, width, height, dpi, widthPx, heightPx) => {
     expect(await sizeOf({ unit: code, width, height, resolution: dpi })).toMatchObject({ unit, unitCode: code, widthValue: width, heightValue: height, resolution: dpi, width: widthPx, height: heightPx, sizeSource: "unit-conversion" });
   });
 
-  it("알 수 없는 단위 코드는 database-invalid다", async () => {
-    expect(await codeOf(() => sizeOf({ unit: 4, width: 10, height: 10 }))).toBe("database-invalid");
+  it("알 수 없는 단위 코드(9 이상)는 database-invalid다", async () => {
+    expect(await codeOf(() => sizeOf({ unit: 9, width: 10, height: 10 }))).toBe("database-invalid");
   });
 
   it("해상도가 0 이하이면 픽셀이 아닌 단위는 환산할 수 없다", async () => {
@@ -583,6 +643,24 @@ describe("importChunkedSqliteDocument: 캔버스 크기", () => {
 
     expect(result.canvas.id).toBe(FIXTURE_CANVAS_ID);
     expect(codes(result.warnings)).toEqual(["clip-canvas-multiple"]);
+  });
+
+  it("Project.ProjectCanvas가 가리키는 캔버스와 그 레이어를 읽는다(21차 개정, R1)", async () => {
+    const other = FIXTURE_CANVAS_ID + 2;
+    const withProject = (value: number | null) => (run: (sql: string, ...params: (number | null)[]) => void) => {
+      run("CREATE TABLE Project (_PW_ID INTEGER PRIMARY KEY AUTOINCREMENT, ProjectName TEXT, ProjectCanvas INTEGER)");
+      run("INSERT INTO Project (ProjectName, ProjectCanvas) VALUES ('p', ?)", value);
+      run("UPDATE Canvas SET CanvasWidth = 99 WHERE MainId = ?", other);
+      run("UPDATE Layer SET CanvasId = ?", other);
+    };
+    const layers = [{ id: 1, children: [2] }, rasterLayer(2, "a", 8, 8)];
+    const result = await importSpec({ layers, canvasRows: 3, afterBuild: withProject(other) });
+
+    expect(result.canvas).toMatchObject({ id: other, width: 99 });
+    expect(result.layers.map((layer) => [layer.id, layer.name])).toEqual([[2, "a"]]);
+    expect(result.warnings.map((issue) => issue.message)).toEqual(["Canvas 행이 둘 이상이다. Project.ProjectCanvas가 가리키는 캔버스만 읽는다"]);
+    // 값이 NULL이면 CSP는 이 캔버스를 열지 않는다. 앞선 판처럼 MainId가 가장 작은 캔버스를 읽는데 그 캔버스의 레이어가 없어 거부된다.
+    expect(await codeOf(() => importSpec({ layers, canvasRows: 3, afterBuild: withProject(null) }))).toBe("database-invalid");
   });
 });
 
@@ -663,10 +741,10 @@ describe("importChunkedSqliteDocument: 입력과 컨테이너 오류", () => {
     expect(await codeOf(() => importChunkedSqliteDocument(new Uint8Array(0), { openSqlite: openNodeSqlite }))).toBe("container-invalid");
   });
 
-  it(".lip(SQLite 단독) 파일은 문서가 아니므로 container-invalid다", async () => {
+  it("SQLite 단독 파일(.lip 소재·.cmc 작품)은 문서가 아니므로 container-invalid이고 두 경우를 모두 안내한다", async () => {
     const database = buildClipDocument(goodSpec).databaseBytes;
 
-    await expect(importChunkedSqliteDocument(database, { openSqlite: openNodeSqlite })).rejects.toMatchObject({ code: "container-invalid", message: expect.stringContaining(".lip") });
+    await expect(importChunkedSqliteDocument(database, { openSqlite: openNodeSqlite })).rejects.toMatchObject({ code: "container-invalid", message: expect.stringMatching(/`\.lip` 소재나 `\.cmc` 작품 파일/u) });
   });
 
   it("SQLite 구역이 없는 컨테이너는 container-invalid다", async () => {
@@ -840,7 +918,7 @@ describe("importChunkedSqliteDocument: SQLite 판독기 약속과 실패", () =>
     expect(await codeOf(() => result)).toBe("reader-failed");
   });
 
-  it("조회는 알려진 표·열·모드만 요청한다(큰 BLOB 열은 길이/존재만 묻는다)", async () => {
+  it("조회는 알려진 표·열·모드만 요청한다(큰 BLOB 열은 길이만 묻는다)", async () => {
     const log: NodeSqliteCallLog = { selects: [], tableColumnCalls: 0, closed: false };
     await importSpec(spec, { openSqlite: createNodeSqliteOpener({ log }) });
 
@@ -849,7 +927,12 @@ describe("importChunkedSqliteDocument: SQLite 판독기 약속과 실패", () =>
     expect(modes.TextLayerString).toBe("length");
     expect(modes.GradationFillInfo).toBe("length");
     expect(modes.FilterLayerInfo).toBe("length");
-    expect(modes.VectorNormalStrokeIndex).toBe("present");
+    // 벡터 연결 열 셋은 레이어 속성과 함께 값을 읽는다(정수 열이라 수만 받는다).
+    expect(layerSelect.columns.filter((column) => column.name.startsWith("VectorNormal"))).toEqual([
+      { name: "VectorNormalStrokeIndex", limit: 16, textLimit: 0 },
+      { name: "VectorNormalFillIndex", limit: 16, textLimit: 0 },
+      { name: "VectorNormalBalloonIndex", limit: 16, textLimit: 0 },
+    ]);
     expect(modes.LayerName).toBe("value");
     expect(Object.keys(modes)).not.toContain("LayerEffectInfo");
     expect(Object.keys(modes)).not.toContain("FutureColumn");
@@ -857,7 +940,10 @@ describe("importChunkedSqliteDocument: SQLite 판독기 약속과 실패", () =>
     for (const request of log.selects) {
       expect(request.limit).toBeGreaterThan(0);
       if (request.where !== undefined) expect(request.where.in.length).toBeLessThanOrEqual(500);
+      // 값을 읽는 열은 모두 판독기가 자르게 요청한다(정수 열도 잘못 든 큰 셀이 JavaScript 힙으로 옮겨지지 않게).
+      for (const column of request.columns) if ((column.mode ?? "value") === "value") expect(column.limit, `${request.table}.${column.name}`).toBeDefined();
     }
+    expect(new Set(log.selects.map((request) => request.table))).toEqual(new Set(["Canvas", "Layer", "VectorObjectList", "Mipmap", "MipmapInfo", "Offscreen", "CanvasPreview"]));
   });
 
   it("중단 신호가 서 있으면 DB를 열기 전에 aborted다", async () => {
@@ -1046,36 +1132,30 @@ describe("importChunkedSqliteDocument: 한 레이어의 픽셀 실패", () => {
     expect(result.unsupported[0]!.message).toContain("블록 0");
   });
 
-  it("1비트 단색 오프스크린은 읽지 않는다고 알린다", async () => {
-    const mono = buildClipDocument(twoLayers({}));
-    const result = await importChunkedSqliteDocument(mono.bytes, {
-      openSqlite: async (bytes, context) => {
-        const database = await openNodeSqlite(bytes, context);
-        return {
-          tableColumns: (table) => database.tableColumns(table),
-          select: async (request) => {
-            const rows = await database.select(request);
-            if (request.table !== "Offscreen") return rows;
-            return rows.map((row) => {
-              if (Number(row[0]) !== 3030) return row;
-              const attribute = new Uint8Array(row[1] as Uint8Array);
-              const view = new DataView(attribute.buffer);
-              // Parameter 절: 16(머리) + 4 + 18 = 38바이트 뒤 값 열에서 채널 순서(5번째)와 바이트 코드(8번째)를 1비트 회색(0x11, 1)으로 바꾼다.
-              view.setUint32(38 + 4 * 4, 0x11, false);
-              view.setUint32(38 + 4 * 6, 1, false);
-              view.setUint32(38 + 4 * 7, 1, false);
-              return [row[0]!, attribute, row[2]!];
-            });
-          },
-          close: () => database.close(),
-        };
-      },
+  it("1비트 단색 레이어는 회색으로, 1비트 마스크는 0·255 값으로 읽는다(R0 실측 배치)", async () => {
+    const inked = (x: number, y: number): boolean => (x + y) % 3 === 0;
+    const result = await importSpec({
+      layers: [
+        { id: 1, children: [2] },
+        rasterLayer(2, "mono", 6, 3, {
+          raster: { width: 6, height: 3, kind: "gray1", pixelAt: (x, y) => [x === 5 ? 255 : 0, inked(x, y) ? 255 : 0] },
+          mask: { width: 6, height: 3, kind: "mask1", pixelAt: (x) => [x < 3 ? 255 : 0] },
+        }),
+      ],
     });
 
-    // 1비트 단색은 "읽지 않기로 한" 형식이라 의도된 미지원 코드를 쓴다(그 밖의 형식 불일치와 구분한다).
-    expect(codes(result.unsupported)).toEqual(["clip-offscreen-mono-unsupported"]);
-    expect(result.unsupported[0]!.message).toContain("1비트");
-    expect(CLIP_BY_DESIGN_UNSUPPORTED_CODES.has("clip-offscreen-mono-unsupported")).toBe(true);
+    const mono = layerNamed(result, "mono");
+    expect(result.unsupported).toEqual([]);
+    expect(mono.colorMode).toBe("gray");
+    expect(mono.storedBlocks).toBe(1);
+    for (let y = 0; y < 3; y += 1) {
+      for (let x = 0; x < 6; x += 1) {
+        const at = (y * 6 + x) * 4;
+        const gray = x === 5 ? 255 : 0;
+        expect(Array.from(mono.pixels!.subarray(at, at + 4))).toEqual([gray, gray, gray, inked(x, y) ? 255 : 0]);
+      }
+    }
+    expect(Array.from(mono.mask!.values!.subarray(0, 6))).toEqual([255, 255, 255, 0, 0, 0]);
     expect(CLIP_BY_DESIGN_UNSUPPORTED_CODES.has("clip-offscreen-format")).toBe(false);
   });
 
@@ -1216,7 +1296,8 @@ describe("importChunkedSqliteDocument: 자원 한도", () => {
   });
 
   it("진단 목록은 maxIssues에서 자르고 생략한 건수를 한 건으로 요약한다", async () => {
-    const adjustments = Array.from({ length: 10 }, (_, index): FixtureLayer => ({ id: 10 + index, name: `adj${index}`, layerType: 4098 }));
+    // 설정은 머리만 있는 계조 반전(종류 6, 설정 0바이트)이라 경고가 없다.
+    const adjustments = Array.from({ length: 10 }, (_, index): FixtureLayer => ({ id: 10 + index, name: `adj${index}`, layerType: 4098, overrides: { FilterLayerInfo: Uint8Array.of(0, 0, 0, 6, 0, 0, 0, 0) } }));
     const result = await importSpec({ layers: [{ id: 1, children: adjustments.map((layer) => layer.id) }, ...adjustments] }, { limits: { maxIssues: 4 } });
 
     expect(result.unsupported).toHaveLength(5);

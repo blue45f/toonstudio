@@ -1,3 +1,4 @@
+import { useT } from "@/shared/lib/i18n";
 import {
   formatI18nTemplate,
   translateCurrentStaticSourceText,
@@ -11,6 +12,7 @@ import {
   connectionFromFreeAiPreset,
   FREE_AI_PRESETS,
   freeAiConnectionPolicyIssue,
+  freeAiConnectionSetupIssue,
   USER_AI_COST_POLICIES,
   USER_AI_COST_POLICY_LABELS,
   type FreeAiPreset,
@@ -124,7 +126,7 @@ export function UnifiedAiAdvancedSettings() {
       <header>
         <h2 className="text-xl font-bold">{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "통합 클라우드 AI 설정")}</h2>
         <p className="mt-2 text-sm leading-6 text-fg-2">
-          {translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "로컬 모델이나 자체 GPU 없이 관리형 클라우드 API만 사용합니다. 기본 자동 모드는 공용 무료 풀을 먼저 사용하고, 안전하게 거절된 경우에만 다음 무료 경로로 이동합니다.")}</p>
+          {translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "로컬 모델이나 자체 GPU 없이 관리형 클라우드 API만 사용해요. 기본 자동 모드는 공용 무료 풀을 먼저 사용하고, 안전하게 거절된 경우에만 다음 무료 경로로 이동해요.")}</p>
       </header>
 
       <section
@@ -148,15 +150,15 @@ export function UnifiedAiAdvancedSettings() {
           </span>
         </div>
         <p className="mt-2 text-xs leading-5 text-fg-3">
-          {translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "402·429처럼 추론 전에 무료 한도 소진이 확정된 경우에만 다음 공급자로 이동합니다. 네트워크 오류·타임아웃·5xx에는 중복 생성을 막기 위해 자동 재전송하지 않습니다.")}</p>
+          {translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "402·429처럼 추론 전에 무료 한도 소진이 확정된 경우에만 다음 공급자로 이동해요. 네트워크 오류, 타임아웃, 5xx에는 중복 생성을 막기 위해 자동 재전송하지 않아요.")}</p>
       </section>
 
       <div className="rounded-lg border border-line bg-panel p-4 text-sm leading-6">
         <strong>{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "클라우드 전용·비용 보호 원칙")}</strong>
         <p className="mt-1 text-fg-2">
-          {translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "localhost·사설망·Ollama·ComfyUI 로컬 서버는 등록할 수 없습니다. 자동 모드는 무료 경로만 사용하며, 유료 BYOK 폴백은 사용자가 별도로 켜야 합니다.")}</p>
+          {translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "localhost, 사설망, Ollama, ComfyUI 로컬 서버는 등록할 수 없어요. 자동 모드는 무료 경로만 사용하며, 유료 BYOK 폴백은 사용자가 별도로 켜야 해요.")}</p>
         <p className="mt-2 text-xs leading-5 text-fg-3">
-          {translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "프롬프트와 원고는 선택된 외부 공급자에 전송됩니다. 미공개 원고는 데이터 보존·학습 제외 조건이 확인된 공급자와 전용 계정만 사용하세요.")}</p>
+          {translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "프롬프트와 원고는 선택된 외부 공급자에 전송돼요. 미공개 원고는 데이터 보존·학습 제외 조건이 확인된 공급자와 전용 계정만 사용하세요.")}</p>
       </div>
       <p className="text-sm text-fg-2" role="status">{snapshot.notice}</p>
       <AiSettingsEditor
@@ -175,6 +177,7 @@ function AiSettingsEditor({
   configuration: UserAiConfiguration;
   poolStatus: FreeAiPoolStatus | null;
 }) {
+  const t = useT();
   const auxSnapshot = useUnifiedAiAuxSettings();
   const routing = userAiRoutingSettings(configuration);
   const [draft, setDraft] = useState<UserAiConnection>(structuredClone(EMPTY_AI_CONNECTION));
@@ -207,7 +210,7 @@ function AiSettingsEditor({
     try {
       await action();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : aiSharedStatusText("shared.aiStatus.settings.processFailed", "설정을 처리하지 못했습니다."));
+      setError(cause instanceof Error ? cause.message : aiSharedStatusText("shared.aiStatus.settings.processFailed", "설정을 처리하지 못했어요."));
     } finally {
       setBusy(false);
       setPassword("");
@@ -245,6 +248,7 @@ function AiSettingsEditor({
       apiKeys,
       models: draftModels,
       apiKey: firstKey?.apiKey ?? "",
+      openRouterFreeBillingConfirmed: firstKey?.openRouterFreeBillingConfirmed === true,
       textModel: firstText?.model ?? "",
       imageModel: firstImage?.model ?? "",
     };
@@ -252,19 +256,25 @@ function AiSettingsEditor({
 
   const draftPolicyIssue = (() => {
     const connection = resolvedDraftConnection(draft.id || "draft-preview");
-    const key = connection.apiKeys?.find((item) => item.enabled)?.apiKey ?? "";
-    if (!key) return "활성 API 키를 하나 이상 입력하세요.";
+    const keys = userAiConnectionApiKeys(connection);
+    const key = connection.costPolicy === "openrouter-free"
+      ? keys.find((item) => item.openRouterFreeBillingConfirmed) ?? keys[0]
+      : keys[0];
+    if (!key?.apiKey) return "활성 API 키를 하나 이상 입력하세요.";
     const models = connection.models?.filter((item) => item.enabled) ?? [];
     if (!models.length) return "활성 모델을 하나 이상 입력하세요.";
     for (const model of models) {
       if (!model.model.trim()) return "각 모델 프로필의 모델 ID를 입력하세요.";
       const route = {
         ...connection,
-        apiKey: key,
+        apiKey: key.apiKey,
+        openRouterFreeBillingConfirmed: key.openRouterFreeBillingConfirmed === true,
         textModel: model.capability === "text" ? model.model : "",
         imageModel: model.capability === "image" ? model.model : "",
       };
-      const issue = freeAiConnectionPolicyIssue(route, model.capability);
+      const issue = connection.enabled === false
+        ? freeAiConnectionSetupIssue(route, model.capability)
+        : freeAiConnectionPolicyIssue(route, model.capability);
       if (issue) return `${model.label || model.model}: ${issue}`;
     }
     return null;
@@ -292,7 +302,7 @@ function AiSettingsEditor({
     });
     resetConsents();
     setError("");
-    setMessage(`${preset.label} 프리셋을 적용했습니다. API 키와 모델 ID를 확인하세요.`);
+    setMessage(`${preset.label} 프리셋을 적용했어요. API 키와 모델 ID를 확인하세요.`);
   };
 
   const saveConnection = () => {
@@ -377,7 +387,7 @@ function AiSettingsEditor({
             patch({
               baseUrl: value,
               apiKey: "",
-              apiKeys: draftKeys.map((item) => ({ ...item, apiKey: "" })),
+              apiKeys: draftKeys.map((item) => ({ ...item, apiKey: "", openRouterFreeBillingConfirmed: false })),
               costPolicy: "unverified",
             });
           } else {
@@ -404,7 +414,7 @@ function AiSettingsEditor({
         <div>
           <h3 id="routing-policy-title" className="font-semibold">{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "라우팅 모드와 우선순위")}</h3>
           <p className="mt-1 text-sm leading-6 text-fg-2">
-            {translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "자동은 품질·가용성을 우선하고, 내 우선순위는 숫자가 작은 연결·모델·키부터 사용합니다. 수동 고정은 기능별로 선택한 정확한 경로만 사용합니다.")}</p>
+            {translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "자동은 품질·가용성을 우선하고, 내 우선순위는 숫자가 작은 연결, 모델, 키부터 사용해요. 수동 고정은 기능별로 선택한 정확한 경로만 사용해요.")}</p>
         </div>
         <div className="grid gap-3 md:grid-cols-3">
           <label className="block space-y-1">
@@ -467,7 +477,7 @@ function AiSettingsEditor({
         <div>
           <h3 id="cloud-ai-presets-title" className="font-semibold">{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "클라우드 공급자 프리셋")}</h3>
           <p className="mt-1 text-sm leading-6 text-fg-2">
-            {translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "한 공급자에 여러 키와 여러 모델을 등록할 수 있습니다. 무료 자동 모드는 무료 정책으로 표시된 경로만 사용합니다.")}</p>
+            {translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "한 공급자에 여러 키와 여러 모델을 등록할 수 있어요. 무료 자동 모드는 무료 정책으로 표시된 경로만 사용해요.")}</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {FREE_AI_PRESETS.map((preset) => (
@@ -489,10 +499,11 @@ function AiSettingsEditor({
         <h3 id="registered-cloud-routes-title" className="font-semibold">{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "등록된 클라우드 연결")}</h3>
         <div className="divide-y divide-line rounded-xl border border-line px-4">
           {orderedConnections.map((connection) => {
-            const issue = freeAiConnectionPolicyIssue(connection, connection.textModel ? "text" : undefined);
+            const routes = resolvedUserAiRoutes(connection, "text").filter((route) => !freeAiConnectionPolicyIssue(route, "text"));
+            const issue = routes.length ? null : freeAiConnectionPolicyIssue(connection, connection.textModel ? "text" : undefined);
             // 사용 기록은 주소·모델·키마다 쌓인다. 연결 ID로 읽으면 늘 비어 보이므로 켜진 텍스트 경로의 기록을 모아 보여 준다.
             // 같은 키나 같은 모델을 두 번 넣은 경로는 같은 기록을 쓰므로 한 번만 센다.
-            const routeBudgets = [...new Map(resolvedUserAiRoutes(connection, "text")
+            const routeBudgets = [...new Map(routes
               .map((route) => [freeAiRuntimeBudgetEntryId(route), route] as const)).values()]
               .map((route) => getFreeAiRuntimeBudgetSnapshot(route))
               .filter((item) => item.guarded);
@@ -538,7 +549,7 @@ function AiSettingsEditor({
             );
           })}
           {!configuration.connections.length && (
-            <p className="py-4 text-sm text-fg-2">{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "등록된 클라우드 연결이 없습니다. 공용 무료 AI가 준비된 기능은 키 없이 사용할 수 있습니다.")}</p>
+            <p className="py-4 text-sm text-fg-2">{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "등록된 클라우드 연결이 없어요. 공용 무료 AI가 준비된 기능은 키 없이 사용할 수 있어요.")}</p>
           )}
         </div>
       </section>
@@ -546,7 +557,7 @@ function AiSettingsEditor({
       <section className="space-y-4 rounded-xl border border-line bg-panel p-4" aria-labelledby="connection-editor-title">
         <div>
           <h3 id="connection-editor-title" className="font-semibold">{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "클라우드 연결 편집")}</h3>
-          <p className="mt-1 text-xs leading-5 text-fg-3">{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "숫자가 작을수록 먼저 사용합니다. 같은 모델에 여러 키를 두면 무료 한도·인증 오류 시 다음 키로 안전하게 이동할 수 있습니다.")}</p>
+          <p className="mt-1 text-xs leading-5 text-fg-3">{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "숫자가 작을수록 먼저 사용해요. 같은 모델에 여러 키를 두면 무료 한도·인증 오류 시 다음 키로 안전하게 이동할 수 있어요.")}</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           {field("label", "연결 이름")}
@@ -580,10 +591,19 @@ function AiSettingsEditor({
           {draftKeys.map((key, index) => (
             <div key={key.id} className="grid gap-2 rounded-lg border border-line p-3 md:grid-cols-[1fr_2fr_8rem_auto_auto]">
               <input className={INPUT} aria-label={formatI18nTemplate(translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "키 {v0} 이름"), { v0: String(index + 1) })} value={key.label} onChange={(event) => patch({ apiKeys: draftKeys.map((item) => item.id === key.id ? { ...item, label: event.target.value } : item) })} />
-              <input className={INPUT} aria-label={formatI18nTemplate(translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "키 {v0} 값"), { v0: String(index + 1) })} type={showSecrets ? "text" : "password"} autoComplete="off" placeholder={previousConnection ? translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "비워 두면 기존 키 유지") : translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "API 키")} value={key.apiKey} onChange={(event) => patch({ apiKeys: draftKeys.map((item) => item.id === key.id ? { ...item, apiKey: event.target.value } : item) })} />
+              <input className={INPUT} aria-label={formatI18nTemplate(translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "키 {v0} 값"), { v0: String(index + 1) })} type={showSecrets ? "text" : "password"} autoComplete="off" placeholder={previousConnection ? translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "비워 두면 기존 키 유지") : translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "API 키")} value={key.apiKey} onChange={(event) => patch({ apiKeys: draftKeys.map((item) => item.id === key.id ? { ...item, apiKey: event.target.value, openRouterFreeBillingConfirmed: false } : item) })} />
               <input className={INPUT} aria-label={formatI18nTemplate(translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "키 {v0} 우선순위"), { v0: String(index + 1) })} type="number" min={1} max={999} value={key.priority} onChange={(event) => patch({ apiKeys: draftKeys.map((item) => item.id === key.id ? { ...item, priority: Number(event.target.value) } : item) })} />
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={key.enabled} onChange={(event) => patch({ apiKeys: draftKeys.map((item) => item.id === key.id ? { ...item, enabled: event.target.checked } : item) })} />{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "활성")}</label>
               <button type="button" className={formatI18nTemplate(translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "en", "{v0} text-bad"), { v0: String(BUTTON) })} disabled={draftKeys.length <= 1} onClick={() => patch({ apiKeys: draftKeys.filter((item) => item.id !== key.id) })}>{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "삭제")}</button>
+              {draft.costPolicy === "openrouter-free" && (
+                <label className="flex items-start gap-2 text-sm md:col-span-full">
+                  <input type="checkbox" checked={key.openRouterFreeBillingConfirmed === true}
+                    disabled={!key.apiKey.trim() && !previousConnection?.apiKeys?.some((item) => item.id === key.id && previousConnection.baseUrl === draft.baseUrl)}
+                    onChange={(event) => patch({ apiKeys: draftKeys.map((item) => item.id === key.id
+                      ? { ...item, openRouterFreeBillingConfirmed: event.target.checked } : item) })} />
+                  {key.label} · {t("shared.aiStatus.settings.openRouterFreeConfirmation", "OpenRouter 계정에서 이 키의 추가 과금이 차단되고 조직이 강제하는 유료 플러그인이 모두 꺼져 있는지 확인했어요.")}
+                </label>
+              )}
             </div>
           ))}
         </fieldset>
@@ -624,12 +644,12 @@ function AiSettingsEditor({
         <div className="space-y-2">
           <label className="flex min-h-11 items-start gap-2 text-sm leading-6">
             <input type="checkbox" checked={trustConsent} onChange={(event) => setTrustConsent(event.target.checked)} className="mt-1.5 size-4" />
-            {translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "이 주소가 신뢰할 수 있는 공식 관리형 클라우드 API이며 입력 데이터가 외부로 전송됨을 확인했습니다.")}</label>
+            {translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "이 주소가 신뢰할 수 있는 공식 관리형 클라우드 API이며 입력 데이터가 외부로 전송됨을 확인했어요.")}</label>
           <label className="flex min-h-11 items-start gap-2 text-sm leading-6">
             <input type="checkbox" checked={costConsent} onChange={(event) => setCostConsent(event.target.checked)} className="mt-1.5 size-4" />
             {draft.costPolicy === "user-funded-byok"
-              ? translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "이 BYOK 경로의 사용료가 내 공급자 계정에 청구될 수 있음을 확인했습니다.")
-              : translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "무료 플랜·모델·자동 유료 전환 비활성 조건을 공급자 콘솔에서 확인했습니다.")}
+              ? translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "이 BYOK 경로의 사용료가 내 공급자 계정에 청구될 수 있음을 확인했어요.")
+              : translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "무료 플랜, 모델, 자동 유료 전환 비활성 조건을 공급자 콘솔에서 확인했어요.")}
           </label>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -641,7 +661,7 @@ function AiSettingsEditor({
 
       <fieldset className="space-y-4 rounded-xl border border-line p-4">
         <legend className="font-semibold">{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "기능별 수동 경로")}</legend>
-        <p className="text-sm leading-6 text-fg-2">{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "수동 고정 모드에서는 아래 공급자·키·모델만 사용합니다. 자동/우선순위 모드에서는 선택값을 동률 해소와 호환 경로로 사용합니다.")}</p>
+        <p className="text-sm leading-6 text-fg-2">{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "수동 고정 모드에서는 아래 공급자, 키, 모델만 사용해요. 자동/우선순위 모드에서는 선택값을 동률 해소와 호환 경로로 사용해요.")}</p>
         {USER_AI_CAPABILITIES.map((capability) => {
           const connectionId = configuration.routeAssignments?.[capability]?.connectionId
             ?? configuration.assignments[capability]
@@ -698,17 +718,17 @@ function AiSettingsEditor({
       <div className="flex flex-wrap gap-2">
         <button type="button" className={BUTTON} disabled={busy || !configuration.assignments.text} onClick={() => void run(async () => {
           await userAiJson("text", "/models", undefined, { maxBytes: 1024 * 1024 });
-          setMessage("선택한 클라우드 텍스트 경로의 모델 목록 요청에 성공했습니다.");
+          setMessage("선택한 클라우드 텍스트 경로의 모델 목록 요청에 성공했어요.");
         })}>{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "모델 목록 연결 확인")}</button>
         <button type="button" className={BUTTON} disabled={busy} onClick={() => void run(() => {
-          if (!migrateLegacyUserAi()) setMessage(aiSharedStatusText("shared.aiStatus.settings.legacyEmpty", "가져올 기존 Studio 클라우드 키 설정이 없습니다."));
+          if (!migrateLegacyUserAi()) setMessage(aiSharedStatusText("shared.aiStatus.settings.legacyEmpty", "가져올 기존 Studio 클라우드 키 설정이 없어요."));
         })}>{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "기존 Studio 설정 가져오기")}</button>
       </div>
 
       <details className="rounded-xl border border-line p-4">
         <summary className="min-h-11 cursor-pointer py-2 font-semibold">{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "고급 클라우드 AI 토큰 · 3D와 영상 런타임")}</summary>
         <div className="mt-3 grid gap-4">
-          <p className="text-sm leading-6 text-fg-2">{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "Hyper3D/Rodin과 외부 Creator Runtime 자격 증명은 브라우저 저장소에 기록하지 않고 현재 탭의 메모리에서만 유지합니다. 탭을 닫거나 로그아웃하면 즉시 잠깁니다. localhost와 사설망 주소는 허용하지 않습니다.")}</p>
+          <p className="text-sm leading-6 text-fg-2">{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "Hyper3D/Rodin과 외부 Creator Runtime 자격 증명은 브라우저 저장소에 기록하지 않고 현재 탭의 메모리에서만 유지해요. 탭을 닫거나 로그아웃하면 즉시 잠겨요. localhost와 사설망 주소는 허용하지 않아요.")}</p>
           <label className="block space-y-1">
             <span className="text-sm text-fg-2">{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "Hyper3D / Rodin API 키")}</span>
             <input className={INPUT} type={showSecrets ? "text" : "password"} autoComplete="off" value={auxDraft.hyper3dApiKey} maxLength={4096} onChange={(event) => setAuxDraft((current) => ({ ...current, hyper3dApiKey: event.target.value }))} />
@@ -726,22 +746,22 @@ function AiSettingsEditor({
             <input className={INPUT} value={auxDraft.creatorRuntimeOwner} maxLength={128} onChange={(event) => setAuxDraft((current) => ({ ...current, creatorRuntimeOwner: event.target.value }))} />
           </label>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={BUTTON} disabled={busy} onClick={() => void run(() => { saveUnifiedAiAuxSettings(auxDraft); setMessage("3D·영상 자격 증명을 현재 탭 메모리에 적용했습니다."); })}>{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "보조 클라우드 연결 적용")}</button>
+            <button type="button" className={BUTTON} disabled={busy} onClick={() => void run(() => { saveUnifiedAiAuxSettings(auxDraft); setMessage("3D·영상 자격 증명을 현재 탭 메모리에 적용했어요."); })}>{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "보조 클라우드 연결 적용")}</button>
             <button type="button" className={BUTTON} disabled={busy || !auxDraft.creatorRuntimeBaseUrl || !auxDraft.creatorRuntimeToken} onClick={() => void run(async () => { saveUnifiedAiAuxSettings(auxDraft); const result = await testCreatorRuntime(); if (!result.ok) throw new Error(result.message); setMessage(result.message); })}>{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "클라우드 런타임 확인")}</button>
-            <button type="button" className={formatI18nTemplate(translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "en", "{v0} text-bad"), { v0: String(BUTTON) })} onClick={() => void run(() => { clearUnifiedAiSecrets(); setAuxDraft({ ...DEFAULT_UNIFIED_AI_AUX_SETTINGS }); setMessage("현재 탭 메모리의 3D·영상 자격 증명을 삭제했습니다."); })}>{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "보조 토큰 삭제")}</button>
+            <button type="button" className={formatI18nTemplate(translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "en", "{v0} text-bad"), { v0: String(BUTTON) })} onClick={() => void run(() => { clearUnifiedAiSecrets(); setAuxDraft({ ...DEFAULT_UNIFIED_AI_AUX_SETTINGS }); setMessage("현재 탭 메모리의 3D·영상 자격 증명을 삭제했어요."); })}>{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "보조 토큰 삭제")}</button>
           </div>
         </div>
       </details>
 
       <fieldset className="space-y-3 rounded-xl border border-line p-4">
         <legend className="font-semibold">{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "선택 사항: 이 기기에 암호화 보관")}</legend>
-        <p className="text-sm leading-6 text-fg-2">{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "기본값은 메모리 전용입니다. 암호화 저장 시에도 비밀번호는 저장하지 않으며, 새 탭에서는 다시 잠금 해제해야 합니다.")}</p>
+        <p className="text-sm leading-6 text-fg-2">{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "기본값은 메모리 전용이에요. 암호화 저장 시에도 비밀번호는 저장하지 않으며, 새 탭에서는 다시 잠금 해제해야 해요.")}</p>
         <label className="block space-y-1">
           <span className="text-sm">{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "보관함 비밀번호 (12자 이상)")}</span>
           <input type="password" autoComplete="off" className={INPUT} value={password} minLength={12} maxLength={1024} onChange={(event) => setPassword(event.target.value)} />
         </label>
         {hasPersistedUserAiVault() && (
-          <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={confirmDelete} onChange={(event) => setConfirmDelete(event.target.checked)} />{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "기존 암호화 보관함의 덮어쓰기 또는 삭제를 확인합니다.")}</label>
+          <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={confirmDelete} onChange={(event) => setConfirmDelete(event.target.checked)} />{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "기존 암호화 보관함의 덮어쓰기 또는 삭제를 확인해요.")}</label>
         )}
         <div className="flex flex-wrap gap-2">
           <button type="button" className={BUTTON} disabled={busy || !configuration.connections.length || password.length < 12 || (hasPersistedUserAiVault() && !confirmDelete)} onClick={() => void run(() => persistUserAiVault(password))}>{translateCurrentStaticSourceText("shared.ai.UnifiedAiSettings", "ko", "암호화 저장")}</button>

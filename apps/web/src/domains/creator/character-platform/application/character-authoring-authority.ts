@@ -278,7 +278,7 @@ function mergeCompatibilityProjection(
   previousProjection?: CharacterDocumentV3,
 ): CharacterDocumentV3 {
   if (projection.documentId !== document.documentId) {
-    throw new Error("호환 projection의 캐릭터 문서 ID가 현재 authority와 다릅니다.");
+    throw new Error("호환 projection의 캐릭터 문서 ID가 현재 authority와 달라요.");
   }
   // 호환 화면에서 실제 바뀐 필드만 반영한다. 복원·undo로 바뀐 V3 값을
   // 아직 갱신되지 않은 런타임 projection 전체로 덮어쓰지 않는다.
@@ -362,7 +362,7 @@ function applyOperation(
   switch (operation.kind) {
     case "restore-document": {
       if (operation.document.documentId !== document.documentId) {
-        throw new Error("다른 캐릭터 문서의 백업을 복원할 수 없습니다.");
+        throw new Error("다른 캐릭터 문서의 백업을 복원할 수 없어요.");
       }
       // 과거 백업도 현재 문서의 새 편집이다. revision과 생성 시각은 명령 확정 경로가 소유한다.
       return { ...operation.document, createdAt: document.createdAt, revision: document.revision };
@@ -485,12 +485,12 @@ function receipt(input: {
 }
 
 function validateCommand(command: CharacterAuthoringCommand): string | null {
-  if (!COMMAND_ID.test(command.commandId)) return "명령 ID 형식이 올바르지 않습니다.";
-  if (command.label.trim().length === 0 || command.label.length > 160) return "명령 이름은 1~160자여야 합니다.";
-  if (!COMMAND_ID.test(command.expectedDocumentId)) return "대상 문서 ID 형식이 올바르지 않습니다.";
-  if (!Number.isSafeInteger(command.expectedRevision) || command.expectedRevision < 0) return "기준 revision이 올바르지 않습니다.";
+  if (!COMMAND_ID.test(command.commandId)) return "명령 ID 형식이 올바르지 않아요.";
+  if (command.label.trim().length === 0 || command.label.length > 160) return "명령 이름은 1~160자여야 해요.";
+  if (!COMMAND_ID.test(command.expectedDocumentId)) return "대상 문서 ID 형식이 올바르지 않아요.";
+  if (!Number.isSafeInteger(command.expectedRevision) || command.expectedRevision < 0) return "기준 revision이 올바르지 않아요.";
   if (!Array.isArray(command.operations) || command.operations.length < 1 || command.operations.length > 512) {
-    return "명령에는 1~512개의 작업이 필요합니다.";
+    return "명령에는 1~512개의 작업이 필요해요.";
   }
   return null;
 }
@@ -521,7 +521,7 @@ function applyWithoutCommit(
         status: "stale",
         beforeRevision: document.revision,
         afterRevision: document.revision,
-        reason: "문서가 명령 생성 이후 변경되었습니다.",
+        reason: "문서가 명령 생성 이후 변경됐어요.",
       }),
     };
   }
@@ -543,7 +543,7 @@ function applyWithoutCommit(
           status: "noop",
           beforeRevision: document.revision,
           afterRevision: document.revision,
-          reason: "변경할 값이 없습니다.",
+          reason: "변경할 값이 없어요.",
         }),
       };
     }
@@ -565,7 +565,7 @@ function applyWithoutCommit(
         status: "invalid",
         beforeRevision: document.revision,
         afterRevision: document.revision,
-        reason: error instanceof Error ? error.message : "캐릭터 명령을 적용하지 못했습니다.",
+        reason: error instanceof Error ? error.message : "캐릭터 명령을 적용하지 못했어요.",
       }),
     };
   }
@@ -642,7 +642,7 @@ export class CharacterAuthoringAuthority {
   ): void {
     const validated = validateCharacterDocumentV3(document);
     if (validated.documentId !== this.#document.documentId) {
-      throw new Error("다른 캐릭터 문서로 authority를 교체할 수 없습니다.");
+      throw new Error("다른 캐릭터 문서로 authority를 교체할 수 없어요.");
     }
     this.#document = validated;
     this.#preview = null;
@@ -660,7 +660,7 @@ export class CharacterAuthoringAuthority {
         status: "invalid",
         beforeRevision: this.#document.revision,
         afterRevision: this.#document.revision,
-        reason: "미리보기를 확정하거나 취소한 뒤 다른 명령을 적용할 수 있습니다.",
+        reason: "미리보기를 확정하거나 취소한 뒤 다른 명령을 적용할 수 있어요.",
       });
     }
     const result = dispatchCharacterAuthoringCommand(this.#document, command);
@@ -686,7 +686,7 @@ export class CharacterAuthoringAuthority {
         status: "invalid",
         beforeRevision: this.#document.revision,
         afterRevision: this.#document.revision,
-        reason: "이미 다른 미리보기가 열려 있습니다.",
+        reason: "이미 다른 미리보기가 열려 있어요.",
       });
     }
     const staged = applyWithoutCommit(this.#document, command);
@@ -713,7 +713,7 @@ export class CharacterAuthoringAuthority {
         status: "stale",
         beforeRevision: this.#document.revision,
         afterRevision: this.#document.revision,
-        reason: "미리보기 중 원본 문서가 변경되었습니다.",
+        reason: "미리보기 중 원본 문서가 변경됐어요.",
       });
       this.#emit();
       return stale;
@@ -751,7 +751,7 @@ export class CharacterAuthoringAuthority {
   }
 
   beginJob(jobId: string, startedAt = Date.now()): CharacterAuthoringJobToken {
-    if (!COMMAND_ID.test(jobId)) throw new TypeError("jobId 형식이 올바르지 않습니다.");
+    if (!COMMAND_ID.test(jobId)) throw new TypeError("jobId 형식이 올바르지 않아요.");
     return Object.freeze({
       jobId,
       documentId: this.#document.documentId,

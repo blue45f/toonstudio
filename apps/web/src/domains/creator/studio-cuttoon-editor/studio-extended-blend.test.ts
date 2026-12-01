@@ -230,7 +230,7 @@ describe("blendExtended — 결정성·불변성·방어", () => {
       width: 1,
       height: 1,
     };
-    expect(() => blendExtended(broken, one, "subtract", 1)).toThrow(/올바르지 않습니다/);
-    expect(() => blendExtended(one, broken, "subtract", 1)).toThrow(/올바르지 않습니다/);
+    expect(() => blendExtended(broken, one, "subtract", 1)).toThrow(/올바르지 않아요/);
+    expect(() => blendExtended(one, broken, "subtract", 1)).toThrow(/올바르지 않아요/);
   });
 });

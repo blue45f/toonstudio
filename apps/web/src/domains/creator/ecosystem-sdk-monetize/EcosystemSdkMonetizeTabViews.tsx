@@ -182,7 +182,7 @@ export function SdkSandboxSettlementTabView({
             <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
             <span>
               {bt(
-                "최소 권한 샌드박스 검사 통과: 네트워크 차단 워커에서 안전하게 실행할 수 있습니다.",
+                "최소 권한 샌드박스 검사 통과: 네트워크 차단 워커에서 안전하게 실행할 수 있어요.",
                 "Passed least-privilege sandbox audit: safe for network-isolated worker execution.",
               )}
             </span>
@@ -377,7 +377,7 @@ export function HybridBillingMeteringTabView({
         <div className="eco-sdk-card">
           <h4 className="text-sm font-bold text-fg">{bt("선택형 종량제 크레딧 팩", "Optional Pay-As-You-Go Credit Packs")}</h4>
           <p className="mt-1 text-xs text-fg-2">
-            {bt("고속 클라우드 배치·추가 스토리지가 필요할 때만 충전합니다. 초과 자동 결제는 없습니다.", "Top up only when you want fast cloud batching or extra storage. No hidden overages.")}
+            {bt("고속 클라우드 배치·추가 스토리지가 필요할 때만 충전해요. 초과 자동 결제는 없어요.", "Top up only when you want fast cloud batching or extra storage. No hidden overages.")}
           </p>
           <ul className="mt-3 space-y-2">
             {CREDIT_PACK_CATALOG.map((pack) => {

@@ -19,22 +19,22 @@ export interface StudioHybridDccToonMaterial {
 
 export function studioToonMaterialObject(value: unknown, keys?: readonly string[]): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)
-    || ![Object.prototype, null].includes(Object.getPrototypeOf(value))) throw new Error("툰 재질은 일반 JSON 객체여야 합니다.");
+    || ![Object.prototype, null].includes(Object.getPrototypeOf(value))) throw new Error("툰 재질은 일반 JSON 객체여야 해요.");
   const own = Reflect.ownKeys(value);
   if (own.some((key) => typeof key !== "string" || !Object.hasOwn(Object.getOwnPropertyDescriptor(value, key) ?? {}, "value"))
     || keys && (own.length !== keys.length || keys.some((key) => !Object.hasOwn(value, key)))) {
-    throw new Error("툰 재질에 누락되거나 지원하지 않는 필드가 있습니다.");
+    throw new Error("툰 재질에 누락되거나 지원하지 않는 필드가 있어요.");
   }
   return value as Record<string, unknown>;
 }
 function number(value: unknown, min: number, max: number): number {
   if (typeof value !== "number" || !Number.isFinite(value) || !Number.isFinite(Math.fround(value)) || value < min || value > max) {
-    throw new Error("툰 재질 숫자가 유한한 지원 범위를 벗어났습니다.");
+    throw new Error("툰 재질 숫자가 유한한 지원 범위를 벗어났어요.");
   }
   return value === 0 ? 0 : value;
 }
 function color(value: unknown): `#${string}` {
-  if (typeof value !== "string" || !/^#[0-9a-f]{6}$/iu.test(value)) throw new Error("툰 재질 색은 #RRGGBB 형식이어야 합니다.");
+  if (typeof value !== "string" || !/^#[0-9a-f]{6}$/iu.test(value)) throw new Error("툰 재질 색은 #RRGGBB 형식이어야 해요.");
   return `#${value.slice(1).toLowerCase()}`;
 }
 
@@ -43,7 +43,7 @@ export function normalizeStudioHybridDccToonMaterial(value: unknown): StudioHybr
   const m = studioToonMaterialObject(value, ["version", "model", "baseColorSrgb", "shadeColorSrgb", "shadingShift", "shadingToony", "outline"]);
   const o = studioToonMaterialObject(m.outline, ["enabled", "mode", "width", "colorSrgb"]);
   if (m.version !== 1 || m.model !== "toon" || typeof o.enabled !== "boolean"
-    || (o.mode !== "worldCoordinates" && o.mode !== "screenCoordinates")) throw new Error("지원하지 않는 툰 재질 버전·모델·외곽선 설정입니다.");
+    || (o.mode !== "worldCoordinates" && o.mode !== "screenCoordinates")) throw new Error("지원하지 않는 툰 재질 버전, 모델, 외곽선 설정이에요.");
   return Object.freeze({ version: 1, model: "toon", baseColorSrgb: color(m.baseColorSrgb), shadeColorSrgb: color(m.shadeColorSrgb),
     shadingShift: number(m.shadingShift, -1, 1), shadingToony: number(m.shadingToony, 0, 1),
     // 규격에 임의 최대 폭은 없다. GPU의 유한 Float32 표현 범위만 공통 숫자 경계로 검사한다.

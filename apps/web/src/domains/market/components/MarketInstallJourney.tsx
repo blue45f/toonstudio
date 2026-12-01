@@ -31,7 +31,7 @@ function actionTitle(
   if (handoff.mode === "insert-current-canvas") return "현재 캔버스에 삽입";
   if (handoff.mode === "open-template-catalog") return "템플릿 카탈로그 열기";
   if (handoff.mode === "open-3d-background-catalog") return "3D 배경 카탈로그 열기";
-  if (handoff.mode === "open-3d-asset-library") return "3D 에셋 라이브러리 열기";
+  if (handoff.mode === "open-3d-asset-library") return "3D 소재 라이브러리 열기";
   if (snapshot.state === "update-available") {
     return `기기 설치를 v${record.resourceVersion}로 업데이트`;
   }
@@ -53,18 +53,18 @@ function journeySteps({
   const updateAvailable = snapshot.state === "update-available";
   const installablePack = handoff.mode === "install-tool-pack";
   const downloadDetail = installed
-    ? `v${record.resourceVersion} 패키지와 게시 매니페스트 해시가 이 브라우저의 설치 영수증과 일치합니다.`
+    ? `v${record.resourceVersion} 패키지와 게시 매니페스트 해시가 이 브라우저의 설치 영수증과 일치해요.`
     : updateAvailable
-      ? `현재 기기에는 v${snapshot.receipt?.packageVersion ?? "?"}가 있습니다. Studio가 v${record.resourceVersion} 공개 릴리스를 다시 내려받아 해시와 호환성을 확인합니다.`
-      : "Studio가 현재 공개 릴리스를 다시 조회하고, 패키지 크기·매니페스트 해시·엔진 호환성을 확인한 뒤 다음 단계로 진행합니다.";
+      ? `현재 기기에는 v${snapshot.receipt?.packageVersion ?? "?"}가 있어요. Studio가 v${record.resourceVersion} 공개 릴리스를 다시 내려받아 해시와 호환성을 확인해요.`
+      : "Studio가 현재 공개 릴리스를 다시 조회하고, 패키지 크기·매니페스트 해시·엔진 호환성을 확인한 뒤 다음 단계로 진행해요.";
 
   return [
     {
       id: "library",
-      title: acquired ? "계정 보관 완료" : "내 보관함에 추가 (선택)",
+      title: acquired ? "계정 보관 완료" : "내 소재에 추가 (선택)",
       detail: acquired
-        ? "계정 라이브러리에서 다시 찾을 수 있습니다. 계정 보관은 현재 기기 설치와 별도입니다."
-        : "내 에셋 보관은 계정에 찾기 쉬운 링크와 권리 정보를 보관합니다. 설치 없이도 먼저 보관할 수 있습니다.",
+        ? "계정 라이브러리에서 다시 찾을 수 있어요. 계정 보관은 현재 기기 설치와 별도예요."
+        : "내 소재 보관은 계정에 찾기 쉬운 링크와 권리 정보를 보관해요. 설치 없이도 먼저 보관할 수 있어요.",
       state: acquired ? "complete" : "optional",
       icon: FolderOpen,
     },
@@ -123,7 +123,7 @@ export function MarketInstallJourney({
             실제 다운로드·설치 흐름
           </h2>
           <p className="mt-0.5 text-[0.66rem] leading-relaxed text-fg-3">
-            내 에셋에 추가하면 Studio로 이동해 다운로드·설치·적용이 자동으로 이어집니다. 아래에서 각 단계의 상태를 확인할 수 있습니다.
+            내 소재에 추가하면 Studio로 이동해 다운로드·설치·적용이 자동으로 이어져요. 아래에서 각 단계의 상태를 확인할 수 있어요.
           </p>
         </div>
         <span className="shrink-0 rounded-full border border-good/30 bg-good/10 px-2 py-0.5 text-[0.6rem] font-bold text-good">

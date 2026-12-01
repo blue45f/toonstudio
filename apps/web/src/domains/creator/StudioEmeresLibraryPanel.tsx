@@ -112,7 +112,7 @@ export function StudioEmeresLibraryPanel({
       } catch (cause) {
         if (!active || !mountedRef.current || generation !== loadGenerationRef.current) return;
         setError(
-          panelStatusText("studio.panelStatus.emeresLibrary.openFailed", {"detail": cause instanceof Error ? cause.message : String(cause)}, "SQLite/OPFS 이메레스 보관함을 열지 못했습니다: {detail}"),
+          panelStatusText("studio.panelStatus.emeresLibrary.openFailed", {"detail": cause instanceof Error ? cause.message : String(cause)}, "SQLite/OPFS 이메레스 보관함을 열지 못했어요: {detail}"),
         );
         setStorageState("unavailable");
       }
@@ -140,7 +140,7 @@ export function StudioEmeresLibraryPanel({
     setDoneMsg(null);
     if (storageState === "memory") {
       setItems((current) => memoryUpdate(current));
-      setDoneMsg(`${successMessage} 세션 메모리에만 유지됩니다.`);
+      setDoneMsg(`${successMessage} 세션 메모리에만 남아 있어요.`);
       mutationBusyRef.current = false;
       setMutationBusy(false);
       return;
@@ -157,7 +157,7 @@ export function StudioEmeresLibraryPanel({
       memoryModeRef.current = true;
       setStorageState("memory");
       setError(
-        panelStatusText("studio.panelStatus.emeresLibrary.saveFailedMemoryOnly", {"detail": cause instanceof Error ? cause.message : String(cause)}, "SQLite/OPFS 저장에 실패해 변경을 현재 탭 메모리에만 유지합니다: {detail}"),
+        panelStatusText("studio.panelStatus.emeresLibrary.saveFailedMemoryOnly", {"detail": cause instanceof Error ? cause.message : String(cause)}, "SQLite/OPFS 저장에 실패해 변경을 현재 탭 메모리에만 유지해요: {detail}"),
       );
     } finally {
       if (mountedRef.current && generation === mutationGenerationRef.current) {
@@ -171,7 +171,7 @@ export function StudioEmeresLibraryPanel({
     void commitMutation(
       () => repository.delete(id),
       (current) => deleteEmeresLibraryItemInMemory(current, id),
-      "틀을 삭제했습니다.",
+      "틀을 삭제했어요.",
     );
   }
 
@@ -188,7 +188,7 @@ export function StudioEmeresLibraryPanel({
     void commitMutation(
       () => repository.rename(id, name),
       (current) => renameEmeresLibraryItemInMemory(current, id, name),
-      "이름을 변경했습니다.",
+      "이름을 바꿨어요.",
     );
   }
 
@@ -202,7 +202,7 @@ export function StudioEmeresLibraryPanel({
     void commitMutation(
       () => repository.setCategory(id, category),
       (current) => setEmeresLibraryItemCategoryInMemory(current, id, category),
-      "분류를 변경했습니다.",
+      "분류를 바꿨어요.",
     );
   }
 

@@ -22,8 +22,8 @@ describe("오프라인 변경의 사용자 선택", () => {
   it("페이지와 변경 의도를 설명하고 내부 식별자 대신 선택 의미를 보여 준다", () => {
     render(<StudioOfflineConflictResolution conflicts={[detail()]} resolve={async () => undefined} />);
     expect(screen.getByRole("heading", { name: "변경 1 · 2페이지 · 선 · 추가·수정" })).toBeTruthy();
-    expect(screen.getByText("다른 작업으로 공유본의 대상이 변경됐습니다.")).toBeTruthy();
-    expect(screen.getByText(/원본은 복구 기록에 남깁니다/)).toBeTruthy();
+    expect(screen.getByText("다른 작업으로 공유본의 대상이 변경됐어요.")).toBeTruthy();
+    expect(screen.getByText(/원본은 복구 기록에 남겨요/)).toBeTruthy();
     expect(screen.queryByText("private-operation-a")).toBeNull();
     expect(screen.queryByText("internal diagnostic")).toBeNull();
   });
@@ -53,7 +53,7 @@ describe("오프라인 변경의 사용자 선택", () => {
     expect(screen.getByRole("status").textContent).toBe("선택 저장 중…");
     await act(async () => { pending.finish(); await pending.promise; });
     expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.getByText(/공유본 유지 결정을 저장했습니다/)).toBeTruthy();
+    expect(screen.getByText(/공유본 유지 결정을 저장했어요/)).toBeTruthy();
     expect(document.activeElement).toBe(view.container.querySelector("section"));
   });
 
@@ -61,7 +61,7 @@ describe("오프라인 변경의 사용자 선택", () => {
     const resolve = vi.fn<(input: StudioOfflineBranchResolveInput) => Promise<void>>().mockRejectedValueOnce(new Error("storage failure"));
     render(<StudioOfflineConflictResolution conflicts={[detail()]} resolve={resolve} />);
     fireEvent.click(screen.getByRole("button", { name: "공유본 유지" }));
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("원본 변경을 유지했습니다"));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("원본 변경을 유지했어요"));
     expect(screen.getByRole("heading", { name: /변경 1/ })).toBeTruthy();
     expect((screen.getByRole("button", { name: "공유본 유지" }) as HTMLButtonElement).disabled).toBe(false);
   });

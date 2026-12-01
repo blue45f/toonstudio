@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "Krijimi i aseteve të AI",
   "studio.assetMenu.aiCreatorIdle": "Krijimi i aseteve të AI",
   "studio.assetMenu.aiCreatorSubtext": "Krijoni materialin tuaj me përshkrime",
-  "studio.assetMenu.aiDisclosureLine1": "Krijoni imazhe me AI gjeneruese (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Krijoni imazhe me AI gjeneruese (pa çelësin tuaj për imazhe – AI-ja falas nga Cloudflare).",
   "studio.assetMenu.aiDisclosureLine2": "Shfaqet një distinktiv,",
   "studio.assetMenu.aiDisclosureLine3": "Unë nuk krijoj vepra të njerëzve të tjerë apo njerëz të vërtetë.",
   "studio.assetMenu.promptPlaceholder": "Shembuj: sfond rrugice me shi, rekuizita magjike, personazh me shprehje të befasuar",

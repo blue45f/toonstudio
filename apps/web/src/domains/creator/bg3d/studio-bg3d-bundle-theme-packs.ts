@@ -183,7 +183,7 @@ function count(value: unknown, message: string): number {
 
 function assertNoDownloadFields(target: Record<string, unknown>): void {
   if (DOWNLOAD_FIELD_KEYS.some((key) => Object.hasOwn(target, key))) {
-    throw new TypeError("다운로드 동선을 포함할 수 없는 팩입니다.");
+    throw new TypeError("다운로드 동선을 포함할 수 없는 팩이에요.");
   }
 }
 
@@ -201,16 +201,16 @@ function relativeServingPath(value: unknown, message: string): string {
 
 function parseDeferred(value: unknown): StudioBg3dBundlePackDeferred {
   const raw = record(value);
-  if (!raw) throw new TypeError("테마 팩 보류 집계 형식이 올바르지 않습니다.");
+  if (!raw) throw new TypeError("테마 팩 보류 집계 형식이 올바르지 않아요.");
   const overBudgetRaw = record(raw.overBudget) ?? {};
   const overBudget: Record<string, number> = {};
   for (const [reason, amount] of Object.entries(overBudgetRaw)) {
-    overBudget[reason] = count(amount, "테마 팩 보류 집계 형식이 올바르지 않습니다.");
+    overBudget[reason] = count(amount, "테마 팩 보류 집계 형식이 올바르지 않아요.");
   }
   return Object.freeze({
-    fbx: count(raw.fbx, "테마 팩 보류 집계 형식이 올바르지 않습니다."),
-    gltf: count(raw.gltf, "테마 팩 보류 집계 형식이 올바르지 않습니다."),
-    blend: count(raw.blend, "테마 팩 보류 집계 형식이 올바르지 않습니다."),
+    fbx: count(raw.fbx, "테마 팩 보류 집계 형식이 올바르지 않아요."),
+    gltf: count(raw.gltf, "테마 팩 보류 집계 형식이 올바르지 않아요."),
+    blend: count(raw.blend, "테마 팩 보류 집계 형식이 올바르지 않아요."),
     overBudget: Object.freeze(overBudget),
   });
 }
@@ -224,21 +224,21 @@ const PACK_RIGHTS_STATUSES: readonly string[] = ["licensed", "public-domain"];
 function parsePackRights(value: unknown): StudioBg3dBundlePackRights | null {
   if (value === undefined || value === null) return null;
   const rights = record(value);
-  if (!rights) throw new TypeError("테마 팩 권리 표기 형식이 올바르지 않습니다.");
+  if (!rights) throw new TypeError("테마 팩 권리 표기 형식이 올바르지 않아요.");
   assertNoDownloadFields(rights);
   if (rights.serve !== "allow") {
-    throw new TypeError("서빙이 허용되지 않은 팩은 테마 팩 데이터에 있을 수 없습니다.");
+    throw new TypeError("서빙이 허용되지 않은 팩은 테마 팩 데이터에 있을 수 없어요.");
   }
   if (typeof rights.status !== "string" || !PACK_RIGHTS_STATUSES.includes(rights.status)
     || typeof rights.commercialUse !== "boolean" || typeof rights.attributionRequired !== "boolean") {
-    throw new TypeError("테마 팩 권리 표기가 올바르지 않습니다.");
+    throw new TypeError("테마 팩 권리 표기가 올바르지 않아요.");
   }
   const attribution = rights.attributionRequired || rights.attribution !== undefined
-    ? rightsText(rights.attribution, "테마 팩 출처 표기가 올바르지 않습니다.") : undefined;
+    ? rightsText(rights.attribution, "테마 팩 출처 표기가 올바르지 않아요.") : undefined;
   return Object.freeze({
     serve: "allow" as const,
     status: rights.status as StudioBg3dBundlePackRightsStatus,
-    licenseName: rightsText(rights.licenseName, "테마 팩 라이선스 이름이 올바르지 않습니다."),
+    licenseName: rightsText(rights.licenseName, "테마 팩 라이선스 이름이 올바르지 않아요."),
     commercialUse: rights.commercialUse,
     attributionRequired: rights.attributionRequired,
     ...(attribution === undefined ? {} : { attribution }),
@@ -247,55 +247,55 @@ function parsePackRights(value: unknown): StudioBg3dBundlePackRights | null {
 
 function parsePack(value: unknown): StudioBg3dBundleThemePack {
   const pack = record(value);
-  if (!pack) throw new TypeError("테마 팩 형식이 올바르지 않습니다.");
+  if (!pack) throw new TypeError("테마 팩 형식이 올바르지 않아요.");
   assertNoDownloadFields(pack);
   if (!Array.isArray(pack.catalogIds)
     || pack.catalogIds.some((entry) => typeof entry !== "string" || entry.length > 200)) {
-    throw new TypeError("테마 팩 카탈로그 식별자가 올바르지 않습니다.");
+    throw new TypeError("테마 팩 카탈로그 식별자가 올바르지 않아요.");
   }
   if (!Array.isArray(pack.ingestPackIds) || pack.ingestPackIds.length === 0
     || pack.ingestPackIds.some((entry) => typeof entry !== "string" || !ASSET_ID.test(entry))) {
-    throw new TypeError("테마 팩 인제스션 식별자가 올바르지 않습니다.");
+    throw new TypeError("테마 팩 인제스션 식별자가 올바르지 않아요.");
   }
   if (pack.category !== "environment" && pack.category !== "prop") {
-    throw new TypeError("테마 팩 분류가 올바르지 않습니다.");
+    throw new TypeError("테마 팩 분류가 올바르지 않아요.");
   }
   return Object.freeze({
     catalogIds: Object.freeze([...pack.catalogIds] as string[]),
-    title: requiredText(pack.title, 200, "테마 팩 이름이 올바르지 않습니다."),
-    creator: requiredText(pack.creator, 200, "테마 팩 제작자 표기가 올바르지 않습니다."),
-    theme: pack.theme === null ? null : requiredText(pack.theme, 80, "테마 팩 테마가 올바르지 않습니다."),
+    title: requiredText(pack.title, 200, "테마 팩 이름이 올바르지 않아요."),
+    creator: requiredText(pack.creator, 200, "테마 팩 제작자 표기가 올바르지 않아요."),
+    theme: pack.theme === null ? null : requiredText(pack.theme, 80, "테마 팩 테마가 올바르지 않아요."),
     category: pack.category,
     ingestPackIds: Object.freeze([...pack.ingestPackIds] as string[]),
-    placeable: count(pack.placeable, "테마 팩 에셋 수가 올바르지 않습니다."),
-    twinCovered: count(pack.twinCovered, "테마 팩 에셋 수가 올바르지 않습니다."),
+    placeable: count(pack.placeable, "테마 팩 소재 수가 올바르지 않아요."),
+    twinCovered: count(pack.twinCovered, "테마 팩 소재 수가 올바르지 않아요."),
     deferred: parseDeferred(pack.deferred),
     rights: parsePackRights(pack.rights),
-    note: optionalText(pack.note, 500, "테마 팩 비고가 올바르지 않습니다."),
+    note: optionalText(pack.note, 500, "테마 팩 비고가 올바르지 않아요."),
   });
 }
 
 function parseAsset(value: unknown, packCount: number): StudioBg3dBundleThemePackAsset {
   const asset = record(value);
-  if (!asset) throw new TypeError("테마 팩 에셋 형식이 올바르지 않습니다.");
+  if (!asset) throw new TypeError("테마 팩 소재 형식이 올바르지 않아요.");
   assertNoDownloadFields(asset);
-  if (asset.downloadable === true) throw new TypeError("다운로드 동선을 포함할 수 없는 팩입니다.");
+  if (asset.downloadable === true) throw new TypeError("다운로드 동선을 포함할 수 없는 팩이에요.");
   if (typeof asset.id !== "string" || !ASSET_ID.test(asset.id)) {
-    throw new TypeError("테마 팩 에셋 식별자가 올바르지 않습니다.");
+    throw new TypeError("테마 팩 소재 식별자가 올바르지 않아요.");
   }
   if (!Number.isSafeInteger(asset.pack) || Number(asset.pack) < 0 || Number(asset.pack) >= packCount) {
-    throw new TypeError("테마 팩 에셋의 팩 참조가 올바르지 않습니다.");
+    throw new TypeError("테마 팩 소재의 팩 참조가 올바르지 않아요.");
   }
   if (typeof asset.sha256 !== "string" || !SHA256.test(asset.sha256)) {
-    throw new TypeError("테마 팩 에셋 해시가 올바르지 않습니다.");
+    throw new TypeError("테마 팩 소재 해시가 올바르지 않아요.");
   }
   return Object.freeze({
     id: asset.id,
     packIndex: Number(asset.pack),
-    path: relativeServingPath(asset.path, "테마 팩 에셋 경로가 올바르지 않습니다."),
-    bytes: count(asset.bytes, "테마 팩 에셋 크기가 올바르지 않습니다."),
+    path: relativeServingPath(asset.path, "테마 팩 소재 경로가 올바르지 않아요."),
+    bytes: count(asset.bytes, "테마 팩 소재 크기가 올바르지 않아요."),
     sha256: `sha256:${asset.sha256}` as `sha256:${string}`,
-    triangles: count(asset.tris, "테마 팩 에셋 삼각형 수가 올바르지 않습니다."),
+    triangles: count(asset.tris, "테마 팩 소재 삼각형 수가 올바르지 않아요."),
   });
 }
 
@@ -304,52 +304,52 @@ export function parseStudioBg3dBundleThemePacks(value: unknown): StudioBg3dBundl
   const root = record(value);
   if (!root || root.schema !== STUDIO_BG3D_BUNDLE_THEME_PACKS_SCHEMA || root.version !== 1
     || !Array.isArray(root.packs) || !Array.isArray(root.assets) || !Array.isArray(root.themes)) {
-    throw new TypeError("테마 팩 데이터 형식이 올바르지 않습니다.");
+    throw new TypeError("테마 팩 데이터 형식이 올바르지 않아요.");
   }
   assertNoDownloadFields(root);
   if (root.inServiceOnly !== true || root.downloadable !== false) {
-    throw new TypeError("서비스 내 사용 전용으로 선언되지 않은 테마 팩은 불러올 수 없습니다.");
+    throw new TypeError("서비스 내 사용 전용으로 선언되지 않은 테마 팩은 불러올 수 없어요.");
   }
   const rights = record(root.rights);
   if (!rights || rights.inServiceOnly !== true || rights.downloadable !== false) {
-    throw new TypeError("서비스 내 사용 전용으로 선언되지 않은 테마 팩은 불러올 수 없습니다.");
+    throw new TypeError("서비스 내 사용 전용으로 선언되지 않은 테마 팩은 불러올 수 없어요.");
   }
   const themes = root.themes.map((entry) => {
     const theme = record(entry);
-    if (!theme) throw new TypeError("테마 형식이 올바르지 않습니다.");
+    if (!theme) throw new TypeError("테마 형식이 올바르지 않아요.");
     return Object.freeze({
-      id: requiredText(theme.id, 80, "테마 식별자가 올바르지 않습니다."),
-      label: requiredText(theme.label, 80, "테마 이름이 올바르지 않습니다."),
+      id: requiredText(theme.id, 80, "테마 식별자가 올바르지 않아요."),
+      label: requiredText(theme.label, 80, "테마 이름이 올바르지 않아요."),
     });
   });
   const packs = root.packs.map((entry) => parsePack(entry));
   const ids = new Set<string>();
   const assets = root.assets.map((entry) => {
     const asset = parseAsset(entry, packs.length);
-    if (ids.has(asset.id)) throw new TypeError("테마 팩 에셋 식별자가 중복됩니다.");
+    if (ids.has(asset.id)) throw new TypeError("테마 팩 소재 식별자가 중복돼요.");
     ids.add(asset.id);
     // 에셋 경로는 자기 팩의 인제스션 접두사로 시작해야 한다 (매핑 표와의 정합).
     const pack = packs[asset.packIndex];
     if (!pack || !pack.ingestPackIds.some((packId) => asset.path.startsWith(`${packId}/`))) {
-      throw new TypeError("테마 팩 에셋 경로가 소속 팩과 맞지 않습니다.");
+      throw new TypeError("테마 팩 소재 경로가 소속 팩과 맞지 않아요.");
     }
     return asset;
   });
   const presets = (Array.isArray(root.presets) ? root.presets : []).map((entry) => {
     const preset = record(entry);
-    if (!preset) throw new TypeError("테마 팩 프리셋 형식이 올바르지 않습니다.");
+    if (!preset) throw new TypeError("테마 팩 프리셋 형식이 올바르지 않아요.");
     assertNoDownloadFields(preset);
     if (!Number.isSafeInteger(preset.pack) || Number(preset.pack) < 0 || Number(preset.pack) >= packs.length
       || !Number.isSafeInteger(preset.asset) || Number(preset.asset) < 0 || Number(preset.asset) >= assets.length) {
-      throw new TypeError("테마 팩 프리셋 참조가 올바르지 않습니다.");
+      throw new TypeError("테마 팩 프리셋 참조가 올바르지 않아요.");
     }
     if (assets[Number(preset.asset)]?.packIndex !== Number(preset.pack)) {
-      throw new TypeError("테마 팩 프리셋 참조가 올바르지 않습니다.");
+      throw new TypeError("테마 팩 프리셋 참조가 올바르지 않아요.");
     }
     return Object.freeze({
-      id: requiredText(preset.id, 240, "테마 팩 프리셋 식별자가 올바르지 않습니다."),
-      label: requiredText(preset.label, 240, "테마 팩 프리셋 이름이 올바르지 않습니다."),
-      theme: preset.theme === null ? null : requiredText(preset.theme, 80, "테마 팩 프리셋 테마가 올바르지 않습니다."),
+      id: requiredText(preset.id, 240, "테마 팩 프리셋 식별자가 올바르지 않아요."),
+      label: requiredText(preset.label, 240, "테마 팩 프리셋 이름이 올바르지 않아요."),
+      theme: preset.theme === null ? null : requiredText(preset.theme, 80, "테마 팩 프리셋 테마가 올바르지 않아요."),
       packIndex: Number(preset.pack),
       assetIndex: Number(preset.asset),
     });
@@ -357,52 +357,52 @@ export function parseStudioBg3dBundleThemePacks(value: unknown): StudioBg3dBundl
   const crowdPacks = (Array.isArray(root.crowdPacks) ? root.crowdPacks : []).map((entry) => {
     const pack = record(entry);
     if (!pack || pack.category !== "crowd-render-only" || !Array.isArray(pack.catalogIds)) {
-      throw new TypeError("배경 군중 팩 형식이 올바르지 않습니다.");
+      throw new TypeError("배경 군중 팩 형식이 올바르지 않아요.");
     }
     assertNoDownloadFields(pack);
     return Object.freeze({
       catalogIds: Object.freeze([...pack.catalogIds] as string[]),
-      title: requiredText(pack.title, 200, "배경 군중 팩 이름이 올바르지 않습니다."),
-      creator: requiredText(pack.creator, 200, "배경 군중 팩 제작자 표기가 올바르지 않습니다."),
+      title: requiredText(pack.title, 200, "배경 군중 팩 이름이 올바르지 않아요."),
+      creator: requiredText(pack.creator, 200, "배경 군중 팩 제작자 표기가 올바르지 않아요."),
       category: "crowd-render-only" as const,
-      glbAssets: count(pack.glbAssets, "배경 군중 팩 에셋 수가 올바르지 않습니다."),
-      note: optionalText(pack.note, 500, "배경 군중 팩 비고가 올바르지 않습니다."),
+      glbAssets: count(pack.glbAssets, "배경 군중 팩 소재 수가 올바르지 않아요."),
+      note: optionalText(pack.note, 500, "배경 군중 팩 비고가 올바르지 않아요."),
     });
   });
   const pendingPacks = (Array.isArray(root.pendingPacks) ? root.pendingPacks : []).map((entry) => {
     const pack = record(entry);
     if (!pack || !Array.isArray(pack.catalogIds)) {
-      throw new TypeError("준비 중 팩 형식이 올바르지 않습니다.");
+      throw new TypeError("준비 중 팩 형식이 올바르지 않아요.");
     }
     assertNoDownloadFields(pack);
     return Object.freeze({
       catalogIds: Object.freeze([...pack.catalogIds] as string[]),
-      title: requiredText(pack.title, 200, "준비 중 팩 이름이 올바르지 않습니다."),
-      reason: requiredText(pack.reason, 80, "준비 중 팩 사유가 올바르지 않습니다."),
-      reasonLabel: requiredText(pack.reasonLabel, 500, "준비 중 팩 사유가 올바르지 않습니다."),
+      title: requiredText(pack.title, 200, "준비 중 팩 이름이 올바르지 않아요."),
+      reason: requiredText(pack.reason, 80, "준비 중 팩 사유가 올바르지 않아요."),
+      reasonLabel: requiredText(pack.reasonLabel, 500, "준비 중 팩 사유가 올바르지 않아요."),
     });
   });
   const totals = record(root.totals);
   const parsedTotals = Object.freeze({
-    packs: count(totals?.packs, "테마 팩 합계가 올바르지 않습니다."),
-    placeableAssets: count(totals?.placeableAssets, "테마 팩 합계가 올바르지 않습니다."),
-    presets: count(totals?.presets, "테마 팩 합계가 올바르지 않습니다."),
-    crowdGlbAssets: count(totals?.crowdGlbAssets, "테마 팩 합계가 올바르지 않습니다."),
-    deferredAssets: count(totals?.deferredAssets, "테마 팩 합계가 올바르지 않습니다."),
+    packs: count(totals?.packs, "테마 팩 합계가 올바르지 않아요."),
+    placeableAssets: count(totals?.placeableAssets, "테마 팩 합계가 올바르지 않아요."),
+    presets: count(totals?.presets, "테마 팩 합계가 올바르지 않아요."),
+    crowdGlbAssets: count(totals?.crowdGlbAssets, "테마 팩 합계가 올바르지 않아요."),
+    deferredAssets: count(totals?.deferredAssets, "테마 팩 합계가 올바르지 않아요."),
   });
   if (parsedTotals.packs !== packs.length || parsedTotals.placeableAssets !== assets.length
     || parsedTotals.presets !== presets.length
     || parsedTotals.crowdGlbAssets !== crowdPacks.reduce((sum, pack) => sum + pack.glbAssets, 0)
     || parsedTotals.deferredAssets !== packs.reduce((sum, pack) => sum + countStudioBg3dBundlePackDeferred(pack), 0)) {
-    throw new TypeError("테마 팩 합계가 실제 항목과 일치하지 않습니다. 같은 인입 자료로 목록을 다시 생성하세요.");
+    throw new TypeError("테마 팩 합계가 실제 항목과 일치하지 않아요. 같은 인입 자료로 목록을 다시 생성하세요.");
   }
   const sourceManifest = record(root.sourceManifest);
   return Object.freeze({
     schema: STUDIO_BG3D_BUNDLE_THEME_PACKS_SCHEMA,
     version: 1,
-    sourceManifestGeneratedAt: optionalText(sourceManifest?.generatedAt, 80, "테마 팩 출처 시각이 올바르지 않습니다."),
-    provider: optionalText(root.provider, 200, "테마 팩 제공자 표기가 올바르지 않습니다."),
-    rightsHolder: optionalText(rights.holder, 200, "테마 팩 권리자 표기가 올바르지 않습니다."),
+    sourceManifestGeneratedAt: optionalText(sourceManifest?.generatedAt, 80, "테마 팩 출처 시각이 올바르지 않아요."),
+    provider: optionalText(root.provider, 200, "테마 팩 제공자 표기가 올바르지 않아요."),
+    rightsHolder: optionalText(rights.holder, 200, "테마 팩 권리자 표기가 올바르지 않아요."),
     inServiceOnly: true,
     downloadable: false,
     assetRoot: typeof root.assetRoot === "string" && root.assetRoot.length > 0
@@ -479,7 +479,7 @@ export async function loadStudioBg3dBundleThemePacks(options: {
     release = options.release === null || (options.url !== undefined && options.release === undefined)
       ? null : requireStudioBg3dBundleRelease(options.release ?? getBuildFixedStudioBg3dBundleRelease());
     if (release && options.url !== undefined && options.url !== release.catalog.url) {
-      throw new TypeError("catalog URL이 같은 빌드의 release와 다릅니다.");
+      throw new TypeError("catalog URL이 같은 빌드의 release와 달라요.");
     }
   } catch (error) { resetStudioBg3dBundleThemePacksCache(); throw error; }
   const url = options.url ?? release?.catalog.url ?? STUDIO_BG3D_BUNDLE_THEME_PACKS_URL;
@@ -507,7 +507,7 @@ export async function loadStudioBg3dBundleThemePacks(options: {
       signal: options.signal,
       ...(release ? { redirect: "error" as const } : {}),
     });
-    if (!response.ok) throw new TypeError("테마 팩 데이터를 불러오지 못했습니다.");
+    if (!response.ok) throw new TypeError("테마 팩 데이터를 불러오지 못했어요.");
     const raw = release ? await readVerifiedStudioBg3dBundleReleaseJson(response, release.catalog, options.signal) : await response.json();
     const data = parseStudioBg3dBundleThemePacks(raw);
     if (release) themePacksReleaseBindings.set(data, release);

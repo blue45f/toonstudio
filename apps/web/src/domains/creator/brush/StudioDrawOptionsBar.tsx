@@ -381,7 +381,7 @@ export function StudioDrawOptionsBar({
           data-studio-draw-options-primary="true"
           data-studio-draw-options-scroll="visible"
           role="group"
-          aria-label="핵심 그리기 도구: 모드, 브러시, 도형, 크기, 불투명도. 좌우로 스크롤할 수 있습니다."
+          aria-label="핵심 그리기 도구: 모드, 브러시, 도형, 크기, 불투명도. 좌우로 스크롤할 수 있어요."
           className={cn(
             "flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto overflow-y-hidden",
             "overscroll-x-contain [scrollbar-gutter:stable]"
@@ -414,7 +414,7 @@ export function StudioDrawOptionsBar({
               className="min-w-0"
               hint={studioToolHintFromLabel(
                 `현재 브러시 · ${catalogBrushName}`,
-                "기본 프리셋을 열어 촉감·용도별 브러시를 검색하고 바로 교체합니다. 현재 색과 불투명도는 그대로 유지돼요.",
+                "기본 프리셋을 열어 촉감·용도별 브러시를 검색하고 바로 교체해요. 현재 색과 불투명도는 그대로 유지돼요.",
                 undefined,
                 "brush-library"
               )}
@@ -490,14 +490,14 @@ export function StudioDrawOptionsBar({
             {onShapeFillChange ? (
               <StudioToolHintTarget
                 disabled={shapeKind === "line" || shapeKind === "arrow"}
-                unavailableReason={shapeKind === "line" || shapeKind === "arrow" ? frozenStatus5Text("studio.frozenStatus5.drawOptions.fillUnavailable", "선과 화살표는 내부 영역이 없어요. 사각형·타원·다각형을 선택하면 채우기를 사용할 수 있어요.") : undefined}
+                unavailableReason={shapeKind === "line" || shapeKind === "arrow" ? frozenStatus5Text("studio.frozenStatus5.drawOptions.fillUnavailable", "선과 화살표는 내부 영역이 없어요. 사각형, 타원, 다각형을 선택하면 채우기를 쓸 수 있어요.") : undefined}
                 hint={studioToolHintFromLabel(
                   shapeFill ? "도형 채우기 끄기" : "도형 채우기",
                   shapeKind === "line" || shapeKind === "arrow"
-                    ? frozenStatus5Text("studio.frozenStatus5.drawOptions.fillUnavailableHint", "선과 화살표는 내부 영역이 없어 채울 수 없습니다. 사각형·타원·다각형을 선택하면 활성화돼요.")
+                    ? frozenStatus5Text("studio.frozenStatus5.drawOptions.fillUnavailableHint", "선과 화살표는 내부 영역이 없어 채울 수 없어요. 사각형, 타원, 다각형을 선택하면 켤 수 있어요.")
                     : shapeFill
-                      ? "도형 내부를 비워 윤곽선만 그립니다."
-                      : "새 도형의 내부를 현재 주 색으로 채웁니다. 윤곽선과 채움은 함께 유지돼요.",
+                      ? "도형 내부를 비워 윤곽선만 그려요."
+                      : "새 도형의 내부를 현재 주 색으로 채워요. 윤곽선과 채움은 함께 유지돼요.",
                   undefined,
                   "shape-fill",
                   shapeFill ? "disable" : "enable"
@@ -536,7 +536,7 @@ export function StudioDrawOptionsBar({
               className="shrink-0"
               hint={studioToolHintFromLabel(
                 strokeWidthLabel,
-                `현재 ${strokeWidth}px입니다. 슬라이더나 [ · ] 단축키로 ${
+                `현재 ${strokeWidth}px이에요. 슬라이더나 [ · ] 단축키로 ${
                   drawMode === "shape" ? "새 도형의 윤곽선 굵기" : "획 굵기"
                 }를 조절하며 왼쪽 원에서 실제 상대 크기를 확인할 수 있어요.`,
                 "[  ]",
@@ -580,8 +580,8 @@ export function StudioDrawOptionsBar({
           hint={studioToolHintFromLabel(
             opacityLabel,
             pixelMode
-              ? `현재 ${Math.round(brushOpacity * 100)}%입니다. 픽셀 모양은 1px로 유지되고 색 농도만 바뀝니다.`
-              : `현재 ${Math.round(brushOpacity * 100)}%입니다. 낮추면 획 아래의 색이 비쳐 여러 번 덧칠할수록 농도가 자연스럽게 쌓여요.`,
+              ? `현재 ${Math.round(brushOpacity * 100)}%예요. 픽셀 모양은 1px로 유지되고 색 농도만 바뀌어요.`
+              : `현재 ${Math.round(brushOpacity * 100)}%예요. 낮추면 획 아래의 색이 비쳐 여러 번 덧칠할수록 농도가 자연스럽게 쌓여요.`,
             undefined,
             "opacity"
           )}
@@ -637,7 +637,7 @@ export function StudioDrawOptionsBar({
               hint={studioToolHintFromLabel(
                 STUDIO_ERASE_TO_INTERSECTION_LABEL,
                 eraseToIntersection
-                  ? `${STUDIO_ERASE_TO_INTERSECTION_TIP} 다시 누르면 일반 지우개로 돌아갑니다.`
+                  ? `${STUDIO_ERASE_TO_INTERSECTION_TIP} 다시 누르면 일반 지우개로 돌아가요.`
                   : STUDIO_ERASE_TO_INTERSECTION_TIP,
                 undefined,
                 "erase"
@@ -667,7 +667,7 @@ export function StudioDrawOptionsBar({
               preferredSide="top"
               hint={studioToolHintFromLabel(
                 "손떨림 보정",
-                `현재 강도 ${stabilizer}/10입니다. 클릭하면 다음 강도로 빠르게 전환하고, 더보기에서 정밀 조정할 수 있어요.`,
+                `현재 강도는 ${stabilizer}/10이에요. 클릭하면 다음 강도로 빠르게 전환하고, 더보기에서 정밀 조정할 수 있어요.`,
                 "S",
                 "stabilizer",
                 `stabilizer-${stabilizerMode === "weighted" ? "adaptive" : stabilizerMode}`
@@ -700,8 +700,8 @@ export function StudioDrawOptionsBar({
             hint={studioToolHintFromLabel(
               advancedOpen ? "세부 그리기 옵션 접기" : "세부 그리기 옵션",
               advancedOpen
-                ? "브러시 프리셋·보정·필압·대칭·빠른 슬롯 행을 접어 캔버스 공간을 되찾습니다."
-                : "브러시 프리셋·손떨림 보정·필압 곡선·대칭·빠른 슬롯을 한 줄에서 정밀 조정합니다.",
+                ? "브러시 프리셋, 보정, 필압, 대칭, 빠른 슬롯 줄을 접어 캔버스를 넓게 써요."
+                : "브러시 프리셋, 손떨림 보정, 필압 곡선, 대칭, 빠른 슬롯을 한 줄에서 세밀하게 조정해요.",
               undefined,
               "draw-settings",
               advancedOpen ? "collapse" : "expand"
@@ -767,7 +767,7 @@ export function StudioDrawOptionsBar({
               onOpenLibrary={toggleBrushCatalog}
               libraryOpen={brushCatalogOpen}
               className="min-w-[12.5rem] max-w-[min(28rem,55vw)] shrink-0"
-              aria-label="브러시 빠른 선택 — 즐겨찾기, 최근 사용, 추천"
+              aria-label="브러시 빠른 선택: 즐겨찾기, 최근 사용, 추천"
             />
           ) : null}
 
@@ -818,7 +818,7 @@ export function StudioDrawOptionsBar({
               </button>
             ) : null}
             {onToggleFavoriteBrush ? (
-              <StudioToolHintTarget hint={studioToolHintFromLabel(isFavorite ? "브러시 즐겨찾기 해제" : "브러시 즐겨찾기 추가", "현재 브러시의 즐겨찾기 여부를 바꿉니다. 색과 굵기는 유지됩니다.", undefined, "brush-favorite", isFavorite ? "remove" : "add")}>
+              <StudioToolHintTarget hint={studioToolHintFromLabel(isFavorite ? "브러시 즐겨찾기 해제" : "브러시 즐겨찾기 추가", "현재 브러시의 즐겨찾기 여부를 바꿔요. 색과 굵기는 유지돼요.", undefined, "brush-favorite", isFavorite ? "remove" : "add")}>
               <button
                 type="button"
                 aria-pressed={isFavorite}
@@ -854,7 +854,7 @@ export function StudioDrawOptionsBar({
               </button>
             ) : null}
             {onToggleCanvasFlipH ? (
-              <StudioToolHintTarget hint={studioToolHintFromLabel("캔버스 좌우 반전", "작업물을 바꾸지 않고 보기만 좌우 반전합니다.", undefined, "flip-view", canvasFlipH ? "restore" : "flip")}>
+              <StudioToolHintTarget hint={studioToolHintFromLabel("캔버스 좌우 반전", "작업물을 바꾸지 않고 보기만 좌우 반전해요.", undefined, "flip-view", canvasFlipH ? "restore" : "flip")}>
               <button
                 type="button"
                 aria-pressed={canvasFlipH}
@@ -873,7 +873,7 @@ export function StudioDrawOptionsBar({
               </StudioToolHintTarget>
             ) : null}
             {drawMode === "pen" && onOpenBrushStudio ? (
-              <StudioToolHintTarget hint={studioToolHintFromLabel("현재 브러시 편집", "현재 브러시의 재질과 동작을 브러시 스튜디오에서 편집합니다.", undefined, "brush-studio")}>
+              <StudioToolHintTarget hint={studioToolHintFromLabel("현재 브러시 편집", "현재 브러시의 재질과 동작을 브러시 스튜디오에서 편집해요.", undefined, "brush-studio")}>
               <button
                 type="button"
                 onClick={onOpenBrushStudio}
@@ -885,7 +885,7 @@ export function StudioDrawOptionsBar({
               </StudioToolHintTarget>
             ) : null}
             {drawMode === "pen" ? (
-              <StudioToolHintTarget hint={studioToolHintFromLabel(quickShapeActive ? "스마트 도형 끄기" : "스마트 도형 켜기", "그린 획을 도형으로 보정하는 기능을 전환합니다.", undefined, "smart-shape", quickShapeActive ? "disable" : "enable")}>
+              <StudioToolHintTarget hint={studioToolHintFromLabel(quickShapeActive ? "스마트 도형 끄기" : "스마트 도형 켜기", "그린 획을 도형으로 보정하는 기능을 전환해요.", undefined, "smart-shape", quickShapeActive ? "disable" : "enable")}>
               <button
                 type="button"
                 aria-pressed={quickShapeActive}
@@ -913,7 +913,7 @@ export function StudioDrawOptionsBar({
                   key={chip.id}
                   hint={studioToolHintFromLabel(
                     `브러시 크기 · ${chip.label}`,
-                    `획 굵기를 정확히 ${chip.width}px로 설정합니다. 이후 새로 그리는 획부터 이 크기가 적용돼요.`,
+                    `획 굵기를 정확히 ${chip.width}px로 설정해요. 이후 새로 그리는 획부터 이 크기가 적용돼요.`,
                     undefined,
                     "brush-size",
                     BRUSH_SIZE_HINT_VARIANT[chip.id]
@@ -941,8 +941,8 @@ export function StudioDrawOptionsBar({
                 hint={studioToolHintFromLabel(
                   sizeLocked ? "브러시 크기 잠금 해제" : "브러시 크기 잠금",
                   sizeLocked
-                    ? `잠금을 풀어 다음에 브러시 프리셋을 선택할 때 해당 프리셋의 기본 크기를 적용합니다. 현재 ${strokeWidth}px 값은 즉시 바뀌지 않아요.`
-                    : `현재 ${strokeWidth}px을 고정해 다른 브러시 프리셋을 선택해도 그 프리셋의 기본 크기로 바뀌지 않게 합니다.`,
+                    ? `잠금을 풀어 다음에 브러시 프리셋을 선택할 때 해당 프리셋의 기본 크기를 적용해요. 현재 ${strokeWidth}px 값은 즉시 바뀌지 않아요.`
+                    : `현재 ${strokeWidth}px을 고정해 다른 브러시 프리셋을 선택해도 그 프리셋의 기본 크기로 바뀌지 않게 해요.`,
                   // ⇧S는 보기 리졸버가 `현재 보기 저장`으로 선점하므로 크기 잠금 화음은 ⇧⌥S다.
                   "⇧⌥S",
                   "brush-size",
@@ -1015,7 +1015,7 @@ export function StudioDrawOptionsBar({
                   key={chip.id}
                   hint={studioToolHintFromLabel(
                     `브러시 불투명도 · ${chip.label}`,
-                    `현재 브러시의 획 불투명도를 정확히 ${chip.label}로 설정합니다. 이후 새로 그리는 획부터 이 농도가 적용돼요.`,
+                    `현재 브러시의 획 불투명도를 정확히 ${chip.label}로 설정해요. 이후 새로 그리는 획부터 이 농도가 적용돼요.`,
                     undefined,
                     "opacity",
                     BRUSH_OPACITY_HINT_VARIANT[chip.id]
@@ -1043,8 +1043,8 @@ export function StudioDrawOptionsBar({
                 hint={studioToolHintFromLabel(
                   opacityLocked ? "브러시 불투명도 잠금 해제" : "브러시 불투명도 잠금",
                   opacityLocked
-                    ? `잠금을 풀어 다음에 브러시 프리셋을 선택할 때 해당 프리셋의 기본 불투명도를 적용합니다. 현재 ${Math.round(brushOpacity * 100)}% 값은 즉시 바뀌지 않아요.`
-                    : `현재 ${Math.round(brushOpacity * 100)}%를 고정해 다른 브러시 프리셋을 선택해도 그 프리셋의 기본 불투명도로 바뀌지 않게 합니다.`,
+                    ? `잠금을 풀어 다음에 브러시 프리셋을 선택할 때 해당 프리셋의 기본 불투명도를 적용해요. 현재 ${Math.round(brushOpacity * 100)}% 값은 즉시 바뀌지 않아요.`
+                    : `현재 ${Math.round(brushOpacity * 100)}%를 고정해 다른 브러시 프리셋을 선택해도 그 프리셋의 기본 불투명도로 바뀌지 않게 해요.`,
                   undefined,
                   "opacity",
                   opacityLocked ? "unlock" : "lock"
@@ -1086,16 +1086,16 @@ export function StudioDrawOptionsBar({
                   hint={studioToolHintFromLabel(
                     `대칭 · ${item.label}`,
                     item.id === "none"
-                      ? "대칭 복제를 끄고 한 번의 펜 입력을 그대로 그립니다."
+                      ? "대칭 복제를 끄고 한 번의 펜 입력을 그대로 그려요."
                       : item.id === "vertical"
-                        ? "세로 중심축을 기준으로 좌우에 같은 획을 동시에 그려 얼굴·의상 정면을 빠르게 맞춥니다."
+                        ? "세로 중심축을 기준으로 좌우에 같은 획을 동시에 그려 얼굴·의상 정면을 빠르게 맞춰요."
                         : item.id === "horizontal"
-                          ? "가로 중심축을 기준으로 위아래에 같은 획을 동시에 그립니다."
+                          ? "가로 중심축을 기준으로 위아래에 같은 획을 동시에 그려요."
                           : item.id === "radial"
-                            ? "중심을 둘러싼 여러 방향으로 획을 복제해 장식·효과선을 만듭니다."
+                            ? "중심을 둘러싼 여러 방향으로 획을 복제해 장식·효과선을 만들어요."
                             : item.id === "silk"
-                            ? "여러 팔로 퍼지는 생성형 대칭 문양(Silk 스타일)을 만듭니다."
-                            : "회전과 반사를 함께 반복해 만화경처럼 연속된 무늬를 만듭니다.",
+                            ? "여러 팔로 퍼지는 생성형 대칭 문양(Silk 스타일)을 만들어요."
+                            : "회전과 반사를 함께 반복해 만화경처럼 연속된 무늬를 만들어요.",
                     undefined,
                     "symmetry",
                     `symmetry-${item.id}`
@@ -1138,10 +1138,10 @@ export function StudioDrawOptionsBar({
                     hint={studioToolHintFromLabel(
                       `브러시 슬롯 ${index + 1}`,
                       slot
-                        ? `${slot.brushId} · ${slot.strokeWidth}px · ${Math.round(slot.brushOpacity * 100)}%${slot.color ? ` · ${slot.color}` : ""}${slot.stabilizer !== undefined ? ` · 보정 ${slot.stabilizer}` : ""} 설정을 한 번에 불러옵니다. Shift+클릭하면 현재 브러시로 덮어써요.`
+                        ? `${slot.brushId} · ${slot.strokeWidth}px · ${Math.round(slot.brushOpacity * 100)}%${slot.color ? ` · ${slot.color}` : ""}${slot.stabilizer !== undefined ? ` · 보정 ${slot.stabilizer}` : ""} 설정을 한 번에 불러와요. Shift+클릭하면 현재 브러시로 덮어써요.`
                         : onAssignBrushSlot
-                          ? "비어 있는 빠른 슬롯입니다. 클릭하면 현재 브러시·크기·불투명도를 저장해 다음에 한 번에 불러올 수 있어요."
-                          : "비어 있는 빠른 슬롯입니다. 슬롯 저장 기능이 연결되면 현재 브러시 설정을 보관할 수 있어요.",
+                          ? "비어 있는 빠른 슬롯이에요. 클릭하면 현재 브러시, 크기, 불투명도를 저장해 다음에 한 번에 불러올 수 있어요."
+                          : "비어 있는 빠른 슬롯이에요. 슬롯 저장 기능이 연결되면 현재 브러시 설정을 보관할 수 있어요.",
                       `${index + 1}`,
                       "brush-slot"
                     )}
@@ -1189,7 +1189,7 @@ export function StudioDrawOptionsBar({
             className="shrink-0"
             hint={studioToolHintFromLabel(
               "손떨림 보정",
-              `현재 강도 ${stabilizer}/10입니다. 값이 높을수록 입력을 더 오래 평균내 매끈한 선을 만들지만 펜을 따라오는 느낌은 느려질 수 있어요.`,
+              `현재 강도는 ${stabilizer}/10이에요. 값이 높을수록 입력을 더 오래 평균내 매끈한 선을 만들지만 펜을 따라오는 느낌은 느려질 수 있어요.`,
               "S",
               "stabilizer",
               `stabilizer-${stabilizerMode === "weighted" ? "adaptive" : stabilizerMode}`
@@ -1230,7 +1230,7 @@ export function StudioDrawOptionsBar({
                 key={preset.value}
                 hint={studioToolHintFromLabel(
                   `보정 강도 · ${preset.label}`,
-                  `${preset.description} 강도 ${preset.value}/10으로 설정합니다.`,
+                  `${preset.description} 강도 ${preset.value}/10으로 설정해요.`,
                   undefined,
                   "stabilizer",
                   preset.previewVariant
@@ -1272,12 +1272,12 @@ export function StudioDrawOptionsBar({
                   hint={studioToolHintFromLabel(
                     `보정 방식 · ${item.label}`,
                     item.id === "standard"
-                      ? "입력 지연을 최소화하며 잔떨림을 고르게 줄입니다. 짧고 빠른 선화에 잘 맞아요."
+                      ? "입력 지연을 최소화하며 잔떨림을 고르게 줄여요. 짧고 빠른 선화에 잘 맞아요."
                       : item.id === "adaptive"
-                        ? "그리는 속도에 맞춰 보정량을 바꿉니다. 빠른 제스처와 느린 곡선을 함께 쓸 때 균형이 좋아요."
+                        ? "그리는 속도에 맞춰 보정량을 바꿔요. 빠른 제스처와 느린 곡선을 함께 쓸 때 균형이 좋아요."
                         : item.id === "weighted"
-                          ? "무게 추가 매달린 듯 물리 관성으로 따라오고, 속도에서 도출한 필압으로 빠른 획 끝이 가늘어집니다."
-                          : "입력을 더 길게 분석해 긴 곡선과 깨끗한 윤곽을 정밀하게 다듬습니다.",
+                          ? "무게 추가 매달린 듯 물리 관성으로 따라오고, 속도에서 도출한 필압으로 빠른 획 끝이 가늘어져요."
+                          : "입력을 더 길게 분석해 긴 곡선과 깨끗한 윤곽을 정밀하게 다듬어요.",
                     undefined,
                     "stabilizer",
                     `stabilizer-${item.previewVariant}`
@@ -1308,7 +1308,7 @@ export function StudioDrawOptionsBar({
               className="shrink-0"
               hint={studioToolHintFromLabel(
                 "획 후처리 보정",
-                `현재 강도 ${postCorrection}/10입니다. 펜을 뗀 뒤 완성된 획의 작은 꺾임과 불필요한 점을 정리하며 원본 제스처는 유지합니다.`,
+                `현재 강도는 ${postCorrection}/10이에요. 펜을 뗀 뒤 완성된 획의 작은 꺾임과 불필요한 점을 정리하며 원본 제스처는 유지해요.`,
                 undefined,
                 "stabilizer",
                 "post-correction"
@@ -1346,10 +1346,10 @@ export function StudioDrawOptionsBar({
                   hint={studioToolHintFromLabel(
                     `필압 · ${item.label}`,
                     item.id === "soft"
-                      ? "가벼운 압력에도 굵기와 농도가 빠르게 올라갑니다. 힘을 적게 주는 펜이나 부드러운 명암에 좋아요."
+                      ? "가벼운 압력에도 굵기와 농도가 빠르게 올라가요. 힘을 적게 주는 펜이나 부드러운 명암에 좋아요."
                       : item.id === "linear"
-                        ? "펜 압력과 굵기·농도를 균일하게 대응시켜 예측 가능한 기본 반응을 만듭니다."
-                        : "더 강하게 눌러야 굵기와 농도가 올라갑니다. 힘 있는 선과 세밀한 초입 제어에 좋아요.",
+                        ? "펜 압력과 굵기·농도를 균일하게 대응시켜 예측 가능한 기본 반응을 만들어요."
+                        : "더 강하게 눌러야 굵기와 농도가 올라가요. 힘 있는 선과 세밀한 초입 제어에 좋아요.",
                     undefined,
                     "pressure",
                     `pressure-${item.id}`

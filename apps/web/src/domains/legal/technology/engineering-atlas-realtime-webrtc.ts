@@ -80,7 +80,7 @@ export const ENGINEERING_ATLAS_REALTIME_WEBRTC: readonly EngineeringAtlasEntry[]
       {
         feature: t("공동 작업실 · P2P 채팅·통화(허들)", "Shared workroom · P2P chat and calls (huddle)"),
         role: t(
-          "상태·채팅·통화용 SDP/ICE를 직접 레인으로만 보내고, 음성·영상은 상대마다 만든 별도 연결로 흘립니다. 카메라·마이크는 사용자가 켤 때만 요청합니다.",
+          "상태, 채팅, 통화용 SDP/ICE를 직접 레인으로만 보내고, 음성·영상은 상대마다 만든 별도 연결로 흘립니다. 카메라·마이크는 사용자가 켤 때만 요청합니다.",
           "Sends state, chat and call SDP/ICE only on the direct lane and streams voice and video over a separate connection per peer. Camera and microphone are requested only when the user turns them on.",
         ),
         paths: [`${HUDDLE}/studio-p2p-huddle-controller.ts`, `${HUDDLE}/StudioP2pHuddleLauncher.tsx`],
@@ -89,7 +89,7 @@ export const ENGINEERING_ATLAS_REALTIME_WEBRTC: readonly EngineeringAtlasEntry[]
       {
         feature: t("공동 작업실 · 직통 데이터 통로", "Shared workroom · direct data channel"),
         role: t(
-          "서버 경로로 받은 offer/answer/ICE로 상대마다 'studio-live-p2p' 통로를 열고, 직접 레인과 일회성 메시지(커서·하트비트·채팅) 전달을 맡습니다.",
+          "서버 경로로 받은 offer/answer/ICE로 상대마다 'studio-live-p2p' 통로를 열고, 직접 레인과 일회성 메시지(커서, 하트비트, 채팅) 전달을 맡습니다.",
           "Opens a 'studio-live-p2p' channel per peer from the offer/answer/ICE received over the server path, and provides the direct lane plus one-shot messages (cursor, heartbeat, chat).",
         ),
         paths: [`${LIVE}/studio-live-p2p-overlay-transport.ts`, `${LIVE}/studio-live-direct-port.ts`],
@@ -191,29 +191,29 @@ export function wireSignaling(channel: RTCDataChannel, media: RTCPeerConnection)
       ),
       questions: [
         {
-          question: t("서버가 채팅이나 통화 내용을 볼 수 있나요?", "Can the server see chat or call content?"),
+          question: t("서버가 채팅이나 통화 내용을 볼 수 있습니까?", "Can the server see chat or call content?"),
           answer: t(
             "채팅 본문과 통화용 SDP/ICE는 서버를 지나지 않고 직접 레인으로만 갑니다. 브라우저 검증 스크립트도 서버 경로 패킷에 채팅 본문이 없음을 확인합니다. 다만 직통 데이터 통로를 처음 여는 SDP/ICE는 서버를 지나므로, 두 가지를 섞어 말하지 않습니다.",
             "Chat text and call SDP/ICE never pass the server and use only the direct lane; the browser verification script also checks that server-path packets contain no chat text. The SDP/ICE that first opens the data channel does pass the server, so do not blur the two.",
           ),
         },
         {
-          question: t("서버가 죽으면 통화는 어떻게 되나요?", "What happens to a call if the server dies?"),
+          question: t("서버가 죽으면 통화는 어떻게 됩니까?", "What happens to a call if the server dies?"),
           answer: t(
             "현재 정책은 서버 경로가 끊기면 허들을 종료하고 카메라·마이크를 해제합니다. 이미 열린 직통 연결이 살아남는지는 실험으로 확인하지 않았습니다.",
             "By current policy, when the server path drops the huddle ends and the camera and microphone are released. Whether an already-open direct connection would survive has not been tested.",
           ),
         },
         {
-          question: t("시그널링은 Socket.IO인가요, Durable Objects인가요?", "Is signaling Socket.IO or Durable Objects?"),
+          question: t("시그널링은 Socket.IO입니까, Durable Objects입니까?", "Is signaling Socket.IO or Durable Objects?"),
           answer: t(
-            "둘 다 서버 경로입니다. 문서·잠금·채팅은 Socket.IO가 맡고, 접속 상태와 화면 공유 신호는 가능하면 Durable Objects로 보내다가 준비되지 않았거나 거부되면 같은 메시지를 Socket.IO로 되돌립니다.",
+            "둘 다 서버 경로입니다. 문서, 잠금, 채팅은 Socket.IO가 맡고, 접속 상태와 화면 공유 신호는 가능하면 Durable Objects로 보내다가 준비되지 않았거나 거부되면 같은 메시지를 Socket.IO로 되돌립니다.",
             "Both are the server path. Socket.IO owns documents, locks and chat; presence and screen-share signals go through Durable Objects when possible and the same message returns to Socket.IO when it is not ready or is rejected.",
           ),
         },
       ],
       pitfall: t(
-        "'Socket.IO가 WebRTC 시그널링을 한다'고만 말하면 부정확합니다. 통화용 SDP/ICE는 직접 레인, 서버 경로는 입장·접속 상태·화면 공유 신호·데이터 통로 시작 신호입니다(옛 음성 작업실의 신호 중계 코드는 운영 설정에서 꺼져 있습니다). 코드 독해로 본 잠재 한계(미실증): 데이터 통로 시작 신호가 Durable Objects에서 거부돼 Socket.IO로 우회될 수 있고, 그 우회를 통합 테스트로 확인하지 못했습니다. 로컬 Chromium의 성공을 인터넷 환경의 성공으로 말하지 마세요. 실험으로 표시한 이유: 코드는 제품 경로에 연결돼 있지만(허들 런처가 기본으로 마운트됨) 실기기·NAT 환경별 검증이 끝나지 않았기 때문입니다.",
+        "'Socket.IO가 WebRTC 시그널링을 한다'고만 말하면 부정확합니다. 통화용 SDP/ICE는 직접 레인, 서버 경로는 입장·접속 상태·화면 공유 신호·데이터 통로 시작 신호입니다(옛 음성 작업실의 신호 중계 코드는 운영 설정에서 꺼져 있습니다). 코드 독해로 본 잠재 한계(미실증): 데이터 통로 시작 신호가 Durable Objects에서 거부돼 Socket.IO로 우회될 수 있고, 그 우회를 통합 테스트로 확인하지 못했습니다. 로컬 Chromium의 성공을 인터넷 환경의 성공으로 말하면 안 됩니다. 실험으로 표시한 이유: 코드는 제품 경로에 연결돼 있지만(허들 런처가 기본으로 마운트됨) 실기기·NAT 환경별 검증이 끝나지 않았기 때문입니다.",
         "Saying only 'Socket.IO does the WebRTC signaling' is inaccurate: call SDP/ICE use the direct lane, while the server path carries admission, presence, screen-share signals and the data-channel start signal (the signal-relay code of the older voice workroom is switched off in the production settings). A potential limit seen by code reading (unverified): the data-channel start signal may be rejected by Durable Objects and detour through Socket.IO, and no integration test confirms that detour. Do not present local Chromium success as success on the internet. Why it is marked experimental: the code is wired into the product path (the huddle launcher mounts by default), but real-device and per-NAT verification is not finished.",
       ),
     },
@@ -345,7 +345,7 @@ export function meshCost(people: number, kbpsPerStream: number) {
 console.log(meshCost(4, 400)); // 6 pairs, 1200 kbps upload
 console.log(meshCost(9, 400)); // 36 pairs, 3200 kbps upload`,
         explain: t(
-          "연결 수와 업로드가 인원에 따라 어떻게 커지는지 계산합니다. 400kbps는 설명을 위한 가정이며 저장소의 측정값이 아닙니다.",
+          "연결 수와 업로드가 인원에 따라 어떻게 커지는지 계산합니다. 400kbps는 설명하려고 둔 가정이며 저장소의 측정값이 아닙니다.",
           "Computes how links and upload grow with headcount. The 400 kbps figure is an illustrative assumption, not a measurement from this repository.",
         ),
         verify: "types",
@@ -364,26 +364,26 @@ console.log(meshCost(9, 400)); // 36 pairs, 3200 kbps upload`,
         "Connecting directly without a media server avoids relay cost, but links grow fast: 6 pairs for 4 people, 36 for 9. So huddle voice and video are capped at 3 remote peers, the direct data-channel mesh at 8, and screen sharing at 4 viewers. The 30-person document room and the server's 64 connections are safety lines of other layers. All are settings, not load-tested capacity.",
       ),
       analogy: t(
-        "회식 자리에서 모든 사람이 모든 사람과 따로 통화한다고 상상해 보세요. 4명이면 괜찮지만 9명이면 통화 선이 36개입니다. 그럴 땐 사회자가 한 번 듣고 마이크로 다시 전해 주는 방식(SFU)이 필요해집니다.",
+        "회식 자리에서 모든 사람이 모든 사람과 따로 통화한다고 상상해 보십시오. 4명이면 괜찮지만 9명이면 통화 선이 36개입니다. 그럴 땐 사회자가 한 번 듣고 마이크로 다시 전해 주는 방식(SFU)이 필요해집니다.",
         "Imagine everyone at a dinner calling everyone else separately. With 4 people it is fine; with 9 there are 36 lines. Then you need a host who listens once and repeats it over a microphone, which is what an SFU does.",
       ),
       questions: [
         {
-          question: t("그럼 64명이 같이 그릴 수 있나요?", "So can 64 people draw together?"),
+          question: t("그럼 64명이 같이 그릴 수 있습니까?", "So can 64 people draw together?"),
           answer: t(
-            "아니요. 64는 실시간 서버(Durable Objects)가 방 하나에서 받는 WebSocket 연결 상한입니다. 문서 협업 방은 30명, 음성·영상은 원격 3명, 직통 데이터 통로는 원격 8명입니다. 서로 다른 층의 숫자입니다.",
+            "아닙니다. 64는 실시간 서버(Durable Objects)가 방 하나에서 받는 WebSocket 연결 상한입니다. 문서 협업 방은 30명, 음성·영상은 원격 3명, 직통 데이터 통로는 원격 8명입니다. 서로 다른 층의 숫자입니다.",
             "No. 64 is the WebSocket connection limit of one Durable Objects room. The document room allows 30, voice and video 3 remote peers, and the direct data-channel mesh 8 remote peers. They are numbers from different layers.",
           ),
         },
         {
-          question: t("더 큰 회의가 필요하면 어떻게 하나요?", "What if we need a bigger meeting?"),
+          question: t("더 큰 회의가 필요하면 어떻게 합니까?", "What if we need a bigger meeting?"),
           answer: t(
             "서버가 영상을 한 번 받아 나눠 주는 SFU 같은 구조가 필요합니다. 현재 저장소에는 구현이 없고, 기술 문서도 큰 회의·방송은 현재 범위가 아니라고 적었습니다.",
             "A structure like an SFU, where a server receives video once and fans it out, is needed. The repository has no implementation, and the technical document says large meetings and broadcast are out of scope for now.",
           ),
         },
         {
-          question: t("이 숫자는 부하 시험 결과인가요?", "Are these numbers load-test results?"),
+          question: t("이 숫자는 부하 시험 결과입니까?", "Are these numbers load-test results?"),
           answer: t(
             "아닙니다. 코드 상수와 배포 설정값입니다. 메시 상한은 연결 비용을 보고 정한 안전선이고, 서버 상한은 무료 인프라 안에서 안전하게 거절하기 위한 값입니다.",
             "No. They are code constants and deployment settings. Mesh caps are safety lines chosen from connection cost, and server caps exist to refuse safely inside free infrastructure.",
@@ -391,7 +391,7 @@ console.log(meshCost(9, 400)); // 36 pairs, 3200 kbps upload`,
         },
       ],
       pitfall: t(
-        "3·4·8·24·30·64를 한꺼번에 '정원'이라고 부르지 마세요. 어느 층의 숫자인지 함께 말해야 합니다. 대역폭 예시는 일반적인 가정이며 저장소 측정값이 아닙니다. 가상 스튜디오 24명이 직통 레인 기준으로는 원격 8명까지만 닿는다는 설명은 코드 독해이며 실기기 검증은 없습니다. 실험으로 표시한 이유: 코드는 제품 경로에 연결돼 있지만(허들 런처가 기본으로 마운트됨) 실기기·NAT 환경별 검증이 끝나지 않았기 때문입니다.",
+        "3, 4, 8, 24, 30, 64를 한꺼번에 '정원'이라고 부르면 안 됩니다. 어느 층의 숫자인지 함께 말해야 합니다. 대역폭 예시는 일반적인 가정이며 저장소 측정값이 아닙니다. 가상 스튜디오 24명이 직통 레인 기준으로는 원격 8명까지만 닿는다는 설명은 코드 독해이며 실기기 검증은 없습니다. 실험으로 표시한 이유: 코드는 제품 경로에 연결돼 있지만(허들 런처가 기본으로 마운트됨) 실기기·NAT 환경별 검증이 끝나지 않았기 때문입니다.",
         "Do not call 3, 4, 8, 24, 30 and 64 'the capacity' in one breath; say which layer each belongs to. The bandwidth example is a generic assumption, not a measurement from this repository. That the virtual studio's 24 reaches only 8 remote peers over the direct lane comes from code reading, with no real-device verification. Why it is marked experimental: the code is wired into the product path (the huddle launcher mounts by default), but real-device and per-NAT verification is not finished.",
       ),
     },
@@ -411,7 +411,7 @@ console.log(meshCost(9, 400)); // 36 pairs, 3200 kbps upload`,
     id: "webrtc-ice-turn-paths",
     category: "realtime",
     name: "ICE · STUN 전용",
-    title: t("TURN 없이 간다 — Cloudflare STUN 하나로 고정하고, 막히면 소켓 릴레이로 잇는다", "No TURN — one Cloudflare STUN for everything, and a socket relay when direct paths are blocked"),
+    title: t("TURN 없이 갑니다: Cloudflare STUN 하나로 고정하고, 막히면 소켓 릴레이로 잇습니다", "No TURN — one Cloudflare STUN for everything, and a socket relay when direct paths are blocked"),
     status: "configured",
     tagline: t(
       "모든 실시간 레인이 같은 Cloudflare STUN 주소를 씁니다. 중계 서버(TURN)는 비용 리스크로 쓰지 않기로 했습니다.",
@@ -419,7 +419,7 @@ console.log(meshCost(9, 400)); // 36 pairs, 3200 kbps upload`,
     ),
     background: [
       t(
-        "집이나 회사 네트워크의 문(NAT·방화벽)이 잠겨 있으면 두 컴퓨터가 바로 만나지 못합니다. STUN은 '밖에서 보면 당신 주소가 이거예요'라고 알려 주는 안내 데스크이고, TURN은 직접 만날 수 없을 때 모든 대화를 대신 전달해 주는 우체국입니다. 우체국은 편리하지만 전달한 우편물(대역폭)만큼 비용이 듭니다. ToonStudio는 2026-10-11에 이 우체국을 쓰지 않기로 결정했습니다.",
+        "집이나 회사 네트워크의 문(NAT·방화벽)이 잠겨 있으면 두 컴퓨터가 바로 만나지 못합니다. STUN은 '밖에서 보면 손님 주소가 이거예요'라고 알려 주는 안내 데스크이고, TURN은 직접 만날 수 없을 때 모든 대화를 대신 전달해 주는 우체국입니다. 우체국은 편리하지만 전달한 우편물(대역폭)만큼 비용이 듭니다. ToonStudio는 2026-10-11에 이 우체국을 쓰지 않기로 결정했습니다.",
         "When the doors of a home or office network (NAT, firewall) are locked, two computers cannot meet directly. STUN is an information desk that tells you what your address looks like from outside; TURN is a post office that carries everything when a direct meeting is impossible. The post office is convenient but costs in proportion to the mail (bandwidth) it carries. On 2026-10-11 ToonStudio decided not to use that post office.",
       ),
       t(
@@ -431,7 +431,7 @@ console.log(meshCost(9, 400)); // 36 pairs, 3200 kbps upload`,
         "Relay issuance code used to exist: the realtime Worker's POST /v1/turn/credentials issued Cloudflare TURN short-lived credentials (4 hours), the API issued coturn-style credentials (900 seconds by default), and the browser cached what it received in memory. After the cost decision, those issuance paths were removed from the web cache, the Worker endpoint and the API policy, and the related environment variables and secret declarations were cleaned up. Nothing in the current code creates or fetches TURN credentials anywhere.",
       ),
       t(
-        "STUN만으로는 대칭 NAT나 UDP가 막힌 네트워크에서 직접 연결이 열리지 않습니다. 그 환경에서 음성·화면 같은 미디어는 실패합니다 — 중계가 없으니 어쩔 수 없는 한계입니다. 대신 아바타 프레즌스의 직통 데이터 패킷은 ICE 실패가 감지되면 Socket.IO 릴레이(direct:relay)로 같은 상대에게 배달되도록 폴백을 구현해, 입장·이동·퇴장이 이어지게 했습니다. 서로 다른 네트워크에서 이 폴백이 실제로 동작하는지 브라우저 실측은 아직 하지 못했습니다(미측정).",
+        "STUN만으로는 대칭 NAT나 UDP가 막힌 네트워크에서 직접 연결이 열리지 않습니다. 그 환경에서 음성·화면 같은 미디어는 실패합니다. 중계가 없으니 어쩔 수 없는 한계입니다. 대신 아바타 프레즌스의 직통 데이터 패킷은 ICE 실패가 감지되면 Socket.IO 릴레이(direct:relay)로 같은 상대에게 배달되도록 폴백을 구현해, 입장, 이동, 퇴장이 이어지게 했습니다. 서로 다른 네트워크에서 이 폴백이 실제로 동작하는지 브라우저 실측은 아직 하지 못했습니다(미측정).",
         "With STUN alone, a direct connection cannot open through a symmetric NAT or a UDP-blocked network. Voice and screen media fail in that environment — with no relay, that limit stands. Instead, the avatar presence lane's direct data packets fall back to a Socket.IO relay (direct:relay) addressed to the same peer once an ICE failure is detected, so joining, moving and leaving keep working. Whether that fallback behaves in real browsers across different networks has not been measured yet (unmeasured).",
       ),
     ],
@@ -439,7 +439,7 @@ console.log(meshCost(9, 400)); // 36 pairs, 3200 kbps upload`,
       t("전 레인 공통: Cloudflare STUN(stun.cloudflare.com:3478) 단일 구성", "All lanes share one Cloudflare STUN (stun.cloudflare.com:3478)"),
       t("TURN 발급 경로는 2026-10-11 결정으로 제거(웹 캐시·Worker 엔드포인트·API 자격 발급)", "TURN issuance paths were removed by the 2026-10-11 decision (web cache, Worker endpoint, API issuance)"),
       t("프레즌스 직통 패킷은 ICE 실패 시 소켓 릴레이로 폴백합니다", "Presence direct packets fall back to the socket relay on ICE failure"),
-      t("음성·화면 미디어는 직접 연결이 막히면 실패합니다 — 중계가 없습니다", "Voice and screen media fail when a direct path is blocked — there is no relay for them"),
+      t("음성·화면 미디어는 직접 연결이 막히면 실패합니다. 중계가 없습니다", "Voice and screen media fail when a direct path is blocked — there is no relay for them"),
     ],
     diagram: {
       id: "webrtc-ice-turn-paths-diagram",
@@ -598,7 +598,7 @@ function sendDirect(peer: PeerLink, packet: string): boolean {
       },
     ],
     links: [
-      { title: "MDN · WebRTC connectivity", url: "https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Connectivity", kind: "docs", note: t("ICE·STUN·TURN을 그림으로 설명", "ICE, STUN and TURN explained with diagrams") },
+      { title: "MDN · WebRTC connectivity", url: "https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Connectivity", kind: "docs", note: t("ICE, STUN, TURN을 그림으로 설명", "ICE, STUN and TURN explained with diagrams") },
       { title: "IETF RFC 8445 · ICE", url: "https://www.rfc-editor.org/rfc/rfc8445", kind: "spec" },
       { title: "IETF RFC 8489 · STUN", url: "https://www.rfc-editor.org/rfc/rfc8489", kind: "spec" },
     ],
@@ -609,26 +609,26 @@ function sendDirect(peer: PeerLink, packet: string): boolean {
         "WebRTC connections are configured with a single Cloudflare STUN. Relay servers (TURN) charge for the traffic they carry, so we decided not to use one and removed the issuance code as well. In networks where a direct path is blocked, voice and screen fail, but avatar presence detects the ICE failure and continues over a socket relay.",
       ),
       analogy: t(
-        "STUN은 '밖에서 보면 당신 집 주소가 이거예요'라고 알려 주는 안내 데스크입니다. 우체국(TURN)은 비용 때문에 계약하지 않았고, 대신 급한 쪽지(프레즌스 위치)만 기존 배달망(소켓)으로 보냅니다. 무거운 짐(영상·음성)은 직접 만나야만 주고받을 수 있습니다.",
+        "STUN은 '밖에서 보면 손님 집 주소가 이거예요'라고 알려 주는 안내 데스크입니다. 우체국(TURN)은 비용 때문에 계약하지 않았고, 대신 급한 쪽지(프레즌스 위치)만 기존 배달망(소켓)으로 보냅니다. 무거운 짐(영상·음성)은 직접 만나야만 주고받을 수 있습니다.",
         "STUN is an information desk saying what your address looks like from outside. We did not contract the post office (TURN) because of cost; instead, only the urgent notes (presence positions) ride the existing delivery network (sockets). Heavy luggage (video and voice) can only change hands in a direct meeting.",
       ),
       questions: [
         {
-          question: t("TURN을 붙였나요?", "Have you added TURN?"),
+          question: t("TURN을 붙였습니까?", "Have you added TURN?"),
           answer: t(
-            "아니요. 한때 발급 코드를 구현했지만 2026-10-11에 비용 리스크로 쓰지 않기로 결정하고 제거했습니다. 지금 코드 어디에도 TURN 자격 발급 경로는 없습니다.",
+            "아닙니다. 한때 발급 코드를 구현했지만 2026-10-11에 비용 리스크로 쓰지 않기로 결정하고 제거했습니다. 지금 코드 어디에도 TURN 자격 발급 경로는 없습니다.",
             "No. Issuance code existed for a while, but on 2026-10-11 we decided not to use TURN because of its cost risk and removed it. No TURN credential issuance path remains anywhere in the code.",
           ),
         },
         {
-          question: t("직접 연결이 막힌 네트워크에서는 전부 안 되나요?", "Does everything fail in a network that blocks direct paths?"),
+          question: t("직접 연결이 막힌 네트워크에서는 전부 안 됩니까?", "Does everything fail in a network that blocks direct paths?"),
           answer: t(
-            "음성·화면 미디어는 실패합니다. 아바타의 입장·이동·퇴장 같은 공간 프레즌스는 ICE 실패가 감지되면 소켓 릴레이로 이어집니다. 단, 서로 다른 네트워크의 실제 브라우저에서 이 폴백을 실측한 기록은 아직 없습니다.",
+            "음성·화면 미디어는 실패합니다. 아바타의 입장, 이동, 퇴장 같은 공간 프레즌스는 ICE 실패가 감지되면 소켓 릴레이로 이어집니다. 단, 서로 다른 네트워크의 실제 브라우저에서 이 폴백을 실측한 기록은 아직 없습니다.",
             "Voice and screen media fail. Spatial presence — an avatar joining, moving and leaving — continues over the socket relay once an ICE failure is detected. There is no record yet of measuring this fallback in real browsers across different networks.",
           ),
         },
         {
-          question: t("왜 STUN은 Cloudflare인가요?", "Why is the STUN Cloudflare's?"),
+          question: t("왜 STUN은 Cloudflare입니까?", "Why is the STUN Cloudflare's?"),
           answer: t(
             "실시간 Worker와 같은 공급자로 맞췄고 비용이 들지 않습니다. 주소는 stun.cloudflare.com:3478 하나이며, 모든 레인이 공유 모듈에서 같은 값을 읽습니다.",
             "It keeps one provider with the realtime Worker and costs nothing. The address is a single stun.cloudflare.com:3478, and every lane reads the same value from the shared module.",
@@ -636,7 +636,7 @@ function sendDirect(peer: PeerLink, packet: string): boolean {
         },
       ],
       pitfall: t(
-        "'TURN을 도입했다'거나 '직접 연결이 막히면 중계로 이어진다'고 말하지 마세요. TURN은 결정으로 제거됐고, 릴레이 폴백은 프레즌스 직통 패킷 전용입니다. 미디어까지 이어지는 것처럼 말하면 과장입니다. 서로 다른 네트워크에서의 실측은 아직 없습니다.",
+        "'TURN을 도입했다'거나 '직접 연결이 막히면 중계로 이어진다'고 말하면 안 됩니다. TURN은 결정으로 제거됐고, 릴레이 폴백은 프레즌스 직통 패킷 전용입니다. 미디어까지 이어지는 것처럼 말하면 과장입니다. 서로 다른 네트워크에서의 실측은 아직 없습니다.",
         "Do not say 'we adopted TURN' or 'a blocked direct path falls back to a relay'. TURN was removed by decision, and the relay fallback covers presence direct packets only. Presenting it as if media also continues would be an overstatement. Cross-network behavior has not been measured yet.",
       ),
     },

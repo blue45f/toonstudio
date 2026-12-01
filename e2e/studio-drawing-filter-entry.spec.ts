@@ -144,7 +144,7 @@ test("가로 태블릿에서 선택한 이미지의 브러시와 필터를 키�
   await filter.press("ArrowDown");
   await page.getByRole("menu", { name: "필터", exact: true }).locator('[data-studio-menu-item-id="emboss"]').click();
   const dialog = page.getByRole("dialog", { name: /엠보스/u });
-  await expect(dialog.getByText("선택한 이미지 레이어에 비파괴 필터로 적용합니다.")).toBeVisible();
+  await expect(dialog.getByText("선택한 이미지 레이어에 비파괴 필터로 적용해요.")).toBeVisible();
   // SW가 모듈을 캐시해도 실제 Worker의 첫 처리 요청을 늦춘 뒤 원래 요청과 전송 버퍼를 그대로 보낸다.
   await page.evaluate(() => {
     const post = Worker.prototype.postMessage;
@@ -386,7 +386,7 @@ test("선택한 펜 레이어의 색 필터는 해당 획만 바꾸고 실행 �
   const editor = page.locator("[data-studio-history-undo-depth]");
   const depth = Number(await editor.getAttribute("data-studio-history-undo-depth"));
   const dialog = await openManuscriptFilter(page, "solarize");
-  await expect(dialog.getByText(/선택한 레이어에만 효과를 적용합니다/u)).toBeVisible();
+  await expect(dialog.getByText(/선택한 레이어에만 효과를 적용해요/u)).toBeVisible();
   await dialog.getByRole("slider").first().press("ArrowUp");
   await dialog.getByRole("button", { name: "적용", exact: true }).click();
   await expect(dialog).toBeHidden();

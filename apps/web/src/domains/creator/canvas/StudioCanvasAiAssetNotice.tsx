@@ -57,7 +57,7 @@ export function AiAssetNotice({ onCancel, onAcknowledge }: { onCancel: () => voi
         <p className="text-sm leading-relaxed text-fg-2">
           {localizeText(
             t,
-            "이 기능은 생성형 AI(OpenAI)로 이미지를 만들어요. 만들어진 결과물에는 AI 배지가 표시돼요.",
+            "이 기능은 생성형 AI로 이미지를 만들어요. 내 이미지 API 키가 있으면 그 제공자로, 없으면 ToonStudio 무료 이미지 AI(Cloudflare Workers AI)로 만들며, 입력한 설명은 해당 제공자에게 전송돼요. 만들어진 결과물에는 AI 배지가 표시돼요.",
             "studio.aiNotice.description"
           )}
         </p>

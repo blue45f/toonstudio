@@ -20,7 +20,7 @@ export function ProductTourShorts() {
         <h2 id="product-tour-shorts-title" className="mk-h2">{bi("쇼츠로 보는 ToonStudio", "ToonStudio in forty-eight shorts")}</h2>
       </div>
       <p className="mk-body product-tour__note">{bi(
-        "9분 투어가 길게 느껴지면, 8초에서 29초 사이의 세로 영상 마흔여덟 편으로 먼저 만나 보세요. 마흔여덟 편 모두 생성형 AI로 만든 개념 영상이라 실제 제품 화면과는 다를 수 있습니다.",
+        "4분 52초 투어가 길게 느껴지면, 8초에서 29초 사이의 세로 영상 마흔여덟 편으로 먼저 만나 보세요. 마흔여덟 편 모두 생성형 AI로 만든 개념 영상이라 실제 제품 화면과는 다를 수 있습니다.",
         "If the nine-minute tour feels long, start with forty-eight vertical clips of eight to twenty-nine seconds each. All forty-eight are AI-generated concept clips, so they may differ from the actual product screens.",
       )}</p>
       <ul className="product-tour__shorts-grid">

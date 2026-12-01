@@ -757,7 +757,7 @@ describe("bakeHealCloneStrokeToCanvas", () => {
     const dabs: HealCloneDab[] = [{ srcX: 5, srcY: 5, destX: 5, destY: 5 }];
     await expect(
       bakeHealCloneStrokeToCanvas(source, 10, 10, dabs, brush, "clone", factory),
-    ).rejects.toThrow("복구 브러시 결과 캔버스를 만들지 못했습니다.");
+    ).rejects.toThrow("복구 브러시 결과 캔버스를 만들지 못했어요.");
     expect(log).toEqual([]);
   });
 

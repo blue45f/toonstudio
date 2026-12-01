@@ -48,9 +48,9 @@ export const STUDIO_VRM_MTOON_PRESETS: readonly StudioVrmMtoonPreset[] = Object.
     "model-original",
     "모델 원본",
     "◌",
-    "모델 작가가 설정한 셰이딩을 그대로 씁니다.",
-    "아무 그룹도 켜지 않으므로 캐시된 원본 유니폼으로 복원됩니다. 선/톤 결과는 모델마다 제각각이라 " +
-      "여러 캐릭터를 한 컷에 합칠 때 선 굵기·농도가 튑니다.",
+    "모델 작가가 설정한 셰이딩을 그대로 써요.",
+    "아무 그룹도 켜지 않으므로 캐시된 원본 유니폼으로 복원돼요. 선/톤 결과는 모델마다 제각각이라 " +
+      "여러 캐릭터를 한 컷에 합칠 때 선 굵기·농도가 튀어요.",
     {
       outline: { enabled: false },
       shading: { enabled: false },
@@ -62,9 +62,9 @@ export const STUDIO_VRM_MTOON_PRESETS: readonly StudioVrmMtoonPreset[] = Object.
     "클린 선화",
     "✒️",
     "해상도와 무관하게 굵기가 일정한 얇은 외곽선 + 또렷한 2톤.",
-    "화면 좌표 아웃라인이라 캡처 배율을 바꿔도 선 굵기가 유지됩니다 — line.widthPx 를 재조정하지 " +
+    "화면 좌표 아웃라인이라 캡처 배율을 바꿔도 선 굵기가 유지돼요. line.widthPx를 다시 맞추지 " +
       "않아도 되고, 알파 소벨(실루엣)과 휘도 소벨(아웃라인)이 같은 위치에서 겹쳐 실루엣이 두 겹으로 " +
-      "번지지 않습니다. toony 0.95 는 그림자 경계를 계단으로 만들어 내부 선을 얇게 뽑아줍니다.",
+      "번지지 않아요. toony 0.95 는 그림자 경계를 계단으로 만들어 내부 선을 얇게 뽑아줘요.",
     {
       outline: {
         enabled: true,
@@ -82,9 +82,9 @@ export const STUDIO_VRM_MTOON_PRESETS: readonly StudioVrmMtoonPreset[] = Object.
     "굵은 잉크",
     "🖌️",
     "먹선 느낌의 굵고 새까만 외곽선. 액션·강조 컷용.",
-    "월드 좌표 아웃라인은 캐릭터가 멀어지면 화면상 선이 함께 얇아져 원근이 살아납니다. 순흑 + " +
+    "월드 좌표 아웃라인은 캐릭터가 멀어지면 화면상 선이 함께 얇아져 원근이 살아나요. 순흑 + " +
       "lightingMix 0 이라 휘도 대비가 최대치라, line.accuracy 를 높게(엄격하게) 잡아도 외곽선만 " +
-      "확실히 살아남고 노이즈성 내부 선은 걸러집니다.",
+      "확실히 살아남고 노이즈성 내부 선은 걸러져요.",
     {
       outline: {
         enabled: true,
@@ -101,9 +101,9 @@ export const STUDIO_VRM_MTOON_PRESETS: readonly StudioVrmMtoonPreset[] = Object.
     "hairline",
     "헤어라인",
     "🪶",
-    "얼굴 클로즈업용 극세선. 이목구비가 뭉치지 않습니다.",
-    "선이 얇아 클로즈업에서 눈·입 주변이 검게 메워지지 않습니다. 대신 외곽선 휘도 대비가 작아지므로 " +
-      "line.accuracy 를 낮춰(관대하게) 잡거나 exteriorOutlineStrength 를 올려 실루엣을 보강해야 합니다.",
+    "얼굴 클로즈업용 극세선. 이목구비가 뭉치지 않아요.",
+    "선이 얇아 클로즈업에서 눈·입 주변이 검게 메워지지 않아요. 대신 외곽선 휘도 대비가 작아지므로 " +
+      "line.accuracy 를 낮춰(관대하게) 잡거나 exteriorOutlineStrength 를 올려 실루엣을 보강해야 해요.",
     {
       outline: {
         enabled: true,
@@ -121,9 +121,9 @@ export const STUDIO_VRM_MTOON_PRESETS: readonly StudioVrmMtoonPreset[] = Object.
     "플랫 2톤",
     "◧",
     "외곽선 없이 밝음/어둠 두 덩어리로만. 톤(스크린톤) 추출 전용.",
-    "아웃라인을 끄고 toony 1 로 완전한 계단을 만들면 화면 휘도가 사실상 두 값만 갖습니다. " +
+    "아웃라인을 끄고 toony 1 로 완전한 계단을 만들면 화면 휘도가 사실상 두 값만 가져요. " +
       "tone.levels 2 로 양자화하면 하프톤 경계가 캐릭터 형태와 정확히 일치해 지저분한 중간 계조가 " +
-      "사라집니다. 선은 별도 레이어(깊이 에지 또는 다른 프리셋 패스)로 뽑는 2 패스 워크플로 전제입니다.",
+      "사라져요. 선은 별도 레이어(깊이 에지 또는 다른 프리셋 패스)로 뽑는 2 패스 워크플로 전제예요.",
     {
       outline: { enabled: true, mode: "none" },
       shading: { enabled: true, shadeColor: "#8d939c", shadingShift: 0, toony: 1 },
@@ -135,9 +135,9 @@ export const STUDIO_VRM_MTOON_PRESETS: readonly StudioVrmMtoonPreset[] = Object.
     "딥 섀도",
     "🌑",
     "그림자를 넓고 진하게. 어두운 분위기·역광 컷용.",
-    "shadingShift 를 음수로 내려 그림자 영역을 넓히고 shade 색을 어둡게 잡습니다. 명암 대비가 커서 " +
+    "shadingShift 를 음수로 내려 그림자 영역을 넓히고 shade 색을 어둡게 잡아요. 명암 대비가 커서 " +
       "내부 선(터미네이터)이 강하게 잡히지만, tone.levels 를 4 이상으로 올리지 않으면 어두운 쪽이 " +
-      "한 단계로 뭉개져 옷 주름 같은 정보가 사라집니다.",
+      "한 단계로 뭉개져 옷 주름 같은 정보가 사라져요.",
     {
       outline: {
         enabled: true,
@@ -154,10 +154,10 @@ export const STUDIO_VRM_MTOON_PRESETS: readonly StudioVrmMtoonPreset[] = Object.
     "rim-drama",
     "림 드라마",
     "🌗",
-    "역광 림 라이트로 실루엣을 띄웁니다. 연출용 — 선화 추출에는 비권장.",
-    "경고: 림은 실루엣 **안쪽**에 밝은 띠를 만듭니다. 알파 소벨이 잡는 실루엣 에지 바로 옆에 반대 " +
+    "역광 림 라이트로 실루엣을 띄워요. 연출용이라 선화 추출에는 권하지 않아요.",
+    "경고: 림은 실루엣 **안쪽**에 밝은 띠를 만들어요. 알파 소벨이 잡는 실루엣 에지 바로 옆에 반대 " +
       "부호의 휘도 계단이 생겨 선이 두 줄로 갈라지고, 띠가 끝나는 자리에 원본 형태에 없는 가짜 내부 " +
-      "선이 하나 더 생깁니다. 선 레이어를 끄고 톤/컬러 렌더로만 쓰거나, line.textureLineEnabled 를 " +
+      "선이 하나 더 생겨요. 선 레이어를 끄고 톤/컬러 렌더로만 쓰거나, line.textureLineEnabled 를 " +
       "꺼서 라플라시안이 띠를 잡지 않게 하세요.",
     {
       outline: {

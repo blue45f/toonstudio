@@ -126,7 +126,7 @@ export function bakeStudioBg3dSceneGlbMeshUvs(mesh: THREE.Mesh, nodeId: string, 
   const dispose = () => {
     const errors: unknown[] = [];
     for (const cleanup of disposals.splice(0).reverse()) { try { cleanup(); } catch (error) { errors.push(error); } }
-    if (errors.length > 0) throw new AggregateError(errors, "UV bake 개인 자원 정리에 실패했습니다.");
+    if (errors.length > 0) throw new AggregateError(errors, "UV bake 개인 자원 정리에 실패했어요.");
   };
   try {
     active(signal);
@@ -183,8 +183,8 @@ export function bakeStudioBg3dSceneGlbMeshUvs(mesh: THREE.Mesh, nodeId: string, 
     let reason: StudioBg3dSceneGlbUvBakeReason = error instanceof BakeFailure ? error.reason : "uv-resource-clone-failed";
     try { dispose(); } catch { reason = "uv-resource-cleanup-failed"; }
     const code = reason === "aborted" ? "aborted" : reason === "uv-resource-clone-failed" || reason === "uv-resource-cleanup-failed" ? "build-failed" : "unsupported-feature";
-    return { ok: false, code, reason, nodeIds: [nodeId], messageKo: reason === "aborted" ? "장면의 UV 변환 저장을 취소했습니다."
-      : reason === "separate-metal-rough-textures-require-owned-packing" ? "서로 다른 roughness·metalness 이미지는 전용 packing 없이는 같은 모습으로 저장할 수 없습니다."
-      : "장면의 UV 변환을 손실 없는 개인 geometry로 보존하지 못했습니다." };
+    return { ok: false, code, reason, nodeIds: [nodeId], messageKo: reason === "aborted" ? "장면의 UV 변환 저장을 취소했어요."
+      : reason === "separate-metal-rough-textures-require-owned-packing" ? "서로 다른 roughness·metalness 이미지는 전용 packing 없이는 같은 모습으로 저장할 수 없어요."
+      : "장면의 UV 변환을 손실 없는 개인 geometry로 보존하지 못했어요." };
   }
 }

@@ -222,7 +222,7 @@ export class DrizzleMeCollectionRepository implements MeCollectionRepository {
             } else {
               const fallback = await scoped.createOwned({ userId, name, emoji });
               if (fallback.status === "conflict") {
-                throw new Error("컬렉션 병합 ID를 할당하지 못했습니다.");
+                throw new Error("컬렉션 병합 ID를 할당하지 못했어요.");
               }
               collectionId = fallback.id;
             }

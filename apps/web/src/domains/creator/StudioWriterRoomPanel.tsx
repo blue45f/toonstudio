@@ -545,7 +545,7 @@ export function StudioWriterRoomCollectionHeader({
       <button
         type="button"
         onClick={onAdd}
-        className={`${BUTTON_CLASS} bg-accent text-on-accent hover:border-accent hover:bg-accent-hover hover:text-on-accent`}
+        className={`${BUTTON_CLASS} bg-accent text-on-accent hover:border-accent hover:bg-accent-2 hover:text-on-accent`}
       >
         <Plus size={14} aria-hidden /> {addLabel}
       </button>
@@ -600,7 +600,7 @@ function TextStageEditor<Content extends StudioWriterRoomPremise | StudioWriterR
         rows={premise ? 4 : 12}
         hint={
           premise
-            ? "주인공 + 목표 + 장애물 + 차별점이 드러나면 다음 단계의 기준이 선명해집니다."
+            ? "주인공, 목표, 장애물, 차별점이 드러나면 다음 단계의 기준이 선명해져요."
             : "결말을 숨기지 않고 적어야 이후 장면과 복선을 안정적으로 검토할 수 있어요."
         }
       />
@@ -679,7 +679,7 @@ function BeatsEditor({ items, characters, onChange, onOpenCharacterBible }: Beat
     <section className="mx-auto my-4 max-w-5xl overflow-hidden rounded-xl border border-line bg-card/20">
       <StudioWriterRoomCollectionHeader
         title="감정과 사건의 비트"
-        description="한 비트에는 독자의 기대나 감정이 한 번 변하는 사건 하나만 둡니다."
+        description="한 비트에는 독자의 기대나 감정이 한 번 바뀌는 사건 하나만 둬요."
         count={items.length}
         onAdd={add}
         addLabel="비트 추가"
@@ -687,7 +687,7 @@ function BeatsEditor({ items, characters, onChange, onOpenCharacterBible }: Beat
       {sorted.length === 0 ? (
         <EmptyCollection
           title="첫 비트를 추가하세요"
-          description="도입 정보, 갈등 상승, 반전, 감정 보상, 다음 화 훅 순서로 시작하면 편합니다."
+          description="도입 정보, 갈등 상승, 반전, 감정 보상, 다음 화 훅 순서로 시작하면 편해요."
         />
       ) : (
         sorted.map((beat, index) => (
@@ -778,7 +778,7 @@ function ScenesEditor({
     <section className="mx-auto my-4 max-w-5xl overflow-hidden rounded-xl border border-line bg-card/20">
       <StudioWriterRoomCollectionHeader
         title="장면 설계"
-        description="같은 장소와 시간 안에서 이어지는 행동을 한 장면으로 묶습니다."
+        description="같은 장소와 시간 안에서 이어지는 행동을 한 장면으로 묶어요."
         count={items.length}
         onAdd={add}
         addLabel="장면 추가"
@@ -901,7 +901,7 @@ function PanelsEditor({
     <section className="mx-auto my-4 max-w-5xl overflow-hidden rounded-xl border border-line bg-card/20">
       <StudioWriterRoomCollectionHeader
         title="세로 스크롤 컷 플랜"
-        description="한 컷에는 독자가 한눈에 읽을 수 있는 핵심 행동 하나만 둡니다."
+        description="한 컷에는 독자가 바로 읽을 수 있는 핵심 행동 하나만 둬요."
         count={items.length}
         onAdd={add}
         addLabel="컷 추가"
@@ -1000,7 +1000,7 @@ function DialogueEditor({ items, panels, characters, onChange }: DialogueEditorP
     <section className="overflow-hidden rounded-xl border border-line bg-card/20">
       <StudioWriterRoomCollectionHeader
         title="컷별 대사"
-        description="말풍선 하나에 한 호흡을 두고, 화자의 바이블 말투와 대조해 검토합니다."
+        description="말풍선 하나에 한 호흡을 두고, 화자의 바이블 말투와 견줘 검토해요."
         count={items.length}
         onAdd={add}
         addLabel="대사 추가"
@@ -1008,7 +1008,7 @@ function DialogueEditor({ items, panels, characters, onChange }: DialogueEditorP
       {sorted.length === 0 ? (
         <EmptyCollection
           title="대사를 컷에 연결하세요"
-          description="화자가 없는 내레이션도 추가할 수 있습니다."
+          description="화자가 없는 내레이션도 추가할 수 있어요."
         />
       ) : (
         sorted.map((dialogue, index) => {
@@ -1118,7 +1118,7 @@ function SfxEditor({ items, panels, onChange }: SfxEditorProps) {
     <section className="overflow-hidden rounded-xl border border-line bg-card/20">
       <StudioWriterRoomCollectionHeader
         title="효과음 레터링"
-        description="프리셋을 고르거나 직접 입력하고, 장면의 강도에 맞춰 크기와 강조를 지정합니다."
+        description="프리셋을 고르거나 직접 입력하고, 장면의 강도에 맞춰 크기와 강조를 정해요."
         count={items.length}
         onAdd={add}
         addLabel="효과음 추가"
@@ -1126,7 +1126,7 @@ function SfxEditor({ items, panels, onChange }: SfxEditorProps) {
       {sorted.length === 0 ? (
         <EmptyCollection
           title="소리의 리듬을 추가하세요"
-          description="충격음뿐 아니라 정적, 움직임, 환경음을 배치하면 스크롤의 속도가 살아납니다."
+          description="충격음뿐 아니라 정적, 움직임, 환경음을 배치하면 스크롤에 속도감이 살아나요."
         />
       ) : (
         sorted.map((sfx, index) => {
@@ -1194,7 +1194,7 @@ function SfxEditor({ items, panels, onChange }: SfxEditorProps) {
                 onChange={(customText) => onChange(updateItem(items, sfx.id, { customText }))}
                 placeholder="프리셋 문구를 바꾸거나 새로운 효과음을 입력하세요."
                 maxLength={STUDIO_WRITER_ROOM_LIMITS.maxSfxTextLength}
-                hint="직접 입력 문구가 있으면 프리셋보다 우선해 사용합니다."
+                hint="직접 입력한 문구가 있으면 프리셋보다 먼저 써요."
               />
               <div className="grid gap-4 sm:grid-cols-2">
                 <label
@@ -1554,7 +1554,7 @@ export function StudioWriterRoomPanel({
                 id="studio-writer-room-description"
                 className="mt-0.5 max-w-[70ch] text-xs leading-relaxed text-fg-3"
               >
-                기획에서 대사까지 한 흐름으로 설계하고, AI 제안은 승인한 항목만 반영합니다.
+                기획부터 대사까지 한 흐름으로 설계하고, AI 제안은 승인한 항목만 반영해요.
               </p>
             </div>
             <button
@@ -1685,7 +1685,7 @@ export function StudioWriterRoomPanel({
                 type="button"
                 onClick={() => void requestAi()}
                 disabled={effectiveAiBusy}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-on-accent transition-colors hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-55"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-55"
               >
                 {effectiveAiBusy ? (
                   <LoaderCircle size={14} className="animate-spin motion-reduce:animate-none" aria-hidden />

@@ -267,7 +267,7 @@ const BUILT_IN_PRESET_INPUTS = [
     id: "storyboard-background",
     version: 1,
     name: "배경 콘티",
-    description: "형태와 원근을 빠르게 읽는 콘티용 굵은 외곽선과 옅은 명암입니다.",
+    description: "형태와 원근을 빠르게 읽는 콘티용 굵은 외곽선과 옅은 명암이에요.",
     line: {
       enabled: true,
       layerType: "raster",
@@ -300,7 +300,7 @@ const BUILT_IN_PRESET_INPUTS = [
     id: "clean-architecture-lineart",
     version: 1,
     name: "깔끔한 건축 선화",
-    description: "직선 구조와 모서리를 또렷하게 살리는 정밀 래스터 선화 설정입니다.",
+    description: "직선 구조와 모서리를 또렷하게 살리는 정밀 래스터 선화 설정이에요.",
     line: {
       enabled: true,
       layerType: "raster",
@@ -333,7 +333,7 @@ const BUILT_IN_PRESET_INPUTS = [
     id: "monochrome-manga",
     version: 1,
     name: "흑백 만화",
-    description: "강한 윤곽과 도트 스크린톤으로 인쇄 만화풍 명암을 만드는 설정입니다.",
+    description: "강한 윤곽과 도트 스크린톤으로 인쇄 만화풍 명암을 만드는 설정이에요.",
     line: {
       enabled: true,
       layerType: "raster",
@@ -366,7 +366,7 @@ const BUILT_IN_PRESET_INPUTS = [
     id: "rough-pen",
     version: 1,
     name: "거친 펜",
-    description: "재질선과 낮은 스무딩을 살려 손으로 그린 듯한 배경 펜선을 만듭니다.",
+    description: "재질선과 낮은 스무딩을 살려 손으로 그린 듯한 배경 펜선을 만들어요.",
     line: {
       enabled: true,
       layerType: "raster",
@@ -399,7 +399,7 @@ const BUILT_IN_PRESET_INPUTS = [
     id: "color-webtoon-underdrawing",
     version: 1,
     name: "컬러 웹툰 배경",
-    description: "3D 재질색과 조명을 보존하고 얇은 청회색 선을 더하는 컬러 배경 설정입니다.",
+    description: "3D 재질색과 조명을 보존하고 얇은 청회색 선을 더하는 컬러 배경 설정이에요.",
     line: {
       enabled: true,
       layerType: "raster",

@@ -607,7 +607,7 @@ const BASE_FX = createDefaultLayerFxStack();
 export const PHOTOSHOP_LAYER_FX_PRESETS: readonly LayerFxPresetItem[] = Object.freeze([
   {
     id: "webtoon-sticker-outline", label: "웹툰 스티커 테두리",
-    description: "흰 외곽선과 은은한 그림자로 캐릭터를 또렷하게 띄웁니다.",
+    description: "흰 외곽선과 은은한 그림자로 캐릭터를 또렷하게 띄워요.",
     stack: {
       ...BASE_FX,
       stroke: { ...BASE_FX.stroke, enabled: true, sizePx: 4, color: { r: 255, g: 255, b: 255 } },
@@ -616,7 +616,7 @@ export const PHOTOSHOP_LAYER_FX_PRESETS: readonly LayerFxPresetItem[] = Object.f
   },
   {
     id: "neon-aura-glow", label: "네온 빛 아우라",
-    description: "바깥과 안쪽에 푸른 빛을 둘러 SF·판타지 효과를 냅니다.",
+    description: "바깥과 안쪽에 푸른 빛을 둘러 SF·판타지 효과를 내요.",
     stack: {
       ...BASE_FX,
       outerGlow: { ...BASE_FX.outerGlow, enabled: true, sizePx: 12, opacity: 0.85 },
@@ -625,7 +625,7 @@ export const PHOTOSHOP_LAYER_FX_PRESETS: readonly LayerFxPresetItem[] = Object.f
   },
   {
     id: "embossed-title-badge", label: "입체 타이틀 볼록 효과",
-    description: "입체 경사와 부드러운 광택, 노을 그라데이션을 함께 입힙니다.",
+    description: "입체 경사와 부드러운 광택, 노을 그라데이션을 함께 입혀요.",
     stack: {
       ...BASE_FX,
       bevelEmboss: { ...BASE_FX.bevelEmboss, enabled: true, depthPct: 160, sizePx: 7 },
@@ -635,7 +635,7 @@ export const PHOTOSHOP_LAYER_FX_PRESETS: readonly LayerFxPresetItem[] = Object.f
   },
   {
     id: "blend-if-highlights", label: "밝은 빛만 자연 합성",
-    description: "어두운 부분은 투명하게 빠지고 밝은 광원만 부드럽게 남깁니다.",
+    description: "어두운 부분은 투명하게 빠지고 밝은 광원만 부드럽게 남겨요.",
     stack: {
       ...BASE_FX, blendMode: "screen",
       blendIf: { enabled: true, thisGray: { blackMin: 40, blackMax: 120, whiteMin: 255, whiteMax: 255 }, underlyingGray: DEFAULT_BLEND_IF_RANGE },

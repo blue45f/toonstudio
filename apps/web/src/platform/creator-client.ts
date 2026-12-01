@@ -207,7 +207,7 @@ export class WorkRevisionResponseContractError extends Error {
   constructor() {
     // Do not retain the response, a cause, or field values here. Revision snapshots are private
     // owner data and a malformed response must not make that payload observable through logs/UI.
-    super("작품 버전 응답 형식이 올바르지 않습니다.");
+    super("작품 버전 응답 형식이 올바르지 않아요.");
     this.name = "WorkRevisionResponseContractError";
   }
 }
@@ -216,7 +216,7 @@ export class WorkRevisionConflictError extends Error {
   readonly currentRevision: number;
 
   constructor(currentRevision: number) {
-    super("다른 기기나 창에서 먼저 저장했습니다. 작품을 다시 불러온 뒤 변경 내용을 확인해 주세요.");
+    super("다른 기기나 창에서 먼저 저장했어요. 작품을 다시 불러온 뒤 변경 내용을 확인해 주세요.");
     this.name = "WorkRevisionConflictError";
     this.currentRevision = currentRevision;
   }
@@ -441,7 +441,7 @@ async function mutateWorkOrThrow(
 }
 
 // api 래퍼는 "/api" 이후 경로를 받는다(내부에서 apiPath 가 "/api" 를 붙임).
-const BASE = "/creator";
+export const BASE = "/creator";
 
 // 현재 로그인 사용자 id(없으면 null). 세션 훅/유틸을 재사용한다 — 새 storage key 금지.
 export function getCurrentUserId(): string | null {
@@ -450,7 +450,7 @@ export function getCurrentUserId(): string | null {
 
 // ky HTTPError 를 fallback 메시지로 감싸 throw 한다(기존 readOrThrow 의 에러 텍스트 유지).
 // data == null(빈 본문)이면 fallback 으로 throw — 기존 동작과 동일.
-async function callOrThrow<T>(run: () => Promise<T>, fallback: string): Promise<T> {
+export async function callOrThrow<T>(run: () => Promise<T>, fallback: string): Promise<T> {
   let data: T;
   try {
     data = await run();
@@ -477,7 +477,7 @@ export async function listWorks(
   // x-user-id 전송(공유 클라이언트 훅) → 본인 목록일 때 초안·비공개도 표시.
   const data = await callOrThrow(
     () => api.get<unknown>(`${BASE}/works`, { params: { ...params }, signal }),
-    "창작물 목록을 불러오지 못했습니다."
+    "창작물 목록을 불러오지 못했어요."
   );
   return unwrapWorks(data);
 }
@@ -494,7 +494,7 @@ export async function getWork(
         publicPreview: options.publicPreview ? "1" : undefined,
       }),
     ),
-    "창작물을 불러오지 못했습니다."
+    "창작물을 불러오지 못했어요."
   );
 }
 
@@ -503,7 +503,7 @@ export async function createWork(input: CreateWorkInput, signal?: AbortSignal): 
     () => signal
       ? api.post<WorkSummary>(`${BASE}/works`, input, { signal })
       : api.post<WorkSummary>(`${BASE}/works`, input),
-    "창작물을 등록하지 못했습니다."
+    "창작물을 등록하지 못했어요."
   );
 }
 
@@ -516,7 +516,7 @@ export async function updateWork(
     () => signal
       ? api.patch<WorkSummary>(`${BASE}/works/${encodeURIComponent(id)}`, withStudioReaderCapabilities(input), { signal })
       : api.patch<WorkSummary>(`${BASE}/works/${encodeURIComponent(id)}`, withStudioReaderCapabilities(input)),
-    "창작물을 수정하지 못했습니다."
+    "창작물을 수정하지 못했어요."
   );
 }
 
@@ -527,7 +527,7 @@ export async function listWorkRevisions(
 ): Promise<WorkRevisionSummary[]> {
   const data = await callOrThrow(
     () => api.get<unknown>(`${BASE}/works/${encodeURIComponent(id)}/revisions`, { params: { limit }, signal }),
-    "작품 버전 목록을 불러오지 못했습니다."
+    "작품 버전 목록을 불러오지 못했어요."
   );
   return normalizeWorkRevisionList(data);
 }
@@ -542,7 +542,7 @@ export async function getWorkRevision(
       `${BASE}/works/${encodeURIComponent(id)}/revisions/${revision}`,
       { signal, headers: STUDIO_READER_CAPABILITY_HEADERS }
     ),
-    "작품 버전을 불러오지 못했습니다."
+    "작품 버전을 불러오지 못했어요."
   );
   return normalizeWorkRevisionDetail(data);
 }
@@ -557,7 +557,7 @@ export async function getWorkRevisionComparison(
       `${BASE}/works/${encodeURIComponent(id)}/revisions/${revision}/comparison`,
       { signal }
     ),
-    "작품 버전 비교 정보를 불러오지 못했습니다."
+    "작품 버전 비교 정보를 불러오지 못했어요."
   );
   return normalizeWorkRevisionComparisonDetail(data);
 }
@@ -579,7 +579,7 @@ export async function restoreWorkRevision(
           `${BASE}/works/${encodeURIComponent(id)}/revisions/${revision}/restore`,
           withStudioReaderCapabilities({ baseRevision })
         ),
-    "작품 버전을 복원하지 못했습니다."
+    "작품 버전을 복원하지 못했어요."
   );
 }
 
@@ -587,14 +587,14 @@ export async function deleteWork(id: string): Promise<void> {
   try {
     await api.delete(`${BASE}/works/${encodeURIComponent(id)}`);
   } catch (err) {
-    throw await toApiError(err, "창작물을 삭제하지 못했습니다.");
+    throw await toApiError(err, "창작물을 삭제하지 못했어요.");
   }
 }
 
 export async function toggleWorkLike(id: string): Promise<{ liked: boolean; likes: number }> {
   return callOrThrow(
     () => api.post<{ liked: boolean; likes: number }>(`${BASE}/works/${encodeURIComponent(id)}/like`),
-    "좋아요를 처리하지 못했습니다."
+    "좋아요를 처리하지 못했어요."
   );
 }
 
@@ -605,7 +605,7 @@ export async function toggleWorkBookmark(
     () => api.post<{ bookmarked: boolean; bookmarks: number }>(
       `${BASE}/works/${encodeURIComponent(id)}/bookmark`
     ),
-    "북마크를 처리하지 못했습니다."
+    "북마크를 처리하지 못했어요."
   );
 }
 
@@ -615,7 +615,7 @@ export async function listWorkReleases(
 ): Promise<CreatorCommunityReleaseSummary[]> {
   const data = await callOrThrow(
     () => api.get<unknown>(`${BASE}/works/${encodeURIComponent(id)}/releases`, { signal }),
-    "작품 릴리스 목록을 불러오지 못했습니다."
+    "작품 릴리스 목록을 불러오지 못했어요."
   );
   return ensureArray<CreatorCommunityReleaseSummary>(data);
 }
@@ -623,14 +623,14 @@ export async function listWorkReleases(
 export async function createWorkRelease(id: string): Promise<CreatorCommunityReleaseSummary> {
   return callOrThrow(
     () => api.post<CreatorCommunityReleaseSummary>(`${BASE}/works/${encodeURIComponent(id)}/releases`),
-    "현재 저장본의 릴리스를 만들지 못했습니다."
+    "현재 저장본의 릴리스를 만들지 못했어요."
   );
 }
 
 export async function listComments(id: string, signal?: AbortSignal): Promise<WorkComment[]> {
   const data = await callOrThrow(
     () => api.get<unknown>(`${BASE}/works/${encodeURIComponent(id)}/comments`, { signal }),
-    "댓글을 불러오지 못했습니다."
+    "댓글을 불러오지 못했어요."
   );
   return ensureArray<WorkComment>(data);
 }
@@ -642,7 +642,7 @@ export async function postComment(
 ): Promise<WorkComment> {
   return callOrThrow(
     () => api.post<WorkComment>(`${BASE}/works/${encodeURIComponent(id)}/comments`, { text, parentId }),
-    "댓글을 등록하지 못했습니다."
+    "댓글을 등록하지 못했어요."
   );
 }
 
@@ -656,7 +656,7 @@ export async function updateComment(
       `${BASE}/works/${encodeURIComponent(id)}/comments/${encodeURIComponent(commentId)}`,
       { text }
     ),
-    "댓글을 수정하지 못했습니다."
+    "댓글을 수정하지 못했어요."
   );
 }
 
@@ -665,7 +665,7 @@ export async function deleteComment(id: string, commentId: string): Promise<Comm
     () => api.delete<CommentDeleteResult>(
       `${BASE}/works/${encodeURIComponent(id)}/comments/${encodeURIComponent(commentId)}`
     ),
-    "댓글을 삭제하지 못했습니다."
+    "댓글을 삭제하지 못했어요."
   );
 }
 
@@ -677,7 +677,7 @@ export async function toggleCommentLike(
     () => api.post<{ liked: boolean; likes: number }>(
       `${BASE}/works/${encodeURIComponent(id)}/comments/${encodeURIComponent(commentId)}/like`
     ),
-    "댓글 반응을 처리하지 못했습니다."
+    "댓글 반응을 처리하지 못했어요."
   );
 }
 
@@ -690,7 +690,7 @@ export async function listExternalPublications(
       `${BASE}/works/${encodeURIComponent(id)}/external-publications`,
       { signal }
     ),
-    "외부 게시 이력을 불러오지 못했습니다."
+    "외부 게시 이력을 불러오지 못했어요."
   );
   return ensureArray<CreatorCommunityExternalPublication>(data);
 }
@@ -704,7 +704,7 @@ export async function saveExternalPublication(
       `${BASE}/works/${encodeURIComponent(id)}/external-publications`,
       { ...input, status: input.status ?? "published" }
     ),
-    "외부 게시 이력을 저장하지 못했습니다."
+    "외부 게시 이력을 저장하지 못했어요."
   );
 }
 
@@ -716,7 +716,7 @@ export async function removeExternalPublication(
     () => api.delete<CreatorCommunityExternalPublication>(
       `${BASE}/works/${encodeURIComponent(id)}/external-publications/${encodeURIComponent(publicationId)}`
     ),
-    "외부 게시 이력을 정리하지 못했습니다."
+    "외부 게시 이력을 정리하지 못했어요."
   );
 }
 
@@ -730,7 +730,7 @@ export async function reportWork(
       reason,
       details,
     }),
-    "작품 신고를 접수하지 못했습니다."
+    "작품 신고를 접수하지 못했어요."
   );
 }
 
@@ -821,7 +821,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function parseSharedAssetCatalogPage(value: unknown): SharedAssetCatalogPage {
   if (typeof value === "string") {
     if (new TextEncoder().encode(value).length > CREATOR_ASSET_LIST_RESPONSE_MAX_BYTES) {
-      throw new Error("공유 에셋 카탈로그 응답이 너무 큽니다.");
+      throw new Error("공유 소재 목록 응답이 너무 커요.");
     }
   }
   if (
@@ -841,7 +841,7 @@ function parseSharedAssetCatalogPage(value: unknown): SharedAssetCatalogPage {
       value.nextOffset < 0
     ))
   ) {
-    throw new Error("공유 에셋 카탈로그 응답이 올바르지 않습니다.");
+    throw new Error("공유 소재 목록 응답이 올바르지 않아요.");
   }
   const items = value.items.flatMap((item): SharedAssetCatalogItem[] => {
     if (!isRecord(item) || !validateSharedAssetCatalogItem(item)) return [];
@@ -855,7 +855,7 @@ function parseSharedAssetCatalogPage(value: unknown): SharedAssetCatalogPage {
     nextOffset: value.nextOffset,
   };
   if (new TextEncoder().encode(JSON.stringify(page)).length > CREATOR_ASSET_LIST_RESPONSE_MAX_BYTES) {
-    throw new Error("공유 에셋 카탈로그 응답이 너무 큽니다.");
+    throw new Error("공유 소재 목록 응답이 너무 커요.");
   }
   assertCreatorAssetListResponseBudget(page);
   return page;
@@ -910,7 +910,7 @@ export async function listSharedAssets(
         },
         signal,
       }),
-    "공유 에셋을 불러오지 못했습니다."
+    "공유 소재를 불러오지 못했어요."
   );
   return ensureArray<SharedAsset>(data);
 }
@@ -943,7 +943,7 @@ export async function listSharedAssetCatalog(
         },
         signal,
       }),
-    "공유 에셋 카탈로그를 불러오지 못했습니다."
+    "공유 소재 목록을 불러오지 못했어요."
   );
   return parseSharedAssetCatalogPage(value);
 }
@@ -954,14 +954,14 @@ export async function publishAsset(input: PublishAssetInput, signal?: AbortSigna
   const preview = await createStudioSharedAssetPreview(input.dataUrl);
   return callOrThrow(
     () => api.post<SharedAsset>(`${BASE}/assets`, { ...input, ...preview }, { signal }),
-    "에셋을 공유하지 못했습니다."
+    "소재를 공유하지 못했어요."
   );
 }
 
 export async function getSharedAssetContent(id: string, signal?: AbortSignal): Promise<SharedAssetContent> {
   const value = await callOrThrow(
     () => api.get<unknown>(`${BASE}/assets/${encodeURIComponent(id)}/content`, { signal }),
-    "공유 에셋 원본을 불러오지 못했습니다."
+    "공유 소재 원본을 불러오지 못했어요."
   );
   return validateSharedAssetContentResponse(value, id);
 }
@@ -969,7 +969,7 @@ export async function getSharedAssetContent(id: string, signal?: AbortSignal): P
 export async function generateAsset(input: GenerateAssetInput): Promise<GeneratedAsset> {
   return callOrThrow(
     () => api.post<GeneratedAsset>(`${BASE}/assets/generate`, input),
-    "이미지를 생성하지 못했습니다."
+    "이미지를 생성하지 못했어요."
   );
 }
 
@@ -977,7 +977,7 @@ export async function deleteSharedAsset(id: string): Promise<void> {
   try {
     await api.delete(`${BASE}/assets/${encodeURIComponent(id)}`);
   } catch (err) {
-    throw await toApiError(err, "에셋을 삭제하지 못했습니다.");
+    throw await toApiError(err, "소재를 삭제하지 못했어요.");
   }
 }
 
@@ -987,7 +987,7 @@ export async function reportSharedAsset(
 ): Promise<{ reported: true; reportCount: number }> {
   return callOrThrow(
     () => api.post(`${BASE}/assets/${encodeURIComponent(id)}/report`, input),
-    "에셋을 신고하지 못했습니다."
+    "소재를 신고하지 못했어요."
   );
 }
 
@@ -996,7 +996,7 @@ export async function listSharedAssetModerationQueue(
 ): Promise<SharedAssetModerationQueueItem[]> {
   const data = await callOrThrow(
     () => api.get<unknown>(`${BASE}/assets/moderation`, { params }),
-    "에셋 검수 대기열을 불러오지 못했습니다."
+    "소재 검수 대기열을 불러오지 못했어요."
   );
   const queue = ensureArray<unknown>(data).flatMap((item): SharedAssetModerationQueueItem[] => {
     if (!isRecord(item) || !isRecord(item.asset) || !validateSharedAssetCatalogItem(item.asset)) return [];
@@ -1012,7 +1012,7 @@ export async function moderateSharedAsset(
 ): Promise<{ updated: true; status: CreatorAssetModerationStatus }> {
   return callOrThrow(
     () => api.patch(`${BASE}/assets/${encodeURIComponent(id)}/moderation`, input),
-    "에셋 검수 상태를 변경하지 못했습니다."
+    "소재 검수 상태를 바꾸지 못했어요."
   );
 }
 
@@ -1066,7 +1066,7 @@ export async function listSeries(
 ): Promise<SeriesSummary[]> {
   const data = await callOrThrow(
     () => api.get<unknown>(`${BASE}/series`, { params: { ...params }, signal }),
-    "시리즈 목록을 불러오지 못했습니다."
+    "시리즈 목록을 불러오지 못했어요."
   );
   return ensureArray<SeriesSummary>(data);
 }
@@ -1074,18 +1074,18 @@ export async function listSeries(
 export async function getSeries(id: string, signal?: AbortSignal): Promise<SeriesDetail> {
   return callOrThrow(
     () => api.get<SeriesDetail>(`${BASE}/series/${encodeURIComponent(id)}`, { signal }),
-    "시리즈를 불러오지 못했습니다."
+    "시리즈를 불러오지 못했어요."
   );
 }
 
 export async function createSeries(input: SeriesInput): Promise<SeriesSummary> {
-  return callOrThrow(() => api.post<SeriesSummary>(`${BASE}/series`, input), "시리즈를 만들지 못했습니다.");
+  return callOrThrow(() => api.post<SeriesSummary>(`${BASE}/series`, input), "시리즈를 만들지 못했어요.");
 }
 
 export async function updateSeries(id: string, input: Partial<SeriesInput>): Promise<SeriesSummary> {
   return callOrThrow(
     () => api.patch<SeriesSummary>(`${BASE}/series/${encodeURIComponent(id)}`, input),
-    "시리즈를 수정하지 못했습니다."
+    "시리즈를 수정하지 못했어요."
   );
 }
 
@@ -1093,7 +1093,7 @@ export async function deleteSeries(id: string): Promise<void> {
   try {
     await api.delete(`${BASE}/series/${encodeURIComponent(id)}`);
   } catch (err) {
-    throw await toApiError(err, "시리즈를 삭제하지 못했습니다.");
+    throw await toApiError(err, "시리즈를 삭제하지 못했어요.");
   }
 }
 
@@ -1119,7 +1119,7 @@ export interface ChallengeDetail extends ChallengeSummary {
 export async function listChallenges(signal?: AbortSignal): Promise<ChallengeSummary[]> {
   const data = await callOrThrow(
     () => api.get<unknown>(`${BASE}/challenges`, { signal }),
-    "챌린지 목록을 불러오지 못했습니다."
+    "챌린지 목록을 불러오지 못했어요."
   );
   return ensureArray<ChallengeSummary>(data);
 }
@@ -1127,7 +1127,7 @@ export async function listChallenges(signal?: AbortSignal): Promise<ChallengeSum
 export async function getChallenge(key: string, signal?: AbortSignal): Promise<ChallengeDetail> {
   return callOrThrow(
     () => api.get<ChallengeDetail>(`${BASE}/challenges/${encodeURIComponent(key)}`, { signal }),
-    "챌린지를 불러오지 못했습니다."
+    "챌린지를 불러오지 못했어요."
   );
 }
 
@@ -1191,14 +1191,14 @@ export async function searchCreatorDirectory(
   const suffix = params.size > 0 ? `?${params.toString()}` : "";
   return callOrThrow(
     () => api.get<CreatorDirectoryResult>(`${BASE}/users${suffix}`, { signal }),
-    "창작자 목록을 불러오지 못했습니다.",
+    "창작자 목록을 불러오지 못했어요.",
   );
 }
 
 export async function getCreatorProfile(userId: string, signal?: AbortSignal): Promise<CreatorProfile> {
   return callOrThrow(
     () => api.get<CreatorProfile>(`${BASE}/users/${encodeURIComponent(userId)}/profile`, { signal }),
-    "프로필을 불러오지 못했습니다."
+    "프로필을 불러오지 못했어요."
   );
 }
 
@@ -1208,7 +1208,7 @@ export async function toggleFollow(creatorId: string): Promise<{ following: bool
       api.post<{ following: boolean; followers: number }>(
         `${BASE}/users/${encodeURIComponent(creatorId)}/follow`
       ),
-    "팔로우를 처리하지 못했습니다."
+    "팔로우를 처리하지 못했어요."
   );
 }
 
@@ -1216,7 +1216,7 @@ export async function toggleFollow(creatorId: string): Promise<{ following: bool
 export async function listFollowingFeed(signal?: AbortSignal): Promise<WorkSummary[]> {
   const data = await callOrThrow(
     () => api.get<unknown>(`${BASE}/feed/following`, { signal }),
-    "팔로잉 피드를 불러오지 못했습니다."
+    "팔로잉 피드를 불러오지 못했어요."
   );
   return unwrapWorks(data);
 }

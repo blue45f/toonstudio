@@ -115,9 +115,9 @@ describe("StudioHybridDccPanel first-screen guide", () => {
     const notice = document.querySelector<HTMLElement>("[data-studio-hybrid-dcc-webgl-notice]");
     expect(notice).not.toBeNull();
     expect(notice!.getAttribute("role")).toBe("alert");
-    expect(notice!.textContent).toContain("이 브라우저에서는 3D 화면을 열 수 없습니다");
+    expect(notice!.textContent).toContain("이 브라우저에서는 3D 화면을 열 수 없어요");
     expect(notice!.textContent).toContain("하드웨어 가속");
-    expect(notice!.textContent).toContain("저장된 작업은 그대로 안전합니다");
+    expect(notice!.textContent).toContain("저장된 작업은 그대로 안전해요");
     // 안내는 안내 카드보다 위에 있어야 먼저 읽힌다.
     const intro = document.querySelector("[data-studio-hybrid-dcc-intro]")!;
     expect(notice!.compareDocumentPosition(intro) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

@@ -91,9 +91,9 @@ const HANDOFF_GATE_OPTIONS: ReadonlyArray<{
   readonly slaKo: string;
   readonly slaEn: string;
 }> = [
-  { id: "zero-blocking-threads", ko: "미해결 블로커 0건 잠금", en: "Zero Blocking Threads Lock", slaKo: "블로커 해소가 끝날 때까지 다음 공정 이관 보류", slaEn: "Hold downstream handoff until all blockers resolve" },
-  { id: "pd-art-dual-signoff", ko: "PD·작화 이중 승인", en: "PD & Art Dual Sign-Off", slaKo: "PD 및 작화 감독 교차 서명 후 게시 큐 이동", slaEn: "Require PD + Art Director dual sign-off before publish queue" },
-  { id: "emergency-hotfix-lane", ko: "긴급 핫픽스 패스트트랙", en: "Emergency Hotfix Fast-Track", slaKo: "연재 마감 임박 시 30m 조건부 선반영·사후 감사", slaEn: "30m conditional fast-track with post-handoff audit log" },
+  { id: "zero-blocking-threads", ko: "블로커가 남으면 잠금", en: "Zero Blocking Threads Lock", slaKo: "블로커가 모두 풀릴 때까지 다음 공정으로 넘기지 않음", slaEn: "Hold downstream handoff until all blockers resolve" },
+  { id: "pd-art-dual-signoff", ko: "PD·작화 이중 승인", en: "PD & Art Dual Sign-Off", slaKo: "PD와 작화 감독이 모두 승인하면 게시 대기열로 이동", slaEn: "Require PD + Art Director dual sign-off before publish queue" },
+  { id: "emergency-hotfix-lane", ko: "긴급 핫픽스 패스트트랙", en: "Emergency Hotfix Fast-Track", slaKo: "마감 직전이면 30분 안에 조건부로 먼저 반영하고 나중에 감사", slaEn: "30m conditional fast-track with post-handoff audit log" },
 ];
 
 function RoomState({ children, kind }: { readonly children: ReactNode; readonly kind: "pending" | "error" | "blocked" }) {
@@ -246,8 +246,8 @@ export function ProductionEpisodeRoomPage() {
   if (!project.aggregate || project.error) {
     return (
       <RoomState kind="error">
-        <h1 className="font-bold">{bt("회차 룸을 열 수 없습니다", "Can't open the episode room")}</h1>
-        <p className="mt-2 text-sm text-fg-2">{project.error ?? bt("회차 데이터가 없습니다.", "No episode data.")}</p>
+        <h1 className="font-bold">{bt("회차 룸을 열 수 없어요", "Can't open the episode room")}</h1>
+        <p className="mt-2 text-sm text-fg-2">{project.error ?? bt("회차 데이터가 없어요.", "No episode data.")}</p>
         <Link className={buttonClass({ variant: "outline", className: "mt-4 min-h-11" })} to="/production">{bt("제작 관리 홈", "Production home")}</Link>
       </RoomState>
     );
@@ -258,8 +258,8 @@ export function ProductionEpisodeRoomPage() {
   if (!episode) {
     return (
       <RoomState kind="blocked">
-        <h1 className="font-bold">{bt("회차를 찾을 수 없습니다", "Episode not found")}</h1>
-        <p className="mt-2 text-sm text-fg-2">{bt("삭제되었거나 주소가 바뀌었을 수 있습니다.", "It may have been removed or the link changed.")}</p>
+        <h1 className="font-bold">{bt("회차를 찾을 수 없어요", "Episode not found")}</h1>
+        <p className="mt-2 text-sm text-fg-2">{bt("삭제됐거나 주소가 바뀌었을 수 있어요.", "It may have been removed or the link changed.")}</p>
         <Link className={buttonClass({ variant: "outline", className: "mt-4 min-h-11" })} to={productionSurfacePath(aggregate.projectId, "episodes")}>{bt("회차 목록", "Episode list")}</Link>
       </RoomState>
     );
@@ -316,7 +316,7 @@ export function ProductionEpisodeRoomPage() {
       conditions: [],
       createdAt: new Date().toISOString(),
     };
-    await project.execute({ type: "record-review-decision", policyId: policy.id, decision }, bt("승인을 기록했습니다.", "Approval recorded."));
+    await project.execute({ type: "record-review-decision", policyId: policy.id, decision }, bt("승인을 기록했어요.", "Approval recorded."));
   };
 
   return (
@@ -352,7 +352,7 @@ export function ProductionEpisodeRoomPage() {
             steps={flowProgressSteps}
             nextAction={nextFlowStep ? { label: nextFlowStep.label, href: nextFlowStep.href } : null}
             nextPrefix={bt("다음 행동", "Next step")}
-            allDoneLabel={bt("모든 단계가 끝났습니다", "All stages are complete")}
+            allDoneLabel={bt("모든 단계를 마쳤어요", "All stages are complete")}
             className="mt-4"
           />
         </div>
@@ -367,7 +367,7 @@ export function ProductionEpisodeRoomPage() {
 
         <section
           data-testid="episode-room-rea-redline-bar"
-          aria-label={pickLang("프레임별 레드라인 및 인계 준비도 워크벤치", "Frame-by-Frame Redline & Handoff Readiness Workbench")}
+          aria-label={pickLang("프레임별 레드라인과 인계 준비 작업대", "Frame-by-Frame Redline & Handoff Readiness Workbench")}
           className="mt-4 rounded-2xl border border-line bg-card p-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -377,7 +377,7 @@ export function ProductionEpisodeRoomPage() {
               </p>
               <h2 className="mt-1 text-sm font-bold text-fg">
                 {pickLang(
-                  "프레임별 레드라인 레이어 & 인계 준비도 게이트",
+                  "프레임별 레드라인과 인계 기준",
                   "Frame-by-Frame Redline Layer & Handoff Readiness Gate",
                 )}
               </h2>
@@ -403,7 +403,7 @@ export function ProductionEpisodeRoomPage() {
           </div>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-fg-2">
-              {pickLang("인계 승인 게이트", "Handoff Gate Policy")}
+              {pickLang("인계 승인 기준", "Handoff Gate Policy")}
             </span>
             <div className="flex flex-wrap items-center justify-between gap-2">
               {HANDOFF_GATE_OPTIONS.map((opt) => (
@@ -459,7 +459,7 @@ export function ProductionEpisodeRoomPage() {
         <div className="grid gap-4 xl:grid-cols-3">
           <ProductionSectionCard
             title={bt("질문·결정", "Questions & decisions")}
-            description={bt("장면과 컷에 붙은 협업 질문입니다. 막힌 질문은 답이 기록될 때까지 다음 공정을 잠급니다.", "Questions pinned to scenes and cuts. Blocking questions lock the next step until answered.")}
+            description={bt("장면과 컷에 붙은 협업 질문이에요. 진행을 막는 질문은 답이 기록될 때까지 다음 공정을 잠가요.", "Questions pinned to scenes and cuts. Blocking questions lock the next step until answered.")}
           >
             {clarifications.length ? (
               <ul className="space-y-2">
@@ -497,13 +497,13 @@ export function ProductionEpisodeRoomPage() {
                 })}
               </ul>
             ) : (
-              <ProductionEmptyState title={bt("열린 질문이 없습니다", "No open questions")} description={bt("인계 화면에서 질문을 남기면 여기에 모입니다.", "Questions from the handoff show up here.")} />
+              <ProductionEmptyState title={bt("열린 질문이 없어요", "No open questions")} description={bt("인계 화면에서 질문을 남기면 여기에 모여요.", "Questions from the handoff show up here.")} />
             )}
           </ProductionSectionCard>
 
           <ProductionSectionCard
             title={bt("스토리 의도", "Story intent")}
-            description={plan ? bt(`회차 기획 ${plan.revision}번째 버전 기준`, `From episode plan version ${plan.revision}`) : bt("회차 기획이 아직 없습니다", "No episode plan yet")}
+            description={plan ? bt(`회차 기획 ${plan.revision}번째 버전 기준`, `From episode plan version ${plan.revision}`) : bt("회차 기획이 아직 없어요", "No episode plan yet")}
           >
             {plan ? (
               <div className="space-y-2">
@@ -515,7 +515,7 @@ export function ProductionEpisodeRoomPage() {
                   {[
                     [bt("오프닝", "Opening"), plan.openingHook],
                     [bt("핵심 갈등", "Core conflict"), plan.coreConflict],
-                    [bt("전환점", "Turning points"), plan.turningPoints.join(" → ")],
+                    [bt("전환점", "Turning points"), plan.turningPoints.join(", ")],
                     [bt("클리프행어", "Cliffhanger"), plan.cliffhanger],
                   ].filter(([, value]) => Boolean(value)).map(([label, value]) => (
                     <div key={label} className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-2 rounded-lg bg-panel p-2.5">
@@ -526,14 +526,14 @@ export function ProductionEpisodeRoomPage() {
                 </dl>
               </div>
             ) : (
-              <ProductionEmptyState title={bt("회차 기획이 없습니다", "No episode plan")} description={bt("기획 화면에서 한 줄 요약과 클리프행어를 정하면 여기에 표시됩니다.", "Set a logline and cliffhanger in Planning.")} />
+              <ProductionEmptyState title={bt("회차 기획이 없어요", "No episode plan")} description={bt("기획 화면에서 한 줄 요약과 클리프행어를 정하면 여기에 보여요.", "Set a logline and cliffhanger in Planning.")} />
             )}
           </ProductionSectionCard>
 
           <div className="space-y-4">
             <ProductionSectionCard
               title={bt("변경 영향", "Change impact")}
-              description={bt("확정 이후 생긴 변경이 이후 공정·일정·계약에 주는 영향입니다.", "How changes after a lock affect later steps, schedule and contracts.")}
+              description={bt("확정한 뒤에 생긴 변경이 다음 공정, 일정, 계약에 주는 영향이에요.", "How changes after a lock affect later steps, schedule and contracts.")}
             >
               {openChanges.length ? (
                 <ul className="space-y-2">
@@ -558,13 +558,13 @@ export function ProductionEpisodeRoomPage() {
                   })}
                 </ul>
               ) : (
-                <p className="rounded-xl border border-dashed border-line p-4 text-center text-xs text-fg-3">{bt("열린 변경 요청이 없습니다.", "No open change requests.")}</p>
+                <p className="rounded-xl border border-dashed border-line p-4 text-center text-xs text-fg-3">{bt("열린 변경 요청이 없어요.", "No open change requests.")}</p>
               )}
             </ProductionSectionCard>
 
             <ProductionSectionCard
               title={bt("꼭 지킬 것·자유로운 것", "Keep vs. free to change")}
-              description={bt("스토리 의도와 그림 작가의 선택 범위를 함께 봅니다.", "Story intent alongside the artist's creative room.")}
+              description={bt("스토리 의도와 그림 작가가 고를 수 있는 범위를 함께 봐요.", "Story intent alongside the artist's creative room.")}
             >
               {handoff?.instructions.length ? (
                 <ul className="space-y-2">
@@ -580,7 +580,7 @@ export function ProductionEpisodeRoomPage() {
                   ))}
                 </ul>
               ) : (
-                <p className="text-xs text-fg-3">{bt("넘길 작업 지시가 없습니다.", "No handoff instructions.")}</p>
+                <p className="text-xs text-fg-3">{bt("넘길 작업 지시가 없어요.", "No handoff instructions.")}</p>
               )}
             </ProductionSectionCard>
           </div>
@@ -593,7 +593,7 @@ export function ProductionEpisodeRoomPage() {
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
             <span className="flex items-center gap-2">
               <Sparkles className="size-4 text-accent" aria-hidden="true" />
-              {bt("컷 설계 작업대 — 장면·컷·세로 독자뷰", "Cut planning — scenes, cuts and scroll view")}
+              {bt("컷 설계 작업대 (장면, 컷, 세로 독자 보기)", "Cut planning — scenes, cuts and scroll view")}
             </span>
             <span className="flex items-center gap-2 text-xs font-normal text-fg-3">
               {productionAssignmentName(aggregate, aggregate.assignments.find((entry) => entry.roleType === "art-lead")?.id ?? "")}

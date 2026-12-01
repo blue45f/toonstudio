@@ -41,7 +41,7 @@ try {
   if (calls !== 3) throw new Error("Explicit refresh did not issue one request");
   unavailable = true; await page.getByLabel("특일 분류").selectOption("anniversaries");
   await page.getByRole("button", { name: "특일 정보 확인", exact: true }).click();
-  await page.getByText("특일 데이터를 확인할 수 없어 기본 달력을 유지합니다.", { exact: true }).waitFor();
+  await page.getByText("특일 데이터를 확인할 수 없어 기본 달력을 유지해요.", { exact: true }).waitFor();
   if (await page.getByRole("button", { name: /2024-02-29 음력/ }).count() !== 1) throw new Error("Base calendar lost");
   if (errors.length) throw new Error(errors.join("; "));
   const result = { passed: true, calls, widths: [320, 390, 768, 1440], errors, provider: "synthetic-only" };

@@ -132,7 +132,7 @@ export function resolveStudioMotionExportErrorFromCause(cause: unknown): string 
 // ---------------------------------------------------------------------------
 
 registerI18nLocaleEntries("ko", {
-  "studio.producerError.psdExport.outputTooLarge": "PSD 결과 {sizeMb}MB가 출력 한도 {limitMb}MB를 넘습니다. 대형 문서는 페이지를 나누거나 출력 배율을 낮춰 PSD로 저장 또는 레이어 교환은 OpenRaster(.ora), 완성 픽셀은 PNG로 저장해 주세요.",
+  "studio.producerError.psdExport.outputTooLarge": "PSD 결과 {sizeMb}MB가 출력 한도 {limitMb}MB를 넘어요. 대형 문서는 페이지를 나누거나 출력 배율을 낮춰 PSD로 저장 또는 레이어 교환은 OpenRaster(.ora), 완성 픽셀은 PNG로 저장해 주세요.",
   "studio.producerError.psdExport.panelCropSurfaceFailed": "PSD 패널 크롭 표면을 만들지 못해 내보내기를 중단했어요.",
   "studio.producerError.psdExport.layerPixelsOverBudget": "PSD 레이어 픽셀이 메모리 한도를 넘어요. 페이지를 나누거나 출력 배율을 낮춰 주세요.",
   "studio.producerError.psdExport.strokePixelsUnreadable": "PSD 획의 픽셀을 읽을 수 없어 내보내기를 중단했어요.",
@@ -145,15 +145,15 @@ registerI18nLocaleEntries("ko", {
   "studio.producerError.psdExport.maskReadFailed": "{label}: 조정 레이어 마스크를 읽지 못해 PSD 내보내기를 중단했어요.",
   "studio.producerError.psdExport.maskConvertFailed": "{label}: 조정 레이어 마스크를 PSD 네이티브 마스크로 변환하지 못해 내보내기를 중단했어요.",
   "studio.producerError.psdExport.buildFailed": "PSD 파일을 만들지 못했어요: {causeMessage}",
-  "studio.producerError.psdExport.block.psbNotYetSupported": "PSB 내보내기는 대형 문서 메모리·왕복 검증이 끝나지 않아 제공하지 않습니다.",
-  "studio.producerError.psdExport.block.canvasSizeInvalid": "PSD 출력 캔버스 크기와 배율은 유한한 양의 정수 픽셀이어야 합니다.",
-  "studio.producerError.psdExport.block.canvasDimensionExceeded": "PSD 출력 {width}×{height}px가 안전 한 변 {limit}px를 넘습니다.",
-  "studio.producerError.psdExport.block.canvasPixelsExceeded": "PSD 최소 합성 픽셀 {megaPixels}MP가 브라우저 예산 {budgetMp}MP를 넘습니다.",
-  "studio.producerError.psdExport.block.layerCountInvalid": "PSD 레이어 수가 올바르지 않습니다.",
-  "studio.producerError.psdExport.block.layerCountExceeded": "PSD 레이어 {count}개가 안전 예산 {limit}개를 넘습니다.",
+  "studio.producerError.psdExport.block.psbNotYetSupported": "PSB 내보내기는 대형 문서 메모리·왕복 검증이 끝나지 않아 제공하지 않아요.",
+  "studio.producerError.psdExport.block.canvasSizeInvalid": "PSD 출력 캔버스 크기와 배율은 유한한 양의 정수 픽셀이어야 해요.",
+  "studio.producerError.psdExport.block.canvasDimensionExceeded": "PSD 출력 {width}×{height}px가 안전 한 변 {limit}px를 넘어요.",
+  "studio.producerError.psdExport.block.canvasPixelsExceeded": "PSD 최소 합성 픽셀 {megaPixels}MP가 브라우저 예산 {budgetMp}MP를 넘어요.",
+  "studio.producerError.psdExport.block.layerCountInvalid": "PSD 레이어 수가 올바르지 않아요.",
+  "studio.producerError.psdExport.block.layerCountExceeded": "PSD 레이어 {count}개가 안전 예산 {limit}개를 넘어요.",
   "studio.producerError.psdExport.alternativeSplitOrLower": "대형 문서는 페이지를 나누거나 출력 배율을 낮춰 PSD로 저장",
   "studio.producerError.psdExport.alternativeOraOrPng": "레이어 교환은 OpenRaster(.ora), 완성 픽셀은 PNG로 저장",
-  "studio.producerError.psdExport.resultSaved": "PSD 저장 완료 — 레이어 {layerCount}개",
+  "studio.producerError.psdExport.resultSaved": "PSD 저장 완료: 레이어 {layerCount}개",
   "studio.producerError.psdExport.resultSkipped": "알림 {count}건",
   "studio.producerError.psdExport.resultRasterized": "래스터화 {count}건",
   "studio.producerError.psdExport.resultDropped": "편집 구조 제외 {count}건",
@@ -205,7 +205,7 @@ const PSD_EXPORT_ERROR_KEYS: Readonly<Record<Exclude<StudioPsdExportErrorCode, "
 
 /** 코드별 ko 원문 템플릿 — 미등록 로케일·미해석 시 폴백이며 이관 전 원문과 동일하다. */
 const PSD_EXPORT_ERROR_KO: Readonly<Record<Exclude<StudioPsdExportErrorCode, "preflightBlocked">, string>> = {
-  outputTooLarge: "PSD 결과 {sizeMb}MB가 출력 한도 {limitMb}MB를 넘습니다. 대형 문서는 페이지를 나누거나 출력 배율을 낮춰 PSD로 저장 또는 레이어 교환은 OpenRaster(.ora), 완성 픽셀은 PNG로 저장해 주세요.",
+  outputTooLarge: "PSD 결과 {sizeMb}MB가 출력 한도 {limitMb}MB를 넘어요. 대형 문서는 페이지를 나누거나 출력 배율을 낮춰 PSD로 저장 또는 레이어 교환은 OpenRaster(.ora), 완성 픽셀은 PNG로 저장해 주세요.",
   panelCropSurfaceFailed: "PSD 패널 크롭 표면을 만들지 못해 내보내기를 중단했어요.",
   layerPixelsOverBudget: "PSD 레이어 픽셀이 메모리 한도를 넘어요. 페이지를 나누거나 출력 배율을 낮춰 주세요.",
   strokePixelsUnreadable: "PSD 획의 픽셀을 읽을 수 없어 내보내기를 중단했어요.",
@@ -230,12 +230,12 @@ const PSD_EXPORT_BLOCKING_KEYS: Readonly<Record<PsdExportBlockingReasonCode, str
 };
 
 const PSD_EXPORT_BLOCKING_KO: Readonly<Record<PsdExportBlockingReasonCode, string>> = {
-  psbNotYetSupported: "PSB 내보내기는 대형 문서 메모리·왕복 검증이 끝나지 않아 제공하지 않습니다.",
-  canvasSizeInvalid: "PSD 출력 캔버스 크기와 배율은 유한한 양의 정수 픽셀이어야 합니다.",
-  canvasDimensionExceeded: "PSD 출력 {width}×{height}px가 안전 한 변 {limit}px를 넘습니다.",
-  canvasPixelsExceeded: "PSD 최소 합성 픽셀 {megaPixels}MP가 브라우저 예산 {budgetMp}MP를 넘습니다.",
-  layerCountInvalid: "PSD 레이어 수가 올바르지 않습니다.",
-  layerCountExceeded: "PSD 레이어 {count}개가 안전 예산 {limit}개를 넘습니다.",
+  psbNotYetSupported: "PSB 내보내기는 대형 문서 메모리·왕복 검증이 끝나지 않아 제공하지 않아요.",
+  canvasSizeInvalid: "PSD 출력 캔버스 크기와 배율은 유한한 양의 정수 픽셀이어야 해요.",
+  canvasDimensionExceeded: "PSD 출력 {width}×{height}px가 안전 한 변 {limit}px를 넘어요.",
+  canvasPixelsExceeded: "PSD 최소 합성 픽셀 {megaPixels}MP가 브라우저 예산 {budgetMp}MP를 넘어요.",
+  layerCountInvalid: "PSD 레이어 수가 올바르지 않아요.",
+  layerCountExceeded: "PSD 레이어 {count}개가 안전 예산 {limit}개를 넘어요.",
 };
 
 /** 표시·집계 지점 전용 해석 (psdExport 차단 사유 1건). */
@@ -315,7 +315,7 @@ export function resolvePsdExportResultMessage(counts: {
   const parts = [
     resolveProducerError(
       "studio.producerError.psdExport.resultSaved",
-      "PSD 저장 완료 — 레이어 {layerCount}개",
+      "PSD 저장 완료: 레이어 {layerCount}개",
       { layerCount: String(counts.layerCount) },
     ),
   ];
@@ -362,7 +362,7 @@ registerI18nLocaleEntries("ko", {
   "studio.producerError.svgExport.clipMaskUnsupported": "아래 레이어로 자르기(클리핑 마스크)는 SVG에서 지원되지 않아 자르지 않고 표시돼요.",
   "studio.producerError.svgExport.blendModeUnsupported": "혼합 모드({blend})는 SVG에서 지원되지 않아 보통 합성으로 표시돼요.",
   "studio.producerError.svgExport.wetPaperBakeBudget": "젖은 종이 굽기 작업량 한도를 넘어 이 획은 굽지 않은 기본 수채로 내보냈어요.",
-  "studio.producerError.svgExport.resultSaved": "SVG 저장 완료 — 요소 {elementCount}개 벡터 변환",
+  "studio.producerError.svgExport.resultSaved": "SVG 저장 완료: 요소 {elementCount}개 벡터 변환",
   "studio.producerError.svgExport.resultDropped": "제외 {count}개",
   "studio.producerError.svgExport.resultApprox": "근사 {count}개",
   "studio.producerError.svgExport.resultAllPreserved": "전부 벡터 보존",
@@ -450,7 +450,7 @@ export function resolveSvgExportResultMessage(counts: {
   const parts = [
     resolveProducerError(
       "studio.producerError.svgExport.resultSaved",
-      "SVG 저장 완료 — 요소 {elementCount}개 벡터 변환",
+      "SVG 저장 완료: 요소 {elementCount}개 벡터 변환",
       { elementCount: String(counts.elementCount) },
     ),
   ];

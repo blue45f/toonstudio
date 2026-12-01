@@ -643,7 +643,7 @@ export function handlePatchMatchWorkerMessage(
     postResponse({
       type: "error",
       requestId: request.requestId,
-      message: err instanceof Error ? err.message : "PatchMatch 채우기 실행에 실패했습니다.",
+      message: err instanceof Error ? err.message : "PatchMatch 채우기 실행에 실패했어요.",
     });
   }
 }

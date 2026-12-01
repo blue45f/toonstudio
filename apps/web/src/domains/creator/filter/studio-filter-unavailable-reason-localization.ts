@@ -74,7 +74,7 @@ const STUDIO_FILTER_REASON_EN: Readonly<Record<string, string>> = {
     "Wait for the save to finish, then apply the filter.",
   "검토 잠금을 해제한 뒤 필터를 적용하세요.":
     "Release the review lock, then apply the filter.",
-  "공동 작업 문서의 페이지 합성 필터는 준비 중입니다.":
+  "공동 작업 문서의 페이지 합성 필터는 준비 중이에요.":
     "Page-composite filters are not ready yet on shared documents.",
   "지금은 이미지 레이어를 선택해 필터를 적용하세요.":
     "For now, select an image layer and filter that instead.",
@@ -98,7 +98,7 @@ const STUDIO_FILTER_REASON_EN: Readonly<Record<string, string>> = {
     "For now, please use the selected-image filter.",
   "‘나만 숨기기’ 레이어를 먼저 다시 표시해 주세요.":
     "Please show the layers you hid with “hide for me only” first.",
-  "개인 표시 상태는 공유·저장되는 필터 합성본에 포함하지 않습니다.":
+  "개인 표시 상태는 공유·저장되는 필터 합성본에 포함하지 않아요.":
     "Personal visibility is never baked into a filter composite that is shared or saved.",
   "마스터 편집을 끝낸 뒤 현재 페이지 합성 필터를 사용할 수 있어요.":
     "Finish master editing to use the current-page composite filter.",
@@ -112,9 +112,9 @@ const STUDIO_FILTER_REASON_EN: Readonly<Record<string, string>> = {
     "Please filter the current page after the save, export, or timelapse capture finishes.",
 
   // document: preflightStudioEditableRasterCopy / finalizeStudioEditableRasterCopyPlan
-  "편집용 복사본을 연결할 페이지를 찾지 못했습니다.":
+  "편집용 복사본을 연결할 페이지를 찾지 못했어요.":
     "Could not find the page to attach the editable copy to.",
-  "페이지 크기가 올바르지 않습니다. 양수 정수 해상도로 조정해 주세요.":
+  "페이지 크기가 올바르지 않아요. 양수 정수 해상도로 조정해 주세요.":
     "The page size is invalid. Please use a positive whole-number resolution.",
   "페이지를 나누거나 해상도를 낮춰 주세요.":
     "Please split the page or lower the resolution.",
@@ -122,41 +122,41 @@ const STUDIO_FILTER_REASON_EN: Readonly<Record<string, string>> = {
     "Please check the visibility and the targets again.",
   "요소 또는 그룹 잠금을 해제한 뒤 다시 시도해 주세요.":
     "Please unlock the element or its group, then try again.",
-  "픽셀 선택용 복사본으로 만들 표시 요소가 없습니다.":
+  "픽셀 선택용 복사본으로 만들 표시 요소가 없어요.":
     "There is no visible element to copy for a pixel selection.",
   "완전 투명·숨김 레이어가 아닌 선이나 객체를 먼저 추가해 주세요.":
     "Please add a stroke or object that is neither fully transparent nor hidden.",
-  "편집용 복사본으로 만들 표시 레이어가 없습니다.":
+  "편집용 복사본으로 만들 표시 레이어가 없어요.":
     "There is no visible layer to make an editable copy from.",
-  "표시 레이어 데이터를 안전하게 읽지 못해 편집용 복사본을 만들지 않았습니다.":
+  "표시 레이어 데이터를 안전하게 읽지 못해 편집용 복사본을 만들지 않았어요.":
     "The visible layer data could not be read safely, so no editable copy was made.",
-  "표시 레이어 데이터가 안전 처리 한도를 넘었습니다.":
+  "표시 레이어 데이터가 안전 처리 한도를 넘었어요.":
     "The visible layer data exceeds the safe processing budget.",
-  "현재 모습의 복사본 데이터가 안전 처리 한도를 넘었습니다.":
+  "현재 모습의 복사본 데이터가 안전 처리 한도를 넘었어요.":
     "The current-appearance copy exceeds the safe processing budget.",
   "페이지를 나누거나 표시 레이어 수를 줄여 주세요.":
     "Please split the page or reduce the number of visible layers.",
-  "편집용 래스터를 준비하는 동안 페이지 내용이나 잠금 상태가 바뀌었습니다.":
+  "편집용 래스터를 준비하는 동안 페이지 내용이나 잠금 상태가 바뀌었어요.":
     "The page content or lock state changed while the editable raster was being prepared.",
   "최신 화면에서 다시 시도해 주세요.":
     "Please try again from the current view.",
-  "래스터 합성 결과가 올바른 PNG가 아니어서 원본을 변경하지 않았습니다.":
+  "래스터 합성 결과가 올바른 PNG가 아니어서 원본을 변경하지 않았어요.":
     "The raster composite was not a valid PNG, so the original was left untouched.",
-  "필터 합성 레이어가 현재 페이지와 일치하지 않아 원본을 변경하지 않았습니다.":
+  "필터 합성 레이어가 현재 페이지와 일치하지 않아 원본을 변경하지 않았어요.":
     "The filter composite layer does not match the current page, so the original was left untouched.",
 
   // document: fidelityReason 머리말 + 영향 레이어 + FIDELITY_ACTIONS
-  "현재 모습의 복사본을 안전하게 만들지 못해 원본은 그대로 유지했습니다.":
+  "현재 모습의 복사본을 안전하게 만들지 못해 원본은 그대로 유지했어요.":
     "A safe copy of the current appearance could not be made, so the original was preserved.",
-  "말풍선·글상자의 글이 상자보다 길어 자동으로 줄이 바뀝니다.":
+  "말풍선·글상자의 글이 상자보다 길어 자동으로 줄이 바뀌어요.":
     "Text in a bubble or text box is longer than its box, so lines wrap automatically.",
   "상자를 조금 넓히거나 원하는 자리에서 엔터로 줄을 나눈 뒤 다시 시도해 주세요.":
     "Please widen the box a little, or break the lines yourself with Enter, then try again.",
-  "세로쓰기 안의 영문·숫자 배치가 달라질 수 있습니다.":
+  "세로쓰기 안의 영문·숫자 배치가 달라질 수 있어요.":
     "Latin and numeric content inside vertical text can be laid out differently.",
   "해당 텍스트를 가로쓰기로 바꾸거나 줄을 직접 나눈 뒤 다시 시도해 주세요.":
     "Switch that text to horizontal writing or insert the line breaks yourself, then try again.",
-  "인터넷 주소로 연결된 이미지가 있습니다.":
+  "인터넷 주소로 연결된 이미지가 있어요.":
     "An image is linked by internet address.",
   "이미지를 작업 파일에 다시 넣거나 해당 레이어를 잠시 숨긴 뒤 다시 시도해 주세요.":
     "Add the image to the document again or temporarily hide that layer, then try again.",
@@ -164,7 +164,7 @@ const STUDIO_FILTER_REASON_EN: Readonly<Record<string, string>> = {
     "Temporarily turn off the unsupported blend mode or clip-to-layer-below setting, then try again.",
   "기존 색보정 효과를 확정하거나 잠시 끈 뒤 다시 시도해 주세요.":
     "Commit the existing color adjustment or temporarily turn it off, then try again.",
-  "레이어 구조가 올바르지 않습니다.":
+  "레이어 구조가 올바르지 않아요.":
     "The layer structure is invalid.",
   "해당 레이어를 그룹에서 꺼내거나 복제한 새 레이어로 교체한 뒤 다시 시도해 주세요.":
     "Move that layer out of its group or replace it with a duplicated layer, then try again.",
@@ -172,7 +172,7 @@ const STUDIO_FILTER_REASON_EN: Readonly<Record<string, string>> = {
     "Temporarily turn off unsupported effects or layer settings, or hide that layer, then try again.",
 
   // 필터 메뉴의 일반 문구(구체적 사유를 못 구했을 때) — studio-main-menu-items-filter.ts
-  "현재 편집 상태에서는 필터를 적용할 수 없습니다.":
+  "현재 편집 상태에서는 필터를 적용할 수 없어요.":
     "Filters cannot be applied in the current editing state.",
 };
 
@@ -189,24 +189,24 @@ const STUDIO_FILTER_REASON_PATTERNS: readonly {
     en: (m) => `Layers to check: ${m[1]}.`,
   },
   {
-    match: /^현재 페이지는 (.+?)픽셀로 필터 허용치 (.+?)픽셀을 넘습니다\.$/u,
+    match: /^현재 페이지는 (.+?)픽셀로 필터 허용치 (.+?)픽셀을 넘어요\.$/u,
     en: (m) => `This page is ${m[1]} pixels, over the ${m[2]}-pixel filter budget.`,
   },
   {
-    match: /^요청한 합성 원본 (.+?)이\(가\) 숨김·제외·누락 또는 완전 투명 상태입니다\.$/u,
+    match: /^요청한 합성 원본 (.+?)이\(가\) 숨김·제외·누락 또는 완전 투명 상태예요\.$/u,
     en: (m) =>
       `The requested composite sources ${m[1]} are hidden, excluded, missing, or fully transparent.`,
   },
   {
-    match: /^숨김 대상으로 지정한 원본 (.+?)을\(를\) 현재 문서에서 찾지 못했습니다\.$/u,
+    match: /^숨김 대상으로 지정한 원본 (.+?)을\(를\) 현재 문서에서 찾지 못했어요\.$/u,
     en: (m) => `The sources marked to hide (${m[1]}) are not in the current document.`,
   },
   {
-    match: /^잠긴 원본 (.+?)은\(는\) 숨길 수 없습니다\.$/u,
+    match: /^잠긴 원본 (.+?)은\(는\) 숨길 수 없어요\.$/u,
     en: (m) => `Locked sources ${m[1]} cannot be hidden.`,
   },
   {
-    match: /^필터 합성 PNG가 허용치 (.+?)바이트를 넘어 적용하지 않았습니다\.$/u,
+    match: /^필터 합성 PNG가 허용치 (.+?)바이트를 넘어 적용하지 않았어요\.$/u,
     en: (m) => `The filter composite PNG exceeds the ${m[1]}-byte budget, so it was not applied.`,
   },
 ];

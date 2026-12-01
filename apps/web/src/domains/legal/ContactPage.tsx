@@ -31,28 +31,28 @@ const SUPPORT_LINKS = [
     id: "general",
     icon: MessagesSquare,
     href: "/support",
-    ko: ["사이트 문의", "서비스 이용, 계정, 데이터 표시처럼 일반 문의를 남깁니다."],
+    ko: ["사이트 문의", "서비스 이용, 계정, 데이터 표시처럼 일반 문의를 남겨요."],
     en: ["General support", "General questions about using the service, accounts and data display."],
   },
   {
     id: "business",
     icon: Handshake,
     href: "/business",
-    ko: ["투자·제휴·후원 문의", "투자·IR, 콘텐츠/IP, 광고·스폰서십 제안을 비공개로 접수합니다."],
+    ko: ["투자, 제휴, 후원 문의", "투자·IR, 콘텐츠/IP, 광고·스폰서십 제안을 비공개로 접수해요."],
     en: ["Investment & partnership", "Private intake for investment/IR, content/IP and ads/sponsorship proposals."],
   },
   {
     id: "support-us",
     icon: HandCoins,
     href: "/support-us",
-    ko: ["ToonStudio 응원하기", "개인 서포터 결제 준비 상태, 기업 스폰서십, 공익 기부의 서로 다른 경로를 확인합니다."],
+    ko: ["ToonStudio 응원하기", "개인 서포터 결제 준비 상태, 기업 스폰서십, 공익 기부의 서로 다른 경로를 확인해요."],
     en: ["Support ToonStudio", "Compare individual supporter readiness, corporate sponsorship and public-benefit donations."],
   },
   {
     id: "bug",
     icon: Bug,
     href: "/feedback?type=bug",
-    ko: ["버그 제보", "오류 화면, 재현 경로, 기대 동작을 자사 제보 보드에 남깁니다."],
+    ko: ["버그 제보", "오류 화면, 재현 경로, 기대 동작을 자사 제보 보드에 남겨요."],
     en: ["Report a bug", "File the error screen, reproduction path and expected behavior on our feedback board."],
   },
 ] as const;
@@ -96,10 +96,10 @@ export function ContactPage() {
         eyebrow="CONTACT · CREATE SOMETHING TOGETHER"
         title={bi("웹툰을 만드는 더 나은 환경, 함께.", "A better environment for making webtoons, together.")}
         description={bi(
-          "문의 성격에 맞는 경로를 고르면 가장 빠르게 답을 받을 수 있어요. 이용 문제는 지원 센터, 투자·제휴·스폰서십은 비공개 비즈니스 센터에서 받습니다.",
+          "문의 성격에 맞는 경로를 고르면 가장 빠르게 답을 받을 수 있어요. 이용 문제는 지원 센터에서, 투자와 제휴, 스폰서십은 비공개 비즈니스 센터에서 받아요.",
           "Pick the path that matches your question for the fastest answer. Usage problems go to support; investment, partnership and sponsorship go to the private business center.",
         )}
-        aside={<SitePageArt kind="collaborate" caption={bi("브랜드 콘셉트 아트 · 실제 화면이 아닙니다", "Brand concept art · not a product screen")} />}
+        aside={<SitePageArt kind="collaborate" caption={bi("브랜드 콘셉트 아트 · 실제 화면이 아니에요", "Brand concept art · not a product screen")} />}
         asideClassName="hidden lg:block"
         actions={
           <>
@@ -165,7 +165,7 @@ export function ContactPage() {
       <Section
         className="mt-12 sm:mt-14"
         eyebrow="WHAT WE WELCOME"
-        title={bi("이런 문의를 받습니다", "We welcome these kinds of inquiries")}
+        title={bi("이런 문의를 받아요", "We welcome these kinds of inquiries")}
         desc={bi("아래 주제라면 비즈니스 센터에서 비공개로 제안해 주세요.", "For these topics, send a private proposal through the business center.")}
       >
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

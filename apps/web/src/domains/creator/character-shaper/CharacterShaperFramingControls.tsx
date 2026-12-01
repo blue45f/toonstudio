@@ -26,7 +26,7 @@ export function CharacterShaperFramingControls({ value, disabled, onChange }: Pr
       <option value="none">가이드 없음</option><option value="thirds">삼분할</option><option value="center">중앙 십자</option>
     </select>
     <button type="button" aria-pressed={value.safeArea} disabled={disabled} className={SELECT}
-      title="프레임 안쪽 5% 여백을 표시합니다. 가이드는 출력되지 않습니다."
+      title="프레임 안쪽 5% 여백을 표시해요. 가이드는 출력되지 않아요."
       onClick={() => onChange({ ...value, safeArea: !value.safeArea })}>안전 여백 5%</button>
   </div>;
 }

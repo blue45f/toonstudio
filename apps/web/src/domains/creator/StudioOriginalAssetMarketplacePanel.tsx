@@ -145,7 +145,7 @@ function PackageLibraryButton({
         type="button"
         onClick={() => onLibraryChange(
           removeStudioMarketplacePackageFromLibrary(library, pkg.id),
-          frozenStatus4Text("studio.frozenStatus4.market.removedFromLibrary", { name: pkg.name }, "{name}을(를) 이 기기의 스타터 라이브러리에서 제거했습니다.")
+          frozenStatus4Text("studio.frozenStatus4.market.removedFromLibrary", { name: pkg.name }, "{name}을(를) 이 기기의 스타터 라이브러리에서 제거했어요.")
         )}
         className={cx(CONTROL, "inline-flex flex-1 items-center justify-center gap-1.5")}
         aria-label={`${pkg.name} 로컬 라이브러리에서 제거`}
@@ -164,8 +164,8 @@ function PackageLibraryButton({
       onClick={() => onLibraryChange(
         cloneStudioMarketplacePackageToLibrary(library, pkg),
         resolution.status === "update"
-          ? frozenStatus4Text("studio.frozenStatus4.market.packageUpdated", { name: pkg.name, version: pkg.version }, "{name}을(를) {version}(으)로 업데이트했습니다.")
-          : frozenStatus4Text("studio.frozenStatus4.market.packageAdded", { name: pkg.name }, "{name}을(를) 이 기기의 스타터 라이브러리에 추가했습니다.")
+          ? frozenStatus4Text("studio.frozenStatus4.market.packageUpdated", { name: pkg.name, version: pkg.version }, "{name}을(를) {version}(으)로 업데이트했어요.")
+          : frozenStatus4Text("studio.frozenStatus4.market.packageAdded", { name: pkg.name }, "{name}을(를) 이 기기의 스타터 라이브러리에 추가했어요.")
       )}
       className={cx(
         PRIMARY_CONTROL,
@@ -203,7 +203,7 @@ function OriginalAssetTile({
         draggable
         onDragStart={(event) => dragOriginalAsset(event, asset)}
         aria-describedby={helpId}
-        aria-label={`${asset.name} 상세 미리보기. 캔버스로 끌어 배치할 수 있습니다.`}
+        aria-label={`${asset.name} 상세 미리보기. 캔버스로 끌어 놓을 수 있어요.`}
         className={cx(
           "relative block aspect-[4/3] w-full overflow-hidden bg-[oklch(0.94_0.01_78)]",
           CONTROL_FOCUS
@@ -295,7 +295,7 @@ function AssetPreviewDialog({
             onClick={onClose}
             data-autofocus="true"
             className={cx(CONTROL, "grid size-11 shrink-0 place-items-center p-0")}
-            aria-label="무료 에셋 상세 미리보기 닫기"
+            aria-label="무료 소재 상세 미리보기 닫기"
           >
             <X size={16} aria-hidden />
           </button>
@@ -406,7 +406,7 @@ export function StudioOriginalAssetMarketplacePanel({
       setLibrary(persisted);
     }).catch((error: unknown) => {
       if (operationGenerationRef.current !== generation) return;
-      setStatus({ message: frozenStatus4Text("studio.frozenStatus4.market.libraryOpenFailed", { detail: error instanceof Error ? error.message : String(error) }, "SQLite 라이브러리를 열지 못했습니다. 설치 상태를 저장 가능한 것으로 표시하지 않습니다: {detail}"), error: true });
+      setStatus({ message: frozenStatus4Text("studio.frozenStatus4.market.libraryOpenFailed", { detail: error instanceof Error ? error.message : String(error) }, "SQLite 라이브러리를 열지 못했어요. 설치 상태를 저장 가능한 것으로 표시하지 않아요: {detail}"), error: true });
     });
     return () => {
       if (operationGenerationRef.current === generation) {
@@ -474,13 +474,13 @@ export function StudioOriginalAssetMarketplacePanel({
     }).catch((error: unknown) => {
       if (operationGenerationRef.current !== generation) return;
       setLibrary(previous);
-      setStatus({ message: frozenStatus4Text("studio.frozenStatus4.market.libraryRecordFailed", { detail: error instanceof Error ? error.message : String(error) }, "SQLite/OPFS에 기록하지 못해 설치 상태를 되돌렸습니다: {detail}"), error: true });
+      setStatus({ message: frozenStatus4Text("studio.frozenStatus4.market.libraryRecordFailed", { detail: error instanceof Error ? error.message : String(error) }, "SQLite/OPFS에 기록하지 못해 설치 상태를 되돌렸어요: {detail}"), error: true });
     });
   };
 
   const handleUse = (asset: StudioOriginalFreeAsset): boolean => {
     const added = onUseAsset(createStudioOriginalFreeAssetRecord(asset));
-    setStatus({ message: added ? frozenStatus4Text("studio.frozenStatus4.market.assetAdded", { name: asset.name }, "{name}을(를) 선택한 컷 또는 현재 보이는 위치에 추가했습니다.") : frozenStatus4Text("studio.frozenStatus4.market.assetAddFailed", { name: asset.name }, "{name}을(를) 추가하지 못했습니다. 캔버스 상태를 확인하고 다시 시도하세요."), error: !added });
+    setStatus({ message: added ? frozenStatus4Text("studio.frozenStatus4.market.assetAdded", { name: asset.name }, "{name}을(를) 선택한 컷 또는 현재 보이는 위치에 추가했어요.") : frozenStatus4Text("studio.frozenStatus4.market.assetAddFailed", { name: asset.name }, "{name}을(를) 추가하지 못했어요. 캔버스 상태를 확인하고 다시 시도하세요."), error: !added });
     return added;
   };
 
@@ -505,9 +505,9 @@ export function StudioOriginalAssetMarketplacePanel({
       anchor.download = `${pkg.id}-${pkg.version}.manifest.json`;
       document.body.append(anchor);
       anchor.click();
-      setStatus({ message: frozenStatus4Text("studio.frozenStatus4.market.manifestExported", { name: pkg.name }, "{name}의 메타데이터 전용 로컬 명세를 내보냈습니다. 에셋 파일은 포함되지 않습니다."), error: false });
+      setStatus({ message: frozenStatus4Text("studio.frozenStatus4.market.manifestExported", { name: pkg.name }, "{name}의 메타데이터 전용 로컬 명세를 내보냈어요. 소재 파일은 포함되지 않아요."), error: false });
     } catch {
-      setStatus({ message: frozenStatus4Text("studio.frozenStatus4.market.manifestExportFailed", { name: pkg.name }, "{name} 명세를 내보내지 못했습니다. 브라우저 다운로드 권한을 확인하고 다시 시도하세요."), error: true });
+      setStatus({ message: frozenStatus4Text("studio.frozenStatus4.market.manifestExportFailed", { name: pkg.name }, "{name} 명세를 내보내지 못했어요. 브라우저 다운로드 권한을 확인하고 다시 시도하세요."), error: true });
     } finally {
       anchor?.remove();
       if (url) URL.revokeObjectURL(url);
@@ -567,7 +567,7 @@ export function StudioOriginalAssetMarketplacePanel({
               </span>
             </div>
             <p className="mt-1 text-[0.62rem] leading-relaxed text-fg-3">
-              선택 가능한 원본 SVG는 외부 마켓 상품을 복제하지 않은 ToonStudio 자체 에셋입니다. 결제·클라우드 동기화 없이 이 기기에서 즉시 배치합니다.
+              고를 수 있는 원본 SVG는 외부 마켓 상품을 복제하지 않은 ToonStudio 자체 소재예요. 결제나 클라우드 동기화 없이 이 기기에서 바로 배치해요.
             </p>
           </div>
         </div>
@@ -596,7 +596,7 @@ export function StudioOriginalAssetMarketplacePanel({
               value={query}
               onChange={(event) => setQuery(event.target.value.slice(0, 120))}
               placeholder="배경·소품·날씨·장르 검색"
-              aria-label="독자 무료 스타터 에셋 검색"
+              aria-label="독자 무료 스타터 소재 검색"
               className={cx(
                 CONTROL,
                 "w-full pl-8 pr-10 font-normal text-fg placeholder:text-fg-3"
@@ -610,7 +610,7 @@ export function StudioOriginalAssetMarketplacePanel({
                   "absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-fg-3 hover:bg-raised",
                   CONTROL_FOCUS
                 )}
-                aria-label="독자 무료 스타터 에셋 검색어 지우기"
+                aria-label="독자 무료 스타터 소재 검색어 지우기"
               >
                 <X size={14} aria-hidden />
               </button>
@@ -690,7 +690,7 @@ export function StudioOriginalAssetMarketplacePanel({
             </select>
           </label>
           <p className="mt-1 text-[0.55rem] leading-relaxed text-fg-3">
-            유료·구독 필터는 공통 마켓 모델과 배지 규칙만 준비되어 있습니다. 현재 번들에는 결제 상품이 없으며 결제 기능도 비활성입니다.
+            유료와 구독 필터는 공통 마켓 모델과 배지 규칙만 준비돼 있어요. 지금 번들에는 결제 상품이 없고 결제 기능도 꺼져 있어요.
           </p>
         </div>
 
@@ -835,7 +835,7 @@ export function StudioOriginalAssetMarketplacePanel({
                   <button
                     type="button"
                     onClick={() => downloadManifest(pkg)}
-                    title="에셋 파일이 아닌 버전·권리·호환 메타데이터만 JSON으로 내보냅니다."
+                    title="소재 파일이 아니라 버전, 권리, 호환 메타데이터만 JSON으로 내보내요."
                     className={cx(CONTROL, "inline-flex items-center justify-center gap-1.5")}
                     aria-label={`${pkg.name} 메타데이터 전용 로컬 명세 내보내기`}
                   >
@@ -876,7 +876,7 @@ export function StudioOriginalAssetMarketplacePanel({
             <div>
               <Search size={20} className="mx-auto text-fg-3" aria-hidden />
               <p className="mt-2 text-xs font-bold text-fg-2">
-                {frozenStatus4Text("studio.frozenStatus4.market.emptyNoAssets", "조건에 맞는 원본 에셋이 없습니다")}
+                {frozenStatus4Text("studio.frozenStatus4.market.emptyNoAssets", "조건에 맞는 원본 소재가 없어요")}
               </p>
               <p className="mt-1 text-[0.6rem] leading-relaxed text-fg-3">
                 검색어·카테고리·라이브러리 보기를 바꿔보세요.
@@ -901,7 +901,7 @@ export function StudioOriginalAssetMarketplacePanel({
               {STUDIO_MARKETPLACE_REDISTRIBUTION_NOTICE}
             </p>
             <p className="mt-1 text-fg-3">
-              현재 체크는 로컬 사전 점검입니다. 서버 판매·정산·권리 인증 기능은 아직 제공하지 않습니다.
+              지금 체크는 로컬 사전 점검이에요. 서버 판매, 정산, 권리 인증 기능은 아직 없어요.
             </p>
           </div>
         </details>
@@ -909,7 +909,7 @@ export function StudioOriginalAssetMarketplacePanel({
         <div className="mt-2 flex items-start gap-1.5 rounded-lg border border-line bg-card px-2.5 py-2 text-[0.57rem] leading-relaxed text-fg-3">
           <CloudOff size={13} className="mt-0.5 shrink-0" aria-hidden />
           <span>
-            패키지 획득 상태는 이 브라우저에만 저장됩니다. 로그인 동기화·결제·구독·판매자 정산은 Phase 1 범위에 포함되지 않습니다.
+            패키지를 받은 상태는 이 브라우저에만 저장돼요. 로그인 동기화, 결제, 구독, 판매자 정산은 Phase 1 범위에 들어 있지 않아요.
           </span>
         </div>
 

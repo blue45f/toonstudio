@@ -86,7 +86,7 @@ export function VirtualThreeThemePicker({
     <fieldset className="virtual-three-theme-picker" disabled={!hydrated} aria-busy={preview.status === "loading"}>
       <legend>{bt("3D 공간 테마", "3D space theme")}</legend>
       <p className="virtual-three-theme-picker__note">
-        {bt("테마를 골라 공간에서 미리 본 뒤 저장하세요. 선택은 이 브라우저의 현재 공간에만 저장됩니다.",
+        {bt("테마를 골라 공간에서 미리 본 뒤 저장하세요. 선택은 이 브라우저의 현재 공간에만 저장돼요.",
           "Preview a theme in the space, then save it. The choice is saved for this space in this browser only.")}
       </p>
       {heroThemes.length > 0 ? (
@@ -115,7 +115,7 @@ export function VirtualThreeThemePicker({
           ? <>{bt("현재 보기:", "Showing:")} {bt(shown.copy.ko.name, shown.copy.en.name)}</> : null}
       </div>
       {preview.status === "error" ? <div className="virtual-three-theme-picker__error" role="alert">
-        <p>{bt("테마를 준비하지 못했습니다. 이전 공간은 그대로 유지됩니다.", "The theme could not be prepared. Your previous space is still available.")}</p>
+        <p>{bt("테마를 준비하지 못했어요. 이전 공간은 그대로 유지돼요.", "The theme could not be prepared. Your previous space is still available.")}</p>
         <button type="button" disabled={!hydrated} onKeyDown={stopStudioWorldKeyPropagation} onKeyUp={stopStudioWorldKeyPropagation}
           onClick={onRetry}>{bt("다시 시도", "Try again")}</button>
       </div> : null}

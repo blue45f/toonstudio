@@ -22,6 +22,8 @@ import type { StudioBg3dEnvironmentAsset, StudioBg3dEnvironmentProvenance, Studi
 import { STUDIO_BG3D_CURRENT_EXPANSION_ENVIRONMENTS, STUDIO_BG3D_ENVIRONMENT_ASSETS_EXPANSION_V1 } from "./studio-bg3d-environment-expansion";
 import { STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1, STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_MOBILE, STUDIO_BG3D_HERO_V1_ENTRIES } from "./studio-bg3d-hero-v1-catalog-entries";
 
+import { STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V2, STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V2_MOBILE } from "./studio-bg3d-hero-v2-catalog-entries";
+
 export { STUDIO_BG3D_CURRENT_EXPANSION_ENVIRONMENTS, STUDIO_BG3D_ENVIRONMENT_ASSETS_EXPANSION_V1, STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1, STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_MOBILE, STUDIO_BG3D_HERO_V1_ENTRIES };
 export type { StudioBg3dEnvironmentAsset, StudioBg3dEnvironmentProvenance, StudioBg3dEnvironmentTheme } from "./studio-bg3d-environment-definition";
 
@@ -48,7 +50,7 @@ export const STUDIO_BG3D_ENVIRONMENT_ASSETS_V3 = Object.freeze([
   defineEnvironment({
     id: "ts-bg3d-compact_apartment_interior-v1",
     name: "콤팩트 아파트",
-    description: "주방·거실·침실·식사 공간이 한 프레임에 이어지는 오픈 월 소형 주거 세트",
+    description: "주방, 거실, 침실, 식사 공간이 한 프레임에 이어지는 오픈 월 소형 주거 세트",
     theme: "home",
     tags: ["apartment", "interior", "home", "아파트", "원룸", "실내"],
     fileName: "compact_apartment_interior.glb",
@@ -62,7 +64,7 @@ export const STUDIO_BG3D_ENVIRONMENT_ASSETS_V3 = Object.freeze([
   defineEnvironment({
     id: "ts-bg3d-stylized_cafe_interior-v1",
     name: "스타일라이즈드 카페",
-    description: "서비스 바·에스프레소 머신·진열장·12석 테이블을 갖춘 밝은 카페 세트",
+    description: "서비스 바·에스프레소 머신, 진열장, 12석 테이블을 갖춘 밝은 카페 세트",
     theme: "hospitality",
     tags: ["cafe", "coffee", "restaurant", "카페", "커피숍", "실내"],
     fileName: "stylized_cafe_interior.glb",
@@ -76,7 +78,7 @@ export const STUDIO_BG3D_ENVIRONMENT_ASSETS_V3 = Object.freeze([
   defineEnvironment({
     id: "ts-bg3d-urban_neon_alley-v1",
     name: "어반 네온 골목",
-    description: "양면 건물·비상계단·배관·간판·젖은 노면을 따라 전후 이동 가능한 야간 골목",
+    description: "양면 건물, 비상계단, 배관, 간판, 젖은 노면을 따라 전후 이동 가능한 야간 골목",
     theme: "urban",
     tags: ["alley", "neon", "cyberpunk", "street", "골목", "야경", "도시"],
     fileName: "urban_neon_alley.glb",
@@ -90,7 +92,7 @@ export const STUDIO_BG3D_ENVIRONMENT_ASSETS_V3 = Object.freeze([
   defineEnvironment({
     id: "ts-bg3d-classroom_art_studio-v1",
     name: "미술 교실 스튜디오",
-    description: "8개 이젤·드로잉 스툴·조각대·물감 수납·개수대를 갖춘 미술 수업 공간",
+    description: "8개 이젤·드로잉 스툴, 조각대, 물감 수납·개수대를 갖춘 미술 수업 공간",
     theme: "education",
     tags: ["classroom", "art", "studio", "school", "교실", "미술실", "학교"],
     fileName: "classroom_art_studio.glb",
@@ -135,7 +137,7 @@ export const STUDIO_BG3D_ENVIRONMENT_ASSETS_V4 = Object.freeze([
   defineEnvironment({
     id: "ts-bg3d-hospital_emergency_nurse_station-v1",
     name: "병원 응급실 · 간호 스테이션",
-    description: "중앙 간호 스테이션·3개 응급 베이·환자 침대·바이탈 모니터·IV·약품장을 갖춘 의료 세트",
+    description: "중앙 간호 스테이션·3개 응급 베이·환자 침대·바이탈 모니터, IV, 약품장을 갖춘 의료 세트",
     theme: "healthcare",
     tags: ["hospital", "emergency", "nurse station", "병원", "응급실", "간호 스테이션"],
     fileName: "hospital_emergency_nurse_station.glb",
@@ -149,7 +151,7 @@ export const STUDIO_BG3D_ENVIRONMENT_ASSETS_V4 = Object.freeze([
   defineEnvironment({
     id: "ts-bg3d-korean_school_rooftop-v1",
     name: "한국 학교 옥상",
-    description: "안전 펜스·계단실·물탱크·태양광 패널·실외기·벤치와 화단이 있는 한국형 학교 옥상",
+    description: "안전 펜스, 계단실, 물탱크, 태양광 패널, 실외기, 벤치와 화단이 있는 한국형 학교 옥상",
     theme: "education",
     tags: ["school", "rooftop", "korea", "학교", "옥상", "한국"],
     fileName: "korean_school_rooftop.glb",
@@ -163,7 +165,7 @@ export const STUDIO_BG3D_ENVIRONMENT_ASSETS_V4 = Object.freeze([
   defineEnvironment({
     id: "ts-bg3d-hanok_market_courtyard-v1",
     name: "한옥 장터 안마당",
-    description: "삼면 한옥·격자문·기와지붕·장터 좌판·등롱·옹기가 둘러싼 전통 시장 안마당",
+    description: "삼면 한옥, 격자문, 기와지붕, 장터 좌판, 등롱, 옹기가 둘러싼 전통 시장 안마당",
     theme: "heritage",
     tags: ["hanok", "market", "courtyard", "korea", "한옥", "장터", "안마당"],
     fileName: "hanok_market_courtyard.glb",
@@ -180,7 +182,7 @@ export const STUDIO_BG3D_ENVIRONMENT_ASSETS_V5 = Object.freeze([
   defineEnvironment({
     id: "ts-bg3d-korean_convenience_store_night-v1",
     name: "한국 편의점 · 야간",
-    description: "유리 전면·야간 간판·냉장고·진열대·계산대·즉석조리 코너를 갖춘 한국형 편의점 실내",
+    description: "유리 전면·야간 간판, 냉장고, 진열대, 계산대, 즉석조리 코너를 갖춘 한국형 편의점 실내",
     theme: "retail",
     tags: ["convenience store", "retail", "night", "korea", "편의점", "야간", "매장"],
     fileName: "korean_convenience_store_night.glb",
@@ -194,7 +196,7 @@ export const STUDIO_BG3D_ENVIRONMENT_ASSETS_V5 = Object.freeze([
   defineEnvironment({
     id: "ts-bg3d-seoul_subway_platform-v1",
     name: "서울 지하철 승강장",
-    description: "스크린도어·선로·점자 블록·노선 안내·벤치·기둥·CCTV를 따라 깊게 이동 가능한 도시철도 승강장",
+    description: "스크린도어, 선로, 점자 블록·노선 안내, 벤치, 기둥, CCTV를 따라 깊게 이동 가능한 도시철도 승강장",
     theme: "transit",
     tags: ["subway", "platform", "transit", "seoul", "지하철", "승강장", "서울"],
     fileName: "seoul_subway_platform.glb",
@@ -208,7 +210,7 @@ export const STUDIO_BG3D_ENVIRONMENT_ASSETS_V5 = Object.freeze([
   defineEnvironment({
     id: "ts-bg3d-fantasy_alchemist_workshop_library-v1",
     name: "판타지 연금술 공방 · 서재",
-    description: "벽면 서재·중앙 연금술대·가마솥·증류기·포션 선반·수정과 약초가 채워진 마법 공방",
+    description: "벽면 서재·중앙 연금술대, 가마솥, 증류기, 포션 선반·수정과 약초가 채워진 마법 공방",
     theme: "fantasy",
     tags: ["fantasy", "alchemy", "workshop", "library", "연금술", "공방", "서재", "판타지"],
     fileName: "fantasy_alchemist_workshop_library.glb",
@@ -348,7 +350,7 @@ export const STUDIO_BG3D_ENVIRONMENT_ASSETS_MCP_FREE_V1 = Object.freeze([
   defineEnvironment({
     id: "ts-bg3d-webtoon_rooftop_stairwell_entry-mcp-v1",
     name: "웹툰 학교 옥상 계단실",
-    description: "방화문·차양·배관·환기 설비와 옥상 안전 난간이 결합된 한국 학교 옥상 계단실 모듈",
+    description: "방화문, 차양, 배관, 환기 설비와 옥상 안전 난간이 결합된 한국 학교 옥상 계단실 모듈",
     theme: "education",
     tags: ["webtoon", "school", "rooftop", "stairwell", "utility", "웹툰", "학교", "옥상", "계단실"],
     fileName: "webtoon_rooftop_stairwell_entry.glb",
@@ -367,7 +369,7 @@ export const STUDIO_BG3D_ENVIRONMENT_ASSETS_MCP_FREE_V1 = Object.freeze([
   defineEnvironment({
     id: "ts-bg3d-webtoon_alley_food_cart-mcp-v1",
     name: "웹툰 골목 포장마차 카트",
-    description: "스테인리스 조리대·붉은 차양·진열대·버너·수납과 간이 의자를 갖춘 이동식 골목 포장마차",
+    description: "스테인리스 조리대·붉은 차양, 진열대, 버너, 수납과 간이 의자를 갖춘 이동식 골목 포장마차",
     theme: "urban",
     tags: ["webtoon", "street food", "food cart", "alley", "urban", "웹툰", "포장마차", "노점", "골목"],
     fileName: "webtoon_alley_food_cart.glb",
@@ -386,7 +388,7 @@ export const STUDIO_BG3D_ENVIRONMENT_ASSETS_MCP_FREE_V1 = Object.freeze([
   defineEnvironment({
     id: "ts-bg3d-webtoon_one_room_furniture_cluster-mcp-v1",
     name: "웹툰 원룸 가구 클러스터",
-    description: "싱글 침대·책상·의자·옷장·책장·조명과 작은 생활 소품을 한 번에 배치하는 원룸 세트",
+    description: "싱글 침대, 책상, 의자, 옷장, 책장, 조명과 작은 생활 소품을 한 번에 배치하는 원룸 세트",
     theme: "home",
     tags: ["webtoon", "one room", "furniture", "bed", "desk", "home", "웹툰", "원룸", "가구", "침실"],
     fileName: "webtoon_one_room_furniture_cluster.glb",
@@ -405,7 +407,7 @@ export const STUDIO_BG3D_ENVIRONMENT_ASSETS_MCP_FREE_V1 = Object.freeze([
   defineEnvironment({
     id: "ts-bg3d-webtoon_apartment_lobby_module-mcp-v1",
     name: "웹툰 아파트 공동현관",
-    description: "유리 출입문·석재 포털·택배함·인터폰·벤치·공지판으로 구성된 현대 아파트 공동현관 모듈",
+    description: "유리 출입문·석재 포털, 택배함, 인터폰, 벤치, 공지판으로 구성된 현대 아파트 공동현관 모듈",
     theme: "home",
     tags: ["webtoon", "apartment", "lobby", "entrance", "parcel locker", "웹툰", "아파트", "공동현관", "택배함"],
     fileName: "webtoon_apartment_lobby_module.glb",
@@ -424,7 +426,7 @@ export const STUDIO_BG3D_ENVIRONMENT_ASSETS_MCP_FREE_V1 = Object.freeze([
   defineEnvironment({
     id: "ts-bg3d-webtoon_hanok_courtyard_gate-mcp-v1",
     name: "웹툰 한옥 안마당 대문",
-    description: "목재 기둥·기와지붕·격자문·석재 문턱·담장 날개와 옹기를 갖춘 한옥 대문 배경 모듈",
+    description: "목재 기둥, 기와지붕, 격자문, 석재 문턱·담장 날개와 옹기를 갖춘 한옥 대문 배경 모듈",
     theme: "heritage",
     tags: ["webtoon", "hanok", "gate", "heritage", "korea", "웹툰", "한옥", "대문", "기와"],
     fileName: "webtoon_hanok_courtyard_gate.glb",
@@ -443,7 +445,7 @@ export const STUDIO_BG3D_ENVIRONMENT_ASSETS_MCP_FREE_V1 = Object.freeze([
   defineEnvironment({
     id: "ts-bg3d-webtoon_convenience_store_fixture_cluster-mcp-v1",
     name: "웹툰 편의점 집기 클러스터",
-    description: "상품 진열대·음료 냉장고·계산대·전자레인지 선반·분리수거함과 장바구니를 묶은 편의점 집기 세트",
+    description: "상품 진열대·음료 냉장고, 계산대, 전자레인지 선반·분리수거함과 장바구니를 묶은 편의점 집기 세트",
     theme: "retail",
     tags: ["webtoon", "convenience store", "retail", "shelves", "refrigerator", "웹툰", "편의점", "진열대", "계산대"],
     fileName: "webtoon_convenience_store_fixture_cluster.glb",
@@ -462,7 +464,7 @@ export const STUDIO_BG3D_ENVIRONMENT_ASSETS_MCP_FREE_V1 = Object.freeze([
   defineEnvironment({
     id: "ts-bg3d-webtoon_neighborhood_police_box-mcp-v1",
     name: "웹툰 동네 지구대 외관",
-    description: "유리 출입구·차양·경사로·보안 설비·자전거 거치대와 화단을 갖춘 소형 지구대 외관 모듈",
+    description: "유리 출입구, 차양, 경사로, 보안 설비·자전거 거치대와 화단을 갖춘 소형 지구대 외관 모듈",
     theme: "urban",
     tags: ["webtoon", "police box", "public building", "urban", "korea", "웹툰", "지구대", "파출소", "공공건물"],
     fileName: "webtoon_neighborhood_police_box.glb",
@@ -481,7 +483,7 @@ export const STUDIO_BG3D_ENVIRONMENT_ASSETS_MCP_FREE_V1 = Object.freeze([
   defineEnvironment({
     id: "ts-bg3d-webtoon_riverside_park_pavilion-mcp-v1",
     name: "웹툰 한강 공원 쉼터",
-    description: "곡면 금속 지붕·목재 천장·벤치·피크닉 테이블·음수대와 자전거 거치대를 갖춘 강변 공원 쉼터",
+    description: "곡면 금속 지붕·목재 천장, 벤치, 피크닉 테이블·음수대와 자전거 거치대를 갖춘 강변 공원 쉼터",
     theme: "urban",
     tags: ["webtoon", "riverside", "park", "pavilion", "bench", "웹툰", "한강", "공원", "쉼터"],
     fileName: "webtoon_riverside_park_pavilion.glb",
@@ -537,7 +539,7 @@ export const STUDIO_BG3D_BOTANICAL_SEASIDE_SETS = Object.freeze([
     id: "ts-bg3d-botanical_glasshouse-v1",
     name: "햇살 드는 유리온실",
     detailCamera: { subject: { ko: "모종 작업대", en: "Potting bench" }, position: [-0.70, 2.17, 2.34], target: [-2.19, 1.47, 0.54], fovDegrees: 37 },
-    description: "색유리 문과 둥근 철제 아치 사이로 난 통로. 양옆 작업대에 양치식물과 모종, 물뿌리개가 놓여 있습니다.",
+    description: "색유리 문과 둥근 철제 아치 사이로 난 통로. 양옆 작업대에 양치식물과 모종, 물뿌리개가 놓여 있어요.",
     theme: "nature",
     tags: ["온실", "식물원", "정원", "꽃", "일상", "로맨스", "greenhouse", "botanical"],
     url: "/assets/3d/environments/glasshouse-v1/botanical_glasshouse.glb",
@@ -547,7 +549,7 @@ export const STUDIO_BG3D_BOTANICAL_SEASIDE_SETS = Object.freeze([
     id: "ts-bg3d-coastal_signal_station-v1",
     name: "붉은 등대와 방파제",
     detailCamera: { subject: { ko: "부두 난간", en: "Pier railing" }, position: [3.28, 2.52, 4.28], target: [1.11, 1.15, 1.36], fovDegrees: 40 },
-    description: "방파제 보행로 끝에 선 붉은 등대. 난간 너머로 구조환과 바닷가 암초가 보입니다.",
+    description: "방파제 보행로 끝에 선 붉은 등대. 난간 너머로 구조환과 바닷가 암초가 보여요.",
     theme: "nature",
     tags: ["등대", "방파제", "해안", "항구", "바다", "신호소", "coast", "lighthouse"],
     url: "/assets/3d/environments/coast-v1/coastal_signal_station.glb",
@@ -557,7 +559,7 @@ export const STUDIO_BG3D_BOTANICAL_SEASIDE_SETS = Object.freeze([
     id: "ts-bg3d-botanical_illustration_room-v1",
     name: "식물 세밀화 작업실",
     detailCamera: { subject: { ko: "표본 작업대", en: "Specimen table" }, position: [0.23, 1.80, 0.83], target: [-0.61, 1.054, -0.20], fovDegrees: 30 },
-    description: "창가 작업대에 말린 표본과 압착기, 눈금자, 유리 시료병을 놓은 식물 화가의 방입니다.",
+    description: "창가 작업대에 말린 표본과 압착기, 눈금자, 유리 시료병을 놓은 식물 화가의 방이에요.",
     theme: "nature",
     tags: ["식물", "세밀화", "표본", "화실", "작업실", "책상", "botanical", "illustration"],
     url: "/assets/3d/environments/specimen-v1/botanical_illustration_room.glb",
@@ -567,7 +569,7 @@ export const STUDIO_BG3D_BOTANICAL_SEASIDE_SETS = Object.freeze([
     id: "ts-bg3d-harbor_boat_repair_shed-v1",
     name: "항구 목선 수리소",
     detailCamera: { subject: { ko: "선체 이음부", en: "Hull joinery" }, position: [2.57, 1.93, 2.91], target: [0.62, 0.90, 0.18], fovDegrees: 38 },
-    description: "늑골이 드러난 목선 곁에 인양 윈치와 감은 로프, 수선 중인 그물이 놓인 부둣가 작업장입니다.",
+    description: "늑골이 드러난 목선 곁에 인양 윈치와 감은 로프, 수선 중인 그물이 놓인 부둣가 작업장이에요.",
     theme: "nature",
     tags: ["항구", "부두", "목선", "어선", "수리소", "작업장", "boatyard", "harbor"],
     url: "/assets/3d/environments/boatyard-v1/harbor_boat_repair_shed.glb",
@@ -695,7 +697,7 @@ const AUTHORED_V1_BY_KEY = new Map(
   ]),
 );
 
-const RESOLVABLE_ENVIRONMENT_ASSETS = [...STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_MOBILE, ...STUDIO_BG3D_ENVIRONMENT_ASSETS_MCP_FREE_V1, ...STUDIO_BG3D_ENVIRONMENT_ASSETS_EXPANSION_V1, ...STUDIO_BG3D_LEGACY_ENVIRONMENT_ASSETS, ...STUDIO_BG3D_ENVIRONMENT_ASSETS_AUTHORED_V1, ...STUDIO_BG3D_ENVIRONMENT_ASSETS];
+const RESOLVABLE_ENVIRONMENT_ASSETS = [...STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V2, ...STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V2_MOBILE, ...STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_MOBILE, ...STUDIO_BG3D_ENVIRONMENT_ASSETS_MCP_FREE_V1, ...STUDIO_BG3D_ENVIRONMENT_ASSETS_EXPANSION_V1, ...STUDIO_BG3D_LEGACY_ENVIRONMENT_ASSETS, ...STUDIO_BG3D_ENVIRONMENT_ASSETS_AUTHORED_V1, ...STUDIO_BG3D_ENVIRONMENT_ASSETS];
 const ENVIRONMENT_BY_ID = new Map(RESOLVABLE_ENVIRONMENT_ASSETS.map((asset) => [asset.id, asset] as const));
 const ENVIRONMENT_BY_URL = new Map(RESOLVABLE_ENVIRONMENT_ASSETS.map((asset) => [asset.url, asset] as const));
 const ENVIRONMENT_BY_HASH = new Map(RESOLVABLE_ENVIRONMENT_ASSETS.map((asset) => [asset.sha256, asset] as const));

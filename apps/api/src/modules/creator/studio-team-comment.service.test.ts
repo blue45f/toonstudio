@@ -255,7 +255,7 @@ describe("StudioTeamCommentService", () => {
       "thread-1",
       { mutationId: "mutation-work-quota", body: "답글" }
     )).rejects.toMatchObject({
-      response: { message: "이 작품에 저장할 수 있는 팀 검수 메시지 수를 초과했습니다." },
+      response: { message: "이 작품에 저장할 수 있는 팀 검수 메시지 수를 초과했어요." },
     });
 
     repository.reanchor.mockRejectedValueOnce(
@@ -271,7 +271,7 @@ describe("StudioTeamCommentService", () => {
         expectedActivitySequence: "1",
       }
     )).rejects.toMatchObject({
-      response: { message: "이 댓글의 위치를 변경할 권한이 없습니다." },
+      response: { message: "이 댓글의 위치를 변경할 권한이 없어요." },
     });
 
     repository.reanchor.mockRejectedValueOnce(
@@ -288,7 +288,7 @@ describe("StudioTeamCommentService", () => {
       }
     )).rejects.toMatchObject({
       response: {
-        message: "댓글이 다른 작업으로 변경되었습니다. 최신 댓글을 불러온 뒤 위치를 다시 옮겨 주세요.",
+        message: "댓글이 다른 작업으로 변경됐어요. 최신 댓글을 불러온 뒤 위치를 다시 옮겨 주세요.",
       },
     });
 
@@ -302,7 +302,7 @@ describe("StudioTeamCommentService", () => {
       { mutationId: "mutation-reused", body: "다른 답글" }
     )).rejects.toMatchObject({
       response: {
-        message: "같은 댓글 요청 식별자가 다른 내용에 이미 사용되었습니다. 새 요청으로 다시 시도해 주세요.",
+        message: "같은 댓글 요청 식별자가 다른 내용에 이미 사용됐어요. 새 요청으로 다시 시도해 주세요.",
       },
     });
   });

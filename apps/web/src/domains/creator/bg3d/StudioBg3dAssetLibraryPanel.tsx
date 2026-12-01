@@ -16,6 +16,7 @@ import { translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-co
 import { useT } from "@/shared/lib/i18n";
 
 import "../studio-bg3d-panel-status-i18n";
+import { Studio3dLocalLimitNotice } from "../components/Studio3dLocalLimitNotice";
 
 import {
   StudioBg3dAssetAiUseFields,
@@ -217,7 +218,7 @@ export function StudioBg3dAssetLibraryPanel({
       setDownloadFeedback({
         modelId: entry.id,
         tone: "success",
-        message: `${result.fileName} 저장을 시작했습니다.`,
+        message: `${result.fileName} 저장을 시작했어요.`,
       });
     } catch (cause) {
       if (downloadOperationRef.current?.revision !== revision) return;
@@ -227,10 +228,10 @@ export function StudioBg3dAssetLibraryPanel({
         modelId: entry.id,
         tone: cancelled ? "notice" : "error",
         message: cancelled
-          ? "정규화 GLB 저장을 취소했습니다."
+          ? "정규화 GLB 저장을 취소했어요."
           : isKnownError
             ? cause.message
-            : t("studio.bg3dPanelStatus.assetLibrary.downloadSaveFailed", "정규화 GLB를 저장하지 못했습니다. 라이브러리를 새로고침한 뒤 다시 시도해 주세요."),
+            : t("studio.bg3dPanelStatus.assetLibrary.downloadSaveFailed", "정규화 GLB를 저장하지 못했어요. 라이브러리를 새로고침한 뒤 다시 시도해 주세요."),
       });
     } finally {
       if (downloadOperationRef.current?.revision === revision) {
@@ -387,7 +388,7 @@ export function StudioBg3dAssetLibraryPanel({
 
         <div className="border-t border-line px-3 pb-3 pt-2.5">
           <p className="text-[0.68rem] leading-relaxed text-fg-3">
-            모델 파일은 외부로 전송하지 않습니다. 출처의 원본 라이선스를 확인하고, 작업에 함께 보관할 권리 정보를 선택하세요.
+            모델 파일은 외부로 전송하지 않아요. 출처의 원본 라이선스를 확인하고, 작업에 함께 보관할 권리 정보를 선택하세요.
           </p>
           <p className="mt-1.5 text-[0.68rem] leading-relaxed text-fg-3">{STUDIO_BG3D_SKP_WAREHOUSE_NOTICE}</p>
           <div className="mt-2 grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="가져올 3D 모델 이용 권리">
@@ -470,21 +471,22 @@ export function StudioBg3dAssetLibraryPanel({
           />
           {!rightsAreComplete ? (
             <p className="mt-2 text-[0.66rem] font-semibold leading-relaxed text-accent" role="alert">
-              필수 권리 정보를 입력하면 파일을 선택할 수 있습니다.
+              필수 권리 정보를 입력하면 파일을 선택할 수 있어요.
             </p>
           ) : null}
         </div>
       </details>
       <p className="mt-2 rounded-xl border border-line bg-card/60 px-3 py-2 text-xs leading-relaxed text-fg-3">
-        DAE·OBJ를 포함해 GLB·glTF·FBX·STL·PLY·3DS를 지원합니다. glTF의 BIN/텍스처나 OBJ의 MTL/텍스처도 함께 선택하세요.
-        SKP(.skp) 파일도 브라우저 안에서 GLB로 변환해 가져오며, 변환된 모델은 기존 단계 추출(선화·음영·밑색) 파이프라인을 그대로 탑니다. 지원 범위와 한계는 아래 안내를 확인하세요.
+        DAE·OBJ를 포함해 GLB, glTF, FBX, STL, PLY, 3DS를 지원해요. glTF의 BIN/텍스처나 OBJ의 MTL/텍스처도 함께 선택하세요.
+        SKP(.skp) 파일도 브라우저 안에서 GLB로 변환해 가져오며, 변환된 모델은 기존 단계 추출(선화, 음영, 밑색) 파이프라인을 그대로 타요. 지원 범위와 한계는 아래 안내를 확인하세요.
         외부 네트워크 참조 없이 자체 포함 GLB로 변환하고, Worker에서 SHA-256·파일 구조와 기기별
-        삼각형/텍스처 예산을 검사한 뒤 로컬 라이브러리에 저장합니다. Meshopt 압축은 별도 WASM
-        Worker에서 풀며 디코딩 후 메모리도 같은 기기 예산으로 제한합니다. KTX2/Basis 텍스처는
-        전체 mip 선행 검사 뒤 현재 3D 렌더러에 맞는 형식으로 변환합니다.
+        삼각형/텍스처 예산을 검사한 뒤 로컬 라이브러리에 저장해요. Meshopt 압축은 별도 WASM
+        Worker에서 풀며 디코딩 후 메모리도 같은 기기 예산으로 제한해요. KTX2/Basis 텍스처는
+        전체 mip 선행 검사 뒤 현재 3D 렌더러에 맞는 형식으로 변환해요.
         카드의 GLB 저장은 원본 FBX·OBJ를 확장자만 바꾸는 기능이 아니라, 로컬에서 검증·정규화한
-        자체 포함 GLB를 저장 직전에 다시 검사해 내려받는 기능입니다.
+        자체 포함 GLB를 저장 직전에 다시 검사해 내려받는 기능이에요.
       </p>
+      <Studio3dLocalLimitNotice profile={deviceProfileLabel === "모바일" ? "mobile" : "desktop"} includeSkp />
       <StudioBg3dSkpImportPanel />
       {renderLocalImport?.(importRights, rightsAreComplete, () => { setAiGenerated("unknown"); setAiTraining("unknown"); })}
 
@@ -515,14 +517,14 @@ export function StudioBg3dAssetLibraryPanel({
       {libraryStatus === "error" ? (
         <p className="mt-2 rounded-xl border border-line bg-card/70 px-3 py-2 text-xs leading-relaxed text-fg-3" role="alert">
           <AlertTriangle className="mr-1 inline align-[-2px] text-accent" size={14} aria-hidden />
-          {t("studio.bg3dPanelStatus.assetLibrary.listLoadFailed", "저장된 3D 모델 목록을 불러오지 못했습니다.")}
+          {t("studio.bg3dPanelStatus.assetLibrary.listLoadFailed", "저장된 3D 모델 목록을 불러오지 못했어요.")}
         </p>
       ) : null}
 
       {libraryStatus === "degraded" ? (
         <p className="mt-2 rounded-xl border border-line bg-card/70 px-3 py-2 text-xs leading-relaxed text-fg-3" role="status">
           <AlertTriangle className="mr-1 inline align-[-2px] text-accent" size={14} aria-hidden />
-          {t("studio.bg3dPanelStatus.assetLibrary.degradedStorageUnavailable", "번들 환경은 계속 사용할 수 있습니다. 로컬 3D 모델 저장소만 현재 사용할 수 없습니다.")}
+          {t("studio.bg3dPanelStatus.assetLibrary.degradedStorageUnavailable", "번들 환경은 계속 사용할 수 있어요. 로컬 3D 모델 저장소만 현재 사용할 수 없어요.")}
         </p>
       ) : null}
 
@@ -534,7 +536,7 @@ export function StudioBg3dAssetLibraryPanel({
           value={query}
           aria-label="3D 모델 라이브러리 검색"
           aria-controls={MODEL_RESULTS_ID}
-          placeholder={t("studio.bg3dScene.library.searchPlaceholder", "모델 이름·형식·컴포넌트·태그·장면 이름 검색…")}
+          placeholder={t("studio.bg3dScene.library.searchPlaceholder", "모델 이름, 형식, 컴포넌트, 태그, 장면 이름 검색…")}
           spellCheck={false}
           className="min-h-11 w-full rounded-lg border border-line bg-card py-1.5 pl-8 pr-2 text-xs text-fg placeholder:text-fg-3 focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9"
           onChange={(event) => {
@@ -605,13 +607,13 @@ export function StudioBg3dAssetLibraryPanel({
       <div id={MODEL_RESULTS_ID} className="mt-3 grid grid-cols-2 gap-2">
         {libraryStatus === "loading" ? (
           <div className="col-span-2 rounded-xl border border-line bg-card/60 px-3 py-4 text-center text-xs text-fg-3">
-            {t("studio.bg3dPanelStatus.assetLibrary.listLoading", "저장된 3D 모델을 불러오는 중입니다.")}
+            {t("studio.bg3dPanelStatus.assetLibrary.listLoading", "저장된 3D 모델을 불러오는 중이에요.")}
           </div>
         ) : null}
 
         {libraryStatus === "ready" && entries.length === 0 ? (
           <div className="col-span-2 rounded-xl border border-dashed border-line bg-card/45 px-3 py-4 text-center text-xs leading-relaxed text-fg-3">
-            {t("studio.bg3dPanelStatus.assetLibrary.listEmpty", "가져온 3D 모델이 아직 없습니다. GLB를 선택하거나 모델과 연결 리소스를 함께 선택해 보세요.")}
+            {t("studio.bg3dPanelStatus.assetLibrary.listEmpty", "가져온 3D 모델이 아직 없어요. GLB를 선택하거나 모델과 연결 리소스를 함께 선택해 보세요.")}
           </div>
         ) : null}
 
@@ -620,7 +622,7 @@ export function StudioBg3dAssetLibraryPanel({
             className="col-span-2 rounded-xl border border-line bg-card/60 px-3 py-4 text-center text-xs text-fg-3"
             role="status"
           >
-            검색·상태·종류 필터와 일치하는 3D 모델이 없어요.
+            검색, 상태, 종류 필터와 일치하는 3D 모델이 없어요.
             {rightsFilterActive ? (
               <span className="mt-1 block text-xs leading-relaxed">{STUDIO_BG3D_ASSET_RIGHTS_EMPTY_RESULT_HINT}</span>
             ) : null}
@@ -752,7 +754,7 @@ export function StudioBg3dAssetLibraryPanel({
                   <button
                     type="button"
                     aria-label={`${entry.name} 삭제`}
-                    title={isRestoringScene ? t("studio.bg3dPanelStatus.assetLibrary.deleteBlockedRestoring", "장면 원본 복원이 끝난 뒤 삭제할 수 있습니다.") : undefined}
+                    title={isRestoringScene ? t("studio.bg3dPanelStatus.assetLibrary.deleteBlockedRestoring", "장면 원본 복원이 끝난 뒤 삭제할 수 있어요.") : undefined}
                     className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-1.5 text-[0.64rem] font-bold text-fg-3 transition-colors hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-8"
                     disabled={isDeleting || isExporting || isRestoringScene}
                     onClick={(event) => {

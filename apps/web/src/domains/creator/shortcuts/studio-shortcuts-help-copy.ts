@@ -22,14 +22,14 @@ export const SHORTCUT_HELP_COPY = {
     allShortcuts: "전체 단축키",
     result: (count: number) => `검색 결과 ${count}개`,
     toggleHint: "? 키로 열고 닫기",
-    emptyTitle: "찾는 조작이 없습니다",
+    emptyTitle: "찾는 조작이 없어요",
     emptyBody: "도구 이름, 동작, 단축키 중 하나로 다시 검색해 보세요.",
     showAll: "전체 단축키 보기",
     operations: [
       {
         id: "select",
         title: "선택하고 움직이기",
-        body: "선택 도구에서 객체를 클릭해 고르고 드래그해 이동해요. 여러 개는 Shift를 누른 채 클릭합니다.",
+        body: "선택 도구에서 객체를 클릭해 고르고 드래그해 이동해요. 여러 개는 Shift를 누른 채 클릭해요.",
         keys: "V · Shift",
       },
       {

@@ -167,7 +167,7 @@ export function buildCritiqueReplayFrame(
       studentStrokeCount: session.studentOriginalLayer.strokeCount,
       visibleRedlineStrokes: [],
       totalRedlineCount,
-      activeNote: "수강생 원본 상태(Before)입니다. 원본 레이어는 읽기 전용으로 잠겨 있습니다.",
+      activeNote: "수강생 원본 상태(Before)예요. 원본 레이어는 읽기 전용으로 잠겨 있어요.",
     };
   }
 
@@ -231,7 +231,7 @@ export const DEFAULT_CRITIQUE_SESSION_INPUT: CreateCritiqueSessionInput = {
         { x: 132, y: 74, pressure: 0.85 },
         { x: 168, y: 195, pressure: 0.9 },
       ],
-      note: "무게중심을 오른발 쪽으로 8도 기울이면 도약감이 살아납니다.",
+      note: "무게중심을 오른발 쪽으로 8도 기울이면 도약감이 살아나요.",
     },
     {
       id: "red-2",
@@ -242,7 +242,7 @@ export const DEFAULT_CRITIQUE_SESSION_INPUT: CreateCritiqueSessionInput = {
         { x: 25, y: 340, pressure: 0.75 },
         { x: 460, y: 230, pressure: 0.75 },
       ],
-      note: "소실점을 컷 오른쪽 밖으로 빼면 검격 속도가 배가 됩니다.",
+      note: "소실점을 컷 오른쪽 밖으로 빼면 검격 속도가 배가 돼요.",
     },
     {
       id: "red-3",
@@ -253,7 +253,7 @@ export const DEFAULT_CRITIQUE_SESSION_INPUT: CreateCritiqueSessionInput = {
         { x: 190, y: 120, pressure: 0.92 },
         { x: 260, y: 155, pressure: 0.92 },
       ],
-      note: "어깨 실루엣 바깥선에 굵기 대비를 주면 모바일 세로 화면에서 즉시 읽힙니다.",
+      note: "어깨 실루엣 바깥선에 굵기 대비를 주면 모바일 세로 화면에서 즉시 읽혀요.",
     },
   ],
 };
@@ -438,7 +438,7 @@ export function restoreDeviceHandoff(
     return {
       ok: false,
       errorCode: "invalid-format",
-      messageKo: "핸드오프 토큰 형식이 올바르지 않습니다. TSHO1 QR 또는 복사 문자열을 확인해 주세요.",
+      messageKo: "핸드오프 토큰 형식이 올바르지 않아요. TSHO1 QR 또는 복사 문자열을 확인해 주세요.",
     };
   }
   const encodedPayload = parts[1] ?? "";
@@ -448,7 +448,7 @@ export function restoreDeviceHandoff(
     return {
       ok: false,
       errorCode: "checksum-mismatch",
-      messageKo: "토큰 무결성 체크섬이 손상되었습니다. 출발 기기에서 핸드오프를 다시 발급해 주세요.",
+      messageKo: "토큰 무결성 체크섬이 손상됐어요. 출발 기기에서 핸드오프를 다시 발급해 주세요.",
     };
   }
 
@@ -457,7 +457,7 @@ export function restoreDeviceHandoff(
     return {
       ok: false,
       errorCode: "invalid-format",
-      messageKo: "핸드오프 페이로드를 해독할 수 없습니다.",
+      messageKo: "핸드오프 페이로드를 해독할 수 없어요.",
     };
   }
 
@@ -468,7 +468,7 @@ export function restoreDeviceHandoff(
     return {
       ok: false,
       errorCode: "invalid-format",
-      messageKo: "핸드오프 JSON 구문이 깨졌습니다.",
+      messageKo: "핸드오프 JSON 구문이 깨졌어요.",
     };
   }
 
@@ -476,7 +476,7 @@ export function restoreDeviceHandoff(
     return {
       ok: false,
       errorCode: "invalid-format",
-      messageKo: "필수 브러시·뷰포트·레이어 필드가 누락되었습니다.",
+      messageKo: "필수 브러시·뷰포트·레이어 필드가 누락됐어요.",
     };
   }
 
@@ -485,7 +485,7 @@ export function restoreDeviceHandoff(
     return {
       ok: false,
       errorCode: "delta-hash-mismatch",
-      messageKo: "미저장 차분 스트로크 해시가 불일치하여 손실 방지를 위해 복원을 중단했습니다.",
+      messageKo: "미저장 차분 스트로크 해시가 불일치하여 손실 방지를 위해 복원을 중단했어요.",
     };
   }
 

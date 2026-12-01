@@ -145,7 +145,7 @@ export function useCharacterSurfaceInkRuntime({
       setLoadedModelKey(modelKey);
       setNotice(null);
     }).catch((error: unknown) => {
-      if (current) setNotice(error instanceof Error ? error.message : "3D 펜선을 읽지 못했습니다.");
+      if (current) setNotice(error instanceof Error ? error.message : "3D 펜선을 읽지 못했어요.");
     });
     return () => { current = false; };
   }, [controlled, modelKey]);
@@ -154,7 +154,7 @@ export function useCharacterSurfaceInkRuntime({
     if (controlled || loadedModelKey !== modelKey) return;
     let current = true;
     void saveCharacterSurfaceInkDocument(modelKey, document).catch((error: unknown) => {
-      if (current) setNotice(`3D 펜선이 저장되지 않았습니다: ${error instanceof Error ? error.message : "SQLite 저장 실패"}`);
+      if (current) setNotice(`3D 펜선이 저장되지 않았어요: ${error instanceof Error ? error.message : "SQLite 저장 실패"}`);
     });
     return () => { current = false; };
   }, [controlled, document, loadedModelKey, modelKey]);
@@ -183,7 +183,7 @@ export function useCharacterSurfaceInkRuntime({
       }
       // V3 미리보기의 파생 상태는 원본 문서나 별도 저장소에 쓰지 않는다.
       if (controlled && reconciled.layers.some((layer) => layer.strokes.some((stroke) => stroke.status !== "valid"))) {
-        setNotice("표면 구조가 바뀐 펜선은 원본을 보존하고 표시를 중지했습니다. 원래 모델을 복원하면 다시 표시됩니다.");
+        setNotice("표면 구조가 바뀐 펜선은 원본을 보존하고 표시를 중지했어요. 원래 모델을 복원하면 다시 표시돼요.");
       }
       group = rebuildCharacterSurfaceInkGroup(scene, reconciled, modelRoot ?? scene);
       h.texturePaintInvalidateRef?.current?.();
@@ -201,7 +201,7 @@ export function useCharacterSurfaceInkRuntime({
 
   const commitDocument = useCallback((next: CharacterSurfaceInkDocument): boolean => {
     if (!editable) {
-      setNotice(ready ? "미리보기를 적용하거나 취소한 뒤 펜선을 편집할 수 있습니다." : "저장된 3D 펜선을 읽은 뒤 편집할 수 있습니다.");
+      setNotice(ready ? "미리보기를 적용하거나 취소한 뒤 펜선을 편집할 수 있어요." : "저장된 3D 펜선을 읽은 뒤 편집할 수 있어요.");
       return false;
     }
     const validated = validateCharacterSurfaceInkDocument(next);
@@ -226,7 +226,7 @@ export function useCharacterSurfaceInkRuntime({
     const scene = capture?.scene as Scene | undefined;
     const camera = capture?.camera as Camera | undefined;
     if (!canvas || !scene || !camera) {
-      setNotice("3D 장면이 준비된 뒤 펜선을 사용할 수 있습니다.");
+      setNotice("3D 장면이 준비된 뒤 펜선을 사용할 수 있어요.");
       setActiveState(false);
       return;
     }
@@ -240,7 +240,7 @@ export function useCharacterSurfaceInkRuntime({
       if (event.button !== 0 || activeStrokeRef.current) return;
       const anchor = sample(event);
       if (!anchor) {
-        setNotice("그릴 수 있는 캐릭터 표면을 찾지 못했습니다.");
+        setNotice("그릴 수 있는 캐릭터 표면을 찾지 못했어요.");
         return;
       }
       event.preventDefault();
@@ -252,7 +252,7 @@ export function useCharacterSurfaceInkRuntime({
         topologyRevision: anchor.topologyRevision,
         anchors: [anchor],
       };
-      setNotice("캐릭터 표면을 따라 그리는 중입니다.");
+      setNotice("캐릭터 표면을 따라 그리는 중이에요.");
     };
 
     const onPointerMove = (event: PointerEvent) => {
@@ -264,7 +264,7 @@ export function useCharacterSurfaceInkRuntime({
       if (!anchor || anchor.meshAssetId !== current.meshId) return;
       if (anchor.topologyRevision !== current.topologyRevision) {
         finish(event, true);
-        setNotice("그리는 동안 표면 구조가 바뀌어 펜선을 취소했습니다. 기존 펜선은 보존했습니다.");
+        setNotice("그리는 동안 표면 구조가 바뀌어 펜선을 취소했어요. 기존 펜선은 보존했어요.");
         return;
       }
       const previous = current.anchors.at(-1);
@@ -284,12 +284,12 @@ export function useCharacterSurfaceInkRuntime({
       activeStrokeRef.current = null;
       try { canvas.releasePointerCapture?.(event.pointerId); } catch { /* optional */ }
       if (cancelled || current.anchors.length < 2) {
-        setNotice(cancelled ? "3D 펜선을 취소했습니다." : "선을 조금 더 길게 그려 주세요.");
+        setNotice(cancelled ? "3D 펜선을 취소했어요." : "선을 조금 더 길게 그려 주세요.");
         return;
       }
       const strokeId = safeId();
       if (!strokeId) {
-        setNotice("3D 펜선 식별자를 만들 수 없습니다. 브라우저의 보안 기능을 확인해 주세요.");
+        setNotice("3D 펜선 식별자를 만들 수 없어요. 브라우저의 보안 기능을 확인해 주세요.");
         return;
       }
       const stroke: CharacterSurfaceInkStroke = Object.freeze({
@@ -302,10 +302,10 @@ export function useCharacterSurfaceInkRuntime({
       });
       try {
         if (commitDocument(addCharacterSurfaceInkStroke(documentRef.current, "default", stroke))) {
-          setNotice(`3D 펜선 ${current.anchors.length}개 표면점을 저장했습니다.`);
+          setNotice(`3D 펜선 ${current.anchors.length}개 표면점을 저장했어요.`);
         }
       } catch (error) {
-        setNotice(error instanceof Error ? error.message : "3D 펜선을 저장하지 못했습니다.");
+        setNotice(error instanceof Error ? error.message : "3D 펜선을 저장하지 못했어요. 그린 내용은 화면에 남아 있으니 다시 저장해 주세요.");
       }
     };
 
@@ -349,7 +349,7 @@ export function useCharacterSurfaceInkRuntime({
   const clear = useCallback(() => {
     if (documentRef.current.layers.every((layer) => layer.strokes.length === 0)) return;
     if (!commitDocument(createEmptyCharacterSurfaceInkDocument())) return;
-    setNotice("모든 3D 펜선을 지웠습니다.");
+    setNotice("모든 3D 펜선을 지웠어요.");
   }, [commitDocument]);
 
   const removeStroke = useCallback((strokeId: string) => {
@@ -359,17 +359,17 @@ export function useCharacterSurfaceInkRuntime({
   const importJson = useCallback((value: string): boolean => {
     try {
       if (!commitDocument(parseCharacterSurfaceInkDocument(value))) return false;
-      setNotice("3D 펜선 문서를 불러왔습니다.");
+      setNotice("3D 펜선 문서를 불러왔어요.");
       return true;
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "3D 펜선 문서를 불러오지 못했습니다.");
+      setNotice(error instanceof Error ? error.message : "3D 펜선 문서를 불러오지 못했어요. 다시 열어 주세요.");
       return false;
     }
   }, [commitDocument]);
 
   const setActive = useCallback((next: boolean) => {
     if (next && !editable) {
-      setNotice(ready ? "미리보기를 적용하거나 취소한 뒤 펜선을 편집할 수 있습니다." : "저장된 3D 펜선을 읽은 뒤 편집할 수 있습니다.");
+      setNotice(ready ? "미리보기를 적용하거나 취소한 뒤 펜선을 편집할 수 있어요." : "저장된 3D 펜선을 읽은 뒤 편집할 수 있어요.");
       return;
     }
     setActiveState(next);

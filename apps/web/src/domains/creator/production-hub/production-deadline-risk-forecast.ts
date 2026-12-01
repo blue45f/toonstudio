@@ -53,7 +53,7 @@ export const DEADLINE_RISK_BAND_LABELS_EN: Readonly<Record<DeadlineRiskBand, str
 
 /** 모든 예보에 고정으로 붙는 고지. 확정 예측이 아니라는 점을 문구 자체로 못 박는다. */
 export const DEADLINE_RISK_FORECAST_NOTE =
-  "이 표시는 지난 회차 실측과 현재 진행 상황을 비교한 구간 안내입니다. 확정된 예측이 아니며 실제 소요는 회차마다 달라질 수 있습니다.";
+  "이 표시는 지난 회차 실측과 현재 진행 상황을 비교한 구간 안내예요. 확정된 예측이 아니며 실제 소요는 회차마다 달라질 수 있어요.";
 
 export interface DeadlineRiskProcessHistory {
   readonly processKey: string;
@@ -320,22 +320,22 @@ export function buildDeadlineRiskForecast(
   const evidence: string[] = [];
   if (history.episodeCount > 0 && history.meanEpisodeTotalHours !== null) {
     evidence.push(
-      `지난 ${history.episodeCount}화 실측 ${history.sampleTaskCount}건 기준, 한 화의 공정별 평균 소요 합계는 약 ${history.meanEpisodeTotalHours}시간입니다`,
+      `지난 ${history.episodeCount}화 실측 ${history.sampleTaskCount}건 기준, 한 화의 공정별 평균 소요 합계는 약 ${history.meanEpisodeTotalHours}시간이에요`,
     );
     const slowest = history.perProcess[0];
     if (slowest) {
       evidence.push(
-        `가장 오래 걸린 공정은 ${slowest.label}로 평균 약 ${slowest.meanHours}시간입니다 (실측 ${slowest.sampleCount}건)`,
+        `가장 오래 걸린 공정은 ${slowest.label}로 평균 약 ${slowest.meanHours}시간이에요 (실측 ${slowest.sampleCount}건)`,
       );
     }
   } else {
     evidence.push(
-      `지난 회차 실측이 ${history.sampleTaskCount}건이라 평균 소요를 계산할 근거가 아직 없습니다`,
+      `지난 회차 실측이 ${history.sampleTaskCount}건이라 평균 소요를 계산할 근거가 아직 없어요`,
     );
   }
   if (history.unmeasuredTaskCount > 0) {
     evidence.push(
-      `시작·완료 시각이 없어 실측에서 제외된 지난 회차 작업이 ${history.unmeasuredTaskCount}건 있습니다`,
+      `시작·완료 시각이 없어 실측에서 제외된 지난 회차 작업이 ${history.unmeasuredTaskCount}건 있어요`,
     );
   }
 
@@ -348,29 +348,29 @@ export function buildDeadlineRiskForecast(
   let band: DeadlineRiskBand;
   if (insufficient) {
     band = "insufficient-data";
-    if (releaseAt === null) evidence.push("게시 마감이 정해지지 않아 남은 기간과 비교할 수 없습니다");
-    if (tasks.length === 0) evidence.push("이번 회차에 등록된 공정이 없어 진행 속도를 잴 수 없습니다");
+    if (releaseAt === null) evidence.push("게시 마감이 정해지지 않아 남은 기간과 비교할 수 없어요");
+    if (tasks.length === 0) evidence.push("이번 회차에 등록된 공정이 없어 진행 속도를 잴 수 없어요");
   } else if (remainingTasks.length === 0) {
     band = "comfortable";
-    evidence.push(`등록된 공정 ${tasks.length}건이 모두 마무리 단계입니다`);
+    evidence.push(`등록된 공정 ${tasks.length}건이 모두 마무리 단계예요`);
   } else {
     if (availableHours !== null && loadRatio !== null && daysUntilRelease !== null) {
       evidence.push(
-        `남은 공정 ${remainingTasks.length}건의 환산 소요는 약 ${projectedRemainingHours}시간, 마감까지 가용은 약 ${availableHours}시간(담당 ${assigneeCount}명 × 남은 ${Math.max(0, daysUntilRelease)}일 × 8시간)으로 가용 대비 약 ${Math.round(loadRatio * 100)}%입니다`,
+        `남은 공정 ${remainingTasks.length}건의 환산 소요는 약 ${projectedRemainingHours}시간, 마감까지 가용은 약 ${availableHours}시간(담당 ${assigneeCount}명 × 남은 ${Math.max(0, daysUntilRelease)}일 × 8시간)으로 가용 대비 약 ${Math.round(loadRatio * 100)}%예요`,
       );
     }
     if (historyCoveredRemainingTasks < remainingTasks.length) {
       evidence.push(
-        `지난 실측이 없는 공정 ${remainingTasks.length - historyCoveredRemainingTasks}건은 계획 공수(약 ${remainingHoursByPlan}시간 합계 기준)로 환산했습니다`,
+        `지난 실측이 없는 공정 ${remainingTasks.length - historyCoveredRemainingTasks}건은 계획 공수(약 ${remainingHoursByPlan}시간 합계 기준)로 환산했어요`,
       );
     }
     for (const overrun of overruns.slice(0, 3)) {
       evidence.push(
-        `${overrun.taskTitle} 공정이 시작 후 약 ${overrun.elapsedHours}시간 진행 중으로, 지난 평균 약 ${overrun.meanHours}시간과 같거나 그 이상 걸리고 있습니다`,
+        `${overrun.taskTitle} 공정이 시작 후 약 ${overrun.elapsedHours}시간 진행 중으로, 지난 평균 약 ${overrun.meanHours}시간과 같거나 그 이상 걸리고 있어요`,
       );
     }
     if (overdueTaskCount > 0) {
-      evidence.push(`작업 마감 기한이 지난 공정이 ${overdueTaskCount}건 있습니다`);
+      evidence.push(`작업 마감 기한이 지난 공정이 ${overdueTaskCount}건 있어요`);
     }
     const severeOverrun = overruns.some((overrun) => overrun.elapsedHours >= overrun.meanHours * 1.5);
     if ((loadRatio !== null && loadRatio > 1) || (daysUntilRelease !== null && daysUntilRelease < 0) || severeOverrun) {

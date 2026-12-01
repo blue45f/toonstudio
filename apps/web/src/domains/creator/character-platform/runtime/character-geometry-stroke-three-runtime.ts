@@ -36,7 +36,7 @@ export class CharacterGeometryStrokeThreeRuntime {
     readonly execute: CharacterGroomTaskExecutor = executeCharacterAuthoringTaskInBrowser) {}
 
   async update(document: CharacterGeometryStrokeDocument): Promise<CharacterGeometryRuntimeResult> {
-    if (this.#disposed) throw new Error("종료된 입체선 런타임입니다.");
+    if (this.#disposed) throw new Error("종료된 입체선 런타임이에요.");
     this.#abort?.abort();
     const abort = new AbortController();
     this.#abort = abort;
@@ -52,15 +52,15 @@ export class CharacterGeometryStrokeThreeRuntime {
       for (const stroke of valid.strokes) {
         if (!stroke.visible) continue;
         if (stroke.status !== "valid" || stroke.points.some((point) => point.anchor.kind === "surface")) {
-          warnings.push(`${stroke.name}: 표면 입체선의 부착 구조를 확인할 수 없어 원본을 보존하고 표시를 중지했습니다.`);
+          warnings.push(`${stroke.name}: 표면 입체선의 부착 구조를 확인할 수 없어 원본을 보존하고 표시를 중지했어요.`);
           continue;
         }
-        if (abort.signal.aborted) throw new DOMException("입체선 생성을 취소했습니다.", "AbortError");
+        if (abort.signal.aborted) throw new DOMException("입체선 생성을 취소했어요.", "AbortError");
         const payload = await this.execute({ kind: "build-geometry-stroke", stroke }, { signal: abort.signal, allowMainThreadFallback: false });
-        if (abort.signal.aborted) throw new DOMException("입체선 생성을 취소했습니다.", "AbortError");
-        if (payload.kind !== "mesh") throw new Error("입체선 Worker가 메시를 반환하지 않았습니다.");
+        if (abort.signal.aborted) throw new DOMException("입체선 생성을 취소했어요.", "AbortError");
+        if (payload.kind !== "mesh") throw new Error("입체선 Worker가 메시를 반환하지 않았어요.");
         bytes += payload.byteLength;
-        if (bytes > OUTPUT_BUDGET) throw new Error("입체선 표시 메모리 예산을 초과했습니다. 원본은 보존됩니다.");
+        if (bytes > OUTPUT_BUDGET) throw new Error("입체선 표시 메모리 예산을 초과했어요. 원본은 보존돼요.");
         const geometry = new BufferGeometry();
         geometry.setAttribute("position", new BufferAttribute(new Float32Array(payload.positions), 3));
         geometry.setAttribute("normal", new BufferAttribute(new Float32Array(payload.normals), 3));

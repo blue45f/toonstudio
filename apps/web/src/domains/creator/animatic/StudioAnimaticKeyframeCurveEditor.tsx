@@ -147,7 +147,7 @@ export function StudioAnimaticKeyframeCurveEditor({ document, segment, keyframe,
           ))}
         </div>
       )}
-      <p className="text-xs text-fg-3">원과 연결된 손잡이를 끌거나 숫자를 바꾸면 곡선이 바로 저장되고, 미리보기 움직임이 이 곡선과 같아집니다. 세기가 0보다 작거나 1보다 크면 살짝 되돌아가거나 지나치는 움직임이 됩니다.</p>
+      <p className="text-xs text-fg-3">원과 연결된 손잡이를 끌거나 숫자를 바꾸면 곡선이 바로 저장되고, 미리보기 움직임이 이 곡선과 같아져요. 세기가 0보다 작거나 1보다 크면 살짝 되돌아가거나 지나치는 움직임이 돼요.</p>
     </div>
   );
 }

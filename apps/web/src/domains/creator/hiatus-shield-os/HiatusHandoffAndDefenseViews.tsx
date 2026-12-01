@@ -42,7 +42,7 @@ export function StyleLockHandoffKitCard({
     return (
       <section className="hshield-card" data-testid="hshield-handoff-empty">
         <p className="text-xs text-fg-2">
-          {bt("아직 생성된 10분 작화 인계 키트가 없습니다.", "No 10-minute Style-Lock Handoff Kit generated yet.")}
+          {bt("아직 생성된 10분 작화 인계 키트가 없어요.", "No 10-minute Style-Lock Handoff Kit generated yet.")}
         </p>
       </section>
     );
@@ -112,7 +112,7 @@ export function StyleLockHandoffKitCard({
             onClick={() =>
               onCopyText(
                 serializedPayload,
-                previewMode === "json" ? "인계 키트 JSON을 복사했습니다." : "10분 인계 체크리스트를 복사했습니다.",
+                previewMode === "json" ? "인계 키트 JSON을 복사했어요." : "10분 인계 체크리스트를 복사했어요.",
                 previewMode === "json" ? "Copied Handoff Kit JSON." : "Copied 10-min handoff checklist.",
               )
             }
@@ -302,7 +302,7 @@ export function MicroSliceAndDefenseCard({
                     `현재 병목: ${bottleneckSlice.sliceId} (${bottleneckSlice.startCut}~${bottleneckSlice.endCut}컷 · 총 ${bottleneckSlice.endCut - bottleneckSlice.startCut + 1}컷) → 잔여 팀원+대타 3인(8/8/9컷) 무중복 분할`,
                     `Bottleneck: ${bottleneckSlice.sliceId} (cuts ${bottleneckSlice.startCut}-${bottleneckSlice.endCut}, ${bottleneckSlice.endCut - bottleneckSlice.startCut + 1} cuts) → 3-way lossless split`,
                   )
-                : bt("모든 병목 슬라이스가 분할·배정 완료되었습니다.", "All bottleneck slices have been split and assigned.")}
+                : bt("모든 병목 슬라이스가 분할·배정 완료됐어요.", "All bottleneck slices have been split and assigned.")}
             </p>
           </div>
           {bottleneckSlice ? (
@@ -378,11 +378,11 @@ export function MicroSliceAndDefenseCard({
             <p className="mt-0.5 text-xs text-fg-2">
               {defenseReport.isExtremeCrisis
                 ? bt(
-                    `마감 ${defenseReport.hoursUntilDeadline}시간 남음(18시간 임계선 진입) — 즉시 방어 시나리오 ${defenseReport.recommendedCode}안을 권장합니다.`,
+                    `마감 ${defenseReport.hoursUntilDeadline}시간 남았어요(18시간 경계 안). 지금 바로 방어 시나리오 ${defenseReport.recommendedCode}안을 권장해요.`,
                     `${defenseReport.hoursUntilDeadline}h until deadline (<= 18h extreme crisis) — Plan ${defenseReport.recommendedCode} recommended.`,
                   )
                 : bt(
-                    `마감 ${defenseReport.hoursUntilDeadline}시간 남음 — 현재 추천안은 ${defenseReport.recommendedCode}안입니다.`,
+                    `마감 ${defenseReport.hoursUntilDeadline}시간 남았어요. 지금 추천안은 ${defenseReport.recommendedCode}안이에요.`,
                     `${defenseReport.hoursUntilDeadline}h until deadline — Plan ${defenseReport.recommendedCode} recommended.`,
                   )}
             </p>
@@ -458,7 +458,7 @@ export function MicroSliceAndDefenseCard({
                 onClick={() =>
                   onCopyText(
                     bt(activeScenario.readerNoticeDraftKo, activeScenario.readerNoticeDraftEn),
-                    `${activeScenario.code}안 독자 공지 초안을 복사했습니다.`,
+                    `${activeScenario.code}안 독자 공지 초안을 복사했어요.`,
                     `Copied Plan ${activeScenario.code} reader notice draft.`,
                   )
                 }

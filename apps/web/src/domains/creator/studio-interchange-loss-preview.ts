@@ -6,7 +6,7 @@
  * CBZ, PSD bridges, and ordinary raster insertion use the same severity and blocking vocabulary.
  */
 
-export type StudioInterchangeLossFormat = "cbz" | "ora" | "psd" | "raster";
+export type StudioInterchangeLossFormat = "cbz" | "clip" | "ora" | "psd" | "raster";
 
 export type StudioInterchangeLossCategory =
   | "pages"
@@ -108,6 +108,7 @@ export interface StudioInterchangeLossSummary {
 
 const FORMAT_LABELS: Readonly<Record<StudioInterchangeLossFormat, string>> = Object.freeze({
   cbz: "CBZ",
+  clip: "CLIP STUDIO PAINT (.clip)",
   ora: "OpenRaster (ORA)",
   psd: "Photoshop (PSD)",
   raster: "래스터 이미지",
@@ -185,7 +186,7 @@ function countFinding(
       ...common,
       severity: "neutral",
       gate: "advisory",
-      summary: "이 형식에는 적용되지 않습니다.",
+      summary: "이 형식에는 해당하지 않아요.",
       detail: `${sourceValue} → ${resultValue}`,
     };
   }
@@ -194,8 +195,8 @@ function countFinding(
       ...common,
       severity: "critical",
       gate: "blocking",
-      summary: `${CATEGORY_LABELS[category]} 수가 올바르지 않습니다.`,
-      detail: `${sourceValue} → ${resultValue}. 파일을 다시 검사해야 합니다.`,
+      summary: `${CATEGORY_LABELS[category]} 수가 올바르지 않아요.`,
+      detail: `${sourceValue} → ${resultValue}. 파일을 다시 검사해야 해요.`,
     };
   }
   if (source === undefined || result === undefined) {
@@ -203,7 +204,7 @@ function countFinding(
       ...common,
       severity: "notice",
       gate: "advisory",
-      summary: `${CATEGORY_LABELS[category]} 수를 미리 확인하지 못했습니다.`,
+      summary: `${CATEGORY_LABELS[category]} 수를 미리 확인하지 못했어요.`,
       detail: `${sourceValue} → ${resultValue}. 가져온 뒤 결과를 확인하세요.`,
     };
   }
@@ -212,8 +213,8 @@ function countFinding(
       ...common,
       severity: "critical",
       gate: "blocking",
-      summary: `${CATEGORY_LABELS[category]}를 가져올 대상이 없습니다.`,
-      detail: `${sourceValue} 전체가 제외되므로 현재 설정으로 진행할 수 없습니다.`,
+      summary: `${CATEGORY_LABELS[category]}를 하나도 가져올 수 없어요.`,
+      detail: `${sourceValue} 전체가 빠지기 때문에 현재 설정으로는 진행할 수 없어요.`,
     };
   }
   if (result < source) {
@@ -221,8 +222,8 @@ function countFinding(
       ...common,
       severity: "warning",
       gate: "advisory",
-      summary: `${sourceValue} 중 ${resultValue}만 유지됩니다.`,
-      detail: `${(source - result).toLocaleString("ko-KR")}${unit}이 결과에서 제외되거나 합쳐집니다.`,
+      summary: `${sourceValue} 중 ${resultValue}만 남아요.`,
+      detail: `${(source - result).toLocaleString("ko-KR")}${unit}이 결과에서 빠지거나 합쳐져요.`,
     };
   }
   if (result > source) {
@@ -230,16 +231,16 @@ function countFinding(
       ...common,
       severity: "notice",
       gate: "advisory",
-      summary: `${sourceValue}가 ${resultValue}로 재구성됩니다.`,
-      detail: "내용 손실은 감지되지 않았지만 구조가 달라질 수 있습니다.",
+      summary: `${sourceValue}가 ${resultValue}로 다시 구성돼요.`,
+      detail: "내용이 사라지지는 않지만 구조가 달라질 수 있어요.",
     };
   }
   return {
     ...common,
     severity: "neutral",
     gate: "advisory",
-    summary: `${sourceValue}를 그대로 유지합니다.`,
-    detail: `${CATEGORY_LABELS[category]} 수가 바뀌지 않습니다.`,
+    summary: `${sourceValue}를 그대로 유지해요.`,
+    detail: `${CATEGORY_LABELS[category]} 수는 바뀌지 않아요.`,
   };
 }
 
@@ -274,7 +275,7 @@ function resolutionFinding(
       ...common,
       severity: "neutral",
       gate: "advisory",
-      summary: "이 형식에는 고정 해상도가 적용되지 않습니다.",
+      summary: "이 형식에는 고정 해상도가 없어요.",
       detail: `${sourceValue} → ${resultValue}`,
     };
   }
@@ -284,8 +285,8 @@ function resolutionFinding(
       ...common,
       severity: "critical",
       gate: "blocking",
-      summary: "해상도 정보가 올바르지 않습니다.",
-      detail: `${sourceValue} → ${resultValue}. 1px 이상의 안전한 크기가 필요합니다.`,
+      summary: "해상도 정보가 올바르지 않아요.",
+      detail: `${sourceValue} → ${resultValue}. 가로세로 1px 이상이어야 해요.`,
     };
   }
   if (values.some((value) => value === undefined)) {
@@ -293,7 +294,7 @@ function resolutionFinding(
       ...common,
       severity: "notice",
       gate: "advisory",
-      summary: "출력 해상도를 미리 확인하지 못했습니다.",
+      summary: "출력 해상도를 미리 확인하지 못했어요.",
       detail: `${sourceValue} → ${resultValue}. 가져온 뒤 선명도와 크기를 확인하세요.`,
     };
   }
@@ -306,8 +307,8 @@ function resolutionFinding(
       ...common,
       severity: "neutral",
       gate: "advisory",
-      summary: "원본 픽셀 크기를 그대로 유지합니다.",
-      detail: `${sourceValue}로 가져옵니다.`,
+      summary: "원본 픽셀 크기를 그대로 유지해요.",
+      detail: `${sourceValue}로 가져와요.`,
     };
   }
   const sourceRatio = sourceWidth / sourceHeight;
@@ -319,11 +320,11 @@ function resolutionFinding(
     severity: "warning",
     gate: "advisory",
     summary: aspectChanged
-      ? "크기와 가로세로 비율이 바뀝니다."
+      ? "크기와 가로세로 비율이 바뀌어요."
       : downscaled
-        ? "가져오는 동안 해상도가 축소됩니다."
-        : "가져오는 동안 해상도가 확대됩니다.",
-    detail: `${sourceValue} → ${resultValue}. 픽셀 재표본화로 선명도가 달라질 수 있습니다.`,
+        ? "가져오면서 해상도가 줄어요."
+        : "가져오면서 해상도가 커져요.",
+    detail: `${sourceValue} → ${resultValue}. 픽셀을 다시 계산하기 때문에 선명도가 달라질 수 있어요.`,
   };
 }
 
@@ -350,7 +351,7 @@ function alphaFinding(
       ...common,
       severity: "neutral",
       gate: "advisory",
-      summary: "이 형식에는 투명도가 적용되지 않습니다.",
+      summary: "이 형식에는 투명도가 해당하지 않아요.",
       detail: `${sourceValue} → ${resultValue}`,
     };
   }
@@ -359,7 +360,7 @@ function alphaFinding(
       ...common,
       severity: "notice",
       gate: "advisory",
-      summary: "투명도 보존 여부를 미리 확인하지 못했습니다.",
+      summary: "투명도가 유지되는지 미리 확인하지 못했어요.",
       detail: `${sourceValue} → ${resultValue}. 가장자리와 배경을 확인하세요.`,
     };
   }
@@ -368,15 +369,15 @@ function alphaFinding(
       ...common,
       severity: "warning",
       gate: "advisory",
-      summary: "투명 픽셀이 불투명 배경에 합성됩니다.",
-      detail: "알파 채널을 다시 분리할 수 없으므로 배경색과 가장자리를 확인하세요.",
+      summary: "투명한 픽셀이 불투명 배경과 합쳐져요.",
+      detail: "알파 채널을 다시 분리할 수 없으니 배경색과 가장자리를 확인하세요.",
     };
   }
   return {
     ...common,
     severity: "neutral",
     gate: "advisory",
-    summary: sourceAlpha === "present" ? "투명도를 유지합니다." : "불투명 상태를 유지합니다.",
+    summary: sourceAlpha === "present" ? "투명도를 유지해요." : "불투명 상태를 유지해요.",
     detail: `${sourceValue} → ${resultValue}`,
   };
 }
@@ -402,7 +403,7 @@ function colorSpaceFinding(
       ...common,
       severity: "neutral",
       gate: "advisory",
-      summary: "이 형식에는 색공간 변환이 적용되지 않습니다.",
+      summary: "이 형식에는 색공간 변환이 해당하지 않아요.",
       detail: `${sourceValue} → ${resultValue}`,
     };
   }
@@ -411,7 +412,7 @@ function colorSpaceFinding(
       ...common,
       severity: "notice",
       gate: "advisory",
-      summary: "색공간 또는 ICC 프로필을 확인하지 못했습니다.",
+      summary: "색공간이나 ICC 프로필을 확인하지 못했어요.",
       detail: `${sourceValue} → ${resultValue}. 가져온 뒤 기준 색상과 비교하세요.`,
     };
   }
@@ -420,16 +421,16 @@ function colorSpaceFinding(
       ...common,
       severity: "neutral",
       gate: "advisory",
-      summary: `${sourceValue} 색공간을 유지합니다.`,
-      detail: "색공간 이름 기준으로 변환이 감지되지 않았습니다.",
+      summary: `${sourceValue} 색공간을 유지해요.`,
+      detail: "색공간 이름으로 보면 변환되는 부분이 없어요.",
     };
   }
   return {
     ...common,
     severity: "warning",
     gate: "advisory",
-    summary: `${sourceValue}에서 ${resultValue}(으)로 변환됩니다.`,
-    detail: "프로필 변환 또는 프로필 제거로 채도와 명암이 달라질 수 있습니다.",
+    summary: `${sourceValue}에서 ${resultValue}(으)로 변환돼요.`,
+    detail: "프로필을 변환하거나 지우면서 채도와 명암이 달라질 수 있어요.",
   };
 }
 
@@ -456,7 +457,7 @@ function editabilityFinding(
       ...common,
       severity: "neutral",
       gate: "advisory",
-      summary: "이 형식에는 구조 편집성이 적용되지 않습니다.",
+      summary: "이 형식에는 구조 편집성이 해당하지 않아요.",
       detail: `${sourceValue} → ${resultValue}`,
     };
   }
@@ -465,7 +466,7 @@ function editabilityFinding(
       ...common,
       severity: "notice",
       gate: "advisory",
-      summary: "가져온 뒤의 편집 범위를 미리 확인하지 못했습니다.",
+      summary: "가져온 뒤 어디까지 편집할 수 있는지 미리 확인하지 못했어요.",
       detail: `${sourceValue} → ${resultValue}`,
     };
   }
@@ -474,8 +475,8 @@ function editabilityFinding(
       ...common,
       severity: "neutral",
       gate: "advisory",
-      summary: `${sourceValue} 범위를 유지합니다.`,
-      detail: "가져오기 전후의 기본 편집 단위가 같습니다.",
+      summary: `${sourceValue} 범위를 유지해요.`,
+      detail: "가져오기 전후의 기본 편집 단위가 같아요.",
     };
   }
   if (EDITABILITY_RANK[resultEditability] < EDITABILITY_RANK[sourceEditability]) {
@@ -483,16 +484,16 @@ function editabilityFinding(
       ...common,
       severity: "warning",
       gate: "advisory",
-      summary: `${sourceValue}에서 ${resultValue}(으)로 제한됩니다.`,
-      detail: "원본의 텍스트·벡터·레이어 의미를 결과에서 개별 편집하지 못할 수 있습니다.",
+      summary: `${sourceValue}에서 ${resultValue}(으)로 제한돼요.`,
+      detail: "원본의 텍스트, 벡터, 레이어를 결과에서 따로 편집하지 못할 수 있어요.",
     };
   }
   return {
     ...common,
     severity: "notice",
     gate: "advisory",
-    summary: `${sourceValue}가 ${resultValue}(으)로 재구성됩니다.`,
-    detail: "편집 단위가 추가되더라도 원본의 의미 구조가 자동 복원되는 것은 아닙니다.",
+    summary: `${sourceValue}가 ${resultValue}(으)로 다시 구성돼요.`,
+    detail: "편집 단위가 늘어나도 원본의 구조가 자동으로 되살아나지는 않아요.",
   };
 }
 
@@ -508,8 +509,8 @@ function proxyFinding(proxy?: StudioInterchangeProxyProfile): FindingDraft {
       resultValue: "원본 사용",
       severity: "neutral",
       gate: "advisory",
-      summary: "표시 프록시를 만들지 않습니다.",
-      detail: "가져오기 결과가 원본 데이터 경로를 사용합니다.",
+      summary: "표시용 프록시를 만들지 않아요.",
+      detail: "가져온 결과가 원본 데이터를 그대로 써요.",
     };
   }
   const hasOneDimension = proxy.width !== undefined || proxy.height !== undefined;
@@ -534,8 +535,8 @@ function proxyFinding(proxy?: StudioInterchangeProxyProfile): FindingDraft {
       resultValue,
       severity: "critical",
       gate: "blocking",
-      summary: "프록시 변환 설정이 올바르지 않습니다.",
-      detail: "유효한 가로·세로 크기와 0 이상 1 이하의 품질이 필요합니다.",
+      summary: "프록시 변환 설정이 올바르지 않아요.",
+      detail: "올바른 가로·세로 크기와 0 이상 1 이하의 품질 값이 있어야 해요.",
     };
   }
   if (proxy.originalRetained) {
@@ -544,8 +545,8 @@ function proxyFinding(proxy?: StudioInterchangeProxyProfile): FindingDraft {
       resultValue,
       severity: "notice",
       gate: "advisory",
-      summary: "가벼운 표시 프록시를 만들고 원본도 보관합니다.",
-      detail: "캔버스에서는 프록시를 사용하지만 다시 연결하거나 고품질 출력할 원본은 유지됩니다.",
+      summary: "가벼운 표시용 프록시를 만들고 원본도 함께 보관해요.",
+      detail: "캔버스에서는 프록시를 쓰지만, 다시 연결하거나 고품질로 출력할 원본은 남아 있어요.",
     };
   }
   return {
@@ -553,8 +554,8 @@ function proxyFinding(proxy?: StudioInterchangeProxyProfile): FindingDraft {
     resultValue,
     severity: "warning",
     gate: "advisory",
-    summary: "원본 대신 표시 프록시를 편집하게 됩니다.",
-    detail: "프록시에 없는 픽셀과 압축 전 정보는 이 프로젝트에서 복원할 수 없습니다.",
+    summary: "원본 대신 표시용 프록시를 편집하게 돼요.",
+    detail: "프록시에 없는 픽셀과 압축 전 정보는 이 프로젝트에서 복원할 수 없어요.",
   };
 }
 
@@ -635,15 +636,15 @@ export function summarizeStudioInterchangeLoss(
       ? "review"
       : "ready";
   const headline = status === "blocked"
-    ? "현재 설정으로는 가져올 수 없습니다"
+    ? "현재 설정으로는 가져올 수 없어요"
     : status === "review"
       ? "가져오기 전에 변경 내용을 확인하세요"
-      : "원본 특성을 그대로 가져올 수 있습니다";
+      : "원본 그대로 가져올 수 있어요";
   const description = status === "blocked"
     ? `${blockingCount.toLocaleString("ko-KR")}개 항목을 해결한 뒤 다시 시도하세요.`
     : status === "review"
-      ? `${advisoryCount.toLocaleString("ko-KR")}개 항목이 변환되거나 추가 확인이 필요합니다.`
-      : "페이지, 레이어, 픽셀 및 편집성 손실이 감지되지 않았습니다.";
+      ? `${advisoryCount.toLocaleString("ko-KR")}개 항목이 변환되거나 확인이 더 필요해요.`
+      : "페이지, 레이어, 픽셀, 편집성에서 잃는 부분이 없어요.";
 
   return Object.freeze({
     fileName: input.fileName?.trim() || "가져올 파일",

@@ -233,12 +233,12 @@ function inspectInput(
         && Object.getPrototypeOf(input) !== null
       )
     ) {
-      return fail("not-plain-data", "$", "설정은 일반 데이터 객체여야 합니다.");
+      return fail("not-plain-data", "$", "설정은 일반 데이터 객체여야 해요.");
     }
     const descriptors = Object.getOwnPropertyDescriptors(input);
     const keys = Reflect.ownKeys(descriptors);
     if (keys.some((key) => typeof key === "symbol")) {
-      return fail("not-plain-data", "$", "심볼 설정은 사용할 수 없습니다.");
+      return fail("not-plain-data", "$", "심볼 설정은 사용할 수 없어요.");
     }
     const output: UnknownRecord = {};
     for (const key of keys as string[]) {
@@ -247,22 +247,22 @@ function inspectInput(
         return fail(
           "not-plain-data",
           `$.${key}`,
-          "접근자나 숨김 설정은 사용할 수 없습니다.",
+          "접근자나 숨김 설정은 사용할 수 없어요.",
         );
       }
       if (!INPUT_KEYS.has(key)) {
-        return fail("unknown-field", `$.${key}`, "알 수 없는 설정입니다.");
+        return fail("unknown-field", `$.${key}`, "알 수 없는 설정이에요.");
       }
       output[key] = descriptor.value;
     }
     for (const key of REQUIRED_INPUT_KEYS) {
       if (!Object.hasOwn(descriptors, key)) {
-        return fail("not-plain-data", `$.${key}`, "필수 설정이 없습니다.");
+        return fail("not-plain-data", `$.${key}`, "필수 설정이 없어요.");
       }
     }
     return Object.freeze({ ok: true, value: output });
   } catch {
-    return fail("not-plain-data", "$", "설정 객체를 안전하게 읽을 수 없습니다.");
+    return fail("not-plain-data", "$", "설정 객체를 안전하게 읽을 수 없어요.");
   }
 }
 
@@ -580,7 +580,7 @@ export function planStudioProceduralArtisticBrushRequest(
       technique as StudioProceduralArtisticBrushPlanTechnique,
     )
   ) {
-    return fail("invalid-technique", "$.technique", "지원하지 않는 절차적 기법입니다.");
+    return fail("invalid-technique", "$.technique", "지원하지 않는 절차적 기법이에요.");
   }
   const normalizedTechnique =
     technique as StudioProceduralArtisticBrushPlanTechnique;
@@ -588,7 +588,7 @@ export function planStudioProceduralArtisticBrushRequest(
     return fail(
       "invalid-color",
       "$.color",
-      "색상은 #RRGGBB 형식이어야 합니다.",
+      "색상은 #RRGGBB 형식이어야 해요.",
     );
   }
   if (
@@ -598,7 +598,7 @@ export function planStudioProceduralArtisticBrushRequest(
       STUDIO_PROCEDURAL_ARTISTIC_BRUSH_PLAN_LIMITS.maxDensity,
     )
   ) {
-    return fail("invalid-density", "$.density", "밀도는 1~100이어야 합니다.");
+    return fail("invalid-density", "$.density", "밀도는 1~100이어야 해요.");
   }
   if (
     !isFiniteBetween(
@@ -607,7 +607,7 @@ export function planStudioProceduralArtisticBrushRequest(
       STUDIO_PROCEDURAL_ARTISTIC_BRUSH_PLAN_LIMITS.maxAngleDegrees,
     )
   ) {
-    return fail("invalid-angle", "$.angle", "각도는 -180°~180°여야 합니다.");
+    return fail("invalid-angle", "$.angle", "각도는 -180°~180°여야 해요.");
   }
   if (
     !isFiniteBetween(
@@ -616,7 +616,7 @@ export function planStudioProceduralArtisticBrushRequest(
       STUDIO_PROCEDURAL_ARTISTIC_BRUSH_PLAN_LIMITS.maxWeight,
     )
   ) {
-    return fail("invalid-weight", "$.weight", "선 굵기는 0.1~32px여야 합니다.");
+    return fail("invalid-weight", "$.weight", "선 굵기는 0.1~32px여야 해요.");
   }
   if (
     !isFiniteBetween(
@@ -625,7 +625,7 @@ export function planStudioProceduralArtisticBrushRequest(
       STUDIO_PROCEDURAL_ARTISTIC_BRUSH_PLAN_LIMITS.maxStrength,
     )
   ) {
-    return fail("invalid-strength", "$.strength", "강도는 0~1이어야 합니다.");
+    return fail("invalid-strength", "$.strength", "강도는 0~1이어야 해요.");
   }
   if (
     !isIntegerBetween(
@@ -634,7 +634,7 @@ export function planStudioProceduralArtisticBrushRequest(
       STUDIO_PROCEDURAL_ARTISTIC_BRUSH_PLAN_LIMITS.maxUint32,
     )
   ) {
-    return fail("invalid-seed", "$.seed", "시드는 uint32 정수여야 합니다.");
+    return fail("invalid-seed", "$.seed", "시드는 uint32 정수여야 해요.");
   }
   if (
     !isIntegerBetween(width, 1, Number.MAX_SAFE_INTEGER)
@@ -643,7 +643,7 @@ export function planStudioProceduralArtisticBrushRequest(
     return fail(
       "invalid-dimensions",
       "$.width",
-      "렌더 크기는 양의 안전한 정수여야 합니다.",
+      "렌더 크기는 양의 안전한 정수여야 해요.",
     );
   }
   const pixelCount = width * height;
@@ -664,7 +664,7 @@ export function planStudioProceduralArtisticBrushRequest(
     return fail(
       "dimension-budget-exceeded",
       "$.width",
-      "절차적 질감의 보수적 렌더 크기 예산을 초과했습니다.",
+      "절차적 질감의 보수적 렌더 크기 예산을 초과했어요.",
     );
   }
   if (
@@ -677,21 +677,21 @@ export function planStudioProceduralArtisticBrushRequest(
     return fail(
       "invalid-pixel-ratio",
       "$.pixelRatio",
-      "픽셀 배율은 0보다 크고 4 이하여야 합니다.",
+      "픽셀 배율은 0보다 크고 4 이하여야 해요.",
     );
   }
   if (!isIntegerBetween(requestSequence, 1, Number.MAX_SAFE_INTEGER)) {
     return fail(
       "invalid-request-sequence",
       "$.requestSequence",
-      "요청 순번은 양의 안전한 정수여야 합니다.",
+      "요청 순번은 양의 안전한 정수여야 해요.",
     );
   }
   if (!isIntegerBetween(engineEpoch, 1, Number.MAX_SAFE_INTEGER)) {
     return fail(
       "invalid-engine-epoch",
       "$.engineEpoch",
-      "엔진 epoch는 양의 안전한 정수여야 합니다.",
+      "엔진 epoch는 양의 안전한 정수여야 해요.",
     );
   }
   if (
@@ -704,7 +704,7 @@ export function planStudioProceduralArtisticBrushRequest(
     return fail(
       "invalid-stroke-id",
       "$.strokeId",
-      "획 ID는 안전한 ASCII 식별자여야 합니다.",
+      "획 ID는 안전한 ASCII 식별자여야 해요.",
     );
   }
   if (
@@ -717,7 +717,7 @@ export function planStudioProceduralArtisticBrushRequest(
     return fail(
       "invalid-signal",
       "$.signal",
-      "취소 신호는 AbortSignal이어야 합니다.",
+      "취소 신호는 AbortSignal이어야 해요.",
     );
   }
 
@@ -738,7 +738,7 @@ export function planStudioProceduralArtisticBrushRequest(
     return fail(
       "sample-budget-exceeded",
       "$.density",
-      "생성된 샘플이 안전 예산을 초과했습니다.",
+      "생성된 샘플이 안전 예산을 초과했어요.",
     );
   }
   const parameters = parametersFor(

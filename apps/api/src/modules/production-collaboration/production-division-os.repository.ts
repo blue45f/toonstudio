@@ -224,7 +224,7 @@ export class ProductionDivisionOsRepository implements ProductionDivisionOsRepos
       .limit(1);
     const project = projectRows[0];
     if (!project) {
-      throw new NotFoundException("제작 프로젝트를 찾을 수 없습니다.");
+      throw new NotFoundException("제작 프로젝트를 찾을 수 없어요.");
     }
 
     const userRows = await db
@@ -233,7 +233,7 @@ export class ProductionDivisionOsRepository implements ProductionDivisionOsRepos
       .where(eq(users.id, actorUserId))
       .limit(1);
     if (userRows[0]?.status !== "active") {
-      throw new ForbiddenException("활성 사용자 계정만 접근할 수 있습니다.");
+      throw new ForbiddenException("활성 사용자 계정만 접근할 수 있어요.");
     }
 
     const workRows = await db
@@ -255,7 +255,7 @@ export class ProductionDivisionOsRepository implements ProductionDivisionOsRepos
 
     const work = workRows[0];
     if (!work) {
-      throw new ForbiddenException("연결된 작품 접근 권한이 없습니다.");
+      throw new ForbiddenException("연결된 작품 접근 권한이 없어요.");
     }
 
     const access = resolveCreatorCollaborationAccess({
@@ -270,7 +270,7 @@ export class ProductionDivisionOsRepository implements ProductionDivisionOsRepos
         : null,
     });
     if (!access.view) {
-      throw new ForbiddenException("프로젝트 접근 권한이 없습니다.");
+      throw new ForbiddenException("프로젝트 접근 권한이 없어요.");
     }
 
     const aggregate = project.aggregate as ProductionProjectAggregate | null;
@@ -353,7 +353,7 @@ export class ProductionDivisionOsRepository implements ProductionDivisionOsRepos
       if (overlaps.length > 0) {
         throw new ConflictException({
           code: "cut_slice_overlap",
-          message: "요청한 컷 범위가 기존 또는 다른 슬라이스와 겹칩니다.",
+          message: "요청한 컷 범위가 기존 또는 다른 슬라이스와 겹쳐요.",
           overlaps,
         });
       }
@@ -468,13 +468,13 @@ export class ProductionDivisionOsRepository implements ProductionDivisionOsRepos
           renewed = true;
         } else if (params.forceTakeover) {
           if (!params.canForceTakeover) {
-            throw new ForbiddenException("활성 잠금 강제 회수는 PD 권한이 필요합니다.");
+            throw new ForbiddenException("활성 잠금 강제 회수는 PD 권한이 필요해요.");
           }
           evictedPreviousHolder = existing.holderUserId;
         } else {
           throw new ConflictException({
             code: "binary_lock_conflict",
-            message: "다른 작업자가 해당 바이너리 에셋을 단독 체크아웃 중입니다.",
+            message: "다른 작업자가 해당 바이너리 소재를 단독 체크아웃 중이에요.",
             assetKey: existing.assetKey,
             holderUserId: existing.holderUserId,
             lockReason: existing.lockReason,
@@ -560,7 +560,7 @@ export class ProductionDivisionOsRepository implements ProductionDivisionOsRepos
         .for("update");
       const existingSlice = sliceRows[0];
       if (!existingSlice) {
-        throw new NotFoundException("컷 슬라이스를 찾을 수 없습니다.");
+        throw new NotFoundException("컷 슬라이스를 찾을 수 없어요.");
       }
 
       const wasAlreadyApproved =

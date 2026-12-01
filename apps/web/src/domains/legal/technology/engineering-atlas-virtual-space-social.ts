@@ -233,21 +233,21 @@ export class PeerTimeline {
       ),
       questions: [
         {
-          question: t("상대 아바타는 누가 그리나요?", "Who draws the peer avatars?"),
+          question: t("상대 아바타는 누가 그립니까?", "Who draws the peer avatars?"),
           answer: t(
             "현행 그대로 Phaser 캔버스가 그립니다. 프레즌스 송수신과 표본 보간 규칙은 셸 코드에 있고, 캔버스가 보간된 위치로 상대 아바타를 표시합니다.",
             "The Phaser canvas draws them, as current code. Presence exchange and the sample interpolation rules live in shell code, and the canvas displays peer avatars at the interpolated positions.",
           ),
         },
         {
-          question: t("직접 연결이 안 되면 프레즌스도 끊기나요?", "Does presence die when a direct connection fails?"),
+          question: t("직접 연결이 안 되면 프레즌스도 끊깁니까?", "Does presence die when a direct connection fails?"),
           answer: t(
-            "아니요. 직접 연결이 성립하지 않은 상대의 프레즌스 레인은 소켓 릴레이로 폴백합니다. ICE는 기본 STUN 전용이라 기본 구성에는 TURN 중계가 없습니다.",
+            "아닙니다. 직접 연결이 성립하지 않은 상대의 프레즌스 레인은 소켓 릴레이로 폴백합니다. ICE는 기본 STUN 전용이라 기본 구성에는 TURN 중계가 없습니다.",
             "No. The presence lane of a peer whose direct connection cannot be established falls back to a socket relay. ICE is STUN only by default, so the default configuration has no TURN relay.",
           ),
         },
         {
-          question: t("패킷 순서가 뒤바뀌면요?", "What if packets arrive out of order?"),
+          question: t("패킷 순서가 뒤바뀌면 어떻게 됩니까?", "What if packets arrive out of order?"),
           answer: t(
             "보낸 사람별 마지막 번호보다 작거나 같은 패킷은 버립니다. 새로고침해도 번호가 거꾸로 가지 않게 시계 바닥값과 sessionStorage를 씁니다.",
             "A packet whose number is not above the sender's last one is dropped. A clock seed and sessionStorage keep the number from running backwards after a reload.",
@@ -255,7 +255,7 @@ export class PeerTimeline {
         },
       ],
       pitfall: t(
-        "90ms·100ms·250ms는 셸 프레즌스 계약의 설계값입니다. 캔버스 내부 렌더링의 세부 수치로 말하지 마세요. 네트워크별 체감 측정은 이 카드에서 확인하지 못했습니다.",
+        "90ms, 100ms, 250ms는 셸 프레즌스 계약의 설계값입니다. 캔버스 내부 렌더링의 세부 수치로 말하면 안 됩니다. 네트워크별 체감 측정은 이 카드에서 확인하지 못했습니다.",
         "The 90 ms, 100 ms and 250 ms figures are design values of the shell presence contract. Do not present them as internal rendering figures of the canvas. Per-network perception was not measured here.",
       ),
     },
@@ -272,10 +272,10 @@ export class PeerTimeline {
     id: "proximity-hysteresis-160-220",
     category: "virtual-space",
     name: "Proximity hysteresis",
-    title: t("근접 판정은 160px 인사·220px 작별의 히스테리시스 상태기가 맡는다", "A hysteresis state machine greets at 160 px and parts at 220 px"),
+    title: t("근접 판정은 160px에서 인사하고 220px에서 작별하는 히스테리시스 상태기가 맡습니다", "A hysteresis state machine greets at 160 px and parts at 220 px"),
     status: "live",
     tagline: t(
-      "들어올 때 160px, 나갈 때 220px — 기준을 나눈 상태기가 경계에서 반응이 번쩍이는 것을 막습니다.",
+      "들어올 때는 160px, 나갈 때는 220px로 기준을 나눈 상태기가 경계에서 반응이 깜빡이지 않게 막습니다.",
       "Enter at 160 px, leave at 220 px — split thresholds stop the reaction from flickering at the boundary.",
     ),
     background: [
@@ -448,21 +448,21 @@ export function updateProximity(state: ProximityPeerState, distance: number): Pr
       ),
       questions: [
         {
-          question: t("160/220px 규칙은 지금도 도나요?", "Does the 160/220 px rule still run?"),
+          question: t("160/220px 규칙은 지금도 돕니까?", "Does the 160/220 px rule still run?"),
           answer: t(
             "네, 현행으로 돕니다. 근접 상태기가 동료마다 인사 상태를 기억하고, 160px 진입에서 인사를, 220px 이탈에서 작별을 돌려줍니다.",
             "Yes, it runs as current code. The proximity state machine remembers each peer's greeted state and returns a greeting at 160 px entry and a farewell at 220 px exit.",
           ),
         },
         {
-          question: t("구역 판정은 어떻게 하나요?", "How are zones judged?"),
+          question: t("구역 판정은 어떻게 합니까?", "How are zones judged?"),
           answer: t(
             "엔진 이벤트의 구역 추적기가 월드 매니페스트의 방 사각형 포함 여부로 판정하고, 바뀔 때만 onZoneChange 콜백을 부릅니다. 오피스 공간은 존 타입 10종으로 표면과 음향을 정합니다.",
             "The engine-events zone tracker judges by inclusion in the world manifest's room rectangles and calls its onZoneChange callback only on change. Office spaces use ten zone types for surfaces and acoustics.",
           ),
         },
         {
-          question: t("셸이 거리를 재서 한 번 더 확인하나요?", "Does the shell re-measure distance to double-check?"),
+          question: t("셸이 거리를 재서 한 번 더 확인합니까?", "Does the shell re-measure distance to double-check?"),
           answer: t(
             "셸도 거리를 직접 계산합니다. 프레즌스 모듈이 근접 미디어의 진입(168px)과 유지(216px) 기준을 자기 위치와 동료 위치로 정합니다. 다만 인사·작별 판정은 근접 상태기 한곳이 맡아 결론이 갈리지 않습니다.",
             "The shell computes distance directly too. The presence module decides proximity-media entry (168 px) and staying (216 px) from its own and peers' positions. Greeting and farewell judgement, though, belongs to the single proximity state machine, so conclusions cannot diverge.",
@@ -470,7 +470,7 @@ export function updateProximity(state: ProximityPeerState, distance: number): Pr
         },
       ],
       pitfall: t(
-        "클래식 px 수치가 제거됐다고 말하지 마세요. 160/220px 히스테리시스는 현행 근접 상태기의 상수입니다. 반대로 삭제된 공간 정의의 구역 5종·24개 같은 수치를 현행처럼 말하지 마세요.",
+        "클래식 px 수치가 제거됐다고 말하면 안 됩니다. 160/220px 히스테리시스는 현행 근접 상태기의 상수입니다. 반대로 삭제된 공간 정의의 구역 5종·24개 같은 수치를 현행처럼 말하면 안 됩니다.",
         "Do not say the classic pixel figures were removed. The 160/220 px hysteresis values are constants of the current proximity state machine. Conversely, do not present the removed space definition's figures, such as five zone kinds and 24 zones, as current.",
       ),
     },
@@ -649,21 +649,21 @@ export function getIceServers(): RTCIceServer[] {
       ),
       questions: [
         {
-          question: t("최대 몇 명까지 가능한가요?", "What is the maximum number of people?"),
+          question: t("최대 몇 명까지 가능합니까?", "What is the maximum number of people?"),
           answer: t(
             "동선마다 다릅니다. 근접 영상과 허들 화상은 원격 3명(나 포함 4명)이 상한입니다. 방 연결 상한 64는 화상 정원이 아닙니다.",
             "It depends on the flow. Proximity video and huddle video cap at 3 remote peers (4 with you). The room connection cap of 64 is not a video capacity.",
           ),
         },
         {
-          question: t("카메라는 언제 켜지나요?", "When does the camera turn on?"),
+          question: t("카메라는 언제 켜집니까?", "When does the camera turn on?"),
           answer: t(
             "근접 대상이 되고 동의 컴포넌트에서 허용한 뒤에만 요청합니다. 가까워진 것만으로, 공간에 들어간 것만으로 요청하지 않습니다.",
             "Only after you become a proximity peer and allow it in the consent component. Merely walking close, or entering the studio, never asks for it.",
           ),
         },
         {
-          question: t("P2P가 막힌 네트워크에서는요?", "What about networks where peer-to-peer is blocked?"),
+          question: t("P2P가 막힌 네트워크에서는 어떻게 됩니까?", "What about networks where peer-to-peer is blocked?"),
           answer: t(
             "화상은 이어지지 않고 패널이 폴백 상태를 표시합니다. 기본 구성이 STUN 전용인 한계이며, 운영자가 coturn을 설정하면 TURN으로 우회할 수 있습니다. 프레즌스와 채팅은 WebSocket 보장 경로로 계속 동작합니다.",
             "Video does not connect and the panel shows the fallback state. That is the limit of the STUN-only default configuration, and an operator who sets up coturn can route around it with TURN. Presence and chat keep working over the guaranteed WebSocket path.",
@@ -671,7 +671,7 @@ export function getIceServers(): RTCIceServer[] {
         },
       ],
       pitfall: t(
-        "'24명 지원'이나 회의 구역 세션 같은 삭제된 동선의 수치를 말하지 마세요. 모든 수치는 설계·설정값이고, 네트워크 환경별 연결 성공률과 영상 품질은 확인하지 못했습니다.",
+        "'24명 지원'이나 회의 구역 세션 같은 삭제된 동선의 수치를 말하면 안 됩니다. 모든 수치는 설계·설정값이고, 네트워크 환경별 연결 성공률과 영상 품질은 확인하지 못했습니다.",
         "Do not quote figures of removed flows, such as '24 people supported' or the meeting-zone session. Every figure is a design or settings value, and connection success rates and video quality across network conditions were not verified.",
       ),
     },
@@ -688,7 +688,7 @@ export function getIceServers(): RTCIceServer[] {
     id: "chat-reactions-npc-greetings",
     category: "virtual-space",
     name: "Nearby chat",
-    title: t("채팅 규칙은 셸 코드가 정하고, NPC는 거리와 쿨다운으로 인사한다", "Chat rules live in shell code, and NPCs greet by distance and cooldown"),
+    title: t("채팅 규칙은 셸 코드가 정하고, NPC는 거리와 쿨다운으로 인사합니다", "Chat rules live in shell code, and NPCs greet by distance and cooldown"),
     status: "live",
     tagline: t(
       "말풍선 채팅은 셸에서 보내 캔버스에 뜨고, NPC는 130px 안에서 90초 쿨다운으로 인사합니다.",
@@ -852,29 +852,29 @@ export class ReactionGate {
       ),
       questions: [
         {
-          question: t("NPC는 가까이 가면 인사하나요?", "Do NPCs greet you when you approach?"),
+          question: t("NPC는 가까이 가면 인사합니까?", "Do NPCs greet you when you approach?"),
           answer: t(
             "네. 근접 모듈이 NPC마다 마지막 인사 시각을 기억하고, 130px 안에 들어온 사용자에게 인사합니다. 같은 NPC는 90초 쿨다운이 지나야 다시 인사합니다.",
             "Yes. The proximity module remembers each NPC's last greeting time and greets a user who comes within 130 px. The same NPC greets again only after a 90-second cooldown.",
           ),
         },
         {
-          question: t("욕설 필터가 있나요?", "Is there a profanity filter?"),
+          question: t("욕설 필터가 있습니까?", "Is there a profanity filter?"),
           answer: t(
             "기본 금칙어 마스킹이 보내기 전과 받을 때 두 번 적용되지만, 최소 집합이라고 코드가 밝히므로 완전한 필터는 아닙니다.",
             "A basic banned-word mask is applied twice, before sending and on receipt, but the code calls it a minimum set, so it is not a complete filter.",
           ),
         },
         {
-          question: t("근처 채팅은 서버가 거르나요?", "Does the server filter nearby chat?"),
+          question: t("근처 채팅은 서버가 거릅니까?", "Does the server filter nearby chat?"),
           answer: t(
-            "아니요. 받는 쪽이 순서와 거리를 검사해 거릅니다. 그래서 수신 쪽 검증이 필수입니다.",
+            "아닙니다. 받는 쪽이 순서와 거리를 검사해 거릅니다. 그래서 수신 쪽 검증이 필수입니다.",
             "No. The receiver checks order and distance and filters. That is why receiver-side validation is essential.",
           ),
         },
       ],
       pitfall: t(
-        "NPC 인사 수치가 제거됐다고 말하지 마세요. 반경 130px와 쿨다운 90초는 현행 NPC 모듈의 상수입니다. 채팅의 '보안'을 보장한다고도 말하지 마세요. 서버에 저장하지 않는 것과 같은 방 사람에게 전달되는 것은 다릅니다.",
+        "NPC 인사 수치가 제거됐다고 말하면 안 됩니다. 반경 130px와 쿨다운 90초는 현행 NPC 모듈의 상수입니다. 채팅의 '보안'을 보장한다고도 말하면 안 됩니다. 서버에 저장하지 않는 것과 같은 방 사람에게 전달되는 것은 다릅니다.",
         "Do not say the NPC greeting figures were removed. The 130 px radius and 90-second cooldown are constants of the current NPC module. Do not claim chat 'security' either: not being stored on a server differs from being delivered to people in the room.",
       ),
     },

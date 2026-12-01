@@ -35,12 +35,12 @@ export function scopedStudioLivingInkReplacement(owner: Owner, elements: readonl
 export async function admitStudioScopedCanonicalImage(owner: Owner, strokeId: string, imageId: string, elements: readonly El[]): Promise<El[]> {
   if (!owner.current.locked && !studioMappedStrokeRequiresAuthority(owner, strokeId)) return [...elements];
   const authority = studioScopedWriteAuthority(owner);
-  if (!authority) throw new Error("파생 원고의 현재 담당 권한을 확인할 수 없습니다.");
+  if (!authority) throw new Error("파생 원고의 현재 담당 권한을 확인할 수 없어요.");
   authority.assertCreationContinuation("stroke", strokeId);
   const image = elements.find((element): element is El & ImageEl => element.id === imageId && element.type === "image");
-  if (!image) throw new Error("실제 파생 PNG 원본을 찾지 못했습니다.");
+  if (!image) throw new Error("실제 파생 PNG 원본을 찾지 못했어요.");
   const original = row(owner, strokeId, image.id);
-  if (original.id !== image.id || (original.source !== undefined && original.source !== image.src)) throw new Error("확인 중인 원래 PNG 저장 내용이 있습니다. 원본 ID와 bytes를 유지한 채 저장 상태를 확인하세요.");
+  if (original.id !== image.id || (original.source !== undefined && original.source !== image.src)) throw new Error("확인 중인 원래 PNG 저장 내용이 있어요. 원본 ID와 bytes를 유지한 채 저장 상태를 확인하세요.");
   if (original.inFlight) return original.inFlight;
   original.source ??= image.src; original.context ??= authority.purposeContext();
   const originalSource = original.source;
@@ -51,7 +51,7 @@ export async function admitStudioScopedCanonicalImage(owner: Owner, strokeId: st
     authority.assertCreationContinuation("stroke", strokeId);
     if (!original.completed) {
       const manifest = await uploadStudioWorkAsset(authority.workId, reference, createStudioWorkAssetInitialImageDescriptor({ ...image }), body, controller.signal, original.context);
-      if (manifest.sha256 !== digest || manifest.byteSize !== body.size || manifest.mimeType !== "image/png" || body.type !== "image/png") throw new Error("저장된 파생 PNG의 원본 bytes·크기·형식 영수증이 일치하지 않습니다.");
+      if (manifest.sha256 !== digest || manifest.byteSize !== body.size || manifest.mimeType !== "image/png" || body.type !== "image/png") throw new Error("저장된 파생 PNG의 원본 bytes, 크기, 형식 영수증이 일치하지 않아요.");
       original.completed = true;
     }
     authority.assertCreationContinuation("stroke", strokeId);

@@ -154,10 +154,10 @@ export type StudioVrmProjectLibraryErrorCode =
   | "project-invalid";
 
 const ERROR_MESSAGES: Readonly<Record<StudioVrmProjectLibraryErrorCode, string>> = Object.freeze({
-  "import-commit-failed": "검증된 VRM 원본을 프로젝트 적용 경계에서 안전하게 저장하지 못했습니다.",
-  "import-plan-invalid": "VRM archive 가져오기 준비 결과가 현재 검증 세션에 속하지 않습니다.",
-  "import-project-mismatch": "검증한 프로젝트와 복구할 VRM 장면 원본이 일치하지 않습니다.",
-  "project-invalid": "VRM 모델 참조를 수집할 프로젝트가 올바르지 않습니다.",
+  "import-commit-failed": "검증된 VRM 원본을 프로젝트 적용 경계에서 안전하게 저장하지 못했어요.",
+  "import-plan-invalid": "VRM archive 가져오기 준비 결과가 현재 검증 세션에 속하지 않아요.",
+  "import-project-mismatch": "검증한 프로젝트와 복구할 VRM 장면 원본이 일치하지 않아요.",
+  "project-invalid": "VRM 모델 참조를 수집할 프로젝트가 올바르지 않아요.",
 });
 
 export class StudioVrmProjectLibraryError extends Error {
@@ -385,31 +385,31 @@ function diagnosticForMissing(
     message: string;
   }> = {
     "bytes-invalid": { code: "LOCAL_MODEL_BYTES_INVALID",
-      message: frozenStatus6Text("studio.frozenStatus6.vrmLibrary.bytesInvalid", "로컬 VRM이 GLB/VRM 안전 검사를 통과하지 못해 archive에 포함하지 않았습니다."),
+      message: frozenStatus6Text("studio.frozenStatus6.vrmLibrary.bytesInvalid", "로컬 VRM이 GLB/VRM 안전 검사를 통과하지 못해 archive에 포함하지 않았어요."),
     },
     "hash-mismatch": {
       code: "LOCAL_MODEL_HASH_MISMATCH",
-      message: frozenStatus6Text("studio.frozenStatus6.vrmLibrary.hashMismatch", "로컬 VRM의 실제 SHA-256이 장면 문서의 모델 해시와 일치하지 않습니다."),
+      message: frozenStatus6Text("studio.frozenStatus6.vrmLibrary.hashMismatch", "로컬 VRM의 실제 SHA-256이 장면 문서의 모델 해시와 일치하지 않아요."),
     },
     "license-restricted": {
       code: "LOCAL_MODEL_LICENSE_RESTRICTED",
-      message: frozenStatus6Text("studio.frozenStatus6.vrmLibrary.licenseRestricted", "VRM 이용 조건이 프로젝트 archive 재배포를 허용하지 않아 모델 파일을 포함하지 않았습니다."),
+      message: frozenStatus6Text("studio.frozenStatus6.vrmLibrary.licenseRestricted", "VRM 이용 조건이 프로젝트 archive 재배포를 허용하지 않아 모델 파일을 포함하지 않았어요."),
     },
     "metadata-conflict": {
       code: "LOCAL_MODEL_METADATA_CONFLICT",
-      message: frozenStatus6Text("studio.frozenStatus6.vrmLibrary.metadataConflict", "같은 VRM 해시를 참조하는 장면들의 모델 크기 또는 MIME 정보가 충돌합니다."),
+      message: frozenStatus6Text("studio.frozenStatus6.vrmLibrary.metadataConflict", "같은 VRM 해시를 참조하는 장면들의 모델 크기 또는 MIME 정보가 충돌해요."),
     },
     "mime-mismatch": {
       code: "LOCAL_MODEL_MIME_MISMATCH",
-      message: frozenStatus6Text("studio.frozenStatus6.vrmLibrary.mimeMismatch", "로컬 VRM의 검증된 MIME 정보가 VRM 라이브러리 계약과 일치하지 않습니다."),
+      message: frozenStatus6Text("studio.frozenStatus6.vrmLibrary.mimeMismatch", "로컬 VRM의 검증된 MIME 정보가 VRM 라이브러리 계약과 일치하지 않아요."),
     },
     "not-found": {
       code: "LOCAL_MODEL_NOT_FOUND",
-      message: frozenStatus6Text("studio.frozenStatus6.vrmLibrary.notFound", "장면이 가리키는 VRM을 이 기기의 검증 라이브러리에서 찾지 못했습니다."),
+      message: frozenStatus6Text("studio.frozenStatus6.vrmLibrary.notFound", "장면이 가리키는 VRM을 이 기기의 검증 라이브러리에서 찾지 못했어요."),
     },
     "size-mismatch": {
       code: "LOCAL_MODEL_SIZE_MISMATCH",
-      message: frozenStatus6Text("studio.frozenStatus6.vrmLibrary.sizeMismatch", "로컬 VRM의 실제 크기가 장면 문서의 모델 크기와 일치하지 않습니다."),
+      message: frozenStatus6Text("studio.frozenStatus6.vrmLibrary.sizeMismatch", "로컬 VRM의 실제 크기가 장면 문서의 모델 크기와 일치하지 않아요."),
     },
   };
   return {
@@ -565,27 +565,27 @@ function diagnosticForImportedFailure(
   }> = {
     "bytes-invalid": {
       code: "ATTACHMENT_BYTES_INVALID",
-      message: frozenStatus6Text("studio.frozenStatus6.vrmLibrary.attachmentBytesInvalid", "archive의 VRM attachment가 GLB/VRM 안전 검사를 통과하지 못했습니다."),
+      message: frozenStatus6Text("studio.frozenStatus6.vrmLibrary.attachmentBytesInvalid", "archive의 VRM attachment가 GLB/VRM 안전 검사를 통과하지 못했어요."),
     },
     "hash-mismatch": {
       code: "ATTACHMENT_HASH_MISMATCH",
-      message: frozenStatus6Text("studio.frozenStatus6.vrmLibrary.attachmentHashMismatch", "archive VRM attachment의 실제 SHA-256이 장면 문서와 일치하지 않습니다."),
+      message: frozenStatus6Text("studio.frozenStatus6.vrmLibrary.attachmentHashMismatch", "archive VRM attachment의 실제 SHA-256이 장면 문서와 일치하지 않아요."),
     },
     "metadata-mismatch": {
       code: "ATTACHMENT_METADATA_MISMATCH",
-      message: frozenStatus6Text("studio.frozenStatus6.vrmLibrary.attachmentMetadataMismatch", "archive VRM attachment가 장면 문서의 모델 해시 위치와 안전하게 연결되지 않았습니다."),
+      message: frozenStatus6Text("studio.frozenStatus6.vrmLibrary.attachmentMetadataMismatch", "archive VRM attachment가 장면 문서의 모델 해시 위치와 안전하게 연결되지 않았어요."),
     },
     "mime-mismatch": {
       code: "ATTACHMENT_MIME_MISMATCH",
-      message: frozenStatus6Text("studio.frozenStatus6.vrmLibrary.attachmentMimeMismatch", "archive attachment의 kind 또는 MIME이 VRM 계약과 일치하지 않습니다."),
+      message: frozenStatus6Text("studio.frozenStatus6.vrmLibrary.attachmentMimeMismatch", "archive attachment의 kind 또는 MIME이 VRM 계약과 일치하지 않아요."),
     },
     missing: {
       code: "ATTACHMENT_MISSING",
-      message: frozenStatus6Text("studio.frozenStatus6.vrmLibrary.attachmentMissing", "가져온 archive에 장면이 사용하는 VRM attachment가 없습니다."),
+      message: frozenStatus6Text("studio.frozenStatus6.vrmLibrary.attachmentMissing", "가져온 archive에 장면이 사용하는 VRM attachment가 없어요."),
     },
     "size-mismatch": {
       code: "ATTACHMENT_METADATA_MISMATCH",
-      message: frozenStatus6Text("studio.frozenStatus6.vrmLibrary.attachmentSizeMismatch", "archive VRM attachment의 실제 크기가 장면 문서와 일치하지 않습니다."),
+      message: frozenStatus6Text("studio.frozenStatus6.vrmLibrary.attachmentSizeMismatch", "archive VRM attachment의 실제 크기가 장면 문서와 일치하지 않아요."),
     },
   };
   return { ...details[failure], hash, pointers };
@@ -622,7 +622,7 @@ export async function restoreStudioVrmProjectArchiveImport(
       unresolved.push(hash);
       diagnostics.push({
         code: "LOCAL_MODEL_METADATA_CONFLICT",
-        message: frozenStatus6Text("studio.frozenStatus6.vrmLibrary.metadataConflict", "같은 VRM 해시를 참조하는 장면들의 모델 크기 또는 MIME 정보가 충돌합니다."),
+        message: frozenStatus6Text("studio.frozenStatus6.vrmLibrary.metadataConflict", "같은 VRM 해시를 참조하는 장면들의 모델 크기 또는 MIME 정보가 충돌해요."),
         hash,
         pointers,
       });
@@ -633,7 +633,7 @@ export async function restoreStudioVrmProjectArchiveImport(
       unresolved.push(hash);
       diagnostics.push({
         code: "LOCAL_MODEL_METADATA_CONFLICT",
-        message: "VRM 장면의 모델 크기 정보가 올바르지 않습니다.",
+        message: "VRM 장면의 모델 크기 정보가 올바르지 않아요.",
         hash,
         pointers,
       });
@@ -719,7 +719,7 @@ async function rollbackCreatedStudioVrmImportRows(
   if (failures.length > 0) {
     throw new AggregateError(
       failures,
-      "프로젝트 적용 실패 뒤 새로 만든 VRM 원본 일부를 안전하게 되돌리지 못했습니다.",
+      "프로젝트 적용 실패 뒤 새로 만든 VRM 원본 일부를 안전하게 되돌리지 못했어요.",
     );
   }
 }
@@ -840,7 +840,7 @@ export async function installPreparedStudioVrmProjectArchiveImportAndApply<Apply
     } catch (rollbackCause) {
       throw new AggregateError(
         [cause, rollbackCause],
-        "VRM archive 가져오기와 정확한 보상을 모두 완료하지 못했습니다.",
+        "VRM archive 가져오기와 정확한 보상을 모두 완료하지 못했어요.",
         { cause: rollbackCause },
       );
     }

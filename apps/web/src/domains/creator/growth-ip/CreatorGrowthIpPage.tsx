@@ -100,7 +100,7 @@ export function CreatorGrowthIpPage() {
       saveCreatorGrowthIpState(globalThis.localStorage, state);
       setSaveError(null);
     } catch (error) {
-      setSaveError(error instanceof Error ? error.message : bi("이 브라우저에 저장하지 못했습니다.", "Could not save in this browser."));
+      setSaveError(error instanceof Error ? error.message : bi("이 브라우저에 저장하지 못했어요. 저장 공간을 확인하고 다시 시도해 주세요.", "Could not save in this browser."));
     }
   }, [state]);
 
@@ -120,18 +120,18 @@ export function CreatorGrowthIpPage() {
     if (guideSpeaking) {
       speechAdapter.cancel();
       setGuideSpeaking(false);
-      setNotice({ section: "page", message: bi("음성 안내를 중지했습니다.", "Stopped voice guidance.") });
+      setNotice({ section: "page", message: bi("음성 안내를 중지했어요.", "Stopped voice guidance.") });
       return;
     }
     const copy = bi(
-      "이 작업대에서는 연령 정책 확인, 신인 작가 지원, 업무 보조 인력 소싱, 웹소설과 웹툰 기획, 음성 대사, 판권 제안, SNS 공유, 앱 설치와 사용 환경 점검, 교육 과정을 한곳에서 관리할 수 있습니다. 계약과 결제는 자동 실행하지 않습니다.",
+      "이 작업대에서는 연령 정책 확인, 신인 작가 지원, 업무 보조 인력 소싱, 웹소설과 웹툰 기획, 음성 대사, 판권 제안, SNS 공유, 앱 설치와 사용 환경 점검, 교육 과정을 한곳에서 관리할 수 있어요. 계약과 결제는 자동 실행하지 않아요.",
       "This workspace brings age policy, creator support, assistant sourcing, web novel and webtoon planning, voice dialogue, rights inquiries, social sharing, app installation, environment checks and education together. Contracts and payments are never automatic.",
     );
     const locale = bi("ko-KR", "en-US");
     const voice = choosePreferredDialogueVoice(speechAdapter.getVoices(), { lang: locale }, locale);
     const started = speechAdapter.speak({ text: copy, rate: 1, voice, onEnd: () => setGuideSpeaking(false), onError: () => setGuideSpeaking(false) });
     setGuideSpeaking(started);
-    if (!started) setNotice({ section: "page", message: bi("이 브라우저에서는 음성 안내를 사용할 수 없습니다.", "Browser voice guidance is unavailable.") });
+    if (!started) setNotice({ section: "page", message: bi("이 브라우저에서는 음성 안내를 사용할 수 없어요.", "Browser voice guidance is unavailable.") });
   };
 
   const renderSection = (id: GrowthSectionId): ReactNode => {
@@ -161,7 +161,7 @@ export function CreatorGrowthIpPage() {
           {bi("신인 발굴부터 연재·협업·판권 확장까지", "From creator discovery to publishing, collaboration and IP expansion")}
         </h1>
         <p className="mt-2.5 max-w-3xl text-pretty break-keep text-sm leading-[1.65] tracking-[-0.01em] text-fg-2 sm:mt-3 sm:text-base sm:leading-7">
-          {bi("필요한 단계만 탭으로 열어 쓰세요. 위에서 아래 순서(연령 정책 → 발굴·지원 → 제작 → 판권·공유 → 환경·교육)대로 진행하면 가장 자연스럽습니다.", "Open only the step you need. Following the tabs in order — age policy → support → production → rights & sharing → environment & education — is the smoothest path.")}
+          {bi("필요한 단계만 탭으로 열어 쓰세요. 위에서 아래 순서(연령 정책 → 발굴·지원 → 제작 → 판권·공유 → 환경·교육)대로 진행하면 가장 자연스러워요.", "Open only the step you need. Following the tabs in order — age policy → support → production → rights & sharing → environment & education — is the smoothest path.")}
         </p>
         <div className="mt-4 flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
           <button type="button" className={`${GROWTH_BUTTON} shrink-0 whitespace-nowrap`} aria-pressed={guideSpeaking} onClick={speakGuide}>
@@ -183,7 +183,7 @@ export function CreatorGrowthIpPage() {
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-3 text-xs leading-[1.6] tracking-[-0.01em] text-fg-2 sm:text-sm sm:leading-6">
           <span className="inline-flex items-start gap-1.5">
             <HardDrive size={14} strokeWidth={1.5} aria-hidden className="mt-1 shrink-0 text-accent" />
-            {bi("작업 내용은 이 브라우저에만 저장됩니다. 공개·계약·고용·결제는 직접 확인하기 전까지 실행하지 않습니다.", "Work stays in this browser. Publishing, contracts, hiring and payments never run without your explicit confirmation.")}
+            {bi("작업 내용은 이 브라우저에만 저장돼요. 공개·계약·고용·결제는 직접 확인하기 전까지 실행하지 않아요.", "Work stays in this browser. Publishing, contracts, hiring and payments never run without your explicit confirmation.")}
           </span>
           <button
             type="button"

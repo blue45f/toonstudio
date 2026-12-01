@@ -707,7 +707,7 @@ export function createStudioEditablePageRasterContext(
         ? "공동 작업 문서에서는 편집용 래스터 복사본 동기화를 준비 중이에요. 개인 문서에서 픽셀 선택을 사용해 주세요."
         : "공동 작업 문서의 페이지 합성 필터는 모든 참여자에게 동일한 픽셀 결과를 전달할 수 있도록 준비 중이에요. 지금은 선택 이미지 필터를 사용해 주세요."
       : hasLocallyHiddenSource
-        ? "‘나만 숨기기’ 레이어를 먼저 다시 표시해 주세요. 개인 표시 상태는 공유·저장되는 필터 합성본에 포함하지 않습니다."
+        ? "‘나만 숨기기’ 레이어를 먼저 다시 표시해 주세요. 개인 표시 상태는 공유·저장되는 필터 합성본에 포함하지 않아요."
         : context.masterEditMode
           ? "마스터 편집을 끝낸 뒤 현재 페이지 합성 필터를 사용할 수 있어요."
           : context.reviewLocked
@@ -816,7 +816,7 @@ function analyzeStudioRasterPreparationSources(
         visibleLinked3dPreviewCount,
         exactRenderableVisibleCount: 0,
         unsupportedVisibleCount: visibleContributing.length,
-        unsupportedReasons: ["페이지 크기가 안전한 래스터 처리 범위를 벗어났습니다."],
+        unsupportedReasons: ["페이지 크기가 안전한 래스터 처리 범위를 벗어났어요."],
         hasPageBackground: input.hasPageBackground ?? true,
       },
       exported: null,
@@ -835,22 +835,22 @@ function analyzeStudioRasterPreparationSources(
   for (const element of visibleContributing) {
     const invalidGeometry = invalidElementGeometryReason(element);
     if (invalidGeometry) {
-      structurallyUnsupported.set(element.id, `${invalidGeometry}가 올바르지 않습니다.`);
+      structurallyUnsupported.set(element.id, `${invalidGeometry}가 올바르지 않아요.`);
       continue;
     }
     if (duplicateElementIds.has(element.id)) {
-      structurallyUnsupported.set(element.id, "중복 요소 id는 안전하게 합성할 수 없습니다.");
+      structurallyUnsupported.set(element.id, "중복 요소 id는 안전하게 합성할 수 없어요.");
       continue;
     }
     if (element.groupId && !knownGroupIds.has(element.groupId)) {
-      structurallyUnsupported.set(element.id, "연결되지 않은 레이어 그룹은 안전하게 합성할 수 없습니다.");
+      structurallyUnsupported.set(element.id, "연결되지 않은 레이어 그룹은 안전하게 합성할 수 없어요.");
       continue;
     }
     const group = element.groupId
       ? groups.find((candidate) => candidate.id === element.groupId)
       : null;
     if (group && hasUnsupportedGroupTransform(group)) {
-      structurallyUnsupported.set(element.id, "레이어 그룹 변형은 합성 렌더러에서 지원되지 않습니다.");
+      structurallyUnsupported.set(element.id, "레이어 그룹 변형은 합성 렌더러에서 지원되지 않아요.");
     }
   }
   const exported = preparedExport ?? exportPageToSvg({
@@ -921,7 +921,7 @@ const FIDELITY_ACTIONS: readonly { readonly match: RegExp; readonly actionCode: 
   { match: /외부 주소/u, actionCode: "external" },
   { match: /혼합 모드|클리핑 마스크|아래 레이어로 자르기/u, actionCode: "blend" },
   { match: /픽셀 필터·색보정/u, actionCode: "filterEffect" },
-  { match: /중복 요소 id|연결되지 않은 레이어 그룹|레이어 그룹 변형|올바르지 않습니다/u, actionCode: "structure" },
+  { match: /중복 요소 id|연결되지 않은 레이어 그룹|레이어 그룹 변형|올바르지 않(?:습니다|아요)/u, actionCode: "structure" },
 ];
 
 const FIDELITY_ACTION_BY_SKIP_CODE: Readonly<Record<string, string>> = {

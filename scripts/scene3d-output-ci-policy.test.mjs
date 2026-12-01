@@ -27,7 +27,9 @@ describe("Scene3D output CI inputs", () => {
     const core = workflow("ci.yml").jobs.typecheck;
     expect(scene.steps.some((step) => step.run === "pnpm run typecheck")).toBe(true);
     expect(core.steps.some((step) => step.run?.includes("pnpm run typecheck"))).toBe(true);
-    expect(scene["timeout-minutes"]).toBe(35);
+    expect(scene["timeout-minutes"]).toBe(120);
+    const types = scene.steps.find((step) => step.run === "pnpm run typecheck");
+    expect(types.env?.TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES).toBe("3145728");
     expect(scene["runs-on"]).toBe("ubuntu-24.04-arm");
     expect(scene.env.NODE_OPTIONS).toBe("--max-old-space-size=12288");
     for (const step of scene.steps) expect(step["continue-on-error"]).toBeUndefined();
@@ -77,7 +79,7 @@ describe("Scene3D output CI inputs", () => {
       expect(job["runs-on"]).toBe("ubuntu-24.04");
       expect(job["timeout-minutes"]).toBe(minutes);
       expect(job.steps[0]).toEqual(cleanup);
-      expect(job.steps[1].uses).toBe("actions/checkout@v7");
+      expect(job.steps[1].uses).toMatch(/^actions\/checkout@[0-9a-f]{40}$/u);
       expect(job.steps.some((step) => step.run === "pnpm run build:bundle")).toBe(true);
       expect(job.steps.some((step) => step.run === "pnpm exec playwright install --with-deps chromium")).toBe(true);
     }

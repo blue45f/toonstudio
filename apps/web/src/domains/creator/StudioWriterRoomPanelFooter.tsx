@@ -35,7 +35,7 @@ export function StudioWriterRoomPanelFooter({
       style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
     >
       <span className="hidden min-w-0 flex-1 truncate text-[0.68rem] text-fg-3 sm:block">
-        변경 내용은 현재 작품 문서와 함께 저장됩니다. · Esc로 닫기
+        변경 내용은 현재 작품 문서와 함께 저장돼요. · Esc로 닫기
       </span>
       <button
         type="button"
@@ -51,7 +51,7 @@ export function StudioWriterRoomPanelFooter({
         <button
           type="button"
           onClick={() => onSelectStage(next)}
-          className={`${BUTTON_CLASS} flex-1 bg-accent text-on-accent hover:border-accent hover:bg-accent-hover hover:text-on-accent sm:flex-none`}
+          className={`${BUTTON_CLASS} flex-1 bg-accent text-on-accent hover:border-accent hover:bg-accent-2 hover:text-on-accent sm:flex-none`}
         >
           다음 <ArrowRight size={14} aria-hidden />
         </button>
@@ -59,7 +59,7 @@ export function StudioWriterRoomPanelFooter({
         <button
           type="button"
           onClick={onClose}
-          className={`${BUTTON_CLASS} flex-1 bg-accent text-on-accent hover:border-accent hover:bg-accent-hover hover:text-on-accent sm:flex-none`}
+          className={`${BUTTON_CLASS} flex-1 bg-accent text-on-accent hover:border-accent hover:bg-accent-2 hover:text-on-accent sm:flex-none`}
         >
           Writer Room 닫기
         </button>

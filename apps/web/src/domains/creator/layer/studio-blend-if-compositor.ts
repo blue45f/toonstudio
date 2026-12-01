@@ -529,13 +529,13 @@ export const STUDIO_BLEND_IF_PRESETS: readonly BlendIfPresetDefinition[] = Objec
   {
     id: "identity",
     labelKo: "기본값",
-    descriptionKo: "모든 명도 구간을 그대로 유지합니다.",
+    descriptionKo: "모든 명도 구간을 그대로 유지해요.",
     config: createDefaultBlendIfConfig(),
   },
   {
     id: "knockout-white-lineart",
     labelKo: "흰 바탕 투명화",
-    descriptionKo: "곱하기 없이 선화 레이어의 밝은 종이 배경만 부드럽게 비웁니다.",
+    descriptionKo: "곱하기 없이 선화 레이어의 밝은 종이 배경만 부드럽게 비워요.",
     config: patchBlendIfChannelHandles(
       createDefaultBlendIfConfig(),
       "gray",
@@ -546,7 +546,7 @@ export const STUDIO_BLEND_IF_PRESETS: readonly BlendIfPresetDefinition[] = Objec
   {
     id: "fog-in-shadows",
     labelKo: "암부 안개 합성",
-    descriptionKo: "아래 레이어의 어두운 구간에만 안개·공기층을 자연스럽게 얹습니다.",
+    descriptionKo: "아래 레이어의 어두운 구간에만 안개·공기층을 자연스럽게 얹어요.",
     config: patchBlendIfChannelHandles(
       createDefaultBlendIfConfig(),
       "gray",
@@ -557,7 +557,7 @@ export const STUDIO_BLEND_IF_PRESETS: readonly BlendIfPresetDefinition[] = Objec
   {
     id: "rim-light-highlights",
     labelKo: "명부 역광 림라이트",
-    descriptionKo: "아래 레이어의 밝은 경계에만 광원 림라이트가 스며들도록 제한합니다.",
+    descriptionKo: "아래 레이어의 밝은 경계에만 광원 림라이트가 스며들도록 제한해요.",
     config: patchBlendIfChannelHandles(
       createDefaultBlendIfConfig(),
       "gray",
@@ -568,7 +568,7 @@ export const STUDIO_BLEND_IF_PRESETS: readonly BlendIfPresetDefinition[] = Objec
   {
     id: "paper-grain-midtones",
     labelKo: "중간톤 종이 질감",
-    descriptionKo: "극암부와 순백을 보호하고 중간 명도에만 텍스처를 입힙니다.",
+    descriptionKo: "극암부와 순백을 보호하고 중간 명도에만 텍스처를 입혀요.",
     config: patchBlendIfChannelHandles(
       createDefaultBlendIfConfig(),
       "gray",

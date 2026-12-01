@@ -175,12 +175,12 @@ test("failed writes survive real other-tab edits and SPA navigation to record ma
     await expect(page.getByLabel("나의 실습 메모", { exact: true })).toHaveValue("반드시 보존할 미저장 메모");
     const lessonAddress = page.url();
     await openLearningRecords(page);
-    await expect(page.getByRole("heading", { name: "다른 탭의 기록과 충돌했습니다", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "다른 탭의 기록과 충돌했어요", exact: true })).toBeVisible();
     await page.goBack();
     await expect(page).toHaveURL(lessonAddress);
     await expect(await openLessonNotes(page)).toHaveValue("반드시 보존할 미저장 메모");
     await openLearningRecords(page);
-    await expect(page.getByRole("heading", { name: "다른 탭의 기록과 충돌했습니다", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "다른 탭의 기록과 충돌했어요", exact: true })).toBeVisible();
     await openLearningDestination(page, "학습 홈", "/learn");
     await openStoryBoardFromHub(page);
     await expect(await openLessonNotes(page)).toHaveValue("반드시 보존할 미저장 메모");

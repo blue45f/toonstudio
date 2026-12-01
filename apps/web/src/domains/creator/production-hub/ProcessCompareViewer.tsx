@@ -97,15 +97,15 @@ const PRESET_ICONS: Record<ProcessComparePresetId, typeof History> = {
 /** 프리셋 상대 소스가 풀에 없을 때의 안내 문구. 기준 원고가 없을 때는 공통 문구를 쓴다. */
 const PRESET_NO_COUNTERPART_COPY: Record<ProcessComparePresetId, { ko: string; en: string }> = {
   "previous-episode": {
-    ko: "지난 회차 페이지가 소스 풀에 없습니다. 이전 회차 페이지를 풀에 추가하면 바로 비교할 수 있습니다.",
+    ko: "지난 회차 페이지가 소스 풀에 없어요. 이전 회차 페이지를 풀에 추가하면 바로 비교할 수 있어요.",
     en: "No previous-episode page is in the source pool yet. Add one to the pool to compare right away.",
   },
   "storyboard": {
-    ko: "콘티 리비전이 소스 풀에 없습니다. 콘티 버전이 불러와지면 바로 비교할 수 있습니다.",
+    ko: "콘티 리비전이 소스 풀에 없어요. 콘티 버전이 불러와지면 바로 비교할 수 있어요.",
     en: "No storyboard revision is in the source pool yet. Load the storyboard version to compare.",
   },
   "external-brief": {
-    ko: "시안(외부 이미지)이 소스 풀에 없습니다. 아래에서 파일이나 주소를 추가해 주세요.",
+    ko: "시안(외부 이미지)이 소스 풀에 없어요. 아래에서 파일이나 주소를 추가해 주세요.",
     en: "No client draft (external image) is in the source pool yet. Add a file or URL below.",
   },
 };
@@ -247,7 +247,7 @@ export function ProcessCompareViewer({ items, extraItems, allowExternalAdd = tru
         })]));
         setPoolError(null);
       };
-      reader.onerror = () => setPoolError(bt("파일을 읽지 못했습니다. 다른 이미지를 시도해 주세요.", "Could not read that file. Try another image."));
+      reader.onerror = () => setPoolError(bt("파일을 읽지 못했어요. 다른 이미지를 시도해 주세요.", "Could not read that file. Try another image."));
       reader.readAsDataURL(file);
     }
   }, [bt]);
@@ -256,7 +256,7 @@ export function ProcessCompareViewer({ items, extraItems, allowExternalAdd = tru
     const check = validateExternalCompareUrl(urlDraft);
     if (!check.ok) {
       setPoolError(check.reason === "protocol"
-        ? bt("http 또는 https 주소만 추가할 수 있습니다.", "Only http or https URLs can be added.")
+        ? bt("http 또는 https 주소만 추가할 수 있어요.", "Only http or https URLs can be added.")
         : bt("올바른 이미지 주소를 입력해 주세요.", "Enter a valid image URL."));
       return;
     }
@@ -406,7 +406,7 @@ export function ProcessCompareViewer({ items, extraItems, allowExternalAdd = tru
       setPresetMessage({
         tone: "warn",
         text: result.reason === "no-current"
-          ? bt("현재 원고가 소스 풀에 없습니다. 버전이 불러와지거나, 비교할 이미지를 첫 페인에 먼저 배치해 주세요.", "No current manuscript is in the source pool. Load a version, or place an image in the first pane first.")
+          ? bt("현재 원고가 소스 풀에 없어요. 버전이 불러와지거나, 비교할 이미지를 첫 페인에 먼저 배치해 주세요.", "No current manuscript is in the source pool. Load a version, or place an image in the first pane first.")
           : bt(PRESET_NO_COUNTERPART_COPY[preset].ko, PRESET_NO_COUNTERPART_COPY[preset].en),
       });
       return;
@@ -467,7 +467,7 @@ export function ProcessCompareViewer({ items, extraItems, allowExternalAdd = tru
           ))}
         </ul>
       ) : (
-        <p className="pcv-pool-empty">{bt("아직 비교 소스가 없습니다. 버전이 불러와지거나, 아래에서 외부 이미지를 추가하면 바로 비교할 수 있습니다.", "No compare sources yet. Add an external image below, or wait for versions to load.")}</p>
+        <p className="pcv-pool-empty">{bt("아직 비교 소스가 없어요. 버전이 불러와지거나, 아래에서 외부 이미지를 추가하면 바로 비교할 수 있어요.", "No compare sources yet. Add an external image below, or wait for versions to load.")}</p>
       )}
       <div className="pcv-pool-presets" role="group" aria-label={bt("검수 프리셋", "Review presets")}>
         <span className="pcv-pool-presets-label">{bt("원클릭 프리셋", "One-click presets")}</span>
@@ -481,7 +481,7 @@ export function ProcessCompareViewer({ items, extraItems, allowExternalAdd = tru
               className="pcv-tool-btn"
               data-testid={`pcv-preset-${preset}`}
               onClick={() => handleApplyPreset(preset)}
-              title={bt("현재 원고를 첫 페인에, 상대 소스를 두 번째 페인에 자동으로 배치합니다", "Place the current manuscript in the first pane and its counterpart in the second, automatically")}
+              title={bt("현재 원고를 첫 페인에, 상대 소스를 두 번째 페인에 자동으로 배치해요", "Place the current manuscript in the first pane and its counterpart in the second, automatically")}
             >
               <PresetIcon size={15} aria-hidden="true" />
               {bt(label.ko, label.en)}
@@ -527,7 +527,7 @@ export function ProcessCompareViewer({ items, extraItems, allowExternalAdd = tru
             <Globe size={15} aria-hidden="true" />
             {bt("주소 추가", "Add URL")}
           </button>
-          <span className="pcv-pool-hint">{bt("이미지 파일을 이 영역에 끌어다 놓아도 추가됩니다", "Drop image files here to add them")}</span>
+          <span className="pcv-pool-hint">{bt("이미지 파일을 이 영역에 끌어다 놓아도 추가돼요", "Drop image files here to add them")}</span>
         </div>
       ) : null}
       {poolError ? <p className="pcv-pool-error" role="alert">{poolError}</p> : null}
@@ -540,10 +540,10 @@ export function ProcessCompareViewer({ items, extraItems, allowExternalAdd = tru
         {poolStrip}
         <div className="pcv-empty">
           <ProcessCompareNoDataArt />
-          <p>{bt("비교할 소스가 2개 이상 필요합니다", "Need at least 2 sources to compare")}</p>
+          <p>{bt("비교할 소스가 2개 이상 필요해요", "Need at least 2 sources to compare")}</p>
           <p className="pcv-empty-hint">
             {bt(
-              "버전·지난 회차·레퍼런스 중 2개 이상이 풀에 있거나, 위 풀에서 외부 이미지를 추가하면 바로 나란히 비교할 수 있습니다",
+              "버전, 지난 회차, 레퍼런스 중 2개 이상이 풀에 있거나, 위 풀에서 외부 이미지를 추가하면 바로 나란히 비교할 수 있어요",
               "Add an external image in the pool above, or load at least 2 versions, pages or references",
             )}
           </p>
@@ -605,7 +605,7 @@ export function ProcessCompareViewer({ items, extraItems, allowExternalAdd = tru
           onClick={() => setSyncView((v) => !v)}
           aria-pressed={syncView}
           data-testid="pcv-sync-lock"
-          title={bt("한 페인을 확대·이동·스크롤하면 전 페인이 같은 배율·같은 정렬 기준으로 함께 움직임", "Zoom, pan and scroll every pane together at the same scale and alignment")}
+          title={bt("한 페인을 확대, 이동, 스크롤하면 전 페인이 같은 배율·같은 정렬 기준으로 함께 움직임", "Zoom, pan and scroll every pane together at the same scale and alignment")}
         >
           {syncView ? <Link2 size={15} aria-hidden="true" /> : <Link2Off size={15} aria-hidden="true" />}
           {bt("배율·이동 잠금", "Sync zoom & pan")}
@@ -842,13 +842,13 @@ export function ProcessCompareViewer({ items, extraItems, allowExternalAdd = tru
           {mode === "slider"
             ? bt("가운데 핸들을 잡고 드래그하세요 · ←/→ 키로 미세 조정", "Drag the center handle · ←/→ for fine control")
             : mode === "blink"
-              ? bt("두 이미지가 번갈아 표시됩니다 · 차이가 보이는 곳을 찾으세요", "Images alternate · spot the differences")
+              ? bt("두 이미지가 번갈아 표시돼요 · 차이가 보이는 곳을 찾으세요", "Images alternate · spot the differences")
               : mode === "overlay"
                 ? bt("투명도를 조절해 두 이미지의 어긋남을 확인하세요 · Ctrl+휠로 확대 · 드래그로 이동", "Adjust opacity to check alignment · Ctrl+wheel to zoom · drag to pan")
                 : bt("드래그로 이동 · Ctrl+휠로 확대 · 잠금을 켜면 전 페인이 함께 움직임", "Drag to pan · Ctrl+wheel to zoom · with sync lock every pane moves together")}
         </span>
         {diffOn && mode !== "panes" && !offsetsAligned ? (
-          <span className="pcv-align-note">{bt("정렬 오프셋이 있어 차이 표시가 어긋날 수 있습니다", "Alignment offsets are set — diff highlights may be shifted")}</span>
+          <span className="pcv-align-note">{bt("정렬 오프셋이 있어 차이 표시가 어긋날 수 있어요", "Alignment offsets are set — diff highlights may be shifted")}</span>
         ) : null}
         <div className="pcv-zoomctl" role="group" aria-label={bt("확대/축소", "Zoom")}>
           <button type="button" className="pcv-tool-btn" onClick={() => handleZoomStep(-1)} aria-label={bt("축소", "Zoom out")} disabled={displayScale <= 0.5}>
@@ -858,7 +858,7 @@ export function ProcessCompareViewer({ items, extraItems, allowExternalAdd = tru
           <button type="button" className="pcv-tool-btn" onClick={() => handleZoomStep(1)} aria-label={bt("확대", "Zoom in")} disabled={displayScale >= 4}>
             <ZoomIn size={15} aria-hidden="true" />
           </button>
-          <button type="button" className="pcv-tool-btn" onClick={handleResetView} aria-label={bt("보기 초기화 (배율·이동·정렬 오프셋)", "Reset view (zoom, pan, alignment offsets)")}>
+          <button type="button" className="pcv-tool-btn" onClick={handleResetView} aria-label={bt("보기 초기화 (배율, 이동, 정렬 오프셋)", "Reset view (zoom, pan, alignment offsets)")}>
             <RotateCcw size={15} aria-hidden="true" />
           </button>
         </div>

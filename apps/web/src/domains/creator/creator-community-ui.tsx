@@ -250,7 +250,7 @@ export function SeriesForm({
       const saved = initial ? await updateSeries(initial.id, input) : await createSeries(input);
       onSaved(saved);
     } catch (err) {
-      setError(err instanceof Error ? err.message : r3c07StatusText("studio.panelStatus.r3c07.communityUi.seriesSaveFailed", "시리즈를 저장하지 못했습니다."));
+      setError(err instanceof Error ? err.message : r3c07StatusText("studio.panelStatus.r3c07.communityUi.seriesSaveFailed", "시리즈를 저장하지 못했어요."));
     } finally {
       setSubmitting(false);
     }
@@ -312,7 +312,7 @@ export function SeriesForm({
           <span className="min-w-0">
             <span className="block text-sm font-semibold text-fg">가상 전시관에 시리즈 배치</span>
             <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">
-              공개 회차가 한 편 이상 있을 때 전시관에 나타납니다. 이 선택만으로 회차가 공개되지는 않습니다.
+              공개 회차가 한 편 이상 있을 때 전시관에 나타나요. 이 항목을 골라도 회차가 공개되지는 않아요.
             </span>
           </span>
         </label>

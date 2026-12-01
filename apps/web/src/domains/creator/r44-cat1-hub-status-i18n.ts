@@ -17,9 +17,9 @@ import {
 } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
-  "r44cat1.hub.recovery.originalKeptBody": "원래 업무 상태를 보관했습니다. 이후 같은 업무가 바뀌면 덮어쓰지 않고 되돌리기를 중단합니다.",
-  "r44cat1.hub.recovery.undoConflictBody": "같은 업무 {count}개가 이후 변경되어 자동 되돌리기를 잠갔습니다. 최신 내용을 확인한 뒤 직접 조정해 주세요.",
-  "r44cat1.hub.revisionBridge.previewNotice": "기능 미리보기에서는 실제 Studio 서버 정본을 변경하지 않습니다. 내 프로젝트에서 열면 원고 revision과 제작 작업을 연결할 수 있습니다.",
+  "r44cat1.hub.recovery.originalKeptBody": "원래 업무 상태를 보관했어요. 이후 같은 업무가 바뀌면 덮어쓰지 않고 되돌리기를 중단해요.",
+  "r44cat1.hub.recovery.undoConflictBody": "같은 업무 {count}개가 이후 변경되어 자동 되돌리기를 잠갔어요. 최신 내용을 확인한 뒤 직접 조정해 주세요.",
+  "r44cat1.hub.revisionBridge.previewNotice": "기능 미리보기에서는 실제 Studio 서버 정본을 변경하지 않아요. 내 프로젝트에서 열면 원고 revision과 제작 작업을 연결할 수 있어요.",
 });
 
 registerI18nLocaleEntries("en", {

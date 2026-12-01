@@ -16,14 +16,14 @@ export class StudioMeshSurfaceWorkMeter {
   constructor(budget?: StudioMeshSurfaceBudget) {
     this.budget = { ...STUDIO_MESH_SURFACE_DEFAULT_BUDGET, ...budget };
     if (Object.values(this.budget).some((value) => !Number.isSafeInteger(value) || value < 0) || this.budget.maxFaceCorners > 256) {
-      throw new SurfaceBudgetError("표면 작업 예산은 유한한 정수이며 원본 256 코너 한도를 넘을 수 없습니다.");
+      throw new SurfaceBudgetError("표면 작업 예산은 유한한 정수이며 원본 256 코너 한도를 넘을 수 없어요.");
     }
   }
-  checkFaces(count: number): void { if (count > this.budget.maxFaces) throw new SurfaceBudgetError("표면 면 수가 작업 예산을 넘었습니다."); }
-  checkFaceCorners(count: number): void { if (count > this.budget.maxFaceCorners) throw new SurfaceBudgetError("표면 원본 코너 수가 작업 예산을 넘었습니다."); }
+  checkFaces(count: number): void { if (count > this.budget.maxFaces) throw new SurfaceBudgetError("표면 면 수가 작업 예산을 넘었어요."); }
+  checkFaceCorners(count: number): void { if (count > this.budget.maxFaceCorners) throw new SurfaceBudgetError("표면 원본 코너 수가 작업 예산을 넘었어요."); }
   charge(key: keyof StudioMeshSurfaceWork, count: number): void {
     const limits = { linear: this.budget.maxLinearWork, polygonPairs: this.budget.maxPolygonPairs, earTests: this.budget.maxEarTests, triangles: this.budget.maxTriangles };
-    if (!Number.isSafeInteger(count) || count < 0 || count > limits[key] - this.work[key]) throw new SurfaceBudgetError(`표면 ${key} 작업이 예산을 넘었습니다.`);
+    if (!Number.isSafeInteger(count) || count < 0 || count > limits[key] - this.work[key]) throw new SurfaceBudgetError(`표면 ${key} 작업이 예산을 넘었어요.`);
     this.work[key] += count;
   }
   snapshot(): StudioMeshSurfaceWork { return { ...this.work }; }

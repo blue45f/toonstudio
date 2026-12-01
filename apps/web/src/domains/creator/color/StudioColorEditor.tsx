@@ -1,4 +1,12 @@
 import { StudioColorSwatches } from "./StudioColorSwatches";
+import {
+  COLOR_VISION_SOFTPROOF_MODES,
+  type ColorVisionSoftProofMode,
+} from "./oklch-colorblind-softproof";
+import {
+  SCENE_TEMPERATURE_KELVIN_RANGE,
+  generateOklchThreeTonePalette,
+} from "./oklch-scene-temperature-palette";
 import { StudioToolHintTarget } from "../StudioToolHint";
 import { Copy, Pipette } from "lucide-react";
 import { lazy, Suspense, useEffect, useLayoutEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
@@ -57,6 +65,8 @@ export function StudioColorEditor({ session, onChange: publishRaw, onGestureComm
   const [focusedTab, setFocusedTab] = useState<Tab>(initialTab);
   const [picker, setPicker] = useState(initialView === "wheel" ? "wheel" : "rectangle");
   const [harmony, setHarmony] = useState(initialView === "cel-shade" ? "cel" : "harmony");
+  const [sceneKelvin, setSceneKelvin] = useState<number>(SCENE_TEMPERATURE_KELVIN_RANGE.defaultKelvin);
+  const [cvdSoftProof, setCvdSoftProof] = useState<ColorVisionSoftProofMode>("none");
   const [paletteId, setPaletteId] = useState("");
   const [palettes, setPalettes] = useState<StudioPalette[]>([]);
   const [paletteFailure, setPaletteFailure] = useState(false);
@@ -71,6 +81,10 @@ export function StudioColorEditor({ session, onChange: publishRaw, onGestureComm
   const recent = useMemo(() => uniqueColors(recentColors), [recentColors]);
   const authored = useMemo(() => uniqueColors(documentColors), [documentColors]);
   const shades = useMemo(() => uniqueColors(getTintsAndShades(session.color, 9)), [session.color]);
+  const oklchThreeTone = useMemo(
+    () => generateOklchThreeTonePalette(session.color, { kelvin: sceneKelvin }),
+    [session.color, sceneKelvin],
+  );
   const activePalette = palettes.find((palette) => palette.id === paletteId) ?? palettes[0];
   useLayoutEffect(() => { ownerRef.current = session.targetKey; gestureRef.current = null; }, [session.targetKey]);
   useEffect(() => { aliveRef.current = true; return () => { aliveRef.current = false; }; }, []);
@@ -92,9 +106,9 @@ export function StudioColorEditor({ session, onChange: publishRaw, onGestureComm
     saveRef.current = true; setSaving(true); setNotice("");
     try {
       await getProductStudioPaletteSqliteRepository().save(createPalette(name, uniqueColors(colors)));
-      if (aliveRef.current && ownerRef.current === key) setNotice("내 팔레트에 저장했습니다.");
+      if (aliveRef.current && ownerRef.current === key) setNotice("내 팔레트에 저장했어요.");
     } catch {
-      if (aliveRef.current && ownerRef.current === key) setNotice(t("studio.brushCanvasStatus.color.paletteSaveFailed", "팔레트를 저장하지 못했습니다. 다시 시도해 주세요."));
+      if (aliveRef.current && ownerRef.current === key) setNotice(t("studio.brushCanvasStatus.color.paletteSaveFailed", "팔레트를 저장하지 못했어요. 다시 시도해 주세요."));
     } finally { saveRef.current = false; if (aliveRef.current) setSaving(false); }
   };
   const swatches = (title: string, colors: readonly string[]) => <StudioColorSwatches
@@ -176,7 +190,7 @@ export function StudioColorEditor({ session, onChange: publishRaw, onGestureComm
         {swatches("문서 사용 색", authored)}
         <details className="rounded-lg border border-line p-2">
           <summary className="min-h-9 cursor-pointer text-xs font-semibold">추천 팔레트</summary>
-          {paletteFailure ? <p role="alert" className="text-xs text-warn">{t("studio.brushCanvasStatus.color.paletteLoadFailed", "추천 팔레트를 불러오지 못했습니다.")} <button type="button" className={button} onClick={() => setPaletteRetry((value) => value + 1)}>{t("studio.brushCanvasStatus.color.reload", "다시 불러오기")}</button></p>
+          {paletteFailure ? <p role="alert" className="text-xs text-warn">{t("studio.brushCanvasStatus.color.paletteLoadFailed", "추천 팔레트를 불러오지 못했어요.")} <button type="button" className={button} onClick={() => setPaletteRetry((value) => value + 1)}>{t("studio.brushCanvasStatus.color.reload", "다시 불러오기")}</button></p>
             : !palettes.length ? <p role="status" className="text-xs">{t("studio.brushCanvasStatus.color.palettesLoading", "추천 팔레트를 불러오는 중…")}</p> : <>
               {activePalette ? <StudioToolHintTarget
                 hint={studioPaletteFamilyHint(activePalette.label, activePalette.tip, activePalette.id)}
@@ -205,7 +219,28 @@ export function StudioColorEditor({ session, onChange: publishRaw, onGestureComm
         </select>
         {harmony === "harmony" ? <StudioColorHarmoniesPanel saveFeedbackExternally value={session.color} onSelectColor={choose} onSaveAsPalette={(name, colors) => { void save(name, colors); }} />
           : <StudioWebtoonCelShadePanel saveFeedbackExternally value={session.color} onSelectColor={choose} onSaveAsPalette={(name, colors) => { void save(name, colors); }} />}
-        {swatches("밝기와 음영 단계", shades)}
+        <section className="space-y-2 rounded-lg border border-line p-2" aria-label="장면 색온도 OKLCH 3-톤">
+          <div className="flex items-center justify-between gap-2 text-xs text-fg-2">
+            <label htmlFor={`${id}-scene-kelvin`} className="font-semibold">조명 색온도</label>
+            <output htmlFor={`${id}-scene-kelvin`} className="font-mono tabular-nums">{sceneKelvin}K</output>
+          </div>
+          <input id={`${id}-scene-kelvin`} type="range" aria-label="장면 조명 색온도"
+            min={SCENE_TEMPERATURE_KELVIN_RANGE.min} max={SCENE_TEMPERATURE_KELVIN_RANGE.max} step={SCENE_TEMPERATURE_KELVIN_RANGE.step}
+            value={sceneKelvin} onChange={(event) => setSceneKelvin(Number(event.currentTarget.value))}
+            className="h-6 w-full cursor-pointer accent-accent" />
+          <label className="flex items-center justify-between gap-2 text-xs text-fg-2">색약 미리보기
+            <select aria-label="색약 소프트프루프 모드" value={cvdSoftProof}
+              onChange={(event) => setCvdSoftProof(event.currentTarget.value as ColorVisionSoftProofMode)}
+              className={`${button} bg-card`}>
+              {COLOR_VISION_SOFTPROOF_MODES.map((mode) => (
+                <option key={mode.id} value={mode.id}>{mode.shortLabelKo}</option>
+              ))}
+            </select>
+          </label>
+          <StudioColorSwatches title="조명별 명암 색 (밝음·중간·그림자·반사광)" colors={oklchThreeTone.orderedHexSwatches}
+            value={session.color} onChoose={choose} softProofMode={cvdSoftProof} showContrastAudit />
+        </section>
+        <StudioColorSwatches title="밝기와 음영 단계" colors={shades} value={session.color} onChoose={choose} softProofMode={cvdSoftProof} />
       </> : null}
     </div>
     <div className="space-y-1 border-t border-line pt-3">
@@ -235,22 +270,22 @@ export function StudioColorEditor({ session, onChange: publishRaw, onGestureComm
           }} className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-card px-3 font-mono text-sm text-fg focus-visible:ring-2 focus-visible:ring-accent" />
         <button type="button" className={`${button} grid size-11 shrink-0 place-items-center p-0`} disabled={!session.valid} aria-label="색상 코드 복사" onClick={() => {
           const key = session.targetKey;
-          if (!navigator.clipboard) { setNotice(t("studio.brushCanvasStatus.color.clipboardUnavailable", "이 브라우저에서는 복사를 사용할 수 없습니다.")); return; }
+          if (!navigator.clipboard) { setNotice(t("studio.brushCanvasStatus.color.clipboardUnavailable", "이 브라우저에서는 복사를 사용할 수 없어요.")); return; }
           void navigator.clipboard.writeText(session.color).then(() => {
-            if (aliveRef.current && ownerRef.current === key) setNotice("색상 코드를 복사했습니다.");
-          }).catch(() => { if (aliveRef.current && ownerRef.current === key) setNotice(t("studio.brushCanvasStatus.color.copyCodeFailed", "색상 코드 복사에 실패했습니다.")); });
+            if (aliveRef.current && ownerRef.current === key) setNotice("색상 코드를 복사했어요.");
+          }).catch(() => { if (aliveRef.current && ownerRef.current === key) setNotice(t("studio.brushCanvasStatus.color.copyCodeFailed", "색상 코드 복사에 실패했어요.")); });
         }}><Copy size={16} aria-hidden /></button>
         {onRequestCanvasEyedropper ? <button type="button" className={`${button} grid size-11 shrink-0 place-items-center p-0`} aria-label="캔버스에서 정밀 색 가져오기"
           onClick={onRequestCanvasEyedropper}><Pipette size={16} aria-hidden /></button> : null}
       </div>
-      {!session.valid ? <p id={`${id}-invalid`} role={showInvalid || error ? "alert" : undefined} className="text-xs text-warn">#RGB 또는 #RRGGBB 형식으로 입력하세요. 입력 내용은 유지됩니다.</p> : null}
+      {!session.valid ? <p id={`${id}-invalid`} role={showInvalid || error ? "alert" : undefined} className="text-xs text-warn">#RGB 또는 #RRGGBB 형식으로 입력하세요. 입력 내용은 유지돼요.</p> : null}
       {error && session.valid ? <p role="alert" className="text-xs text-warn">{error}</p> : null}
     </div>
     {swatches("최근 선택 색", recent)}
     {historyStatus === "loading" ? <p role="status" className="text-xs text-fg-2">{t("studio.brushCanvasStatus.color.recentLoading", "최근 색을 불러오는 중…")}</p>
       : historyStatus === "saving" ? <p role="status" className="text-xs text-fg-2">{t("studio.brushCanvasStatus.color.recentSaving", "최근 색 저장 중…")}</p>
         : historyStatus === "session-only" ? <div className="space-y-2 rounded-lg border border-line p-2">
-          <p role="status" aria-label="최근 색 저장 상태" className="text-xs text-warn">{t("studio.brushCanvasStatus.color.recentSaveFailed", "최근 색을 저장하지 못했습니다. 현재 세션에서만 사용할 수 있으며 창을 닫으면 사라질 수 있습니다.")}</p>
+          <p role="status" aria-label="최근 색 저장 상태" className="text-xs text-warn">{t("studio.brushCanvasStatus.color.recentSaveFailed", "최근 색을 저장하지 못했어요. 현재 세션에서만 사용할 수 있으며 창을 닫으면 사라질 수 있어요.")}</p>
           <details><summary className="min-h-9 cursor-pointer text-xs font-semibold">저장 문제 해결</summary>
             <p className="text-xs leading-relaxed text-fg-2">다른 Studio 탭의 저장 작업, 기기 저장 공간, 브라우저의 저장 제한을 확인하세요. 제한된 창에서는 일반 창을 사용해 보세요. 중요한 색상 코드는 먼저 복사해 두세요. 사이트 데이터를 삭제하기 전에 중요한 원고를 백업하세요.</p>
           </details>
@@ -258,7 +293,7 @@ export function StudioColorEditor({ session, onChange: publishRaw, onGestureComm
         </div> : null}
     <details className="rounded-lg border border-line p-2">
       <summary className="min-h-9 cursor-pointer text-xs font-semibold">시스템 색상 선택기</summary>
-      <p className="mb-2 text-xs text-fg-2">시스템 창에서 고른 뒤 색 적용으로 확정합니다.</p>
+      <p className="mb-2 text-xs text-fg-2">시스템 창에서 고른 뒤 색 적용으로 확정해요.</p>
       <div className="flex items-center gap-2"><input type="color" aria-label="시스템 색상 선택" value={session.color}
         onChange={(event) => onChange(event.currentTarget.value)} className="h-11 w-16 cursor-pointer" />
         <button type="button" className={button} onClick={onApplyRequest}>색 적용</button></div>

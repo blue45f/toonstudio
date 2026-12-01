@@ -211,7 +211,7 @@ export const AUTOMATION_SPECTRUM_PROFILES: readonly AutomationSpectrumProfile[] 
     percent: 0,
     label: "수동 프로 0%",
     shortLabel: "0% 수동 프로",
-    summary: "작가가 선화·연출·채색을 직접 통제합니다. AI는 요청한 단계에만 보조로 개입합니다.",
+    summary: "작가가 선화·연출·채색을 직접 통제해요. AI는 요청한 단계에만 보조로 개입해요.",
     ctaLabel: "수동 프로 6계층 작업대 열기",
     manualGuarantee: "자동 덮어쓰기 0% · 6계층 레이어 즉시 수동 작화",
     defaultLockedStages: ["director-storyboard", "rough-cleanup", "one-tap-coloring"],
@@ -221,7 +221,7 @@ export const AUTOMATION_SPECTRUM_PROFILES: readonly AutomationSpectrumProfile[] 
     percent: 50,
     label: "프로 어시스트 50%",
     shortLabel: "50% 프로 어시스트",
-    summary: "스토리 30%·선화 0%는 작가가 주도하고, 배경 95%·밑색·명암 85%를 AI가 분담합니다.",
+    summary: "스토리 30%·선화 0%는 작가가 주도하고, 배경 95%·밑색·명암 85%를 AI가 분담해요.",
     ctaLabel: "50% 프로 어시스트 실행",
     manualGuarantee: "잠근 단계 100% 보호 · 공정별 0~99% 자유 조합",
     defaultLockedStages: ["story-plot", "rough-cleanup"],
@@ -229,10 +229,10 @@ export const AUTOMATION_SPECTRUM_PROFILES: readonly AutomationSpectrumProfile[] 
   {
     mode: "hyper-auto-99",
     percent: 99,
-    label: "99% 원클릭 완자동",
-    shortLabel: "99% 원클릭 완자동",
-    summary: "아이디어 한 줄만으로 빈칸 추론부터 9단계 파이프라인·6계층 마스터 출력까지 한 번에 완주합니다.",
-    ctaLabel: "원클릭 99% 웹툰 생성",
+    label: "99% 완전 자동",
+    shortLabel: "99% 완전 자동",
+    summary: "아이디어 한 줄만으로 빈칸 추론부터 9단계 파이프라인·6계층 마스터 출력까지 한 번에 완주해요.",
+    ctaLabel: "99% 자동 웹툰 생성",
     manualGuarantee: "생성 직후 6계층 분리 레이어 100% 수동 편집 개방",
     defaultLockedStages: [],
   },
@@ -462,13 +462,10 @@ export function createArtistAutonomyPreset(
   };
 }
 
-export function loadSavedArtistAutonomyPresets(): readonly ArtistAutonomyPreset[] {
-  if (typeof window === "undefined") return [];
+function parseSavedArtistAutonomyPresets(raw: string): readonly ArtistAutonomyPreset[] | null {
   try {
-    const raw = window.localStorage.getItem(ARTIST_PRESET_STORAGE_KEY);
-    if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
+    if (!Array.isArray(parsed)) return null;
     const results: ArtistAutonomyPreset[] = [];
     for (const item of parsed) {
       if (
@@ -480,7 +477,12 @@ export function loadSavedArtistAutonomyPresets(): readonly ArtistAutonomyPreset[
         typeof item.id === "string" &&
         typeof item.name === "string" &&
         item.stageAutonomy &&
-        typeof item.stageAutonomy === "object"
+        typeof item.stageAutonomy === "object" &&
+        !Array.isArray(item.stageAutonomy) &&
+        (!("builtIn" in item) || typeof item.builtIn === "boolean") &&
+        (!("averagePercent" in item) || typeof item.averagePercent === "number") &&
+        Object.keys(item).every((key) => ["id", "name", "builtIn", "stageAutonomy", "averagePercent"].includes(key)) &&
+        Object.entries(item.stageAutonomy).every(([key, value]) => typeof value === "number" && PIPELINE_STAGE_ORDER.some((stage) => stage === key))
       ) {
         const normalized = normalizeStageAutonomy(
           DEFAULT_STAGE_AUTONOMY_BY_MODE["assist-50"],
@@ -493,20 +495,37 @@ export function loadSavedArtistAutonomyPresets(): readonly ArtistAutonomyPreset[
           stageAutonomy: normalized,
           averagePercent: computeAverageAutonomyPercent(normalized),
         });
-      }
+      } else return null;
     }
     return results;
   } catch {
-    return [];
+    return null;
   }
 }
 
-export function saveArtistAutonomyPresets(presets: readonly ArtistAutonomyPreset[]): void {
-  if (typeof window === "undefined") return;
+export function loadSavedArtistAutonomyPresets(): readonly ArtistAutonomyPreset[] {
+  if (typeof window === "undefined") return [];
   try {
-    const customOnly = presets.filter((preset) => !preset.builtIn);
-    window.localStorage.setItem(ARTIST_PRESET_STORAGE_KEY, JSON.stringify(customOnly));
+    const raw = window.localStorage.getItem(ARTIST_PRESET_STORAGE_KEY);
+    return raw === null ? [] : parseSavedArtistAutonomyPresets(raw) ?? [];
+  } catch { return []; }
+}
+
+export function saveArtistAutonomyPresets(presets: readonly ArtistAutonomyPreset[]): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const original = window.localStorage.getItem(ARTIST_PRESET_STORAGE_KEY);
+    if (original !== null && parseSavedArtistAutonomyPresets(original) === null) return false;
+    const customOnly = presets.filter((preset) => !preset.builtIn).map((preset) => {
+      const stageAutonomy = normalizeStageAutonomy(preset.stageAutonomy);
+      return { id: preset.id, name: preset.name, builtIn: false, stageAutonomy,
+        averagePercent: computeAverageAutonomyPercent(stageAutonomy) };
+    });
+    const serialized = JSON.stringify(customOnly);
+    window.localStorage.setItem(ARTIST_PRESET_STORAGE_KEY, serialized);
+    return window.localStorage.getItem(ARTIST_PRESET_STORAGE_KEY) === serialized;
   } catch {
-    // 저장소 제한 환경에서는 메모리 상태로만 유지한다.
+    // 실패를 호출자에게 알려 현재 화면의 설정과 기존 저장값을 구분한다.
+    return false;
   }
 }

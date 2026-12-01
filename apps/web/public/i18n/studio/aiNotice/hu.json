@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Generatív AI képútmutató",
-  "studio.aiNotice.description": "Ez a funkció generatív AI (OpenAI) segítségével hoz létre képeket. A létrehozott eredményeken AI jelvények jelennek meg.",
+  "studio.aiNotice.description": "Ez a funkció generatív AI segítségével hoz létre képeket. Ha van saját kép-API-kulcsa, annak a szolgáltatója készíti a képeket; ha nincs, a ToonStudio ingyenes kép-AI-ja (Cloudflare Workers AI), és a megadott leírás az adott szolgáltatóhoz kerül. A létrehozott eredményeken AI jelvények jelennek meg.",
   "studio.aiNotice.ruleCopyright": "Ne készítsen mások szerzői jogvédett műveit, karaktereit vagy valós személyek arcát.",
   "studio.aiNotice.ruleAccuracy": "Az AI eredmények pontatlanok lehetnek, vagy eltérhetnek a szándékától.",
   "studio.aiNotice.ruleResponsibility": "Ön felelős az Ön által létrehozott képek felhasználásáért.",

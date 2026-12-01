@@ -103,11 +103,11 @@ export function createStudioAssetLibraryMutations(
       if (!editorMountedRef.current || generation !== assetHydrationGenerationRef.current) return;
       if (failClosed) {
         setAssetStorageState("unavailable");
-        setError(`${resolvedMessage ?? err.message} 손상된 manifest나 누락된 blob을 일부만 불러오지 않았습니다.`);
+        setError(`${resolvedMessage ?? err.message} 손상된 manifest나 누락된 blob을 일부만 불러오지 않았어요.`);
       } else {
         assetMemoryModeRef.current = true;
         setAssetStorageState("memory");
-        setError(`SQLite/OPFS 소재 서재를 열지 못해 현재 탭 메모리만 사용합니다. 새로고침하면 변경이 사라집니다: ${
+        setError(`SQLite/OPFS 소재 서재를 열지 못해 현재 탭 메모리만 사용해요. 새로고침하면 변경이 사라져요: ${
           resolvedMessage ?? (err instanceof Error ? err.message : String(err))
         }`);
       }
@@ -126,7 +126,7 @@ export function createStudioAssetLibraryMutations(
     const actualHash = await assetLibrary.hashStudioAssetDataUrl(input.dataUrl);
     const expectedHash = assetLibrary.canonicalizeStudioAssetContentHash(input.contentHash);
     if (input.contentHash !== undefined && expectedHash !== actualHash) {
-      throw new Error("제공된 contentHash가 실제 에셋 바이트 SHA-256과 일치하지 않습니다.");
+      throw new Error("제공된 contentHash가 실제 소재 파일의 SHA-256과 일치하지 않아요.");
     }
     return {
       ...assetLibrary.createAssetRecord({ ...input, contentHash: actualHash }),
@@ -195,7 +195,7 @@ export function createStudioAssetLibraryMutations(
           setAssetsLoaded(true);
           setAssetsLoading(false);
           setAssetStorageState("memory");
-          setError(`SQLite/OPFS 저장에 실패해 에셋을 현재 탭 메모리에만 유지합니다. 새로고침하면 사라집니다: ${
+          setError(`SQLite/OPFS 저장에 실패해 소재를 현재 탭 메모리에만 두었어요. 새로고침하면 사라져요: ${
             resolvedMessage ?? (cause instanceof Error ? cause.message : String(cause))
           }`);
         }
@@ -219,7 +219,7 @@ export function createStudioAssetLibraryMutations(
           // A failed persistent delete is not a successful memory-only delete. Retain both the
           // row and storage authority, so retry remains possible and reload cannot resurrect it.
           const resolvedMessage = await resolveAssetLibraryErrorFromCauseLazy(cause);
-          throw new Error(`에셋 원본을 삭제하지 못해 보관함에 유지했습니다. 다시 시도해 주세요: ${
+          throw new Error(`소재 원본을 지우지 못해 서재에 그대로 두었어요. 다시 시도해 주세요: ${
             resolvedMessage ?? (cause instanceof Error ? cause.message : String(cause))
           }`, { cause });
         }
@@ -252,7 +252,7 @@ export function createStudioAssetLibraryMutations(
           if (!editorMountedRef.current || generation !== assetMutationGenerationRef.current) return;
           assetMemoryModeRef.current = true;
           setAssetStorageState("memory");
-          setError(`SQLite/OPFS 이름 변경에 실패해 현재 탭 메모리에서만 반영합니다. 새로고침하면 사라집니다: ${
+          setError(`SQLite/OPFS 이름 변경에 실패해 현재 탭 메모리에서만 반영해요. 새로고침하면 사라져요: ${
             resolvedMessage ?? (cause instanceof Error ? cause.message : String(cause))
           }`);
         }
@@ -275,7 +275,7 @@ export function createStudioAssetLibraryMutations(
       await saveStudioAssetMutation({ name: file.name, dataUrl: src, width, height });
     } catch (err) {
       const resolvedMessage = await resolveAssetLibraryErrorFromCauseLazy(err);
-      setError(resolvedMessage ?? (err instanceof Error ? err.message : "에셋 업로드 실패"));
+      setError(resolvedMessage ?? (err instanceof Error ? err.message : "소재를 올리지 못했어요. 다시 시도해 주세요."));
     } finally {
       e.target.value = "";
     }
@@ -289,7 +289,7 @@ export function createStudioAssetLibraryMutations(
       const resolvedMessage = await resolveAssetLibraryErrorFromCauseLazy(err);
       if (!editorMountedRef.current) return;
       setAssetsLoading(false);
-      setError(resolvedMessage ?? (err instanceof Error ? err.message : "에셋 삭제 실패"));
+      setError(resolvedMessage ?? (err instanceof Error ? err.message : "소재를 지우지 못했어요. 다시 시도해 주세요."));
     }
   }
 

@@ -43,10 +43,13 @@ import {
 } from "./studio-mannequin-hand-preset-storage";
 import type {
   StudioMannequinFingerName,
+  StudioMannequinFingerPose,
   StudioMannequinJointId,
   StudioMannequinVec3,
 } from "./studio-mannequin-model";
 import type { StudioMannequinPose } from "./studio-mannequin-poses";
+import { buildSplayedHandDigitPrimitives } from "./studio-mannequin-hand-geometry";
+import { studioMannequinFingerPoseFromCurls } from "./studio-mannequin-model";
 import {
   STUDIO_HAND_FINGER_ORDER,
   STUDIO_HAND_PRESET_CATEGORIES,
@@ -113,6 +116,7 @@ export interface StudioMagicPoserScene {
    * 손가락별 컬(0–100)을 실제 3D 손가락 관절에 반영한다. 호스트가 없으면
    * 손 실루엣 미리보기만 갱신된다(기존 동작 유지).
    */
+  readonly setFingerSpread?: (side: "left" | "right", spread: StudioMannequinHandPreset["splayDeg"]) => void;
   readonly setFingerCurls?: (
     side: "left" | "right",
     curls: Partial<Record<StudioMannequinFingerName, number>>,
@@ -144,6 +148,7 @@ export interface StudioMagicPoserPanelProps {
   readonly onApplyCameraBookmark?: (bookmark: StudioCameraBookmark) => void;
   /** 호스트의 현재 포즈(포즈 강도가 다른 경로의 포즈 변경을 알아채는 근거). */
   readonly currentPose?: StudioMannequinPose;
+  readonly currentFingerPose?: StudioMannequinFingerPose;
   /** 호스트가 되돌리기를 소유하면 패널 자체 되돌리기 줄을 숨기고 기록도 호스트에 맡긴다. */
   readonly hostOwnsHistory?: boolean;
   readonly className?: string;
@@ -190,100 +195,24 @@ const TIME_OF_DAY_ORDER: readonly StudioMannequinTimeOfDay[] = [
 // 컬(0~100)에서 그린 실루엣 미니어처다. 이미지 에셋이 없어도 동작하는
 // 순수 SVG라 다크/라이트·모바일·reduced-motion 대응이 자동으로 된다.
 
-interface HandSilhouettePoint {
-  readonly x: number;
-  readonly y: number;
-}
-
-function formatHandSilhouettePoints(points: readonly HandSilhouettePoint[]): string {
-  return points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
-}
-
-interface HandFingerSpec {
-  readonly base: HandSilhouettePoint;
-  /** 손가락 길이 [마디1, 마디2]. */
-  readonly lengths: readonly [number, number];
-  /** 휴식 방향(수직 기준 deg). 손바닥 쪽(아래)으로 양수. */
-  readonly restDeg: number;
-}
-
-/** 검지·중지·약지·새끼. 손바닥 정면, 손가락 위쪽. */
-const HAND_FINGER_SPECS: readonly HandFingerSpec[] = [
-  { base: { x: 25, y: 46 }, lengths: [9, 7.5], restDeg: -4 },
-  { base: { x: 30.5, y: 44 }, lengths: [9.5, 8], restDeg: 0 },
-  { base: { x: 36, y: 46 }, lengths: [9, 7.5], restDeg: 4 },
-  { base: { x: 40.5, y: 49.5 }, lengths: [7.5, 6.5], restDeg: 9 },
-];
-
-/** 컬(0~100) → 마디별 굽힘 각도(deg). */
-function handFingerBendAngles(curl: number): readonly [number, number] {
-  const clamped = Math.min(100, Math.max(0, curl));
-  return [clamped * 1.35, clamped * 0.9];
-}
-
-function bendHandPoint(from: HandSilhouettePoint, angleDeg: number, length: number): HandSilhouettePoint {
-  const rad = (angleDeg * Math.PI) / 180;
-  return {
-    x: from.x + length * Math.sin(rad),
-    y: from.y - length * Math.cos(rad),
-  };
-}
-
-function handFingerPoints(
-  spec: HandFingerSpec,
-  curl: number,
-): readonly [HandSilhouettePoint, HandSilhouettePoint, HandSilhouettePoint] {
-  const [bend1, bend2] = handFingerBendAngles(curl);
-  const mid = bendHandPoint(spec.base, spec.restDeg + bend1, spec.lengths[0]);
-  const tip = bendHandPoint(mid, spec.restDeg + bend1 + bend2, spec.lengths[1]);
-  return [spec.base, mid, tip];
-}
-
-function handThumbPoints(
-  curl: number,
-): readonly [HandSilhouettePoint, HandSilhouettePoint, HandSilhouettePoint] {
-  const base: HandSilhouettePoint = { x: 20.5, y: 63 };
-  const clamped = Math.min(100, Math.max(0, curl));
-  // 휴식 시 왼쪽 위(-55°)를 향하고, 구부릴수록 손바닥 쪽으로 감긴다.
-  const bend1 = -55 + clamped * 0.75;
-  const bend2 = bend1 + clamped * 0.55;
-  const mid = bendHandPoint(base, bend1, 7);
-  const tip = bendHandPoint(mid, bend2, 6.5);
-  return [base, mid, tip];
-}
-
-/** 손가락 컬에서 그린 정면 손 실루엣. 주먹(100)은 감기고 펼침(0)은 펴진다. */
-function StudioHandPresetSilhouette({
-  label,
-  curl,
-  className,
-}: {
-  /** aria-label에 쓸 프리셋 이름. */
-  readonly label: string;
-  /** 손가락별 컬(0~100). 0 = 폄, 100 = 완전히 구부림. */
-  readonly curl: StudioHandFingerCurl;
-  readonly className?: string;
-}): ReactElement {
+/** 실제 손 메시와 같은 마디를 손바닥 앞쪽에서 투영한다. */
+function StudioHandPresetSilhouette({ preset }: { readonly preset: StudioMannequinHandPreset }): ReactElement {
+  const segments = useMemo(() => {
+    const pose = studioMannequinFingerPoseFromCurls({ left: preset.curl });
+    return buildSplayedHandDigitPrimitives("leftHand", 1, 1, pose.left ?? {}, preset.splayDeg)
+      .filter((primitive) => primitive.kind === "capsule");
+  }, [preset]);
+  const project = ([x, y, z]: StudioMannequinVec3) => [32 - 68 * x + 18 * z, 76 + 56 * y - 5 * z];
   return (
-    <svg
-      viewBox="0 0 64 88"
-      className={className ?? "h-16 w-full text-fg-3"}
-      role="img"
-      aria-label={`${label} 손 모양 실루엣`}
-    >
-      {/* 손목 */}
-      <line x1={27} y1={76} x2={38} y2={76} stroke="currentColor" strokeWidth={8} strokeLinecap="round" opacity={0.55} />
-      {/* 손바닥 */}
-      <rect x={21} y={44} width={22.5} height={30} rx={9} fill="currentColor" opacity={0.3} />
-      {/* 손가락 4개 */}
-      <g stroke="currentColor" strokeLinecap="round" fill="none" strokeWidth={3.2}>
-        {HAND_FINGER_SPECS.map((spec, index) => (
-          <polyline
-            key={index}
-            points={formatHandSilhouettePoints(handFingerPoints(spec, [curl.index, curl.middle, curl.ring, curl.little][index] ?? 0))}
-          />
-        ))}
-        <polyline points={formatHandSilhouettePoints(handThumbPoints(curl.thumb))} />
+    <svg viewBox="0 0 64 88" className="h-16 w-full text-fg-3" role="img" aria-label={`${preset.name} 손 모양 실루엣`}>
+      <path d="M25 77 Q25 69 20 60 Q16 54 18 47 Q19 40 30 41 Q45 39 47 47 Q50 56 45 64 L39 77 Z"
+        fill="currentColor" fillOpacity={0.28} stroke="currentColor" strokeWidth={1.2} />
+      <g stroke="currentColor" strokeLinecap="round">
+        {segments.map((segment, i) => {
+          const [x1, y1] = project(segment.from);
+          const [x2, y2] = project(segment.to);
+          return <polyline key={i} points={`${x1},${y1} ${x2},${y2}`} strokeWidth={segment.radius * 100} fill="none" />;
+        })}
       </g>
     </svg>
   );
@@ -315,10 +244,10 @@ function HandPresetCard({
         type="button"
         onClick={() => onApply(preset)}
         aria-label={preset.name}
-        title={`${preset.name} — 클릭하면 손에 바로 적용 · ${preset.description}`}
+        title={`${preset.name}. ${preset.description} 클릭하면 손에 바로 적용돼요.`}
         className="flex w-full flex-col rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
-        <StudioHandPresetSilhouette label={preset.name} curl={preset.curl} />
+        <StudioHandPresetSilhouette preset={preset} />
         <span className="mt-1 block truncate text-[0.7rem] font-bold text-fg" aria-hidden>
           {preset.name}
         </span>
@@ -354,6 +283,7 @@ export function StudioMagicPoserPanel({
   onBodyMorphChange,
   onApplyCameraBookmark,
   currentPose,
+  currentFingerPose,
   hostOwnsHistory = false,
   className,
 }: StudioMagicPoserPanelProps): ReactElement {
@@ -364,7 +294,7 @@ export function StudioMagicPoserPanel({
   const [historySnapshot, setHistorySnapshot] =
     useState<StudioPoseHistory>(historyRef.current);
   const historyGestureRecordedRef = useRef(false);
-  const [lastAppliedHandId, setLastAppliedHandId] = useState<string | null>(null);
+  const [lastHand, setLastHand] = useState<{ name: string; side: StudioMannequinHandSide | "both"; mirrored: boolean } | null>(null);
 
   // MP1 손
   const [handQuery, setHandQuery] = useState("");
@@ -372,20 +302,19 @@ export function StudioMagicPoserPanel({
   const [handSide, setHandSide] = useState<StudioMannequinHandSide>("right");
   const [handBoth, setHandBoth] = useState(false);
   const [handMirrored, setHandMirrored] = useState(false);
-  const [handPresetId, setHandPresetId] = useState<string | null>(null);
   const [handFavorites, setHandFavorites] = useState<string[]>(() =>
     readMannequinHandPresetFavorites(),
   );
   const [handRecent, setHandRecent] = useState<string[]>(() =>
     readMannequinHandPresetRecent(),
   );
-  const [fingerCurl, setFingerCurl] = useState<StudioHandFingerCurl>({
-    thumb: 0,
-    index: 0,
-    middle: 0,
-    ring: 0,
-    little: 0,
+  const [curlsBySide, setCurlsBySide] = useState<Record<StudioMannequinHandSide, StudioHandFingerCurl>>(() => {
+    const open = { thumb: 0, index: 0, middle: 0, ring: 0, little: 0 };
+    return { left: open, right: open };
   });
+  const readCurl = (finger: StudioHandFingerName) => currentFingerPose
+    ? currentFingerPose[handSide]?.[finger]?.[0] ?? 0
+    : curlsBySide[handSide][finger];
 
   // MP3 라이팅 — 씬에 이미 적용된 릭에서 시작한다(null = 기본 3점 리그). 빈 릭으로 시작해
   // 탭을 열 때마다 씬 조명을 기본값으로 덮어쓰고 "조명 0개"로 표시하던 문제를 막는다.
@@ -448,10 +377,6 @@ export function StudioMagicPoserPanel({
     [historySnapshot],
   );
 
-  const lastHandName = lastAppliedHandId
-    ? getStudioMannequinHandPreset(lastAppliedHandId)?.name ?? lastAppliedHandId
-    : null;
-
   function applyPoseToScene(pose: StudioMannequinPose): void {
     scene?.setPose(pose);
   }
@@ -494,20 +419,20 @@ export function StudioMagicPoserPanel({
 
   function handleApplyHandPreset(preset: StudioMannequinHandPreset): void {
     pushPoseHistory();
-    setHandPresetId(preset.id);
-    setLastAppliedHandId(preset.id);
+    setLastHand({ name: preset.name, side: handBoth ? "both" : handSide, mirrored: handMirrored && (handBoth || handSide === "right") });
     setHandRecent(recordMannequinHandPresetRecent(preset.id));
-    setFingerCurl({ ...preset.curl });
+    setCurlsBySide((previous) => handBoth ? { left: preset.curl, right: preset.curl } : { ...previous, [handSide]: preset.curl });
     if (!scene) return;
     const sides: readonly StudioMannequinHandSide[] = handBoth
       ? ["left", "right"]
       : [handSide];
     for (const side of sides) {
       // 손가락 컬은 실루엣 미리보기만이 아니라 실제 3D 손가락 관절에도 닿는다.
-      scene.setFingerCurls?.(side, { ...preset.curl });
+      scene.setFingerCurls?.(side, preset.curl);
+      scene.setFingerSpread?.(side, preset.splayDeg);
       const mirror = handMirrored && side === "right";
       const applied = mirror
-        ? applyStudioMannequinHandPresetMirrored(preset, side)
+        ? applyStudioMannequinHandPresetMirrored(preset, "left")
         : applyStudioMannequinHandPreset(preset, side);
       for (const [jointId, rotation] of Object.entries(applied.angles)) {
         if (rotation) scene.setJointRotation(jointId as StudioMannequinJointId, rotation);
@@ -525,24 +450,18 @@ export function StudioMagicPoserPanel({
   }
 
   function handleFingerCurlChange(finger: StudioHandFingerName, value: number): void {
-    const next = { ...fingerCurl, [finger]: clampStudioHandCurlValue(value) };
-    setFingerCurl(next);
+    const curl = clampStudioHandCurlValue(value);
+    setCurlsBySide((previous) => ({
+      left: handBoth || handSide === "left" ? { ...previous.left, [finger]: curl } : previous.left,
+      right: handBoth || handSide === "right" ? { ...previous.right, [finger]: curl } : previous.right,
+    }));
     if (!scene) return;
     const sides: readonly StudioMannequinHandSide[] = handBoth
       ? ["left", "right"]
       : [handSide];
     // 프리셋 선택 여부와 무관하게 손가락 관절은 항상 실제 형상에 반영한다.
     for (const side of sides) {
-      scene.setFingerCurls?.(side, { ...next });
-    }
-    const preset = handPresetId ? getStudioMannequinHandPreset(handPresetId) : undefined;
-    if (!preset) return;
-    pushPoseHistoryOncePerGesture();
-    for (const side of sides) {
-      const applied = applyStudioMannequinHandPreset(preset, side, next);
-      for (const [jointId, rotation] of Object.entries(applied.angles)) {
-        if (rotation) scene.setJointRotation(jointId as StudioMannequinJointId, rotation);
-      }
+      scene.setFingerCurls?.(side, { [finger]: curl });
     }
   }
 
@@ -591,11 +510,11 @@ export function StudioMagicPoserPanel({
 
   function handleCopyPose(): void {
     if (!scene) {
-      setCloneNotice(frozenStatus4Text("studio.frozenStatus4.magic.cloneNoScene", "3D 씬이 연결되지 않아 포즈를 복사할 수 없습니다."));
+      setCloneNotice(frozenStatus4Text("studio.frozenStatus4.magic.cloneNoScene", "3D 씬이 연결되지 않아 포즈를 복사할 수 없어요."));
       return;
     }
     setClonedPose(cloneStudioMannequinPose(scene.getPose()));
-    setCloneNotice(frozenStatus4Text("studio.frozenStatus4.magic.cloneCopied", "현재 포즈를 복사했습니다. 붙여넣기로 언제든 되돌릴 수 있습니다."));
+    setCloneNotice(frozenStatus4Text("studio.frozenStatus4.magic.cloneCopied", "현재 포즈를 복사했어요. 붙여넣기로 언제든 되돌릴 수 있어요."));
   }
 
   function handlePastePose(): void {
@@ -604,7 +523,7 @@ export function StudioMagicPoserPanel({
       return;
     }
     applyPoseToScene(cloneStudioMannequinPose(clonedPose));
-    setCloneNotice(frozenStatus4Text("studio.frozenStatus4.magic.clonePasted", "복사한 포즈를 적용했습니다."));
+    setCloneNotice(frozenStatus4Text("studio.frozenStatus4.magic.clonePasted", "복사한 포즈를 적용했어요."));
   }
 
   function handleApplyExpression(comboId: string): void {
@@ -618,8 +537,8 @@ export function StudioMagicPoserPanel({
   if (!scene) {
     return (
       <div className={cn("rounded-xl border border-dashed p-6 text-center", className)}>
-        <p className="text-sm font-semibold">{frozenStatus4Text("studio.frozenStatus4.magic.emptyNoScene", "3D 씬이 연결되지 않았습니다")}</p>
-        <p className="mt-1 text-xs text-fg-3">{frozenStatus4Text("studio.frozenStatus4.magic.emptyNoSceneDesc", "데생 인형 씬이 준비되면 포즈·손·조명·카메라·체형·표정을 여기서 조절할 수 있습니다.")}</p>
+        <p className="text-sm font-semibold">{frozenStatus4Text("studio.frozenStatus4.magic.emptyNoScene", "3D 씬이 연결되지 않았어요")}</p>
+        <p className="mt-1 text-xs text-fg-3">{frozenStatus4Text("studio.frozenStatus4.magic.emptyNoSceneDesc", "데생 인형 씬이 준비되면 포즈, 손, 조명, 카메라, 체형, 표정을 여기서 조절할 수 있어요.")}</p>
       </div>
     );
   }
@@ -646,7 +565,7 @@ export function StudioMagicPoserPanel({
           type="button"
           onClick={handleUndoPose}
           disabled={!historyDescription.canUndo}
-          title={historyDescription.canUndo ? `이전 포즈로 되돌리기 (${historyDescription.undoCount}개)` : frozenStatus4Text("studio.frozenStatus4.magic.undoEmpty", "되돌릴 변경이 없습니다")}
+          title={historyDescription.canUndo ? `이전 포즈로 되돌리기 (${historyDescription.undoCount}개)` : frozenStatus4Text("studio.frozenStatus4.magic.undoEmpty", "되돌릴 변경이 없어요")}
           aria-label={`포즈 되돌리기${historyDescription.canUndo ? ` (${historyDescription.undoCount}개 가능)` : ""}`}
           className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-[0.7rem] font-semibold text-fg-2 transition-colors hover:border-accent/60 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
         >
@@ -656,7 +575,7 @@ export function StudioMagicPoserPanel({
           type="button"
           onClick={handleRedoPose}
           disabled={!historyDescription.canRedo}
-          title={historyDescription.canRedo ? `다시 실행하기 (${historyDescription.redoCount}개)` : frozenStatus4Text("studio.frozenStatus4.magic.redoEmpty", "다시 실행할 변경이 없습니다")}
+          title={historyDescription.canRedo ? `다시 실행하기 (${historyDescription.redoCount}개)` : frozenStatus4Text("studio.frozenStatus4.magic.redoEmpty", "다시 실행할 변경이 없어요")}
           aria-label={`포즈 다시실행${historyDescription.canRedo ? ` (${historyDescription.redoCount}개 가능)` : ""}`}
           className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-[0.7rem] font-semibold text-fg-2 transition-colors hover:border-accent/60 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
         >
@@ -683,16 +602,16 @@ export function StudioMagicPoserPanel({
           <StudioPoseFirstRunGuide
             scope="magic-poser-hand"
             icon={Hand}
-            title="손 프리셋 — 10초 가이드"
+            title="손 프리셋 10초 사용법"
             steps={[
-              { ko: "손 모양 카드를 클릭하면 3D 손에 바로 적용됩니다 (실시간 미리보기).", en: "Click a hand card to apply it to the 3D hand instantly." },
-              { ko: "왼손/오른손/양손을 고르고, 좌우 미러로 반대손에도 반영하세요.", en: "Pick left/right/both hands, mirror to the other hand." },
-              { ko: "손가락 슬라이더 5개로 굽힘을 미세 조절할 수 있습니다.", en: "Fine-tune each finger with the five curl sliders." },
+              { ko: "손 모양 카드를 클릭하면 3D 손에 바로 적용돼요 (실시간 미리보기).", en: "Click a hand card to apply it to the 3D hand instantly." },
+              { ko: "왼손, 오른손, 양손을 선택하세요. 좌우 미러를 켜면 오른손목 각도를 반사해요.", en: "Select the left, right or both hands. Mirror reflects the right wrist angle." },
+              { ko: "손가락 슬라이더 5개로 굽힘을 미세 조절할 수 있어요.", en: "Fine-tune each finger with the five curl sliders." },
             ]}
           />
           <StudioSectionHeader
             title={`손 프리셋 ${STUDIO_MANNEQUIN_HAND_PRESETS.length}종`}
-            description="손 모양 카드를 누르면 3D 손목 관절에 바로 적용됩니다. 실루엣은 손가락 굽힘(curl)에서 그린 미리보기입니다."
+            description="카드를 누르면 선택한 손목과 다섯 손가락에 적용돼요."
           />
           <div className="mb-2 flex flex-wrap items-center gap-1.5">
             <StudioToggleChip active={handSide === "left" && !handBoth} onClick={() => { setHandSide("left"); setHandBoth(false); }}>
@@ -751,7 +670,7 @@ export function StudioMagicPoserPanel({
                     type="button"
                     onClick={() => handleApplyHandPreset(preset)}
                     aria-label={`${preset.name} 손 프리셋 적용`}
-                    title={`${preset.name} — 클릭하면 바로 적용`}
+                    title={`${preset.name}. 클릭하면 바로 적용돼요.`}
                     className="inline-flex max-w-full items-center gap-1 truncate rounded-full border border-accent/40 bg-accent-soft/30 px-2.5 py-1 text-[0.68rem] font-semibold text-fg-2 transition-colors hover:bg-accent-soft/60"
                   >
                     <span className="truncate">{preset.name}</span>
@@ -792,12 +711,12 @@ export function StudioMagicPoserPanel({
             ))}
           </div>
           {filteredHandPresets.length === 0 && (
-            <p className="mt-2 text-xs text-fg-3">{frozenStatus4Text("studio.frozenStatus4.magic.handSearchEmpty", "검색 결과가 없습니다. 다른 단어로 검색해 보세요.")}</p>
+            <p className="mt-2 text-xs text-fg-3">{frozenStatus4Text("studio.frozenStatus4.magic.handSearchEmpty", "검색 결과가 없어요. 다른 단어로 검색해 보세요.")}</p>
           )}
           <p role="status" className="mt-2 text-[0.66rem] text-fg-3">
-            {lastHandName
-              ? frozenStatus4Text("studio.frozenStatus4.magic.handApplied", { name: lastHandName, side: handBoth ? frozenStatus4Text("studio.frozenStatus4.magic.sideBoth", "양손") : handSide === "left" ? frozenStatus4Text("studio.frozenStatus4.magic.sideLeft", "왼손") : frozenStatus4Text("studio.frozenStatus4.magic.sideRight", "오른손"), mirror: handMirrored ? frozenStatus4Text("studio.frozenStatus4.magic.mirrorFragment", " · 미러") : "" }, "적용된 손: {name} · {side}{mirror}")
-              : frozenStatus4Text("studio.frozenStatus4.magic.handNone", "아직 적용된 손 프리셋이 없습니다. 카드를 클릭해 보세요.")}
+            {lastHand
+              ? frozenStatus4Text("studio.frozenStatus4.magic.handApplied", { name: lastHand.name, side: lastHand.side === "both" ? frozenStatus4Text("studio.frozenStatus4.magic.sideBoth", "양손") : lastHand.side === "left" ? frozenStatus4Text("studio.frozenStatus4.magic.sideLeft", "왼손") : frozenStatus4Text("studio.frozenStatus4.magic.sideRight", "오른손"), mirror: lastHand.mirrored ? frozenStatus4Text("studio.frozenStatus4.magic.mirrorFragment", " · 미러") : "" }, "적용된 손: {name} · {side}{mirror}")
+              : frozenStatus4Text("studio.frozenStatus4.magic.handNone", "아직 적용된 손 프리셋이 없어요. 카드를 클릭해 보세요.")}
           </p>
           <div className="mt-2 space-y-1" onPointerDownCapture={resetHistoryGesture}>
             {STUDIO_HAND_FINGER_ORDER.map((finger) => (
@@ -807,9 +726,9 @@ export function StudioMagicPoserPanel({
                 min={0}
                 max={100}
                 step={1}
-                value={fingerCurl[finger]}
+                value={readCurl(finger)}
                 onChange={(v) => handleFingerCurlChange(finger, v)}
-                readout={`${Math.round(fingerCurl[finger])}`}
+                readout={`${Math.round(readCurl(finger))}`}
               />
             ))}
           </div>
@@ -820,13 +739,13 @@ export function StudioMagicPoserPanel({
         <section aria-label="라이팅 스튜디오">
           <StudioSectionHeader
             title="라이팅 스튜디오"
-            description="시간대 프리셋과 그림자 옵션을 조절하세요. LT 명암 힌트는 선화 변환 시 참고값입니다."
+            description="시간대 프리셋과 그림자 옵션을 조절하세요. LT 명암 힌트는 선화 변환 시 참고값이에요."
           />
           <div className="mb-2 flex flex-wrap gap-1.5" role="group" aria-label="조명 프리셋">
             <StudioToggleChip
               active={lightingReadout.usesDefaultRig}
               onClick={() => commitLightingRig(createStudioMannequinLightingRig())}
-              title="처음 열 때의 기본 3점 조명(키·필·림)으로 되돌립니다."
+              title="처음 열 때의 기본 3점 조명(키, 필, 림)으로 되돌려요."
             >
               기본 3점
             </StudioToggleChip>
@@ -858,8 +777,8 @@ export function StudioMagicPoserPanel({
           </dl>
           <p role="status" className="mt-2 text-[0.66rem] text-fg-3">
             {scene.setLightingRig
-              ? frozenStatus4Text("studio.frozenStatus4.magic.lightingLive", "조명 변경이 3D 뷰포트 조명에 실시간으로 반영됩니다.")
-              : frozenStatus4Text("studio.frozenStatus4.magic.lightingHintOnly", "이 호스트는 조명을 뷰포트에 연결하지 않아 LT 명암 힌트만 갱신됩니다.")}
+              ? frozenStatus4Text("studio.frozenStatus4.magic.lightingLive", "조명 변경이 3D 뷰포트 조명에 실시간으로 반영돼요.")
+              : frozenStatus4Text("studio.frozenStatus4.magic.lightingHintOnly", "이 호스트는 조명을 뷰포트에 연결하지 않아 LT 명암 힌트만 갱신돼요.")}
           </p>
         </section>
       )}
@@ -868,7 +787,7 @@ export function StudioMagicPoserPanel({
         <section aria-label="카메라 북마크">
           <StudioSectionHeader
             title="카메라 북마크"
-            description="자주 쓰는 앵글을 저장해 두었다가 한 번에 불러옵니다."
+            description="자주 쓰는 앵글을 저장해 두었다가 한 번에 불러와요."
           />
           <StudioSliderRow
             label="FOV"
@@ -925,7 +844,7 @@ export function StudioMagicPoserPanel({
             ))}
           </ul>
           {bookmarks.length === 0 && (
-            <p className="mt-2 text-xs text-fg-3">{frozenStatus4Text("studio.frozenStatus4.magic.bookmarksEmpty", "저장된 북마크가 없습니다. 위에서 이름을 입력하고 저장해 보세요.")}</p>
+            <p className="mt-2 text-xs text-fg-3">{frozenStatus4Text("studio.frozenStatus4.magic.bookmarksEmpty", "저장된 북마크가 없어요. 위에서 이름을 입력하고 저장해 보세요.")}</p>
           )}
         </section>
       )}
@@ -934,7 +853,7 @@ export function StudioMagicPoserPanel({
         <section aria-label="체형 모프">
           <StudioSectionHeader
             title="체형 모프"
-            description="근육·체지방·슬림을 −100~+100으로 조절하고 두신 프리셋을 고릅니다."
+            description="근육, 체지방, 슬림을 −100~+100으로 조절하고 두신 프리셋을 골라요."
           />
           <div className="space-y-1">
             {(
@@ -975,7 +894,7 @@ export function StudioMagicPoserPanel({
         <section aria-label="포즈 복제">
           <StudioSectionHeader
             title="포즈 복제"
-            description="현재 포즈를 깊은 복사해 두었다가 언제든 되돌릴 수 있습니다."
+            description="현재 포즈를 깊은 복사해 두었다가 언제든 되돌릴 수 있어요."
           />
           <div className="flex gap-1.5">
             <button
@@ -996,7 +915,7 @@ export function StudioMagicPoserPanel({
           </div>
           {cloneNotice && <p className="mt-2 text-xs text-fg-3">{cloneNotice}</p>}
           {!clonedPose && !cloneNotice && (
-            <p className="mt-2 text-xs text-fg-3">{frozenStatus4Text("studio.frozenStatus4.magic.cloneEmpty", "아직 복사한 포즈가 없습니다.")}</p>
+            <p className="mt-2 text-xs text-fg-3">{frozenStatus4Text("studio.frozenStatus4.magic.cloneEmpty", "아직 복사한 포즈가 없어요.")}</p>
           )}
         </section>
       )}
@@ -1005,7 +924,7 @@ export function StudioMagicPoserPanel({
         <section aria-label="조작 핸들 가이드">
           <StudioSectionHeader
             title="조작 핸들 가이드"
-            description="3D 뷰에서 드래그할 수 있는 핸들 4종의 역할입니다."
+            description="3D 뷰에서 드래그할 수 있는 핸들 4종의 역할이에요."
           />
           <ul className="space-y-2">
             {STUDIO_MANNEQUIN_HANDLE_GUIDES.map((guide) => (
@@ -1025,7 +944,7 @@ export function StudioMagicPoserPanel({
         <section aria-label="VRM 표정">
           <StudioSectionHeader
             title="VRM 표정 블렌드셰이프"
-            description="표정 콤보를 고르면 연결된 VRM 캐릭터에 적용됩니다."
+            description="표정 콤보를 고르면 연결된 VRM 캐릭터에 적용돼요."
           />
           <StudioSliderRow
             label="표정 강도"
@@ -1063,7 +982,7 @@ export function StudioMagicPoserPanel({
           </div>
           {!onApplyExpression && (
             <p className="mt-2 text-xs text-fg-3">
-              {frozenStatus4Text("studio.frozenStatus4.magic.expressionNoVrm", "VRM 캐릭터가 연결되지 않아 표정이 3D에 반영되지 않습니다. 표정 스펙만 선택됩니다.")}
+              {frozenStatus4Text("studio.frozenStatus4.magic.expressionNoVrm", "VRM 캐릭터가 연결되지 않아 표정이 3D에 반영되지 않아요. 표정 스펙만 선택돼요.")}
             </p>
           )}
         </section>

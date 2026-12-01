@@ -157,7 +157,7 @@ export const KITBASH_COMPOSITE_PRESETS: readonly BgCompositePreset[] = [
   {
     id: "prop_utility_pole_rig",
     category: "prop",
-    label: "전신주·변압기·배전함",
+    label: "전신주, 변압기, 배전함",
     description: "콘크리트 전주 · 2단 완철 · 주상 변압기 2기 · 가로등 · 안전띠",
     footprint: 0.75,
     parts: [
@@ -415,7 +415,7 @@ export const KITBASH_V10_BG_OBJECT_PRESETS: readonly BgCompositePreset[] = [
   {
     id: "prop_classroom_podium_lockers",
     category: "prop",
-    label: "교실 칠판·교탁·사물함 벽",
+    label: "교실 칠판, 교탁, 사물함 벽",
     description: "웨인스코팅 벽체 · 와이드 칠판 · 원목 교탁 · 학생 사물함",
     footprint: 2.0,
     parts: [
@@ -435,7 +435,7 @@ export const KITBASH_V10_BG_OBJECT_PRESETS: readonly BgCompositePreset[] = [
   {
     id: "prop_hanok_jangdokdae_wall",
     category: "prop",
-    label: "한옥 기와담장·장독대·석등",
+    label: "한옥 기와담장, 장독대, 석등",
     description: "암수키와 토담 · 2단 장대석 · 옹기 항아리 군락 · 사각 석등",
     footprint: 1.75,
     parts: [
@@ -485,7 +485,7 @@ export const KITBASH_V10_BG_OBJECT_PRESETS: readonly BgCompositePreset[] = [
   {
     id: "prop_fantasy_alchemy_bookshelf",
     category: "prop",
-    label: "마탑 아치 서가·포션·촛대",
+    label: "마탑 아치 서가, 포션, 촛대",
     description: "황동 아치 원목 서가 · 마도서 묶음 · 발광 포션 · 3구 촛대",
     footprint: 1.25,
     parts: [

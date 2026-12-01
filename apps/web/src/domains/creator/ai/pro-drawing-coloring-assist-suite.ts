@@ -200,26 +200,26 @@ export function runAidStudioPipeline(input: AidStudioPipelineInput = {}): AidStu
       stageId: "01-sketch" as const,
       stageLabelKo: "01 스케치 (드로잉 & 라이브 스케치)",
       actionButtonLabelKo: "스케치로 선화 생성",
-      technicalSummaryKo: `${brushCanvasSpec.canvasWidthPx}×${brushCanvasSpec.canvasHeightPx} 캔버스에서 인물의 위치와 포즈를 러프하게 드로잉하고 생성 영역(${selectedRegionsCount}개)에 '${characterName}' 캐릭터를 지정합니다.`,
+      technicalSummaryKo: `${brushCanvasSpec.canvasWidthPx}×${brushCanvasSpec.canvasHeightPx} 캔버스에서 인물의 위치와 포즈를 러프하게 드로잉하고 생성 영역(${selectedRegionsCount}개)에 '${characterName}' 캐릭터를 지정해요.`,
     },
     {
       stageId: "02-lineart-pentouch" as const,
       stageLabelKo: "02 선화 (펜터치 생성)",
       actionButtonLabelKo: "선화로 채색 생성",
-      technicalSummaryKo: `콘티 구도와 '${characterName}' 선화 레퍼런스(${lineartRefCount}장)를 바탕으로 머릿결과 옷 주름까지 깔끔한 펜터치 레이어로 구체화합니다.`,
+      technicalSummaryKo: `콘티 구도와 '${characterName}' 선화 레퍼런스(${lineartRefCount}장)를 바탕으로 머릿결과 옷 주름까지 깔끔한 펜터치 레이어로 구체화해요.`,
     },
     {
       stageId: "03-coloring" as const,
       stageLabelKo: "03 채색 (밑색·분위기 채색)",
       actionButtonLabelKo: "선택 영역 채색 생성",
-      technicalSummaryKo: `등록된 채색 레퍼런스(${colorRefCount}장)를 색 기준으로 삼아 요청한 조명·분위기에 맞춰 채색 패널 새 레이어를 생성합니다.`,
+      technicalSummaryKo: `등록된 채색 레퍼런스(${colorRefCount}장)를 색 기준으로 삼아 요청한 조명·분위기에 맞춰 채색 패널 새 레이어를 생성해요.`,
     },
     {
       stageId: "04-background" as const,
       stageLabelKo: "04 배경 (채색 캔버스 영역 배경 생성)",
       actionButtonLabelKo: `${selectedRegionsCount}개 영역 배경 생성`,
       technicalSummaryKo:
-        "별도 배경 패널로 이동하지 않고 채색 캔버스에서 영역을 지정해 캐릭터 뒤에 새 배경 레이어를 추가하며, 겹치는 이전 AI 배경은 자동 숨김 처리합니다.",
+        "별도 배경 패널로 이동하지 않고 채색 캔버스에서 영역을 지정해 캐릭터 뒤에 새 배경 레이어를 추가하며, 겹치는 이전 AI 배경은 자동 숨김 처리해요.",
     },
   ]);
 
@@ -425,7 +425,7 @@ export function runNaverWebtoonAiHintPainter(
     edgeAwarenessScore: 96,
     gradientSmoothnessScore: 94,
     previewSvgDataUrl,
-    coachingTipKo: `총 ${hintPoints.length}개의 색상 힌트 포인트를 기반으로 닫힌 선화 영역 내부에 그라데이션 밑색과 부드러운 명암을 확산했습니다.`,
+    coachingTipKo: `총 ${hintPoints.length}개의 색상 힌트 포인트를 기반으로 닫힌 선화 영역 내부에 그라데이션 밑색과 부드러운 명암을 확산했어요.`,
   });
 }
 

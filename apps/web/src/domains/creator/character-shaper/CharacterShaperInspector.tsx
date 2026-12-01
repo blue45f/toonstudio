@@ -12,7 +12,7 @@
  * already owns their undo.
  */
 import { Trash2, X } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import {
@@ -66,10 +66,12 @@ import {
   type Studio3dHeadMixerState,
 } from "./studio-3d-head-mixer";
 import {
+  WEBTOON_BODY_GIRTH_RIG_UNAVAILABLE_REASON,
+  WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON,
+  applyBodyMatrixChangeToForge,
   createDefaultBodyAndHairState,
-  HAIR_COLOR_TOKEN_PRESETS,
-  resolveBodyMatrixTo21Sliders,
-  toStudioVrmProportions,
+  reseedBodyAndHairState,
+  syncBodyAndHairStateToBodyShape,
   type StudioWebtoonBodyAndHairState,
 } from "./studio-webtoon-21-body-and-3part-hair";
 
@@ -82,6 +84,7 @@ import type {
 } from "../vrm/studio-vrm-avatar-forge";
 import type { ExpressionAction } from "../vrm/studio-vrm-poser-catalogs";
 import type { StudioVrmProportionKey, StudioVrmProportions } from "../vrm/studio-vrm-proportion-core";
+import type { StudioVrmProportionRigReceipt } from "../vrm/studio-vrm-proportion-rig-runtime";
 import type { PropInstance } from "../vrm/studio-vrm-props";
 import type { ReactNode } from "react";
 
@@ -103,7 +106,7 @@ const MORPH_IDS_BY_SLOT: Partial<Record<CharacterSlotKind, readonly AvatarForgeS
 
 const MORPH_HINTS: Readonly<Record<AvatarForgeSemanticFaceMorphId, string>> = {
   eyeSize: "왼쪽은 작게, 오른쪽은 크게",
-  eyeSpacing: "왼쪽은 모으고, 오른쪽은 벌립니다",
+  eyeSpacing: "왼쪽은 모으고, 오른쪽은 벌려요",
   eyeTilt: "왼쪽은 처진 눈, 오른쪽은 올라간 눈",
   irisSize: "홍채가 차지하는 비율",
   noseHeight: "콧대 높이",
@@ -112,17 +115,6 @@ const MORPH_HINTS: Readonly<Record<AvatarForgeSemanticFaceMorphId, string>> = {
   lipFullness: "입술 두께",
   earSize: "귀 크기",
 };
-
-const THREE_PART_COLOR_HEX: Readonly<Record<string, string>> = Object.freeze({
-  "ink-black": "#1c1917",
-  "espresso-brown": "#4a3328",
-  "ash-blond": "#d6c5a3",
-  "rose-pink": "#e69bb8",
-  "silver-blue": "#a9bcd8",
-  "crimson-red": "#b4323c",
-  "emerald-mint": "#4ca88e",
-  "violet-plum": "#7a5ca8",
-});
 
 /* -------------------------------------------------------------------------- */
 /* Inspector                                                                   */
@@ -133,9 +125,21 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
   const [headMixerState, setHeadMixerState] = useState<Studio3dHeadMixerState>(() =>
     createDefaultHeadMixerState("modern-drama"),
   );
-  const [bodyMatrixState, setBodyMatrixState] = useState<StudioWebtoonBodyAndHairState>(() =>
-    createDefaultBodyAndHairState(),
+  // 패드의 둘레 12개는 저장된 `proportions.bodyShape` 에서 시작하고, 밖(프리셋 · 고급 편집)에서 둘레가 바뀌면 다시
+  // 맞춘다. 패드 자신의 커밋은 같은 값이라 그대로 둔다. 다른 모델이 열리면 2D 점까지 처음으로 돌린다.
+  const persistedBodyShapeKey = JSON.stringify(
+    ((h.avatarForgeState ?? null) as AvatarForgeState | null)?.proportions.bodyShape ?? null,
   );
+  const [bodyMatrixState, setBodyMatrixState] = useState<StudioWebtoonBodyAndHairState>(() =>
+    syncBodyAndHairStateToBodyShape(createDefaultBodyAndHairState(), JSON.parse(persistedBodyShapeKey)),
+  );
+  const padModel = useRef<readonly unknown[]>([h.activeModelId, h.vrm]);
+  useEffect(() => {
+    const switched = padModel.current[0] !== h.activeModelId || padModel.current[1] !== h.vrm;
+    padModel.current = [h.activeModelId, h.vrm];
+    const persisted = JSON.parse(persistedBodyShapeKey);
+    setBodyMatrixState((current) => (switched ? reseedBodyAndHairState : syncBodyAndHairStateToBodyShape)(current, persisted));
+  }, [persistedBodyShapeKey, h.activeModelId, h.vrm]);
   const [eyeHighlight, setEyeHighlight] = useState<ShaperEyeballHighlightSettings>(DEFAULT_SHAPER_EYEBALL_HIGHLIGHT);
   const [showAllExpressions, setShowAllExpressions] = useState(false);
   const meta = binding.catalog.slots.find((item) => item.id === slot) ?? characterSlotMeta(slot);
@@ -156,6 +160,11 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
   const proportionStatus: string = typeof h.proportionRigStatus === "string" ? h.proportionRigStatus : "idle";
   const proportionBusy = proportionStatus === "applying" || proportionStatus === "reload-required";
   const proportionMessage: string = typeof h.proportionRigMessage === "string" ? h.proportionRigMessage : "";
+  // 둘레를 적용할 수 없으면 둘레 12개를 이유와 함께 잠근다 — 체형 리그를 만들 수 없는 모델(포저가 체형을 아예 바꾸지
+  // 못한다)이거나, 스킨 메시가 없어 리그 영수증이 둘레 단계를 "unavailable" 로 남긴 모델.
+  const proportionReceipt = (h.proportionRigReceipt ?? null) as StudioVrmProportionRigReceipt | null;
+  const girthLockReason = proportionStatus === "unavailable" ? WEBTOON_BODY_GIRTH_RIG_UNAVAILABLE_REASON
+    : proportionReceipt?.stages.includes("body-shape-unavailable") === true ? WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON : null;
 
   const face = binding.snapshot.forgeFace ?? DEFAULT_AVATAR_FORGE_STATE.face;
   const morphs = binding.snapshot.semanticMorphs ?? {};
@@ -184,25 +193,10 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
     }
   };
 
+  // 둘레만 움직인 편집은 저장된 관절 비율 · 프리셋을 그대로 두고, 관절 값이 바뀐 편집만 관절 9개를 다시 쓴다.
   const handleBodyMatrixChange = (next: StudioWebtoonBodyAndHairState) => {
     setBodyMatrixState(next);
-    const base = forgeState ?? null;
-    if (base) {
-      const resolved21 = resolveBodyMatrixTo21Sliders(next.matrix, next.sliderOffsets);
-      const nextProportions = toStudioVrmProportions(resolved21);
-      commitForge({
-        ...base,
-        presetId: undefined,
-        proportions: nextProportions,
-      });
-    }
-    if (next.hair.mainColorId !== bodyMatrixState.hair.mainColorId) {
-      const preset = HAIR_COLOR_TOKEN_PRESETS.find((item) => item.id === next.hair.mainColorId);
-      const hex = THREE_PART_COLOR_HEX[next.hair.mainColorId];
-      if (hex) {
-        binding.commitHairParams({ baseColor: hex }, `3분할 헤어: ${preset?.labelKo ?? next.hair.mainColorId}`);
-      }
-    }
+    if (forgeState) commitForge(applyBodyMatrixChangeToForge(forgeState, bodyMatrixState, next));
   };
 
   /* ---------------------------------------------------------------------- */
@@ -212,7 +206,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
   const renderFaceShape = () => (
     <>
       <CharacterShaperSkinSection h={h} binding={binding} locked={locked} />
-      <Section title="얼굴 비율" hint="두상·볼·턱을 직접 조절합니다. 카드 프리셋 위에 그대로 얹힙니다.">
+      <Section title="얼굴 비율" hint="두상, 볼, 턱을 직접 조절해요. 카드 프리셋 위에 그대로 얹혀요.">
         {FACE_KEYS.map((key) => {
           const limit = AVATAR_FORGE_FACE_LIMITS[key];
           return (
@@ -233,7 +227,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
       </Section>
       <Section
         title="3D 두상 모델 믹서 (9스타일 · 34부위 · 루미스 가이드)"
-        hint="9종 웹툰 기본 두상을 비율 혼합하고 좌우 비대칭·루미스 3D 가이드를 실시간 적용합니다."
+        hint="9종 웹툰 기본 두상을 비율 혼합하고 좌우 비대칭·루미스 3D 가이드를 실시간 적용해요."
         collapsible
         defaultOpen={false}
       >
@@ -246,7 +240,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
   const renderMorphs = (ids: readonly AvatarForgeSemanticFaceMorphId[]) => (
     <Section
       title={`${meta.label} 세부 조절`}
-      hint="모델이 가진 셰이프키(또는 적응형 얼굴 메시)를 직접 씁니다. −1은 줄이기, +1은 키우기입니다."
+      hint="모델이 가진 셰이프키(또는 적응형 얼굴 메시)를 직접 써요. −1은 줄이기, +1은 키우기예요."
     >
       {ids.map((id) => {
         const supported = binding.profile.semanticMorphs?.[id] != null;
@@ -254,7 +248,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
           return (
             <div key={id} className="rounded-xl border border-dashed border-line bg-card/50 px-2.5 py-2">
               <p className="text-[0.72rem] font-bold text-fg-3">{CHARACTER_SEMANTIC_MORPH_LABELS[id]}</p>
-              <p className="mt-0.5 text-[0.64rem] leading-relaxed text-fg-3">{frozenStatus3Text("studio.frozenStatus3.shaper.unsupportedModel", "이 모델은 지원하지 않습니다")}</p>
+              <p className="mt-0.5 text-[0.64rem] leading-relaxed text-fg-3">{frozenStatus3Text("studio.frozenStatus3.shaper.unsupportedModel", "이 모델은 지원하지 않아요")}</p>
             </div>
           );
         }
@@ -292,8 +286,8 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
       .slice(0, 8);
     return (
       <>
-        <Section title="눈동자 색" hint="텍스처를 유지한 채 홍채 메시만 물들입니다. 비우면 모델 원본 색으로 돌아갑니다.">
-          {binding.profile.irisTintable ? null : <Note tone="warn">{frozenStatus3Text("studio.frozenStatus3.shaper.irisNotFoundNote", "이 모델에서는 홍채 메시를 찾지 못해 색을 바꿀 수 없습니다.")}</Note>}
+        <Section title="눈동자 색" hint="텍스처를 유지한 채 홍채 메시만 물들여요. 비우면 모델 원본 색으로 돌아가요.">
+          {binding.profile.irisTintable ? null : <Note tone="warn">{frozenStatus3Text("studio.frozenStatus3.shaper.irisNotFoundNote", "이 모델에서는 홍채 메시를 찾지 못해 색을 바꿀 수 없어요.")}</Note>}
           <CharacterColorControl
             label="눈동자 색"
             value={binding.recipe.colors.iris}
@@ -305,7 +299,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
         </Section>
         <Section
           title="눈동자 하이라이트 (4모드)"
-          hint="눈빛이 카메라·광원·정면 중 어디를 따라갈지 정하고 밝기와 위치를 미세 조절합니다."
+          hint="눈빛이 카메라, 광원, 정면 중 어디를 따라갈지 정하고 밝기와 위치를 미세 조절해요."
           collapsible
           defaultOpen={false}
         >
@@ -343,7 +337,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
     const disabled = locked || proportionBusy;
     return (
       <>
-        <Section title="실루엣 프리셋" hint="두신 비율은 그대로 두고 어깨·몸통·팔·다리만 바꿉니다.">
+        <Section title="실루엣 프리셋" hint="두신 비율은 그대로 두고 어깨, 몸통, 팔, 다리만 바꿔요.">
           <CharacterChipGroup
             label="실루엣 프리셋"
             value={binding.snapshot.bodyPresetId ?? forgeState?.bodyPresetId ?? null}
@@ -361,8 +355,8 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
             }}
           />
         </Section>
-        <Section title="비율 정밀 조절" hint="관절 간격을 직접 옮깁니다. 두신 수는 머리 크기 배수로 정해집니다.">
-          {proportionBusy ? <Note tone="warn">{proportionMessage || "체형 리그를 적용하는 중입니다."}</Note> : null}
+        <Section title="비율 정밀 조절" hint="관절 간격을 직접 옮겨요. 두신 수는 머리 크기 배수로 정해져요.">
+          {proportionBusy ? <Note tone="warn">{proportionMessage || "체형 리그를 적용하는 중이에요."}</Note> : null}
           {STUDIO_VRM_PROPORTION_KEYS.map((key: StudioVrmProportionKey) => {
             const limit = STUDIO_VRM_PROPORTION_LIMITS[key];
             return (
@@ -391,14 +385,16 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
         </Section>
         <Section
           title="2D 체형 매트릭스 · 21슬라이더 · 3분할 헤어"
-          hint="마름↔근육 / 슬림↔볼륨 2D 패드와 21부위 비율을 관절 리그에 즉시 반영합니다."
+          hint="마름과 근육, 슬림과 볼륨을 오가는 2D 패드와 21개 슬라이더를 체형에 바로 반영해요. 길이·크기 9개는 관절을 옮기고, 굵기·볼륨·어깨 기울기·허리선 높이 12개는 몸 메시의 둘레를 바꿔요. 이 값은 셰이퍼의 실행 취소·처음 상태로 되돌리기·비교·변형 불러오기로는 되돌아가지 않아요."
           collapsible
           defaultOpen={false}
         >
-          <StudioBodyRatioMatrixPad state={bodyMatrixState} disabled={disabled} onChange={handleBodyMatrixChange} />
+          <StudioBodyRatioMatrixPad state={bodyMatrixState} disabled={disabled} onChange={handleBodyMatrixChange}
+            girthLockReason={girthLockReason}
+            hairEditor={<CharacterShaperHairInspector h={h} binding={binding} locked={locked} />} />
         </Section>
         <CharacterShaperSkinSection h={h} binding={binding} locked={locked} />
-        <Section title="정밀 제작" hint="Blender 파이프라인으로 만든 캐릭터 패키지를 이 셰이퍼로 가져옵니다.">
+        <Section title="정밀 제작" hint="Blender 파이프라인으로 만든 캐릭터 패키지를 이 셰이퍼로 가져와요.">
           <CharacterShaperBlenderPackage h={h} disabled={locked} />
         </Section>
       </>
@@ -410,9 +406,9 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
   const renderAccessory = () => {
     const items: readonly PropInstance[] = Array.isArray(h.vrmPropItems) ? h.vrmPropItems : [];
     return (
-      <Section title="장착한 액세서리" hint="여러 개를 함께 달 수 있습니다. 카드로 추가하고 여기서 다듬습니다.">
+      <Section title="장착한 액세서리" hint="여러 개를 함께 달 수 있어요. 카드로 추가하고 여기서 다듬어요.">
         {items.length === 0 ? (
-          <Note>{frozenStatus3Text("studio.frozenStatus3.shaper.emptyNoAccessory", "아직 장착한 액세서리가 없습니다.")}</Note>
+          <Note>{frozenStatus3Text("studio.frozenStatus3.shaper.emptyNoAccessory", "아직 장착한 액세서리가 없어요.")}</Note>
         ) : (
           items.map((item) => {
             const label = propDefById(item.propId)?.label ?? item.propId;
@@ -486,7 +482,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
       }
     };
     return (
-      <Section title="표정 세기" hint="표정을 섞어 감정 강도를 맞추거나 한 번에 기본 표정으로 되돌립니다.">
+      <Section title="표정 세기" hint="표정을 섞어 감정 강도를 맞추거나 한 번에 기본 표정으로 되돌려요.">
         {named.length > 0 ? (
           <div className="flex flex-wrap items-center gap-1.5" data-testid="shaper-expression-mixer-bar">
             {named.length > shown.length || showAllExpressions ? (
@@ -515,7 +511,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
           </div>
         ) : null}
         {shown.length === 0 ? (
-          <Note>{frozenStatus3Text("studio.frozenStatus3.shaper.emptyNoExpression", "이 모델에는 조절할 수 있는 표정이 없습니다.")}</Note>
+          <Note>{frozenStatus3Text("studio.frozenStatus3.shaper.emptyNoExpression", "이 모델에는 조절할 수 있는 표정이 없어요.")}</Note>
         ) : (
           shown.map((action) => {
             const name = action.name as string;
@@ -550,7 +546,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
     const sideLabel = (side: "left" | "right") => (side === "left" ? "왼손" : "오른손");
     return (
       <>
-        <Section title="어느 손에 적용할지" hint="카드로 고른 손 모양이 이 선택을 따릅니다.">
+        <Section title="어느 손에 적용할지" hint="카드로 고른 손 모양이 이 선택을 따라요.">
           <CharacterChipGroup
             label="적용할 손"
             value={binding.handSide}
@@ -562,7 +558,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
         </Section>
         <Section
           title="손가락 말아쥐기"
-          hint="다섯 손가락을 함께 굽히거나, 아래에서 손가락 하나씩 따로 굽힙니다."
+          hint="다섯 손가락을 함께 굽히거나, 아래에서 손가락 하나씩 따로 굽혀요."
         >
           {sides.map((side) => (
             <CharacterRangeControl
@@ -583,7 +579,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
           <Section
             key={`fingers-${side}`}
             title={`${sideLabel(side)} 손가락 하나씩`}
-            hint="검지만 펴는 손짓처럼 손가락마다 각도가 달라야 하는 포즈를 만듭니다."
+            hint="검지만 펴는 손짓처럼 손가락마다 각도가 달라야 하는 포즈를 만들어요."
             collapsible
             defaultOpen={false}
           >
@@ -672,7 +668,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
     },
     {
       label: "눈동자 틴트",
-      value: profile.irisTintable ? "가능" : frozenStatus3Text("studio.frozenStatus3.shaper.capabilityIrisNotFound", "홍채 메시를 찾지 못했습니다"),
+      value: profile.irisTintable ? "가능" : frozenStatus3Text("studio.frozenStatus3.shaper.capabilityIrisNotFound", "홍채 메시를 찾지 못했어요"),
       ok: profile.irisTintable,
     },
     {
@@ -682,13 +678,13 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
     },
     {
       label: "옷 치수",
-      value: profile.wardrobeMetricsReady ? "측정 완료" : frozenStatus3Text("studio.frozenStatus3.shaper.capabilityMetricsFailed", "측정 중이거나 실패했습니다"),
+      value: profile.wardrobeMetricsReady ? "측정 완료" : frozenStatus3Text("studio.frozenStatus3.shaper.capabilityMetricsFailed", "측정 중이거나 실패했어요"),
       ok: profile.wardrobeMetricsReady,
     },
-    { label: "소품", value: profile.propsReady ? "부착 가능" : frozenStatus3Text("studio.frozenStatus3.shaper.capabilityBoneNotFound", "본을 찾지 못했습니다"), ok: profile.propsReady },
+    { label: "소품", value: profile.propsReady ? "부착 가능" : frozenStatus3Text("studio.frozenStatus3.shaper.capabilityBoneNotFound", "본을 찾지 못했어요"), ok: profile.propsReady },
     {
       label: "표면 드로잉",
-      value: profile.surfacePaintReady ? "사용 가능" : frozenStatus3Text("studio.frozenStatus3.shaper.capabilityNotYetAvailable", "이 모델에서는 아직 사용할 수 없습니다"),
+      value: profile.surfacePaintReady ? "사용 가능" : frozenStatus3Text("studio.frozenStatus3.shaper.capabilityNotYetAvailable", "이 모델에서는 아직 사용할 수 없어요"),
       ok: profile.surfacePaintReady,
     },
   ];
@@ -747,7 +743,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
           </div>
         ) : (
           <p className="mt-2.5 rounded-xl border border-dashed border-line bg-card/50 px-2.5 py-3 text-[0.66rem] leading-relaxed text-fg-3 [word-break:keep-all]">
-            카드에 마우스를 올리거나 하나 선택하면 여기에서 크게 볼 수 있습니다.
+            카드에 마우스를 올리거나 하나 선택하면 여기에서 크게 볼 수 있어요.
           </p>
         )}
         {busyReason ? (
@@ -765,7 +761,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
           </>
         ) : (
           <div className="px-3 py-3">
-            <Note>{frozenStatus3Text("studio.frozenStatus3.shaper.emptyModelNotLoaded", "모델을 불러오면 이 슬롯의 정밀 조절이 열립니다.")}</Note>
+            <Note>{frozenStatus3Text("studio.frozenStatus3.shaper.emptyModelNotLoaded", "모델을 불러오면 이 슬롯의 정밀 조절이 열려요.")}</Note>
           </div>
         )}
 

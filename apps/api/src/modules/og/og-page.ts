@@ -18,7 +18,7 @@ const MARKET_RESOURCE_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}(?![\s\S])/iu;
 
 const MARKET_KIND_LABEL = Object.freeze({
-  asset: "에셋",
+  asset: "소재",
   brush: "브러시",
   filter: "필터",
   palette: "팔레트",
@@ -161,7 +161,7 @@ function siteMetadata(origin: string): PageMetadata {
       "한 획에서 한 편의 웹툰까지. 펜선과 채색, 컷·말풍선·페이지 구성을 연결하는 브라우저 웹툰 드로잉 툴, 툰스튜디오.",
     url: `${origin}/`,
     image: `${origin}/brand/toonstudio-og.png`,
-    imageAlt: "툰스튜디오 — 웹툰 작가를 위한 전문 드로잉 작업실",
+    imageAlt: "툰스튜디오, 웹툰 작가의 전문 드로잉 작업실",
     type: "website",
   };
 }
@@ -208,8 +208,8 @@ function renderMarketLanding(origin: string, marketPage: string): OgPageResult {
   const isBrowse = marketPage === "browse";
   const title = isBrowse ? "마켓 탐색 · 툰스튜디오" : "창작 마켓 · 툰스튜디오";
   const description = isBrowse
-    ? "웹툰 제작에 필요한 브러시, 팔레트, 필터, 장면 템플릿, 3D 프리셋과 에셋을 종류와 사용권으로 찾아보세요."
-    : "브러시, 팔레트, 필터, 장면 템플릿, 3D 프리셋과 에셋을 살펴보고 ToonStudio에서 바로 활용하세요.";
+    ? "웹툰 제작에 필요한 브러시, 팔레트, 필터, 장면 템플릿, 3D 프리셋과 소재를 종류와 사용권으로 찾아보세요."
+    : "브러시, 팔레트, 필터, 장면 템플릿, 3D 프리셋과 소재를 살펴보고 ToonStudio에서 바로 활용하세요.";
   const url = `${origin}${isBrowse ? "/market/browse" : "/market"}`;
   const metadata: PageMetadata = {
     title,
@@ -342,7 +342,7 @@ async function renderTitle(
   }
 
   const synopsis = cleanText(title.synopsis, 160)
-    || `${title.title} — 툰스튜디오에서 평점·플랫폼·가격을 한눈에.`;
+    || `툰스튜디오에서 ${title.title}의 평점, 연재 플랫폼, 가격을 확인하세요.`;
   const subheading = [
     cleanText(title.author, 120),
     ...(Array.isArray(title.genres)

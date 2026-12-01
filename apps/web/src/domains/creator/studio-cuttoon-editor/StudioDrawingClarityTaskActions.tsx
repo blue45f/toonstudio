@@ -7,10 +7,10 @@ import { splitStudioMainMenuSections, type StudioMainMenuItem } from "../studio-
 import type { StudioDrawingClarityAction } from "./StudioDrawingClarityMore";
 
 const TASKS = [
-  { id: "document", ko: "원고와 레이어", en: "Draft and layers", detailKo: "페이지 · 레이어 · 소재", detailEn: "Pages, layers and assets", ids: ["pages", "layers", "assets", "history"], art: "storyboard" },
-  { id: "drawing", ko: "그리기 도구", en: "Drawing tools", detailKo: "펜 설정 · 필터 · 전체 도구", detailEn: "Pen settings, filters and all tools", ids: ["brush", "bubble", "character3d", "all", "search"], art: "drawingDesk" },
+  { id: "document", ko: "원고와 레이어", en: "Draft and layers", detailKo: "페이지, 레이어, 소재", detailEn: "Pages, layers and assets", ids: ["pages", "layers", "assets", "history"], art: "storyboard" },
+  { id: "drawing", ko: "그리기 도구", en: "Drawing tools", detailKo: "펜 설정, 필터, 전체 도구", detailEn: "Pen settings, filters and all tools", ids: ["brush", "bubble", "character3d", "all", "expanded", "search"], art: "drawingDesk" },
   { id: "output", ko: "내보내기와 협업", en: "Export and collaboration", detailKo: "파일 출력 · 함께 작업", detailEn: "Output files and work together", ids: ["export", "team"], art: "manuscript" },
-  { id: "workspace", ko: "화면과 도움말", en: "Display and help", detailKo: "작업 배치 · 사용 방법 · 문제 해결", detailEn: "Workspace, guides and recovery", ids: ["windows", "view", "help", "device", "status"], art: "tools" },
+  { id: "workspace", ko: "화면과 도움말", en: "Display and help", detailKo: "작업 배치, 사용 방법, 문제 해결", detailEn: "Workspace, guides and recovery", ids: ["windows", "view", "help", "device", "status"], art: "tools" },
 ] as const;
 
 /** 목적을 고른 뒤 해당 명령만 보여 준다. 실행은 기존 명령과 native 화면 종료에 맡긴다. */
@@ -71,7 +71,7 @@ export function StudioDrawingClarityTaskActions({ actions, filterItems, run }: {
         onClick={() => run({ id: item.id, label: item.label, run: item.onSelect })}>
         <span>{item.label}{item.disabled && item.unavailableReason ? ` — ${item.unavailableReason}` : ""}</span><ArrowUpRight size={18} aria-hidden />
       </button>)}
-      {!found.length && !filters.length && <p role="status">{bt("일치하는 도구나 필터가 없습니다.", "No matching tools or filters.")}</p>}
+      {!found.length && !filters.length && <p role="status">{bt("일치하는 도구나 필터가 없어요.", "No matching tools or filters.")}</p>}
     </div> : <nav aria-label={bt("원고 도구 목적 고르기", "Choose a draft task")} className="studio-drawing-task-grid">
       {groups.map(task => <button key={task.id} type="button" className="studio-drawing-task-purpose"
         data-drawing-task-category={task.id} onClick={() => setTaskId(task.id)}><StudioToolArtwork tool={task.art} className="studio-drawing-task-art" /><strong>{bt(task.ko, task.en)}</strong><span>{bt(task.detailKo, task.detailEn)}</span></button>)}

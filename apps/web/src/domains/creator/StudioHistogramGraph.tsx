@@ -80,7 +80,7 @@ export function StudioHistogramGraph({
       <div
         data-studio-histogram-empty="true"
         className={cn(
-          "flex h-14 items-center justify-center rounded border border-dashed border-line/70 bg-card/50 text-[0.62rem] text-fg-4",
+          "flex h-14 items-center justify-center rounded border border-dashed border-line/70 bg-card/50 text-[0.62rem] text-fg-3",
           className
         )}
       >
@@ -90,7 +90,7 @@ export function StudioHistogramGraph({
   }
 
   const label =
-    `${CHANNEL_KOREAN[channel]} 히스토그램 — 표본 ${histogram.sampledPixels}픽셀, ` +
+    `${CHANNEL_KOREAN[channel]} 히스토그램, 표본 ${histogram.sampledPixels}픽셀, ` +
     `평균 ${histogram.mean.toFixed(1)}, 중앙값 ${histogram.median}, ` +
     `어두운 끝(0) 잘림 ${histogram.clippedLow}픽셀, 밝은 끝(255) 잘림 ${histogram.clippedHigh}픽셀`;
 
@@ -155,11 +155,11 @@ export function StudioHistogramSection({ source, channel }: StudioHistogramSecti
   return (
     <div className="space-y-1" data-studio-histogram-section="true">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.6rem] font-semibold text-fg-4">히스토그램 ({CHANNEL_KOREAN[histogramChannel]})</p>
+        <p className="text-[0.6rem] font-semibold text-fg-3">히스토그램 ({CHANNEL_KOREAN[histogramChannel]})</p>
         <StudioToggleChip
           active={logScale}
           onClick={() => setLogScale((prev) => !prev)}
-          title="세로축을 로그 스케일로 바꿔 빈도가 낮은 톤 구간도 보이게 합니다."
+          title="세로축을 로그 스케일로 바꿔 빈도가 낮은 톤 구간도 보이게 해요."
           aria-label="히스토그램 로그 스케일"
         >
           로그
@@ -167,7 +167,7 @@ export function StudioHistogramSection({ source, channel }: StudioHistogramSecti
       </div>
       <StudioHistogramGraph histogram={histogram} channel={histogramChannel} logScale={logScale} />
       {histogram && histogram.sampledPixels > 0 ? (
-        <p className="text-[0.6rem] tabular-nums text-fg-4">
+        <p className="text-[0.6rem] tabular-nums text-fg-3">
           평균 {histogram.mean.toFixed(1)} · 중앙값 {histogram.median}
           {histogram.clippedLow > 0 ? ` · 0 잘림 ${histogram.clippedLow}` : ""}
           {histogram.clippedHigh > 0 ? ` · 255 잘림 ${histogram.clippedHigh}` : ""}

@@ -505,7 +505,7 @@ export function buildStudioParticleSprite(
   const { cell, frames } = entry;
   const canvas = deps.createCanvas(cell * frames, cell);
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("2D 캔버스 컨텍스트를 만들지 못했습니다.");
+  if (!ctx) throw new Error("2D 캔버스 컨텍스트를 만들지 못했어요.");
   ctx.clearRect(0, 0, cell * frames, cell);
   for (let frame = 0; frame < frames; frame += 1) {
     ctx.save();
@@ -543,7 +543,7 @@ export function buildStudioDramaticParticleSprite(
   const { cell, frames } = entry;
   const canvas = deps.createCanvas(cell * frames, cell);
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("2D 캔버스 컨텍스트를 만들지 못했습니다.");
+  if (!ctx) throw new Error("2D 캔버스 컨텍스트를 만들지 못했어요.");
   ctx.clearRect(0, 0, cell * frames, cell);
   for (let frame = 0; frame < frames; frame += 1) {
     ctx.save();

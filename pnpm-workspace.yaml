@@ -48,10 +48,13 @@ allowBuilds:
 
 overrides:
   # glob 7의 callback API는 유지하고 Promise API를 쓰는 rimraf 4/6 경로만 올린다.
-  'glob@>=9.0.0 <14.0.2': 14.0.2
+  # CVE-2026-137196 / GHSA-qxr8-q827-836c: ignore 패턴 braceExpandMax 제한 누락 — 14.0.6으로 올린다.
+  'glob@>=9.0.0 <14.0.6': 14.0.6
   # 구형 API를 유지하며 공식 수정의 증폭·쌍별 처리 제한을 백포트한다.
+  # CVE-2026-118764 / GHSA-g3hv-75wg-m249: 백포트 패치(10.x)는 Dependabot이 취약 버전으로 계속 표시하므로
+  # 4~10 범위를 레지스트리 수정 버전 11.0.1로 전환한다. patches/minimatch-10-security는 미사용 상태로 둔다.
   'minimatch@<4': 'file:patches/minimatch-3-security'
-  'minimatch@>=4 <11': 'file:patches/minimatch-10-security'
+  'minimatch@>=4 <11': 11.0.1
   'minimatch@>=11.0.0 <11.0.1': 11.0.1
   # GHSA-mrwp-f3q8-3g9p: 다른 realm에서 생성한 민감 헤더 목록도 리다이렉트에 적용한다.
   'follow-redirects@>=1.16.0 <1.16.2': 1.16.2
@@ -85,8 +88,11 @@ overrides:
   # 패키지가 아니므로 pnpm audit 대상이 아니며, 회귀는 scripts/braces-security-compat.test.mjs가 지킨다.
   # 업스트림이 수정 릴리스를 내면 이 줄과 patches/braces를 지우고 레지스트리 버전으로 되돌린다.
   'braces@>=3.0.0 <3.0.4': 'file:patches/braces'
+  # CVE-2026-137199 / GHSA-ghv9-86vm-4v8m: Windows 배치 파일 명령어 삽입 — 7.1.0으로 올린다.
+  'cross-spawn@>=7.0.0 <7.1.0': 7.1.0
   # Socket.IO Engine.IO 프로토콜 리비전 불일치 DoS(GHSA-2gc4-cqfq-p2gv): 취약 범위만 수정 릴리스로 올린다.
-  'engine.io@>=6.6.0 <6.6.10': 6.6.10
+  # CVE-2026-137200 / GHSA-v775-f652-7rv6: 미처리 upgrade 오류 DoS — 6.6.12로 올린다.
+  'engine.io@>=6.6.0 <6.6.12': 6.6.12
   'js-yaml@>=4.0.0 <4.3.2': 4.3.2
   'postcss@>=8.0.0 <8.5.23': 8.5.23
   # xcode@3.0.1 still requests uuid ^7; force only the vulnerable range onto the
@@ -146,6 +152,9 @@ overrides:
   # 브라우저 설치 경로이고 Lighthouse CI 는 설치된 Chrome 을 쓴다. 취약 코드를 호출 즉시 실패하는 대체본으로 바꾼다.
   # 업스트림이 수정 릴리스를 내면 이 줄과 patches/extract-zip-disabled 를 지우고 레지스트리 버전으로 되돌린다.
   'extract-zip@<=2.0.1': 'file:patches/extract-zip-disabled'
+  # 2026-11-24: p5.brush -> p5(2.3.1) 전이 의존성 i18next@19.9.2 의 deepExtend 내장 객체 오염 DoS(GHSA-6jcc-5g8w-32mx)를
+  # 첫 공식 수정 릴리스(MIT, 무의존, Node 22 강제 없음)로 고정한다.
+  'i18next@<26.3.4': 26.3.4
 
 # eslint-plugin-jsx-a11y 6.10.2 is the current release and has not yet widened
 # its peer range for ESLint 10. The repository executes the plugin under

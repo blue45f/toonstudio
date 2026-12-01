@@ -18,6 +18,7 @@ describe("ProductTourRemotionComposition", () => {
   it("selects localized captions from the same narration cue source", () => {
     expect(productTourCaptionAtFrame(Math.round(1 * fps), fps, "ko")).toContain("툰스튜디오");
     expect(productTourCaptionAtFrame(Math.round(1 * fps), fps, "en")).toContain("ToonStudio");
-    expect(productTourCaptionAtFrame(Math.round(8 * fps), fps, "ko")).toBeNull();
+    // 새 타이밍: 1번 큐 자막은 5.568초에 끝나고 2번 큐는 7.768초에 시작하므로 6초에는 자막이 없다.
+    expect(productTourCaptionAtFrame(Math.round(6 * fps), fps, "ko")).toBeNull();
   });
 });

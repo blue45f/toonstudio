@@ -302,7 +302,7 @@ describe("래스터 인터체인지 — encode→sniff→decode 왕복", () => {
 
   it("비표준 비트필드 마스크는 한국어 오류로 거부한다", () => {
     expect(() => decodeStudioRasterInterchange(bitfieldsBmp({ redMask: 0x0000_00ff, alphaMask: 0 })))
-      .toThrow("표준 BGRA 마스크의 32-bit BI_BITFIELDS BMP만 지원합니다.");
+      .toThrow("표준 BGRA 마스크의 32-bit BI_BITFIELDS BMP만 지원해요.");
   });
 
   it("id 필드가 있는 bottom-left 원점 24-bit TGA를 손으로 만든 바이트로 디코드한다", () => {
@@ -369,7 +369,7 @@ describe("래스터 인터체인지 — encode→sniff→decode 왕복", () => {
     expect(() => decodeStudioRasterInterchange(encoded.bytes, "bmp"))
       .toThrow(StudioRasterInterchangeError);
     expect(() => decodeStudioRasterInterchange(encoded.bytes, "bmp"))
-      .toThrow("파일 내용은 .qoi인데 .bmp로 지정되었습니다.");
+      .toThrow("파일 내용은 .qoi인데 .bmp로 지정됐어요.");
   });
 
   it("캔버스 accept 문자열의 모든 래스터 확장자가 디코더 포맷으로 라우팅된다", () => {
@@ -448,10 +448,10 @@ describe("GIF 감지와 참고 이미지 가져오기", () => {
 
     expect(() => assertStudioReferenceImportBatch([
       { name: "big.png", size: 13 * 1024 * 1024, type: "image/png" },
-    ])).toThrow("12MB를 초과합니다");
+    ])).toThrow("12MB를 넘어요");
     expect(() => assertStudioReferenceImportBatch([
       { name: "hack.exe", size: 10, type: "application/octet-stream" },
-    ])).toThrow("지원하지 않습니다");
+    ])).toThrow("지원하지 않아요");
   });
 
   it("GIF 시그니처를 실제 바이트로 검사하고 위조를 거부한다", async () => {
@@ -460,7 +460,7 @@ describe("GIF 감지와 참고 이미지 가져오기", () => {
     const forged = new File([Uint8Array.from([1, 2, 3, 4, 5, 6, 7, 8]) as BlobPart], "fake.gif", {
       type: "image/gif",
     });
-    await expect(assertStudioReferenceGifSignature(forged)).rejects.toThrow("GIF 헤더를 확인하지 못했습니다");
+    await expect(assertStudioReferenceGifSignature(forged)).rejects.toThrow("GIF 헤더를 확인하지 못했어요");
   });
 });
 
@@ -596,7 +596,7 @@ describe("PSD 가져오기(ag-psd 실바이트 왕복)", () => {
         width: 100,
         height: 60,
         children: [
-          // CSP 실물에서 확인한 레코드 순서: [0]=맨 뒤(아래), [1]=맨 앞(위).
+          // ag-psd children과 Studio elements는 모두 뒤→앞 순서를 보존한다.
           {
             name: "Bottom Layer",
             left: 0,
@@ -804,7 +804,7 @@ describe("프로젝트 백업 가져오기", () => {
 
   it("깨진 .json은 한국어 오류로 거부한다", () => {
     expect(() => parseStudioProjectFile({ version: 99 }))
-      .toThrow("올바르지 않은 ToonStudio 프로젝트 파일입니다.");
+      .toThrow("올바르지 않은 ToonStudio 프로젝트 파일이에요.");
   });
 
   it(".toonproject.zip 왕복이 내장 이미지 자산까지 복원한다", async () => {
@@ -1245,7 +1245,7 @@ describe("VRM 가져오기 검증", () => {
     expectKoreanRejection(
       makeGlb({ asset: { version: "2.0" } }),
       "glb-vrm-extension-missing",
-      "VRM 확장(VRM 또는 VRMC_vrm)이 없습니다",
+      "VRM 확장(VRM 또는 VRMC_vrm)이 없어요",
     );
     expectKoreanRejection(encoder.encode("clearly-not-a-glb-container"), "glb-magic-invalid", "GLB 'glTF' 헤더");
     const truncatedLength = makeGlb({ asset: { version: "2.0" }, extensions: { VRM: {} } });
@@ -1313,7 +1313,7 @@ describe("가져오기 UI accept ↔ 디코더 경계", () => {
     );
     expect(page).toContain('accept=".psd,image/vnd.adobe.photoshop"');
     expect(page).toContain(
-      'accept=".ora,.cbz,.will,image/openraster,application/vnd.comicbook+zip,application/vnd.toonstudio.will-v1-bounded+zip"'
+      'accept=".ora,.cbz,.will,.clip,image/openraster,application/vnd.comicbook+zip,application/vnd.toonstudio.will-v1-bounded+zip,application/octet-stream"'
     );
   });
 

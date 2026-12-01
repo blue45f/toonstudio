@@ -73,7 +73,7 @@ describe("WikimediaInterestDashboard", () => {
         onToggle={() => {}}
       />,
     );
-    expect(screen.getByText(/비교할 이전 기간 기록이 없습니다/u)).toBeTruthy();
+    expect(screen.getByText(/비교할 이전 기간 기록이 없어요/u)).toBeTruthy();
   });
 
   it("보드에 저장 버튼이 기존 토글 동선을 그대로 호출한다", () => {

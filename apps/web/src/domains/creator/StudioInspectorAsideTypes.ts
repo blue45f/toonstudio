@@ -45,7 +45,7 @@ import type {
 } from "./studio-dodge-burn";
 import type { DrawMode, DrawShapeKind, StudioMenu, Tool } from "./studio-editor-tool-model";
 import type { StudioEffectFavoriteState, StudioEffectId } from "./studio-effect-favorites";
-import type { El } from "./studio-element-model";
+import type { El, ImageEl } from "./studio-element-model";
 import type { StudioExtendedBlendModeId } from "./studio-extended-blend";
 import type { StudioFigmaSelectionLayoutPatch } from "./studio-figma-selection-ux";
 import type { HealCloneMode } from "./studio-heal-clone";
@@ -88,7 +88,7 @@ export interface StudioInspectorAsideHandlers {
   ) => Promise<boolean>;
   activateCanvasTool: (tool: "select" | "draw", drawMode?: DrawMode) => void;
   activatePixelSelectionToolFromInspector: (
-    kind: StudioInspectorPixelSelectionToolId | "quick-select",
+    kind: StudioInspectorPixelSelectionToolId | "quick-select", intent?: "gap-repair",
   ) => void;
   addProceduralArtisticBrushRaster: (src: string, width: number, height: number, name: string, targetPageId: string, targetMasterEditMode: boolean) => boolean;
   replaceDrawWithHokusaiNaturalMedia: StudioHokusaiNaturalMediaReplaceHandler;
@@ -160,6 +160,7 @@ export interface StudioInspectorAsideHandlers {
   previewIsometricOrigin: (x: number, y: number) => void;
   commitIsometricOrigin: (x: number, y: number) => void;
   onColorizeSelected: () => void;
+  onCancelColorize?: () => void;
   onMinimapClick: (e: React.MouseEvent<HTMLDivElement>) => void;
   onMinimapKeyDown: (e: React.KeyboardEvent<HTMLDivElement>) => void;
   openBrushCatalog: (trigger: HTMLButtonElement) => void;
@@ -365,6 +366,7 @@ export interface StudioInspectorAsideProps {
   perspectiveEyeLevelY: number | null;
   perspectiveLockHorizon: boolean;
   pixelBrushRadius: number;
+  gapRepairPenActive?: boolean;
   pixelBusy: boolean;
   pixelCombine: SelectionOperationMode;
   pixelForceCircle: boolean;
@@ -465,6 +467,7 @@ export interface StudioInspectorAsideProps {
   setLayerMaskStrength: import("react").Dispatch<import("react").SetStateAction<number>>;
   setLiquifyRadius: import("react").Dispatch<import("react").SetStateAction<number>>;
   setLiquifyMode: import("react").Dispatch<import("react").SetStateAction<StudioLiquifyMode>>;
+  refineLiquifyStroke?: (mode: "reconstruct" | "smooth") => void;
   setLiquifyStrength: import("react").Dispatch<import("react").SetStateAction<number>>;
   setMagicResizeStrategy: import("react").Dispatch<import("react").SetStateAction<MagicResizeStrategy>>;
   setMenu: import("react").Dispatch<import("react").SetStateAction<StudioMenu | null>>;
@@ -509,9 +512,7 @@ export interface StudioInspectorAsideProps {
   setColorRangePreviewEnabled: import("react").Dispatch<import("react").SetStateAction<boolean>>;
   setColorRangeSamples: import("react").Dispatch<import("react").SetStateAction<ColorRangeSample[]>>;
   setPixelTool: import("react").Dispatch<import("react").SetStateAction<SelectionToolKind | "wand" | null>>;
-  setPoserInitialDataUrl: import("react").Dispatch<import("react").SetStateAction<string | undefined>>;
-  setPoserInitialElementId: import("react").Dispatch<import("react").SetStateAction<string | undefined>>;
-  setPoserVrmOpen: import("react").Dispatch<import("react").SetStateAction<boolean>>;
+  onEditVrmElement: (element: ImageEl) => void;
   setPostCorrection: import("react").Dispatch<import("react").SetStateAction<number>>;
   setPreserveCorners: import("react").Dispatch<import("react").SetStateAction<boolean>>;
   setPressureCurve: import("react").Dispatch<import("react").SetStateAction<number>>;

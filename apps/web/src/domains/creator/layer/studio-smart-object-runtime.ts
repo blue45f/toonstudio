@@ -275,7 +275,7 @@ export class StudioSmartObjectRuntime {
   }): SmartObjectInstance {
     const subDoc = this.subDocs.get(input.subDocId);
     if (!subDoc) {
-      throw new Error(`존재하지 않는 스마트 오브젝트 서브도큐먼트입니다: ${input.subDocId}`);
+      throw new Error(`존재하지 않는 스마트 오브젝트 서브도큐먼트예요: ${input.subDocId}`);
     }
     this.seq += 1;
     const instanceId = input.instanceId ?? `so-inst-${this.seq}`;
@@ -296,7 +296,7 @@ export class StudioSmartObjectRuntime {
   /** 동일 원본을 공유하는 링크드 인스턴스를 복제한다. */
   duplicateAsLinkedInstance(sourceInstanceId: string, nextLayerId: string): SmartObjectInstance {
     const source = this.instances.get(sourceInstanceId);
-    if (!source) throw new Error(`복제할 스마트 오브젝트 인스턴스를 찾지 못했습니다: ${sourceInstanceId}`);
+    if (!source) throw new Error(`복제할 스마트 오브젝트 인스턴스를 찾지 못했어요: ${sourceInstanceId}`);
     return this.placeInstance({
       layerId: nextLayerId,
       subDocId: source.subDocId,
@@ -312,9 +312,9 @@ export class StudioSmartObjectRuntime {
     nowIso?: string,
   ): { readonly subDoc: SmartObjectSubDocument; readonly instance: SmartObjectInstance } {
     const source = this.instances.get(sourceInstanceId);
-    if (!source) throw new Error(`복제할 스마트 오브젝트 인스턴스를 찾지 못했습니다: ${sourceInstanceId}`);
+    if (!source) throw new Error(`복제할 스마트 오브젝트 인스턴스를 찾지 못했어요: ${sourceInstanceId}`);
     const originDoc = this.subDocs.get(source.subDocId);
-    if (!originDoc) throw new Error(`원본 서브도큐먼트를 찾지 못했습니다: ${source.subDocId}`);
+    if (!originDoc) throw new Error(`원본 서브도큐먼트를 찾지 못했어요: ${source.subDocId}`);
 
     const clonedDoc = this.createSubDocument({
       name: `${originDoc.name} 사본`,
@@ -341,11 +341,11 @@ export class StudioSmartObjectRuntime {
     point: SmartObjectPoint2D,
   ): SmartObjectInstance {
     const current = this.instances.get(instanceId);
-    if (!current) throw new Error(`스마트 오브젝트 인스턴스를 찾지 못했습니다: ${instanceId}`);
+    if (!current) throw new Error(`스마트 오브젝트 인스턴스를 찾지 못했어요: ${instanceId}`);
     const stride = current.warpMesh.cols + 1;
     const index = row * stride + col;
     if (row < 0 || row > current.warpMesh.rows || col < 0 || col > current.warpMesh.cols) {
-      throw new Error(`워프 제어점 인덱스(${row}, ${col})가 격자 범위를 벗어났습니다.`);
+      throw new Error(`워프 제어점 인덱스(${row}, ${col})가 격자 범위를 벗어났어요.`);
     }
     const nextPoints = current.warpMesh.controlPoints.map((pt, i) => (i === index ? point : pt));
     const updated: SmartObjectInstance = {
@@ -373,7 +373,7 @@ export class StudioSmartObjectRuntime {
     readonly updatedInstances: readonly SmartObjectInstance[];
   } {
     const prev = this.subDocs.get(subDocId);
-    if (!prev) throw new Error(`서브도큐먼트를 찾지 못했습니다: ${subDocId}`);
+    if (!prev) throw new Error(`서브도큐먼트를 찾지 못했어요: ${subDocId}`);
     const nextWidth = patch.width !== undefined ? Math.max(1, Math.round(patch.width)) : prev.width;
     const nextHeight = patch.height !== undefined ? Math.max(1, Math.round(patch.height)) : prev.height;
     const nextHash = fnv1a64Hex(`${nextWidth}x${nextHeight}:${patch.payloadBase64}`);

@@ -54,7 +54,7 @@ describe("자체 안료 WebGL 자원 수명", () => {
 
   it("미지원 장치·표 크기는 품질을 낮추거나 잘못된 텍스처를 반환하지 않는다", () => {
     const unsupported = context(false, { extension: false });
-    expect(() => createLatentPigmentWebGlResource(unsupported.device, { table, textureEncoding: "float32" })).toThrow("지원하지 않습니다");
+    expect(() => createLatentPigmentWebGlResource(unsupported.device, { table, textureEncoding: "float32" })).toThrow("지원하지 않아요");
     expect(unsupported.gl.createTexture).not.toHaveBeenCalled();
     const small = context(false, { maximum: 2 });
     expect(() => createLatentPigmentWebGlResource(small.device, { table })).toThrow("크기 한도");

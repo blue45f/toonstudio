@@ -13,7 +13,7 @@ export function workspacePackUvActive(
   const assetId = workspace.activeAssetId;
   const record = assetId ? workspace.session.state.geometry.records[assetId] : undefined;
   if (!assetId || !record) throw new Error("UV를 정리할 오브젝트를 먼저 선택하세요.");
-  if (record.meshHash !== hashStudioEditableMesh(record.mesh)) throw new Error("UV 원본 메시의 정본 해시가 현재 편집 내용과 다릅니다.");
+  if (record.meshHash !== hashStudioEditableMesh(record.mesh)) throw new Error("UV 원본 메시의 정본 해시가 현재 편집 내용과 달라요.");
   const packed = packStudioMeshCornerUvs(record.mesh, options);
   if (record.mesh.uvLayer && hashStudioMeshUvLayer(record.mesh.uvLayer) === hashStudioMeshUvLayer(packed.uvLayer)) return workspace;
   const mesh = { ...record.mesh, uvLayer: packed.uvLayer };

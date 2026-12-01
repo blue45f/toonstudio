@@ -61,7 +61,7 @@ export const PRODUCT_PRINCIPLE_GROUPS = [
         id: "one-studio",
         ko: {
           title: "기획부터 연재까지 한 프로젝트로",
-          body: "대본, 콘티, 2D·3D 제작, 소재, 파일, 일정, 검수와 내보내기를 같은 작품·회차·컷의 맥락으로 연결합니다.",
+          body: "대본, 콘티, 2D·3D 제작, 소재, 파일, 일정, 검수와 내보내기를 같은 작품, 회차, 컷의 맥락으로 연결합니다.",
           practice: "홈과 프로젝트 화면에서 현재 단계와 다음 작업공간을 함께 보여줍니다.",
         },
         en: {
@@ -145,7 +145,7 @@ export const PRODUCT_PRINCIPLE_GROUPS = [
         ko: {
           title: "서비스에 가두지 않는 파일과 데이터",
           body: "한곳에서 작업하더라도 사용자는 결과물과 프로젝트를 가져오고 내보낼 수 있어야 합니다.",
-          practice: "이미지·PSD·공개 포맷 호환, 로컬 저장과 백업 경로를 지속적으로 확장합니다.",
+          practice: "이미지, PSD, 공개 포맷 호환, 로컬 저장과 백업 경로를 지속적으로 확장합니다.",
         },
         en: {
           title: "Portable files and data",
@@ -176,7 +176,7 @@ export const PRODUCT_PRINCIPLE_GROUPS = [
         ko: {
           title: "사람의 활동량이 아닌 작업 상태",
           body: "담당자, 선행 작업, 피드백, 승인과 마감 위험을 산출물에 연결하며 단순 접속 시간으로 성과를 판단하지 않습니다.",
-          practice: "회차·컷·검수본 단위 상태와 인수인계를 중심으로 제작 화면을 구성합니다.",
+          practice: "회차, 컷, 검수본 단위 상태와 인수인계를 중심으로 제작 화면을 구성합니다.",
         },
         en: {
           title: "Work state, not activity scoring",
@@ -188,7 +188,7 @@ export const PRODUCT_PRINCIPLE_GROUPS = [
         id: "sustainable-production",
         ko: {
           title: "마감보다 지속 가능한 제작",
-          body: "일정 기능은 압박을 높이는 도구가 아니라 위험을 일찍 발견하고 범위·담당·일정을 조정하기 위한 도구여야 합니다.",
+          body: "일정 기능은 압박을 높이는 도구가 아니라 위험을 일찍 발견하고 범위, 담당, 일정을 조정하기 위한 도구여야 합니다.",
           practice: "마감 위험, 의존 관계, 수정 대기와 버퍼를 구분해 다음 조치가 보이게 합니다.",
         },
         en: {
@@ -233,7 +233,7 @@ export const PRODUCT_PRINCIPLE_GROUPS = [
         ko: {
           title: "요금과 수수료는 이해하기 쉽게",
           body: "유료화할 때 무료 범위, 사용 한도, 외부 AI·저장 비용과 정산 기준을 숨기지 않고 설명합니다.",
-          practice: "기능별 운영 원가와 지불 의향을 확인한 뒤 개인·팀·마켓 요금의 경계를 정합니다.",
+          practice: "기능별 운영 원가와 지불 의향을 확인한 뒤 개인, 팀, 마켓 요금의 경계를 정합니다.",
         },
         en: {
           title: "Understandable pricing and fees",
@@ -275,7 +275,7 @@ export const PRODUCT_DECISION_CHECKS = {
   ko: [
     "실제 웹툰 제작 과정의 문제를 해결하는가?",
     "사용자가 설명 없이도 다음 행동을 이해할 수 있는가?",
-    "창작자의 선택권·원본·작업 이력을 지키는가?",
+    "창작자의 선택권, 원본, 작업 이력을 지키는가?",
     "협업의 혼선과 반복 작업을 줄이는가?",
     "다른 도구와 플랫폼으로 안전하게 이동할 수 있는가?",
     "다양한 기기와 보조 기술에서도 핵심 작업을 완료할 수 있는가?",

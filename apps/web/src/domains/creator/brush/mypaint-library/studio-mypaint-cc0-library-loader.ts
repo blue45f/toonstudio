@@ -32,6 +32,6 @@ export async function loadStudioMypaintCc0Program(
 ): Promise<StudioMypaintCc0Program> {
   if (!isStudioMypaintCc0BrushId(brushId)) throw new TypeError(`허용하지 않는 MyPaint 브러시 id: ${String(brushId)}`);
   const row = findStudioMypaintCc0BrushRow(await loadRows(), brushId);
-  if (!row) throw new Error(`CC0 MyPaint 라이브러리에 없는 브러시입니다: ${brushId}`);
+  if (!row) throw new Error(`CC0 MyPaint 라이브러리에 없는 브러시예요: ${brushId}`);
   return buildStudioMypaintCc0Program(row, { color, diameterPx });
 }

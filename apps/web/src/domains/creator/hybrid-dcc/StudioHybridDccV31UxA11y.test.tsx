@@ -65,7 +65,7 @@ describe("V30~V31 UX · 19-Drawer Hangul Choseong · Real GLB Import & WCAG AA V
       ).toBe("1");
     });
 
-    const searchInput = screen.getByLabelText("CC0 에셋 서랍 초성·키워드 통합 검색");
+    const searchInput = screen.getByLabelText("CC0 소재 서랍 초성·키워드 통합 검색");
     fireEvent.change(searchInput, { target: { value: "ㅅㅁㅎ" } });
     const lockerBtn = document.querySelector<HTMLButtonElement>(
       '[data-studio-hybrid-dcc-kit-item="webtoon-prop-academy-locker-shoebox-bank-v31"]',

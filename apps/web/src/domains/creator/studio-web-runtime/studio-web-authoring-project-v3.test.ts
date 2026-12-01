@@ -164,7 +164,7 @@ describe("Studio browser-first 3D project V3", () => {
       characters: { [hero.documentId]: hero },
       now: "2026-09-24T00:00:00.000Z",
     });
-    expect(() => validateStudioWebAuthoringProjectV3({ ...base, characters: {} })).toThrow(/문서가 없습니다/u);
+    expect(() => validateStudioWebAuthoringProjectV3({ ...base, characters: {} })).toThrow(/문서가 없어요/u);
     expect(() => validateStudioWebAuthoringProjectV3({
       ...base,
       characters: { [hero.documentId]: { ...hero, revision: 3 } },

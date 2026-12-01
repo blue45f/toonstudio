@@ -44,7 +44,7 @@ describe("StudioBg3dSkpImportPanel", () => {
     render(<StudioBg3dSkpImportPanel session={session} />);
     const guide = screen.getByText("SKP 파일 가져오기 안내").closest("details");
     expect(guide).not.toBeNull();
-    expect(within(guide as HTMLElement).getByText(/데스크톱 32MiB·모바일 16MiB/u)).toBeTruthy();
+    expect(within(guide as HTMLElement).getByText(/데스크톱 256MiB·모바일 32MiB/u)).toBeTruthy();
     expect(within(guide as HTMLElement).getByText(/Trimble과 관련 없는 비공식/u)).toBeTruthy();
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.queryByRole("group", { name: QUESTION_TITLE })).toBeNull();
@@ -193,7 +193,7 @@ describe("StudioBg3dSkpImportPanel", () => {
     expect(warnings.textContent).toContain("면 방향이 어긋난 경계가 4곳");
     expect(card.textContent).toContain("컴포넌트 1개: Chair");
     expect(card.textContent).toContain("태그 2개: Layer0, Furniture");
-    expect(card.textContent).toContain("변환 보고서를 자산 정보에 저장했습니다.");
+    expect(card.textContent).toContain("변환 보고서를 자산 정보에 저장했어요.");
   });
 
   it("says plainly that a converted model was not imported, and why", () => {
@@ -210,7 +210,7 @@ describe("StudioBg3dSkpImportPanel", () => {
     });
     const card = screen.getByRole("article", { name: "big.skp" });
     expect(card.textContent).toContain("가져오지 못함 · 삼각형 예산을 넘었습니다.");
-    expect(card.textContent).not.toContain("자산 정보에 저장했습니다");
+    expect(card.textContent).not.toContain("자산 정보에 저장했어요");
   });
 
   it("reports a failed metadata write instead of hiding it", () => {
@@ -219,7 +219,7 @@ describe("StudioBg3dSkpImportPanel", () => {
     act(() => {
       session.publishResults([{ sourceName: "room.skp", report: createSkpReportFixture(), status: "imported", reason: null, metadata: "failed" }]);
     });
-    expect(screen.getByRole("article", { name: "room.skp" }).textContent).toContain("저장하지 못했습니다");
+    expect(screen.getByRole("article", { name: "room.skp" }).textContent).toContain("저장하지 못했어요");
   });
 
   it("closes one result or all of them", () => {

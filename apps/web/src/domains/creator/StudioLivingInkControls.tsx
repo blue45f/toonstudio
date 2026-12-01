@@ -68,12 +68,12 @@ export function StudioLivingInkControls({
   selectionAvailable,
   busy,
   fixAvailable,
-  fixUnavailableReason = "정착층 저장·재열기 패리티 검증이 끝날 때까지 안전하게 비활성화됩니다.",
+  fixUnavailableReason = "정착층을 저장했다가 다시 열어도 똑같이 나오는지 검증이 끝날 때까지 꺼 둬요.",
   onFix,
   onClear,
   material,
   materialLocked,
-  materialLockedReason = "이미 그려 둔 번짐 레이어의 재질을 바꾸면 과거 획 결과도 달라집니다. 레이어를 지운 뒤 새 재질로 시작해 주세요.",
+  materialLockedReason = "이미 그려 둔 번짐 레이어의 재질을 바꾸면 예전 획 결과도 달라져요. 레이어를 지운 뒤 새 재질로 시작해 주세요.",
   onMaterialChange,
 }: StudioLivingInkControlsProps) {
   if (!supported) return null;
@@ -95,8 +95,8 @@ export function StudioLivingInkControls({
         hint={studioToolHintFromLabel(
           `${WASH} 물리 모드`,
           physicalModeEnabled
-            ? "전체 물·안료 시뮬레이션을 사용합니다. 끄면 각 획이 다른 브러시처럼 독립된 빠른 레이어로 저장됩니다."
-            : "기본값은 빠른 독립 획입니다. 물·안료가 이전 획과 계속 섞이는 전용 표면이 필요할 때만 물리 모드를 켜세요.",
+            ? "물과 안료 시뮬레이션을 전부 써요. 끄면 획마다 다른 브러시처럼 따로 떨어진 빠른 레이어로 저장돼요."
+            : "기본값은 빠른 독립 획이에요. 물과 안료가 이전 획과 계속 섞이는 전용 표면이 필요할 때만 물리 모드를 켜세요.",
           undefined,
           "ink",
         )}
@@ -133,8 +133,8 @@ export function StudioLivingInkControls({
             hint={studioToolHintFromLabel(
               `${WASH} · ${label}`,
               id === "ink"
-                ? "수채·수묵 브러시로 안료와 물을 함께 놓습니다. 펜(애플 펜슬)이 곧 안료이고, 배럴 버튼을 누르는 동안만 물로 바뀌어요. 필압·속도가 번짐에 반영됩니다."
-                : "이미 올린 안료에 물과 흐름만 더해 다시 번지게 합니다. 펜을 한 번 쓴 뒤 손가락으로 그리면 이 물 브러시로 자동 전환돼요. 마른 픽셀을 흐리게 지우는 지우개와는 달라요.",
+                ? "수채, 수묵 브러시로 안료와 물을 함께 올려요. 펜(애플 펜슬)이 곧 안료이고, 배럴 버튼을 누르는 동안만 물로 바뀌어요. 필압과 속도가 번짐에 반영돼요."
+                : "이미 올린 안료에 물과 흐름만 더해 다시 번지게 해요. 펜을 한 번 쓴 뒤 손가락으로 그리면 이 물 브러시로 자동 전환돼요. 마른 픽셀을 흐리게 지우는 지우개와는 달라요.",
               undefined,
               "ink",
             )}
@@ -163,8 +163,8 @@ export function StudioLivingInkControls({
         hint={studioToolHintFromLabel(
           `${WASH} 처리 범위`,
           selectionAvailable
-            ? "전체 번짐 레이어 또는 현재 픽셀 선택만 정착·지우기 대상으로 고정합니다. 실행 순간 선택 마스크가 복사돼요."
-            : "현재 번짐 레이어에 픽셀 선택이 없어 전체 범위만 사용할 수 있습니다.",
+            ? "번짐 레이어 전체나 지금 고른 픽셀만 정착하거나 지울 대상으로 고정해요. 실행하는 순간 선택 마스크가 복사돼요."
+            : "지금 번짐 레이어에 고른 픽셀이 없어서 전체 범위만 쓸 수 있어요.",
         )}
       >
         <label className="sr-only" htmlFor="studio-living-ink-scope">{WASH} 처리 범위</label>
@@ -189,7 +189,7 @@ export function StudioLivingInkControls({
         unavailableReason={!fixAvailable ? fixUnavailableReason : undefined}
         hint={studioToolHintFromLabel(
           `${WASH} 정착`,
-          "아직 움직이는 안료를 종이에 고정해, 이후 물 도구로 다시 움직이지 않게 합니다.",
+          "아직 움직이는 안료를 종이에 고정해서, 나중에 물 도구로 다시 움직이지 않게 해요.",
           undefined,
           "layer-lock",
           "lock",
@@ -215,8 +215,8 @@ export function StudioLivingInkControls({
         hint={studioToolHintFromLabel(
           `${WASH} 지우기`,
           scope === "selection"
-            ? "선택 마스크 영역의 물·이동 안료·정착 안료를 지웁니다. 실행 취소는 한 단계입니다."
-            : "현재 번짐 레이어 전체를 지웁니다. 확인 뒤 실행되며 실행 취소는 한 단계입니다.",
+            ? "선택 마스크 영역의 물, 움직이는 안료, 정착한 안료를 지워요. 실행 취소는 한 단계예요."
+            : "지금 번짐 레이어 전체를 지워요. 확인한 뒤에 실행되고, 실행 취소는 한 단계예요.",
           undefined,
           "erase",
         )}
@@ -252,7 +252,7 @@ export function StudioLivingInkControls({
             <span role="status" className="text-[0.58rem] text-fg-3">{stateLabel(state)}</span>
           </div>
           {materialLocked ? (
-            <p className="mb-2 rounded-lg border border-amber-400/25 bg-amber-400/8 px-2 py-1.5 text-[0.58rem] leading-relaxed text-amber-100">
+            <p className="mb-2 rounded-lg border border-warn/30 bg-warn/10 px-2 py-1.5 text-[0.58rem] leading-relaxed text-fg">
               {materialLockedReason}
             </p>
           ) : null}
@@ -260,7 +260,7 @@ export function StudioLivingInkControls({
           <div className="mb-2.5">
             <span className="mb-1 block text-[0.62rem] font-bold text-fg-2">종이 질감</span>
             <p className="mb-1 text-[0.52rem] leading-snug text-fg-3">
-              문서 종이와 같은 카탈로그입니다. 수채 중목·한지·목탄지 등이 실제 결 높이와 맞춰집니다.
+              문서 종이와 같은 카탈로그예요. 수채 중목, 한지, 목탄지 같은 종이가 실제 결 높이에 맞춰져요.
             </p>
             <div className="grid grid-cols-4 gap-1">
               {STUDIO_PAPER_SURFACE_CATALOG.map((entry) => {

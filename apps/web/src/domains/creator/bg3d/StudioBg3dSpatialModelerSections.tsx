@@ -156,9 +156,9 @@ export function StudioBg3dSpatialModelerSections({
         onStatusChange?.(`${labelKo} · 3D 장면 배치 완료`);
         return;
       }
-      onStatusChange?.("배치하지 못했습니다. 편집 가능한 장면과 도형 한도를 확인해 주세요.");
+      onStatusChange?.("배치하지 못했어요. 편집 가능한 장면과 도형 한도를 확인해 주세요.");
     } catch {
-      onStatusChange?.("장면에 배치하지 못했습니다. 장면 상태를 확인해 주세요.");
+      onStatusChange?.("장면에 배치하지 못했어요. 장면 상태를 확인해 주세요.");
     }
   };
 

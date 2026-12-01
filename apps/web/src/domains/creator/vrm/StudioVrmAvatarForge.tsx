@@ -1,5 +1,5 @@
 import { createPortal } from "@react-three/fiber";
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { Fragment, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 
 import { createStudioVrmAuthoredHairGeometry } from "./studio-vrm-authored-hair-geometry";
@@ -441,8 +441,12 @@ export function StudioVrmAvatarForge({
   }, [hideAuthoredHair, rigRevision, vrm]);
 
   if (!normalizedHead || !object) return null;
-  return createPortal(
-    <primitive key={objectIdentity} object={object} />,
-    normalizedHead,
+  // 비율 리그는 적용할 때마다 정규화 휴머노이드를 새로 만든다(새 `Normalized_*` 본, 옛 루트는 장면에서 떨어짐).
+  // R3F v9 `createPortal` 은 컨테이너가 바뀐 첫 커밋에서 이전 렌더의 콜백으로 포털 저장소를 채워 자식을 **옛**
+  // 컨테이너에 붙이므로, 헤어가 떨어진 옛 머리 본에 남아 보이지 않았다. 머리 본이 바뀌면 포털을 새로 마운트한다.
+  return (
+    <Fragment key={normalizedHead.uuid}>
+      {createPortal(<primitive key={objectIdentity} object={object} />, normalizedHead)}
+    </Fragment>
   );
 }

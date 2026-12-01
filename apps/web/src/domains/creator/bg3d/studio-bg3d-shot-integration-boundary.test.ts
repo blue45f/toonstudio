@@ -324,8 +324,8 @@ describe("Studio BG3D shot UI integration boundary", () => {
     expect(source).toContain("setShotBatchExcludedIds");
     expect(source).toContain("STUDIO_BG3D_SHOT_BATCH_PASS_LABELS[pass]");
     expect(source).toContain("shotBatchBlockedReason !== null ||");
-    expect(source).toContain("불러오기에 실패한 3D 모델이 있어 컷 배치 출력을 막았습니다.");
-    expect(source).toContain("3D 모델 렌더 복제본을 준비하는 중입니다.");
+    expect(source).toContain("불러오기에 실패한 3D 모델이 있어 컷 배치 출력을 막았어요.");
+    expect(source).toContain("3D 모델 렌더 복제본을 준비하는 중이에요.");
     expect(source).toContain("3D 장면 복원 오류를 해결하기 전에는");
   });
 

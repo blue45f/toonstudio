@@ -80,7 +80,7 @@ export function StudioStrokeProposalReviewPanel({
           <h3 className="text-sm font-bold">스마트 획 보정 제안</h3>
           <StudioAiConnectionBadge kind="local" />
           <p className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">
-            생성형 AI가 아닌 기기 내 선 보정 알고리즘입니다. 원본은 바꾸지 않고 최근 획을 부드럽게 다듬은 ghost 획만 제안합니다.
+            생성형 AI가 아닌 기기 내 선 보정 알고리즘이에요. 원본은 바꾸지 않고 최근 획을 부드럽게 다듬은 ghost 획만 제안해요.
           </p>
         </div>
         <button
@@ -98,7 +98,7 @@ export function StudioStrokeProposalReviewPanel({
           role="status"
           className="rounded-lg border border-warn/35 bg-warn/10 p-2 text-xs text-warn"
         >
-          진행 중인 획을 마친 뒤 보정을 실행하거나 적용할 수 있습니다.
+          진행 중인 획을 마친 뒤 보정을 실행하거나 적용할 수 있어요.
         </p>
       ) : null}
       {stale ? (
@@ -106,7 +106,7 @@ export function StudioStrokeProposalReviewPanel({
           role="alert"
           className="rounded-lg border border-warn/35 bg-warn/10 p-2 text-xs text-warn"
         >
-          {t("studio.aiStatus.strokeProposal.documentChanged", "문서가 변경되어 이 보정안은 적용할 수 없습니다. 다시 생성해 주세요.")}
+          {t("studio.aiStatus.strokeProposal.documentChanged", "문서가 변경되어 이 보정안은 적용할 수 없어요. 다시 생성해 주세요.")}
         </p>
       ) : null}
       {error ? <p role="alert" className="text-xs text-bad">{error}</p> : null}

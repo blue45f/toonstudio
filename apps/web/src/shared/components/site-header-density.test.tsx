@@ -107,8 +107,9 @@ describe("단일 창작 헤더", () => {
     const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" });
     const close = within(dialog).getByRole("button", { name: "전체 메뉴 닫기" });
     await waitFor(() => expect(document.activeElement).toBe(close));
-    expect(within(dialog).getByRole("link", { name: /작품 찾기/u }).getAttribute("href"))
-      .toBe("/sitemap/discover");
+    const discoverGroup = dialog.querySelector<HTMLElement>('[data-menu-group="discover"] > summary');
+    expect(discoverGroup?.textContent).toContain("작품 찾기");
+    expect(discoverGroup?.getAttribute("aria-expanded")).toBe("false");
     const search = within(dialog).getByRole("searchbox");
     fireEvent.change(search, { target: { value: "랭킹" } });
     const destination = within(dialog).getByRole("link", { name: "랭킹" });
@@ -216,6 +217,40 @@ describe("단일 창작 헤더", () => {
     // 배경 연출 선택은 설정 화면(화면·언어 설정)에서 한다. 머리글은 이동과 주 행동만 둔다.
     expect(screen.queryAllByRole("button", { name: "차분한 화면" })).toHaveLength(0);
     expect(container.querySelector(".site-header__appearance")).toBeNull();
+  });
+
+  it.each([
+    ["/", false],
+    ["/?from=gallery#works", false],
+    ["/discover", true],
+    ["/home", true],
+    ["/studio", true],
+    ["/library?tab=diary", true],
+  ] as const)("%s의 공개 홈 하단 바로가기 제한을 해당 화면에만 적용한다", async (pathname, showQuickAccess) => {
+    const media = window.matchMedia("(max-width: 1179px)");
+    vi.mocked(window.matchMedia).mockImplementation((query) => ({
+      ...media,
+      media: query,
+      matches: query === "(max-width: 1179px)",
+    }));
+    const { container } = render(<HeaderWithAppearance pathname={pathname} />);
+
+    await waitFor(() => expect(container.querySelector("[data-site-mobile-utilities]")).not.toBeNull());
+    if (showQuickAccess) {
+      expect(screen.getByRole("navigation", { name: "빠른 이동" })).toBeTruthy();
+      return;
+    }
+
+    expect(screen.queryByRole("navigation", { name: "빠른 이동" })).toBeNull();
+    const header = screen.getByRole("banner");
+    fireEvent.click(within(header).getByRole("button", { name: /^검색/u }));
+    expect(useUi.getState().commandPaletteOpen).toBe(true);
+    const menu = within(header).getByRole("button", { name: /^전체 메뉴/u });
+    fireEvent.click(menu);
+    const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" });
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(menu));
+    expect(screen.queryByRole("navigation", { name: "빠른 이동" })).toBeNull();
   });
 
   it("공개 하위 페이지는 주 메뉴 한 줄만 두고 화면 전환 버튼으로 머리글을 붐비게 하지 않는다", () => {
@@ -329,7 +364,7 @@ describe("단일 창작 헤더", () => {
 
       expect(explore.getAttribute("aria-expanded")).toBe("true");
       const tooltip = screen.getByRole("tooltip");
-      expect(tooltip.textContent).toContain("검색·취향·추천에서 원하는 작품 발견");
+      expect(tooltip.textContent).toContain("검색이나 취향, 추천으로 원하는 작품 찾기");
       expect(Number.parseFloat(tooltip.style.top)).toBeGreaterThanOrEqual(56 + 152 + 10);
 
       // 포인터가 포털 툴팁을 스쳐도 GNB 서브메뉴는 닫히지 않는다.

@@ -28,7 +28,7 @@ describe("D1 서버 RPC 경계", () => {
 
   it.each([{ results: [] }, { results: [{ results: [null] }] }, { results: [{ error: secret }] }])("불완전한 성공 envelope를 성공으로 간주하지 않는다", async (body) => {
     const network = vi.fn<typeof fetch>(async () => Response.json(body));
-    await expect(new TrafficD1HttpExecutor(config, network).execute(statements)).rejects.toThrow("트래픽 분석 저장소를 사용할 수 없습니다.");
+    await expect(new TrafficD1HttpExecutor(config, network).execute(statements)).rejects.toThrow("트래픽 분석 저장소를 사용할 수 없어요.");
     expect(network).toHaveBeenCalledOnce();
   });
 
@@ -36,13 +36,13 @@ describe("D1 서버 RPC 경계", () => {
     const network = vi.fn<typeof fetch>(async (_url, options) => new Promise((_resolve, reject) => {
       options?.signal?.addEventListener("abort", () => reject(new Error(`timeout ${secret}`)), { once: true });
     }));
-    await expect(new TrafficD1HttpExecutor(config, network).execute(statements)).rejects.toThrow("트래픽 분석 저장소를 사용할 수 없습니다.");
+    await expect(new TrafficD1HttpExecutor(config, network).execute(statements)).rejects.toThrow("트래픽 분석 저장소를 사용할 수 없어요.");
     expect(network).toHaveBeenCalledOnce();
   });
 
   it("과도한 응답을 버리고 본문에 포함된 비밀은 노출하지 않는다", async () => {
     const network = vi.fn<typeof fetch>(async () => new Response(secret.repeat(40_000)));
-    await expect(new TrafficD1HttpExecutor(config, network).execute(statements)).rejects.toThrow("트래픽 분석 저장소를 사용할 수 없습니다.");
+    await expect(new TrafficD1HttpExecutor(config, network).execute(statements)).rejects.toThrow("트래픽 분석 저장소를 사용할 수 없어요.");
   });
 
   it.each([
@@ -55,6 +55,6 @@ describe("D1 서버 RPC 경계", () => {
   ])("설정 오류가 있을 때 fail closed한다", (override) => {
     expect(() => resolveTrafficD1Config({
       TRAFFIC_ANALYTICS_D1_RPC_URL: config.url, TRAFFIC_ANALYTICS_D1_RPC_TOKEN: secret, ...override,
-    })).toThrow("트래픽 분석 D1 설정이 올바르지 않습니다.");
+    })).toThrow("트래픽 분석 D1 설정이 올바르지 않아요.");
   });
 });

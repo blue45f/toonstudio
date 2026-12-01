@@ -18,6 +18,7 @@ import {
   type ShaperShaderDisplayMode,
 } from "./character-shaper-mtoon-uniforms";
 import { useCharacterShaperMaterialSettings } from "./character-shaper-session-settings";
+import { CharacterShaperArtStyleSection } from "./CharacterShaperArtStyleSection";
 import { CharacterColorControl } from "./CharacterShaperControls";
 import { InspectorSection } from "./CharacterShaperInspectorParts";
 
@@ -109,7 +110,7 @@ export function CharacterShaperSkinSection({
     <>
       <InspectorSection
         title="피부색"
-        hint="얼굴과 몸의 피부를 함께 물들입니다. 텍스처 명암은 그대로 두고, 그림자 색도 같은 톤으로 맞춥니다."
+        hint="얼굴과 몸의 피부를 함께 물들여요. 텍스처 명암은 그대로 두고, 그림자 색도 같은 톤으로 맞춰요."
       >
         <CharacterColorControl
           label="피부색"
@@ -117,14 +118,14 @@ export function CharacterShaperSkinSection({
           swatches={CHARACTER_SKIN_TONE_SWATCHES}
           allowClear
           disabled={locked}
-          hint="비우면 모델 원본 피부색으로 돌아갑니다."
+          hint="비우면 모델 원본 피부색으로 돌아가요."
           onCommit={(color) => binding.commitColor("skin", color)}
         />
       </InspectorSection>
 
       <InspectorSection
         title="웹툰 음영 · 외곽선 스타일"
-        hint="버튼 한 번으로 만화 셀 음영과 입체 모델링 보기를 전환하고(Space), 필요하면 아래에서 세부 값을 조절합니다."
+        hint="버튼 한 번으로 만화 셀 음영과 입체 모델링 보기를 전환하고(Space), 필요하면 아래에서 세부 값을 조절해요."
       >
         <div
           data-testid="shaper-inspector-material-section"
@@ -337,9 +338,11 @@ export function CharacterShaperSkinSection({
         </div>
       </InspectorSection>
 
+      <CharacterShaperArtStyleSection binding={binding} locked={locked} />
+
       <InspectorSection
-        title="음영·림·주선 색조 (전문가 설정)"
-        hint="그림자 색조(_ShadeColor)·반사광(_RLightColor)·외곽선 잉크 색을 직접 지정합니다."
+        title="음영, 림, 주선 색조 (전문가 설정)"
+        hint="그림자 색조(_ShadeColor)·반사광(_RLightColor)·외곽선 잉크 색을 직접 지정해요."
         collapsible
         defaultOpen={false}
       >

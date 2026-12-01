@@ -47,14 +47,14 @@ export const COMPETITOR_ROWS_COLLAB: readonly EngineeringMapRow[] = [
     domain: D.collab,
     url: "https://zep.us/en",
     what: t(
-      "2D 가상 공간 서비스입니다. 저장소 문서는 타일마다 효과(통행 불가·시작점·포털·비공개 영역·스포트라이트)를 입히는 방식과 영역 ID로 떨어진 공간을 잇는 방식을 비교했습니다.",
+      "2D 가상 공간 서비스입니다. 저장소 문서는 타일마다 효과(통행 불가, 시작점, 포털, 비공개 영역·스포트라이트)를 입히는 방식과 영역 ID로 떨어진 공간을 잇는 방식을 비교했습니다.",
       "A 2D virtual space service. The repository compared tile effects (impassable, spawn, portal, private area, spotlight) and linking separate spaces by an area ID.",
     ),
     learned: t(
       "배움: 타일 효과로 영역의 뜻을 데이터로 선언하는 방식. 참고만 한 것: 영역 ID로 분리된 공간을 하나로 잇는 발상(구현 여부는 문서에 없음).",
       "Learned: declare the meaning of an area as data through tile effects. Referenced only: linking separate spaces by an area ID (whether built is not recorded).",
     ),
-    overlap: t("가상 스튜디오의 2D 월드 저작 패널(구역·스폰·배경 설정).", "The Virtual Studio 2D world-authoring panel (zones, spawns, backgrounds)."),
+    overlap: t("가상 스튜디오의 2D 월드 저작 패널(구역, 스폰, 배경 설정).", "The Virtual Studio 2D world-authoring panel (zones, spawns, backgrounds)."),
     evidence: [VIRTUAL_BENCH, `${CREATOR}/virtual-space/StudioVirtualSpaceWorldAuthoringPanel.tsx`],
   }),
   row({
@@ -63,7 +63,7 @@ export const COMPETITOR_ROWS_COLLAB: readonly EngineeringMapRow[] = [
     domain: D.collab,
     url: "https://topia.io/",
     what: t(
-      "2D 가상 공간 서비스입니다. 저장소 문서는 클릭으로 이동하기, 템플릿으로 세계 짓기, 이미지·오디오·웹링크·포털 임베드, 지정한 관리자의 공동 편집을 비교했습니다.",
+      "2D 가상 공간 서비스입니다. 저장소 문서는 클릭으로 이동하기, 템플릿으로 세계 짓기, 이미지, 오디오, 웹링크, 포털 임베드, 지정한 관리자의 공동 편집을 비교했습니다.",
       "A 2D virtual space service. The repository compared click-to-move, world building from templates, embedded images, audio, web links and portals, and co-editing by named admins.",
     ),
     learned: t(
@@ -86,7 +86,7 @@ export const COMPETITOR_ROWS_COLLAB: readonly EngineeringMapRow[] = [
       "배움: ‘누가 말하는지 입 모양으로 바로 보인다’는 기대치만 참고해 마이크 소리 크기를 입 모양 3단계로 바꾸는 립싱크 모듈을 만듦. 3D 아바타·표정 추적은 따르지 않음.",
       "Learned: only the expectation that you can see who is speaking, so a lip-sync module turns mic level into three mouth shapes. 3D avatars and expression tracking are not followed.",
     ),
-    overlap: t("웹 무대 시절의 립싱크 모듈은 Godot 전환으로 제거됐고, 현재 화상 표시는 웹 셸 화상 패널이 맡는다.", "The web-stage lip-sync module was removed in the Godot move; video display now lives in the web shell video panel."),
+    overlap: t("웹 무대 시절의 립싱크 모듈은 Godot 전환으로 제거됐고, 현재 화상 표시는 웹 셸 화상 패널이 맡습니다.", "The web-stage lip-sync module was removed in the Godot move; video display now lives in the web shell video panel."),
     evidence: [VIRTUAL_BENCH, `${CREATOR}/virtual-space/studio-virtual-space-meeting-flow.ts`],
   }),
   row({
@@ -118,7 +118,7 @@ export const COMPETITOR_ROWS_COLLAB: readonly EngineeringMapRow[] = [
       "배움: 위치·작업 상태·접속 권한 역할로 팀원을 찾고 현황은 실제 접속 목록에서 계산. 안 한 점: 동의 없는 앱 사용 추적과 가상의 일정·회의 요약.",
       "Learned: find teammates by place, work status and access role, with counts computed from the real presence list. Not adopted: app-usage tracking without consent, and invented schedules or meeting summaries.",
     ),
-    overlap: t("가상 스튜디오 웹 셸의 접속자 목록·상태·역할 표시.", "Presence list, status and role display in the Virtual Studio web shell."),
+    overlap: t("가상 스튜디오 웹 셸의 접속자 목록, 상태, 역할 표시.", "Presence list, status and role display in the Virtual Studio web shell."),
     evidence: [OFFICE_BENCH, `${CREATOR}/virtual-space/StudioVirtualSpacePageRoot.tsx`, `${CREATOR}/virtual-space/studio-virtual-space-presence.ts`],
   }),
   row({
@@ -131,7 +131,7 @@ export const COMPETITOR_ROWS_COLLAB: readonly EngineeringMapRow[] = [
       "A virtual office service. The repository relied on its official product page about keeping related documents and apps in the meeting to cut the time spent finding material again.",
     ),
     learned: t(
-      "배움: 검수 초대에 고른 원고·검수·리비전의 고정 참조를 유지. 다르게 한 점: 최신 편집본으로 바꾸거나 초대만으로 편집 권한을 주지 않음. 근거가 제품 소개라 세부 구현은 확인하지 못함.",
+      "배움: 검수 초대에 고른 원고, 검수, 리비전의 고정 참조를 유지. 다르게 한 점: 최신 편집본으로 바꾸거나 초대만으로 편집 권한을 주지 않음. 근거가 제품 소개라 세부 구현은 확인하지 못함.",
       "Learned: keep the pinned reference to the chosen manuscript, review and revision on a review invite. Done differently: it never swaps to the latest edit or grants edit rights by invitation. The source is a product page, so details are unconfirmed.",
     ),
     overlap: t("검수 초대의 고정 검수본 참조(StudioPinnedReviewPanel).", "The pinned review-copy reference on review invites (StudioPinnedReviewPanel)."),
@@ -175,11 +175,11 @@ export const COMPETITOR_ROWS_COLLAB: readonly EngineeringMapRow[] = [
     domain: D.collab,
     url: "https://www.toonboom.com/products/producer",
     what: t(
-      "애니메이션 제작 관리 도구입니다. 저장소 문서는 제작 단계·작업·에셋·장면·팀·진행률과 보고서를 한 제작 문맥에서 잇는 방식을 비교했습니다.",
+      "애니메이션 제작 관리 도구입니다. 저장소 문서는 제작 단계, 작업, 에셋, 장면, 팀, 진행률과 보고서를 한 제작 문맥에서 잇는 방식을 비교했습니다.",
       "An animation production-management tool. The repository compared how it ties stages, tasks, assets, scenes, teams, progress and reports into one production context.",
     ),
     learned: t(
-      "배움: 직군별 작업 셀, 회차 필터, 잔여 공수, 차단·검수·인력 공백 지표. 다르게 한 점: 외형을 따라 하지 않고 웹툰의 열 개 직군 모델로 재구성.",
+      "배움: 직군별 작업 셀, 회차 필터, 잔여 공수, 차단, 검수, 인력 공백 지표. 다르게 한 점: 외형을 따라 하지 않고 웹툰의 열 개 직군 모델로 재구성.",
       "Learned: role work cells, episode filters, remaining effort, and blocked, review and staffing-gap indicators. Done differently: the look is not copied; the idea is rebuilt around ten webtoon roles.",
     ),
     overlap: t("제작 허브의 직군별 작업 공간(10개 작업 셀).", "The production hub's role workspace (ten work cells)."),
@@ -223,7 +223,7 @@ export const COMPETITOR_ROWS_STORYBOARD: readonly EngineeringMapRow[] = [
     url: "https://www.adobe.com/products/firefly/features/storyboard.html",
     urlTitle: "Adobe Firefly Boards storyboard page",
     what: t(
-      "Adobe의 AI 보드형 콘티 기능입니다. 저장소 문서는 텍스트·스크립트·참조 이미지로 장면 만들기, 패널 간 일관성, 패널 리믹스, 댓글 협업, 카메라 움직임 미리보기를 정리했습니다.",
+      "Adobe의 AI 보드형 콘티 기능입니다. 저장소 문서는 텍스트, 스크립트, 참조 이미지로 장면 만들기, 패널 간 일관성, 패널 리믹스, 댓글 협업, 카메라 움직임 미리보기를 정리했습니다.",
       "Adobe's AI board-style storyboard feature. The repository noted scene generation from text, scripts and references, panel-to-panel consistency, panel remix, comment collaboration and camera-move previews.",
     ),
     learned: t(
@@ -260,7 +260,7 @@ export const COMPETITOR_ROWS_STORYBOARD: readonly EngineeringMapRow[] = [
       "A video production-management service. The repository compared script import, scene and shot tags, custom groups, comments and tasks, view-only sharing and shot lists.",
     ),
     learned: t(
-      "배움: 원본 순서와 상태별 작업 큐를 따로 보여 주고, 담당자·상태·잠금을 제작 운영 정보로 다룸.",
+      "배움: 원본 순서와 상태별 작업 큐를 따로 보여 주고, 담당자, 상태, 잠금을 제작 운영 정보로 다룸.",
       "Learned: show the original order and per-status work queues separately, and treat assignee, status and lock as production-operations data.",
     ),
     overlap: t("콘티 컨트롤 룸의 시퀀스 뷰와 검토 큐 뷰.", "The Control Room's sequence view and review-queue view."),
@@ -272,7 +272,7 @@ export const COMPETITOR_ROWS_STORYBOARD: readonly EngineeringMapRow[] = [
     domain: D.storyboard,
     url: "https://wonderunit.com/storyboarder/",
     what: t(
-      "Wonder Unit이 만든 오픈소스 스토리보드 도구입니다. 저장소 문서는 빠른 드로잉, 샷 종류·타이밍·대사, Photoshop 왕복, 내보내기, 3D 샷 생성기를 비교했습니다.",
+      "Wonder Unit이 만든 오픈소스 스토리보드 도구입니다. 저장소 문서는 빠른 드로잉, 샷 종류, 타이밍, 대사, Photoshop 왕복, 내보내기, 3D 샷 생성기를 비교했습니다.",
       "An open-source storyboard tool from Wonder Unit. The repository compared quick sketching, shot type, timing and dialogue, a Photoshop round trip, export and a 3D shot generator.",
     ),
     learned: t(
@@ -288,7 +288,7 @@ export const COMPETITOR_ROWS_STORYBOARD: readonly EngineeringMapRow[] = [
     domain: D.storyboard,
     url: "https://milanote.com/",
     what: t(
-      "무한 캔버스에 이미지·영상·PDF를 섞어 배치하는 보드형 도구입니다. 콘티 문서와 리서치 데스크 문서 두 곳이 비교 대상으로 올렸습니다.",
+      "무한 캔버스에 이미지, 영상, PDF를 섞어 배치하는 보드형 도구입니다. 콘티 문서와 리서치 데스크 문서 두 곳이 비교 대상으로 올렸습니다.",
       "A board tool that mixes images, video and PDFs on an infinite canvas. Both the storyboard document and the research-desk document compared it.",
     ),
     learned: t(
@@ -304,7 +304,7 @@ export const COMPETITOR_ROWS_STORYBOARD: readonly EngineeringMapRow[] = [
     domain: D.storyboard,
     url: "https://www.animatic.app/",
     what: t(
-      "애니매틱(움직이는 콘티)을 만드는 웹 도구입니다. 저장소 문서는 프레임별 메모·대사·효과음, 팀·클라이언트 초대, 음높이를 바꿀 수 있는 오디오를 비교했습니다.",
+      "애니매틱(움직이는 콘티)을 만드는 웹 도구입니다. 저장소 문서는 프레임별 메모, 대사, 효과음, 팀·클라이언트 초대, 음높이를 바꿀 수 있는 오디오를 비교했습니다.",
       "A web tool for making animatics (storyboards played as video). The repository compared per-frame notes, dialogue and sound effects, team and client invites, and pitch-adjustable audio.",
     ),
     learned: t(
@@ -320,11 +320,11 @@ export const COMPETITOR_ROWS_STORYBOARD: readonly EngineeringMapRow[] = [
     domain: D.storyboard,
     url: "https://storyboardhero.ai/",
     what: t(
-      "AI 스토리보드 서비스입니다. 저장소 문서는 대본 가져오기, 장면·샷 자동 분해, 저장 캐릭터, 샷 종류·원근·초점·조명 설정, 공유·댓글을 정리했습니다.",
+      "AI 스토리보드 서비스입니다. 저장소 문서는 대본 가져오기, 장면·샷 자동 분해, 저장 캐릭터, 샷 종류, 원근, 초점, 조명 설정, 공유·댓글을 정리했습니다.",
       "An AI storyboard service. The repository noted script import, automatic scene and shot breakdown, saved characters, shot type, perspective, focus and lighting settings, sharing and comments.",
     ),
     learned: t(
-      "배움: 장면 제목과 줄바꿈을 먼저 읽어 장면을 나누고, 컷별 샷·앵글·감정·대사를 생성 묶음에 기록.",
+      "배움: 장면 제목과 줄바꿈을 먼저 읽어 장면을 나누고, 컷별 샷, 앵글, 감정, 대사를 생성 묶음에 기록.",
       "Learned: split scenes by reading scene titles and line breaks first, and record each cut's shot, angle, emotion and dialogue in the generation bundle.",
     ),
     overlap: t("에피소드 프로덕션 디렉터의 장면·컷 구조.", "The scene and cut structure of the episode production director."),
@@ -337,7 +337,7 @@ export const COMPETITOR_ROWS_STORYBOARD: readonly EngineeringMapRow[] = [
     url: "https://ltx.io/studio",
     urlTitle: "LTX Studio",
     what: t(
-      "대본에서 샷 목록·스토리보드·영상까지 한 제작 흐름으로 잇는 AI 서비스입니다. 저장소 문서는 도구를 오가며 생기는 인계 손실을 줄이는 점을 비교했습니다.",
+      "대본에서 샷 목록, 스토리보드, 영상까지 한 제작 흐름으로 잇는 AI 서비스입니다. 저장소 문서는 도구를 오가며 생기는 인계 손실을 줄이는 점을 비교했습니다.",
       "An AI service that links script, shot list, storyboard and video in one flow. The repository compared how it reduces hand-off loss from switching tools.",
     ),
     learned: t(
@@ -363,7 +363,7 @@ export const COMPETITOR_ROWS_STORYBOARD: readonly EngineeringMapRow[] = [
     domain: D.storyboard,
     url: "https://www.storyboardthat.com/",
     what: t(
-      "웹 스토리보드 서비스입니다. 저장소 문서는 내장 캐릭터 포즈·색 변경, 최대 100셀, 레이어·정렬·잠금, 셀 오디오, 교육판의 실시간 공동 편집과 수정 이력을 정리했습니다.",
+      "웹 스토리보드 서비스입니다. 저장소 문서는 내장 캐릭터 포즈·색 변경, 최대 100셀, 레이어, 정렬, 잠금, 셀 오디오, 교육판의 실시간 공동 편집과 수정 이력을 정리했습니다.",
       "A web storyboard service. The repository noted built-in character poses and color changes, up to 100 cells, layers, alignment and locks, cell audio, and live co-editing and revision history in its education edition.",
     ),
     learned: t(
@@ -379,7 +379,7 @@ export const COMPETITOR_ROWS_STORYBOARD: readonly EngineeringMapRow[] = [
     domain: D.storyboard,
     url: "https://www.pixton.com/",
     what: t(
-      "웹에서 만화를 만드는 서비스입니다. 저장소 문서는 이야기 시작 도우미, 다양한 아바타의 포즈·표정·의상, 말풍선·효과음, 문장으로 장면 소재를 찾는 검색을 정리했습니다.",
+      "웹에서 만화를 만드는 서비스입니다. 저장소 문서는 이야기 시작 도우미, 여러 아바타의 포즈, 표정, 의상, 말풍선·효과음, 문장으로 장면 소재를 찾는 검색을 정리했습니다.",
       "A web service for making comics. The repository noted story starters, diverse avatars with poses, expressions and outfits, balloons and sound effects, and sentence-based scene search.",
     ),
     learned: t(
@@ -481,7 +481,7 @@ export const COMPETITOR_ROWS_DESIGN: readonly EngineeringMapRow[] = [
     domain: D.design,
     url: "https://www.microsoft.com/microsoft-365",
     what: t(
-      "문서·표·발표 도구 묶음입니다. 저장소 문서는 자동 저장, 자동 복구, 버전 기록을 서로 다른 보호 계층으로 다루는 방식을 근거로 삼았습니다.",
+      "문서, 표, 발표 도구 묶음입니다. 저장소 문서는 자동 저장, 자동 복구, 버전 기록을 서로 다른 보호 계층으로 다루는 방식을 근거로 삼았습니다.",
       "A suite of document, spreadsheet and presentation tools. The repository relied on how it treats AutoSave, AutoRecover and Version History as separate protection layers.",
     ),
     learned: t(
@@ -501,7 +501,7 @@ export const COMPETITOR_ROWS_DESIGN: readonly EngineeringMapRow[] = [
       "An issue and project management tool. The repository cited its UI refresh, with a shared frame, semantic tokens for surfaces and text, and cross-screen alignment, as a site design reference.",
     ),
     learned: t(
-      "배움: 헤더·컨테이너·섹션을 같은 규격으로 맞추고 본문을 사이드바보다 강조. 다르게 한 점: 화면이나 자산을 복제하지 않고 각 제작 도구의 배치를 보존.",
+      "배움: 헤더, 컨테이너, 섹션을 같은 규격으로 맞추고 본문을 사이드바보다 강조. 다르게 한 점: 화면이나 자산을 복제하지 않고 각 제작 도구의 배치를 보존.",
       "Learned: align header, container and section to one spec and emphasize the body over the sidebar. Done differently: no screens or assets are copied and each production tool keeps its layout.",
     ),
     overlap: t("사이트 공통 셸(1320px 외곽 폭, 의미 색상 토큰).", "The sitewide shell (1320px outer width, semantic color tokens)."),

@@ -33,7 +33,7 @@ const HEX_COLOR = /^#[0-9a-f]{6}$/iu;
 
 function assertRgba(rgba: Uint8ClampedArray, label: string): void {
   if (!(rgba instanceof Uint8ClampedArray) || rgba.length === 0 || rgba.length % 4 !== 0) {
-    throw new TypeError(`${label} RGBA 버퍼가 올바르지 않습니다.`);
+    throw new TypeError(`${label} RGBA 버퍼가 올바르지 않아요.`);
   }
 }
 
@@ -64,7 +64,7 @@ export function lumaOf(r: number, g: number, b: number): number {
 export function subtractClamped(a: Uint8ClampedArray, b: Uint8ClampedArray): Uint8ClampedArray {
   assertRgba(a, "차분 원본");
   assertRgba(b, "차분 대상");
-  if (a.length !== b.length) throw new TypeError("차분할 두 패스의 크기가 다릅니다.");
+  if (a.length !== b.length) throw new TypeError("차분할 두 패스의 크기가 달라요.");
 
   const out = new Uint8ClampedArray(a.length);
   for (let i = 0; i < a.length; i += 4) {
@@ -109,7 +109,7 @@ export function deriveCharacterShadingLayers(
 ): CharacterShadingLayers {
   assertRgba(flat, "밑색");
   assertRgba(beauty, "미리보기");
-  if (flat.length !== beauty.length) throw new TypeError("음영을 분리할 두 패스의 크기가 다릅니다.");
+  if (flat.length !== beauty.length) throw new TypeError("음영을 분리할 두 패스의 크기가 달라요.");
 
   const shadow = new Uint8ClampedArray(flat.length);
   const highlight = new Uint8ClampedArray(flat.length);
@@ -155,7 +155,7 @@ export function sobelEdgeAlpha(
     !Number.isSafeInteger(height) || height < 1 ||
     rgba.length !== width * height * 4
   ) {
-    throw new TypeError("에지 추출 버퍼 크기가 가로·세로와 맞지 않습니다.");
+    throw new TypeError("에지 추출 버퍼 크기가 가로·세로와 맞지 않아요.");
   }
 
   const rawThreshold = options.threshold;
@@ -212,6 +212,140 @@ export function sobelEdgeAlpha(
   return out;
 }
 
+/** Line ink split into the outer contour and the lines inside the silhouette. */
+export interface CharacterLineSplit {
+  readonly outer: Uint8ClampedArray;
+  readonly inner: Uint8ClampedArray;
+}
+
+function assertRaster(rgba: Uint8ClampedArray, width: number, height: number, label: string): void {
+  assertRgba(rgba, label);
+  if (
+    !Number.isSafeInteger(width) || width < 1 ||
+    !Number.isSafeInteger(height) || height < 1 ||
+    rgba.length !== width * height * 4
+  ) {
+    throw new TypeError(`${label} 버퍼 크기가 가로·세로와 맞지 않아요.`);
+  }
+}
+
+/**
+ * `sobelEdgeAlpha`'s ink, sent to one of two layers per pixel: the outer contour when the
+ * silhouette (alpha) gradient is at least as strong as the colour (luma) gradient, the inner lines
+ * otherwise. Each pixel's alpha lands in exactly one layer with the value `sobelEdgeAlpha` gives
+ * it, and both colour planes are the ink colour everywhere as that function writes them, so the two
+ * layers merged by alpha are byte-for-byte its output. This is the line source for a model without
+ * toon outlines.
+ */
+export function sobelEdgeSplit(
+  rgba: Uint8ClampedArray,
+  width: number,
+  height: number,
+  options: CharacterSobelOptions = {},
+): CharacterLineSplit {
+  assertRaster(rgba, width, height, "선 나누기");
+  const rawThreshold = options.threshold;
+  const threshold = Number.isFinite(rawThreshold) && (rawThreshold as number) > 0
+    ? (rawThreshold as number)
+    : CHARACTER_EDGE_THRESHOLD;
+  const [inkR, inkG, inkB] = parseInk(options.inkColor);
+
+  const pixels = width * height;
+  const luma = new Uint8ClampedArray(pixels);
+  const cover = new Uint8ClampedArray(pixels);
+  for (let p = 0; p < pixels; p += 1) {
+    const i = p * 4;
+    const alpha = rgba[i + 3];
+    cover[p] = alpha;
+    luma[p] = (lumaOf(rgba[i], rgba[i + 1], rgba[i + 2]) * alpha) / 255;
+  }
+
+  const outer = new Uint8ClampedArray(rgba.length);
+  const inner = new Uint8ClampedArray(rgba.length);
+  for (let i = 0; i < rgba.length; i += 4) {
+    outer[i] = inner[i] = inkR;
+    outer[i + 1] = inner[i + 1] = inkG;
+    outer[i + 2] = inner[i + 2] = inkB;
+  }
+  const lastX = width - 1;
+  const lastY = height - 1;
+  const gradient =(source: Uint8ClampedArray, yUp: number, yMid: number, yDown: number, xLeft: number, x: number, xRight: number) => {
+    const gx = source[yUp + xRight] + 2 * source[yMid + xRight] + source[yDown + xRight]
+      - (source[yUp + xLeft] + 2 * source[yMid + xLeft] + source[yDown + xLeft]);
+    const gy = source[yDown + xLeft] + 2 * source[yDown + x] + source[yDown + xRight]
+      - (source[yUp + xLeft] + 2 * source[yUp + x] + source[yUp + xRight]);
+    return Math.sqrt(gx * gx + gy * gy);
+  };
+  for (let y = 0; y < height; y += 1) {
+    const yUp = (y > 0 ? y - 1 : 0) * width;
+    const yMid = y * width;
+    const yDown = (y < lastY ? y + 1 : lastY) * width;
+    for (let x = 0; x < width; x += 1) {
+      if (cover[yMid + x] === 0) continue;
+      const xLeft = x > 0 ? x - 1 : 0;
+      const xRight = x < lastX ? x + 1 : lastX;
+      const colour = gradient(luma, yUp, yMid, yDown, xLeft, x, xRight);
+      const silhouette = gradient(cover, yUp, yMid, yDown, xLeft, x, xRight);
+      const magnitude = silhouette > colour ? silhouette : colour;
+      if (magnitude <= threshold) continue;
+      const target = silhouette >= colour ? outer : inner;
+      target[(yMid + x) * 4 + 3] = ((magnitude - threshold) * 255) / threshold;
+    }
+  }
+  return { outer, inner };
+}
+
+/**
+ * Split a render of the toon outline draws alone into the outer contour and the inner lines.
+ *
+ * An inverted-hull outline is drawn around a mesh and pushed out of it, so on the outer contour it
+ * lies outside the clean silhouette (`base`: the same frame with every outline draw hidden). A
+ * pixel the clean frame leaves empty, or a part-covered edge pixel touching such an empty pixel,
+ * is outer contour. Ink over a fully covered pixel is where a front part's hull passes over the
+ * part behind it — an arm across the body, a fringe over the forehead — and is an inner line. Each
+ * pixel keeps its own colour and alpha and lands in exactly one layer.
+ */
+export function splitCharacterOutlineInk(
+  ink: Uint8ClampedArray,
+  base: Uint8ClampedArray,
+  width: number,
+  height: number,
+): CharacterLineSplit {
+  assertRaster(ink, width, height, "외곽선 나누기");
+  assertRaster(base, width, height, "외곽선 나누기 기준");
+  const outer = new Uint8ClampedArray(ink.length);
+  const inner = new Uint8ClampedArray(ink.length);
+  const coverAt = (x: number, y: number) => base[(y * width + x) * 4 + 3];
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const i = (y * width + x) * 4;
+      if (ink[i + 3] === 0) continue;
+      const cover = base[i + 3];
+      let outside = cover === 0;
+      if (!outside && cover < 255) {
+        for (let dy = -1; dy <= 1 && !outside; dy += 1) {
+          const ny = y + dy;
+          if (ny < 0 || ny >= height) continue;
+          for (let dx = -1; dx <= 1; dx += 1) {
+            const nx = x + dx;
+            if (nx < 0 || nx >= width || (dx === 0 && dy === 0)) continue;
+            if (coverAt(nx, ny) === 0) {
+              outside = true;
+              break;
+            }
+          }
+        }
+      }
+      const target = outside ? outer : inner;
+      target[i] = ink[i];
+      target[i + 1] = ink[i + 1];
+      target[i + 2] = ink[i + 2];
+      target[i + 3] = ink[i + 3];
+    }
+  }
+  return { outer, inner };
+}
+
 /**
  * Gate a pass by a mask's coverage: colour is kept, alpha becomes `alpha × mask / 255`.
  *
@@ -233,7 +367,7 @@ export function maskMultiply(
     stride = 1;
     offset = 0;
   } else {
-    throw new TypeError("마스크 크기가 원본 패스와 맞지 않습니다.");
+    throw new TypeError("마스크 크기가 원본 패스와 맞지 않아요.");
   }
 
   const out = new Uint8ClampedArray(rgba.length);
@@ -297,7 +431,7 @@ export function unionAlpha(
 ): Uint8ClampedArray {
   assertRgba(base, "합집합 원본");
   assertRgba(addition, "합집합 대상");
-  if (base.length !== addition.length) throw new TypeError("합칠 두 패스의 크기가 다릅니다.");
+  if (base.length !== addition.length) throw new TypeError("합칠 두 패스의 크기가 달라요.");
 
   const out = new Uint8ClampedArray(base.length);
   for (let i = 0; i < base.length; i += 4) {

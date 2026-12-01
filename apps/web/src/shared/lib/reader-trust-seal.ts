@@ -101,7 +101,7 @@ export function formatReaderTrustSealLabel(seal: ReaderTrustSealPayload): string
     return "클린 IP 10단계 완전 인증작";
   }
   if (seal.level === "verified-commercial") {
-    return "상업 클린 에셋 인증작";
+    return "상업 클린 소재 인증작";
   }
   return "저작권 인증 대기";
 }

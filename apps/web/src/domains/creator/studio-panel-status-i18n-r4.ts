@@ -25,8 +25,8 @@ registerI18nLocaleEntries("ko", {
   "studio.panelStatus.assetRights.blockingError": "차단 오류",
   "studio.panelStatus.finishQuality.needsWorkDescription": "오류 위치로 이동해 원고와 검토 상태를 정리하세요.",
   "studio.panelStatus.finishQuality.severityError": "오류",
-  "studio.panelStatus.localAssets.libraryGuide": "현재 기기의 이미지 보관함입니다. 삭제에 실패한 원본은 목록에 유지합니다. 3D 렌더 이미지는 평면 이미지이며 3D 모델 원본과 별개입니다.",
-  "studio.panelStatus.localizationQa.criticalErrorFailReason": "치명 오류가 있으면 점수와 무관하게 미달입니다.",
+  "studio.panelStatus.localAssets.libraryGuide": "현재 기기의 이미지 보관함이에요. 삭제에 실패한 원본은 목록에 유지해요. 3D 렌더 이미지는 평면 이미지이며 3D 모델 원본과 별개예요.",
+  "studio.panelStatus.localizationQa.criticalErrorFailReason": "치명 오류가 있으면 점수와 무관하게 미달이에요.",
   "studio.panelStatus.productionInsights.severityError": "오류",
 });
 

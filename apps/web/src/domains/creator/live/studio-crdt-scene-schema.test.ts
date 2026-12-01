@@ -479,7 +479,7 @@ describe("studio CRDT sticky-note metadata", () => {
     expect(() => validateScene("bubble", bubbleProps({
       stickyNotePresetId: "mint",
       stickyNoteFill: "#bbf7d0",
-    }))).toThrow(/stickyNotePresetId 속성은 동기화할 수 없습니다/u);
+    }))).toThrow(/stickyNotePresetId 속성은 동기화할 수 없어요/u);
   });
 });
 
@@ -574,6 +574,6 @@ describe("studio CRDT dialogue ruby spans", () => {
           rubySpans: [{ start: 0, end: 1, ruby: "별" }],
         },
       })
-    ).toThrow(/rubySpans 속성은 동기화할 수 없습니다/u);
+    ).toThrow(/rubySpans 속성은 동기화할 수 없어요/u);
   });
 });

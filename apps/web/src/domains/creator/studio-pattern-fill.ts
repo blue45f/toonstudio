@@ -179,28 +179,28 @@ export const STUDIO_PATTERNS: StudioPatternDef[] = [
   {
     id: "dots",
     label: "도트",
-    tip: "반 칸씩 어긋난 물방울 무늬 도트 — 배경·옷감의 기본 패턴.",
+    tip: "반 칸씩 어긋나게 찍은 물방울 도트. 배경과 옷감에 두루 쓰는 기본 패턴이에요.",
     tile: 16,
     inner: (fg) => `<circle cx="4" cy="4" r="2.2" fill="${fg}"/><circle cx="12" cy="12" r="2.2" fill="${fg}"/>`,
   },
   {
     id: "stripes",
     label: "스트라이프",
-    tip: "같은 폭으로 반복되는 가로 줄무늬 — 티셔츠·차양막 느낌.",
+    tip: "같은 폭으로 반복되는 가로 줄무늬. 티셔츠나 차양막 느낌을 내요.",
     tile: 12,
     inner: (fg) => `<rect x="0" y="0" width="12" height="6" fill="${fg}"/>`,
   },
   {
     id: "diagonal",
     label: "사선",
-    tip: "45° 방향 평행 사선 — 속도감·해칭 음영.",
+    tip: "45° 방향으로 나란한 사선. 속도감이나 해칭 음영에 써요.",
     tile: 12,
     inner: (fg) => diagonal45Lines(fg, 12, 2.5),
   },
   {
     id: "grid",
     label: "격자",
-    tip: "가는 가로·세로 선이 만나는 모눈 — 노트·타일 바닥.",
+    tip: "가는 가로선과 세로선이 만나는 모눈. 노트나 타일 바닥에 어울려요.",
     tile: 14,
     inner: (fg) =>
       `<line x1="0" y1="7" x2="14" y2="7" stroke="${fg}" stroke-width="1.6"/>` +
@@ -209,7 +209,7 @@ export const STUDIO_PATTERNS: StudioPatternDef[] = [
   {
     id: "herringbone",
     label: "헤링본",
-    tip: "반 칸씩 어긋난 V자 직물 결 — 코트·마룻바닥 질감.",
+    tip: "반 칸씩 어긋난 V자 직물 결. 코트나 마룻바닥 질감을 내요.",
     tile: 16,
     inner: (fg) =>
       HERRINGBONE_SEGMENTS.map(
@@ -220,7 +220,7 @@ export const STUDIO_PATTERNS: StudioPatternDef[] = [
   {
     id: "raindrops",
     label: "물방울",
-    tip: "또르르 맺힌 빗방울 — 비 오는 장면·상쾌한 배경.",
+    tip: "또르르 맺힌 빗방울. 비 오는 장면이나 상쾌한 배경에 어울려요.",
     tile: 18,
     inner: (fg) =>
       `<path d="M9 2.6 C11.3 6 12.5 8.2 12.5 10.4 A3.5 3.5 0 1 1 5.5 10.4 C5.5 8.2 6.7 6 9 2.6 Z" fill="${fg}"/>`,
@@ -228,14 +228,14 @@ export const STUDIO_PATTERNS: StudioPatternDef[] = [
   {
     id: "stars",
     label: "별",
-    tip: "콕콕 박힌 5각 별 — 밤하늘·반짝이는 연출.",
+    tip: "콕콕 박힌 5각 별. 밤하늘이나 반짝이는 연출에 써요.",
     tile: 18,
     inner: (fg) => `<polygon points="${starPolygonPoints(9, 9, 6, 2.5)}" fill="${fg}"/>`,
   },
   {
     id: "hearts",
     label: "하트",
-    tip: "동글동글 하트 — 로맨스·설렘 배경.",
+    tip: "동글동글한 하트. 로맨스나 설레는 장면의 배경에 어울려요.",
     tile: 16,
     inner: (fg) =>
       `<path d="M8 13.4 C5.1 10.9 2.7 8.9 2.7 6.5 C2.7 4.7 4.1 3.4 5.7 3.4 C6.7 3.4 7.5 3.9 8 4.8 C8.5 3.9 9.3 3.4 10.3 3.4 C11.9 3.4 13.3 4.7 13.3 6.5 C13.3 8.9 10.9 10.9 8 13.4 Z" fill="${fg}"/>`,
@@ -243,7 +243,7 @@ export const STUDIO_PATTERNS: StudioPatternDef[] = [
   {
     id: "sand",
     label: "모래",
-    tip: "굵기가 다른 알갱이가 흩어진 스티플 — 모래밭·까끌한 질감.",
+    tip: "굵기가 다른 알갱이가 흩어진 스티플. 모래밭이나 까끌한 질감을 내요.",
     tile: 20,
     inner: (fg) =>
       SAND_DOTS.map(([cx, cy, r]) => `<circle cx="${num(cx)}" cy="${num(cy)}" r="${num(r)}" fill="${fg}"/>`).join(""),
@@ -251,28 +251,28 @@ export const STUDIO_PATTERNS: StudioPatternDef[] = [
   {
     id: "crosshatch",
     label: "빗금 교차",
-    tip: "45°와 135° 빗금이 교차하는 크로스해칭 — 잉크 음영.",
+    tip: "45°와 135° 빗금이 교차하는 크로스해칭. 잉크 음영에 써요.",
     tile: 12,
     inner: (fg) => diagonal45Lines(fg, 12, 1.8) + diagonal135Lines(fg, 12, 1.8),
   },
   {
     id: "triangles",
     label: "삼각",
-    tip: "줄지어 선 세모 — 기하학 포스터·산맥 무늬.",
+    tip: "줄지어 선 세모. 기하학 포스터나 산맥 무늬에 어울려요.",
     tile: 16,
     inner: (fg) => `<path d="M8 3 L13.6 13 L2.4 13 Z" fill="${fg}"/>`,
   },
   {
     id: "checker",
     label: "체크",
-    tip: "두 칸씩 교차하는 체커보드 — 깃발·픽셀 무드.",
+    tip: "두 칸씩 교차하는 체커보드. 깃발이나 픽셀 느낌을 내요.",
     tile: 16,
     inner: (fg) => `<rect x="0" y="0" width="8" height="8" fill="${fg}"/><rect x="8" y="8" width="8" height="8" fill="${fg}"/>`,
   },
   {
     id: "polka",
     label: "큰 물방울",
-    tip: "여백이 넉넉한 큰 폴카 도트 — 팝아트·레트로 배경.",
+    tip: "여백이 넉넉한 큰 폴카 도트. 팝아트나 레트로 배경에 어울려요.",
     keywords: ["polka", "pop", "도트", "레트로"],
     tile: 24,
     inner: (fg) => `<circle cx="6" cy="6" r="4.4" fill="${fg}"/><circle cx="18" cy="18" r="4.4" fill="${fg}"/>`,
@@ -280,7 +280,7 @@ export const STUDIO_PATTERNS: StudioPatternDef[] = [
   {
     id: "vertical-stripes",
     label: "세로 줄무늬",
-    tip: "세로로 길게 이어지는 줄무늬 — 벽지·의상·속도 배경.",
+    tip: "세로로 길게 이어지는 줄무늬. 벽지나 의상, 속도감 있는 배경에 써요.",
     keywords: ["vertical", "stripe", "세로", "줄무늬"],
     tile: 16,
     inner: (fg) => `<rect x="0" y="0" width="7" height="16" fill="${fg}"/>`,
@@ -288,7 +288,7 @@ export const STUDIO_PATTERNS: StudioPatternDef[] = [
   {
     id: "waves",
     label: "물결",
-    tip: "부드럽게 이어지는 사인 곡선 — 물·바람·잔잔한 감정.",
+    tip: "부드럽게 이어지는 사인 곡선. 물이나 바람, 잔잔한 감정을 표현해요.",
     keywords: ["wave", "water", "바다", "파동"],
     tile: 24,
     inner: (fg) => `<path d="M0 12 C4 4 8 4 12 12 S20 20 24 12" fill="none" stroke="${fg}" stroke-width="2.4"/>`,
@@ -296,7 +296,7 @@ export const STUDIO_PATTERNS: StudioPatternDef[] = [
   {
     id: "scallops",
     label: "부채 비늘",
-    tip: "반원 호가 겹치는 세이게이하풍 패턴 — 물결·판타지 의상.",
+    tip: "반원 호가 겹치는 세이게이하풍 패턴. 물결이나 판타지 의상에 어울려요.",
     keywords: ["scallop", "scale", "비늘", "부채"],
     tile: 24,
     inner: (fg) => `<path d="M0 12 A12 12 0 0 1 24 12 M-12 24 A12 12 0 0 1 12 24 M12 24 A12 12 0 0 1 36 24" fill="none" stroke="${fg}" stroke-width="2"/>`,
@@ -304,7 +304,7 @@ export const STUDIO_PATTERNS: StudioPatternDef[] = [
   {
     id: "bricks",
     label: "벽돌",
-    tip: "반 칸씩 어긋난 벽돌 줄눈 — 건물·골목·인더스트리얼 배경.",
+    tip: "반 칸씩 어긋난 벽돌 줄눈. 건물이나 골목, 인더스트리얼 배경에 써요.",
     keywords: ["brick", "wall", "벽", "건물"],
     tile: 32,
     inner: (fg) => `<path d="M0 0 H32 V32 H0 Z M0 16 H32 M16 0 V16 M8 16 V32 M24 16 V32" fill="none" stroke="${fg}" stroke-width="2"/>`,
@@ -312,7 +312,7 @@ export const STUDIO_PATTERNS: StudioPatternDef[] = [
   {
     id: "honeycomb",
     label: "벌집",
-    tip: "육각 셀이 맞물리는 허니컴 — SF 인터페이스·테크 장면.",
+    tip: "육각 셀이 맞물리는 허니컴. SF 인터페이스나 테크 장면에 어울려요.",
     keywords: ["honeycomb", "hex", "육각", "테크"],
     tile: 28,
     inner: (fg) => `<path d="M7 1 H21 L28 14 L21 27 H7 L0 14 Z M21 1 L28 -12 L35 1 L28 14 Z M21 27 L28 14 L35 27 L28 40 Z" fill="none" stroke="${fg}" stroke-width="2"/>`,
@@ -320,7 +320,7 @@ export const STUDIO_PATTERNS: StudioPatternDef[] = [
   {
     id: "diamonds",
     label: "다이아",
-    tip: "마름모가 반복되는 아가일 골격 — 패션·레트로 포스터.",
+    tip: "마름모가 반복되는 아가일 무늬. 패션이나 레트로 포스터에 어울려요.",
     keywords: ["diamond", "argyle", "마름모", "아가일"],
     tile: 20,
     inner: (fg) => `<path d="M10 1 L19 10 L10 19 L1 10 Z" fill="none" stroke="${fg}" stroke-width="2.2"/>`,
@@ -328,7 +328,7 @@ export const STUDIO_PATTERNS: StudioPatternDef[] = [
   {
     id: "confetti",
     label: "컨페티",
-    tip: "짧은 조각이 흩어진 축하 패턴 — 파티·성공·활기.",
+    tip: "짧은 조각이 흩어진 축하 패턴. 파티나 성공을 축하하는 활기찬 장면에 써요.",
     keywords: ["confetti", "party", "축하", "조각"],
     tile: 24,
     inner: (fg) => `<path d="M3 5 L8 9 M15 3 L13 9 M20 12 L15 15 M5 16 L4 22 M12 19 L18 22" fill="none" stroke="${fg}" stroke-width="2.8" stroke-linecap="round"/>`,
@@ -336,7 +336,7 @@ export const STUDIO_PATTERNS: StudioPatternDef[] = [
   {
     id: "sparkles",
     label: "스파클",
-    tip: "크기가 다른 네 갈래 반짝임 — 마법·하이라이트·클린 연출.",
+    tip: "크기가 다른 네 갈래 반짝임. 마법이나 하이라이트, 깔끔한 연출에 써요.",
     keywords: ["sparkle", "shine", "반짝", "마법"],
     tile: 28,
     inner: (fg) => `<path d="M8 1 L10 7 L16 9 L10 11 L8 17 L6 11 L0 9 L6 7 Z M21 14 L22.5 18.5 L27 20 L22.5 21.5 L21 26 L19.5 21.5 L15 20 L19.5 18.5 Z" fill="${fg}"/>`,
@@ -344,7 +344,7 @@ export const STUDIO_PATTERNS: StudioPatternDef[] = [
   {
     id: "clouds",
     label: "구름",
-    tip: "작은 구름 실루엣이 반복되는 하늘·꿈 장면 패턴.",
+    tip: "작은 구름 실루엣이 반복되는 패턴. 하늘이나 꿈 장면에 어울려요.",
     keywords: ["cloud", "sky", "구름", "꿈"],
     tile: 36,
     inner: (fg) => `<path d="M5 24 C1 24 0 18 4 16 C3 10 10 7 14 11 C17 5 27 7 27 14 C34 14 35 24 29 24 Z" fill="${fg}"/>`,
@@ -352,7 +352,7 @@ export const STUDIO_PATTERNS: StudioPatternDef[] = [
   {
     id: "lightning",
     label: "번개",
-    tip: "작은 지그재그 번개 — 액션·분노·에너지 배경.",
+    tip: "작은 지그재그 번개. 액션이나 분노, 에너지 넘치는 배경에 써요.",
     keywords: ["lightning", "electric", "번개", "에너지"],
     tile: 24,
     inner: (fg) => `<path d="M14 1 L5 13 H11 L8 23 L20 9 H14 Z" fill="${fg}"/>`,
@@ -572,7 +572,7 @@ export function loadPatternTileImage<TImage extends PatternImageLike>(
   return new Promise<TImage>((resolve, reject) => {
     const image = createImage();
     image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error("패턴 타일 이미지를 로드하지 못했습니다."));
+    image.onerror = () => reject(new Error("패턴 타일 이미지를 로드하지 못했어요."));
     image.src = src;
   });
 }

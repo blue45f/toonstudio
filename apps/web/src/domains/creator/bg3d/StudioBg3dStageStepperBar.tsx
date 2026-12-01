@@ -45,7 +45,7 @@ const STAGE_STEPS: readonly StageStepSpec[] = [
     stepNumber: 1,
     ko: "구축",
     en: "Build",
-    helperKo: "방·배경·소품 배치",
+    helperKo: "방, 배경, 소품 배치",
     helperEn: "Place rooms & props",
     accentVar: "var(--color-warn)",
     glowMix: "color-mix(in oklch, var(--color-warn) 20%, var(--color-card))",
@@ -65,7 +65,7 @@ const STAGE_STEPS: readonly StageStepSpec[] = [
     stepNumber: 3,
     ko: "촬영",
     en: "Shot",
-    helperKo: "구도·조명·벽 숨김",
+    helperKo: "구도, 조명, 벽 숨김",
     helperEn: "Frame, light & cutaway",
     accentVar: "var(--color-cool)",
     glowMix: "color-mix(in oklch, var(--color-cool) 20%, var(--color-card))",
@@ -194,7 +194,7 @@ export function StudioBg3dStageStepperBar({
             aria-pressed={wallCutawayConfig.enabled}
             data-testid="studio-bg3d-toolbar-wall-cutaway-btn"
             title={copy(
-              "카메라 앞을 가리는 벽을 자동으로 투명 처리해 실내 컷을 편하게 촬영합니다.",
+              "카메라 앞을 가리는 벽을 자동으로 투명 처리해 실내 컷을 편하게 촬영해요.",
               "Automatically hide walls occluding the camera for interior shots.",
             )}
             onClick={onToggleWallCutaway}
@@ -225,7 +225,7 @@ export function StudioBg3dStageStepperBar({
             type="button"
             aria-expanded={cutawayPopoverOpen}
             aria-label={copy("가림 벽 숨김 세부 설정", "Wall cutaway settings")}
-            title={copy("가림 벽 숨김 각도와 투명도를 조절합니다.", "Adjust wall cutaway angle and opacity.")}
+            title={copy("가림 벽 숨김 각도와 투명도를 조절해요.", "Adjust wall cutaway angle and opacity.")}
             data-testid="studio-bg3d-toolbar-wall-cutaway-settings-btn"
             onClick={() => setCutawayPopoverOpen((prev) => !prev)}
             className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1 rounded-xl border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 [word-break:keep-all] transition-[transform,border-color,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-accent/60 hover:text-fg active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none"

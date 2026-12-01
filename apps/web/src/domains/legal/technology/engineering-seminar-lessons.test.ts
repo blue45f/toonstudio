@@ -89,7 +89,7 @@ describe("심화 강의 레슨 계약", () => {
       "04 · 3D를 작품의 일부로",
       "05 · 협업과 AI의 역할",
       "06 · 시연, 검증, 재사용",
-      "07 · 오픈소스·벤치마크·Open API",
+      "07 · 오픈소스, 벤치마크, Open API",
       "08 · AI와 함께 만드는 방법",
       "09 · 마무리",
     ]);
@@ -314,7 +314,7 @@ const LESSON_FACTS: readonly LessonFact[] = [
     lesson: "seminar-brush-libraries", claim: "Hokusai = reearth/hokusai 0.3.0(MIT OR Apache-2.0)를 감싼 래퍼·승격 게이트 미통과, Google Ink 는 확정 획이 아니라 예측 꼬리 보조 미리보기에만 연결", needles: ["MIT OR Apache-2.0", "reearth/hokusai 0.3.0", "Google Ink는", "예측 꼬리"],
     check: () => {
       // 기술 지도(ADR-0009 요약): 출하 잉킹 레인은 Perfect Freehand(G펜·퍼펙트 계열 펜) 쪽이고 Google Ink 는 후보다. 일반 펜의 기본은 연속 잉크(webgpu-causal-ink) 경로다.
-      expect(mapText("open-source")).toMatch(/Google Ink는 후보다/u);
+      expect(mapText("open-source")).toMatch(/Google Ink는 후보입니다/u);
       // 생성기는 펜다운에서 시작하는 예측 꼬리 미리보기에만 연결된다(확정 획의 주인은 Canvas2D 확정 경로이고 Perfect Freehand는 G펜·퍼펙트 계열 펜의 윤곽).
       const inkPreview = readText("apps", "web", "src", "domains", "creator", "brush", "studio-ink-mesh-live-preview.ts");
       expect(inkPreview).toContain("loadInkMeshGenerator");
@@ -387,10 +387,14 @@ const LESSON_FACTS: readonly LessonFact[] = [
     },
   },
   {
-    lesson: "seminar-scene3d", claim: "기본 LT는 설정별 역할, 6패스는 그림자·깊이까지 명시적으로 분리", needles: ["컬러 또는 톤", "6패스를 선택하면", "그림자·깊이", "여섯 역할"],
+    lesson: "seminar-scene3d", claim: "기본 LT는 설정별 역할, 6패스는 그림자, 깊이까지 명시적으로 분리", needles: ["컬러 또는 톤", "6패스를 선택하면", "그림자, 깊이", "여섯 역할"],
     check: () => {
-      expect(readText("apps", "web", "src", "domains", "creator", "runtime-leaves", "studio-bg3d-lt-layer-anchor.ts")).toContain('STUDIO_BG3D_LT_LAYER_ROLES = ["color", "tone", "shadow", "depth", "texture-line", "main-line"]');
-      expect(readText("apps", "web", "src", "domains", "creator", "bg3d", "studio-bg3d-lt-layer-plan.ts")).toContain("STUDIO_BG3D_LT_LAYER_ROLES");
+      const roles = flat("apps", "web", "src", "domains", "creator", "runtime-leaves", "studio-bg3d-lt-layer-anchor.ts");
+      expect(roles).toMatch(/STUDIO_BG3D_LT_LAYER_ROLES = \[\s*"color",\s*"tone",\s*"shadow",\s*"depth",\s*"texture-line",\s*"main-line",?\s*\]/u);
+      const planner = flat("apps", "web", "src", "domains", "creator", "bg3d", "studio-bg3d-lt-layer-plan.ts");
+      expect(planner).toMatch(/import \{[^}]*\bSTUDIO_BG3D_LT_LAYER_ROLES\b[^}]*\} from "\.\.\/runtime-leaves\/studio-bg3d-lt-layer-anchor";/u);
+      expect(planner).toMatch(/export \{[^}]*\bSTUDIO_BG3D_LT_LAYER_ROLES\b[^}]*\}/u);
+      expect(planner).toContain("const layers = STUDIO_BG3D_LT_LAYER_ROLES.flatMap");
       const render = readText("apps", "web", "src", "domains", "creator", "bg3d", "studio-bg3d-lt-render.ts");
       expect(render).toContain('role: tone.type === "color" ? "color" : "tone"');
       expect(render).toContain("if (settings.sixPassLt !== undefined) {");
@@ -474,17 +478,17 @@ const LESSON_FACTS: readonly LessonFact[] = [
     },
   },
   {
-    lesson: "seminar-local-ai", claim: "기기 안 이미지 AI 5종(채색·배경 제거·선 추출·4배 확대·화풍 변환)", needles: ["5종", "4배 확대"],
+    lesson: "seminar-local-ai", claim: "기기 안 이미지 AI 7종(채색·배경 제거·선 추출·4배 확대·화풍 변환·클릭 물체 선택·말풍선 글자 읽기)", needles: ["7종", "4배 확대", "클릭 물체 선택", "말풍선 글자 읽기"],
     check: () => {
-      expect(cardText("onnx-runtime-web-inference")).toContain("채색, 배경 제거, 사진에서 선 추출, 4배 업스케일, 애니풍 변환");
+      expect(cardText("onnx-runtime-web-inference")).toContain("채색, 배경 제거, 사진에서 선 추출, 4배 업스케일, 애니풍 변환, 클릭한 물체 선택, 말풍선 글자 읽기");
     },
   },
   {
-    lesson: "seminar-on-device-ai", claim: "ONNX 모델 파일 6개 합계 119,438,571바이트, 가장 큰 채색 모델 79,269,994바이트", needles: ["6개", "119,438,571바이트", "79MB", "123MB", "studio-onnx-inference-provider.ts"],
+    lesson: "seminar-on-device-ai", claim: "ONNX 모델 파일 10개 합계 157,764,436바이트, 가장 큰 채색 모델 79,269,994바이트", needles: ["10개", "157,764,436바이트", "79MB", "123MB", "studio-onnx-inference-provider.ts"],
     check: () => {
       const files = onnxModelFiles();
-      expect(files).toHaveLength(6);
-      expect(files.reduce((sum, file) => sum + file.bytes, 0)).toBe(119_438_571);
+      expect(files).toHaveLength(10);
+      expect(files.reduce((sum, file) => sum + file.bytes, 0)).toBe(157_764_436);
       expect([...files].sort((a, b) => b.bytes - a.bytes)[0]).toEqual({ name: "tag2pix.onnx", bytes: 79_269_994 });
       expect(cardText("transformers-js-translation")).toContain("123");
       expect(fileIndex().get("studio-onnx-inference-provider.ts")).toBeDefined();
@@ -542,10 +546,11 @@ const LESSON_FACTS: readonly LessonFact[] = [
     },
   },
   {
-    lesson: "seminar-media", claim: "제품 투어 영상 9분 18초(558초)", needles: ["9분 18초", "product-tour-manifest.json"],
+    // 2026-12-01 다듬기: 투어 558초 → 292초. 대본(engineering-seminar-curriculum.ts)도 "4분 52초"로 고침.
+    lesson: "seminar-media", claim: "제품 투어 영상 4분 52초(292초)", needles: ["4분 52초", "product-tour-manifest.json"],
     check: () => {
       const manifest = JSON.parse(readText("apps", "web", "public", "brand", "product-tour-manifest.json")) as { readonly duration: number };
-      expect(manifest.duration).toBe(9 * 60 + 18);
+      expect(manifest.duration).toBe(4 * 60 + 52);
     },
   },
   {
@@ -557,7 +562,7 @@ const LESSON_FACTS: readonly LessonFact[] = [
     },
   },
   {
-    lesson: "seminar-open-source", claim: "pnpm 패치 N개(pnpm-workspace.yaml 에서 센 값) + 포크 2개(wgpu 30.0.1 는 toon-fabric 피처 뒤, braces 는 중첩 깊이 100 가드)", needles: ["포크는 둘", "wgpu 29.0.4", "toon-fabric", "crates/vendor/wgpu-toon", "patches/braces", "깊이 100", "외부 Mixbox는 제거"],
+    lesson: "seminar-open-source", claim: "pnpm 패치 N개와 포크 2개(wgpu 30.0.1의 기능·보안 패치, braces의 중첩 깊이 100 가드)", needles: ["포크는 둘", "wgpu 30.0.1", "패치 두 개", "toon-fabric", "crates/vendor/wgpu-toon", "patches/braces", "깊이 100", "외부 Mixbox는 제거"],
     check: () => {
       // 패치 개수는 하드코딩하지 않고 pnpm-workspace.yaml 의 patchedDependencies 에서 센다. 패치 파일 수와도 맞아야 한다.
       const count = patchedDependencyCount();
@@ -570,7 +575,16 @@ const LESSON_FACTS: readonly LessonFact[] = [
       expect(cargo).toMatch(/name = "wgpu"\s+version = "30\.0\.1"/u);
       expect(cargo).toContain("toon-fabric = []");
       expect(cargo).toContain("our upstream PR candidate");
-      expect(readdirSync(repo("crates", "vendor", "wgpu-toon", "PATCHES"))).toHaveLength(1);
+      const vendorPatches = readdirSync(repo("crates", "vendor", "wgpu-toon", "PATCHES"), { withFileTypes: true })
+        .filter((entry) => entry.isFile() && entry.name.endsWith(".patch"))
+        .map((entry) => entry.name)
+        .sort();
+      expect(vendorPatches).toEqual([
+        "0001-webgpu-handle-adoption.patch",
+        "0002-rustix-security-and-clippy.patch",
+      ]);
+      expect(lesson?.script.ko).toContain("보안·빌드 도구 수정");
+      expect(lesson?.script.en).toContain("The rustix security update and build-tool fix apply to all builds.");
       // braces: 취약 범위를 저장소 포크(patches/braces)로 대체하고, 포크는 중첩 깊이 100 가드를 가진다.
       expect(flat("pnpm-workspace.yaml")).toContain("'braces@>=3.0.0 <3.0.4': 'file:patches/braces'");
       expect(readText("patches", "braces", "lib", "constants.js")).toContain("MAX_DEPTH: 100,");

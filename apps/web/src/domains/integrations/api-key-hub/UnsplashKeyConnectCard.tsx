@@ -66,13 +66,13 @@ export function UnsplashKeyConnectCard() {
   function disconnect() {
     if (!saveStudioStockImageAccessKey(browserSessionStorage(), "")) {
       setPhase("error");
-      setMessage(integrationsStatusText("integrations.status.unsplash.removeFailed", "저장된 키를 지우지 못했습니다. 브라우저 저장소 상태를 확인하고 다시 시도하세요."));
+      setMessage(integrationsStatusText("integrations.status.unsplash.removeFailed", "저장된 키를 지우지 못했어요. 브라우저 저장소 상태를 확인하고 다시 시도하세요."));
       return;
     }
     setStoredKey("");
     setDraft("");
     setPhase("idle");
-    setMessage("연결을 해제했습니다. 이 탭의 저장된 키를 지웠습니다.");
+    setMessage("연결을 해제했어요. 이 탭의 저장된 키를 지웠어요.");
   }
 
   async function connect() {
@@ -80,34 +80,34 @@ export function UnsplashKeyConnectCard() {
     if (issue) {
       setPhase("error");
       setMessage(
-        issue === "empty" ? "Access Key를 입력하세요." : "키가 너무 짧습니다. 복사한 키 전체를 붙여넣으세요.",
+        issue === "empty" ? "Access Key를 입력하세요." : "키가 너무 짧아요. 복사한 키 전체를 붙여넣으세요.",
       );
       return;
     }
     const candidate = draft.trim();
     setPhase("testing");
-    setMessage("Unsplash에 연결을 확인하고 있습니다…");
+    setMessage("Unsplash에 연결을 확인하고 있어요…");
     // 실제 API 호출로 키 유효성을 검증한다 — 가벼운 검색 1회, 결과는 버린다.
     const result = await searchStockPhotos("paper texture", candidate, { page: 1 });
     if (!result.ok) {
       setPhase("error");
       setMessage(
         result.code === "http_error"
-          ? integrationsStatusText("integrations.status.unsplash.invalidKey", "키가 유효하지 않거나 요청이 거부됐습니다. 키를 다시 확인하세요.")
-          : integrationsStatusText("integrations.status.unsplash.testFailed", { error: result.error }, "연결 테스트에 실패했습니다: {error}"),
+          ? integrationsStatusText("integrations.status.unsplash.invalidKey", "키가 유효하지 않거나 요청이 거부됐어요. 키를 다시 확인하세요.")
+          : integrationsStatusText("integrations.status.unsplash.testFailed", { error: result.error }, "연결 테스트에 실패했어요: {error}"),
       );
       return;
     }
     if (!saveStudioStockImageAccessKey(browserSessionStorage(), candidate)) {
       setPhase("error");
-      setMessage(integrationsStatusText("integrations.status.unsplash.saveFailed", "키는 유효하지만 이 탭에 저장하지 못했습니다. 시크릿 모드이거나 저장 공간이 부족할 수 있어요."));
+      setMessage(integrationsStatusText("integrations.status.unsplash.saveFailed", "키는 유효하지만 이 탭에 저장하지 못했어요. 시크릿 모드이거나 저장 공간이 부족할 수 있어요."));
       return;
     }
     setStoredKey(candidate);
     setDraft("");
     setPhase("success");
     setJustConnected(true);
-    setMessage("연결됐습니다! 스튜디오에서 스톡 사진을 검색할 수 있어요.");
+    setMessage("연결됐어요! 스튜디오에서 스톡 사진을 검색할 수 있어요.");
   }
 
   return (
@@ -187,7 +187,7 @@ export function UnsplashKeyConnectCard() {
               />
             </label>
             <p id="unsplash-key-hint" className="text-[0.7rem] leading-5 text-fg-3">
-              붙여넣으면 자동으로 연결 테스트를 거쳐 저장됩니다. 입력 중에는 어디에도 전송되지 않아요.
+              붙여넣으면 자동으로 연결 테스트를 거쳐 저장돼요. 입력 중에는 어디에도 전송되지 않아요.
             </p>
           </div>
         )}
@@ -212,8 +212,8 @@ export function UnsplashKeyConnectCard() {
             type="button"
             onClick={() => void connect()}
             disabled={phase === "testing" || formatIssue !== null}
-            title={phase === "testing" ? "연결을 확인하는 중입니다." : formatIssue ?? undefined}
-            data-unavailable-reason={phase === "testing" ? "연결을 확인하는 중입니다." : formatIssue ?? undefined}
+            title={phase === "testing" ? "연결을 확인하는 중이에요." : formatIssue ?? undefined}
+            data-unavailable-reason={phase === "testing" ? "연결을 확인하는 중이에요." : formatIssue ?? undefined}
             className={PRIMARY}
           >
             {phase === "testing" ? (

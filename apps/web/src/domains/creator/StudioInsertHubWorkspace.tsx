@@ -106,7 +106,7 @@ const QUICK_QUERIES = [
   "효과",
   "소품",
   "3D",
-  "내 에셋",
+  "내 소재",
 ] as const;
 
 const INTENT_OPTIONS: readonly StudioAssetIntent[] = [
@@ -218,17 +218,17 @@ function EntryPreview({ entry }: { readonly entry: StudioInsertHubEntry }) {
 function successMessage(entry: StudioInsertHubEntry): string {
   if (entry.kind === "action") {
     if (entry.actionId === "text") {
-      return frozenStatus4Text("studio.frozenStatus4.insertHub.successTextAdded", "편집 가능한 텍스트를 추가했습니다.");
+      return frozenStatus4Text("studio.frozenStatus4.insertHub.successTextAdded", "편집 가능한 텍스트를 추가했어요.");
     }
-    return frozenStatus4Text("studio.frozenStatus4.insertHub.successToolOpened", { title: entry.title }, "{title} 도구를 열었습니다.");
+    return frozenStatus4Text("studio.frozenStatus4.insertHub.successToolOpened", { title: entry.title }, "{title} 도구를 열었어요.");
   }
   if (entry.item.useMode === "open") {
-    return frozenStatus4Text("studio.frozenStatus4.insertHub.successEditorOpened", { title: entry.title }, "{title} 편집 도구를 열었습니다.");
+    return frozenStatus4Text("studio.frozenStatus4.insertHub.successEditorOpened", { title: entry.title }, "{title} 편집 도구를 열었어요.");
   }
   if (entry.item.useMode === "apply") {
-    return frozenStatus4Text("studio.frozenStatus4.insertHub.successScenePlaced", { title: entry.title }, "{title} 장면을 배치했습니다.");
+    return frozenStatus4Text("studio.frozenStatus4.insertHub.successScenePlaced", { title: entry.title }, "{title} 장면을 배치했어요.");
   }
-  return frozenStatus4Text("studio.frozenStatus4.insertHub.successInserted", { title: entry.title }, "{title}을(를) 캔버스에 삽입했습니다.");
+  return frozenStatus4Text("studio.frozenStatus4.insertHub.successInserted", { title: entry.title }, "{title}을(를) 캔버스에 삽입했어요.");
 }
 
 function countAvailablePreferenceIds(
@@ -418,13 +418,13 @@ export function StudioInsertHubWorkspace({
           ? await outcome
           : outcome;
       if (used === false) {
-        throw new Error(frozenStatus4Text("studio.frozenStatus4.insertHub.cannotUseAsset", "현재 캔버스 상태에서는 이 에셋을 사용할 수 없습니다."));
+        throw new Error(frozenStatus4Text("studio.frozenStatus4.insertHub.cannotUseAsset", "현재 캔버스 상태에서는 이 소재를 사용할 수 없어요."));
       }
       rememberRecent(entry.id);
       if (entry.kind === "asset") setSelectedAssetId(null);
       setStatus({ tone: "success", message: successMessage(entry) });
     } catch (caught: unknown) {
-      setStatus({ tone: "error", message: caught instanceof Error ? caught.message : frozenStatus4Text("studio.frozenStatus4.insertHub.useFailed", "항목을 사용하지 못했습니다. 캔버스 상태를 확인해 주세요.") });
+      setStatus({ tone: "error", message: caught instanceof Error ? caught.message : frozenStatus4Text("studio.frozenStatus4.insertHub.useFailed", "항목을 사용하지 못했어요. 캔버스 상태를 확인해 주세요.") });
     } finally {
       setPendingId(null);
     }
@@ -440,9 +440,9 @@ export function StudioInsertHubWorkspace({
     try {
       await onUploadImage(event);
       rememberRecent("action:upload");
-      setStatus({ tone: "success", message: frozenStatus4Text("studio.frozenStatus4.insertHub.imageImported", "기기 이미지를 캔버스에 가져왔습니다.") });
+      setStatus({ tone: "success", message: frozenStatus4Text("studio.frozenStatus4.insertHub.imageImported", "기기 이미지를 캔버스에 가져왔어요.") });
     } catch (caught: unknown) {
-      setStatus({ tone: "error", message: caught instanceof Error ? caught.message : frozenStatus4Text("studio.frozenStatus4.insertHub.importFailed", "이미지를 가져오지 못했습니다.") });
+      setStatus({ tone: "error", message: caught instanceof Error ? caught.message : frozenStatus4Text("studio.frozenStatus4.insertHub.importFailed", "이미지를 가져오지 못했어요.") });
     } finally {
       input.value = "";
       setPendingId(null);
@@ -524,8 +524,8 @@ export function StudioInsertHubWorkspace({
                   </kbd>
                 </div>
                 <p className="mt-1 text-[0.66rem] leading-relaxed text-fg-3">
-                  텍스트·말풍선·이미지·레이아웃·효과·3D·내 에셋을 통합
-                  검색하고 최근 사용과 즐겨찾기로 반복 작업을 줄입니다.
+                  텍스트, 말풍선, 이미지, 레이아웃, 효과, 3D, 내 소재를 한 번에
+                  검색하고, 최근 사용과 즐겨찾기로 반복 작업을 줄여요.
                 </p>
               </div>
             </div>
@@ -533,7 +533,7 @@ export function StudioInsertHubWorkspace({
 
           <div className="relative">
             <label htmlFor={searchId} className="sr-only">
-              에셋 통합 검색
+              소재 통합 검색
             </label>
             <Search
               size={14}
@@ -557,7 +557,7 @@ export function StudioInsertHubWorkspace({
                   setQuery("");
                 }
               }}
-              placeholder="예: 말풍선, 학교 배경, 3D 소품, 내 에셋"
+              placeholder="예: 말풍선, 학교 배경, 3D 소품, 내 소재"
               className={cn(
                 CONTROL,
                 "w-full pl-9 pr-11 font-normal text-fg placeholder:text-fg-3",
@@ -742,7 +742,7 @@ export function StudioInsertHubWorkspace({
 
           <fieldset className="rounded-xl border border-line bg-card p-2.5">
             <legend className="px-1 text-[0.6rem] font-bold uppercase tracking-wide text-fg-3">
-              내 에셋 이미지 배치
+              내 소재 이미지 배치
             </legend>
             <div className="grid grid-cols-3 gap-1">
               {PLACEMENT_OPTIONS.map((option) => {
@@ -776,8 +776,8 @@ export function StudioInsertHubWorkspace({
             </div>
             <p className="mt-1.5 text-[0.58rem] leading-relaxed text-fg-3">
               {selectionPlacementAvailable
-                ? "내 에셋 이미지 카드에 적용됩니다. 선택 영역은 현재 선택한 레이어의 경계에 비율을 유지해 맞춥니다."
-                : "내 에셋 이미지 카드에 적용됩니다. 레이어를 선택하면 선택 영역 배치를 사용할 수 있습니다."}
+                ? "내 소재 이미지 카드에 적용돼요. 선택 영역은 지금 선택한 레이어의 경계에 비율을 유지한 채 맞춰요."
+                : "내 소재 이미지 카드에 적용돼요. 레이어를 선택하면 선택 영역 배치를 쓸 수 있어요."}
             </p>
           </fieldset>
 
@@ -836,7 +836,7 @@ export function StudioInsertHubWorkspace({
                     data-studio-insert-entry={entry.id}
                     className="group min-w-0 overflow-hidden rounded-xl border border-line bg-card transition-colors hover:border-accent/45"
                   >
-                    <div className="relative grid aspect-[4/3] place-items-center overflow-hidden bg-[oklch(0.94_0.01_78)] p-2 dark:bg-neutral-800">
+                    <div className="relative grid aspect-[4/3] place-items-center overflow-hidden bg-raised p-2">
                       <EntryPreview entry={entry} />
                       <span className="absolute left-1.5 top-1.5 rounded-full border border-line bg-panel/95 px-2 py-0.5 text-[0.52rem] font-black text-fg-2">
                         {entry.categoryLabel}
@@ -967,14 +967,14 @@ export function StudioInsertHubWorkspace({
               )}
               <p className="mt-2 text-xs font-bold text-fg-2">
                 {collection === "favorites"
-                  ? frozenStatus4Text("studio.frozenStatus4.insertHub.emptyFavorites", "즐겨찾기한 삽입 항목이 없습니다.")
+                  ? frozenStatus4Text("studio.frozenStatus4.insertHub.emptyFavorites", "즐겨찾기한 삽입 항목이 없어요.")
                   : collection === "recent"
-                    ? frozenStatus4Text("studio.frozenStatus4.insertHub.emptyRecent", "아직 사용한 삽입 항목이 없습니다.")
-                    : frozenStatus4Text("studio.frozenStatus4.insertHub.emptyNoMatch", "조건에 맞는 삽입 항목이 없습니다.")}
+                    ? frozenStatus4Text("studio.frozenStatus4.insertHub.emptyRecent", "아직 사용한 삽입 항목이 없어요.")
+                    : frozenStatus4Text("studio.frozenStatus4.insertHub.emptyNoMatch", "조건에 맞는 삽입 항목이 없어요.")}
               </p>
               <p className="mt-1 text-[0.66rem] leading-relaxed text-fg-3">
-                조건을 초기화하거나 검색 문맥을 AI 제작 도구로 넘겨 새 에셋을
-                만들 수 있습니다.
+                조건을 초기화하거나, 검색 문맥을 AI 제작 도구로 넘겨 새 소재를
+                만들 수 있어요.
               </p>
               <div className="mt-3 grid gap-1.5 sm:grid-cols-2">
                 <button

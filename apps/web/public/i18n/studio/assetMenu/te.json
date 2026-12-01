@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "AI ఆస్తులను సృష్టిస్తోంది",
   "studio.assetMenu.aiCreatorIdle": "AI ఆస్తి సృష్టి",
   "studio.assetMenu.aiCreatorSubtext": "వివరణలతో మీ స్వంత మెటీరియల్‌ని సృష్టించండి",
-  "studio.assetMenu.aiDisclosureLine1": "ఉత్పాదక AI (OpenAI)తో చిత్రాలను సృష్టించండి.",
+  "studio.assetMenu.aiDisclosureLine1": "ఉత్పాదక AIతో చిత్రాలను సృష్టించండి (మీ స్వంత చిత్ర కీ లేకపోతే Cloudflare యొక్క ఉచిత చిత్ర AI).",
   "studio.assetMenu.aiDisclosureLine2": "ఒక బ్యాడ్జ్ ప్రదర్శించబడుతుంది,",
   "studio.assetMenu.aiDisclosureLine3": "నేను ఇతరుల రచనలను లేదా నిజమైన వ్యక్తులను సృష్టించను.",
   "studio.assetMenu.promptPlaceholder": "ఉదాహరణలు: వర్షపు అల్లే బ్యాక్‌గ్రౌండ్, మ్యాజిక్ ప్రాప్స్, ఆశ్చర్యపరిచే వ్యక్తీకరణతో కూడిన పాత్ర",

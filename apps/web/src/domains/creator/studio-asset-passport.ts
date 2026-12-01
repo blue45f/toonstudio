@@ -249,25 +249,25 @@ function validateQualityDetails(
     findings.push(issue(
       "quality-kind-mismatch",
       "error",
-      "에셋 종류와 품질 정보가 서로 맞지 않습니다.",
+      "소재 종류와 품질 정보가 서로 맞지 않아요.",
       "The asset type does not match its quality details.",
     ));
     return findings;
   }
   if (details.kind === "image" && (details.width <= 0 || details.height <= 0)) {
-    findings.push(issue("image-size", "error", "이미지 크기가 올바르지 않습니다.", "The image dimensions are invalid."));
+    findings.push(issue("image-size", "error", "이미지 크기가 올바르지 않아요.", "The image dimensions are invalid."));
   }
   if (details.kind === "3d" && (details.triangles <= 0 || details.textureMaxSize <= 0)) {
-    findings.push(issue("3d-metrics", "error", "3D 품질 정보가 부족합니다.", "Required 3D quality metrics are missing."));
+    findings.push(issue("3d-metrics", "error", "3D 품질 정보가 부족해요.", "Required 3D quality metrics are missing."));
   }
   if (details.kind === "font" && details.glyphCount <= 0) {
-    findings.push(issue("font-glyphs", "error", "글리프 정보가 올바르지 않습니다.", "The font glyph information is invalid."));
+    findings.push(issue("font-glyphs", "error", "글리프 정보가 올바르지 않아요.", "The font glyph information is invalid."));
   }
   if (details.kind === "audio" && (details.durationMs <= 0 || details.sampleRate <= 0)) {
-    findings.push(issue("audio-metrics", "error", "오디오 품질 정보가 올바르지 않습니다.", "The audio quality metrics are invalid."));
+    findings.push(issue("audio-metrics", "error", "오디오 품질 정보가 올바르지 않아요.", "The audio quality metrics are invalid."));
   }
   if (details.kind === "brush" && details.engineIds.length === 0) {
-    findings.push(issue("brush-engine", "error", "지원 브러시 엔진 정보가 없습니다.", "No supported brush engine is declared."));
+    findings.push(issue("brush-engine", "error", "지원하는 브러시 엔진 정보가 없어요.", "No supported brush engine is declared."));
   }
   if (
     details.kind !== "brush"
@@ -277,7 +277,7 @@ function validateQualityDetails(
     && details.kind !== "audio"
     && details.itemCount <= 0
   ) {
-    findings.push(issue("asset-items", "error", "에셋에 사용할 항목이 없습니다.", "The asset package contains no usable items."));
+    findings.push(issue("asset-items", "error", "소재에 쓸 수 있는 항목이 없어요.", "The asset package contains no usable items."));
   }
   return findings;
 }
@@ -291,43 +291,43 @@ export function validateStudioAssetPassport(
 ): readonly StudioAssetPassportIssue[] {
   const findings: StudioAssetPassportIssue[] = [];
   if (passport.schemaVersion !== 1) {
-    findings.push(issue("schema", "error", "지원하지 않는 에셋 정보 버전입니다.", "The asset passport schema is unsupported."));
+    findings.push(issue("schema", "error", "지원하지 않는 소재 정보 버전이에요.", "The asset passport schema is unsupported."));
   }
   if (!validId(passport.assetId) || !validId(passport.versionId)) {
-    findings.push(issue("identity", "error", "에셋 또는 버전 식별자가 올바르지 않습니다.", "The asset or version identity is invalid."));
+    findings.push(issue("identity", "error", "소재 식별자나 버전 식별자가 올바르지 않아요.", "The asset or version identity is invalid."));
   }
   if (!isStudioAssetType(passport.type) || passport.title.trim().length === 0) {
-    findings.push(issue("metadata", "error", "에셋 기본 정보가 부족합니다.", "Required asset metadata is missing."));
+    findings.push(issue("metadata", "error", "소재 기본 정보가 부족해요.", "Required asset metadata is missing."));
   }
   if (!validIsoDate(passport.createdAt) || !validIsoDate(passport.updatedAt) || !validIsoDate(passport.source.importedAt)) {
-    findings.push(issue("dates", "error", "에셋 날짜 정보가 올바르지 않습니다.", "One or more asset dates are invalid."));
+    findings.push(issue("dates", "error", "소재 날짜 정보가 올바르지 않아요.", "One or more asset dates are invalid."));
   }
   if (passport.quality.fileSizeBytes <= 0 || passport.quality.checksum.length < 8) {
-    findings.push(issue("quality-base", "error", "파일 크기 또는 무결성 정보가 올바르지 않습니다.", "The file size or checksum is invalid."));
+    findings.push(issue("quality-base", "error", "파일 크기나 무결성 정보가 올바르지 않아요.", "The file size or checksum is invalid."));
   }
   if (passport.quality.status === "rejected") {
-    findings.push(issue("quality-rejected", "error", "품질 검사에서 거부된 에셋입니다.", "The asset failed quality admission."));
+    findings.push(issue("quality-rejected", "error", "품질 검사를 통과하지 못한 소재예요.", "The asset failed quality admission."));
   } else if (passport.quality.status === "review-needed") {
-    findings.push(issue("quality-review", "warning", "사용 전에 품질 확인이 필요합니다.", "Review asset quality before use."));
+    findings.push(issue("quality-review", "warning", "쓰기 전에 품질을 확인해야 해요.", "Review asset quality before use."));
   }
   findings.push(...validateQualityDetails(passport.type, passport.quality.details));
   if (!passport.rights.verified) {
-    findings.push(issue("rights-unverified", "warning", "사용 권리가 아직 확인되지 않았습니다.", "The usage rights have not been verified."));
+    findings.push(issue("rights-unverified", "warning", "사용 권리를 아직 확인하지 않았어요.", "The usage rights have not been verified."));
   }
   if (!validId(passport.rights.licenseId) || passport.rights.licenseName.trim().length === 0) {
-    findings.push(issue("license", "error", "라이선스 정보가 부족합니다.", "Required license information is missing."));
+    findings.push(issue("license", "error", "라이선스 정보가 부족해요.", "Required license information is missing."));
   }
   if (passport.rights.attributionRequired && !passport.rights.attributionText?.trim()) {
-    findings.push(issue("attribution-text", "error", "필수 출처 표시 문구가 없습니다.", "Required attribution text is missing."));
+    findings.push(issue("attribution-text", "error", "꼭 필요한 출처 표시 문구가 없어요.", "Required attribution text is missing."));
   }
   if (passport.rights.seatLimit !== undefined && (!Number.isInteger(passport.rights.seatLimit) || passport.rights.seatLimit < 1)) {
-    findings.push(issue("seat-limit", "error", "팀 좌석 수 제한이 올바르지 않습니다.", "The seat limit is invalid."));
+    findings.push(issue("seat-limit", "error", "팀 좌석 수 제한이 올바르지 않아요.", "The seat limit is invalid."));
   }
   if (passport.rights.expiresAt !== undefined && !validIsoDate(passport.rights.expiresAt)) {
-    findings.push(issue("rights-expiry", "error", "사용 기한이 올바르지 않습니다.", "The rights expiry date is invalid."));
+    findings.push(issue("rights-expiry", "error", "사용 기한이 올바르지 않아요.", "The rights expiry date is invalid."));
   }
   if (passport.ai.classification !== "none" && passport.ai.providerIds.length === 0) {
-    findings.push(issue("ai-provider", "error", "AI 생성·보조 공급자 정보가 없습니다.", "AI-assisted assets must name a provider."));
+    findings.push(issue("ai-provider", "error", "AI 생성이나 보조에 쓴 공급자 정보가 없어요.", "AI-assisted assets must name a provider."));
   }
   return Object.freeze(findings);
 }
@@ -341,14 +341,14 @@ function addPermissionFinding(
 ): void {
   if (permission === "allowed") return;
   if (permission === "prohibited") {
-    findings.push(issue(code, "error", `${labelKo}에는 사용할 수 없습니다.`, `The asset cannot be used for ${labelEn}.`));
+    findings.push(issue(code, "error", `${labelKo}에는 쓸 수 없어요.`, `The asset cannot be used for ${labelEn}.`));
     return;
   }
   if (permission === "conditional") {
     findings.push(issue(code, "warning", `${labelKo} 사용 조건을 확인하세요.`, `Review the conditions for ${labelEn}.`));
     return;
   }
-  findings.push(issue(code, "warning", `${labelKo} 사용 가능 여부가 확인되지 않았습니다.`, `Permission for ${labelEn} is unknown.`));
+  findings.push(issue(code, "warning", `${labelKo}에 써도 되는지 아직 확인하지 않았어요.`, `Permission for ${labelEn} is unknown.`));
 }
 
 export function evaluateStudioAssetUsage(
@@ -359,16 +359,16 @@ export function evaluateStudioAssetUsage(
   const now = context.now ?? new Date().toISOString();
   const nowTime = Date.parse(now);
   if (!Number.isFinite(nowTime)) {
-    findings.push(issue("usage-date", "error", "사용 시점 정보가 올바르지 않습니다.", "The usage date is invalid."));
+    findings.push(issue("usage-date", "error", "사용 시점 정보가 올바르지 않아요.", "The usage date is invalid."));
   }
   if (passport.rights.expiresAt && Number.isFinite(nowTime) && Date.parse(passport.rights.expiresAt) < nowTime) {
-    findings.push(issue("rights-expired", "error", "이 에셋의 사용 기한이 지났습니다.", "The asset usage rights have expired."));
+    findings.push(issue("rights-expired", "error", "이 소재의 사용 기한이 지났어요.", "The asset usage rights have expired."));
   }
   if (passport.rights.seatLimit !== undefined && context.teamSeats > passport.rights.seatLimit) {
     findings.push(issue(
       "seat-limit-exceeded",
       "error",
-      `현재 팀 ${context.teamSeats}명은 허용 좌석 ${passport.rights.seatLimit}명을 초과합니다.`,
+      `현재 팀 ${context.teamSeats}명이 허용 좌석 ${passport.rights.seatLimit}명보다 많아요.`,
       `The current team of ${context.teamSeats} exceeds the ${passport.rights.seatLimit}-seat license.`,
     ));
   }
@@ -410,13 +410,13 @@ export function evaluateStudioAssetUsage(
     addPermissionFinding(findings, passport.rights.aiTraining, "ai-training", "AI 학습", "AI training");
   }
   if (passport.rights.attributionRequired && !context.attributionIncluded) {
-    findings.push(issue("attribution-missing", "error", "필수 출처 표시가 누락되었습니다.", "Required attribution is missing."));
+    findings.push(issue("attribution-missing", "error", "꼭 필요한 출처 표시가 빠졌어요.", "Required attribution is missing."));
   }
   if (
     context.territory
     && passport.rights.territoryRestrictions?.some((territory) => territory === context.territory)
   ) {
-    findings.push(issue("territory", "error", "선택한 지역에서는 사용할 수 없습니다.", "The asset cannot be used in the selected territory."));
+    findings.push(issue("territory", "error", "고른 지역에서는 쓸 수 없어요.", "The asset cannot be used in the selected territory."));
   }
   if (
     passport.ai.classification !== "none"
@@ -426,7 +426,7 @@ export function evaluateStudioAssetUsage(
     findings.push(issue(
       "ai-source-rights",
       "error",
-      "AI 참조 원본의 사용 권리가 확인되지 않았습니다.",
+      "AI 참조 원본의 사용 권리를 아직 확인하지 않았어요.",
       "The rights for AI source references are not cleared.",
     ));
   }
@@ -434,7 +434,7 @@ export function evaluateStudioAssetUsage(
     findings.push(issue(
       "ai-disclosure",
       "warning",
-      "게시 시 AI 사용 표시가 필요합니다.",
+      "게시할 때 AI 사용 표시가 필요해요.",
       "AI-use disclosure is required when publishing.",
     ));
   }
@@ -445,10 +445,10 @@ export function evaluateStudioAssetUsage(
   return Object.freeze({
     status,
     summaryKo: status === "allowed"
-      ? "현재 용도로 사용할 수 있습니다."
+      ? "지금 용도로 쓸 수 있어요."
       : status === "warning"
-        ? "사용할 수 있지만 확인할 조건이 있습니다."
-        : "현재 용도로는 사용할 수 없습니다.",
+        ? "쓸 수 있지만 확인할 조건이 있어요."
+        : "지금 용도로는 쓸 수 없어요.",
     summaryEn: status === "allowed"
       ? "The asset can be used for this purpose."
       : status === "warning"

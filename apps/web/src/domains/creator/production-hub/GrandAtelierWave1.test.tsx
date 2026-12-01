@@ -171,6 +171,6 @@ describe("Grand Atelier V4 Wave 1 — 3번 드로잉 & 4번 협업 통합 검증
     fireEvent.click(screen.getByTestId("collab-hub-restore-v12-lineart-pass"));
     expect(
       screen.getAllByRole("status").map((el) => el.textContent ?? "").join(" "),
-    ).toContain("v12-lineart-pass 시점으로 안전 복원했습니다");
+    ).toContain("v12-lineart-pass 시점으로 안전하게 복원했어요");
   });
 });

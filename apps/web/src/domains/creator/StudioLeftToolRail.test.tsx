@@ -462,7 +462,7 @@ describe("StudioLeftToolRail", () => {
     expect(fill.getAttribute("data-hint-description")).toContain(
       "래스터 이미지 레이어를 먼저 선택하세요.",
     );
-    expect(fill.getAttribute("data-hint-description")).toContain("안전한 단일 래스터 후보");
+    expect(fill.getAttribute("data-hint-description")).toContain("채울 수 있는 래스터 이미지 하나");
 
     fireEvent.click(fill);
     expect(props.stableHandlers.toggleAdvancedFill).toHaveBeenCalledOnce();
@@ -771,7 +771,7 @@ describe("StudioLeftToolRail", () => {
     expect(openZoom.getAttribute("aria-expanded")).toBe("true");
     expect(openZoom.getAttribute("data-hint-preview")).toBe("view-hud");
     expect(openZoom.getAttribute("data-hint-preview-variant")).toBe("zoom-close");
-    expect(openZoom.getAttribute("data-hint-description")).toContain("HUD를 닫고");
+    expect(openZoom.getAttribute("data-hint-description")).toContain("HUD를 닫아요");
 
     view.rerender(<StudioLeftToolRail {...createProps({ viewTool: "rotate" })} />);
     const openRotate = screen.getByRole("button", { name: "회전 HUD 닫기 (R)" });
@@ -779,7 +779,7 @@ describe("StudioLeftToolRail", () => {
     expect(openRotate.getAttribute("aria-controls")).toBe("studio-view-tools-hud-rotate");
     expect(openRotate.getAttribute("data-hint-preview")).toBe("view-hud");
     expect(openRotate.getAttribute("data-hint-preview-variant")).toBe("rotate-close");
-    expect(openRotate.getAttribute("data-hint-description")).toContain("회전 HUD를 닫고");
+    expect(openRotate.getAttribute("data-hint-description")).toContain("회전 HUD를 닫아요");
   });
 
   it("activates perspective as a usable pen workflow instead of preserving an eraser or pixel gesture", () => {
@@ -825,7 +825,7 @@ describe("StudioLeftToolRail", () => {
     });
     expect(freeLasso.getAttribute("data-hint-preview")).toBe("polygon-lasso");
     expect(freeLasso.getAttribute("data-hint-preview-variant")).toBeNull();
-    expect(freeLasso.getAttribute("data-hint-description")).toContain("다각형 올가미로 전환");
+    expect(freeLasso.getAttribute("data-hint-description")).toContain("다각형 올가미로 바뀌어요");
     fireEvent.click(freeLasso);
     expect(base.setPixelTool).toHaveBeenCalledWith("poly-lasso");
 
@@ -840,7 +840,7 @@ describe("StudioLeftToolRail", () => {
       name: "다각형 올가미 · 다시 누르면 끄기",
     });
     expect(polygonLasso.getAttribute("data-hint-preview")).toBe("dismiss");
-    expect(polygonLasso.getAttribute("data-hint-description")).toContain("선택 도구를 끕니다");
+    expect(polygonLasso.getAttribute("data-hint-description")).toContain("선택 도구를 꺼요");
     fireEvent.click(polygonLasso);
     expect(base.setPixelTool).toHaveBeenCalledWith(null);
   });
@@ -906,7 +906,7 @@ describe("StudioLeftToolRail", () => {
     expect(
       screen.getByRole<HTMLButtonElement>("button", { name: "자르기 (C)" })
         .getAttribute("data-unavailable-reason"),
-    ).toBe("편집 가능한 이미지도, 편집용 이미지 복사본을 자동 준비할 벡터 선·도형도 없습니다.");
+    ).toBe("편집 가능한 이미지도, 편집용 이미지 복사본을 자동 준비할 벡터 선·도형도 없어요.");
   });
 
   it("keeps toolbar settings outside the independently scrolling tool list", () => {
@@ -1169,7 +1169,7 @@ it("finds hidden tools by familiar aliases and reports an empty result", () => {
   expect(screen.getByRole("button", { name: "색 가져오기 사용" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "화면 이동 사용" })).toBeNull();
   fireEvent.change(screen.getByRole("searchbox", { name: "전체 도구 검색" }), { target: { value: "존재하지않는도구" } });
-  expect(screen.getByRole("status").textContent).toContain("일치하는 도구가 없습니다");
+  expect(screen.getByRole("status").textContent).toContain("일치하는 도구가 없어요");
 });
 
 

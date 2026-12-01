@@ -28,23 +28,23 @@ export function resolveCharacterGroomSurfaceBinding(
   const rootPoint = guide.points[0];
   const anchor = rootPoint?.surfaceAnchor;
   if (!rootPoint || !anchor || guide.points.slice(1).some((point) => point.surfaceAnchor)) {
-    return { status: "unsupported", reason: "두피의 첫 제어점에만 표면 앵커가 있는 가이드를 지원합니다. 여러 표면에 고정한 가이드는 원본을 보존합니다." };
+    return { status: "unsupported", reason: "두피의 첫 제어점에만 표면 앵커가 있는 가이드를 지원해요. 여러 표면에 고정한 가이드는 원본을 보존해요." };
   }
   if (anchor.barycentric.some((weight) => weight < 0 || weight > 1)
     || Math.abs(anchor.barycentric.reduce((sum, weight) => sum + weight, 0) - 1) > 1e-4
     || new Vector3(...anchor.localNormal).lengthSq() < 1e-12) {
-    return { status: "unsupported", reason: "두피 앵커의 무게 또는 방향이 올바르지 않습니다. 원본은 보존됩니다." };
+    return { status: "unsupported", reason: "두피 앵커의 무게 또는 방향이 올바르지 않아요. 원본은 보존돼요." };
   }
   const source = sources.get(anchor.meshAssetId);
-  if (!source) return { status: "unsupported", reason: "두피 메시를 찾을 수 없거나 이름이 중복됩니다. 원래 모델을 복원하면 다시 확인할 수 있습니다." };
+  if (!source) return { status: "unsupported", reason: "두피 메시를 찾을 수 없거나 이름이 중복돼요. 원래 모델을 복원하면 다시 확인할 수 있어요." };
   if (anchor.primitiveIndex !== 0) {
-    return { status: "unsupported", reason: "별도 primitive 번호를 사용하는 외부 표면은 확인할 수 없어 원본을 보존합니다." };
+    return { status: "unsupported", reason: "별도 primitive 번호를 사용하는 외부 표면은 확인할 수 없어 원본을 보존해요." };
   }
   if (characterSurfaceTopologyRevision(modelKey, source) !== anchor.topologyRevision) {
-    return { status: "unsupported", reason: "두피 토폴로지가 원본과 다릅니다. 자동 재투영하지 않으며 원래 모델을 복원하면 다시 부착합니다." };
+    return { status: "unsupported", reason: "두피 토폴로지가 원본과 달라요. 자동 재투영하지 않으며 원래 모델을 복원하면 다시 부착해요." };
   }
   if (source instanceof SkinnedMesh && (!source.skeleton || !source.geometry.getAttribute("skinIndex") || !source.geometry.getAttribute("skinWeight"))) {
-    return { status: "unsupported", reason: "두피의 스킨 정보가 없어 표면 부착을 확인할 수 없습니다. 원본은 보존됩니다." };
+    return { status: "unsupported", reason: "두피의 스킨 정보가 없어 표면 부착을 확인할 수 없어요. 원본은 보존돼요." };
   }
   const evaluate = () => {
     const triangle = characterSurfaceTriangle(source, anchor.triangleIndex, true);
@@ -58,7 +58,7 @@ export function resolveCharacterGroomSurfaceBinding(
     return value;
   };
   const root = evaluate();
-  if (!root) return { status: "unsupported", reason: "두피 삼각형 또는 스킨 정보가 손상되어 부착을 보류했습니다. 원본은 보존됩니다." };
+  if (!root) return { status: "unsupported", reason: "두피 삼각형 또는 스킨 정보가 손상되어 부착을 보류했어요. 원본은 보존돼요." };
   const sourceNormal = new Vector3(...anchor.localNormal).normalize();
   const targetNormal = new Vector3(...root.localNormal).normalize();
   const rotation = new Quaternion().setFromUnitVectors(sourceNormal, targetNormal);

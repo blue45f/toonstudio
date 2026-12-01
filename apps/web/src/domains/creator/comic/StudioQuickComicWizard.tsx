@@ -200,7 +200,7 @@ function QuickComicPreflightPanel({
             <button
               type="button"
               onClick={onApplyRecommendation}
-              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-3 text-xs font-bold text-on-accent transition-colors hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-3 text-xs font-bold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <Sparkles size={15} aria-hidden="true" />
               추천 레이아웃 적용
@@ -250,12 +250,12 @@ function QuickComicPreflightPanel({
       ) : (
         <p className="mt-3 flex items-center gap-2 rounded-xl border border-line bg-panel px-3 py-2.5 text-xs font-semibold text-fg-2">
           <CheckCircle2 size={16} className="text-accent" aria-hidden="true" />
-          {frozenStatus5Text("studio.frozenStatus5.quickComic.readabilityOk", "추가로 확인할 가독성 문제가 없습니다.")}
+          {frozenStatus5Text("studio.frozenStatus5.quickComic.readabilityOk", "추가로 확인할 가독성 문제가 없어요.")}
         </p>
       )}
       {hiddenIssueCount > 0 ? (
         <p className="mt-2 text-right text-[0.68rem] text-fg-3">
-          미리보기 단계에서 검수 항목 {hiddenIssueCount}개를 더 보여 줍니다.
+          미리보기 단계에서 검수 항목 {hiddenIssueCount}개를 더 보여 줘요.
         </p>
       ) : null}
 
@@ -409,20 +409,20 @@ export function StudioQuickComicWizard({
     if (!layout) return;
     selectLayout(layout);
     setAssistantMessage(
-      `추천 레이아웃 ‘${layout.label}’을 적용했습니다. ${preflight.recommendation.reason}`
+      `추천 레이아웃 ‘${layout.label}’을 적용했어요. ${preflight.recommendation.reason}`
     );
   }
 
   function normalizeDialogue(): void {
     const dialogueScript = normalizeQuickComicDialogueScript(draft.dialogueScript);
     setDraft((current) => ({ ...current, dialogueScript }));
-    setAssistantMessage("빈 줄과 공백, 화자 표기 형식을 정리했습니다.");
+    setAssistantMessage("빈 줄과 공백, 화자 표기 형식을 정리했어요.");
   }
 
   function splitLongDialogue(): void {
     const dialogueScript = splitLongQuickComicDialogueScript(draft.dialogueScript);
     setDraft((current) => ({ ...current, dialogueScript }));
-    setAssistantMessage("긴 대사를 말풍선 가독성 기준으로 나눴습니다.");
+    setAssistantMessage("긴 대사를 말풍선 가독성 기준으로 나눴어요.");
   }
 
   function goBack(): void {
@@ -470,8 +470,8 @@ export function StudioQuickComicWizard({
                 id="studio-quick-comic-description"
                 className="mt-0.5 max-w-[70ch] text-xs leading-relaxed text-fg-3"
               >
-                컷·장면 연출·대사를 순서대로 골라 한 페이지를 만듭니다. 캐릭터 생성은
-                포함하지 않으며, 적용 전에 대사 밀도와 가독성을 자동 검수합니다.
+                컷·장면 연출·대사를 순서대로 골라 한 페이지를 만들어요. 캐릭터 생성은
+                포함하지 않으며, 적용 전에 대사 밀도와 가독성을 자동 검수해요.
               </p>
             </div>
             <button
@@ -518,7 +518,7 @@ export function StudioQuickComicWizard({
                     컷 흐름을 고르세요
                   </h3>
                   <p className="mt-1 text-xs leading-relaxed text-fg-3">
-                    적용하면 현재 페이지 크기와 컷 구성이 선택한 레이아웃으로 바뀝니다.
+                    적용하면 현재 페이지 크기와 컷 구성이 선택한 레이아웃으로 바뀌어요.
                   </p>
                 </div>
                 {preflight ? (
@@ -534,7 +534,7 @@ export function StudioQuickComicWizard({
                       자동 추천 · {preflight.recommendation.label}
                     </p>
                     <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-                      {preflight.recommendation.reason} 대사를 입력하면 추천이 실시간으로 바뀝니다.
+                      {preflight.recommendation.reason} 대사를 입력하면 추천이 실시간으로 바뀌어요.
                     </p>
                   </div>
                   {preflight.recommendation.layoutId !== draft.layoutId ? (
@@ -603,8 +603,8 @@ export function StudioQuickComicWizard({
                   장면 연출을 더할까요?
                 </h3>
                 <p className="mt-1 text-xs leading-relaxed text-fg-3">
-                  효과선·예시 말풍선·효과음으로 구성된 연출 템플릿입니다. 캐릭터나 3D
-                  배경을 자동 생성하지 않습니다.
+                  효과선·예시 말풍선·효과음으로 구성된 연출 템플릿이에요. 캐릭터나 3D
+                  배경을 자동 생성하지 않아요.
                 </p>
               </div>
 
@@ -737,7 +737,7 @@ export function StudioQuickComicWizard({
                   </h3>
                   <p className="mt-1 text-xs leading-relaxed text-fg-3">
                     한 줄에 한 대사씩 입력하세요. ‘이름: 대사’는 화자별 좌우를 유지하고,
-                    [나레이션]은 박스형으로 배치합니다.
+                    [나레이션]은 박스형으로 배치해요.
                   </p>
                 </div>
               </div>
@@ -764,7 +764,7 @@ export function StudioQuickComicWizard({
               {selectedScene && draft.dialogueScript.trim() ? (
                 <p className="mt-3 rounded-xl border border-line bg-card px-3 py-2.5 text-xs leading-relaxed text-fg-2">
                   대사를 입력하면 ‘{selectedScene.label}’의 예시 말풍선 대신 입력한 대사가 컷
-                  순서대로 배치됩니다.
+                  순서대로 배치돼요.
                 </p>
               ) : null}
               {preflight ? (
@@ -789,7 +789,7 @@ export function StudioQuickComicWizard({
                   적용할 페이지를 확인하세요
                 </h3>
                 <p className="mt-1 text-xs leading-relaxed text-fg-3">
-                  적용 후에도 캔버스에서 컷, 말풍선, 효과를 각각 편집할 수 있습니다.
+                  적용 후에도 캔버스에서 컷, 말풍선, 효과를 각각 편집할 수 있어요.
                 </p>
               </div>
 
@@ -853,7 +853,7 @@ export function StudioQuickComicWizard({
                   </dl>
                 </div>
               ) : (
-                <p role="alert" className="rounded-xl border border-danger/45 bg-danger/10 p-3 text-sm text-danger">{frozenStatus5Text("studio.frozenStatus5.quickComic.layoutLoadFailed", "선택한 구성을 읽지 못했습니다. 이전 단계에서 레이아웃을 다시 골라 주세요.")}</p>
+                <p role="alert" className="rounded-xl border border-danger/45 bg-danger/10 p-3 text-sm text-danger">{frozenStatus5Text("studio.frozenStatus5.quickComic.layoutLoadFailed", "선택한 구성을 읽지 못했어요. 이전 단계에서 레이아웃을 다시 골라 주세요.")}</p>
               )}
             </section>
           ) : null}
@@ -880,7 +880,7 @@ export function StudioQuickComicWizard({
             <button
               type="button"
               onClick={goNext}
-              className="ml-auto inline-flex min-h-11 min-w-24 items-center justify-center gap-1 rounded-xl bg-accent px-4 text-sm font-bold text-on-accent transition-colors hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="ml-auto inline-flex min-h-11 min-w-24 items-center justify-center gap-1 rounded-xl bg-accent px-4 text-sm font-bold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               다음
               <ChevronRight size={17} aria-hidden="true" />
@@ -890,7 +890,7 @@ export function StudioQuickComicWizard({
               type="button"
               onClick={applyPlan}
               disabled={!canApply}
-              className="ml-auto inline-flex min-h-11 min-w-28 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 text-sm font-bold text-on-accent transition-colors hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+              className="ml-auto inline-flex min-h-11 min-w-28 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 text-sm font-bold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Check size={17} aria-hidden="true" />
               페이지 적용

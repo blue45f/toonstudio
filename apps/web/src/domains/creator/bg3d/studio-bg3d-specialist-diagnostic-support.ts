@@ -141,11 +141,11 @@ export function studioBg3dBabylonDiagnosticErrorMessage(
       ? error.code
       : null;
   if (code === "context-lost") {
-    return `Babylon ${label} 컨텍스트가 진단 중 종료되었습니다. 다른 GPU 작업을 닫은 뒤 다시 시도해 주세요. 다른 백엔드는 자동 실행하지 않았습니다.`;
+    return `Babylon ${label} 컨텍스트가 진단 중 종료됐어요. 다른 GPU 작업을 닫은 뒤 다시 시도해 주세요. 다른 백엔드는 자동 실행하지 않았어요.`;
   }
   if (backend === "webgpu" && typeof navigator !== "undefined" && !("gpu" in navigator)) {
-    return "이 브라우저에서 WebGPU를 사용할 수 없어 Babylon WebGPU 진단을 완료하지 못했습니다. WebGL2 진단은 자동 실행하지 않았습니다.";
+    return "이 브라우저에서 WebGPU를 사용할 수 없어 Babylon WebGPU 진단을 완료하지 못했어요. WebGL2 진단은 자동 실행하지 않았어요.";
   }
   const supportCode = code ? ` · 지원 코드 ${code}` : "";
-  return `Babylon ${label} 엔진 또는 beauty/depth/normal/object ID/material ID 패스를 분리 캔버스에서 검증하지 못했습니다${supportCode}. 현재 3D 편집기에는 영향을 주지 않았고, 다른 백엔드는 자동 실행하지 않았습니다.`;
+  return `Babylon ${label} 엔진 또는 beauty/depth/normal/object ID/material ID 패스를 분리 캔버스에서 검증하지 못했어요${supportCode}. 현재 3D 편집기에는 영향을 주지 않았고, 다른 백엔드는 자동 실행하지 않았어요.`;
 }

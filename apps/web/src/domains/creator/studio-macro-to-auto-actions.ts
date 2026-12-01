@@ -96,11 +96,11 @@ export function studioMacroSessionToAutoActionSet(session: StudioMacroSession): 
     }
     const parts: string[] = [
       sessionNotice ??
-        `매크로 녹화 상한 ${STUDIO_MACRO_MAX_COMMANDS}개에 도달해 이후 명령이 잘렸습니다.`,
+        `매크로 녹화 상한 ${STUDIO_MACRO_MAX_COMMANDS}개에 도달해 이후 명령이 잘렸어요.`,
     ];
     if (overflowCount > 0) {
       parts.push(
-        `자동 액션 상한 ${STUDIO_AUTO_ACTION_LIMITS.maxCommands}개에 맞춰 앞 ${STUDIO_AUTO_ACTION_LIMITS.maxCommands}개 명령만 담았습니다.`
+        `자동 액션 상한 ${STUDIO_AUTO_ACTION_LIMITS.maxCommands}개에 맞춰 앞 ${STUDIO_AUTO_ACTION_LIMITS.maxCommands}개 명령만 담았어요.`
       );
     }
     description = parts.join(" ");

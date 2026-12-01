@@ -4,9 +4,11 @@ import {
   alphaOnlyCooperatively,
   deriveCharacterShadingLayersCooperatively,
   sobelEdgeAlphaCooperatively,
+  sobelEdgeSplitCooperatively,
+  splitCharacterOutlineInkCooperatively,
   yieldCharacterRasterWork,
 } from "./character-shaper-cooperative-raster";
-import { alphaOnly, deriveCharacterShadingLayers, sobelEdgeAlpha } from "./character-shaper-image-math";
+import { alphaOnly, deriveCharacterShadingLayers, sobelEdgeAlpha, sobelEdgeSplit, splitCharacterOutlineInk } from "./character-shaper-image-math";
 
 import type { CharacterRasterWorkOptions } from "./character-shaper-cooperative-raster";
 
@@ -28,6 +30,19 @@ describe("cooperative character raster", () => {
       const before = source.slice();
       const options = { threshold: 511, inkColor: "#1267ab" };
       expect(await sobelEdgeAlphaCooperatively(source, width, height, options)).toEqual(sobelEdgeAlpha(source, width, height, options));
+      expect(source).toEqual(before);
+    },
+  );
+
+  it.each([[1, 1], [257, 131], [1025, 35], [2048, 17]])(
+    "preserves every line-split byte at %i × %i including halo and partial stripes", async (width, height) => {
+      const source = raster(width * height);
+      const base = raster(width * height, 4242);
+      // Give the base real holes and soft edges so both classification branches run across stripes.
+      for (let index = 3; index < base.length; index += 4) base[index] = base[index] < 96 ? 0 : base[index] > 200 ? 255 : base[index];
+      const before = source.slice();
+      expect(await sobelEdgeSplitCooperatively(source, width, height, { threshold: 511 })).toEqual(sobelEdgeSplit(source, width, height, { threshold: 511 }));
+      expect(await splitCharacterOutlineInkCooperatively(source, base, width, height)).toEqual(splitCharacterOutlineInk(source, base, width, height));
       expect(source).toEqual(before);
     },
   );

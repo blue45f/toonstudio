@@ -152,7 +152,7 @@ export interface StudioMarketplaceDeepLinkOperation<TPack, TAsset> {
 function staleResult(resourceId: string): StudioMarketplaceDeepLinkResult {
   return {
     status: "stale",
-    message: "종료된 Studio 작업의 마켓 설치 결과를 무시했습니다.",
+    message: "이미 끝난 Studio 작업의 마켓 설치 결과라서 반영하지 않았어요.",
     resourceId,
   };
 }

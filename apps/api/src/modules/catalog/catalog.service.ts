@@ -491,7 +491,7 @@ function validatedSearchQuery(value: unknown): string {
   if (value === undefined) return "";
   if (typeof value !== "string" || value.length > MAX_SEARCH_QUERY_LENGTH) {
     throw new BadRequestException({
-      error: `검색어는 ${MAX_SEARCH_QUERY_LENGTH}자 이하의 문자열이어야 합니다.`,
+      error: `검색어는 ${MAX_SEARCH_QUERY_LENGTH}자 이하의 문자열이어야 해요.`,
     });
   }
   return value.trim();

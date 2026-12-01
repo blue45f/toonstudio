@@ -25,11 +25,11 @@ export function WebtoonProductionSupportGuide({ onStartProject }: { readonly onS
         <div>
           <p className="text-xs font-bold tracking-[.14em] text-accent">WORKFLOW → WORKSPACE</p>
           <h2 id="site-production-support-title" className="mt-2 text-2xl font-bold sm:text-3xl">
-            실제 제작 단계를 사이트의 작업공간과 연결합니다.
+            실제 제작 단계를 사이트의 작업공간과 연결해요.
           </h2>
           <p className="mt-3 leading-7 text-fg-2">
-            단계 이름만 설명하지 않고, 어떤 자료를 받아 무엇을 확인하고 다음 담당자에게 무엇을 넘겨야 하는지까지 보여줍니다.
-            프로젝트를 만들면 같은 기준이 현재 작업공간에 맞춰 다시 나타납니다.
+            단계 이름만 설명하지 않고, 어떤 자료를 받아 무엇을 확인하고 다음 담당자에게 무엇을 넘겨야 하는지까지 보여줘요.
+            프로젝트를 만들면 같은 기준이 현재 작업공간에 맞춰 다시 나타나요.
           </p>
         </div>
       </div>
@@ -88,8 +88,8 @@ export function WebtoonProductionSupportGuide({ onStartProject }: { readonly onS
 
       <div className="mt-6 flex flex-col gap-4 rounded-3xl border border-accent/30 bg-accent-soft/20 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="font-bold text-fg">프로젝트에서는 현재 화면에 맞는 단계만 자동으로 표시됩니다.</p>
-          <p className="mt-1 text-sm leading-6 text-fg-2">준비 체크는 보조 상태이며, 정식 승인·버전·납품 이력은 프로젝트의 기존 검토 기능에서 관리합니다.</p>
+          <p className="font-bold text-fg">프로젝트에서는 현재 화면에 맞는 단계만 자동으로 표시돼요.</p>
+          <p className="mt-1 text-sm leading-6 text-fg-2">준비 체크는 보조 상태이며, 정식 승인·버전·납품 이력은 프로젝트의 기존 검토 기능에서 관리해요.</p>
         </div>
         <button
           type="button"

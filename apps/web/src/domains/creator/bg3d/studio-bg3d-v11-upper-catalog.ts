@@ -186,7 +186,7 @@ export const STUDIO_BG3D_V11_UPPER_ARCHETYPES: readonly Bg3dV11UpperArchetypeMet
     {
       id: "alley-projecting-sign-wires",
       shortCode: "sign",
-      labelKo: "골목 돌출 간판·애자·전선군",
+      labelKo: "골목 돌출 간판, 애자, 전선군",
       mountZone: "upper-wall",
       defaultMountHeightMeters: 2.9,
       glbAssetPath:

@@ -189,8 +189,8 @@ export function StudioGeneric3dModelModePanel({
           </div>
           <p className="mt-1.5 text-[0.62rem] leading-relaxed text-fg-3">
             {manifest.classificationSource === "manual"
-              ? "사용자가 지정한 분류입니다."
-              : "파일명·태그·노드 이름으로 제안한 분류이며 언제든 바꿀 수 있습니다."}
+              ? "직접 지정한 분류예요."
+              : "파일명, 태그, 노드 이름을 보고 제안한 분류예요. 언제든 바꿀 수 있어요."}
           </p>
         </fieldset>
 
@@ -270,7 +270,7 @@ export function StudioGeneric3dModelModePanel({
               })}
             </div>
             <p className="mt-1.5 text-[0.62rem] leading-relaxed text-fg-3">
-              가이드는 구도 참고용이며 메시를 변형하지 않습니다. 정적 부위 이동은 이음새가 벌어질 수 있습니다.
+              가이드는 구도를 잡는 참고용이라 메시를 변형하지 않아요. 움직이지 않는 부위를 옮기면 이음새가 벌어질 수 있어요.
             </p>
           </div>
         ) : null}
@@ -333,7 +333,7 @@ export function StudioGeneric3dModelModePanel({
               <span> · {resolveStudioGeneric3dLimitationDetail(item)}</span>
             </li>
           )) : (
-            <li className="py-1 text-[0.66rem] text-good">{r3c07StatusText("studio.panelStatus.r3c07.generic3dMode.noLimitations", "확인된 제한 사항이 없습니다.")}</li>
+            <li className="py-1 text-[0.66rem] text-good">{r3c07StatusText("studio.panelStatus.r3c07.generic3dMode.noLimitations", "확인된 제한 사항이 없어요.")}</li>
           )}
         </ul>
       </details>

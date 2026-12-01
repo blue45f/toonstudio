@@ -267,7 +267,7 @@ export function StudioAiWebtoonCategory3Panel({
         <div className="flex flex-wrap items-center justify-between gap-1">
           <strong className="inline-flex items-center gap-1 text-accent">
             <Sparkles size={12} aria-hidden="true" />
-            Wave 24~26 고증·식자·단행본·시선추적 AI 일관성 디렉터 (480대 플랫폼 내재화)
+            Wave 24~26 고증, 식자, 단행본, 시선추적 AI 일관성 디렉터 (480대 플랫폼 내재화)
           </strong>
           <div className="flex flex-wrap gap-1" role="group" aria-label="Wave 24~26 일관성 도구">
             {(
@@ -453,7 +453,7 @@ export function StudioAiWebtoonCategory4Panel({
       setWave27Summary(`${res.data.fivePlaneSplashArtParallaxKo} | ${res.data.ultimateSkillCutsceneCameraKo}`);
     } else {
       const res = await runAssistAudiotoonAdrTactileErgonomicsDirector(input);
-      setWave27Badge(`${res.model} · ADR대본·촉각점자·손목보호 ${res.data.productionAccessibilityScore}점`);
+      setWave27Badge(`${res.model} · ADR대본, 촉각점자, 손목보호 ${res.data.productionAccessibilityScore}점`);
       setWave27Summary(`${res.data.adrTimecodeAndBreathCueKo} | ${res.data.artistWristStrokeBudgetKo}`);
     }
   }
@@ -475,15 +475,15 @@ export function StudioAiWebtoonCategory4Panel({
       setWave27Summary(`${res.data.romanWatchDialFourRuleKo} | ${res.data.chessWhiteOnRightAndQueenKo}`);
     } else if (toolId === "castle-waltz") {
       const res = await runAssistCastleClockwiseStairCarriageWaltzDirector(input);
-      setWave27Badge(`${res.model} · 성탑계단·마차·왈츠 ${res.data.historicalStagingScore}점`);
+      setWave27Badge(`${res.model} · 성탑계단, 마차, 왈츠 ${res.data.historicalStagingScore}점`);
       setWave27Summary(`${res.data.spiralStairAndPortcullisKo} | ${res.data.waltzClosedFrameHandRuleKo}`);
     } else if (toolId === "hunter-raid") {
       const res = await runAssistHunterGateRaidPartyInventoryDirector(input);
-      setWave27Badge(`${res.model} · 게이트·5인레이드·포션 ${res.data.dungeonContinuityScore}점`);
+      setWave27Badge(`${res.model} · 게이트, 5인레이드, 포션 ${res.data.dungeonContinuityScore}점`);
       setWave27Summary(`${res.data.fiveManRaidSpatialFormationKo} | ${res.data.subspaceRippleAndPotionMeniscusKo}`);
     } else if (toolId === "cyber-nvg") {
       const res = await runAssistCyberpunkProstheticMechaTacticalDirector(input);
-      setWave27Badge(`${res.model} · 의체·강화복·4안야투경 ${res.data.sciFiTacticalScore}점`);
+      setWave27Badge(`${res.model} · 의체, 강화복, 4안야투경 ${res.data.sciFiTacticalScore}점`);
       setWave27Summary(`${res.data.pauldronClearanceAndMechaCockpitKo} | ${res.data.plateCarrierMagAndQuadNvgKo}`);
     } else if (toolId === "shaman-occult") {
       const res = await runAssistShamanGutExorcismTalismanDirector(input);
@@ -495,7 +495,7 @@ export function StudioAiWebtoonCategory4Panel({
       setWave27Summary(`${res.data.luminolBlueGlowAndEvidenceTentKo} | ${res.data.interrogationMirrorLightingRuleKo}`);
     } else {
       const res = await runAssistLockedRoomAlibiCipherArchaeologyDirector(input);
-      setWave27Badge(`${res.model} · 밀실평면도·암호·UV감정 ${res.data.mysteryLogicScore}점`);
+      setWave27Badge(`${res.model} · 밀실평면도, 암호, UV감정 ${res.data.mysteryLogicScore}점`);
       setWave27Summary(`${res.data.lockedRoomFloorplanAndSightlineKo} | ${res.data.corkboardRedYarnAndCipherRuleKo}`);
     }
   }
@@ -623,7 +623,7 @@ export function StudioAiWebtoonCategory4Panel({
         <div className="flex flex-wrap items-center justify-between gap-1">
           <strong className="inline-flex items-center gap-1 text-accent">
             <Sparkles size={12} aria-hidden="true" />
-            Wave 27~29 전통·전술·의학·요리·굿즈칼선·댓글감성 AI 일관성 디렉터 (540대 플랫폼 내재화)
+            Wave 27~29 전통, 전술, 의학, 요리, 굿즈칼선, 댓글감성 AI 일관성 디렉터 (540대 플랫폼 내재화)
           </strong>
           <div className="flex flex-wrap gap-1" role="group" aria-label="Wave 27~29 일관성 도구">
             {(
@@ -697,7 +697,7 @@ export function StudioAiWebtoonCategory4Panel({
           data-testid="wave33-35-category4-optics-bar"
           className="flex flex-wrap gap-1 pt-1"
           role="group"
-          aria-label="Wave 33~35 660대 플랫폼 렌즈광학·주름BRDF·인체역학·게임화 도구"
+          aria-label="Wave 33~35 660대 플랫폼 렌즈광학, 주름BRDF, 인체역학, 게임화 도구"
         >
           {(
             [
@@ -733,7 +733,7 @@ export function StudioAiWebtoonCategory4Panel({
           data-testid="wave36-38-category4-mystery-bar"
           className="flex flex-wrap gap-1 pt-1"
           role="group"
-          aria-label="Wave 36~38 720대 플랫폼 로판귀족·던전레이드·오컬트·과학수사추리 도구"
+          aria-label="Wave 36~38 720대 플랫폼 로판귀족, 던전레이드, 오컬트, 과학수사추리 도구"
         >
           {(
             [

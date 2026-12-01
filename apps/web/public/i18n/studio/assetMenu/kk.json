@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "AI активтерін жасау",
   "studio.assetMenu.aiCreatorIdle": "AI активтерін құру",
   "studio.assetMenu.aiCreatorSubtext": "Сипаттамалары бар өз материалыңызды жасаңыз",
-  "studio.assetMenu.aiDisclosureLine1": "Генеративті AI (OpenAI) көмегімен кескіндерді жасаңыз.",
+  "studio.assetMenu.aiDisclosureLine1": "Генеративті AI көмегімен кескіндерді жасаңыз (өз кескін кілтіңіз болмаса — Cloudflare-дің тегін кескін AI қызметі).",
   "studio.assetMenu.aiDisclosureLine2": "Бейдж көрсетіледі,",
   "studio.assetMenu.aiDisclosureLine3": "Мен басқа адамдардың туындыларын немесе шынайы адамдарды жасамаймын.",
   "studio.assetMenu.promptPlaceholder": "Мысалдар: жаңбырлы аллеяның фоны, сиқырлы реквизиттер, таңқаларлық өрнекті кейіпкер",

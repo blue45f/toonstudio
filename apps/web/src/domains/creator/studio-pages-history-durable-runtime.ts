@@ -73,7 +73,7 @@ function requestResult<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(
-      request.error ?? new Error("Studio history recovery IndexedDB 요청이 실패했습니다."),
+      request.error ?? new Error("Studio history recovery IndexedDB 요청이 실패했어요."),
     );
   });
 }
@@ -85,7 +85,7 @@ function transactionDone(transaction: IDBTransaction): Promise<void> {
       transaction.error ?? new DOMException("aborted", "AbortError"),
     );
     transaction.onerror = () => reject(
-      transaction.error ?? new Error("Studio history recovery transaction이 실패했습니다."),
+      transaction.error ?? new Error("Studio history recovery transaction이 실패했어요."),
     );
   });
 }
@@ -106,10 +106,10 @@ function openRecoveryDatabase(factory: IDBFactory): Promise<IDBDatabase> {
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(
-      request.error ?? new Error("Studio history recovery IndexedDB를 열지 못했습니다."),
+      request.error ?? new Error("Studio history recovery IndexedDB를 열지 못했어요."),
     );
     request.onblocked = () => reject(
-      new Error("다른 탭이 Studio history recovery IndexedDB 갱신을 차단했습니다."),
+      new Error("다른 탭이 Studio history recovery IndexedDB 갱신을 차단했어요."),
     );
   });
 }
@@ -192,7 +192,7 @@ function parseRecoveryState(
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new StudioOpfsRecoveryJournalError(
       "CORRUPT_MANIFEST",
-      "IndexedDB history recovery manifest가 손상되었습니다.",
+      "IndexedDB history recovery manifest가 손상됐어요.",
     );
   }
   const state = value as Partial<StoredHistoryRecoveryState>;
@@ -221,7 +221,7 @@ function parseRecoveryState(
   ) {
     throw new StudioOpfsRecoveryJournalError(
       "CORRUPT_MANIFEST",
-      "IndexedDB history recovery manifest 계약이 손상되었습니다.",
+      "IndexedDB history recovery manifest 계약이 손상됐어요.",
     );
   }
   let previousSequence = 0;
@@ -230,7 +230,7 @@ function parseRecoveryState(
     if (entry.sequence <= previousSequence) {
       throw new StudioOpfsRecoveryJournalError(
         "CORRUPT_MANIFEST",
-        "IndexedDB history recovery sequence가 단조 증가하지 않습니다.",
+        "IndexedDB history recovery sequence가 단조 증가하지 않아요.",
       );
     }
     previousSequence = entry.sequence;
@@ -242,7 +242,7 @@ function parseRecoveryState(
   ) {
     throw new StudioOpfsRecoveryJournalError(
       "CORRUPT_MANIFEST",
-      "IndexedDB history recovery 집계가 한도를 벗어났습니다.",
+      "IndexedDB history recovery 집계가 한도를 벗어났어요.",
     );
   }
   return state as StoredHistoryRecoveryState;
@@ -267,7 +267,7 @@ async function collectRecoveryPayload(
       if (length > HISTORY_RECOVERY_MAX_BYTES) {
         throw new StudioOpfsRecoveryJournalError(
           "ENTRY_TOO_LARGE",
-          "IndexedDB history recovery payload 한도를 초과했습니다.",
+          "IndexedDB history recovery payload 한도를 초과했어요.",
         );
       }
       chunks.push(new Uint8Array(chunk));
@@ -290,7 +290,7 @@ async function collectRecoveryPayload(
       payload.byteLength > HISTORY_RECOVERY_MAX_BYTES
         ? "ENTRY_TOO_LARGE"
         : "INVALID_ARGUMENT",
-      "IndexedDB history recovery payload 크기가 올바르지 않습니다.",
+      "IndexedDB history recovery payload 크기가 올바르지 않아요.",
     );
   }
   return payload;
@@ -362,7 +362,7 @@ export function createStudioPagesHistoryIndexedDbRecoveryVault(input: {
   const now = input.now ?? Date.now;
   const randomToken = input.randomToken ?? (() => {
     if (typeof globalThis.crypto?.randomUUID !== "function") {
-      throw new Error("IndexedDB history recovery writer token을 만들 수 없습니다.");
+      throw new Error("IndexedDB history recovery writer token을 만들 수 없어요.");
     }
     return `vault-${globalThis.crypto.randomUUID()}`;
   });
@@ -379,7 +379,7 @@ export function createStudioPagesHistoryIndexedDbRecoveryVault(input: {
     if (!input.indexedDB) {
       throw new StudioOpfsRecoveryJournalError(
         "OPFS_UNAVAILABLE",
-        "IndexedDB history recovery vault를 사용할 수 없습니다.",
+        "IndexedDB history recovery vault를 사용할 수 없어요.",
       );
     }
     if (signal?.aborted) throw new DOMException("aborted", "AbortError");
@@ -417,7 +417,7 @@ export function createStudioPagesHistoryIndexedDbRecoveryVault(input: {
       if (!sameWriter(state.lease, writer) || state.lease.expiresAt <= now()) {
         throw new StudioOpfsRecoveryJournalError(
           "LEASE_LOST",
-          "IndexedDB history recovery writer lease가 만료되었습니다.",
+          "IndexedDB history recovery writer lease가 만료됐어요.",
         );
       }
       const nextSequence = state.lastSequence + 1;
@@ -437,7 +437,7 @@ export function createStudioPagesHistoryIndexedDbRecoveryVault(input: {
       ) {
         throw new StudioOpfsRecoveryJournalError(
           "COMPACTION_REQUIRED",
-          "IndexedDB history recovery vault compaction이 필요합니다.",
+          "IndexedDB history recovery vault compaction이 필요해요.",
         );
       }
       const stored: StoredHistoryRecoveryEntry = {
@@ -509,7 +509,7 @@ export function createStudioPagesHistoryIndexedDbRecoveryVault(input: {
         if (!sameWriter(state.lease, writer) || state.lease.expiresAt <= now()) {
           throw new StudioOpfsRecoveryJournalError(
             "LEASE_LOST",
-            "IndexedDB history recovery writer lease를 갱신할 수 없습니다.",
+            "IndexedDB history recovery writer lease를 갱신할 수 없어요.",
           );
         }
         const acquiredAt = now();

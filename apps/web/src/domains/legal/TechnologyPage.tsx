@@ -3,6 +3,7 @@ import {
   ArrowRight,
   Clock3,
   Database,
+  GitCompareArrows,
   Play,
   Presentation,
   Scale,
@@ -18,6 +19,7 @@ import {
   EngineeringHubStart,
   EngineeringReadingFlow,
   EngineeringReadingRoutes,
+  EngineeringTrackHub,
 } from "./technology/EngineeringReadingRoutes";
 import { ENGINEERING_ATLAS_CATEGORIES } from "./technology/engineering-atlas-types";
 import { ENGINEERING_MAP_META } from "./technology/engineering-map-types";
@@ -37,10 +39,12 @@ import {
   EngineeringTechNav,
 } from "./technology/EngineeringStoryUi";
 import { TechnologyStackShowcase } from "./technology/TechnologyStackShowcase";
+import { TechnologyVisualGalleryStrip } from "./technology/TechnologyVisualGalleryStrip";
+import { TechnologyInteractiveShowcaseSection } from "./technology/interactive-showcase/TechnologyInteractiveShowcaseSection";
 
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
-import { Container } from "@/shared/components/section";
+import { PageShell } from "@/shared/components/layout/PageShell";
 import { cx } from "@/shared/lib/cx";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
@@ -60,7 +64,7 @@ const DECK_TALK_MINUTES = findEngineeringPage("deck").talkMinutes ?? 0;
  * "찾아보기" 구역의 나머지 도구. 도감은 위쪽에 따로 크게 소개하므로 빼고, 낯선 말을 가장 먼저 찾는 용어집부터 놓는다.
  * 발표 묶음에 속한 영상은 자료로 함께 보여준다. 자료 묶음에 페이지가 늘면 허브 테스트가 이 목록의 빠짐을 알려 준다.
  */
-const RESOURCE_PAGE_IDS = ["glossary", "references", "licenses", "videos"] as const satisfies readonly EngineeringPageId[];
+const RESOURCE_PAGE_IDS = ["glossary", "drawing-compare", "references", "licenses", "videos"] as const satisfies readonly EngineeringPageId[];
 const RESOURCE_PAGES: readonly EngineeringPageEntry[] = RESOURCE_PAGE_IDS.map((id) => findEngineeringPage(id));
 
 function pageMeta(page: EngineeringPageEntry): string {
@@ -141,7 +145,7 @@ export function TechnologyPage() {
   );
 
   return (
-    <Container size="wide" className="py-7 sm:py-10 lg:py-12">
+    <PageShell surfaceKind="explanation">
       <header className="relative overflow-hidden rounded-[2rem] border border-line/70 bg-panel/65 shadow-sm">
         <div aria-hidden="true" className="absolute inset-0" style={BLUEPRINT_GRID_STYLE} />
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-panel via-panel/80 to-panel/20" />
@@ -152,7 +156,7 @@ export function TechnologyPage() {
           </h1>
           <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2 sm:text-base sm:leading-8">
             {bi(
-              "구조, 쓰인 재료, 선택의 이유, 실패했을 때의 대체 경로까지. ToonStudio를 어떻게 만들었는지 한곳에 모았습니다.",
+              "ToonStudio를 어떻게 만들었는지 한곳에 모았습니다. 구조와 쓰인 재료, 그렇게 고른 이유, 실패했을 때 돌아가는 길까지 다룹니다.",
               "The structure, the materials, the reasons behind each choice and the fallbacks when something fails: how ToonStudio is built, in one place.",
             )}
           </p>
@@ -171,6 +175,13 @@ export function TechnologyPage() {
               {bi("전체 제작 과정 보기", "Read the full story")}
               <ArrowRight size={16} aria-hidden="true" />
             </Link>
+            <Link
+              href="/about/compare"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-card/70 px-4 py-2.5 text-sm font-semibold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <GitCompareArrows size={16} aria-hidden="true" />
+              {bi("경쟁 비교", "Compare tools")}
+            </Link>
             <p className="text-xs font-bold text-fg-3">
               {formatI18nTemplate(String(bi("챕터 {value0}개 · 전체 읽기 약 {value1}분", "{value0} chapters · about {value1} min in total")), {
                 value0: ENGINEERING_CHAPTERS.length,
@@ -183,7 +194,8 @@ export function TechnologyPage() {
 
       <AboutSectionNav variant="compact" className="mt-5" />
 
-      <EngineeringHubStart className="mt-6 sm:mt-7" />
+      <EngineeringTrackHub className="mt-6 sm:mt-8" />
+      <EngineeringHubStart className="mt-10 sm:mt-12" />
       <EngineeringReadingRoutes className="mt-12 sm:mt-14" />
       <EngineeringReadingFlow className="mt-12 sm:mt-14" />
 
@@ -196,10 +208,10 @@ export function TechnologyPage() {
             <h2 id="engineering-path-title" className="mt-3 text-balance text-2xl font-black tracking-tight text-fg sm:text-3xl">
               {bi("발표 동선: 이야기에서 발표까지 다섯 단계", "Talk path: five steps from story to presentation")}
             </h2>
-            <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2">
+            <p className="mt-3 max-w-3xl text-sm leading-6 text-fg-2">
               {formatI18nTemplate(String(bi(
-                "큰 그림 두 해설(번호 없음)에서 구조와 재료를 본 뒤, 1~4단계에서 발표의 근거를 쌓고 5단계 발표 모드에서 같은 사실을 말로 풀어냅니다. 발표 모드는 세미나 {value0}분을 기본으로 요약·강의·도감 부록 트랙도 갖고 있습니다. 단계마다 목적이 겹치지 않습니다.",
-                "After the two big-picture guides (unnumbered), steps 1 to 4 build the evidence and step 5, presentation mode, tells the same facts aloud. Presentation mode defaults to a {value0}-minute seminar and also has brief, lecture and atlas-appendix tracks. Each step has its own purpose.",
+                "1~4단계에서 근거를 쌓고 5단계 발표 모드로 이어집니다. 발표 모드는 세미나 {value0}분이 기본이고, 요약 트랙과 강의 트랙, 도감 트랙도 고를 수 있습니다.",
+                "Steps 1–4 build evidence leading into step 5 presentation mode (default {value0}-minute seminar plus brief, lecture and atlas tracks).",
               )), { value0: DECK_TALK_MINUTES })}
             </p>
           </div>
@@ -229,7 +241,7 @@ export function TechnologyPage() {
             href={findEngineeringPage("architecture").href}
             className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
           >
-            {bi("아키텍처 해설로 더 자세히", "More in the architecture guide")}
+            {bi("아키텍처 해설에서 자세히 보기", "More in the architecture guide")}
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>
@@ -238,48 +250,34 @@ export function TechnologyPage() {
         </div>
         <p className="mt-3 text-xs leading-6 text-fg-3">
           {bi(
-            "근거: DEPLOY.md · render.yaml · deploy/cloudflare-realtime/wrangler.jsonc. 구간별 풀이는 아키텍처 해설에서, 결정과 대가는 플레이북과 제작 스토리에서 이어집니다.",
-            "Sources: DEPLOY.md · render.yaml · deploy/cloudflare-realtime/wrangler.jsonc. Section-by-section explanations continue in the architecture guide; decisions and trade-offs in the playbook and story.",
+            "근거: DEPLOY.md, deploy/cloudflare-realtime/wrangler.jsonc, docs/operations/infrastructure-map.md. 구간별 설명은 아키텍처 해설에서 이어집니다.",
+            "Sources: DEPLOY.md · deploy/cloudflare-realtime/wrangler.jsonc · docs/operations/infrastructure-map.md. Section details continue in the architecture guide.",
           )}
         </p>
       </section>
 
-      <div className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-accent/35 bg-accent-soft/25 p-5 sm:p-6">
-        <div className="min-w-0 max-w-3xl">
-          <p className="text-sm font-black text-fg">{bi("구조를 봤다면 다음은 재료입니다.", "Structure seen? Materials come next.")}</p>
-          <p className="mt-1 text-sm leading-6 text-fg-2">
-            {bi(
-              "아래는 핵심 기술 네 가지의 요약입니다. 브러시 엔진·VRM·협업·저장·서버까지 쓰인 라이브러리를 영역별로, 고른 이유와 함께 보려면 라이브러리 해설을 여세요.",
-              "Below is a summary of four core technologies. For every library in use, from brush engines and VRM to collaboration, storage and the server, area by area with the reasons for each choice, open the library guide.",
-            )}
-          </p>
-        </div>
-        <Link
-          href={findEngineeringPage("libraries").href}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
-        >
-          {bi("라이브러리 해설 열기", "Open the library guide")}
-          <ArrowRight size={16} aria-hidden="true" />
-        </Link>
+      <div className="mt-10">
+        <TechnologyStackShowcase />
       </div>
 
-      <TechnologyStackShowcase />
+      <TechnologyInteractiveShowcaseSection className="mt-10 sm:mt-12" />
+      <TechnologyVisualGalleryStrip className="mt-10 sm:mt-12" />
 
       <section className="pb-12 sm:pb-16" aria-labelledby="engineering-films-title">
         <p className="eyebrow text-accent">{translateCurrentStaticSourceText(STATIC_SCOPE, "en", "WATCH THE PRODUCT")}</p>
         <h2 id="engineering-films-title" className="mt-3 text-balance text-2xl font-black tracking-tight text-fg sm:text-3xl">
-          {bi("기술은 실제 제품 화면으로 확인하세요", "See the technology in the real product")}
+          {bi("실제 제품 화면으로 보는 기술", "See the technology in the real product")}
         </h2>
         <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2">
           {bi(
-            "이 허브가 설명하는 렌더러·3D 배경·협업이 실제 서비스에서 어떻게 움직이는지는 제품 투어에서 챕터별로 볼 수 있습니다. 드로잉(1:48), 3D 배경(3:48), 협업·제작 관리(5:54) 챕터가 이 페이지의 기술 설명과 그대로 이어집니다.",
+            "이 허브에서 설명하는 렌더러와 3D 배경, 협업 기능이 실제 서비스에서 어떻게 움직이는지는 제품 투어에서 챕터별로 볼 수 있습니다. 드로잉 챕터는 1분 48초, 3D 배경 챕터는 3분 48초, 협업과 제작 관리 챕터는 5분 54초에 시작하며 이 페이지의 기술 설명과 바로 이어집니다.",
             "The renderer, 3D sets and collaboration this hub explains can be watched chapter by chapter in the product tour. The drawing (1:48), 3D sets (3:48) and production (5:54) chapters continue directly from the explanations on this page.",
           )}
         </p>
         <ul className="mt-6 grid gap-3 sm:grid-cols-2" aria-label={bi("제품 영상", "Product films")}>
           {[
-            { href: "/product-tour", poster: "/brand/toonstudio-product-tour-poster.jpg", time: "8:24", ko: { title: "8분 제품 투어", meta: "9개 챕터 · 한·영 자막" }, en: { title: "8-minute product tour", meta: "9 chapters · KO/EN captions" } },
-            { href: "/brand-film", poster: "/brand/toonstudio-film-poster.jpg", time: "0:24", ko: { title: "24초 브랜드 필름", meta: "창작 흐름을 짧게" }, en: { title: "24-second brand film", meta: "The creative flow, in brief" } },
+            { href: "/product-tour", poster: "/brand/toonstudio-product-tour-poster.jpg", time: "4:52", ko: { title: "4분 52초 제품 투어", meta: "챕터 10개, 한국어와 영어 자막" }, en: { title: "4-minute 52-second product tour", meta: "10 chapters · KO/EN captions" } },
+            { href: "/brand-film", poster: "/brand/toonstudio-film-poster.jpg", time: "0:24", ko: { title: "24초 브랜드 필름", meta: "창작 흐름을 짧게 보여 주는 영상" }, en: { title: "24-second brand film", meta: "The creative flow, in brief" } },
           ].map((film) => {
             const copy = bi(film.ko, film.en);
             return (
@@ -315,7 +313,7 @@ export function TechnologyPage() {
             </h2>
             <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2">
               {bi(
-                "어느 단계에서든 꺼내 쓰는 찾아보기 도구의 중심입니다. 카드마다 도식으로 큰 그림을 보고, 배경 지식 → 서비스에서 쓰인 기능과 파일 → 샘플 코드 → 공식 참고 링크 → 발표 보조 순서로 내려갑니다. 발표 중 질문이 나오면 여기서 바로 찾으세요.",
+                "어느 단계에서든 꺼내 보는 찾아보기 도구입니다. 카드마다 도식으로 큰 그림을 먼저 보여 주고, 이어서 배경 지식, 서비스에서 쓰인 기능과 파일, 샘플 코드, 공식 참고 링크, 발표 보조 자료를 차례로 담았습니다. 발표 중에 질문이 나오면 여기서 바로 찾을 수 있습니다.",
                 "The centre of the look-up tools you can reach for at any step. Each card starts with a diagram, then covers background, the features and files that use it, sample code, official references and talk aids. Open it straight from a question during the talk.",
               )}
             </p>
@@ -341,7 +339,7 @@ export function TechnologyPage() {
             </li>
           ))}
         </ul>
-        <h3 className="mt-8 text-sm font-black text-fg">{bi("지도로 한눈에 비교", "Compare at a glance with maps")}</h3>
+        <h3 className="mt-8 text-sm font-black text-fg">{bi("지도로 비교하기", "Compare at a glance with maps")}</h3>
         <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           {ENGINEERING_MAP_META.map((map) => (
             <li key={map.id}>
@@ -355,8 +353,8 @@ export function TechnologyPage() {
             </li>
           ))}
         </ul>
-        <h3 className="mt-8 text-sm font-black text-fg">{bi("용어·참고·권리·영상", "Terms, references, rights and film")}</h3>
-        <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <h3 className="mt-8 text-sm font-black text-fg">{bi("더 찾아볼 자료", "Terms, drawing compare, references, rights and film")}</h3>
+        <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           {RESOURCE_PAGES.map((page) => {
             const Icon = page.icon;
             return (
@@ -390,7 +388,7 @@ export function TechnologyPage() {
             </h2>
             <p className="mt-4 max-w-lg text-sm leading-7 text-fg-2">
               {formatI18nTemplate(String(bi(
-                "{value0}개 챕터를 운영 경로, 설정 필요, 실험, 문서화 단계로 나누고 코드·테스트·워크플로·문서를 근거로 연결합니다. 아래 챕터 카드의 상태 배지가 이 기준입니다.",
+                "챕터 {value0}개를 운영 경로, 설정 필요, 실험, 문서화의 네 단계로 나누고 코드나 테스트, 워크플로, 문서를 근거로 붙입니다. 아래 챕터 카드의 상태 배지도 이 기준을 따릅니다.",
                 "{value0} chapters are labelled live, setup required, experimental or documented and connected to code, tests, workflows or documents. The status badges on the chapter cards below follow this rule.",
               )), { value0: ENGINEERING_CHAPTERS.length })}
             </p>
@@ -424,7 +422,7 @@ export function TechnologyPage() {
             </h2>
             <p className="mt-4 max-w-3xl text-sm leading-7 text-fg-2">
               {bi(
-                "데이터 위치, 외부 공급자, 지원 범위, 오픈소스와 실패 경로는 설명합니다. API 키, 비공개 엔드포인트, 실제 계정 식별자와 상세 서버 접근 정보는 예제와 자료에 포함하지 않습니다.",
+                "데이터 위치와 외부 공급자, 지원 범위, 오픈소스, 실패했을 때의 경로는 설명합니다. API 키와 비공개 엔드포인트, 실제 계정 식별자, 서버 접근 정보는 예제와 자료에 넣지 않습니다.",
                 "Data location, external providers, support scope, open source and failure paths are explained. API keys, private endpoints, real account identifiers and server access details are excluded.",
               )}
             </p>
@@ -447,6 +445,6 @@ export function TechnologyPage() {
           </div>
         </div>
       </section>
-    </Container>
+    </PageShell>
   );
 }

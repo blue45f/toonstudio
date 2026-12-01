@@ -32,7 +32,7 @@ describe("StudioPublishVerdictCard", () => {
     expect(screen.getByText("현재 상태: 검토 중")).toBeTruthy();
     expect(screen.getByText(/다음 피드백·판단 시점:/)).toBeTruthy();
     expect(screen.getByText(/총 4화까지 제출할 수 있어요/)).toBeTruthy();
-    expect(screen.getByText(/포트폴리오에 그대로 남습니다/)).toBeTruthy();
+    expect(screen.getByText(/포트폴리오에 그대로 남아요/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "포트폴리오에서 보기" }).getAttribute("href")).toBe(
       "/studio/portfolio",
     );
@@ -51,6 +51,6 @@ describe("StudioPublishVerdictCard", () => {
 
     expect(screen.getByText("현재 상태: 종료")).toBeTruthy();
     expect(screen.queryByText(/다음 피드백·판단 시점:/)).toBeNull();
-    expect(screen.getByText(/이번 회차는 종료됐습니다/)).toBeTruthy();
+    expect(screen.getByText(/이번 회차는 끝났어요/)).toBeTruthy();
   });
 });

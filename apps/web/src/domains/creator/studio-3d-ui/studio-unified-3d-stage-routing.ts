@@ -22,7 +22,7 @@ export const UNIFIED_3D_STAGE_SPECS: readonly Unified3dStageSpec[] = Object.free
     stepNumber: 1,
     labelKo: "1 공간 조립",
     shortLabelKo: "공간 조립",
-    summaryKo: "배경 세트·가구·벽면 컷어웨이를 배치합니다.",
+    summaryKo: "배경 세트, 가구, 벽면 컷어웨이를 배치해요.",
     canonicalPath: "/studio/3d/stage?stage=build",
     legacyPathAliases: Object.freeze([
       "/studio/bg3d",
@@ -36,7 +36,7 @@ export const UNIFIED_3D_STAGE_SPECS: readonly Unified3dStageSpec[] = Object.free
     stepNumber: 2,
     labelKo: "2 캐릭터 포즈",
     shortLabelKo: "캐릭터 포즈",
-    summaryKo: "캐릭터 체형·표정·관절 포즈와 턴테이블을 맞춥니다.",
+    summaryKo: "캐릭터 체형, 표정, 관절 포즈와 턴테이블을 맞춰요.",
     canonicalPath: "/studio/3d/stage?stage=pose",
     legacyPathAliases: Object.freeze([
       "/studio/poser",
@@ -51,7 +51,7 @@ export const UNIFIED_3D_STAGE_SPECS: readonly Unified3dStageSpec[] = Object.free
     stepNumber: 3,
     labelKo: "3 카메라 컷",
     shortLabelKo: "카메라 컷",
-    summaryKo: "렌즈·180도 행동선·컷 구도를 확정합니다.",
+    summaryKo: "렌즈·180도 행동선·컷 구도를 확정해요.",
     canonicalPath: "/studio/3d/stage?stage=shot",
     legacyPathAliases: Object.freeze([
       "/studio/3d/dcc/shot",
@@ -64,7 +64,7 @@ export const UNIFIED_3D_STAGE_SPECS: readonly Unified3dStageSpec[] = Object.free
     stepNumber: 4,
     labelKo: "4 선화 브리지",
     shortLabelKo: "선화 브리지",
-    summaryKo: "실시간 선화·톤 분할을 확인하고 2D 원고 컷에 굽습니다.",
+    summaryKo: "실시간 선화·톤 분할을 확인하고 2D 원고 컷에 구워요.",
     canonicalPath: "/studio/3d/stage?stage=live-ink",
     legacyPathAliases: Object.freeze([
       "/studio/3d/dcc/material",

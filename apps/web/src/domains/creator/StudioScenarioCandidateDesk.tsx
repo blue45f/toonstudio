@@ -151,7 +151,7 @@ export function StudioScenarioCandidateDesk({
           </h3>
           <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
             품질 단계와 연출 변화 폭을 정하고 필요한 컷만 생성하세요. 새 결과는 기존 후보와
-            승인을 덮어쓰지 않습니다.
+            승인을 덮어쓰지 않아요.
           </p>
           <p className="mt-1 text-[0.62rem] font-semibold text-fg-2" role="status" aria-live="polite">
             승인 {readiness.approved}/{readiness.total}
@@ -305,7 +305,7 @@ export function StudioScenarioCandidateDesk({
         </button>
       </div>
       <p className="mt-1.5 text-[0.62rem] leading-relaxed text-fg-3">
-        작업량은 모델·요금과 무관한 실제 요청 개수입니다. 우발적 과금을 줄이기 위해 한 번에 최대
+        작업량은 모델이나 요금과 상관없는 실제 요청 개수예요. 뜻하지 않은 과금을 줄이려고 한 번에 최대
         {" "}{STUDIO_SCENARIO_IMAGE_MAX_REQUESTS_PER_BATCH}개로 제한하며 실제 비용과 처리 시간은 연결한
         이미지 제공자에서 확인하세요.
       </p>
@@ -315,13 +315,13 @@ export function StudioScenarioCandidateDesk({
           role="alert"
         >
           <AlertTriangle size={11} className="mt-0.5 shrink-0" aria-hidden />
-          선택한 요청 {preflight.requestedCount}개가 1회 상한을 넘습니다. 선택 컷 또는 후보 수를 줄여
+          선택한 요청 {preflight.requestedCount}개가 한 번에 보낼 수 있는 상한을 넘어요. 선택한 컷이나 후보 수를 줄여
           나눠 생성하세요.
         </p>
       ) : null}
       {ignoredEmptyPromptCount > 0 ? (
         <p className="mt-1 text-[0.6rem] text-fg-3">
-          그림 프롬프트가 빈 컷 {ignoredEmptyPromptCount}개는 작업량과 생성 요청에서 제외됩니다.
+          그림 프롬프트가 빈 컷 {ignoredEmptyPromptCount}개는 작업량과 생성 요청에서 빠져요.
         </p>
       ) : null}
 
@@ -424,7 +424,7 @@ export function StudioScenarioCandidateDesk({
                 </div>
               ) : (
                 <p className="mt-2 rounded-md border border-dashed border-line px-2 py-2 text-[0.65rem] text-fg-3">
-                  {r3c07StatusText("studio.panelStatus.r3c07.scenarioDesk.candidatesEmpty", "아직 후보가 없습니다. 이 컷을 선택해 생성하거나 기존 단일 생성 버튼을 사용하세요.")}
+                  {r3c07StatusText("studio.panelStatus.r3c07.scenarioDesk.candidatesEmpty", "아직 후보가 없어요. 이 컷을 선택해 생성하거나 기존 단일 생성 버튼을 사용하세요.")}
                 </p>
               )}
 

@@ -124,7 +124,7 @@ function ConflictRow({
           ) : (
             <p className="pwa-conflict__diff-note">
               {bi(
-                "상세 필드 스냅샷이 없어 저장 시각 기준으로 비교합니다. 병합을 선택하면 내 작업 내용을 유지하면서 충돌 기록을 함께 보관합니다.",
+                "상세 필드 스냅샷이 없어 저장 시각 기준으로 비교해요. 병합을 고르면 내 작업 내용은 그대로 두고 충돌 기록도 함께 보관해요.",
                 "Comparing by save timestamp. Merging keeps your local changes while preserving conflict metadata.",
               )}
             </p>
@@ -260,7 +260,7 @@ export function PwaOutboxConflictPanel({ open, onClose }: PwaOutboxConflictPanel
         ) : null}
         {conflicts.length === 0 ? (
           <p className="pwa-conflict__empty">
-            {bi("확인할 충돌이 없어요. 모두 해결됐습니다.", "No conflicts to review — all resolved.")}
+            {bi("확인할 충돌이 없어요. 모두 해결됐어요.", "No conflicts to review — all resolved.")}
           </p>
         ) : (
           <ul className="pwa-conflict__list">

@@ -406,7 +406,7 @@ describe("StudioAiSuperSuiteModal — 고도화 콘티 디렉터 (그림체·스
     const storylineCard = storylineGenres.parentElement?.parentElement;
     if (!storylineCard) throw new Error("스토리라인 추천 카드를 찾을 수 없습니다.");
     const applyStorylineButtons = within(storylineCard).getAllByRole("button", {
-      name: "스토리라인·대사·스케치 콘티에 반영",
+      name: "스토리라인, 대사, 스케치 콘티에 반영",
     });
     expect(applyStorylineButtons.length).toBeGreaterThan(0);
     fireEvent.click(applyStorylineButtons[0]!);

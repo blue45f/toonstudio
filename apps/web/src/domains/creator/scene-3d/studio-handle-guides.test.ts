@@ -24,7 +24,7 @@ describe("studio handle guides", () => {
   it("모든 툴팁은 한국어 합니다체로 비어 있지 않습니다", () => {
     for (const guide of STUDIO_MANNEQUIN_HANDLE_GUIDES) {
       expect(guide.tooltip.length).toBeGreaterThan(10);
-      expect(guide.tooltip).toMatch(/합니다\.$/);
+      expect(guide.tooltip).toMatch(/해요\.$/);
     }
   });
 

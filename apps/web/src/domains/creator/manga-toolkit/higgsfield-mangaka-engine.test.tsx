@@ -219,7 +219,7 @@ describe("Higgsfield Mangaka Engine (REA Reverse-Engineered)", () => {
     expect(screen.getByTestId("mangaka-moving-toon-tap-shake").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("mangaka-moving-toon-scroll-parallax").getAttribute("aria-pressed")).toBe("false");
     expect(screen.getByText(/총 스트립 높이:/).textContent).toBe(before);
-    expect(screen.getByText(/현재 원고·카메라·내보내기에는 적용되지 않습니다/)).toBeTruthy();
+    expect(screen.getByText(/현재 원고·카메라·내보내기에는 적용되지 않아요/)).toBeTruthy();
     expect(screen.queryByText("Lorebook Synced")).toBeNull();
   });
 

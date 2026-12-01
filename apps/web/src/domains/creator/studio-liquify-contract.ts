@@ -5,6 +5,9 @@ export const STUDIO_LIQUIFY_MODES = [
   "twirl-counterclockwise",
   "pinch",
   "bloat",
+  // Procreate Liquify 의 Crystals·Edge: 획에서 밖으로 조각마다 다르게 밀기, 획 방향 선으로 빨아들이기.
+  "crystals",
+  "edge",
 ] as const;
 
 export type StudioLiquifyMode = (typeof STUDIO_LIQUIFY_MODES)[number];

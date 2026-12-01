@@ -107,7 +107,7 @@ export interface StudioPublishComplianceResult {
 export const STUDIO_PUBLISH_COMPLIANCE_MAX_ATTRIBUTION_LENGTH = 4_000;
 
 export const STUDIO_PUBLISH_COMPLIANCE_DISCLAIMER =
-  "이 체크리스트는 창작자의 자체 확인을 돕는 도구이며 법률 자문, 권리 인증 또는 플랫폼 승인 보장이 아닙니다. 게시 전 대상 플랫폼의 최신 정책과 필요한 권리 문서를 직접 확인하세요." as const;
+  "이 체크리스트는 창작자가 스스로 점검하도록 돕는 도구예요. 법률 자문이나 권리 인증이 아니고, 플랫폼 승인을 보장하지도 않아요. 게시하기 전에 대상 플랫폼의 최신 정책과 필요한 권리 문서를 직접 확인하세요." as const;
 
 export const DEFAULT_STUDIO_PUBLISH_COMPLIANCE: StudioPublishComplianceChecklist = {
   version: STUDIO_PUBLISH_COMPLIANCE_VERSION,
@@ -331,7 +331,7 @@ export function validateStudioPublishCompliance(
       makeIssue(
         "warning",
         "AUDIENCE_RATING_CONTENT_REVIEW_REQUIRED",
-        "전체 이용가로 표시했지만 민감 표현 플래그가 있습니다. 표현 강도와 독자 등급의 일관성을 다시 확인해 주세요.",
+        "전체 이용가로 표시했지만 민감 표현 플래그가 있어요. 표현 강도와 독자 등급이 맞는지 다시 확인해 주세요.",
         "audienceRating"
       )
     );
@@ -394,7 +394,7 @@ export function validateStudioPublishCompliance(
       makeIssue(
         "warning",
         "THIRD_PARTY_DECLARATION_INCONSISTENT",
-        "제3자 콘텐츠를 사용하지 않았다고 답했지만 라이선스 확인 또는 출처 메모가 남아 있습니다.",
+        "제3자 콘텐츠를 쓰지 않았다고 답했지만 라이선스 확인이나 출처 메모가 남아 있어요.",
         "thirdParty"
       )
     );
@@ -484,7 +484,7 @@ export function validateStudioPublishCompliance(
       makeIssue(
         "error",
         "TAPAS_AI_GENERATED_CONTENT_PROHIBITED",
-        "현재 Tapas 정책상 AI 생성 콘텐츠는 게시할 수 없습니다. 정책 변경 여부를 게시 전에 다시 확인하세요.",
+        "현재 Tapas 정책에 따라 AI로 생성한 콘텐츠는 게시할 수 없어요. 게시하기 전에 정책이 바뀌었는지 다시 확인하세요.",
         "aiDisclosureConfirmed"
       )
     );

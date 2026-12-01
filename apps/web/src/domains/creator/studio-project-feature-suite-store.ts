@@ -334,7 +334,7 @@ export function createDefaultStudioProjectFeatureSuite(
         {
           id: "slide:cover",
           title: "작품 피칭",
-          speakerNotes: "작품의 한 문장 가치와 주요 이미지를 소개합니다.",
+          speakerNotes: "작품의 한 문장 가치와 주요 이미지를 소개해요.",
           blocks: [
             {
               id: "block:title",
@@ -356,7 +356,7 @@ export function createDefaultStudioProjectFeatureSuite(
               id: "block:body",
               kind: "body",
               bounds: { x: 0.62, y: 0.34, width: 0.3, height: 0.42 },
-              text: "독자가 다음 컷을 넘기게 만드는 핵심 갈등과 차별점을 설명합니다.",
+              text: "독자가 다음 컷을 넘기게 만드는 핵심 갈등과 차별점을 설명해요.",
               fontSizePt: 18,
               assetRightsStatus: null,
             },

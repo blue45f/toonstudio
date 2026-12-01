@@ -154,10 +154,10 @@ function MarketCloudLibraryDeviceAction({
 
 export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded?: boolean } = {}) {
   const t = useBilingual("MarketCloudLibraryPage");
-  useDocumentTitle(t("내 에셋 · 툰스튜디오 에셋", "My assets · ToonStudio Assets"));
+  useDocumentTitle(t("내 소재 · 툰스튜디오 마켓", "My assets · ToonStudio Assets"));
   useMetaDescription(
     t(
-      "계정에 소장한 마켓 에셋과 Studio 설치 확인, 업데이트 가능 상태를 서버 기준으로 관리하세요.",
+      "계정에 소장한 마켓 소재와 Studio 설치 확인, 업데이트 가능 상태를 서버 기준으로 관리하세요.",
       "Manage the market assets owned by your account, Studio install confirmations, and update availability against the server.",
     ),
   );
@@ -234,7 +234,7 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
         setLoadState("error");
         setError(marketAuthorityErrorMessage(
           caught,
-          t("계정 라이브러리를 불러오지 못했습니다.", "Could not load your account library."),
+          t("계정 라이브러리를 불러오지 못했어요.", "Could not load your account library."),
         ));
       })
       .finally(() => {
@@ -322,7 +322,7 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
       if (controller.signal.aborted || generationRef.current !== generation) return;
       setError(marketAuthorityErrorMessage(
         caught,
-        t("추가 소장 에셋을 불러오지 못했습니다.", "Could not load more owned assets."),
+        t("추가 소장 소재를 불러오지 못했어요.", "Could not load more owned assets."),
       ));
     } finally {
       if (
@@ -349,18 +349,18 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
       if (generationRef.current !== generation) return;
       setUndoAction(allowUndo && receipt.changed ? { item, archived: !archived, contextKey } : null);
       setMessage(!receipt.changed
-        ? t("이미 요청한 상태입니다. 최신 목록을 다시 확인했습니다.", "Already in the requested state. The latest list was rechecked.")
+        ? t("이미 요청한 상태예요. 최신 목록을 다시 확인했어요.", "Already in the requested state. The latest list was rechecked.")
         : archived
-          ? t("계정 라이브러리의 보관 목록으로 이동했습니다. 소장 권한과 로컬 설치는 유지됩니다.", "Moved to the archived list of your account library. Ownership and local installs are kept.")
-          : t("계정 라이브러리의 소장 목록으로 복원했습니다.", "Restored to the owned list of your account library."));
+          ? t("계정 라이브러리의 보관 목록으로 이동했어요. 소장 권한과 로컬 설치는 유지돼요.", "Moved to the archived list of your account library. Ownership and local installs are kept.")
+          : t("계정 라이브러리의 소장 목록으로 복원했어요.", "Restored to the owned list of your account library."));
       setReloadToken((value) => value + 1);
     } catch (caught) {
       if (generationRef.current !== generation) return;
       setError(marketAuthorityErrorMessage(
         caught,
         archived
-          ? t("계정 라이브러리에 보관하지 못했습니다.", "Could not archive in your account library.")
-          : t("계정 라이브러리로 복원하지 못했습니다.", "Could not restore to your account library."),
+          ? t("계정 라이브러리에 보관하지 못했어요.", "Could not archive in your account library.")
+          : t("계정 라이브러리로 복원하지 못했어요.", "Could not restore to your account library."),
       ));
     } finally {
       if (generationRef.current === generation) setPendingItemId(null);
@@ -378,10 +378,10 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
           <p className="eyebrow text-accent">MY MATERIAL SHELF</p>
           <div className="mt-1 flex items-center gap-2">
             <Cloud className="size-5 text-accent" aria-hidden="true" />
-            <h1 className="text-3xl font-bold tracking-tight text-fg sm:text-4xl">{t("내 에셋", "My assets")}</h1>
+            <h1 className="text-3xl font-bold tracking-tight text-fg sm:text-4xl">{t("내 소재", "My assets")}</h1>
           </div>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-2">
-            {t("찾아둔 재료를 다음 작품으로 이어가세요. 소재를 검색하고 정리한 뒤, 종류에 맞는 Studio 작업 공간에서 사용할 수 있습니다.", "Carry the materials you've found into your next work. Search and organize materials, then use them in the Studio workspace that fits their kind.")}
+            {t("찾아둔 재료를 다음 작품으로 이어가세요. 소재를 검색하고 정리한 뒤, 종류에 맞는 Studio 작업 공간에서 사용할 수 있어요.", "Carry the materials you've found into your next work. Search and organize materials, then use them in the Studio workspace that fits their kind.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -406,16 +406,16 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
             {t("구매·영수증 내역", "Orders & receipts")}
           </Link>
           <Link href="/market/browse" className={buttonClass({ variant: "outline", size: "sm" })}>
-            {t("에셋 더 찾기", "Find more assets")}
+            {t("소재 더 찾기", "Find more assets")}
             <ArrowRight className="size-3.5" aria-hidden="true" />
           </Link>
         </div>
       </header>
       <details className="market-library-explainer">
         <summary>{t("소장 · 기기 설치 · 보관은 어떻게 다른가요?", "How do owning, device install, and archiving differ?")}</summary>
-        <div><p><strong>{t("소장", "Owning")}</strong>{t("은 로그인 계정에 저장된 권한입니다. 기기를 바꿔도 같은 계정에서 확인할 수 있습니다.", " is a right stored on your login account. It stays available on the same account even if you change devices.")}</p>
-          <p><strong>{t("설치", "Install")}</strong>{t("는 이 기기·브라우저에서 확인합니다. 계정의 과거 설치 이력만으로 현재 기기에 설치됐다고 표시하지 않습니다.", " is confirmed on this device and browser. Past install history on the account alone does not mark it as installed on the current device.")}</p>
-          <p><strong>{t("보관", "Archiving")}</strong>{t("은 목록을 정리하는 기능입니다. 소장 권한이나 설치 파일을 삭제하지 않으며 언제든 복원할 수 있습니다.", " only tidies up the list. It never deletes ownership rights or installed files and can be restored at any time.")}</p></div>
+        <div><p><strong>{t("소장", "Owning")}</strong>{t("은 로그인 계정에 저장된 권한이에요. 기기를 바꿔도 같은 계정에서 확인할 수 있어요.", " is a right stored on your login account. It stays available on the same account even if you change devices.")}</p>
+          <p><strong>{t("설치", "Install")}</strong>{t("는 이 기기·브라우저에서 확인해요. 계정의 과거 설치 이력만으로 현재 기기에 설치됐다고 표시하지 않아요.", " is confirmed on this device and browser. Past install history on the account alone does not mark it as installed on the current device.")}</p>
+          <p><strong>{t("보관", "Archiving")}</strong>{t("은 목록을 정리하는 기능이에요. 소장 권한이나 설치 파일을 삭제하지 않으며 언제든 복원할 수 있어요.", " only tidies up the list. It never deletes ownership rights or installed files and can be restored at any time.")}</p></div>
       </details>
 
       {!ready ? (
@@ -425,7 +425,7 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
           <Cloud className="mx-auto size-10 text-fg-3" aria-hidden="true" />
           <h2 className="mt-3 text-base font-bold text-fg">{t("로그인 후 계정 라이브러리를 사용할 수 있어요", "Use your account library after logging in")}</h2>
           <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-fg-2">
-            {t("이 화면에서 로그인하거나 회원가입한 뒤 소장한 소재를 확인하세요. 찜 목록은 소장 권한과 별도로 관리됩니다.", "Log in or sign up here, then check your owned materials. The wishlist is managed separately from ownership.")}
+            {t("이 화면에서 로그인하거나 회원가입한 뒤 소장한 소재를 확인하세요. 찜한 소재는 소장 권한과 따로 관리돼요.", "Log in or sign up here, then check your owned materials. The wishlist is managed separately from ownership.")}
           </p>
           <MarketAccountEntryActions source="market-library" />
           <Link href="/studio/assets?view=essentials" className="mt-3 inline-flex min-h-11 items-center text-sm text-accent underline underline-offset-4">{t("로그인 없이 무료 제작 소재 둘러보기", "Browse free creation materials without logging in")}</Link>
@@ -433,7 +433,7 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
       ) : (
         <>
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-            <div ref={tabsRef} role="tablist" tabIndex={-1} aria-label={t("내 에셋 보기", "My assets views")}
+            <div ref={tabsRef} role="tablist" tabIndex={-1} aria-label={t("내 소재 보기", "My assets views")}
               onKeyDown={(event) => {
                 if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
                 event.preventDefault();
@@ -504,7 +504,7 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
                     })}
                   >
                     <ArrowUpCircle className="size-3.5" aria-hidden="true" />
-                    {t("새 릴리스 있는 에셋만", "Only newer releases")}
+                    {t("새 릴리스 있는 소재만", "Only newer releases")}
                     <span className="numeral tnum rounded-full bg-accent/15 px-1.5 py-0.5 text-[0.65rem] font-bold">
                       {newerReleaseCount}
                     </span>
@@ -531,11 +531,11 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
             <ActionableEmptyState
               art="library"
               icon={FolderOpen}
-              title={view === "active" ? t("소장한 에셋이 없어요", "No owned assets yet") : t("보관된 에셋이 없어요", "No archived assets")}
+              title={view === "active" ? t("소장한 소재가 없어요", "No owned assets yet") : t("보관된 소재가 없어요", "No archived assets")}
               description={
                 view === "active"
-                  ? t("마켓 상세에서 계정 라이브러리에 추가한 에셋이 여기에 표시됩니다.", "Assets you added to your account library from market details will appear here.")
-                  : t("숨긴 에셋은 소장 권한을 유지한 채 이곳에서 복원할 수 있습니다.", "Hidden assets keep their ownership rights and can be restored here.")
+                  ? t("마켓 상세에서 계정 라이브러리에 추가한 소재가 여기에 표시돼요.", "Assets you added to your account library from market details will appear here.")
+                  : t("숨긴 소재는 소장 권한을 유지한 채 이곳에서 복원할 수 있어요.", "Hidden assets keep their ownership rights and can be restored here.")
               }
               primary={{ href: "/market", label: t("마켓 둘러보기", "Browse the market") }}
               className="mt-8"
@@ -543,8 +543,8 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
           ) : displayedItems.length === 0 ? (
             <div className="market-library-empty">
               <SearchX className="mx-auto size-9 text-fg-3" aria-hidden="true" />
-              <h2>{t("불러온 에셋에서 일치하는 소재를 찾지 못했어요", "No matching materials in the loaded assets")}</h2>
-              <p>{hasMore ? t("아직 확인하지 않은 에셋이 있습니다. 아래에서 더 불러오거나 검색 조건을 줄여보세요.", "There are assets you haven't checked yet. Load more below or loosen your search filters.") : t("이름을 짧게 입력하거나 종류·상태 필터를 해제해 보세요.", "Try a shorter name or clear the kind and status filters.")}</p>
+              <h2>{t("불러온 소재에서 일치하는 소재를 찾지 못했어요", "No matching materials in the loaded assets")}</h2>
+              <p>{hasMore ? t("아직 확인하지 않은 소재가 있어요. 아래에서 더 불러오거나 검색 조건을 줄여보세요.", "There are assets you haven't checked yet. Load more below or loosen your search filters.") : t("이름을 짧게 입력하거나 종류·상태 필터를 해제해 보세요.", "Try a shorter name or clear the kind and status filters.")}</p>
               <button
                 type="button"
                 onClick={() => {
@@ -557,7 +557,7 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
               </button>
             </div>
           ) : (
-            <ul aria-label={t("내 에셋 목록", "My assets list")} className={`market-library-results market-library-results--${layout}`}>
+            <ul aria-label={t("내 소재 목록", "My assets list")} className={`market-library-results market-library-results--${layout}`}>
               {displayedItems.map((item, index) => {
                 const kind = marketKindMeta(item.kind);
                 const KindIcon = kind.icon;
@@ -701,7 +701,7 @@ function RetryCard({ title, onRetry }: { title: string; onRetry: () => void }) {
 function LibrarySkeleton() {
   const t = useBilingual("MarketCloudLibraryPage.LibrarySkeleton");
   return (
-    <div role="status" aria-label={t("소장 에셋을 불러오는 중", "Loading owned assets")} className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+    <div role="status" aria-label={t("소장 소재를 불러오는 중", "Loading owned assets")} className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
       {Array.from({ length: 8 }, (_, index) => (
         <div key={index} aria-hidden="true" className="rounded-xl border border-line bg-card p-4">
           <div className="skeleton h-4 w-2/3" />

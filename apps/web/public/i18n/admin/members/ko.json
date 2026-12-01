@@ -8,7 +8,7 @@
   "admin.members.colStatus": "상태",
   "admin.members.countShowing": "{count}명 표시",
   "admin.members.delete": "탈퇴",
-  "admin.members.desc": "가입 회원을 검색하고 역할(일반·크리에이터·운영자·관리자)을 조정합니다. 자기 자신의 역할은 바꿀 수 없어요.",
+  "admin.members.desc": "가입 회원을 검색하고 역할을 바꿔요. 역할은 일반, 크리에이터, 운영자, 관리자 중에서 고를 수 있고, 내 역할은 바꿀 수 없어요.",
   "admin.members.empty": "조건에 맞는 회원이 없어요.",
   "admin.members.eyebrow": "ADMIN · MEMBERS",
   "admin.members.refresh": "갱신",

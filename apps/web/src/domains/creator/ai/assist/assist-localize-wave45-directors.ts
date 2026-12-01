@@ -43,7 +43,7 @@ async function executeWave45LocalizeDirector<TSchema extends z.ZodTypeAny, TOut>
     if (options.fallbackOnError !== false) {
       return Object.freeze({ taskId, source: "deterministic-fallback", model: taskRoute.model, data: fallback(), usage: null, estimatedUsd: null });
     }
-    throw new Error("사용 가능한 Claude 연결이 없습니다.");
+    throw new Error("사용 가능한 Claude 연결이 없어요.");
   }
   const requestedModel = resolveAssistRequestModel(options.model ?? taskRoute.model, activeRoute.model || ASSIST_DEFAULT_MODEL_ID);
   const request: Anthropic.MessageCreateParamsNonStreaming = {

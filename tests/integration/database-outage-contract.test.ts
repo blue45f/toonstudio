@@ -28,7 +28,7 @@ describe("database outage response contracts", () => {
     expect(titleServer).toContain("reviewsStatus: reviewLoad.status");
     expect(titleServer).toContain("isDatabaseAvailabilityError(error)");
     expect(titlePage).toContain('data.reviewsStatus !== "unavailable"');
-    expect(titlePage).toContain("리뷰 목록이 비어 있다는 뜻은 아닙니다");
+    expect(titlePage).toContain("리뷰 목록이 비어 있다는 뜻은 아니에요");
   });
 
   it("does not turn creator directory or schema-dependent filters into empty success", () => {

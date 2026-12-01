@@ -146,14 +146,14 @@ export type StudioVrmTexturePaintGpuUploadErrorCode =
 const ERROR_MESSAGES: Readonly<
   Record<StudioVrmTexturePaintGpuUploadErrorCode, string>
 > = Object.freeze({
-  BYTE_LENGTH_INVALID: "VRM 표면 페인팅 RGBA8 바이트 길이가 텍스처 크기와 다릅니다.",
-  DIMENSION_INVALID: "VRM 표면 페인팅 GPU 텍스처 크기가 올바르지 않습니다.",
-  DIRTY_RECT_INVALID: "VRM 표면 페인팅 GPU dirty rect가 텍스처 범위를 벗어났습니다.",
-  GENERATION_INVALID: "VRM 표면 페인팅 GPU generation이 올바르지 않습니다.",
-  LIMIT_EXCEEDED: "VRM 표면 페인팅 GPU 업로드가 안전 예산을 초과했습니다.",
-  LIMIT_INVALID: "VRM 표면 페인팅 GPU 업로드 안전 한도가 올바르지 않습니다.",
-  SOURCE_INVALID: "VRM 표면 페인팅 GPU 원본은 RGBA8 typed array여야 합니다.",
-  THRESHOLD_INVALID: "VRM 표면 페인팅 full-upload 임계값이 올바르지 않습니다.",
+  BYTE_LENGTH_INVALID: "VRM 표면 페인팅 RGBA8 바이트 길이가 텍스처 크기와 달라요.",
+  DIMENSION_INVALID: "VRM 표면 페인팅 GPU 텍스처 크기가 올바르지 않아요.",
+  DIRTY_RECT_INVALID: "VRM 표면 페인팅 GPU dirty rect가 텍스처 범위를 벗어났어요.",
+  GENERATION_INVALID: "VRM 표면 페인팅 GPU generation이 올바르지 않아요.",
+  LIMIT_EXCEEDED: "VRM 표면 페인팅 GPU 업로드가 안전 예산을 초과했어요.",
+  LIMIT_INVALID: "VRM 표면 페인팅 GPU 업로드 안전 한도가 올바르지 않아요.",
+  SOURCE_INVALID: "VRM 표면 페인팅 GPU 원본은 RGBA8 typed array여야 해요.",
+  THRESHOLD_INVALID: "VRM 표면 페인팅 full-upload 임계값이 올바르지 않아요.",
 });
 
 export class StudioVrmTexturePaintGpuUploadError extends Error {

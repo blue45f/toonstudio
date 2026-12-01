@@ -33,6 +33,10 @@
  * 들어와야 한다 — 호출부(StudioPage)가 flipNormalizedPoint로 되돌린 뒤 자연 해상도로 스케일해서 넘긴다.
  */
 import {
+  sampleRgbaWithResampler,
+  type StudioTransformResampleMode,
+} from "./render/studio-webgpu-transform-resample-wgsl";
+import {
   LIQUIFY_MAX_FIELD_CELLS,
   LIQUIFY_MAX_INPUT_POINTS,
   LIQUIFY_MAX_DISPLACEMENT_RADIUS_RATIO,
@@ -74,7 +78,8 @@ export type LiquifyPixelPoint = { x: number; y: number; pressure?: number };
 
 /**
  * Push는 드래그 방향을 사용하고, 나머지 모드는 경로를 일정 간격의 dab으로 바꿔 각 dab 중심에서
- * 회전·수축·팽창 변위를 누적한다. 영속 상태나 외부 입력에서 알 수 없는 값이 들어오면 아래 빌더가
+ * 회전·수축·팽창 변위를 누적한다. 결정(Crystals)은 팽창을 각도 조각마다 다른 양으로 나눠 날카로운 조각을 내고,
+ * 가장자리(Edge)는 점이 아니라 앞뒤 dab 으로 잰 획 방향 선으로 수축한다(Procreate 핸드북 Liquify 설명). 영속 상태나 외부 입력에서 알 수 없는 값이 들어오면 아래 빌더가
  * 안전하게 Push로 폴백한다.
  */
 export type LiquifyDisplacementOptions = StudioLiquifyBrushDynamics & {
@@ -92,12 +97,32 @@ export const LIQUIFY_MAX_DAB_CELL_VISITS = 96_000_000;
 /** 여러 dab이 겹쳐도 한 번의 스트로크가 반경의 두 배보다 멀리 픽셀을 접지 않게 한다. */
 const LIQUIFY_MAX_TWIRL_RADIANS = Math.PI / 3;
 const LIQUIFY_MAX_RADIAL_SCALE_DELTA = 0.45;
+/** 결정 모드가 dab 중심 둘레를 나누는 조각 수. */
+const LIQUIFY_CRYSTAL_SHARDS = 12;
+
+/** 결정 모드의 조각별 세기(0.2..1) — dab 순번과 조각으로 정해지는 결정적 해시라 같은 획은 늘 같다. */
+export function liquifyCrystalShardScale(dabIndex: number, shard: number): number {
+  let h = Math.imul(dabIndex + 1, 0x9e3779b1) ^ Math.imul(shard + 1, 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  h ^= h >>> 13;
+  return 0.2 + 0.8 * ((h >>> 0) / 4_294_967_296);
+}
+
+/** 가장자리 모드의 획 방향 단위 벡터 — 앞뒤 dab 으로 잰다. 한 점이면 가로 방향이다. */
+function liquifyEdgeDirection(dabs: readonly { readonly x: number; readonly y: number }[], index: number): readonly [number, number] {
+  const previous = dabs[index - 1] ?? dabs[index]!;
+  const next = dabs[index + 1] ?? dabs[index]!;
+  const dx = next.x - previous.x;
+  const dy = next.y - previous.y;
+  const length = Math.hypot(dx, dy);
+  return length > 1e-6 ? [dx / length, dy / length] : [1, 0];
+}
 
 function createLiquifyAbortError(): Error {
   if (typeof DOMException === "function") {
-    return new DOMException("리퀴파이 계산을 취소했습니다.", "AbortError");
+    return new DOMException("리퀴파이 계산을 취소했어요.", "AbortError");
   }
-  const error = new Error("리퀴파이 계산을 취소했습니다.");
+  const error = new Error("리퀴파이 계산을 취소했어요.");
   error.name = "AbortError";
   return error;
 }
@@ -486,6 +511,7 @@ export function buildLiquifyDisplacementField(
     const segX = curr.moveX;
     const segY = curr.moveY;
     if (mode === "push" && segX === 0 && segY === 0) continue;
+    const [edgeX, edgeY] = mode === "edge" ? liquifyEdgeDirection(plan.dabs, i) : [1, 0];
 
     const localRadius = Math.ceil(curr.radius);
     const minLocalX = clampInt(Math.floor(curr.x - localRadius), originX, endX);
@@ -516,6 +542,23 @@ export function buildLiquifyDisplacementField(
           const rotatedX = offsetX * cos - offsetY * sin;
           const rotatedY = offsetX * sin + offsetY * cos;
           accumulate(idx, rotatedX - offsetX, rotatedY - offsetY);
+          continue;
+        }
+
+        if (mode === "crystals") {
+          // 바깥으로 밀되 각도 조각마다 양이 달라 고르지 않은 조각 경계가 생긴다.
+          const turn = (Math.atan2(offsetY, offsetX) + Math.PI) / (2 * Math.PI);
+          const shard = Math.min(LIQUIFY_CRYSTAL_SHARDS - 1, Math.floor(turn * LIQUIFY_CRYSTAL_SHARDS));
+          const scaleDelta = LIQUIFY_MAX_RADIAL_SCALE_DELTA * curr.strength * weight * liquifyCrystalShardScale(i, shard);
+          accumulate(idx, offsetX * scaleDelta, offsetY * scaleDelta);
+          continue;
+        }
+
+        if (mode === "edge") {
+          // 획 방향 선의 법선(−edgeY, edgeX) 성분만 수축해 양쪽을 선으로 접는다(선을 따라서는 움직이지 않음).
+          const across = offsetY * edgeX - offsetX * edgeY;
+          const pull = -LIQUIFY_MAX_RADIAL_SCALE_DELTA * curr.strength * weight * across;
+          accumulate(idx, -edgeY * pull, edgeX * pull);
           continue;
         }
 
@@ -614,10 +657,13 @@ export function applyLiquifyDisplacement(
   field: LiquifyDisplacementField,
   options: Pick<LiquifyDisplacementOptions, "signal"> & {
     readonly region?: LiquifyImageRegion;
+    /** 고품질 리샘플러(`lanczos3` · `catmull-rom` · `nearest-sharp`). 미지정 시 기존 양선형 동작을 유지한다. */
+    readonly resampler?: StudioTransformResampleMode;
   } = {}
 ): void {
   throwIfLiquifyAborted(options.signal);
   const region = options.region;
+  const resampler = options.resampler;
   const originX = region?.originX ?? 0;
   const originY = region?.originY ?? 0;
   const w = region?.canvasWidth ?? dst.width;
@@ -652,10 +698,31 @@ export function applyLiquifyDisplacement(
       const ddx = field.dx[idx]!;
       const ddy = field.dy[idx]!;
       if (!Number.isFinite(ddx) || !Number.isFinite(ddy) || (ddx === 0 && ddy === 0)) continue;
+      const dstIdx = ((y - originY) * dst.width + (x - originX)) * 4;
+      if (resampler && resampler !== "bilinear") {
+        const localSx = region
+          ? clampFloat(x - ddx, 0, region.canvasWidth - 1) - region.originX
+          : clampFloat(x - ddx, 0, src.width - 1);
+        const localSy = region
+          ? clampFloat(y - ddy, 0, region.canvasHeight - 1) - region.originY
+          : clampFloat(y - ddy, 0, src.height - 1);
+        sampleRgbaWithResampler(
+          src.data,
+          src.width,
+          src.height,
+          clampFloat(localSx, 0, src.width - 1),
+          clampFloat(localSy, 0, src.height - 1),
+          dst.data,
+          dstIdx,
+          resampler,
+          1,
+          1,
+        );
+        continue;
+      }
       const [r, g, b, a] = region
         ? sampleBilinearClampedFromRegion(src, x - ddx, y - ddy, region)
         : sampleBilinearClamped(src, x - ddx, y - ddy);
-      const dstIdx = ((y - originY) * dst.width + (x - originX)) * 4;
       dst.data[dstIdx] = r;
       dst.data[dstIdx + 1] = g;
       dst.data[dstIdx + 2] = b;

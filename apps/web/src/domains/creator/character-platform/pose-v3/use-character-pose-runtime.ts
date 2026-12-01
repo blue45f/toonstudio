@@ -110,12 +110,12 @@ export function useCharacterPoseRuntime({ h, authoring, selectedRegions }: {
     }
     const surface = readStudioVrmPoserShaperSurface(current);
     if (!surface.setCustomBones || !surface.setCustomYOffset || !surface.setPoseTranslations || !surface.setBodyRotation) {
-      fail("이 캐릭터 화면에는 포즈 저장·복원 연결이 없습니다."); return;
+      fail("이 캐릭터 화면에는 포즈 저장·복원 연결이 없어요."); return;
     }
     try {
       const resolvedPose = resolveCharacterPoseRuntimeV3(runtime, targetPose);
       const rotation = new Euler().setFromQuaternion(new Quaternion(...resolvedPose.root.rotation), "YXZ");
-      if (Math.abs(rotation.x) > 1e-5 || Math.abs(rotation.z) > 1e-5) throw new Error("이 화면은 캐릭터 전체의 Y축 회전만 지원합니다. 기울어진 루트 회전은 복원할 수 없습니다.");
+      if (Math.abs(rotation.x) > 1e-5 || Math.abs(rotation.z) > 1e-5) throw new Error("이 화면은 캐릭터 전체의 Y축 회전만 지원해요. 기울어진 루트 회전은 복원할 수 없어요.");
       // 같은 문서의 preview/cancel/undo는 동일한 시각 상태를 다시 적용한다.
       const eulerBones = Object.fromEntries(Object.entries(characterPoseEulerBones(resolvedPose)).filter(([name]) => isCharacterPoseBodyBone(name)));
       // recipe가 소유하는 손가락은 보존하되, 이전 V3 몸통 관절 override는 남기지 않는다.
@@ -135,7 +135,7 @@ export function useCharacterPoseRuntime({ h, authoring, selectedRegions }: {
         pendingEcho.current = null;
         echoTimeout.current = null;
         setRuntimeSyncPending("pose", false);
-        fail("포즈 변경을 화면 상태에서 확인하지 못했습니다. 포즈 연결을 다시 시도해 주세요.");
+        fail("포즈 변경을 화면 상태에서 확인하지 못했어요. 포즈 연결을 다시 시도해 주세요.");
       }, 5000);
       surface.setCustomBones(bones);
       surface.setCustomYOffset(resolvedPose.root.position[1]);
@@ -146,7 +146,7 @@ export function useCharacterPoseRuntime({ h, authoring, selectedRegions }: {
       pendingEcho.current = null;
       if (echoTimeout.current) clearTimeout(echoTimeout.current);
       echoTimeout.current = null;
-      fail(error instanceof Error ? error.message : "저장된 포즈를 모델에 반영하지 못했습니다.");
+      fail(error instanceof Error ? error.message : "저장된 포즈를 모델에 반영하지 못했어요.");
     }
     return () => {
       setReceipt((latest) => sameRequest(latest, activeRequest) ? null : latest);
@@ -173,7 +173,7 @@ export function useCharacterPoseRuntime({ h, authoring, selectedRegions }: {
       const captured = captureCharacterPoseRuntimeV3({ source: runtime, poseId: `pose-v3:${id}`, generationId: id });
       const effectors = target ? (() => {
         const end = runtime.humanoid.getNormalizedBoneNode(target.bone);
-        if (!end) throw new Error("선택한 손·발 관절이 현재 모델에 없습니다.");
+        if (!end) throw new Error("선택한 손·발 관절이 현재 모델에 없어요.");
         const point = end.getWorldPosition(new Vector3()).add(new Vector3(...target.offset));
         return [{ id: `manual:${target.bone}`, bone: target.bone, target: [point.x, point.y, point.z] as const, pinned: true, weight: 1 }];
       })() : [];
@@ -185,10 +185,10 @@ export function useCharacterPoseRuntime({ h, authoring, selectedRegions }: {
         expectedDocumentId: snapshot.document.documentId, expectedRevision: snapshot.document.revision,
         operations: [{ kind: "set-pose", pose: solved.pose }],
       });
-      if (receipt.status === "invalid" || receipt.status === "stale") throw new Error(receipt.reason ?? "포즈 미리보기를 시작하지 못했습니다.");
-      setMessage(solved.warnings.length ? solved.warnings.join(" ") : "선택 부위의 관절과 접점을 실제 뼈대에 미리 적용했습니다.");
+      if (receipt.status === "invalid" || receipt.status === "stale") throw new Error(receipt.reason ?? "포즈 미리보기를 시작하지 못했어요.");
+      setMessage(solved.warnings.length ? solved.warnings.join(" ") : "선택 부위의 관절과 접점을 실제 뼈대에 미리 적용했어요.");
       return true;
-    } catch (error) { setMessage(error instanceof Error ? error.message : "포즈 계산에 실패했습니다. 다시 시도해 주세요."); return false; }
+    } catch (error) { setMessage(error instanceof Error ? error.message : "포즈 계산에 실패했어요. 다시 시도해 주세요."); return false; }
   }, [authoring, selectedRegions, preserveFootPlant, runtimeError, pending]);
 
   return {
@@ -201,17 +201,17 @@ export function useCharacterPoseRuntime({ h, authoring, selectedRegions }: {
     previewTarget: (bone: CharacterPoseEffectorBone, offset: CharacterVector3) => preview({ bone, offset }),
     apply: () => {
       if (!authoring.authority.getSnapshot().previewCommandId?.startsWith("pose-v3:")) {
-        setMessage("적용할 포즈 미리보기가 없습니다. 먼저 포즈를 미리보기 해 주세요."); return;
+        setMessage("적용할 포즈 미리보기가 없어요. 먼저 포즈를 미리보기 해 주세요."); return;
       }
       if (runtimeError || pending) { setMessage("화면에 포즈 반영이 확인된 뒤 적용해 주세요. 오류가 있으면 연결을 다시 시도해 주세요."); return; }
       const result = authoring.commitPreview();
-      if (!result) setMessage("적용할 포즈 미리보기가 없습니다.");
+      if (!result) setMessage("적용할 포즈 미리보기가 없어요.");
       else if (result.status === "invalid" || result.status === "stale") setMessage(result.reason);
-      else setMessage("포즈 편집을 적용했습니다. 실행 취소로 이전 포즈를 복원할 수 있습니다.");
+      else setMessage("포즈 편집을 적용했어요. 실행 취소로 이전 포즈를 복원할 수 있어요.");
     },
     cancel: () => {
-      if (!authoring.authority.getSnapshot().previewCommandId?.startsWith("pose-v3:")) { setMessage("취소할 포즈 미리보기가 없습니다."); return; }
-      if (authoring.cancelPreview()) setMessage("미리보기를 취소하고 이전 포즈를 복원했습니다.");
+      if (!authoring.authority.getSnapshot().previewCommandId?.startsWith("pose-v3:")) { setMessage("취소할 포즈 미리보기가 없어요."); return; }
+      if (authoring.cancelPreview()) setMessage("미리보기를 취소하고 이전 포즈를 복원했어요.");
     },
     undo: authoring.undo, canUndo: authoring.snapshot.canUndo,
   };

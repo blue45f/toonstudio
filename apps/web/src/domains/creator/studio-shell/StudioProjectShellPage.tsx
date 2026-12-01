@@ -144,7 +144,7 @@ function InvalidProject() {
           {bt("프로젝트를 찾을 수 없어요.", "Project not found.")}
         </h1>
         <p className="mt-2 text-sm text-fg-3">
-          {bt("저장된 작업은 변경하지 않았습니다. 내 작업에서 프로젝트를 다시 선택하세요.", "No saved work was changed. Choose the project again from My work.")}
+          {bt("저장된 작업은 변경하지 않았어요. 내 작업에서 프로젝트를 다시 선택하세요.", "No saved work was changed. Choose the project again from My work.")}
         </p>
         <Link href="/studio" className={buttonClass({ className: "mt-5" })}>
           {bt("내 작업으로", "Go to My work")}

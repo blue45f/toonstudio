@@ -11,11 +11,11 @@ import type { StudioBg3dGlbValidationExecutionBackend } from "./studio-bg3d-glb-
 export type StudioBg3dModelExportProvenanceErrorCode = "aborted" | "source-changed" | "asset-invalid"
   | "rights-restricted" | "rights-unavailable";
 const MESSAGES: Readonly<Record<StudioBg3dModelExportProvenanceErrorCode, string>> = {
-  aborted: "모델 출처 확인을 취소했습니다.",
-  "source-changed": "파일 준비 중 모델 원본이나 출처 제한이 바뀌었습니다. 현재 상태에서 다시 시도해 주세요.",
-  "asset-invalid": "표시 중인 모델과 저장된 원본의 검증 정보가 다릅니다.",
-  "rights-restricted": "서비스 안에서만 사용할 수 있는 자산이 포함되어 모델 파일을 저장하지 않았습니다. 장면 안의 편집과 적용은 계속할 수 있습니다.",
-  "rights-unavailable": "모델의 출처와 파일 내보내기 조건을 확인하지 못했습니다. 연결 상태와 자산 등록 정보를 확인한 뒤 다시 시도해 주세요.",
+  aborted: "모델 출처 확인을 취소했어요.",
+  "source-changed": "파일 준비 중 모델 원본이나 출처 제한이 바뀌었어요. 현재 상태에서 다시 시도해 주세요.",
+  "asset-invalid": "표시 중인 모델과 저장된 원본의 검증 정보가 달라요.",
+  "rights-restricted": "서비스 안에서만 사용할 수 있는 자산이 포함되어 모델 파일을 저장하지 않았어요. 장면 안의 편집과 적용은 계속할 수 있어요.",
+  "rights-unavailable": "모델의 출처와 파일 내보내기 조건을 확인하지 못했어요. 연결 상태와 자산 등록 정보를 확인한 뒤 다시 시도해 주세요.",
 };
 export class StudioBg3dModelExportProvenanceError extends Error {
   constructor(readonly code: StudioBg3dModelExportProvenanceErrorCode, options?: ErrorOptions) {

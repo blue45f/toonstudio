@@ -122,7 +122,7 @@ export const PRODUCT_TOUR_TECH_LINKS: Readonly<Record<ProductTourTechChapterId, 
   learn: {
     atlas: [
       { atlasId: "resource-engine-one-contract", label: t("자료 검색 엔진", "Reference search engine") },
-      { atlasId: "opfs-content-addressed-store", label: t("에셋 보관함", "Asset store") },
+      { atlasId: "opfs-content-addressed-store", label: t("소재 저장소", "Asset store") },
       { atlasId: "music-generation-guarded", label: t("AI 음악(안전장치)", "Guarded AI music") },
     ],
     story: { chapterId: "sound-generation", status: "configured", label: t("사운드 생성과 권리를 한 흐름에", "Generated sound and rights in one flow") },

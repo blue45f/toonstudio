@@ -177,7 +177,7 @@ describe("CafeDetailPage 카페 탈퇴 (F-B15-1)", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain(
-      "탈퇴 또는 요청 취소를 처리하지 못했습니다.",
+      "탈퇴 또는 요청 취소를 처리하지 못했어요.",
     );
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("button", { name: "탈퇴하기" })).toBeTruthy();

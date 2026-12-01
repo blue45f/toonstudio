@@ -119,7 +119,7 @@ describe("StudioFreshIdeasV2WorkbenchCard (@unslop 9-pass UI v2.2)", () => {
       "[측정 필요]",
     );
     expect(screen.getByTestId("fresh-ideas-cross-labs-measurement-needed").textContent).toContain(
-      "임의 점수를 생성하지 않았습니다",
+      "임의 점수를 생성하지 않았어요",
     );
     expect(screen.getByTestId("fresh-ideas-mode-a-panel").textContent).not.toContain("94.2");
     expect(screen.getByTestId("fresh-ideas-mode-a-panel").textContent).not.toContain("97.3");
@@ -185,7 +185,7 @@ describe("StudioFreshIdeasV2WorkbenchCard (@unslop 9-pass UI v2.2)", () => {
     render(<StudioFreshIdeasV2WorkbenchCard sourceTitle="작업 소재" sourceSummaryKo="새 초안" onStatusChange={onStatusChange} />);
     fireEvent.click(screen.getByTestId("fresh-ideas-mode-mode-c-ecosystem"));
     fireEvent.click(screen.getByTestId("fresh-ideas-save-bank-btn"));
-    expect(await screen.findByText(/아이디어 뱅크에 저장하지 못했습니다/u)).toBeTruthy();
+    expect(await screen.findByText(/아이디어 뱅크에 저장하지 못했어요/u)).toBeTruthy();
     expect(screen.getByTestId("fresh-ideas-bank-count").textContent).toContain("0건");
     expect(onStatusChange.mock.calls.flat()).not.toContainEqual(expect.stringContaining("뱅크 저장 완료"));
   });

@@ -308,8 +308,8 @@ describe("StudioDrawingPaletteStack", () => {
     expect(
       screen.getByRole("button", { name: "서브 도구 팝업 열기" }).className,
     ).toContain("lg:w-full");
-    expect(screen.getByText("펜·지우개·도형을 고릅니다")).toBeTruthy();
-    expect(screen.getByText("크기·농도·필압을 조절합니다")).toBeTruthy();
+    expect(screen.getByText("펜, 지우개, 도형을 골라요")).toBeTruthy();
+    expect(screen.getByText("크기, 농도, 필압을 조절해요")).toBeTruthy();
   });
 
   it("opens only one icon palette popup and dismisses outside or by Escape with focus return", () => {

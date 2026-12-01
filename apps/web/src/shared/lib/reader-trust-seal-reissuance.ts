@@ -78,7 +78,7 @@ export function buildReissuedReaderTrustSeal(params: {
     return {
       ok: false,
       record: null,
-      summary: "대체 에셋명·증빙 참조 ID·검증자 정보가 모두 필요합니다.",
+      summary: "대체 소재 이름, 증빙 참조 ID, 검증자 정보가 모두 필요해요.",
     };
   }
 
@@ -89,7 +89,7 @@ export function buildReissuedReaderTrustSeal(params: {
     return {
       ok: false,
       record: null,
-      summary: `철회 사유(${revocationEntry.reasonCode})와 복구 증빙 사유(${remediationProof.resolvedReasonCode})가 일치하지 않습니다.`,
+      summary: `철회 사유(${revocationEntry.reasonCode})와 복구 증빙 사유(${remediationProof.resolvedReasonCode})가 일치하지 않아요.`,
     };
   }
 

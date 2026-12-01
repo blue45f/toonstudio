@@ -186,7 +186,7 @@ export function StudioProductionOperationsPanel({
           },
         ],
       };
-    }, `${HIERARCHY_LABELS[hierarchyKind]}를 추가했습니다.`);
+    }, `${HIERARCHY_LABELS[hierarchyKind]}를 추가했어요.`);
     setHierarchyTitle("");
     setPageId("");
   };
@@ -201,7 +201,7 @@ export function StudioProductionOperationsPanel({
     onCommit((current) => ({
       ...current,
       hierarchy: current.hierarchy.filter((node) => node.id !== id),
-    }), "빈 제작 계층 항목을 삭제했습니다.");
+    }), "빈 제작 계층 항목을 삭제했어요.");
   };
 
   const addRoleAssignment = () => {
@@ -213,7 +213,7 @@ export function StudioProductionOperationsPanel({
       displayName,
       role: memberRole,
       hierarchyNodeId: memberScope || null,
-    }), "제작 역할을 배정했습니다. 협업 권한은 변경하지 않았습니다.");
+    }), "제작 역할을 배정했어요. 협업 권한은 변경하지 않았어요.");
     if (!selectedCandidate) setMemberName("");
   };
 
@@ -226,7 +226,7 @@ export function StudioProductionOperationsPanel({
         assigneeIds: (task.assigneeIds ?? []).filter((candidate) => candidate !== id),
         reviewerIds: (task.reviewerIds ?? []).filter((candidate) => candidate !== id),
       })),
-    }), "제작 역할 배정을 해제했습니다.");
+    }), "제작 역할 배정을 해제했어요.");
   };
 
   const toggleLockedField = (field: ProductionAuthorityField) => {
@@ -256,7 +256,7 @@ export function StudioProductionOperationsPanel({
     onCommit((current) => ({
       ...current,
       handoffs: [...current.handoffs, next],
-    }), "스토리·작화 인계 브리프를 추가했습니다.");
+    }), "스토리·작화 인계 브리프를 추가했어요.");
     setHandoffPurpose("");
     setHandoffEmotion("");
     setHandoffMustShow("");
@@ -270,14 +270,14 @@ export function StudioProductionOperationsPanel({
       handoffs: current.handoffs.map((handoff) => handoff.id === id
         ? { ...handoff, status, updatedAt: new Date().toISOString() }
         : handoff),
-    }), `인계 상태를 ${HANDOFF_LABELS[status]}로 변경했습니다.`);
+    }), `인계 상태를 ${HANDOFF_LABELS[status]}로 변경했어요.`);
   };
 
   const removeHandoff = (id: string) => {
     onCommit((current) => ({
       ...current,
       handoffs: current.handoffs.filter((handoff) => handoff.id !== id),
-    }), "인계 브리프를 삭제했습니다.");
+    }), "인계 브리프를 삭제했어요.");
   };
 
   const orderedHierarchy = useMemo(() => {
@@ -303,7 +303,7 @@ export function StudioProductionOperationsPanel({
           <h2 className="text-sm font-black">에피소드·시퀀스·장면·페이지 구조</h2>
         </div>
         <p className="mt-1 text-xs leading-relaxed text-fg-2">
-          원고 페이지 순서와 별도로 제작 책임과 인계를 묶는 상위 구조입니다. 페이지 노드는 편집기의 안정적인 페이지 ID를 참조합니다.
+          원고 페이지 순서와 별도로 제작 책임과 인계를 묶는 상위 구조예요. 페이지 노드는 편집기의 안정적인 페이지 ID를 참조해요.
         </p>
 
         <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
@@ -387,7 +387,7 @@ export function StudioProductionOperationsPanel({
         ) : null}
 
         {orderedHierarchy.length === 0 ? (
-          <p className="mt-4 rounded-xl border border-dashed border-line p-5 text-center text-xs text-fg-2">{frozenStatus5Text("studio.frozenStatus5.productionOps.structureEmpty", "아직 제작 구조가 없습니다. 에피소드부터 추가하세요.")}</p>
+          <p className="mt-4 rounded-xl border border-dashed border-line p-5 text-center text-xs text-fg-2">{frozenStatus5Text("studio.frozenStatus5.productionOps.structureEmpty", "아직 제작 구조가 없어요. 에피소드부터 추가하세요.")}</p>
         ) : (
           <div className="mt-4 space-y-1">
             {orderedHierarchy.map(({ node, depth }) => {
@@ -415,7 +415,7 @@ export function StudioProductionOperationsPanel({
                     onClick={() => removeHierarchy(node.id)}
                     disabled={!canEdit || referenced}
                     aria-label={`${node.title} 삭제`}
-                    title={referenced ? "하위 항목 또는 제작 데이터가 연결되어 삭제할 수 없습니다." : "삭제"}
+                    title={referenced ? "하위 항목 또는 제작 데이터가 연결되어 삭제할 수 없어요." : "삭제"}
                   >
                     <Trash2 className="size-4" aria-hidden="true" />
                   </button>
@@ -432,7 +432,7 @@ export function StudioProductionOperationsPanel({
           <h2 className="text-sm font-black">제작 역할 배정</h2>
         </div>
         <p className="mt-1 text-xs leading-relaxed text-fg-2">
-          제작 직무는 소유자·편집·댓글·보기 같은 협업 권한과 별도입니다. 실제 팀원을 연결한 뒤 프로젝트 전체 또는 장면별 책임을 배정하세요.
+          제작 직무는 소유자, 편집, 댓글, 보기 같은 협업 권한과 별개예요. 실제 팀원을 연결한 뒤 프로젝트 전체 또는 장면별 책임을 배정하세요.
         </p>
         <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
           <label className="grid gap-1 text-xs font-semibold text-fg-2">
@@ -520,7 +520,7 @@ export function StudioProductionOperationsPanel({
                   ? ACCESS_ROLE_LABELS[selectedCandidate.accessRole] ?? selectedCandidate.accessRole
                   : "별도 권한 없음"}
               </strong>
-              <span className="ml-2 text-fg-3">제작 직무를 배정해도 이 권한은 바뀌지 않습니다.</span>
+              <span className="ml-2 text-fg-3">제작 직무를 배정해도 이 권한은 바뀌지 않아요.</span>
             </p>
             {recommendedRoles.length > 0 ? (
               <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -549,7 +549,7 @@ export function StudioProductionOperationsPanel({
 
         {workspace.roleAssignments.length === 0 ? (
           <p className="mt-4 rounded-xl border border-dashed border-line p-5 text-center text-xs text-fg-2">
-            아직 제작 역할이 배정되지 않았습니다.
+            아직 제작 역할이 배정되지 않았어요.
           </p>
         ) : (
           <div className="mt-4 grid gap-2 md:grid-cols-2 xl:grid-cols-3">
@@ -604,7 +604,7 @@ export function StudioProductionOperationsPanel({
           <h2 className="text-sm font-black">스토리→작화 인계 브리프</h2>
         </div>
         <p className="mt-1 text-xs leading-relaxed text-fg-2">
-          장면 목적·감정선·변경 금지 필드를 명시해 대사와 캐릭터 연속성을 보존합니다.
+          장면 목적, 감정선, 바꾸면 안 되는 항목을 적어 두면 대사와 캐릭터 연속성을 지킬 수 있어요.
         </p>
         <div className="mt-4 grid gap-2 md:grid-cols-2 xl:grid-cols-4">
           <label className="grid gap-1 text-xs font-semibold text-fg-2">
@@ -755,7 +755,7 @@ export function StudioProductionOperationsPanel({
           인계 브리프 추가
         </button>
         {workspace.handoffs.length === 0 ? (
-          <p className="mt-4 rounded-xl border border-dashed border-line p-5 text-center text-xs text-fg-2">{frozenStatus5Text("studio.frozenStatus5.productionOps.handoffsEmpty", "아직 인계 브리프가 없습니다.")}</p>
+          <p className="mt-4 rounded-xl border border-dashed border-line p-5 text-center text-xs text-fg-2">{frozenStatus5Text("studio.frozenStatus5.productionOps.handoffsEmpty", "아직 인계 브리프가 없어요.")}</p>
         ) : (
           <div className="mt-4 space-y-2">
             {workspace.handoffs.map((handoff) => {

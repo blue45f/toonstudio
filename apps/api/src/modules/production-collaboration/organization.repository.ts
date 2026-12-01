@@ -25,7 +25,7 @@ function digest(value: unknown): string {
 }
 function quota(resource: string, current: number, limit: number): never {
   throw new HttpException({ code: "usage_limit_reached", resource, current, limit,
-    message: "이용 한도에 도달했습니다. 사용 중인 항목을 정리한 뒤 다시 시도해주세요." }, 429);
+    message: "이용 한도에 도달했어요. 사용 중인 항목을 정리한 뒤 다시 시도해주세요." }, 429);
 }
 /** 커맨드 종류 → 조직 표면 액션. 구성원 관리는 매트릭스 밖 규칙이라 null이다. */
 function surfaceAction(command: OrganizationCommand): OrganizationAction | null {
@@ -56,13 +56,13 @@ export class OrganizationRepository {
   }
   private async activeUser(client: PoolClient, actor: string): Promise<ActiveUser> {
     const result = await client.query<ActiveUser>(`SELECT id,email,"emailVerified" FROM "user" WHERE id=$1 AND status='active' FOR SHARE`, [actor]);
-    if (!result.rows[0]) throw new ForbiddenException("유효한 로그인이 필요합니다.");
+    if (!result.rows[0]) throw new ForbiddenException("유효한 로그인이 필요해요.");
     return result.rows[0];
   }
   private async access(client: PoolClient, actor: string, organizationId: string, lock = false): Promise<OrganizationRow> {
     const result = await client.query<OrganizationRow>(`SELECT o.*,m.role FROM production_organization o
       JOIN production_organization_member m ON m.organization_id=o.id AND m.user_id=$1 WHERE o.id=$2 ${lock ? "FOR UPDATE OF o FOR SHARE OF m" : "FOR SHARE OF o, m"}`, [actor, organizationId]);
-    if (!result.rows[0]) throw new NotFoundException("접근 가능한 조직이 없습니다.");
+    if (!result.rows[0]) throw new NotFoundException("접근 가능한 조직이 없어요.");
     return result.rows[0];
   }
   private async summary(client: PoolClient, row: OrganizationRow): Promise<OrganizationSummary> {
@@ -116,7 +116,7 @@ export class OrganizationRepository {
       "SELECT request_digest,response,organization_id FROM production_organization_receipt WHERE actor_user_id=$1 AND mutation_id=$2", [actor, mutationId])).rows[0];
     if (!receipt) return null;
     await this.access(client, actor, receipt.organization_id);
-    if (receipt.request_digest !== digest(input)) throw new ConflictException({ code: "idempotency_key_reuse", message: "같은 요청 ID의 내용이 다릅니다." });
+    if (receipt.request_digest !== digest(input)) throw new ConflictException({ code: "idempotency_key_reuse", message: "같은 요청 ID의 내용이 달라요." });
     return receipt.response;
   }
   private async record(client: PoolClient, actor: string, mutationId: string, input: unknown,
@@ -149,12 +149,12 @@ export class OrganizationRepository {
       const leaving = input.type === "remove-member" && input.userId === actor;
       // 조직 표면 액션은 contracts 매트릭스가 정본이고 서버가 같은 표로 강제한다.
       const action = surfaceAction(input);
-      if (action && !organizationRoleCan(row.role, action)) throw new ForbiddenException("조직 역할 권한이 부족합니다.");
-      if (!action && !leaving && !isOrganizationManager(row.role)) throw new ForbiddenException("구성원 관리 권한이 필요합니다.");
+      if (action && !organizationRoleCan(row.role, action)) throw new ForbiddenException("조직 역할 권한이 부족해요.");
+      if (!action && !leaving && !isOrganizationManager(row.role)) throw new ForbiddenException("구성원 관리 권한이 필요해요.");
       const request = { organizationId, ...input };
       const replay = await this.receipt(client, actor, input.mutationId, request);
       if (replay) return replay;
-      if (row.revision !== input.expectedRevision) throw new ConflictException({ code: "organization_revision_conflict", message: "다른 변경이 있습니다. 새로고침 후 다시 확인해주세요.", currentRevision: row.revision });
+      if (row.revision !== input.expectedRevision) throw new ConflictException({ code: "organization_revision_conflict", message: "다른 변경이 있어요. 새로고침 후 다시 확인해주세요.", currentRevision: row.revision });
       let extra: Partial<OrganizationMutationResult> = {};
       let target = organizationId;
       switch (input.type) {
@@ -164,7 +164,7 @@ export class OrganizationRepository {
         case "link-workspace": {
           // 연결은 모아보기 범위만 정한다. 본인이 속한 팀만 연결할 수 있고 원고 접근은 생기지 않는다.
           const membership = await client.query("SELECT 1 FROM production_team_member WHERE workspace_id=$1 AND user_id=$2", [input.workspaceId, actor]);
-          if (!membership.rowCount) throw new NotFoundException("연결할 수 있는 팀이 없습니다.");
+          if (!membership.rowCount) throw new NotFoundException("연결할 수 있는 팀이 없어요.");
           const linked = await client.query("SELECT 1 FROM production_organization_link WHERE organization_id=$1 AND workspace_id=$2", [organizationId, input.workspaceId]);
           if (!linked.rowCount) {
             const count = (await client.query<{ count: number }>("SELECT count(*)::int count FROM production_organization_link WHERE organization_id=$1", [organizationId])).rows[0].count;
@@ -189,15 +189,15 @@ export class OrganizationRepository {
         }
         case "delete-notice": {
           const removed = await client.query("DELETE FROM production_organization_notice WHERE id=$1 AND organization_id=$2", [input.noticeId, organizationId]);
-          if (!removed.rowCount) throw new NotFoundException("공지를 찾을 수 없습니다.");
+          if (!removed.rowCount) throw new NotFoundException("공지를 찾을 수 없어요.");
           target = input.noticeId;
           break;
         }
         case "invite": {
-          if (row.role !== "owner" && input.role === "admin") throw new ForbiddenException("운영 관리자 초대는 대표만 할 수 있습니다.");
+          if (row.role !== "owner" && input.role === "admin") throw new ForbiddenException("운영 관리자 초대는 대표만 할 수 있어요.");
           const exists = await client.query(`SELECT 1 FROM production_organization_member m JOIN "user" u ON u.id=m.user_id
             WHERE m.organization_id=$1 AND lower(u.email)=$2`, [organizationId, input.email]);
-          if (exists.rowCount) throw new ConflictException("이미 참여한 구성원입니다.");
+          if (exists.rowCount) throw new ConflictException("이미 참여한 구성원이에요.");
           await client.query(`UPDATE production_organization_invite SET revoked_at=now() WHERE organization_id=$1
             AND revoked_at IS NULL AND accepted_at IS NULL AND (expires_at<=now() OR email=$2)`, [organizationId, input.email]);
           const count = await this.capacity(client, organizationId);
@@ -218,17 +218,20 @@ export class OrganizationRepository {
         case "change-member-role":
         case "remove-member": {
           const member = (await client.query<{ role: OrganizationRole }>("SELECT role FROM production_organization_member WHERE organization_id=$1 AND user_id=$2", [organizationId, input.userId])).rows[0];
-          if (!member) throw new NotFoundException("구성원을 찾을 수 없습니다.");
+          if (!member) throw new NotFoundException("구성원을 찾을 수 없어요.");
           if (member.role === "owner") throw new ConflictException("대표 권한을 먼저 이전해주세요.");
-          if (!leaving && row.role !== "owner" && (member.role === "admin" || (input.type === "change-member-role" && input.role === "admin"))) throw new ForbiddenException("운영 관리자 권한 변경은 대표만 할 수 있습니다.");
-          if (input.type === "remove-member") await client.query("DELETE FROM production_organization_member WHERE organization_id=$1 AND user_id=$2", [organizationId, input.userId]);
+          if (!leaving && row.role !== "owner" && (member.role === "admin" || (input.type === "change-member-role" && input.role === "admin"))) throw new ForbiddenException("운영 관리자 권한 변경은 대표만 할 수 있어요.");
+          if (input.type === "remove-member") {
+            await client.query("DELETE FROM production_organization_member WHERE organization_id=$1 AND user_id=$2", [organizationId, input.userId]);
+            await this.revokeWorldviewAccess(client, organizationId, actor, input.userId);
+          }
           else await client.query("UPDATE production_organization_member SET role=$3 WHERE organization_id=$1 AND user_id=$2", [organizationId, input.userId, input.role]);
           target = input.userId;
           break;
         }
         case "transfer-owner": {
-          if (row.role !== "owner") throw new ForbiddenException("대표만 이전할 수 있습니다.");
-          if (actor === input.userId) throw new ConflictException("현재 대표입니다.");
+          if (row.role !== "owner") throw new ForbiddenException("대표만 이전할 수 있어요.");
+          if (actor === input.userId) throw new ConflictException("현재 대표예요.");
           await this.activeUser(client, input.userId);
           await this.access(client, input.userId, organizationId);
           const count = (await client.query<{ count: number }>("SELECT count(*)::int count FROM production_organization WHERE owner_user_id=$1", [input.userId])).rows[0].count;
@@ -247,6 +250,20 @@ export class OrganizationRepository {
       return result;
     }, true);
   }
+  /**
+   * 퇴사자 권한 회수 — 내보낸 구성원이 볼 수 있던 세계관마다 회수 내역을 남긴다.
+   * 접근 자체는 멤버십에서 매번 다시 계산하므로 내보내는 순간 이미 끊기지만,
+   * 이 내역이 "누구 접근이 언제 회수됐는지"를 연결된 작품에 알린다.
+   * 마이그레이션 0140(org_worldview_change)이 적용된 뒤에만 동작한다.
+   */
+  private async revokeWorldviewAccess(client: PoolClient, organizationId: string, actor: string, removedUserId: string): Promise<void> {
+    const name = (await client.query<{ name: string }>(`SELECT coalesce(name,'구성원') "name" FROM "user" WHERE id=$1`, [removedUserId])).rows[0]?.name ?? "구성원";
+    const worldviews = (await client.query<{ id: string }>("SELECT id FROM org_worldview WHERE organization_id=$1", [organizationId])).rows;
+    for (const worldview of worldviews) {
+      await client.query(`INSERT INTO org_worldview_change(id,worldview_id,actor_user_id,action,summary)
+        VALUES($1,$2,$3,'member-access-revoked',$4)`, [randomUUID(), worldview.id, actor, `구성원 “${name}”의 세계관 접근이 회수됐어요.`]);
+    }
+  }
   private async capacity(client: PoolClient, organizationId: string): Promise<number> {
     return (await client.query<{ count: number }>(`SELECT (
       (SELECT count(*) FROM production_organization_member WHERE organization_id=$1) +
@@ -261,7 +278,7 @@ export class OrganizationRepository {
   async previewInvite(actor: string, input: { token: string }): Promise<OrganizationInvitePreview> {
     return this.transaction(async (client) => {
       const user = await this.activeUser(client, actor);
-      if (!user.email || !user.emailVerified) throw new ForbiddenException("초대받은 이메일의 인증이 필요합니다.");
+      if (!user.email || !user.emailVerified) throw new ForbiddenException("초대받은 이메일의 인증이 필요해요.");
       const invitation = (await client.query<{
         organization_id: string; email: string; role: InvitableOrganizationRole; accepted_at: Date | null;
         expiresAt: string; organizationName: string; kind: OrganizationKind; inviterName: string; alreadyMember: boolean;
@@ -275,7 +292,7 @@ export class OrganizationRepository {
           LEFT JOIN "user" u ON u.id=i.created_by
           WHERE i.token_hash=$1 AND i.revoked_at IS NULL AND i.expires_at>now()`, [hash(input.token), actor])).rows[0];
       if (!invitation || invitation.email !== user.email.trim().toLowerCase()) {
-        throw new NotFoundException("사용 가능한 초대가 없습니다. 초대받은 이메일로 로그인해주세요.");
+        throw new NotFoundException("사용 가능한 초대가 없어요. 초대받은 이메일로 로그인해주세요.");
       }
       return {
         organizationId: invitation.organization_id,
@@ -292,18 +309,18 @@ export class OrganizationRepository {
   async accept(actor: string, input: { token: string; mutationId: string }): Promise<OrganizationMutationResult> {
     return this.transaction(async (client) => {
       const user = await this.activeUser(client, actor);
-      if (!user.email || !user.emailVerified) throw new ForbiddenException("초대받은 이메일의 인증이 필요합니다.");
+      if (!user.email || !user.emailVerified) throw new ForbiddenException("초대받은 이메일의 인증이 필요해요.");
       const request = { type: "accept-invite", ...input };
       const replay = await this.receipt(client, actor, input.mutationId, request);
       if (replay) return replay;
       const invitation = (await client.query<{ id: string; organization_id: string; email: string; role: OrganizationRole; accepted_at: Date | null }>(
         `SELECT id,organization_id,email,role,accepted_at FROM production_organization_invite WHERE token_hash=$1
          AND revoked_at IS NULL AND expires_at>now() FOR UPDATE`, [hash(input.token)])).rows[0];
-      if (!invitation || invitation.email !== user.email.trim().toLowerCase()) throw new NotFoundException("사용 가능한 초대가 없습니다. 초대받은 이메일로 로그인해주세요.");
+      if (!invitation || invitation.email !== user.email.trim().toLowerCase()) throw new NotFoundException("사용 가능한 초대가 없어요. 초대받은 이메일로 로그인해주세요.");
       const row = (await client.query<{ revision: number }>("SELECT revision FROM production_organization WHERE id=$1 FOR UPDATE", [invitation.organization_id])).rows[0];
-      if (!row) throw new NotFoundException("사용 가능한 초대가 없습니다.");
+      if (!row) throw new NotFoundException("사용 가능한 초대가 없어요.");
       const member = await client.query("SELECT 1 FROM production_organization_member WHERE organization_id=$1 AND user_id=$2", [invitation.organization_id, actor]);
-      if (invitation.accepted_at && !member.rowCount) throw new NotFoundException("이미 사용된 초대입니다.");
+      if (invitation.accepted_at && !member.rowCount) throw new NotFoundException("이미 사용된 초대예요.");
       if (!member.rowCount) {
         const count = await this.capacity(client, invitation.organization_id);
         if (count > ORGANIZATION_FREE_POLICY.membersPerOrganization) quota("members", count, ORGANIZATION_FREE_POLICY.membersPerOrganization);

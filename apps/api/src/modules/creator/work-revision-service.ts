@@ -166,7 +166,7 @@ export async function restoreWorkRevision(
     if (!current || current.ownerId !== userId) throw new CreatorWorkRevisionNotFoundError();
     if (current.revision !== baseRevision) throw new CreatorWorkRevisionConflictError(current.revision);
     if (current.revision >= CREATOR_WORK_REVISION_MAX) {
-      throw new Error("작품 revision 상한에 도달해 더 저장할 수 없습니다.");
+      throw new Error("작품 revision 상한에 도달해 더 저장할 수 없어요.");
     }
 
     const [target] = await tx

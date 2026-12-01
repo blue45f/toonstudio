@@ -698,7 +698,7 @@ export function studioStorageWorkerError(input: {
   readonly recoverable: boolean;
 }): StudioStorageWorkerErrorResponse {
   const message = input.message.length === 0
-    ? "Storage Worker 요청을 처리하지 못했습니다."
+    ? "Storage Worker 요청을 처리하지 못했어요."
     : input.message.slice(0, STUDIO_STORAGE_WORKER_MAX_ERROR_MESSAGE_CHARS);
   return {
     version: STUDIO_STORAGE_WORKER_PROTOCOL_VERSION,

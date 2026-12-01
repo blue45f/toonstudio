@@ -110,7 +110,7 @@ function fail(
 
 function throwIfAborted(signal: AbortSignal | undefined): void {
   if (signal?.aborted) {
-    fail("aborted", "레이어 분리 미리보기 생성을 취소했습니다.");
+    fail("aborted", "레이어 분리 미리보기 생성을 취소했어요.");
   }
 }
 
@@ -150,7 +150,7 @@ function validateDimensions(width: unknown, height: unknown): number {
     || width > STUDIO_LAYER_LIFT_ARTIFACT_LIMITS.maximumAxisPixels
     || height > STUDIO_LAYER_LIFT_ARTIFACT_LIMITS.maximumAxisPixels
   ) {
-    fail("budget-exceeded", "레이어 분리 미리보기 축 크기 예산을 초과했습니다.");
+    fail("budget-exceeded", "레이어 분리 미리보기 축 크기 예산을 초과했어요.");
   }
   const pixelCount = width * height;
   if (
@@ -158,7 +158,7 @@ function validateDimensions(width: unknown, height: unknown): number {
     || pixelCount < 1
     || pixelCount > STUDIO_LAYER_LIFT_ARTIFACT_LIMITS.maximumPixels
   ) {
-    fail("budget-exceeded", "레이어 분리 미리보기 픽셀 예산을 초과했습니다.");
+    fail("budget-exceeded", "레이어 분리 미리보기 픽셀 예산을 초과했어요.");
   }
   return pixelCount;
 }
@@ -187,13 +187,13 @@ function validateCurrentArtifactBytes(
     || bytes.byteLength !== expectedByteLength
     || bytes.byteLength < PNG_SIGNATURE.length
   ) {
-    fail("invalid-session", "검증된 PNG 아티팩트 저장소가 변경되었습니다.");
+    fail("invalid-session", "검증된 PNG 아티팩트 저장소가 변경됐어요.");
   }
   const owned = new Uint8Array(
     ArrayBuffer.prototype.slice.call(bytes, 0) as ArrayBuffer,
   );
   if (!hasPngSignature(owned) || sha256(owned) !== expectedSha256) {
-    fail("invalid-session", "검증된 PNG 아티팩트 내용이 변경되었습니다.");
+    fail("invalid-session", "검증된 PNG 아티팩트 내용이 변경됐어요.");
   }
   return owned;
 }
@@ -216,7 +216,7 @@ function mapDiagnostics(
       id: "background-repair-review",
       tone: "warning",
       message:
-        `전경이 원본의 ${Math.round(repair.coverageRatio * 100)}%를 가립니다. `
+        `전경이 원본의 ${Math.round(repair.coverageRatio * 100)}%를 가려요. `
         + "현재 로컬 Beta는 가려진 장면을 새로 상상하지 않으므로 배경 탭의 반복·번짐을 확인해 주세요.",
     }));
   }
@@ -224,7 +224,7 @@ function mapDiagnostics(
     id: "composite-source-parity",
     tone: "info",
     message:
-      "합성 탭은 검증된 원본 픽셀과 동일하게 표시됩니다. 복원 경계는 배경·전경 탭에서 확인해 주세요.",
+      "합성 탭은 검증된 원본 픽셀과 동일하게 표시돼요. 복원 경계는 배경·전경 탭에서 확인해 주세요.",
   }));
   return Object.freeze(mapped);
 }
@@ -254,7 +254,7 @@ function backgroundRepairAssessment(
     || partialPixelCount > selectedPixelCount
     || transparentSelectedPixelCount > selectedPixelCount
   ) {
-    fail("invalid-session", "배경 복원 진단값이 올바르지 않습니다.");
+    fail("invalid-session", "배경 복원 진단값이 올바르지 않아요.");
   }
   const coverageRatio = selectedPixelCount / pixelCount;
   const partialRatio = partialPixelCount / selectedPixelCount;
@@ -295,11 +295,11 @@ function validateSession(
         session.compositionReceipt,
       )
     ) {
-      fail("invalid-session", "검증된 레이어 분리 세션이 아닙니다.");
+      fail("invalid-session", "검증된 레이어 분리 세션이 아니에요.");
     }
   } catch (error) {
     if (error instanceof StudioLayerLiftReviewPreviewError) throw error;
-    fail("invalid-session", "레이어 분리 세션을 읽을 수 없습니다.");
+    fail("invalid-session", "레이어 분리 세션을 읽을 수 없어요.");
   }
 
   const parsedRequest = parseStudioSceneLayerLiftRequest(session.request);
@@ -321,7 +321,7 @@ function validateSession(
       compositionReceipt: session.compositionReceipt,
     })
   ) {
-    fail("invalid-session", "레이어 분리 세션의 출처 증명이 일치하지 않습니다.");
+    fail("invalid-session", "레이어 분리 세션의 출처 증명이 일치하지 않아요.");
   }
 
   const width = parsedRequest.value.source.width;
@@ -359,7 +359,7 @@ function validateSession(
       pixelCount,
     )
   ) {
-    fail("invalid-session", "레이어 분리 미리보기 픽셀 저장소가 올바르지 않습니다.");
+    fail("invalid-session", "레이어 분리 미리보기 픽셀 저장소가 올바르지 않아요.");
   }
 
   const foregroundLayers = session.providerResult.layers.filter(
@@ -369,7 +369,7 @@ function validateSession(
     foregroundLayers.length !== 1
     || sha256(session.preview.maskAlpha) !== foregroundLayers[0]!.mask.sha256
   ) {
-    fail("invalid-session", "레이어 분리 마스크 증명이 일치하지 않습니다.");
+    fail("invalid-session", "레이어 분리 마스크 증명이 일치하지 않아요.");
   }
 
   const backgroundPng = validateCurrentArtifactBytes(
@@ -411,7 +411,7 @@ async function encodeWithHtmlCanvas(
   signal: AbortSignal | undefined,
 ): Promise<Blob> {
   if (typeof document !== "object") {
-    fail("encode-unavailable", "브라우저 PNG 인코더를 사용할 수 없습니다.");
+    fail("encode-unavailable", "브라우저 PNG 인코더를 사용할 수 없어요.");
   }
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -419,7 +419,7 @@ async function encodeWithHtmlCanvas(
   try {
     const context = canvas.getContext("2d");
     if (!context) {
-      fail("encode-unavailable", "Canvas 2D 미리보기 인코더를 열 수 없습니다.");
+      fail("encode-unavailable", "Canvas 2D 미리보기 인코더를 열 수 없어요.");
     }
     putRgba(context, width, height, bytes);
     throwIfAborted(signal);
@@ -434,7 +434,7 @@ async function encodeWithHtmlCanvas(
       const abort = () => complete(() => reject(
         new StudioLayerLiftReviewPreviewError(
           "aborted",
-          "레이어 분리 미리보기 생성을 취소했습니다.",
+          "레이어 분리 미리보기 생성을 취소했어요.",
         ),
       ));
       signal?.addEventListener("abort", abort, { once: true });
@@ -443,7 +443,7 @@ async function encodeWithHtmlCanvas(
           if (!blob) {
             reject(new StudioLayerLiftReviewPreviewError(
               "encode-failed",
-              "Canvas PNG 미리보기 인코딩에 실패했습니다.",
+              "Canvas PNG 미리보기 인코딩에 실패했어요.",
             ));
             return;
           }
@@ -471,7 +471,7 @@ async function defaultEncodeRgbaPng(
       if (!context) {
         fail(
           "encode-unavailable",
-          "OffscreenCanvas 2D 미리보기 인코더를 열 수 없습니다.",
+          "OffscreenCanvas 2D 미리보기 인코더를 열 수 없어요.",
         );
       }
       putRgba(context, input.width, input.height, input.bytes);
@@ -494,7 +494,7 @@ async function defaultEncodeRgbaPng(
 
 function defaultCreateObjectURL(blob: Blob): string {
   if (typeof URL.createObjectURL !== "function") {
-    fail("url-failed", "브라우저 미리보기 URL 기능을 사용할 수 없습니다.");
+    fail("url-failed", "브라우저 미리보기 URL 기능을 사용할 수 없어요.");
   }
   return URL.createObjectURL(blob);
 }
@@ -525,14 +525,14 @@ async function assertPngBlob(
     || blob.size < PNG_SIGNATURE.length
     || blob.size > STUDIO_LAYER_LIFT_REVIEW_PREVIEW_MAX_PNG_BYTES
   ) {
-    fail("encode-failed", "미리보기 PNG 인코더가 잘못된 결과를 반환했습니다.");
+    fail("encode-failed", "미리보기 PNG 인코더가 잘못된 결과를 반환했어요.");
   }
   const signature = new Uint8Array(
     await blob.slice(0, PNG_SIGNATURE.length).arrayBuffer(),
   );
   throwIfAborted(signal);
   if (!hasPngSignature(signature)) {
-    fail("encode-failed", "미리보기 PNG 서명이 올바르지 않습니다.");
+    fail("encode-failed", "미리보기 PNG 서명이 올바르지 않아요.");
   }
 }
 
@@ -585,14 +585,14 @@ export async function createStudioLayerLiftReviewPreviewResource(
       url = runtime.createObjectURL(blob);
     } catch (error) {
       if (error instanceof StudioLayerLiftReviewPreviewError) throw error;
-      return fail("url-failed", "레이어 분리 미리보기 URL을 만들지 못했습니다.");
+      return fail("url-failed", "레이어 분리 미리보기 URL을 만들지 못했어요.");
     }
     if (
       typeof url !== "string"
       || url.length < 1
       || url.length > 4_096
     ) {
-      fail("url-failed", "레이어 분리 미리보기 URL이 올바르지 않습니다.");
+      fail("url-failed", "레이어 분리 미리보기 URL이 올바르지 않아요.");
     }
     objectUrls.add(url);
     return url;
@@ -646,8 +646,8 @@ export async function createStudioLayerLiftReviewPreviewResource(
     revoke();
     if (error instanceof StudioLayerLiftReviewPreviewError) throw error;
     if (options.signal?.aborted) {
-      fail("aborted", "레이어 분리 미리보기 생성을 취소했습니다.");
+      fail("aborted", "레이어 분리 미리보기 생성을 취소했어요.");
     }
-    fail("encode-failed", "레이어 분리 미리보기 PNG를 만들지 못했습니다.");
+    fail("encode-failed", "레이어 분리 미리보기 PNG를 만들지 못했어요.");
   }
 }

@@ -140,7 +140,7 @@ describe("StudioBg3dProductionIntentPanel", () => {
     expect(batch.setIncludeContactSheet).toHaveBeenCalledWith(true);
     expect(runtime.onSetLineArtPreview).toHaveBeenCalledWith(true);
     expect(runtime.onSetTransparentBackground).toHaveBeenCalledWith(false);
-    expect(screen.getByText(/웹툰 원고 프리셋을 적용했습니다/)).toBeDefined();
+    expect(screen.getByText(/웹툰 원고 프리셋을 적용했어요/)).toBeDefined();
   });
 
   it("makes transparent compositing an explicit user-selected intent", () => {
@@ -170,7 +170,7 @@ describe("StudioBg3dProductionIntentPanel", () => {
     expect(batch.setIncludeContactSheet).toHaveBeenLastCalledWith(true);
     expect(runtime.onSetLineArtPreview).toHaveBeenLastCalledWith(false);
     expect(runtime.onSetTransparentBackground).toHaveBeenLastCalledWith(false);
-    expect(screen.getByText("이전 제작 설정을 복원했습니다.")).toBeDefined();
+    expect(screen.getByText("이전 제작 설정을 복원했어요.")).toBeDefined();
     expect(screen.queryByRole("button", { name: "이전 설정 복원" })).toBeNull();
   });
 

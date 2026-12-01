@@ -176,7 +176,7 @@ export function StudioPoseLibraryCard({
   readonly onApply: (entry: StudioPoseLibraryEntry) => void;
   readonly onTogglePin: (entry: StudioPoseLibraryEntry) => void;
 }): ReactElement {
-  const mergedHint = entry.mergedNames.length > 0 ? ` · 웹툰판: ${entry.mergedNames.join(", ")}` : "";
+  const mergedHint = entry.mergedNames.length > 0 ? ` 웹툰판: ${entry.mergedNames.join(", ")}` : "";
   const silhouette = entry.kind === "mannequin"
     ? <MannequinPoseSilhouette label={entry.label} pose={entry.mannequinPreset.pose} />
     : <StudioWebtoonPoseSilhouette preset={entry.webtoonPreset} />;
@@ -195,7 +195,7 @@ export function StudioPoseLibraryCard({
         disabled={disabled}
         onClick={() => onApply(entry)}
         aria-label={entry.label}
-        title={`${entry.fullName} — 클릭하면 3D 데생 인형에 바로 적용${mergedHint}`}
+        title={`${entry.fullName}. 클릭하면 3D 데생 인형에 바로 적용돼요.${mergedHint}`}
         className="flex w-full flex-col rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
       >
         {entry.figures === 2 ? <StudioPoseDuoThumbnail>{silhouette}</StudioPoseDuoThumbnail> : silhouette}

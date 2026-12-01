@@ -41,6 +41,7 @@ import type {
   CharacterSlotKind,
 } from "../../character-shaper/character-shaper-contract";
 import type { StudioAsyncKeyValueStore } from "../../studio-local-database";
+import type { StudioVrmSceneDocument } from "../../vrm/studio-vrm-scene-document";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 
 const PRESET_STORE = createCharacterPartPresetStore();
@@ -109,7 +110,7 @@ function readManifest(modelId: string): Promise<CharacterCanonicalManifestV2 | n
     if (!raw) return null;
     const parsed = parseCharacterCanonicalManifestV2(JSON.parse(raw));
     if (parsed.identity.assetId !== modelId) {
-      throw new Error(`매니페스트 대상 ${parsed.identity.assetId}과 현재 모델 ${modelId}이 다릅니다.`);
+      throw new Error(`매니페스트 대상 ${parsed.identity.assetId}과 현재 모델 ${modelId}이 달라요.`);
     }
     return parsed;
   });
@@ -176,7 +177,7 @@ function quaternionBones(
 export function useCharacterPlatformWorkbench(
   h: StudioVrmPoserHost,
   binding: CharacterShaperBinding,
-  options: { readonly documentAuthority?: boolean; readonly legacyEditing?: boolean } = {},
+  options: { readonly documentAuthority?: boolean; readonly legacyEditing?: boolean; readonly readOnlyCapture?: boolean; readonly documentId?: string; readonly placementScene?: StudioVrmSceneDocument } = {},
 ): CharacterPlatformWorkbenchState {
   const modelId = activeModelId(h, binding);
   const scopeRef = useRef({ active: false });
@@ -208,7 +209,7 @@ export function useCharacterPlatformWorkbench(
       if (scope.active && generation === manifestGenerationRef.current) setCanonicalManifest(manifest);
     }).catch((error: unknown) => {
       if (scope.active && generation === manifestGenerationRef.current) {
-        setCanonicalError(error instanceof Error ? error.message : "공식 캐릭터 매니페스트를 읽지 못했습니다.");
+        setCanonicalError(error instanceof Error ? error.message : "공식 캐릭터 매니페스트를 읽지 못했어요.");
       }
     });
     return () => { scope.active = false; };
@@ -228,7 +229,7 @@ export function useCharacterPlatformWorkbench(
   const document = useMemo(
     () =>
       projectCharacterShaperDocument({
-        documentId: `character-shaper:${modelId}`,
+        documentId: options.documentId ?? `character-shaper:${modelId}`,
         recipe: binding.recipe,
         snapshot: binding.snapshot,
         profile: binding.profile,
@@ -251,12 +252,15 @@ export function useCharacterPlatformWorkbench(
       binding.snapshot,
       canonicalManifest,
       documentClock,
+      options.documentId,
       h.insertBackgroundColor,
       h.transparentBackground,
       modelId,
     ],
   );
 
+  const rawBaseYaw: unknown = h.vrm?.scene?.userData?.[STUDIO_VRM_BASE_ROTATION_Y_KEY];
+  const modelBaseYaw = typeof rawBaseYaw === "number" && Number.isFinite(rawBaseYaw) ? rawBaseYaw : 0;
   const documentV3Projection = useMemo(() => {
     const migrated = migrateCharacterDocumentV2ToV3(document);
     const runtime = readCharacterPoseRuntimeSource(h.vrm);
@@ -264,9 +268,8 @@ export function useCharacterPlatformWorkbench(
       source: runtime, poseId: migrated.pose.poseId, generationId: migrated.pose.generationId,
     }) : migrated.pose;
     const translations = normalizeStudioVrmPoseTranslations(h.poseTranslations)?.root;
-    const base: unknown = runtime?.scene.userData[STUDIO_VRM_BASE_ROTATION_Y_KEY];
     const yaw = typeof h.bodyRotation === "number" && Number.isFinite(h.bodyRotation)
-      ? h.bodyRotation + (typeof base === "number" && Number.isFinite(base) ? base : 0) : null;
+      ? h.bodyRotation + modelBaseYaw : null;
     const rotation = yaw === null ? captured.root.rotation
       : new Quaternion().setFromEuler(new Euler(0, yaw, 0)).toArray();
     return validateCharacterDocumentV3({
@@ -284,7 +287,7 @@ export function useCharacterPlatformWorkbench(
         },
       },
     });
-  }, [document, h.avatarForgeState, h.vrm, h.customBones, h.customYOffset, h.poseTranslations, h.bodyRotation]);
+  }, [document, h.avatarForgeState, h.vrm, h.customBones, h.customYOffset, h.poseTranslations, h.bodyRotation, modelBaseYaw]);
   const sourceFingerprint = useMemo(() => JSON.stringify({
     model: documentV3Projection.model,
     compatibility: documentV3Projection.compatibility,
@@ -299,6 +302,9 @@ export function useCharacterPlatformWorkbench(
     documentV3Projection,
     sourceFingerprint,
     {
+      placementScene: options.placementScene,
+      modelBaseYaw,
+      autosave: !options.readOnlyCapture,
       synchronizeProjection: options.documentAuthority !== true || options.legacyEditing === true,
       enabled: !options.documentAuthority || (h.status === "ready" && Boolean(h.vrm)),
       initializeDocument: async (initial) => validateCharacterDocumentV3({
@@ -337,7 +343,10 @@ export function useCharacterPlatformWorkbench(
   });
   const hostRuntime = useCharacterDocumentHostRuntime({ h, binding, current: document, authoring });
   const renderExtras = useCharacterRenderExtras({ h, document: documentV3, enabled: authoring.hydrated });
-  const groom = useCharacterGroomRuntime({ h, document: documentV3, modelKey: modelId, enabled: authoring.hydrated });
+  const groom = useCharacterGroomRuntime({
+    h, document: documentV3, modelKey: modelId, enabled: authoring.hydrated,
+    originalHairMaterial: binding.profile.originalHairColors?.dominantMaterial,
+  });
   const poseRuntime = useCharacterPoseRuntime({ h, authoring, selectedRegions: selectedPoseRegions });
   const webRuntime = useMemo(
     () => createCurrentStudioWebAuthoringRuntimePlan(),
@@ -376,7 +385,7 @@ export function useCharacterPlatformWorkbench(
         const parsed = parseCharacterCanonicalManifestV2(JSON.parse(json));
         if (parsed.identity.assetId !== modelId) {
           throw new Error(
-            `현재 모델 식별자는 ${modelId}입니다. 매니페스트의 assetId를 확인해 주세요.`,
+            `현재 모델 식별자: ${modelId}. 매니페스트의 assetId를 확인해 주세요.`,
           );
         }
         await saveManifest(modelId, parsed);
@@ -384,14 +393,14 @@ export function useCharacterPlatformWorkbench(
         setCanonicalManifest(parsed);
         if (generation !== manifestGenerationRef.current) return false;
         setCanonicalError(null);
-        setNotice("공식 캐릭터 매니페스트를 연결했습니다.");
+        setNotice("공식 캐릭터 매니페스트를 연결했어요.");
         return true;
       } catch (error) {
         if (!scope.active || generation !== manifestGenerationRef.current) return false;
         const message =
           error instanceof Error
             ? error.message
-            : "공식 캐릭터 매니페스트를 불러오지 못했습니다.";
+            : "공식 캐릭터 매니페스트를 불러오지 못했어요.";
         setCanonicalError(message);
         setNotice(message);
         return false;
@@ -409,10 +418,10 @@ export function useCharacterPlatformWorkbench(
       setCanonicalManifest(null);
       if (generation !== manifestGenerationRef.current) return;
       setCanonicalError(null);
-      setNotice("공식 캐릭터 연결을 해제하고 호환 모드로 전환했습니다.");
+      setNotice("공식 캐릭터 연결을 해제하고 호환 모드로 전환했어요.");
     } catch (error) {
       if (!scope.active || generation !== manifestGenerationRef.current) return;
-      const message = error instanceof Error ? error.message : "공식 캐릭터 연결을 해제하지 못했습니다.";
+      const message = error instanceof Error ? error.message : "공식 캐릭터 연결을 해제하지 못했어요.";
       setCanonicalError(message);
       setNotice(message);
     }
@@ -433,16 +442,16 @@ export function useCharacterPlatformWorkbench(
         const result = await PRESET_STORE.save(preset);
         if (!scope.active) return false;
         if (result.status === "error") {
-          throw new Error(result.message ?? "프리셋을 저장하지 못했습니다.");
+          throw new Error(result.message ?? "프리셋을 저장하지 못했어요.");
         }
-        setNotice(`${preset.name} 프리셋을 저장했습니다.`);
+        setNotice(`${preset.name} 프리셋을 저장했어요.`);
         return true;
       } catch (error) {
         if (!scope.active) return false;
         setNotice(
           error instanceof Error
             ? error.message
-            : "프리셋을 저장하지 못했습니다.",
+            : "프리셋을 저장하지 못했어요. 다시 시도해 주세요.",
         );
         return false;
       }
@@ -454,10 +463,10 @@ export function useCharacterPlatformWorkbench(
     (preset: CharacterPartPresetV1): boolean => {
       const committed = uiBinding.commitPreset(preset, options.documentAuthority ? authorityDocument : document);
       if (!committed.ok) {
-        setNotice(committed.reason ?? "프리셋을 적용하지 못했습니다.");
+        setNotice(committed.reason ?? "프리셋을 적용하지 못했어요.");
         return false;
       }
-      setNotice(`${preset.name} 프리셋을 적용했습니다.`);
+      setNotice(`${preset.name} 프리셋을 적용했어요.`);
       return true;
     },
     [uiBinding, options.documentAuthority, authorityDocument, document],
@@ -472,22 +481,22 @@ export function useCharacterPlatformWorkbench(
     try {
       const values: unknown = JSON.parse(json);
       if (!Array.isArray(values) || values.length > 500) {
-        throw new Error("프리셋 목록 형식이 올바르지 않습니다.");
+        throw new Error("프리셋 목록 형식이 올바르지 않아요.");
       }
       const result = await PRESET_STORE.saveMany(values);
       if (!scope.active) return 0;
       if (result.status === "error") {
-        throw new Error(result.message ?? "프리셋 저장에 실패했습니다.");
+        throw new Error(result.message ?? "프리셋 저장에 실패했어요.");
       }
       const count = values.length;
-      setNotice(`프리셋 ${count}개를 불러왔습니다.`);
+      setNotice(`프리셋 ${count}개를 불러왔어요.`);
       return count;
     } catch (error) {
       if (!scope.active) return 0;
       setNotice(
         error instanceof Error
           ? error.message
-          : "프리셋을 불러오지 못했습니다.",
+          : "프리셋을 불러오지 못했어요. 다시 시도해 주세요.",
       );
       return 0;
     }
@@ -501,7 +510,7 @@ export function useCharacterPlatformWorkbench(
   const renderPending = hostRuntime.pending || poseRuntime.pending || (documentV3.groom.groups.length > 0 && (groom.status === "building" || groom.status === "idle"))
     || ((documentV3.geometryStrokes.strokes.length > 0 || documentV3.look.materialOverrides.length > 0) && (renderExtras.status === "building" || renderExtras.status === "idle"));
   const visibleBinding = options.documentAuthority ? { ...uiBinding,
-    busyReason: uiBinding.busyReason ?? renderProblem ?? (renderPending ? "캐릭터 원본을 화면에 적용하는 중입니다." : null),
+    busyReason: uiBinding.busyReason ?? renderProblem ?? (renderPending ? "캐릭터 원본을 화면에 적용하는 중이에요." : null),
     previewEntryId: uiBinding.previewEntryId ?? authoring.snapshot.previewCommandId,
   } : uiBinding;
   return Object.freeze({

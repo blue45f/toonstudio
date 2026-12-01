@@ -36,7 +36,7 @@ describe("studio retouch help language", () => {
   });
 
   it("스머지와 혼색은 새 색을 칠하는지 여부로 즉시 구분된다", () => {
-    expect(STUDIO_RETOUCH_TOOL_HELP.smudge.summary).toContain("새 색은 칠하지 않습니다");
+    expect(STUDIO_RETOUCH_TOOL_HELP.smudge.summary).toContain("새 색은 칠하지 않아요");
     expect(STUDIO_RETOUCH_TOOL_HELP["wet-mix"].summary).toContain("현재 색을 새로 칠하면서");
   });
 });

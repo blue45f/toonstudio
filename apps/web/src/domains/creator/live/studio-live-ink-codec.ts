@@ -86,7 +86,7 @@ export interface StudioLiveInkDecodedSamples {
 }
 
 export class StudioLiveInkCodecError extends Error {
-  constructor(message = "유효하지 않은 실시간 잉크 샘플 데이터입니다.") {
+  constructor(message = "유효하지 않은 실시간 잉크 샘플 데이터예요.") {
     super(message);
     this.name = "StudioLiveInkCodecError";
   }
@@ -118,7 +118,7 @@ function assertChannelMask(channelMask: number): void {
     channelMask < 0 ||
     (channelMask & ~STUDIO_LIVE_INK_CHANNEL_MASK_ALL) !== 0
   ) {
-    throw new StudioLiveInkCodecError("알 수 없는 잉크 샘플 채널 비트마스크입니다.");
+    throw new StudioLiveInkCodecError("알 수 없는 잉크 샘플 채널 비트마스크예요.");
   }
 }
 
@@ -160,7 +160,7 @@ function quantizeUnsigned(
   label: string
 ): number {
   if (!isFiniteRange(value, minimum, maximum)) {
-    throw new StudioLiveInkCodecError(`잉크 샘플의 ${label} 값이 허용 범위를 벗어났습니다.`);
+    throw new StudioLiveInkCodecError(`잉크 샘플의 ${label} 값이 허용 범위를 벗어났어요.`);
   }
   return Math.round(value * scale);
 }
@@ -175,14 +175,14 @@ function encodeSample(
   const quant = STUDIO_LIVE_INK_QUANTIZATION;
   if (studioLiveInkChannelMaskForSample(sample) !== channelMask) {
     throw new StudioLiveInkCodecError(
-      "잉크 샘플 배치의 채널 구성이 비트마스크와 일치하지 않습니다."
+      "잉크 샘플 배치의 채널 구성이 비트마스크와 일치하지 않아요."
     );
   }
   if (
     !isFiniteRange(sample.x, -limits.coordinateMagnitude, limits.coordinateMagnitude) ||
     !isFiniteRange(sample.y, -limits.coordinateMagnitude, limits.coordinateMagnitude)
   ) {
-    throw new StudioLiveInkCodecError("잉크 샘플 좌표가 유한한 범위를 벗어났습니다.");
+    throw new StudioLiveInkCodecError("잉크 샘플 좌표가 유한한 범위를 벗어났어요.");
   }
   view.setFloat32(offset, Math.fround(sample.x), true);
   view.setFloat32(offset + 4, Math.fround(sample.y), true);
@@ -197,7 +197,7 @@ function encodeSample(
   }
   if (hasChannel(channelMask, "tilt")) {
     if (sample.tiltX === undefined || sample.tiltY === undefined) {
-      throw new StudioLiveInkCodecError("잉크 샘플의 기울기 채널은 항상 X/Y 쌍이어야 합니다.");
+      throw new StudioLiveInkCodecError("잉크 샘플의 기울기 채널은 항상 X/Y 쌍이어야 해요.");
     }
     view.setInt16(
       cursor,
@@ -245,7 +245,7 @@ function encodeSample(
   }
   if (hasChannel(channelMask, "contact")) {
     if (sample.contactW === undefined || sample.contactH === undefined) {
-      throw new StudioLiveInkCodecError("잉크 샘플의 접촉 채널은 항상 W/H 쌍이어야 합니다.");
+      throw new StudioLiveInkCodecError("잉크 샘플의 접촉 채널은 항상 W/H 쌍이어야 해요.");
     }
     view.setUint16(
       cursor,
@@ -261,7 +261,7 @@ function encodeSample(
   }
   if (hasChannel(channelMask, "timeDelta")) {
     if (!isFiniteRange(sample.timeDeltaMs, 0, limits.timeDeltaMaxMs)) {
-      throw new StudioLiveInkCodecError("잉크 샘플의 시간 간격이 허용 범위를 벗어났습니다.");
+      throw new StudioLiveInkCodecError("잉크 샘플의 시간 간격이 허용 범위를 벗어났어요.");
     }
     view.setUint16(cursor, Math.round(sample.timeDeltaMs), true);
     cursor += 2;
@@ -273,7 +273,7 @@ function encodeSample(
       sample.flags < 0 ||
       sample.flags > limits.flagsMax
     ) {
-      throw new StudioLiveInkCodecError("잉크 샘플 플래그가 16비트 범위를 벗어났습니다.");
+      throw new StudioLiveInkCodecError("잉크 샘플 플래그가 16비트 범위를 벗어났어요.");
     }
     view.setUint16(cursor, sample.flags, true);
     cursor += 2;
@@ -292,7 +292,7 @@ export function encodeStudioLiveInkSamples(
   const mask = channelMask ?? (samples.length > 0 ? studioLiveInkChannelMaskForSample(samples[0]!) : 0);
   assertChannelMask(mask);
   if (samples.length > STUDIO_LIVE_INK_CODEC_MAX_SAMPLES) {
-    throw new StudioLiveInkCodecError("잉크 샘플 개수가 인코딩 한도를 초과했습니다.");
+    throw new StudioLiveInkCodecError("잉크 샘플 개수가 인코딩 한도를 초과했어요.");
   }
   const stride = studioLiveInkSampleStride(mask);
   const buffer = new ArrayBuffer(STUDIO_LIVE_INK_CODEC_HEADER_BYTES + stride * samples.length);
@@ -314,7 +314,7 @@ function decodeQuantized(
   label: string
 ): number {
   if (raw > maximumRaw) {
-    throw new StudioLiveInkCodecError(`잉크 샘플의 ${label} 값이 허용 범위를 벗어났습니다.`);
+    throw new StudioLiveInkCodecError(`잉크 샘플의 ${label} 값이 허용 범위를 벗어났어요.`);
   }
   return raw / scale;
 }
@@ -326,7 +326,7 @@ function decodeQuantizedSigned(
   label: string
 ): number {
   if (raw < -magnitudeRaw || raw > magnitudeRaw) {
-    throw new StudioLiveInkCodecError(`잉크 샘플의 ${label} 값이 허용 범위를 벗어났습니다.`);
+    throw new StudioLiveInkCodecError(`잉크 샘플의 ${label} 값이 허용 범위를 벗어났어요.`);
   }
   return raw / scale;
 }
@@ -338,21 +338,21 @@ function decodeQuantizedSigned(
  */
 export function decodeStudioLiveInkSamples(buffer: ArrayBuffer): StudioLiveInkDecodedSamples {
   if (!(buffer instanceof ArrayBuffer) || buffer.byteLength < STUDIO_LIVE_INK_CODEC_HEADER_BYTES) {
-    throw new StudioLiveInkCodecError("잉크 샘플 버퍼 헤더가 손상되었습니다.");
+    throw new StudioLiveInkCodecError("잉크 샘플 버퍼 헤더가 손상됐어요.");
   }
   const view = new DataView(buffer);
   if (view.getUint16(0, true) !== STUDIO_LIVE_INK_CODEC_FORMAT_VERSION) {
-    throw new StudioLiveInkCodecError("지원하지 않는 잉크 샘플 포맷 버전입니다.");
+    throw new StudioLiveInkCodecError("지원하지 않는 잉크 샘플 포맷 버전이에요.");
   }
   const channelMask = view.getUint16(2, true);
   assertChannelMask(channelMask);
   const sampleCount = view.getUint32(4, true);
   if (sampleCount > STUDIO_LIVE_INK_CODEC_MAX_SAMPLES) {
-    throw new StudioLiveInkCodecError("잉크 샘플 개수가 디코딩 한도를 초과했습니다.");
+    throw new StudioLiveInkCodecError("잉크 샘플 개수가 디코딩 한도를 초과했어요.");
   }
   const stride = studioLiveInkSampleStride(channelMask);
   if (buffer.byteLength !== STUDIO_LIVE_INK_CODEC_HEADER_BYTES + stride * sampleCount) {
-    throw new StudioLiveInkCodecError("잉크 샘플 버퍼 길이가 헤더와 일치하지 않습니다.");
+    throw new StudioLiveInkCodecError("잉크 샘플 버퍼 길이가 헤더와 일치하지 않아요.");
   }
   const limits = STUDIO_LIVE_INK_SAMPLE_LIMITS;
   const quant = STUDIO_LIVE_INK_QUANTIZATION;
@@ -365,7 +365,7 @@ export function decodeStudioLiveInkSamples(buffer: ArrayBuffer): StudioLiveInkDe
       !isFiniteRange(x, -limits.coordinateMagnitude, limits.coordinateMagnitude) ||
       !isFiniteRange(y, -limits.coordinateMagnitude, limits.coordinateMagnitude)
     ) {
-      throw new StudioLiveInkCodecError("잉크 샘플 좌표가 유한한 범위를 벗어났습니다.");
+      throw new StudioLiveInkCodecError("잉크 샘플 좌표가 유한한 범위를 벗어났어요.");
     }
     let cursor = offset + 8;
     const sample: {

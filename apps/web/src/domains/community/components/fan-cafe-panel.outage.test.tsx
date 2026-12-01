@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/platform/api", () => ({
   api: { get: mocks.get, post: vi.fn() },
   getApiErrorMessage: async () =>
-    "일부 온라인 기능을 일시적으로 사용할 수 없습니다.",
+    "일부 온라인 기능을 일시적으로 사용할 수 없어요.",
 }));
 vi.mock("@/shared/lib/store", () => ({
   useApp: (selector: (state: typeof mocks.state) => unknown) => selector(mocks.state),
@@ -42,7 +42,7 @@ describe("FanCafePanel outage states", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("현재 글이 없다는 뜻은 아닙니다");
-    expect(screen.queryByText("아직 팬카페 글이 없습니다.")).toBeNull();
+    expect(screen.queryByText("아직 팬카페 글이 없어요.")).toBeNull();
     expect(within(alert).getByRole("button")).toBeTruthy();
   });
 
@@ -52,7 +52,7 @@ describe("FanCafePanel outage states", () => {
     renderPanel();
 
     await waitFor(() => {
-      expect(screen.getByText("첫 대화를 기다리고 있습니다")).toBeTruthy();
+      expect(screen.getByText("첫 대화를 기다리고 있어요")).toBeTruthy();
     });
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -67,7 +67,7 @@ describe("목록 복구와 필터 유지", () => {
     await screen.findByText(cachedPost.title);
     mocks.get.mockRejectedValueOnce(new Error("offline"));
     fireEvent.click(screen.getByRole("button", { name: "새로고침" }));
-    await screen.findByText("최신 글을 확인하지 못해 마지막으로 불러온 목록을 표시합니다.");
+    await screen.findByText("최신 글을 확인하지 못해 마지막으로 불러온 목록을 표시해요.");
     expect(screen.getByText(cachedPost.title)).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -77,7 +77,7 @@ describe("목록 복구와 필터 유지", () => {
     const tag = await screen.findByRole("button", { name: "#구도" });
     mocks.get.mockResolvedValueOnce({ items: [], hasMore: false, nextCursor: null });
     fireEvent.click(tag);
-    await screen.findByText("검색 조건에 맞는 글이 없습니다.");
+    await screen.findByText("검색 조건에 맞는 글이 없어요.");
     const url = new URL(String(mocks.get.mock.calls.at(-1)?.[0]), "https://local.invalid");
     expect(url.searchParams.get("tag")).toBe("구도");
     mocks.get.mockResolvedValueOnce({ items: [cachedPost], hasMore: false, nextCursor: null });

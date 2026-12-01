@@ -14,7 +14,7 @@ const downloadCanonicalStudioBg3dGlb = vi.hoisted(() => vi.fn());
 vi.mock("./studio-bg3d-canonical-glb-download", () => {
   class MockDownloadError extends Error {
     constructor(readonly code: string) {
-      super(code === "aborted" ? "정규화 GLB 저장을 취소했습니다." : "정규화 GLB 저장 실패");
+      super(code === "aborted" ? "정규화 GLB 저장을 취소했어요." : "정규화 GLB 저장 실패");
       this.name = "StudioBg3dCanonicalGlbDownloadError";
     }
   }
@@ -80,7 +80,7 @@ describe("StudioBg3dAssetLibraryPanel", () => {
   it("renders loading, error, empty, and no-result states", () => {
     const view = renderPanel({ entries: [], libraryStatus: "loading" });
 
-    expect(screen.getByText("저장된 3D 모델을 불러오는 중입니다.")).toBeTruthy();
+    expect(screen.getByText("저장된 3D 모델을 불러오는 중이에요.")).toBeTruthy();
     expect(view.container.querySelector("section")?.getAttribute("aria-busy")).toBe("true");
 
     view.rerender(
@@ -90,7 +90,7 @@ describe("StudioBg3dAssetLibraryPanel", () => {
         libraryStatus="error"
       />,
     );
-    expect(screen.getByRole("alert").textContent).toContain("저장된 3D 모델 목록을 불러오지 못했습니다.");
+    expect(screen.getByRole("alert").textContent).toContain("저장된 3D 모델 목록을 불러오지 못했어요.");
 
     view.rerender(
       <StudioBg3dAssetLibraryPanel
@@ -99,7 +99,7 @@ describe("StudioBg3dAssetLibraryPanel", () => {
         libraryStatus="ready"
       />,
     );
-    expect(screen.getByText(/가져온 3D 모델이 아직 없습니다/)).toBeTruthy();
+    expect(screen.getByText(/가져온 3D 모델이 아직 없어요/)).toBeTruthy();
 
     view.rerender(
       <StudioBg3dAssetLibraryPanel
@@ -111,7 +111,7 @@ describe("StudioBg3dAssetLibraryPanel", () => {
     fireEvent.change(screen.getByLabelText("3D 모델 라이브러리 검색"), {
       target: { value: "교실" },
     });
-    expect(screen.getByText("검색·상태·종류 필터와 일치하는 3D 모델이 없어요.")).toBeTruthy();
+    expect(screen.getByText("검색, 상태, 종류 필터와 일치하는 3D 모델이 없어요.")).toBeTruthy();
     expect(screen.getByText("표시 0/0개 · 데스크톱 기준")).toBeTruthy();
   });
 
@@ -129,7 +129,7 @@ describe("StudioBg3dAssetLibraryPanel", () => {
     });
 
     expect(screen.getByRole("status").textContent).toContain(
-      "번들 환경은 계속 사용할 수 있습니다.",
+      "번들 환경은 계속 사용할 수 있어요.",
     );
     const add = screen.getByRole("button", { name: "한국 학교 옥상 장면에 추가" });
     expect(add).toHaveProperty("disabled", false);
@@ -227,7 +227,7 @@ describe("StudioBg3dAssetLibraryPanel", () => {
       target: { value: "없는 모델" },
     });
     expect(screen.getByRole("status").textContent)
-      .toContain("검색·상태·종류 필터와 일치하는 3D 모델이 없어요.");
+      .toContain("검색, 상태, 종류 필터와 일치하는 3D 모델이 없어요.");
     expect(screen.getByText("표시 0/0개 · 데스크톱 기준")).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText("3D 모델 라이브러리 검색"), {
@@ -439,7 +439,7 @@ describe("StudioBg3dAssetLibraryPanel", () => {
     }));
 
     await waitFor(() => expect(screen.getByRole("status").textContent)
-      .toContain("검증 거리 배경.glb 저장을 시작했습니다."));
+      .toContain("검증 거리 배경.glb 저장을 시작했어요."));
     expect(container.querySelector("section")?.getAttribute("aria-busy")).toBe("false");
     expect(screen.getByRole("button", { name: "검증 거리 배경 정규화 GLB 저장" }))
       .toHaveProperty("disabled", false);
@@ -482,7 +482,7 @@ describe("StudioBg3dAssetLibraryPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "실패 모델 정규화 GLB 저장" }));
 
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("정규화 GLB를 저장하지 못했습니다");
+    expect(alert.textContent).toContain("정규화 GLB를 저장하지 못했어요");
     expect(alert.textContent).not.toContain("raw internal detail");
     expect(onAdd).not.toHaveBeenCalled();
     expect(onDelete).not.toHaveBeenCalled();
@@ -514,7 +514,7 @@ describe("StudioBg3dAssetLibraryPanel", () => {
     expect(unsafeAdd.disabled).toBe(true);
     expect(deleteButton.disabled).toBe(true);
     expect(unsafeDeleteButton.disabled).toBe(true);
-    expect(unsafeDeleteButton.title).toBe("장면 원본 복원이 끝난 뒤 삭제할 수 있습니다.");
+    expect(unsafeDeleteButton.title).toBe("장면 원본 복원이 끝난 뒤 삭제할 수 있어요.");
     expect(deleteButton.querySelector(".animate-spin")).toBeTruthy();
     expect(deleteButton.className).toContain("min-h-11");
     expect(deleteButton.className).toContain("sm:min-h-8");

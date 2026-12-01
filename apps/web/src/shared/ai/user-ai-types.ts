@@ -40,6 +40,8 @@ export interface UserAiApiKeyProfile {
   apiKey: string;
   enabled: boolean;
   priority: number;
+  /** 이 키 계정에서 외부 유료 기능과 추가 청구를 차단했는지 사용자 확인. */
+  openRouterFreeBillingConfirmed?: boolean;
 }
 
 export interface UserAiModelProfile {
@@ -82,6 +84,8 @@ export interface UserAiConnection {
   baseUrl: string;
   /** Compatibility projection of the highest-priority enabled key. */
   apiKey: string;
+  /** 현재 선택된 키 프로필의 무료 OpenRouter 계정 확인 상태. */
+  openRouterFreeBillingConfirmed?: boolean;
   /** Compatibility projection of the highest-priority enabled text model. */
   textModel: string;
   /** Compatibility projection of the highest-priority enabled image model. */
@@ -181,7 +185,7 @@ export function validateUserAiBaseUrl(value: string): string {
     || /(?:^|\.)toonstudio\.cloud$/u.test(url.hostname)
     || (typeof location !== "undefined" && url.origin === location.origin)
   ) {
-    throw new Error("공개 HTTPS 클라우드 AI 주소를 입력하세요. localhost·사설망·사이트 자체 주소는 사용할 수 없습니다.");
+    throw new Error("공개 HTTPS 클라우드 AI 주소를 입력하세요. localhost, 사설망, 사이트 자체 주소는 사용할 수 없어요.");
   }
   return url.href.replace(/\/+$/u, "");
 }
@@ -193,7 +197,7 @@ export function validateUserAiPath(path: string): string {
     || path.split("/").some((part) => part === "." || part === "..")
     || path.length > 160
   ) {
-    throw new Error("API 경로는 /로 시작하는 상대 경로여야 합니다.");
+    throw new Error("API 경로는 /로 시작하는 상대 경로여야 해요.");
   }
   return path;
 }
@@ -227,7 +231,7 @@ function cleanSecret(value: unknown): string {
     const code = character.charCodeAt(0);
     return code < 32 || code === 127;
   });
-  if (!secret || hasControl) throw new Error("각 클라우드 연결에는 유효한 API 키가 필요합니다.");
+  if (!secret || hasControl) throw new Error("각 클라우드 연결에는 유효한 API 키가 필요해요.");
   return secret;
 }
 
@@ -246,7 +250,7 @@ function normalizeApiKeys(source: Record<string, unknown>): UserAiApiKeyProfile[
   const raw = Array.isArray(source.apiKeys)
     ? source.apiKeys
     : typeof source.apiKey === "string" && source.apiKey.trim()
-      ? [{ id: "key-1", label: "기본 키", apiKey: source.apiKey, enabled: true, priority: 100 }]
+      ? [{ id: "key-1", label: "기본 키", apiKey: source.apiKey, enabled: true, priority: 100, openRouterFreeBillingConfirmed: source.openRouterFreeBillingConfirmed }]
       : [];
   if (raw.length === 0 || raw.length > 12) {
     throw new Error("클라우드 연결마다 1~12개의 API 키를 등록하세요.");
@@ -260,14 +264,15 @@ function normalizeApiKeys(source: Record<string, unknown>): UserAiApiKeyProfile[
       id: cleanId(value.id ?? `key-${index + 1}`, "API 키 프로필 ID를 확인하세요."),
       label: cleanText(value.label ?? `키 ${index + 1}`, 120, "API 키 프로필 이름을 확인하세요."),
       apiKey: cleanSecret(value.apiKey),
+      ...(value.openRouterFreeBillingConfirmed === true ? { openRouterFreeBillingConfirmed: true } : {}),
       enabled: value.enabled !== false,
       priority: integerPriority(value.priority, (index + 1) * 100),
     };
   });
   if (new Set(result.map((item) => item.id)).size !== result.length) {
-    throw new Error("중복된 API 키 프로필 ID입니다.");
+    throw new Error("중복된 API 키 프로필 ID가 있어요.");
   }
-  if (!result.some((item) => item.enabled)) throw new Error("활성 API 키가 하나 이상 필요합니다.");
+  if (!result.some((item) => item.enabled)) throw new Error("활성 API 키가 하나 이상 필요해요.");
   return result;
 }
 
@@ -303,9 +308,9 @@ function normalizeModels(source: Record<string, unknown>): UserAiModelProfile[] 
     };
   });
   if (new Set(result.map((item) => item.id)).size !== result.length) {
-    throw new Error("중복된 AI 모델 프로필 ID입니다.");
+    throw new Error("중복된 AI 모델 프로필 ID가 있어요.");
   }
-  if (!result.some((item) => item.enabled)) throw new Error("활성 AI 모델이 하나 이상 필요합니다.");
+  if (!result.some((item) => item.enabled)) throw new Error("활성 AI 모델이 하나 이상 필요해요.");
   return result;
 }
 
@@ -316,7 +321,7 @@ function sortByPriority<T extends { priority: number; id: string }>(values: read
 export function userAiConnectionApiKeys(connection: UserAiConnection): UserAiApiKeyProfile[] {
   if (connection.apiKeys?.length) return sortByPriority(connection.apiKeys.filter((item) => item.enabled));
   return connection.apiKey.trim()
-    ? [{ id: "key-1", label: "기본 키", apiKey: connection.apiKey, enabled: true, priority: 100 }]
+    ? [{ id: "key-1", label: "기본 키", apiKey: connection.apiKey, enabled: true, priority: 100, openRouterFreeBillingConfirmed: connection.openRouterFreeBillingConfirmed === true }]
     : [];
 }
 
@@ -348,6 +353,7 @@ export function resolvedUserAiRoutes(
       routes.push({
         ...connection,
         apiKey: key.apiKey,
+        openRouterFreeBillingConfirmed: key.openRouterFreeBillingConfirmed === true,
         textModel: capability === "text" ? model.model : connection.textModel,
         imageModel: capability === "image" ? model.model : connection.imageModel,
         apiKeyProfileId: key.id,
@@ -439,7 +445,7 @@ function normalizeRouteAssignments(
 
 export function normalizeUserAiConfiguration(value: unknown): UserAiConfiguration {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw new Error("AI 설정 형식이 올바르지 않습니다.");
+    throw new Error("AI 설정 형식이 올바르지 않아요.");
   }
   const raw = value as Record<string, unknown>;
   if (
@@ -452,7 +458,7 @@ export function normalizeUserAiConfiguration(value: unknown): UserAiConfiguratio
     throw new Error("AI 설정 버전을 확인하세요.");
   }
   const connections = raw.connections.map((item): UserAiConnection => {
-    if (!item || typeof item !== "object" || Array.isArray(item)) throw new Error("잘못된 AI 연결입니다.");
+    if (!item || typeof item !== "object" || Array.isArray(item)) throw new Error("잘못된 AI 연결이에요.");
     const source = item as Record<string, unknown>;
     const id = cleanId(source.id, "AI 연결 ID를 확인하세요.");
     const label = cleanText(source.label, 300, "AI 연결 이름을 확인하세요.");
@@ -472,6 +478,7 @@ export function normalizeUserAiConfiguration(value: unknown): UserAiConfiguratio
       label,
       baseUrl,
       apiKey: firstKey?.apiKey ?? "",
+      ...(firstKey?.openRouterFreeBillingConfirmed ? { openRouterFreeBillingConfirmed: true } : {}),
       textModel: compatibility.textModel,
       imageModel: compatibility.imageModel,
       imageGenerationPath: validateUserAiPath(cleanText(source.imageGenerationPath, 160, "이미지 생성 경로를 확인하세요.")),
@@ -486,7 +493,7 @@ export function normalizeUserAiConfiguration(value: unknown): UserAiConfiguratio
     };
   });
   if (new Set(connections.map((item) => item.id)).size !== connections.length) {
-    throw new Error("중복된 AI 연결 ID입니다.");
+    throw new Error("중복된 AI 연결 ID가 있어요.");
   }
   const sourceAssignments = raw.assignments as Record<string, unknown>;
   const assignments = { ...EMPTY_ASSIGNMENTS } as Record<UserAiCapability, string | null>;

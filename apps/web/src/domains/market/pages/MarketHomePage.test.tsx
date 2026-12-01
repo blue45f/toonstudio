@@ -62,7 +62,7 @@ describe("MarketHomePage", () => {
 
     const heading = screen.getByRole("heading", { level: 1 });
     const browse = screen.getByRole("link", { name: "전체 소재 보기" });
-    const types = screen.getByRole("group", { name: "에셋 프리셋 선택" });
+    const types = screen.getByRole("group", { name: "소재 프리셋 선택" });
     const recent = screen.getByRole("heading", { name: "최근 공유" });
     const navigation = screen.getByRole("navigation", { name: "마켓 작업 선택" });
     if (!browse) throw new Error("소재 목록 진입이 없습니다.");
@@ -83,13 +83,13 @@ describe("MarketHomePage", () => {
     useResources.mockReturnValue(marketPage());
     render(<MemoryRouter initialEntries={["/market?section=explore"]}><MarketHomePage /></MemoryRouter>);
     const tiles = within(screen.getByRole("navigation", { name: "소재 카테고리" }));
-    for (const label of ["템플릿", "2D 에셋", "3D", "브러시", "색·보정"]) {
+    for (const label of ["템플릿", "2D 소재", "3D", "브러시", "색·보정"]) {
       expect(tiles.getByRole("link", { name: new RegExp(label) })).toBeTruthy();
     }
     expect(tiles.getByRole("link", { name: /템플릿/ }).getAttribute("href")).toBe("/market/browse?kind=template");
     const menu = within(screen.getByRole("navigation", { name: "마켓 주요 내비게이션" }));
     // 판매 진입은 "판매자 센터" 하나만 노출한다 (S1-5). 등록·관리는 센터의 탭이라 "배포하기" 링크는 따로 두지 않는다.
-    for (const label of ["찾아보기", "내 에셋", "찜 목록", "판매자 센터", "조건 맞춤", "후보 비교"]) {
+    for (const label of ["찾아보기", "내 소재", "찜한 소재", "판매자 센터", "조건 맞춤", "후보 비교"]) {
       expect(menu.getByRole("link", { name: label })).toBeTruthy();
     }
     expect(menu.getByRole("link", { name: "판매자 센터" }).getAttribute("href")).toBe("/market/seller");
@@ -212,7 +212,7 @@ it("작업군은 모바일에서 옆으로 넘기는 한 줄로 묶이고 제작
   const rail = screen.getByRole("list", { name: "리소스 작업군" });
   expect(rail.hasAttribute("data-site-rail")).toBe(true);
   const titles = within(rail).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
-  expect(titles).toEqual(["템플릿", "2D 에셋", "3D", "브러시", "색·보정"]);
+  expect(titles).toEqual(["템플릿", "2D 소재", "3D", "브러시", "색·보정"]);
 });
 
 
@@ -282,7 +282,7 @@ it("웹툰 5대 공정별 필수 에셋 스타터 가이드를 통해 공정별 
   useResources.mockReturnValue(marketPage());
   render(<MemoryRouter initialEntries={["/market?section=explore"]}><MarketHomePage /></MemoryRouter>);
 
-  const starterSection = screen.getByRole("region", { name: "웹툰 5대 공정별 필수 에셋 스타터 가이드" });
+  const starterSection = screen.getByRole("region", { name: "웹툰 5대 공정별 필수 소재 스타터 가이드" });
   expect(starterSection).toBeTruthy();
   expect(within(starterSection).getByRole("link", { name: /원고 위 시험 \(Fit Lab\) 바로가기/u }).getAttribute("href"))
     .toBe("/market/fit-lab");
@@ -322,7 +322,7 @@ it("선택 유형의 실제 일치 결과만 표시한다", () => {
 it("소재 필터는 탭 패널을 가장하지 않고 선택 상태를 알리는 충분한 크기의 버튼으로 제공한다", () => {
   useResources.mockReturnValue(marketPage());
   render(<MemoryRouter><MarketHomePage /></MemoryRouter>);
-  const filters = screen.getByRole("group", { name: "에셋 프리셋 선택" });
+  const filters = screen.getByRole("group", { name: "소재 프리셋 선택" });
   const buttons = within(filters).getAllByRole("button");
   expect(buttons).toHaveLength(6);
   expect(within(filters).queryByRole("tab")).toBeNull();
@@ -352,7 +352,7 @@ it("짧은 유형 이름 뒤에 상세 안내를 접어 두되 장착과 카탈�
   fireEvent.click(within(section).getByRole("button", { name: "2D 펜 · 브러시 · 선화" }));
   expect(details?.textContent).toContain("펜선, 수채, 이펙트 브러시");
   expect(within(section).getByRole("link", { name: "브러시 관리자로 장착" }).getAttribute("href")).toBe("/studio/brushes");
-  expect(within(section).getByRole("link", { name: "전체 에셋 카탈로그" }).getAttribute("href")).toBe("/market/browse");
+  expect(within(section).getByRole("link", { name: "전체 소재 카탈로그" }).getAttribute("href")).toBe("/market/browse");
 });
 
 it("Luminous Atelier 엠블럼과 44px 빠른 라이선스·소재 필터 칩을 제공한다", () => {

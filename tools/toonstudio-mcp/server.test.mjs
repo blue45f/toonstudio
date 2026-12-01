@@ -184,7 +184,32 @@ test("6. 기존 분업 OS 4종 · 무과금 AI & 현지화 5종 MCP 툴이 시�
   });
   assert.equal(assist.run.inputPreview.includes(fakeKey), false);
   assert.equal(callTool(engine, 28, "studio.localization.translate_episode", { targetLocales: ["en", "ja"] }).ok, true);
-  assert.equal(callTool(engine, 29, "studio.export.preflight_check", { platform: "naver-webtoon" }).verdict, "ready");
+  assert.equal(callTool(engine, 29, "studio.export.preflight_check", { platform: "naver-webtoon" }).verdict, "blocked");
+});
+
+test("필수 Rights BOM은 명시적으로 확인한 경우만 통과하고 생략한 검사는 구분한다", () => {
+  const engine = createToonStudioMcpEngine({ dryRun: true, env: {} });
+  const preflight = (args = {}) => callTool(engine, 1, "studio.export.preflight_check", args);
+  for (const input of [{}, { requireCleanRightsBom: true }, { rightsBomClean: null }, { rightsBomClean: "true" }, { rightsBomClean: false }]) {
+    const result = preflight(input);
+    assert.equal(result.ok, false);
+    assert.equal(result.verdict, "blocked");
+    assert.equal(result.checks.find((item) => item.id === "rights-bom").status, "blocked");
+  }
+  const verified = preflight({ rightsBomClean: true });
+  assert.equal(verified.verdict, "ready");
+  assert.equal(verified.checks.find((item) => item.id === "rights-bom").status, "pass");
+  for (const rightsBomClean of [undefined, false, true]) {
+    const skipped = preflight({ requireCleanRightsBom: false, rightsBomClean });
+    assert.equal(skipped.verdict, "ready");
+    const check = skipped.checks.find((item) => item.id === "rights-bom");
+    assert.equal(check.status, "skipped");
+    assert.match(check.detail, /생략/);
+  }
+  const narrow = preflight({ platform: "print-cmyk", rightsBomClean: true });
+  assert.equal(narrow.verdict, "needs-fix");
+  assert.equal(narrow.checks.find((item) => item.id === "canvas-resolution").status, "fix");
+  assert.equal(preflight({ platform: "print-cmyk" }).verdict, "blocked");
 });
 
 test("7. toonstudio_preflight_6platforms가 6대 플랫폼 규격·Rights BOM·미지원 입력을 점검한다", () => {
@@ -387,6 +412,37 @@ test("15. 브러시 100점 점검 · 3D VRM 밀착 점검 · 통합 소재 CC0 �
   assert.equal(materials.ok, true);
   assert.equal(materials.totalMatched, 1);
   assert.equal(materials.items[0].license, "cc0");
+});
+
+test("VRM 밀착 점검은 제공된 측정값만 판정하고 누락된 검사를 통과시키지 않는다", () => {
+  const engine = createToonStudioMcpEngine();
+  const auditFit = (args) => callTool(engine, 1, "toonstudio_vrm_3d_fit_audit", args);
+  const measured = { hairGapMm: 2.5, hairPenetrationMm: 0.5, handPose: "relaxed", groundY: -0.001, nonManifoldEdges: 0 };
+  const socket = { socket: "hat", itemId: "cap", offsetMm: 3, rotationDriftDeg: 5 };
+  const empty = auditFit({ avatarId: "hero" });
+  assert.equal(empty.ok, false);
+  assert.equal(empty.audit.verdict, "insufficient-data");
+  assert.equal(empty.audit.fitScore, null);
+  assert.deepEqual(empty.audit.checks, []);
+  assert.equal(empty.audit.missingMeasurements.length, 4);
+
+  const hairOnly = auditFit({ hairGapMm: 0, hairPenetrationMm: 0 }).audit;
+  assert.equal(hairOnly.verdict, "insufficient-data");
+  assert.deepEqual(hairOnly.checks.map((row) => row.id), ["hair-scalp-fit"]);
+  assert.equal(auditFit({ ...measured, hairGapMm: -1 }).audit.verdict, "insufficient-data");
+  assert.equal(auditFit({ ...measured, groundY: null }).audit.fitScore, null);
+  assert.equal(auditFit({ ...measured, equippedSockets: [null] }).audit.verdict, "insufficient-data");
+  const partialSocket = auditFit({ ...measured, equippedSockets: [{ socket: "hat", offsetMm: 0 }] }).audit;
+  assert.equal(partialSocket.fitScore, null);
+  assert.deepEqual(partialSocket.missingMeasurements, ["socket:hat"]);
+
+  assert.equal(auditFit({ nonManifoldEdges: 2 }).audit.verdict, "blocked");
+  assert.equal(auditFit({ ...measured, equippedSockets: [{ ...socket, offsetMm: 3.1 }] }).audit.verdict, "needs-refit");
+  const complete = auditFit({ ...measured, equippedSockets: [socket] }).audit;
+  assert.equal(complete.verdict, "pass");
+  assert.equal(complete.fitScore, 100);
+  assert.deepEqual(complete.missingMeasurements, []);
+  assert.equal(auditFit(measured).audit.checks.some((row) => row.id.startsWith("socket:")), false);
 });
 
 test("16. toonstudio_plugin_sandbox_verify가 승인·검토필요·위험조합 차단·시크릿 차단을 판정한다", () => {

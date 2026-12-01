@@ -211,7 +211,7 @@ export function StudioSelectionWorkbenchPanel({
     abortRef.current = controller;
     const session = createStudioColorRangeWorkerSession();
     setSourceJob("border");
-    setStatus(t("studio.panelStatus.selectionWorkbench.borderComputing", "선택 영역의 테두리를 계산하고 있습니다."));
+    setStatus(t("studio.panelStatus.selectionWorkbench.borderComputing", "선택 영역의 테두리를 계산하고 있어요."));
     try {
       const originalSize = imageSource
         ? await readStudioSelectionSourceSize(imageSource, controller.signal)
@@ -230,8 +230,8 @@ export function StudioSelectionWorkbenchPanel({
       if (controller.signal.aborted || abortRef.current !== controller) return;
       onCommitSelection(result.selection, "border");
       setStatus(result.selection
-        ? `${STUDIO_SELECTION_BORDER_PLACEMENTS.find((item) => item.id === borderPlacement)?.label} 테두리 ${effectiveBorderWidth}px를 선택했습니다. 선택 실행 취소로 복원할 수 있습니다.`
-        : t("studio.panelStatus.selectionWorkbench.borderEmpty", "이미지 안에 남는 테두리 영역이 없습니다. 선택 실행 취소로 복원할 수 있습니다."));
+        ? `${STUDIO_SELECTION_BORDER_PLACEMENTS.find((item) => item.id === borderPlacement)?.label} 테두리 ${effectiveBorderWidth}px를 선택했어요. 선택 실행 취소로 되돌릴 수 있어요.`
+        : t("studio.panelStatus.selectionWorkbench.borderEmpty", "이미지 안에 남는 테두리 영역이 없어요. 선택 실행 취소로 복원할 수 있어요."));
     } catch (error) {
       if (!controller.signal.aborted) setStatus(studioSelectionSourceErrorMessage(error));
     } finally {
@@ -251,8 +251,8 @@ export function StudioSelectionWorkbenchPanel({
     setSourceJob(kind);
     setStatus(
       kind === "subject"
-        ? t("studio.panelStatus.selectionWorkbench.subjectAnalyzing", "기기에서 피사체를 분석하고 있습니다.")
-        : t("studio.panelStatus.selectionWorkbench.opacityReading", "레이어 투명도를 읽고 있습니다."),
+        ? t("studio.panelStatus.selectionWorkbench.subjectAnalyzing", "기기에서 피사체를 분석하고 있어요.")
+        : t("studio.panelStatus.selectionWorkbench.opacityReading", "레이어 투명도를 읽고 있어요."),
     );
     try {
       if (kind === "opaque") {
@@ -267,7 +267,7 @@ export function StudioSelectionWorkbenchPanel({
         });
         if (controller.signal.aborted || abortRef.current !== controller) return;
         onCommitSelection(next, "select-opaque");
-        setStatus(next ? `레이어 불투명도를 ${selectedOperationLabel}으로 적용했습니다.` : "선택 영역이 비었습니다.");
+        setStatus(next ? `레이어 불투명도를 ‘${selectedOperationLabel}’ 방식으로 적용했어요.` : "선택 영역이 비었어요.");
       } else {
         const result = await selectSubjectFromImageSource({
           src: imageSource,
@@ -291,7 +291,7 @@ export function StudioSelectionWorkbenchPanel({
               { delegate: result.receipt.activeDelegate, transparency },
               "AI 피사체 선택 완료 · {delegate} · {transparency} · 이미지 업로드 없음",
             )
-            : "피사체 선택 결과가 비었습니다.",
+            : "피사체 선택 결과가 비었어요.",
         );
       }
     } catch (error) {
@@ -313,16 +313,16 @@ export function StudioSelectionWorkbenchPanel({
     const generation = smoothGenerationRef.current + 1;
     smoothGenerationRef.current = generation;
     setSourceJob("smooth");
-    setStatus(t("studio.panelStatus.selectionWorkbench.refinementPreparing", "선택 경계 정제기를 준비하고 있습니다."));
+    setStatus(t("studio.panelStatus.selectionWorkbench.refinementPreparing", "선택 경계 정제기를 준비하고 있어요."));
     try {
       const { smoothPixelSelection } = await import("./studio-selection-refinement");
       if (smoothGenerationRef.current !== generation) return;
       const next = smoothPixelSelection(selection, preset);
       onCommitSelection(next, "smooth");
-      setStatus(`선택 경계를 ${preset.label} 다듬었습니다.`);
+      setStatus(`선택 경계를 ‘${preset.label}’ 강도로 다듬었어요.`);
     } catch {
       if (smoothGenerationRef.current === generation) {
-        setStatus(t("studio.panelStatus.selectionWorkbench.refinementLoadFailed", "선택 경계 정제기를 불러오지 못했습니다. 다시 시도해 주세요."));
+        setStatus(t("studio.panelStatus.selectionWorkbench.refinementLoadFailed", "선택 경계 정제기를 불러오지 못했어요. 다시 시도해 주세요."));
       }
     } finally {
       if (smoothGenerationRef.current === generation) setSourceJob(null);
@@ -336,12 +336,12 @@ export function StudioSelectionWorkbenchPanel({
         setStatus(successMessage);
         return true;
       } catch {
-        setStatus(t("studio.panelStatus.selectionWorkbench.saveToWorkFailed", "작품에 선택을 저장하지 못했습니다. 기존 저장 선택을 유지했습니다."));
+        setStatus(t("studio.panelStatus.selectionWorkbench.saveToWorkFailed", "작품에 선택을 저장하지 못했어요. 기존 저장 선택을 유지했어요."));
         return false;
       }
     }
     if (!writeStudioSavedSelectionLibrary(resolvedStorage, scopeKey, next)) {
-      setStatus(t("studio.panelStatus.selectionWorkbench.saveStorageUnavailable", "브라우저 저장소를 사용할 수 없어 선택을 저장하지 못했습니다."));
+      setStatus(t("studio.panelStatus.selectionWorkbench.saveStorageUnavailable", "브라우저 저장소를 사용할 수 없어 선택을 저장하지 못했어요."));
       return false;
     }
     setLibrary(next);
@@ -360,16 +360,16 @@ export function StudioSelectionWorkbenchPanel({
       });
       const saved = next.items.find((item) => item.id === id);
       if (!saved) {
-        throw new Error(t("studio.panelStatus.selectionWorkbench.saveListAddFailed", "새 선택을 저장 목록에 추가하지 못했습니다."));
+        throw new Error(t("studio.panelStatus.selectionWorkbench.saveListAddFailed", "새 선택을 저장 목록에 추가하지 못했어요."));
       }
-      if (persistLibrary(next, `“${saved.name}” 선택을 이 기기에 저장했습니다.`)) {
+      if (persistLibrary(next, `“${saved.name}” 선택을 이 기기에 저장했어요.`)) {
         setName(`선택 ${next.items.length + 1}`);
       }
     } catch (error) {
       setStatus(
         error instanceof Error
           ? error.message
-          : t("studio.panelStatus.selectionWorkbench.saveFailed", "선택을 저장하지 못했습니다."),
+          : t("studio.panelStatus.selectionWorkbench.saveFailed", "선택을 저장하지 못했어요."),
       );
     }
   };
@@ -387,7 +387,7 @@ export function StudioSelectionWorkbenchPanel({
             선택 작업대
           </h4>
           <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
-            레이어 픽셀과 로컬 AI로 영역을 만들고, 경계를 다듬어 이름으로 다시 불러옵니다.
+            레이어 픽셀과 로컬 AI로 영역을 만들고, 경계를 다듬은 뒤 이름을 붙여 다시 불러와요.
           </p>
         </div>
         <span className="shrink-0 rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 text-[0.62rem] font-medium text-accent">
@@ -451,7 +451,7 @@ export function StudioSelectionWorkbenchPanel({
         </label>
         {!imageSource ? (
           <p className="text-[0.62rem] leading-relaxed text-warning">
-            검증된 이미지 픽셀을 준비한 뒤 선택 소스를 사용할 수 있습니다.
+            검증된 이미지 픽셀을 준비한 뒤에 선택 소스를 쓸 수 있어요.
           </p>
         ) : null}
       </div>
@@ -459,7 +459,7 @@ export function StudioSelectionWorkbenchPanel({
       <div className="space-y-2 rounded-lg border border-line/80 bg-bg/35 p-2.5" data-studio-selection-border="true">
         <span className="text-[0.68rem] font-semibold text-fg-2">테두리 선택</span>
         <p className="text-[0.62rem] leading-relaxed text-fg-3">
-          선택의 안쪽을 비우고 윤곽만 남깁니다. 구멍과 떨어진 영역의 경계에도 적용됩니다.
+          선택의 안쪽을 비우고 윤곽만 남겨요. 구멍과 떨어진 영역의 경계에도 적용돼요.
         </p>
         <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="선택 테두리 위치">
           {STUDIO_SELECTION_BORDER_PLACEMENTS.map((placement) => (
@@ -507,9 +507,9 @@ export function StudioSelectionWorkbenchPanel({
         </button>
         <p className="text-[0.6rem] leading-relaxed text-fg-3">
           {!borderGeometryValid
-            ? "이미지의 너비와 높이를 지정한 뒤 테두리를 선택할 수 있습니다."
+            ? "이미지의 너비와 높이를 정한 뒤 테두리를 선택할 수 있어요."
             : borderRaster.minimumWidthPx > STUDIO_SELECTION_BORDER_MAX_WIDTH_PX
-              ? t("studio.panelStatus.selectionWorkbench.borderTooLarge", "이미지가 너무 커서 테두리를 계산할 수 없습니다. 표시 크기를 줄여 주세요.")
+              ? t("studio.panelStatus.selectionWorkbench.borderTooLarge", "이미지가 너무 커서 테두리를 계산할 수 없어요. 표시 크기를 줄여 주세요.")
               : "원본 픽셀 경계로 계산 · 최소 1px · 현재 페더 유지"}
         </p>
       </div>
@@ -535,7 +535,7 @@ export function StudioSelectionWorkbenchPanel({
         </div>
         {!canSmoothPixelSelection(selection) ? (
           <p className="text-[0.62rem] leading-relaxed text-fg-3">
-            자유형 또는 점이 충분한 선택 경계에서 사용할 수 있습니다.
+            자유형 선택 경계나 점이 충분한 선택 경계에서 쓸 수 있어요.
           </p>
         ) : null}
       </div>
@@ -548,7 +548,7 @@ export function StudioSelectionWorkbenchPanel({
         {onSaveSelections && savedSelections === undefined && deviceLibrary.items.length > 0 ? (
           <button type="button" className="min-h-9 rounded-md border border-line px-2 text-[0.65rem] pointer-coarse:min-h-11"
             disabled={busy || sourceJob !== null}
-            onClick={() => persistLibrary(deviceLibrary, "이 기기의 저장 선택을 작품에 가져왔습니다.")}
+            onClick={() => persistLibrary(deviceLibrary, "이 기기에 저장한 선택을 작품으로 가져왔어요.")}
           >
             이 기기 선택 {deviceLibrary.items.length}개 작품에 가져오기
           </button>
@@ -591,7 +591,7 @@ export function StudioSelectionWorkbenchPanel({
                   disabled={busy || sourceJob !== null}
                   onClick={() => {
                     onCommitSelection(item.selection, "restore-saved");
-                    setStatus(`“${item.name}” 선택을 불러왔습니다.`);
+                    setStatus(`“${item.name}” 선택을 불러왔어요.`);
                   }}
                   aria-label={t(
                     "studio.panelStatus.selectionWorkbench.restoreSelectionAria",
@@ -613,7 +613,7 @@ export function StudioSelectionWorkbenchPanel({
                   disabled={busy || sourceJob !== null}
                   onClick={() => {
                     const next = removeStudioSavedSelection(library, item.id);
-                    persistLibrary(next, `“${item.name}” 저장 선택을 삭제했습니다.`);
+                    persistLibrary(next, `“${item.name}” 저장 선택을 삭제했어요.`);
                   }}
                   aria-label={`${item.name} 저장 선택 삭제`}
                 >
@@ -624,7 +624,7 @@ export function StudioSelectionWorkbenchPanel({
           </ul>
         ) : (
           <p className="text-[0.62rem] leading-relaxed text-fg-3">
-            {onSaveSelections ? t("studio.panelStatusCat5.selectionWorkbench.savedSelectionsEmptyWithArchive", "자주 다시 쓰는 선택을 이름으로 저장하세요. 작품 자동저장과 프로젝트 아카이브에 함께 보존됩니다.") : t("studio.panelStatusCat5.selectionWorkbench.savedSelectionsEmptyLocalOnly", "자주 다시 쓰는 선택 경계를 이름으로 저장해 두세요. 프로젝트 데이터에는 포함되지 않습니다.")}
+            {onSaveSelections ? t("studio.panelStatusCat5.selectionWorkbench.savedSelectionsEmptyWithArchive", "자주 다시 쓰는 선택을 이름으로 저장하세요. 작품 자동저장과 프로젝트 아카이브에 함께 보존돼요.") : t("studio.panelStatusCat5.selectionWorkbench.savedSelectionsEmptyLocalOnly", "자주 다시 쓰는 선택 경계를 이름으로 저장해 두세요. 프로젝트 데이터에는 포함되지 않아요.")}
           </p>
         )}
       </div>

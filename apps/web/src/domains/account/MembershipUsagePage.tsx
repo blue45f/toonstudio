@@ -1,5 +1,5 @@
 // 수익화 i18n 네임스페이스는 셸 번들에서 분리됨 — 페이지 평가 시점에 동기 등록한다.
-import "@/domains/monetization/public/i18n";
+import { ensureMonetizationI18n } from "@/domains/monetization/public/i18n";
 import {
   AlertTriangle,
   Bell,
@@ -29,6 +29,8 @@ import { useI18n } from "@/shared/lib/i18n-core";
 import { useApp } from "@/shared/lib/store";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { MEMBERSHIP_PLAN_POLICIES } from "@toonstudio/core/membership-wallet";
+
+ensureMonetizationI18n();
 
 function useNumberLocale(): Intl.NumberFormat {
   const lang = useI18n((state) => state.lang);
@@ -73,7 +75,7 @@ export function MembershipUsagePage() {
       setError(null);
       setOverview(await getMembershipOperationsOverview());
     } catch {
-      setError(t("멤버십 사용량을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.", "Could not load membership usage. Please try again later."));
+      setError(t("멤버십 사용량을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.", "Could not load membership usage. Please try again later."));
     }
   }, [t]);
 
@@ -98,7 +100,7 @@ export function MembershipUsagePage() {
           icon={Gauge}
           eyebrow="MEMBERSHIP USAGE"
           title={t("내 멤버십 사용량", "My membership usage")}
-          description={t("저장공간과 활동 포인트 사용량은 로그인 후 확인할 수 있습니다.", "You can check your storage and activity point usage after signing in.")}
+          description={t("저장공간과 활동 포인트 사용량은 로그인 후 확인할 수 있어요.", "You can check your storage and activity point usage after signing in.")}
         />
         <button
           type="button"
@@ -117,7 +119,7 @@ export function MembershipUsagePage() {
         icon={Gauge}
         eyebrow="MEMBERSHIP USAGE"
         title={t("내 멤버십 사용량", "My membership usage")}
-        description={t("실제 서버에 저장된 Studio 자산, 오늘 업로드량, 활동 포인트 적립 잔여량을 확인합니다. 멤버십이 낮아져 한도를 넘더라도 기존 데이터는 자동 삭제하지 않습니다.", "Check your Studio assets stored on the server, today's upload volume, and remaining activity points. Even if your membership drops and you exceed limits, existing data is never deleted automatically.")}
+        description={t("실제 서버에 저장된 Studio 자산, 오늘 업로드량, 활동 포인트 적립 잔여량을 확인해요. 멤버십이 낮아져 한도를 넘더라도 기존 데이터는 자동 삭제하지 않아요.", "Check your Studio assets stored on the server, today's upload volume, and remaining activity points. Even if your membership drops and you exceed limits, existing data is never deleted automatically.")}
         aside={
           <SectionArt
             image="studio-lobby"
@@ -220,13 +222,13 @@ export function MembershipUsagePage() {
                 <div>
                   <h2 className="font-bold text-fg">
                     {overview.storage.status === "warning"
-                      ? t("저장공간 한도에 가까워지고 있습니다.", "You are approaching your storage limit.")
+                      ? t("저장공간 한도에 가까워지고 있어요.", "You are approaching your storage limit.")
                       : overview.storage.status === "grace"
-                        ? t("현재 멤버십 저장공간 한도를 초과했습니다.", "You have exceeded your membership storage limit.")
-                        : t("새 업로드가 제한된 상태입니다.", "New uploads are currently restricted.")}
+                        ? t("현재 멤버십 저장공간 한도를 초과했어요.", "You have exceeded your membership storage limit.")
+                        : t("새 업로드가 제한된 상태예요.", "New uploads are currently restricted.")}
                   </h2>
                   <p className="mt-2 text-sm leading-6 text-fg-2">
-                    {t("기존 작품과 파일은 자동 삭제되지 않습니다. 새 업로드는 한도 이하로 정리될 때까지 제한될 수 있습니다.", "Existing works and files are never deleted automatically. New uploads may be restricted until usage is back under the limit.")}
+                    {t("기존 작품과 파일은 자동 삭제되지 않아요. 새 업로드는 한도 이하로 정리될 때까지 제한될 수 있어요.", "Existing works and files are never deleted automatically. New uploads may be restricted until usage is back under the limit.")}
                     {overview.storage.graceEndsAt
                       ? t(` 데이터 보존 유예 상태 기준일: ${new Date(overview.storage.graceEndsAt).toLocaleDateString(locale)}.`, ` Data retention grace reference date: ${new Date(overview.storage.graceEndsAt).toLocaleDateString(locale)}.`)
                       : ""}
@@ -247,8 +249,8 @@ export function MembershipUsagePage() {
                   art="none"
                   icon={Gauge}
                   className="mt-5 p-4 sm:p-5"
-                  title={t("오늘 적립할 수 있는 활동이 없습니다", "No earning activities today")}
-                  description={t("작품을 만들거나 커뮤니티에 참여하면 이곳에 활동 포인트 현황이 표시됩니다.", "Create a work or join the community and your activity point status will appear here.")}
+                  title={t("오늘 적립할 수 있는 활동이 없어요", "No earning activities today")}
+                  description={t("작품을 만들거나 커뮤니티에 참여하면 이곳에 활동 포인트 현황이 표시돼요.", "Create a work or join the community and your activity point status will appear here.")}
                   primary={{ href: "/studio", label: t("스튜디오 열기", "Open Studio") }}
                 />
               ) : (
@@ -280,7 +282,7 @@ export function MembershipUsagePage() {
               {overview.notices.length === 0 ? (
                 <div className="mt-5 flex items-center gap-2 rounded-2xl bg-card/45 p-4 text-sm text-fg-2">
                   <CheckCircle2 size={18} className="text-good" aria-hidden />
-                  {t("확인할 알림이 없습니다.", "No notices to review.")}
+                  {t("확인할 알림이 없어요.", "No notices to review.")}
                 </div>
               ) : (
                 <div className="mt-5 space-y-3">

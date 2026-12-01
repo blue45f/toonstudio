@@ -118,7 +118,7 @@ export function StudioSixPerspectiveReviewDrawer({
             </p>
           ) : (
             <p className="text-[0.72rem] text-fg-2">
-              바뀐 노드만 골라 검수해 기존 해결·보류 판정을 유지합니다.
+              바뀐 노드만 골라 검수해 기존 해결·보류 판정을 유지해요.
             </p>
           )}
         </div>
@@ -159,7 +159,7 @@ export function StudioSixPerspectiveReviewDrawer({
         >
           <span className="inline-flex items-center gap-1.5 font-semibold tabular-nums">
             <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
-            이전 검수 이후 내용이 바뀐 항목 {staleCount}건이 있습니다.
+            이전 검수 이후 내용이 바뀐 항목 {staleCount}건이 있어요.
           </span>
           <button
             type="button"
@@ -295,7 +295,7 @@ export function StudioSixPerspectiveReviewDrawer({
 
       {visibleFindings.length === 0 ? (
         <p className="rounded-xl border border-line bg-card px-4 py-6 text-center text-xs text-fg-2">
-          조건에 맞는 검수 항목이 없습니다.
+          조건에 맞는 검수 항목이 없어요.
         </p>
       ) : (
         <ul className="flex max-h-[28rem] flex-col gap-2.5 overflow-y-auto overscroll-contain">

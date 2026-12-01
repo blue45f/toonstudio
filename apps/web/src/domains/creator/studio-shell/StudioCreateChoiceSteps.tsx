@@ -112,7 +112,7 @@ export type StudioCreateStartChoice = StudioProjectStartPoint | "editor";
 
 const EDITOR_START = {
   id: "editor", titleKo: "편집기에서 바로 시작", titleEn: "Start in the editor",
-  descriptionKo: "선택한 크기로 첫 문서를 엽니다.", descriptionEn: "Open the first document at the selected size.",
+  descriptionKo: "선택한 크기로 첫 문서를 열어요.", descriptionEn: "Open the first document at the selected size.",
 } as const;
 
 const START_WORKSPACES: Record<StudioCreateStartChoice, { art: StudioArtworkTool; ko: string; en: string }> = {

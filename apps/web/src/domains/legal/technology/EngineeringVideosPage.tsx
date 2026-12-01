@@ -55,9 +55,9 @@ const STORYBOARD = OVERVIEW_FILM.scenes.map((scene, index) => {
 const RENDER_PIPELINE = [
   { ko: "기술 스토리 콘텐츠와 장면 구성을 코드 리뷰", en: "Review engineering content and scene composition in code" },
   { ko: "수동 GitHub Actions workflow에서 형식 선택", en: "Choose a format in a manual GitHub Actions workflow" },
-  { ko: "Remotion typecheck 후 H.264 MP4·poster·manifest 생성", en: "Typecheck Remotion and generate H.264 MP4, poster and manifest" },
+  { ko: "Remotion typecheck 후 H.264 MP4와 poster, manifest 생성", en: "Typecheck Remotion and generate H.264 MP4, poster and manifest" },
   { ko: "자동 게시 없이 30일 review artifact 업로드", en: "Upload a 30-day review artifact without automatic publishing" },
-  { ko: "사람이 자막·권리·실제 화면 일치 여부를 검수 후 배포", en: "A person reviews captions, rights and product accuracy before distribution" },
+  { ko: "사람이 자막과 권리, 실제 화면과 맞는지 검수한 뒤 배포", en: "A person reviews captions, rights and product accuracy before distribution" },
 ] as const;
 
 export function EngineeringVideosPage() {
@@ -137,7 +137,7 @@ export function EngineeringVideosPage() {
                 {bi("브라우저 제작실을 만든 판단과 검증", "Decisions and evidence behind a browser studio")}
               </h2>
               <p className="mt-4 max-w-lg text-xs leading-6 text-fg-2 sm:text-sm sm:leading-7">
-                {bi("문제 → 도메인 경계 → 로컬 실행 → 전문 엔진 → 데이터 → 검증 → 재사용", "Problem → domain boundary → local execution → specialist engines → data → verification → reuse")
+                {bi("문제, 도메인 경계, 로컬 실행, 전문 엔진, 데이터, 검증, 재사용 순서", "Problem → domain boundary → local execution → specialist engines → data → verification → reuse")
                 }
               </p>
             </div>
@@ -205,14 +205,14 @@ export function EngineeringVideosPage() {
         </h2>
         <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2">
           {bi(
-            "Remotion typecheck 후 H.264 MP4·poster·한/영 자막(VTT)으로 렌더된 제품 투어 영상입니다. 이 파이프라인의 실제 출력 품질과 자막·나레이션 처리 방식을 보여주는 예시이며, 기술 스토리 필름 자체는 검수 후 별도 배포됩니다.",
+            "Remotion typecheck를 거쳐 H.264 MP4와 poster, 한국어·영어 자막(VTT)으로 렌더한 제품 투어 영상입니다. 이 파이프라인의 실제 출력 품질과 자막, 내레이션 처리 방식을 보여 주는 예시이며, 기술 스토리 필름은 검수한 뒤 따로 배포합니다.",
             "A product-tour film rendered through the same pipeline: Remotion typecheck, then H.264 MP4, poster and Korean/English subtitle (VTT) output. This sample shows the pipeline's actual output quality and its caption/narration handling; the engineering story film itself is distributed separately after review.",
           )}
         </p>
         {videoFailed ? (
           <MotionEmptyState
             kind="empty"
-            title={bi("렌더 결과물을 아직 열 수 없어요", "The rendered artifact is not available yet")}
+            title={bi("렌더 결과물을 아직 열 수 없습니다", "The rendered artifact is not available yet")}
             description={bi(
               "같은 파이프라인의 렌더 결과물은 검수 후 별도 배포됩니다. 위 웹 스토리보드와 발표 모드에서 같은 내용을 확인할 수 있습니다.",
               "Renders from this pipeline are distributed separately after review. The same content is available in the web storyboard and presentation mode above.",
@@ -251,7 +251,7 @@ export function EngineeringVideosPage() {
             <ArrowRight size={15} aria-hidden="true" />
           </Link>
           <p className="text-xs leading-5 text-fg-3">
-            {bi("8:24 · 30fps · 합성 내레이션과 자막 포함", "8:24 · 30fps · synthesized narration with captions")}
+            {bi("4:52 · 30fps · 합성 내레이션과 자막 포함", "4:52 · 30fps · synthesized narration with captions")}
           </p>
         </div>
       </section>

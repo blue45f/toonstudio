@@ -66,7 +66,7 @@ describe("MarketplaceAuthoringWorkshop", () => {
 
   it("shares the lifecycle with 3D assets while switching technical fields", () => {
     render(<MarketplaceAuthoringWorkshop />);
-    fireEvent.click(screen.getByRole("button", { name: "3D 에셋" }));
+    fireEvent.click(screen.getByRole("button", { name: "3D 소재" }));
     fireEvent.click(screen.getByRole("tab", { name: /엔진·구성/u }));
 
     expect(screen.getByLabelText("polygonCount")).toBeTruthy();

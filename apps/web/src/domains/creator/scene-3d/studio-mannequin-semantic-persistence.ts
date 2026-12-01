@@ -18,6 +18,7 @@ import {
   type StudioMannequinHandContactTargetId,
 } from "./studio-mannequin-gesture-dynamics";
 import {
+  buildStudioMannequinSpec,
   clampStudioMannequinBodyParams,
   clampStudioMannequinJointRotation,
   type StudioMannequinBodyParams,
@@ -92,7 +93,7 @@ export type StudioMannequinStateImportResult =
 function inspectRigRecoveryWarnings(rawRig: unknown): string[] {
   if (rawRig === undefined) return [];
   if (typeof rawRig !== "object" || rawRig === null || Array.isArray(rawRig)) {
-    return ["형식이 잘못된 사면도·접촉 설정을 기본값으로 복구했습니다."];
+    return ["형식이 잘못된 사면도·접촉 설정을 기본값으로 복구했어요."];
   }
   const src = rawRig as Record<string, unknown>;
   const issues: string[] = [];
@@ -134,7 +135,7 @@ function inspectRigRecoveryWarnings(rawRig: unknown): string[] {
     issues.push("카메라 투영 방식");
   }
   return issues.length > 0
-    ? [`일부 비정상 설정(${issues.join(", ")})을 안전한 기본값으로 복구했습니다.`]
+    ? [`일부 비정상 설정(${issues.join(", ")})을 안전한 기본값으로 복구했어요.`]
     : [];
 }
 
@@ -148,7 +149,7 @@ export function importStudioMannequinStateWithDiagnostics(
       return {
         ok: false,
         reason: "oversized",
-        messageKo: "데생 인형 파일 크기가 한도(24KB)를 초과합니다. 기존 포즈 데이터를 그대로 유지합니다.",
+        messageKo: "데생 인형 파일 크기가 한도(24KB)를 초과해요. 기존 포즈 데이터를 그대로 유지해요.",
       };
     }
     try {
@@ -157,7 +158,7 @@ export function importStudioMannequinStateWithDiagnostics(
       return {
         ok: false,
         reason: "corrupt-json",
-        messageKo: "유효하지 않은 JSON 구문입니다. 기존 포즈 데이터를 그대로 유지합니다.",
+        messageKo: "유효하지 않은 JSON 구문이에요. 기존 포즈 데이터를 그대로 유지해요.",
       };
     }
   }
@@ -166,7 +167,7 @@ export function importStudioMannequinStateWithDiagnostics(
     return {
       ok: false,
       reason: "invalid-shape",
-      messageKo: "유효하지 않은 데생 인형 데이터 형식입니다. 기존 포즈 데이터를 그대로 유지합니다.",
+      messageKo: "유효하지 않은 데생 인형 데이터 형식이에요. 기존 포즈 데이터를 그대로 유지해요.",
     };
   }
 
@@ -177,7 +178,7 @@ export function importStudioMannequinStateWithDiagnostics(
       return {
         ok: false,
         reason: "unsupported-version",
-        messageKo: `지원하지 않는 포즈 문서 버전(v${String(doc.version)})입니다. 기존 포즈 데이터를 그대로 유지합니다.`,
+        messageKo: `지원하지 않는 포즈 문서 버전(v${String(doc.version)})이에요. 기존 포즈 데이터를 그대로 유지해요.`,
       };
     }
     return {
@@ -187,7 +188,7 @@ export function importStudioMannequinStateWithDiagnostics(
         params: clampStudioMannequinBodyParams(options.fallbackParams),
         pose: normalizeStudioMannequinPose(doc),
       },
-      warnings: ["포즈 전용(v1) 문서를 불러와 현재 체형을 유지한 채 포즈를 적용했습니다."],
+      warnings: ["포즈 전용(v1) 문서를 불러와 현재 체형을 유지한 채 포즈를 적용했어요."],
     };
   }
 
@@ -198,7 +199,7 @@ export function importStudioMannequinStateWithDiagnostics(
     const partner = normalizeStudioMannequinPartner(doc.partner);
     const rig = canonicalizeStudioMannequinRigState(doc.rig);
     const warnings = [
-      "구버전 데생 인형 데이터를 현재 규격으로 안전하게 복구했습니다.",
+      "구버전 데생 인형 데이터를 현재 규격으로 안전하게 복구했어요.",
       ...inspectRigRecoveryWarnings(doc.rig),
     ];
     return {
@@ -218,7 +219,7 @@ export function importStudioMannequinStateWithDiagnostics(
     return {
       ok: false,
       reason: "invalid-kind",
-      messageKo: "데생 인형 전용 JSON 파일이 아닙니다. 기존 포즈 데이터를 그대로 유지합니다.",
+      messageKo: "데생 인형 전용 JSON 파일이 아니에요. 기존 포즈 데이터를 그대로 유지해요.",
     };
   }
 
@@ -230,7 +231,7 @@ export function importStudioMannequinStateWithDiagnostics(
     return {
       ok: false,
       reason: "unsupported-version",
-      messageKo: `지원하지 않는 데생 인형 문서 버전(v${String(doc.version)})입니다. 기존 포즈 데이터를 그대로 유지합니다.`,
+      messageKo: `지원하지 않는 데생 인형 문서 버전(v${String(doc.version)})이에요. 기존 포즈 데이터를 그대로 유지해요.`,
     };
   }
 
@@ -244,7 +245,7 @@ export function importStudioMannequinStateWithDiagnostics(
   const warnings = inspectRigRecoveryWarnings(doc.rig);
 
   if (doc.version === STUDIO_MANNEQUIN_STATE_DOC_RIG_VERSION && doc.rig === undefined) {
-    warnings.push("누락된 v3 사면도·접촉 설정을 기본값으로 복구했습니다.");
+    warnings.push("누락된 v3 사면도·접촉 설정을 기본값으로 복구했어요.");
   }
 
   const sourceFormat: StudioMannequinStateImportSourceFormat =
@@ -277,7 +278,7 @@ export function parseStudioMannequinShareHashWithDiagnostics(
     return {
       ok: false,
       reason: "corrupt-json",
-      messageKo: "공유 링크의 데생 인형 데이터가 비어 있습니다. 기존 포즈 데이터를 그대로 유지합니다.",
+      messageKo: "공유 링크의 데생 인형 데이터가 비어 있어요. 기존 포즈 데이터를 그대로 유지해요.",
     };
   }
   try {
@@ -287,7 +288,7 @@ export function parseStudioMannequinShareHashWithDiagnostics(
     return {
       ok: false,
       reason: "corrupt-json",
-      messageKo: "공유 링크 인코딩이 손상되었습니다. 기존 포즈 데이터를 그대로 유지합니다.",
+      messageKo: "공유 링크 인코딩이 손상됐어요. 기존 포즈 데이터를 그대로 유지해요.",
     };
   }
 }
@@ -550,8 +551,9 @@ export function resolveUndoRedoSemanticStep(input: {
       : redoStudioPoseHistory(input.history, input.currentPose, input.currentMeta);
   if (!step) return null;
   const meta = step.meta ?? {};
-  const pose = hasActiveStudioMannequinSemanticContacts(meta)
-    ? retargetStudioMannequinSemanticPose(input.spec, step.pose, meta, input.locks)
-    : step.pose;
+  if (!hasActiveStudioMannequinSemanticContacts(meta)) return { history: step.history, pose: step.pose, meta };
+  // 손끝도 지면 접촉점이므로 현재 체형·호흡에 복원할 손의 굽힘을 반영한다.
+  const spec = meta.hands ? buildStudioMannequinSpec(input.spec.params, meta.hands.fingerPose) : input.spec;
+  const pose = retargetStudioMannequinSemanticPose(spec, step.pose, meta, input.locks);
   return { history: step.history, pose, meta };
 }
