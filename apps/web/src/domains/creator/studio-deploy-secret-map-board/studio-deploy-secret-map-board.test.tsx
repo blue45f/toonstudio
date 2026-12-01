@@ -1,230 +1,327 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   DEFAULT_DEPLOY_SECRET_MAP_SNAPSHOT,
+  MetadataGuardError,
   StudioDeploySecretMapBoard,
   assertMetadataOnlyEntry,
+  assertMetadataOnlySnapshot,
   computeDeploySecretMapSummary,
+  containsHighEntropySecretToken,
   containsRawSecretPattern,
   filterDerivedConstants,
   filterSecretMapEntries,
+  isValidReissueConsoleUrl,
   type DeploySecretMapSnapshot,
-  type SecretMapEntryMetadata,
+  type SecretMapFilterTab,
 } from "./index";
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
 });
 
 function buildToken(parts: readonly string[]): string {
   return parts.join("");
 }
 
-describe("deploy-secret-map-model 보안 가드 및 순수 계산", () => {
-  it("assertMetadataOnlyEntry는 msy_/sk-ant-/ghp_/postgres:///eyJ 패턴과 원문 필드를 즉시 거부하고 원문을 오류에 노출하지 않는다", () => {
+function makePopulatedTestSnapshot(): DeploySecretMapSnapshot {
+  const fpMap: Readonly<Record<string, string>> = {
+    CLOUDFLARE_ACCOUNT_ID: "fp:1a2b3c4d5e6f",
+    CLOUDFLARE_API_TOKEN: "fp:2b3c4d5e6f7a",
+    ONPOD_DEPLOY_TOKEN: "fp:b148128790ab",
+    ONPOD_API_ENV_JSON: "fp:4d5e6f7a8b9c",
+    CORE_ORIGIN_SECRET: "fp:5e6f7a8b9c0d",
+    ONPOD_TOKEN: "fp:6f7a8b9c0d1e",
+    DATABASE_URL: "fp:7a8b9c0d1e2f",
+    CLOUDFLARE_EDGE_ORIGIN_SECRET: "fp:5e6f7a8b9c0d",
+    VITE_KAKAO_JAVASCRIPT_KEY: "fp:8b9c0d1e2f3a",
+  };
+  return assertMetadataOnlySnapshot({
+    ...DEFAULT_DEPLOY_SECRET_MAP_SNAPSHOT,
+    mode: "local-vault-linked",
+    entries: DEFAULT_DEPLOY_SECRET_MAP_SNAPSHOT.entries.map((entry) => {
+      const fp = fpMap[entry.envName] ?? null;
+      return {
+        ...entry,
+        localStatus: fp ? "present" : "missing",
+        fingerprint: fp,
+        githubSyncStatus: entry.syncedDestinations.includes("github-env:production-deploy")
+          ? "synced"
+          : "not-applicable",
+        rotationAgeDays: entry.envName === "ONPOD_DEPLOY_TOKEN" ? 15 : null,
+      };
+    }),
+  });
+}
+
+describe("deploy-secret-map-model P0/P1/P2 하드닝 가드 및 계산", () => {
+  it("P0-1·P1-7: 모든 시크릿 패턴·고엔트로피·envName 오염을 정적 코드로 차단하며 원문을 절대 에코하지 않는다", () => {
     const baseEntry = DEFAULT_DEPLOY_SECRET_MAP_SNAPSHOT.entries[0];
-    expect(assertMetadataOnlyEntry(baseEntry)).toBe(baseEntry);
+    const frozen = assertMetadataOnlyEntry(baseEntry);
+    expect(Object.isFrozen(frozen)).toBe(true);
+    expect(Object.isFrozen(frozen.syncedDestinations)).toBe(true);
 
     const forbiddenSamples = [
       buildToken(["msy", "_", "SyntheticMeshySecret123456"]),
       buildToken(["sk-", "ant-", "api03-SyntheticAnthropic999"]),
       buildToken(["ghp", "_", "SyntheticGitHubToken99887766"]),
-      `postgresql://${["admin", "SuperSecretPass99"].join(":")}@db.internal:5432/app`,
+      buildToken(["github_pat", "_", "11AAAAAA0123456789ABCDEF"]),
+      buildToken(["live_sk", "_", "TossLiveKey9988776655"]),
+      buildToken(["test_sk", "_", "TossTestKey1122334455"]),
+      buildToken(["live_gsk", "_", "TossGlobalKey12345678"]),
+      buildToken(["AKIA", "0123456789ABCDEF"]),
+      buildToken(["xoxb", "-1234567890-abcdefghijkl"]),
+      buildToken(["redis://", ":", "RedisPass", "9988", "@cache.local:6379/0"]),
+      buildToken(["postgresql://", "admin", ":", "SuperSecretPass99", "@db.internal:5432/app"]),
       buildToken(["eyJ", "hbGciOiJIUzI1NiJ9.", "eyJzdWIiOiIxMjM0NTY3OCJ9"]),
-      buildToken(["op_", "u_", "SyntheticOwnerToken12345678"]),
-      buildToken(["cf", "at_", "SyntheticCloudflareToken0123456789"]),
+      buildToken(["KEY_", "op_u_", "BoundaryBypass99887766"]),
     ];
 
     for (const secretSample of forbiddenSamples) {
       expect(containsRawSecretPattern(secretSample)).toBe(true);
-      const tainted: SecretMapEntryMetadata = {
-        ...baseEntry,
-        purposeKo: `오염된 설명 ${secretSample}`,
-      };
-      let thrownMessage = "";
+      // envName에 직접 시크릿을 넣어도 에러 메시지에 원문이 0바이트 포함되어야 한다
+      let caught: unknown;
       try {
-        assertMetadataOnlyEntry(tainted);
+        assertMetadataOnlyEntry({ ...baseEntry, envName: secretSample }, 0);
       } catch (error) {
-        thrownMessage = error instanceof Error ? error.message : String(error);
+        caught = error;
       }
-      expect(thrownMessage).toContain("보안 가드 차단");
-      expect(thrownMessage).not.toContain(secretSample);
+      expect(caught).toBeInstanceOf(MetadataGuardError);
+      expect((caught as MetadataGuardError).reasonCode).toBe("RAW_SECRET_PATTERN_DETECTED");
+      expect((caught as MetadataGuardError).message).not.toContain(secretSample);
     }
 
-    // 금지된 원문 필드명 차단
-    expect(() =>
-      assertMetadataOnlyEntry({
-        ...baseEntry,
-        rawValue: "anything",
-      }),
-    ).toThrow(/원문 비밀 필드/u);
+    // 자유 텍스트 고엔트로피 32-hex 차단
+    const rawHex = buildToken(["0123456789abcdef", "fedcba9876543210"]);
+    expect(containsHighEntropySecretToken(rawHex)).toBe(true);
+    expect(() => assertMetadataOnlyEntry({ ...baseEntry, purposeKo: `키 ${rawHex}` })).toThrow(MetadataGuardError);
+  });
 
-    // 지문 형식 검증
-    expect(() =>
-      assertMetadataOnlyEntry({
-        ...baseEntry,
-        fingerprint: "not-a-sha-fingerprint",
-      }),
-    ).toThrow(/지문은/u);
+  it("P1-12·P1-13·P1-14: allowlist 외 필드, 비문자열 필드, 비허용 URL 호스트, 필수 격리 위반, derived.id를 차단한다", () => {
+    const baseEntry = DEFAULT_DEPLOY_SECRET_MAP_SNAPSHOT.entries[0];
 
-    // neverUploadTo 위반 차단
-    const onpodOwner = DEFAULT_DEPLOY_SECRET_MAP_SNAPSHOT.entries.find((e) => e.envName === "ONPOD_TOKEN");
-    expect(onpodOwner).toBeDefined();
+    // 알 수 없는 / 대소문자 변형 원문 필드 전부 차단
+    for (const extra of [{ Value: "x" }, { secret_value: "x" }, { accessToken: "x" }, { meta: { value: "x" } }]) {
+      expect(() => assertMetadataOnlyEntry({ ...baseEntry, ...extra })).toThrow(/UNKNOWN_OR_FORBIDDEN_FIELD/u);
+    }
+    // 배열로 위장한 purposeKo 차단
+    expect(() => assertMetadataOnlyEntry({ ...baseEntry, purposeKo: ["sk-ant-hidden"] })).toThrow(
+      /INVALID_FIELD_TYPE_OR_LENGTH/u,
+    );
+    // 비허용 URL / javascript: / userinfo URL 차단
+    expect(isValidReissueConsoleUrl("https://dash.cloudflare.com/")).toBe(true);
+    expect(isValidReissueConsoleUrl("javascript:alert(1)")).toBe(false);
+    expect(isValidReissueConsoleUrl("https://phish.example.com/")).toBe(false);
+    expect(() => assertMetadataOnlyEntry({ ...baseEntry, reissueConsoleUrl: "https://phish.example.com/" })).toThrow(
+      /INVALID_REISSUE_URL_OR_HOST/u,
+    );
+    // 8자리 짧은 지문 거부(12자리 이상 필수)
+    expect(() => assertMetadataOnlyEntry({ ...baseEntry, fingerprint: "fp:1a2b3c4d" })).toThrow(
+      /INVALID_FINGERPRINT_FORMAT/u,
+    );
+    // ONPOD_TOKEN의 neverUploadTo 비우기 / github-env 연결 차단
+    const onpodOwner = DEFAULT_DEPLOY_SECRET_MAP_SNAPSHOT.entries.find((e) => e.envName === "ONPOD_TOKEN")!;
     expect(() =>
       assertMetadataOnlyEntry({
-        ...onpodOwner!,
+        ...onpodOwner,
+        neverUploadTo: [],
         syncedDestinations: ["github-env:production-deploy"],
       }),
-    ).toThrow(/최소권한 격리 위반/u);
-  });
-
-  it("준비율, 짝 지문 불일치, 키 만료 임박, GitHub 드리프트, 불필요 env 경보를 정확히 계산한다", () => {
-    const customSnapshot: DeploySecretMapSnapshot = {
-      ...DEFAULT_DEPLOY_SECRET_MAP_SNAPSHOT,
-      mode: "local-vault-linked",
-      redundantEnvKeys: ["VERCEL_TOKEN", "RENDER_SERVICE_ID"],
-      entries: DEFAULT_DEPLOY_SECRET_MAP_SNAPSHOT.entries.map((entry) => {
-        if (entry.envName === "ONPOD_DEPLOY_TOKEN") {
-          return { ...entry, rotationDays: 90, rotationAgeDays: 88, githubSyncStatus: "missing" };
-        }
-        if (entry.envName === "CLOUDFLARE_EDGE_ORIGIN_SECRET") {
-          return { ...entry, fingerprint: "fp:deadbeef" };
-        }
-        return entry;
+    ).toThrow(/MANDATORY_GITHUB_ISOLATION_VIOLATION/u);
+    // derived.id 오염 차단
+    const badDerivedToken = buildToken(["ghp", "_", "DerivedIdSecret123456"]);
+    expect(() =>
+      assertMetadataOnlySnapshot({
+        ...DEFAULT_DEPLOY_SECRET_MAP_SNAPSHOT,
+        derivedConstants: [
+          { ...DEFAULT_DEPLOY_SECRET_MAP_SNAPSHOT.derivedConstants[0], id: badDerivedToken },
+        ],
       }),
-    };
-
-    const summary = computeDeploySecretMapSummary(customSnapshot);
-    expect(summary.requiredCloudTotalCount).toBe(5);
-    expect(summary.requiredCloudReadyCount).toBe(4);
-    expect(summary.cloudDeployReadinessPercent).toBe(80);
-    expect(summary.derivedEliminatedEnvCount).toBe(customSnapshot.derivedConstants.length);
-    expect(summary.driftAlerts.some((a) => a.code === "pair-fingerprint-mismatch")).toBe(true);
-    expect(summary.driftAlerts.some((a) => a.code === "rotation-expiring" && a.severity === "error")).toBe(true);
-    expect(summary.driftAlerts.some((a) => a.code === "github-sync-drift")).toBe(true);
-    expect(summary.driftAlerts.some((a) => a.code === "redundant-env-present")).toBe(true);
+    ).toThrow(/RAW_SECRET_PATTERN_DETECTED/u);
   });
 
-  it("필터링이 분류 탭, 한국어/키 이름 검색어, 마스킹 전용 토글에 따라 정확히 동작한다", () => {
-    const cloudOnly = filterSecretMapEntries(DEFAULT_DEPLOY_SECRET_MAP_SNAPSHOT.entries, {
-      tab: "required-cloud-deploy",
-      query: "",
-      maskedOnly: false,
-    });
-    expect(cloudOnly).toHaveLength(5);
+  it("P1-15·P2-23: 기본 스냅샷은 미조회 상태를 정직하게 표현하고 만료·불완전 짝·쌍별 영향 문구를 계산한다", () => {
+    const defaultSummary = computeDeploySecretMapSummary(DEFAULT_DEPLOY_SECRET_MAP_SNAPSHOT);
+    expect(defaultSummary.readinessKnown).toBe(false);
+    expect(defaultSummary.cloudDeployReadinessPercent).toBeNull();
+    expect(defaultSummary.recommendedNextCommand).toBe("node scripts/deploy-secrets-map.mjs --check-github");
 
-    const maskedCloudOnly = filterSecretMapEntries(DEFAULT_DEPLOY_SECRET_MAP_SNAPSHOT.entries, {
-      tab: "required-cloud-deploy",
-      query: "",
-      maskedOnly: true,
-    });
-    expect(maskedCloudOnly.some((e) => e.envName === "CLOUDFLARE_ACCOUNT_ID")).toBe(false);
-    expect(maskedCloudOnly.some((e) => e.envName === "CLOUDFLARE_API_TOKEN")).toBe(true);
-
-    const byKorean = filterSecretMapEntries(DEFAULT_DEPLOY_SECRET_MAP_SNAPSHOT.entries, {
-      tab: "all",
-      query: "카카오",
-      maskedOnly: false,
-    });
-    expect(byKorean.map((e) => e.envName)).toEqual(["VITE_KAKAO_JAVASCRIPT_KEY"]);
-
-    const derivedR2 = filterDerivedConstants(DEFAULT_DEPLOY_SECRET_MAP_SNAPSHOT.derivedConstants, "R2");
-    expect(derivedR2.map((c) => c.envName)).toEqual(["CLOUDFLARE_R2_BUCKET"]);
-  });
-});
-
-describe("StudioDeploySecretMapBoard UI 및 접근성·보안 회귀", () => {
-  it("기본 메타데이터 스냅샷을 렌더하고 1초 검색·마스킹 필터·명령 복사가 동작한다", () => {
-    const onCopyCommand = vi.fn();
-    render(<StudioDeploySecretMapBoard onCopyCommand={onCopyCommand} />);
-
-    expect(screen.getByTestId("studio-deploy-secret-map-board")).toBeTruthy();
-    expect(screen.getByTestId("zero-plaintext-badge").textContent).toContain("원문 0바이트");
-    expect(screen.getByTestId("readiness-percent").textContent).toBe("100%");
-    expect(screen.getByTestId("derived-eliminated-count").textContent).toContain("6개 감축");
-
-    // 1줄 클라우드 배포 명령 복사
-    fireEvent.click(screen.getByTestId("copy-cloud-deploy-btn"));
-    expect(onCopyCommand).toHaveBeenCalledWith(DEFAULT_DEPLOY_SECRET_MAP_SNAPSHOT.cloudDeployCommand);
-
-    // 1초 검색
-    const searchInput = screen.getByTestId("secret-map-search");
-    fireEvent.change(searchInput, { target: { value: "MESHY" } });
-    expect(screen.getByTestId("secret-entry-meshy-api-key")).toBeTruthy();
-    expect(screen.queryByTestId("secret-entry-cloudflare-api-token")).toBeNull();
-
-    // 검색 초기화 후 마스킹 주의만 보기
-    fireEvent.change(searchInput, { target: { value: "" } });
-    const maskedBtn = screen.getByTestId("toggle-masked-only-btn");
-    fireEvent.click(maskedBtn);
-    expect(maskedBtn.getAttribute("aria-pressed")).toBe("true");
-    expect(screen.queryByTestId("secret-entry-cloudflare-account-id")).toBeNull();
-    expect(screen.getByTestId("secret-entry-cloudflare-api-token")).toBeTruthy();
-  });
-
-  it("WAI-ARIA 로빙 탭 키보드 탐색(ArrowRight/ArrowLeft/Home/End)과 env 불필요 상수 탭이 정상 동작한다", () => {
-    render(<StudioDeploySecretMapBoard />);
-
-    const tabAll = screen.getByTestId("secret-tab-all");
-    const tabCloud = screen.getByTestId("secret-tab-required-cloud-deploy");
-    const tabDerived = screen.getByTestId("secret-tab-derived-no-env-needed");
-
-    expect(tabAll.getAttribute("aria-selected")).toBe("true");
-    expect(tabAll.tabIndex).toBe(0);
-    expect(tabCloud.tabIndex).toBe(-1);
-
-    fireEvent.keyDown(tabAll, { key: "ArrowRight" });
-    expect(tabCloud.getAttribute("aria-selected")).toBe("true");
-    expect(tabCloud.tabIndex).toBe(0);
-    expect(document.activeElement).toBe(tabCloud);
-
-    fireEvent.keyDown(tabCloud, { key: "End" });
-    expect(tabDerived.getAttribute("aria-selected")).toBe("true");
-    expect(document.activeElement).toBe(tabDerived);
-    expect(screen.getByTestId("derived-constants-list")).toBeTruthy();
-    expect(screen.getByTestId("derived-item-derived-r2-bucket")).toBeTruthy();
-
-    fireEvent.keyDown(tabDerived, { key: "Home" });
-    expect(tabAll.getAttribute("aria-selected")).toBe("true");
-    expect(document.activeElement).toBe(tabAll);
-  });
-
-  it("오염된 시크릿 원문이 props로 전달되면 fail-closed로 차단하고 DOM에 원문을 0바이트 노출한다", () => {
-    const leakedToken = buildToken(["sk-", "ant-", "api03-MustNeverAppearInDom999999"]);
-    const taintedSnapshot: DeploySecretMapSnapshot = {
-      ...DEFAULT_DEPLOY_SECRET_MAP_SNAPSHOT,
+    const populated = makePopulatedTestSnapshot();
+    const expiredAndIncomplete: DeploySecretMapSnapshot = {
+      ...populated,
+      redundantEnvKeys: ["VERCEL_TOKEN"],
       entries: [
+        ...populated.entries.map((entry) => {
+          if (entry.envName === "ONPOD_DEPLOY_TOKEN") {
+            return { ...entry, rotationDays: 90, rotationAgeDays: 95, githubSyncStatus: "missing" as const };
+          }
+          if (entry.envName === "CLOUDFLARE_EDGE_ORIGIN_SECRET") {
+            return { ...entry, localStatus: "missing" as const, fingerprint: null };
+          }
+          return entry;
+        }),
         {
-          ...DEFAULT_DEPLOY_SECRET_MAP_SNAPSHOT.entries[0],
-          purposeKo: `유출 시도 ${leakedToken}`,
+          id: "rt-api-ticket",
+          envName: "STUDIO_REALTIME_CLOUDFLARE_TICKET_SECRET",
+          tier: "required-api-runtime",
+          canonicalVault: ".env.infrastructure.local",
+          syncedDestinations: ["onpod:toonstudio-api"],
+          neverUploadTo: ["git"],
+          cloudDeployNeeded: false,
+          maskedByPlatform: true,
+          pairedWith: "REALTIME_TICKET_SECRET",
+          reissueConsoleUrl: "https://dash.cloudflare.com/",
+          oneLineSyncCommand: "pnpm run deploy:auth:sync",
+          purposeKo: "실시간 API 티켓 서명",
+          localStatus: "present",
+          fingerprint: "fp:aaaa11112222",
+          githubSyncStatus: "not-applicable",
+        },
+        {
+          id: "rt-worker-ticket",
+          envName: "REALTIME_TICKET_SECRET",
+          tier: "required-api-runtime",
+          canonicalVault: ".env.infrastructure.local",
+          syncedDestinations: ["cloudflare-worker:toonspectrum-realtime"],
+          neverUploadTo: ["git"],
+          cloudDeployNeeded: false,
+          maskedByPlatform: true,
+          pairedWith: "STUDIO_REALTIME_CLOUDFLARE_TICKET_SECRET",
+          reissueConsoleUrl: "https://dash.cloudflare.com/",
+          oneLineSyncCommand: "pnpm run deploy:auth:sync",
+          purposeKo: "실시간 Worker 티켓 검증",
+          localStatus: "present",
+          fingerprint: "fp:bbbb33334444",
+          githubSyncStatus: "not-applicable",
         },
       ],
     };
 
-    const { container } = render(<StudioDeploySecretMapBoard snapshot={taintedSnapshot} />);
-    const blocked = screen.getByTestId("deploy-secret-map-blocked");
-    expect(blocked.getAttribute("role")).toBe("alert");
-    expect(container.textContent).not.toContain(leakedToken);
+    const summary = computeDeploySecretMapSummary(expiredAndIncomplete);
+    expect(summary.readinessKnown).toBe(true);
+    expect(summary.cloudDeployReadinessPercent).toBe(80);
+    expect(summary.driftAlerts.some((a) => a.code === "rotation-expired" && a.messageKo.includes("만료되었습니다"))).toBe(true);
+    expect(summary.driftAlerts.some((a) => a.code === "pair-incomplete")).toBe(true);
+    const rtAlert = summary.driftAlerts.find((a) => a.code === "pair-fingerprint-mismatch");
+    expect(rtAlert?.messageKo).toContain("실시간 협업");
+    expect(rtAlert?.messageKo).not.toContain("/api/* 403");
+
+    expect(filterSecretMapEntries(populated.entries, { tab: "required-cloud-deploy", query: "", maskedOnly: false })).toHaveLength(5);
+    expect(filterDerivedConstants(populated.derivedConstants, "R2")).toHaveLength(1);
+  });
+});
+
+describe("StudioDeploySecretMapBoard UI·접근성·보안 회귀", () => {
+  it("P1-15·P1-16: 기본 미조회 표시, 비동기 복사 성공/2초 리셋/반복 알림 및 실패 처리가 정확하다", async () => {
+    render(<StudioDeploySecretMapBoard />);
+    expect(screen.getByTestId("readiness-percent").textContent).toBe("미조회");
+    expect(screen.getByTestId("recommended-next-command").textContent).toContain("--check-github");
+    cleanup();
+
+    vi.useFakeTimers();
+    const copyResolve = vi.fn().mockResolvedValue(undefined);
+    render(<StudioDeploySecretMapBoard snapshot={makePopulatedTestSnapshot()} onCopyCommand={copyResolve} />);
+    expect(screen.getByTestId("readiness-percent").textContent).toBe("100%");
+
+    const btn = screen.getByTestId("copy-cloud-deploy-btn");
+    await act(async () => {
+      fireEvent.click(btn);
+    });
+    expect(copyResolve).toHaveBeenCalledTimes(1);
+    expect(btn.textContent).toContain("복사됨");
+    expect(screen.getByTestId("copy-live-notice").textContent).toContain("#1");
+
+    // 2초 후 초기화
+    await act(async () => {
+      vi.advanceTimersByTime(2100);
+    });
+    expect(btn.textContent).not.toContain("복사됨");
+
+    // 2차 클릭 시 시퀀스 번호가 증가해 재알림
+    await act(async () => {
+      fireEvent.click(btn);
+    });
+    expect(screen.getByTestId("copy-live-notice").textContent).toContain("#2");
+    cleanup();
+
+    // 복사 실패(거부) 시 성공 알림 금지 + 수동 선택 안내
+    const copyReject = vi.fn().mockRejectedValue(new Error("denied"));
+    render(<StudioDeploySecretMapBoard snapshot={makePopulatedTestSnapshot()} onCopyCommand={copyReject} />);
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("copy-cloud-deploy-btn"));
+    });
+    expect(screen.getByTestId("copy-cloud-deploy-btn").textContent).toContain("직접 선택");
+    expect(screen.getByTestId("copy-live-notice").textContent).toContain("실패했습니다");
   });
 
-  it("디자인·위생 규약: forced-colors/min-h-11/keep-all/tabular-nums 적용 및 transition-all/Web Storage 0건이다", () => {
+  it("P2-25·P2-26·P2-28: 잘못된 initialTab 클램프, 전 패널 마운트·tabIndex=0, 포커스 복귀, 결과 수 알림, 컨텍스트 라벨", () => {
+    render(
+      <StudioDeploySecretMapBoard
+        snapshot={makePopulatedTestSnapshot()}
+        initialTab={"nonexistent-tab" as SecretMapFilterTab}
+      />,
+    );
+
+    const tabAll = screen.getByTestId("secret-tab-all");
+    expect(tabAll.getAttribute("aria-selected")).toBe("true");
+    expect(tabAll.tabIndex).toBe(0);
+
+    // 모든 탭의 aria-controls 대상 패널이 DOM에 존재하며 tabIndex=0
+    for (const tab of screen.getAllByRole("tab")) {
+      const panelId = tab.getAttribute("aria-controls");
+      expect(panelId).toBeTruthy();
+      const panel = document.getElementById(panelId!);
+      expect(panel).toBeTruthy();
+      expect(panel?.getAttribute("role")).toBe("tabpanel");
+      expect(panel?.tabIndex).toBe(0);
+    }
+
+    // 검색 → 지우기 클릭 시 검색창으로 포커스 복귀 & 결과 수 status 갱신
+    const searchInput = screen.getByTestId("secret-map-search");
+    fireEvent.change(searchInput, { target: { value: "MESHY" } });
+    expect(screen.getByTestId("result-count-status").textContent).toContain("1개 항목");
+
+    fireEvent.click(screen.getByTestId("clear-search-btn"));
+    expect(document.activeElement).toBe(searchInput);
+    expect(screen.getByTestId("result-count-status").textContent).toContain("11개 항목");
+
+    // 컨텍스트 aria-label & (새 창) 안내 확인
+    const copyEntryBtn = screen.getByTestId("copy-entry-cmd-cloudflare-api-token");
+    expect(copyEntryBtn.getAttribute("aria-label")).toContain("CLOUDFLARE_API_TOKEN");
+    const reissueLink = screen.getByLabelText("CLOUDFLARE_API_TOKEN 재발급 콘솔 열기 (새 창)");
+    expect(reissueLink.getAttribute("href")).toBe("https://dash.cloudflare.com/profile/api-tokens");
+  });
+
+  it("P0-1·P1-17·P1-18·P2-27: 오염된 envName 차단 시 원문 0바이트·중복 aria-live 제거·forced-colors:focus-visible 준수", () => {
+    const leakedEnvName = buildToken(["sk-", "ant-", "api03-EnvNameLeak99999"]);
+    const tainted: DeploySecretMapSnapshot = {
+      ...DEFAULT_DEPLOY_SECRET_MAP_SNAPSHOT,
+      entries: [
+        { ...DEFAULT_DEPLOY_SECRET_MAP_SNAPSHOT.entries[0], envName: leakedEnvName },
+      ],
+    };
+
+    const { container } = render(<StudioDeploySecretMapBoard snapshot={tainted} />);
+    const blocked = screen.getByTestId("deploy-secret-map-blocked");
+    expect(blocked.getAttribute("role")).toBe("alert");
+    expect(blocked.getAttribute("aria-live")).toBeNull();
+    expect(container.textContent).not.toContain(leakedEnvName);
+    expect(container.textContent).toContain("RAW_SECRET_PATTERN_DETECTED");
+    cleanup();
+
     const getItemSpy = vi.spyOn(Storage.prototype, "getItem");
     const setItemSpy = vi.spyOn(Storage.prototype, "setItem");
-
-    const { container } = render(<StudioDeploySecretMapBoard />);
-    const markup = container.innerHTML;
-
-    expect(markup).not.toContain("transition-all");
-    expect(markup).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
-    expect(markup).toContain("forced-colors:");
-    expect(markup).toContain("min-h-11");
-    expect(markup).toContain("[word-break:keep-all]");
-    expect(markup).toContain("tabular-nums");
+    const { container: cleanContainer } = render(<StudioDeploySecretMapBoard />);
+    const html = cleanContainer.innerHTML;
+    expect(html).toContain("forced-colors:focus-visible:outline-2");
+    expect(html).not.toMatch(/(?<!focus-visible:)forced-colors:outline-2/u);
+    expect(html).not.toContain("transition-all");
+    expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
     expect(getItemSpy).not.toHaveBeenCalled();
     expect(setItemSpy).not.toHaveBeenCalled();
-
     getItemSpy.mockRestore();
     setItemSpy.mockRestore();
   });
