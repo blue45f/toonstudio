@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { RotateCcw } from "lucide-react";
 
 import { StudioThreeDToggleControl } from "../StudioThreeDToggle";
@@ -10,6 +10,8 @@ import {
   HAIR_COLOR_TOKEN_PRESETS,
   SIDE_HAIR_PART_OPTIONS,
   WEBTOON_21_BODY_SLIDER_SPECS,
+  WEBTOON_BODY_GIRTH_PENDING_REASON,
+  WEBTOON_BODY_RIG_SLIDER_IDS,
   createDefaultBodyAndHairState,
   resolveBodyMatrixTo21Sliders,
   resolveThreePartHairColors,
@@ -53,6 +55,7 @@ export function StudioBodyRatioMatrixPad({
   const [activeTab, setActiveTab] = useState<"body" | "hair">("body");
   const [bodyGroup, setBodyGroup] = useState<BodySliderGroupId>("overall");
   const padRef = useRef<HTMLDivElement | null>(null);
+  const pendingReasonId = useId();
 
   const resolved21 = useMemo(
     () => resolveBodyMatrixTo21Sliders(state.matrix, state.sliderOffsets),
@@ -243,10 +246,17 @@ export function StudioBodyRatioMatrixPad({
           </div>
 
           <div className="mt-2 space-y-1.5">
-            {visibleSliders.map((spec) => (
-              <label key={spec.id} className="block rounded-lg border border-line/80 bg-panel px-2.5 py-1.5">
+            {visibleSliders.some((spec) => !WEBTOON_BODY_RIG_SLIDER_IDS.has(spec.id)) ? (
+              <p id={pendingReasonId} className="rounded-lg border border-line/80 bg-panel px-2.5 py-1.5 text-[0.6875rem] text-fg-3">
+                {WEBTOON_BODY_GIRTH_PENDING_REASON}
+              </p>
+            ) : null}
+            {visibleSliders.map((spec) => {
+              const applied = WEBTOON_BODY_RIG_SLIDER_IDS.has(spec.id);
+              return (
+              <label key={spec.id} className={cn("block rounded-lg border border-line/80 bg-panel px-2.5 py-1.5", !applied && "opacity-60")}>
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-fg-2">{spec.labelKo}</span>
+                  <span className="font-medium text-fg-2">{spec.labelKo}{applied ? null : " · 잠김"}</span>
                   <span aria-hidden="true" className="tabular-nums text-[0.6875rem] text-fg-3">
                     {Math.round(resolved21[spec.id] * 100)}%
                   </span>
@@ -254,11 +264,12 @@ export function StudioBodyRatioMatrixPad({
                 <input
                   type="range"
                   aria-label={spec.labelKo}
+                  aria-describedby={applied ? undefined : pendingReasonId}
                   min={spec.min}
                   max={spec.max}
                   step={spec.step}
                   value={state.sliderOffsets[spec.id] ?? 0}
-                  disabled={disabled}
+                  disabled={disabled || !applied}
                   onChange={(event) => onChange({
                     ...state,
                     sliderOffsets: {
@@ -266,10 +277,11 @@ export function StudioBodyRatioMatrixPad({
                       [spec.id]: event.currentTarget.valueAsNumber,
                     },
                   })}
-                  className="mt-1 h-7 w-full cursor-pointer accent-accent"
+                  className="mt-1 h-7 w-full cursor-pointer accent-accent disabled:cursor-not-allowed"
                 />
               </label>
-            ))}
+              );
+            })}
           </div>
         </div>
       ) : hairEditor ?? (

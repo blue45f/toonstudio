@@ -25,6 +25,13 @@ export function trapCharacterPsdCoverageUnderLine(
 }
 
 /**
+ * A share of the pixel this small (in 0..255 alpha units) is the masks' RGBA8 rounding or float
+ * residue, not colour every part missed: the occlusion-aware masks of two parts add up to the
+ * pixel's coverage, give or take that much.
+ */
+const ROUNDING_RESIDUE_ALPHA = 2;
+
+/**
  * Split semantic ownership inside an opaque isolated group; apply the silhouette only once.
  * `base` carries the colour and the coverage the masks were rendered at; `appearance` is the
  * group's silhouette, which may exceed it where the colour is trapped under the line art.
@@ -47,17 +54,22 @@ export function partitionCharacterPsdCoverage(
     // silhouette out, then allocate visible contribution in the documented semantic order.
     const coverage = base[i + 3] || alpha;
     let remaining = 1;
+    let lowest = -1;
     for (let mask = 0; mask < masks.length; mask += 1) {
       const part = parts[mask];
       const contribution = Math.min(remaining, masks[mask][i + 3] / coverage);
       part[i] = base[i]; part[i + 1] = base[i + 1]; part[i + 2] = base[i + 2];
       // For a layer below existing coverage, source-over contributes alpha * remaining.
       part[i + 3] = remaining > 0 ? 255 * contribution / remaining : 0;
+      if (contribution > 0) lowest = mask;
       remaining -= contribution;
     }
-    if (remaining > 0) {
-      // An opaque bottom remainder also absorbs RGBA8 coverage rounding, so the interior
-      // stays opaque. Its parent mask restores the exact captured alpha, including edges.
+    if (lowest >= 0 && remaining * coverage <= ROUNDING_RESIDUE_ALPHA) {
+      // Only rounding is left: the lowest part with a share covers it, so the interior stays opaque.
+      parts[lowest][i + 3] = 255;
+    } else if (remaining > 0) {
+      // Colour no part owns stays in an opaque bottom remainder. The group's silhouette mask
+      // restores the exact captured alpha, including edges.
       remainder[i] = base[i]; remainder[i + 1] = base[i + 1]; remainder[i + 2] = base[i + 2];
       remainder[i + 3] = 255;
       hasRemainder = true;

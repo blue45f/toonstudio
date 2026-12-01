@@ -154,6 +154,7 @@ function semanticFixture() {
     shade: material.shadeColorFactor.getHexString(), shift: material.shadingShiftFactor, toony: material.shadingToonyFactor,
     color: material.color.getHexString(), map: material.map, transparent: material.transparent,
     visible: [face.visible, hair.visible], writes: [material.colorWrite, material.depthWrite, hair.material.colorWrite, hair.material.depthWrite],
+    blending: [material.blending, hair.material.blending],
   });
   return { input, material, face, hair, snapshot };
 }
@@ -188,7 +189,9 @@ describe("semantic PSD cooperative product routing", () => {
     expect(sync).not.toHaveBeenCalled();
     expect(observations.filter((entry) => entry.shift === 1 && entry.map === null)).toHaveLength(2);
     expect(observations.filter((entry) => entry.map !== null && entry.shade === "ffffff")).toHaveLength(2);
-    expect(observations.some((entry) => !entry.visible[0] && entry.visible[1])).toBe(true);
+    // The hair mask draws the hair and holds the face out (it would cover the hair in front of it).
+    expect(observations.some((entry) => entry.blending[0] === THREE.CustomBlending && entry.blending[1] !== THREE.CustomBlending
+      && entry.visible[0] && entry.visible[1])).toBe(true);
     expect(result.passes.map((pass) => pass.id)).toEqual(expect.arrayContaining(["beauty", "flat", "surface-paint", "mask-face", "mask-hair"]));
     expect(progress.some((event) => event.phase === "derive" && event.pass === "line-outer")).toBe(true);
     expect(fixture.snapshot()).toEqual(before);
