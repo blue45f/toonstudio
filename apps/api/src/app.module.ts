@@ -43,6 +43,7 @@ import { PersonalCloudModule } from "./modules/personal-cloud/personal-cloud.mod
 import { ProductionCollaborationModule } from "./modules/production-collaboration/production-collaboration.module";
 import { CareerConfirmationModule } from "./modules/recruitment/career-confirmation.module";
 import { SupporterPaymentModule } from "./modules/supporter-payment/supporter-payment.module";
+import { TeamSubscriptionBillingModule } from "./modules/team-subscription-billing/team-subscription-billing.module";
 import { StudioAiModule } from "./modules/studio-ai/studio-ai.module";
 import { ResearchModule } from "./modules/research/research.module";
 import { StudioMusicModule } from "./modules/studio-music/studio-music.module";
@@ -92,6 +93,7 @@ const studioRealtimeTicketModule =
     StudioVirtualSpaceBookingModule,
     StudioVirtualSpaceAccessModule,
     SupporterPaymentModule,
+    TeamSubscriptionBillingModule,
     CreatorMarketplaceModule,
     CreatorEcosystemModule,
     CreatorIntelligenceModule,
