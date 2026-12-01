@@ -30,13 +30,13 @@ import {
   FEATURE_OVERVIEW_PLATFORM_COUNT,
   type FeatureOverviewText,
 } from "./features-overview-data";
-import { ENGINEERING_ATLAS_WEB_PLATFORM_MEDIA } from "../legal/technology/engineering-atlas-web-platform-media";
+import { ENGINEERING_ATLAS_WEB_PLATFORM_MEDIA } from "../legal/public/engineering-atlas-web-platform-media";
 import {
   AI_HARNESS_PILLARS,
   NEXTGEN_CHROME_API_SPECS,
   REMOTION_PIPELINE_STEPS,
   TECH_ARCHITECTURE_CARDS,
-} from "../showcase/nextgen-tech-showcase-data";
+} from "../showcase/public/nextgen-tech-showcase-data";
 import { STUDIO_DEPTH_LINKS, STUDIO_REGIONS, STUDIO_SUPPORT_TILES } from "./studio-tour-content";
 import { WORKFLOW_STAGES } from "./public/workflow-stages";
 
