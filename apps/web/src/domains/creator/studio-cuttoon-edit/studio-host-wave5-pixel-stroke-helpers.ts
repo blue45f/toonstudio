@@ -211,7 +211,7 @@ export async function runStudioWetMixStroke({
     const {
       encodeStudioRetouchCanvasPng,
       getStudioWetMixModelPreference,
-      getStudioWetMixTexturePreference,
+      getStudioWetMixTextureSettings,
       planStudioRasterRetouchRegion,
       runStudioWetMixRetouch,
       studioRetouchSourceDimensions,
@@ -244,9 +244,9 @@ export async function runStudioWetMixStroke({
         wetness: wetMixWetness / 100,
         pickup: wetMixPickup / 100,
         paintColor: hexToRgb(color),
-        loadDepletion: 0.06,
         mixModel: getStudioWetMixModelPreference(),
-        ...getStudioWetMixTexturePreference(),
+        // 물감 양(기본 소모 0.06)·희석·결·흐림 선택(studio-wet-mix-texture).
+        ...getStudioWetMixTextureSettings(),
       },
       { signal: controller.signal },
     );

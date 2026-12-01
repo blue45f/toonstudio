@@ -2,6 +2,7 @@ import { createStudioAbortableSerialQueue } from "./studio-abortable-serial-queu
 import {
   assertStudioRetouchWorkerRequest,
   STUDIO_RETOUCH_DIRECT_MAX_IMAGE_PIXELS,
+  STUDIO_WET_MIX_OPTIONAL_UNIT_SETTINGS,
   STUDIO_RETOUCH_WORKER_PROTOCOL_VERSION,
   studioRetouchRequestTransfers,
   type StudioRetouchWorkerResponseMessage,
@@ -9,6 +10,8 @@ import {
   type StudioRetouchWorkerRunRequest,
 } from "./studio-retouch-worker-protocol";
 import { applyStudioRetouchWorkerRequest } from "./studio-retouch-worker-runtime";
+
+import type { WetMixSettings } from "./brush/studio-wet-mix";
 
 export interface StudioRetouchWorkerLike {
   onmessage: ((event: MessageEvent<StudioRetouchWorkerResponseMessage>) => void) | null;
@@ -117,6 +120,12 @@ function cloneSafeRequest(
     radiusPx, hardness, strength, wetness, pickup, paintColor,
     loadDepletion, initialLoad, mixModel,
   } = request.settings;
+  // Optional unit-interval paint controls (Procreate Wet Mix): forward exactly the keys the protocol validates, only when set.
+  const paintControls: Partial<Pick<WetMixSettings, (typeof STUDIO_WET_MIX_OPTIONAL_UNIT_SETTINGS)[number][0]>> = {};
+  for (const [key] of STUDIO_WET_MIX_OPTIONAL_UNIT_SETTINGS) {
+    const value = request.settings[key];
+    if (value !== undefined) paintControls[key] = value;
+  }
   return {
     ...raster,
     kind: request.kind,
@@ -126,6 +135,7 @@ function cloneSafeRequest(
       ...(loadDepletion === undefined ? {} : { loadDepletion }),
       ...(initialLoad === undefined ? {} : { initialLoad }),
       ...(mixModel === undefined ? {} : { mixModel }),
+      ...paintControls,
     },
   };
 }

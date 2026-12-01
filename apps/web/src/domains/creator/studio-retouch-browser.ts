@@ -17,7 +17,7 @@ import type {
 // 혼색 브러시의 "섞는 방식"(패널이 고른 탭 단위 선택). 호스트는 획을 보낼 때 이 값을 WetMixSettings 에 담는다.
 export { getStudioWetMixModelPreference } from "./brush/studio-wet-mix-model";
 // 물감 흐림·흐림 무작위·섞기 무작위(같은 탭 단위 선택).
-export { getStudioWetMixTexturePreference } from "./brush/studio-wet-mix-texture";
+export { getStudioWetMixTextureSettings } from "./brush/studio-wet-mix-texture";
 
 export interface StudioRetouchBrowserOptions {
   readonly signal?: AbortSignal;

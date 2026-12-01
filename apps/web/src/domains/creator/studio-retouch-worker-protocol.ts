@@ -124,6 +124,18 @@ function assertDodgeBurnSettings(value: unknown): asserts value is DodgeBurnSett
   }
 }
 
+/**
+ * 혼색 설정 중 생략할 수 있는 0~1 물감 조절(Procreate Wet Mix 의 Blur·Blur Jitter·Wetness Jitter·Dilution·Grade)과 오류 문구.
+ * 검증과 클라이언트의 Worker 전달 복사가 같은 목록을 써서, 전달 복사에서 빠지는 설정이 생기지 않게 한다.
+ */
+export const STUDIO_WET_MIX_OPTIONAL_UNIT_SETTINGS = [
+  ["blur", "혼색 물감 흐림"],
+  ["blurJitter", "혼색 흐림 무작위"],
+  ["wetnessJitter", "혼색 섞기 무작위"],
+  ["solventDilution", "혼색 희석"],
+  ["paperGrainDepth", "혼색 결 깊이"],
+] as const satisfies readonly (readonly [keyof WetMixSettings, string])[];
+
 function assertWetMixSettings(value: unknown): asserts value is WetMixSettings {
   if (!isRecord(value)) throw new TypeError("혼색 설정이 올바르지 않습니다.");
   assertFiniteNumber(value.radiusPx, "혼색 반경");
@@ -138,7 +150,7 @@ function assertWetMixSettings(value: unknown): asserts value is WetMixSettings {
   if (value.initialLoad !== undefined) {
     assertUnitInterval(value.initialLoad, "혼색 초기 로드");
   }
-  for (const [key, name] of [["blur", "혼색 물감 흐림"], ["blurJitter", "혼색 흐림 무작위"], ["wetnessJitter", "혼색 섞기 무작위"]] as const) {
+  for (const [key, name] of STUDIO_WET_MIX_OPTIONAL_UNIT_SETTINGS) {
     if (value[key] !== undefined) assertUnitInterval(value[key], name);
   }
   // 패널이 고르는 네 방식(lerp·spectral-wgm·latent-pigment·ryb)만 받는다. 생략은 기본 lerp 다.
