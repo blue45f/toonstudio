@@ -1,5 +1,6 @@
 /**
- * 순수 TypeScript FIPS 180-4 SHA-256 및 RFC 2104 HMAC-SHA256 구현.
+ * 순수 TypeScript FIPS 180-4 SHA-256 · RFC 2104 HMAC-SHA256 · SHA-256 CTR PRNG ·
+ * 32바이트(256비트) CSPRNG 로컬 세션 키 생성기.
  * 브라우저·Node 환경 모두에서 외부 런타임 의존성 없이 결정론적 무결성 증명을 제공한다.
  */
 
@@ -25,13 +26,13 @@ function rotr32(value: number, bits: number): number {
   return (value >>> bits) | (value << (32 - bits));
 }
 
-function toUtf8Bytes(input: Uint8Array | string): Uint8Array {
+export function utf8ToBytes(input: Uint8Array | string): Uint8Array {
   return typeof input === "string" ? UTF8_ENCODER.encode(input) : input;
 }
 
 /** FIPS 180-4 SHA-256 바이트 다이제스트를 계산한다. */
 export function sha256Bytes(input: Uint8Array | string): Uint8Array {
-  const bytes = toUtf8Bytes(input);
+  const bytes = utf8ToBytes(input);
   const bitLenHi = Math.floor((bytes.length * 8) / 0x100000000);
   const bitLenLo = (bytes.length * 8) >>> 0;
   const paddedLen = Math.ceil((bytes.length + 9) / 64) * 64;
@@ -115,8 +116,8 @@ export function sha256Hex(input: Uint8Array | string): string {
 
 /** RFC 2104 HMAC-SHA256 16진수 서명(소문자 64자)을 계산한다. */
 export function hmacSha256Hex(key: Uint8Array | string, message: Uint8Array | string): string {
-  const rawKey = toUtf8Bytes(key);
-  const msgBytes = toUtf8Bytes(message);
+  const rawKey = utf8ToBytes(key);
+  const msgBytes = utf8ToBytes(message);
   const blockSize = 64;
   const normalizedKey = new Uint8Array(blockSize);
   normalizedKey.set(rawKey.length > blockSize ? sha256Bytes(rawKey) : rawKey, 0);
@@ -134,12 +135,82 @@ export function hmacSha256Hex(key: Uint8Array | string, message: Uint8Array | st
 
 /** 타이밍 측채널 노출을 줄이는 상수시간 16진수 문자열 비교 */
 export function constantTimeEqualHex(a: string, b: string): boolean {
-  if (a.length !== b.length) {
-    return false;
-  }
+  if (a.length !== b.length) return false;
   let diff = 0;
   for (let i = 0; i < a.length; i += 1) {
     diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   }
   return diff === 0;
+}
+
+/**
+ * 256비트(32바이트) SHA-256 CTR 기반 결정론적 난수 스트림을 생성한다.
+ * 각 카운터 블록마다 SHA-256(seedKey || uint64_be(counter))을 전개해 32비트 단위로 소비한다.
+ */
+export function createSha256CtrStream(seed: string): { nextUint32: () => number; nextUnit: () => number } {
+  const seedHash = sha256Bytes(`toonstudio-sha256-ctr-v2|${seed}`);
+  const blockInput = new Uint8Array(40);
+  blockInput.set(seedHash, 0);
+  const blockInputView = new DataView(blockInput.buffer);
+
+  let counterHi = 0;
+  let counterLo = 0;
+  let words = new Uint32Array(8);
+  let wordIdx = 8;
+
+  const refill = (): void => {
+    blockInputView.setUint32(32, counterHi, false);
+    blockInputView.setUint32(36, counterLo, false);
+    counterLo = (counterLo + 1) >>> 0;
+    if (counterLo === 0) counterHi = (counterHi + 1) >>> 0;
+    const digest = sha256Bytes(blockInput);
+    const digestView = new DataView(digest.buffer);
+    words = new Uint32Array(8);
+    for (let i = 0; i < 8; i += 1) {
+      words[i] = digestView.getUint32(i * 4, false);
+    }
+    wordIdx = 0;
+  };
+
+  const nextUint32 = (): number => {
+    if (wordIdx >= 8) refill();
+    const val = words[wordIdx];
+    wordIdx += 1;
+    return val;
+  };
+
+  return {
+    nextUint32,
+    nextUnit: () => nextUint32() / 4294967296,
+  };
+}
+
+/** 로컬 무결성 서명 키가 32바이트(256비트) 이상이며 비예측성인지 검증한다. */
+export function validateAttestationSecret(secret: string): { readonly ok: boolean; readonly reasonKo?: string } {
+  if (typeof secret !== "string") {
+    return { ok: false, reasonKo: "로컬 무결성 서명 키는 문자열이어야 합니다." };
+  }
+  const bytes = utf8ToBytes(secret);
+  if (bytes.length < 32) {
+    return { ok: false, reasonKo: "로컬 무결성 서명 키는 최소 32바이트(256비트) 이상이어야 합니다." };
+  }
+  if (secret.trim().length < 32) {
+    return { ok: false, reasonKo: "공백을 제외한 유효 서명 키 길이가 32바이트 미만입니다." };
+  }
+  const uniqueChars = new Set(Array.from(secret)).size;
+  if (uniqueChars < 8) {
+    return { ok: false, reasonKo: "반복 문자 위주의 예측 가능한 키는 허용되지 않습니다(고유 문자 8종 이상 필요)." };
+  }
+  return { ok: true };
+}
+
+/** Web Crypto CSPRNG로 32바이트(256비트) 로컬 미리보기 세션 키(64자리 16진수)를 생성한다. */
+export function generateLocalSessionAttestationKeyHex(): string {
+  const cryptoObj = globalThis.crypto;
+  if (!cryptoObj || typeof cryptoObj.getRandomValues !== "function") {
+    throw new Error("안전한 난수 생성기(crypto.getRandomValues)를 사용할 수 없습니다.");
+  }
+  const randomBytes = new Uint8Array(32);
+  cryptoObj.getRandomValues(randomBytes);
+  return bytesToHex(randomBytes);
 }

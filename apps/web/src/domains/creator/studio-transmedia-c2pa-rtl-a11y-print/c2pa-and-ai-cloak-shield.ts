@@ -1,125 +1,52 @@
 /**
- * C2PA 2.1 호환 Soft-Binding 매니페스트 서명/검증기 및 옵트인 AI-Cloak 창작자 보호 실드.
+ * C2PA 2.1 호환 Soft-Binding 매니페스트 서명/검증기.
  *
- * - 로컬 환경에서는 X.509/HSM 서명으로 위장하지 않고 `hmac-local-attestation`으로 정직하게 표기한다.
- * - AI-Cloak 섭동은 창작자가 명시적으로 옵트인(`optInEnabled === true`)한 경우에만 실행한다.
+ * - 최소 32바이트(256비트) 비예측 로컬 키 강제 + `honestDisclosureKo` 포함 전체 서명.
+ * - `verifyC2paSoftBindingManifest`는 비정형/변조 입력에서 절대 예외를 던지지 않고 fail-closed 검증한다.
+ * - `doNotTrainDeclared`는 HMAC 서명 검증 성공 + 4개 학습·마이닝 항목 모두 `notAllowed`일 때만 `true`.
  */
 
 import {
+  HONEST_AI_CLOAK_DISCLOSURE_KO,
+  MAX_RGBA_PIXELS,
+  applyDeterministicAiCloakPerturbation,
+  computePerceptualHashes,
+  hammingDistanceHex64,
+  isValidRgbaBuffer,
+  type AiCloakPerturbationInput,
+  type AiCloakPerturbationResult,
+  type PerceptualSoftBindingHashes,
+  type RgbaImageBuffer,
+} from "./ai-cloak-perturbation";
+import {
   bytesToHex,
   constantTimeEqualHex,
+  generateLocalSessionAttestationKeyHex,
   hmacSha256Hex,
   sha256Bytes,
   sha256Hex,
+  validateAttestationSecret,
 } from "./local-sha256-hmac";
 
-export { bytesToHex, constantTimeEqualHex, hmacSha256Hex, sha256Bytes, sha256Hex };
-
-export interface RgbaImageBuffer {
-  readonly pixels: Uint8ClampedArray;
-  readonly width: number;
-  readonly height: number;
-}
-
-export interface PerceptualSoftBindingHashes {
-  readonly aHashHex64: string;
-  readonly dHashHex64: string;
-  readonly width: number;
-  readonly height: number;
-}
-
-function isValidRgbaBuffer(buffer: RgbaImageBuffer): boolean {
-  return (
-    Number.isInteger(buffer.width) &&
-    Number.isInteger(buffer.height) &&
-    buffer.width > 0 &&
-    buffer.height > 0 &&
-    buffer.width <= 16_384 &&
-    buffer.height <= 16_384 &&
-    buffer.pixels instanceof Uint8ClampedArray &&
-    buffer.pixels.length === buffer.width * buffer.height * 4
-  );
-}
-
-function downsampleLumaGrid(buffer: RgbaImageBuffer, targetW: number, targetH: number): Float64Array {
-  const grid = new Float64Array(targetW * targetH);
-  const scaleX = buffer.width / targetW;
-  const scaleY = buffer.height / targetH;
-  for (let ty = 0; ty < targetH; ty += 1) {
-    const y0 = Math.floor(ty * scaleY);
-    const y1 = Math.max(y0 + 1, Math.min(buffer.height, Math.ceil((ty + 1) * scaleY)));
-    for (let tx = 0; tx < targetW; tx += 1) {
-      const x0 = Math.floor(tx * scaleX);
-      const x1 = Math.max(x0 + 1, Math.min(buffer.width, Math.ceil((tx + 1) * scaleX)));
-      let sum = 0;
-      let count = 0;
-      for (let y = y0; y < y1; y += 1) {
-        for (let x = x0; x < x1; x += 1) {
-          const o = (y * buffer.width + x) * 4;
-          sum += 0.299 * buffer.pixels[o] + 0.587 * buffer.pixels[o + 1] + 0.114 * buffer.pixels[o + 2];
-          count += 1;
-        }
-      }
-      grid[ty * targetW + tx] = count > 0 ? sum / count : 0;
-    }
-  }
-  return grid;
-}
-
-function bitsToHex64(bits: readonly number[]): string {
-  let hex = "";
-  for (let n = 0; n < 16; n += 1) {
-    const b = n * 4;
-    const val = ((bits[b] ?? 0) << 3) | ((bits[b + 1] ?? 0) << 2) | ((bits[b + 2] ?? 0) << 1) | (bits[b + 3] ?? 0);
-    hex += val.toString(16);
-  }
-  return hex;
-}
-
-/** 64-bit aHash 및 dHash 지각 해시(Soft-Binding 지문)를 계산한다. */
-export function computePerceptualHashes(buffer: RgbaImageBuffer): PerceptualSoftBindingHashes {
-  if (!isValidRgbaBuffer(buffer)) {
-    throw new RangeError("RGBA 버퍼 크기 또는 가로·세로 해상도가 올바르지 않습니다.");
-  }
-
-  const aGrid = downsampleLumaGrid(buffer, 8, 8);
-  let mean = 0;
-  for (let i = 0; i < 64; i += 1) mean += aGrid[i];
-  mean /= 64;
-  const aBits = Array.from({ length: 64 }, (_, i) => (aGrid[i] >= mean ? 1 : 0));
-
-  const dGrid = downsampleLumaGrid(buffer, 9, 8);
-  const dBits: number[] = [];
-  for (let y = 0; y < 8; y += 1) {
-    for (let x = 0; x < 8; x += 1) {
-      dBits.push(dGrid[y * 9 + x] < dGrid[y * 9 + x + 1] ? 1 : 0);
-    }
-  }
-
-  return {
-    aHashHex64: bitsToHex64(aBits),
-    dHashHex64: bitsToHex64(dBits),
-    width: buffer.width,
-    height: buffer.height,
-  };
-}
-
-/** 16자리 64-bit 해시 간의 해밍 거리를 계산한다. */
-export function hammingDistanceHex64(hexA: string, hexB: string): number {
-  if (hexA.length !== 16 || hexB.length !== 16) return 64;
-  let dist = 0;
-  for (let i = 0; i < 16; i += 1) {
-    const a = Number.parseInt(hexA[i], 16);
-    const b = Number.parseInt(hexB[i], 16);
-    if (Number.isNaN(a) || Number.isNaN(b)) return 64;
-    let xor = a ^ b;
-    while (xor > 0) {
-      dist += xor & 1;
-      xor >>>= 1;
-    }
-  }
-  return dist;
-}
+export {
+  HONEST_AI_CLOAK_DISCLOSURE_KO,
+  MAX_RGBA_PIXELS,
+  applyDeterministicAiCloakPerturbation,
+  bytesToHex,
+  computePerceptualHashes,
+  constantTimeEqualHex,
+  generateLocalSessionAttestationKeyHex,
+  hammingDistanceHex64,
+  hmacSha256Hex,
+  isValidRgbaBuffer,
+  sha256Bytes,
+  sha256Hex,
+  validateAttestationSecret,
+  type AiCloakPerturbationInput,
+  type AiCloakPerturbationResult,
+  type PerceptualSoftBindingHashes,
+  type RgbaImageBuffer,
+};
 
 export type C2paActionKind = "c2pa.created" | "c2pa.edited";
 
@@ -155,6 +82,7 @@ export interface C2paManifestAssertions {
     readonly dHashHex64: string;
     readonly imageWidth: number;
     readonly imageHeight: number;
+    readonly isLowEntropyFlat?: boolean;
   };
 }
 
@@ -177,8 +105,11 @@ export interface CreateC2paManifestInput {
   readonly softwareAgent?: string;
   readonly actionType: C2paActionKind;
   readonly createdAtIso: string;
-  readonly episodePayloadOrHash: string;
-  readonly rightsBomPayloadOrHash: string;
+  /** 원문 페이로드(항상 SHA-256 해시)와 사전 계산된 64자리 SHA-256 해시를 명시적으로 분리 */
+  readonly episodePayload?: string;
+  readonly episodeContentHashHex?: string;
+  readonly rightsBomPayload?: string;
+  readonly rightsBomHashHex?: string;
   readonly allowAiTraining?: boolean;
   readonly imageBuffer?: RgbaImageBuffer;
   readonly localAttestationSecret: string;
@@ -194,38 +125,102 @@ export interface C2paVerificationResult {
   readonly softBindingMatched: boolean;
   readonly dHashDistance: number | null;
   readonly aHashDistance: number | null;
+  readonly lowEntropyWarningKo?: string;
   readonly reasonsKo: readonly string[];
 }
 
-function normalizeSha256OrHash(value: string): string {
-  const trimmed = value.trim().toLowerCase();
-  return /^[0-9a-f]{64}$/.test(trimmed) ? trimmed : sha256Hex(value);
+const LOCAL_ATTESTATION_DISCLOSURE_KO =
+  "브라우저 로컬 HMAC-SHA256 무결성 증명(hmac-local-attestation)입니다. 외부 인증기관(CA) X.509 또는 HSM 하드웨어 서명이 아닙니다.";
+
+const TRAINING_ENTRY_KEYS = [
+  "c2pa.ai_training",
+  "c2pa.ai_generative_training",
+  "c2pa.data_mining",
+  "c2pa.ai_inference",
+] as const;
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
 }
 
-function canonicalizeJson(value: unknown): string {
-  if (value === null || typeof value !== "object") return JSON.stringify(value);
-  if (Array.isArray(value)) return `[${value.map((item) => canonicalizeJson(item)).join(",")}]`;
-  const record = value as Record<string, unknown>;
-  const keys = Object.keys(record).filter((k) => record[k] !== undefined).sort();
-  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalizeJson(record[k])}`).join(",")}}`;
+/** NFC 정규화 + 비유한 수·비순수 객체·순환 참조를 거부하는 엄격한 결정론적 JSON 직렬화. */
+export function canonicalizeJson(value: unknown, seen: WeakSet<object> = new WeakSet()): string {
+  if (value === null) return "null";
+  if (typeof value === "boolean") return value ? "true" : "false";
+  if (typeof value === "string") return JSON.stringify(value.normalize("NFC"));
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) {
+      throw new TypeError("C2PA 정규 직렬화는 비유한 숫자(NaN/Infinity)를 허용하지 않습니다.");
+    }
+    return Object.is(value, -0) ? "0" : JSON.stringify(value);
+  }
+  if (Array.isArray(value)) {
+    if (seen.has(value)) throw new TypeError("순환 참조 배열은 직렬화할 수 없습니다.");
+    seen.add(value);
+    const out = `[${value.map((item) => canonicalizeJson(item, seen)).join(",")}]`;
+    seen.delete(value);
+    return out;
+  }
+  if (isPlainObject(value)) {
+    if (seen.has(value)) throw new TypeError("순환 참조 객체는 직렬화할 수 없습니다.");
+    seen.add(value);
+    const keys = Object.keys(value)
+      .filter((k) => value[k] !== undefined)
+      .sort();
+    const out = `{${keys.map((k) => `${JSON.stringify(k.normalize("NFC"))}:${canonicalizeJson(value[k], seen)}`).join(",")}}`;
+    seen.delete(value);
+    return out;
+  }
+  throw new TypeError("C2PA 정규 직렬화는 순수 JSON 객체·배열·원시값만 허용합니다.");
+}
+
+function resolveExplicitHash(payload: string | undefined, hashHex: string | undefined, fieldLabel: string): string {
+  if (hashHex !== undefined) {
+    const trimmed = hashHex.trim().toLowerCase();
+    if (!/^[0-9a-f]{64}$/.test(trimmed)) {
+      throw new Error(`${fieldLabel} 해시는 64자리 16진수 SHA-256이어야 합니다.`);
+    }
+    return trimmed;
+  }
+  if (typeof payload === "string") {
+    return sha256Hex(payload.normalize("NFC"));
+  }
+  throw new Error(`${fieldLabel}의 원문(payload) 또는 사전 계산 해시(hashHex) 중 하나가 필수입니다.`);
+}
+
+/** 전체 assertions SHA-256 해시에서 결정론적 RFC 4122 v5 형식 UUID URN을 유도한다. */
+function buildRfc4122ManifestUrn(assertionsCanonical: string): string {
+  const hashBytes = sha256Bytes(`toonstudio-c2pa-v21-uuid|${assertionsCanonical}`);
+  const u = new Uint8Array(hashBytes.slice(0, 16));
+  u[6] = (u[6] & 0x0f) | 0x50; // RFC 4122 version 5 (SHA-based)
+  u[8] = (u[8] & 0x3f) | 0x80; // RFC 4122 variant 10xx
+  const hex = bytesToHex(u);
+  return `urn:uuid:${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
 }
 
 function buildManifestSigningPayload(
-  manifest: Pick<C2paSoftBindingManifest, "specVersion" | "manifestId" | "title" | "signatureMode" | "assertions">,
+  manifest: Pick<
+    C2paSoftBindingManifest,
+    "specVersion" | "manifestId" | "title" | "signatureMode" | "honestDisclosureKo" | "assertions"
+  >,
 ): string {
   return canonicalizeJson({
     specVersion: manifest.specVersion,
     manifestId: manifest.manifestId,
     title: manifest.title,
     signatureMode: manifest.signatureMode,
+    honestDisclosureKo: manifest.honestDisclosureKo,
     assertions: manifest.assertions,
   });
 }
 
 /** C2PA 2.1 호환 Soft-Binding 매니페스트와 로컬 HMAC-SHA256 무결성 증명을 생성한다. */
 export function createC2paSoftBindingManifest(input: CreateC2paManifestInput): C2paSoftBindingManifest {
-  if (input.localAttestationSecret.trim().length < 8) {
-    throw new Error("로컬 무결성 서명 키는 최소 8자 이상이어야 합니다.");
+  const keyCheck = validateAttestationSecret(input.localAttestationSecret);
+  if (!keyCheck.ok) {
+    throw new Error(keyCheck.reasonKo ?? "로컬 무결성 서명 키 검증에 실패했습니다.");
   }
 
   const allowTraining = input.allowAiTraining === true;
@@ -235,8 +230,8 @@ export function createC2paSoftBindingManifest(input: CreateC2paManifestInput): C
     : "창작자가 AI 학습·데이터 마이닝 금지(Do-Not-Train)를 선언했습니다.";
 
   const softBinding = input.imageBuffer ? computePerceptualHashes(input.imageBuffer) : undefined;
-  const episodeContentHashHex = normalizeSha256OrHash(input.episodePayloadOrHash);
-  const rightsBomHashHex = normalizeSha256OrHash(input.rightsBomPayloadOrHash);
+  const episodeContentHashHex = resolveExplicitHash(input.episodePayload, input.episodeContentHashHex, "에피소드");
+  const rightsBomHashHex = resolveExplicitHash(input.rightsBomPayload, input.rightsBomHashHex, "Rights BOM");
 
   const assertions: C2paManifestAssertions = {
     "c2pa.actions": [
@@ -265,76 +260,154 @@ export function createC2paSoftBindingManifest(input: CreateC2paManifestInput): C
             dHashHex64: softBinding.dHashHex64,
             imageWidth: softBinding.width,
             imageHeight: softBinding.height,
+            isLowEntropyFlat: softBinding.isLowEntropyFlat,
           },
         }
       : {}),
   };
 
-  const manifestId = `urn:uuid:toonstudio-c2pa-${sha256Hex(`${input.episodeId}|${episodeContentHashHex}|${input.createdAtIso}`).slice(0, 24)}`;
+  const manifestId = buildRfc4122ManifestUrn(canonicalizeJson(assertions));
   const unsigned = {
     specVersion: "2.1" as const,
     manifestId,
     title: input.title,
     signatureMode: "hmac-local-attestation" as const,
+    honestDisclosureKo: LOCAL_ATTESTATION_DISCLOSURE_KO,
     assertions,
   };
   const canonical = buildManifestSigningPayload(unsigned);
 
   return {
     ...unsigned,
-    honestDisclosureKo:
-      "브라우저 로컬 HMAC-SHA256 무결성 증명(hmac-local-attestation)입니다. 외부 인증기관(CA) X.509 또는 HSM 하드웨어 서명이 아닙니다.",
     canonicalPayloadSha256Hex: sha256Hex(canonical),
     hmacSha256Hex: hmacSha256Hex(input.localAttestationSecret, canonical),
   };
 }
 
-/** C2PA Soft-Binding 매니페스트 변조 여부와 이미지 지각 해시 연속성을 검증한다. */
+function validateManifestStructure(raw: unknown): raw is C2paSoftBindingManifest {
+  if (!isPlainObject(raw)) return false;
+  if (
+    typeof raw.specVersion !== "string" ||
+    typeof raw.manifestId !== "string" ||
+    typeof raw.title !== "string" ||
+    typeof raw.signatureMode !== "string" ||
+    typeof raw.honestDisclosureKo !== "string" ||
+    typeof raw.canonicalPayloadSha256Hex !== "string" ||
+    typeof raw.hmacSha256Hex !== "string"
+  ) {
+    return false;
+  }
+  const assertions = raw.assertions;
+  if (!isPlainObject(assertions)) return false;
+  if (!Array.isArray(assertions["c2pa.actions"])) return false;
+  const tm = assertions["c2pa.training-mining"];
+  if (!isPlainObject(tm) || !isPlainObject(tm.entries)) return false;
+  for (const key of TRAINING_ENTRY_KEYS) {
+    const entry = tm.entries[key];
+    if (!isPlainObject(entry) || (entry.use !== "allowed" && entry.use !== "notAllowed")) return false;
+  }
+  const bom = assertions["toonstudio.rights-bom"];
+  if (!isPlainObject(bom) || typeof bom.episodeId !== "string") return false;
+  return true;
+}
+
+/**
+ * C2PA Soft-Binding 매니페스트 변조 여부와 지각 해시 연속성을 예외 없이 fail-closed 검증한다.
+ * `doNotTrainDeclared`는 HMAC 서명이 통과하고 4개 항목 모두가 `notAllowed`일 때만 `true`다.
+ */
 export function verifyC2paSoftBindingManifest(
-  manifest: C2paSoftBindingManifest,
+  manifest: unknown,
   localAttestationSecret: string,
   options: { readonly currentImage?: RgbaImageBuffer; readonly maxHammingDistance?: number } = {},
 ): C2paVerificationResult {
+  if (!validateManifestStructure(manifest)) {
+    return {
+      valid: false,
+      signatureModeVerified: false,
+      payloadDigestMatched: false,
+      hmacMatched: false,
+      doNotTrainDeclared: false,
+      softBindingChecked: false,
+      softBindingMatched: false,
+      dHashDistance: null,
+      aHashDistance: null,
+      reasonsKo: ["매니페스트 구조가 손상되었거나 필수 C2PA 2.1 필드가 누락되었습니다."],
+    };
+  }
+
   const reasonsKo: string[] = [];
   const signatureModeVerified = manifest.specVersion === "2.1" && manifest.signatureMode === "hmac-local-attestation";
-  if (!signatureModeVerified) reasonsKo.push("지원되지 않는 C2PA 규격 버전 또는 서명 모드입니다.");
+  if (!signatureModeVerified) {
+    reasonsKo.push("지원되지 않는 C2PA 규격 버전 또는 서명 모드입니다.");
+  }
 
-  const canonical = buildManifestSigningPayload(manifest);
+  let canonical: string;
+  try {
+    canonical = buildManifestSigningPayload(manifest);
+  } catch {
+    return {
+      valid: false,
+      signatureModeVerified,
+      payloadDigestMatched: false,
+      hmacMatched: false,
+      doNotTrainDeclared: false,
+      softBindingChecked: false,
+      softBindingMatched: false,
+      dHashDistance: null,
+      aHashDistance: null,
+      reasonsKo: ["매니페스트 직렬화 중 비유한 값 또는 비허용 객체가 감지되어 검증을 중단했습니다."],
+    };
+  }
+
   const payloadDigestMatched = constantTimeEqualHex(sha256Hex(canonical), manifest.canonicalPayloadSha256Hex);
-  if (!payloadDigestMatched) reasonsKo.push("매니페스트 본문(assertions)의 SHA-256 해시가 일치하지 않아 변조가 감지되었습니다.");
+  if (!payloadDigestMatched) {
+    reasonsKo.push("매니페스트 본문·고지문(assertions/disclosure)의 SHA-256 해시가 일치하지 않아 변조가 감지되었습니다.");
+  }
 
-  const recomputedHmac = localAttestationSecret.trim().length > 0 ? hmacSha256Hex(localAttestationSecret, canonical) : "";
+  const keyCheck = validateAttestationSecret(localAttestationSecret);
+  const recomputedHmac = keyCheck.ok ? hmacSha256Hex(localAttestationSecret, canonical) : "";
   const hmacMatched = recomputedHmac.length === 64 && constantTimeEqualHex(recomputedHmac, manifest.hmacSha256Hex);
-  if (!hmacMatched) reasonsKo.push("HMAC-SHA256 무결성 서명이 일치하지 않거나 검증 키가 다릅니다.");
+  if (!hmacMatched) {
+    reasonsKo.push(
+      keyCheck.ok
+        ? "HMAC-SHA256 무결성 서명이 일치하지 않거나 검증 키가 다릅니다."
+        : (keyCheck.reasonKo ?? "유효하지 않은 검증 키입니다."),
+    );
+  }
 
   const entries = manifest.assertions["c2pa.training-mining"].entries;
-  const doNotTrainDeclared =
-    entries["c2pa.ai_training"].use === "notAllowed" &&
-    entries["c2pa.ai_generative_training"].use === "notAllowed" &&
-    entries["c2pa.data_mining"].use === "notAllowed";
+  const allFourNotAllowed = TRAINING_ENTRY_KEYS.every((key) => entries[key].use === "notAllowed");
+  // 미인증 매니페스트의 Do-Not-Train 주장은 절대 신뢰하지 않음!
+  const doNotTrainDeclared = signatureModeVerified && payloadDigestMatched && hmacMatched && allFourNotAllowed;
 
   let softBindingChecked = false;
   let softBindingMatched = true;
   let dHashDistance: number | null = null;
   let aHashDistance: number | null = null;
+  let lowEntropyWarningKo: string | undefined;
 
   if (options.currentImage) {
     softBindingChecked = true;
     const binding = manifest.assertions["c2pa.soft-binding"];
-    if (!binding) {
+    if (!binding || typeof binding.dHashHex64 !== "string" || typeof binding.aHashHex64 !== "string") {
       softBindingMatched = false;
-      reasonsKo.push("매니페스트에 Soft-Binding 지각 해시가 등록되어 있지 않습니다.");
+      reasonsKo.push("매니페스트에 유효한 Soft-Binding 지각 해시가 등록되어 있지 않습니다.");
     } else if (!isValidRgbaBuffer(options.currentImage)) {
       softBindingMatched = false;
       reasonsKo.push("비교 대상 이미지 버퍼 규격이 잘못되어 Soft-Binding 검증을 중단했습니다.");
     } else {
       const currentHashes = computePerceptualHashes(options.currentImage);
-      const maxDist = options.maxHammingDistance ?? 8;
+      lowEntropyWarningKo = currentHashes.lowEntropyWarningKo;
+      const rawMaxDist = options.maxHammingDistance;
+      const maxDist =
+        typeof rawMaxDist === "number" && Number.isFinite(rawMaxDist)
+          ? Math.min(16, Math.max(0, Math.floor(rawMaxDist)))
+          : 8;
       dHashDistance = hammingDistanceHex64(binding.dHashHex64, currentHashes.dHashHex64);
       aHashDistance = hammingDistanceHex64(binding.aHashHex64, currentHashes.aHashHex64);
-      softBindingMatched = dHashDistance <= maxDist && aHashDistance <= maxDist;
+      softBindingMatched = Number.isFinite(dHashDistance) && Number.isFinite(aHashDistance) && dHashDistance <= maxDist && aHashDistance <= maxDist;
       if (!softBindingMatched) {
-        reasonsKo.push(`이미지 지각 해시 거리가 허용치(${maxDist}비트)를 초과했습니다(dHash=${dHashDistance}, aHash=${aHashDistance}).`);
+        reasonsKo.push(`이미지 지각 해시 거리가 허용치(${maxDist}비트)를 초과했거나 해시 형식이 잘못되었습니다.`);
       }
     }
   }
@@ -349,229 +422,7 @@ export function verifyC2paSoftBindingManifest(
     softBindingMatched,
     dHashDistance,
     aHashDistance,
+    lowEntropyWarningKo,
     reasonsKo,
-  };
-}
-
-export interface AiCloakPerturbationInput {
-  readonly pixels: Uint8ClampedArray;
-  readonly width: number;
-  readonly height: number;
-  readonly optInEnabled?: boolean;
-  readonly seed: string;
-  readonly maxDelta?: number;
-  readonly edgePriority?: number;
-  readonly minPsnrDb?: number;
-}
-
-export interface AiCloakPerturbationResult {
-  readonly ok: boolean;
-  readonly status: "applied" | "opt-in-required" | "invalid-buffer" | "invalid-config";
-  readonly applied: boolean;
-  readonly outputPixels: Uint8ClampedArray;
-  readonly psnrDb: number;
-  readonly ssimApprox: number;
-  readonly maxAbsDelta: number;
-  readonly meanAbsDelta: number;
-  readonly edgeFocusedRatio: number;
-  readonly visualQualityPassed: boolean;
-  readonly softBindingDHashDistance: number;
-  readonly reasonKo: string;
-}
-
-function createSeededPrng(seed: string): () => number {
-  const digest = sha256Bytes(`ai-cloak-prng|${seed}`);
-  const view = new DataView(digest.buffer);
-  let state = view.getUint32(0, false) ^ view.getUint32(4, false) ^ 0x9e3779b9;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function computeEdgeStrengthMap(pixels: Uint8ClampedArray, width: number, height: number): Float64Array {
-  const pixelCount = width * height;
-  const luma = new Float64Array(pixelCount);
-  for (let i = 0; i < pixelCount; i += 1) {
-    const o = i * 4;
-    luma[i] = 0.299 * pixels[o] + 0.587 * pixels[o + 1] + 0.114 * pixels[o + 2];
-  }
-  const grad = new Float64Array(pixelCount);
-  let maxGrad = 0;
-  for (let y = 0; y < height; y += 1) {
-    const y0 = Math.max(0, y - 1);
-    const y1 = Math.min(height - 1, y + 1);
-    for (let x = 0; x < width; x += 1) {
-      const x0 = Math.max(0, x - 1);
-      const x1 = Math.min(width - 1, x + 1);
-      const mag = Math.hypot(luma[y * width + x1] - luma[y * width + x0], luma[y1 * width + x] - luma[y0 * width + x]);
-      grad[y * width + x] = mag;
-      if (mag > maxGrad) maxGrad = mag;
-    }
-  }
-  if (maxGrad > 1e-6) {
-    for (let i = 0; i < pixelCount; i += 1) grad[i] /= maxGrad;
-  }
-  return grad;
-}
-
-function measureRgbQuality(original: Uint8ClampedArray, modified: Uint8ClampedArray) {
-  const pixelCount = original.length / 4;
-  let mseSum = 0;
-  let absSum = 0;
-  let maxAbs = 0;
-  let meanX = 0;
-  let meanY = 0;
-  const lumX = new Float64Array(pixelCount);
-  const lumY = new Float64Array(pixelCount);
-
-  for (let i = 0; i < pixelCount; i += 1) {
-    const o = i * 4;
-    for (let c = 0; c < 3; c += 1) {
-      const diff = Math.abs(modified[o + c] - original[o + c]);
-      if (diff > maxAbs) maxAbs = diff;
-      absSum += diff;
-      mseSum += diff * diff;
-    }
-    const lx = 0.299 * original[o] + 0.587 * original[o + 1] + 0.114 * original[o + 2];
-    const ly = 0.299 * modified[o] + 0.587 * modified[o + 1] + 0.114 * modified[o + 2];
-    lumX[i] = lx;
-    lumY[i] = ly;
-    meanX += lx;
-    meanY += ly;
-  }
-
-  const channels = Math.max(1, pixelCount * 3);
-  const mse = mseSum / channels;
-  const psnrDb = mse <= 1e-12 ? 99.9 : Number((10 * Math.log10((255 * 255) / mse)).toFixed(2));
-  meanX /= Math.max(1, pixelCount);
-  meanY /= Math.max(1, pixelCount);
-
-  let varX = 0;
-  let varY = 0;
-  let covXY = 0;
-  for (let i = 0; i < pixelCount; i += 1) {
-    const dx = lumX[i] - meanX;
-    const dy = lumY[i] - meanY;
-    varX += dx * dx;
-    varY += dy * dy;
-    covXY += dx * dy;
-  }
-  const denom = Math.max(1, pixelCount - 1);
-  const c1 = (0.01 * 255) ** 2;
-  const c2 = (0.03 * 255) ** 2;
-  const ssimRaw = ((2 * meanX * meanY + c1) * (2 * (covXY / denom) + c2)) /
-    ((meanX * meanX + meanY * meanY + c1) * (varX / denom + varY / denom + c2));
-
-  return {
-    psnrDb,
-    ssimApprox: Number(Math.min(1, Math.max(0, ssimRaw)).toFixed(4)),
-    maxAbsDelta: maxAbs,
-    meanAbsDelta: Number((absSum / channels).toFixed(3)),
-  };
-}
-
-/** 옵트인 AI-Cloak 고주파 엣지 우선 저지각 L∞(<=6, PSNR>=38dB) 결정론적 섭동 엔진. */
-export function applyDeterministicAiCloakPerturbation(input: AiCloakPerturbationInput): AiCloakPerturbationResult {
-  const buffer: RgbaImageBuffer = { pixels: input.pixels, width: input.width, height: input.height };
-  if (!isValidRgbaBuffer(buffer)) {
-    return {
-      ok: false, status: "invalid-buffer", applied: false, outputPixels: new Uint8ClampedArray(0),
-      psnrDb: 0, ssimApprox: 0, maxAbsDelta: 0, meanAbsDelta: 0, edgeFocusedRatio: 0,
-      visualQualityPassed: false, softBindingDHashDistance: 64,
-      reasonKo: "RGBA 픽셀 버퍼 길이 또는 가로·세로 크기가 유효하지 않아 작업을 중단했습니다.",
-    };
-  }
-
-  const copy = new Uint8ClampedArray(input.pixels);
-  if (input.optInEnabled !== true) {
-    return {
-      ok: false, status: "opt-in-required", applied: false, outputPixels: copy,
-      psnrDb: 99.9, ssimApprox: 1, maxAbsDelta: 0, meanAbsDelta: 0, edgeFocusedRatio: 0,
-      visualQualityPassed: true, softBindingDHashDistance: 0,
-      reasonKo: "AI-Cloak 방어 노이즈는 창작자의 명시적 옵트인(활성화) 이후에만 적용됩니다.",
-    };
-  }
-
-  const maxDelta = input.maxDelta ?? 4;
-  const edgePriority = input.edgePriority ?? 0.78;
-  const minPsnrDb = input.minPsnrDb ?? 38;
-  if (
-    !Number.isFinite(maxDelta) || maxDelta < 1 || maxDelta > 6 ||
-    !Number.isFinite(edgePriority) || edgePriority < 0 || edgePriority > 1 ||
-    !Number.isFinite(minPsnrDb) || minPsnrDb < 38 || minPsnrDb > 70 ||
-    input.seed.trim().length === 0
-  ) {
-    return {
-      ok: false, status: "invalid-config", applied: false, outputPixels: copy,
-      psnrDb: 99.9, ssimApprox: 1, maxAbsDelta: 0, meanAbsDelta: 0, edgeFocusedRatio: 0,
-      visualQualityPassed: false, softBindingDHashDistance: 0,
-      reasonKo: "AI-Cloak 파라미터가 안전 예산(maxDelta 1~6, PSNR >= 38dB, 시드 필수)을 벗어났습니다.",
-    };
-  }
-
-  const edgeMap = computeEdgeStrengthMap(input.pixels, input.width, input.height);
-  const pixelCount = input.width * input.height;
-  const rawDeltas = new Int8Array(pixelCount * 3);
-  const prng = createSeededPrng(input.seed);
-
-  let edgeDeltaEnergy = 0;
-  let totalDeltaEnergy = 0;
-  for (let y = 0; y < input.height; y += 1) {
-    for (let x = 0; x < input.width; x += 1) {
-      const idx = y * input.width + x;
-      const edgeWeight = edgeMap[idx];
-      const baseScale = (1 - edgePriority) * 0.25 + edgePriority * Math.pow(edgeWeight, 0.7);
-      const hfCarrier = (x + y) % 2 === 0 ? 1 : -1;
-      for (let c = 0; c < 3; c += 1) {
-        const sign = prng() < 0.5 ? -hfCarrier : hfCarrier;
-        const mag = Math.min(Math.floor(maxDelta), Math.round(maxDelta * baseScale * (0.45 + 0.55 * prng())));
-        rawDeltas[idx * 3 + c] = sign * mag;
-        totalDeltaEnergy += mag;
-        if (edgeWeight >= 0.25) edgeDeltaEnergy += mag;
-      }
-    }
-  }
-
-  let scale = 1.0;
-  let output = new Uint8ClampedArray(input.pixels);
-  let metrics = measureRgbQuality(input.pixels, output);
-
-  for (let attempt = 0; attempt < 6; attempt += 1) {
-    output = new Uint8ClampedArray(input.pixels);
-    for (let i = 0; i < pixelCount; i += 1) {
-      const o = i * 4;
-      for (let c = 0; c < 3; c += 1) {
-        const bounded = Math.max(-Math.floor(maxDelta), Math.min(Math.floor(maxDelta), Math.round(rawDeltas[i * 3 + c] * scale)));
-        output[o + c] = Math.max(0, Math.min(255, input.pixels[o + c] + bounded));
-      }
-      output[o + 3] = input.pixels[o + 3];
-    }
-    metrics = measureRgbQuality(input.pixels, output);
-    if (metrics.psnrDb >= minPsnrDb && metrics.maxAbsDelta <= maxDelta) break;
-    scale *= 0.72;
-  }
-
-  const origHashes = computePerceptualHashes(buffer);
-  const cloakHashes = computePerceptualHashes({ pixels: output, width: input.width, height: input.height });
-  const visualQualityPassed = metrics.psnrDb >= minPsnrDb && metrics.maxAbsDelta <= maxDelta;
-
-  return {
-    ok: visualQualityPassed,
-    status: "applied",
-    applied: true,
-    outputPixels: output,
-    psnrDb: metrics.psnrDb,
-    ssimApprox: metrics.ssimApprox,
-    maxAbsDelta: metrics.maxAbsDelta,
-    meanAbsDelta: metrics.meanAbsDelta,
-    edgeFocusedRatio: totalDeltaEnergy > 0 ? Number((edgeDeltaEnergy / totalDeltaEnergy).toFixed(3)) : 0,
-    visualQualityPassed,
-    softBindingDHashDistance: hammingDistanceHex64(origHashes.dHashHex64, cloakHashes.dHashHex64),
-    reasonKo: visualQualityPassed
-      ? `엣지 영역 우선 AI-Cloak 섭동 적용 완료 (PSNR ${metrics.psnrDb} dB, L∞ ${metrics.maxAbsDelta}).`
-      : `시각 품질 하한(${minPsnrDb} dB)을 충족하지 못했습니다.`,
   };
 }

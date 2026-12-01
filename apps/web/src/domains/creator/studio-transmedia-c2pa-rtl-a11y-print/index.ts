@@ -24,6 +24,7 @@ export {
   type LayerDepthBand,
   type RenpyCharacterDefinition,
   type RenpyCompileResult,
+  type RenpyTransitionEffect,
   type ShortFormCameraKeyframe,
   type ShortFormCameraMove,
   type ShortFormParallaxLayer,
@@ -35,15 +36,21 @@ export {
 } from "./transmedia-ip-compiler";
 
 export {
+  HONEST_AI_CLOAK_DISCLOSURE_KO,
+  MAX_RGBA_PIXELS,
   applyDeterministicAiCloakPerturbation,
   bytesToHex,
+  canonicalizeJson,
   computePerceptualHashes,
   constantTimeEqualHex,
   createC2paSoftBindingManifest,
+  generateLocalSessionAttestationKeyHex,
   hammingDistanceHex64,
   hmacSha256Hex,
+  isValidRgbaBuffer,
   sha256Bytes,
   sha256Hex,
+  validateAttestationSecret,
   verifyC2paSoftBindingManifest,
   type AiCloakPerturbationInput,
   type AiCloakPerturbationResult,
@@ -58,6 +65,7 @@ export {
 } from "./c2pa-and-ai-cloak-shield";
 
 export {
+  MAX_RUBY_MARKUP_CODEPOINTS,
   UNICODE_LRI,
   UNICODE_PDI,
   UNICODE_RLI,
@@ -85,6 +93,7 @@ export {
 } from "./global-rtl-and-tategaki-typesetter";
 
 export {
+  SPINE_TEXT_SAFETY_BUFFER_MM,
   compileAccessibleComicNarration,
   reflowVerticalWebtoonToTankobon,
   type AccessibleCharacterExpression,

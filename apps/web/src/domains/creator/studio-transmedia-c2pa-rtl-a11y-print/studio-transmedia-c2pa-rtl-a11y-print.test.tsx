@@ -137,7 +137,7 @@ describe("B. C2PA Soft-Binding & 옵트인 AI-Cloak 창작자 보호 실드", ()
 
   it("C2PA 2.1 매니페스트 서명·정직한 로컬 모드 표기·변조 탐지·Soft-Binding 연속성을 검증한다", () => {
     const canvas = createSampleWebtoonCanvasBuffer(32, 32);
-    const secret = "creator-local-attestation-key-2026";
+    const secret = "creator-local-attestation-key-2026-strong";
     const manifest = createC2paSoftBindingManifest({
       episodeId: "ep07",
       title: "시계탑의 약속",
@@ -145,8 +145,8 @@ describe("B. C2PA Soft-Binding & 옵트인 AI-Cloak 창작자 보호 실드", ()
       creatorName: "김서연",
       actionType: "c2pa.created",
       createdAtIso: "2026-12-01T11:00:00Z",
-      episodePayloadOrHash: "episode-canonical-data",
-      rightsBomPayloadOrHash: "rights-bom-canonical-data",
+      episodePayload: "episode-canonical-data",
+      rightsBomPayload: "rights-bom-canonical-data",
       allowAiTraining: false,
       imageBuffer: canvas,
       localAttestationSecret: secret,
@@ -182,9 +182,10 @@ describe("B. C2PA Soft-Binding & 옵트인 AI-Cloak 창작자 보호 실드", ()
     expect(tamperedVerify.hmacMatched).toBe(false);
 
     // 잘못된 키로 검증 시 실패
-    const wrongKeyVerify = verifyC2paSoftBindingManifest(manifest, "wrong-secret-key");
+    const wrongKeyVerify = verifyC2paSoftBindingManifest(manifest, "wrong-secret-key-with-sufficient-32bytes!");
     expect(wrongKeyVerify.valid).toBe(false);
     expect(wrongKeyVerify.hmacMatched).toBe(false);
+    expect(wrongKeyVerify.doNotTrainDeclared).toBe(false);
   });
 
   it("AI-Cloak은 기본 비활성(옵트인 필수)이며, 활성 시 L∞ <= 6 · PSNR >= 38dB 및 결정론을 보장한다", () => {
@@ -255,6 +256,7 @@ describe("B. C2PA Soft-Binding & 옵트인 AI-Cloak 창작자 보호 실드", ()
       expect(run1.outputPixels[i]).toBe(canvas.pixels[i]);
     }
     // AI-Cloak 적용 후에도 C2PA Soft-Binding 지각 해시 연속성 통과
+    const postCloakSecret = "creator-post-cloak-verify-secret-key-32bytes!";
     const manifest = createC2paSoftBindingManifest({
       episodeId: "ep07",
       title: "클록 테스트",
@@ -262,12 +264,12 @@ describe("B. C2PA Soft-Binding & 옵트인 AI-Cloak 창작자 보호 실드", ()
       creatorName: "작가",
       actionType: "c2pa.edited",
       createdAtIso: "2026-12-01T11:00:00Z",
-      episodePayloadOrHash: "payload",
-      rightsBomPayloadOrHash: "bom",
+      episodePayload: "payload",
+      rightsBomPayload: "bom",
       imageBuffer: canvas,
-      localAttestationSecret: "secret-key-1234",
+      localAttestationSecret: postCloakSecret,
     });
-    const postCloakVerify = verifyC2paSoftBindingManifest(manifest, "secret-key-1234", {
+    const postCloakVerify = verifyC2paSoftBindingManifest(manifest, postCloakSecret, {
       currentImage: { pixels: run1.outputPixels, width: canvas.width, height: canvas.height },
     });
     expect(postCloakVerify.valid).toBe(true);
@@ -280,8 +282,9 @@ describe("C. 아랍어 RTL 보호 미러링 & 일본어 세로쓰기(Tategaki)·
     const result = mirrorEpisodeForArabicRtl(SAMPLE_ARABIC_RTL_PAGE);
 
     expect(result.readingDirection).toBe("rtl");
-    expect(result.protectedElementCount).toBe(4);
-    expect(result.mirroredArtworkCount).toBe(2);
+    // 말풍선(el-balloon-1) 포함 보호 요소 5건, 일반 반전 1건(el-hero-body)
+    expect(result.protectedElementCount).toBe(5);
+    expect(result.mirroredArtworkCount).toBe(1);
     expect(result.bidiIsolatedCount).toBe(1);
 
     // 원본 좌측 패널(x=40, w=340, pageWidth=800) -> mirroredX = 800 - 380 = 420 -> 우측 최우선 읽기(1번)

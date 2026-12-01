@@ -4,9 +4,12 @@
  * SSML 1.1 오디오 드라마 대본, 9:16 숏폼 깊이 분리 샷리스트를 결정론적으로 산출한다.
  */
 
+import { sha256Hex } from "./local-sha256-hmac";
+
 export type DialogueEmotion = "neutral" | "joy" | "anger" | "sadness" | "fear" | "whisper" | "shout";
 export type LayerDepthBand = "foreground" | "midground" | "background";
 export type ShortFormCameraMove = "static" | "pan-down" | "pan-up" | "zoom-in" | "zoom-out" | "dolly-parallax";
+export type RenpyTransitionEffect = "dissolve" | "fade" | "pixellate" | "moveinright" | "moveinleft" | "None";
 
 export interface EpisodeLayerSpec {
   readonly id: string;
@@ -69,7 +72,7 @@ export interface CompileThreeWayOptions {
   readonly gutterMsPerPx?: number;
   readonly minGutterBreakMs?: number;
   readonly maxGutterBreakMs?: number;
-  readonly transitionEffect?: "dissolve" | "fade" | "vpunch";
+  readonly transitionEffect?: RenpyTransitionEffect;
 }
 
 export interface RenpyCharacterDefinition {
@@ -84,6 +87,7 @@ export interface RenpyCompileResult {
   readonly filename: string;
   readonly scriptText: string;
   readonly characterDefinitions: readonly RenpyCharacterDefinition[];
+  readonly emittedLabels: readonly string[];
   readonly sceneCount: number;
   readonly dialogueCount: number;
   readonly branchCount: number;
@@ -164,6 +168,15 @@ export interface ThreeWayTransmediaBundle {
   readonly shortForm: ShortFormShotListResult;
 }
 
+const ALLOWED_RENPY_TRANSITIONS: ReadonlySet<string> = new Set([
+  "dissolve",
+  "fade",
+  "pixellate",
+  "moveinright",
+  "moveinleft",
+  "None",
+]);
+
 const DEFAULT_PARALLAX_BY_BAND: Readonly<Record<LayerDepthBand, number>> = Object.freeze({
   foreground: 1.35,
   midground: 1.0,
@@ -186,17 +199,14 @@ const EMOTION_PROSODY_MAP: Readonly<Record<DialogueEmotion, EmotionProsodyDelta>
   shout: { rateOffsetPct: 14, pitchOffsetPct: 8, volume: "x-loud" },
 });
 
-function fnv1a32Hex(input: string): string {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < input.length; i += 1) {
-    hash ^= input.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  return hash.toString(16).padStart(8, "0");
-}
-
 function clampFinite(value: number | undefined, fallback: number, min: number, max: number): number {
   return typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+}
+
+/** 서로게이트 쌍을 쪼개지 않고 유니코드 코드포인트 단위로 안전하게 자른다. */
+function sliceCodePoints(raw: string, maxCodePoints: number): string {
+  const cps = Array.from(raw);
+  return cps.length <= maxCodePoints ? raw : cps.slice(0, maxCodePoints).join("");
 }
 
 function stripUnsafeControlChars(raw: string, preserveNewlines: boolean): string {
@@ -204,9 +214,7 @@ function stripUnsafeControlChars(raw: string, preserveNewlines: boolean): string
   for (let i = 0; i < raw.length; i += 1) {
     const code = raw.charCodeAt(i);
     if (code === 0x0d) {
-      if (preserveNewlines && i + 1 < raw.length && raw.charCodeAt(i + 1) === 0x0a) {
-        i += 1;
-      }
+      if (preserveNewlines && i + 1 < raw.length && raw.charCodeAt(i + 1) === 0x0a) i += 1;
       out += preserveNewlines ? "\n" : " ";
       continue;
     }
@@ -218,9 +226,7 @@ function stripUnsafeControlChars(raw: string, preserveNewlines: boolean): string
       out += " ";
       continue;
     }
-    if (code < 0x20 || code === 0x7f || code === 0xfffe || code === 0xffff) {
-      continue;
-    }
+    if (code < 0x20 || code === 0x7f || code === 0xfffe || code === 0xffff) continue;
     if (code >= 0xd800 && code <= 0xdbff) {
       const next = i + 1 < raw.length ? raw.charCodeAt(i + 1) : 0;
       if (next >= 0xdc00 && next <= 0xdfff) {
@@ -229,20 +235,18 @@ function stripUnsafeControlChars(raw: string, preserveNewlines: boolean): string
       }
       continue;
     }
-    if (code >= 0xdc00 && code <= 0xdfff) {
-      continue;
-    }
+    if (code >= 0xdc00 && code <= 0xdfff) continue;
     out += raw[i];
   }
   return out;
 }
 
-/** Ren'Py 식별자(변수/라벨/씬)를 안전한 ASCII 소문자 스네이크케이스로 정규화한다. */
+/** Ren'Py 식별자를 64비트 SHA-256 접미사가 붙은 안전한 ASCII 소문자 스네이크케이스로 정규화한다. */
 export function sanitizeRenpyIdentifier(raw: string, prefix: string): string {
   const safePrefix = prefix.toLowerCase().replace(/[^a-z]/g, "") || "id";
-  const ascii = raw.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 28);
-  const hash = fnv1a32Hex(raw).slice(0, 6);
-  return ascii.length > 0 ? `${safePrefix}_${ascii}_${hash}` : `${safePrefix}_${hash}`;
+  const ascii = raw.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 20);
+  const hash64 = sha256Hex(`${safePrefix}|${raw}`).slice(0, 16);
+  return ascii.length > 0 ? `${safePrefix}_${ascii}_${hash64}` : `${safePrefix}_${hash64}`;
 }
 
 /** Ren'Py 문자열 문법 인젝션(\\, \", 개행, %, [, { 보간 및 태그)을 완전 차단한다. */
@@ -288,7 +292,6 @@ export function escapeXmlEntity(raw: string): string {
 }
 
 function sanitizeXmlComment(raw: string): string {
-  // XML 주석 내부에도 원시 태그('<', '>')와 금지 시퀀스('--', 끝 '-')가 남지 않도록 완전 이스케이프한다.
   const escaped = escapeXmlEntity(raw).trim();
   const noDoubleHyphen = escaped.replace(/--+/g, "- -");
   return noDoubleHyphen.endsWith("-") ? `${noDoubleHyphen} ` : noDoubleHyphen;
@@ -299,18 +302,51 @@ function formatSignedPercent(value: number): string {
   return rounded >= 0 ? `+${rounded}%` : `${rounded}%`;
 }
 
+function resolveSafeRenpyTransition(raw: unknown, warnings: string[]): RenpyTransitionEffect {
+  if (raw === undefined) return "dissolve";
+  if (typeof raw === "string" && ALLOWED_RENPY_TRANSITIONS.has(raw)) {
+    return raw as RenpyTransitionEffect;
+  }
+  warnings.push("허용되지 않은 Ren'Py 전환 효과가 입력되어 안전한 기본값(dissolve)으로 대체했습니다.");
+  return "dissolve";
+}
+
+function allocateUniqueLabel(base: string, emittedSet: Set<string>, warnings: string[], contextKo: string): string {
+  if (!emittedSet.has(base)) {
+    emittedSet.add(base);
+    return base;
+  }
+  let suffix = 2;
+  while (emittedSet.has(`${base}_dup${suffix}`)) suffix += 1;
+  const deduped = `${base}_dup${suffix}`;
+  emittedSet.add(deduped);
+  warnings.push(`${contextKo} 중복 라벨(${base})을 감지해 고유 라벨(${deduped})로 분리했습니다.`);
+  return deduped;
+}
+
 /** 1) Ren'Py 비주얼 노벨 패키지(`script.rpy`) 결정론적 컴파일러 */
 export function compileRenpyScript(
   script: EpisodeStructuredScript,
   options: CompileThreeWayOptions = {},
 ): RenpyCompileResult {
-  const transition = options.transitionEffect ?? "dissolve";
   const warnings: string[] = [];
+  const transition = resolveSafeRenpyTransition(options.transitionEffect, warnings);
+  const episodePrefix = sanitizeRenpyIdentifier(script.episodeId, "ep");
+  const emittedSet = new Set<string>();
   const speakerMap = new Map<string, RenpyCharacterDefinition>();
-  const cutLabelMap = new Map<string, string>();
+  const firstCutLabelByCutId = new Map<string, string>();
+  const resolvedCutLabels: string[] = [];
 
-  for (const cut of script.cuts) {
-    cutLabelMap.set(cut.cutId, sanitizeRenpyIdentifier(cut.cutId, "cut"));
+  const startLabel = allocateUniqueLabel(`${episodePrefix}_start`, emittedSet, warnings, "에피소드 시작");
+
+  for (let i = 0; i < script.cuts.length; i += 1) {
+    const cut = script.cuts[i];
+    const baseCutLabel = `${episodePrefix}_${sanitizeRenpyIdentifier(cut.cutId, "cut")}`;
+    const uniqueLabel = allocateUniqueLabel(baseCutLabel, emittedSet, warnings, `컷 ${cut.cutId}`);
+    resolvedCutLabels.push(uniqueLabel);
+    if (!firstCutLabelByCutId.has(cut.cutId)) {
+      firstCutLabelByCutId.set(cut.cutId, uniqueLabel);
+    }
     for (const line of cut.dialogues) {
       if (!speakerMap.has(line.speakerId)) {
         const variableName = sanitizeRenpyIdentifier(line.speakerId, "c");
@@ -332,7 +368,7 @@ export function compileRenpyScript(
   ];
   if (characterDefinitions.length > 0) lines.push("");
 
-  lines.push(`label ${sanitizeRenpyIdentifier(script.episodeId, "ep")}_start:`);
+  lines.push(`label ${startLabel}:`);
   if (script.cuts.length === 0) {
     warnings.push("에피소드에 컴파일할 컷이 없어 빈 종료 라벨만 생성했습니다.");
     lines.push("    return");
@@ -343,8 +379,9 @@ export function compileRenpyScript(
   let dialogueCount = 0;
   let branchCount = 0;
 
-  for (const cut of script.cuts) {
-    const cutLabel = cutLabelMap.get(cut.cutId) ?? sanitizeRenpyIdentifier(cut.cutId, "cut");
+  for (let i = 0; i < script.cuts.length; i += 1) {
+    const cut = script.cuts[i];
+    const cutLabel = resolvedCutLabels[i];
     lines.push(`    jump ${cutLabel}`, "", `label ${cutLabel}:`);
 
     if (cut.sceneId !== currentSceneId) {
@@ -368,7 +405,7 @@ export function compileRenpyScript(
       branchCount += 1;
       lines.push("    menu:");
       for (const choice of cut.choices) {
-        const targetLabel = cutLabelMap.get(choice.targetCutId);
+        const targetLabel = firstCutLabelByCutId.get(choice.targetCutId);
         lines.push(`        "${escapeRenpyString(choice.label)}":`);
         if (targetLabel) {
           lines.push(`            jump ${targetLabel}`);
@@ -388,6 +425,7 @@ export function compileRenpyScript(
     filename: `${sanitizeAssetSlug(script.episodeId, "episode")}.rpy`,
     scriptText: lines.join("\n"),
     characterDefinitions,
+    emittedLabels: Array.from(emittedSet),
     sceneCount,
     dialogueCount,
     branchCount,
@@ -395,7 +433,7 @@ export function compileRenpyScript(
   };
 }
 
-/** 2) SSML 1.1 오디오 드라마 대본 컴파일러 */
+/** 2) SSML 1.1 오디오 드라마 대본 컴파일러(표준 `<voice name="...">` 및 가산 피치 보정) */
 export function compileSsmlAudioDrama(
   script: EpisodeStructuredScript,
   options: CompileThreeWayOptions = {},
@@ -447,12 +485,18 @@ export function compileSsmlAudioDrama(
 
       const delta = EMOTION_PROSODY_MAP[line.emotion ?? cut.dominantEmotion ?? "neutral"];
       const ratePct = Math.round(clampFinite(line.ratePct, profile.baseRatePct + delta.rateOffsetPct, 60, 160));
-      const pitchPct = Math.round(clampFinite(line.pitchOffsetPct, profile.basePitchPct + delta.pitchOffsetPct, -25, 25));
+      const additivePitchOffset =
+        typeof line.pitchOffsetPct === "number" && Number.isFinite(line.pitchOffsetPct) ? line.pitchOffsetPct : 0;
+      const pitchPct = Math.round(
+        clampFinite(profile.basePitchPct + delta.pitchOffsetPct + additivePitchOffset, 0, -25, 25),
+      );
 
       xmlLines.push(
-        `  <p><s data-speaker="${escapeXmlEntity(line.speakerName)}"><prosody rate="${ratePct}%" pitch="${formatSignedPercent(pitchPct)}" volume="${delta.volume}">${escapeXmlEntity(line.text)}</prosody></s></p>`,
+        `  <!-- Speaker: ${sanitizeXmlComment(line.speakerName)} -->`,
+        `  <p><voice name="${escapeXmlEntity(profile.voiceHint)}"><s><prosody rate="${ratePct}%" pitch="${formatSignedPercent(pitchPct)}" volume="${delta.volume}">${escapeXmlEntity(line.text)}</prosody></s></voice></p>`,
       );
-      estimatedSpeechMs += Math.max(600, Math.round((line.text.trim().length * 115 * 100) / ratePct));
+      const cpLen = Array.from(line.text.trim()).length;
+      estimatedSpeechMs += Math.max(600, Math.round((cpLen * 115 * 100) / ratePct));
 
       if (typeof line.pauseAfterMs === "number" && Number.isFinite(line.pauseAfterMs) && line.pauseAfterMs > 0) {
         const pauseMs = Math.round(clampFinite(line.pauseAfterMs, 250, 80, 3000));
@@ -501,23 +545,28 @@ function buildCameraKeyframe(move: ShortFormCameraMove): ShortFormCameraKeyframe
   }
 }
 
-/** 3) 9:16 숏폼 깊이 분리(패럴랙스) + BPM 비트 동기화 샷리스트 컴파일러 */
+/** 3) 9:16 숏폼 깊이 분리(패럴랙스) + 정확한 누적 BPM 비트 카운터 샷리스트 컴파일러 */
 export function compileShortFormShotList(
   script: EpisodeStructuredScript,
   options: CompileThreeWayOptions = {},
 ): ShortFormShotListResult {
   const bpm = Math.round(clampFinite(options.bpm ?? script.bpm, 120, 40, 220));
-  const beatDurationMs = Math.round(60_000 / bpm);
+  const exactBeatMs = 60_000 / bpm;
+  const beatDurationMs = Math.round(exactBeatMs);
   const budgetSec = clampFinite(options.shortsBudgetSec, 60, 10, 180);
   const budgetMs = Math.round(budgetSec * 1000);
   const warnings: string[] = [];
 
-  let cursorMs = 0;
+  let cumulativeBeats = 0;
   const shots: ShortFormShotItem[] = script.cuts.map((cut, idx) => {
-    const totalChars = cut.dialogues.reduce((sum, d) => sum + d.text.trim().length, 0);
+    const totalChars = cut.dialogues.reduce((sum, d) => sum + Array.from(d.text.trim()).length, 0);
     const rawNeedMs = 1200 + totalChars * 85 + (cut.sfxCues?.length ?? 0) * 300;
-    const beatCount = Math.max(2, Math.min(16, Math.ceil(rawNeedMs / beatDurationMs)));
-    const durationMs = beatCount * beatDurationMs;
+    const beatCount = Math.max(2, Math.min(16, Math.ceil(rawNeedMs / exactBeatMs)));
+    const startTimeMs = Math.round((cumulativeBeats * 60_000) / bpm);
+    cumulativeBeats += beatCount;
+    const endTimeMs = Math.round((cumulativeBeats * 60_000) / bpm);
+    const durationMs = endTimeMs - startTimeMs;
+
     const move: ShortFormCameraMove =
       cut.cameraMove ?? (cut.layers.length >= 3 ? "dolly-parallax" : idx % 2 === 0 ? "pan-down" : "zoom-in");
 
@@ -532,9 +581,6 @@ export function compileShortFormShotList(
         : [{ layerId: `${cut.cutId}-mid`, label: "기본 중경 레이어", depthBand: "midground", parallaxMultiplier: 1.0 }];
 
     const firstDialogue = cut.dialogues[0];
-    const startTimeMs = cursorMs;
-    cursorMs += durationMs;
-
     return {
       shotIndex: idx + 1,
       cutId: cut.cutId,
@@ -549,16 +595,17 @@ export function compileShortFormShotList(
       keyframe: buildCameraKeyframe(move),
       parallaxLayers,
       captionSummary: firstDialogue
-        ? `${firstDialogue.speakerName}: ${firstDialogue.text.slice(0, 36)}`
-        : cut.stageDirection.slice(0, 36) || cut.sceneTitle,
+        ? `${firstDialogue.speakerName}: ${sliceCodePoints(firstDialogue.text, 36)}`
+        : sliceCodePoints(cut.stageDirection, 36) || cut.sceneTitle,
     };
   });
 
-  const overBudgetMs = Math.max(0, cursorMs - budgetMs);
+  const totalDurationMs = Math.round((cumulativeBeats * 60_000) / bpm);
+  const overBudgetMs = Math.max(0, totalDurationMs - budgetMs);
   const budgetStatus = overBudgetMs > 0 ? "over-budget" : "within-budget";
   if (overBudgetMs > 0) {
     warnings.push(
-      `총 숏폼 러닝타임(${(cursorMs / 1000).toFixed(1)}초)이 쇼츠 예산(${budgetSec}초)을 ${(overBudgetMs / 1000).toFixed(1)}초 초과했습니다.`,
+      `총 숏폼 러닝타임(${(totalDurationMs / 1000).toFixed(1)}초)이 쇼츠 예산(${budgetSec}초)을 ${(overBudgetMs / 1000).toFixed(1)}초 초과했습니다.`,
     );
   }
 
@@ -569,7 +616,7 @@ export function compileShortFormShotList(
     bpm,
     beatDurationMs,
     budgetMs,
-    totalDurationMs: cursorMs,
+    totalDurationMs,
     budgetStatus,
     overBudgetMs,
     shots,
