@@ -21,6 +21,7 @@ import { listTeamWorkspaces } from "./team-workspace-api";
 import { OrganizationBackupPanel } from "./OrganizationBackupPanel";
 import { CorporateBillingPanel } from "./CorporateBillingPanel";
 import { CorporateQuotationPanel } from "./CorporateQuotationPanel";
+import { TeamSubscriptionPanel } from "./TeamSubscriptionPanel";
 import { OrgWorldviewPanel } from "./OrgWorldviewPanel";
 import { OrganizationSsoPanel } from "./OrganizationSsoPanel";
 import {
@@ -77,7 +78,7 @@ export function OrganizationHomePage() {
 
 function OrganizationConsole({ userId }: { userId: string | null }) {
   const bt = useBilingual("OrganizationHomePage");
-  const { activeScreen } = useTaskScreen({ ids: ["teams", "members", "invite", "notices", "settings", "worldview", "sso", "billing", "quotation"] as const, defaultScreen: "teams" });
+  const { activeScreen } = useTaskScreen({ ids: ["teams", "members", "invite", "notices", "settings", "worldview", "sso", "billing", "quotation", "subscription"] as const, defaultScreen: "teams" });
   const screens = [
     { id: "teams", label: bt("팀·현황", "Teams & overview") }, { id: "members", label: bt("구성원·초대", "Members & invitations") },
     { id: "invite", label: bt("초대 수락", "Accept an invite") }, { id: "notices", label: bt("공지", "Notices") },
@@ -85,6 +86,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
     { id: "sso", label: bt("회사 계정 로그인", "Company account login") },
     { id: "billing", label: bt("법인 결제·세금계산서", "Corporate billing & tax invoices") },
     { id: "quotation", label: bt("법인 견적서", "Corporate quotations") },
+    { id: "subscription", label: bt("팀 구독", "Team subscription") },
     { id: "settings", label: bt("프로필·백업", "Profile & backup") },
   ];
   const [organizations, setOrganizations] = useState<readonly OrganizationSummary[]>([]);
@@ -488,6 +490,13 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
               <Card title={bt("법인 견적서", "Corporate quotations")}>
                 {/* 법인 견적서 초안·발행·수락·전환. 견적서 화면을 열 때만 마운트한다. */}
                 <CorporateQuotationPanel organizationId={detail.organization.id} myRole={myRole} />
+              </Card>
+            )}
+
+            {detail && myRole && myRole !== "guest" && activeScreen === "subscription" && (
+              <Card title={bt("팀 구독", "Team subscription")}>
+                {/* 팀 요금제 선택·장부 기록·정산 상태·해지. 팀 구독 화면을 열 때만 마운트해서, 다른 화면에서는 API를 부르지 않는다. */}
+                <TeamSubscriptionPanel organizationId={detail.organization.id} myRole={myRole} />
               </Card>
             )}
 
