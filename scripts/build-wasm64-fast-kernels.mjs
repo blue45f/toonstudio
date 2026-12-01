@@ -246,6 +246,47 @@ function runWasmOpt({ input, output, enableMemory64 }) {
   }
 }
 
+function verifyAllocatorReuse(exportsObj, memory64) {
+  const zero = memory64 ? 0n : 0;
+  const length = (bytes) => (memory64 ? BigInt(bytes) : bytes);
+  const alloc = (bytes) => {
+    const addr = exportsObj.wasm_alloc(length(bytes));
+    if (addr === zero || Number(addr) % 16 !== 0) {
+      throw new Error("WASM 할당 주소가 비었거나 16바이트 정렬되지 않았습니다.");
+    }
+    return addr;
+  };
+  const free = (addr, bytes) => exportsObj.wasm_free(addr, length(bytes));
+
+  // 작은 앞 노드를 건너뛰고 중간 노드를 분할한 뒤, 정확한 크기로 다시 사용한다.
+  const first = alloc(64);
+  const middle = alloc(128);
+  const third = alloc(1024);
+  const last = alloc(64);
+  const pagesBefore = exportsObj.memory.buffer.byteLength;
+  free(first, 64);
+  free(third, 1024);
+  const split = alloc(512);
+  if (split !== third) {
+    throw new Error("WASM 할당기가 검증된 중간 프리리스트 노드를 분할·재사용하지 않았습니다.");
+  }
+  free(split, 512);
+  const exact = alloc(1024);
+  if (exact !== third) {
+    throw new Error("WASM 할당기가 중간 프리리스트 노드를 정확한 크기로 재사용하지 않았습니다.");
+  }
+  free(exact, 1024);
+
+  // 양쪽 인접 노드를 병합해 단일 해제 공간보다 큰 요청을 메모리 확장 없이 처리한다.
+  free(middle, 128);
+  const larger = alloc(1152);
+  if (larger !== first || exportsObj.memory.buffer.byteLength !== pagesBefore) {
+    throw new Error("WASM 할당기가 양쪽 인접 프리리스트 노드를 병합하지 않았습니다.");
+  }
+  free(larger, 1152);
+  free(last, 64);
+}
+
 export async function verifyFastKernelBinary(wasmPath, { expectMemory64 }) {
   if (!existsSync(wasmPath)) {
     throw new Error(`.wasm 바이너리가 존재하지 않습니다: ${wasmPath}`);
@@ -308,6 +349,8 @@ export async function verifyFastKernelBinary(wasmPath, { expectMemory64 }) {
   if (pointerBits !== expectedBits) {
     throw new Error(`포인터 비트폭 불일치: expected=${expectedBits}, actual=${pointerBits}`);
   }
+
+  verifyAllocatorReuse(exportsObj, expectMemory64);
 
   const sha256 = createHash("sha256").update(bytes).digest("hex");
   return {
