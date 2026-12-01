@@ -123,3 +123,8 @@ export {
   createWave153To158ExtensionSubsystems,
   registerWave153To158Extensions,
 } from "./wave153-158-extensions";
+
+export {
+  createWave159To166ExtensionSubsystems,
+  registerWave159To166Extensions,
+} from "./wave159-166-extensions";

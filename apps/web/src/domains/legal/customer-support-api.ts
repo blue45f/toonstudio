@@ -1,4 +1,5 @@
 import type {
+  SupportAdminAiStatus,
   SupportStatus,
   SupportConversationDetail,
   SupportConversationList,
@@ -10,6 +11,10 @@ const conversationPath = (id: string) => `/support/conversations/${encodeURIComp
 
 export function getSupportAiStatus(signal?: AbortSignal): Promise<SupportStatus> {
   return api.get("/support/status", { signal, retry: 0 });
+}
+
+export function getAdminSupportAiStatus(signal?: AbortSignal): Promise<SupportAdminAiStatus> {
+  return api.get("/admin/support/ai-status", { signal, retry: 0 });
 }
 
 export function listMySupportConversations(

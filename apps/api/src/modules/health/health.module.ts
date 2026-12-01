@@ -30,5 +30,7 @@ import {
     },
     HealthService,
   ],
+  // 장애 감지 모듈이 같은 프로세스의 readiness를 프로브한다.
+  exports: [HealthService],
 })
 export class HealthModule {}

@@ -3,8 +3,21 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AdminBusinessInquiries, AdminCustomerSupport } from "./AdminBusinessInquiries";
-import type { SupportConversation, SupportConversationDetail } from "@toonstudio/contracts/customer-support";
+import type { SupportAdminAiStatus, SupportConversation, SupportConversationDetail } from "@toonstudio/contracts/customer-support";
 import "../admin-i18n-loader";
+
+/** AI 문의 응대 상태 카드가 받는 정상 응답. 문의 목록 목과 함께 쓴다. */
+const aiStatusFixture: SupportAdminAiStatus = {
+  premium: {
+    available: true,
+    reason: "configured",
+    model: "claude-opus-5-5",
+    daily: { requests: 12, requestsLimit: 400, tokens: 3456, tokensLimit: 3000000 },
+    monthly: { requests: 120, requestsLimit: 4000, tokens: 34567, tokensLimit: 30000000 },
+  },
+  freeChat: { activeCloudCount: 2, configuredCloudCount: 2, blockedCloudCount: 0, localFallbackReady: true },
+  freeFallbackEnabled: true,
+};
 
 const get = vi.hoisted(() => vi.fn<(path: string, options?: unknown) => Promise<unknown>>());
 const post = vi.hoisted(() => vi.fn<(path: string, body?: unknown, options?: unknown) => Promise<unknown>>());
@@ -30,7 +43,9 @@ beforeEach(() => {
   get.mockImplementation((path: string) =>
     path.includes("verifications")
       ? Promise.resolve({ items: [] })
-      : Promise.resolve({ items: [], total: 0 }),
+      : path.includes("ai-status")
+        ? Promise.resolve(aiStatusFixture)
+        : Promise.resolve({ items: [], total: 0 }),
   );
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); });
@@ -39,28 +54,32 @@ describe("AdminBusinessInquiries 상태 표면 (관리자 킷)", () => {
   it("로딩 중에는 킷 스피너(status)를 보여주고, 빈 결과는 킷 빈 상태로 구분한다", async () => {
     const pending = Promise.withResolvers<unknown>();
     get.mockImplementation((path: string) =>
-      path.includes("verifications") ? Promise.resolve({ items: [] }) : pending.promise,
+      path.includes("ai-status")
+        ? Promise.resolve(aiStatusFixture)
+        : path.includes("verifications") ? Promise.resolve({ items: [] }) : pending.promise,
     );
     render(<AdminBusinessInquiries />);
     // 문의·인증 두 패널 모두 관리자 킷 AdminSpinner(role=status)를 렌더한다.
     expect(screen.getAllByRole("status", { name: "불러오는 중" }).length).toBeGreaterThan(0);
     pending.resolve({ items: [], total: 0 });
     // 성공했지만 비어 있는 결과는 오류가 아니라 빈 상태로 표시된다.
-    expect(await screen.findByText("해당 상태의 문의가 없어요.")).toBeTruthy();
+    expect(await screen.findByText("해당 상태의 문의가 없습니다.")).toBeTruthy();
     expect(await screen.findByText("해당 상태의 기업 인증 요청이 없어요.")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("요청 실패는 빈 상태가 아니라 alert로 알린다", async () => {
     get.mockImplementation((path: string) =>
-      path.includes("verifications")
-        ? Promise.resolve({ items: [] })
-        : Promise.reject(new Error("network down")),
+      path.includes("ai-status")
+        ? Promise.resolve(aiStatusFixture)
+        : path.includes("verifications")
+          ? Promise.resolve({ items: [] })
+          : Promise.reject(new Error("network down")),
     );
     render(<AdminBusinessInquiries />);
     expect(await within(screen.getByRole("region", { name: "비즈니스 문의" })).findByRole("alert")).toBeTruthy();
     expect(screen.getByText("비즈니스 문의를 불러오지 못했어요.")).toBeTruthy();
-    expect(screen.queryByText("해당 상태의 문의가 없어요.")).toBeNull();
+    expect(screen.queryByText("해당 상태의 문의가 없습니다.")).toBeNull();
   });
 });
 
@@ -85,9 +104,12 @@ function conversationDetail(conversation: SupportConversation, content = "개인
 }
 
 function mockSupportReads(items = [firstConversation]) {
-  get.mockImplementation((path: string) => path === "/admin/support/conversations"
-    ? Promise.resolve({ items, total: items.length })
-    : Promise.resolve(conversationDetail(items.find((item) => path.endsWith(item.id)) ?? firstConversation)));
+  get.mockImplementation((path: string) =>
+    path === "/admin/support/ai-status"
+      ? Promise.resolve(aiStatusFixture)
+      : path === "/admin/support/conversations"
+        ? Promise.resolve({ items, total: items.length })
+        : Promise.resolve(conversationDetail(items.find((item) => path.endsWith(item.id)) ?? firstConversation)));
 }
 
 async function openFirstConversation() {
@@ -108,7 +130,7 @@ describe("비공개 고객 상담 관리자", () => {
     expect(within(screen.getByRole("log")).getByRole("list")).toBeTruthy();
     fireEvent.change(screen.getByRole("textbox", { name: "상담원 답변" }), { target: { value: "버전 복구 메뉴에서 저장 이력을 확인해 주세요." } });
     fireEvent.click(screen.getByRole("button", { name: "답변 보내기" }));
-    expect(await screen.findByText("상담원 답변을 보냈어요.")).toBeTruthy();
+    expect(await screen.findByText("상담원 답변을 보냈습니다.")).toBeTruthy();
     expect(post).toHaveBeenCalledWith(`/admin/support/conversations/${firstConversation.id}/messages`, {
       content: "버전 복구 메뉴에서 저장 이력을 확인해 주세요.",
       clientMessageId: expect.stringMatching(/^[\da-f-]{36}$/u),
@@ -127,7 +149,7 @@ describe("비공개 고객 상담 관리자", () => {
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect((textarea as HTMLTextAreaElement).value).toBe("재시도할 상담원 답변");
     fireEvent.click(screen.getByRole("button", { name: "답변 보내기" }));
-    await screen.findByText("상담원 답변을 보냈어요.");
+    await screen.findByText("상담원 답변을 보냈습니다.");
     expect(post.mock.calls[0][1]).toEqual(post.mock.calls[1][1]);
   });
 
@@ -136,7 +158,7 @@ describe("비공개 고객 상담 관리자", () => {
     const closed = conversationDetail({ ...firstConversation, status: "closed" });
     post.mockImplementation((_path, body) => {
       const next = body && typeof body === "object" && "status" in body && body.status === "closed" ? closed : conversationDetail({ ...firstConversation, status: "open" });
-      get.mockImplementation((path) => path === "/admin/support/conversations" ? Promise.resolve({ items: [next.conversation], total: 1 }) : Promise.resolve(next));
+      get.mockImplementation((path) => path === "/admin/support/ai-status" ? Promise.resolve(aiStatusFixture) : path === "/admin/support/conversations" ? Promise.resolve({ items: [next.conversation], total: 1 }) : Promise.resolve(next));
       return Promise.resolve(next);
     });
     render(<AdminCustomerSupport />);
@@ -149,9 +171,11 @@ describe("비공개 고객 상담 관리자", () => {
 
   it("선택을 바꾸면 이전 문의의 늦은 응답을 버리고 초안을 지운다", async () => {
     const first = Promise.withResolvers<SupportConversationDetail>();
-    get.mockImplementation((path) => path === "/admin/support/conversations"
-      ? Promise.resolve({ items: [firstConversation, secondConversation], total: 2 })
-      : path.endsWith(firstConversation.id) ? first.promise : Promise.resolve(conversationDetail(secondConversation, "두 번째 문의 내용")));
+    get.mockImplementation((path) => path === "/admin/support/ai-status"
+      ? Promise.resolve(aiStatusFixture)
+      : path === "/admin/support/conversations"
+        ? Promise.resolve({ items: [firstConversation, secondConversation], total: 2 })
+        : path.endsWith(firstConversation.id) ? first.promise : Promise.resolve(conversationDetail(secondConversation, "두 번째 문의 내용")));
     render(<AdminCustomerSupport />);
     fireEvent.click(await screen.findByRole("button", { name: /저장된 작업 복구 문의/u }));
     fireEvent.click(screen.getByRole("button", { name: /브러시 설정 문의/u }));
@@ -178,7 +202,7 @@ describe("비공개 고객 상담 관리자", () => {
     await openFirstConversation();
     fireEvent.change(screen.getByRole("textbox", { name: "상담원 답변" }), { target: { value: "비공개 답변 초안" } });
     fireEvent.click(screen.getByRole("button", { name: "답변 보내기" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("관리자 권한을 확인할 수 없어요");
+    expect((await screen.findByRole("alert")).textContent).toContain("관리자 권한을 확인할 수 없습니다");
     expect(screen.queryByRole("log")).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByText(firstConversation.subject)).toBeNull();
@@ -194,7 +218,9 @@ describe("비공개 고객 상담 관리자", () => {
   });
 
   it("이전·다음 페이지로 오래된 문의를 열고 필터 변경 시 첫 페이지로 돌아간다", async () => {
-    get.mockResolvedValueOnce({ items: [firstConversation], total: 51 })
+    // 상태 카드가 자식 이펙트로 먼저 AI 상태를 불러오므로 맨 앞에 둔다.
+    get.mockResolvedValueOnce(aiStatusFixture)
+      .mockResolvedValueOnce({ items: [firstConversation], total: 51 })
       .mockResolvedValueOnce({ items: [secondConversation], total: 51 })
       .mockResolvedValueOnce({ items: [firstConversation], total: 51 })
       .mockResolvedValueOnce({ items: [secondConversation], total: 51 })
@@ -211,17 +237,19 @@ describe("비공개 고객 상담 관리자", () => {
     fireEvent.click(screen.getByRole("button", { name: "고객 상담 다음 페이지" }));
     await screen.findByRole("button", { name: /브러시 설정 문의/u });
     fireEvent.change(screen.getByRole("combobox", { name: "고객 상담 상태" }), { target: { value: "open" } });
-    await screen.findByText("해당 상태의 고객 상담이 없어요.");
+    await screen.findByText("해당 상태의 고객 상담이 없습니다.");
     expect(get).toHaveBeenLastCalledWith("/admin/support/conversations", expect.objectContaining({ params: { status: "open", limit: 50, offset: 0 } }));
   });
 
   it("빈 목록과 로딩 실패를 구분하고 새로고침으로 복구한다", async () => {
-    get.mockRejectedValueOnce(new Error("offline")).mockResolvedValue({ items: [], total: 0 });
+    // 상태 카드가 자식 이펙트로 먼저 AI 상태를 불러오므로 맨 앞에 둔다.
+    get.mockResolvedValueOnce(aiStatusFixture)
+      .mockRejectedValueOnce(new Error("offline")).mockResolvedValue({ items: [], total: 0 });
     render(<AdminCustomerSupport />);
     await screen.findByRole("alert");
-    expect(screen.queryByText("해당 상태의 고객 상담이 없어요.")).toBeNull();
+    expect(screen.queryByText("해당 상태의 고객 상담이 없습니다.")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "고객 상담 새로고침" }));
-    expect(await screen.findByText("해당 상태의 고객 상담이 없어요.")).toBeTruthy();
+    expect(await screen.findByText("해당 상태의 고객 상담이 없습니다.")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 

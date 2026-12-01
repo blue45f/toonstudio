@@ -40,11 +40,13 @@ export const PUBLIC_WASM32_PATH = join(
 
 export const EXPECTED_ABI_VERSION = 1;
 export const EXPECTED_CAPABILITIES_MASK = 0x0f;
+export const EXPECTED_EXT_CAPABILITIES_MASK = 0x07;
 
 export const REQUIRED_WASM_EXPORTS = Object.freeze([
   "memory",
   "wasm_fast_kernels_abi_version",
   "wasm_fast_kernels_capabilities",
+  "wasm_fast_kernels_ext_capabilities",
   "wasm_pointer_width_bits",
   "wasm_alloc",
   "wasm_free",
@@ -52,6 +54,9 @@ export const REQUIRED_WASM_EXPORTS = Object.freeze([
   "wasm_sdf_gap_close_flood_fill_u8",
   "wasm_pack_bc1_tile_rgba_to_64bit",
   "wasm_oil_bristle_stamp_accumulate_rgba",
+  "wasm_atrous_denoise_step_rgba",
+  "wasm_hairline_dark_ridge_binarize_u8",
+  "wasm_subink_antibleed_dilate_u8",
 ]);
 
 const FORBIDDEN_PATH_MARKERS = Object.freeze(["/Users/", "/home/", "\\Users\\"]);
@@ -271,6 +276,7 @@ export async function verifyFastKernelBinary(wasmPath, { expectMemory64 }) {
 
   const abiVersion = Number(exportsObj.wasm_fast_kernels_abi_version());
   const capabilities = Number(exportsObj.wasm_fast_kernels_capabilities());
+  const extCapabilities = Number(exportsObj.wasm_fast_kernels_ext_capabilities());
   const pointerBits = Number(exportsObj.wasm_pointer_width_bits());
   const expectedBits = expectMemory64 ? 64 : 32;
 
@@ -280,6 +286,11 @@ export async function verifyFastKernelBinary(wasmPath, { expectMemory64 }) {
   if (capabilities !== EXPECTED_CAPABILITIES_MASK) {
     throw new Error(
       `기능 비트마스크 불일치: expected=0x${EXPECTED_CAPABILITIES_MASK.toString(16)}, actual=0x${capabilities.toString(16)}`,
+    );
+  }
+  if (extCapabilities !== EXPECTED_EXT_CAPABILITIES_MASK) {
+    throw new Error(
+      `확장 기능 비트마스크 불일치: expected=0x${EXPECTED_EXT_CAPABILITIES_MASK.toString(16)}, actual=0x${extCapabilities.toString(16)}`,
     );
   }
   if (pointerBits !== expectedBits) {
@@ -296,6 +307,7 @@ export async function verifyFastKernelBinary(wasmPath, { expectMemory64 }) {
     pointerBits,
     abiVersion,
     capabilities,
+    extCapabilities,
     sha256,
     exportCount: Object.keys(exportsObj).length,
   };
@@ -351,7 +363,7 @@ export async function main(argv = process.argv.slice(2)) {
   for (const [label, r] of Object.entries(reports)) {
     const flagHex = `0x${r.memoryFlags.toString(16).padStart(2, "0")}`;
     console.log(
-      `[wasm64-fast-kernels:${label}] OK · ${r.path} · ${r.byteLength.toLocaleString("en-US")} B (${r.kib} KiB) · flags=${flagHex} · ptr=${r.pointerBits}bit · ABI v${r.abiVersion} · caps=0x${r.capabilities.toString(16)} · sha256=${r.sha256.slice(0, 16)}…`,
+      `[wasm64-fast-kernels:${label}] OK · ${r.path} · ${r.byteLength.toLocaleString("en-US")} B (${r.kib} KiB) · flags=${flagHex} · ptr=${r.pointerBits}bit · ABI v${r.abiVersion} · caps=0x${r.capabilities.toString(16)} · ext=0x${r.extCapabilities.toString(16)} · exports=${r.exportCount} · sha256=${r.sha256.slice(0, 16)}…`,
     );
   }
   return reports;

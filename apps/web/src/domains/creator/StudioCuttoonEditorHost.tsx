@@ -408,6 +408,7 @@ import {
   labelStudioCollaborationRole,
 } from "./studio-collaboration-lock-copy";
 import { createStudioDrawingAssistHandlers } from "./studio-drawing-assist-handlers";
+import { useStudioEditorHardwareCommandBridge } from "./hardware-command-bus/studio-editor-hardware-bridge";
 import { setStudioStrokeFocusActivity } from "./studio-stroke-focus-activity";
 import {
   markAllStudioTeamCommentThreadsRead,
@@ -14765,6 +14766,13 @@ const puppetWarpArmed =
     };
     window.addEventListener("studio-companion-add-text", onCompanionAddText);
     return () => window.removeEventListener("studio-companion-add-text", onCompanionAddText);
+  });
+  // 워치 BLE · WebHID 왼손 리모컨 · QR 모바일 리모컨 실캔버스 커맨드 버스 직결.
+  useStudioEditorHardwareCommandBridge({
+    setStrokeWidth, setZoom, rotateCanvasView, setBrushOpacity, selected, activeElementsRef, patchEl,
+    companionHistoryHandlerRef, setEyedropperActive, disarmAllPixelTools, announceShortcut: announceDrawingShortcut,
+    activatePrimaryCanvasTool: (nextTool, nextMode) => activatePrimaryCanvasToolRef.current(nextTool, nextMode),
+    hasActiveStroke: () => drawingRef.current !== null || Boolean(drawingPointerTransportRef.current?.getSession()),
   });
   function addBubble(
     variant: BubbleVariant,

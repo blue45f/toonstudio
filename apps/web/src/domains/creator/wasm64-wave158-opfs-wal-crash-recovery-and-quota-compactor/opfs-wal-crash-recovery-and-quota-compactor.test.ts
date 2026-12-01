@@ -645,3 +645,76 @@ describe("Wave 158 — 복구 증명 SHA-256, 순수 OKLCH SVG 및 통합 오케
     expect(joined).not.toContain("원활한 워크플로우를 보장");
   });
 });
+
+describe("Wave 158 — Fable 5.2 정밀 감사 회귀 방지 불변식", () => {
+  it("동일 txId 재사용 뒤 크래시돼도 먼저 커밋된 트랜잭션이 절대 유실되지 않는다", () => {
+    const stream = encodeWalStream([
+      mkFrame(1, 1, "TX_BEGIN", { episodeId: "ep-keep" }),
+      mkFrame(2, 1, "LAYER_PATCH", { layerId: "L-keep", name: "보존 레이어", opacity: 0.9 }),
+      mkFrame(3, 1, "TX_COMMIT", { episodeId: "ep-keep" }),
+      // 동일 txId=1 재시작 후 미커밋 크래시 + 다른 episodeId 시도
+      mkFrame(4, 1, "TX_BEGIN", { episodeId: "ep-leaked-uncommitted" }),
+      mkFrame(5, 1, "LAYER_PATCH", { layerId: "L-ghost", name: "유령 레이어", opacity: 0.1 }),
+    ]);
+    const replay = replayWalStream(stream);
+    expect(replay.committedTxCount).toBe(1);
+    expect(replay.uncommittedTxCount).toBe(1);
+    expect(replay.episodeId).toBe("ep-keep");
+    expect(replay.recoveredState.layers.map((l) => l.layerId)).toEqual(["L-keep"]);
+  });
+
+  it("중간 프레임 payloadLength 변조 뒤에 유효 프레임이 있으면 torn tail이 아니라 손상으로 차단한다", () => {
+    const f1 = encodeWalFrame(mkFrame(1, 1, "TX_BEGIN", { episodeId: "ep-m" }));
+    const f2 = encodeWalFrame(mkFrame(2, 1, "LAYER_PATCH", { layerId: "L1", name: "정상1" }));
+    const f3 = encodeWalFrame(mkFrame(3, 1, "TX_COMMIT", { episodeId: "ep-m" }));
+    const f4 = encodeWalFrame(mkFrame(4, 2, "TX_BEGIN", { episodeId: "ep-m" }));
+    const f5 = encodeWalFrame(mkFrame(5, 2, "TX_COMMIT", { episodeId: "ep-m" }));
+
+    const f2Offset = f1.length;
+    const stream = new Uint8Array(f1.length + f2.length + f3.length + f4.length + f5.length);
+    let cursor = 0;
+    for (const part of [f1, f2, f3, f4, f5]) {
+      stream.set(part, cursor);
+      cursor += part.length;
+    }
+    // f2의 payloadLength(헤더 28..31B)를 잔여 바이트보다 크지만 상한(64MiB) 이하로 변조
+    const view = new DataView(stream.buffer, stream.byteOffset + f2Offset, WAL_HEADER_BYTES);
+    view.setUint32(28, stream.length + 512, false);
+
+    const replay = replayWalStream(stream);
+    expect(replay.healthStatus).toBe("halted_corrupted_frame");
+    expect(replay.tornWriteTruncated).toBe(false);
+    expect(replay.corruptedMiddleFrame?.byteOffset).toBe(f2Offset);
+    // 손상 WAL은 압축 시 Fail-Closed 예외로 거부한다.
+    expect(() => compactWalStream(stream)).toThrow();
+  });
+
+  it("CRC는 유효하지만 비JSON 페이로드인 프레임이 있어도 부팅 크래시 없이 해당 트랜잭션만 안전 중단한다", () => {
+    const stream = encodeWalStream([
+      mkFrame(1, 1, "TX_BEGIN", { episodeId: "ep-safe" }),
+      mkFrame(2, 1, "LAYER_PATCH", { layerId: "L-ok", name: "정상" }),
+      mkFrame(3, 1, "TX_COMMIT", { episodeId: "ep-safe" }),
+      mkFrame(4, 2, "TX_BEGIN", { episodeId: "ep-safe" }),
+      {
+        lsn: 5,
+        txId: 2,
+        opType: "LAYER_PATCH",
+        timestampMs: BASE_TS + 5,
+        payload: new Uint8Array([0xff, 0xfe, 0x7b]),
+      },
+      mkFrame(6, 2, "TX_COMMIT", { episodeId: "ep-safe" }),
+    ]);
+    const replay = replayWalStream(stream);
+    expect(replay.committedTxCount).toBe(1);
+    expect(replay.abortedTxCount).toBe(1);
+    expect(replay.recoveredState.layers.map((l) => l.layerId)).toEqual(["L-ok"]);
+  });
+
+  it("압축 후 LSN과 txId가 역행하거나 기존 txId를 덮어쓰지 않는다", () => {
+    const stream = buildMultiTxWalStream();
+    const before = replayWalStream(stream);
+    const compacted = compactWalStream(stream);
+    expect(compacted.checkpointLsn).toBeGreaterThan(before.lastValidLsn);
+    expect(compacted.compactedReplay.transactions[0]?.txId).toBeGreaterThan(2);
+  });
+});

@@ -24,6 +24,7 @@ import {
 import { api, getApiErrorMessage, httpStatus } from "@/platform/api";
 import { AdminBusinessVerifications } from "./AdminBusinessVerifications";
 import { AdminEmptyState, AdminSpinner } from "./admin-ui";
+import { AdminSupportAiStatus } from "./AdminSupportAiStatus";
 
 function formatDate(value: string): string {
   const timestamp = Date.parse(value);
@@ -151,7 +152,7 @@ export function AdminBusinessInquiries() {
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">{translateCurrentStaticSourceText("domains.admin.components.AdminBusinessInquiries", "en", "Private business inbox")}</p>
           <h2 id="business-inquiries-title" className="mt-1 text-2xl font-bold text-fg">{translateCurrentStaticSourceText("domains.admin.components.AdminBusinessInquiries", "ko", "비즈니스 문의")}</h2>
-          <p className="mt-2 text-sm text-fg-2">{translateCurrentStaticSourceText("domains.admin.components.AdminBusinessInquiries", "ko", "투자·IR, 제휴, 콘텐츠/IP, 후원·스폰서십 문의를 비공개로 처리해요.")}</p>
+          <p className="mt-2 text-sm text-fg-2">{translateCurrentStaticSourceText("domains.admin.components.AdminBusinessInquiries", "ko", "투자·IR, 제휴, 콘텐츠/IP, 후원·스폰서십 문의를 비공개로 처리합니다.")}</p>
         </div>
         <div className="flex flex-wrap items-end gap-2">
           <label className="grid gap-1 text-xs font-semibold text-fg-3">
@@ -181,7 +182,7 @@ export function AdminBusinessInquiries() {
       {loading && page.items.length === 0 ? (
         <AdminSpinner />
       ) : page.items.length === 0 && !error ? (
-        <AdminEmptyState icon={<Inbox size={20} />} title={translateCurrentStaticSourceText("domains.admin.components.AdminBusinessInquiries", "ko", "해당 상태의 문의가 없어요.")} />
+        <AdminEmptyState icon={<Inbox size={20} />} title={translateCurrentStaticSourceText("domains.admin.components.AdminBusinessInquiries", "ko", "해당 상태의 문의가 없습니다.")} />
       ) : page.items.length === 0 ? null : (
         <div className="grid gap-4">
           {page.items.map((item) => (
@@ -282,7 +283,7 @@ export function AdminCustomerSupport() {
           denyAccess();
           return;
         }
-        const message = await getApiErrorMessage(cause, t("고객 문의를 불러오지 못했어요.", "Could not load customer inquiries."));
+        const message = await getApiErrorMessage(cause, t("고객 문의를 불러오지 못했습니다.", "Could not load customer inquiries."));
         if (current && !denied.current) setListError(message);
       } finally {
         if (current && !denied.current) {
@@ -315,7 +316,7 @@ export function AdminCustomerSupport() {
           return;
         }
         if (httpStatus(cause) === 404) setDetail(null);
-        const message = await getApiErrorMessage(cause, t("대화 내역을 불러오지 못했어요.", "Could not load this conversation."));
+        const message = await getApiErrorMessage(cause, t("대화 내역을 불러오지 못했습니다.", "Could not load this conversation."));
         if (current && !denied.current) setDetailError(message);
       } finally {
         if (current && !denied.current) {
@@ -361,7 +362,7 @@ export function AdminCustomerSupport() {
       if (controller.signal.aborted || denied.current) return;
       setDetail(result);
       if (!status) { setDraft(""); retryMessage.current = null; }
-      setNotice(status ? t("문의 상태를 변경했어요.", "Conversation status updated.") : t("상담원 답변을 보냈어요.", "Agent reply sent."));
+      setNotice(status ? t("문의 상태를 변경했습니다.", "Conversation status updated.") : t("상담원 답변을 보냈습니다.", "Agent reply sent."));
       setRefresh((value) => value + 1);
     } catch (cause) {
       if (controller.signal.aborted || denied.current) return;
@@ -369,7 +370,7 @@ export function AdminCustomerSupport() {
         denyAccess();
         return;
       }
-      const message = await getApiErrorMessage(cause, t("처리하지 못했어요. 내용을 확인하고 다시 시도해 주세요.", "The request failed. Check your draft and try again."));
+      const message = await getApiErrorMessage(cause, t("처리하지 못했습니다. 내용을 확인하고 다시 시도해 주세요.", "The request failed. Check your draft and try again."));
       if (!controller.signal.aborted && !denied.current) setMutationError(message);
     } finally {
       if (!controller.signal.aborted) setBusy(false);
@@ -381,11 +382,12 @@ export function AdminCustomerSupport() {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 id="customer-support-title" className="text-2xl font-bold text-fg">{t("1:1 고객 상담", "Private customer support")}</h2>
-          <p className="mt-2 text-sm text-fg-2">{t("상담원 연결을 요청한 고객에게 답변해요. AI 상담 내역도 함께 확인할 수 있어요.", "Reply to customers who requested an agent and review their AI conversation.")}</p>
+          <p className="mt-2 text-sm text-fg-2">{t("상담원 연결을 요청한 고객에게 답변합니다. AI 상담 내역도 함께 확인할 수 있습니다.", "Reply to customers who requested an agent and review their AI conversation.")}</p>
         </div>
         <button type="button" disabled={loading || busy} onClick={() => { denied.current = false; setAuthDenied(false); setRefresh((value) => value + 1); }} className="min-h-11 rounded-xl border border-line px-4 text-sm font-semibold text-fg disabled:opacity-60">{t("고객 상담 새로고침", "Refresh customer support")}</button>
       </header>
-      {authDenied ? <p role="alert" className="text-sm text-danger">{t("관리자 권한을 확인할 수 없어요. 관리자 계정으로 다시 로그인한 뒤 새로고침해 주세요.", "Administrator access could not be verified. Sign in as an administrator and refresh.")}</p> : <>
+      {authDenied ? <p role="alert" className="text-sm text-danger">{t("관리자 권한을 확인할 수 없습니다. 관리자 계정으로 다시 로그인한 뒤 새로고침해 주세요.", "Administrator access could not be verified. Sign in as an administrator and refresh.")}</p> : <>
+        <AdminSupportAiStatus />
         <label className="flex flex-wrap items-center gap-3 text-sm text-fg-2">{t("고객 상담 상태", "Customer support status")}
           <select aria-label={t("고객 상담 상태", "Customer support status")} value={filter} disabled={busy} onChange={(event) => {
             const next = SUPPORT_STATES.find((value) => value === event.target.value);
@@ -393,9 +395,9 @@ export function AdminCustomerSupport() {
           }} className="min-h-11 rounded-xl border border-line bg-panel px-3 text-fg">{SUPPORT_STATES.map((status) => <option key={status} value={status}>{stateLabel(status)}</option>)}</select>
           <span>{page.total}{t("건", " conversations")}</span>
         </label>
-        {loading && <p role="status" className="text-sm text-fg-2">{t("고객 문의를 불러오는 중이에요.", "Loading customer inquiries.")}</p>}
+        {loading && <p role="status" className="text-sm text-fg-2">{t("고객 문의를 불러오는 중입니다.", "Loading customer inquiries.")}</p>}
         {listError && <p role="alert" className="text-sm text-danger">{listError}</p>}
-        {!loading && !listError && page.items.length === 0 && <p className="text-sm text-fg-2">{t("해당 상태의 고객 상담이 없어요.", "No customer conversations with this status.")}</p>}
+        {!loading && !listError && page.items.length === 0 && <p className="text-sm text-fg-2">{t("해당 상태의 고객 상담이 없습니다.", "No customer conversations with this status.")}</p>}
         <nav aria-label={t("고객 상담 페이지", "Customer support pages")} className="flex flex-wrap items-center gap-3 text-sm text-fg-2">
           <button type="button" disabled={loading || busy || offset === 0} onClick={() => setOffset((value) => Math.max(0, value - SUPPORT_PAGE_SIZE))} className="min-h-11 rounded-xl border border-line px-3 text-fg disabled:opacity-60">{t("고객 상담 이전 페이지", "Previous customer support page")}</button>
           <span>{Math.floor(offset / SUPPORT_PAGE_SIZE) + 1} / {Math.max(1, Math.ceil(page.total / SUPPORT_PAGE_SIZE))}</span>
@@ -409,7 +411,7 @@ export function AdminCustomerSupport() {
           </ul>
           <div className="min-w-0 space-y-3 rounded-xl border border-line bg-panel p-4">
             {!selectedId && <p className="text-sm text-fg-2">{t("답변할 문의를 선택해 주세요.", "Select a conversation to reply.")}</p>}
-            {detailLoading && !detail && <p role="status" className="text-sm text-fg-2">{t("대화 내역을 불러오는 중이에요.", "Loading conversation history.")}</p>}
+            {detailLoading && !detail && <p role="status" className="text-sm text-fg-2">{t("대화 내역을 불러오는 중입니다.", "Loading conversation history.")}</p>}
             {detailError && <p role="alert" className="text-sm text-danger">{detailError}</p>}
             {detail && <>
               <h3 className="break-words font-bold text-fg">{detail.conversation.subject}</h3>

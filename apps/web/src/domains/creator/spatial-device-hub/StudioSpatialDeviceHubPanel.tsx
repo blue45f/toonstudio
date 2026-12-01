@@ -4,9 +4,17 @@
  */
 
 import { Bluetooth, Camera, CheckCircle2, Compass, Glasses, Laptop, Palette, RotateCcw, Timer, Volume2, Watch } from "lucide-react";
-import { useId, useMemo, useState, type ReactElement } from "react";
+import { useId, useMemo, useState, useSyncExternalStore, type ReactElement } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
+
+import {
+  dispatchStudioHardwareCommand,
+  getStudioHardwareBusSnapshot,
+  mapWatchRouteResultToHardwareCommand,
+  subscribeStudioHardwareBusState,
+  type StudioHardwareDispatchStatus,
+} from "../hardware-command-bus";
 
 import {
   SAMPLE_REAL_WORLD_COLORS, VR_SCOUTING_SCENES, captureVrAngleToCutFrame, computeSpatialHudAnchors,
@@ -102,7 +110,13 @@ export function StudioSpatialDeviceHubPanel({
 
   const [watchDevice, setWatchDevice] = useState<WatchDeviceKind>("apple-watch");
   const [watchState, setWatchState] = useState<WatchCompanionStudioState>(DEFAULT_WATCH_COMPANION_STATE);
+  const [watchSyncStatus, setWatchSyncStatus] = useState<StudioHardwareDispatchStatus | null>(null);
   const [workMinutes, setWorkMinutes] = useState<number>(52);
+  const hardwareBusSnapshot = useSyncExternalStore(
+    subscribeStudioHardwareBusState,
+    getStudioHardwareBusSnapshot,
+    getStudioHardwareBusSnapshot,
+  );
 
   const [arDevice, setArDevice] = useState<ArGlassDeviceProfile>("vision-pro");
   const [hudLockMode, setHudLockMode] = useState<SpatialHudLockMode>("world-locked");
@@ -146,8 +160,14 @@ export function StudioSpatialDeviceHubPanel({
   const runWatchPacket = (packet: Uint8Array): void => {
     const ev = parseWatchBleCharacteristicPacket(packet, watchDevice);
     if (!ev) return;
-    const res = routeWatchCompanionEvent(ev, watchState);
+    const prevState = watchState;
+    const res = routeWatchCompanionEvent(ev, prevState);
     setWatchState(res.nextState);
+    const liveCmd = mapWatchRouteResultToHardwareCommand(prevState, res);
+    if (liveCmd) {
+      const dispatched = dispatchStudioHardwareCommand(liveCmd);
+      setWatchSyncStatus(dispatched.status);
+    }
     setNotice(pick(res.summaryKo, res.summaryEn));
     onWatchEventRouted?.(res);
   };
@@ -281,7 +301,27 @@ export function StudioSpatialDeviceHubPanel({
           <article className="flex flex-col gap-3 rounded-xl border border-line bg-card p-3.5 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="inline-flex items-center gap-1.5 font-bold text-fg"><Watch className="h-4 w-4 text-accent" aria-hidden="true" />{pick("디지털 크라운 · 더블탭 BLE 컨트롤러", "Digital Crown & Double-Tap BLE")}</h3>
-              <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-accent"><Bluetooth className="h-3 w-3" aria-hidden="true" />{watchState.connectedBatteryPercent}%</span>
+              <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+                <span
+                  data-testid="watch-live-canvas-sync-badge"
+                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                    hardwareBusSnapshot.subscriberCount > 0
+                      ? watchSyncStatus === "queued-stroke-active" || hardwareBusSnapshot.queuedCount > 0
+                        ? "border-line bg-warning-soft text-warn"
+                        : "border-good bg-good-soft text-good"
+                      : "border-line bg-canvas text-fg-2"
+                  }`}
+                >
+                  {hardwareBusSnapshot.subscriberCount > 0
+                    ? watchSyncStatus === "queued-stroke-active" || hardwareBusSnapshot.queuedCount > 0
+                      ? pick(`획 끝난 뒤 반영 (${hardwareBusSnapshot.queuedCount})`, `Queued (${hardwareBusSnapshot.queuedCount})`)
+                      : watchSyncStatus === "executed"
+                        ? pick("실캔버스 반영됨", "Synced to Canvas")
+                        : pick("실캔버스 연결됨", "Canvas Connected")
+                    : pick("실캔버스 대기", "Canvas Standby")}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent"><Bluetooth className="h-3 w-3" aria-hidden="true" />{watchState.connectedBatteryPercent}%</span>
+              </div>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {WATCH_DEVICE_OPTIONS.map((d) => (

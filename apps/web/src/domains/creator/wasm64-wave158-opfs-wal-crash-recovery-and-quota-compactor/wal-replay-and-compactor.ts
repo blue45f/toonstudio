@@ -10,10 +10,10 @@
 import {
   canonicalJsonStringify,
   computeSha256Utf8Hex,
-  decodeJsonPayload,
   encodeJsonPayload,
   encodeWalStream,
   scanWalStream,
+  tryDecodeJsonPayload,
 } from "./wal-binary-crc32c-codec";
 import type {
   MaterializedEpisodeState,
@@ -39,9 +39,14 @@ import type {
 interface MutableTransactionBucket {
   readonly txId: number;
   readonly beginLsn: number;
+  readonly episodeId?: string;
   endLsn: number | null;
   status: WalTransactionStatus;
   readonly ops: WalFrameRecord[];
+}
+
+function compareCodeUnits(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 interface MutableLayer {
@@ -153,7 +158,11 @@ function applyDataOperation(
   panels: Map<string, MutablePanel>,
   strokes: Map<string, MutableStroke>
 ): void {
-  const raw = asRecord(decodeJsonPayload(record.payload));
+  const decoded = tryDecodeJsonPayload(record.payload);
+  if (!decoded.ok) {
+    return;
+  }
+  const raw = asRecord(decoded.value);
 
   if (record.opType === "LAYER_PATCH") {
     const layerId = readStringField(raw, "layerId", `layer-${String(record.lsn)}`);
@@ -242,8 +251,8 @@ export function replayWalStream(
   let lastCheckpointLsn: number | null = null;
   let orphanedLooseOpCount = 0;
 
-  const txMap = new Map<number, MutableTransactionBucket>();
-  const txOrder: number[] = [];
+  const buckets: MutableTransactionBucket[] = [];
+  const openBuckets = new Map<number, MutableTransactionBucket>();
 
   for (let i = 0; i < scan.records.length; i += 1) {
     const record = scan.records[i];
@@ -252,7 +261,8 @@ export function replayWalStream(
     }
 
     if (record.opType === "CHECKPOINT") {
-      const payloadObj = asRecord(decodeJsonPayload(record.payload));
+      const decodedCp = tryDecodeJsonPayload(record.payload);
+      const payloadObj = asRecord(decodedCp.ok ? decodedCp.value : {});
       const cpEpisodeId = readOptionalStringField(payloadObj, "episodeId");
       if (cpEpisodeId) {
         episodeId = cpEpisodeId;
@@ -263,28 +273,36 @@ export function replayWalStream(
     }
 
     if (record.opType === "TX_BEGIN") {
-      const payloadObj = asRecord(decodeJsonPayload(record.payload));
+      const decodedBegin = tryDecodeJsonPayload(record.payload);
+      const payloadObj = asRecord(decodedBegin.ok ? decodedBegin.value : {});
       const txEpisodeId = readOptionalStringField(payloadObj, "episodeId");
-      if (txEpisodeId) {
-        episodeId = txEpisodeId;
-      }
-      if (!txMap.has(record.txId)) {
-        txOrder.push(record.txId);
-      }
-      txMap.set(record.txId, {
+      // txId가 재사용돼도 이전 커밋 버킷을 덮어쓰지 않도록 BEGIN마다 새 버킷을 추가한다.
+      const bucket: MutableTransactionBucket = {
         txId: record.txId,
         beginLsn: record.lsn,
+        episodeId: txEpisodeId,
         endLsn: null,
         status: "uncommitted_orphaned",
         ops: [],
-      });
+      };
+      buckets.push(bucket);
+      openBuckets.set(record.txId, bucket);
       continue;
     }
 
     if (isDataOp(record.opType)) {
-      const bucket = txMap.get(record.txId);
+      const bucket = openBuckets.get(record.txId);
       if (bucket && bucket.status === "uncommitted_orphaned") {
-        bucket.ops.push(record);
+        const decodedOp = tryDecodeJsonPayload(record.payload);
+        if (!decodedOp.ok) {
+          // 비JSON 손상 페이로드가 포함된 트랜잭션은 원자성 보존을 위해 중단 처리한다.
+          bucket.status = "aborted";
+          bucket.endLsn = record.lsn;
+          bucket.ops.push(record);
+          openBuckets.delete(record.txId);
+        } else {
+          bucket.ops.push(record);
+        }
       } else {
         orphanedLooseOpCount += 1;
       }
@@ -292,19 +310,21 @@ export function replayWalStream(
     }
 
     if (record.opType === "TX_COMMIT") {
-      const bucket = txMap.get(record.txId);
+      const bucket = openBuckets.get(record.txId);
       if (bucket && bucket.status === "uncommitted_orphaned") {
         bucket.status = "committed";
         bucket.endLsn = record.lsn;
+        openBuckets.delete(record.txId);
       }
       continue;
     }
 
     if (record.opType === "TX_ABORT") {
-      const bucket = txMap.get(record.txId);
+      const bucket = openBuckets.get(record.txId);
       if (bucket && bucket.status === "uncommitted_orphaned") {
         bucket.status = "aborted";
         bucket.endLsn = record.lsn;
+        openBuckets.delete(record.txId);
       }
     }
   }
@@ -316,12 +336,16 @@ export function replayWalStream(
   let uncommittedTxCount = 0;
   let discardedOpCount = orphanedLooseOpCount;
 
-  for (let i = 0; i < txOrder.length; i += 1) {
-    const bucket = txMap.get(txOrder[i]);
+  for (let i = 0; i < buckets.length; i += 1) {
+    const bucket = buckets[i];
     if (!bucket) continue;
 
     if (bucket.status === "committed") {
       committedTxCount += 1;
+      // 커밋 완료된 트랜잭션의 episodeId만 복구 상태에 반영한다.
+      if (bucket.episodeId) {
+        episodeId = bucket.episodeId;
+      }
       for (let j = 0; j < bucket.ops.length; j += 1) {
         committedOps.push(bucket.ops[j]);
       }
@@ -369,13 +393,13 @@ export function replayWalStream(
   }
 
   const layers: MaterializedLayer[] = Array.from(layersMap.values()).sort(
-    (a, b) => a.zIndex - b.zIndex || a.layerId.localeCompare(b.layerId)
+    (a, b) => a.zIndex - b.zIndex || compareCodeUnits(a.layerId, b.layerId)
   );
   const panels: MaterializedPanel[] = Array.from(panelsMap.values()).sort(
-    (a, b) => a.orderIndex - b.orderIndex || a.panelId.localeCompare(b.panelId)
+    (a, b) => a.orderIndex - b.orderIndex || compareCodeUnits(a.panelId, b.panelId)
   );
   const strokes: MaterializedStroke[] = Array.from(strokesMap.values()).sort(
-    (a, b) => a.layerId.localeCompare(b.layerId) || a.strokeId.localeCompare(b.strokeId)
+    (a, b) => compareCodeUnits(a.layerId, b.layerId) || compareCodeUnits(a.strokeId, b.strokeId)
   );
 
   const recoveredState: MaterializedEpisodeState = {
@@ -427,10 +451,20 @@ export function compactWalStream(
   const beforeReplay = replayWalStream(stream, {
     defaultEpisodeId: options.defaultEpisodeId,
   });
+  if (beforeReplay.corruptedMiddleFrame !== null) {
+    throw new Error(
+      `중간 프레임이 손상된 WAL은 압축할 수 없어요(offset=${String(beforeReplay.corruptedMiddleFrame.byteOffset)}).`
+    );
+  }
 
   const baseTimestampMs = options.checkpointTimestampMs ?? 1764300000000;
-  let nextLsn = Math.max(1, options.startingLsn ?? 1);
-  const txId = 1;
+  let nextLsn = Math.max(1, options.startingLsn ?? beforeReplay.lastValidLsn + 1);
+  let maxTxId = 0;
+  for (let i = 0; i < beforeReplay.transactions.length; i += 1) {
+    const candidateTxId = beforeReplay.transactions[i]?.txId ?? 0;
+    if (candidateTxId > maxTxId) maxTxId = candidateTxId;
+  }
+  const txId = maxTxId < 0xffffffff ? maxTxId + 1 : 1;
   const compactedInputs: WalFrameInput[] = [];
 
   const beginPayload: WalTxMetaPayload = {

@@ -77,6 +77,11 @@ const RECORD_SKEW_Y = 60;
 const RECORD_FLIP_HORIZONTAL = 61;
 const RECORD_FLIP_VERTICAL = 62;
 const RECORD_MODERN_LAYOUT = 66;
+/** 정렬 오프셋의 방식과 세로쓰기 판정(24차 개정, R1: 레코드 55는 `PWTextObject`의 정렬 방식 칸, 레코드 33은 `PWFont::SetFontStyle`의 값). */
+const RECORD_ALIGNMENT_MODE = 55;
+const RECORD_FONT_STYLE = 33;
+/** 글꼴 스타일의 세로쓰기 비트(R1 `PWTextObject::IsVertical` 0x10298534c: `GetFontStyle()`의 비트 4). */
+const FONT_STYLE_VERTICAL = 0x10;
 /** 길이가 정해진 레코드. 57(글꼴)은 길이가 바뀌므로 따로 푼다. 11(범위별 글꼴 크기)은 S1이 추측으로 적어 풀지 않는다. */
 const FIXED_RECORD_LENGTHS: ReadonlyMap<number, number> = new Map([
   [RECORD_FONT_SIZE, 4],
@@ -94,6 +99,8 @@ const FIXED_RECORD_LENGTHS: ReadonlyMap<number, number> = new Map([
   [RECORD_FLIP_HORIZONTAL, 4],
   [RECORD_FLIP_VERTICAL, 4],
   [RECORD_MODERN_LAYOUT, 4],
+  [RECORD_ALIGNMENT_MODE, 4],
+  [RECORD_FONT_STYLE, 4],
 ]);
 const RECORD_HEADER_BYTES = 8;
 const ARRAY_LENGTH_BYTES = 4;
@@ -258,6 +265,8 @@ function parseAttributes(bytes: Uint8Array, where: string, maxRecords: number, i
     alignmentOffset: u32(RECORD_ALIGNMENT) === 1,
     modernLayout: u32(RECORD_MODERN_LAYOUT) === 1,
     background: (u32(RECORD_BACKGROUND) ?? 0) !== 0,
+    alignmentMode: u32(RECORD_ALIGNMENT_MODE) ?? 0,
+    vertical: ((u32(RECORD_FONT_STYLE) ?? 0) & FONT_STYLE_VERTICAL) !== 0,
   };
 
   return {
