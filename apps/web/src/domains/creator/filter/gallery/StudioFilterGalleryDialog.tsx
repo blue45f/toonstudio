@@ -9,11 +9,21 @@
  * 적용하면 { filterGallery } 패치 하나를 넘긴다. 이 파일은 지연 로드 청크라 등록부(커널 전체)를 바로 가져온다.
  */
 import { useStudioFilterTargetDescription, type StudioFilterTargetKind } from "../studio-filter-target-presentation";
-import { ArrowDown, ArrowUp, Eye, EyeOff, LayoutGrid, RotateCcw, Search, Shuffle, Trash2, X } from "lucide-react";
-import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactElement, type RefObject } from "react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, LayoutGrid, Redo2, RotateCcw, Search, Shuffle, Trash2, Undo2, X } from "lucide-react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactElement, type RefObject } from "react";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING, studioSegmentChipClass } from "../../studio-panel-ui";
 import { useStudioModalSheet } from "../../useStudioModalSheet";
+import {
+  commitStudioFilterEditHistory,
+  createStudioFilterEditHistory,
+  isStudioFilterEditTextEntryTarget,
+  redoStudioFilterEditHistory,
+  replaceStudioFilterEditHistoryPresent,
+  studioFilterEditHistoryShortcut,
+  undoStudioFilterEditHistory,
+} from "../studio-filter-edit-history";
+import { STUDIO_FILTER_EDIT_HISTORY_I18N_KO } from "../studio-filter-edit-history-i18n";
 import { studioFilterDraftToPatch } from "../studio-filter-menu";
 
 import { StudioFilterGalleryPreview } from "./StudioFilterGalleryPreview";
@@ -92,6 +102,14 @@ export interface StudioFilterGalleryDialogProps {
 
 /** "recent" 는 최근에 적용한 효과(최대 20개, ibisPaint 의 필터 History 분류)다. */
 type CategoryView = "all" | "recent" | StudioFilterGalleryCategory;
+
+/** 실행 취소 한 걸음에 담는 대화상자 상태. */
+interface GalleryEditorState {
+  readonly stack: StudioFilterGalleryStack;
+  /** 겹마다 대화상자 안에서만 쓰는 고정 키(React key). 되돌려도 같은 겹은 같은 키를 받는다. */
+  readonly rowKeys: readonly number[];
+  readonly selected: number | null;
+}
 
 const EMPTY_STACK: StudioFilterGalleryStack = { version: 1, seed: 1, entries: [] };
 
@@ -246,12 +264,22 @@ export function StudioFilterGalleryDialog({
   onClose,
 }: StudioFilterGalleryDialogProps): ReactElement {
   const dialogRef = useRef<HTMLElement>(null);
-  const [stack, setStack] = useState<StudioFilterGalleryStack>(() => initialStack(image, initialDraft));
-  // 겹마다 대화상자 안에서만 쓰는 고정 키. 순서를 바꿔도 행이 다시 만들어지지 않아 누른 버튼의 포커스가 남는다.
-  const [rowKeys, setRowKeys] = useState<readonly number[]>(() => stack.entries.map((_entry, index) => index));
+  // 스택·행 키·선택을 한 걸음으로 기록한다(실행 취소·다시 실행). 행 키는 겹마다 대화상자 안에서만 쓰는 고정 키라
+  // 순서를 바꿔도 행이 다시 만들어지지 않아 누른 버튼의 포커스가 남는다.
+  const [history, setHistory] = useState(() => {
+    const initial = initialStack(image, initialDraft);
+    return createStudioFilterEditHistory<GalleryEditorState>({
+      stack: initial,
+      rowKeys: initial.entries.map((_entry, index) => index),
+      selected: initial.entries.length > 0 ? 0 : null,
+    });
+  });
+  const { stack, rowKeys, selected } = history.present;
   const nextRowKey = useRef(stack.entries.length);
   const [moveFocus, setMoveFocus] = useState<{ readonly key: number; readonly delta: -1 | 1 } | null>(null);
-  const [selected, setSelected] = useState<number | null>(() => (stack.entries.length > 0 ? 0 : null));
+  const undoButtonRef = useRef<HTMLButtonElement>(null);
+  const redoButtonRef = useRef<HTMLButtonElement>(null);
+  const historyFocusFrom = useRef<Element | null>(null);
   const [category, setCategory] = useState<CategoryView>("all");
   // 기록은 대화상자를 열 때 한 번 읽는다(적용하면 대화상자가 닫히므로 열린 동안 바뀌지 않는다).
   const [recent] = useState<readonly string[]>(() => readStudioFilterGalleryRecent());
@@ -302,6 +330,16 @@ export function StudioFilterGalleryDialog({
     setMoveFocus(null);
   }, [moveFocus]);
 
+  // 되돌린 뒤 포커스를 지킨다. 누른 버튼이 꺼졌으면 반대 버튼으로, 포커스가 있던 행이 사라졌으면 대화상자로 옮긴다.
+  useEffect(() => {
+    const before = historyFocusFrom.current;
+    historyFocusFrom.current = null;
+    if (!before) return;
+    const other = before === undoButtonRef.current ? redoButtonRef.current : before === redoButtonRef.current ? undoButtonRef.current : null;
+    if (other && before instanceof HTMLButtonElement && before.disabled) other.focus();
+    else if (!dialogRef.current?.contains(document.activeElement)) dialogRef.current?.focus();
+  }, [history]);
+
   const categoryCounts = useMemo(() => {
     const counts = new Map<StudioFilterGalleryCategory, number>();
     for (const effect of STUDIO_FILTER_GALLERY_EFFECTS) counts.set(effect.category, (counts.get(effect.category) ?? 0) + 1);
@@ -329,26 +367,49 @@ export function StudioFilterGalleryDialog({
   const previewStack = studioFilterGalleryPreviewStack(previewPlan, stack);
   const previewFields = useMemo(() => studioFilterGalleryPreviewFields(image, previewStack), [image, previewStack]);
 
-  const replaceEntries = (entries: readonly StudioFilterGalleryEntry[]) => setStack((current) => ({ ...current, entries }));
+  // 결과가 바뀌는 조작은 한 걸음으로 기록한다. 같은 묶음 키(같은 슬라이더 끌기)는 잠깐 사이면 한 걸음으로 묶고, 값이
+  // 그대로인 조작(이미 기본값인 겹의 "기본값으로")은 걸음을 늘리지 않는다. 겹이 8개 이하라 문자열 비교로 충분하다.
+  const commit = useCallback((next: Partial<GalleryEditorState>, mergeKey: string | null = null) => {
+    const now = performance.now();
+    setHistory((current) => {
+      const present = { ...current.present, ...next };
+      if (JSON.stringify(present) === JSON.stringify(current.present)) return current;
+      return commitStudioFilterEditHistory(current, present, now, mergeKey);
+    });
+  }, []);
+  const setSelected = (index: number | null) =>
+    setHistory((current) => replaceStudioFilterEditHistoryPresent(current, { ...current.present, selected: index }));
+  const replaceEntries = (entries: readonly StudioFilterGalleryEntry[], mergeKey: string | null = null) =>
+    commit({ stack: { ...stack, entries } }, mergeKey);
   const addEffect = (effect: StudioFilterGalleryEffectDef) => {
     if (editingLocked || stackFull) return;
     const entries = [...stack.entries, { id: effect.id, params: defaultStudioFilterGalleryParams(effect) }];
-    replaceEntries(entries);
     const key = nextRowKey.current;
     nextRowKey.current += 1;
-    setRowKeys((keys) => [...keys, key]);
-    setSelected(entries.length - 1);
+    commit({ stack: { ...stack, entries }, rowKeys: [...rowKeys, key], selected: entries.length - 1 });
     setAnnouncement(`${effect.label} 효과를 ${entries.length}번째 겹으로 추가했어요.`);
   };
-  const updateEntry = (index: number, update: (entry: StudioFilterGalleryEntry) => StudioFilterGalleryEntry) =>
-    replaceEntries(stack.entries.map((entry, cursor) => (cursor === index ? update(entry) : entry)));
-  const setParam = (index: number, effect: StudioFilterGalleryEffectDef, key: string, value: StudioFilterGalleryParamValue) =>
-    updateEntry(index, (entry) => ({ ...entry, params: normalizeStudioFilterGalleryParams(effect, { ...entry.params, [key]: value }) }));
+  const updateEntry = (
+    index: number,
+    update: (entry: StudioFilterGalleryEntry) => StudioFilterGalleryEntry,
+    mergeKey: string | null = null,
+  ) => replaceEntries(stack.entries.map((entry, cursor) => (cursor === index ? update(entry) : entry)), mergeKey);
+  // 슬라이더·색·글자는 끌거나 치는 동안을 한 걸음으로 묶고, 고르기·켜고 끄기는 한 번이 한 걸음이다.
+  const setParam = (
+    index: number,
+    effect: StudioFilterGalleryEffectDef,
+    spec: StudioFilterGalleryParamSpec,
+    value: StudioFilterGalleryParamValue,
+  ) => updateEntry(
+    index,
+    (entry) => ({ ...entry, params: normalizeStudioFilterGalleryParams(effect, { ...entry.params, [spec.key]: value }) }),
+    spec.control === "select" || spec.control === "toggle" ? null : `param:${rowKeys[index]}:${spec.key}`,
+  );
   const setOpacity = (index: number, percent: number) =>
     updateEntry(index, (entry) => {
       const { opacity: _previous, ...rest } = entry;
       return percent >= 100 ? rest : { ...rest, opacity: Math.max(0, percent) / 100 };
-    });
+    }, `opacity:${rowKeys[index]}`);
   const toggleEntry = (index: number) =>
     updateEntry(index, (entry) => {
       const { enabled: _previous, ...rest } = entry;
@@ -359,22 +420,46 @@ export function StudioFilterGalleryDialog({
     if (target < 0 || target >= stack.entries.length) return;
     const entries = [...stack.entries];
     [entries[index], entries[target]] = [entries[target]!, entries[index]!];
-    replaceEntries(entries);
     const keys = [...rowKeys];
     [keys[index], keys[target]] = [keys[target]!, keys[index]!];
-    setRowKeys(keys);
+    commit({ stack: { ...stack, entries }, rowKeys: keys, selected: target });
     if (keys[target] !== undefined) setMoveFocus({ key: keys[target], delta });
-    setSelected(target);
   };
   const removeEntry = (index: number) => {
     const removed = stack.entries[index];
     const entries = stack.entries.filter((_entry, cursor) => cursor !== index);
-    replaceEntries(entries);
-    setRowKeys((keys) => keys.filter((_key, cursor) => cursor !== index));
-    setSelected(entries.length === 0 ? null : Math.min(index, entries.length - 1));
+    commit({
+      stack: { ...stack, entries },
+      rowKeys: rowKeys.filter((_key, cursor) => cursor !== index),
+      selected: entries.length === 0 ? null : Math.min(index, entries.length - 1),
+    });
     const label = removed ? findStudioFilterGalleryEffect(removed.id)?.label ?? removed.id : "";
     setAnnouncement(`${label} 효과를 뺐어요.`);
   };
+  const runHistory = (direction: "undo" | "redo") => {
+    const remaining = (direction === "undo" ? history.past : history.future).length - 1;
+    if (editingLocked || remaining < 0) return;
+    historyFocusFrom.current = document.activeElement;
+    setHistory(direction === "undo" ? undoStudioFilterEditHistory : redoStudioFilterEditHistory);
+    const key = direction === "undo" ? "studio.filterHistory.undone" : "studio.filterHistory.redone";
+    setAnnouncement(t(key, { count: remaining }, STUDIO_FILTER_EDIT_HISTORY_I18N_KO[key]));
+  };
+  const undoLabel = t("studio.filterHistory.undo", STUDIO_FILTER_EDIT_HISTORY_I18N_KO["studio.filterHistory.undo"]);
+  const redoLabel = t("studio.filterHistory.redo", STUDIO_FILTER_EDIT_HISTORY_I18N_KO["studio.filterHistory.redo"]);
+  // 대화상자 어디에 포커스가 있든 Ctrl/⌘+Z 로 되돌린다(글자 칸은 브라우저 글자 되돌리기에 맡긴다).
+  const onHistoryShortcut = useEffectEvent((event: KeyboardEvent) => {
+    const direction = studioFilterEditHistoryShortcut(event);
+    if (!direction || event.isComposing || isStudioFilterEditTextEntryTarget(event.target)) return;
+    event.preventDefault();
+    runHistory(direction);
+  });
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const listener = (event: KeyboardEvent) => onHistoryShortcut(event);
+    dialog.addEventListener("keydown", listener);
+    return () => dialog.removeEventListener("keydown", listener);
+  }, []);
 
   const lockMessage = mutationLockReason ?? "선택한 이미지 또는 문서가 잠겨 있어 적용할 수 없어요. 잠금을 해제하면 현재 미리보기 값을 적용할 수 있어요.";
   const describedBy = ["studio-filter-gallery-description", mutationLocked ? "studio-filter-gallery-lock" : null,
@@ -497,13 +582,37 @@ export function StudioFilterGalleryDialog({
           </section>
 
           <section aria-label="효과 스택" className="flex min-h-0 shrink-0 flex-col gap-3 p-3 md:overflow-y-auto md:overscroll-contain [scrollbar-width:thin]">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-xs font-bold text-fg">효과 스택 {stack.entries.length}/{STUDIO_FILTER_GALLERY_MAX_ENTRIES}</h3>
-              <div className="flex items-center gap-1">
+              <div className="flex flex-wrap items-center gap-1">
+                <button
+                  ref={undoButtonRef}
+                  type="button"
+                  disabled={editingLocked || history.past.length === 0}
+                  aria-label={undoLabel}
+                  aria-keyshortcuts="Control+Z Meta+Z"
+                  title={`${undoLabel} (Ctrl+Z)`}
+                  onClick={() => runHistory("undo")}
+                  className={cn("grid size-9 place-items-center rounded-lg text-fg-3 hover:bg-raised disabled:opacity-35", STUDIO_FOCUS_RING)}
+                >
+                  <Undo2 size={14} aria-hidden />
+                </button>
+                <button
+                  ref={redoButtonRef}
+                  type="button"
+                  disabled={editingLocked || history.future.length === 0}
+                  aria-label={redoLabel}
+                  aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
+                  title={`${redoLabel} (Ctrl+Shift+Z)`}
+                  onClick={() => runHistory("redo")}
+                  className={cn("grid size-9 place-items-center rounded-lg text-fg-3 hover:bg-raised disabled:opacity-35", STUDIO_FOCUS_RING)}
+                >
+                  <Redo2 size={14} aria-hidden />
+                </button>
                 <button
                   type="button"
                   disabled={editingLocked}
-                  onClick={() => setStack((current) => ({ ...current, seed: nextSeed(current.seed) }))}
+                  onClick={() => commit({ stack: { ...stack, seed: nextSeed(stack.seed) } })}
                   className={buttonClass({ variant: "ghost", className: "min-h-9 gap-1 px-2 text-[0.7rem]" })}
                 >
                   <Shuffle size={13} aria-hidden /> 무늬 바꾸기
@@ -575,7 +684,7 @@ export function StudioFilterGalleryDialog({
                     spec={spec}
                     value={selectedEntry.params[spec.key]}
                     disabled={editingLocked}
-                    onChange={(value) => setParam(selected, selectedEffect, spec.key, value)}
+                    onChange={(value) => setParam(selected, selectedEffect, spec, value)}
                   />
                 ))}
                 <ParamControl

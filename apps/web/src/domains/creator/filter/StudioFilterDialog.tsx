@@ -1,13 +1,7 @@
 import { useStudioFilterTargetDescription, type StudioFilterTargetKind } from "./studio-filter-target-presentation";
-import {
-  ChevronDown,
-  Clock3,
-  Search,
-  SlidersHorizontal,
-  Star,
-  X,
-} from "lucide-react";
+import { ChevronDown, Clock3, Search, SlidersHorizontal, Star, X } from "lucide-react";
 import { StudioFilterCompareAndQuickBar } from "./StudioFilterCompareAndQuickBar";
+import { useStudioFilterDraftHistory } from "./useStudioFilterDraftHistory";
 import {
   useEffect,
   useEffectEvent,
@@ -471,7 +465,7 @@ export function StudioFilterDialog({
   // 히스토그램 원본 — src 키 LRU 캐시(디코드는 다이얼로그 세션당 최대 1회).
   const histogramSource = useStudioHistogramSource(imageSrc);
   const [activeKind, setActiveKind] = useState<StudioFilterKind>(kind);
-  const [draft, setDraft] = useState<StudioFilterDraft>(() =>
+  const { draft, setDraft, resetDraftHistory, draftHistory } = useStudioFilterDraftHistory(applying, dialogRef, () =>
     initialDraft && initialDraft.kind === kind
       ? cloneStudioFilterDraft(initialDraft)
       : createStudioFilterDraft(kind, image),
@@ -891,7 +885,7 @@ export function StudioFilterDialog({
   const selectGalleryFilter = (nextKind: StudioFilterKind) => {
     if (applying) return;
     setActiveKind(nextKind);
-    setDraft(createStudioFilterDraft(nextKind, image));
+    resetDraftHistory(createStudioFilterDraft(nextKind, image));
     updateEffectFavoriteState((current) =>
       rememberStudioEffectRecent(current, studioFilterEffectId(nextKind)),
     );
@@ -1498,6 +1492,7 @@ export function StudioFilterDialog({
           <StudioFilterCompareAndQuickBar
             activeKind={activeKind}
             draft={draft}
+            draftHistory={draftHistory}
             imageSrc={imageSrc}
             applying={applying}
             previewEnabled={previewEnabled}
