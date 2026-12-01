@@ -25,7 +25,7 @@ import {
   Palette,
   Settings,
   Shapes,
-  Sparkles,
+  SlidersHorizontal,
   SquarePen,
   Store,
   Telescope,
@@ -145,7 +145,7 @@ const primaryItem = (
  * 아이콘 규칙(2026-10-13 UX 고도화): 한 아이콘은 한 목적지만 뜻한다.
  * 같은 아이콘이 서로 다른 목적지를 가리키면 사용자는 아이콘만 보고 구분할 수 없다.
  * 과거 중복: Palette(스튜디오·작품 시작하기), Store(작품 재료·소재 마켓),
- * BookOpen(배우기·제작 기술·리서치·도움말), Sparkles(맞춤 추천·창작 기회),
+ * BookOpen(배우기·제작 기술·리서치·도움말), 장식 별 아이콘(맞춤 추천·창작 기회),
  * MessageCircle(구인·의뢰·커뮤니티), BarChart3(트렌드·성장 실험), Workflow(제작·제작 기술),
  * LayoutGrid(웹툰 만들기·전체 메뉴), Compass(둘러보기 허브·탐색).
  * 예외는 Home 하나뿐이다: 개인 홈(/home)과 공개 홈(/)은 같은 "홈" 개념이고
@@ -290,7 +290,7 @@ export const SITE_NAVIGATION_ITEMS = {
   recommend: item(
     "recommend",
     "/recommend",
-    Sparkles,
+    SlidersHorizontal,
     "맞춤 추천",
     "Recommendations",
     "지금 취향에 맞는 작품",

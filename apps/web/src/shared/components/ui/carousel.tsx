@@ -96,7 +96,7 @@ export function Carousel({
                 <span
                   aria-hidden
                   className={cn(
-                    "block h-1.5 rounded-full transition-all duration-200",
+                    "block h-1.5 rounded-full transition-[width,background-color] duration-200 motion-reduce:transition-none",
                     i === selectedIndex ? "w-5 bg-accent" : "w-1.5 bg-line group-hover/dot:bg-line-strong"
                   )}
                 />

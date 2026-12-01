@@ -1,6 +1,6 @@
 // 수익화 i18n 네임스페이스는 셸 번들에서 분리됨 — 페이지 평가 시점에 동기 등록한다.
 import { ensureMonetizationI18n } from "@/domains/monetization/public/i18n";
-import { BadgeCheck, Coins, Gauge, Sparkles } from "lucide-react";
+import { BadgeCheck, Coins, Gauge, Wallet } from "lucide-react";
 
 import { CREATOR_LEVEL_AUTO_POLICIES } from "@toonstudio/core/membership-wallet";
 
@@ -32,7 +32,7 @@ export function MembershipMePanel({ overview, formatter }: {
           <p className="mt-1 text-2xl font-black tabular-nums text-fg">{formatter.format(overview.wallet.points.available)} P</p>
         </article>
         <article className="rounded-2xl border border-line bg-panel p-4 sm:p-5">
-          <Sparkles className="text-accent" size={20} aria-hidden="true" />
+          <Wallet className="text-accent" size={20} aria-hidden="true" />
           <p className="mt-3 text-xs font-bold text-fg-3">Studio Credit</p>
           <p className="mt-1 text-2xl font-black tabular-nums text-fg">{formatter.format(overview.wallet.studioCredits.available)} C</p>
           <p className="mt-1 text-xs text-fg-3">
@@ -53,7 +53,7 @@ export function MembershipMePanel({ overview, formatter }: {
         <section className="rounded-3xl border border-line bg-panel p-4 sm:p-6" aria-labelledby="wallet-history-title">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <p className="text-xs font-black tracking-[0.14em] text-accent">WALLET LEDGER</p>
+              <p className="text-xs font-black tracking-[0.06em] text-accent">WALLET LEDGER</p>
               <h2 id="wallet-history-title" className="mt-1 text-xl font-black text-fg">{t(COPY.ledgerTitle)}</h2>
             </div>
             <span className="text-xs font-semibold text-fg-3">{t(COPY.ledgerRecent, { count: ledger.length })}</span>
@@ -83,7 +83,7 @@ export function MembershipMePanel({ overview, formatter }: {
       <section className="rounded-3xl border border-line bg-panel p-4 sm:p-8" aria-labelledby="creator-level-title">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-black tracking-[0.14em] text-accent">CREATOR LEVEL</p>
+            <p className="text-xs font-black tracking-[0.06em] text-accent">CREATOR LEVEL</p>
             <h2 id="creator-level-title" className="mt-2 text-2xl font-black text-fg">{t(COPY.creatorTitle)}</h2>
             <p className="mt-3 max-w-3xl text-sm leading-6 text-fg-2">{t(COPY.creatorDescription)}</p>
           </div>

@@ -43,6 +43,7 @@ import { MembershipWalletModule } from "./modules/membership-wallet/membership-w
 import { MembershipOperationsModule } from "./modules/membership-operations/membership-operations.module";
 import { MessagingModule } from "./modules/messaging/messaging.module";
 import { OgModule } from "./modules/og/og.module";
+import { OrganizationSsoModule } from "./modules/organization-sso/organization-sso.module";
 import { PersonalCloudModule } from "./modules/personal-cloud/personal-cloud.module";
 import { ProductionCollaborationModule } from "./modules/production-collaboration/production-collaboration.module";
 import { CareerConfirmationModule } from "./modules/recruitment/career-confirmation.module";
@@ -105,6 +106,7 @@ const studioRealtimeTicketModule =
     CreatorSupportModule,
     ProductionCollaborationModule,
     CreatorResourcesModule,
+    OrganizationSsoModule,
     ...(studioRealtimeTicketModule
       ? [studioRealtimeTicketModule]
       : []),

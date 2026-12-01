@@ -59,6 +59,7 @@ import {
   office2dActorAssetPlan,
 } from "./office2d-sprite-catalog";
 import { StudioOffice2dPipelineRail } from "./StudioOffice2dPipelineRail";
+import { Office2dProWorkspaceHud } from "../office2d-studio-pro";
 import "./studio-office2d.css";
 
 const ASSET_TIMEOUT_MS = 6_000;
@@ -104,6 +105,7 @@ export function StudioOffice2dCanvas(props: StudioOffice2dCanvasProps) {
   const [soundMuted, setSoundMuted] = useStudioSpaceSoundMuted();
   const [workstationModalOpen, setWorkstationModalOpen] = useState(false);
   const [selectedWorkstationId, setSelectedWorkstationId] = useState<string | null>(null);
+  const [proHudOpen, setProHudOpen] = useState(false);
   const latest = useRef(props);
   latest.current = props;
   // 오래 사는 키보드·포인터 이펙트가 최신 상태를 읽도록 ref로도 들고 있는다(stale closure 방지).
@@ -659,7 +661,9 @@ export function StudioOffice2dCanvas(props: StudioOffice2dCanvasProps) {
           bridge={bridge}
           schematicMode={schematicMode}
           soundMuted={soundMuted}
+          proHudOpen={proHudOpen}
           onMyDeskAction={handleMyDeskAction}
+          onToggleProHud={() => setProHudOpen((prev) => !prev)}
           onToggleSchematic={() => {
             playOffice2dSpatialCue("schematic", { muted: soundMuted, roomId });
             setSchematicMode((prev) => !prev);
@@ -695,6 +699,24 @@ export function StudioOffice2dCanvas(props: StudioOffice2dCanvasProps) {
           >
             {bt("닫기", "Close")}
           </button>
+        </div>
+      ) : null}
+      {proHudOpen && status === "ready" ? (
+        <div
+          data-testid="office2d-pro-hud-drawer"
+          data-space-interactive="true"
+          className="fixed inset-x-4 bottom-20 z-40 mx-auto max-h-[76vh] max-w-4xl overflow-y-auto overscroll-contain rounded-2xl shadow-xl"
+        >
+          <Office2dProWorkspaceHud
+            onClose={() => {
+              setProHudOpen(false);
+              bridge.focusWorld();
+            }}
+            onWorkAction={() => {
+              setSelectedWorkstationId(null);
+              setWorkstationModalOpen(true);
+            }}
+          />
         </div>
       ) : null}
       {workstationModalOpen && activeWorkstation ? (

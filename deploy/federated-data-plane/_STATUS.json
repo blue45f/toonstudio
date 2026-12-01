@@ -1,0 +1,58 @@
+{
+  "schemaVersion": "toonstudio.deploy-template-status.v1",
+  "directory": "deploy/federated-data-plane",
+  "status": "optional-template-not-auto-deployed",
+  "updatedAt": "2026-12-01",
+  "activeProductionTarget": false,
+  "autoDeployed": false,
+  "subdirectoryClassifications": {
+    "supabase": {
+      "lifecycleState": "retired-forbidden",
+      "autoDeployed": false,
+      "reason": "미사용 레거시 예외(SUPABASE_OBJECT_STORAGE_ENABLED=false)이며 신규 배포·연결·자동 적용을 금지한다."
+    },
+    "cockroachdb": {
+      "lifecycleState": "optional-offload-lane",
+      "autoDeployed": false,
+      "reason": "선택적 연합 데이터 평면 스키마 템플릿이며 미설정 시 서울 onpod PG17 원장으로 폴백한다."
+    },
+    "cosmos": {
+      "lifecycleState": "optional-offload-lane",
+      "autoDeployed": false,
+      "reason": "선택적 문서 오프로드 템플릿이며 명시 설정 시에만 참조한다."
+    },
+    "d1": {
+      "lifecycleState": "optional-offload-lane",
+      "autoDeployed": false,
+      "reason": "연합 읽기 인덱스 및 분석 버퍼 스키마 참조 템플릿이며 자동 배포되지 않는다(현역 분석 워커는 deploy/cloudflare-analytics/ 기준)."
+    },
+    "dynamodb": {
+      "lifecycleState": "optional-offload-lane",
+      "autoDeployed": false,
+      "reason": "선택적 감사 이벤트 오프로드 템플릿이며 자동 배포되지 않는다."
+    },
+    "mongodb": {
+      "lifecycleState": "optional-offload-lane",
+      "autoDeployed": false,
+      "reason": "선택적 AI 작업 큐 검증 템플릿이며 자동 배포되지 않는다."
+    },
+    "tidb": {
+      "lifecycleState": "optional-offload-lane",
+      "autoDeployed": false,
+      "enableFlag": "ENABLE_READ_SHARDS_PUBLISH",
+      "reason": "ENABLE_READ_SHARDS_PUBLISH 활성화 시에만 단일 중앙 배포 흐름에서 선택적으로 사용한다."
+    },
+    "turso": {
+      "lifecycleState": "optional-offload-lane",
+      "autoDeployed": false,
+      "enableFlag": "ENABLE_TURSO_READ_SYNC",
+      "reason": "ENABLE_TURSO_READ_SYNC 활성화 시에만 단일 중앙 배포 흐름에서 선택적으로 사용한다."
+    }
+  },
+  "canonicalReferences": {
+    "deployManifest": "deploy/DEPLOY_MANIFEST.json",
+    "lifecycleManifest": "config/deployment/multi-ai-infra-lifecycle.json",
+    "cloudDeployWorkflow": ".github/workflows/cloud-production-deploy.yml"
+  },
+  "aiGuidance": "이 디렉터리는 자동 배포 대상이 아닙니다. supabase/는 retired-forbidden이며 나머지 스키마는 optional-offload-lane 참조 템플릿입니다."
+}

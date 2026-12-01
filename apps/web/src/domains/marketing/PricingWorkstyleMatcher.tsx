@@ -6,7 +6,7 @@
  *   무료 시작(`/studio/new`) 또는 멤버십 정책(`/membership`)으로 연결한다.
  */
 
-import { ArrowRight, Check, Minus, Plus, SlidersHorizontal, Sparkles, Users } from "lucide-react";
+import { ArrowRight, Check, Minus, Plus, SlidersHorizontal, Users } from "lucide-react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
@@ -74,7 +74,7 @@ export function PricingWorkstyleMatcher({
       >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Sparkles size={16} className="shrink-0 text-accent" aria-hidden="true" />
+          <SlidersHorizontal size={16} className="shrink-0 text-accent" aria-hidden="true" />
           <h2 className="text-sm font-bold text-fg sm:text-base [word-break:keep-all]">
             {t("3초 작업 스타일 맞춤 등급 찾기", "Find your fit in 3 seconds")}
           </h2>

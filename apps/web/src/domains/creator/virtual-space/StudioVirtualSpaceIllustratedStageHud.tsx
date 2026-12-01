@@ -117,9 +117,9 @@ const ILLUSTRATED_V14_ROOM_MODULES: readonly IllustratedV14RoomModuleSpec[] = [
   },
 ];
 
-// 사용자 브라우저에 이미 저장된 선택을 그대로 읽도록 저장 키 값은 예전 이름을 유지한다.
+// 브라우저에 일러스트 무대의 마지막 테마·캐스트 선택을 보관하는 UI 전용 키.
 const ILLUSTRATED_STAGE_STORAGE_KEY =
-  "toonspectrum:nano-banana-studio-selection:v1";
+  "toonspectrum:illustrated-stage-selection:v1";
 
 export interface IllustratedPersistedSelection {
   readonly themeId: IllustratedStudioThemeId;
@@ -695,7 +695,7 @@ export function StudioVirtualSpaceIllustratedStageHud() {
               className="flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg hover:border-accent"
             >
               <X className="h-4 w-4" />
-              3D/2D 무대로 돌아가기
+              2D 무대로 돌아가기
             </button>
           </div>
 

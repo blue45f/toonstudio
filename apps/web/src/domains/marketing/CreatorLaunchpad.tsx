@@ -5,6 +5,7 @@ import {
   Brush,
   Check,
   Clock3,
+  Compass,
   Download,
   History,
   Layers,
@@ -12,7 +13,6 @@ import {
   RotateCcw,
   Search,
   Share2,
-  Sparkles,
   Wifi,
   WifiOff,
 } from "lucide-react";
@@ -200,7 +200,7 @@ export function CreatorLaunchpad({ locale }: { locale: CreatorContinuityLocale }
 
           <div className="clp-recommendation" aria-live="polite">
             <div className="clp-recommendation-top">
-              <span><Sparkles size={15} aria-hidden="true" />{copy.recommendation}</span>
+              <span><Compass size={15} aria-hidden="true" />{copy.recommendation}</span>
               <span>{paceCopy.label}</span>
             </div>
             <h3>{goalCopy.result}</h3>

@@ -1,0 +1,485 @@
+import { createSign, generateKeyPairSync } from "node:crypto";
+import type { Pool } from "pg";
+import { describe, expect, it, vi } from "vitest";
+import { ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
+import { OrganizationSsoRepository } from "./organization-sso.repository";
+import { issueSsoState } from "./organization-sso-state";
+import type { OrganizationRole } from "@toonstudio/contracts/production-organization";
+
+const ORG = "org-1";
+const OWNER = "user-owner";
+const ADMIN = "user-admin";
+const MANAGER = "user-manager";
+const MEMBER = "user-member";
+const OUTSIDER = "user-outsider";
+const ISSUER = "https://login.example.test/tenant-1";
+const JWKS_URI = "https://login.example.test/tenant-1/discovery/v2.0/keys";
+const CLIENT_ID = "client-123";
+const NOW = Date.now();
+const NOW_SECONDS = Math.floor(NOW / 1000);
+const REDIRECT_URI = "https://toonstudio.cloud/api/auth/sso/provider-1/callback";
+
+const KEY = Buffer.alloc(32, 7);
+process.env.ORGANIZATION_SSO_ENCRYPTION_KEY = KEY.toString("base64");
+
+const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const publicJwk = publicKey.export({ format: "jwk" }) as { kty: string; n: string; e: string };
+const KID = "test-key-1";
+
+function signJwt(payload: Record<string, unknown>): string {
+  const headerPart = Buffer.from(JSON.stringify({ alg: "RS256", kid: KID, typ: "JWT" })).toString("base64url");
+  const payloadPart = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const signature = createSign("RSA-SHA256").update(`${headerPart}.${payloadPart}`, "ascii").sign(privateKey);
+  return `${headerPart}.${payloadPart}.${signature.toString("base64url")}`;
+}
+
+function idTokenFor(overrides: Record<string, unknown> = {}): string {
+  return signJwt({
+    iss: ISSUER, aud: CLIENT_ID, sub: "idp-sub-1", email: "hee@example.com", email_verified: true,
+    name: "김희준", iat: NOW_SECONDS - 10, exp: NOW_SECONDS + 300, nonce: "nonce-1", ...overrides,
+  });
+}
+
+function fakeIdpFetch(idToken: string): typeof fetch {
+  return (async (url: unknown, init?: unknown) => {
+    const target = String(url);
+    if (target.endsWith("/.well-known/openid-configuration")) {
+      return new Response(JSON.stringify({
+        issuer: ISSUER,
+        authorization_endpoint: "https://login.example.test/tenant-1/oauth2/v2.0/authorize",
+        token_endpoint: "https://login.example.test/tenant-1/oauth2/v2.0/token",
+        jwks_uri: JWKS_URI,
+      }), { status: 200 });
+    }
+    if (target === JWKS_URI) {
+      return new Response(JSON.stringify({ keys: [{ ...publicJwk, kid: KID, alg: "RS256", use: "sig" }] }), { status: 200 });
+    }
+    if (target.endsWith("/oauth2/v2.0/token")) {
+      const body = new URLSearchParams(String((init as { body?: unknown })?.body ?? ""));
+      if (!body.get("code_verifier")) return new Response(JSON.stringify({ error: "invalid_request" }), { status: 400 });
+      return new Response(JSON.stringify({ id_token: idToken, token_type: "Bearer" }), { status: 200 });
+    }
+    return new Response("not found", { status: 404 });
+  }) as typeof fetch;
+}
+
+interface ProviderRow {
+  id: string; organization_id: string; display_name: string; issuer: string; client_id: string;
+  client_secret_ciphertext: string; allowed_domains: string[]; auto_provision: boolean;
+  require_sso: boolean; enabled: boolean; created_at: Date; updated_at: Date;
+}
+
+interface FakeState {
+  orgRoles: Map<string, OrganizationRole>;
+  users: Map<string, { id: string; email: string; status: string; sessionVersion: number; name: string }>;
+  providers: Map<string, ProviderRow>;
+  accounts: { provider: string; userId: string; providerAccountId: string }[];
+  invites: { id: string; organizationId: string; email: string; role: string; acceptedAt: Date | null; revokedAt: Date | null; expiresAt: Date }[];
+  audits: { action: string; target: string }[];
+  missingSsoTable: boolean;
+}
+
+function initialState(): FakeState {
+  return {
+    orgRoles: new Map([
+      [`${ORG}:${OWNER}`, "owner"],
+      [`${ORG}:${ADMIN}`, "admin"],
+      [`${ORG}:${MANAGER}`, "manager"],
+      [`${ORG}:${MEMBER}`, "member"],
+    ]),
+    users: new Map([
+      [OWNER, { id: OWNER, email: "owner@example.com", status: "active", sessionVersion: 3, name: "대표" }],
+      [ADMIN, { id: ADMIN, email: "admin@example.com", status: "active", sessionVersion: 1, name: "운영자" }],
+      [MEMBER, { id: MEMBER, email: "hee@example.com", status: "active", sessionVersion: 2, name: "구성원" }],
+      [OUTSIDER, { id: OUTSIDER, email: "outsider@example.com", status: "active", sessionVersion: 1, name: "외부인" }],
+    ]),
+    providers: new Map(),
+    accounts: [],
+    invites: [],
+    audits: [],
+    missingSsoTable: false,
+  };
+}
+
+const createInput = {
+  displayName: "예시 회사 SSO",
+  issuer: ISSUER,
+  clientId: CLIENT_ID,
+  clientSecret: "client-secret-1",
+  allowedDomains: ["example.com"],
+  autoProvision: false,
+  requireSso: false,
+  enabled: true,
+};
+
+function fixture(state: FakeState = initialState(), fetchImpl: typeof fetch = fetch) {
+  const query = vi.fn(async (sql: string, values: readonly unknown[] = []) => {
+    const has = (fragment: string): boolean => sql.includes(fragment);
+    const rowsOf = (rows: unknown[]): { rows: unknown[]; rowCount: number } => ({ rows, rowCount: rows.length });
+    if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK" || has("pg_advisory_xact_lock")) return rowsOf([]);
+    if (state.missingSsoTable && has("organization_sso_provider")) {
+      throw Object.assign(new Error('relation "organization_sso_provider" does not exist'), { code: "42P01" });
+    }
+    if (has(`FROM "user" WHERE id=$1 AND status='active'`)) {
+      const user = state.users.get(String(values[0]));
+      if (!user || user.status !== "active") return rowsOf([]);
+      return rowsOf([{ id: user.id, sessionVersion: user.sessionVersion }]);
+    }
+    if (has(`FROM "user" WHERE email=$1`)) {
+      const user = [...state.users.values()].find((candidate) => candidate.email === values[0]);
+      return rowsOf(user ? [{ id: user.id, status: user.status }] : []);
+    }
+    if (has(`INSERT INTO "user"`)) {
+      state.users.set(String(values[0]), {
+        id: String(values[0]), name: String(values[1]), email: String(values[2]),
+        status: "active", sessionVersion: 1,
+      });
+      return rowsOf([]);
+    }
+    if (has("FROM production_organization_member WHERE organization_id=$1 AND user_id=$2")) {
+      const role = state.orgRoles.get(`${values[0]}:${values[1]}`);
+      return rowsOf(role ? [{ role }] : []);
+    }
+    if (has("SELECT count(*)::int count FROM production_organization_member WHERE organization_id=$1")) {
+      const count = [...state.orgRoles.keys()].filter((key) => key.startsWith(`${values[0]}:`)).length;
+      return rowsOf([{ count }]);
+    }
+    if (has("INSERT INTO production_organization_member")) {
+      state.orgRoles.set(`${values[0]}:${values[1]}`, values[2] as OrganizationRole);
+      return rowsOf([]);
+    }
+    if (has("SELECT revision FROM production_organization WHERE id=$1")) {
+      return rowsOf([{ revision: 5 }]);
+    }
+    if (has("INSERT INTO production_organization_audit")) {
+      state.audits.push({ action: String(values[2]), target: String(values[3]) });
+      return rowsOf([]);
+    }
+    if (has("UPDATE production_organization SET revision=revision+1")) return rowsOf([]);
+    if (has("SELECT id,role FROM production_organization_invite WHERE organization_id=$1 AND email=$2")) {
+      const invite = state.invites.find((candidate) =>
+        candidate.organizationId === values[0] && candidate.email === values[1]
+        && !candidate.revokedAt && !candidate.acceptedAt && candidate.expiresAt.getTime() > Date.now());
+      return rowsOf(invite ? [{ id: invite.id, role: invite.role }] : []);
+    }
+    if (has("UPDATE production_organization_invite SET accepted_at=now()")) {
+      for (const invite of state.invites) {
+        if (invite.organizationId === values[0] && invite.email === values[1] && !invite.acceptedAt) invite.acceptedAt = new Date();
+      }
+      return rowsOf([]);
+    }
+    if (has("DELETE FROM organization_sso_provider WHERE id=$1")) {
+      state.providers.delete(String(values[0]));
+      return rowsOf([]);
+    }
+    if (has("FROM organization_sso_provider WHERE id=$1 AND organization_id=$2")) {
+      const row = state.providers.get(String(values[0]));
+      return rowsOf(row && row.organization_id === values[1] ? [row] : []);
+    }
+    if (has("FROM organization_sso_provider WHERE id=$1 AND enabled")) {
+      const row = state.providers.get(String(values[0]));
+      return rowsOf(row && row.enabled ? [row] : []);
+    }
+    if (has("ANY(allowed_domains)")) {
+      const rows = [...state.providers.values()].filter((row) => row.enabled && row.allowed_domains.includes(String(values[0])));
+      return rowsOf(rows.map((row) => ({ id: row.id, organization_id: row.organization_id, display_name: row.display_name, issuer: row.issuer })));
+    }
+    if (has("SELECT id FROM organization_sso_provider WHERE organization_id=$1")) {
+      return rowsOf([...state.providers.values()].filter((row) => row.organization_id === values[0]).map((row) => ({ id: row.id })));
+    }
+    if (has("SELECT count(*)::int count FROM organization_sso_provider WHERE organization_id=$1")) {
+      return rowsOf([{ count: [...state.providers.values()].filter((row) => row.organization_id === values[0]).length }]);
+    }
+    if (has("SELECT * FROM organization_sso_provider WHERE organization_id=$1")) {
+      return rowsOf([...state.providers.values()].filter((row) => row.organization_id === values[0]));
+    }
+    if (has("INSERT INTO organization_sso_provider")) {
+      const duplicate = [...state.providers.values()].some((row) => row.organization_id === values[1] && row.issuer === values[3]);
+      if (duplicate) throw Object.assign(new Error("duplicate key"), { code: "23505" });
+      state.providers.set(String(values[0]), {
+        id: String(values[0]), organization_id: String(values[1]), display_name: String(values[2]),
+        issuer: String(values[3]), client_id: String(values[4]), client_secret_ciphertext: String(values[5]),
+        allowed_domains: values[6] as string[], auto_provision: Boolean(values[7]), require_sso: Boolean(values[8]),
+        enabled: Boolean(values[9]), created_at: new Date(), updated_at: new Date(),
+      });
+      return rowsOf([]);
+    }
+    if (has("UPDATE organization_sso_provider SET")) {
+      const row = state.providers.get(String(values[0]));
+      if (row) {
+        row.display_name = String(values[2]);
+        row.client_id = String(values[3]);
+        row.client_secret_ciphertext = String(values[4]);
+        row.allowed_domains = values[5] as string[];
+        row.auto_provision = Boolean(values[6]);
+        row.require_sso = Boolean(values[7]);
+        row.enabled = Boolean(values[8]);
+        row.updated_at = new Date();
+      }
+      return rowsOf([]);
+    }
+    if (has(`SELECT "userId" "user_id" FROM account WHERE provider=$1 AND "providerAccountId"=$2`)) {
+      const account = state.accounts.find((candidate) => candidate.provider === values[0] && candidate.providerAccountId === values[1]);
+      return rowsOf(account ? [{ user_id: account.userId }] : []);
+    }
+    if (has("SELECT count(*)::int count FROM account WHERE provider=$1")) {
+      return rowsOf([{ count: state.accounts.filter((candidate) => candidate.provider === values[0]).length }]);
+    }
+    if (has(`FROM account a JOIN "user" u ON u.id=a."userId"`)) {
+      const rows = state.accounts
+        .filter((candidate) => candidate.provider === values[0])
+        .map((candidate) => {
+          const user = state.users.get(candidate.userId);
+          return { user_id: candidate.userId, display_name: user?.name ?? "구성원", email: user?.email ?? null };
+        });
+      return rowsOf(rows);
+    }
+    if (has(`INSERT INTO account("userId",type,provider,"providerAccountId")`)) {
+      const exists = state.accounts.some((candidate) => candidate.provider === values[1] && candidate.providerAccountId === values[2]);
+      if (!exists) state.accounts.push({ userId: String(values[0]), provider: String(values[1]), providerAccountId: String(values[2]) });
+      return rowsOf([]);
+    }
+    if (has(`DELETE FROM account WHERE provider=$1 AND "userId"=$2`)) {
+      const before = state.accounts.length;
+      state.accounts = state.accounts.filter((candidate) => !(candidate.provider === values[0] && candidate.userId === values[1]));
+      return { rows: [], rowCount: before - state.accounts.length };
+    }
+    if (has("DELETE FROM account WHERE provider=$1")) {
+      state.accounts = state.accounts.filter((candidate) => candidate.provider !== values[0]);
+      return rowsOf([]);
+    }
+    if (has("JOIN organization_sso_provider p ON")) {
+      const blocked = [...state.orgRoles.entries()].some(([key, role]) => {
+        if (!key.endsWith(`:${values[0] as string}`) || role === "owner") return false;
+        const orgId = key.split(":")[0];
+        return [...state.providers.values()].some((row) => row.organization_id === orgId && row.enabled && row.require_sso);
+      });
+      return rowsOf(blocked ? [{ "1": 1 }] : []);
+    }
+    throw new Error(`unexpected query: ${sql.slice(0, 120)}`);
+  });
+  const client = { query, release: () => undefined };
+  const pool = {
+    connect: async () => client,
+    query: async (sql: string, values: readonly unknown[] = []) => query(sql, values),
+  } as unknown as Pool;
+  const repository = new OrganizationSsoRepository(pool, fetchImpl);
+  return { repository, state, query };
+}
+
+async function seedProvider(state: FakeState, overrides: Partial<ProviderRow> = {}): Promise<string> {
+  const { repository } = fixture(state);
+  const created = await repository.createProvider(OWNER, ORG, createInput);
+  const row = state.providers.get(created.id);
+  if (!row) throw new Error("seed failed");
+  Object.assign(row, overrides);
+  return created.id;
+}
+
+describe("organization-sso repository", () => {
+  it("SSO 설정은 대표·운영 관리자만 하고 일반 구성원은 거절된다", async () => {
+    const { repository } = fixture();
+    await expect(repository.createProvider(MEMBER, ORG, createInput)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(repository.createProvider(OUTSIDER, ORG, createInput)).rejects.toBeInstanceOf(NotFoundException);
+    const created = await repository.createProvider(ADMIN, ORG, createInput);
+    expect(created.displayName).toBe("예시 회사 SSO");
+    expect(created.clientIdMasked).toBe("clie…");
+    expect("clientSecret" in created).toBe(false);
+  });
+
+  it("잘못된 issuer·도메인은 거절하고 같은 issuer 중복 등록은 충돌한다", async () => {
+    const { repository } = fixture();
+    await expect(repository.createProvider(OWNER, ORG, { ...createInput, issuer: "http://login.example.test" })).rejects.toBeInstanceOf(ConflictException);
+    await expect(repository.createProvider(OWNER, ORG, { ...createInput, allowedDomains: ["not a domain"] })).rejects.toBeInstanceOf(ConflictException);
+    await repository.createProvider(OWNER, ORG, createInput);
+    await expect(repository.createProvider(OWNER, ORG, createInput)).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it("조직당 제공자 3개까지만 등록할 수 있다", async () => {
+    const { repository, state } = fixture();
+    await repository.createProvider(OWNER, ORG, createInput);
+    await repository.createProvider(OWNER, ORG, { ...createInput, issuer: "https://login2.example.test" });
+    await repository.createProvider(OWNER, ORG, { ...createInput, issuer: "https://login3.example.test" });
+    expect(state.providers.size).toBe(3);
+    await expect(repository.createProvider(OWNER, ORG, { ...createInput, issuer: "https://login4.example.test" })).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it("수정할 때 시크릿을 비우면 기존 시크릿이 유지된다", async () => {
+    const { repository, state } = fixture();
+    const created = await repository.createProvider(OWNER, ORG, createInput);
+    const before = state.providers.get(created.id)?.client_secret_ciphertext;
+    const updated = await repository.updateProvider(OWNER, ORG, created.id, {
+      displayName: "바뀐 이름", clientId: CLIENT_ID, allowedDomains: ["example.com"],
+      autoProvision: true, requireSso: false, enabled: true,
+    });
+    expect(updated.displayName).toBe("바뀐 이름");
+    expect(state.providers.get(created.id)?.client_secret_ciphertext).toBe(before);
+    expect(state.audits.at(-1)?.action).toBe("organization.sso.provider-updated");
+  });
+
+  it("제공자를 삭제하면 연결된 SSO 계정도 함께 지워진다", async () => {
+    const { repository, state } = fixture();
+    const providerId = await seedProvider(state);
+    state.accounts.push({ provider: `sso:${providerId}`, userId: MEMBER, providerAccountId: "idp-sub-1" });
+    await repository.deleteProvider(OWNER, ORG, providerId);
+    expect(state.providers.size).toBe(0);
+    expect(state.accounts.length).toBe(0);
+  });
+
+  it("구성원의 SSO 연결만 해제할 수 있다", async () => {
+    const { repository, state } = fixture();
+    const providerId = await seedProvider(state);
+    state.accounts.push({ provider: `sso:${providerId}`, userId: MEMBER, providerAccountId: "idp-sub-1" });
+    const result = await repository.revokeMemberSsoLinks(ADMIN, ORG, MEMBER);
+    expect(result.revokedCount).toBe(1);
+    expect(state.accounts.length).toBe(0);
+    expect(state.orgRoles.get(`${ORG}:${MEMBER}`)).toBe("member");
+    await expect(repository.revokeMemberSsoLinks(MEMBER, ORG, MEMBER)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it("이메일 도메인으로 로그인 가능한 제공자를 찾는다", async () => {
+    const { repository, state } = fixture();
+    const enabledId = await seedProvider(state);
+    const disabled = await repository.createProvider(OWNER, ORG, { ...createInput, issuer: "https://login2.example.test", displayName: "꺼진 제공자" });
+    await repository.updateProvider(OWNER, ORG, disabled.id, {
+      displayName: "꺼진 제공자", clientId: CLIENT_ID, allowedDomains: ["example.com"],
+      autoProvision: false, requireSso: false, enabled: false,
+    });
+    const found = await repository.discoverByEmail("hee@example.com");
+    expect(found.providers.map((provider) => provider.providerId)).toEqual([enabledId]);
+    expect((await repository.discoverByEmail("hee@other.com")).providers).toEqual([]);
+    expect((await repository.discoverByEmail("not-an-email")).providers).toEqual([]);
+    expect(found.providers[0].issuerHost).toBe("login.example.test");
+  });
+
+  it("로그인 시작은 IdP 인가 URL을 만들고, 없는 제공자는 거절한다", async () => {
+    const { repository, state } = fixture(initialState(), fakeIdpFetch(idTokenFor()));
+    await expect(repository.buildLoginStart("no-such-provider", REDIRECT_URI)).rejects.toMatchObject({ code: "provider_unavailable" });
+    const providerId = await seedProvider(state);
+    const started = await repository.buildLoginStart(providerId, REDIRECT_URI);
+    expect(started.authorizeUrl).toContain("login.example.test/tenant-1/oauth2/v2.0/authorize");
+    expect(started.authorizeUrl).toContain(`client_id=${CLIENT_ID}`);
+    expect(started.authorizeUrl).toContain("code_challenge_method=S256");
+    expect(started.state.length).toBeGreaterThan(20);
+    expect(started.nonce.length).toBe(32);
+    expect(started.codeVerifier.length).toBeGreaterThanOrEqual(43);
+  });
+
+  it("state가 틀리면 콜백을 거절한다", async () => {
+    const { repository, state } = fixture(initialState(), fakeIdpFetch(idTokenFor()));
+    const providerId = await seedProvider(state);
+    const goodState = issueSsoState(providerId);
+    await expect(repository.completeLogin(providerId, {
+      code: "code-1", state: "tampered-state", expectedState: goodState,
+      nonce: "nonce-1", codeVerifier: "verifier-1", redirectUri: REDIRECT_URI,
+    })).rejects.toMatchObject({ code: "bad_state" });
+    await expect(repository.completeLogin(providerId, {
+      code: "code-1", state: goodState, expectedState: issueSsoState(providerId),
+      nonce: "nonce-1", codeVerifier: "verifier-1", redirectUri: REDIRECT_URI,
+    })).rejects.toMatchObject({ code: "bad_state" });
+  });
+
+  it("허용 도메인 밖 이메일은 거절하고 행을 만들지 않는다", async () => {
+    const { repository, state } = fixture(initialState(), fakeIdpFetch(idTokenFor({ email: "hee@other.com" })));
+    const providerId = await seedProvider(state);
+    const loginState = issueSsoState(providerId);
+    await expect(repository.completeLogin(providerId, {
+      code: "code-1", state: loginState, expectedState: loginState,
+      nonce: "nonce-1", codeVerifier: "verifier-1", redirectUri: REDIRECT_URI,
+    })).rejects.toMatchObject({ code: "domain_not_allowed" });
+    expect(state.accounts.length).toBe(0);
+  });
+
+  it("구성원이 아니면 초대·자동 가입이 없을 때 거절하고 행을 만들지 않는다", async () => {
+    const { repository, state } = fixture(initialState(), fakeIdpFetch(idTokenFor({ email: "newbie@example.com", sub: "idp-sub-9" })));
+    const providerId = await seedProvider(state);
+    const loginState = issueSsoState(providerId);
+    await expect(repository.completeLogin(providerId, {
+      code: "code-1", state: loginState, expectedState: loginState,
+      nonce: "nonce-1", codeVerifier: "verifier-1", redirectUri: REDIRECT_URI,
+    })).rejects.toMatchObject({ code: "membership_required" });
+    expect(state.users.has("newbie@example.com")).toBe(false);
+    expect(state.accounts.length).toBe(0);
+  });
+
+  it("기존 구성원은 SSO 로그인에 성공하고 계정이 연결된다", async () => {
+    const { repository, state } = fixture(initialState(), fakeIdpFetch(idTokenFor()));
+    const providerId = await seedProvider(state);
+    const loginState = issueSsoState(providerId);
+    const result = await repository.completeLogin(providerId, {
+      code: "code-1", state: loginState, expectedState: loginState,
+      nonce: "nonce-1", codeVerifier: "verifier-1", redirectUri: REDIRECT_URI,
+    });
+    expect(result.userId).toBe(MEMBER);
+    expect(result.email).toBe("hee@example.com");
+    expect(result.sessionVersion).toBe(2);
+    expect(result.isNewAccount).toBe(false);
+    expect(result.role).toBe("member");
+    expect(state.accounts).toHaveLength(1);
+    expect(state.accounts[0]).toMatchObject({ provider: `sso:${providerId}`, userId: MEMBER, providerAccountId: "idp-sub-1" });
+    expect(state.audits.at(-1)?.action).toBe("organization.sso.login");
+  });
+
+  it("자동 가입이 켜져 있으면 새 사용자를 구성원으로 만들어 로그인한다", async () => {
+    const { repository, state } = fixture(initialState(), fakeIdpFetch(idTokenFor({ email: "newbie@example.com", sub: "idp-sub-9" })));
+    const providerId = await seedProvider(state, {});
+    const row = state.providers.get(providerId);
+    if (row) row.auto_provision = true;
+    const loginState = issueSsoState(providerId);
+    const result = await repository.completeLogin(providerId, {
+      code: "code-1", state: loginState, expectedState: loginState,
+      nonce: "nonce-1", codeVerifier: "verifier-1", redirectUri: REDIRECT_URI,
+    });
+    expect(result.isNewAccount).toBe(true);
+    expect(result.role).toBe("member");
+    expect(state.orgRoles.get(`${ORG}:${result.userId}`)).toBe("member");
+    expect(state.accounts).toHaveLength(1);
+  });
+
+  it("초대받은 이메일은 초대의 역할로 구성원이 된다", async () => {
+    const { repository, state } = fixture(initialState(), fakeIdpFetch(idTokenFor({ email: "invited@example.com", sub: "idp-sub-10" })));
+    state.invites.push({
+      id: "invite-1", organizationId: ORG, email: "invited@example.com", role: "manager",
+      acceptedAt: null, revokedAt: null, expiresAt: new Date(Date.now() + 86_400_000),
+    });
+    const providerId = await seedProvider(state);
+    const loginState = issueSsoState(providerId);
+    const result = await repository.completeLogin(providerId, {
+      code: "code-1", state: loginState, expectedState: loginState,
+      nonce: "nonce-1", codeVerifier: "verifier-1", redirectUri: REDIRECT_URI,
+    });
+    expect(result.role).toBe("manager");
+    expect(state.orgRoles.get(`${ORG}:${result.userId}`)).toBe("manager");
+    expect(state.invites[0].acceptedAt).not.toBeNull();
+  });
+
+  it("만료된 id_token은 거절한다", async () => {
+    const expired = idTokenFor({ exp: NOW_SECONDS - 60 });
+    const { repository, state } = fixture(initialState(), fakeIdpFetch(expired));
+    const providerId = await seedProvider(state);
+    const loginState = issueSsoState(providerId);
+    await expect(repository.completeLogin(providerId, {
+      code: "code-1", state: loginState, expectedState: loginState,
+      nonce: "nonce-1", codeVerifier: "verifier-1", redirectUri: REDIRECT_URI,
+    })).rejects.toMatchObject({ code: "expired_id_token" });
+  });
+
+  it("requireSso 조직의 일반 구성원은 비밀번호 로그인이 차단되고 대표는 면제된다", async () => {
+    const { repository, state } = fixture();
+    const providerId = await seedProvider(state);
+    const row = state.providers.get(providerId);
+    if (row) row.require_sso = true;
+    expect(await repository.isPasswordLoginBlockedForUser(MEMBER)).toBe(true);
+    expect(await repository.isPasswordLoginBlockedForUser(OWNER)).toBe(false);
+    expect(await repository.isPasswordLoginBlockedForUser(OUTSIDER)).toBe(false);
+    if (row) row.require_sso = false;
+    expect(await repository.isPasswordLoginBlockedForUser(MEMBER)).toBe(false);
+  });
+
+  it("마이그레이션이 적용되지 않았으면 비밀번호 로그인을 차단하지 않는다", async () => {
+    const state = initialState();
+    state.missingSsoTable = true;
+    const { repository } = fixture(state);
+    expect(await repository.isPasswordLoginBlockedForUser(MEMBER)).toBe(false);
+  });
+});

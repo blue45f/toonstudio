@@ -1,3 +1,5 @@
+import { ArrowRight, Network } from "lucide-react";
+
 import { ArchitectureSectionStrip, type ArchitectureNavItem } from "./EngineeringArchitectureNav";
 import { EngineeringArchitectureOverview } from "./EngineeringArchitectureOverview";
 import { EngineeringArchitectureSection } from "./EngineeringArchitectureSection";
@@ -11,6 +13,7 @@ import {
 import type { LocalizedText } from "./engineering-story-content";
 import { useOpenGuideDetailsForPrint } from "./use-open-guide-details-for-print";
 
+import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import {
   translateBilingualValueForActiveLocale,
@@ -112,6 +115,46 @@ export function EngineeringArchitecturePage() {
         diagramCount={ARCHITECTURE_GUIDE_SECTIONS.length}
         atlasCount={atlasCount}
       />
+
+      <aside
+        aria-label={bi("분산 인프라 시각 구성도 바로가기", "Distributed infrastructure blueprint shortcut")}
+        className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-accent/35 bg-card/75 p-5 shadow-sm print:hidden"
+      >
+        <div className="grid gap-1">
+          <p className="flex items-center gap-2 font-display text-xs font-black uppercase tracking-wide text-accent">
+            <Network size={14} aria-hidden="true" />
+            {bi("시각적 인프라 구성도 · 과금 보호", "Visual Infrastructure Blueprint · Budget Guard")}
+          </p>
+          <p className="text-base font-black text-fg [word-break:keep-all]">
+            {bi(
+              "글로벌 엣지 ↔ 서울 코어 6-레인 분산 · BYOK AI 워터폴 · 850 GiB TURN 하드 차단 구성도",
+              "Global edge to Seoul core 6-lane split, BYOK AI waterfall and 850 GiB TURN hard-stop blueprint",
+            )}
+          </p>
+          <p className="text-sm text-fg-2 [word-break:keep-all]">
+            {bi(
+              "4종 인터랙티브 SVG 다이어그램과 노드 인스펙터, 실시간 과금 차단 시뮬레이터로 분산 인프라 구조를 바로 살펴볼 수 있습니다.",
+              "Inspect 4 interactive SVG blueprints, node-level offload rules and a live quota guard simulator.",
+            )}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/about/technology/infrastructure"
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-accent bg-accent px-4 text-sm font-black text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            {bi("인프라 구성도 열기", "Open infrastructure map")}
+            <ArrowRight size={15} aria-hidden="true" />
+          </Link>
+          <Link
+            href="/about/technology/exclusive-capabilities"
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-line-strong bg-card px-4 text-sm font-bold text-fg transition-colors hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            {bi("독자 기술 · 신기능 보기", "Explore exclusive capabilities")}
+            <ArrowRight size={15} aria-hidden="true" />
+          </Link>
+        </div>
+      </aside>
 
       <SectionMap groups={groups} />
 

@@ -109,7 +109,7 @@ export function StudioShadingDepthControls({
               <p role="status" aria-live="polite" className="font-semibold text-fg">{stageText}</p>
               <div className="h-1.5 overflow-hidden rounded-full bg-raised" aria-hidden="true">
                 <div
-                  className={cn("h-full rounded-full bg-accent", depth.phase === "download" ? "" : "w-1/3 motion-safe:animate-pulse")}
+                  className={cn("h-full rounded-full bg-accent", depth.phase === "download" ? "" : "w-1/3 opacity-75 transition-opacity")}
                   style={depth.phase === "download" ? { width: `${Math.round((depth.fraction ?? 0) * 100)}%` } : undefined}
                 />
               </div>

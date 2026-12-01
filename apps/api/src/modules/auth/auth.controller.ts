@@ -111,10 +111,9 @@ import {
   revokeUserSessions,
 } from "../../server/user-lifecycle";
 import {
-  resolveSessionCookieName,
+  applyAuthSessionCookie,
+  clearAuthSessionCookie,
   resolveSessionCookieValue,
-  resolveSessionCookieClearOptions,
-  resolveSessionCookieOptions,
 } from "../../session-cookie";
 
 import {
@@ -123,6 +122,8 @@ import {
 } from "../membership-wallet/membership-wallet.tokens";
 
 import { AuthClientIpPolicy, resolveAuthClientIp } from "./auth-client-ip";
+import { assertSsoPasswordLoginAllowed } from "./auth-sso-password-guard";
+import { ORGANIZATION_SSO_PASSWORD_GUARD } from "../organization-sso/organization-sso.module";
 import { isAllowedAuthRequestOrigin } from "./auth-origin";
 import {
   AUTH_RATE_LIMIT_POLICIES,
@@ -191,6 +192,9 @@ export class AuthController {
     @Optional()
     @Inject(MEMBERSHIP_REWARD_SERVICE)
     private readonly membershipWallet?: MembershipRewardService,
+    @Optional()
+    @Inject(ORGANIZATION_SSO_PASSWORD_GUARD)
+    private readonly ssoPasswordGuard?: (userId: string) => Promise<boolean>,
   ) {
     if (rateLimitConfig.distributed && !coordination) {
       throw new AuthRateLimitDependencyError();
@@ -877,6 +881,9 @@ export class AuthController {
       );
     }
 
+    // 조직 SSO 필수(requireSso) 구성원은 비밀번호 로그인을 쓸 수 없다.
+    await assertSsoPasswordLoginAllowed(user.id, this.ssoPasswordGuard);
+
     if (credential.needsRehash && user.passwordHash) {
       const upgradedHash = await hashPassword(password);
       await db
@@ -1513,21 +1520,6 @@ function clearOAuthPkceVerifierCookie(
   response.clearCookie(
     oauthPkceVerifierCookieName(provider),
     resolveOAuthPkceVerifierCookieClearOptions(provider),
-  );
-}
-
-function applyAuthSessionCookie(response: Response, token: string): void {
-  response.cookie(
-    resolveSessionCookieName(),
-    token,
-    resolveSessionCookieOptions(),
-  );
-}
-
-function clearAuthSessionCookie(response: Response): void {
-  response.clearCookie(
-    resolveSessionCookieName(),
-    resolveSessionCookieClearOptions(),
   );
 }
 

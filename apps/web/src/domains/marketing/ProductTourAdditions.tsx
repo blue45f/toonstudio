@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, Film, ImageIcon, Sparkles } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Film, ImageIcon, Layers } from "lucide-react";
 
 import Link from "@/shared/navigation/router-link";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
@@ -28,7 +28,7 @@ export function ProductTourAdditions() {
                 <img src={item.image} alt="" width={item.imageWidth} height={item.imageHeight} loading="lazy" decoding="async" />
                 <span className="product-tour__visual-badge product-tour__visual-badge--new"><Film size={13} aria-hidden="true" />{bi("영상에 없음", "Not in the tour")}</span>
                 <span className="product-tour__visual-badge product-tour__visual-badge--end">
-                  {item.visual === "capture" ? <ImageIcon size={13} aria-hidden="true" /> : <Sparkles size={13} aria-hidden="true" />}
+                  {item.visual === "capture" ? <ImageIcon size={13} aria-hidden="true" /> : <Layers size={13} aria-hidden="true" />}
                   {item.visual === "capture" ? bi("실제 화면 캡처", "Real screen capture") : bi("개념 이미지", "Concept image")}
                 </span>
               </figure>

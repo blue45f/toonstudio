@@ -1,6 +1,7 @@
 import {
-  Sparkles,
+  Compass,
   CornerDownLeft,
+  History,
   Sliders,
   Info,
   Keyboard,
@@ -31,7 +32,7 @@ export function CommandPalettePreview({
       <div className="flex h-full flex-col justify-between p-6 text-fg-3">
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-xs font-medium text-accent">
-            <Sparkles size={14} />
+            <Compass size={14} aria-hidden="true" />
             <span>ToonStudio ⌘K 통합 팔레트</span>
           </div>
           <p className="text-sm leading-relaxed text-fg-2">
@@ -389,7 +390,7 @@ export function CommandPalettePreview({
       <div className="flex h-full flex-col justify-between p-5 text-fg">
         <div className="space-y-3">
           <div className="flex items-center gap-2 text-xs font-medium text-accent">
-            <Sparkles size={14} />
+            <History size={14} aria-hidden="true" />
             <span>최근 검색어</span>
           </div>
           <h3 className="text-lg font-bold text-fg">'{selectedItem.query}'</h3>

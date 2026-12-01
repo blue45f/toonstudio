@@ -28,6 +28,7 @@ import {
   type SpatialQuickCommandItem,
 } from "./studio-virtual-office-spatial-ux-design-model";
 import { StudioVirtualSpacePomodoroRoomBar } from "./StudioVirtualSpacePomodoroRoomBar";
+import { Office2dProWorkspaceHud } from "./office2d-studio-pro";
 import {
   computeVirtualSpaceHudSafeOffset,
   createVirtualSpaceSeatStatusMap,
@@ -157,7 +158,7 @@ export function StudioVirtualOfficeSpatialCanvasHud({
     [hudState.avatars],
   );
   const [hudToastKo, setHudToastKo] = useState<string>(
-    "아이소메트릭 공간 플로어 캔버스 · 구역을 클릭하면 내 아바타가 즉시 텔레포트해요.",
+    "2D 공간 플로어 캔버스 · 구역을 클릭하면 내 아바타가 즉시 이동해요.",
   );
 
   const activePreset = useMemo(
@@ -274,11 +275,10 @@ export function StudioVirtualOfficeSpatialCanvasHud({
           </button>
         </div>
 
-        {/* View Mode & Biophilic Atmosphere Switchers */}
+        {/* View Mode & Biophilic Atmosphere Switchers (Pure 2D Only) */}
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
-              ["isometric-3d", "🧊 3D 아이소메트릭"],
               ["2d-architectural", "📐 2D 도면 뷰"],
               ["acoustic-heatmap", "🔊 음향 dB 히트맵"],
             ] as const
@@ -323,7 +323,7 @@ export function StudioVirtualOfficeSpatialCanvasHud({
           </select>
 
           <select
-            aria-label="2.5D 스튜디오 플로어 배경 테마 선택 (12종)"
+            aria-label="2D 스튜디오 플로어 배경 테마 선택 (12종)"
             data-testid="spatial-floor-theme-select"
             value={floorBackdropUrl}
             onChange={(e) => {
@@ -336,13 +336,13 @@ export function StudioVirtualOfficeSpatialCanvasHud({
               setHudToastKo(
                 matched
                   ? `스튜디오 플로어 배경을 '${matched.titleKo}' 테마로 전환했어요.`
-                  : "플래그십 2.5D 스튜디오 파노라마 배경을 적용했어요.",
+                  : "플래그십 2D 스튜디오 파노라마 배경을 적용했어요.",
               );
             }}
             className="rounded-lg border border-line bg-panel px-2 py-1 text-xs"
           >
             <option value={DEFAULT_FLOOR_BACKDROP_URL}>
-              🏛️ 플래그십 2.5D 파노라마 (v10)
+              🏛️ 플래그십 2D 파노라마 (v10)
             </option>
             {ILLUSTRATED_V11_STUDIO_THEMES.map((theme) => (
               <option key={theme.id} value={theme.assetUrl}>
@@ -360,7 +360,7 @@ export function StudioVirtualOfficeSpatialCanvasHud({
       >
         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-fg-2">
           <span aria-live="polite" data-testid="spatial-hud-toast">
-            ✨ {hudToastKo}
+            {hudToastKo}
           </span>
           <span className="tabular-nums opacity-85">
             내 아바타 좌표: ({selfAvatar.x}, {selfAvatar.y}) · 시선 각도: {selfAvatar.headingDeg}°
@@ -370,17 +370,14 @@ export function StudioVirtualOfficeSpatialCanvasHud({
         <svg
           viewBox="0 0 714 280"
           role="img"
-          aria-label="툰스튜디오 다층 가상 오피스 실시간 공간 레이더 맵"
+          aria-label="툰스튜디오 2D 가상 오피스 실시간 공간 레이더 맵"
           data-testid="spatial-floor-radar-svg"
           className="h-56 w-full select-none rounded-lg motion-reduce:transition-none"
           style={{
-            transform:
-              hudState.viewMode === "isometric-3d" && !reducedMotion
-                ? "perspective(980px) rotateX(10deg)"
-                : "none",
+            transform: "none",
             transition: reducedMotion
               ? "none"
-              : `transform 260ms ${REA_VIRTUAL_OFFICE_UX_TOKEN_LEDGER.canonicalEasingCurve}`,
+              : `opacity 200ms ${REA_VIRTUAL_OFFICE_UX_TOKEN_LEDGER.canonicalEasingCurve}`,
           }}
         >
           <defs>
@@ -774,6 +771,15 @@ export function StudioVirtualOfficeSpatialCanvasHud({
           </div>
         </div>
       ) : null}
+
+      <Office2dProWorkspaceHud
+        onWorkAction={({ action, teammate }) => {
+          const tabId = action === "start-spatial-huddle" ? "spatial-floors-knock-audio" : "dcc-presence-aikido-multishare";
+          const msg = `${teammate.displayNameKo}(${teammate.episodeLabel}) 실무 협업 액션(${action})을 연결했어요.`;
+          setHudToastKo(msg);
+          onNavigateToTab?.(tabId, msg);
+        }}
+      />
     </section>
   );
 }

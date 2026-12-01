@@ -29,6 +29,7 @@ import {
 } from "./auth-provider-discovery";
 import { resolveAuthEmailActionResult } from "./auth-email-action-result";
 import { GoogleIdentityButton } from "./google-identity-button";
+import { SsoLoginCard } from "./sso-login-card";
 import { DemoTag } from "./auth-demo-tag";
 import { AuthInAppBrowserNotice } from "./in-app-browser-notice";
 import { GuestEntryButton } from "./guest-entry-button";
@@ -43,17 +44,8 @@ import {
 import { withCsrfProtection } from "@/shared/lib/csrf";
 import { cn } from "@/shared/lib/utils";
 import { signIn } from "@/domains/auth/public/session/auth-session-store";
+import { readFileAsDataUrl } from "./auth-file-reader";
 import { apiFetch, apiPath } from "@/platform/api";
-
-function readFileAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () =>
-      resolve(typeof reader.result === "string" ? reader.result : "");
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
-}
 
 const authSchema = z.object({
   email: z
@@ -1135,6 +1127,9 @@ export function AuthForm({
               )}
             </>
           )}
+          <div className="mt-2">
+            <SsoLoginCard />
+          </div>
           <div className="mt-5 grid gap-2">
             <div className="flex items-center gap-3 text-[0.7rem] text-fg-3">
               <span className="h-px flex-1 bg-line" />

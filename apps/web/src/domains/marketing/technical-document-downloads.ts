@@ -382,14 +382,14 @@ export function buildNextGenTechDocument(locale: TechnicalDocumentLocale): Downl
       id: "overview",
       eyebrow: "TECH SHOWCASE",
       title:
-        locale === "ko" ? "차세대 웹·Remotion·AI 하네스 기술 쇼케이스" : "Next-gen web, Remotion and AI harness showcase",
+        locale === "ko" ? "최신 웹·Remotion·AI 하네스 기술 쇼케이스" : "Next-gen web, Remotion and AI harness showcase",
       lead:
         locale === "ko"
-          ? "실제 저장소 경로·스크립트·패키지 구조에 근거해 정리했다. 미실측 수치나 미구현 기능 과장은 싣지 않는다. 각 탭은 발표·아키텍처·Remotion·AI 하네스·차세대 웹 API·LLM/MCP·논문과 R&D로 나뉜다."
+          ? "실제 저장소 경로·스크립트·패키지 구조에 근거해 정리했다. 미실측 수치나 미구현 기능 과장은 싣지 않는다. 각 탭은 발표·아키텍처·Remotion·AI 하네스·최신 웹 API·LLM/MCP·논문과 R&D로 나뉜다."
           : "Grounded in real repository paths, scripts and package structure — no unmeasured figures or unimplemented features. Tabs cover presentation, architecture, Remotion, the AI harness, next-gen web APIs, LLM/MCP and papers & R&D.",
       paragraphs: [
         locale === "ko"
-          ? "읽는 방법: 아키텍처 탭에서 네 개 계층(L1 GPU/WASM, L2 로컬 DB와 CRDT, L3 영상과 권리, L4 엣지 하이브리드)을 먼저 보고, Remotion 탭에서 영상 파이프라인, AI 하네스 탭에서 자동화 게이트, 차세대 웹 API 탭에서 이 브라우저의 실제 지원 여부를 직접 확인한다."
+          ? "읽는 방법: 아키텍처 탭에서 네 개 계층(L1 GPU/WASM, L2 로컬 DB와 CRDT, L3 영상과 권리, L4 엣지 하이브리드)을 먼저 보고, Remotion 탭에서 영상 파이프라인, AI 하네스 탭에서 자동화 게이트, 최신 웹 API 탭에서 이 브라우저의 실제 지원 여부를 직접 확인한다."
           : "How to read it: start with the four architecture layers (L1 GPU/WASM, L2 local DB & CRDT, L3 video & rights, L4 edge hybrid), then the Remotion pipeline, the AI harness gates, and the live browser probe in the next-gen web APIs tab.",
       ],
       bullets: [],
@@ -439,7 +439,7 @@ export function buildNextGenTechDocument(locale: TechnicalDocumentLocale): Downl
       id: "chrome-apis",
       eyebrow: "NEXT-GEN WEB APIS",
       title:
-        locale === "ko" ? "차세대 웹 API와 ToonStudio에서의 쓰임" : "Next-gen web APIs in ToonStudio",
+        locale === "ko" ? "최신 웹 API와 ToonStudio에서의 쓰임" : "Next-gen web APIs in ToonStudio",
       paragraphs: [
         locale === "ko"
           ? "아래 표의 Chrome 버전은 각 API가 들어온 시점이며, 이 브라우저의 실제 지원 여부는 /tech 페이지의 실시간 프로브에서 확인한다. 미지원이면 표에 적힌 폴백 전략이 동작한다."
@@ -449,7 +449,7 @@ export function buildNextGenTechDocument(locale: TechnicalDocumentLocale): Downl
       tables: [
         {
           caption:
-            locale === "ko" ? "차세대 웹 API 8종" : "Eight next-gen web APIs",
+            locale === "ko" ? "최신 웹 API 8종" : "Eight next-gen web APIs",
           headers:
             locale === "ko"
               ? ["API", "Chrome", "ToonStudio에서의 쓰임", "폴백 전략"]
@@ -486,11 +486,11 @@ export function buildNextGenTechDocument(locale: TechnicalDocumentLocale): Downl
   return {
     title:
       locale === "ko"
-        ? "툰스튜디오 차세대 기술 쇼케이스"
+        ? "툰스튜디오 웹 기술 쇼케이스"
         : "ToonStudio next-gen tech showcase",
     subtitle:
       locale === "ko"
-        ? "아키텍처·Remotion·AI 하네스·차세대 웹 API"
+        ? "아키텍처·Remotion·AI 하네스·최신 웹 API"
         : "Architecture, Remotion, AI harness and next-gen web APIs",
     authorLine:
       locale === "ko"

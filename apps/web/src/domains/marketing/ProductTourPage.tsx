@@ -1,6 +1,6 @@
 import { getActiveI18nLocale, useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import { SITE_URL } from "@toonstudio/core/business";
-import { ArrowRight, ArrowUpRight, ChevronDown, CirclePlay, Clapperboard, Download, FileText, Film, ImageIcon, Sparkles, Users } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronDown, CirclePlay, Clapperboard, Download, FileText, Film, ImageIcon, Layers, Users } from "lucide-react";
 import { useRef, type MouseEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -94,7 +94,7 @@ export function ProductTourPage() {
   const moreTabs: readonly IntroTab<TourMoreTab>[] = [
     { id: "chapters", label: bi("챕터별 기능", "Chapter features"), icon: Film },
     { id: "roles", label: bi("역할별 시작", "By role"), icon: Users },
-    { id: "new", label: bi("새로 더해진 기능", "New since the tour"), icon: Sparkles },
+    { id: "new", label: bi("새로 더해진 기능", "New since the tour"), icon: Layers },
   ];
 
   return (
@@ -158,7 +158,7 @@ export function ProductTourPage() {
                         <img src={chapter.image} alt="" width={1440} height={1000} loading="lazy" decoding="async" />
                         <figcaption><span>{String(index + 1).padStart(2, "0")}</span>{formatProductTourTime(chapter.start)}</figcaption>
                         <span className="product-tour__visual-badge">
-                          {chapter.visual === "concept" ? <Sparkles size={13} aria-hidden="true" /> : <ImageIcon size={13} aria-hidden="true" />}
+                          {chapter.visual === "concept" ? <Film size={13} aria-hidden="true" /> : <ImageIcon size={13} aria-hidden="true" />}
                           {chapter.visual === "concept" ? copy.conceptBadge : copy.captureBadge}
                         </span>
                       </figure>

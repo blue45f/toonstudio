@@ -29,7 +29,7 @@
   min-width: 0;
 }
 
-.hip-band :is(h2, h3, p, span, strong, small, a, button, label, li, td, th) {
+.hip-band :is(h2, h3, h4, p, span, strong, small, a, button, label, li, td, th) {
   word-break: keep-all;
   overflow-wrap: break-word;
 }
@@ -273,6 +273,140 @@
 .hip-compare-note { font-size: 0.8125rem; color: var(--color-fg-3); }
 .hip-compare-actions { display: flex; flex-wrap: wrap; gap: 0.625rem; margin-top: 1rem; }
 
+/* 창작자 3대 핵심 엔진 혜택 카드 (Calm Atelier 동심원 표면 계층: 외부 16px / 패딩 8px / 내부 8px) */
+.hip-engine-showcase {
+  --hip-atelier-border: color-mix(in oklch, var(--hip-forest) 16%, var(--color-line));
+  --hip-atelier-surface: color-mix(in oklch, var(--color-panel) 92%, var(--hip-forest-soft));
+  margin-top: 1.25rem;
+  padding-top: 1.125rem;
+  border-top: 1px solid var(--color-line);
+  display: grid;
+  gap: 0.875rem;
+}
+.hip-engine-head { display: grid; gap: 0.35rem; }
+.hip-engine-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: fit-content;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid color-mix(in oklch, var(--hip-forest) 32%, var(--color-line));
+  border-radius: 999px;
+  background: var(--hip-forest-soft);
+  color: var(--hip-forest);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.hip-engine-head h3 {
+  margin: 0;
+  color: var(--color-fg);
+  font-size: clamp(1.05rem, 1.8vw, 1.25rem);
+  font-weight: 750;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.hip-engine-frame {
+  padding: 0.5rem;
+  border: 1px solid var(--hip-atelier-border);
+  border-radius: 1rem;
+  background: var(--hip-atelier-surface);
+}
+.hip-engine-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hip-engine-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--hip-atelier-border);
+  border-radius: 0.5rem;
+  background: var(--color-card);
+}
+.hip-engine-card-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.hip-engine-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid color-mix(in oklch, var(--hip-forest) 30%, var(--color-line));
+  border-radius: 0.5rem;
+  background: var(--hip-forest-soft);
+  color: var(--hip-forest);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+.hip-engine-index { font-size: 0.72rem; font-weight: 800; color: var(--color-fg-3); }
+.hip-engine-card h4 {
+  margin: 0;
+  color: var(--color-fg);
+  font-size: 0.98rem;
+  font-weight: 750;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.hip-engine-detail { margin: 0; color: var(--color-fg-2); font-size: 0.84rem; line-height: 1.62; }
+.hip-engine-highlight {
+  margin: auto 0 0;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.5rem;
+  background: var(--hip-atelier-surface);
+  color: var(--color-fg-2);
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.hip-engine-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--hip-atelier-border);
+  border-radius: 1rem;
+  background: var(--hip-atelier-surface);
+}
+.hip-engine-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 0.5rem;
+  background: var(--color-card);
+  color: var(--color-fg);
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 150ms var(--hip-ease), border-color 150ms var(--hip-ease), color 150ms var(--hip-ease), transform 150ms var(--hip-ease);
+}
+.hip-engine-link:hover { border-color: var(--color-fg-2); background: var(--color-panel); color: var(--color-fg); }
+.hip-engine-link:active { transform: scale(0.98); }
+.hip-engine-link:focus-visible,
+.hip-btn-primary:focus-visible,
+.hip-btn-secondary:focus-visible,
+.hip-chip:focus-visible { outline: 2px solid var(--hip-forest); outline-offset: 2px; }
+.hip-engine-link--primary {
+  border-color: transparent;
+  background: var(--hip-forest);
+  color: oklch(0.985 0.005 90);
+}
+.hip-engine-link--primary:hover {
+  border-color: transparent;
+  background: oklch(0.32 0.08 158);
+  color: oklch(0.985 0.005 90);
+}
+
 /* 보조 기기 스트립 */
 .hip-devices { margin-top: 1.25rem; padding-top: 1.125rem; border-top: 1px solid var(--color-line); display: grid; gap: 0.875rem; }
 .hip-devices-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
@@ -285,7 +419,8 @@
 /* 반응형 · 모션 감소 · 고대비 */
 @media (max-width: 1023px) {
   .hip-proof-grid,
-  .hip-proof-grid[data-proof-count="2"] { grid-template-columns: 1fr; }
+  .hip-proof-grid[data-proof-count="2"],
+  .hip-engine-grid { grid-template-columns: 1fr; }
   .hip-devices-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 767px) {
@@ -300,18 +435,32 @@
   .hip-band *::after { animation: none !important; transition: none !important; }
   .hip-chip:active,
   .hip-btn-primary:active,
-  .hip-btn-secondary:active { transform: none; }
+  .hip-btn-secondary:active,
+  .hip-engine-link:active { transform: none; scale: none; }
 }
 :root[data-design-theme="contrast"] .hip-band,
 :root[data-design-theme="contrast"] .hip-card,
 :root[data-design-theme="contrast"] .hip-compare-row,
+:root[data-design-theme="contrast"] .hip-engine-frame,
+:root[data-design-theme="contrast"] .hip-engine-card,
+:root[data-design-theme="contrast"] .hip-engine-links,
 :root[data-design-theme="contrast"] .hip-device-item { border: 2px solid var(--color-fg); background: var(--color-panel); }
 @media (forced-colors: active) {
   .hip-band,
   .hip-card,
   .hip-compare-row,
+  .hip-engine-frame,
+  .hip-engine-card,
+  .hip-engine-highlight,
+  .hip-engine-links,
   .hip-device-item { border: 2px solid CanvasText; background: Canvas; color: CanvasText; }
   .hip-chip,
   .hip-btn-primary,
-  .hip-btn-secondary { border: 1px solid ButtonText; background: ButtonFace; color: ButtonText; }
+  .hip-btn-secondary,
+  .hip-engine-link,
+  .hip-engine-link--primary { border: 1px solid ButtonText; background: ButtonFace; color: ButtonText; }
+  .hip-chip:focus-visible,
+  .hip-btn-primary:focus-visible,
+  .hip-btn-secondary:focus-visible,
+  .hip-engine-link:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
 }

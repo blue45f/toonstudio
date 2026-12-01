@@ -63,7 +63,7 @@ export function TagChip({
       type="button"
       disabled={!interactive ? true : props.disabled}
       className={cx(
-        "inline-flex items-center justify-center rounded-full border font-medium transition-all duration-150 ease-out-expo",
+        "inline-flex items-center justify-center rounded-full border font-medium transition-[background-color,border-color,color,transform] duration-150 ease-out-expo motion-reduce:transition-none",
         compact
           ? size === "sm"
             ? "px-2 py-0.5 text-[0.7rem]"

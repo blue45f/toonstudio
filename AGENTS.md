@@ -73,6 +73,12 @@ Cursor, Gemini, OpenCode용 어댑터는 이 문서를 다시 복제하지 않�
 - 사용자 데이터, 토큰, 키, 쿠키, 로컬 `.env` 값을 로그·문서·테스트 fixture에 넣지 않는다.
 - REA(`reverse-engineer-anything`)를 통한 네이티브 바이너리·패키지 역공학 시 유료인 Hopper 대신 무료 오픈소스인 **Ghidra**(`provider_id: "ghidra"`, `--provider ghidra`, `REA_ANALYSIS_PROVIDER=ghidra`)를 기본 및 강제 분석 엔진으로 사용한다. MCP `open_binary` 호출 시 `provider_id: "ghidra"`를 명시하고, `hopper` 선택이나 `--install-hopper` 실행은 하지 않는다.
 
+### 기능 중심 네이밍 및 다중 AI 규율 강제
+
+- **기능 중심 파일·폴더·브러시 명명:** 새로 만드는 파일·폴더·식별자·브러시 표시 이름에는 작업 이력·웨이브(`wave`)·트랙(`trackN`)·단계(`phaseN`)·스프린트(`sprint`)·세대 홍보(`nextgen`)·날짜 스탬프(`YYYYMMDD`)·버전 표기(`V1~V9`)·경쟁사 제품 상표명을 넣지 않는다. 대신 역할·동작·질감이 드러나는 직관적인 이름을 사용한다(예: `tile-streaming-budget.ts`, `StudioAutoLayoutPanel.tsx`, `거친 4B 연필`).
+- **자동 래칫 게이트 강제:** `scripts/check-naming-hygiene.mjs`와 `config/naming-hygiene-ratchet.json`이 기존 레거시 기준선 대비 신규 위반 1건이라도 늘어나면 커밋(`.husky/pre-commit`의 `--staged`)과 푸시·검증(`scripts/agent-harness.mjs verify`의 `--all`) 단계에서 즉시 차단한다. 레거시 파일을 정리한 뒤에는 `node scripts/check-naming-hygiene.mjs --tighten`으로 기준선을 아래로만 낮춘다.
+- **인프라·배포 사전 조회 및 4단계 수명주기:** 인프라·시크릿·배포 작업을 시작하기 전에 `pnpm run deploy:doctor -- --json`과 `node scripts/deploy-secrets-map.mjs --json`으로 현행 자원·키 경계를 먼저 확인한다. 모든 인프라 단위는 4단계 수명주기(`active-core` / `optional-offload-lane` / `on-demand-burst-only` / `retired-forbidden`)를 준수하며, 퇴역(`retired-forbidden`) 공급자나 금지 명령은 재도입하지 않는다.
+
 ## 7. 아키텍처 및 OpenWiki 규칙
 
 1. `ARCHITECTURE.md`의 현재 구조

@@ -10,7 +10,7 @@ import {
   normalizePoseAndHandLandmarks,
   runSmartSuperResolution,
   type CspRgbaBuffer,
-} from "../csp-ai-smart-assist-engine";
+} from "../comic-ai-smart-assist-engine";
 import {
   applyGenerativeExpand,
   applyGenerativeFillOrEditObject,
@@ -26,7 +26,7 @@ import {
   verifyC2paContentCredentials,
   type FireflyGraphDocument,
   type FireflyRgbaBuffer,
-} from "../firefly-graph-relight-engine";
+} from "../node-graph-relight-engine";
 import {
   addComfyNode,
   buildMultiControlNetStack,
@@ -46,7 +46,7 @@ import {
   updateLivePaintingStrength,
   validateComfyGraph,
   type ControlNetStackItem,
-} from "../krita-comfy-live-canvas-engine";
+} from "../live-node-canvas-engine";
 import {
   createBeforeAfterComparisonState,
   createDemoWebtoonLineart,
@@ -56,7 +56,7 @@ import {
   toggleComparisonOrientation,
   WEBTOON_COLOR_STYLE_PRESETS,
   type PainterRgbaBuffer,
-} from "../naver-ai-painter-engine";
+} from "../auto-color-painter-engine";
 import { StudioVisualAi4SuitesPanel } from "../StudioVisualAi4SuitesPanel";
 
 afterEach(cleanup);

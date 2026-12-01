@@ -11,6 +11,8 @@ import {
 import { useState } from "react";
 
 import { EngineeringCodeBlock } from "./EngineeringCodeBlock";
+import { EngineeringCompanionDevicesSection } from "./EngineeringCompanionDevicesSection";
+import { COMPANION_DEVICE_MANUALS } from "./engineering-companion-devices-guide";
 import type { EngineeringCodeLanguage } from "./engineering-atlas-types";
 import { ENGINEERING_REUSE_BLUEPRINTS } from "./engineering-playbook-content";
 import { PUBLISHED_ENGINEERING_GUIDES as ENGINEERING_GUIDES } from "./engineering-story-published-content";
@@ -148,6 +150,10 @@ export function EngineeringGuidesPage() {
         marker: String(index + 1).padStart(2, "0"),
       })),
     },
+    {
+      id: "companion-devices-group",
+      items: [{ id: "companion-devices", label: bi("보조 디바이스 6대 연동 매뉴얼", "6 companion device manuals") }],
+    },
     { id: "boundaries-group", items: [{ id: "boundaries", label: bi("적용할 때 지킬 경계", "Boundaries to keep") }] },
   ];
 
@@ -174,6 +180,7 @@ export function EngineeringGuidesPage() {
           <>
             <EngineeringMetaChip>{formatI18nTemplate(String(bi("청사진 {value0}", "{value0} blueprints")), { value0: ENGINEERING_REUSE_BLUEPRINTS.length })}</EngineeringMetaChip>
             <EngineeringMetaChip>{formatI18nTemplate(String(bi("가이드 {value0}", "{value0} guides")), { value0: ENGINEERING_GUIDES.length })}</EngineeringMetaChip>
+            <EngineeringMetaChip>{formatI18nTemplate(String(bi("보조 디바이스 {value0}대", "{value0} companion devices")), { value0: COMPANION_DEVICE_MANUALS.length })}</EngineeringMetaChip>
           </>
         )}
       />
@@ -251,6 +258,8 @@ export function EngineeringGuidesPage() {
               guides.map((guide) => <GuideArticle key={guide.id} guide={guide} />)
             )}
           </section>
+
+          <EngineeringCompanionDevicesSection />
 
           <section id="boundaries" aria-label={bi("중요한 적용 경계", "Important implementation boundaries")} className="grid gap-4 lg:grid-cols-3">
             <article className="rounded-[2rem] border border-warn/30 bg-warn/8 p-6">

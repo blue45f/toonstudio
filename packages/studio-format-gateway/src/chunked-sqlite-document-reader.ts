@@ -146,7 +146,7 @@ const UNITS = new Map<number, ClipCanvasUnit>([
   [7, "jis-point"],
   [8, "didot-point"],
 ]);
-/** 1인치가 몇 단위인지(R1: CSP의 단위 변환 함수 0x102448888이 쓰는 표의 값 그대로). */
+/** 1인치가 몇 단위인지(R1: CSP의 단위 변환 함수가 쓰는 표의 값 그대로). */
 const UNITS_PER_INCH: Readonly<Record<Exclude<ClipCanvasUnit, "px">, number>> = {
   cm: 2.54,
   mm: 25.4,
@@ -161,7 +161,7 @@ const UNITS_PER_INCH: Readonly<Record<Exclude<ClipCanvasUnit, "px">, number>> = 
 const CSP_ROUNDING_HALF = 0.50000001;
 
 /**
- * CSP의 캔버스 픽셀 반올림(R1: 0x1027329aa). 0 이상이면 0.50000001을 더해, 음수면 빼서 0 쪽으로 자른다. 곧 0에서 먼 쪽으로 반올림하고
+ * CSP의 캔버스 픽셀 반올림(R1). 0 이상이면 0.50000001을 더해, 음수면 빼서 0 쪽으로 자른다. 곧 0에서 먼 쪽으로 반올림하고
  * x.49999999 이상도 올린다.
  */
 export function roundClipCanvasPixel(value: number): number {
@@ -178,7 +178,7 @@ export interface ClipCanvasPixelSize {
 }
 
 /**
- * 캔버스 크기를 픽셀로 환산한다(16차 개정에서 R1의 캔버스 픽셀 함수 0x1027329aa·0x1027329ec와 단위 변환 함수 0x102448888에 맞췄다). 단위 코드는
+ * 캔버스 크기를 픽셀로 환산한다(16차 개정에서 R1의 캔버스 픽셀 함수와 단위 변환 함수에 맞췄다). 단위 코드는
  * 0 px, 1 cm, 2 mm, 3 inch, 4 파이카, 5 pt, 6 Q, 7 JIS 포인트, 8 디도 포인트다. 픽셀이 아닌 단위는 `값 × dpi / (단위/인치)`를 이 순서로 계산해
  * CSP처럼 반올림한다(`roundClipCanvasPixel`, 예: 297 mm, 600 dpi → 7016). 폭과 높이는 같은 단위다(CSP는 읽은 뒤 높이의 단위를 `CanvasUnit`으로
  * 맞춘다). 단위를 모르거나 값이 유한하지 않으면 null. 픽셀 단위는 해상도를 쓰지 않으므로 해상도가 없어도(null) 된다.
@@ -197,14 +197,14 @@ export function computeClipCanvasPixels(unitCode: number, widthValue: number, he
   };
 }
 
-/** CSP의 `PWCanvas` 생성자가 해상도 칸에 두는 값(19차 개정, R1). `CanvasResolution` 셀이 NULL이면 이 값이 남는다. */
+/** CSP의 내부 함수 생성자가 해상도 칸에 두는 값(19차 개정, R1). `CanvasResolution` 셀이 NULL이면 이 값이 남는다. */
 const CSP_DEFAULT_RESOLUTION = 72;
 const CANVAS_REQUIRED = ["MainId", "CanvasUnit", "CanvasWidth", "CanvasHeight", "CanvasResolution", "CanvasRootFolder"] as const;
 const CANVAS_OPTIONAL = ["CanvasDefaultColorTypeIndex", "CanvasChannelBytes"] as const;
 
 /**
- * `Project.ProjectCanvas`(rowid 순 첫 행)를 읽는다. CSP는 이 값과 `MainId`가 같은 `Canvas` 행만 연다(21차 개정, R1: 프로젝트 읽기
- * 0x10322da6c가 이 값을 `PWCanvas::LoadCanvas`에 넘기고 `PWElement::BeginLoad`가 `MainId = 값` 조건으로 행을 고른다). 표나 열이 없으면
+ * `Project.ProjectCanvas`(rowid 순 첫 행)를 읽는다. CSP는 이 값과 `MainId`가 같은 `Canvas` 행만 연다(21차 개정, R1: 프로젝트 읽기가
+ * 이 값을 캔버스 읽기에 넘기고 `MainId = 값` 조건으로 행을 고른다). 표나 열이 없으면
  * `"absent"`, 행이 없거나 값이 양의 정수가 아니면 null.
  */
 async function readProjectCanvasId(ctx: ClipReaderContext): Promise<number | "absent" | null> {
@@ -246,7 +246,7 @@ export async function readClipCanvas(ctx: ClipReaderContext): Promise<ClipCanvas
 
   const id = readClipInteger(cell("MainId"));
   const rootFolderId = readClipInteger(cell("CanvasRootFolder"));
-  // NULL 셀은 CSP처럼 `PWCanvas` 생성자의 값으로 읽는다(19차 개정, R1: 단위 0 픽셀, 해상도 72 dpi. CSP의 DB 행 읽기는 NULL 칸을 덮지 않는다).
+  // NULL 셀은 CSP처럼 CSP 내부 함수 생성자의 값으로 읽는다(19차 개정, R1: 단위 0 픽셀, 해상도 72 dpi. CSP의 DB 행 읽기는 NULL 칸을 덮지 않는다).
   const unitCell = cell("CanvasUnit");
   const unitCode = unitCell === null ? 0 : readClipInteger(unitCell);
   const widthValue = readClipNumber(cell("CanvasWidth"));

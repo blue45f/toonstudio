@@ -3,8 +3,8 @@ import {
   CloudSun,
   Flower2,
   Leaf,
+  MoonStar,
   Snowflake,
-  Sparkles,
   Sun,
   type LucideIcon,
 } from "lucide-react";
@@ -36,7 +36,7 @@ const EFFECT_ICONS: Record<AmbientEffectChoice, LucideIcon> = {
   snow: Snowflake,
   petals: Flower2,
   leaves: Leaf,
-  fireflies: Sparkles,
+  fireflies: MoonStar,
 };
 
 /** 라디오 선택지 공통 모양: 라벨 전체가 누를 수 있는 영역이고, 숨긴 input의 포커스를 테두리로 보여 준다. */

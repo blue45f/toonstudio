@@ -137,8 +137,8 @@ export function CompareView({ initialA, initialB }: { initialA?: string; initial
     >
       <section aria-label="비교할 작품 선택" className="grid min-w-0 grid-cols-1 items-start gap-3 sm:grid-cols-[1fr_auto_1fr] sm:gap-6">
         <Picker value={a} onPick={pickA} onClear={() => setA(null)} />
-        <div className="group mx-auto grid size-11 shrink-0 rotate-90 place-items-center rounded-full border border-accent/40 bg-accent-soft text-accent shadow-[0_0_12px_var(--color-accent-soft)] transition-all duration-300 hover:scale-110 hover:bg-accent hover:text-on-accent sm:mx-0 sm:mt-16 sm:rotate-0 sm:hover:rotate-12">
-          <Swords size={18} className="transition-transform group-hover:animate-pulse" />
+        <div className="group mx-auto grid size-11 shrink-0 rotate-90 place-items-center rounded-full border border-accent/40 bg-accent-soft text-accent shadow-[0_0_12px_var(--color-accent-soft)] transition-[background-color,border-color,color,transform] duration-200 hover:scale-105 hover:bg-accent hover:text-on-accent motion-reduce:transition-none motion-reduce:transform-none sm:mx-0 sm:mt-16 sm:rotate-0 sm:hover:rotate-6">
+          <Swords size={18} aria-hidden="true" />
         </div>
         <Picker value={b} onPick={pickB} onClear={() => setB(null)} />
       </section>
@@ -187,7 +187,7 @@ export function CompareView({ initialA, initialB }: { initialA?: string; initial
           {!eitherEstimated && <VerdictBanner a={a} b={b} />}
 
           {/* 주요 수치 대조 패널 */}
-          <div className="overflow-hidden rounded-2xl border border-line bg-panel/40 backdrop-blur-sm p-2 sm:p-4">
+          <div className="overflow-hidden rounded-2xl border border-line bg-panel p-2 sm:p-4">
             <h3 className="mb-4 px-2 text-xs font-bold text-fg-3 uppercase tracking-wider">주요 지표 비교분석</h3>
             <div className="space-y-4">
               {METRICS.map((m, i) => {
@@ -226,7 +226,7 @@ export function CompareView({ initialA, initialB }: { initialA?: string; initial
                   >
                     <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-3">
                       {/* Left value (A) */}
-                      <div className={cn("min-w-0 truncate text-right numeral text-base font-bold transition-all sm:text-xl", aWin ? "text-accent" : "text-fg-2")}>
+                      <div className={cn("min-w-0 truncate text-right numeral text-base font-bold transition-colors duration-150 motion-reduce:transition-none sm:text-xl", aWin ? "text-accent" : "text-fg-2")}>
                         {aEst && <span className="text-fg-3" aria-hidden>≈</span>}
                         {m.fmt(va)}
                       </div>
@@ -235,7 +235,7 @@ export function CompareView({ initialA, initialB }: { initialA?: string; initial
                       <div className="w-16 text-center text-xs font-semibold text-fg-3 sm:w-24">{m.label}</div>
 
                       {/* Right value (B) */}
-                      <div className={cn("min-w-0 truncate text-left numeral text-base font-bold transition-all sm:text-xl", bWin ? "text-accent" : "text-fg-2")}>
+                      <div className={cn("min-w-0 truncate text-left numeral text-base font-bold transition-colors duration-150 motion-reduce:transition-none sm:text-xl", bWin ? "text-accent" : "text-fg-2")}>
                         {bEst && <span className="text-fg-3" aria-hidden>≈</span>}
                         {m.fmt(vb)}
                       </div>
@@ -248,7 +248,7 @@ export function CompareView({ initialA, initialB }: { initialA?: string; initial
                         <div className="flex justify-end flex-1">
                           <div 
                             className={cn(
-                              "h-full rounded-l-full transition-all duration-500 origin-right",
+                              "h-full rounded-l-full transition-[width,background-color] duration-300 origin-right motion-reduce:transition-none",
                               aWin ? "bg-accent" : "bg-fg-3/50"
                             )}
                             style={{ width: `${pctA}%` }}
@@ -260,7 +260,7 @@ export function CompareView({ initialA, initialB }: { initialA?: string; initial
                         <div className="flex justify-start flex-1">
                           <div 
                             className={cn(
-                              "h-full rounded-r-full transition-all duration-500 origin-left",
+                              "h-full rounded-r-full transition-[width,background-color] duration-300 origin-left motion-reduce:transition-none",
                               bWin ? "bg-accent" : "bg-fg-3/50"
                             )}
                             style={{ width: `${pctB}%` }}

@@ -5,6 +5,7 @@
 import {
   Eye,
   EyeOff,
+  Focus,
   Images,
   Layers,
   ListChecks,
@@ -13,8 +14,7 @@ import {
   MonitorSmartphone,
   MonitorUp,
   Palette,
-  Sparkles,
-  WandSparkles,
+  RefreshCw,
 } from "lucide-react";
 import {
   Suspense,
@@ -1332,7 +1332,7 @@ export function StudioToolsCompanionPage({
     {
       id: "assistant",
       label: "보조 툴킷",
-      icon: WandSparkles,
+      icon: Layers,
     },
   ];
   const shellTitle = effectiveSurface === "workspace"
@@ -1605,7 +1605,7 @@ export function StudioToolsCompanionPage({
             {...reconnectTargetProps}
             className={cn(buttonClass({ size: "sm", variant: "solid" }), "min-h-11 justify-start gap-2 no-underline")}
           >
-            <WandSparkles className="size-3.5" aria-hidden />
+            <RefreshCw className="size-3.5" aria-hidden />
             {t("studio.toolsCompanion.surfaceTools.reconnect")}
           </a>
         ) : null}
@@ -1676,7 +1676,7 @@ export function StudioToolsCompanionPage({
                   onClick={() => sendCommand("focus-primary")}
                 className={cn(buttonClass({ size: "sm", variant: "outline" }), "min-h-11 justify-start gap-2")}
               >
-                <Sparkles className="size-3.5" aria-hidden />
+                <Focus className="size-3.5" aria-hidden />
                 {t("studio.toolsCompanion.surfaceTools.focusPrimary")}
               </button>
                 <button
@@ -1698,7 +1698,7 @@ export function StudioToolsCompanionPage({
                     {...reconnectTargetProps}
                   className={cn(buttonClass({ size: "sm", variant: "solid" }), "min-h-11 justify-start gap-2 no-underline")}
                 >
-                  <WandSparkles className="size-3.5" aria-hidden />
+                  <RefreshCw className="size-3.5" aria-hidden />
                   {t("studio.toolsCompanion.surfaceTools.reconnect")}
                 </a>
               ) : null}

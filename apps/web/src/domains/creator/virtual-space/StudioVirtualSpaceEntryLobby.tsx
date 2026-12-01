@@ -1,4 +1,4 @@
-import { CameraOff, Check, KeyRound, Lock, MicOff, Network, ShieldCheck, Sparkles, UserRound } from "lucide-react";
+import { CameraOff, Check, Compass, KeyRound, Lock, MicOff, Network, ShieldCheck, SlidersHorizontal, UserRound } from "lucide-react";
 import { Suspense, useCallback, useState, type ReactNode } from "react";
 
 import Link from "@/shared/navigation/router-link";
@@ -33,8 +33,6 @@ import "./studio-workspace-live.css";
 import "./hud/space-lobby.css";
 import { createStudioVirtualSpacePanel } from "./StudioVirtualSpaceOnDemandPanel";
 
-const ThreeAvatarPicker = createStudioVirtualSpacePanel(() => import("./three/ui/VirtualThreeAvatarPicker").then(module => ({ default: module.VirtualThreeAvatarPicker })));
-const ThreeAvatarPortrait = createStudioVirtualSpacePanel(() => import("./three/ui/VirtualThreeAvatarPicker").then(module => ({ default: module.VirtualThreeAvatarPortrait })));
 const StudioVirtualSpaceRtcPanel = createStudioVirtualSpacePanel(() => import("./StudioVirtualSpaceRtcPanel").then((module) => ({ default: module.StudioVirtualSpaceRtcPanel })));
 
 export type StudioVirtualSpaceEntryVariant = "entry" | "character-onboarding";
@@ -107,10 +105,10 @@ export function StudioVirtualSpaceEntryLobby({
 }) {
   const bt = useBilingual("StudioVirtualSpaceEntryLobby");
   const onboarding = variant === "character-onboarding";
-  const three = !onboarding && stageKind === "three";
+  const resolvedStageKind = stageKind === "legacy" ? "legacy" : stageKind === undefined ? undefined : "office2d";
   const resumeAvailable = Boolean(resumePlace && onResume) && !onboarding && !guestMode;
   const sourceCharacter = guestMode ? STUDIO_CHARACTER_SKINS[0] : STUDIO_CHARACTER_SKINS[avatarIndex];
-  const characterSelected = guestMode || (Number.isInteger(avatarIndex) && (three ? avatarIndex >= 0 : Boolean(sourceCharacter)));
+  const characterSelected = guestMode || (Number.isInteger(avatarIndex) && Boolean(sourceCharacter));
   const normalizedNickname = normalizeStudioVirtualSpaceNickname(nickname);
   const selectedCharacter = characterSelected && sourceCharacter ? studioCharacterSkinForArtStyle(sourceCharacter, artStyle) : null;
   const nicknameInvalid = nickname.length > 0 && !normalizedNickname;
@@ -190,7 +188,7 @@ export function StudioVirtualSpaceEntryLobby({
     <div className="space-lobby__layout">
       <RevealOnScroll as="section" variant="fade" className="space-lobby__stage" aria-label={bt("입장 미리보기", "Entry preview")}>
         <header className="space-lobby__stage-head">
-          <p className="space-lobby__kicker"><Sparkles size={15} aria-hidden />{onboarding ? "ToonStudio Character" : "ToonStudio Spatial Campus"}</p>
+          <p className="space-lobby__kicker"><Compass size={15} aria-hidden />{onboarding ? "ToonStudio Character" : "ToonStudio 2D Spatial Campus"}</p>
           <p className="space-lobby__place">{projectName}</p>
           {previewStatus === "error" ? <p className="space-lobby__scene-status" role="status">{bt(
             "월드 미리보기를 불러오지 못했어요. 입장에는 영향이 없어요.",
@@ -203,7 +201,7 @@ export function StudioVirtualSpaceEntryLobby({
             <strong>{normalizedNickname ?? bt("닉네임을 입력하세요", "Enter a nickname")}</strong>
           </p>
           {selectedCharacter
-            ? three ? <ThreeAvatarPortrait avatarIndex={guestMode ? 0 : avatarIndex} /> : stageKind === "office2d" ? <Office2dAvatarPreview avatarIndex={guestMode ? 0 : avatarIndex} identity={identity} className="space-lobby__character" /> : <StudioVirtualCharacterPreview key={selectedCharacter.key} skin={selectedCharacter} className="space-lobby__character" />
+            ? resolvedStageKind === "office2d" ? <Office2dAvatarPreview avatarIndex={guestMode ? 0 : avatarIndex} identity={identity} className="space-lobby__character" /> : <StudioVirtualCharacterPreview key={selectedCharacter.key} skin={selectedCharacter} className="space-lobby__character" />
             : <span className="space-lobby__placeholder"><UserRound size={44} aria-hidden /><small>{bt("캐릭터를 골라 주세요", "Choose a character")}</small></span>}
           <span className="space-lobby__floor" aria-hidden />
         </div>
@@ -216,7 +214,7 @@ export function StudioVirtualSpaceEntryLobby({
         {onboarding ? <StaggerReveal as="ul" itemAs="li" className="space-lobby__chips" aria-label={bt("캐릭터 안내", "About your character")}>
           <LobbyChip icon={<UserRound size={15} aria-hidden />}>{bt("홈, 프로필, 방문 목록에 같은 모습", "The same look on home, profile and visitor lists")}</LobbyChip>
           <LobbyChip icon={<ShieldCheck size={15} aria-hidden />}>{bt("공개되는 건 닉네임과 캐릭터뿐", "Only your nickname and character are public")}</LobbyChip>
-          <LobbyChip icon={<Sparkles size={15} aria-hidden />}>{bt("나중에도 언제든 변경 가능", "Change it anytime later")}</LobbyChip>
+          <LobbyChip icon={<SlidersHorizontal size={15} aria-hidden />}>{bt("나중에도 언제든 변경 가능", "Change it anytime later")}</LobbyChip>
         </StaggerReveal> : null}
         {personal && !onboarding ? <StaggerReveal as="ul" itemAs="li" className="space-lobby__chips" aria-label={bt("개인 작업실 안내", "About your personal office")}>
           <LobbyChip icon={<Lock size={15} aria-hidden />}>{bt("나만 입장하는 개인 작업실", "A personal office only you enter")}</LobbyChip>
@@ -279,11 +277,10 @@ export function StudioVirtualSpaceEntryLobby({
 
         {!guestMode ? <>
           <div className="space-lobby__picker">
-            {three ? <ThreeAvatarPicker entry avatarIndex={avatarIndex} onSelect={onAvatarIndex} />
-              : <StudioVirtualThemeCharacterPicker mode="all" stageKind={stageKind} identity={identity} artStyle={artStyle} avatarIndex={avatarIndex} onSelect={onAvatarIndex} />}
+            <StudioVirtualThemeCharacterPicker mode="all" stageKind={resolvedStageKind} identity={identity} artStyle={artStyle} avatarIndex={avatarIndex} onSelect={onAvatarIndex} />
           </div>
           {/* LPC 픽셀 캐릭터도 이 전체 목록에서 고른다. 고르는 자리에서 바로 출처·라이선스 전문(CREDITS.md)에 닿도록 꾸미기 탭과 같은 크레딧 표면을 캐릭터 선택 바로 아래에 둔다. */}
-          {!three ? <StudioLpcCreditsNotice /> : null}
+          <StudioLpcCreditsNotice />
         </> : null}
 
         {resumeAvailable && resumePlace ? <div className="mt-4 rounded-2xl border border-line bg-card px-4 py-3" role="group"
@@ -305,11 +302,11 @@ export function StudioVirtualSpaceEntryLobby({
         </div>
         <p className="space-lobby__note" role={!canEnter ? "status" : undefined}>{note}</p>
 
-        {!onboarding && !guestMode && (!three || !personal) ? <details className="space-lobby__advanced" open={advancedOpen}
+        {!onboarding && !guestMode ? <details className="space-lobby__advanced" open={advancedOpen}
           onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}>
-          <summary>{three ? bt("연결 설정", "Connection settings") : personal ? bt("아트 스타일 설정", "Art style settings") : bt("아트 스타일·연결 고급 설정", "Advanced art and connection settings")}</summary>
+          <summary>{personal ? bt("아트 스타일 설정", "Art style settings") : bt("아트 스타일·연결 고급 설정", "Advanced art and connection settings")}</summary>
           {advancedOpen ? <div className="space-lobby__advanced-body">
-            {!three ? <fieldset className="studio-vspace-art-style-picker space-lobby__art-styles">
+            <fieldset className="studio-vspace-art-style-picker space-lobby__art-styles">
               <legend>{bt("아트 스타일", "Art direction")}</legend>
               <p>{bt(
                 "건물, 가구, 바닥의 작화를 선택해요. 내 캐릭터는 직접 고른 모습을 유지해요.",
@@ -323,8 +320,8 @@ export function StudioVirtualSpaceEntryLobby({
                   <small>{bt(style.labelKo, style.labelEn)}</small>
                 </button>)}
               </div>
-            </fieldset> : null}
-            {!three ? <StudioVirtualSpaceIllustratedLobbyShowcase /> : null}
+            </fieldset>
+            <StudioVirtualSpaceIllustratedLobbyShowcase />
             {!personal ? <Suspense fallback={<p role="status">{bt("연결 설정 불러오는 중…", "Loading connection settings…")}</p>}><StudioVirtualSpaceRtcPanel entryOnly /></Suspense> : null}
           </div> : null}
         </details> : null}

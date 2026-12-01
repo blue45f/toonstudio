@@ -286,7 +286,7 @@
   .workspace-support-nav a{min-height:44px}
 }
 
-/* 차세대 CSS 모던 모션: @starting-style 펼침 & animation-timeline: view() 미세 등장 */
+/* 최신 CSS 모던 모션: @starting-style 펼침 & animation-timeline: view() 미세 등장 */
 @media (prefers-reduced-motion:no-preference){
   @starting-style{
     .workspace-shortcut-group[open] .workspace-nav-shortcuts{opacity:0;transform:translateY(-4px)}

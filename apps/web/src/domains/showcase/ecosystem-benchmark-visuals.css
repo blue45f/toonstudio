@@ -1,0 +1,279 @@
+/*
+ * 생태계 경쟁사 벤치마킹 시각화 데크 & 독자 기술 페이지 스타일.
+ *
+ * Calm Atelier 디자인 토큰 기반:
+ * - Alabaster (#FAF8F3) -> Warm Linen (#F3F0E8) -> Pure Card (#FFFFFF)
+ * - Soft Forest Border rgba(34, 62, 48, 0.12) & Botanical Forest (#1F4435)
+ * - 보라/파랑 네온·글로우 오브 및 광범위 일괄 전환 금지
+ * - forced-colors / prefers-contrast: more / prefers-reduced-motion 완전 대응
+ */
+
+.eb-root {
+  --eb-canvas: #FAF8F3;
+  --eb-linen: #F3F0E8;
+  --eb-card: #FFFFFF;
+  --eb-border: rgba(34, 62, 48, 0.12);
+  --eb-border-strong: rgba(34, 62, 48, 0.28);
+  --eb-forest: #1F4435;
+  --eb-forest-soft: rgba(31, 68, 53, 0.10);
+  --eb-forest-fill: rgba(31, 68, 53, 0.20);
+  --eb-on-forest: #FFFFFF;
+  --eb-ink: #1C2923;
+  --eb-ink-muted: #4A5A52;
+  --eb-ink-subtle: #5C6D64;
+  --eb-terracotta: #A84A26;
+  --eb-terracotta-soft: rgba(168, 74, 38, 0.12);
+  --eb-terracotta-fill: rgba(168, 74, 38, 0.18);
+  --eb-amber: #8A5A00;
+  --eb-amber-soft: rgba(138, 90, 0, 0.12);
+  --eb-slate: #2D5166;
+  --eb-slate-soft: rgba(45, 81, 102, 0.12);
+  --eb-gap: #6B5B53;
+  --eb-gap-soft: rgba(107, 91, 83, 0.10);
+  --eb-shadow: 0 2px 10px rgba(28, 41, 35, 0.04);
+
+  word-break: keep-all;
+  font-variant-numeric: tabular-nums;
+  color: var(--eb-ink);
+}
+
+:root[data-theme="dark"] .eb-root,
+:root[data-design-theme="starlight"] .eb-root,
+:root[data-design-theme="midnight"] .eb-root {
+  --eb-canvas: var(--color-canvas);
+  --eb-linen: var(--color-panel);
+  --eb-card: var(--color-card);
+  --eb-border: var(--color-line);
+  --eb-border-strong: var(--color-line-strong);
+  --eb-forest: var(--color-good);
+  --eb-forest-soft: color-mix(in oklch, var(--color-good) 16%, var(--color-card));
+  --eb-forest-fill: color-mix(in oklch, var(--color-good) 24%, transparent);
+  --eb-on-forest: var(--color-canvas);
+  --eb-ink: var(--color-fg);
+  --eb-ink-muted: var(--color-fg-2);
+  --eb-ink-subtle: var(--color-fg-3);
+  --eb-terracotta: var(--color-warn);
+  --eb-terracotta-soft: color-mix(in oklch, var(--color-warn) 16%, var(--color-card));
+  --eb-terracotta-fill: color-mix(in oklch, var(--color-warn) 22%, transparent);
+  --eb-amber: var(--color-warn);
+  --eb-amber-soft: color-mix(in oklch, var(--color-warn) 15%, var(--color-card));
+  --eb-slate: var(--color-cool);
+  --eb-slate-soft: color-mix(in oklch, var(--color-cool) 16%, var(--color-card));
+  --eb-gap: var(--color-fg-3);
+  --eb-gap-soft: var(--color-raised);
+  --eb-shadow: none;
+}
+
+.eb-shell {
+  background-color: var(--eb-canvas);
+  border: 1px solid var(--eb-border);
+  box-shadow: var(--eb-shadow);
+}
+
+.eb-linen {
+  background-color: var(--eb-linen);
+  border: 1px solid var(--eb-border);
+}
+
+.eb-card {
+  background-color: var(--eb-card);
+  border: 1px solid var(--eb-border);
+  box-shadow: var(--eb-shadow);
+}
+
+.eb-eyebrow {
+  color: var(--eb-forest);
+}
+
+.eb-ink {
+  color: var(--eb-ink);
+}
+
+.eb-muted {
+  color: var(--eb-ink-muted);
+}
+
+.eb-subtle {
+  color: var(--eb-ink-subtle);
+}
+
+.eb-divider {
+  border-color: var(--eb-border);
+}
+
+.eb-interactive {
+  transition:
+    background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.eb-interactive:focus-visible {
+  outline: 2px solid var(--eb-forest);
+  outline-offset: 2px;
+}
+
+.eb-tab {
+  background-color: var(--eb-card);
+  border: 1px solid var(--eb-border);
+  color: var(--eb-ink-muted);
+}
+
+.eb-tab:hover {
+  border-color: var(--eb-border-strong);
+  color: var(--eb-ink);
+}
+
+.eb-tab-active {
+  background-color: var(--eb-forest);
+  border-color: var(--eb-forest);
+  color: var(--eb-on-forest);
+}
+
+.eb-tab-active:hover {
+  color: var(--eb-on-forest);
+}
+
+.eb-chip {
+  background-color: var(--eb-card);
+  border: 1px solid var(--eb-border);
+  color: var(--eb-ink-muted);
+}
+
+.eb-chip:hover {
+  border-color: var(--eb-border-strong);
+  color: var(--eb-ink);
+}
+
+.eb-chip-active {
+  background-color: var(--eb-forest-soft);
+  border-color: var(--eb-forest);
+  color: var(--eb-forest);
+}
+
+.eb-primary-btn {
+  background-color: var(--eb-forest);
+  border: 1px solid var(--eb-forest);
+  color: var(--eb-on-forest);
+}
+
+.eb-primary-btn:hover {
+  border-color: var(--eb-ink);
+}
+
+.eb-outline-btn {
+  background-color: var(--eb-card);
+  border: 1px solid var(--eb-border-strong);
+  color: var(--eb-ink);
+}
+
+.eb-outline-btn:hover {
+  background-color: var(--eb-linen);
+  border-color: var(--eb-forest);
+  color: var(--eb-forest);
+}
+
+.eb-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 9999px;
+  border: 1px solid var(--eb-border);
+  padding: 0.2rem 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.eb-badge-current {
+  background-color: var(--eb-forest-soft);
+  border-color: var(--eb-forest);
+  color: var(--eb-forest);
+}
+
+.eb-badge-in-progress {
+  background-color: var(--eb-amber-soft);
+  border-color: var(--eb-amber);
+  color: var(--eb-amber);
+}
+
+.eb-badge-competitor-strength {
+  background-color: var(--eb-slate-soft);
+  border-color: var(--eb-slate);
+  color: var(--eb-slate);
+}
+
+.eb-badge-target {
+  background-color: var(--eb-terracotta-soft);
+  border-color: var(--eb-terracotta);
+  color: var(--eb-terracotta);
+}
+
+.eb-badge-gap {
+  background-color: var(--eb-gap-soft);
+  border-color: var(--eb-border-strong);
+  color: var(--eb-gap);
+}
+
+.eb-live-bar {
+  background-color: var(--eb-linen);
+  border: 1px solid var(--eb-border);
+  color: var(--eb-ink-muted);
+}
+
+.eb-svg-frame {
+  background-color: var(--eb-card);
+  border: 1px solid var(--eb-border);
+}
+
+.eb-scroll-panel {
+  overscroll-behavior: contain;
+}
+
+.eb-scroll-panel:focus-visible {
+  outline: 2px solid var(--eb-forest);
+  outline-offset: 2px;
+}
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  .eb-shell,
+  .eb-linen,
+  .eb-card,
+  .eb-tab,
+  .eb-chip,
+  .eb-badge,
+  .eb-outline-btn,
+  .eb-primary-btn,
+  .eb-svg-frame {
+    box-shadow: none !important;
+    border-width: 2px;
+  }
+
+  .eb-interactive:focus-visible,
+  .eb-scroll-panel:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  .eb-tab-active,
+  .eb-chip-active,
+  .eb-primary-btn,
+  .eb-root [aria-selected="true"],
+  .eb-root [aria-pressed="true"] {
+    background-color: SelectedItem;
+    color: SelectedItemText;
+    border-color: SelectedItem;
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eb-interactive {
+    transition: none !important;
+    transform: none !important;
+    scale: none !important;
+  }
+}

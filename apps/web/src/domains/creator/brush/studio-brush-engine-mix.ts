@@ -685,10 +685,10 @@ export function describeStudioBrushEngineStack(
     entries.push({
       id: "deposit-pipeline",
       label: settings.depositPipeline === "causal-deposit-v4-taper-spacing"
-        ? "인과 도포 v4 (펜촉 간격)"
+        ? "인과 도포 (펜촉 간격)"
         : settings.depositPipeline === "causal-deposit-v3-segmented"
-        ? "인과 도포 v3 (세그먼트)"
-        : "인과 도포 v2",
+        ? "인과 도포 (세그먼트)"
+        : "인과 도포",
       active: true,
     });
   }
@@ -699,7 +699,7 @@ export function describeStudioBrushEngineStack(
     entries.push({ id: "soft-falloff", label: "소프트 폴오프 선형 누적", active: true });
   }
   if (settings.causalStampGridRule) {
-    entries.push({ id: "stamp-grid", label: "인과 스탬프 그리드 v2", active: true });
+    entries.push({ id: "stamp-grid", label: "인과 스탬프 그리드", active: true });
   }
 
   entries.push({

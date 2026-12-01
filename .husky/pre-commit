@@ -19,5 +19,6 @@ if ! command -v pnpm >/dev/null 2>&1; then
 fi
 
 node scripts/agent-harness.mjs check
+node scripts/check-naming-hygiene.mjs --staged
 node scripts/verify-pnpm-lockfile.mjs
 NODE_OPTIONS='--max-old-space-size=8192' pnpm exec lint-staged --concurrent false

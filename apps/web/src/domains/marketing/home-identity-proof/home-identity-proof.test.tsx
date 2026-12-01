@@ -12,8 +12,11 @@ import { HomeVividHero } from "../HomeVividHero";
 import * as persistence from "./home-demo-persistence";
 import {
   clearHomeDemoStrokes,
+  COMPANION_DEVICES_MANUAL_ROUTE,
   COMPANION_DEVICES_ROUTE,
+  CREATOR_ENGINE_BENEFIT_CARDS,
   HONEST_COMPARE_ROUTE,
+  INFRASTRUCTURE_ARCHITECTURE_ROUTE,
   isValidSketchStroke,
   loadHomeDemoStrokes,
   MAX_DEMO_STROKES,
@@ -39,7 +42,11 @@ const SOURCE_FILES = [
   "apps/web/src/domains/marketing/home-identity-proof/home-identity-proof.css",
 ] as const;
 
-const FORBIDDEN_FRONT_DOOR_COPY = /운영비\s*0원|105개\s*엔진|WASM64|\bOPFS\b|\bWAL\b/u;
+const FORBIDDEN_FRONT_DOOR_COPY = /무상\s*인프라|운영비\s*0원|105개\s*엔진|WASM64|\bOPFS\b|\bWAL\b/u;
+const FORBIDDEN_COMPETITOR_COPY =
+  /\b(?:nanobanana|shaper|procreate|figma|photoshop|clip[-\s]?studio|csp|sketchup|joy-?con|canva|notion|plotr|creco)\b|포토샵|노션|카톡|조이콘/iu; // naming-hygiene-allow-test
+const FORBIDDEN_OVERCLAIM_COPY =
+  /0\.2초|지연\s*없이|zero\s+lag|멈추지\s*않습니다|never\s+stops|끊김\s*없이|continues\s+smoothly|원천\s*격리|5개\s*앱|다섯\s*개\s*앱/iu;
 const initialLang = useI18n.getState().lang;
 
 function stubMockCanvasContext() {
@@ -334,8 +341,35 @@ describe("Demo 3 접근성(P2-6) · 정직 비교·보조 기기(P1-2/P2-7) · �
     expect(document.body.textContent).not.toMatch(FORBIDDEN_FRONT_DOOR_COPY);
     expect(screen.getByRole("link", { name: "가입 없이 바로 그려보기" }).getAttribute("href")).toBe(TRY_STUDIO_ROUTE);
     expect(screen.getByRole("link", { name: "경쟁 도구 7종 정직 비교표 보기" }).getAttribute("href")).toBe(HONEST_COMPARE_ROUTE);
-    expect(screen.getByRole("link", { name: "내 기기·환경 호환성 확인" }).getAttribute("href")).toBe(COMPANION_DEVICES_ROUTE);
+    expect(COMPANION_DEVICES_ROUTE).toBe("/devices");
+    expect(screen.getByRole("link", { name: "내 기기·환경 호환성 확인" }).getAttribute("href")).toBe("/devices");
     expect(document.querySelector("section.hip-devices")?.getAttribute("aria-labelledby")).toBe("home-companion-devices-title");
+
+    // P1 #4: 공개 밴드 전체에 타사 상표명·과장 수치·무근거 5개 앱 표현이 없어야 한다.
+    const band = document.querySelector<HTMLElement>('[data-home-identity-band="honest-compare"]');
+    if (!band) throw new Error("정직 비교·창작 엔진 밴드가 필요합니다.");
+    expect(band.textContent).not.toMatch(FORBIDDEN_FRONT_DOOR_COPY);
+    expect(band.textContent).not.toMatch(FORBIDDEN_COMPETITOR_COPY);
+    expect(band.textContent).not.toMatch(FORBIDDEN_OVERCLAIM_COPY);
+
+    // 3대 창작자 체감 혜택 카드(P1 #2) 및 하단 1클릭 진입 링크(P2 #8) 검증
+    const showcase = within(band).getByRole("region", { name: /내 장비의 성능과 원고 주권을 그대로 지키는 창작 구조/u });
+    expect(CREATOR_ENGINE_BENEFIT_CARDS).toHaveLength(3);
+    expect(showcase.querySelectorAll("[data-engine-benefit-card]")).toHaveLength(3);
+    expect(showcase.textContent).toContain("내 집 PC를 나만의 4K 원격 렌더 팜으로");
+    expect(showcase.textContent).toContain("인터넷이 끊겨도 브라우저 로컬 우선 저장·복구");
+    expect(showcase.textContent).toContain("창작자 원고 주권 · 온디바이스 저작권 증명");
+    expect(showcase.textContent).toContain("직결 P2P 연결 시 중앙 서버를 거치지 않고");
+    expect(showcase.textContent).toContain("기본 비학습 경로로 분리");
+    expect(showcase.textContent).toContain("C2PA 원본 서명");
+
+    expect(within(showcase).getByRole("link", { name: "분산 아키텍처·인프라 구성도 보기" }).getAttribute("href")).toBe(
+      INFRASTRUCTURE_ARCHITECTURE_ROUTE,
+    );
+    expect(within(showcase).getByRole("link", { name: "멀티기기 연결 허브" }).getAttribute("href")).toBe("/devices");
+    expect(within(showcase).getByRole("link", { name: "보조 디바이스 기술 매뉴얼" }).getAttribute("href")).toBe(
+      COMPANION_DEVICES_MANUAL_ROUTE,
+    );
 
     // 영어 모드에서 한글이 남지 않는다.
     cleanup();
@@ -365,9 +399,26 @@ describe("Demo 3 접근성(P2-6) · 정직 비교·보조 기기(P1-2/P2-7) · �
       expect(source, `${filePath} tablist 금지`).not.toContain('role="tablist"');
       expect(source, `${filePath} 금지 용어`).not.toMatch(FORBIDDEN_FRONT_DOOR_COPY);
     }
+    const bandSource = readFileSync(
+      "apps/web/src/domains/marketing/home-identity-proof/HomeHonestCompareAndDevicesBand.tsx",
+      "utf8",
+    );
+    expect(bandSource).not.toContain("Sparkles");
+    const dataSource = readFileSync(
+      "apps/web/src/domains/marketing/home-identity-proof/home-identity-proof-data.ts",
+      "utf8",
+    );
+    expect(dataSource).not.toMatch(FORBIDDEN_COMPETITOR_COPY);
+    expect(dataSource).not.toMatch(FORBIDDEN_OVERCLAIM_COPY);
+
     const css = readFileSync("apps/web/src/domains/marketing/home-identity-proof/home-identity-proof.css", "utf8");
     expect(css).toContain("touch-action: none");
     expect(css).toContain("user-select: none");
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toContain("scale: none");
+    expect(css).toContain("@media (forced-colors: active)");
+    expect(css).toContain("outline: 2px solid Highlight");
+    expect(css).toContain(".hip-engine-frame");
+    expect(css).toContain(".hip-engine-card");
   });
 });

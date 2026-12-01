@@ -1,6 +1,6 @@
 import { SESSION_TOKEN_TTL_MS } from "./server/session";
 
-import type { CookieOptions } from "express";
+import type { CookieOptions, Response } from "express";
 
 const AUTH_SESSION_COOKIE_NAME = "toonstudio-auth-session";
 const PRODUCTION_AUTH_SESSION_COOKIE_NAME = "__Host-toonstudio-auth-session";
@@ -54,4 +54,21 @@ export function resolveSessionCookieValue(
     return trimmed.slice(separator + 1);
   }
   return null;
+}
+
+/** 서명된 세션 토큰을 HttpOnly 쿠키로 발급한다. */
+export function applyAuthSessionCookie(response: Response, token: string): void {
+  response.cookie(
+    resolveSessionCookieName(),
+    token,
+    resolveSessionCookieOptions(),
+  );
+}
+
+/** 세션 쿠키를 지운다. */
+export function clearAuthSessionCookie(response: Response): void {
+  response.clearCookie(
+    resolveSessionCookieName(),
+    resolveSessionCookieClearOptions(),
+  );
 }

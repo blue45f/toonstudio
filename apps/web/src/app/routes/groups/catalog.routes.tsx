@@ -53,6 +53,13 @@ const ToonStudioTechShowcasePage = lazyRetry(
     })),
   "ToonStudioTechShowcasePage",
 );
+const StudioInfraArchitecturePage = lazyRetry(
+  () =>
+    import("@/domains/creator/public/studio-zero-overage-infra").then((module) => ({
+      default: module.StudioInfraArchitecturePage,
+    })),
+  "StudioInfraArchitecturePage",
+);
 const RandomPage = lazyRetry(
   () => import("@/domains/catalog/RandomPage").then((module) => ({ default: module.RandomPage })),
   "RandomPage",
@@ -102,6 +109,8 @@ export const catalogRoutes = defineAppRoutes([
   { id: "catalog-compare", path: "/compare", element: <ComparePage /> },
   { id: "catalog-compare-studio", path: "/compare/studio", element: <StudioCompetitorBenchmarkPage /> },
   { id: "catalog-tech", path: "/tech", element: <ToonStudioTechShowcasePage /> },
+  { id: "catalog-tech-infrastructure", path: "/tech/infrastructure", element: <StudioInfraArchitecturePage /> },
+  { id: "catalog-docs-infrastructure", path: "/docs/infrastructure", element: <StudioInfraArchitecturePage /> },
   { id: "catalog-random", path: "/random", element: <RandomPage /> },
   { id: "catalog-insights", path: "/insights", element: <InsightsPage /> },
   { id: "catalog-tags", path: "/tags", element: <TagsPage /> },

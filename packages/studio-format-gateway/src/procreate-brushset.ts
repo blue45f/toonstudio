@@ -114,6 +114,8 @@ export interface ProcreateGrainSettings {
   readonly contrast: number;
   readonly invert: boolean;
   readonly moving: boolean;
+  /** Grain Movement 0..1 (0 texturized, 1 rolling). Absent when the brush stores none. */
+  readonly movement?: number;
   readonly blendMode: string;
   readonly grainAssetId: string | null;
 }
@@ -494,6 +496,7 @@ function decodeBrushFolder(
         contrast: clamp(readNum(dict, ["textureContrast", "grainContrast"], 0), -1, 1),
         invert: readBool(dict, ["textureInverted", "grainInverted"], false),
         moving: readNum(dict, ["textureMovement", "grainMovement"], 0) > 0,
+        movement: clamp(readNum(dict, ["textureMovement", "grainMovement"], 0), 0, 1),
         blendMode: mapProcreateTextureBlendMode(readNum(dict, ["textureBlendMode", "grainBlendMode"], 0)),
         grainAssetId: grainAsset?.id ?? null,
       }

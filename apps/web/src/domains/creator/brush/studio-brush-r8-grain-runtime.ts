@@ -12,6 +12,7 @@ import {
   studioBrushTextureIsPlainMultiplyV1,
 } from "./studio-brush-texture-combine-v1";
 
+import { resolveStudioBrushGrainMovementAnchor } from "./studio-brush-grain-movement";
 import type { NormalizedStudioBrushGrainSettings } from "./studio-brush-material-dynamics";
 import type { StudioBrushTipAlphaMap } from "./studio-brush-tip-stamp";
 
@@ -306,6 +307,7 @@ function compositionRevision(input: StudioBrushR8TipPaperCompositionInput): stri
     amount: input.grain.amount,
     contrast: input.grain.contrast,
     seed: input.grain.seed,
+    ...(input.grain.movement ? { movement: input.grain.movement } : {}),
     centerX: input.centerX,
     centerY: input.centerY,
     radiusX: input.radiusX,
@@ -346,6 +348,10 @@ export function composeStudioBrushR8TipPaperAlphaMap(
   const alphas = new Float32Array(input.tip.alphas.length);
   const cosine = Math.cos(input.angleRadians);
   const sine = Math.sin(input.angleRadians);
+  // Grain Movement: rolling grain rides this dab, so the paper anchor slides toward its centre.
+  const anchor = resolveStudioBrushGrainMovementAnchor(
+    input.grain, input.centerX, input.centerY, input.strokeOriginX, input.strokeOriginY,
+  );
   for (let y = 0; y < size; y += 1) {
     const unitY = ((y + 0.5) / size) * 2 - 1;
     for (let x = 0; x < size; x += 1) {
@@ -360,10 +366,10 @@ export function composeStudioBrushR8TipPaperAlphaMap(
       const sampleInput: StudioBrushR8GrainSampleInput = {
         x: worldX,
         y: worldY,
-        strokeOriginX: input.strokeOriginX,
-        strokeOriginY: input.strokeOriginY,
+        strokeOriginX: anchor.strokeOriginX ?? 0,
+        strokeOriginY: anchor.strokeOriginY ?? 0,
         strokeSeed: input.strokeSeed,
-        space: input.grain.space,
+        space: anchor.space,
         scale: input.grain.scale,
         amount: input.grain.amount,
         contrast: input.grain.contrast,

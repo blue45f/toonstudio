@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -26,6 +26,9 @@ const REQUIRED_FILES = [
   ".husky/prepare-commit-msg",
   ".husky/pre-push",
   "scripts/verify-pre-push.sh",
+  "scripts/check-naming-hygiene.mjs",
+  "scripts/lib/naming-hygiene-rules.mjs",
+  "config/naming-hygiene-ratchet.json",
   ".github/pull_request_template.md",
   "docs/operations/agent-harness.md",
   "deploy/DEPLOY_MANIFEST.json",
@@ -133,6 +136,8 @@ export function inspectHarness(root = ROOT) {
       "pnpm harness:verify",
       'provider_id: "ghidra"',
       "REA_ANALYSIS_PROVIDER=ghidra",
+      "### 기능 중심 네이밍 및 다중 AI 규율 강제",
+      "scripts/check-naming-hygiene.mjs",
       "## 8. 운영 및 배포 정책",
       "### LLM 공통 배포 요약 카드",
       "deploy/DEPLOY_MANIFEST.json",
@@ -172,9 +177,11 @@ export function inspectHarness(root = ROOT) {
     problems.push("commitlint 한글 제목 규칙이 연결되지 않음");
   }
 
-  const hookPath = join(root, ".husky/prepare-commit-msg");
-  if (existsSync(hookPath) && process.platform !== "win32" && !(statSync(hookPath).mode & 0o111)) {
-    problems.push(".husky/prepare-commit-msg 실행 권한 누락");
+  for (const executableHook of [".husky/prepare-commit-msg", ".husky/pre-commit", ".husky/pre-push"]) {
+    const hookPath = join(root, executableHook);
+    if (existsSync(hookPath) && process.platform !== "win32" && !(statSync(hookPath).mode & 0o111)) {
+      problems.push(`${executableHook} 실행 권한 누락`);
+    }
   }
 
   const ciPath = join(root, ".github/workflows/ci.yml");
@@ -183,8 +190,12 @@ export function inspectHarness(root = ROOT) {
   }
 
   const preCommitPath = join(root, ".husky/pre-commit");
-  if (!existsSync(preCommitPath) || !read(root, ".husky/pre-commit").includes("agent-harness.mjs check")) {
+  const preCommitContent = existsSync(preCommitPath) ? read(root, ".husky/pre-commit") : "";
+  if (!/^\s*node scripts\/agent-harness\.mjs check\s*$/mu.test(preCommitContent)) {
     problems.push("pre-commit에 하네스 무결성 검사가 연결되지 않음");
+  }
+  if (!/^\s*node scripts\/check-naming-hygiene\.mjs --staged\s*$/mu.test(preCommitContent)) {
+    problems.push("pre-commit에 기능 중심 네이밍 위생 검사가 연결되지 않음");
   }
 
   return problems;
@@ -286,8 +297,25 @@ function collectChangedFiles({ base, staged }) {
   return [...files].sort((left, right) => left.localeCompare(right, "en"));
 }
 
+function buildNamingVerifyArgs(options) {
+  const args = ["scripts/check-naming-hygiene.mjs", "--all"];
+  if (options.staged) return args;
+  const baseRef = options.prePush
+    ? (process.env.PRE_PUSH_BASE || process.env.HARNESS_BASE || "origin/main")
+    : options.base;
+  if (baseRef) {
+    const baseExists = run("git", ["rev-parse", "--verify", "--quiet", baseRef], {
+      capture: true,
+      allowFailure: true,
+    });
+    if ((baseExists.status ?? 1) === 0) args.push(`--base=${baseRef}`);
+  }
+  return args;
+}
+
 function verify(options) {
   if (!check()) return;
+  run(process.execPath, buildNamingVerifyArgs(options));
   if (options.prePush) {
     run("sh", ["scripts/verify-pre-push.sh"]);
     return;
@@ -343,4 +371,13 @@ function main() {
   if (options.command === "verify") verify(options);
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+function isMainModule() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+  }
+}
+
+if (isMainModule()) main();

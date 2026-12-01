@@ -17,6 +17,7 @@ import {
   type BenchmarkLocale,
 } from "./benchmark-types";
 
+import { EcosystemBenchmarkVisualDeck } from "@/domains/showcase/public/ecosystem-benchmark-deck";
 import { PageShell } from "@/shared/components/layout/PageShell";
 import { useI18n } from "@/shared/lib/i18n";
 import Link from "@/shared/navigation/router-link";
@@ -150,6 +151,9 @@ export function BenchmarkHubPage() {
           </div>
         </dl>
       </header>
+
+      {/* 생태계 25개 검증 사이트 정직 비교 · 4대 인터랙티브 SVG 시각화 데크 */}
+      <EcosystemBenchmarkVisualDeck locale={locale} className="mt-10 sm:mt-12" />
 
       {/* 5대 세부 벤치마크 카드 */}
       <section className="mt-10 sm:mt-12" aria-labelledby="benchmark-suites-heading">

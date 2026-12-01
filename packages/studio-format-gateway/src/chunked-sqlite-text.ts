@@ -67,7 +67,7 @@ const RECORD_RENDERED = 50;
 const RECORD_FONT = 57;
 const RECORD_SIZE = 63;
 const RECORD_CORNERS = 64;
-/** 글자 이미지의 자리에 관여하는 레코드(22차 개정, R1: CSP의 서식 처리 함수 0x10298bdea가 받는 길이와 같다). */
+/** 글자 이미지의 자리에 관여하는 레코드(22차 개정, R1: CSP의 서식 처리 함수가 받는 길이와 같다). */
 const RECORD_RENDERER_VERSION = 49;
 const RECORD_ALIGNMENT = 53;
 const RECORD_BACKGROUND = 54;
@@ -77,10 +77,10 @@ const RECORD_SKEW_Y = 60;
 const RECORD_FLIP_HORIZONTAL = 61;
 const RECORD_FLIP_VERTICAL = 62;
 const RECORD_MODERN_LAYOUT = 66;
-/** 정렬 오프셋의 방식과 세로쓰기 판정(24차 개정, R1: 레코드 55는 `PWTextObject`의 정렬 방식 칸, 레코드 33은 `PWFont::SetFontStyle`의 값). */
+/** 정렬 오프셋의 방식과 세로쓰기 판정(24차 개정, R1: 레코드 55는 CSP 내부 함수의 정렬 방식 칸, 레코드 33은 CSP 내부 함수의 값). */
 const RECORD_ALIGNMENT_MODE = 55;
 const RECORD_FONT_STYLE = 33;
-/** 글꼴 스타일의 세로쓰기 비트(R1 `PWTextObject::IsVertical` 0x10298534c: `GetFontStyle()`의 비트 4). */
+/** 글꼴 스타일의 세로쓰기 비트(R1 CSP 내부 함수: CSP 내부 함수의 비트 4). */
 const FONT_STYLE_VERTICAL = 0x10;
 /** 길이가 정해진 레코드. 57(글꼴)은 길이가 바뀌므로 따로 푼다. 11(범위별 글꼴 크기)은 S1이 추측으로 적어 풀지 않는다. */
 const FIXED_RECORD_LENGTHS: ReadonlyMap<number, number> = new Map([

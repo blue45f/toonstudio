@@ -295,7 +295,7 @@ export const DEEP_COMPARE_DOMAINS: readonly DeepCompareDomain[] = [
         }),
       row("filter-relight-3layer", ["비파괴 3층 리라이트", "Non-Destructive 3-Layer Relight"],
         ["키·필·림 3층 비파괴 그래프 리라이트 엔진 구축 · 실사 광원 정합 고도화 중", "Built 3-layer key/fill/rim non-destructive relight graph; advancing physical light fidelity"],
-        "apps/web/src/domains/creator/ai-creative-suites/firefly-graph-relight-engine.ts", {
+        "apps/web/src/domains/creator/ai-creative-suites/node-graph-relight-engine.ts", {
           toonstudio: c("partial", "3층 그래프 리라이트 구축 · 고도화 중", "3-layer relight graph advancing"), magma: c("none", "2D 레이어 블렌딩 중심 · 리라이트 없음", "2D blend modes; no 3-layer relight"),
           csp: c("limited", "3D 광원 조정 가능 · 2D 자동 3층 없음", "3D lights only; manual 2D relight"), procreate: c("none", "블렌드 모드 수동 채색 중심", "Manual blend-mode shading"),
           photoshop: c("partial", "조명 효과·Neural 필터 부분 지원", "Lighting Effects / Neural filters"), rebelle7: c("partial", "임파스토 표면 광원 각도 조절 특화", "Impasto surface light direction"),

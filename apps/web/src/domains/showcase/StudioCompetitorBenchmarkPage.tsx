@@ -29,6 +29,7 @@ import {
   type BilingualText,
 } from "./competitor-benchmark-data";
 import { DeepDomainCompareTabsSection } from "./DeepDomainCompareTabsSection";
+import { EcosystemBenchmarkVisualDeck } from "./EcosystemBenchmarkVisualDeck";
 import {
   probeBrowserNextGenWebApis,
   type NextGenWebApiProbeReport,
@@ -214,6 +215,9 @@ export function StudioCompetitorBenchmarkPage() {
 
         {/* 3. 브러시 · 필터 · 드로잉 · 실시간 협업 · 3D 셰이퍼 5대 심층 도표 비교 (Magma Studio 포함 8종) */}
         <DeepDomainCompareTabsSection locale={locale} />
+
+        {/* 3-B. 생태계 25개 검증 사이트 정직 비교 · 4대 인터랙티브 SVG 시각화 데크 */}
+        <EcosystemBenchmarkVisualDeck locale={locale} />
 
         {/* 4. 라이브 브라우저 하드웨어 & 차세대 API 신호등 */}
         <section
