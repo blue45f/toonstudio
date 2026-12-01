@@ -55,15 +55,13 @@ import {
 
 type SmartFilterParams = StudioAdjustmentEntry["params"];
 
-type NumericControlSpec = {
-  key: string;
-  label: string;
-  min: number;
-  max: number;
-  step: number;
-  fallback: number;
-  suffix?: string;
-};
+type NumericControlSpec = { key: string; label: string; min: number; max: number; step: number; fallback: number; suffix?: string };
+
+/** 스핀·줌 흐림 중심(CSP 방사·줌 흐림의 중심점) — 이미지 너비·높이의 %. */
+const BLUR_CENTER_CONTROLS: readonly NumericControlSpec[] = [
+  { key: "centerX", label: "중심 X", min: 0, max: 100, step: 1, fallback: 50, suffix: "%" },
+  { key: "centerY", label: "중심 Y", min: 0, max: 100, step: 1, fallback: 50, suffix: "%" },
+];
 
 const NUMERIC_CONTROLS: Partial<Record<StudioAdjustmentEngineId, readonly NumericControlSpec[]>> = {
   blur: [
@@ -81,10 +79,12 @@ const NUMERIC_CONTROLS: Partial<Record<StudioAdjustmentEngineId, readonly Numeri
   "spin-blur": [
     { key: "radius", label: "회전 범위", min: 1, max: 40, step: 1, fallback: 18, suffix: "°" },
     { key: "strength", label: "세기", min: 0, max: 100, step: 1, fallback: 85, suffix: "%" },
+    ...BLUR_CENTER_CONTROLS,
   ],
   "zoom-blur": [
     { key: "radius", label: "줌 범위", min: 1, max: 40, step: 1, fallback: 20, suffix: "%" },
     { key: "strength", label: "세기", min: 0, max: 100, step: 1, fallback: 85, suffix: "%" },
+    ...BLUR_CENTER_CONTROLS,
   ],
   "lens-blur": [
     { key: "radius", label: "반경", min: 0.25, max: 18, step: 0.25, fallback: 4, suffix: "px" },

@@ -1313,7 +1313,7 @@ describe("가져오기 UI accept ↔ 디코더 경계", () => {
     );
     expect(page).toContain('accept=".psd,image/vnd.adobe.photoshop"');
     expect(page).toContain(
-      'accept=".ora,.cbz,.will,image/openraster,application/vnd.comicbook+zip,application/vnd.toonstudio.will-v1-bounded+zip"'
+      'accept=".ora,.cbz,.will,.clip,image/openraster,application/vnd.comicbook+zip,application/vnd.toonstudio.will-v1-bounded+zip,application/octet-stream"'
     );
   });
 

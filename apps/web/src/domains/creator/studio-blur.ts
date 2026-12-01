@@ -3,8 +3,10 @@
  * 포토샵 "흐림 효과 갤러리(Blur Gallery)" — 앱에 없던 흐림들을 모았다(기존 Konva 박스 블러와 별개).
  *   gaussian: 분리형 가우시안 — 시그마별 최적 박스 폭(boxesForGauss) 3패스로 진짜 가우시안에 수렴.
  *   motion:   angle 방향 직선을 따라 ±radius px 평균을 내 빠른 이동 잔상을 만든다.
- *   spin:     이미지 중심을 축으로 ±radius도 회전 잔상을 더해 회오리 모션을 낸다.
- *   zoom:     중심에서 방사형으로 거리 배율(1±radius%)을 흔들어 돌진하는 줌 잔상을 낸다.
+ *   spin:     중심점을 축으로 ±radius도 회전 잔상을 더해 회오리 모션을 낸다.
+ *   zoom:     중심점에서 방사형으로 거리 배율(1±radius%)을 흔들어 돌진하는 줌 잔상을 낸다.
+ *   스핀·줌 중심점은 centerX·centerY(이미지 너비·높이의 %)로 옮긴다(CSP 방사 흐림·줌 흐림의 중심점). 없으면
+ *   가운데라 과거 저장본은 그대로 보인다.
  * 품질 규칙:
  *   - 모든 샘플/블러는 알파 프리멀티플라이(rgb*α 가중 평균 후 α로 복원) — 투명 픽셀의 숨은
  *     RGB가 반투명 경계로 새며 생기는 검은 프린지를 막는다(알파 채널 자체는 절대 기록 안 함).
@@ -30,6 +32,10 @@ export type BlurFx = {
   strength: number; // 0..100 세기(0이면 항등, 원본과 블렌드 비율)
   radius: number; // 1..40 가우시안 시그마px / 모션 거리px / 스핀 최대도 / 줌 최대%
   angle: number; // 0..360 모션 방향(도) — 모션 외 종류는 무시
+  /** 스핀·줌 중심(이미지 너비의 %, 0..100). 가운데(50)면 생략해 과거 저장 형식을 그대로 둔다. */
+  centerX?: number;
+  /** 스핀·줌 중심(이미지 높이의 %, 0..100). 가운데(50)면 생략한다. */
+  centerY?: number;
 };
 
 /** 항등(효과 없음) — strength 0이라 픽셀을 건드리지 않는다. */
@@ -41,6 +47,8 @@ export const BLURFX_STRENGTH_RANGE = { min: 0, max: 100, step: 1 } as const;
 export const BLURFX_RADIUS_RANGE = { min: 1, max: 40, step: 1 } as const;
 /** 모션 방향 슬라이더 한 칸 범위 — 0..360, 1 단위(모션 전용). */
 export const BLURFX_ANGLE_RANGE = { min: 0, max: 360, step: 1 } as const;
+/** 스핀·줌 중심 슬라이더 범위 — 이미지 너비·높이의 0..100%, 기본 50(가운데). */
+export const BLURFX_CENTER_RANGE = { min: 0, max: 100, step: 1, default: 50 } as const;
 
 /** 흐림 종류 선택지 — UI 라디오/세그먼트용 라벨. */
 export const BLURFX_TYPES: { id: BlurFxType; label: string }[] = [
@@ -74,12 +82,19 @@ function normalizeType(raw: unknown): BlurFxType {
  */
 export function normalizeBlurFx(b?: Partial<BlurFx> | null): BlurFx {
   const src = b && typeof b === "object" ? b : {};
-  return {
-    type: normalizeType(src.type),
+  const type = normalizeType(src.type);
+  const normalized: BlurFx = {
+    type,
     strength: clampTo(src.strength, BLURFX_STRENGTH_RANGE.min, BLURFX_STRENGTH_RANGE.max, DEFAULT_BLURFX.strength),
     radius: clampTo(src.radius, BLURFX_RADIUS_RANGE.min, BLURFX_RADIUS_RANGE.max, DEFAULT_BLURFX.radius),
     angle: clampTo(src.angle, BLURFX_ANGLE_RANGE.min, BLURFX_ANGLE_RANGE.max, DEFAULT_BLURFX.angle),
   };
+  // 중심점은 스핀·줌에만 뜻이 있고, 가운데면 생략해 과거 저장본·프리셋과 같은 모양을 지킨다.
+  if (type !== "spin" && type !== "zoom") return normalized;
+  const { min, max, default: middle } = BLURFX_CENTER_RANGE;
+  const centerX = clampTo(src.centerX, min, max, middle);
+  const centerY = clampTo(src.centerY, min, max, middle);
+  return { ...normalized, ...(centerX !== middle ? { centerX } : {}), ...(centerY !== middle ? { centerY } : {}) };
 }
 
 /** strength<=0 — 즉 픽셀을 건드리지 않는 항등 설정인지. */
@@ -179,10 +194,10 @@ export function applyBlurFx(img: StudioImageDataLike, b: BlurFx): void {
       applyMotion(data, width, height, b.radius, b.angle, t);
       break;
     case "spin":
-      applySpin(data, width, height, b.radius, t);
+      applySpin(data, width, height, b.radius, t, blurFxCenter(b, width, height));
       break;
     case "zoom":
-      applyZoom(data, width, height, b.radius, t);
+      applyZoom(data, width, height, b.radius, t, blurFxCenter(b, width, height));
       break;
   }
 }
@@ -428,14 +443,25 @@ function radialSampleBlend(
   }
 }
 
+/** 스핀·줌 중심 픽셀 좌표 — centerX·centerY %를 (0..width-1, 0..height-1)에 놓는다(50%면 예전 가운데). */
+function blurFxCenter(b: BlurFx, width: number, height: number): readonly [number, number] {
+  const middle = BLURFX_CENTER_RANGE.default;
+  return [((width - 1) * (b.centerX ?? middle)) / 100, ((height - 1) * (b.centerY ?? middle)) / 100];
+}
+
 /**
- * 스핀 — 이미지 중심을 축으로 픽셀의 극좌표 각도를 ±radius도 흔들며 같은 반지름을 호 길이
+ * 스핀 — 중심점을 축으로 픽셀의 극좌표 각도를 ±radius도 흔들며 같은 반지름을 호 길이
  * 비례 표본으로 평균. 중심 픽셀은 반지름 0이라 불변. 프리멀티 양선형 샘플(가장자리 클램프).
  * 원본과 t 블렌드. 알파 보존.
  */
-function applySpin(data: Uint8ClampedArray, width: number, height: number, radius: number, t: number): void {
-  const cx = (width - 1) / 2;
-  const cy = (height - 1) / 2;
+function applySpin(
+  data: Uint8ClampedArray,
+  width: number,
+  height: number,
+  radius: number,
+  t: number,
+  [cx, cy]: readonly [number, number],
+): void {
   const maxRad = (radius * Math.PI) / 180; // ±각도 범위(라디안)
   radialSampleBlend(
     data,
@@ -457,13 +483,18 @@ function applySpin(data: Uint8ClampedArray, width: number, height: number, radiu
 }
 
 /**
- * 줌 — 이미지 중심에서 방사 직선을 따라 거리 배율 [1-radius/100, 1+radius/100]을 이동 거리
+ * 줌 — 중심점에서 방사 직선을 따라 거리 배율 [1-radius/100, 1+radius/100]을 이동 거리
  * 비례 표본으로 평균(돌진 잔상). 중심 픽셀은 배율을 곱해도 제자리라 불변. 프리멀티 양선형 샘플.
  * 원본과 t 블렌드. 알파 보존.
  */
-function applyZoom(data: Uint8ClampedArray, width: number, height: number, radius: number, t: number): void {
-  const cx = (width - 1) / 2;
-  const cy = (height - 1) / 2;
+function applyZoom(
+  data: Uint8ClampedArray,
+  width: number,
+  height: number,
+  radius: number,
+  t: number,
+  [cx, cy]: readonly [number, number],
+): void {
   const span = radius / 100; // 배율 흔들림 폭(±)
   radialSampleBlend(
     data,
@@ -544,6 +575,8 @@ export function blurFxKonvaFilter(this: { attrs?: Record<string, unknown> }, ima
     strength: attrNumber(attrs.bfStrength),
     radius: attrNumber(attrs.bfRadius),
     angle: attrNumber(attrs.bfAngle),
+    centerX: attrNumber(attrs.bfCenterX),
+    centerY: attrNumber(attrs.bfCenterY),
   });
   if (isIdentityBlurFx(b)) return;
   applyBlurFx(imageData, b);

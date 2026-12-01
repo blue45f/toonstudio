@@ -76,11 +76,12 @@ export const STUDIO_FILE_CONTROL_ACTIONS: readonly StudioFileControlActionSpec[]
     }),
     Object.freeze({
       id: "interchange-import",
-      label: "ORA · CBZ · WILL 가져오기",
+      label: "ORA · CBZ · WILL · CLIP 가져오기",
       description: "공개 교환 형식의 문서를 형식별 변환기로 열어요.",
       buttonMatchers: Object.freeze([
         Object.freeze(["ORA", "CBZ", "WILL", "가져오기"]),
         Object.freeze(["ORA", "가져오기"]),
+        Object.freeze(["CLIP", "가져오기"]),
       ]),
     }),
   ] satisfies readonly StudioFileControlActionSpec[]);
@@ -127,8 +128,7 @@ export interface StudioFileCompatibilityReport {
 
 const UNSUPPORTED_BRIDGES: Readonly<Record<string, readonly string[]>> = Object.freeze({
   ".clip": Object.freeze([
-    "CLIP STUDIO PAINT에서 편집 구조가 필요하면 PSD/PSB 사본, 범용 레이어 교환은 ORA로 내보낸 뒤 가져오세요.",
-    "원본 .clip 문서는 따로 보관하세요. ToonStudio는 .clip을 손실 없이 주고받는다고 보장하지 않아요.",
+    "원본 .clip 문서는 프로젝트에 보관되지 않아요. CSP에서 다시 열려면 원본을 따로 보관하세요.",
   ]),
   ".cmc": Object.freeze([
     "CLIP STUDIO의 다중 페이지 프로젝트를 페이지별 PSD/ORA와 원본 .cmc 폴더로 함께 보관하세요.",
@@ -200,7 +200,7 @@ function importActionForExtension(extension: string): StudioFileControlActionId 
   if (extension === ".toonproject.zip") return "archive-recovery";
   if (extension === ".json") return "project-json-import";
   if (extension === ".psd") return "psd-import";
-  if (extension === ".ora" || extension === ".cbz" || extension === ".will") {
+  if (extension === ".ora" || extension === ".cbz" || extension === ".will" || extension === ".clip") {
     return "interchange-import";
   }
   return null;

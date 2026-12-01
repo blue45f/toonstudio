@@ -58,7 +58,7 @@ import {
   unsharpMaskKonvaFilter,
 } from "../studio-advanced-pixel-filters";
 import { autoAdjustKonvaFilter, normalizeAutoAdjust, isIdentityAutoAdjust } from "../studio-auto-adjust";
-import { blurFxKonvaFilter, normalizeBlurFx, isIdentityBlurFx } from "../studio-blur";
+import { BLURFX_CENTER_RANGE, blurFxKonvaFilter, normalizeBlurFx, isIdentityBlurFx } from "../studio-blur";
 import { channelMixerKonvaFilter, normalizeChannelMixer, isIdentityChannelMixer, channelMixerToFlat } from "../studio-channel-mixer";
 import { clarityKonvaFilter, normalizeClarity, isIdentityClarity } from "../studio-clarity";
 import { colorBalanceKonvaFilter, normalizeColorBalance, isIdentityColorBalance } from "../studio-color-balance";
@@ -621,7 +621,7 @@ export function registerStudioKonvaFilters(konva: KonvaLike): void {
   F.Grain = grainKonvaFilter;
   // 수묵/수채 번짐 — this.attrs.inkWash*로 안료 확산·한지 종이결·과립을 비파괴 적용.
   F.InkWash = inkWashKonvaFilter;
-  // 흐림 갤러리 — this.attrs.bfType/bfStrength/bfRadius/bfAngle 적용(studio-blur).
+  // 흐림 갤러리 — this.attrs.bfType/bfStrength/bfRadius/bfAngle/bfCenterX/bfCenterY 적용(studio-blur).
   F.BlurFx = blurFxKonvaFilter;
   // 기하 왜곡 — this.attrs.dsType/dsAmount/dsScale 적용(studio-distort).
   F.Distort = distortKonvaFilter;
@@ -786,10 +786,8 @@ export function buildImageFilters(
   if (hasActiveBlurFx(el)) {
     filters.push(F.BlurFx!);
     const bf = normalizeBlurFx(el.blurFx);
-    attrs.bfType = bf.type;
-    attrs.bfStrength = bf.strength;
-    attrs.bfRadius = bf.radius;
-    attrs.bfAngle = bf.angle;
+    Object.assign(attrs, { bfType: bf.type, bfStrength: bf.strength, bfRadius: bf.radius, bfAngle: bf.angle,
+      bfCenterX: bf.centerX ?? BLURFX_CENTER_RANGE.default, bfCenterY: bf.centerY ?? BLURFX_CENTER_RANGE.default });
   }
   // Advanced photographic/edge-aware blurs share one deterministic CPU oracle. The caller fixes
   // `worker` or `direct` before execution; a Worker failure never re-enters this function as a

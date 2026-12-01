@@ -193,11 +193,11 @@ export function StudioCuttoonEditorHosts(s: StudioCuttoonEditorViewSession) {
       <input
         ref={interchangeImportInputRef}
         type="file"
-        accept=".ora,.cbz,.will,image/openraster,application/vnd.comicbook+zip,application/vnd.toonstudio.will-v1-bounded+zip"
+        accept=".ora,.cbz,.will,.clip,image/openraster,application/vnd.comicbook+zip,application/vnd.toonstudio.will-v1-bounded+zip,application/octet-stream"
         className="hidden"
         disabled={interchangeImportBusy || psdImportBusy || collaborationDocumentLocked}
         onChange={(event) => void handleImportInterchangeArchive(event)}
-        aria-label="OpenRaster, CBZ 또는 WILL v1 가져오기"
+        aria-label="OpenRaster, CBZ, WILL v1 또는 CLIP 가져오기"
       />
     </div>
     </>

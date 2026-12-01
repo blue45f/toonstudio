@@ -207,6 +207,16 @@ describe("studio adjustment stack", () => {
       studioAdjustmentStackToFilterFields(stack).smartFilterOperations![0]!,
     );
     expect(fields.blurFx).toEqual({ type: "zoom", strength: 65, radius: 24, angle: 0 });
+
+    // CSP 방사·줌 흐림처럼 중심점을 옮긴다(0..100%로 자르고, 가운데면 생략).
+    stack = appendStudioAdjustmentEntry(createEmptyStudioAdjustmentStack(), {
+      engine: "spin-blur",
+      params: { radius: 16, strength: 75, centerX: 25, centerY: 140 },
+    });
+    fields = studioAdjustmentOperationToFilterFields(
+      studioAdjustmentStackToFilterFields(stack).smartFilterOperations![0]!,
+    );
+    expect(fields.blurFx).toEqual({ type: "spin", strength: 75, radius: 16, angle: 0, centerX: 25, centerY: 100 });
   });
 
   it("projects every added commercial filter into a real bounded pixel field", () => {

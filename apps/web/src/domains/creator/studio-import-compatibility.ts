@@ -137,8 +137,8 @@ const PROFILE_BY_FORMAT: Readonly<Record<StudioImportFormat, StudioImportFormatP
     gif: importProfile("gif", "converted", "media", ["frames", "timing", "transparency"], ["original color depth"]),
     wav: importProfile("wav", "preserved", "media", ["audio", "sample rate", "bit depth"]),
     mp3: importProfile("mp3", "preserved", "media", ["audio", "timing", "metadata"]),
-    clip: importProfile("clip", "unsupported", "none", [], ["direct .clip import is not available"], [
-      "Keep your original .clip file. In CLIP STUDIO PAINT, export a layered PSD copy to keep editing, or a PNG copy if you only need the image.",
+    clip: importProfile("clip", "converted", "document", ["layers", "vector strokes", "editable text", "adjustments", "masks"], ["layer effects", "some blend modes", "3D/material/keyframe editing", "original file retention"], [
+      "CLIP 레이어를 편집 가능한 Studio 요소로 바꾸되, 손실은 가져오기 전에 확인해 주세요. 원본 .clip 파일은 프로젝트에 보관되지 않으니 따로 보관하세요.",
     ]),
     unknown: importProfile("unknown", "unsupported", "none", [], ["format is not supported"]),
   });
