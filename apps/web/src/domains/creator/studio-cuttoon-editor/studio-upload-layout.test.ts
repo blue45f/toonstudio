@@ -35,6 +35,14 @@ describe("studio upload mobile layout contract", () => {
 
   it("모바일 저장 도크는 입력을 덮지 않고 도달한 뒤 상단 safe-area에 머문다", () => {
     expect(STUDIO_UPLOAD_CONTAINER_CLASS).toContain("pb-[calc(var(--site-float-base,5.75rem)+1.5rem)]");
+    const containerClasses = STUDIO_UPLOAD_CONTAINER_CLASS.split(/\s+/u);
+    expect(containerClasses).toContain("sm:pt-8");
+    // A responsive block-axis shorthand could overwrite the mobile bottom inset.
+    expect(containerClasses.filter((className) => /(?:^|:)(?:p|py|pb|pbe)-/u.test(className))).toEqual([
+      "py-6",
+      "pb-[calc(var(--site-float-base,5.75rem)+1.5rem)]",
+      "min-[1180px]:pb-8",
+    ]);
     const shellCss = readFileSync(new URL("../../../app/styles/sitewide-visual-ux.css", import.meta.url), "utf8");
     const entry = readFileSync(new URL("../../../app/main.tsx", import.meta.url), "utf8");
     expect(entry).toContain('import "./styles/sitewide-visual-ux.css"');
