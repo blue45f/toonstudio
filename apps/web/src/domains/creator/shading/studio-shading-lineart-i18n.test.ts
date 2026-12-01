@@ -16,10 +16,11 @@ const DICTIONARY = read("./studio-shading-lineart-i18n.ts");
 const CONSUMERS: Readonly<Record<string, string>> = {
   controls: read("./StudioShadingLineArtControls.tsx"),
   panel: read("./StudioShadingAssistWiredPanel.tsx"),
+  expandedStage: read("../studio-cuttoon-editor/StudioExpandedToolUiStage.tsx"),
 };
 const ALL_CONSUMERS = Object.values(CONSUMERS).join("\n");
-const OWNED_KEY = /^studio\.shadingLineArt\.[A-Za-z0-9.]+$/u;
-const OWNED_KEY_LITERAL = /"(studio\.shadingLineArt\.[A-Za-z0-9.]+)"/gu;
+const OWNED_KEY = /^studio\.(?:shadingLineArt|expandedUnderpainting)\.[A-Za-z0-9.]+$/u;
+const OWNED_KEY_LITERAL = /"(studio\.(?:shadingLineArt|expandedUnderpainting)\.[A-Za-z0-9.]+)"/gu;
 
 function unescapeLiteral(raw: string): string {
   const value: unknown = JSON.parse(`"${raw}"`);

@@ -134,9 +134,10 @@ export const STUDIO_EXPANDED_ECOSYSTEM_COMMANDS: readonly StudioExpandedEcosyste
     al("Krita", ["colorize mask", "컬러라이즈 마스크", "힌트 채색"], "몇 가닥 색선만으로 닫힌 영역 전체에 자동 밑색 채우기"),
     al("CSP", ["close and fill", "틈 닫고 채우기"], "열린 선화 틈을 닫아 누수 없이 일괄 채색"),
   ], undefined, "선화 레이어를 참조로 지정하면 힌트 채색 마스크를 사용할 수 있어요."),
-  cmd("eco.layer.underpainting-three-layer", "canvas-layer", "3층 언더페인팅 일괄 채색", "underpainting-panel", [
-    al("Plotr", ["underpainting", "3-layer fill", "A~F 마킹", "언더페인팅"], "A~F 마킹 기반 세로 장편 256px 오버랩 3층 자동 채색"),
-  ], "Alt+Shift+U", "선화 레이어와 1개 이상의 색상 힌트가 필요해요."),
+  // REA 10회차: 3층 자동 채색은 문서에 그리지 않으므로(기록만 바뀌던 거짓 경로) 실제로 동작하는 선화 참조 자동 명암을 연다.
+  cmd("eco.layer.underpainting-three-layer", "canvas-layer", "선화 참조 자동 명암 열기", "underpainting-panel", [
+    al("Plotr", ["underpainting", "3-layer fill", "A~F 마킹", "언더페인팅"], "3층 자동 채색 대신 선화 참조로 부위를 나눈 그림자·빛 레이어를 만드는 자동 명암을 연다"),
+  ], "Alt+Shift+U", "선화 레이어를 '참조'로 두고 밑색 그림 레이어를 선택해 주세요."),
   cmd("eco.layer.adjustment-inspector", "canvas-layer", "비파괴 보정 레이어 인스펙터", "adjustment-layer-inspector", [
     al("CSP", ["correction layer", "색조 보정 레이어", "그라데이션 맵"], "레벨·톤커브·그라데이션 맵·색균형을 비파괴 레이어로 중첩"),
     al("Photoshop", ["adjustment layer", "curves", "gradient map", "조정 레이어"], "하위 레이어 원본을 훼손하지 않는 실시간 색보정 스택"),
