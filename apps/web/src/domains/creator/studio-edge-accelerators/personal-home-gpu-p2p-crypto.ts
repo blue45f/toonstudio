@@ -1,44 +1,32 @@
 /**
- * 개인 홈 CPU+GPU P2P 원격 렌더 팜용 종단간 암호화(ECDH P-256 · HKDF-SHA256 · AES-256-GCM),
- * 10초 QR + 6자리 SAS 검증, FastCDC 델타 청킹 및 64KB 청크 SHA-256 무결성 검증기.
+ * 개인 홈 CPU+GPU P2P 원격 렌더 팜용 종단간 암호화(ECDH P-256 · HKDF-SHA256 · 양방향 분리 AES-256-GCM),
+ * 커밋-리빌 + ECDH 공유 비밀 기반 6자리 SAS, 단조 카운터 Nonce · 슬라이딩 리플레이 윈도 및 엄격 QR 파서.
  */
 import {
   FREE_PUBLIC_STUN_SERVERS,
   HOME_P2P_CIPHER_SUITE,
-  HOME_P2P_DEFAULT_CHUNK_BYTES,
   HOME_P2P_DEFAULT_QR_TTL_MS,
-  HOME_P2P_MAX_CHUNK_BYTES,
   HOME_P2P_PROTOCOL_VERSION,
   HOME_P2P_QR_MAX_TTL_MS,
   HOME_P2P_QR_MIN_TTL_MS,
   type AesGcmEncryptedEnvelope,
-  type FastCdcChunkEntry,
-  type FastCdcDeltaPlan,
+  type DirectionalHomePeerSessionKeys,
+  type HomePeerDirection,
   type HomePeerEcdhKeyPair,
   type HomePeerQrPairingPayload,
+  type HomePeerRole,
   type HomePeerTrustScope,
   type QrPairingDecodeResult,
-  type TileChunkReassemblyResult,
-  type VerifiedTileChunk,
-  type VerifiedTileChunkBundle,
+  type SasConfirmationChannel,
 } from "./personal-home-gpu-p2p-types";
 
 const TEXT_ENCODER = new TextEncoder();
 const TEXT_DECODER = new TextDecoder();
-
-// FastCDC 결정론적 256-엔트리 Gear 테이블
-const FASTCDC_GEAR_TABLE: Readonly<Uint32Array> = (() => {
-  const table = new Uint32Array(256);
-  let state = 0x9e3779b9;
-  for (let i = 0; i < 256; i += 1) {
-    state = (state + 0x9e3779b9) >>> 0;
-    let z = state;
-    z = Math.imul(z ^ (z >>> 16), 0x85ebca6b) >>> 0;
-    z = Math.imul(z ^ (z >>> 13), 0xc2b2ae35) >>> 0;
-    table[i] = (z ^ (z >>> 16)) >>> 0;
-  }
-  return table;
-})();
+const STRICT_NONCE_HEX_PATTERN = /^[0-9a-f]{24,128}$/iu;
+const STRICT_SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/u;
+const STRICT_STUN_URI_PATTERN = /^stun:[a-z0-9.-]+(?::(\d{1,5}))?$/iu;
+const VALID_TRUST_SCOPES = new Set<string>(["same-account-device", "nda-authorized-teammate"]);
+const MAX_AEAD_SEQUENCE = 2 ** 48 - 1;
 
 function getSubtleCrypto(): SubtleCrypto {
   const subtle = globalThis.crypto?.subtle;
@@ -50,6 +38,38 @@ function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   const copy = new Uint8Array(bytes.byteLength);
   copy.set(bytes);
   return copy.buffer;
+}
+
+function isStrictStunServerUri(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const match = STRICT_STUN_URI_PATTERN.exec(value);
+  if (!match) return false;
+  if (match[1] !== undefined) {
+    const port = Number(match[1]);
+    if (!Number.isSafeInteger(port) || port < 1 || port > 65535) return false;
+  }
+  return true;
+}
+
+function buildStructuredAad(
+  direction: HomePeerDirection,
+  sessionId: string,
+  sequenceNumber: number,
+  callerAad: string,
+): string {
+  return `${HOME_P2P_CIPHER_SUITE}|${direction}|${sessionId}|seq=${sequenceNumber}|${callerAad}`;
+}
+
+function buildDeterministicCounterIv(direction: HomePeerDirection, sequenceNumber: number): Uint8Array {
+  if (!Number.isSafeInteger(sequenceNumber) || sequenceNumber < 1 || sequenceNumber > MAX_AEAD_SEQUENCE) {
+    throw new Error(`AEAD 시퀀스 번호는 1..${MAX_AEAD_SEQUENCE} 범위의 안전 정수여야 합니다.`);
+  }
+  const iv = new Uint8Array(12);
+  const view = new DataView(iv.buffer);
+  view.setUint32(0, direction === "initiator-to-responder" ? 0x54534952 : 0x54535249, false);
+  view.setUint32(4, Math.floor(sequenceNumber / 0x1_0000_0000), false);
+  view.setUint32(8, sequenceNumber >>> 0, false);
+  return iv;
 }
 
 export function bytesToHex(bytes: Uint8Array): string {
@@ -84,7 +104,8 @@ export async function computeSha256HexBytes(data: Uint8Array | string): Promise<
 }
 
 export function generateRandomNonceHex(byteLength = 16): string {
-  const bytes = new Uint8Array(Math.max(12, Math.min(64, Math.floor(byteLength))));
+  const safeLen = Number.isFinite(byteLength) ? Math.max(12, Math.min(64, Math.floor(byteLength))) : 16;
+  const bytes = new Uint8Array(safeLen);
   globalThis.crypto.getRandomValues(bytes);
   return bytesToHex(bytes);
 }
@@ -102,44 +123,100 @@ export async function generateHomePeerEcdhKeyPair(): Promise<HomePeerEcdhKeyPair
   };
 }
 
-function compareBytesLexicographically(a: Uint8Array, b: Uint8Array): number {
-  const minLen = Math.min(a.byteLength, b.byteLength);
-  for (let i = 0; i < minLen; i += 1) {
-    if (a[i] !== b[i]) return a[i] - b[i];
-  }
-  return a.byteLength - b.byteLength;
-}
-
-/** 양쪽 ECDH P-256 공개키와 논스에서 대칭·결정론적 6자리 SAS 코드(`NNN-NNN`)를 유도한다. */
-export async function deriveSixDigitSasCode(input: {
-  readonly localPublicKeyRaw: Uint8Array;
-  readonly remotePublicKeyRaw: Uint8Array;
+/** ZRTP 스타일 커밋-리빌: 공개키와 논스·세션 ID에 대한 선행 커밋 해시를 생성한다. */
+export async function createPublicKeyCommitment(input: {
+  readonly publicKeyRaw: Uint8Array;
+  readonly sessionId: string;
   readonly sessionNonceHex: string;
 }): Promise<string> {
-  if (input.localPublicKeyRaw.byteLength !== 65 || input.remotePublicKeyRaw.byteLength !== 65) {
-    throw new Error("ECDH P-256 raw 공개키는 65바이트 uncompressed 형식이어야 합니다.");
+  if (input.publicKeyRaw.byteLength !== 65) throw new Error("P-256 raw 공개키는 65바이트여야 합니다.");
+  if (!STRICT_NONCE_HEX_PATTERN.test(input.sessionNonceHex.trim())) {
+    throw new Error("sessionNonceHex는 24~128자리 16진수여야 합니다.");
   }
-  if (!/^[0-9a-f]{24,128}$/iu.test(input.sessionNonceHex.trim())) {
-    throw new Error("sessionNonceHex는 24~128자리 16진수 문자열이어야 합니다.");
-  }
+  return computeSha256HexBytes(
+    `commit-v1|${input.sessionId.trim()}|${input.sessionNonceHex.trim().toLowerCase()}|${bytesToHex(input.publicKeyRaw)}`,
+  );
+}
 
-  const ordered = compareBytesLexicographically(input.localPublicKeyRaw, input.remotePublicKeyRaw) <= 0
-    ? [input.localPublicKeyRaw, input.remotePublicKeyRaw]
-    : [input.remotePublicKeyRaw, input.localPublicKeyRaw];
-  const nonceBytes = TEXT_ENCODER.encode(input.sessionNonceHex.trim().toLowerCase());
-  const ikm = new Uint8Array(ordered[0].byteLength + ordered[1].byteLength + nonceBytes.byteLength);
-  ikm.set(ordered[0], 0);
-  ikm.set(ordered[1], ordered[0].byteLength);
-  ikm.set(nonceBytes, ordered[0].byteLength + ordered[1].byteLength);
+/** 공개된 상대 공개키가 선행 커밋 해시와 일치하는지 상수시간 검증한다. */
+export async function verifyPublicKeyCommitment(input: {
+  readonly commitmentHex: string;
+  readonly publicKeyRaw: Uint8Array;
+  readonly sessionId: string;
+  readonly sessionNonceHex: string;
+}): Promise<boolean> {
+  const target = input.commitmentHex.trim().toLowerCase();
+  if (!STRICT_SHA256_HEX_PATTERN.test(target)) return false;
+  const computed = await createPublicKeyCommitment({
+    publicKeyRaw: input.publicKeyRaw,
+    sessionId: input.sessionId,
+    sessionNonceHex: input.sessionNonceHex,
+  });
+  let diff = 0;
+  for (let i = 0; i < 64; i += 1) diff |= computed.charCodeAt(i) ^ target.charCodeAt(i);
+  return diff === 0;
+}
 
+async function computeEcdhSharedSecret(localPrivateKey: CryptoKey, remotePublicKeyRaw: Uint8Array): Promise<ArrayBuffer> {
+  if (remotePublicKeyRaw.byteLength !== 65) throw new Error("상대 ECDH P-256 raw 공개키는 65바이트여야 합니다.");
   const subtle = getSubtleCrypto();
-  const baseKey = await subtle.importKey("raw", toArrayBuffer(ikm), "HKDF", false, ["deriveBits"]);
+  const remotePublicKey = await subtle.importKey(
+    "raw",
+    toArrayBuffer(remotePublicKeyRaw),
+    { name: "ECDH", namedCurve: "P-256" },
+    false,
+    [],
+  );
+  return subtle.deriveBits({ name: "ECDH", public: remotePublicKey }, localPrivateKey, 256);
+}
+
+/**
+ * MITM 오프라인 크래킹을 차단하기 위해 ECDH 공유 비밀 + 양쪽 역할별 공개키 + sessionId + nonce +
+ * 선행 커밋 해시 트랜스크립트에서 HKDF-SHA256으로 6자리 SAS 코드(`NNN-NNN`)를 유도한다.
+ */
+export async function deriveSixDigitSasCode(input: {
+  readonly localPrivateKey: CryptoKey;
+  readonly remotePublicKeyRaw: Uint8Array;
+  readonly initiatorPublicKeyRaw: Uint8Array;
+  readonly responderPublicKeyRaw: Uint8Array;
+  readonly sessionId: string;
+  readonly sessionNonceHex: string;
+  readonly initiatorCommitmentHex?: string;
+}): Promise<string> {
+  if (input.initiatorPublicKeyRaw.byteLength !== 65 || input.responderPublicKeyRaw.byteLength !== 65) {
+    throw new Error("initiator/responder P-256 raw 공개키는 각각 65바이트여야 합니다.");
+  }
+  if (!input.sessionId.trim()) throw new Error("sessionId는 비어 있을 수 없습니다.");
+  if (!STRICT_NONCE_HEX_PATTERN.test(input.sessionNonceHex.trim())) {
+    throw new Error("sessionNonceHex는 24~128자리 16진수여야 합니다.");
+  }
+  if (input.initiatorCommitmentHex !== undefined) {
+    const validCommit = await verifyPublicKeyCommitment({
+      commitmentHex: input.initiatorCommitmentHex,
+      publicKeyRaw: input.initiatorPublicKeyRaw,
+      sessionId: input.sessionId,
+      sessionNonceHex: input.sessionNonceHex,
+    });
+    if (!validCommit) throw new Error("선행 공개키 커밋 해시(commit-then-reveal)가 일치하지 않습니다.");
+  }
+
+  const sharedBits = await computeEcdhSharedSecret(input.localPrivateKey, input.remotePublicKeyRaw);
+  const subtle = getSubtleCrypto();
+  const baseKey = await subtle.importKey("raw", sharedBits, "HKDF", false, ["deriveBits"]);
+  const transcriptInfo = [
+    "toonstudio-home-p2p-sas-v2",
+    input.sessionId.trim(),
+    `init=${bytesToHex(input.initiatorPublicKeyRaw)}`,
+    `resp=${bytesToHex(input.responderPublicKeyRaw)}`,
+    ...(input.initiatorCommitmentHex ? [`commit=${input.initiatorCommitmentHex.trim().toLowerCase()}`] : []),
+  ].join("|");
+
   const derivedBits = await subtle.deriveBits(
     {
       name: "HKDF",
       hash: "SHA-256",
-      salt: toArrayBuffer(TEXT_ENCODER.encode("toonstudio-sas-salt-v1")),
-      info: toArrayBuffer(TEXT_ENCODER.encode("toonstudio-home-p2p-sas-6digit")),
+      salt: toArrayBuffer(TEXT_ENCODER.encode(input.sessionNonceHex.trim().toLowerCase())),
+      info: toArrayBuffer(TEXT_ENCODER.encode(transcriptInfo)),
     },
     baseKey,
     32,
@@ -148,91 +225,170 @@ export async function deriveSixDigitSasCode(input: {
   return `${padded.slice(0, 3)}-${padded.slice(3, 6)}`;
 }
 
-/** 6자리 SAS 코드를 상수시간 비교로 검증한다. */
-export function verifySixDigitSasHandshake(localSas: string, remoteSas: string): boolean {
-  const a = localSas.replace(/[^0-9]/gu, "");
-  const b = remoteSas.replace(/[^0-9]/gu, "");
+/** 대면 화면/음성(out-of-band)으로 확인한 6자리 SAS만 상수시간 검증하며 원격 채널 비교를 거부한다. */
+export function verifySixDigitSasHandshake(input: {
+  readonly localDisplayedSas: string;
+  readonly userEnteredPeerSas: string;
+  readonly confirmationChannel: SasConfirmationChannel;
+}): boolean {
+  if (input.confirmationChannel !== "out-of-band-visual-or-voice") return false;
+  const a = input.localDisplayedSas.replace(/[^0-9]/gu, "");
+  const b = input.userEnteredPeerSas.replace(/[^0-9]/gu, "");
   if (a.length !== 6 || b.length !== 6) return false;
   let diff = 0;
   for (let i = 0; i < 6; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }
 
-/** ECDH P-256 공유 비밀에서 HKDF-SHA256으로 세션 전용 AES-256-GCM 키를 유도한다. */
-export async function deriveHomePeerAesGcmKey(input: {
+/** ECDH P-256 공유 비밀에서 방향별 + 양쪽 공개키·세션 ID 바인딩 송신/수신 AES-256-GCM 키를 분리 유도한다. */
+export async function deriveDirectionalHomePeerSessionKeys(input: {
+  readonly role: HomePeerRole;
   readonly localPrivateKey: CryptoKey;
   readonly remotePublicKeyRaw: Uint8Array;
+  readonly initiatorPublicKeyRaw: Uint8Array;
+  readonly responderPublicKeyRaw: Uint8Array;
   readonly sessionId: string;
   readonly sessionNonceHex: string;
-}): Promise<CryptoKey> {
+}): Promise<DirectionalHomePeerSessionKeys> {
+  if (!STRICT_NONCE_HEX_PATTERN.test(input.sessionNonceHex.trim())) {
+    throw new Error("sessionNonceHex는 24~128자리 16진수여야 합니다.");
+  }
+  if (!input.sessionId.trim()) throw new Error("sessionId가 비어 있습니다.");
+
+  const sharedBits = await computeEcdhSharedSecret(input.localPrivateKey, input.remotePublicKeyRaw);
   const subtle = getSubtleCrypto();
-  const remotePublicKey = await subtle.importKey(
-    "raw",
-    toArrayBuffer(input.remotePublicKeyRaw),
-    { name: "ECDH", namedCurve: "P-256" },
-    false,
-    [],
-  );
-  const sharedBits = await subtle.deriveBits({ name: "ECDH", public: remotePublicKey }, input.localPrivateKey, 256);
   const hkdfKey = await subtle.importKey("raw", sharedBits, "HKDF", false, ["deriveKey"]);
-  return subtle.deriveKey(
-    {
-      name: "HKDF",
-      hash: "SHA-256",
-      salt: toArrayBuffer(TEXT_ENCODER.encode(input.sessionNonceHex.trim().toLowerCase())),
-      info: toArrayBuffer(TEXT_ENCODER.encode(`toonstudio-home-p2p-aes256gcm:${input.sessionId}`)),
-    },
-    hkdfKey,
-    { name: "AES-GCM", length: 256 },
-    false,
-    ["encrypt", "decrypt"],
-  );
+  const salt = toArrayBuffer(TEXT_ENCODER.encode(input.sessionNonceHex.trim().toLowerCase()));
+  const pkPair = `init=${bytesToHex(input.initiatorPublicKeyRaw)}|resp=${bytesToHex(input.responderPublicKeyRaw)}`;
+
+  const deriveDirKey = (direction: HomePeerDirection, usage: KeyUsage) =>
+    subtle.deriveKey(
+      {
+        name: "HKDF",
+        hash: "SHA-256",
+        salt,
+        info: toArrayBuffer(TEXT_ENCODER.encode(`toonstudio-home-p2p-aes256gcm|${direction}|${input.sessionId.trim()}|${pkPair}`)),
+      },
+      hkdfKey,
+      { name: "AES-GCM", length: 256 },
+      false,
+      [usage],
+    );
+
+  const sendDirection: HomePeerDirection =
+    input.role === "initiator" ? "initiator-to-responder" : "responder-to-initiator";
+  const receiveDirection: HomePeerDirection =
+    input.role === "initiator" ? "responder-to-initiator" : "initiator-to-responder";
+
+  const [sendKey, receiveKey] = await Promise.all([
+    deriveDirKey(sendDirection, "encrypt"),
+    deriveDirKey(receiveDirection, "decrypt"),
+  ]);
+
+  return { role: input.role, sessionId: input.sessionId.trim(), sendDirection, receiveDirection, sendKey, receiveKey };
 }
 
-/** AES-256-GCM으로 제어·타일 페이로드를 AAD와 함께 종단간 암호화한다. */
-export async function encryptP2pPayloadAesGcm(
-  aesKey: CryptoKey,
-  plaintext: Uint8Array,
-  aadText: string,
-): Promise<AesGcmEncryptedEnvelope> {
-  const iv = new Uint8Array(12);
-  globalThis.crypto.getRandomValues(iv);
+/** 슬라이딩 리플레이 윈도(재전송·중복 시퀀스 차단). */
+export class HomePeerReplayWindow {
+  private readonly windowSize: number;
+  private highestSequence = 0;
+  private readonly seen = new Set<number>();
+
+  constructor(windowSize = 1024) {
+    if (!Number.isSafeInteger(windowSize) || windowSize < 16 || windowSize > 65536) {
+      throw new Error("리플레이 윈도 크기는 16..65536 범위의 안전 정수여야 합니다.");
+    }
+    this.windowSize = windowSize;
+  }
+
+  accept(sequenceNumber: number): boolean {
+    if (!Number.isSafeInteger(sequenceNumber) || sequenceNumber < 1 || sequenceNumber > MAX_AEAD_SEQUENCE) return false;
+    if (this.seen.has(sequenceNumber)) return false;
+    if (this.highestSequence > this.windowSize && sequenceNumber <= this.highestSequence - this.windowSize) return false;
+    this.seen.add(sequenceNumber);
+    if (sequenceNumber > this.highestSequence) {
+      this.highestSequence = sequenceNumber;
+      const floor = this.highestSequence - this.windowSize;
+      for (const old of this.seen) {
+        if (old <= floor) this.seen.delete(old);
+      }
+    }
+    return true;
+  }
+}
+
+/** 단조 증가 카운터 Nonce(12바이트) + 방향·시퀀스 바인딩 AAD로 페이로드를 AES-256-GCM 암호화한다. */
+export async function encryptP2pPayloadAesGcm(input: {
+  readonly sessionKeys: DirectionalHomePeerSessionKeys;
+  readonly sequenceNumber: number;
+  readonly plaintext: Uint8Array;
+  readonly aadText: string;
+}): Promise<AesGcmEncryptedEnvelope> {
+  const iv = buildDeterministicCounterIv(input.sessionKeys.sendDirection, input.sequenceNumber);
+  const fullAad = buildStructuredAad(
+    input.sessionKeys.sendDirection,
+    input.sessionKeys.sessionId,
+    input.sequenceNumber,
+    input.aadText,
+  );
   const encrypted = await getSubtleCrypto().encrypt(
-    { name: "AES-GCM", iv: toArrayBuffer(iv), additionalData: toArrayBuffer(TEXT_ENCODER.encode(aadText)) },
-    aesKey,
-    toArrayBuffer(plaintext),
+    { name: "AES-GCM", iv: toArrayBuffer(iv), additionalData: toArrayBuffer(TEXT_ENCODER.encode(fullAad)) },
+    input.sessionKeys.sendKey,
+    toArrayBuffer(input.plaintext),
   );
   return {
     cipherSuite: HOME_P2P_CIPHER_SUITE,
+    sessionId: input.sessionKeys.sessionId,
+    direction: input.sessionKeys.sendDirection,
+    sequenceNumber: input.sequenceNumber,
     ivBase64Url: bytesToBase64Url(iv),
     ciphertextBase64Url: bytesToBase64Url(new Uint8Array(encrypted)),
-    aadText,
+    aadText: input.aadText,
   };
 }
 
-/** AES-256-GCM 암호문을 복호화하며 AAD 불일치·태그 변조 시 예외를 발생시킨다. */
-export async function decryptP2pPayloadAesGcm(
-  aesKey: CryptoKey,
-  envelope: AesGcmEncryptedEnvelope,
-  expectedAadText: string,
-): Promise<Uint8Array> {
-  if (envelope.aadText !== expectedAadText) {
+/** cipherSuite·12바이트 IV·방향·리플레이 윈도·AAD를 검증한 뒤 AES-256-GCM 복호화한다. */
+export async function decryptP2pPayloadAesGcm(input: {
+  readonly sessionKeys: DirectionalHomePeerSessionKeys;
+  readonly envelope: AesGcmEncryptedEnvelope;
+  readonly expectedAadText: string;
+  readonly replayWindow: HomePeerReplayWindow;
+}): Promise<Uint8Array> {
+  const { envelope, sessionKeys } = input;
+  if (envelope.cipherSuite !== HOME_P2P_CIPHER_SUITE) {
+    throw new Error(`지원하지 않는 암호 스위트입니다: ${String(envelope.cipherSuite)}`);
+  }
+  if (envelope.sessionId !== sessionKeys.sessionId || envelope.direction !== sessionKeys.receiveDirection) {
+    throw new Error("세션 ID 또는 방향(reflection 의심)이 일치하지 않아 복호화를 거부했습니다.");
+  }
+  if (envelope.aadText !== input.expectedAadText) {
     throw new Error("E2EE AAD 메타데이터가 일치하지 않아 복호화를 거부했습니다.");
   }
+  const iv = base64UrlToBytes(envelope.ivBase64Url);
+  if (iv.byteLength !== 12) throw new Error(`AES-256-GCM IV는 정확히 12바이트여야 합니다(실제 ${iv.byteLength}B).`);
+  const expectedIv = buildDeterministicCounterIv(sessionKeys.receiveDirection, envelope.sequenceNumber);
+  for (let i = 0; i < 12; i += 1) {
+    if (iv[i] !== expectedIv[i]) throw new Error("단조 카운터 Nonce가 시퀀스 번호와 일치하지 않습니다.");
+  }
+  const fullAad = buildStructuredAad(
+    sessionKeys.receiveDirection,
+    sessionKeys.sessionId,
+    envelope.sequenceNumber,
+    input.expectedAadText,
+  );
   const decrypted = await getSubtleCrypto().decrypt(
-    {
-      name: "AES-GCM",
-      iv: toArrayBuffer(base64UrlToBytes(envelope.ivBase64Url)),
-      additionalData: toArrayBuffer(TEXT_ENCODER.encode(expectedAadText)),
-    },
-    aesKey,
+    { name: "AES-GCM", iv: toArrayBuffer(iv), additionalData: toArrayBuffer(TEXT_ENCODER.encode(fullAad)) },
+    sessionKeys.receiveKey,
     toArrayBuffer(base64UrlToBytes(envelope.ciphertextBase64Url)),
   );
+  if (!input.replayWindow.accept(envelope.sequenceNumber)) {
+    throw new Error(`재전송(replay) 또는 윈도 만료 시퀀스(${envelope.sequenceNumber})가 감지되어 폐기했습니다.`);
+  }
   return new Uint8Array(decrypted);
 }
 
-/** 10초 QR 페어링용 공개 메타데이터 토큰을 생성한다(개인키·시크릿 미포함). */
-export function encodeHomePeerQrPairingPayload(input: {
+/** 10초 QR 페어링용 공개 메타데이터 토큰을 생성한다(선행 커밋 해시 포함, 개인키·TURN 제외). */
+export async function encodeHomePeerQrPairingPayload(input: {
   readonly sessionId: string;
   readonly issuerDeviceId: string;
   readonly trustScope: HomePeerTrustScope;
@@ -241,27 +397,42 @@ export function encodeHomePeerQrPairingPayload(input: {
   readonly stunServers?: readonly string[];
   readonly nowMs?: number;
   readonly ttlMs?: number;
-}): { readonly qrUri: string; readonly payload: HomePeerQrPairingPayload } {
+}): Promise<{ readonly qrUri: string; readonly payload: HomePeerQrPairingPayload }> {
   const nowMs = input.nowMs ?? Date.now();
   const ttlMs = input.ttlMs ?? HOME_P2P_DEFAULT_QR_TTL_MS;
-  if (ttlMs < HOME_P2P_QR_MIN_TTL_MS || ttlMs > HOME_P2P_QR_MAX_TTL_MS) {
-    throw new Error(`QR 페어링 TTL은 ${HOME_P2P_QR_MIN_TTL_MS}ms ~ ${HOME_P2P_QR_MAX_TTL_MS}ms 범위여야 합니다.`);
+  if (!Number.isSafeInteger(ttlMs) || ttlMs < HOME_P2P_QR_MIN_TTL_MS || ttlMs > HOME_P2P_QR_MAX_TTL_MS) {
+    throw new Error(`QR 페어링 TTL은 ${HOME_P2P_QR_MIN_TTL_MS}ms ~ ${HOME_P2P_QR_MAX_TTL_MS}ms 안전 정수여야 합니다.`);
   }
-  if (base64UrlToBytes(input.publicKeyBase64Url).byteLength !== 65) {
-    throw new Error("QR 페어링 공개키는 65바이트 P-256 uncompressed 키여야 합니다.");
+  if (!VALID_TRUST_SCOPES.has(input.trustScope)) {
+    throw new Error(`유효하지 않은 trustScope입니다: ${String(input.trustScope)}`);
   }
-  const stunServers = (input.stunServers ?? FREE_PUBLIC_STUN_SERVERS).filter((s) => s.startsWith("stun:"));
-  if (stunServers.length === 0) throw new Error("최소 1개 이상의 무료 STUN 서버(stun:...)가 필요합니다.");
+  const pubRaw = base64UrlToBytes(input.publicKeyBase64Url);
+  if (pubRaw.byteLength !== 65) throw new Error("QR 페어링 공개키는 65바이트 P-256 uncompressed 키여야 합니다.");
+  const nonceHex = (input.sessionNonceHex ?? generateRandomNonceHex(16)).trim().toLowerCase();
+  if (!STRICT_NONCE_HEX_PATTERN.test(nonceHex)) throw new Error("sessionNonceHex는 24~128자리 16진수여야 합니다.");
+
+  const candidateStun = input.stunServers ?? FREE_PUBLIC_STUN_SERVERS;
+  if (!Array.isArray(candidateStun) || candidateStun.length === 0 || !candidateStun.every(isStrictStunServerUri)) {
+    throw new Error("QR 페어링에는 정규화 검증된 무료 STUN 문자열(stun:host[:port])만 허용합니다.");
+  }
+
+  const publicKeyCommitmentHex = await createPublicKeyCommitment({
+    publicKeyRaw: pubRaw,
+    sessionId: input.sessionId,
+    sessionNonceHex: nonceHex,
+  });
 
   const payload: HomePeerQrPairingPayload = {
     protocol: HOME_P2P_PROTOCOL_VERSION,
     cipherSuite: HOME_P2P_CIPHER_SUITE,
     sessionId: input.sessionId.trim(),
     issuerDeviceId: input.issuerDeviceId.trim(),
-    trustScope: input.trustScope,
+    unverifiedClaimedTrustScope: input.trustScope,
+    trustVerified: false,
     publicKeyBase64Url: input.publicKeyBase64Url.trim(),
-    sessionNonceHex: input.sessionNonceHex ?? generateRandomNonceHex(16),
-    stunServers,
+    publicKeyCommitmentHex,
+    sessionNonceHex: nonceHex,
+    stunServers: [...candidateStun],
     issuedAtMs: nowMs,
     expiresAtMs: nowMs + ttlMs,
   };
@@ -269,11 +440,11 @@ export function encodeHomePeerQrPairingPayload(input: {
   return { qrUri: `toonstudio-p2p://pair?v=1&d=${encoded}`, payload };
 }
 
-/** 스캔된 QR 페어링 URI를 검증·역직렬화하며 만료·시계 오차·유료 TURN 혼입을 차단한다. */
-export function decodeHomePeerQrPairingPayload(
+/** 스캔된 QR 페어링 URI를 엄격 검증한다(TURN 밀수·배열·빈 논스·미검증 trustScope 차단). */
+export async function decodeHomePeerQrPairingPayload(
   qrUri: string,
   options: { readonly nowMs?: number; readonly maxClockSkewMs?: number } = {},
-): QrPairingDecodeResult {
+): Promise<QrPairingDecodeResult> {
   const nowMs = options.nowMs ?? Date.now();
   const maxClockSkewMs = options.maxClockSkewMs ?? 30_000;
   try {
@@ -284,213 +455,68 @@ export function decodeHomePeerQrPairingPayload(
     const rawData = parsedUrl.searchParams.get("d");
     if (!rawData) return { ok: false, payload: null, reason: "QR 페이로드 데이터(d)가 비어 있습니다." };
 
-    const data = JSON.parse(TEXT_DECODER.decode(base64UrlToBytes(rawData))) as Partial<HomePeerQrPairingPayload>;
+    const data = JSON.parse(TEXT_DECODER.decode(base64UrlToBytes(rawData))) as Record<string, unknown>;
     if (data.protocol !== HOME_P2P_PROTOCOL_VERSION || data.cipherSuite !== HOME_P2P_CIPHER_SUITE) {
       return { ok: false, payload: null, reason: "프로토콜 버전 또는 암호 스위트가 일치하지 않습니다." };
     }
     if (
       typeof data.sessionId !== "string" || !data.sessionId.trim()
       || typeof data.issuerDeviceId !== "string" || !data.issuerDeviceId.trim()
-      || typeof data.publicKeyBase64Url !== "string" || typeof data.sessionNonceHex !== "string"
+      || typeof data.publicKeyBase64Url !== "string"
+      || typeof data.publicKeyCommitmentHex !== "string"
+      || typeof data.sessionNonceHex !== "string"
     ) {
-      return { ok: false, payload: null, reason: "필수 페어링 필드가 누락되었습니다." };
+      return { ok: false, payload: null, reason: "필수 페어링 필드가 누락되었거나 문자열이 아닙니다." };
     }
-    if (base64UrlToBytes(data.publicKeyBase64Url).byteLength !== 65) {
-      return { ok: false, payload: null, reason: "P-256 공개키 길이가 올바르지 않습니다." };
+    if (!STRICT_NONCE_HEX_PATTERN.test(data.sessionNonceHex)) {
+      return { ok: false, payload: null, reason: "sessionNonceHex는 24~128자리 16진수여야 합니다." };
     }
+    if (typeof data.unverifiedClaimedTrustScope !== "string" || !VALID_TRUST_SCOPES.has(data.unverifiedClaimedTrustScope)) {
+      return { ok: false, payload: null, reason: "unverifiedClaimedTrustScope가 허용된 enum 값이 아닙니다." };
+    }
+    const pubRaw = base64UrlToBytes(data.publicKeyBase64Url);
+    if (pubRaw.byteLength !== 65) return { ok: false, payload: null, reason: "P-256 공개키 길이가 올바르지 않습니다." };
+
+    const commitValid = await verifyPublicKeyCommitment({
+      commitmentHex: data.publicKeyCommitmentHex,
+      publicKeyRaw: pubRaw,
+      sessionId: data.sessionId,
+      sessionNonceHex: data.sessionNonceHex,
+    });
+    if (!commitValid) return { ok: false, payload: null, reason: "QR 공개키 커밋 해시가 일치하지 않습니다." };
+
     if (
-      typeof data.issuedAtMs !== "number" || typeof data.expiresAtMs !== "number"
+      typeof data.issuedAtMs !== "number" || !Number.isSafeInteger(data.issuedAtMs)
+      || typeof data.expiresAtMs !== "number" || !Number.isSafeInteger(data.expiresAtMs)
       || data.expiresAtMs <= data.issuedAtMs || data.expiresAtMs - data.issuedAtMs > HOME_P2P_QR_MAX_TTL_MS
     ) {
       return { ok: false, payload: null, reason: "QR 토큰 유효기간 범위가 비정상입니다." };
     }
     if (nowMs > data.expiresAtMs) return { ok: false, payload: null, reason: "QR 페어링 토큰이 만료되었습니다." };
     if (data.issuedAtMs - nowMs > maxClockSkewMs) return { ok: false, payload: null, reason: "기기 시계 오차가 허용 범위를 초과했습니다." };
-    if (!Array.isArray(data.stunServers) || data.stunServers.some((s) => !String(s).startsWith("stun:"))) {
-      return { ok: false, payload: null, reason: "QR 페어링에는 무료 STUN(stun:...) 외의 릴레이를 포함할 수 없습니다." };
+    if (!Array.isArray(data.stunServers) || data.stunServers.length === 0 || !data.stunServers.every(isStrictStunServerUri)) {
+      return { ok: false, payload: null, reason: "QR stunServers에 비문자열·배열·TURN 릴레이가 포함되어 차단했습니다." };
     }
-    return { ok: true, payload: data as HomePeerQrPairingPayload, reason: null };
+
+    return {
+      ok: true,
+      payload: {
+        protocol: HOME_P2P_PROTOCOL_VERSION,
+        cipherSuite: HOME_P2P_CIPHER_SUITE,
+        sessionId: data.sessionId.trim(),
+        issuerDeviceId: data.issuerDeviceId.trim(),
+        unverifiedClaimedTrustScope: data.unverifiedClaimedTrustScope as HomePeerTrustScope,
+        trustVerified: false,
+        publicKeyBase64Url: data.publicKeyBase64Url.trim(),
+        publicKeyCommitmentHex: data.publicKeyCommitmentHex.trim().toLowerCase(),
+        sessionNonceHex: data.sessionNonceHex.trim().toLowerCase(),
+        stunServers: [...data.stunServers],
+        issuedAtMs: data.issuedAtMs,
+        expiresAtMs: data.expiresAtMs,
+      },
+      reason: null,
+    };
   } catch {
     return { ok: false, payload: null, reason: "QR 페어링 페이로드를 해독할 수 없습니다." };
   }
-}
-
-function cutFastCdcBoundaries(
-  bytes: Uint8Array,
-  minSize: number,
-  avgSize: number,
-  maxSize: number,
-): Array<{ readonly offset: number; readonly length: number }> {
-  if (bytes.byteLength === 0) return [];
-  const boundaries: Array<{ readonly offset: number; readonly length: number }> = [];
-  const mask = ((1 << Math.max(6, Math.round(Math.log2(avgSize)))) - 1) >>> 0;
-  let offset = 0;
-
-  while (offset < bytes.byteLength) {
-    const remaining = bytes.byteLength - offset;
-    if (remaining <= minSize) {
-      boundaries.push({ offset, length: remaining });
-      break;
-    }
-    const limit = Math.min(remaining, maxSize);
-    let fingerprint = 0;
-    let cut = limit;
-    for (let pos = minSize; pos < limit; pos += 1) {
-      fingerprint = ((fingerprint << 1) + FASTCDC_GEAR_TABLE[bytes[offset + pos]]) >>> 0;
-      if ((fingerprint & mask) === 0) {
-        cut = pos + 1;
-        break;
-      }
-    }
-    boundaries.push({ offset, length: cut });
-    offset += cut;
-  }
-  return boundaries;
-}
-
-/** FastCDC 콘텐츠 정의 청킹으로 이전 타일 버퍼 대비 변경된 델타 청크만 추출한다. */
-export async function planFastCdcDeltaChunks(
-  previousBytes: Uint8Array | null,
-  currentBytes: Uint8Array,
-  options: { readonly minChunkBytes?: number; readonly avgChunkBytes?: number; readonly maxChunkBytes?: number } = {},
-): Promise<FastCdcDeltaPlan> {
-  const minSize = Math.max(512, Math.floor(options.minChunkBytes ?? 2048));
-  const avgSize = Math.max(minSize * 2, Math.floor(options.avgChunkBytes ?? 8192));
-  const maxSize = Math.min(HOME_P2P_MAX_CHUNK_BYTES, Math.max(avgSize * 2, Math.floor(options.maxChunkBytes ?? 32768)));
-
-  const previousHashes = new Set<string>();
-  if (previousBytes && previousBytes.byteLength > 0) {
-    for (const seg of cutFastCdcBoundaries(previousBytes, minSize, avgSize, maxSize)) {
-      previousHashes.add(await computeSha256HexBytes(previousBytes.subarray(seg.offset, seg.offset + seg.length)));
-    }
-  }
-
-  const currentBounds = cutFastCdcBoundaries(currentBytes, minSize, avgSize, maxSize);
-  const changedChunks: FastCdcChunkEntry[] = [];
-  let reusedChunksCount = 0;
-  let bytesToTransmit = 0;
-
-  for (let index = 0; index < currentBounds.length; index += 1) {
-    const seg = currentBounds[index];
-    const slice = currentBytes.subarray(seg.offset, seg.offset + seg.length);
-    const sha256Hex = await computeSha256HexBytes(slice);
-    if (!previousHashes.has(sha256Hex)) {
-      bytesToTransmit += seg.length;
-      changedChunks.push({ index, offset: seg.offset, length: seg.length, sha256Hex, changed: true, bytes: slice });
-    } else {
-      reusedChunksCount += 1;
-    }
-  }
-
-  const bytesSavedByDelta = Math.max(0, currentBytes.byteLength - bytesToTransmit);
-  return {
-    totalBytes: currentBytes.byteLength,
-    totalChunks: currentBounds.length,
-    changedChunks,
-    reusedChunksCount,
-    bytesToTransmit,
-    bytesSavedByDelta,
-    deltaSavingsPercent: currentBytes.byteLength > 0 ? Number(((bytesSavedByDelta / currentBytes.byteLength) * 100).toFixed(2)) : 0,
-  };
-}
-
-/** 4K 타일 페이로드를 최대 64KB 청크로 분할하고 청크별·전체 SHA-256 체크섬을 부착한다. */
-export async function splitPayloadIntoVerifiedTileChunks(
-  jobId: string,
-  payload: Uint8Array,
-  options: { readonly chunkSizeBytes?: number } = {},
-): Promise<VerifiedTileChunkBundle> {
-  const chunkSizeBytes = Math.min(
-    HOME_P2P_MAX_CHUNK_BYTES,
-    Math.max(1024, Math.floor(options.chunkSizeBytes ?? HOME_P2P_DEFAULT_CHUNK_BYTES)),
-  );
-  const totalSha256Hex = await computeSha256HexBytes(payload);
-  const totalChunks = Math.max(1, Math.ceil(payload.byteLength / chunkSizeBytes));
-  const chunks: VerifiedTileChunk[] = [];
-
-  for (let sequenceIndex = 0; sequenceIndex < totalChunks; sequenceIndex += 1) {
-    const byteOffset = sequenceIndex * chunkSizeBytes;
-    const slice = payload.subarray(byteOffset, Math.min(payload.byteLength, byteOffset + chunkSizeBytes));
-    chunks.push({
-      jobId,
-      sequenceIndex,
-      totalChunks,
-      byteOffset,
-      byteLength: slice.byteLength,
-      chunkSha256Hex: await computeSha256HexBytes(slice),
-      payload: slice,
-    });
-  }
-  return { jobId, totalBytes: payload.byteLength, totalSha256Hex, chunkSizeBytes, chunks };
-}
-
-/** 수신된 64KB `tiles` 청크 배열을 SHA-256 대조 후 무결성 재조립한다. */
-export async function verifyAndReassembleTileChunks(
-  chunks: readonly VerifiedTileChunk[],
-  expectedTotalSha256Hex: string,
-): Promise<TileChunkReassemblyResult> {
-  if (chunks.length === 0) {
-    return {
-      ok: false,
-      payload: null,
-      computedTotalSha256Hex: null,
-      corruptedChunkIndexes: [],
-      missingChunkIndexes: [0],
-      reason: "수신된 타일 청크가 비어 있습니다.",
-    };
-  }
-
-  const expectedTotalChunks = chunks[0].totalChunks;
-  const byIndex = new Map<number, VerifiedTileChunk>();
-  const corruptedChunkIndexes: number[] = [];
-
-  for (const chunk of chunks) {
-    if (chunk.totalChunks !== expectedTotalChunks || chunk.byteLength !== chunk.payload.byteLength) {
-      corruptedChunkIndexes.push(chunk.sequenceIndex);
-      continue;
-    }
-    if ((await computeSha256HexBytes(chunk.payload)) !== chunk.chunkSha256Hex) {
-      corruptedChunkIndexes.push(chunk.sequenceIndex);
-      continue;
-    }
-    byIndex.set(chunk.sequenceIndex, chunk);
-  }
-
-  const missingChunkIndexes: number[] = [];
-  for (let i = 0; i < expectedTotalChunks; i += 1) {
-    if (!byIndex.has(i) && !corruptedChunkIndexes.includes(i)) missingChunkIndexes.push(i);
-  }
-  if (corruptedChunkIndexes.length > 0 || missingChunkIndexes.length > 0) {
-    return {
-      ok: false,
-      payload: null,
-      computedTotalSha256Hex: null,
-      corruptedChunkIndexes,
-      missingChunkIndexes,
-      reason: `타일 청크 무결성 검증 실패(손상=${corruptedChunkIndexes.length}건, 누락=${missingChunkIndexes.length}건).`,
-    };
-  }
-
-  let totalBytes = 0;
-  for (let i = 0; i < expectedTotalChunks; i += 1) totalBytes += byIndex.get(i)!.payload.byteLength;
-  const reassembled = new Uint8Array(totalBytes);
-  let cursor = 0;
-  for (let i = 0; i < expectedTotalChunks; i += 1) {
-    const part = byIndex.get(i)!.payload;
-    reassembled.set(part, cursor);
-    cursor += part.byteLength;
-  }
-
-  const computedTotalSha256Hex = await computeSha256HexBytes(reassembled);
-  if (computedTotalSha256Hex !== expectedTotalSha256Hex) {
-    return {
-      ok: false,
-      payload: null,
-      computedTotalSha256Hex,
-      corruptedChunkIndexes: [],
-      missingChunkIndexes: [],
-      reason: "재조립된 전체 타일 페이로드의 SHA-256 체크섬이 기대값과 일치하지 않습니다.",
-    };
-  }
-  return { ok: true, payload: reassembled, computedTotalSha256Hex, corruptedChunkIndexes: [], missingChunkIndexes: [], reason: null };
 }

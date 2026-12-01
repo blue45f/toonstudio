@@ -2,10 +2,11 @@
  * IETF RFC 9842(Compression Dictionary Transport) 공유 사전 헤더 생성·협상·캐시 키 `Vary` 검증기
  * 및 반복 업데이트 델타 절감률 계산기.
  *
- * 핵심 제약:
- * - Chrome/Edge 130+ 및 Cloudflare Free 플랜(`shared_dictionary_mode: "passthrough"`)에서 ₩0으로 동작한다.
- * - Safari/Firefox 및 구형 브라우저는 자동으로 일반 Brotli(`br`) → `gzip` → `identity`로 무결점 폴백한다.
- * - CDN 캐시 오염을 막기 위해 `Vary: Accept-Encoding, Available-Dictionary` 계약을 강제 검증한다.
+ * 보안·RFC 불변식:
+ * - RFC 9842 / RFC 8941 규격에 따라 `type`은 Quoted String(`type="raw"`)이 아닌 Token(`type=raw`)으로 직렬화·파싱한다.
+ * - 서버/엣지 협상(`negotiateCompressionDictionary`)은 UA 스니핑 없이 오직 `Accept-Encoding` + `Available-Dictionary`만 신뢰해
+ *   `Vary: Accept-Encoding, Available-Dictionary` 및 `Cache-Control: public, immutable, no-transform`과 100% 정합한다.
+ * - 경로 패턴 매칭은 `..` 경로 정규화, `?` 이스케이프, 연속 와일드카드 축약 및 개수 제한으로 경로 순회·ReDoS를 차단한다.
  */
 
 export const RFC9842_ENCODINGS = Object.freeze({
@@ -27,6 +28,7 @@ export const RFC9842_REQUIRED_VARY_TOKENS = Object.freeze([
 ] as const);
 export const RFC9842_MAX_ID_BYTES = 1024;
 export const RFC9842_SHA256_BYTE_LENGTH = 32;
+const MAX_PATTERN_WILDCARDS = 4;
 
 export type DictionaryMatchDestination =
   | "script"
@@ -44,8 +46,10 @@ export interface UseAsDictionaryOptions {
   readonly matchDest?: readonly DictionaryMatchDestination[];
   /** 사전 식별자(선택, 최대 1024바이트 인쇄 가능 ASCII). */
   readonly id?: string;
-  /** 사전 타입(RFC 9842 표준 기본값: "raw"). */
+  /** 사전 타입(RFC 9842 표준 Token 기본값: raw). */
   readonly type?: "raw";
+  /** 기본값(raw)일 때 `type=raw` 매개변수를 생략할지 여부. */
+  readonly omitDefaultType?: boolean;
 }
 
 export interface ParsedUseAsDictionaryHeader {
@@ -94,8 +98,6 @@ export interface DictionaryNegotiationInput {
   readonly requestDest?: DictionaryMatchDestination;
   readonly acceptEncoding: string;
   readonly availableDictionaryHeader?: string | null;
-  readonly userAgent?: string;
-  readonly secChUa?: string;
   readonly cloudflareSharedDictionaryMode?: string;
   readonly dictionaries: readonly RegisteredCompressionDictionary[];
   readonly nowMs?: number;
@@ -159,11 +161,16 @@ function escapeSfString(value: string): string {
 }
 
 function isPrintableAscii(value: string): boolean {
+  if (!value) return false;
   for (let i = 0; i < value.length; i += 1) {
     const code = value.charCodeAt(i);
     if (code < 0x20 || code > 0x7e) return false;
   }
   return true;
+}
+
+function isValidDictionaryId(value: string): boolean {
+  return value.length >= 1 && value.length <= RFC9842_MAX_ID_BYTES && isPrintableAscii(value);
 }
 
 function decodeBase64ByteLength(base64: string): number {
@@ -177,27 +184,69 @@ function decodeBase64ByteLength(base64: string): number {
   return (trimmed.length / 4) * 3 - padding;
 }
 
-function parseAcceptEncodingTokens(header: string): Set<string> {
+/**
+ * RFC 9110 `Accept-Encoding` 헤더를 파싱한다.
+ * `q=abc`, `q=-1`, `q=1.5`, `q=` 등 비정상 qvalue 항목은 통과시키지 않고 거부(제외)한다.
+ */
+export function parseAcceptEncodingTokens(header: string): Set<string> {
   const result = new Set<string>();
   for (const rawPart of header.split(",")) {
     const [tokenPart, ...params] = rawPart.split(";");
     const token = tokenPart.trim().toLowerCase();
-    if (!token) continue;
+    if (!token || !/^[a-z0-9!#$%&'*+.^_`|~-]+$/u.test(token)) continue;
     let qValue = 1;
+    let invalidParam = false;
     for (const param of params) {
-      const [k, v] = param.split("=").map((s) => s.trim().toLowerCase());
-      if (k === "q" && v !== undefined) {
-        const parsed = Number(v);
-        if (Number.isFinite(parsed)) qValue = parsed;
+      const trimmedParam = param.trim();
+      if (!trimmedParam) continue;
+      const eq = trimmedParam.indexOf("=");
+      if (eq <= 0) {
+        invalidParam = true;
+        break;
+      }
+      const k = trimmedParam.slice(0, eq).trim().toLowerCase();
+      const v = trimmedParam.slice(eq + 1).trim();
+      if (k === "q") {
+        if (!/^(?:0(?:\.\d{1,3})?|1(?:\.0{1,3})?)$/u.test(v)) {
+          invalidParam = true;
+          break;
+        }
+        qValue = Number(v);
       }
     }
-    if (qValue > 0) result.add(token);
+    if (!invalidParam && qValue > 0) result.add(token);
   }
   return result;
 }
 
 /**
+ * URL 경로의 `.`·`..`·중복 슬래시를 정규화해 `/assets/../secret.js` 경로 순회 매칭을 원천 차단한다.
+ */
+function normalizeUrlPath(rawPath: string): string | null {
+  const stripped = rawPath.split(/[?#]/u, 1)[0];
+  if (!stripped.startsWith("/") || /[\r\n\0\\]/u.test(stripped)) return null;
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(stripped);
+  } catch {
+    return null;
+  }
+  if (/[\r\n\0\\]/u.test(decoded)) return null;
+  const segments: string[] = [];
+  for (const part of decoded.split("/")) {
+    if (!part || part === ".") continue;
+    if (part === "..") {
+      if (segments.length > 0) segments.pop();
+      continue;
+    }
+    segments.push(part);
+  }
+  return `/${segments.join("/")}`;
+}
+
+/**
  * RFC 9842 `Use-As-Dictionary` 응답 헤더를 직렬화한다.
+ * RFC 9842 / RFC 8941 규격에 따라 `type`은 Token 형식(`type=raw`)으로 출력하거나 생략한다.
  */
 export function formatUseAsDictionaryHeader(options: UseAsDictionaryOptions): string {
   const match = options.match.trim();
@@ -222,7 +271,7 @@ export function formatUseAsDictionaryHeader(options: UseAsDictionaryOptions): st
 
   if (options.id !== undefined) {
     const id = options.id.trim();
-    if (!id || id.length > RFC9842_MAX_ID_BYTES || !isPrintableAscii(id)) {
+    if (!isValidDictionaryId(id)) {
       throw new Error(`Use-As-Dictionary id는 1~${RFC9842_MAX_ID_BYTES}바이트 인쇄 가능 ASCII여야 합니다.`);
     }
     parts.push(`id="${escapeSfString(id)}"`);
@@ -230,15 +279,17 @@ export function formatUseAsDictionaryHeader(options: UseAsDictionaryOptions): st
 
   const dictType = options.type ?? "raw";
   if (dictType !== "raw") {
-    throw new Error(`RFC 9842 사전 type은 'raw'만 지원합니다: ${String(dictType)}`);
+    throw new Error(`RFC 9842 사전 type은 Token 'raw'만 지원합니다: ${String(dictType)}`);
   }
-  parts.push(`type="${dictType}"`);
+  if (!options.omitDefaultType) {
+    parts.push(`type=${dictType}`);
+  }
 
   return parts.join(", ");
 }
 
 /**
- * `Use-As-Dictionary` 헤더 문자열을 파싱하고 구문 정합성을 검증한다.
+ * `Use-As-Dictionary` 헤더 문자열을 파싱하며 `type` 매개변수는 RFC 8941 Token 형식(`type=raw`)만 수락한다.
  */
 export function parseUseAsDictionaryHeader(headerValue: string): ParsedUseAsDictionaryHeader {
   const issues: string[] = [];
@@ -250,7 +301,7 @@ export function parseUseAsDictionaryHeader(headerValue: string): ParsedUseAsDict
   const matchExec = /(?:^|,\s*)match="((?:\\.|[^"\\])+)"/u.exec(raw);
   const match = matchExec ? matchExec[1].replace(/\\"/gu, '"').replace(/\\\\/gu, "\\") : null;
   if (!match || !match.startsWith("/")) {
-    issues.push("필수 match=\"/...\" 매개변수가 누락되었거나 경로 형식이 아닙니다.");
+    issues.push('필수 match="/..." 매개변수가 누락되었거나 경로 형식이 아닙니다.');
   }
 
   const destExec = /(?:^|,\s*)match-dest=\(([^)]*)\)/u.exec(raw);
@@ -258,46 +309,41 @@ export function parseUseAsDictionaryHeader(headerValue: string): ParsedUseAsDict
   if (destExec) {
     for (const tokenMatch of destExec[1].matchAll(/"([a-z]+)"/gu)) {
       const token = tokenMatch[1];
-      if (!VALID_DESTINATIONS.has(token)) {
-        issues.push(`유효하지 않은 match-dest 항목: ${token}`);
-      } else {
-        matchDest.push(token);
-      }
+      if (!VALID_DESTINATIONS.has(token)) issues.push(`유효하지 않은 match-dest 항목: ${token}`);
+      else matchDest.push(token);
     }
   }
 
   const idExec = /(?:^|,\s*)id="((?:\\.|[^"\\])+)"/u.exec(raw);
   const id = idExec ? idExec[1].replace(/\\"/gu, '"').replace(/\\\\/gu, "\\") : null;
-  if (id !== null && id.length > RFC9842_MAX_ID_BYTES) {
-    issues.push(`id 길이가 최대 ${RFC9842_MAX_ID_BYTES}바이트를 초과했습니다.`);
+  if (id !== null && !isValidDictionaryId(id)) {
+    issues.push(`id 형식이 유효하지 않거나 최대 ${RFC9842_MAX_ID_BYTES}바이트를 초과했습니다.`);
   }
 
-  const typeExec = /(?:^|,\s*)type=(?:"([a-z0-9_-]+)"|([a-z0-9_-]+))/u.exec(raw);
-  const type = typeExec ? (typeExec[1] ?? typeExec[2] ?? "raw") : "raw";
+  // Quoted String 형식(type="raw")은 RFC 9842 위반이므로 명시 거부한다.
+  if (/(?:^|,\s*)type="/u.test(raw)) {
+    issues.push("RFC 9842의 type 매개변수는 문자열(type=\"raw\")이 아닌 RFC 8941 Token(type=raw)이어야 합니다.");
+  }
+
+  const typeTokenExec = /(?:^|,\s*)type=([A-Za-z*][A-Za-z0-9:!#$%&'*+-.^_`|~/-]*)(?=$|,|\s)/u.exec(raw);
+  const type = typeTokenExec ? typeTokenExec[1] : "raw";
   if (type !== "raw") {
-    issues.push(`지원하지 않는 사전 type: ${type}`);
+    issues.push(`지원하지 않는 사전 type Token: ${type}`);
   }
 
   return { ok: issues.length === 0, match, matchDest, id, type, issues };
 }
 
-/**
- * RFC 8941 Byte Sequence 형식의 `Available-Dictionary` 헤더(`:base64:`)를 생성한다.
- */
+/** RFC 8941 Byte Sequence 형식의 `Available-Dictionary` 헤더(`:base64:`)를 생성한다. */
 export function formatAvailableDictionaryHeader(sha256Base64: string): string {
   const normalized = sha256Base64.trim();
-  const decodedLen = decodeBase64ByteLength(normalized);
-  if (decodedLen !== RFC9842_SHA256_BYTE_LENGTH) {
-    throw new Error(
-      `Available-Dictionary 해시는 정확히 ${RFC9842_SHA256_BYTE_LENGTH}바이트 SHA-256의 Base64여야 합니다.`,
-    );
+  if (decodeBase64ByteLength(normalized) !== RFC9842_SHA256_BYTE_LENGTH) {
+    throw new Error(`Available-Dictionary 해시는 정확히 ${RFC9842_SHA256_BYTE_LENGTH}바이트 SHA-256의 Base64여야 합니다.`);
   }
   return `:${normalized}:`;
 }
 
-/**
- * 요청의 `Available-Dictionary: :base64:` 헤더를 파싱·검증한다.
- */
+/** 요청의 `Available-Dictionary: :base64:` 헤더를 파싱·검증한다. */
 export function parseAvailableDictionaryHeader(
   headerValue: string | null | undefined,
 ): ParsedAvailableDictionaryHeader {
@@ -327,20 +373,27 @@ export function parseAvailableDictionaryHeader(
 }
 
 /**
- * 단순 경로 패턴(`/assets/*`, `/catalog/*.json`)이 요청 경로와 일치하는지 판정한다.
+ * 경로 패턴(`/assets/*`, `/catalog/*.json`)이 정규화된 요청 경로와 일치하는지 안전하게 판정한다.
+ * `?` 이스케이프, 연속 `*` 축약, 와일드카드 상한(ReDoS 방지) 및 `..` 경로 정규화를 적용한다.
  */
 export function matchesDictionaryUrlPattern(pattern: string, requestPath: string): boolean {
-  const cleanPattern = pattern.trim();
-  const cleanPath = requestPath.split(/[?#]/u, 1)[0];
-  if (!cleanPattern.startsWith("/") || !cleanPath.startsWith("/")) return false;
+  const cleanPattern = pattern.trim().replace(/\*+/gu, "*");
+  if (!cleanPattern.startsWith("/") || /[\r\n\0\\]/u.test(cleanPattern)) return false;
+  if (cleanPattern.includes("..")) return false;
+  const wildcardCount = (cleanPattern.match(/\*/gu) ?? []).length;
+  if (wildcardCount > MAX_PATTERN_WILDCARDS) return false;
+
+  const normalizedPath = normalizeUrlPath(requestPath);
+  if (!normalizedPath) return false;
+
   const escaped = cleanPattern
-    .replace(/[.+^${}()|[\]\\]/gu, "\\$&")
-    .replace(/\*/gu, ".*");
-  return new RegExp(`^${escaped}$`, "u").test(cleanPath);
+    .replace(/[.+?^${}()|[\]\\]/gu, "\\$&")
+    .replace(/\*/gu, "[^?#]*");
+  return new RegExp(`^${escaped}$`, "u").test(normalizedPath);
 }
 
 /**
- * 브라우저 UA·Client Hints·Accept-Encoding 헤더를 종합해 RFC 9842 지원 여부와 폴백 인코딩을 판정한다.
+ * 클라이언트 진단용 브라우저 RFC 9842 기능 판정 도우미(UI/진단 전용 — CDN 캐시 협상 키 분기에 사용하지 않음).
  */
 export function detectRfc9842BrowserSupport(
   input: BrowserDictionarySupportInput,
@@ -348,17 +401,14 @@ export function detectRfc9842BrowserSupport(
   const ua = input.userAgent ?? "";
   const chUa = input.secChUa ?? "";
   const encodings = parseAcceptEncodingTokens(input.acceptEncoding ?? "");
-
   const fallbackEncoding: FallbackContentEncoding = encodings.has("br")
     ? "br"
     : encodings.has("gzip")
       ? "gzip"
       : "identity";
-
   const supportsDcbHeader = encodings.has(RFC9842_ENCODINGS.brotli);
   const supportsDczHeader = encodings.has(RFC9842_ENCODINGS.zstd);
 
-  // Firefox(Gecko) 및 Safari(WebKit) 식별
   const firefoxMatch = /Firefox\/(\d+)/iu.exec(ua);
   if (firefoxMatch) {
     return {
@@ -375,13 +425,7 @@ export function detectRfc9842BrowserSupport(
   const edgeMatch = /Edg\/(\d+)/iu.exec(ua);
   const chromeMatch = /Chrom(?:e|ium)\/(\d+)/iu.exec(ua);
   const chChromiumMatch = /"(?:Google Chrome|Microsoft Edge|Chromium)";v="(\d+)"/iu.exec(chUa);
-  const chromiumMajor = edgeMatch
-    ? Number(edgeMatch[1])
-    : chromeMatch
-      ? Number(chromeMatch[1])
-      : chChromiumMatch
-        ? Number(chChromiumMatch[1])
-        : null;
+  const chromiumMajor = edgeMatch ? Number(edgeMatch[1]) : chromeMatch ? Number(chromeMatch[1]) : chChromiumMatch ? Number(chChromiumMatch[1]) : null;
 
   const isSafari = /Safari\/\d+/iu.test(ua) && chromiumMajor === null && !/CriOS|FxiOS/iu.test(ua);
   if (isSafari) {
@@ -409,22 +453,19 @@ export function detectRfc9842BrowserSupport(
         reason: `Chromium ${chromiumMajor}은 최소 지원 버전(${RFC9842_MIN_CHROMIUM_MAJOR}+) 미만이므로 일반 ${fallbackEncoding}로 폴백합니다.`,
       };
     }
-    const supportsDcb = supportsDcbHeader;
-    const supportsDcz = supportsDczHeader;
     return {
-      supported: supportsDcb || supportsDcz,
+      supported: supportsDcbHeader || supportsDczHeader,
       engine: "chromium",
       majorVersion: chromiumMajor,
-      supportsDcb,
-      supportsDcz,
+      supportsDcb: supportsDcbHeader,
+      supportsDcz: supportsDczHeader,
       fallbackEncoding,
-      reason: supportsDcb || supportsDcz
-        ? `Chromium ${chromiumMajor} RFC 9842 협상 지원(${[supportsDcb ? "dcb" : "", supportsDcz ? "dcz" : ""].filter(Boolean).join("/")})`
+      reason: supportsDcbHeader || supportsDczHeader
+        ? `Chromium ${chromiumMajor} RFC 9842 협상 지원(${[supportsDcbHeader ? "dcb" : "", supportsDczHeader ? "dcz" : ""].filter(Boolean).join("/")})`
         : `Chromium ${chromiumMajor}이나 요청 Accept-Encoding에 dcb/dcz가 없어 일반 ${fallbackEncoding}로 폴백합니다.`,
     };
   }
 
-  // UA 생략 시 Accept-Encoding의 명시적 dcb/dcz 토큰으로만 판정
   return {
     supported: supportsDcbHeader || supportsDczHeader,
     engine: "unknown",
@@ -439,25 +480,29 @@ export function detectRfc9842BrowserSupport(
 }
 
 /**
- * 요청 헤더와 등록된 사전 목록을 대조해 `dcb`/`dcz` 또는 무결점 일반 Brotli 폴백 응답 헤더를 협상한다.
+ * 순수 HTTP 콘텐츠 협상(`Accept-Encoding` + `Available-Dictionary`)으로 `dcb`/`dcz` 또는 일반 Brotli 폴백을 결정한다.
+ * UA 스니핑을 배제해 `Vary: Accept-Encoding, Available-Dictionary` 및 1년 `immutable` 캐시 키 정합성을 보장한다.
  */
 export function negotiateCompressionDictionary(
   input: DictionaryNegotiationInput,
 ): DictionaryNegotiationResult {
   const cloudflareMode = input.cloudflareSharedDictionaryMode ?? CLOUDFLARE_FREE_SHARED_DICTIONARY_MODE;
-  const support = detectRfc9842BrowserSupport({
-    userAgent: input.userAgent,
-    secChUa: input.secChUa,
-    acceptEncoding: input.acceptEncoding,
-  });
+  const encodings = parseAcceptEncodingTokens(input.acceptEncoding);
+  const fallbackEncoding: FallbackContentEncoding = encodings.has("br")
+    ? "br"
+    : encodings.has("gzip")
+      ? "gzip"
+      : "identity";
+  const supportsDcb = encodings.has(RFC9842_ENCODINGS.brotli);
+  const supportsDcz = encodings.has(RFC9842_ENCODINGS.zstd);
 
   const buildFallback = (reason: string): DictionaryNegotiationResult => ({
-    selectedEncoding: support.fallbackEncoding,
+    selectedEncoding: fallbackEncoding,
     usedSharedDictionary: false,
     matchedDictionaryId: null,
     cloudflareMode,
     responseHeaders: {
-      ...(support.fallbackEncoding !== "identity" ? { "Content-Encoding": support.fallbackEncoding } : {}),
+      ...(fallbackEncoding !== "identity" ? { "Content-Encoding": fallbackEncoding } : {}),
       Vary: RFC9842_REQUIRED_VARY_TOKENS.join(", "),
       "Cache-Control": "public, max-age=31536000, immutable, no-transform",
     },
@@ -465,44 +510,42 @@ export function negotiateCompressionDictionary(
   });
 
   if (cloudflareMode !== CLOUDFLARE_FREE_SHARED_DICTIONARY_MODE) {
-    return buildFallback(
-      `Cloudflare Free 공유 사전 모드(${cloudflareMode})가 passthrough가 아니므로 일반 ${support.fallbackEncoding}로 폴백합니다.`,
-    );
+    return buildFallback(`Cloudflare Free 공유 사전 모드(${cloudflareMode})가 passthrough가 아니므로 일반 ${fallbackEncoding}로 폴백합니다.`);
   }
-
-  if (!support.supported) {
-    return buildFallback(support.reason);
+  if (!supportsDcb && !supportsDcz) {
+    return buildFallback(`요청 Accept-Encoding에 dcb/dcz가 없으므로 일반 ${fallbackEncoding}로 폴백합니다.`);
   }
 
   const parsedAvail = parseAvailableDictionaryHeader(input.availableDictionaryHeader);
   if (!parsedAvail.ok || !parsedAvail.sha256Base64) {
-    return buildFallback(parsedAvail.issue ?? "사용 가능한 클라이언트 사전 해시가 없어 일반 Brotli로 폴백합니다.");
+    return buildFallback(parsedAvail.issue ?? `사용 가능한 클라이언트 사전 해시가 없어 일반 ${fallbackEncoding}로 폴백합니다.`);
   }
 
   const nowMs = input.nowMs ?? Date.now();
   const matched = input.dictionaries.find((dict) => {
+    if (!isValidDictionaryId(dict.id)) return false;
     if (dict.sha256Base64 !== parsedAvail.sha256Base64) return false;
     if (dict.expiresAtMs !== undefined && dict.expiresAtMs <= nowMs) return false;
     if (!matchesDictionaryUrlPattern(dict.match, input.requestPath)) return false;
-    if (dict.matchDest && dict.matchDest.length > 0 && input.requestDest) {
-      if (!dict.matchDest.includes(input.requestDest)) return false;
+    if (dict.matchDest && dict.matchDest.length > 0) {
+      if (!input.requestDest || !dict.matchDest.includes(input.requestDest)) return false;
     }
     return true;
   });
 
   if (!matched) {
-    return buildFallback("클라이언트가 제시한 Available-Dictionary 해시와 일치하는 유효 사전이 없어 일반 Brotli로 폴백합니다.");
+    return buildFallback(`유효한 사전(ID 형식·해시·경로·match-dest 일치)이 없어 일반 ${fallbackEncoding}로 폴백합니다.`);
   }
 
   const selectedDictEncoding: Rfc9842DictionaryEncoding | null =
-    support.supportsDcb && matched.encodings.includes("dcb")
+    supportsDcb && matched.encodings.includes("dcb")
       ? "dcb"
-      : support.supportsDcz && matched.encodings.includes("dcz")
+      : supportsDcz && matched.encodings.includes("dcz")
         ? "dcz"
         : null;
 
   if (!selectedDictEncoding) {
-    return buildFallback("클라이언트와 사전 간 공통 RFC 9842 코덱(dcb/dcz)이 없어 일반 Brotli로 폴백합니다.");
+    return buildFallback(`클라이언트와 사전 간 공통 RFC 9842 코덱(dcb/dcz)이 없어 일반 ${fallbackEncoding}로 폴백합니다.`);
   }
 
   return {
@@ -520,10 +563,7 @@ export function negotiateCompressionDictionary(
   };
 }
 
-/**
- * CDN 캐시 키 오염을 방지하기 위해 `Vary: Accept-Encoding, Available-Dictionary` 및
- * `no-transform` / Cloudflare `passthrough` 설정을 검증한다.
- */
+/** CDN 캐시 키 오염 방지를 위해 `Vary`·`no-transform`·`passthrough`를 대소문자 정규화 비교로 검증한다. */
 export function validateDictionaryCacheHeaders(
   input: DictionaryCacheHeaderValidationInput,
 ): DictionaryCacheHeaderValidationResult {
@@ -532,6 +572,7 @@ export function validateDictionaryCacheHeaders(
   const varyTokens = varyRaw
     ? varyRaw.split(",").map((token) => token.trim().toLowerCase()).filter(Boolean)
     : [];
+  const requiredLower = RFC9842_REQUIRED_VARY_TOKENS.map((t) => t.toLowerCase());
 
   const encoding = (input.contentEncoding ?? "").trim().toLowerCase();
   const isDictionaryEncoded = encoding === "dcb" || encoding === "dcz";
@@ -539,11 +580,10 @@ export function validateDictionaryCacheHeaders(
   if (varyTokens.includes("*")) {
     issues.push("Vary: * 는 CDN 캐시 재사용을 무력화합니다. 'Accept-Encoding, Available-Dictionary'를 명시하세요.");
   }
-  if (!varyTokens.includes("accept-encoding")) {
-    issues.push("Vary 헤더에 Accept-Encoding이 누락되었습니다.");
-  }
-  if (!varyTokens.includes("available-dictionary")) {
-    issues.push("Vary 헤더에 Available-Dictionary가 누락되어 사전 미보유 클라이언트에 dcb/dcz 응답이 섞이는 캐시 오염 위험이 있습니다.");
+  for (let i = 0; i < requiredLower.length; i += 1) {
+    if (!varyTokens.includes(requiredLower[i])) {
+      issues.push(`Vary 헤더에 ${RFC9842_REQUIRED_VARY_TOKENS[i]}가 누락되어 캐시 오염 위험이 있습니다.`);
+    }
   }
 
   if (isDictionaryEncoded) {
@@ -562,49 +602,28 @@ export function validateDictionaryCacheHeaders(
 
   if (input.useAsDictionary) {
     const parsed = parseUseAsDictionaryHeader(input.useAsDictionary);
-    if (!parsed.ok) {
-      issues.push(...parsed.issues);
-    }
+    if (!parsed.ok) issues.push(...parsed.issues);
   }
 
-  const cachePoisoningRisk =
-    !varyTokens.includes("available-dictionary") || !varyTokens.includes("accept-encoding");
-
-  return {
-    ok: issues.length === 0,
-    cachePoisoningRisk,
-    varyTokens,
-    issues,
-  };
+  const cachePoisoningRisk = requiredLower.some((token) => !varyTokens.includes(token));
+  return { ok: issues.length === 0, cachePoisoningRisk, varyTokens, issues };
 }
 
-/**
- * 일반 Brotli 대비 RFC 9842 공유 사전 델타 압축의 절감률과 월간 절감 대역폭을 계산한다.
- */
+/** 일반 Brotli 대비 RFC 9842 공유 사전 델타 압축 절감률과 월간 절감 대역폭을 계산한다. */
 export function estimateDictionaryDeltaSavings(
   input: DictionaryDeltaSavingsInput,
 ): DictionaryDeltaSavingsReport {
-  if (!Number.isFinite(input.rawBytes) || input.rawBytes <= 0) {
-    throw new Error("rawBytes는 0보다 큰 유한한 숫자여야 합니다.");
-  }
-  if (!Number.isFinite(input.regularBrotliBytes) || input.regularBrotliBytes <= 0) {
-    throw new Error("regularBrotliBytes는 0보다 큰 유한한 숫자여야 합니다.");
-  }
-  if (!Number.isFinite(input.dictionaryCompressedBytes) || input.dictionaryCompressedBytes < 0) {
-    throw new Error("dictionaryCompressedBytes는 0 이상의 유한한 숫자여야 합니다.");
-  }
+  if (!Number.isFinite(input.rawBytes) || input.rawBytes <= 0) throw new Error("rawBytes는 0보다 큰 유한한 숫자여야 합니다.");
+  if (!Number.isFinite(input.regularBrotliBytes) || input.regularBrotliBytes <= 0) throw new Error("regularBrotliBytes는 0보다 큰 유한한 숫자여야 합니다.");
+  if (!Number.isFinite(input.dictionaryCompressedBytes) || input.dictionaryCompressedBytes < 0) throw new Error("dictionaryCompressedBytes는 0 이상의 유한한 숫자여야 합니다.");
 
   const savedBytesOverBrotli = Math.max(0, input.regularBrotliBytes - input.dictionaryCompressedBytes);
-  const savingsOverBrotliPercent = Number(
-    ((savedBytesOverBrotli / input.regularBrotliBytes) * 100).toFixed(2),
-  );
-  const savingsOverRawPercent = Number(
-    ((Math.max(0, input.rawBytes - input.dictionaryCompressedBytes) / input.rawBytes) * 100).toFixed(2),
-  );
-  const monthlyRepeatUpdates = Math.max(0, Math.floor(input.monthlyRepeatUpdates ?? 10_000));
-  const monthlySavedMegabytes = Number(
-    ((savedBytesOverBrotli * monthlyRepeatUpdates) / (1024 * 1024)).toFixed(2),
-  );
+  const savingsOverBrotliPercent = Number(((savedBytesOverBrotli / input.regularBrotliBytes) * 100).toFixed(2));
+  const savingsOverRawPercent = Number(((Math.max(0, input.rawBytes - input.dictionaryCompressedBytes) / input.rawBytes) * 100).toFixed(2));
+  const monthlyRepeatUpdates = Number.isFinite(input.monthlyRepeatUpdates)
+    ? Math.max(0, Math.floor(input.monthlyRepeatUpdates!))
+    : 10_000;
+  const monthlySavedMegabytes = Number(((savedBytesOverBrotli * monthlyRepeatUpdates) / (1024 * 1024)).toFixed(2));
 
   return {
     rawBytes: input.rawBytes,

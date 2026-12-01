@@ -1,42 +1,42 @@
 /**
- * 개인 홈 CPU+GPU 암호화 WebRTC P2P 원격 렌더 팜 스케줄러, 3단계 무마찰 페어링(Effortless Pairing),
- * 하드웨어 프리뷰 협상 · TURN 폭주 0원 차단 · 정직한 폴백 영수증 및 Cloudflare KV 쓰기 금지 가드.
+ * 개인 홈 CPU+GPU 암호화 WebRTC P2P 원격 렌더 팜 통합 스케줄러.
+ *
+ * 적대적 하드닝 불변식:
+ * - 모든 텔레메트리 수치 필드의 `Number.isFinite` + 물리 범위 검증, `nodeId` 사전 중복 제거 및 유계 루프로 무한 루프를 원천 차단한다.
+ * - 영수증의 `manuscriptExposedToCloud`·`turnBytesConsumed`·`onpodCreditCapEnforced`는 하드코딩 없이 실측 반영한다.
+ * - 폴백·초과 노드 경로에서도 `assertManuscriptNeverLeavesPersonalBoundary`를 재검증하고 모든 타일을 유실 없이 보존한다.
  */
 import {
-  CLOUDFLARE_KV_EVENTUAL_CONSISTENCY_SECONDS,
-  CLOUDFLARE_KV_FREE_DAILY_WRITE_LIMIT,
+  assertManuscriptNeverLeavesPersonalBoundary,
+  buildHardwareViewportPreviewPlan,
+  evaluateIcePathZeroOveragePolicy,
+  guardStorageTargetAgainstCloudflareKv,
+  planEffortlessHomePairing,
+} from "./personal-home-gpu-p2p-guards";
+import {
   DEFAULT_OFFLOAD_HEARTBEAT_TIMEOUT_MS,
-  FREE_PUBLIC_STUN_SERVERS,
   HOME_P2P_CIPHER_SUITE,
   HOME_P2P_MAX_CHUNK_BYTES,
-  LAN_DIRECT_ESTIMATED_RTT_MS,
-  MAX_CONTROL_ONLY_OVER_TURN_BYTES,
   MAX_PERSONAL_RENDER_POOL_NODES,
-  type CloudflareKvGuardResult,
-  type EffortlessPairingInput,
-  type EffortlessPairingPlan,
-  type HardwareViewportPreviewPlan,
-  type HardwareViewportPreviewRequest,
   type HomePoolDistributionInput,
   type HomePoolDistributionPlan,
   type HomePoolNodeState,
   type HomePoolSafetyThresholds,
-  type IceCandidateKind,
-  type IceZeroOverageDecision,
-  type ManuscriptBoundaryCheckResult,
-  type ManuscriptVisibility,
   type NodeHealthAssessment,
   type RedispatchResult,
-  type RenderDestinationKind,
   type RenderTileTask,
   type RenderWorkloadKind,
-  type StorageDataCategory,
-  type StorageTargetKind,
   type TileNodeAssignment,
-  type ViewportPreviewCodec,
 } from "./personal-home-gpu-p2p-types";
 
-const HARDWARE_PREVIEW_CODEC_PRIORITY: readonly ViewportPreviewCodec[] = ["AV1", "VP9", "H.264"];
+export {
+  assertManuscriptNeverLeavesPersonalBoundary,
+  buildHardwareViewportPreviewPlan,
+  evaluateIcePathZeroOveragePolicy,
+  guardStorageTargetAgainstCloudflareKv,
+  planEffortlessHomePairing,
+};
+
 const CPU_PRIMARY_WORKLOADS = new Set<RenderWorkloadKind>([
   "wasm64-raster-composite",
   "audio-mixdown",
@@ -47,237 +47,64 @@ function localFallbackTargetFor(workloadKind: RenderWorkloadKind): "local-webgpu
   return CPU_PRIMARY_WORKLOADS.has(workloadKind) ? "local-wasm64" : "local-webgpu";
 }
 
-/** 선택형 저지연 3D 뷰포트 스트림 메타데이터를 AV1 → VP9 → H.264 하드웨어 인코더 우선순위로 협상한다. */
-export function buildHardwareViewportPreviewPlan(
-  request: HardwareViewportPreviewRequest,
-): HardwareViewportPreviewPlan {
-  const hwSet = new Set(request.supportedHardwareCodecs);
-  const swSet = new Set(request.supportedSoftwareCodecs ?? ["H.264"]);
-  const width = Math.max(320, Math.min(3840, Math.round(request.targetWidth)));
-  const height = Math.max(180, Math.min(2160, Math.round(request.targetHeight)));
-  const fps = Math.max(15, Math.min(120, Math.round(request.targetFps ?? 60)));
-
-  const hwCodec = HARDWARE_PREVIEW_CODEC_PRIORITY.find((codec) => hwSet.has(codec));
-  if (hwCodec) {
-    const defaultBitrate = hwCodec === "AV1" ? 4500 : hwCodec === "VP9" ? 6000 : 8000;
-    const bitrateKbps = Math.min(defaultBitrate, request.maxBitrateKbps ?? defaultBitrate);
-    return {
-      enabled: true,
-      selectedCodec: hwCodec,
-      hardwareAccelerated: true,
-      width,
-      height,
-      fps,
-      bitrateKbps,
-      lowLatencyProfile: "ultra-low-latency-p2p",
-      notes: `${hwCodec} 하드웨어 인코더로 저지연 3D 뷰포트 프리뷰(${width}x${height}@${fps}fps)를 전송합니다.`,
-    };
-  }
-
-  const swCodec = HARDWARE_PREVIEW_CODEC_PRIORITY.find((codec) => swSet.has(codec)) ?? "H.264";
-  const cappedFps = Math.min(30, fps);
-  return {
-    enabled: true,
-    selectedCodec: swCodec,
-    hardwareAccelerated: false,
-    width: Math.min(1920, width),
-    height: Math.min(1080, height),
-    fps: cappedFps,
-    bitrateKbps: Math.min(4000, request.maxBitrateKbps ?? 4000),
-    lowLatencyProfile: "ultra-low-latency-p2p",
-    notes: `하드웨어 인코더 미감지로 ${swCodec} 소프트웨어 안전 프로파일(최대 1080p@${cappedFps}fps)로 폴백합니다.`,
-  };
+function isFiniteInRange(value: unknown, min: number, max: number): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
 }
 
-/** 3단계 무마찰 페어링(동일 계정 원클릭 DO Presence → 10초 QR+6자리 SAS → LAN ICE host 직결 + Wake Lock 안내). */
-export function planEffortlessHomePairing(input: EffortlessPairingInput): EffortlessPairingPlan {
-  const wakeLockSupported = input.wakeLockApiAvailable ?? true;
-  const wakeLockGuidance = {
-    supported: wakeLockSupported,
-    recommendedAction: wakeLockSupported
-      ? "장시간 4K 타일 렌더 중 절전을 막기 위해 Screen Wake Lock을 자동 활성화합니다."
-      : "브라우저가 Screen Wake Lock을 미지원하므로 렌더 중 집 PC 화면 절전 해제를 권장합니다.",
-    apiCall: wakeLockSupported
-      ? ("navigator.wakeLock.request('screen')" as const)
-      : ("manual-power-setting-fallback" as const),
-  };
+function hasValidNodeTelemetry(node: HomePoolNodeState): boolean {
+  return (
+    typeof node.nodeId === "string" && node.nodeId.trim().length > 0
+    && isFiniteInRange(node.rttMs, 0, 60_000)
+    && isFiniteInRange(node.queueDepth, 0, 10_000)
+    && isFiniteInRange(node.lastHeartbeatAgeMs, 0, 86_400_000)
+    && isFiniteInRange(node.gpu?.availableVramMb, 0, 1_048_576)
+    && isFiniteInRange(node.gpu?.totalVramMb, 1, 1_048_576)
+    && node.gpu.availableVramMb <= node.gpu.totalVramMb
+    && isFiniteInRange(node.gpu?.vramUtilizationRatio, 0, 1)
+    && isFiniteInRange(node.gpu?.tflops, 0, 10_000)
+    && isFiniteInRange(node.cpu?.logicalCores, 1, 1024)
+    && isFiniteInRange(node.cpu?.freeMemoryMb, 0, 4_194_304)
+    && isFiniteInRange(node.powerAndThermal?.batteryPercent, 0, 100)
+    && isFiniteInRange(node.powerAndThermal?.temperatureC, -20, 130)
+    && (node.sessionTurnBytesUsed === undefined
+      || (Number.isSafeInteger(node.sessionTurnBytesUsed) && node.sessionTurnBytesUsed >= 0))
+  );
+}
 
-  if (input.targetPeerScope === "same-account-device") {
-    const matched = input.presenceDevices
-      .filter((dev) => dev.accountId === input.localAccountId && dev.online && dev.lastSeenAgeMs <= 30_000)
-      .sort((a, b) => Number(Boolean(b.sameLanSubnet)) - Number(Boolean(a.sameLanSubnet)) || a.lastSeenAgeMs - b.lastSeenAgeMs)[0];
+function resolveFiniteThreshold(value: number | undefined, fallback: number, min: number, max: number): number {
+  return value !== undefined && isFiniteInRange(value, min, max) ? value : fallback;
+}
 
-    if (matched) {
-      const lanDirect = Boolean(input.sameLanDetected || matched.sameLanSubnet);
-      return {
-        stage: "same-account-one-click",
-        discoverySource: "cloudflare-durable-object-presence",
-        requiredUserClicks: 1,
-        estimatedSetupSeconds: 2,
-        requiresPortForwardingOrIpInput: false,
-        requiresSasConfirmation: false,
-        matchedDeviceId: matched.deviceId,
-        lanDirectEligible: lanDirect,
-        estimatedLatencyMs: lanDirect ? LAN_DIRECT_ESTIMATED_RTT_MS : 18,
-        stunRoundTripRequired: !lanDirect,
-        iceServers: lanDirect ? [] : [...FREE_PUBLIC_STUN_SERVERS],
-        wakeLockGuidance,
-        userInstructionKo: lanDirect
-          ? `같은 Wi-Fi(LAN)의 '${matched.displayName}'을(를) 찾았습니다. 버튼 1번으로 외부 서버 경유 없이 1~3ms 직결합니다.`
-          : `동일 계정 '${matched.displayName}'을(를) 자동 탐색했습니다. 버튼 1번으로 무료 STUN 직결 P2P를 시작합니다.`,
-      };
+function deduplicateNodesById(nodes: readonly HomePoolNodeState[]): {
+  readonly uniqueNodes: readonly HomePoolNodeState[];
+  readonly duplicateIds: readonly string[];
+} {
+  const seen = new Set<string>();
+  const uniqueNodes: HomePoolNodeState[] = [];
+  const duplicateIds: string[] = [];
+  for (const node of nodes) {
+    const id = String(node.nodeId ?? "").trim();
+    if (!id || seen.has(id)) {
+      if (id) duplicateIds.push(id);
+      continue;
     }
+    seen.add(id);
+    uniqueNodes.push(node);
   }
-
-  const lanDirect = Boolean(input.sameLanDetected);
-  return {
-    stage: "qr-sas-10s-pairing",
-    discoverySource: "qr-sas-handshake",
-    requiredUserClicks: 2,
-    estimatedSetupSeconds: 10,
-    requiresPortForwardingOrIpInput: false,
-    requiresSasConfirmation: true,
-    matchedDeviceId: null,
-    lanDirectEligible: lanDirect,
-    estimatedLatencyMs: lanDirect ? LAN_DIRECT_ESTIMATED_RTT_MS : 22,
-    stunRoundTripRequired: !lanDirect,
-    iceServers: lanDirect ? [] : [...FREE_PUBLIC_STUN_SERVERS],
-    wakeLockGuidance,
-    userInstructionKo:
-      "QR 코드를 스캔하고 양쪽 화면의 6자리 확인 코드(SAS)가 일치하는지만 확인하면 10초 안에 ECDH P-256 + AES-256-GCM 연결이 완료됩니다.",
-  };
+  return { uniqueNodes, duplicateIds };
 }
 
-/** 초과 과금 0원 강제 규칙: 대칭 NAT TURN 릴레이 대용량 타일 전송을 `BLOCKED_LARGE_RENDER_OVER_TURN`으로 차단한다. */
-export function evaluateIcePathZeroOveragePolicy(input: {
-  readonly iceCandidateType: IceCandidateKind;
-  readonly channel: "control" | "tiles";
-  readonly payloadBytes: number;
-}): IceZeroOverageDecision {
-  if (input.iceCandidateType === "host") {
-    return {
-      allowed: true,
-      code: "ALLOWED_LAN_HOST_DIRECT",
-      transportPath: "lan-host-direct",
-      turnBytesConsumed: 0,
-      overageCostKrw: 0,
-      reason: "같은 공유기(LAN) ICE host 직결(1~3ms)로 STUN/TURN 비용 0원 전송을 승인합니다.",
-    };
-  }
-  if (input.iceCandidateType === "srflx" || input.iceCandidateType === "prflx") {
-    return {
-      allowed: true,
-      code: "ALLOWED_STUN_DIRECT_P2P",
-      transportPath: "stun-direct-p2p",
-      turnBytesConsumed: 0,
-      overageCostKrw: 0,
-      reason: "무제한 무료 STUN 직결 P2P 경로로 대용량 타일 전송(₩0)을 승인합니다.",
-    };
-  }
-  if (input.channel === "control" && input.payloadBytes <= MAX_CONTROL_ONLY_OVER_TURN_BYTES) {
-    return {
-      allowed: true,
-      code: "ALLOWED_CONTROL_ONLY_OVER_TURN",
-      transportPath: "turn-control-only",
-      turnBytesConsumed: input.payloadBytes,
-      overageCostKrw: 0,
-      reason: "대칭 NAT 환경에서는 16KB 이하 소용량 control 신호만 제한 허용하며 타일 전송은 금지합니다.",
-    };
-  }
-  return {
-    allowed: false,
-    code: "BLOCKED_LARGE_RENDER_OVER_TURN",
-    transportPath: "local-fallback",
-    turnBytesConsumed: 0,
-    overageCostKrw: 0,
-    reason: "대칭 NAT TURN 릴레이 경유 대용량 렌더 타일 전송을 자동 차단했습니다(월 1TB TURN 한도 보호 · 로컬 WebGPU/WASM64 즉시 폴백).",
-  };
-}
-
-/** 미공개 원고의 외부 클라우드 미전송 불변식을 검증한다. */
-export function assertManuscriptNeverLeavesPersonalBoundary(input: {
-  readonly visibility: ManuscriptVisibility;
-  readonly destination: RenderDestinationKind;
-  readonly e2eeAndSasVerified?: boolean;
-}): ManuscriptBoundaryCheckResult {
-  if (input.visibility === "public-published") {
-    return { allowed: true, code: "ALLOWED_PUBLIC_ASSET", reason: "공개 발행된 에셋은 지정 경로 전송이 허용됩니다." };
-  }
-  if (input.destination === "local-webgpu" || input.destination === "local-wasm64") {
-    return { allowed: true, code: "ALLOWED_PERSONAL_BOUNDARY", reason: "미공개 원고가 작가 본인 기기 내부에서만 처리됩니다." };
-  }
-  if (input.destination === "home-gpu-p2p" && input.e2eeAndSasVerified) {
-    return {
-      allowed: true,
-      code: "ALLOWED_PERSONAL_BOUNDARY",
-      reason: "E2EE·SAS 검증된 작가 본인/NDA 인가 홈 PC 직결 P2P 경계 내에서만 전송됩니다.",
-    };
-  }
-  return {
-    allowed: false,
-    code: "MANUSCRIPT_CLOUD_EXFILTRATION_BLOCKED",
-    reason: `미공개 원고(${input.visibility})는 외부 클라우드/미검증 경로(${input.destination})로 절대 전송할 수 없습니다.`,
-  };
-}
-
-/** Cloudflare Workers KV 일 1,000 쓰기 한도·60초 최종 일관성 함정을 차단하고 안전 저장소를 강제한다. */
-export function guardStorageTargetAgainstCloudflareKv(input: {
-  readonly dataCategory: StorageDataCategory;
-  readonly targetStore: StorageTargetKind;
-  readonly operation: "read" | "write";
-}): CloudflareKvGuardResult {
-  const recommendedStores: readonly Exclude<StorageTargetKind, "cloudflare-kv">[] = [
-    "opfs-indexeddb",
-    "signed-stateless-cookie",
-    "onpod-pg17-explicit",
-  ];
-  if (input.targetStore !== "cloudflare-kv") {
-    return {
-      allowed: true,
-      code: "ALLOWED_SAFE_STORE",
-      targetStore: input.targetStore,
-      dataCategory: input.dataCategory,
-      recommendedStores,
-      reason: `${input.targetStore}은(는) Cloudflare KV 일일 쓰기 한도와 60초 지연 함정 없이 안전합니다.`,
-    };
-  }
-  if (input.dataCategory === "read-only-edge-manifest" && input.operation === "read") {
-    return {
-      allowed: true,
-      code: "ALLOWED_READ_ONLY_MANIFEST",
-      targetStore: input.targetStore,
-      dataCategory: input.dataCategory,
-      recommendedStores,
-      reason: "읽기 전용 엣지 매니페스트 조회는 예외적으로 허용됩니다.",
-    };
-  }
-  return {
-    allowed: false,
-    code: "FORBIDDEN_CLOUDFLARE_KV_SESSION_OR_SETTINGS_WRITE",
-    targetStore: input.targetStore,
-    dataCategory: input.dataCategory,
-    recommendedStores,
-    reason: `Cloudflare Workers KV는 무료 일 ${CLOUDFLARE_KV_FREE_DAILY_WRITE_LIMIT}회 쓰기 제한($0.50/M 과금)과 최대 ${CLOUDFLARE_KV_EVENTUAL_CONSISTENCY_SECONDS}초 최종 일관성 지연이 있으므로 '${input.dataCategory}' 저장을 금지합니다. OPFS/IndexedDB(0ms)·서명 Stateless 쿠키·명시적 Onpod PG17을 사용하세요.`,
-  };
-}
-
-/** 홈 렌더 풀 노드의 건강성(배터리/발열/VRAM/TURN/E2EE)과 CPU+GPU 통합 가중치 점수를 산출한다. */
+/** 홈 렌더 풀 노드의 텔레메트리 유한성·건강성(배터리/발열/VRAM/양측 ICE/E2EE)과 CPU+GPU 점수를 산출한다. */
 export function scoreHomePoolNodeForWorkload(
   node: HomePoolNodeState,
   workloadKind: RenderWorkloadKind,
   thresholds: HomePoolSafetyThresholds = {},
 ): NodeHealthAssessment {
-  const heartbeatTimeoutMs = thresholds.heartbeatTimeoutMs ?? DEFAULT_OFFLOAD_HEARTBEAT_TIMEOUT_MS;
-  const minBattery = thresholds.minBatteryPercentOnBattery ?? 25;
-  const maxTempC = thresholds.maxTemperatureC ?? 85;
-  const maxVramRatio = thresholds.maxVramUtilizationRatio ?? 0.9;
-  const minVramMb = thresholds.minRequiredVramMb ?? (CPU_PRIMARY_WORKLOADS.has(workloadKind) ? 0 : 1024);
-
   const disqualify = (
     code: NonNullable<NodeHealthAssessment["disqualificationCode"]>,
     reason: string,
   ): NodeHealthAssessment => ({
-    nodeId: node.nodeId,
+    nodeId: String(node?.nodeId ?? "unknown"),
     eligible: false,
     weightedScore: 0,
     gpuScore: 0,
@@ -286,31 +113,44 @@ export function scoreHomePoolNodeForWorkload(
     reason,
   });
 
+  if (!hasValidNodeTelemetry(node)) {
+    return disqualify("INVALID_TELEMETRY", "노드 텔레메트리에 NaN/Infinity 또는 물리 범위 밖 수치가 포함되어 실격 처리했습니다.");
+  }
+
+  const heartbeatTimeoutMs = resolveFiniteThreshold(thresholds.heartbeatTimeoutMs, DEFAULT_OFFLOAD_HEARTBEAT_TIMEOUT_MS, 500, 300_000);
+  const minBattery = resolveFiniteThreshold(thresholds.minBatteryPercentOnBattery, 25, 0, 100);
+  const maxTempC = resolveFiniteThreshold(thresholds.maxTemperatureC, 85, 40, 115);
+  const maxVramRatio = resolveFiniteThreshold(thresholds.maxVramUtilizationRatio, 0.9, 0.1, 1);
+  const minVramMb = resolveFiniteThreshold(thresholds.minRequiredVramMb, CPU_PRIMARY_WORKLOADS.has(workloadKind) ? 0 : 1024, 0, 1_048_576);
+
   if (node.trustScope !== "same-account-device" && node.trustScope !== "nda-authorized-teammate") {
     return disqualify("UNTRUSTED_OWNERSHIP", "작가 소유 기기 또는 NDA 인가 팀원 노드가 아닙니다.");
   }
   if (!node.online || node.lastHeartbeatAgeMs > heartbeatTimeoutMs) {
     return disqualify("OFFLINE_OR_TIMEOUT", `노드가 오프라인이거나 하트비트 제한 시간(${heartbeatTimeoutMs}ms)을 초과했습니다.`);
   }
-  if (!node.e2eeVerified || !node.sasVerified) {
-    return disqualify("E2EE_OR_SAS_UNVERIFIED", "ECDH P-256 E2EE 또는 6자리 SAS 검증이 완료되지 않았습니다.");
+  const peerIdentityVerified =
+    node.trustScope === "same-account-device"
+      ? Boolean(node.sasVerified || node.accountSignedDeviceCertVerified)
+      : Boolean(node.sasVerified);
+  if (!node.e2eeVerified || !peerIdentityVerified) {
+    return disqualify("E2EE_OR_AUTH_UNVERIFIED", "ECDH P-256 E2EE 및 6자리 SAS(또는 동일 계정 서명 기기 인증서)가 검증되지 않았습니다.");
   }
   if (node.controlChannelState !== "open" || node.tilesChannelState !== "open") {
     return disqualify("CHANNEL_NOT_OPEN", "듀얼 WebRTC DataChannel(control/tiles)이 모두 open 상태가 아닙니다.");
   }
 
   const icePolicy = evaluateIcePathZeroOveragePolicy({
-    iceCandidateType: node.iceCandidateType,
+    localCandidateType: node.localIceCandidateType,
+    remoteCandidateType: node.remoteIceCandidateType,
     channel: "tiles",
     payloadBytes: HOME_P2P_MAX_CHUNK_BYTES,
+    sessionTurnBytesUsed: node.sessionTurnBytesUsed ?? 0,
+    maxSessionTurnBytes: thresholds.maxSessionTurnBytes,
   });
   if (!icePolicy.allowed) return disqualify("BLOCKED_LARGE_RENDER_OVER_TURN", icePolicy.reason);
 
-  if (
-    node.powerAndThermal.temperatureC >= maxTempC
-    || node.powerAndThermal.thermalState === "serious"
-    || node.powerAndThermal.thermalState === "critical"
-  ) {
+  if (node.powerAndThermal.temperatureC >= maxTempC || node.powerAndThermal.thermalState === "serious" || node.powerAndThermal.thermalState === "critical") {
     return disqualify("THERMAL_LIMIT_EXCEEDED", `노드 발열 한계 도달(${node.powerAndThermal.temperatureC}℃, 상태=${node.powerAndThermal.thermalState}).`);
   }
   if (node.powerAndThermal.onBattery && node.powerAndThermal.batteryPercent < minBattery) {
@@ -342,10 +182,15 @@ export function scoreHomePoolNodeForWorkload(
       : { gpu: 0.82, cpu: 0.18 };
 
   const baseScore = gpuScore * weights.gpu + cpuScore * weights.cpu;
-  const rttFactor = node.iceCandidateType === "host" ? 1.1 : 1 / (1 + Math.max(0, node.rttMs) / 80);
-  const queueFactor = 1 / (1 + Math.max(0, node.queueDepth) * 0.25);
+  const bothHost = node.localIceCandidateType === "host" && node.remoteIceCandidateType === "host";
+  const rttFactor = bothHost ? 1.1 : 1 / (1 + node.rttMs / 80);
+  const queueFactor = 1 / (1 + node.queueDepth * 0.25);
   const batteryFactor = node.powerAndThermal.onBattery ? 0.75 : 1.0;
-  const weightedScore = Number(Math.max(1, baseScore * rttFactor * queueFactor * batteryFactor).toFixed(2));
+  const rawWeighted = baseScore * rttFactor * queueFactor * batteryFactor;
+  if (!Number.isFinite(rawWeighted) || rawWeighted <= 0) {
+    return disqualify("INVALID_TELEMETRY", "가중치 점수가 유한한 양수가 아닙니다.");
+  }
+  const weightedScore = Number(Math.max(1, rawWeighted).toFixed(2));
 
   return {
     nodeId: node.nodeId,
@@ -354,20 +199,33 @@ export function scoreHomePoolNodeForWorkload(
     gpuScore,
     cpuScore,
     disqualificationCode: null,
-    reason: `가용 노드(통합 점수 ${weightedScore}, GPU=${gpuScore}, CPU=${cpuScore}, 경로=${node.iceCandidateType})`,
+    reason: `가용 노드(통합 점수 ${weightedScore}, GPU=${gpuScore}, CPU=${cpuScore}, 경로=${node.localIceCandidateType}/${node.remoteIceCandidateType})`,
   };
 }
 
+/** 유계(bounded) 가중치 타일 배분기 — `while` 루프를 제거해 무한 루프를 수학적으로 원천 차단한다. */
 function allocateTilesByWeightedScore(
   tiles: readonly RenderTileTask[],
   eligibleNodes: readonly NodeHealthAssessment[],
-): TileNodeAssignment[] {
+): TileNodeAssignment[] | null {
+  if (tiles.length === 0) return [];
   const totalScore = eligibleNodes.reduce((sum, item) => sum + item.weightedScore, 0);
+  if (!Number.isFinite(totalScore) || totalScore <= 0) return null;
+
+  const uniqueEligible = new Map<string, NodeHealthAssessment>();
+  for (const node of eligibleNodes) {
+    if (!uniqueEligible.has(node.nodeId) && Number.isFinite(node.weightedScore) && node.weightedScore > 0) {
+      uniqueEligible.set(node.nodeId, node);
+    }
+  }
+  const orderedNodes = [...uniqueEligible.values()];
+  if (orderedNodes.length === 0) return null;
+
   const counts = new Map<string, number>();
   const remainders: Array<{ readonly nodeId: string; readonly frac: number; readonly score: number }> = [];
   let assignedTotal = 0;
 
-  for (const node of eligibleNodes) {
+  for (const node of orderedNodes) {
     const exact = (tiles.length * node.weightedScore) / totalScore;
     const whole = Math.floor(exact);
     counts.set(node.nodeId, whole);
@@ -375,22 +233,29 @@ function allocateTilesByWeightedScore(
     remainders.push({ nodeId: node.nodeId, frac: exact - whole, score: node.weightedScore });
   }
   remainders.sort((a, b) => b.frac - a.frac || b.score - a.score);
-  for (let i = 0; i < tiles.length - assignedTotal; i += 1) {
+  const leftover = tiles.length - assignedTotal;
+  for (let i = 0; i < leftover; i += 1) {
     const pick = remainders[i % remainders.length];
     counts.set(pick.nodeId, (counts.get(pick.nodeId) ?? 0) + 1);
   }
 
   const slotQueue: string[] = [];
   const remainingSlots = new Map(counts);
-  while (slotQueue.length < tiles.length) {
-    for (const node of eligibleNodes) {
+  for (let round = 0; round < tiles.length && slotQueue.length < tiles.length; round += 1) {
+    let progressed = false;
+    for (const node of orderedNodes) {
+      if (slotQueue.length >= tiles.length) break;
       const left = remainingSlots.get(node.nodeId) ?? 0;
       if (left > 0) {
         slotQueue.push(node.nodeId);
         remainingSlots.set(node.nodeId, left - 1);
+        progressed = true;
       }
     }
+    if (!progressed) break;
   }
+  if (slotQueue.length !== tiles.length) return null;
+
   return tiles.map((tile, index) => ({
     tileId: tile.tileId,
     assignedTarget: "home-gpu-p2p",
@@ -400,44 +265,62 @@ function allocateTilesByWeightedScore(
   }));
 }
 
-/** 최대 4노드 개인 CPU+GPU 홈 렌더 풀 병렬 타일 분배 및 정직한 폴백 영수증 생성. */
+/** 최대 4노드 개인 CPU+GPU 홈 렌더 풀 병렬 타일 분배 및 실측 기반 정직한 폴백 영수증 생성. */
 export function distributeRenderTilesAcrossHomePool(
   input: HomePoolDistributionInput,
 ): HomePoolDistributionPlan {
   const blockedErrors: string[] = [];
-  if (input.nodes.length > MAX_PERSONAL_RENDER_POOL_NODES) {
-    blockedErrors.push(`개인 홈 렌더 풀은 최대 ${MAX_PERSONAL_RENDER_POOL_NODES}노드까지만 등록할 수 있습니다(현재 ${input.nodes.length}개).`);
+  const { uniqueNodes, duplicateIds } = deduplicateNodesById(input.nodes);
+  if (duplicateIds.length > 0) {
+    blockedErrors.push(`중복 nodeId가 감지되었습니다: ${[...new Set(duplicateIds)].join(", ")}`);
+  }
+  if (uniqueNodes.length > MAX_PERSONAL_RENDER_POOL_NODES) {
+    blockedErrors.push(`개인 홈 렌더 풀은 최대 ${MAX_PERSONAL_RENDER_POOL_NODES}노드까지만 등록할 수 있습니다(현재 ${uniqueNodes.length}개).`);
   }
 
   const fallbackLocalTarget = localFallbackTargetFor(input.workloadKind);
-  const assessments = input.nodes
-    .slice(0, MAX_PERSONAL_RENDER_POOL_NODES)
-    .map((node) => scoreHomePoolNodeForWorkload(node, input.workloadKind, input.thresholds));
+  const poolSlice = uniqueNodes.slice(0, MAX_PERSONAL_RENDER_POOL_NODES);
+  const nodeById = new Map(poolSlice.map((n) => [n.nodeId, n]));
+  const assessments = poolSlice.map((node) => scoreHomePoolNodeForWorkload(node, input.workloadKind, input.thresholds));
   const eligible = assessments.filter((entry) => entry.eligible).sort((a, b) => b.weightedScore - a.weightedScore);
 
+  const measuredTurnBytes = poolSlice.reduce(
+    (sum, n) => sum + (Number.isSafeInteger(n.sessionTurnBytesUsed) && (n.sessionTurnBytesUsed ?? 0) >= 0 ? (n.sessionTurnBytesUsed ?? 0) : 0),
+    0,
+  );
+
   if (eligible.length > 0 && blockedErrors.length === 0) {
+    const allActivePeersVerified = eligible.every((entry) => {
+      const n = nodeById.get(entry.nodeId);
+      if (!n) return false;
+      const authOk = n.trustScope === "same-account-device"
+        ? Boolean(n.sasVerified || n.accountSignedDeviceCertVerified)
+        : Boolean(n.sasVerified);
+      return Boolean(n.e2eeVerified && authOk);
+    });
     const boundary = assertManuscriptNeverLeavesPersonalBoundary({
       visibility: input.manuscriptVisibility,
       destination: "home-gpu-p2p",
-      e2eeAndSasVerified: true,
+      e2eeAndPeerAuthVerified: allActivePeersVerified,
     });
+    const allocated = boundary.allowed ? allocateTilesByWeightedScore(input.tiles, eligible) : null;
     if (!boundary.allowed) {
       blockedErrors.push(boundary.reason);
-    } else {
+    } else if (allocated !== null) {
       return {
         ok: true,
         jobId: input.jobId,
         workloadKind: input.workloadKind,
         cipherSuite: HOME_P2P_CIPHER_SUITE,
         activeHomeNodeIds: eligible.map((item) => item.nodeId),
-        assignments: allocateTilesByWeightedScore(input.tiles, eligible),
+        assignments: allocated,
         nodeAssessments: assessments,
         receipt: {
           executionMode: "home-p2p-pool",
           fallbackTriggered: false,
           fallbackReasons: [],
           manuscriptExposedToCloud: false,
-          turnBytesConsumed: 0,
+          turnBytesConsumed: measuredTurnBytes,
           cardOverageKrw: 0,
           onpodCreditEstimatedKrw: 0,
           onpodCreditCapEnforced: true,
@@ -451,16 +334,20 @@ export function distributeRenderTilesAcrossHomePool(
   const fallbackReasons = assessments.filter((item) => !item.eligible).map((item) => `${item.nodeId}: ${item.reason}`);
   if (fallbackReasons.length === 0) fallbackReasons.push("연결된 개인 홈 PC 노드가 없어 로컬 기기로 즉시 폴백합니다.");
 
-  const estimatedCredit = Math.max(0, input.estimatedOnpodJobCreditKrw ?? 0);
-  const availableCredit = Math.max(0, input.availableOnpodCreditKrw ?? 0);
-  const creditCap = Math.max(0, input.monthlyOnpodCreditCapKrw ?? 0);
+  const estimatedCredit = isFiniteInRange(input.estimatedOnpodJobCreditKrw ?? 0, 0, 100_000_000) ? (input.estimatedOnpodJobCreditKrw ?? 0) : 0;
+  const availableCredit = isFiniteInRange(input.availableOnpodCreditKrw ?? 0, 0, 100_000_000) ? (input.availableOnpodCreditKrw ?? 0) : 0;
+  const creditCap = isFiniteInRange(input.monthlyOnpodCreditCapKrw ?? 0, 0, 100_000_000) ? (input.monthlyOnpodCreditCapKrw ?? 0) : 0;
+  const onpodCapSatisfied = estimatedCredit > 0 && estimatedCredit <= availableCredit && estimatedCredit <= creditCap;
+  const onpodBoundary = assertManuscriptNeverLeavesPersonalBoundary({
+    visibility: input.manuscriptVisibility,
+    destination: "onpod-credit-safety-pin",
+  });
   const canUseOnpodCreditSafetyPin = Boolean(
-    input.exceedsLocalWebGpuBudget
+    blockedErrors.length === 0
+    && input.exceedsLocalWebGpuBudget
     && input.explicitOnpodBurstApproval
-    && input.manuscriptVisibility === "public-published"
-    && estimatedCredit > 0
-    && estimatedCredit <= availableCredit
-    && estimatedCredit <= creditCap,
+    && onpodBoundary.allowed
+    && onpodCapSatisfied,
   );
 
   const localAssignments: TileNodeAssignment[] = input.tiles.map((tile) => ({
@@ -484,29 +371,29 @@ export function distributeRenderTilesAcrossHomePool(
           executionMode: "onpod-credit-safety-pin",
           fallbackTriggered: true,
           fallbackReasons,
-          manuscriptExposedToCloud: false,
-          turnBytesConsumed: 0,
+          manuscriptExposedToCloud: true,
+          turnBytesConsumed: measuredTurnBytes,
           cardOverageKrw: 0,
           onpodCreditEstimatedKrw: estimatedCredit,
-          onpodCreditCapEnforced: true,
-          summaryKo: `홈 PC 직결 불가 및 초고부하 예외로 보유 Onpod 크레딧 안전핀(월 상한 캡 ₩${creditCap.toLocaleString("en-US")} 내 ₩${estimatedCredit.toLocaleString("en-US")} 차감, 카드 초과 ₩0)으로 전환합니다.`,
+          onpodCreditCapEnforced: onpodCapSatisfied,
+          summaryKo: `공개 에셋 초고부하 예외로 보유 Onpod 크레딧 안전핀(월 상한 캡 ₩${creditCap.toLocaleString("en-US")} 내 ₩${estimatedCredit.toLocaleString("en-US")} 차감, 카드 초과 ₩0)으로 전환합니다.`,
         }
       : {
           executionMode: fallbackLocalTarget,
           fallbackTriggered: true,
           fallbackReasons,
           manuscriptExposedToCloud: false,
-          turnBytesConsumed: 0,
+          turnBytesConsumed: measuredTurnBytes,
           cardOverageKrw: 0,
           onpodCreditEstimatedKrw: 0,
-          onpodCreditCapEnforced: true,
-          summaryKo: `홈 PC 오프라인/직결 불가로 ${fallbackLocalTarget}로 무중단 폴백했습니다(미공개 원고 외부 미전송 · TURN 0B · 과금 ₩0).`,
+          onpodCreditCapEnforced: creditCap >= 0,
+          summaryKo: `홈 PC 오프라인/직결 불가로 ${fallbackLocalTarget}로 무중단 폴백했습니다(미공개 원고 외부 미전송 · 카드 과금 ₩0).`,
         },
     blockedErrors,
   };
 }
 
-/** 실행 중 노트북 배터리 저하·발열·VRAM 상한 초과·오프라인 시 미완료 타일만 건강한 노드(또는 로컬)로 자동 이관한다. */
+/** 실행 중 노트북 배터리 저하·발열·VRAM 상한 초과·오프라인 시 모든 타일을 유실 없이 자동 이관한다. */
 export function redispatchOverheatedOrLowBatteryTiles(input: {
   readonly workloadKind: RenderWorkloadKind;
   readonly currentAssignments: readonly TileNodeAssignment[];
@@ -515,7 +402,10 @@ export function redispatchOverheatedOrLowBatteryTiles(input: {
   readonly thresholds?: HomePoolSafetyThresholds;
 }): RedispatchResult {
   const completedSet = new Set(input.completedTileIds);
-  const assessments = input.latestNodes.map((node) => scoreHomePoolNodeForWorkload(node, input.workloadKind, input.thresholds));
+  const { uniqueNodes } = deduplicateNodesById(input.latestNodes);
+  const assessments = uniqueNodes
+    .slice(0, MAX_PERSONAL_RENDER_POOL_NODES)
+    .map((node) => scoreHomePoolNodeForWorkload(node, input.workloadKind, input.thresholds));
   const assessmentMap = new Map(assessments.map((item) => [item.nodeId, item]));
   const healthyNodes = assessments.filter((item) => item.eligible).sort((a, b) => b.weightedScore - a.weightedScore);
 

@@ -1,13 +1,6 @@
 /**
  * 0원 엣지 가속 엔진 공개 배럴 (`studio-edge-accelerators`).
  *
- * - `rfc9842-compression-dictionary`: IETF RFC 9842 공유 사전 협상·`Vary` 검증·델타 절감률 계산기
- * - `r2-http-range-sqlite-fts5`: 4096B 정렬 R2 HTTP-Range SQLite FTS5 검색 플래너·`Accept-Encoding: identity` 가드·LRU 캐시
- * - `personal-home-gpu-p2p-types` / `personal-home-gpu-p2p-crypto` / `personal-home-gpu-p2p-offload`:
- *   3단계 무마찰 페어링 · ECDH P-256/HKDF-SHA256/AES-256-GCM · 10초 QR+6자리 SAS · FastCDC 델타 ·
- *   듀얼 WebRTC DataChannel · 최대 4노드 CPU+GPU 홈 렌더 풀 · 배터리/발열/VRAM 자동 이관 ·
- *   TURN 폭주 0원 차단 · 정직한 폴백 영수증 · Cloudflare KV 쓰기 금지 가드
- *
  * 번들 불변식: Studio eager 진입 그래프에서 이 모듈을 정적 import하지 않는다.
  */
 
@@ -24,6 +17,7 @@ export {
   formatUseAsDictionaryHeader,
   matchesDictionaryUrlPattern,
   negotiateCompressionDictionary,
+  parseAcceptEncodingTokens,
   parseAvailableDictionaryHeader,
   parseUseAsDictionaryHeader,
   validateDictionaryCacheHeaders,
@@ -46,19 +40,23 @@ export {
 } from "./rfc9842-compression-dictionary";
 
 export {
+  DEFAULT_ALLOWED_R2_ORIGINS,
+  DEFAULT_MAX_PAGES_PER_QUERY,
+  DEFAULT_MAX_TOTAL_FETCH_BYTES,
   MAX_FTS5_QUERY_LENGTH,
   MAX_FTS5_TOKEN_COUNT,
   REQUIRED_RANGE_ACCEPT_ENCODING,
   SQLITE_DEFAULT_PAGE_SIZE,
   SQLITE_HEADER_MAGIC,
-  SqliteRangePageLruCache,
   TARGET_SEARCH_MAX_BYTES,
   TARGET_SEARCH_MIN_BYTES,
   VALID_SQLITE_PAGE_SIZES,
   assertIdentityEncodingForRangeResponse,
   buildR2RangeRequestHeaders,
+  buildR2UncompressedObjectUploadHeaders,
   evaluateZeroComputeSearchMetrics,
   normalizeAndEscapeFts5Query,
+  normalizeR2Etag,
   planSqliteBTreeRangeRequests,
   validatePageAlignedSqliteDatabase,
   type BTreeRangePlanOptions,
@@ -67,9 +65,12 @@ export {
   type R2RangeRequestDescriptor,
   type R2RangeResponseValidationInput,
   type R2RangeResponseValidationResult,
+  type RangeRequestContext,
   type SqliteDatabaseAlignmentResult,
   type ZeroComputeSearchMetrics,
 } from "./r2-http-range-sqlite-fts5";
+
+export { SqliteRangePageLruCache } from "./r2-http-range-page-cache";
 
 export {
   CLOUDFLARE_KV_EVENTUAL_CONSISTENCY_SECONDS,
@@ -80,6 +81,7 @@ export {
   HOME_P2P_DEFAULT_CHUNK_BYTES,
   HOME_P2P_DEFAULT_QR_TTL_MS,
   HOME_P2P_DUAL_CHANNELS,
+  HOME_P2P_MAX_CHUNKS_PER_JOB,
   HOME_P2P_MAX_CHUNK_BYTES,
   HOME_P2P_PROTOCOL_VERSION,
   HOME_P2P_QR_MAX_TTL_MS,
@@ -87,17 +89,22 @@ export {
   LAN_DIRECT_ESTIMATED_RTT_MS,
   MAX_CONTROL_ONLY_OVER_TURN_BYTES,
   MAX_PERSONAL_RENDER_POOL_NODES,
+  MAX_SESSION_TURN_CONTROL_BYTES,
+  SAFE_SESSION_AND_PREFERENCE_STORES,
   type AesGcmEncryptedEnvelope,
   type CloudflareKvGuardResult,
   type DataChannelReadyState,
+  type DirectionalHomePeerSessionKeys,
   type EffortlessPairingInput,
   type EffortlessPairingPlan,
   type FastCdcChunkEntry,
   type FastCdcDeltaPlan,
   type HardwareViewportPreviewPlan,
   type HardwareViewportPreviewRequest,
+  type HomePeerDirection,
   type HomePeerEcdhKeyPair,
   type HomePeerQrPairingPayload,
+  type HomePeerRole,
   type HomePeerTrustScope,
   type HomePoolDistributionInput,
   type HomePoolDistributionPlan,
@@ -116,6 +123,8 @@ export {
   type RenderDestinationKind,
   type RenderTileTask,
   type RenderWorkloadKind,
+  type SafeStorageTargetKind,
+  type SasConfirmationChannel,
   type StorageDataCategory,
   type StorageTargetKind,
   type TileChunkReassemblyResult,
@@ -126,23 +135,29 @@ export {
 } from "./personal-home-gpu-p2p-types";
 
 export {
+  HomePeerReplayWindow,
   base64UrlToBytes,
   bytesToBase64Url,
   bytesToHex,
   computeSha256HexBytes,
+  createPublicKeyCommitment,
   decodeHomePeerQrPairingPayload,
   decryptP2pPayloadAesGcm,
-  deriveHomePeerAesGcmKey,
+  deriveDirectionalHomePeerSessionKeys,
   deriveSixDigitSasCode,
   encodeHomePeerQrPairingPayload,
   encryptP2pPayloadAesGcm,
   generateHomePeerEcdhKeyPair,
   generateRandomNonceHex,
+  verifyPublicKeyCommitment,
+  verifySixDigitSasHandshake,
+} from "./personal-home-gpu-p2p-crypto";
+
+export {
   planFastCdcDeltaChunks,
   splitPayloadIntoVerifiedTileChunks,
   verifyAndReassembleTileChunks,
-  verifySixDigitSasHandshake,
-} from "./personal-home-gpu-p2p-crypto";
+} from "./personal-home-gpu-p2p-chunks";
 
 export {
   assertManuscriptNeverLeavesPersonalBoundary,

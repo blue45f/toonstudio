@@ -1,9 +1,15 @@
 /**
  * 다중 AI 4단계 인프라 수명주기 정본 · DEPLOY_MANIFEST.json · 격리 템플릿 _STATUS.json ·
  * 중앙 GitHub Actions 워크플로 4자 정합성 검증기 (외부 npm 의존성 없음).
+ *
+ * 보안 불변식:
+ * - 퇴역 벤더 정규화 deny-list 검사 및 빈 URL/버킷/DB 거부.
+ * - 격리 템플릿 디렉터리의 심볼릭 링크 및 루트 외부 경로 탈출 차단(lstat/realpath).
+ * - 중앙 워크플로 `on:` 트리거 allowlist(`workflow_dispatch` 단독), `run:` 줄 이어쓰기·따옴표 제거
+ *   대소문자 무시 금지 명령 탐지, `70517470`의 deploy/rollback 인자 위치 사용 즉시 차단.
  */
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import { join, relative, resolve, sep } from "node:path";
 
 export const LIFECYCLE_MANIFEST_PATH = "config/deployment/multi-ai-infra-lifecycle.json";
 export const DEPLOY_MANIFEST_PATH = "deploy/DEPLOY_MANIFEST.json";
@@ -100,9 +106,37 @@ export const SECRET_LEAK_PATTERN =
   /(?:postgres(?:ql)?:\/\/[^:/@\s]+:[^@\s]+@|\b(?:opk?|op_u|op_k|gh[pousr])_[A-Za-z0-9_-]{8,}|\bBearer\s+[A-Za-z0-9._~+/=-]{12,}|\b(?:sk|rk)_(?:live|test)_[0-9A-Za-z]{20,}|\bcfat_[A-Za-z0-9_-]{20,})/iu;
 
 const ACTIVE_SURFACE_FORBIDDEN_VENDOR_PATTERN = /(?:\boracle\b|\boci\b|deploy\/oci)/iu;
+const RETIRED_VENDOR_DENY_PATTERN =
+  /(?:^|[-_./:\s])(?:vercel|render|onrender|neon|supabase|oracle|oci|aiven)(?:$|[-_./:\s])/iu;
 
 export function isPlainObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function isNonEmptyString(value) {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+function isPathWithinRoot(rootReal, targetReal) {
+  const rel = relative(rootReal, targetReal);
+  return rel !== "" && !rel.startsWith("..") && !rel.startsWith(`..${sep}`) && rel !== "..";
+}
+
+function assertNotSymlinkInsideRoot(rootDir, relativePath, issues) {
+  const rootReal = realpathSync(rootDir);
+  const fullPath = resolve(rootDir, relativePath);
+  if (!existsSync(fullPath)) return null;
+  const stat = lstatSync(fullPath);
+  if (stat.isSymbolicLink()) {
+    issues.push(`심볼릭 링크가 감지되어 차단했습니다: ${relativePath}`);
+    return null;
+  }
+  const realTarget = realpathSync(fullPath);
+  if (!isPathWithinRoot(rootReal, realTarget)) {
+    issues.push(`저장소 루트 외부를 가리키는 경로가 감지되었습니다: ${relativePath}`);
+    return null;
+  }
+  return { fullPath, realTarget, stat };
 }
 
 function readJsonFile(rootDir, relativePath, issues) {
@@ -111,7 +145,10 @@ function readJsonFile(rootDir, relativePath, issues) {
     issues.push(`필수 정본 파일이 없습니다: ${relativePath}`);
     return null;
   }
-  const raw = readFileSync(fullPath, "utf8");
+  const checked = assertNotSymlinkInsideRoot(rootDir, relativePath, issues);
+  if (!checked) return null;
+
+  const raw = readFileSync(checked.fullPath, "utf8");
   if (SECRET_LEAK_PATTERN.test(raw)) {
     issues.push(`민감 자격증명 패턴이 감지되었습니다: ${relativePath}`);
   }
@@ -123,6 +160,16 @@ function readJsonFile(rootDir, relativePath, issues) {
   }
 }
 
+function assertNonEmptyEqual(label, left, right, issues) {
+  if (!isNonEmptyString(left) || !isNonEmptyString(right)) {
+    issues.push(`${label} 값이 비어 있거나 문자열이 아닙니다.`);
+    return;
+  }
+  if (left.trim() !== right.trim()) {
+    issues.push(`${label} 값이 deploy/DEPLOY_MANIFEST.json과 불일치합니다.`);
+  }
+}
+
 function validateLifecycleUnits(lifecycle, manifest, issues) {
   const units = Array.isArray(lifecycle.units) ? lifecycle.units : [];
   if (units.length === 0) {
@@ -130,21 +177,38 @@ function validateLifecycleUnits(lifecycle, manifest, issues) {
     return { countsByState: {} };
   }
 
-  const seenIds = new Set();
+  const seenNormalizedIds = new Set();
   const byId = new Map();
   const countsByState = Object.fromEntries(LIFECYCLE_STATES.map((state) => [state, 0]));
 
   for (const unit of units) {
-    if (!isPlainObject(unit) || typeof unit.id !== "string" || !unit.id.trim()) {
+    if (!isPlainObject(unit) || !isNonEmptyString(unit.id)) {
       issues.push(`${LIFECYCLE_MANIFEST_PATH}: 유효하지 않은 unit 항목이 있습니다.`);
       continue;
     }
-    if (seenIds.has(unit.id)) issues.push(`${LIFECYCLE_MANIFEST_PATH}: 중복 unit id가 있습니다(${unit.id}).`);
-    seenIds.add(unit.id);
-    byId.set(unit.id, unit);
+    const rawId = unit.id;
+    const normalizedId = rawId.trim().toLowerCase();
+    if (rawId !== normalizedId) {
+      issues.push(`${LIFECYCLE_MANIFEST_PATH}: unit id '${rawId}'는 공백 없는 소문자 정규화 문자열이어야 합니다.`);
+    }
+    if (seenNormalizedIds.has(normalizedId)) {
+      issues.push(`${LIFECYCLE_MANIFEST_PATH}: 중복 unit id가 있습니다(${normalizedId}).`);
+    }
+    seenNormalizedIds.add(normalizedId);
+    byId.set(normalizedId, unit);
+
     if (!LIFECYCLE_STATES.includes(unit.lifecycleState)) {
-      issues.push(`${LIFECYCLE_MANIFEST_PATH}: unit '${unit.id}'의 lifecycleState('${String(unit.lifecycleState)}')가 4종 enum 밖입니다.`);
+      issues.push(`${LIFECYCLE_MANIFEST_PATH}: unit '${rawId}'의 lifecycleState('${String(unit.lifecycleState)}')가 4종 enum 밖입니다.`);
       continue;
+    }
+
+    if (unit.lifecycleState !== "retired-forbidden") {
+      const candidateFields = [normalizedId, unit.provider, unit.name, unit.url, unit.app, unit.service]
+        .filter((v) => typeof v === "string")
+        .join(" ");
+      if (RETIRED_VENDOR_DENY_PATTERN.test(candidateFields)) {
+        issues.push(`${LIFECYCLE_MANIFEST_PATH}: 퇴역 벤더 식별자가 '${unit.lifecycleState}' 상태 단위('${rawId}')에 혼입되었습니다.`);
+      }
     }
     countsByState[unit.lifecycleState] += 1;
   }
@@ -165,18 +229,10 @@ function validateLifecycleUnits(lifecycle, manifest, issues) {
   checkRequired(REQUIRED_RETIRED_FORBIDDEN_IDS, "retired-forbidden");
 
   const active = isPlainObject(manifest?.activeInfra) ? manifest.activeInfra : {};
-  if (byId.get("cloudflare-static")?.url !== active["cloudflare-static"]?.url) {
-    issues.push("cloudflare-static URL이 deploy/DEPLOY_MANIFEST.json과 불일치합니다.");
-  }
-  if (byId.get("cloudflare-r2-public-assets")?.bucket !== active["cloudflare-static"]?.r2Bucket) {
-    issues.push("cloudflare-r2-public-assets 버킷명이 deploy/DEPLOY_MANIFEST.json과 불일치합니다.");
-  }
-  if (byId.get("onpod-seoul-api")?.url !== active["onpod-seoul-api"]?.url) {
-    issues.push("onpod-seoul-api URL이 deploy/DEPLOY_MANIFEST.json과 불일치합니다.");
-  }
-  if (byId.get("onpod-seoul-db")?.database !== active["onpod-seoul-db"]?.database) {
-    issues.push("onpod-seoul-db DB명이 deploy/DEPLOY_MANIFEST.json과 불일치합니다.");
-  }
+  assertNonEmptyEqual("cloudflare-static.url", byId.get("cloudflare-static")?.url, active["cloudflare-static"]?.url, issues);
+  assertNonEmptyEqual("cloudflare-r2-public-assets.bucket", byId.get("cloudflare-r2-public-assets")?.bucket, active["cloudflare-static"]?.r2Bucket, issues);
+  assertNonEmptyEqual("onpod-seoul-api.url", byId.get("onpod-seoul-api")?.url, active["onpod-seoul-api"]?.url, issues);
+  assertNonEmptyEqual("onpod-seoul-db.database", byId.get("onpod-seoul-db")?.database, active["onpod-seoul-db"]?.database, issues);
 
   const burstUnit = byId.get("onpod-incheon-h100");
   if (burstUnit && (burstUnit.autoDeployAllowed !== false || burstUnit.autoFailoverAllowed !== false || burstUnit.hourlyRateKrw !== 4965)) {
@@ -184,7 +240,7 @@ function validateLifecycleUnits(lifecycle, manifest, issues) {
   }
 
   for (const retiredEntry of Array.isArray(manifest?.retiredInfra) ? manifest.retiredInfra : []) {
-    const retiredId = typeof retiredEntry === "string" ? retiredEntry : retiredEntry?.id;
+    const retiredId = (typeof retiredEntry === "string" ? retiredEntry : retiredEntry?.id)?.trim().toLowerCase();
     if (retiredId && byId.get(retiredId)?.lifecycleState !== "retired-forbidden") {
       issues.push(`DEPLOY_MANIFEST.json의 퇴역 항목 '${retiredId}'가 retired-forbidden에 반영되지 않았습니다.`);
     }
@@ -213,6 +269,12 @@ function validateQuarantinedTemplates(rootDir, issues) {
       }
     }
   }
+  const capDir = join(rootDir, "deploy/capability-worker");
+  if (existsSync(capDir)) {
+    for (const entry of readdirSync(capDir)) {
+      assertNotSymlinkInsideRoot(rootDir, join("deploy/capability-worker", entry), issues);
+    }
+  }
 
   const fedRes = readJsonFile(rootDir, FEDERATED_DATA_PLANE_STATUS_PATH, issues);
   if (fedRes) {
@@ -231,14 +293,133 @@ function validateQuarantinedTemplates(rootDir, issues) {
     }
     const fedDir = join(rootDir, "deploy/federated-data-plane");
     if (existsSync(fedDir)) {
-      for (const entry of readdirSync(fedDir, { withFileTypes: true })) {
-        if (!entry.isDirectory() || entry.name === "supabase") continue;
-        if (classifications[entry.name]?.lifecycleState !== "optional-offload-lane") {
-          issues.push(`${FEDERATED_DATA_PLANE_STATUS_PATH}: 하위 디렉터리 '${entry.name}'는 'optional-offload-lane'으로 분류되어야 합니다.`);
+      for (const entryName of readdirSync(fedDir)) {
+        const relEntry = join("deploy/federated-data-plane", entryName);
+        const checked = assertNotSymlinkInsideRoot(rootDir, relEntry, issues);
+        if (!checked || !checked.stat.isDirectory()) continue;
+        if (entryName === "supabase") continue;
+        if (classifications[entryName]?.lifecycleState !== "optional-offload-lane") {
+          issues.push(`${FEDERATED_DATA_PLANE_STATUS_PATH}: 하위 디렉터리 '${entryName}'는 'optional-offload-lane'으로 분류되어야 합니다.`);
         }
       }
     }
   }
+}
+
+function stripYamlComment(line) {
+  let quote = "";
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (quote) {
+      if (ch === quote && line[i - 1] !== "\\") quote = "";
+    } else if (ch === "'" || ch === '"') {
+      quote = ch;
+    } else if (ch === "#" && (i === 0 || /\s/u.test(line[i - 1]))) {
+      return line.slice(0, i);
+    }
+  }
+  return line;
+}
+
+function unquoteYamlKey(rawKey) {
+  const trimmed = rawKey.trim();
+  if ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'"))) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
+/**
+ * 외부 YAML 라이브러리 없이 워크플로 최상위 `on:` 트리거 키 목록을 정확히 추출한다.
+ * 스칼라(`on: workflow_dispatch`), 플로우 배열(`on: [a, b]`), 플로우 맵(`on: { a: {} }`), 블록 맵 모두 파싱한다.
+ */
+export function extractWorkflowTriggerKeys(workflowSource) {
+  const lines = workflowSource.split(/\r?\n/u);
+  const triggerKeys = [];
+  let inOnBlock = false;
+  let blockChildIndent = null;
+
+  for (const rawLine of lines) {
+    const clean = stripYamlComment(rawLine);
+    if (!clean.trim()) continue;
+    const indent = clean.length - clean.trimStart().length;
+
+    if (!inOnBlock) {
+      const onMatch = /^(?:"on"|'on'|on)\s*:\s*(.*)$/u.exec(clean);
+      if (!onMatch) continue;
+      const rest = onMatch[1].trim();
+      if (!rest) {
+        inOnBlock = true;
+        blockChildIndent = null;
+        continue;
+      }
+      if (rest.startsWith("[") && rest.endsWith("]")) {
+        for (const item of rest.slice(1, -1).split(",")) {
+          const key = unquoteYamlKey(item);
+          if (key) triggerKeys.push(key);
+        }
+      } else if (rest.startsWith("{") && rest.endsWith("}")) {
+        for (const pair of rest.slice(1, -1).split(",")) {
+          const colon = pair.indexOf(":");
+          const key = unquoteYamlKey(colon >= 0 ? pair.slice(0, colon) : pair);
+          if (key) triggerKeys.push(key);
+        }
+      } else {
+        triggerKeys.push(unquoteYamlKey(rest));
+      }
+      break;
+    }
+
+    if (indent === 0) break;
+    if (blockChildIndent === null) blockChildIndent = indent;
+    if (indent === blockChildIndent) {
+      const keyMatch = /^([^:]+?)\s*:/u.exec(clean.trim());
+      if (keyMatch) triggerKeys.push(unquoteYamlKey(keyMatch[1]));
+    }
+  }
+  return triggerKeys;
+}
+
+/** 워크플로의 모든 `run:` 스크립트 블록을 추출하고 줄 이어쓰기(`\`+개행)를 병합한다. */
+export function extractWorkflowRunBlocks(workflowSource) {
+  const lines = workflowSource.split(/\r?\n/u);
+  const blocks = [];
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    const match = /^(\s*)(?:-\s+)?run\s*:\s*(.*)$/u.exec(line);
+    if (!match) continue;
+    const baseIndent = match[1].length + (line.trimStart().startsWith("-") ? 2 : 0);
+    const rest = match[2].trim();
+
+    if (/^[|>][+-]?\d*$/u.test(rest)) {
+      const blockLines = [];
+      let contentIndent = null;
+      for (let j = i + 1; j < lines.length; j += 1) {
+        const nextLine = lines[j];
+        if (!nextLine.trim()) {
+          blockLines.push("");
+          continue;
+        }
+        const nextIndent = nextLine.length - nextLine.trimStart().length;
+        if (nextIndent <= baseIndent) break;
+        if (contentIndent === null) contentIndent = nextIndent;
+        blockLines.push(nextLine.slice(Math.min(contentIndent, nextIndent)));
+        i = j;
+      }
+      blocks.push(blockLines.join("\n"));
+    } else if (rest) {
+      blocks.push(unquoteYamlKey(stripYamlComment(rest)));
+    }
+  }
+  return blocks;
+}
+
+function normalizeShellBlockForAudit(block) {
+  return block
+    .replace(/\\\r?\n\s*/gu, " ")
+    .replace(/["'`]/gu, "")
+    .toLowerCase();
 }
 
 function validateCentralWorkflowAlignment(rootDir, issues) {
@@ -247,19 +428,47 @@ function validateCentralWorkflowAlignment(rootDir, issues) {
     issues.push(`중앙 배포 워크플로가 없습니다: ${CLOUD_DEPLOY_WORKFLOW_PATH}`);
     return;
   }
-  const source = readFileSync(workflowPath, "utf8");
+  const checked = assertNotSymlinkInsideRoot(rootDir, CLOUD_DEPLOY_WORKFLOW_PATH, issues);
+  if (!checked) return;
+
+  const source = readFileSync(checked.fullPath, "utf8");
   if (SECRET_LEAK_PATTERN.test(source)) issues.push(`${CLOUD_DEPLOY_WORKFLOW_PATH}: 민감 자격증명 패턴이 감지되었습니다.`);
-  if (!/^\s*workflow_dispatch:\s*$/mu.test(source)) {
-    issues.push(`${CLOUD_DEPLOY_WORKFLOW_PATH}: workflow_dispatch 트리거가 선언되어야 합니다.`);
+
+  const triggerKeys = extractWorkflowTriggerKeys(source);
+  if (triggerKeys.length !== 1 || triggerKeys[0] !== "workflow_dispatch") {
+    issues.push(
+      `${CLOUD_DEPLOY_WORKFLOW_PATH}: 워크플로 트리거는 오직 'workflow_dispatch' 단독 allowlist만 허용합니다(감지: ${triggerKeys.join(", ") || "없음"}).`,
+    );
   }
-  if (/^\s*(?:push|pull_request|schedule|workflow_run):\s*$/mu.test(source)) {
-    issues.push(`${CLOUD_DEPLOY_WORKFLOW_PATH}: 자동 트리거(push/pull_request/schedule/workflow_run)는 금지입니다.`);
-  }
-  for (const marker of ["smart-release", "verify-release-gate", "release-summary", "70517470", "verify-production-post-deploy-smoke.mjs"]) {
+
+  for (const marker of ["smart-release", "verify-release-gate", "release-summary", "verify-production-post-deploy-smoke.mjs"]) {
     if (!source.includes(marker)) issues.push(`${CLOUD_DEPLOY_WORKFLOW_PATH}: 필수 안전 계약 마커가 누락되었습니다(${marker}).`);
   }
-  if (/\bonpod\s+app\s+rollback\b|--attach-db\b/u.test(source)) {
-    issues.push(`${CLOUD_DEPLOY_WORKFLOW_PATH}: 금지 onpod 명령(onpod app rollback / --attach-db)이 포함되어 있습니다.`);
+
+  const runBlocks = extractWorkflowRunBlocks(source);
+  let hasPreCutoverGuard = false;
+  for (const rawBlock of runBlocks) {
+    const normalized = normalizeShellBlockForAudit(rawBlock);
+    if (/(?:!=|!==|\bnot\b)[^\n]*70517470/u.test(normalized)) {
+      hasPreCutoverGuard = true;
+    }
+
+    // 금지 onpod 명령 탐지 (플래그 끼워넣기·줄 이어쓰기·따옴표 분할·대소문자 우회 전부 차단)
+    if (
+      /\bonpod\b[^\n;|&]*(?:\bapp\b[^\n;|&]*\b(?:rollback|rm|delete)\b|\bdb\b[^\n;|&]*\b(?:rm|delete|rotate-password)\b)/u.test(normalized)
+      || /--attach-db\b|--replace-env\b/u.test(normalized)
+    ) {
+      issues.push(`${CLOUD_DEPLOY_WORKFLOW_PATH}: 금지 onpod 명령(rollback / --attach-db / rm / --replace-env)이 run 블록에 포함되어 있습니다.`);
+    }
+
+    // 70517470이 deploy 또는 rollback 명령 인자 위치에 등장하면 즉시 차단
+    if (/\b(?:deploy|rollback|versions\s+deploy)\b[^\n;|&]*70517470/u.test(normalized)) {
+      issues.push(`${CLOUD_DEPLOY_WORKFLOW_PATH}: 컷오버 이전 금지 버전(70517470)이 deploy/rollback 인자에 포함되어 있습니다.`);
+    }
+  }
+
+  if (!hasPreCutoverGuard) {
+    issues.push(`${CLOUD_DEPLOY_WORKFLOW_PATH}: 컷오버 이전 금지 버전(70517470) 배제 가드 조건(!= 70517470*)이 누락되었습니다.`);
   }
 }
 

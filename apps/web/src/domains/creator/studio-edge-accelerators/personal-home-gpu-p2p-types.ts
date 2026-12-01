@@ -6,11 +6,13 @@ export const HOME_P2P_PROTOCOL_VERSION = "toonstudio-home-p2p/1" as const;
 export const HOME_P2P_CIPHER_SUITE = "ECDH-P256-HKDF-SHA256-AES-256-GCM" as const;
 export const HOME_P2P_DEFAULT_CHUNK_BYTES = 64 * 1024;
 export const HOME_P2P_MAX_CHUNK_BYTES = 64 * 1024;
+export const HOME_P2P_MAX_CHUNKS_PER_JOB = 4096;
 export const HOME_P2P_QR_MIN_TTL_MS = 30_000;
 export const HOME_P2P_QR_MAX_TTL_MS = 10 * 60 * 1000;
 export const HOME_P2P_DEFAULT_QR_TTL_MS = 3 * 60 * 1000;
 export const MAX_PERSONAL_RENDER_POOL_NODES = 4;
 export const MAX_CONTROL_ONLY_OVER_TURN_BYTES = 16 * 1024;
+export const MAX_SESSION_TURN_CONTROL_BYTES = 256 * 1024;
 export const DEFAULT_OFFLOAD_HEARTBEAT_TIMEOUT_MS = 12_000;
 export const CLOUDFLARE_KV_FREE_DAILY_WRITE_LIMIT = 1000;
 export const CLOUDFLARE_KV_EVENTUAL_CONSISTENCY_SECONDS = 60;
@@ -19,6 +21,12 @@ export const LAN_DIRECT_ESTIMATED_RTT_MS = 2;
 export const FREE_PUBLIC_STUN_SERVERS = Object.freeze([
   "stun:stun.cloudflare.com:3478",
   "stun:stun.l.google.com:19302",
+] as const);
+
+export const SAFE_SESSION_AND_PREFERENCE_STORES = Object.freeze([
+  "opfs-indexeddb",
+  "signed-stateless-cookie",
+  "onpod-pg17-explicit",
 ] as const);
 
 export const HOME_P2P_DUAL_CHANNELS = Object.freeze({
@@ -42,6 +50,9 @@ export const HOME_P2P_DUAL_CHANNELS = Object.freeze({
 });
 
 export type HomePeerTrustScope = "same-account-device" | "nda-authorized-teammate";
+export type HomePeerRole = "initiator" | "responder";
+export type HomePeerDirection = "initiator-to-responder" | "responder-to-initiator";
+export type SasConfirmationChannel = "out-of-band-visual-or-voice" | "in-band-webrtc" | "signaling-server";
 export type ViewportPreviewCodec = "AV1" | "VP9" | "H.264";
 export type IceCandidateKind = "host" | "srflx" | "prflx" | "relay";
 export type DataChannelReadyState = "connecting" | "open" | "closing" | "closed";
@@ -75,11 +86,8 @@ export type StorageDataCategory =
   | "studio-preferences"
   | "read-only-edge-manifest";
 
-export type StorageTargetKind =
-  | "cloudflare-kv"
-  | "opfs-indexeddb"
-  | "signed-stateless-cookie"
-  | "onpod-pg17-explicit";
+export type SafeStorageTargetKind = (typeof SAFE_SESSION_AND_PREFERENCE_STORES)[number];
+export type StorageTargetKind = SafeStorageTargetKind | "cloudflare-kv" | (string & {});
 
 export interface HomePeerEcdhKeyPair {
   readonly publicKey: CryptoKey;
@@ -88,13 +96,25 @@ export interface HomePeerEcdhKeyPair {
   readonly publicKeyBase64Url: string;
 }
 
+export interface DirectionalHomePeerSessionKeys {
+  readonly role: HomePeerRole;
+  readonly sessionId: string;
+  readonly sendDirection: HomePeerDirection;
+  readonly receiveDirection: HomePeerDirection;
+  readonly sendKey: CryptoKey;
+  readonly receiveKey: CryptoKey;
+}
+
 export interface HomePeerQrPairingPayload {
   readonly protocol: typeof HOME_P2P_PROTOCOL_VERSION;
   readonly cipherSuite: typeof HOME_P2P_CIPHER_SUITE;
   readonly sessionId: string;
   readonly issuerDeviceId: string;
-  readonly trustScope: HomePeerTrustScope;
+  /** QR이 주장한 신뢰 범위(미검증 — 반드시 계정 인증서 또는 대면 SAS 확인으로 확정해야 함). */
+  readonly unverifiedClaimedTrustScope: HomePeerTrustScope;
+  readonly trustVerified: false;
   readonly publicKeyBase64Url: string;
+  readonly publicKeyCommitmentHex: string;
   readonly sessionNonceHex: string;
   readonly stunServers: readonly string[];
   readonly issuedAtMs: number;
@@ -109,6 +129,9 @@ export interface QrPairingDecodeResult {
 
 export interface AesGcmEncryptedEnvelope {
   readonly cipherSuite: typeof HOME_P2P_CIPHER_SUITE;
+  readonly sessionId: string;
+  readonly direction: HomePeerDirection;
+  readonly sequenceNumber: number;
   readonly ivBase64Url: string;
   readonly ciphertextBase64Url: string;
   readonly aadText: string;
@@ -188,6 +211,8 @@ export interface PresenceRegisteredDevice {
   readonly online: boolean;
   readonly sameLanSubnet?: boolean;
   readonly lastSeenAgeMs: number;
+  /** 계정 마스터 서명으로 검증된 기기 공개키 인증서 보유 여부. */
+  readonly accountSignedDeviceCertVerified?: boolean;
 }
 
 export interface EffortlessPairingInput {
@@ -201,6 +226,7 @@ export interface EffortlessPairingInput {
 export interface EffortlessPairingPlan {
   readonly stage: "same-account-one-click" | "qr-sas-10s-pairing";
   readonly discoverySource: "cloudflare-durable-object-presence" | "qr-sas-handshake";
+  readonly deviceKeyAuthMode: "account-signed-device-cert" | "ecdh-sas-required";
   readonly requiredUserClicks: number;
   readonly estimatedSetupSeconds: number;
   readonly requiresPortForwardingOrIpInput: false;
@@ -226,7 +252,11 @@ export interface HomePoolNodeState {
   readonly online: boolean;
   readonly e2eeVerified: boolean;
   readonly sasVerified: boolean;
-  readonly iceCandidateType: IceCandidateKind;
+  readonly accountSignedDeviceCertVerified?: boolean;
+  /** RTCPeerConnection.getStats()의 선택된 ICE 후보 쌍 — 양쪽 모두 검사해야 TURN 우회를 차단할 수 있다. */
+  readonly localIceCandidateType: IceCandidateKind;
+  readonly remoteIceCandidateType: IceCandidateKind;
+  readonly sessionTurnBytesUsed?: number;
   readonly controlChannelState: DataChannelReadyState;
   readonly tilesChannelState: DataChannelReadyState;
   readonly rttMs: number;
@@ -260,6 +290,7 @@ export interface HomePoolSafetyThresholds {
   readonly maxTemperatureC?: number;
   readonly maxVramUtilizationRatio?: number;
   readonly minRequiredVramMb?: number;
+  readonly maxSessionTurnBytes?: number;
 }
 
 export interface IceZeroOverageDecision {
@@ -268,9 +299,12 @@ export interface IceZeroOverageDecision {
     | "ALLOWED_LAN_HOST_DIRECT"
     | "ALLOWED_STUN_DIRECT_P2P"
     | "ALLOWED_CONTROL_ONLY_OVER_TURN"
-    | "BLOCKED_LARGE_RENDER_OVER_TURN";
+    | "BLOCKED_LARGE_RENDER_OVER_TURN"
+    | "BLOCKED_TURN_SESSION_BUDGET_EXCEEDED"
+    | "INVALID_PAYLOAD_BYTES";
   readonly transportPath: "lan-host-direct" | "stun-direct-p2p" | "turn-control-only" | "local-fallback";
   readonly turnBytesConsumed: number;
+  readonly cumulativeTurnBytes: number;
   readonly overageCostKrw: 0;
   readonly reason: string;
 }
@@ -297,9 +331,10 @@ export interface NodeHealthAssessment {
   readonly cpuScore: number;
   readonly disqualificationCode:
     | null
+    | "INVALID_TELEMETRY"
     | "UNTRUSTED_OWNERSHIP"
     | "OFFLINE_OR_TIMEOUT"
-    | "E2EE_OR_SAS_UNVERIFIED"
+    | "E2EE_OR_AUTH_UNVERIFIED"
     | "CHANNEL_NOT_OPEN"
     | "BLOCKED_LARGE_RENDER_OVER_TURN"
     | "THERMAL_LIMIT_EXCEEDED"
@@ -314,7 +349,7 @@ export interface HonestFallbackReceipt {
   readonly fallbackTriggered: boolean;
   readonly fallbackReasons: readonly string[];
   readonly manuscriptExposedToCloud: boolean;
-  readonly turnBytesConsumed: 0;
+  readonly turnBytesConsumed: number;
   readonly cardOverageKrw: 0;
   readonly onpodCreditEstimatedKrw: number;
   readonly onpodCreditCapEnforced: boolean;
@@ -364,9 +399,13 @@ export interface ManuscriptBoundaryCheckResult {
 
 export interface CloudflareKvGuardResult {
   readonly allowed: boolean;
-  readonly code: "ALLOWED_SAFE_STORE" | "ALLOWED_READ_ONLY_MANIFEST" | "FORBIDDEN_CLOUDFLARE_KV_SESSION_OR_SETTINGS_WRITE";
+  readonly code:
+    | "ALLOWED_SAFE_STORE"
+    | "ALLOWED_READ_ONLY_MANIFEST"
+    | "FORBIDDEN_CLOUDFLARE_KV_SESSION_OR_SETTINGS_WRITE"
+    | "FORBIDDEN_UNAPPROVED_STORE";
   readonly targetStore: StorageTargetKind;
   readonly dataCategory: StorageDataCategory;
-  readonly recommendedStores: readonly Exclude<StorageTargetKind, "cloudflare-kv">[];
+  readonly recommendedStores: readonly SafeStorageTargetKind[];
   readonly reason: string;
 }
