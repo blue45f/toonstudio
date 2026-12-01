@@ -53,6 +53,7 @@ export const WEBTOON_ESSENTIAL_30_POSES: readonly WebtoonPoseCatalogEntry[] = Ob
 ]);
 
 const SAFE_CREDENTIAL_BOOLEAN_KEYS = new Set(["hasapicredential"]);
+const SAFE_MANIFEST_LITERAL_VALUES = new Set(["paid-api-commercial"]);
 
 const DENIED_SECRET_KEY_PATTERN =
   /(?:apikey|secret|accesstoken|authtoken|refreshtoken|privatekey|signingkey|password|passwd|authorization|bearer|credential|token)/iu;
@@ -80,6 +81,7 @@ function scanValueRecursive(
     throw new Error(`시크릿 검사 최대 중첩 깊이(32)를 초과했습니다(${path}).`);
   }
   if (typeof value === "string") {
+    if (SAFE_MANIFEST_LITERAL_VALUES.has(value)) return;
     for (const pattern of SECRET_VALUE_PATTERNS) {
       if (pattern.test(value)) {
         throw new Error(`시크릿 패턴 누출이 감지되어 매니페스트 출력을 차단했습니다(${path}).`);
