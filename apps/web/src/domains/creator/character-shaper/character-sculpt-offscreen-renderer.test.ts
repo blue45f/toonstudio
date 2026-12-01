@@ -5,7 +5,7 @@ import {
   CharacterShaperThumbnailCache,
   acquireCharacterShaperOffscreenRenderer,
   enqueueCharacterShaperOffscreenJob,
-} from "./character-shaper-offscreen-renderer";
+} from "./character-sculpt-offscreen-renderer";
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
