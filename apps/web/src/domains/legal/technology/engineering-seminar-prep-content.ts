@@ -117,8 +117,8 @@ export const SEMINAR_PREP_QUESTIONS: readonly SeminarPrepQuestion[] = [
   {
     question: t("오픈소스를 고쳐 쓰면 유지 비용과 라이선스 부담은 어떻게 됩니까?", "What does patching open source cost in upkeep and license burden?"),
     answer: t(
-      "pnpm 패치 9개와 포크 2개(wgpu 30.0.1, braces)는 정확한 버전에 묶여 있어 올릴 때 다시 검토합니다. wgpu의 장치 연결은 toon-fabric으로 켜고 보안·도구 수정은 공통 적용하며, braces에는 중첩 깊이 100 가드가 있어 새 권고는 직접 확인합니다. 패치 3개로 unsafe-eval 의존성을 줄였고, 빌드가 생성한 고지를 바탕으로 소유자가 라이선스 의무 이행을 결정합니다.",
-      "The nine pnpm patches and two forks (wgpu 30.0.1 and braces) are pinned and need review when upgraded. wgpu's device adoption needs toon-fabric, its security and tooling patch applies to all builds, and the braces depth-100 guard needs manual advisory checks. Three patches reduce reliance on unsafe-eval, and the owner uses build-generated notices to decide how to meet the license obligations.",
+      "pnpm 패치 12개와 포크 1개(wgpu 30.0.1)는 정확한 버전에 묶여 있어 올릴 때 다시 검토합니다. wgpu의 장치 연결은 toon-fabric으로 켜고 보안·도구 수정은 공통 적용하며, braces는 레지스트리 3.0.3에 중첩 깊이 100 가드 패치를 얹었으므로 새 권고는 패치와 함께 직접 확인합니다. 패치 3개로 unsafe-eval 의존성을 줄였고, 빌드가 생성한 고지를 바탕으로 소유자가 라이선스 의무 이행을 결정합니다.",
+      "The twelve pnpm patches and one fork (wgpu 30.0.1) are pinned and need review when upgraded. wgpu's device adoption needs toon-fabric, its security and tooling patch applies to all builds, and braces is registry 3.0.3 with a depth-100 guard patch, so new advisories need manual checks together with the patch. Three patches reduce reliance on unsafe-eval, and the owner uses build-generated notices to decide how to meet the license obligations.",
     ),
     glossaryId: "pnpm-patch-fork",
     atlasId: "oss-pnpm-patches-no-unsafe-eval",
