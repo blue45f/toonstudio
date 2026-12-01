@@ -6,6 +6,7 @@
 import {
   detectCrossTitleCanonConflicts,
   evaluateAndMergeCanonBranch,
+  issuePdCanonOverrideDecision,
 } from "./org-canon-bible-branching";
 import {
   evaluateOrgRbacAccess,
@@ -25,7 +26,10 @@ import {
 import {
   computeOrgLedgerSha256,
   DEFAULT_ORG_SERVER_NOW_MS,
+  DEMO_ORG_SIGNING_SECRET,
+  GENESIS_LEDGER_HASH,
   isSafePositiveTimestampMs,
+  isValidSigningSecret,
   type OrgUniverseSelfCheckItem,
   type OrgUniverseSelfCheckReport,
 } from "./org-universe-vault-types";
@@ -39,13 +43,15 @@ export {
   type StudioOrgUniverseVaultPanelProps,
 } from "./StudioOrgUniverseVaultPanel";
 
-/** Track-9 전체 계약(충돌 차단 · PD 승인 · RBAC · 시트 게이트 · 외주 회수 · 프리팹 · 계보 체인)을 자가 검증한다. */
+/** Track-9 전체 계약(충돌 차단 · HMAC PD 승인 · RBAC · 시트 게이트 · 외주 회수 · 프리팹 · 계보 체인)을 자가 검증한다. */
 export function runOrgUniverseAndVaultSelfCheck(
   serverNowMs: number = DEFAULT_ORG_SERVER_NOW_MS,
+  signingSecret: string = DEMO_ORG_SIGNING_SECRET,
 ): OrgUniverseSelfCheckReport {
   const safeNow = isSafePositiveTimestampMs(serverNowMs) ? serverNowMs : DEFAULT_ORG_SERVER_NOW_MS;
+  const secret = isValidSigningSecret(signingSecret) ? signingSecret : DEMO_ORG_SIGNING_SECRET;
   const canon = createDemoOrgCanonWorkspace(safeNow);
-  const vault = createDemoOrgAssetVaultWorkspace(safeNow);
+  const vault = createDemoOrgAssetVaultWorkspace(safeNow, secret);
 
   const spinoffConflicts = detectCrossTitleCanonConflicts(canon.mainBranch, canon.spinoffBranch);
   const spinoffCriticalIds = spinoffConflicts
@@ -57,6 +63,18 @@ export function runOrgUniverseAndVaultSelfCheck(
     actorAccountId: "pd-han",
     actorRole: "studio-pd",
     serverNowMs: safeNow,
+    signingSecret: secret,
+    previousAuditHash: GENESIS_LEDGER_HASH,
+  });
+  const pdOverride = issuePdCanonOverrideDecision({
+    mainBranch: canon.mainBranch,
+    sourceBranch: canon.spinoffBranch,
+    approvedByAccountId: "pd-han",
+    approvedByRole: "studio-pd",
+    reason: "스핀오프 평행 외전 편성에 따른 총괄 PD 예외 승인",
+    approvedConflictIds: spinoffCriticalIds,
+    serverNowMs: safeNow,
+    signingSecret: secret,
   });
   const pdOverrideMerge = evaluateAndMergeCanonBranch({
     mainBranch: canon.mainBranch,
@@ -64,13 +82,9 @@ export function runOrgUniverseAndVaultSelfCheck(
     actorAccountId: "pd-han",
     actorRole: "studio-pd",
     serverNowMs: safeNow,
-    overrideDecision: {
-      approvedByAccountId: "pd-han",
-      approvedByRole: "studio-pd",
-      reason: "스핀오프 평행 외전 편성에 따른 총괄 PD 예외 승인",
-      approvedConflictIds: spinoffCriticalIds,
-      approvedAtMs: safeNow,
-    },
+    signingSecret: secret,
+    previousAuditHash: GENESIS_LEDGER_HASH,
+    overrideDecision: pdOverride,
   });
 
   const masterDownloadDeny = evaluateOrgRbacAccess({
@@ -80,6 +94,8 @@ export function runOrgUniverseAndVaultSelfCheck(
     action: "download-master-source",
     targetAsset: vault.vaultEntries[0],
     leases: vault.leases,
+    revocationReceipts: [],
+    signingSecret: secret,
     serverNowMs: safeNow,
   });
   const unreleasedDeny = evaluateOrgRbacAccess({
@@ -88,6 +104,8 @@ export function runOrgUniverseAndVaultSelfCheck(
     role: "external-contractor",
     action: "view-unreleased-canon",
     leases: vault.leases,
+    revocationReceipts: [],
+    signingSecret: secret,
     serverNowMs: safeNow,
   });
 
@@ -113,6 +131,9 @@ export function runOrgUniverseAndVaultSelfCheck(
     reasonKo: "자가 진단 외주 계약 종료 회수 검증",
     leases: vault.leases,
     serverNowMs: safeNow,
+    signingSecret: secret,
+    previousReceiptHash: GENESIS_LEDGER_HASH,
+    expectedPreviousReceiptHash: GENESIS_LEDGER_HASH,
   });
   const postRevokeAccess = evaluateOrgRbacAccess({
     orgId: vault.orgId,
@@ -123,6 +144,7 @@ export function runOrgUniverseAndVaultSelfCheck(
     sessionTokenId: "sess-ext-kim-a1",
     leases: offboarding.updatedLeases,
     revocationReceipts: offboarding.receipt ? [offboarding.receipt] : [],
+    signingSecret: secret,
     serverNowMs: safeNow,
   });
 
@@ -132,11 +154,19 @@ export function runOrgUniverseAndVaultSelfCheck(
     serverNowMs: safeNow,
   });
 
-  const lineageReport = buildOrgAssetLineageReport(vault.lineageRecords, safeNow);
+  const lineageReport = buildOrgAssetLineageReport(vault.lineageRecords, safeNow, {
+    signingSecret: secret,
+    trustedHeadHash: vault.lineageHeadHash,
+    trustedCount: vault.lineageCount,
+  });
   const tamperedRecords = vault.lineageRecords.map((record, idx) =>
     idx === 1 ? { ...record, revenuePoolKrw: record.revenuePoolKrw + 1 } : record,
   );
-  const tamperedCheck = verifyAssetLineageChain(tamperedRecords);
+  const tamperedCheck = verifyAssetLineageChain(tamperedRecords, {
+    signingSecret: secret,
+    trustedHeadHash: vault.lineageHeadHash,
+    trustedCount: vault.lineageCount,
+  });
 
   const checks: readonly OrgUniverseSelfCheckItem[] = [
     {
@@ -147,8 +177,11 @@ export function runOrgUniverseAndVaultSelfCheck(
     },
     {
       id: "canon-pd-override",
-      labelKo: "총괄 PD 명시적 사유 예외 병합 및 SHA-256 감사 해시",
-      passed: pdOverrideMerge.allowed && pdOverrideMerge.gate === "allow-with-override" && Boolean(pdOverrideMerge.auditEntryHash),
+      labelKo: "총괄 PD HMAC 바인딩 예외 병합 및 감사 해시",
+      passed:
+        pdOverrideMerge.allowed &&
+        pdOverrideMerge.gate === "allow-with-override" &&
+        Boolean(pdOverrideMerge.auditEntryHash),
       detailKo: `예외 승인 병합 게이트=${pdOverrideMerge.gate}`,
     },
     {
@@ -168,17 +201,17 @@ export function runOrgUniverseAndVaultSelfCheck(
     },
     {
       id: "zero-residue-offboarding",
-      labelKo: "외주 원클릭 회수 영수증 서명 및 잔류 접근 100% 차단",
+      labelKo: "외주 원클릭 회수 HMAC 영수증 서명 및 잔류 접근 100% 차단",
       passed:
         offboarding.ok &&
         offboarding.receipt !== null &&
-        verifyOffboardingReceiptSignature(offboarding.receipt) &&
+        verifyOffboardingReceiptSignature(offboarding.receipt, secret) &&
         !postRevokeAccess.allowed,
       detailKo: `잔류 리스=${offboarding.receipt?.residualActiveLeases ?? -1}, 재접근=${postRevokeAccess.reasonCode}`,
     },
     {
       id: "prefab-livelink-and-lineage-chain",
-      labelKo: "프리팹 라이브 링크 정책 판정 및 계보 SHA-256 해시 체인 검증",
+      labelKo: "프리팹 라이브 링크 정책 판정 및 계보 HMAC 체인·헤드 검증",
       passed:
         prefabPlan.upgradeCount === 2 &&
         prefabPlan.pinnedCount === 2 &&
@@ -196,7 +229,7 @@ export function runOrgUniverseAndVaultSelfCheck(
     passedCount,
     totalCount: checks.length,
     checks,
-    reportHash: computeOrgLedgerSha256("toonstudio.org.selfcheck.v1", {
+    reportHash: computeOrgLedgerSha256("toonstudio.org.selfcheck.v2", {
       ok,
       serverNowMs: safeNow,
       checks,

@@ -23,6 +23,7 @@ import { useId, useMemo, useState, type ReactElement } from "react";
 import {
   detectCrossTitleCanonConflicts,
   evaluateAndMergeCanonBranch,
+  issuePdCanonOverrideDecision,
 } from "./org-canon-bible-branching";
 import {
   evaluateOrgRbacAccess,
@@ -41,6 +42,7 @@ import {
 } from "./org-universe-demo-fixtures";
 import {
   DEFAULT_ORG_SERVER_NOW_MS,
+  GENESIS_LEDGER_HASH,
   ORG_ROLE_LABELS_KO,
   ORG_ROLES,
   type CanonMergeEvaluation,
@@ -144,8 +146,19 @@ export function StudioOrgUniverseVaultPanel({
   );
 
   const lineageReport = useMemo(
-    () => buildOrgAssetLineageReport(vaultDemo.lineageRecords, serverNowMs),
-    [vaultDemo.lineageRecords, serverNowMs],
+    () =>
+      buildOrgAssetLineageReport(vaultDemo.lineageRecords, serverNowMs, {
+        signingSecret: vaultDemo.signingSecret,
+        trustedHeadHash: vaultDemo.lineageHeadHash,
+        trustedCount: vaultDemo.lineageCount,
+      }),
+    [
+      vaultDemo.lineageRecords,
+      vaultDemo.signingSecret,
+      vaultDemo.lineageHeadHash,
+      vaultDemo.lineageCount,
+      serverNowMs,
+    ],
   );
 
   const contractorActiveLeases = useMemo(
@@ -165,9 +178,10 @@ export function StudioOrgUniverseVaultPanel({
         offlineCacheKey: "opfs://seohwa/proxy/spire-cut08",
         leases,
         revocationReceipts: receipts,
+        signingSecret: vaultDemo.signingSecret,
         serverNowMs,
       }),
-    [vaultDemo.orgId, leases, receipts, serverNowMs],
+    [vaultDemo.orgId, vaultDemo.signingSecret, leases, receipts, serverNowMs],
   );
 
   const contractorMasterDownload = useMemo(
@@ -180,14 +194,15 @@ export function StudioOrgUniverseVaultPanel({
         targetAsset: vaultDemo.vaultEntries[0],
         leases,
         revocationReceipts: receipts,
+        signingSecret: vaultDemo.signingSecret,
         serverNowMs,
       }),
-    [vaultDemo.orgId, vaultDemo.vaultEntries, leases, receipts, serverNowMs],
+    [vaultDemo.orgId, vaultDemo.signingSecret, vaultDemo.vaultEntries, leases, receipts, serverNowMs],
   );
 
   const latestReceipt = receipts.length > 0 ? receipts[receipts.length - 1] : null;
   const latestReceiptVerified = latestReceipt
-    ? verifyOffboardingReceiptSignature(latestReceipt)
+    ? verifyOffboardingReceiptSignature(latestReceipt, vaultDemo.signingSecret)
     : false;
 
   const handleStrictMergeCheck = (): void => {
@@ -198,11 +213,26 @@ export function StudioOrgUniverseVaultPanel({
         actorAccountId: "pd-han",
         actorRole: "studio-pd",
         serverNowMs,
+        signingSecret: vaultDemo.signingSecret,
+        previousAuditHash: GENESIS_LEDGER_HASH,
       }),
     );
   };
 
   const handlePdOverrideMerge = (): void => {
+    const signedOverride =
+      criticalConflicts.length > 0 && overrideReason.trim().length >= 12
+        ? issuePdCanonOverrideDecision({
+            mainBranch: canonDemo.mainBranch,
+            sourceBranch: selectedBranch,
+            approvedByAccountId: "pd-han",
+            approvedByRole: "studio-pd",
+            reason: overrideReason,
+            approvedConflictIds: criticalConflicts.map((item) => item.conflictId),
+            serverNowMs,
+            signingSecret: vaultDemo.signingSecret,
+          })
+        : undefined;
     setLastMergeEval(
       evaluateAndMergeCanonBranch({
         mainBranch: canonDemo.mainBranch,
@@ -210,18 +240,15 @@ export function StudioOrgUniverseVaultPanel({
         actorAccountId: "pd-han",
         actorRole: "studio-pd",
         serverNowMs,
-        overrideDecision: {
-          approvedByAccountId: "pd-han",
-          approvedByRole: "studio-pd",
-          reason: overrideReason,
-          approvedConflictIds: criticalConflicts.map((item) => item.conflictId),
-          approvedAtMs: serverNowMs,
-        },
+        signingSecret: vaultDemo.signingSecret,
+        previousAuditHash: GENESIS_LEDGER_HASH,
+        overrideDecision: signedOverride,
       }),
     );
   };
 
   const handleOneClickOffboarding = (): void => {
+    const expectedPrev = latestReceipt?.signatureHash ?? GENESIS_LEDGER_HASH;
     const result = executeZeroResidueOffboarding({
       orgId: vaultDemo.orgId,
       targetAccountId: "contractor-kim",
@@ -231,7 +258,9 @@ export function StudioOrgUniverseVaultPanel({
       reasonKo: "스핀오프 42화 외주 납품 완료 및 계약 기간 종료",
       leases,
       serverNowMs,
-      previousReceiptHash: latestReceipt?.signatureHash,
+      signingSecret: vaultDemo.signingSecret,
+      previousReceiptHash: expectedPrev,
+      expectedPreviousReceiptHash: expectedPrev,
     });
     const receipt = result.receipt;
     if (result.ok && receipt) {

@@ -14,13 +14,16 @@ import {
   createDemoOrgAssetVaultWorkspace,
   createDemoOrgCanonWorkspace,
   DEFAULT_ORG_SERVER_NOW_MS,
+  DEMO_ORG_SIGNING_SECRET,
   detectCrossTitleCanonConflicts,
   evaluateAndMergeCanonBranch,
   evaluateOrgRbacAccess,
   evaluateOrgVaultExportGate,
   executeZeroResidueOffboarding,
   forkCanonBranch,
+  GENESIS_LEDGER_HASH,
   isRoleAllowedAction,
+  issuePdCanonOverrideDecision,
   resolvePrefabLiveLinkPlan,
   runOrgUniverseAndVaultSelfCheck,
   StudioOrgUniverseVaultPanel,
@@ -34,6 +37,7 @@ import {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NOW = DEFAULT_ORG_SERVER_NOW_MS;
+const SECRET = DEMO_ORG_SIGNING_SECRET;
 
 afterEach(() => {
   cleanup();
@@ -42,7 +46,7 @@ afterEach(() => {
 describe("보안 가드 · 서버 권위 시각 · SHA-256 정규 직렬화", () => {
   it("비유한·음수·소수 serverNowMs 입력 시 병합·RBAC·회수·출고 게이트를 모두 Fail-Closed 차단한다", () => {
     const canon = createDemoOrgCanonWorkspace(NOW);
-    const vault = createDemoOrgAssetVaultWorkspace(NOW);
+    const vault = createDemoOrgAssetVaultWorkspace(NOW, SECRET);
 
     for (const badTime of [Number.NaN, Number.POSITIVE_INFINITY, -1, 0, 123.45]) {
       expect(
@@ -52,6 +56,8 @@ describe("보안 가드 · 서버 권위 시각 · SHA-256 정규 직렬화", ()
           actorAccountId: "pd-han",
           actorRole: "studio-pd",
           serverNowMs: badTime,
+          signingSecret: SECRET,
+          previousAuditHash: GENESIS_LEDGER_HASH,
         }).allowed,
       ).toBe(false);
       expect(
@@ -60,6 +66,8 @@ describe("보안 가드 · 서버 권위 시각 · SHA-256 정규 직렬화", ()
           accountId: "pd-han",
           role: "studio-pd",
           action: "view-published-canon",
+          revocationReceipts: [],
+          signingSecret: SECRET,
           serverNowMs: badTime,
         }).reasonCode,
       ).toBe("invalid-request");
@@ -73,6 +81,8 @@ describe("보안 가드 · 서버 권위 시각 · SHA-256 정규 직렬화", ()
           reasonKo: "시각 검증",
           leases: vault.leases,
           serverNowMs: badTime,
+          signingSecret: SECRET,
+          previousReceiptHash: GENESIS_LEDGER_HASH,
         }).errorCode,
       ).toBe("invalid-server-time");
       expect(() =>
@@ -98,7 +108,7 @@ describe("보안 가드 · 서버 권위 시각 · SHA-256 정규 직렬화", ()
   });
 });
 
-describe("회사 마스터 세계관(Org Canon Bible) 브랜치·충돌 감지·PD 승인 병합", () => {
+describe("회사 마스터 세계관(Org Canon Bible) 브랜치·충돌 감지·HMAC PD 승인 병합", () => {
   it("권한 없는 역할(기간제 외주·어시스턴트)은 세계관 브랜치를 분기할 수 없다", () => {
     const { mainBranch } = createDemoOrgCanonWorkspace(NOW);
     expect(() =>
@@ -127,7 +137,7 @@ describe("회사 마스터 세계관(Org Canon Bible) 브랜치·충돌 감지·
     expect(kinds.has("core-rule-violation")).toBe(true);
   });
 
-  it("본편 사망 시점 이전(2036년) 프리퀄 생존 등장은 오탐 없이 충돌 0건으로 병합을 통과한다", () => {
+  it("정합한 프리퀄 브랜치는 사망 기록을 건드리지 않고 충돌 0건으로 HMAC 감사 해시와 함께 병합된다", () => {
     const { mainBranch, prequelBranch } = createDemoOrgCanonWorkspace(NOW);
     expect(detectCrossTitleCanonConflicts(mainBranch, prequelBranch)).toHaveLength(0);
     const res = evaluateAndMergeCanonBranch({
@@ -136,11 +146,13 @@ describe("회사 마스터 세계관(Org Canon Bible) 브랜치·충돌 감지·
       actorAccountId: "steward-lee",
       actorRole: "canon-steward",
       serverNowMs: NOW,
+      signingSecret: SECRET,
+      previousAuditHash: GENESIS_LEDGER_HASH,
     });
     expect(res.allowed).toBe(true);
     expect(res.gate).toBe("allow");
     expect(res.mergedBranch?.baseRevision).toBe(mainBranch.baseRevision + 1);
-    expect(res.auditEntryHash).toMatch(/^sha256:[0-9a-f]{64}$/u);
+    expect(res.auditEntryHash).toMatch(/^hmac-sha256:[0-9a-f]{64}$/u);
   });
 
   it("역방향 선행 사망 처리 시 critical로 탐지하고, 전환 메모가 있는 후속 소속 변경은 warning으로 분류한다", () => {
@@ -171,6 +183,7 @@ describe("회사 마스터 세계관(Org Canon Bible) 브랜치·충돌 감지·
         updatedAtMs: NOW,
       },
       NOW,
+      "lead-author",
     );
     expect(
       detectCrossTitleCanonConflicts(mainBranch, side).some(
@@ -204,88 +217,86 @@ describe("회사 마스터 세계관(Org Canon Bible) 브랜치·충돌 감지·
         updatedAtMs: NOW,
       },
       NOW,
+      "lead-author",
     );
     const transitionConflicts = detectCrossTitleCanonConflicts(mainBranch, moved);
     expect(transitionConflicts).toHaveLength(1);
     expect(transitionConflicts[0].severity).toBe("warning");
   });
 
-  it("비인가 역할·사유 부재·비PD 예외 승인·충돌 ID 누락·미래 시각 override를 모두 Fail-Closed 차단한다", () => {
+  it("비인가 역할·사유 부재·비PD 예외 승인·충돌 ID 누락·위조 MAC을 모두 Fail-Closed 차단한다", () => {
     const { mainBranch, spinoffBranch } = createDemoOrgCanonWorkspace(NOW);
     const criticalIds = detectCrossTitleCanonConflicts(mainBranch, spinoffBranch)
       .filter((c) => c.severity === "critical")
       .map((c) => c.conflictId);
 
     expect(
-      evaluateAndMergeCanonBranch({ mainBranch, sourceBranch: spinoffBranch, actorAccountId: "author-min", actorRole: "lead-author", serverNowMs: NOW }).allowed,
-    ).toBe(false);
-    expect(
-      evaluateAndMergeCanonBranch({ mainBranch, sourceBranch: spinoffBranch, actorAccountId: "pd-han", actorRole: "studio-pd", serverNowMs: NOW }).allowed,
+      evaluateAndMergeCanonBranch({
+        mainBranch, sourceBranch: spinoffBranch, actorAccountId: "author-min", actorRole: "lead-author",
+        serverNowMs: NOW, signingSecret: SECRET, previousAuditHash: GENESIS_LEDGER_HASH,
+      }).allowed,
     ).toBe(false);
     expect(
       evaluateAndMergeCanonBranch({
-        mainBranch,
-        sourceBranch: spinoffBranch,
-        actorAccountId: "steward-lee",
-        actorRole: "canon-steward",
-        serverNowMs: NOW,
-        overrideDecision: {
-          approvedByAccountId: "steward-lee",
-          approvedByRole: "canon-steward",
-          reason: "세계관 관리자가 임의로 치명 충돌 예외 승인을 시도함",
-          approvedConflictIds: criticalIds,
-          approvedAtMs: NOW,
-        },
+        mainBranch, sourceBranch: spinoffBranch, actorAccountId: "pd-han", actorRole: "studio-pd",
+        serverNowMs: NOW, signingSecret: SECRET, previousAuditHash: GENESIS_LEDGER_HASH,
       }).allowed,
     ).toBe(false);
-    const partial = evaluateAndMergeCanonBranch({
-      mainBranch,
-      sourceBranch: spinoffBranch,
-      actorAccountId: "pd-han",
-      actorRole: "studio-pd",
-      serverNowMs: NOW,
-      overrideDecision: {
-        approvedByAccountId: "pd-han",
-        approvedByRole: "studio-pd",
-        reason: "짧은 사유",
-        approvedConflictIds: criticalIds.slice(0, 1),
-        approvedAtMs: NOW + 60_000,
-      },
+    const validOverride = issuePdCanonOverrideDecision({
+      mainBranch, sourceBranch: spinoffBranch, approvedByAccountId: "pd-han", approvedByRole: "studio-pd",
+      reason: "특별 외전 평행 타임라인 편성을 총괄 PD가 정식 승인함", approvedConflictIds: criticalIds,
+      serverNowMs: NOW, signingSecret: SECRET,
     });
-    expect(partial.allowed).toBe(false);
-    expect(partial.blockReasons.length).toBeGreaterThanOrEqual(3);
+    expect(
+      evaluateAndMergeCanonBranch({
+        mainBranch, sourceBranch: spinoffBranch, actorAccountId: "steward-lee", actorRole: "canon-steward",
+        serverNowMs: NOW, signingSecret: SECRET, previousAuditHash: GENESIS_LEDGER_HASH, overrideDecision: validOverride,
+      }).allowed,
+    ).toBe(false);
+    const forgedPartial = evaluateAndMergeCanonBranch({
+      mainBranch, sourceBranch: spinoffBranch, actorAccountId: "pd-han", actorRole: "studio-pd",
+      serverNowMs: NOW, signingSecret: SECRET, previousAuditHash: GENESIS_LEDGER_HASH,
+      overrideDecision: { ...validOverride, reason: "짧은 사유", approvedConflictIds: criticalIds.slice(0, 1), approvedAtMs: NOW + 60_000 },
+    });
+    expect(forgedPartial.allowed).toBe(false);
+    expect(forgedPartial.blockReasons.length).toBeGreaterThanOrEqual(3);
   });
 
-  it("총괄 PD가 전체 치명 충돌 ID와 12자 이상 사유를 기록하면 allow-with-override로 병합된다", () => {
+  it("총괄 PD가 HMAC 서명한 전체 충돌 예외 승인서로 병합하면 allow-with-override로 통과한다", () => {
     const { mainBranch, spinoffBranch } = createDemoOrgCanonWorkspace(NOW);
     const criticalIds = detectCrossTitleCanonConflicts(mainBranch, spinoffBranch)
       .filter((c) => c.severity === "critical")
       .map((c) => c.conflictId);
-
+    const signedOverride = issuePdCanonOverrideDecision({
+      mainBranch,
+      sourceBranch: spinoffBranch,
+      approvedByAccountId: "pd-han",
+      approvedByRole: "studio-pd",
+      reason: "특별 외전 평행 타임라인 편성을 총괄 PD가 정식 승인함",
+      approvedConflictIds: criticalIds,
+      serverNowMs: NOW - 1_000,
+      signingSecret: SECRET,
+    });
     const merged = evaluateAndMergeCanonBranch({
       mainBranch,
       sourceBranch: spinoffBranch,
       actorAccountId: "pd-han",
       actorRole: "studio-pd",
       serverNowMs: NOW,
-      overrideDecision: {
-        approvedByAccountId: "pd-han",
-        approvedByRole: "studio-pd",
-        reason: "특별 외전 평행 타임라인 편성을 총괄 PD가 정식 승인함",
-        approvedConflictIds: criticalIds,
-        approvedAtMs: NOW - 1_000,
-      },
+      signingSecret: SECRET,
+      previousAuditHash: GENESIS_LEDGER_HASH,
+      overrideDecision: signedOverride,
     });
     expect(merged.allowed).toBe(true);
     expect(merged.gate).toBe("allow-with-override");
     expect(merged.mergedBranch?.baseRevision).toBe(mainBranch.baseRevision + 1);
-    expect(merged.auditEntryHash).toMatch(/^sha256:[0-9a-f]{64}$/u);
+    expect(merged.auditEntryHash).toMatch(/^hmac-sha256:[0-9a-f]{64}$/u);
   });
 });
 
 describe("프라이빗 에셋 금고 · 시트 풀 · D-14 경보 · Rights BOM 출고 게이트", () => {
   it("D-14 이내 만료 임박 에셋은 warn과 사내 대체 추천을, D-20 여유 에셋은 pass를 반환한다", () => {
-    const vault = createDemoOrgAssetVaultWorkspace(NOW);
+    const vault = createDemoOrgAssetVaultWorkspace(NOW, SECRET);
     const warnReport = evaluateOrgVaultExportGate({
       orgId: vault.orgId,
       referencedAssetIds: ["asset-hanok-props-corp"],
@@ -313,7 +324,7 @@ describe("프라이빗 에셋 금고 · 시트 풀 · D-14 경보 · Rights BOM 
   });
 
   it("법인 시트 초과·계약 만료 시 출고를 block하고 사내 대체 에셋과 Rights BOM SHA-256을 기록한다", () => {
-    const vault = createDemoOrgAssetVaultWorkspace(NOW);
+    const vault = createDemoOrgAssetVaultWorkspace(NOW, SECRET);
     const expired: OrgAssetVaultEntry = {
       ...vault.vaultEntries[1],
       assetId: "asset-expired-pack",
@@ -338,7 +349,7 @@ describe("프라이빗 에셋 금고 · 시트 풀 · D-14 경보 · Rights BOM 
   });
 
   it("상업 채널 권리(굿즈)가 계약 범위에 없거나 미등록 에셋 참조 시 Fail-Closed block한다", () => {
-    const vault = createDemoOrgAssetVaultWorkspace(NOW);
+    const vault = createDemoOrgAssetVaultWorkspace(NOW, SECRET);
     const report = evaluateOrgVaultExportGate({
       orgId: vault.orgId,
       referencedAssetIds: ["asset-hanok-props-corp", "asset-ghost-missing"],
@@ -354,42 +365,30 @@ describe("프라이빗 에셋 금고 · 시트 풀 · D-14 경보 · Rights BOM 
 });
 
 describe("RBAC Allowlist Fail-Closed & 외주 원클릭 회수(Zero-Residue Offboarding)", () => {
-  it("기간제 외주에게 배정 컷 편집과 프록시 스트리밍만 허용한다", () => {
-    const vault = createDemoOrgAssetVaultWorkspace(NOW);
+  it("기간제 외주에게 배정 컷 편집과 배정 에셋 프록시 스트리밍만 허용한다", () => {
+    const vault = createDemoOrgAssetVaultWorkspace(NOW, SECRET);
     expect(
       evaluateOrgRbacAccess({
-        orgId: vault.orgId,
-        accountId: "contractor-kim",
-        role: "external-contractor",
-        action: "edit-assigned-cuts",
-        targetCutId: "ep42-cut-08",
-        leases: vault.leases,
-        serverNowMs: NOW,
+        orgId: vault.orgId, accountId: "contractor-kim", role: "external-contractor",
+        action: "edit-assigned-cuts", targetCutId: "ep42-cut-08",
+        leases: vault.leases, revocationReceipts: [], signingSecret: SECRET, serverNowMs: NOW,
       }).allowed,
     ).toBe(true);
     expect(
       evaluateOrgRbacAccess({
-        orgId: vault.orgId,
-        accountId: "contractor-kim",
-        role: "external-contractor",
-        action: "stream-proxy-asset",
-        targetAsset: vault.vaultEntries[0],
-        leases: vault.leases,
-        serverNowMs: NOW,
+        orgId: vault.orgId, accountId: "contractor-kim", role: "external-contractor",
+        action: "stream-proxy-asset", targetAsset: vault.vaultEntries[0],
+        leases: vault.leases, revocationReceipts: [], signingSecret: SECRET, serverNowMs: NOW,
       }).allowed,
     ).toBe(true);
   });
 
   it("기간제 외주의 마스터 3D 원본 다운로드·미공개 세계관·미공개 금고·배정 외 컷을 Fail-Closed 차단한다", () => {
-    const vault = createDemoOrgAssetVaultWorkspace(NOW);
+    const vault = createDemoOrgAssetVaultWorkspace(NOW, SECRET);
     const check = (action: OrgPermissionAction, extra: Record<string, unknown> = {}) =>
       evaluateOrgRbacAccess({
-        orgId: vault.orgId,
-        accountId: "contractor-kim",
-        role: "external-contractor",
-        action,
-        leases: vault.leases,
-        serverNowMs: NOW,
+        orgId: vault.orgId, accountId: "contractor-kim", role: "external-contractor",
+        action, leases: vault.leases, revocationReceipts: [], signingSecret: SECRET, serverNowMs: NOW,
         ...extra,
       });
 
@@ -402,44 +401,30 @@ describe("RBAC Allowlist Fail-Closed & 외주 원클릭 회수(Zero-Residue Offb
   });
 
   it("총괄 PD 이외의 외주 회수 및 실행자 본인 회수를 Fail-Closed 차단한다", () => {
-    const vault = createDemoOrgAssetVaultWorkspace(NOW);
+    const vault = createDemoOrgAssetVaultWorkspace(NOW, SECRET);
     expect(
       executeZeroResidueOffboarding({
-        orgId: vault.orgId,
-        targetAccountId: "contractor-kim",
-        targetRole: "external-contractor",
-        executedByAccountId: "author-min",
-        executedByRole: "lead-author",
-        reasonKo: "비인가 회수 시도",
-        leases: vault.leases,
-        serverNowMs: NOW,
+        orgId: vault.orgId, targetAccountId: "contractor-kim", targetRole: "external-contractor",
+        executedByAccountId: "author-min", executedByRole: "lead-author", reasonKo: "비인가 회수 시도",
+        leases: vault.leases, serverNowMs: NOW, signingSecret: SECRET, previousReceiptHash: GENESIS_LEDGER_HASH,
       }).errorCode,
     ).toBe("unauthorized-executor");
     expect(
       executeZeroResidueOffboarding({
-        orgId: vault.orgId,
-        targetAccountId: "pd-han",
-        targetRole: "studio-pd",
-        executedByAccountId: "pd-han",
-        executedByRole: "studio-pd",
-        reasonKo: "본인 회수 시도",
-        leases: vault.leases,
-        serverNowMs: NOW,
+        orgId: vault.orgId, targetAccountId: "pd-han", targetRole: "studio-pd",
+        executedByAccountId: "pd-han", executedByRole: "studio-pd", reasonKo: "본인 회수 시도",
+        leases: vault.leases, serverNowMs: NOW, signingSecret: SECRET, previousReceiptHash: GENESIS_LEDGER_HASH,
       }).errorCode,
     ).toBe("self-revocation-blocked");
   });
 
-  it("원클릭 회수 시 잔류 리스 0건·SHA-256 영수증 서명·위변조 탐지·회수 후 접근 100% 차단을 보장한다", () => {
-    const vault = createDemoOrgAssetVaultWorkspace(NOW);
+  it("원클릭 회수 시 잔류 리스 0건·HMAC 영수증 서명·위변조 탐지·회수 후 접근 100% 차단을 보장한다", () => {
+    const vault = createDemoOrgAssetVaultWorkspace(NOW, SECRET);
     const result = executeZeroResidueOffboarding({
-      orgId: vault.orgId,
-      targetAccountId: "contractor-kim",
-      targetRole: "external-contractor",
-      executedByAccountId: "pd-han",
-      executedByRole: "studio-pd",
-      reasonKo: "스핀오프 42화 외주 계약 만료",
-      leases: vault.leases,
-      serverNowMs: NOW,
+      orgId: vault.orgId, targetAccountId: "contractor-kim", targetRole: "external-contractor",
+      executedByAccountId: "pd-han", executedByRole: "studio-pd", reasonKo: "스핀오프 42화 외주 계약 만료",
+      leases: vault.leases, serverNowMs: NOW, signingSecret: SECRET,
+      previousReceiptHash: GENESIS_LEDGER_HASH, expectedPreviousReceiptHash: GENESIS_LEDGER_HASH,
     });
     const receipt = result.receipt;
     expect(result.ok).toBe(true);
@@ -450,43 +435,28 @@ describe("RBAC Allowlist Fail-Closed & 외주 원클릭 회수(Zero-Residue Offb
     expect(receipt.revokedLeaseIds).toEqual(["lease-ext-kim-01", "lease-ext-kim-02"]);
     expect(receipt.invalidatedSessionTokenIds).toHaveLength(3);
     expect(receipt.purgedOfflineOpfsCacheKeys).toHaveLength(3);
-    expect(verifyOffboardingReceiptSignature(receipt)).toBe(true);
-    expect(verifyOffboardingReceiptSignature({ ...receipt, reasonKo: "변조" })).toBe(false);
+    expect(verifyOffboardingReceiptSignature(receipt, SECRET)).toBe(true);
+    expect(verifyOffboardingReceiptSignature({ ...receipt, reasonKo: "변조" }, SECRET)).toBe(false);
 
     expect(
       evaluateOrgRbacAccess({
-        orgId: vault.orgId,
-        accountId: "contractor-kim",
-        role: "external-contractor",
-        action: "edit-assigned-cuts",
-        targetCutId: "ep42-cut-08",
-        leases: result.updatedLeases,
-        revocationReceipts: [receipt],
-        serverNowMs: NOW + 1_000,
+        orgId: vault.orgId, accountId: "contractor-kim", role: "external-contractor",
+        action: "edit-assigned-cuts", targetCutId: "ep42-cut-08",
+        leases: result.updatedLeases, revocationReceipts: [receipt], signingSecret: SECRET, serverNowMs: NOW + 1_000,
       }).reasonCode,
     ).toBe("account-offboarded");
     expect(
       evaluateOrgRbacAccess({
-        orgId: vault.orgId,
-        accountId: "assistant-park",
-        role: "assistant",
-        action: "edit-assigned-cuts",
-        sessionTokenId: "sess-ext-kim-a1",
-        leases: result.updatedLeases,
-        revocationReceipts: [receipt],
-        serverNowMs: NOW + 1_000,
+        orgId: vault.orgId, accountId: "assistant-park", role: "assistant",
+        action: "edit-assigned-cuts", targetCutId: "ep105-cut-01", sessionTokenId: "sess-ext-kim-a1",
+        leases: result.updatedLeases, revocationReceipts: [receipt], signingSecret: SECRET, serverNowMs: NOW + 1_000,
       }).reasonCode,
     ).toBe("session-token-revoked");
     expect(
       evaluateOrgRbacAccess({
-        orgId: vault.orgId,
-        accountId: "assistant-park",
-        role: "assistant",
-        action: "stream-proxy-asset",
-        offlineCacheKey: "opfs://seohwa/proxy/spire-cut08",
-        leases: result.updatedLeases,
-        revocationReceipts: [receipt],
-        serverNowMs: NOW + 1_000,
+        orgId: vault.orgId, accountId: "assistant-park", role: "assistant",
+        action: "stream-proxy-asset", targetAsset: vault.vaultEntries[0], offlineCacheKey: "opfs://seohwa/proxy/spire-cut08",
+        leases: result.updatedLeases, revocationReceipts: [receipt], signingSecret: SECRET, serverNowMs: NOW + 1_000,
       }).reasonCode,
     ).toBe("offline-lease-invalidated");
   });
@@ -494,11 +464,9 @@ describe("RBAC Allowlist Fail-Closed & 외주 원클릭 회수(Zero-Residue Offb
 
 describe("마스터 3D 프리팹 라이브 링크 & 에셋 계보/2차 사업화 정산 원장", () => {
   it("v1.4 -> v1.5 minor-geometry 시 출고·잠금 회차는 고정하고 제작 중·초안 회차는 자동 반영한다", () => {
-    const vault = createDemoOrgAssetVaultWorkspace(NOW);
+    const vault = createDemoOrgAssetVaultWorkspace(NOW, SECRET);
     const plan = resolvePrefabLiveLinkPlan({
-      prefabVersion: vault.prefabVersion,
-      references: vault.prefabReferences,
-      serverNowMs: NOW,
+      prefabVersion: vault.prefabVersion, references: vault.prefabReferences, serverNowMs: NOW,
     });
     expect(plan.upgradeCount).toBe(2);
     expect(plan.pinnedCount).toBe(2);
@@ -509,7 +477,7 @@ describe("마스터 3D 프리팹 라이브 링크 & 에셋 계보/2차 사업화
   });
 
   it("breaking-rig-topology 변경 시 기본은 고정 보호하고 명시적 force-upgrade 제작 회차만 반영한다", () => {
-    const vault = createDemoOrgAssetVaultWorkspace(NOW);
+    const vault = createDemoOrgAssetVaultWorkspace(NOW, SECRET);
     const plan = resolvePrefabLiveLinkPlan({
       prefabVersion: { ...vault.prefabVersion, changeSeverity: "breaking-rig-topology" },
       references: vault.prefabReferences.map((ref) =>
@@ -522,46 +490,49 @@ describe("마스터 3D 프리팹 라이브 링크 & 에셋 계보/2차 사업화
     expect(plan.decisions.find((d) => d.episodeId === "ep-102")?.action).toBe("pin-current-version");
   });
 
-  it("에셋 계보 원장은 4대 채널 집계와 정수 KRW 정산 총합을 1원 오차 없이 보존한다", () => {
-    const vault = createDemoOrgAssetVaultWorkspace(NOW);
+  it("에셋 계보 원장은 4대 채널 집계와 BigInt 정수 KRW 정산 총합을 1원 오차 없이 보존한다", () => {
+    const vault = createDemoOrgAssetVaultWorkspace(NOW, SECRET);
     const extended = appendAssetLineageRecord(
       vault.lineageRecords,
       {
-        recordId: "lin-05",
-        orgId: vault.orgId,
-        assetId: "asset-inhouse-handfont-v2",
-        assetName: "서화 사내 표준 손글씨 폰트 v2",
-        creatorAccountId: "letter-jang",
-        creatorName: "장하늘(식자·폰트)",
-        titleId: "title-cheongmyeong-main",
-        titleName: "청명 연대기 본편",
-        channel: "episode",
-        usageCount: 3,
-        contributionWeight: 40,
-        revenuePoolKrw: 333333,
+        recordId: "lin-05", orgId: vault.orgId, assetId: "asset-inhouse-handfont-v2",
+        assetName: "서화 사내 표준 손글씨 폰트 v2", creatorAccountId: "letter-jang",
+        creatorName: "장하늘(식자·폰트)", titleId: "title-cheongmyeong-main",
+        titleName: "청명 연대기 본편", episodeId: "ep-103", channel: "episode",
+        usageCount: 3, contributionWeight: 40, revenuePoolKrw: 333333,
       },
       NOW,
+      { actorAccountId: "pd-han", actorRole: "studio-pd", signingSecret: SECRET },
     );
-    const report = buildOrgAssetLineageReport(extended, NOW);
+    const report = buildOrgAssetLineageReport(extended, NOW, {
+      signingSecret: SECRET,
+      trustedHeadHash: extended[extended.length - 1].recordHash,
+      trustedCount: extended.length,
+    });
     expect(report.settlementStatus).toBe("verified");
     expect(report.chainVerification.valid).toBe(true);
     expect(report.channelTotals.episode).toBe(17);
     expect(report.settlementRows.reduce((s, r) => s + r.allocatedKrw, 0)).toBe(report.totalRevenueKrw);
   });
 
-  it("계보 원장 1원 위변조 시 SHA-256 해시 체인 검증 실패 및 정산 리포트 blocked-tampered-ledger 판정", () => {
-    const vault = createDemoOrgAssetVaultWorkspace(NOW);
+  it("계보 원장 1원 위변조 시 HMAC 해시 체인 검증 실패 및 0원/빈 분배표 blocked-tampered-chain 반환", () => {
+    const vault = createDemoOrgAssetVaultWorkspace(NOW, SECRET);
     const tampered = vault.lineageRecords.map((item, idx) =>
       idx === 1 ? { ...item, revenuePoolKrw: item.revenuePoolKrw + 1 } : item,
     );
-    const check = verifyAssetLineageChain(tampered);
+    const opts = { signingSecret: SECRET, trustedHeadHash: vault.lineageHeadHash, trustedCount: vault.lineageCount };
+    const check = verifyAssetLineageChain(tampered, opts);
     expect(check.valid).toBe(false);
     expect(check.brokenIndex).toBe(1);
-    expect(buildOrgAssetLineageReport(tampered, NOW).settlementStatus).toBe("blocked-tampered-ledger");
+    const blocked = buildOrgAssetLineageReport(tampered, NOW, opts);
+    expect(blocked.settlementStatus).toBe("blocked-tampered-chain");
+    expect(blocked.totalRevenueKrw).toBe(0);
+    expect(blocked.settlementRows).toEqual([]);
+    expect(blocked.assetSummaries).toEqual([]);
   });
 
   it("runOrgUniverseAndVaultSelfCheck()가 6개 도메인 자가 진단을 모두 통과한다", () => {
-    const selfCheck = runOrgUniverseAndVaultSelfCheck(NOW);
+    const selfCheck = runOrgUniverseAndVaultSelfCheck(NOW, SECRET);
     expect(selfCheck.ok).toBe(true);
     expect(selfCheck.passedCount).toBe(6);
     expect(selfCheck.reportHash).toMatch(/^sha256:[0-9a-f]{64}$/u);
@@ -576,7 +547,7 @@ describe("StudioOrgUniverseVaultPanel RTL UI & 정적 위생 가드", () => {
     expect(screen.getByRole("status").textContent).toContain("병합 차단");
     fireEvent.click(screen.getByRole("button", { name: "총괄 PD 예외 승인 병합" }));
     expect(screen.getByRole("status").textContent).toContain("병합 승인 완료");
-    expect(screen.getByRole("status").textContent).toContain("sha256:");
+    expect(screen.getByRole("status").textContent).toContain("hmac-sha256:");
   });
 
   it("에셋 금고·시트 탭과 프리팹·계보 원장 탭이 경보·대체 추천·해시 체인 배지를 표시한다", () => {
@@ -611,7 +582,7 @@ describe("StudioOrgUniverseVaultPanel RTL UI & 정적 위생 가드", () => {
   it("모듈 내 모든 파일이 680줄(테스트 650줄) 이하·순수 OKLCH·탈-바이올렛·Web Storage 0건 규칙을 지킨다", () => {
     const dir = path.resolve(process.cwd(), "apps/web/src/domains/creator/org-universe-and-asset-vault");
     const files = readdirSync(dir).filter((f: string) => f.endsWith(".ts") || f.endsWith(".tsx"));
-    expect(files.length).toBeGreaterThanOrEqual(6);
+    expect(files.length).toBeGreaterThanOrEqual(10);
 
     for (const file of files) {
       const content = readFileSync(path.join(dir, file), "utf8");
