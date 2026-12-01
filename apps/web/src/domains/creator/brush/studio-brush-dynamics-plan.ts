@@ -59,6 +59,7 @@ import {
   resampleFlatStrokeWithCentripetalV2,
 } from "./studio-brush-natural-media-dab-bridge";
 import { sharpenStrokeCornerSamples } from "./studio-stroke-corner-sharpen";
+import { studioBrushStrokeFalloffOpacity } from "./studio-brush-stroke-falloff";
 import { transformStrokeWithRuledLine } from "./studio-stroke-ruled-line";
 
 const MAX_COORDINATE_ABS = 1_000_000;
@@ -531,7 +532,9 @@ function planStudioDynamicBrushFromInput(
       STUDIO_BRUSH_DYNAMICS_PROPERTY_LIMITS.width.min,
       STUDIO_BRUSH_DYNAMICS_PROPERTY_LIMITS.width.max
     );
-    const opacity = clamp01(recipe.opacity * taper.opacity);
+    const opacity = clamp01(
+      recipe.opacity * taper.opacity * studioBrushStrokeFalloffOpacity(settings.strokeFalloff, distance),
+    );
     const contactFactor = studioDynamicBrushContactFactor(
       size,
       opacity,

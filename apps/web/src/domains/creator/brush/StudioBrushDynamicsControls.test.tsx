@@ -9,6 +9,7 @@ import {
   studioBrushDynamicsPresetSettings,
 } from "./studio-brush-dynamics";
 import { findStudioBrushDynamicsMapping } from "./studio-brush-dynamics-editor";
+import { STUDIO_BRUSH_TAPER_I18N_EN, STUDIO_BRUSH_TAPER_I18N_KO } from "./studio-brush-taper-i18n";
 import {
   StudioBrushColorDynamicsControls,
   StudioBrushDynamicsInputMatrix,
@@ -193,6 +194,22 @@ describe("advanced brush material controls", () => {
       target: { value: "2.4" },
     });
     expect(onSettingsChange.mock.calls.at(-1)?.[0].taper.curve).toBe(2.4);
+  });
+
+  it("edits the Procreate-style stroke fall-off and removes the key at zero", () => {
+    const settings = studioBrushDynamicsPresetSettings("ink-particle");
+    const onSettingsChange = vi.fn();
+    const view = render(<StudioBrushTaperAdvancedControls settings={settings} onSettingsChange={onSettingsChange} />);
+    const slider = screen.getByLabelText("획 진행 감쇠 (Fall Off)") as HTMLInputElement;
+    expect([slider.min, slider.max, slider.value]).toEqual(["0", "1", "0"]);
+    fireEvent.change(slider, { target: { value: "0.4" } });
+    const faded = onSettingsChange.mock.calls.at(-1)?.[0];
+    expect(faded.strokeFalloff).toBe(0.4);
+    view.rerender(<StudioBrushTaperAdvancedControls settings={faded} onSettingsChange={onSettingsChange} />);
+    expect(screen.getByText("40%")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("획 진행 감쇠 (Fall Off)"), { target: { value: "0" } });
+    expect(onSettingsChange.mock.calls.at(-1)?.[0]).not.toHaveProperty("strokeFalloff");
+    expect(Object.keys(STUDIO_BRUSH_TAPER_I18N_EN)).toEqual(Object.keys(STUDIO_BRUSH_TAPER_I18N_KO));
   });
 
   it("edits grain strength, scale, contrast and coordinate space through normalized settings", () => {

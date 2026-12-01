@@ -211,3 +211,11 @@ export function updateStudioBrushDynamicsColorDynamics(
     }),
   });
 }
+
+/** Procreate Fall Off amount 0..1; 0 removes the key (studio-brush-stroke-falloff). */
+export function updateStudioBrushDynamicsStrokeFalloff(
+  settings: unknown,
+  strokeFalloff: number
+): NormalizedStudioBrushDynamicsSettings {
+  return normalizeStudioBrushDynamicsSettings({ ...normalizeStudioBrushDynamicsSettings(settings), strokeFalloff });
+}

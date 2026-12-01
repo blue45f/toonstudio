@@ -242,6 +242,8 @@ export interface StudioBrushDynamicsSettings {
   stampsPerPosition?: number;
   /** Seeded per-position variation of `stampsPerPosition` (0..1); at 1 a position stamps 1..count. */
   stampsPerPositionJitter?: number;
+  /** Procreate Fall Off 0..1 (studio-brush-stroke-falloff). */
+  strokeFalloff?: number;
   /** Shared start/end taper applied after property mappings. */
   taper?: StudioBrushTaperSettings | null;
   /** PNG-alpha tip stamp shape (procedural or custom alpha map). */
@@ -561,6 +563,8 @@ export interface NormalizedStudioBrushDynamicsSettings {
   stampsPerPosition?: number;
   /** 0..1; omitted at zero. Kept while the count is 1 so the editor can remember it. */
   stampsPerPositionJitter?: number;
+  /** 0..1; omitted at zero. */
+  strokeFalloff?: number;
   taper: NormalizedStudioBrushTaperSettings;
   tip: NormalizedStudioBrushTipSettings;
   colorDynamics: NormalizedStudioBrushColorDynamicsSettings;

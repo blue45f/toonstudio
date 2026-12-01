@@ -23,6 +23,7 @@ import {
 } from "./brush/studio-brush-render-budget";
 import { planStudioBrushScatterExtraStamps, resolveStudioBrushScatterStampCount } from "./brush/studio-brush-dynamics-scatter-count";
 import { studioDabColorFields } from "./brush/studio-brush-stroke-color-dynamics";
+import { studioBrushStrokeFalloffOpacity } from "./brush/studio-brush-stroke-falloff";
 import {
   STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_COORDINATE_ABS as MAX_COORDINATE_ABS,
   STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_POINTER_SPEED as MAX_POINTER_SPEED,
@@ -394,7 +395,9 @@ function dabAt(
     0.05,
     4_096,
   );
-  const opacity = clamp01(recipe.opacity * taper.opacity);
+  const opacity = clamp01(
+    recipe.opacity * taper.opacity * studioBrushStrokeFalloffOpacity(settings.strokeFalloff, cumulativeDistance),
+  );
   // Only V4 snapshots opt into spacing relative to the final tapered diameter. V2/V3 keep their
   // original station positions, dab indices and seeded material pixels on every replay surface.
   const spacingScale = settings.depositPipeline === STUDIO_DYNAMIC_BRUSH_DEPOSIT_PIPELINE_CAUSAL_V4
