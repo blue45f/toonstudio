@@ -424,6 +424,14 @@ async function decodeTargets(
             pathOf(index),
           );
         }
+        if (decoded.pixels.checksumMismatches > 0) {
+          ctx.warnings.add(
+            "resource",
+            "clip-block-checksum-mismatch",
+            `${label}: 블록 ${decoded.pixels.checksumMismatches}개의 BlockCheckSum(Adler-32)이 맞지 않아 CSP처럼 그 블록의 데이터를 버리고 ${initial}을 썼다`,
+            pathOf(index),
+          );
+        }
         if (deliver !== null) {
           await deliver(index);
           setup.budget.decoded -= outputBytes(decoded.pixels);

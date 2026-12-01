@@ -44,6 +44,19 @@ export function zlibCompress(bytes: Uint8Array, level = 1): Uint8Array {
 
 export type FixtureBlockKind = "rgba" | "gray8" | "mask8" | "gray1" | "mask1";
 
+/** 8비트 값을 `InitColor`처럼 32비트로 펼친다(0x80 → 0x80808080). */
+const spread32 = (value: number): number => (value & 0xff) * 0x0101_0101;
+
+/** 색 오프스크린의 `InitColor`: 초기화 켜짐, 알파 값, 채널 값(메모리 순서 B·G·R·X). */
+export function initRgba(r: number, g: number, b: number, a: number): { readonly initialized: true; readonly initAlpha: number; readonly extras: readonly number[] } {
+  return { initialized: true, initAlpha: spread32(a), extras: [spread32(b), spread32(g), spread32(r), 0] };
+}
+
+/** 마스크(알파 한 평면) 오프스크린의 `InitColor`: 초기화 켜짐, 알파 값(채널 값 없음). */
+export function initMask(value: number): { readonly initialized: true; readonly initAlpha: number } {
+  return { initialized: true, initAlpha: spread32(value) };
+}
+
 export const FIXTURE_FORMATS: Readonly<Record<FixtureBlockKind, { channelOrder: number; channelCount: number; pixelBytesCode: number; decompressedBytes: number }>> = {
   rgba: { channelOrder: 0x21, channelCount: 4, pixelBytesCode: 5, decompressedBytes: BLOCK_PIXELS * 5 },
   gray8: { channelOrder: 0x11, channelCount: 1, pixelBytesCode: 2, decompressedBytes: BLOCK_PIXELS * 2 },
@@ -65,8 +78,11 @@ export interface FixtureAttributeSpec {
   readonly width: number;
   readonly height: number;
   readonly kind: FixtureBlockKind;
-  readonly hasColor?: boolean;
-  readonly packedRgba?: number;
+  /** `InitColor`의 초기화 여부. */
+  readonly initialized?: boolean;
+  /** `InitColor`의 알파 값(32비트로 펼친 값: 0xFFFFFFFF = 255). */
+  readonly initAlpha?: number;
+  /** `InitColor`의 채널 값(메모리 채널 순서: 색은 B·G·R·X, 회색은 하나. 32비트로 펼친 값). */
   readonly extras?: readonly number[];
   /** 생략하면 레코드 크기를 모르는 채로 0을 넣는다(속성 파서 시험용). */
   readonly blockSizes: readonly number[];
@@ -90,7 +106,8 @@ export function encodeOffscreenAttribute(spec: FixtureAttributeSpec): Uint8Array
   const initColor = concatBytes(
     u32be(9),
     utf16be("InitColor"),
-    u32be(20, spec.hasColor === true ? 1 : 0, spec.packedRgba ?? 0, extras.length, format.channelCount),
+    // 머리 크기 20, 초기화 여부, 알파 값, 채널 값 개수, 채널 값 크기 4(CELSYS 공식 샘플과 CSP의 읽기 함수가 같다).
+    u32be(20, spec.initialized === true ? 1 : 0, spec.initAlpha ?? 0, extras.length, 4),
     u32be(...extras),
   );
   const blockSize = concatBytes(u32be(9), utf16be("BlockSize"), u32be(12, spec.blockSizes.length, format.channelCount), u32be(...spec.blockSizes));
@@ -122,12 +139,40 @@ export function encodeBlockRecord(index: number, block: FixtureBlock): Uint8Arra
   return concatBytes(u32be(total), body, tail);
 }
 
-/** 블록 레코드들과 뒤따르는 `BlockStatus`·`BlockCheckSum` 절. `BlockCheckSum`은 0으로 둔다. */
-export function encodeBlockStream(blocks: readonly FixtureBlock[]): { readonly payload: Uint8Array; readonly blockSizes: number[] } {
+/** RFC 1950의 Adler-32(읽기 코드와 따로 쓴 것). */
+export function fixtureAdler32(bytes: Uint8Array): number {
+  let low = 1;
+  let high = 0;
+  for (const byte of bytes) {
+    low = (low + byte) % 65_521;
+    high = (high + low) % 65_521;
+  }
+  return ((high << 16) | low) >>> 0;
+}
+
+/**
+ * 블록의 `BlockCheckSum` 값: `u32le 압축 길이`와 zlib 바이트의 Adler-32, 데이터 없는 블록은 0(제3자 명세 S1과 CELSYS 공식 샘플의 실측).
+ */
+export function blockChecksum(block: FixtureBlock): number {
+  if (block.compressed === null) return 0;
+  const length = new Uint8Array(4);
+  new DataView(length.buffer).setUint32(0, block.compressed.byteLength, true);
+  return fixtureAdler32(concatBytes(length, block.compressed));
+}
+
+/**
+ * 블록 레코드들과 뒤따르는 `BlockStatus`·`BlockCheckSum` 절. 체크섬은 기본이 모두 0(검사하지 않음)이고, `"adler"`면 실제 값, 배열이면 그 값을
+ * 적는다.
+ */
+export function encodeBlockStream(
+  blocks: readonly FixtureBlock[],
+  checksums: "zero" | "adler" | readonly number[] = "zero",
+): { readonly payload: Uint8Array; readonly blockSizes: number[] } {
   const records = blocks.map((block, index) => encodeBlockRecord(index, block));
   const count = blocks.length;
+  const values = checksums === "zero" ? blocks.map(() => 0) : checksums === "adler" ? blocks.map(blockChecksum) : checksums;
   const status = concatBytes(u32be(11), utf16be("BlockStatus"), u32be(12, count, 4), u32be(...blocks.map(() => 1)));
-  const checksum = concatBytes(u32be(13), utf16be("BlockCheckSum"), u32be(12, count, 4), u32be(...blocks.map(() => 0)));
+  const checksum = concatBytes(u32be(13), utf16be("BlockCheckSum"), u32be(12, values.length, 4), u32be(...values));
   return { payload: concatBytes(...records, status, checksum), blockSizes: records.map((record) => record.byteLength) };
 }
 
@@ -190,8 +235,11 @@ export interface FixtureOffscreenSpec {
   readonly width: number;
   readonly height: number;
   readonly kind: FixtureBlockKind;
-  readonly hasColor?: boolean;
-  readonly packedRgba?: number;
+  readonly initialized?: boolean;
+  readonly initAlpha?: number;
+  readonly extras?: readonly number[];
+  /** 꼬리 절 `BlockCheckSum`에 적을 값(`encodeBlockStream`과 같다). 생략하면 모두 0이다. */
+  readonly checksums?: "zero" | "adler" | readonly number[];
   /** 이 번호의 블록은 데이터 없이 둔다(초기 색을 따른다). */
   readonly emptyBlocks?: ReadonlySet<number>;
   /**
@@ -238,13 +286,14 @@ export function buildOffscreenFixture(spec: FixtureOffscreenSpec): BuiltOffscree
     else raw = maskBlockBytes((x, y) => sample(x, y)[0]!);
     blocks.push({ compressed: zlibCompress(raw, spec.compressionLevel ?? 1), decompressedBytes: format.decompressedBytes });
   }
-  const stream = encodeBlockStream(blocks);
+  const stream = encodeBlockStream(blocks, spec.checksums);
   const attribute = encodeOffscreenAttribute({
     width: spec.width,
     height: spec.height,
     kind: spec.kind,
-    ...(spec.hasColor === undefined ? {} : { hasColor: spec.hasColor }),
-    ...(spec.packedRgba === undefined ? {} : { packedRgba: spec.packedRgba }),
+    ...(spec.initialized === undefined ? {} : { initialized: spec.initialized }),
+    ...(spec.initAlpha === undefined ? {} : { initAlpha: spec.initAlpha }),
+    ...(spec.extras === undefined ? {} : { extras: spec.extras }),
     blockSizes: stream.blockSizes,
   });
   return { attribute, payload: stream.payload, blocks };

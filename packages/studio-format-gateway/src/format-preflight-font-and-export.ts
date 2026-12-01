@@ -594,6 +594,10 @@ const CLIP_ADJUSTMENT_TYPES: Readonly<Record<ClipAdjustmentKind, string>> = {
   posterize: "posterize",
   threshold: "threshold",
   "gradient-map": "gradient-map",
+  // CSP 5.1.5에만 있는 종류(13차 개정). 사전 점검이 지원하는 보정 목록에는 없다.
+  "texture-map": "texture-map",
+  grayscale: "grayscale",
+  "binary-trace": "binary-trace",
 };
 
 /**

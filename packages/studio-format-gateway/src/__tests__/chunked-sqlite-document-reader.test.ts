@@ -11,7 +11,7 @@ import {
   readClipPreviewPng,
   readClipVectorLayerIds,
   resolveClipMipmapChains,
-  roundClipHalfEven,
+  roundClipCanvasPixel,
   selectRows,
   throwIfClipAborted,
   type ClipReaderContext,
@@ -75,23 +75,40 @@ function fakeContext(tables: Record<string, FakeTable>, limits: Partial<ClipDocu
   return { ctx, requests, warnings };
 }
 
-describe("roundClipHalfEven", () => {
+describe("roundClipCanvasPixel(CSP의 캔버스 픽셀 반올림, 16차 개정)", () => {
   it.each([
-    [0, 0], [0.4, 0], [0.5, 0], [0.6, 1], [1.5, 2], [2.5, 2], [3.5, 4], [4.5, 4], [4.4999, 4], [4.5001, 5], [7015.748, 7016], [4960.63, 4961],
-    [-0.4, 0], [-0.5, 0], [-1.5, -2], [-2.5, -2], [-0.6, -1],
+    [0, 0], [0.4, 0], [0.5, 1], [0.6, 1], [1.5, 2], [2.5, 3], [3.5, 4], [4.5, 5], [4.4999, 4], [4.4999999, 4], [4.49999999, 5], [4.5001, 5],
+    [7015.748, 7016], [4960.63, 4961], [-0.4, 0], [-0.5, -1], [-1.5, -2], [-2.5, -3], [-0.6, -1],
   ])("%f → %f", (value, expected) => {
-    expect(roundClipHalfEven(value)).toBe(expected);
+    expect(roundClipCanvasPixel(value)).toBe(expected);
   });
 });
 
 describe("computeClipCanvasPixels", () => {
-  it("단위 코드 0은 px, 1 cm, 2 mm, 3 inch, 5 pt이고 4와 그 밖은 모르는 단위다", () => {
+  it("단위 코드 0은 px, 1 cm, 2 mm, 3 inch, 4 파이카, 5 pt, 6 Q, 7 JIS 포인트, 8 디도 포인트이고 그 밖은 모르는 단위다(R1, 16차 개정)", () => {
     expect(computeClipCanvasPixels(0, 640, 480, 72)).toEqual({ unit: "px", width: 640, height: 480, source: "pixel-unit" });
     expect(computeClipCanvasPixels(1, 2.54, 5.08, 100)).toEqual({ unit: "cm", width: 100, height: 200, source: "unit-conversion" });
     expect(computeClipCanvasPixels(2, 25.4, 50.8, 100)).toEqual({ unit: "mm", width: 100, height: 200, source: "unit-conversion" });
     expect(computeClipCanvasPixels(3, 1, 2, 100)).toEqual({ unit: "inch", width: 100, height: 200, source: "unit-conversion" });
+    expect(computeClipCanvasPixels(4, 6, 12, 100)).toEqual({ unit: "pica", width: 100, height: 200, source: "unit-conversion" });
     expect(computeClipCanvasPixels(5, 72, 144, 100)).toEqual({ unit: "pt", width: 100, height: 200, source: "unit-conversion" });
-    for (const code of [4, 6, -1, 100, 0.5]) expect(computeClipCanvasPixels(code, 1, 1, 72)).toBeNull();
+    expect(computeClipCanvasPixels(6, 101.6, 203.2, 100)).toEqual({ unit: "q", width: 100, height: 200, source: "unit-conversion" });
+    // 7·8은 CSP 표의 값(1인치 = 72.28114285714285·67.57116254322958 단위).
+    expect(computeClipCanvasPixels(7, 72.28114285714285, 144.5622857142857, 100)).toEqual({ unit: "jis-point", width: 100, height: 200, source: "unit-conversion" });
+    expect(computeClipCanvasPixels(8, 67.57116254322958, 135.14232508645915, 100)).toEqual({ unit: "didot-point", width: 100, height: 200, source: "unit-conversion" });
+    for (const code of [9, -1, 100, 0.5]) expect(computeClipCanvasPixels(code, 1, 1, 72)).toBeNull();
+  });
+
+  it("단위 표의 값은 CSP의 표와 끝자리까지 같다(.5 바로 아래·위의 값으로 확인한다)", () => {
+    const table = [[1, 2.54], [2, 25.4], [3, 1], [4, 6], [5, 72], [6, 101.6], [7, 72.28114285714285], [8, 67.57116254322958]] as const;
+    for (const [code, perInch] of table) {
+      expect(computeClipCanvasPixels(code, (10000.49 * perInch) / 100, (10000.51 * perInch) / 100, 100)).toMatchObject({ width: 10000, height: 10001 });
+    }
+  });
+
+  it("CSP처럼 값 × dpi를 먼저 곱한 뒤 단위로 나눈다(R1, 16차 개정)", () => {
+    // 나누고 곱하면 101.49999998999999(101), 곱하고 나누면 101.49999999(102)가 된다.
+    expect(computeClipCanvasPixels(2, 8.593666665819999, 8.593666665819999, 300)).toMatchObject({ width: 102, height: 102 });
   });
 
   it("S1의 예: 297 mm, 600 dpi → 7016 px (세로 4961은 S1이 적은 값이 아니라 이 구현의 반올림 가정에서 나온 값이다)", () => {
@@ -119,9 +136,9 @@ describe("computeClipCanvasPixels", () => {
     expect(computeClipCanvasPixels(3, 10, 10, 0)).toBeNull();
   });
 
-  it("정확히 .5가 되는 값은 짝수 쪽으로 반올림한다", () => {
-    expect(computeClipCanvasPixels(0, 2.5, 3.5, 72)).toMatchObject({ width: 2, height: 4 });
-    expect(computeClipCanvasPixels(3, 0.5, 1.5, 5)).toMatchObject({ width: 2, height: 8 });
+  it("정확히 .5가 되는 값은 0에서 먼 쪽으로 올린다(15차 개정까지는 짝수 쪽이었다)", () => {
+    expect(computeClipCanvasPixels(0, 2.5, 3.5, 72)).toMatchObject({ width: 3, height: 4 });
+    expect(computeClipCanvasPixels(3, 0.5, 1.5, 5)).toMatchObject({ width: 3, height: 8 });
   });
 });
 
@@ -556,8 +573,7 @@ describe("readClipCanvas", () => {
     ["높이가 무한", { CanvasHeight: Number.POSITIVE_INFINITY }, "Canvas의 폭·높이 값이 올바른 수가 아니다"],
     ["해상도가 글자", { CanvasResolution: "72" }, "Canvas.CanvasResolution이 올바른 수가 아니다"],
     ["해상도가 NaN", { CanvasResolution: Number.NaN }, "Canvas.CanvasResolution이 올바른 수가 아니다"],
-    ["단위 코드를 모른다", { CanvasUnit: 4 }, "캔버스 크기를 픽셀로 바꿀 수 없다 (단위 코드 4, 해상도 72)"],
-    ["픽셀이 아닌 단위에서 해상도가 NULL", { CanvasUnit: 2, CanvasResolution: null }, "캔버스 크기를 픽셀로 바꿀 수 없다 (단위 코드 2, 해상도 없음)"],
+    ["단위 코드를 모른다", { CanvasUnit: 9 }, "캔버스 크기를 픽셀로 바꿀 수 없다 (단위 코드 9, 해상도 72)"],
     ["픽셀이 아닌 단위에서 해상도가 0", { CanvasUnit: 2, CanvasResolution: 0 }, "캔버스 크기를 픽셀로 바꿀 수 없다 (단위 코드 2, 해상도 0)"],
     ["폭이 반올림하면 0", { CanvasWidth: 0.4 }, "캔버스 크기 0x480가 올바르지 않다"],
     ["높이가 음수", { CanvasHeight: -3 }, "캔버스 크기 640x-3가 올바르지 않다"],
@@ -569,10 +585,15 @@ describe("readClipCanvas", () => {
     expect(error.message).toBe(message);
   });
 
-  it("단위 셀이 NULL이면 픽셀(0)이고 해상도 셀이 NULL이어도 픽셀 단위는 받아들인다", async () => {
-    const info = await readClipCanvas(fakeContext(canvasTable([{ ...goodCanvas, CanvasUnit: null, CanvasResolution: null }])).ctx);
+  it("단위·해상도 셀이 NULL이면 CSP처럼 픽셀(0)과 72 dpi로 읽고 해상도는 알린다(19차 개정)", async () => {
+    const { ctx, warnings } = fakeContext(canvasTable([{ ...goodCanvas, CanvasUnit: null, CanvasResolution: null }]));
+    const info = await readClipCanvas(ctx);
 
-    expect(info).toMatchObject({ unit: "px", unitCode: 0, resolution: null, width: 640, height: 480, sizeSource: "pixel-unit" });
+    expect(info).toMatchObject({ unit: "px", unitCode: 0, resolution: 72, width: 640, height: 480, sizeSource: "pixel-unit" });
+    expect(warnings.toArray().map((issue) => [issue.code, issue.message])).toEqual([["clip-canvas-resolution-default", "Canvas.CanvasResolution이 NULL이라 CSP처럼 72 dpi로 읽었다"]]);
+    // 픽셀이 아닌 단위도 72 dpi로 환산한다(앞선 판은 database-invalid였다).
+    const mm = await readClipCanvas(fakeContext(canvasTable([{ ...goodCanvas, CanvasUnit: 2, CanvasWidth: 254, CanvasHeight: 127, CanvasResolution: null }])).ctx);
+    expect(mm).toMatchObject({ unit: "mm", resolution: 72, width: 720, height: 360, sizeSource: "unit-conversion" });
   });
 
   it("1x1 캔버스는 받아들이고 한 변 한도와 같은 크기도 받아들인다(경계)", async () => {
@@ -691,13 +712,13 @@ describe("readClipLayerRows: 값과 진단", () => {
     ]);
     expect(warnings.toArray().map((issue) => [issue.code, issue.message])).toEqual([
       ["clip-layer-value-invalid", "Layer 정수 열의 값이 안전 정수가 아니라 기본값으로 읽었다: LayerOpacity 2개, LayerOffsetX 1개"],
-      ["clip-layer-visibility-missing", "LayerVisibility가 없거나 NULL인 레이어 2개를 보임으로 읽었다(S1 02는 참/거짓 열의 NULL을 0으로 적었지만 이 열은 비트 필드라 따르지 않았다)"],
+      ["clip-layer-visibility-missing", "LayerVisibility가 없거나 NULL인 레이어 2개를 보임으로 읽었다(CSP도 NULL이면 레이어의 기본값 1을 둔다. 열이 없을 때는 확인하지 못했다)"],
     ]);
 
     const noColumn = fakeContext({ Layer: { columns: columns.filter((name) => name !== "LayerVisibility"), rows: [row({ MainId: 2 }), row({ MainId: 3 })] } });
     await readClipLayerRows(noColumn.ctx, 1);
     expect(noColumn.warnings.toArray().map((issue) => issue.message)).toEqual([
-      "LayerVisibility가 없거나 NULL인 레이어 2개를 보임으로 읽었다(S1 02는 참/거짓 열의 NULL을 0으로 적었지만 이 열은 비트 필드라 따르지 않았다)",
+      "LayerVisibility가 없거나 NULL인 레이어 2개를 보임으로 읽었다(CSP도 NULL이면 레이어의 기본값 1을 둔다. 열이 없을 때는 확인하지 못했다)",
     ]);
   });
 

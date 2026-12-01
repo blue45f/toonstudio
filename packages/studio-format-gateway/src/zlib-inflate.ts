@@ -301,7 +301,8 @@ function readDynamicTables(state: InflateState): { readonly literal: DecodeTable
   };
 }
 
-function adler32(bytes: Uint8Array): number {
+/** RFC 1950의 Adler-32. zlib 스트림 끝의 확인 값이고, `.clip` 블록의 `BlockCheckSum`도 같은 식이다. */
+export function adler32(bytes: Uint8Array): number {
   let low = 1;
   let high = 0;
   // 5552는 32비트 정수가 넘치지 않고 모듈로를 미룰 수 있는 최대 길이다(zlib의 NMAX).

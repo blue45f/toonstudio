@@ -490,10 +490,11 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
       effectiveVisible: true,
       visibilityRaw: 1,
       editLocked: false,
-      transparencyLocked: false,
+      transparencyLocked: false, positionLocked: false, imageLocked: false,
       lockRaw: 0,
       clipToBelow: false,
       folderFlags: 0,
+      folderCollapsed: false,
       opacity: 1,
       opacityRaw: 256,
       compositeMode: "normal",
@@ -524,6 +525,7 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
       effectsAttached: false,
       effects: null,
       adjustment: null,
+      gradient: null,
     }));
 
     const preflightInput = buildPreflightInputFromClipLayers(clipLayers, {
@@ -556,10 +558,10 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
     });
     const base: ClipLayer = {
       index: 0, id: 7, parentIndex: null, depth: 0, kind: "text", layerType: 0, name: "대사", uuid: null, visible: true, effectiveVisible: true,
-      visibilityRaw: 1, editLocked: false, transparencyLocked: false, lockRaw: 0, clipToBelow: false, folderFlags: 0, opacity: 1, opacityRaw: 256,
+      visibilityRaw: 1, editLocked: false, transparencyLocked: false, positionLocked: false, imageLocked: false, lockRaw: 0, clipToBelow: false, folderFlags: 0, folderCollapsed: false, opacity: 1, opacityRaw: 256,
       compositeMode: "normal", compositeRaw: 0, passThrough: false,
       placement: { layerOffsetX: 0, layerOffsetY: 0, renderOffsetX: 0, renderOffsetY: 0, maskOffsetX: 0, maskOffsetY: 0, maskRenderOffsetX: 0, maskRenderOffsetY: 0, drawToRenderOffscreenType: null },
-      drawColor: null, drawColorEnabled: false, expressionColor: null, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null, vector: null, effectsAttached: false, effects: null, adjustment: null,
+      drawColor: null, drawColorEnabled: false, expressionColor: null, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null, vector: null, effectsAttached: false, effects: null, adjustment: null, gradient: null,
       text: { groups: [group(" 나눔명조 ", "NanumMyeongjo"), group("Jua", "Jua-Regular"), group("나눔명조", null), group(null, "OnlyPostScript"), group("", null), group("A", null)] },
     };
     const raster: ClipLayer = { ...base, index: 1, id: 8, kind: "raster", text: null };
@@ -577,20 +579,20 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
   it("CLIP 색조 보정 종류를 프리플라이트의 보정 이름으로, 켜진 레이어 효과를 빠지는 효과로 넘긴다", () => {
     const base: ClipLayer = {
       index: 0, id: 7, parentIndex: null, depth: 0, kind: "adjustment", layerType: 4098, name: "보정", uuid: null, visible: true, effectiveVisible: true,
-      visibilityRaw: 1, editLocked: false, transparencyLocked: false, lockRaw: 0, clipToBelow: false, folderFlags: 0, opacity: 1, opacityRaw: 256,
+      visibilityRaw: 1, editLocked: false, transparencyLocked: false, positionLocked: false, imageLocked: false, lockRaw: 0, clipToBelow: false, folderFlags: 0, folderCollapsed: false, opacity: 1, opacityRaw: 256,
       compositeMode: "normal", compositeRaw: 0, passThrough: false,
       placement: { layerOffsetX: 0, layerOffsetY: 0, renderOffsetX: 0, renderOffsetY: 0, maskOffsetX: 0, maskOffsetY: 0, maskRenderOffsetX: 0, maskRenderOffsetY: 0, drawToRenderOffscreenType: null },
       drawColor: null, drawColorEnabled: false, expressionColor: null, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null, text: null, vector: null,
-      effectsAttached: false, effects: null, adjustment: { typeCode: 3, kind: "tone-curve", settings: new Uint8Array(0) },
+      effectsAttached: false, effects: null, adjustment: { typeCode: 3, kind: "tone-curve", settings: new Uint8Array(0), parameters: null }, gradient: null,
     };
-    const unknown: ClipLayer = { ...base, index: 1, id: 8, adjustment: { typeCode: 12, kind: null, settings: null } };
+    const unknown: ClipLayer = { ...base, index: 1, id: 8, adjustment: { typeCode: 13, kind: null, settings: null, parameters: null } };
     const missing: ClipLayer = { ...base, index: 2, id: 9, adjustment: null };
     const edged: ClipLayer = { ...base, index: 3, id: 10, kind: "raster", layerType: 1, adjustment: null, effectsAttached: true };
 
     const input = buildPreflightInputFromClipLayers([base, unknown, missing, edged], { sourceFileName: "adjust.clip" });
     expect(input.layers.map((layer) => [layer.adjustmentType, layer.effects])).toEqual([
       ["curves", undefined],
-      ["clip-adjustment-12", undefined],
+      ["clip-adjustment-13", undefined],
       [undefined, undefined],
       // 효과 설정을 읽지 못한 레이어는 종류 없는 효과 하나로 넘긴다.
       [undefined, [{ type: "clip-layer-effect", name: "CSP 레이어 효과(테두리·톤 등)", enabled: true }]],
@@ -606,14 +608,14 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
   it("CLIP 레이어 효과 설정을 읽었으면 켜진 효과 종류마다 빠지는 효과를 넘기고, 켜진 효과가 없으면 넘기지 않는다", () => {
     const base: ClipLayer = {
       index: 0, id: 11, parentIndex: null, depth: 0, kind: "raster", layerType: 1, name: "선화", uuid: null, visible: true, effectiveVisible: true,
-      visibilityRaw: 1, editLocked: false, transparencyLocked: false, lockRaw: 0, clipToBelow: false, folderFlags: 0, opacity: 1, opacityRaw: 256,
+      visibilityRaw: 1, editLocked: false, transparencyLocked: false, positionLocked: false, imageLocked: false, lockRaw: 0, clipToBelow: false, folderFlags: 0, folderCollapsed: false, opacity: 1, opacityRaw: 256,
       compositeMode: "normal", compositeRaw: 0, passThrough: false,
       placement: { layerOffsetX: 0, layerOffsetY: 0, renderOffsetX: 0, renderOffsetY: 0, maskOffsetX: 0, maskOffsetY: 0, maskRenderOffsetX: 0, maskRenderOffsetY: 0, drawToRenderOffscreenType: null },
       drawColor: null, drawColorEnabled: false, expressionColor: null, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null, text: null, vector: null,
-      effectsAttached: true, adjustment: null,
-      effects: { version: 2, enabled: ["edge", "water-edge"], edge: { enabled: true, width: 7, color: { r: 255, g: 255, b: 255 } } },
+      effectsAttached: true, adjustment: null, gradient: null,
+      effects: { version: 2, enabled: ["edge", "water-edge"], edge: { enabled: true, width: 7, color: { r: 255, g: 255, b: 255 } }, tone: null, textureMap: null, waterEdge: null },
     };
-    const none: ClipLayer = { ...base, index: 1, id: 12, effects: { version: 2, enabled: [], edge: null } };
+    const none: ClipLayer = { ...base, index: 1, id: 12, effects: { version: 2, enabled: [], edge: null, tone: null, textureMap: null, waterEdge: null } };
     const detached: ClipLayer = { ...base, index: 2, id: 13, effectsAttached: false };
 
     const input = buildPreflightInputFromClipLayers([base, none, detached], { sourceFileName: "effects.clip" });
@@ -636,11 +638,11 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
   it("CLIP 키프레임 레이어는 저장된 렌더 캐시만 읽으므로 래스터로, 판정하지 못한 레이어는 unknown으로 넘긴다", () => {
     const base: ClipLayer = {
       index: 0, id: 21, parentIndex: null, depth: 0, kind: "keyframe", layerType: 0, name: "anim", uuid: null, visible: true, effectiveVisible: true,
-      visibilityRaw: 1, editLocked: false, transparencyLocked: false, lockRaw: 0, clipToBelow: false, folderFlags: 0, opacity: 1, opacityRaw: 256,
+      visibilityRaw: 1, editLocked: false, transparencyLocked: false, positionLocked: false, imageLocked: false, lockRaw: 0, clipToBelow: false, folderFlags: 0, folderCollapsed: false, opacity: 1, opacityRaw: 256,
       compositeMode: "normal", compositeRaw: 0, passThrough: false,
       placement: { layerOffsetX: 0, layerOffsetY: 0, renderOffsetX: 0, renderOffsetY: 0, maskOffsetX: 0, maskOffsetY: 0, maskRenderOffsetX: 0, maskRenderOffsetY: 0, drawToRenderOffscreenType: 70 },
       drawColor: null, drawColorEnabled: false, expressionColor: null, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null,
-      text: null, vector: null, effectsAttached: false, effects: null, adjustment: null,
+      text: null, vector: null, effectsAttached: false, effects: null, adjustment: null, gradient: null,
     };
     const input = buildPreflightInputFromClipLayers([base, { ...base, index: 1, id: 22, kind: "other" }], { sourceFileName: "anim.clip" });
     expect(input.layers.map((layer) => layer.kind)).toEqual(["raster", "unknown"]);

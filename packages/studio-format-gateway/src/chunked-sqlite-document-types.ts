@@ -290,18 +290,27 @@ export interface ClipLayer {
   readonly visible: boolean;
   /** 자신과 모든 조상 폴더가 보이는지. */
   readonly effectiveVisible: boolean;
-  /** `Layer.LayerVisibility` 원본 값(비트 0 = 표시, 비트 1 = 마스크 사용; 비트 2는 의미를 모른다). */
+  /** `Layer.LayerVisibility` 원본 값(비트 0 표시, 비트 1 마스크 사용, 비트 2 자 표시. CSP `SetVisible`·`SetLayerMaskVisible`·`SetRulerVisible`). */
   readonly visibilityRaw: number;
-  /** `LayerLock` 비트 0(편집 잠금). 제3자 명세 S2만 적었고 S1은 비트 의미를 적지 않았다(단일 출처 가정). */
+  /** `LayerLock` 비트 0(편집 잠금, CSP `IsLockedThis`). */
   readonly editLocked: boolean;
-  /** `LayerLock` 비트 4(투명 픽셀 잠금). 제3자 명세 S2만 적었다(단일 출처 가정). */
+  /** `LayerLock` 비트 4(투명 픽셀 잠금, CSP `SetAlphaLock`). */
   readonly transparencyLocked: boolean;
-  /** `Layer.LayerLock` 원본 값. 나머지 비트의 의미는 모른다. */
+  /** `LayerLock` 비트 5(위치 잠금, CSP `SetMoveLock`, 19차 개정). */
+  readonly positionLocked: boolean;
+  /** `LayerLock` 비트 6(화상 픽셀 잠금, CSP `SetImageLock`, 19차 개정). */
+  readonly imageLocked: boolean;
+  /** `Layer.LayerLock` 원본 값(CSP는 비트 0·4·5·6만 쓴다. 설계 문서 3.3절). */
   readonly lockRaw: number;
-  /** 아래 레이어에 클리핑되는지. */
+  /** 아래 레이어에 클리핑되는지(`LayerClip` 비트 0, CSP `IsBelowClip`). */
   readonly clipToBelow: boolean;
-  /** `Layer.LayerFolder` 원본 값(비트 0 = 폴더). 비트 4의 의미는 명세들이 서로 다르게 적어 해석하지 않는다. */
+  /** `Layer.LayerFolder` 원본 값(비트 0 = 폴더, 비트 4 = 접힘). */
   readonly folderFlags: number;
+  /**
+   * 폴더가 레이어 팔레트에서 접혀 있는지(`LayerFolder` 비트 0과 4가 모두 켜짐). 합성과 무관한 표시 상태다. 두 명세가 비트 4를 서로 반대로 적었고,
+   * 15차 개정에서 R1로 접힘임을 확인했다(설계 문서 4절).
+   */
+  readonly folderCollapsed: boolean;
   /** 0~1. 원본은 0~256(256 = 100%)이다. */
   readonly opacity: number;
   readonly opacityRaw: number;
@@ -382,11 +391,17 @@ export interface ClipLayer {
    * `clip-layer-rows-crowded`) null이다.
    */
   readonly adjustment: ClipAdjustment | null;
+  /**
+   * 그라데이션·단색 채움 레이어(`fill`)의 설정(`Layer.GradationFillInfo`, 설계 문서 3.12절). 채움은 그리지 않는다. 다른 종류의 레이어거나,
+   * 설정이 없거나 읽을 수 없거나(`clip-layer-gradient-info-missing`·`clip-layer-gradient-info-invalid`·`clip-layer-gradient-info-too-large`),
+   * 칸을 읽지 못했으면(`clip-layer-gradient-unreadable`, `clip-layer-rows-crowded`) null이다.
+   */
+  readonly gradient: ClipLayerGradient | null;
 }
 
 /**
- * 레이어 효과의 종류(`LayerEffectInfo`의 절 이름, 설계 문서 3.11절): `edge` 테두리(`EffectEdge`), `tone` 톤(`EffectTone`), `texture-map`
- * 텍스처(`EffectTextureMap`), `water-edge` 수채 경계(`EffectWaterEdge`), `line` 선 추출(`EffectLine`).
+ * 레이어 효과의 종류(설계 문서 3.11절): `edge` 테두리, `water-edge` 수채 경계(둘 다 `EffectEdge`의 테두리 효과이고 `EffectWaterEdge` 절의 종류
+ * 칸이 1이면 수채 경계다), `tone` 톤(`EffectTone`), `texture-map` 텍스처(`EffectTextureMap`), `line` 선 추출(`EffectLine`).
  */
 export type ClipLayerEffectKind = "edge" | "tone" | "texture-map" | "water-edge" | "line";
 
@@ -394,7 +409,7 @@ export type ClipLayerEffectKind = "edge" | "tone" | "texture-map" | "water-edge"
 export interface ClipLayerEffects {
   /** 머리의 판(0~2). */
   readonly version: number;
-  /** 켜진 효과(절 순서). */
+  /** 켜진 효과(절 순서. 테두리 효과는 종류에 따라 `edge`나 `water-edge` 하나다). */
   readonly enabled: readonly ClipLayerEffectKind[];
   /** 테두리 효과의 켜짐·굵기(원본 값)·색(8비트). 절이 없으면 null이다. */
   readonly edge: {
@@ -402,9 +417,62 @@ export interface ClipLayerEffects {
     readonly width: number;
     readonly color: { readonly r: number; readonly g: number; readonly b: number };
   } | null;
+  /**
+   * 톤 효과의 설정(12차 개정). 절이 없으면 null. 칸의 뜻은 제3자 명세 S1의 검증 기록 V6 6장이고 자리와 형은 R1의 읽기 함수와 같다. 싣지 않는 칸의
+   * CSP 이름(19차 개정): +32 `ToneLineAdjust`, +36 늘 0, +44 `ToneNoiseSize`, +48 `ToneNoiseDW`, 판 1의 `ToneOffset`, 판 2의 `ToneUserOffset`.
+   */
+  readonly tone: {
+    readonly enabled: boolean;
+    /** 선 수의 기준 해상도(dpi). S1이 본 작품 87개에서는 모두 캔버스 해상도와 같았다. */
+    readonly resolution: number;
+    /** 망점 모양: 1 원, 2 사각, 4 선(S1. 그 밖의 번호는 뜻을 모른다). */
+    readonly dotShape: number;
+    /** 농도 방식: 0 이미지에서, 2 고정(S1). */
+    readonly densitySource: number;
+    /** 고정 농도(%). */
+    readonly fixedDensity: number;
+    /** 선 수(선/인치). */
+    readonly frequency: number;
+    /** 각도(도). */
+    readonly angle: number;
+    /** 레이어 불투명도를 톤 농도에 반영하는지(`EffectApplyOpacity`, 16차 개정). 절이 없으면 null. */
+    readonly reflectLayerOpacity: boolean | null;
+    /**
+     * 톤의 포스터화(`EffectTonePosterize`, 16차 개정): 켜짐과 (밝기 문턱 0~255, 농도 %) 쌍. CSP는 이 쌍으로 256칸 농도 조회표를 만든다(R1). 절이
+     * 없거나 쌍의 수가 절 길이와 맞지 않으면(CSP는 이때 기본값을 쓴다) null.
+     */
+    readonly posterize: { readonly enabled: boolean; readonly levels: readonly { readonly threshold: number; readonly density: number }[] } | null;
+  } | null;
+  /** 텍스처 효과(`EffectTextureMap`, UI의 "Overlay texture", 16차 개정. 19차 개정에서 칸 이름을 바로잡았다). 절이 없으면 null. */
+  readonly textureMap: {
+    readonly enabled: boolean;
+    /** 강도(CSP `TextureMapEffectRate`, UI의 "Strength". R0: 30). 절이 짧으면 null. */
+    readonly effectRate: number | null;
+    /** 평균 농도(CSP `TextureMapAverageDensity`, 8비트. 파일은 32비트로 펼친 값을 저장한다. R0: 128). 절이 짧으면 null. */
+    readonly averageDensity: number | null;
+  } | null;
+  /**
+   * 테두리 효과의 종류와 수채 경계 설정(`EffectWaterEdge`, 16차 개정). 칸 이름은 CSP의 접근 함수 이름(`GetEdgeWaterRadius`·`AlphaPower`·
+   * `ValuePower`·`BlurPower`·`Style`·`Strength`·`Vividness`, 19차 개정)과 맞는다. 절이 40바이트보다 짧거나 없으면 null.
+   */
+  readonly waterEdge: {
+    /** 테두리 효과의 종류(CSP `EdgeType`): 1 수채 경계, 그 밖(R0는 0)은 테두리. 효과가 켜졌는지는 `edge.enabled`다(19차 개정). */
+    readonly edgeType: number;
+    readonly radius: number;
+    readonly opacity: number;
+    readonly darkness: number;
+    readonly blurWidth: number;
+    /** 새 판에만 있는 칸(R0의 40바이트 절에는 없다). 없으면 null(CSP는 스타일 0, 강도 100, 선명도 50으로 읽는다). */
+    readonly style: number | null;
+    readonly strength: number | null;
+    readonly vividness: number | null;
+  } | null;
 }
 
-/** 색조 보정의 종류. 번호(S2 10절만 적었다): 1 밝기·대비, 2 레벨 보정, 3 톤 커브, 4 색상·채도·명도, 5 컬러 밸런스, 6 계조 반전, 7 포스터화, 8 2값화, 9 그라데이션 맵. */
+/**
+ * 색조 보정의 종류. 번호: 1 밝기·대비, 2 레벨 보정, 3 톤 커브, 4 색상·채도·명도, 5 컬러 밸런스, 6 계조 반전, 7 포스터화, 8 2값화, 9 그라데이션 맵
+ * (S2 10절과 R1이 같다), 10 텍스처 맵, 11 그레이스케일, 12 2값 트레이스(R1만: CSP 5.1.5의 종류별 객체를 만드는 함수와 설정 구조체 이름, 13차 개정).
+ */
 export type ClipAdjustmentKind =
   | "brightness-contrast"
   | "levels"
@@ -414,7 +482,10 @@ export type ClipAdjustmentKind =
   | "invert"
   | "posterize"
   | "threshold"
-  | "gradient-map";
+  | "gradient-map"
+  | "texture-map"
+  | "grayscale"
+  | "binary-trace";
 
 /** `Layer.FilterLayerInfo`의 머리와 설정(설계 문서 3.10절): `u32 BE 종류`, `u32 BE 설정 크기`, 설정 바이트. */
 export interface ClipAdjustment {
@@ -427,6 +498,128 @@ export interface ClipAdjustment {
    * BLOB 길이와 맞지 않거나(`clip-adjustment-info-invalid`) BLOB이 한도를 넘으면(`clip-adjustment-info-too-large`) null이다.
    */
   readonly settings: Uint8Array | null;
+  /**
+   * 설정을 종류별로 푼 값(13차 개정, 2값 트레이스는 15차 개정, 설계 문서 3.10절). 설정 바이트가 없거나, 종류를 모르거나, 바이트가 모자라거나
+   * 모양이 맞지 않으면(`clip-adjustment-settings-invalid`) null이다.
+   */
+  readonly parameters: ClipAdjustmentParameters | null;
+}
+
+/** 레벨 보정 기록 하나. 값은 16비트(0~65535)이고 8비트 값을 두 번 쓴 꼴로 저장된다(R0: 0x6363 = 99). */
+export interface ClipLevelsChannel {
+  readonly inputBlack: number;
+  /** 감마점(기본 0x7FFF). */
+  readonly gamma: number;
+  readonly inputWhite: number;
+  readonly outputBlack: number;
+  readonly outputWhite: number;
+}
+
+/** 빨강·초록·파랑의 정수 값(컬러 밸런스, −100~100). */
+export interface ClipRgbValues {
+  readonly r: number;
+  readonly g: number;
+  readonly b: number;
+}
+
+/**
+ * 색조 보정 설정의 종류별 값(13차 개정). 배치는 CSP 5.1.5의 종류별 읽기 함수(R1), 칸의 뜻은 제3자 명세 S1의 검증 기록 V6b를 따랐다. 레벨·커브의
+ * 기록은 0번이 마스터, 1·2·3번이 빨강·초록·파랑이고, CSP는 채널마다 그 채널의 표를 먼저, 마스터의 표를 나중에 적용한다. 4~31번은 RGB 적용에
+ * 쓰지 않는다(R1: 조회표를 만드는 함수와 픽셀에 적용하는 함수, 14차 개정).
+ */
+export type ClipAdjustmentParameters =
+  | { readonly kind: "brightness-contrast"; readonly brightness: number; readonly contrast: number }
+  /** `channels[0]` 마스터, `[1]`·`[2]`·`[3]` 빨강·초록·파랑(32개, 나머지는 쓰지 않는다). */
+  | { readonly kind: "levels"; readonly channels: readonly ClipLevelsChannel[] }
+  /** `curves[0]` 마스터, `[1]`·`[2]`·`[3]` 빨강·초록·파랑(32개, 나머지는 쓰지 않는다). */
+  | { readonly kind: "tone-curve"; readonly curves: readonly (readonly { readonly x: number; readonly y: number }[])[] }
+  | { readonly kind: "hue-saturation-value"; readonly hue: number; readonly saturation: number; readonly value: number }
+  | {
+      readonly kind: "color-balance";
+      readonly preserveLuminosity: boolean;
+      readonly shadows: ClipRgbValues;
+      readonly midtones: ClipRgbValues;
+      readonly highlights: ClipRgbValues;
+    }
+  | { readonly kind: "posterize"; readonly levels: number }
+  | { readonly kind: "threshold"; readonly threshold: number }
+  | {
+      readonly kind: "gradient-map";
+      /** 스톱·혼색·밝기 보정(3.12절과 같다). 설정에 그라데이션이 없으면 null(CSP는 기본 그라데이션을 쓴다). */
+      readonly gradient: { readonly stops: readonly ClipGradientStop[]; readonly blendMethod: number; readonly luminanceCorrection: number } | null;
+    }
+  | { readonly kind: "invert" | "texture-map" | "grayscale" }
+  /** 2값 트레이스(15차 개정): 주선과 색 트레스 선의 색을 정하는 설정. 값은 32비트로 펼친 값(0~0xFFFFFFFF)이다. */
+  | {
+      readonly kind: "binary-trace";
+      /** 첫 값(뜻 모름. CSP의 내보내기 설정은 늘 0xD2D2D2D2를 쓰고 픽셀 함수는 읽지 않는다). */
+      readonly firstValue: number;
+      /** 주선: HSV 명도가 `threshold` 이하인 픽셀을 이 색(8비트)으로 바꾼다. 없으면 null. */
+      readonly mainLine: { readonly threshold: number; readonly color: { readonly r: number; readonly g: number; readonly b: number } } | null;
+      /** 색 트레스 선(저장 순서). */
+      readonly colorLines: readonly ClipBinaryTraceLine[];
+    };
+
+/** 2값 트레이스의 색 트레스 선 하나(15차 개정, 설계 문서 3.10절). */
+export interface ClipBinaryTraceLine {
+  /** 색상 범위의 시작·끝(0~0xFFFFFFFF가 0~360도). 시작이 끝보다 크면 0도를 넘어 감긴 범위다(CSP의 빨강 기본값: 0xE1E1E1E2~0x1E1E1E1E). */
+  readonly hueFrom: number;
+  readonly hueTo: number;
+  /** 이 선으로 볼 최소 채도와 최소 명도(HSV). */
+  readonly minSaturation: number;
+  readonly minValue: number;
+  /** 선의 색(8비트). 맞는 픽셀은 이 색으로 바뀐다. */
+  readonly color: { readonly r: number; readonly g: number; readonly b: number };
+}
+
+/** 그라데이션 스톱 하나(설계 문서 3.12절). */
+export interface ClipGradientStop {
+  /** 색과 불투명도(8비트. 파일은 32비트로 펼친 값을 저장하고 상위 8비트를 쓴다). */
+  readonly color: { readonly r: number; readonly g: number; readonly b: number; readonly a: number };
+  /** 색 종류 원본 번호(R0: 그라데이션은 0, 단색 채움은 첫 스톱 1·둘째 2. 뜻은 확인하지 않았다). */
+  readonly colorKind: number;
+  /** 위치(0~1 = 원본 / 32768). */
+  readonly position: number;
+  /** 위치 원본(0~32768). */
+  readonly positionRaw: number;
+  /** 이 스톱과 다음 스톱 사이 보간 곡선의 제어점(x, y). 비어 있으면 CSP의 기본 S자 곡선을 쓴다(제3자 명세 S1의 검증 기록 V6b). */
+  readonly curve: readonly { readonly x: number; readonly y: number }[];
+}
+
+/** 그라데이션·단색 채움 레이어의 설정(`Layer.GradationFillInfo`, 설계 문서 3.12절). 채움은 그리지 않는다. */
+export interface ClipLayerGradient {
+  /** 머리의 판(R0: 2). */
+  readonly version: number;
+  /** 스톱(저장 순서). `GradationData` 절이 없으면 null(CSP는 기본 그라데이션을 쓴다). */
+  readonly stops: readonly ClipGradientStop[] | null;
+  /**
+   * 혼색 방법(S1 V6b): 0 보통(sRGB 값을 그대로), 1 지각적(CSP 고유), 2 지각적(Photoshop 호환, Oklab), 3 선형(Photoshop 호환). `GradationData`
+   * 머리가 16바이트면 0이고, 4 이상이면 CSP처럼 1로 읽는다. 절이 없으면 null.
+   */
+  readonly blendMethod: number | null;
+  /** 밝기 보정(혼색 1에서만 쓴다, S1 V6b). 머리가 16바이트이거나 혼색 번호가 4 이상이면 3. 절이 없으면 null. */
+  readonly luminanceCorrection: number | null;
+  /**
+   * 모양과 위치(`GradationSetting`). 시작·끝점은 레이어 오프셋(`placement.layerOffsetX`·`layerOffsetY`)에서 센 값이다(S1 V6b, R1: CSP가 레이어를
+   * 옮길 때 두 점에 같은 양을 더한다). 절이 없으면 null(CSP는 직선, 타원 100x100, 시작점 (0, 0), 끝점 (0, 100)을 쓴다).
+   */
+  readonly shape: {
+    /** 0 직선, 1 원(시작점이 중심이고 타원 폭의 절반이 반지름, S1 V6b). 모르는 번호는 null. */
+    readonly kind: "linear" | "circle" | null;
+    readonly code: number;
+    /** 뜻을 모르는 첫째·셋째 값(R0: 0·1). */
+    readonly word0: number;
+    readonly word2: number;
+    readonly ellipseWidth: number;
+    readonly ellipseHeight: number;
+    readonly rotation: number;
+    readonly start: { readonly x: number; readonly y: number };
+    readonly end: { readonly x: number; readonly y: number };
+  } | null;
+  /** 단색 채움이면 그 색(8비트, R0에서는 첫 스톱의 색과 같았다). 그라데이션이거나 판 0이거나 절이 없으면 null. */
+  readonly solidFill: { readonly r: number; readonly g: number; readonly b: number } | null;
+  /** `GradationSettingAdd0001`의 마지막 값(뜻 모름, R0: 1). 판 2 미만이거나 칸이 없으면 null. */
+  readonly extra: number | null;
 }
 
 /** 서식 레코드 하나(ID와 길이). 뜻을 모르는 레코드도 목록에 남긴다. */
@@ -490,20 +683,31 @@ export interface ClipVectorPoints {
   readonly y: Float64Array;
   /** 점 +32의 플래그. 알려진 비트는 0x2(모서리) 하나다. */
   readonly flags: Uint32Array;
-  /** 점 +36의 필압. 점의 나머지 실수 12개는 S1도 추측으로만 적어 읽지 않는다. */
+  /** 점 +36의 필압. 점의 나머지 실수 12개(+40~+87)는 S1도 추측으로만 적어 읽지 않는다. */
   readonly pressure: Float32Array;
+  /**
+   * 점 +88부터의 구간 조종점(18차 개정). 점 크기 104면 점마다 (x, y) 하나, 120이면 (x1, y1, x2, y2) 둘이 점 순서로 이어진다. 점 i의 것은 점 i에서
+   * 다음 점(닫힌 모양의 마지막 점이면 첫 점)으로 가는 구간의 조종점이고 열린 모양의 마지막 점 값은 쓰이지 않는다. 점 크기 88이거나 점이 없으면 null.
+   */
+  readonly controls: Float64Array | null;
 }
+
+/** 구간을 잇는 곡선(18차 개정): 객체 플래그 0x10 직선, 0x20 2차 베지에, 0x40 3차 베지에, 0x80 스플라인. */
+export type ClipVectorCurve = "polyline" | "quadratic-bezier" | "cubic-bezier" | "spline";
 
 /** 벡터 객체 하나(획, 말풍선, 꼬리, 컷 틀 등). 설계 문서 3.9절. */
 export interface ClipVectorObject {
   /** 머리 크기(76·88·92·96). 88은 자유 곡선, 96은 도형(종류는 `shapeType`). */
   readonly headerSize: number;
-  /** 점 크기(88·104·120). 104·120바이트 점의 뒤쪽은 뜻을 몰라 읽지 않는다. */
+  /** 점 크기(88·104·120). 104는 2차 베지에의 조종점 하나, 120은 3차 베지에의 조종점 둘을 더 담는다(`points.controls`). */
   readonly pointSize: number;
-  /**
-   * 머리 +20의 플래그 원본(S1 05). 0x1000은 닫힌 도형이다. 말풍선에서는 0x80이 있으면 3차 스플라인, 없으면 꺾은선이다(타원 말풍선은 0x188).
-   */
+  /** 머리 +20의 플래그 원본(S1 05). 0x1000은 닫힌 도형이고 0x10·0x20·0x40·0x80은 곡선 종류다(`curve`. 타원 말풍선은 0x188). */
   readonly flags: number;
+  /**
+   * 곡선 종류(R1·R0). CSP의 구간 계산 함수처럼 플래그 0x80, 0x40, 0x10, 0x20 순서로 보아 처음 있는 비트로 정하고 넷 다 없으면 null이다.
+   * R0의 객체는 모두 넷 가운데 하나만 가졌고 2차 베지에는 점 크기 104, 3차 베지에는 120이었다.
+   */
+  readonly curve: ClipVectorCurve | null;
   /**
    * 닫힌 모양으로 그리는지. 플래그 0x1000이 있거나 도형 종류가 말풍선(0x130)·꼬리(0x111·0x311)·컷 틀(0x410)이면 참이다. S1 05: 말풍선은
    * 0x1000이 없어도(타원 0x188) 모두 닫힌 모양이고 같은 레이어의 말풍선과 꼬리는 합쳐 안쪽을 채운다. S1 03: 컷 틀의 마스크는 틀 경로의 안쪽이다.
@@ -547,20 +751,21 @@ export interface ClipVectorContent {
   readonly listsTruncated: boolean;
 }
 
-export type ClipCanvasUnit = "px" | "cm" | "mm" | "inch" | "pt";
+/** 캔버스 단위(코드 0~8, R1: CSP의 단위 변환 표). 파이카는 인치의 1/6, Q는 0.25 mm, JIS 포인트는 약 0.3514 mm, 디도 포인트는 약 0.3759 mm다. */
+export type ClipCanvasUnit = "px" | "cm" | "mm" | "inch" | "pica" | "pt" | "q" | "jis-point" | "didot-point";
 
 export interface ClipCanvasInfo {
   /** `Canvas.MainId`. */
   readonly id: number;
-  /** 단위 코드(제3자 명세 S1: 0 px, 1 cm, 2 mm, 3 inch, 5 pt). 알 수 없는 코드면 null. */
+  /** 단위 코드(0 px, 1 cm, 2 mm, 3 inch, 4 파이카, 5 pt, 6 Q, 7 JIS 포인트, 8 디도 포인트. 16차 개정에서 R1로 확인). 알 수 없는 코드면 null. */
   readonly unit: ClipCanvasUnit | null;
   readonly unitCode: number;
   /** `CanvasWidth`·`CanvasHeight` 원본 값(단위는 `unit`). */
   readonly widthValue: number;
   readonly heightValue: number;
-  /** dpi. `CanvasResolution` 셀이 NULL이면 null이며, 그런 캔버스는 픽셀 단위일 때만 가져온다. */
-  readonly resolution: number | null;
-  /** 픽셀 크기. `sizeSource`가 `unit-conversion`이면 단위 변환 결과다(짝수 쪽 반올림 규칙은 명세 해설이 모호해 가정이다). */
+  /** dpi. `CanvasResolution` 셀이 NULL이면 CSP처럼 72로 읽고 `clip-canvas-resolution-default`로 알린다(19차 개정). */
+  readonly resolution: number;
+  /** 픽셀 크기. `sizeSource`가 `unit-conversion`이면 단위 변환 결과다(CSP처럼 0에서 먼 쪽으로 반올림한다. 16차 개정, R1). */
   readonly width: number;
   readonly height: number;
   readonly sizeSource: "pixel-unit" | "unit-conversion";

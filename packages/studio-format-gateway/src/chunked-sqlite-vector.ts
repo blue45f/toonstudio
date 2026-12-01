@@ -5,6 +5,9 @@
  * 배치(빅엔디언): 객체가 이어 붙어 있고, 객체마다 머리(`headerSize` 바이트) 뒤에 점이 `pointCount`개(`pointSize` 바이트씩) 온다.
  * 컨테이너 파서가 외부 청크의 데이터 길이(u64)를 이미 떼므로 데이터는 첫 객체부터 시작한다. 길이가 남아 있는 입력(첫 u32가 0이고 둘째 u32가
  * 나머지 길이)도 받는다(머리 크기는 0일 수 없어 헷갈리지 않는다).
+ *
+ * 18차 개정: 곡선 종류(플래그 0x10·0x20·0x40·0x80)와 104·120바이트 점의 구간 조종점을 읽는다. 비트를 보는 순서는 CLIP STUDIO PAINT 5.1.5(맥)의
+ * 구간 계산 함수(0x1029ddad8)를 정적 분석해 알았고(R1), 조종점이 다음 점까지의 구간에 속한다는 것은 CELSYS 공식 샘플(R0)로 맞춰 보았다.
  */
 
 import { readClipVectorListRows, type ClipReaderContext, type ClipVectorListRow, type ClipVectorListRows } from "./chunked-sqlite-document-reader";
@@ -12,7 +15,7 @@ import { ClipDocumentError } from "./chunked-sqlite-document-types";
 import { clipDiagnosticText } from "./chunked-sqlite-issues";
 import { readClipVectorLinks } from "./chunked-sqlite-layer-cells";
 
-import type { ClipVectorContent, ClipVectorList, ClipVectorObject, ClipVectorPoints } from "./chunked-sqlite-document-types";
+import type { ClipVectorContent, ClipVectorCurve, ClipVectorList, ClipVectorObject, ClipVectorPoints } from "./chunked-sqlite-document-types";
 import type { ClipIssueList } from "./chunked-sqlite-issues";
 import type { ClipLayerVectorLinks } from "./chunked-sqlite-layer-model";
 
@@ -55,9 +58,18 @@ const COMMON_HEADER_BYTES = 72;
 const HEADER_MARK_4 = 72;
 const HEADER_MARK_12 = 88;
 const KNOWN_HEADER_SIZES: ReadonlySet<number> = new Set([76, 88, 92, 96]);
-/** 점은 x·y(f64), 구간 외접 사각형(i32 × 4), 플래그(u32), 필압(f32)까지 앞 40바이트를 읽으므로 점 크기는 모두 40 이상이어야 한다. */
+/** 점은 x·y(f64), 구간 외접 사각형(i32 × 4), 플래그(u32), 필압(f32)까지 앞 40바이트를 읽고, 104·120이면 +88부터 조종점을 읽는다. */
 const KNOWN_POINT_SIZES: ReadonlySet<number> = new Set([88, 104, 120]);
+/** 조종점이 시작하는 점 안의 자리. 그 뒤가 104바이트 점은 실수 둘(조종점 하나), 120바이트 점은 실수 넷(둘)이다. */
+const CONTROL_OFFSET = 88;
 const CLOSED_FLAG = 0x1000;
+/** 곡선 종류 비트. CSP의 구간 계산 함수는 0x80, 0x40, 0x10, 0x20 순서로 보고 처음 있는 비트를 따른다(R1). */
+const CURVE_BITS: readonly (readonly [number, ClipVectorCurve])[] = [
+  [0x80, "spline"],
+  [0x40, "cubic-bezier"],
+  [0x10, "polyline"],
+  [0x20, "quadratic-bezier"],
+];
 const LENGTH_PREFIX_BYTES = 8;
 
 /** 머리 크기 96의 도형 종류(S1 05). */
@@ -74,7 +86,12 @@ const CLOSED_SHAPE_TYPES: ReadonlySet<number> = new Set([CLIP_VECTOR_SHAPE_TYPES
  * 객체끼리만 함께 쓴다. 모듈 전역 하나를 쓰면 어느 결과의 버퍼를 `transfer`로 넘겼을 때 그 뒤 모든 결과의 빈 점 묶음이 떨어져 나간다.
  */
 function emptyPoints(): ClipVectorPoints {
-  return Object.freeze({ count: 0, x: new Float64Array(0), y: new Float64Array(0), flags: new Uint32Array(0), pressure: new Float32Array(0) });
+  return Object.freeze({ count: 0, x: new Float64Array(0), y: new Float64Array(0), flags: new Uint32Array(0), pressure: new Float32Array(0), controls: null });
+}
+
+function curveOf(flags: number): ClipVectorCurve | null {
+  for (const [bit, curve] of CURVE_BITS) if ((flags & bit) !== 0) return curve;
+  return null;
 }
 
 function colorAt(view: DataView, at: number): { readonly r: number; readonly g: number; readonly b: number } {
@@ -87,14 +104,20 @@ function readPoints(view: DataView, start: number, count: number, pointSize: num
   const y = new Float64Array(count);
   const flags = new Uint32Array(count);
   const pressure = new Float32Array(count);
+  // 점 하나의 조종점 실수 수: 88바이트 점은 0, 104는 2, 120은 4.
+  const perPoint = (pointSize - CONTROL_OFFSET) / 8;
+  const controls = perPoint > 0 ? new Float64Array(count * perPoint) : null;
   for (let index = 0; index < count; index += 1) {
     const at = start + index * pointSize;
     x[index] = view.getFloat64(at, false);
     y[index] = view.getFloat64(at + 8, false);
     flags[index] = view.getUint32(at + 32, false);
     pressure[index] = view.getFloat32(at + 36, false);
+    if (controls !== null) {
+      for (let value = 0; value < perPoint; value += 1) controls[index * perPoint + value] = view.getFloat64(at + CONTROL_OFFSET + value * 8, false);
+    }
   }
-  return { count, x, y, flags, pressure };
+  return { count, x, y, flags, pressure, controls };
 }
 
 /**
@@ -170,6 +193,7 @@ export function parseClipVectorData(data: Uint8Array, limits: ClipVectorLimits =
       headerSize,
       pointSize,
       flags,
+      curve: curveOf(flags),
       closed: (flags & CLOSED_FLAG) !== 0 || (brush.shapeType !== null && CLOSED_SHAPE_TYPES.has(brush.shapeType)),
       bounds: { left: view.getInt32(offset + 24, false), top: view.getInt32(offset + 28, false), right: view.getInt32(offset + 32, false), bottom: view.getInt32(offset + 36, false) },
       mainColor: colorAt(view, offset + 40),
