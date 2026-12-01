@@ -247,7 +247,7 @@ export function buildCharacterSemanticPsd(
     // Every pixel of the part may lie on the hair's edge, which the hair group owns (a face peeking
     // past the hair from behind): an empty layer would only clutter the PSD.
     if (hair && isEmptyPass(pixels)) {
-      note(mask.id, `${CHARACTER_SEMANTIC_MASK_LABELS[mask.id]} 영역이 모두 머리카락 경계에 있어 머리카락 그룹에 들어갔습니다.`);
+      note(mask.id, `${CHARACTER_SEMANTIC_MASK_LABELS[mask.id]} 영역이 모두 머리카락 경계에 있어 머리카락 그룹에 들어갔어요.`);
       return [];
     }
     return [rasterLayer(CHARACTER_SEMANTIC_MASK_LABELS[mask.id], width, height, pixels)];

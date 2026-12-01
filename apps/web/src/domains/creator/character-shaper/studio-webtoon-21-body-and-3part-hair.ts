@@ -227,7 +227,7 @@ export const WEBTOON_BODY_RIG_SLIDER_IDS: ReadonlySet<WebtoonBodySliderId> = new
 
 /** 관절 리그에 반영되지 않는 슬라이더를 잠근 이유. 화면에 그대로 보인다. */
 export const WEBTOON_BODY_GIRTH_PENDING_REASON =
-  "굵기·볼륨·어깨 기울기·허리선 높이는 아직 메시에 반영되지 않아 잠가 두었습니다. 관절 비율 슬라이더만 체형을 바꿉니다.";
+  "굵기·볼륨·어깨 기울기·허리선 높이는 아직 메시에 반영되지 않아 잠가 두었어요. 관절 비율 슬라이더만 체형을 바꿔요.";
 
 /** 21체형 슬라이더 값을 기존 `StudioVrmProportions`(중립 1.0 기준) 계약으로 변환한다. */
 export function toStudioVrmProportions(values: WebtoonBody21Values): StudioVrmProportions {

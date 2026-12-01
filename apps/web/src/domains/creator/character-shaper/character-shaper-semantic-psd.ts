@@ -642,13 +642,13 @@ export async function captureCharacterSemanticPasses(
     const hairOutlines = hairOutlineDraws(index, lines);
     if (hairOutlines.size === 0) {
       skipped.push({ pass: "line-hair", reason: lines.outlines.length === 0
-        ? "툰 외곽선이 없는 모델이라 머리 선을 따로 나누지 않았습니다."
-        : "머리카락에 툰 외곽선이 없어 머리 선을 따로 나누지 않았습니다." });
+        ? "툰 외곽선이 없는 모델이라 머리 선을 따로 나누지 않았어요."
+        : "머리카락에 툰 외곽선이 없어 머리 선을 따로 나누지 않았어요." });
     } else {
       await yieldCharacterRasterWork({ signal, assertCurrent: input.assertCurrent });
       record("line-hair", await render("line-hair", () => isolateCharacterLines(index.meshes, lines, "outline",
         (mesh, slot) => hairOutlines.get(mesh)?.has(slot) ?? false)),
-        "머리카락의 외곽선이 현재 시점에서 보이지 않습니다.");
+        "머리카락의 외곽선이 지금 시점에서는 보이지 않아요.");
     }
   }
 
