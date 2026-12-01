@@ -18,6 +18,10 @@ onlyBuiltDependencies:
   - esbuild
   - unrs-resolver
   - workerd
+  # Electron postinstall이 데스크톱 앱 바이너리를 내려받는다.
+  - electron
+  # electron-builder postinstall이 app-builder 바이너리를 내려받는다.
+  - app-builder-bin
 # firebase 웹 SDK 의 @firebase/util / protobufjs 는 postinstall 빌드 스크립트가 런타임에 불필요해
 # 명시적으로 거부(false)한다 — pnpm 11 strict 의 ERR_PNPM_IGNORED_BUILDS 를 깨끗하게 억제(fleet 컨벤션).
 allowBuilds:
@@ -39,6 +43,10 @@ allowBuilds:
   unrs-resolver: true
   # Cloudflare's official local Workers runtime; required by Wrangler/Vitest pool.
   workerd: true
+  # Electron 데스크톱 앱 바이너리 다운로드(postinstall). 설치 프로그램 빌드에 필요.
+  electron: true
+  # electron-builder의 app-builder 바이너리 다운로드(postinstall).
+  app-builder-bin: true
   # Transformers.js(한글 기계번역)는 apps/web의 브라우저 경로에서만 동적으로 로드되고
   # 브라우저는 WASM/WebGPU 백엔드를 쓴다. Node 전용 네이티브 onnxruntime-node와
   # it-tar가 끌어온 iso-constants 설치가 불필요하므로 명시적으로 거부한다.
