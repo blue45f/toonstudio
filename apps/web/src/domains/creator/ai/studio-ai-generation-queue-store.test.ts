@@ -1,10 +1,22 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { STUDIO_AI_SKILLS, type StudioAiSkillId } from "../studio-ai-job";
+
 import {
   canApplyStudioAiJob,
   createStudioAiGenerationQueueStore,
   studioAiJobUserState,
+  type StudioAiQueueJobRunner,
 } from "./studio-ai-generation-queue-store";
+
+/** 주입 실행기(장래 실제 실행기 자리). 기본 실행기는 어떤 종류든 결과를 만들지 않는다. */
+const injectedImageRunner: StudioAiQueueJobRunner = async ({ job, reportProgress }) => {
+  reportProgress(0.5);
+  return {
+    preview: { previewId: `prev-${job.id}`, outputRefs: [`out-${job.id}`], estimatedCreditsUsed: 0, warnings: [] },
+    artifact: { previewId: `prev-${job.id}`, kind: "image", title: "주입 결과", dataUrl: "data:image/png;base64,AAAA", width: 8, height: 8 },
+  };
+};
 
 function createMemoryStorage() {
   const map = new Map<string, string>();
@@ -202,9 +214,9 @@ describe("studio-ai-generation-queue-store (AC-001 9-state lifecycle)", () => {
     expect(failed.status).toBe("failed");
     const retried = store.retry("job-2");
     expect(retried.status).toBe("queued");
-    const ran = await store.executeQueuedJob("job-2", { stepDelayMs: 0 });
+    const ran = await store.executeQueuedJob("job-2", { runner: injectedImageRunner });
     expect(ran.status).toBe("preview-ready");
-    expect(store.getSnapshot().artifacts["job-2"]?.dataUrl).toContain("data:image/svg+xml");
+    expect(store.getSnapshot().artifacts["job-2"]?.dataUrl).toBe("data:image/png;base64,AAAA");
 
     // 9. cancelled via confirmation decline
     const job3 = store.submitForConfirmation({
@@ -223,7 +235,7 @@ describe("studio-ai-generation-queue-store (AC-001 9-state lifecycle)", () => {
     await store.hydrate();
     store.submitForConfirmation({ id: "fill-1", skill: "image-fill", prompt: "창밖 노을", privacy: "local" });
     store.confirm("fill-1", true);
-    const ran = await store.executeQueuedJob("fill-1", { stepDelayMs: 0 });
+    const ran = await store.executeQueuedJob("fill-1");
     expect(ran.status).toBe("failed");
     expect(ran.error?.message).toContain("AI로 지우기·채우기·넓히기");
     expect(store.getSnapshot().artifacts["fill-1"]).toBeUndefined();
@@ -236,7 +248,9 @@ describe("studio-ai-generation-queue-store (AC-001 9-state lifecycle)", () => {
     expect(jobs.get("expand-1")?.status).toBe("cancelled");
     expect(jobs.get("expand-1")?.audit.at(-1)?.detail).toBe("moved-to-layer-edit");
     expect(jobs.get("fill-1")?.status).toBe("failed");
-    expect(jobs.get("keep-1")?.status).toBe("awaiting-confirmation");
+    // 선화 정리도 이제 실제 도구(채우기·선화 탭)로 옮겨 불러올 때 취소한다.
+    expect(jobs.get("keep-1")?.status).toBe("cancelled");
+    expect(jobs.get("keep-1")?.audit.at(-1)?.detail).toBe("moved-to-fill-tools");
   });
 
   it("조명 보정은 자리표시 없이 실패하고, 저장돼 있던 미완료 조명 보정은 불러올 때 자동 명암으로 옮겼다는 사유로 취소한다", async () => {
@@ -245,7 +259,7 @@ describe("studio-ai-generation-queue-store (AC-001 9-state lifecycle)", () => {
     await store.hydrate();
     store.submitForConfirmation({ id: "relight-1", skill: "relight", prompt: "왼쪽 위 석양 역광", privacy: "local" });
     store.confirm("relight-1", true);
-    const ran = await store.executeQueuedJob("relight-1", { stepDelayMs: 0 });
+    const ran = await store.executeQueuedJob("relight-1");
     expect(ran.status).toBe("failed");
     expect(ran.error?.message).toContain("자동 명암");
     expect(store.getSnapshot().artifacts["relight-1"]).toBeUndefined();
@@ -262,52 +276,70 @@ describe("studio-ai-generation-queue-store (AC-001 9-state lifecycle)", () => {
     expect(jobs.get("relight-1")?.status).toBe("failed");
   });
 
-  it("persists queue to local storage and recovers interrupted running jobs on reload", async () => {
+  it("기본 실행기는 열네 종류 모두 자리표시 없이 실패하고 산출물을 남기지 않는다", async () => {
     const storage = createMemoryStorage();
-    const store1 = createStudioAiGenerationQueueStore({
-      documentId: "episode-7",
-      storage,
-    });
+    const store = createStudioAiGenerationQueueStore({ documentId: "all-fail", storage });
+    await store.hydrate();
+    const messages = new Map<StudioAiSkillId, string>();
+    for (const skill of STUDIO_AI_SKILLS) {
+      const id = `job-${skill}`;
+      store.submitForConfirmation({ id, skill, prompt: "요청", privacy: "local" });
+      store.confirm(id, true);
+      const ran = await store.executeQueuedJob(id);
+      expect(ran.status, skill).toBe("failed");
+      expect(ran.preview, skill).toBeUndefined();
+      expect(store.getSnapshot().artifacts[id], skill).toBeUndefined();
+      messages.set(skill, ran.error?.message ?? "");
+    }
+    expect(storage.getItem("toonstudio.ai-generation-queue.v1:all-fail")).not.toContain("data:image/svg+xml");
+    expect(messages.get("line-cleanup")).toContain("채우기·선화");
+    expect(messages.get("flat-color")).toContain("채우기·선화");
+    for (const skill of ["character-consistency", "storyboard", "dialogue-rewrite"] as const) {
+      expect(messages.get(skill), skill).toContain("AI 도구 위쪽의 실제 도구");
+    }
+    for (const skill of ["story-outline", "localization", "voice", "animatic", "promotion-design", "publishing-copy"] as const) {
+      expect(messages.get(skill), skill).toContain("실제 생성 경로가 없어");
+    }
+  });
+
+  it("저장된 미완료 기록은 종류마다 사유를 달아 취소하고 산출물을 버리며, 적용 완료 기록은 그대로 둔다", async () => {
+    const storage = createMemoryStorage();
+    const store1 = createStudioAiGenerationQueueStore({ documentId: "episode-7", storage });
     await store1.hydrate();
+    // 예전 큐가 만들던 상태(미리보기 준비·승인·실행 중)를 주입 실행기로 재현한다.
+    const prepare = async (id: string, skill: StudioAiSkillId) => {
+      store1.submitForConfirmation({ id, skill, prompt: "예전 요청", privacy: "local" });
+      store1.confirm(id, true);
+      await store1.executeQueuedJob(id, { runner: injectedImageRunner });
+    };
+    await prepare("line-approved", "line-cleanup");
+    store1.approve("line-approved");
+    await prepare("flat-preview", "flat-color");
+    await prepare("story-preview", "storyboard");
+    await prepare("outline-preview", "story-outline");
+    await prepare("char-applied", "character-consistency");
+    store1.approve("char-applied");
+    const applied = await store1.apply("char-applied", "copy", () => ({ mode: "copy", targetDocumentId: "episode-7", createdObjectIds: ["layer-1"] }));
+    expect(applied.ok).toBe(true);
+    store1.submitForConfirmation({ id: "dialogue-running", skill: "dialogue-rewrite", prompt: "대사", privacy: "cloud-provider" });
+    store1.confirm("dialogue-running", true);
+    store1.start("dialogue-running");
 
-    const approvedJob = store1.submitForConfirmation({
-      id: "job-approved",
-      skill: "line-cleanup",
-      prompt: "1컷 선화 정리",
-      privacy: "local",
-    });
-    store1.confirm(approvedJob.id, true);
-    await store1.executeQueuedJob(approvedJob.id, { stepDelayMs: 0 });
-    store1.approve(approvedJob.id);
-
-    // 조명 보정(relight)은 자동 명암으로 옮겨 불러올 때 취소되므로(REA 9회차), 중단 복구는 옮기지 않은 작업으로 본다.
-    const interruptedJob = store1.submitForConfirmation({
-      id: "job-running",
-      skill: "character-consistency",
-      prompt: "주인공 측면 놀란 표정",
-      privacy: "cloud-provider",
-    });
-    store1.confirm(interruptedJob.id, true);
-    store1.start(interruptedJob.id);
-
-    // Simulate fresh reload on same documentId + storage
-    const store2 = createStudioAiGenerationQueueStore({
-      documentId: "episode-7",
-      storage,
-    });
-    const hydratedOk = await store2.hydrate();
-    expect(hydratedOk).toBe(true);
-
-    const restoredApproved = store2
-      .getSnapshot()
-      .jobs.find((item) => item.id === "job-approved");
-    expect(restoredApproved?.status).toBe("approved");
-    expect(store2.getSnapshot().artifacts["job-approved"]?.kind).toBe("image");
-
-    const restoredInterrupted = store2
-      .getSnapshot()
-      .jobs.find((item) => item.id === "job-running");
-    expect(restoredInterrupted?.status).toBe("failed");
-    expect(restoredInterrupted?.error?.code).toBe("SESSION_INTERRUPTED");
+    const store2 = createStudioAiGenerationQueueStore({ documentId: "episode-7", storage });
+    expect(await store2.hydrate()).toBe(true);
+    const snapshot = store2.getSnapshot();
+    const jobs = new Map(snapshot.jobs.map((job) => [job.id, job]));
+    const expectCancelled = (id: string, reason: string) => {
+      expect(jobs.get(id)?.status, id).toBe("cancelled");
+      expect(jobs.get(id)?.audit.at(-1)?.detail, id).toBe(reason);
+      expect(snapshot.artifacts[id], id).toBeUndefined();
+    };
+    expectCancelled("line-approved", "moved-to-fill-tools");
+    expectCancelled("flat-preview", "moved-to-fill-tools");
+    expectCancelled("story-preview", "moved-to-assist-tool");
+    expectCancelled("dialogue-running", "moved-to-assist-tool");
+    expectCancelled("outline-preview", "no-real-route");
+    expect(jobs.get("char-applied")?.status).toBe("applied");
+    expect(snapshot.artifacts["char-applied"]?.kind).toBe("image");
   });
 });

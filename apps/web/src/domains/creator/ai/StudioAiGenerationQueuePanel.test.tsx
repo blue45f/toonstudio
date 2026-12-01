@@ -58,7 +58,10 @@ describe("StudioAiGenerationQueuePanel (AC-001)", () => {
         documentId="doc-ac001"
         selectionId="sel-cut-1"
         store={store}
-        stepDelayMs={0}
+        runner={async ({ job }) => ({
+          preview: { previewId: `prev-${job.id}`, outputRefs: [`out-${job.id}`], estimatedCreditsUsed: 0, warnings: [] },
+          artifact: { previewId: `prev-${job.id}`, kind: "image", title: "주입 결과", dataUrl: "data:image/png;base64,AAAA" },
+        })}
         onInsertDraftLayer={onInsertDraftLayer}
         onAnnounce={onAnnounce}
       />,
@@ -120,7 +123,6 @@ describe("StudioAiGenerationQueuePanel (AC-001)", () => {
       <StudioAiGenerationQueuePanel
         documentId="doc-restore"
         store={storeA}
-        stepDelayMs={0}
         runner={async ({ job, reportProgress }) => {
           reportProgress(0.5);
           if (failOnce) {
@@ -172,8 +174,10 @@ describe("StudioAiGenerationQueuePanel (AC-001)", () => {
     });
     render(<StudioAiGenerationQueuePanel documentId="doc-restore" store={storeB} />);
 
-    expect(await screen.findByText("지금 당장 옥상으로 올라가!")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "결과 승인" })).toBeTruthy();
+    // 다시 열면 끝나지 않은 기록은 취소되고 미리보기 산출물은 버려진다(승인·적용으로 원고에 들어갈 길이 없다).
+    expect(await screen.findAllByText("취소됨")).toHaveLength(2);
+    expect(screen.queryByText("지금 당장 옥상으로 올라가!")).toBeNull();
+    expect(screen.queryByRole("button", { name: "결과 승인" })).toBeNull();
   });
 
   it("작성 목록에서 영역 채우기·캔버스 확장을 빼고, 안내 버튼은 그림 레이어 대화 상자를 채우기로 연다", () => {

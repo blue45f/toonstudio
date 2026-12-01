@@ -42,7 +42,6 @@ export interface StudioAiGenerationQueuePanelProps {
   readonly store?: StudioAiGenerationQueueStore;
   readonly defaultSkill?: StudioAiSkillId;
   readonly autoRunOnConfirm?: boolean;
-  readonly stepDelayMs?: number;
   readonly runner?: StudioAiQueueJobRunner;
   readonly onInsertDraftLayer?: (input: {
     readonly job: StudioAiJob;
@@ -129,7 +128,6 @@ export function StudioAiGenerationQueuePanel({
   store: injectedStore,
   defaultSkill = "line-cleanup",
   autoRunOnConfirm = true,
-  stepDelayMs = 40,
   runner,
   onInsertDraftLayer,
   onAnnounce,
@@ -209,7 +207,7 @@ export function StudioAiGenerationQueuePanel({
   };
 
   const runJob = async (jobId: string) => {
-    const result = await store.executeQueuedJob(jobId, { runner, stepDelayMs });
+    const result = await store.executeQueuedJob(jobId, runner ? { runner } : {});
     if (result.status === "preview-ready") {
       announce("미리보기가 준비됐어요. 검토 후 승인해 주세요.");
     } else if (result.status === "failed") {
@@ -367,7 +365,6 @@ export function StudioAiGenerationQueuePanel({
             rows={2}
             value={prompt}
             onChange={(event) => setPrompt(event.target.value)}
-            placeholder={skillMeta.placeholderKo}
             className="min-h-16 w-full resize-y rounded-xl border border-line bg-card px-3 py-2 text-xs leading-relaxed text-fg outline-none placeholder:text-fg-3 focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
           />
         </label>

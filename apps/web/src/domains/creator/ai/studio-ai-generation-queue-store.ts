@@ -20,7 +20,6 @@ import {
   parsePersistedQueuePayload,
   STUDIO_AI_QUEUE_SKILL_META,
   studioAiQueueMovedSkillNotice,
-  synthesizeNonDestructiveDraftArtifact,
   type PersistedQueuePayload,
   type StudioAiQueueArtifact,
   type StudioAiQueueRunOutput,
@@ -28,7 +27,6 @@ import {
 
 export {
   STUDIO_AI_QUEUE_SKILL_META,
-  synthesizeNonDestructiveDraftArtifact,
   type StudioAiQueueArtifact,
   type StudioAiQueueRunOutput,
 };
@@ -137,10 +135,7 @@ export interface StudioAiGenerationQueueStore {
   clearSettled(): void;
   executeQueuedJob(
     jobId: string,
-    options?: {
-      readonly runner?: StudioAiQueueJobRunner;
-      readonly stepDelayMs?: number;
-    },
+    options?: { readonly runner?: StudioAiQueueJobRunner },
   ): Promise<StudioAiJob>;
 }
 
@@ -458,24 +453,9 @@ export function createStudioAiGenerationQueueStore(options: {
 
       const controller = new AbortController();
       activeControllers.set(jobId, controller);
-      const stepDelayMs = runOptions.stepDelayMs ?? 0;
-
-      const defaultRunner: StudioAiQueueJobRunner = async ({ job, signal, reportProgress }) => {
-        // 영역 채우기·캔버스 확장·조명 보정은 그림 레이어 도구로 옮겼다. 자리표시 초안을 만들지 않고 작업 실패로 남긴다.
-        const moved = studioAiQueueMovedSkillNotice(job.skill);
-        if (moved) throw new Error(translateNow(...moved));
-        for (const checkpoint of [0.28, 0.68, 0.92]) {
-          if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
-          reportProgress(checkpoint);
-          if (stepDelayMs > 0) {
-            await new Promise<void>((resolve, reject) => {
-              const timer = globalThis.setTimeout(resolve, stepDelayMs);
-              signal.addEventListener("abort", () => { globalThis.clearTimeout(timer); reject(new DOMException("Cancelled", "AbortError")); }, { once: true });
-            });
-          }
-        }
-        return synthesizeNonDestructiveDraftArtifact(job);
-      };
+      // 기본 실행기는 어떤 종류든 자리표시 없이 실패한다(큐는 결과를 만들지 않고 실제 도구로 잇는다). 실제 실행기는 주입한다.
+      const defaultRunner: StudioAiQueueJobRunner = ({ job }) =>
+        Promise.reject(new Error(translateNow(...studioAiQueueMovedSkillNotice(job.skill))));
 
       try {
         const output = await (runOptions.runner ?? defaultRunner)({
