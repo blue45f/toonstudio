@@ -11,6 +11,7 @@ export { quickSelectionScanFromImage } from "./studio-quick-selection-browser";
 export {
   encodeStudioRetouchCanvasPng,
   getStudioWetMixModelPreference,
+  getStudioWetMixTexturePreference,
   loadStudioRetouchSourceImage,
   runStudioDodgeBurnRetouch,
   runStudioWetMixRetouch,

@@ -36,11 +36,19 @@ import {
   subscribeStudioWetMixModelPreference,
   type StudioWetMixModel,
 } from "./brush/studio-wet-mix-model";
+import {
+  getStudioWetMixTexturePreference,
+  setStudioWetMixTexturePreference,
+  subscribeStudioWetMixTexturePreference,
+} from "./brush/studio-wet-mix-texture";
+import { STUDIO_WET_MIX_TEXTURE_I18N_KO as TEXTURE_KO } from "./brush/studio-wet-mix-texture-i18n";
 import { StudioSliderRow, StudioToggleChip } from "./studio-panel-ui";
 import { studioRetouchToolHelp } from "./studio-retouch-help";
 import { StudioRetouchQuickGuide } from "./StudioRetouchQuickGuide";
 
 import type { ReactElement } from "react";
+
+import { useT } from "@/shared/lib/i18n";
 
 export type StudioWetMixPanelProps = {
   /** 혼색 브러시가 무장(켜짐) 상태인지. */
@@ -126,6 +134,12 @@ export function StudioWetMixPanel({
   const help = studioRetouchToolHelp("wet-mix");
   const locked = disabled || busy;
   const [mixModel, changeMixModel] = useWetMixModel(mixModelProp, onMixModelChange);
+  const t = useT();
+  const texture = useSyncExternalStore(
+    subscribeStudioWetMixTexturePreference,
+    getStudioWetMixTexturePreference,
+    getStudioWetMixTexturePreference,
+  );
 
   return (
     <section
@@ -226,6 +240,21 @@ export function StudioWetMixPanel({
         onChange={onHardnessChange}
         readout={`${Math.round(hardness * 100)}%`}
       />
+
+      {/* Procreate Wet Mix › Blur·Blur Jitter·Wetness Jitter: 탭 단위 선택이라 호스트가 획을 보낼 때 읽는다. */}
+      {(["blur", "blurJitter", "wetnessJitter"] as const).map((key) => (
+        <StudioSliderRow
+          key={key}
+          label={t(`studio.wetMixTexture.${key}`, TEXTURE_KO[`studio.wetMixTexture.${key}`])}
+          min={0}
+          max={100}
+          step={1}
+          value={Math.round(texture[key] * 100)}
+          disabled={locked}
+          onChange={(value) => setStudioWetMixTexturePreference({ [key]: value / 100 })}
+          readout={`${Math.round(texture[key] * 100)}%`}
+        />
+      ))}
 
       <div role="group" aria-labelledby={modelLegendId} className="space-y-1" data-testid="wet-mix-model-group">
         <p id={modelLegendId} className="text-xs text-fg-2">섞는 방식</p>
