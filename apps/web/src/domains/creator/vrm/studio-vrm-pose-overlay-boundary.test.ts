@@ -62,7 +62,15 @@ describe("Studio VRM visual pose bone boundary", () => {
     expect(source).not.toContain(
       "(showPoseBoneOverlay || photoPoseLowConfidenceOverlayVisible)",
     );
-    expect(source).toContain("const releaseCaptureHelpers = acquireVrmCaptureHelperLease()");
+    // 캡처 보조 표시는 RGBA를 읽기 직전에 빌리고, 읽은 직후 PNG 인코딩 전에 돌려준다.
+    const leaseStart = source.indexOf("releaseCaptureHelpers = acquireVrmCaptureHelperLease({");
+    const captureAt = source.indexOf("captureStudioVrmRgba(gl, scene, camera", leaseStart);
+    const releaseAt = source.indexOf("releaseLocalCapture();", captureAt);
+    const encodeAt = source.indexOf("encodeStudioVrmCapturePngDataUrl(", releaseAt);
+    expect(leaseStart).toBeGreaterThan(-1);
+    expect(captureAt).toBeGreaterThan(leaseStart);
+    expect(releaseAt).toBeGreaterThan(captureAt);
+    expect(encodeAt).toBeGreaterThan(releaseAt);
     expect(source).toContain("await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))");
   });
 
