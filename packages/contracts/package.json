@@ -457,6 +457,11 @@
       "import": "./src/production-shared-library.ts",
       "default": "./src/production-shared-library.ts"
     },
+    "./org-worldview": {
+      "types": "./src/org-worldview.ts",
+      "import": "./src/org-worldview.ts",
+      "default": "./src/org-worldview.ts"
+    },
     "./production-stage-gate": {
       "types": "./src/production-stage-gate.ts",
       "import": "./src/production-stage-gate.ts",
