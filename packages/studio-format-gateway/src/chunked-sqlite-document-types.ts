@@ -484,11 +484,14 @@ export interface ClipRgbValues {
 
 /**
  * 색조 보정 설정의 종류별 값(13차 개정). 배치는 CSP 5.1.5의 종류별 읽기 함수(R1), 칸의 뜻은 제3자 명세 S1의 검증 기록 V6b를 따랐다. 레벨·커브의
- * 기록 32개가 어느 채널(마스터·R·G·B 등)인지는 확인하지 않았다(R0에서 바뀐 기록은 0번과 3번이었다).
+ * 기록은 0번이 마스터, 1·2·3번이 빨강·초록·파랑이고, CSP는 채널마다 그 채널의 표를 먼저, 마스터의 표를 나중에 적용한다. 4~31번은 RGB 적용에
+ * 쓰지 않는다(R1: 조회표를 만드는 함수와 픽셀에 적용하는 함수, 14차 개정).
  */
 export type ClipAdjustmentParameters =
   | { readonly kind: "brightness-contrast"; readonly brightness: number; readonly contrast: number }
+  /** `channels[0]` 마스터, `[1]`·`[2]`·`[3]` 빨강·초록·파랑(32개, 나머지는 쓰지 않는다). */
   | { readonly kind: "levels"; readonly channels: readonly ClipLevelsChannel[] }
+  /** `curves[0]` 마스터, `[1]`·`[2]`·`[3]` 빨강·초록·파랑(32개, 나머지는 쓰지 않는다). */
   | { readonly kind: "tone-curve"; readonly curves: readonly (readonly { readonly x: number; readonly y: number }[])[] }
   | { readonly kind: "hue-saturation-value"; readonly hue: number; readonly saturation: number; readonly value: number }
   | {
