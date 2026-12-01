@@ -43,14 +43,14 @@ function contrast(image: StudioFilterGalleryImage, x0: number, y0: number, size:
 }
 
 describe("필터 갤러리 · 아이리스 흐림 계약", () => {
-  it("정해진 id·분류·매개변수를 갖고 렌즈 흐림 뒤, 움직임 흐림 앞에 온다", () => {
+  it("정해진 id·분류·매개변수를 갖고 렌즈 흐림 뒤, 필드 흐림 앞에 온다", () => {
     expect(effect.id).toBe("blur.iris");
     expect(isStudioFilterGalleryEffectId(effect.id)).toBe(true);
     expect(effect.category).toBe("blur");
     expect(effect.params.map((spec) => spec.key)).toEqual(["centerX", "centerY", "radiusX", "radiusY", "angle", "sharp", "blur"]);
     const ids = STUDIO_FILTER_GALLERY_EFFECTS.map((candidate) => candidate.id);
     expect(ids.indexOf("blur.iris")).toBe(ids.indexOf("blur.lens-bokeh") + 1);
-    expect(ids.indexOf("blur.motion")).toBe(ids.indexOf("blur.iris") + 1);
+    expect(ids.indexOf("blur.field")).toBe(ids.indexOf("blur.iris") + 1);
   });
 });
 
