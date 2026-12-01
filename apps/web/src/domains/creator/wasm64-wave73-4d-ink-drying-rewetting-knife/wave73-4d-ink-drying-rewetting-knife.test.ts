@@ -394,6 +394,79 @@ describe("Wave 73: 4D 시공간 잉크 건조·재습윤 & 팔레트 나이프 �
     expect(PALETTE_KNIFE_SGRAFFITO_WGSL).toContain("@workgroup_size(8, 8, 1)");
   });
 
+  it("재습윤 WGSL: 이웃 유입량은 용해 후 습윤 질량(rewetDissolveFraction 적용)으로 계산해 질량을 보존한다", () => {
+    // Codex P2: 용해 전 wetPigmentIn만 읽으면 마른 안료가 마스크 경계에서 소실된다.
+    // (a) 셰이더 소스 정적 확인 — 수정 전에는 이 패턴이 없어 실패한다.
+    expect(REWETTING_BLOOM_SOLUBILITY_WGSL).toContain("fn rewetDissolveFraction(mask: f32, prevCure: f32) -> f32");
+    expect(REWETTING_BLOOM_SOLUBILITY_WGSL).toContain("wetPostL");
+    expect(REWETTING_BLOOM_SOLUBILITY_WGSL).toContain("wetPostR");
+    expect(REWETTING_BLOOM_SOLUBILITY_WGSL).toContain("wetPostU");
+    expect(REWETTING_BLOOM_SOLUBILITY_WGSL).toContain("wetPostD");
+    expect(REWETTING_BLOOM_SOLUBILITY_WGSL).toMatch(
+      /let incoming =[\s\S]*?wetPostL \* max\(0\.0, mL - mask\)[\s\S]*?wetPostR \* max\(0\.0, mR - mask\)[\s\S]*?wetPostU \* max\(0\.0, mU - mask\)[\s\S]*?wetPostD \* max\(0\.0, mD - mask\)/,
+    );
+    // incoming 항이 용해 전 wetPigmentIn[iN]을 직접 곱하지 않는다.
+    expect(REWETTING_BLOOM_SOLUBILITY_WGSL).not.toMatch(
+      /let incoming =[\s\S]*?wetPigmentIn\[i[LRUD]\] \* max\(0\.0, m[LRUD] - mask\)/,
+    );
+
+    // (b) Codex 시나리오 JS 미러: 2×1 격자, 마스크 [1, 0], 고착 질량 [1, 0],
+    // 경화도 0, 기본 유니폼 값(packRewettingBloomUniforms 기본값)으로 한 스텝.
+    // 수정 전 알고리즘은 총질량이 1에서 약 0.95364로 줄고, 수정 후에는 1을 유지한다.
+    const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
+    const u = {
+      bloomStrength: 0.78,
+      solventMode: 0,
+      rewetSolubility: 0.9,
+      permanentStaining: 0.14,
+      solventSofteningFactor: 0.88,
+      coffeeRingStrength: 0.82,
+      cureBlockThreshold: 0.85,
+      semiCureThreshold: 0.75,
+    };
+    const dissolveFraction = (mask: number, prevCure: number): number => {
+      if (mask <= 0.0001) return 0;
+      if (u.solventMode < 0.5 || u.solventMode > 1.5) {
+        const gumBoost = u.solventMode > 1.5 ? 1.12 : 1;
+        const baseSol = u.rewetSolubility * (1 - u.permanentStaining) * (1 - prevCure);
+        const blocked = prevCure >= u.cureBlockThreshold && u.rewetSolubility < 0.05;
+        return blocked ? 0 : clamp(baseSol * gumBoost * (0.48 + 0.52 * mask), 0, 0.98);
+      }
+      if (prevCure < u.semiCureThreshold) {
+        const mob = clamp((u.semiCureThreshold - prevCure) / Math.max(0.01, u.semiCureThreshold), 0, 1);
+        return clamp(u.solventSofteningFactor * (0.38 + 0.62 * mob) * (0.45 + 0.55 * mask), 0, 0.9);
+      }
+      return 0;
+    };
+    const width = 2;
+    const height = 1;
+    const masks = [1, 0];
+    const wetIn = [0, 0];
+    const fixedIn = [1, 0];
+    const cureIn = [0, 0];
+    const idx = (x: number, y: number): number => clamp(y, 0, height - 1) * width + clamp(x, 0, width - 1);
+    let totalMass = 0;
+    let receivedByCell1 = 0;
+    for (let x = 0; x < width; x += 1) {
+      const i = idx(x, 0);
+      const mask = clamp(masks[i], 0, 1);
+      const prevCure = clamp(cureIn[i], 0, 1);
+      const nextCure = prevCure; // solventMode 0 분기는 경화를 바꾸지 않는다.
+      const localWet = wetIn[i] + fixedIn[i] * dissolveFraction(mask, prevCure);
+      const neighbors = [idx(x - 1, 0), idx(x + 1, 0), idx(x, -1), idx(x, 1)];
+      const wetPost = neighbors.map((n) => wetIn[n] + fixedIn[n] * dissolveFraction(clamp(masks[n], 0, 1), clamp(cureIn[n], 0, 1)));
+      const bRate = clamp(u.bloomStrength * (0.32 + 0.68 * u.coffeeRingStrength) * 0.35 * (1 - nextCure), 0, 0.42);
+      const incoming = wetPost.reduce((sum, w, k) => sum + w * Math.max(0, masks[neighbors[k]] - mask) * 0.25, 0);
+      const outRatio = neighbors.reduce((sum, n) => sum + Math.max(0, mask - masks[n]), 0) * 0.25 * bRate;
+      const wetOut = Math.max(0, localWet * (1 - clamp(outRatio, 0, 0.45)) + incoming * bRate);
+      const fixedOut = Math.max(0, fixedIn[i] - fixedIn[i] * dissolveFraction(mask, prevCure));
+      if (i === 1) receivedByCell1 = wetOut;
+      totalMass += wetOut + fixedOut;
+    }
+    expect(receivedByCell1).toBeGreaterThan(0);
+    expect(totalMass).toBeCloseTo(1, 9);
+  });
+
   it("WGSL 계약 검증기는 손상된 셰이더(괄호 불균형·누락 진입점)를 정확히 거부한다", () => {
     const broken = validateSingleTemporalWgslContract(
       "@compute @workgroup_size(4, 4, 1) fn wrong_fn() { let a = 1.0;",

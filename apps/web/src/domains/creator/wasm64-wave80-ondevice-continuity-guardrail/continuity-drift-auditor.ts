@@ -214,9 +214,9 @@ export function inferAnatomicalSideFromScreen(
   facingDirection: CameraFacingDirection,
   isMirrorReflection = false,
 ): AnatomicalSide {
-  if (screenSide === "center") return "center";
   if (facingDirection === "left-profile") return "left";
   if (facingDirection === "right-profile") return "right";
+  if (screenSide === "center") return "center";
   const unmirrored = isMirrorReflection ? flipSide(screenSide) : screenSide;
   return facingDirection === "back" ? unmirrored : flipSide(unmirrored);
 }

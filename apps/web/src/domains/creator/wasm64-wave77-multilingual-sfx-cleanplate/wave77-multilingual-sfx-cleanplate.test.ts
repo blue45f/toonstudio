@@ -207,6 +207,37 @@ describe("Wave 77: Clean-Plate 배경 복원 및 비파괴 SFX 마스킹", () =>
     expect(parity.maxChannelError).toBe(0);
   });
 
+  it("원본 한국어 복원 시 마스크 밖(경계 사각형 안 빈 공간) 편집은 보존하고 마스크 픽셀만 원본으로 되돌린다", () => {
+    const cleanBg = createPanel(64, 48, (x, y) => [100 + x, 140 + y, 190, 255]);
+    // Node로 떨어진 두 마스크 픽셀: 사이 (21~23, 20)은 마스크 값 0이지만 경계 사각형 안에 있다.
+    const mask = new Uint8Array(64 * 48);
+    mask[20 * 64 + 20] = 255;
+    mask[20 * 64 + 24] = 255;
+    const originalKo = paintSfxOverlay(cleanBg, mask, [225, 25, 40, 255]);
+
+    const { restoredPanel, patch } = reconstructCleanPlateBehindSfx(originalKo, mask);
+    expect(patch.bounds).toEqual({ x: 20, y: 20, width: 5, height: 1 });
+
+    // Clean-Plate 적용 후 마스크 밖 배경 편집 (경계 사각형 안, 마스크 밖).
+    const editedData = new Uint8ClampedArray(restoredPanel.data);
+    const gapOff = (20 * 64 + 22) * 4;
+    editedData[gapOff] = 10;
+    editedData[gapOff + 1] = 200;
+    editedData[gapOff + 2] = 30;
+    editedData[gapOff + 3] = 255;
+    const editedPanel: RgbaPanelBuffer = { width: 64, height: 48, data: editedData };
+
+    const recoveredKo = restoreOriginalSfxFromCleanPlatePatch(editedPanel, patch);
+
+    // 마스크 밖 편집 보존: 백업값([122, 160, 190, 255])으로 덮어쓰지 않는다.
+    expect(Array.from(recoveredKo.data.slice(gapOff, gapOff + 4))).toEqual([10, 200, 30, 255]);
+    // 마스크 픽셀은 원본 한국어 SFX로 복원된다.
+    for (const x of [20, 24]) {
+      const off = (20 * 64 + x) * 4;
+      expect(Array.from(recoveredKo.data.slice(off, off + 4))).toEqual([225, 25, 40, 255]);
+    }
+  });
+
   it("저장된 CleanPlatePatch를 원본 패널에 재적용하면 직접 복원 결과와 비트 일치한다", () => {
     const bg = createPanel(60, 48, (x, y) => [210 - x, 190 - y, 220, 255]);
     const mask = createRectMask(60, 48, { x: 20, y: 14, width: 16, height: 14 });

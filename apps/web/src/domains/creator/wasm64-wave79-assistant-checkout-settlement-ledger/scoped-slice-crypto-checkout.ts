@@ -661,7 +661,10 @@ export function mergeVerifiedAssistantWorkSlice(params: MergeVerifiedWorkSlicePa
   const allowedCutSet = new Set<string>(pkgHeader.allowedCutIds);
   const allowedRoleSet = new Set<string>(pkgHeader.allowedLayerRoles);
   const cutById = new Map<string, EpisodeCutRecord>(manuscript.cuts.map((c) => [c.cutId, c]));
-  const pendingUpdates = new Map<string, AssistantEditedLayerSlice>();
+  // 슬라이스 키를 `cutId::layerId` 문자열로 만들면 `::`를 포함한 ID가 충돌한다
+  // (예: 컷 `a`의 레이어 `b::c`와 컷 `a::b`의 레이어 `c`는 같은 키 `a::b::c`).
+  // 따라서 병합 대기열은 (cutId, layerId) 쌍으로 정확히 구분되는 중첩 Map으로 둔다.
+  const pendingUpdates = new Map<string, Map<string, AssistantEditedLayerSlice>>();
 
   for (const slice of parsed.editedSlices) {
     const targetCut = cutById.get(slice.cutId);
@@ -686,7 +689,12 @@ export function mergeVerifiedAssistantWorkSlice(params: MergeVerifiedWorkSlicePa
     } else if (checkoutBaseDigest !== null || slice.baseDigestHex !== null) {
       return rejectMerge(manuscript, watermarkId, "BASE_DIGEST_CONFLICT", `대상 레이어(${sliceKey})가 삭제되었거나 기준 다이제스트가 일치하지 않습니다.`, slice.cutId, slice.layerId);
     }
-    pendingUpdates.set(sliceKey, slice);
+    let pendingForCut = pendingUpdates.get(slice.cutId);
+    if (pendingForCut === undefined) {
+      pendingForCut = new Map<string, AssistantEditedLayerSlice>();
+      pendingUpdates.set(slice.cutId, pendingForCut);
+    }
+    pendingForCut.set(slice.layerId, slice);
   }
 
   // 검증 통과 — 불변 마스터 원고에 원자적 반영
@@ -695,25 +703,31 @@ export function mergeVerifiedAssistantWorkSlice(params: MergeVerifiedWorkSlicePa
     let cutChanged = false;
     const updatedLayers: EpisodeLayerSlice[] = cut.layers.map((layer) => {
       const key = makeSliceKey(cut.cutId, layer.layerId);
-      const edit = pendingUpdates.get(key);
+      const edit = pendingUpdates.get(cut.cutId)?.get(layer.layerId);
       if (edit === undefined) return layer;
       cutChanged = true;
       mergedSliceKeys.push(key);
-      pendingUpdates.delete(key);
+      const pendingForCut = pendingUpdates.get(cut.cutId);
+      pendingForCut?.delete(layer.layerId);
+      if (pendingForCut !== undefined && pendingForCut.size === 0) pendingUpdates.delete(cut.cutId);
       return {
         layerId: layer.layerId, role: edit.role, label: edit.label ?? layer.label,
         content: edit.content, version: layer.version + 1, updatedBy: pkgHeader.assistantId, updatedAtIso: nowIso,
       };
     });
-    for (const [key, edit] of Array.from(pendingUpdates.entries())) {
-      if (edit.cutId !== cut.cutId) continue;
-      cutChanged = true;
-      mergedSliceKeys.push(key);
-      pendingUpdates.delete(key);
-      updatedLayers.push({
-        layerId: edit.layerId, role: edit.role, label: edit.label ?? `${edit.role}-${edit.layerId}`,
-        content: edit.content, version: 1, updatedBy: pkgHeader.assistantId, updatedAtIso: nowIso,
-      });
+    const pendingForCut = pendingUpdates.get(cut.cutId);
+    if (pendingForCut !== undefined) {
+      for (const [layerId, edit] of Array.from(pendingForCut.entries())) {
+        const key = makeSliceKey(cut.cutId, layerId);
+        cutChanged = true;
+        mergedSliceKeys.push(key);
+        pendingForCut.delete(layerId);
+        updatedLayers.push({
+          layerId: edit.layerId, role: edit.role, label: edit.label ?? `${edit.role}-${edit.layerId}`,
+          content: edit.content, version: 1, updatedBy: pkgHeader.assistantId, updatedAtIso: nowIso,
+        });
+      }
+      if (pendingForCut.size === 0) pendingUpdates.delete(cut.cutId);
     }
     return cutChanged ? { ...cut, layers: updatedLayers } : cut;
   });

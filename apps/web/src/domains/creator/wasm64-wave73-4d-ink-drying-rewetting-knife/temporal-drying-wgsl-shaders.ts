@@ -188,6 +188,25 @@ fn rewetIndex(c: vec2<i32>, dims: vec2<i32>) -> u32 {
   return u32(clamp(c.y, 0, dims.y - 1) * dims.x + clamp(c.x, 0, dims.x - 1));
 }
 
+// 재용해율만 계산한다. 반경화 연화에 따른 nextCure 부수 효과는 포함하지 않으며,
+// 그 부수 효과는 메인 커널에서 별도로 적용한다. 현재 셀과 이웃 셀에 동일하게
+// 적용해 용해 후 습윤 질량(localWet / neighborWetPost)을 일관되게 구한다.
+fn rewetDissolveFraction(mask: f32, prevCure: f32) -> f32 {
+  var dissolveFrac: f32 = 0.0;
+  if (mask > 0.0001) {
+    if (uRewet.solventMode < 0.5 || uRewet.solventMode > 1.5) {
+      let gumBoost = select(1.0, 1.12, uRewet.solventMode > 1.5);
+      let baseSol = uRewet.rewetSolubility * (1.0 - uRewet.permanentStaining) * (1.0 - prevCure);
+      let blocked = prevCure >= uRewet.cureBlockThreshold && uRewet.rewetSolubility < 0.05;
+      dissolveFrac = select(clamp(baseSol * gumBoost * (0.48 + 0.52 * mask), 0.0, 0.98), 0.0, blocked);
+    } else if (prevCure < uRewet.semiCureThreshold) {
+      let mob = clamp((uRewet.semiCureThreshold - prevCure) / max(0.01, uRewet.semiCureThreshold), 0.0, 1.0);
+      dissolveFrac = clamp(uRewet.solventSofteningFactor * (0.38 + 0.62 * mob) * (0.45 + 0.55 * mask), 0.0, 0.9);
+    }
+  }
+  return dissolveFrac;
+}
+
 @compute @workgroup_size(8, 8, 1)
 fn cs_rewetting_bloom_solubility(@builtin(global_invocation_id) gid: vec3<u32>) {
   let dims = vec2<i32>(i32(uRewet.canvasSize.x), i32(uRewet.canvasSize.y));
@@ -200,20 +219,12 @@ fn cs_rewetting_bloom_solubility(@builtin(global_invocation_id) gid: vec3<u32>) 
   let fixedIn = fixedPigmentIn[idx];
   let meta = stateMetaIn[idx];
   let prevCure = clamp(meta.y, 0.0, 1.0);
-  var dissolveFrac: f32 = 0.0;
+  var dissolveFrac: f32 = rewetDissolveFraction(mask, prevCure);
   var nextCure: f32 = prevCure;
-
-  if (mask > 0.0001) {
-    if (uRewet.solventMode < 0.5 || uRewet.solventMode > 1.5) {
-      let gumBoost = select(1.0, 1.12, uRewet.solventMode > 1.5);
-      let baseSol = uRewet.rewetSolubility * (1.0 - uRewet.permanentStaining) * (1.0 - prevCure);
-      let blocked = prevCure >= uRewet.cureBlockThreshold && uRewet.rewetSolubility < 0.05;
-      dissolveFrac = select(clamp(baseSol * gumBoost * (0.48 + 0.52 * mask), 0.0, 0.98), 0.0, blocked);
-    } else if (prevCure < uRewet.semiCureThreshold) {
-      let mob = clamp((uRewet.semiCureThreshold - prevCure) / max(0.01, uRewet.semiCureThreshold), 0.0, 1.0);
-      nextCure = max(0.0, prevCure - uRewet.solventSofteningFactor * (0.35 + 0.65 * mob) * mask * 0.52);
-      dissolveFrac = clamp(uRewet.solventSofteningFactor * (0.38 + 0.62 * mob) * (0.45 + 0.55 * mask), 0.0, 0.9);
-    }
+  // 반경화 연화 부수 효과만 남긴다. 용해율은 위 헬퍼와 동일하게 계산된다.
+  if (mask > 0.0001 && uRewet.solventMode >= 0.5 && uRewet.solventMode <= 1.5 && prevCure < uRewet.semiCureThreshold) {
+    let mob = clamp((uRewet.semiCureThreshold - prevCure) / max(0.01, uRewet.semiCureThreshold), 0.0, 1.0);
+    nextCure = max(0.0, prevCure - uRewet.solventSofteningFactor * (0.35 + 0.65 * mob) * mask * 0.52);
   }
 
   let dissolved = fixedIn * dissolveFrac;
@@ -227,10 +238,18 @@ fn cs_rewetting_bloom_solubility(@builtin(global_invocation_id) gid: vec3<u32>) 
   let mU = wetMaskField[iU];
   let mD = wetMaskField[iD];
 
+  // 이웃의 용해 후 습윤 질량: 유출 셀(localWet)에서 빠져나간 용해 안료가
+  // 유입 셀에서도 동일하게 계산돼야 질량이 보존된다. 용해 전 wetPigmentIn만
+  // 읽으면 마른 안료가 마스크 경계에서 소실된다.
+  let wetPostL = wetPigmentIn[iL] + fixedPigmentIn[iL] * rewetDissolveFraction(clamp(mL, 0.0, 1.0), clamp(stateMetaIn[iL].y, 0.0, 1.0));
+  let wetPostR = wetPigmentIn[iR] + fixedPigmentIn[iR] * rewetDissolveFraction(clamp(mR, 0.0, 1.0), clamp(stateMetaIn[iR].y, 0.0, 1.0));
+  let wetPostU = wetPigmentIn[iU] + fixedPigmentIn[iU] * rewetDissolveFraction(clamp(mU, 0.0, 1.0), clamp(stateMetaIn[iU].y, 0.0, 1.0));
+  let wetPostD = wetPigmentIn[iD] + fixedPigmentIn[iD] * rewetDissolveFraction(clamp(mD, 0.0, 1.0), clamp(stateMetaIn[iD].y, 0.0, 1.0));
+
   let bRate = clamp(uRewet.bloomStrength * (0.32 + 0.68 * uRewet.coffeeRingStrength) * 0.35 * (1.0 - nextCure), 0.0, 0.42);
   let incoming =
-    wetPigmentIn[iL] * max(0.0, mL - mask) * 0.25 + wetPigmentIn[iR] * max(0.0, mR - mask) * 0.25 +
-    wetPigmentIn[iU] * max(0.0, mU - mask) * 0.25 + wetPigmentIn[iD] * max(0.0, mD - mask) * 0.25;
+    wetPostL * max(0.0, mL - mask) * 0.25 + wetPostR * max(0.0, mR - mask) * 0.25 +
+    wetPostU * max(0.0, mU - mask) * 0.25 + wetPostD * max(0.0, mD - mask) * 0.25;
   let outRatio = (max(0.0, mask - mL) + max(0.0, mask - mR) + max(0.0, mask - mU) + max(0.0, mask - mD)) * 0.25 * bRate;
 
   wetPigmentOut[idx] = max(vec4<f32>(0.0), localWet * (1.0 - clamp(outRatio, 0.0, 0.45)) + incoming * bRate);

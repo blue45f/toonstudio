@@ -227,6 +227,52 @@ describe("Wave 79: 체크인 쓰기 ACL·원자적 병합·동시성 충돌 제�
     expect(cut1?.layers.find((l) => l.layerId === "layer-01-script")?.content).toBe("SECRET-SCRIPT-DO-NOT-LEAK");
   });
 
+  it("컷·레이어 ID에 `::`가 포함돼 슬라이스 키가 충돌해도 미배정 슬라이스를 덮어쓰지 않는다", () => {
+    // 미배정 컷 `a`의 레이어 `b::c`와 배정 컷 `a::b`의 레이어 `c`는
+    // 문자열 키 `${cutId}::${layerId}`로는 모두 `a::b::c`가 된다.
+    const manuscript: MasterEpisodeManuscript = {
+      episodeId: "ep-042",
+      projectId: "proj-seoul-noir",
+      title: "42화: 빗속의 옥상 대치",
+      authorId: "author-han",
+      revision: 7,
+      cuts: [
+        {
+          cutId: "a",
+          sequenceIndex: 1,
+          title: "미배정 컷",
+          layers: [
+            { layerId: "b::c", role: "background", label: "미배정 레이어", content: "unassigned-original", version: 1, updatedBy: "author-han", updatedAtIso: "2026-11-28T01:00:00Z" },
+          ],
+        },
+        {
+          cutId: "a::b",
+          sequenceIndex: 2,
+          title: "배정 컷",
+          layers: [
+            { layerId: "c", role: "background", label: "배정 레이어", content: "assigned-original", version: 1, updatedBy: "author-han", updatedAtIso: "2026-11-28T01:00:00Z" },
+          ],
+        },
+      ],
+    };
+    const pkg = makeCheckout(manuscript, { id: "pkg-slice-key-collision", cuts: ["a::b"], roles: ["background"] });
+    const sub = submitAssistantWorkSlice({
+      checkoutPackage: pkg, submissionId: "sub-collision", assistantId: "asst-seoyeon", assistantKey: KEY_A, submittedAtIso: "2026-11-28T03:30:00Z",
+      editedSlices: [
+        { cutId: "a::b", layerId: "c", role: "background", content: "assigned-edited-v2", baseDigestHex: pkg.header.baseSliceDigests["a::b::c"] ?? null },
+      ],
+    });
+    const merged = mergeVerifiedAssistantWorkSlice({ manuscript, checkoutPackage: pkg, submission: sub, authorMasterSecret: AUTHOR_SECRET, assistantKey: KEY_A, nowIso: "2026-11-28T03:35:00Z" });
+    expect(merged.accepted).toBe(true);
+    expect(merged.mergedSliceKeys).toEqual(["a::b::c"]);
+    const unassignedCut = merged.updatedManuscript.cuts.find((c) => c.cutId === "a");
+    expect(unassignedCut?.layers.find((l) => l.layerId === "b::c")?.content).toBe("unassigned-original");
+    expect(unassignedCut?.layers.find((l) => l.layerId === "b::c")?.version).toBe(1);
+    const assignedCut = merged.updatedManuscript.cuts.find((c) => c.cutId === "a::b");
+    expect(assignedCut?.layers.find((l) => l.layerId === "c")?.content).toBe("assigned-edited-v2");
+    expect(assignedCut?.layers.find((l) => l.layerId === "c")?.version).toBe(2);
+  });
+
   it("미배정 컷 수정이 포함되면 정상 슬라이스까지 포함해 전체를 SCOPE_CUT_DENIED로 원자적 거부한다", () => {
     const manuscript = createSampleManuscript();
     const pkg = makeCheckout(manuscript, { id: "pkg-cut-deny" });
