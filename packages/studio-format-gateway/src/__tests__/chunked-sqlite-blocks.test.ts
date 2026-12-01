@@ -692,6 +692,44 @@ describe("decodeClipOffscreen: 1비트(회색·마스크)", () => {
   });
 });
 
+describe("decodeClipOffscreen: 덮임 정도만 저장된 렌더(coverageGray)", () => {
+  function decodeCoverage(kind: "mask8" | "mask1", rawBlock: Uint8Array, coverageGray: number | null, width = 4) {
+    const stream = encodeBlockStream([{ compressed: zlibCompress(rawBlock), decompressedBytes: rawBlock.byteLength }]);
+    const attribute = parseClipOffscreenAttribute(encodeOffscreenAttribute({ width, height: 1, kind, blockSizes: stream.blockSizes }));
+    return decodeClipOffscreen({ attribute, payload: stream.payload, coverageGray });
+  }
+
+  it("8비트 알파 평면을 정해진 회색의 RGBA로 펼친다(알려진 정답)", () => {
+    const rawBlock = new Uint8Array(65_536);
+    rawBlock.set([0, 128, 255, 7]);
+    const result = decodeCoverage("mask8", rawBlock, 0);
+    expect(result).toMatchObject({ kind: "gray", values: null, decodedBlocks: 1 });
+    expect(Array.from(result.pixels!)).toEqual([0, 0, 0, 0, 0, 0, 0, 128, 0, 0, 0, 255, 0, 0, 0, 7]);
+  });
+
+  it("1비트 알파 평면은 상위 비트부터 0·255 알파로 펼치고 흰색도 칠할 수 있다", () => {
+    const rawBlock = new Uint8Array(8_192);
+    rawBlock[0] = 0b1010_0000;
+    expect(Array.from(decodeCoverage("mask1", rawBlock, 255).pixels!)).toEqual([255, 255, 255, 255, 255, 255, 255, 0, 255, 255, 255, 255, 255, 255, 255, 0]);
+  });
+
+  it("데이터 없는 블록은 그 회색과 InitColor의 알파이고, null이면 마스크 값 그대로다", () => {
+    const empty = buildOffscreenFixture({ width: 3, height: 1, kind: "mask8", hasColor: true, packedRgba: 0x0000_0040, emptyBlocks: new Set([0]), pixelAt: () => [0] });
+    const attribute = parseClipOffscreenAttribute(empty.attribute);
+    const covered = decodeClipOffscreen({ attribute, payload: empty.payload, coverageGray: 255 });
+    expect(covered.initial).toEqual([255, 255, 255, 0x40]);
+    expect(Array.from(covered.pixels!)).toEqual([255, 255, 255, 0x40, 255, 255, 255, 0x40, 255, 255, 255, 0x40]);
+    expect(decodeClipOffscreen({ attribute, payload: empty.payload, coverageGray: null })).toMatchObject({ kind: "mask", pixels: null, initial: [0x40] });
+  });
+
+  it("알파 한 평면이 아닌 형식에서는 쓰지 않는다", () => {
+    const built = buildOffscreenFixture({ width: 2, height: 1, kind: "rgba", pixelAt: () => [10, 20, 30, 40] });
+    const result = decodeClipOffscreen({ attribute: parseClipOffscreenAttribute(built.attribute), payload: built.payload, coverageGray: 0 });
+    expect(result.kind).toBe("rgba");
+    expect(Array.from(result.pixels!.subarray(0, 4))).toEqual([10, 20, 30, 40]);
+  });
+});
+
 describe("decodeClipOffscreen: 오류와 자원 회계", () => {
   const built = buildOffscreenFixture({ width: 600, height: 300, kind: "rgba", pixelAt: (x, y) => [x % 256, y % 256, 0, 255] });
   const attribute = parseClipOffscreenAttribute(built.attribute);

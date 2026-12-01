@@ -155,6 +155,11 @@ export const CLIP_LAYER_COLUMNS: readonly ClipSqliteColumn[] = Object.freeze([
   numeric("VectorNormalFillIndex"),
   numeric("VectorNormalBalloonIndex"),
   numeric("LayerEffectAttached"),
+  // 표현색(R0 실측, 설계 문서 3.3절)과 애니메이션 키프레임 표지(R0, 3.3절).
+  numeric("LayerColorTypeIndex"),
+  numeric("LayerColorTypeBlackChecked"),
+  numeric("LayerColorTypeWhiteChecked"),
+  numeric("TimeLineLayerKeyFrameEnabled"),
 ]);
 
 // ---------------------------------------------------------------------------
@@ -252,8 +257,15 @@ export interface ClipLayerRow {
   readonly markers: ClipLayerMarkers;
   /** 벡터 목록 연결 열 셋. 레이어 속성과 같은 행에서 읽는다. */
   readonly vectorLinks: ClipLayerVectorLinks;
-  /** `LayerEffectAttached`가 1인지(S1 03·스키마 목록: 레이어 효과가 켜짐). 효과의 설정(`LayerEffectInfo`)은 읽지 않는다. */
+  /** `LayerEffectAttached`가 1인지(S1 03·스키마 목록: 레이어 효과가 켜짐). 효과의 설정은 `chunked-sqlite-effects.ts`가 따로 읽는다. */
   readonly effectsAttached: boolean;
+  /**
+   * 표현색: `LayerColorTypeIndex`(R0 실측: 0 컬러, 1 그레이, 2 모노크롬)와 검정·흰색 체크(`LayerColorType{Black,White}Checked`, 값이 없으면 켜짐).
+   * `LayerColorTypeIndex`가 없거나 정수가 아니면 null이다.
+   */
+  readonly expressionColor: { readonly index: number; readonly black: boolean; readonly white: boolean } | null;
+  /** `TimeLineLayerKeyFrameEnabled`가 1인지(애니메이션 키프레임이 켜진 레이어, R0 실측). */
+  readonly keyframeEnabled: boolean;
   /** 값이 있지만 안전 정수가 아니라 기본값으로 읽은 정수 열의 이름(행 투영이 정한 기본값을 쓴 열). 없으면 빈 배열. */
   readonly invalidColumns: readonly string[];
   /** `LayerVisibility`가 NULL이거나 열이 없어 보임(1)으로 읽었는지. */
@@ -313,6 +325,7 @@ export function projectClipLayerRow(cells: ClipRowCells, maxTextCharacters: numb
   // (`VectorNormalStrokeIndex`)만은 NULL이 아니면(0이어도) 획이 있다고 본다(3.3절).
   const exists = (column: string): boolean => (integer(column) ?? 0) > 0;
   const visibilityCell = cells("LayerVisibility");
+  const colorTypeIndex = integer("LayerColorTypeIndex");
   return {
     id,
     name: readClipText(cells("LayerName"), maxTextCharacters) ?? "",
@@ -354,9 +367,29 @@ export function projectClipLayerRow(cells: ClipRowCells, maxTextCharacters: numb
       balloon: integer("VectorNormalBalloonIndex"),
     },
     effectsAttached: integer("LayerEffectAttached") === 1,
+    expressionColor:
+      colorTypeIndex === null
+        ? null
+        : { index: colorTypeIndex, black: (integer("LayerColorTypeBlackChecked") ?? 1) !== 0, white: (integer("LayerColorTypeWhiteChecked") ?? 1) !== 0 },
+    keyframeEnabled: integer("TimeLineLayerKeyFrameEnabled") === 1,
     invalidColumns: invalid.length === 0 ? NO_COLUMNS : invalid,
     visibilityMissing: visibilityCell === null || visibilityCell === undefined,
   };
+}
+
+/** 표현색 번호의 모드(R0 실측: 컬러 레이어는 색 오프스크린, 그레이는 8비트, 모노크롬은 1비트로 저장된다). 모르는 번호는 null. */
+export function clipExpressionColorMode(index: number): "color" | "gray" | "monochrome" | null {
+  return index === 0 ? "color" : index === 1 ? "gray" : index === 2 ? "monochrome" : null;
+}
+
+/**
+ * 렌더 오프스크린이 알파 한 평면(덮임 정도)일 때 칠할 회색(0 검정, 255 흰색). 표현색이 그레이·모노크롬이고 검정·흰색 가운데 하나만 켜진
+ * 레이어만 그렇게 저장된다(R0 실측: 그 레이어 21개 모두 알파 한 평면이었고, 둘 다 켜진 레이어는 회색 평면을 따로 저장했다). 그 밖에는 null.
+ */
+export function clipCoverageGray(row: Pick<ClipLayerRow, "expressionColor">): number | null {
+  const color = row.expressionColor;
+  if (color === null || (color.index !== 1 && color.index !== 2) || color.black === color.white) return null;
+  return color.black ? 0 : 255;
 }
 
 // ---------------------------------------------------------------------------
@@ -372,7 +405,8 @@ const LAYER_TYPE_MASK_BIT = 2;
 /**
  * 레이어 종류를 판정한다. 순서는 S1의 판정 표를 따른다(앞선 조건이 먼저 이긴다): 용지(1584) → 작품 정보(800) → 폴더(`LayerFolder` 비트 0) →
  * 텍스트 → 그라데이션·단색 채움 → 색조 보정(필터 정보 또는 `LayerType` 비트 12) → 3D → 화상 소재 → 벡터(`VectorObjectList`에 든 레이어)
- * → 래스터(`LayerType` 비트 0) → 아무것도 그리지 않은 벡터(`LayerType` 0 + 벡터 획 열). 어느 것도 아니면 `other`.
+ * → 래스터(`LayerType` 비트 0) → 아무것도 그리지 않은 벡터(`LayerType` 0 + 벡터 획 열) → 애니메이션 키프레임 레이어(`LayerType` 0 +
+ * `TimeLineLayerKeyFrameEnabled` 1, R0 실측: S1의 판정 표에 없다). 어느 것도 아니면 `other`.
  * `LayerType`의 비트 1(2)은 레이어에 마스크가 있다는 표지라서 값을 비교하기 전에 뗀다(S1 03: 마스크를 붙이면 폴더·벡터는 2, 래스터는 3이 된다).
  * 폴더 가운데 `ComicFrameLineMipmap`이 있는 것은 컷 틀 폴더(`frame-folder`)다(S1만 적음: 마스크를 저장하지 않는다).
  */
@@ -390,6 +424,7 @@ export function classifyClipLayer(row: ClipLayerRow, inVectorObjectList: boolean
   if (inVectorObjectList) return "vector";
   if ((layerType & LAYER_TYPE_RASTER_BIT) !== 0) return "raster";
   if (layerType === 0 && markers.vectorStroke) return "vector";
+  if (layerType === 0 && row.keyframeEnabled) return "keyframe";
   return "other";
 }
 

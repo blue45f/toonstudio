@@ -203,6 +203,8 @@ export type ClipLayerKind =
   | "model3d"
   | "image-material"
   | "story-info"
+  /** 애니메이션 키프레임이 켜진 `LayerType` 0 레이어(R0 실측). 키프레임은 해석하지 않고 저장된 렌더 캐시 픽셀만 읽는다. */
+  | "keyframe"
   | "other";
 
 export interface ClipExtent {
@@ -285,6 +287,16 @@ export interface ClipLayer {
   readonly drawColor: { readonly r: number; readonly g: number; readonly b: number } | null;
   /** `DrawColorEnable`이 0이 아닌지. */
   readonly drawColorEnabled: boolean;
+  /**
+   * 표현색(설계 문서 3.3절, R0 실측): `LayerColorTypeIndex`의 모드(0 컬러, 1 그레이, 2 모노크롬, 모르는 번호는 null)와 원본 번호, 검정·흰색 체크.
+   * 그레이·모노크롬이고 하나만 켜진 레이어는 렌더가 덮임 정도만 저장돼 있어 그 색(검정 또는 흰색)의 회색 픽셀로 읽는다. 열이 없으면 null이다.
+   */
+  readonly expressionColor: {
+    readonly mode: "color" | "gray" | "monochrome" | null;
+    readonly index: number;
+    readonly black: boolean;
+    readonly white: boolean;
+  } | null;
   /** `pixels`가 덮는 이미지 좌표 사각형. 픽셀이 없으면 null. */
   readonly extent: ClipExtent | null;
   /** 오프스크린 형식: 색 또는 회색. 픽셀을 읽지 않았으면 null. */
