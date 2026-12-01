@@ -1,6 +1,15 @@
 /**
- * GF(2^8) 갈루아 체 산술 · Cauchy Reed-Solomon 행렬 역전 · SHA-256 도메인 분리 Merkle-DAG 유틸리티.
+ * GF(2^8) 갈루아 체 산술 · Cauchy Reed-Solomon 행렬 역전 ·
+ * 도메인 분리 SHA-256 Merkle-DAG(엄격 깊이·좌우 방향 유도 검증 + 메타데이터 리프 바인딩).
  */
+
+import {
+  LOWERCASE_SHA256_HEX_PATTERN,
+  bytesToHex,
+  encodeLengthPrefixedFields,
+  hexToBytes,
+  sha256,
+} from "./p2p-crypto-primitives";
 
 export type SwarmShardKind = "data" | "parity";
 
@@ -11,6 +20,8 @@ export interface MerkleProofStep {
 
 export interface SwarmEncodedShard {
   readonly shardIndex: number;
+  readonly stripeIndex: number;
+  readonly localShardIndex: number;
   readonly kind: SwarmShardKind;
   readonly byteLength: number;
   readonly payload: Uint8Array;
@@ -27,9 +38,7 @@ const GF_LOG = new Uint8Array(256);
     GF_EXP[i] = value;
     GF_LOG[value] = i;
     value <<= 1;
-    if ((value & 0x100) !== 0) {
-      value ^= 0x11d;
-    }
+    if ((value & 0x100) !== 0) value ^= 0x11d;
   }
   for (let i = 255; i < 512; i += 1) {
     GF_EXP[i] = GF_EXP[i - 255] ?? 1;
@@ -45,9 +54,7 @@ export function gfMul(a: number, b: number): number {
 
 export function gfInv(a: number): number {
   const value = a & 0xff;
-  if (value === 0) {
-    throw new RangeError("GF(2^8)에서 0의 역원은 존재하지 않습니다.");
-  }
+  if (value === 0) throw new RangeError("GF(2^8)에서 0의 역원은 존재하지 않습니다.");
   return GF_EXP[255 - (GF_LOG[value] ?? 0)] ?? 1;
 }
 
@@ -56,18 +63,16 @@ export function cauchyCoefficient(
   parityIndex: number,
   dataIndex: number,
 ): number {
-  const x = dataShardCount + parityIndex;
-  const y = dataIndex;
-  return gfInv(x ^ y);
+  return gfInv((dataShardCount + parityIndex) ^ dataIndex);
 }
 
-export function buildEncodingRow(shardIndex: number, dataShardCount: number): Uint8Array {
+export function buildEncodingRow(localShardIndex: number, dataShardCount: number): Uint8Array {
   const row = new Uint8Array(dataShardCount);
-  if (shardIndex < dataShardCount) {
-    row[shardIndex] = 1;
+  if (localShardIndex < dataShardCount) {
+    row[localShardIndex] = 1;
     return row;
   }
-  const parityIndex = shardIndex - dataShardCount;
+  const parityIndex = localShardIndex - dataShardCount;
   for (let col = 0; col < dataShardCount; col += 1) {
     row[col] = cauchyCoefficient(dataShardCount, parityIndex, col);
   }
@@ -91,9 +96,7 @@ export function invertGfMatrix(matrix: readonly Uint8Array[]): Uint8Array[] {
         break;
       }
     }
-    if (pivotRow === -1) {
-      throw new Error("GF(2^8) 복구 행렬이 가역이 아닙니다.");
-    }
+    if (pivotRow === -1) throw new Error("GF(2^8) 복구 행렬이 가역이 아닙니다.");
     if (pivotRow !== col) {
       const colLeft = left[col];
       const colRight = right[col];
@@ -110,15 +113,13 @@ export function invertGfMatrix(matrix: readonly Uint8Array[]): Uint8Array[] {
 
     const pivotLeftRow = left[col];
     const pivotRightRow = right[col];
-    if (!pivotLeftRow || !pivotRightRow) {
-      throw new Error("GF(2^8) 피벗 행을 찾을 수 없습니다.");
-    }
+    if (!pivotLeftRow || !pivotRightRow) throw new Error("GF(2^8) 피벗 행을 찾을 수 없습니다.");
+
     const invPivot = gfInv(pivotLeftRow[col] ?? 0);
     for (let c = 0; c < size; c += 1) {
       pivotLeftRow[c] = gfMul(pivotLeftRow[c] ?? 0, invPivot);
       pivotRightRow[c] = gfMul(pivotRightRow[c] ?? 0, invPivot);
     }
-
     for (let r = 0; r < size; r += 1) {
       if (r === col) continue;
       const targetLeftRow = left[r];
@@ -132,42 +133,13 @@ export function invertGfMatrix(matrix: readonly Uint8Array[]): Uint8Array[] {
       }
     }
   }
-
   return right;
 }
 
-function getSubtleCrypto(): SubtleCrypto {
-  if (typeof globalThis.crypto === "undefined" || !globalThis.crypto.subtle) {
-    throw new Error("Web Crypto subtle API를 사용할 수 없는 런타임입니다.");
-  }
-  return globalThis.crypto.subtle;
-}
-
-function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
-  const copy = new Uint8Array(bytes.byteLength);
-  copy.set(bytes);
-  return copy.buffer;
-}
-
-export function bytesToHex(bytes: Uint8Array): string {
-  let hex = "";
-  for (const byte of bytes) {
-    hex += byte.toString(16).padStart(2, "0");
-  }
-  return hex;
-}
-
-function hexToBytes(hex: string): Uint8Array | null {
-  if (hex.length % 2 !== 0 || !/^[0-9a-fA-F]+$/.test(hex)) return null;
-  const out = new Uint8Array(hex.length / 2);
-  for (let i = 0; i < out.length; i += 1) {
-    out[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-  }
-  return out;
-}
-
 export function constantTimeHexEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
+  if (!LOWERCASE_SHA256_HEX_PATTERN.test(a) || !LOWERCASE_SHA256_HEX_PATTERN.test(b)) {
+    return false;
+  }
   let diff = 0;
   for (let i = 0; i < a.length; i += 1) {
     diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
@@ -175,30 +147,73 @@ export function constantTimeHexEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-export async function sha256Bytes(data: Uint8Array): Promise<Uint8Array> {
-  const digest = await getSubtleCrypto().digest("SHA-256", toArrayBuffer(data));
-  return new Uint8Array(digest);
-}
-
 export async function hashShardLeaf(
-  shardIndex: number,
+  stripeIndex: number,
+  localShardIndex: number,
   kind: SwarmShardKind,
   payload: Uint8Array,
 ): Promise<Uint8Array> {
-  const framed = new Uint8Array(1 + 4 + 1 + payload.byteLength);
+  // 0x00 도메인 분리 프리픽스 + uint32BE(stripeIndex) + uint32BE(localShardIndex) + uint8(kind) + payload
+  const framed = new Uint8Array(1 + 4 + 4 + 1 + payload.byteLength);
   framed[0] = 0x00;
-  new DataView(framed.buffer).setUint32(1, shardIndex >>> 0, false);
-  framed[5] = kind === "parity" ? 1 : 0;
-  framed.set(payload, 6);
-  return sha256Bytes(framed);
+  const view = new DataView(framed.buffer);
+  view.setUint32(1, stripeIndex >>> 0, false);
+  view.setUint32(5, localShardIndex >>> 0, false);
+  framed[9] = kind === "parity" ? 1 : 0;
+  framed.set(payload, 10);
+  return sha256(framed);
 }
 
-async function hashMerkleNode(left: Uint8Array, right: Uint8Array): Promise<Uint8Array> {
+export async function hashMerkleNode(left: Uint8Array, right: Uint8Array): Promise<Uint8Array> {
   const framed = new Uint8Array(1 + left.byteLength + right.byteLength);
   framed[0] = 0x01;
   framed.set(left, 1);
   framed.set(right, 1 + left.byteLength);
-  return sha256Bytes(framed);
+  return sha256(framed);
+}
+
+/**
+ * 매니페스트 메타데이터(크기·해시·청크·스트라이프 구조)를 도메인 분리 리프(0x02)로 해싱한다.
+ */
+export async function hashManifestMetadataLeaf(meta: {
+  readonly assetId: string;
+  readonly originalByteLength: number;
+  readonly chunkBytes: number;
+  readonly stripeDataShards: number;
+  readonly dataShardCount: number;
+  readonly parityShardCount: number;
+  readonly stripeCount: number;
+  readonly assetSha256Hex: string;
+}): Promise<Uint8Array> {
+  const encoded = encodeLengthPrefixedFields([
+    "toonstudio-swarm-manifest-v2",
+    meta.assetId,
+    meta.originalByteLength,
+    meta.chunkBytes,
+    meta.stripeDataShards,
+    meta.dataShardCount,
+    meta.parityShardCount,
+    meta.stripeCount,
+    meta.assetSha256Hex,
+  ]);
+  const framed = new Uint8Array(1 + encoded.byteLength);
+  framed[0] = 0x02;
+  framed.set(encoded, 1);
+  return sha256(framed);
+}
+
+/**
+ * 최종 매니페스트 루트 = SHA-256(0x03 || metadataLeafHash || stripesMerkleRoot).
+ */
+export async function hashCombinedManifestRoot(
+  metadataLeafHash: Uint8Array,
+  stripesMerkleRoot: Uint8Array,
+): Promise<Uint8Array> {
+  const framed = new Uint8Array(1 + metadataLeafHash.byteLength + stripesMerkleRoot.byteLength);
+  framed[0] = 0x03;
+  framed.set(metadataLeafHash, 1);
+  framed.set(stripesMerkleRoot, 1 + metadataLeafHash.byteLength);
+  return sha256(framed);
 }
 
 export async function buildMerkleLayers(leaves: readonly Uint8Array[]): Promise<Uint8Array[][]> {
@@ -240,37 +255,91 @@ export function extractMerkleProof(
   return proof;
 }
 
+/**
+ * leafIndex와 totalLeafCount로부터 기대 Merkle 경로 방향(left/right)과 깊이를 결정론적으로 유도한다.
+ */
+export function deriveExpectedMerkleDirections(
+  leafIndex: number,
+  totalLeafCount: number,
+): readonly ("left" | "right")[] {
+  if (!Number.isSafeInteger(leafIndex) || !Number.isSafeInteger(totalLeafCount)) return [];
+  if (totalLeafCount <= 1 || leafIndex < 0 || leafIndex >= totalLeafCount) return [];
+  const directions: ("left" | "right")[] = [];
+  let idx = leafIndex;
+  let width = totalLeafCount;
+  while (width > 1) {
+    directions.push(idx % 2 === 1 ? "left" : "right");
+    idx = Math.floor(idx / 2);
+    width = Math.ceil(width / 2);
+  }
+  return directions;
+}
+
+export async function verifyMerkleInclusionProof(
+  leafHash: Uint8Array,
+  leafIndex: number,
+  totalLeafCount: number,
+  proof: readonly MerkleProofStep[],
+  expectedRootHex: string,
+): Promise<boolean> {
+  if (!LOWERCASE_SHA256_HEX_PATTERN.test(expectedRootHex)) return false;
+  if (!Number.isSafeInteger(leafIndex) || !Number.isSafeInteger(totalLeafCount)) return false;
+  if (totalLeafCount < 1 || leafIndex < 0 || leafIndex >= totalLeafCount) return false;
+
+  const expectedDirs = deriveExpectedMerkleDirections(leafIndex, totalLeafCount);
+  if (proof.length !== expectedDirs.length) return false;
+
+  let current: Uint8Array = new Uint8Array(leafHash);
+  for (let level = 0; level < proof.length; level += 1) {
+    const step = proof[level];
+    const expectedDir = expectedDirs[level];
+    if (!step || step.position !== expectedDir) return false;
+    if (!LOWERCASE_SHA256_HEX_PATTERN.test(step.siblingHashHex)) return false;
+    const sibling = hexToBytes(step.siblingHashHex);
+    if (!sibling || sibling.byteLength !== 32) return false;
+    current =
+      expectedDir === "left"
+        ? await hashMerkleNode(sibling, current)
+        : await hashMerkleNode(current, sibling);
+  }
+  return constantTimeHexEqual(bytesToHex(current), expectedRootHex);
+}
+
 export async function verifyShardMerkleProof(
   shard: SwarmEncodedShard,
-  expectedMerkleRootHex: string,
+  expectedStripeRootHex: string,
   expectedChunkBytes: number,
-  expectedDataShardCount: number,
-  expectedTotalShardCount: number,
+  expectedStripeDataShards: number,
+  expectedStripeTotalShards: number,
 ): Promise<boolean> {
   if (
-    !Number.isInteger(shard.shardIndex) ||
-    shard.shardIndex < 0 ||
-    shard.shardIndex >= expectedTotalShardCount
+    !Number.isSafeInteger(shard.localShardIndex) ||
+    shard.localShardIndex < 0 ||
+    shard.localShardIndex >= expectedStripeTotalShards
   ) {
     return false;
   }
   const expectedKind: SwarmShardKind =
-    shard.shardIndex < expectedDataShardCount ? "data" : "parity";
+    shard.localShardIndex < expectedStripeDataShards ? "data" : "parity";
   if (shard.kind !== expectedKind) return false;
   if (shard.payload.byteLength !== expectedChunkBytes || shard.byteLength !== expectedChunkBytes) {
     return false;
   }
+  if (!LOWERCASE_SHA256_HEX_PATTERN.test(shard.leafHashHex)) return false;
 
-  let current = await hashShardLeaf(shard.shardIndex, shard.kind, shard.payload);
-  if (!constantTimeHexEqual(bytesToHex(current), shard.leafHashHex)) return false;
+  const leafHash = await hashShardLeaf(
+    shard.stripeIndex,
+    shard.localShardIndex,
+    shard.kind,
+    shard.payload,
+  );
+  if (!constantTimeHexEqual(bytesToHex(leafHash), shard.leafHashHex)) return false;
 
-  for (const step of shard.merkleProof) {
-    const sibling = hexToBytes(step.siblingHashHex);
-    if (!sibling || sibling.byteLength !== 32) return false;
-    current =
-      step.position === "left"
-        ? await hashMerkleNode(sibling, current)
-        : await hashMerkleNode(current, sibling);
-  }
-  return constantTimeHexEqual(bytesToHex(current), expectedMerkleRootHex);
+  return verifyMerkleInclusionProof(
+    leafHash,
+    shard.localShardIndex,
+    expectedStripeTotalShards,
+    shard.merkleProof,
+    expectedStripeRootHex,
+  );
 }

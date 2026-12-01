@@ -266,8 +266,8 @@ export const WORKFLOW_SEVEN_STAGE_ATLAS: readonly WorkflowAtlasStage[] = Object.
     sandboxId: "sb-panel-pacing",
     challengeIds: ["mc-guided-panel-rhythm"],
     capabilities: [
-      { id: "cap-vertical-beat", stageId: "stage-1-concept", nameKo: "세로 스크롤 컷 분할", plainSummaryKo: "모바일 한 화면 길이에 맞춰 컷 여백과 호흡을 배치합니다.", keywords: ["콘티", "컷 나누기", "세로 스크롤", "여백", "호흡", "panel"], recommendedLevel: "beginner", primaryToolId: "panel-cut", sandboxId: "sb-panel-pacing", challengeId: "mc-guided-panel-rhythm" },
-      { id: "cap-thumbnail-outline", stageId: "stage-1-concept", nameKo: "장면 비트 메모", plainSummaryKo: "기승전결 흐름을 컷 옆 메모로 가볍게 정리합니다.", keywords: ["구상", "시나리오", "기승전결", "비트", "스토리", "conti"], recommendedLevel: "beginner", primaryToolId: "select", sandboxId: "sb-panel-pacing", challengeId: "mc-guided-panel-rhythm" },
+      { id: "cap-vertical-beat", stageId: "stage-1-concept", nameKo: "세로 스크롤 컷 분할", plainSummaryKo: "모바일 한 화면 길이에 맞춰 컷 여백과 호흡을 배치합니다.", keywords: ["1단계", "콘티", "컷 나누기", "세로 스크롤", "여백", "호흡", "panel"], recommendedLevel: "beginner", primaryToolId: "panel-cut", sandboxId: "sb-panel-pacing", challengeId: "mc-guided-panel-rhythm" },
+      { id: "cap-thumbnail-outline", stageId: "stage-1-concept", nameKo: "장면 비트 메모", plainSummaryKo: "기승전결 흐름을 컷 옆 메모로 가볍게 정리합니다.", keywords: ["1단계", "구상", "시나리오", "기승전결", "비트", "스토리", "conti"], recommendedLevel: "beginner", primaryToolId: "select", sandboxId: "sb-panel-pacing", challengeId: "mc-guided-panel-rhythm" },
     ],
   },
   {
@@ -281,8 +281,8 @@ export const WORKFLOW_SEVEN_STAGE_ATLAS: readonly WorkflowAtlasStage[] = Object.
     sandboxId: "sb-bg3d-camera",
     challengeIds: ["mc-bg3d-horizon-match"],
     capabilities: [
-      { id: "cap-bg3d-angle", stageId: "stage-2-bg3d", nameKo: "3D 배경 카메라 앵글", plainSummaryKo: "눈높이·로우앵글·옥상 시점을 클릭 한 번으로 맞춥니다.", keywords: ["배경", "3D", "카메라", "구도", "로우앵글", "지평선", "투시"], recommendedLevel: "beginner", primaryToolId: "bg3d-stage", sandboxId: "sb-bg3d-camera", challengeId: "mc-bg3d-horizon-match" },
-      { id: "cap-bg3d-line-extract", stageId: "stage-2-bg3d", nameKo: "배경 선화 자동 추출", plainSummaryKo: "3D 건물의 윤곽만 깔끔하게 따서 선화 레이어로 바꿉니다.", keywords: ["배경 선화", "추출", "외곽선", "npr", "건물"], recommendedLevel: "intermediate", primaryToolId: "bg3d-stage", sandboxId: "sb-bg3d-camera", challengeId: "mc-bg3d-horizon-match" },
+      { id: "cap-bg3d-angle", stageId: "stage-2-bg3d", nameKo: "3D 배경 카메라 앵글", plainSummaryKo: "눈높이·로우앵글·옥상 시점을 클릭 한 번으로 맞춥니다.", keywords: ["2단계", "배경", "3D", "3차원", "카메라", "구도", "로우앵글", "지평선", "투시"], recommendedLevel: "beginner", primaryToolId: "bg3d-stage", sandboxId: "sb-bg3d-camera", challengeId: "mc-bg3d-horizon-match" },
+      { id: "cap-bg3d-line-extract", stageId: "stage-2-bg3d", nameKo: "배경 선화 자동 추출", plainSummaryKo: "3D 건물의 윤곽만 깔끔하게 따서 선화 레이어로 바꿉니다.", keywords: ["2단계", "배경 선화", "추출", "외곽선", "npr", "건물"], recommendedLevel: "intermediate", primaryToolId: "bg3d-stage", sandboxId: "sb-bg3d-camera", challengeId: "mc-bg3d-horizon-match" },
     ],
   },
   {
@@ -296,8 +296,8 @@ export const WORKFLOW_SEVEN_STAGE_ATLAS: readonly WorkflowAtlasStage[] = Object.
     sandboxId: "sb-ink-stabilizer",
     challengeIds: ["mc-clean-contour"],
     capabilities: [
-      { id: "cap-ink-stabilizer", stageId: "stage-3-inking", nameKo: "선화 손떨림 보정", plainSummaryKo: "천천히 그어도 흔들림 없는 펜선으로 다듬습니다.", keywords: ["선화", "잉킹", "펜선", "브러시", "보정", "필압", "ink"], recommendedLevel: "beginner", primaryToolId: "brush", sandboxId: "sb-ink-stabilizer", challengeId: "mc-clean-contour" },
-      { id: "cap-vector-trim", stageId: "stage-3-inking", nameKo: "교차선 지우개 정리", plainSummaryKo: "삐져나온 선 끝만 닿는 즉시 잘라냅니다.", keywords: ["지우개", "교차선", "정리", "벡터", "끝선"], recommendedLevel: "intermediate", primaryToolId: "eraser", sandboxId: "sb-ink-stabilizer", challengeId: "mc-clean-contour" },
+      { id: "cap-ink-stabilizer", stageId: "stage-3-inking", nameKo: "선화 손떨림 보정", plainSummaryKo: "천천히 그어도 흔들림 없는 펜선으로 다듬습니다.", keywords: ["3단계", "선화", "잉킹", "펜선", "브러시", "보정", "필압", "ink"], recommendedLevel: "beginner", primaryToolId: "brush", sandboxId: "sb-ink-stabilizer", challengeId: "mc-clean-contour" },
+      { id: "cap-vector-trim", stageId: "stage-3-inking", nameKo: "교차선 지우개 정리", plainSummaryKo: "삐져나온 선 끝만 닿는 즉시 잘라냅니다.", keywords: ["3단계", "지우개", "교차선", "정리", "벡터", "끝선"], recommendedLevel: "intermediate", primaryToolId: "eraser", sandboxId: "sb-ink-stabilizer", challengeId: "mc-clean-contour" },
     ],
   },
   {

@@ -2,8 +2,8 @@
  * ToonStudio 마스터 아틀라스(학습 곡선 0화) × P2P 엔진 v2 통합 Calm Atelier 패널.
  *
  * - 4개 WAI-ARIA 탭(로빙 tabIndex · Arrow/Home/End 포커스 이동 · hidden 마운트 패널)
- * - 60초 닌텐도 기승전결 레벨-1 스타터 컷(강제 팝업 0건)
- * - 7단계 아틀라스 · 3지선다 · Merkle-RS 스웜 · MLS/TURN/암호화 메일박스 통합 제공
+ * - forced-colors: 평시 border 유지 + 활성 탭 Highlight 배경 + 포커스 시에만 Highlight 외곽선
+ * - useSyncExternalStore + 구형 Safari addListener 폴백 기반 실시간 prefers-reduced-motion
  */
 
 import {
@@ -17,7 +17,7 @@ import {
   RotateCcw,
   ShieldCheck,
 } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useId, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 
 import {
   resolveAnchoredWorkspaceSnapshot,
@@ -60,31 +60,53 @@ const TABS: readonly TabItemSpec[] = Object.freeze([
 ]);
 
 const FOCUS_BUTTON_CLASS =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold [word-break:keep-all] transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent forced-colors:outline forced-colors:outline-2";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold [word-break:keep-all] transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-offset-2 forced-colors:focus-visible:outline-[Highlight]";
+
+type LegacyMediaQueryList = MediaQueryList & {
+  readonly addListener?: (listener: (event: MediaQueryListEvent) => void) => void;
+  readonly removeListener?: (listener: (event: MediaQueryListEvent) => void) => void;
+};
+
+function subscribeReducedMotion(onStoreChange: () => void): () => void {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return () => {};
+  }
+  const queryList = window.matchMedia("(prefers-reduced-motion: reduce)") as LegacyMediaQueryList;
+  const handler = () => {
+    onStoreChange();
+  };
+  if (typeof queryList.addEventListener === "function") {
+    queryList.addEventListener("change", handler);
+    return () => {
+      queryList.removeEventListener("change", handler);
+    };
+  }
+  if (typeof queryList.addListener === "function") {
+    queryList.addListener(handler);
+    return () => {
+      queryList.removeListener?.(handler);
+    };
+  }
+  return () => {};
+}
+
+function getReducedMotionSnapshot(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return false;
+  }
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function getReducedMotionServerSnapshot(): boolean {
+  return false;
+}
 
 function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = useState<boolean>(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  });
-
-  useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return undefined;
-    const queryList = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const handleChange = (event: MediaQueryListEvent) => {
-      setReduced(event.matches);
-    };
-    setReduced(queryList.matches);
-    if (typeof queryList.addEventListener === "function") {
-      queryList.addEventListener("change", handleChange);
-      return () => {
-        queryList.removeEventListener("change", handleChange);
-      };
-    }
-    return undefined;
-  }, []);
-
-  return reduced;
+  return useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotionSnapshot,
+    getReducedMotionServerSnapshot,
+  );
 }
 
 export function StudioMasterAtlasAndP2pV2Panel({
@@ -131,7 +153,6 @@ export function StudioMasterAtlasAndP2pV2Panel({
       kind: "draw-stroke",
       strokePointCount: 14,
       pathLengthPx: 148,
-      elapsedSeconds: 12,
     });
     setLevel1State(result.nextState);
     setLevel1Feedback(result.feedbackKo);
@@ -141,7 +162,6 @@ export function StudioMasterAtlasAndP2pV2Panel({
     const result = recordLevel1Gesture(level1State, {
       kind: "insert-dialogue",
       text: dialogueDraft,
-      elapsedSeconds: 11,
     });
     setLevel1State(result.nextState);
     setLevel1Feedback(result.feedbackKo);
@@ -151,7 +171,6 @@ export function StudioMasterAtlasAndP2pV2Panel({
     const result = recordLevel1Gesture(level1State, {
       kind: "select-bg3d-angle",
       angleId,
-      elapsedSeconds: 10,
     });
     setLevel1State(result.nextState);
     setLevel1Feedback(result.feedbackKo);
@@ -161,7 +180,6 @@ export function StudioMasterAtlasAndP2pV2Panel({
     const result = recordLevel1Gesture(level1State, {
       kind: "save-vertical-preview",
       cutLabel: "first-episode-cut",
-      elapsedSeconds: 9,
     });
     setLevel1State(result.nextState);
     setLevel1Feedback(result.feedbackKo);
@@ -228,10 +246,10 @@ export function StudioMasterAtlasAndP2pV2Panel({
               onKeyDown={(event) => {
                 handleTabKeyDown(event, index);
               }}
-              className={`${FOCUS_BUTTON_CLASS} flex-1 ${
+              className={`${FOCUS_BUTTON_CLASS} flex-1 forced-colors:aria-selected:bg-[Highlight] forced-colors:aria-selected:text-[HighlightText] ${
                 isActive
                   ? "border-accent bg-accent text-on-accent"
-                  : "border-transparent bg-card text-fg-2 hover:border-line-strong hover:text-fg"
+                  : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg"
               }`}
             >
               {tab.id === "level-1-cut" ? <PenTool className="size-4" aria-hidden="true" /> : null}
@@ -314,8 +332,9 @@ export function StudioMasterAtlasAndP2pV2Panel({
                   {beat.id === "ki-first-stroke" ? (
                     <button
                       type="button"
+                      disabled={level1State.completedLocked}
                       onClick={applyLevel1Stroke}
-                      className={`${FOCUS_BUTTON_CLASS} mt-3 w-full border-accent bg-accent text-on-accent enabled:active:scale-[0.98]`}
+                      className={`${FOCUS_BUTTON_CLASS} mt-3 w-full border-accent bg-accent text-on-accent enabled:active:scale-[0.98] disabled:opacity-50`}
                     >
                       <PenTool className="size-4" aria-hidden="true" />
                       첫 선 긋기 실행 (148px)
@@ -327,16 +346,18 @@ export function StudioMasterAtlasAndP2pV2Panel({
                       <input
                         type="text"
                         aria-label="레벨-1 말풍선 대사 입력"
+                        disabled={level1State.completedLocked}
                         value={dialogueDraft}
                         onChange={(event) => {
                           setDialogueDraft(event.target.value);
                         }}
-                        className="min-h-11 flex-1 rounded-xl border border-line bg-card px-3 text-xs text-fg focus-visible:outline-2 focus-visible:outline-accent"
+                        className="min-h-11 flex-1 rounded-xl border border-line bg-card px-3 text-xs text-fg focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
                       />
                       <button
                         type="button"
+                        disabled={level1State.completedLocked}
                         onClick={applyLevel1Dialogue}
-                        className={`${FOCUS_BUTTON_CLASS} border-line-strong bg-raised text-fg hover:border-accent`}
+                        className={`${FOCUS_BUTTON_CLASS} border-line-strong bg-raised text-fg hover:border-accent disabled:opacity-50`}
                       >
                         <MessageSquare className="size-4" aria-hidden="true" />
                         말풍선 올리기
@@ -345,16 +366,18 @@ export function StudioMasterAtlasAndP2pV2Panel({
                   ) : null}
 
                   {beat.id === "ten-bg3d-angle" ? (
-                    <div className="mt-3 flex flex-wrap gap-2">
+                    <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="3D 배경 카메라 앵글 선택">
                       {(Object.keys(STARTER_CAMERA_ANGLE_LABELS) as StarterCameraAngleId[]).map(
                         (angleId) => (
                           <button
                             key={angleId}
                             type="button"
+                            disabled={level1State.completedLocked}
+                            aria-pressed={level1State.selectedCameraAngle === angleId}
                             onClick={() => {
                               applyLevel1Camera(angleId);
                             }}
-                            className={`${FOCUS_BUTTON_CLASS} ${
+                            className={`${FOCUS_BUTTON_CLASS} disabled:opacity-50 ${
                               level1State.selectedCameraAngle === angleId
                                 ? "border-accent bg-accent-soft text-accent"
                                 : "border-line-strong bg-card text-fg"
@@ -371,8 +394,9 @@ export function StudioMasterAtlasAndP2pV2Panel({
                   {beat.id === "ketsu-vertical-preview-save" ? (
                     <button
                       type="button"
+                      disabled={level1State.completedLocked}
                       onClick={applyLevel1Save}
-                      className={`${FOCUS_BUTTON_CLASS} mt-3 w-full border-good bg-card text-fg hover:border-accent`}
+                      className={`${FOCUS_BUTTON_CLASS} mt-3 w-full border-good bg-card text-fg hover:border-accent disabled:opacity-50`}
                     >
                       <CheckCircle2 className="size-4 text-good" aria-hidden="true" />
                       세로 컷 미리보기 저장

@@ -58,7 +58,7 @@ const TARGET_CHIP_LABELS: Readonly<Record<CanvasSelectionTarget, string>> = Obje
 });
 
 const FOCUS_BUTTON_CLASS =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold [word-break:keep-all] transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent forced-colors:outline forced-colors:outline-2";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold [word-break:keep-all] transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-offset-2 forced-colors:focus-visible:outline-[Highlight]";
 
 export function StudioMasterAtlasTabSection({
   completedStages,
@@ -398,21 +398,23 @@ export function StudioMasterAtlasTabSection({
                 <div className="mt-3 flex gap-1.5">
                   <button
                     type="button"
+                    disabled={!ready || entry?.status === "completed"}
                     onClick={() => {
                       setSkillLedger((prev) =>
                         updateMicroChallengeStatus(prev, node.id, "complete", 95),
                       );
                     }}
-                    className={`${FOCUS_BUTTON_CLASS} flex-1 border-accent bg-card text-fg hover:bg-accent-soft`}
+                    className={`${FOCUS_BUTTON_CLASS} flex-1 border-accent bg-card text-fg hover:bg-accent-soft disabled:opacity-50`}
                   >
                     완료
                   </button>
                   <button
                     type="button"
+                    disabled={entry?.status === "completed"}
                     onClick={() => {
                       setSkillLedger((prev) => updateMicroChallengeStatus(prev, node.id, "skip"));
                     }}
-                    className={`${FOCUS_BUTTON_CLASS} border-line bg-raised text-fg-2`}
+                    className={`${FOCUS_BUTTON_CLASS} border-line bg-raised text-fg-2 disabled:opacity-50`}
                   >
                     건너뛰기
                   </button>

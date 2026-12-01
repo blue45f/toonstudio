@@ -1,319 +1,73 @@
 /**
- * Web Crypto 공통 프리미티브 · 단기 HMAC-TURN(TCP/443 폴백) 검증기 · AES-GCM-256 암호화 엣지 메일박스.
+ * ToonStudio P2P 엔진 v2 — 순수 영지식 AES-GCM-256 암호화 엣지 메일박스
+ * (클라이언트 암·복호화 함수와 불투명 릴레이 저장소의 완전 분리) 및 단기 HMAC-TURN 재공개.
  */
 
-export const MAX_TURN_CREDENTIAL_TTL_SECONDS = 600;
-export const MIN_TURN_CREDENTIAL_TTL_SECONDS = 30;
-export const MIN_TURN_SECRET_BYTES = 32;
-export const DEFAULT_TURN_FALLBACK_URLS: readonly string[] = Object.freeze([
-  "turns:relay-kr.toonstudio.cloud:443?transport=tcp",
-]);
+import {
+  LOWERCASE_SHA256_HEX_PATTERN,
+  assertNonNegativeSafeInteger,
+  assertPositiveSafeInteger,
+  assertSafeIdentifier,
+  base64ToBytes,
+  bytesToBase64,
+  bytesToHex,
+  concatBytes,
+  constantTimeEqualBytes,
+  encodeLengthPrefixedFields,
+  hexToBytes,
+  hmacDigest,
+  importAes256GcmKey,
+  isSafeIdentifier,
+  randomBytes,
+  requireCrypto,
+  sha256,
+  toArrayBuffer,
+} from "./p2p-crypto-primitives";
+import {
+  DEFAULT_ALLOWED_TURN_HOSTS,
+  DEFAULT_TURN_FALLBACK_URLS,
+  MAX_TURN_CREDENTIAL_TTL_SECONDS,
+  MIN_TURN_CREDENTIAL_TTL_SECONDS,
+  MIN_TURN_SECRET_BYTES,
+  generateEphemeralTurnSharedSecret,
+  issueShortLivedTurnCredentials,
+  validateTurnTcp443FallbackUrls,
+  verifyShortLivedTurnCredential,
+  type ShortLivedTurnCredentialGrant,
+  type TurnFallbackUrlValidation,
+} from "./p2p-short-lived-turn";
 
-const textEncoder = new TextEncoder();
-const textDecoder = new TextDecoder();
+export {
+  DEFAULT_ALLOWED_TURN_HOSTS,
+  DEFAULT_TURN_FALLBACK_URLS,
+  MAX_TURN_CREDENTIAL_TTL_SECONDS,
+  MIN_TURN_CREDENTIAL_TTL_SECONDS,
+  MIN_TURN_SECRET_BYTES,
+  generateEphemeralTurnSharedSecret,
+  issueShortLivedTurnCredentials,
+  validateTurnTcp443FallbackUrls,
+  verifyShortLivedTurnCredential,
+  type ShortLivedTurnCredentialGrant,
+  type TurnFallbackUrlValidation,
+};
 
-export function encodeUtf8Bytes(text: string): Uint8Array {
-  return textEncoder.encode(text);
-}
+export const DEFAULT_MAX_MAILBOX_TOTAL_ENVELOPES = 128;
+export const DEFAULT_MAX_MAILBOX_PER_RECIPIENT = 32;
+export const DEFAULT_MAX_MAILBOX_CIPHERTEXT_BYTES = 1_048_576; // 1 MiB
+export const DEFAULT_MAX_MAILBOX_AUDIT_ENTRIES = 256;
+export const DEFAULT_MAX_FAILED_ACK_ATTEMPTS = 5;
 
-export function decodeUtf8Bytes(bytes: Uint8Array): string {
-  return textDecoder.decode(bytes);
-}
+const UNIFORM_RELAY_ACK_ERROR_KO = "ACK 검증에 실패했거나 봉투를 처리할 수 없습니다.";
 
-export function requireCrypto(): Crypto {
-  if (
-    typeof globalThis.crypto === "undefined" ||
-    typeof globalThis.crypto.getRandomValues !== "function" ||
-    !globalThis.crypto.subtle
-  ) {
-    throw new Error("안전한 Web Crypto(getRandomValues/subtle) 런타임이 필요합니다.");
-  }
-  return globalThis.crypto;
-}
-
-export function randomBytes(byteLength: number): Uint8Array {
-  const out = new Uint8Array(byteLength);
-  requireCrypto().getRandomValues(out);
-  return out;
-}
-
-export function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
-  const copy = new Uint8Array(bytes.byteLength);
-  copy.set(bytes);
-  return copy.buffer;
-}
-
-export function concatBytes(parts: readonly Uint8Array[]): Uint8Array {
-  let total = 0;
-  for (const part of parts) total += part.byteLength;
-  const out = new Uint8Array(total);
-  let offset = 0;
-  for (const part of parts) {
-    out.set(part, offset);
-    offset += part.byteLength;
-  }
-  return out;
-}
-
-export function bytesToHex(bytes: Uint8Array): string {
-  let hex = "";
-  for (const byte of bytes) hex += byte.toString(16).padStart(2, "0");
-  return hex;
-}
-
-export function hexToBytes(hex: string): Uint8Array | null {
-  if (hex.length === 0 || hex.length % 2 !== 0 || !/^[0-9a-fA-F]+$/.test(hex)) return null;
-  const out = new Uint8Array(hex.length / 2);
-  for (let i = 0; i < out.length; i += 1) {
-    out[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-  }
-  return out;
-}
-
-export function bytesToBase64(bytes: Uint8Array): string {
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary);
-}
-
-export function base64ToBytes(encoded: string): Uint8Array | null {
-  try {
-    const binary = atob(encoded);
-    const out = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i += 1) out[i] = binary.charCodeAt(i);
-    return out;
-  } catch {
-    return null;
-  }
-}
-
-export function constantTimeEqualBytes(a: Uint8Array, b: Uint8Array): boolean {
-  if (a.byteLength !== b.byteLength) return false;
-  let diff = 0;
-  for (let i = 0; i < a.byteLength; i += 1) {
-    diff |= (a[i] ?? 0) ^ (b[i] ?? 0);
-  }
-  return diff === 0;
-}
-
-export async function sha256(bytes: Uint8Array): Promise<Uint8Array> {
-  const digest = await requireCrypto().subtle.digest("SHA-256", toArrayBuffer(bytes));
-  return new Uint8Array(digest);
-}
-
-export async function hkdfSha256(
-  ikm: Uint8Array,
-  salt: Uint8Array,
-  infoUtf8: string,
-  lengthBytes: number,
-): Promise<Uint8Array> {
-  const subtle = requireCrypto().subtle;
-  const baseKey = await subtle.importKey("raw", toArrayBuffer(ikm), "HKDF", false, ["deriveBits"]);
-  const bits = await subtle.deriveBits(
-    {
-      name: "HKDF",
-      hash: "SHA-256",
-      salt: toArrayBuffer(salt),
-      info: toArrayBuffer(textEncoder.encode(infoUtf8)),
-    },
-    baseKey,
-    lengthBytes * 8,
-  );
-  return new Uint8Array(bits);
-}
-
-export async function hmacDigest(
-  secretBytes: Uint8Array,
-  messageBytes: Uint8Array,
-  algorithm: "SHA-256" | "SHA-1" = "SHA-256",
-): Promise<Uint8Array> {
-  const subtle = requireCrypto().subtle;
-  const key = await subtle.importKey(
-    "raw",
-    toArrayBuffer(secretBytes),
-    { name: "HMAC", hash: algorithm },
-    false,
-    ["sign"],
-  );
-  const sig = await subtle.sign("HMAC", key, toArrayBuffer(messageBytes));
-  return new Uint8Array(sig);
-}
-
-export async function importAes256GcmKey(rawKeyBytes: Uint8Array): Promise<CryptoKey> {
-  if (rawKeyBytes.byteLength !== 32) {
-    throw new RangeError("AES-GCM-256 키는 정확히 32바이트여야 합니다.");
-  }
-  return requireCrypto().subtle.importKey(
-    "raw",
-    toArrayBuffer(rawKeyBytes),
-    { name: "AES-GCM", length: 256 },
-    false,
-    ["encrypt", "decrypt"],
-  );
-}
-
-// ============================================================================
-// 단기 HMAC 인증 TURN(TCP/443 폴백)
-// ============================================================================
-
-export interface ShortLivedTurnCredentialGrant {
-  readonly username: string;
-  readonly credential: string;
-  readonly algorithm: "SHA-256" | "SHA-1";
-  readonly ttlSeconds: number;
-  readonly issuedAtEpochSeconds: number;
-  readonly expiresAtEpochSeconds: number;
-  readonly urls: readonly string[];
-  readonly transportPolicy: "tls-tcp-443-fallback";
-}
-
-export interface TurnFallbackUrlValidation {
-  readonly valid: boolean;
-  readonly reasonKo: string | null;
-}
-
-export function validateTurnTcp443FallbackUrls(urls: readonly string[]): TurnFallbackUrlValidation {
-  if (urls.length === 0) {
-    return { valid: false, reasonKo: "최소 1개의 TURN 폴백 URL이 필요합니다." };
-  }
-  for (const rawUrl of urls) {
-    const trimmed = rawUrl.trim();
-    if (!trimmed.startsWith("turns:")) {
-      return {
-        valid: false,
-        reasonKo: `비암호화 TURN URL은 허용되지 않습니다(turns: 필수): ${trimmed}`,
-      };
-    }
-    let parsed: URL;
-    try {
-      parsed = new URL(trimmed.replace(/^turns:/, "https://"));
-    } catch {
-      return { valid: false, reasonKo: `잘못된 TURN URL 구문입니다: ${trimmed}` };
-    }
-    const port = parsed.port || "443";
-    const transport = parsed.searchParams.get("transport");
-    if (!parsed.hostname || port !== "443" || transport !== "tcp") {
-      return {
-        valid: false,
-        reasonKo: `방화벽 폴백은 TCP/443(turns:<host>:443?transport=tcp) 규격만 허용합니다: ${trimmed}`,
-      };
-    }
-  }
-  return { valid: true, reasonKo: null };
-}
-
-export function generateEphemeralTurnSharedSecret(): Uint8Array {
-  return randomBytes(MIN_TURN_SECRET_BYTES);
-}
-
-export async function issueShortLivedTurnCredentials(input: {
-  readonly userId: string;
-  readonly ttlSeconds: number;
-  readonly nowEpochSeconds: number;
-  readonly sharedSecretBytes: Uint8Array;
-  readonly fallbackUrls?: readonly string[];
-  readonly algorithm?: "SHA-256" | "SHA-1";
-}): Promise<ShortLivedTurnCredentialGrant> {
-  const sanitizedUserId = input.userId.trim().replace(/[^a-zA-Z0-9._-]/g, "");
-  if (!sanitizedUserId) throw new RangeError("유효한 userId가 필요합니다.");
-  if (!Number.isFinite(input.nowEpochSeconds) || input.nowEpochSeconds <= 0) {
-    throw new RangeError("nowEpochSeconds는 유한한 양수여야 합니다.");
-  }
-  if (
-    !Number.isFinite(input.ttlSeconds) ||
-    input.ttlSeconds < MIN_TURN_CREDENTIAL_TTL_SECONDS ||
-    input.ttlSeconds > MAX_TURN_CREDENTIAL_TTL_SECONDS
-  ) {
-    throw new RangeError(
-      `TURN 자격증명 TTL은 ${MIN_TURN_CREDENTIAL_TTL_SECONDS}초 이상 ${MAX_TURN_CREDENTIAL_TTL_SECONDS}초 이하여야 합니다.`,
-    );
-  }
-  if (input.sharedSecretBytes.byteLength < MIN_TURN_SECRET_BYTES) {
-    throw new RangeError(`TURN HMAC 비밀키는 최소 ${MIN_TURN_SECRET_BYTES}바이트 이상이어야 합니다.`);
-  }
-
-  const urls = input.fallbackUrls ?? DEFAULT_TURN_FALLBACK_URLS;
-  const urlValidation = validateTurnTcp443FallbackUrls(urls);
-  if (!urlValidation.valid) {
-    throw new RangeError(urlValidation.reasonKo ?? "유효하지 않은 TURN 폴백 URL입니다.");
-  }
-
-  const ttlSeconds = Math.floor(input.ttlSeconds);
-  const issuedAtEpochSeconds = Math.floor(input.nowEpochSeconds);
-  const expiresAtEpochSeconds = issuedAtEpochSeconds + ttlSeconds;
-  const algorithm = input.algorithm ?? "SHA-256";
-  const username = `${expiresAtEpochSeconds}:${sanitizedUserId}`;
-  const mac = await hmacDigest(input.sharedSecretBytes, textEncoder.encode(username), algorithm);
-
-  return {
-    username,
-    credential: bytesToBase64(mac),
-    algorithm,
-    ttlSeconds,
-    issuedAtEpochSeconds,
-    expiresAtEpochSeconds,
-    urls: [...urls],
-    transportPolicy: "tls-tcp-443-fallback",
-  };
-}
-
-export async function verifyShortLivedTurnCredential(input: {
-  readonly grant: ShortLivedTurnCredentialGrant;
-  readonly sharedSecretBytes: Uint8Array;
-  readonly nowEpochSeconds: number;
-}): Promise<{ readonly valid: boolean; readonly reasonKo: string | null }> {
-  const { grant, sharedSecretBytes, nowEpochSeconds } = input;
-  if (!Number.isFinite(nowEpochSeconds) || nowEpochSeconds <= 0) {
-    return { valid: false, reasonKo: "검증 기준 시각이 유한하지 않습니다." };
-  }
-  if (sharedSecretBytes.byteLength < MIN_TURN_SECRET_BYTES) {
-    return { valid: false, reasonKo: "검증 비밀키 길이가 안전 기준 미만입니다." };
-  }
-  if (
-    !Number.isFinite(grant.ttlSeconds) ||
-    grant.ttlSeconds < MIN_TURN_CREDENTIAL_TTL_SECONDS ||
-    grant.ttlSeconds > MAX_TURN_CREDENTIAL_TTL_SECONDS
-  ) {
-    return { valid: false, reasonKo: "허용 TTL 상한(600초)을 벗어난 자격증명입니다." };
-  }
-  const urlCheck = validateTurnTcp443FallbackUrls(grant.urls);
-  if (!urlCheck.valid) return { valid: false, reasonKo: urlCheck.reasonKo };
-
-  const sepIdx = grant.username.indexOf(":");
-  if (sepIdx <= 0) return { valid: false, reasonKo: "TURN username 형식이 올바르지 않습니다." };
-  const parsedExpiry = Number(grant.username.slice(0, sepIdx));
-  if (!Number.isFinite(parsedExpiry) || parsedExpiry !== grant.expiresAtEpochSeconds) {
-    return { valid: false, reasonKo: "TURN 만료 타임스탬프가 위변조되었습니다." };
-  }
-  if (nowEpochSeconds >= parsedExpiry) {
-    return { valid: false, reasonKo: "TURN 임시 자격증명이 만료되었습니다." };
-  }
-
-  const suppliedMac = base64ToBytes(grant.credential);
-  if (!suppliedMac) return { valid: false, reasonKo: "TURN credential Base64 디코딩에 실패했습니다." };
-  const expectedMac = await hmacDigest(
-    sharedSecretBytes,
-    textEncoder.encode(grant.username),
-    grant.algorithm,
-  );
-  if (!constantTimeEqualBytes(suppliedMac, expectedMac)) {
-    return { valid: false, reasonKo: "TURN HMAC 서명이 일치하지 않습니다." };
-  }
-  return { valid: true, reasonKo: null };
-}
-
-// ============================================================================
-// AES-GCM-256 암호화 엣지 메일박스 (영지식 릴레이 · ACK 즉시 파기)
-// ============================================================================
-
-export interface StoredEncryptedMailboxEnvelope {
+export interface OpaqueEncryptedMailboxEnvelope {
   readonly envelopeId: string;
   readonly roomId: string;
   readonly senderId: string;
   readonly recipientId: string;
+  readonly epoch: number;
+  readonly senderSeq: number;
   readonly ivBase64: string;
   readonly ciphertextBase64: string;
-  readonly aadUtf8: string;
   readonly expectedAckDigestHex: string;
   readonly createdAtMs: number;
   readonly expiresAtMs: number;
@@ -322,45 +76,130 @@ export interface StoredEncryptedMailboxEnvelope {
 export interface MailboxPurgeAuditEntry {
   readonly envelopeId: string;
   readonly recipientId: string;
-  readonly status: "purged-after-verified-ack" | "rejected-invalid-ack";
+  readonly status:
+    | "purged-after-verified-ack"
+    | "purged-expired"
+    | "rejected-ack"
+    | "rate-limited-ack";
   readonly timestampMs: number;
+}
+
+export interface ClientMailboxReceiverState {
+  readonly seenEnvelopeIds: Set<string>;
+  readonly maxTrackedIds: number;
+}
+
+export function createClientMailboxReceiverState(maxTrackedIds = 4096): ClientMailboxReceiverState {
+  return {
+    seenEnvelopeIds: new Set<string>(),
+    maxTrackedIds: Math.max(64, Math.floor(maxTrackedIds)),
+  };
 }
 
 export function generateMailboxSymmetricKeyBytes(): Uint8Array {
   return randomBytes(32);
 }
 
-async function buildClientSealedEnvelope(input: {
+function buildMailboxMetadataAad(meta: {
+  readonly envelopeId: string;
   readonly roomId: string;
   readonly senderId: string;
   readonly recipientId: string;
+  readonly epoch: number;
+  readonly senderSeq: number;
+  readonly createdAtMs: number;
+  readonly expiresAtMs: number;
+  readonly expectedAckDigestHex: string;
+}): Uint8Array {
+  return encodeLengthPrefixedFields([
+    "toonstudio-mailbox-aad-v2",
+    meta.envelopeId,
+    meta.roomId,
+    meta.senderId,
+    meta.recipientId,
+    meta.epoch,
+    meta.senderSeq,
+    meta.createdAtMs,
+    meta.expiresAtMs,
+    meta.expectedAckDigestHex,
+  ]);
+}
+
+function buildMailboxAckMessage(
+  envelopeId: string,
+  roomId: string,
+  recipientId: string,
+  epoch: number,
+): Uint8Array {
+  return encodeLengthPrefixedFields([
+    "toonstudio-mailbox-ack-v2",
+    envelopeId,
+    roomId,
+    recipientId,
+    epoch,
+  ]);
+}
+
+/**
+ * [클라이언트 전용] 오프라인 델타를 AES-GCM-256으로 봉인해 불투명 암호문 봉투를 생성한다.
+ */
+export async function sealClientDeltaEnvelope(input: {
+  readonly roomId: string;
+  readonly senderId: string;
+  readonly recipientId: string;
+  readonly epoch: number;
+  readonly senderSeq: number;
   readonly plaintextDelta: Uint8Array;
   readonly sharedKeyBytes: Uint8Array;
-  readonly ttlSeconds: number;
-  readonly nowMs: number;
-}): Promise<StoredEncryptedMailboxEnvelope> {
-  const roomId = input.roomId.trim();
-  const senderId = input.senderId.trim();
-  const recipientId = input.recipientId.trim();
-  if (!roomId || !senderId || !recipientId) {
-    throw new RangeError("roomId, senderId, recipientId는 비어 있을 수 없습니다.");
-  }
-  if (!Number.isFinite(input.ttlSeconds) || input.ttlSeconds < 30 || input.ttlSeconds > 86_400) {
+  readonly ttlSeconds?: number;
+  readonly nowMs?: number;
+}): Promise<OpaqueEncryptedMailboxEnvelope> {
+  const roomId = assertSafeIdentifier(input.roomId, "roomId");
+  const senderId = assertSafeIdentifier(input.senderId, "senderId");
+  const recipientId = assertSafeIdentifier(input.recipientId, "recipientId");
+  const epoch = assertPositiveSafeInteger(input.epoch, "epoch");
+  const senderSeq = assertNonNegativeSafeInteger(input.senderSeq, "senderSeq");
+  const ttlSeconds = input.ttlSeconds ?? 3600;
+  if (!Number.isFinite(ttlSeconds) || ttlSeconds < 30 || ttlSeconds > 86_400) {
     throw new RangeError("메일박스 보관 TTL은 30초~86,400초 범위여야 합니다.");
   }
+  if (input.plaintextDelta.byteLength > DEFAULT_MAX_MAILBOX_CIPHERTEXT_BYTES - 64) {
+    throw new RangeError("메일박스 델타 크기가 최대 허용 바이트 상한을 초과했습니다.");
+  }
 
-  const aesKey = await importAes256GcmKey(input.sharedKeyBytes);
-  const envelopeId = `mbx-${bytesToHex(randomBytes(8))}`;
+  const nowMs = Math.floor(input.nowMs ?? Date.now());
+  const expiresAtMs = Math.floor(nowMs + ttlSeconds * 1000);
+  const envelopeId = `mbx-${bytesToHex(randomBytes(12))}`;
   const iv = randomBytes(12);
   const ackSecretBytes = randomBytes(32);
+
+  const expectedAckSig = await hmacDigest(
+    ackSecretBytes,
+    buildMailboxAckMessage(envelopeId, roomId, recipientId, epoch),
+    "SHA-256",
+  );
+  const expectedAckDigestHex = bytesToHex(await sha256(expectedAckSig));
+  const aadBytes = buildMailboxMetadataAad({
+    envelopeId,
+    roomId,
+    senderId,
+    recipientId,
+    epoch,
+    senderSeq,
+    createdAtMs: nowMs,
+    expiresAtMs,
+    expectedAckDigestHex,
+  });
+
+  const aesKey = await importAes256GcmKey(input.sharedKeyBytes);
   const innerPlaintext = concatBytes([ackSecretBytes, input.plaintextDelta]);
-  const aadUtf8 = `toonstudio-mailbox-v2|${envelopeId}|${roomId}|${senderId}|${recipientId}`;
+  ackSecretBytes.fill(0);
 
   const cipherBuffer = await requireCrypto().subtle.encrypt(
     {
       name: "AES-GCM",
       iv: toArrayBuffer(iv),
-      additionalData: toArrayBuffer(textEncoder.encode(aadUtf8)),
+      additionalData: toArrayBuffer(aadBytes),
       tagLength: 128,
     },
     aesKey,
@@ -368,214 +207,314 @@ async function buildClientSealedEnvelope(input: {
   );
   innerPlaintext.fill(0);
 
-  const ackMessage = textEncoder.encode(`toonstudio-mailbox-ack-v2|${envelopeId}|${recipientId}`);
-  const expectedAckSig = await hmacDigest(ackSecretBytes, ackMessage, "SHA-256");
-  ackSecretBytes.fill(0);
-  const expectedAckDigestHex = bytesToHex(await sha256(expectedAckSig));
-
   return {
     envelopeId,
     roomId,
     senderId,
     recipientId,
+    epoch,
+    senderSeq,
     ivBase64: bytesToBase64(iv),
     ciphertextBase64: bytesToBase64(new Uint8Array(cipherBuffer)),
-    aadUtf8,
     expectedAckDigestHex,
-    createdAtMs: Math.floor(input.nowMs),
-    expiresAtMs: Math.floor(input.nowMs + input.ttlSeconds * 1000),
+    createdAtMs: nowMs,
+    expiresAtMs,
   };
 }
 
+/**
+ * [클라이언트 전용] 봉투 필드로 길이 접두 AAD를 직접 재계산해 AES-GCM-256 복호화·리플레이 차단·서명 ACK를 수행한다.
+ */
+export async function openClientDeltaEnvelopeAndSignAck(input: {
+  readonly envelope: OpaqueEncryptedMailboxEnvelope;
+  readonly expectedRecipientId: string;
+  readonly minAcceptedEpoch?: number;
+  readonly sharedKeyBytes: Uint8Array;
+  readonly receiverState?: ClientMailboxReceiverState;
+  readonly nowMs?: number;
+}): Promise<{
+  readonly ok: boolean;
+  readonly plaintextDelta: Uint8Array | null;
+  readonly ackSignatureHex: string | null;
+  readonly reasonKo: string | null;
+}> {
+  const { envelope, receiverState } = input;
+  const nowMs = Math.floor(input.nowMs ?? Date.now());
+  const minAcceptedEpoch = input.minAcceptedEpoch ?? 1;
+
+  if (receiverState?.seenEnvelopeIds.has(envelope.envelopeId)) {
+    return { ok: false, plaintextDelta: null, ackSignatureHex: null, reasonKo: "이미 처리된 봉투 ID입니다(리플레이 차단)." };
+  }
+  if (envelope.recipientId !== input.expectedRecipientId) {
+    return { ok: false, plaintextDelta: null, ackSignatureHex: null, reasonKo: "요청 수신자와 봉투 수신자가 일치하지 않습니다." };
+  }
+  if (!Number.isSafeInteger(envelope.epoch) || envelope.epoch < minAcceptedEpoch) {
+    return { ok: false, plaintextDelta: null, ackSignatureHex: null, reasonKo: "허용 최소 Epoch 미만 봉투입니다(권한 회수 이후 구 Epoch 차단)." };
+  }
+  if (nowMs >= envelope.expiresAtMs) {
+    return { ok: false, plaintextDelta: null, ackSignatureHex: null, reasonKo: "만료된 암호화 봉투입니다." };
+  }
+
+  const iv = base64ToBytes(envelope.ivBase64);
+  const cipherBytes = base64ToBytes(envelope.ciphertextBase64);
+  if (!iv || iv.byteLength !== 12 || !cipherBytes || cipherBytes.byteLength < 48) {
+    return { ok: false, plaintextDelta: null, ackSignatureHex: null, reasonKo: "암호문 봉투 형식이 손상되었습니다." };
+  }
+
+  const recomputedAad = buildMailboxMetadataAad({
+    envelopeId: envelope.envelopeId,
+    roomId: envelope.roomId,
+    senderId: envelope.senderId,
+    recipientId: envelope.recipientId,
+    epoch: envelope.epoch,
+    senderSeq: envelope.senderSeq,
+    createdAtMs: envelope.createdAtMs,
+    expiresAtMs: envelope.expiresAtMs,
+    expectedAckDigestHex: envelope.expectedAckDigestHex,
+  });
+
+  try {
+    const aesKey = await importAes256GcmKey(input.sharedKeyBytes);
+    const plainBuffer = await requireCrypto().subtle.decrypt(
+      {
+        name: "AES-GCM",
+        iv: toArrayBuffer(iv),
+        additionalData: toArrayBuffer(recomputedAad),
+        tagLength: 128,
+      },
+      aesKey,
+      toArrayBuffer(cipherBytes),
+    );
+    const inner = new Uint8Array(plainBuffer);
+    const ackSecret = inner.subarray(0, 32);
+    const plaintextDelta = new Uint8Array(inner.subarray(32));
+    const ackSig = await hmacDigest(
+      ackSecret,
+      buildMailboxAckMessage(
+        envelope.envelopeId,
+        envelope.roomId,
+        envelope.recipientId,
+        envelope.epoch,
+      ),
+      "SHA-256",
+    );
+    inner.fill(0);
+
+    if (receiverState) {
+      if (receiverState.seenEnvelopeIds.size >= receiverState.maxTrackedIds) {
+        const oldest = receiverState.seenEnvelopeIds.values().next().value;
+        if (typeof oldest === "string") receiverState.seenEnvelopeIds.delete(oldest);
+      }
+      receiverState.seenEnvelopeIds.add(envelope.envelopeId);
+    }
+    return { ok: true, plaintextDelta, ackSignatureHex: bytesToHex(ackSig), reasonKo: null };
+  } catch {
+    return {
+      ok: false,
+      plaintextDelta: null,
+      ackSignatureHex: null,
+      reasonKo: "AES-GCM-256 복호화 실패 — 키 불일치 또는 메타데이터/암호문 변조가 감지되었습니다.",
+    };
+  }
+}
+
+export interface EncryptedMailboxRelayOptions {
+  readonly maxTotalEnvelopes?: number;
+  readonly maxEnvelopesPerRecipient?: number;
+  readonly maxCiphertextBytes?: number;
+  readonly maxAuditEntries?: number;
+  readonly maxFailedAckAttempts?: number;
+}
+
+/**
+ * 순수 영지식 엣지 메일박스 릴레이 (평문·복호화 키 인자 0건, 유계 큐·만료 스윕·ACK 속도 제한·in-flight 잠금).
+ */
 export class EncryptedEdgeMailboxRelay {
-  private readonly envelopes = new Map<string, StoredEncryptedMailboxEnvelope>();
-  private readonly purgeAuditLog: MailboxPurgeAuditEntry[] = [];
+  private readonly envelopes = new Map<string, OpaqueEncryptedMailboxEnvelope>();
+  private readonly inFlightLocks = new Map<string, string>();
+  private readonly failedAckCounts = new Map<string, number>();
+  private readonly auditRing: MailboxPurgeAuditEntry[] = [];
 
-  public async enqueueEncryptedDeltaEnvelope(input: {
-    readonly roomId: string;
-    readonly senderId: string;
-    readonly recipientId: string;
-    readonly plaintextDelta: Uint8Array;
-    readonly sharedKeyBytes: Uint8Array;
-    readonly ttlSeconds?: number;
-    readonly nowMs?: number;
-  }): Promise<StoredEncryptedMailboxEnvelope> {
-    const sealed = await buildClientSealedEnvelope({
-      roomId: input.roomId,
-      senderId: input.senderId,
-      recipientId: input.recipientId,
-      plaintextDelta: input.plaintextDelta,
-      sharedKeyBytes: input.sharedKeyBytes,
-      ttlSeconds: input.ttlSeconds ?? 3600,
-      nowMs: input.nowMs ?? Date.now(),
-    });
-    this.envelopes.set(sealed.envelopeId, sealed);
-    return sealed;
+  private readonly maxTotalEnvelopes: number;
+  private readonly maxEnvelopesPerRecipient: number;
+  private readonly maxCiphertextBytes: number;
+  private readonly maxAuditEntries: number;
+  private readonly maxFailedAckAttempts: number;
+
+  public constructor(options: EncryptedMailboxRelayOptions = {}) {
+    this.maxTotalEnvelopes = Math.max(1, options.maxTotalEnvelopes ?? DEFAULT_MAX_MAILBOX_TOTAL_ENVELOPES);
+    this.maxEnvelopesPerRecipient = Math.max(
+      1,
+      options.maxEnvelopesPerRecipient ?? DEFAULT_MAX_MAILBOX_PER_RECIPIENT,
+    );
+    this.maxCiphertextBytes = Math.max(
+      256,
+      options.maxCiphertextBytes ?? DEFAULT_MAX_MAILBOX_CIPHERTEXT_BYTES,
+    );
+    this.maxAuditEntries = Math.min(
+      DEFAULT_MAX_MAILBOX_AUDIT_ENTRIES,
+      Math.max(8, options.maxAuditEntries ?? DEFAULT_MAX_MAILBOX_AUDIT_ENTRIES),
+    );
+    this.maxFailedAckAttempts = Math.max(
+      1,
+      options.maxFailedAckAttempts ?? DEFAULT_MAX_FAILED_ACK_ATTEMPTS,
+    );
   }
 
-  public getPendingEnvelope(envelopeId: string): StoredEncryptedMailboxEnvelope | null {
-    return this.envelopes.get(envelopeId) ?? null;
+  private pushAudit(entry: MailboxPurgeAuditEntry): void {
+    if (this.auditRing.length >= this.maxAuditEntries) this.auditRing.shift();
+    this.auditRing.push(entry);
   }
 
-  public inspectRelayStorageSnapshot(): readonly StoredEncryptedMailboxEnvelope[] {
-    return [...this.envelopes.values()];
+  private sweepExpired(nowMs: number): void {
+    for (const [id, envelope] of this.envelopes.entries()) {
+      if (nowMs >= envelope.expiresAtMs) {
+        this.envelopes.delete(id);
+        this.inFlightLocks.delete(id);
+        this.failedAckCounts.delete(id);
+        this.pushAudit({
+          envelopeId: id,
+          recipientId: envelope.recipientId,
+          status: "purged-expired",
+          timestampMs: Math.floor(nowMs),
+        });
+      }
+    }
+  }
+
+  public putSealedEnvelope(
+    envelope: OpaqueEncryptedMailboxEnvelope,
+    nowMs = Date.now(),
+  ): { readonly accepted: boolean; readonly reasonKo: string | null } {
+    this.sweepExpired(nowMs);
+    if (
+      !isSafeIdentifier(envelope.envelopeId) ||
+      !isSafeIdentifier(envelope.roomId) ||
+      !isSafeIdentifier(envelope.senderId) ||
+      !isSafeIdentifier(envelope.recipientId) ||
+      !LOWERCASE_SHA256_HEX_PATTERN.test(envelope.expectedAckDigestHex)
+    ) {
+      return { accepted: false, reasonKo: "봉투 메타데이터 식별자 또는 ACK 해시 형식이 유효하지 않습니다." };
+    }
+    if (nowMs >= envelope.expiresAtMs || envelope.expiresAtMs <= envelope.createdAtMs) {
+      return { accepted: false, reasonKo: "이미 만료되었거나 유효 기간이 잘못된 봉투입니다." };
+    }
+    if (this.envelopes.has(envelope.envelopeId)) {
+      return { accepted: false, reasonKo: "중복된 봉투 ID는 적재할 수 없습니다." };
+    }
+
+    const cipherBytes = base64ToBytes(envelope.ciphertextBase64);
+    if (!cipherBytes || cipherBytes.byteLength < 48 || cipherBytes.byteLength > this.maxCiphertextBytes) {
+      return { accepted: false, reasonKo: "암호문 크기가 허용 상한을 벗어났습니다." };
+    }
+    if (this.envelopes.size >= this.maxTotalEnvelopes) {
+      return { accepted: false, reasonKo: "릴레이 전체 보관 상한에 도달했습니다." };
+    }
+
+    let recipientCount = 0;
+    for (const item of this.envelopes.values()) {
+      if (item.recipientId === envelope.recipientId) recipientCount += 1;
+    }
+    if (recipientCount >= this.maxEnvelopesPerRecipient) {
+      return { accepted: false, reasonKo: "수신자별 메일박스 보관 상한에 도달했습니다." };
+    }
+    this.envelopes.set(envelope.envelopeId, { ...envelope });
+    return { accepted: true, reasonKo: null };
+  }
+
+  public getSealedEnvelope(envelopeId: string, nowMs = Date.now()): OpaqueEncryptedMailboxEnvelope | null {
+    this.sweepExpired(nowMs);
+    const record = this.envelopes.get(envelopeId);
+    return record ? { ...record } : null;
+  }
+
+  public checkoutSealedEnvelope(
+    envelopeId: string,
+    recipientId: string,
+    nowMs = Date.now(),
+  ): { readonly envelope: OpaqueEncryptedMailboxEnvelope | null; readonly reasonKo: string | null } {
+    this.sweepExpired(nowMs);
+    const record = this.envelopes.get(envelopeId);
+    if (!record || record.recipientId !== recipientId) {
+      return { envelope: null, reasonKo: UNIFORM_RELAY_ACK_ERROR_KO };
+    }
+    if (this.inFlightLocks.has(envelopeId)) {
+      return { envelope: null, reasonKo: "해당 봉투가 이미 다른 세션에서 수신 처리 중입니다." };
+    }
+    this.inFlightLocks.set(envelopeId, recipientId);
+    return { envelope: { ...record }, reasonKo: null };
+  }
+
+  public releaseInFlightEnvelope(envelopeId: string, recipientId: string): void {
+    if (this.inFlightLocks.get(envelopeId) === recipientId) {
+      this.inFlightLocks.delete(envelopeId);
+    }
+  }
+
+  public inspectRelayStorageSnapshot(nowMs = Date.now()): readonly OpaqueEncryptedMailboxEnvelope[] {
+    this.sweepExpired(nowMs);
+    return [...this.envelopes.values()].map((item) => ({ ...item }));
   }
 
   public getPurgeAuditLog(): readonly MailboxPurgeAuditEntry[] {
-    return [...this.purgeAuditLog];
+    return [...this.auditRing];
   }
 
-  public async acknowledgeAndPurgeEnvelope(input: {
+  public async acknowledgeAndPurge(input: {
     readonly envelopeId: string;
     readonly recipientId: string;
     readonly ackSignatureHex: string;
     readonly nowMs?: number;
   }): Promise<{ readonly purged: boolean; readonly reasonKo: string | null }> {
-    const nowMs = input.nowMs ?? Date.now();
-    const record = this.envelopes.get(input.envelopeId);
-    if (!record) {
-      return { purged: false, reasonKo: "해당 봉투가 이미 파기되었거나 존재하지 않습니다." };
-    }
-    if (record.recipientId !== input.recipientId) {
-      this.purgeAuditLog.push({
+    const nowMs = Math.floor(input.nowMs ?? Date.now());
+    this.sweepExpired(nowMs);
+
+    const attempts = this.failedAckCounts.get(input.envelopeId) ?? 0;
+    if (attempts >= this.maxFailedAckAttempts) {
+      this.pushAudit({
         envelopeId: input.envelopeId,
         recipientId: input.recipientId,
-        status: "rejected-invalid-ack",
-        timestampMs: Math.floor(nowMs),
+        status: "rate-limited-ack",
+        timestampMs: nowMs,
       });
-      return { purged: false, reasonKo: "수신자 ID가 봉투 대상과 일치하지 않습니다." };
+      return { purged: false, reasonKo: UNIFORM_RELAY_ACK_ERROR_KO };
     }
 
+    const record = this.envelopes.get(input.envelopeId);
     const sigBytes = hexToBytes(input.ackSignatureHex);
-    const expectedDigestBytes = hexToBytes(record.expectedAckDigestHex);
-    if (!sigBytes || !expectedDigestBytes) {
-      this.purgeAuditLog.push({
+    const expectedDigestBytes = record ? hexToBytes(record.expectedAckDigestHex) : null;
+    if (!record || record.recipientId !== input.recipientId || !sigBytes || !expectedDigestBytes) {
+      this.failedAckCounts.set(input.envelopeId, attempts + 1);
+      this.pushAudit({
         envelopeId: input.envelopeId,
         recipientId: input.recipientId,
-        status: "rejected-invalid-ack",
-        timestampMs: Math.floor(nowMs),
+        status: "rejected-ack",
+        timestampMs: nowMs,
       });
-      return { purged: false, reasonKo: "ACK 서명 형식이 올바르지 않습니다." };
+      return { purged: false, reasonKo: UNIFORM_RELAY_ACK_ERROR_KO };
     }
 
     const computedDigest = await sha256(sigBytes);
     if (!constantTimeEqualBytes(computedDigest, expectedDigestBytes)) {
-      this.purgeAuditLog.push({
+      this.failedAckCounts.set(input.envelopeId, attempts + 1);
+      this.pushAudit({
         envelopeId: input.envelopeId,
         recipientId: input.recipientId,
-        status: "rejected-invalid-ack",
-        timestampMs: Math.floor(nowMs),
+        status: "rejected-ack",
+        timestampMs: nowMs,
       });
-      return { purged: false, reasonKo: "서명된 ACK 검증 실패 — 봉투를 파기하지 않았습니다." };
+      return { purged: false, reasonKo: UNIFORM_RELAY_ACK_ERROR_KO };
     }
 
     this.envelopes.delete(input.envelopeId);
-    this.purgeAuditLog.push({
+    this.inFlightLocks.delete(input.envelopeId);
+    this.failedAckCounts.delete(input.envelopeId);
+    this.pushAudit({
       envelopeId: input.envelopeId,
       recipientId: input.recipientId,
       status: "purged-after-verified-ack",
-      timestampMs: Math.floor(nowMs),
+      timestampMs: nowMs,
     });
     return { purged: true, reasonKo: null };
-  }
-
-  public async receiveDecryptAndAcknowledgeEnvelope(input: {
-    readonly envelopeId: string;
-    readonly recipientId: string;
-    readonly sharedKeyBytes: Uint8Array;
-    readonly nowMs?: number;
-  }): Promise<{
-    readonly ok: boolean;
-    readonly plaintextDelta: Uint8Array | null;
-    readonly ackSignatureHex: string | null;
-    readonly purgedFromRelay: boolean;
-    readonly reasonKo: string | null;
-  }> {
-    const nowMs = input.nowMs ?? Date.now();
-    const record = this.envelopes.get(input.envelopeId);
-    if (!record) {
-      return {
-        ok: false,
-        plaintextDelta: null,
-        ackSignatureHex: null,
-        purgedFromRelay: false,
-        reasonKo: "수신할 암호화 봉투가 릴레이에 없습니다.",
-      };
-    }
-    if (nowMs >= record.expiresAtMs) {
-      this.envelopes.delete(input.envelopeId);
-      return {
-        ok: false,
-        plaintextDelta: null,
-        ackSignatureHex: null,
-        purgedFromRelay: true,
-        reasonKo: "보관 시간이 만료되어 봉투가 자동 파기되었습니다.",
-      };
-    }
-    if (record.recipientId !== input.recipientId) {
-      return {
-        ok: false,
-        plaintextDelta: null,
-        ackSignatureHex: null,
-        purgedFromRelay: false,
-        reasonKo: "요청한 수신자 ID와 봉투 수신자가 다릅니다.",
-      };
-    }
-
-    const iv = base64ToBytes(record.ivBase64);
-    const cipherBytes = base64ToBytes(record.ciphertextBase64);
-    if (!iv || iv.byteLength !== 12 || !cipherBytes || cipherBytes.byteLength < 48) {
-      return {
-        ok: false,
-        plaintextDelta: null,
-        ackSignatureHex: null,
-        purgedFromRelay: false,
-        reasonKo: "암호문 봉투 구조가 손상되었습니다.",
-      };
-    }
-
-    try {
-      const aesKey = await importAes256GcmKey(input.sharedKeyBytes);
-      const plainBuffer = await requireCrypto().subtle.decrypt(
-        {
-          name: "AES-GCM",
-          iv: toArrayBuffer(iv),
-          additionalData: toArrayBuffer(textEncoder.encode(record.aadUtf8)),
-          tagLength: 128,
-        },
-        aesKey,
-        toArrayBuffer(cipherBytes),
-      );
-      const inner = new Uint8Array(plainBuffer);
-      const ackSecret = inner.subarray(0, 32);
-      const plaintextDelta = new Uint8Array(inner.subarray(32));
-      const ackMessage = textEncoder.encode(
-        `toonstudio-mailbox-ack-v2|${record.envelopeId}|${record.recipientId}`,
-      );
-      const ackSignatureHex = bytesToHex(await hmacDigest(ackSecret, ackMessage, "SHA-256"));
-      inner.fill(0);
-
-      const purgeResult = await this.acknowledgeAndPurgeEnvelope({
-        envelopeId: record.envelopeId,
-        recipientId: record.recipientId,
-        ackSignatureHex,
-        nowMs,
-      });
-      return {
-        ok: purgeResult.purged,
-        plaintextDelta,
-        ackSignatureHex,
-        purgedFromRelay: purgeResult.purged,
-        reasonKo: purgeResult.reasonKo,
-      };
-    } catch {
-      return {
-        ok: false,
-        plaintextDelta: null,
-        ackSignatureHex: null,
-        purgedFromRelay: false,
-        reasonKo: "AES-GCM-256 복호화 실패 — 공유 키가 다르거나 암호문이 변조되었습니다.",
-      };
-    }
   }
 }
