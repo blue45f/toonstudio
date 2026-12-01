@@ -4,7 +4,10 @@
  * - 그레인별 결정론적 황금비 랜덤 오프셋 & ±3.5% 미세 피치/포먼트 변조, 이중 대역 포먼트 + stick-slip AM + raised-cosine(클릭 0).
  * - 나무 책상 초기 반사 `ConvolverNode` + `DynamicsCompressorNode` 리미터(mock 폴백). 브라우저 영속 저장소 미사용.
  */
-import { fillTextureNoiseBuffer, StudioLiveFrictionVoice } from "./studio-live-friction-voice";
+import {
+  fillTextureNoiseBuffer, getWritingSubstrateAcousticProfile, StudioLiveFrictionVoice,
+  triggerDeskContactThump, triggerNibLiftClick, type StudioWritingSubstrateId,
+} from "./studio-live-friction-voice";
 import { getPaperToothProfile, type StudioPaperTextureId } from "./studio-paper-and-pigment-physics";
 
 export type StudioFoleySoundId =
@@ -37,21 +40,9 @@ export interface StudioFoleyMixerPreset {
 }
 
 export const STUDIO_FOLEY_PRESETS: Readonly<Record<StudioFoleyPresetId, StudioFoleyMixerPreset>> = Object.freeze({
-  "quiet-atelier": Object.freeze({
-    id: "quiet-atelier", labelKo: "차분한 아틀리에",
-    descriptionKo: "작업 몰입을 돕는 절제된 종이 마찰음과 부드러운 도구 클릭",
-    foley: 0.42, ui: 0.32, ambience: 0.14, muted: false,
-  }),
-  "lively-asmr": Object.freeze({
-    id: "lively-asmr", labelKo: "생생한 ASMR",
-    descriptionKo: "펜촉 스크래치·수채 물결·말풍선 톡 소리가 선명한 공방 음향",
-    foley: 0.85, ui: 0.68, ambience: 0.32, muted: false,
-  }),
-  "silent-focus": Object.freeze({
-    id: "silent-focus", labelKo: "무음 집중",
-    descriptionKo: "모든 물리 Foley·UI 효과음·공간 잔향을 즉시 음소거",
-    foley: 0, ui: 0, ambience: 0, muted: true,
-  }),
+  "quiet-atelier": Object.freeze({ id: "quiet-atelier", labelKo: "차분한 아틀리에", descriptionKo: "작업 몰입을 돕는 절제된 종이 마찰음과 부드러운 도구 클릭", foley: 0.42, ui: 0.32, ambience: 0.14, muted: false }),
+  "lively-asmr": Object.freeze({ id: "lively-asmr", labelKo: "생생한 ASMR", descriptionKo: "펜촉 스크래치·수채 물결·말풍선 톡 소리가 선명한 공방 음향", foley: 0.85, ui: 0.68, ambience: 0.32, muted: false }),
+  "silent-focus": Object.freeze({ id: "silent-focus", labelKo: "무음 집중", descriptionKo: "모든 물리 Foley·UI 효과음·공간 잔향을 즉시 음소거", foley: 0, ui: 0, ambience: 0, muted: true }),
 });
 
 export const STUDIO_FOLEY_SOUND_CHANNELS: Readonly<Record<StudioFoleySoundId, StudioFoleyChannelId>> = Object.freeze({
@@ -67,6 +58,9 @@ export interface StudioFoleyStrokeParams {
   readonly pressure01?: number;
   readonly tilt01?: number;
   readonly paperTexture?: StudioPaperTextureId;
+  readonly panNorm?: number;
+  readonly gyroTiltDeg?: number;
+  readonly surfaceSubstrate?: StudioWritingSubstrateId | null;
 }
 
 export interface StudioFoleySynthesisProfile {
@@ -212,7 +206,9 @@ export function computeFoleySynthesisProfile(
   const v = clamp01(params.speed01 ?? 0.52);
   const p = clamp01(params.pressure01 ?? 0.56);
   const tilt = clamp01(params.tilt01 ?? 0.22);
-  const paper = getPaperToothProfile(params.paperTexture ?? "manga-kent");
+  const paper = getPaperToothProfile(
+    params.paperTexture ?? (params.surfaceSubstrate ? getWritingSubstrateAcousticProfile(params.surfaceSubstrate).paperTextureFallback : "manga-kent"),
+  );
   const channel = STUDIO_FOLEY_SOUND_CHANNELS[soundId];
   const grainFactor = 0.84 + paper.acousticBrightness01 * 0.26;
   const toothDrag = 0.72 + paper.toothDepth01 * 0.52;
@@ -357,6 +353,7 @@ export class StudioFoleyAudioEngine {
   private channelGains: Record<StudioFoleyChannelId, GainNode> | null = null;
   private readonly noiseBuffers = new Map<StudioFoleyNoiseTexture, AudioBuffer>();
   private friction: StudioLiveFrictionVoice | null = null;
+  private lastStrokeFeel: { panNorm: number; substrate: StudioWritingSubstrateId | null; pressure01: number; tilt01: number; gyroTiltDeg: number } | null = null;
   private ambienceSource: AudioBufferSourceNode | null = null;
   private ambienceFilter: BiquadFilterNode | null = null;
   private activeVoiceCleanups = new Set<() => void>();
@@ -391,10 +388,7 @@ export class StudioFoleyAudioEngine {
     this.muted = target.muted;
     this.channels = { foley: target.foley, ui: target.ui, ambience: target.ambience };
     this.syncGainNodes();
-    if (this.muted) {
-      this.endStroke();
-      this.stopAmbience();
-    }
+    if (this.muted) { this.endStroke(); this.stopAmbience(); }
     return this.getMixerState();
   }
 
@@ -408,10 +402,7 @@ export class StudioFoleyAudioEngine {
   setMuted(muted: boolean): StudioFoleyMixerState {
     this.muted = muted;
     this.syncGainNodes();
-    if (muted) {
-      this.endStroke();
-      this.stopAmbience();
-    }
+    if (muted) { this.endStroke(); this.stopAmbience(); }
     return this.getMixerState();
   }
 
@@ -428,13 +419,9 @@ export class StudioFoleyAudioEngine {
   triggerSound(soundId: StudioFoleySoundId, params: StudioFoleyStrokeParams = {}): StudioFoleyTriggerResult {
     const profile = computeFoleySynthesisProfile(soundId, params);
     const channel = profile.channel;
-    if (this.disposed || this.muted) {
-      return { played: false, soundId, channel, effectiveGain: 0, profile, reason: "muted" };
-    }
+    if (this.disposed || this.muted) return { played: false, soundId, channel, effectiveGain: 0, profile, reason: "muted" };
     const effectiveGain = Number((profile.peakGain * this.channels[channel]).toFixed(4));
-    if (effectiveGain <= 0.0005) {
-      return { played: false, soundId, channel, effectiveGain: 0, profile, reason: "zero-gain" };
-    }
+    if (effectiveGain <= 0.0005) return { played: false, soundId, channel, effectiveGain: 0, profile, reason: "zero-gain" };
     const now = this.nowMs();
     const prevAt = this.lastTriggerAtMs.get(soundId);
     if (prevAt !== undefined && now - prevAt < this.minTriggerIntervalMs) {
@@ -452,6 +439,7 @@ export class StudioFoleyAudioEngine {
       return { played: false, soundId, channel, effectiveGain: 0, profile, reason: "suspended" };
     }
     this.lastTriggerAtMs.set(soundId, now);
+    const feel = { panNorm: params.panNorm ?? 0, substrate: params.surfaceSubstrate ?? null, pressure01: clamp01(params.pressure01 ?? 0.56), tilt01: clamp01(params.tilt01 ?? 0.22), gyroTiltDeg: params.gyroTiltDeg ?? 0 };
     if (params.phase === "drag" && profile.mode === "dual-formant-friction") {
       if (this.friction?.soundId !== soundId || !this.friction.isLive()) {
         this.endStroke();
@@ -460,21 +448,39 @@ export class StudioFoleyAudioEngine {
         const voice = new StudioLiveFrictionVoice(ctx, this.channelGains[channel], buffer, profile, variation.offsetSec, () => {
           this.activeVoiceCleanups.delete(cleanup);
           if (this.friction === voice) this.friction = null;
-        });
+        }, feel.panNorm);
         const cleanup = () => voice.dispose();
         this.activeVoiceCleanups.add(cleanup);
         this.friction = voice;
       }
-      this.friction.move(profile, clamp01(params.speed01 ?? 0.52));
+      this.lastStrokeFeel = feel;
+      this.friction.move(profile, clamp01(params.speed01 ?? 0.52), feel.panNorm, feel);
     } else {
+      if (params.phase === "contact" && profile.mode === "dual-formant-friction") {
+        this.lastStrokeFeel = feel;
+        triggerDeskContactThump(ctx, this.channelGains[channel], { ...feel, registerCleanup: (fn) => this.trackCleanup(fn) });
+      }
       this.synthesizeVoice(ctx, this.channelGains[channel], profile);
     }
     return { played: true, soundId, channel, effectiveGain, profile, reason: "played" };
   }
 
-  endStroke(): void {
+  endStroke(options?: { readonly emitLiftClick?: boolean; readonly panNorm?: number; readonly substrate?: StudioWritingSubstrateId | null }): void {
+    const prevFeel = this.lastStrokeFeel;
+    this.lastStrokeFeel = null;
     this.friction?.release();
     this.friction = null;
+    if (options?.emitLiftClick && prevFeel && !this.disposed && !this.muted && this.ctx?.state === "running" && this.channelGains) {
+      triggerNibLiftClick(this.ctx, this.channelGains.foley, {
+        ...prevFeel, panNorm: options.panNorm ?? prevFeel.panNorm, substrate: options.substrate ?? prevFeel.substrate,
+        registerCleanup: (fn) => this.trackCleanup(fn),
+      });
+    }
+  }
+
+  private trackCleanup(fn: () => void): () => void {
+    this.activeVoiceCleanups.add(fn);
+    return () => { this.activeVoiceCleanups.delete(fn); };
   }
 
   startAmbience(): boolean {
@@ -482,7 +488,6 @@ export class StudioFoleyAudioEngine {
     if (this.ambienceSource) return true;
     const ctx = this.ensureContext();
     if (!ctx || !this.channelGains) return false;
-
     const src = ctx.createBufferSource();
     src.buffer = this.ensureNoiseBuffer(ctx, "velvet");
     src.loopStart = 256 / ctx.sampleRate;
@@ -517,7 +522,6 @@ export class StudioFoleyAudioEngine {
     for (const cleanupVoice of [...this.activeVoiceCleanups]) cleanupVoice();
     this.activeVoiceCleanups.clear();
     this.lastTriggerAtMs.clear();
-
     const busNodes: readonly (AudioNode | null)[] = [
       ...(this.channelGains ? Object.values(this.channelGains) : []),
       this.roomSendGain, this.roomConvolver, this.roomReturnFilter, this.masterGain, this.limiterNode,
@@ -532,12 +536,11 @@ export class StudioFoleyAudioEngine {
     this.roomReturnFilter = null;
     this.masterGain = null;
     this.limiterNode = null;
-    if (this.ctx && typeof this.ctx.close === "function") {
-      void Promise.resolve(this.ctx.close()).catch(() => undefined);
-    }
+    if (this.ctx && typeof this.ctx.close === "function") void Promise.resolve(this.ctx.close()).catch(() => undefined);
     this.ctx = null;
     this.noiseBuffers.clear();
     this.friction = null;
+    this.lastStrokeFeel = null;
   }
 
   private ensureContext(): AudioContext | null {
