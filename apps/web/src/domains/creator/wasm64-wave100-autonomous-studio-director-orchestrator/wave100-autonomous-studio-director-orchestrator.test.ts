@@ -631,9 +631,9 @@ describe("Wave 100 — 자율 에피소드 프로덕션 디렉터 & 크로스-�
       expect(summary).toContain("세로 스크롤 웹툰 스트립");
       expect(summary).toContain("100년 보존 C2PA 금고");
       expect(summary).toContain(gate.certificate.certificateSha256);
-      expect(summary).toContain("차단 사유가 없습니다");
-      expect(summary).not.toContain("하는 것을 가능하게 합니다");
-      expect(summary).not.toContain("원활한 워크플로우를 보장합니다");
+      expect(summary).toContain("차단 사유가 없어요");
+      expect(summary).not.toContain("하는 것을 가능하게 해요");
+      expect(summary).not.toContain("원활한 워크플로우를 보장해요");
     });
 
     it("차단된 에피소드의 한국어 보고서와 SVG가 차단 스테이지·미충족 불변식·구체적 다음 조치를 안내한다", () => {

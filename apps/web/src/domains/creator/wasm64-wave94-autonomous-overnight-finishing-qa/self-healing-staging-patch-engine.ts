@@ -301,7 +301,7 @@ export function planGutterAwareVerticalSlices(episode: OvernightEpisodeSnapshot)
         cutsY: episode.plannedSliceCutsY ? Array.from(episode.plannedSliceCutsY) : [0, totalH],
         sliceHeightsPx: [],
         safeGutterBands,
-        failureReasonKo: `Y=${cursorY}..${windowMaxY}px 구간 안에 말풍선·얼굴·패널을 피하는 빈 거터가 없어 안전한 자동 분할이 불가능합니다.`,
+        failureReasonKo: `Y=${cursorY}..${windowMaxY}px 구간 안에 말풍선·얼굴·패널을 피하는 빈 거터가 없어 안전한 자동 분할이 불가능해요.`,
       };
     }
     cuts.push(bestCutY);
@@ -420,7 +420,7 @@ function verifyPatchWithRegressionGate(
 } {
   const tentative = cloneEpisodeSnapshot(currentStaging);
   if (!applyOperationToStaging(tentative, op, scanOptions.inkLumaThreshold ?? DEFAULT_INK_LUMA_THRESHOLD)) {
-    return { passed: false, nextStaging: currentStaging, nextScan: beforePatchScan, resolvedDefectIds: [], introducedDefectIds: [], rollbackReasonKo: "대상 요소를 스테이징에서 찾지 못해 패치를 되돌렸습니다." };
+    return { passed: false, nextStaging: currentStaging, nextScan: beforePatchScan, resolvedDefectIds: [], introducedDefectIds: [], rollbackReasonKo: "대상 요소를 스테이징에서 찾지 못해 패치를 되돌렸어요." };
   }
   const afterPatchScan = scanOvernightEpisodeDefects(tentative, scanOptions);
   const beforeIds = new Set(beforePatchScan.defects.map((d) => d.defectId));
@@ -502,23 +502,23 @@ export function runOvernightSelfHealingPipeline(
       if (!fillRgba) {
         patches.push({
           patchId: nextPatchId("pinhole"), defectIds: [defect.defectId], defectClass: defect.defectClass, status: "AUTO_ROLLED_BACK_REGRESSION",
-          summaryKo: `패널 ${panel.panelId} 채색 핀홀 기준색을 결정할 수 없어 복구를 취소했습니다.`, operation: null, resolvedDefectIds: [], introducedDefectIds: [],
-          rollbackReasonKo: "인접 비-잉크 채색 픽셀을 찾지 못했습니다.",
+          summaryKo: `패널 ${panel.panelId} 채색 핀홀 기준색을 결정할 수 없어 복구를 취소했어요.`, operation: null, resolvedDefectIds: [], introducedDefectIds: [],
+          rollbackReasonKo: "인접 비-잉크 채색 픽셀을 찾지 못했어요.",
         });
         continue;
       }
       applyAndVerify(
         "pinhole", defect.defectClass, [defect.defectId],
         { kind: "fill-pinhole", panelId: panel.panelId, layerId: layer.layerId, pixels: defect.pinholePixels, fillRgba },
-        `패널 ${panel.panelId} '${layer.name}' 투명 핀홀 ${defect.pinholePixels.length}픽셀을 인접 채색 대표색 RGBA(${fillRgba.join(",")})로 메웠습니다.`,
-        `패널 ${panel.panelId} '${layer.name}' 핀홀 복구가 회귀 검증에 걸려 자동 되돌림 처리되었습니다.`,
+        `패널 ${panel.panelId} '${layer.name}' 투명 핀홀 ${defect.pinholePixels.length}픽셀을 인접 채색 대표색 RGBA(${fillRgba.join(",")})로 메웠어요.`,
+        `패널 ${panel.panelId} '${layer.name}' 핀홀 복구가 회귀 검증에 걸려 자동 되돌림 처리됐어요.`,
       );
     } else if (defect.defectClass === "draft-guide-layer-left-visible" && defect.panelId && defect.layerId) {
       applyAndVerify(
         "hide-draft", defect.defectClass, [defect.defectId],
         { kind: "hide-draft-guide-layer", panelId: defect.panelId, layerId: defect.layerId },
-        `패널 ${defect.panelId} 보조 레이어(${defect.layerId})를 스테이징에서 비표시로 전환했습니다.`,
-        `패널 ${defect.panelId} 보조 레이어 숨김이 회귀 검증 실패로 자동 되돌림 처리되었습니다.`,
+        `패널 ${defect.panelId} 보조 레이어(${defect.layerId})를 스테이징에서 비표시로 전환했어요.`,
+        `패널 ${defect.panelId} 보조 레이어 숨김이 회귀 검증 실패로 자동 되돌림 처리됐어요.`,
       );
     } else if (defect.defectClass === "speech-balloon-edge-clip" && defect.subtype === "panel-edge-clip") {
       const panel = staging.panels.find((p) => p.panelId === defect.panelId);
@@ -528,8 +528,8 @@ export function runOvernightSelfHealingPipeline(
       const deltaKo = op.kind === "nudge-speech-balloon" ? `(${op.deltaX >= 0 ? "+" : ""}${op.deltaX}px, ${op.deltaY >= 0 ? "+" : ""}${op.deltaY}px)` : "";
       applyAndVerify(
         "nudge-balloon", defect.defectClass, [defect.defectId], op,
-        `패널 ${panel.panelId} 말풍선 '${balloon.balloonId}'를 얼굴 보호 영역 충돌 없이 안쪽으로 ${deltaKo} 이동했습니다.`,
-        `패널 ${panel.panelId} 말풍선 '${balloon.balloonId}' 안쪽 이동 시 얼굴 보호 영역 충돌이 감지되어 해당 패치만 자동 되돌렸습니다.`,
+        `패널 ${panel.panelId} 말풍선 '${balloon.balloonId}'를 얼굴 보호 영역 충돌 없이 안쪽으로 ${deltaKo} 이동했어요.`,
+        `패널 ${panel.panelId} 말풍선 '${balloon.balloonId}' 안쪽 이동 시 얼굴 보호 영역 충돌이 감지되어 해당 패치만 자동 되돌렸어요.`,
       );
     } else if (defect.defectClass === "vertical-slice-budget-violation" && !handledSliceBudget) {
       handledSliceBudget = true;
@@ -539,7 +539,7 @@ export function runOvernightSelfHealingPipeline(
       if (!plan.feasible) {
         patches.push({
           patchId: nextPatchId("slice-plan"), defectIds: targetIds, defectClass: "vertical-slice-budget-violation", status: "AUTO_ROLLED_BACK_REGRESSION",
-          summaryKo: "안전한 빈 거터 분할 경로를 찾지 못해 세로 분할 자동 패치를 되돌렸습니다.", operation: null, resolvedDefectIds: [], introducedDefectIds: [],
+          summaryKo: "안전한 빈 거터 분할 경로를 찾지 못해 세로 분할 자동 패치를 되돌렸어요.", operation: null, resolvedDefectIds: [], introducedDefectIds: [],
           rollbackReasonKo: plan.failureReasonKo,
         });
         continue;
@@ -553,8 +553,8 @@ export function runOvernightSelfHealingPipeline(
           nextCutsY: plan.cutsY,
           maxSliceHeightPx: PLATFORM_SLICE_SPECS[staging.platformSpec].maxSliceHeightPx,
         },
-        `빈 거터 구간에만 세로 분할선 ${interior.length}곳(${interior.map((y) => `${y}px`).join(", ")})을 배치해 ${plan.sliceHeightsPx.length}개 안전 슬라이스로 분할했습니다.`,
-        "세로 슬라이스 자동 분할이 회귀 검증에 걸려 자동 되돌림 처리되었습니다.",
+        `빈 거터 구간에만 세로 분할선 ${interior.length}곳(${interior.map((y) => `${y}px`).join(", ")})을 배치해 ${plan.sliceHeightsPx.length}개 안전 슬라이스로 분할했어요.`,
+        "세로 슬라이스 자동 분할이 회귀 검증에 걸려 자동 되돌림 처리됐어요.",
       );
     }
   }

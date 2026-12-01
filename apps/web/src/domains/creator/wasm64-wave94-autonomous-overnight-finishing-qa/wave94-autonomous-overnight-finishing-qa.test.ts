@@ -551,8 +551,8 @@ describe("Wave 94: 무인 야간 자율 마감 QA · 자가 복구 파이프라�
     expect(brief).toContain("작가 확인 필요 항목 (1건)");
     expect(brief).toContain("출고 차단 항목 · Rights BOM / 치명 충돌 (1건)");
     expect(brief).toContain("계약만료 명조체");
-    expect(brief).not.toContain("하는 것을 가능하게 합니다");
-    expect(brief).not.toContain("직관적인 경험을 제공합니다");
-    expect(brief).not.toContain("원활한 워크플로우를 보장합니다");
+    expect(brief).not.toContain("하는 것을 가능하게 해요");
+    expect(brief).not.toContain("직관적인 경험을 제공해요");
+    expect(brief).not.toContain("원활한 워크플로우를 보장해요");
   });
 });

@@ -310,7 +310,7 @@ export function summarizeCausalImpactReportKo(
         : "왜곡 점검 필요";
 
   const revisionTransition = `리비전 #${report.sourceRevision} → #${report.targetRevision}`;
-  const headline = `${editedName} 수정에 연결된 하위 ${report.recomputedNodeCount}개 노드를 자동 재투영했고, 무관한 ${report.untouchedNodeCount}개 노드는 그대로 보전했습니다.`;
+  const headline = `${editedName} 수정에 연결된 하위 ${report.recomputedNodeCount}개 노드를 자동 재투영했고, 무관한 ${report.untouchedNodeCount}개 노드는 그대로 보전했어요.`;
   const recomputedSummary = `하위 재계산 ${report.recomputedNodeCount}개 · 평균 이동 ${fmt(report.averageDisplacementPx)}px · 최대 길이 오차 ${fmt(report.maxLengthDriftRatio * 100)}%`;
   const untouchedSummary =
     report.untouchedNodeCount > 0

@@ -679,9 +679,9 @@ describe("Wave 123 — 웹툰 연재 의상·소품 인과 연속성 감사 및 
       const summary = summarizeWardrobeContinuityAuditKo(emptyAudit);
       expect(svg.startsWith("<svg ")).toBe(true);
       expect(svg).not.toContain("NaN");
-      expect(svg).toContain("검수할 컷 관측 데이터가 아직 없습니다.");
+      expect(svg).toContain("검수할 컷 관측 데이터가 아직 없어요.");
       expect(summary.verdictLabelKo).toBe("원고 통과");
-      expect(summary.markdownReportKo).toContain("수정할 작화 연속성 오류가 없습니다.");
+      expect(summary.markdownReportKo).toContain("수정할 작화 연속성 오류가 없어요.");
     });
 
     it("한국어 어시스턴트 QA 브리프는 번역투 없이 통과·차단 결과와 구체 수정 체크리스트를 출력한다", () => {

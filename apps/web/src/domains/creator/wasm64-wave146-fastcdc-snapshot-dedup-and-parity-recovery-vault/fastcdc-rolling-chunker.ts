@@ -328,16 +328,16 @@ export function resolveFastCdcOptions(options?: FastCdcChunkingOptions): Resolve
   const normRaw = options?.normalizationLevel ?? DEFAULT_FASTCDC_NORMALIZATION_LEVEL;
 
   if (!Number.isInteger(minRaw) || minRaw < 16) {
-    throw new RangeError(`minChunkBytes는 16 이상의 정수여야 합니다(입력: ${minRaw}).`);
+    throw new RangeError(`minChunkBytes는 16 이상의 정수여야 해요(입력: ${minRaw}).`);
   }
   if (!Number.isInteger(avgRaw) || avgRaw < minRaw) {
-    throw new RangeError(`avgChunkBytes(${avgRaw})는 minChunkBytes(${minRaw}) 이상이어야 합니다.`);
+    throw new RangeError(`avgChunkBytes(${avgRaw})는 minChunkBytes(${minRaw}) 이상이어야 해요.`);
   }
   if (!Number.isInteger(maxRaw) || maxRaw < avgRaw) {
-    throw new RangeError(`maxChunkBytes(${maxRaw})는 avgChunkBytes(${avgRaw}) 이상이어야 합니다.`);
+    throw new RangeError(`maxChunkBytes(${maxRaw})는 avgChunkBytes(${avgRaw}) 이상이어야 해요.`);
   }
   if (!Number.isInteger(normRaw) || normRaw < 0 || normRaw > 3) {
-    throw new RangeError(`normalizationLevel은 0~3 사이의 정수여야 합니다(입력: ${normRaw}).`);
+    throw new RangeError(`normalizationLevel은 0~3 사이의 정수여야 해요(입력: ${normRaw}).`);
   }
 
   const avgMaskBits = Math.max(4, Math.min(26, Math.round(Math.log2(avgRaw))));
@@ -472,7 +472,7 @@ export function chunkBufferFixedSize(
   fixedChunkBytes: number = DEFAULT_FASTCDC_AVG_CHUNK_BYTES,
 ): readonly ContentAddressedChunk[] {
   if (!Number.isInteger(fixedChunkBytes) || fixedChunkBytes < 16) {
-    throw new RangeError(`fixedChunkBytes는 16 이상의 정수여야 합니다(입력: ${fixedChunkBytes}).`);
+    throw new RangeError(`fixedChunkBytes는 16 이상의 정수여야 해요(입력: ${fixedChunkBytes}).`);
   }
   const chunks: ContentAddressedChunk[] = [];
   let offset = 0;

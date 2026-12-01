@@ -685,13 +685,13 @@ describe("Wave 91: 작가 손목·필압 운동학 디지털 트윈 오프라인
     const summary = summarizeKinematicCleanupKo(result);
 
     expect(summary).toContain("한국 웹툰 G펜 표준선");
-    expect(summary).toContain("러프 3획을 가변 선폭 펜선 1획으로 정리했습니다");
+    expect(summary).toContain("러프 3획을 가변 선폭 펜선 1획으로 정리했어요");
     expect(summary).toContain("DNA 일치도");
     expect(summary).toContain("손떨림");
     expect(summary).toContain("날카로운 모서리");
-    expect(summary).toContain("외부 클라우드로 전송되지 않습니다");
+    expect(summary).toContain("외부 클라우드로 전송되지 않아요");
     // 번역투 금지 점검
-    expect(summary).not.toMatch(/가능하게 합니다|직관적인 경험을 제공|원활한 워크플로우/u);
+    expect(summary).not.toMatch(/가능하게 해요|직관적인 경험을 제공|원활한 워크플로우/u);
   });
 
   it("28. 사용자가 직접 보정한 커스텀 작가 트윈으로도 러프 클린업이 일관되게 동작한다", () => {

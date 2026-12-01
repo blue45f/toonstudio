@@ -245,7 +245,7 @@ export function computeSettlementMerkleRoot(entryHashes: readonly string[]): str
 
 function assertNonNegativeInteger(value: number, fieldName: string, code: SettlementPolicyErrorCode): number {
   if (!Number.isInteger(value) || value < 0) {
-    throw new SettlementPolicyError(code, `${fieldName} 값은 0 이상의 정수여야 합니다(입력: ${String(value)}).`);
+    throw new SettlementPolicyError(code, `${fieldName} 값은 0 이상의 정수여야 해요(입력: ${String(value)}).`);
   }
   return value;
 }
@@ -254,14 +254,14 @@ function normalizeContributionInput(
   input: AssistantContributionInput, expectedEpisodeId: string,
 ): NormalizedAssistantContribution {
   if (!input.checkInId.trim() || !input.assistantId.trim()) {
-    throw new SettlementPolicyError("INVALID_CONTRIBUTION_INPUT", "checkInId와 assistantId는 비어 있을 수 없습니다.");
+    throw new SettlementPolicyError("INVALID_CONTRIBUTION_INPUT", "checkInId와 assistantId는 비어 있을 수 없어요.");
   }
   if (input.episodeId !== expectedEpisodeId) {
-    throw new SettlementPolicyError("INVALID_CONTRIBUTION_INPUT", `회차 불일치: 원장(${expectedEpisodeId})과 체크인(${input.episodeId})이 다릅니다.`);
+    throw new SettlementPolicyError("INVALID_CONTRIBUTION_INPUT", `회차 불일치: 원장(${expectedEpisodeId})과 체크인(${input.episodeId})이 달라요.`);
   }
   const cutIds = Array.from(new Set(input.cutIds.map((id) => id.trim()).filter(Boolean))).sort();
   if (cutIds.length === 0) {
-    throw new SettlementPolicyError("INVALID_CONTRIBUTION_INPUT", "기여 컷(cutIds)이 최소 1개 이상 필요합니다.");
+    throw new SettlementPolicyError("INVALID_CONTRIBUTION_INPUT", "기여 컷(cutIds)이 최소 1개 이상 필요해요.");
   }
 
   const strokeCount = assertNonNegativeInteger(input.strokeCount, "strokeCount", "INVALID_CONTRIBUTION_INPUT");
@@ -270,15 +270,15 @@ function normalizeContributionInput(
   const urgentBonusKrw = assertNonNegativeInteger(input.urgentBonusKrw ?? 0, "urgentBonusKrw", "INVALID_CONTRIBUTION_INPUT");
   const complexityMultiplier = input.complexityMultiplier ?? 1;
   if (!Number.isFinite(complexityMultiplier) || complexityMultiplier <= 0 || complexityMultiplier > 5) {
-    throw new SettlementPolicyError("INVALID_CONTRIBUTION_INPUT", `complexityMultiplier는 0 초과 5 이하여야 합니다(입력: ${String(complexityMultiplier)}).`);
+    throw new SettlementPolicyError("INVALID_CONTRIBUTION_INPUT", `complexityMultiplier는 0 초과 5 이하여야 해요(입력: ${String(complexityMultiplier)}).`);
   }
 
   const rightsBomAssets: RightsBomAssetAttachment[] = input.rightsBomAssets.map((asset) => {
     if (!asset.assetId.trim() || !asset.assetName.trim()) {
-      throw new SettlementPolicyError("INVALID_CONTRIBUTION_INPUT", "Rights BOM 에셋 ID와 이름이 필요합니다.");
+      throw new SettlementPolicyError("INVALID_CONTRIBUTION_INPUT", "Rights BOM 소재 ID와 이름이 필요해요.");
     }
     if (!/^[0-9a-f]{64}$/i.test(asset.sourceSha256)) {
-      throw new SettlementPolicyError("INVALID_CONTRIBUTION_INPUT", `에셋(${asset.assetId})의 sourceSha256은 64자리 16진수 해시여야 합니다.`);
+      throw new SettlementPolicyError("INVALID_CONTRIBUTION_INPUT", `소재(${asset.assetId})의 sourceSha256은 64자리 16진수 해시여야 해요.`);
     }
     return {
       assetId: asset.assetId.trim(), assetName: asset.assetName.trim(),
@@ -325,7 +325,7 @@ export class AssistantSettlementAuditLedger {
 
   public constructor(options: AssistantSettlementAuditLedgerOptions) {
     if (!options.ledgerId.trim() || !options.episodeId.trim() || !options.projectId.trim()) {
-      throw new SettlementPolicyError("INVALID_CONTRIBUTION_INPUT", "ledgerId, episodeId, projectId는 비어 있을 수 없습니다.");
+      throw new SettlementPolicyError("INVALID_CONTRIBUTION_INPUT", "ledgerId, episodeId, projectId는 비어 있을 수 없어요.");
     }
     this.ledgerId = options.ledgerId.trim();
     this.episodeId = options.episodeId.trim();
@@ -386,7 +386,7 @@ export function verifySettlementLedgerIntegrity(
   const violations: string[] = [];
   const expectedGenesis = computeGenesisHash(snapshot.ledgerId, snapshot.episodeId);
   if (!constantTimeEqualHex(expectedGenesis, snapshot.genesisHashHex)) {
-    violations.push("원장 제네시스 해시가 ledgerId·episodeId와 일치하지 않습니다.");
+    violations.push("원장 제네시스 해시가 ledgerId·episodeId와 일치하지 않아요.");
   }
   if (snapshot.entryCount !== snapshot.entries.length) {
     violations.push(`기록 건수 불일치(선언 ${snapshot.entryCount}건 vs 실제 ${snapshot.entries.length}건).`);
@@ -397,18 +397,18 @@ export function verifySettlementLedgerIntegrity(
   for (let i = 0; i < snapshot.entries.length; i += 1) {
     const entry = snapshot.entries[i];
     if (entry === undefined) continue;
-    if (entry.sequence !== i) violations.push(`항목 ${entry.entryId}의 순번(${entry.sequence})이 예상 순번(${i})과 다릅니다.`);
+    if (entry.sequence !== i) violations.push(`항목 ${entry.entryId}의 순번(${entry.sequence})이 예상 순번(${i})과 달라요.`);
     if (!constantTimeEqualHex(entry.previousHashHex, expectedPrev)) {
-      violations.push(`항목 ${entry.entryId}의 이전 체인 해시 연결이 끊겼습니다.`);
+      violations.push(`항목 ${entry.entryId}의 이전 체인 해시 연결이 끊겼어요.`);
     }
     const recomputedHash = computeEntryHash(entry.sequence, entry.entryId, entry.previousHashHex, entry.payload);
     if (!constantTimeEqualHex(recomputedHash, entry.entryHashHex)) {
-      violations.push(`항목 ${entry.entryId}의 콘텐츠 해시가 불일치해 변조가 감지되었습니다.`);
+      violations.push(`항목 ${entry.entryId}의 콘텐츠 해시가 불일치해 변조가 감지됐어요.`);
     }
     if (options?.studioSecret !== undefined) {
       const expectedMac = computeEntryMac(options.studioSecret, recomputedHash);
       if (entry.studioMacHex === null || !constantTimeEqualHex(expectedMac, entry.studioMacHex)) {
-        violations.push(`항목 ${entry.entryId}의 스튜디오 HMAC 서명이 유효하지 않습니다.`);
+        violations.push(`항목 ${entry.entryId}의 스튜디오 HMAC 서명이 유효하지 않아요.`);
       }
     }
     verifiedHashes.push(recomputedHash);
@@ -417,14 +417,14 @@ export function verifySettlementLedgerIntegrity(
 
   const computedMerkleRootHex = computeSettlementMerkleRoot(verifiedHashes);
   if (!constantTimeEqualHex(computedMerkleRootHex, snapshot.merkleRootHex)) {
-    violations.push("계산된 이진 머클 루트가 스냅샷의 머클 루트와 일치하지 않습니다.");
+    violations.push("계산된 이진 머클 루트가 스냅샷의 머클 루트와 일치하지 않아요.");
   }
   if (options?.studioSecret !== undefined) {
     const expectedSnapMac = computeSnapshotMac(
       options.studioSecret, snapshot.ledgerId, snapshot.episodeId, computedMerkleRootHex, snapshot.entries.length,
     );
     if (snapshot.snapshotMacHex === null || !constantTimeEqualHex(expectedSnapMac, snapshot.snapshotMacHex)) {
-      violations.push("스냅샷 최상위 스튜디오 HMAC 서명이 일치하지 않습니다.");
+      violations.push("스냅샷 최상위 스튜디오 HMAC 서명이 일치하지 않아요.");
     }
   }
 
@@ -462,8 +462,8 @@ export function evaluateRightsBomComplianceGate(
         assetId: asset.assetId, assetName: asset.assetName, assetCategory: asset.assetCategory,
         licenseTier: asset.licenseTier, sourceSha256: asset.sourceSha256,
         reason: isEditorial
-          ? "비상업·편집 전용(editorial-only) 라이선스 에셋으로 상업 출고 전 교체가 필요합니다."
-          : "라이선스 미검증(unverified) 에셋으로 Rights BOM 증빙 확인 전 정산·출고가 보류됩니다.",
+          ? "비상업·편집 전용(editorial-only) 라이선스 소재라 상업 출고 전에 교체해야 해요."
+          : "라이선스 미검증(unverified) 소재라 Rights BOM 증빙을 확인하기 전까지 정산·출고가 보류돼요.",
       });
     }
   }
@@ -560,7 +560,7 @@ export function calculateEpisodeSettlementStatement(
 ): EpisodeSettlementStatement {
   const integrity = verifySettlementLedgerIntegrity(snapshot, { studioSecret: options.studioSecret });
   if ((options.requireVerifiedLedger ?? true) && !integrity.valid) {
-    throw new SettlementPolicyError("LEDGER_INTEGRITY_FAILED", `원장 무결성 검증 실패로 정산서를 생성할 수 없습니다: ${integrity.violations.join(" / ")}`);
+    throw new SettlementPolicyError("LEDGER_INTEGRITY_FAILED", `원장 무결성 검증 실패로 정산서를 생성할 수 없어요: ${integrity.violations.join(" / ")}`);
   }
 
   const rightsBomGate = evaluateRightsBomComplianceGate(snapshot.entries);
@@ -609,7 +609,7 @@ export function calculateEpisodeSettlementStatement(
     const rushMultiplier = policy.rushMultiplier ?? 1;
     const bgBonusRate = policy.backgroundComplexityBonusRate ?? 0;
     if (!Number.isFinite(rushMultiplier) || rushMultiplier <= 0 || !Number.isFinite(bgBonusRate) || bgBonusRate < 0) {
-      throw new SettlementPolicyError("INVALID_SETTLEMENT_POLICY", "rushMultiplier(>0)와 backgroundComplexityBonusRate(>=0)가 유효해야 합니다.");
+      throw new SettlementPolicyError("INVALID_SETTLEMENT_POLICY", "rushMultiplier(>0)와 backgroundComplexityBonusRate(>=0)가 유효해야 해요.");
     }
     for (const assistantId of sortedIds) {
       const acc = accumulators.get(assistantId);
@@ -656,21 +656,21 @@ export function calculateEpisodeSettlementStatement(
     for (const assistantId of sortedIds) {
       const share = policy.revenueSharePercentByAssistant[assistantId] ?? 0;
       if (!Number.isFinite(share) || share < 0) {
-        throw new SettlementPolicyError("INVALID_SETTLEMENT_POLICY", `어시스턴트(${assistantId}) 수익 지분율은 0 이상이어야 합니다.`);
+        throw new SettlementPolicyError("INVALID_SETTLEMENT_POLICY", `어시스턴트(${assistantId}) 수익 지분율은 0 이상이어야 해요.`);
       }
       assistantShareSum += share;
       participants.push({ id: assistantId, sharePercent: share });
     }
     if (assistantShareSum > 100 + 1e-9) {
-      throw new SettlementPolicyError("REVENUE_SHARE_SUM_EXCEEDS_100", `어시스턴트 수익 지분 합계(${assistantShareSum.toFixed(4)}%)가 100%를 초과했습니다.`);
+      throw new SettlementPolicyError("REVENUE_SHARE_SUM_EXCEEDS_100", `어시스턴트 수익 지분 합계(${assistantShareSum.toFixed(4)}%)가 100%를 초과했어요.`);
     }
     const explicitAuthorShare = policy.authorRetainedSharePercent;
     if (explicitAuthorShare !== undefined) {
       if (!Number.isFinite(explicitAuthorShare) || explicitAuthorShare < 0) {
-        throw new SettlementPolicyError("INVALID_SETTLEMENT_POLICY", "작가 보유 지분율은 0 이상이어야 합니다.");
+        throw new SettlementPolicyError("INVALID_SETTLEMENT_POLICY", "작가 보유 지분율은 0 이상이어야 해요.");
       }
       if (assistantShareSum + explicitAuthorShare > 100 + 1e-9) {
-        throw new SettlementPolicyError("REVENUE_SHARE_SUM_EXCEEDS_100", `어시스턴트(${assistantShareSum.toFixed(4)}%)와 작가(${explicitAuthorShare.toFixed(4)}%) 지분 합계가 100%를 초과했습니다.`);
+        throw new SettlementPolicyError("REVENUE_SHARE_SUM_EXCEEDS_100", `어시스턴트(${assistantShareSum.toFixed(4)}%)와 작가(${explicitAuthorShare.toFixed(4)}%) 지분 합계가 100%를 초과했어요.`);
       }
       authorRetainedSharePercent = explicitAuthorShare;
     } else {

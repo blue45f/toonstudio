@@ -293,7 +293,7 @@ export function renderSnapshotVaultHealthSvg(
 
   if (shownSnapshots.length === 0) {
     lines.push(
-      `<text x="${padX + 18}" y="${fmt(ySnap + 74)}" font-family="${fontStack}" font-size="12" fill="${p.textMuted}">커밋된 원고 스냅샷이 아직 없습니다.</text>`,
+      `<text x="${padX + 18}" y="${fmt(ySnap + 74)}" font-family="${fontStack}" font-size="12" fill="${p.textMuted}">커밋된 원고 스냅샷이 아직 없어요.</text>`,
     );
   } else {
     let maxLogical = 1;
@@ -347,7 +347,7 @@ export function renderSnapshotVaultHealthSvg(
 
   if (!shiftComparison) {
     lines.push(
-      `<text x="${padX + 18}" y="${fmt(yShift + 78)}" font-family="${fontStack}" font-size="12" fill="${p.textMuted}">시프트 내성 비교 벤치마크가 전달되지 않았습니다. compareFixedVsFastCdcDedup 결과를 전달하면 비교 막대를 표시합니다.</text>`,
+      `<text x="${padX + 18}" y="${fmt(yShift + 78)}" font-family="${fontStack}" font-size="12" fill="${p.textMuted}">시프트 내성 비교 벤치마크가 전달되지 않았어요. compareFixedVsFastCdcDedup 결과를 전달하면 비교 막대를 표시해요.</text>`,
     );
   } else {
     const compBarX = padX + 240;
@@ -401,7 +401,7 @@ export function renderSnapshotVaultHealthSvg(
 
   if (shownStripes.length === 0) {
     lines.push(
-      `<text x="${padX + 18}" y="${fmt(yStripe + 74)}" font-family="${fontStack}" font-size="12" fill="${p.textMuted}">생성된 패리티 스트라이프가 없습니다.</text>`,
+      `<text x="${padX + 18}" y="${fmt(yStripe + 74)}" font-family="${fontStack}" font-size="12" fill="${p.textMuted}">생성된 패리티 스트라이프가 없어요.</text>`,
     );
   } else {
     for (let i = 0; i < shownStripes.length; i += 1) {
@@ -511,20 +511,20 @@ export function summarizeSnapshotVaultHealthKo(
 
   const bulletLines: string[] = [];
   if (health.activeSnapshotCount === 0) {
-    bulletLines.push("현재 금고에 저장된 활성 스냅샷이 없어 중복제거·패리티 대기 상태입니다.");
+    bulletLines.push("현재 금고에 저장된 활성 스냅샷이 없어 중복제거·패리티 대기 상태예요.");
   } else {
     bulletLines.push(
-      `활성 스냅샷 ${health.activeSnapshotCount}건의 누적 원본 ${formatBytesKo(health.totalLogicalBytes)}를 FastCDC로 중복 제거해 고유 청크 ${formatBytesKo(health.totalUniqueChunkBytes)}만 저장했습니다(절감률 ${formatPct(health.dedupSavingsPercent)}).`,
+      `활성 스냅샷 ${health.activeSnapshotCount}건의 누적 원본 ${formatBytesKo(health.totalLogicalBytes)}를 FastCDC로 중복 제거해 고유 청크 ${formatBytesKo(health.totalUniqueChunkBytes)}만 저장했어요(절감률 ${formatPct(health.dedupSavingsPercent)}).`,
     );
   }
 
   bulletLines.push(
-    `GF(256) 이중 패리티(P+Q) ${health.stripeCount}개 스트라이프(${formatBytesKo(health.totalParityBytes)})를 포함해도 전체 실저장 용량은 ${formatBytesKo(health.totalPhysicalBytes)}입니다.`,
+    `GF(256) 이중 패리티(P+Q) ${health.stripeCount}개 스트라이프(${formatBytesKo(health.totalParityBytes)})를 포함해도 전체 실저장 용량은 ${formatBytesKo(health.totalPhysicalBytes)}예요.`,
   );
 
   if (effectiveShift) {
     bulletLines.push(
-      `바이트 삽입 시프트 시험에서 FastCDC는 수정본 청크 ${formatPct(effectiveShift.fastCdc.incrementalReusePercent)}를 재사용해 고정 크기 청킹(${formatPct(effectiveShift.fixed.incrementalReusePercent)})보다 ${formatBytesKo(Math.max(0, effectiveShift.fastCdcSavedMoreBytes))}를 더 아꼈습니다.`,
+      `바이트 삽입 시프트 시험에서 FastCDC는 수정본 청크 ${formatPct(effectiveShift.fastCdc.incrementalReusePercent)}를 재사용해 고정 크기 청킹(${formatPct(effectiveShift.fixed.incrementalReusePercent)})보다 ${formatBytesKo(Math.max(0, effectiveShift.fastCdcSavedMoreBytes))}를 더 아꼈어요.`,
     );
   }
 
@@ -532,32 +532,32 @@ export function summarizeSnapshotVaultHealthKo(
     const sr = health.lastScrubReport;
     if (sr.unrecoverableStripeCount > 0) {
       bulletLines.push(
-        `무결성 스크럽 결과 스트라이프 ${sr.unrecoverableStripeCount}건이 패리티 복구 한도(동시 2개 샤드)를 넘어 차단됐습니다. 백업본 동기화가 필요합니다.`,
+        `무결성 스크럽 결과 스트라이프 ${sr.unrecoverableStripeCount}건이 패리티 복구 한도(동시 2개 샤드)를 넘어 차단됐어요. 백업본 동기화가 필요해요.`,
       );
     } else if (sr.healedDataChunkCount > 0 || sr.healedParityShardCount > 0) {
       bulletLines.push(
-        `오프라인 스크럽에서 손상 데이터 청크 ${sr.healedDataChunkCount}건과 패리티 샤드 ${sr.healedParityShardCount}건을 GF(256) P+Q 방정식으로 원본과 100% 동일하게 되살렸습니다.`,
+        `오프라인 스크럽에서 손상 데이터 청크 ${sr.healedDataChunkCount}건과 패리티 샤드 ${sr.healedParityShardCount}건을 GF(256) P+Q 방정식으로 원본과 100% 동일하게 되살렸어요.`,
       );
     } else {
       bulletLines.push(
-        `전체 스트라이프 ${sr.checkedStripeCount}건·청크 ${sr.checkedChunkCount}건의 SHA-256 검사에서 비트 손상 0건을 확인했습니다.`,
+        `전체 스트라이프 ${sr.checkedStripeCount}건·청크 ${sr.checkedChunkCount}건의 SHA-256 검사에서 비트 손상 0건을 확인했어요.`,
       );
     }
   } else {
-    bulletLines.push("초기 커밋 직후 상태입니다. 오프라인 장기간 보관 뒤에는 정기 스크럽을 권장합니다.");
+    bulletLines.push("초기 커밋 직후 상태예요. 오프라인 장기간 보관 뒤에는 정기 스크럽을 권장해요.");
   }
 
   if (health.unreferencedChunkCount > 0) {
     bulletLines.push(
-      `삭제된 스냅샷에서 남은 미참조 청크 ${health.unreferencedChunkCount}건이 대기 중입니다. 압축 정리(GC)를 실행하면 공간을 회수할 수 있습니다.`,
+      `삭제된 스냅샷에서 남은 미참조 청크 ${health.unreferencedChunkCount}건이 대기 중이에요. 압축 정리(GC)를 실행하면 공간을 회수할 수 있어요.`,
     );
   }
 
   let headlineKo: string;
   if (overallGrade === "degraded") {
-    headlineKo = `원고 스냅샷 금고 경고: 복구 한도를 초과한 스트라이프가 감지돼 안전 차단했습니다.`;
+    headlineKo = `원고 스냅샷 금고 경고: 복구 한도를 초과한 스트라이프가 감지돼 안전 차단했어요.`;
   } else if (overallGrade === "healed") {
-    headlineKo = `원고 스냅샷 금고 자가 치유 완료: 손상 샤드를 GF(256) 패리티로 100% 무손실 복구했습니다.`;
+    headlineKo = `원고 스냅샷 금고 자가 치유 완료: 손상 샤드를 GF(256) 패리티로 100% 무손실 복구했어요.`;
   } else {
     headlineKo = `원고 스냅샷 금고 정상: 스냅샷 ${health.activeSnapshotCount}건 중복제거율 ${formatPct(health.dedupSavingsPercent)}, 전 구간 무결성 이상 없음.`;
   }

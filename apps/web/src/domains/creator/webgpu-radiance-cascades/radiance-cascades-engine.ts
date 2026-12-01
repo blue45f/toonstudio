@@ -459,7 +459,7 @@ export function normalizeRadianceSceneInput(input?: RadianceSceneInput): Normali
 /** RadianceUniforms(96B, 16B 정렬) GPU Uniform 버퍼를 결정론적으로 패킹한다. */
 export function packRadianceUniforms(config: NormalizedRadianceSceneConfig, cascadeIndex = 0, jfaStepPx = 1): PackedRadianceUniforms {
   assertNormalizedRadianceConfig(config);
-  if (!Number.isInteger(cascadeIndex) || cascadeIndex < 0 || cascadeIndex >= config.cascadeLevels || !Number.isInteger(jfaStepPx) || jfaStepPx < 1 || jfaStepPx > Math.max(config.canvasWidth, config.canvasHeight)) throw new RangeError("Uniform 계층 index·JFA step이 지원 범위를 벗어났습니다.");
+  if (!Number.isInteger(cascadeIndex) || cascadeIndex < 0 || cascadeIndex >= config.cascadeLevels || !Number.isInteger(jfaStepPx) || jfaStepPx < 1 || jfaStepPx > Math.max(config.canvasWidth, config.canvasHeight)) throw new RangeError("Uniform 계층 index·JFA step이 지원 범위를 벗어났어요.");
   const sc = getRadianceLightingScenario(config.scenarioId);
   const buffer = new ArrayBuffer(RADIANCE_UNIFORM_BYTE_SIZE);
   const floatView = new Float32Array(buffer);
@@ -499,16 +499,16 @@ function extractDeclaredWgslIdentifiers(source: string): readonly string[] {
 }
 
 function validateSingleRadianceWgsl(id: RadianceShaderId, labelKo: string, labelEn: string, source: string): RadianceShaderContractResult {
-  if (typeof source !== "string" || source.length > 65_536) throw new RangeError("WGSL 소스 정적 검사는 각 65,536자까지 지원합니다.");
+  if (typeof source !== "string" || source.length > 65_536) throw new RangeError("WGSL 소스 정적 검사는 각 65,536자까지 지원해요.");
   const errors: string[] = [];
   const balancedDelimiters = checkBalancedDelimiters(source);
-  if (!balancedDelimiters) errors.push(`${id}: WGSL 중괄호·소괄호·대괄호 짝이 맞지 않습니다.`);
+  if (!balancedDelimiters) errors.push(`${id}: WGSL 중괄호·소괄호·대괄호 짝이 맞지 않아요.`);
   const entryMatches = [...source.matchAll(/@compute\s+@workgroup_size\(([^)]+)\)\s*fn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(/gu)];
   const entryPoints = entryMatches.map((m) => m[2] ?? "").filter(Boolean);
   const workgroupSizes = entryMatches.map((m) => (m[1] ?? "").replace(/\s+/gu, ""));
-  if (entryPoints.length === 0) errors.push(`${id}: @compute @workgroup_size(8, 8) 진입점이 없습니다.`);
-  for (const wg of workgroupSizes) { if (wg !== "8,8" && wg !== "8,8,1") errors.push(`${id}: 예상 workgroup_size(8, 8)과 다른 선언이 감지되었습니다(${wg}).`); }
-  if (!/@builtin\(\s*global_invocation_id\s*\)/u.test(source)) errors.push(`${id}: @builtin(global_invocation_id) 내장 매개변수가 누락되었습니다.`);
+  if (entryPoints.length === 0) errors.push(`${id}: @compute @workgroup_size(8, 8) 진입점이 없어요.`);
+  for (const wg of workgroupSizes) { if (wg !== "8,8" && wg !== "8,8,1") errors.push(`${id}: 예상 workgroup_size(8, 8)과 다른 선언이 감지됐어요(${wg}).`); }
+  if (!/@builtin\(\s*global_invocation_id\s*\)/u.test(source)) errors.push(`${id}: @builtin(global_invocation_id) 내장 매개변수가 누락됐어요.`);
 
   const bindings: WgslResourceBinding[] = [];
   const seenSlots = new Set<string>();
@@ -525,10 +525,10 @@ function validateSingleRadianceWgsl(id: RadianceShaderId, labelKo: string, label
     bindings.push({ group, binding, kind, name });
   }
   const withinBindingLimit = bindings.length > 0 && bindings.length <= RADIANCE_MAX_BINDINGS_PER_PASS;
-  if (bindings.length === 0) errors.push(`${id}: @group/@binding 선언이 없습니다.`);
-  else if (bindings.length > RADIANCE_MAX_BINDINGS_PER_PASS) errors.push(`${id}: 바인딩 수(${bindings.length})가 상한(${RADIANCE_MAX_BINDINGS_PER_PASS})을 초과했습니다.`);
+  if (bindings.length === 0) errors.push(`${id}: @group/@binding 선언이 없어요.`);
+  else if (bindings.length > RADIANCE_MAX_BINDINGS_PER_PASS) errors.push(`${id}: 바인딩 수(${bindings.length})가 상한(${RADIANCE_MAX_BINDINGS_PER_PASS})을 초과했어요.`);
   const usesStorageTexture = bindings.some((b) => b.kind === "storage-texture");
-  if (!usesStorageTexture) errors.push(`${id}: WebGPU texture_storage_2d 출력 바인딩이 누락되었습니다.`);
+  if (!usesStorageTexture) errors.push(`${id}: WebGPU texture_storage_2d 출력 바인딩이 누락됐어요.`);
   const reservedKeywordCollisions = [...new Set(extractDeclaredWgslIdentifiers(source).filter((ident) => WGSL_RESERVED_KEYWORDS.has(ident)))];
   if (reservedKeywordCollisions.length > 0) errors.push(`${id}: WGSL 예약어 충돌 감지(${reservedKeywordCollisions.join(", ")}).`);
 
@@ -549,7 +549,7 @@ export function validateRadianceWgslContracts(overrides?: { readonly jfaSdfWgsl?
   ];
   const probeSample = packRadianceUniforms(normalizeRadianceSceneInput());
   const errors: string[] = shaders.flatMap((s) => [...s.errors]);
-  if (!probeSample.aligned16Bytes) errors.push(`RadianceUniforms 바이트 크기(${probeSample.byteLength}B)가 16B 정렬을 위반했습니다.`);
+  if (!probeSample.aligned16Bytes) errors.push(`RadianceUniforms 바이트 크기(${probeSample.byteLength}B)가 16B 정렬을 위반했어요.`);
   return {
     validationKind: "static-source-contract", gpuCompiled: false,
     valid: errors.length === 0, shaders,
@@ -593,14 +593,14 @@ export function compareWebGpuVsWebGl2Architecture(config: NormalizedRadianceScen
       backendNameKo: "전면 WebGPU Compute + Storage Texture", backendNameEn: "Full WebGPU Compute + Storage Textures",
       totalPassesPerFrame: webgpuTotalPasses, renderPassSwitches: 0, drawCallsPerFrame: 0, pingPongFboCount: 0,
       storageTextureWriteSupport: true, workgroupSharedMemoryBytes: 1024,
-      summaryKo: "GPU 실행 전 가정한 Compute 패스·공유 메모리 구조 비교입니다. 현재 GPU 할당·제출·전환 횟수는 실측하지 않습니다.",
+      summaryKo: "GPU 실행 전에 가정한 Compute 패스와 공유 메모리 구조를 비교한 값이에요. 실제 GPU 할당, 제출, 전환 횟수는 재지 않아요.",
       summaryEn: "Planned compute passes/shared memory, without current GPU allocation, submission or measured pass switches.",
     },
     legacyWebgl2: {
       backendNameKo: "레거시 WebGL2 Fragment Ping-Pong FBO", backendNameEn: "Legacy WebGL2 Fragment Ping-Pong FBOs",
       totalPassesPerFrame: webgl2TotalDraws, renderPassSwitches: webgl2TotalDraws, drawCallsPerFrame: webgl2TotalDraws,
       pingPongFboCount: 2 + config.cascadeLevels, storageTextureWriteSupport: false, workgroupSharedMemoryBytes: 0,
-      summaryKo: "Compute 셰이더·Storage Texture·공유 메모리가 없어 단계마다 전체 화면 삼각형 드로우콜과 Ping-Pong FBO 바인딩 전환이 누적됩니다.",
+      summaryKo: "Compute 셰이더·Storage Texture·공유 메모리가 없어 단계마다 전체 화면 삼각형 드로우콜과 Ping-Pong FBO 바인딩 전환이 누적돼요.",
       summaryEn: "Lacks compute shaders, storage textures, and shared memory, forcing per-pass fullscreen draw calls and repeated Ping-Pong FBO switches.",
     },
     passReductionCount: webgl2TotalDraws - webgpuTotalPasses, renderPassSwitchReduction: webgl2TotalDraws,
@@ -693,9 +693,9 @@ export function evaluateWebGpuRadianceScene(input?: RadianceSceneInput): WebGpuR
     },
     architectureComparison, wgslContracts, uniformByteSize: wgslContracts.uniformByteSize, uniformAligned16: wgslContracts.uniformAligned16,
     honestScopeDisclosure: {
-      currentImplementationKo: "현재 구현: 미컴파일 WGSL 소스 3종·96B Uniform 패커·소스 정적 검사·20×12 CPU analytic SDF/휴리스틱 조명 예제입니다. CPU는 JFA·Radiance Cascade 해법을 실행하지 않으며 GPU 출력과 parity도 검증하지 않았습니다.",
+      currentImplementationKo: "현재 구현: 컴파일하지 않은 WGSL 소스 3종, 96B Uniform 패커, 소스 정적 검사, 20×12 CPU analytic SDF/휴리스틱 조명 예제예요. CPU는 JFA·Radiance Cascade 해법을 실행하지 않고, GPU 출력과 일치하는지(parity)도 검증하지 않았어요.",
       currentImplementationEn: "Current: Three uncompiled WGSL sources, a 96B uniform packer, static source checks and a 20×12 analytic SDF/heuristic lighting example. The CPU does not execute JFA or the radiance cascade solver; GPU output parity is unverified.",
-      targetRuntimeKo: "목표 런타임: 실기 WebGPU GPUDevice 컴퓨트 큐와 Storage Texture 체인에 본 3종 WGSL 모듈을 연결해 캔버스 픽셀 단위 실시간 합성을 실행합니다. 실기 프로파일링 전 허위 FPS 수치는 표기하지 않습니다.",
+      targetRuntimeKo: "목표 런타임: 실제 기기의 WebGPU GPUDevice 컴퓨트 큐와 Storage Texture 체인에 이 WGSL 모듈 3종을 연결해 캔버스를 픽셀 단위로 실시간 합성해요. 실제 기기에서 프로파일링하기 전에는 FPS 수치를 지어내 표시하지 않아요.",
       targetRuntimeEn: "Target runtime: Connects these 3 WGSL modules to a live WebGPU GPUDevice compute queue and storage-texture chain for full-canvas synthesis. No fabricated FPS benchmarks are reported prior to device profiling.",
     },
   };

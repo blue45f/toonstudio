@@ -198,7 +198,7 @@ export function jsGaussianBlurRgba(
     throw new RangeError(`잘못된 가우시안 블러 버퍼 크기: ${width}x${height} (${rgba.length}B)`);
   }
   if (!Number.isFinite(sigma) || sigma < 0) {
-    throw new RangeError("sigma는 0 이상의 유한수여야 합니다");
+    throw new RangeError("sigma는 0 이상의 유한수여야 해요");
   }
   if (selectionMask && selectionMask.length !== pixelCount) {
     throw new RangeError(`선택 마스크 길이 불일치: expected=${pixelCount}, actual=${selectionMask.length}`);
@@ -325,7 +325,7 @@ export function jsUnsharpMaskRgba(
     throw new RangeError(`잘못된 언샤프 버퍼 크기: ${width}x${height} (${rgba.length}B)`);
   }
   if (!Number.isFinite(sigma) || sigma < 0 || !Number.isFinite(amount) || amount < 0) {
-    throw new RangeError("sigma와 amount는 0 이상의 유한수여야 합니다");
+    throw new RangeError("sigma와 amount는 0 이상의 유한수여야 해요");
   }
   const safeThreshold = Math.max(0, Math.min(255, Math.round(threshold)));
   if (amount === 0 || sigma < 1e-4) {
@@ -632,7 +632,7 @@ export function jsMixPigmentsKm16Strip(
   ratio: number,
 ): { readonly output: Uint8Array; readonly processedPixels: number } {
   if (dstRgba.length !== srcRgba.length || dstRgba.length % 4 !== 0) {
-    throw new RangeError("KM16 스트립 버퍼 길이가 일치하지 않거나 4의 배수가 아닙니다");
+    throw new RangeError("KM16 스트립 버퍼 길이가 일치하지 않거나 4의 배수가 아니에요");
   }
   const output = new Uint8Array(dstRgba);
   const pixelCount = dstRgba.length >> 2;

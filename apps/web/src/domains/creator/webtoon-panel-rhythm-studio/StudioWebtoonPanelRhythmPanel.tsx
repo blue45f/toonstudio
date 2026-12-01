@@ -319,7 +319,7 @@ export function StudioWebtoonPanelRhythmPanel(props: StudioWebtoonPanelRhythmPan
       gutterAfterPx: Math.min(900, Math.max(60, snapTen(p.gutterAfterPx * ratio))),
     })));
     setLastBalance(null);
-    setStatusMessage(pick(`${nextSpec.labelKo} 규격으로 컷·여백 비율을 스케일링했습니다.`, `Scaled panels and gutters to ${nextSpec.labelEn}.`));
+    setStatusMessage(pick(`${nextSpec.labelKo} 규격에 맞춰 컷과 여백 비율을 조정했어요.`, `Scaled panels and gutters to ${nextSpec.labelEn}.`));
   };
 
   const handleSelectTemplate = (nextId: PanelRhythmTemplateId): void => {
@@ -329,7 +329,7 @@ export function StudioWebtoonPanelRhythmPanel(props: StudioWebtoonPanelRhythmPan
     setPanels(instantiateTemplatePanels(spec.id, platformId));
     setScrollSpeed(spec.recommendedScrollSpeedPxPerSec);
     setLastBalance(null);
-    setStatusMessage(pick(`${spec.labelKo} 템플릿을 적용했습니다.`, `Loaded ${spec.labelEn} template.`));
+    setStatusMessage(pick(`${spec.labelKo} 템플릿을 적용했어요.`, `Loaded ${spec.labelEn} template.`));
   };
 
   const handleUpdatePanel = (index: number, patch: Partial<Pick<PanelBeatInput, "heightPx" | "gutterAfterPx" | "dialogueCharCount">>): void => {
@@ -352,7 +352,7 @@ export function StudioWebtoonPanelRhythmPanel(props: StudioWebtoonPanelRhythmPan
       }];
     });
     setLastBalance(null);
-    setStatusMessage(pick("새 컷을 시퀀스 끝에 추가했습니다.", "Appended a new panel to the sequence."));
+    setStatusMessage(pick("새 컷을 시퀀스 끝에 추가했어요.", "Appended a new panel to the sequence."));
   };
 
   const handleRemovePanel = (index: number): void => {
@@ -360,7 +360,7 @@ export function StudioWebtoonPanelRhythmPanel(props: StudioWebtoonPanelRhythmPan
     if (panels.length <= 2) return;
     setPanels((prev) => prev.filter((_, i) => i !== index));
     setLastBalance(null);
-    setStatusMessage(pick(`${index + 1}번 컷을 제거했습니다.`, `Removed panel ${index + 1}.`));
+    setStatusMessage(pick(`${index + 1}번 컷을 제거했어요.`, `Removed panel ${index + 1}.`));
   };
 
   const handleAutoBalance = (): void => {
@@ -371,10 +371,10 @@ export function StudioWebtoonPanelRhythmPanel(props: StudioWebtoonPanelRhythmPan
     setStatusMessage(
       balanced.adjustments.length > 0
         ? pick(
-            `${balanced.adjustments.length}개 여백을 자동 보정했습니다 (리듬 점수 ${balanced.beforeAnalysis.summary.rhythmHealthScore} → ${balanced.afterAnalysis.summary.rhythmHealthScore}).`,
+            `여백 ${balanced.adjustments.length}개를 자동으로 보정했어요(리듬 점수 ${balanced.beforeAnalysis.summary.rhythmHealthScore} → ${balanced.afterAnalysis.summary.rhythmHealthScore}).`,
             `Auto-balanced ${balanced.adjustments.length} gutters (score ${balanced.beforeAnalysis.summary.rhythmHealthScore} -> ${balanced.afterAnalysis.summary.rhythmHealthScore}).`,
           )
-        : pick("현재 예제 여백이 모델의 범위와 대비 기준을 충족합니다.", "The example gutters meet the model ranges and contrast targets."),
+        : pick("지금 예제 여백은 이미 모델의 범위와 대비 기준에 맞아요.", "The example gutters meet the model ranges and contrast targets."),
     );
   };
 
@@ -384,7 +384,7 @@ export function StudioWebtoonPanelRhythmPanel(props: StudioWebtoonPanelRhythmPan
     setPanels(instantiateTemplatePanels(templateId, platformId));
     setScrollSpeed(spec.recommendedScrollSpeedPxPerSec);
     setLastBalance(null);
-    setStatusMessage(pick("현재 템플릿의 기본 컷·여백 값으로 복원했습니다.", "Restored template defaults."));
+    setStatusMessage(pick("현재 템플릿의 기본 컷과 여백 값으로 되돌렸어요.", "Restored template defaults."));
   };
 
   const handleCopyJson = (): void => {
@@ -413,7 +413,7 @@ export function StudioWebtoonPanelRhythmPanel(props: StudioWebtoonPanelRhythmPan
       aria-label={pick("웹툰 세로 스크롤 컷 · 여백 리듬 스튜디오", "Webtoon Vertical Panel Rhythm Studio")}
       className={`space-y-5 rounded-2xl border border-line bg-card p-5 text-fg ${className ?? ""}`}
     >
-      <p data-testid="rhythm-scope-notice" className="rounded-lg border border-line bg-panel p-3 text-xs text-fg-2">{pick("CPU 좌표·여백 계산 예제입니다. 폭·권장 여백·읽기 속도와 긴장도는 모델 가정이며 현행 플랫폼 제출 기준이나 실측 독자 반응이 아닙니다. 실제 원고를 읽거나 적용·저장하지 않으며 새로 열면 초기화됩니다.", "CPU geometry and gutter examples. Widths, gutter targets, reading speed and tension are model assumptions, not current platform requirements or measured reader responses. No manuscript is read or changed; inputs are not saved and reset on reopening.")}</p>
+      <p data-testid="rhythm-scope-notice" className="rounded-lg border border-line bg-panel p-3 text-xs text-fg-2">{pick("CPU로 좌표와 여백을 계산하는 예제예요. 폭, 권장 여백, 읽기 속도, 긴장도는 모델이 가정한 값이고, 지금 플랫폼의 제출 기준이나 실제 독자 반응을 잰 값이 아니에요. 실제 원고를 읽거나 적용, 저장하지 않고, 다시 열면 처음 상태로 돌아가요.", "CPU geometry and gutter examples. Widths, gutter targets, reading speed and tension are model assumptions, not current platform requirements or measured reader responses. No manuscript is read or changed; inputs are not saved and reset on reopening.")}</p>
       <RhythmOperationStatus channel="analysis" status={analysisNotification.status} retry={analysisNotification.retry} pending={pending} isEn={isEn} />
       <RhythmOperationStatus channel="json" status={jsonNotification.status} retry={jsonNotification.retry} pending={pending} isEn={isEn} />
       <RhythmOperationStatus channel="svg" status={svgNotification.status} retry={svgNotification.retry} pending={pending} isEn={isEn} />
@@ -432,11 +432,11 @@ export function StudioWebtoonPanelRhythmPanel(props: StudioWebtoonPanelRhythmPan
             </span>
           </div>
           <h2 className="text-lg font-bold tracking-tight text-fg [word-break:keep-all]">
-            {pick("웹툰 컷 분할 · 여백 리듬 · 대사 호흡 스튜디오", "Webtoon Panel Rhythm & Gutter Studio")}
+            {pick("웹툰 컷 분할과 여백 리듬, 대사 호흡 스튜디오", "Webtoon Panel Rhythm & Gutter Studio")}
           </h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
             {pick(
-              "플랫폼 폭과 독자 엄지 스크롤 속도를 기준으로 컷 체류 시간·침묵 호흡·긴장도 곡선·클리프행어 타이밍을 설계합니다.",
+              "플랫폼 폭과 독자의 엄지 스크롤 속도를 기준으로 컷 체류 시간, 침묵 호흡, 긴장도 곡선, 클리프행어 타이밍을 설계해요.",
               "Design vertical webtoon gutter cadence, dwell timing, tension curves, and cliffhanger drops.",
             )}
           </p>
@@ -535,7 +535,7 @@ export function StudioWebtoonPanelRhythmPanel(props: StudioWebtoonPanelRhythmPan
 
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-xs font-bold text-fg [word-break:keep-all]">{pick("3. 8대 한국 상업 웹툰 세로 연출 리듬 템플릿", "3. Eight Commercial Webtoon Rhythm Templates")}</h3>
+          <h3 className="text-xs font-bold text-fg [word-break:keep-all]">{pick("3. 한국 상업 웹툰 세로 연출 리듬 템플릿 8종", "3. Eight Commercial Webtoon Rhythm Templates")}</h3>
           <span className="text-[11px] text-fg-3 [word-break:keep-all]">{isEn ? activeTemplate.rhythmSignatureEn : activeTemplate.rhythmSignatureKo}</span>
         </div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
@@ -566,8 +566,8 @@ export function StudioWebtoonPanelRhythmPanel(props: StudioWebtoonPanelRhythmPan
             {analysis.warnings.length === 0 ? <CheckCircle2 className="h-4 w-4 text-good" aria-hidden="true" /> : <AlertTriangle className="h-4 w-4 text-warn" aria-hidden="true" />}
             <span className="[word-break:keep-all]">
               {analysis.warnings.length === 0
-                ? pick("리듬 진단 통과 · 단조로움 및 규격 경고 없음", "Pacing Audit Passed · No Warnings")
-                : pick(`리듬 경고 ${analysis.warnings.length}건 — 자동 보정으로 해소 가능`, `${analysis.warnings.length} Rhythm Warnings Detected`)}
+                ? pick("리듬 진단 통과: 단조로움이나 규격 경고가 없어요", "Pacing Audit Passed · No Warnings")
+                : pick(`리듬 경고 ${analysis.warnings.length}건: 자동 보정으로 고칠 수 있어요`, `${analysis.warnings.length} Rhythm Warnings Detected`)}
             </span>
           </div>
           <span className="text-[11px] text-fg-3 tabular-nums">
@@ -688,7 +688,7 @@ export function StudioWebtoonPanelRhythmPanel(props: StudioWebtoonPanelRhythmPan
             <VerticalRhythmStripPreview analysis={analysis} isEn={isEn} />
           </div>
           <p className="text-[11px] text-fg-3 [word-break:keep-all]">
-            {pick("우측 궤적은 컷 중심의 긴장도(0~100)를, 점선은 컷 사이 침묵 여백(px·초)을 나타냅니다.", "The right rail plots per-panel tension (0-100); dashed lines mark gutter pixels and silence breath.")}
+            {pick("우측 궤적은 컷 중심의 긴장도(0~100)를, 점선은 컷 사이 침묵 여백(px·초)을 나타내요.", "The right rail plots per-panel tension (0-100); dashed lines mark gutter pixels and silence breath.")}
           </p>
         </aside>
       </div>

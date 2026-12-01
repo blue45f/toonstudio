@@ -202,8 +202,8 @@ export function recommendSafeAssetReplacements(
     const unmatchedReasonKo =
       bestMatch === null
         ? creditOnlyFixAvailable
-          ? `대체 카탈로그 후보는 없으나 ${record.nameKo}의 저작자 표기를 엔딩 크레딧에 반영하면 출고가 가능합니다.`
-          : `동일 카테고리(${RIGHTS_BOM_CATEGORY_LABELS_KO[record.category]}) 중 요청 배포 범위·유효기간·좌석 여유를 모두 충족하는 상업 안전 대체 어셋이 없습니다.`
+          ? `대체 카탈로그 후보는 없으나 ${record.nameKo}의 저작자 표기를 엔딩 크레딧에 반영하면 출고가 가능해요.`
+          : `동일 카테고리(${RIGHTS_BOM_CATEGORY_LABELS_KO[record.category]}) 중 요청 배포 범위·유효기간·좌석 여유를 모두 충족하는 상업 안전 대체 소재가 없어요.`
         : null;
 
     recommendations.push({

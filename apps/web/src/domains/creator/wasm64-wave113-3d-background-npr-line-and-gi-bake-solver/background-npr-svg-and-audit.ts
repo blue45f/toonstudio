@@ -297,10 +297,10 @@ export function summarizeBackgroundNprBakeKo(
         : "중립 톤";
 
   const bulletsKo: string[] = [
-    `외곽·구조 선화: 실루엣 경계 ${c.silhouetteBoundaryEdges}개, 하드 크리즈 ${c.hardCreaseEdges}개, 재질 경계 ${c.materialSeamEdges}개를 추출했고 공면 삼각화 내부 대각선 ${c.smoothInteriorSuppressed}개를 억제해 잡선 ${c.diagonalClutterCount}건으로 마감했습니다.`,
-    `은선 제거(HLR): 전체 ${c.totalSamplesTested}개 표본 중 앞쪽 구조물에 가린 ${c.occludedSampleCount}개 표본(${c.hiddenSegmentCount}개 구간)을 덜어내 최종 ${c.visibleSegmentCount}개 가시 선분만 남겼습니다.`,
-    `원근 필압 감쇠: 근경 평균 선 굵기 ${da.meanNearLineWidthPx.toFixed(2)}px, 원경 평균 ${da.meanFarLineWidthPx.toFixed(2)}px(배율 ${da.nearToFarWidthRatio.toFixed(2)}배)로 앞뒤 거리감을 살렸습니다.`,
-    `1-바운스 GI 색번짐: 직접광 대비 반사광 비율 ${bouncePct.toFixed(1)}%로 에너지 보존 한계(100% 미만) 안에서 ${warmLabel} 반사광을 입혔습니다.`,
+    `외곽·구조 선화: 실루엣 경계 ${c.silhouetteBoundaryEdges}개, 하드 크리즈 ${c.hardCreaseEdges}개, 재질 경계 ${c.materialSeamEdges}개를 추출했고 공면 삼각화 내부 대각선 ${c.smoothInteriorSuppressed}개를 억제해 잡선 ${c.diagonalClutterCount}건으로 마감했어요.`,
+    `은선 제거(HLR): 전체 ${c.totalSamplesTested}개 표본 중 앞쪽 구조물에 가린 ${c.occludedSampleCount}개 표본(${c.hiddenSegmentCount}개 구간)을 덜어내 최종 ${c.visibleSegmentCount}개 가시 선분만 남겼어요.`,
+    `원근 필압 감쇠: 근경 평균 선 굵기 ${da.meanNearLineWidthPx.toFixed(2)}px, 원경 평균 ${da.meanFarLineWidthPx.toFixed(2)}px(배율 ${da.nearToFarWidthRatio.toFixed(2)}배)로 앞뒤 거리감을 살렸어요.`,
+    `1-바운스 GI 색번짐: 직접광 대비 반사광 비율 ${bouncePct.toFixed(1)}%로 에너지 보존 한계(100% 미만) 안에서 ${warmLabel} 반사광을 입혔어요.`,
   ];
 
   if (isHarmonizedGiResult(giResult)) {
@@ -309,7 +309,7 @@ export function summarizeBackgroundNprBakeKo(
         ? ((1 - giResult.harmonizedBehindContrast / giResult.rawBehindContrast) * 100).toFixed(1)
         : "0.0";
     bulletsKo.push(
-      `2D 캐릭터 조화: 깊이 ${giResult.characterDepthMeters.toFixed(1)}m 뒤 배경 패치 ${giResult.behindPatchCount}개의 명암 요동을 ${contrastDropPct}% 낮추고 전경 ${giResult.foregroundPreservedCount}개는 그대로 유지해 인물 분리 점수를 ${(giResult.rawSeparationScore * 100).toFixed(0)}점에서 ${(giResult.characterSeparationScore * 100).toFixed(0)}점으로 끌어올렸습니다.`,
+      `2D 캐릭터 조화: 깊이 ${giResult.characterDepthMeters.toFixed(1)}m 뒤 배경 패치 ${giResult.behindPatchCount}개의 명암 요동을 ${contrastDropPct}% 낮추고 전경 ${giResult.foregroundPreservedCount}개는 그대로 유지해 인물 분리 점수를 ${(giResult.rawSeparationScore * 100).toFixed(0)}점에서 ${(giResult.characterSeparationScore * 100).toFixed(0)}점으로 끌어올렸어요.`,
     );
   }
 

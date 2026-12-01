@@ -313,7 +313,7 @@ export function renderSketchConsolidationAuditSvg(
 
   if (result.inkStrokes.length === 0) {
     clusterCardsSvg.push(
-      `<text x="${panelX + 18}" y="${panelY + 62}" font-family="Pretendard, Apple SD Gothic Neo, sans-serif" font-size="11" fill="${p.textSecondary}">유효 스트로크가 없어 대기 상태입니다.</text>`,
+      `<text x="${panelX + 18}" y="${panelY + 62}" font-family="Pretendard, Apple SD Gothic Neo, sans-serif" font-size="11" fill="${p.textSecondary}">유효 스트로크가 없어 대기 상태예요.</text>`,
     );
   }
 
@@ -382,19 +382,19 @@ export function summarizeSketchConsolidationKo(
 
   const compressionLineKo =
     m.strokeCountBefore === 0
-      ? "유효한 입력 스트로크가 없어 통합 대상이 비어 있습니다."
-      : `겹쳐 그린 러프 ${m.strokeCountBefore}획을 단일 먹선 ${m.strokeCountAfter}획으로 정리해 획 수를 ${fmt(m.strokeReductionPercent, 1)}% 줄였고, 역방향 왕복 획 ${m.totalReversedAlignedStrokes}건을 기준 방향에 맞춰 자동 반전했습니다.`;
+      ? "유효한 입력 스트로크가 없어 통합 대상이 비어 있어요."
+      : `겹쳐 그린 러프 ${m.strokeCountBefore}획을 단일 먹선 ${m.strokeCountAfter}획으로 정리해 획 수를 ${fmt(m.strokeReductionPercent, 1)}% 줄였고, 역방향 왕복 획 ${m.totalReversedAlignedStrokes}건을 기준 방향에 맞춰 자동 반전했어요.`;
 
   const orthogonalGuardLineKo = orthogonalSafe
-    ? `접선 내적 기준(${fmt(result.options.minTangentCosine, 2)})으로 교차·직교 후보 ${m.orthogonalRejectedPairs}쌍을 분리해 오병합 0건을 유지했습니다.`
-    : `직교·교차선 오병합 ${m.orthogonalFalseMergeCount}건이 감지되어 대역폭(${fmt(result.options.clusterBandwidthPx, 1)}px)과 접선 임계값 재조정이 필요합니다.`;
+    ? `접선 내적 기준(${fmt(result.options.minTangentCosine, 2)})으로 교차·직교 후보 ${m.orthogonalRejectedPairs}쌍을 분리해 오병합 0건을 유지했어요.`
+    : `직교·교차선 오병합 ${m.orthogonalFalseMergeCount}건이 감지되어 대역폭(${fmt(result.options.clusterBandwidthPx, 1)}px)과 접선 임계값 재조정이 필요해요.`;
 
-  const robustFittingLineKo = `후버 IRLS(${result.options.irlsIterations}회, δ=${fmt(result.options.huberDeltaPx, 1)}px)로 외곽 삐침 ${m.totalOutlierSuppressedStrokes}건을 억제했고 평균 잔차 RMSE ${fmt(m.meanClusterResidualRmsePx, 2)}px(단독 무훼손 통과 ${m.singleStrokePassthroughCount}획)를 기록했습니다.`;
+  const robustFittingLineKo = `후버 IRLS(${result.options.irlsIterations}회, δ=${fmt(result.options.huberDeltaPx, 1)}px)로 외곽 삐침 ${m.totalOutlierSuppressedStrokes}건을 억제했고 평균 잔차 RMSE ${fmt(m.meanClusterResidualRmsePx, 2)}px(단독 무훼손 통과 ${m.singleStrokePassthroughCount}획)를 기록했어요.`;
 
-  const gpenWidthLineKo = `G펜 선폭(${fmt(result.options.gpenBaseWidthPx, 1)}~${fmt(result.options.gpenMaxWidthPx, 1)}px)은 양 끝단 테이퍼(끝/중앙 폭비 ${fmt(m.meanTipToMidWidthRatio, 2)})와 중첩 밀도·곡률 가중치로 복원했습니다.`;
+  const gpenWidthLineKo = `G펜 선폭(${fmt(result.options.gpenBaseWidthPx, 1)}~${fmt(result.options.gpenMaxWidthPx, 1)}px)은 양 끝단 테이퍼(끝/중앙 폭비 ${fmt(m.meanTipToMidWidthRatio, 2)})와 중첩 밀도·곡률 가중치로 복원했어요.`;
 
   const accuracyLineKo = accuracy
-    ? `참 곡선 기준 중앙선 RMSE ${fmt(accuracy.centerlineRmsePx, 2)}px로 개별 러프 평균 RMSE(${fmt(accuracy.meanRawStrokeRmsePx, 2)}px) 대비 오차를 ${fmt(accuracy.rmseReductionPercent, 1)}% 낮췄습니다.`
+    ? `참 곡선 기준 중앙선 RMSE ${fmt(accuracy.centerlineRmsePx, 2)}px로 개별 러프 평균 RMSE(${fmt(accuracy.meanRawStrokeRmsePx, 2)}px) 대비 오차를 ${fmt(accuracy.rmseReductionPercent, 1)}% 낮췄어요.`
     : null;
 
   const bulletLinesKo: string[] = [

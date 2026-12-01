@@ -99,18 +99,18 @@ function resolveRiskLevel(score: number): "low" | "moderate" | "high" | "critica
 function buildDipReason(avgDialogueLoad: number, avgEngagement: number): { readonly ko: string; readonly en: string } {
   if (avgDialogueLoad >= 72) {
     return {
-      ko: "대사·말풍선 밀도가 임계치를 넘어 독자 스크롤 호흡이 급격히 느려지는 중반 늘어짐 구간입니다.",
+      ko: "대사와 말풍선이 너무 많아 독자의 스크롤이 크게 느려지는 중반 늘어짐 구간이에요.",
       en: "Dialogue and balloon density exceed threshold, creating a mid-episode pacing drag.",
     };
   }
   if (avgEngagement < 40) {
     return {
-      ko: "시각적 동세와 장면 전환이 연속으로 정체되어 이탈 위험이 집중되는 침체 구간입니다.",
+      ko: "움직임과 장면 전환이 계속 멈춰 있어 이탈 위험이 몰리는 침체 구간이에요.",
       en: "Consecutive low motion and static scenes create a sharp retention drop-off trough.",
     };
   }
   return {
-    ko: "연출 완급 대비 설명 컷 비중이 높아 독자 몰입이 완만하게 식는 주의 구간입니다.",
+    ko: "연출 완급에 비해 설명 컷이 많아 몰입이 서서히 식는 주의 구간이에요.",
     en: "Exposition weight outpaces visual momentum, softening reader engagement.",
   };
 }
@@ -320,7 +320,7 @@ export function analyzeEpisodeHookAndRetention(input: EpisodeRetentionInput): Ep
       prescriptionId: `ep${input.episodeNumber}-rx-cadence`, type: "inject-scene-shift", priority: "medium",
       targetCutRange: [midIdx, Math.min(sortedCuts[sortedCuts.length - 1].cutIndex, midIdx + 1)],
       titleKo: "장면 전환 빈도 보강", titleEn: "Increase Scene Transition Cadence",
-      actionKo: `10컷당 장면 전환(${sceneTransitionRatePer10Cuts}회)이 장르 권장(${bench.targetTransitionsPer10Cuts}회)보다 낮습니다. 중반 전환 컷을 보태세요.`,
+      actionKo: `10컷당 장면 전환(${sceneTransitionRatePer10Cuts}회)이 장르 권장(${bench.targetTransitionsPer10Cuts}회)보다 낮아요. 중반 전환 컷을 보태세요.`,
       actionEn: `Scene shifts (${sceneTransitionRatePer10Cuts}/10 cuts) trail the genre target (${bench.targetTransitionsPer10Cuts}). Add a mid-episode shift.`,
       expectedDropReductionPct: 5.5,
     });
@@ -345,7 +345,7 @@ export function analyzeFreeArcRetention(episodes: readonly EpisodeRetentionInput
     return {
       episodeReports: [], freeEpisodeCount: 0, averageRetentionScore: 0,
       bottleneckEpisodeNumber: null, paidWallReadinessScore: 0,
-      summaryKo: "분석할 회차 데이터가 없습니다.", summaryEn: "No episodes provided for retention analysis.",
+      summaryKo: "분석할 회차 데이터가 없어요.", summaryEn: "No episodes provided for retention analysis.",
     };
   }
   const averageRetentionScore = round1(scope.reduce((sum, rep) => sum + rep.overallRetentionScore, 0) / scope.length);

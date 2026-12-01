@@ -36,8 +36,8 @@ export function StudioWorkSessionComposer({ workId, actorId, controller, busy, s
     });
   }}>
     <h3 className="font-semibold">{bt("새 작업 세션", "New work session")}</h3>
-    <p className="text-sm text-fg-2">{bt("기존 고정 검수본과 실제 팀원으로 초안을 저장합니다. 참여·작업 시작·미디어 사용은 각각 별도 행동입니다.", "Save a draft with an existing pinned review and actual teammates. Joining, starting and using media are separate actions.")}</p>
-    {titleStorageError || purposeStorageError ? <p role="status" className="text-sm">{bt("탭 복구 저장을 사용할 수 없습니다. 입력은 현재 화면에만 남으므로 닫기 전에 복사하세요.", "Tab recovery storage is unavailable. Copy your text before closing this view.")}</p> : null}
+    <p className="text-sm text-fg-2">{bt("기존 고정 검수본과 실제 팀원으로 초안을 저장해요. 참여, 작업 시작, 미디어 사용은 각각 따로 해요.", "Save a draft with an existing pinned review and actual teammates. Joining, starting and using media are separate actions.")}</p>
+    {titleStorageError || purposeStorageError ? <p role="status" className="text-sm">{bt("탭 복구용 저장을 쓸 수 없어요. 입력한 내용은 지금 화면에만 남으니 닫기 전에 복사하세요.", "Tab recovery storage is unavailable. Copy your text before closing this view.")}</p> : null}
     <fieldset disabled={saving} className="space-y-3">
       <label className="block text-sm">{bt("세션 제목", "Session title")}<input required className={control} maxLength={160} value={title} onChange={(event) => setTitle(event.target.value)} /></label>
       <label className="block text-sm">{bt("이번 작업의 목적", "Purpose")}<textarea required className={`${control} min-h-24 py-2`} maxLength={1000} value={purpose} onChange={(event) => setPurpose(event.target.value)} /></label>
@@ -50,7 +50,7 @@ export function StudioWorkSessionComposer({ workId, actorId, controller, busy, s
         <option value="">{bt("검수본을 선택하세요", "Select a review")}</option>
         {choices?.ok ? choices.choices.map((item) => <option key={item.subject.reviewId} value={item.subject.reviewId}>{item.title} · {item.subject.revisionId}</option>) : null}
       </select></label>
-      {!choices ? <p role="status">{bt("검수본을 확인 중입니다.", "Checking review inputs.")}</p> : !choices.ok || !choices.choices.length ? <p role="status">{bt("사용 가능한 고정 검수본이 없습니다. 검수 작업실에서 제출본과 권한을 먼저 확인하세요.", "No available pinned input. Check submissions and access in the review workspace.")}</p> : null}
+      {!choices ? <p role="status">{bt("검수본을 확인하고 있어요.", "Checking review inputs.")}</p> : !choices.ok || !choices.choices.length ? <p role="status">{bt("사용 가능한 고정 검수본이 없어요. 검수 작업실에서 제출본과 권한을 먼저 확인하세요.", "No available pinned input. Check submissions and access in the review workspace.")}</p> : null}
       <button className={control} type="button" onClick={() => { retry((value) => value + 1); roster.refresh(); }}>{bt("입력본·팀원 다시 확인", "Refresh inputs and teammates")}</button>
       <fieldset className="space-y-1"><legend className="text-sm font-semibold">{bt("초대할 팀원", "Invite teammates")}</legend>
         {members.map((member) => <label className="flex min-h-11 items-center gap-2 text-sm" key={member.userId}>
@@ -58,7 +58,7 @@ export function StudioWorkSessionComposer({ workId, actorId, controller, busy, s
             onChange={(event) => setInvitees((value) => event.target.checked ? [...value, member.userId] : value.filter((id) => id !== member.userId))} />
           {member.name} · {member.role}
         </label>)}
-        {!roster.members ? <p className="text-sm" role="status">{bt("팀원 권한 확인 중이거나 확인할 수 없습니다. 팀원 선택은 최신 목록에서만 가능합니다.", "Teammate access is loading or unavailable. Select only from the current verified roster.")}</p> : null}
+        {!roster.members ? <p className="text-sm" role="status">{bt("팀원 권한을 확인하고 있거나 확인할 수 없어요. 팀원은 최신 목록에서만 고를 수 있어요.", "Teammate access is loading or unavailable. Select only from the current verified roster.")}</p> : null}
       </fieldset>
       <button type="submit" className="min-h-11 rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent" disabled={busy || !choice || !title.trim() || !purpose.trim()}>
         {bt("세션 초안 저장", "Save session draft")}

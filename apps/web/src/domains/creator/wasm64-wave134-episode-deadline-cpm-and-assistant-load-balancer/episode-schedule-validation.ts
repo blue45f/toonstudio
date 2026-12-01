@@ -100,7 +100,7 @@ export function normalizeTeamMembers(
     if (memberId.length === 0) {
       errors.push({
         code: "INVALID_MEMBER_ID",
-        detailKo: `인덱스 ${i} 팀원의 memberId가 비어 있습니다.`,
+        detailKo: `인덱스 ${i} 팀원의 memberId가 비어 있어요.`,
       });
       continue;
     }
@@ -108,7 +108,7 @@ export function normalizeTeamMembers(
       errors.push({
         code: "DUPLICATE_MEMBER_ID",
         memberId,
-        detailKo: `팀원 식별자(${memberId})가 중복 등록되었습니다.`,
+        detailKo: `팀원 식별자(${memberId})가 중복 등록됐어요.`,
       });
       continue;
     }
@@ -124,7 +124,7 @@ export function normalizeTeamMembers(
         );
     if (speedInvalid || speedMultiplier !== raw.speedMultiplier) {
       warnings.push(
-        `팀원 ${memberId}의 속도 계수(${String(raw.speedMultiplier)})를 안전 범위 ${speedMultiplier}로 보정했습니다.`,
+        `팀원 ${memberId}의 속도 계수(${String(raw.speedMultiplier)})를 안전 범위 ${speedMultiplier}로 보정했어요.`,
       );
     }
 
@@ -137,7 +137,7 @@ export function normalizeTeamMembers(
         : clampFinite(rawHealthy, 1, 24, DEFAULT_MAX_HEALTHY_HOURS_PER_DAY);
     if (healthyInvalid || (rawHealthy !== undefined && maxHealthyHoursPerDay !== rawHealthy)) {
       warnings.push(
-        `팀원 ${memberId}의 일 건강 작업 한계(${String(rawHealthy)})를 ${maxHealthyHoursPerDay}시간으로 보정했습니다.`,
+        `팀원 ${memberId}의 일 건강 작업 한계(${String(rawHealthy)})를 ${maxHealthyHoursPerDay}시간으로 보정했어요.`,
       );
     }
 
@@ -145,7 +145,7 @@ export function normalizeTeamMembers(
     const availableDays = daysInvalid ? 0 : clampFinite(raw.availableDays, 0, MAX_DAYS_CAP, 0);
     if (daysInvalid || availableDays !== raw.availableDays) {
       warnings.push(
-        `팀원 ${memberId}의 가용 일수(${String(raw.availableDays)})를 ${availableDays}일로 보정했습니다.`,
+        `팀원 ${memberId}의 가용 일수(${String(raw.availableDays)})를 ${availableDays}일로 보정했어요.`,
       );
     }
 
@@ -186,7 +186,7 @@ export function normalizeAndValidateTasks(
     if (taskId.length === 0) {
       errors.push({
         code: "INVALID_TASK_ID",
-        detailKo: `인덱스 ${i} 작업의 taskId가 비어 있습니다.`,
+        detailKo: `인덱스 ${i} 작업의 taskId가 비어 있어요.`,
       });
       continue;
     }
@@ -194,7 +194,7 @@ export function normalizeAndValidateTasks(
       errors.push({
         code: "DUPLICATE_TASK_ID",
         taskId,
-        detailKo: `작업 식별자(${taskId})가 중복 등록되었습니다.`,
+        detailKo: `작업 식별자(${taskId})가 중복 등록됐어요.`,
       });
       continue;
     }
@@ -205,7 +205,7 @@ export function normalizeAndValidateTasks(
       : clampFinite(raw.estimatedBaseHours, 0, MAX_HOURS_CAP, 0);
     if (hoursInvalid || estimatedBaseHours !== raw.estimatedBaseHours) {
       warnings.push(
-        `작업 ${taskId}의 기준 공수(${String(raw.estimatedBaseHours)})를 ${estimatedBaseHours}시간으로 보정했습니다.`,
+        `작업 ${taskId}의 기준 공수(${String(raw.estimatedBaseHours)})를 ${estimatedBaseHours}시간으로 보정했어요.`,
       );
     }
 
@@ -216,14 +216,14 @@ export function normalizeAndValidateTasks(
         code: "UNKNOWN_MEMBER",
         taskId,
         memberId: assignedMemberId,
-        detailKo: `작업 ${taskId}에 지정된 팀원(${assignedMemberId || "미지정"})을 찾을 수 없습니다.`,
+        detailKo: `작업 ${taskId}에 지정된 팀원(${assignedMemberId || "미지정"})을 찾을 수 없어요.`,
       });
     } else if (!member.eligibleStages.includes(raw.stage)) {
       errors.push({
         code: "INELIGIBLE_STAGE_ASSIGNMENT",
         taskId,
         memberId: assignedMemberId,
-        detailKo: `팀원 ${member.nameKo}(${assignedMemberId})은(는) ${raw.stage} 공정 자격이 없습니다.`,
+        detailKo: `팀원 ${member.nameKo}(${assignedMemberId})은(는) ${raw.stage} 공정 자격이 없어요.`,
       });
     }
 
@@ -254,7 +254,7 @@ export function normalizeAndValidateTasks(
         errors.push({
           code: "MISSING_DEPENDENCY",
           taskId: task.taskId,
-          detailKo: `작업 ${task.taskId}의 선행 의존 작업(${depId})이 존재하지 않습니다.`,
+          detailKo: `작업 ${task.taskId}의 선행 의존 작업(${depId})이 존재하지 않아요.`,
         });
       }
     }

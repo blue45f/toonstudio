@@ -365,7 +365,7 @@ export function buildPacingRehearsalReport(input: BuildPacingRehearsalReportInpu
     "",
     ...(prioritizedActions.length > 0
       ? ["## 출고 전 우선 보정 권장 항목", ...prioritizedActions.slice(0, 8).map((a) => `- (${a.priority}) ${a.messageKo}`)]
-      : ["## 출고 전 점검 결과", "- 시선 탈취, 반전 호흡 급전환, 장문 과밀 위험이 발견되지 않았습니다."]),
+      : ["## 출고 전 점검 결과", "- 시선 탈취, 반전 호흡 급전환, 장문 과밀 위험이 발견되지 않았어요."]),
   ];
 
   return {

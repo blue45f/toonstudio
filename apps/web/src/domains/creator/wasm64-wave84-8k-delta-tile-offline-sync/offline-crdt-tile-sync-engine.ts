@@ -348,7 +348,7 @@ export class OfflineMultiDeviceTileSyncNode {
   /** 충돌 보관함에 보존된 패자 타일의 원본 픽셀을 SHA-256 검증 후 복원한다. */
   public readConflictTilePixels(conflictId: string): TileReadResult {
     const entry = this.conflictArchive.get(conflictId);
-    if (!entry) return { ok: false, code: "BLOB_MISSING", message: `충돌 보관 ID(${conflictId})가 없습니다.` };
+    if (!entry) return { ok: false, code: "BLOB_MISSING", message: `충돌 보관 ID(${conflictId})가 없어요.` };
     return this.store.readBlobByHashVerified(entry.archivedMetadata.tileHash);
   }
 
@@ -467,7 +467,7 @@ export class OfflineMultiDeviceTileSyncNode {
       const item = packet.items[i];
       if (!item) continue;
       if (!constantTimeEqualHex(item.deltaBlob.targetTileHash, item.metadata.tileHash)) {
-        rejected.push({ tileKey: item.metadata.tileKey, expectedHash: item.metadata.tileHash, code: "TARGET_HASH_MISMATCH", message: "메타데이터 해시와 델타 대상 해시가 다릅니다." });
+        rejected.push({ tileKey: item.metadata.tileKey, expectedHash: item.metadata.tileHash, code: "TARGET_HASH_MISMATCH", message: "메타데이터 해시와 델타 대상 해시가 달라요." });
         continue;
       }
       const imp = this.store.importVerifiedDeltaBlob(item.deltaBlob);

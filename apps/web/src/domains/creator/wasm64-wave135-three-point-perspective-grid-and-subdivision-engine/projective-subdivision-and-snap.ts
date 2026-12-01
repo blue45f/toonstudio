@@ -160,7 +160,7 @@ function buildNormalizedStops(count: number, weights?: readonly number[]): reado
     for (let i = 0; i < count; i += 1) {
       const w = weights[i];
       if (!Number.isFinite(w) || w <= 0) {
-        throw new Error("분할 가중치는 모두 양의 유한수여야 합니다.");
+        throw new Error("분할 가중치는 모두 양의 유한수여야 해요.");
       }
       total += w;
     }
@@ -184,7 +184,7 @@ export function subdividePerspectiveQuad(
   options: SubdividePerspectiveQuadOptions,
 ): SubdividedPerspectiveQuadResult {
   if (!isConvexNonDegenerateQuad(quad)) {
-    throw new Error("원근 등분할 대상 사변형은 비퇴화 볼록 사변형(TL·TR·BR·BL 순서)이어야 합니다.");
+    throw new Error("원근 등분할 대상 사변형은 비퇴화 볼록 사변형(TL·TR·BR·BL 순서)이어야 해요.");
   }
 
   const cols = Math.round(clampFinitePerspective(options.cols, 1, 128, 4));

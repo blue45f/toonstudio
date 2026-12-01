@@ -214,7 +214,7 @@ export function computeCamelotHarmonicDistance(
   const parsedB = parseCamelotKey(keyB);
   if (!parsedA || !parsedB) {
     throw new RangeError(
-      `유효하지 않은 카멜롯 키 입력입니다: "${String(keyA)}" -> "${String(keyB)}" (허용 범위: 1A~12A, 1B~12B)`,
+      `유효하지 않은 카멜롯 키 입력이에요: "${String(keyA)}" -> "${String(keyB)}" (허용 범위: 1A~12A, 1B~12B)`,
     );
   }
 
@@ -232,13 +232,13 @@ export function computeCamelotHarmonicDistance(
   if (distance === 0) {
     compatibility = "harmonic-compatible";
     relationKind = "identical";
-    recommendationKo = "동일 조이므로 바로 정전력 크로스페이드할 수 있습니다.";
+    recommendationKo = "동일 조이므로 바로 정전력 크로스페이드할 수 있어요.";
   } else if (distance === 1) {
     compatibility = "harmonic-compatible";
     relationKind = modeChanged ? "relative-major-minor" : "adjacent-fifth";
     recommendationKo = modeChanged
-      ? "상대 장단조(A↔B) 관계로 자연스럽게 분위기를 전환할 수 있습니다."
-      : "카멜롯 인접 5도권(±1) 관계로 자연스럽게 크로스페이드할 수 있습니다.";
+      ? "상대 장단조(A↔B) 관계로 자연스럽게 분위기를 전환할 수 있어요."
+      : "카멜롯 인접 5도권(±1) 관계로 자연스럽게 크로스페이드할 수 있어요.";
   } else if (distance < safeThreshold) {
     compatibility = "energy-shift-caution";
     relationKind = modeChanged ? "diagonal-mode-shift" : "energy-boost-two-steps";
@@ -248,7 +248,7 @@ export function computeCamelotHarmonicDistance(
     compatibility = "harmonic-clash-warning";
     relationKind = "dissonant-clash";
     recommendSilenceBridge = true;
-    recommendationKo = `카멜롯 거리 ${distance}의 불협화음 구간입니다. 사이에 극적 무음 컷(브리지)을 넣거나 인접 조 트랙으로 교체하세요.`;
+    recommendationKo = `카멜롯 거리 ${distance}의 불협화음 구간이에요. 사이에 극적 무음 컷(브리지)을 넣거나 인접 조 트랙으로 교체하세요.`;
   }
 
   return {
@@ -500,7 +500,7 @@ export function auditEpisodeBgmCueSheet(
         endYPx: cue.endYPx,
         metricValue: round3(cue.targetLufs),
         thresholdValue: round3(maxAllowedLufs),
-        messageKo: `큐 "${cue.cueId}"(${cue.titleKo})의 목표 음량이 ${cue.targetLufs.toFixed(1)} LUFS로 웹툰 권장 상한(${maxAllowedLufs.toFixed(1)} LUFS)을 ${excessDb.toFixed(1)} dB 초과합니다.`,
+        messageKo: `큐 "${cue.cueId}"(${cue.titleKo})의 목표 음량이 ${cue.targetLufs.toFixed(1)} LUFS로 웹툰 권장 상한(${maxAllowedLufs.toFixed(1)} LUFS)을 ${excessDb.toFixed(1)} dB 초과해요.`,
         remediationKo: `트랙 게인을 ${excessDb.toFixed(1)} dB 이상 낮춰 ${maxAllowedLufs.toFixed(1)} LUFS 이하로 맞추세요.`,
       });
     }
@@ -520,8 +520,8 @@ export function auditEpisodeBgmCueSheet(
         endYPx: sc.endYPx,
         metricValue: spatialFadeMs,
         thresholdValue: minAntiClickFadeMs,
-        messageKo: `극적 무음 컷 "${sc.cueId}"의 공간 페이드 환산 시간이 ${spatialFadeMs.toFixed(1)}ms로 짧습니다(실시간 재생 시 ${minAntiClickFadeMs}ms 안티클릭 페이드로 자동 보정됨).`,
-        remediationKo: `정독 속도(${referenceVelocity} px/s) 기준 최소 ${Math.ceil((minAntiClickFadeMs / 1000) * referenceVelocity)}px 이상 fadeInPx/fadeOutPx를 설정하면 시각·청각 타이밍이 더 잘 맞습니다.`,
+        messageKo: `극적 무음 컷 "${sc.cueId}"의 공간 페이드 환산 시간이 ${spatialFadeMs.toFixed(1)}ms로 짧아요(실시간 재생 시 ${minAntiClickFadeMs}ms 안티클릭 페이드로 자동 보정됨).`,
+        remediationKo: `정독 속도(${referenceVelocity} px/s) 기준 최소 ${Math.ceil((minAntiClickFadeMs / 1000) * referenceVelocity)}px 이상 fadeInPx/fadeOutPx를 설정하면 시각·청각 타이밍이 더 잘 맞아요.`,
       });
     }
   }
@@ -538,7 +538,7 @@ export function auditEpisodeBgmCueSheet(
       endYPx: muddy.endYPx,
       metricValue: muddy.overlapCount,
       thresholdValue: 2,
-      messageKo: `${muddy.startYPx}~${muddy.endYPx}px 구간에서 BGM ${muddy.overlapCount}개(${muddy.overlappingCueIds.join(", ")})가 동시에 겹쳐 음향이 혼탁해집니다.`,
+      messageKo: `${muddy.startYPx}~${muddy.endYPx}px 구간에서 BGM ${muddy.overlapCount}개(${muddy.overlappingCueIds.join(", ")})가 동시에 겹쳐 음향이 혼탁해져요.`,
       remediationKo: "크로스페이드는 인접 2개 트랙만 겹치도록 앞선 트랙의 종료 지점을 당기거나 다음 트랙 시작을 늦추세요.",
     });
   }
@@ -587,7 +587,7 @@ export function auditEpisodeBgmCueSheet(
         endYPx: hasOverlap ? overlapEnd : cueB.startYPx,
         metricValue: lufsDeltaDb,
         thresholdValue: round3(maxAdjacentLufsJumpDb),
-        messageKo: `"${cueA.cueId}"(${cueA.targetLufs.toFixed(1)} LUFS) → "${cueB.cueId}"(${cueB.targetLufs.toFixed(1)} LUFS) 전환에서 라우드니스가 ${lufsDeltaDb.toFixed(1)} dB 급변합니다(기준 ${maxAdjacentLufsJumpDb.toFixed(1)} dB 이내).`,
+        messageKo: `"${cueA.cueId}"(${cueA.targetLufs.toFixed(1)} LUFS) → "${cueB.cueId}"(${cueB.targetLufs.toFixed(1)} LUFS) 전환에서 라우드니스가 ${lufsDeltaDb.toFixed(1)} dB 급변해요(기준 ${maxAdjacentLufsJumpDb.toFixed(1)} dB 이내).`,
         remediationKo: "두 트랙의 마스터링 라우드니스 차이를 3.0 dB 이내로 정렬하세요.",
       });
     }
@@ -601,7 +601,7 @@ export function auditEpisodeBgmCueSheet(
         endYPx: hasOverlap ? overlapEnd : cueB.startYPx,
         metricValue: camelot.distance,
         thresholdValue: clashDistanceThreshold - 1,
-        messageKo: `"${cueA.cueId}"(${cueA.musicalKeyCamelot}) → "${cueB.cueId}"(${cueB.musicalKeyCamelot}) 전환의 카멜롯 거리가 ${camelot.distance}로 화성 충돌 위험이 큽니다.`,
+        messageKo: `"${cueA.cueId}"(${cueA.musicalKeyCamelot}) → "${cueB.cueId}"(${cueB.musicalKeyCamelot}) 전환의 카멜롯 거리가 ${camelot.distance}로 화성 충돌 위험이 커요.`,
         remediationKo: camelot.recommendationKo,
       });
     }

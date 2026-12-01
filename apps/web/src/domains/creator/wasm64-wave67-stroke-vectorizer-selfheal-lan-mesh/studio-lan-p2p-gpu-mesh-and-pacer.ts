@@ -402,7 +402,7 @@ export function planLanP2pMeshOffload(
       estimatedSpeedupRatio: 1,
       fallbackContract,
       peerSelection,
-      statusMessageKo: "조건(RTT 4ms 이하·VRAM·전원)에 맞는 로컬 LAN 피어가 없어 기기에서 바로 실행합니다.",
+      statusMessageKo: "조건(RTT 4ms 이하·VRAM·전원)에 맞는 로컬 LAN 피어가 없어 기기에서 바로 실행해요.",
     };
   }
 
@@ -421,7 +421,7 @@ export function planLanP2pMeshOffload(
       estimatedSpeedupRatio: speedupRatio,
       fallbackContract,
       peerSelection,
-      statusMessageKo: "배터리 잔량이 매우 낮아 무선 전송 끊김을 막기 위해 로컬에서 안전하게 실행합니다.",
+      statusMessageKo: "배터리 잔량이 매우 낮아 무선 전송 끊김을 막기 위해 로컬에서 안전하게 실행해요.",
     };
   }
 
@@ -444,7 +444,7 @@ export function planLanP2pMeshOffload(
       estimatedSpeedupRatio: speedupRatio,
       fallbackContract,
       peerSelection,
-      statusMessageKo: "즉각 반응이 필요한 가벼운 작업이라 네트워크 왕복 없이 로컬에서 처리합니다.",
+      statusMessageKo: "즉각 반응이 필요한 가벼운 작업이라 네트워크 왕복 없이 로컬에서 처리해요.",
     };
   }
 
@@ -460,7 +460,7 @@ export function planLanP2pMeshOffload(
       estimatedSpeedupRatio: speedupRatio,
       fallbackContract,
       peerSelection,
-      statusMessageKo: `로컬 VRAM이 부족해 같은 LAN의 ${bestPeer.displayName}(${bestPeer.rttMs.toFixed(1)}ms)으로 작업을 넘깁니다.`,
+      statusMessageKo: `로컬 VRAM이 부족해 같은 LAN의 ${bestPeer.displayName}(${bestPeer.rttMs.toFixed(1)}ms)으로 작업을 넘겨요.`,
     };
   }
 
@@ -479,7 +479,7 @@ export function planLanP2pMeshOffload(
       estimatedSpeedupRatio: speedupRatio,
       fallbackContract,
       peerSelection,
-      statusMessageKo: `기기 발열을 줄이기 위해 로컬 LAN의 ${bestPeer.displayName}으로 연산을 분산합니다.`,
+      statusMessageKo: `기기 발열을 줄이기 위해 로컬 LAN의 ${bestPeer.displayName}으로 연산을 분산해요.`,
     };
   }
 
@@ -495,7 +495,7 @@ export function planLanP2pMeshOffload(
       estimatedSpeedupRatio: speedupRatio,
       fallbackContract,
       peerSelection,
-      statusMessageKo: `배터리 소모를 아끼기 위해 전원이 연결된 ${bestPeer.displayName}으로 무거운 연산을 오프로드합니다.`,
+      statusMessageKo: `배터리 소모를 아끼기 위해 전원이 연결된 ${bestPeer.displayName}으로 무거운 연산을 오프로드해요.`,
     };
   }
 
@@ -511,7 +511,7 @@ export function planLanP2pMeshOffload(
       estimatedSpeedupRatio: speedupRatio,
       fallbackContract,
       peerSelection,
-      statusMessageKo: `로컬 LAN의 ${bestPeer.displayName}(${bestPeer.rttMs.toFixed(1)}ms)이 ${speedupRatio.toFixed(1)}배 빨라 자동으로 오프로드합니다.`,
+      statusMessageKo: `로컬 LAN의 ${bestPeer.displayName}(${bestPeer.rttMs.toFixed(1)}ms)이 ${speedupRatio.toFixed(1)}배 빨라 자동으로 오프로드해요.`,
     };
   }
 
@@ -526,7 +526,7 @@ export function planLanP2pMeshOffload(
     estimatedSpeedupRatio: speedupRatio,
     fallbackContract,
     peerSelection,
-    statusMessageKo: "전송 시간을 포함하면 로컬 실행이 더 빨라 기기에서 바로 처리합니다.",
+    statusMessageKo: "전송 시간을 포함하면 로컬 실행이 더 빨라 기기에서 바로 처리해요.",
   };
 }
 
@@ -557,8 +557,8 @@ export function handlePeerDisconnectFailover(
     frameDropCount,
     activeTileScale: activePlan.fallbackContract.degradedLocalTileScale,
     noticeKo: withinSingleFrameBudget
-      ? `LAN 피어 연결이 끊겨 ${totalFailoverMs.toFixed(1)}ms 만에 로컬 실행으로 끊김 없이 전환했습니다.`
-      : `LAN 피어 연결이 끊겨 로컬 실행으로 전환했습니다(${totalFailoverMs.toFixed(1)}ms 소요).`,
+      ? `LAN 피어 연결이 끊겨 ${totalFailoverMs.toFixed(1)}ms 만에 로컬 실행으로 끊김 없이 전환했어요.`
+      : `LAN 피어 연결이 끊겨 로컬 실행으로 전환했어요(${totalFailoverMs.toFixed(1)}ms 소요).`,
   };
 }
 
@@ -624,20 +624,20 @@ export function evaluateCreativeErgonomicPacing(
       ? "취소가 잦아졌어요. 5분만 쉬고 이어가면 선이 깔끔해져요"
       : "집중해서 오래 그리셨어요. 5분 정도 쉬어갈 타이밍이에요";
     guidanceKo =
-      "작업 속도와 리듬이 조금 느려졌어요. 잠깐 화면에서 눈을 떼고 손가락을 가볍게 풀어준 뒤 돌아오면 디테일 정리가 수월해집니다.";
+      "작업 속도와 리듬이 조금 느려졌어요. 잠깐 화면에서 눈을 떼고 손가락을 가볍게 풀어준 뒤 돌아오면 디테일 정리가 수월해져요.";
     suggestedStretchActivityKo = "손가락 깍지 끼고 10초 기지개 켜기, 손목 천천히 5회 돌리기";
   } else if (workRhythmLoadIndex >= 26 || detectedSignals.length >= 1) {
     pacingLevel = "gentle-nudge";
     suggestedBreakMinutes = 3;
     headlineKo = "잠깐 손을 털고 눈을 쉬어갈 타이밍이에요";
     guidanceKo =
-      "현재 작업 흐름을 유지하면서 2~3분만 가볍게 스트레칭해 두면 다음 컷 선화 집중력이 오래 유지됩니다.";
+      "현재 작업 흐름을 유지하면서 2~3분만 가볍게 스트레칭해 두면 다음 컷 선화 집중력이 오래 유지돼요.";
     suggestedStretchActivityKo = "먼 곳 20초 바라보기, 손바닥 폈다 쥐기 5회";
   } else {
     pacingLevel = "flow";
     suggestedBreakMinutes = 0;
     headlineKo = "지금 작업 리듬이 안정적이에요";
-    guidanceKo = "획 속도와 취소 빈도가 평소 페이스를 잘 유지하고 있습니다. 편하게 작업을 이어가세요.";
+    guidanceKo = "획 속도와 취소 빈도가 평소 페이스를 잘 유지하고 있어요. 편하게 작업을 이어가세요.";
     suggestedStretchActivityKo = null;
   }
 
@@ -656,7 +656,7 @@ export function evaluateCreativeErgonomicPacing(
     pacingLevel,
     workRhythmLoadIndex,
     isMedicalAdvice: false,
-    nonMedicalNoticeKo: "작업 리듬 기록을 바탕으로 안내하는 일반 휴식 가이드입니다.",
+    nonMedicalNoticeKo: "작업 리듬 기록을 바탕으로 안내하는 일반 휴식 가이드예요.",
     detectedSignals,
     headlineKo,
     guidanceKo,

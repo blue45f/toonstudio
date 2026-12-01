@@ -615,8 +615,8 @@ describe("Wave 156 — 순수 OKLCH SVG 렌더러 & 한국어 레터링 감독 Q
     expect(brief.sfxManifestSha256Hex).toMatch(/^[0-9a-f]{64}$/);
     expect(brief.headlineKo).toContain("합격");
     expect(brief.summaryParagraphKo).toContain("2026-11-28");
-    expect(brief.summaryParagraphKo).not.toContain("가능하게 합니다");
-    expect(brief.summaryParagraphKo).not.toContain("경험을 제공합니다");
+    expect(brief.summaryParagraphKo).not.toContain("가능하게 해요");
+    expect(brief.summaryParagraphKo).not.toContain("경험을 제공해요");
   });
 
   it("36. 자동 안전 감쇠가 발동한 워프는 WARN 등급, 접힘 미보정 또는 WGSL 오류 시 FAIL 등급을 반환한다", () => {

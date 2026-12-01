@@ -364,7 +364,7 @@ export function validateShadowGuideOverlayWgsl(wgslSource: string): ShadowGuideW
         {
           id: "source-length",
           passed: false,
-          detailKo: "WGSL 소스가 비어 있거나 최대 길이(65,536자)를 초과했습니다.",
+          detailKo: "WGSL 소스가 비어 있거나 최대 길이(65,536자)를 초과했어요.",
         },
       ],
       errors: ["source-length: WGSL source empty or exceeds 65536 bytes"],
@@ -391,8 +391,8 @@ export function validateShadowGuideOverlayWgsl(wgslSource: string): ShadowGuideW
       id: "delimiters-balanced",
       passed: balanced,
       detailKo: balanced
-        ? "중괄호({})·소괄호(())·대괄호([]) 균형이 정상입니다."
-        : "중괄호·소괄호·대괄호 짝이 맞지 않습니다.",
+        ? "중괄호({})·소괄호(())·대괄호([]) 균형이 정상이에요."
+        : "중괄호·소괄호·대괄호 짝이 맞지 않아요.",
     },
     {
       id: "compute-entrypoint",

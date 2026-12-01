@@ -640,7 +640,7 @@ describe("Wave 158 — 복구 증명 SHA-256, 순수 OKLCH SVG 및 통합 오케
   it("한국어 보고서 문구에 어색한 번역투 상투어(AI 슬롭)가 포함되지 않는다", () => {
     const result = runOpfsWalCrashRecoveryAndQuotaPlan(createSampleOpfsWalRecoveryScenario());
     const joined = [result.report.headlineKo, ...result.report.summaryLinesKo].join("\n");
-    expect(joined).not.toContain("가능하게 합니다");
+    expect(joined).not.toContain("가능하게 해요");
     expect(joined).not.toContain("직관적인 경험을 제공");
     expect(joined).not.toContain("원활한 워크플로우를 보장");
   });

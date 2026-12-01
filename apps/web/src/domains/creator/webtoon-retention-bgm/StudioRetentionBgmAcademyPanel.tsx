@@ -129,7 +129,7 @@ export function StudioRetentionBgmAcademyPanel({
   const handleScrollChange = (nextY: number): void => { setPrevScrollY(scrollY); setScrollY(nextY); };
   const handleExportCue = (format: "json" | "csv"): void => {
     triggerDownload(`${cueSheet.filenameBase}.${format}`, format === "json" ? cueSheet.json : cueSheet.csv, format === "json" ? "application/json;charset=utf-8" : "text/csv;charset=utf-8");
-    setNotice(pick(`BGM·SFX 큐시트(${format.toUpperCase()})를 내려받았습니다.`, `Exported BGM/SFX cue sheet (${format.toUpperCase()}).`));
+    setNotice(pick(`BGM·SFX 큐시트(${format.toUpperCase()})를 내려받았어요.`, `Exported BGM/SFX cue sheet (${format.toUpperCase()}).`));
     onCueSheetExported?.(cueSheet);
   };
   const handleDownloadReceipt = (): void => {
@@ -139,7 +139,7 @@ export function StudioRetentionBgmAcademyPanel({
   };
   const handleDownloadRedpen = (format: "html" | "json"): void => {
     triggerDownload(`${redpenCard.sessionId}-replay.${format}`, format === "html" ? redpenCard.htmlSnippet : redpenCard.cardJson, format === "html" ? "text/html;charset=utf-8" : "application/json;charset=utf-8");
-    setNotice(pick(`붉은펜 첨삭 리플레이 카드(${format.toUpperCase()})를 패키징했습니다.`, `Packaged redpen replay card (${format.toUpperCase()}).`));
+    setNotice(pick(`붉은펜 첨삭 리플레이 카드(${format.toUpperCase()})를 만들었어요.`, `Packaged redpen replay card (${format.toUpperCase()}).`));
     onRedpenCardBuilt?.(redpenCard);
   };
 
@@ -161,7 +161,7 @@ export function StudioRetentionBgmAcademyPanel({
             <span>{pick("연재 리텐션 · 스크롤 OST · OPFS 1획 복원 · 붉은펜 아카데미", "Retention · Scroll OST · OPFS 1-Stroke · Redpen Academy")}</span>
           </div>
           <h2 className="text-base font-bold text-fg">{pick("웹툰 연재 몰입·안정·아카데미 스튜디오", "Webtoon Retention, Sound, Durability & Academy Studio")}</h2>
-          <p className="text-xs text-fg-2">{pick("무료 1~5화 리듬 병목을 진단하고, 스크롤 연동 BGM·SFX 큐시트, 크래시 마지막 1획 복원, 붉은펜 첨삭 카드를 한곳에서 다룹니다.", "Diagnose EP.1-5 pacing dips, author scroll-synced BGM/SFX cue sheets, verify OPFS last-stroke WAL recovery, and package redpen critique cards.")}</p>
+          <p className="text-xs text-fg-2">{pick("무료 1~5화 리듬 병목을 진단하고, 스크롤 연동 BGM·SFX 큐시트, 크래시 마지막 1획 복원, 붉은펜 첨삭 카드를 한곳에서 다뤄요.", "Diagnose EP.1-5 pacing dips, author scroll-synced BGM/SFX cue sheets, verify OPFS last-stroke WAL recovery, and package redpen critique cards.")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
           <span data-testid="free-arc-summary-badge" className="rounded-full bg-accent-soft px-3 py-1 font-semibold text-accent">

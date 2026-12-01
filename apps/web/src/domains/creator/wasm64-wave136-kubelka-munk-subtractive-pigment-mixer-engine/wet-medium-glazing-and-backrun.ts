@@ -153,7 +153,7 @@ export const WET_MEDIUM_PRESETS: Readonly<Record<WetMediumPresetId, WetMediumPre
   "watercolor-transparent": {
     id: "watercolor-transparent",
     nameKo: "투명 수채 글레이징",
-    descriptionKo: "낮은 산란으로 종이 백색 광택을 살리며 겹칠수록 명도가 깊어지고 테두리에 모세관 안료 띠가 형성됩니다.",
+    descriptionKo: "낮은 산란으로 종이 백색 광택을 살리며 겹칠수록 명도가 깊어지고 테두리에 모세관 안료 띠가 형성돼요.",
     scatteringScale: 0.08,
     binderBodyScattering: 0.0,
     baseCoatThickness: 0.42,
@@ -165,7 +165,7 @@ export const WET_MEDIUM_PRESETS: Readonly<Record<WetMediumPresetId, WetMediumPre
   "gouache-opaque": {
     id: "gouache-opaque",
     nameKo: "불투명 과슈 커버",
-    descriptionKo: "높은 산란 계수와 불투명 체질 바인더로 어두운 바탕 위에도 1~3회 도포만으로 고유 색상을 덮어씁니다.",
+    descriptionKo: "높은 산란 계수와 불투명 체질 바인더로 어두운 바탕 위에도 1~3회 도포만으로 고유 색상을 덮어써요.",
     scatteringScale: 2.8,
     binderBodyScattering: 0.65,
     baseCoatThickness: 1.45,
@@ -177,7 +177,7 @@ export const WET_MEDIUM_PRESETS: Readonly<Record<WetMediumPresetId, WetMediumPre
   "alcohol-marker-blend": {
     id: "alcohol-marker-blend",
     nameKo: "알코올 마카 블렌드",
-    descriptionKo: "낮은 산란 염료가 알코올 용제로 재용해되어 엣지 다크닝 없이 경계가 부드럽게 스며들고 적층 시 채도가 깊어집니다.",
+    descriptionKo: "낮은 산란 염료가 알코올 용제로 재용해되어 엣지 다크닝 없이 경계가 부드럽게 스며들고 적층 시 채도가 깊어져요.",
     scatteringScale: 0.03,
     binderBodyScattering: 0.0,
     baseCoatThickness: 0.48,

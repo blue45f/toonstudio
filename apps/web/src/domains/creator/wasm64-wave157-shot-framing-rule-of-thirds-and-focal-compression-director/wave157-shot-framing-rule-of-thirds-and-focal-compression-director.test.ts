@@ -611,9 +611,9 @@ describe("Wave 157 — 순수 OKLCH SVG, XSS 방어, 한국어 브리프 & SHA-2
     expect(brief).toContain("자동 리프레임 결과");
     expect(brief).toContain("배경 압축률");
     expect(brief).toContain("피사계 심도(DoF)");
-    expect(brief).not.toContain("하는 것을 가능하게 합니다");
-    expect(brief).not.toContain("직관적인 경험을 제공합니다");
-    expect(brief).not.toContain("원활한 워크플로우를 보장합니다");
+    expect(brief).not.toContain("하는 것을 가능하게 해요");
+    expect(brief).not.toContain("직관적인 경험을 제공해요");
+    expect(brief).not.toContain("원활한 워크플로우를 보장해요");
   });
 
   it("37. FIPS 180-4 SHA-256이 NIST 표준 벡터와 일치하고 framingManifestSha256Hex가 결정론·민감도를 만족한다", () => {

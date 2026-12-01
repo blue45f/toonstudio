@@ -246,10 +246,10 @@ export function evaluateCmykPrintReadiness(
   const outOfGamutNeonRatio = sampled > 0 ? round2(neon / sampled) : 0;
   const warningsKo: string[] = [];
   if (tacExceededPixelRatio > 0.15) {
-    warningsKo.push(`어두운 영역(${Math.round(tacExceededPixelRatio * 100)}%)이 총잉크량 ${maxTotalInkLimitPercent}% 상한을 넘어 자동 GCR 보정이 적용됩니다.`);
+    warningsKo.push(`어두운 영역(${Math.round(tacExceededPixelRatio * 100)}%)이 총잉크량 ${maxTotalInkLimitPercent}% 상한을 넘어 자동 GCR 보정이 적용돼요.`);
   }
   if (outOfGamutNeonRatio > 0.08) {
-    warningsKo.push(`초고채도 형광 계열(${Math.round(outOfGamutNeonRatio * 100)}%)은 CMYK 인쇄 시 채도가 다소 차분해질 수 있습니다.`);
+    warningsKo.push(`초고채도 형광 계열(${Math.round(outOfGamutNeonRatio * 100)}%)은 CMYK 인쇄 시 채도가 다소 차분해질 수 있어요.`);
   }
   return {
     colorProfileName: "Japan Color 2001 Coated / ISO Coated v2 (GCR-300)",
@@ -471,15 +471,15 @@ export function synthesizeSeamlessEmoticonLoop(input: EmoticonLoopSynthesisInput
   const effectiveMinPaddingPx = round2(basePadding - Math.max(maxTx, maxTy));
   const estimatedFileSizeKb = round2(frameCount * clamp(input.estimatedBytesPerFrameKb ?? 8.5, 1, 64));
   const violationsKo: string[] = [];
-  if (fps !== spec.fps) violationsKo.push(`${spec.labelKo} 표준 프레임레이트(${spec.fps}fps)와 다릅니다(현재 ${fps}fps).`);
+  if (fps !== spec.fps) violationsKo.push(`${spec.labelKo} 표준 프레임레이트(${spec.fps}fps)와 달라요(현재 ${fps}fps).`);
   if (frameCount < spec.minFrames || frameCount > spec.maxFrames) {
-    violationsKo.push(`프레임 수(${frameCount})가 ${spec.labelKo} 허용 범위(${spec.minFrames}~${spec.maxFrames})를 벗어났습니다.`);
+    violationsKo.push(`프레임 수(${frameCount})가 ${spec.labelKo} 허용 범위(${spec.minFrames}~${spec.maxFrames})를 벗어났어요.`);
   }
   if (effectiveMinPaddingPx < spec.minTransparentPaddingPx - 0.01) {
-    violationsKo.push(`투명 안전 여백(${effectiveMinPaddingPx}px)이 최소 기준(${spec.minTransparentPaddingPx}px) 미만입니다.`);
+    violationsKo.push(`투명 안전 여백(${effectiveMinPaddingPx}px)이 최소 기준(${spec.minTransparentPaddingPx}px) 미만이에요.`);
   }
   if (estimatedFileSizeKb > spec.maxFileSizeKb) {
-    violationsKo.push(`예상 용량(${estimatedFileSizeKb}KB)이 ${spec.labelKo} 제한(${spec.maxFileSizeKb}KB)을 초과합니다.`);
+    violationsKo.push(`예상 용량(${estimatedFileSizeKb}KB)이 ${spec.labelKo} 제한(${spec.maxFileSizeKb}KB)을 초과해요.`);
   }
 
   return {

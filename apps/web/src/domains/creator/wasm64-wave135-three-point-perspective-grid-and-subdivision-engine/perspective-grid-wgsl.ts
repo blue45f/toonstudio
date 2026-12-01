@@ -380,7 +380,7 @@ function checkBalancedDelimiters(code: string): readonly string[] {
     } else if (ch === ")" || ch === "}" || ch === "]") {
       const top = stack.pop();
       if (!top || top.open !== matching[ch]) {
-        errors.push(`WGSL 괄호 불일치: ${String(line)}행에서 '${ch}'가 대응하는 여는 괄호와 맞지 않습니다.`);
+        errors.push(`WGSL 괄호 불일치: ${String(line)}행에서 '${ch}'가 대응하는 여는 괄호와 맞지 않아요.`);
       }
     }
   }
@@ -411,7 +411,7 @@ export function validatePerspectiveGridWgsl(
     const rule = FORBIDDEN_GLSL_PATTERNS[i];
     if (rule.regex.test(stripped)) {
       forbiddenGlslTokensFound.push(rule.token);
-      errors.push(`GLSL 전용 토큰 '${rule.token}'이 WGSL 소스에 혼입되었습니다.`);
+      errors.push(`GLSL 전용 토큰 '${rule.token}'이 WGSL 소스에 혼입됐어요.`);
     }
   }
 
@@ -423,10 +423,10 @@ export function validatePerspectiveGridWgsl(
     match = entryRegex.exec(stripped);
   }
   if (!detectedEntryPoints.some((ep) => ep.startsWith("vertex:"))) {
-    errors.push("@vertex 엔트리 포인트가 누락되었습니다.");
+    errors.push("@vertex 엔트리 포인트가 누락됐어요.");
   }
   if (!detectedEntryPoints.some((ep) => ep.startsWith("fragment:"))) {
-    errors.push("@fragment 엔트리 포인트가 누락되었습니다.");
+    errors.push("@fragment 엔트리 포인트가 누락됐어요.");
   }
 
   const detectedBindings: string[] = [];
@@ -437,24 +437,24 @@ export function validatePerspectiveGridWgsl(
     bMatch = bindingRegex.exec(stripped);
   }
   if (!detectedBindings.includes("group(0):binding(0)")) {
-    errors.push("필수 유니폼 바인딩 `@group(0) @binding(0)`이 선언되지 않았습니다.");
+    errors.push("필수 유니폼 바인딩 `@group(0) @binding(0)`이 선언되지 않았어요.");
   }
 
   const hasFwidthAntiAliasing = /\bfwidth\s*\(/.test(stripped);
   if (!hasFwidthAntiAliasing) {
-    errors.push("안티앨리어싱을 위한 `fwidth(...)` 호출이 누락되었습니다.");
+    errors.push("안티앨리어싱을 위한 `fwidth(...)` 호출이 누락됐어요.");
   }
 
   // struct PerspectiveGridUniforms 내부 vec4<f32> 필드 수 및 128바이트(16바이트 정렬) 검증
   let uniformByteSizeVerified = false;
   const structStart = stripped.indexOf("struct PerspectiveGridUniforms");
   if (structStart < 0) {
-    errors.push("`struct PerspectiveGridUniforms` 선언이 누락되었습니다.");
+    errors.push("`struct PerspectiveGridUniforms` 선언이 누락됐어요.");
   } else {
     const openBrace = stripped.indexOf("{", structStart);
     const closeBrace = openBrace >= 0 ? stripped.indexOf("}", openBrace) : -1;
     if (openBrace < 0 || closeBrace < 0) {
-      errors.push("`struct PerspectiveGridUniforms` 본문이 올바르게 닫히지 않았습니다.");
+      errors.push("`struct PerspectiveGridUniforms` 본문이 올바르게 닫히지 않았어요.");
     } else {
       const body = stripped.slice(openBrace + 1, closeBrace);
       const vec4Fields = body.match(/:\s*vec4<f32>/g) ?? [];
@@ -464,7 +464,7 @@ export function validatePerspectiveGridWgsl(
         computedBytes % PERSPECTIVE_GRID_UNIFORM_ALIGNMENT === 0;
       if (!uniformByteSizeVerified) {
         errors.push(
-          `PerspectiveGridUniforms 크기(${String(computedBytes)}B)가 16바이트 정렬 규격(128B)과 일치하지 않습니다.`,
+          `PerspectiveGridUniforms 크기(${String(computedBytes)}B)가 16바이트 정렬 규격(128B)과 일치하지 않아요.`,
         );
       }
     }

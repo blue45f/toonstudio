@@ -322,7 +322,7 @@ export function parseSlashScriptDocument(
         severity: "warning",
         code: "UNRESOLVED_MENTION",
         lineNumber,
-        message: `스토리 바이블에서 ${item.rawToken} 항목을 찾지 못했습니다.`,
+        message: `스토리 바이블에서 ${item.rawToken} 항목을 찾지 못했어요.`,
       });
     }
 
@@ -336,7 +336,7 @@ export function parseSlashScriptDocument(
           severity: "warning",
           code: "UNKNOWN_SLASH_COMMAND",
           lineNumber,
-          message: `알 수 없는 슬래시 커맨드(${cmdToken})입니다.`,
+          message: `알 수 없는 슬래시 커맨드예요(${cmdToken}).`,
         });
         continue;
       }
@@ -464,7 +464,7 @@ export function parseSlashScriptDocument(
         severity: "warning",
         code: "EMPTY_CUT",
         lineNumber: cut.startLine,
-        message: `${cut.cutNumber}컷에 동작·대사·효과음이 아직 비어 있습니다.`,
+        message: `${cut.cutNumber}컷에 동작·대사·효과음이 아직 비어 있어요.`,
       });
     }
   }

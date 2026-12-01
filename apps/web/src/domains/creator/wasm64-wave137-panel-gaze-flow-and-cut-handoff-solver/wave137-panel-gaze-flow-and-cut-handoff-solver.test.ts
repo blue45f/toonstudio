@@ -690,8 +690,8 @@ describe("Wave 137 — 순수 OKLCH SVG, XSS 이스케이프, 한국어 브리�
     expect(brief).toContain("말풍선 자동 교정 결과");
     expect(brief).toContain("잔여 역독 0건");
     expect(brief).toContain("매니페스트 지문(SHA-256):");
-    expect(brief).not.toContain("하는 것을 가능하게 합니다");
-    expect(brief).not.toContain("직관적인 경험을 제공합니다");
+    expect(brief).not.toContain("하는 것을 가능하게 해요");
+    expect(brief).not.toContain("직관적인 경험을 제공해요");
   });
 
   it("40. FIPS 180-4 SHA-256 테스트 벡터(빈 문자열·abc) 및 에피소드 지문 결정론을 검증한다", () => {

@@ -230,13 +230,13 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
               onRetry={library.reload}
             /> : <div className="workspace-link-list">
               {panel === "work" ? blocked ? <>
-                <p>{bt("작품 목록을 확인한 후 작업을 열 수 있습니다.", "Work actions will be available after the library has been verified.")}</p>
+                <p>{bt("작품 목록을 확인한 후 작업을 열 수 있어요.", "Work actions will be available after the library has been verified.")}</p>
                 <Link href="/studio">{bt("작품 목록 열기", "Open work library")}</Link>
               </> : project ? <>
                 <WorkspaceResumeNotice snapshot={resumeState} onRetry={resumeState.refresh} />
                 <StudioWorkspaceActivityRail project={project} links={links} resume={resume} resumeLabel={resumeActionLabel} />
               </> : <>
-                <p>{bt("작품을 만들거나 가져오면 이곳에서 이어갈 수 있습니다.", "Create or import a work to continue here.")}</p>
+                <p>{bt("작품을 만들거나 가져오면 이곳에서 이어갈 수 있어요.", "Create or import a work to continue here.")}</p>
                 <Link href={STUDIO_START_GATEWAY_HREF}><Plus size={20} aria-hidden="true" />{bt("새 작품", "New work")}</Link>
                 <Link href="/studio/import">{bt("파일 가져오기", "Import files")}</Link>
               </> : panel === "tools" ? <>
@@ -302,7 +302,7 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
           <Link href="/studio?view=storage">{bt("저장 공간 확인", "Check storage")}</Link>
         </div> : null}
         {context.missing && !loading ? <p className="workspace-notice" role="status">{bt(
-          "이 기기에서 선택한 작품을 찾을 수 없습니다. 다른 작품으로 자동 이동하지 않았습니다.",
+          "이 기기에서 선택한 작품을 찾지 못했어요. 다른 작품을 대신 열지는 않았어요.",
           "This work is not available on this device. Another work has not been opened in its place.",
         )}</p> : null}
 
@@ -313,13 +313,13 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
           aria-busy={loading}
         >
           <h2>{loading
-            ? bt("작품 목록을 확인하고 있습니다", "Checking your work library")
-            : bt("작품을 확인한 뒤 이어갑니다", "Verify your work before continuing")}</h2>
+            ? bt("작품 목록을 확인하고 있어요", "Checking your work library")
+            : bt("작품을 확인한 뒤 이어가요", "Verify your work before continuing")}</h2>
           <p role={loading ? "status" : undefined}>{loading
-            ? bt("작품을 확인하는 동안 다른 원고를 열지 않습니다.", "No other artwork will open while your library is being checked.")
+            ? bt("작품을 확인하는 동안 다른 원고를 열지 않아요.", "No other artwork will open while your library is being checked.")
             : library.error
-              ? bt("브라우저 저장 공간을 확인한 뒤 다시 시도해 주세요. 원고는 변경하지 않았습니다.", "Check browser storage and try again. Your artwork has not been changed.")
-              : bt("원고를 다른 작품으로 대체하지 않았습니다. 작품 목록에서 다시 선택하거나 개인 홈으로 돌아가세요.", "No other artwork has been substituted. Choose a work from the library or return to your personal home.")}</p>
+              ? bt("브라우저 저장 공간을 확인한 뒤 다시 시도해 주세요. 원고는 변경하지 않았어요.", "Check browser storage and try again. Your artwork has not been changed.")
+              : bt("원고를 다른 작품으로 대체하지 않았어요. 작품 목록에서 다시 선택하거나 개인 홈으로 돌아가세요.", "No other artwork has been substituted. Choose a work from the library or return to your personal home.")}</p>
           {!loading ? <div>
             <Link className="workspace-primary" href={library.error ? "/studio?view=storage" : "/studio"}>{library.error
               ? bt("저장 공간 확인", "Check storage")
@@ -358,8 +358,8 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
                     ? bt(`${selectedCharacter.labelKo}와 내 공간`, `My space with ${selectedCharacter.labelEn}`)
                     : bt("내 캐릭터부터 선택해 보세요", "Choose your character first")}</h2>
                   <p>{selectedCharacter
-                    ? bt("내 캐릭터와 작품의 흔적이 이어지는 공간입니다. 준비되었을 때 직접 입장하세요.", "Your character and creative work meet in this space. Enter when you are ready.")
-                    : bt("랜덤 배치 없이 직접 고른 캐릭터로 홈과 가상스튜디오의 정체성을 이어갑니다.", "Connect home and the virtual studio with a character you choose, never a random assignment.")}</p>
+                    ? bt("내 캐릭터와 작품의 흔적이 이어지는 공간이에요. 준비되면 직접 들어가세요.", "Your character and creative work meet in this space. Enter when you are ready.")
+                    : bt("캐릭터를 무작위로 정하지 않아요. 직접 고른 캐릭터로 홈과 가상스튜디오를 이어요.", "Connect home and the virtual studio with a character you choose, never a random assignment.")}</p>
                   <div className="workspace-personal-studio-actions">
                     <Link className="workspace-primary" href={personalStudioHref}>{selectedCharacter
                       ? bt("내 스튜디오 입장", "Enter my studio")
@@ -373,10 +373,10 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
                 {project ? <>
                   <Link href={links.review}><ClipboardList size={20} aria-hidden="true" /><span><strong>{bt("원고 검수", "Review artwork")}</strong><small>{bt("선택 작품의 받은 요청 확인", "Open requests for the selected work")}</small></span><ArrowRight size={18} aria-hidden="true" /></Link>
                   <Link href={links.production}><FolderOpen size={20} aria-hidden="true" /><span><strong>{bt("진행과 담당 작업", "Production and assignments")}</strong><small>{bt("실제 제작 보드에서 상태 확인", "Check the actual production board")}</small></span><ArrowRight size={18} aria-hidden="true" /></Link>
-                  <Link href={links.space}><MapPin size={20} aria-hidden="true" /><span><strong>{bt("작품 협업 공간", "Work collaboration space")}</strong><small>{bt("이 작품의 팀 공간으로 명시적으로 입장", "Enter this work's team space explicitly")}</small></span><ArrowRight size={18} aria-hidden="true" /></Link>
+                  <Link href={links.space}><MapPin size={20} aria-hidden="true" /><span><strong>{bt("작품 협업 공간", "Work collaboration space")}</strong><small>{bt("이 작품의 팀 공간에 직접 입장", "Enter this work's team space explicitly")}</small></span><ArrowRight size={18} aria-hidden="true" /></Link>
                 </> : <>
                   <Link href={STUDIO_START_GATEWAY_HREF}><Plus size={20} aria-hidden="true" /><span><strong>{bt("새 작품 만들기", "Create a new work")}</strong><small>{bt("형식과 제작 흐름을 선택해 시작", "Choose a format and production flow")}</small></span><ArrowRight size={18} aria-hidden="true" /></Link>
-                  <Link href="/studio/import"><FolderOpen size={20} aria-hidden="true" /><span><strong>{bt("기존 파일 가져오기", "Import existing work")}</strong><small>{bt("원본을 보존하며 작업으로 연결", "Preserve the source while bringing it into the workflow")}</small></span><ArrowRight size={18} aria-hidden="true" /></Link>
+                  <Link href="/studio/import"><FolderOpen size={20} aria-hidden="true" /><span><strong>{bt("기존 파일 가져오기", "Import existing work")}</strong><small>{bt("원본은 그대로 두고 작업으로 연결", "Preserve the source while bringing it into the workflow")}</small></span><ArrowRight size={18} aria-hidden="true" /></Link>
                   <Link href="/hub"><Compass size={20} aria-hidden="true" /><span><strong>{bt("영감 둘러보기", "Explore inspiration")}</strong><small>{bt("작품·소재·사람을 발견", "Discover work, materials and people")}</small></span><ArrowRight size={18} aria-hidden="true" /></Link>
                 </>}
               </div>
@@ -397,7 +397,7 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
                 : project?.title ?? bt("개인 홈", "Personal home")}</strong>
           <small>{surface === "home" && resumeState.status === "ready" && resume?.summary
             ? resume.summary
-            : bt("이 기기의 작품 목록 · 공유 권한은 각 작업에서 확인합니다", "Device work library · sharing access is checked in each workspace")}</small>
+            : bt("이 기기의 작품 목록이에요. 공유 권한은 작업마다 확인해요", "Device work library · sharing access is checked in each workspace")}</small>
         </div>
         {surface === "home" ? <div className="workspace-footer-actions">
           <button

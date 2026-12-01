@@ -243,7 +243,7 @@ function aggregateMemberWorkloads(
         overloadHours: overload,
         utilizationRatio,
         severity,
-        messageKo: `${m.nameKo} 예정 작업량(${formatHrOneDecimal(eff)}시간)이 주간 공정 건강 기준(${formatHrOneDecimal(m.healthyBudgetHr)}시간)을 ${formatHrOneDecimal(overload)}시간 초과합니다. 비잠금 공정의 분산 배정을 검토하세요.`,
+        messageKo: `${m.nameKo} 예정 작업량(${formatHrOneDecimal(eff)}시간)이 주간 공정 건강 기준(${formatHrOneDecimal(m.healthyBudgetHr)}시간)을 ${formatHrOneDecimal(overload)}시간 초과해요. 비잠금 공정의 분산 배정을 검토하세요.`,
       });
     }
   }
@@ -294,7 +294,7 @@ export function computeEpisodeCpmSchedule(input: EpisodeScheduleInput): EpisodeC
   );
   if (deadlineInvalid || deadlineBudgetHr !== input.deadlineBudgetHr) {
     warnings.push(
-      `마감 시간 예산(${String(input.deadlineBudgetHr)})을 ${deadlineBudgetHr}시간으로 보정했습니다.`,
+      `마감 시간 예산(${String(input.deadlineBudgetHr)})을 ${deadlineBudgetHr}시간으로 보정했어요.`,
     );
   }
 
@@ -320,7 +320,7 @@ export function computeEpisodeCpmSchedule(input: EpisodeScheduleInput): EpisodeC
   if (cycleDetected) {
     errors.push({
       code: "CYCLE_DETECTED",
-      detailKo: `공정 선후행 의존 그래프에서 순환 의존성이 검출되었습니다: ${combinedCycleIds.join(", ")}`,
+      detailKo: `공정 선후행 의존 그래프에서 순환 의존성이 검출됐어요: ${combinedCycleIds.join(", ")}`,
     });
   }
 

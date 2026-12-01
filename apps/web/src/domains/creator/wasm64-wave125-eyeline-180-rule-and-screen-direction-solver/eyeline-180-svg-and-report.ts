@@ -423,7 +423,7 @@ export function renderEyeline180StageDiagramSvg(
 
   if (scene.cuts.length === 0) {
     lines.push(
-      `    <text x="${fmt(svgCenterX)}" y="${fmt(svgCenterZ + 32)}" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12" fill="${OKLCH_STAGE_PALETTE.textMuted}">배치된 카메라 컷이 없습니다</text>`,
+      `    <text x="${fmt(svgCenterX)}" y="${fmt(svgCenterZ + 32)}" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12" fill="${OKLCH_STAGE_PALETTE.textMuted}">배치된 카메라 컷이 없어요</text>`,
     );
   }
 

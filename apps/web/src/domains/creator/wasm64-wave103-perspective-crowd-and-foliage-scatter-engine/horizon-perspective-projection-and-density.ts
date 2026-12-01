@@ -140,58 +140,58 @@ export function validatePerspectiveGroundStage(
   const issues: string[] = [];
 
   if (!Number.isFinite(stage.viewportWidthPx) || stage.viewportWidthPx <= 0) {
-    issues.push("viewportWidthPx는 0보다 큰 유한수여야 합니다.");
+    issues.push("viewportWidthPx는 0보다 큰 유한수여야 해요.");
   }
   if (!Number.isFinite(stage.viewportHeightPx) || stage.viewportHeightPx <= 0) {
-    issues.push("viewportHeightPx는 0보다 큰 유한수여야 합니다.");
+    issues.push("viewportHeightPx는 0보다 큰 유한수여야 해요.");
   }
   if (!Number.isFinite(stage.cameraEyeHeightMeters) || stage.cameraEyeHeightMeters <= 0) {
-    issues.push("cameraEyeHeightMeters는 0보다 큰 유한수여야 합니다.");
+    issues.push("cameraEyeHeightMeters는 0보다 큰 유한수여야 해요.");
   }
   if (!Number.isFinite(stage.focalLengthPx) || stage.focalLengthPx <= 0) {
-    issues.push("focalLengthPx는 0보다 큰 유한수여야 합니다.");
+    issues.push("focalLengthPx는 0보다 큰 유한수여야 해요.");
   }
   if (!Number.isFinite(stage.horizonYPx)) {
-    issues.push("horizonYPx는 유한수여야 합니다.");
+    issues.push("horizonYPx는 유한수여야 해요.");
   } else if (stage.horizonYPx < 0 || stage.horizonYPx >= stage.viewportHeightPx) {
-    issues.push("horizonYPx는 뷰포트 세로 범위 [0, viewportHeightPx) 안에 있어야 합니다.");
+    issues.push("horizonYPx는 뷰포트 세로 범위 [0, viewportHeightPx) 안에 있어야 해요.");
   }
   if (!Number.isFinite(stage.farGroundYPx)) {
-    issues.push("farGroundYPx는 유한수여야 합니다.");
+    issues.push("farGroundYPx는 유한수여야 해요.");
   }
   if (!Number.isFinite(stage.nearGroundYPx)) {
-    issues.push("nearGroundYPx는 유한수여야 합니다.");
+    issues.push("nearGroundYPx는 유한수여야 해요.");
   }
   if (
     Number.isFinite(stage.horizonYPx) &&
     Number.isFinite(stage.farGroundYPx) &&
     stage.farGroundYPx <= stage.horizonYPx
   ) {
-    issues.push("farGroundYPx는 horizonYPx보다 커야 합니다(지평선 아래 지면).");
+    issues.push("farGroundYPx는 horizonYPx보다 커야 해요(지평선 아래 지면).");
   }
   if (
     Number.isFinite(stage.farGroundYPx) &&
     Number.isFinite(stage.nearGroundYPx) &&
     stage.nearGroundYPx <= stage.farGroundYPx
   ) {
-    issues.push("nearGroundYPx는 farGroundYPx보다 커야 합니다.");
+    issues.push("nearGroundYPx는 farGroundYPx보다 커야 해요.");
   }
   if (
     Number.isFinite(stage.nearGroundYPx) &&
     Number.isFinite(stage.viewportHeightPx) &&
     stage.nearGroundYPx > stage.viewportHeightPx
   ) {
-    issues.push("nearGroundYPx는 viewportHeightPx 이하이어야 합니다.");
+    issues.push("nearGroundYPx는 viewportHeightPx 이하이어야 해요.");
   }
   if (stage.principalXPx !== undefined) {
     if (!Number.isFinite(stage.principalXPx)) {
-      issues.push("principalXPx는 유한수여야 합니다.");
+      issues.push("principalXPx는 유한수여야 해요.");
     } else if (
       Number.isFinite(stage.viewportWidthPx) &&
       (stage.principalXPx < -stage.viewportWidthPx ||
         stage.principalXPx > stage.viewportWidthPx * 2)
     ) {
-      issues.push("principalXPx가 허용된 수평 투영 범위를 벗어났습니다.");
+      issues.push("principalXPx가 허용된 수평 투영 범위를 벗어났어요.");
     }
   }
 
@@ -222,12 +222,12 @@ export function groundYToWorldDepthMeters(
 ): number {
   assertValidPerspectiveGroundStage(stage);
   if (!Number.isFinite(footYPx)) {
-    throw new RangeError("footYPx는 유한수여야 합니다.");
+    throw new RangeError("footYPx는 유한수여야 해요.");
   }
   const deltaY = footYPx - stage.horizonYPx;
   if (deltaY <= EPSILON) {
     throw new RangeError(
-      `footYPx(${footYPx})는 horizonYPx(${stage.horizonYPx})보다 커야 지면 깊이를 계산할 수 있습니다.`,
+      `footYPx(${footYPx})는 horizonYPx(${stage.horizonYPx})보다 커야 지면 깊이를 계산할 수 있어요.`,
     );
   }
   return (stage.cameraEyeHeightMeters * stage.focalLengthPx) / deltaY;
@@ -242,7 +242,7 @@ export function worldDepthToGroundYPx(
 ): number {
   assertValidPerspectiveGroundStage(stage);
   if (!Number.isFinite(depthMeters) || depthMeters <= EPSILON) {
-    throw new RangeError("depthMeters는 0보다 큰 유한수여야 합니다.");
+    throw new RangeError("depthMeters는 0보다 큰 유한수여야 해요.");
   }
   return stage.horizonYPx + (stage.cameraEyeHeightMeters * stage.focalLengthPx) / depthMeters;
 }
@@ -259,10 +259,10 @@ export function worldDepthToScreenHeightPx(
 ): number {
   assertValidPerspectiveGroundStage(stage);
   if (!Number.isFinite(physicalHeightMeters) || physicalHeightMeters < 0) {
-    throw new RangeError("physicalHeightMeters는 0 이상의 유한수여야 합니다.");
+    throw new RangeError("physicalHeightMeters는 0 이상의 유한수여야 해요.");
   }
   if (!Number.isFinite(depthMeters) || depthMeters <= EPSILON) {
-    throw new RangeError("depthMeters는 0보다 큰 유한수여야 합니다.");
+    throw new RangeError("depthMeters는 0보다 큰 유한수여야 해요.");
   }
   return (physicalHeightMeters * stage.focalLengthPx) / depthMeters;
 }
@@ -291,10 +291,10 @@ export function worldToScreenPoint(
 ): ScreenPoint2D {
   assertValidPerspectiveGroundStage(stage);
   if (!Number.isFinite(xMeters) || !Number.isFinite(yMeters) || !Number.isFinite(zMeters)) {
-    throw new RangeError("월드 좌표는 모두 유한수여야 합니다.");
+    throw new RangeError("월드 좌표는 모두 유한수여야 해요.");
   }
   if (zMeters <= EPSILON) {
-    throw new RangeError("zMeters는 0보다 커야 합니다.");
+    throw new RangeError("zMeters는 0보다 커야 해요.");
   }
   const principalX = resolvePrincipalXPx(stage);
   return {
@@ -314,7 +314,7 @@ export function screenGroundToWorldXZ(
   stage: PerspectiveGroundStage,
 ): WorldGroundPoint2D {
   if (!Number.isFinite(screenXPx)) {
-    throw new RangeError("screenXPx는 유한수여야 합니다.");
+    throw new RangeError("screenXPx는 유한수여야 해요.");
   }
   const zMeters = groundYToWorldDepthMeters(footYPx, stage);
   const principalX = resolvePrincipalXPx(stage);
@@ -349,7 +349,7 @@ export function computeGroundSpanAtDepth(
 ): GroundSpanMetrics {
   assertValidPerspectiveGroundStage(stage);
   if (!Number.isFinite(depthMeters) || depthMeters <= EPSILON) {
-    throw new RangeError("depthMeters는 0보다 큰 유한수여야 합니다.");
+    throw new RangeError("depthMeters는 0보다 큰 유한수여야 해요.");
   }
   const safeMargin = clampNumber(edgeMarginPx, 0, stage.viewportWidthPx * 0.45);
   const principalX = resolvePrincipalXPx(stage);
@@ -392,10 +392,10 @@ export function projectStandingFigure(params: {
 
   assertValidPerspectiveGroundStage(stage);
   if (!Number.isFinite(worldXMeters)) {
-    throw new RangeError("worldXMeters는 유한수여야 합니다.");
+    throw new RangeError("worldXMeters는 유한수여야 해요.");
   }
   if (!Number.isFinite(physicalWidthMeters) || physicalWidthMeters < 0) {
-    throw new RangeError("physicalWidthMeters는 0 이상의 유한수여야 합니다.");
+    throw new RangeError("physicalWidthMeters는 0 이상의 유한수여야 해요.");
   }
 
   const footScreenY = worldDepthToGroundYPx(depthMeters, stage);
@@ -454,10 +454,10 @@ export function computeAtmosphericDepthStyling(
     !Number.isFinite(nearDepthMeters) ||
     !Number.isFinite(farDepthMeters)
   ) {
-    throw new RangeError("대기 깊이 계산 인자는 모두 유한수여야 합니다.");
+    throw new RangeError("대기 깊이 계산 인자는 모두 유한수여야 해요.");
   }
   if (depthMeters <= EPSILON || nearDepthMeters <= EPSILON || farDepthMeters <= nearDepthMeters) {
-    throw new RangeError("nearDepthMeters > 0 이며 farDepthMeters > nearDepthMeters여야 합니다.");
+    throw new RangeError("nearDepthMeters > 0 이며 farDepthMeters > nearDepthMeters여야 해요.");
   }
 
   const clampedDepth = clampNumber(depthMeters, nearDepthMeters, farDepthMeters);

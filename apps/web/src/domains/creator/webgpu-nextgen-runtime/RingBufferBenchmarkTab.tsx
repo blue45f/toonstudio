@@ -285,7 +285,7 @@ export function RingBufferBenchmarkTab({ isKo }: RingBufferBenchmarkTabProps): R
 
       <p className="text-xs text-fg-2">
         {pick(
-          "버퍼 수·바이트는 코드 경로 기준 계산값입니다. 초기 링 버퍼는 헤더·정렬 공간을 포함하고, 비교 경로는 프레임마다 페이로드 버퍼 2개를 할당하고 1회 복사한 누적량입니다. 시간·처리량은 현재 스레드의 CPU 루프 실측입니다. 객체·뷰·콜백 할당, 전체 힙·GC·GPU 전송은 측정하지 않습니다.",
+          "버퍼 수와 바이트는 코드 경로로 계산한 값이에요. 초기 링 버퍼에는 헤더와 정렬 공간이 들어가고, 비교 경로는 프레임마다 페이로드 버퍼 2개를 할당해 한 번 복사한 양을 더한 값이에요. 시간과 처리량은 현재 스레드의 CPU 루프에서 실제로 잰 값이에요. 객체, 뷰, 콜백 할당과 전체 힙, GC, GPU 전송은 측정하지 않아요.",
           "Buffer counts and bytes are calculated from the code path. The initial ring buffer includes headers and alignment; the copy path totals two payload buffer allocations and one copy per frame. Timing and throughput come from CPU loops on the current thread. Object, view and callback allocations, total heap, GC and GPU transfers are not measured.",
         )}
       </p>

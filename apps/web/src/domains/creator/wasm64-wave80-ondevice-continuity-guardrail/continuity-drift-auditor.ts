@@ -407,7 +407,7 @@ export function auditCutContinuityGuardrail(
             messageKo:
               `${trait.introducedAt.episodeNumber}화 ${trait.introducedAt.cutNumber}컷에서 ` +
               `${SIDE_KO[trait.anatomicalSide]} ${REGION_KO[trait.region]}에 생긴 ` +
-              `${josa(trait.label, "이", "가")} 이번 컷에서는 ${josaEuro(SIDE_KO[observedAnatomical])} 반전되었습니다.`,
+              `${josa(trait.label, "이", "가")} 이번 컷에서는 ${josaEuro(SIDE_KO[observedAnatomical])} 반전됐어요.`,
             referenceCut: trait.introducedAt,
             citationKo,
             anchor,
@@ -436,7 +436,7 @@ export function auditCutContinuityGuardrail(
           titleKo: `${canon.displayName} 설정 특징 누락`,
           messageKo:
             `${trait.introducedAt.episodeNumber}화 ${trait.introducedAt.cutNumber}컷부터 유지되는 ` +
-            `${josa(`'${trait.label}'`, "이", "가")}(${SIDE_KO[trait.anatomicalSide]} ${REGION_KO[trait.region]}) 이번 컷에서 빠졌습니다.`,
+            `${josa(`'${trait.label}'`, "이", "가")}(${SIDE_KO[trait.anatomicalSide]} ${REGION_KO[trait.region]}) 이번 컷에서 빠졌어요.`,
           referenceCut: trait.introducedAt,
           citationKo,
           anchor,
@@ -476,7 +476,7 @@ export function auditCutContinuityGuardrail(
             titleKo: `${canon.displayName} ${canonEntry.label} 색감 이탈`,
             messageKo:
               `${canon.displayName}의 ${josa(canonEntry.label, "이", "가")} 기준 팔레트와 지각 색차 ` +
-              `ΔE00 ${evaluated.effectiveDeltaE00.toFixed(1)}만큼 벌어졌습니다(허용치 ${evaluated.effectiveThreshold.toFixed(1)}, 기준 ${canonCss}).`,
+              `ΔE00 ${evaluated.effectiveDeltaE00.toFixed(1)}만큼 벌어졌어요(허용치 ${evaluated.effectiveThreshold.toFixed(1)}, 기준 ${canonCss}).`,
             referenceCut: canonEntry.effectiveFrom,
             citationKo: canonEntry.effectiveFrom
               ? `${canonEntry.effectiveFrom.episodeNumber}화 ${canonEntry.effectiveFrom.cutNumber}컷 기준 팔레트`
@@ -527,7 +527,7 @@ export function auditCutContinuityGuardrail(
             titleKo: `${canon.displayName} ${metricLabel} 편차`,
             messageKo:
               `${canon.displayName}의 ${metricLabel}(${obsVal.toFixed(2)})이 직전 ${baseline.sampleCount}회 표본 평균` +
-              `(${baseline.mean.toFixed(2)}, z=${zScore >= 0 ? "+" : ""}${zScore.toFixed(2)}) 대비 ${pct}% 벗어났습니다.`,
+              `(${baseline.mean.toFixed(2)}, z=${zScore >= 0 ? "+" : ""}${zScore.toFixed(2)}) 대비 ${pct}% 벗어났어요.`,
             citationKo: `직전 ${baseline.sampleCount}개 컷 작가 화풍 기준선`,
             anchor: propAnchor,
             suggestedFix: {
@@ -568,7 +568,7 @@ export function auditCutContinuityGuardrail(
             titleKo: `${canon.displayName} 장면 내 의상 불일치`,
             messageKo:
               `같은 장면(${observation.sceneId}) ${refLabel}의 '${prev.outfitLabel}' 의상이 ` +
-              `장면 전환 없이 '${curr.outfitLabel}'(으)로 바뀌었습니다.`,
+              `장면 전환 없이 '${curr.outfitLabel}'(으)로 바뀌었어요.`,
             referenceCut: priorCostume.at,
             citationKo: `동일 장면 ${refLabel} 기준`,
             anchor: costumeAnchor,
@@ -597,7 +597,7 @@ export function auditCutContinuityGuardrail(
               severity: "warning",
               characterId: canon.characterId,
               titleKo: `${canon.displayName} 장면 내 착용물 불일치`,
-              messageKo: `같은 장면(${observation.sceneId}) ${refLabel} 대비 ${parts.join(" · ")} 상태가 감지되었습니다.`,
+              messageKo: `같은 장면(${observation.sceneId}) ${refLabel} 대비 ${parts.join(" · ")} 상태가 감지됐어요.`,
               referenceCut: priorCostume.at,
               citationKo: `동일 장면 ${refLabel} 기준`,
               anchor: costumeAnchor,
@@ -648,7 +648,7 @@ export function auditCutContinuityGuardrail(
           titleKo: "공동 등장 캐릭터 상대 신장 역전",
           messageKo:
             `같은 평면에 선 ${taller.displayName}(기준 ${taller.canonicalHeightCm}cm)이 ` +
-            `${shorter.displayName}(기준 ${shorter.canonicalHeightCm}cm)보다 작게 그려져 상대 신장 순서가 뒤집혔습니다.`,
+            `${shorter.displayName}(기준 ${shorter.canonicalHeightCm}cm)보다 작게 그려져 상대 신장 순서가 뒤집혔어요.`,
           citationKo: "캐릭터 설정 신장 비교",
           anchor: obsA.observedProportions.anchor ?? obsA.defaultAnchor ?? { x: 0.5, y: 0.3 },
           suggestedFix: {
@@ -693,7 +693,7 @@ export function auditCutContinuityGuardrail(
           messageKo:
             `같은 장면(${observation.sceneId}) ${refLabel}에서 ${josa(`'${prop.label}'`, "이", "가")} ` +
             `'${PROP_STATE_KO[priorProp.record.state]}' 상태였으나 수리·교체 기록 없이 ` +
-            `${josaEuro(`'${PROP_STATE_KO[prop.state]}'`)} 되돌아갔습니다.`,
+            `${josaEuro(`'${PROP_STATE_KO[prop.state]}'`)} 되돌아갔어요.`,
           referenceCut: priorProp.at,
           citationKo: `동일 장면 ${refLabel} 기준`,
           anchor: prop.anchor ?? defaultAnchorForIndex(pIdx + 3),

@@ -82,10 +82,10 @@ function round2(value: number): number {
 
 function validateImageInput(input: RgbaImageInput): void {
   if (!Number.isInteger(input.width) || input.width < 1 || !Number.isInteger(input.height) || input.height < 1) {
-    throw new Error(`유효하지 않은 이미지 크기입니다: ${String(input.width)}x${String(input.height)}`);
+    throw new Error(`유효하지 않은 이미지 크기예요: ${String(input.width)}x${String(input.height)}`);
   }
   if (input.rgba.length !== input.width * input.height * 4) {
-    throw new Error(`RGBA 버퍼 길이(${input.rgba.length})가 크기(${input.width}x${input.height}x4)와 일치하지 않습니다.`);
+    throw new Error(`RGBA 버퍼 길이(${input.rgba.length})가 크기(${input.width}x${input.height}x4)와 일치하지 않아요.`);
   }
 }
 
@@ -586,7 +586,7 @@ export function generateStickerDieCutContour(
   const chaikinIterations = Math.round(clamp(options.chaikinIterations ?? 2, 0, 3));
 
   const boundary = extractBoundaryPixels(binaryMask, width, height);
-  if (boundary.length === 0) throw new Error("칼선을 생성할 캐릭터 전경 픽셀이 존재하지 않습니다.");
+  if (boundary.length === 0) throw new Error("칼선을 생성할 캐릭터 전경 픽셀이 존재하지 않아요.");
 
   const padPx = Math.ceil(offsetPx) + 8;
   const padW = width + padPx * 2; const padH = height + padPx * 2;
@@ -598,7 +598,7 @@ export function generateStickerDieCutContour(
 
   const distField = computeExactEuclideanDistanceField(padded, padW, padH, 1);
   const loops = traceMarchingSquaresLoops(distField, padW, padH, offsetPx + 0.45, padPx, padPx);
-  if (loops.length === 0) throw new Error("Marching Squares 단계에서 닫힌 칼선 윤곽을 찾지 못했습니다.");
+  if (loops.length === 0) throw new Error("Marching Squares 단계에서 닫힌 칼선 윤곽을 찾지 못했어요.");
 
   let primaryLoop = loops[0]!;
   let maxArea = Math.abs(polygonSignedArea(primaryLoop));

@@ -370,7 +370,7 @@ export function projectWorldPointToFrame(
 ): ProjectedPoint2D {
   requireFinite([worldPoint.x, worldPoint.y, worldPoint.z, camera.position.x, camera.position.y, camera.position.z, camera.lookAt.x, camera.lookAt.y, camera.lookAt.z, camera.rollDeg ?? 0]);
   requirePositive([focalLengthMm, sensorWidthMm, sensorHeightMm]);
-  if (Math.hypot(camera.lookAt.x - camera.position.x, camera.lookAt.y - camera.position.y, camera.lookAt.z - camera.position.z) <= EPSILON) throw new RangeError("카메라 위치와 목표는 달라야 합니다.");
+  if (Math.hypot(camera.lookAt.x - camera.position.x, camera.lookAt.y - camera.position.y, camera.lookAt.z - camera.position.z) <= EPSILON) throw new RangeError("카메라 위치와 목표는 달라야 해요.");
   const forward = normalizeVec3({
     x: camera.lookAt.x - camera.position.x,
     y: camera.lookAt.y - camera.position.y,
@@ -424,7 +424,7 @@ export function reflectCameraAcrossAxis(actorA: Vec2XZ, actorB: Vec2XZ, cameraPo
   const lx = actorB.x - actorA.x;
   const lz = actorB.z - actorA.z;
   const lenSq = lx * lx + lz * lz;
-  if (!Number.isFinite(lenSq) || lenSq <= EPSILON * EPSILON) throw new RangeError("반사 축은 서로 다른 유한한 두 위치가 필요합니다.");
+  if (!Number.isFinite(lenSq) || lenSq <= EPSILON * EPSILON) throw new RangeError("반사 축은 서로 다른 유한한 두 위치가 필요해요.");
 
   const t = ((cameraPos.x - actorA.x) * lx + (cameraPos.z - actorA.z) * lz) / lenSq;
   const projX = actorA.x + t * lx;
@@ -512,7 +512,7 @@ export function audit180DegreeRule(input: Rule180AuditInput): Rule180AuditReport
           currCrossProduct: roundTo(cross, 3),
           originalCameraPosition: shot.cameraPosition,
           suggestedSafePosition,
-          screenFlipSummaryKo: `${actorA.nameKo}·${actorB.nameKo} 화면 좌우 위치가 반전됩니다 (${prevRef?.screenOrder ?? "기준"} → ${screenOrder}).`,
+          screenFlipSummaryKo: `${actorA.nameKo}·${actorB.nameKo}의 화면 좌우 위치가 바뀌어요 (${prevRef?.screenOrder ?? "기준"} → ${screenOrder}).`,
           screenFlipSummaryEn: `Screen order of ${actorA.nameEn} & ${actorB.nameEn} flips (${prevRef?.screenOrder ?? "base"} → ${screenOrder}).`,
         });
       }
@@ -544,9 +544,9 @@ export function audit180DegreeRule(input: Rule180AuditInput): Rule180AuditReport
   const continuityScore = clamp(Math.round(100 - violations.length * 36 - jumpCutCount * 8), 0, 100);
   const summaryKo = compliant
     ? jumpCutCount > 0
-      ? `180도 시선 축은 유지되었으나 유사 화각 연속 컷 ${jumpCutCount}건(30도 법칙 주의)이 있습니다.`
-      : `총 ${shots.length}개 연속 컷이 180도 시선 축을 완벽히 준수합니다.`
-    : `180도 시선 축 넘침 ${violations.length}건 감지 — 외적 부호가 반전된 컷을 제안 좌표로 반사 보정하세요.`;
+      ? `180도 시선 축은 지켰지만, 화각이 비슷한 연속 컷이 ${jumpCutCount}건 있어요(30도 법칙 주의).`
+      : `연속 컷 ${shots.length}개가 모두 180도 시선 축을 지켜요.`
+    : `180도 시선 축을 넘은 컷이 ${violations.length}건 있어요. 외적 부호가 뒤집힌 컷을 제안 좌표로 반사해 보정하세요.`;
   const summaryEn = compliant
     ? jumpCutCount > 0
       ? `180° axis preserved across ${shots.length} shots with ${jumpCutCount} 30°-rule jump-cut advisory.`
@@ -566,7 +566,7 @@ export function applySafe180CameraFixes(
   report: Rule180AuditReport,
 ): readonly CameraShotSpec[] {
   assertShots(shots);
-  if (shotSignature(shots) !== report.shotsSignature) throw new RangeError("샷이 변경되었습니다. 진단을 다시 계산하세요.");
+  if (shotSignature(shots) !== report.shotsSignature) throw new RangeError("샷이 바뀌었어요. 진단을 다시 계산하세요.");
   const fixByShotId = new Map<string, Vec2XZ>();
   for (const item of report.shotAudits) {
     if (item.crossedAxis && item.suggestedSafePosition) fixByShotId.set(item.shotId, item.suggestedSafePosition);
@@ -718,10 +718,10 @@ export function evaluateCompositionHarmony(input: CompositionFrameInput): Compos
   if (lookroomStatus === "short-sided") {
     recommendationsKo.push(
       input.gazeDirection === "right"
-        ? "오른쪽을 보는 인물이 우측 끝에 몰렸습니다. 인물 시선을 좌측 1/3 지점(x≈0.33)으로 옮겨 시선 여백을 확보하세요."
+        ? "오른쪽을 보는 인물이 우측 끝에 몰렸어요. 인물 시선을 좌측 1/3 지점(x≈0.33)으로 옮겨 시선 앞쪽 여백을 만드세요."
         : input.gazeDirection === "left"
-          ? "왼쪽을 보는 인물이 좌측 끝에 몰렸습니다. 인물 시선을 우측 2/3 지점(x≈0.67)으로 배치하세요."
-          : "정면 응시 구도의 좌우 대칭이 치우쳤습니다. 인물 중심을 화면 중앙(x≈0.50)으로 정렬하세요.",
+          ? "왼쪽을 보는 인물이 좌측 끝에 몰렸어요. 인물 시선을 우측 2/3 지점(x≈0.67)으로 배치하세요."
+          : "정면을 보는 구도인데 좌우가 한쪽으로 치우쳤어요. 인물 중심을 화면 가운데(x≈0.50)에 맞추세요.",
     );
     recommendationsEn.push(
       input.gazeDirection === "right"
@@ -732,10 +732,10 @@ export function evaluateCompositionHarmony(input: CompositionFrameInput): Compos
     );
   }
   if (headroomStatus === "too-tight") {
-    recommendationsKo.push(`머리 위 여백(${Math.round(headTopY * 100)}%)이 좁습니다. 상단 여백을 ${Math.round(idealHeadMid * 100)}%로 확보하세요.`);
+    recommendationsKo.push(`머리 위 여백(${Math.round(headTopY * 100)}%)이 좁아요. 상단 여백을 ${Math.round(idealHeadMid * 100)}%까지 늘리세요.`);
     recommendationsEn.push(`Headroom (${Math.round(headTopY * 100)}%) is cramped. Tilt up toward ~${Math.round(idealHeadMid * 100)}%.`);
   } else if (headroomStatus === "too-loose") {
-    recommendationsKo.push(`머리 위 빈 공간(${Math.round(headTopY * 100)}%)이 과도합니다. 상단 여백을 ${Math.round(idealHeadMid * 100)}% 수준으로 줄이세요.`);
+    recommendationsKo.push(`머리 위 빈 공간(${Math.round(headTopY * 100)}%)이 너무 넓어요. 상단 여백을 ${Math.round(idealHeadMid * 100)}% 정도로 줄이세요.`);
     recommendationsEn.push(`Headroom (${Math.round(headTopY * 100)}%) leaves excess dead space. Tilt down toward ~${Math.round(idealHeadMid * 100)}%.`);
   }
   if (ruleOfThirdsScore < 72 && goldenSpiralScore < 72) {
@@ -743,7 +743,7 @@ export function evaluateCompositionHarmony(input: CompositionFrameInput): Compos
     recommendationsEn.push(`Align subject eyes closer to Rule-of-Thirds (${roundTo(nearestThird.x, 2)}, ${roundTo(nearestThird.y, 2)}).`);
   }
   if (recommendationsKo.length === 0) {
-    recommendationsKo.push("삼분할·황금나선·헤드룸·시선 여백 균형이 안정적입니다. 현재 예제 구도의 규칙 점수가 높습니다.");
+    recommendationsKo.push("삼분할, 황금나선, 헤드룸, 시선 여백이 고르게 맞아요. 지금 예제 구도의 규칙 점수가 높아요.");
     recommendationsEn.push("Rule-of-Thirds, Golden Spiral, headroom, and lookroom are well balanced.");
   }
 

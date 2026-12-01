@@ -600,7 +600,7 @@ describe("Wave 106 — 3D 루미스 두상 턴어라운드 리깅·좌우 잠금
 
       // 번역투 표현 금지 검증
       for (const text of [blockedSummary.markdownReportKo, cleanSummary.markdownReportKo]) {
-        expect(text).not.toContain("가능하게 합니다");
+        expect(text).not.toContain("가능하게 해요");
         expect(text).not.toContain("직관적인 경험을 제공");
         expect(text).not.toContain("원활한 워크플로우를 보장");
       }

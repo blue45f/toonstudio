@@ -660,7 +660,7 @@ describe("Wave 122 — 순수 OKLCH 광학 진단 SVG & 한국어 촬영 감독 
     expect(brief).toContain("아나모픽 시네마 2x");
     expect(brief).toContain("훼손 0개");
     expect(brief).toContain("동작 축소 모드: 활성");
-    expect(brief).not.toContain("가능하게 합니다");
+    expect(brief).not.toContain("가능하게 해요");
     expect(brief).not.toContain("직관적인 경험을 제공");
     expect(brief).not.toContain("원활한 워크플로우를 보장");
     expect(brief).not.toContain("혁신적인");

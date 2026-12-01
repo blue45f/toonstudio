@@ -350,7 +350,7 @@ export function createExtendedSuiteArenaManager(
 
   const assertActive = (): void => {
     if (disposed) {
-      throw new Error("확장 Wasm 스위트 런타임이 이미 해제되었습니다");
+      throw new Error("확장 Wasm 스위트 런타임이 이미 해제됐어요");
     }
   };
 

@@ -201,7 +201,7 @@ describe("OPFS 실제 저장 실패와 재열기 경계", () => {
       await engine.checkoutBranch("empty");
     }
     const before = new Map(tree.files);
-    await expect(createSeededWebtoonVcs(adapter)).rejects.toThrow("기존 이력을 보존합니다");
+    await expect(createSeededWebtoonVcs(adapter)).rejects.toThrow("기존 이력은 그대로 둬요");
     expect(tree.files).toEqual(before);
   });
 

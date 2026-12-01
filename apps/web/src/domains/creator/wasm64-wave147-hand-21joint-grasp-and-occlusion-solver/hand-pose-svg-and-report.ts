@@ -541,16 +541,16 @@ export function summarizeHandPoseAuditKo(params: {
   const sideKo = pose.handedness === "right" ? "오른손" : "왼손";
   const headlineKo =
     verdict === "pass"
-      ? `${sideKo} 21관절 해부학·파지 검수를 모두 통과했습니다.`
+      ? `${sideKo} 21관절 해부학·파지 검수를 모두 통과했어요.`
       : verdict === "warn"
-        ? `${sideKo} 뼈대와 파지는 정상이나 손가락 끝 실루엣이 일부 겹칩니다.`
-        : `${sideKo} 포즈에서 관절 가동범위 이탈 또는 파지 관통이 확인되어 보정이 필요합니다.`;
+        ? `${sideKo} 뼈대와 파지는 정상이나 손가락 끝 실루엣이 일부 겹쳐요.`
+        : `${sideKo} 포즈에서 관절 가동범위 이탈 또는 파지 관통이 확인되어 보정이 필요해요.`;
 
   const bullets: string[] = [];
   const directives: string[] = [];
 
   if (romAudit.passed) {
-    bullets.push("21관절 가동범위(ROM) 정상: 역꺾임이나 과굴곡 관절이 없습니다.");
+    bullets.push("21관절 가동범위(ROM) 정상: 역꺾임이나 과굴곡 관절이 없어요.");
   } else {
     bullets.push(
       `관절 가동범위(ROM) 위반 ${romAudit.violationCount}건(역꺾임 ${romAudit.hyperextensionCount}건, 과굴곡 ${romAudit.overflexionCount}건, 최대 초과 ${fmt(romAudit.maxExcessDeg)}°).`,
@@ -584,7 +584,7 @@ export function summarizeHandPoseAuditKo(params: {
 
   if (selfAudit !== undefined) {
     if (selfAudit.selfPenetrationCount === 0) {
-      bullets.push("손가락 간 자체 관통 0건으로 지골 간격이 깔끔하게 유지됩니다.");
+      bullets.push("손가락 간 자체 관통 0건으로 지골 간격이 깔끔하게 유지돼요.");
     } else {
       bullets.push(
         `손가락 간 자체 관통 ${selfAudit.selfPenetrationCount}건(최대 ${fmt(selfAudit.maxSelfPenetrationMm)}mm).`,
@@ -605,7 +605,7 @@ export function summarizeHandPoseAuditKo(params: {
       if (silhouetteAudit.refinement.applied) {
         const ref = silhouetteAudit.refinement;
         directives.push(
-          `손목 회전을 ${ref.wristDeltaDeg.pronationDeg}°/${ref.wristDeltaDeg.radialUlnarDeg}° 조정하고 손가락 간격을 ${ref.abductionBoostDeg}° 벌리면 분리도가 ${fmt(ref.afterScore)}점(겹침 ${ref.afterOverlapCount}쌍)으로 올라갑니다.`,
+          `손목 회전을 ${ref.wristDeltaDeg.pronationDeg}°/${ref.wristDeltaDeg.radialUlnarDeg}° 조정하고 손가락 간격을 ${ref.abductionBoostDeg}° 벌리면 분리도가 ${fmt(ref.afterScore)}점(겹침 ${ref.afterOverlapCount}쌍)으로 올라가요.`,
         );
       } else {
         directives.push("카메라 각도나 손목 비틀기를 소폭 틀어 다섯 손가락 끝 윤곽을 분리하세요.");
@@ -614,10 +614,10 @@ export function summarizeHandPoseAuditKo(params: {
   }
 
   if (directives.length === 0) {
-    directives.push("현재 21관절 가이드 위에 바로 선화를 올려도 해부학 오류나 소품 관통이 없습니다.");
+    directives.push("현재 21관절 가이드 위에 바로 선화를 올려도 해부학 오류나 소품 관통이 없어요.");
   }
 
-  const summaryParagraphKo = `${headlineKo} ${bullets.join(" ")} 지문 ${handPoseSha256Hex.slice(0, 12)} 기준으로 동일 포즈를 재현할 수 있습니다.`;
+  const summaryParagraphKo = `${headlineKo} ${bullets.join(" ")} 지문 ${handPoseSha256Hex.slice(0, 12)} 기준으로 동일 포즈를 재현할 수 있어요.`;
 
   return {
     verdict,

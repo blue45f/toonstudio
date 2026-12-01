@@ -287,7 +287,7 @@ export function StudioCinematographyDirectorPanel(props: StudioCinematographyDir
   const activeGutterPanel = workingStrip.panels.find((p) => p.panelId === selectedPanelId) ?? workingStrip.panels[0];
 
   const tabs: readonly { readonly id: CinematographyDirectorTabId; readonly label: string; readonly shortLabel: string; readonly icon: ReactElement }[] = [
-    { id: "camera-180", label: pick("3D 시네마 렌즈 · 180도 법칙 · 구도", "3D Cinema Lens · 180° Rule · Framing"), shortLabel: pick("카메라", "Camera"), icon: <Camera className="hidden h-3.5 w-3.5 sm:block" aria-hidden="true" /> },
+    { id: "camera-180", label: pick("3D 렌즈, 180도 법칙, 구도", "3D Cinema Lens · 180° Rule · Framing"), shortLabel: pick("카메라", "Camera"), icon: <Camera className="hidden h-3.5 w-3.5 sm:block" aria-hidden="true" /> },
     { id: "vertical-eyeflow", label: pick("세로 스크롤 Z·S커브 시선 흐름 검증기", "Vertical Scroll Z/S Eye-Flow Verifier"), shortLabel: pick("시선 경로", "Eye flow"), icon: <MoveVertical className="hidden h-3.5 w-3.5 sm:block" aria-hidden="true" /> },
   ];
   const shotScales: readonly { readonly id: ShotScaleId; readonly labelKo: string; readonly labelEn: string }[] = [
@@ -305,7 +305,7 @@ export function StudioCinematographyDirectorPanel(props: StudioCinematographyDir
     <section
       data-testid="cinematography-director-panel"
       aria-busy={notifications.some((n) => n.status === "pending")}
-      aria-label={pick("웹툰 시네마토그래피 3D 카메라 연출 · 180도 법칙 · 세로 시선 흐름 감독 워크벤치", "Webtoon Cinematography 3D Camera, 180-Degree Rule & Eye-Flow Director")}
+      aria-label={pick("웹툰 3D 카메라 연출 워크벤치: 180도 법칙과 세로 시선 흐름", "Webtoon Cinematography 3D Camera, 180-Degree Rule & Eye-Flow Director")}
       className={`space-y-4 rounded-xl border border-line bg-panel p-4 text-fg [word-break:keep-all] ${className ?? ""}`}
     >
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
@@ -313,11 +313,11 @@ export function StudioCinematographyDirectorPanel(props: StudioCinematographyDir
           <div className="flex items-center gap-2">
             <Compass className="h-4 w-4 text-accent" aria-hidden="true" />
             <h2 className="text-sm font-semibold text-fg">
-              {pick("웹툰 시네마토그래피 감독 · 180도 시선축 · 구도 · 세로 아이플로우", "Webtoon Cinematography Director · 180° Axis · Framing · Eye-Flow")}
+              {pick("웹툰 카메라 연출: 180도 시선축, 구도, 세로 시선 흐름", "Webtoon Cinematography Director · 180° Axis · Framing · Eye-Flow")}
             </h2>
           </div>
           <p className="text-xs text-fg-2">
-            {pick("고정 합성 샷·콘티의 핀홀 광학, 시선 축, 구도·앵커 규칙을 CPU로 계산합니다.", "CPU calculations use fixed synthetic shots and strips for pinhole optics, axis, framing and anchor rules.")}
+            {pick("고정된 합성 샷과 콘티로 핀홀 광학, 시선 축, 구도와 앵커 규칙을 CPU에서 계산해요.", "CPU calculations use fixed synthetic shots and strips for pinhole optics, axis, framing and anchor rules.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -339,9 +339,9 @@ export function StudioCinematographyDirectorPanel(props: StudioCinematographyDir
           </span>
         </div>
       </header>
-      <p data-testid="cinematography-scope-notice" className="text-xs text-fg-2">{pick("합성 데이터와 SVG 계산 예제입니다. 점수·읽기 시간은 고정 규칙의 추정이며 독자 시선·기기 성능 실측이 아닙니다. 실제 3D 씬 카메라·원고·저장에는 반영하지 않으며 패널을 닫으면 예제 상태가 사라집니다.", "Synthetic data and SVG calculation examples. Scores and read times are rule estimates, not measured reader gaze or device performance. No real 3D camera, manuscript or storage changes; state ends when this panel closes.")}</p>
+      <p data-testid="cinematography-scope-notice" className="text-xs text-fg-2">{pick("합성 데이터로 SVG를 계산하는 예제예요. 점수와 읽기 시간은 고정 규칙으로 추정한 값이고, 독자 시선이나 기기 성능을 실제로 잰 값이 아니에요. 실제 3D 씬 카메라와 원고에는 반영하거나 저장하지 않아요. 패널을 닫으면 예제 상태도 사라져요.", "Synthetic data and SVG calculation examples. Scores and read times are rule estimates, not measured reader gaze or device performance. No real 3D camera, manuscript or storage changes; state ends when this panel closes.")}</p>
       {notifications.map((n, i) => n.status !== "idle" ? <div key={i} data-testid={`cinema-notification-${i}`} role={n.status === "failed" ? "alert" : "status"} className="text-xs text-fg-2">
-        {n.status === "failed" ? pick("예제 알림 실패", "Example notification failed") : n.status === "pending" ? pick("예제 알림 대기 중", "Example notification pending") : n.status === "local-only" ? pick("메모리 예제만 변경됨 · 수신자 미연결", "Memory example changed; no receiver") : pick("예제 알림 완료", "Example notification delivered")} · {pick("실제 적용·저장 완료 아님", "No real apply or save confirmed")}
+        {n.status === "failed" ? pick("예제 알림 실패", "Example notification failed") : n.status === "pending" ? pick("예제 알림 대기 중", "Example notification pending") : n.status === "local-only" ? pick("메모리 예제만 바뀜, 연결된 수신자 없음", "Memory example changed; no receiver") : pick("예제 알림 완료", "Example notification delivered")} · {pick("실제 적용·저장 완료 아님", "No real apply or save confirmed")}
         {n.status === "failed" ? <button type="button" onClick={n.retry} className={PILL_BTN}>{pick("예제 알림 다시 시도", "Retry example notification")}</button> : null}
       </div> : null)}
       <fieldset disabled={notifications.some((n) => n.status === "pending")} className="m-0 min-w-0 space-y-4 border-0 p-0">
@@ -378,7 +378,7 @@ export function StudioCinematographyDirectorPanel(props: StudioCinematographyDir
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-fg">
                 <Focus className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-                <span>{pick("35mm 풀프레임 핀홀 광학 · 피사계 심도(DoF) · CoC 블러", "35mm Full-Frame Pinhole Optics · DoF · CoC Blur")}</span>
+                <span>{pick("35mm 풀프레임 핀홀 광학, 피사계 심도(DoF), CoC 블러", "35mm Full-Frame Pinhole Optics · DoF · CoC Blur")}</span>
               </div>
               <span className="text-[11px] text-fg-3">{isEn ? CINEMA_LENS_PRESETS[focalLengthMm].roleEn : CINEMA_LENS_PRESETS[focalLengthMm].roleKo}</span>
             </div>
@@ -497,7 +497,7 @@ export function StudioCinematographyDirectorPanel(props: StudioCinematographyDir
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-fg">
                   <Grid3x3 className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-                  <span>{pick("삼분할 · 황금나선 · 헤드룸 · 시선 여백 구도 점수", "Rule of Thirds · Golden Spiral · Headroom · Lookroom")}</span>
+                  <span>{pick("구도 점수: 삼분할, 황금나선, 헤드룸, 시선 여백", "Rule of Thirds · Golden Spiral · Headroom · Lookroom")}</span>
                 </div>
                 <span data-testid="composition-overall-score" className={`rounded-full border px-2.5 py-0.5 text-xs font-bold tabular-nums ${scoreBadgeTone(compositionResult.overallScore)}`}>
                   {compositionResult.overallScore} / 100
@@ -654,7 +654,7 @@ export function StudioCinematographyDirectorPanel(props: StudioCinematographyDir
                 {eyeFlowReport.defects.length === 0 ? (
                   <div data-testid="eyeflow-clean-banner" className="flex items-center gap-2 rounded-md border border-good bg-good-soft px-3 py-2 text-xs font-semibold text-good">
                     <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{pick("역주행·좌우 핑퐁·시선 막힘 0건 — 독자 스크롤 몰입도가 최적화되었습니다.", "Zero backtrack, ping-pong, or dead-trap defects — vertical flow is clean.")}</span>
+                    <span>{pick("역주행, 좌우 핑퐁, 시선 막힘이 하나도 없어요. 스크롤 흐름이 매끄러워요.", "Zero backtrack, ping-pong, or dead-trap defects — vertical flow is clean.")}</span>
                   </div>
                 ) : (
                   <ul data-testid="eyeflow-defects-list" className="space-y-1.5">

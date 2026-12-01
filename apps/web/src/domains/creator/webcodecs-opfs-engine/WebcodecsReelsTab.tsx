@@ -126,7 +126,7 @@ export function WebcodecsReelsTab({ onNotify }: WebcodecsReelsTabProps): ReactEl
         </button>
       </div>
 
-      <p className="text-xs text-fg-2">선택한 해상도는 설정 지원 여부만 확인합니다. 실행 프로브는 64×64 합성 픽셀을 사용하며 실제 원고·4K 처리 성능·하드웨어 사용을 검증하지 않습니다. 영상 파일은 생성·저장하지 않습니다.</p>
+      <p className="text-xs text-fg-2">선택한 해상도는 설정을 지원하는지만 확인해요. 실행 점검에는 64×64 합성 픽셀을 써요. 실제 원고나 4K 처리 성능, 하드웨어 사용은 검증하지 않아요. 영상 파일도 만들거나 저장하지 않아요.</p>
       {runError ? <p role="alert" className="text-xs text-bad">코덱 프로브 실패: {runError}</p> : null}
 
       {/* 핵심 진단 지표 */}

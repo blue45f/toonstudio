@@ -105,7 +105,7 @@ function synthesizeElementFix(
             haloColorSrgba: rimSrgba,
             nonDestructiveLayerNameKo: `비파괴 림라이트 레이어 (${element.labelKo})`,
             rationaleKo:
-              "야간 컷 원본 음영을 손대지 않고 윤곽 바깥에 2.5px 달빛 림을 얹어 OLED 블랙 크러시를 해소했습니다.",
+              "야간 컷 원본 음영을 손대지 않고 윤곽 바깥에 2.5px 달빛 림을 얹어 OLED 블랙 크러시를 해소했어요.",
           },
         };
       }
@@ -155,7 +155,7 @@ function synthesizeElementFix(
           haloColorOklch: bestHalo.oklchCss,
           haloColorSrgba: bestHalo.srgba,
           nonDestructiveLayerNameKo: `비파괴 외곽 림 (${element.labelKo})`,
-          rationaleKo: `투명 여백 요소 외곽에 ${haloWidthPx}px ${bestHalo.label}을 추가해 4종 뷰어 모두에서 사라짐을 막았습니다.`,
+          rationaleKo: `투명 여백 요소 외곽에 ${haloWidthPx}px ${bestHalo.label}을 추가해 4종 뷰어 모두에서 사라짐을 막았어요.`,
         },
       };
     }
@@ -204,7 +204,7 @@ function synthesizeElementFix(
         plateColorOklch: bestPlate.oklchCss,
         plateColorSrgba: bestPlate.srgba,
         nonDestructiveLayerNameKo: `비파괴 백킹 플레이트 (${element.labelKo})`,
-        rationaleKo: `원본 픽셀을 건드리지 않고 ${platePaddingPx}px 여백의 ${bestPlate.label}를 배치해 4종 뷰어 기준 대비를 확보했습니다.`,
+        rationaleKo: `원본 픽셀을 건드리지 않고 ${platePaddingPx}px 여백의 ${bestPlate.label}를 배치해 4종 뷰어 기준 대비를 확보했어요.`,
       },
     };
   }
@@ -240,7 +240,7 @@ function synthesizeElementFix(
       glazeColorOklch: glazeCss,
       nonDestructiveLayerNameKo: `비파괴 백킹 플레이트+농도 보정 (${element.labelKo})`,
       rationaleKo:
-        "중간톤·저불투명 요소에 고대비 백킹 플레이트와 비파괴 농도 보정 레이어를 함께 적용해 4종 뷰어 대비를 확보했습니다.",
+        "중간톤·저불투명 요소에 고대비 백킹 플레이트와 비파괴 농도 보정 레이어를 함께 적용해 4종 뷰어 대비를 확보했어요.",
     },
   };
 }
@@ -277,7 +277,7 @@ function buildRampGutterPatch(
     stepCount,
     maxStepDeltaLuma,
     gradientStopsOklch: stops,
-    rationaleKo: `${prevCut.labelKo}→${currCut.labelKo} 구간의 눈부심 급전환을 ${recommendedGutterHeightPx}px 6단계 OKLCH 완충 거터(단계당 ΔLuma ${maxStepDeltaLuma.toFixed(2)})로 완화했습니다.`,
+    rationaleKo: `${prevCut.labelKo}→${currCut.labelKo} 구간의 눈부심 급전환을 ${recommendedGutterHeightPx}px 6단계 OKLCH 완충 거터(단계당 ΔLuma ${maxStepDeltaLuma.toFixed(2)})로 완화했어요.`,
   };
 }
 

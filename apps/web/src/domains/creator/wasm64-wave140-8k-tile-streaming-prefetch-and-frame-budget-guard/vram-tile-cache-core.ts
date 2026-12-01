@@ -223,7 +223,7 @@ export class VramTileStreamingCache {
         pinned: true,
         newlyAllocated: false,
         usedVramBytes: this.usedVramBytesInternal,
-        reason: "상주 타일에 Dirty 편집 핀을 설정했습니다.",
+        reason: "상주 타일에 Dirty 편집 핀을 설정했어요.",
       };
     }
 
@@ -243,7 +243,7 @@ export class VramTileStreamingCache {
         pinned: false,
         newlyAllocated: false,
         usedVramBytes: this.usedVramBytesInternal,
-        reason: "모든 아틀라스 슬롯이 핀 보호 중이어서 VRAM 하드 캡을 유지하며 할당을 보류했습니다.",
+        reason: "모든 아틀라스 슬롯이 핀 보호 중이어서 VRAM 하드 캡을 유지하며 할당을 보류했어요.",
       };
     }
     return {
@@ -251,7 +251,7 @@ export class VramTileStreamingCache {
       pinned: true,
       newlyAllocated: true,
       usedVramBytes: this.usedVramBytesInternal,
-      reason: "새 아틀라스 슬롯에 Dirty 편집 타일을 고정했습니다.",
+      reason: "새 아틀라스 슬롯에 Dirty 편집 타일을 고정했어요.",
     };
   }
 

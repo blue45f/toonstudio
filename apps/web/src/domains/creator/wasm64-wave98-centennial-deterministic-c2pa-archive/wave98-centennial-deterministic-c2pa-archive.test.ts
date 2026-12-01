@@ -522,8 +522,8 @@ describe("Wave 98: 인쇄 안전 OKLCH 봉인 인증서 SVG 및 한국어 감사
     expect(passText).toContain("대사 글리프 내장률: 100%");
     expect(passText).toContain("외부 네트워크 의존: 0건");
     expect(passText).toContain("픽셀 오차 0px");
-    expect(passText).not.toContain("가능하게 합니다");
-    expect(passText).not.toContain("제공합니다");
+    expect(passText).not.toContain("가능하게 해요");
+    expect(passText).not.toContain("제공해요");
 
     const failText = summarizeCentennialArchiveKo(auditCentennialPreservationReadiness(decoded, "wrong-key-audit"));
     expect(failText).toContain("보류 (차단 사유");

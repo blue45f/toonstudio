@@ -121,7 +121,7 @@ function detectFlatlineSpans(
       length,
       averageTension: round3(avg),
       maxAdjacentDelta: round3(runMaxDelta),
-      reasonKo: `${firstId}~${lastId}(${length}컷 연속) 구간에서 텐션 변동폭이 ${round3(runMaxDelta)} 미만으로 정체되었습니다.`,
+      reasonKo: `${firstId}~${lastId}(${length}컷 연속) 구간에서 텐션 변동폭이 ${round3(runMaxDelta)} 미만으로 정체됐어요.`,
     });
   };
 
@@ -204,8 +204,8 @@ function detectDialogueFatigueSpans(
         severity,
         reasonKo:
           slice.length === 1
-            ? `단일 컷(${firstId})에 대사 ${peakChars}자가 몰려 독자 읽기 피로가 급증합니다.`
-            : `${firstId}~${lastId}(${slice.length}컷) 구간에 대사 ${totalDialogueChars}자(최대 ${peakChars}자)가 연속 과밀 배치되었습니다.`,
+            ? `단일 컷(${firstId})에 대사 ${peakChars}자가 몰려 독자 읽기 피로가 급증해요.`
+            : `${firstId}~${lastId}(${slice.length}컷) 구간에 대사 ${totalDialogueChars}자(최대 ${peakChars}자)가 연속 과밀 배치됐어요.`,
       });
     }
     i += 1;
@@ -368,7 +368,7 @@ function buildSuggestions(
           targetIndex: v.targetIndex,
         },
         titleKo: `복선 컷 ${sourceCut.cutId}를 회수 컷(${targetCut.cutId}) 앞으로 복원`,
-        rationaleKo: `현재 복선(${sourceCut.cutId})이 회수(${targetCut.cutId})보다 뒤에 있어 독자 이해가 끊깁니다. #${v.targetIndex + 1} 위치 앞으로 당겨 인과 순서를 바로잡습니다.`,
+        rationaleKo: `현재 복선(${sourceCut.cutId})이 회수(${targetCut.cutId})보다 뒤에 있어 독자 이해가 끊겨요. #${v.targetIndex + 1} 위치 앞으로 당겨 인과 순서를 바로잡아요.`,
         expectedScoreGain: 18,
       });
     } else if (!targetCut.lockedAnchor) {
@@ -383,7 +383,7 @@ function buildSuggestions(
           targetIndex: v.sourceIndex,
         },
         titleKo: `회수 컷 ${targetCut.cutId}를 복선 컷(${sourceCut.cutId}) 뒤로 재배치`,
-        rationaleKo: `복선 컷(${sourceCut.cutId})이 잠겨 있으므로 회수 컷(${targetCut.cutId})을 뒤로 이동해 인과 역전을 해소합니다.`,
+        rationaleKo: `복선 컷(${sourceCut.cutId})이 잠겨 있으므로 회수 컷(${targetCut.cutId})을 뒤로 이동해 인과 역전을 해소해요.`,
         expectedScoreGain: 18,
       });
     }
@@ -410,7 +410,7 @@ function buildSuggestions(
           splitRatio: 0.5,
         },
         titleKo: `과밀 대사 컷 ${heaviest.cutId}(${heaviest.dialogueCharCount}자) 2분할`,
-        rationaleKo: `한 컷에 대사가 몰린 구간(${span.cutIds.join(", ")})의 호흡을 풀기 위해 대사와 시각 밀도를 두 컷으로 나눕니다.`,
+        rationaleKo: `한 컷에 대사가 몰린 구간(${span.cutIds.join(", ")})의 호흡을 풀기 위해 대사와 시각 밀도를 두 컷으로 나눠요.`,
         expectedScoreGain: span.severity === "critical" ? 13 : 9,
       });
     }
@@ -447,7 +447,7 @@ function buildSuggestions(
           secondCutId: second.cutId,
         },
         titleKo: `정체 구간 인접 컷 ${first.cutId} + ${second.cutId} 압축 병합`,
-        rationaleKo: `${span.length}컷 연속 평탄한 텐션 구간을 줄여 전개를 당기고 리듬 대비를 살립니다.`,
+        rationaleKo: `${span.length}컷 연속 평탄한 텐션 구간을 줄여 전개를 당기고 리듬 대비를 살려요.`,
         expectedScoreGain: 10,
       });
     } else {
@@ -464,7 +464,7 @@ function buildSuggestions(
             extraGutterPx: 90,
           },
           titleKo: `정체 구간 끝 컷 ${tailCut.cutId} 앞 전환 여백 확장`,
-          rationaleKo: "정체 구간 뒤에 시선 환기용 여백을 넣어 다음 장면 전환감을 또렷하게 만듭니다.",
+          rationaleKo: "정체 구간 뒤에 시선 환기용 여백을 넣어 다음 장면 전환감을 또렷하게 만들어요.",
           expectedScoreGain: 4,
         });
       }
@@ -486,7 +486,7 @@ function buildSuggestions(
         extraGutterPx: deficit,
       },
       titleKo: `엔딩 컷 ${lastCut.cutId} 앞 클리프행어 호흡 여백(+${deficit}px) 확보`,
-      rationaleKo: `엔딩 컷 앞 여백(${lastCut.gutterBeforePx}px)이 좁아 마지막 반전·여운의 충격이 약해집니다.`,
+      rationaleKo: `엔딩 컷 앞 여백(${lastCut.gutterBeforePx}px)이 좁아 마지막 반전·여운의 충격이 약해져요.`,
       expectedScoreGain: 6,
     });
   }
@@ -510,7 +510,7 @@ function buildSuggestions(
           extraGutterPx: extra,
         },
         titleKo: `씬 전환 시작 컷 ${opener.cutId}(${scene.sceneTitleKo}) 앞 여백(+${extra}px) 보강`,
-        rationaleKo: `새 씬 시작 여백(${opener.gutterBeforePx}px)을 권장선(${targetBoundaryGutterPx}px) 이상으로 넓혀 장면 전환을 명확히 구분합니다.`,
+        rationaleKo: `새 씬 시작 여백(${opener.gutterBeforePx}px)을 권장선(${targetBoundaryGutterPx}px) 이상으로 넓혀 장면 전환을 명확히 구분해요.`,
         expectedScoreGain: 5,
       });
     }

@@ -348,7 +348,7 @@ export function auditCityscapeNightHarmony(scene: CityscapeNightScene): Cityscap
     issues.push({
       code: "neon-overcrowding",
       severity: "error",
-      messageKo: `네온 액센트 점유율이 ${(accentRatio * 100).toFixed(1)}%로 상한(18%)을 넘어 야간 시선이 분산됩니다.`,
+      messageKo: `네온 액센트 점유율이 ${(accentRatio * 100).toFixed(1)}%로 상한(18%)을 넘어 야간 시선이 분산돼요.`,
       metricValue: accentRatio,
       threshold: 0.18,
     });
@@ -358,7 +358,7 @@ export function auditCityscapeNightHarmony(scene: CityscapeNightScene): Cityscap
     issues.push({
       code: "neon-hue-clash",
       severity: "error",
-      messageKo: `서로 다른 네온 색상군이 ${distinctNeonHueCount}종 난립해 컷 무드가 산만합니다(권장 4종 이하).`,
+      messageKo: `서로 다른 네온 색상군이 ${distinctNeonHueCount}종 난립해 컷 무드가 산만해요(권장 4종 이하).`,
       metricValue: distinctNeonHueCount,
       threshold: 4,
     });
@@ -368,7 +368,7 @@ export function auditCityscapeNightHarmony(scene: CityscapeNightScene): Cityscap
     issues.push({
       code: "depth-haze-inversion",
       severity: "error",
-      messageKo: "원경 건물이 근경보다 밝거나 채도가 높아 원근 대기 감쇠가 역전되었습니다.",
+      messageKo: "원경 건물이 근경보다 밝거나 채도가 높아 원근 대기 감쇠가 역전됐어요.",
       metricValue: bg.meanChroma - fg.meanChroma,
       threshold: 0,
     });
@@ -378,7 +378,7 @@ export function auditCityscapeNightHarmony(scene: CityscapeNightScene): Cityscap
     issues.push({
       code: "dominant-balance-drift",
       severity: "warning",
-      messageKo: `야간 주조(하늘·그림자) 비중이 ${(dominantRatio * 100).toFixed(1)}%로 낮아 밤 분위기가 약해집니다.`,
+      messageKo: `야간 주조(하늘·그림자) 비중이 ${(dominantRatio * 100).toFixed(1)}%로 낮아 밤 분위기가 약해져요.`,
       metricValue: dominantRatio,
       threshold: 0.42,
     });
@@ -477,17 +477,17 @@ export function harmonizeCityscapeNightPalette(
 
   if (needsNeonTrim) {
     adjustmentsKo.push(
-      `네온 액센트 점유율(${(beforeAudit.accentRatio * 100).toFixed(1)}%)이 과밀해 간판 발광 반경과 외곽 크기를 자동 축소했습니다.`,
+      `네온 액센트 점유율(${(beforeAudit.accentRatio * 100).toFixed(1)}%)이 과밀해 간판 발광 반경과 외곽 크기를 자동 축소했어요.`,
     );
   }
   if (needsHueSnap) {
     adjustmentsKo.push(
-      `난립한 ${beforeAudit.distinctNeonHueCount}개 네온 색상군을 '${preset.labelKo}' 기준 ${preset.neonPaletteOklch.length}개 주조 팔레트로 정렬했습니다.`,
+      `난립한 ${beforeAudit.distinctNeonHueCount}개 네온 색상군을 '${preset.labelKo}' 기준 ${preset.neonPaletteOklch.length}개 주조 팔레트로 정렬했어요.`,
     );
   }
   if (needsDepthFix) {
     adjustmentsKo.push(
-      "근경·중경·원경 건물과 창문에 물리 거리 기반 대기 감쇠를 다시 적용해 원근 채도 역전을 바로잡았습니다.",
+      "근경·중경·원경 건물과 창문에 물리 거리 기반 대기 감쇠를 다시 적용해 원근 채도 역전을 바로잡았어요.",
     );
   }
 
@@ -607,7 +607,7 @@ export function harmonizeCityscapeNightPalette(
   });
 
   if (adjustmentsKo.length === 0) {
-    adjustmentsKo.push("현재 야경 배색과 원근 대기 감쇠가 이미 60-30-10 조화 기준을 충족합니다.");
+    adjustmentsKo.push("현재 야경 배색과 원근 대기 감쇠가 이미 60-30-10 조화 기준을 충족해요.");
   }
 
   const nextScene: CityscapeNightScene = {

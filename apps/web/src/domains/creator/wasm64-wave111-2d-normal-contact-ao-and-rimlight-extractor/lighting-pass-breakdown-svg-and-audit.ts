@@ -345,10 +345,10 @@ export function summarizeNormalAoRimPassKo(
     normalField.maxNormalLengthError < 1e-5 && normalField.minInteriorNz >= 0;
 
   if (telemetry.interiorPixelCount === 0) {
-    const headlineKo = "실루엣 마스크 내부 픽셀이 비어 있어 조명 패스를 추출하지 않았습니다.";
+    const headlineKo = "실루엣 마스크 내부 픽셀이 비어 있어 조명 패스를 추출하지 않았어요.";
     const bulletsKo = [
-      `입력 해상도 ${passResult.width}×${passResult.height}px에서 유효 내부 픽셀이 0px입니다.`,
-      `모든 외곽 픽셀은 중립 법선 (0, 0, 1)과 투명 알파 0으로 유지했으며 번짐은 0px입니다.`,
+      `입력 해상도 ${passResult.width}×${passResult.height}px에서 유효 내부 픽셀이 없어요(0px).`,
+      `모든 외곽 픽셀은 중립 법선 (0, 0, 1)과 투명 알파 0으로 유지했고 번짐은 없어요(0px).`,
       `알파 임계값(현재 ${normalField.effectiveAlphaThreshold})이나 마스크 입력 레이어를 확인하세요.`,
     ];
     return {
@@ -382,19 +382,19 @@ export function summarizeNormalAoRimPassKo(
   const verdict = isHealthy ? "ready" : "needs-review";
 
   const headlineKo = isHealthy
-    ? `실루엣 내부 ${telemetry.interiorPixelCount}px(${maskCoveragePercent.toFixed(1)}%)에 ${profileKo} 법선장을 팽창해 셀 음영·접촉 AO·림라이트 패스를 추출했습니다.`
-    : `조명 패스 검증 중 수치 이상(법선 오차 ${normalField.maxNormalLengthError.toFixed(6)}, 외곽 번짐 ${telemetry.outsideMaskLeakPixels}px, NaN ${telemetry.nanCount}건)이 감지되었습니다.`;
+    ? `실루엣 내부 ${telemetry.interiorPixelCount}px(${maskCoveragePercent.toFixed(1)}%)에 ${profileKo} 법선장을 팽창해 셀 음영·접촉 AO·림라이트 패스를 추출했어요.`
+    : `조명 패스 검증 중 수치 이상(법선 오차 ${normalField.maxNormalLengthError.toFixed(6)}, 외곽 번짐 ${telemetry.outsideMaskLeakPixels}px, NaN ${telemetry.nanCount}건)이 감지됐어요.`;
 
   const occluderPhrase =
     telemetry.occluderLayerCount > 0
-      ? `상위 차폐 레이어 ${telemetry.occluderLayerCount}개(${occluderLabelsKo.join(", ")}) 기준 접촉 AO 평균은 ${telemetry.meanInteriorAo.toFixed(3)}(최저 ${telemetry.minInteriorAo.toFixed(3)})이며, 어두워진 접촉 영역이 ${contactAoDarkenedRatioPercent.toFixed(1)}%입니다.`
-      : `상위 차폐 레이어가 없어 접촉 AO 평균은 ${telemetry.meanInteriorAo.toFixed(3)}로 깨끗하게 유지되었습니다.`;
+      ? `상위 차폐 레이어 ${telemetry.occluderLayerCount}개(${occluderLabelsKo.join(", ")}) 기준 접촉 AO 평균은 ${telemetry.meanInteriorAo.toFixed(3)}(최저 ${telemetry.minInteriorAo.toFixed(3)})이며, 어두워진 접촉 영역은 ${contactAoDarkenedRatioPercent.toFixed(1)}%예요.`
+      : `상위 차폐 레이어가 없어 접촉 AO 평균은 ${telemetry.meanInteriorAo.toFixed(3)}로 깨끗하게 유지됐어요.`;
 
   const bulletsKo = [
-    `단위 법선 최대 오차는 ${normalField.maxNormalLengthError.toFixed(6)}(최소 nz ${normalField.minInteriorNz.toFixed(3)})로 내부 전 픽셀의 방향 정합성이 유지됩니다.`,
-    `${bandCount}단계 셀 명암 분포는 밝은 영역 ${celLitRatioPercent.toFixed(1)}%, 그림자 영역 ${celShadowRatioPercent.toFixed(1)}%입니다.`,
+    `단위 법선 최대 오차는 ${normalField.maxNormalLengthError.toFixed(6)}(최소 nz ${normalField.minInteriorNz.toFixed(3)})로 내부 전 픽셀의 방향 정합성이 유지돼요.`,
+    `${bandCount}단계 셀 명암 분포는 밝은 영역 ${celLitRatioPercent.toFixed(1)}%, 그림자 영역 ${celShadowRatioPercent.toFixed(1)}%예요.`,
     occluderPhrase,
-    `프레넬 림라이트 최대 강도는 ${telemetry.rimPeakIntensity.toFixed(3)}(활성 경계 ${telemetry.rimLitPixelCount}px)이며, 마스크 바깥 픽셀 번짐은 ${telemetry.outsideMaskLeakPixels}px입니다.`,
+    `프레넬 림라이트 최대 강도는 ${telemetry.rimPeakIntensity.toFixed(3)}(활성 경계 ${telemetry.rimLitPixelCount}px)이며, 마스크 바깥 픽셀 번짐은 ${telemetry.outsideMaskLeakPixels}px이에요.`,
   ];
 
   return {

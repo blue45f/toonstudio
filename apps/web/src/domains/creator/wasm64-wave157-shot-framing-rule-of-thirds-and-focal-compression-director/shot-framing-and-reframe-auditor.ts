@@ -377,7 +377,7 @@ export function solveOptimalShotReframe(
   const rationaleKo: string[] = [];
   if (jointCropsEliminated > 0) {
     rationaleKo.push(
-      `관절 정면 절단 블로커 ${jointCropsEliminated}건을 안전 절단 구간으로 이동해 모두 해소했습니다.`,
+      `관절 정면 절단 블로커 ${jointCropsEliminated}건을 안전 절단 구간으로 이동해 모두 해소했어요.`,
     );
   }
   if (
@@ -385,7 +385,7 @@ export function solveOptimalShotReframe(
     !bestAudit.defects.some((d) => d.code === "insufficient-lead-room")
   ) {
     rationaleKo.push(
-      `시선 앞쪽 리드룸을 ${roundFramingValue(beforeAudit.leadRoomRatio * 100, 1)}%에서 ${roundFramingValue(bestAudit.leadRoomRatio * 100, 1)}%로 넓혀 시선 막힘을 풀었습니다.`,
+      `시선 앞쪽 리드룸을 ${roundFramingValue(beforeAudit.leadRoomRatio * 100, 1)}%에서 ${roundFramingValue(bestAudit.leadRoomRatio * 100, 1)}%로 넓혀 시선 막힘을 풀었어요.`,
     );
   }
   if (
@@ -397,17 +397,17 @@ export function solveOptimalShotReframe(
     )
   ) {
     rationaleKo.push(
-      `머리 위 여백(헤드룸)을 ${roundFramingValue(beforeAudit.headroomRatio * 100, 1)}%에서 적정 범위(${roundFramingValue(bestAudit.headroomRatio * 100, 1)}%)로 조정했습니다.`,
+      `머리 위 여백(헤드룸)을 ${roundFramingValue(beforeAudit.headroomRatio * 100, 1)}%에서 적정 범위(${roundFramingValue(bestAudit.headroomRatio * 100, 1)}%)로 조정했어요.`,
     );
   }
   if (bestAudit.powerPointAlignmentScore > beforeAudit.powerPointAlignmentScore + 1) {
     const gridLabelKo = preferredGrid === "golden-ratio" ? "황금비(1/φ)" : "삼분할(1/3)";
     rationaleKo.push(
-      `${gridLabelKo} 교점 정렬 점수를 ${beforeAudit.powerPointAlignmentScore}점에서 ${bestAudit.powerPointAlignmentScore}점으로 끌어올렸습니다.`,
+      `${gridLabelKo} 교점 정렬 점수를 ${beforeAudit.powerPointAlignmentScore}점에서 ${bestAudit.powerPointAlignmentScore}점으로 끌어올렸어요.`,
     );
   }
   if (rationaleKo.length === 0) {
-    rationaleKo.push("기존 컷 구도가 이미 안정적이어서 원본 크롭을 유지하거나 미세 보정했습니다.");
+    rationaleKo.push("기존 컷 구도가 이미 안정적이어서 원본 크롭을 유지하거나 미세 보정했어요.");
   }
 
   const reframeManifestSha256Hex = sha256ShotFramingUtf8Hex(

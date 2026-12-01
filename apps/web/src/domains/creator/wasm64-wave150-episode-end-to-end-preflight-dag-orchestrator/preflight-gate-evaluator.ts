@@ -60,7 +60,7 @@ export function validateSnapshotInputs(
   if (typeof snapshot.episodeId !== "string" || snapshot.episodeId.trim().length === 0) {
     errors.push({
       code: "MISSING_EPISODE_ID",
-      detailKo: "에피소드 식별자(episodeId)가 비어 있어 출고 파이프라인을 실행할 수 없습니다.",
+      detailKo: "에피소드 식별자(episodeId)가 비어 있어 출고 파이프라인을 실행할 수 없어요.",
     });
   }
   for (let i = 0; i < ARTIFACT_HASH_KEYS.length; i += 1) {
@@ -70,7 +70,7 @@ export function validateSnapshotInputs(
     if (typeof rawValue !== "string" || rawValue.trim().length === 0) {
       errors.push({
         code: "INVALID_HASH_VALUE",
-        detailKo: `입력 스냅샷 해시 '${key}'가 비어 있어 무결성 검증을 중단했습니다.`,
+        detailKo: `입력 스냅샷 해시 '${key}'가 비어 있어 무결성 검증을 중단했어요.`,
       });
     }
   }
@@ -172,7 +172,7 @@ export function defaultEvaluatePreflightGate(
           code: "PASSPORT_FORCED_BLOCK",
           severity: "blocker",
           titleKo: "출고 여권 정책 차단",
-          detailKo: "최종 출고 여권 게이트가 수동 차단 상태로 지정되었습니다.",
+          detailKo: "최종 출고 여권 게이트가 수동 차단 상태로 지정됐어요.",
           fixHintKo: "출고 여권 차단 사유를 해소한 뒤 재검증하세요.",
         });
       }
@@ -181,7 +181,7 @@ export function defaultEvaluatePreflightGate(
         metrics: baseMetrics,
         findings: signalFindings,
         durationMs: signal?.simulatedDurationMs ?? gate.estimatedComputeMs,
-        summaryKo: signal?.summaryKo ?? "출고 여권 게이트에서 치명 오류가 감지되어 출고를 차단했습니다.",
+        summaryKo: signal?.summaryKo ?? "출고 여권 게이트에서 치명 오류가 감지되어 출고를 차단했어요.",
       };
     }
 
@@ -190,7 +190,7 @@ export function defaultEvaluatePreflightGate(
         code: "STRICT_ZERO_WARNINGS_VIOLATION",
         severity: "blocker",
         titleKo: "엄격 무경고 정책 위반으로 출고 차단",
-        detailKo: `경고 게이트 ${warningGateIds.length}건(${warningGateIds.join(", ") || "출고 여권"})이 남아 있어 엄격 무경고 정책에 따라 출고를 거부했습니다.`,
+        detailKo: `경고 게이트 ${warningGateIds.length}건(${warningGateIds.join(", ") || "출고 여권"})이 남아 있어 엄격 무경고 정책에 따라 출고를 거부했어요.`,
         fixHintKo: "모든 상류 경고를 해소하거나 표준 조건부 통과 정책으로 전환하세요.",
       });
       return {
@@ -198,7 +198,7 @@ export function defaultEvaluatePreflightGate(
         metrics: baseMetrics,
         findings: signalFindings,
         durationMs: signal?.simulatedDurationMs ?? gate.estimatedComputeMs,
-        summaryKo: `엄격 무경고 정책 적용 중 경고 ${totalWarnings}건이 남아 출고를 차단했습니다.`,
+        summaryKo: `엄격 무경고 정책 적용 중 경고 ${totalWarnings}건이 남아 출고를 차단했어요.`,
       };
     }
 
@@ -210,7 +210,7 @@ export function defaultEvaluatePreflightGate(
         durationMs: signal?.simulatedDurationMs ?? gate.estimatedComputeMs,
         summaryKo:
           signal?.summaryKo ??
-          `치명 차단 없이 경고 ${totalWarnings}건이 확인되어 조건부 통과 여권을 봉인했습니다.`,
+          `치명 차단 없이 경고 ${totalWarnings}건이 확인되어 조건부 통과 여권을 봉인했어요.`,
       };
     }
 
@@ -219,7 +219,7 @@ export function defaultEvaluatePreflightGate(
       metrics: baseMetrics,
       findings: signalFindings,
       durationMs: signal?.simulatedDurationMs ?? gate.estimatedComputeMs,
-      summaryKo: signal?.summaryKo ?? "전 게이트 무결점 통과를 확인하고 출고 여권을 봉인했습니다.",
+      summaryKo: signal?.summaryKo ?? "전 게이트 무결점 통과를 확인하고 출고 여권을 봉인했어요.",
     };
   }
 
@@ -234,7 +234,7 @@ export function defaultEvaluatePreflightGate(
         code: `${gate.gateId.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}_BLOCKED`,
         severity: "blocker",
         titleKo: `${gate.labelKo} 게이트 차단`,
-        detailKo: `${gate.labelKo} 품질 기준을 충족하지 못해 출고 파이프라인을 차단했습니다.`,
+        detailKo: `${gate.labelKo} 품질 기준을 충족하지 못해 출고 파이프라인을 차단했어요.`,
         fixHintKo: `${gate.labelKo} 항목을 수정하고 증분 재검증을 실행하세요.`,
       });
     }
@@ -245,7 +245,7 @@ export function defaultEvaluatePreflightGate(
         code: `${gate.gateId.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}_WARNING`,
         severity: "warning",
         titleKo: `${gate.labelKo} 품질 경고`,
-        detailKo: `${gate.labelKo} 검수에서 경미한 주의 항목이 감지되었습니다.`,
+        detailKo: `${gate.labelKo} 검수에서 경미한 주의 항목이 감지됐어요.`,
         fixHintKo: "출고 전 총괄 PD 확인 후 필요 시 보정하세요.",
       });
     }
@@ -253,10 +253,10 @@ export function defaultEvaluatePreflightGate(
 
   const defaultSummaryKo =
     status === "passed"
-      ? `${gate.labelKo} 검수를 이상 없이 통과했습니다.`
+      ? `${gate.labelKo} 검수를 이상 없이 통과했어요.`
       : status === "warning"
-        ? `${gate.labelKo} 검수에서 경고 ${Math.max(1, warningCount)}건이 보고되었습니다.`
-        : `${gate.labelKo} 검수에서 치명 차단 ${Math.max(1, blockerCount)}건이 감지되었습니다.`;
+        ? `${gate.labelKo} 검수에서 경고 ${Math.max(1, warningCount)}건이 보고됐어요.`
+        : `${gate.labelKo} 검수에서 치명 차단 ${Math.max(1, blockerCount)}건이 감지됐어요.`;
 
   return {
     status,

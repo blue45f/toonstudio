@@ -428,7 +428,7 @@ export function renderRedlineRevisionBoardSvg(
       ? signOff.blockingReasonsKo
       : signOff.advisoryNotesKo.length > 0
         ? signOff.advisoryNotesKo
-        : ["모든 레드라인 핀이 교차 검수를 마쳤습니다. 즉시 출고할 수 있습니다."];
+        : ["모든 레드라인 핀이 교차 검수를 마쳤어요. 즉시 출고할 수 있어요."];
 
   const visibleNotes = gateNotes.slice(0, 3);
   for (let i = 0; i < visibleNotes.length; i += 1) {

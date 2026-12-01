@@ -573,23 +573,23 @@ export function summarizeKinematicCleanupKo(
     result.privacyContract.runsLocallyOnly &&
     !result.privacyContract.uploadsRawStrokes &&
     !result.privacyContract.usesExternalCloud
-      ? "모든 계산은 기기 안에서만 실행되며 원본 러프 획은 외부 클라우드로 전송되지 않습니다."
-      : "로컬 전용 개인정보 계약 확인이 필요합니다.";
+      ? "모든 계산은 기기 안에서만 실행되며 원본 러프 획은 외부 클라우드로 전송되지 않아요."
+      : "로컬 전용 개인정보 계약 확인이 필요해요.";
 
   if (m.inputStrokeCount === 0 || m.consolidatedStrokeCount === 0) {
-    return `[${result.profileName}] 정리할 유효한 러프 획이 없습니다. ${privacyText}`;
+    return `[${result.profileName}] 정리할 유효한 러프 획이 없어요. ${privacyText}`;
   }
 
   const cornerClause =
     m.preservedCornerCount > 0
-      ? `날카로운 모서리 ${String(m.preservedCornerCount)}곳의 각도를 뭉개지 않고 살렸습니다.`
-      : "전체 곡선의 자연스러운 흐름을 유지했습니다.";
+      ? `날카로운 모서리 ${String(m.preservedCornerCount)}곳의 각도를 뭉개지 않고 살렸어요.`
+      : "전체 곡선의 자연스러운 흐름을 유지했어요.";
 
   return (
-    `[${result.profileName}] 러프 ${String(m.inputStrokeCount)}획을 가변 선폭 펜선 ${String(m.consolidatedStrokeCount)}획으로 정리했습니다` +
+    `[${result.profileName}] 러프 ${String(m.inputStrokeCount)}획을 가변 선폭 펜선 ${String(m.consolidatedStrokeCount)}획으로 정리했어요` +
     `(획 수 ${reductionPct}% 절감, 평균 형상 오차 ${hausdorffStr}px). ` +
     `고주파 손떨림을 ${tremorPct}% 줄였고 ${cornerClause} ` +
-    `작가 펜선 DNA 일치도는 ${dnaStr}/100점입니다. ` +
+    `작가 펜선 DNA 일치도는 ${dnaStr}/100점이에요. ` +
     privacyText
   );
 }

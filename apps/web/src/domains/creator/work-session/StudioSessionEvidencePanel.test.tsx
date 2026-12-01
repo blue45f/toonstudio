@@ -40,9 +40,9 @@ it.each(["busy", "viewer", "unjoined", "closed", "capacity"])("blocks citation f
 it("does not treat missing, failed or unmapped evidence as a successful empty result", () => {
   const p = props(); mock.resource.value = null; const r = render(<StudioSessionEvidencePanel {...p} />); open();
   expect(screen.getByRole("status").textContent).toContain("확인 중"); mock.resource.failed = true; r.rerender(<StudioSessionEvidencePanel {...p} />);
-  expect(screen.getByRole("status").textContent).toContain("확인하지 못했습니다");
+  expect(screen.getByRole("status").textContent).toContain("확인하지 못했어요");
   mock.resource.value = { ...evidenceTestResponse(), evidence: null }; r.rerender(<StudioSessionEvidencePanel {...p} />);
-  expect(screen.getByRole("status").textContent).toContain("최신 원고로 대체하지 않았습니다"); expect(screen.queryByRole("button", { name: "검토 기록에 인용" })).toBeNull();
+  expect(screen.getByRole("status").textContent).toContain("최신 원고로 대신하지도 않았어요"); expect(screen.queryByRole("button", { name: "검토 기록에 인용" })).toBeNull();
 });
 it("does not cite an expired displayed record before the expiry timer gets CPU time", () => {
   render(<StudioSessionEvidencePanel {...props()} />); open();

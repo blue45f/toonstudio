@@ -192,11 +192,11 @@ const REGIME_LABELS_KO: Readonly<Record<CreatorFocusRegime, string>> = {
 };
 
 const REGIME_GUIDANCE_KO: Readonly<Record<CreatorFocusRegime, string>> = {
-  "deep-inking": "선화 작업에 맞춰 보조 패널을 접고 손떨림 보정을 안정화했습니다.",
-  "exploratory-sketch": "빠른 스케치 반응성을 높이고 캔버스 여백을 넓혔습니다.",
-  "color-blocking": "밑색과 레이어 전환을 유지하면서 캔버스 시야를 확보했습니다.",
-  "high-friction-correction": "되돌리기와 흔들림이 늘어 보정 강도를 높이고 불필요한 패널을 줄였습니다.",
-  "idle-review": "전체 컷 흐름과 레이어를 살펴볼 수 있도록 검토 구성을 열었습니다.",
+  "deep-inking": "선화 작업에 맞춰 보조 패널을 접고 손떨림 보정을 안정화했어요.",
+  "exploratory-sketch": "빠른 스케치 반응성을 높이고 캔버스 여백을 넓혔어요.",
+  "color-blocking": "밑색과 레이어 전환을 유지하면서 캔버스 시야를 확보했어요.",
+  "high-friction-correction": "되돌리기와 흔들림이 늘어 보정 강도를 높이고 불필요한 패널을 줄였어요.",
+  "idle-review": "전체 컷 흐름과 레이어를 살펴볼 수 있도록 검토 구성을 열었어요.",
 };
 
 const CORE_CONTROL_CATALOG: Readonly<Record<string, AdaptiveUiControlSpec>> = {
@@ -220,7 +220,7 @@ function clamp(value: number, min: number, max: number): number {
 
 function assertFiniteNonNegative(value: number, name: string): void {
   if (!Number.isFinite(value) || value < 0) {
-    throw new Error(`${name} 값은 0 이상의 유한 실수여야 합니다.`);
+    throw new Error(`${name} 값은 0 이상의 유한 실수여야 해요.`);
   }
 }
 
@@ -230,11 +230,11 @@ function validateInputs(
 ): void {
   if (telemetry.telemetryScope !== "creator-interaction-only" || telemetry.isMedicalOrBiometric !== false) {
     throw new Error(
-      "이 컨트롤러는 비의료 창작 인터랙션 텔레메트리만 허용합니다(isMedicalOrBiometric: false 필수).",
+      "이 컨트롤러는 비의료 창작 인터랙션 텔레메트리만 허용해요(isMedicalOrBiometric: false 필수).",
     );
   }
   if (!Number.isFinite(telemetry.windowSeconds) || telemetry.windowSeconds <= 0) {
-    throw new Error("telemetry.windowSeconds는 0보다 큰 유한 실수여야 합니다.");
+    throw new Error("telemetry.windowSeconds는 0보다 큰 유한 실수여야 해요.");
   }
   assertFiniteNonNegative(telemetry.strokeRatePerMin, "telemetry.strokeRatePerMin");
   assertFiniteNonNegative(telemetry.meanStrokeDurationMs, "telemetry.meanStrokeDurationMs");
@@ -243,13 +243,13 @@ function validateInputs(
   assertFiniteNonNegative(telemetry.pointerJitterPx, "telemetry.pointerJitterPx");
   assertFiniteNonNegative(telemetry.idleDurationMs, "telemetry.idleDurationMs");
   if (!Number.isFinite(telemetry.viewportZoom) || telemetry.viewportZoom < 0.1 || telemetry.viewportZoom > 64) {
-    throw new Error("telemetry.viewportZoom은 0.1..64 범위여야 합니다.");
+    throw new Error("telemetry.viewportZoom은 0.1..64 범위여야 해요.");
   }
   if (!Number.isFinite(viewport.viewportWidthPx) || viewport.viewportWidthPx < 320) {
-    throw new Error("viewport.viewportWidthPx는 320px 이상이어야 합니다.");
+    throw new Error("viewport.viewportWidthPx는 320px 이상이어야 해요.");
   }
   if (!Number.isFinite(viewport.viewportHeightPx) || viewport.viewportHeightPx < 320) {
-    throw new Error("viewport.viewportHeightPx는 320px 이상이어야 합니다.");
+    throw new Error("viewport.viewportHeightPx는 320px 이상이어야 해요.");
   }
 }
 

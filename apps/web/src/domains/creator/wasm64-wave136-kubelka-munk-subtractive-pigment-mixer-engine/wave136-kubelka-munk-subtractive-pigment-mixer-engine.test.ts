@@ -585,8 +585,8 @@ describe("Wave 136 — Kubelka-Munk 10-밴드 감산 안료 혼색 및 수채·�
       expect(report.checks).toHaveLength(5);
       expect(report.checks.every((c) => c.passed)).toBe(true);
       expect(report.headlineKo).toContain("2026-11-28");
-      expect(report.summaryParagraphKo).not.toContain("가능하게 합니다");
-      expect(report.summaryParagraphKo).not.toContain("제공합니다");
+      expect(report.summaryParagraphKo).not.toContain("가능하게 해요");
+      expect(report.summaryParagraphKo).not.toContain("제공해요");
     });
 
     it("WGSL 오류나 질량 오차 위반이 주입되면 한국어 QA 브리프가 FAIL을 보고한다", () => {

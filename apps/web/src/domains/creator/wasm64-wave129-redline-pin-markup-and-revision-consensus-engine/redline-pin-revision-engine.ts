@@ -91,7 +91,7 @@ export function transitionRedlinePinStatus(
     return {
       rejected: true,
       rejectionCode: "INVALID_STATE_TRANSITION",
-      reasonKo: `상태 전이 불가: '${fromStatus}'에서 '${toStatus}'로 바로 이동할 수 없습니다.`,
+      reasonKo: `상태 전이 불가: '${fromStatus}'에서 '${toStatus}'로 바로 이동할 수 없어요.`,
       previousStatus: fromStatus,
       nextStatus: fromStatus,
       pin: current,
@@ -103,7 +103,7 @@ export function transitionRedlinePinStatus(
     return {
       rejected: true,
       rejectionCode: "INVALID_ACTOR_ID",
-      reasonKo: "작업자 식별자(actorId)가 비어 있어 상태 전이를 차단했습니다.",
+      reasonKo: "작업자 식별자(actorId)가 비어 있어 상태 전이를 차단했어요.",
       previousStatus: fromStatus,
       nextStatus: fromStatus,
       pin: current,
@@ -116,7 +116,7 @@ export function transitionRedlinePinStatus(
     return {
       rejected: true,
       rejectionCode: "REOPEN_REASON_REQUIRED",
-      reasonKo: "재수정 요청(reopened) 시 구체적인 반려 사유를 반드시 기록해야 합니다.",
+      reasonKo: "재수정 요청(reopened) 시 구체적인 반려 사유를 반드시 기록해야 해요.",
       previousStatus: fromStatus,
       nextStatus: fromStatus,
       pin: current,
@@ -129,7 +129,7 @@ export function transitionRedlinePinStatus(
       return {
         rejected: true,
         rejectionCode: "SELF_APPROVAL_FORBIDDEN",
-        reasonKo: `자기 승인 차단: 수정 완료 처리자(${resolverId})는 본인 작업 핀(${current.pinId})을 검수 승인할 수 없습니다.`,
+        reasonKo: `자기 승인 차단: 수정 완료 처리자(${resolverId})는 본인 작업 핀(${current.pinId})을 검수 승인할 수 없어요.`,
         previousStatus: fromStatus,
         nextStatus: fromStatus,
         pin: current,
@@ -140,7 +140,7 @@ export function transitionRedlinePinStatus(
       return {
         rejected: true,
         rejectionCode: "INSUFFICIENT_VERIFIER_ROLE",
-        reasonKo: `검수 권한 부족: '${STUDIO_ROLE_LABELS_KO[input.actorRole]}' 역할은 최종 검수 승인(verified-closed)을 수행할 수 없습니다.`,
+        reasonKo: `검수 권한 부족: '${STUDIO_ROLE_LABELS_KO[input.actorRole]}' 역할은 최종 검수 승인(verified-closed)을 수행할 수 없어요.`,
         previousStatus: fromStatus,
         nextStatus: fromStatus,
         pin: current,
@@ -151,7 +151,7 @@ export function transitionRedlinePinStatus(
       return {
         rejected: true,
         rejectionCode: "MISSING_RESOLVER_ACTOR",
-        reasonKo: `수정 이력 누락: 핀(${current.pinId})의 수정 완료 처리자(resolvedByActorId)가 확인되지 않아 승인을 보류했습니다.`,
+        reasonKo: `수정 이력 누락: 핀(${current.pinId})의 수정 완료 처리자(resolvedByActorId)가 확인되지 않아 승인을 보류했어요.`,
         previousStatus: fromStatus,
         nextStatus: fromStatus,
         pin: current,

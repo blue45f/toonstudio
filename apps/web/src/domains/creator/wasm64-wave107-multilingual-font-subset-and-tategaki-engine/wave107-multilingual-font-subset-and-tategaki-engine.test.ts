@@ -600,9 +600,9 @@ describe("Wave 107 — OKLCH SVG 검수 시트 및 자연스러운 한국어 QA 
     expect(passReport).toContain("행두 금칙 위반 0건");
     expect(passReport).toContain("인접 열 겹침 0건");
     expect(passReport).toContain("종중횡(縦中横)");
-    expect(passReport).not.toContain("하는 것을 가능하게 합니다");
-    expect(passReport).not.toContain("직관적인 경험을 제공합니다");
-    expect(passReport).not.toContain("원활한 워크플로우를 보장합니다");
+    expect(passReport).not.toContain("하는 것을 가능하게 해요");
+    expect(passReport).not.toContain("직관적인 경험을 제공해요");
+    expect(passReport).not.toContain("원활한 워크플로우를 보장해요");
 
     const blockedAudit = auditEpisodeFontFallbackAndSubset({
       episodeId: "ep-107-blocked",

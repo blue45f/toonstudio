@@ -348,7 +348,7 @@ export function auditDrawnPanelFaceAgainstCanon(
           expectedValue: `${expected.expectedScreenSide} (노출)`,
           observedValue: "미표기(누락)",
           penaltyPoints: 12,
-          messageKo: `누락 의심: '${expected.labelKo}'(${anatomicalSideLabelKo(expected.anatomicalSide)})는 현재 각도(${yawDeg}°)에서 뚜렷이 보여야 하지만 패널에 빠졌습니다.`,
+          messageKo: `누락 의심: '${expected.labelKo}'(${anatomicalSideLabelKo(expected.anatomicalSide)})는 현재 각도(${yawDeg}°)에서 뚜렷이 보여야 하지만 패널에 빠졌어요.`,
           recommendedFixKo: `설정 시트의 '${expected.labelKo}' 특징점을 ${screenSideLabelKo(expected.expectedScreenSide)} 위치에 복원하세요.`,
         });
         landmarkChecks.push({
@@ -388,7 +388,7 @@ export function auditDrawnPanelFaceAgainstCanon(
           expectedValue: `${expected.expectedScreenSide} (노출)`,
           observedValue: "비가시 처리",
           penaltyPoints: 12,
-          messageKo: `특징점 누락: '${expected.labelKo}'는 ${yawDeg}° 시점에서 노출되어야 하지만 가려진 상태로 그려졌습니다.`,
+          messageKo: `특징점 누락: '${expected.labelKo}'는 ${yawDeg}° 시점에서 노출되어야 하지만 가려진 상태로 그려졌어요.`,
           recommendedFixKo: `해당 컷에서 '${expected.labelKo}'를 ${screenSideLabelKo(expected.expectedScreenSide)}에 다시 그려 넣으세요.`,
         });
       }
@@ -414,7 +414,7 @@ export function auditDrawnPanelFaceAgainstCanon(
         expectedValue: "occluded (후면 가림)",
         observedValue: `${observed.observedScreenSide} (노출)`,
         penaltyPoints: expected.normalDotView < -0.35 ? 18 : 14,
-        messageKo: `가림 오류: '${expected.labelKo}'(${anatomicalSideLabelKo(expected.anatomicalSide)})는 현재 회전각(${yawDeg}°)에서 두상 반대편으로 가려져야 하지만 화면에 그려졌습니다.`,
+        messageKo: `가림 오류: '${expected.labelKo}'(${anatomicalSideLabelKo(expected.anatomicalSide)})는 현재 회전각(${yawDeg}°)에서 두상 반대편으로 가려져야 하지만 화면에 그려졌어요.`,
         recommendedFixKo: `측면/후면 각도에서는 반대편 뺨의 '${expected.labelKo}'를 숨기고 보이는 쪽 실루엣만 유지하세요.`,
       });
       landmarkChecks.push({
@@ -439,7 +439,7 @@ export function auditDrawnPanelFaceAgainstCanon(
         expectedValue: expected.expectedScreenSide,
         observedValue: observed.observedScreenSide,
         penaltyPoints: 38,
-        messageKo: `좌우 반전 작붕: '${expected.labelKo}'(${anatomicalSideLabelKo(expected.anatomicalSide)})는 ${yawDeg}° 시점에서 ${screenSideLabelKo(expected.expectedScreenSide)}에 위치해야 하지만 ${screenSideLabelKo(observed.observedScreenSide)}으로 뒤집혔습니다.`,
+        messageKo: `좌우 반전 작붕: '${expected.labelKo}'(${anatomicalSideLabelKo(expected.anatomicalSide)})는 ${yawDeg}° 시점에서 ${screenSideLabelKo(expected.expectedScreenSide)}에 위치해야 하지만 ${screenSideLabelKo(observed.observedScreenSide)}으로 뒤집혔어요.`,
         recommendedFixKo: `캔버스 좌우 반전 작업 뒤 '${expected.labelKo}' 레이어를 ${screenSideLabelKo(expected.expectedScreenSide)}으로 즉시 교정하세요.`,
       });
       landmarkChecks.push({
@@ -478,7 +478,7 @@ export function auditDrawnPanelFaceAgainstCanon(
         expectedValue: "캐논 시트 미등록",
         observedValue: `${obs.landmarkId} (${obs.observedScreenSide})`,
         penaltyPoints: 6,
-        messageKo: `미등록 특징점: '${obs.landmarkId}'는 캐릭터 기준 시트에 없는 항목입니다.`,
+        messageKo: `미등록 특징점: '${obs.landmarkId}'는 캐릭터 기준 시트에 없는 항목이에요.`,
         recommendedFixKo: "신규 상처·소품이라면 캐릭터 기준 시트에 먼저 등록한 뒤 회차 검수를 진행하세요.",
       });
     }
@@ -506,7 +506,7 @@ export function auditDrawnPanelFaceAgainstCanon(
     const severity: OffModelFindingSeverity = absDelta > tolerance * 2.2 ? "blocker" : "warning";
     const excessRatio = (absDelta - tolerance) / Math.max(0.01, tolerance);
     const penaltyPoints = Math.min(24, Math.round((11 + excessRatio * 7) * 10) / 10);
-    const directionKo = delta > 0 ? "과도하게 넓거나 길어졌습니다" : "과도하게 좁거나 짧아졌습니다";
+    const directionKo = delta > 0 ? "과도하게 넓거나 길어졌어요" : "과도하게 좁거나 짧아졌어요";
     findings.push({
       code,
       severity,

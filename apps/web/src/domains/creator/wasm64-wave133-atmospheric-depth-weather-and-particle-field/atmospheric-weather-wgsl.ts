@@ -270,23 +270,23 @@ export function validateAtmosphericWeatherWgsl(
   const lines = wgsl.split("\n");
 
   if (wgsl.trim().length < 128) {
-    errors.push("WGSL 소스가 너무 짧거나 비어 있습니다.");
+    errors.push("WGSL 소스가 너무 짧거나 비어 있어요.");
   }
   if (/\bNaN\b|\bInfinity\b/u.test(wgsl)) {
-    errors.push("WGSL 소스에 NaN 또는 Infinity 리터럴이 포함되었습니다.");
+    errors.push("WGSL 소스에 NaN 또는 Infinity 리터럴이 포함됐어요.");
   }
 
   if (isArtifact) {
     if (artifactOrSource.uniformBufferByteLength !== UNIFORM_BYTE_LENGTH) {
       errors.push(
-        `유니폼 버퍼 크기가 64바이트 규격과 다릅니다(현재 ${artifactOrSource.uniformBufferByteLength}B).`,
+        `유니폼 버퍼 크기가 64바이트 규격과 달라요(현재 ${artifactOrSource.uniformBufferByteLength}B).`,
       );
     }
     if (
       artifactOrSource.uniformAlignmentBytes !== UNIFORM_ALIGNMENT_BYTES ||
       artifactOrSource.uniformBufferByteLength % UNIFORM_ALIGNMENT_BYTES !== 0
     ) {
-      errors.push("유니폼 버퍼가 16바이트 정렬 규격을 위반했습니다.");
+      errors.push("유니폼 버퍼가 16바이트 정렬 규격을 위반했어요.");
     }
   }
 
@@ -303,15 +303,15 @@ export function validateAtmosphericWeatherWgsl(
     else if (ch === "]") bracketDepth -= 1;
 
     if (braceDepth < 0) {
-      errors.push("닫는 중괄호 '}'가 여는 중괄호보다 먼저 나타났습니다.");
+      errors.push("닫는 중괄호 '}'가 여는 중괄호보다 먼저 나타났어요.");
       break;
     }
     if (parenDepth < 0) {
-      errors.push("닫는 소괄호 ')'가 여는 소괄호보다 먼저 나타났습니다.");
+      errors.push("닫는 소괄호 ')'가 여는 소괄호보다 먼저 나타났어요.");
       break;
     }
     if (bracketDepth < 0) {
-      errors.push("닫는 대괄호 ']'가 여는 대괄호보다 먼저 나타났습니다.");
+      errors.push("닫는 대괄호 ']'가 여는 대괄호보다 먼저 나타났어요.");
       break;
     }
   }
@@ -322,25 +322,25 @@ export function validateAtmosphericWeatherWgsl(
   const bindingMatches = wgsl.match(/@group\(\d+\)\s+@binding\(\d+\)/gu) ?? [];
   const bindingCount = bindingMatches.length;
   if (bindingCount < 4) {
-    errors.push(`필수 @group/@binding 선언이 부족합니다(현재 ${bindingCount}개, 최소 4개).`);
+    errors.push(`필수 @group/@binding 선언이 부족해요(현재 ${bindingCount}개, 최소 4개).`);
   }
   const uniqueBindings = new Set(bindingMatches.map((m) => m.replace(/\s+/gu, " ")));
   if (uniqueBindings.size !== bindingCount) {
-    errors.push("중복된 @group/@binding 슬롯 선언이 감지되었습니다.");
+    errors.push("중복된 @group/@binding 슬롯 선언이 감지됐어요.");
   }
 
   if (!/struct\s+AtmosphericWeatherUniforms\b/u.test(wgsl)) {
-    errors.push("AtmosphericWeatherUniforms 구조체 선언이 누락되었습니다.");
+    errors.push("AtmosphericWeatherUniforms 구조체 선언이 누락됐어요.");
   }
   if (!/beer_lambert_transmittance/u.test(wgsl) || !/\bexp\s*\(/u.test(wgsl)) {
-    errors.push("Beer-Lambert 지수 대기 투과율 계산 함수가 누락되었습니다.");
+    errors.push("Beer-Lambert 지수 대기 투과율 계산 함수가 누락됐어요.");
   }
 
   const hasCompute = /@compute\s+@workgroup_size\(/u.test(wgsl);
   const hasFragment = /@fragment\b/u.test(wgsl);
   const entryPointCount = (hasCompute ? 1 : 0) + (hasFragment ? 1 : 0);
-  if (!hasCompute) errors.push("@compute @workgroup_size 이류·컬링 엔트리포인트가 누락되었습니다.");
-  if (!hasFragment) errors.push("@fragment 대기 안개·보케 합성 엔트리포인트가 누락되었습니다.");
+  if (!hasCompute) errors.push("@compute @workgroup_size 이류·컬링 엔트리포인트가 누락됐어요.");
+  if (!hasFragment) errors.push("@fragment 대기 안개·보케 합성 엔트리포인트가 누락됐어요.");
 
   for (const forbidden of FORBIDDEN_GLSL_PATTERNS) {
     if (forbidden.regex.test(wgsl)) {

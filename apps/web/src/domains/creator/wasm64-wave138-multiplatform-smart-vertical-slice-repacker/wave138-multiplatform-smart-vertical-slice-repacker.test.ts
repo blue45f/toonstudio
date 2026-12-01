@@ -709,8 +709,8 @@ describe("Wave 138 — 순수 OKLCH 검수 지도 SVG · XSS 이스케이프 · 
     expect(brief).toContain("픽코마 일본 스마툰");
     expect(brief).toContain("스튜디오 마스터 HD 아카이브");
     expect(brief).toContain(bundle.manifestSha256Hex);
-    expect(brief).not.toContain("하는 것을 가능하게 합니다");
-    expect(brief).not.toContain("원활한 워크플로우를 보장합니다");
-    expect(brief).not.toContain("직관적인 경험을 제공합니다");
+    expect(brief).not.toContain("하는 것을 가능하게 해요");
+    expect(brief).not.toContain("원활한 워크플로우를 보장해요");
+    expect(brief).not.toContain("직관적인 경험을 제공해요");
   });
 });

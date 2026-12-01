@@ -226,11 +226,11 @@ export function validateColorScriptWgsl(wgslSource: string): WgslValidationResul
   const lines = trimmed.length === 0 ? [] : trimmed.split("\n");
 
   if (trimmed.length === 0) {
-    errors.push("WGSL 소스가 비어 있습니다.");
+    errors.push("WGSL 소스가 비어 있어요.");
   }
 
   if (/\b(?:NaN|Infinity|undefined)\b/.test(wgslSource)) {
-    errors.push("WGSL 소스에 비유한 수치(NaN/Infinity/undefined)가 포함되어 있습니다.");
+    errors.push("WGSL 소스에 비유한 수치(NaN/Infinity/undefined)가 포함되어 있어요.");
   }
 
   let braceDepth = 0;
@@ -242,7 +242,7 @@ export function validateColorScriptWgsl(wgslSource: string): WgslValidationResul
     } else if (ch === "}") {
       braceDepth -= 1;
       if (braceDepth < 0) {
-        errors.push("닫는 중괄호 '}'가 여는 중괄호보다 많습니다.");
+        errors.push("닫는 중괄호 '}'가 여는 중괄호보다 많아요.");
         break;
       }
     } else if (ch === "(") {
@@ -250,16 +250,16 @@ export function validateColorScriptWgsl(wgslSource: string): WgslValidationResul
     } else if (ch === ")") {
       parenDepth -= 1;
       if (parenDepth < 0) {
-        errors.push("닫는 소괄호 ')'가 여는 소괄호보다 많습니다.");
+        errors.push("닫는 소괄호 ')'가 여는 소괄호보다 많아요.");
         break;
       }
     }
   }
   if (braceDepth !== 0) {
-    errors.push(`중괄호 짝이 맞지 않습니다(잔여 깊이: ${String(braceDepth)}).`);
+    errors.push(`중괄호 짝이 맞지 않아요(잔여 깊이: ${String(braceDepth)}).`);
   }
   if (parenDepth !== 0) {
-    errors.push(`소괄호 짝이 맞지 않습니다(잔여 깊이: ${String(parenDepth)}).`);
+    errors.push(`소괄호 짝이 맞지 않아요(잔여 깊이: ${String(parenDepth)}).`);
   }
 
   const requiredTokens: ReadonlyArray<{ readonly token: string; readonly label: string }> = [
@@ -278,7 +278,7 @@ export function validateColorScriptWgsl(wgslSource: string): WgslValidationResul
   for (let i = 0; i < requiredTokens.length; i += 1) {
     const req = requiredTokens[i];
     if (wgslSource.indexOf(req.token) === -1) {
-      errors.push(`필수 WGSL 구성 요소가 누락되었습니다: ${req.label} (${req.token}).`);
+      errors.push(`필수 WGSL 구성 요소가 누락됐어요: ${req.label} (${req.token}).`);
     }
   }
 
@@ -290,7 +290,7 @@ export function validateColorScriptWgsl(wgslSource: string): WgslValidationResul
     match = entryRegex.exec(wgslSource);
   }
   if (entryPoints.length === 0) {
-    errors.push("컴퓨트 셰이더 진입점(`@compute ... fn ...`)을 찾을 수 없습니다.");
+    errors.push("컴퓨트 셰이더 진입점(`@compute ... fn ...`)을 찾을 수 없어요.");
   }
 
   return {

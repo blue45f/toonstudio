@@ -502,7 +502,7 @@ export function summarizeMultiPlatformSliceAuditKo(
 
   if (bundle.aggregate.overallGrade === "PASS") {
     lines.push(
-      "- 담당자 소견: 모든 대상 플랫폼에서 얼굴·말풍선 절단 없이 파일 수와 용량 상한을 안정적으로 맞췄습니다. 바로 납품 패키지로 묶어도 됩니다.",
+      "- 담당자 소견: 모든 대상 플랫폼에서 얼굴·말풍선 절단 없이 파일 수와 용량 상한을 안정적으로 맞췄어요. 바로 납품 패키지로 묶어도 돼요.",
     );
   } else if (bundle.aggregate.overallGrade === "WARN") {
     lines.push(
@@ -510,7 +510,7 @@ export function summarizeMultiPlatformSliceAuditKo(
     );
   } else {
     lines.push(
-      "- 담당자 소견: 규격 상한을 넘었거나 보호 영역 절단이 남아 있는 플랫폼이 있습니다. 원고 해상도·여백 배치를 손본 뒤 다시 컴파일하세요.",
+      "- 담당자 소견: 규격 상한을 넘었거나 보호 영역 절단이 남아 있는 플랫폼이 있어요. 원고 해상도·여백 배치를 손본 뒤 다시 컴파일하세요.",
     );
   }
 

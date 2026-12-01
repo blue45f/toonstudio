@@ -134,7 +134,7 @@ export class ParametricCadFeatureTree {
 
   addFeature(node: CadFeatureNode): this {
     if (this.features.some((f) => f.featureId === node.featureId)) {
-      throw new Error(`이미 존재하는 피처 ID입니다: ${node.featureId}`);
+      throw new Error(`이미 있는 피처 ID예요: ${node.featureId}`);
     }
     this.features.push(node);
     return this;
@@ -146,10 +146,10 @@ export class ParametricCadFeatureTree {
     updater: (prev: CadFeatureParamsByKind[K]) => CadFeatureParamsByKind[K],
   ): this {
     const idx = this.features.findIndex((f) => f.featureId === featureId);
-    if (idx < 0) throw new Error(`피처를 찾을 수 없습니다: ${featureId}`);
+    if (idx < 0) throw new Error(`피처를 찾을 수 없어요: ${featureId}`);
     const target = this.features[idx];
     if (!target || target.kind !== kind) {
-      throw new Error(`피처 종류가 일치하지 않습니다: ${featureId}`);
+      throw new Error(`피처 종류가 일치하지 않아요: ${featureId}`);
     }
     const prevParams = target.params as CadFeatureParamsByKind[K];
     const nextParams = updater(prevParams);
@@ -162,7 +162,7 @@ export class ParametricCadFeatureTree {
 
   toggleFeature(featureId: string, enabled: boolean): this {
     const idx = this.features.findIndex((f) => f.featureId === featureId);
-    if (idx < 0) throw new Error(`피처를 찾을 수 없습니다: ${featureId}`);
+    if (idx < 0) throw new Error(`피처를 찾을 수 없어요: ${featureId}`);
     const target = this.features[idx];
     if (target) this.features[idx] = { ...target, enabled };
     return this;
@@ -203,7 +203,7 @@ export class ParametricCadFeatureTree {
         current = loftCrossSectionsSolid(node.params);
       } else {
         if (!current) {
-          throw new Error(`선행 베이스 솔리드 없이 수정 피처(${node.featureId})를 평가할 수 없습니다.`);
+          throw new Error(`선행 베이스 솔리드 없이 수정 피처(${node.featureId})를 평가할 수 없어요.`);
         }
         if (node.kind === "inset-extrude") {
           current = insetExtrudePlanarFace(current, node.params);
@@ -235,7 +235,7 @@ export class ParametricCadFeatureTree {
     }
 
     if (!current) {
-      throw new Error("활성화된 CAD 피처가 없어 솔리드를 평가할 수 없습니다.");
+      throw new Error("활성화된 CAD 피처가 없어 솔리드를 평가할 수 없어요.");
     }
     const finalAudit = auditSolidManifoldIntegrity(current);
     return {

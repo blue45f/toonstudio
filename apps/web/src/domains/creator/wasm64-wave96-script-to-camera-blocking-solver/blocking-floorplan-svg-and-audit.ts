@@ -415,11 +415,11 @@ export function summarizeCameraBlockingSheetKo(
   if (plan.shots.length > 0 && Number.isFinite(minContrast)) {
     const guidance =
       maxContrast >= 5.0
-        ? "강한 명암 대비 구간이 포함돼 있어 키 라이트 그림자 경계를 선명하게 유지하고 림 라이트로 인물 실루엣을 배경에서 띄우는 편이 좋습니다."
-        : "전반적으로 부드러운 명암비를 유지하므로 필 라이트 반사광을 살려 인물 표정이 묻히지 않게 정리합니다.";
+        ? "강한 명암 대비 구간이 포함돼 있어 키 라이트 그림자 경계를 선명하게 유지하고 림 라이트로 인물 실루엣을 배경에서 띄우는 편이 좋아요."
+        : "전반적으로 부드러운 명암비를 유지하므로 필 라이트 반사광을 살려 인물 표정이 묻히지 않게 정리해요.";
     lines.push(`- 장면 명암비 범위: ${minContrast}:1 ~ ${maxContrast}:1 (${moodKo} 기준). ${guidance}`);
   } else {
-    lines.push("- 생성된 컷이 없어 조명 계획을 비워 두었습니다.");
+    lines.push("- 생성된 컷이 없어 조명 계획을 비워 두었어요.");
   }
 
   return lines.join("\n");

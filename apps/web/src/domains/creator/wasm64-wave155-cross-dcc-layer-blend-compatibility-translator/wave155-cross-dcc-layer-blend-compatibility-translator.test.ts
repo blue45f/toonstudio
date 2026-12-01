@@ -616,7 +616,7 @@ describe("Wave 155 — FIPS 180-4 SHA-256 결정론, 순수 OKLCH SVG 및 한국
       targetDcc: "photoshop-psd",
       layers: [],
     });
-    expect(renderDccCompatibilityAuditSvg(emptyAudit)).toContain("검사할 레이어가 없습니다.");
+    expect(renderDccCompatibilityAuditSvg(emptyAudit)).toContain("검사할 레이어가 없어요.");
 
     const manyLayers: DccLayerNode[] = [];
     for (let i = 0; i < 14; i += 1) {
@@ -630,7 +630,7 @@ describe("Wave 155 — FIPS 180-4 SHA-256 결정론, 순수 OKLCH SVG 및 한국
       layers: manyLayers,
     });
     expect(renderDccCompatibilityAuditSvg(largeAudit, { maxVisibleLayers: 6 })).toContain(
-      "외 8개 레이어는 전체 감사 매니페스트에 포함되어 있습니다.",
+      "외 8개 레이어는 전체 감사 매니페스트에 포함되어 있어요.",
     );
   });
 

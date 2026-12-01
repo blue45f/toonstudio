@@ -110,7 +110,7 @@ export function auditCinematicPostReadability(
   const textSafeIntact = metrics.textBoxCorruptedPixelCount === 0;
   if (!textSafeIntact) {
     violations.push(
-      `대사 보호 영역 픽셀 ${String(metrics.textBoxCorruptedPixelCount)}개가 변조되었습니다(허용치 0px).`,
+      `대사 보호 영역 픽셀 ${String(metrics.textBoxCorruptedPixelCount)}개가 변조됐어요(허용치 0px).`,
     );
   }
 
@@ -121,7 +121,7 @@ export function auditCinematicPostReadability(
     metrics.focusPlaneCocPx === 0;
   if (!centerClarityIntact) {
     violations.push(
-      `화면 중심부 선명도·무수차 불변식이 깨졌습니다(CA=${metrics.centerCaSeparationPx.toFixed(3)}px, 왜곡 드리프트=${metrics.centerDistortionDriftUv.toExponential(2)}).`,
+      `화면 중심부 선명도·무수차 불변식이 깨졌어요(CA=${metrics.centerCaSeparationPx.toFixed(3)}px, 왜곡 드리프트=${metrics.centerDistortionDriftUv.toExponential(2)}).`,
     );
   }
 
@@ -130,7 +130,7 @@ export function auditCinematicPostReadability(
     metrics.maxDistortionRoundTripUvError < MAX_ALLOWED_DISTORTION_ROUNDTRIP_ERROR;
   if (!distortionInvertible) {
     violations.push(
-      `Brown-Conrady 정·역왜곡 왕복 오차(${metrics.maxDistortionRoundTripUvError.toExponential(2)})가 허용 상한(1e-4)을 초과했습니다.`,
+      `Brown-Conrady 정·역왜곡 왕복 오차(${metrics.maxDistortionRoundTripUvError.toExponential(2)})가 허용 상한(1e-4)을 초과했어요.`,
     );
   }
 
@@ -139,31 +139,31 @@ export function auditCinematicPostReadability(
     metrics.minCornerVignetteGain >= MIN_SAFE_CORNER_VIGNETTE_GAIN;
   if (!vignetteFloorSafe) {
     violations.push(
-      `코너 비네팅 최소 이득(${metrics.minCornerVignetteGain.toFixed(3)})이 안전 하한(0.350) 미만입니다.`,
+      `코너 비네팅 최소 이득(${metrics.minCornerVignetteGain.toFixed(3)})이 안전 하한(0.350) 미만이에요.`,
     );
   }
 
   const reducedMotionCompliant = !prefersReducedMotion || effectiveShutterJitterPx === 0;
   if (!reducedMotionCompliant) {
     violations.push(
-      `동작 축소(prefersReducedMotion) 상태에서 셔터 지터(${effectiveShutterJitterPx.toFixed(2)}px)가 0이 아닙니다.`,
+      `동작 축소(prefersReducedMotion) 상태에서 셔터 지터(${effectiveShutterJitterPx.toFixed(2)}px)가 0이 아니에요.`,
     );
   }
 
   const numericIntegrityOk = metrics.nonFiniteOrOutOfRangeChannelCount === 0;
   if (!numericIntegrityOk) {
     violations.push(
-      `출력 RGBA에 비유한 또는 범위 이탈 채널이 ${String(metrics.nonFiniteOrOutOfRangeChannelCount)}건 검출되었습니다.`,
+      `출력 RGBA에 비유한 또는 범위 이탈 채널이 ${String(metrics.nonFiniteOrOutOfRangeChannelCount)}건 검출됐어요.`,
     );
   }
 
   if (metrics.cornerCaSeparationPx > 8.0) {
     warnings.push(
-      `코너 측면 색수차 분리량(${metrics.cornerCaSeparationPx.toFixed(2)}px)이 높으므로 외곽 배경 선화를 육안 점검하십시오.`,
+      `코너 측면 색수차 분리량(${metrics.cornerCaSeparationPx.toFixed(2)}px)이 높으므로 외곽 배경 선화를 육안 점검하세요.`,
     );
   }
   if (metrics.textSafeBoxCount === 0) {
-    warnings.push("지정된 대사 보호 영역(textSafeBoxes)이 없어 전체 화면에 광학 효과가 적용되었습니다.");
+    warnings.push("지정된 대사 보호 영역(textSafeBoxes)이 없어 전체 화면에 광학 효과가 적용됐어요.");
   }
 
   const checks: readonly CinematicReadabilityCheck[] = [
@@ -174,8 +174,8 @@ export function auditCinematicPostReadability(
       measuredValue: `${String(metrics.textBoxCorruptedPixelCount)}px 훼손 / ${String(metrics.textSafeProtectedPixelCount)}px 보호`,
       thresholdText: "0px 훼손",
       detailKo: textSafeIntact
-        ? "모든 말풍선·대사 영역이 색수차·왜곡·블러 없이 원본 그대로 보존되었습니다."
-        : "대사 보호 영역 내부 픽셀이 변조되었습니다.",
+        ? "모든 말풍선·대사 영역이 색수차·왜곡·블러 없이 원본 그대로 보존됐어요."
+        : "대사 보호 영역 내부 픽셀이 변조됐어요.",
     },
     {
       id: "center-sharpness-and-zero-ca",
@@ -184,8 +184,8 @@ export function auditCinematicPostReadability(
       measuredValue: `CA ${metrics.centerCaSeparationPx.toFixed(2)}px · 초점 CoC ${metrics.focusPlaneCocPx.toFixed(2)}px`,
       thresholdText: "중심 CA 0.00px · 초점 CoC 0.00px",
       detailKo: centerClarityIntact
-        ? "주인공 얼굴이 놓이는 화면 중심의 광학 드리프트와 색수차가 0px입니다."
-        : "중심부 선명도 또는 초점 평면 기준에 오차가 있습니다.",
+        ? "주인공 얼굴이 놓이는 화면 중심에는 광학 드리프트와 색수차가 없어요(0px)."
+        : "중심부 선명도 또는 초점 평면 기준에 오차가 있어요.",
     },
     {
       id: "distortion-invertibility",
@@ -194,8 +194,8 @@ export function auditCinematicPostReadability(
       measuredValue: metrics.maxDistortionRoundTripUvError.toExponential(2),
       thresholdText: "< 1.00e-4 UV",
       detailKo: distortionInvertible
-        ? "뉴턴-랩슨 역왜곡 복원이 허용 오차 이내로 수렴해 편집 라운드트립이 안전합니다."
-        : "역왜곡 왕복 오차가 기준치를 초과했습니다.",
+        ? "뉴턴-랩슨 역왜곡 복원이 허용 오차 이내로 수렴해 편집 라운드트립이 안전해요."
+        : "역왜곡 왕복 오차가 기준치를 초과했어요.",
     },
     {
       id: "corner-vignette-floor",
@@ -204,8 +204,8 @@ export function auditCinematicPostReadability(
       measuredValue: `${(metrics.minCornerVignetteGain * 100).toFixed(1)}%`,
       thresholdText: ">= 35.0%",
       detailKo: vignetteFloorSafe
-        ? "네 모서리 광량이 인쇄·모바일 암부 보호 하한(35%) 이상으로 유지됩니다."
-        : "모서리 광량 감쇠가 과도해 암부 선화가 뭉개질 위험이 있습니다.",
+        ? "네 모서리 광량이 인쇄·모바일 암부 보호 하한(35%) 이상으로 유지돼요."
+        : "모서리 광량 감쇠가 과도해 암부 선화가 뭉개질 위험이 있어요.",
     },
     {
       id: "reduced-motion-compliance",
@@ -216,8 +216,8 @@ export function auditCinematicPostReadability(
         : `비활성 · 지터 ${effectiveShutterJitterPx.toFixed(2)}px`,
       thresholdText: "활성 시 지터 0.00px",
       detailKo: reducedMotionCompliant
-        ? "동작 축소 설정에서 동적 깜빡임과 셔터 지터가 차단됩니다."
-        : "동작 축소 설정인데 셔터 지터 진폭이 남아 있습니다.",
+        ? "동작 축소 설정에서 동적 깜빡임과 셔터 지터가 차단돼요."
+        : "동작 축소 설정인데 셔터 지터 진폭이 남아 있어요.",
     },
     {
       id: "rgba-numeric-integrity",
@@ -226,8 +226,8 @@ export function auditCinematicPostReadability(
       measuredValue: `이탈 ${String(metrics.nonFiniteOrOutOfRangeChannelCount)}건`,
       thresholdText: "0건",
       detailKo: numericIntegrityOk
-        ? "모든 출력 픽셀 채널이 유한한 0..255 범위 안에 있습니다."
-        : "비유한 또는 범위 이탈 채널이 존재합니다.",
+        ? "모든 출력 픽셀 채널이 유한한 0..255 범위 안에 있어요."
+        : "비유한 또는 범위 이탈 채널이 존재해요.",
     },
   ];
 
@@ -439,11 +439,11 @@ export function validateCinematicLensOpticsWgsl(
   const lines = trimmed.length === 0 ? [] : trimmed.split("\n");
 
   if (trimmed.length === 0) {
-    errors.push("WGSL 소스가 비어 있습니다.");
+    errors.push("WGSL 소스가 비어 있어요.");
   }
 
   if (/\b(?:NaN|Infinity|undefined)\b/.test(source)) {
-    errors.push("WGSL 소스에 비유한 수치(NaN/Infinity/undefined)가 포함되어 있습니다.");
+    errors.push("WGSL 소스에 비유한 수치(NaN/Infinity/undefined)가 포함되어 있어요.");
   }
 
   // 16바이트 정렬 64B 유니폼 검증
@@ -458,7 +458,7 @@ export function validateCinematicLensOpticsWgsl(
     );
   if (!alignmentValid) {
     errors.push(
-      `유니폼 버퍼 정렬 검증 실패: 16바이트 정렬 64B 구조여야 합니다(현재 ${String(artifact.uniformByteSize)}B / align ${String(artifact.uniformAlignmentBytes)}B).`,
+      `유니폼 버퍼 정렬 검증 실패: 16바이트 정렬 64B 구조여야 해요(현재 ${String(artifact.uniformByteSize)}B / align ${String(artifact.uniformAlignmentBytes)}B).`,
     );
   }
 
@@ -472,7 +472,7 @@ export function validateCinematicLensOpticsWgsl(
     } else if (ch === "}") {
       braceDepth -= 1;
       if (braceDepth < 0) {
-        errors.push("닫는 중괄호 '}'가 여는 중괄호보다 많습니다.");
+        errors.push("닫는 중괄호 '}'가 여는 중괄호보다 많아요.");
         break;
       }
     } else if (ch === "(") {
@@ -480,16 +480,16 @@ export function validateCinematicLensOpticsWgsl(
     } else if (ch === ")") {
       parenDepth -= 1;
       if (parenDepth < 0) {
-        errors.push("닫는 소괄호 ')'가 여는 소괄호보다 많습니다.");
+        errors.push("닫는 소괄호 ')'가 여는 소괄호보다 많아요.");
         break;
       }
     }
   }
   if (braceDepth !== 0) {
-    errors.push(`중괄호 균형이 맞지 않습니다(잔여 깊이 ${String(braceDepth)}).`);
+    errors.push(`중괄호 균형이 맞지 않아요(잔여 깊이 ${String(braceDepth)}).`);
   }
   if (parenDepth !== 0) {
-    errors.push(`소괄호 균형이 맞지 않습니다(잔여 깊이 ${String(parenDepth)}).`);
+    errors.push(`소괄호 균형이 맞지 않아요(잔여 깊이 ${String(parenDepth)}).`);
   }
 
   // 필수 구조체·바인딩·광학 함수·대사 보호 분기 검증
@@ -508,7 +508,7 @@ export function validateCinematicLensOpticsWgsl(
   ];
   for (let i = 0; i < requiredSymbols.length; i += 1) {
     if (!source.includes(requiredSymbols[i])) {
-      errors.push(`필수 WGSL 심볼 또는 바인딩이 누락되었습니다: ${requiredSymbols[i]}`);
+      errors.push(`필수 WGSL 심볼 또는 바인딩이 누락됐어요: ${requiredSymbols[i]}`);
     }
   }
 
@@ -521,7 +521,7 @@ export function validateCinematicLensOpticsWgsl(
     detectedEntryPoints.push("fs_main");
   }
   if (detectedEntryPoints.length === 0) {
-    errors.push("유효한 @compute 또는 @fragment 엔트리포인트가 없습니다.");
+    errors.push("유효한 @compute 또는 @fragment 엔트리포인트가 없어요.");
   }
 
   // GLSL 금지어 검출
@@ -530,7 +530,7 @@ export function validateCinematicLensOpticsWgsl(
     const entry = FORBIDDEN_GLSL_PATTERNS[i];
     if (entry.regex.test(source)) {
       forbiddenGlslTokensFound.push(entry.token);
-      errors.push(`WGSL에서 금지된 GLSL 구문이 포함되었습니다: ${entry.token}`);
+      errors.push(`WGSL에서 금지된 GLSL 구문이 포함됐어요: ${entry.token}`);
     }
   }
 

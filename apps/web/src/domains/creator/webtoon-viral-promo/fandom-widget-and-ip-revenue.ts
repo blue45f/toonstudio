@@ -251,13 +251,13 @@ const SCENARIO_PRESETS: readonly {
 ];
 
 const FANDOM_HONESTY_NOTICE =
-  "이 위젯은 외부 서버·가짜 실시간 집계 없이 방문자 브라우저 로컬(localStorage)에만 참여 상태를 기록하는 정적 임베드입니다.";
+  "이 위젯은 외부 서버나 가짜 실시간 집계를 쓰지 않는 정적 임베드예요. 참여 상태는 방문자 브라우저(localStorage)에만 기록해요.";
 
 const FANDOM_HONESTY_NOTICE_EN =
   "Static embed storing visitor reactions/votes only in browser localStorage with zero external servers or fabricated live counts.";
 
 const REVENUE_DISCLAIMER_KO =
-  "본 계산 결과는 사용자가 입력한 독자 수·유료 전환율·글로벌 정산율·굿즈 마진·원천징수(3.3%) 가정에 기반한 로컬 수식 시뮬레이션 추정치이며, 특정 플랫폼의 실제 정산 금액이나 수익을 보장하지 않습니다.";
+  "이 계산 결과는 입력한 독자 수, 유료 전환율, 글로벌 정산율, 굿즈 마진, 원천징수(3.3%) 가정으로 이 기기에서 계산한 시뮬레이션 추정치예요. 특정 플랫폼의 실제 정산 금액이나 수익을 보장하지 않아요.";
 
 const REVENUE_DISCLAIMER_EN =
   "All figures are transparent formula-based estimates derived solely from your input assumptions (readers, conversion, share rates, margins, 3.3% withholding) and do not guarantee actual platform payouts.";
@@ -668,7 +668,7 @@ export function buildLaunchPromotionChecklist(
       category: "rights-bom",
       titleKo: "Rights BOM 상업·홍보 라이선스 최종 확인",
       titleEn: "Verify Rights BOM commercial & promo licenses",
-      detailKo: `<${workTitle}> 1~3화 및 홍보 카드에 쓰인 폰트·3D 배경·브러시·효과음의 상업 연재/SNS 배포 허용 범위를 Rights BOM에서 확인합니다.`,
+      detailKo: `<${workTitle}> 1~3화 및 홍보 카드에 쓰인 폰트·3D 배경·브러시·효과음의 상업 연재/SNS 배포 허용 범위를 Rights BOM에서 확인해요.`,
       detailEn: `Verify commercial and SNS promo rights for fonts, 3D sets, brushes, and SFX in Rights BOM.`,
       required: true,
     },
@@ -678,7 +678,7 @@ export function buildLaunchPromotionChecklist(
       category: "hook-check",
       titleKo: "무료 공개 3화 훅·엔딩 절단 점검",
       titleEn: "Audit free episodes 1-3 cliffhanger hooks",
-      detailKo: `모바일 첫 화면 3초 흡인력과 3화 마지막 컷 유료 전환 훅이 <${genre}> 독자 기대와 맞는지 세로 스크롤로 점검합니다.`,
+      detailKo: `모바일 첫 화면 3초 흡인력과 3화 마지막 컷 유료 전환 훅이 <${genre}> 독자 기대와 맞는지 세로 스크롤로 점검해요.`,
       detailEn: `Review mobile first-fold appeal and episode-3 cliffhanger pacing in vertical scroll preview.`,
       required: true,
     },
@@ -688,7 +688,7 @@ export function buildLaunchPromotionChecklist(
       category: "teaser-shortform",
       titleKo: "15초 세로 티저 숏폼 & SNS 3종 카드 팩 준비",
       titleEn: "Prepare 15s vertical teaser short & 3 SNS SVG cards",
-      detailKo: "인스타그램 4:5 · X 16:9 · 유튜브 커뮤니티 1:1 카드 SVG와 3컷 하이라이트 기반 15초 티저 숏폼을 예약 대기열에 등록합니다.",
+      detailKo: "인스타그램 4:5, X 16:9, 유튜브 커뮤니티 1:1 카드 SVG와 3컷 하이라이트로 만든 15초 티저 숏폼을 예약 대기열에 올려요.",
       detailEn: "Export 4:5 IG, 16:9 X, and 1:1 YouTube cards plus a 15s 3-cut vertical teaser short.",
       required: true,
     },
@@ -698,7 +698,7 @@ export function buildLaunchPromotionChecklist(
       category: "landing-card",
       titleKo: "정적 홍보 랜딩 HTML 배포 및 OpenGraph 미리보기 검증",
       titleEn: "Deploy standalone promo HTML & check OpenGraph cards",
-      detailKo: `단일 HTML 파일을 게시하고 메신저·X 링크 카드(og:title/description)와 연결된 ${activeChannelCount}개 구독 링크 동작을 확인합니다.`,
+      detailKo: `단일 HTML 파일을 게시하고 메신저·X 링크 카드(og:title/description)와 연결된 ${activeChannelCount}개 구독 링크 동작을 확인해요.`,
       detailEn: `Host the static HTML page and test OpenGraph/Twitter card previews plus ${activeChannelCount} platform CTA links.`,
       required: true,
     },
@@ -708,7 +708,7 @@ export function buildLaunchPromotionChecklist(
       category: "fandom-widget",
       titleKo: "런칭 동시 공지 및 팬덤 리액션·투표 위젯 게시",
       titleEn: "Publish launch notice with fandom reaction & poll widget",
-      detailKo: "연재 공개 시각에 맞춰 작품 공지·블로그에 4종 컷 리액션(심쿵/소름/명대사/다음화기대)과 다음 화 분기 투표 위젯을 오픈합니다.",
+      detailKo: "연재 공개 시각에 맞춰 작품 공지·블로그에 4종 컷 리액션(심쿵/소름/명대사/다음화기대)과 다음 화 분기 투표 위젯을 열어요.",
       detailEn: "Open the 4-reaction cut bar and next-episode poll embed alongside launch announcements.",
       required: true,
     },
@@ -718,7 +718,7 @@ export function buildLaunchPromotionChecklist(
       category: "community",
       titleKo: "장르 독자 커뮤니티 홍보 및 하이라이트 2차 확산",
       titleEn: "Share highlight strip in genre reader communities",
-      detailKo: `<${genre}> 독자 커뮤니티·카페·SNS 타래에 3컷 하이라이트 카드와 작가 제작 비하인드 1컷을 공유합니다.`,
+      detailKo: `<${genre}> 독자 커뮤니티·카페·SNS 타래에 3컷 하이라이트 카드와 작가 제작 비하인드 1컷을 공유해요.`,
       detailEn: "Post the 3-cut highlight card and one behind-the-scenes process cut in reader communities.",
       required: false,
     },
@@ -730,8 +730,8 @@ export function buildLaunchPromotionChecklist(
       titleEn: "Review week-1 retention assumptions & refine week-2 promo",
       detailKo:
         input.hasGlobalPlan || input.hasGoodsPlan
-          ? "1주차 실측 유입·댓글 반응을 기준으로 IP 수익 시뮬레이터 가정치와 글로벌 번역·굿즈 일정을 보정합니다."
-          : "1주차 실측 조회·좋아요·댓글 반응을 기준으로 IP 수익 시뮬레이터 가정치와 2주차 대표 컷을 보정합니다.",
+          ? "1주차 실측 유입·댓글 반응을 기준으로 IP 수익 시뮬레이터 가정치와 글로벌 번역·굿즈 일정을 보정해요."
+          : "1주차 실측 조회·좋아요·댓글 반응을 기준으로 IP 수익 시뮬레이터 가정치와 2주차 대표 컷을 보정해요.",
       detailEn:
         "Update IP revenue simulator assumptions using actual week-1 reader engagement and adjust week-2 teaser cuts.",
       required: false,

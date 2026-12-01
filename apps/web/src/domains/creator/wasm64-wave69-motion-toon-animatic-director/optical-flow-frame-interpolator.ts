@@ -189,14 +189,14 @@ function clampInt(value: number, min: number, max: number): number {
 
 function assertCompatibleFrames(frameA: RgbaImageFrame, frameB: RgbaImageFrame): void {
   if (frameA.width <= 0 || frameA.height <= 0) {
-    throw new Error("프레임 크기는 양의 정수여야 합니다.");
+    throw new Error("프레임 크기는 양의 정수여야 해요.");
   }
   if (frameA.width !== frameB.width || frameA.height !== frameB.height) {
-    throw new Error("두 프레임의 해상도가 일치해야 옵티컬 플로를 추정할 수 있습니다.");
+    throw new Error("두 프레임의 해상도가 일치해야 옵티컬 플로를 추정할 수 있어요.");
   }
   const expectedBytes = frameA.width * frameA.height * 4;
   if (frameA.data.length !== expectedBytes || frameB.data.length !== expectedBytes) {
-    throw new Error("RGBA 버퍼 길이가 width * height * 4와 일치하지 않습니다.");
+    throw new Error("RGBA 버퍼 길이가 width * height * 4와 일치하지 않아요.");
   }
 }
 
@@ -690,31 +690,31 @@ export function buildShortformExportManifest(input: BuildShortformExportManifest
     const pushErr = (code: string, message: string): void => { issues.push({ code, message, severity: "error" }); };
 
     if (input.aspectPreset !== spec.requiredAspectPreset) {
-      pushErr("ASPECT_MISMATCH", `${platform} 출고는 ${spec.requiredAspectPreset} 세로 화면비가 필요하지만 현재 ${input.aspectPreset}입니다.`);
+      pushErr("ASPECT_MISMATCH", `${platform} 출고에는 ${spec.requiredAspectPreset} 세로 화면비가 필요한데, 지금은 ${input.aspectPreset} 화면비예요.`);
     }
     if (widthPx !== spec.requiredWidthPx || heightPx !== spec.requiredHeightPx) {
-      pushErr("RESOLUTION_MISMATCH", `${platform} 권장 해상도는 ${spec.requiredWidthPx}×${spec.requiredHeightPx}이지만 현재 ${widthPx}×${heightPx}입니다.`);
+      pushErr("RESOLUTION_MISMATCH", `${platform} 권장 해상도는 ${spec.requiredWidthPx}×${spec.requiredHeightPx}이지만 지금은 ${widthPx}×${heightPx} 해상도예요.`);
     }
     if (targetFps !== spec.maxFps) {
-      pushErr("FPS_NOT_60", `60fps 모션툰 출고 기준(${spec.maxFps}fps)과 달리 현재 ${targetFps}fps로 설정되어 있습니다.`);
+      pushErr("FPS_NOT_60", `60fps 모션툰 출고 기준(${spec.maxFps}fps)과 달리 현재 ${targetFps}fps로 설정되어 있어요.`);
     }
     if (durationSec < spec.minDurationSec || durationSec > spec.maxDurationSec) {
-      pushErr("DURATION_OUT_OF_RANGE", `${platform} 허용 재생 길이(${spec.minDurationSec}~${spec.maxDurationSec}초)를 벗어났습니다(현재 ${durationSec.toFixed(1)}초).`);
+      pushErr("DURATION_OUT_OF_RANGE", `${platform} 허용 재생 길이(${spec.minDurationSec}~${spec.maxDurationSec}초)를 벗어났어요(현재 ${durationSec.toFixed(1)}초).`);
     }
     if (targetBitrateKbps < spec.minBitrateKbps || targetBitrateKbps > spec.maxBitrateKbps) {
-      pushErr("BITRATE_OUT_OF_RANGE", `비디오 비트레이트(${targetBitrateKbps}kbps)가 ${platform} 권장 범위(${spec.minBitrateKbps}~${spec.maxBitrateKbps}kbps) 밖입니다.`);
+      pushErr("BITRATE_OUT_OF_RANGE", `비디오 비트레이트(${targetBitrateKbps}kbps)가 ${platform} 권장 범위(${spec.minBitrateKbps}~${spec.maxBitrateKbps}kbps) 밖이에요.`);
     }
     if (spec.allowedAudioSampleRatesHz.indexOf(audioSampleRateHz) === -1) {
-      pushErr("AUDIO_SAMPLE_RATE_UNSUPPORTED", `오디오 샘플레이트 ${audioSampleRateHz}Hz는 ${platform} 권장 규격(${spec.allowedAudioSampleRatesHz.join("/")}Hz)과 다릅니다.`);
+      pushErr("AUDIO_SAMPLE_RATE_UNSUPPORTED", `오디오 샘플레이트 ${audioSampleRateHz}Hz는 ${platform} 권장 규격(${spec.allowedAudioSampleRatesHz.join("/")}Hz)과 달라요.`);
     }
     if (targetLufs < spec.targetLufsMin || targetLufs > spec.targetLufsMax) {
-      pushErr("AUDIO_LOUDNESS_OUT_OF_RANGE", `라우드니스(${targetLufs} LUFS)가 ${spec.targetLufsMin}~${spec.targetLufsMax} LUFS 범위를 벗어납니다.`);
+      pushErr("AUDIO_LOUDNESS_OUT_OF_RANGE", `라우드니스(${targetLufs} LUFS)가 ${spec.targetLufsMin}~${spec.targetLufsMax} LUFS 범위를 벗어나요.`);
     }
     if (!input.zeroBlackBorderGuaranteed) {
-      pushErr("BLACK_BORDER_EXPOSED", "2.5D 오버스캔 크롭 안전 경계에서 검은 여백 노출 위험이 감지되었습니다.");
+      pushErr("BLACK_BORDER_EXPOSED", "2.5D 오버스캔 크롭 안전 경계에서 검은 여백 노출 위험이 감지됐어요.");
     }
     if ((input.meanOccludedBlockRatio ?? 0) > 0.45) {
-      issues.push({ code: "HIGH_OCCLUSION_RATIO", message: "옵티컬 플로 차폐 블록 비율이 45%를 넘어 중간 프레임 잔상 점검이 필요합니다.", severity: "warning" });
+      issues.push({ code: "HIGH_OCCLUSION_RATIO", message: "옵티컬 플로 차폐 블록 비율이 45%를 넘어 중간 프레임 잔상 점검이 필요해요.", severity: "warning" });
     }
 
     platformChecks.push({

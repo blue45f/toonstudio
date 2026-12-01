@@ -141,7 +141,7 @@ export function buildCursorFoveatedVrsTileMap(
   input: CursorFoveatedVrsInput,
 ): CursorFoveatedVrsTileMap {
   if (input.canvasWidthPx <= 0 || input.canvasHeightPx <= 0) {
-    throw new RangeError("canvasWidthPx/canvasHeightPx는 양수여야 합니다.");
+    throw new RangeError("canvasWidthPx/canvasHeightPx는 양수여야 해요.");
   }
 
   const tileSizePx = Math.max(4, Math.floor(input.tileSizePx ?? 16));
@@ -482,17 +482,17 @@ export function solve25dRadianceCascadesLighting(
   input: RadianceCascades25dInput,
 ): RadianceCascades25dResult {
   const { width, height } = input;
-  if (width <= 0 || height <= 0) throw new RangeError("width/height는 양수여야 합니다.");
+  if (width <= 0 || height <= 0) throw new RangeError("width/height는 양수여야 해요.");
   const pixelCount = width * height;
   if (
     input.emissiveRgba.length !== pixelCount * 4 ||
     input.albedoRgba.length !== pixelCount * 4 ||
     input.occluderMask.length !== pixelCount
   ) {
-    throw new RangeError("emissiveRgba/albedoRgba/occluderMask 크기가 width*height와 불일치합니다.");
+    throw new RangeError("emissiveRgba/albedoRgba/occluderMask 크기가 width*height와 불일치해요.");
   }
   if (input.heightMap && input.heightMap.length !== pixelCount) {
-    throw new RangeError("heightMap 길이가 width*height와 불일치합니다.");
+    throw new RangeError("heightMap 길이가 width*height와 불일치해요.");
   }
 
   const cascadeCount = clampRange(Math.floor(input.cascadeCount ?? 3), 1, 5);

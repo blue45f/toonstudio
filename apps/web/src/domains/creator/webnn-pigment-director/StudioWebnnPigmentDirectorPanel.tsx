@@ -321,7 +321,7 @@ export function StudioWebnnPigmentDirectorPanel({
           </div>
           <p className="text-xs text-fg-2">
             {pick(
-              "예제 선화는 CPU, 혼색은 안료 커널, 컷·대사는 정해진 규칙으로 계산합니다. WebNN·LLM 추론과 실제 원고 반영은 실행하지 않습니다.",
+              "예제 선화는 CPU, 혼색은 안료 커널, 컷·대사는 정해진 규칙으로 계산해요. WebNN·LLM 추론은 실행하지 않고 실제 원고에도 반영하지 않아요.",
               "Uses CPU lineart, pigment kernels, and fixed cut/dialogue rules on examples. No WebNN/LLM inference or manuscript changes.",
             )}
           </p>
@@ -403,7 +403,7 @@ export function StudioWebnnPigmentDirectorPanel({
           <figure className="space-y-2 rounded-lg border border-line bg-card p-3">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-fg">
-                {pick(`실시간 광학 혼색 비교 — ${presetA.nameKo} + ${presetB.nameKo}`, `Live Optical Mix — ${presetA.nameEn} + ${presetB.nameEn}`)}
+                {pick(`실시간 광학 혼색 비교: ${presetA.nameKo} + ${presetB.nameKo}`, `Live Optical Mix — ${presetA.nameEn} + ${presetB.nameEn}`)}
               </span>
               <span className="text-fg-3">{pick("상단: Kubelka-Munk(8-밴드) · 하단: 단순 RGB 선형", "Top: Kubelka-Munk 8-Band · Bottom: Naive RGB")}</span>
             </div>
@@ -566,7 +566,7 @@ export function StudioWebnnPigmentDirectorPanel({
             directorReport.dialogueFindings.length === 0 &&
             directorReport.eyeFlowIssues.length === 0 ? (
               <p className="text-xs text-good" data-testid="director-all-clear">
-                {pick("샷 리듬, 한국어 대사 자연스러움, 말풍선 시선 흐름 모두 안정 구간입니다.", "Shot rhythm, Korean dialogue naturalness, and eye-flow all look clean.")}
+                {pick("샷 리듬, 한국어 대사의 자연스러움, 말풍선 시선 흐름이 모두 안정적이에요.", "Shot rhythm, Korean dialogue naturalness, and eye-flow all look clean.")}
               </p>
             ) : (
               <ul className="space-y-2 text-xs">

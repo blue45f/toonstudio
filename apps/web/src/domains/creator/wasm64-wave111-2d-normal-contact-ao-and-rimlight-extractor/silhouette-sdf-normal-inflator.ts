@@ -99,12 +99,12 @@ function assertValidMaskDimensions(
   label: string,
 ): void {
   if (!Number.isInteger(width) || width < 1 || !Number.isInteger(height) || height < 1) {
-    throw new Error(`${label} 크기는 1 이상의 정수여야 합니다 (입력: ${width}x${height}).`);
+    throw new Error(`${label} 크기는 1 이상의 정수여야 해요 (입력: ${width}x${height}).`);
   }
   const pixelCount = width * height;
   if (mask.length < pixelCount) {
     throw new Error(
-      `${label} 버퍼 길이(${mask.length})가 픽셀 수(${pixelCount})보다 작습니다.`,
+      `${label} 버퍼 길이(${mask.length})가 픽셀 수(${pixelCount})보다 작아요.`,
     );
   }
 }

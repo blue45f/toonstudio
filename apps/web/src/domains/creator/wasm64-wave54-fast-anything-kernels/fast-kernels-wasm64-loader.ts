@@ -144,7 +144,7 @@ function readVarUint32(bytes: Uint8Array, offset: number): { value: number; next
     shift += 7;
     if (shift > 35) throw new Error("LEB128 varuint32 오버플로");
   }
-  throw new Error("LEB128 varuint32가 예기치 않게 끝났습니다");
+  throw new Error("LEB128 varuint32가 예기치 않게 끝났어요");
 }
 
 const BIGINT_ZERO = BigInt(0);
@@ -165,7 +165,7 @@ function readVarUint64(bytes: Uint8Array, offset: number): { value: bigint; next
     shift += BIGINT_SEVEN;
     if (shift > BIGINT_SEVENTY) throw new Error("LEB128 varuint64 오버플로");
   }
-  throw new Error("LEB128 varuint64가 예기치 않게 끝났습니다");
+  throw new Error("LEB128 varuint64가 예기치 않게 끝났어요");
 }
 
 /**
@@ -179,7 +179,7 @@ export function inspectWasmMemorySection(bytes: Uint8Array): WasmMemorySectionIn
     bytes[2] !== 0x73 ||
     bytes[3] !== 0x6d
   ) {
-    throw new Error("유효한 WebAssembly 매직 헤더(\\0asm)가 아닙니다.");
+    throw new Error("유효한 WebAssembly 매직 헤더(\\0asm)가 아니에요.");
   }
 
   let pos = 8;
@@ -194,7 +194,7 @@ export function inspectWasmMemorySection(bytes: Uint8Array): WasmMemorySectionIn
     if (sectionId === 5) {
       const { value: count, nextOffset: entryStart } = readVarUint32(bytes, payloadStart);
       if (count < 1) {
-        throw new Error("Memory 섹션에 정의된 메모리가 없습니다.");
+        throw new Error("Memory 섹션에 정의된 메모리가 없어요.");
       }
       const flags = bytes[entryStart];
       const isMemory64 = (flags & 0x04) === 0x04;
@@ -221,7 +221,7 @@ export function inspectWasmMemorySection(bytes: Uint8Array): WasmMemorySectionIn
     pos = payloadEnd;
   }
 
-  throw new Error("WebAssembly Section 5(Memory)를 찾을 수 없습니다.");
+  throw new Error("WebAssembly Section 5(Memory)를 찾을 수 없어요.");
 }
 
 /**
@@ -293,7 +293,7 @@ function createWasmRuntime(
 
   const ensureSlot = (slotIndex: number, minBytes: number): WasmPtr => {
     if (disposed) {
-      throw new Error("해제된 FastKernelsRuntime 인스턴스는 호출할 수 없습니다.");
+      throw new Error("해제된 FastKernelsRuntime 인스턴스는 호출할 수 없어요.");
     }
     const required = Math.max(16, minBytes);
     const slot = slots[slotIndex];
@@ -332,7 +332,7 @@ function createWasmRuntime(
     meijsterEdt2dSqF32(obstacleMask, width, height, outDistSq) {
       const pixelCount = width * height;
       if (obstacleMask.length !== pixelCount || outDistSq.length !== pixelCount) {
-        throw new RangeError("입력 마스크 또는 출력 거리장 버퍼 길이가 일치하지 않습니다.");
+        throw new RangeError("입력 마스크 또는 출력 거리장 버퍼 길이가 일치하지 않아요.");
       }
       const maskPtr = ensureSlot(0, pixelCount);
       const outPtr = ensureSlot(1, pixelCount * 4);
@@ -361,7 +361,7 @@ function createWasmRuntime(
         distSq.length !== pixelCount ||
         outFill.length !== pixelCount
       ) {
-        throw new RangeError("SDF 채색 입력/출력 버퍼 길이가 일치하지 않습니다.");
+        throw new RangeError("SDF 채색 입력/출력 버퍼 길이가 일치하지 않아요.");
       }
       const linePtr = ensureSlot(0, pixelCount);
       const distPtr = ensureSlot(1, pixelCount * 4);
@@ -389,7 +389,7 @@ function createWasmRuntime(
       const rgbaLen = width * height * 4;
       const bc1Len = (width / 4) * (height / 4) * 8;
       if (rgba.length !== rgbaLen || outBc1Bytes.length !== bc1Len) {
-        throw new RangeError("BC1 패킹 버퍼 길이가 해상도와 일치하지 않습니다.");
+        throw new RangeError("BC1 패킹 버퍼 길이가 해상도와 일치하지 않아요.");
       }
       const rgbaPtr = ensureSlot(0, rgbaLen);
       const outPtr = ensureSlot(1, bc1Len);
@@ -405,7 +405,7 @@ function createWasmRuntime(
     oilBristleStampAccumulateRgba(canvasRgba, width, height, stamps, config) {
       const canvasLen = width * height * 4;
       if (canvasRgba.length !== canvasLen || (stamps.length & 3) !== 0) {
-        throw new RangeError("오일 브러시 캔버스 또는 스탬프 버퍼 길이가 올바르지 않습니다.");
+        throw new RangeError("오일 브러시 캔버스 또는 스탬프 버퍼 길이가 올바르지 않아요.");
       }
       const stampCount = stamps.length / 4;
       const canvasPtr = ensureSlot(0, canvasLen);

@@ -220,7 +220,7 @@ export function renderSpatialDepthCrossSectionSvg(
 
   const emptyNoticeSvg =
     count === 0
-      ? `<text x="${safeSvgNum((plotLeft + plotRight) * 0.5)}" y="${safeSvgNum(plotMidY)}" text-anchor="middle" font-size="13" fill="${SVG_PALETTE.inkSecondary}">표시할 레이어가 없습니다.</text>`
+      ? `<text x="${safeSvgNum((plotLeft + plotRight) * 0.5)}" y="${safeSvgNum(plotMidY)}" text-anchor="middle" font-size="13" fill="${SVG_PALETTE.inkSecondary}">표시할 레이어가 없어요.</text>`
       : "";
 
   const eyesSvg = sceneGraph.prefersReducedMotion
@@ -286,10 +286,10 @@ export function summarizeSpatialTheaterComfortKo(
 
   const headlineKo =
     verdict === "reduced-motion-flat"
-      ? `${sceneGraph.presetLabelKo} 모션 저감 평면 모드 적용 완료 — 모든 레이어를 수렴면(시차 0')에 고정했습니다.`
+      ? `${sceneGraph.presetLabelKo} 모션 저감 평면 모드 적용 완료 — 모든 레이어를 수렴면(시차 0')에 고정했어요.`
       : verdict === "needs-overscan"
-        ? `${sceneGraph.presetLabelKo} 점검 결과 — 시차는 안전하지만 가려짐 여백 보완 대상 ${sceneGraph.atRiskLayerRefs.length}건이 있습니다.`
-        : `${sceneGraph.presetLabelKo} 입체 극장 점검 완료 — 모든 레이어가 시각 피로 안전 구간 안에 들어왔습니다.`;
+        ? `${sceneGraph.presetLabelKo} 점검 결과 — 시차는 안전하지만 가려짐 여백 보완 대상 ${sceneGraph.atRiskLayerRefs.length}건이 있어요.`
+        : `${sceneGraph.presetLabelKo} 입체 극장 점검 완료 — 모든 레이어가 시각 피로 안전 구간 안에 들어왔어요.`;
 
   const presetBullet = `시청 프리셋: ${sceneGraph.presetLabelKo} · 동공간거리 ${(sceneGraph.effectiveIpdMeters * 1000).toFixed(1)}mm · 수렴 거리 ${sceneGraph.convergenceDepthMeters.toFixed(2)}m (${comfortTierLabelKo})`;
 
@@ -299,16 +299,16 @@ export function summarizeSpatialTheaterComfortKo(
 
   const dialogueBullet =
     dialogueLayerCount === 0
-      ? "대사 복시 방지: 이 장면에는 말풍선·자막 레이어가 없습니다."
-      : `대사 복시 방지: 말풍선·자막 ${dialogueLayerCount}개 레이어를 수렴면 ±${sceneGraph.optics.dialogueMaxArcmin.toFixed(0)}' 안쪽(최대 ${sceneGraph.maxDialogueAbsDisparityArcmin.toFixed(1)}')에 고정했습니다.`;
+      ? "대사 복시 방지: 이 장면에는 말풍선·자막 레이어가 없어요."
+      : `대사 복시 방지: 말풍선·자막 ${dialogueLayerCount}개 레이어를 수렴면 ±${sceneGraph.optics.dialogueMaxArcmin.toFixed(0)}' 안쪽(최대 ${sceneGraph.maxDialogueAbsDisparityArcmin.toFixed(1)}')에 고정했어요.`;
 
   const disocclusionBullet = sceneGraph.overallDisocclusionTearRisk
-    ? `가려짐 여백 점검: ${sceneGraph.atRiskLayerRefs.length}개 레이어(${sceneGraph.atRiskLayerRefs.slice(0, 3).join(", ")}) 여백 부족 — 최소 ${sceneGraph.maxRequiredOverscanPx}px까지 배경을 채워야 검은 틈을 막을 수 있습니다.`
-    : `가려짐 여백 점검: 모든 레이어 여백 충분 — 시선 이동 시 검은 틈이 생기지 않습니다(최대 필요 여백 ${sceneGraph.maxRequiredOverscanPx}px).`;
+    ? `가려짐 여백 점검: ${sceneGraph.atRiskLayerRefs.length}개 레이어(${sceneGraph.atRiskLayerRefs.slice(0, 3).join(", ")}) 여백 부족 — 최소 ${sceneGraph.maxRequiredOverscanPx}px까지 배경을 채워야 검은 틈을 막을 수 있어요.`
+    : `가려짐 여백 점검: 모든 레이어 여백 충분 — 시선 이동 시 검은 틈이 생기지 않아요(최대 필요 여백 ${sceneGraph.maxRequiredOverscanPx}px).`;
 
   const reducedMotionBullet = sceneGraph.prefersReducedMotion
-    ? "모션 저감 모드: 켜짐 — 양안 분리 0mm·머리 추적 시차 0px로 어지럼 요인을 완전히 차단했습니다."
-    : "모션 저감 모드: 꺼짐 (켜면 양안 시차와 머리 시차를 즉시 0으로 고정해 평면으로 전환합니다.)";
+    ? "모션 저감 모드: 켜짐 — 양안 분리 0mm·머리 추적 시차 0px로 어지럼 요인을 완전히 차단했어요."
+    : "모션 저감 모드: 꺼짐 (켜면 양안 시차와 머리 시차를 즉시 0으로 고정해 평면으로 전환해요.)";
 
   const drawCallModeLabel = sceneGraph.drawCallBudget.singlePassMultiview
     ? "싱글패스 멀티뷰"

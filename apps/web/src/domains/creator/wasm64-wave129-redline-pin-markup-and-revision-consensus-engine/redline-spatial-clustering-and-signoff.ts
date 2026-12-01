@@ -139,9 +139,9 @@ function buildClusterSummaryKo(
   const roleNames = roles.map((r) => STUDIO_ROLE_LABELS_KO[r]).join("·");
   const catNames = categories.map((c) => REDLINE_CATEGORY_LABELS_KO[c]).join("·");
   if (potentialConflict) {
-    return `검수자 ${authorCount}명이 동일 좌표 반경에 서로 다른 영역(${catNames} / ${roleNames}) 핀 ${pinCount}건을 겹쳐 남겨 PD 조율이 필요합니다.`;
+    return `검수자 ${authorCount}명이 동일 좌표 반경에 서로 다른 영역(${catNames} / ${roleNames}) 핀 ${pinCount}건을 겹쳐 남겨 PD 조율이 필요해요.`;
   }
-  return `동일 좌표 반경에 핀 ${pinCount}건(${catNames})이 몰려 있어 통합 확인을 권장합니다.`;
+  return `동일 좌표 반경에 핀 ${pinCount}건(${catNames})이 몰려 있어 통합 확인을 권장해요.`;
 }
 
 function summarizeClusterMembers(
@@ -622,7 +622,7 @@ export function evaluateEpisodeRevisionSignOff(
   if (unresolvedBlockerPinIds.length > 0) {
     blockingCodes.push("UNRESOLVED_BLOCKER_PINS");
     blockingReasonsKo.push(
-      `출고 차단(BLOCKER) 핀 ${unresolvedBlockerPinIds.length}건(${unresolvedBlockerPinIds.join(", ")})이 아직 검수 완료(verified-closed)되지 않았습니다.`,
+      `출고 차단(BLOCKER) 핀 ${unresolvedBlockerPinIds.length}건(${unresolvedBlockerPinIds.join(", ")})이 아직 검수 완료(verified-closed)되지 않았어요.`,
     );
   }
 
@@ -630,11 +630,11 @@ export function evaluateEpisodeRevisionSignOff(
     if (!allowUnresolvedMajor) {
       blockingCodes.push("UNRESOLVED_MAJOR_PINS");
       blockingReasonsKo.push(
-        `주요 수정(MAJOR) 핀 ${unresolvedMajorPinIds.length}건(${unresolvedMajorPinIds.join(", ")})의 수정·교차 검수가 남아 있습니다.`,
+        `주요 수정(MAJOR) 핀 ${unresolvedMajorPinIds.length}건(${unresolvedMajorPinIds.join(", ")})의 수정·교차 검수가 남아 있어요.`,
       );
     } else {
       advisoryNotesKo.push(
-        `주요 수정(MAJOR) 핀 ${unresolvedMajorPinIds.length}건이 PD 예외 승인으로 이월되었습니다.`,
+        `주요 수정(MAJOR) 핀 ${unresolvedMajorPinIds.length}건이 PD 예외 승인으로 이월됐어요.`,
       );
     }
   }
@@ -643,11 +643,11 @@ export function evaluateEpisodeRevisionSignOff(
     if (blockOnPotentialConflicts) {
       blockingCodes.push("UNRESOLVED_PIN_CONFLICT");
       blockingReasonsKo.push(
-        `서로 다른 검수자의 지시가 겹친 활성 상충 군집 ${activeConflictClusterCount}건의 합의 조율이 완료되지 않았습니다.`,
+        `서로 다른 검수자의 지시가 겹친 활성 상충 군집 ${activeConflictClusterCount}건의 합의 조율이 완료되지 않았어요.`,
       );
     } else {
       advisoryNotesKo.push(
-        `활성 상충 핀 군집 ${activeConflictClusterCount}건이 감지되었습니다. 담당자 간 지시 충돌 여부를 확인하세요.`,
+        `활성 상충 핀 군집 ${activeConflictClusterCount}건이 감지됐어요. 담당자 간 지시 충돌 여부를 확인하세요.`,
       );
     }
   }
@@ -657,12 +657,12 @@ export function evaluateEpisodeRevisionSignOff(
     if (allowUnresolvedPolish) {
       deferredPolishPinIds.push(...unresolvedPolishPinIds);
       advisoryNotesKo.push(
-        `마감 보완(POLISH) 핀 ${unresolvedPolishPinIds.length}건(${unresolvedPolishPinIds.join(", ")})을 조건부 이월 항목으로 기록했습니다.`,
+        `마감 보완(POLISH) 핀 ${unresolvedPolishPinIds.length}건(${unresolvedPolishPinIds.join(", ")})을 조건부 이월 항목으로 기록했어요.`,
       );
     } else {
       blockingCodes.push("UNRESOLVED_POLISH_PINS");
       blockingReasonsKo.push(
-        `마감 보완(POLISH) 핀 ${unresolvedPolishPinIds.length}건이 남아 있습니다. 마감 일정상 이월 출고가 필요하면 조건부 통과 옵션을 활성화하세요.`,
+        `마감 보완(POLISH) 핀 ${unresolvedPolishPinIds.length}건이 남아 있어요. 마감 일정상 이월 출고가 필요하면 조건부 통과 옵션을 활성화하세요.`,
       );
     }
   }

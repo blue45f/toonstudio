@@ -233,7 +233,7 @@ export function auditPanelBalloonTails(
           speakerId: owner.speakerId,
           blockingSpeakerId: other.speakerId,
           intersectionPoint: hitPt,
-          detailKo: `'${owner.nameKo}' 말풍선(${tail.balloonId}) 꼬리가 '${other.nameKo}' 얼굴 영역을 가로지릅니다.`,
+          detailKo: `'${owner.nameKo}' 말풍선(${tail.balloonId}) 꼬리가 '${other.nameKo}' 얼굴 영역을 가로질러요.`,
         });
       }
     }
@@ -271,7 +271,7 @@ export function auditPanelBalloonTails(
           speakerId: owner.speakerId,
           blockingSpeakerId: owner.speakerId,
           intersectionPoint: piercePoint,
-          detailKo: `'${owner.nameKo}' 말풍선(${tail.balloonId}) 꼬리 끝점이 화자 얼굴 안쪽을 침범합니다.`,
+          detailKo: `'${owner.nameKo}' 말풍선(${tail.balloonId}) 꼬리 끝점이 화자 얼굴 안쪽을 침범해요.`,
         });
       }
 
@@ -283,8 +283,8 @@ export function auditPanelBalloonTails(
             ? speakerById.get(aimDiag.closestCompetingSpeakerId)
             : undefined;
           const detailKo = competitor
-            ? `'${owner.nameKo}' 말풍선(${tail.balloonId}) 꼬리 연장선에서 '${competitor.nameKo}'가 더 가까워 화자 귀속이 모호합니다.`
-            : `'${owner.nameKo}' 말풍선(${tail.balloonId}) 꼬리 끝 방향이 화자 입에서 크게 벗어나 있습니다(오차 ${aimDiag.aimAngleErrorDeg}°).`;
+            ? `'${owner.nameKo}' 말풍선(${tail.balloonId}) 꼬리 연장선에서 '${competitor.nameKo}'가 더 가까워 화자 귀속이 모호해요.`
+            : `'${owner.nameKo}' 말풍선(${tail.balloonId}) 꼬리 끝 방향이 화자 입에서 크게 벗어나 있어요(오차 ${aimDiag.aimAngleErrorDeg}°).`;
           defects.push({
             kind: "ambiguous-speaker-aim",
             severity: "error",
@@ -316,7 +316,7 @@ export function auditPanelBalloonTails(
           speakerId: tailA.speakerId,
           blockingSpeakerId: null,
           intersectionPoint: crossPt,
-          detailKo: `말풍선 '${tailA.balloonId}' 꼬리와 '${tailB.balloonId}' 꼬리가 서로 교차합니다.`,
+          detailKo: `말풍선 '${tailA.balloonId}' 꼬리와 '${tailB.balloonId}' 꼬리가 서로 교차해요.`,
         });
       }
     }

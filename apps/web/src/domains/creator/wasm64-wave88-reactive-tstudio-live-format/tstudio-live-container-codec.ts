@@ -271,7 +271,7 @@ export function uint32ToHex(value: number): string {
 }
 
 function hexToBytes(hex: string): Uint8Array {
-  if (hex.length % 2 !== 0 || !/^[0-9a-fA-F]*$/.test(hex)) fail("INVALID_INPUT", "마스크 16진 데이터가 손상되었습니다.");
+  if (hex.length % 2 !== 0 || !/^[0-9a-fA-F]*$/.test(hex)) fail("INVALID_INPUT", "마스크 16진 데이터가 손상됐어요.");
   const out = new Uint8Array(hex.length / 2);
   for (let i = 0; i < out.length; i += 1) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
   return out;
@@ -441,20 +441,20 @@ function deserializeLayer(l: SerializedLayerRecord): DecodedTstudioLiveLayer {
 
 /** 리액티브 웹툰 에피소드를 SHA-256 중복 제거 `.tstudio-live` 바이너리로 인코딩한다. */
 export function encodeTstudioLivePackage(input: TstudioLiveEpisodeInput): EncodedTstudioLivePackage {
-  if (!input.episode.episodeId.trim() || !input.episode.title.trim()) fail("INVALID_INPUT", "에피소드 ID와 제목이 비어 있습니다.");
+  if (!input.episode.episodeId.trim() || !input.episode.title.trim()) fail("INVALID_INPUT", "에피소드 ID와 제목이 비어 있어요.");
   if (input.episode.canvasWidthPx <= 0 || input.episode.totalHeightPx <= 0 || input.panels.length === 0) {
-    fail("INVALID_INPUT", "양수 캔버스 크기와 1개 이상의 패널이 필요합니다.");
+    fail("INVALID_INPUT", "양수 캔버스 크기와 1개 이상의 패널이 필요해요.");
   }
   if (!input.staticFallback || input.staticFallback.posterBytes.length === 0 || !input.staticFallback.posterAltText.trim()) {
-    fail("MISSING_STATIC_FALLBACK", "저사양·인쇄 호환용 정적 폴백 포스터와 대체 텍스트가 필수입니다.");
+    fail("MISSING_STATIC_FALLBACK", "저사양·인쇄 호환용 정적 폴백 포스터와 대체 텍스트가 필수예요.");
   }
 
   const fbMap = new Map<string, TstudioLivePanelFallbackInput>();
   for (const fb of input.staticFallback.panelFallbacks) {
-    if (fb.compositeBytes.length === 0 || !fb.altText.trim()) fail("MISSING_STATIC_FALLBACK", `패널(${fb.panelId}) 폴백 데이터가 비어 있습니다.`);
+    if (fb.compositeBytes.length === 0 || !fb.altText.trim()) fail("MISSING_STATIC_FALLBACK", `패널(${fb.panelId}) 폴백 데이터가 비어 있어요.`);
     fbMap.set(fb.panelId, fb);
   }
-  for (const p of input.panels) if (!fbMap.has(p.id)) fail("MISSING_STATIC_FALLBACK", `패널(${p.id}) 정적 폴백이 누락되었습니다.`);
+  for (const p of input.panels) if (!fbMap.has(p.id)) fail("MISSING_STATIC_FALLBACK", `패널(${p.id}) 정적 폴백이 누락됐어요.`);
 
   type MutableAsset = Omit<TstudioLiveAssetRecord, "byteOffset" | "byteLength" | "referenceCount"> & { referenceCount: number };
   const dedupMap = new Map<string, MutableAsset>();
@@ -462,7 +462,7 @@ export function encodeTstudioLivePackage(input: TstudioLiveEpisodeInput): Encode
   let totalRefs = 0, rawRefBytes = 0;
 
   const intern = (payload: Uint8Array, encoding: TstudioLiveAssetEncoding, widthPx: number, heightPx: number, role: TstudioLiveLayerRole): number => {
-    if (payload.length === 0) fail("INVALID_INPUT", "에셋 바이트 길이는 0보다 커야 합니다.");
+    if (payload.length === 0) fail("INVALID_INPUT", "소재 바이트 길이는 0보다 커야 해요.");
     totalRefs += 1;
     rawRefBytes += payload.length;
     const hash = computeSha256Hex(payload);
@@ -482,7 +482,7 @@ export function encodeTstudioLivePackage(input: TstudioLiveEpisodeInput): Encode
   let hasReactiveFx = false;
   const panelGeomById = new Map<string, { yPx: number; heightPx: number }>();
   const serializedPanels: SerializedPanelRecord[] = input.panels.map((panel) => {
-    if (panel.heightPx <= 0 || panel.layers.length === 0) fail("INVALID_INPUT", `패널(${panel.id}) 높이와 레이어가 유효하지 않습니다.`);
+    if (panel.heightPx <= 0 || panel.layers.length === 0) fail("INVALID_INPUT", `패널(${panel.id}) 높이와 레이어가 유효하지 않아요.`);
     panelGeomById.set(panel.id, { yPx: Math.round(panel.yPx), heightPx: Math.round(panel.heightPx) });
     const layers = panel.layers.map((l) => serializeLayer(l, intern(l.payloadBytes, l.encoding, l.widthPx, l.heightPx, l.role)));
     const emitters = (panel.emitters ?? []).map((em) => ({
@@ -593,7 +593,7 @@ export function encodeTstudioLivePackage(input: TstudioLiveEpisodeInput): Encode
 
 /** `.tstudio-live` 바이너리 컨테이너를 CRC-32 및 SHA-256으로 검증하고 복호화한다. */
 export function decodeTstudioLivePackage(bytes: Uint8Array): DecodedTstudioLivePackage {
-  if (bytes.byteLength < TSTUDIO_LIVE_HEADER_BYTE_LENGTH) fail("TRUNCATED_CONTAINER", "컨테이너가 최소 헤더 크기보다 짧습니다.");
+  if (bytes.byteLength < TSTUDIO_LIVE_HEADER_BYTE_LENGTH) fail("TRUNCATED_CONTAINER", "컨테이너가 최소 헤더 크기보다 짧아요.");
   const magic = String.fromCharCode(bytes[0] ?? 0, bytes[1] ?? 0, bytes[2] ?? 0, bytes[3] ?? 0);
   if (magic !== TSTUDIO_LIVE_MAGIC) fail("INVALID_MAGIC", `매직("TSLV") 불일치: "${magic}".`);
 
@@ -616,7 +616,7 @@ export function decodeTstudioLivePackage(bytes: Uint8Array): DecodedTstudioLiveP
 
   const expectedPayloadOffset = chunkTableOffset + chunkCount * TSTUDIO_LIVE_CHUNK_ENTRY_BYTE_LENGTH;
   if (chunkTableOffset !== TSTUDIO_LIVE_HEADER_BYTE_LENGTH || chunkCount === 0 || expectedPayloadOffset !== payloadOffset || payloadOffset > totalLength) {
-    fail("MALFORMED_CHUNK_TABLE", "청크 테이블 오프셋 또는 길이가 손상되었습니다.");
+    fail("MALFORMED_CHUNK_TABLE", "청크 테이블 오프셋 또는 길이가 손상됐어요.");
   }
 
   const chunkMap = new Map<string, Uint8Array>();
@@ -631,7 +631,7 @@ export function decodeTstudioLivePackage(bytes: Uint8Array): DecodedTstudioLiveP
     chunkMap.set(fourCc, slice);
     cursor = offset + length;
   }
-  if (cursor !== totalLength) fail("MALFORMED_CHUNK_TABLE", "청크 총합 길이가 컨테이너 끝과 맞지 않습니다.");
+  if (cursor !== totalLength) fail("MALFORMED_CHUNK_TABLE", "청크 총합 길이가 컨테이너 끝과 맞지 않아요.");
 
   const requireChunk = (code: TstudioLiveChunkFourCc): Uint8Array => {
     const payload = chunkMap.get(code);
@@ -648,9 +648,9 @@ export function decodeTstudioLivePackage(bytes: Uint8Array): DecodedTstudioLiveP
 
   let totalRefs = 0, rawRefBytes = 0;
   const assets: TstudioLiveAssetRecord[] = assetMetas.map((meta, i) => {
-    if (meta.assetIndex !== i || meta.byteOffset + meta.byteLength > assetBlob.length) fail("INVALID_ASSET_REFERENCE", `에셋(${i}) 범위 손상.`);
+    if (meta.assetIndex !== i || meta.byteOffset + meta.byteLength > assetBlob.length) fail("INVALID_ASSET_REFERENCE", `소재(${i}) 범위가 손상됐어요.`);
     const payloadCopy = new Uint8Array(assetBlob.subarray(meta.byteOffset, meta.byteOffset + meta.byteLength));
-    if (computeSha256Hex(payloadCopy) !== meta.contentHashHex) fail("SHA256_MISMATCH", `에셋(${i}) SHA-256 불일치.`);
+    if (computeSha256Hex(payloadCopy) !== meta.contentHashHex) fail("SHA256_MISMATCH", `소재(${i}) SHA-256이 맞지 않아요.`);
     totalRefs += meta.referenceCount;
     rawRefBytes += meta.byteLength * meta.referenceCount;
     return { ...meta, payloadBytes: payloadCopy };

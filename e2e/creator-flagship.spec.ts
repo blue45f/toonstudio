@@ -405,7 +405,7 @@ for (const width of [320, 390, 912, 1024, 1280]) {
     await expect(managementSummary).toBeFocused();
     await expect(library.getByLabel("프로젝트 검색", { exact: true })).toBeVisible();
     await expect(page.getByText("클라우드와 동기화됨", { exact: true })).toHaveCount(0);
-    await expect(page.getByText("보관·복구·저장은 각 작품의 실제 상태를 기준으로 확인합니다.", { exact: true })).toBeVisible();
+    await expect(page.getByText("보관, 복구, 저장 여부는 작품마다 실제 상태를 기준으로 확인해요.", { exact: true })).toBeVisible();
 
     const hasNoHorizontalOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth + 1,

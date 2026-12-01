@@ -49,7 +49,7 @@ export const TEMPORAL_MEDIA_PROFILES: Readonly<Record<TemporalMediumId, Temporal
   "transparent-watercolor": {
     id: "transparent-watercolor", mediumIndex: 0,
     labelKo: "투명 수채화 (코튼 수채지)",
-    summaryKo: "모세관 증발이 빠르고 건조 경계 커피링이 강하며 30분 뒤에도 맑은 물로 재용해됩니다.",
+    summaryKo: "모세관 증발이 빠르고 건조 경계 커피링이 강하며 30분 뒤에도 맑은 물로 재용해돼요.",
     evaporationRateMmPerSec: 0.0048, capillarySuctionRate: 0.014, maxSubstrateCapacityMm: 0.42,
     depositionRatePerSec: 0.024, coffeeRingStrength: 0.82, oxidationCureRatePerSec: 0.00004,
     maxCureState: 0.1, rewetSolubility: 0.9, permanentStaining: 0.14, solventSofteningFactor: 0.04,
@@ -59,7 +59,7 @@ export const TEMPORAL_MEDIA_PROFILES: Readonly<Record<TemporalMediumId, Temporal
   "sumi-ink-wash": {
     id: "sumi-ink-wash", mediumIndex: 1,
     labelKo: "수묵화 (한지·선지 먹물)",
-    summaryKo: "종이 섬유로 빠르게 스며들어 중심부는 영구 착색되고 바깥 번짐층만 부드럽게 재습윤됩니다.",
+    summaryKo: "종이 섬유로 빠르게 스며들어 중심부는 영구 착색되고 바깥 번짐층만 부드럽게 재습윤돼요.",
     evaporationRateMmPerSec: 0.0054, capillarySuctionRate: 0.032, maxSubstrateCapacityMm: 0.6,
     depositionRatePerSec: 0.038, coffeeRingStrength: 0.3, oxidationCureRatePerSec: 0.00018,
     maxCureState: 0.32, rewetSolubility: 0.56, permanentStaining: 0.72, solventSofteningFactor: 0.02,
@@ -69,7 +69,7 @@ export const TEMPORAL_MEDIA_PROFILES: Readonly<Record<TemporalMediumId, Temporal
   "opaque-gouache": {
     id: "opaque-gouache", mediumIndex: 2,
     labelKo: "불투명 과슈 (매트 아라비아검)",
-    summaryKo: "무광으로 빠르게 마르지만 상부 불투명 도막의 물 브러시 재용해 리프팅성이 높습니다.",
+    summaryKo: "무광으로 빠르게 마르지만 상부 불투명 도막의 물 브러시 재용해 리프팅성이 높아요.",
     evaporationRateMmPerSec: 0.0072, capillarySuctionRate: 0.016, maxSubstrateCapacityMm: 0.34,
     depositionRatePerSec: 0.048, coffeeRingStrength: 0.16, oxidationCureRatePerSec: 0.00004,
     maxCureState: 0.08, rewetSolubility: 0.96, permanentStaining: 0.06, solventSofteningFactor: 0.03,
@@ -79,7 +79,7 @@ export const TEMPORAL_MEDIA_PROFILES: Readonly<Record<TemporalMediumId, Temporal
   "oil-impasto-alkyd": {
     id: "oil-impasto-alkyd", mediumIndex: 3,
     labelKo: "알키드 유화 임파스토",
-    summaryKo: "산화 가교로 서서히 굳으며 두꺼운 능선을 유지합니다. 반경화 상태에서만 용매로 연화됩니다.",
+    summaryKo: "산화 가교로 서서히 굳으며 두꺼운 능선을 유지해요. 반경화 상태에서만 용매로 연화돼요.",
     evaporationRateMmPerSec: 0.00028, capillarySuctionRate: 0.001, maxSubstrateCapacityMm: 0.08,
     depositionRatePerSec: 0.0038, coffeeRingStrength: 0, oxidationCureRatePerSec: 0.0015,
     maxCureState: 1, rewetSolubility: 0, permanentStaining: 0.04, solventSofteningFactor: 0.88,

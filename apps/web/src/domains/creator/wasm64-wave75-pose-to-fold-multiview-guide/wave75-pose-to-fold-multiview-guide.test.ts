@@ -313,7 +313,7 @@ describe("Wave 75: 멀티뷰 캐릭터 턴어라운드 가이드 및 비례 감�
     expect(report.passed).toBe(false);
     expect(report.findings[0].driftPercent).toBeCloseTo(6.4, 1);
     expect(report.findings[0].guidanceKo).toContain("오른쪽 눈 높이가 정면 설정보다");
-    expect(report.findings[0].guidanceKo).toContain("6.4% 높습니다");
+    expect(report.findings[0].guidanceKo).toContain("6.4% 높아요");
   });
 
   it("턱각 너비 과장 시 턱 비례 이탈을 감지하고 한국어 안내를 생성한다", () => {

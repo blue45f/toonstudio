@@ -418,7 +418,7 @@ describe("5. StudioWebNnNpuThermalPanel UI 상호작용 · 2단 SVG · 콜백", 
     expect(screen.getByTestId("kpi-quant-format").textContent).toContain("INT8/FP16 Mixed");
     fireEvent.click(screen.getByTestId("quant-btn-int4"));
     expect(screen.getByTestId("kpi-quant-format").textContent).toContain("INT4 W4A8");
-    expect(screen.getByTestId("quant-guard-note").textContent).toContain("초과");
+    expect(screen.getByTestId("quant-guard-note").textContent).toContain("넘어요");
   });
 
   it("Zero-Copy MLTensor 스위치와 펜 호버 워밍업 스위치가 정상 토글된다", () => {
@@ -527,7 +527,7 @@ describe("6. 엄격 품질·하네스 계약 및 Calm Atelier 자가 검증", ()
         expect(src).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
         expect(src).not.toMatch(/\brgba?\s*\(/iu);
         expect(src).not.toMatch(/\bhsla?\s*\(/iu);
-        expect(src).not.toContain("가능하게 합니다");
+        expect(src).not.toContain("가능하게 해요");
         expect(src).not.toContain("직관적인 경험을 제공");
         expect(src).not.toContain("원활한 워크플로우를 보장");
       }

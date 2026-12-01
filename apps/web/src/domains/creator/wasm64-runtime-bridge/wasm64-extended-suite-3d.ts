@@ -128,7 +128,7 @@ export function createExtended3dOps(
 
   const cullStageFrustumHiz = (input: WasmStageCullInput): WasmStageCullResult => {
     if (input.aabbs.length % 7 !== 0) {
-      throw new RangeError(`AABB 배열은 7의 배수여야 합니다: actual=${input.aabbs.length}`);
+      throw new RangeError(`AABB 배열은 7의 배수여야 해요: actual=${input.aabbs.length}`);
     }
     const objectCount = input.aabbs.length / 7;
     return withArena((arena) => {
@@ -175,7 +175,7 @@ export function createExtended3dOps(
     options: WasmSphereOverlapOptions = {},
   ): WasmSphereOverlapResult => {
     if (spheres.length % 5 !== 0) {
-      throw new RangeError(`구체 배열은 5의 배수여야 합니다: actual=${spheres.length}`);
+      throw new RangeError(`구체 배열은 5의 배수여야 해요: actual=${spheres.length}`);
     }
     const sphereCount = spheres.length / 5;
     return withArena((arena) => {
@@ -205,7 +205,7 @@ export function createExtended3dOps(
       input.lights.length % 9 !== 0 ||
       input.samples.length % 8 !== 0
     ) {
-      throw new RangeError("Stage 음향·광원 입력 스트라이드가 C-ABI 규격과 일치하지 않습니다");
+      throw new RangeError("Stage 음향·광원 입력 스트라이드가 C-ABI 규격과 일치하지 않아요");
     }
     const sourceCount = input.sources.length / 7;
     const lightCount = input.lights.length / 9;
@@ -243,7 +243,7 @@ export function createExtended3dOps(
     const particleCount = input.invMass.length;
     const colliders = input.colliders ?? new Float32Array(0);
     if (colliders.length % 4 !== 0) {
-      throw new RangeError(`충돌체 배열은 4의 배수여야 합니다: actual=${colliders.length}`);
+      throw new RangeError(`충돌체 배열은 4의 배수여야 해요: actual=${colliders.length}`);
     }
     const colliderCount = colliders.length / 4;
     return withArena((arena) => {
@@ -333,7 +333,7 @@ export function createExtended3dOps(
       const frames = input.monoIn.length;
       const initState = input.state ?? new Float32Array([0, 0, 0, 0, 1]);
       if (initState.length !== 5) {
-        throw new RangeError(`Foley DSP 상태 길이는 5여야 합니다: actual=${initState.length}`);
+        throw new RangeError(`Foley DSP 상태 길이는 5여야 해요: actual=${initState.length}`);
       }
       const monoPtr = arena.copyF32(input.monoIn);
       const leftPtr = arena.zeroF32(frames);

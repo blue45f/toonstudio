@@ -97,7 +97,7 @@ export function analyzeEyeFlowAndCutRhythm(input: EyeFlowEpisodeInput): EyeFlowA
         if (dot < -0.35) {
           const severity = Math.round(clamp((-dot - 0.35) / 0.65, 0.25, 1) * 48);
           cutBacktrackSeverity += severity;
-          backtrackEvents.push({ cutId: cut.cutId, fromBalloonId: "character-gaze", toBalloonId: gazeTargetBalloon.id, cause: "gaze-conflict", severity, messageKo: `컷 ${cut.order}: 인물 시선이 후속 말풍선(${gazeTargetBalloon.id})과 반대 방향을 향해 시선이 분산됩니다.`, messageEn: `Cut ${cut.order}: Character gaze opposes downstream balloon (${gazeTargetBalloon.id}), splitting focus.` });
+          backtrackEvents.push({ cutId: cut.cutId, fromBalloonId: "character-gaze", toBalloonId: gazeTargetBalloon.id, cause: "gaze-conflict", severity, messageKo: `컷 ${cut.order}: 인물 시선이 다음 말풍선(${gazeTargetBalloon.id})과 반대쪽을 향해서 독자 시선이 흩어져요.`, messageEn: `Cut ${cut.order}: Character gaze opposes downstream balloon (${gazeTargetBalloon.id}), splitting focus.` });
           stamps.push({ u: clamp(gazeTargetBalloon.x, 0, 1), v: toV(gazeTargetBalloon.y), weight: 0.9, sigma: 0.12, isBacktrack: true });
         } else if (dot > 0.35) gazeSynergyBonus += 3.5;
       }
@@ -117,13 +117,13 @@ export function analyzeEyeFlowAndCutRhythm(input: EyeFlowEpisodeInput): EyeFlowA
         if (dy < -0.04) {
           const severity = Math.round(clamp(Math.abs(dy) * 210, 26, 72));
           cutBacktrackSeverity += severity;
-          backtrackEvents.push({ cutId: cut.cutId, fromBalloonId: prev.id, toBalloonId: current.id, cause: "vertical-reversal", severity, messageKo: `컷 ${cut.order}: 말풍선 ${prev.id} → ${current.id} 구간에서 시선이 위로 역행합니다.`, messageEn: `Cut ${cut.order}: Vertical eye backtrack from ${prev.id} to ${current.id}.` });
+          backtrackEvents.push({ cutId: cut.cutId, fromBalloonId: prev.id, toBalloonId: current.id, cause: "vertical-reversal", severity, messageKo: `컷 ${cut.order}: 말풍선 ${prev.id} → ${current.id} 구간에서 시선이 위로 거슬러 올라가요.`, messageEn: `Cut ${cut.order}: Vertical eye backtrack from ${prev.id} to ${current.id}.` });
           stamps.push({ u: clamp((prev.x + current.x) / 2, 0, 1), v: toV((prev.y + current.y) / 2), weight: 1.1, sigma: 0.13, isBacktrack: true });
         }
         if (Math.abs(dy) < 0.14 && ((readingOrder === "ltr-scroll" && dx < -0.18) || (readingOrder === "rtl-scroll" && dx > 0.18))) {
           const severity = Math.round(clamp(Math.abs(dx) * 115, 22, 58));
           cutBacktrackSeverity += severity;
-          backtrackEvents.push({ cutId: cut.cutId, fromBalloonId: prev.id, toBalloonId: current.id, cause: "horizontal-crossing", severity, messageKo: `컷 ${cut.order}: 같은 수평 대역에서 ${prev.id} → ${current.id} 가로 읽기 방향이 교차합니다.`, messageEn: `Cut ${cut.order}: Horizontal reading crossing between ${prev.id} and ${current.id}.` });
+          backtrackEvents.push({ cutId: cut.cutId, fromBalloonId: prev.id, toBalloonId: current.id, cause: "horizontal-crossing", severity, messageKo: `컷 ${cut.order}: 같은 수평 대역에서 ${prev.id} → ${current.id} 가로 읽기 방향이 교차해요.`, messageEn: `Cut ${cut.order}: Horizontal reading crossing between ${prev.id} and ${current.id}.` });
           stamps.push({ u: clamp((prev.x + current.x) / 2, 0, 1), v: currV, weight: 0.95, sigma: 0.12, isBacktrack: true });
         }
       }
@@ -144,7 +144,7 @@ export function analyzeEyeFlowAndCutRhythm(input: EyeFlowEpisodeInput): EyeFlowA
       else if (cut.gapBeforePx >= 300 && cut.gapBeforePx < 420) breathAdequacy = Math.round(68 + ((cut.gapBeforePx - 300) / 120) * 26);
       else if (cut.gapBeforePx < 300) {
         breathAdequacy = Math.round(clamp((cut.gapBeforePx / 300) * 62, 12, 62));
-        diagnostics.push({ severity: "bad", cutId: cut.cutId, messageKo: `클리프행어 컷(${cut.cutId}) 직전 여백이 ${cut.gapBeforePx}px로 좁습니다. 420px 이상 호흡 여백을 권장합니다.`, messageEn: `Cliffhanger cut (${cut.cutId}) has only ${cut.gapBeforePx}px pause; widen to >= 420px.` });
+        diagnostics.push({ severity: "bad", cutId: cut.cutId, messageKo: `클리프행어 컷(${cut.cutId}) 직전 여백이 ${cut.gapBeforePx}px로 좁아요. 420px 이상 여백을 두길 권해요.`, messageEn: `Cliffhanger cut (${cut.cutId}) has only ${cut.gapBeforePx}px pause; widen to >= 420px.` });
       } else breathAdequacy = Math.round(clamp(96 - (cut.gapBeforePx - 820) * 0.05, 65, 96));
       cliffhangerBreathAccum += breathAdequacy;
     } else if (cut.order > 1) {
@@ -194,7 +194,7 @@ export function analyzeEyeFlowAndCutRhythm(input: EyeFlowEpisodeInput): EyeFlowA
   const overallScore = Math.round(clamp(flowSmoothnessScore * 0.55 + breathPauseScore * 0.25 + cliffhangerBreathScore * 0.2, 0, 100));
 
   if (backtrackEvents.length === 0) {
-    diagnostics.push({ severity: "good", cutId: sortedCuts[0]?.cutId ?? "episode", messageKo: "말풍선·인물 시선 흐름에서 역행 구간이 감지되지 않았습니다.", messageEn: "Zero eye-flow backtrack conflicts detected across balloons and character gaze." });
+    diagnostics.push({ severity: "good", cutId: sortedCuts[0]?.cutId ?? "episode", messageKo: "말풍선과 인물 시선 흐름에 역행 구간이 없어요.", messageEn: "Zero eye-flow backtrack conflicts detected across balloons and character gaze." });
   } else {
     for (const evt of backtrackEvents.slice(0, 3)) diagnostics.push({ severity: evt.severity >= 45 ? "bad" : "warn", cutId: evt.cutId, messageKo: evt.messageKo, messageEn: evt.messageEn });
   }

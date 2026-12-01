@@ -64,7 +64,7 @@ export function resolvePageSpineEdge(
   if (!isValidReadingDirection(readingDirection)) {
     throw new BookImpositionValidationError(
       "invalid-readingDirection",
-      `지원하지 않는 읽기 방향입니다: ${String(readingDirection)}`,
+      `지원하지 않는 읽기 방향이에요: ${String(readingDirection)}`,
     );
   }
   assertPositiveInteger(pageNumber, "pageNumber", MAX_BOOK_RAW_PAGE_COUNT + 16);
@@ -88,7 +88,7 @@ export function computeBookSpineWidthMm(
   if (paddedPageCount % 2 !== 0) {
     throw new BookImpositionValidationError(
       "odd-paddedPageCount",
-      `책등 폭 계산 시 paddedPageCount는 짝수여야 합니다 (입력값: ${String(paddedPageCount)}).`,
+      `책등 폭 계산 시 paddedPageCount는 짝수여야 해요 (입력값: ${String(paddedPageCount)}).`,
     );
   }
   assertFinitePositive(paperThicknessMm, "paperThicknessMm", 2.0);
@@ -110,7 +110,7 @@ export function computePaperCreepCompensationMm(
   if (!isValidBindingMethod(input.bindingMethod)) {
     throw new BookImpositionValidationError(
       "invalid-bindingMethod",
-      `지원하지 않는 제본 방식입니다: ${String(input.bindingMethod)}`,
+      `지원하지 않는 제본 방식이에요: ${String(input.bindingMethod)}`,
     );
   }
   const nestedSheetCount = assertPositiveInteger(
@@ -127,7 +127,7 @@ export function computePaperCreepCompensationMm(
   ) {
     throw new BookImpositionValidationError(
       "invalid-sheetNestDepth",
-      `sheetNestDepth는 0 이상 ${String(nestedSheetCount - 1)} 이하 정수여야 합니다 (입력값: ${String(input.sheetNestDepth)}).`,
+      `sheetNestDepth는 0 이상 ${String(nestedSheetCount - 1)} 이하 정수여야 해요 (입력값: ${String(input.sheetNestDepth)}).`,
     );
   }
   const paperThicknessMm = assertFinitePositive(input.paperThicknessMm, "paperThicknessMm", 2.0);
@@ -282,7 +282,7 @@ function validatePermutationInvariant(
   if (placements.length !== paddedPageCount) {
     throw new BookImpositionValidationError(
       "imposition-slot-count-mismatch",
-      `조판 슬롯 수(${String(placements.length)})가 총 패딩 페이지 수(${String(paddedPageCount)})와 일치하지 않습니다.`,
+      `조판 슬롯 수(${String(placements.length)})가 총 패딩 페이지 수(${String(paddedPageCount)})와 일치하지 않아요.`,
     );
   }
   const seen = new Uint8Array(paddedPageCount + 1);
@@ -291,13 +291,13 @@ function validatePermutationInvariant(
     if (!p || p.pageNumber < 1 || p.pageNumber > paddedPageCount) {
       throw new BookImpositionValidationError(
         "imposition-page-out-of-range",
-        `조판 슬롯에 허용 범위 밖 페이지 번호가 포함되었습니다: ${String(p?.pageNumber)}`,
+        `조판 슬롯에 허용 범위 밖 페이지 번호가 포함됐어요: ${String(p?.pageNumber)}`,
       );
     }
     if (seen[p.pageNumber] === 1) {
       throw new BookImpositionValidationError(
         "imposition-duplicate-page",
-        `조판 결과에 중복 페이지 번호가 검출되었습니다: p.${String(p.pageNumber)}`,
+        `조판 결과에 중복 페이지 번호가 검출됐어요: p.${String(p.pageNumber)}`,
       );
     }
     seen[p.pageNumber] = 1;
@@ -312,18 +312,18 @@ export function compileBookSignatureImposition(
   spec: BookImpositionSpec,
 ): BookSignatureImpositionPlan {
   if (!spec || typeof spec !== "object") {
-    throw new BookImpositionValidationError("invalid-spec", "단행본 조판 사양 객체가 비어 있습니다.");
+    throw new BookImpositionValidationError("invalid-spec", "단행본 조판 사양 객체가 비어 있어요.");
   }
   if (!isValidBindingMethod(spec.bindingMethod)) {
     throw new BookImpositionValidationError(
       "invalid-bindingMethod",
-      `지원하지 않는 제본 방식입니다: ${String(spec.bindingMethod)}`,
+      `지원하지 않는 제본 방식이에요: ${String(spec.bindingMethod)}`,
     );
   }
   if (!isValidReadingDirection(spec.readingDirection)) {
     throw new BookImpositionValidationError(
       "invalid-readingDirection",
-      `지원하지 않는 읽기 방향입니다: ${String(spec.readingDirection)}`,
+      `지원하지 않는 읽기 방향이에요: ${String(spec.readingDirection)}`,
     );
   }
 
@@ -335,7 +335,7 @@ export function compileBookSignatureImposition(
   if (!isValidSignatureSizePages(signatureSizePages)) {
     throw new BookImpositionValidationError(
       "invalid-signatureSizePages",
-      `signatureSizePages는 4, 8, 16 중 하나여야 합니다 (입력값: ${String(signatureSizePages)}).`,
+      `signatureSizePages는 4, 8, 16 중 하나여야 해요 (입력값: ${String(signatureSizePages)}).`,
     );
   }
 
@@ -349,7 +349,7 @@ export function compileBookSignatureImposition(
   if (trimWidthMm < 20 || trimHeightMm < 20) {
     throw new BookImpositionValidationError(
       "trim-dimensions-too-small",
-      `단행본 판형은 가로·세로 모두 20mm 이상이어야 합니다 (${String(trimWidthMm)}x${String(trimHeightMm)}mm).`,
+      `단행본 판형은 가로·세로 모두 20mm 이상이어야 해요 (${String(trimWidthMm)}x${String(trimHeightMm)}mm).`,
     );
   }
 

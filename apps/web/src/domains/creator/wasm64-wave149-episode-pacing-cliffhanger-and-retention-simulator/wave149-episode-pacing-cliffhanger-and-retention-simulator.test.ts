@@ -572,9 +572,9 @@ describe("Wave 149 — 에피소드 스크롤 체류·피로 시뮬레이터 및
       expect(brief).toContain("클리프행어 결말 약화");
       expect(brief).toContain("비파괴 여백·호흡 리플로우 개선 결과");
       expect(brief).toContain(opt.beforeAudit.pacingAuditSha256Hex);
-      expect(brief).not.toContain("하는 것을 가능하게 합니다");
-      expect(brief).not.toContain("직관적인 경험을 제공합니다");
-      expect(brief).not.toContain("원활한 워크플로우를 보장합니다");
+      expect(brief).not.toContain("하는 것을 가능하게 해요");
+      expect(brief).not.toContain("직관적인 경험을 제공해요");
+      expect(brief).not.toContain("원활한 워크플로우를 보장해요");
     });
   });
 

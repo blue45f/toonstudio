@@ -411,7 +411,7 @@ describe("Wave 125 — 180도 액션 축·시선 매치·스크린 방향 교정
     expect(applySafeCameraBlockingFix(emptyScene).isFullyResolved).toBe(true);
     const svg = renderEyeline180StageDiagramSvg(emptyScene, audit);
     expect(svg).toContain("<svg ");
-    expect(svg).toContain("배치된 카메라 컷이 없습니다");
+    expect(svg).toContain("배치된 카메라 컷이 없어요");
     expect(svg).not.toMatch(/NaN|Infinity/);
   });
 
@@ -479,7 +479,7 @@ describe("Wave 125 — 180도 액션 축·시선 매치·스크린 방향 교정
     expect(brief).not.toContain("하는 것을 가능하게");
     expect(brief).not.toContain("직관적인 경험을 제공");
     expect(brief).not.toContain("원활한 워크플로우");
-    expect(brief).not.toContain("성공적으로 수행되었습니다");
+    expect(brief).not.toContain("성공적으로 수행됐어요");
   });
 
   it("30. 헬퍼 유틸리티(cross2DXZ, isLegalAxisBridgeShot, LEGAL_AXIS_BRIDGE_SHOT_KINDS) 계약이 정확하다", () => {

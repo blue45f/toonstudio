@@ -95,7 +95,7 @@ function buildRemediationHintsKo(
     if (!axisSummary.isAxisValid) {
       return ["주연 쌍 위치가 겹치거나 비어 있어 액션 축 기준을 먼저 확인하세요."];
     }
-    return ["모든 컷의 180도 액션 축, 시선 매치, 스크린 이동 방향이 일관되게 유지되고 있습니다."];
+    return ["모든 컷의 180도 액션 축, 시선 매치, 스크린 이동 방향이 일관되게 유지되고 있어요."];
   }
   const hints: string[] = [];
   const seen = new Set<string>();
@@ -267,7 +267,7 @@ export function auditSceneEyelineAnd180Rule(
             cutIndex: idx,
             cutId: cut.cutId,
             relatedCutId: lastAxisCutId ?? undefined,
-            summaryKo: `컷 ${cut.cutId} 카메라가 브리지 없이 180도 액션 축(${anchorA?.labelKo ?? anchorAId}–${anchorB?.labelKo ?? anchorBId}) 반대편으로 넘어갔습니다.`,
+            summaryKo: `컷 ${cut.cutId} 카메라가 브리지 없이 180도 액션 축(${anchorA?.labelKo ?? anchorAId}–${anchorB?.labelKo ?? anchorBId}) 반대편으로 넘어갔어요.`,
             fixHintKo:
               "카메라를 액션 축 반대편 안전 반평면으로 대칭 이동하거나 직전에 중립·부감·돌리 브리지 컷을 넣으세요.",
             expectedHalfPlaneSign: activeHalfPlaneSign,
@@ -338,7 +338,7 @@ export function auditSceneEyelineAnd180Rule(
           const vId = nextViolationId("eyeline-horizontal-clash", cut.cutId);
           cutViolationIds.push(vId);
           const partnerNote = reciprocalPartner
-            ? ` (직전 ${reciprocalPartner.cutId} 컷에서 ${target.labelKo}도 ${SCREEN_FACING_LABELS_KO[reciprocalPartner.facing]}을 보고 있어 서로 등을 돌린 구도가 됩니다)`
+            ? ` (직전 ${reciprocalPartner.cutId} 컷에서 ${target.labelKo}도 ${SCREEN_FACING_LABELS_KO[reciprocalPartner.facing]}을 보고 있어 서로 등을 돌린 구도가 돼요)`
             : "";
           violations.push({
             violationId: vId,
@@ -347,7 +347,7 @@ export function auditSceneEyelineAnd180Rule(
             cutIndex: idx,
             cutId: cut.cutId,
             relatedCutId: reciprocalPartner?.cutId,
-            summaryKo: `컷 ${cut.cutId}에서 ${subject.labelKo}의 시선이 ${SCREEN_FACING_LABELS_KO[cut.drawnScreenFacing]}으로 그려져 기대 방향(${SCREEN_FACING_LABELS_KO[targetFacing]})과 충돌합니다${partnerNote}.`,
+            summaryKo: `컷 ${cut.cutId}에서 ${subject.labelKo}의 시선이 ${SCREEN_FACING_LABELS_KO[cut.drawnScreenFacing]}으로 그려져 기대 방향(${SCREEN_FACING_LABELS_KO[targetFacing]})과 충돌해요${partnerNote}.`,
             fixHintKo: `${subject.labelKo}의 시선을 ${SCREEN_FACING_LABELS_KO[targetFacing]}으로 맞춰 대화 시선 대칭을 복원하세요.`,
             expectedScreenFacing: targetFacing,
             actualScreenFacing: cut.drawnScreenFacing,
@@ -389,7 +389,7 @@ export function auditSceneEyelineAnd180Rule(
             severity: "warning",
             cutIndex: idx,
             cutId: cut.cutId,
-            summaryKo: `컷 ${cut.cutId}에서 ${subject.labelKo}→${target.labelKo} 시선 피치(${actualPitch}°)가 눈높이·거리 기준 기대각(${expectedEyelinePitchDeg}°, ${dirKo})과 ${pitchErr}° 차이납니다(허용 ±${pitchToleranceDeg}°).`,
+            summaryKo: `컷 ${cut.cutId}에서 ${subject.labelKo}→${target.labelKo} 시선 피치(${actualPitch}°)가 눈높이·거리 기준 기대각(${expectedEyelinePitchDeg}°, ${dirKo})과 ${pitchErr}° 차이 나요(허용 ±${pitchToleranceDeg}°).`,
             fixHintKo: `시선 고도를 ${expectedEyelinePitchDeg}° 부근(${dirKo})으로 조정하세요.`,
             expectedPitchDeg: expectedEyelinePitchDeg,
             actualPitchDeg: actualPitch,
@@ -433,7 +433,7 @@ export function auditSceneEyelineAnd180Rule(
             cutIndex: idx,
             cutId: cut.cutId,
             relatedCutId: lastChaseCutId ?? undefined,
-            summaryKo: `컷 ${cut.cutId}(${CAMERA_SHOT_KIND_LABELS_KO[cut.shotKind]})에서 이동 방향이 브리지 없이 ${MOTION_DIRECTION_LABELS_KO[activeChaseDirection]}에서 ${MOTION_DIRECTION_LABELS_KO[cut.motionDirection]}으로 반전되었습니다.`,
+            summaryKo: `컷 ${cut.cutId}(${CAMERA_SHOT_KIND_LABELS_KO[cut.shotKind]})에서 이동 방향이 브리지 없이 ${MOTION_DIRECTION_LABELS_KO[activeChaseDirection]}에서 ${MOTION_DIRECTION_LABELS_KO[cut.motionDirection]}으로 반전됐어요.`,
             fixHintKo: `이동 방향을 ${MOTION_DIRECTION_LABELS_KO[activeChaseDirection]}으로 통일하거나 직전에 중립·부감·돌리 브리지 컷을 삽입하세요.`,
             expectedMotionDirection: activeChaseDirection,
             actualMotionDirection: cut.motionDirection,

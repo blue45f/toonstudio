@@ -145,7 +145,7 @@ function renderFailClosedDagBoardSvg(
   const cycleInfo =
     result.cycleDetected && result.cyclePathGateIds.length > 0
       ? `순환 경로: ${result.cyclePathGateIds.join(" -> ")}`
-      : "입력 계약 또는 의존성 오류로 파이프라인 실행을 중단했습니다.";
+      : "입력 계약 또는 의존성 오류로 파이프라인 실행을 중단했어요.";
 
   const lines: string[] = [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${fmtNum(widthPx)} ${fmtNum(heightPx)}" width="${fmtNum(widthPx)}" height="${fmtNum(heightPx)}" role="img" aria-label="${escapePreflightXml(titleKo)}" data-release-decision="blocked" data-passport-sha256="${escapePreflightXml(result.passport.passportSha256Hex)}">`,
@@ -421,7 +421,7 @@ export function summarizePreflightDagReportKo(result: EpisodePreflightDagResult)
       `□ DAG 구성 검증 실패 (Fail-Closed 차단)`,
       result.cycleDetected
         ? `  ㅇ 순환 의존성 감지: ${result.cyclePathGateIds.join(" -> ")}`
-        : `  ㅇ 입력 계약 오류 ${result.validationErrors.length}건으로 실행을 중단했습니다.`,
+        : `  ㅇ 입력 계약 오류 ${result.validationErrors.length}건으로 실행을 중단했어요.`,
     );
     for (let i = 0; i < result.validationErrors.length; i += 1) {
       const err = result.validationErrors[i];
@@ -477,7 +477,7 @@ export function summarizePreflightDagReportKo(result: EpisodePreflightDagResult)
       }
     }
   } else {
-    lines.push(`□ 최우선 수정 트리아지`, `  ㅇ 치명 차단 항목이 없습니다.`);
+    lines.push(`□ 최우선 수정 트리아지`, `  ㅇ 치명 차단 항목이 없어요.`);
   }
 
   lines.push(

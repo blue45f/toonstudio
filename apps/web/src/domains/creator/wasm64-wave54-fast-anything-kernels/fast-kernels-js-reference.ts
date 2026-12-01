@@ -19,7 +19,7 @@ export interface OilBristleConfig {
 
 function assertPositiveDimensions(width: number, height: number): number {
   if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0) {
-    throw new RangeError(`유효하지 않은 해상도입니다: ${width}x${height}`);
+    throw new RangeError(`유효하지 않은 해상도예요: ${width}x${height}`);
   }
   return width * height;
 }
@@ -41,7 +41,7 @@ export function meijsterEdt2dSqF32Js(
 ): number {
   const pixelCount = assertPositiveDimensions(width, height);
   if (obstacleMask.length !== pixelCount || outDistSq.length !== pixelCount) {
-    throw new RangeError("입력 마스크 또는 출력 거리장 버퍼 길이가 해상도와 일치하지 않습니다.");
+    throw new RangeError("입력 마스크 또는 출력 거리장 버퍼 길이가 해상도와 일치하지 않아요.");
   }
 
   const inf = width + height;
@@ -149,7 +149,7 @@ export function sdfGapCloseFloodFillU8Js(
     distSq.length !== pixelCount ||
     outFill.length !== pixelCount
   ) {
-    throw new RangeError("입력/출력 버퍼 길이가 해상도와 일치하지 않습니다.");
+    throw new RangeError("입력/출력 버퍼 길이가 해상도와 일치하지 않아요.");
   }
   if (
     !Number.isInteger(seedX) ||
@@ -159,10 +159,10 @@ export function sdfGapCloseFloodFillU8Js(
     seedY < 0 ||
     seedY >= height
   ) {
-    throw new RangeError(`시드 좌표가 범위를 벗어났습니다: (${seedX}, ${seedY})`);
+    throw new RangeError(`시드 좌표가 범위를 벗어났어요: (${seedX}, ${seedY})`);
   }
   if (!Number.isFinite(gapCloseRadiusPx) || gapCloseRadiusPx < 0) {
-    throw new RangeError(`유효하지 않은 틈새 봉합 반경입니다: ${gapCloseRadiusPx}`);
+    throw new RangeError(`유효하지 않은 틈새 봉합 반경이에요: ${gapCloseRadiusPx}`);
   }
 
   outFill.fill(0);
@@ -346,13 +346,13 @@ export function packBc1TileRgbaTo64BitJs(
 ): number {
   const pixelCount = assertPositiveDimensions(width, height);
   if ((width & 3) !== 0 || (height & 3) !== 0) {
-    throw new RangeError(`BC1 패킹 해상도는 4의 배수여야 합니다: ${width}x${height}`);
+    throw new RangeError(`BC1 패킹 해상도는 4의 배수여야 해요: ${width}x${height}`);
   }
   const blocksX = width / 4;
   const blocksY = height / 4;
   const blockCount = blocksX * blocksY;
   if (rgba.length !== pixelCount * 4 || outBc1Bytes.length !== blockCount * 8) {
-    throw new RangeError("BC1 입력 RGBA 또는 출력 블록 버퍼 길이가 일치하지 않습니다.");
+    throw new RangeError("BC1 입력 RGBA 또는 출력 블록 버퍼 길이가 일치하지 않아요.");
   }
 
   const br = new Int32Array(16);
@@ -541,7 +541,7 @@ export function oilBristleStampAccumulateRgbaJs(
 ): number {
   const pixelCount = assertPositiveDimensions(width, height);
   if (canvasRgba.length !== pixelCount * 4 || (stamps.length & 3) !== 0) {
-    throw new RangeError("캔버스 RGBA 또는 스탬프 버퍼 길이가 올바르지 않습니다.");
+    throw new RangeError("캔버스 RGBA 또는 스탬프 버퍼 길이가 올바르지 않아요.");
   }
 
   const stampCount = stamps.length / 4;
@@ -574,7 +574,7 @@ export function oilBristleStampAccumulateRgbaJs(
       !Number.isFinite(radF) ||
       !Number.isFinite(presF)
     ) {
-      throw new RangeError("스탬프 좌표·반경·필압은 유한 숫자여야 합니다.");
+      throw new RangeError("스탬프 좌표·반경·필압은 유한 숫자여야 해요.");
     }
 
     const cxQ4 = Math.trunc(cxF * 16);

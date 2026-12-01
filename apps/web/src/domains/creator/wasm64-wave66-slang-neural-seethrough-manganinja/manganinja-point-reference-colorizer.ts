@@ -125,13 +125,13 @@ function rgbDistance(a: readonly [number, number, number], b: readonly [number, 
 
 function assertValidBuffer(image: RgbaImageBuffer, label: string): void {
   if (!Number.isInteger(image.width) || image.width <= 0) {
-    throw new Error(`${label} width가 유효하지 않습니다: ${image.width}`);
+    throw new Error(`${label} width가 유효하지 않아요: ${image.width}`);
   }
   if (!Number.isInteger(image.height) || image.height <= 0) {
-    throw new Error(`${label} height가 유효하지 않습니다: ${image.height}`);
+    throw new Error(`${label} height가 유효하지 않아요: ${image.height}`);
   }
   if (image.data.length !== image.width * image.height * 4) {
-    throw new Error(`${label} RGBA 버퍼 길이가 크기와 일치하지 않습니다.`);
+    throw new Error(`${label} RGBA 버퍼 길이가 크기와 일치하지 않아요.`);
   }
 }
 

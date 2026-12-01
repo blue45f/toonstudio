@@ -675,8 +675,8 @@ describe("Wave 105: 물리 기반 만화 집중선·속도선·검기 궤적·�
     expect(report.checklistKo.length).toBeGreaterThanOrEqual(6);
 
     const fullText = `${report.headlineKo} ${report.summaryParagraphKo} ${report.checklistKo.join(" ")}`;
-    expect(fullText).not.toContain("하는 것을 가능하게 합니다");
-    expect(fullText).not.toContain("직관적인 경험을 제공합니다");
-    expect(fullText).not.toContain("원활한 워크플로우를 보장합니다");
+    expect(fullText).not.toContain("하는 것을 가능하게 해요");
+    expect(fullText).not.toContain("직관적인 경험을 제공해요");
+    expect(fullText).not.toContain("원활한 워크플로우를 보장해요");
   });
 });

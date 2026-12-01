@@ -16,7 +16,7 @@ export const AUDIO_CUE_DATA_SOURCE_KIND = "estimate" as const;
 export type AudioCueDataSourceKind = typeof AUDIO_CUE_DATA_SOURCE_KIND;
 
 export const ESTIMATE_NOTICE_KO =
-  "규칙 기반 추정(estimate) 큐시트입니다. 실제 오디오를 재생·합성하거나 저장하지 않습니다. 성우 녹음·파형 계측 후 최종 타임코드를 보정하세요.";
+  "규칙으로 추정한 큐시트예요. 실제 오디오를 재생하거나 합성, 저장하지 않아요. 성우 녹음과 파형을 측정한 뒤 최종 타임코드를 맞추세요.";
 export const ESTIMATE_NOTICE_EN =
   "Rule-based estimate cue sheet; no audio playback, synthesis or storage. Re-conform final timecodes against recorded voice and mastered audio stems.";
 
@@ -468,7 +468,7 @@ export function synthesizeKoreanLipSyncTimeline(input: KoreanLipSyncInput): Kore
   const durationMs = round1(Math.max(0, endTimeMs - startTimeMs));
   const frameStepMs = 1000 / fps;
   const totalFrames = Math.max(1, Math.ceil((durationMs * fps) / 1000));
-  if (totalFrames > MAX_LIP_SYNC_FRAMES) throw new RangeError("립싱크 프레임 상한을 넘었습니다.");
+  if (totalFrames > MAX_LIP_SYNC_FRAMES) throw new RangeError("립싱크 프레임 상한을 넘었어요.");
   const distribution = createEmptyVisemeDistribution();
   const frames: LipSyncFrame[] = [];
 
@@ -602,7 +602,7 @@ export function buildEpisodeAudioCueSheet(input: EpisodeAudioCueSheetInput): Epi
     });
 
     totalLipSyncFrames += lipSync.totalFrames;
-    if (totalLipSyncFrames > 300000) throw new RangeError("에피소드 립싱크 프레임 상한을 넘었습니다.");
+    if (totalLipSyncFrames > 300000) throw new RangeError("에피소드 립싱크 프레임 상한을 넘었어요.");
     totalHangulSyllables += lipSync.hangulSyllableCount;
     for (const viseme of LIP_SYNC_VISEMES) aggregateDistribution[viseme] += lipSync.visemeDistribution[viseme];
 

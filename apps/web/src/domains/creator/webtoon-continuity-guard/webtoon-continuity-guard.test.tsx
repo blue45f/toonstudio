@@ -384,7 +384,7 @@ describe("StudioWebtoonContinuityGuardPanel: 단독 렌더 · 60컷 타임라인
     });
     fireEvent.click(fixCut8Btn);
     expect(screen.getByTestId("continuity-empty-pass")).toBeTruthy();
-    expect(screen.getByTestId("continuity-status-notice").textContent).toContain("잔여 오류 11건");
+    expect(screen.getByTestId("continuity-status-notice").textContent).toContain("남은 오류는 11건");
     expect(onEpisodeChange).toHaveBeenCalledTimes(1);
 
     // 전체 컷 복귀 후 일괄 자동 교정 -> 0건 · PASS · 100/100

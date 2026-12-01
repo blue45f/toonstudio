@@ -343,7 +343,7 @@ export function verifyInteractiveWebtoonBundle(bundle: InteractiveWebtoonBranchP
   const issuesKo: string[] = [];
   const { bundleSignatureHash, ...unsignedPayload } = bundle;
   const signatureMatches = computeBundleSignature(unsignedPayload) === bundleSignatureHash;
-  if (!signatureMatches) issuesKo.push("패키지 서명 해시가 본문과 일치하지 않습니다(변조 또는 손상 감지).");
+  if (!signatureMatches) issuesKo.push("패키지 서명 해시가 본문과 일치하지 않아요(변조 또는 손상 감지).");
   const assetHashes = new Set<string>(bundle.assetTable.map((e) => e.hash));
   const missingAssetRefs: string[] = [];
   for (const cut of bundle.cuts) {
@@ -352,9 +352,9 @@ export function verifyInteractiveWebtoonBundle(bundle: InteractiveWebtoonBranchP
       for (const ref of v.overrideLayers) if (!assetHashes.has(ref.assetHash)) missingAssetRefs.push(`${cut.cutId}:${v.variantId}:${ref.assetHash}`);
     }
   }
-  if (missingAssetRefs.length > 0) issuesKo.push(`자산 테이블에 누락된 레이어 참조가 ${missingAssetRefs.length}건 있습니다.`);
+  if (missingAssetRefs.length > 0) issuesKo.push(`자산 테이블에 누락된 레이어 참조가 ${missingAssetRefs.length}건 있어요.`);
   const hasNonFiniteNumbers = detectNonFiniteNumbers(bundle);
-  if (hasNonFiniteNumbers) issuesKo.push("패키지 수치 필드에 NaN 또는 비유한 값이 포함되어 있습니다.");
+  if (hasNonFiniteNumbers) issuesKo.push("패키지 수치 필드에 NaN 또는 비유한 값이 포함되어 있어요.");
   return {
     valid: signatureMatches && missingAssetRefs.length === 0 && !hasNonFiniteNumbers,
     signatureMatches,

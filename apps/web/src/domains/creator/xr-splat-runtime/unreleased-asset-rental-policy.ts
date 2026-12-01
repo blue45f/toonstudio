@@ -194,15 +194,15 @@ export function createUnreleasedAssetRentalGrant(
   const assistantId = input.assistantId.trim();
   const episodeId = input.episodeId.trim();
   if (!grantId || !assetId || !assistantId || !episodeId) {
-    throw new Error("grantId, assetId, assistantId, episodeId는 모두 비어 있지 않아야 합니다.");
+    throw new Error("grantId, assetId, assistantId, episodeId는 모두 비어 있지 않아야 해요.");
   }
 
   const startsAtMs = input.startsAtMs ?? input.issuedAtMs;
   if (input.expiresAtMs <= startsAtMs) {
-    throw new Error("대여 만료 시각(expiresAtMs)은 시작 시각(startsAtMs)보다 이후여야 합니다.");
+    throw new Error("대여 만료 시각(expiresAtMs)은 시작 시각(startsAtMs)보다 이후여야 해요.");
   }
   if (input.expiresAtMs - startsAtMs > MAX_UNRELEASED_RENTAL_DURATION_MS) {
-    throw new Error("미출시 에셋 대여 기간은 1회 최대 90일을 초과할 수 없습니다.");
+    throw new Error("미출시 소재 대여 기간은 한 번에 최대 90일이에요.");
   }
 
   const traceToken = deriveDeterministicTraceToken(grantId, assetId, assistantId, episodeId);
@@ -296,13 +296,13 @@ export function extendRentalGrant(
   params: { readonly newExpiresAtMs: number; readonly extendedBy: string; readonly nowMs: number },
 ): UnreleasedAssetRentalGrant {
   if (grant.revokedAtMs !== null) {
-    throw new Error("이미 회수된 미출시 에셋 대여 권한은 연장할 수 없습니다. 새 대여를 발급해 주세요.");
+    throw new Error("이미 회수된 미출시 소재 대여 권한은 연장할 수 없어요. 대여를 새로 발급해 주세요.");
   }
   if (params.newExpiresAtMs <= grant.expiresAtMs) {
-    throw new Error("새 만료 시각은 기존 만료 시각보다 이후여야 합니다.");
+    throw new Error("새 만료 시각은 기존 만료 시각보다 이후여야 해요.");
   }
   if (params.newExpiresAtMs - params.nowMs > MAX_UNRELEASED_RENTAL_DURATION_MS) {
-    throw new Error("연장 만료 시각은 현재 시각 기준 최대 90일 이내여야 합니다.");
+    throw new Error("연장 만료 시각은 현재 시각 기준 최대 90일 이내여야 해요.");
   }
   const event: RentalAuditEvent = Object.freeze({
     type: "GRANT_EXTENDED",
@@ -344,55 +344,55 @@ export function evaluateRentalAssetAction(
     });
 
   if (request.assistantId !== grant.assistantId) {
-    return deny("ASSISTANT_MISMATCH", "대여 대상 어시스턴트 계정과 일치하지 않습니다.", true);
+    return deny("ASSISTANT_MISMATCH", "대여 대상 어시스턴트 계정과 일치하지 않아요.", true);
   }
   if (request.episodeId !== grant.episodeId) {
-    return deny("EPISODE_SCOPE_MISMATCH", "허가된 회차(Episode) 범위 밖에서는 사용할 수 없습니다.");
+    return deny("EPISODE_SCOPE_MISMATCH", "허가된 회차(Episode) 범위 밖에서는 사용할 수 없어요.");
   }
   if (status === "revoked") {
     return deny(
       "GRANT_REVOKED",
-      `소유자가 대여를 회수했습니다(${grant.revocationReason ?? "사유 미기재"}). 로컬 캐시를 즉시 파기합니다.`,
+      `소유자가 대여를 회수했어요(${grant.revocationReason ?? "사유 미기재"}). 로컬 캐시를 바로 지워요.`,
       true,
     );
   }
   if (status === "expired") {
     return deny(
       "GRANT_EXPIRED",
-      `대여 기간이 만료되었습니다(${formatUtcDate(grant.expiresAtMs)}). 로컬 캐시를 즉시 파기합니다.`,
+      `대여 기간이 만료됐어요(${formatUtcDate(grant.expiresAtMs)}). 로컬 캐시를 바로 지워요.`,
       true,
     );
   }
   if (status === "pending") {
-    return deny("GRANT_NOT_STARTED", "아직 대여 시작 시각에 도달하지 않았습니다.");
+    return deny("GRANT_NOT_STARTED", "아직 대여 시작 시각에 도달하지 않았어요.");
   }
 
   const deviceCount = request.activeDeviceCount ?? 1;
   if (deviceCount > grant.restrictions.maxConcurrentDevices) {
     return deny(
       "DEVICE_LIMIT_EXCEEDED",
-      `동시 사용 기기 상한(${grant.restrictions.maxConcurrentDevices}대)을 초과했습니다.`,
+      `동시에 쓸 수 있는 기기 수(${grant.restrictions.maxConcurrentDevices}대)를 넘었어요.`,
     );
   }
 
   if (request.action === "transfer-to-third-party") {
-    return deny("THIRD_PARTY_TRANSFER_FORBIDDEN", "미출시 대여 에셋은 제3자에게 재배포·전달할 수 없습니다.");
+    return deny("THIRD_PARTY_TRANSFER_FORBIDDEN", "대여한 미출시 소재는 다른 사람에게 다시 배포하거나 넘길 수 없어요.");
   }
   if (request.action === "download-raw-source" && !grant.restrictions.allowRawSourceDownload) {
-    return deny("RAW_DOWNLOAD_FORBIDDEN", "미출시 에셋의 원본 파일 다운로드는 정책상 차단되어 있습니다.");
+    return deny("RAW_DOWNLOAD_FORBIDDEN", "미출시 소재의 원본 파일은 정책상 내려받을 수 없어요.");
   }
   if (request.action === "export-standalone-asset" && !grant.restrictions.allowExternalExport) {
-    return deny("EXTERNAL_EXPORT_FORBIDDEN", "미출시 에셋의 단독 외부 내보내기는 허용되지 않습니다.");
+    return deny("EXTERNAL_EXPORT_FORBIDDEN", "미출시 소재만 따로 외부로 내보낼 수는 없어요.");
   }
   if (request.action === "render-episode-panel" && !grant.restrictions.allowEpisodeRenderEmbed) {
-    return deny("EPISODE_RENDER_FORBIDDEN", "이 대여 권한은 회차 컷 렌더링 임베드를 허용하지 않습니다.");
+    return deny("EPISODE_RENDER_FORBIDDEN", "이 대여 권한은 회차 컷 렌더링 임베드를 허용하지 않아요.");
   }
 
   return Object.freeze({
     allowed: true,
     status,
     code: "ALLOWED",
-    reason: "워터마크 및 로컬 캐시 전용 정책 하에 요청을 승인했습니다.",
+    reason: "워터마크를 넣고 로컬 캐시에만 두는 조건으로 요청을 승인했어요.",
     watermarkText,
     traceToken,
     requiresImmediateCachePurge: false,

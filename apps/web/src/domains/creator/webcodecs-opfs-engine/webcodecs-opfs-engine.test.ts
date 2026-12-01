@@ -612,7 +612,7 @@ describe("webcodecs-opfs-engine: WebCodecs 4K 무빙툰 · 희소 타일 래스�
 
     // 탭 1: 미지원 프로브를 실제 영상 출력 완료와 구분한다.
     expect(screen.getByText("프로브 서버 호출 없음")).toBeTruthy();
-    expect(screen.getByText(/영상 파일은 생성하지 않습니다/)).toBeTruthy();
+    expect(screen.getByText(/영상 파일은 생성하지 않아요/)).toBeTruthy();
     expect(screen.queryByText(/1,800원 절감/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "64×64 합성 샘플 코덱 프로브" }));
     await waitFor(() => {
@@ -651,7 +651,7 @@ describe("webcodecs-opfs-engine: WebCodecs 4K 무빙툰 · 희소 타일 래스�
     const firstRollbackBtn = rollbackButtons[0];
     if (firstRollbackBtn) fireEvent.click(firstRollbackBtn);
     await waitFor(() => {
-      expect(screen.getByRole("status").textContent).toContain("무손실 롤백을 완료했습니다");
+      expect(screen.getByRole("status").textContent).toContain("손실 없이 되돌렸어요");
     });
   });
 

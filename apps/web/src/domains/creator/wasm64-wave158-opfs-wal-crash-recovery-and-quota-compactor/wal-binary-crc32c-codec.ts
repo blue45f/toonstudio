@@ -66,7 +66,7 @@ function rotr32(value: number, bits: number): number {
 
 function assertNonNegativeSafeInteger(value: number, fieldName: string): void {
   if (!Number.isSafeInteger(value) || value < 0) {
-    throw new RangeError(`${fieldName} 값은 0 이상의 안전한 정수여야 합니다: ${String(value)}`);
+    throw new RangeError(`${fieldName} 값은 0 이상의 안전한 정수여야 해요: ${String(value)}`);
   }
 }
 
@@ -230,17 +230,17 @@ export function decodeJsonPayload(payload: Uint8Array): unknown {
 export function encodeWalFrame(input: WalFrameInput): Uint8Array {
   const version = input.version ?? WAL_FORMAT_VERSION;
   if (!Number.isInteger(version) || version < 0 || version > 0xffff) {
-    throw new RangeError(`WAL 버전은 0~65535 범위의 정수여야 합니다: ${String(version)}`);
+    throw new RangeError(`WAL 버전은 0~65535 범위의 정수여야 해요: ${String(version)}`);
   }
   assertNonNegativeSafeInteger(input.lsn, "lsn");
   assertNonNegativeSafeInteger(input.timestampMs, "timestampMs");
   if (!Number.isInteger(input.txId) || input.txId < 0 || input.txId > 0xffffffff) {
-    throw new RangeError(`txId는 부호 없는 32비트 정수여야 합니다: ${String(input.txId)}`);
+    throw new RangeError(`txId는 부호 없는 32비트 정수여야 해요: ${String(input.txId)}`);
   }
   const payloadLength = input.payload.length;
   if (payloadLength > WAL_MAX_PAYLOAD_BYTES) {
     throw new RangeError(
-      `페이로드 크기(${String(payloadLength)}B)가 상한(${String(WAL_MAX_PAYLOAD_BYTES)}B)을 넘었습니다.`
+      `페이로드 크기(${String(payloadLength)}B)가 상한(${String(WAL_MAX_PAYLOAD_BYTES)}B)을 넘었어요.`
     );
   }
 
@@ -298,7 +298,7 @@ export function decodeWalFrameAt(
       ok: false,
       reason: "truncated_header",
       byteOffset,
-      detail: `헤더가 불완전하게 끝났습니다(잔여 ${String(remaining)}B / 필요 ${String(WAL_HEADER_BYTES)}B).`,
+      detail: `헤더가 불완전하게 끝났어요(잔여 ${String(remaining)}B / 필요 ${String(WAL_HEADER_BYTES)}B).`,
     };
   }
 
@@ -319,7 +319,7 @@ export function decodeWalFrameAt(
       ok: false,
       reason: "unsupported_version",
       byteOffset,
-      detail: `지원하지 않는 WAL 포맷 버전입니다(버전 ${String(version)}).`,
+      detail: `지원하지 않는 WAL 포맷 버전이에요(버전 ${String(version)}).`,
     };
   }
 
@@ -334,7 +334,7 @@ export function decodeWalFrameAt(
       ok: false,
       reason: "crc_mismatch",
       byteOffset,
-      detail: `페이로드 길이 필드(${String(payloadLength)}B)가 허용 상한을 초과해 헤더 손상으로 판정했습니다.`,
+      detail: `페이로드 길이 필드(${String(payloadLength)}B)가 허용 상한을 초과해 헤더 손상으로 판정했어요.`,
     };
   }
 
@@ -344,7 +344,7 @@ export function decodeWalFrameAt(
       ok: false,
       reason: "truncated_payload",
       byteOffset,
-      detail: `페이로드가 중간에 끊겼습니다(잔여 ${String(remaining - WAL_HEADER_BYTES)}B / 기대 ${String(payloadLength)}B).`,
+      detail: `페이로드가 중간에 끊겼어요(잔여 ${String(remaining - WAL_HEADER_BYTES)}B / 기대 ${String(payloadLength)}B).`,
     };
   }
 
@@ -354,7 +354,7 @@ export function decodeWalFrameAt(
       ok: false,
       reason: "truncated_crc",
       byteOffset,
-      detail: `CRC-32C 푸터가 불완전합니다(잔여 ${String(remaining - payloadEndRelative)}B / 필요 ${String(WAL_CRC_FOOTER_BYTES)}B).`,
+      detail: `CRC-32C 푸터가 불완전해요(잔여 ${String(remaining - payloadEndRelative)}B / 필요 ${String(WAL_CRC_FOOTER_BYTES)}B).`,
     };
   }
 
@@ -379,7 +379,7 @@ export function decodeWalFrameAt(
       ok: false,
       reason: "invalid_op_type",
       byteOffset,
-      detail: `알 수 없는 WAL 연산 코드입니다(code=${String(opCode)}).`,
+      detail: `알 수 없는 WAL 연산 코드예요(code=${String(opCode)}).`,
     };
   }
 

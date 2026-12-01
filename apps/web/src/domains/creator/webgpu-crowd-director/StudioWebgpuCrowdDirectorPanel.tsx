@@ -261,7 +261,7 @@ export function StudioWebgpuCrowdDirectorPanel({
             <h2>CPU 원근 군중 미리보기</h2>
           </div>
           <p className="text-xs text-fg-2">
-            CPU로 배치하고 Canvas 2D로 그립니다. WebGPU 버퍼는 계약 예제이며 GPU 실행·성능은 측정하지 않습니다. 원고에는 자동 반영되지 않습니다.
+            CPU로 배치하고 Canvas 2D로 그려요. WebGPU 버퍼는 계약 예제일 뿐이고, GPU 실행이나 성능은 측정하지 않아요. 원고에는 자동으로 반영되지 않아요.
           </p>
         </div>
 

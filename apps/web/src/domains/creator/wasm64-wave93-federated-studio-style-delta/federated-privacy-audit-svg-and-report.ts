@@ -165,7 +165,7 @@ export function renderFederatedStyleConvergenceSvg(
 
   const markersSvg =
     points.length === 0
-      ? `<text x="${fmtCoord(chartLeft + chartWidth / 2)}" y="${fmtCoord(chartTop + chartHeight / 2)}" text-anchor="middle" font-size="13" fill="#475569">기록된 연합 라운드가 아직 없습니다.</text>`
+      ? `<text x="${fmtCoord(chartLeft + chartWidth / 2)}" y="${fmtCoord(chartTop + chartHeight / 2)}" text-anchor="middle" font-size="13" fill="#475569">기록된 연합 라운드가 아직 없어요.</text>`
       : points
           .map((p) => {
             const fillColor = p.rolledBack ? "#B91C1C" : "#1F4435";

@@ -507,7 +507,7 @@ export function auditEpisodeFontFallbackAndSubset(
           familyName: font.familyName,
           code: "EMBEDDING_LICENSE_DENIED",
           usedGlyphCount,
-          messageKo: `${font.familyName}(${font.fontId}) 폰트에 웹폰트 서브셋 임베딩 허용 권한이 없습니다.`,
+          messageKo: `${font.familyName}(${font.fontId}) 폰트에 웹폰트 서브셋 임베딩 허용 권한이 없어요.`,
         });
       }
       if (!font.commercialWebtoonAllowed) {
@@ -516,7 +516,7 @@ export function auditEpisodeFontFallbackAndSubset(
           familyName: font.familyName,
           code: "COMMERCIAL_WEBTOON_LICENSE_DENIED",
           usedGlyphCount,
-          messageKo: `${font.familyName}(${font.fontId}) 폰트는 상업 웹툰 연재 배포가 허용되지 않았습니다.`,
+          messageKo: `${font.familyName}(${font.fontId}) 폰트는 상업 웹툰 연재 배포가 허용되지 않았어요.`,
         });
       }
     }
@@ -548,14 +548,14 @@ export function auditEpisodeFontFallbackAndSubset(
   if (input.fallbackChain.length === 0) {
     blockingReasons.push({
       code: "EMPTY_FALLBACK_CHAIN",
-      messageKo: "폰트 폴백 체인이 비어 있어 글리프를 해석할 수 없습니다.",
+      messageKo: "폰트 폴백 체인이 비어 있어 글리프를 해석할 수 없어요.",
     });
   }
   if (missingTofuChars.length > 0) {
     blockingReasons.push({
       code: "MISSING_TOFU_GLYPHS",
       count: missingTofuChars.length,
-      messageKo: `미지원 두부(Tofu) 문자 ${missingTofuChars.length}종(총 ${totalTofuOccurrences}회)이 검출되어 출고를 차단합니다.`,
+      messageKo: `미지원 두부(Tofu) 문자 ${missingTofuChars.length}종(총 ${totalTofuOccurrences}회)이 검출되어 출고를 차단해요.`,
     });
   }
   for (let i = 0; i < licenseViolations.length; i += 1) {

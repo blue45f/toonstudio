@@ -234,7 +234,7 @@ export function bytesToHex(bytes: Uint8Array): string {
 
 export function hexToBytes(hex: string): Uint8Array {
   if (hex.length % 2 !== 0 || !/^[0-9a-fA-F]*$/.test(hex)) {
-    throw new RangeError("유효하지 않은 16진수 문자열입니다.");
+    throw new RangeError("유효하지 않은 16진수 문자열이에요.");
   }
   const out = new Uint8Array(hex.length / 2);
   for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
@@ -339,16 +339,16 @@ function hashMerkleInternalNode(left: Uint8Array, right: Uint8Array): Uint8Array
 
 function validateProvenanceEntry(entry: ProvenanceAssetEntry, expectedTenantId: string, strictSingleTenant: boolean): void {
   if (!entry.entryId.trim() || !entry.tenantId.trim()) {
-    throw new RangeError("entryId와 tenantId는 비어 있을 수 없습니다.");
+    throw new RangeError("entryId와 tenantId는 비어 있을 수 없어요.");
   }
   if (strictSingleTenant && entry.tenantId !== expectedTenantId) {
-    throw new Error(`단일 테넌트 원장(${expectedTenantId})에 타 테넌트(${entry.tenantId}) 항목(${entry.entryId})이 혼입되었습니다.`);
+    throw new Error(`단일 테넌트 원장(${expectedTenantId})에 타 테넌트(${entry.tenantId}) 항목(${entry.entryId})이 혼입됐어요.`);
   }
   if (!SHA256_HEX_REGEX.test(entry.contentSha256)) {
-    throw new RangeError(`항목(${entry.entryId})의 contentSha256은 64자리 소문자 16진수여야 합니다.`);
+    throw new RangeError(`항목(${entry.entryId})의 contentSha256은 64자리 소문자 16진수여야 해요.`);
   }
   if (entry.localComputeProofHash !== undefined && !SHA256_HEX_REGEX.test(entry.localComputeProofHash)) {
-    throw new RangeError(`항목(${entry.entryId})의 localComputeProofHash 형식이 유효하지 않습니다.`);
+    throw new RangeError(`항목(${entry.entryId})의 localComputeProofHash 형식이 유효하지 않아요.`);
   }
 }
 
@@ -356,7 +356,7 @@ function validateProvenanceEntry(entry: ProvenanceAssetEntry, expectedTenantId: 
 export function buildAssetProvenanceMerkleLedger(input: BuildProvenanceLedgerInput): AssetProvenanceMerkleLedger {
   const { ledgerId, tenantId, workspaceId, entries } = input;
   if (!ledgerId.trim() || !tenantId.trim() || !workspaceId.trim()) {
-    throw new RangeError("ledgerId, tenantId, workspaceId는 비어 있을 수 없습니다.");
+    throw new RangeError("ledgerId, tenantId, workspaceId는 비어 있을 수 없어요.");
   }
   const strictSingleTenant = input.strictSingleTenant ?? true;
   const requireClearance = input.requireCommercialClearance ?? true;
@@ -371,7 +371,7 @@ export function buildAssetProvenanceMerkleLedger(input: BuildProvenanceLedgerInp
   for (let i = 0; i < entries.length; i++) {
     const entry = entries[i];
     if (seenIds.has(entry.entryId)) {
-      throw new RangeError(`중복된 entryId(${entry.entryId})는 원장에 봉인할 수 없습니다.`);
+      throw new RangeError(`중복된 entryId(${entry.entryId})는 원장에 봉인할 수 없어요.`);
     }
     seenIds.add(entry.entryId);
     validateProvenanceEntry(entry, tenantId, strictSingleTenant);
@@ -380,8 +380,8 @@ export function buildAssetProvenanceMerkleLedger(input: BuildProvenanceLedgerInp
       blockedEntryIds.push(entry.entryId);
       blockedReasons[entry.entryId] =
         entry.licenseTier === "unverified"
-          ? "미검증 라이선스(unverified)는 익스포트 전 해소가 필요합니다."
-          : "비상업용(editorial-only) 에셋은 상업 익스포트가 차단됩니다.";
+          ? "미검증 라이선스(unverified)는 익스포트 전 해소가 필요해요."
+          : "비상업용(editorial-only) 소재는 상업 익스포트가 차단돼요.";
     }
 
     const payload = canonicalizeJsonValue(entry);
@@ -442,7 +442,7 @@ export function buildAssetProvenanceMerkleLedger(input: BuildProvenanceLedgerInp
 export function generateMerkleInclusionProof(ledger: AssetProvenanceMerkleLedger, entryId: string): MerkleInclusionProof {
   const leafIndex = ledger.entries.findIndex((entry) => entry.entryId === entryId);
   if (leafIndex < 0) {
-    throw new RangeError(`원장(${ledger.ledgerId})에서 entryId(${entryId})를 찾을 수 없습니다.`);
+    throw new RangeError(`원장(${ledger.ledgerId})에서 entryId(${entryId})를 찾을 수 없어요.`);
   }
 
   const steps: MerkleProofStep[] = [];
@@ -478,7 +478,7 @@ export function verifyMerkleInclusionProof(
   if (!SHA256_HEX_REGEX.test(proof.merkleRootHex) || !SHA256_HEX_REGEX.test(proof.leafHashHex)) {
     return {
       valid: false, computedRootHex: "", expectedRootHex: proof.merkleRootHex,
-      reason: "루트 또는 리프 해시 형식이 유효한 SHA-256 16진수가 아닙니다.",
+      reason: "루트 또는 리프 해시 형식이 유효한 SHA-256 16진수가 아니에요.",
       verificationMs: Math.max(0, nowMs() - t0),
     };
   }
@@ -506,7 +506,7 @@ export function verifyMerkleInclusionProof(
     if (!SHA256_HEX_REGEX.test(step.siblingHashHex)) {
       return {
         valid: false, computedRootHex: bytesToHex(accBytes), expectedRootHex: proof.merkleRootHex,
-        reason: `증명 경로 ${i}단계 형제 해시 형식이 유효하지 않습니다.`,
+        reason: `증명 경로 ${i}단계 형제 해시 형식이 유효하지 않아요.`,
         verificationMs: Math.max(0, nowMs() - t0),
       };
     }
@@ -520,7 +520,7 @@ export function verifyMerkleInclusionProof(
   const valid = constantTimeHexEquals(computedRootHex, proof.merkleRootHex);
   return {
     valid, computedRootHex, expectedRootHex: proof.merkleRootHex,
-    reason: valid ? "머클 포함 증명이 루트 해시와 일치합니다." : "재계산 루트가 기대 루트와 불일치합니다(변조 감지).",
+    reason: valid ? "머클 포함 증명이 루트 해시와 일치해요." : "재계산 루트가 기대 루트와 불일치해요(변조 감지).",
     verificationMs: Math.max(0, nowMs() - t0),
   };
 }
@@ -569,7 +569,7 @@ export function auditMultiTenantIsolationPolicy(input: MultiTenantIsolationAudit
         allViolations.push({
           requestId: `ledger:${ledger.ledgerId}`,
           code: "LEDGER_TENANT_CONTAMINATION",
-          detail: `원장(${ledger.tenantId})에 타 테넌트(${entry.tenantId}) 항목(${entry.entryId})이 존재합니다.`,
+          detail: `원장(${ledger.tenantId})에 타 테넌트(${entry.tenantId}) 항목(${entry.entryId})이 존재해요.`,
         });
       }
     }
@@ -580,16 +580,16 @@ export function auditMultiTenantIsolationPolicy(input: MultiTenantIsolationAudit
     let delegated = false;
 
     if (req.sessionExpiresAtMs <= policy.nowMs) {
-      reqViolations.push({ requestId: req.requestId, code: "SESSION_EXPIRED", detail: "세션이 만료되었습니다." });
+      reqViolations.push({ requestId: req.requestId, code: "SESSION_EXPIRED", detail: "세션이 만료됐어요." });
     }
     if (requireHardwareAttestation && req.hardwareAttested !== true) {
-      reqViolations.push({ requestId: req.requestId, code: "UNATTESTED_DEVICE", detail: "하드웨어 신뢰 증명이 누락되었습니다." });
+      reqViolations.push({ requestId: req.requestId, code: "UNATTESTED_DEVICE", detail: "하드웨어 신뢰 증명이 누락됐어요." });
     }
     if (!isStorageNamespaceConfined(req.storageNamespace, req.resourceTenantId)) {
       reqViolations.push({
         requestId: req.requestId,
         code: "STORAGE_NAMESPACE_ESCAPE",
-        detail: `스토리지 경로(${req.storageNamespace})가 테넌트 경계를 벗어났습니다.`,
+        detail: `스토리지 경로(${req.storageNamespace})가 테넌트 경계를 벗어났어요.`,
       });
     }
 
@@ -618,7 +618,7 @@ export function auditMultiTenantIsolationPolicy(input: MultiTenantIsolationAudit
         reqViolations.push({
           requestId: req.requestId,
           code: "CROSS_TENANT_ACCESS_DENIED",
-          detail: `테넌트(${req.actorTenantId})의 타 테넌트(${req.resourceTenantId}) 접근이 차단되었습니다.`,
+          detail: `테넌트(${req.actorTenantId})의 타 테넌트(${req.resourceTenantId}) 접근이 차단됐어요.`,
         });
       }
     }

@@ -577,7 +577,7 @@ describe("Wave 79: 한국어 정산 명세서·영수증 내보내기 및 종단
     const exported = exportSettlementStatementSummary(statement, { receiptId: "rcpt-ep042-001", studioSecret: LEDGER_SECRET });
 
     expect(exported.markdownSummary).toContain(FREELANCER_WITHHOLDING_LABEL);
-    expect(exported.markdownSummary).toContain("세무 신고·법률 자문 효력이 없습니다");
+    expect(exported.markdownSummary).toContain("세무 신고·법률 자문 효력이 없어요");
     expect(exported.markdownSummary).toContain(statement.merkleRootHex);
     expect(exported.totals.estimatedIncomeTaxKrw).toBe(30_000);
     expect(exported.totals.estimatedLocalIncomeTaxKrw).toBe(3_000);

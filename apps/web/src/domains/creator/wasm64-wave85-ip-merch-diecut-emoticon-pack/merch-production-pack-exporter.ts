@@ -91,7 +91,7 @@ function round2(value: number): number {
 }
 
 function fmt(value: number): string {
-  if (!Number.isFinite(value)) throw new Error(`SVG 좌표에 유한하지 않은 값이 전달되었습니다: ${String(value)}`);
+  if (!Number.isFinite(value)) throw new Error(`SVG 좌표에 유한하지 않은 값이 전달됐어요: ${String(value)}`);
   return round2(value).toFixed(2);
 }
 
@@ -218,14 +218,14 @@ export function buildIpMerchReleasePackManifest(input: IpMerchReleasePackInput):
   let verifiedCount = 0;
 
   if (input.rightsBomAssets.length === 0) {
-    blockedReasonsKo.push("권리 BOM(Rights BOM)에 등록된 에셋이 없어 상업 굿즈 출고를 진행할 수 없습니다.");
+    blockedReasonsKo.push("권리 BOM(Rights BOM)에 등록된 소재가 없어 상업 굿즈 출고를 진행할 수 없어요.");
   } else {
     for (const asset of input.rightsBomAssets) {
       if (asset.licenseStatus === "verified-commercial" && asset.commercialMerchAllowed) {
         verifiedCount += 1;
       } else {
         blockedAssetIds.push(asset.assetId);
-        blockedReasonsKo.push(`[${asset.assetName}(${asset.assetId})] 상태가 '${asset.licenseStatus}'이거나 상업 굿즈 권한이 미승인입니다.`);
+        blockedReasonsKo.push(`[${asset.assetName}(${asset.assetId})] 상태가 '${asset.licenseStatus}'이거나 상업 굿즈 권한이 미승인이에요.`);
       }
     }
   }
@@ -234,7 +234,7 @@ export function buildIpMerchReleasePackManifest(input: IpMerchReleasePackInput):
   const checks: MerchPreflightCheck[] = [{
     id: "rights-bom-commercial-clear", category: "rights-bom", severity: "blocker",
     labelKo: "Rights BOM 상업 굿즈 라이선스 검증", passed: rightsPassed,
-    detailKo: rightsPassed ? `총 ${verifiedCount}건 에셋 상업 라이선스 검증 완료` : blockedReasonsKo.join(" / "),
+    detailKo: rightsPassed ? `소재 ${verifiedCount}건 상업 라이선스 검증 완료` : blockedReasonsKo.join(" / "),
   }];
 
   if (input.productType !== "messenger-emoticon-pack") {
@@ -260,7 +260,7 @@ export function buildIpMerchReleasePackManifest(input: IpMerchReleasePackInput):
         labelKo: "화이트 잉크 언더베이스 초크 및 외곽 누출 0px 검증", passed: wuOk,
         detailKo: wu
           ? `초크 ${wu.chokePx}px · 누출 ${wu.leakedOutsideArtworkPixels}px · 화이트 면적비 ${Math.round(wu.coverageRatio * 100)}%`
-          : "필수 화이트 백킹 판이 생성되지 않았습니다.",
+          : "필수 화이트 백킹 판이 생성되지 않았어요.",
       });
     }
     if (input.cmykReport) {
@@ -297,7 +297,7 @@ export function buildIpMerchReleasePackManifest(input: IpMerchReleasePackInput):
   const blockingIssuesKo = checks.filter((c) => !c.passed && c.severity === "blocker").map((c) => `${c.labelKo}: ${c.detailKo}`);
   const warningsKo: string[] = [
     ...(input.cmykReport?.warningsKo ?? []),
-    ...(input.whiteUnderbase?.thinAreaWarning ? ["얇은 선화 영역이 많아 초크 화이트 백킹 면적비가 35% 미만입니다."] : []),
+    ...(input.whiteUnderbase?.thinAreaWarning ? ["얇은 선화 영역이 많아 초크 화이트 백킹 면적비가 35% 미만이에요."] : []),
   ];
   const exportStatus: IpMerchReleasePackManifest["exportStatus"] =
     !rightsPassed ? "blocked-rights-bom" : blockingIssuesKo.length > 0 ? "blocked-preflight" : "ready-for-production";

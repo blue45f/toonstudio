@@ -266,10 +266,10 @@ function scanPinholeDefectsForLayer(
         subtype: hasCelRef ? "enclosed-cel-pinhole" : "ink-only-enclosed-gap",
         panelId: panel.panelId,
         layerId: celLayer.layerId,
-        summaryKo: `패널 ${panel.panelId} 채색 레이어 '${celLayer.name}' (${minX},${minY})에 ${spanW}×${spanH}px 투명 핀홀(${pixels.length}픽셀)이 남아 있습니다.`,
+        summaryKo: `패널 ${panel.panelId} 채색 레이어 '${celLayer.name}' (${minX},${minY})에 ${spanW}×${spanH}px 투명 핀홀(${pixels.length}픽셀)이 남아 있어요.`,
         recommendedActionKo: hasCelRef
-          ? "인접 채색 대표색으로 핀홀을 메우고 어두운 선화 경계는 유지합니다."
-          : "인접 채색 기준색이 없어 작가가 직접 색상을 지정해야 합니다.",
+          ? "인접 채색 대표색으로 핀홀을 메우고 어두운 선화 경계는 유지해요."
+          : "인접 채색 기준색이 없어 작가가 직접 색상을 지정해야 해요.",
         pinholePixels: pixels,
         pinholeBbox: { x: minX, y: minY, width: spanW, height: spanH },
         metrics: { pixelCount: pixels.length, spanWidthPx: spanW, spanHeightPx: spanH, celNeighbors, inkNeighbors },
@@ -306,8 +306,8 @@ function scanPanelLayers(
         subtype: layer.role,
         panelId: panel.panelId,
         layerId: layer.layerId,
-        summaryKo: `패널 ${panel.panelId}의 ${roleKo} 레이어 '${layer.name}'가 켜진 채 출고 대기 중입니다.`,
-        recommendedActionKo: "스테이징에서 해당 보조 레이어를 비표시로 전환합니다.",
+        summaryKo: `패널 ${panel.panelId}의 ${roleKo} 레이어 '${layer.name}'가 켜진 채 출고 대기 중이에요.`,
+        recommendedActionKo: "스테이징에서 해당 보조 레이어를 비표시로 전환해요.",
         metrics: { role: layer.role, opacity: layer.opacity },
       });
     }
@@ -320,8 +320,8 @@ function scanPanelLayers(
           subtype: "non-normal-blend-mode",
           panelId: panel.panelId,
           layerId: layer.layerId,
-          summaryKo: `패널 ${panel.panelId}의 ${layer.role === "ink" ? "선화" : "채색"} 레이어 '${layer.name}'가 '${layer.blendMode}' 블렌드 모드로 설정되어 있습니다.`,
-          recommendedActionKo: "의도된 연출인지 확인한 뒤 필요하면 'normal' 모드로 전환합니다.",
+          summaryKo: `패널 ${panel.panelId}의 ${layer.role === "ink" ? "선화" : "채색"} 레이어 '${layer.name}'가 '${layer.blendMode}' 블렌드 모드로 설정되어 있어요.`,
+          recommendedActionKo: "의도된 연출인지 확인한 뒤 필요하면 'normal' 모드로 전환해요.",
           metrics: { blendMode: layer.blendMode, layerRole: layer.role },
         });
       }
@@ -349,8 +349,8 @@ function scanPanelLayers(
           subtype: "stray-alpha-fringe",
           panelId: panel.panelId,
           layerId: layer.layerId,
-          summaryKo: `패널 ${panel.panelId} 레이어 '${layer.name}' 경계에서 잔여 반투명 알파 헤일로가 감지되었습니다.`,
-          recommendedActionKo: "외곽선 매트 정리 후 시각적 깨짐이 없는지 작가가 확인합니다.",
+          summaryKo: `패널 ${panel.panelId} 레이어 '${layer.name}' 경계에서 잔여 반투명 알파 헤일로가 감지됐어요.`,
+          recommendedActionKo: "외곽선 매트 정리 후 시각적 깨짐이 없는지 작가가 확인해요.",
           metrics: { straySemi, brightHalo, flaggedExplicitly: layer.hasStrayAlphaHalo === true },
         });
       }
@@ -363,8 +363,8 @@ function scanPanelLayers(
         subtype: "layer-non-srgb",
         panelId: panel.panelId,
         layerId: layer.layerId,
-        summaryKo: `패널 ${panel.panelId} 레이어 '${layer.name}'의 색 프로파일이 '${layer.colorProfile}'(비-sRGB)입니다.`,
-        recommendedActionKo: "웹 표준 sRGB 변환 시 채도 손실이 없는지 작가가 확인합니다.",
+        summaryKo: `패널 ${panel.panelId} 레이어 '${layer.name}'의 색 프로파일이 sRGB가 아니에요('${layer.colorProfile}').`,
+        recommendedActionKo: "웹 표준 sRGB 변환 시 채도 손실이 없는지 작가가 확인해요.",
         metrics: { colorProfile: layer.colorProfile },
       });
     }
@@ -387,8 +387,8 @@ function scanSpeechBalloons(
         subtype: "missing-panel-ref",
         balloonId: balloon.balloonId,
         panelId: balloon.panelId,
-        summaryKo: `말풍선 '${balloon.balloonId}'가 존재하지 않는 패널 '${balloon.panelId}'을 가리킵니다.`,
-        recommendedActionKo: "말풍선을 올바른 패널에 다시 배치해야 출고할 수 있습니다.",
+        summaryKo: `말풍선 '${balloon.balloonId}'가 존재하지 않는 패널 '${balloon.panelId}'을 가리켜요.`,
+        recommendedActionKo: "말풍선을 올바른 패널에 다시 배치해야 출고할 수 있어요.",
         metrics: { panelFound: false },
       });
       continue;
@@ -407,8 +407,8 @@ function scanSpeechBalloons(
         panelId: panel.panelId,
         balloonId: balloon.balloonId,
         collidingFaceBoxIds: collidingFaceIds,
-        summaryKo: `패널 ${panel.panelId}의 말풍선 '${balloon.balloonId}'가 캐릭터 얼굴 보호 영역(${collidingFaceIds.join(", ")})을 가립니다.`,
-        recommendedActionKo: "대사 배치나 말풍선 크기를 작가가 직접 조정해야 합니다.",
+        summaryKo: `패널 ${panel.panelId}의 말풍선 '${balloon.balloonId}'가 캐릭터 얼굴 보호 영역(${collidingFaceIds.join(", ")})을 가려요.`,
+        recommendedActionKo: "대사 배치나 말풍선 크기를 작가가 직접 조정해야 해요.",
         metrics: { collidingFaceCount: collidingFaceIds.length },
       });
     }
@@ -431,11 +431,11 @@ function scanSpeechBalloons(
         panelId: panel.panelId,
         balloonId: balloon.balloonId,
         clippedEdges,
-        summaryKo: `패널 ${panel.panelId}의 말풍선 '${balloon.balloonId}'가 패널 경계(${clippedEdges.join("/")}) 밖으로 잘려 있습니다.`,
+        summaryKo: `패널 ${panel.panelId}의 말풍선 '${balloon.balloonId}'가 패널 경계(${clippedEdges.join("/")}) 밖으로 잘려 있어요.`,
         recommendedActionKo:
           tier === "SAFE_AUTO_PATCH"
-            ? "얼굴 보호 영역과 겹치지 않는지 검증하며 패널 여백 안쪽으로 최소 이동합니다."
-            : "말풍선 크기나 대사 줄바꿈을 작가가 직접 수정해야 합니다.",
+            ? "얼굴 보호 영역과 겹치지 않는지 검증하며 패널 여백 안쪽으로 최소 이동해요."
+            : "말풍선 크기나 대사 줄바꿈을 작가가 직접 수정해야 해요.",
         metrics: { clippedEdgeCount: clippedEdges.length, fitsInside },
       });
     }
@@ -451,8 +451,8 @@ function scanVerticalSliceBudget(episode: OvernightEpisodeSnapshot, limits: Plat
       defectClass: "vertical-slice-budget-violation",
       safetyTier: "PROPOSE_REVIEW_PATCH",
       subtype: "canvas-width-mismatch",
-      summaryKo: `캔버스 가로 폭(${episode.canvasWidthPx}px)이 ${limits.labelKo} 기준(${limits.targetWidthPx}px)과 다릅니다.`,
-      recommendedActionKo: "출고 리샘플링 비율을 확인한 뒤 기준 가로 폭으로 맞춥니다.",
+      summaryKo: `캔버스 가로 폭(${episode.canvasWidthPx}px)이 ${limits.labelKo} 기준(${limits.targetWidthPx}px)과 달라요.`,
+      recommendedActionKo: "출고 리샘플링 비율을 확인한 뒤 기준 가로 폭으로 맞춰요.",
       metrics: { canvasWidthPx: episode.canvasWidthPx, targetWidthPx: limits.targetWidthPx },
     });
   }
@@ -482,8 +482,8 @@ function scanVerticalSliceBudget(episode: OvernightEpisodeSnapshot, limits: Plat
       defectClass: "vertical-slice-budget-violation",
       safetyTier: "SAFE_AUTO_PATCH",
       subtype: "slice-height-exceeded",
-      summaryKo: `세로 슬라이스 최대 높이(${worstSliceHeightPx}px)가 ${limits.labelKo} 제한(${limits.maxSliceHeightPx}px)을 초과했습니다(${exceededSlices}구간).`,
-      recommendedActionKo: "말풍선과 얼굴을 피한 빈 여백(거터) 구간에 안전한 세로 분할선을 자동 배치합니다.",
+      summaryKo: `세로 슬라이스 최대 높이(${worstSliceHeightPx}px)가 ${limits.labelKo} 제한(${limits.maxSliceHeightPx}px)을 초과했어요(${exceededSlices}구간).`,
+      recommendedActionKo: "말풍선과 얼굴을 피한 빈 여백(거터) 구간에 안전한 세로 분할선을 자동 배치해요.",
       metrics: { worstSliceHeightPx, maxSliceHeightPx: limits.maxSliceHeightPx, exceededSlices },
     });
   }
@@ -493,8 +493,8 @@ function scanVerticalSliceBudget(episode: OvernightEpisodeSnapshot, limits: Plat
       defectClass: "vertical-slice-budget-violation",
       safetyTier: "SAFE_AUTO_PATCH",
       subtype: "cut-bisects-protected-region",
-      summaryKo: `기존 세로 분할선이 보호 영역(말풍선 ${bisectedBalloons}건, 얼굴 ${bisectedFaces}건)을 가로지릅니다.`,
-      recommendedActionKo: "여백 기반 세로 분할 플래너로 분할선을 빈 거터 구간으로 재배치합니다.",
+      summaryKo: `기존 세로 분할선이 보호 영역(말풍선 ${bisectedBalloons}건, 얼굴 ${bisectedFaces}건)을 가로질러요.`,
+      recommendedActionKo: "여백 기반 세로 분할 플래너로 분할선을 빈 거터 구간으로 재배치해요.",
       metrics: { bisectedBalloons, bisectedFaces },
     });
   }
@@ -521,8 +521,8 @@ function scanPanelSequenceAndGutters(panels: readonly OvernightPanelState[]): re
       defectClass: "panel-sequence-numbering-gap",
       safetyTier: "PROPOSE_REVIEW_PATCH",
       subtype: "sequence-index-mismatch",
-      summaryKo: `패널 컷 번호 체계에 누락(${missing.length}건)·중복(${duplicates.length}건)·오류(${invalid.length}건)가 있습니다.`,
-      recommendedActionKo: "누락된 컷이 없는지 확인한 뒤 패널 순번을 재정렬합니다.",
+      summaryKo: `패널 컷 번호 체계에 누락(${missing.length}건)·중복(${duplicates.length}건)·오류(${invalid.length}건)가 있어요.`,
+      recommendedActionKo: "누락된 컷이 없는지 확인한 뒤 패널 순번을 재정렬해요.",
       metrics: { missingCount: missing.length, duplicateCount: duplicates.length, invalidCount: invalid.length },
     });
   }
@@ -541,8 +541,8 @@ function scanPanelSequenceAndGutters(panels: readonly OvernightPanelState[]): re
         safetyTier: "PROPOSE_REVIEW_PATCH",
         subtype: "collapsed-gutter",
         panelId: next.panelId,
-        summaryKo: `패널 ${prev.panelId}과 ${next.panelId} 사이 세로 여백(거터)이 ${gutterPx}px로 붙어 있거나 겹쳐 있습니다.`,
-        recommendedActionKo: "의도된 연속 컷 연출이 아니라면 두 패널 사이 세로 여백을 확보합니다.",
+        summaryKo: `패널 ${prev.panelId}과 ${next.panelId} 사이 세로 여백(거터)이 ${gutterPx}px로 붙어 있거나 겹쳐 있어요.`,
+        recommendedActionKo: "의도된 연속 컷 연출이 아니라면 두 패널 사이 세로 여백을 확보해요.",
         metrics: { gutterPx, upperPanelId: prev.panelId, lowerPanelId: next.panelId },
       });
     }
@@ -568,8 +568,8 @@ function scanRightsBomAssets(episode: OvernightEpisodeSnapshot): readonly Overni
       subtype: status,
       assetId: asset.assetId,
       panelId: asset.usedInPanelIds[0],
-      summaryKo: `Rights BOM 자산 '${asset.assetName}'(${asset.assetType})이 ${statusKo} 상태여서 상업 출고를 차단했습니다.`,
-      recommendedActionKo: "상업 라이선스 증빙을 갱신하거나 대체 자산으로 교체해야 출고 잠금이 해제됩니다.",
+      summaryKo: `Rights BOM 자산 '${asset.assetName}'(${asset.assetType})이 ${statusKo} 상태여서 상업 출고를 차단했어요.`,
+      recommendedActionKo: "상업 라이선스 증빙을 갱신하거나 대체 자산으로 교체해야 출고 잠금이 해제돼요.",
       metrics: { licenseStatus: status, assetType: asset.assetType, usedPanelCount: asset.usedInPanelIds.length },
     });
   }
@@ -598,8 +598,8 @@ export function scanOvernightEpisodeDefects(episode: OvernightEpisodeSnapshot, o
       defectClass: "color-profile-mismatch",
       safetyTier: "PROPOSE_REVIEW_PATCH",
       subtype: "episode-non-srgb",
-      summaryKo: `회차 문서 색 공간이 웹 출고 표준(sRGB)이 아닌 '${episode.colorProfile}'입니다.`,
-      recommendedActionKo: "sRGB 변환 미리보기에서 색감 변화를 확인한 뒤 변환을 승인합니다.",
+      summaryKo: `회차 문서 색 공간이 웹 출고 표준(sRGB)이 아니에요('${episode.colorProfile}').`,
+      recommendedActionKo: "sRGB 변환 미리보기에서 색감 변화를 확인한 뒤 변환을 승인해요.",
       metrics: { colorProfile: episode.colorProfile },
     });
   }

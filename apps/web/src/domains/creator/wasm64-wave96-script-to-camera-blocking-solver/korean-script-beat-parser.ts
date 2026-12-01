@@ -540,8 +540,8 @@ export function recommendShotGrammarForBeat(
         : "아이 레벨로 대등한 시선을 유지하고";
   const rollNote =
     dutchRollDeg !== 0
-      ? ` ${Math.abs(dutchRollDeg)}° 더치 롤로 불안정한 긴장감을 보탰습니다.`
-      : " 수평 수직선을 안정적으로 유지했습니다.";
+      ? ` ${Math.abs(dutchRollDeg)}° 더치 롤로 불안정한 긴장감을 보탰어요.`
+      : " 수평 수직선을 안정적으로 유지했어요.";
 
   return {
     shotScale,

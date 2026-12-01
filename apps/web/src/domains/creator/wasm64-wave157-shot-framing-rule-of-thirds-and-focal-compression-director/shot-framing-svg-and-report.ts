@@ -405,7 +405,7 @@ export function renderShotFramingAuditSvg(
       ? activeAudit.defects.slice(0, 4).map((d) => `[${FRAMING_DEFECT_LABELS_KO[d.code]}] ${d.messageKo}`)
       : options.reframe
         ? options.reframe.rationaleKo.slice(0, 4)
-        : ["관절 절단·헤드룸·리드룸·교점 정렬 기준을 모두 충족했습니다."];
+        : ["관절 절단·헤드룸·리드룸·교점 정렬 기준을 모두 충족했어요."];
 
   for (let i = 0; i < notes.length; i += 1) {
     const line = notes[i];
@@ -471,7 +471,7 @@ export function summarizeShotFramingAuditKo(params: {
       lines.push(`  · [${sevKo}] ${FRAMING_DEFECT_LABELS_KO[d.code]}${jointSuffix}: ${d.messageKo}`);
     }
   } else {
-    lines.push("- 검출 결함 없음: 관절 안전선, 머리 위 여백, 시선 리드룸이 안정적으로 잡혀 있습니다.");
+    lines.push("- 검출 결함 없음: 관절 안전선, 머리 위 여백, 시선 리드룸이 안정적으로 잡혀 있어요.");
   }
 
   if (reframe) {

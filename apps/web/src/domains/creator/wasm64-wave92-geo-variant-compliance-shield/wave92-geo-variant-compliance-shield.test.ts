@@ -575,7 +575,7 @@ describe("Wave 92 — 인쇄 대응 SVG 심의 매트릭스 및 한국어 프리
     expect(summary).toContain("출고 차단");
     expect(summary).toContain("스튜디오 글로벌 고딕");
     expect(summary).toContain("97.6%");
-    expect(summary).not.toContain("가능하게 합니다");
+    expect(summary).not.toContain("가능하게 해요");
     expect(summary).not.toContain("원활한 워크플로우");
     expect(summary).not.toContain("직관적인 경험을 제공");
   });
@@ -596,6 +596,6 @@ describe("Wave 92 — 인쇄 대응 SVG 심의 매트릭스 및 한국어 프리
     );
     const summary = summarizeGeoComplianceAuditKo(matrix, manifests);
     expect(summary).toContain("**3개 승인**, **0개 차단**");
-    expect(summary).toContain("남은 차단 사유가 없습니다");
+    expect(summary).toContain("남은 차단 사유가 없어요");
   });
 });

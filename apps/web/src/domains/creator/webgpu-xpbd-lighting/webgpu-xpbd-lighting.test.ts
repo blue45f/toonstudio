@@ -380,7 +380,7 @@ describe("Wave 37D — StudioWebgpuXpbdLightingPanel UI 상호작용 및 Calm At
     render(createElement(StudioWebgpuXpbdLightingPanel));
     expect(screen.getByText(/CPU SDF 실행/)).toBeTruthy();
     expect(screen.getByText(available ? "WebGPU API 있음 · GPU 실행 안 함" : "WebGPU API 없음 · GPU 실행 안 함")).toBeTruthy();
-    expect(screen.getByText(/실제 VRM·원고에는 반영하지 않으며 GPU 셰이더는 실행하지 않습니다/)).toBeTruthy();
+    expect(screen.getByText(/실제 VRM이나 원고에는 반영하지 않고, GPU 셰이더도 실행하지 않아요/)).toBeTruthy();
     expect(screen.getByText("WGSL 구조 검사 (컴파일·실행 미검증)")).toBeTruthy();
   });
   it("13. props 없이 단독 렌더링되고 0mm 관통·2D/3D 광원 일치·WGSL 계약 요약을 표시한다", () => {

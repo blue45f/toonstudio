@@ -242,12 +242,12 @@ function checkBalancedDelimiters(source: string): string | null {
       const expected = pairs[ch];
       const top = stack.pop();
       if (top !== expected) {
-        return `WGSL 괄호 짝이 맞지 않습니다(예상: ${expected ?? "?"}, 발견: ${ch}).`;
+        return `WGSL 괄호 짝이 맞지 않아요(예상: ${expected ?? "?"}, 발견: ${ch}).`;
       }
     }
   }
   if (stack.length > 0) {
-    return `닫히지 않은 WGSL 괄호가 ${stack.length}개 남았습니다.`;
+    return `닫히지 않은 WGSL 괄호가 ${stack.length}개 남았어요.`;
   }
   return null;
 }
@@ -263,7 +263,7 @@ export function validateHandCapsuleGuideWgsl(
   const codeOnly = stripWgslLineComments(src);
 
   if (codeOnly.trim().length === 0) {
-    errors.push("WGSL 셰이더 본문이 비어 있습니다.");
+    errors.push("WGSL 셰이더 본문이 비어 있어요.");
   }
   if (
     !Number.isInteger(artifact.uniformBufferByteLength) ||
@@ -271,14 +271,14 @@ export function validateHandCapsuleGuideWgsl(
     artifact.uniformBufferByteLength % 16 !== 0
   ) {
     errors.push(
-      `유니폼 버퍼 크기(${artifact.uniformBufferByteLength}B)는 16바이트 배수여야 합니다.`,
+      `유니폼 버퍼 크기(${artifact.uniformBufferByteLength}B)는 16바이트 배수여야 해요.`,
     );
   }
   if (artifact.capsuleSegmentCount !== 20) {
-    errors.push(`21-관절 손 캡슐 세그먼트 수는 20개여야 합니다(현재: ${artifact.capsuleSegmentCount}).`);
+    errors.push(`21-관절 손 캡슐 세그먼트 수는 20개여야 해요(현재: ${artifact.capsuleSegmentCount}).`);
   }
   if (artifact.jointMarkerCount !== 21) {
-    errors.push(`손 관절 마커 수는 21개여야 합니다(현재: ${artifact.jointMarkerCount}).`);
+    errors.push(`손 관절 마커 수는 21개여야 해요(현재: ${artifact.jointMarkerCount}).`);
   }
 
   const delimiterError = checkBalancedDelimiters(codeOnly);
@@ -297,7 +297,7 @@ export function validateHandCapsuleGuideWgsl(
   for (let i = 0; i < requiredTokens.length; i += 1) {
     const token = requiredTokens[i];
     if (token !== undefined && !codeOnly.includes(token)) {
-      errors.push(`필수 WGSL 심볼이 누락되었습니다: ${token}`);
+      errors.push(`필수 WGSL 심볼이 누락됐어요: ${token}`);
     }
   }
 
@@ -308,21 +308,21 @@ export function validateHandCapsuleGuideWgsl(
     }
     const decl = `@group(${b.group}) @binding(${b.binding})`;
     if (!codeOnly.includes(decl) || !codeOnly.includes(b.name)) {
-      errors.push(`WGSL 바인딩 선언이 누락되었습니다: ${decl} (${b.name})`);
+      errors.push(`WGSL 바인딩 선언이 누락됐어요: ${decl} (${b.name})`);
     }
   }
 
   for (let i = 0; i < artifact.entryPoints.length; i += 1) {
     const ep = artifact.entryPoints[i];
     if (ep !== undefined && !codeOnly.includes(`fn ${ep}(`)) {
-      errors.push(`엔트리포인트 함수가 누락되었습니다: ${ep}`);
+      errors.push(`엔트리포인트 함수가 누락됐어요: ${ep}`);
     }
   }
 
   for (let i = 0; i < FORBIDDEN_GLSL_RULES.length; i += 1) {
     const rule = FORBIDDEN_GLSL_RULES[i];
     if (rule !== undefined && rule.regex.test(codeOnly)) {
-      errors.push(`GLSL 금지 문법이 감지되었습니다: ${rule.label}`);
+      errors.push(`GLSL 금지 문법이 감지됐어요: ${rule.label}`);
     }
   }
 

@@ -302,7 +302,7 @@ describe("webtoon-production-goods: 현업 제작 도크 · 액션 VFX · 60컷 
     fireEvent.click(screen.getByRole("tab", { name: "연재 마감 워룸" }));
     expect(screen.getByText(/전체 60컷 공정률/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "어시스턴트 병목 원클릭 재배분" }));
-    expect(screen.getByRole("status").textContent).toContain("재배분했습니다");
+    expect(screen.getByRole("status").textContent).toContain("다시 나눴어요");
     expect(screen.getByText(/김민아/)).toBeTruthy();
 
     // Tab 3: 배리어프리 포맷 전환 + 굿즈 키링 전환 + 출고 다운로드

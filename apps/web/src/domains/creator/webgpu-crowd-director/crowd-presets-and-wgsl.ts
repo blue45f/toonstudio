@@ -687,7 +687,7 @@ export function validateCrowdWgslShader(source: string): WgslShaderValidationRep
     balanced = false;
   }
   if (!balanced) {
-    errors.push("WGSL 괄호/중괄호 짝이 맞지 않습니다.");
+    errors.push("WGSL 괄호/중괄호 짝이 맞지 않아요.");
   }
 
   const computeEntryPoints: string[] = [];
@@ -711,7 +711,7 @@ export function validateCrowdWgslShader(source: string): WgslShaderValidationRep
 
   const entryPoints = [...computeEntryPoints, ...vertexEntryPoints, ...fragmentEntryPoints];
   if (entryPoints.length === 0) {
-    errors.push("유효한 @compute/@vertex/@fragment 진입점이 없습니다.");
+    errors.push("유효한 @compute/@vertex/@fragment 진입점이 없어요.");
   }
 
   const workgroupSizes: string[] = [];
@@ -750,7 +750,7 @@ export function validateCrowdWgslShader(source: string): WgslShaderValidationRep
     );
 
   if (!hasDrawIndexedIndirectStruct) {
-    errors.push("WebGPU drawIndexedIndirect 20B 규격 구조체(DrawIndexedIndirectArgs)가 누락되었습니다.");
+    errors.push("WebGPU drawIndexedIndirect 20B 규격 구조체(DrawIndexedIndirectArgs)가 누락됐어요.");
   }
 
   return {

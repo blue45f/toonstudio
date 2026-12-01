@@ -65,7 +65,7 @@ async function mountTab(adapter: FailOnceAdapter) {
   return { ...mounted, ...await result.value };
 }
 
-function expectFailure(operation: string, reason = "저장 공간이 부족합니다"): void {
+function expectFailure(operation: string, reason = "저장 공간이 부족해요"): void {
   const error = screen.getByRole("alert").textContent;
   expect(error).toContain(`${operation} 실패`);
   expect(error).toContain(reason);
@@ -135,7 +135,7 @@ describe("OPFS 탭 저장 실패 안내와 재시도", () => {
     for (const button of [saveButton, ...otherButtons]) expect(button.hasAttribute("disabled")).toBe(true);
     expect(screen.getByLabelText("커밋 메시지").hasAttribute("disabled")).toBe(true);
     expect(screen.getByLabelText("레이어 변경 시뮬레이션").hasAttribute("disabled")).toBe(true);
-    expect(screen.getByText("스냅샷 저장 중입니다. 완료 후 다음 작업을 할 수 있습니다.")).toBeTruthy();
+    expect(screen.getByText("스냅샷 저장 중이에요. 끝나면 다음 작업을 할 수 있어요.")).toBeTruthy();
     expect(mounted.engine.getCommitHistory()).toEqual(history);
 
     await act(async () => {
@@ -154,7 +154,7 @@ describe("OPFS 탭 저장 실패 안내와 재시도", () => {
     }
     for (const button of [saveButton, ...otherButtons]) expect(button.hasAttribute("disabled")).toBe(false);
     expect(screen.getByLabelText("커밋 메시지").hasAttribute("disabled")).toBe(false);
-    expect(screen.queryByText("스냅샷 저장 중입니다. 완료 후 다음 작업을 할 수 있습니다.")).toBeNull();
+    expect(screen.queryByText("스냅샷 저장 중이에요. 끝나면 다음 작업을 할 수 있어요.")).toBeNull();
 
     fireEvent.click(saveButton);
     await waitFor(() => expect(commit).toHaveBeenCalledTimes(2));
@@ -220,7 +220,7 @@ describe("OPFS 탭 저장 실패 안내와 재시도", () => {
     await expectPreserved(mounted.engine, adapter, history, mounted.latestSnapshot);
 
     fireEvent.click(screen.getByRole("button", { name: "night (2)" }));
-    await waitFor(() => expect(screen.getByRole("status").textContent).toContain('"night" 브랜치로 전환했습니다'));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain('"night" 브랜치로 전환했어요'));
     expect(screen.queryByRole("alert")).toBeNull();
     expect(mounted.engine.currentBranch).toBe("night");
     const reopened = await vcs.createSeededWebtoonVcs(adapter);
@@ -245,7 +245,7 @@ describe("OPFS 탭 저장 실패 안내와 재시도", () => {
     await expectPreserved(mounted.engine, adapter, history, mounted.latestSnapshot);
 
     fireEvent.click(screen.getByRole("button", { name: "원클릭 롤백" }));
-    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("무손실 롤백을 완료했습니다"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("손실 없이 되돌렸어요"));
     expect(screen.queryByRole("alert")).toBeNull();
     const reopened = await vcs.createSeededWebtoonVcs(adapter);
     expect(reopened.latestSnapshot).toEqual(expected);
@@ -266,7 +266,7 @@ describe("OPFS 탭 저장 실패 안내와 재시도", () => {
     await expectPreserved(mounted.engine, adapter, history, mounted.latestSnapshot);
 
     fireEvent.click(screen.getByRole("button", { name: "브랜치 분기" }));
-    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("분기하고 체크아웃했습니다"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("새로 만들고 전환했어요"));
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByLabelText<HTMLInputElement>("새 브랜치 이름").value).toBe("");
     const reopened = await vcs.createSeededWebtoonVcs(adapter);
@@ -287,7 +287,7 @@ describe("OPFS 탭 저장 실패 안내와 재시도", () => {
     await expectPreserved(mounted.engine, adapter, history, mounted.latestSnapshot);
 
     fireEvent.click(screen.getByRole("button", { name: "alt-lighting (2)" }));
-    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("브랜치로 전환했습니다"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("브랜치로 전환했어요"));
     expect(screen.queryByRole("alert")).toBeNull();
     expect(mounted.engine.currentBranch).toBe("alt-lighting");
   });
@@ -308,7 +308,7 @@ describe("OPFS 탭 저장 실패 안내와 재시도", () => {
     fireEvent.change(screen.getByLabelText("커밋 메시지"), { target: { value: "연결 회복 후 저장할 초안" } });
 
     fireEvent.click(screen.getByRole("button", { name: "저장소 다시 연결" }));
-    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("저장소에 다시 연결했습니다."));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("저장소에 다시 연결했어요."));
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByRole("button", { name: "저장소 다시 연결" })).toBeNull();
     expect(screen.getByRole("button", { name: "스냅샷 커밋" }).hasAttribute("disabled")).toBe(false);
@@ -345,7 +345,7 @@ describe("OPFS 탭 저장 실패 안내와 재시도", () => {
 
     blockRef = false;
     fireEvent.click(screen.getByRole("button", { name: "저장소 다시 연결" }));
-    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("저장소에 다시 연결했습니다."));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("저장소에 다시 연결했어요."));
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByRole("button", { name: "스냅샷 커밋" }).hasAttribute("disabled")).toBe(false);
     expect(screen.getByLabelText<HTMLInputElement>("커밋 메시지").value).toBe("복구 후 저장할 초안");

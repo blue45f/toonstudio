@@ -22,7 +22,7 @@ export function StudioDialogueSampleStart() {
     try {
       const copy = createSampleManuscriptPracticeCopy(window.localStorage, { mode: "study", target: window });
       if (copy.status === "full") {
-        setError(bt("작업 목록에 빈자리가 없습니다.", "Your project library is full."));
+        setError(bt("작업 목록에 빈자리가 없어요.", "Your project library is full."));
         return;
       }
       if (copy.status === "sample-trashed") {
@@ -31,14 +31,14 @@ export function StudioDialogueSampleStart() {
       }
       const outcome = await persist(copy.autosave);
       if (outcome === "busy") {
-        setError(bt("다른 탭에서 사본을 사용 중입니다. 그 탭을 닫고 다시 열어 주세요.", "Close the tab using this copy, then try again."));
+        setError(bt("다른 탭에서 사본을 사용 중이에요. 그 탭을 닫고 다시 열어 주세요.", "Close the tab using this copy, then try again."));
       } else if (outcome === "unavailable") {
-        setError(bt("사본을 저장하지 못했습니다. 기기 저장 공간을 확인한 뒤 다시 열어 주세요.", "Check device storage, then try opening the copy again."));
+        setError(bt("사본을 저장하지 못했어요. 기기 저장 공간을 확인한 뒤 다시 열어 주세요.", "Check device storage, then try opening the copy again."));
       } else if (trigger.isConnected) {
         navigate(copy.editorHref);
       }
     } catch {
-      setError(bt("샘플을 열지 못했습니다. 기기 저장 공간을 확인한 뒤 다시 열어 주세요.", "Check device storage, then try opening the sample again."));
+      setError(bt("샘플을 열지 못했어요. 기기 저장 공간을 확인한 뒤 다시 열어 주세요.", "Check device storage, then try opening the sample again."));
     } finally {
       setOpening(false);
     }
