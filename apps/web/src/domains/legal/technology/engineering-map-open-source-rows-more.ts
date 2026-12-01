@@ -222,14 +222,14 @@ const PATCH_FORK_OWN_ROWS: readonly EngineeringMapRow[] = [
     asOf: AS_OF,
     cells: {
       role: t(
-        "설치된 라이브러리를 정확한 버전에 묶어 고쳐 쓴 기록(패치 9개)과, 하위 의존성의 버전을 강제로 정한 규칙(override 64개 — 보안 권고 대응·도구 버전 통일·저장소 보안 대체본 지정). 설치할 때 pnpm이 자동으로 적용합니다.",
-        "Records of installed libraries edited at exact versions (9 patches) and rules that force sub-dependency versions (64 overrides for security advisories, tool-version alignment and repository security replacements). pnpm applies both automatically at install time.",
+        "설치된 라이브러리를 정확한 버전에 묶어 고쳐 쓴 기록(패치 13개)과, 하위 의존성의 버전을 강제로 정한 규칙(override 65개 — 보안 권고 대응·도구 버전 통일·저장소 보안 대체본 지정). 설치할 때 pnpm이 자동으로 적용합니다.",
+        "Records of installed libraries edited at exact versions (13 patches) and rules that force sub-dependency versions (65 overrides for security advisories, tool-version alignment and repository security replacements). pnpm applies both automatically at install time.",
       ),
       license: t("원본 라이선스를 따름", "Follows each original"),
       mode: t("설치 단계(pnpm)", "Install step (pnpm)"),
       note: t(
-        "패치 9개: 운영 CSP 호환 3(manifold-3d·ktx2-encoder new Function 제거, glTF Transform 지연 로드), ag-psd 1, R3F 1, three r187 TSL 2, p5.brush 1, openskp 1. minimatch는 3.x만 보안 백포트(4~10은 11.0.1), braces는 깊이 100 포크로 대체. 상류 PR 없음.",
-        "9 patches: CSP 3 (manifold-3d/ktx2-encoder drop new Function, glTF Transform defers load), ag-psd 1, R3F 1, three r187 TSL 2, p5.brush 1, openskp 1. A backport replaces minimatch 3.x (4 to 10 use 11.0.1); depth-100 fork replaces braces.",
+        "패치 13개: 운영 CSP 호환 3(manifold-3d·ktx2-encoder new Function 제거, glTF Transform 지연 로드), ag-psd 1, R3F 1, three r187 TSL 2, p5.brush 1, openskp 1. 나머지 4개는 braces·minimatch 3.x 보안 보완과 Capacitor CLI·node-gyp의 tar 8 호환입니다.",
+        "13 patches: CSP 3 (manifold-3d/ktx2-encoder drop new Function, glTF Transform defers load), ag-psd 1, R3F 1, three r187 TSL 2, p5.brush 1, openskp 1. The other four patch braces and legacy minimatch for security and adapt Capacitor CLI and node-gyp to tar 8.",
       ),
     },
     evidence: [
