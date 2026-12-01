@@ -569,3 +569,51 @@ describe("blurFxKonvaFilter", () => {
 // 미사용 import 방지용 타입 참조.
 const _typecheck: BlurFx = DEFAULT_BLURFX;
 void _typecheck;
+
+describe("스핀·줌 중심점(CSP 방사·줌 흐림의 중심)", () => {
+  /** 회전·확대에 따라 값이 바뀌는 무늬(33×33, 가운데 픽셀이 정확히 (16,16)). */
+  const makePattern = (): StudioImageDataLike => {
+    const px: number[][] = [];
+    for (let y = 0; y < 33; y++) {
+      for (let x = 0; x < 33; x++) {
+        const v = (x * 37 + y * 11) % 256;
+        px.push([v, 255 - v, (x * y) % 256, 255]);
+      }
+    }
+    return makeImage(33, 33, px);
+  };
+
+  it("normalizeBlurFx 는 스핀·줌에만 중심을 두고, 범위로 자르며, 가운데(50)는 생략한다", () => {
+    expect(normalizeBlurFx({ type: "spin", strength: 50, radius: 10, angle: 0, centerX: 20, centerY: 50 }))
+      .toEqual({ type: "spin", strength: 50, radius: 10, angle: 0, centerX: 20 });
+    expect(normalizeBlurFx({ type: "zoom", strength: 50, radius: 10, angle: 0, centerX: 150, centerY: -5 }))
+      .toEqual({ type: "zoom", strength: 50, radius: 10, angle: 0, centerX: 100, centerY: 0 });
+    expect(normalizeBlurFx({ type: "motion", strength: 50, radius: 10, angle: 0, centerX: 20 }))
+      .toEqual({ type: "motion", strength: 50, radius: 10, angle: 0 });
+  });
+
+  it("중심 픽셀은 제자리에 남고, 중심을 옮기면 제자리 픽셀도 따라간다", () => {
+    for (const type of ["spin", "zoom"] as const) {
+      const original = makePattern();
+      const centered = makePattern();
+      applyBlurFx(centered, normalizeBlurFx({ type, strength: 100, radius: 30, angle: 0 }));
+      expect(pixelAt(centered, 16 * 33 + 16)).toEqual(pixelAt(original, 16 * 33 + 16));
+      expect(pixelAt(centered, 0)).not.toEqual(pixelAt(original, 0));
+      const corner = makePattern();
+      applyBlurFx(corner, normalizeBlurFx({ type, strength: 100, radius: 30, angle: 0, centerX: 0, centerY: 0 }));
+      expect(pixelAt(corner, 0)).toEqual(pixelAt(original, 0));
+      expect(pixelAt(corner, 16 * 33 + 16)).not.toEqual(pixelAt(original, 16 * 33 + 16));
+    }
+  });
+
+  it("Konva 필터는 bfCenterX·bfCenterY 를 읽어 엔진과 같은 결과를 낸다", () => {
+    const viaAttrs = makePattern();
+    blurFxKonvaFilter.call({ attrs: { bfType: "zoom", bfStrength: 80, bfRadius: 20, bfAngle: 0, bfCenterX: 25, bfCenterY: 75 } }, viaAttrs);
+    const direct = makePattern();
+    applyBlurFx(direct, normalizeBlurFx({ type: "zoom", strength: 80, radius: 20, angle: 0, centerX: 25, centerY: 75 }));
+    expect(dataEqual(viaAttrs, direct)).toBe(true);
+    const middle = makePattern();
+    applyBlurFx(middle, normalizeBlurFx({ type: "zoom", strength: 80, radius: 20, angle: 0 }));
+    expect(dataEqual(viaAttrs, middle)).toBe(false);
+  });
+});

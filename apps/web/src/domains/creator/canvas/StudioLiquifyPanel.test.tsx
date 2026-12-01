@@ -26,16 +26,19 @@ describe("StudioLiquifyPanel", () => {
     expect(screen.queryByRole("group", { name: "리퀴파이 왜곡 방식" })).toBeNull();
   });
 
-  it("연결된 모드 선택기는 다섯 모드를 노출하고 한 번의 클릭으로 정확한 모드를 전달한다", () => {
+  it("연결된 모드 선택기는 일곱 모드(Procreate 결정·가장자리 포함)를 노출하고 한 번의 클릭으로 정확한 모드를 전달한다", () => {
     const onModeChange = vi.fn();
     render(<StudioLiquifyPanel {...props({ mode: "pinch", onModeChange })} />);
 
     const group = screen.getByRole("group", { name: "왜곡 방식" });
-    expect(group.querySelectorAll("button")).toHaveLength(5);
+    expect(group.querySelectorAll("button")).toHaveLength(7);
     expect(screen.getByRole("button", { name: "오므리기" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "반시계 회전" }));
     expect(onModeChange).toHaveBeenCalledOnce();
     expect(onModeChange).toHaveBeenCalledWith("twirl-counterclockwise");
+    fireEvent.click(screen.getByRole("button", { name: "결정" }));
+    fireEvent.click(screen.getByRole("button", { name: "가장자리" }));
+    expect(onModeChange.mock.calls.slice(1).map(([mode]) => mode)).toEqual(["crystals", "edge"]);
   });
 
   it("현재 모드에 맞는 동작·상태 문구를 제공하고 busy 동안 조작을 잠근다", () => {

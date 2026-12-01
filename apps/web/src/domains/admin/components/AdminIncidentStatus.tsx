@@ -187,7 +187,7 @@ export function AdminIncidentStatus({ uid }: { uid: string }) {
       setActionMessage(`점검 완료: ${result.summary}`);
       await load();
     } catch (caught) {
-      setActionMessage(`점검 실패: ${await getApiErrorMessage(caught, "점검을 실행하지 못했어요.")}`);
+      setActionMessage(`점검 실패: ${await getApiErrorMessage(caught, "점검을 마치지 못했어요.")}`);
     } finally {
       setActing(false);
     }
@@ -209,7 +209,7 @@ export function AdminIncidentStatus({ uid }: { uid: string }) {
           : "테스트 알림을 보내지 못했어요. 알림 발송 설정(Resend·대표 메일)을 확인해 주세요.",
       );
     } catch (caught) {
-      setActionMessage(`테스트 알림 실패: ${await getApiErrorMessage(caught, "테스트 알림을 보내지 못했어요.")}`);
+      setActionMessage(`테스트 알림 실패: ${await getApiErrorMessage(caught, "알림을 보내지 못했어요.")}`);
     } finally {
       setActing(false);
     }
@@ -226,7 +226,7 @@ export function AdminIncidentStatus({ uid }: { uid: string }) {
       setActionMessage("장애를 확인했어요.");
       await load();
     } catch (caught) {
-      setActionMessage(`확인 실패: ${await getApiErrorMessage(caught, "장애를 확인 처리하지 못했어요.")}`);
+      setActionMessage(`확인 실패: ${await getApiErrorMessage(caught, "확인 처리를 하지 못했어요.")}`);
     } finally {
       setActing(false);
     }

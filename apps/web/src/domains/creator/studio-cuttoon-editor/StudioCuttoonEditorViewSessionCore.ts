@@ -403,7 +403,7 @@ export type StudioCuttoonEditorViewSessionCore = {
   liquifyActive: boolean;
   liquifyArmed: boolean;
   liquifyBusy: boolean;
-  liquifyMode: "push" | "twirl-clockwise" | "twirl-counterclockwise" | "pinch" | "bloat";
+  liquifyMode: "push" | "twirl-clockwise" | "twirl-counterclockwise" | "pinch" | "bloat" | "crystals" | "edge";
   liquifyPreviewImageRef: StudioReadonlyRef<StudioImageNodeLike | null>;
   liquifyRadius: number;
   liquifyStrength: number;

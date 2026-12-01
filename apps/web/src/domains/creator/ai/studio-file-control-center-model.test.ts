@@ -51,20 +51,19 @@ describe("studio file control center model", () => {
       .toBe("interchange-import");
     expect(inspectStudioFileCandidate({ name: "board.will", size: 10 }).actionId)
       .toBe("interchange-import");
-  });
-
-  it("fails closed for proprietary or ambiguous containers", () => {
     const clip = inspectStudioFileCandidate({
       name: "source.clip",
       size: 100,
       type: "application/octet-stream",
     });
     expect(clip.capabilityId).toBe("clip");
-    expect(clip.tier).toBe("unsupported");
-    expect(clip.importSupport).toBe("unsupported");
-    expect(clip.actionId).toBeNull();
-    expect(clip.recommendations.join(" ")).toContain("PSD");
+    expect(clip.tier).toBe("structured");
+    expect(clip.importSupport).toBe("partial");
+    expect(clip.actionId).toBe("interchange-import");
+    expect(clip.recommendations.join(" ")).toContain("원본 .clip 문서는 프로젝트에 보관되지 않아요");
+  });
 
+  it("fails closed for proprietary or ambiguous containers", () => {
     const zip = inspectStudioFileCandidate({
       name: "unknown.zip",
       size: 100,

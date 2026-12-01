@@ -74,6 +74,8 @@ describe("studio liquify commercial modes", () => {
       "twirl-counterclockwise",
       "pinch",
       "bloat",
+      "crystals",
+      "edge",
     ]);
     expect(new Set(STUDIO_LIQUIFY_MODES).size).toBe(STUDIO_LIQUIFY_MODES.length);
     expect(normalizeStudioLiquifyMode("pinch")).toBe("pinch");
@@ -109,11 +111,46 @@ describe("studio liquify commercial modes", () => {
     expect(vectorAt(bloat, 70, 50)).toEqual([0, 0]);
   });
 
+  it("결정(Crystals)은 바깥으로 밀되 각도 조각마다 양이 달라 고르지 않다(Procreate Liquify)", () => {
+    const crystals = buildLiquifyDisplacementField([center], 20, 1, 100, 100, { mode: "crystals" })!;
+    const outward: number[] = [];
+    for (let step = 0; step < 24; step += 1) {
+      const angle = (step / 24) * 2 * Math.PI;
+      const x = Math.round(50 + Math.cos(angle) * 8);
+      const y = Math.round(50 + Math.sin(angle) * 8);
+      const [vx, vy] = vectorAt(crystals, x, y);
+      outward.push((vx * (x - 50) + vy * (y - 50)) / Math.hypot(x - 50, y - 50));
+    }
+    expect(Math.min(...outward)).toBeGreaterThan(0);
+    expect(Math.max(...outward) / Math.min(...outward)).toBeGreaterThan(1.5);
+    expect(vectorAt(crystals, 50, 50)).toEqual([0, 0]);
+    expect(vectorAt(crystals, 70, 50)).toEqual([0, 0]);
+  });
+
+  it("가장자리(Edge)는 점이 아니라 획 방향 선으로 빨아들여 양쪽을 접는다(Procreate Liquify)", () => {
+    const stroke = [{ x: 30, y: 50 }, { x: 70, y: 50 }];
+    const edge = buildLiquifyDisplacementField(stroke, 20, 1, 100, 100, { mode: "edge" })!;
+    const pinch = buildLiquifyDisplacementField(stroke, 20, 1, 100, 100, { mode: "pinch" })!;
+    const [aboveX, aboveY] = vectorAt(edge, 50, 42);
+    const [belowX, belowY] = vectorAt(edge, 50, 58);
+    // 가로 획: 위는 아래로, 아래는 위로 움직이고(선 쪽), 선을 따라서는 움직이지 않는다.
+    expect(aboveY).toBeGreaterThan(0);
+    expect(belowY).toBeLessThan(0);
+    expect(aboveY).toBeCloseTo(-belowY, 6);
+    expect(Math.abs(aboveX)).toBeLessThan(1e-6);
+    expect(Math.abs(belowX)).toBeLessThan(1e-6);
+    // 선 위의 점은 제자리 — 점으로 모으는 오므리기와 다르다.
+    expect(vectorAt(edge, 40, 50)).toEqual([0, 0]);
+    expect(Math.abs(vectorAt(pinch, 40, 50)[0])).toBeGreaterThan(0);
+  });
+
   it.each<StudioLiquifyMode>([
     "twirl-clockwise",
     "twirl-counterclockwise",
     "pinch",
     "bloat",
+    "crystals",
+    "edge",
   ])("%s는 한 점 dab도 유효하지만 Push 한 점은 방향이 없어 null이다", (mode) => {
     expect(buildLiquifyDisplacementField([center], 12, 0.5, 100, 100, { mode })).not.toBeNull();
     expect(buildLiquifyDisplacementField([center], 12, 0.5, 100, 100)).toBeNull();

@@ -4,7 +4,7 @@ import { assertStudioBg3dRestDocumentInTransaction } from "../../modules/creator
 import { assertStudioLegacyPigmentArchiveTransition } from "../../modules/creator/studio-legacy-pigment-archive-admission";
 import { assertStudioLegacyPigmentArchiveRestDocumentInTransaction } from "../../modules/creator/studio-legacy-pigment-archive-rest-gate";
 // 창작 작품(웹툰/컷툰) CRUD — 목록/상세/생성/수정/삭제와 연결 자산 검증.
-import { and, asc, desc, eq, gt, inArray, lt, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
 import { creatorWorkSnapshotSelection } from "../../modules/creator/creator-work-snapshot-selection";
 import { readCreatorPublicationSource } from "@toonstudio/contracts/creator-publication-integrity";
 import { studioCrdtWorkAdvisoryLockQuery } from "../../modules/creator/studio-crdt.repository";
@@ -136,6 +136,8 @@ export async function listWorks(opts: {
     // 소유자가 본인 목록을 조회하면(viewerId === userId) 초안·비공개까지 포함(내 게시물 관리용).
     // 그 외에는 공개(published) + 비노출 제외(관리자 includeHidden 제외).
     const ownerView = !!opts.userId && !!opts.viewerId && opts.viewerId === opts.userId;
+    // 휴지통에 들어간 작품은 어떤 목록에도 나타나지 않는다. 복원은 휴지통에서만.
+    addWhere(isNull(creatorWorks.deletedAt));
     if (!ownerView) {
       addWhere(eq(creatorWorks.status, "published"));
       if (!opts.includeHidden) {
@@ -706,15 +708,13 @@ export async function createWork(userId: string, input: CreatorWorkInput): Promi
   });
 }
 
-
-
 export async function mutationResultForWork(
   userId: string,
   id: string,
   revision: number
 ): Promise<CreatorWorkMutationResult> {
   const detail = await getWork(id, userId);
-  if (!detail) throw new Error("작품을 찾을 수 없어요.");
+  if (!detail) throw new Error("작품을 찾을 수 없습니다.");
   const {
     pages: _pages,
     doc: _doc,
@@ -751,13 +751,13 @@ export async function updateWork(
     .from(creatorWorks)
     .where(eq(creatorWorks.id, id))
     .limit(1);
-  if (!existing) throw new Error("작품을 찾을 수 없어요.");
-  if (existing.ownerId !== userId) throw new Error("작성자만 수정할 수 있어요.");
+  if (!existing) throw new Error("작품을 찾을 수 없습니다.");
+  if (existing.ownerId !== userId) throw new Error("작성자만 수정할 수 있습니다.");
   if (baseRevision !== undefined && existing.revision !== baseRevision) {
     throw new CreatorWorkRevisionConflictError(existing.revision);
   }
   if (existing.revision >= CREATOR_WORK_REVISION_MAX) {
-    throw new Error("작품 revision 상한에 도달해 더 저장할 수 없어요.");
+    throw new Error("작품 revision 상한에 도달해 더 저장할 수 없습니다.");
   }
 
   const now = new Date();
@@ -814,13 +814,13 @@ export async function updateWork(
       .where(eq(creatorWorks.id, id))
       .limit(1)
       .for("update");
-    if (!locked) throw new Error("작품을 찾을 수 없어요.");
-    if (locked.ownerId !== userId) throw new Error("작성자만 수정할 수 있어요.");
+    if (!locked) throw new Error("작품을 찾을 수 없습니다.");
+    if (locked.ownerId !== userId) throw new Error("작성자만 수정할 수 있습니다.");
     if (baseRevision !== undefined && locked.revision !== baseRevision) {
       throw new CreatorWorkRevisionConflictError(locked.revision);
     }
     if (locked.revision >= CREATOR_WORK_REVISION_MAX) {
-      throw new Error("작품 revision 상한에 도달해 더 저장할 수 없어요.");
+      throw new Error("작품 revision 상한에 도달해 더 저장할 수 없습니다.");
     }
     if (Object.hasOwn(fields, "doc")) await admitStudioRolePipelineFullDocument(tx, userId, id, fields.doc);
     if (Object.hasOwn(fields, "doc")) await assertStudioLegacyPigmentArchiveRestDocumentInTransaction(tx, id, fields.doc, locked.doc, patch.readerCapabilities ?? []);
@@ -868,13 +868,13 @@ export async function updateWork(
         .from(creatorWorks)
         .where(eq(creatorWorks.id, id))
         .limit(1);
-      if (!current) throw new Error("작품을 찾을 수 없어요.");
-      if (current.ownerId !== userId) throw new Error("작성자만 수정할 수 있어요.");
+      if (!current) throw new Error("작품을 찾을 수 없습니다.");
+      if (current.ownerId !== userId) throw new Error("작성자만 수정할 수 있습니다.");
       if (current.revision >= CREATOR_WORK_REVISION_MAX) {
-        throw new Error("작품 revision 상한에 도달해 더 저장할 수 없어요.");
+        throw new Error("작품 revision 상한에 도달해 더 저장할 수 없습니다.");
       }
       if (baseRevision !== undefined) throw new CreatorWorkRevisionConflictError(current.revision);
-      throw new Error("작품을 수정할 수 없어요.");
+      throw new Error("작품을 수정할 수 없습니다.");
     }
 
     await tx.insert(creatorWorkRevisions).values({
@@ -914,7 +914,6 @@ export async function updateWork(
   });
 }
 
-
 // ── 삭제(작성자 또는 관리자) ─────────────────────────────────────────
 export async function deleteWork(userId: string, id: string, isAdmin: boolean): Promise<{ deleted: boolean }> {
   return withDatabaseCapability("creator.works.write", async () => {
@@ -928,7 +927,7 @@ export async function deleteWork(userId: string, id: string, isAdmin: boolean): 
       .for("update");
     if (!existing) return { deleted: false };
     if (existing.ownerId !== userId && !isAdmin) {
-      throw new Error("작성자만 삭제할 수 있어요.");
+      throw new Error("작성자만 삭제할 수 있습니다.");
     }
 
     const [generatedReference] = await transaction
@@ -947,7 +946,7 @@ export async function deleteWork(userId: string, id: string, isAdmin: boolean): 
     if (generatedReference) {
       // The FK intentionally cascades source references, but generated objects require the remote
       // last-reference state machine. Never let a racing admission bypass that cleanup boundary.
-      throw new Error("생성 소재 정리가 완료된 뒤 작품을 삭제할 수 있어요.");
+      throw new Error("생성 에셋 정리가 완료된 뒤 작품을 삭제할 수 있습니다.");
     }
 
     await deleteOwnedStudioGraphForWork(transaction, id);
@@ -964,12 +963,12 @@ export async function assertPublicCreatorWork(workId: string): Promise<void> {
   return withDatabaseCapability("creator.works.read", async () => {
     await requireCreatorCommunitySchema("creator.works.read");
     const [work] = await db
-    .select({ id: creatorWorks.id, status: creatorWorks.status, hidden: creatorWorks.hidden, ownerId: creatorWorks.userId })
+    .select({ id: creatorWorks.id, status: creatorWorks.status, hidden: creatorWorks.hidden, ownerId: creatorWorks.userId, deletedAt: creatorWorks.deletedAt })
     .from(creatorWorks)
     .where(eq(creatorWorks.id, workId))
     .limit(1);
-  if (!work || work.hidden || work.status !== "published" || isTestUserId(work.ownerId)) {
-      throw new Error("공개된 작품을 찾을 수 없어요.");
+  if (!work || work.hidden || work.status !== "published" || work.deletedAt || isTestUserId(work.ownerId)) {
+      throw new Error("공개된 작품을 찾을 수 없습니다.");
     }
   });
 }

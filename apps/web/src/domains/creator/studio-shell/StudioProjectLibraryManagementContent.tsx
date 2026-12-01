@@ -19,6 +19,7 @@ import { STUDIO_PROJECT_LIBRARY_MANAGEMENT_DESCRIPTIONS, STUDIO_PROJECT_LIBRARY_
 import { StudioDialogueSampleStart } from "../workspace/StudioDialogueSampleStart";
 import { StudioExampleProjectBanner } from "../workspace/StudioExampleProjectBanner";
 import { StudioSampleManuscriptCard } from "../workspace/StudioSampleManuscriptCard";
+import { StudioTeamTrashPanel } from "../studio-team-trash/StudioTeamTrashPanel";
 import type { StudioProjectLibraryManagementController } from "./useStudioProjectLibraryManagementController";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
@@ -199,6 +200,11 @@ export function StudioProjectLibraryManagementContent({
 
   return (
     <>
+      {view === "trash" ? (
+        <div className="mt-5">
+          <StudioTeamTrashPanel />
+        </div>
+      ) : null}
       {visibleProjects.length === 0 ? (
         view === "active" && !query ? (
           <div className="studio-library-workspace" data-studio-project-sections="true" data-has-recent-work={Boolean(showServerResume)}>
