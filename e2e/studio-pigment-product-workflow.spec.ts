@@ -300,6 +300,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("기본 권리 차단과 자체 안료 선택·SQLite 저장·재열기·원고 입력·내구 저장·PNG/SVG", async ({ page }, testInfo) => {
+  test.setTimeout(240_000); // SQLite, full editor reload, and three real exports use separate readiness checks.
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await page.goto("/studio/assets/brushes/new", { waitUntil: "domcontentloaded" });
@@ -342,17 +343,48 @@ test("기본 권리 차단과 자체 안료 선택·SQLite 저장·재열기·�
   await expect(page.locator("[data-studio-brush-active-pill]")).toContainText("QA 자체 안료 기능 보존");
   const originalUrl = page.url();
   const key = currentKey(page);
-  const emptyPng = await downloadPng(page, testInfo, "before-drawing.png");
+  // Fit through the real view controls; a visible Konva stage alone can still be covered by chrome.
+  await page.getByRole("group", { name: "캔버스 상태 및 보기", exact: true })
+    .getByRole("button", { name: "맞춤", exact: true }).click();
   await page.locator('[data-studio-rail-tool-id="pen"]').click();
-  const stage = page.locator("[data-studio-canvas-viewport] .konvajs-content").first();
-  await expect(stage).toBeVisible();
-  const box = await stage.boundingBox();
-  if (!box) throw new Error("실제 문서 Canvas 위치를 읽지 못했습니다.");
-  await page.mouse.move(box.x + box.width * 0.25, box.y + Math.min(180, box.height * 0.3));
+  const emptyPng = await downloadPng(page, testInfo, "before-drawing.png");
+  const viewport = page.locator("[data-studio-canvas-viewport]:visible");
+  await expect(viewport).toHaveCount(1);
+  const stage = viewport.locator(".konvajs-content:visible");
+  await expect(stage).toHaveCount(1);
+  const stroke = await stage.evaluate((element) => {
+    const viewport = element.closest("[data-studio-canvas-viewport]")?.getBoundingClientRect();
+    if (!viewport) return null;
+    const bounds = element.getBoundingClientRect();
+    const left = Math.max(0, bounds.left, viewport.left);
+    const top = Math.max(0, bounds.top, viewport.top);
+    const width = Math.min(window.innerWidth, bounds.right, viewport.right) - left;
+    const height = Math.min(window.innerHeight, bounds.bottom, viewport.bottom) - top;
+    if (width < 40 || height < 40) return null;
+    // Check the same interpolated points Playwright will use, not just the ends.
+    const points = Array.from({ length: 19 }, (_, index) => ({
+      x: left + width * (0.32 + 0.36 * index / 18),
+      y: top + height * (0.40 + 0.20 * index / 18),
+    }));
+    return points.every(({ x, y }) => {
+      const hit = document.elementFromPoint(x, y);
+      return hit instanceof HTMLCanvasElement && element.contains(hit);
+    }) ? { start: points[0]!, end: points[18]! } : null;
+  });
+  if (!stroke) throw new Error("실제 원고 캔버스에서 가려지지 않은 그리기 경로를 찾지 못했습니다.");
+  await page.mouse.move(stroke.start.x, stroke.start.y);
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.65, box.y + Math.min(260, box.height * 0.45), { steps: 18 });
+  await page.mouse.move(stroke.end.x, stroke.end.y, { steps: 18 });
   await page.mouse.up();
-  await expect.poll(async () => records((await savedPage(page, key)).elements).filter((element) => element.type === "draw").length).toBeGreaterThan(0);
+  const drawnPng = await downloadPng(page, testInfo, "after-drawing.png");
+  expect(await pixelsChanged(page, emptyPng, drawnPng)).toBeGreaterThan(8);
+  await expect.poll(async () => {
+    const saved = await readDurableStudioAutosaveDocument(page, key);
+    if (!saved) return 0; // First write may still be pending; malformed present data still fails.
+    const selected = saved.pagesList.find((candidate) => candidate.id === saved.currentPageId);
+    if (!selected) throw new Error("저장된 원고에 현재 페이지가 없습니다.");
+    return records(selected.elements).filter((element) => element.type === "draw").length;
+  }, { timeout: 15_000 }).toBeGreaterThan(0);
   const committedPage = await savedPage(page, key);
   const drawn = records(committedPage.elements).find((element) => element.type === "draw");
   if (!drawn) throw new Error("제품 pointer 경로가 획을 커밋하지 못했습니다.");

@@ -117,8 +117,8 @@ export const SEMINAR_PREP_QUESTIONS: readonly SeminarPrepQuestion[] = [
   {
     question: t("오픈소스를 고쳐 쓰면 유지 비용과 라이선스 부담은 어떻게 됩니까?", "What does patching open source cost in upkeep and license burden?"),
     answer: t(
-      "pnpm 패치 12개와 포크 1개(wgpu 30.0.1)는 정확한 버전에 묶여 있어 올릴 때 다시 검토합니다. wgpu의 장치 연결은 toon-fabric으로 켜고 보안·도구 수정은 공통 적용하며, braces는 레지스트리 3.0.3에 중첩 깊이 100 가드 패치를 얹었으므로 새 권고는 패치와 함께 직접 확인합니다. 패치 3개로 unsafe-eval 의존성을 줄였고, 빌드가 생성한 고지를 바탕으로 소유자가 라이선스 의무 이행을 결정합니다.",
-      "The twelve pnpm patches and one fork (wgpu 30.0.1) are pinned and need review when upgraded. wgpu's device adoption needs toon-fabric, its security and tooling patch applies to all builds, and braces is registry 3.0.3 with a depth-100 guard patch, so new advisories need manual checks together with the patch. Three patches reduce reliance on unsafe-eval, and the owner uses build-generated notices to decide how to meet the license obligations.",
+      "pnpm 패치 9개와 포크 2개(wgpu 30.0.1, braces)는 정확한 버전에 묶여 있어 올릴 때 다시 검토합니다. wgpu의 장치 연결은 toon-fabric으로 켜고 보안·도구 수정은 공통 적용하며, braces에는 중첩 깊이 100 가드가 있어 새 권고는 직접 확인합니다. 패치 3개로 unsafe-eval 의존성을 줄였고, 빌드가 생성한 고지를 바탕으로 소유자가 라이선스 의무 이행을 결정합니다.",
+      "The nine pnpm patches and two forks (wgpu 30.0.1 and braces) are pinned and need review when upgraded. wgpu's device adoption needs toon-fabric, its security and tooling patch applies to all builds, and the braces depth-100 guard needs manual advisory checks. Three patches reduce reliance on unsafe-eval, and the owner uses build-generated notices to decide how to meet the license obligations.",
     ),
     glossaryId: "pnpm-patch-fork",
     atlasId: "oss-pnpm-patches-no-unsafe-eval",
@@ -152,8 +152,8 @@ export const SEMINAR_PREP_QUESTIONS: readonly SeminarPrepQuestion[] = [
   {
     question: t("기기 안 AI 모델은 얼마나 크고, 정확도는 어떻습니까?", "How big are the on-device AI models, and how accurate are they?"),
     answer: t(
-      "기능은 7종이고 ONNX 모델 파일 10개의 합계가 157,764,436바이트(가장 큰 채색 모델이 약 79MB)라 처음 켤 때 한 번 내려받으며, 받은 바이트의 SHA-256이 등록값과 다르면 거절합니다. WebGPU가 안 되는 기기는 느린 WASM으로 돌고, 번역 모델(약 123MB)은 아직 배포에 배치하지 않아 사전 변환과 원문 검색이 대신합니다. 모델 간 정확도 비교 수치는 저장소에서 확인하지 못했고(미확인, 말풍선 글자 인식기만 원 모델 카드가 적은 한국어 줄 정확도 88.0%를 고지에 옮겨 적음), 속도는 Node+WASM 중앙값 1건(2026-10-03)만 있으며 채색 모델은 2019년 모델이라 512×512 고정에 옅은 파스텔 색감입니다.",
-      "There are seven features, and the ten ONNX model files total 157,764,436 bytes (the largest, the colorizing model, is about 79 MB); they download once on first use and are rejected if the SHA-256 of the received bytes differs from the registry. Devices without WebGPU run the slower WASM path, and the translation model (about 123 MB) is not yet placed in the deployment, so dictionary conversion and original-text search stand in. No figures comparing model accuracy were found in the repository (unconfirmed; only the balloon text recognizer's notice quotes the upstream model card's 88.0% Korean line accuracy), speed is recorded only as one Node plus WASM median (2026-10-03), and the colorizing model is a 2019 model fixed at 512x512 with pale pastel colors.",
+      "기능은 8종이고 ONNX 모델 파일 11개의 합계가 176,890,703바이트(가장 큰 채색 모델이 약 79MB)라 처음 켤 때 한 번 내려받으며, 받은 바이트의 SHA-256이 등록값과 다르면 거절합니다. WebGPU가 안 되는 기기는 느린 WASM으로 돌고, 번역 모델(약 123MB)은 아직 배포에 배치하지 않아 사전 변환과 원문 검색이 대신합니다. 모델 간 정확도 비교 수치는 저장소에서 확인하지 못했고(미확인, 말풍선 글자 인식기만 원 모델 카드가 적은 한국어 줄 정확도 88.0%를 고지에 옮겨 적음), 속도는 Node+WASM 중앙값 1건(2026-10-03)만 있으며 채색 모델은 2019년 모델이라 512×512 고정에 옅은 파스텔 색감입니다.",
+      "There are eight features, and the eleven ONNX model files total 176,890,703 bytes (the largest, the colorizing model, is about 79 MB); they download once on first use and are rejected if the SHA-256 of the received bytes differs from the registry. Devices without WebGPU run the slower WASM path, and the translation model (about 123 MB) is not yet placed in the deployment, so dictionary conversion and original-text search stand in. No figures comparing model accuracy were found in the repository (unconfirmed; only the balloon text recognizer's notice quotes the upstream model card's 88.0% Korean line accuracy), speed is recorded only as one Node plus WASM median (2026-10-03), and the colorizing model is a 2019 model fixed at 512x512 with pale pastel colors.",
     ),
     glossaryId: "onnx",
     atlasId: "onnx-runtime-web-inference",

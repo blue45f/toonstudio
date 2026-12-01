@@ -7,11 +7,12 @@
  * only a click promotes that candidate into document history.
  */
 import { Ban, Check, Eye, Image, PencilRuler, TriangleAlert } from "lucide-react";
-import { useId } from "react";
+import { useId, useRef } from "react";
 
 import { useCharacterRuntimeThumbnail } from "../character-platform/thumbnail/character-runtime-thumbnail-store";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
+import { useCharacterFaceThumbnail } from "./character-face-thumbnail-source";
 import { useCharacterHairThumbnail } from "./character-hair-thumbnail-source";
 import { CharacterSlotPreview } from "./character-shaper-preview";
 import { characterGridDirectionForKey, describeAvailabilityBadge } from "./character-shaper-ui-model";
@@ -21,6 +22,17 @@ import type { CharacterSlotCardProps } from "./character-shaper-ui-contract";
 import type { KeyboardEvent } from "react";
 
 import { cn } from "@/shared/lib/utils";
+
+/** 카드 미리보기 종류 배지(이름 · 설명). 렌더는 실제 3D, 도해는 모양 설명이다. */
+const KIND_BADGE = {
+  runtime: { label: "현재 조합 · 실제 3D", title: "현재 선택한 전체 캐릭터 조합의 실제 이미지예요." },
+  "hair-render": { label: "헤어 렌더 · 실제 3D", title: "실제 헤어 생성기로 지금 모델 두상에 씌워 그린 이미지예요(지금 헤어 색 기준)." },
+  "face-render": {
+    label: "얼굴 렌더 · 실제 3D",
+    title: "지금 모델 머리에 이 카드만 바꿔 적용해 따로 그린 실제 3D 이미지예요(다른 얼굴 슬롯은 지금 선택 그대로).",
+  },
+  diagram: { label: "모양 도해", title: "모양을 설명하는 도해예요. 실제 적용 결과는 3D 화면에서 확인하세요." },
+} as const;
 
 const BADGE_TONE_CLASS = {
   good: "border-good/40 bg-good/10 text-good",
@@ -43,13 +55,19 @@ export function CharacterSlotCard({
   onKeyNavigate,
 }: CharacterSlotCardProps) {
   const detailId = useId();
+  const previewRef = useRef<HTMLSpanElement>(null);
   const capturedThumbnail = useCharacterRuntimeThumbnail(entry.id);
   // 헤어 카드는 전신 합성 대신 실제 헤어 생성기로 머리만 크롭한 렌더를 쓴다(A-07).
   const hairRender = useCharacterHairThumbnail(entry.preview.kind === "hair" ? entry.preview : null, selected);
+  // 얼굴 파츠 카드는 지금 모델 머리의 격리된 복제본에 그 카드만 적용한 렌더를 쓴다(G11). 화면에 보일 때만 요청한다.
+  const faceRender = useCharacterFaceThumbnail(entry, previewRef);
   // The recorder captures the committed composite, not an isolated candidate. Only the selected
   // card may truthfully label that image as its own runtime result.
-  const runtimeThumbnail = selected && entry.preview.kind !== "hair" ? capturedThumbnail : null;
-  const kindLabel = runtimeThumbnail ? "현재 조합 · 실제 3D" : hairRender ? "헤어 렌더 · 실제 3D" : "모양 도해";
+  const runtimeThumbnail = selected && entry.preview.kind !== "hair" && !faceRender.url ? capturedThumbnail : null;
+  const kind = runtimeThumbnail ? "runtime" : hairRender ? "hair-render" : faceRender.url ? "face-render" : "diagram";
+  const kindLabel = KIND_BADGE[kind].label;
+  const kindTitle = kind === "diagram" && faceRender.fallbackReason
+    ? `${KIND_BADGE.diagram.title} ${faceRender.fallbackReason}` : KIND_BADGE[kind].title;
   const badge = describeAvailabilityBadge(availability);
   const unavailable = availability.status === "unavailable";
   const showBadge = availability.status !== "available";
@@ -98,6 +116,7 @@ export function CharacterSlotCard({
       onKeyDown={handleKeyDown}
     >
       <span
+        ref={previewRef}
         className={cn(
           "relative block w-full overflow-hidden bg-canvas/70",
           compact ? "aspect-[4/3] max-h-28" : "aspect-[4/5]",
@@ -111,15 +130,22 @@ export function CharacterSlotCard({
             draggable={false}
             className="h-full w-full object-contain"
           />
+        ) : faceRender.url ? (
+          // 대체 텍스트는 도해의 접근 이름과 같은 카드 이름이라 렌더 전후로 카드 낭독이 바뀌지 않는다.
+          <img
+            src={faceRender.url}
+            alt={entry.label}
+            draggable={false}
+            data-character-face-render="true"
+            className="h-full w-full object-cover"
+          />
         ) : (
           <CharacterSlotPreview spec={entry.preview} selected={selected} className="h-full w-full" title={entry.label} />
         )}
-        <span data-character-slot-card-kind={runtimeThumbnail ? "runtime" : hairRender ? "hair-render" : "diagram"}
-          title={runtimeThumbnail ? "현재 선택한 전체 캐릭터 조합의 실제 이미지예요."
-            : hairRender ? "실제 헤어 생성기로 지금 모델 두상에 씌워 그린 이미지예요(지금 헤어 색 기준)."
-              : "모양을 설명하는 도해예요. 실제 적용 결과는 3D 화면에서 확인하세요."}
+        <span data-character-slot-card-kind={kind}
+          title={kindTitle}
           className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full border border-line/70 bg-panel/85 px-1.5 py-0.5 text-[0.68rem] font-semibold text-fg-2 opacity-85 backdrop-blur transition-opacity group-hover:opacity-100">
-          {runtimeThumbnail || hairRender ? <Image size={9} aria-hidden /> : <PencilRuler size={9} aria-hidden />}
+          {kind === "diagram" ? <PencilRuler size={9} aria-hidden /> : <Image size={9} aria-hidden />}
           <span data-character-slot-card-kind-label="true">{kindLabel}</span>
         </span>
         {previewed ? (

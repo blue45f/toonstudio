@@ -716,15 +716,8 @@ export async function mutationResultForWork(
   const detail = await getWork(id, userId);
   if (!detail) throw new Error("작품을 찾을 수 없어요.");
   const {
-    pages: _pages,
-    doc: _doc,
-    isOwner: _isOwner,
-    revision: _detailRevision,
-    updatedAt: _updatedAt,
-    series: _series,
-    prevEpisode: _prevEpisode,
-    nextEpisode: _nextEpisode,
-    challenge: _challenge,
+    pages: _pages, doc: _doc, isOwner: _isOwner, revision: _detailRevision, updatedAt: _updatedAt,
+    series: _series, prevEpisode: _prevEpisode, nextEpisode: _nextEpisode, challenge: _challenge,
     ...summary
   } = detail;
   return { ...summary, revision };

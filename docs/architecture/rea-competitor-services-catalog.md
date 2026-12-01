@@ -1269,8 +1269,8 @@
 - **DOM 예산**: 관측 `616 DOM` <= 목표 `950 DOM`
 - **도메인 요약**:
   - LlamaGen·투닝플러스·젠툰·Dashtoon·Comicai 스토리→웹툰 12대 엔진 변환 + Mangaplay AI-Free 실시간 코믹 마크업 콘티
-  - 기기 안 말풍선 글자 읽기(한국어·영어 가로쓰기)·무료 텍스트 AI 번역·원문 지우기·식자(Mantra·Ichigo·Mokuro·cotrans·letr.ai 참조, 2026-11-30 정정: 이전의 18개국어 자동 식자는 근거 없음) + IC-Light/Clipdrop 2D 법선 재조명 + BYOK 12키 자동 로테이션 + 로컬 출처·No-AI 메타데이터 표시 + 그림 레이어 무료 AI 지우기·채우기·넓히기(지우기는 기기 안 기본, Photoshop 생성형 채우기·생성형 확장 참조)
-- **세부 고도화 내재화 기능 (13개)**:
+  - 기기 안 말풍선 글자 읽기(한국어·영어 가로쓰기)·무료 텍스트 AI 번역·원문 지우기·식자(Mantra·Ichigo·Mokuro·cotrans·letr.ai 참조, 2026-11-30 정정: 이전의 18개국어 자동 식자는 근거 없음) + 자동 명암 AI 입체(기기 안 깊이 → 그림자·빛 레이어) + BYOK 12키 자동 로테이션 + 로컬 출처·No-AI 메타데이터 표시 + 그림 레이어 무료 AI 지우기·채우기·넓히기(지우기는 기기 안 기본, Photoshop 생성형 채우기·생성형 확장 참조)
+- **세부 고도화 내재화 기능 (14개)**:
   1. **LlamaGen·투닝플러스·젠툰 스토리→웹툰 & Mangaplay AI-Free 실시간 마크업 콘티** (`studio-story-to-webtoon-fountain`): **92 / 100**
      - **REA 역공학 메커니즘**: LlamaGen·투닝플러스 줄거리→컷 자동 분해기와 Mangaplay Fountain 코믹 마크업(`## PANEL`, `@화자(DNA)`, `!SFX`) 실시간 파서를 통합
      - **내재화 모듈**: `apps/web/src/domains/creator/studio-shell/StudioStoryToWebtoonStartupWorkbench.tsx`
@@ -1287,6 +1287,11 @@
      - **한계**: 모델 해상도 1024²라 넓게 칠할수록 흐려진다. 사용자 하루 10장·서비스 전체 하루 약 75장을 다른 무료 이미지 기능과 나눠 쓴다. 넓힌 그림을 담는 정사각형 한 변이 4096px(휴대 기기 약 2,896px)를 넘거나 그림을 돌렸으면 넓힐 수 없다. 리빙 잉크·Hokusai 획 레이어는 고치지 않는다. 개인 이미지 키 편집 경로는 아직 연결하지 않았고 결과는 한 번에 하나다.
      - **내재화 모듈**: `apps/web/src/domains/creator/ai/StudioFreeImageLayerEditDialog.tsx`, `apps/web/src/domains/creator/ai/studio-free-image-layer-edit.ts`
      - **참조 서비스**: Adobe Photoshop (Generative Fill·Generative Expand), Krita AI Diffusion (Selection Fill), LayerAI
+  1. **자동 명암 AI 입체 — 기기 안 깊이로 그림자·빛 레이어 (CLIP STUDIO Shading Assist, Clipdrop Relight, LayerAI Change Lighting, IC-Light 참조)** (`studio-shading-assist-ondevice-depth`): **75 / 100**
+     - **REA 역공학 메커니즘(2026-12-01 REA 9회차)**: 선택한 그림 레이어를 전용 워커의 WASM에서 Depth Anything V2 Small(q4f16, Apache-2.0, 19.1MB)로 읽어 상대 깊이를 얻고, 칠한 영역 안에서 정규화한 깊이에 실루엣 팽창을 섞어(둥글기) 가우스로 다듬은 뒤 소벨 법선(Y 위, 노멀맵 필터와 같은 규약)을 만든다. 광원 볼의 방위·고도로 N·L을 계산해 셀 단계 그림자(곱하기·아래 레이어에 클리핑)와 림·하이라이트(스크린) 레이어 두 장을 원본 바로 위에 얹는다. 그림은 서버로 보내지 않고 커밋 한 번·Undo 한 번으로 반영한다. 바로 합성을 고르면 원본을 숨김·잠금 백업으로 한 번만 남긴다. 모드 패널의 조명 액션, AI 도구 팝오버, 생성 큐 안내 버튼, 확장 도구 카드가 같은 패널을 연다.
+     - **한계**: 눈·머리카락 같은 세부는 정확하지 않고, 이미 칠한 그림자는 그대로 남는다. 선화가 다른 레이어에 있으면 형태를 덜 정확하게 읽는다. 가로세로 2:1을 넘거나 16MP를 넘는 그림은 읽지 않는다. 처음 쓸 때 모델 19MB를 내려받고, 읽기에 수 초~수십 초와 일시 메모리 약 1GB가 든다. WebGPU는 아직 쓰지 않는다.
+     - **내재화 모듈**: `apps/web/src/domains/creator/shading/StudioShadingAssistWiredPanel.tsx`, `apps/web/src/domains/creator/onnx-depth/studio-onnx-depth-anything.ts`
+     - **참조 서비스**: CLIP STUDIO PAINT (Shading Assist), Clipdrop Relight, LayerAI (Change Lighting), IC-Light, Depth Anything V2
   1. **15개 세부직무 3단계 밀도(Zen 86%) & SAI2/ComfyUI/InvokeAI/SAM 2·로컬 출처 메타데이터 표시** (`studio-15role-zen-3d-lt`): **93 / 100**
      - **REA 역공학 메커니즘**: Photopea(403 DOM)·Excalidraw(206 DOM) 초경량 셸을 역공학해 Zen(86% 캔버스)·직무 문맥형(76%)·워크벤치(64%) 3단계 밀도 전환을 구현
      - **내재화 모듈**: `apps/web/src/domains/creator/studio-shell/StudioCompetitorCapabilityPanel.tsx`
@@ -1295,6 +1300,7 @@
      - **REA 역공학 메커니즘**: IC-Light·Clipdrop Relight 2D 법선 추정 기반 실시간 림라이트/역광 재조명과 YOLOv8 컷/말풍선 바운딩박스 자동 검출·SVG 벡터화를 결합
      - **내재화 모듈**: `apps/web/src/domains/creator/studio-shell/StudioStoryToWebtoonStartupWorkbench.tsx`
      - **참조 서비스**: IC-Light Studio, Clipdrop Relight, InstantID Face, IP-Adapter FaceID, IDM-VTON Outfit, YOLOv8 Comic Detector, Vectorizer.AI, Lazy Nezumi Pro
+     - **정정(2026-12-01)**: 이 워크벤치의 재조명 모드에는 픽셀 처리가 없다(이제 모드 이름 끝에 "(미리보기)"를 붙인다). 재조명의 실제 구현은 위 `studio-shading-assist-ondevice-depth`(자동 명암 AI 입체)다. YOLOv8 검출·InstantID·Vectorizer.AI 선화화를 내재화했다는 근거는 없다(말풍선 검출은 REA 7회차 `studio-letr-losy-multilingual-lettering` 항목). 점수 재평가는 별도 과제로 남긴다(REA 8회차 결정과 같다).
   1. **PixAI·SeaArt·Graphite.rs 절차적 벡터 & 18개국어 실시간 식자·Phaser/3D 번들 코드 스플리팅** (`studio-pixai-graphite-18lang-simulrelease`): **93 / 100**
      - **REA 역공학 메커니즘**: Graphite.rs 비파괴 절차적 벡터 노드와 PixAI·SeaArt 캐릭터 LoRA 포즈 잠금, Phaser(1.2MB) 타입 전용 임포트 코드 스플리팅을 결합
      - **내재화 모듈**: `apps/web/src/domains/creator/virtual-space/studio-virtual-space-sprite-crossfade-runtime.ts`

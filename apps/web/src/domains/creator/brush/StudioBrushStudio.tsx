@@ -112,6 +112,7 @@ import {
   type StudioBrushLiveTestPadProps,
 } from "./StudioBrushLiveTestPad";
 import { StudioBrushScatterControls } from "./StudioBrushScatterControls";
+import { StudioBrushTaperLengthControls } from "./StudioBrushTaperLengthControls";
 import { RangeRow, ToggleRow } from "./StudioBrushSettingRows";
 import { StudioBrushUnifiedMediaControls } from "./StudioBrushUnifiedMediaControls";
 
@@ -880,26 +881,7 @@ export function StudioBrushStudio({
         checked={settings.taper.enabled}
         onChange={(enabled) => onSettingsChange(updateStudioBrushDynamicsTaper(settings, { enabled }))}
       />
-      <RangeRow
-        label="시작 테이퍼 길이"
-        value={settings.taper.startLength}
-        min={0}
-        max={0.45}
-        step={0.01}
-        display={`${Math.round(settings.taper.startLength * 100)}%`}
-        hint="획 전체 길이 대비 시작 구간"
-        onChange={(startLength) => onSettingsChange(updateStudioBrushDynamicsTaper(settings, { startLength }))}
-      />
-      <RangeRow
-        label="끝 테이퍼 길이"
-        value={settings.taper.endLength}
-        min={0}
-        max={0.45}
-        step={0.01}
-        display={`${Math.round(settings.taper.endLength * 100)}%`}
-        hint="획 전체 길이 대비 끝 구간"
-        onChange={(endLength) => onSettingsChange(updateStudioBrushDynamicsTaper(settings, { endLength }))}
-      />
+      <StudioBrushTaperLengthControls settings={settings} onSettingsChange={onSettingsChange} />
       <RangeRow
         label="끝 최소 굵기"
         value={settings.taper.minSizeRatio}

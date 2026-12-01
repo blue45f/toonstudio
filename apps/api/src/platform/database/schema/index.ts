@@ -24,6 +24,7 @@ export * from "./membership-wallet.schema";
 export * from "./studio-review-policy.schema";
 
 export * from "./team-workspace.schema";
+export * from "./team-subscription.schema";
 export * from "./stage-gate.schema";
 
 export * from "./organization.schema";
@@ -47,3 +48,4 @@ export * from "./studio-scoped-write.schema";
 export * from "./service-incident.schema";
 export * from "./marketplace-settlement.schema";
 export * from "./team-subscription.schema";
+export * from "./education.schema";

@@ -92,7 +92,7 @@ function ShelfSkeleton() {
   );
 }
 
-export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced, onInsertLtLayers, outputTarget = "canvas" }: StudioCharacterShaperDialogProps) {
+export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced, onInsertLtLayers, outputTarget = "canvas", projectFile }: StudioCharacterShaperDialogProps) {
   const t = useT();
   useStudio3dVisualViewport(h.dialogRef as RefObject<HTMLElement | null>);
   const isDesktop = useMediaQuery(CHARACTER_SHAPER_DESKTOP_QUERY);
@@ -606,6 +606,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
       compact={layout === "mobile"}
       collapsedSettings
       outputTarget={outputTarget}
+      projectFile={projectFile}
     />
   );
 

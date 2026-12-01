@@ -35,8 +35,8 @@ describe("studio liquify pointer ownership", () => {
     }
   );
 
-  it("Push와 생략된 기존 호출은 이동하지 않은 단일 탭을 계속 버린다", () => {
-    for (const mode of [undefined, "push"] as const) {
+  it("Push·왼쪽·오른쪽 밀기와 생략된 기존 호출은 이동하지 않은 단일 탭을 계속 버린다", () => {
+    for (const mode of [undefined, "push", "push-left", "push-right"] as const) {
       const point = { x: 0.3, y: 0.3 };
       const session = beginStudioLiquifyPointerSession({
         elId: "image-1",
@@ -45,7 +45,7 @@ describe("studio liquify pointer ownership", () => {
         pointer: { pointerId: 9, pointerType: "mouse" },
         mode,
       })!;
-      expect(session.mode).toBe("push");
+      expect(session.mode).toBe(mode ?? "push");
       expect(endStudioLiquifyPointerSession(
         session,
         { pointerId: 9 },

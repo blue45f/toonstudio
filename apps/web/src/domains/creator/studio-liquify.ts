@@ -40,6 +40,7 @@ import {
   LIQUIFY_MAX_FIELD_CELLS,
   LIQUIFY_MAX_INPUT_POINTS,
   LIQUIFY_MAX_DISPLACEMENT_RADIUS_RATIO,
+  isDirectionalStudioLiquifyMode,
   normalizeStudioLiquifyMode,
   type StudioLiquifyBrushDynamics,
   type StudioLiquifyMode,
@@ -283,7 +284,8 @@ export function planLiquifyBrushDabs(
   const mode = normalizeStudioLiquifyMode(options.mode);
   const radius = Number.isFinite(radiusPx) ? Math.max(0, radiusPx) : 0;
   const baseStrength = clampFloat(strength, 0, 1);
-  const minimumPointCount = mode === "push" ? 2 : 1;
+  const directional = isDirectionalStudioLiquifyMode(mode);
+  const minimumPointCount = directional ? 2 : 1;
   if (
     points.length < minimumPointCount
     || points.length > LIQUIFY_MAX_INPUT_POINTS
@@ -313,11 +315,11 @@ export function planLiquifyBrushDabs(
   const minimumRadiusRatio = clampFloat(options.minimumRadiusRatio ?? 0, 0, 1);
   const dabs: LiquifyBrushDab[] = [];
   let estimatedCellVisits = 0;
-  const startIndex = mode === "push" ? 1 : 0;
+  const startIndex = directional ? 1 : 0;
   for (let index = startIndex; index < resampled.length; index += 1) {
     if ((index & 31) === 0) throwIfLiquifyAborted(options.signal);
     const point = resampled[index]!;
-    const previous = mode === "push" ? resampled[index - 1]! : point;
+    const previous = directional ? resampled[index - 1]! : point;
     const pressure = clampFloat(point.pressure ?? 1, 0, 1);
     const radiusScale = options.pressureAffectsRadius
       ? minimumRadiusRatio + (1 - minimumRadiusRatio) * pressure
@@ -340,8 +342,8 @@ export function planLiquifyBrushDabs(
       previousY: previous.y,
       radius: dabRadius,
       strength: dabStrength,
-      moveX: mode === "push" ? (point.x - previous.x) * dabStrength : 0,
-      moveY: mode === "push" ? (point.y - previous.y) * dabStrength : 0,
+      moveX: directional ? (point.x - previous.x) * dabStrength : 0,
+      moveY: directional ? (point.y - previous.y) * dabStrength : 0,
     });
   }
   return { dabs, estimatedCellVisits, complete };
@@ -433,7 +435,8 @@ export function buildLiquifyDisplacementField(
   const s = Number.isFinite(strength) ? Math.min(1, Math.max(0, strength)) : 0;
   const w = Number.isFinite(canvasW) ? Math.max(0, Math.round(canvasW)) : 0;
   const h = Number.isFinite(canvasH) ? Math.max(0, Math.round(canvasH)) : 0;
-  const minimumPointCount = mode === "push" ? 2 : 1;
+  const directional = isDirectionalStudioLiquifyMode(mode);
+  const minimumPointCount = directional ? 2 : 1;
   if (points.length < minimumPointCount || R <= 0 || s <= 0 || w <= 0 || h <= 0) return null;
 
   const plan = planLiquifyBrushDabs(points, R, s, options);
@@ -448,7 +451,7 @@ export function buildLiquifyDisplacementField(
     if (dab.y - dab.radius < minY) minY = dab.y - dab.radius;
     if (dab.x + dab.radius > maxX) maxX = dab.x + dab.radius;
     if (dab.y + dab.radius > maxY) maxY = dab.y + dab.radius;
-    if (mode === "push") {
+    if (directional) {
       if (dab.previousX - dab.radius < minX) minX = dab.previousX - dab.radius;
       if (dab.previousY - dab.radius < minY) minY = dab.previousY - dab.radius;
       if (dab.previousX + dab.radius > maxX) maxX = dab.previousX + dab.radius;
@@ -510,7 +513,7 @@ export function buildLiquifyDisplacementField(
     const curr = plan.dabs[i]!;
     const segX = curr.moveX;
     const segY = curr.moveY;
-    if (mode === "push" && segX === 0 && segY === 0) continue;
+    if (directional && segX === 0 && segY === 0) continue;
     const [edgeX, edgeY] = mode === "edge" ? liquifyEdgeDirection(plan.dabs, i) : [1, 0];
 
     const localRadius = Math.ceil(curr.radius);
@@ -530,6 +533,13 @@ export function buildLiquifyDisplacementField(
         const idx = rowOffset + (x - originX);
         if (mode === "push") {
           accumulate(idx, segX * weight, segY * weight);
+          continue;
+        }
+
+        if (mode === "push-left" || mode === "push-right") {
+          // 이동 벡터를 90° 돌려 진행 방향의 왼쪽(화면 좌표 (y, −x))·오른쪽(−y, x)으로 민다(CSP Push left·right).
+          const side = mode === "push-left" ? 1 : -1;
+          accumulate(idx, side * segY * weight, -side * segX * weight);
           continue;
         }
 

@@ -18,6 +18,7 @@ import type {
   CharacterSlotKind,
 } from "./character-shaper-contract";
 import type { CharacterOutputFraming } from "./character-shaper-framing";
+import type { CharacterProjectFileControl } from "./use-character-project-file";
 import type { CharacterDocumentV2 } from "../character-platform/document/character-document-v2";
 import type { CharacterPartPresetV1 } from "../character-platform/presets/character-part-preset";
 import type { StudioVrmPoserHost } from "../vrm/StudioVrmPoserHost";
@@ -52,6 +53,11 @@ export interface CharacterShaperBinding {
   readonly history: CharacterShaperHistoryState;
   /** Non-null while the host cannot accept mutations; the UI shows this instead of failing silently. */
   readonly busyReason: string | null;
+  /**
+   * 모델·캐릭터 전환을 막는 이유(프로젝트 파일 열기·저장 중). 렌더 문제처럼 오래 남을 수 있는 busyReason과 달리
+   * 작업이 끝나면 풀린다. 요약 바 모델 선택처럼 busyReason으로는 잠그지 않는 전환 경로가 이 값을 본다.
+   */
+  readonly modelSwitchLockReason?: string | null;
   readonly handSide: CharacterHandSide;
   readonly compareActive: boolean;
   /** Candidate currently rendered only as a transient, non-document preview. */
@@ -144,6 +150,8 @@ export interface StudioCharacterShaperDialogProps {
   /** Render the legacy builder instead (고급 편집). The shell owns the toggle button. */
   readonly onOpenAdvanced?: () => void;
   readonly outputTarget?: CharacterShaperOutputTarget;
+  /** 프로젝트 파일 저장·열기(셰이퍼 표면이 소유한다). 없으면 독에 버튼을 두지 않는다. */
+  readonly projectFile?: CharacterProjectFileControl;
 }
 
 export interface CharacterShaperSummaryBarProps {
@@ -220,6 +228,7 @@ export interface CharacterShaperOutputDockProps {
   readonly framing?: CharacterOutputFraming;
   readonly onFramingChange?: (value: CharacterOutputFraming) => void;
   readonly outputTarget?: CharacterShaperOutputTarget;
+  readonly projectFile?: CharacterProjectFileControl;
 }
 
 export interface CharacterShaperPaintHudProps {
