@@ -80,6 +80,20 @@ export interface TeamSubscriptionCharge {
   readonly createdAt: string;
 }
 
+export interface TeamSubscriptionTier {
+  readonly id: TeamSubscriptionTierId;
+  readonly name: string;
+  readonly monthlyPriceKrw: number;
+  /** 저장용량 한도(GB). 제작사처럼 고정 값이 없으면 null(별도 협의)이다. */
+  readonly storageGb: number | null;
+  /** 좌석 수 상한. 제작사처럼 고정 값이 없으면 null(별도 협의)이다. */
+  readonly seatCap: number | null;
+}
+
+export function listTeamSubscriptionTiers(): Promise<{ tiers: TeamSubscriptionTier[] }> {
+  return api.get<{ tiers: TeamSubscriptionTier[] }>("/team-subscriptions/tiers");
+}
+
 export function getTeamSubscriptionStatus(
   organizationId: string,
 ): Promise<TeamSubscriptionStatus> {
