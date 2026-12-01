@@ -95,6 +95,7 @@ Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
 | 손떨림 보정 빠를 때만(순위 8 일부) | ibisPaint X 강좌 [Stabilizer](https://ibispaint.com/lecture/index.jsp?no=50)(Real Time › Fast Strokes: 빠르게 그을수록 보정이 세짐) | 손떨림 보정 프리셋 "빠를 때만"(표준 강도 6, "느릴 때만"과 같은 0.6 CSS px/ms 문턱을 뒤집은 속도 게이트)([blue45f/toonstudio#3065](https://github.com/blue45f/toonstudio/pull/3065)). 문턱 위에서 켜지는 근사라 속도에 비례해 연속으로 세지지는 않음. 고정(Constant)과 빠른 획을 한 번에 섞는 조합, 모션 필터링은 아직 |
 | 포스터화 2~20단계·색 균형 밝기 유지(순위 65 일부) | CSP 사용 설명서 [Tonal Correction](https://help.clip-studio.com/en-us/manual_en/390_filters/Tonal_Correction_Effects.htm)(Posterization: 2~20단계, Color balance › Keep brightness) | 이미지 보정·스마트 필터 포스터화 상한 8 → 20(`STUDIO_POSTERIZE_MAX_LEVELS`, 오려내기 색면 수는 Photoshop Cutout 범위 2~8 그대로), 색 균형 패널 "밝기 유지". 엔진에만 있던 `preserveLuminosity` 를 실시간(Konva)·Worker·WebGPU 셰이더가 함께 따르게 함([blue45f/toonstudio#3065](https://github.com/blue45f/toonstudio/pull/3065)). HSV/HLS 고르기·색 맞춤 그라데이션 원본은 아직 |
 | 메시 변형 격자 1~12칸·세로/가로 연동(순위 79) | MediBang Paint 설명서 [[PC] Using Mesh Transformation](https://medibangpaint.com/en/use/2017/04/pc-how-to-mesh-transform/)(열·행 1~12, Vertical Link·Horizontal Link: 켜면 줄이 함께 움직임) | 메시 변형 제어점 줄 수 2~13(칸 1~12, 기존 2~8 포함), `moveRasterMeshNode` 연동 옵션(잡은 점의 세로줄·가로줄을 같은 이동량으로), 고급 래스터 변형 인스펙터 체크박스·캔버스 메쉬 오버레이 토글(이 줄을 더한 PR). 기본 격자는 기존 4×4 제어점(MediBang 기본은 4×4칸), 줄 수를 바꾸면 변형이 초기화되는 동작은 그대로 |
+| 더하기(발광) 레이어·브러시 혼합 라이브(순위 3 일부) | CSP 사용 설명서 [Blending modes](https://help.clip-studio.com/en-us/manual_en/180_layers/Blending_modes.htm)(Add (Glow): Add 보다 강한 효과), [Ink](https://help.clip-studio.com/en-us/manual_en/810_subtools/I.htm) › Blending mode(같은 레이어에 새 색을 겹치는 방식) | 레이어 혼합 선택지와 브러시 합성 목록에 `lighter`(Canvas 사전 곱 더하기)를 더해 그리는 중·저장·PNG 내보내기가 같은 합성을 씀. SVG 는 `mix-blend-mode:plus-lighter`, PSD 는 Linear Dodge 로 내보내고 가져올 때 되돌림(대응표 `export/studio-psd-blend-modes.ts` 공용)(이 줄을 더한 PR). CSP 의 정확한 식은 공개되지 않아 Canvas lighter 를 근사로 씀. 반전·실시간 협업 미리보기·자동 작업의 합성 목록은 아직 |
 
 2026-11-30 main 에는 다른 작업(커밋 `b82d0862a`, "기존 드로잉 엔진을 원고 편집과 브러시 설정에 연결")이 아래 4절의 1·4·5·6·10·12위에
 해당하는 기능을 연결했다: 올가미 지우개(`fill/studio-lasso-eraser.ts`), 틈 메우기 펜과 작은 영역 선택(`selection/studio-gap-repair-pen.ts`·
@@ -113,7 +114,7 @@ Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
 | 순위 | 빈자리 | 출처 | 노력 | 현재 |
 | ---: | --- | --- | --- | --- |
 | 1 | 올가미 지우개 + 모든 레이어 지우기 | CSP·ibisPaint·MediBang | S | 다른 작업이 올가미 지우개 연결(3절) |
-| 3 | 더하기(발광)·반전 라이브 혼합 | CSP·ibisPaint | S | 선형 닷지는 병합 베이크 전용 |
+| 3 | 더하기(발광)·반전 라이브 혼합 | CSP·ibisPaint | S | 더하기(발광) 레이어·브러시 라이브와 SVG·PSD 매핑(3절). 반전, 실시간 협업 미리보기·자동 작업의 합성 목록은 아직이고 선형 닷지는 병합 베이크 전용 |
 | 4 | 덜 칠한 부분 칠하기 펜 + 먼지→선택 영역 | CSP | S | 다른 작업이 틈 메우기 펜·작은 영역 선택 연결(3절) |
 | 5 | 캔버스 위 휴대폰 한 화면 가이드 | CSP | S | 다른 작업이 보기 영역 가이드 연결(3절) |
 | 6 | 브러시별 혼합 모드(그리기 전에 선택) | CSP·Procreate·ibisPaint·Photopea | M | 다른 작업이 브러시 합성 방식 연결(3절) |

@@ -18,7 +18,11 @@ import {
 import type { StudioBrushUnifiedMediaPhysics } from "./studio-brush-studio-constants";
 import { DEFAULT_STUDIO_SCATTER_COUNT, MAX_STUDIO_SCATTER_COUNT } from "./studio-brush-scatter-count";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { STUDIO_BRUSH_BLEND_LABELS, isStudioBrushBlendMode } from "./studio-brush-composite-settings";
+import {
+  STUDIO_BRUSH_BLEND_LABELS,
+  isStudioBrushBlendMode,
+  studioBrushBlendEnglishLabel,
+} from "./studio-brush-composite-settings";
 import { RangeRow, ToggleRow } from "./StudioBrushSettingRows";
 
 import { cn } from "@/shared/lib/utils";
@@ -126,7 +130,7 @@ export function StudioBrushUnifiedMediaControls({
             }}>
             <option value="source-over">{bt("보통", "Normal")}</option>
             {Object.entries(STUDIO_BRUSH_BLEND_LABELS).map(([mode, label]) => (
-              <option key={mode} value={mode}>{bt(label, mode.replaceAll("-", " "))}</option>
+              <option key={mode} value={mode}>{bt(label, studioBrushBlendEnglishLabel(mode))}</option>
             ))}
           </select>
         </label>

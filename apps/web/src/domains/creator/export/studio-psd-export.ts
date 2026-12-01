@@ -3,6 +3,7 @@ import { explicitStudioFrameClipTarget, studioFrameClip, studioFrameClipBounds }
 import { applyStudioPsdPanelClip, cropToPanel } from "./studio-psd-panel-clip";
 
 import { convertStudioAdjustmentToPsd } from "./studio-psd-adjustment-export";
+import { STUDIO_TO_PSD_BLEND_MODE } from "./studio-psd-blend-modes";
 import {
   convertStudioMaskPixelsToPsdLayerMask,
   decodeStudioMaskPixelsForPsd,
@@ -427,29 +428,7 @@ export function psdExportResultMessage(result: PsdExportResult): string {
   });
 }
 
-// ---------------------------------------------------------------------------
-// blendMode 매핑 — Studio 는 CSS/Canvas globalCompositeOperation 값을 그대로 쓰고,
-// ag-psd 는 스페이스로 구분된 포토샵 이름을 쓴다(StudioPage.tsx 의 blendMode <select> 옵션 기준).
-// ---------------------------------------------------------------------------
-
-const BLEND_MODE_MAP: Record<string, BlendMode> = {
-  "source-over": "normal",
-  multiply: "multiply",
-  screen: "screen",
-  overlay: "overlay",
-  darken: "darken",
-  lighten: "lighten",
-  "color-dodge": "color dodge",
-  "color-burn": "color burn",
-  "hard-light": "hard light",
-  "soft-light": "soft light",
-  difference: "difference",
-  exclusion: "exclusion",
-  hue: "hue",
-  saturation: "saturation",
-  color: "color",
-  luminosity: "luminosity",
-};
+// blendMode 매핑 — Studio 합성 값 → ag-psd 포토샵 이름(가져오기와 같은 표, studio-psd-blend-modes).
 
 /**
  * PSD ResolutionInfo(8BIM 1005) — Photoshop·인쇄 워크플로가 PSD를 물리 크기로 배치할 때 읽는
@@ -475,7 +454,7 @@ function publishedPsdResolutionInfo(): Pick<Psd, "imageResources"> {
 
 function mapBlendMode(mode: string | undefined): BlendMode {
   if (!mode) return "normal";
-  return BLEND_MODE_MAP[mode] ?? "normal";
+  return STUDIO_TO_PSD_BLEND_MODE[mode] ?? "normal";
 }
 
 /** opacity 는 Studio·ag-psd 둘 다 0~1 실수라 직접 대응(범위만 방어적으로 clamp). */

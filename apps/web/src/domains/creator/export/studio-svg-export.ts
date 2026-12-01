@@ -62,12 +62,12 @@ import { resolveSvgExportResultMessage } from "../status-i18n/studio-producer-er
 import { addSkip, gradientDef, shadowFilterDef } from "./studio-svg-export-defs";
 import { serializeDraw, serializeEraserMaskDraw } from "./studio-svg-export-draw";
 import {
-  CSS_BLEND_MODES,
   containingPanel,
   serializeFocusLines,
   serializeFrame,
   serializeImage,
   serializeSpeedLines,
+  studioSvgCssBlendMode,
 } from "./studio-svg-export-elements";
 import {
   att,
@@ -843,14 +843,9 @@ export function exportPageToSvg(input: SvgExportPageInput): SvgExportResult {
     // 패널 클리핑 + 혼합 모드 — 캔버스 wrapClip 과 동일 조건.
     const panel = el.type !== "frame" && !el.noClip ? containingPanel(el, input.elements) : null;
     const blend = el.blendMode && el.blendMode !== "source-over" ? el.blendMode : null;
-    let blendStyle = "";
-    if (blend) {
-      if (CSS_BLEND_MODES.has(blend)) {
-        blendStyle = ` style="mix-blend-mode:${blend}"`;
-      } else {
-        addSkip(ctx, el, "approximated", { code: "blendModeUnsupported", params: { blend } });
-      }
-    }
+    const cssBlend = blend ? studioSvgCssBlendMode(blend) : null;
+    const blendStyle = cssBlend ? ` style="mix-blend-mode:${cssBlend}"` : "";
+    if (blend && !cssBlend) addSkip(ctx, el, "approximated", { code: "blendModeUnsupported", params: { blend } });
     if (panel) {
       const clipId = nextId(ctx, "sc");
       ctx.defs.push(studioSvgPanelClip(clipId, panel));
