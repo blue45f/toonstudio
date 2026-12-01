@@ -1,8 +1,8 @@
-# 저장소 스크립트(336개) · 루트 설정 파일 · ENV 그룹핑 가이드
+# 저장소 스크립트(339개) · 루트 설정 파일 · ENV 그룹핑 가이드
 
-- **문서 상태**: `current` (2026-11-23 저장소 실측 기준)
-- **권위 관계**: 실행 스크립트의 단일 정본은 [`package.json`](../../package.json), 배포 인프라·승인 범위는 [`deploy/DEPLOY_MANIFEST.json`](../../deploy/DEPLOY_MANIFEST.json) 및 [`AGENTS.md`](../../AGENTS.md) §8~§9, `config/` 하부 인덱스는 [`config/README.md`](../../config/README.md)가 정본이다.
-- **호환성 보호 원칙**: CI·Git 훅·계약 테스트 호환성을 지키기 위해 기존 `package.json` 스크립트 이름 삭제·개명과 루트 설정 파일 임의 이동은 금지한다. 대신 `pnpm run scripts:help` CLI와 이 문서로 10대 한글 그룹핑 및 빠른 진입점을 제공한다.
+- **문서 상태**: `current` (2026-12-01 저장소 실측 기준)
+- **권위 관계**: 실행 스크립트의 단일 정본은 [`package.json`](../../package.json), 배포 인프라·승인 범위는 [`deploy/DEPLOY_MANIFEST.json`](../../deploy/DEPLOY_MANIFEST.json) 및 [`AGENTS.md`](../../AGENTS.md) §8~§9, `config/` 하부 인덱스는 [`config/README.md`](../../config/README.md)와 [`config/config-catalog.json`](../../config/config-catalog.json), `scripts/` 기능 분류는 [`scripts/README.md`](../../scripts/README.md)와 [`scripts/script-catalog.json`](../../scripts/script-catalog.json)이 정본이다.
+- **호환성 보호 원칙**: CI·Git 훅·계약 테스트 호환성을 지키기 위해 기존 `package.json` 스크립트 이름 삭제·개명과 경로 고정 설정 파일 임의 이동은 금지한다. 대신 `package.json`을 12개 논리 도메인 순서로 정렬하고, `pnpm run scripts:help` CLI와 `pnpm run check:package-scripts-catalog` 무결성 게이트로 탐색성과 정합성을 보장한다.
 
 ---
 
@@ -40,9 +40,9 @@ node scripts/verify-production-post-deploy-smoke.mjs
 
 ---
 
-## 2. `pnpm run scripts:help` 대화형 카탈로그 CLI (`current`)
+## 2. `pnpm run scripts:help` 대화형 카탈로그 CLI 및 무결성 게이트 (`current`)
 
-336개 전체 `package.json` 스크립트를 터미널에서 즉시 그룹별·키워드별로 찾아볼 수 있는 무의존성 CLI([`scripts/repo-scripts-catalog.mjs`](../../scripts/repo-scripts-catalog.mjs))와 단위 테스트([`scripts/repo-scripts-catalog.test.mjs`](../../scripts/repo-scripts-catalog.test.mjs))를 제공한다.
+339개 전체 `package.json` 스크립트를 터미널에서 즉시 그룹별·키워드별로 찾아볼 수 있는 무의존성 CLI([`scripts/repo-scripts-catalog.mjs`](../../scripts/repo-scripts-catalog.mjs))와, 스크립트 대상 경로·`config/config-catalog.json`·`scripts/script-catalog.json` 정합성을 자동 검사하는 게이트([`scripts/check-package-scripts-catalog.mjs`](../../scripts/check-package-scripts-catalog.mjs))를 함께 제공한다.
 
 ```bash
 # 실행 위치: 저장소 루트 (읽기 전용, 부작용 없음)
@@ -50,25 +50,26 @@ pnpm run scripts:help                     # 핵심 10줄 퀵스타트 + 10대 �
 pnpm run scripts:help -- --group deploy   # 특정 그룹 전체 목록 (키: dev/build/deploy/lint-arch 등 또는 번호 1~10)
 pnpm run scripts:help -- --group 3        # 번호(3) 또는 한글명(--group 배포)으로도 조회 가능
 pnpm run scripts:help -- --search webgpu  # 스크립트명·명령어·한글 설명 통합 검색
-pnpm run scripts:help -- --all            # 336개 전체 스크립트 한 번에 펼치기
+pnpm run scripts:help -- --all            # 339개 전체 스크립트 한 번에 펼치기
 pnpm run scripts:help -- --json           # 자동화·도구 연동용 구조화 JSON 출력
+pnpm run check:package-scripts-catalog    # 스크립트 대상 경로·config/scripts JSON 카탈로그 무결성 게이트
 ```
 
 ---
 
-## 3. `package.json` 336개 스크립트 10대 한글 그룹 총람 (`current`)
+## 3. `package.json` 339개 스크립트 10대 한글 그룹 총람 (`current`)
 
-> 재현 명령: `node scripts/repo-scripts-catalog.mjs --json` (2026-11-23 실측, 기존 335개 + `scripts:help` 1개 = **336개 100% 배정**)
+> 재현 명령: `node scripts/repo-scripts-catalog.mjs --json` (2026-12-01 실측, 기존 활성 337개 + 카탈로그 무결성 게이트 2개 = **339개 100% 배정**)
 
 | 번호 | 그룹 키 | 한글 그룹명 | 스크립트 수 | 대표 명령 | 핵심 역할 |
 | --- | --- | --- | ---: | --- | --- |
-| 1 | `dev` | **1. 개발·실행** | 18 | `dev`, `dev:api`, `dev:all`, `dev:admin`, `dev:brush-lab`, `preview` | 로컬 웹·API·실험 앱 실행, 빌드 미리보기, 모바일·3D/음악 생성 CLI |
+| 1 | `dev` | **1. 개발·실행** | 17 | `dev`, `dev:api`, `dev:all`, `dev:admin`, `dev:brush-lab`, `preview` | 로컬 웹·API·실험 앱 실행, 빌드 미리보기, 모바일·3D/음악 생성 CLI |
 | 2 | `build` | **2. 빌드·번들·프리캐시** | 24 | `build`, `build:bundle`, `build:all`, `check:studio-bundle`, `check:product-tour-remotion-chunks`, `lhci:autorun` | 프로덕션 Vite/워크스페이스 빌드, 번들·Remotion G5 청크 게이트, 모바일 패키징 |
-| 3 | `deploy` | **3. 배포·클라우드(1줄 명령)** | 50 | `deploy:doctor`, `deploy:cloud`, `deploy:web`, `deploy:verify`, `deploy:preflight`, `deploy:auth:sync` | Cloudflare Static/R2/Apex/Realtime/Analytics·서울 onpod·GCP 무료 데이터 플레인 수동 배포·진단 |
-| 4 | `lint-arch` | **4. 타입·린트·아키텍처** | 34 | `typecheck`, `typecheck:web`, `lint:quick`, `lint:strict`, `validate:architecture`, `check:source-file-size`, `check:studio-eager-graph` | 샤드 타입체크, ESLint 무경고, 800줄·진입 그래프·앱 경계·고아 코드·Knip 래칫 |
+| 3 | `deploy` | **3. 배포·클라우드(1줄 명령)** | 51 | `deploy:doctor`, `deploy:cloud`, `deploy:web`, `deploy:verify`, `deploy:preflight`, `deploy:auth:sync` | Cloudflare Static/R2/Apex/Realtime/Analytics·서울 onpod·GCP 무료 데이터 플레인 수동 배포·진단 |
+| 4 | `lint-arch` | **4. 타입·린트·아키텍처** | 35 | `typecheck`, `typecheck:web`, `lint:quick`, `lint:strict`, `validate:architecture`, `check:package-scripts-catalog`, `check:source-file-size` | 샤드 타입체크, ESLint 무경고, 카탈로그 무결성, 800줄·진입 그래프·앱 경계·고아 코드·Knip 래칫 |
 | 5 | `test-core` | **5. 핵심 단위/통합 테스트** | 24 | `test`, `test:fast`, `test:perf`, `test:coverage`, `test:a11y`, `test:collab-stability`, `ci`, `verify:push` | Vitest 단위/성능/커버리지, 접근성, 마켓 E2E, 협업 안정성, 전체 CI 게이트 |
-| 6 | `studio-3d` | **6. 스튜디오·브러시·3D 검증** | 119 | `verify:studio-engine`, `verify:studio-brushes`, `verify:studio-hokusai-wasm`, `verify:studio-3d-web-authoring`, `bench:studio-engine` | WebGPU·Hokusai WASM·Vello·ThorVG·브러시·필터·BG3D·VRM·가상 스튜디오 품질 검증 및 내구 벤치 |
-| 7 | `docs-i18n` | **7. 문서·i18n·카탈로그** | 15 | `validate:documentation`, `manual:gen`, `i18n:builtins:gen`, `verify:i18n-builtins`, `catalog:gen` | 1,210+ 관리 문서 링크·권위 검증, Studio 매뉴얼 생성, 내장 다국어 사전, 작품 카탈로그 |
+| 6 | `studio-3d` | **6. 스튜디오·브러시·3D 검증** | 121 | `verify:studio-engine`, `verify:studio-brushes`, `verify:studio-hokusai-wasm`, `verify:studio-3d-web-authoring`, `bench:studio-engine` | WebGPU·Hokusai WASM·Vello·ThorVG·브러시·필터·BG3D·VRM·가상 스튜디오 품질 검증 및 내구 벤치 |
+| 7 | `docs-i18n` | **7. 문서·i18n·카탈로그** | 15 | `validate:documentation`, `manual:gen`, `i18n:builtins:gen`, `verify:i18n-builtins`, `catalog:gen` | 1,229+ 관리 문서 링크·권위 검증, Studio 매뉴얼 생성, 내장 다국어 사전, 작품 카탈로그 |
 | 8 | `security-audit` | **8. 보안·라이선스·감사** | 24 | `audit:security`, `audit:licenses`, `quality:secrets`, `verify:csp`, `audit:sitewide-visual-ux`, `audit:repo-hygiene:check` | 취약점·시크릿·CSP·제3자 라이선스(mixbox 차단)·번들 권리·시각 UX·저장소 위생 감사 |
 | 9 | `db-local` | **9. DB·API·로컬스택** | 16 | `db:push`, `db:seed`, `local:test`, `local:test:smoke`, `test:postgres:integration`, `test:redis:integration` | Drizzle 스키마 푸시, 운영 빈 DB 부트스트랩, 시드, PostgreSQL/Redis 통합·로컬 풀스택 |
 | 10 | `harness-tools` | **10. 하네스·기타 도구** | 12 | `scripts:help`, `harness:doctor`, `harness:check`, `harness:verify`, `toonbridge`, `studio:mcp`, `studio:cli` | 에이전트 하네스 무결성, Husky Git 훅, ToonBridge 로컬 브리지, MCP/CLI 및 카탈로그 |
@@ -135,7 +136,7 @@ pnpm run scripts:help -- --json           # 자동화·도구 연동용 구조�
 | [`deploy/STANDING_APPROVAL.json`](../../deploy/STANDING_APPROVAL.json) | `current` | 상시 승인 범위(정적 웹·Apex·GHCR 이미지)와 명시 승인 경계 정책 |
 | `deploy/cloudflare-{static,apex-redirect,realtime}/wrangler.jsonc` | `current` | Cloudflare Workers 정적·리다이렉트·Durable Objects 바인딩 설정 |
 | [`config/deployment/environment-contract.json`](../../config/deployment/environment-contract.json) | `current` | 프로파일별(`local`/`onpod-current`/`generic-separated`) 환경변수 계약 |
-| `config/*.json` (20종) | `current` | 문서 권위([`documentation-authority.json`](../../config/documentation-authority.json)), 아키텍처·소스 래칫, HTTP 헤더, 무료 인프라, 번들 권리 원장 |
+| `config/*.json` (21종) | `current` | 문서 권위([`documentation-authority.json`](../../config/documentation-authority.json)), 설정 카탈로그([`config-catalog.json`](../../config/config-catalog.json)), 아키텍처·소스 래칫, HTTP 헤더, 무료 인프라, 번들 권리 원장 |
 | [`render.yaml`](../../render.yaml) | `retired` (역사 유지) | Render는 2026-10-23 퇴역·삭제되었으나, 7개 계약·사실 검증 테스트가 역사 Blueprint 경로를 참조하므로 테스트 완화 금지 원칙에 따라 루트 유지([`config/README.md`](../../config/README.md) §4) |
 
 ### 4.6 ENV 환경변수 파일 지도 (`AGENTS.md` §9 시크릿 보호 정책)

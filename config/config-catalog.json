@@ -1,0 +1,354 @@
+{
+  "schemaVersion": "toonstudio.config-catalog.v1",
+  "status": "current",
+  "updatedAt": "2026-12-01",
+  "policy": {
+    "rootJsonPinning": "기존 루트 config/*.json 20종은 앱 소스·계약 테스트·SHA-256 감사 증거·CI 워크플로가 고정 경로로 직접 읽으므로 호환성을 위해 루트 경로를 유지하고 본 카탈로그로 전수 색인한다.",
+    "newConfigPlacement": "신규 도메인 설정은 가능한 한 하위 디렉터리(config/deployment/, config/blender/, config/env/, config/playwright/ 등)에 두고, config/ 아래 새 JSON을 추가할 때는 본 카탈로그에 등록하거나 소속 디렉터리 패턴을 선언한다.",
+    "integrityGate": "pnpm run check:package-scripts-catalog"
+  },
+  "groups": [
+    {
+      "id": "ratchets",
+      "title": "아키텍처·레이아웃 래칫",
+      "description": "앱·도메인 import 경계와 소스 디렉터리 파일 수·경고 예산을 단방향으로 잠그는 기준 원장",
+      "directory": "config/",
+      "directoryPatterns": []
+    },
+    {
+      "id": "governance-policy",
+      "title": "거버넌스·인프라·헤더·문서 정책",
+      "description": "문서 권위 원장, HTTP 보안 헤더, 운영 마이그레이션 기준선, 무료 인프라·DB 연합 정책 및 설정 카탈로그",
+      "directory": "config/",
+      "directoryPatterns": []
+    },
+    {
+      "id": "creator-bundles",
+      "title": "크리에이터 번들 권리·인테이크·레시피",
+      "description": "크리에이터 3D/2D 번들 팩의 권리 원장, 로컬·아틀라스·루마 인테이크, 렌더 선별 및 씬 레시피(10종)",
+      "directory": "config/",
+      "directoryPatterns": []
+    },
+    {
+      "id": "studio-media",
+      "title": "스튜디오 미디어·재질·툴체인",
+      "description": "사이트 오리지널 OST 운영 설정, 플라스티신 재질 소스 레시피, 스튜디오 제작 툴체인 선언",
+      "directory": "config/",
+      "directoryPatterns": []
+    },
+    {
+      "id": "deployment",
+      "title": "배포 환경·시크릿 계약",
+      "description": "배포 프로파일별 환경변수·시크릿 계약을 관리하는 하위 디렉터리",
+      "directory": "config/deployment/",
+      "directoryPatterns": [
+        "config/deployment/*.json"
+      ]
+    },
+    {
+      "id": "blender",
+      "title": "Blender 캐릭터 파이프라인",
+      "description": "헤드리스 Blender 5.x 아바타·레퍼런스 캐릭터 파이프라인 설정 및 JSON 스키마",
+      "directory": "config/blender/",
+      "directoryPatterns": [
+        "config/blender/*.json"
+      ]
+    },
+    {
+      "id": "env",
+      "title": "환경변수 템플릿 (비밀값 0개)",
+      "description": "Git 추적 환경변수 키 목록 템플릿 5종(실제 비밀값은 .gitignore 로컬 전용 파일에 보관)",
+      "directory": "config/env/",
+      "directoryPatterns": [
+        "config/env/*.env.example"
+      ]
+    },
+    {
+      "id": "playwright",
+      "title": "특화 Playwright E2E·회귀 설정",
+      "description": "접근성·마켓·BG3D·웹 오서링·모바일·로컬 풀스택 등 29종 특화 Playwright 설정",
+      "directory": "config/playwright/",
+      "directoryPatterns": [
+        "config/playwright/playwright.*.config.ts",
+        "config/playwright/playwright.*.config.mjs"
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "path": "config/architecture-boundary-ratchet.json",
+      "group": "ratchets",
+      "purpose": "앱·패키지·도메인 간 금지된 cross-import 경계 0건 래칫 기준선",
+      "consumers": [
+        "scripts/validate-app-boundaries.mjs",
+        ".github/workflows/architecture-boundaries.yml"
+      ],
+      "pathPinned": true,
+      "pinReason": "CI 워크플로와 기술 아키텍처 사실 테스트가 고정 경로로 직접 읽음"
+    },
+    {
+      "path": "config/architecture-source-ratchet.json",
+      "group": "ratchets",
+      "purpose": "모노레포 소스 폴더 파일 수 및 lint:strict 경고 예산 기준선",
+      "consumers": [
+        "scripts/validate-source-layout.mjs",
+        "scripts/validate-architecture.mjs"
+      ],
+      "pathPinned": true,
+      "pinReason": "validate-architecture 및 소스 레이아웃 래칫 스크립트 고정 경로"
+    },
+    {
+      "path": "config/config-catalog.json",
+      "group": "governance-policy",
+      "purpose": "config/ 전체 설정 파일과 논리 그룹·소유 목적·소비 스크립트의 기계 판독 카탈로그",
+      "consumers": [
+        "scripts/check-package-scripts-catalog.mjs"
+      ],
+      "pathPinned": true,
+      "pinReason": "설정 카탈로그 무결성 게이트 단일 기준 파일"
+    },
+    {
+      "path": "config/documentation-authority.json",
+      "group": "governance-policy",
+      "purpose": "관리 문서 권위 분류(current/generated/pinned/historical)와 금지 경로·표현 원장",
+      "consumers": [
+        "scripts/validate-documentation.mjs",
+        "scripts/validate-documentation.test.mjs"
+      ],
+      "pathPinned": true,
+      "pinReason": "문서 검증 스크립트와 15개 단위 테스트가 고정 경로로 읽음"
+    },
+    {
+      "path": "config/free-database-federation.json",
+      "group": "governance-policy",
+      "purpose": "무료 티어 데이터베이스 연합 라우팅·한도 정책 원장",
+      "consumers": [
+        "scripts/verify-free-database-federation.mjs",
+        "scripts/generate-federated-data-plane-policy.mjs"
+      ],
+      "pathPinned": true,
+      "pinReason": "API 연합 데이터 플레인 생성기와 무료 인프라 정책 검증 고정 경로"
+    },
+    {
+      "path": "config/free-infrastructure-policy.json",
+      "group": "governance-policy",
+      "purpose": "무료 우선 인프라·트래픽·비용 가드레일 정책 원장",
+      "consumers": [
+        "scripts/verify-free-infrastructure-policy.mjs",
+        "scripts/validate-architecture.mjs"
+      ],
+      "pathPinned": true,
+      "pinReason": "validate-architecture 필수 파일 목록 및 배포 검증 고정 경로"
+    },
+    {
+      "path": "config/http-response-headers.json",
+      "group": "governance-policy",
+      "purpose": "CSP·COOP/COEP·보안 HTTP 응답 헤더 단일 정본 장부",
+      "consumers": [
+        "scripts/cloudflare-static-rules.mjs",
+        "apps/api/src/config/static-security-headers.test.ts"
+      ],
+      "pathPinned": true,
+      "pinReason": "Cloudflare 정적 규칙 생성기·웹/API 보안 헤더 테스트·CI 47곳이 직접 참조"
+    },
+    {
+      "path": "config/production-migration-baseline.json",
+      "group": "governance-policy",
+      "purpose": "운영 PostgreSQL 마이그레이션 SQL SHA-256 체크섬 기준 원장",
+      "consumers": [
+        "scripts/verify-production-release-compatibility.mjs",
+        "scripts/lib/deploy-change-scope.mjs"
+      ],
+      "pathPinned": true,
+      "pinReason": "배포 호환성 검증·배포 변경 범위 계산·Linux 소스 스테이징 스크립트 고정 경로"
+    },
+    {
+      "path": "config/creator-bundle-atlas-intake.json",
+      "group": "creator-bundles",
+      "purpose": "크리에이터 번들 아틀라스 에셋 인테이크 레시피",
+      "consumers": [
+        "config/creator-bundle-composite-ingest.json",
+        "scripts/rebuild-creator-bundle-composite-ingest.test.mjs"
+      ],
+      "pathPinned": true,
+      "pinReason": "composite-ingest 설정의 recipe 경로 및 SHA-256 해시 고정 참조"
+    },
+    {
+      "path": "config/creator-bundle-composite-ingest.json",
+      "group": "creator-bundles",
+      "purpose": "크리에이터 번들 복합(로컬+아틀라스) 인제스트 매니페스트",
+      "consumers": [
+        "scripts/lib/creator-bundle-native-release.mjs",
+        "scripts/rebuild-creator-bundle-composite-ingest.mjs"
+      ],
+      "pathPinned": true,
+      "pinReason": "네이티브 번들 릴리스 모듈의 상수 경로(NATIVE_COMPOSITE_CONFIG_PATH)"
+    },
+    {
+      "path": "config/creator-bundle-local-ingest-additions.json",
+      "group": "creator-bundles",
+      "purpose": "로컬 번들 인제스트 추가 항목 패치 정의",
+      "consumers": [
+        "scripts/append-creator-bundle-local-ingest.mjs"
+      ],
+      "pathPinned": true,
+      "pinReason": "baseConfig 상호참조 및 로컬 인제스트 추가 스크립트 고정 경로"
+    },
+    {
+      "path": "config/creator-bundle-local-ingest.json",
+      "group": "creator-bundles",
+      "purpose": "로컬 크리에이터 번들 인제스트 기본 구성",
+      "consumers": [
+        "scripts/rebuild-creator-bundle-local-ingest.mjs",
+        "scripts/rebuild-creator-bundle-composite-ingest.mjs",
+        "config/creator-bundle-composite-ingest.json"
+      ],
+      "pathPinned": true,
+      "pinReason": "복합 인제스트 설정의 configPath·configSha256 및 테마팩 테스트 고정 참조"
+    },
+    {
+      "path": "config/creator-bundle-luma-intake.json",
+      "group": "creator-bundles",
+      "purpose": "Luma 계열 크리에이터 번들 인테이크 정의",
+      "consumers": [
+        "docs/studio/creator-bundle-luma-intake-20261031.md"
+      ],
+      "pathPinned": true,
+      "pinReason": "Luma 인테이크 설계·감사 기록 경로 일관성 유지"
+    },
+    {
+      "path": "config/creator-bundle-nature-luma-composite-ingest.json",
+      "group": "creator-bundles",
+      "purpose": "자연·Luma 복합 크리에이터 번들 인제스트 매니페스트",
+      "consumers": [
+        "scripts/lib/creator-bundle-native-release.mjs",
+        "scripts/rebuild-creator-bundle-composite-ingest.test.mjs"
+      ],
+      "pathPinned": true,
+      "pinReason": "네이티브 번들 릴리스 모듈 상수 경로(LUMA_NATIVE_COMPOSITE_CONFIG_PATH)"
+    },
+    {
+      "path": "config/creator-bundle-nature-luma-intake.json",
+      "group": "creator-bundles",
+      "purpose": "자연·Luma 크리에이터 번들 인테이크 레시피",
+      "consumers": [
+        "config/creator-bundle-nature-luma-composite-ingest.json",
+        "scripts/rebuild-creator-bundle-composite-ingest.test.mjs"
+      ],
+      "pathPinned": true,
+      "pinReason": "nature-luma-composite-ingest의 recipe 경로·테스트 고정 검증"
+    },
+    {
+      "path": "config/creator-bundle-pack-rights.json",
+      "group": "creator-bundles",
+      "purpose": "크리에이터 번들 팩별 라이선스·상업 이용·서빙 허용 권리 원장",
+      "consumers": [
+        "scripts/lib/creator-bundle-pack-rights.mjs",
+        "scripts/verify-creator-bundle-pack-rights.mjs",
+        "scripts/plan-creator-bundle-deploy.mjs",
+        "apps/web/tools/browser-harnesses/plasticine-materials/lettuce-material-scenario.mjs"
+      ],
+      "pathPinned": true,
+      "pinReason": "RIGHTS_PIN 바이트·경로 고정, 25개 스크립트·앱·출처 문서에서 직접 참조"
+    },
+    {
+      "path": "config/creator-bundle-render-selection.json",
+      "group": "creator-bundles",
+      "purpose": "크리에이터 번들 프리뷰 렌더 선별 및 모델 SHA-256 목록",
+      "consumers": [
+        "scripts/render-creator-bundle-assets.py",
+        "scripts/verify-creator-bundle-renders.mjs",
+        "scripts/creator-bundle-render-rights.test.mjs"
+      ],
+      "pathPinned": true,
+      "pinReason": "docs/evidence 감사 증거 및 렌더 권리·씬 카탈로그 테스트 고정 경로"
+    },
+    {
+      "path": "config/creator-bundle-scene-recipes.json",
+      "group": "creator-bundles",
+      "purpose": "크리에이터 번들 3D 씬 구성·렌더 레시피",
+      "consumers": [
+        "scripts/render-creator-bundle-scenes.py",
+        "scripts/creator-bundle-scene-catalog.test.mjs"
+      ],
+      "pathPinned": true,
+      "pinReason": "씬 렌더 파이프라인과 카탈로그 단위 테스트 고정 경로"
+    },
+    {
+      "path": "config/site-original-ost.production.json",
+      "group": "studio-media",
+      "purpose": "사이트 오리지널 OST 운영 트랙·오디오 매니페스트 설정",
+      "consumers": [
+        "scripts/generate-site-original-ost.mjs",
+        "scripts/generate-site-original-ost-acestep.py",
+        "scripts/lib/deploy-change-scope.mjs"
+      ],
+      "pathPinned": true,
+      "pinReason": "OST 생성 파이프라인 및 배포 변경 범위 감지 모듈 고정 경로"
+    },
+    {
+      "path": "config/studio-plasticine-materials-source.json",
+      "group": "studio-media",
+      "purpose": "스튜디오 플라스티신 PBR 재질 소스 채널·SHA-256 레시피",
+      "consumers": [
+        "scripts/prepare-studio-plasticine-materials.mjs",
+        "scripts/prepare-studio-plasticine-materials.test.mjs",
+        "scripts/lib/deploy-change-scope.mjs"
+      ],
+      "pathPinned": true,
+      "pinReason": "재질 준비 스크립트·테스트 및 배포 범위 감지기 고정 경로"
+    },
+    {
+      "path": "config/studio-production-toolchain.json",
+      "group": "studio-media",
+      "purpose": "스튜디오 제작 툴체인(DCC·엔진·CLI) 표준 커버리지 선언",
+      "consumers": [
+        "scripts/verify-toolchain-coverage.mjs",
+        "apps/web/src/domains/creator/toolchain/studio-production-toolchain.ts"
+      ],
+      "pathPinned": true,
+      "pinReason": "툴체인 커버리지 게이트·웹 툴체인 도메인·기술 아틀라스 고정 참조"
+    },
+    {
+      "path": "config/deployment/environment-contract.json",
+      "group": "deployment",
+      "purpose": "배포 프로파일(local/onpod-current/generic-separated)별 환경변수 계약",
+      "consumers": [
+        "scripts/deployment-preflight.mjs",
+        "deploy/DEPLOY_MANIFEST.json"
+      ],
+      "pathPinned": false,
+      "pinReason": "하위 디렉터리 config/deployment/로 정리 완료"
+    },
+    {
+      "path": "config/blender/avatar-orion-production.json",
+      "group": "blender",
+      "purpose": "Orion 프로덕션 아바타 Blender 생성 파라미터",
+      "consumers": [
+        "scripts/blender/"
+      ],
+      "pathPinned": false,
+      "pinReason": "하위 디렉터리 config/blender/로 정리 완료"
+    },
+    {
+      "path": "config/blender/reference-character.json",
+      "group": "blender",
+      "purpose": "레퍼런스 캐릭터 Blender 파이프라인 기본 사양",
+      "consumers": [
+        "scripts/blender/"
+      ],
+      "pathPinned": false,
+      "pinReason": "하위 디렉터리 config/blender/로 정리 완료"
+    },
+    {
+      "path": "config/blender/toonstudio-character-pipeline.schema.json",
+      "group": "blender",
+      "purpose": "Blender 캐릭터 파이프라인 설정 검증 JSON 스키마",
+      "consumers": [
+        "scripts/blender/"
+      ],
+      "pathPinned": false,
+      "pinReason": "하위 디렉터리 config/blender/로 정리 완료"
+    }
+  ]
+}

@@ -1,7 +1,8 @@
 # ToonStudio 문서 안내
 
 - 상태: **현재 문서 체계**
-- 최종 갱신: **2026-11-23**
+- 최종 갱신: **2026-12-01**
+- 저장소 탐색 카탈로그: [`docs/engineering/repo-scripts-and-configs-guide.md`](engineering/repo-scripts-and-configs-guide.md) · [`config/README.md`](../config/README.md) ([`config-catalog.json`](../config/config-catalog.json)) · [`scripts/README.md`](../scripts/README.md) ([`script-catalog.json`](../scripts/script-catalog.json))
 
 ## 문서 권위 순서
 
@@ -16,11 +17,13 @@
 
 문서가 소스와 다르면 소스를 우선하고 문서를 즉시 갱신한다.
 
-Blender 기능을 자체 웹 도구로 구현하는 근거는 [Blender 동작 분석과 웹 모델링 구현 계약](studio/blender-native-modifier-contracts.md)에 정리한다. 원본 프로그램의 화면 연결과 웹 메시 기능의 구현을 구분한다.
-면 코너 UV·아일랜드 편집과 GLB 전달은 [UV 분석 및 구현 계약](studio/blender-native-uv-contracts.md)의 migration 상태를 따른다.
-UV 아일랜드를 한 타일로 정리하는 후속 구현은 [웹 UV 정리 계약](studio/blender-native-uv-pack-contracts.md)의 migration 상태를 따른다.
-설치 없이 실제 GLB·OBJ·VRM을 편집 메시로 등록하는 후속 경로는 [웹 모델 가져오기 계약](studio/blender-native-editable-import-contracts.md)에 기록한다.
-슬롯별 툰 재질의 저장·렌더·GLB와 BG3D 표시의 미완성 경계는 [웹 툰 재질 계약](studio/blender-native-toon-material-contracts.md)에 기록한다.
+### Blender 웹 모델링·UV·재질 구현 계약
+
+- [Blender 동작 분석과 웹 모델링 구현 계약](studio/blender-native-modifier-contracts.md) — 원본 프로그램 화면 연결과 웹 메시 기능 구현 경계
+- [UV 분석 및 구현 계약](studio/blender-native-uv-contracts.md) — 면 코너 UV·아일랜드 편집과 GLB 전달 (`migration`)
+- [웹 UV 정리 계약](studio/blender-native-uv-pack-contracts.md) — UV 아일랜드 단일 타일 정리 후속 구현 (`migration`)
+- [웹 모델 가져오기 계약](studio/blender-native-editable-import-contracts.md) — 설치 없는 GLB·OBJ·VRM 편집 메시 등록 경로
+- [웹 툰 재질 계약](studio/blender-native-toon-material-contracts.md) — 슬롯별 툰 재질 저장·렌더·GLB·BG3D 미완성 경계
 
 ## 디렉터리 분류
 
@@ -44,6 +47,17 @@ UV 아일랜드를 한 타일로 정리하는 후속 구현은 [웹 UV 정리 �
 | `docs/technology/` | 공유 엔지니어링 기록·플레이북 | 참고 자료 — 현재 구조 문서가 아님 |
 | `docs/launch-loop/` | 자율 출시 검증 루프 원장(`scripts/launch-loop-runner.sh` 연동) | 루프 작업 원장 |
 | `openwiki/` | 빠른 탐색과 설명 | 보조 문서 |
+
+### `docs/` 루트 문서 구성 (`docs/*.md`, 199개)
+
+`docs/` 최상위에 놓인 문서는 기존 링크·테스트·감사 증거 호환성을 위해 경로를 유지하며 접두사별 역할로 구분한다.
+
+| 접두사 / 유형 | 문서 수 | 성격 및 탐색 경로 |
+| --- | ---: | --- |
+| 대문자 정책·운영 문서 (`FREE_INFRASTRUCTURE.md`, `AUDIO-ASSETS.md`, `BACKEND_CAPABILITY_DISTRIBUTION.md`, `SECURITY_ADVISORY_EXCEPTIONS.md`, `COMPLIANCE.md` 등) | 10 | 현행 저장소 정책·자산·보안 예외 안내(상단 상태 표기 우선) |
+| `studio-*.md` | 123 | Studio 엔진·브러시·3D·협업·벤치마크 및 통합 기록(신규 정본은 `docs/studio/` 또는 `docs/architecture/`에 작성) |
+| `creator-*.md` · `webtoon-*.md` | 15 | 크리에이터 허브·워크스페이스·웹툰 제작 워크플로 설계 및 벤치마크 기록 |
+| 기타 주제 문서 (`ranking-architecture.md`, `competitor-analysis.md`, `supporter-center.md` 등) | 51 | 도메인별 기능 설계·검토·참고 문서(신규 문서는 성격에 맞는 `docs/<카테고리>/` 하위에 생성) |
 
 ## 현재 구조를 읽는 순서
 
@@ -163,8 +177,9 @@ AI 보조(2026-10-22 도입, 2026-10-29부터 키 없이도 ToonStudio AI로 실
 ```sh
 pnpm run validate:documentation
 pnpm run validate:architecture
+pnpm run check:package-scripts-catalog
 pnpm run harness:check
 ```
 
-검사는 현재 문서의 존재, 한국어 본문, 폐기 경로, 오래된 아키텍처 경로와 내부 링크를 확인한다.
+검사는 현재 문서의 존재, 한국어 본문, 폐기 경로, 오래된 아키텍처 경로와 내부 링크, 그리고 `package.json`·`config/`·`scripts/` 카탈로그 무결성을 확인한다.
 외부 vendor 문서, 법적 고지, 기계 생성 파일은 별도 예외로 관리한다.

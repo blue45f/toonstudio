@@ -91,6 +91,8 @@ const EXACT_DESCRIPTIONS = Object.freeze({
   "validate:source-layout": "모노레포 폴더 레이아웃 및 레거시 경로 재유입 차단 래칫 검증",
   "validate:app-boundaries": "앱·패키지·도메인 간 금지된 cross-import 경계 래칫 검증",
   "check:source-file-size": "14,900+ 소스 파일 800줄 상한 및 @ts-nocheck 0건 래칫 검증",
+  "check:package-scripts-catalog": "package.json 스크립트 대상·config 카탈로그 JSON·scripts 카탈로그 무결성 게이트 검증",
+  "test:package-scripts-catalog": "package.json·config·scripts 카탈로그 무결성 게이트 단위 테스트",
   "check:studio-eager-graph": "Studio 정적 진입 그래프 용량·금지 도메인·지연 무효화 0건 검증",
   "check:unconnected-code": "미연결 고아 모듈 후보 분석 리포트 출력",
   "check:unconnected-code:gate": "신규 미연결 고아 코드 0건 래칫 게이트 검증",
@@ -232,7 +234,7 @@ const BUILD_KEYS = [
 const LINT_ARCH_KEYS = [
   "lint", "typecheck", "validate:architecture", "validate:app-boundaries", "validate:source-layout",
   "check:type-coverage", "check:source-file-size", "check:studio-eager-graph", "check:unconnected-code",
-  "test:unconnected-code", "test:code-structure-gates", "quality:imports", "quality:deadcode",
+  "test:unconnected-code", "test:code-structure-gates", "package-scripts-catalog", "quality:imports", "quality:deadcode",
   "quality:cycles", "workspace-package-links", "pnpm-lockfile", "sonar", "test:lint-strict-budget",
 ];
 const DEV_KEYS = ["dev", "predev", "preview", "start", "mobile:doctor", "verify:mobile-native-media", "music:", "varco3d", "tripo3d"];
