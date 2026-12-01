@@ -462,6 +462,11 @@
       "import": "./src/org-worldview.ts",
       "default": "./src/org-worldview.ts"
     },
+    "./organization-sso": {
+      "types": "./src/organization-sso.ts",
+      "import": "./src/organization-sso.ts",
+      "default": "./src/organization-sso.ts"
+    },
     "./production-stage-gate": {
       "types": "./src/production-stage-gate.ts",
       "import": "./src/production-stage-gate.ts",
