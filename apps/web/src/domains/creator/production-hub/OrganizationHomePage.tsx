@@ -20,6 +20,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { listTeamWorkspaces } from "./team-workspace-api";
 import { OrganizationBackupPanel } from "./OrganizationBackupPanel";
 import { CorporateBillingPanel } from "./CorporateBillingPanel";
+import { CorporateQuotationPanel } from "./CorporateQuotationPanel";
 import { OrgWorldviewPanel } from "./OrgWorldviewPanel";
 import { OrganizationSsoPanel } from "./OrganizationSsoPanel";
 import {
@@ -76,13 +77,14 @@ export function OrganizationHomePage() {
 
 function OrganizationConsole({ userId }: { userId: string | null }) {
   const bt = useBilingual("OrganizationHomePage");
-  const { activeScreen } = useTaskScreen({ ids: ["teams", "members", "invite", "notices", "settings", "worldview", "sso", "billing"] as const, defaultScreen: "teams" });
+  const { activeScreen } = useTaskScreen({ ids: ["teams", "members", "invite", "notices", "settings", "worldview", "sso", "billing", "quotation"] as const, defaultScreen: "teams" });
   const screens = [
     { id: "teams", label: bt("팀·현황", "Teams & overview") }, { id: "members", label: bt("구성원·초대", "Members & invitations") },
     { id: "invite", label: bt("초대 수락", "Accept an invite") }, { id: "notices", label: bt("공지", "Notices") },
     { id: "worldview", label: bt("세계관·공유", "Worldview & sharing") },
     { id: "sso", label: bt("회사 계정 로그인", "Company account login") },
     { id: "billing", label: bt("법인 결제·세금계산서", "Corporate billing & tax invoices") },
+    { id: "quotation", label: bt("법인 견적서", "Corporate quotations") },
     { id: "settings", label: bt("프로필·백업", "Profile & backup") },
   ];
   const [organizations, setOrganizations] = useState<readonly OrganizationSummary[]>([]);
@@ -479,6 +481,13 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
               <Card title={bt("법인 결제·세금계산서", "Corporate billing & tax invoices")}>
                 {/* 월별 법인 정산 보고서·세금계산서 발급·법인 결제 기록. 법인 결제 화면을 열 때만 마운트해서, 다른 화면에서는 API를 부르지 않는다. */}
                 <CorporateBillingPanel organizationId={detail.organization.id} myRole={myRole} />
+              </Card>
+            )}
+
+            {detail && myRole && myRole !== "guest" && activeScreen === "quotation" && (
+              <Card title={bt("법인 견적서", "Corporate quotations")}>
+                {/* 법인 견적서 초안·발행·수락·전환. 견적서 화면을 열 때만 마운트한다. */}
+                <CorporateQuotationPanel organizationId={detail.organization.id} myRole={myRole} />
               </Card>
             )}
 
