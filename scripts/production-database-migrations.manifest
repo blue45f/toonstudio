@@ -145,3 +145,4 @@ apps/api/src/platform/database/migrations/0144_organization_sso.sql
 apps/api/src/platform/database/migrations/0145_corporate_billing.sql
 apps/api/src/platform/database/migrations/0146_corporate_quotation.sql
 apps/api/src/platform/database/migrations/0147_organization_sso_saml.sql
+apps/api/src/platform/database/migrations/0148_education_lti.sql

@@ -52,13 +52,13 @@ import {
 
 test("manifest lists every numbered SQL migration exactly once in order", () => {
   const manifest = loadMigrationManifest();
-  expect(manifest).toHaveLength(147);
+  expect(manifest).toHaveLength(148);
   expect(manifest[0].id).toBe("0001_studio_ai_usage_ledger");
   expect(manifest[130].id).toBe("0131_studio_space_poll");
   expect(manifest[132].id).toBe("0133_production_division_os");
   expect(manifest[134].id).toBe("0135_studio_ai_image_generation_ledger");
-  expect(manifest.at(-1).id).toBe("0147_organization_sso_saml");
-  expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(147);
+  expect(manifest.at(-1).id).toBe("0148_education_lti");
+  expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(148);
 });
 
 test("음성 검수 함수 복구는 기배포 0093 원문과 체크섬을 보존한다", () => {
@@ -2152,7 +2152,7 @@ test("0147 조직 SSO SAML 마이그레이션은 추가·완화형 변경만 한
   // NOT NULL을 완화하며 CHECK를 종류별 조건으로 교체한다. 0145·0146과 달리
   // ALTER TABLE이 합법이라, 금지 목록에서 ALTER TABLE을 빼고 파괴적
   // 변경(DROP TABLE/COLUMN·TRUNCATE·DELETE FROM·RENAME)만 금지한다.
-  // 매니페스트는 0147까지 등록돼 있다.
+  // 매니페스트는 0148까지 등록돼 있다.
   const sql = readFileSync(
     new URL(
       "../apps/api/src/platform/database/migrations/0147_organization_sso_saml.sql",
@@ -2174,4 +2174,30 @@ test("0147 조직 SSO SAML 마이그레이션은 추가·완화형 변경만 한
   expect(sql).toContain('"organization_sso_provider_saml_sso_url_check"');
   expect(sql).toContain('"organization_sso_provider_saml_certificate_check"');
   expect(body).not.toMatch(/\b(?:DROP TABLE|DROP COLUMN|TRUNCATE|DELETE FROM|RENAME)\b/iu);
+});
+
+test("0148 교육 LTI 1.3 마이그레이션은 추가형 테이블만 만든다", () => {
+  const sql = readFileSync(
+    new URL(
+      "../apps/api/src/platform/database/migrations/0148_education_lti.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const body = sql.replace(/^--.*$/gmu, "").trim();
+  expect(body).toMatch(/^BEGIN;[\s\S]*COMMIT;$/u);
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "education_lti_platform"');
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "education_lti_context"');
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "education_lti_resource_link"');
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "education_lti_launch"');
+  expect(sql).toContain('"institutionId" text NOT NULL REFERENCES "education_institution"("id") ON DELETE CASCADE');
+  expect(sql).toContain('"platformId" text NOT NULL REFERENCES "education_lti_platform"("id") ON DELETE CASCADE');
+  expect(sql).toContain('"classId" text NOT NULL REFERENCES "education_class"("id") ON DELETE CASCADE');
+  expect(sql).toContain('"assignmentId" text NOT NULL REFERENCES "education_assignment"("id") ON DELETE CASCADE');
+  expect(sql).toContain('"uq_education_lti_platform_issuer_client_deployment"');
+  expect(sql).toContain('"uq_education_lti_context_platform_context"');
+  expect(sql).toContain('"uq_education_lti_resource_link_platform_link"');
+  expect(sql).toContain('CHECK ("status" in (\'active\', \'disabled\'))');
+  expect(sql).toContain('CHECK ("messageType" in (\'resource-link\', \'deep-linking\'))');
+  expect(body).not.toMatch(/\b(?:DROP TABLE|TRUNCATE|DELETE FROM|ALTER TABLE)\b/iu);
 });
