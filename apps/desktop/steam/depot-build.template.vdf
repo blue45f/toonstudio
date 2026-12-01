@@ -1,0 +1,13 @@
+"DepotBuild"
+{
+	"DepotID" "__STEAM_DEPOT_ID__"
+	"ContentRoot" "__CONTENT_ROOT__"
+	"FileMapping"
+	{
+		"LocalPath" "*"
+		"DepotPath" "."
+		"recursive" "1"
+	}
+	"FileExclusion" "*.pdb"
+	"FileExclusion" "*.map"
+}

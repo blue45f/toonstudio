@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>툰스튜디오 — 오프라인</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: #10182d;
+        color: #f2f5fa;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      main {
+        text-align: center;
+        padding: 24px;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0 0 8px;
+      }
+      p {
+        margin: 0 0 20px;
+        color: #b9c4d6;
+      }
+      button {
+        padding: 10px 20px;
+        border: 0;
+        border-radius: 8px;
+        background: #4f7cff;
+        color: #fff;
+        font-size: 15px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>인터넷에 연결할 수 없습니다</h1>
+      <p>툰스튜디오는 온라인에서 열립니다. 연결을 확인한 뒤 다시 시도해 주세요.</p>
+      <button type="button" id="retry">다시 연결</button>
+    </main>
+    <script>
+      document.getElementById("retry").addEventListener("click", function () {
+        if (window.toonstudioDesktop) {
+          window.toonstudioDesktop.reloadApp();
+        } else {
+          location.reload();
+        }
+      });
+    </script>
+  </body>
+</html>
