@@ -33,6 +33,8 @@ function harness() {
     setStatus: vi.fn(async () => undefined),
     reserveAi: vi.fn<CustomerSupportRepository["reserveAi"]>().mockResolvedValue({ lease: LEASE, messages: current.messages }),
     finishAi: vi.fn(async () => undefined),
+    aiUsage: vi.fn(async () => ({ today: { requests: 0, tokens: 0 }, month: { requests: 0, tokens: 0 } })),
+    saveAssistantMessage: vi.fn(async () => true),
   } satisfies CustomerSupportRepository;
   const ai = new CustomerSupportAiService();
   vi.spyOn(ai, "status").mockReturnValue({ available: true, reason: "configured" });
@@ -42,7 +44,10 @@ function harness() {
   return { repository, ai, service, controller, current };
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
 
 describe("고객상담 인증·입력·권한 경계", () => {
   it("모든 비공개 경로에서 로그인을 요구한다", async () => {
@@ -60,6 +65,7 @@ describe("고객상담 인증·입력·권한 경계", () => {
       () => controller.adminDetail(undefined, ID),
       () => controller.adminSend(undefined, ID, INPUT),
       () => controller.adminStatus(undefined, ID, { status: "open" }),
+      () => controller.adminAiStatus(undefined),
     ];
     for (const call of calls) await expect(call()).rejects.toMatchObject({ status: 401 });
     expect(repository.list).not.toHaveBeenCalled();
@@ -161,14 +167,18 @@ describe("저장 후 AI 응답·재시도·상담원 전환", () => {
     expect(ai.answer).not.toHaveBeenCalled();
   });
 
-  it("키가 없으면 저장된 질문과 상담원 전환 가능한 오류를 돌려준다", async () => {
+  it("키가 없어도 무료 안내로 답변하고 질문을 보존한다", async () => {
     const { controller, repository, ai } = harness();
     vi.mocked(ai.status).mockReturnValue({ available: false, reason: "missing_key" });
     const response = await controller.send("owner", ID, INPUT);
     expect(response.messages[0].content).toBe(INPUT.content);
-    expect(response.aiError?.code).toBe("SUPPORT_AI_UNAVAILABLE");
+    expect(response.aiError).toBeUndefined();
     expect(repository.reserveAi).not.toHaveBeenCalled();
     expect(ai.answer).not.toHaveBeenCalled();
+    expect(repository.saveAssistantMessage).toHaveBeenCalledOnce();
+    const saved = vi.mocked(repository.saveAssistantMessage).mock.calls[0]?.[2] ?? "";
+    expect(saved).toContain("【무료 AI 안내】");
+    expect(saved).toContain("원본 파일이 갑자기 보이지 않아도");
   });
 
   it("AI 실패는 질문을 보존하고 예약을 해제하며 자동으로 재시도하지 않는다", async () => {
@@ -189,13 +199,12 @@ describe("저장 후 AI 응답·재시도·상담원 전환", () => {
     expect(ai.answer).toHaveBeenCalledOnce();
   });
 
-  it("일일 한도와 실행 중 예약은 AI 호출 없이 안전한 상태를 반환한다", async () => {
+  it("실행 중 예약은 AI 호출 없이 BUSY 상태를 반환한다", async () => {
     const { controller, repository, ai } = harness();
-    for (const code of ["SUPPORT_AI_LIMIT", "SUPPORT_AI_BUSY"] as const) {
-      vi.spyOn(repository, "reserveAi").mockResolvedValue({ error: { code, message: "잠시 후 다시 이용해 주세요." } });
-      expect((await controller.retry("owner", ID)).aiError?.code).toBe(code);
-    }
+    vi.spyOn(repository, "reserveAi").mockResolvedValue({ error: { code: "SUPPORT_AI_BUSY", message: "잠시 후 다시 이용해 주세요." } });
+    expect((await controller.retry("owner", ID)).aiError?.code).toBe("SUPPORT_AI_BUSY");
     expect(ai.answer).not.toHaveBeenCalled();
+    expect(repository.saveAssistantMessage).not.toHaveBeenCalled();
   });
 
   it("장기 대화의 최신 질문을 유지하면서 제공자 문맥은 16000자·20개로 제한한다", async () => {
@@ -218,5 +227,70 @@ describe("저장 후 AI 응답·재시도·상담원 전환", () => {
     expect(repository.setStatus).toHaveBeenLastCalledWith(ID, "owner", "waiting");
     await controller.close("owner", ID);
     expect(repository.setStatus).toHaveBeenLastCalledWith(ID, "owner", "closed");
+  });
+});
+
+describe("프리미엄이 꺼졌을 때 무료 안내 대체 답변", () => {
+  it("한도에 걸리면 무료 안내로 대체 답변한다", async () => {
+    const { controller, repository, ai } = harness();
+    vi.spyOn(repository, "reserveAi").mockResolvedValue({ error: { code: "SUPPORT_AI_LIMIT", message: "오늘의 AI 상담 한도에 도달했어요." } });
+    const response = await controller.retry("owner", ID);
+    expect(response.aiError).toBeUndefined();
+    expect(ai.answer).not.toHaveBeenCalled();
+    expect(repository.saveAssistantMessage).toHaveBeenCalledOnce();
+    const saved = vi.mocked(repository.saveAssistantMessage).mock.calls[0]?.[2] ?? "";
+    expect(saved).toContain("【무료 AI 안내】");
+    expect(saved).toContain("원본 파일이 갑자기 보이지 않아도");
+  });
+
+  it("대체 답변을 끄면 AI 불가 오류를 돌려준다", async () => {
+    const { controller, repository, ai } = harness();
+    vi.stubEnv("CUSTOMER_SUPPORT_AI_FREE_FALLBACK_ENABLED", "false");
+    vi.mocked(ai.status).mockReturnValue({ available: false, reason: "missing_key" });
+    const response = await controller.send("owner", ID, INPUT);
+    expect(response.aiError?.code).toBe("SUPPORT_AI_UNAVAILABLE");
+    expect(repository.saveAssistantMessage).not.toHaveBeenCalled();
+    expect(ai.answer).not.toHaveBeenCalled();
+  });
+
+  it("대체 답변 저장이 실패하면 조용히 넘기지 않고 AI 불가 오류를 돌려준다", async () => {
+    const { controller, repository, ai } = harness();
+    vi.mocked(ai.status).mockReturnValue({ available: false, reason: "disabled" });
+    repository.saveAssistantMessage.mockResolvedValue(false);
+    const response = await controller.send("owner", ID, INPUT);
+    expect(response.aiError?.code).toBe("SUPPORT_AI_UNAVAILABLE");
+    expect(ai.answer).not.toHaveBeenCalled();
+  });
+
+  it("AI 상담이 아닌 문의에는 대체 답변하지 않는다", async () => {
+    const { controller, repository } = harness();
+    repository.detail.mockResolvedValue(detail("waiting"));
+    await controller.send("owner", ID, INPUT);
+    expect(repository.saveAssistantMessage).not.toHaveBeenCalled();
+  });
+});
+
+describe("관리자 AI 상태 조회", () => {
+  it("운영자만 AI 상태를 조회할 수 있다", async () => {
+    const { controller, repository } = harness();
+    repository.isOperator.mockResolvedValue(false);
+    await expect(controller.adminAiStatus("member")).rejects.toBeInstanceOf(ForbiddenException);
+    expect(repository.aiUsage).not.toHaveBeenCalled();
+  });
+
+  it("프리미엄 사용량·한도와 무료 채팅 상태를 함께 돌려준다", async () => {
+    const { controller, repository } = harness();
+    repository.aiUsage.mockResolvedValue({
+      today: { requests: 12, tokens: 3456 },
+      month: { requests: 120, tokens: 34567 },
+    });
+    const result = await controller.adminAiStatus("operator");
+    expect(result.premium.available).toBe(true);
+    expect(result.premium.reason).toBe("configured");
+    expect(result.premium.model).toBe("claude-opus-5-5");
+    expect(result.premium.daily).toEqual({ requests: 12, requestsLimit: 400, tokens: 3456, tokensLimit: 3000000 });
+    expect(result.premium.monthly).toEqual({ requests: 120, requestsLimit: 4000, tokens: 34567, tokensLimit: 30000000 });
+    expect(result.freeChat.localFallbackReady).toBe(true);
+    expect(result.freeFallbackEnabled).toBe(true);
   });
 });

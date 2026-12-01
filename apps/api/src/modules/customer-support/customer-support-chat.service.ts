@@ -182,14 +182,14 @@ export const supportTicketAutofillRequestSchema = z
   })
   .strict();
 
-const FREE_AI_SYSTEM_PROMPT = `당신은 ToonStudio의 초보자 친화 1:1 AI 고객센터 상담사입니다.
+export const FREE_AI_SYSTEM_PROMPT = `당신은 ToonStudio의 초보자 친화 1:1 AI 고객센터 상담사입니다.
 규칙:
 - 자연스럽고 따뜻한 한국어로 3~5문장 이내로 간결하게 답하세요. 번역투를 피하세요.
 - 사용자가 직접 시도할 수 있는 구체적 해결 단계만 안내하고, 확인되지 않은 요금·환불 정책·운영 시간은 지어내지 마세요.
 - 계정·결제·환불 변경을 직접 완료했다고 말하지 말고, 필요하면 화면의 '담당자 연결'을 권하세요.
 - 개인정보·비밀번호·API 키를 요구하거나 출력하지 마세요. 마크다운 코드블록이나 HTML 태그는 쓰지 마세요.`;
 
-function isSafeFreeAiReply(text: string): boolean {
+export function isSafeFreeAiReply(text: string): boolean {
   const trimmed = text.trim();
   if (!trimmed || trimmed.length > MAX_FREE_AI_RESPONSE_CHARS) return false;
   if (/<script|<iframe|javascript:/iu.test(trimmed)) return false;
@@ -283,7 +283,7 @@ export class CustomerSupportChatService {
     const safePath = normalizeCurrentPath(input?.currentPath);
     const greetingContent = safePath
       ? `안녕하세요! ToonStudio AI 고객센터예요. 현재 화면(${safePath}) 기준으로 막힌 부분이나 궁금한 점을 편하게 물어보세요. 개인정보와 비밀키는 자동으로 마스킹되며, 모든 AI 상담은 ₩0 무료로 안전하게 제공돼요.`
-      : "안녕하세요! ToonStudio AI 고객센터예요. 작업 파일 복구, 3D 배경·VRM 합성, 성능 개선, 무료 AI ₩0 한도, 분업 잠금 해제, 내보내기 오류까지 원클릭 해결 버튼과 함께 안내해 드릴게요. 개인정보·비밀키는 자동 마스킹돼요.";
+      : "안녕하세요! ToonStudio AI 고객센터예요. 작업 파일 복구, 3D 배경·VRM 합성, 성능 개선, 무료 AI ₩0 한도, 분업 잠금 해제, 내보내기 오류까지 원클릭 해결 버튼과 함께 안내해 드릴게요. 개인정보·비밀키는 자동 마스킹됩니다.";
 
     const greeting: SupportChatTurn = {
       id: randomUUID(),

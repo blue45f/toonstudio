@@ -28,6 +28,9 @@ describe("고객센터 Claude 어댑터", () => {
     vi.stubEnv("STUDIO_AI_PREMIUM_USER_DAILY_REQUEST_LIMIT", "30");
     vi.stubEnv("STUDIO_AI_PREMIUM_GLOBAL_DAILY_REQUEST_LIMIT", "400");
     vi.stubEnv("STUDIO_AI_PREMIUM_GLOBAL_DAILY_TOKEN_LIMIT", "3000000");
+    vi.stubEnv("STUDIO_AI_PREMIUM_USER_MONTHLY_REQUEST_LIMIT", "300");
+    vi.stubEnv("STUDIO_AI_PREMIUM_GLOBAL_MONTHLY_REQUEST_LIMIT", "4000");
+    vi.stubEnv("STUDIO_AI_PREMIUM_GLOBAL_MONTHLY_TOKEN_LIMIT", "30000000");
   });
 
   afterEach(() => {
@@ -85,6 +88,9 @@ describe("고객센터 Claude 어댑터", () => {
     ["STUDIO_AI_PREMIUM_USER_DAILY_REQUEST_LIMIT", "0"],
     ["STUDIO_AI_PREMIUM_GLOBAL_DAILY_REQUEST_LIMIT", "0"],
     ["STUDIO_AI_PREMIUM_GLOBAL_DAILY_TOKEN_LIMIT", "0"],
+    ["STUDIO_AI_PREMIUM_USER_MONTHLY_REQUEST_LIMIT", "0"],
+    ["STUDIO_AI_PREMIUM_GLOBAL_MONTHLY_REQUEST_LIMIT", "0"],
+    ["STUDIO_AI_PREMIUM_GLOBAL_MONTHLY_TOKEN_LIMIT", "0"],
   ])("기존 운영 중지 설정 %s=%s를 고객상담에서도 존중한다", async (name, value) => {
     vi.stubEnv(name, value);
     const fetchFn = vi.fn<typeof fetch>();
