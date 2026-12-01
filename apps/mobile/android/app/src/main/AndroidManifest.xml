@@ -18,6 +18,21 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- App Links: toonstudio.cloud 웹 링크를 앱으로 연다. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="toonstudio.cloud" />
+                <data android:scheme="https" android:host="www.toonstudio.cloud" />
+            </intent-filter>
+            <!-- 커스텀 스킴: toonstudio:// 링크를 앱으로 연다. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="toonstudio" />
+            </intent-filter>
         </activity>
 
         <provider
