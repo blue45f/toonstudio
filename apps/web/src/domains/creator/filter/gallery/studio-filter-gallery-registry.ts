@@ -25,6 +25,7 @@ import { STUDIO_FILTER_GALLERY_BLUR_EFFECTS, STUDIO_FILTER_GALLERY_NOISE_EFFECTS
 import { STUDIO_FILTER_GALLERY_NORMAL_MAP_EFFECTS } from "./studio-filter-gallery-normal-map";
 import { withStudioFilterGalleryMeasuredCost } from "./studio-filter-gallery-measured-cost";
 import { STUDIO_FILTER_GALLERY_PARALLEL_EXTRUDE_EFFECTS } from "./studio-filter-gallery-parallel-extrude";
+import { STUDIO_FILTER_GALLERY_PENCIL_DRAWING_EFFECTS } from "./studio-filter-gallery-pencil-drawing";
 import { STUDIO_FILTER_GALLERY_WATERDROP_EFFECTS } from "./studio-filter-gallery-waterdrop";
 import { STUDIO_FILTER_GALLERY_PERSPECTIVE_EXTRUDE_EFFECTS } from "./studio-filter-gallery-perspective-extrude";
 import { STUDIO_FILTER_GALLERY_PIXELATE_EFFECTS } from "./studio-filter-gallery-pixelate";
@@ -68,6 +69,7 @@ const FAMILIES: readonly (readonly StudioFilterGalleryEffectDef[])[] = [
   STUDIO_FILTER_GALLERY_COLOR_AND_LINES_EFFECTS,
   STUDIO_FILTER_GALLERY_BRUSH_STROKES_EFFECTS,
   STUDIO_FILTER_GALLERY_SKETCH_EFFECTS,
+  STUDIO_FILTER_GALLERY_PENCIL_DRAWING_EFFECTS,
   STUDIO_FILTER_GALLERY_SCREENTONE_EFFECTS,
   STUDIO_FILTER_GALLERY_LINES_AND_TONES_EFFECTS,
   STUDIO_FILTER_GALLERY_INK_EDGE_EFFECTS,
