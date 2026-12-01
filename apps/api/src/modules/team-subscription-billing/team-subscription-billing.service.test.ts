@@ -1,10 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-import { ProductionExternalHttpError } from "../production-collaboration/production-integration-http";
+import { describe, expect, it } from "vitest";
 
 import {
   TeamSubscriptionBillingService,
-  type TeamSubscriptionTossClient,
+  type TeamSubscriptionBillingModeProvider,
 } from "./team-subscription-billing.service";
 import {
   InMemoryTeamSubscriptionStore,
@@ -25,294 +23,180 @@ const orgAccess: TeamSubscriptionOrgAccess = {
   },
 };
 
-type ChargeMode = "success" | "decline" | "uncertain-then-done";
-
-function createTossClient(mode: ChargeMode, onIssue?: () => void): TeamSubscriptionTossClient {
+function createModeProvider(mode: "free" | "paid" = "free") {
+  let current = mode;
+  const provider: TeamSubscriptionBillingModeProvider = {
+    async getBillingMode() {
+      return current;
+    },
+  };
   return {
-    async issueBillingKey() {
-      onIssue?.();
-      return { billingKey: "billing-key-for-test" };
-    },
-    async chargeBillingKey(input) {
-      if (mode === "decline") {
-        throw new ProductionExternalHttpError("external_http_400", 400, false, {
-          code: "INVALID_CARD",
-        });
-      }
-      if (mode === "uncertain-then-done") {
-        throw new ProductionExternalHttpError("external_timeout", null, true);
-      }
-      return {
-        paymentKey: `pay_${input.orderId}`,
-        orderId: input.orderId,
-        orderName: input.orderName,
-        status: "DONE",
-        currency: "KRW",
-        totalAmount: input.amount,
-        balanceAmount: input.amount,
-        method: "카드",
-        approvedAt: new Date().toISOString(),
-        receipt: { url: "https://dashboard.tosspayments.com/receipt/test" },
-      };
-    },
-    async queryPaymentByOrderId(input) {
-      return {
-        paymentKey: `pay_${input.orderId}`,
-        orderId: input.orderId,
-        status: "DONE",
-        currency: "KRW",
-        totalAmount: 34_000,
-        approvedAt: new Date().toISOString(),
-        receipt: { url: "https://dashboard.tosspayments.com/receipt/test" },
-      };
+    provider,
+    setMode(next: "free" | "paid") {
+      current = next;
     },
   };
 }
 
-function createService(mode: ChargeMode = "success") {
+function createService(mode: "free" | "paid" = "free") {
   const store = new InMemoryTeamSubscriptionStore();
+  const modeControl = createModeProvider(mode);
   const service = new TeamSubscriptionBillingService(
     store,
-    createTossClient(mode),
+    modeControl.provider,
     orgAccess,
   );
-  return { store, service };
+  return { store, service, modeControl };
 }
 
-async function enroll(service: TeamSubscriptionBillingService, seatCount = 6) {
-  return service.issueBillingKey(OWNER, ORG_ID, {
-    authKey: "auth-key-for-test",
-    customerKey: "customer-team-1",
-    seatCount,
-  });
-}
-
-describe("팀 구독 정기결제 서비스", () => {
-  beforeEach(() => {
-    vi.stubEnv("TOSS_PAYMENTS_CLIENT_KEY", "test_ck_example");
-    vi.stubEnv("TOSS_PAYMENTS_SECRET_KEY", "test_sk_example");
-    vi.stubEnv("TEAM_SUBSCRIPTIONS_ENABLED", "true");
-  });
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    vi.unstubAllGlobals();
-  });
-
-  it("빌링키 발급 시 첫 월 요금을 즉시 과금하고 영수증을 기록한다", async () => {
-    const { store, service } = createService();
-    const result = await enroll(service, 6);
-
-    expect(result.subscription.status).toBe("active");
-    expect(result.subscription.seatCount).toBe(6);
-    expect(result.subscription.monthlyAmountKrw).toBe(34_000);
-    expect(result.subscription.recurringSupported).toBe(true);
-    expect(result.subscription.nextBillingAt).not.toBeNull();
-    expect(result.charge?.status).toBe("DONE");
-    expect(result.charge?.amount).toBe(34_000);
-    expect(result.charge?.receiptUrl).toBe("https://dashboard.tosspayments.com/receipt/test");
-    expect(result.charge?.paymentKey).not.toBeNull();
-    // 빌링키는 응답 어디에도 노출되지 않는다.
-    expect(JSON.stringify(result)).not.toContain("billing-key-for-test");
-    const stored = await store.getSubscription(ORG_ID);
-    expect(stored?.billingKey).toBe("billing-key-for-test");
-  });
-
-  it("일반 구성원은 결제 수단을 등록할 수 없고 조직 외부인은 조회도 할 수 없다", async () => {
+describe("팀 구독 티어·장부 정산 서비스", () => {
+  it("팀 5석 요금제를 선택하면 29,000원·좌석 5개·활성 상태가 된다", async () => {
     const { service } = createService();
-    await expect(
-      service.issueBillingKey(MEMBER, ORG_ID, {
-        authKey: "auth-key-for-test",
-        customerKey: "customer-team-1",
-        seatCount: 3,
-      }),
-    ).rejects.toThrow("소유자나 관리자만");
+    const status = await service.assignTier(OWNER, ORG_ID, { tierId: "team5" });
+
+    expect(status.status).toBe("active");
+    expect(status.tierId).toBe("team5");
+    expect(status.tierName).toBe("팀 5석");
+    expect(status.monthlyAmountKrw).toBe(29_000);
+    expect(status.seatCount).toBe(5);
+    expect(status.storageGb).toBe(80);
+    expect(status.seatCap).toBe(5);
+    expect(status.nextBillingAt).not.toBeNull();
+  });
+
+  it("팀 15석·개인·제작사 요금제가 사업계획서 가격대로 적용된다", async () => {
+    const { service } = createService();
+    const team15 = await service.assignTier(OWNER, ORG_ID, { tierId: "team15" });
+    expect(team15.monthlyAmountKrw).toBe(79_000);
+    expect(team15.seatCount).toBe(15);
+    expect(team15.storageGb).toBe(250);
+
+    const personal = await service.assignTier(ADMIN, ORG_ID, { tierId: "personal" });
+    expect(personal.monthlyAmountKrw).toBe(9_900);
+    expect(personal.seatCount).toBe(1);
+    expect(personal.storageGb).toBe(20);
+
+    const studio = await service.assignTier(OWNER, ORG_ID, { tierId: "studio", seatCount: 12 });
+    expect(studio.monthlyAmountKrw).toBe(990_000);
+    expect(studio.seatCount).toBe(12);
+    expect(studio.storageGb).toBeNull();
+    expect(studio.seatCap).toBeNull();
+  });
+
+  it("유효하지 않은 요금제는 거부되고 일반 구성원은 요금제를 바꿀 수 없다", async () => {
+    const { service } = createService();
+    await expect(service.assignTier(OWNER, ORG_ID, { tierId: "team100" })).rejects.toThrow(
+      "요금제",
+    );
+    await expect(service.assignTier(MEMBER, ORG_ID, { tierId: "team5" })).rejects.toThrow(
+      "소유자나 관리자만",
+    );
     await expect(service.getStatus("outsider", ORG_ID)).rejects.toThrow("접근 가능한 조직");
   });
 
-  it("잘못된 좌석 수나 고객 키는 빌링키 발급 전에 거부된다", async () => {
-    const { service } = createService();
-    await expect(
-      service.issueBillingKey(OWNER, ORG_ID, {
-        authKey: "auth-key-for-test",
-        customerKey: "customer-team-1",
-        seatCount: 0,
-      }),
-    ).rejects.toThrow("좌석 수");
-    await expect(
-      service.issueBillingKey(OWNER, ORG_ID, {
-        authKey: "auth-key-for-test",
-        customerKey: "not allowed!",
-        seatCount: 3,
-      }),
-    ).rejects.toThrow("고객 키");
+  it("무료 모드에서는 장부 기록을 만들지 않고 한도도 적용되지 않는다", async () => {
+    const { service } = createService("free");
+    await service.assignTier(OWNER, ORG_ID, { tierId: "team5" });
+
+    const status = await service.getStatus(MEMBER, ORG_ID);
+    expect(status.billingMode).toBe("free");
+    expect(status.recurringSupported).toBe(false);
+    expect(status.disabledReason).toBe("free-mode");
+    await expect(service.recordLedgerCharge(OWNER, ORG_ID)).rejects.toThrow("무료 모드");
   });
 
-  it("이미 활성화된 구독이 있으면 중복 발급을 거부한다", async () => {
-    const { service } = createService();
-    await enroll(service);
-    await expect(enroll(service)).rejects.toThrow("이미 활성화된 팀 구독");
+  it("유료 모드에서는 월 이용료 장부 기록이 남고 다음 정산일이 미뤄진다", async () => {
+    const { service } = createService("paid");
+    await service.assignTier(OWNER, ORG_ID, { tierId: "team5" });
+
+    const status = await service.getStatus(MEMBER, ORG_ID);
+    expect(status.billingMode).toBe("paid");
+    expect(status.recurringSupported).toBe(true);
+    expect(status.disabledReason).toBeNull();
+
+    const result = await service.recordLedgerCharge(OWNER, ORG_ID);
+    expect(result.subscription.status).toBe("active");
+    expect(result.subscription.lastChargeAt).not.toBeNull();
+    expect(result.charge.status).toBe("DONE");
+    expect(result.charge.amount).toBe(29_000);
+    expect(result.charge.method).toBe("ledger");
+    // 장부 기록에는 실제 결제 키·영수증 URL이 없다.
+    expect(result.charge.paymentKey).toBeNull();
+    expect(result.charge.receiptUrl).toBe("");
+    expect(result.charge.orderId.startsWith("TS_TEAM_LEDGER_")).toBe(true);
+
+    const charges = await service.listCharges(MEMBER, ORG_ID, 10);
+    expect(charges.charges).toHaveLength(1);
+    expect(charges.charges[0]?.status).toBe("DONE");
   });
 
-  it("결제 실패 시 연체 상태가 되고 1일 뒤 재시도 일정이 잡힌다", async () => {
-    const { service } = createService("decline");
-    const result = await enroll(service, 5);
+  it("요금제를 정하지 않은 조직은 장부 기록을 만들 수 없다", async () => {
+    const { service } = createService("paid");
+    await expect(service.recordLedgerCharge(OWNER, ORG_ID)).rejects.toThrow("요금제");
+  });
 
-    expect(result.subscription.status).toBe("past_due");
-    expect(result.subscription.failedAttempts).toBe(1);
-    expect(result.subscription.nextRetryAt).not.toBeNull();
-    expect(result.charge?.status).toBe("FAILED");
-    expect(result.charge?.failureCode).toBe("external_http_400");
-    const retryAt = new Date(result.subscription.nextRetryAt ?? "");
+  it("정산 상태를 장부로 바꾸면 연체·재시도 일정이 기록된다", async () => {
+    const { service } = createService("paid");
+    await service.assignTier(OWNER, ORG_ID, { tierId: "team5" });
+
+    const pastDue = await service.setStatus(OWNER, ORG_ID, { status: "past_due" });
+    expect(pastDue.status).toBe("past_due");
+    expect(pastDue.failedAttempts).toBe(1);
+    expect(pastDue.nextRetryAt).not.toBeNull();
+    const retryAt = new Date(pastDue.nextRetryAt ?? "");
     expect(retryAt.valueOf() - Date.now()).toBeGreaterThan(23 * 60 * 60 * 1000);
     expect(retryAt.valueOf() - Date.now()).toBeLessThan(25 * 60 * 60 * 1000);
-  });
 
-  it("결제 실패가 3회 반복되면 구독이 중단되고 자동 재시도가 멈춘다", async () => {
-    const { service } = createService("decline");
-    await enroll(service, 5);
-    const second = await service.chargeMonthly(OWNER, ORG_ID, { force: true });
-    expect(second.subscription.status).toBe("past_due");
-    expect(second.subscription.failedAttempts).toBe(2);
-    const third = await service.chargeMonthly(OWNER, ORG_ID, { force: true });
-    expect(third.subscription.status).toBe("suspended");
-    expect(third.subscription.failedAttempts).toBe(3);
-    expect(third.subscription.nextRetryAt).toBeNull();
-    await expect(service.chargeMonthly(OWNER, ORG_ID, {})).rejects.toThrow("수동 재시도");
-  });
-
-  it("연체 상태에서 결제가 성공하면 활성 상태로 돌아가고 실패 횟수가 초기화된다", async () => {
-    const store = new InMemoryTeamSubscriptionStore();
-    let mode: ChargeMode = "decline";
-    const service = new TeamSubscriptionBillingService(
-      store,
-      {
-        issueBillingKey: async () => ({ billingKey: "billing-key-for-test" }),
-        chargeBillingKey: async (input) => {
-          if (mode === "decline") {
-            throw new ProductionExternalHttpError("external_http_400", 400, false);
-          }
-          return {
-            paymentKey: `pay_${input.orderId}`,
-            orderId: input.orderId,
-            status: "DONE",
-            currency: "KRW",
-            totalAmount: input.amount,
-            approvedAt: new Date().toISOString(),
-            receipt: { url: "https://dashboard.tosspayments.com/receipt/test" },
-          };
-        },
-        queryPaymentByOrderId: async (input) => ({
-          paymentKey: `pay_${input.orderId}`,
-          orderId: input.orderId,
-          status: "DONE",
-          currency: "KRW",
-          totalAmount: 29_000,
-        }),
-      },
-      orgAccess,
-    );
-    const enrolled = await service.issueBillingKey(OWNER, ORG_ID, {
-      authKey: "auth-key-for-test",
-      customerKey: "customer-team-1",
-      seatCount: 5,
-    });
-    expect(enrolled.subscription.status).toBe("past_due");
-
-    mode = "success";
-    const retried = await service.chargeMonthly(OWNER, ORG_ID, { force: true });
-    expect(retried.subscription.status).toBe("active");
-    expect(retried.subscription.failedAttempts).toBe(0);
-    expect(retried.subscription.nextRetryAt).toBeNull();
-    expect(retried.charge.status).toBe("DONE");
-  });
-
-  it("승인 결과가 불확실하면 주문 조회로 확정하고 과금을 성공 처리한다", async () => {
-    const { service } = createService("uncertain-then-done");
-    const result = await enroll(service, 6);
-    expect(result.subscription.status).toBe("active");
-    expect(result.charge?.status).toBe("DONE");
-  });
-
-  it("결제일이 되지 않았으면 강제 재시도가 아닐 때 과금하지 않는다", async () => {
-    const { service } = createService();
-    await enroll(service);
-    await expect(service.chargeMonthly(OWNER, ORG_ID, {})).rejects.toThrow("다음 결제일");
-  });
-
-  it("좌석을 바꾸면 다음 달부터 적용될 월 요금이 바뀐다", async () => {
-    const { service } = createService();
-    await enroll(service, 6);
-    const updated = await service.updateSeats(ADMIN, ORG_ID, { seatCount: 10 });
-    expect(updated.seatCount).toBe(10);
-    expect(updated.monthlyAmountKrw).toBe(54_000);
-    await expect(service.updateSeats(MEMBER, ORG_ID, { seatCount: 10 })).rejects.toThrow(
+    const backToActive = await service.setStatus(ADMIN, ORG_ID, { status: "active" });
+    expect(backToActive.status).toBe("active");
+    expect(backToActive.failedAttempts).toBe(0);
+    expect(backToActive.nextRetryAt).toBeNull();
+    await expect(service.setStatus(MEMBER, ORG_ID, { status: "past_due" })).rejects.toThrow(
       "소유자나 관리자만",
     );
+    await expect(service.setStatus(OWNER, ORG_ID, { status: "cancelled" })).rejects.toThrow(
+      "정산 상태",
+    );
   });
 
-  it("해지하면 빌링키가 삭제되고 이후 과금이 중단된다", async () => {
-    const { store, service } = createService();
-    await enroll(service);
+  it("연체가 3회 반복되면 구독이 중단되고 장부 기록이 멈춘다", async () => {
+    const { service, modeControl } = createService("paid");
+    await service.assignTier(OWNER, ORG_ID, { tierId: "team5" });
+    await service.setStatus(OWNER, ORG_ID, { status: "past_due" });
+    await service.setStatus(OWNER, ORG_ID, { status: "past_due" });
+    const third = await service.setStatus(OWNER, ORG_ID, { status: "past_due" });
+    expect(third.status).toBe("suspended");
+    expect(third.failedAttempts).toBe(3);
+    expect(third.nextRetryAt).toBeNull();
+    await expect(service.recordLedgerCharge(OWNER, ORG_ID)).rejects.toThrow("중단된 구독");
+
+    // 중단 상태에서 활성으로 바꾸면 장부 기록을 다시 만들 수 있다.
+    await service.setStatus(OWNER, ORG_ID, { status: "active" });
+    const recorded = await service.recordLedgerCharge(OWNER, ORG_ID);
+    expect(recorded.subscription.status).toBe("active");
+    expect(recorded.charge.status).toBe("DONE");
+    expect(modeControl.provider).toBeDefined();
+  });
+
+  it("해지하면 이후 정산이 중단되고 해지는 멱등하다", async () => {
+    const { store, service } = createService("paid");
+    await service.assignTier(OWNER, ORG_ID, { tierId: "team5" });
+    await service.recordLedgerCharge(OWNER, ORG_ID);
+
     const cancelled = await service.cancelSubscription(OWNER, ORG_ID);
     expect(cancelled.status).toBe("cancelled");
     expect(cancelled.cancelledAt).not.toBeNull();
     expect(cancelled.nextBillingAt).toBeNull();
     const stored = await store.getSubscription(ORG_ID);
     expect(stored?.billingKey).toBeNull();
-    await expect(service.chargeMonthly(OWNER, ORG_ID, { force: true })).rejects.toThrow(
-      "활성화된 팀 구독이 없어요",
-    );
-    // 해지된 구독의 해지는 멱등하다.
+    await expect(service.recordLedgerCharge(OWNER, ORG_ID)).rejects.toThrow("해지된 구독");
     const again = await service.cancelSubscription(OWNER, ORG_ID);
     expect(again.status).toBe("cancelled");
-  });
 
-  it("최근 승인 과금을 환불하면 영수증 상태가 REFUNDED가 된다", async () => {
-    const { service } = createService();
-    await enroll(service, 6);
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          paymentKey: "pay_test",
-          orderId: "TS_TEAM_SUB_test",
-          status: "CANCELED",
-          currency: "KRW",
-          totalAmount: 34_000,
-          balanceAmount: 0,
-          receipt: { url: "https://dashboard.tosspayments.com/receipt/test" },
-          cancels: [{ cancelAmount: 34_000, cancelReason: "팀 구독 환불", canceledAt: new Date().toISOString() }],
-        }),
-        { status: 200, headers: { "Content-Type": "application/json" } },
-      ),
-    );
-    vi.stubGlobal("fetch", fetchMock);
-
-    const refunded = await service.refundLatestCharge(OWNER, ORG_ID, { reason: "팀 구독 환불" });
-    expect(refunded.status).toBe("REFUNDED");
-    expect(refunded.refundedAt).not.toBeNull();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const charges = await service.listCharges(MEMBER, ORG_ID, 10);
-    expect(charges.charges).toHaveLength(1);
-    expect(charges.charges[0]?.status).toBe("REFUNDED");
-    expect(JSON.stringify(charges)).not.toContain("billing-key-for-test");
-  });
-
-  it("환불할 승인 과금이 없으면 거부하고 사유 없이 환불하지 않는다", async () => {
-    const { service } = createService();
-    await expect(service.refundLatestCharge(OWNER, ORG_ID, { reason: "환불" })).rejects.toThrow(
-      "환불할 승인 과금",
-    );
-    await enroll(service);
-    await expect(service.refundLatestCharge(OWNER, ORG_ID, { reason: " " })).rejects.toThrow(
-      "환불 사유",
-    );
-  });
-
-  it("정기결제 비활성화 상태에서는 구독 상태 조회에 recurringSupported=false가 나온다", async () => {
-    vi.stubEnv("TEAM_SUBSCRIPTIONS_ENABLED", "false");
-    const { service } = createService();
-    const status = await service.getStatus(MEMBER, ORG_ID);
-    expect(status.status).toBe("none");
-    expect(status.recurringSupported).toBe(false);
+    // 해지된 구독은 요금제를 다시 선택하면 활성화된다.
+    const reactivated = await service.assignTier(OWNER, ORG_ID, { tierId: "team15" });
+    expect(reactivated.status).toBe("active");
+    expect(reactivated.tierId).toBe("team15");
+    expect(reactivated.monthlyAmountKrw).toBe(79_000);
   });
 });

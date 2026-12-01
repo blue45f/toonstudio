@@ -18,6 +18,8 @@ export const teamSubscriptions = pgTable(
     customerKey: text("customerKey").notNull(),
     billingKey: text("billingKey"),
     status: text("status").$type<TeamSubscriptionStatus>().notNull().default("active"),
+    /** 사업계획서 요금제 ID(personal·team5·team15·studio). 미지정이면 null이다. */
+    tierId: text("tierId"),
     seatCount: integer("seatCount").notNull(),
     monthlyAmountKrw: integer("monthlyAmountKrw").notNull(),
     failedAttempts: integer("failedAttempts").notNull().default(0),
@@ -34,7 +36,7 @@ export const teamSubscriptions = pgTable(
   ],
 );
 
-/** 정기결제 1회분 영수증(청구 기록). orderId는 Toss 주문번호와 1:1이다. */
+/** 정기결제 1회분 장부 기록. 유료 모드에서는 실제 결제가 아니라 월 이용료 장부 항목이다. orderId는 장부 주문번호와 1:1이다. */
 export const teamSubscriptionCharges = pgTable(
   "team_subscription_charge",
   {
