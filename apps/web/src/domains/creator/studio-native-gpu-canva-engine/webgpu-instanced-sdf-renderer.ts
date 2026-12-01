@@ -1,24 +1,33 @@
 /**
- * 탈-DOM(Zero-DOM) WebGPU 인스턴싱 SDF 렌더러 패커, 실문법 WGSL 셰이더,
- * OffscreenCanvas 3중 링 컨트롤러 및 120Hz 어댑티브 LOD 거버너.
+ * 탈-DOM(Zero-DOM) WebGPU 인스턴싱 SDF 렌더러 제로-할당 패커, 실문법 WGSL 셰이더,
+ * OffscreenCanvas 3중 링 컨트롤러 및 120Hz/60Hz 히스테리시스 어댑티브 LOD 거버너.
+ *
+ * - WGSL 예약어(`meta`)를 배제하고 `inst_meta` 및 `@interpolate(flat)` 정수 varying을 사용한다.
+ * - 말풍선 형태(`0=ellipse`, `1=rounded-rect`, `2=burst`)를 `inst_meta.z`로 GPU에 직결해 식자 외곽선을 일치시킨다.
+ * - 섀도우 플래그(`FLAG_SHADOW`) 설정 시 GPU 쿼드 패딩(24px)과 CPU 프러스텀 컬링을 동일하게 확장한다.
  */
 
 import {
+  BALLOON_SHAPE_TO_CODE,
+  MAX_SOA_SCENE_NODES,
   NODE_FLAG_ACTIVE,
+  NODE_FLAG_SHADOW,
   NODE_FLAG_VISIBLE,
   SCENE_NODE_CODE_TO_KIND,
   clampFinite,
   type SoaSceneGraph,
 } from "./soa-scene-graph-and-hit-test";
-import { oklchToLinearRgb } from "./webtoon-templates-and-mood";
+import { oklchToLinearRgbInto } from "./webtoon-templates-and-mood";
 
 export const GPU_INSTANCE_FLOAT_STRIDE = 16;
 export const GPU_INSTANCE_BYTE_STRIDE = 64;
 export const GPU_VERTEX_COUNT_PER_INSTANCE = 6;
+export const GPU_SHADOW_QUAD_PADDING_PX = 24;
 export const BUDGET_120HZ_MS = 1000 / 120;
 export const BUDGET_60HZ_MS = 1000 / 60;
 export const LOD_SETTLE_RESTORE_DEADLINE_MS = 50;
-export const LOD_SETTLE_RESTORE_TRIGGER_MS = 45;
+export const LOD_UPGRADE_HYSTERESIS_MS = 400;
+export const LOD_SPIKE_BUDGET_MULTIPLIER = 1.15;
 export const OFFSCREEN_RING_SLOT_COUNT = 3;
 
 export interface ViewportRect {
@@ -31,7 +40,10 @@ export interface ViewportRect {
 
 export interface GpuInstancePackOptions {
   readonly lodWeight?: number;
+  /** 재사용 출력 버퍼(가시 노드 × 16 floats 이상). 제공 시 힙 할당 0으로 패킹한다. */
   readonly scratchBuffer?: Float32Array;
+  /** 재사용 가시 인덱스 정렬 스크래치(최소 graph.allocatedSpan 길이). */
+  readonly scratchIndexBuffer?: Uint32Array;
 }
 
 export interface GpuInstancePackResult {
@@ -44,7 +56,7 @@ export interface GpuInstancePackResult {
   readonly floatsPerInstance: number;
   readonly drawCalls: number;
   readonly vertexCountPerInstance: number;
-  readonly sortedNodeIndices: readonly number[];
+  readonly sortedNodeIndices: Uint32Array;
 }
 
 export type AdaptiveLodTier = "full-fidelity" | "interactive-fast";
@@ -58,6 +70,10 @@ export interface AdaptiveLodGovernorState {
 }
 
 export interface AdaptiveLodSampleInput {
+  /**
+   * 프레임당 실제 CPU/GPU 렌더 작업 시간(ms).
+   * 주의: vsync/requestAnimationFrame 벽시계 델타가 아닌 순수 렌더 작업 비용(render work time)을 전달해야 한다.
+   */
   readonly frameTimeMs: number;
   readonly isInteracting: boolean;
   readonly msSincePointerSettle: number;
@@ -76,6 +92,9 @@ export interface AdaptiveLodDecision {
   readonly disableHalftone: boolean;
   readonly textureScale: number;
   readonly settleRestoreMs: number;
+  /** 온디맨드 렌더러가 정지 직후 50ms 복구 마감 안에 강제 1프레임을 예약해야 하는지 여부. */
+  readonly shouldScheduleSettleRender: boolean;
+  readonly nextSettleCheckDelayMs: number;
 }
 
 export type OffscreenRingSlotRole = "front" | "staging" | "back";
@@ -90,9 +109,9 @@ export interface OffscreenRingSlotDescriptor {
 }
 
 /**
- * 실제 WebGPU 파이프라인에 바로 컴파일 가능한 인스턴싱 SDF WGSL 셰이더 소스.
- * DOM/SVG 노드 없이 단일 `pass.draw(6, visibleCount)`로 라운드 컷, 말풍선, 선택 핸들,
- * 스크린톤 하프톤 패턴을 GPU에서 직접 안티앨리어싱 렌더링한다.
+ * 실제 WebGPU `device.createShaderModule` 컴파일 호환 인스턴싱 SDF WGSL 셰이더 소스.
+ * - WGSL 예약어를 배제(`inst_meta`)하고 정수/상수 varying에 `@interpolate(flat)`를 적용했다.
+ * - `sdEllipse` 원점(k0 < 1e-4) 아티팩트 차단, `sdBurstBalloon`(0.78 내접 안전반경 일치), 24px 섀도우 쿼드 확장 포함.
  */
 export const WEBGPU_INSTANCED_SDF_WGSL = /* wgsl */ `
 struct ViewUniforms {
@@ -105,19 +124,22 @@ struct ViewUniforms {
 };
 
 struct SceneInstance {
-  rect: vec4<f32>,  // x, y, width, height
-  geom: vec4<f32>,  // rotationRad, cornerRadius, strokeWidth, kindCode
-  color: vec4<f32>, // linearR, linearG, linearB, opacity
-  meta: vec4<f32>,  // flagsBits, lodWeight, clipOriginX, clipOriginY
+  rect: vec4<f32>,      // x, y, width, height
+  geom: vec4<f32>,      // rotationRad, cornerRadius, strokeWidth, kindCode
+  color: vec4<f32>,     // linearR, linearG, linearB, opacity
+  inst_meta: vec4<f32>, // flagsBits, lodWeight, balloonShapeCode, clipOriginY
 };
 
 struct VertexOut {
   @builtin(position) clipPos: vec4<f32>,
   @location(0) localPx: vec2<f32>,
   @location(1) halfSize: vec2<f32>,
-  @location(2) geom: vec4<f32>,
-  @location(3) color: vec4<f32>,
-  @location(4) meta: vec4<f32>,
+  @location(2) @interpolate(flat) geom: vec4<f32>,
+  @location(3) @interpolate(flat) color: vec4<f32>,
+  @location(4) @interpolate(flat) inst_meta: vec4<f32>,
+  @location(5) @interpolate(flat) inst_flags: u32,
+  @location(6) @interpolate(flat) inst_kind: u32,
+  @location(7) @interpolate(flat) balloon_shape: u32,
 };
 
 @group(0) @binding(0) var<uniform> u_view: ViewUniforms;
@@ -126,7 +148,11 @@ struct VertexOut {
 const FLAG_SELECTED: u32 = 8u;
 const FLAG_HALFTONE: u32 = 16u;
 const FLAG_SHADOW: u32 = 64u;
-const KIND_BALLOON: f32 = 2.0;
+const KIND_BALLOON: u32 = 2u;
+const SHAPE_ELLIPSE: u32 = 0u;
+const SHAPE_ROUNDED_RECT: u32 = 1u;
+const SHAPE_BURST: u32 = 2u;
+const SHADOW_QUAD_PAD_PX: f32 = 24.0;
 
 fn sdRoundedBox(p: vec2<f32>, halfExtent: vec2<f32>, radius: f32) -> f32 {
   let clampedR = min(radius, min(halfExtent.x, halfExtent.y));
@@ -137,8 +163,19 @@ fn sdRoundedBox(p: vec2<f32>, halfExtent: vec2<f32>, radius: f32) -> f32 {
 fn sdEllipse(p: vec2<f32>, radii: vec2<f32>) -> f32 {
   let safeR = max(radii, vec2<f32>(1.0, 1.0));
   let k0 = length(p / safeR);
+  if (k0 < 1e-4) {
+    return -min(safeR.x, safeR.y);
+  }
   let k1 = length(p / (safeR * safeR));
   return k0 * (k0 - 1.0) / max(k1, 1e-5);
+}
+
+fn sdBurstBalloon(p: vec2<f32>, radii: vec2<f32>) -> f32 {
+  let safeR = max(radii, vec2<f32>(1.0, 1.0));
+  let angle = atan2(p.y, p.x);
+  // 내접 골짜기 0.78 ~ 외곽 뾰족 1.00 (한글 식자 0.78 안전 현폭과 일치)
+  let radialScale = 0.89 + 0.11 * cos(angle * 14.0);
+  return sdEllipse(p, safeR * radialScale);
 }
 
 fn halftoneDotMask(localPx: vec2<f32>, pitchPx: f32) -> f32 {
@@ -165,7 +202,9 @@ fn vs_main(
   );
   let corner = corners[vIdx];
   let halfSize = inst.rect.zw * 0.5;
-  let pad = max(inst.geom.z, 2.0) + 6.0;
+  let flags = u32(max(inst.inst_meta.x, 0.0));
+  let shadowPad = select(0.0, SHADOW_QUAD_PAD_PX, (flags & FLAG_SHADOW) != 0u);
+  let pad = max(inst.geom.z, 2.0) + 6.0 + shadowPad;
   let localPx = corner * (halfSize + vec2<f32>(pad, pad));
 
   let angle = inst.geom.x;
@@ -188,21 +227,29 @@ fn vs_main(
   out.halfSize = halfSize;
   out.geom = inst.geom;
   out.color = inst.color;
-  out.meta = inst.meta;
+  out.inst_meta = inst.inst_meta;
+  out.inst_flags = flags;
+  out.inst_kind = u32(max(inst.geom.w, 0.0));
+  out.balloon_shape = u32(max(inst.inst_meta.z, 0.0));
   return out;
 }
 
 @fragment
 fn fs_main(in: VertexOut) -> @location(0) vec4<f32> {
-  let flags = u32(max(in.meta.x, 0.0));
-  let lodWeight = in.meta.y;
+  let flags = in.inst_flags;
+  let lodWeight = in.inst_meta.y;
   let cornerR = in.geom.y;
   let strokeW = in.geom.z;
-  let kindCode = in.geom.w;
 
   var dist: f32;
-  if (abs(kindCode - KIND_BALLOON) < 0.25) {
-    dist = sdEllipse(in.localPx, in.halfSize);
+  if (in.inst_kind == KIND_BALLOON) {
+    if (in.balloon_shape == SHAPE_ROUNDED_RECT) {
+      dist = sdRoundedBox(in.localPx, in.halfSize, cornerR);
+    } else if (in.balloon_shape == SHAPE_BURST) {
+      dist = sdBurstBalloon(in.localPx, in.halfSize);
+    } else {
+      dist = sdEllipse(in.localPx, in.halfSize);
+    }
   } else {
     dist = sdRoundedBox(in.localPx, in.halfSize, cornerR);
   }
@@ -255,18 +302,54 @@ export const GPU_INSTANCE_LAYOUT_CONTRACT = Object.freeze({
   vertexEntryPoint: "vs_main",
   fragmentEntryPoint: "fs_main",
   vertexCountPerInstance: GPU_VERTEX_COUNT_PER_INSTANCE,
+  shadowQuadPaddingPx: GPU_SHADOW_QUAD_PADDING_PX,
   drawCallFormula: "pass.draw(6, visibleCount)",
   fields: Object.freeze([
     "rect: vec4<f32> (x, y, width, height)",
     "geom: vec4<f32> (rotationRad, cornerRadius, strokeWidth, kindCode)",
     "color: vec4<f32> (linearR, linearG, linearB, opacity)",
-    "meta: vec4<f32> (flags, lodWeight, clipOriginX, clipOriginY)",
+    "inst_meta: vec4<f32> (flags, lodWeight, balloonShapeCode, clipOriginY)",
   ]),
 });
 
+const DEFAULT_PACK_INDEX_SCRATCH = new Uint32Array(MAX_SOA_SCENE_NODES);
+const EMPTY_UINT32 = new Uint32Array(0);
+
+/** 클로저·배열 할당 없는 인플레이스 힙정렬(Z-Order 오름차순, 동률 시 nodeIndex 오름차순). */
+function sortVisibleIndicesInPlace(indices: Uint32Array, count: number, zOrder: Float32Array): void {
+  const isGreater = (aIdx: number, bIdx: number): boolean => {
+    const za = zOrder[aIdx] ?? 0;
+    const zb = zOrder[bIdx] ?? 0;
+    return za !== zb ? za > zb : aIdx > bIdx;
+  };
+  const siftDown = (start: number, end: number): void => {
+    let root = start;
+    while (root * 2 + 1 <= end) {
+      const left = root * 2 + 1;
+      let swap = root;
+      if (isGreater(indices[left] ?? 0, indices[swap] ?? 0)) swap = left;
+      if (left + 1 <= end && isGreater(indices[left + 1] ?? 0, indices[swap] ?? 0)) swap = left + 1;
+      if (swap === root) return;
+      const tmp = indices[root] ?? 0;
+      indices[root] = indices[swap] ?? 0;
+      indices[swap] = tmp;
+      root = swap;
+    }
+  };
+  for (let start = Math.floor((count - 2) / 2); start >= 0; start -= 1) {
+    siftDown(start, count - 1);
+  }
+  for (let end = count - 1; end > 0; end -= 1) {
+    const tmp = indices[end] ?? 0;
+    indices[end] = indices[0] ?? 0;
+    indices[0] = tmp;
+    siftDown(0, end - 1);
+  }
+}
+
 /**
- * 프러스텀 컬링 + Z-Order 정렬 + OKLCH→Linear RGB 변환을 거쳐
- * 단일 `pass.draw(6, visibleCount)`용 64B 스트라이드 Float32Array로 패킹한다.
+ * 제로-할당(Zero-Alloc) 프러스텀 컬링 + Z-Order 인플레이스 정렬 + OKLCH→Linear RGB 패커.
+ * `scratchBuffer`와 `scratchIndexBuffer`를 재사용하면 프레임당 힙 객체 할당이 0건이다.
  */
 export function packSceneToGpuInstanceBuffer(
   graph: SoaSceneGraph,
@@ -292,7 +375,7 @@ export function packSceneToGpuInstanceBuffer(
       floatsPerInstance: GPU_INSTANCE_FLOAT_STRIDE,
       drawCalls: 0,
       vertexCountPerInstance: GPU_VERTEX_COUNT_PER_INSTANCE,
-      sortedNodeIndices: [],
+      sortedNodeIndices: EMPTY_UINT32,
     };
   }
 
@@ -303,10 +386,18 @@ export function packSceneToGpuInstanceBuffer(
   const vpMaxY = viewport.y + viewport.height + pad;
   const lodWeight = clampFinite(options?.lodWeight ?? 1, 0, 1, 1);
 
-  const visibleIndices: number[] = [];
+  const span = graph.allocatedSpan;
+  const providedIdxScratch = options?.scratchIndexBuffer;
+  const idxScratch =
+    providedIdxScratch && providedIdxScratch.length >= span
+      ? providedIdxScratch
+      : span <= DEFAULT_PACK_INDEX_SCRATCH.length
+        ? DEFAULT_PACK_INDEX_SCRATCH
+        : new Uint32Array(span);
+
+  let visibleCount = 0;
   let totalActiveCount = 0;
   let culledCount = 0;
-  const span = graph.allocatedSpan;
 
   for (let i = 0; i < span; i += 1) {
     const f = graph.flags[i] ?? 0;
@@ -333,22 +424,22 @@ export function packSceneToGpuInstanceBuffer(
     const rot = graph.rotationRad[i] ?? 0;
     const absCos = Math.abs(Math.cos(rot));
     const absSin = Math.abs(Math.sin(rot));
-    const extX = hw * absCos + hh * absSin;
-    const extY = hw * absSin + hh * absCos;
+    const shadowPad = (f & NODE_FLAG_SHADOW) !== 0 ? GPU_SHADOW_QUAD_PADDING_PX : 0;
+    const extX = hw * absCos + hh * absSin + shadowPad;
+    const extY = hw * absSin + hh * absCos + shadowPad;
 
     if (cx + extX < vpMinX || cx - extX > vpMaxX || cy + extY < vpMinY || cy - extY > vpMaxY) {
       culledCount += 1;
       continue;
     }
-    visibleIndices.push(i);
+    idxScratch[visibleCount] = i;
+    visibleCount += 1;
   }
 
-  visibleIndices.sort((a, b) => {
-    const dz = (graph.zOrder[a] ?? 0) - (graph.zOrder[b] ?? 0);
-    return dz !== 0 ? dz : a - b;
-  });
+  if (visibleCount > 1) {
+    sortVisibleIndicesInPlace(idxScratch, visibleCount, graph.zOrder);
+  }
 
-  const visibleCount = visibleIndices.length;
   const requiredFloats = visibleCount * GPU_INSTANCE_FLOAT_STRIDE;
   const scratch = options?.scratchBuffer;
   const buffer =
@@ -357,13 +448,14 @@ export function packSceneToGpuInstanceBuffer(
       : new Float32Array(requiredFloats);
 
   for (let k = 0; k < visibleCount; k += 1) {
-    const idx = visibleIndices[k] ?? 0;
+    const idx = idxScratch[k] ?? 0;
     const base = k * GPU_INSTANCE_FLOAT_STRIDE;
     const x = graph.x[idx] ?? 0;
     const y = graph.y[idx] ?? 0;
     const w = graph.width[idx] ?? 1;
     const h = graph.height[idx] ?? 1;
-    const lin = oklchToLinearRgb(graph.colorL[idx] ?? 0.9, graph.colorC[idx] ?? 0, graph.colorH[idx] ?? 0);
+    const shapeName = graph.getMetadata(idx)?.balloonShape;
+    const shapeCode = shapeName ? (BALLOON_SHAPE_TO_CODE[shapeName] ?? 0) : 0;
 
     buffer[base] = x;
     buffer[base + 1] = y;
@@ -373,15 +465,18 @@ export function packSceneToGpuInstanceBuffer(
     buffer[base + 5] = graph.cornerRadius[idx] ?? 0;
     buffer[base + 6] = graph.strokeWidth[idx] ?? 0;
     buffer[base + 7] = graph.kind[idx] ?? 0;
-    buffer[base + 8] = lin.r;
-    buffer[base + 9] = lin.g;
-    buffer[base + 10] = lin.b;
+    oklchToLinearRgbInto(graph.colorL[idx] ?? 0.9, graph.colorC[idx] ?? 0, graph.colorH[idx] ?? 0, buffer, base + 8);
     buffer[base + 11] = clampFinite(graph.opacity[idx] ?? 1, 0, 1, 1);
     buffer[base + 12] = graph.flags[idx] ?? 0;
     buffer[base + 13] = lodWeight;
-    buffer[base + 14] = Math.max(viewport.x, x);
+    buffer[base + 14] = shapeCode;
     buffer[base + 15] = Math.max(viewport.y, y);
   }
+
+  const sortedNodeIndices =
+    providedIdxScratch && providedIdxScratch.length >= visibleCount
+      ? idxScratch.subarray(0, visibleCount)
+      : idxScratch.slice(0, visibleCount);
 
   return {
     buffer,
@@ -393,7 +488,7 @@ export function packSceneToGpuInstanceBuffer(
     floatsPerInstance: GPU_INSTANCE_FLOAT_STRIDE,
     drawCalls: visibleCount > 0 ? 1 : 0,
     vertexCountPerInstance: GPU_VERTEX_COUNT_PER_INSTANCE,
-    sortedNodeIndices: visibleIndices,
+    sortedNodeIndices,
   };
 }
 
@@ -441,7 +536,7 @@ export class OffscreenCanvasRingController {
   }
 
   getTelemetry(): { readonly frameSeq: number; readonly frontSlot: OffscreenRingSlotDescriptor; readonly slots: readonly OffscreenRingSlotDescriptor[] } {
-    const frontSlot = this.slots[this.frontIndex] ?? this.slots[0] as OffscreenRingSlotDescriptor;
+    const frontSlot = this.slots[this.frontIndex] ?? (this.slots[0] as OffscreenRingSlotDescriptor);
     return {
       frameSeq: this.frameSeq,
       frontSlot,
@@ -462,9 +557,9 @@ export function createAdaptiveLodGovernorState(refreshRateHz: 120 | 60 = 120): A
 }
 
 /**
- * 롤링 프레임 시간(ms)을 8.33ms(120Hz) 또는 16.67ms(60Hz) 예산과 비교해 LOD를 결정한다.
- * - 팬/드래그/줌 인터랙션 중에만 예산 초과 시 `interactive-fast`로 강등한다.
- * - 포인터 정지 후 50ms 이내(`msSincePointerSettle >= 45ms`)에 `full-fidelity`로 복구한다.
+ * 롤링 렌더 작업 시간(`frameTimeMs` — vsync 델타가 아닌 실측 렌더 비용)을 120Hz/60Hz 예산과 비교해 LOD를 결정한다.
+ * - 인터랙션 중 `budgetMs * 1.15` 초과 시에만 `interactive-fast`로 강등하며, 400ms 히스테리시스로 플래핑을 차단한다.
+ * - 정지 후 `max(0, 50 - 2 * budgetMs)` 시점에 복구 및 `samplesMs = []` 초기화해 50ms 마감 내 픽셀 복원을 보장한다.
  */
 export function evaluateAdaptiveLodGovernor(
   state: AdaptiveLodGovernorState,
@@ -472,8 +567,10 @@ export function evaluateAdaptiveLodGovernor(
 ): AdaptiveLodDecision {
   const safeFrameMs = clampFinite(input.frameTimeMs, 0.2, 500, state.budgetMs * 0.5);
   const safeSettleMs = clampFinite(input.msSincePointerSettle, 0, 60_000, 0);
-  const nextSamples = [...state.samplesMs, safeFrameMs].slice(-16);
+  const nowMs = clampFinite(input.nowMs ?? 0, 0, Number.MAX_SAFE_INTEGER, 0);
+  const settleTriggerMs = Math.max(0, LOD_SETTLE_RESTORE_DEADLINE_MS - 2 * state.budgetMs);
 
+  let nextSamples = [...state.samplesMs, safeFrameMs].slice(-16);
   let sum = 0;
   for (const s of nextSamples) sum += s;
   const rollingAvgMs = nextSamples.length > 0 ? sum / nextSamples.length : safeFrameMs;
@@ -483,20 +580,36 @@ export function evaluateAdaptiveLodGovernor(
 
   let nextTier: AdaptiveLodTier = state.lodTier;
   let lastDegradedAtMs = state.lastDegradedAtMs;
-  const nowMs = clampFinite(input.nowMs ?? 0, 0, Number.MAX_SAFE_INTEGER, 0);
+
+  const isCurrentSpike = safeFrameMs > state.budgetMs * LOD_SPIKE_BUDGET_MULTIPLIER;
+  const isSustainedOverBudget = nextSamples.length >= 4 && rollingP90Ms > state.budgetMs * 1.05;
 
   if (input.isInteracting) {
-    if (safeFrameMs > state.budgetMs || rollingP90Ms > state.budgetMs * 0.95) {
+    if (isCurrentSpike || (state.lodTier !== "interactive-fast" && isSustainedOverBudget)) {
       nextTier = "interactive-fast";
       lastDegradedAtMs = nowMs;
-    } else if (rollingAvgMs <= state.budgetMs * 0.72) {
+    } else if (
+      state.lodTier === "interactive-fast"
+      && !isSustainedOverBudget
+      && rollingAvgMs <= state.budgetMs * 0.72
+      && (state.lastDegradedAtMs < 0 || nowMs - state.lastDegradedAtMs >= LOD_UPGRADE_HYSTERESIS_MS)
+    ) {
       nextTier = "full-fidelity";
     }
-  } else if (state.lodTier === "full-fidelity" || safeSettleMs >= LOD_SETTLE_RESTORE_TRIGGER_MS) {
+  } else if (state.lodTier === "full-fidelity") {
     nextTier = "full-fidelity";
+  } else if (safeSettleMs >= settleTriggerMs) {
+    // 정지 복구 시 이전 드래그의 느린 표본을 비워 다음 드래그 첫 프레임 오강등을 차단한다.
+    nextTier = "full-fidelity";
+    nextSamples = [];
   }
 
   const isFast = nextTier === "interactive-fast";
+  const shouldScheduleSettleRender = !input.isInteracting && isFast;
+  const nextSettleCheckDelayMs = shouldScheduleSettleRender
+    ? Math.max(1, Math.ceil(settleTriggerMs - safeSettleMs))
+    : 0;
+
   return {
     nextState: {
       refreshRateHz: state.refreshRateHz,
@@ -514,7 +627,9 @@ export function evaluateAdaptiveLodGovernor(
     disableHeavyShadows: isFast,
     disableHalftone: isFast,
     textureScale: isFast ? 0.5 : 1.0,
-    settleRestoreMs: LOD_SETTLE_RESTORE_TRIGGER_MS,
+    settleRestoreMs: settleTriggerMs,
+    shouldScheduleSettleRender,
+    nextSettleCheckDelayMs,
   };
 }
 
@@ -526,6 +641,7 @@ export {
   formatOklchCss,
   instantiateWebtoonPromoTemplate,
   oklchToLinearRgb,
+  oklchToLinearRgbInto,
   type InstantiatedTemplateScene,
   type LinearRgbColor,
   type MoodPaletteId,

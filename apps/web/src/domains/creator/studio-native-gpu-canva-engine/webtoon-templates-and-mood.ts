@@ -1,5 +1,6 @@
 /**
- * OKLCH→선형 RGB 변환기, 4종 OKLCH 무드 리컬러 팔레트(`낮 · 노을 · 밤 · 흑백`),
+ * OKLCH→선형 RGB 색역 매핑(이분법 채도 축소로 색상 왜곡 차단),
+ * 4종 OKLCH 무드 리컬러 팔레트(`낮 · 노을 · 밤 · 흑백`),
  * 4종 Canva·미리캔버스급 웹툰 공지·홍보 즉시 실행 템플릿 생성기.
  */
 
@@ -71,21 +72,12 @@ export interface InstantiatedTemplateScene {
   readonly secondaryBalloonIndex: number;
 }
 
-/**
- * OKLCH(L ∈ [0,1], C ∈ [0,0.4], H ∈ [0,360)) 색상을 선형 sRGB([0,1]^3)로 변환한다.
- * Björn Ottosson OKLab 정밀 역행렬을 사용하며 비정상 수치에 fail-closed로 동작한다.
- */
-export function oklchToLinearRgb(l: number, c: number, hDeg: number): LinearRgbColor {
-  const safeL = clampFinite(l, 0, 1, 0.5);
-  const safeC = clampFinite(c, 0, 0.4, 0);
-  const safeH = clampFinite(hDeg, -3600, 3600, 0);
-  const hRad = (safeH * Math.PI) / 180;
-  const a = safeC * Math.cos(hRad);
-  const b = safeC * Math.sin(hRad);
-
-  const lPrime = safeL + 0.3963377774 * a + 0.2158037573 * b;
-  const mPrime = safeL - 0.1055613458 * a - 0.0638541728 * b;
-  const sPrime = safeL - 0.0894841775 * a - 1.2914855480 * b;
+function evalOklabLinearChannel(l: number, c: number, cosH: number, sinH: number, out: Float32Array, offset: number): boolean {
+  const a = c * cosH;
+  const b = c * sinH;
+  const lPrime = l + 0.3963377774 * a + 0.2158037573 * b;
+  const mPrime = l - 0.1055613458 * a - 0.0638541728 * b;
+  const sPrime = l - 0.0894841775 * a - 1.2914855480 * b;
 
   const lCubed = lPrime * lPrime * lPrime;
   const mCubed = mPrime * mPrime * mPrime;
@@ -95,14 +87,78 @@ export function oklchToLinearRgb(l: number, c: number, hDeg: number): LinearRgbC
   const g = -1.2684380046 * lCubed + 2.6097574011 * mCubed - 0.3413193965 * sCubed;
   const bLin = -0.0041960863 * lCubed - 0.7034186147 * mCubed + 1.7076147010 * sCubed;
 
+  out[offset] = r;
+  out[offset + 1] = g;
+  out[offset + 2] = bLin;
+  return r >= 0 && r <= 1 && g >= 0 && g <= 1 && bLin >= 0 && bLin <= 1;
+}
+
+/**
+ * 제로-할당(Zero-Alloc) OKLCH→선형 sRGB 변환 및 이분법 채도 색역 매핑.
+ * 고채도 입력이 sRGB 색역을 벗어날 때 단순 채널 클리핑 대신 동일 명도·색상각에서 채도 `C`를
+ * 이분 탐색으로 축소해 색상 왜곡(hue shift)을 차단한 뒤 `out[offset..offset+2]`에 기록한다.
+ */
+export function oklchToLinearRgbInto(
+  l: number,
+  c: number,
+  hDeg: number,
+  out: Float32Array,
+  offset: number,
+): void {
+  const safeL = clampFinite(l, 0, 1, 0.5);
+  const safeC = clampFinite(c, 0, 0.4, 0);
+  const safeH = clampFinite(hDeg, -3600, 3600, 0);
+  const hRad = (safeH * Math.PI) / 180;
+  const cosH = Math.cos(hRad);
+  const sinH = Math.sin(hRad);
+
+  if (safeL <= 0) {
+    out[offset] = 0;
+    out[offset + 1] = 0;
+    out[offset + 2] = 0;
+    return;
+  }
+  if (safeL >= 1) {
+    out[offset] = 1;
+    out[offset + 1] = 1;
+    out[offset + 2] = 1;
+    return;
+  }
+
+  if (!evalOklabLinearChannel(safeL, safeC, cosH, sinH, out, offset) && safeC > 0) {
+    let lo = 0;
+    let hi = safeC;
+    for (let iter = 0; iter < 14; iter += 1) {
+      const mid = (lo + hi) * 0.5;
+      if (evalOklabLinearChannel(safeL, mid, cosH, sinH, out, offset)) {
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+    evalOklabLinearChannel(safeL, lo, cosH, sinH, out, offset);
+  }
+
+  out[offset] = clampFinite(out[offset] ?? 0, 0, 1, 0);
+  out[offset + 1] = clampFinite(out[offset + 1] ?? 0, 0, 1, 0);
+  out[offset + 2] = clampFinite(out[offset + 2] ?? 0, 0, 1, 0);
+}
+
+const SINGLE_RGB_SCRATCH = new Float32Array(3);
+
+/**
+ * OKLCH(L ∈ [0,1], C ∈ [0,0.4], H ∈ [0,360)) 색상을 색역 매핑된 선형 sRGB([0,1]^3)로 변환한다.
+ */
+export function oklchToLinearRgb(l: number, c: number, hDeg: number): LinearRgbColor {
+  oklchToLinearRgbInto(l, c, hDeg, SINGLE_RGB_SCRATCH, 0);
   return {
-    r: clampFinite(r, 0, 1, 0),
-    g: clampFinite(g, 0, 1, 0),
-    b: clampFinite(bLin, 0, 1, 0),
+    r: SINGLE_RGB_SCRATCH[0] ?? 0,
+    g: SINGLE_RGB_SCRATCH[1] ?? 0,
+    b: SINGLE_RGB_SCRATCH[2] ?? 0,
   };
 }
 
-/** UI 프리뷰 전용 순수 OKLCH CSS 문자열 포맷터(원시 hex/rgb 미사용). */
+/** UI 프리뷰 전용 순수 OKLCH CSS 문자열 포맷터(원시 색상 표기 미사용). */
 export function formatOklchCss(l: number, c: number, hDeg: number, alpha?: number): string {
   const safeL = clampFinite(l, 0, 1, 0.5).toFixed(3);
   const safeC = clampFinite(c, 0, 0.4, 0).toFixed(3);

@@ -50,9 +50,10 @@ describe("1. WASM64-SoA 5,000-노드 씬 그래프 · 정확한 OBB 히트 테�
   it("5,000개 노드를 64B/노드 연속 ArrayBuffer에 적재하고 45° 회전 OBB 포인트·마키 히트 테스트를 정확히 수행한다", () => {
     const graph = new SoaSceneGraph(5_120);
     expect(graph.backingBuffer.byteLength).toBe(5_120 * SOA_NODE_BYTE_STRIDE);
-    expect(graph.layout.strideBytes).toBe(64);
-    expect(graph.layout.wasm64Aligned).toBe(true);
-    expect(graph.layout.wgpuStorageAligned).toBe(true);
+    expect(graph.layout.storageLayout).toBe("columnar-soa");
+    expect(graph.layout.bytesPerNodeLogical).toBe(64);
+    expect(graph.layout.wasm64ColumnAligned).toBe(true);
+    expect(graph.layout.requiresInterleavePackForGpu).toBe(true);
 
     // 4,998개 배경 격자 노드 삽입
     for (let i = 0; i < 4_998; i += 1) {
@@ -186,13 +187,18 @@ describe("2. 0ms 바이너리 델타 실행 취소 링 · 체크섬 직렬화 ·
     corrupted[20] = (corrupted[20] ?? 0) ^ 0xff;
     expect(deserializeBinaryDeltaStep(corrupted, graph.capacity)).toEqual({ ok: false, errorCode: "checksum-mismatch" });
 
-    // 오프라인→온라인 충돌 없는 병합(노드 10은 로컬 dirty + 높은 리비전이라 보존, 노드 25는 즉시 반영)
-    graph.revision[10] = 99;
-    const merged = mergeRemoteBinaryDeltaConflictFree(graph, decoded.step!, new Set([10]));
+    // 오프라인→온라인 충돌 없는 병합(별도 피어 기준: 노드 10은 더 높은 로컬 리비전 99로 보존, 노드 25는 즉시 반영)
+    const peerB = new SoaSceneGraph(512, "peer-b");
+    for (let i = 0; i < 500; i += 1) {
+      peerB.insertNode({ kind: "panel", x: i * 10, y: 0, width: 50, height: 50, zOrder: i });
+    }
+    peerB.x[10] = 888;
+    peerB.revision[10] = 99;
+    const merged = mergeRemoteBinaryDeltaConflictFree(peerB, decoded.step!, new Set([10]));
     expect(merged.conflictedIndices).toEqual([10]);
     expect(merged.appliedIndices).toEqual([25]);
-    expect(graph.x[10]).toBeCloseTo(888, 4);
-    expect(graph.colorL[25]).toBeCloseTo(0.42, 4);
+    expect(peerB.x[10]).toBeCloseTo(888, 4);
+    expect(peerB.colorL[25]).toBeCloseTo(0.42, 4);
   });
 });
 

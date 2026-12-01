@@ -120,14 +120,17 @@ export function StudioNativeGpuCanvaPanel(props: StudioNativeGpuCanvaPanelProps)
           nowMs: 150,
         });
 
+    const bIdx = inst.primaryBalloonIndex;
+    const bMeta = inst.graph.getMetadata(bIdx);
+    if (bMeta) {
+      inst.graph.setMetadata(bIdx, { ...bMeta, balloonShape });
+    }
     const gpuPack = packSceneToGpuInstanceBuffer(
       inst.graph,
       { x: 0, y: 0, width: spec.width, height: spec.height, paddingPx: 16 },
       { lodWeight: lodDecision.lodWeight },
     );
 
-    const bIdx = inst.primaryBalloonIndex;
-    const bMeta = inst.graph.getMetadata(bIdx);
     const balloonWrap = wrapKoreanTextInBalloonShape(
       bMeta?.textContent ?? inst.template.primaryDialogueKo,
       {
@@ -138,7 +141,7 @@ export function StudioNativeGpuCanvaPanel(props: StudioNativeGpuCanvaPanelProps)
       },
     );
 
-    const previewNodes = gpuPack.sortedNodeIndices.map((idx) => {
+    const previewNodes = Array.from(gpuPack.sortedNodeIndices, (idx) => {
       const kind = SCENE_NODE_CODE_TO_KIND[inst.graph.kind[idx] ?? 0] ?? "panel";
       const meta = inst.graph.getMetadata(idx);
       const isSelected = ((inst.graph.flags[idx] ?? 0) & NODE_FLAG_SELECTED) !== 0;
@@ -470,7 +473,7 @@ export function StudioNativeGpuCanvaPanel(props: StudioNativeGpuCanvaPanelProps)
             인스턴스 스트라이드: {GPU_INSTANCE_LAYOUT_CONTRACT.strideBytes}B ({GPU_INSTANCE_LAYOUT_CONTRACT.floatsPerInstance} floats)
           </p>
           <p className="tabular-nums [word-break:keep-all]">
-            SoA 연속 버퍼: {computed.layoutContract.totalBytes.toLocaleString("en-US")}B ({computed.layoutContract.capacity}노드 × {computed.layoutContract.strideBytes}B, WASM64·wgpu 64B 정렬 완료)
+            컬럼형 SoA 버퍼: {computed.layoutContract.totalBytes.toLocaleString("en-US")}B ({computed.layoutContract.capacity}노드 × 논리 {computed.layoutContract.bytesPerNodeLogical}B · {computed.layoutContract.columnarFloat32Lanes}×f32 + {computed.layoutContract.columnarUint32Lanes}×u32 열 배치, GPU 제출 시 64B 인터리브 패킹)
           </p>
           <pre className="max-h-40 overflow-auto overscroll-contain rounded-lg border border-line bg-canvas p-2.5 text-[11px] leading-relaxed text-fg-2">
             <code>{GPU_INSTANCE_LAYOUT_CONTRACT.fields.join("\n")}</code>

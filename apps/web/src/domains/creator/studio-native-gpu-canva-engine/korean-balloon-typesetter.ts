@@ -1,17 +1,19 @@
 /**
  * 한국어 `keep-all` 어절 보존 · 행두 금칙(禁則) · 말풍선 형태별 현폭(chord) 인식 줄바꿈 엔진.
  *
- * - 타원(`ellipse`), 둥근 사각형(`rounded-rect`), 폭발형(`burst`) 말풍선의 줄별 유효 현폭을
- *   정확한 기하 공식(`2 * rx * sqrt(1 - yNorm^2)` 등)으로 계산한다.
- * - 줄 맨 앞 금칙 문자(`.,!?)]:;…~` 등) 단독 출현을 금지하고 넘침을 정직하게 보고한다.
+ * - 타원(`ellipse`), 둥근 사각형(`rounded-rect`), 폭발형(`burst`) 말풍선에서 글자 상·하단 가장자리
+ *   (`yEdge = (|yPx - cy| + fontSizePx / 2) / ry`) 기준 유효 현폭을 계산해 모서리 돌출을 방지한다.
+ * - 상단 좁은 현에서 어절이 안 들어가도 뒤쪽 더 넓은 중앙 현에 온전히 들어가면 어절을 쪼개지 않고 넘긴다(`keep-all`).
+ * - 전각 문장부호(`！？。、，}`)를 포함한 행두 금칙을 준수하고, 폭 초과 줄도 빠짐없이 `overflowed: true`로 보고한다.
  */
 
 import { MIN_READABLE_FONT_SIZE_PX } from "./magic-resize-reflow";
 import { clampFinite, type BalloonShapeKind } from "./soa-scene-graph-and-hit-test";
 
-/** 한국어·웹툰 식자 행두 금칙(禁則) 문자 집합 — 줄 맨 앞에 절대 단독 배치하지 않는다. */
-export const KOREAN_LINE_START_FORBIDDEN_CHARS = ".,!?)]:;…~”’》」』】〉%‰°";
+/** 한국어·웹툰 식자 행두 금칙(禁則) 문자 집합(반각·전각 문장부호 포함). */
+export const KOREAN_LINE_START_FORBIDDEN_CHARS = ".,!?)]:;}…~”’》」』】〉%‰°！？。、，";
 const FORBIDDEN_LINE_START_SET = new Set<string>(Array.from(KOREAN_LINE_START_FORBIDDEN_CHARS));
+const SPACE_PRESERVING_MERGE_PREFIXES = new Set<string>(["…", "~"]);
 
 export interface BalloonWrapInput {
   readonly shape: BalloonShapeKind;
@@ -73,7 +75,7 @@ export function computeBalloonLineChordWidth(
   return Math.max(0, innerWidth - inset * 2);
 }
 
-/** 한국어·영문·문장부호 결정론 글자 폭 측정(DOM/Canvas 의존 0). */
+/** 한국어·영문·전각 문장부호 결정론 글자 폭 측정(DOM/Canvas 의존 0). */
 export function measureKoreanTextWidthPx(text: string, fontSizePx: number): number {
   const safeFont = clampFinite(fontSizePx, 8, 240, 16);
   let total = 0;
@@ -81,9 +83,15 @@ export function measureKoreanTextWidthPx(text: string, fontSizePx: number): numb
     const code = ch.codePointAt(0) ?? 0;
     if (ch === " ") {
       total += safeFont * 0.34;
-    } else if ((code >= 0xac00 && code <= 0xd7af) || (code >= 0x1100 && code <= 0x11ff) || (code >= 0x3130 && code <= 0x318f) || (code >= 0x3000 && code <= 0x9fff)) {
+    } else if (
+      (code >= 0xac00 && code <= 0xd7af)
+      || (code >= 0x1100 && code <= 0x11ff)
+      || (code >= 0x3130 && code <= 0x318f)
+      || (code >= 0x3000 && code <= 0x9fff)
+      || (code >= 0xff00 && code <= 0xffef)
+    ) {
       total += safeFont * 0.98;
-    } else if (".,!':;|ilI1()[]".includes(ch)) {
+    } else if (".,!':;|ilI1()[]{}".includes(ch)) {
       total += safeFont * 0.36;
     } else if ("…—~?\"”’".includes(ch)) {
       total += safeFont * 0.68;
@@ -100,7 +108,8 @@ function tokenizeKeepAllParagraph(paragraph: string): string[] {
   for (const token of rawTokens) {
     const firstChar = Array.from(token)[0] ?? "";
     if (merged.length > 0 && FORBIDDEN_LINE_START_SET.has(firstChar)) {
-      merged[merged.length - 1] = `${merged[merged.length - 1] ?? ""}${token}`;
+      const separator = SPACE_PRESERVING_MERGE_PREFIXES.has(firstChar) ? " " : "";
+      merged[merged.length - 1] = `${merged[merged.length - 1] ?? ""}${separator}${token}`;
     } else {
       merged.push(token);
     }
@@ -140,7 +149,7 @@ function splitOversizedTokenRespectingForbidden(
   };
 }
 
-/** 한국어 `keep-all` 어절 보존 · 행두 금칙 · 말풍선 현폭 인식 줄바꿈을 수행한다. */
+/** 한국어 `keep-all` 어절 보존 · 행두 금칙 · 말풍선 외곽선 현폭 인식 줄바꿈을 수행한다. */
 export function wrapKoreanTextInBalloonShape(text: string, balloon: BalloonWrapInput): KoreanBalloonWrapResult {
   const cleaned = text.replaceAll("\r\n", "\n").trim();
   const fontSizePx = clampFinite(balloon.fontSizePx ?? 16, MIN_READABLE_FONT_SIZE_PX, 120, 16);
@@ -189,7 +198,9 @@ export function wrapKoreanTextInBalloonShape(text: string, balloon: BalloonWrapI
     for (let s = 0; s < slotCount; s += 1) {
       const yPx = startY + s * lineHeightPx;
       const yNorm = clampFinite((yPx - cy) / ry, -0.99, 0.99, 0);
-      const chordWidthPx = computeBalloonLineChordWidth(balloon.shape, innerW, innerH, yNorm);
+      // 글자 상·하단 끝선에서 현폭을 평가해 타원·폭발형 말풍선 밖으로 모서리가 튀어나가지 않도록 방지
+      const yEdge = clampFinite((Math.abs(yPx - cy) + fontSizePx * 0.5) / ry, 0, 0.99, 0);
+      const chordWidthPx = computeBalloonLineChordWidth(balloon.shape, innerW, innerH, yEdge);
       if (chordWidthPx >= fontSizePx * 0.9) {
         slotGeoms.push({ yPx, yNorm, chordWidthPx });
       }
@@ -221,6 +232,17 @@ export function wrapKoreanTextInBalloonShape(text: string, balloon: BalloonWrapI
             currentLine = token;
             currentWidth = tokenWidth;
           } else {
+            // 뒤쪽 더 넓은 중앙 현에 온전히 들어가면 어절을 쪼개지 않고 다음 슬롯으로 이동(keep-all)
+            let maxLaterChord = 0;
+            for (let k = slotIdx + 1; k < slotGeoms.length; k += 1) {
+              const later = slotGeoms[k];
+              if (later && later.chordWidthPx > maxLaterChord) maxLaterChord = later.chordWidthPx;
+            }
+            if (tokenWidth <= maxLaterChord) {
+              slotIdx += 1;
+              queue.unshift(token);
+              continue;
+            }
             const split = splitOversizedTokenRespectingForbidden(token, slot.chordWidthPx, fontSizePx);
             currentLine = split.head;
             currentWidth = measureKoreanTextWidthPx(split.head, fontSizePx);
@@ -280,7 +302,8 @@ export function wrapKoreanTextInBalloonShape(text: string, balloon: BalloonWrapI
   let chosen = attemptLayout(maxLinesAvailable);
   for (let count = 1; count <= maxLinesAvailable; count += 1) {
     const candidate = attemptLayout(count);
-    if (candidate.overflowTokens.length === 0) {
+    const hasWidthOver = candidate.lines.some((line) => line.measuredWidthPx > line.chordWidthPx + 0.5);
+    if (candidate.overflowTokens.length === 0 && !hasWidthOver) {
       chosen = candidate;
       break;
     }
@@ -288,23 +311,35 @@ export function wrapKoreanTextInBalloonShape(text: string, balloon: BalloonWrapI
 
   let forbiddenStartViolations = 0;
   let widthUtilSum = 0;
+  const widthOverflowLines: string[] = [];
   for (const line of chosen.lines) {
     const firstChar = Array.from(line.text)[0] ?? "";
     if (FORBIDDEN_LINE_START_SET.has(firstChar)) forbiddenStartViolations += 1;
+    if (line.measuredWidthPx > line.chordWidthPx + 0.5) {
+      widthOverflowLines.push(line.text);
+    }
     widthUtilSum += line.chordWidthPx > 0 ? Math.min(1, line.measuredWidthPx / line.chordWidthPx) : 0;
   }
 
-  const overflowed = chosen.overflowTokens.length > 0;
+  const overflowed = chosen.overflowTokens.length > 0 || widthOverflowLines.length > 0;
+  const overflowText = chosen.overflowTokens.length > 0
+    ? chosen.overflowTokens.join(" ")
+    : widthOverflowLines.join(" ");
   const utilizationRatio = chosen.lines.length > 0 ? widthUtilSum / chosen.lines.length : 0;
   const recommendedScaleFactor = overflowed
-    ? clampFinite(Math.max(0.65, chosen.lines.length / (chosen.lines.length + Math.ceil(chosen.overflowTokens.length * 0.5))), 0.65, 0.95, 0.8)
+    ? clampFinite(
+        Math.max(0.65, chosen.lines.length / (chosen.lines.length + Math.max(1, Math.ceil(chosen.overflowTokens.length * 0.5)))),
+        0.65,
+        0.95,
+        0.8,
+      )
     : 1;
 
   return {
     shape: balloon.shape,
     lines: chosen.lines,
     overflowed,
-    overflowText: chosen.overflowTokens.join(" "),
+    overflowText,
     forbiddenStartViolations,
     maxLinesAvailable,
     utilizationRatio,

@@ -27,12 +27,16 @@ import {
 } from "./webgpu-instanced-sdf-renderer";
 
 export {
+  BALLOON_SHAPE_TO_CODE,
   BINARY_DELTA_MAGIC,
   BINARY_DELTA_VERSION,
   BinaryDeltaHistoryRing,
   DELTA_FLOAT_PAYLOAD_SIZE,
   DELTA_META_PAYLOAD_SIZE,
+  MAX_NODE_DIMENSION,
+  MAX_SCENE_NODE_KIND_CODE,
   MAX_SOA_SCENE_NODES,
+  MAX_WORLD_COORD,
   NODE_FLAG_ACTIVE,
   NODE_FLAG_HALFTONE,
   NODE_FLAG_LOCKED,
@@ -47,6 +51,7 @@ export {
   SOA_NODE_FLOAT_LANES,
   SOA_NODE_UINT_LANES,
   SoaSceneGraph,
+  VALID_NODE_FLAGS_MASK,
   applyGroupRigidTransform,
   captureSoaNodeStates,
   clampFinite,
@@ -60,6 +65,7 @@ export {
   type BalloonShapeKind,
   type BinaryDeltaDecodeResult,
   type BinaryDeltaStep,
+  type ConflictFreeMergeOptions,
   type ConflictFreeMergeResult,
   type GroupRigidTransformInput,
   type GroupRigidTransformResult,
@@ -73,6 +79,8 @@ export {
   type SceneNodeMetadata,
   type SoaMemoryLayoutContract,
 } from "./soa-scene-graph-and-hit-test";
+
+export type { BinaryDeltaDecodeErrorCode } from "./soa-binary-delta-history";
 
 export {
   DEFAULT_EQUAL_SPACING_TOLERANCE_PX,
@@ -95,6 +103,7 @@ export {
   type MagicResizeFormatId,
   type MagicResizeFormatSpec,
   type MagicResizeReflowResult,
+  type MagicResizeSourceSize,
   type RectBounds,
   type ReflowSceneNodeInput,
   type ReflowedSceneNode,
@@ -108,15 +117,19 @@ export {
   type WrappedBalloonLine,
 } from "./smart-guides-and-magic-resize";
 
+export { MAX_READABLE_FONT_SIZE_PX } from "./magic-resize-reflow";
+
 export {
   BUDGET_120HZ_MS,
   BUDGET_60HZ_MS,
   GPU_INSTANCE_BYTE_STRIDE,
   GPU_INSTANCE_FLOAT_STRIDE,
   GPU_INSTANCE_LAYOUT_CONTRACT,
+  GPU_SHADOW_QUAD_PADDING_PX,
   GPU_VERTEX_COUNT_PER_INSTANCE,
   LOD_SETTLE_RESTORE_DEADLINE_MS,
-  LOD_SETTLE_RESTORE_TRIGGER_MS,
+  LOD_SPIKE_BUDGET_MULTIPLIER,
+  LOD_UPGRADE_HYSTERESIS_MS,
   MOOD_PALETTE_ORDER,
   MOOD_PALETTE_PRESETS,
   OFFSCREEN_RING_SLOT_COUNT,
@@ -129,6 +142,7 @@ export {
   formatOklchCss,
   instantiateWebtoonPromoTemplate,
   oklchToLinearRgb,
+  oklchToLinearRgbInto,
   packSceneToGpuInstanceBuffer,
   type AdaptiveLodDecision,
   type AdaptiveLodGovernorState,
@@ -173,7 +187,9 @@ export function runNativeGpuCanvaSelfCheck(): NativeGpuCanvaSelfCheckReport {
   const checks: NativeGpuCanvaSelfCheckItem[] = [];
 
   const inst = instantiateWebtoonPromoTemplate("serial-notice", "insta-4x5", "daylight");
-  const layoutOk = inst.graph.backingBuffer.byteLength === inst.graph.capacity * SOA_NODE_BYTE_STRIDE;
+  const layoutOk =
+    inst.graph.backingBuffer.byteLength === inst.graph.capacity * SOA_NODE_BYTE_STRIDE
+    && inst.graph.layout.storageLayout === "columnar-soa";
   const heroCx = (inst.graph.x[inst.heroNodeIndex] ?? 0) + (inst.graph.width[inst.heroNodeIndex] ?? 0) * 0.5;
   const heroCy = (inst.graph.y[inst.heroNodeIndex] ?? 0) + (inst.graph.height[inst.heroNodeIndex] ?? 0) * 0.5;
   const obbHit = hitTestPointObb(inst.graph, heroCx, heroCy);
@@ -190,7 +206,7 @@ export function runNativeGpuCanvaSelfCheck(): NativeGpuCanvaSelfCheckReport {
   checks.push({
     id: "soa-obb-and-delta-ring",
     ok: layoutOk && obbHit !== null && step !== null && undoneOk && redoneOk,
-    detail: `stride=${SOA_NODE_BYTE_STRIDE}B, hit=${obbHit?.nodeIndex ?? -1}, deltaUndoRedo=${undoneOk && redoneOk}`,
+    detail: `logicalBytes=${SOA_NODE_BYTE_STRIDE}B, hit=${obbHit?.nodeIndex ?? -1}, deltaUndoRedo=${undoneOk && redoneOk}`,
   });
 
   const neighbors = extractSnapNeighborsFromScene(inst.graph, new Set([inst.heroNodeIndex]));
@@ -236,13 +252,13 @@ export function runNativeGpuCanvaSelfCheck(): NativeGpuCanvaSelfCheckReport {
     height: inst.canvasHeight,
   });
   const lod0 = createAdaptiveLodGovernorState(120);
-  const lodDrag = evaluateAdaptiveLodGovernor(lod0, { frameTimeMs: 11.2, isInteracting: true, msSincePointerSettle: 0 });
-  const lodSettled = evaluateAdaptiveLodGovernor(lodDrag.nextState, { frameTimeMs: 4.5, isInteracting: false, msSincePointerSettle: 50 });
+  const lodDrag = evaluateAdaptiveLodGovernor(lod0, { frameTimeMs: 11.2, isInteracting: true, msSincePointerSettle: 0, nowMs: 100 });
+  const lodSettled = evaluateAdaptiveLodGovernor(lodDrag.nextState, { frameTimeMs: 4.5, isInteracting: false, msSincePointerSettle: 50, nowMs: 150 });
   const wgslOk =
     WEBGPU_INSTANCED_SDF_WGSL.includes("@vertex")
     && WEBGPU_INSTANCED_SDF_WGSL.includes("@fragment")
-    && WEBGPU_INSTANCED_SDF_WGSL.includes("fn vs_main")
-    && WEBGPU_INSTANCED_SDF_WGSL.includes("fn fs_main");
+    && WEBGPU_INSTANCED_SDF_WGSL.includes("inst_meta")
+    && !/\bmeta\b/u.test(WEBGPU_INSTANCED_SDF_WGSL);
   checks.push({
     id: "webgpu-packer-wgsl-lod-recolor",
     ok:

@@ -123,7 +123,10 @@ function pickBestAxisCandidate(candidates: readonly AxisSnapCandidate[]): AxisSn
   return best;
 }
 
-/** SoA 씬 그래프에서 스냅 대상 이웃 사각형 목록을 추출한다. */
+/**
+ * SoA 씬 그래프에서 회전각까지 반영한 정확한 월드 외접 AABB 이웃 목록을 추출한다.
+ * 회전된 SFX 데칼·스티커도 실제 화면 경계와 정확히 스냅되도록 `hw|cos|+hh|sin|`을 사용한다.
+ */
 export function extractSnapNeighborsFromScene(
   graph: SoaSceneGraph,
   excludeIndices: ReadonlySet<number> = new Set(),
@@ -136,12 +139,25 @@ export function extractSnapNeighborsFromScene(
     if ((f & NODE_FLAG_ACTIVE) === 0 || (f & NODE_FLAG_VISIBLE) === 0) continue;
     const kind = SCENE_NODE_CODE_TO_KIND[graph.kind[i] ?? 0] ?? "panel";
     if (kind === "group") continue;
-    const x = graph.x[i] ?? 0;
-    const y = graph.y[i] ?? 0;
-    const width = graph.width[i] ?? 0;
-    const height = graph.height[i] ?? 0;
-    if (width > 0 && height > 0) {
-      out.push({ nodeIndex: i, kind, x, y, width, height });
+    const rawX = graph.x[i] ?? 0;
+    const rawY = graph.y[i] ?? 0;
+    const rawW = graph.width[i] ?? 0;
+    const rawH = graph.height[i] ?? 0;
+    if (rawW <= 0 || rawH <= 0) continue;
+
+    const rot = graph.rotationRad[i] ?? 0;
+    if (Math.abs(rot) <= 1e-6) {
+      out.push({ nodeIndex: i, kind, x: rawX, y: rawY, width: rawW, height: rawH });
+    } else {
+      const hw = rawW * 0.5;
+      const hh = rawH * 0.5;
+      const cx = rawX + hw;
+      const cy = rawY + hh;
+      const absCos = Math.abs(Math.cos(rot));
+      const absSin = Math.abs(Math.sin(rot));
+      const extX = hw * absCos + hh * absSin;
+      const extY = hw * absSin + hh * absCos;
+      out.push({ nodeIndex: i, kind, x: cx - extX, y: cy - extY, width: extX * 2, height: extY * 2 });
     }
   }
   return out;
@@ -257,7 +273,8 @@ function detectEqualSpacingOnAxis(
 
 /**
  * 스마트 자석 스냅 & 등간격 감지 단일 패스 솔버.
- * 이웃 경계·중심선·캔버스 여백·웹툰 거터·등간격(gapA ≈ gapB)을 한 번에 계산한다.
+ * 이웃 경계·중심선·캔버스 여백·웹툰 거터·등간격(gapA ≈ gapB)을 계산하며,
+ * 등간격 가이드는 실제로 등간격 스냅이 채택된 위치에만 출력한다.
  */
 export function solveSmartMagneticGuides(
   proposed: RectBounds,
@@ -372,21 +389,17 @@ export function solveSmartMagneticGuides(
 
   if (enableEqual) {
     const eqX = detectEqualSpacingOnAxis("x", proposed.x, proposed.width, snappedY, snappedY + proposed.height, validNeighbors, eqTol);
-    if (eqX) {
-      if (!bestX || Math.abs(eqX.delta) <= Math.abs(bestX.delta) + 0.5) {
-        snappedX = eqX.snappedStart;
-        didSnapX = true;
-        bestX = null;
-      }
+    if (eqX && (!bestX || Math.abs(eqX.delta) <= Math.abs(bestX.delta) + 0.5)) {
+      snappedX = eqX.snappedStart;
+      didSnapX = true;
+      bestX = null;
       equalSpacingGuides.push(eqX.guide);
     }
     const eqY = detectEqualSpacingOnAxis("y", proposed.y, proposed.height, snappedX, snappedX + proposed.width, validNeighbors, eqTol);
-    if (eqY) {
-      if (!bestY || Math.abs(eqY.delta) <= Math.abs(bestY.delta) + 0.5) {
-        snappedY = eqY.snappedStart;
-        didSnapY = true;
-        bestY = null;
-      }
+    if (eqY && (!bestY || Math.abs(eqY.delta) <= Math.abs(bestY.delta) + 0.5)) {
+      snappedY = eqY.snappedStart;
+      didSnapY = true;
+      bestY = null;
       equalSpacingGuides.push(eqY.guide);
     }
   }
@@ -417,6 +430,7 @@ export {
   type MagicResizeFormatId,
   type MagicResizeFormatSpec,
   type MagicResizeReflowResult,
+  type MagicResizeSourceSize,
   type ReflowSceneNodeInput,
   type ReflowedSceneNode,
 } from "./magic-resize-reflow";
