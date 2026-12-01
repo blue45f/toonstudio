@@ -644,6 +644,24 @@ describe("importChunkedSqliteDocument: 캔버스 크기", () => {
     expect(result.canvas.id).toBe(FIXTURE_CANVAS_ID);
     expect(codes(result.warnings)).toEqual(["clip-canvas-multiple"]);
   });
+
+  it("Project.ProjectCanvas가 가리키는 캔버스와 그 레이어를 읽는다(21차 개정, R1)", async () => {
+    const other = FIXTURE_CANVAS_ID + 2;
+    const withProject = (value: number | null) => (run: (sql: string, ...params: (number | null)[]) => void) => {
+      run("CREATE TABLE Project (_PW_ID INTEGER PRIMARY KEY AUTOINCREMENT, ProjectName TEXT, ProjectCanvas INTEGER)");
+      run("INSERT INTO Project (ProjectName, ProjectCanvas) VALUES ('p', ?)", value);
+      run("UPDATE Canvas SET CanvasWidth = 99 WHERE MainId = ?", other);
+      run("UPDATE Layer SET CanvasId = ?", other);
+    };
+    const layers = [{ id: 1, children: [2] }, rasterLayer(2, "a", 8, 8)];
+    const result = await importSpec({ layers, canvasRows: 3, afterBuild: withProject(other) });
+
+    expect(result.canvas).toMatchObject({ id: other, width: 99 });
+    expect(result.layers.map((layer) => [layer.id, layer.name])).toEqual([[2, "a"]]);
+    expect(result.warnings.map((issue) => issue.message)).toEqual(["Canvas 행이 둘 이상이다. Project.ProjectCanvas가 가리키는 캔버스만 읽는다"]);
+    // 값이 NULL이면 CSP는 이 캔버스를 열지 않는다. 앞선 판처럼 MainId가 가장 작은 캔버스를 읽는데 그 캔버스의 레이어가 없어 거부된다.
+    expect(await codeOf(() => importSpec({ layers, canvasRows: 3, afterBuild: withProject(null) }))).toBe("database-invalid");
+  });
 });
 
 describe("importChunkedSqliteDocument: 미리보기", () => {

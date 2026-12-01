@@ -557,6 +557,50 @@ describe("readClipCanvas", () => {
     expect(fakeContext(canvasTable([goodCanvas])).warnings.toArray()).toEqual([]);
   });
 
+  const twoCanvases = canvasTable([{ ...goodCanvas, MainId: 3, CanvasWidth: 222 }, { ...goodCanvas, MainId: 5, CanvasWidth: 333 }]);
+  const projectTable = (rows: readonly FakeRow[]): Record<string, FakeTable> => ({ Project: { columns: ["ProjectName", "ProjectCanvas"], rows } });
+
+  it("Project.ProjectCanvas가 가리키는 행을 읽는다(21차 개정, R1)", async () => {
+    const { ctx, requests, warnings } = fakeContext({ ...twoCanvases, ...projectTable([{ ProjectName: "a", ProjectCanvas: 5 }, { ProjectName: "b", ProjectCanvas: 3 }]) });
+    const info = await readClipCanvas(ctx);
+
+    expect(info).toMatchObject({ id: 5, width: 333 });
+    expect(requests.map((request) => [request.table, request.columns.length, request.where?.in ?? null, request.orderBy ?? null, request.limit])).toEqual([
+      ["Canvas", 8, null, "MainId", 2],
+      ["Project", 1, null, null, 1],
+      ["Canvas", 8, [5], null, 1],
+    ]);
+    expect(warnings.toArray()).toEqual([{ scope: "metadata", code: "clip-canvas-multiple", message: "Canvas 행이 둘 이상이다. Project.ProjectCanvas가 가리키는 캔버스만 읽는다" }]);
+    const single = fakeContext({ ...canvasTable([goodCanvas]), ...projectTable([{ ProjectCanvas: 1n }]) });
+    expect(await readClipCanvas(single.ctx)).toMatchObject({ id: 1, width: 640 });
+    expect(single.warnings.toArray()).toEqual([]);
+  });
+
+  it.each([
+    ["가리키는 행이 없으면", [{ ProjectCanvas: 4 }], "Project.ProjectCanvas 4가 가리키는 Canvas 행이 없다. MainId가 가장 작은 캔버스를 읽는다"],
+    ["0이면", [{ ProjectCanvas: 0 }], "Project.ProjectCanvas가 양의 정수가 아니다. MainId가 가장 작은 캔버스를 읽는다"],
+    ["음수면", [{ ProjectCanvas: -5 }], "Project.ProjectCanvas가 양의 정수가 아니다. MainId가 가장 작은 캔버스를 읽는다"],
+    ["NULL이면", [{ ProjectCanvas: null }], "Project.ProjectCanvas가 양의 정수가 아니다. MainId가 가장 작은 캔버스를 읽는다"],
+    ["글자면", [{ ProjectCanvas: "5" }], "Project.ProjectCanvas가 양의 정수가 아니다. MainId가 가장 작은 캔버스를 읽는다"],
+    ["행이 없으면", [], "Project.ProjectCanvas가 양의 정수가 아니다. MainId가 가장 작은 캔버스를 읽는다"],
+  ])("Project.ProjectCanvas가 %s MainId가 가장 작은 행을 읽고 알린다", async (_label, projectRows: readonly FakeRow[], message) => {
+    const { ctx, warnings } = fakeContext({ ...twoCanvases, ...projectTable(projectRows) });
+
+    expect(await readClipCanvas(ctx)).toMatchObject({ id: 3, width: 222 });
+    expect(warnings.toArray().map((issue) => [issue.code, issue.message])).toEqual([
+      ["clip-canvas-project-invalid", message],
+      ["clip-canvas-multiple", "Canvas 행이 둘 이상이다. MainId가 가장 작은 캔버스만 읽는다"],
+    ]);
+  });
+
+  it("Project 표나 ProjectCanvas 열이 없으면 알리지 않고 앞선 판처럼 읽는다", async () => {
+    const noColumn = fakeContext({ ...canvasTable([goodCanvas]), Project: { columns: ["ProjectName"], rows: [{ ProjectName: "a" }] } });
+
+    expect(await readClipCanvas(noColumn.ctx)).toMatchObject({ id: 1 });
+    expect(noColumn.warnings.toArray()).toEqual([]);
+    expect(noColumn.requests.map((request) => request.table)).toEqual(["Canvas"]);
+  });
+
   it.each([
     ["MainId가 0", { MainId: 0 }, "Canvas.MainId가 양의 정수가 아니다"],
     ["MainId가 음수", { MainId: -1 }, "Canvas.MainId가 양의 정수가 아니다"],

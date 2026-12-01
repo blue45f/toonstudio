@@ -202,19 +202,47 @@ const CSP_DEFAULT_RESOLUTION = 72;
 const CANVAS_REQUIRED = ["MainId", "CanvasUnit", "CanvasWidth", "CanvasHeight", "CanvasResolution", "CanvasRootFolder"] as const;
 const CANVAS_OPTIONAL = ["CanvasDefaultColorTypeIndex", "CanvasChannelBytes"] as const;
 
+/**
+ * `Project.ProjectCanvas`(rowid 순 첫 행)를 읽는다. CSP는 이 값과 `MainId`가 같은 `Canvas` 행만 연다(21차 개정, R1: 프로젝트 읽기
+ * 0x10322da6c가 이 값을 `PWCanvas::LoadCanvas`에 넘기고 `PWElement::BeginLoad`가 `MainId = 값` 조건으로 행을 고른다). 표나 열이 없으면
+ * `"absent"`, 행이 없거나 값이 양의 정수가 아니면 null.
+ */
+async function readProjectCanvasId(ctx: ClipReaderContext): Promise<number | "absent" | null> {
+  const columns = await tableColumns(ctx, "Project");
+  if (columns === null || !columns.has("ProjectCanvas")) return "absent";
+  const [row] = await selectRows(ctx, { table: "Project", columns: [clipNumberColumn("ProjectCanvas")], limit: 1 });
+  const id = readClipInteger(row?.[0]);
+  return id !== null && id > 0 ? id : null;
+}
+
 export async function readClipCanvas(ctx: ClipReaderContext): Promise<ClipCanvasInfo> {
   const columns = await tableColumns(ctx, "Canvas");
   if (columns === null) throw new ClipDocumentError("문서 DB에 Canvas 표가 없다", "database-invalid");
   const absent = missing(CANVAS_REQUIRED, columns);
   if (absent.length > 0) throw new ClipDocumentError(`Canvas 표에 필수 열이 없다: ${absent.join(", ")}`, "database-invalid");
   const names: string[] = [...CANVAS_REQUIRED, ...CANVAS_OPTIONAL.filter((name) => columns.has(name))];
-  const rows = await selectRows(ctx, { table: "Canvas", columns: names.map((name) => clipNumberColumn(name)), orderBy: "MainId", limit: 2 });
-  const row = rows[0];
+  const canvasColumns = names.map((name) => clipNumberColumn(name));
+  const rows = await selectRows(ctx, { table: "Canvas", columns: canvasColumns, orderBy: "MainId", limit: 2 });
+  let row = rows[0];
   if (row === undefined) throw new ClipDocumentError("Canvas 표에 행이 없다", "database-invalid");
-  if (rows.length > 1) {
-    ctx.warnings.add("metadata", "clip-canvas-multiple", "Canvas 행이 둘 이상이다. MainId가 가장 작은 캔버스만 읽는다");
+  // 21차 개정(R1): CSP처럼 `Project.ProjectCanvas`가 가리키는 행을 읽는다. 값이 없거나 가리키는 행이 없으면 CSP는 이 캔버스를 열지
+  // 않으므로(0이면 쪽 관리용 `ProjectRootCanvasNode` 경로로 간다) 앞선 판처럼 `MainId`가 가장 작은 행을 읽고 알린다.
+  const projectCanvas = await readProjectCanvasId(ctx);
+  let chosen = "MainId가 가장 작은";
+  if (projectCanvas === null) {
+    ctx.warnings.add("metadata", "clip-canvas-project-invalid", "Project.ProjectCanvas가 양의 정수가 아니다. MainId가 가장 작은 캔버스를 읽는다");
+  } else if (projectCanvas !== "absent") {
+    const [target] = await selectRows(ctx, { table: "Canvas", columns: canvasColumns, where: { column: "MainId", in: [projectCanvas] }, limit: 1 });
+    if (target === undefined) {
+      ctx.warnings.add("metadata", "clip-canvas-project-invalid", `Project.ProjectCanvas ${projectCanvas}가 가리키는 Canvas 행이 없다. MainId가 가장 작은 캔버스를 읽는다`);
+    } else {
+      row = target;
+      chosen = "Project.ProjectCanvas가 가리키는";
+    }
   }
-  const cell = (name: string): ClipSqliteValue | undefined => row[names.indexOf(name)];
+  if (rows.length > 1) ctx.warnings.add("metadata", "clip-canvas-multiple", `Canvas 행이 둘 이상이다. ${chosen} 캔버스만 읽는다`);
+  const selected: readonly ClipSqliteValue[] = row;
+  const cell = (name: string): ClipSqliteValue | undefined => selected[names.indexOf(name)];
 
   const id = readClipInteger(cell("MainId"));
   const rootFolderId = readClipInteger(cell("CanvasRootFolder"));
