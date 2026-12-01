@@ -198,3 +198,55 @@ describe("마스크 편집기 — 클릭으로 물체 칠하기", () => {
     await waitFor(() => expect(screen.getByTestId("director-mask-smart-status").textContent).toBe("물체를 찾지 못했어요. 붓으로 칠해 주세요."));
   });
 });
+
+describe("마스크 편집기 — 미리 칠한 마스크와 문구", () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("캔버스를 그림 크기에 맞춘 뒤 미리 칠한 마스크를 한 번만 그려 넣고 한 번 알린다", async () => {
+    stubImageSize(4, 3);
+    const { context } = fakeContext(4, 3);
+    const drawImage = vi.fn();
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+      ((contextId: string) => (contextId === "2d" ? { ...context, drawImage } as unknown as CanvasRenderingContext2D : null)) as typeof HTMLCanvasElement.prototype.getContext,
+    );
+    vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue("data:image/png;base64,cHJlZmlsbGVk");
+    class FakeMaskImage {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      set src(_value: string) {
+        queueMicrotask(() => this.onload?.());
+      }
+    }
+    vi.stubGlobal("Image", FakeMaskImage);
+    const onChange = vi.fn();
+    render(
+      <StudioDirectorMaskEditor
+        source={SOURCE}
+        onChange={onChange}
+        imageAlt="고칠 그림"
+        maskLabel="고칠 영역 마스크"
+        initialMaskDataUrl="data:image/png;base64,c2VsZWN0aW9u"
+      />,
+    );
+    fireEvent.load(screen.getByAltText("고칠 그림"));
+    await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
+    expect(onChange).toHaveBeenCalledWith("data:image/png;base64,cHJlZmlsbGVk");
+    expect(drawImage).toHaveBeenCalledWith(expect.any(FakeMaskImage), 0, 0, 4, 3);
+    const canvas = screen.getByLabelText("고칠 영역 마스크") as HTMLCanvasElement;
+    expect([canvas.width, canvas.height]).toEqual([4, 3]);
+    fireEvent.load(screen.getByAltText("고칠 그림"));
+    await act(async () => undefined);
+    expect(drawImage).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("문구를 주지 않으면 디렉터 문구를 그대로 쓴다", () => {
+    setup();
+    expect(screen.getByAltText("수리 마스크를 그릴 현재 후보")).toBeTruthy();
+    expect(screen.getByLabelText("수리하거나 전경으로 분리할 영역을 칠하는 마스크")).toBeTruthy();
+  });
+});

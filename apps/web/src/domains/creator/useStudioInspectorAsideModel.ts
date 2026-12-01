@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 
+import {
+  isStudioFreeLayerEditOpenDetail,
+  resolveStudioFreeLayerEditOpenRequest,
+  STUDIO_FREE_LAYER_EDIT_OPEN_EVENT,
+} from "./ai/studio-free-image-layer-edit-request";
+import { STUDIO_FREE_LAYER_EDIT_TARGET_COPY } from "./ai/studio-free-image-layer-edit-target";
 import { adjustStudioBrushSize } from "./brush/studio-draw-ux";
 import {
   STUDIO_SUB_TOOL_PALETTE_DEFAULT_CATEGORY_ID,
@@ -157,6 +163,7 @@ export function useStudioInspectorAsideModel(
     setHistoryPanelOpen,
     setPixelForceCircle,
     setPixelTool,
+    setRightPanelOpen,
     setStrokeWidth,
     setTool,
     smudgeActive,
@@ -165,6 +172,7 @@ export function useStudioInspectorAsideModel(
     studioFilterPreparationBusy,
     timelinePlaying,
     tool,
+    visibleRightPanelOpen,
     webtoonTheme,
     wetMixActive,
     wetMixBusy,
@@ -520,6 +528,26 @@ export function useStudioInspectorAsideModel(
       window.removeEventListener(STUDIO_LAYER_BORDER_EFFECT_OPEN_EVENT, openLayerBorderEffectPanel);
     };
   }, [inspectorLayout, changeInspectorLayout]);
+
+  // 모드 패널·AI 도구 팝오버·생성 큐의 그림 레이어 AI 지우기·채우기·넓히기 열기 요청(REA 8회차). 판단은 순수 함수가
+  // 하고 여기서는 효과(그리기 도구 해제·패널 펼치기·빠른 수정 탭)만 적용한 뒤 결과를 detail로 돌려준다.
+  useEffect(() => {
+    const openFreeLayerEdit = (event: Event) => {
+      const detail = event instanceof CustomEvent ? event.detail : null;
+      if (!isStudioFreeLayerEditOpenDetail(detail)) return;
+      const decision = resolveStudioFreeLayerEditOpenRequest({
+        selected, masterEditMode, groups, reviewLocked: activeSurfaceReviewLocked, collaborationLocked: collaborationDocumentLocked,
+        workAssetReason: selectedWorkAssetDestructiveEditReason, drawing: inspectorDrawing, panelOpen: visibleRightPanelOpen, layout: inspectorLayout,
+      });
+      detail.outcome = decision.outcome;
+      if (decision.code) detail.reason = t(...STUDIO_FREE_LAYER_EDIT_TARGET_COPY[decision.code]);
+      if (decision.effects.selectTool) setTool("select");
+      if (decision.effects.openRightPanel) setRightPanelOpen(true);
+      if (decision.effects.layout) changeInspectorLayout(decision.effects.layout);
+    };
+    window.addEventListener(STUDIO_FREE_LAYER_EDIT_OPEN_EVENT, openFreeLayerEdit);
+    return () => window.removeEventListener(STUDIO_FREE_LAYER_EDIT_OPEN_EVENT, openFreeLayerEdit);
+  }, [selected, masterEditMode, groups, activeSurfaceReviewLocked, collaborationDocumentLocked, selectedWorkAssetDestructiveEditReason, inspectorDrawing, visibleRightPanelOpen, inspectorLayout, changeInspectorLayout, setRightPanelOpen, setTool, t]);
 
   const shouldMountImageInspectorTab = (tab: StudioImageInspectorSection) =>
     activeImageInspectorTab === tab || activatedImageInspectorTabs.has(tab);

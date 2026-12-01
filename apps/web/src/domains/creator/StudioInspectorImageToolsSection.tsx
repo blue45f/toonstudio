@@ -26,6 +26,7 @@ import { StudioAiColorizeExtras } from "./ai/StudioAiColorizeExtras";
 import { StudioPanelLoading } from "./StudioLazySurfaceFallback";
 import { StudioMagicWandPanel } from "./StudioMagicWandPanel";
 import { StudioOnnxInspectorImageTools } from "./ai/StudioOnnxInspectorImageTools";
+import { StudioFreeImageLayerEditLauncher } from "./ai/StudioFreeImageLayerEditLauncher";
 import { StudioSelectionWorkbenchPanel } from "./StudioSelectionWorkbenchPanel";
 import { StudioRasterToolRecoveryPanel, StudioInspectorFilterLauncher, StudioInspectorPixelSelectionLauncher } from "./StudioRasterToolRecoveryPanel";
 
@@ -148,12 +149,7 @@ export function StudioInspectorSelectedImageTools({
                                 selectedId={selected.id}
                                 selectedSrc={selected.src}
                               />
-                              <StudioOnnxInspectorImageTools
-                                key={selected.id}
-                                src={selected.src}
-                                cloudConfigured={personalImageRoute}
-                                onResult={(dataUrl) => patchEl(selected.id, { src: dataUrl })}
-                              />
+                              <StudioOnnxInspectorImageTools key={selected.id} model={model} />
                               {selectedReadableImageSource ? (
                                 <StudioRasterVectorizeButton
                                   src={selectedReadableImageSource}
@@ -479,6 +475,7 @@ export function StudioInspectorSelectedImageTools({
                             activatePixelSelectionToolFromInspector("quick-select");
                           }}
                         />
+                        {!selectedWorkAssetDestructiveEditReason ? <StudioFreeImageLayerEditLauncher key={selected.id} model={model} entry="retouch" /> : null}
                         <StudioSelectionWorkbenchPanel
                           selection={pixelSel}
                           operation={pixelCombine}
