@@ -113,7 +113,7 @@ function createFakeWebGpuRenderer(options: FakeRendererOptions = {}) {
     setRenderTarget(target: THREE.RenderTarget | null) { state.renderTarget = target; },
     getClearColor(target: THREE.Color) { return target.copy(state.clearColor); },
     getClearAlpha() { return state.clearAlpha; },
-    setClearColor(value: number | THREE.Color, alpha: number) {
+    setClearColor(value: number | THREE.Color, alpha = 1) {
       state.clearColor = value instanceof THREE.Color ? value.clone() : new THREE.Color(value);
       state.clearHex = state.clearColor.getHex(); state.clearAlpha = alpha;
     },
@@ -325,11 +325,7 @@ describe("WebGPU capture resource and HDR execution", () => {
     const originalSetClearColor = renderer.setClearColor.bind(renderer);
     renderer.setClearColor = (color: number | THREE.Color, alpha?: number) => {
       observedClears.push({ hex: new THREE.Color(color).getHex(), alpha });
-      if (alpha === undefined) {
-        originalSetClearColor(color);
-      } else {
-        originalSetClearColor(color, alpha);
-      }
+      originalSetClearColor(color, alpha);
     };
     const adapter = createStudioBg3dThreeWebGpuCaptureAdapter({
       renderer: renderer as never,

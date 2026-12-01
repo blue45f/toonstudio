@@ -9,6 +9,13 @@ packages:
 # 재현 가능한 lockfile과 아래 build allowlist, license/security audit를 공급망 경계로 유지한다.
 minimumReleaseAge: 0
 
+# apps/desktop의 electron devDependency가 pnpm 기본 호이스트로 node_modules/.pnpm/node_modules/electron에
+# 노출되면 playwright-core의 조건부 import('electron')이 1.2MB electron.d.ts를 루트 TypeScript Program으로
+# 끌어들여 apps/web 전역 Document.createElement('webview')를 오염시킨다. apps/desktop은 자체 직접 선언으로 유지한다.
+hoistPattern:
+  - "*"
+  - "!electron"
+
 # 빌드 스크립트 실행을 명시 승인(pnpm 11 strict: 미승인 시 ERR_PNPM_IGNORED_BUILDS로 install 실패).
 # sibling(pettography) 패턴: onlyBuiltDependencies(array) + allowBuilds(map) 둘 다.
 onlyBuiltDependencies:
