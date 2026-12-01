@@ -29,6 +29,9 @@ const STANDARD_VERSIONED_SPECS = Object.freeze(new Set([
   "api", "routes", "route", "schema", "schemas", "protocol", "protocols", "spec", "specs",
   "endpoint", "endpoints", "webhook", "webhooks", "rest", "rpc",
 ]));
+const STANDARD_VERSIONED_PAIR_SPECS = Object.freeze(new Set([
+  "depth-anything",
+]));
 const GLUED_STANDARD_VERSION_SPECS = Object.freeze(new Set([
   "ipv4", "ipv6", "sigv2", "sigv4", "uuidv3", "uuidv4", "uuidv5", "uuidv7",
   "ppocrv3", "ppocrv4", "ppocrv5", "yolov5", "yolov8", "yolov9",
@@ -215,7 +218,8 @@ export function checkPathHygiene(filePath, { isDirectory = false } = {}) {
     const verHit = tok.find((x, idx) => {
       if (/^v[2-9]$/u.test(x)) {
         const prev = idx > 0 ? tok[idx - 1] : (prevSegTokens.at(-1) ?? "");
-        return !STANDARD_VERSIONED_SPECS.has(prev);
+        const prevPair = idx > 1 ? `${tok[idx - 2]}-${tok[idx - 1]}` : "";
+        return !STANDARD_VERSIONED_SPECS.has(prev) && !STANDARD_VERSIONED_PAIR_SPECS.has(prevPair);
       }
       return /^[a-z]{3,}v[2-9]$/u.test(x) && !GLUED_STANDARD_VERSION_SPECS.has(x);
     });

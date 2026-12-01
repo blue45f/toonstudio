@@ -1,7 +1,7 @@
 /**
  * 얼굴 파츠 카드 실제 렌더 썸네일(G11) — 지금 모델의 격리된 머리 복제본에 그 카드를 적용해 카드 종류별 크롭으로 찍는다.
  *
- * 헤어 카드(A-07)와 같은 공유 오프스크린 컨텍스트 · 직렬 큐를 쓰고(`character-offscreen-renderer.ts`), 얼굴
+ * 헤어 카드(A-07)와 같은 공유 오프스크린 컨텍스트 · 직렬 큐를 쓰고(`character-sculpt-offscreen-renderer.ts`), 얼굴
  * 카드는 유휴 시간에 한 장씩 그린다. 머리 복제본(`character-face-head-clone.ts`)은 모델(또는 체형 리그)이 바뀔 때만
  * 다시 만들고, 그때 이 모델의 캐시와 GPU 자원을 공유 컨텍스트째 놓는다. 셰이딩은 모델 재질 그대로(현재 아트 스타일의
  * 툰)이고 조명 · 톤 매핑은 뷰포트 기본(아침 조명, ACES)을 얼굴 기준 방향으로 옮겨 쓴다.
@@ -27,7 +27,7 @@ import {
   encodeCharacterShaperCanvas,
   enqueueCharacterShaperOffscreenJob,
   resetCharacterShaperOffscreenRenderer,
-} from "./character-offscreen-renderer";
+} from "./character-sculpt-offscreen-renderer";
 
 import type { CharacterFaceRenderRequest } from "./character-face-render-plan";
 

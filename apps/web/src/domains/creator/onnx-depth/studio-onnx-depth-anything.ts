@@ -2,7 +2,7 @@
  * 기기 안 깊이 추정 모델(Depth Anything V2 Small q4f16)의 등록 정보와 순수 전처리(REA 9회차).
  *
  * 상수·서술자·크기 계획·전처리만 둔다(런타임·자산·워커를 모른다). 바이트 길이와 SHA-256은 번들한 자산
- * `../assets/depth-anything-small-q4f16.onnx`와 같고, 출처·라이선스는 같은 폴더의 `.LICENSE.md`가 정본이다.
+ * `../assets/depth-anything-v2-small-q4f16.onnx`와 같고, 출처·라이선스는 같은 폴더의 `.LICENSE.md`가 정본이다.
  *
  * - 그래프의 입력은 `pixel_values` float32 [배치, 3, 높이, 너비](가변), 출력은 `predicted_depth` float32
  *   [배치, 14·⌊h/14⌋, 14·⌊w/14⌋]다. 실행 틀은 고정 양수 차원만 받으므로 518²(보통 기기)와 392²(메모리가 적은
@@ -19,11 +19,11 @@ import {
   type StudioOnnxModelRegistry,
 } from "../studio-onnx-model-registry";
 
-export const STUDIO_DEPTH_ANYTHING_MODEL_ID = "depth-anything-small-q4f16" as const;
+export const STUDIO_DEPTH_ANYTHING_MODEL_ID = "depth-anything-v2-small-q4f16" as const;
 /** 메모리가 적은 기기용 서술자(같은 파일, 392² 입력). */
-export const STUDIO_DEPTH_ANYTHING_COMPACT_MODEL_ID = "depth-anything-small-q4f16-392" as const;
+export const STUDIO_DEPTH_ANYTHING_COMPACT_MODEL_ID = "depth-anything-v2-small-q4f16-392" as const;
 export const STUDIO_DEPTH_ANYTHING_MODEL_VERSION = "1" as const;
-/** `depth-anything-small-q4f16.onnx`(onnx-community 변환본과 바이트 동일)의 바이트 길이. */
+/** `depth-anything-v2-small-q4f16.onnx`(onnx-community 변환본과 바이트 동일)의 바이트 길이. */
 export const STUDIO_DEPTH_ANYTHING_BYTE_LENGTH = 19_126_267 as const;
 export const STUDIO_DEPTH_ANYTHING_SHA256 =
   "sha256:eca72971aea64216d767c70c534160de53b5435b588d362bac6dbd5a73f9bf1e" as const;

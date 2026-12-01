@@ -1,6 +1,6 @@
 # 깊이 추정 모델(Depth Anything V2 Small) 자산 고지
 
-- 파일: `depth-anything-small-q4f16.onnx` (19,126,267 bytes)
+- 파일: `depth-anything-v2-small-q4f16.onnx` (19,126,267 bytes)
 - SHA-256: `eca72971aea64216d767c70c534160de53b5435b588d362bac6dbd5a73f9bf1e`
 - 모델: Depth Anything V2 Small(Lihe Yang 외, "Depth Anything V2", arXiv:2406.09414). 매개변수 24.8M,
   DINOv2-S 인코더와 DPT 머리로 된 단안 깊이 추정 모델이다. 출력은 상대 역깊이(값이 클수록 가깝다)라

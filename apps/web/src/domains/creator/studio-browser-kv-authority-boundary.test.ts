@@ -659,6 +659,7 @@ const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
   allow("apps/web/src/domains/creator/virtual-space/hud/space-dock-model.ts", "local-storage-write", '"toonspectrum:virtual-space-active-dcc:v1"', 1, UI_ONLY, UI_PROOF),
   allow("apps/web/src/domains/creator/virtual-space/office2d/office2d-stage-extensions.ts", "local-storage-write", '"toonstudio:office2d:my-seat-v1"', 1, UI_ONLY, UI_PROOF),
   allow("apps/web/src/domains/creator/virtual-space/office2d/office2d-stage-extensions.ts", "local-storage-write", '"toonstudio:office2d:sound-muted-v1"', 1, UI_ONLY, UI_PROOF),
+  allow("apps/web/src/domains/creator/filter/gallery/studio-filter-gallery-recent.ts", "durable-storage-write", '"toonstudio.filterGallery.recent.v1"', 1, UI_ONLY, "studio-filter-gallery-recent.test.ts verifies bounded UI-only recently-used filter preset IDs (max 20 known registry IDs), dropping unknown/non-string entries and degrading silently to in-memory results without storing manuscript data."),
 ]);
 
 function allowanceId(value: Pick<BrowserKvFinding | BrowserKvAllowance, "file" | "kind" | "key">) {
