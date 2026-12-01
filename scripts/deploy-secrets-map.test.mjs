@@ -404,6 +404,17 @@ describe("deploy-secrets-map 하드닝 보안·계약·격리 검증", () => {
     assert.equal(uiSrc.includes("transition-all"), false);
     assert.equal(/\b(?:localStorage|sessionStorage)\b/u.test(uiSrc), false);
     assert.equal(/#[0-9a-fA-F]{3,8}\b/u.test(uiSrc), false);
-    assert.equal(formatHumanSecretsMap(buildSecretsMapReport({ rootDir: ROOT })).includes("클라우드 제로-ENV 모드"), true);
+    const rootReport = buildSecretsMapReport({ rootDir: ROOT });
+    assert.equal("_guardContext" in rootReport, false);
+    const rootHuman = formatHumanSecretsMap(rootReport);
+    assert.equal(rootHuman.includes("ToonStudio 최소 환경변수 · 시크릿 지도"), true);
+    assert.equal(
+      rootHuman.includes(rootReport.mode === "local-vault-linked" ? "로컬 저장소 연동" : "클라우드 제로-ENV 모드"),
+      true,
+    );
+    withTempWorkspace((dir) => {
+      const zeroEnvReport = buildSecretsMapReport({ rootDir: dir });
+      assert.equal(formatHumanSecretsMap(zeroEnvReport).includes("클라우드 제로-ENV 모드"), true);
+    });
   });
 });

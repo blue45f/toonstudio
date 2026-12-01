@@ -21,6 +21,7 @@ import {
 } from "./lib/deploy-auth-env.mjs";
 import { buildSelfHealingExecPath } from "./lib/deploy-manifest-briefing.mjs";
 import {
+  ALLOWED_REISSUE_CONSOLE_HOSTS,
   NONSECRET_OUTPUT_LITERALS,
   REGISTRY_SCHEMA_VERSION,
   RETIRED_ENV_TOKEN_RE,
@@ -55,6 +56,7 @@ export {
 const MAX_CONFIG_FILE_BYTES = 1024 * 1024;
 const REDACTED_SECURITY_FALLBACK_ERROR =
   "[deploy:secrets-map] 보안 가드: 오류 텍스트에 민감 패턴이 감지되어 상세 내용을 차단했습니다.";
+const REPORT_GUARD_CONTEXT = new WeakMap();
 
 const USAGE = [
   "사용법: node scripts/deploy-secrets-map.mjs [옵션]",
@@ -314,18 +316,40 @@ function detectRedundantEnvWarnings(envValues, derivedByEnv) {
   return warnings;
 }
 
-export function assertNoRawSecretsInOutput(outputText, envValues, derivedByEnv = null) {
+export function assertNoRawSecretsInOutput(outputText, envValues, derivedByEnv = null, publicRegistryText = null) {
   if (!outputText || !envValues) return;
+  const derivedValueSet = new Set();
+  if (derivedByEnv) {
+    for (const entry of Object.values(derivedByEnv)) {
+      if (typeof entry?.derivedValue === "string" && entry.derivedValue.trim()) {
+        derivedValueSet.add(entry.derivedValue.trim());
+      }
+    }
+  }
   for (const key of Object.keys(envValues)) {
     const raw = envValues[key];
     if (typeof raw !== "string") continue;
     const trimmed = raw.trim();
     if (trimmed.length < 6 || isPlaceholderCredentialValue(trimmed)) continue;
     if (derivedByEnv?.[key]?.derivedValue === trimmed) continue;
+    if (derivedValueSet.has(trimmed)) continue;
     if (NONSECRET_OUTPUT_LITERALS.has(trimmed)) continue;
+    const dsnPasswords = extractDsnPasswords(trimmed);
+    const isSafePublicLiteral =
+      dsnPasswords.length === 0
+      && !containsPlaintextSecretPattern(trimmed)
+      && !containsHighEntropySecretToken(trimmed);
+    const maybePublicConsoleHost = trimmed.replace(/^https?:\/\//iu, "").split(/[/?#]/u)[0]?.toLowerCase() ?? "";
+    if (
+      isSafePublicLiteral
+      && (ALLOWED_REISSUE_CONSOLE_HOSTS.has(maybePublicConsoleHost)
+        || (typeof publicRegistryText === "string" && publicRegistryText.includes(trimmed)))
+    ) {
+      continue;
+    }
 
     const candidates = [trimmed, JSON.stringify(trimmed).slice(1, -1)];
-    for (const pw of extractDsnPasswords(trimmed)) {
+    for (const pw of dsnPasswords) {
       candidates.push(pw, JSON.stringify(pw).slice(1, -1));
     }
     for (const needle of candidates) {
@@ -487,7 +511,7 @@ export function buildSecretsMapReport({
     nextExactAction = "node scripts/deploy-secrets-map.mjs --check-github";
   }
 
-  return {
+  const report = {
     schemaVersion: REPORT_SCHEMA_VERSION,
     registrySchemaVersion: registry.schemaVersion,
     updatedAt: registry.updatedAt,
@@ -513,14 +537,15 @@ export function buildSecretsMapReport({
     redundantEnvWarnings,
     derivedConstantsNoEnvNeeded: registry.derivedConstantsNoEnvNeeded,
     entries: items,
-    _guardContext: { envValues, derivedByEnv },
   };
+  REPORT_GUARD_CONTEXT.set(report, { envValues, derivedByEnv, publicRegistryText: JSON.stringify(registry) });
+  return report;
 }
 
 function serializePublicReport(report) {
-  const { _guardContext, ...publicReport } = report;
-  const text = `${JSON.stringify(publicReport, null, 2)}\n`;
-  assertNoRawSecretsInOutput(text, _guardContext?.envValues, _guardContext?.derivedByEnv);
+  const guardContext = REPORT_GUARD_CONTEXT.get(report);
+  const text = `${JSON.stringify(report, null, 2)}\n`;
+  assertNoRawSecretsInOutput(text, guardContext?.envValues, guardContext?.derivedByEnv, guardContext?.publicRegistryText);
   if (containsPlaintextSecretPattern(text)) throw new Error(REDACTED_SECURITY_FALLBACK_ERROR);
   return text;
 }
@@ -565,7 +590,8 @@ export function formatHumanSecretsMap(report) {
     for (const w of report.redundantEnvWarnings) lines.push(`  * ${w.key} (${w.category}): ${w.reasonKo}`);
   }
   const text = `${lines.join("\n")}\n`;
-  assertNoRawSecretsInOutput(text, report._guardContext?.envValues, report._guardContext?.derivedByEnv);
+  const guardContext = REPORT_GUARD_CONTEXT.get(report);
+  assertNoRawSecretsInOutput(text, guardContext?.envValues, guardContext?.derivedByEnv, guardContext?.publicRegistryText);
   if (containsPlaintextSecretPattern(text)) throw new Error(REDACTED_SECURITY_FALLBACK_ERROR);
   return text;
 }
@@ -588,7 +614,7 @@ export function runCli(
   let guardContext = null;
   try {
     const report = buildSecretsMapReport({ rootDir: options.rootDir, envFile: options.envFile, checkGithub: options.checkGithub, execFileImpl });
-    guardContext = report._guardContext;
+    guardContext = REPORT_GUARD_CONTEXT.get(report) ?? null;
     if (options.checkContract) {
       stdout(
         options.json
