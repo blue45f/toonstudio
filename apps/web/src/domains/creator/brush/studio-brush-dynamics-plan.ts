@@ -708,6 +708,7 @@ function planStudioDynamicBrushFromInput(
   const strokeColor = cspExt?.strokeColorAndScale;
   if (
     settings.colorDynamics.inputColor
+    || settings.colorDynamics.strokeSecondaryJitter
     || (strokeColor && (strokeColor.perStrokeColorJitter || (strokeColor.subColorMixSource !== "off" && strokeColor.subColorMaxMix > 0)))
   ) {
     finalDabs = finalDabs.map((dab) => ({

@@ -674,7 +674,8 @@ export function StudioBrushColorDynamicsControls({
     colorDynamics.saturationJitter > 0 ||
     colorDynamics.valueJitter > 0 ||
     colorDynamics.foregroundBackgroundJitter > 0 ||
-    colorDynamics.inputColor !== undefined;
+    colorDynamics.inputColor !== undefined ||
+    colorDynamics.strokeSecondaryJitter !== undefined;
 
   return (
     <details
@@ -762,6 +763,15 @@ export function StudioBrushColorDynamicsControls({
               }),
             )
           }
+        />
+        <CompactRange
+          label={t("studio.brushColorJitter.strokeSecondary", STUDIO_BRUSH_COLOR_JITTER_I18N_KO["studio.brushColorJitter.strokeSecondary"])}
+          value={colorDynamics.strokeSecondaryJitter ?? 0}
+          min={0}
+          max={1}
+          step={0.01}
+          display={`${Math.round((colorDynamics.strokeSecondaryJitter ?? 0) * 100)}%`}
+          onChange={(strokeSecondaryJitter) => onSettingsChange(updateStudioBrushDynamicsColorDynamics(settings, { strokeSecondaryJitter }))}
         />
       </div>
       <div className="grid gap-2 border-t border-line/70 p-2">

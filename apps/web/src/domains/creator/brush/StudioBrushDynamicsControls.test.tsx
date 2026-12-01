@@ -13,6 +13,7 @@ import {
   STUDIO_BRUSH_PRESSURE_SMOOTHING_I18N_EN,
   STUDIO_BRUSH_PRESSURE_SMOOTHING_I18N_KO,
 } from "./studio-brush-pressure-smoothing-i18n";
+import { STUDIO_BRUSH_COLOR_JITTER_I18N_EN, STUDIO_BRUSH_COLOR_JITTER_I18N_KO } from "./studio-brush-color-jitter-i18n";
 import { STUDIO_BRUSH_TAPER_I18N_EN, STUDIO_BRUSH_TAPER_I18N_KO } from "./studio-brush-taper-i18n";
 import {
   StudioBrushColorDynamicsControls,
@@ -283,6 +284,23 @@ describe("advanced brush material controls", () => {
     });
     const withSat = onSettingsChange.mock.calls.at(-1)?.[0];
     expect(withSat.colorDynamics.saturationJitter).toBe(0.35);
+  });
+
+  it("획마다 보조색 슬라이더는 0~100% 로 값을 쓰고 0 이면 키를 지우며, 켜면 활성으로 표시한다", () => {
+    const settings = studioBrushDynamicsPresetSettings("ink-particle");
+    const onSettingsChange = vi.fn();
+    const view = render(<StudioBrushColorDynamicsControls settings={settings} onSettingsChange={onSettingsChange} />);
+    const slider = screen.getByLabelText("획마다 보조색 (Stroke secondary)") as HTMLInputElement;
+    expect([slider.min, slider.max, slider.value]).toEqual(["0", "1", "0"]);
+    fireEvent.change(slider, { target: { value: "0.45" } });
+    const jittered = onSettingsChange.mock.calls.at(-1)?.[0];
+    expect(jittered.colorDynamics.strokeSecondaryJitter).toBe(0.45);
+    view.rerender(<StudioBrushColorDynamicsControls settings={jittered} onSettingsChange={onSettingsChange} />);
+    expect(screen.getByText("45%")).toBeTruthy();
+    expect(screen.getByText("활성")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("획마다 보조색 (Stroke secondary)"), { target: { value: "0" } });
+    expect(onSettingsChange.mock.calls.at(-1)?.[0].colorDynamics).not.toHaveProperty("strokeSecondaryJitter");
+    expect(Object.keys(STUDIO_BRUSH_COLOR_JITTER_I18N_EN)).toEqual(Object.keys(STUDIO_BRUSH_COLOR_JITTER_I18N_KO));
   });
 
   it("splits value jitter into lightness and darkness ranges (Procreate Color dynamics)", () => {
