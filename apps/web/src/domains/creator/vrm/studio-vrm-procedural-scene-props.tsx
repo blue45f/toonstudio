@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components -- 카탈로그·본 오프셋과 그 카탈로그 전용 R3F 렌더러가 하나의 정적 소유 경계다. */
 import { createPortal } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useRef, useState, type FC } from "react";
+import { Fragment, useLayoutEffect, useRef, type FC } from "react";
 import * as THREE from "three";
 
 import { harmonizeStudioVrmPropObject } from "./studio-vrm-custom-part-harmonizer";
@@ -1015,20 +1015,19 @@ export const DEFAULT_BONE_OFFSETS: Record<string, Partial<Record<VRMHumanBoneNam
   },
 };
 
-export function SceneProp3D({
-  propId, vrm, config, defaultPosition, defaultScale,
-}: {
-  propId: string; vrm: VRM | null; config: PropAttachmentConfig | undefined;
-  defaultPosition: Vec3; defaultScale: number;
+/** 비율 리그가 정규화 본을 새로 만들면(rigRevision) 다시 마운트해 새 본을 읽는다(React Compiler 메모가 `[vrm, 본 이름]` 만 보고 옛 본을 들고 있지 않게).
+ *  장착 본이 바뀌면 포털도 새로 마운트한다: R3F v9 포털은 컨테이너가 바뀐 첫 커밋에 옛 컨테이너에 붙는다. */
+export function SceneProp3D({ rigRevision = 0, ...props }: Parameters<typeof SceneProp3DMount>[0] & { rigRevision?: number }) {
+  return <SceneProp3DMount key={rigRevision} {...props} />;
+}
+
+function SceneProp3DMount({ propId, vrm, config, defaultPosition, defaultScale }: {
+  propId: string; vrm: VRM | null; config: PropAttachmentConfig | undefined; defaultPosition: Vec3; defaultScale: number;
 }) {
   const Comp = PROP_COMPONENTS[propId];
   const attachmentBone = config?.bone ?? "none";
-  const [boneNode, setBoneNode] = useState<THREE.Object3D | null>(null);
   const groupRef = useRef<THREE.Group | null>(null);
-
-  useEffect(() => {
-    setBoneNode(vrm && attachmentBone !== "none" ? (vrm.humanoid?.getNormalizedBoneNode(attachmentBone) || null) : null);
-  }, [vrm, attachmentBone]);
+  const boneNode = vrm && attachmentBone !== "none" ? (vrm.humanoid?.getNormalizedBoneNode(attachmentBone) ?? null) : null;
 
   useLayoutEffect(() => {
     const group = groupRef.current;
@@ -1042,12 +1041,12 @@ export function SceneProp3D({
   const rz = THREE.MathUtils.degToRad(config?.rotZ ?? 0);
   const scl = (config?.scale ?? 1.0) * defaultScale;
   if (boneNode) {
-    return createPortal(
+    return <Fragment key={boneNode.uuid}>{createPortal(
       <group ref={groupRef} position={[config?.offsetX ?? 0, config?.offsetY ?? 0, config?.offsetZ ?? 0]} rotation={[rx, ry, rz]}>
         <Comp scale={scl} />
       </group>,
       boneNode,
-    );
+    )}</Fragment>;
   }
   return (
     <group
