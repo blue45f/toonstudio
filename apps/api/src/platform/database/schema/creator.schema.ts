@@ -77,7 +77,6 @@ export const creatorWorks = pgTable(
   ]
 );
 
-
 // 저장 전 협업은 첫 공유/초대 시점에만 hidden draft creator_work를 만들고 이 marker를 붙인다.
 // 멤버십·댓글·CRDT는 처음부터 workId를 참조하므로, 실제 저장 승격에서는 FK를 복사하거나 재키잉하지
 // 않는다. active marker의 expiresAt은 임시 작업실 lease이며 cleanup은 work 삭제 cascade로 수행한다.
@@ -196,7 +195,6 @@ export const creatorDraftCollaborationRooms = pgTable(
   ]
 );
 
-
 // 작품 편집 revision의 전체 snapshot. owner-only API에서만 읽고 복원하며 공개 작품 투영에는 포함하지 않는다.
 // PK(workId, revision)는 작품별 최신순 조회를 역방향 index scan으로 처리하고 FK cascade도 빠르게 만든다.
 export const creatorWorkRevisions = pgTable(
@@ -220,7 +218,6 @@ export const creatorWorkRevisions = pgTable(
     check("creator_work_revision_snapshot_object_check", sql`jsonb_typeof(${t.snapshot}) = 'object'`),
   ]
 );
-
 
 // Yjs 문서의 압축 기준점. 전체 snapshot은 공개 원고 JSON과 분리하고, 해당 sequence 이하의
 // append-only update를 모두 포함할 때만 전진한다. 단일 work 행이라 FK cascade와 hydrate 조회가 단순하다.
@@ -250,7 +247,6 @@ export const creatorWorkCrdtSnapshots = pgTable(
     ),
   ]
 );
-
 
 // CRDT 수신 확인은 DB commit 이후에만 성공한다. updateId는 재전송 dedupe 키이고, 전역 identity
 // sequence는 작품별 정렬 index와 함께 snapshot 경계·재시작 복구의 안정적인 순서를 제공한다.
@@ -288,7 +284,6 @@ export const creatorWorkCrdtUpdates = pgTable(
     ),
   ]
 );
-
 
 // 압축으로 update log 본문을 삭제한 뒤에도 updateId 재전송은 영구적으로 판별해야 한다.
 // 작은 SHA-256 receipt만 보존하면 전체 payload를 중복 저장하지 않고도 exactly-once ACK와
@@ -341,7 +336,6 @@ export const creatorWorkCrdtUpdateReceipts = pgTable(
   ]
 );
 
-
 // 작품별 실시간 잠금 revision high-water. 동일 작품의 advisory-lock 임계 구역 안에서만
 // 증가시키며, JOIN snapshot과 mutation fanout이 같은 단조 순서를 공유하게 한다.
 export const creatorWorkLiveLockClocks = pgTable(
@@ -365,7 +359,6 @@ export const creatorWorkLiveLockClocks = pgTable(
     ),
   ]
 );
-
 
 // 실시간 편집의 짧은 임대 잠금. WebSocket gateway 프로세스 메모리가 아니라 PostgreSQL을
 // 권위 저장소로 사용하므로 여러 API 인스턴스가 같은 리소스를 동시에 승인할 수 없다. 연결이
@@ -433,7 +426,6 @@ export const creatorWorkLiveLocks = pgTable(
   ]
 );
 
-
 // 클러스터 전체 CRDT 대기 작업 부하를 노드당 1행으로 근사 집계한다. work/user와 무관하게
 // 프로세스 수에 비례해 크기가 고정되므로 별도 TTL 정리 없이도 무한 증가하지 않는다.
 export const creatorWorkCrdtNodeLoad = pgTable(
@@ -448,7 +440,6 @@ export const creatorWorkCrdtNodeLoad = pgTable(
     check("creator_work_crdt_node_load_pending_check", sql`${t.pendingOperations} >= 0`),
   ]
 );
-
 
 // CRDT scene topology stores only `(assetId, elementType)`. The authored binary body and the
 // bounded placement descriptor live here, scoped to the private work and removed with it. Keeping
@@ -565,7 +556,6 @@ export const creatorWorkAssets = pgTable(
   ]
 );
 
-
 // Asset IDs are permanent CRDT identities, not reusable storage slots. Physical payload deletion
 // writes this lightweight reservation in the same transaction so an old offline reference can
 // never resolve to unrelated bytes after reconnect. Reservations share the work lifecycle.
@@ -604,7 +594,6 @@ export const creatorWorkAssetTombstones = pgTable(
     ),
   ]
 );
-
 
 // 작품 소유자는 creator_work.userId로 판정하며 이 테이블에는 넣지 않는다. 멤버 행은 초대부터
 // 수락/거절까지의 상태를 보존해 팀 관리 API와 이후 실시간 presence 권한의 단일 근거로 사용한다.
@@ -647,7 +636,6 @@ export const creatorWorkCollaborators = pgTable(
   ]
 );
 
-
 // 웹툰 제작 운영 데이터. 원고 문서 revision과 독립된 낙관적 revision을 사용해
 // 역할·작업·에피소드/시퀀스/장면 계층·인계 브리프를 안전하게 저장한다.
 export const creatorWorkProductionWorkspaces = pgTable(
@@ -683,7 +671,6 @@ export const creatorWorkProductionWorkspaces = pgTable(
   ]
 );
 
-
 // 장치 간 Studio 개인 설정 동기화. API 키·원고·클립보드는 계약에서 허용하지 않으며
 // 작업공간/빠른 액세스/제스처/즐겨찾기처럼 작은 개인화 메타데이터만 저장한다.
 export const creatorStudioPersonalKits = pgTable(
@@ -714,7 +701,6 @@ export const creatorStudioPersonalKits = pgTable(
     check("creator_studio_personal_kit_timestamp_check", sql`${t.updatedAt} >= ${t.createdAt}`),
   ]
 );
-
 
 // 외부 검토 링크는 원문 토큰 대신 SHA-256만 저장한다. 페이지 범위·만료·워터마크·
 // 다운로드 허용을 서버가 검증하며 폐기 후에는 동일 토큰을 다시 활성화하지 않는다.
@@ -763,7 +749,6 @@ export const creatorWorkReviewLinks = pgTable(
     ),
   ]
 );
-
 
 export const creatorWorkReviewFeedback = pgTable(
   "creator_work_review_feedback",
@@ -824,7 +809,6 @@ export const creatorWorkReviewFeedback = pgTable(
     ),
   ]
 );
-
 
 // 팀 변경 이력은 멤버십 행과 달리 append-only로 보존한다. 개인정보 이름·초대 동의 토큰은
 // 저장하지 않고, 조회 시 현재 사용자 행을 조인한다. 사용자 hard delete 뒤 FK는 SET NULL이 된다.
@@ -903,7 +887,6 @@ export const creatorWorkCollaborationEvents = pgTable(
     ),
   ]
 );
-
 
 // 공개 작품 댓글(creator_comment)과 분리된 스튜디오 팀 검수 댓글. 캔버스 위치를 가리키는
 // thread, append-only message/activity, 사용자별 read frontier를 각각 보존한다. 모든 공개 ID는
@@ -1028,7 +1011,6 @@ export const creatorWorkTeamCommentThreads = pgTable(
   ]
 );
 
-
 export const creatorWorkTeamCommentMessages = pgTable(
   "creator_work_team_comment_message",
   {
@@ -1088,7 +1070,6 @@ export const creatorWorkTeamCommentMessages = pgTable(
     ),
   ]
 );
-
 
 export const creatorWorkTeamCommentActivities = pgTable(
   "creator_work_team_comment_activity",
@@ -1153,7 +1134,6 @@ export const creatorWorkTeamCommentActivities = pgTable(
   ]
 );
 
-
 export const creatorWorkTeamCommentReads = pgTable(
   "creator_work_team_comment_read",
   {
@@ -1189,7 +1169,6 @@ export const creatorWorkTeamCommentReads = pgTable(
     ),
   ]
 );
-
 
 // 댓글 생성/답글 추가/위치 이동의 네트워크 재시도를 정확히 한 번의 논리 mutation으로 수렴시키는 영수증.
 // work 행을 먼저 잠그는 repository 규약과 복합 PK가 같은 작품 안의 동시 재시도를 직렬화하며,
@@ -1275,7 +1254,6 @@ export const creatorWorkTeamCommentMutations = pgTable(
   ]
 );
 
-
 // ── 창작 연재 시리즈 — 회차(creator_work.seriesId)를 묶는 단위 ──────────────
 // author/avatar는 게시 시점 스냅샷(표시는 항상 users 조인 값 우선, 탈퇴/조인 실패 시 폴백).
 export const creatorSeries = pgTable(
@@ -1308,7 +1286,6 @@ export const creatorSeries = pgTable(
   ]
 );
 
-
 // ── 창작 챌린지(주간 주제 이벤트) — 기본 시드는 apps/api/src/server/creator.ts가 idempotent 보장 ──
 export const creatorChallenges = pgTable("creator_challenge", {
   id: text("id")
@@ -1321,7 +1298,6 @@ export const creatorChallenges = pgTable("creator_challenge", {
   endsAt: timestamp("endsAt", { mode: "date" }),
   createdAt: timestamp("createdAt", { mode: "date" }).$defaultFn(() => new Date()),
 });
-
 
 // ── 창작자 팔로우 — follower가 creator(userId)를 구독 ──────────────────────
 export const creatorFollows = pgTable(
@@ -1338,7 +1314,6 @@ export const creatorFollows = pgTable(
   (t) => [primaryKey({ columns: [t.followerId, t.creatorId] })]
 );
 
-
 export const creatorWorkLikes = pgTable(
   "creator_work_like",
   {
@@ -1354,7 +1329,6 @@ export const creatorWorkLikes = pgTable(
     index("idx_creator_work_like_work").on(t.workId), // 작품별 좋아요 집계
   ]
 );
-
 
 export const creatorWorkBookmarks = pgTable(
   "creator_work_bookmark",
@@ -1375,7 +1349,6 @@ export const creatorWorkBookmarks = pgTable(
     index("idx_creator_work_bookmark_user_created").on(t.userId, t.createdAt.desc()),
   ]
 );
-
 
 export const creatorWorkReleases = pgTable(
   "creator_work_release",
@@ -1418,7 +1391,6 @@ export const creatorWorkReleases = pgTable(
   ]
 );
 
-
 export const creatorWorkReleaseApprovals = pgTable(
   "creator_work_release_approval",
   {
@@ -1458,7 +1430,6 @@ export const creatorWorkReleaseApprovals = pgTable(
     ),
   ]
 );
-
 
 export const creatorWorkPublications = pgTable(
   "creator_work_publication",
@@ -1516,7 +1487,6 @@ export const creatorWorkPublications = pgTable(
   ]
 );
 
-
 export const creatorPortfolioEntries = pgTable(
   "creator_portfolio_entry",
   {
@@ -1558,7 +1528,6 @@ export const creatorPortfolioEntries = pgTable(
     ),
   ]
 );
-
 
 export const creatorExternalPublications = pgTable(
   "creator_external_publication",
@@ -1605,7 +1574,6 @@ export const creatorExternalPublications = pgTable(
   ]
 );
 
-
 export const creatorWorkReports = pgTable(
   "creator_work_report",
   {
@@ -1636,7 +1604,6 @@ export const creatorWorkReports = pgTable(
     ),
   ]
 );
-
 
 export const creatorWorkComments = pgTable(
   "creator_work_comment",
@@ -1696,7 +1663,6 @@ export const creatorWorkCommentLikes = pgTable(
   ]
 );
 
-
 // ── 창작 스튜디오 서버 AI: 분산 일일 쿼터 + 최소 사용 이력 ──────────────
 // 원장에는 프롬프트/응답/API 키/제공자 오류 본문을 저장하지 않는다. 일일 집계 행은 외부 호출 전에
 // 토큰을 보수적으로 예약해 여러 API 인스턴스의 동시 요청도 짧은 Postgres 트랜잭션으로 제한한다.
@@ -1736,7 +1702,6 @@ export const studioAiRequestGates = pgTable(
     ),
   ]
 );
-
 
 // 유료 공급자 호출의 재전송 방지 receipt. 원문 Idempotency-Key, 프롬프트, 응답 본문은 저장하지
 // 않고 사용자 결합 키 해시와 canonical request hash만 보관한다.
@@ -1782,7 +1747,6 @@ export const studioAiRequestReceipts = pgTable(
   ]
 );
 
-
 export const studioAiGlobalDailyQuotas = pgTable(
   "studio_ai_global_daily_quota",
   {
@@ -1799,7 +1763,6 @@ export const studioAiGlobalDailyQuotas = pgTable(
     check("studio_ai_global_daily_quota_reserved_tokens_check", sql`${t.reservedTokens} >= 0`),
   ]
 );
-
 
 export const studioAiDailyQuotas = pgTable(
   "studio_ai_daily_quota",
