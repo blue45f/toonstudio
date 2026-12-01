@@ -463,6 +463,39 @@ function rgbToHex(rgb: readonly number[]): string {
   )).join("")}`;
 }
 
+/** Planner CSP colour fields on a dab. */
+export interface StudioBrushDabStrokeColor {
+  readonly subColorMix?: number;
+  readonly strokeColorShift?: readonly [number, number, number];
+}
+
+/** Mixes toward the second colour (white, the CSP/editor default, when unset), then shifts HSV; no fields = input unchanged. */
+export function applyStudioBrushDabStrokeColor(
+  foregroundColor: string,
+  dab: StudioBrushDabStrokeColor | undefined,
+  secondaryColor: string | null,
+): string {
+  const mix = dab?.subColorMix ?? 0, shift = dab?.strokeColorShift;
+  if (!(mix > 0) && !shift) return foregroundColor;
+  const foreground = hexToRgb(foregroundColor);
+  if (!foreground) return foregroundColor;
+  let rgb = foreground;
+  if (mix > 0) {
+    const secondary = hexToRgb(secondaryColor ?? "#ffffff") ?? [1, 1, 1];
+    const weight = clamp01(mix);
+    rgb = [
+      foreground[0] + (secondary[0] - foreground[0]) * weight,
+      foreground[1] + (secondary[1] - foreground[1]) * weight,
+      foreground[2] + (secondary[2] - foreground[2]) * weight,
+    ];
+  }
+  if (shift) {
+    const hsv = rgbToHsv(rgb);
+    rgb = hsvToRgb(hsv[0] + shift[0] / 360, clamp01(hsv[1] + shift[1]), clamp01(hsv[2] + shift[2]));
+  }
+  return rgbToHex(rgb);
+}
+
 /** Resolves one dab colour from the persisted foreground/background and HSV contract. */
 export function resolveStudioBrushDabColor(
   foregroundColor: string,
@@ -474,13 +507,15 @@ export function resolveStudioBrushDabColor(
   return resolveNormalizedStudioBrushDabColor(foregroundColor, dabIndex, strokeSeed, settings);
 }
 
-/** Renderer fast path for a settings snapshot that already crossed normalization. */
+/** Renderer fast path for normalized settings; `dab` CSP colour fields apply to the stroke colour first. */
 export function resolveNormalizedStudioBrushDabColor(
-  foregroundColor: string,
+  strokeColor: string,
   dabIndex: number,
   strokeSeed: number,
-  settings: NormalizedStudioBrushColorDynamicsSettings
+  settings: NormalizedStudioBrushColorDynamicsSettings,
+  dab?: StudioBrushDabStrokeColor,
 ): string {
+  const foregroundColor = applyStudioBrushDabStrokeColor(strokeColor, dab, settings.backgroundColor);
   if (!normalizedColorDynamicsIsActive(settings)) return foregroundColor;
   const foreground = hexToRgb(foregroundColor);
   if (!foreground) return foregroundColor;

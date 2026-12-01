@@ -651,11 +651,6 @@ export interface StudioDynamicBrushPlanInput {
   /** Overrides settings.seed for this stroke. */
   seed?: number;
   maxDabs?: number;
-  /** Live active foreground/secondary RGB or hex for CSP stroke/sub-color mixing (replaces hardcoded fallback). */
-  foregroundRgb?: readonly [number, number, number] | null;
-  secondaryRgb?: readonly [number, number, number] | null;
-  foregroundHex?: string | null;
-  secondaryHex?: string | null;
   /** Optional curve resampler opt-in: `"centripetal-v2"` invokes `studio-stroke-curve-resampler-v2`. */
   curveResampler?: "linear" | "centripetal-v2";
   /** Optional physical dip-pen nib profile (`g-pen` | `maru-pen` | `kabura-pen` | `school-pen` | `fude-brush-pen`). */
@@ -734,8 +729,10 @@ export interface StudioDynamicBrushDab {
   scatter: number;
   angle: number;
   roundness: number;
-  /** Optional per-dab RGB tint evaluated from CSP stroke/sub-color dynamics. */
-  rgbTint?: readonly [number, number, number];
+  /** CSP sub-colour mix weight 0..1 toward the brush's second colour. */
+  subColorMix?: number;
+  /** CSP per-stroke HSV shift [hue °, saturation, value]. */
+  strokeColorShift?: readonly [number, number, number];
   /** Optional active CSP pattern brush motif identifier. */
   patternMotifId?: string;
   /** Optional dip-pen twin-rail split gap (px) and active flag. */
