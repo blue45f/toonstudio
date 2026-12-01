@@ -191,8 +191,8 @@ function OverviewContent({
         mode="overview"
         projectId={projectId}
         eyebrow="Studio production toolchain"
-        title={<>{bt("그리기 이후의 제작을", "Everything after drawing,")}<br className="hidden sm:block" /> {bt("한 흐름으로 연결합니다.", "in one connected flow.")}</>}
-        lede={bt("필터·OCR·벡터화·애니메이션·영상·3D·출판·오디오 도구를 원본 앱과 분리된 로컬 실행기로 연결합니다. 외부 도구 결과가 작품 원본이 되지 않으며 결과와 재현 영수증만 프로젝트에 남습니다.", "Filters, OCR, vectorizing, animation, video, 3D, publishing and audio tools connect through a local runner kept apart from the app. External output never replaces your original; only results and reproducible receipts stay with the project.")}
+        title={<>{bt("그리기 이후의 제작을", "Everything after drawing,")}<br className="hidden sm:block" /> {bt("한 흐름으로 연결해요.", "in one connected flow.")}</>}
+        lede={bt("필터, OCR, 벡터화, 애니메이션, 영상, 3D, 출판, 오디오 도구를 원본 앱과 분리된 로컬 실행기로 연결해요. 외부 도구 결과가 작품 원본이 되지 않으며 결과와 재현 영수증만 프로젝트에 남아요.", "Filters, OCR, vectorizing, animation, video, 3D, publishing and audio tools connect through a local runner kept apart from the app. External output never replaces your original; only results and reproducible receipts stay with the project.")}
         actions={(
           <>
             <Link href={withProject("/studio/jobs", projectId)} style={{ minHeight: "44px" }} className={PRIMARY_LINK}>
@@ -329,7 +329,7 @@ function OverviewContent({
           {bt("화면으로 보는 제작 흐름", "The flow, in actual screens")}
         </h2>
         <p className="mt-1 text-xs text-fg-3">
-          {bt("제품 투어에서 가져온 실제 화면입니다. 기획·그리기·제작이 한 프로젝트 안에서 이어집니다.", "Real captures from the product tour — planning, drawing and production stay in one project.")}
+          {bt("제품 투어에서 가져온 실제 화면이에요. 기획, 그리기, 제작이 한 프로젝트 안에서 이어져요.", "Real captures from the product tour — planning, drawing and production stay in one project.")}
         </p>
         <ol className="mt-4 grid gap-3 sm:grid-cols-3">
           {FLOW_SCREENSHOTS.map((shot) => (
@@ -435,7 +435,7 @@ function EngineCenterContent({
         projectId={projectId}
         eyebrow="Engine & license center"
         title={bt("설치·라이선스 상태", "Installs & licenses")}
-        lede={bt("실제 실행 파일을 탐지하고, 직접 번들·로컬 프로세스·외부 서비스·비상업 모듈을 구분합니다. 설치 확인만으로 품질 검증이나 완전 지원을 주장하지 않습니다.", "We detect real executables and separate bundled, local-process, external-service and non-commercial modules. An install check alone never claims quality or full support.")}
+        lede={bt("실제 실행 파일을 찾고, 직접 번들, 로컬 프로세스, 외부 서비스, 비상업 모듈을 구분해요. 설치 확인만으로 품질 검증이나 완전 지원을 주장하지 않아요.", "We detect real executables and separate bundled, local-process, external-service and non-commercial modules. An install check alone never claims quality or full support.")}
         actions={(
           <Link href={withProject("/studio/jobs", projectId)} style={{ minHeight: "44px" }} className={PRIMARY_LINK}>
             {bt("작업 큐 열기", "Open the job queue")} <ArrowRight size={15} aria-hidden="true" />
@@ -565,7 +565,7 @@ function JobsContent({
         art="explore"
         eyebrow="Production queue"
         title={bt("제작 작업 큐", "Production job queue")}
-        lede={bt("파일을 현재 컴퓨터의 로컬 실행기로 보내고 결과·해시·라이선스 영수증을 프로젝트별로 보관합니다.", "Send files to the local runner on this computer and keep results, hashes and license receipts per project.")}
+        lede={bt("파일을 현재 컴퓨터의 로컬 실행기로 보내고 결과, 해시, 라이선스 영수증을 프로젝트별로 보관해요.", "Send files to the local runner on this computer and keep results, hashes and license receipts per project.")}
       />
       <StudioToonBridgeConnectionCard connection={connection} />
       <StudioProductionJobWorkspace projectId={projectId} profile={profile} connection={connection} />

@@ -273,7 +273,7 @@ export function StudioP3ColorLightingPanel(
         </div>
       </header>
       <p data-testid="color-lighting-scope-notice" className="text-xs text-fg-2">
-        {pick("고정 합성 색·표면의 CPU 계산 예제입니다. P3 CSS 표시는 화면 색역을 실측하지 않습니다. CMYK는 ICC 프로파일 없는 근사식이며 인쇄 적합성·실제 내보내기는 미검증입니다. 실제 GPU 실행·3D 씬·원고·기기 저장 반영은 없습니다.", "CPU calculations use fixed synthetic colors and surfaces. P3 CSS does not measure display gamut. CMYK is an approximation without ICC profiles; print suitability and export are unverified. No GPU execution or changes to 3D scenes, manuscripts or device storage.")}
+        {pick("고정된 합성 색과 표면으로 CPU에서 계산하는 예제예요. P3 CSS 표시는 화면 색역을 실측하지 않아요. CMYK는 ICC 프로파일 없는 근사식이며 인쇄 적합성과 실제 내보내기는 검증하지 않았어요. 실제 GPU 실행, 3D 씬, 원고, 기기 저장에는 반영하지 않아요.", "CPU calculations use fixed synthetic colors and surfaces. P3 CSS does not measure display gamut. CMYK is an approximation without ICC profiles; print suitability and export are unverified. No GPU execution or changes to 3D scenes, manuscripts or device storage.")}
       </p>
 
       <div role="tablist" aria-label={pick("컬러 및 조명 워크벤치 탭", "Color & Lighting Workbench Tabs")} className="flex flex-wrap gap-2">

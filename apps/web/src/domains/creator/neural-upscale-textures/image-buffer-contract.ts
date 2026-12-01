@@ -5,7 +5,7 @@ export function assertImageGeometry(width: number, height: number): number {
   const pixels = width * height;
   if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1 ||
       !Number.isSafeInteger(pixels) || pixels > MAX_CPU_IMAGE_PIXELS) {
-    throw new RangeError("이미지 크기는 양의 정수이고 CPU 예제의 1,048,576픽셀 한도 이하여야 합니다.");
+    throw new RangeError("이미지 크기는 양의 정수이고 CPU 예제의 1,048,576픽셀 한도 이하여야 해요.");
   }
   return pixels;
 }
@@ -15,12 +15,12 @@ export function assertRgbaBuffer(buffer: {
 }): void {
   const pixels = assertImageGeometry(buffer.width, buffer.height);
   if (!(buffer.data instanceof Uint8ClampedArray) || buffer.data.length !== pixels * 4) {
-    throw new RangeError("RGBA 버퍼 길이는 width × height × 4와 정확히 같아야 합니다.");
+    throw new RangeError("RGBA 버퍼 길이는 width × height × 4와 정확히 같아야 해요.");
   }
 }
 
 export function assertUpscaleFactor(factor: number): void {
-  if (factor !== 2 && factor !== 4) throw new RangeError("배율은 2 또는 4여야 합니다.");
+  if (factor !== 2 && factor !== 4) throw new RangeError("배율은 2 또는 4여야 해요.");
 }
 
 /** 투명 픽셀의 숨은 RGB가 보간 결과에 섞이지 않도록 먼저 알파를 곱한다. */

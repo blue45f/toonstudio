@@ -39,7 +39,7 @@ export function PromoPanelEditor({ scene, index, count, maxPanels = PROMO_MAX_PA
             <label htmlFor={`focus-x-${panel.id}`}>가로 초점<input id={`focus-x-${panel.id}`} type="range" min={0} max={1} step={0.01} value={panel.focusX ?? 0.5} onChange={(event) => onChange({ focusX: Number(event.target.value) }, "focusX")} /></label>
             <label htmlFor={`focus-y-${panel.id}`}>세로 초점<input id={`focus-y-${panel.id}`} type="range" min={0} max={1} step={0.01} value={panel.focusY ?? 0.5} onChange={(event) => onChange({ focusY: Number(event.target.value) }, "focusY")} /></label>
           </> : null}
-          {onForeground ? <><label htmlFor={`foreground-${panel.id}`}>분리한 캐릭터 전경 · 투명 PNG/WebP<input id={`foreground-${panel.id}`} type="file" accept="image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0]; if (file) onForeground(file); event.target.value = ""; }} /></label><p className="promo-muted">배경과 별도로 준비한 투명 캐릭터를 올리면 서로 다른 속도로 움직입니다. 자동 배경 제거·깊이 추정은 수행하지 않습니다.</p></> : null}
+          {onForeground ? <><label htmlFor={`foreground-${panel.id}`}>분리한 캐릭터 전경 · 투명 PNG/WebP<input id={`foreground-${panel.id}`} type="file" accept="image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0]; if (file) onForeground(file); event.target.value = ""; }} /></label><p className="promo-muted">배경과 별도로 준비한 투명 캐릭터를 올리면 서로 다른 속도로 움직여요. 배경 자동 제거나 깊이 추정은 하지 않아요.</p></> : null}
           {panel.foregroundSrc ? <button type="button" onClick={() => onChange({ foregroundSrc: undefined })}>전경 제거</button> : null}
         </details>
         <div className="promo-shot-actions">

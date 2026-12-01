@@ -55,11 +55,11 @@ export function describeStudioOfflineBranchConflicts(state: StudioOfflineConflic
           : !state.canonicalAuthority ? "offline"
             : pageIndex < 0 ? "page-missing" : payloadUnavailable ? "payload-unavailable" : null;
     const disabledReason = !canKeepCanonical
-      ? "이미 공유한 작업이거나 현재 사용자에게 속한 변경이 아닙니다."
+      ? "이미 공유한 작업이거나 현재 사용자에게 속한 변경이 아니에요."
       : !state.canonicalAuthority
-        ? "공유 원고에 연결한 뒤 내 변경을 다시 적용할 수 있습니다."
-        : pageIndex < 0 ? "공유 원고에서 페이지가 삭제되어 다시 적용할 수 없습니다."
-          : payloadUnavailable ? "변경 자료를 확인할 수 없어 다시 적용할 수 없습니다." : null;
+        ? "공유 원고에 연결한 뒤 내 변경을 다시 적용할 수 있어요."
+        : pageIndex < 0 ? "공유 원고에서 페이지가 삭제되어 다시 적용할 수 없어요."
+          : payloadUnavailable ? "변경 자료를 확인할 수 없어 다시 적용할 수 없어요." : null;
     return [{ operationId: operation.id, pageId: operation.pageId,
       pageName: pageIndex >= 0 ? `${pageIndex + 1}페이지` : "삭제된 페이지",
       pageNumber: pageIndex >= 0 ? pageIndex + 1 : null, disabledReasonCode,
@@ -89,18 +89,18 @@ export async function resolveStudioOfflineBranchConflict(
 ): Promise<StudioOfflineBranchSnapshot> {
   const detail = describeStudioOfflineBranchConflicts(context.current())
     .find((candidate) => candidate.operationId === input.operationId);
-  if (!detail || !detail.canKeepCanonical) throw new Error("이 변경은 이미 처리됐거나 선택할 권한이 없습니다.");
+  if (!detail || !detail.canKeepCanonical) throw new Error("이 변경은 이미 처리됐거나 선택할 권한이 없어요.");
   if (detail.canonicalFingerprint !== input.expectedCanonicalFingerprint) {
-    throw new Error("공유 원고가 변경됐습니다. 현재 내용을 확인한 뒤 다시 선택해 주세요.");
+    throw new Error("공유 원고가 변경됐어요. 현재 내용을 확인한 뒤 다시 선택해 주세요.");
   }
   if (input.action !== "keep-canonical" && input.action !== "reapply-local") {
-    throw new Error("지원하지 않는 충돌 해결 선택입니다.");
+    throw new Error("지원하지 않는 충돌 해결 선택이에요.");
   }
   const operation = context.current().snapshot.operations.find((candidate) => candidate.id === input.operationId);
-  if (!operation) throw new Error("선택한 오프라인 변경을 찾지 못했습니다.");
+  if (!operation) throw new Error("선택한 오프라인 변경을 찾지 못했어요.");
   let replacement: StudioOfflineBranchOperation | null = null;
   if (input.action === "reapply-local") {
-    if (!detail.canReapplyLocal) throw new Error(detail.disabledReason ?? "현재 이 변경을 다시 적용할 수 없습니다.");
+    if (!detail.canReapplyLocal) throw new Error(detail.disabledReason ?? "현재 이 변경을 다시 적용할 수 없어요.");
     const payload = operation.payloadHash ? context.payloads.get(operation.payloadHash) ?? null : null;
     const mutation = prepareStudioOfflineBranchReapplication(context.current().canonicalPages, operation, payload);
     if (mutation) {
@@ -119,18 +119,18 @@ export async function resolveStudioOfflineBranchConflict(
     const latest = context.current();
     if (!latest.canonicalAuthority || !latest.writable
       || currentStudioOfflineBranchFingerprint(latest.canonicalPages, operation) !== input.expectedCanonicalFingerprint) {
-      throw new Error("공유 원고나 편집 권한이 변경됐습니다. 내용을 다시 확인해 주세요.");
+      throw new Error("공유 원고나 편집 권한이 변경됐어요. 내용을 다시 확인해 주세요.");
     }
   }
-  if (!context.current().writable) throw new Error("오프라인 보관함이 닫히거나 복구 중입니다.");
+  if (!context.current().writable) throw new Error("오프라인 보관함이 닫히거나 복구 중이에요.");
   const previousSnapshot = context.current().snapshot;
   const previousBytes = await context.worker.save();
   // Worker 왕복 중 원고 세대가 닫히면 새 결정을 적용하지 않는다.
   const commitState = context.current();
-  if (!commitState.writable) throw new Error("오프라인 보관함이 닫히거나 복구 중입니다.");
+  if (!commitState.writable) throw new Error("오프라인 보관함이 닫히거나 복구 중이에요.");
   if (currentStudioOfflineBranchFingerprint(commitState.canonicalPages, operation) !== input.expectedCanonicalFingerprint
     || (input.action === "reapply-local" && !commitState.canonicalAuthority)) {
-    throw new Error("공유 원고나 편집 권한이 변경됐습니다. 내용을 다시 확인해 주세요.");
+    throw new Error("공유 원고나 편집 권한이 변경됐어요. 내용을 다시 확인해 주세요.");
   }
   const resolvedAt = context.operationTimeFloor();
   try {

@@ -2,14 +2,14 @@ import { canonicalJson } from "@toonstudio/studio-project-model/digest";
 import type { StudioScopedSharedDocumentInput } from "../studio-shared-document-client";
 
 function record(value: unknown): Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("담당 원고의 저장 본문을 확인할 수 없습니다.");
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("담당 원고의 저장 본문을 확인할 수 없어요.");
   return value as Record<string, unknown>;
 }
 /** 본문 저장은 실제 현재 요소를 전송하며 전역·페이지 설정·master는 저장 기준본을 보존한다. 권한은 서버가 다시 검사한다. */
 export function projectStudioScopedSaveDocument(saved: Record<string, unknown>, runtime: Record<string, unknown>): Record<string, unknown> {
   const savedPages = saved.pagesList, runtimePages = runtime.pagesList;
   if (!Array.isArray(savedPages) || !Array.isArray(runtimePages) || savedPages.length !== runtimePages.length) {
-    throw new Error("페이지 구성이 변경됐습니다. 최신 공동 원고를 맞춘 뒤 다시 저장하세요.");
+    throw new Error("페이지 구성이 변경됐어요. 최신 공동 원고를 맞춘 뒤 다시 저장하세요.");
   }
   const ids = new Set<string>();
   const pagesList = savedPages.map((value, index) => {

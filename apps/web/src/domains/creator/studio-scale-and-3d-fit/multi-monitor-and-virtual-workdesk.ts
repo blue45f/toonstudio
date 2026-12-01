@@ -156,7 +156,7 @@ export function planMultiMonitorLayout(
       popoutWindows: [],
       readerPreviewLatencyMs: 16,
       layoutSummaryKo:
-        "단일 모니터 환경: 캔버스 86% 확보 + 접이식 도크와 16ms 인라인 독자 스크롤 미리보기를 제공합니다.",
+        "단일 모니터 환경: 캔버스 86% 확보 + 접이식 도크와 16ms 인라인 독자 스크롤 미리보기를 제공해요.",
     };
   }
 
@@ -286,8 +286,8 @@ export function planMultiMonitorLayout(
     readerPreviewLatencyMs: 16,
     layoutSummaryKo:
       topology === "pen-display-plus-monitor"
-        ? "액정타블렛을 100% 방해 없는 풀 캔버스로 고정하고, 상단 보조 모니터에 툴·레퍼런스·16ms 독자 모바일 미리보기를 팝아웃했습니다."
-        : `주 화면 100% 풀 캔버스 + 보조 화면 ${popoutWindows.length}개 팝아웃 창(독자 모바일 16ms 실시간 미러링 포함)을 배치했습니다.`,
+        ? "액정타블렛을 100% 방해 없는 풀 캔버스로 고정하고, 상단 보조 모니터에 툴, 레퍼런스, 16ms 독자 모바일 미리보기를 팝아웃했어요."
+        : `주 화면 100% 풀 캔버스 + 보조 화면 ${popoutWindows.length}개 팝아웃 창(독자 모바일 16ms 실시간 미러링 포함)을 배치했어요.`,
   };
 }
 
@@ -328,7 +328,7 @@ export const VIRTUAL_WORKDESK_LIGHTING_PRESETS: Readonly<
     deskLampIntensityPct: 25,
     blueLightReductionPct: 0,
     spatialAudioProfileKo: "창밖 아침 바람 · 사각이는 종이 Foley",
-    ambienceDescriptionKo: "색 정확도가 가장 높은 5600K 자연광으로 선화·밑색 작업에 적합합니다.",
+    ambienceDescriptionKo: "색 정확도가 가장 높은 5600K 자연광으로 선화·밑색 작업에 적합해요.",
   },
   "sunset-atelier": {
     id: "sunset-atelier",
@@ -338,7 +338,7 @@ export const VIRTUAL_WORKDESK_LIGHTING_PRESETS: Readonly<
     deskLampIntensityPct: 60,
     blueLightReductionPct: 20,
     spatialAudioProfileKo: "따뜻한 잔비 · 화실 우드 리버브 앰비언스",
-    ambienceDescriptionKo: "노을 톤 간접광과 균형 잡힌 스탠드 조명으로 채색·감정 연출에 몰입합니다.",
+    ambienceDescriptionKo: "노을 톤 간접광과 균형 잡힌 스탠드 조명으로 채색·감정 연출에 몰입해요.",
   },
   "night-desk-lamp": {
     id: "night-desk-lamp",
@@ -348,7 +348,7 @@ export const VIRTUAL_WORKDESK_LIGHTING_PRESETS: Readonly<
     deskLampIntensityPct: 92,
     blueLightReductionPct: 45,
     spatialAudioProfileKo: "심야 빗소리 · 저역 공간 백색소음",
-    ambienceDescriptionKo: "눈 피로를 줄이는 2700K 국부 스탠드와 저블루라이트 모드로 야간 마감을 돕습니다.",
+    ambienceDescriptionKo: "눈 피로를 줄이는 2700K 국부 스탠드와 저블루라이트 모드로 야간 마감을 도와요.",
   },
 };
 
@@ -449,7 +449,7 @@ export function createVirtualWorkdeskSession(
       enabled: false,
       mirrorMode: "expression-mirror",
       mirroredPreviewFlipped: true,
-      privacyNoticeKo: "웹캠 거울 부스는 사용자가 켠 동안만 로컬 기기 내부에서 처리되며 외부로 전송되지 않습니다.",
+      privacyNoticeKo: "웹캠 거울 부스는 사용자가 켠 동안만 로컬 기기 내부에서 처리되며 외부로 전송되지 않아요.",
     },
   };
 }
@@ -481,7 +481,7 @@ export function advancePomodoroWorkdeskPhase(
       activeLighting: VIRTUAL_WORKDESK_LIGHTING_PRESETS[nextLightingId],
       breakGuidanceKo:
         nextPhase === "break"
-          ? `${current.breakMinutes}분 휴식 전환 · 손목 스트레칭과 원거리 시선 휴식을 권장합니다.`
+          ? `${current.breakMinutes}분 휴식 전환 · 손목 스트레칭과 원거리 시선 휴식을 권장해요.`
           : null,
     },
   };

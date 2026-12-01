@@ -236,12 +236,12 @@ export function auditRightsBom(rightsBom: PackRightsBom): {
   readonly issues: readonly string[];
 } {
   const issues: string[] = [];
-  if (!rightsBom.ownerTeamHandle.trim()) issues.push("소유 팀 핸들이 비어 있습니다.");
-  if (rightsBom.royaltySplits.length === 0) issues.push("로열티 분배 기여자가 1명 이상 필요합니다.");
+  if (!rightsBom.ownerTeamHandle.trim()) issues.push("소유 팀 핸들이 비어 있어요.");
+  if (rightsBom.royaltySplits.length === 0) issues.push("로열티 분배 기여자가 1명 이상 필요해요.");
 
   let totalBps = 0;
   for (const split of rightsBom.royaltySplits) {
-    if (!split.handle.trim()) issues.push("기여자 핸들이 비어 있습니다.");
+    if (!split.handle.trim()) issues.push("기여자 핸들이 비어 있어요.");
     if (!Number.isInteger(split.shareBps) || split.shareBps < 0 || split.shareBps > ROYALTY_TOTAL_BPS) {
       issues.push(`잘못된 로열티 비율(${split.handle}: ${String(split.shareBps)} bps)`);
     } else {
@@ -249,20 +249,20 @@ export function auditRightsBom(rightsBom: PackRightsBom): {
     }
   }
   if (totalBps !== ROYALTY_TOTAL_BPS) {
-    issues.push(`로열티 분배 합계가 10,000 bps(100%)가 아닙니다(현재 ${totalBps} bps).`);
+    issues.push(`로열티 분배 합계가 10,000 bps(100%)가 아니에요(현재 ${totalBps} bps).`);
   }
   if (
     (rightsBom.licenseTier === "editorial-noncommercial" || rightsBom.licenseTier === "internal-draft-only") &&
     rightsBom.commercialUseAllowed
   ) {
-    issues.push("비상업/내부 전용 라이선스 등급에 commercialUseAllowed=true가 설정되었습니다.");
+    issues.push("비상업/내부 전용 라이선스 등급에 commercialUseAllowed=true가 설정됐어요.");
   }
   for (const item of rightsBom.provenance) {
     if (!item.assetId.trim() || !item.licenseSpdx.trim()) {
-      issues.push(`출처 항목 메타데이터가 불완전합니다(${item.assetId || "unknown"}).`);
+      issues.push(`출처 항목 메타데이터가 불완전해요(${item.assetId || "unknown"}).`);
     }
     if (!HEX_64_PATTERN.test(item.originHashSha256)) {
-      issues.push(`출처 항목 SHA-256 형식이 잘못되었습니다(${item.assetId}).`);
+      issues.push(`출처 항목 SHA-256 형식이 잘못됐어요(${item.assetId}).`);
     }
   }
   return Object.freeze({ totalBps, issues: Object.freeze(issues) });
@@ -456,7 +456,7 @@ export function verifyTeamStylePackIntegrity(pack: SignedTeamStylePack): TeamSty
       ? `변조 감지 · 불일치 섹션: ${mismatchedLabelKo}`
       : rightsAudit.issues.length > 0
         ? `권리 BOM 검증 실패: ${rightsAudit.issues[0]}`
-        : "매니페스트 루트 또는 하위 자산 다이제스트가 일치하지 않습니다.";
+        : "매니페스트 루트 또는 하위 자산 다이제스트가 일치하지 않아요.";
 
   const summaryEn = valid
     ? `SHA-256 verified across all 5 sections & root seal (${actualPackSealSha256.slice(0, 12)}…)`

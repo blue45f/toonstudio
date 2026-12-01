@@ -95,10 +95,10 @@ export function isSpatialReaderImageSource(value: string, base: string): boolean
 }
 export function validateSpatialReaderFiles(files: readonly Pick<File, "name" | "type" | "size">[]): string | null {
   if (files.length === 0) return "PNG·JPEG·WebP·AVIF·GIF 원고 이미지를 선택해 주세요.";
-  if (files.length > SPATIAL_READER_MAX_LOCAL_FILES) return "한 번에 최대 64개 이미지를 열 수 있습니다.";
-  if (files.some((f) => !/^image\/(png|jpeg|webp|avif|gif)$/u.test(f.type))) return "지원하지 않는 파일이 포함돼 있습니다. SVG·문서·압축 파일은 받지 않습니다.";
-  if (files.some((f) => f.size <= 0 || f.size > 16 * 1024 * 1024)) return "이미지는 각각 0바이트 초과, 16MB 이하여야 합니다.";
-  if (files.reduce((sum, f) => sum + f.size, 0) > SPATIAL_READER_MAX_LOCAL_BYTES) return "이미지 전체 용량은 64MB 이하여야 합니다.";
+  if (files.length > SPATIAL_READER_MAX_LOCAL_FILES) return "한 번에 최대 64개 이미지를 열 수 있어요.";
+  if (files.some((f) => !/^image\/(png|jpeg|webp|avif|gif)$/u.test(f.type))) return "지원하지 않는 파일이 포함돼 있어요. SVG, 문서, 압축 파일은 받지 않아요.";
+  if (files.some((f) => f.size <= 0 || f.size > 16 * 1024 * 1024)) return "이미지는 각각 0바이트 초과, 16MB 이하여야 해요.";
+  if (files.reduce((sum, f) => sum + f.size, 0) > SPATIAL_READER_MAX_LOCAL_BYTES) return "이미지 전체 용량은 64MB 이하여야 해요.";
   return null;
 }
 interface StoredReaderState { settings: SpatialReaderSettings; progress: { id: string; page: number; segment: number }[] }

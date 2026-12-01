@@ -560,7 +560,7 @@ describe("Wave 39D: 스토리 인과 감사관 · 5개국 리플로우 & 로컬 
 
     fireEvent.click(screen.getByTestId("tab-simulpub"));
     expect(screen.getByTestId("panel-simulpub")).toBeTruthy();
-    expect(screen.getByText(/합성 대본·번역·96×96 이미지의 CPU 계산 예제/)).toBeTruthy();
+    expect(screen.getByText(/합성 대본, 번역, 96×96 이미지로 CPU에서 계산하는 예제/)).toBeTruthy();
     expect(screen.getByTestId("integrity-verify-status").textContent).toContain("C2PA 미지원");
     expect(screen.getByTestId("simulpub-face-overlap-badge").textContent).toContain("0px");
 

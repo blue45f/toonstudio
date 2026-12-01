@@ -142,8 +142,8 @@ export function useStudioDccWorkbenchNavigation({
     if (dccRouteRequested) return;
     if (dccRouteAccess !== "allowed") {
       const reason = dccRouteAccess === "pending"
-        ? "3D 작업 권한과 원고를 확인하는 중입니다. 잠시 뒤 다시 시도해 주세요."
-        : "이 작품에서는 3D 원본을 편집할 권한이 없습니다.";
+        ? "3D 작업 권한과 원고를 확인하는 중이에요. 잠시 뒤 다시 시도해 주세요."
+        : "이 작품에서는 3D 원본을 편집할 권한이 없어요.";
       onAnnounce(reason);
       onBlockedNotice(reason);
       return;

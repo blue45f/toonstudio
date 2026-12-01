@@ -32,7 +32,7 @@ function cleanFilename(value: string | undefined): string {
 async function sha256(buffer: ArrayBuffer): Promise<string> {
   const subtle = globalThis.crypto?.subtle;
   if (!subtle) {
-    throw new Error("이 브라우저는 음원 무결성 해시 생성을 지원하지 않습니다.");
+    throw new Error("이 브라우저는 음원 무결성 해시 생성을 지원하지 않아요.");
   }
   const digest = new Uint8Array(await subtle.digest("SHA-256", buffer));
   return Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -61,12 +61,12 @@ export async function importExternalMusicTrack(
       ? MUSIC_IMPORTED_WAV_FORMAT
       : null;
   if (!format) {
-    throw new Error("파일 내용이 올바른 MP3 또는 WAV가 아닙니다.");
+    throw new Error("파일 내용이 올바른 MP3 또는 WAV가 아니에요.");
   }
 
   const cryptoApi = globalThis.crypto;
   if (!cryptoApi?.randomUUID) {
-    throw new Error("이 브라우저는 안전한 음원 ID 생성을 지원하지 않습니다.");
+    throw new Error("이 브라우저는 안전한 음원 ID 생성을 지원하지 않아요.");
   }
   const parsed = parseMusicBrief({ ...brief, rightsConfirmed: true });
   const sourceFilename = cleanFilename(file.name);
@@ -86,7 +86,7 @@ export async function importExternalMusicTrack(
       format,
       source: "imported",
       sourceFilename,
-      licenseNote: `${provider.name}에서 생성·다운로드한 외부 음원입니다. ${provider.rightsNote}`,
+      licenseNote: `${provider.name}에서 생성·다운로드한 외부 음원이에요. ${provider.rightsNote}`,
       sha256: hash,
       brief: parsed,
       termsUrl: provider.homeUrl,

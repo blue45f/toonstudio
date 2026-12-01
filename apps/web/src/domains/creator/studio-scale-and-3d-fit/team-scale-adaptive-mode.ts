@@ -329,8 +329,8 @@ export function createBatonTouchHandoff(
     cutRangeLabel,
     handedOffBy,
     statusMessageKo: toLane
-      ? `${cutRangeLabel} · ${fromLane.labelKo} 레이어를 잠그고 ${toLane.labelKo}으로 바통을 넘겼습니다.`
-      : `${cutRangeLabel} · 최종 레인(${fromLane.labelKo})까지 릴레이를 완료해 출고 대기 상태로 잠갔습니다.`,
+      ? `${cutRangeLabel} · ${fromLane.labelKo} 레이어를 잠그고 ${toLane.labelKo}으로 바통을 넘겼어요.`
+      : `${cutRangeLabel} · 최종 레인(${fromLane.labelKo})까지 릴레이를 완료해 출고 대기 상태로 잠갔어요.`,
   };
 }
 
@@ -496,7 +496,7 @@ export function buildOutsourceCutSandboxPackage(
     blockedAssetIds,
     auditSummaryKo: rightsBomPassed
       ? `권리 BOM ${input.bomAssets.length}종 전수 통과 · ${input.cutIds.length}컷 샌드박스 반출 허용 (${safeHours}시간 만료 · 워터마크 ${forensicWatermarkId})`
-      : `권리 BOM 감사 차단: 외주 재배포 불가 또는 미검증 에셋 ${blockedAssetIds.length}건 (${blockedAssetIds.join(", ")})`,
+      : `권리 BOM 감사 차단: 외주 재배포 불가 또는 미검증 소재 ${blockedAssetIds.length}건 (${blockedAssetIds.join(", ")})`,
   };
 }
 

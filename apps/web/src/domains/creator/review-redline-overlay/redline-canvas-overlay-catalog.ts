@@ -456,7 +456,7 @@ export function createInitialRedlinePins(): readonly RedlinePinThread[] {
       reviewerEn: "Instructor Dohyun Kang",
       titleKo: "난간 소실점 눈높이 정렬",
       titleEn: "Align railing vanishing line to eye level",
-      noteKo: "3D 난간 투시선이 캐릭터 눈높이보다 8도 낮게 꺾였습니다. 카메라 피치를 +4도 올려 일치시켜 주세요.",
+      noteKo: "3D 난간 투시선이 캐릭터 눈높이보다 8도 낮게 꺾였어요. 카메라 피치를 +4도 올려 일치시켜 주세요.",
       noteEn: "The 3D railing horizon tilts 8 degrees below character eye level. Raise camera pitch by +4 deg.",
       strokes: [
         {
@@ -515,7 +515,7 @@ export function createInitialRedlinePins(): readonly RedlinePinThread[] {
         durationSec: 12,
         speakerKo: "한서윤 PD",
         speakerEn: "PD Seoyoon Han",
-        transcriptKo: "2컷은 감정 클라이맥스라 머리 테두리에 얇은 주황 림라이트 한 줄만 얹어도 임팩트가 확 삽니다.",
+        transcriptKo: "2컷은 감정 클라이맥스라 머리 테두리에 얇은 주황 림라이트 한 줄만 얹어도 임팩트가 확 살아요.",
         transcriptEn: "Cut 02 is the emotional climax; a crisp warm rim highlight on the hair edge will make it pop.",
         recordedAtIso: "2026-11-23T06:24:00Z",
         waveformPeaks: [0.45, 0.82, 0.63, 0.91, 0.52, 0.7],
@@ -541,7 +541,7 @@ export function createInitialRedlinePins(): readonly RedlinePinThread[] {
       reviewerEn: "PD Seoyoon Han",
       titleKo: "말풍선 꼬리 방향 및 안전 여백 확보",
       titleEn: "Adjust balloon tail and safe margin",
-      noteKo: "오른쪽 여백이 18px로 좁습니다. 말풍선을 좌측으로 6% 이동하고 화자 입 방향으로 꼬리를 돌려 주세요.",
+      noteKo: "오른쪽 여백이 18px로 좁아요. 말풍선을 좌측으로 6% 이동하고 화자 입 방향으로 꼬리를 돌려 주세요.",
       noteEn: "Right margin is only 18px. Shift balloon 6% left and aim the tail directly toward the speaker.",
       strokes: [
         {
@@ -591,7 +591,7 @@ export function createInitialRedlinePins(): readonly RedlinePinThread[] {
       reviewerEn: "Instructor Dohyun Kang",
       titleKo: "코트 옷깃 밑색 누락 보완 완료",
       titleEn: "Collar flatting gap patched",
-      noteKo: "왼쪽 코트 안감 흰색 잔여 픽셀을 지정 톤으로 채워 마감했습니다.",
+      noteKo: "왼쪽 코트 안감 흰색 잔여 픽셀을 지정 톤으로 채워 마감했어요.",
       noteEn: "Filled stray uncolored pixels inside the left coat collar using the palette swatch.",
       strokes: [
         {

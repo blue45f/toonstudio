@@ -523,7 +523,7 @@ function verifyDagAcyclicity(nodes: readonly DagPipelineNode[]): DagGraphIntegri
 export function synthesizeProceduralAsset(input: ProceduralAssetSynthInput): ProceduralAssetSynthResult {
   const recipe = getProceduralAssetRecipe(input.recipeId);
   const previewChannel = input.previewChannel ?? "composite";
-  if (!["composite", "lt-lineart", "pbr-normal-roughness"].includes(previewChannel)) throw new RangeError("지원하지 않는 SVG 채널입니다.");
+  if (!["composite", "lt-lineart", "pbr-normal-roughness"].includes(previewChannel)) throw new RangeError("지원하지 않는 SVG 채널이에요.");
   const params: NormalizedSynthParams = {
     recipeId: recipe.id,
     seed: normalizeSeed(input.seed, recipe.defaultSeed),
@@ -598,7 +598,7 @@ export function synthesizeProceduralAsset(input: ProceduralAssetSynthInput): Pro
     thirdPartyAssetDependencies: [],
     generatorProvenance: { engine: "ToonStudio Procedural Asset Synthesizer", prng: "mulberry32-u32", recipeId: recipe.id, seed: params.seed, complexityLod: params.complexityLod, graphDigest: dagIntegrity.graphDigest, reproducible: true },
     externalRedistributionWarningKo:
-      "이 기록은 로컬 SVG 생성 이력이며 CC0 지정·상업 재배포 허가·서명 검증이 아니다. 권리 상태는 미확인이다. Fab·Quixel Megascans 등 외부 에셋은 개별 사용 조건과 기존 Rights BOM 납품 검사를 별도로 확인해야 한다.",
+      "이 기록은 로컬 SVG 생성 이력이에요. CC0 지정이나 상업 재배포 허가, 서명 검증이 아니에요. 권리 상태는 아직 확인하지 않았어요. Fab, Quixel Megascans 같은 외부 소재는 개별 사용 조건과 기존 Rights BOM 납품 검사를 따로 확인해야 해요.",
     externalRedistributionWarningEn:
       "This is local SVG provenance, not a CC0 dedication, commercial clearance, or verified signature. Rights remain unknown. Check individual terms for external assets such as Fab or Quixel Megascans and use the existing Rights BOM delivery gate separately.",
     auditChecklist: { zeroExternalStockScan: "not-run", deterministicSeedReproducible: true, manifoldWatertightVerified: false, commercialWebtoonCleared: false },
@@ -636,7 +636,7 @@ export function resolveChannelElementStyle(
 export function exportSynthesizedAssetSvg(result: ProceduralAssetSynthResult, channelOverride?: PreviewChannelId): string {
   assertSynthesizedResult(result, synthesizeProceduralAsset);
   const ch = channelOverride ?? result.params.previewChannel;
-  if (!["composite", "lt-lineart", "pbr-normal-roughness"].includes(ch)) throw new RangeError("지원하지 않는 SVG 채널입니다.");
+  if (!["composite", "lt-lineart", "pbr-normal-roughness"].includes(ch)) throw new RangeError("지원하지 않는 SVG 채널이에요.");
   const bg = ch === "lt-lineart" ? formatOklch(ok(0.985, 0.004, 86)) : ch === "pbr-normal-roughness" ? formatOklch(ok(0.22, 0.025, 222)) : result.svgScene.backgroundOklch;
   const rows: string[] = [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${result.svgScene.width} ${result.svgScene.height}" width="${result.svgScene.width}" height="${result.svgScene.height}" data-schema="toonstudio.procedural-asset-svg.v1" data-recipe-id="${result.recipe.id}" data-seed="${result.params.seed}" data-lod="${result.params.complexityLod}" data-channel="${ch}" data-license-class="${result.rightsBomCertificate.licenseClass}" data-certificate-id="${result.rightsBomCertificate.certificateId}" data-violet-free="true">`,

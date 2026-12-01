@@ -664,10 +664,10 @@ export function validateSubtitleTiming(cues: readonly SubtitleCueInput[]): Subti
     if (!cue) continue;
     const trimmed = cue.text.trim();
     if (trimmed.length === 0) {
-      issues.push({ cueId: cue.id, kind: "empty-text", messageKo: `${cue.id}: 자막 텍스트가 비어 있습니다.`, messageEn: `${cue.id}: Subtitle text is empty.` });
+      issues.push({ cueId: cue.id, kind: "empty-text", messageKo: `${cue.id}: 자막 텍스트가 비어 있어요.`, messageEn: `${cue.id}: Subtitle text is empty.` });
     }
     if (!Number.isFinite(cue.startSec) || !Number.isFinite(cue.endSec) || cue.startSec < 0 || cue.endSec <= cue.startSec || Math.round(cue.endSec * 1000) <= Math.round(cue.startSec * 1000)) {
-      issues.push({ cueId: cue.id, kind: "invalid-range", messageKo: `${cue.id}: 종료 시각이 시작 시각보다 뒤여야 합니다.`, messageEn: `${cue.id}: End time must be strictly after start time.` });
+      issues.push({ cueId: cue.id, kind: "invalid-range", messageKo: `${cue.id}: 종료 시각이 시작 시각보다 뒤여야 해요.`, messageEn: `${cue.id}: End time must be strictly after start time.` });
       continue;
     }
 
@@ -679,7 +679,7 @@ export function validateSubtitleTiming(cues: readonly SubtitleCueInput[]): Subti
     if (cps > cpsLimit) {
       issues.push({
         cueId: cue.id, kind: "fast-reading-speed",
-        messageKo: `${cue.id}: 읽기 속도 ${cps.toFixed(1)}자/초가 권장 상한(${cpsLimit}자/초)을 초과했습니다.`,
+        messageKo: `${cue.id}: 읽기 속도 ${cps.toFixed(1)}자/초가 권장 상한(${cpsLimit}자/초)을 초과했어요.`,
         messageEn: `${cue.id}: Reading speed ${cps.toFixed(1)} chars/s exceeds ${cpsLimit} chars/s.`,
       });
     }
@@ -688,7 +688,7 @@ export function validateSubtitleTiming(cues: readonly SubtitleCueInput[]): Subti
     if (prev && cue.startSec < prev.endSec - 0.001) {
       issues.push({
         cueId: cue.id, kind: "overlap",
-        messageKo: `${cue.id}: 이전 자막(${prev.id})과 타임코드가 겹칩니다.`,
+        messageKo: `${cue.id}: 이전 자막(${prev.id})과 타임코드가 겹쳐요.`,
         messageEn: `${cue.id}: Overlaps with previous cue (${prev.id}).`,
       });
     }

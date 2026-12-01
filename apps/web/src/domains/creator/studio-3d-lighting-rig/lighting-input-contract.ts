@@ -5,15 +5,15 @@ export const SEASON_IDS = ["spring", "summer", "autumn", "winter"];
 export const SURFACE_IDS = ["warm-plaster", "hanok-wood", "wet-asphalt", "concrete-courtyard", "snow-slate"];
 
 export function finite(values: readonly number[]): void {
-  if (values.some((value) => !Number.isFinite(value))) throw new RangeError("조명 계산 입력은 유한한 수여야 합니다.");
+  if (values.some((value) => !Number.isFinite(value))) throw new RangeError("조명 계산 입력은 유한한 수여야 해요.");
 }
 
 export function choice(value: string, choices: readonly string[]): void {
-  if (!choices.includes(value)) throw new RangeError("등록되지 않은 조명 예제 모드입니다.");
+  if (!choices.includes(value)) throw new RangeError("등록되지 않은 조명 예제 모드예요.");
 }
 
 export function flags(values: readonly boolean[]): void {
-  if (values.some((value) => typeof value !== "boolean")) throw new RangeError("조명 활성 표시는 boolean이어야 합니다.");
+  if (values.some((value) => typeof value !== "boolean")) throw new RangeError("조명 활성 표시는 boolean이어야 해요.");
 }
 
 export function assertAtmosphere(params: AtmosphericScatteringParams): void {

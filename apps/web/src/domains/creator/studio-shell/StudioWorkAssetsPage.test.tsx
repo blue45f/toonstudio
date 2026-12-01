@@ -111,11 +111,11 @@ describe("StudioWorkAssetsPage", () => {
     expect(await screen.findByRole("list", { name: "소재 목록" })).toBeTruthy();
   });
 
-  it("renders saved library assets as tiles with their real thumbnails under 내 에셋", async () => {
+  it("renders saved library assets as tiles with their real thumbnails under 내 소재", async () => {
     installStudioAssetLibraryPortForTest(fakePort(() => Promise.resolve([LOCAL_ASSET])));
     renderWorkPage();
 
-    fireEvent.click(await screen.findByRole("button", { name: /내 에셋/u }));
+    fireEvent.click(await screen.findByRole("button", { name: /내 소재/u }));
     const grid = await screen.findByRole("list", { name: "소재 목록" });
     const tile = within(grid).getByRole("link", { name: /주인공 기본 표정/u });
     expect(tile.getAttribute("href")).toBe("/studio/work/work-1/canvas");
@@ -127,7 +127,7 @@ describe("StudioWorkAssetsPage", () => {
     installStudioAssetLibraryPortForTest(fakePort(() => Promise.resolve([])));
     renderWorkPage();
 
-    fireEvent.click(await screen.findByRole("button", { name: /내 에셋/u }));
+    fireEvent.click(await screen.findByRole("button", { name: /내 소재/u }));
     expect(await screen.findByRole("heading", { name: "아직 저장한 소재가 없어요" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "소재 허브 열기" }).getAttribute("href"))
       .toBe("/studio/assets");

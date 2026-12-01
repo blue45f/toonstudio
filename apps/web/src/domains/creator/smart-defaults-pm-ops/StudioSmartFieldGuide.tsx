@@ -135,7 +135,7 @@ export function StudioSmartFieldGuide({
 
       {isEmpty ? (
         <div className="ts-smart-field__guard" role="alert">
-          <span>빈칸 감지 — 아래 버튼 한 번으로 검증된 추천 기본값을 바로 채울 수 있습니다.</span>
+          <span>빈칸이 있어요. 아래 버튼을 한 번 누르면 검증된 추천 기본값으로 바로 채울 수 있어요.</span>
           <button
             type="button"
             className="ts-pm-btn"

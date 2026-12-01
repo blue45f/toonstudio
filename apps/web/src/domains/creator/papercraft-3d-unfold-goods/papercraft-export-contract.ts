@@ -11,33 +11,33 @@ export function assertExportBudget(value: unknown): void {
   let remaining = 20_000;
   const ancestors = new WeakSet<object>();
   function visit(item: unknown, depth: number): void {
-    if (--remaining < 0 || depth > 20) throw new RangeError("내보내기 데이터가 너무 큽니다.");
+    if (--remaining < 0 || depth > 20) throw new RangeError("내보내기 데이터가 너무 커요.");
     if (item === null || typeof item === "boolean") return;
     if (typeof item === "number") {
-      if (!Number.isFinite(item) || Math.abs(item) > 1_000_000) throw new RangeError("내보내기 수치 범위를 벗어났습니다.");
+      if (!Number.isFinite(item) || Math.abs(item) > 1_000_000) throw new RangeError("내보내기 수치 범위를 벗어났어요.");
       return;
     }
     if (typeof item === "string") {
-      if (item.length > 2048) throw new RangeError("내보내기 원문이 너무 깁니다.");
+      if (item.length > 2048) throw new RangeError("내보내기 원문이 너무 길어요.");
       for (const char of item) {
         const code = char.codePointAt(0) ?? 0;
-        if ((code < 32 && code !== 9 && code !== 10 && code !== 13) || (code >= 0xd800 && code <= 0xdfff)) throw new RangeError("XML에서 표현할 수 없는 문자입니다.");
+        if ((code < 32 && code !== 9 && code !== 10 && code !== 13) || (code >= 0xd800 && code <= 0xdfff)) throw new RangeError("XML에서 표현할 수 없는 문자예요.");
       }
       return;
     }
-    if (typeof item !== "object" || ancestors.has(item)) throw new RangeError("순환 또는 지원하지 않는 내보내기 데이터입니다.");
+    if (typeof item !== "object" || ancestors.has(item)) throw new RangeError("순환 또는 지원하지 않는 내보내기 데이터예요.");
     ancestors.add(item);
     if (Array.isArray(item)) {
-      if (item.length > 2048) throw new RangeError("내보내기 배열이 너무 큽니다.");
+      if (item.length > 2048) throw new RangeError("내보내기 배열이 너무 커요.");
       for (let index = 0; index < item.length; index++) {
-        if (!Object.hasOwn(item, index)) throw new RangeError("희소 배열은 내보낼 수 없습니다.");
+        if (!Object.hasOwn(item, index)) throw new RangeError("희소 배열은 내보낼 수 없어요.");
         visit(item[index], depth + 1);
       }
     } else {
       const entries = Object.entries(item);
-      if (entries.length > 64) throw new RangeError("내보내기 속성이 너무 많습니다.");
+      if (entries.length > 64) throw new RangeError("내보내기 속성이 너무 많아요.");
       for (const [key, child] of entries) {
-        if (key === "totalPages" && (typeof child !== "number" || !Number.isInteger(child) || child < 1 || child > 128)) throw new RangeError("인쇄 쪽수는 1~128이어야 합니다.");
+        if (key === "totalPages" && (typeof child !== "number" || !Number.isInteger(child) || child < 1 || child > 128)) throw new RangeError("인쇄 쪽수는 1~128이어야 해요.");
         visit(child, depth + 1);
       }
     }
@@ -50,12 +50,12 @@ export function assertExportBudget(value: unknown): void {
 export function assertGeneratedResult(actual: unknown, expected: unknown, key = ""): void {
   if (["nameKo", "nameEn", "labelKo", "labelEn"].includes(key) && typeof actual === "string" && typeof expected === "string") return;
   if (actual === expected) return;
-  if (typeof actual !== "object" || actual === null || typeof expected !== "object" || expected === null || Array.isArray(actual) !== Array.isArray(expected)) throw new RangeError("계산 결과와 내보내기 데이터가 일치하지 않습니다.");
+  if (typeof actual !== "object" || actual === null || typeof expected !== "object" || expected === null || Array.isArray(actual) !== Array.isArray(expected)) throw new RangeError("계산 결과와 내보내기 데이터가 일치하지 않아요.");
   const a: [string, unknown][] = Object.entries(actual); const b: [string, unknown][] = Object.entries(expected);
-  if (a.length !== b.length) throw new RangeError("내보내기 데이터 구조가 일치하지 않습니다.");
+  if (a.length !== b.length) throw new RangeError("내보내기 데이터 구조가 일치하지 않아요.");
   const values = new Map(a);
   for (const [name, value] of b) {
-    if (!values.has(name)) throw new RangeError("내보내기 속성이 누락됐습니다.");
+    if (!values.has(name)) throw new RangeError("내보내기 속성이 누락됐어요.");
     assertGeneratedResult(values.get(name), value, name);
   }
 }

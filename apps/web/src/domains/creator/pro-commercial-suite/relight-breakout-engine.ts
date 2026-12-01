@@ -66,7 +66,7 @@ export const RELIGHT_PRESETS: readonly RelightPresetSpec[] = [
     id: "noon",
     labelKo: "정오",
     labelEn: "Noon Daylight",
-    descriptionKo: "선명한 5600K 주광과 청명한 하늘 반사광으로 깔끔한 연재 기준 톤을 유지합니다.",
+    descriptionKo: "선명한 5600K 주광과 청명한 하늘 반사광으로 깔끔한 연재 기준 톤을 유지해요.",
     descriptionEn: "Crisp 5600K daylight with clean sky bounce for standard daytime panels.",
     kelvin: 5600,
     albedoTint: [1.0, 1.0, 1.0],
@@ -84,7 +84,7 @@ export const RELIGHT_PRESETS: readonly RelightPresetSpec[] = [
     id: "sunset",
     labelKo: "노을",
     labelEn: "Golden Sunset",
-    descriptionKo: "3100K 주홍 키라이트와 보랏빛 그림자로 감정선이 깊은 황혼 컷을 연출합니다.",
+    descriptionKo: "3100K 주홍 키라이트와 보랏빛 그림자로 감정선이 깊은 황혼 컷을 연출해요.",
     descriptionEn: "Warm 3100K amber key light with violet shadow fill for dramatic twilight scenes.",
     kelvin: 3100,
     albedoTint: [1.06, 0.92, 0.82],
@@ -102,7 +102,7 @@ export const RELIGHT_PRESETS: readonly RelightPresetSpec[] = [
     id: "neon",
     labelKo: "네온",
     labelEn: "Cyber Neon",
-    descriptionKo: "시안·마젠타 이중 림라이트와 깊은 남색 그림자로 야간 도심 액션감을 살립니다.",
+    descriptionKo: "시안·마젠타 이중 림라이트와 깊은 남색 그림자로 야간 도심 액션감을 살려요.",
     descriptionEn: "Dual cyan/magenta rim lights over deep indigo shadows for night urban action.",
     kelvin: 7800,
     albedoTint: [0.86, 0.9, 1.04],
@@ -120,7 +120,7 @@ export const RELIGHT_PRESETS: readonly RelightPresetSpec[] = [
     id: "moonlight",
     labelKo: "달빛",
     labelEn: "Silver Moonlight",
-    descriptionKo: "9200K 은청색 역광과 낮은 채도의 야간 그림자로 고요한 긴장감을 형성합니다.",
+    descriptionKo: "9200K 은청색 역광과 낮은 채도의 야간 그림자로 고요한 긴장감을 형성해요.",
     descriptionEn: "Cool 9200K silver-blue rim light and desaturated night shadows for suspense.",
     kelvin: 9200,
     albedoTint: [0.76, 0.84, 1.02],
@@ -138,7 +138,7 @@ export const RELIGHT_PRESETS: readonly RelightPresetSpec[] = [
     id: "indoor",
     labelKo: "실내등",
     labelEn: "Warm Indoor Lamp",
-    descriptionKo: "3800K 부드러운 텅스텐 실내등과 따뜻한 벽면 반사광으로 일상·대화 컷을 안정화합니다.",
+    descriptionKo: "3800K 부드러운 텅스텐 실내등과 따뜻한 벽면 반사광으로 일상·대화 컷을 안정화해요.",
     descriptionEn: "Soft 3800K tungsten indoor light with warm bounce for calm dialogue panels.",
     kelvin: 3800,
     albedoTint: [1.04, 0.98, 0.89],
@@ -224,7 +224,7 @@ export function compositeThreeLayerRelight(
     buffers.bounceKey.length < expectedBytes
   ) {
     throw new Error(
-      `3층 리라이트 버퍼 길이가 해상도(${width}x${height})에 비해 부족합니다.`,
+      `3층 리라이트 버퍼 길이가 해상도(${width}x${height})에 비해 부족해요.`,
     );
   }
 
@@ -644,7 +644,7 @@ export function computePanelBreakoutMasks(
     activeBreakoutCount += 1;
     if (clampedToPageEdge) {
       warnings.push(
-        `${layer.name} 레이어가 페이지 외곽 안전 경계에 도달해 자동 클램프되었습니다.`,
+        `${layer.name} 레이어가 페이지 외곽 안전 경계에 도달해 자동 클램프됐어요.`,
       );
     }
 

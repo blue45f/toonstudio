@@ -75,8 +75,8 @@ async function readResizedPixels(source: string) {
 }
 
 function abortError(): Error {
-  if (typeof DOMException === "function") return new DOMException("물체 선택을 취소했습니다.", "AbortError");
-  const error = new Error("물체 선택을 취소했습니다.");
+  if (typeof DOMException === "function") return new DOMException("물체 선택을 취소했어요.", "AbortError");
+  const error = new Error("물체 선택을 취소했어요.");
   error.name = "AbortError";
   return error;
 }
@@ -121,7 +121,7 @@ export function createStudioSlimSamClickSession(deps: StudioSlimSamClickSessionD
     if (cached?.source === source) return cached.embedding;
     const embedding = (async () => {
       const pixels = await deps.readPixels(source);
-      if (!pixels) throw new Error("물체 선택에 쓸 그림을 읽지 못했습니다.");
+      if (!pixels) throw new Error("물체 선택에 쓸 그림을 읽지 못했어요.");
       return deps.segmenter().embed(pixels.rgba, pixels.plan);
     })();
     const entry = { source, embedding };

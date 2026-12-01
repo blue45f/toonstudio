@@ -431,7 +431,7 @@ export async function yieldToMainThread(options?: {
   readonly env?: ChromeNextGenRuntimeEnv;
 }): Promise<{ readonly mechanism: "scheduler-yield" | "timeout-fallback" }> {
   if (options?.signal?.aborted) {
-    throw new DOMException("작업이 취소되었습니다.", "AbortError");
+    throw new DOMException("작업이 취소됐어요.", "AbortError");
   }
   const resolved = resolveRuntimeEnv(options?.env);
   const globalScheduler = (
@@ -461,7 +461,7 @@ export const COMPUTE_PRESSURE_POLICIES: Readonly<
     previewScale: 1,
     labelKo: "쾌적 (최대 속도)",
     labelEn: "Nominal (Full speed)",
-    guidanceKo: "기기가 여유로워 60fps 풀 화질로 작업합니다.",
+    guidanceKo: "기기가 여유로워 60fps 풀 화질로 작업해요.",
     guidanceEn: "Device is cool and running at full 60fps.",
   },
   fair: {
@@ -472,7 +472,7 @@ export const COMPUTE_PRESSURE_POLICIES: Readonly<
     previewScale: 0.85,
     labelKo: "보통 (균형 모드)",
     labelEn: "Fair (Balanced)",
-    guidanceKo: "화면 버벅임을 막기 위해 백그라운드 작업 수를 부드럽게 조절합니다.",
+    guidanceKo: "화면 버벅임을 막기 위해 백그라운드 작업 수를 부드럽게 조절해요.",
     guidanceEn: "Balancing background tasks to keep drawing smooth.",
   },
   serious: {
@@ -483,7 +483,7 @@ export const COMPUTE_PRESSURE_POLICIES: Readonly<
     previewScale: 0.7,
     labelKo: "바쁨 (부하 절감)",
     labelEn: "Serious (Load saver)",
-    guidanceKo: "기기 부하가 높아 프레임마다 숨을 고르며 안정적으로 처리합니다.",
+    guidanceKo: "기기 부하가 높아 프레임마다 숨을 고르며 안정적으로 처리해요.",
     guidanceEn: "High load detected; yielding each frame to keep controls responsive.",
   },
   critical: {
@@ -494,7 +494,7 @@ export const COMPUTE_PRESSURE_POLICIES: Readonly<
     previewScale: 0.5,
     labelKo: "절전 보호 (발열 주의)",
     labelEn: "Critical (Thermal guard)",
-    guidanceKo: "발열·배터리 보호를 위해 단일 작업으로 천천히 안전하게 저장합니다.",
+    guidanceKo: "발열과 배터리를 아끼려고 한 번에 하나씩 천천히 저장해요.",
     guidanceEn: "Thermal protection active; safely processing one task at a time.",
   },
 });

@@ -173,7 +173,7 @@ export function PmConveyorRotationTabView({
           </div>
           {evaluation.domino.alerts.length === 0 ? (
             <p className="ts-pm-notice">
-              연쇄 마감 지연 경보가 없습니다. 전 화차 인계 버퍼가 안전합니다.
+              연쇄 마감 지연 경보가 없어요. 전 화차 인계 버퍼가 안전해요.
             </p>
           ) : (
             <ul className="ts-pm-list">
@@ -207,7 +207,7 @@ export function PmConveyorRotationTabView({
             </span>
           </div>
           {evaluation.reallocationProposals.length === 0 ? (
-            <p className="ts-pm-notice">현재 긴급 재배정이 필요한 병목 화차가 없습니다.</p>
+            <p className="ts-pm-notice">현재 긴급 재배정이 필요한 병목 화차가 없어요.</p>
           ) : (
             <ul className="ts-pm-list">
               {evaluation.reallocationProposals.map((proposal) => (

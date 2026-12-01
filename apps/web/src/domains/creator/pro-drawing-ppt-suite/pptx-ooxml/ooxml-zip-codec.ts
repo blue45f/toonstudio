@@ -78,10 +78,10 @@ export function computeCrc32(data: Uint8Array): number {
 function normalizeZipPath(rawPath: string): string {
   const normalized = rawPath.replaceAll("\\", "/").replace(/^\/+/, "");
   if (normalized.length === 0) {
-    throw new Error("ZIP 엔트리 경로는 비어 있을 수 없습니다.");
+    throw new Error("ZIP 엔트리 경로는 비어 있을 수 없어요.");
   }
   if (normalized.includes("../") || normalized === "..") {
-    throw new Error(`안전하지 않은 ZIP 엔트리 경로입니다: ${rawPath}`);
+    throw new Error(`안전하지 않은 ZIP 엔트리 경로예요: ${rawPath}`);
   }
   return normalized;
 }
@@ -106,7 +106,7 @@ const DEFAULT_ARCHIVE_DATE = new Date(Date.UTC(2026, 0, 1, 0, 0, 0));
  */
 export function buildZipArchive(entries: readonly ZipArchiveEntryInput[]): Uint8Array {
   if (entries.length > 0xffff) {
-    throw new Error("단일 ZIP 아카이브는 65,535개 이하의 엔트리만 지원합니다.");
+    throw new Error("단일 ZIP 아카이브는 65,535개 이하의 엔트리만 지원해요.");
   }
 
   interface PreparedEntry {
@@ -126,7 +126,7 @@ export function buildZipArchive(entries: readonly ZipArchiveEntryInput[]): Uint8
   for (const entry of entries) {
     const cleanPath = normalizeZipPath(entry.path);
     if (seenPaths.has(cleanPath)) {
-      throw new Error(`중복된 ZIP 엔트리 경로입니다: ${cleanPath}`);
+      throw new Error(`중복된 ZIP 엔트리 경로예요: ${cleanPath}`);
     }
     seenPaths.add(cleanPath);
 
@@ -219,7 +219,7 @@ export function buildZipArchive(entries: readonly ZipArchiveEntryInput[]): Uint8
 
 function findEocdOffset(bytes: Uint8Array, view: DataView): number {
   if (bytes.length < 22) {
-    throw new Error("유효한 ZIP 파일이 아닙니다: 길이가 22바이트 미만입니다.");
+    throw new Error("유효한 ZIP 파일이 아니에요: 길이가 22바이트 미만이에요.");
   }
   const minOffset = Math.max(0, bytes.length - 65557);
   for (let pos = bytes.length - 22; pos >= minOffset; pos -= 1) {
@@ -230,7 +230,7 @@ function findEocdOffset(bytes: Uint8Array, view: DataView): number {
       }
     }
   }
-  throw new Error("ZIP EOCD(0x06054b50) 시그니처를 찾을 수 없습니다.");
+  throw new Error("ZIP EOCD(0x06054b50) 시그니처를 찾을 수 없어요.");
 }
 
 function parseCentralDirectory(bytes: Uint8Array, view: DataView): readonly ParsedCentralRecord[] {
@@ -240,7 +240,7 @@ function parseCentralDirectory(bytes: Uint8Array, view: DataView): readonly Pars
   const centralDirOffset = view.getUint32(eocdOffset + 16, true);
 
   if (centralDirOffset + centralDirSize > bytes.length) {
-    throw new Error("ZIP Central Directory 범위가 파일 크기를 초과합니다.");
+    throw new Error("ZIP Central Directory 범위가 파일 크기를 초과해요.");
   }
 
   const records: ParsedCentralRecord[] = [];
@@ -248,11 +248,11 @@ function parseCentralDirectory(bytes: Uint8Array, view: DataView): readonly Pars
 
   for (let i = 0; i < totalEntries; i += 1) {
     if (cursor + 46 > bytes.length) {
-      throw new Error("ZIP Central Directory 엔트리가 손상되었습니다.");
+      throw new Error("ZIP Central Directory 엔트리가 손상됐어요.");
     }
     const sig = view.getUint32(cursor, true);
     if (sig !== CENTRAL_DIR_HEADER_SIG) {
-      throw new Error(`예상치 못한 Central Directory 시그니처입니다: 0x${sig.toString(16)}`);
+      throw new Error(`예상치 못한 Central Directory 시그니처예요: 0x${sig.toString(16)}`);
     }
 
     const flags = view.getUint16(cursor + 8, true);
@@ -268,7 +268,7 @@ function parseCentralDirectory(bytes: Uint8Array, view: DataView): readonly Pars
     const nameStart = cursor + 46;
     const nameEnd = nameStart + nameLen;
     if (nameEnd + extraLen + commentLen > bytes.length) {
-      throw new Error("ZIP 파일명 메타데이터가 파일 범위를 초과합니다.");
+      throw new Error("ZIP 파일명 메타데이터가 파일 범위를 초과해요.");
     }
     const path = decodeUtf8(bytes.subarray(nameStart, nameEnd));
     records.push({
@@ -333,7 +333,7 @@ export function readZipArchive(
   for (const record of records) {
     if (record.compressionMethod !== METHOD_STORE) {
       throw new Error(
-        `동기 readZipArchive는 Store(0) 엔트리만 지원합니다(${record.path}, method=${record.compressionMethod}). Deflate 압축 .pptx는 readZipArchiveAsync를 사용하세요.`,
+        `동기 readZipArchive는 Store(0) 엔트리만 지원해요(${record.path}, method=${record.compressionMethod}). Deflate 압축 .pptx는 readZipArchiveAsync를 사용하세요.`,
       );
     }
     const payload = extractRawPayload(bytes, view, record);
@@ -355,7 +355,7 @@ export function readZipArchive(
 
 async function inflateRawBytes(compressed: Uint8Array): Promise<Uint8Array> {
   if (typeof DecompressionStream === "undefined") {
-    throw new Error("이 런타임은 Deflate 해제용 DecompressionStream을 지원하지 않습니다.");
+    throw new Error("이 런타임은 Deflate 해제용 DecompressionStream을 지원하지 않아요.");
   }
   const stream = new DecompressionStream("deflate-raw");
   const writer = stream.writable.getWriter();
@@ -405,7 +405,7 @@ export async function readZipArchiveAsync(
       data = await inflateRawBytes(rawPayload);
     } else {
       throw new Error(
-        `지원하지 않는 ZIP 압축 방식입니다(${record.path}, method=${record.compressionMethod}).`,
+        `지원하지 않는 ZIP 압축 방식이에요(${record.path}, method=${record.compressionMethod}).`,
       );
     }
     if (verifyCrc) {

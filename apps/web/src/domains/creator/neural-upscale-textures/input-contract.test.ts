@@ -30,7 +30,7 @@ describe("CPU 업스케일 입력·실행 경계", () => {
     render(createElement<StudioNeuralUpscaleTexturesPanelProps>(StudioNeuralUpscaleTexturesPanel, {}));
     expect(screen.getByTestId("upscaler-backend-badge").textContent).toContain("GPU·ML 미실행");
     expect(screen.getByTestId("upscaler-scope-notice").textContent).toContain("고정 합성 샘플");
-    expect(screen.getByTestId("upscaler-scope-notice").textContent).toContain("장치·컴파일·실행은 미검증");
+    expect(screen.getByTestId("upscaler-scope-notice").textContent).toContain("장치, 컴파일, 실행은 미검증");
     expect(requestAdapter).not.toHaveBeenCalled();
   });
 

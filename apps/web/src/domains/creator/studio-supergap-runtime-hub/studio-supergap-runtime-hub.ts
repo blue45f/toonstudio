@@ -622,7 +622,7 @@ export function createStudioSupergapRuntimeHub(options: StudioSupergapRuntimeHub
 
     async executeSubsystemAction(subsystemId, payload) {
       const entry = builtinEntries.get(subsystemId as BuiltinSupergapSubsystemId) ?? extensionEntries.get(subsystemId);
-      if (!entry) throw new Error(`등록되지 않은 초격차 런타임 서브시스템입니다: ${subsystemId}`);
+      if (!entry) throw new Error(`등록되지 않은 초격차 런타임 서브시스템이에요: ${subsystemId}`);
       return executeSingleEntry(entry, payload, true);
     },
 
@@ -644,9 +644,9 @@ export function createStudioSupergapRuntimeHub(options: StudioSupergapRuntimeHub
 
     registerExtensionSubsystem(definition) {
       const trimmedId = definition.id.trim();
-      if (!trimmedId) throw new RangeError("확장 서브시스템 ID는 비어 있을 수 없습니다.");
+      if (!trimmedId) throw new RangeError("확장 서브시스템 ID는 비어 있을 수 없어요.");
       if (builtinEntries.has(trimmedId as BuiltinSupergapSubsystemId)) {
-        throw new Error(`내장 서브시스템 ID(${trimmedId})는 덮어쓸 수 없습니다.`);
+        throw new Error(`내장 서브시스템 ID(${trimmedId})는 덮어쓸 수 없어요.`);
       }
       extensionEntries.set(trimmedId, {
         meta: {

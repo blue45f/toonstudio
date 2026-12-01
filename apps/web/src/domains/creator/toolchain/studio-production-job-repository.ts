@@ -23,14 +23,14 @@ export function studioProductionJobScopeKey(projectId?: string | null): string {
   const value = projectId?.trim();
   if (!value) return GLOBAL_SCOPE;
   if (value.length > 160 || value === "." || value === ".." || value.includes("\\")) {
-    throw new Error("유효한 프로젝트 작업 범위가 필요합니다.");
+    throw new Error("유효한 프로젝트 작업 범위가 필요해요.");
   }
   return `project:${value}`;
 }
 
 function parseStoredJobs(raw: string): readonly StudioProductionJob[] {
   const parsed: unknown = JSON.parse(raw);
-  if (!Array.isArray(parsed)) throw new Error("저장된 제작 작업 목록이 손상되었습니다.");
+  if (!Array.isArray(parsed)) throw new Error("저장된 제작 작업 목록이 손상됐어요.");
   return retainStudioProductionJobs(parsed.map((entry) => studioProductionJobSchema.parse(entry)));
 }
 
@@ -39,12 +39,12 @@ function parseRemovedJobIds(raw: string): readonly string[] {
   try {
     parsed = JSON.parse(raw);
   } catch {
-    throw new Error("지운 제작 작업의 기록이 손상되었습니다.");
+    throw new Error("지운 제작 작업의 기록이 손상됐어요.");
   }
-  if (!Array.isArray(parsed)) throw new Error("지운 제작 작업의 기록이 손상되었습니다.");
+  if (!Array.isArray(parsed)) throw new Error("지운 제작 작업의 기록이 손상됐어요.");
   const ids = parsed.map((value: unknown) => {
     const result = studioProductionJobSchema.shape.id.safeParse(value);
-    if (!result.success) throw new Error("지운 제작 작업의 식별자가 손상되었습니다.");
+    if (!result.success) throw new Error("지운 제작 작업의 식별자가 손상됐어요.");
     return result.data;
   });
   return Object.freeze([...new Set(ids)].sort());

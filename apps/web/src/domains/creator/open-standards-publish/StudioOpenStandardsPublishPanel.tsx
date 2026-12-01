@@ -202,7 +202,7 @@ export function StudioOpenStandardsPublishPanel({
         </div>
         <h2 className="text-base font-bold text-fg">{pick("글로벌 오픈 표준 · 7대 플랫폼 원클릭 출고", "Global Open Standards & 7-Platform One-Click Publisher")}</h2>
         <p className="text-xs text-fg-2">
-          {pick("네이버·카카오·레진·WEBTOON·Piccoma·Tapas·PDF/X-4 출고 검증, 다국어 TMS 대사 왕복, C2PA 저작권/Anti-AI 증명과 OpenRaster·클라우드 차분 미러링을 한 곳에서 실행합니다.", "Run 7-platform preflight packaging, multilingual TMS round-trips, C2PA Anti-AI provenance, OpenRaster/OCIO interchange, and SHA-256 cloud mirror planning.")}
+          {pick("네이버, 카카오, 레진, WEBTOON, Piccoma, Tapas, PDF/X-4 출고 검증과 다국어 TMS 대사 왕복, C2PA 저작권/Anti-AI 증명, OpenRaster와 클라우드 차분 미러링을 한곳에서 실행해요.", "Run 7-platform preflight packaging, multilingual TMS round-trips, C2PA Anti-AI provenance, OpenRaster/OCIO interchange, and SHA-256 cloud mirror planning.")}
         </p>
       </header>
 

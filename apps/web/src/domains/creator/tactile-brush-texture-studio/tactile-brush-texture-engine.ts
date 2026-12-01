@@ -168,7 +168,7 @@ export const PAPER_GRAIN_PRESETS: readonly PaperGrainPreset[] = [
   {
     id: "hanji", nameKo: "한지 장섬유", nameEn: "Hanji Mulberry",
     grainTagKo: "장섬유 결 · 고흡수", grainTagEn: "Long Fiber · High Absorb",
-    descriptionKo: "닥나무 장섬유가 가로·사선으로 얽혀 먹 갈필과 모세관 번짐이 또렷하게 드러납니다.",
+    descriptionKo: "닥나무 장섬유가 가로·사선으로 얽혀 먹 갈필과 모세관 번짐이 또렷하게 드러나요.",
     descriptionEn: "Long directional mulberry fibers highlight dry sumi split strokes and capillary bleed.",
     absorbency: 0.9, normalReliefGain: 3.1,
     surfaceOklch: { l: 0.94, c: 0.018, h: 88 }, shadowOklch: { l: 0.81, c: 0.028, h: 80 },
@@ -176,7 +176,7 @@ export const PAPER_GRAIN_PRESETS: readonly PaperGrainPreset[] = [
   {
     id: "kent", nameKo: "켄트지 미세 세목", nameEn: "Kent Smooth Fine",
     grainTagKo: "초미세 세목 · 펜선 특화", grainTagEn: "Fine Tooth · Crisp Ink",
-    descriptionKo: "균일하고 촘촘한 세목 표면으로 G펜 잉크와 정밀 해칭에서 날카로운 엣지를 유지합니다.",
+    descriptionKo: "균일하고 촘촘한 세목 표면으로 G펜 잉크와 정밀 해칭에서 날카로운 엣지를 유지해요.",
     descriptionEn: "Tight isotropic micro-tooth keeps G-pen ink crisp with minimal valley dropout.",
     absorbency: 0.32, normalReliefGain: 1.45,
     surfaceOklch: { l: 0.96, c: 0.008, h: 96 }, shadowOklch: { l: 0.87, c: 0.014, h: 94 },
@@ -184,7 +184,7 @@ export const PAPER_GRAIN_PRESETS: readonly PaperGrainPreset[] = [
   {
     id: "cold-press", nameKo: "수채 황목 깊은 골", nameEn: "Cold-Press Rough",
     grainTagKo: "깊은 요철 골 · 안료 고임", grainTagEn: "Deep Valleys · Pooling",
-    descriptionKo: "봉우리와 깊은 골이 뚜렷해 약한 필압에서는 스침 질감이, 수채에서는 가장자리 고임이 살아납니다.",
+    descriptionKo: "봉우리와 깊은 골이 뚜렷해 약한 필압에서는 스침 질감이, 수채에서는 가장자리 고임이 살아나요.",
     descriptionEn: "Pronounced pillows and deep valleys drive tooth skimming and watercolor edge pooling.",
     absorbency: 0.86, normalReliefGain: 4.2,
     surfaceOklch: { l: 0.95, c: 0.016, h: 84 }, shadowOklch: { l: 0.78, c: 0.026, h: 76 },
@@ -192,7 +192,7 @@ export const PAPER_GRAIN_PRESETS: readonly PaperGrainPreset[] = [
   {
     id: "linen-canvas", nameKo: "유화 리넨 직조", nameEn: "Linen Canvas Weave",
     grainTagKo: "날실·씨실 직조 · 임파스토", grainTagEn: "Warp-Weft Weave · Impasto",
-    descriptionKo: "교차 직조된 날실과 씨실 능선이 유화 물감의 두터운 임파스토 릴리프를 단단하게 받쳐 줍니다.",
+    descriptionKo: "교차 직조된 날실과 씨실 능선이 유화 물감의 두터운 임파스토 릴리프를 단단하게 받쳐 줘요.",
     descriptionEn: "Interlaced warp and weft ridges anchor thick impasto oil paint and directional highlights.",
     absorbency: 0.44, normalReliefGain: 4.6,
     surfaceOklch: { l: 0.91, c: 0.024, h: 78 }, shadowOklch: { l: 0.74, c: 0.032, h: 70 },

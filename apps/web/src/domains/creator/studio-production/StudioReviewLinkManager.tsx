@@ -95,7 +95,7 @@ export function StudioReviewLinkManager({
       });
       setCreated(next);
       setLinks((current) => [next, ...current.filter((link) => link.id !== next.id)]);
-      onNotice("외부 검토 링크를 만들었습니다. 원문 토큰은 이 화면에서 한 번만 표시됩니다.");
+      onNotice("외부 검토 링크를 만들었어요. 원문 토큰은 이 화면에서 한 번만 표시돼요.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.production.reviewLink.createFailed", "검토 링크를 만들지 못했어요."));
     } finally {
@@ -111,7 +111,7 @@ export function StudioReviewLinkManager({
       const next = await revokeStudioServerReviewLink(workId, link.id);
       setLinks((current) => current.map((candidate) => candidate.id === next.id ? next : candidate));
       if (created?.id === next.id) setCreated(null);
-      onNotice("검토 링크를 폐기했습니다.");
+      onNotice("검토 링크를 폐기했어요.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.production.reviewLink.revokeFailed", "검토 링크를 폐기하지 못했어요."));
     } finally {
@@ -122,7 +122,7 @@ export function StudioReviewLinkManager({
     if (!created) return;
     try {
       await navigator.clipboard.writeText(studioReviewLinkHref(created.token));
-      onNotice("검토 링크를 클립보드에 복사했습니다.");
+      onNotice("검토 링크를 클립보드에 복사했어요.");
     } catch {
       setError(r3c04StatusText("studio.r3c04Status.production.reviewLink.copyFailed", "클립보드 권한이 없어 링크를 복사하지 못했어요."));
     }
@@ -138,7 +138,7 @@ export function StudioReviewLinkManager({
               <h3 className="text-sm font-black">서버 검토 링크</h3>
             </div>
             <p className="mt-1 max-w-3xl text-xs leading-relaxed text-fg-2">
-              페이지 범위와 만료·댓글·다운로드 정책을 서버에서 검증합니다. 링크 토큰 원문은 생성 직후 한 번만 표시됩니다.
+              페이지 범위와 만료, 댓글, 다운로드 정책을 서버에서 검증해요. 링크 토큰 원문은 생성 직후 한 번만 표시돼요.
             </p>
           </div>
           <button
@@ -189,10 +189,10 @@ export function StudioReviewLinkManager({
         <fieldset className="mt-4 rounded-xl border border-line p-3" disabled={!canManage || mutating}>
           <legend className="px-1 text-xs font-bold">공개 페이지</legend>
           <p className="mb-2 text-xs text-fg-3">
-            아무 페이지도 고르지 않으면 현재 작품의 모든 렌더 페이지를 표시합니다.
+            아무 페이지도 고르지 않으면 현재 작품의 모든 렌더 페이지를 표시해요.
           </p>
           {pageOptions.length === 0 ? (
-            <p className="text-xs text-fg-2">제작 계층에 연결된 페이지가 없어 전체 페이지로 발급합니다.</p>
+            <p className="text-xs text-fg-2">제작 계층에 연결된 페이지가 없어 전체 페이지로 발급해요.</p>
           ) : (
             <div className="grid max-h-44 gap-2 overflow-y-auto sm:grid-cols-2">
               {pageOptions.map((page) => (
@@ -246,7 +246,7 @@ export function StudioReviewLinkManager({
             <h3 className="text-sm font-black">새 링크를 지금 보관하세요</h3>
           </div>
           <p className="mt-1 text-xs leading-relaxed text-fg-2">
-            보안을 위해 서버와 목록 화면에는 원문 토큰을 저장하지 않습니다. 이 안내를 닫거나 페이지를 벗어나면 다시 볼 수 없습니다.
+            보안을 위해 서버와 목록 화면에는 원문 토큰을 저장하지 않아요. 이 안내를 닫거나 페이지를 벗어나면 다시 볼 수 없어요.
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <code className="min-w-0 flex-1 break-all rounded-xl border border-line bg-card p-3 text-xs">
@@ -273,7 +273,7 @@ export function StudioReviewLinkManager({
 
       <section className="rounded-2xl border border-line bg-panel p-4">
         <h3 className="text-sm font-black">발급 기록</h3>
-        <p className="mt-1 text-xs text-fg-2">토큰 원문은 표시하지 않고 정책과 폐기 상태만 관리합니다.</p>
+        <p className="mt-1 text-xs text-fg-2">토큰 원문은 표시하지 않고 정책과 폐기 상태만 관리해요.</p>
         {state === "loading" ? (
           <p className="mt-4 text-xs text-fg-2" role="status">{r3c04StatusText("studio.r3c04Status.production.reviewLink.loading", "검토 링크를 불러오는 중이에요.")}</p>
         ) : null}

@@ -412,7 +412,7 @@ export function summarizeParetoConcentration(targets: readonly HotspotTargetSpec
     hotspotLocSharePct, coldCodeLocSharePct: roundTo(100 - hotspotLocSharePct, 2),
     hotspotFrameTimeSharePct, coldCodeFrameTimeSharePct: roundTo(Math.max(0, 100 - hotspotFrameTimeSharePct), 1),
     builtRustKernelCount, portCandidateCount: targets.length - builtRustKernelCount,
-    disclosureKo: `계획 예제에서는 76만 LOC 중 ${hotspotLocSharePct}%를 골라 전체 프레임 연산의 ${hotspotFrameTimeSharePct}%를 차지한다고 가정합니다.`,
+    disclosureKo: `계획 예제에서는 76만 LOC 중 ${hotspotLocSharePct}%를 골라 전체 프레임 연산의 ${hotspotFrameTimeSharePct}%를 차지한다고 가정해요.`,
     disclosureEn: `The planning example assumes ${hotspotLocSharePct}% of 760,000 lines accounts for ${hotspotFrameTimeSharePct}% of frame work.`,
   };
 }
@@ -608,7 +608,7 @@ export function runVerifyStep(session: HotspotPorterSession, candidateFn?: Hotsp
     blockedReasonEn: verification.parityPassed ? null : verification.summaryEn,
     auditTrail: appendAudit(
       session.auditTrail, "verify", "verify",
-      mustDowngrade ? `${verification.summaryKo} — 활성 Rust 경로를 즉시 TS 참조로 강등했다.` : verification.summaryKo,
+      mustDowngrade ? `${verification.summaryKo}. 활성 Rust 경로를 바로 TS 참조로 내렸어요.` : verification.summaryKo,
       mustDowngrade ? `${verification.summaryEn} — Active Rust path auto-reverted to TS reference.` : verification.summaryEn,
     ),
   };
@@ -619,13 +619,13 @@ export function enableRustHotspotKernel(session: HotspotPorterSession, verificat
   const verification = verificationOverride ?? session.verification;
   const target = getHotspotTarget(session.hotspotId);
   if (!session.portReady || !verification || verification !== session.verification || verification.hotspotId !== target.id || verification.totalCases !== session.fixtures.length || verification.totalCases === 0) {
-    const reasonKo = "동치 검증 영수증이 없어 Rust 승격을 차단했다(Fail-Closed). Verify 단계를 먼저 통과해야 한다.";
+    const reasonKo = "동치 검증 영수증이 없어 Rust 승격을 막았어요(Fail-Closed). Verify 단계를 먼저 통과해야 해요.";
     const reasonEn = "Blocked Rust promotion (Fail-Closed): missing parity verification proof. Run Verify first.";
     return { ...session, routingMode: "ts-reference", gateDecision: "blocked-fail-closed", blockedReasonKo: reasonKo, blockedReasonEn: reasonEn, auditTrail: appendAudit(session.auditTrail, "enable", "enable-blocked", reasonKo, reasonEn) };
   }
   const gateOk = verification.parityPassed && verification.mismatchCount === 0 && verification.nonFiniteOutputCount === 0 && verification.shapeMismatchCount === 0 && Number.isFinite(verification.maxAbsErr) && verification.maxAbsErr <= verification.tolerance;
   if (!gateOk) {
-    const reasonKo = `Fail-Closed 차단: 불일치 ${verification.mismatchCount}건 · maxAbsErr ${verification.maxAbsErr} (허용오차 ${verification.tolerance}). TS 참조 경로를 유지한다.`;
+    const reasonKo = `Fail-Closed 차단: 불일치 ${verification.mismatchCount}건 · maxAbsErr ${verification.maxAbsErr} (허용오차 ${verification.tolerance}). TS 참조 경로를 유지해요.`;
     const reasonEn = `Fail-Closed block: ${verification.mismatchCount} mismatches · maxAbsErr ${verification.maxAbsErr} (tol ${verification.tolerance}). Keeping TS reference.`;
     return { ...session, stage: "verify", verification, routingMode: "ts-reference", gateDecision: "blocked-fail-closed", blockedReasonKo: reasonKo, blockedReasonEn: reasonEn, auditTrail: appendAudit(session.auditTrail, "enable", "enable-blocked", reasonKo, reasonEn) };
   }
@@ -637,7 +637,7 @@ export function enableRustHotspotKernel(session: HotspotPorterSession, verificat
 /** 원클릭 무중단 롤백: 활성 Rust 핫스팟 경로를 즉시 TS 참조 구현으로 복귀한다. */
 export function rollbackToTsReference(session: HotspotPorterSession, reasonKo?: string, reasonEn?: string): HotspotPorterSession {
   const target = getHotspotTarget(session.hotspotId);
-  const msgKo = reasonKo ?? `${target.shortLabelKo} 실행 경로를 TS 참조 구현으로 즉시 롤백했다.`;
+  const msgKo = reasonKo ?? `${target.shortLabelKo} 실행 경로를 TS 참조 구현으로 바로 롤백했어요.`;
   const msgEn = reasonEn ?? `Rolled ${target.shortLabelEn} execution back to TS reference immediately.`;
   return { ...session, stage: session.verification ? "verify" : "port", routingMode: "ts-reference", gateDecision: "rolled-back", blockedReasonKo: null, blockedReasonEn: null, auditTrail: appendAudit(session.auditTrail, "enable", "rollback", msgKo, msgEn) };
 }
@@ -663,7 +663,7 @@ export function buildHotspotParityReceipt(session: HotspotPorterSession): Hotspo
     gateDecision: session.gateDecision, tolerance: session.tolerance, injectErrorEnabled: session.injectErrorEnabled,
     paretoSummary: summarizeParetoConcentration(TOP_5PCT_HOTSPOT_TARGETS), verification: session.verification,
     blockedReasonKo: session.blockedReasonKo, blockedReasonEn: session.blockedReasonEn,
-    honestyNoteKo: "이 보고서는 TS 예제로 흉내 낸 후보의 동작과 계획 입력값을 기록합니다. 실제 Rust WASM과 단말별 성능은 별도로 검증합니다.",
+    honestyNoteKo: "이 보고서는 TS 예제로 흉내 낸 후보의 동작과 계획 입력값을 기록해요. 실제 Rust WASM과 단말별 성능은 별도로 검증해요.",
     honestyNoteEn: "This report records a TS candidate simulation and planning inputs. Actual Rust WASM parity and device performance require separate verification.",
   };
 }
@@ -698,7 +698,7 @@ export function exportHotspotParityMarkdown(session: HotspotPorterSession, local
       ...v.details.map((d) => `| \`${d.fixtureId}\` | ${d.category} | ${d.absErr} | ${d.passed ? "PASS" : "FAIL"} |`),
     );
   } else {
-    lines.push("", isEn ? "> Verification has not been executed yet. Fail-Closed gate remains locked on TS reference." : "> 아직 Verify 단계를 실행하지 않았다. Fail-Closed 게이트가 TS 참조 경로를 유지한다.");
+    lines.push("", isEn ? "> Verification has not been executed yet. Fail-Closed gate remains locked on TS reference." : "> 아직 Verify 단계를 실행하지 않았어요. Fail-Closed 게이트가 TS 참조 경로를 유지해요.");
   }
   lines.push("", `> ${isEn ? receipt.honestyNoteEn : receipt.honestyNoteKo}`);
   return lines.join("\n");

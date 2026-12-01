@@ -5,7 +5,7 @@ import { containingPanel } from "../studio-element-geometry";
 import { studioScopedWriteAuthority, type StudioScopedWriteAuthority } from "./studio-scoped-write-authority";
 
 type Owner = { readonly current: { readonly locked: boolean } };
-const failure = () => new Error("직군 배정 또는 인계·승인 잠금으로 이 원고를 변경할 수 없습니다. 담당 범위와 현재 정책을 확인하세요.");
+const failure = () => new Error("직군 배정 또는 인계·승인 잠금으로 이 원고를 변경할 수 없어요. 담당 범위와 현재 정책을 확인하세요.");
 
 /** 전체 편집 ACL은 유지하고 서버와 같은 실제 객체·렌더 효과 검사로 명시 매핑만 보호한다. */
 export function admitStudioMappedPagesCommit(input: { readonly owner: Owner; readonly previous: readonly unknown[];

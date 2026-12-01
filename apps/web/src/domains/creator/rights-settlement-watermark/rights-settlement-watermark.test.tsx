@@ -396,7 +396,7 @@ describe("rights-settlement-watermark: C2PA 권리·자동 정산 원장 + 적�
     expect(screen.getByText(/전체 비가시 화질/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "AI 국소 변조(32%)" }));
     expect(screen.getByText(/TAMPER_DETECTED/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Rights BOM 비상업 에셋 충돌 테스트/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Rights BOM 비상업 소재 충돌 테스트/ }));
     expect(screen.getByText(/출고 게이트: BLOCK/)).toBeTruthy();
     unmount();
 

@@ -191,7 +191,7 @@ export function StudioPrecision3dCraftPanel({
                 </span>
               </div>
               <p className="text-xs leading-5 text-fg-2">
-                Quad SubD · 마이크로 베벨 · 이진 금속도(0/1) PBR · 웹툰 NPR 선화 · GLB 경량 예산을 실시간으로 검수합니다.
+                Quad SubD, 마이크로 베벨, 이진 금속도(0/1) PBR, 웹툰 NPR 선화, GLB 경량 예산을 실시간으로 검수해요.
               </p>
             </div>
           </div>

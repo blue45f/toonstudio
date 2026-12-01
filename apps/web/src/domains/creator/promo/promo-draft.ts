@@ -86,7 +86,7 @@ export function usePromoDraft(project: PromoProject, setProject: Dispatch<SetSta
     void loadPromoDraft().then((draft) => {
       if (!active) return;
       if (draft) { revision.current = draft.revision; saved.current = draft.project; setProject(draft.project); }
-      setStatus(draft ? "이 브라우저의 이전 초안을 복원했어요." : "편집 내용은 이 브라우저에 자동 저장됩니다.");
+      setStatus(draft ? "이 브라우저의 이전 초안을 복원했어요." : "편집 내용은 이 브라우저에 자동 저장돼요.");
       setReady(true);
     }).catch((error: unknown) => {
       if (!active) return;

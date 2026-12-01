@@ -196,7 +196,7 @@ const CSP3D_TABS: readonly {
   { id: "dryMediaCrayonAudio", labelKo: "크레용·연필 질감과 소리", labelEn: "Crayon and Pencil Texture · Sound" },
   { id: "sixPhysicsBrushLab", labelKo: "브러시 물리 모형 비교", labelEn: "Brush Physics Model Comparison" },
   { id: "papercraftUnfold", labelKo: "페이퍼크래프트 전개도와 접힘 미리보기", labelEn: "Papercraft Dieline and Fold Preview" },
-  { id: "proceduralAssetSynth", labelKo: "절차적 에셋 미리보기", labelEn: "Procedural Asset Preview" },
+  { id: "proceduralAssetSynth", labelKo: "절차적 소재 미리보기", labelEn: "Procedural Asset Preview" },
   { id: "parametricSketch", labelKo: "아틀리에 솔리드 CAD · 파라메트릭 도면", labelEn: "Atelier Solid CAD · Parametric Drawing" },
 ];
 
@@ -313,7 +313,7 @@ export function Csp3dUpgradeHubPanel() {
         <Suspense
           fallback={
             <p className="p-4 text-xs text-fg-2">
-              {isEn ? "Loading Pro Drawing & 3D studio engine..." : "프로 작화·3D 스튜디오 엔진을 불러오는 중입니다…"}
+              {isEn ? "Loading Pro Drawing & 3D studio engine..." : "프로 작화·3D 스튜디오 엔진을 불러오는 중이에요…"}
             </p>
           }
         >

@@ -314,7 +314,7 @@ export function PptxSlideInspector({
             </>
           ) : (
             <p className="pptx-helper-text">
-              프로세스·타임라인·피라미드·조직도·SWOT·순환 6종 SmartArt를 삽입해 슬라이드에 바로 렌더링하고 .pptx 도형으로 내보냅니다.
+              프로세스, 타임라인, 피라미드, 조직도, SWOT, 순환 6종 SmartArt를 삽입해 슬라이드에 바로 렌더링하고 .pptx 도형으로 내보내요.
             </p>
           )}
         </div>
@@ -421,7 +421,7 @@ export function PptxSlideInspector({
             </>
           ) : (
             <p className="pptx-helper-text">
-              막대·꺾은선·도넛·레이더 4종 차트를 삽입하고 수치를 즉시 수정할 수 있습니다.
+              막대, 꺾은선, 도넛, 레이더 4종 차트를 삽입하고 수치를 즉시 수정할 수 있어요.
             </p>
           )}
         </div>
@@ -573,7 +573,7 @@ export function PptxSlideInspector({
             </div>
           ) : (
             <p className="pptx-helper-text">
-              편집 가능한 표는 PowerPoint 네이티브 &lt;a:tbl&gt; 요소로 직접 변환됩니다.
+              편집 가능한 표는 PowerPoint 네이티브 &lt;a:tbl&gt; 요소로 직접 변환돼요.
             </p>
           )}
         </div>

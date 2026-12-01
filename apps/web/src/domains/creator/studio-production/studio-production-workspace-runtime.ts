@@ -919,7 +919,7 @@ export function createDemoProductionWorkspace(
         fromRole: "story",
         toRole: "storyboard",
         status: "ready",
-        scenePurpose: "주인공의 첫 등장과 세계의 위험을 세 컷 안에 전달합니다.",
+        scenePurpose: "주인공의 첫 등장과 세계의 위험을 세 컷 안에 전달해요.",
         emotionalBeat: "낯섦에서 긴장으로 전환",
         mustShow: ["찢어진 지도", "도시 입구 표지판"],
         continuityNotes: ["왼손 붕대를 유지", "비가 시작되기 전 장면"],
@@ -963,7 +963,7 @@ export function createDemoProductionWorkspace(
       {
         id: "slide-character",
         title: "주요 캐릭터",
-        body: "욕망·결핍·관계 변화를 장면 단위 제작 지표와 연결합니다.",
+        body: "욕망, 결핍, 관계 변화를 장면 단위 제작 지표와 연결해요.",
       },
     ],
   };

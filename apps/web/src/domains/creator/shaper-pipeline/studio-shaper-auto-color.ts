@@ -92,7 +92,7 @@ export function buildStudioAutoColorJobSpec(
   options: StudioAutoColorOptions,
 ): StudioAutoColorJobSpec {
   if (lineArt.lineArtRef.trim().length === 0) {
-    throw new Error("선화 참조가 비어 있습니다.");
+    throw new Error("선화 참조가 비어 있어요.");
   }
   const fallbackApplied = options.estimatedMs > STUDIO_AUTO_COLOR_BUDGET_MS;
   const withShadows = options.shadows && !fallbackApplied;

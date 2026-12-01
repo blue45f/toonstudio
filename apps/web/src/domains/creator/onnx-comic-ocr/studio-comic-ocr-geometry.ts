@@ -210,10 +210,10 @@ function hasUsablePlacement(el: StudioComicOcrPlacedImage): boolean {
 
 function assertPlacement(el: StudioComicOcrPlacedImage, natural: StudioComicOcrNaturalSize): void {
   if (!isUsableNaturalSize(natural)) {
-    throw new RangeError("글자 인식에 쓴 그림의 자연 크기가 올바르지 않습니다.");
+    throw new RangeError("글자 인식에 쓴 그림의 자연 크기가 올바르지 않아요.");
   }
   if (!hasUsablePlacement(el)) {
-    throw new RangeError("글자 인식에 쓴 그림 요소의 위치나 크기가 올바르지 않습니다.");
+    throw new RangeError("글자 인식에 쓴 그림 요소의 위치나 크기가 올바르지 않아요.");
   }
 }
 

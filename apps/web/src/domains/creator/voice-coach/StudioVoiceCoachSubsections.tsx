@@ -278,7 +278,7 @@ export function VoiceCoachEngineSection({
       <p className="vc-section-note">
         <BellOff size={13} aria-hidden="true" />{" "}
         {bt(
-          "API 키는 코드에 저장하지 않습니다. 외부 뉴럴 슬롯이 미연결 상태여도 로컬 운율 엔진과 어쿠스틱 이어콘으로 끊김 없이 안전하게 폴백합니다.",
+          "API 키는 코드에 저장하지 않아요. 외부 뉴럴 슬롯이 미연결 상태여도 로컬 운율 엔진과 어쿠스틱 이어콘으로 끊김 없이 안전하게 폴백해요.",
           "No API keys are ever stored in client code. Unconfigured neural slots fall back seamlessly to the local prosody engine and acoustic earcons.",
         )}
       </p>
@@ -332,7 +332,7 @@ export function VoiceCoachMomentsSection({
       <div className="vc-antinag-bar">
         <span>
           {bt(
-            "드로잉 액티브 상태에서는 안내를 끊지 않고 큐에 보류한 뒤 획이 끝나면 최우선 1건만 전합니다.",
+            "드로잉 액티브 상태에서는 안내를 끊지 않고 큐에 보류한 뒤 획이 끝나면 최우선 1건만 전해요.",
             "While drawing is active, cues defer cleanly and deliver only the top cue once your stroke finishes.",
           )}
         </span>

@@ -117,9 +117,9 @@ export class StudioScopedWriteAuthority implements StudioScopedCrdtPublisher {
       this.flushBoundary?.();
       owners = policy.ownedEntities.map((owned) => {
         const target = policy.targets.find((entry) => entry.definition.id === owned.targetId);
-        if (!target) throw new Error("서버 원고 귀속의 실제 대상이 없습니다. 초안을 보존하고 다시 확인하세요.");
+        if (!target) throw new Error("서버 원고 귀속의 실제 대상이 없어요. 초안을 보존하고 다시 확인하세요.");
         const identity = key(owned.kind, owned.id, target.definition.pageId), local = this.localTargets.get(identity);
-        if (local && local !== owned.targetId) throw new Error("서버 원고 귀속이 로컬 초안과 다릅니다. 초안을 보존하고 다시 확인하세요.");
+        if (local && local !== owned.targetId) throw new Error("서버 원고 귀속이 로컬 초안과 달라요. 초안을 보존하고 다시 확인하세요.");
         return { identity, targetId: owned.targetId };
       });
     } catch (cause) { this.verified = false; this.invalidate(); throw cause; }
@@ -153,26 +153,26 @@ export class StudioScopedWriteAuthority implements StudioScopedCrdtPublisher {
       && ticket.accessGeneration === current.accessGeneration && ticket.documentGeneration === current.documentGeneration;
   }
   registerCreation(ticket: StudioScopedDrawingTicket, kind: StudioScopedEntityKind, id: string): void {
-    if (!this.allows(ticket)) throw new Error("담당 범위나 원고가 변경되어 새 요소를 적용하지 않았습니다.");
+    if (!this.allows(ticket)) throw new Error("담당 범위나 원고가 변경되어 새 요소를 적용하지 않았어요.");
     const identity = this.identity(kind, id, ticket.targetId);
     if (this.localTargets.has(identity) || this.policy?.ownedEntities.some((owned) => this.identity(owned.kind, owned.id, owned.targetId) === identity)
-      || this.policy?.targets.some((target) => target.definition.entities.some((entity) => this.identity(entity.kind, entity.id, target.definition.id) === identity))) throw new Error("기존 원고 ID를 새 요소로 등록할 수 없습니다.");
+      || this.policy?.targets.some((target) => target.definition.entities.some((entity) => this.identity(entity.kind, entity.id, target.definition.id) === identity))) throw new Error("기존 원고 ID를 새 요소로 등록할 수 없어요.");
     this.admitContext(ticket.context); this.localTargets.set(identity, ticket.targetId);
     this.creationTickets.set(identity, ticket);
     this.queuedCreations.set(identity, { kind, id, targetId: ticket.targetId, policyVersion: ticket.context.policyVersion });
   }
   registerRestoration(ticket: StudioScopedDrawingTicket, kind: StudioScopedEntityKind, id: string): void {
-    if (!this.allows(ticket) || this.ownerOf(kind, id) !== ticket.targetId) throw new Error("원래 담당 범위가 확인되는 요소만 복원할 수 있습니다.");
+    if (!this.allows(ticket) || this.ownerOf(kind, id) !== ticket.targetId) throw new Error("원래 담당 범위가 확인되는 요소만 복원할 수 있어요.");
     this.admitContext(ticket.context); this.queuedRestorations.set(this.identity(kind, id, ticket.targetId), { kind, id, targetId: ticket.targetId, policyVersion: ticket.context.policyVersion });
   }
   registerDerivedCreation(sourceKind: StudioScopedEntityKind, sourceId: string, kind: StudioScopedEntityKind, id: string): void {
     const ticket = this.creationTickets.get(this.identity(sourceKind, sourceId));
-    if (!ticket) throw new Error("파생 원고의 실제 생성 원본을 확인할 수 없습니다.");
+    if (!ticket) throw new Error("파생 원고의 실제 생성 원본을 확인할 수 없어요.");
     this.registerCreation(ticket, kind, id);
   }
   assertCreationContinuation(kind: StudioScopedEntityKind, id: string): void {
     const ticket = this.creationTickets.get(this.identity(kind, id));
-    if (!ticket || !this.allows(ticket)) throw new Error("담당 범위·기간 또는 원고가 변경되어 늦은 획 결과를 적용하지 않았습니다.");
+    if (!ticket || !this.allows(ticket)) throw new Error("담당 범위·기간 또는 원고가 변경되어 늦은 획 결과를 적용하지 않았어요.");
     this.admitContext(ticket.context);
   }
   canContinueCreation(kind: StudioScopedEntityKind, id: string): boolean {
@@ -193,7 +193,7 @@ export class StudioScopedWriteAuthority implements StudioScopedCrdtPublisher {
       || this.policy?.targets.some((target) => target.definition.entities.some((entry) => this.identity(entry.kind, entry.id, target.definition.id) === identity)));
   }
   admitExisting(ticket: StudioScopedDrawingTicket, kind: StudioScopedEntityKind, id: string): void {
-    if (!this.allows(ticket) || this.ownerOf(kind, id) !== ticket.targetId) throw new Error("선택한 담당 범위의 원고만 변경할 수 있습니다.");
+    if (!this.allows(ticket) || this.ownerOf(kind, id) !== ticket.targetId) throw new Error("선택한 담당 범위의 원고만 변경할 수 있어요.");
     this.admitContext(ticket.context);
   }
   ownerOf(kind: StudioScopedEntityKind, id: string): string | null {
@@ -206,13 +206,13 @@ export class StudioScopedWriteAuthority implements StudioScopedCrdtPublisher {
   purposeContext(): StudioScopedWriteContext {
     if (!this.currentTarget || !this.policy || !this.sameIdentity()) throw new Error("현재 유효한 담당 원고 범위를 선택하세요.");
     const grantIds = this.grantsForSelection.map((grant) => grant.id);
-    if (!grantIds.length) throw new Error("담당 원고 편집 기간이 종료됐습니다. 초안을 보존하고 배정을 다시 확인하세요.");
+    if (!grantIds.length) throw new Error("담당 원고 편집 기간이 종료됐어요. 초안을 보존하고 배정을 다시 확인하세요.");
     return StudioScopedWriteContextSchema.parse({ version: 1, policyVersion: this.policy.policyVersion, grantIds, creations: [], restorations: [] });
   }
   /** 한 번 대기열에 넣은 선언은 해당 요청 본문에 귀속된다. 재시도는 그 요청을 그대로 사용한다. */
   captureWriteContext(present: (kind: StudioScopedEntityKind, id: string, pageId: string, restoration: boolean) => boolean = () => true): StudioScopedWriteContext {
     const context = this.queuedContext ?? this.lastAdmittedContext;
-    if (!context) throw new Error("명시적으로 승인된 담당 범위 변경이 없습니다.");
+    if (!context) throw new Error("명시적으로 승인된 담당 범위 변경이 없어요.");
     const take = (entries: typeof this.queuedCreations, restoration: boolean) => [...entries].flatMap(([identity, entry]) => {
       const pageId = this.policy?.targets.find((target) => target.definition.id === entry.targetId)?.definition.pageId;
       if (!pageId || entry.policyVersion !== context.policyVersion || !present(entry.kind, entry.id, pageId, restoration)) return [];

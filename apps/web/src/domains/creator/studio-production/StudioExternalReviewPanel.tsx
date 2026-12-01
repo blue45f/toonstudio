@@ -89,7 +89,7 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
     const y = Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height));
     setPageId(targetPageId);
     setSelectedAnchor({ pageId: targetPageId, x, y });
-    setNotice("선택한 위치에 검토 의견을 연결합니다.");
+    setNotice("선택한 위치에 검토 의견을 연결해요.");
   };
 
   const submit = async () => {
@@ -122,7 +122,7 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
         : current);
       setBody("");
       setSelectedAnchor(null);
-      setNotice(kind === "approve" ? "승인 의견을 저장했습니다." : "검토 의견을 저장했습니다.");
+      setNotice(kind === "approve" ? "승인 의견을 저장했어요." : "검토 의견을 저장했어요.");
     } catch (cause) {
       setNotice(cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.production.externalReview.saveFailed", "검토 의견을 저장하지 못했어요."));
     } finally {
@@ -214,11 +214,11 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
                         event.preventDefault();
                         setPageId(page.id);
                         setSelectedAnchor({ pageId: page.id, x: 0.5, y: 0.5 });
-                        setNotice("키보드 입력으로 페이지 중앙을 선택했습니다.");
+                        setNotice("키보드 입력으로 페이지 중앙을 선택했어요.");
                       }}
                       aria-label={`${index + 1}페이지에서 검토 의견 위치 선택`}
                     >
-                      <span className="sr-only">페이지를 클릭해 댓글 위치를 선택합니다.</span>
+                      <span className="sr-only">페이지를 클릭해 댓글 위치를 선택해요.</span>
                     </button>
                   ) : null}
                   {(groupedFeedback.get(page.id) ?? []).map((feedback, feedbackIndex) => (
@@ -278,7 +278,7 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
           </div>
           {!commenter ? (
             <p className="mt-3 rounded-xl border border-line bg-panel p-3 text-xs leading-relaxed text-fg-2">
-              이 링크는 열람 전용입니다. 의견을 남기려면 댓글 권한이 있는 링크를 요청하세요.
+              이 링크는 열람 전용이에요. 의견을 남기려면 댓글 권한이 있는 링크를 요청하세요.
             </p>
           ) : (
             <div className="mt-3 space-y-3">

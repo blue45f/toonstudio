@@ -222,7 +222,7 @@ export function StudioVectorInkProjectionPanel({
       setStatusMessage(
         isEn
           ? `Switched 3D subject to "${nextMesh.labelEn}".`
-          : `3D 대상을 "${nextMesh.labelKo}" 메시로 전환했습니다.`,
+          : `3D 대상을 "${nextMesh.labelKo}" 메시로 전환했어요.`,
       );
     },
     [isEn],
@@ -237,7 +237,7 @@ export function StudioVectorInkProjectionPanel({
       setStatusMessage(
         isEn
           ? `Applied "${nextStyle.labelEn}" pressure-taper curve.`
-          : `"${nextStyle.labelKo}" 필압·테이퍼 곡선을 적용했습니다.`,
+          : `"${nextStyle.labelKo}" 필압·테이퍼 곡선을 적용했어요.`,
       );
     },
     [isEn],
@@ -257,7 +257,7 @@ export function StudioVectorInkProjectionPanel({
     setShowBezierGuides(false);
     setPreviewTab("none");
     setStatusMessage(
-      isEn ? "Reset camera, crease, and G-Pen parameters." : "카메라·크리즈·G펜 설정을 기본값으로 되돌렸습니다.",
+      isEn ? "Reset camera, crease, and G-Pen parameters." : "카메라, 크리즈, G펜 설정을 기본값으로 되돌렸어요.",
     );
   }, [initialMeshId, initialStyleId, isEn]);
 
@@ -309,7 +309,7 @@ export function StudioVectorInkProjectionPanel({
     setStatusMessage(
       isEn
         ? `Exported SVG vector layer (${exportedVector.pathCount} G-Pen paths, ${exportedVector.byteLength} B).`
-        : `SVG 벡터 레이어(${exportedVector.pathCount}획 · ${exportedVector.byteLength} B)를 생성했습니다.`,
+        : `SVG 벡터 레이어(${exportedVector.pathCount}획 · ${exportedVector.byteLength} B)를 생성했어요.`,
     );
   };
 
@@ -322,7 +322,7 @@ export function StudioVectorInkProjectionPanel({
     setStatusMessage(
       isEn
         ? `Copied ${label} vector layer payload to clipboard.`
-        : `${label} 벡터 레이어 코드를 클립보드에 복사했습니다.`,
+        : `${label} 벡터 레이어 코드를 클립보드에 복사했어요.`,
     );
   };
 
@@ -352,7 +352,7 @@ export function StudioVectorInkProjectionPanel({
           </div>
           <p className="text-xs text-fg-2">
             {pick(
-              "3D 메시 외곽선과 크리즈를 크리에이터 G펜 필압·그림자 강약이 실린 편집 가능한 큐빅 베지어 선화로 투영합니다.",
+              "3D 메시 외곽선과 크리즈를 크리에이터 G펜 필압·그림자 강약이 실린 편집 가능한 큐빅 베지어 선화로 투영해요.",
               "Projects 3D silhouettes and sharp creases into editable cubic Bezier vector strokes with G-Pen taper and shadow weight.",
             )}
           </p>
@@ -413,7 +413,7 @@ export function StudioVectorInkProjectionPanel({
             height={CANVAS_HEIGHT}
             data-testid="vector-ink-canvas"
             aria-label={pick(
-              "3D 실루엣과 크리즈를 G펜 벡터 선화로 표시하는 실시간 캔버스. 드래그해 카메라 각도를 돌립니다.",
+              "3D 실루엣과 크리즈를 G펜 벡터 선화로 표시하는 실시간 캔버스. 드래그해 카메라 각도를 돌려요.",
               "Interactive canvas rendering 3D silhouette and crease G-Pen vector ink. Drag to orbit camera.",
             )}
             onPointerDown={handlePointerDown}

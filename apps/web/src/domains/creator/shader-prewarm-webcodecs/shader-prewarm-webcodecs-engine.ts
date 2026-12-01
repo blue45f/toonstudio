@@ -208,7 +208,7 @@ export interface ShaderWebCodecsCombinedPlan {
 export const HONEST_SCOPE_DISCLOSURE: HonestScopeDisclosure = {
   modelKind: SHADER_PREWARM_MODEL_KIND,
   currentImplementationKo:
-    "현재 구현(Current): 12종 메타데이터의 CPU 스케줄·비암호학적 서명 키·코덱 지원 가정·비트레이트·OPFS 가정 용량 계산입니다. 실제 WGSL 원문·컴파일·캐시 저장·지원 probe·encode·MP4·OPFS 쓰기·Zero-Copy/LUFS 실측·원고 연결은 없습니다.",
+    "현재 구현(Current): 12종 메타데이터의 CPU 스케줄·비암호학적 서명 키·코덱 지원 가정·비트레이트·OPFS 가정 용량 계산이에요. 실제 WGSL 원문·컴파일·캐시 저장·지원 probe·encode·MP4·OPFS 쓰기·Zero-Copy/LUFS 실측·원고 연결은 없어요.",
   currentImplementationEn:
     "Current: CPU scheduling of 12 metadata records, noncryptographic signature keys, assumed codec support and bitrate/storage budgets. No actual WGSL source, compilation, persisted cache, support probe, encoding, MP4/OPFS writes, measured zero-copy/LUFS or artwork connection.",
   targetRuntimeKo:
@@ -346,7 +346,7 @@ export const WEBCODECS_CODEC_PROFILES: readonly WebCodecsCodecProfile[] = [
     id: "h264", labelKo: "H.264 (avc1) 범용 후보", labelEn: "H.264 (avc1) Fallback Candidate", codecFamily: "H.264",
     codecString4k60: "avc1.640034", codecStringStandard: "avc1.64002a", bitrateEfficiencyFactor: 1.0,
     defaultAudioCodec: "aac", fallbackNext: null, containerKind: "mp4-fragmented",
-    summaryKo: "범용 최종 후보입니다. AVC 지원은 필수가 아니므로 브라우저·해상도별 지원 확인이 필요합니다.",
+    summaryKo: "범용 최종 후보예요. AVC 지원은 필수가 아니므로 브라우저·해상도별 지원 확인이 필요해요.",
     summaryEn: "Terminal candidate; AVC support is optional and must be checked for the browser and configuration.",
   },
 ];
@@ -399,7 +399,7 @@ export function getCodecProfile(codecId?: WebCodecsCodecId): WebCodecsCodecProfi
 export function normalizeShaderPrewarmConfig(input?: ShaderPrewarmPlanInput): NormalizedShaderPrewarmConfig {
   const version = input?.shaderVersionTag;
   if (version !== undefined) assertText(version, 256);
-  if (input?.cacheHitEnabled !== undefined && typeof input.cacheHitEnabled !== "boolean") throw new Error("캐시 가정은 boolean이어야 합니다.");
+  if (input?.cacheHitEnabled !== undefined && typeof input.cacheHitEnabled !== "boolean") throw new Error("캐시 가정은 boolean이어야 해요.");
   return {
     parallelWaveSlots: Math.round(clamp(input?.parallelWaveSlots ?? DEFAULT_PARALLEL_WAVE_SLOTS, MIN_PARALLEL_WAVE_SLOTS, MAX_PARALLEL_WAVE_SLOTS)),
     cacheHitEnabled: input?.cacheHitEnabled ?? true,
@@ -508,7 +508,7 @@ export function resolveCodecFallbackChain(
   preset: WebCodecsExportPreset,
   hardwareSupport?: Partial<Readonly<Record<WebCodecsCodecId, boolean>>>,
 ): ResolvedCodecChain {
-  if (!WEBCODECS_CODEC_IDS.includes(requestedCodecId)) throw new Error("지원하지 않는 요청 코덱 ID입니다.");
+  if (!WEBCODECS_CODEC_IDS.includes(requestedCodecId)) throw new Error("지원하지 않는 요청 코덱 ID예요.");
   assertExportPreset(preset); assertHardwareAssumptions(hardwareSupport);
   const hwFlags: Readonly<Record<WebCodecsCodecId, boolean>> = {
     av1: hardwareSupport?.av1 ?? true,
@@ -537,8 +537,8 @@ export function resolveCodecFallbackChain(
       requestedCodecId, activeCodec: chosenProfile, activeCodecString, fallbackApplied,
       hardwareAccelerated: true, hardwareAccelerationPref: "prefer-hardware", fallbackSteps: steps,
       reasonKo: fallbackApplied
-        ? `${getCodecProfile(requestedCodecId).codecFamily} 하드웨어 인코더 미지원으로 ${chosenProfile.codecFamily}(${activeCodecString}) 하드웨어 경로 후보를 가정합니다(지원 미검증).`
-        : `${chosenProfile.codecFamily}(${activeCodecString}) 하드웨어 인코더 후보를 가정합니다(지원 미검증).`,
+        ? `${getCodecProfile(requestedCodecId).codecFamily} 하드웨어 인코더 미지원으로 ${chosenProfile.codecFamily}(${activeCodecString}) 하드웨어 경로 후보를 가정해요(지원 미검증).`
+        : `${chosenProfile.codecFamily}(${activeCodecString}) 하드웨어 인코더 후보를 가정해요(지원 미검증).`,
       reasonEn: fallbackApplied
         ? `${getCodecProfile(requestedCodecId).codecFamily} hardware assumed unavailable; candidate fallback is ${chosenProfile.codecFamily} (${activeCodecString}) hardware (support unverified).`
         : `Assuming ${chosenProfile.codecFamily} (${activeCodecString}) hardware mode; support is unverified.`,
@@ -552,15 +552,15 @@ export function resolveCodecFallbackChain(
     requestedCodecId, activeCodec: emergencyH264, activeCodecString: emergencyString, fallbackApplied: true,
     hardwareAccelerated: false, hardwareAccelerationPref: "prefer-software",
     fallbackSteps: steps.map((step) => (step.codecId === "h264" ? { ...step, selected: true } : step)),
-    reasonKo: `AV1·HEVC·H.264 하드웨어 인코더가 모두 비활성 상태라 H.264(${emergencyString}) 소프트웨어 후보를 제안합니다(지원·실행 미검증).`,
+    reasonKo: `AV1·HEVC·H.264 하드웨어 인코더가 모두 비활성 상태라 H.264(${emergencyString}) 소프트웨어 후보를 제안해요(지원·실행 미검증).`,
     reasonEn: `Hardware assumed unavailable; H.264 (${emergencyString}) software is an unverified candidate.`,
   };
 }
 
 /** 로컬 WebCodecs 4K 60fps 무빙툰·쇼츠 직결 인코딩 예산과 OPFS Fail-Closed 안전 게이트를 계산한다. */
 export function planLocalWebCodecsExport(input?: LocalWebCodecsExportInput): LocalWebCodecsExportPlan {
-  if (input?.presetId !== undefined && !EXPORT_PRESET_IDS.includes(input.presetId)) throw new Error("지원하지 않는 출고 프리셋 ID입니다.");
-  if (input?.audioCodec !== undefined && !["aac", "opus"].includes(input.audioCodec)) throw new Error("지원하지 않는 오디오 코덱 ID입니다.");
+  if (input?.presetId !== undefined && !EXPORT_PRESET_IDS.includes(input.presetId)) throw new Error("지원하지 않는 출고 프리셋 ID예요.");
+  if (input?.audioCodec !== undefined && !["aac", "opus"].includes(input.audioCodec)) throw new Error("지원하지 않는 오디오 코덱 ID예요.");
   const preset = getExportPreset(input?.presetId);
   const requestedCodecId = input?.codecId ?? "av1";
   const durationSec = Math.round(clamp(input?.durationSec ?? DEFAULT_EXPORT_DURATION_SEC, 5, 1800));
@@ -587,19 +587,19 @@ export function planLocalWebCodecsExport(input?: LocalWebCodecsExportInput): Loc
 
   let status: OpfsSafetyGateStatus = "pass";
   let canStartExport = true;
-  let messageKo = `OPFS 여유 공간(${opfsFreeMb} MB)이 출고 작업 공간(${requiredWorkspaceMb} MB)을 가정상 충족합니다. 실제 OPFS 여유·출고 가능 여부는 확인하지 않았습니다.`;
+  let messageKo = `OPFS 여유 공간(${opfsFreeMb} MB)이 출고 작업 공간(${requiredWorkspaceMb} MB)을 가정상 충족해요. 실제 OPFS 여유·출고 가능 여부는 확인하지 않았어요.`;
   let messageEn = `OPFS free space (${opfsFreeMb} MB) covers required workspace (${requiredWorkspaceMb} MB); assumed capacity fits only; runtime export remains unimplemented.`;
 
   if (opfsFreeMb < requiredWorkspaceMb) {
     status = "blocked";
     canStartExport = false;
     const shortageMb = Math.ceil((requiredWorkspaceMb - opfsFreeMb) * 100) / 100;
-    messageKo = `OPFS 잔여 용량이 ${shortageMb} MB 부족해 계산 모형의 용량 판정을 차단 상태로 표시합니다. 캐시를 정리하거나 AV1/모바일 경량 프리셋으로 전환하세요.`;
+    messageKo = `OPFS 잔여 용량이 ${shortageMb} MB 부족해 계산 모형의 용량 판정을 차단 상태로 표시해요. 캐시를 정리하거나 AV1/모바일 경량 프리셋으로 전환하세요.`;
     messageEn = `Export blocked fail-closed: OPFS is short by ${shortageMb} MB. Free space or switch to AV1 or Mobile Lite preset.`;
   } else if (remainingAfterExportMb < OPFS_WARN_FREE_AFTER_EXPORT_MB || utilizationPct >= 80) {
     status = "warn";
     canStartExport = true;
-    messageKo = `가정한 예산은 맞지만 계산상 잔여량이 ${remainingAfterExportMb} MB만 남습니다. 오래된 스냅샷 정리를 권장합니다.`;
+    messageKo = `가정한 예산은 맞지만 계산상 잔여량이 ${remainingAfterExportMb} MB만 남아요. 오래된 스냅샷 정리를 권장해요.`;
     messageEn = `Export allowed with caution: only ${remainingAfterExportMb} MB will remain in OPFS after muxing.`;
   }
 
@@ -631,7 +631,7 @@ export function planLocalWebCodecsExport(input?: LocalWebCodecsExportInput): Loc
     serverCostSavings: {
       localServerCostUsd: 0, cloudReferenceRateUsdPerMin: cloudRateUsdPerMin,
       cloudReferencePerExportUsd, monthly100ExportsSavedUsd,
-      noteKo: "로컬 처리 가정의 서버비 모형은 $0.00입니다. 실제 encode·과금·절감 실적이 아니며 클라우드 수치는 입력한 참고 단가 가정입니다.",
+      noteKo: "로컬에서 처리한다고 가정하면 서버비는 $0.00이에요. 실제 인코딩, 과금, 절감 실적이 아니며 클라우드 수치는 입력한 참고 단가로 가정한 값이에요.",
       noteEn: "A local-processing assumption models $0.00 server cost; no actual encoding, billing or realized savings are verified. Cloud figures use the supplied reference-rate assumption.",
     },
     encoderConfigPreview: {

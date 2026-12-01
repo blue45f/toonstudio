@@ -125,7 +125,7 @@ export function StudioProductionWorkflow({ initial = EMPTY_PRODUCTION_WORKFLOW, 
       <div className="space-y-2" aria-label="에피소드 · 공정 · 버전 체인">
         {visibleEpisodes.length === 0 ? (
           <p className="rounded-xl border border-dashed border-line bg-card/25 px-4 py-6 text-center text-xs leading-relaxed text-fg-3">
-            아직 회차가 없습니다. 위 양식으로 회차를 추가하면 공정·버전 체인이 여기서 이어집니다.
+            아직 회차가 없어요. 위 양식으로 회차를 추가하면 공정·버전 체인이 여기서 이어져요.
           </p>
         ) : visibleEpisodes.map((episode) => {
           const versions = state.versions.filter((version) => version.episodeId === episode.id);
@@ -156,7 +156,7 @@ export function StudioProductionWorkflow({ initial = EMPTY_PRODUCTION_WORKFLOW, 
                   ))}
                 </ol>
               ) : (
-                <p className="mt-2 text-xs text-fg-3">아직 등록된 버전이 없습니다.</p>
+                <p className="mt-2 text-xs text-fg-3">아직 등록된 버전이 없어요.</p>
               )}
               <div className="mt-2 flex flex-wrap gap-2">
                 <label className="flex items-center gap-1.5 text-xs font-semibold text-fg-2">
@@ -200,7 +200,7 @@ export function StudioProductionWorkflow({ initial = EMPTY_PRODUCTION_WORKFLOW, 
         <h3 className="text-xs font-bold text-fg">검수 큐</h3>
         {state.queue.length === 0 ? (
           <p className="rounded-xl border border-dashed border-line bg-card/25 px-4 py-5 text-center text-xs text-fg-3">
-            검수 대기 건이 없습니다. 회차에서 버전을 등록하고 검수를 요청하면 여기에 쌓입니다.
+            검수 대기 건이 없어요. 회차에서 버전을 등록하고 검수를 요청하면 여기에 쌓여요.
           </p>
         ) : state.queue.map((item) => {
           const episode = state.episodes.find((candidate) => candidate.id === item.episodeId);
@@ -247,7 +247,7 @@ export function StudioProductionWorkflow({ initial = EMPTY_PRODUCTION_WORKFLOW, 
         <h3 className="text-xs font-bold text-fg">활동 로그</h3>
         {state.log.length === 0 ? (
           <p className="rounded-xl border border-dashed border-line bg-card/25 px-4 py-5 text-center text-xs text-fg-3">
-            아직 활동이 없습니다. 회차·버전·검수·인계가 일어날 때마다 여기에 남습니다.
+            아직 활동이 없어요. 회차, 버전, 검수, 인계가 일어날 때마다 여기에 남아요.
           </p>
         ) : (
           <ol className="space-y-1">

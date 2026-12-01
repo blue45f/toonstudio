@@ -146,7 +146,7 @@ function clamp(value: number, min: number, max: number): number {
 function assertSafeNonNegativeInt(value: number, label: string): number {
   const truncated = Math.trunc(value);
   if (!Number.isSafeInteger(truncated) || truncated < 0 || truncated !== value) {
-    throw new RangeError(`${label} 값은 0 이상의 안전 정수여야 합니다: ${String(value)}`);
+    throw new RangeError(`${label} 값은 0 이상의 안전 정수여야 해요: ${String(value)}`);
   }
   return truncated;
 }
@@ -166,24 +166,24 @@ function decodeUVarint(bytes: Uint8Array, offset: number): { readonly value: num
   let pos = offset;
   for (let i = 0; i < MAX_VARINT_BYTES; i += 1) {
     if (pos >= bytes.length) {
-      throw new RangeError("스트로크 델타 패킷이 varint 디코딩 중 조기 종료되었습니다.");
+      throw new RangeError("스트로크 델타 패킷이 varint 디코딩 중 조기 종료됐어요.");
     }
     const byte = bytes[pos] ?? 0;
     pos += 1;
     result += (byte & 0x7f) * multiplier;
     if (!Number.isSafeInteger(result)) {
-      throw new RangeError("스트로크 델타 varint 값이 53비트 안전 정수 한도를 초과했습니다.");
+      throw new RangeError("스트로크 델타 varint 값이 53비트 안전 정수 한도를 초과했어요.");
     }
     if ((byte & 0x80) === 0) return { value: result, nextOffset: pos };
     multiplier *= 128;
   }
-  throw new RangeError("스트로크 델타 varint 바이트 길이가 허용 상한을 초과했습니다.");
+  throw new RangeError("스트로크 델타 varint 바이트 길이가 허용 상한을 초과했어요.");
 }
 
 function encodeSVarint(out: number[], value: number): void {
   const truncated = Math.trunc(value);
   if (!Number.isSafeInteger(truncated) || Math.abs(truncated) > MAX_SIGNED_SAFE_DELTA) {
-    throw new RangeError(`부호 있는 델타 정수 범위를 벗어났습니다: ${String(value)}`);
+    throw new RangeError(`부호 있는 델타 정수 범위를 벗어났어요: ${String(value)}`);
   }
   encodeUVarint(out, truncated >= 0 ? truncated * 2 : -truncated * 2 - 1);
 }
@@ -197,17 +197,17 @@ function decodeSVarint(bytes: Uint8Array, offset: number): { readonly value: num
 }
 
 function quantizeCoord(value: number, coordScale: number): number {
-  if (!Number.isFinite(value)) throw new RangeError(`좌표 값이 유한 숫자가 아닙니다: ${String(value)}`);
+  if (!Number.isFinite(value)) throw new RangeError(`좌표 값이 유한 숫자가 아니에요: ${String(value)}`);
   return Math.round(value * coordScale);
 }
 
 function quantizeTimestamp(timestampMs: number): number {
   if (!Number.isFinite(timestampMs) || timestampMs < 0) {
-    throw new RangeError(`타임스탬프는 0 이상의 유한 밀리초여야 합니다: ${String(timestampMs)}`);
+    throw new RangeError(`타임스탬프는 0 이상의 유한 밀리초여야 해요: ${String(timestampMs)}`);
   }
   const rounded = Math.round(timestampMs);
   if (!Number.isSafeInteger(rounded)) {
-    throw new RangeError(`타임스탬프가 안전 정수 범위를 벗어났습니다: ${String(timestampMs)}`);
+    throw new RangeError(`타임스탬프가 안전 정수 범위를 벗어났어요: ${String(timestampMs)}`);
   }
   return rounded;
 }
@@ -227,11 +227,11 @@ export function encodeStrokeDeltaPacket(
     "좌표 양자화 배율",
   );
   if (coordScale < 1 || coordScale > 64) {
-    throw new RangeError(`좌표 양자화 배율은 1~64 범위여야 합니다: ${coordScale}`);
+    throw new RangeError(`좌표 양자화 배율은 1~64 범위여야 해요: ${coordScale}`);
   }
   if (packet.points.length > STROKE_DELTA_MAX_POINTS_PER_PACKET) {
     throw new RangeError(
-      `단일 패킷 포인트 수가 상한(${STROKE_DELTA_MAX_POINTS_PER_PACKET})을 초과했습니다: ${packet.points.length}`,
+      `단일 패킷 포인트 수가 상한(${STROKE_DELTA_MAX_POINTS_PER_PACKET})을 초과했어요: ${packet.points.length}`,
     );
   }
 
@@ -314,9 +314,9 @@ export function encodeStrokeDeltaPacket(
  * 바이너리 스트로크 델타 패킷을 원본 포인터 샘플 시퀀스로 복원한다.
  */
 export function decodeStrokeDeltaPacket(bytes: Uint8Array): StrokeDeltaPacket {
-  if (bytes.length < 4) throw new RangeError("스트로크 델타 패킷 헤더가 불완전합니다.");
+  if (bytes.length < 4) throw new RangeError("스트로크 델타 패킷 헤더가 불완전해요.");
   if (bytes[0] !== STROKE_DELTA_PACKET_MAGIC) {
-    throw new RangeError(`지원하지 않는 스트로크 델타 매직 바이트입니다: 0x${(bytes[0] ?? 0).toString(16)}`);
+    throw new RangeError(`지원하지 않는 스트로크 델타 매직 바이트예요: 0x${(bytes[0] ?? 0).toString(16)}`);
   }
 
   let offset = 1;
@@ -333,15 +333,15 @@ export function decodeStrokeDeltaPacket(bytes: Uint8Array): StrokeDeltaPacket {
 
   const seq = readU();
   const strokeId = readU();
-  if (offset >= bytes.length) throw new RangeError("스트로크 델타 패킷에 좌표 배율 바이트가 없습니다.");
+  if (offset >= bytes.length) throw new RangeError("스트로크 델타 패킷에 좌표 배율 바이트가 없어요.");
   const coordScale = bytes[offset++] ?? 0;
   if (coordScale < 1 || coordScale > 64) {
-    throw new RangeError(`유효하지 않은 좌표 양자화 배율입니다: ${coordScale}`);
+    throw new RangeError(`유효하지 않은 좌표 양자화 배율이에요: ${coordScale}`);
   }
 
   const pointCount = readU();
   if (pointCount > STROKE_DELTA_MAX_POINTS_PER_PACKET) {
-    throw new RangeError(`패킷 포인트 수가 허용 상한을 초과했습니다: ${pointCount}`);
+    throw new RangeError(`패킷 포인트 수가 허용 상한을 초과했어요: ${pointCount}`);
   }
   if (pointCount === 0) return { seq, strokeId, coordScale, points: [] };
 
@@ -368,7 +368,7 @@ export function decodeStrokeDeltaPacket(bytes: Uint8Array): StrokeDeltaPacket {
 
   for (let i = 1; i < pointCount; i += 1) {
     if (offset >= bytes.length) {
-      throw new RangeError(`스트로크 델타 패킷 포인트 #${i} 플래그가 누락되었습니다.`);
+      throw new RangeError(`스트로크 델타 패킷 포인트 #${i} 플래그가 누락됐어요.`);
     }
     const flags = bytes[offset++] ?? 0;
     const dx = prevDx + ((flags & FLAG_DDX) !== 0 ? readS() : 0);

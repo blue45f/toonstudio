@@ -202,7 +202,7 @@ export function StudioPapercraftUnfoldPanel(props: StudioPapercraftUnfoldPanelPr
     setActivePageIndex(0);
     setStatusMessage(
       pick(
-        `'${next.nameKo}' 전개도를 생성했습니다(권장 ${next.recommendedPaperWeight}gsm).`,
+        `'${next.nameKo}' 전개도를 생성했어요(권장 ${next.recommendedPaperWeight}gsm).`,
         `Unfolded '${next.nameEn}' dieline (recommended ${next.recommendedPaperWeight}gsm).`,
       ),
     );
@@ -211,14 +211,14 @@ export function StudioPapercraftUnfoldPanel(props: StudioPapercraftUnfoldPanelPr
   const handleSelectPaperSize = (nextSize: PaperSizeId): void => {
     setPaperSize(nextSize);
     setActivePageIndex(0);
-    setStatusMessage(pick(`용지 규격을 ${nextSize}로 전환했습니다.`, `Switched sheet size to ${nextSize}.`));
+    setStatusMessage(pick(`용지 규격을 ${nextSize}로 전환했어요.`, `Switched sheet size to ${nextSize}.`));
   };
 
   const handleSelectWeight = (gsm: PaperWeightGsm): void => {
     setPaperWeightGsm(gsm);
     setStatusMessage(
       pick(
-        `${gsm}gsm 예제 계수로 공차와 풀칠 탭 폭을 다시 계산했습니다.`,
+        `${gsm}gsm 예제 계수로 공차와 풀칠 탭 폭을 다시 계산했어요.`,
         `Recalculated allowance and tab width using illustrative ${gsm}gsm coefficients.`,
       ),
     );
@@ -241,10 +241,10 @@ export function StudioPapercraftUnfoldPanel(props: StudioPapercraftUnfoldPanelPr
   }
   function statusText(): string {
     switch (exportOperation.status) {
-      case "pending": return pick("요청한 도안의 복사·결과 알림을 기다립니다.", "Waiting for snapshot copy and notification.");
-      case "error": return pick("복사 또는 결과 알림을 완료하지 못했습니다. 같은 원문으로 다시 시도하세요.", "Copy or notification failed. Retry the same snapshot.");
-      case "success": return pick("요청한 원문을 복사했습니다. 인쇄는 100% 배율에서 별도 확인하세요.", "Copied the requested snapshot. Check print output separately at 100% scale.");
-      default: return statusMessage || pick("고정 5종 모델의 CPU 전개·강체 접힘 도해입니다. 종이 두께·공차·조립 시간은 가정값이며 실물 조립·프린터 보정·저장은 검증하지 않았습니다.", "CPU unfolding and rigid-fold diagrams of five fixed meshes. Paper thickness, allowance, and assembly time are assumptions; physical assembly, printer calibration, and persistence are unverified.");
+      case "pending": return pick("요청한 도안의 복사·결과 알림을 기다려요.", "Waiting for snapshot copy and notification.");
+      case "error": return pick("복사 또는 결과 알림을 완료하지 못했어요. 같은 원문으로 다시 시도하세요.", "Copy or notification failed. Retry the same snapshot.");
+      case "success": return pick("요청한 원문을 복사했어요. 인쇄는 100% 배율에서 별도 확인하세요.", "Copied the requested snapshot. Check print output separately at 100% scale.");
+      default: return statusMessage || pick("고정된 5종 모델을 CPU로 펼치고 접는 도해예요. 종이 두께, 공차, 조립 시간은 가정값이고 실물 조립, 프린터 보정, 저장은 검증하지 않았어요.", "CPU unfolding and rigid-fold diagrams of five fixed meshes. Paper thickness, allowance, and assembly time are assumptions; physical assembly, printer calibration, and persistence are unverified.");
     }
   }
 
@@ -257,7 +257,7 @@ export function StudioPapercraftUnfoldPanel(props: StudioPapercraftUnfoldPanelPr
     setCameraYawDeg(initialPreset.defaultCameraYawDeg);
     setActivePageIndex(0);
     setSourceDrawer("closed");
-    setStatusMessage(pick("초기 프리셋과 기본 종이 설정으로 되돌렸습니다.", "Reset preset and cardstock settings to defaults."));
+    setStatusMessage(pick("초기 프리셋과 기본 종이 설정으로 되돌렸어요.", "Reset preset and cardstock settings to defaults."));
   };
 
   return (
@@ -295,7 +295,7 @@ export function StudioPapercraftUnfoldPanel(props: StudioPapercraftUnfoldPanelPr
           </h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
             {pick(
-              "고정 5종 모델의 재단·접힘·풀칠 탭 도안과 CPU 강체 접힘을 미리 봅니다. 각도는 진행 참고 눈금이며 실물 조립·종이 물성·프린터 배율 보정은 별도 확인이 필요합니다.",
+              "고정된 5종 모델의 재단, 접힘, 풀칠 탭 도안과 CPU 강체 접힘을 미리 봐요. 각도는 진행을 가늠하는 눈금이고, 실물 조립, 종이 물성, 프린터 배율 보정은 따로 확인해야 해요.",
               "Preview dielines and CPU rigid folding of five fixed meshes. Angles are progress references; physical assembly, paper properties, and printer scaling require separate checks.",
             )}
           </p>

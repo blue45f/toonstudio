@@ -463,7 +463,7 @@ describe("studio codec provider execution boundary", () => {
       code: "provider-runtime-error",
       stage: "execution",
       providerId: "codec.public.png",
-      message: "코덱 공급자 실행이 안전하게 완료되지 않았습니다.",
+      message: "코덱 공급자 실행이 안전하게 완료되지 않았어요.",
     });
     expect(JSON.stringify(result)).not.toContain("secret");
   });

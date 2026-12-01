@@ -349,13 +349,13 @@ export function StudioTactileBrushTexturePanel(props: StudioTactileBrushTextureP
   const handleSelectBrush = (brushId: TactileBrushPresetId): void => {
     const preset = getTactileBrushPreset(brushId);
     setSession((prev) => selectTactileBrushPreset(prev, brushId));
-    setStatusMessage(pick(`'${preset.nameKo}' 프리셋을 미리보기로 불러왔습니다. 확인 후 적용하세요.`, `Loaded '${preset.nameEn}' preset into non-destructive preview.`));
+    setStatusMessage(pick(`'${preset.nameKo}' 프리셋을 미리보기로 불러왔어요. 확인 후 적용하세요.`, `Loaded '${preset.nameEn}' preset into non-destructive preview.`));
   };
 
   const handleSelectPaper = (paperId: PaperGrainId): void => {
     const paper = getPaperGrainPreset(paperId);
     setSession((prev) => previewTactileBrushPatch(prev, { paperId }));
-    setStatusMessage(pick(`종이 기판을 '${paper.nameKo}' 64×64 LUT로 전환했습니다.`, `Switched substrate LUT to '${paper.nameEn}' (64×64).`));
+    setStatusMessage(pick(`종이 기판을 '${paper.nameKo}' 64×64 LUT로 전환했어요.`, `Switched substrate LUT to '${paper.nameEn}' (64×64).`));
   };
 
   const handleControlChange = (key: "paperToothStrength" | "dryBristleSplit" | "wetEdgePooling" | "impastoRelief", value: number): void => {
@@ -364,7 +364,7 @@ export function StudioTactileBrushTexturePanel(props: StudioTactileBrushTextureP
 
   const handleRefreshChange = (targetRefreshHz: TargetRefreshHz): void => {
     setSession((prev) => previewTactileBrushPatch(prev, { targetRefreshHz }));
-    setStatusMessage(pick(`프레임 예산 목표를 ${targetRefreshHz}Hz(${targetRefreshHz === 120 ? "8.33ms" : "16.67ms"})로 변경했습니다.`, `Target frame budget set to ${targetRefreshHz}Hz (${targetRefreshHz === 120 ? "8.33ms" : "16.67ms"}).`));
+    setStatusMessage(pick(`프레임 예산 목표를 ${targetRefreshHz}Hz(${targetRefreshHz === 120 ? "8.33ms" : "16.67ms"})로 변경했어요.`, `Target frame budget set to ${targetRefreshHz}Hz (${targetRefreshHz === 120 ? "8.33ms" : "16.67ms"}).`));
   };
 
   const handleToggleGuard = (): void => {
@@ -372,8 +372,8 @@ export function StudioTactileBrushTexturePanel(props: StudioTactileBrushTextureP
     setSession((prev) => previewTactileBrushPatch(prev, { performanceGuardEnabled: nextGuard }));
     setStatusMessage(
       nextGuard
-        ? pick("120Hz 목표 비용 모델의 LOD 가정을 켰습니다. 실제 GPU 설정은 바꾸지 않습니다.", "Enabled LOD assumptions in the 120Hz target cost model. GPU settings are unchanged.")
-        : pick("LOD 비용 가정을 껐습니다. 수식의 예상 비용만 비교합니다.", "Disabled LOD assumptions to compare analytical estimates."),
+        ? pick("120Hz 목표 비용 모델의 LOD 가정을 켰어요. 실제 GPU 설정은 바꾸지 않아요.", "Enabled LOD assumptions in the 120Hz target cost model. GPU settings are unchanged.")
+        : pick("LOD 비용 가정을 껐어요. 수식의 예상 비용만 비교해요.", "Disabled LOD assumptions to compare analytical estimates."),
     );
   };
 
@@ -383,7 +383,7 @@ export function StudioTactileBrushTexturePanel(props: StudioTactileBrushTextureP
     setStatusMessage("");
     delivery.run(() => props.onApply?.(nextSession.committed, metrics, nextSession), () => {
       setSession(nextSession);
-      setStatusMessage(pick("예제 질감 구성을 적용했습니다. 실제 브러시·원고·저장 반영은 확인하지 않습니다.", "Applied the example configuration. Real brush, manuscript and persistence changes are unverified."));
+      setStatusMessage(pick("예제 질감 구성을 적용했어요. 실제 브러시, 원고, 저장 반영은 확인하지 않아요.", "Applied the example configuration. Real brush, manuscript and persistence changes are unverified."));
     });
   };
 
@@ -394,7 +394,7 @@ export function StudioTactileBrushTexturePanel(props: StudioTactileBrushTextureP
     delivery.run(() => nextSession.committed === session.committed ? undefined
       : props.onRevert?.(nextSession.committed, evaluateTactileStampMetrics(nextSession.committed), nextSession), () => {
       setSession(nextSession);
-      setStatusMessage(pick("예제 구성을 되돌렸습니다. 외부 브러시 복원·저장은 확인하지 않습니다.", "Restored the example configuration. External brush restoration and saving are unverified."));
+      setStatusMessage(pick("예제 구성을 되돌렸어요. 외부 브러시 복원·저장은 확인하지 않아요.", "Restored the example configuration. External brush restoration and saving are unverified."));
     });
   };
 
@@ -403,11 +403,11 @@ export function StudioTactileBrushTexturePanel(props: StudioTactileBrushTextureP
     setStatusMessage("");
     delivery.run(() => {
       if (props.onExportJson) return props.onExportJson(recipeJson, session);
-      if (typeof navigator === "undefined" || typeof navigator.clipboard?.writeText !== "function") throw new Error(pick("복사를 사용할 수 없습니다. JSON 미리보기에서 직접 복사해 주세요.", "Clipboard unavailable. Copy directly from the JSON preview."));
+      if (typeof navigator === "undefined" || typeof navigator.clipboard?.writeText !== "function") throw new Error(pick("복사를 사용할 수 없어요. JSON 미리보기에서 직접 복사해 주세요.", "Clipboard unavailable. Copy directly from the JSON preview."));
       return navigator.clipboard.writeText(recipeJson);
     }, () => setStatusMessage(props.onExportJson
-      ? pick("레시피 전달 콜백을 완료했습니다. 저장 여부는 확인하지 않습니다.", "Recipe delivery callback completed. Persistence is unverified.")
-      : pick("예제 레시피 JSON을 클립보드에 복사했습니다.", "Copied example recipe JSON to the clipboard.")));
+      ? pick("레시피 전달 콜백을 완료했어요. 저장 여부는 확인하지 않아요.", "Recipe delivery callback completed. Persistence is unverified.")
+      : pick("예제 레시피 JSON을 클립보드에 복사했어요.", "Copied example recipe JSON to the clipboard.")));
   };
 
   const statusBadgeText =
@@ -443,7 +443,7 @@ export function StudioTactileBrushTexturePanel(props: StudioTactileBrushTextureP
             {pick("브러시 질감 SVG · 프레임 비용 모델", "Brush Texture SVG · Frame Cost Model")}
           </h2>
           <p data-testid="tactile-example-disclosure" className="text-xs text-fg-2 [word-break:keep-all]">
-            {pick("고정 프리셋의 CPU 계산과 합성 SVG 비교 예제입니다. 실제 GPU·WGSL 실행, 120Hz 실측, 원고 픽셀 그리기·브러시·장면 저장은 수행하지 않습니다. 콜백 완료도 외부 반영·저장 확인을 뜻하지 않습니다.", "Fixed-preset CPU calculations and synthetic SVG examples. No GPU/WGSL execution, measured 120Hz, manuscript pixel drawing, brush changes or scene saving occur here. Callback completion does not verify external changes or persistence.")}
+            {pick("고정 프리셋으로 CPU에서 계산하고 합성 SVG로 비교하는 예제예요. 실제 GPU·WGSL 실행, 120Hz 실측, 원고 픽셀 그리기, 브러시와 장면 저장은 하지 않아요. 콜백이 끝나도 외부 반영이나 저장을 확인했다는 뜻은 아니에요.", "Fixed-preset CPU calculations and synthetic SVG examples. No GPU/WGSL execution, measured 120Hz, manuscript pixel drawing, brush changes or scene saving occur here. Callback completion does not verify external changes or persistence.")}
           </p>
         </div>
 
@@ -465,7 +465,7 @@ export function StudioTactileBrushTexturePanel(props: StudioTactileBrushTextureP
 
       {delivery.error ? <p role="alert" className="text-xs text-fg">{delivery.error} {pick("같은 버튼으로 다시 시도해 주세요.", "Use the same button to retry.")}</p> : null}
       <div role="status" aria-live="polite" data-testid="tactile-status-banner" className="rounded-lg border border-line bg-raised px-3 py-2 text-xs text-fg-2 [word-break:keep-all]">
-        {delivery.pending ? pick("전달 완료를 기다리고 있습니다.", "Waiting for delivery completion.") : statusMessage || pick(`${activeBrush.nameKo} · ${activePaper.nameKo} 예제를 미리봅니다.`, `Previewing the ${activeBrush.nameEn} on ${activePaper.nameEn} example.`)}
+        {delivery.pending ? pick("전달 완료를 기다리고 있어요.", "Waiting for delivery completion.") : statusMessage || pick(`${activeBrush.nameKo} · ${activePaper.nameKo} 예제를 미리봐요.`, `Previewing the ${activeBrush.nameEn} on ${activePaper.nameEn} example.`)}
       </div>
 
       {/* 5종 브러시 프리셋 + 4종 종이 기판 LUT */}

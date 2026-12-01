@@ -248,7 +248,7 @@ export function createDefaultStylusCompensationConfig(
 /** 컨트롤 포인트를 엄격 단조 증가 구간 [0, 1]로 정규화한다. */
 export function normalizePchipControlPoints(points: readonly PressureControlPoint[]): readonly PressureControlPoint[] {
   if (points.length < 2) return PRESSURE_CURVE_PRESETS[4].controlPoints;
-  if (points.length > 4096) throw new RangeError("PCHIP 제어점은 최대 4,096개입니다.");
+  if (points.length > 4096) throw new RangeError("PCHIP 제어점은 최대 4,096개예요.");
   const sorted = [...points].map((pt) => ({ x: clampNumber(pt.x, 0, 1), y: clampNumber(pt.y, 0, 1) })).sort((a, b) => a.x - b.x);
   const out: PressureControlPoint[] = [];
   const lastIdx = sorted.length - 1;
@@ -425,7 +425,7 @@ export function compensateStylusStroke(rawSamples: readonly StylusRawSample[], c
     const { x, y, timestampMs, pressure } = rawSamples[i];
     if (![x, y, timestampMs, pressure].every((value) => Math.abs(value) <= Number.MAX_SAFE_INTEGER)
         || (i > 0 && timestampMs < rawSamples[i - 1].timestampMs)) {
-      throw new RangeError("획의 좌표·압력·시각은 유한해야 하며 시간 순서대로 입력해야 합니다.");
+      throw new RangeError("획의 좌표, 압력, 시각은 유한해야 하며 시간 순서대로 입력해야 해요.");
     }
   }
   const digitizer = getDigitizerProfile(config.digitizerId);
@@ -734,7 +734,7 @@ export function exportStylusCompensationJson(config: StylusCompensationConfig): 
     curveAudit: { isStrictlyMonotonic: curveAudit.isStrictlyMonotonic, maxOvershoot: curveAudit.maxOvershoot, hysteresisPeakDelta: curveAudit.hysteresisPeakDelta },
     benchmarkSummary: benchmark.metrics,
     honestyNoteKo:
-      "현재 구현(Current): 합성 획을 고정 가중치 CPU 모형과 압력 곡선으로 계산합니다. 지연은 기기 예제의 가정값을 넣어 추정합니다.",
+      "현재 구현(Current): 합성 획을 고정 가중치 CPU 모형과 압력 곡선으로 계산해요. 지연은 기기 예제의 가정값을 넣어 추정해요.",
     honestyNoteEn:
       "Current: Applies a fixed-weight CPU model and pressure curve to a synthetic stroke. Latency estimates use the selected device example's assumptions.",
   };

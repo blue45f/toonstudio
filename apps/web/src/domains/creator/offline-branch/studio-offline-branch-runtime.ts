@@ -82,7 +82,7 @@ function clonePages(pages: readonly PageState[]): PageState[] {
 
 function defaultRandomId(): string {
   if (typeof crypto === "undefined" || typeof crypto.randomUUID !== "function") {
-    throw new Error("안전한 오프라인 작업 식별자를 만들 수 없습니다.");
+    throw new Error("안전한 오프라인 작업 식별자를 만들 수 없어요.");
   }
   return crypto.randomUUID();
 }
@@ -204,7 +204,7 @@ export class StudioOfflineBranchRuntime {
       canonicalAuthority: this.canonicalAuthorityValue,
       durability: this.resolutionRecoveryRequired ? "memory-only" : this.storage.status.durability,
       storageMessage: this.resolutionRecoveryRequired
-        ? "오프라인 보관함을 다시 열어 복구해야 합니다. 원래 변경 자료는 유지했습니다."
+        ? "오프라인 보관함을 다시 열어 복구해야 해요. 원래 변경 자료는 유지했어요."
         : this.storage.status.message,
     };
   }
@@ -285,18 +285,18 @@ export class StudioOfflineBranchRuntime {
     } catch {
       this.adoptSnapshot(previousSnapshot);
       this.resolutionRecoveryRequired = true;
-      this.onError("오프라인 보관함을 다시 열어 복구해야 합니다. 원래 변경 자료는 유지했습니다.");
+      this.onError("오프라인 보관함을 다시 열어 복구해야 해요. 원래 변경 자료는 유지했어요.");
     }
   }
 
   private enqueue<T>(task: () => Promise<T>): Promise<T> {
     if (this.closed || this.closing || this.resolutionRecoveryRequired) {
-      return Promise.reject(new Error("오프라인 보관함이 닫히거나 복구 중입니다."));
+      return Promise.reject(new Error("오프라인 보관함이 닫히거나 복구 중이에요."));
     }
     const run = (): Promise<T> => {
       // 정상 종료는 이미 수락한 저장 큐를 비운다. 복구 실패 뒤의 큐는 실행하지 않는다.
       if (this.closed || this.resolutionRecoveryRequired) {
-        return Promise.reject(new Error("오프라인 보관함이 닫히거나 복구 중입니다."));
+        return Promise.reject(new Error("오프라인 보관함이 닫히거나 복구 중이에요."));
       }
       return task();
     };
@@ -430,7 +430,7 @@ export class StudioOfflineBranchRuntime {
     nextPages: readonly PageState[],
   ): StudioOfflineBranchStageResult {
     if (this.closed || this.closing || this.resolutionRecoveryRequired) {
-      const message = "오프라인 보관함이 닫히거나 복구 중입니다. 원래 변경은 유지했습니다.";
+      const message = "오프라인 보관함이 닫히거나 복구 중이에요. 원래 변경은 유지했어요.";
       this.onError(message);
       return stageResult(false, 0, [message]);
     }
@@ -446,7 +446,7 @@ export class StudioOfflineBranchRuntime {
       + plan.mutations.length
       > STUDIO_OFFLINE_BRANCH_LIMITS.maxOperations
     ) {
-      const message = "오프라인 변경 보관 한도를 초과했습니다. 먼저 서버 정본과 동기화해 주세요.";
+      const message = "오프라인 변경 보관 한도를 초과했어요. 먼저 서버 정본과 동기화해 주세요.";
       this.onError(message);
       return stageResult(false, plan.mutations.length, [message]);
     }
@@ -459,7 +459,7 @@ export class StudioOfflineBranchRuntime {
     } catch (cause) {
       const message = cause instanceof Error
         ? cause.message
-        : "오프라인 정본 기준을 복원하지 못했습니다.";
+        : "오프라인 정본 기준을 복원하지 못했어요.";
       this.onError(message);
       return stageResult(false, plan.mutations.length, [message]);
     }
@@ -482,7 +482,7 @@ export class StudioOfflineBranchRuntime {
       this.persistOptimisticEntries([...this.optimistic.values()])
     ).catch((cause) => {
       this.onError(
-        cause instanceof Error ? cause.message : "오프라인 변경을 영속화하지 못했습니다.",
+        cause instanceof Error ? cause.message : "오프라인 변경을 영속화하지 못했어요.",
       );
     });
     return stageResult(true, plan.mutations.length);
@@ -589,7 +589,7 @@ export class StudioOfflineBranchRuntime {
             conflicts.push(operationConflict(
               operation,
               "payload-missing",
-              "오프라인 변경 payload를 이 기기에서 찾지 못했습니다.",
+              "오프라인 변경 payload를 이 기기에서 찾지 못했어요.",
               this.now(),
             ));
             continue;
@@ -599,7 +599,7 @@ export class StudioOfflineBranchRuntime {
           conflicts.push(operationConflict(
             operation,
             "payload-corrupt",
-            cause instanceof Error ? cause.message : "오프라인 payload 검증에 실패했습니다.",
+            cause instanceof Error ? cause.message : "오프라인 payload 검증에 실패했어요.",
             this.now(),
           ));
         }
@@ -645,7 +645,7 @@ export class StudioOfflineBranchRuntime {
 
   async acceptPeerPayload(hash: string, bytes: Uint8Array): Promise<void> {
     const stored = await this.storage.putPayload(bytes);
-    if (stored.hash !== hash) throw new Error("피어 payload의 content hash가 일치하지 않습니다.");
+    if (stored.hash !== hash) throw new Error("피어 payload의 content hash가 일치하지 않아요.");
     this.payloads.set(hash, Uint8Array.from(bytes));
   }
 
@@ -697,7 +697,7 @@ export class StudioOfflineBranchRuntime {
             conflicts.push(operationConflict(
               operation,
               "target-exists",
-              "정본에 같은 식별자의 요소가 이미 있어 자동 병합하지 않았습니다.",
+              "정본에 같은 식별자의 요소가 이미 있어 자동 병합하지 않았어요.",
               this.now(),
             ));
             continue;
@@ -706,7 +706,7 @@ export class StudioOfflineBranchRuntime {
             conflicts.push(operationConflict(
               operation,
               "target-missing",
-              "오프라인에서 수정한 대상이 정본에서 삭제되어 자동 병합하지 않았습니다.",
+              "오프라인에서 수정한 대상이 정본에서 삭제되어 자동 병합하지 않았어요.",
               this.now(),
             ));
             continue;
@@ -718,7 +718,7 @@ export class StudioOfflineBranchRuntime {
             conflicts.push(operationConflict(
               operation,
               "target-changed",
-              "오프라인 편집 이후 정본 대상이 변경되어 검토가 필요합니다.",
+              "오프라인 편집 이후 정본 대상이 변경되어 검토가 필요해요.",
               this.now(),
             ));
             continue;
@@ -733,7 +733,7 @@ export class StudioOfflineBranchRuntime {
             conflicts.push(operationConflict(
               operation,
               "unsupported",
-              cause instanceof Error ? cause.message : "Yjs 정본에 오프라인 변경을 적용하지 못했습니다.",
+              cause instanceof Error ? cause.message : "Yjs 정본에 오프라인 변경을 적용하지 못했어요.",
               this.now(),
             ));
             continue;

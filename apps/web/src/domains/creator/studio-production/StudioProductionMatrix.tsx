@@ -13,7 +13,7 @@ export function StudioProductionMatrix({ workspace, tasks, labels, onOpen }: {
   const status = { todo: bt("할 일", "To do"), doing: bt("진행 중", "In progress"), blocked: bt("확인 필요", "Blocked"), done: bt("작업 완료", "Task complete") };
   if (!tasks.length) return null;
   return <section className="min-w-0 space-y-2" aria-label={bt("회차별 제작 단계", "Episode production stages")}>
-    <p className="text-xs leading-relaxed text-fg-2">{bt("작업을 누르면 기존 편집 목록으로 이동합니다. 작업 완료와 원고 승인은 서로 다릅니다.", "Select a task to open its existing editor. Task completion is not manuscript approval.")}</p>
+    <p className="text-xs leading-relaxed text-fg-2">{bt("작업을 누르면 기존 편집 목록으로 이동해요. 작업 완료와 원고 승인은 서로 달라요.", "Select a task to open its existing editor. Task completion is not manuscript approval.")}</p>
     <div className="max-w-full overflow-auto rounded-xl border border-line" role="region" aria-label={bt("가로로 이동할 수 있는 공정 표", "Horizontally scrollable production table")}>
       <table className="w-full border-collapse text-left text-xs">
         <caption className="sr-only">{bt("회차와 제작 단계에 연결된 실제 작업", "Actual tasks by episode and production stage")}</caption>

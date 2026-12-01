@@ -1,7 +1,7 @@
 export type PromoSoundtrack = "ambient" | "pulse" | "suspense";
 /** Original procedural synthesis; no samples, external services, or licensed stock music. */
 export function createPromoSoundtrack(seconds: number, style: PromoSoundtrack): ArrayBuffer {
-  if (!Number.isFinite(seconds) || seconds < 1 || seconds > 60) throw new Error("사운드트랙 길이는 1~60초여야 합니다.");
+  if (!Number.isFinite(seconds) || seconds < 1 || seconds > 60) throw new Error("사운드트랙 길이는 1~60초여야 해요.");
   const rate = 16000;
   const count = Math.ceil(seconds * rate);
   const bytes = new ArrayBuffer(44 + count * 2);

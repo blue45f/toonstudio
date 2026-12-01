@@ -128,7 +128,7 @@ export function PromoPreview({ project, disabled, seekRequest }: { project: Prom
       {preparingAudio ? <button type="button" onClick={() => { audioOperation.current?.abort(); setPreparingAudio(false); }}>오디오 준비 취소</button> : null}
       {loading ? <p role="status">{subStatusText("studio.subStatus.preview.loadingCuts", "컷을 준비하고 있어요.")}</p> : null}
       {error ? <p role="alert">{error}</p> : null}
-      <p className="promo-muted">원본 컷에 카메라·장면 전환·입자·자막을 적용하는 모션툰입니다. 투명 전경을 추가하면 2.5D 연출을 사용할 수 있어요. 인물 동작·립싱크·새 프레임을 생성하는 기능은 아닙니다.</p>
+      <p className="promo-muted">원본 컷에 카메라, 장면 전환, 입자, 자막을 입히는 모션툰이에요. 투명 전경을 추가하면 2.5D 연출을 사용할 수 있어요. 인물 동작, 립싱크, 새 프레임을 만드는 기능은 아니에요.</p>
     </section>
   );
 }

@@ -42,7 +42,7 @@ export function createWebcamQuickHudAdapter(): WebcamQuickHudAdapter {
     active: false,
     gazeZone: "center-canvas",
     lastTriggeredActionKo: "옵트인 동의 대기 중 (카메라 미접근)",
-    privacyNoticeKo: "모든 표정·시선 추론은 기기 내부 메모리에서만 처리되며 외부 서버로 전송되지 않습니다.",
+    privacyNoticeKo: "모든 표정·시선 추론은 기기 내부 메모리에서만 처리되며 외부 서버로 전송되지 않아요.",
   });
 
   return Object.freeze({

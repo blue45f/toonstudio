@@ -230,19 +230,19 @@ function assertState(state: VisualPinReviewState): void {
 
 export function getReviewStampSpec(stampId: ReviewStampId): ReviewStampSpec {
   const found = REVIEW_STAMP_SPECS.find((item) => item.id === stampId);
-  if (!found) throw new TypeError("지원하지 않는 도장입니다.");
+  if (!found) throw new TypeError("지원하지 않는 도장이에요.");
   return found;
 }
 
 export function getBatonStageSpec(stageId: BatonStageId): BatonStageSpec {
   const found = BATON_STAGE_SPECS.find((item) => item.id === stageId);
-  if (!found) throw new TypeError("지원하지 않는 공정입니다.");
+  if (!found) throw new TypeError("지원하지 않는 공정이에요.");
   return found;
 }
 
 export function getExternalBridgeSpec(bridgeId: ExternalBridgeId): ExternalBridgeSpec {
   const found = EXTERNAL_BRIDGE_SPECS.find((item) => item.id === bridgeId);
-  if (!found) throw new TypeError("지원하지 않는 브리지입니다.");
+  if (!found) throw new TypeError("지원하지 않는 브리지예요.");
   return found;
 }
 
@@ -256,7 +256,7 @@ export function clampPercent(value: number, fallback = 50): number {
 }
 
 export function normalizeSingleLineComment(raw: string | undefined, fallback: string, maxLength = 120): string {
-  if (!Number.isSafeInteger(maxLength) || maxLength < 1 || maxLength > 8192) throw new RangeError("요약 길이는 1~8192 정수여야 합니다.");
+  if (!Number.isSafeInteger(maxLength) || maxLength < 1 || maxLength > 8192) throw new RangeError("요약 길이는 1~8192 정수여야 해요.");
   const cleaned = (raw ?? "").replace(/[\r\n]+/gu, " ").replace(/\s+/gu, " ").trim();
   const base = cleaned.length > 0 ? cleaned : fallback.replace(/[\r\n]+/gu, " ").replace(/\s+/gu, " ").trim();
   if (base.length <= maxLength) return base;
@@ -319,7 +319,7 @@ export function createInitialVisualPinReviewState(options?: InitialReviewStateOp
 
 export function addVisualReviewPin(state: VisualPinReviewState, input: AddReviewPinInput): VisualPinReviewState {
   assertState(state);
-  if (state.pins.length >= MAX_REVIEW_PINS) throw new RangeError("핀 상한에 도달했습니다.");
+  if (state.pins.length >= MAX_REVIEW_PINS) throw new RangeError("핀 상한에 도달했어요.");
   assertReviewFinite(input.xPct); assertReviewFinite(input.yPct);
   const stamp = getReviewStampSpec(input.stampId);
   const stageId = input.stageId ?? stamp.defaultStageId;
@@ -329,7 +329,7 @@ export function addVisualReviewPin(state: VisualPinReviewState, input: AddReview
   let pinNumber = Math.max(state.nextPinNumber, ...state.pins.map((pin) => pin.pinNumber + 1));
   const ids = new Set(state.pins.map((pin) => pin.id));
   while (ids.has(`pin-${pinNumber}`)) pinNumber += 1;
-  if (!Number.isSafeInteger(pinNumber + 1)) throw new RangeError("핀 번호 상한에 도달했습니다.");
+  if (!Number.isSafeInteger(pinNumber + 1)) throw new RangeError("핀 번호 상한에 도달했어요.");
   const nextPin: ReviewPin = {
     id: `pin-${pinNumber}`, pinNumber, cutId: input.cutId ?? state.activeCutId, stampId: stamp.id,
     xPct: clampPercent(input.xPct, 50), yPct: clampPercent(input.yPct, 50),
@@ -345,7 +345,7 @@ export function addVisualReviewPin(state: VisualPinReviewState, input: AddReview
 export function updateReviewPinStatus(
   state: VisualPinReviewState, pinId: string, nextStatus: ReviewPinStatus, timestampIso = DEFAULT_REVIEW_TIMESTAMP_ISO,
 ): VisualPinReviewState {
-  if (!REVIEW_PIN_STATUSES.includes(nextStatus)) throw new TypeError("지원하지 않는 핀 상태입니다.");
+  if (!REVIEW_PIN_STATUSES.includes(nextStatus)) throw new TypeError("지원하지 않는 핀 상태예요.");
   assertReviewTimestamp(timestampIso);
   return makePinPatch(state, pinId, (pin) => (pin.status === nextStatus ? null : { ...pin, status: nextStatus, updatedAtIso: timestampIso }));
 }
@@ -416,7 +416,7 @@ export function setBeforeAfterSplitPct(state: VisualPinReviewState, splitPct: nu
 
 export function selectActiveReviewCut(state: VisualPinReviewState, cutId: string): VisualPinReviewState {
   assertState(state); assertReviewText(cutId, 256);
-  if (!cutId.trim()) throw new TypeError("컷 ID가 필요합니다.");
+  if (!cutId.trim()) throw new TypeError("컷 ID가 필요해요.");
   return state.activeCutId === cutId ? state : { ...state, activeCutId: cutId };
 }
 
@@ -494,21 +494,21 @@ export function evaluateStageGateReadiness(state: VisualPinReviewState): StageGa
   if (gateStatus === "blocked") {
     const targetKo = nextStage ? `${nextStage.shortLabelKo} 공정 승계` : "최종 납품 확정";
     const targetEn = nextStage ? `handoff to ${nextStage.shortLabelEn}` : "final delivery lock";
-    autoGuidanceKo = `미해결 핀 ${unresolvedBlockingPins.length}건(${refKo})이 남아 있습니다. 핀을 완료하면 ${targetKo}가 자동으로 열립니다.`;
+    autoGuidanceKo = `미해결 핀 ${unresolvedBlockingPins.length}건(${refKo})이 남아 있어요. 핀을 완료하면 ${targetKo}가 자동으로 열려요.`;
     autoGuidanceEn = `${unresolvedBlockingPins.length} open pin(s) (${refEn}) remain. Resolve them to unlock ${targetEn}.`;
     oneLineSummaryKo = normalizeSingleLineComment(`[바통 대기] ${titleTag} · ${currentStage.shortLabelKo}→${nextStage?.shortLabelKo ?? "최종"} 미해결 ${unresolvedBlockingPins.length}건 (${refKo})`, "[바통 대기]", 180);
     oneLineSummaryEn = normalizeSingleLineComment(`[Baton Hold] ${titleTag} · ${currentStage.shortLabelEn}->${nextStage?.shortLabelEn ?? "Final"} ${unresolvedBlockingPins.length} open (${refEn})`, "[Baton Hold]", 180);
     actionPromptKo = `미해결 핀 ${unresolvedBlockingPins.length}건 먼저 완료`;
     actionPromptEn = `Resolve ${unresolvedBlockingPins.length} open pin(s) first`;
   } else if (gateStatus === "ready" && nextStage) {
-    autoGuidanceKo = `미해결 핀 0건 — '${currentStage.shortLabelKo}' 검수가 끝나 바로 '${nextStage.shortLabelKo}(${nextStage.ownerRoleKo})'로 바통을 넘길 수 있습니다.`;
+    autoGuidanceKo = `미해결 핀이 없어요. '${currentStage.shortLabelKo}' 검수가 끝나 바로 '${nextStage.shortLabelKo}(${nextStage.ownerRoleKo})'로 바통을 넘길 수 있어요.`;
     autoGuidanceEn = `0 open pins — '${currentStage.shortLabelEn}' is clear to hand off to '${nextStage.shortLabelEn} (${nextStage.ownerRoleEn})'.`;
     oneLineSummaryKo = normalizeSingleLineComment(`[바통 준비] ${titleTag} · ${currentStage.shortLabelKo} 완료(미해결 0건) → ${nextStage.shortLabelKo}(${nextStage.ownerRoleKo}) 즉시 승계 가능`, "[바통 준비]", 180);
     oneLineSummaryEn = normalizeSingleLineComment(`[Baton Ready] ${titleTag} · ${currentStage.shortLabelEn} clear (0 open) -> ${nextStage.shortLabelEn} (${nextStage.ownerRoleEn}) ready`, "[Baton Ready]", 180);
     actionPromptKo = `${nextStage.shortLabelKo} 공정으로 바통 넘기기`;
     actionPromptEn = `Pass baton to ${nextStage.shortLabelEn}`;
   } else {
-    autoGuidanceKo = `전 공정 미해결 핀 0건 · 해결 ${resolvedPinCount}건 확인 완료. 연재본 최종 납품 준비가 끝났습니다.`;
+    autoGuidanceKo = `전 공정 미해결 핀 0건 · 해결 ${resolvedPinCount}건 확인 완료. 연재본 최종 납품 준비가 끝났어요.`;
     autoGuidanceEn = `All stages clear (0 open, ${resolvedPinCount} resolved). Episode is ready for final delivery.`;
     oneLineSummaryKo = normalizeSingleLineComment(`[최종 승인] ${titleTag} · 6단계 최종 납품 준비 완료 (해결 ${resolvedPinCount}건 · 승인 도장 ${approvedStampCount}건)`, "[최종 승인]", 180);
     oneLineSummaryEn = normalizeSingleLineComment(`[Final Approved] ${titleTag} · Stage 6 ready (${resolvedPinCount} resolved, ${approvedStampCount} approval stamps)`, "[Final Approved]", 180);
@@ -605,7 +605,7 @@ export function buildVisualReviewDigestMarkdown(
 
   const lines: string[] = [
     isEn ? `# Visual Pin Review Digest — ${state.projectTitle} (${state.episodeLabel})` : `# 캔버스 핀 검수 브리프 — ${state.projectTitle} (${state.episodeLabel})`,
-    isEn ? "> In-memory synthetic review example and format-reference catalog. No artwork verification, file conversion, server collaboration, role enforcement, team delivery, or persistence is confirmed." : "> 메모리 합성 검토 예제와 포맷 참고 목록입니다. 원고 검증·파일 변환·서버 협업·역할 권한·팀 전송·저장은 확인하지 않습니다.",
+    isEn ? "> In-memory synthetic review example and format-reference catalog. No artwork verification, file conversion, server collaboration, role enforcement, team delivery, or persistence is confirmed." : "> 메모리 합성 검토 예제와 포맷 참고 목록이에요. 원고 검증·파일 변환·서버 협업·역할 권한·팀 전송·저장은 확인하지 않아요.",
     "",
     isEn ? `> ${gate.notification.oneLineSummaryEn}` : `> ${gate.notification.oneLineSummaryKo}`,
     "",
@@ -619,7 +619,7 @@ export function buildVisualReviewDigestMarkdown(
   ];
 
   if (scopedPins.length === 0) {
-    lines.push(isEn ? "- No pins registered." : "- 등록된 핀이 없습니다.");
+    lines.push(isEn ? "- No pins registered." : "- 등록된 핀이 없어요.");
   } else {
     for (const pin of scopedPins) {
       const stamp = getReviewStampSpec(pin.stampId);

@@ -316,7 +316,7 @@ export function StudioNextGenPerfTelemetryCard({
             </h3>
             <p className="ngp-subtitle">
               현재 브라우저의 64비트 메모리, 로컬 NPU 추론, 무손실 캐스팅, 열 압력 자동 최적화를
-              실시간 점검합니다.
+              실시간 점검해요.
             </p>
           </div>
         </div>

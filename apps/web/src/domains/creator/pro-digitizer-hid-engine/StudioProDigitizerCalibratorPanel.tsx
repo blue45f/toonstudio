@@ -222,7 +222,7 @@ export function StudioProDigitizerCalibratorPanel(
     setRawSamples(createSimulatedTestStroke(nextId));
     setLastHidReport(null);
     setErrorMessage("");
-    setStatusMessage(pick(`${nextProfile.shortLabelKo} 프로필과 권장 필압 곡선을 적용했습니다.`, `Applied ${nextProfile.shortLabelEn} profile and recommended pressure curve.`));
+    setStatusMessage(pick(`${nextProfile.shortLabelKo} 프로필과 권장 필압 곡선을 적용했어요.`, `Applied ${nextProfile.shortLabelEn} profile and recommended pressure curve.`));
   };
 
   const handleSelectCurvePreset = (presetId: PressureCurvePresetId): void => {
@@ -245,7 +245,7 @@ export function StudioProDigitizerCalibratorPanel(
   const handleRunSimulatedStroke = (): void => {
     setRawSamples(createSimulatedTestStroke(profileId));
     setErrorMessage("");
-    setStatusMessage(pick(`${profile.nominalReportRateHz}Hz 기준 시뮬레이션 스트로크(예측 샘플 포함)를 재생했습니다.`, `Replayed ${profile.nominalReportRateHz} Hz simulated coalesced + predicted stroke.`));
+    setStatusMessage(pick(`${profile.nominalReportRateHz}Hz 기준 시뮬레이션 스트로크(예측 샘플 포함)를 재생했어요.`, `Replayed ${profile.nominalReportRateHz} Hz simulated coalesced + predicted stroke.`));
   };
 
   const handleDecodeSampleHid = (): void => {
@@ -275,7 +275,7 @@ export function StudioProDigitizerCalibratorPanel(
   const handlePadPointerDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
     const rect = e.currentTarget.getBoundingClientRect();
     const sample = pointerEventToRawSample(e.nativeEvent, rect, false);
-    try { assertPointerBatch([sample]); } catch { setErrorMessage(pick("포인터 예제의 좌표·시각 범위를 벗어났습니다. 이전 입력을 유지합니다.", "Pointer example bounds exceeded. Previous input is preserved.")); return; }
+    try { assertPointerBatch([sample]); } catch { setErrorMessage(pick("포인터 예제의 좌표·시각 범위를 벗어났어요. 이전 입력을 유지해요.", "Pointer example bounds exceeded. Previous input is preserved.")); return; }
     activePointerIdRef.current = e.pointerId;
     setRawSamples([sample]);
   };
@@ -286,10 +286,10 @@ export function StudioProDigitizerCalibratorPanel(
     const coalesced = readNativePointerList(e.nativeEvent, "getCoalescedEvents");
     const predicted = readNativePointerList(e.nativeEvent, "getPredictedEvents");
     const realEvents = coalesced.length > 0 ? coalesced : [e.nativeEvent];
-    if (realEvents.length + predicted.length + Math.min(rawSamples.length, 48) > MAX_POINTER_SAMPLES) { setErrorMessage(pick("포인터 예제는 최대 4096샘플입니다. 이전 입력을 유지합니다.", "At most 4096 samples. Previous input is preserved.")); return; }
+    if (realEvents.length + predicted.length + Math.min(rawSamples.length, 48) > MAX_POINTER_SAMPLES) { setErrorMessage(pick("포인터 예제는 최대 4096샘플이에요. 이전 입력을 유지해요.", "At most 4096 samples. Previous input is preserved.")); return; }
     const nextReal = realEvents.map((ev) => pointerEventToRawSample(ev, rect, false));
     const nextPred = predicted.map((ev) => pointerEventToRawSample(ev, rect, true));
-    try { assertPointerBatch([...nextReal, ...nextPred]); } catch { setErrorMessage(pick("포인터 예제 범위를 벗어났습니다. 이전 입력을 유지합니다.", "Pointer example bounds exceeded. Previous input is preserved.")); return; }
+    try { assertPointerBatch([...nextReal, ...nextPred]); } catch { setErrorMessage(pick("포인터 예제 범위를 벗어났어요. 이전 입력을 유지해요.", "Pointer example bounds exceeded. Previous input is preserved.")); return; }
     setRawSamples((prev) => [...prev.filter((item) => !item.isPredicted).slice(-48), ...nextReal, ...nextPred]);
   };
 
@@ -322,7 +322,7 @@ export function StudioProDigitizerCalibratorPanel(
     setEnablePrediction(result.config.enablePrediction);
     setBindings(result.config.bindings);
     setErrorMessage("");
-    setStatusMessage(pick("JSON 설정을 검증해 패널에 불러왔습니다.", "Validated and imported calibration JSON."));
+    setStatusMessage(pick("JSON 설정을 검증해 패널에 불러왔어요.", "Validated and imported calibration JSON."));
   };
 
   const handleResetAll = (): void => {
@@ -335,7 +335,7 @@ export function StudioProDigitizerCalibratorPanel(
     setRawSamples(createSimulatedTestStroke(initialProfileId));
     setLastHidReport(null);
     setErrorMessage("");
-    setStatusMessage(pick("디지타이저 캘리브레이션과 단축키를 기본값으로 복원했습니다.", "Restored default digitizer calibration and bindings."));
+    setStatusMessage(pick("디지타이저 캘리브레이션과 단축키를 기본값으로 복원했어요.", "Restored default digitizer calibration and bindings."));
   };
 
   const capBadges: readonly { readonly id: string; readonly label: string; readonly supported: boolean }[] = [
@@ -373,7 +373,7 @@ export function StudioProDigitizerCalibratorPanel(
           <p className="text-xs text-fg-2 [word-break:keep-all]">
             {isEn ? profile.summaryEn : profile.summaryKo}
           </p>
-          <p data-testid="digitizer-example-notice" className="text-xs text-fg-3 [word-break:keep-all]">{pick("정적 기기 프로필·필압 곡선·합성 16B 패킷 계산 예제입니다. 장치 연결·설정 쓰기, 압력 단계·지연 실측·인증·원고 적용은 수행하지 않습니다. 포인터 패드는 최근 샘플 미리보기입니다.", "Static device profiles, pressure curves, and synthetic 16-byte packet examples. No device connection or configuration writes, measured pressure levels or latency, certification, or manuscript changes. The pointer pad previews recent samples.")}</p>
+          <p data-testid="digitizer-example-notice" className="text-xs text-fg-3 [word-break:keep-all]">{pick("고정된 기기 프로필, 필압 곡선, 합성 16B 패킷으로 계산하는 예제예요. 장치 연결과 설정 쓰기, 압력 단계와 지연 실측, 인증, 원고 적용은 하지 않아요. 포인터 패드는 최근 샘플을 미리 보여 줘요.", "Static device profiles, pressure curves, and synthetic 16-byte packet examples. No device connection or configuration writes, measured pressure levels or latency, certification, or manuscript changes. The pointer pad previews recent samples.")}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -395,8 +395,8 @@ export function StudioProDigitizerCalibratorPanel(
         {notification.pending ? <p>{pick("설정 예제 전달 중", "Sending example config")}</p> : null}
         {notification.error ? <p role="alert">{pick("설정 예제 전달 실패", "Example config delivery failed")} <button type="button" data-testid="digitizer-notify-retry" disabled={notification.pending} onClick={notification.retry} className={BTN_OUTLINE}>{pick("전달 재시도", "Retry delivery")}</button></p> : null}
         {delivery.state === "pending" ? <p>{pick("클립보드 복사·예제 전달 중", "Copying and delivering example")}</p> : null}
-        {delivery.state === "error" ? <p role="alert">{pick("복사 또는 전달 실패. 완료된 복사는 반복하지 않습니다.", "Copy or delivery failed. Completed copies are not repeated.")} <button type="button" data-testid="digitizer-copy-retry" onClick={delivery.retry} className={BTN_OUTLINE}>{pick("복사·전달 재시도", "Retry copy or delivery")}</button></p> : null}
-        {delivery.state === "copied" ? <p>{pick("클립보드에 복사했습니다. 장치·원고·서버에는 적용하거나 저장하지 않았습니다.", "Copied to clipboard. No device, manuscript, or server changes were made.")}</p> : null}
+        {delivery.state === "error" ? <p role="alert">{pick("복사 또는 전달 실패. 완료된 복사는 반복하지 않아요.", "Copy or delivery failed. Completed copies are not repeated.")} <button type="button" data-testid="digitizer-copy-retry" onClick={delivery.retry} className={BTN_OUTLINE}>{pick("복사·전달 재시도", "Retry copy or delivery")}</button></p> : null}
+        {delivery.state === "copied" ? <p>{pick("클립보드에 복사했어요. 장치, 원고, 서버에는 적용하거나 저장하지 않았어요.", "Copied to clipboard. No device, manuscript, or server changes were made.")}</p> : null}
       </div>
 
       {statusMessage ? (
@@ -670,7 +670,7 @@ export function StudioProDigitizerCalibratorPanel(
             data-testid="digitizer-reset-bindings-btn"
             onClick={() => {
               setBindings(createDefaultShortcutBindings(profileId));
-              setStatusMessage(pick("현재 기기 기준 기본 단축키 매핑을 복원했습니다.", "Restored default bindings for active device."));
+              setStatusMessage(pick("현재 기기 기준 기본 단축키 매핑을 복원했어요.", "Restored default bindings for active device."));
             }}
             className={BTN_OUTLINE}
           >

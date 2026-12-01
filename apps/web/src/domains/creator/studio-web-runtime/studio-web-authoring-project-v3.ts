@@ -125,7 +125,7 @@ const BLOB_REF = /^sha256:[a-f0-9]{64}$/iu;
 
 function assertId(value: string, field: string): void {
   if (!ID.test(value)) {
-    throw new StudioWebAuthoringProjectError("PROJECT_ID_INVALID", `${field} 형식이 올바르지 않습니다.`);
+    throw new StudioWebAuthoringProjectError("PROJECT_ID_INVALID", `${field} 형식이 올바르지 않아요.`);
   }
 }
 
@@ -141,7 +141,7 @@ function validateResource(
   if (!HASH.test(resource.contentHash) || !MIME.test(resource.mime)
     || !Number.isSafeInteger(resource.byteLength) || resource.byteLength < 0
     || !BLOB_REF.test(resource.blobRef)) {
-    throw new StudioWebAuthoringProjectError("PROJECT_RESOURCE_INVALID", `리소스 ${resource.resourceId} 형식이 올바르지 않습니다.`);
+    throw new StudioWebAuthoringProjectError("PROJECT_RESOURCE_INVALID", `리소스 ${resource.resourceId} 형식이 올바르지 않아요.`);
   }
   if (resource.sourceResourceId) assertId(resource.sourceResourceId, "sourceResourceId");
   return Object.freeze({
@@ -161,7 +161,7 @@ function validateTopologyRef(ref: StudioWebTopologyReference): StudioWebTopology
     || (signature.normal !== undefined && !finiteTuple(signature.normal, 3))
     || !finiteTuple(signature.measureRange, 2)
     || signature.measureRange[0] > signature.measureRange[1]) {
-    throw new StudioWebAuthoringProjectError("PROJECT_TOPOLOGY_REF_INVALID", "Persistent topology reference가 올바르지 않습니다.");
+    throw new StudioWebAuthoringProjectError("PROJECT_TOPOLOGY_REF_INVALID", "Persistent topology reference가 올바르지 않아요.");
   }
   return Object.freeze({
     ...ref,
@@ -184,29 +184,29 @@ function validateFeatureGraph(
   assertId(graph.graphId, "featureGraph.graphId");
   assertId(graph.rootResourceId, "featureGraph.rootResourceId");
   if (!Number.isSafeInteger(graph.revision) || graph.revision < 0) {
-    throw new StudioWebAuthoringProjectError("PROJECT_FEATURE_GRAPH_INVALID", "Feature graph revision이 올바르지 않습니다.");
+    throw new StudioWebAuthoringProjectError("PROJECT_FEATURE_GRAPH_INVALID", "Feature graph revision이 올바르지 않아요.");
   }
   if (!resources[graph.rootResourceId]) {
-    throw new StudioWebAuthoringProjectError("PROJECT_FEATURE_RESOURCE_MISSING", `Feature graph 원본 리소스가 없습니다: ${graph.rootResourceId}`);
+    throw new StudioWebAuthoringProjectError("PROJECT_FEATURE_RESOURCE_MISSING", `Feature graph 원본 리소스가 없어요: ${graph.rootResourceId}`);
   }
   const byId = new Map<string, StudioWebFeatureNode>();
   for (const node of graph.nodes) {
     assertId(node.featureId, "featureId");
     assertId(node.outputResourceId, "feature.outputResourceId");
     if (byId.has(node.featureId)) {
-      throw new StudioWebAuthoringProjectError("PROJECT_FEATURE_DUPLICATE", `중복 feature ID가 있습니다: ${node.featureId}`);
+      throw new StudioWebAuthoringProjectError("PROJECT_FEATURE_DUPLICATE", `중복 feature ID가 있어요: ${node.featureId}`);
     }
     if (!resources[node.outputResourceId]) {
-      throw new StudioWebAuthoringProjectError("PROJECT_FEATURE_RESOURCE_MISSING", `Feature 출력 리소스가 없습니다: ${node.outputResourceId}`);
+      throw new StudioWebAuthoringProjectError("PROJECT_FEATURE_RESOURCE_MISSING", `Feature 출력 리소스가 없어요: ${node.outputResourceId}`);
     }
     for (const resourceId of node.inputResourceIds) {
       assertId(resourceId, "feature.inputResourceId");
       if (!resources[resourceId]) {
-        throw new StudioWebAuthoringProjectError("PROJECT_FEATURE_RESOURCE_MISSING", `Feature 입력 리소스가 없습니다: ${resourceId}`);
+        throw new StudioWebAuthoringProjectError("PROJECT_FEATURE_RESOURCE_MISSING", `Feature 입력 리소스가 없어요: ${resourceId}`);
       }
     }
     if (node.status === "failed" && (!node.errorMessage || node.errorMessage.length > 512)) {
-      throw new StudioWebAuthoringProjectError("PROJECT_FEATURE_ERROR_INVALID", `실패 feature ${node.featureId}에 오류 설명이 없습니다.`);
+      throw new StudioWebAuthoringProjectError("PROJECT_FEATURE_ERROR_INVALID", `실패 feature ${node.featureId}에 오류 설명이 없어요.`);
     }
     byId.set(node.featureId, node);
   }
@@ -215,11 +215,11 @@ function validateFeatureGraph(
   const visit = (featureId: string): void => {
     if (visited.has(featureId)) return;
     if (visiting.has(featureId)) {
-      throw new StudioWebAuthoringProjectError("PROJECT_FEATURE_CYCLE", `Feature graph에 순환 의존성이 있습니다: ${featureId}`);
+      throw new StudioWebAuthoringProjectError("PROJECT_FEATURE_CYCLE", `Feature graph에 순환 의존성이 있어요: ${featureId}`);
     }
     const node = byId.get(featureId);
     if (!node) {
-      throw new StudioWebAuthoringProjectError("PROJECT_FEATURE_MISSING", `참조한 feature가 없습니다: ${featureId}`);
+      throw new StudioWebAuthoringProjectError("PROJECT_FEATURE_MISSING", `참조한 feature가 없어요: ${featureId}`);
     }
     visiting.add(featureId);
     for (const inputId of node.inputFeatureIds) visit(inputId);
@@ -255,40 +255,40 @@ export function validateStudioWebAuthoringProjectV3(
   input: StudioWebAuthoringProjectV3,
 ): StudioWebAuthoringProjectV3 {
   if (input.schemaVersion !== STUDIO_WEB_AUTHORING_PROJECT_VERSION) {
-    throw new StudioWebAuthoringProjectError("PROJECT_VERSION_UNSUPPORTED", "지원하지 않는 웹 3D 프로젝트 버전입니다.");
+    throw new StudioWebAuthoringProjectError("PROJECT_VERSION_UNSUPPORTED", "지원하지 않는 웹 3D 프로젝트 버전이에요.");
   }
   assertId(input.projectId, "projectId");
   if (input.title.trim().length === 0 || input.title.length > 256
     || !Number.isSafeInteger(input.revision) || input.revision < 0) {
-    throw new StudioWebAuthoringProjectError("PROJECT_METADATA_INVALID", "프로젝트 이름 또는 revision이 올바르지 않습니다.");
+    throw new StudioWebAuthoringProjectError("PROJECT_METADATA_INVALID", "프로젝트 이름 또는 revision이 올바르지 않아요.");
   }
   if (input.runtime.primaryEnvironment !== "browser"
     || input.runtime.browserRequired !== true
     || input.runtime.nativeRequired !== false) {
-    throw new StudioWebAuthoringProjectError("PROJECT_RUNTIME_INVALID", "웹 3D 프로젝트는 브라우저 실행을 필수로 하고 native 실행을 요구하지 않아야 합니다.");
+    throw new StudioWebAuthoringProjectError("PROJECT_RUNTIME_INVALID", "웹 3D 프로젝트는 브라우저 실행을 필수로 하고 native 실행을 요구하지 않아야 해요.");
   }
   assertStudioScene3dDocument(input.scene);
   if (input.scene.documentId !== input.projectId) {
-    throw new StudioWebAuthoringProjectError("PROJECT_SCENE_ID_MISMATCH", "Scene document ID와 project ID가 다릅니다.");
+    throw new StudioWebAuthoringProjectError("PROJECT_SCENE_ID_MISMATCH", "Scene document ID와 project ID가 달라요.");
   }
   const characters: Record<string, CharacterDocumentV3> = {};
   for (const [documentId, document] of Object.entries(input.characters)) {
     assertId(documentId, "characters.documentId");
     const validated = validateCharacterDocumentV3(document);
     if (validated.documentId !== documentId) {
-      throw new StudioWebAuthoringProjectError("PROJECT_CHARACTER_ID_MISMATCH", `Character map key와 문서 ID가 다릅니다: ${documentId}`);
+      throw new StudioWebAuthoringProjectError("PROJECT_CHARACTER_ID_MISMATCH", `Character map key와 문서 ID가 달라요: ${documentId}`);
     }
     characters[documentId] = validated;
   }
   for (const entity of characterEntityReferences(input.scene)) {
     const character = characters[entity.characterDocumentId];
     if (!character) {
-      throw new StudioWebAuthoringProjectError("PROJECT_CHARACTER_MISSING", `Scene 캐릭터 ${entity.id}의 문서가 없습니다.`);
+      throw new StudioWebAuthoringProjectError("PROJECT_CHARACTER_MISSING", `Scene 캐릭터 ${entity.id}의 문서가 없어요.`);
     }
     if (character.revision !== entity.characterRevision) {
       throw new StudioWebAuthoringProjectError(
         "PROJECT_CHARACTER_REVISION_MISMATCH",
-        `Scene 캐릭터 ${entity.id}는 revision ${entity.characterRevision}을 요구하지만 문서는 ${character.revision}입니다.`,
+        `Scene 캐릭터 ${entity.id}에는 revision ${entity.characterRevision}이 필요하지만 문서는 ${character.revision}이에요.`,
       );
     }
   }
@@ -296,7 +296,7 @@ export function validateStudioWebAuthoringProjectV3(
   for (const [resourceId, resource] of Object.entries(input.resources)) {
     const validated = validateResource(resource);
     if (validated.resourceId !== resourceId) {
-      throw new StudioWebAuthoringProjectError("PROJECT_RESOURCE_ID_MISMATCH", `Resource map key와 ID가 다릅니다: ${resourceId}`);
+      throw new StudioWebAuthoringProjectError("PROJECT_RESOURCE_ID_MISMATCH", `Resource map key와 ID가 달라요: ${resourceId}`);
     }
     resources[resourceId] = validated;
   }
@@ -304,7 +304,7 @@ export function validateStudioWebAuthoringProjectV3(
   for (const [graphId, graph] of Object.entries(input.featureGraphs)) {
     const validated = validateFeatureGraph(graph, resources);
     if (validated.graphId !== graphId) {
-      throw new StudioWebAuthoringProjectError("PROJECT_FEATURE_GRAPH_ID_MISMATCH", `Feature graph map key와 ID가 다릅니다: ${graphId}`);
+      throw new StudioWebAuthoringProjectError("PROJECT_FEATURE_GRAPH_ID_MISMATCH", `Feature graph map key와 ID가 달라요: ${graphId}`);
     }
     featureGraphs[graphId] = validated;
   }
@@ -315,7 +315,7 @@ export function validateStudioWebAuthoringProjectV3(
     if (cut.source.scene.documentId !== input.projectId) {
       throw new StudioWebAuthoringProjectError(
         "PROJECT_CUT_SCENE_ID_MISMATCH",
-        `컷 ${cut.id}의 원본 장면이 현재 프로젝트와 다릅니다.`,
+        `컷 ${cut.id}의 원본 장면이 현재 프로젝트와 달라요.`,
       );
     }
   }
@@ -383,7 +383,7 @@ export function parseStudioWebAuthoringProjectV3(
 ): StudioWebAuthoringProjectV3 {
   const value = typeof raw === "string" ? JSON.parse(raw) : raw;
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw new StudioWebAuthoringProjectError("PROJECT_INVALID", "웹 3D 프로젝트 형식이 올바르지 않습니다.");
+    throw new StudioWebAuthoringProjectError("PROJECT_INVALID", "웹 3D 프로젝트 형식이 올바르지 않아요.");
   }
   return validateStudioWebAuthoringProjectV3(value as StudioWebAuthoringProjectV3);
 }

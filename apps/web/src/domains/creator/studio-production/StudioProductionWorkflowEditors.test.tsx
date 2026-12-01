@@ -323,7 +323,7 @@ describe("production editor refresh and mutation safety", () => {
     const acknowledged = update(workspace());
     v.component.rerender(<StudioProductionTaskBoard {...v.props} workspace={acknowledged} />);
     expect(v.title).toHaveProperty("value", "수정한 선화");
-    expect(within(v.article).queryByText("저장하지 않은 작업 정보가 있습니다.")).toBeNull();
+    expect(within(v.article).queryByText("저장하지 않은 작업 정보가 있어요.")).toBeNull();
   });
   it("rejects a queued closure after concurrent task changes or scope switch", async () => {
     const commit = vi.fn(), v = view(workspace(), commit);

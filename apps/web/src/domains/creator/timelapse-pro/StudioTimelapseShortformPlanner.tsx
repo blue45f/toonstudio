@@ -177,8 +177,8 @@ export function StudioTimelapseShortformPlanner({
       className="flex flex-col gap-3"
     >
       <div className="rounded-lg border border-line bg-card/60 px-3 py-2 text-[0.72rem] leading-relaxed text-fg-3">
-        공정 단계(콘티→선화→밑색→명암→식자)와 원고 컷 배열을 바탕으로 9:16·1:1 SNS 홍보용
-        카메라 팬·줌·공정 디졸브 타임라인과 자막 큐를 로컬에서 ₩0으로 설계합니다.
+        콘티, 선화, 밑색, 명암, 식자 공정과 원고 컷 배열을 바탕으로 9:16·1:1 SNS 홍보용
+        카메라 팬, 줌, 공정 디졸브 타임라인과 자막 큐를 로컬에서 ₩0으로 설계해요.
       </div>
 
       <div className="grid grid-cols-2 gap-2">

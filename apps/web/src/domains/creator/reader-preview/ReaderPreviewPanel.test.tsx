@@ -90,7 +90,7 @@ describe("ReaderPreviewPanel", () => {
         { id: "b1", type: "bubble", text: "대사", fontSize: 20, y: 100, height: 60 },
       ]),
     ]);
-    expect(html).toContain("대사가 너무 작습니다");
+    expect(html).toContain("대사가 너무 작아요");
   });
 
   it("컷 간격 밴드와 안전영역 가이드를 렌더한다", () => {

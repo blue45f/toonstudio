@@ -233,8 +233,8 @@ export function createScopedHandoffEnvelope(input: CreateScopedHandoffEnvelopeIn
   const nowMs = input.nowMs ?? Date.now();
   const expiresInHours = input.expiresInHours ?? 72;
   const contextWindow = input.contextWindow ?? 1;
-  if (!Number.isFinite(nowMs)) throw new Error("발급 시각이 올바르지 않습니다.");
-  if (!Number.isInteger(expiresInHours) || expiresInHours < 1 || expiresInHours > MAX_EXPIRES_HOURS) throw new Error("만료 시간은 1~720시간 사이의 정수여야 합니다.");
+  if (!Number.isFinite(nowMs)) throw new Error("발급 시각이 올바르지 않아요.");
+  if (!Number.isInteger(expiresInHours) || expiresInHours < 1 || expiresInHours > MAX_EXPIRES_HOURS) throw new Error("만료 시간은 1~720시간 사이의 정수여야 해요.");
   const uniqueCutIds = [...new Set(input.cutIds.map((id) => id.trim()).filter(Boolean))];
   if (uniqueCutIds.length === 0 || uniqueCutIds.length > MAX_ASSIGNED_CUTS) throw new Error("배정할 컷을 1개 이상 64개 이하로 선택해 주세요.");
   const uniqueRoles = [...new Set(input.allowedRoles)].filter(isValidRole);
@@ -245,7 +245,7 @@ export function createScopedHandoffEnvelope(input: CreateScopedHandoffEnvelopeIn
   const allowedSet = new Set<ScopedHandoffLayerRole>(uniqueRoles);
   const assignedCuts: ScopedHandoffAssignedCut[] = uniqueCutIds.map((cutId) => {
     const found = cutMap.get(cutId);
-    if (!found) throw new Error(`배정 대상 컷(${cutId})을 원고에서 찾을 수 없습니다.`);
+    if (!found) throw new Error(`배정 대상 컷(${cutId})을 원고에서 찾을 수 없어요.`);
     const { cut, index } = found;
     return Object.freeze({
       cutId: cut.cutId, label: cut.label, issuedOrderIndex: index,
@@ -301,34 +301,34 @@ function parseContextCut(v: unknown, assignedSet: ReadonlySet<string>): ScopedHa
 }
 
 export function verifyScopedHandoffEnvelope(raw: unknown, options?: { readonly nowMs?: number }): ScopedHandoffEnvelopeVerification {
-  if (!isRecord(raw) || raw.schema !== SCOPED_HANDOFF_ENVELOPE_SCHEMA || raw.zeroAccount !== true) return fail("invalid-envelope-schema", "지원하지 않는 컷 제한 전달 봉투 형식입니다.");
-  if (!isValidId(raw.handoffId) || !isValidId(raw.workId) || !isValidId(raw.projectId) || !isValidId(raw.baseRevisionId)) return fail("invalid-envelope-schema", "봉투 식별자 또는 작품 기준 정보가 누락되었습니다.");
-  if (!isSha256(raw.baseRevisionHash) || !isSha256(raw.envelopeSha256)) return fail("invalid-envelope-schema", "기준 리비전 또는 봉투 SHA-256 해시 형식이 잘못되었습니다.");
-  if (typeof raw.title !== "string" || !raw.title.trim() || typeof raw.instructions !== "string" || typeof raw.episodeLabel !== "string") return fail("invalid-envelope-schema", "전달 제목 또는 회차 정보가 올바르지 않습니다.");
-  if (raw.contextWindow !== 0 && raw.contextWindow !== 1) return fail("invalid-envelope-schema", "앞뒤 문맥 컷 범위 설정이 올바르지 않습니다.");
+  if (!isRecord(raw) || raw.schema !== SCOPED_HANDOFF_ENVELOPE_SCHEMA || raw.zeroAccount !== true) return fail("invalid-envelope-schema", "지원하지 않는 컷 제한 전달 봉투 형식이에요.");
+  if (!isValidId(raw.handoffId) || !isValidId(raw.workId) || !isValidId(raw.projectId) || !isValidId(raw.baseRevisionId)) return fail("invalid-envelope-schema", "봉투 식별자 또는 작품 기준 정보가 누락됐어요.");
+  if (!isSha256(raw.baseRevisionHash) || !isSha256(raw.envelopeSha256)) return fail("invalid-envelope-schema", "기준 리비전 또는 봉투 SHA-256 해시 형식이 잘못됐어요.");
+  if (typeof raw.title !== "string" || !raw.title.trim() || typeof raw.instructions !== "string" || typeof raw.episodeLabel !== "string") return fail("invalid-envelope-schema", "전달 제목 또는 회차 정보가 올바르지 않아요.");
+  if (raw.contextWindow !== 0 && raw.contextWindow !== 1) return fail("invalid-envelope-schema", "앞뒤 문맥 컷 범위 설정이 올바르지 않아요.");
   const issuedMs = parseIsoMs(raw.issuedAt);
   const expiresMs = parseIsoMs(raw.expiresAt);
-  if (issuedMs === null || expiresMs === null || expiresMs <= issuedMs || typeof raw.issuedAt !== "string" || typeof raw.expiresAt !== "string") return fail("invalid-envelope-schema", "발급 또는 만료 시각이 올바르지 않습니다.");
-  if (!Array.isArray(raw.cutIds) || raw.cutIds.length === 0 || raw.cutIds.length > MAX_ASSIGNED_CUTS || !raw.cutIds.every(isValidId)) return fail("invalid-envelope-schema", "배정 컷 ID 목록이 올바르지 않습니다.");
+  if (issuedMs === null || expiresMs === null || expiresMs <= issuedMs || typeof raw.issuedAt !== "string" || typeof raw.expiresAt !== "string") return fail("invalid-envelope-schema", "발급 또는 만료 시각이 올바르지 않아요.");
+  if (!Array.isArray(raw.cutIds) || raw.cutIds.length === 0 || raw.cutIds.length > MAX_ASSIGNED_CUTS || !raw.cutIds.every(isValidId)) return fail("invalid-envelope-schema", "배정 컷 ID 목록이 올바르지 않아요.");
   const cutIds: readonly string[] = Object.freeze([...raw.cutIds]);
   const assignedSet = new Set(cutIds);
-  if (assignedSet.size !== cutIds.length) return fail("duplicate-cut-entry", "봉투에 중복된 배정 컷 ID가 포함되어 있습니다.");
-  if (!Array.isArray(raw.allowedRoles) || raw.allowedRoles.length === 0 || !raw.allowedRoles.every(isValidRole)) return fail("invalid-envelope-schema", "허용 레이어 역할 목록이 올바르지 않습니다.");
+  if (assignedSet.size !== cutIds.length) return fail("duplicate-cut-entry", "봉투에 중복된 배정 컷 ID가 포함되어 있어요.");
+  if (!Array.isArray(raw.allowedRoles) || raw.allowedRoles.length === 0 || !raw.allowedRoles.every(isValidRole)) return fail("invalid-envelope-schema", "허용 레이어 역할 목록이 올바르지 않아요.");
   const allowedRoles: readonly ScopedHandoffLayerRole[] = Object.freeze([...raw.allowedRoles]);
   const allowedRoleSet = new Set<ScopedHandoffLayerRole>(allowedRoles);
-  if (allowedRoleSet.size !== allowedRoles.length) return fail("invalid-envelope-schema", "중복된 허용 레이어 역할이 포함되어 있습니다.");
-  if (!Array.isArray(raw.assignedCuts) || raw.assignedCuts.length !== cutIds.length) return fail("invalid-envelope-schema", "배정 컷 스냅샷 수가 배정 컷 ID 목록과 일치하지 않습니다.");
+  if (allowedRoleSet.size !== allowedRoles.length) return fail("invalid-envelope-schema", "중복된 허용 레이어 역할이 포함되어 있어요.");
+  if (!Array.isArray(raw.assignedCuts) || raw.assignedCuts.length !== cutIds.length) return fail("invalid-envelope-schema", "배정 컷 스냅샷 수가 배정 컷 ID 목록과 일치하지 않아요.");
   const assignedCuts: ScopedHandoffAssignedCut[] = [];
   for (let i = 0; i < raw.assignedCuts.length; i += 1) {
     const parsed = parseAssignedCut(raw.assignedCuts[i], allowedRoleSet);
-    if (!parsed || parsed.cutId !== cutIds[i]) return fail("invalid-envelope-schema", "배정 컷 스냅샷 구조가 유효하지 않습니다.");
+    if (!parsed || parsed.cutId !== cutIds[i]) return fail("invalid-envelope-schema", "배정 컷 스냅샷 구조가 유효하지 않아요.");
     assignedCuts.push(parsed);
   }
-  if (!Array.isArray(raw.contextCuts)) return fail("invalid-envelope-schema", "읽기 전용 앞뒤 문맥 컷 목록 형식이 올바르지 않습니다.");
+  if (!Array.isArray(raw.contextCuts)) return fail("invalid-envelope-schema", "읽기 전용 앞뒤 문맥 컷 목록 형식이 올바르지 않아요.");
   const contextCuts: ScopedHandoffContextCut[] = [];
   for (const item of raw.contextCuts) {
     const parsed = parseContextCut(item, assignedSet);
-    if (!parsed) return fail("invalid-envelope-schema", "읽기 전용 앞뒤 문맥 컷 구성이 유효하지 않습니다.");
+    if (!parsed) return fail("invalid-envelope-schema", "읽기 전용 앞뒤 문맥 컷 구성이 유효하지 않아요.");
     contextCuts.push(parsed);
   }
 
@@ -340,9 +340,9 @@ export function verifyScopedHandoffEnvelope(raw: unknown, options?: { readonly n
     assignedCuts: Object.freeze(assignedCuts), contextCuts: Object.freeze(contextCuts),
   });
   if (Object.keys(raw).length !== 18 || computeScopedHandoffSha256(body) !== raw.envelopeSha256) {
-    return fail("envelope-integrity-failed", "봉투 SHA-256 무결성 해시가 일치하지 않아 위변조가 의심됩니다.");
+    return fail("envelope-integrity-failed", "봉투 SHA-256 무결성 해시가 일치하지 않아 위변조가 의심돼요.");
   }
-  if ((options?.nowMs ?? Date.now()) > expiresMs) return fail("handoff-expired", "이 컷 단위 제한 전달 링크는 만료되었습니다.");
+  if ((options?.nowMs ?? Date.now()) > expiresMs) return fail("handoff-expired", "이 컷 단위 제한 전달 링크는 만료됐어요.");
   return Object.freeze({ ok: true, envelope: Object.freeze({ ...body, envelopeSha256: raw.envelopeSha256 }) });
 }
 
@@ -390,7 +390,7 @@ function extractEncodedPayload(raw: string, fragmentParam: "envelope" | "return"
 
 export function decodeScopedHandoffLink(raw: string, options?: { readonly nowMs?: number }): ScopedHandoffEnvelopeVerification {
   const parsed = extractEncodedPayload(raw, "envelope");
-  if (!parsed) return fail("invalid-envelope-schema", "제한 링크를 해독할 수 없습니다. 링크 끝부분이 잘리지 않았는지 확인해 주세요.");
+  if (!parsed) return fail("invalid-envelope-schema", "제한 링크를 해독할 수 없어요. 링크 끝부분이 잘리지 않았는지 확인해 주세요.");
   return verifyScopedHandoffEnvelope(parsed, options);
 }
 
@@ -400,7 +400,7 @@ function validateReturnedCutLayers(
   assigned: ScopedHandoffAssignedCut,
   allowedRoleSet: ReadonlySet<ScopedHandoffLayerRole>,
 ): { readonly ok: true; readonly layers: readonly ScopedHandoffLayerSnapshot[] } | ScopedHandoffFailure {
-  if (rawLayers.length > MAX_LAYERS_PER_CUT) return fail("invalid-return-schema", `컷(${cutId})의 레이어 수가 허용 한도를 초과했습니다.`, [cutId]);
+  if (rawLayers.length > MAX_LAYERS_PER_CUT) return fail("invalid-return-schema", `컷(${cutId})의 레이어 수가 허용 한도를 초과했어요.`, [cutId]);
   const lockedIds = new Set(assigned.referenceLayers.map((layer) => layer.layerId));
   const editableRoleById = new Map(assigned.editableLayers.map((layer) => [layer.layerId, layer.role] as const));
   const seenLayers = new Set<string>();
@@ -409,16 +409,16 @@ function validateReturnedCutLayers(
     if (isRecord(rawLayer) && isValidId(rawLayer.layerId)) {
       const preRole = editableRoleById.get(rawLayer.layerId);
       if (lockedIds.has(rawLayer.layerId) || (isValidRole(rawLayer.role) && (!allowedRoleSet.has(rawLayer.role) || (preRole && preRole !== rawLayer.role)))) {
-        return fail("disallowed-layer-mutation", `컷(${cutId})의 허용 외 레이어(${rawLayer.layerId} · ${String(rawLayer.role)}) 변조가 감지되어 즉시 거부했습니다.`, [cutId], [rawLayer.layerId]);
+        return fail("disallowed-layer-mutation", `컷(${cutId})의 허용 외 레이어(${rawLayer.layerId} · ${String(rawLayer.role)}) 변조가 감지되어 즉시 거부했어요.`, [cutId], [rawLayer.layerId]);
       }
     }
     const layer = parseLayerSnapshot(rawLayer);
-    if (!layer) return fail("invalid-return-schema", `컷(${cutId})에 손상되거나 위조된 레이어 데이터가 있습니다.`, [cutId]);
-    if (seenLayers.has(layer.layerId)) return fail("duplicate-layer-entry", `컷(${cutId})에 중복 레이어(${layer.layerId})가 있습니다.`, [cutId], [layer.layerId]);
+    if (!layer) return fail("invalid-return-schema", `컷(${cutId})에 손상되거나 위조된 레이어 데이터가 있어요.`, [cutId]);
+    if (seenLayers.has(layer.layerId)) return fail("duplicate-layer-entry", `컷(${cutId})에 중복 레이어(${layer.layerId})가 있어요.`, [cutId], [layer.layerId]);
     seenLayers.add(layer.layerId);
     const baselineRole = editableRoleById.get(layer.layerId);
     if (!allowedRoleSet.has(layer.role) || lockedIds.has(layer.layerId) || (baselineRole && baselineRole !== layer.role)) {
-      return fail("disallowed-layer-mutation", `컷(${cutId})의 허용 외 레이어(${layer.layerId} · ${layer.role}) 변조가 감지되어 즉시 거부했습니다.`, [cutId], [layer.layerId]);
+      return fail("disallowed-layer-mutation", `컷(${cutId})의 허용 외 레이어(${layer.layerId} · ${layer.role}) 변조가 감지되어 즉시 거부했어요.`, [cutId], [layer.layerId]);
     }
     layers.push(layer);
   }
@@ -430,14 +430,14 @@ export function createScopedHandoffReturnPacket(input: CreateScopedHandoffReturn
   const submittedAtMs = input.submittedAtMs ?? Date.now();
   const assignedById = new Map(envelope.assignedCuts.map((cut) => [cut.cutId, cut] as const));
   const allowedRoleSet = new Set<ScopedHandoffLayerRole>(envelope.allowedRoles);
-  if (input.cuts.length === 0) throw new Error("반납할 배정 컷이 1개 이상 필요합니다.");
+  if (input.cuts.length === 0) throw new Error("반납할 배정 컷이 1개 이상 필요해요.");
 
   const seenCuts = new Set<string>();
   const returnedCuts: ScopedHandoffReturnedCut[] = input.cuts.map((entry) => {
-    if (seenCuts.has(entry.cutId)) throw new Error(`중복된 반납 컷(${entry.cutId})입니다.`);
+    if (seenCuts.has(entry.cutId)) throw new Error(`반납 컷(${entry.cutId})이 중복됐어요.`);
     seenCuts.add(entry.cutId);
     const assigned = assignedById.get(entry.cutId);
-    if (!assigned) throw new Error(`미배정 컷(${entry.cutId})은 반납 패킷에 포함할 수 없습니다.`);
+    if (!assigned) throw new Error(`미배정 컷(${entry.cutId})은 반납 패킷에 포함할 수 없어요.`);
     const validated = validateReturnedCutLayers(entry.cutId, entry.layers, assigned, allowedRoleSet);
     if (!validated.ok) throw new Error(validated.message);
     return Object.freeze({ cutId: assigned.cutId, baselineCutRevisionHash: assigned.baselineCutRevisionHash, lockedLayersSha256: assigned.lockedLayersSha256, layers: validated.layers });
@@ -460,36 +460,36 @@ export function verifyScopedHandoffReturnPacket(rawPacket: unknown, rawEnvelope:
   const envelopeCheck = verifyScopedHandoffEnvelope(rawEnvelope, options);
   if (!envelopeCheck.ok) return envelopeCheck;
   const { envelope } = envelopeCheck;
-  if (!isRecord(rawPacket) || rawPacket.schema !== SCOPED_HANDOFF_RETURN_SCHEMA) return fail("invalid-return-schema", "반납 패킷 형식이 올바르지 않습니다.");
-  if (!isValidId(rawPacket.handoffId) || !isValidId(rawPacket.workId) || !isValidId(rawPacket.projectId)) return fail("invalid-return-schema", "반납 패킷의 전달 ID 또는 작품 정보가 누락되었습니다.");
-  if (!isSha256(rawPacket.baseRevisionHash) || !isSha256(rawPacket.envelopeSha256) || !isSha256(rawPacket.returnSha256)) return fail("invalid-return-schema", "반납 패킷의 SHA-256 해시 형식이 올바르지 않습니다.");
-  if (typeof rawPacket.assistantLabel !== "string" || typeof rawPacket.note !== "string") return fail("invalid-return-schema", "어시스턴트 표기 또는 반납 메모 형식이 올바르지 않습니다.");
+  if (!isRecord(rawPacket) || rawPacket.schema !== SCOPED_HANDOFF_RETURN_SCHEMA) return fail("invalid-return-schema", "반납 패킷 형식이 올바르지 않아요.");
+  if (!isValidId(rawPacket.handoffId) || !isValidId(rawPacket.workId) || !isValidId(rawPacket.projectId)) return fail("invalid-return-schema", "반납 패킷의 전달 ID 또는 작품 정보가 누락됐어요.");
+  if (!isSha256(rawPacket.baseRevisionHash) || !isSha256(rawPacket.envelopeSha256) || !isSha256(rawPacket.returnSha256)) return fail("invalid-return-schema", "반납 패킷의 SHA-256 해시 형식이 올바르지 않아요.");
+  if (typeof rawPacket.assistantLabel !== "string" || typeof rawPacket.note !== "string") return fail("invalid-return-schema", "어시스턴트 표기 또는 반납 메모 형식이 올바르지 않아요.");
   const submittedMs = parseIsoMs(rawPacket.submittedAt);
-  if (submittedMs === null || typeof rawPacket.submittedAt !== "string") return fail("invalid-return-schema", "반납 시각 형식이 올바르지 않습니다.");
-  if (!Array.isArray(rawPacket.returnedCuts) || rawPacket.returnedCuts.length === 0 || rawPacket.returnedCuts.length > MAX_ASSIGNED_CUTS) return fail("invalid-return-schema", "반납할 컷 항목이 비어 있거나 허용 한도를 초과했습니다.");
+  if (submittedMs === null || typeof rawPacket.submittedAt !== "string") return fail("invalid-return-schema", "반납 시각 형식이 올바르지 않아요.");
+  if (!Array.isArray(rawPacket.returnedCuts) || rawPacket.returnedCuts.length === 0 || rawPacket.returnedCuts.length > MAX_ASSIGNED_CUTS) return fail("invalid-return-schema", "반납할 컷 항목이 비어 있거나 허용 한도를 초과했어요.");
 
   const { returnSha256, ...bodyRest } = rawPacket;
   if (Object.keys(rawPacket).length !== 11 || computeScopedHandoffSha256(bodyRest) !== returnSha256) {
-    return fail("return-integrity-failed", "반납 패킷 SHA-256 무결성 해시가 일치하지 않아 즉시 거부했습니다.");
+    return fail("return-integrity-failed", "반납 패킷 SHA-256 무결성 해시가 일치하지 않아 즉시 거부했어요.");
   }
-  if (rawPacket.handoffId !== envelope.handoffId || rawPacket.envelopeSha256 !== envelope.envelopeSha256) return fail("envelope-binding-mismatch", "반납 패킷이 발급한 제한 링크 봉투와 일치하지 않습니다.");
-  if (rawPacket.workId !== envelope.workId || rawPacket.projectId !== envelope.projectId) return fail("work-scope-mismatch", "반납 패킷의 작품 범위가 발급 봉투와 다릅니다.");
-  if (rawPacket.baseRevisionHash !== envelope.baseRevisionHash) return fail("baseline-revision-mismatch", "반납 패킷의 기준 원고 리비전 해시가 발급 시점과 다릅니다.");
-  if (submittedMs > Date.parse(envelope.expiresAt)) return fail("handoff-expired", "만료 시각 이후에 생성된 반납 패킷은 병합할 수 없습니다.");
+  if (rawPacket.handoffId !== envelope.handoffId || rawPacket.envelopeSha256 !== envelope.envelopeSha256) return fail("envelope-binding-mismatch", "반납 패킷이 발급한 제한 링크 봉투와 일치하지 않아요.");
+  if (rawPacket.workId !== envelope.workId || rawPacket.projectId !== envelope.projectId) return fail("work-scope-mismatch", "반납 패킷의 작품 범위가 발급 봉투와 달라요.");
+  if (rawPacket.baseRevisionHash !== envelope.baseRevisionHash) return fail("baseline-revision-mismatch", "반납 패킷의 기준 원고 리비전 해시가 발급 시점과 달라요.");
+  if (submittedMs > Date.parse(envelope.expiresAt)) return fail("handoff-expired", "만료 시각 이후에 생성된 반납 패킷은 병합할 수 없어요.");
 
   const assignedById = new Map(envelope.assignedCuts.map((cut) => [cut.cutId, cut] as const));
   const allowedRoleSet = new Set<ScopedHandoffLayerRole>(envelope.allowedRoles);
   const seenCuts = new Set<string>();
   const validatedCuts: ScopedHandoffReturnedCut[] = [];
   for (const candidate of rawPacket.returnedCuts) {
-    if (!isRecord(candidate) || !isValidId(candidate.cutId)) return fail("invalid-return-schema", "반납 컷 항목의 cutId가 올바르지 않습니다.");
-    if (seenCuts.has(candidate.cutId)) return fail("duplicate-cut-entry", `중복된 반납 컷(${candidate.cutId})이 감지되어 거부했습니다.`, [candidate.cutId]);
+    if (!isRecord(candidate) || !isValidId(candidate.cutId)) return fail("invalid-return-schema", "반납 컷 항목의 cutId가 올바르지 않아요.");
+    if (seenCuts.has(candidate.cutId)) return fail("duplicate-cut-entry", `중복된 반납 컷(${candidate.cutId})이 감지되어 거부했어요.`, [candidate.cutId]);
     seenCuts.add(candidate.cutId);
     const assigned = assignedById.get(candidate.cutId);
-    if (!assigned) return fail("unassigned-cut-mutation", `배정되지 않은 컷(${candidate.cutId}) 변경 시도가 감지되어 즉시 거부했습니다.`, [candidate.cutId]);
-    if (!isSha256(candidate.baselineCutRevisionHash) || candidate.baselineCutRevisionHash !== assigned.baselineCutRevisionHash) return fail("baseline-revision-mismatch", `컷(${candidate.cutId})의 기준 리비전 해시가 발급 봉투와 일치하지 않습니다.`, [candidate.cutId]);
-    if (!isSha256(candidate.lockedLayersSha256) || candidate.lockedLayersSha256 !== assigned.lockedLayersSha256) return fail("disallowed-layer-mutation", `컷(${candidate.cutId})의 허용 외 잠금 레이어 해시 변조가 감지되어 즉시 거부했습니다.`, [candidate.cutId]);
-    if (!Array.isArray(candidate.layers)) return fail("invalid-return-schema", `컷(${candidate.cutId})의 레이어 목록이 올바르지 않습니다.`, [candidate.cutId]);
+    if (!assigned) return fail("unassigned-cut-mutation", `배정되지 않은 컷(${candidate.cutId}) 변경 시도가 감지되어 즉시 거부했어요.`, [candidate.cutId]);
+    if (!isSha256(candidate.baselineCutRevisionHash) || candidate.baselineCutRevisionHash !== assigned.baselineCutRevisionHash) return fail("baseline-revision-mismatch", `컷(${candidate.cutId})의 기준 리비전 해시가 발급 봉투와 일치하지 않아요.`, [candidate.cutId]);
+    if (!isSha256(candidate.lockedLayersSha256) || candidate.lockedLayersSha256 !== assigned.lockedLayersSha256) return fail("disallowed-layer-mutation", `컷(${candidate.cutId})의 허용 외 잠금 레이어 해시 변조가 감지되어 즉시 거부했어요.`, [candidate.cutId]);
+    if (!Array.isArray(candidate.layers)) return fail("invalid-return-schema", `컷(${candidate.cutId})의 레이어 목록이 올바르지 않아요.`, [candidate.cutId]);
     const validatedLayers = validateReturnedCutLayers(candidate.cutId, candidate.layers, assigned, allowedRoleSet);
     if (!validatedLayers.ok) return validatedLayers;
     validatedCuts.push(Object.freeze({ cutId: candidate.cutId, baselineCutRevisionHash: candidate.baselineCutRevisionHash, lockedLayersSha256: candidate.lockedLayersSha256, layers: validatedLayers.layers }));
@@ -500,7 +500,7 @@ export function verifyScopedHandoffReturnPacket(rawPacket: unknown, rawEnvelope:
     baseRevisionHash: rawPacket.baseRevisionHash, envelopeSha256: rawPacket.envelopeSha256,
     assistantLabel: rawPacket.assistantLabel, note: rawPacket.note, submittedAt: rawPacket.submittedAt, returnedCuts: Object.freeze(validatedCuts),
   });
-  if (computeScopedHandoffSha256(body) !== returnSha256) return fail("return-integrity-failed", "반납 패킷 정규화 무결성 해시가 일치하지 않습니다.");
+  if (computeScopedHandoffSha256(body) !== returnSha256) return fail("return-integrity-failed", "반납 패킷 정규화 무결성 해시가 일치하지 않아요.");
   return Object.freeze({ ok: true, envelope, returnPacket: Object.freeze({ ...body, returnSha256 }) });
 }
 
@@ -529,7 +529,7 @@ function evaluateMerge(input: {
   if (!verified.ok) return verified;
   const { envelope, returnPacket } = verified;
   const { currentManuscript } = input;
-  if (currentManuscript.workId !== envelope.workId || currentManuscript.projectId !== envelope.projectId) return fail("work-scope-mismatch", "현재 열려 있는 원고가 제한 링크의 작품과 다릅니다.");
+  if (currentManuscript.workId !== envelope.workId || currentManuscript.projectId !== envelope.projectId) return fail("work-scope-mismatch", "현재 열려 있는 원고가 제한 링크의 작품과 달라요.");
 
   const assignedById = new Map(envelope.assignedCuts.map((cut) => [cut.cutId, cut] as const));
   const currentCutById = new Map(currentManuscript.cuts.map((cut, index) => [cut.cutId, { cut, index }] as const));
@@ -537,11 +537,11 @@ function evaluateMerge(input: {
   const cutPlans: ScopedHandoffCutMergePlan[] = [];
   for (const returnedCut of returnPacket.returnedCuts) {
     const assigned = assignedById.get(returnedCut.cutId);
-    if (!assigned) return fail("unassigned-cut-mutation", `미배정 컷(${returnedCut.cutId})은 병합할 수 없습니다.`, [returnedCut.cutId]);
+    if (!assigned) return fail("unassigned-cut-mutation", `미배정 컷(${returnedCut.cutId})은 병합할 수 없어요.`, [returnedCut.cutId]);
     const located = currentCutById.get(returnedCut.cutId);
-    if (!located) return fail("missing-target-cut", `현재 원고에서 배정 컷(${returnedCut.cutId})을 찾을 수 없어 병합을 중단했습니다.`, [returnedCut.cutId]);
-    if (computeCutBaselineRevisionHash(located.cut) !== assigned.baselineCutRevisionHash) return fail("baseline-revision-mismatch", `컷(${returnedCut.cutId})이 발급 이후 메인 원고에서 수정되어 기준 리비전 해시가 일치하지 않습니다.`, [returnedCut.cutId]);
-    if (computeLockedLayersSha256(located.cut.layers, envelope.allowedRoles) !== returnedCut.lockedLayersSha256) return fail("disallowed-layer-mutation", `컷(${returnedCut.cutId})의 잠금 레이어 기준 해시가 현재 원고와 일치하지 않아 거부했습니다.`, [returnedCut.cutId]);
+    if (!located) return fail("missing-target-cut", `현재 원고에서 배정 컷(${returnedCut.cutId})을 찾을 수 없어 병합을 중단했어요.`, [returnedCut.cutId]);
+    if (computeCutBaselineRevisionHash(located.cut) !== assigned.baselineCutRevisionHash) return fail("baseline-revision-mismatch", `컷(${returnedCut.cutId})이 발급 이후 메인 원고에서 수정되어 기준 리비전 해시가 일치하지 않아요.`, [returnedCut.cutId]);
+    if (computeLockedLayersSha256(located.cut.layers, envelope.allowedRoles) !== returnedCut.lockedLayersSha256) return fail("disallowed-layer-mutation", `컷(${returnedCut.cutId})의 잠금 레이어 기준 해시가 현재 원고와 일치하지 않아 거부했어요.`, [returnedCut.cutId]);
 
     const { nextLayers, updatedLayerIds, addedLayerIds } = buildMergedCutLayers(located.cut, returnedCut.layers);
     const nextCutRevisionHash = computeScopedHandoffSha256({ cutId: located.cut.cutId, previousRevisionHash: located.cut.revisionHash, layers: nextLayers.map(pickLayerFields) });

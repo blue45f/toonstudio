@@ -38,7 +38,7 @@ describe("studio-mobile-scroll-cut-rhythm", () => {
     expect(report.suffocatingZones[0]?.endCut).toBe(4);
     expect(report.suffocatingZones[0]?.recommendedAddGapPx).toBe(40);
     expect(report.suffocatingZones[0]?.feedbackKo).toBe(
-      "3~4컷 사이 여백을 40px 넓히면 대사 호흡이 살아납니다",
+      "3~4컷 사이 여백을 40px 넓히면 대사 호흡이 살아나요",
     );
     expect(report.densityBreathScore).toBeLessThan(100);
     expect(report.feedbacks.some((fb) => fb.category === "suffocating")).toBe(true);
@@ -93,7 +93,7 @@ describe("studio-mobile-scroll-cut-rhythm", () => {
     expect(report.draggingVoidZones[1]?.toCut).toBe(4);
     expect(report.draggingVoidZones[1]?.severity).toBe("critical");
     expect(report.draggingVoidZones[1]?.exceedsFullMobileScreen).toBe(true);
-    expect(report.draggingVoidZones[1]?.feedbackKo).toContain("모바일 1화면(844px)을 넘습니다");
+    expect(report.draggingVoidZones[1]?.feedbackKo).toContain("모바일 1화면(844px)을 넘어요");
 
     // critical 피드백이 warning보다 먼저 정렬된다.
     expect(report.feedbacks[0]?.severity).toBe("critical");

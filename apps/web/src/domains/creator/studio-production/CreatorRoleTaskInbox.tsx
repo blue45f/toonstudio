@@ -86,7 +86,7 @@ export function CreatorRoleTaskInbox({
             지금 먼저 볼 내 업무
           </h2>
           <p className="mt-1 text-xs leading-relaxed text-fg-2">
-            실제 배정, 현재 직무, 마감과 차단 상태를 기준으로 우선순위를 계산했습니다.
+            실제 배정, 현재 직무, 마감과 차단 상태를 기준으로 우선순위를 계산했어요.
           </p>
         </div>
         <span className="inline-flex min-h-7 items-center rounded-full border border-accent/30 bg-accent-soft px-2.5 text-xs font-semibold tabular-nums text-accent">
@@ -98,7 +98,7 @@ export function CreatorRoleTaskInbox({
         <div className="mt-4 rounded-xl border border-dashed border-line p-5 text-center">
           <CheckCircle2 className="mx-auto size-7 text-good" aria-hidden="true" />
           <p className="mt-2 text-sm font-bold text-fg">{r3c04StatusText("studio.r3c04Status.production.taskInbox.empty", "현재 직무에 연결된 미완료 작업이 없어요.")}</p>
-          <p className="mt-1 text-xs text-fg-3">역할을 배정하거나 새 작업을 만들면 이곳에 자동으로 정렬됩니다.</p>
+          <p className="mt-1 text-xs text-fg-3">역할을 배정하거나 새 작업을 만들면 이곳에 자동으로 정렬돼요.</p>
         </div>
       ) : (
         <div className="mt-4 grid gap-2 lg:grid-cols-2">

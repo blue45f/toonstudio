@@ -22,11 +22,11 @@ export const SPEECH_TONE_LABELS: Readonly<Record<SpeechToneTag, string>> = {
 };
 
 export const SPEECH_TONE_GUIDES: Readonly<Record<SpeechToneTag, string>> = {
-  formal: "감정이 격해져도 존댓말 어미를 유지하고, 호흡을 정돈해 품위와 거리를 지킵니다.",
-  casual: "가까운 거리감의 일상 반말을 쓰며, 감탄사와 직설적 리듬으로 생동감을 살립니다.",
-  cynical: "비꼼과 반어법을 섞어 본심을 한 겹 감추고, 짧고 건조한 어미로 방어선을 칩니다.",
-  warm: "상대 감정을 먼저 짚어 주는 부드러운 어조로, 긴장된 장면에서도 여운을 남깁니다.",
-  terse: "불필요한 수식어를 덜어 내고 핵심 동사 위주의 짧은 대사로 결단력을 드러냅니다.",
+  formal: "감정이 격해져도 존댓말 어미를 유지하고, 호흡을 정돈해 품위와 거리를 지켜요.",
+  casual: "가까운 거리감의 일상 반말을 쓰며, 감탄사와 직설적 리듬으로 생동감을 살려요.",
+  cynical: "비꼼과 반어법을 섞어 본심을 한 겹 감추고, 짧고 건조한 어미로 방어선을 쳐요.",
+  warm: "상대 감정을 먼저 짚어 주는 부드러운 어조로, 긴장된 장면에서도 여운을 남겨요.",
+  terse: "불필요한 수식어를 덜어 내고 핵심 동사 위주의 짧은 대사로 결단력을 드러내요.",
 };
 
 /** 사건 트리거 없이 이 수치 이상 심리 축이 급변하면 모순으로 판정한다. */
@@ -278,12 +278,12 @@ export function evaluateCharacterTimelineConsistency(arc: CharacterGrowthArc): T
       episode: first.episode,
       snapshotId: first.id,
       titleKo: `${first.episode}화 말투 락킹 기준 위반`,
-      detailKo: `고정 말투(${SPEECH_TONE_LABELS[locked]})와 달리 ${SPEECH_TONE_LABELS[first.speechTone]}로 지정되었습니다.`,
+      detailKo: `고정 말투(${SPEECH_TONE_LABELS[locked]})와 달리 ${SPEECH_TONE_LABELS[first.speechTone]}로 지정됐어요.`,
       suggestedFix: {
         kind: "restore-speech-tone",
         targetSnapshotId: first.id,
         buttonLabelKo: `${SPEECH_TONE_LABELS[locked]}로 맞추기`,
-        summaryKo: `${first.episode}화 말투를 잠금 기준인 '${SPEECH_TONE_LABELS[locked]}'로 복구합니다.`,
+        summaryKo: `${first.episode}화 말투를 잠금 기준인 '${SPEECH_TONE_LABELS[locked]}'로 복구해요.`,
         proposedSpeechTone: locked,
       },
     });
@@ -309,12 +309,12 @@ export function evaluateCharacterTimelineConsistency(arc: CharacterGrowthArc): T
         episode: curr.episode,
         snapshotId: curr.id,
         titleKo: `${curr.episode}화 흉터 설정 누락 (${vanishedScars.join(", ")})`,
-        detailKo: `${prev.episode}화까지 누적된 흉터(${vanishedScars.join(", ")})가 치유·복원 사건 기록 없이 사라졌습니다.`,
+        detailKo: `${prev.episode}화까지 누적된 흉터(${vanishedScars.join(", ")})가 치유·복원 사건 기록 없이 사라졌어요.`,
         suggestedFix: {
           kind: "restore-scars",
           targetSnapshotId: curr.id,
           buttonLabelKo: "누락된 흉터 복구",
-          summaryKo: `${curr.episode}화에 누락된 흉터(${vanishedScars.join(", ")})를 다시 유지합니다.`,
+          summaryKo: `${curr.episode}화에 누락된 흉터(${vanishedScars.join(", ")})를 다시 유지해요.`,
           restoreScars: vanishedScars,
         },
       });
@@ -331,12 +331,12 @@ export function evaluateCharacterTimelineConsistency(arc: CharacterGrowthArc): T
         episode: curr.episode,
         snapshotId: curr.id,
         titleKo: `${curr.episode}화 연령·시간축 역행`,
-        detailKo: `${prev.episode}화(${prev.ageYears}세, +${prev.elapsedMonths}개월)보다 ${curr.episode}화(${curr.ageYears}세, +${curr.elapsedMonths}개월)가 과거로 되돌아갔습니다.`,
+        detailKo: `${prev.episode}화(${prev.ageYears}세, +${prev.elapsedMonths}개월)보다 ${curr.episode}화(${curr.ageYears}세, +${curr.elapsedMonths}개월)가 과거로 되돌아갔어요.`,
         suggestedFix: {
           kind: "fix-age",
           targetSnapshotId: curr.id,
           buttonLabelKo: `${correctedAge}세로 시간축 보정`,
-          summaryKo: `${curr.episode}화 연령을 ${correctedAge}세(+${correctedMonths}개월)로 단조 증가 보정합니다.`,
+          summaryKo: `${curr.episode}화 연령을 ${correctedAge}세(+${correctedMonths}개월)로 단조 증가 보정해요.`,
           proposedAgeYears: correctedAge,
           proposedElapsedMonths: correctedMonths,
         },
@@ -354,12 +354,12 @@ export function evaluateCharacterTimelineConsistency(arc: CharacterGrowthArc): T
         episode: curr.episode,
         snapshotId: curr.id,
         titleKo: `${curr.episode}화 사건 없는 급격한 성격 반전`,
-        detailKo: `핵심 사건 기록 없이 심리 변화폭이 기준(±${ABRUPT_PSYCHOLOGY_DELTA_THRESHOLD})을 넘었습니다: ${axisText}.`,
+        detailKo: `핵심 사건 기록 없이 심리 변화폭이 기준(±${ABRUPT_PSYCHOLOGY_DELTA_THRESHOLD})을 넘었어요: ${axisText}.`,
         suggestedFix: {
           kind: "record-trigger",
           targetSnapshotId: curr.id,
           buttonLabelKo: "핵심 사건 1클릭 기록",
-          summaryKo: `${curr.episode}화에 심리 전환 원인이 되는 사건 트리거를 추가해 의도된 성장으로 승인합니다.`,
+          summaryKo: `${curr.episode}화에 심리 전환 원인이 되는 사건 트리거를 추가해 의도된 성장으로 승인해요.`,
           proposedTriggerEvent: `${curr.episode}화 결정적 전환 사건 (${axisText} 변화 계기)`,
         },
       });
@@ -382,12 +382,12 @@ export function evaluateCharacterTimelineConsistency(arc: CharacterGrowthArc): T
         episode: curr.episode,
         snapshotId: curr.id,
         titleKo: `${curr.episode}화 말투 락킹 위반`,
-        detailKo: `${lockReason} '${SPEECH_TONE_LABELS[curr.speechTone]}'로 어긋났습니다.`,
+        detailKo: `${lockReason} '${SPEECH_TONE_LABELS[curr.speechTone]}'로 어긋났어요.`,
         suggestedFix: {
           kind: "restore-speech-tone",
           targetSnapshotId: curr.id,
           buttonLabelKo: `${SPEECH_TONE_LABELS[expectedTone]}로 복구`,
-          summaryKo: `${curr.episode}화 말투를 '${SPEECH_TONE_LABELS[expectedTone]}'로 되돌려 톤 일관성을 지킵니다.`,
+          summaryKo: `${curr.episode}화 말투를 '${SPEECH_TONE_LABELS[expectedTone]}'로 되돌려 톤 일관성을 지켜요.`,
           proposedSpeechTone: expectedTone,
         },
       });
@@ -397,7 +397,7 @@ export function evaluateCharacterTimelineConsistency(arc: CharacterGrowthArc): T
     let summaryKo: string;
     if (stepFindings.length > 0) {
       verdict = "contradiction";
-      summaryKo = `${prev.episode}화 → ${curr.episode}화 구간에서 설정 모순 ${stepFindings.length}건이 감지되었습니다.`;
+      summaryKo = `${prev.episode}~${curr.episode}화 구간에서 설정 모순 ${stepFindings.length}건이 감지됐어요.`;
     } else if (hasTrigger && hasMaterialGrowthChange(prev, curr, deltas)) {
       verdict = "intentional-growth";
       const changedAxes = PSYCHOLOGY_AXES.filter((axis) => Math.abs(deltas[axis]) >= 10);
@@ -406,7 +406,7 @@ export function evaluateCharacterTimelineConsistency(arc: CharacterGrowthArc): T
       summaryKo = `${curr.episode}화 사건('${trigger}')을 근거로 의도된 성장 승인${scarSnippet}${axisSnippet}.`;
     } else {
       verdict = "steady-continuity";
-      summaryKo = `${prev.episode}화 → ${curr.episode}화 구간은 설정 충돌 없이 안정적으로 이어집니다.`;
+      summaryKo = `${prev.episode}~${curr.episode}화 구간은 설정 충돌 없이 안정적으로 이어져요.`;
     }
 
     transitions.push({

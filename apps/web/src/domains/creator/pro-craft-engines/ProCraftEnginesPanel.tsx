@@ -136,7 +136,7 @@ export function ProCraftEnginesPanel() {
         setWasmBenchSummary(
           isEn
             ? "Wasm worker offload failed. Please try again."
-            : "Wasm 워커 오프로드에 실패했습니다. 다시 시도해 주세요.",
+            : "Wasm 워커 오프로드에 실패했어요. 다시 시도해 주세요.",
         );
       })
       .finally(() => {
@@ -298,7 +298,7 @@ export function ProCraftEnginesPanel() {
           <p className="pro-craft-subtitle">
             {isEn
               ? "Clean-room mathematical production engines computed locally in your browser."
-              : "브라우저 로컬에서 즉시 연산되는 실전 3점 조명 추정·인쇄 칼선·필압 보정 엔진입니다."}
+              : "브라우저에서 바로 계산하는 3점 조명 추정, 인쇄 칼선, 필압 보정 엔진이에요."}
           </p>
         </div>
         <span className="pro-craft-badge">

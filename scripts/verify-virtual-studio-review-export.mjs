@@ -98,7 +98,7 @@ try {
   }
   for (const scenario of ["corrupt", "revoked"]) {
     await load(); const before = downloads.length; mode = scenario; await save().click();
-    await page.getByText(scenario === "corrupt" ? "저장된 이미지의 내용이나 전체 목록을 확인하지 못했어요. 파일을 저장하지 않았습니다."
+    await page.getByText(scenario === "corrupt" ? "저장된 이미지의 내용이나 전체 목록을 확인하지 못했어요. 파일을 저장하지 않았어요."
       : "현재 승인과 접근 권한을 확인하지 못했어요. 검토 기록을 새로 확인한 뒤 다시 시도해 주세요.", { exact: true }).waitFor();
     assert.equal(downloads.length, before); cases.push({ name: scenario, downloads: 0 });
   }

@@ -73,7 +73,7 @@ describe("StudioUnified3dStageShell", () => {
     // 비활성 버튼에는 명시적 사유 툴팁이 존재해야 한다.
     const redoBtn = screen.getByTestId("unified-3d-redo") as HTMLButtonElement;
     expect(redoBtn.disabled).toBe(true);
-    expect(redoBtn.title).toContain("이력이 없습니다");
+    expect(redoBtn.title).toContain("이력이 없어요");
 
     // 화살표 키로 다음 단계(shot)로 이동
     const poseTab = screen.getByTestId("unified-3d-stage-tab-pose");

@@ -22,18 +22,18 @@ export function admitStudioScopedElementCommit(input: Input & { readonly pageId:
   if (!authority || input.master || Object.keys(input.patch ?? {}).length) { input.reportError(input.lockMessage()); return false; }
   try {
     const target = authority.currentTarget;
-    if (!target || target.definition.pageId !== input.pageId) throw new Error("선택한 담당 페이지의 원고만 변경할 수 있습니다.");
+    if (!target || target.definition.pageId !== input.pageId) throw new Error("선택한 담당 페이지의 원고만 변경할 수 있어요.");
     const ticket = authority.captureDrawingTicket(input.pageId, target.definition.layerId), previous = new Map(input.previous.map((value) => [value.id, value]));
     const next = new Map(input.next.map((value) => [value.id, value]));
-    if (previous.size !== input.previous.length || next.size !== input.next.length) throw new Error("원고 ID가 중복되어 변경을 적용하지 않았습니다.");
+    if (previous.size !== input.previous.length || next.size !== input.next.length) throw new Error("원고 ID가 중복되어 변경을 적용하지 않았어요.");
     for (const id of new Set([...previous.keys(), ...next.keys()])) {
       const before = previous.get(id), after = next.get(id);
       if (equal(before ?? null, after ?? null)) continue;
       const value = after ?? before;
       if (!value || (before && after && before.type !== after.type) || (target.definition.frameId !== null && value.type === "frame")) throw new Error("원고의 원래 객체 종류와 프레임 경계를 유지하세요.");
-      if (target.definition.layerId !== null && (value.groupId ?? "page-root") !== target.definition.layerId) throw new Error("선택한 담당 레이어의 원고만 변경할 수 있습니다.");
+      if (target.definition.layerId !== null && (value.groupId ?? "page-root") !== target.definition.layerId) throw new Error("선택한 담당 레이어의 원고만 변경할 수 있어요.");
       if (target.definition.frameId !== null && after && (after.noClip || after.frameClipId !== target.definition.frameId || containingPanel(after, input.next)?.id !== target.definition.frameId)) throw new Error("선택한 담당 컷의 실제 클립 안에 원고를 유지하세요.");
-      if (authority.ownerOf(kind(value), id) !== target.definition.id) throw new Error("선택한 담당 범위의 원고만 변경할 수 있습니다.");
+      if (authority.ownerOf(kind(value), id) !== target.definition.id) throw new Error("선택한 담당 범위의 원고만 변경할 수 있어요.");
       if (!input.previewOnly) {
         authority.admitExisting(ticket, kind(value), id);
         if (!before && after && authority.requiresRestoration(kind(after), id) && !authority.hasCurrentLiveEntity(kind(after), id)) authority.registerRestoration(ticket, kind(after), id);
@@ -54,7 +54,7 @@ export function admitStudioScopedPagesCommit(input: Input & { readonly previous:
     const before = new Map(input.previous[index]?.elements.map((element) => [element.id, element]));
     return page.elements.some((element) => !equal(before.get(element.id) ?? null, element) && authority.canContinueCreation(kind(element), element.id));
   })) {
-    input.reportError("현재 원고 세대에서 승인한 그리기 동작이 없습니다. 늦은 결과는 적용하지 않았습니다."); return false;
+    input.reportError("현재 원고 세대에서 승인한 그리기 동작이 없어요. 늦은 결과는 적용하지 않았어요."); return false;
   }
   if (input.history && !authority.allowsHistoryEdge(edge)) {
     const pendingOnly = input.previous.every((page, index) => {
@@ -66,7 +66,7 @@ export function admitStudioScopedPagesCommit(input: Input & { readonly previous:
         return equal(before ?? null, after ?? null) || Boolean(value && authority.canContinueCreation(kind(value), id));
       });
     });
-    if (!pendingOnly) { input.reportError("현재 배정에서 직접 만든 원고 동작만 되돌릴 수 있습니다."); return false; }
+    if (!pendingOnly) { input.reportError("현재 배정에서 직접 만든 원고 동작만 되돌릴 수 있어요."); return false; }
   }
   for (const [index, page] of input.previous.entries()) {
     const next = input.next[index]; if (!next) return false;
@@ -118,6 +118,6 @@ export function admitStudioScopedDrawStart(owner: AccessOwner, pageId: string, e
 export function assertStudioScopedDrawContinuation(owner: AccessOwner, strokeId: string): void {
   if (!owner.current.locked && !studioMappedStrokeRequiresAuthority(owner, strokeId)) return;
   const authority = studioScopedWriteAuthority(owner);
-  if (!authority) throw new Error("현재 원고 편집 권한을 확인할 수 없습니다.");
+  if (!authority) throw new Error("현재 원고 편집 권한을 확인할 수 없어요.");
   authority.assertCreationContinuation("stroke", strokeId);
 }

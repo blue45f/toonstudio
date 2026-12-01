@@ -478,7 +478,7 @@ describe("StudioSupergapRuntimeHub 통합 실행 및 확장성", () => {
           return { status: "live-connected", summaryKo: "nope" };
         },
       }),
-    ).toThrow("덮어쓸 수 없습니다");
+    ).toThrow("덮어쓸 수 없어요");
   });
 
   it("subscribe가 상태 변화마다 최신 스냅샷을 알리고 구독 해제를 지원한다", async () => {

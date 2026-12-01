@@ -35,17 +35,17 @@ const TV_MODE_OPTIONS: readonly { readonly id: TvMirrorModeId; readonly labelKo:
     Object.freeze({
       id: "theater-4k",
       labelKo: "4K 시어터",
-      summaryKo: "3m 거실 거리에서 색감·말풍선 가독·스크롤 호흡을 원고 그대로 점검합니다.",
+      summaryKo: "3m 거실 거리에서 색감·말풍선 가독·스크롤 호흡을 원고 그대로 점검해요.",
     }),
     Object.freeze({
       id: "storyboard-wall",
       labelKo: "거실 스토리보드 월",
-      summaryKo: "6컷 연출 흐름을 TV 벽면에 펼쳐 두고 D-Pad로 컷 간 리듬을 비교합니다.",
+      summaryKo: "6컷 연출 흐름을 TV 벽면에 펼쳐 두고 D-Pad로 컷 간 리듬을 비교해요.",
     }),
     Object.freeze({
       id: "live-broadcast",
       labelKo: "라이브 방송 오버레이",
-      summaryKo: "작화 방송 송출용 16:9 세이프 프레임과 시청자용 현재 브러시·BGM 배너를 띄웁니다.",
+      summaryKo: "작화 방송 송출용 16:9 세이프 프레임과 시청자용 현재 브러시·BGM 배너를 띄워요.",
     }),
   ]);
 
@@ -70,7 +70,7 @@ export function StudioSmartTvModeView({
   const [pairingSeed, setPairingSeed] = useState<number>(0);
   const [broadcastPrivacyMask, setBroadcastPrivacyMask] = useState<boolean>(true);
   const [statusKo, setStatusKo] = useState<string>(
-    "방향키(↑↓←→)와 Enter로 TV 10ft 타일을 이동해 보세요. 황금·코랄 포커스 링이 활성 타일을 표시합니다.",
+    "방향키(↑↓←→)와 Enter로 TV 10ft 타일을 이동해 보세요. 황금·코랄 포커스 링이 활성 타일을 표시해요.",
   );
 
   const tileRefs = useRef<Map<number, HTMLButtonElement>>(new Map());

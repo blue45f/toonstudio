@@ -205,7 +205,7 @@ const ENGINE_SPEC_BY_ID: Record<PhysicsBrushEngineId, PhysicsBrushEngineSpec> = 
   "watercolor-curtis97": {
     id: "watercolor-curtis97", nameKo: "수채화 3층 유체 엔진", nameEn: "Watercolor 3-Layer Fluid",
     familyTagKo: "유체 · 백런", familyTagEn: "Fluid · Backrun",
-    thesisKo: "수분·흡수율·압력에 고정 계수를 적용해 번짐과 농축 예시값을 계산한다.",
+    thesisKo: "수분, 흡수율, 압력에 고정 계수를 적용해 번짐과 농축 예시값을 계산해요.",
     thesisEn: "Uses fixed CPU formulas for illustrative watercolor spread and rim values.",
     pigmentOklch: { l: 0.56, c: 0.135, h: 228 }, accentOklch: { l: 0.42, c: 0.145, h: 214 },
     paperCitation: {
@@ -242,7 +242,7 @@ const ENGINE_SPEC_BY_ID: Record<PhysicsBrushEngineId, PhysicsBrushEngineSpec> = 
   "oil-wetbrush15": {
     id: "oil-wetbrush15", nameKo: "유화 · 3D 임파스토 엔진", nameEn: "Oil · 3D Impasto Wetbrush",
     familyTagKo: "3D 브리슬 · 임파스토", familyTagEn: "3D Bristle · Impasto",
-    thesisKo: "필압·기울기·겹칠 횟수로 두께와 광택 예시값을 계산한다.",
+    thesisKo: "필압, 기울기, 겹칠 횟수로 두께와 광택 예시값을 계산해요.",
     thesisEn: "Computes illustrative thickness and gloss from pressure, tilt, and pass count.",
     pigmentOklch: { l: 0.57, c: 0.175, h: 36 }, accentOklch: { l: 0.72, c: 0.14, h: 64 },
     paperCitation: {
@@ -280,7 +280,7 @@ const ENGINE_SPEC_BY_ID: Record<PhysicsBrushEngineId, PhysicsBrushEngineSpec> = 
   "sumi-moxi05": {
     id: "sumi-moxi05", nameKo: "먹물 · 갈필 MoXi 엔진", nameEn: "Sumi Ink · MoXi Dry-Brush",
     familyTagKo: "LBM 섬유 확산 · 갈필", familyTagEn: "LBM Fiber · Fei-Bai",
-    thesisKo: "흡수율·수분·속도의 고정 산식으로 갈필 분기와 번짐 예시값을 계산한다.",
+    thesisKo: "흡수율, 수분, 속도의 고정 산식으로 갈필 분기와 번짐 예시값을 계산해요.",
     thesisEn: "Uses fixed scalar formulas for illustrative dry-brush filaments and spread.",
     pigmentOklch: { l: 0.24, c: 0.016, h: 215 }, accentOklch: { l: 0.48, c: 0.06, h: 200 },
     paperCitation: {
@@ -317,7 +317,7 @@ const ENGINE_SPEC_BY_ID: Record<PhysicsBrushEngineId, PhysicsBrushEngineSpec> = 
   "drymedia-sousa99": {
     id: "drymedia-sousa99", nameKo: "크레용 · 흑연 연필 엔진", nameEn: "Crayon & Graphite Sousa '99",
     familyTagKo: "이중 봉우리 · 버니싱", familyTagEn: "Peak Clip · Burnish",
-    thesisKo: "필압·기울기·겹칠 횟수로 종이 요철과 버니싱의 예시 지표를 계산한다.",
+    thesisKo: "필압, 기울기, 겹칠 횟수로 종이 요철과 버니싱의 예시 지표를 계산해요.",
     thesisEn: "Computes illustrative paper-tooth and burnishing indices from fixed coefficients.",
     pigmentOklch: { l: 0.44, c: 0.095, h: 158 }, accentOklch: { l: 0.62, c: 0.085, h: 146 },
     paperCitation: {
@@ -355,7 +355,7 @@ const ENGINE_SPEC_BY_ID: Record<PhysicsBrushEngineId, PhysicsBrushEngineSpec> = 
   "gpen-loopblinn05": {
     id: "gpen-loopblinn05", nameKo: "만화 G펜 · 벡터 SDF 엔진", nameEn: "Manga G-Pen · Loop-Blinn SDF",
     familyTagKo: "베지어 · DPI 목표 예제", familyTagEn: "Bézier · Assumed DPI Target",
-    thesisKo: "필압·속도로 선폭·테이퍼 예시값과 가정한 DPI 목표값을 계산한다.",
+    thesisKo: "필압과 속도로 선폭, 테이퍼 예시값과 가정한 DPI 목표값을 계산해요.",
     thesisEn: "Computes illustrative line width, taper, and an assumed DPI target.",
     pigmentOklch: { l: 0.18, c: 0.012, h: 245 }, accentOklch: { l: 0.52, c: 0.125, h: 232 },
     paperCitation: {
@@ -392,7 +392,7 @@ const ENGINE_SPEC_BY_ID: Record<PhysicsBrushEngineId, PhysicsBrushEngineSpec> = 
   "marker-foil-pbr": {
     id: "marker-foil-pbr", nameKo: "알코올 마커 · 메탈릭 포일 PBR", nameEn: "Alcohol Marker & Metallic Foil PBR",
     familyTagKo: "용제 포화 · GGX BRDF", familyTagEn: "Solvent Cap · GGX PBR",
-    thesisKo: "고정 계수의 포화·거칠기·반사 예시값으로 마커와 포일 설계를 비교한다.",
+    thesisKo: "고정 계수의 포화, 거칠기, 반사 예시값으로 마커와 포일 설계를 비교해요.",
     thesisEn: "Compares marker and foil designs through illustrative saturation, roughness, and reflection values.",
     pigmentOklch: { l: 0.68, c: 0.155, h: 74 }, accentOklch: { l: 0.88, c: 0.115, h: 86 },
     paperCitation: {
@@ -439,7 +439,7 @@ export const SIX_PHYSICS_BRUSH_ENGINES: readonly PhysicsBrushEngineSpec[] = [
 ];
 
 export function getPhysicsBrushEngineSpec(id: PhysicsBrushEngineId): PhysicsBrushEngineSpec {
-  if (!Object.hasOwn(ENGINE_SPEC_BY_ID, id)) throw new RangeError("지원하지 않는 브러시 예제 ID입니다.");
+  if (!Object.hasOwn(ENGINE_SPEC_BY_ID, id)) throw new RangeError("지원하지 않는 브러시 예제 ID예요.");
   return ENGINE_SPEC_BY_ID[id];
 }
 
@@ -687,8 +687,8 @@ export function compareBrushPhysicsDivergence(
     primaryId, compareId, isDistinctArchitecture: isDistinct, isSliderTweakOnly: !isDistinct,
     overallDivergenceScore, sharedBufferOverlapPct, axes, primarySim: simA, compareSim: simB,
     verdictKo: isDistinct
-      ? `설계 예제 점수 (${overallDivergenceScore}/100): 버퍼 이름·분류·가정 계수를 비교한 값이며 실제 GPU 실행·브러시 품질 검증값이 아니다.`
-      : "동일 엔진 비교 상태(0/100): 서로 다른 브러시 계열을 선택하면 6축 아키텍처 분화도를 확인할 수 있다.",
+      ? `설계 예제 점수 (${overallDivergenceScore}/100): 버퍼 이름·분류·가정 계수를 비교한 값이며 실제 GPU 실행·브러시 품질 검증값이 아니에요.`
+      : "같은 엔진끼리 비교하고 있어요(0/100). 서로 다른 브러시 계열을 고르면 6축 아키텍처 분화도를 확인할 수 있어요.",
     verdictEn: isDistinct
       ? `Illustrative design score (${overallDivergenceScore}/100): compares buffer names, categories, and assumed coefficients; GPU execution and brush quality are unverified.`
       : "Same engine selected (0/100): pick two distinct brush engines to quantify 6-axis architectural divergence.",
@@ -717,7 +717,7 @@ export function buildBrushPhysicsManifest(options: {
       stateBuffers: spec.stateBuffers.map((buffer) => ({ ...buffer })),
       wgslPipeline: { ...spec.wgslPipeline, passNames: [...spec.wgslPipeline.passNames] as const, workgroupSize: [...spec.wgslPipeline.workgroupSize] as const },
     })),
-    honestyNoteKo: "현재 구현(Current): 고정 계수의 CPU 계산과 SVG 도해, WGSL 설계 문자열 예제다. mm·DPI·Foley 대역·분화 점수는 가정값이며 물리 실측이나 논문 재현 검증값이 아니다. 실제 GPU·WASM·음성 재생·캔버스 반영·저장은 연결하지 않았다. 향후 목표(Target): 별도 검증 후 렌더러에 연결한다.",
+    honestyNoteKo: "현재 구현(Current): 고정 계수로 CPU에서 계산하고 SVG 도해와 WGSL 설계 문자열을 보여 주는 예제예요. mm, DPI, Foley 대역, 분화 점수는 가정값이고, 물리 실측이나 논문 재현으로 검증한 값이 아니에요. 실제 GPU, WASM, 음성 재생, 캔버스 반영, 저장은 연결하지 않았어요. 향후 목표(Target): 따로 검증한 뒤 렌더러에 연결해요.",
     honestyNoteEn: "Current: Illustrative CPU formulas, SVG diagrams, and incomplete WGSL design strings. mm, DPI, Foley bands, and divergence scores are assumed, not physical measurements or paper reproductions. GPU, WASM, audio, canvas application, and persistence are unconnected. Target: Renderer integration after separate validation.",
   };
 }

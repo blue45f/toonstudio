@@ -430,7 +430,7 @@ export function StudioMultiDeviceEcosystemHub({
         <span data-testid="mde-sync-feed-latest" className="mde-num text-fg-3">
           {syncFeed[0]
             ? `최근 동기화: ${syncFeed[0]}`
-            : "워치·TV·컨트롤러 조작 시 실시간 동기화 이벤트가 기록됩니다."}
+            : "워치, TV, 컨트롤러 조작 시 실시간 동기화 이벤트가 기록돼요."}
         </span>
       </footer>
     </section>

@@ -239,7 +239,7 @@ export function StudioEnduranceGuardChip({
                 </span>
               </div>
               <p id={`${dialogId}-desc`} className="mt-1 text-xs leading-relaxed text-fg-3">
-                GPU 자원 누수, OPFS 히스토리 스필, 프레임 속도를 로컬에서 실시간 점검합니다.
+                GPU 자원 누수, OPFS 히스토리 스필, 프레임 속도를 로컬에서 실시간 점검해요.
               </p>
             </div>
             <button

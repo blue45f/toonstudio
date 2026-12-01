@@ -93,7 +93,7 @@ describe("spatial XR runtime integration", () => {
     const closing = runtime.dispose(); expect(runtime.dispose()).toBe(closing);
     await closing; expect(nativeEnd).toHaveBeenCalledTimes(1); expect(mock.renderer.dispose).toHaveBeenCalledTimes(1);
     expect(frameLoop).toBeNull(); expect(mock.renderer.forceContextLoss).toHaveBeenCalledTimes(1);
-    await expect(runtime.start("immersive-vr")).rejects.toThrow("닫혔습니다");
+    await expect(runtime.start("immersive-vr")).rejects.toThrow("닫혔어요");
   });
   it("releases a hit-test source arriving after the native session ended", async () => {
     let resolveHit!: (source: { cancel: () => void }) => void;

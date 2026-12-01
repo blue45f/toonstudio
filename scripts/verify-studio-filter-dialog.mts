@@ -859,7 +859,7 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
         log(`${filterCase.label}: 미리보기 후 QA WebSocket과 재연결을 차단했습니다`);
         const appliedAt = Date.now();
         await dialog.getByRole("button", { name: "적용", exact: true }).click();
-        const refusal = dialog.getByRole("alert").filter({ hasText: "에셋 참조 요소는 서버 정본 연결 후 수정해 주세요." });
+        const refusal = dialog.getByRole("alert").filter({ hasText: "소재 참조 요소는 서버 정본 연결 후 수정해 주세요." });
         await refusal.waitFor({ state: "visible", timeout: 90_000 });
         result.applyMs = Date.now() - appliedAt;
         invariant(await dialog.isVisible(), `${filterCase.label}: 거절된 필터 창이 사라졌습니다`);

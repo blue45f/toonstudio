@@ -414,7 +414,7 @@ export function StudioVisualIntegrityOraclePanel({
                 <div className="space-y-1.5 text-xs">
                   {focusedAudit.flaggedHotspots.length === 0 ? (
                     <p className="rounded-md border border-good/40 bg-good/10 p-2 text-good" data-testid="visual-oracle-hotspots-empty">
-                      {pick("전 타일 영역 패리티 통과 — 오류 핫스팟이 없습니다.", "All tiles passed parity — no error hotspots.")}
+                      {pick("모든 타일 영역이 패리티 검사를 통과했어요. 오류 핫스팟이 없어요.", "All tiles passed parity — no error hotspots.")}
                     </p>
                   ) : (
                     <ul className="space-y-1" data-testid="visual-oracle-hotspots-list">

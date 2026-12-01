@@ -224,7 +224,7 @@ export function createSpatialReader(element: HTMLElement, book: SpatialBook, ini
     focus, setPresentation,
     async enter(mode){
       if(disposed||entering||session)throw new Error("공간 감상 화면을 준비 중이거나 이미 실행 중이에요.");
-      if(!isSecureContext||!navigator.xr)throw new Error("AR/VR은 지원 기기의 보안 연결에서 사용할 수 있어요. 일반 감상은 계속 사용할 수 있습니다.");
+      if(!isSecureContext||!navigator.xr)throw new Error("AR/VR은 지원 기기의 보안 연결에서 사용할 수 있어요. 일반 감상은 계속 사용할 수 있어요.");
       entering=true;
       try{
         // requestSession stays on the explicit click call stack; no pre-permission async probe.

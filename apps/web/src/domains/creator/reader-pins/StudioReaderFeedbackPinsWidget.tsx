@@ -122,7 +122,7 @@ export function StudioReaderFeedbackPinsWidget({
     event.preventDefault();
     setErrorText(null);
     if (!effectivePageId) {
-      setErrorText("핀을 남길 페이지가 없습니다.");
+      setErrorText("핀을 남길 페이지가 없어요.");
       return;
     }
     if (!comment.trim()) {
@@ -143,7 +143,7 @@ export function StudioReaderFeedbackPinsWidget({
     onChangePins(nextPins);
     setComment("");
     setNotice(
-      `${READER_FEEDBACK_PIN_CATEGORY_LABELS[created.category]} 핀을 ${created.cutIndex}컷 (${Math.round(created.x * 100)}%, ${Math.round(created.y * 100)}%)에 추가했습니다.`,
+      `${READER_FEEDBACK_PIN_CATEGORY_LABELS[created.category]} 핀을 ${created.cutIndex}컷 (${Math.round(created.x * 100)}%, ${Math.round(created.y * 100)}%)에 추가했어요.`,
     );
   }
 
@@ -154,9 +154,9 @@ export function StudioReaderFeedbackPinsWidget({
         await navigator.clipboard.writeText(exportedJson);
       }
       setCopiedJson(true);
-      setNotice(`피드백 핀 ${pins.length}건을 JSON으로 복사했습니다.`);
+      setNotice(`피드백 핀 ${pins.length}건을 JSON으로 복사했어요.`);
     } catch {
-      setErrorText("클립보드에 복사하지 못했습니다. 아래 JSON 텍스트를 직접 복사해 주세요.");
+      setErrorText("클립보드에 복사하지 못했어요. 아래 JSON 텍스트를 직접 복사해 주세요.");
     }
   }
 
@@ -473,7 +473,7 @@ export function StudioReaderFeedbackPinsWidget({
       <div className="mt-2.5 space-y-1.5">
         {visiblePins.length === 0 ? (
           <p className="rounded-lg border border-dashed border-line px-2.5 py-4 text-center text-[0.68rem] text-fg-3">
-            조건에 맞는 피드백 핀이 없습니다.
+            조건에 맞는 피드백 핀이 없어요.
           </p>
         ) : (
           <ul className="space-y-1.5" aria-label="피드백 핀 목록">

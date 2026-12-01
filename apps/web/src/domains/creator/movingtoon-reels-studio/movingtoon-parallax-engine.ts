@@ -246,7 +246,7 @@ export const MOVINGTOON_CAMERA_PRESETS: readonly MovingtoonCameraPresetId[] = [
 export const CAMERA_PRESET_CATALOG: Readonly<Record<MovingtoonCameraPresetId, MovingtoonCameraPresetSpec>> = {
   "ken-burns-drift": {
     id: "ken-burns-drift", labelKo: "켄 번즈 드리프트", labelEn: "Ken Burns Drift",
-    summaryKo: "완만한 대각선 패닝과 1.0→1.14 서사 줌인으로 감정선을 끌어올립니다.",
+    summaryKo: "완만한 대각선 패닝과 1.0→1.14 서사 줌인으로 감정선을 끌어올려요.",
     summaryEn: "Gentle diagonal pan with a 1.0→1.14 push-in for emotional beats.",
     recommendedBpmRange: [78, 108], baseZoomStart: 1.0, baseZoomEnd: 1.14,
     panAmplitudeXNorm: 0.045, panAmplitudeYNorm: -0.028, dollyShiftPx: 38,
@@ -254,7 +254,7 @@ export const CAMERA_PRESET_CATALOG: Readonly<Record<MovingtoonCameraPresetId, Mo
   },
   "dolly-zoom-tension": {
     id: "dolly-zoom-tension", labelKo: "돌리 줌 긴장감", labelEn: "Dolly-Zoom Tension",
-    summaryKo: "인물 크기는 고정한 채 배경 원근을 급격히 압축해 서스펜스를 극대화합니다.",
+    summaryKo: "인물 크기는 고정한 채 배경 원근을 급격히 압축해 서스펜스를 끌어올려요.",
     summaryEn: "Vertigo dolly-zoom keeps character scale locked while compressing background perspective.",
     recommendedBpmRange: [95, 130], baseZoomStart: 1.0, baseZoomEnd: 1.24,
     panAmplitudeXNorm: 0.012, panAmplitudeYNorm: -0.01, dollyShiftPx: -185,
@@ -262,7 +262,7 @@ export const CAMERA_PRESET_CATALOG: Readonly<Record<MovingtoonCameraPresetId, Mo
   },
   "action-impact-shake": {
     id: "action-impact-shake", labelKo: "액션 임팩트 셰이크", labelEn: "Action Impact Shake",
-    summaryKo: "타격 순간 급속 펀치인과 감쇠 다중주파수 진동으로 타격감을 전달합니다.",
+    summaryKo: "타격 순간 급속 펀치인과 감쇠 다중주파수 진동으로 타격감을 전달해요.",
     summaryEn: "Sharp punch-in with damped multi-frequency impulse shake at the strike beat.",
     recommendedBpmRange: [124, 165], baseZoomStart: 1.02, baseZoomEnd: 1.2,
     panAmplitudeXNorm: 0.022, panAmplitudeYNorm: -0.018, dollyShiftPx: 64,
@@ -270,7 +270,7 @@ export const CAMERA_PRESET_CATALOG: Readonly<Record<MovingtoonCameraPresetId, Mo
   },
   "vertical-pan-reveal": {
     id: "vertical-pan-reveal", labelKo: "세로 팬 리빌", labelEn: "Vertical Pan Reveal",
-    summaryKo: "세로 스크롤 웹툰의 상→하 시선 이동을 5층 시차로 부드럽게 재현합니다.",
+    summaryKo: "세로 스크롤 웹툰의 상→하 시선 이동을 5층 시차로 부드럽게 재현해요.",
     summaryEn: "Top-to-bottom vertical webtoon reveal with staggered 5-plane depth parallax.",
     recommendedBpmRange: [90, 128], baseZoomStart: 1.05, baseZoomEnd: 1.08,
     panAmplitudeXNorm: 0.008, panAmplitudeYNorm: 0.11, dollyShiftPx: 24,
@@ -278,7 +278,7 @@ export const CAMERA_PRESET_CATALOG: Readonly<Record<MovingtoonCameraPresetId, Mo
   },
   "speedline-pulse": {
     id: "speedline-pulse", labelKo: "스피드라인 펄스", labelEn: "Speedline Pulse",
-    summaryKo: "비트 박자에 맞춰 전경 집중선과 방사형 줌 펄스를 주기적으로 분출합니다.",
+    summaryKo: "비트 박자에 맞춰 전경 집중선과 방사형 줌 펄스를 주기적으로 분출해요.",
     summaryEn: "Rhythmic radial zoom pulse and foreground speedline burst synced to beats.",
     recommendedBpmRange: [128, 175], baseZoomStart: 1.03, baseZoomEnd: 1.18,
     panAmplitudeXNorm: 0.018, panAmplitudeYNorm: -0.014, dollyShiftPx: 82,
@@ -562,7 +562,7 @@ export function validateSafeZoneLayout(
     if (!plane.safeZoneCritical) continue;
     const bounds = plane.projectedBounds;
     if (![bounds.x, bounds.y, bounds.width, bounds.height].every(Number.isFinite) || bounds.width <= 0 || bounds.height <= 0) {
-      throw new RangeError("주요 요소의 경계 좌표는 유한하고 크기는 양수여야 합니다.");
+      throw new RangeError("주요 요소의 경계 좌표는 유한하고 크기는 양수여야 해요.");
     }
     const planeArea = bounds.width * bounds.height;
     const { nudgePx } = autoFitElementToSafeZone(plane.projectedBounds, target);
@@ -635,7 +635,7 @@ export function evaluateParallaxFrame(
 ): EvaluatedParallaxFrame {
   if ((options.fps !== 30 && options.fps !== 60) || !Number.isFinite(scene.durationSec) || scene.durationSec <= 0 ||
       !Number.isFinite(options.frameIndex) || !Number.isFinite(options.intensity ?? 1)) {
-    throw new RangeError("프레임·길이·강도는 유한한 값이어야 하며 FPS는 30 또는 60이어야 합니다.");
+    throw new RangeError("프레임, 길이, 강도는 유한한 값이어야 하며 FPS는 30 또는 60이어야 해요.");
   }
   const fps = options.fps;
   const durationSec = Math.max(0.5, scene.durationSec);
@@ -733,10 +733,10 @@ export function evaluateParallaxSequence(
   scene: MovingtoonCutScene,
   options: Omit<EvaluateParallaxFrameOptions, "frameIndex"> & { readonly sampleCount?: number },
 ): ParallaxSequenceAudit {
-  if (options.fps !== 30 && options.fps !== 60) throw new RangeError("FPS는 30 또는 60이어야 합니다.");
+  if (options.fps !== 30 && options.fps !== 60) throw new RangeError("FPS는 30 또는 60이어야 해요.");
   if (!Number.isFinite(scene.durationSec) || scene.durationSec <= 0 ||
       !Number.isInteger(options.sampleCount ?? 9) || (options.sampleCount ?? 9) < 1 || (options.sampleCount ?? 9) > 1000) {
-    throw new RangeError("유효한 클립 길이와 1~1000개의 정수 표본 수가 필요합니다.");
+    throw new RangeError("유효한 클립 길이와 1~1000개의 정수 표본 수가 필요해요.");
   }
   const totalFrames = Math.max(1, Math.round(Math.max(0.5, scene.durationSec) * options.fps));
   const sampleCount = clamp(Math.floor(options.sampleCount ?? 9), 1, totalFrames);

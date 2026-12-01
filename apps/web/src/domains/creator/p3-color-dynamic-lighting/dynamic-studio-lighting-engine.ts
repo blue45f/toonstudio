@@ -356,7 +356,7 @@ export function renderDynamicLitBuffer(
   const { width, height, albedoRgba, normalRgb, depthBuffer, skinMask } = surface;
   const pixelCount = assertSurfaceGeometry(width, height);
   if (!(albedoRgba instanceof Uint8ClampedArray) || albedoRgba.length !== pixelCount * 4) {
-    throw new RangeError("표면 RGBA 길이는 width × height × 4와 같아야 합니다.");
+    throw new RangeError("표면 RGBA 길이는 width × height × 4와 같아야 해요.");
   }
   assertFloatChannel(normalRgb, pixelCount * 3, -1, 1);
   assertFloatChannel(depthBuffer, pixelCount, 0, 1);

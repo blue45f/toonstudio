@@ -13,16 +13,16 @@ import { collectStudioProjectWorkspaceSnapshots, type StudioProjectWorkspaceSnap
 export function localStudioCopyPayload(
   source: StudioAutosavePayload,
   savedAt: string,
-  newPageId: () => string = () => createSecureRandomUuid("복제본 페이지 ID를 안전하게 만들 수 없습니다."),
+  newPageId: () => string = () => createSecureRandomUuid("복제본 페이지 ID를 안전하게 만들 수 없어요."),
 ): StudioAutosavePayload {
   const ids = new Map<unknown, string>();
   const used = new Set<unknown>(source.pagesList.map((page) => page.id));
   const pagesList = source.pagesList.map((sourcePage) => {
     const id = newPageId();
-    if (!id || used.has(id)) throw new Error("복제본 페이지의 고유 ID를 만들지 못했습니다.");
+    if (!id || used.has(id)) throw new Error("복제본 페이지의 고유 ID를 만들지 못했어요.");
     used.add(id);
     if (typeof sourcePage.id === "string") {
-      if (ids.has(sourcePage.id)) throw new Error("원고에 중복된 페이지 ID가 있습니다.");
+      if (ids.has(sourcePage.id)) throw new Error("원고에 중복된 페이지 ID가 있어요.");
       ids.set(sourcePage.id, id);
     }
     const copy: Omit<typeof sourcePage, "id"> & { id: string } & Pick<PageState, "review" | "dialogueReview"> = { ...sourcePage, id };
@@ -63,13 +63,13 @@ export async function copyStudioProjectWithLocalWorkspace(
   const { storage, authUserId = null, reader } = options;
   const projects = readStudioProjectLibrary(storage).projects;
   const source = projects.find((project) => project.id === sourceId);
-  if (source?.status !== "active") throw new Error("복제할 진행 중인 작업을 찾을 수 없습니다.");
+  if (source?.status !== "active") throw new Error("복제할 진행 중인 작업을 찾을 수 없어요.");
   const documents = readStudioProjectDocuments(storage, source.id).documents
     .filter((document) => document.status !== "trashed");
   const sourceDocumentIds = new Set(documents.map(({ id }) => id));
   if (projects.some((project) => project.id !== source.id &&
     readStudioProjectDocuments(storage, project.id).documents.some(({ id }) => sourceDocumentIds.has(id)))) {
-    throw new Error("다른 프로젝트와 원고 ID가 겹쳐 복제할 수 없습니다.");
+    throw new Error("다른 프로젝트와 원고 ID가 겹쳐 복제할 수 없어요.");
   }
   // 프로젝트 ID로 공유하던 레거시 키는 문서 소유권이 모호하므로 원고 복제에서 읽지 않는다.
   const snapshots = await collectStudioProjectWorkspaceSnapshots({
@@ -83,7 +83,7 @@ export async function copyStudioProjectWithLocalWorkspace(
     binding.provider !== "browser" && binding.provider !== "local-file"
   ));
   if (usesRemoteStorage && (snapshots.length === 0 || snapshots.length < documents.length)) {
-    throw new Error("이 기기에 없는 원고는 복제할 수 없습니다. 원고를 열어 기기에 저장한 후 다시 시도해 주세요.");
+    throw new Error("이 기기에 없는 원고는 복제할 수 없어요. 원고를 열어 기기에 저장한 후 다시 시도해 주세요.");
   }
   const now = options.now ?? new Date().toISOString();
   const copySuffix = " 복사본";

@@ -110,7 +110,7 @@ function clampByte(value: number): number {
 function assertPositiveDimension(value: number, label: string): number {
   const truncated = Math.trunc(value);
   if (!Number.isSafeInteger(truncated) || truncated <= 0 || truncated > 32_768) {
-    throw new RangeError(`${label} 크기는 1~32768 범위의 양의 정수여야 합니다: ${String(value)}`);
+    throw new RangeError(`${label} 크기는 1~32768 범위의 양의 정수여야 해요: ${String(value)}`);
   }
   return truncated;
 }
@@ -140,18 +140,18 @@ export function prepareZeroCopyLayerTransfer(
     if (!layer.visible || layer.opacity <= 0) continue;
     if (layer.width !== safeWidth || layer.height !== safeHeight) {
       throw new RangeError(
-        `레이어(${layer.layerId}) 크기(${layer.width}x${layer.height})가 캔버스(${safeWidth}x${safeHeight})와 일치하지 않습니다.`,
+        `레이어(${layer.layerId}) 크기(${layer.width}x${layer.height})가 캔버스(${safeWidth}x${safeHeight})와 일치하지 않아요.`,
       );
     }
     if (layer.pixelBuffer.byteLength === 0) {
-      throw new RangeError(`레이어(${layer.layerId})의 ArrayBuffer가 이미 분리(detached)되었거나 비어 있습니다.`);
+      throw new RangeError(`레이어(${layer.layerId})의 ArrayBuffer가 이미 분리(detached)되었거나 비어 있어요.`);
     }
 
     const byteOffset = Math.max(0, Math.trunc(layer.byteOffset ?? 0));
     const byteLength = Math.trunc(layer.byteLength ?? expectedByteLength);
     if (byteLength !== expectedByteLength || byteOffset + byteLength > layer.pixelBuffer.byteLength) {
       throw new RangeError(
-        `레이어(${layer.layerId}) 버퍼 범위(offset=${byteOffset}, length=${byteLength})가 RGBA8 기대 바이트(${expectedByteLength})와 맞지 않습니다.`,
+        `레이어(${layer.layerId}) 버퍼 범위(offset=${byteOffset}, length=${byteLength})가 RGBA8 기대 바이트(${expectedByteLength})와 맞지 않아요.`,
       );
     }
 
@@ -363,10 +363,10 @@ export class ZeroCopyExportOrchestrator {
   public exportLayers(request: ZeroCopyExportRequest): Promise<ZeroCopyExportResult> {
     if (request.signal?.aborted) {
       this.cancelledJobs += 1;
-      return Promise.reject(new Error(`제로-카피 익스포트 작업(${request.jobId})이 시작 전 취소되었습니다.`));
+      return Promise.reject(new Error(`제로-카피 익스포트 작업(${request.jobId})이 시작 전 취소됐어요.`));
     }
     if (this.pendingJobs.has(request.jobId)) {
-      return Promise.reject(new Error(`동일한 익스포트 작업 ID(${request.jobId})가 이미 실행 중입니다.`));
+      return Promise.reject(new Error(`동일한 익스포트 작업 ID(${request.jobId})가 이미 실행 중이에요.`));
     }
 
     const prepared = prepareZeroCopyLayerTransfer(request.width, request.height, request.layers);
@@ -379,7 +379,7 @@ export class ZeroCopyExportOrchestrator {
           if (!this.pendingJobs.has(request.jobId)) return;
           this.pendingJobs.delete(request.jobId);
           this.cancelledJobs += 1;
-          reject(new Error(`제로-카피 익스포트 작업(${request.jobId})이 취소되었습니다.`));
+          reject(new Error(`제로-카피 익스포트 작업(${request.jobId})이 취소됐어요.`));
         };
         request.signal.addEventListener("abort", onAbort, { once: true });
         cleanupAbort = () => request.signal?.removeEventListener("abort", onAbort);
@@ -424,7 +424,7 @@ export class ZeroCopyExportOrchestrator {
     for (const [jobId, job] of this.pendingJobs) {
       job.cleanupAbort?.();
       this.cancelledJobs += 1;
-      job.reject(new Error(`익스포트 오케스트레이터가 종료되어 작업(${jobId})이 취소되었습니다.`));
+      job.reject(new Error(`익스포트 오케스트레이터가 종료되어 작업(${jobId})이 취소됐어요.`));
     }
     this.pendingJobs.clear();
   }
@@ -522,7 +522,7 @@ function sanitizeDisplays(displays: readonly DisplayMonitorBounds[]): readonly D
       && Number.isFinite(d.height)
       && d.height > 0,
   );
-  if (valid.length === 0) throw new RangeError("최소 1개 이상의 유효한 디스플레이 경계가 필요합니다.");
+  if (valid.length === 0) throw new RangeError("최소 1개 이상의 유효한 디스플레이 경계가 필요해요.");
   return valid;
 }
 

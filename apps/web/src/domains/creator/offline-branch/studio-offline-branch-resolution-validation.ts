@@ -57,7 +57,7 @@ export function assertStudioOfflineBranchResolutions(
   assertNoConflicts: (object: object, keys: readonly string[], label: string) => void,
 ): void {
   if (doc.resolutions !== undefined) {
-    if (!record(doc.resolutions)) throw new Error("오프라인 충돌 처리 기록이 올바르지 않습니다.");
+    if (!record(doc.resolutions)) throw new Error("오프라인 충돌 처리 기록이 올바르지 않아요.");
     const resolutions = Object.entries(doc.resolutions);
     assertNoConflicts(doc.resolutions, resolutions.map(([id]) => id), "offline branch resolutions");
     const replacements = new Set<string>();
@@ -68,13 +68,13 @@ export function assertStudioOfflineBranchResolutions(
         || resolution.resolvedAt < original.createdAt
         || resolution.resolvedAt > doc.branch.updatedAt
         || doc.receipts[operationId] !== undefined) {
-        throw new Error("오프라인 충돌 처리 기록의 사용자·시각·수신 확인 정보를 검증하지 못했습니다.");
+        throw new Error("오프라인 충돌 처리 기록의 사용자, 시각, 수신 확인 정보를 검증하지 못했어요.");
       }
       if (resolution.replacementOperationId) {
         const replacement = doc.operations[resolution.replacementOperationId];
         if (!replacement || !validStudioOfflineBranchReplacement(original, replacement)
           || replacements.has(replacement.id)) {
-          throw new Error("오프라인 재적용 작업의 원본 연결이 올바르지 않습니다.");
+          throw new Error("오프라인 재적용 작업의 원본 연결이 올바르지 않아요.");
         }
         replacements.add(replacement.id);
       }

@@ -499,25 +499,25 @@ export function evaluateZeroLeakSliceAccess(
 
   if (token.signature !== expectedSig) {
     code = "DENY_SIGNATURE_INVALID";
-    reasonKo = "토큰 무결성 서명이 일치하지 않아 열람을 차단했습니다.";
+    reasonKo = "토큰 무결성 서명이 일치하지 않아 열람을 차단했어요.";
   } else if (token.revoked) {
     code = "DENY_REVOKED";
-    reasonKo = "회수된 권한 토큰입니다. 작가 승인 후 재발급이 필요합니다.";
+    reasonKo = "회수된 권한 토큰이에요. 작가 승인 후 재발급이 필요해요.";
   } else if (Number.isNaN(evaluatedMs) || Number.isNaN(expiresMs) || evaluatedMs >= expiresMs) {
     code = "DENY_EXPIRED";
-    reasonKo = `열람 유효 시각(${token.expiresAtIso})이 만료되어 접근이 차단되었습니다.`;
+    reasonKo = `열람 유효 시각(${token.expiresAtIso})이 만료되어 접근이 차단됐어요.`;
   } else if (
     request.requestedCutNumber < token.allowedCutStart ||
     request.requestedCutNumber > token.allowedCutEnd
   ) {
     code = "DENY_CUT_OUT_OF_RANGE";
-    reasonKo = `요청 컷(${request.requestedCutNumber}컷)이 허용 범위(${token.allowedCutStart}~${token.allowedCutEnd}컷)를 벗어났습니다.`;
+    reasonKo = `요청 컷(${request.requestedCutNumber}컷)이 허용 범위(${token.allowedCutStart}~${token.allowedCutEnd}컷)를 벗어났어요.`;
   } else if (request.requestedResolutionPx > token.maxResolutionPx) {
     code = "DENY_RESOLUTION_EXCEEDED";
-    reasonKo = `요청 해상도(${request.requestedResolutionPx}px)가 역할 상한(${token.maxResolutionPx}px)을 초과했습니다.`;
+    reasonKo = `요청 해상도(${request.requestedResolutionPx}px)가 역할 상한(${token.maxResolutionPx}px)을 초과했어요.`;
   } else if (request.requestsRawLayerExport && !token.allowRawLayerExport) {
     code = "DENY_RAW_EXPORT_FORBIDDEN";
-    reasonKo = `${ZERO_LEAK_ROLE_POLICIES[token.role].labelKo} 역할은 원본 레이어 내보내기가 금지됩니다.`;
+    reasonKo = `${ZERO_LEAK_ROLE_POLICIES[token.role].labelKo} 역할은 원본 레이어 내보내기가 금지돼요.`;
   }
 
   const allowed = code === "ALLOW";

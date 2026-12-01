@@ -228,7 +228,7 @@ describe("pro-craft-engines: 2D->3D 라이팅 매칭 · 굿즈 칼선/CMYK · �
     expect(screen.getByRole("status").textContent).toBe(
       lang === "en"
         ? "Wasm worker offload failed. Please try again."
-        : "Wasm 워커 오프로드에 실패했습니다. 다시 시도해 주세요.",
+        : "Wasm 워커 오프로드에 실패했어요. 다시 시도해 주세요.",
     );
   });
 

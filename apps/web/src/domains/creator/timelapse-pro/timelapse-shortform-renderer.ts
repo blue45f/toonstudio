@@ -99,16 +99,16 @@ export function estimateShortformEncoding(
   const warnings: string[] = [];
   if (!withinDurationLimit) {
     warnings.push(
-      `${platformLabelKo} 권장 최대 길이(${platformMaxDurationSec}초)를 초과합니다(현재 ${roundTo(durationSec, 1)}초).`,
+      `${platformLabelKo} 권장 최대 길이(${platformMaxDurationSec}초)를 초과해요(현재 ${roundTo(durationSec, 1)}초).`,
     );
   }
   if (!withinFileSizeLimit) {
     warnings.push(
-      `${platformLabelKo} 권장 업로드 용량 상한(${formatBytes(platformMaxFileSizeBytes)})을 초과할 수 있습니다.`,
+      `${platformLabelKo} 권장 업로드 용량 상한(${formatBytes(platformMaxFileSizeBytes)})을 초과할 수 있어요.`,
     );
   }
   if (stageCount < 2) {
-    warnings.push("공정 스냅샷이 1단계뿐이라 공정 디졸브 대신 단일 컷 카메라 연출로 생성됩니다.");
+    warnings.push("공정 스냅샷이 1단계뿐이라 공정 디졸브 대신 단일 컷 카메라 연출로 생성돼요.");
   }
 
   return Object.freeze({

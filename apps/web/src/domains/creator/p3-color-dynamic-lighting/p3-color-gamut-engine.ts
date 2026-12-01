@@ -449,7 +449,7 @@ export const PRINT_PROFILES: Readonly<Record<PrintProfileId, PrintProfileSpec>> 
 export function evaluateCmykTac(cmyk: CmykColor, profileId: PrintProfileId): TacEvaluation {
   const profile = PRINT_PROFILES[profileId];
   if ((profileId !== "FOGRA39" && profileId !== "JapanColor2001") || [cmyk.c, cmyk.m, cmyk.y, cmyk.k].some((v) => !Number.isFinite(v) || v < 0 || v > 1)) {
-    throw new RangeError("CMYK 채널은 0~1의 유한한 수이고 알려진 예제 프로파일이어야 합니다.");
+    throw new RangeError("CMYK 채널은 0~1의 유한한 수이고 알려진 예제 프로파일이어야 해요.");
   }
   const totalInkPercent =
     (clamp(cmyk.c, 0, 1) + clamp(cmyk.m, 0, 1) + clamp(cmyk.y, 0, 1) + clamp(cmyk.k, 0, 1)) * 100;
@@ -506,7 +506,7 @@ export function softProofToCmyk(
   if ((profileId !== "FOGRA39" && profileId !== "JapanColor2001") || (space !== "srgb" && space !== "display-p3") ||
       [inputColor.r, inputColor.g, inputColor.b].some((v) => !Number.isFinite(v) || v < 0 || v > 1) ||
       Object.values(options ?? {}).some((v) => v !== undefined && !Number.isFinite(v))) {
-    throw new RangeError("CMYK 근사 계산의 RGB·프로파일·옵션 입력이 올바르지 않습니다.");
+    throw new RangeError("CMYK 근사 계산의 RGB, 프로파일, 옵션 입력이 올바르지 않아요.");
   }
   const gcr = clamp(options?.gcrStrength ?? profile.defaultGcr, 0, 1);
   const richBlackBoost = clamp(options?.richBlackBoost ?? 0.14, 0, 0.35);

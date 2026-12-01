@@ -213,12 +213,12 @@ export type ParseSpatialWearableSessionResult =
   | { readonly ok: true; readonly config: SpatialWearableSessionSnapshot }
   | { readonly ok: false; readonly errorCode: "invalid-json" | "invalid-schema" | "invalid-fields"; readonly messageKo: string; readonly messageEn: string };
 
-export const NON_MEDICAL_BREAK_DISCLAIMER_KO = "비의료 단순 작업 시간 타이머 알림입니다. 생체 측정이나 의학적 피로 진단이 아닙니다.";
+export const NON_MEDICAL_BREAK_DISCLAIMER_KO = "비의료 단순 작업 시간 타이머 알림이에요. 생체 측정이나 의학적 피로 진단이 아니에요.";
 export const NON_MEDICAL_BREAK_DISCLAIMER_EN = "Non-medical elapsed work-time reminder only. Not biometric monitoring or medical diagnosis.";
 export const SPATIAL_ESTIMATE_PROVENANCE: SpatialEstimateProvenance = {
   dataSourceKind: "estimate", badgeLabelKo: "시뮬레이션 · 추정", badgeLabelEn: "Simulated · Estimate",
   hardwareVerified: false, deviceConnected: false, sensorMeasured: false,
-  noticeKo: "정적 프로필·각도·대역폭 가정의 계산 예제입니다. 실기기·센서 계측, 브라우저 지원 확인, WebXR 연결·전송·인증, 원고 반영·저장은 수행하지 않습니다. 의료 판정이 아닙니다.",
+  noticeKo: "고정된 프로필, 각도, 대역폭 가정으로 계산하는 예제예요. 실기기와 센서 계측, 브라우저 지원 확인, WebXR 연결·전송·인증, 원고 반영과 저장은 하지 않아요. 의료 판정이 아니에요.",
   noticeEn: "A calculation example using static profiles, angles, and bandwidth assumptions. No hardware or sensor measurement, browser capability detection, WebXR connection, transport, certification, manuscript changes, or persistence. Not a medical assessment.",
 };
 export const COMFORTABLE_GAZE_MIN_DEG = -15 as const;
@@ -232,12 +232,12 @@ export const SPATIAL_DEVICE_IDS: readonly SpatialDeviceId[] = [
 ];
 
 export const SPATIAL_DEVICE_CATALOG: readonly SpatialDeviceNodeSpec[] = [
-  { id: "vision-pro-webxr", role: "primary-spatial-canvas", formFactor: "spatial-hmd", labelKo: "애플 비전 프로 (WebXR 공간 캔버스)", labelEn: "Apple Vision Pro (WebXR Spatial Canvas)", shortLabelKo: "비전 프로", shortLabelEn: "Vision Pro", roleLabelKo: "WebXR 공간 캔버스", roleLabelEn: "WebXR Spatial Canvas", primaryCanvasCapable: true, headMounted: true, penInputCapable: false, spatialCanvasCapable: true, browserCapabilities: { webXr: "supported", webRtc: "supported", webBluetooth: "unsupported", pointerEvents: "supported" }, channelKind: "canvas-tiles", baseFrameLatencyMs: 11, syncOverheadMs: 8, minBandwidthMbps: 18, targetBandwidthMbps: 42, bandwidthPriority: 5, capabilityNoteKo: "visionOS Safari는 WebXR·WebRTC·시선 핀치 PointerEvents를 지원하며 WebBluetooth는 컴패니언 브리지가 필요합니다.", capabilityNoteEn: "visionOS Safari supports WebXR, WebRTC, and transient PointerEvents; WebBluetooth requires a companion bridge." },
-  { id: "ar-smart-glasses", role: "ar-hud-overlay", formFactor: "optical-ar-glasses", labelKo: "AR 스마트 글래스 (투시·포즈 오버레이)", labelEn: "AR Smart Glasses (Perspective & Pose HUD)", shortLabelKo: "스마트 글래스", shortLabelEn: "AR Glasses", roleLabelKo: "핸즈프리 투시/포즈 HUD", roleLabelEn: "Hands-Free AR HUD", primaryCanvasCapable: false, headMounted: true, penInputCapable: false, spatialCanvasCapable: true, browserCapabilities: { webXr: "partial", webRtc: "supported", webBluetooth: "partial", pointerEvents: "partial" }, channelKind: "hud-telemetry", baseFrameLatencyMs: 14, syncOverheadMs: 9, minBandwidthMbps: 4, targetBandwidthMbps: 12, bandwidthPriority: 3, capabilityNoteKo: "XR 지원 브라우저에서 투시 가이드·마감 타이머 최소 간섭 HUD를 표시하며 일부 기기는 호스트 미러링으로 동작합니다.", capabilityNoteEn: "Renders minimal perspective guides and deadline timers on XR browsers or tethered host displays." },
-  { id: "smart-watch-crown", role: "wearable-controller", formFactor: "wearable-wrist-ring", labelKo: "스마트 워치 · 링 (크라운 다이얼·휴식 알림)", labelEn: "Smart Watch / Ring (Crown Dial & Break Cue)", shortLabelKo: "스마트 워치", shortLabelEn: "Smart Watch", roleLabelKo: "크라운 다이얼 · 작업 시간 알림", roleLabelEn: "Crown Dial & Break Cue", primaryCanvasCapable: false, headMounted: false, penInputCapable: false, spatialCanvasCapable: false, browserCapabilities: { webXr: "unsupported", webRtc: "partial", webBluetooth: "supported", pointerEvents: "partial" }, channelKind: "dial-control", baseFrameLatencyMs: 6, syncOverheadMs: 10, minBandwidthMbps: 0.2, targetBandwidthMbps: 0.8, bandwidthPriority: 4, capabilityNoteKo: "Chromium 호스트에서는 BLE GATT 직접 연동, Safari 계열에서는 WebRTC 컴패니언 릴레이로 크라운·링 입력을 전달합니다.", capabilityNoteEn: "Uses BLE GATT on Chromium hosts or a WebRTC companion bridge on Safari to forward crown and ring gestures." },
-  { id: "mac-studio-primary", role: "primary-desktop-canvas", formFactor: "desktop-workstation", labelKo: "맥 스튜디오 · 맥북 (메인 원고 캔버스)", labelEn: "Mac Studio / MacBook (Primary Canvas Hub)", shortLabelKo: "맥 메인 캔버스", shortLabelEn: "Mac Primary", roleLabelKo: "메인 원고 캔버스 · 허브", roleLabelEn: "Primary Canvas & Hub", primaryCanvasCapable: true, headMounted: false, penInputCapable: false, spatialCanvasCapable: false, browserCapabilities: { webXr: "partial", webRtc: "supported", webBluetooth: "partial", pointerEvents: "supported" }, channelKind: "canvas-tiles", baseFrameLatencyMs: 8, syncOverheadMs: 3, minBandwidthMbps: 10, targetBandwidthMbps: 28, bandwidthPriority: 5, capabilityNoteKo: "고해상도 원고 합성과 로컬 WebRTC 허브 역할을 맡으며 Chromium 계열 브라우저에서 WebBluetooth를 함께 지원합니다.", capabilityNoteEn: "Acts as high-resolution canvas hub and WebRTC coordinator, with WebBluetooth available in Chromium browsers." },
-  { id: "tablet-pen-deck", role: "pen-sub-canvas", formFactor: "pen-tablet", labelKo: "아이패드 · 갤럭시 탭 (펜 서브 캔버스)", labelEn: "iPad / Galaxy Tab (Pen Sub-Canvas Deck)", shortLabelKo: "펜 태블릿", shortLabelEn: "Pen Tablet", roleLabelKo: "필압 펜 입력 · 서브 캔버스", roleLabelEn: "Pen Input Sub-Canvas", primaryCanvasCapable: true, headMounted: false, penInputCapable: true, spatialCanvasCapable: false, browserCapabilities: { webXr: "unsupported", webRtc: "supported", webBluetooth: "partial", pointerEvents: "supported" }, channelKind: "stroke-vectors", baseFrameLatencyMs: 8, syncOverheadMs: 6, minBandwidthMbps: 6, targetBandwidthMbps: 16, bandwidthPriority: 5, capabilityNoteKo: "PointerEvents 필압·기울기·coalesced 샘플을 수집해 메인 허브로 전송하거나 단독 원고 캔버스로 동작합니다.", capabilityNoteEn: "Captures PointerEvents pressure/tilt strokes for host sync or runs standalone as a primary pen canvas." },
-  { id: "phone-reader-mirror", role: "reader-mirror-monitor", formFactor: "mobile-mirror", labelKo: "스마트폰 (9:16 실시간 독자 미러)", labelEn: "Smartphone (9:16 Live Reader Mirror)", shortLabelKo: "폰 9:16 미러", shortLabelEn: "Phone Mirror", roleLabelKo: "9:16 실시간 독자 뷰어 미러", roleLabelEn: "9:16 Live Reader Mirror", primaryCanvasCapable: false, headMounted: false, penInputCapable: false, spatialCanvasCapable: false, browserCapabilities: { webXr: "partial", webRtc: "supported", webBluetooth: "partial", pointerEvents: "supported" }, channelKind: "reader-mirror", baseFrameLatencyMs: 12, syncOverheadMs: 7, minBandwidthMbps: 3, targetBandwidthMbps: 9, bandwidthPriority: 2, capabilityNoteKo: "WebRTC 저지연 미러로 실제 독자 스마트폰 화면 비율(9:16)의 말풍선 크기와 스크롤 호흡을 즉시 확인합니다.", capabilityNoteEn: "Mirrors the active episode in 9:16 over WebRTC to check bubble readability and vertical pacing in real time." },
+  { id: "vision-pro-webxr", role: "primary-spatial-canvas", formFactor: "spatial-hmd", labelKo: "애플 비전 프로 (WebXR 공간 캔버스)", labelEn: "Apple Vision Pro (WebXR Spatial Canvas)", shortLabelKo: "비전 프로", shortLabelEn: "Vision Pro", roleLabelKo: "WebXR 공간 캔버스", roleLabelEn: "WebXR Spatial Canvas", primaryCanvasCapable: true, headMounted: true, penInputCapable: false, spatialCanvasCapable: true, browserCapabilities: { webXr: "supported", webRtc: "supported", webBluetooth: "unsupported", pointerEvents: "supported" }, channelKind: "canvas-tiles", baseFrameLatencyMs: 11, syncOverheadMs: 8, minBandwidthMbps: 18, targetBandwidthMbps: 42, bandwidthPriority: 5, capabilityNoteKo: "visionOS Safari는 WebXR, WebRTC, 시선 핀치 PointerEvents를 지원하며 WebBluetooth는 컴패니언 브리지가 필요해요.", capabilityNoteEn: "visionOS Safari supports WebXR, WebRTC, and transient PointerEvents; WebBluetooth requires a companion bridge." },
+  { id: "ar-smart-glasses", role: "ar-hud-overlay", formFactor: "optical-ar-glasses", labelKo: "AR 스마트 글래스 (투시·포즈 오버레이)", labelEn: "AR Smart Glasses (Perspective & Pose HUD)", shortLabelKo: "스마트 글래스", shortLabelEn: "AR Glasses", roleLabelKo: "핸즈프리 투시/포즈 HUD", roleLabelEn: "Hands-Free AR HUD", primaryCanvasCapable: false, headMounted: true, penInputCapable: false, spatialCanvasCapable: true, browserCapabilities: { webXr: "partial", webRtc: "supported", webBluetooth: "partial", pointerEvents: "partial" }, channelKind: "hud-telemetry", baseFrameLatencyMs: 14, syncOverheadMs: 9, minBandwidthMbps: 4, targetBandwidthMbps: 12, bandwidthPriority: 3, capabilityNoteKo: "XR 지원 브라우저에서 투시 가이드·마감 타이머 최소 간섭 HUD를 표시하며 일부 기기는 호스트 미러링으로 동작해요.", capabilityNoteEn: "Renders minimal perspective guides and deadline timers on XR browsers or tethered host displays." },
+  { id: "smart-watch-crown", role: "wearable-controller", formFactor: "wearable-wrist-ring", labelKo: "스마트 워치 · 링 (크라운 다이얼·휴식 알림)", labelEn: "Smart Watch / Ring (Crown Dial & Break Cue)", shortLabelKo: "스마트 워치", shortLabelEn: "Smart Watch", roleLabelKo: "크라운 다이얼 · 작업 시간 알림", roleLabelEn: "Crown Dial & Break Cue", primaryCanvasCapable: false, headMounted: false, penInputCapable: false, spatialCanvasCapable: false, browserCapabilities: { webXr: "unsupported", webRtc: "partial", webBluetooth: "supported", pointerEvents: "partial" }, channelKind: "dial-control", baseFrameLatencyMs: 6, syncOverheadMs: 10, minBandwidthMbps: 0.2, targetBandwidthMbps: 0.8, bandwidthPriority: 4, capabilityNoteKo: "Chromium 호스트에서는 BLE GATT 직접 연동, Safari 계열에서는 WebRTC 컴패니언 릴레이로 크라운·링 입력을 전달해요.", capabilityNoteEn: "Uses BLE GATT on Chromium hosts or a WebRTC companion bridge on Safari to forward crown and ring gestures." },
+  { id: "mac-studio-primary", role: "primary-desktop-canvas", formFactor: "desktop-workstation", labelKo: "맥 스튜디오 · 맥북 (메인 원고 캔버스)", labelEn: "Mac Studio / MacBook (Primary Canvas Hub)", shortLabelKo: "맥 메인 캔버스", shortLabelEn: "Mac Primary", roleLabelKo: "메인 원고 캔버스 · 허브", roleLabelEn: "Primary Canvas & Hub", primaryCanvasCapable: true, headMounted: false, penInputCapable: false, spatialCanvasCapable: false, browserCapabilities: { webXr: "partial", webRtc: "supported", webBluetooth: "partial", pointerEvents: "supported" }, channelKind: "canvas-tiles", baseFrameLatencyMs: 8, syncOverheadMs: 3, minBandwidthMbps: 10, targetBandwidthMbps: 28, bandwidthPriority: 5, capabilityNoteKo: "고해상도 원고 합성과 로컬 WebRTC 허브 역할을 맡으며 Chromium 계열 브라우저에서 WebBluetooth를 함께 지원해요.", capabilityNoteEn: "Acts as high-resolution canvas hub and WebRTC coordinator, with WebBluetooth available in Chromium browsers." },
+  { id: "tablet-pen-deck", role: "pen-sub-canvas", formFactor: "pen-tablet", labelKo: "아이패드 · 갤럭시 탭 (펜 서브 캔버스)", labelEn: "iPad / Galaxy Tab (Pen Sub-Canvas Deck)", shortLabelKo: "펜 태블릿", shortLabelEn: "Pen Tablet", roleLabelKo: "필압 펜 입력 · 서브 캔버스", roleLabelEn: "Pen Input Sub-Canvas", primaryCanvasCapable: true, headMounted: false, penInputCapable: true, spatialCanvasCapable: false, browserCapabilities: { webXr: "unsupported", webRtc: "supported", webBluetooth: "partial", pointerEvents: "supported" }, channelKind: "stroke-vectors", baseFrameLatencyMs: 8, syncOverheadMs: 6, minBandwidthMbps: 6, targetBandwidthMbps: 16, bandwidthPriority: 5, capabilityNoteKo: "PointerEvents 필압, 기울기, coalesced 샘플을 수집해 메인 허브로 전송하거나 단독 원고 캔버스로 동작해요.", capabilityNoteEn: "Captures PointerEvents pressure/tilt strokes for host sync or runs standalone as a primary pen canvas." },
+  { id: "phone-reader-mirror", role: "reader-mirror-monitor", formFactor: "mobile-mirror", labelKo: "스마트폰 (9:16 실시간 독자 미러)", labelEn: "Smartphone (9:16 Live Reader Mirror)", shortLabelKo: "폰 9:16 미러", shortLabelEn: "Phone Mirror", roleLabelKo: "9:16 실시간 독자 뷰어 미러", roleLabelEn: "9:16 Live Reader Mirror", primaryCanvasCapable: false, headMounted: false, penInputCapable: false, spatialCanvasCapable: false, browserCapabilities: { webXr: "partial", webRtc: "supported", webBluetooth: "partial", pointerEvents: "supported" }, channelKind: "reader-mirror", baseFrameLatencyMs: 12, syncOverheadMs: 7, minBandwidthMbps: 3, targetBandwidthMbps: 9, bandwidthPriority: 2, capabilityNoteKo: "WebRTC 저지연 미러로 실제 독자 스마트폰 화면 비율(9:16)의 말풍선 크기와 스크롤 호흡을 즉시 확인해요.", capabilityNoteEn: "Mirrors the active episode in 9:16 over WebRTC to check bubble readability and vertical pacing in real time." },
 ];
 
 export const MULTI_DEVICE_PRESETS: readonly MultiDevicePresetSpec[] = [
@@ -250,9 +250,9 @@ export const MULTI_DEVICE_PRESETS: readonly MultiDevicePresetSpec[] = [
 export const WEARABLE_DIAL_MODES: readonly WearableDialMode[] = ["brush-size", "canvas-zoom", "timeline-scrub", "undo-redo"];
 export const DEFAULT_WEARABLE_CONTROL_STATE: WearableStudioControlState = { brushSizePx: 18, canvasZoomPct: 100, timelineFrame: 12, timelineMaxFrames: 120, historyIndex: 24, historyMaxIndex: 40 };
 export const AR_HUD_PRESETS: readonly ArHudPresetSpec[] = [
-  { id: "perspective-grid-minimal", labelKo: "투시 그리드 최소 간섭", labelEn: "Minimal Perspective Grid", defaultGridType: "2-point", defaultGridOpacityPct: 18, showPoseOverlay: false, showDeadlineTimer: true, summaryKo: "외곽 2점 투시 안내선과 우측 상단 마감 타이머만 얇게 띄워 중앙 시야를 확보합니다.", summaryEn: "Projects subtle peripheral 2-point guide lines and a compact corner deadline timer." },
-  { id: "pose-silhouette-whisper", labelKo: "포즈 실루엣 오버레이", labelEn: "Pose Silhouette Whisper", defaultGridType: "1-point", defaultGridOpacityPct: 14, showPoseOverlay: true, showDeadlineTimer: true, summaryKo: "우측 주변 시야에 3D 포즈 실루엣 윤곽을 투사하고 중앙 드로잉 시야는 비워 둡니다.", summaryEn: "Places a light 3D pose silhouette in the peripheral band while keeping central gaze clear." },
-  { id: "deadline-focus-only", labelKo: "마감 타이머 초저간섭", labelEn: "Deadline Focus Only", defaultGridType: "none", defaultGridOpacityPct: 10, showPoseOverlay: false, showDeadlineTimer: true, summaryKo: "그리드·포즈를 끄고 가장자리 마감 타이머만 유지해 시야 점유율을 최소화합니다.", summaryEn: "Keeps only the corner deadline counter visible for minimum visual obstruction." },
+  { id: "perspective-grid-minimal", labelKo: "투시 그리드 최소 간섭", labelEn: "Minimal Perspective Grid", defaultGridType: "2-point", defaultGridOpacityPct: 18, showPoseOverlay: false, showDeadlineTimer: true, summaryKo: "외곽 2점 투시 안내선과 우측 상단 마감 타이머만 얇게 띄워 중앙 시야를 확보해요.", summaryEn: "Projects subtle peripheral 2-point guide lines and a compact corner deadline timer." },
+  { id: "pose-silhouette-whisper", labelKo: "포즈 실루엣 오버레이", labelEn: "Pose Silhouette Whisper", defaultGridType: "1-point", defaultGridOpacityPct: 14, showPoseOverlay: true, showDeadlineTimer: true, summaryKo: "우측 주변 시야에 3D 포즈 실루엣 윤곽을 투사하고 중앙 드로잉 시야는 비워 둬요.", summaryEn: "Places a light 3D pose silhouette in the peripheral band while keeping central gaze clear." },
+  { id: "deadline-focus-only", labelKo: "마감 타이머 초저간섭", labelEn: "Deadline Focus Only", defaultGridType: "none", defaultGridOpacityPct: 10, showPoseOverlay: false, showDeadlineTimer: true, summaryKo: "그리드·포즈를 끄고 가장자리 마감 타이머만 유지해 시야 점유율을 최소화해요.", summaryEn: "Keeps only the corner deadline counter visible for minimum visual obstruction." },
 ];
 export const DEFAULT_SPATIAL_RIG_INPUT: NormalizedSpatialRigInput = { eyeHeightM: 1.22, viewingDistanceM: 1.35, horizontalFovDeg: 95, verticalFovDeg: 70, gazePitchDeg: -8, panelCurvatureDeg: 24 };
 
@@ -351,47 +351,47 @@ export function computeMultiDeviceTopology(options: ComputeMultiDeviceTopologyOp
 
   const conflicts: TopologyConflict[] = [];
   if (activeDevices.length === 0) {
-    addConflict(conflicts, "empty-topology", "critical", [], "선택된 디바이스가 없습니다", "No active devices selected",
-      "최소 1대 이상의 메인 캔버스 기기(맥·비전 프로·펜 태블릿)를 활성화해야 합니다.", "Enable at least one primary canvas device (Mac, Vision Pro, or Pen Tablet).",
+    addConflict(conflicts, "empty-topology", "critical", [], "선택된 디바이스가 없어요", "No active devices selected",
+      "최소 1대 이상의 메인 캔버스 기기(맥·비전 프로·펜 태블릿)를 활성화해야 해요.", "Enable at least one primary canvas device (Mac, Vision Pro, or Pen Tablet).",
       "프리셋에서 작업 조합을 고르거나 메인 캔버스 노드를 켜세요.", "Pick a preset or enable a primary canvas device.");
   } else if (primaryCanvasDeviceId === null) {
-    addConflict(conflicts, "no-primary-canvas", "critical", activeDeviceIds, "메인 캔버스 권한 기기가 없습니다", "Missing primary canvas host",
-      "보조 기기(워치·폰 미러·스마트 글래스)만 활성화되어 원고 캔버스를 호스팅할 노드가 없습니다.", "Only companion devices are active without a primary canvas host.",
+    addConflict(conflicts, "no-primary-canvas", "critical", activeDeviceIds, "메인 캔버스 권한 기기가 없어요", "Missing primary canvas host",
+      "보조 기기(워치·폰 미러·스마트 글래스)만 활성화되어 원고 캔버스를 호스팅할 노드가 없어요.", "Only companion devices are active without a primary canvas host.",
       "맥 메인 캔버스, 비전 프로, 또는 펜 태블릿 중 1대 이상을 켜세요.", "Enable Mac Primary, Vision Pro, or Pen Tablet as the canvas host.");
   }
   if (hasVisionPro && hasArGlasses) {
     addConflict(conflicts, "optical-headset-overlap", "critical", ["vision-pro-webxr", "ar-smart-glasses"], "두부 착용 디스플레이 역할 충돌", "Head-mounted display overlap",
-      "애플 비전 프로와 AR 스마트 글래스는 동시에 착용할 수 없는 두부 디스플레이 노드입니다.", "Apple Vision Pro and AR Smart Glasses cannot be worn simultaneously.",
+      "애플 비전 프로와 AR 스마트 글래스는 동시에 착용할 수 없는 두부 디스플레이 노드예요.", "Apple Vision Pro and AR Smart Glasses cannot be worn simultaneously.",
       "공간 작업에는 비전 프로만, 이동형 투시 HUD에는 스마트 글래스만 선택하세요.", "Keep either Vision Pro for spatial immersion or AR Glasses for light HUD.");
   }
   if (hasVisionPro && hasMac) {
     addConflict(conflicts, "primary-canvas-authority-conflict", "warn", ["mac-studio-primary", "vision-pro-webxr"], "메인 캔버스 권한 이중 배치 주의", "Dual primary canvas authority",
-      "맥과 비전 프로가 모두 메인 캔버스 후보입니다. 맥을 허브, 비전 프로를 공간 뷰포트로 우선 배정했습니다.", "Both Mac and Vision Pro can host the primary canvas; Mac is pinned as hub and Vision Pro as spatial viewport.",
+      "맥과 비전 프로가 모두 메인 캔버스 후보예요. 맥을 허브, 비전 프로를 공간 뷰포트로 우선 배정했어요.", "Both Mac and Vision Pro can host the primary canvas; Mac is pinned as hub and Vision Pro as spatial viewport.",
       "지연과 대역폭을 줄이려면 비전 프로 단독 또는 맥+태블릿으로 분리하세요.", "Split into Vision Pro solo or Mac + Tablet for tighter latency.");
   }
   if (hasWatch && hasVisionPro && !hasMac) {
     addConflict(conflicts, "bluetooth-safari-bridge-needed", "info", ["smart-watch-crown", "vision-pro-webxr"], "WebBluetooth 미지원 → 컴패니언 릴레이 적용", "WebBluetooth unavailable on visionOS — companion bridge required",
-      "visionOS Safari는 WebBluetooth를 지원하지 않아 워치 크라운 입력이 WebRTC 컴패니언 채널로 우회 추정됩니다.", "visionOS Safari lacks WebBluetooth, routing watch crown gestures through a WebRTC companion bridge.",
+      "visionOS Safari는 WebBluetooth를 지원하지 않아 워치 크라운 입력이 WebRTC 컴패니언 채널로 우회 추정돼요.", "visionOS Safari lacks WebBluetooth, routing watch crown gestures through a WebRTC companion bridge.",
       "WebRTC 컴패니언 브리지를 유지하거나 Chromium 호스트를 함께 사용하세요.", "Keep the WebRTC companion relay active or pair with a Chromium host.");
   }
   if (hasVisionPro && !hasTablet && !hasMac) {
     addConflict(conflicts, "pen-precision-advisory", "info", ["vision-pro-webxr"], "정밀 펜선 작업 시 펜 태블릿 페어링 권장", "Pen tablet recommended for fine lineart",
-      "비전 프로 단독 모드는 콘티·구도·3D 포즈 검토에 적합하며 정밀 필압 선화는 태블릿 데크와 함께 쓸 때 안정적입니다.", "Vision Pro solo excels at layout and 3D posing; pair a pen tablet for precision inking.",
+      "비전 프로 단독 모드는 콘티, 구도, 3D 포즈 검토에 적합하며 정밀 필압 선화는 태블릿 데크와 함께 쓸 때 안정적이에요.", "Vision Pro solo excels at layout and 3D posing; pair a pen tablet for precision inking.",
       "선화 단계에서는 아이패드/갤럭시 탭 펜 데크를 켜세요.", "Enable Pen Tablet when moving to final inking.");
   }
   if (totalMinBw > availableLinkBandwidthMbps) {
     addConflict(conflicts, "bandwidth-oversubscribed", "critical", activeDeviceIds, "가용 대역폭이 최소 요구량보다 부족함 (추정)", "Available bandwidth below minimum demand (est.)",
-      `최소 필요 ${round1(totalMinBw)} Mbps 대비 현재 링크 ${availableLinkBandwidthMbps} Mbps로 프레임 드롭 위험이 큽니다.`, `Minimum demand (${round1(totalMinBw)} Mbps) exceeds available link (${availableLinkBandwidthMbps} Mbps).`,
+      `최소 필요 ${round1(totalMinBw)} Mbps 대비 현재 링크 ${availableLinkBandwidthMbps} Mbps로 프레임 드롭 위험이 커요.`, `Minimum demand (${round1(totalMinBw)} Mbps) exceeds available link (${availableLinkBandwidthMbps} Mbps).`,
       "링크 대역폭을 확보하거나 보조 미러/AR 오버레이를 잠시 끄세요.", "Increase link capacity or disable secondary mirror/HUD nodes.");
   } else if (totalTargetBw > availableLinkBandwidthMbps) {
     addConflict(conflicts, "bandwidth-oversubscribed", "warn", activeDeviceIds, "권장 대역폭 초과 — 우선순위 배분 적용 (추정)", "Target bandwidth exceeded — priority throttling active (est.)",
-      `권장 합계 ${totalTargetBw} Mbps가 링크 ${availableLinkBandwidthMbps} Mbps를 넘어 메인 캔버스·펜 데크에 우선 배분했습니다.`, `Target sum (${totalTargetBw} Mbps) exceeds ${availableLinkBandwidthMbps} Mbps; canvas and pen channels prioritized.`,
-      "Wi-Fi 6E 로컬망 또는 USB 하이브리드 전환을 권장합니다.", "Switch to Wi-Fi 6E LAN or USB tether hybrid for full bitrate.");
+      `권장 합계 ${totalTargetBw} Mbps가 링크 ${availableLinkBandwidthMbps} Mbps를 넘어 메인 캔버스·펜 데크에 우선 배분했어요.`, `Target sum (${totalTargetBw} Mbps) exceeds ${availableLinkBandwidthMbps} Mbps; canvas and pen channels prioritized.`,
+      "Wi-Fi 6E 로컬망 또는 USB 하이브리드 전환을 권장해요.", "Switch to Wi-Fi 6E LAN or USB tether hybrid for full bitrate.");
   }
   if (totalEndToEndMs > TARGET_STROKE_LATENCY_BUDGET_MS && activeDevices.length > 0) {
     addConflict(conflicts, "latency-budget-exceeded", totalEndToEndMs > 45 ? "critical" : "warn", activeDeviceIds,
       `추정 동기화 지연 ${totalEndToEndMs}ms (권장 ${TARGET_STROKE_LATENCY_BUDGET_MS}ms 이하)`, `Estimated sync latency ${totalEndToEndMs}ms (target <= ${TARGET_STROKE_LATENCY_BUDGET_MS}ms)`,
-      "릴레이 경유 또는 대역폭 혼잡으로 펜 획·뷰포트 동기화 지연이 권장 예산보다 높게 추정됩니다.", "Relay hops or congestion push estimated sync latency above the target stroke budget.",
+      "릴레이 경유 또는 대역폭 혼잡으로 펜 획·뷰포트 동기화 지연이 권장 예산보다 높게 추정돼요.", "Relay hops or congestion push estimated sync latency above the target stroke budget.",
       "전송 방식을 로컬 LAN WebRTC 또는 USB 하이브리드로 전환하세요.", "Switch to LAN WebRTC or USB Tether Hybrid.");
   }
 
@@ -480,30 +480,30 @@ export function computeSpatialCanvasRig(rawInput: SpatialCanvasRigInput): Spatia
   let ergonomicsScore = 100;
   if (neckFlexionStatus === "strain-risk") {
     ergonomicsScore -= 34;
-    recommendationsKo.push(input.gazePitchDeg > 0 ? "시선이 눈높이 위로 올라가 목 뒤쪽 부담이 커집니다. 시선 하향각을 0°~-15°로 낮추세요." : "시선이 -22° 아래로 과도하게 숙여집니다. 패널 높이를 올려 0°~-15° 범위로 맞추세요.");
+    recommendationsKo.push(input.gazePitchDeg > 0 ? "시선이 눈높이 위로 올라가 목 뒤쪽 부담이 커져요. 시선 하향각을 0°~-15°로 낮추세요." : "시선이 -22° 아래로 과도하게 숙여져요. 패널 높이를 올려 0°~-15° 범위로 맞추세요.");
     recommendationsEn.push(input.gazePitchDeg > 0 ? "Upward gaze increases cervical strain. Lower the panel into 0° to -15°." : "Steep downward pitch below -22° increases neck flexion. Raise the panel into 0° to -15°.");
   } else if (neckFlexionStatus === "caution") {
     ergonomicsScore -= 14;
-    recommendationsKo.push("편안한 시선 하향각(0°~-15°) 경계에 가깝습니다. 메인 패널 높이를 소폭 조정하세요.");
+    recommendationsKo.push("편안한 시선 하향각(0°~-15°) 경계에 가까워요. 메인 패널 높이를 소폭 조정하세요.");
     recommendationsEn.push("Gaze angle sits just outside the 0° to -15° comfort band; nudge panel height.");
   }
   if (vergenceComfortStatus === "too-close") {
     ergonomicsScore -= 22;
-    recommendationsKo.push("시청 거리가 0.85m 미만이라 초점 피로가 커질 수 있습니다. 1.2~1.6m 거리를 권장합니다.");
+    recommendationsKo.push("시청 거리가 0.85m 미만이라 초점 피로가 커질 수 있어요. 1.2~1.6m 거리를 권장해요.");
     recommendationsEn.push("Viewing distance under 0.85m increases vergence fatigue; 1.2m–1.6m is preferred.");
   } else if (vergenceComfortStatus === "far-detail-caution") {
     ergonomicsScore -= 12;
-    recommendationsKo.push("시청 거리가 2.2m를 넘어 작은 말풍선·세부 선화 판독이 어려워질 수 있습니다.");
+    recommendationsKo.push("시청 거리가 2.2m를 넘어 작은 말풍선·세부 선화 판독이 어려워질 수 있어요.");
     recommendationsEn.push("Distance beyond 2.2m may reduce fine lineart and caption legibility.");
   }
   if (shoulderReachStatus !== "comfortable") {
     ergonomicsScore -= 12;
-    recommendationsKo.push("우측 3D 포즈 스테이지 거리를 0.8~2.0m 안으로 맞추면 어깨 회전 부담이 줄어듭니다.");
+    recommendationsKo.push("우측 3D 포즈 스테이지 거리를 0.8~2.0m 안으로 맞추면 어깨 회전 부담이 줄어들어요.");
     recommendationsEn.push("Keep the right 3D pose stage within 0.8m–2.0m for comfortable inspection.");
   }
   if (horizontalHeadSweepDeg > 95) {
     ergonomicsScore -= 10;
-    recommendationsKo.push("좌우 패널 사이 고개 회전 폭이 95°를 넘습니다. FOV나 곡률을 소폭 조절하세요.");
+    recommendationsKo.push("좌우 패널 사이 고개 회전 폭이 95°를 넘어요. FOV나 곡률을 소폭 조절하세요.");
     recommendationsEn.push("Total head sweep exceeds 95°; narrow FOV or increase curvature slightly.");
   }
 
@@ -515,7 +515,7 @@ export function computeSpatialCanvasRig(rawInput: SpatialCanvasRigInput): Spatia
       comfortableGazeMinDeg: COMFORTABLE_GAZE_MIN_DEG, comfortableGazeMaxDeg: COMFORTABLE_GAZE_MAX_DEG,
       isWithinComfortableGazeBand, neckFlexionStatus, horizontalHeadSweepDeg,
       shoulderReachStatus, vergenceComfortStatus, ergonomicsScore: clamp(ergonomicsScore, 0, 100),
-      summaryKo: neckFlexionStatus === "comfortable" ? `시선 하향각 ${input.gazePitchDeg}°로 편안한 구간(0°~-15°) 안에 배치되었습니다.` : neckFlexionStatus === "caution" ? `시선 각도 ${input.gazePitchDeg}°로 편안한 하향각(0°~-15°)을 소폭 벗어났습니다.` : `시선 각도 ${input.gazePitchDeg}°로 목·어깨 부담 구간입니다. 0°~-15°로 조정을 권장합니다.`,
+      summaryKo: neckFlexionStatus === "comfortable" ? `시선 하향각 ${input.gazePitchDeg}°로 편안한 구간(0°~-15°) 안에 배치됐어요.` : neckFlexionStatus === "caution" ? `시선 각도 ${input.gazePitchDeg}°로 편안한 하향각(0°~-15°)을 소폭 벗어났어요.` : `시선 각도 ${input.gazePitchDeg}°로 목·어깨 부담 구간이에요. 0°~-15°로 조정을 권장해요.`,
       summaryEn: neckFlexionStatus === "comfortable" ? `Gaze pitch ${input.gazePitchDeg}° stays inside the comfortable 0° to -15° band.` : neckFlexionStatus === "caution" ? `Gaze pitch ${input.gazePitchDeg}° sits slightly outside 0° to -15°.` : `Gaze pitch ${input.gazePitchDeg}° is in a neck/shoulder strain zone; adjust into 0° to -15°.`,
       recommendationsKo, recommendationsEn,
     },
@@ -538,7 +538,7 @@ export function resolveWearableDialAction(input: WearableDialActionInput): Weara
     return {
       mode, nextMode, gesture, detentDelta: 0, commandId: "studio.wearable.mode-cycle",
       previousValue: value, nextValue: value, unit, clamped: false, hapticPattern: "double-confirm", nextState: norm,
-      summaryKo: `더블 탭으로 다이얼 모드를 전환했습니다 (${mode} → ${nextMode}).`, summaryEn: `Double tap cycled dial mode (${mode} -> ${nextMode}).`,
+      summaryKo: `더블 탭으로 다이얼 모드를 전환했어요 (${mode} → ${nextMode}).`, summaryEn: `Double tap cycled dial mode (${mode} -> ${nextMode}).`,
     };
   }
 
@@ -579,7 +579,7 @@ export function resolveWearableDialAction(input: WearableDialActionInput): Weara
     previousValue: spec.prev, nextValue: next, unit: spec.unit, clamped,
     hapticPattern: isPress ? "detent-notch" : clamped ? "boundary-thud" : delta === 0 ? "none" : spec.haptic,
     nextState,
-    summaryKo: isPress ? `크라운 클릭으로 ${spec.labelKo}을(를) 기본값(${next}${spec.unit})으로 복원했습니다.` : `${spec.labelKo} ${spec.prev}${spec.unit} → ${next}${spec.unit}.`,
+    summaryKo: isPress ? `크라운 클릭으로 ${spec.labelKo}을(를) 기본값(${next}${spec.unit})으로 복원했어요.` : `${spec.labelKo} ${spec.prev}${spec.unit} → ${next}${spec.unit}.`,
     summaryEn: isPress ? `Crown press reset ${spec.labelEn} to ${next}${spec.unit}.` : `Adjusted ${spec.labelEn} from ${spec.prev}${spec.unit} to ${next}${spec.unit}.`,
   };
 }
@@ -603,10 +603,10 @@ export function evaluateSessionBreakReminder(input: SessionBreakReminderInput): 
   const recommendedRestMinutes = status === "extended-session" ? 10 : status === "break-due" ? 5 : status === "micro-break-suggested" ? 1 : 0;
   const watchHapticCue: WatchBreakHapticCue = !hapticOn || status === "working" ? "none" : status === "micro-break-suggested" ? "gentle-pulse" : "two-pulse-reminder";
   const messageKo =
-    status === "extended-session" ? `연속 작업 ${elapsedWorkMinutes}분 경과 · 설정 주기(${effectiveBreakIntervalMinutes}분)를 크게 넘겨 10분 휴식을 권장합니다.`
-      : status === "break-due" ? `설정 작업 주기 ${effectiveBreakIntervalMinutes}분에 도달했습니다. 5분 정도 손목·시야를 쉬어 주세요.`
-        : status === "micro-break-suggested" ? `${elapsedWorkMinutes}분 경과 · 잠깐 먼 곳을 보며 1분 가볍게 숨을 고르는 타이밍입니다.`
-          : `작업 시작 ${elapsedWorkMinutes}분 경과 · 다음 휴식 타이머까지 ${remaining}분 남았습니다.`;
+    status === "extended-session" ? `연속 작업 ${elapsedWorkMinutes}분 경과 · 설정 주기(${effectiveBreakIntervalMinutes}분)를 크게 넘겨 10분 휴식을 권장해요.`
+      : status === "break-due" ? `설정 작업 주기 ${effectiveBreakIntervalMinutes}분에 도달했어요. 5분 정도 손목·시야를 쉬어 주세요.`
+        : status === "micro-break-suggested" ? `${elapsedWorkMinutes}분 경과 · 잠깐 먼 곳을 보며 1분 가볍게 숨을 고르는 타이밍이에요.`
+          : `작업 시작 ${elapsedWorkMinutes}분 경과 · 다음 휴식 타이머까지 ${remaining}분 남았어요.`;
   const messageEn =
     status === "extended-session" ? `${elapsedWorkMinutes} min session (past ${effectiveBreakIntervalMinutes} min timer). Take a 10+ min break.`
       : status === "break-due" ? `Reached your ${effectiveBreakIntervalMinutes} min timer. Pause for a 5 min rest.`
@@ -651,7 +651,7 @@ export function buildArGlassesHudProfile(options: ArGlassesHudOptions): ArGlasse
     dataSourceKind: "estimate", presetId: preset.id, perspectiveGridType, gridOpacityPct,
     showPoseOverlay: preset.showPoseOverlay, showDeadlineTimer, deadlineRemainingMinutes, peripheralCorner,
     estimatedFovOcclusionPct, interferenceGrade, centerSafeZoneClear, hudElements,
-    noteKo: centerSafeZoneClear ? "중앙 60% 드로잉 시야를 방해하지 않는 최소 간섭 주변부 HUD 구성입니다 (추정)." : "그리드 불투명도 또는 오버레이 점유가 높습니다. 불투명도를 25% 이하로 낮추면 중앙 시야가 쾌적합니다.",
+    noteKo: centerSafeZoneClear ? "중앙 60% 드로잉 시야를 방해하지 않는 최소 간섭 주변부 HUD 구성이에요 (추정)." : "그리드 불투명도 또는 오버레이 점유가 높아요. 불투명도를 25% 이하로 낮추면 중앙 시야가 쾌적해요.",
     noteEn: centerSafeZoneClear ? "Peripheral-only minimal HUD keeps the central 60% drawing gaze cone unobstructed (est.)." : "Grid opacity or overlay coverage is high; reduce opacity below 25% for clearer central vision.",
   };
 }
@@ -683,20 +683,20 @@ export function exportSpatialWearableSessionJson(input: SpatialWearableSessionSn
 /** 세션 설정 JSON을 fail-closed 방식으로 검증·복원한다. */
 export function parseSpatialWearableSessionJson(rawJson: string): ParseSpatialWearableSessionResult {
   if (typeof rawJson !== "string" || rawJson.length > MAX_SPATIAL_JSON_CHARS) return {
-    ok: false, errorCode: "invalid-json", messageKo: "JSON 예제는 최대 1048576자입니다.", messageEn: "JSON is limited to 1048576 characters.",
+    ok: false, errorCode: "invalid-json", messageKo: "JSON 예제는 최대 1048576자예요.", messageEn: "JSON is limited to 1048576 characters.",
   };
   let parsed: unknown;
   try { parsed = JSON.parse(rawJson); } catch {
-    return { ok: false, errorCode: "invalid-json", messageKo: "유효한 JSON 형식이 아닙니다.", messageEn: "Input is not valid JSON." };
+    return { ok: false, errorCode: "invalid-json", messageKo: "유효한 JSON 형식이 아니에요.", messageEn: "Input is not valid JSON." };
   }
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)
     || !("schema" in parsed) || parsed.schema !== SPATIAL_WEARABLE_SCHEMA_ID || !("config" in parsed)
     || typeof parsed.config !== "object" || parsed.config === null || Array.isArray(parsed.config)) {
-    return { ok: false, errorCode: "invalid-schema", messageKo: "지원 스키마와 config 객체가 필요합니다.", messageEn: "Expected the supported schema and config object." };
+    return { ok: false, errorCode: "invalid-schema", messageKo: "지원 스키마와 config 객체가 필요해요.", messageEn: "Expected the supported schema and config object." };
   }
   try {
     return { ok: true, config: validateSpatialSnapshot(parsed.config, SPATIAL_DEVICE_IDS) };
   } catch {
-    return { ok: false, errorCode: "invalid-fields", messageKo: "중복 기기·미지원 값·유한 범위를 벗어난 수치가 있습니다. 원문을 확인하세요.", messageEn: "Duplicate devices, unsupported values, or out-of-range numbers. Review the original JSON." };
+    return { ok: false, errorCode: "invalid-fields", messageKo: "중복 기기·미지원 값·유한 범위를 벗어난 수치가 있어요. 원문을 확인하세요.", messageEn: "Duplicate devices, unsupported values, or out-of-range numbers. Review the original JSON." };
   }
 }

@@ -508,8 +508,8 @@ export function resolveRuntimeBoundary(
       ? ["Tauri / Electron Native FFI Bridge", silicon.npuTpu.nativeDelegate, `OS Core Pinning (${silicon.cpu.nativeSimdWidthBits}-bit SIMD)`]
       : [],
     boundarySummaryKo: isNativePlan
-      ? "네이티브 셸용 배정 계획입니다. 현재 미리보기는 FFI·드라이버·장치에 접근하지 않으며 실제 브리지는 연결되지 않았습니다."
-      : "브라우저용 배정 계획입니다. WASM·WebGPU·WebNN·SharedArrayBuffer 지원을 조회하거나 실행하지 않았으며 실제 드라이버 접근은 연결되지 않았습니다.",
+      ? "네이티브 셸용 배정 계획이에요. 현재 미리보기는 FFI, 드라이버, 장치에 접근하지 않으며 실제 브리지는 연결되지 않았어요."
+      : "브라우저용 배정 계획이에요. WASM·WebGPU·WebNN·SharedArrayBuffer 지원을 조회하거나 실행하지 않았으며 실제 드라이버 접근은 연결되지 않았어요.",
     boundarySummaryEn: isNativePlan
       ? "Native-shell dispatch plan only. This preview does not access FFI, drivers, or devices; no native bridge is connected."
       : "Browser dispatch plan only. WASM, WebGPU, WebNN, and SharedArrayBuffer have not been probed or executed; no driver access is connected.",
@@ -668,7 +668,7 @@ export function buildSiliconFullPowerPlan(input?: ToonSiliconDispatchInput): Too
     activeWorkloadRoute,
     runtimeState: { hardwareProbed: false, gpuExecuted: false, nativeBridgeExecuted: false, workersStarted: false, persisted: false },
     honestyNoticeKo:
-      "ToonSilicon은 가정한 프로파일로 만드는 배정 계획입니다. 장치 미검증·GPU/FFI/워커 미실행 상태이며 메모리·f16·Zero-Copy 수치는 계획과 요구 조건입니다. 허위 TOPS·실측 FPS를 표시하지 않으며 실제 가속·생성·저장은 연결되지 않았습니다.",
+      "ToonSilicon은 가정한 프로파일로 만드는 배정 계획이에요. 장치 미검증·GPU/FFI/워커 미실행 상태이며 메모리·f16·Zero-Copy 수치는 계획과 요구 조건이에요. 허위 TOPS·실측 FPS를 표시하지 않으며 실제 가속·생성·저장은 연결되지 않았어요.",
     honestyNoticeEn:
       "ToonSilicon is a dispatch plan based on assumed profiles. Devices are unverified; GPU, FFI, and workers are not executed. Memory, f16, and zero-copy are planned requirements. No fabricated TOPS or measured FPS numbers are claimed; live acceleration, generation, and persistence are not connected.",
   };

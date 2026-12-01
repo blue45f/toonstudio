@@ -282,7 +282,7 @@ function assertDrawableBox(box: StudioComicOcrBox, width: number, height: number
   const values = [box.x1, box.y1, box.x2, box.y2];
   if (!values.every(Number.isSafeInteger) || box.x1 < 0 || box.y1 < 0 || box.x2 > width || box.y2 > height
     || box.x2 <= box.x1 || box.y2 <= box.y1) {
-    throw new RangeError("글자 인식에 쓸 영역이 그림 안의 정수 상자가 아닙니다.");
+    throw new RangeError("글자 인식에 쓸 영역이 그림 안의 정수 상자가 아니에요.");
   }
 }
 
@@ -357,14 +357,14 @@ async function loadBrowserImage(src: string, signal?: AbortSignal): Promise<Stud
 /** 이름 있는 모델 출력을 꺼낸다(공급자가 이미 모양을 확인했지만 타입을 좁히려고 다시 본다). */
 function outputData(outputs: Readonly<Record<string, StudioOnnxTensorValue>>, name: string): StudioOnnxTensorValue["data"] {
   const value: StudioOnnxTensorValue | undefined = outputs[name];
-  if (value === undefined) throw new RangeError(`글자 인식 모델 출력(${name})이 없습니다.`);
+  if (value === undefined) throw new RangeError(`글자 인식 모델 출력(${name})이 없어요.`);
   return value.data;
 }
 
 function float32Output(outputs: Readonly<Record<string, StudioOnnxTensorValue>>, name: string, length: number): Float32Array {
   const data = outputData(outputs, name);
   if (!(data instanceof Float32Array) || data.length !== length) {
-    throw new RangeError(`글자 인식 모델 출력(${name})의 형식이 다릅니다.`);
+    throw new RangeError(`글자 인식 모델 출력(${name})의 형식이 달라요.`);
   }
   return data;
 }
@@ -372,7 +372,7 @@ function float32Output(outputs: Readonly<Record<string, StudioOnnxTensorValue>>,
 function int32Output(outputs: Readonly<Record<string, StudioOnnxTensorValue>>, name: string, length: number): Int32Array {
   const data = outputData(outputs, name);
   if (!(data instanceof Int32Array) || data.length !== length) {
-    throw new RangeError(`글자 인식 모델 출력(${name})의 형식이 다릅니다.`);
+    throw new RangeError(`글자 인식 모델 출력(${name})의 형식이 달라요.`);
   }
   return data;
 }

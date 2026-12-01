@@ -257,8 +257,8 @@ export function detectDominoDelayRisk(
         sourceStageLabelKo: episode.stageLabelKo,
         impactedEpisodes: [episode.episodeNumber],
         cascadedDelayHours: cascadedDownstream,
-        deadlineImpactKo: `Ep.${episode.episodeNumber} ${episode.stageLabelKo}가 ${episode.delayHours}시간 지연되어 ${episode.nextStageLabelKo} 착수 버퍼가 ${cascadedDownstream}시간 잠식됩니다.`,
-        mitigationKo: `${episode.stageLabelKo} 유휴 보조 인력 투입 또는 난이도 높은 배경 컷 우선 분리가 필요합니다.`,
+        deadlineImpactKo: `Ep.${episode.episodeNumber} ${episode.stageLabelKo}가 ${episode.delayHours}시간 지연되어 ${episode.nextStageLabelKo} 착수 버퍼가 ${cascadedDownstream}시간 잠식돼요.`,
+        mitigationKo: `${episode.stageLabelKo} 유휴 보조 인력 투입 또는 난이도 높은 배경 컷 우선 분리가 필요해요.`,
       });
     }
 
@@ -277,7 +277,7 @@ export function detectDominoDelayRisk(
         sourceStageLabelKo: episode.stageLabelKo,
         impactedEpisodes: impactedNumbers,
         cascadedDelayHours: cascadedSlotDelay,
-        deadlineImpactKo: `Ep.${episode.episodeNumber} ${episode.stageLabelKo} 인력이 묶여 후속 회차(${impactedNumbers.map((n) => `Ep.${n}`).join(", ")})의 동일 공정 진입이 최대 ${cascadedSlotDelay}시간 밀립니다.`,
+        deadlineImpactKo: `Ep.${episode.episodeNumber} ${episode.stageLabelKo} 인력이 묶여 후속 회차(${impactedNumbers.map((n) => `Ep.${n}`).join(", ")})의 동일 공정 진입이 최대 ${cascadedSlotDelay}시간 밀려요.`,
         mitigationKo: `후속 회차 착수 전 여유 인력을 Ep.${episode.episodeNumber} ${episode.stageLabelKo}에 긴급 지원하세요.`,
       });
     }
@@ -295,7 +295,7 @@ export function detectDominoDelayRisk(
 
   const headlineKo =
     overallSeverity === "none"
-      ? "3~4화차 동시 로테이션 정상 가동 중 — 도미노 지연 위험 0건입니다."
+      ? "3~4화차 동시 로테이션이 정상으로 돌아가고 있어요. 도미노 지연 위험은 0건이에요."
       : `도미노 지연 경보 ${alerts.length}건 감지 · 영향 회차 ${affectedEpisodeNumbers.map((n) => `Ep.${n}`).join(", ")} (연쇄 지연 추정 ${totalCascadedDelayHours}시간)`;
 
   return {
@@ -399,8 +399,8 @@ export function evaluateMultiEpisodeConveyor(
         residualDelayHours,
         isPrimarySkillMatch: isPrimary,
         reasonKo: isPrimary
-          ? `${staff.nameKo}의 유휴 ${allocatedHours}시간을 Ep.${target.episodeNumber} ${target.stageLabelKo} 주력 공정에 투입하면 지연 ${recoveredDelayHours}시간을 즉시 회복합니다.`
-          : `${staff.nameKo}의 보조 공정 역량(${allocatedHours}시간 · 효율 80%)으로 Ep.${target.episodeNumber} 지연 ${recoveredDelayHours}시간을 완화합니다.`,
+          ? `${staff.nameKo}의 유휴 ${allocatedHours}시간을 Ep.${target.episodeNumber} ${target.stageLabelKo} 주력 공정에 투입하면 지연 ${recoveredDelayHours}시간을 즉시 회복해요.`
+          : `${staff.nameKo}의 보조 공정 역량(${allocatedHours}시간 · 효율 80%)으로 Ep.${target.episodeNumber} 지연 ${recoveredDelayHours}시간을 완화해요.`,
       });
     }
   }
@@ -411,7 +411,7 @@ export function evaluateMultiEpisodeConveyor(
   );
   const summaryKo =
     delayedEpisodeCount === 0
-      ? `동시 가동 ${evaluatedEpisodes.length}화차 모두 마감 안전권입니다 (유휴 역량 ${totalSpareStaffHours}시간 확보).`
+      ? `동시 가동 ${evaluatedEpisodes.length}화차 모두 마감 안전권이에요 (유휴 역량 ${totalSpareStaffHours}시간 확보).`
       : `동시 가동 ${evaluatedEpisodes.length}화차 중 ${delayedEpisodeCount}화차 지연 위험 · 자동 재배정안 ${reallocationProposals.length}건 생성됨.`;
 
   return {

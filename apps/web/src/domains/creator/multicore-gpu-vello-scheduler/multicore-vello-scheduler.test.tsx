@@ -77,7 +77,7 @@ describe("실행 근거·디스패치·복사 실패 경계", () => {
       expect(screen.getByTestId("manifest-json-preview").textContent).toContain(SCHEDULER_MANIFEST_SCHEMA_VERSION);
       writeText.mockResolvedValue(undefined);
       fireEvent.click(screen.getByTestId("copy-manifest-json-btn"));
-      await waitFor(() => expect(screen.getByTestId("scheduler-panel-status").textContent).toContain("복사했습니다"));
+      await waitFor(() => expect(screen.getByTestId("scheduler-panel-status").textContent).toContain("복사했어요"));
     } finally {
       if (previous) Object.defineProperty(navigator, "clipboard", previous);
       else Reflect.deleteProperty(navigator, "clipboard");
@@ -91,7 +91,7 @@ describe("실행 근거·디스패치·복사 실패 경계", () => {
       render(<StudioMulticoreVelloSchedulerPanel onExportJson={vi.fn().mockRejectedValue(new Error("receiver failed"))} />);
       fireEvent.click(screen.getByTestId("copy-manifest-json-btn"));
       await waitFor(() => expect(screen.getByTestId("scheduler-panel-status").textContent).toContain("전달 실패"));
-      expect(screen.getByTestId("scheduler-panel-status").textContent).toContain("복사했습니다");
+      expect(screen.getByTestId("scheduler-panel-status").textContent).toContain("복사했어요");
     } finally {
       if (previous) Object.defineProperty(navigator, "clipboard", previous);
       else Reflect.deleteProperty(navigator, "clipboard");
@@ -109,11 +109,11 @@ describe("실행 근거·디스패치·복사 실패 경계", () => {
     const onPlanChange = vi.fn().mockRejectedValueOnce(new Error("receiver failed")).mockResolvedValue(undefined);
     render(<StudioMulticoreVelloSchedulerPanel onPlanChange={onPlanChange} />);
     fireEvent.click(screen.getByTestId("core-preset-16"));
-    await waitFor(() => expect(screen.getByTestId("scheduler-panel-status").textContent).toContain("전달하지 못했습니다"));
+    await waitFor(() => expect(screen.getByTestId("scheduler-panel-status").textContent).toContain("전달하지 못했어요"));
     fireEvent.click(screen.getByTestId("core-preset-12"));
     await waitFor(() => expect(onPlanChange).toHaveBeenCalledTimes(2));
     expect(screen.getByTestId("multicore-vello-gantt-svg").getAttribute("data-cores")).toBe("12");
-    expect(screen.getByTestId("scheduler-panel-status").textContent).toContain("재계산했습니다");
+    expect(screen.getByTestId("scheduler-panel-status").textContent).toContain("재계산했어요");
   });
 });
 

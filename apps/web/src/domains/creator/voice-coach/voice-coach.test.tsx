@@ -560,7 +560,7 @@ describe("5. StudioVoiceCoachPanel UI, 접근성 자막(CC), Esc 즉시 멈춤 &
 
     fireEvent.click(screen.getByTestId("vc-drawing-defer-toggle"));
     fireEvent.click(screen.getByTestId("vc-moment-backup-reminder"));
-    expect(screen.getByTestId("vc-live-caption-bar").textContent).toContain("연기했습니다");
+    expect(screen.getByTestId("vc-live-caption-bar").textContent).toContain("연기했어요");
 
     // 드로잉 종료 → 연기된 backup-reminder 자동 전달
     fireEvent.click(screen.getByTestId("vc-drawing-defer-toggle"));

@@ -128,7 +128,7 @@ export const DEFAULT_NUANCE_GLOSSARY: readonly CulturalNuanceGlossaryEntry[] = [
       intimate: { en: "{name}", ja: "先輩", es: "{name}" },
       formal: { en: "Senior", ja: "先輩", es: "superior" },
     },
-    culturalNoteKo: "영어·스페인어권에서는 친밀도에 따라 이름 직접 호칭 또는 Senior/compañero로 치환합니다.",
+    culturalNoteKo: "영어·스페인어권에서는 친밀도에 따라 이름 직접 호칭 또는 Senior/compañero로 치환해요.",
   },
   {
     id: "hon-oppa",
@@ -139,7 +139,7 @@ export const DEFAULT_NUANCE_GLOSSARY: readonly CulturalNuanceGlossaryEntry[] = [
       intimate: { en: "{name}", ja: "お兄ちゃん", es: "cariño" },
       casual: { en: "bro", ja: "兄貴", es: "hermano" },
     },
-    culturalNoteKo: "혈연/연인 관계에 따라 이름 호칭 또는 친근한 호칭으로 자연스럽게 전환합니다.",
+    culturalNoteKo: "혈연/연인 관계에 따라 이름 호칭 또는 친근한 호칭으로 자연스럽게 전환해요.",
   },
   {
     id: "hon-hyung",
@@ -150,7 +150,7 @@ export const DEFAULT_NUANCE_GLOSSARY: readonly CulturalNuanceGlossaryEntry[] = [
       formal: { en: "{name}", ja: "兄さん", es: "{name}" },
       hostile: { en: "{name}", ja: "あんた", es: "tú" },
     },
-    culturalNoteKo: "남성 간 호칭으로, 영어권 직역('older brother') 대신 관계별 자연어 호칭을 사용합니다.",
+    culturalNoteKo: "남성 간 호칭으로, 영어권 직역('older brother') 대신 관계별 자연어 호칭을 사용해요.",
   },
   {
     id: "hon-eonni",
@@ -160,14 +160,14 @@ export const DEFAULT_NUANCE_GLOSSARY: readonly CulturalNuanceGlossaryEntry[] = [
     registerVariants: {
       formal: { en: "{name}", ja: "姉さん", es: "{name}" },
     },
-    culturalNoteKo: "여성 간 친밀 호칭으로 문맥에 따라 이름 또는 sis/姉さん으로 치환합니다.",
+    culturalNoteKo: "여성 간 친밀 호칭으로 문맥에 따라 이름 또는 sis/姉さん으로 치환해요.",
   },
   {
     id: "hon-nuna",
     sourceKo: "누나",
     category: "honorific",
     translations: { ko: "누나", en: "{name}", ja: "姉さん", es: "{name}" },
-    culturalNoteKo: "남동생→연상 여성 호칭으로 서구권에서는 이름 호칭이 자연스럽습니다.",
+    culturalNoteKo: "남동생이 손위 여성을 부르는 호칭이라 서구권에서는 이름으로 부르는 편이 자연스러워요.",
   },
   {
     id: "hon-seonsaengnim",
@@ -177,14 +177,14 @@ export const DEFAULT_NUANCE_GLOSSARY: readonly CulturalNuanceGlossaryEntry[] = [
     registerVariants: {
       casual: { en: "Teach", ja: "先生", es: "profe" },
     },
-    culturalNoteKo: "학교·전문직 호칭으로 공손도에 맞춰 Professor/profe 등으로 매핑합니다.",
+    culturalNoteKo: "학교·전문직 호칭으로 공손도에 맞춰 Professor/profe 등으로 매핑해요.",
   },
   {
     id: "hon-maknae",
     sourceKo: "막내",
     category: "honorific",
     translations: { ko: "막내", en: "rookie", ja: "末っ子", es: "el menor" },
-    culturalNoteKo: "팀 내 최연소 구성원을 문화권별 자연어로 옮깁니다.",
+    culturalNoteKo: "팀 내 최연소 구성원을 문화권별 자연어로 옮겨요.",
   },
   {
     id: "hon-ajeossi",
@@ -194,70 +194,70 @@ export const DEFAULT_NUANCE_GLOSSARY: readonly CulturalNuanceGlossaryEntry[] = [
     registerVariants: {
       formal: { en: "sir", ja: "旦那さん", es: "caballero" },
     },
-    culturalNoteKo: "성인 남성 호칭을 공손도(mister vs sir / señor)에 맞춰 조절합니다.",
+    culturalNoteKo: "성인 남성 호칭을 공손도(mister vs sir / señor)에 맞춰 조절해요.",
   },
   {
     id: "sfx-dugeun",
     sourceKo: "두근두근",
     category: "sfx",
     translations: { ko: "두근두근", en: "BA-DUMP", ja: "ドキドキ", es: "TUM-TUM" },
-    culturalNoteKo: "심장 박동 의성어를 각 언어 만화 표준 SFX로 변환합니다.",
+    culturalNoteKo: "심장 박동 의성어를 각 언어 만화 표준 SFX로 변환해요.",
   },
   {
     id: "sfx-kwang",
     sourceKo: "쾅",
     category: "sfx",
     translations: { ko: "쾅", en: "BOOM", ja: "ドォン", es: "¡BUM!" },
-    culturalNoteKo: "강한 충돌·폭발 효과음을 언어별 대문자/감탄부호 규약에 맞춥니다.",
+    culturalNoteKo: "강한 충돌·폭발 효과음을 언어별 대문자/감탄부호 규약에 맞춰요.",
   },
   {
     id: "sfx-chalkak",
     sourceKo: "찰칵",
     category: "sfx",
     translations: { ko: "찰칵", en: "CLICK", ja: "カシャッ", es: "CLIC" },
-    culturalNoteKo: "셔터·잠금쇠 금속 작동음입니다.",
+    culturalNoteKo: "셔터·잠금쇠 금속 작동음이에요.",
   },
   {
     id: "sfx-hwiing",
     sourceKo: "휘잉",
     category: "sfx",
     translations: { ko: "휘잉", en: "WHOOSH", ja: "ヒュゥ", es: "FUUU" },
-    culturalNoteKo: "바람·빠른 움직임의 공기 가름 의성어입니다.",
+    culturalNoteKo: "바람·빠른 움직임의 공기 가름 의성어예요.",
   },
   {
     id: "sfx-deoldeol",
     sourceKo: "덜덜",
     category: "sfx",
     translations: { ko: "덜덜", en: "SHIVER", ja: "ガタガタ", es: "TEMBLOR" },
-    culturalNoteKo: "추위·공포로 떠는 의태어입니다.",
+    culturalNoteKo: "추위·공포로 떠는 의태어예요.",
   },
   {
     id: "sfx-baseurak",
     sourceKo: "바스락",
     category: "sfx",
     translations: { ko: "바스락", en: "RUSTLE", ja: "カサッ", es: "CRUJIDO" },
-    culturalNoteKo: "낙엽·종이가 스치는 미세 효과음입니다.",
+    culturalNoteKo: "낙엽·종이가 스치는 미세 효과음이에요.",
   },
   {
     id: "sfx-beonjjeok",
     sourceKo: "번쩍",
     category: "sfx",
     translations: { ko: "번쩍", en: "FLASH", ja: "ピカッ", es: "¡DESTELLO!" },
-    culturalNoteKo: "강렬한 섬광·각성 시각 효과음입니다.",
+    culturalNoteKo: "강렬한 섬광·각성 시각 효과음이에요.",
   },
   {
     id: "sfx-eureureong",
     sourceKo: "으르렁",
     category: "sfx",
     translations: { ko: "으르렁", en: "GRRR", ja: "グルル", es: "¡GRRR!" },
-    culturalNoteKo: "위협적인 낮은 울음·분노 의성어입니다.",
+    culturalNoteKo: "위협적인 낮은 울음·분노 의성어예요.",
   },
   {
     id: "reg-thank-you-formal",
     sourceKo: "감사합니다",
     category: "register-phrase",
     translations: { ko: "감사합니다", en: "Thank you very much", ja: "ありがとうございます", es: "Muchas gracias" },
-    culturalNoteKo: "하십시오체 감사 표현을 대상 언어 격식체로 맞춥니다.",
+    culturalNoteKo: "하십시오체 감사 표현을 대상 언어 격식체로 맞춰요.",
   },
   {
     id: "reg-sorry-polite",
@@ -267,7 +267,7 @@ export const DEFAULT_NUANCE_GLOSSARY: readonly CulturalNuanceGlossaryEntry[] = [
     registerVariants: {
       formal: { en: "Please accept my apologies", ja: "申し訳ございません", es: "Le pido disculpas" },
     },
-    culturalNoteKo: "사과 표현의 공손도(해요체 vs 격식체)를 유지합니다.",
+    culturalNoteKo: "사과 표현의 공손도(해요체 vs 격식체)를 유지해요.",
   },
   {
     id: "reg-wait-casual",
@@ -278,7 +278,7 @@ export const DEFAULT_NUANCE_GLOSSARY: readonly CulturalNuanceGlossaryEntry[] = [
       polite: { en: "Please wait a moment", ja: "少し待ってください", es: "Espere un momento, por favor" },
       formal: { en: "Kindly hold on a moment", ja: "少々お待ちください", es: "Por favor, aguarde un momento" },
     },
-    culturalNoteKo: "반말/존댓말 경계에 따라 스페인어 tú/usted 및 일본어 待って/お待ちください를 분기합니다.",
+    culturalNoteKo: "반말/존댓말 경계에 따라 스페인어 tú/usted 및 일본어 待って/お待ちください를 분기해요.",
   },
 ];
 
@@ -593,7 +593,7 @@ export function verifyBubbleLocalizationReflow(
     if (fittedFont !== null) {
       status = "tighten-font";
       recommendedFontSizePx = fittedFont;
-      advisoryKo = `텍스트가 ${initial.count - initial.capacity}${writingMode === "vertical-rl" ? "단" : "줄"} 넘쳐 폰트를 ${fontSizePx}px → ${fittedFont}px로 미세 축소하면 말풍선 크기 변경 없이 수용됩니다.`;
+      advisoryKo = `텍스트가 ${initial.count - initial.capacity}${writingMode === "vertical-rl" ? "단" : "줄"} 넘쳐 폰트를 ${fontSizePx}px에서 ${fittedFont}px로 조금 줄이면 말풍선 크기를 바꾸지 않고 들어가요.`;
     } else {
       const overflowRatio = initial.count / Math.max(1, initial.capacity);
       status = overflowRatio >= 1.7 ? "overflow-block" : "expand-bubble";
@@ -604,8 +604,8 @@ export function verifyBubbleLocalizationReflow(
         recommendedHeightPx = Math.ceil(initial.count * fontSizePx * lineHeightRatio + paddingPx * 2);
       }
       advisoryKo = status === "overflow-block"
-        ? `심각한 말풍선 오버플로(확장률 ${actualExpansionRatio}×): 최소 가독성(${minReadableFontSizePx}px)에서도 넘치므로 말풍선 확장(${recommendedWidthPx}×${recommendedHeightPx}px) 또는 대사 축약이 필수입니다.`
-        : `확장률 ${actualExpansionRatio}×로 말풍선을 ${recommendedWidthPx}×${recommendedHeightPx}px로 확장하는 것을 권장합니다.`;
+        ? `심각한 말풍선 오버플로(확장률 ${actualExpansionRatio}×): 최소 가독성(${minReadableFontSizePx}px)에서도 넘치므로 말풍선 확장(${recommendedWidthPx}×${recommendedHeightPx}px) 또는 대사 축약이 필수예요.`
+        : `확장률 ${actualExpansionRatio}×로 말풍선을 ${recommendedWidthPx}×${recommendedHeightPx}px로 확장하는 것을 권장해요.`;
     }
   }
 

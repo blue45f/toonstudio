@@ -108,17 +108,17 @@ export function SpatialReaderIntro({
     {
       icon: ImagePlus,
       title: bt("작품 열기", "Open a work"),
-      description: bt("컷 이미지나 저장한 공간 웹툰 파일을 고르거나, 샘플로 바로 시작합니다.", "Pick panel images or a saved spatial webtoon file, or start with the sample."),
+      description: bt("컷 이미지나 저장한 공간 웹툰 파일을 고르거나, 샘플로 바로 시작해요.", "Pick panel images or a saved spatial webtoon file, or start with the sample."),
     },
     {
       icon: Box,
       title: bt("일반·공간 보기로 감상", "Read in flat or spatial view"),
-      description: bt("일반 보기로 읽다가 ‘공간 보기’를 켜면 컷이 3D 공간에 나란히 놓입니다.", "Read flat, then turn on spatial view to line panels up in 3D."),
+      description: bt("일반 보기로 읽다가 ‘공간 보기’를 켜면 컷이 3D 공간에 나란히 놓여요.", "Read flat, then turn on spatial view to line panels up in 3D."),
     },
     {
       icon: Glasses,
       title: bt("VR·AR로 넓히기(지원 기기)", "Go VR/AR (supported devices)"),
-      description: bt("지원 기기에서는 VR로 들어가거나 AR로 방 안에 작품을 놓습니다. 미지원 기기도 모든 컷을 읽을 수 있어요.", "On supported devices, enter VR or place the work in your room with AR. Every panel stays readable elsewhere."),
+      description: bt("지원 기기에서는 VR로 들어가거나 AR로 방 안에 작품을 놓아요. 미지원 기기도 모든 컷을 읽을 수 있어요.", "On supported devices, enter VR or place the work in your room with AR. Every panel stays readable elsewhere."),
     },
   ];
 
@@ -138,7 +138,7 @@ export function SpatialReaderIntro({
             </h1>
             <p className="mt-3 text-pretty text-sm leading-relaxed text-fg-2 sm:text-base">
               {bt(
-                "컷·대사·깊이 레이어를 그대로 보존하는 감상 모드입니다. 일반 화면, VR, AR에서 같은 작품을 읽어요.",
+                "컷, 대사, 깊이 레이어를 그대로 보존하는 감상 모드예요. 일반 화면, VR, AR에서 같은 작품을 읽어요.",
                 "A reading mode that preserves panels, dialogue and depth layers. Read the same work on a flat screen, in VR or in AR.",
               )}
             </p>
@@ -160,7 +160,7 @@ export function SpatialReaderIntro({
         <FilePickCard
           icon={ImagePlus}
           title={bt("컷 이미지 여러 장", "Several panel images")}
-          description={bt("PNG·JPEG·WebP, 컷당 8MB 이하, 1~32컷. 파일 이름 순서대로 엽니다.", "PNG, JPEG or WebP up to 8MB each, 1–32 panels, opened in file-name order.")}
+          description={bt("PNG·JPEG·WebP, 컷당 8MB 이하, 1~32컷. 파일 이름 순서대로 열어요.", "PNG, JPEG or WebP up to 8MB each, 1–32 panels, opened in file-name order.")}
           actionLabel={bt("이미지 고르기", "Choose images")}
           accept="image/png,image/jpeg,image/webp"
           multiple
@@ -171,7 +171,7 @@ export function SpatialReaderIntro({
         <FilePickCard
           icon={FileJson}
           title={bt("공간 웹툰 파일(JSON)", "Spatial webtoon file (JSON)")}
-          description={bt("이 화면에서 내보낸 작품 파일을 열면 자막·깊이 레이어와 감상 위치까지 이어집니다.", "Open a file exported here to restore captions, depth layers and your reading position.")}
+          description={bt("이 화면에서 내보낸 작품 파일을 열면 자막·깊이 레이어와 감상 위치까지 이어져요.", "Open a file exported here to restore captions, depth layers and your reading position.")}
           actionLabel={bt("작품 파일 고르기", "Choose a work file")}
           accept=".json,application/json"
           disabled={busy}
@@ -188,7 +188,7 @@ export function SpatialReaderIntro({
             </span>
             <p className="mt-3 text-sm font-semibold text-fg">{bt("파일이 없어도 괜찮아요", "No files? No problem")}</p>
             <p className="mt-1 text-xs leading-relaxed text-fg-2">
-              {bt("내장된 예시 컷 3장으로 일반·공간 보기를 바로 체험합니다. 예시 작품은 실제 게시물이 아닙니다.", "Try flat and spatial views with three built-in sample panels. The sample is not a real publication.")}
+              {bt("내장된 예시 컷 3장으로 일반·공간 보기를 바로 체험해요. 예시 작품은 실제 게시물이 아니에요.", "Try flat and spatial views with three built-in sample panels. The sample is not a real publication.")}
             </p>
           </div>
           <button
@@ -206,9 +206,9 @@ export function SpatialReaderIntro({
       <p className="flex items-start gap-2 rounded-2xl border border-line bg-card/60 px-4 py-3 text-xs leading-relaxed text-fg-2">
         <ShieldCheck size={15} aria-hidden className="mt-0.5 shrink-0 text-good" />
         <span>
-          <strong className="font-semibold text-fg">{bt("권한 요청은 AR/VR 실행 버튼을 누를 때만 합니다.", "Permissions are requested only when you press an AR/VR button.")}</strong>{" "}
+          <strong className="font-semibold text-fg">{bt("권한 요청은 AR/VR 실행 버튼을 누를 때만 해요.", "Permissions are requested only when you press an AR/VR button.")}</strong>{" "}
           {bt(
-            "이미지·작품 파일은 이 브라우저에서만 읽고 서버에 올리지 않습니다. 감상 위치만 이 기기에 저장됩니다.",
+            "이미지·작품 파일은 이 브라우저에서만 읽고 서버에 올리지 않아요. 감상 위치만 이 기기에 저장돼요.",
             "Images and work files are read in this browser only and never uploaded. Only your reading position is saved on this device.",
           )}
         </span>

@@ -17,7 +17,7 @@ export function PromoCameraEditor({ scene, onChange, onSeek }: {
   return <div className="promo-camera-editor">
     <label htmlFor={`camera-mode-${panel.id}`}>카메라 제어 방식<select id={`camera-mode-${panel.id}`} value={camera ? "custom" : "preset"} onChange={(event) => { if (event.target.value === "custom") enable(); else onChange({ camera: undefined }); }}><option value="preset">카메라 모션 프리셋</option><option value="custom">시작·끝 키프레임 직접 지정</option></select></label>
     {camera ? <>
-      <p className="promo-muted">직접 지정한 구도가 모션 프리셋보다 우선합니다. 초점 0%는 왼쪽·위, 100%는 오른쪽·아래입니다. 움직임 줄이기에서는 시작 구도를 고정합니다.</p>
+      <p className="promo-muted">직접 지정한 구도가 모션 프리셋보다 우선해요. 초점 0%는 왼쪽·위, 100%는 오른쪽·아래예요. 움직임 줄이기에서는 시작 구도를 고정해요.</p>
       <div className="promo-camera-poses">{(["from", "to"] as const).map((endpoint) => <fieldset key={endpoint}>
         <legend>{endpoint === "from" ? "시작 구도" : "끝 구도"}</legend>
         {(["x", "y", "zoom"] as const).map((axis) => <label key={axis} htmlFor={`camera-${endpoint}-${axis}-${panel.id}`}>

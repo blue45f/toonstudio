@@ -344,7 +344,7 @@ describe("검증된 드래그와 맞춤 보드", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "그래도 목록에서 삭제" }));
     expect(within(dialog).queryByRole("region", { name: "공정 삭제 확인" })).toBeNull();
     const alerts = within(dialog).getAllByRole("alert").map((node) => node.textContent ?? "").join(" ");
-    expect(alerts).toContain("삭제할 수 없습니다");
+    expect(alerts).toContain("삭제할 수 없어요");
     expect((within(dialog).getByRole("button", { name: "프로세스 저장" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

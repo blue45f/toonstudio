@@ -363,15 +363,15 @@ export function computeValueFlipSubView(input: ValueFlipSubViewInput): ValueFlip
   const relMin = count > 0 ? srgbByteToLinear(minLum) : 0;
   const contrastRatio = count > 0 ? roundToDigits((relMax + 0.05) / (relMin + 0.05), 2) : 1;
 
-  let balanceVerdictKo = "명암 3구간(암부·중간톤·명부)이 균형 잡혀 있습니다.";
+  let balanceVerdictKo = "명암 3구간(암부, 중간톤, 명부)이 균형 잡혀 있어요.";
   if (count === 0) {
-    balanceVerdictKo = "분석할 픽셀 표본이 없습니다.";
+    balanceVerdictKo = "분석할 픽셀 표본이 없어요.";
   } else if (midtoneRatio > 0.7) {
-    balanceVerdictKo = "중간톤 편중이 큽니다. 어두운 암부와 밝은 하이라이트를 더 분리해 주세요.";
+    balanceVerdictKo = "중간톤 편중이 커요. 어두운 암부와 밝은 하이라이트를 더 분리해 주세요.";
   } else if (shadowRatio > 0.65) {
-    balanceVerdictKo = "암부 비중이 높습니다. 주인공 실루엣 주변 명도 대비를 확보해 주세요.";
+    balanceVerdictKo = "암부 비중이 높아요. 주인공 실루엣 주변 명도 대비를 확보해 주세요.";
   } else if (highlightRatio > 0.65) {
-    balanceVerdictKo = "명부 비중이 높습니다. 중심 컷의 무게를 잡아줄 암부 포인트를 보강해 주세요.";
+    balanceVerdictKo = "명부 비중이 높아요. 중심 컷의 무게를 잡아줄 암부 포인트를 보강해 주세요.";
   }
 
   return {

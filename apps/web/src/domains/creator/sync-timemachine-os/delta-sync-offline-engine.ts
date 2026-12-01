@@ -645,7 +645,7 @@ export function diffTimeMachineSnapshots(
   const changedCutIds = Object.freeze([...changedCuts].sort());
   const summaryKo =
     addedLayers.length === 0 && removedLayers.length === 0 && modifiedLayers.length === 0
-      ? "두 스냅샷의 레이어와 바이트가 완전히 일치합니다."
+      ? "두 스냅샷의 레이어와 바이트가 완전히 일치해요."
       : `추가 ${addedLayers.length} · 삭제 ${removedLayers.length} · 수정 ${modifiedLayers.length} (영향 컷 ${changedCutIds.length}개 · ${signedDeltaLabel})`;
 
   return Object.freeze({
@@ -667,7 +667,7 @@ export function rollbackToTimeMachineSnapshot(
   nowIso: string,
 ): RollbackSnapshotResult {
   const target = timeline.snapshots.find((snap) => snap.snapshotId === targetSnapshotId);
-  if (!target) throw new Error(`복원 대상 스냅샷(${targetSnapshotId})을 찾을 수 없습니다.`);
+  if (!target) throw new Error(`복원 대상 스냅샷(${targetSnapshotId})을 찾을 수 없어요.`);
 
   const safetySnapshot = createTimeMachineSnapshot({
     snapshots: timeline.snapshots,

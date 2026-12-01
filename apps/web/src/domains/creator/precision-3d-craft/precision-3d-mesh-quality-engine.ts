@@ -361,7 +361,7 @@ export function validatePrecisionRigAssembly(
     belowFloorSocketIds.length === 0;
 
   const summaryKo = passed
-    ? `루트 ${rootCount}개 · 조립 소켓 ${sockets.length}개 계층과 바닥 접지가 모두 정상입니다.`
+    ? `루트 ${rootCount}개 · 조립 소켓 ${sockets.length}개 계층과 바닥 접지가 모두 정상이에요.`
     : `리깅 조립 점검 필요 — 고아 ${orphanSocketIds.length} · 순환 ${cyclicSocketIds.length} · 음수 스케일 ${negativeScaleSocketIds.length} · 바닥 관통 ${belowFloorSocketIds.length}`;
 
   return Object.freeze({

@@ -7,11 +7,11 @@ function exportModel(params: { readonly preset: ScrollPacingPreset; readonly cut
   pacingText(params.preset.titleKo); pacingText(params.preset.titleEn);
   if (params.session) {
     assertPacingSession(params.session);
-    if (params.session.presetId !== params.preset.id || pacingCutsKey(params.session.workingCuts) !== pacingCutsKey(cuts)) throw new RangeError("리포트와 세션의 원문·설정이 다릅니다.");
+    if (params.session.presetId !== params.preset.id || pacingCutsKey(params.session.workingCuts) !== pacingCutsKey(cuts)) throw new RangeError("리포트와 세션의 원문·설정이 달라요.");
   }
   for (const key of Object.keys(audit) as (keyof ScrollTensionAuditReport)[]) {
     const value = audit[key];
-    if ((typeof value === "number" || typeof value === "string") && params.audit[key] !== value) throw new RangeError("감사 결과가 현재 컷 모델과 다릅니다. 다시 계산해 주세요.");
+    if ((typeof value === "number" || typeof value === "string") && params.audit[key] !== value) throw new RangeError("감사 결과가 현재 컷 모델과 달라요. 다시 계산해 주세요.");
   }
   const inputNormalizationApplied = cuts.some((cut, index) => {
     const raw = params.cuts[index];
@@ -35,7 +35,7 @@ export function exportScrollPacingMarkdown(params: {
     isEn ? `- **Cliffhanger Strength**: ${audit.cliffhangerStrength}/100` : `- **엔딩 클리프행어 강도**: ${audit.cliffhangerStrength}/100`,
     isEn ? `- **Scroll Length & Est. Read Time**: ${audit.totalScrollHeightPx}px · ${audit.estimatedTotalReadSec}s (${audit.cutCount} cuts)` : `- **총 세로 길이 · 예상 정독 시간**: ${audit.totalScrollHeightPx}px · ${audit.estimatedTotalReadSec}초 (${audit.cutCount}컷)`,
     isEn ? `- **Revision**: r${session?.revision ?? 0} | **Open Warnings**: ${audit.issues.length}` : `- **리비전**: r${session?.revision ?? 0} | **감지 경고**: ${audit.issues.length}건`,
-    isEn ? "- CPU metric example; reading time is a fixed-rate estimate. Artwork changes, reader responses and storage were not verified." : "- CPU 수치 예제입니다. 읽기 시간은 고정 속도 가정이며 실제 원고 변경·독자 반응·저장은 확인하지 않습니다.",
+    isEn ? "- CPU metric example; reading time is a fixed-rate estimate. Artwork changes, reader responses and storage were not verified." : "- CPU 수치 예제예요. 읽기 시간은 고정 속도 가정이며 실제 원고 변경·독자 반응·저장은 확인하지 않아요.",
     "",
     isEn ? "## Cut-by-Cut Rhythm Sheet" : "## 컷별 여백·긴장도 리듬표",
     isEn ? "| Cut | Scene | Beat | Shot | Gutter(px) | Height(px) | Dialogue | Tension | Status |" : "| 컷 | 장면 | 역할 | 샷 | 여백(px) | 컷높이(px) | 대사(자) | 긴장도 | 진단 |",

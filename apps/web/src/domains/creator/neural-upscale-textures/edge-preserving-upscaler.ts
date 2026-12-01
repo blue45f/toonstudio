@@ -297,13 +297,13 @@ export function validateUpscalerWgsl(source: string = WEBGPU_EDGE_UPSCALE_WGSL):
   const entryPoints = [...source.matchAll(/@compute[\s\S]*?fn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(/gu)]
     .map((m) => m[1] ?? "")
     .filter((n) => n.length > 0);
-  if (entryPoints.length === 0) errors.push("@compute 엔트리포인트가 선언되지 않았습니다.");
+  if (entryPoints.length === 0) errors.push("@compute 엔트리포인트가 선언되지 않았어요.");
 
   const workgroupSize = source.match(/@workgroup_size\(\s*([^)]+)\s*\)/u)?.[1]?.trim() ?? null;
-  if (!workgroupSize) errors.push("@workgroup_size 선언이 누락되었습니다.");
+  if (!workgroupSize) errors.push("@workgroup_size 선언이 누락됐어요.");
 
   const bindingCount = [...source.matchAll(/@group\(\d+\)\s*@binding\(\d+\)/gu)].length;
-  if (bindingCount < 3) errors.push("필수 스토리지/유니폼 바인딩 개수가 부족합니다.");
+  if (bindingCount < 3) errors.push("필수 스토리지/유니폼 바인딩 개수가 부족해요.");
 
   let brace = 0;
   let paren = 0;
@@ -320,7 +320,7 @@ export function validateUpscalerWgsl(source: string = WEBGPU_EDGE_UPSCALE_WGSL):
     }
   }
   if (brace !== 0 || paren !== 0) balanced = false;
-  if (!balanced) errors.push("WGSL 괄호 또는 중괄호 균형이 맞지 않습니다.");
+  if (!balanced) errors.push("WGSL 괄호 또는 중괄호 균형이 맞지 않아요.");
 
   return { validationKind: "text-only", compiled: false, valid: errors.length === 0, entryPoints, workgroupSize, bindingCount, balancedDelimiters: balanced, errors };
 }
@@ -330,7 +330,7 @@ export function computePsnr(reference: RgbaImageBuffer, candidate: RgbaImageBuff
   assertRgbaBuffer(reference);
   assertRgbaBuffer(candidate);
   if (reference.width !== candidate.width || reference.height !== candidate.height) {
-    throw new RangeError("PSNR 비교 해상도가 일치해야 합니다.");
+    throw new RangeError("PSNR 비교 해상도가 일치해야 해요.");
   }
   const count = reference.width * reference.height;
   let sse = 0;
@@ -420,7 +420,7 @@ export function bilinearUpscale(source: RgbaImageBuffer, scaleFactor: UpscaleFac
 export function downsampleBox(source: RgbaImageBuffer, factor: UpscaleFactor): RgbaImageBuffer {
   assertRgbaBuffer(source);
   assertUpscaleFactor(factor);
-  if (source.width % factor !== 0 || source.height % factor !== 0) throw new RangeError("다운샘플 크기는 배율로 나누어져야 합니다.");
+  if (source.width % factor !== 0 || source.height % factor !== 0) throw new RangeError("다운샘플 크기는 배율로 나누어져야 해요.");
   const dstW = source.width / factor;
   const dstH = source.height / factor;
   const data = premultiplyRgba(source.data);
@@ -494,7 +494,7 @@ export function upscaleWebtoonBuffer(
   const scaleFactor = options?.scaleFactor ?? 2;
   assertUpscaleFactor(scaleFactor);
   if (Object.entries(options ?? {}).some(([key, value]) => key !== "referenceHighRes" && value !== undefined && !Number.isFinite(value))) {
-    throw new RangeError("업스케일 옵션은 유한한 수여야 합니다.");
+    throw new RangeError("업스케일 옵션은 유한한 수여야 해요.");
   }
   const resolved: ResolvedUpscaleOptions = {
     scaleFactor,
@@ -514,7 +514,7 @@ export function upscaleWebtoonBuffer(
   if (options?.referenceHighRes) {
     assertRgbaBuffer(options.referenceHighRes);
     if (options.referenceHighRes.width !== dstW || options.referenceHighRes.height !== dstH) {
-      throw new RangeError("고해상도 기준 버퍼는 출력 해상도와 같아야 합니다.");
+      throw new RangeError("고해상도 기준 버퍼는 출력 해상도와 같아야 해요.");
     }
   }
   const srcData = premultiplyRgba(source.data);

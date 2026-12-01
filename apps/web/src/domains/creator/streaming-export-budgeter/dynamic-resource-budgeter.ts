@@ -568,8 +568,8 @@ export function stepStreamingFrame(state: StreamingPipelineState, input: StepStr
       maxObservedTotalFrameMs: Math.max(state.maxObservedTotalFrameMs, record.totalFrameMs),
       throttleReason:
         externalVramMb >= policy.maxVramWatermarkMb
-          ? `VRAM 압박(${roundTo(externalVramMb, 1)}MB)이 상한(${policy.maxVramWatermarkMb}MB)에 도달해 백그라운드 스트리밍을 보류했습니다.`
-          : `RAM 압박(${roundTo(externalRamMb, 1)}MB)이 상한(${policy.maxRamWatermarkMb}MB)에 도달해 백그라운드 스트리밍을 보류했습니다.`,
+          ? `VRAM 압박(${roundTo(externalVramMb, 1)}MB)이 상한(${policy.maxVramWatermarkMb}MB)에 도달해 백그라운드 스트리밍을 보류했어요.`
+          : `RAM 압박(${roundTo(externalRamMb, 1)}MB)이 상한(${policy.maxRamWatermarkMb}MB)에 도달해 백그라운드 스트리밍을 보류했어요.`,
       recentFrames: [...state.recentFrames.slice(-(MAX_RECENT_FRAMES - 1)), record],
     };
   }
@@ -697,7 +697,7 @@ export function stepStreamingFrame(state: StreamingPipelineState, input: StepStr
     maxObservedTotalFrameMs: Math.max(state.maxObservedTotalFrameMs, totalFrameMs),
     frameBudgetViolationCount: state.frameBudgetViolationCount + (bgCausedBudgetViolation ? 1 : 0),
     watermarkViolationCount: state.watermarkViolationCount + (watermarkExceeded ? 1 : 0),
-    throttleReason: nextStatus === "throttled" ? "메모리 워터마크 상한으로 백그라운드 타일 스트리밍을 일시 지연했습니다." : null,
+    throttleReason: nextStatus === "throttled" ? "메모리 워터마크 상한으로 백그라운드 타일 스트리밍을 일시 지연했어요." : null,
     chunks: nextChunks,
     recentFrames: [...state.recentFrames.slice(-(MAX_RECENT_FRAMES - 1)), record],
   };

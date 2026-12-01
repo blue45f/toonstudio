@@ -316,7 +316,7 @@ export function StudioOneshotCutDirectorPanel(props: StudioOneshotCutDirectorPan
     setStrokePreset(preset.strokePreset);
     setLayers(DEFAULT_ONESHOT_LAYERS);
     notifyPlanChange({ dialogue: nextDialogue, emotion: preset.emotion, strokePreset: preset.strokePreset, layers: DEFAULT_ONESHOT_LAYERS, presetId: preset.id });
-    setStatusMessage(pick(`'${preset.nameKo}' 대표 씬과 5대 연출 레이어를 불러왔습니다.`, `Loaded '${preset.nameEn}' preset with all 5 live layers.`));
+    setStatusMessage(pick(`'${preset.nameKo}' 대표 씬과 5대 연출 레이어를 불러왔어요.`, `Loaded '${preset.nameEn}' preset with all 5 live layers.`));
   };
 
   const handleDialogueChange = (rawDialogue: string): void => {
@@ -331,7 +331,7 @@ export function StudioOneshotCutDirectorPanel(props: StudioOneshotCutDirectorPan
     setPresetId("custom");
     notifyPlanChange({ dialogue, emotion: nextEmotion, strokePreset, layers, presetId: "custom" });
     const spec = ONESHOT_EMOTION_SPECS.find((e) => e.id === nextEmotion);
-    if (spec) setStatusMessage(pick(`감정 연출을 '${spec.nameKo}'(${spec.paletteNameKo})로 전환했습니다.`, `Switched emotion lighting to '${spec.nameEn}'.`));
+    if (spec) setStatusMessage(pick(`감정 연출을 '${spec.nameKo}'(${spec.paletteNameKo})로 전환했어요.`, `Switched emotion lighting to '${spec.nameEn}'.`));
   };
 
   const handleStrokeChange = (nextStroke: RoughStrokePresetId): void => {
@@ -339,7 +339,7 @@ export function StudioOneshotCutDirectorPanel(props: StudioOneshotCutDirectorPan
     setPresetId("custom");
     notifyPlanChange({ dialogue, emotion, strokePreset: nextStroke, layers, presetId: "custom" });
     const spec = ROUGH_STROKE_PRESETS.find((s) => s.id === nextStroke);
-    if (spec) setStatusMessage(pick(`3획 구도 러프를 '${spec.nameKo}'로 적용했습니다.`, `Applied 3-stroke rough preset '${spec.nameEn}'.`));
+    if (spec) setStatusMessage(pick(`3획 구도 러프를 '${spec.nameKo}'로 적용했어요.`, `Applied 3-stroke rough preset '${spec.nameEn}'.`));
   };
 
   const handleToggleLayer = (layerId: OneshotLayerId): void => {
@@ -350,8 +350,8 @@ export function StudioOneshotCutDirectorPanel(props: StudioOneshotCutDirectorPan
     if (spec) {
       setStatusMessage(
         nextLayers[layerId]
-          ? pick(`'${spec.labelKo}' 레이어를 켰습니다.`, `Enabled '${spec.labelEn}' layer.`)
-          : pick(`'${spec.labelKo}' 레이어를 비파괴 바이패스했습니다.`, `Bypassed '${spec.labelEn}' non-destructively.`),
+          ? pick(`'${spec.labelKo}' 레이어를 켰어요.`, `Enabled '${spec.labelEn}' layer.`)
+          : pick(`'${spec.labelKo}' 레이어를 비파괴 바이패스했어요.`, `Bypassed '${spec.labelEn}' non-destructively.`),
       );
     }
   };
@@ -371,7 +371,7 @@ export function StudioOneshotCutDirectorPanel(props: StudioOneshotCutDirectorPan
     setStrokePreset(base.strokePreset);
     setLayers(DEFAULT_ONESHOT_LAYERS);
     notifyPlanChange({ dialogue: baseDialogue, emotion: base.emotion, strokePreset: base.strokePreset, layers: DEFAULT_ONESHOT_LAYERS, presetId: base.id });
-    setStatusMessage(pick("초기 대표 씬과 5대 비파괴 레이어 기준점으로 원복했습니다.", "Restored initial scene preset and 5 non-destructive layers."));
+    setStatusMessage(pick("초기 대표 씬과 5대 비파괴 레이어 기준점으로 원복했어요.", "Restored initial scene preset and 5 non-destructive layers."));
   };
 
   const handleCopyJson = async (): Promise<void> => {
@@ -388,9 +388,9 @@ export function StudioOneshotCutDirectorPanel(props: StudioOneshotCutDirectorPan
     if (request !== copyRequest.current) return;
     if (!copied) setShowJsonPreview(true);
     const message = copied
-      ? pick(`JSON 연출 시트(${plan.planDigest})를 복사했습니다.`, `Copied cut director JSON sheet (${plan.planDigest}).`)
-      : pick("복사할 수 없습니다. 미리보기에서 직접 복사해 주세요.", "Could not copy. Copy from the preview.");
-    setStatusMessage(notified ? message : `${message} ${pick("내보내기 알림을 전달하지 못했습니다.", "The export receiver was not notified.")}`);
+      ? pick(`JSON 연출 시트(${plan.planDigest})를 복사했어요.`, `Copied cut director JSON sheet (${plan.planDigest}).`)
+      : pick("복사할 수 없어요. 미리보기에서 직접 복사해 주세요.", "Could not copy. Copy from the preview.");
+    setStatusMessage(notified ? message : `${message} ${pick("내보내기 알림을 전달하지 못했어요.", "The export receiver was not notified.")}`);
   };
 
   const { camera3d, webgpuRimLight, charExpressionPose, opticalBalloonSfx, scrollGutterRhythm, authorSovereignty } = plan;
@@ -418,7 +418,7 @@ export function StudioOneshotCutDirectorPanel(props: StudioOneshotCutDirectorPan
             {pick("대사 1줄 + 3획 구도 러프 → 5대 연출 레이어 즉시 조립", "1-Line Dialogue + 3-Stroke Rough → 5 Live Director Layers")}
           </h2>
           <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-            {pick("카메라 구도, 조명, 표정과 손 모양, 말풍선, 스크롤 여백을 SVG로 살펴봅니다. 원고에는 적용하지 않습니다.", "Preview framing, lighting, expression and hand poses, speech balloons, and scroll spacing in SVG. Your manuscript stays untouched.")}
+            {pick("카메라 구도, 조명, 표정과 손 모양, 말풍선, 스크롤 여백을 SVG로 살펴봐요. 원고에는 적용하지 않아요.", "Preview framing, lighting, expression and hand poses, speech balloons, and scroll spacing in SVG. Your manuscript stays untouched.")}
           </p>
         </div>
 
@@ -496,10 +496,10 @@ export function StudioOneshotCutDirectorPanel(props: StudioOneshotCutDirectorPan
             {pick("5. 비파괴 5대 연출 레이어 개별 스위치 (작가 주권)", "5. Non-Destructive 5-Layer Switches (Author Sovereignty)")}
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
-            <button type="button" data-testid="oneshot-layers-all-on" onClick={() => handleSetAllLayers(DEFAULT_ONESHOT_LAYERS, "5대 연출 레이어를 모두 켰습니다.", "Enabled all 5 director layers.")} className={authorSovereignty.activeLayerCount === 5 ? BTN_ACTIVE : BTN_OUTLINE}>
+            <button type="button" data-testid="oneshot-layers-all-on" onClick={() => handleSetAllLayers(DEFAULT_ONESHOT_LAYERS, "5대 연출 레이어를 모두 켰어요.", "Enabled all 5 director layers.")} className={authorSovereignty.activeLayerCount === 5 ? BTN_ACTIVE : BTN_OUTLINE}>
               {pick("5레이어 전체 ON", "All 5 ON")}
             </button>
-            <button type="button" data-testid="oneshot-layers-rough-only" onClick={() => handleSetAllLayers(NEUTRAL_ROUGH_ONLY_LAYERS, "모든 연출 레이어를 바이패스해 원본 3획 러프만 표시합니다.", "Bypassed all 5 layers to inspect raw 3-stroke rough.")} className={authorSovereignty.activeLayerCount === 0 ? BTN_ACTIVE : BTN_OUTLINE}>
+            <button type="button" data-testid="oneshot-layers-rough-only" onClick={() => handleSetAllLayers(NEUTRAL_ROUGH_ONLY_LAYERS, "모든 연출 레이어를 바이패스해 원본 3획 러프만 표시해요.", "Bypassed all 5 layers to inspect raw 3-stroke rough.")} className={authorSovereignty.activeLayerCount === 0 ? BTN_ACTIVE : BTN_OUTLINE}>
               {pick("원본 3획 러프만", "Raw Rough Only")}
             </button>
           </div>

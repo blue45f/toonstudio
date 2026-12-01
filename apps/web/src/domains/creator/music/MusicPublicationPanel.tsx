@@ -49,10 +49,10 @@ export function MusicPublicationPanel({
       const work = await getWork(workId);
       await updateWork(workId, buildMusicWorkBgmPatch(work, track, url));
       setUrl(normalizeHostedMusicUrl(url));
-      setStatus(bt("작품 문서에 독자용 BGM을 저장했습니다. 공개 작품의 효과툰 플레이어가 이 HTTPS 음원을 사용합니다.", "Saved the reader BGM to the work. The published effect-toon player will use this HTTPS audio."));
+      setStatus(bt("작품 문서에 독자용 BGM을 저장했어요. 공개 작품의 효과툰 플레이어가 이 HTTPS 음원을 사용해요.", "Saved the reader BGM to the work. The published effect-toon player will use this HTTPS audio."));
       onLinked(track.metadata.id);
     } catch (reason) {
-      setStatus(await getApiErrorMessage(reason, bt("작품 BGM 연결을 완료하지 못했습니다.", "Couldn't finish linking the work's BGM.")));
+      setStatus(await getApiErrorMessage(reason, bt("작품 BGM 연결을 완료하지 못했어요.", "Couldn't finish linking the work's BGM.")));
     } finally {
       setBusy(false);
     }
@@ -71,9 +71,9 @@ export function MusicPublicationPanel({
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(href), CANDIDATE_URL_LIFETIME_MS);
-      setStatus(bt("사이트 전역 OST는 자동 승격하지 않습니다. 검수·권리 확인용 후보 manifest를 저장했습니다.", "The site-wide OST is never promoted automatically. Saved a candidate manifest for review and rights checks."));
+      setStatus(bt("사이트 전역 OST는 자동 승격하지 않아요. 검수·권리 확인용 후보 manifest를 저장했어요.", "The site-wide OST is never promoted automatically. Saved a candidate manifest for review and rights checks."));
     } catch (reason) {
-      setStatus(reason instanceof Error ? reason.message : bt("사이트 OST 후보 정보를 만들지 못했습니다.", "Couldn't build the site OST candidate."));
+      setStatus(reason instanceof Error ? reason.message : bt("사이트 OST 후보 정보를 만들지 못했어요.", "Couldn't build the site OST candidate."));
     }
   };
 
@@ -85,7 +85,7 @@ export function MusicPublicationPanel({
       className="scroll-mt-24 space-y-3 rounded-2xl border border-accent/30 bg-accent/5 p-4 focus:outline-none"
     >
       <h3 className="flex items-center gap-2 font-semibold"><Link2 size={16} aria-hidden="true" />{bt("독자용 BGM 게시 연결", "Reader BGM publishing")}</h3>
-      <p className="text-xs leading-5 text-fg-2">{bt("생성 음원은 먼저 MP3로 저장해 지속적인 HTTPS 주소에 호스팅하세요. 여기서 저장한 URL은 작품 문서의 효과툰 BGM으로 들어가 실제 독자 플레이어가 사용합니다.", "Save the audio as MP3 and host it at a stable HTTPS address first. The URL saved here becomes the work's effect-toon BGM used by the real reader player.")}</p>
+      <p className="text-xs leading-5 text-fg-2">{bt("생성 음원은 먼저 MP3로 저장해 지속적인 HTTPS 주소에 호스팅하세요. 여기서 저장한 URL은 작품 문서의 효과툰 BGM으로 들어가 실제 독자 플레이어가 사용해요.", "Save the audio as MP3 and host it at a stable HTTPS address first. The URL saved here becomes the work's effect-toon BGM used by the real reader player.")}</p>
       <label className="block space-y-1.5 text-xs font-medium">
         {bt("연결할 음원", "Audio to link")}
         <select aria-label={bt("독자용 BGM 음원", "Reader BGM audio")} className={INPUT} value={track?.metadata.id ?? ""} onChange={(event) => setSelectedId(event.target.value)}>
@@ -116,7 +116,7 @@ export function MusicPublicationPanel({
           <FileJson size={15} aria-hidden="true" />{bt("사이트 OST 검수 후보 JSON", "Site OST review candidate JSON")}
         </button>
       </div>
-      <p className="text-xs leading-5 text-fg-3">{bt("사이트 전역 OST는 임의 자동 승격하지 않습니다. 후보 JSON은 운영 검수·권리 확인 후 정적 playlist에 반영하기 위한 제출 자료입니다.", "The site-wide OST is never promoted on its own. The candidate JSON is a submission for operator review and rights checks before it reaches the static playlist.")}</p>
+      <p className="text-xs leading-5 text-fg-3">{bt("사이트 전역 OST로 자동 승격하지 않아요. 후보 JSON은 운영자가 검수하고 권리를 확인한 뒤 정적 playlist에 넣을 때 쓰는 제출 자료예요.", "The site-wide OST is never promoted on its own. The candidate JSON is a submission for operator review and rights checks before it reaches the static playlist.")}</p>
       {status ? <p role="status" className="rounded-lg border border-line bg-card/60 p-2 text-xs leading-5">{status}</p> : null}
     </aside>
   );

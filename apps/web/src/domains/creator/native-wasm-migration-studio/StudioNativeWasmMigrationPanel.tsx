@@ -267,22 +267,22 @@ export function StudioNativeWasmMigrationPanel(props: StudioNativeWasmMigrationP
 
   const handleSelectPreset = (presetId: NativeMigrationScenarioId): void => {
     const preset = getMigrationScenarioPreset(presetId);
-    commitRuntimeUpdate(preset.input, presetId, `시나리오를 '${preset.nameKo}'로 전환해 티어와 타일 예산을 다시 계산했다.`, `Switched scenario to '${preset.nameEn}' and recomputed runtime tier and arena budget.`);
+    commitRuntimeUpdate(preset.input, presetId, `시나리오를 '${preset.nameKo}'로 바꾸고 티어와 타일 예산을 다시 계산했어요.`, `Switched scenario to '${preset.nameEn}' and recomputed runtime tier and arena budget.`);
   };
 
   const handleToggleFlag = (flagKey: FeatureFlagKey): void => {
     const nextVal = !runtimeInput[flagKey];
-    commitRuntimeUpdate({ ...runtimeInput, [flagKey]: nextVal }, "custom", `${flagKey} 플래그를 ${nextVal ? "활성" : "비활성"}으로 바꿔 티어를 재평가했다.`, `Toggled ${flagKey} ${nextVal ? "ON" : "OFF"} and re-evaluated tier.`);
+    commitRuntimeUpdate({ ...runtimeInput, [flagKey]: nextVal }, "custom", `${flagKey} 플래그를 ${nextVal ? "활성" : "비활성"}으로 바꾸고 티어를 다시 평가했어요.`, `Toggled ${flagKey} ${nextVal ? "ON" : "OFF"} and re-evaluated tier.`);
   };
 
   const handleSelectPixelFormat = (pixelFormat: TilePixelFormat): void => {
     if (pixelFormat === runtimeInput.pixelFormat) return;
-    commitRuntimeUpdate({ ...runtimeInput, pixelFormat }, "custom", `타일 포맷을 ${pixelFormat === "rgba16f" ? "RGBA16F(512KB)" : "RGBA8(256KB)"}로 전환했다.`, `Switched tile format to ${pixelFormat === "rgba16f" ? "RGBA16F (512KB)" : "RGBA8 (256KB)"}.`);
+    commitRuntimeUpdate({ ...runtimeInput, pixelFormat }, "custom", `타일 포맷을 ${pixelFormat === "rgba16f" ? "RGBA16F(512KB)" : "RGBA8(256KB)"}로 바꿨어요.`, `Switched tile format to ${pixelFormat === "rgba16f" ? "RGBA16F (512KB)" : "RGBA8 (256KB)"}.`);
   };
 
   const handleReset = (): void => {
     const base = getMigrationScenarioPreset(initialPresetId);
-    commitRuntimeUpdate(base.input, initialPresetId, `초기 시나리오('${base.nameKo}')로 복원했다.`, `Reset to initial scenario ('${base.nameEn}').`);
+    commitRuntimeUpdate(base.input, initialPresetId, `초기 시나리오('${base.nameKo}')로 되돌렸어요.`, `Reset to initial scenario ('${base.nameEn}').`);
   };
 
   const handleExportManifest = (): void => {
@@ -291,7 +291,7 @@ export function StudioNativeWasmMigrationPanel(props: StudioNativeWasmMigrationP
     if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
       void navigator.clipboard.writeText(manifestJson).catch(() => undefined);
     }
-    setStatusMessage(pick("Konva 탈피 · WASM32/64 · WebGPU 아키텍처 매니페스트 JSON을 생성했다.", "Generated Native WASM/WebGPU migration manifest JSON."));
+    setStatusMessage(pick("Konva를 벗어난 WASM32/64·WebGPU 아키텍처 매니페스트 JSON을 만들었어요.", "Generated Native WASM/WebGPU migration manifest JSON."));
   };
 
   return (
@@ -306,7 +306,7 @@ export function StudioNativeWasmMigrationPanel(props: StudioNativeWasmMigrationP
           </div>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
             {pick(
-              `예시 목표는 네이티브 ${roadmapSummary.nativeCoreSharePct}%·TS 어댑터 ${roadmapSummary.tsAdapterSharePct}%이며 실측 비중이 아닙니다. 이 패널에서 전환 완료를 검증한 계층은 ${roadmapSummary.fullyNativeLayers}개입니다.`,
+              `예시 목표는 네이티브 ${roadmapSummary.nativeCoreSharePct}%·TS 어댑터 ${roadmapSummary.tsAdapterSharePct}%이며 실측 비중이 아니에요. 이 패널에서 전환 완료를 검증한 계층은 ${roadmapSummary.fullyNativeLayers}개예요.`,
               `Illustrative targets are ${roadmapSummary.nativeCoreSharePct}% native and ${roadmapSummary.tsAdapterSharePct}% TS adapter, not measured shares. This panel verified ${roadmapSummary.fullyNativeLayers} completed native layers.`,
             )}
           </p>
@@ -316,7 +316,7 @@ export function StudioNativeWasmMigrationPanel(props: StudioNativeWasmMigrationP
           <span>{pick("초기값 복원", "Reset")}</span>
         </button>
       </header>
-      <p data-testid="native-migration-example-notice" role="note" className="rounded-lg border border-line bg-canvas p-3 text-xs text-fg-2">{pick("수동 가정으로 계산하는 설계 예제입니다. 실행·저장 미검증: 브라우저 기능 탐지, WASM/GPU 실행, SAB 제로카피, OPFS 저장, 실제 렌더러·메모리 제한을 변경하지 않습니다. 비율·예산은 예시 목표이며 검증된 안전 한도가 아닙니다.", "Planning example using manual assumptions. Execution and storage are unverified: no browser capability probe, WASM/GPU execution, SAB zero-copy, OPFS persistence, renderer switch or memory enforcement occurs. Shares and budgets are illustrative targets, not verified safe limits.")}</p>
+      <p data-testid="native-migration-example-notice" role="note" className="rounded-lg border border-line bg-canvas p-3 text-xs text-fg-2">{pick("수동 가정으로 계산하는 설계 예제예요. 실행·저장 미검증: 브라우저 기능 탐지, WASM/GPU 실행, SAB 제로카피, OPFS 저장, 실제 렌더러·메모리 제한을 변경하지 않아요. 비율·예산은 예시 목표이며 검증된 안전 한도가 아니에요.", "Planning example using manual assumptions. Execution and storage are unverified: no browser capability probe, WASM/GPU execution, SAB zero-copy, OPFS persistence, renderer switch or memory enforcement occurs. Shares and budgets are illustrative targets, not verified safe limits.")}</p>
 
       {/* 4종 작업 환경 시나리오 프리셋 */}
       <div className="space-y-2">
@@ -392,7 +392,7 @@ export function StudioNativeWasmMigrationPanel(props: StudioNativeWasmMigrationP
               id={layerSliderId} data-testid="layer-count-slider" type="range" min={4} max={200} step={4} value={runtimeInput.layerCount}
               onChange={(event) => {
                 const layerCount = Number(event.target.value);
-                commitRuntimeUpdate({ ...runtimeInput, layerCount }, "custom", `레이어 수를 ${layerCount}개로 조정했다.`, `Adjusted layer count to ${layerCount}.`);
+                commitRuntimeUpdate({ ...runtimeInput, layerCount }, "custom", `레이어 수를 ${layerCount}개로 조정했어요.`, `Adjusted layer count to ${layerCount}.`);
               }}
               className="w-full accent-accent"
             />
@@ -404,7 +404,7 @@ export function StudioNativeWasmMigrationPanel(props: StudioNativeWasmMigrationP
               id={ramSliderId} data-testid="device-memory-slider" type="range" min={4} max={64} step={4} value={runtimeInput.deviceMemoryGb}
               onChange={(event) => {
                 const deviceMemoryGb = Number(event.target.value);
-                commitRuntimeUpdate({ ...runtimeInput, deviceMemoryGb }, "custom", `단말 RAM 기준을 ${deviceMemoryGb}GB로 조정했다.`, `Adjusted device RAM to ${deviceMemoryGb}GB.`);
+                commitRuntimeUpdate({ ...runtimeInput, deviceMemoryGb }, "custom", `단말 RAM 기준을 ${deviceMemoryGb}GB로 조정했어요.`, `Adjusted device RAM to ${deviceMemoryGb}GB.`);
               }}
               className="w-full accent-accent"
             />
@@ -483,7 +483,7 @@ export function StudioNativeWasmMigrationPanel(props: StudioNativeWasmMigrationP
           {evaluation.warnings.length === 0 ? (
             <div className="flex items-center gap-2 rounded-lg border border-good bg-good-soft px-3 py-2 text-xs text-good">
               <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{pick("입력 가정에서 계산 경보가 없습니다. 네이티브 기능 실행 여부는 확인하지 않았습니다.", "No calculation warnings under these assumptions. Native execution was not verified.")}</span>
+              <span>{pick("입력 가정에서 계산 경보가 없어요. 네이티브 기능 실행 여부는 확인하지 않았어요.", "No calculation warnings under these assumptions. Native execution was not verified.")}</span>
             </div>
           ) : (
             <ul data-testid="runtime-warnings-list" className="space-y-1.5">

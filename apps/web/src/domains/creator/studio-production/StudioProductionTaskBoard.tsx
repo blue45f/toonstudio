@@ -136,7 +136,7 @@ function TaskEditor({
     const finish = () => { pendingRef.current = false; if (own === generation.current) setPending(false); };
     try {
       const result = onCommit((workspaceNow) => {
-        if (!current()) throw new Error("작업 화면이나 계정이 변경되어 요청을 중지했습니다.");
+        if (!current()) throw new Error("작업 화면이나 계정이 변경되어 요청을 중지했어요.");
         guardTaskEdit(workspaceNow, workspace.scopeKey, task);
         return update(workspaceNow);
       }, message);
@@ -191,7 +191,7 @@ function TaskEditor({
             blockedReason: status === "blocked" ? draft.blockedReason.trim() : "",
           }
         : candidate),
-    }; }, `“${title}” 작업 정보를 저장했습니다.`);
+    }; }, `“${title}” 작업 정보를 저장했어요.`);
   };
 
   const toggleDone = () => {
@@ -207,7 +207,7 @@ function TaskEditor({
             progress: done ? Math.min(candidate.progress, 90) : 100,
           }
         : candidate),
-    }; }, done ? "작업을 다시 시작했습니다." : "작업을 완료했습니다.");
+    }; }, done ? "작업을 다시 시작했어요." : "작업을 완료했어요.");
   };
 
   const remove = () => {
@@ -222,7 +222,7 @@ function TaskEditor({
           dependencyIds: (candidate.dependencyIds ?? []).filter((id) => id !== task.id),
         })),
       versions: current.versions,
-    }; }, `“${task.title}” 작업을 삭제했습니다.`);
+    }; }, `“${task.title}” 작업을 삭제했어요.`);
   };
 
   return (
@@ -274,10 +274,10 @@ function TaskEditor({
       </div>
 
       {conflicted ? <div className="mt-3 rounded-lg border border-warn/40 p-3 text-sm" role="alert">
-        <p>{bt("다른 곳에서 이 작업이 변경되었습니다. 작성 중인 입력은 유지했으며 저장·완료·삭제는 중지했습니다.", "This task changed elsewhere. Your input is preserved; save, complete and delete are blocked.")}</p>
+        <p>{bt("다른 곳에서 이 작업이 변경됐어요. 작성 중인 입력은 그대로 두고 저장, 완료, 삭제는 멈췄어요.", "This task changed elsewhere. Your input is preserved; save, complete and delete are blocked.")}</p>
         <button type="button" className="mt-2 min-h-11 rounded-lg border border-line px-3" disabled={pending} onClick={() => { setEditing(newTaskEdit(task)); setError(null); }}>{bt("입력 대신 최신 작업 불러오기", "Discard input and load latest task")}</button>
       </div> : dirty ? <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-fg-2">
-        <span role="status">{bt("저장하지 않은 작업 정보가 있습니다.", "Task changes are not saved yet.")}</span>
+        <span role="status">{bt("저장하지 않은 작업 정보가 있어요.", "Task changes are not saved yet.")}</span>
         <button type="button" className="min-h-11 rounded-lg border border-line px-3" disabled={pending} onClick={() => { setEditing(newTaskEdit(task)); setError(null); }}>{bt("편집 취소", "Cancel edits")}</button>
       </div> : null}
       <details className="mt-3 rounded-xl border border-line bg-card">
@@ -505,7 +505,7 @@ function TaskEditor({
           </div>
           {draft.dependencyIds.some((id) => !taskById.has(id)) ? (
             <p className="mt-3 text-xs text-bad" role="alert">
-              존재하지 않는 선행 작업이 포함되어 있습니다. 선택을 다시 저장해 주세요.
+              존재하지 않는 선행 작업이 포함되어 있어요. 선택을 다시 저장해 주세요.
             </p>
           ) : null}
         </div>
@@ -549,7 +549,7 @@ function TaskBoardForScope({ workspace, canEdit, canApprove, canPublish, onCommi
     blocked: bt("선행·지연 확인", "Dependencies and blockers"), unassigned: bt("미배정", "Unassigned"), done: bt("완료", "Done"),
   };
   if (!workspace.tasks.length) return <div className="rounded-xl border border-dashed border-line p-6 text-center">
-    <p className="text-sm font-bold">{bt("등록된 제작 작업이 없습니다", "No production tasks yet")}</p>
+    <p className="text-sm font-bold">{bt("등록된 제작 작업이 없어요", "No production tasks yet")}</p>
     <p className="mx-auto mt-1 max-w-xl text-xs leading-relaxed text-fg-2">{bt("필요한 작업을 추가한 뒤 제작 단계·담당 역할·선행 작업·검수자를 지정하세요.", "Add work, then choose its stage, assignees, dependencies and reviewers.")}</p>
   </div>;
   const openTask = (id: string) => { setLayout("list"); setView("all"); setStage("all"); setQuery(""); setSelectedTask(id); };
@@ -584,9 +584,9 @@ function TaskBoardForScope({ workspace, canEdit, canApprove, canPublish, onCommi
         </select>
       </label>
     </div>
-    <p className="text-xs text-fg-2" role="status">{bt(`${matches.length} / ${workspace.tasks.length}개 작업 · 표시 조건은 승인이나 작업 상태를 변경하지 않습니다.`, `${matches.length} / ${workspace.tasks.length} tasks · Filters do not change work or approval status.`)}</p>
+    <p className="text-xs text-fg-2" role="status">{bt(`${matches.length} / ${workspace.tasks.length}개 작업 · 표시 조건은 승인이나 작업 상태를 변경하지 않아요.`, `${matches.length} / ${workspace.tasks.length} tasks · Filters do not change work or approval status.`)}</p>
     {!matches.length ? <div className="rounded-xl border border-dashed border-line p-5 text-sm">
-      <p>{bt("이 조건에 맞는 작업이 없습니다. 원래 작업은 그대로 보관됩니다.", "No tasks match these filters. Existing tasks are unchanged.")}</p>
+      <p>{bt("이 조건에 맞는 작업이 없어요. 원래 작업은 그대로 보관돼요.", "No tasks match these filters. Existing tasks are unchanged.")}</p>
       <button type="button" className="mt-2 min-h-11 rounded-lg border border-line px-3" onClick={() => { setView("all"); setQuery(""); setStage("all"); }}>{bt("표시 조건 초기화", "Clear filters")}</button>
     </div> : null}
     {layout === "matrix" ? <StudioProductionMatrix workspace={workspace} tasks={matches} labels={STAGE_LABELS} onOpen={openTask} /> : null}

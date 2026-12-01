@@ -121,10 +121,10 @@ describe("무빙툰 수치 예제·자막 문자열의 경계", () => {
 
   it("기본 UI의 자막 확인은 다운로드·미디어 출고 완료로 표시하지 않는다", () => {
     render(<StudioMovingtoonReelsPanel locale="ko" initialTab="audio-subtitles" />);
-    expect(screen.getByTestId("movingtoon-reels-studio-panel").textContent).toContain("MP4 인코딩·송신·영구 저장·파일 다운로드에 연결되지 않습니다");
+    expect(screen.getByTestId("movingtoon-reels-studio-panel").textContent).toContain("MP4 인코딩, 송신, 영구 저장, 파일 다운로드에는 연결되지 않아요");
     fireEvent.click(screen.getByTestId("btn-export-subtitles"));
-    expect(screen.getByTestId("subtitle-export-status").textContent).toContain("문자열 생성됨");
-    expect(screen.getByTestId("subtitle-export-status").textContent).toContain("다운로드는 수행하지 않습니다");
+    expect(screen.getByTestId("subtitle-export-status").textContent).toContain("문자열을 만들었어요");
+    expect(screen.getByTestId("subtitle-export-status").textContent).toContain("다운로드는 하지 않아요");
     expect(screen.queryByTestId("example-callback-status")).toBeNull();
     expect(document.querySelector("a[download]")).toBeNull();
   });
@@ -144,7 +144,7 @@ describe("무빙툰 수치 예제·자막 문자열의 경계", () => {
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "결과 알림 다시 시도" })); });
     expect(onExport).toHaveBeenCalledTimes(2);
     expect(onExport.mock.calls[1]?.[0]).toEqual(payload);
-    expect(screen.getByTestId("example-callback-status").textContent).toContain("완료를 뜻하지 않습니다");
+    expect(screen.getByTestId("example-callback-status").textContent).toContain("완료를 뜻하지 않아요");
   });
 
   it("프레임 알림의 동기 실패 후 재시도해도 위치 보정을 반복하지 않는다", () => {

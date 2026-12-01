@@ -138,8 +138,8 @@ export function inspectCmykTacPreflight(
     passed,
     worstSample,
     recommendedFixKo: passed
-      ? `총잉크량 최대 ${worstSample.tacPct}%로 기준(${limit}%) 이내입니다. 인쇄 출고 가능합니다.`
-      : `최대 총잉크량 ${worstSample.tacPct}%가 기준(${limit}%)을 초과했습니다. 리치블랙 영역에 GCR 강화를 적용하세요.`,
+      ? `총잉크량 최대 ${worstSample.tacPct}%로 기준(${limit}%) 이내예요. 인쇄 출고 가능해요.`
+      : `최대 총잉크량 ${worstSample.tacPct}%가 기준(${limit}%)을 초과했어요. 리치블랙 영역에 GCR 강화를 적용하세요.`,
     recommendedFixEn: passed
       ? `Peak TAC ${worstSample.tacPct}% is within ${limit}% print ceiling.`
       : `Peak TAC ${worstSample.tacPct}% exceeds ${limit}%. Apply stronger GCR to deep shadows.`,
@@ -183,8 +183,8 @@ export function buildGoodsDieCutPackage(input: GoodsDieCutSpecInput): GoodsDieCu
 
   const warnings: string[] = [];
   if (!preflight.passed) warnings.push(preflight.recommendedFixKo);
-  if (!isPhotocard && whiteBorderMm < 2.0) warnings.push("아크릴 스탠드 화이트 보더가 2.0mm 미만이면 재단 오차 시 인쇄면이 잘릴 수 있습니다.");
-  if (bleedMm < 3.0) warnings.push("인쇄 도련(bleed)은 3.0mm 이상을 권장합니다.");
+  if (!isPhotocard && whiteBorderMm < 2.0) warnings.push("아크릴 스탠드 화이트 보더가 2.0mm 미만이면 재단 오차 시 인쇄면이 잘릴 수 있어요.");
+  if (bleedMm < 3.0) warnings.push("인쇄 도련(bleed)은 3.0mm 이상을 권장해요.");
 
   return {
     kind: input.kind,
@@ -570,21 +570,21 @@ export function parseAndValidateTsMacro(rawJson: string): {
   try {
     parsed = JSON.parse(rawJson);
   } catch {
-    return { document: null, validation: { valid: false, errors: [".tsmacro JSON 구문이 올바르지 않습니다."], stepCount: 0 } };
+    return { document: null, validation: { valid: false, errors: [".tsmacro JSON 구문이 올바르지 않아요."], stepCount: 0 } };
   }
   if (typeof parsed !== "object" || parsed === null) {
-    return { document: null, validation: { valid: false, errors: ["매크로 루트 객체가 비어 있습니다."], stepCount: 0 } };
+    return { document: null, validation: { valid: false, errors: ["매크로 루트 객체가 비어 있어요."], stepCount: 0 } };
   }
 
   const candidate = parsed as Partial<TsMacroDocument>;
   const errors = validateMacroDocumentHeader(candidate);
-  if (candidate.format !== "toonstudio.tsmacro.v1") errors.push("지원하지 않는 .tsmacro 포맷 버전입니다.");
-  if (!candidate.name || typeof candidate.name !== "string") errors.push("매크로 이름(name)이 누락되었습니다.");
-  if (!Array.isArray(candidate.steps) || candidate.steps.length === 0) errors.push("최소 1개 이상의 실행 단계(steps)가 필요합니다.");
+  if (candidate.format !== "toonstudio.tsmacro.v1") errors.push("지원하지 않는 .tsmacro 포맷 버전이에요.");
+  if (!candidate.name || typeof candidate.name !== "string") errors.push("매크로 이름(name)이 누락됐어요.");
+  if (!Array.isArray(candidate.steps) || candidate.steps.length === 0) errors.push("최소 1개 이상의 실행 단계(steps)가 필요해요.");
 
   const rawSteps: readonly unknown[] = Array.isArray(candidate.steps) ? candidate.steps : [];
   const steps = rawSteps.filter(isMacroStep);
-  if (steps.length !== rawSteps.length) errors.push("실행 단계의 필드·액션·파라미터 형식이 올바르지 않습니다.");
+  if (steps.length !== rawSteps.length) errors.push("실행 단계의 필드, 액션, 파라미터 형식이 올바르지 않아요.");
   if (typeof candidate.name === "string" && steps.length > 0 && steps.length === rawSteps.length) {
     const expectedChecksum = computeMacroChecksum(candidate.name, steps);
     if (candidate.checksum !== expectedChecksum) {

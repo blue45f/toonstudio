@@ -119,9 +119,9 @@ describe("예제 표시와 전달 확인", () => {
     fireEvent.click(screen.getByTestId("tactile-copy-json-btn"));
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.getByTestId("tactile-json-preview")).toBeTruthy();
-    expect(screen.getByTestId("tactile-status-banner").textContent).not.toContain("복사했습니다");
+    expect(screen.getByTestId("tactile-status-banner").textContent).not.toContain("복사했어요");
     fireEvent.click(screen.getByTestId("tactile-copy-json-btn"));
-    await waitFor(() => expect(screen.getByTestId("tactile-status-banner").textContent).toContain("복사했습니다"));
+    await waitFor(() => expect(screen.getByTestId("tactile-status-banner").textContent).toContain("복사했어요"));
   });
 
   it("받는 쪽의 거절은 처리하고 클립보드와 중복 전송하지 않는다", async () => {

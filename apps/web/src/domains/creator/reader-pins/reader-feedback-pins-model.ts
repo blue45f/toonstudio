@@ -180,7 +180,7 @@ function normalizeIsoTimestamp(value: unknown, fallback: string): string {
 export function createReaderFeedbackPin(input: CreateReaderFeedbackPinInput): ReaderFeedbackPin {
   const pageId = input.pageId.trim();
   if (!pageId) {
-    throw new Error("피드백 핀에는 페이지 식별자가 필요합니다.");
+    throw new Error("피드백 핀에는 페이지 식별자가 필요해요.");
   }
   const comment = input.comment.trim().slice(0, MAX_COMMENT_LENGTH);
   if (!comment) {
@@ -325,25 +325,25 @@ function parsePinEntry(
   fallbackIso: string,
 ): { readonly ok: true; readonly pin: ReaderFeedbackPin } | { readonly ok: false; readonly errorKo: string } {
   if (!isPlainRecord(raw)) {
-    return { ok: false, errorKo: `${index + 1}번째 핀 항목이 객체 형식이 아닙니다.` };
+    return { ok: false, errorKo: `${index + 1}번째 핀 항목이 객체 형식이 아니에요.` };
   }
   const pageId = typeof raw.pageId === "string" ? raw.pageId.trim() : "";
   if (!pageId) {
-    return { ok: false, errorKo: `${index + 1}번째 핀에 pageId가 비어 있습니다.` };
+    return { ok: false, errorKo: `${index + 1}번째 핀에 pageId가 비어 있어요.` };
   }
   const comment = typeof raw.comment === "string" ? raw.comment.trim() : "";
   if (!comment) {
-    return { ok: false, errorKo: `${index + 1}번째 핀에 피드백 내용이 없습니다.` };
+    return { ok: false, errorKo: `${index + 1}번째 핀에 피드백 내용이 없어요.` };
   }
   if (!isCategory(raw.category)) {
-    return { ok: false, errorKo: `${index + 1}번째 핀의 분류 값이 올바르지 않습니다.` };
+    return { ok: false, errorKo: `${index + 1}번째 핀의 분류 값이 올바르지 않아요.` };
   }
   const status: ReaderFeedbackPinStatus = raw.status === undefined ? "open" : isStatus(raw.status) ? raw.status : "open";
   if (raw.status !== undefined && !isStatus(raw.status)) {
-    return { ok: false, errorKo: `${index + 1}번째 핀의 상태 값이 올바르지 않습니다.` };
+    return { ok: false, errorKo: `${index + 1}번째 핀의 상태 값이 올바르지 않아요.` };
   }
   if (typeof raw.x !== "number" || !Number.isFinite(raw.x) || typeof raw.y !== "number" || !Number.isFinite(raw.y)) {
-    return { ok: false, errorKo: `${index + 1}번째 핀의 좌표(x, y)가 유효한 숫자가 아닙니다.` };
+    return { ok: false, errorKo: `${index + 1}번째 핀의 좌표(x, y)가 유효한 숫자가 아니에요.` };
   }
   const role: ReaderFeedbackAuthorRole = isAuthorRole(raw.authorRole) ? raw.authorRole : "reader";
   const createdAt = normalizeIsoTimestamp(raw.createdAt, fallbackIso);
@@ -382,7 +382,7 @@ export function parseReaderFeedbackPinsJson(rawText: string): ParseReaderFeedbac
   try {
     parsed = JSON.parse(trimmed);
   } catch {
-    return { ok: false, errorKo: "JSON 형식을 해석할 수 없습니다. 따옴표와 괄호를 확인해 주세요." };
+    return { ok: false, errorKo: "JSON 형식을 해석할 수 없어요. 따옴표와 괄호를 확인해 주세요." };
   }
 
   let rawPins: unknown;
@@ -393,21 +393,21 @@ export function parseReaderFeedbackPinsJson(rawText: string): ParseReaderFeedbac
     rawPins = parsed;
   } else if (isPlainRecord(parsed)) {
     if (parsed.kind !== undefined && parsed.kind !== SHARE_ENVELOPE_KIND) {
-      return { ok: false, errorKo: "지원하지 않는 피드백 핀 공유 문서 형식입니다." };
+      return { ok: false, errorKo: "지원하지 않는 피드백 핀 공유 문서 형식이에요." };
     }
     if (parsed.schemaVersion !== undefined && parsed.schemaVersion !== 1) {
-      return { ok: false, errorKo: "지원하지 않는 피드백 핀 스키마 버전입니다." };
+      return { ok: false, errorKo: "지원하지 않는 피드백 핀 스키마 버전이에요." };
     }
     rawPins = parsed.pins;
     if (typeof parsed.episodeLabel === "string" && parsed.episodeLabel.trim().length > 0) {
       episodeLabel = parsed.episodeLabel.trim();
     }
   } else {
-    return { ok: false, errorKo: "피드백 핀 목록은 JSON 객체 또는 배열이어야 합니다." };
+    return { ok: false, errorKo: "피드백 핀 목록은 JSON 객체 또는 배열이어야 해요." };
   }
 
   if (!Array.isArray(rawPins)) {
-    return { ok: false, errorKo: "JSON 문서에 pins 배열이 없습니다." };
+    return { ok: false, errorKo: "JSON 문서에 pins 배열이 없어요." };
   }
 
   const pins: ReaderFeedbackPin[] = [];

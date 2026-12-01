@@ -101,7 +101,7 @@ export function StudioMovingtoonReelsPanel(props: StudioMovingtoonReelsPanelProp
     const failed = (error: unknown): void => {
       callbackBusy.current = false;
       setCallbackStatus("failed");
-      setCallbackError(error instanceof Error ? error.message : pick("연결 핸들러가 실패했습니다.", "Connected handler failed."));
+      setCallbackError(error instanceof Error ? error.message : pick("연결 핸들러가 실패했어요.", "Connected handler failed."));
     };
     try { const result = action(); if (result) void result.then(done, failed); else done(); }
     catch (error) { failed(error); }
@@ -259,7 +259,7 @@ export function StudioMovingtoonReelsPanel(props: StudioMovingtoonReelsPanelProp
       return;
     }
     const format = subtitleFormat;
-    setLastExportLabel(pick(`${format === "vtt" ? "WebVTT (.vtt)" : "SubRip (.srt)"} 문자열 생성됨. 파일 저장·다운로드는 수행하지 않습니다.`, `${format === "vtt" ? "WebVTT (.vtt)" : "SubRip (.srt)"} text generated. No file save or download is performed.`));
+    setLastExportLabel(pick(`${format === "vtt" ? "WebVTT (.vtt)" : "SubRip (.srt)"} 문자열을 만들었어요. 파일 저장이나 다운로드는 하지 않아요.`, `${format === "vtt" ? "WebVTT (.vtt)" : "SubRip (.srt)"} text generated. No file save or download is performed.`));
     notify(onExportSubtitles ? () => onExportSubtitles({ format, result: subtitleResult }) : undefined);
   };
 
@@ -293,7 +293,7 @@ export function StudioMovingtoonReelsPanel(props: StudioMovingtoonReelsPanelProp
             </h2>
           </div>
           <p className="text-xs text-fg-2">
-            {pick("예제 장면의 변환 좌표·표본 경계와 가정 음량 수치, 자막 문자열을 CPU와 메모리에서 계산합니다. 현재 원고·GPU 렌더·PCM 오디오·MP4 인코딩·송신·영구 저장·파일 다운로드에 연결되지 않습니다.", "CPU/in-memory calculations of example scene coordinates, sampled bounds, assumed audio levels, and subtitle text. No current-manuscript binding, GPU render, PCM audio processing, MP4 encoding, sending, persistence, or file download.")}
+            {pick("예제 장면의 변환 좌표, 표본 경계, 가정 음량 수치, 자막 문자열을 CPU와 메모리에서 계산해요. 현재 원고, GPU 렌더, PCM 오디오, MP4 인코딩, 송신, 영구 저장, 파일 다운로드에는 연결되지 않아요.", "CPU/in-memory calculations of example scene coordinates, sampled bounds, assumed audio levels, and subtitle text. No current-manuscript binding, GPU render, PCM audio processing, MP4 encoding, sending, persistence, or file download.")}
           </p>
         </div>
         <span data-testid="badge-reels-engine-ready" className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-good bg-good-soft px-2.5 py-1 text-xs font-semibold text-good tabular-nums">
@@ -304,7 +304,7 @@ export function StudioMovingtoonReelsPanel(props: StudioMovingtoonReelsPanelProp
 
       {callbackStatus !== "idle" && (
         <div role={callbackStatus === "failed" ? "alert" : "status"} data-testid="example-callback-status" className="rounded-lg border border-line bg-card p-3 text-xs text-fg">
-          {callbackStatus === "pending" ? pick("연결 핸들러 응답 대기 중", "Waiting for connected handler") : callbackStatus === "failed" ? pick(`결과 알림 실패: ${callbackError}`, `Result notification failed: ${callbackError}`) : pick("연결 핸들러가 응답했습니다. 실제 저장·실행·출고 완료를 뜻하지 않습니다.", "Handler responded. This does not confirm persistence, execution, or delivery.")}
+          {callbackStatus === "pending" ? pick("연결 핸들러 응답 대기 중", "Waiting for connected handler") : callbackStatus === "failed" ? pick(`결과 알림 실패: ${callbackError}`, `Result notification failed: ${callbackError}`) : pick("연결 핸들러가 응답했어요. 실제 저장, 실행, 출고 완료를 뜻하지 않아요.", "Handler responded. This does not confirm persistence, execution, or delivery.")}
           {callbackStatus === "failed" && <button type="button" className={PILL_BTN} onClick={() => notify(retryCallback.current ?? undefined)}>{pick("결과 알림 다시 시도", "Retry notification")}</button>}
         </div>
       )}
@@ -523,7 +523,7 @@ export function StudioMovingtoonReelsPanel(props: StudioMovingtoonReelsPanelProp
                 </ul>
               ) : (
                 <div data-testid="safezone-clean-banner" className="rounded-md border border-good bg-good-soft px-2.5 py-2 text-xs font-semibold text-good">
-                  {pick("현재 프레임 예제 경계 통과. 표본 사이 프레임과 실제 영상은 검증하지 않았습니다.", "Current-frame example bounds pass. Unsampled frames and actual video are unverified.")}
+                  {pick("현재 프레임 예제 경계 통과. 표본 사이 프레임과 실제 영상은 검증하지 않았어요.", "Current-frame example bounds pass. Unsampled frames and actual video are unverified.")}
                 </div>
               )}
             </div>

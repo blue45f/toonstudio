@@ -756,7 +756,7 @@ export function validateVrm1ExportSettings(
   }
   if (settings.currentTriangles > settings.targetMaxTriangles) {
     issuesKo.push(
-      `현재 면 수(${settings.currentTriangles.toLocaleString("ko-KR")})가 목표 상한(${settings.targetMaxTriangles.toLocaleString("ko-KR")})을 넘습니다.`,
+      `현재 면 수(${settings.currentTriangles.toLocaleString("ko-KR")})가 목표 상한(${settings.targetMaxTriangles.toLocaleString("ko-KR")})을 넘어요.`,
     );
   }
   const baseKb = Math.round(settings.currentTriangles * 0.032);

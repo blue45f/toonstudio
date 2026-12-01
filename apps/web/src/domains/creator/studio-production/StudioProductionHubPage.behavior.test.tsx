@@ -124,7 +124,7 @@ describe("production hub durable user operations", () => {
     vi.stubGlobal("confirm", confirm);
     seed({ tasks: [task], reviews: [review], slides: [{ id: "slide-original", title: "기획", body: "보존할 본문" }] });
     mount("versions"); await saved();
-    expect(screen.getByText("로컬 체크포인트가 없습니다")).toBeTruthy();
+    expect(screen.getByText("로컬 체크포인트가 없어요")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "체크포인트 만들기" }));
     await screen.findByRole("heading", { name: "로컬 체크포인트 1" });
     await go("홈");
@@ -139,7 +139,7 @@ describe("production hub durable user operations", () => {
     // 확인 문구가 복원 대상과 자동 백업을 알려 주고, 복원 직전(완료 상태) 작업이 백업 체크포인트로 남는다.
     expect(confirm).toHaveBeenCalledOnce();
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining("로컬 체크포인트 1 상태로 프로젝트를 복원할까요?"));
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining("자동 백업 체크포인트로 먼저 저장됩니다"));
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining("자동 백업 체크포인트로 먼저 저장돼요"));
     expect(row().versions.map((version) => version.name)).toEqual(["복원 전 자동 백업 · 로컬 체크포인트 1", "로컬 체크포인트 1"]);
     expect(row().versions.map((version) => version.tasks[0]!.status)).toEqual(["done", "doing"]);
   });
@@ -273,7 +273,7 @@ describe("production hub durable user operations", () => {
     expect(invalid.onOpen).toHaveBeenCalledOnce();
     invalid.unmount();
     mount("join"); await saved();
-    expect(screen.getByText("검증할 서버 초대 링크가 없습니다")).toBeTruthy();
+    expect(screen.getByText("검증할 서버 초대 링크가 없어요")).toBeTruthy();
     expect(storage.kvSet).not.toHaveBeenCalled();
   });
 });

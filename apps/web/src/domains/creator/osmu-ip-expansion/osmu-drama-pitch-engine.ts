@@ -24,22 +24,22 @@ const DRAMA_PLATFORM_META: Readonly<
 > = Object.freeze({
   netflix: {
     labelKo: "넷플릭스 (글로벌 동시 공개)",
-    fitReason: "전 세계 190개국 동시 공개 기준에 맞는 강한 1화 오프닝 훅과 장르 시각 완성도를 전면에 배치합니다.",
+    fitReason: "전 세계 190개국 동시 공개 기준에 맞는 강한 1화 오프닝 훅과 장르 시각 완성도를 전면에 배치해요.",
     secondaryAudience: "글로벌 K-장르물 · 하이콘셉트 스릴러·판타지 구독자",
   },
   tving: {
     labelKo: "티빙 (국내 오리지널 팬덤)",
-    fitReason: "국내 2030 웹툰 원작 팬덤의 입소문과 주간 공개 엔딩 몰입감에 맞춘 감정·갈등 설계입니다.",
+    fitReason: "국내 2030 웹툰 원작 팬덤의 입소문과 주간 공개 엔딩 몰입감에 맞춘 감정·갈등 설계예요.",
     secondaryAudience: "국내 웹툰 원작 독자층 및 주간 정주행 구독자",
   },
   "disney-plus": {
     labelKo: "디즈니+ (프랜차이즈 IP 확장)",
-    fitReason: "세계관 확장성과 시즌제·스핀오프 연계가 가능한 캐릭터 아크와 시각적 시그니처에 집중합니다.",
+    fitReason: "세계관 확장성과 시즌제·스핀오프 연계가 가능한 캐릭터 아크와 시각적 시그니처에 집중해요.",
     secondaryAudience: "장르 프랜차이즈·히어로·미스터리 시리즈 시청자",
   },
   "shortform-drama": {
     labelKo: "숏폼 드라마 (세로 2분 초고속 몰입)",
-    fitReason: "회당 90~120초 안에 매 30초마다 반전·갈등 비트를 배치해 모바일 결제 전환을 극대화합니다.",
+    fitReason: "회당 90~120초 안에 매 30초마다 반전·갈등 비트를 배치해 모바일 결제 전환을 끌어올려요.",
     secondaryAudience: "모바일 출퇴근·숏폼 플랫폼 세로 영상 시청층",
   },
 });
@@ -241,10 +241,10 @@ export function buildDramaPitchPackage(ipInput: DramaPitchIpInput): DramaPitchPa
 
   const recommendationNote =
     tierFitAssessment === "예산 상향 권고"
-      ? `최고 VFX 난이도(${highestSceneVfx}) 대비 선택 예산 티어가 낮습니다. 씬 분리 또는 상위 티어 검토를 권고합니다.`
+      ? `최고 VFX 난이도(${highestSceneVfx}) 대비 선택 예산 티어가 낮아요. 씬 분리 또는 상위 티어 검토를 권고해요.`
       : tierFitAssessment === "여유"
-        ? "VFX 부하 대비 예산 여유가 충분해 A급 캐스팅과 로케이션 퀄리티에 집중 배분할 수 있습니다."
-        : "선택 예산 티어가 핵심 씬 VFX 및 로케이션 난이도와 균형을 이룹니다.";
+        ? "VFX 부하 대비 예산 여유가 충분해 A급 캐스팅과 로케이션 퀄리티에 집중 배분할 수 있어요."
+        : "선택 예산 티어가 핵심 씬 VFX 및 로케이션 난이도와 균형을 이뤄요.";
 
   const roleLabels: Readonly<Record<DramaCharacterInput["roleType"], string>> = {
     lead: "주연 (1번 롤)",

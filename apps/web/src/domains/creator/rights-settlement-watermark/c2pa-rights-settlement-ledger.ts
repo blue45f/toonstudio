@@ -304,7 +304,7 @@ export const LOCAL_SETTLEMENT_CAPABILITY_BOUNDARY: SettlementCapabilityBoundary 
 export function validateContributorSplits(contributors: readonly ContributorEquityEntry[]): ContributorSplitValidationResult {
   const issues: SplitValidationIssue[] = [];
   if (contributors.length === 0) {
-    issues.push({ code: "EMPTY_CONTRIBUTORS", messageKo: "최소 1명 이상의 기여자 지분이 필요합니다.", messageEn: "At least one contributor split is required." });
+    issues.push({ code: "EMPTY_CONTRIBUTORS", messageKo: "최소 1명 이상의 기여자 지분이 필요해요.", messageEn: "At least one contributor split is required." });
     return { valid: false, totalBps: 0, expectedBps: TOTAL_SHARE_BPS, deltaBps: -TOTAL_SHARE_BPS, roleCoverage: [], issues };
   }
   const seenIds = new Set<string>();
@@ -315,19 +315,19 @@ export function validateContributorSplits(contributors: readonly ContributorEqui
     const id = entry.contributorId.trim();
     const name = entry.displayName.trim();
     if (!id || !name) {
-      issues.push({ code: "INVALID_NAME_OR_ID", contributorId: entry.contributorId, messageKo: "기여자 ID와 이름은 비어 있을 수 없습니다.", messageEn: "Contributor ID and display name must be non-empty." });
+      issues.push({ code: "INVALID_NAME_OR_ID", contributorId: entry.contributorId, messageKo: "기여자 ID와 이름은 비어 있을 수 없어요.", messageEn: "Contributor ID and display name must be non-empty." });
     } else if (seenIds.has(id)) {
-      issues.push({ code: "DUPLICATE_CONTRIBUTOR_ID", contributorId: id, messageKo: `중복된 기여자 ID(${id})가 있습니다.`, messageEn: `Duplicate contributor ID (${id}) detected.` });
+      issues.push({ code: "DUPLICATE_CONTRIBUTOR_ID", contributorId: id, messageKo: `중복된 기여자 ID(${id})가 있어요.`, messageEn: `Duplicate contributor ID (${id}) detected.` });
     } else {
       seenIds.add(id);
     }
     if (!(CONTRIBUTOR_ROLES as readonly string[]).includes(entry.role)) {
-      issues.push({ code: "INVALID_ROLE", contributorId: id || entry.contributorId, messageKo: `지원하지 않는 직무(${String(entry.role)})입니다.`, messageEn: `Unsupported contributor role (${String(entry.role)}).` });
+      issues.push({ code: "INVALID_ROLE", contributorId: id || entry.contributorId, messageKo: `지원하지 않는 직무(${String(entry.role)})예요.`, messageEn: `Unsupported contributor role (${String(entry.role)}).` });
     } else {
       roles.add(entry.role);
     }
     if (!Number.isInteger(entry.shareBps) || entry.shareBps <= 0 || entry.shareBps > TOTAL_SHARE_BPS) {
-      issues.push({ code: "INVALID_SHARE_BPS", contributorId: id || entry.contributorId, messageKo: `지분(${String(entry.shareBps)} bps)은 1~10,000 사이의 정수여야 합니다.`, messageEn: `Share (${String(entry.shareBps)} bps) must be an integer between 1 and 10,000.` });
+      issues.push({ code: "INVALID_SHARE_BPS", contributorId: id || entry.contributorId, messageKo: `지분(${String(entry.shareBps)} bps)은 1~10,000 사이의 정수여야 해요.`, messageEn: `Share (${String(entry.shareBps)} bps) must be an integer between 1 and 10,000.` });
     } else {
       totalBps += entry.shareBps;
     }
@@ -339,7 +339,7 @@ export function validateContributorSplits(contributors: readonly ContributorEqui
     const dirEn = deltaBps > 0 ? `over by +${deltaBps} bps` : `short by ${Math.abs(deltaBps)} bps`;
     issues.push({
       code: "TOTAL_BPS_MISMATCH",
-      messageKo: `전체 지분 합계가 ${totalBps.toLocaleString("ko-KR")} bps입니다. 정확히 10,000 bps(100.00%)여야 합니다 (${dirKo}).`,
+      messageKo: `전체 지분 합계가 ${totalBps.toLocaleString("ko-KR")} bps예요. 정확히 10,000 bps(100.00%)여야 해요(${dirKo}).`,
       messageEn: `Total equity is ${totalBps.toLocaleString("en-US")} bps; it must equal exactly 10,000 bps (${dirEn}).`,
     });
   }
@@ -378,8 +378,8 @@ export function calculateKoreanTaxSettlement(params: {
   readonly settlementKind?: "primary-episode" | "derivative-royalty"; readonly vatMode?: BusinessVatMode;
 }): KoreanSettlementStatement {
   const validation = validateContributorSplits(params.contributors);
-  if (!validation.valid) throw new Error(`정산 차단: ${validation.issues[0]?.messageKo ?? "지분 합계가 10,000 bps와 일치하지 않습니다."}`);
-  if (!Number.isFinite(params.grossRevenueKrw) || params.grossRevenueKrw < 0) throw new Error("정산 차단: 총 매출액은 0 이상의 유한한 숫자여야 합니다.");
+  if (!validation.valid) throw new Error(`정산 차단: ${validation.issues[0]?.messageKo ?? "지분 합계가 10,000 bps와 일치하지 않아요."}`);
+  if (!Number.isFinite(params.grossRevenueKrw) || params.grossRevenueKrw < 0) throw new Error("정산 차단: 총 매출액은 0 이상의 유한한 숫자여야 해요.");
 
   const grossRevenueKrw = Math.round(params.grossRevenueKrw);
   const vatMode: BusinessVatMode = params.vatMode ?? "exclusive-add-10";
@@ -438,7 +438,7 @@ export function calculateDerivativeRoyaltySettlement(params: {
   readonly rule: DerivativeRoyaltyRule; readonly contributors: readonly ContributorEquityEntry[]; readonly vatMode?: BusinessVatMode;
 }): DerivativeRoyaltySettlementResult {
   const ruleCheck = validateDerivativeRoyaltyRule(params.rule);
-  if (!ruleCheck.valid) throw new Error(`2차 창작 분배 규칙 오류: 합계가 ${ruleCheck.totalBps} bps입니다 (10,000 bps 필수).`);
+  if (!ruleCheck.valid) throw new Error(`2차 창작 분배 규칙 오류: 합계가 ${ruleCheck.totalBps} bps예요. 10,000 bps여야 해요.`);
   const safeGross = Math.max(0, Math.round(Number.isFinite(params.derivativeGrossRevenueKrw) ? params.derivativeGrossRevenueKrw : 0));
   const [upstreamOriginalPoolKrw = 0, derivativeCreatorPoolKrw = 0, platformFeePoolKrw = 0] = allocateIntegerKrwByBps(safeGross, [
     { id: "01-upstream", bps: params.rule.upstreamOriginalRoyaltyBps },
@@ -480,7 +480,7 @@ export function createRightsSettlementLedger(input: CreateRightsSettlementLedger
   const derivativeRules = input.derivativeRules ?? DEFAULT_DERIVATIVE_ROYALTY_RULES;
   for (const rule of derivativeRules) {
     const check = validateDerivativeRoyaltyRule(rule);
-    if (!check.valid) throw new Error(`원장 생성 차단: 2차 창작 규칙(${rule.category}) 합계가 ${check.totalBps} bps입니다.`);
+    if (!check.valid) throw new Error(`원장 생성 차단: 2차 창작 규칙(${rule.category}) 합계가 ${check.totalBps} bps예요.`);
   }
 
   const createdAtIso = input.createdAtIso ?? DEFAULT_LEDGER_TIMESTAMP_ISO;
@@ -575,7 +575,7 @@ export function verifyRightsSettlementLedger(ledger: RightsSettlementLedger): Ri
   const issues: LedgerVerificationIssue[] = [];
   const tamperedSet = new Set<number>();
   if (ledger.blocks.length === 0) {
-    issues.push({ code: "EMPTY_LEDGER", messageKo: "원장에 기록된 블록이 없습니다.", messageEn: "Ledger contains zero blocks." });
+    issues.push({ code: "EMPTY_LEDGER", messageKo: "원장에 기록된 블록이 없어요.", messageEn: "Ledger contains zero blocks." });
   }
   let intactHashChain = ledger.blocks.length > 0;
 
@@ -584,53 +584,53 @@ export function verifyRightsSettlementLedger(ledger: RightsSettlementLedger): Ri
     if (!block) continue;
     if (block.index !== i) {
       intactHashChain = false; tamperedSet.add(i);
-      issues.push({ code: "INDEX_SEQUENCE_INVALID", blockIndex: i, messageKo: `블록 #${i}의 인덱스(${block.index}) 순서가 불일치합니다.`, messageEn: `Block #${i} index (${block.index}) is out of sequence.` });
+      issues.push({ code: "INDEX_SEQUENCE_INVALID", blockIndex: i, messageKo: `블록 #${i}의 인덱스(${block.index}) 순서가 불일치해요.`, messageEn: `Block #${i} index (${block.index}) is out of sequence.` });
     }
     const expectedPrev = i === 0 ? GENESIS_PREV_HASH : (ledger.blocks[i - 1]?.blockHash ?? "");
     if (block.prevHash !== expectedPrev) {
       intactHashChain = false; tamperedSet.add(i);
       issues.push({
         code: i === 0 ? "GENESIS_PREV_HASH_INVALID" : "PREV_HASH_LINK_BROKEN", blockIndex: i,
-        messageKo: i === 0 ? "제네시스 블록(#0) 이전 해시가 0-해시와 다릅니다." : `블록 #${i}의 이전 해시(prevHash) 연결이 끊어졌습니다.`,
+        messageKo: i === 0 ? "제네시스 블록(#0) 이전 해시가 0-해시와 달라요." : `블록 #${i}의 이전 해시(prevHash) 연결이 끊어졌어요.`,
         messageEn: i === 0 ? "Genesis block (#0) prevHash is invalid." : `Block #${i} prevHash link is broken.`,
       });
     }
     if (sha256Hex(canonicalizeJson(block.payload)) !== block.payloadSha256) {
       intactHashChain = false; tamperedSet.add(i);
-      issues.push({ code: "PAYLOAD_HASH_MISMATCH", blockIndex: i, messageKo: `블록 #${i}(${block.eventType}) 페이로드가 변조되었습니다.`, messageEn: `Block #${i} (${block.eventType}) payload digest mismatch.` });
+      issues.push({ code: "PAYLOAD_HASH_MISMATCH", blockIndex: i, messageKo: `블록 #${i}(${block.eventType}) 페이로드가 변조됐어요.`, messageEn: `Block #${i} (${block.eventType}) payload digest mismatch.` });
     }
     const recomputedBlockHash = sha256Hex(canonicalizeJson({
       index: block.index, timestampIso: block.timestampIso, eventType: block.eventType, prevHash: block.prevHash, payloadSha256: block.payloadSha256,
     }));
     if (recomputedBlockHash !== block.blockHash) {
       intactHashChain = false; tamperedSet.add(i);
-      issues.push({ code: "BLOCK_HASH_MISMATCH", blockIndex: i, messageKo: `블록 #${i} 봉인 해시(blockHash)가 불일치합니다.`, messageEn: `Block #${i} sealed blockHash mismatch.` });
+      issues.push({ code: "BLOCK_HASH_MISMATCH", blockIndex: i, messageKo: `블록 #${i} 봉인 해시(blockHash)가 불일치해요.`, messageEn: `Block #${i} sealed blockHash mismatch.` });
     }
   }
 
   let manifestIntact = true;
   if (computeManifestClaimDigest(ledger.manifest) !== ledger.manifest.claimSha256) {
     manifestIntact = false;
-    issues.push({ code: "MANIFEST_CLAIM_HASH_MISMATCH", messageKo: "C2PA v2.1 클레임 다이제스트(claimSha256)가 변조되었습니다.", messageEn: "C2PA v2.1 claimSha256 digest mismatch." });
+    issues.push({ code: "MANIFEST_CLAIM_HASH_MISMATCH", messageKo: "C2PA v2.1 클레임 다이제스트(claimSha256)가 변조됐어요.", messageEn: "C2PA v2.1 claimSha256 digest mismatch." });
   }
   if (sha256Hex(canonicalizeJson({ claimSha256: ledger.manifest.claimSha256, instanceId: ledger.manifest.instanceId, workId: ledger.manifest.workId })) !== ledger.manifest.manifestSha256) {
     manifestIntact = false;
-    issues.push({ code: "MANIFEST_SEAL_HASH_MISMATCH", messageKo: "C2PA v2.1 최종 매니페스트 해시(manifestSha256)가 불일치합니다.", messageEn: "C2PA v2.1 final manifestSha256 mismatch." });
+    issues.push({ code: "MANIFEST_SEAL_HASH_MISMATCH", messageKo: "C2PA v2.1 최종 매니페스트 해시(manifestSha256)가 불일치해요.", messageEn: "C2PA v2.1 final manifestSha256 mismatch." });
   }
   const { schemaSha256, ...schemaBody } = ledger.smartContractJsonLd;
   if (sha256Hex(canonicalizeJson(schemaBody)) !== schemaSha256) {
     manifestIntact = false;
-    issues.push({ code: "CONTRACT_SCHEMA_HASH_MISMATCH", messageKo: "스마트 계약 호환 JSON-LD 스키마 해시가 변조되었습니다.", messageEn: "Smart-contract JSON-LD schema hash mismatch." });
+    issues.push({ code: "CONTRACT_SCHEMA_HASH_MISMATCH", messageKo: "스마트 계약 호환 JSON-LD 스키마 해시가 변조됐어요.", messageEn: "Smart-contract JSON-LD schema hash mismatch." });
   }
 
   const splitCheck = validateContributorSplits(ledger.activeContributors);
   if (!splitCheck.valid) {
-    issues.push({ code: "SPLIT_BPS_NOT_10000", messageKo: `활성 기여자 지분 합계(${splitCheck.totalBps} bps)가 10,000 bps 규약을 위반했습니다.`, messageEn: `Active split total (${splitCheck.totalBps} bps) violates 10,000 bps.` });
+    issues.push({ code: "SPLIT_BPS_NOT_10000", messageKo: `활성 기여자 지분 합계(${splitCheck.totalBps} bps)가 10,000 bps 규약을 위반했어요.`, messageEn: `Active split total (${splitCheck.totalBps} bps) violates 10,000 bps.` });
   }
   for (const rule of ledger.derivativeRules) {
     const c = validateDerivativeRoyaltyRule(rule);
     if (!c.valid) {
-      issues.push({ code: "DERIVATIVE_RULE_BPS_INVALID", messageKo: `2차 창작 규칙(${rule.labelKo}) 합계(${c.totalBps} bps)가 10,000 bps가 아닙니다.`, messageEn: `Derivative rule (${rule.labelEn}) total (${c.totalBps} bps) is not 10,000 bps.` });
+      issues.push({ code: "DERIVATIVE_RULE_BPS_INVALID", messageKo: `2차 창작 규칙(${rule.labelKo}) 합계(${c.totalBps} bps)가 10,000 bps가 아니에요.`, messageEn: `Derivative rule (${rule.labelEn}) total (${c.totalBps} bps) is not 10,000 bps.` });
     }
   }
 

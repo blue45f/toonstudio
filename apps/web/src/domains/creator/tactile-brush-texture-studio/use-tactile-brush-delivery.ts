@@ -14,12 +14,12 @@ export function useTactileBrushDelivery() {
     busy.current = true; setPending(true); setError("");
     const release = (): void => { busy.current = false; if (mounted.current) setPending(false); };
     const fail = (reason: unknown): void => {
-      if (mounted.current) setError(reason instanceof Error && reason.message.trim() ? reason.message : "전달을 완료하지 못했습니다. / Delivery failed.");
+      if (mounted.current) setError(reason instanceof Error && reason.message.trim() ? reason.message : "전달을 완료하지 못했어요. / Delivery failed.");
       release();
     };
     const finish = (receipt: unknown): void => {
       if (typeof receipt === "object" && receipt !== null && "accepted" in receipt && receipt.accepted === false) {
-        fail(new Error("message" in receipt && typeof receipt.message === "string" ? receipt.message : "전달이 거절됐습니다. / Delivery declined.")); return;
+        fail(new Error("message" in receipt && typeof receipt.message === "string" ? receipt.message : "전달이 거절됐어요. / Delivery declined.")); return;
       }
       if (mounted.current) commit();
       release();

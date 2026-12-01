@@ -117,7 +117,7 @@ export function StudioSceneAssemblyPanel({
     setError(null);
     try {
       await onApply(draft.result);
-      setNotice("장면 초안을 캔버스에 올렸습니다. 위치와 크기는 자유롭게 다듬어 주세요.");
+      setNotice("장면 초안을 캔버스에 올렸어요. 위치와 크기는 자유롭게 다듬어 주세요.");
     } catch (cause: unknown) {
       setError(cause instanceof Error ? cause.message : creatorRestStatusText("creatorRest.status.sceneAssembly.applyFailed", "초안을 올리지 못했어요."));
     } finally {
@@ -139,8 +139,8 @@ export function StudioSceneAssemblyPanel({
       <header>
         <h3 className="text-sm font-bold text-fg">문장으로 장면 만들기</h3>
         <p className="mt-1 text-xs leading-relaxed text-fg-3">
-          장면을 설명하는 문장 하나를 쓰면 배경·캐릭터·소품·대사를 슬롯으로 나눠
-          우리 자산에서 찾아 초안을 조립합니다.
+          장면을 설명하는 문장 하나를 쓰면 배경, 캐릭터, 소품, 대사를 슬롯으로 나눠
+          우리 자산에서 찾아 초안을 조립해요.
         </p>
       </header>
 

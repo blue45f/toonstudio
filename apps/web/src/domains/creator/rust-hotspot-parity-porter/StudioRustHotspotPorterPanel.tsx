@@ -233,7 +233,7 @@ export function StudioRustHotspotPorterPanel(props: StudioRustHotspotPorterPanel
     copyRequest.current += 1;
     const target = getHotspotTarget(hotspotId);
     setSelectedId(hotspotId);
-    setStatusMessage(pick(`핫스팟 대상을 '${target.shortLabelKo}'로 전환했다.`, `Switched active hotspot to '${target.shortLabelEn}'.`));
+    setStatusMessage(pick(`핫스팟 대상을 '${target.shortLabelKo}'로 바꿨어요.`, `Switched active hotspot to '${target.shortLabelEn}'.`));
   };
 
   const handleStageAction = (stageId: PorterPipelineStage): void => {
@@ -244,12 +244,12 @@ export function StudioRustHotspotPorterPanel(props: StudioRustHotspotPorterPanel
     }
     if (stageId === "record") {
       const next = runRecordStep(session);
-      updateActiveSession(next, `Record 완료: 골든 I/O ${next.fixtures.length}건을 녹화했다.`, `Record complete: captured ${next.fixtures.length} golden fixtures.`);
+      updateActiveSession(next, `Record 완료: 골든 I/O ${next.fixtures.length}건을 녹화했어요.`, `Record complete: captured ${next.fixtures.length} golden fixtures.`);
       return;
     }
     if (stageId === "port") {
       const next = runPortStep(session);
-      updateActiveSession(next, "이식 예제의 후보 모형을 준비했습니다.", "The candidate model is ready for the porting exercise.");
+      updateActiveSession(next, "이식 예제의 후보 모형을 준비했어요.", "The candidate model is ready for the porting exercise.");
       return;
     }
     if (stageId === "verify") {
@@ -262,7 +262,7 @@ export function StudioRustHotspotPorterPanel(props: StudioRustHotspotPorterPanel
     const ok = next.routingMode === "rust-wasm-enabled";
     updateActiveSession(
       next,
-      ok ? "예제에서 후보 모형으로 전환했습니다." : next.blockedReasonKo ?? "검증에 실패해 TS 참조 모형을 유지합니다.",
+      ok ? "예제에서 후보 모형으로 전환했어요." : next.blockedReasonKo ?? "검증에 실패해 TS 참조 모형을 유지해요.",
       ok ? "The exercise switched to the candidate model." : next.blockedReasonEn ?? "Verification failed. The exercise kept the TS reference model.",
       true,
     );
@@ -275,7 +275,7 @@ export function StudioRustHotspotPorterPanel(props: StudioRustHotspotPorterPanel
     const ok = next.routingMode === "rust-wasm-enabled";
     updateActiveSession(
       next,
-      ok ? "예제의 다섯 단계를 통과해 후보 모형으로 전환했습니다." : next.blockedReasonKo ?? "오차를 발견해 전환을 중단했습니다.",
+      ok ? "예제의 다섯 단계를 통과해 후보 모형으로 전환했어요." : next.blockedReasonKo ?? "오차를 발견해 전환을 중단했어요.",
       ok ? "All five exercise stages passed. The exercise switched to the candidate model." : next.blockedReasonEn ?? "The exercise detected drift and blocked the switch.",
       true,
     );
@@ -283,7 +283,7 @@ export function StudioRustHotspotPorterPanel(props: StudioRustHotspotPorterPanel
 
   const handleRollback = (): void => {
     const next = rollbackToTsReference(session);
-    updateActiveSession(next, `즉시 롤백 완료: ${activeTarget.shortLabelKo} 실행 경로를 TS 참조 구현으로 복귀했다.`, `Rolled back ${activeTarget.shortLabelEn} to TS reference immediately.`, true);
+    updateActiveSession(next, `즉시 롤백 완료: ${activeTarget.shortLabelKo} 실행 경로를 TS 참조 구현으로 되돌렸어요.`, `Rolled back ${activeTarget.shortLabelEn} to TS reference immediately.`, true);
   };
 
   const handleToggleErrorInjection = (): void => {
@@ -295,8 +295,8 @@ export function StudioRustHotspotPorterPanel(props: StudioRustHotspotPorterPanel
     updateActiveSession(
       next,
       nextInject
-        ? `의도적 오차(+${next.injectedErrorMagnitude}) 주입을 켰다.${autoReverify ? " 즉시 재검증에서 Fail-Closed 차단이 작동했다." : ""}`
-        : `의도적 오차 주입을 껐다.${autoReverify ? " 0-diff 재검증 통과 상태로 복구되었다." : ""}`,
+        ? `의도적 오차(+${next.injectedErrorMagnitude}) 주입을 켰어요.${autoReverify ? " 바로 재검증해 Fail-Closed 차단이 작동했어요." : ""}`
+        : `의도적 오차 주입을 껐어요.${autoReverify ? " 0-diff 재검증을 통과한 상태로 돌아왔어요." : ""}`,
       nextInject
         ? `Enabled intentional +${next.injectedErrorMagnitude} error injection.${autoReverify ? " Auto-reverify triggered Fail-Closed block." : ""}`
         : `Disabled intentional error injection.${autoReverify ? " Auto-reverify restored 0-diff pass." : ""}`,
@@ -314,8 +314,8 @@ export function StudioRustHotspotPorterPanel(props: StudioRustHotspotPorterPanel
     const copied = await copyText(report);
     if (request !== copyRequest.current) return;
     setStatusMessage(copied
-      ? pick("보고서를 복사했습니다.", "Copied the report.")
-      : pick("복사할 수 없습니다. 화면의 보고서를 직접 복사해 주세요.", "Could not copy. Copy the displayed report manually."));
+      ? pick("보고서를 복사했어요.", "Copied the report.")
+      : pick("복사할 수 없어요. 화면의 보고서를 직접 복사해 주세요.", "Could not copy. Copy the displayed report manually."));
   };
 
   const handleExportJson = (): void => {
@@ -343,7 +343,7 @@ export function StudioRustHotspotPorterPanel(props: StudioRustHotspotPorterPanel
           </div>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
             {pick(
-              "후보를 TS로 모의 실행하고 예제 6개의 허용오차 판정과 전환 절차를 연습합니다.",
+              "후보를 TS로 모의 실행하고 예제 6개의 허용오차 판정과 전환 절차를 연습해요.",
               "Practice tolerance checks and the switch procedure on six examples using a TypeScript simulation of the candidate.",
             )}
           </p>
@@ -503,7 +503,7 @@ export function StudioRustHotspotPorterPanel(props: StudioRustHotspotPorterPanel
 
         {session.fixtures.length === 0 ? (
           <div data-testid="fixtures-empty-notice" className="rounded-lg border border-line bg-canvas px-3 py-2.5 text-xs text-fg-2 [word-break:keep-all]">
-            {pick("아직 골든 I/O 스냅샷을 녹화하지 않았다. 상단의 '2. Record' 또는 '5단계 일괄 검증'을 눌러 경계값 픽스처를 생성한다.", "No golden I/O fixtures recorded yet. Run '2. Record' or 'Run Full 5-Stage Flow' to capture edge cases.")}
+            {pick("아직 골든 I/O 스냅샷을 녹화하지 않았어요. 위의 '2. Record'나 '5단계 일괄 검증'을 눌러 경계값 픽스처를 만들어 주세요.", "No golden I/O fixtures recorded yet. Run '2. Record' or 'Run Full 5-Stage Flow' to capture edge cases.")}
           </div>
         ) : (
           <div className="overflow-x-auto">

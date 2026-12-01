@@ -342,7 +342,7 @@ describe("StudioFilterDialog", () => {
   });
 
   it("적용 거절 사유를 열린 필터 창 안에서 알리고 원본 복귀와 재시도를 유지한다", () => {
-    const reason = "에셋 참조 요소는 서버 정본 연결 후 수정해 주세요.";
+    const reason = "소재 참조 요소는 서버 정본 연결 후 수정해 주세요.";
     const onApply = vi.fn(), onClose = vi.fn();
     const props = {
       activeKey: "filter:motion-blur", kind: "motion-blur" as const, image: {},

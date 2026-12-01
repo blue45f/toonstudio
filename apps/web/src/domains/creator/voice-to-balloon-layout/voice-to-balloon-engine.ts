@@ -58,7 +58,7 @@ export const VOICE_BALLOON_PRESETS: readonly VoiceScriptPreset[] = [
     id: "action-duel",
     nameKo: "액션 대결",
     genreKo: "판타지 액션 · 옥상 결계 돌파",
-    descriptionKo: "짧은 휴지와 높은 음압 피크, 외침 톱니 말풍선과 타격 SFX가 교차하는 고속 전투 템포입니다.",
+    descriptionKo: "짧은 휴지와 높은 음압 피크, 외침 톱니 말풍선과 타격 SFX가 교차하는 고속 전투 템포예요.",
     stripWidthPx: DEFAULT_STRIP_WIDTH_PX,
     cues: [
       { id: "act-1", speaker: "내레이션", alignment: "center", text: "자정이 지나자 옥상 결계의 마지막 봉인이 금이 가기 시작했다.", pauseBeforeMs: 240, durationMs: 2200, peakDb: -13.5, pitchSlopeSemitones: -0.4, emotion: "narration" },
@@ -72,7 +72,7 @@ export const VOICE_BALLOON_PRESETS: readonly VoiceScriptPreset[] = [
     id: "romance-whisper",
     nameKo: "로맨스 속삭임",
     genreKo: "감성 로맨스 · 빗속 우산 아래",
-    descriptionKo: "긴 침묵 여백과 낮은 음압의 점선 속삭임, 내면 독백 구름이 천천히 호흡을 이끄는 연출입니다.",
+    descriptionKo: "긴 침묵 여백과 낮은 음압의 점선 속삭임, 내면 독백 구름이 천천히 호흡을 이끄는 연출이에요.",
     stripWidthPx: DEFAULT_STRIP_WIDTH_PX,
     cues: [
       { id: "rom-1", speaker: "내레이션", alignment: "center", text: "소나기가 잦아든 골목, 하나의 우산 아래 어깨가 스쳤다.", pauseBeforeMs: 300, durationMs: 2400, peakDb: -15.0, pitchSlopeSemitones: -0.6, emotion: "narration" },
@@ -86,7 +86,7 @@ export const VOICE_BALLOON_PRESETS: readonly VoiceScriptPreset[] = [
     id: "comedy-twist",
     nameKo: "코미디 반전",
     genreKo: "일상 개그 · 고지서 대참사",
-    descriptionKo: "무표정 정색에서 급격한 음압 폭발과 한영 혼용 비명으로 리듬이 꺾이는 반전 타이밍입니다.",
+    descriptionKo: "무표정 정색에서 급격한 음압 폭발과 한영 혼용 비명으로 리듬이 꺾이는 반전 타이밍이에요.",
     stripWidthPx: DEFAULT_STRIP_WIDTH_PX,
     cues: [
       { id: "com-1", speaker: "민수", alignment: "left", text: "이번 달엔 커피도 줄이고 배달도 끊었어. 완벽한 절약 라이프지.", pauseBeforeMs: 280, durationMs: 2350, peakDb: -11.4, pitchSlopeSemitones: 0.6, emotion: "neutral" },
@@ -688,7 +688,7 @@ export function findVoiceBalloonPresetById(presetId: string | undefined): VoiceS
   const matched = VOICE_BALLOON_PRESETS.find((preset) => preset.id === presetId);
   if (matched) return matched;
   const fallback = VOICE_BALLOON_PRESETS[0];
-  if (!fallback) throw new Error("내장 음성 말풍선 프리셋이 비어 있습니다.");
+  if (!fallback) throw new Error("내장 음성 말풍선 프리셋이 비어 있어요.");
   return fallback;
 }
 

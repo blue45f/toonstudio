@@ -50,25 +50,25 @@ const NOTIFICATION_PRESET_COPY: Readonly<Record<CreatorRoleNotificationPreset, {
   focused: {
     ko: "집중",
     en: "Focused",
-    descriptionKo: "내 직군에 중요한 알림만 받습니다.",
+    descriptionKo: "내 직군에 중요한 알림만 받아요.",
     descriptionEn: "Only the notifications that matter most for your role.",
   },
   balanced: {
     ko: "균형",
     en: "Balanced",
-    descriptionKo: "중요 알림에 배정·마감 위험·질문을 더해 받습니다.",
+    descriptionKo: "중요 알림에 더해 배정, 마감 위험, 질문 알림도 받아요.",
     descriptionEn: "Core notifications plus assignments, deadline risks and questions.",
   },
   all: {
     ko: "전체",
     en: "All",
-    descriptionKo: "모든 종류의 알림을 받습니다.",
+    descriptionKo: "모든 종류의 알림을 받아요.",
     descriptionEn: "Every kind of notification.",
   },
   muted: {
     ko: "음소거",
     en: "Muted",
-    descriptionKo: "직군 알림을 모두 끕니다.",
+    descriptionKo: "직군 알림을 모두 꺼요.",
     descriptionEn: "Turns role notifications off.",
   },
 };
@@ -117,10 +117,10 @@ export function CreatorOnboardingPreviewSettings({
   return (
     <div className="mt-5 rounded-3xl border border-line bg-panel p-4 sm:p-5">
       <h3 className="text-sm font-black text-fg">
-        {localized(locale, "이렇게 적용됩니다", "How this will be applied")}
+        {localized(locale, "이렇게 적용돼요", "How this will be applied")}
       </h3>
       <p className="mt-1 text-xs leading-5 text-fg-2">
-        {localized(locale, "작업공간과 알림은 이전 단계로 돌아가지 않고 여기서 바로 바꿀 수 있습니다. 바꾼 값 그대로 저장됩니다.", "You can adjust the workspace and notifications right here without going back. What you see is what gets saved.")}
+        {localized(locale, "작업공간과 알림은 이전 단계로 돌아가지 않고 여기서 바로 바꿀 수 있어요. 바꾼 값 그대로 저장돼요.", "You can adjust the workspace and notifications right here without going back. What you see is what gets saved.")}
       </p>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
@@ -188,7 +188,7 @@ export function CreatorOnboardingPreviewSettings({
               {" "}
               {localized(
                 locale,
-                `알림 종류 ${CREATOR_ROLE_NOTIFICATION_EVENTS.length}개 중 ${enabledCount}개가 켜집니다.`,
+                `알림 종류 ${CREATOR_ROLE_NOTIFICATION_EVENTS.length}개 중 ${enabledCount}개가 켜져요.`,
                 `${enabledCount} of ${CREATOR_ROLE_NOTIFICATION_EVENTS.length} notification kinds will be on.`,
               )}
             </p>

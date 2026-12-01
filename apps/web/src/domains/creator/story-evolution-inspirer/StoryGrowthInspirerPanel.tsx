@@ -118,13 +118,13 @@ export function StoryGrowthInspirerPanel({
   const handleResetCurrentArc = () => {
     if (!activeArc) return;
     const original = baseArcs.find((item) => item.id === activeArc.id);
-    if (original) updateActiveArc(original, `${original.characterName} 기본 프리셋을 복원했습니다.`);
+    if (original) updateActiveArc(original, `${original.characterName} 기본 프리셋을 복원했어요.`);
   };
 
   const handleInjectContradictionDemo = () => {
     if (!activeArc) return;
     const demo = createContradictionDemoArc(activeArc);
-    updateActiveArc(demo, "60화 구간에 흉터 누락·연령 역행·사건 누락 예시를 넣었습니다. 아래 1클릭 보정을 확인해 보세요.");
+    updateActiveArc(demo, "60화 구간에 흉터 누락, 연령 역행, 사건 누락 예시를 넣었어요. 아래 1클릭 보정을 확인해 보세요.");
     setSelectedEpisode(demo.snapshots[demo.snapshots.length - 1]?.episode ?? selectedEpisode);
   };
 
@@ -168,7 +168,7 @@ export function StoryGrowthInspirerPanel({
           <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-[0.7rem] text-fg-3">로컬 엔진 · 즉시 진단</span>
         </div>
         <p className="text-xs leading-relaxed text-fg-3">
-          의도된 성장과 설정 모순을 자동으로 가르고, 익숙한 웹툰 공식을 3가지 직교 방향으로 비틉니다.
+          의도된 성장과 설정 모순을 자동으로 가르고, 익숙한 웹툰 공식을 3가지 직교 방향으로 비터요.
         </p>
       </header>
 
@@ -203,7 +203,7 @@ export function StoryGrowthInspirerPanel({
                     const nextLock = raw === "" ? null : (raw as SpeechToneTag);
                     updateActiveArc(
                       { ...activeArc, lockedSpeechTone: nextLock },
-                      nextLock ? `말투 잠금을 '${SPEECH_TONE_LABELS[nextLock]}'로 설정했습니다.` : "말투 고정 잠금을 해제했습니다.",
+                      nextLock ? `말투 잠금을 '${SPEECH_TONE_LABELS[nextLock]}'로 설정했어요.` : "말투 고정 잠금을 해제했어요.",
                     );
                   }}
                   className="min-h-11 rounded-lg border border-line bg-field px-2 text-xs text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
@@ -308,7 +308,7 @@ export function StoryGrowthInspirerPanel({
                         type="button"
                         className={BTN_ACCENT}
                         data-testid={`apply-fix-${finding.code}`}
-                        onClick={() => updateActiveArc(applyTimelineSuggestedFix(activeArc, finding.suggestedFix), `'${finding.suggestedFix.buttonLabelKo}' 보정을 적용했습니다.`)}
+                        onClick={() => updateActiveArc(applyTimelineSuggestedFix(activeArc, finding.suggestedFix), `'${finding.suggestedFix.buttonLabelKo}' 보정을 적용했어요.`)}
                       >
                         {finding.suggestedFix.buttonLabelKo}
                       </button>
@@ -318,7 +318,7 @@ export function StoryGrowthInspirerPanel({
               </ul>
             ) : (
               <p className="text-xs text-good" data-testid="timeline-consistent-empty">
-                설정 모순이 없습니다. 모든 외형·심리 변화가 사건 근거와 맞물려 이어집니다.
+                설정 모순이 없어요. 모든 외형·심리 변화가 사건 근거와 맞물려 이어져요.
               </p>
             )}
 
@@ -469,7 +469,7 @@ export function StoryGrowthInspirerPanel({
                 <h3 className="font-bold text-fg">
                   4축 무작위 영감 스파크 · <span className="tabular-nums text-fg-3" data-testid="spark-seed-label">시드 #{spark.seed}</span>
                 </h3>
-                <p className="text-fg-3">배경 × 갈등 × 시각장치 × 감정곡선 조합으로 막힌 기획을 뚫습니다.</p>
+                <p className="text-fg-3">배경 × 갈등 × 시각장치 × 감정곡선 조합으로 막힌 기획을 뚫어요.</p>
               </div>
               <button type="button" className={BTN_ACCENT} data-testid="reroll-spark-btn" onClick={() => setSparkSeed((prev) => prev + 17)}>새 영감 스파크 조합</button>
             </div>

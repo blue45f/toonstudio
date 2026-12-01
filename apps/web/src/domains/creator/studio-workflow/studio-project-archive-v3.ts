@@ -355,7 +355,7 @@ export function migrateStudioProjectSnapshotV2ToArchiveV3(input: {
         migratedAt: input.createdAt,
         migrationId: "studio-project-snapshot-v2-to-archive-v3",
         warnings: assetRevisions.length === 0
-          ? ["v2 요소의 기존 바이너리 참조는 추후 AssetRef v2 스캐너가 승격해야 합니다."]
+          ? ["v2 요소의 기존 바이너리 참조는 추후 AssetRef v2 스캐너가 승격해야 해요."]
           : [],
       }],
     },

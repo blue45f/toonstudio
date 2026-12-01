@@ -22,7 +22,7 @@ export function StudioWorkAssetsRoute({
 }) {
   const t = useT();
   return (
-    <Suspense fallback={<StudioRouteLoading label={t("studio.canvas.shell.loadingWorkAssets", "작품 에셋을 여는 중...")} />}>
+    <Suspense fallback={<StudioRouteLoading label={t("studio.canvas.shell.loadingWorkAssets", "작품 소재를 여는 중...")} />}>
       <StudioWorkAssetsPage
         editorHref={resolution.editorHref}
         remixSourceWorkId={resolution.remixSourceWorkId}

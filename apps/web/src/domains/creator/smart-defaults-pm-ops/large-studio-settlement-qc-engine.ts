@@ -401,7 +401,7 @@ export function runPlatformPreSubmissionQc(
     measuredKo: `${input.widthPx}×${input.maxSliceHeightPx}px · ${input.dpi}DPI`,
     requirementKo: `가로 ${spec.allowedWidthsPx.join("/")}px · 분할 ≤ ${spec.maxSliceHeightPx}px · ≥ 72DPI`,
     fixActionKo: widthMatch && heightMatch
-      ? "규격이 정확히 일치합니다."
+      ? "규격이 정확히 일치해요."
       : `출고 프리셋을 가로 ${spec.allowedWidthsPx[0]}px, 세로 분할 ${spec.maxSliceHeightPx}px 이하로 자동 리사이즈하세요.`,
   });
 
@@ -422,8 +422,8 @@ export function runPlatformPreSubmissionQc(
     fixActionKo:
       sliceSizeOk && totalSizeOk
         ? nearLimit
-          ? "상한에 근접했습니다. JPG 품질 90% 경량 출고를 권장합니다."
-          : "업로드 용량 여유가 충분합니다."
+          ? "상한에 근접했어요. JPG 품질 90% 경량 출고를 권장해요."
+          : "업로드 용량 여유가 충분해요."
         : "JPG 88~92% 재압축 또는 세로 분할 높이를 줄여 용량 상한을 맞추세요.",
   });
 
@@ -439,10 +439,10 @@ export function runPlatformPreSubmissionQc(
     measuredKo: `최소 폰트 ${input.minFontSizePx}px · 여백 ${input.minVerticalGutterPx}px · 실기기 ${input.mobilePreviewChecked ? "확인" : "미확인"}`,
     requirementKo: `폰트 ≥ ${spec.minRecommendedFontPx}px · 여백 ≥ ${spec.minVerticalGutterPx}px`,
     fixActionKo: !fontOk
-      ? `360px 스마트폰에서 대사가 깨집니다. 최소 식자 크기를 ${spec.minRecommendedFontPx}px 이상으로 키우세요.`
+      ? `360px 스마트폰에서 대사가 깨져요. 최소 식자 크기를 ${spec.minRecommendedFontPx}px 이상으로 키우세요.`
       : mobileStatus === "warn"
         ? "세로 여백을 확보하고 모바일 360px 미리보기 최종 확인을 체크하세요."
-        : "모바일 스크롤 가독성 기준을 충족합니다.",
+        : "모바일 스크롤 가독성 기준을 충족해요.",
   });
 
   const hasClipped = input.clippedBalloonCount > 0;
@@ -457,7 +457,7 @@ export function runPlatformPreSubmissionQc(
     fixActionKo:
       hasClipped || hasTypo
         ? "식자 레이어에서 말풍선 경계 클리핑과 오탈자를 수정한 뒤 재검증하세요."
-        : "오탈자와 말풍선 잘림이 발견되지 않았습니다.",
+        : "오탈자와 말풍선 잘림이 발견되지 않았어요.",
   });
 
   const ageViolations: string[] = [];
@@ -489,8 +489,8 @@ export function runPlatformPreSubmissionQc(
       ageViolations.length > 0
         ? `${ageViolations.join(", ")} 장면을 블러/수정하거나 플랫폼 담당자와 등급 상향을 협의하세요.`
         : ageStatus === "warn"
-          ? "15세 이용가 선혈 묘사는 플랫폼 담당자 사전 공유를 권장합니다."
-          : "연령 등급 심의 충돌이 없습니다.",
+          ? "15세 이용가 선혈 묘사는 플랫폼 담당자 사전 공유를 권장해요."
+          : "연령 등급 심의 충돌이 없어요.",
   });
 
   const rightsStatus: QcCheckStatus =
@@ -505,7 +505,7 @@ export function runPlatformPreSubmissionQc(
     fixActionKo:
       rightsStatus === "fail"
         ? "Rights BOM 라이선스 검증을 마치고 배경 속 실존 브랜드 로고를 가상 브랜드로 교체하세요."
-        : "상업 연재 권리 및 상표 검수가 완료되었습니다.",
+        : "상업 연재 권리 및 상표 검수가 완료됐어요.",
   });
 
   const passCount = checks.filter((c) => c.status === "pass").length;

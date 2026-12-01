@@ -90,11 +90,11 @@ export function StudioMobileScrollCutRhythmSection({
 
       {report.cutCount === 0 ? (
         <p className="mt-2 rounded-lg border border-dashed border-line px-2.5 py-2 text-[0.64rem] leading-4 text-fg-3">
-          분석할 컷이 없습니다.
+          분석할 컷이 없어요.
         </p>
       ) : report.feedbacks.length === 0 ? (
         <p className="mt-2 rounded-lg border border-dashed border-line px-2.5 py-2 text-[0.64rem] leading-4 text-fg-3">
-          390×844 기준 밀집·빈 여백 경고가 없습니다.
+          390×844 기준 밀집·빈 여백 경고가 없어요.
         </p>
       ) : (
         <ul className="mt-2 space-y-1.5" aria-label="모바일 컷 리듬 연출 피드백">

@@ -353,7 +353,7 @@ export function runCmykPrintPreflight(params: {
 
   if (!dpiPass) {
     warningsKo.push(
-      `현재 실효 해상도(${effectiveDpiX}×${effectiveDpiY} DPI)가 인쇄 기준 ${targetDpi} DPI 미만입니다.`,
+      `현재 실효 해상도(${effectiveDpiX}×${effectiveDpiY} DPI)가 인쇄 기준 ${targetDpi} DPI 미만이에요.`,
     );
     warningsEn.push(
       `Effective resolution (${effectiveDpiX}×${effectiveDpiY} DPI) is below the ${targetDpi} DPI print target.`,
@@ -361,14 +361,14 @@ export function runCmykPrintPreflight(params: {
   }
   if (outOfGamutRisk !== "safe") {
     warningsKo.push(
-      `형광·고채도 RGB 픽셀 ${(outOfGamutRatio * 100).toFixed(1)}%가 CMYK 인쇄 시 채도가 낮아질 수 있습니다.`,
+      `형광·고채도 RGB 픽셀 ${(outOfGamutRatio * 100).toFixed(1)}%가 CMYK 인쇄 시 채도가 낮아질 수 있어요.`,
     );
     warningsEn.push(
       `${(outOfGamutRatio * 100).toFixed(1)}% of vivid RGB pixels exceed CMYK offset gamut and may appear muted in print.`,
     );
   }
   if (maxTac > 300) {
-    warningsKo.push(`최대 총 잉크량(TAC)이 ${Math.round(maxTac)}%로 권장 한도(300%)를 초과합니다.`);
+    warningsKo.push(`최대 총 잉크량(TAC)이 ${Math.round(maxTac)}%로 권장 한도(300%)를 초과해요.`);
     warningsEn.push(`Peak total ink coverage (${Math.round(maxTac)}%) exceeds the 300% offset print limit.`);
   }
 

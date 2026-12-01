@@ -288,7 +288,7 @@ try {
   await expect(prepare).toBeEnabled();
 
   await prepare.click();
-  await expect(primary.panel.getByText(/같은 요청으로 다시 시도하면 중복 처리하지 않습니다/u)).toBeVisible();
+  await expect(primary.panel.getByText(/같은 요청으로 다시 시도하면 중복 처리하지 않아요/u)).toBeVisible();
   assert.equal(state.events.filter((event) => event.action === "prepare").length, 1);
   await prepare.click();
   await expect(primary.panel.getByRole("heading", { name: "수정 검수", exact: true })).toBeVisible();
@@ -300,9 +300,9 @@ try {
   const primaryIssue = primary.panel.getByRole("button", { name: "전달 발행", exact: true });
   const staleIssue = stale.panel.getByRole("button", { name: "전달 발행", exact: true });
   await primaryIssue.click();
-  await expect(primary.panel.getByText(/같은 요청으로 다시 시도하면 중복 처리하지 않습니다/u)).toBeVisible();
+  await expect(primary.panel.getByText(/같은 요청으로 다시 시도하면 중복 처리하지 않아요/u)).toBeVisible();
   await staleIssue.click();
-  await expect(stale.panel.getByText(/같은 요청으로 다시 시도하면 중복 처리하지 않습니다/u)).toBeVisible();
+  await expect(stale.panel.getByText(/같은 요청으로 다시 시도하면 중복 처리하지 않아요/u)).toBeVisible();
   assert.equal(state.events.filter((event) => event.action === "issue").length, 1);
   await primaryIssue.click();
   await expect(primary.panel.getByText(/전달 발행$/u)).toBeVisible();
@@ -322,7 +322,7 @@ try {
 
   const save = recipient.panel.getByRole("button", { name: "검증 ZIP 저장", exact: true });
   await save.click();
-  await expect(recipient.panel.getByText(/같은 요청으로 다시 시도하면 중복 처리하지 않습니다/u)).toBeVisible();
+  await expect(recipient.panel.getByText(/같은 요청으로 다시 시도하면 중복 처리하지 않아요/u)).toBeVisible();
   const downloadEvent = recipient.page.waitForEvent("download");
   await save.click();
   const download = await downloadEvent;
