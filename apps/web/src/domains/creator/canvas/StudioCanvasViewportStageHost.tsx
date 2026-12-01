@@ -1,4 +1,5 @@
 import { useStudioLiveOilUnderlay } from "./use-studio-live-oil-underlay";
+import { useStudioLayerImageSmoothing } from "./use-studio-layer-image-smoothing";
 import { createStudioSkiaCameraSource } from "../render/studio-skia-camera-source";
 import { waitForStudioSkiaPresentationFence } from "../render/studio-skia-presentation-fence";
 import { Profiler, Suspense, useLayoutEffect, useMemo, useState, useSyncExternalStore, type ComponentProps, type ComponentRef, type RefObject } from "react";
@@ -216,6 +217,8 @@ export function StudioCanvasViewportStageHost({
     transformRevision: liveTransformHandoffRevision,
     gpuEnabled: live.velloDocumentSurfaceEnabled, elements,
   });
+
+  useStudioLayerImageSmoothing(mainLayerRef, effScale, canvasH);
 
   // A terminal draft belongs to exactly one page/master surface. The draft node also filters by
   // scope during render, while this layout cleanup restores the old hidden source before paint.

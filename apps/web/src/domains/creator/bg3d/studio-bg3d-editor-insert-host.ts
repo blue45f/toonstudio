@@ -326,7 +326,10 @@ export function attachStudioBg3dEditorInsertHost(h: Record<string, any>) {
     setCaptureBackgroundSnapshot, sharedStageUpdateBlockedReason,
   } = { ...R, ...h } as typeof R & Record<string, any>;
 
+  let pendingInsertLineOverride: Partial<StudioBg3dSceneDocument["output"]["line"]> | null = null;
   async function handleInsert() {
+    const lineOverride = pendingInsertLineOverride;
+    pendingInsertLineOverride = null;
     if (placementActive || placementSessionRef?.current?.phase === "preview") return;
     if (h.sceneBaseDocument.output.sixPassLt && h.sixPassLtUnavailableReason) { setError(h.sixPassLtUnavailableReason); return; }
     if (h.sceneBaseDocument.output.sixPassLt && (customModels.length > 0)) { setError("6패스 묶음 v1은 기본 도형 장면만 저장할 수 있어요. 외부 모델 원본 보관은 아직 지원하지 않아요."); return; }
@@ -375,6 +378,7 @@ export function attachStudioBg3dEditorInsertHost(h: Record<string, any>) {
       output: {
         ...sceneBaseDocument.output,
         transparentBackground: backgroundSnapshot.transparent,
+        ...(lineOverride ? { line: { ...sceneBaseDocument.output.line, ...lineOverride } } : {}),
       },
     };
     const adaptation = tryAdaptStudioBg3dRuntimeToDocument({
@@ -786,6 +790,9 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
     }
   }
   h.handleInsert = handleInsert;
+  h.insertWithOutputLine = (lineOverride: Partial<StudioBg3dSceneDocument["output"]["line"]>) => {
+    pendingInsertLineOverride = lineOverride; return handleInsert();
+  };
   // 선택된 것이 도형(primitives)인지 커스텀 모델(customModels)인지는 배타적이다 — 둘 다 같은
   // selectedId/primitiveObjectsRef를 공유하므로(§4) "primitives에 있으면 도형, 아니면 모델"로 분기한다.
 

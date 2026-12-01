@@ -218,6 +218,31 @@ describe("AC-004 Live Ink multipass capture, 2D cut persistence & 3D re-shoot re
     expect(canvases[0]?.height).toBe(1);
   });
 
+  it("passes black transparent background (alpha 0) when output.transparentBackground is enabled", async () => {
+    stubCanvas2d();
+    const adapter = createSyntheticAdapter();
+    await captureStudioBg3dLiveInkSnapshot({
+      adapter,
+      document: {
+        ...DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
+        output: {
+          ...DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.output,
+          transparentBackground: true,
+        },
+      },
+      sceneId: "scene-transparent",
+      stage: "live-ink",
+      widthPx: 32,
+      heightPx: 32,
+    });
+
+    expect(adapter.capture).toHaveBeenCalledWith(
+      expect.objectContaining({
+        background: { color: "#000000", alpha: 0 },
+      }),
+    );
+  });
+
   it("builds pure RGBA buffers for ink edge mask, depth, and contact AO passes", () => {
     const mask = new Uint8Array([0, 255, 0, 255]);
     const ink = buildLiveInkLineRgbaFromEdgeMask(mask, 2, 2);

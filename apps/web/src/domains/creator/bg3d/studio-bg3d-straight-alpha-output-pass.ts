@@ -1,3 +1,4 @@
+import * as THREE from "three";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 
 const OUTPUT_SHADER_SAMPLE_STATEMENT = "gl_FragColor = texture2D( tDiffuse, vUv );";
@@ -32,6 +33,9 @@ export function createStudioBg3dStraightAlphaOutputPass(): OutputPass {
     throw new Error("Three OutputPass shader contract changed; straight-alpha capture is unavailable.");
   }
   pass.material.name = "Studio straight-alpha output";
+  // 직선 알파를 대상 버퍼에 그대로 기록해야 배경 투명 픽셀과 경계 알파가 기존 버퍼 색과 섞이지 않는다.
+  pass.material.blending = THREE.NoBlending;
+  pass.material.transparent = false;
   pass.material.fragmentShader = source.replace(
     OUTPUT_SHADER_SAMPLE_STATEMENT,
     `${OUTPUT_SHADER_SAMPLE_STATEMENT}${STUDIO_BG3D_LINEAR_UNPREMULTIPLY_SHADER_CHUNK}`

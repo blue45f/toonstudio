@@ -143,4 +143,41 @@ describe("applyStudioBg3dCaptureFrameViewOffset", () => {
     expect(camera.aspect).toBe(originalAspect);
     expect(camera.updateProjectionMatrix).toHaveBeenCalledTimes(2);
   });
+
+  it("synchronizes drifted perspective and orthographic camera aspect to the capture viewport and restores on release", () => {
+    const driftedPerspective = cameraWithView();
+    driftedPerspective.aspect = 1; // quad-view / pre-resize drift vs 16:9 viewport
+    const releaseExact = applyStudioBg3dCaptureFrameViewOffset(
+      driftedPerspective,
+      captureFrame(),
+      VIEWPORT,
+    );
+    expect(driftedPerspective.aspect).toBeCloseTo(VIEWPORT.width / VIEWPORT.height, 6);
+    expect(driftedPerspective.updateProjectionMatrix).toHaveBeenCalledOnce();
+    releaseExact?.();
+    expect(driftedPerspective.aspect).toBe(1);
+    expect(driftedPerspective.updateProjectionMatrix).toHaveBeenCalledTimes(2);
+
+    const driftedOrtho = {
+      isCamera: true,
+      left: -5,
+      right: 5,
+      top: 5,
+      bottom: -5,
+      view: null,
+      setViewOffset: vi.fn(),
+      clearViewOffset: vi.fn(),
+      updateProjectionMatrix: vi.fn(),
+    } satisfies StudioBg3dCaptureFrameViewCamera;
+    const releaseOrtho = applyStudioBg3dCaptureFrameViewOffset(
+      driftedOrtho,
+      captureFrame(),
+      VIEWPORT,
+    );
+    expect((driftedOrtho.right - driftedOrtho.left) / (driftedOrtho.top - driftedOrtho.bottom))
+      .toBeCloseTo(VIEWPORT.width / VIEWPORT.height, 6);
+    releaseOrtho?.();
+    expect(driftedOrtho.left).toBe(-5);
+    expect(driftedOrtho.right).toBe(5);
+  });
 });

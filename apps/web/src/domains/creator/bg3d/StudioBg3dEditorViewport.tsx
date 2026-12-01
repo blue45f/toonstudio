@@ -4,6 +4,7 @@
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { TriangleAlert } from "lucide-react";
+import { STUDIO_BG3D_TRANSPARENT_CHECKERBOARD_STYLE } from "./studio-bg3d-editor-ui";
 import { StudioBg3dEnvironmentCameraButton } from "./StudioBg3dEnvironmentCameraButton";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
 import { CaptureBridge } from "./StudioBg3dCaptureBridge";
@@ -267,20 +268,11 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
   const [compositionGuideMode, setCompositionGuideMode] = useState<StudioBg3dCompositionGuideMode>("none");
   const [turntableRunning, setTurntableRunning] = useState(false);
   const [turntableSpeedRpm, setTurntableSpeedRpm] = useState(2);
-  const cycleCompositionGuide = () => {
-    setCompositionGuideMode((current) => {
-      if (current === "none") return "ruleOfThirds";
-      if (current === "ruleOfThirds") return "verticalWebtoon";
-      if (current === "verticalWebtoon") return "goldenSpiral";
-      if (current === "goldenSpiral") return "crosshair";
-      return "none";
-    });
-  };
+  const cycleCompositionGuide = () => setCompositionGuideMode((current) => ({ none: "ruleOfThirds", ruleOfThirds: "verticalWebtoon", verticalWebtoon: "goldenSpiral", goldenSpiral: "crosshair", crosshair: "none" } as const)[current]);
   const framingModel = selectedIds.size === 1 ? customModelById.get(selectedIds.values().next().value) : undefined;
-  const sceneIsEmpty =
-    primitives.length === 0 && customModels.length === 0 && sharedCharacters.length === 0;
-  const turntablePaused = isCapturing || isTransforming || physicsInteractionLocked
-    || placementActive || measurementActive || immersiveSceneActive;
+  const sceneIsEmpty = primitives.length === 0 && customModels.length === 0 && sharedCharacters.length === 0;
+  const turntablePaused = isCapturing || isTransforming || physicsInteractionLocked || placementActive || measurementActive || immersiveSceneActive;
+  const viewportTransparent = transparentInsert || renderedBackgroundSettings.mode === "transparent";
   return (
           <section
             data-bg3d-simplified={simplified || undefined}
@@ -298,10 +290,12 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
               <div
                 ref={viewportHostRef}
                 data-testid="studio-bg3d-viewport"
+                data-bg3d-transparent-preview={viewportTransparent ? "true" : undefined}
                 data-studio-bg3d-viewport-selected-ids={[...selectedIds].join(",")}
                 data-studio-bg3d-viewport-highlighted-ids={[...selectedIds].filter((id: string) => primitiveById.has(id) || customModelById.has(id)).join(",")}
                 inert={immersiveSceneActive || undefined}
-                className="relative aspect-video h-full max-h-full min-h-0 w-auto overflow-hidden rounded-xl border border-line/80 bg-white shadow-[inset_0_0_0_1px_oklch(1_0_0/0.04)] lg:min-h-[360px]"
+                style={viewportTransparent ? STUDIO_BG3D_TRANSPARENT_CHECKERBOARD_STYLE : undefined}
+                className={cx("relative aspect-video h-full max-h-full min-h-0 w-auto max-w-full overflow-hidden rounded-xl border border-line/80 shadow-[inset_0_0_0_1px_oklch(1_0_0/0.04)] lg:min-h-[360px]", !viewportTransparent && "bg-white")}
               >
                 {effectiveIsQuadView && (
                   <div className="absolute inset-0 grid grid-cols-2 grid-rows-2 divide-x divide-y divide-line/80">
@@ -377,7 +371,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                     setModelRenderer(gl);
                     if (gl.isWebGLRenderer) engineRuntime.observeWebGl2Renderer(gl);
                     applyStudioBg3dThreeRenderSettings(gl, sceneBaseDocument.render);
-                    gl.setClearColor(getSkyPreset(renderedSkyPresetId).clearColor, 1);
+                    gl.setClearColor(viewportTransparent ? "#000000" : getSkyPreset(renderedSkyPresetId).clearColor, viewportTransparent ? 0 : 1);
                   }}
                   onPointerMissed={(event: MouseEvent) => {
                     if (immersiveSceneActive) return;

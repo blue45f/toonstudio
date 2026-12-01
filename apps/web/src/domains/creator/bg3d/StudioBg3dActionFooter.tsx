@@ -1,4 +1,5 @@
 import { AlertTriangle, CheckCircle2, ImagePlus, Loader2, Save, X } from "lucide-react";
+import { useId } from "react";
 
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
@@ -47,6 +48,8 @@ interface StudioBg3dActionFooterProps {
   readonly materializationKind: StudioBg3dSharedStageMaterializationKind;
   readonly captureElementCount: number;
   readonly toneOutputType: string;
+  readonly transparentInsert?: boolean;
+  readonly onTransparentInsertChange?: (transparent: boolean) => void;
   readonly simpleMode?: boolean;
 }
 
@@ -79,9 +82,13 @@ export function StudioBg3dActionFooter({
   materializationKind,
   captureElementCount,
   toneOutputType,
+  transparentInsert = false,
+  onTransparentInsertChange,
   simpleMode = false,
 }: StudioBg3dActionFooterProps) {
   const t = useT();
+  const transparentCheckboxId = useId();
+  const transparentHintId = `${transparentCheckboxId}-hint`;
   const fixedCutLabel = frozenCut && sixPass ? (operation === "update" ? "고정 컷 6패스 저장" : "고정 컷 6패스 추가") : teamCut ? "팀에 새 컷 레이어 저장" : frozenCut ? (operation === "update" ? "고정 컷 레이어 업데이트" : "고정 컷 레이어 추가") : null;
   const isPreparing = isCapturing || isRestoringScene || hasPendingClone || hasPendingSharedCharacter;
 
@@ -183,6 +190,31 @@ export function StudioBg3dActionFooter({
             </select>
           </label>
           {sixPassUnavailableReason && !sixPass && <p className="mt-1 leading-relaxed break-keep text-fg-2">{sixPassUnavailableReason}</p>}
+        </div>
+      ) : null}
+
+      {onTransparentInsertChange ? (
+        <div className="mx-4 mb-2 sm:mx-5">
+          <div className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-medium break-keep text-fg transition-colors hover:bg-raised motion-reduce:transition-none">
+            <label
+              htmlFor={transparentCheckboxId}
+              className="flex min-h-11 min-w-0 flex-1 cursor-pointer flex-col justify-center"
+            >
+              <span className="font-semibold text-fg">투명 배경으로 삽입</span>
+              <span id={transparentHintId} className="mt-0.5 text-[11px] font-normal text-fg-3">
+                하늘·배경색 없이 오브젝트만 투명하게 올려요
+              </span>
+            </label>
+            <input
+              id={transparentCheckboxId}
+              aria-describedby={transparentHintId}
+              type="checkbox"
+              className="size-4 shrink-0 cursor-pointer accent-accent"
+              checked={transparentInsert}
+              disabled={isPreparing}
+              onChange={(event) => onTransparentInsertChange(event.target.checked)}
+            />
+          </div>
         </div>
       ) : null}
 

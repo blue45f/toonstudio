@@ -10,6 +10,12 @@ export function studioBg3dClassNames(
   return classes.filter(Boolean).join(" ");
 }
 
+export const STUDIO_BG3D_TRANSPARENT_CHECKERBOARD_STYLE = Object.freeze({
+  backgroundImage:
+    "repeating-conic-gradient(var(--color-panel) 0% 25%, var(--color-raised) 0% 50%)",
+  backgroundSize: "16px 16px",
+});
+
 export function roundStudioBg3dNumber(value: number, precision: number): number {
   const factor = 10 ** precision;
   return Math.round(value * factor) / factor;

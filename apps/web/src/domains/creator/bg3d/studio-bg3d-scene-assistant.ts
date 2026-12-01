@@ -190,3 +190,50 @@ export function studioBg3dAssistantOutputSettings(style: StudioBg3dAssistantOutp
     tone: { mode: "flat" as const, type: "color" as const, opacity: 1 },
   };
 }
+
+export function studioBg3dAssistantLineSettings(style: StudioBg3dAssistantOutputStyle) {
+  if (style === "line") {
+    return {
+      enabled: true,
+      depthEnabled: true,
+      depthOutlineOnly: true,
+      textureLineEnabled: false,
+      interiorSuppressionEnabled: true,
+      interiorSuppressionStrength: 0.6,
+    };
+  }
+  if (style === "tone") {
+    return {
+      enabled: true,
+      depthEnabled: true,
+      depthOutlineOnly: true,
+      textureLineEnabled: false,
+    };
+  }
+  // 컬러 배경·참고 이미지는 기본 선화·재질선(Sobel/Laplacian)이 텍스처를 검게 뭉개지 않도록 선화를 끈다.
+  return {
+    enabled: false,
+    textureLineEnabled: false,
+  };
+}
+
+export function resolveStudioBg3dAssistantInsertLineOverride(
+  style: StudioBg3dAssistantOutputStyle,
+  currentLine:
+    | {
+        readonly enabled?: boolean;
+        readonly depthEnabled?: boolean;
+        readonly textureLineEnabled?: boolean;
+      }
+    | undefined,
+) {
+  const suppressDefaultLineCrush =
+    (style === "color" || style === "reference") && currentLine?.enabled !== false;
+  const refineDefaultLineContour =
+    (style === "line" || style === "tone")
+    && currentLine?.textureLineEnabled === true
+    && currentLine?.depthEnabled === false;
+  return suppressDefaultLineCrush || refineDefaultLineContour
+    ? studioBg3dAssistantLineSettings(style)
+    : null;
+}

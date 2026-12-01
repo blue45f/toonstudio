@@ -74,11 +74,12 @@ export function StudioBg3dCaptureEnvironmentAuthority({ intent, children }: {
   const scene = useThree((state) => state.scene), gl = useThree((state) => state.gl);
   const [epoch, setEpoch] = useState(0);
   const { source, assetId, intensity, rotationDegrees, useAsBackground } = intent.settings;
-  const { fileTier, skyPresetId, panoramaRotationDegrees, immersiveAr } = intent;
+  const { fileTier, skyPresetId, panoramaRotationDegrees, immersiveAr, transparentBackground } = intent;
   const stableIntent = useMemo(() => createStudioBg3dCaptureEnvironmentIntent({
     settings: { source, assetId, intensity, rotationDegrees, useAsBackground },
     fileTier, skyPresetId, panoramaRotationDegrees, immersiveAr,
-  }), [source, assetId, intensity, rotationDegrees, useAsBackground, fileTier, skyPresetId, panoramaRotationDegrees, immersiveAr]);
+    ...(transparentBackground ? { transparentBackground: true } : {}),
+  }), [source, assetId, intensity, rotationDegrees, useAsBackground, fileTier, skyPresetId, panoramaRotationDegrees, immersiveAr, transparentBackground]);
   const channel = useMemo(() => createChannel(scene, gl, stableIntent, epoch), [epoch, gl, stableIntent, scene]);
   useLayoutEffect(() => channel.activate(), [channel]);
   useLayoutEffect(() => {

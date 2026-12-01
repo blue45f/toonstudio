@@ -20,6 +20,8 @@ export interface StudioBg3dScenePanoramaProps {
   readonly environmentOwner?: "panorama" | "hdri";
   /** HDRI 배경이 활성화되면 파노라마가 배경 슬롯을 소유하지 않습니다. */
   readonly backgroundOwner?: "panorama" | "hdri";
+  /** 투명 배경 모드일 때는 환경 조명만 남기고 장면 배경 슬롯을 비웁니다. */
+  readonly transparentBackground?: boolean;
 }
 
 /** Canvas bridge that owns the procedural panorama without recreating it while rotation changes. */
@@ -28,6 +30,7 @@ export function StudioBg3dScenePanorama({
   rotationDegrees,
   environmentOwner = "panorama",
   backgroundOwner = "panorama",
+  transparentBackground = false,
 }: StudioBg3dScenePanoramaProps) {
   const scene = useThree((state) => state.scene);
   const invalidate = useThree((state) => state.invalidate);
@@ -39,6 +42,7 @@ export function StudioBg3dScenePanorama({
     const binding = mountStudioBg3dProceduralPanorama(scene, presetId, 0, {
       ownsEnvironment: environmentOwner === "panorama",
       ownsBackground: backgroundOwner === "panorama",
+      ...(transparentBackground ? { suppressBackground: true } : {}),
     });
     bindingRef.current = binding;
     invalidate();
@@ -47,7 +51,7 @@ export function StudioBg3dScenePanorama({
       if (bindingRef.current === binding) bindingRef.current = null;
       invalidate();
     };
-  }, [backgroundOwner, environmentOwner, invalidate, presetId, scene]);
+  }, [backgroundOwner, environmentOwner, invalidate, presetId, scene, transparentBackground]);
 
   useEffect(() => {
     bindingRef.current?.setRotation(rotationDegrees);
@@ -62,9 +66,9 @@ export function StudioBg3dScenePanorama({
     const isApplied = () => Boolean(binding && bindingRef.current === binding && binding.isApplied()
       && presetId === expected.skyPresetId
       && (expected.environment !== "panorama" || (environmentOwner === "panorama" && scene.environment === binding.texture && sameRotation(scene.environmentRotation)))
-      && (expected.background !== "panorama" || (backgroundOwner === "panorama" && scene.background === binding.texture && sameRotation(scene.backgroundRotation))));
+      && (expected.background !== "panorama" || (!transparentBackground && backgroundOwner === "panorama" && scene.background === binding.texture && sameRotation(scene.backgroundRotation))));
     return reporter.report("panorama", { ready: Promise.resolve(isApplied()), isApplied });
-  }, [backgroundOwner, environmentOwner, invalidate, presetId, reporter, scene]);
+  }, [backgroundOwner, environmentOwner, invalidate, presetId, reporter, scene, transparentBackground]);
 
   return null;
 }

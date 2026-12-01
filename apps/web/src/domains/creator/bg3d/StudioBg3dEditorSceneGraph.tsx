@@ -267,7 +267,7 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
     sharedCharacterGroundSurfaceRevision, staticModelBatches, mainCameraFarClip, mainCameraMaxOrbitDistance,
     quadViewHint, snapToggleHint, lineArtPreviewHint, surfaceSnapHint,
     // 파일 분할 때 목록에서 빠져 ReferenceError 를 던지던 식별자들(런타임 값 위치) — 복구.
-    immersiveStagePlan, measurementDocument, measurementDraft, measurementStartWorld, placementPreviewAsset, transformSpace,
+    captureBackgroundSnapshot, immersiveStagePlan, measurementDocument, measurementDraft, measurementStartWorld, placementPreviewAsset, transformSpace,
   } = { ...R, ...h, CaptureBridge } as typeof R & Record<string, any>;
   const renderSceneEntity = (id: string): React.ReactNode => {
     if (batchedNodeIds.has(id)) return null;
@@ -354,22 +354,28 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
   const hdriEnvironmentActive = isStudioBg3dHdriEnvironmentActive(renderedEnvironmentSettings);
   // 품질 프로파일 판정과 같은 기준: 모바일 프로파일이면 1k, 아니면 2k HDRI를 씁니다.
   const hdriFileTier = deviceQuality.profile === "mobile" ? "1k" : "2k";
+  const renderedTransparentBackground =
+    renderedBackgroundSettings.mode === "transparent"
+    || (captureBackgroundSnapshot ? captureBackgroundSnapshot.transparent : transparentInsert);
+  const clearViewportTransparent =
+    immersiveStagePlan?.mode === "immersive-ar" || renderedTransparentBackground;
   const sceneContent = (
     <Fragment>
       <StudioBg3dThreeRenderSettingsController render={sceneBaseDocument.render} />
       <SkyClearColorController
-        clearColor={immersiveStagePlan?.mode === "immersive-ar"
+        clearColor={clearViewportTransparent
           ? "#000000"
           : getSkyPreset(renderedSkyPresetId).clearColor}
-        alpha={immersiveStagePlan?.mode === "immersive-ar" ? 0 : 1}
+        alpha={renderedTransparentBackground ? 0 : (immersiveStagePlan?.mode === "immersive-ar" ? 0 : 1)}
       />
-      <StudioBg3dCaptureEnvironmentAuthority intent={createStudioBg3dCaptureEnvironmentIntent({ settings: renderedEnvironmentSettings, fileTier: hdriFileTier, skyPresetId: renderedSkyPresetId, panoramaRotationDegrees: renderedPanoramaRotation, immersiveAr: immersiveStagePlan?.mode === "immersive-ar" })}>
+      <StudioBg3dCaptureEnvironmentAuthority intent={createStudioBg3dCaptureEnvironmentIntent({ settings: renderedEnvironmentSettings, fileTier: hdriFileTier, skyPresetId: renderedSkyPresetId, panoramaRotationDegrees: renderedPanoramaRotation, immersiveAr: immersiveStagePlan?.mode === "immersive-ar", ...(renderedTransparentBackground ? { transparentBackground: true } : {}) })}>
       {immersiveStagePlan?.mode !== "immersive-ar" ? (
         <Fragment>
           <StudioBg3dScenePanorama
             presetId={renderedSkyPresetId}
             rotationDegrees={renderedPanoramaRotation}
             environmentOwner={hdriEnvironmentActive ? "hdri" : "panorama"} backgroundOwner={hdriEnvironmentActive && renderedEnvironmentSettings.useAsBackground ? "hdri" : "panorama"}
+            transparentBackground={renderedTransparentBackground}
           />
           <StudioBg3dSceneFog background={renderedBackgroundSettings} />
         </Fragment>
@@ -377,6 +383,7 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
         <StudioBg3dHdriEnvironment
           settings={renderedEnvironmentSettings}
           fileTier={hdriFileTier} enabled={immersiveStagePlan?.mode !== "immersive-ar"}
+          transparentBackground={renderedTransparentBackground}
         />
       </StudioBg3dCaptureEnvironmentAuthority>
       <ambientLight

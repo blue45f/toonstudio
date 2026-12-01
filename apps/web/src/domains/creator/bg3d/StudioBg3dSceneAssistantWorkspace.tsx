@@ -19,7 +19,7 @@ import { studioBg3dAssistantLocationId, type StudioBg3dSceneChoice } from "./stu
 import { StudioBg3dEditorViewport } from "./StudioBg3dEditorViewport";
 import { AssetCard, AssistantStepper, GoalPicker, SceneAssistantTouchGuide, SheetHandle, type StudioBg3dAssistantAssetItem as AssistantAsset } from "./StudioBg3dSceneAssistantChrome";
 import { frozenStatus5Text } from "../status-i18n/studio-frozen5-status-i18n";
-import { STUDIO_BG3D_ASSISTANT_CAMERA_PRESETS, STUDIO_BG3D_ASSISTANT_STEPS, nextStudioBg3dAssistantStep, previousStudioBg3dAssistantStep, studioBg3dAssistantOutputSettings, studioBg3dAssistantStepIndex } from "./studio-bg3d-scene-assistant";
+import { STUDIO_BG3D_ASSISTANT_CAMERA_PRESETS, STUDIO_BG3D_ASSISTANT_STEPS, nextStudioBg3dAssistantStep, previousStudioBg3dAssistantStep, resolveStudioBg3dAssistantInsertLineOverride, studioBg3dAssistantLineSettings, studioBg3dAssistantOutputSettings, studioBg3dAssistantStepIndex } from "./studio-bg3d-scene-assistant";
 import type { StudioBg3dAssistantGoal, StudioBg3dAssistantOutputStyle, StudioBg3dAssistantSheetState, StudioBg3dAssistantStep } from "./studio-bg3d-scene-assistant";
 
 import "./studio-bg3d-scene-assistant.css";
@@ -43,7 +43,10 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly genericModelClassifications?: ReadonlyMap<string, string>;
   readonly transformMode?: "translate" | "rotate" | "scale";
   readonly lineArtPreview?: boolean;
+  readonly ltLineSettings?: { readonly enabled?: boolean; readonly depthEnabled?: boolean; readonly textureLineEnabled?: boolean };
   readonly ltToneSettings?: { readonly mode?: string; readonly type?: string };
+  readonly transparentInsert?: boolean;
+  readonly updateBackgroundTransparency?: (transparent: boolean) => void;
   readonly ltExportAspectRatio?: number | null;
   readonly updateLtExportAspectRatio?: (aspectRatio: number | null) => void;
   readonly placementActive?: boolean;
@@ -68,6 +71,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly zoomCameraBy: (factor: number) => void;
   readonly setTransformMode: (mode: "translate" | "rotate" | "scale") => void;
   readonly setLineArtPreview: AssistantBooleanSetter;
+  readonly updateLtLineSettings?: (settings: Record<string, unknown>) => void;
   readonly updateLtToneSettings: (settings: Record<string, unknown>) => void;
   readonly groundSelectedEntity: () => void;
   readonly focusSelectedEntity: () => void;
@@ -75,6 +79,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly deleteSelected: () => void;
   readonly handleSaveToLibrary: () => void;
   readonly handleInsert: () => void | Promise<void>;
+  readonly insertWithOutputLine?: (settings: Record<string, unknown>) => void | Promise<void>;
   readonly setActivePanelTab: (tab: string) => void;
   readonly setModelsPanelActivated: (active: boolean) => void;
   readonly setViewEditorSection: (section: string) => void;
@@ -117,6 +122,7 @@ function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): string {
     h.genericModelClassifications?.size ?? 0,
     h.transformMode ?? "",
     h.lineArtPreview ? 1 : 0,
+    h.transparentInsert ? 1 : 0,
     h.ltExportAspectRatio ?? "",
     h.placementActive ? 1 : 0,
     h.placementSession?.phase ?? "",
@@ -636,11 +642,10 @@ export function StudioBg3dSceneAssistantWorkspace({
     setOutputStyle(style);
     h.setLineArtPreview(settings.lineArtPreview);
     h.updateLtToneSettings(settings.tone);
+    h.updateLtLineSettings?.(studioBg3dAssistantLineSettings(style));
   };
-  const selectAspectRatio = (aspectRatio: number | null) => {
-    h.updateLtExportAspectRatio?.(aspectRatio);
-    (onHostChange ?? refreshMutableHost)();
-  };
+  const toggleTransparentInsert = (transparent: boolean) => { h.updateBackgroundTransparency?.(transparent); (onHostChange ?? refreshMutableHost)(); };
+  const selectAspectRatio = (aspectRatio: number | null) => { h.updateLtExportAspectRatio?.(aspectRatio); (onHostChange ?? refreshMutableHost)(); };
   const viewCrop = () => {
     if (sheetState === "peek") return;
     cropPreviewReturnRef.current = { sheet: sheetState, scrollTop: panelScrollRef.current?.scrollTop ?? 0 };
@@ -649,7 +654,10 @@ export function StudioBg3dSceneAssistantWorkspace({
   const openInsertSettings = () => setSheetState(cropPreviewReturnRef.current?.sheet ?? "half");
   const advance = () => {
     if (step === "finish") {
-      if (!insertDisabled) void h.handleInsert();
+      if (insertDisabled) return;
+      const lineOverride = resolveStudioBg3dAssistantInsertLineOverride(outputStyle, h.ltLineSettings);
+      if (h.insertWithOutputLine && lineOverride) void h.insertWithOutputLine(lineOverride);
+      else void h.handleInsert();
       return;
     }
     const next = nextStudioBg3dAssistantStep(step);
@@ -718,6 +726,8 @@ export function StudioBg3dSceneAssistantWorkspace({
         aspectSelectRef={aspectSelectRef}
         onAspectRatio={h.updateLtExportAspectRatio ? selectAspectRatio : undefined}
         onViewCrop={placementActive || sheetState === "peek" ? undefined : viewCrop}
+        transparentInsert={Boolean(h.transparentInsert)}
+        onTransparentInsertChange={h.updateBackgroundTransparency ? toggleTransparentInsert : undefined}
         saveDisabled={placementActive}
         onSaveToLibrary={h.handleSaveToLibrary}
       />

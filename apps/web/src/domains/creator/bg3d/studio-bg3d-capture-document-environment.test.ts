@@ -35,4 +35,30 @@ describe("동결 캡처 문서의 환경 기대값", () => {
     });
     expect(expected).not.toBe(ar.fingerprint);
   });
+
+  it("투명 배경 문서는 파노라마·HDRI 배경을 제외한 투명 캡처 기대값으로 고정한다", () => {
+    const transparentDoc = {
+      ...DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
+      background: { ...DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.background, mode: "transparent" as const },
+      output: { ...DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.output, transparentBackground: true },
+    };
+    const opaqueFingerprint = createStudioBg3dCaptureDocumentEnvironmentFingerprint(
+      DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
+      "desktop",
+    );
+    const transparentFingerprint = createStudioBg3dCaptureDocumentEnvironmentFingerprint(
+      transparentDoc,
+      "desktop",
+    );
+    const expectedIntent = createStudioBg3dCaptureEnvironmentIntent({
+      settings: resolveStudioBg3dEnvironmentSettings(transparentDoc.lighting),
+      fileTier: "2k",
+      skyPresetId: transparentDoc.background.skyPresetId,
+      panoramaRotationDegrees: transparentDoc.background.panoramaRotation,
+      immersiveAr: false,
+      transparentBackground: true,
+    });
+    expect(transparentFingerprint).toBe(expectedIntent.fingerprint);
+    expect(transparentFingerprint).not.toBe(opaqueFingerprint);
+  });
 });

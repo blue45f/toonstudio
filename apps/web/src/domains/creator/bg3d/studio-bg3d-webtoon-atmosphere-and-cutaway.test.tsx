@@ -59,6 +59,19 @@ describe("AC-005 Snaptoon 7 webtoon atmosphere presets & 1-click wall cutaway + 
     expect(rain.fog.density).toBeGreaterThan(0.5);
     expect(snow.weather.precipitationKind).toBe("snow");
     expect(backlight.inkLineWeightPx).toBeGreaterThanOrEqual(2.5);
+
+    // 투명 배경이 켜진 문서에서는 분위기 프리셋을 바꿔도 투명 배경 설정이 덮어씌워지지 않는다.
+    const transparentSource = {
+      ...DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
+      background: { ...DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.background, mode: "transparent" as const },
+      output: { ...DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.output, transparentBackground: true },
+    };
+    const transparentApplied = applyStudioBg3dWebtoonAtmospherePresetToDocument(
+      transparentSource,
+      "sunset",
+    );
+    expect(transparentApplied?.background.mode).toBe("transparent");
+    expect(transparentApplied?.output.transparentBackground).toBe(true);
   });
 
   it("renders and applies all 7 webtoon moods in StudioBg3dLightingStudio", () => {

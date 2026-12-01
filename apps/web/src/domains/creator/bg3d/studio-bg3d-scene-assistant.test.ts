@@ -6,6 +6,7 @@ import {
   STUDIO_BG3D_ASSISTANT_STEPS,
   nextStudioBg3dAssistantStep,
   previousStudioBg3dAssistantStep,
+  studioBg3dAssistantLineSettings,
   studioBg3dAssistantOutputSettings,
 } from "./studio-bg3d-scene-assistant";
 
@@ -45,6 +46,26 @@ describe("studio 3D scene assistant model", () => {
     expect(studioBg3dAssistantOutputSettings("tone")).toMatchObject({
       lineArtPreview: true,
       tone: { type: "grayscale" },
+    });
+    expect(studioBg3dAssistantLineSettings("color")).toEqual({
+      enabled: false,
+      textureLineEnabled: false,
+    });
+    expect(studioBg3dAssistantLineSettings("reference")).toEqual({
+      enabled: false,
+      textureLineEnabled: false,
+    });
+    expect(studioBg3dAssistantLineSettings("line")).toMatchObject({
+      enabled: true,
+      depthEnabled: true,
+      depthOutlineOnly: true,
+      textureLineEnabled: false,
+    });
+    expect(studioBg3dAssistantLineSettings("tone")).toMatchObject({
+      enabled: true,
+      depthEnabled: true,
+      depthOutlineOnly: true,
+      textureLineEnabled: false,
     });
   });
 

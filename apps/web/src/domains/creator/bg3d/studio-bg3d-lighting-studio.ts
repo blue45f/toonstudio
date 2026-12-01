@@ -674,11 +674,13 @@ export function applyStudioBg3dWebtoonAtmospherePresetToDocument(
     ? getStudioBg3dWebtoonAtmospherePreset(presetOrId)
     : presetOrId;
   if (!preset) return null;
+  const preserveTransparent =
+    document.output.transparentBackground || document.background.mode === "transparent";
   const candidate: StudioBg3dSceneDocument = {
     ...document,
     background: {
       ...document.background,
-      mode: document.background.mode === "transparent" ? "transparent" : "sky-preset",
+      mode: preserveTransparent ? "transparent" : "sky-preset",
       color: preset.backgroundColor,
       skyPresetId: preset.skyPresetId,
       fogEnabled: preset.fog.active,
@@ -706,6 +708,7 @@ export function applyStudioBg3dWebtoonAtmospherePresetToDocument(
     },
     output: {
       ...document.output,
+      transparentBackground: preserveTransparent,
       line: {
         ...document.output.line,
         widthPx: preset.inkLineWeightPx,

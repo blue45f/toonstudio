@@ -319,6 +319,28 @@ describe("WebGPU capture resource and HDR execution", () => {
     expect(output.texture.type).toBe(THREE.UnsignedByteType);
   });
 
+  it("clears transparent WebGPU captures to black alpha 0 even when background color is white", async () => {
+    const renderer = createFakeWebGpuRenderer({ colorBytes: new Uint8Array(16) });
+    const observedClears: Array<{ hex: number; alpha: number | undefined }> = [];
+    const originalSetClearColor = renderer.setClearColor.bind(renderer);
+    renderer.setClearColor = (color: number | THREE.Color, alpha?: number) => {
+      observedClears.push({ hex: new THREE.Color(color).getHex(), alpha });
+      originalSetClearColor(color, alpha);
+    };
+    const adapter = createStudioBg3dThreeWebGpuCaptureAdapter({
+      renderer: renderer as never,
+      scene: scene(),
+      camera,
+    });
+    await adapter.capture({
+      width: 2,
+      height: 2,
+      includeDepth: false,
+      background: { color: "#ffffff", alpha: 0 },
+    });
+    expect(observedClears[0]).toEqual({ hex: 0x000000, alpha: 0 });
+  });
+
   it("restores the exact linear clear color, viewport, scissor and pre-existing MRT", async () => {
     const renderer = createFakeWebGpuRenderer({ colorBytes: new Uint8Array(16) });
     renderer.clearColor.setRGB(0.123456789, 1.25, 0.234567891);

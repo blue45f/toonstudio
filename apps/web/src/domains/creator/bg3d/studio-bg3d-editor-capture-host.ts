@@ -459,6 +459,25 @@ export function attachStudioBg3dEditorCaptureHost(h: Record<string, any>) {
         }
         return;
       }
+      const sourceSize = await getStudioBg3dCaptureSourceSize(captureAdapter);
+      const captureFrame = resolveStudioBg3dCaptureFrame({
+        viewportWidth: sourceSize.width,
+        viewportHeight: sourceSize.height,
+        aspectRatio: adapted.document.output.exportAspectRatio ?? null,
+      });
+      if (!captureFrame) {
+        throw new Error("Library save capture frame admission failed.");
+      }
+      const captureSize = resolveStudioBg3dLtCaptureSize({
+        sourceWidth: sourceSize.width,
+        sourceHeight: sourceSize.height,
+        aspectRatio: captureFrame.aspectRatio,
+        requestedHeight: Math.min(1_080, Math.max(540, adapted.document.output.exportHeight)),
+        maxPixels: Math.min(deviceQuality.maxRenderPixels, 1_048_576),
+      });
+      if (!captureSize) {
+        throw new Error("Library save capture size admission failed.");
+      }
       const rasterAuthority = verifySharedCharacterCaptureAuthority(
         sharedCharacterAuthorityLease,
         "raster",
@@ -468,12 +487,20 @@ export function attachStudioBg3dEditorCaptureHost(h: Record<string, any>) {
         return;
       }
 
+      const releaseCaptureFrameViewOffset = applyStudioBg3dCaptureFrameViewOffset(
+        captureRef.current.adapter === captureAdapter ? captureRef.current.camera : null,
+        captureFrame,
+        sourceSize,
+      );
+      if (!releaseCaptureFrameViewOffset) {
+        throw new Error("Library save capture frame could not be applied.");
+      }
       const captured = await captureStudioBg3dRaster(captureAdapter, {
-        width: 320,
-        height: 320,
+        width: captureSize.width,
+        height: captureSize.height,
         background: studioBg3dCaptureBackgroundRequestFromSnapshot(backgroundSnapshot),
         includeDepth: false,
-      }, { expectedEnvironmentFingerprint });
+      }, { expectedEnvironmentFingerprint }).finally(releaseCaptureFrameViewOffset);
       if (!componentActiveRef.current || captureRef.current.adapter !== captureAdapter) return;
 
       const canvas = document.createElement("canvas");

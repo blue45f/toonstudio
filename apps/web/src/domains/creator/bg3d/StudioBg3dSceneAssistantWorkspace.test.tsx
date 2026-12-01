@@ -601,4 +601,42 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
       Object.defineProperty(window, "innerWidth", { value: originalWidth, configurable: true });
     }
   });
+
+  it("exposes transparent background toggle in Finish step and disables raw default texture lines when applying color background", () => {
+    const updateBackgroundTransparency = vi.fn();
+    const updateLtLineSettings = vi.fn();
+    const insertWithOutputLine = vi.fn();
+    const host = createHost({
+      primitives: [{ id: "room-mesh" }],
+      transparentInsert: false,
+      ltLineSettings: { enabled: true, depthEnabled: false, textureLineEnabled: true },
+      updateBackgroundTransparency,
+      updateLtLineSettings,
+      insertWithOutputLine,
+    });
+    render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "4. 작화 적용" }));
+    const transparentToggle = screen.getByRole("checkbox", { name: /투명 배경으로 삽입/u });
+    expect((transparentToggle as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(transparentToggle);
+    expect(updateBackgroundTransparency).toHaveBeenCalledWith(true);
+
+    // 기본 선택된 "컬러 배경" 그대로 적용해도 기본 선화·재질선 뭉개짐을 끈 설정으로 삽입한다.
+    fireEvent.click(screen.getByRole("button", { name: "현재 컷에 적용" }));
+    expect(insertWithOutputLine).toHaveBeenCalledWith({
+      enabled: false,
+      textureLineEnabled: false,
+    });
+    expect(host.handleInsert).not.toHaveBeenCalled();
+
+    // 스타일 카드를 명시 선택하면 선화 설정도 즉시 동기화한다.
+    fireEvent.click(screen.getByRole("button", { name: /선화 가이드/u }));
+    expect(updateLtLineSettings).toHaveBeenCalledWith(expect.objectContaining({
+      enabled: true,
+      depthEnabled: true,
+      depthOutlineOnly: true,
+      textureLineEnabled: false,
+    }));
+  });
 });

@@ -754,6 +754,8 @@ export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro =
               materializationKind={sharedStageMaterializationKind}
               captureElementCount={sharedCharacterCaptureElementIds.length}
               toneOutputType={ltToneSettings.type}
+              transparentInsert={transparentInsert}
+              onTransparentInsertChange={updateBackgroundTransparency}
               simpleMode={simpleMode}
             />
           </aside>

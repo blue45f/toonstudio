@@ -110,9 +110,11 @@ export function SkyClearColorController({
   alpha?: number;
 }) {
   const gl = useThree((s) => s.gl);
+  const invalidate = useThree((s) => s.invalidate);
   useEffect(() => {
     gl.setClearColor(clearColor, alpha);
-  }, [alpha, gl, clearColor]);
+    invalidate();
+  }, [alpha, gl, clearColor, invalidate]);
   return null;
 }
 

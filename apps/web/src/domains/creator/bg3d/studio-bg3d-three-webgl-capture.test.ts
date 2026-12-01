@@ -365,6 +365,35 @@ describe("WebGL HDR capture compatibility", () => {
     expect(outputTexture && !Array.isArray(outputTexture) && outputTexture.type).toBe(THREE.UnsignedByteType);
     expectLiveRendererStateRestored(f);
   });
+
+  it("clears transparent captures to black alpha 0 with NearestFilter and WebGL2 MSAA to prevent halo and edge blur", async () => {
+    const f = fixture();
+    Object.defineProperty(f.renderer, "capabilities", {
+      value: { isWebGL2: true, maxSamples: 8 },
+    });
+
+    await f.adapter.capture({
+      width: 4,
+      height: 4,
+      includeDepth: false,
+      background: { color: "#ffffff", alpha: 0 },
+    });
+
+    const sceneTarget = vi.mocked(f.renderer.setRenderTarget).mock.calls[0]?.[0];
+    const sceneTexture = sceneTarget?.texture;
+    expect(sceneTarget?.samples).toBe(4);
+    expect(sceneTexture && !Array.isArray(sceneTexture) && sceneTexture.minFilter).toBe(THREE.NearestFilter);
+    expect(sceneTexture && !Array.isArray(sceneTexture) && sceneTexture.magFilter).toBe(THREE.NearestFilter);
+    // Transparent scene & output clears must use black (0x000000, 0), never (#ffffff, 0), so
+    // straight-alpha unpremultiply never turns edge pixels into a white halo.
+    const clearCalls = vi.mocked(f.renderer.setClearColor).mock.calls.map(([color, alpha]) => ({
+      color: new THREE.Color(color).getHex(),
+      alpha,
+    }));
+    expect(clearCalls[0]).toEqual({ color: 0x000000, alpha: 0 });
+    expect(clearCalls[1]).toEqual({ color: 0x000000, alpha: 0 });
+    expectLiveRendererStateRestored(f);
+  });
 });
 
 
