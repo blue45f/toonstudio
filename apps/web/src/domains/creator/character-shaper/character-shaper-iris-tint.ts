@@ -10,8 +10,10 @@
 
 import { tintColor } from "../vrm/studio-vrm-costume";
 
-import type { VRM } from "@pixiv/three-vrm";
 import type * as THREE from "three";
+
+/** 홍채 틴트가 읽는 범위. 라이브 VRM 과 얼굴 카드 썸네일의 머리 복제본(G11)이 같은 함수를 쓴다. */
+type IrisTintTarget = { readonly scene: THREE.Object3D };
 
 const IRIS_INCLUDE = /iris|hitomi|pupil|eye/iu;
 const IRIS_EXCLUDE = /eyelash|eyeline|eyebrow|brow|lash|highlight|white|sclera|extra/iu;
@@ -48,7 +50,7 @@ function isTintable(material: TintableMaterial | null | undefined): material is 
   return true;
 }
 
-function collectIrisMaterials(vrm: VRM): TintableMaterial[] {
+function collectIrisMaterials(vrm: IrisTintTarget): TintableMaterial[] {
   const found: TintableMaterial[] = [];
   const seen = new Set<TintableMaterial>();
   vrm.scene.traverse((object) => {
@@ -82,7 +84,7 @@ function rememberOriginal(material: TintableMaterial, key: string, color: ColorL
 }
 
 /** Whether the model exposes at least one iris material the tint can reach. */
-export function canTintCharacterIris(vrm: VRM | null): boolean {
+export function canTintCharacterIris(vrm: IrisTintTarget | null): boolean {
   if (!vrm || !vrm.scene || typeof vrm.scene.traverse !== "function") return false;
   return collectIrisMaterials(vrm).length > 0;
 }
@@ -92,7 +94,7 @@ export function canTintCharacterIris(vrm: VRM | null): boolean {
  * `#rrggbb` string). Returns the number of materials touched. Idempotent: repeated calls always
  * tint from the stored original, never from a previously tinted value.
  */
-export function applyCharacterIrisTint(vrm: VRM, color: string | null): number {
+export function applyCharacterIrisTint(vrm: IrisTintTarget, color: string | null): number {
   const target = normalizeHex(color);
   let touched = 0;
   for (const material of collectIrisMaterials(vrm)) {

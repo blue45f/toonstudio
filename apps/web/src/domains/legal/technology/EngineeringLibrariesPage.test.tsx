@@ -344,18 +344,18 @@ describe("라이브러리 해설 화면 데이터", () => {
     }
   });
 
-  it("한 장 요약의 '패치 N개'는 pnpm-workspace.yaml 의 patchedDependencies 수와 같고 포크 1개가 실제로 있다", () => {
+  it("한 장 요약의 '패치 N개'는 pnpm-workspace.yaml 의 patchedDependencies 수와 같고 포크 2개가 실제로 있다", () => {
     const principle = LIBRARY_GUIDE_OVERVIEW.principles.find((item) => item.body.ko.includes("패치"));
     if (!principle) throw new Error("패치를 말하는 원칙이 없음");
     const count = patchedDependencyCount();
     expect(count).toBeGreaterThan(0);
     expect(principle.body.ko).toContain(`pnpm 패치 ${count}개`);
     expect(principle.body.en).toContain(`${count} pnpm patches`);
-    // 포크: 벤더링한 wgpu-toon 하나. braces는 레지스트리 3.0.3에 패치를 얹는다.
-    expect(principle.body.ko).toContain("포크 1개");
+    // 포크: 벤더링한 wgpu-toon 과 override 로 바꿔 끼운 braces.
+    expect(principle.body.ko).toContain("포크 2개");
     expect(repoPathExists("crates/vendor/wgpu-toon")).toBe(true);
-    expect(repoPathExists("patches/braces@3.0.3.patch")).toBe(true);
-    expect(readFileSync("pnpm-workspace.yaml", "utf8")).toContain("braces@3.0.3: patches/braces@3.0.3.patch");
+    expect(repoPathExists("patches/braces")).toBe(true);
+    expect(readFileSync("pnpm-workspace.yaml", "utf8")).toContain("file:patches/braces");
   });
 
   it("카드 id 는 앵커(library-<id>)로 쓰이므로 페이지 전체에서 고유하고 영역 id 와 겹치지 않는다", () => {

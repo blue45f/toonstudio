@@ -62,6 +62,9 @@ const HERE = dirname(fileURLToPath(import.meta.url));
  * 11차 등록 (REA 8 그림 레이어 AI 지우기·채우기·넓히기, 2026-12-01): ai/StudioFreeImageLayerEdit* 3파일.
  * 표시 정본은 studio.freeImageLayerEdit.* (ai/studio-free-image-layer-edit-i18n 등록) 키
  * (studio-free-image-layer-edit-i18n 계약과 짝).
+ * 12차 등록 (REA 9 자동 명암 AI 입체, 2026-12-01): shading/StudioShadingDepthControls·StudioShadingPreview·
+ * useStudioShadingDepth, ai/StudioAiQueueMovedSkillsNotice 4파일. 표시 정본은 studio.shadingDepth.*
+ * (shading/studio-shading-depth-i18n 등록) 키(studio-shading-depth-i18n 계약과 짝).
  * 파일 크기 래칫 기준선 파일 3개(StudioInspectorImageToolsSection·
  * StudioBg3dEditorSidebarExtras·StudioLift3dPage)는 훅 대신
  * StudioPanelLoading의 labelKey/labelFallback 소품으로 키를 경유한다.
@@ -142,6 +145,7 @@ const GUARDED_FILES = [
   "ai/StudioFreeImageLayerEditDialog.tsx",
   "ai/StudioFreeImageLayerEditLauncher.tsx",
   "ai/StudioFreeImageLayerExpandControls.tsx",
+  "ai/StudioAiQueueMovedSkillsNotice.tsx",
   "StudioFileControlCenter.tsx",
   "StudioSharedWorksPanel.tsx",
   "StudioCommunityMarketplaceLifecycle.tsx",
@@ -437,6 +441,9 @@ const GUARDED_FILES = [
   "review-share/StudioPinnedReviewSharePage.tsx",
   "scene-3d/StudioEmotionStagingSuggestionPanel.tsx",
   "scene-3d/StudioWebtoonPosePresetGrid.tsx",
+  "shading/StudioShadingDepthControls.tsx",
+  "shading/StudioShadingPreview.tsx",
+  "shading/useStudioShadingDepth.ts",
   "scene-assembly/StudioSceneAssemblyPanel.tsx",
   "spatial/SpatialWebtoonReader.tsx",
   "spatial/SpatialWebtoonReaderLauncher.tsx",

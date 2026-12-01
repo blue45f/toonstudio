@@ -3,16 +3,18 @@ import { StudioLiveAdjustmentControls } from "./StudioLiveAdjustmentControls";
 import { StudioLegacyFilterCompatibilityDrawer } from "./filter/StudioLegacyFilterCompatibilityDrawer";
 import { studioLookPatchAtStrength } from "./filter/studio-look-strength";
 import { ChevronDown } from "lucide-react";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from "react";
 
 import { isIdentityCurveChannels, normalizeCurve } from "./studio-curves";
 import { createStudioEffectId } from "./studio-effect-favorites";
 import { isIdentityLevelsChannels, normalizeLevels } from "./studio-levels";
 import { extractFilterFields, looksResetPatch } from "./studio-looks";
 import { applyPhotoWebtoonPreset, resetPhotoWebtoonPreset } from "./studio-photo-webtoon-preset";
+import { getStudioShadingAssistRequestSnapshot, subscribeStudioShadingAssistRequest } from "./shading/studio-shading-assist-open-request";
 import { useStudioHistogramSource } from "./useStudioHistogramSource";
 
 import type { LayerStylePatch } from "./layer/studio-layer-styles";
+import type { StudioShadingCommitOutcome, StudioShadingCommitRequest } from "./shading/studio-shading-layer-commit-plan";
 import type { ImageFilterFields } from "./render/studio-konva-filter-fields";
 import type { CurvePoint, CurveRgbChannels } from "./studio-curves";
 import type { StudioEffectFavoriteState, StudioEffectId } from "./studio-effect-favorites";
@@ -46,7 +48,8 @@ interface StudioImageAdjustmentsPanelProps {
   filterClipboard: Partial<ImageFilterFields> | null;
   onSetFilterClipboard: (value: Partial<ImageFilterFields> | null) => void;
   onPatch: (patch: Partial<El>) => void;
-  onCreateShadingLayer?: (payload: { readonly dataUrl: string; readonly name: string; readonly blendMode: "source-over" | "multiply"; readonly clipBelow: boolean }) => boolean | void;
+  /** 자동 명암 결과(레이어 두 장·바로 합성)를 커밋 한 번으로 넣는다. 없으면 자동 명암 섹션을 그리지 않는다. */
+  onCommitShading?: (request: StudioShadingCommitRequest) => StudioShadingCommitOutcome;
   effectFavoriteState: StudioEffectFavoriteState;
   onToggleEffectFavorite: (effectId: StudioEffectId) => void;
   onRememberEffectRecent: (effectId: StudioEffectId) => void;
@@ -153,7 +156,7 @@ function AdjustmentSection({
 
 export function StudioImageAdjustmentsPanel({
   selected, readableImageSrc, destructiveEditDisabledReason, onSelectDust,
-  filterClipboard, onSetFilterClipboard, onPatch, onCreateShadingLayer,
+  filterClipboard, onSetFilterClipboard, onPatch, onCommitShading,
   effectFavoriteState, onToggleEffectFavorite, onRememberEffectRecent,
 }: StudioImageAdjustmentsPanelProps) {
   // 채널(r/g/b) 곡선·레벨 필드(curveCh/levelsCh) — ImageEl 타입 선언에는 아직 없어
@@ -162,6 +165,8 @@ export function StudioImageAdjustmentsPanel({
   // 히스토그램 원본 픽셀 — src 키 LRU 캐시라 선택/src 변경 시에만 디코드되고
   // 레벨·톤커브 두 패널이 같은 디코드 1회를 공유한다.
   const histogramSource = useStudioHistogramSource(selected.src);
+  // 모드 패널·생성 큐 등의 "자동 명암 열기" 대기 요청이 있으면 섹션을 펼친다(요청은 섹션 패널이 꺼낸다).
+  const shadingRequested = useSyncExternalStore(subscribeStudioShadingAssistRequest, getStudioShadingAssistRequestSnapshot, () => null) !== null;
   const t = useT();
   const sectionLoading = t("studio.imageAdjustments.sectionLoading");
   const sectionTitle = {
@@ -347,9 +352,11 @@ export function StudioImageAdjustmentsPanel({
         <StudioColorMatchSection selected={selected} onPatch={onPatch} />
       </AdjustmentSection>
 
-      <AdjustmentSection title={sectionTitle.shadingAssist} loadingLabel={sectionLoading}>
-        <StudioShadingAssistWiredPanel selected={selected} readableImageSrc={readableImageSrc} onPatch={onPatch} onCreateShadingLayer={onCreateShadingLayer} destructiveEditDisabledReason={destructiveEditDisabledReason} />
-      </AdjustmentSection>
+      {onCommitShading ? (
+        <AdjustmentSection title={sectionTitle.shadingAssist} loadingLabel={sectionLoading} forceOpen={shadingRequested}>
+          <StudioShadingAssistWiredPanel selected={selected} readableImageSrc={readableImageSrc} onCommitShading={onCommitShading} destructiveEditDisabledReason={destructiveEditDisabledReason} />
+        </AdjustmentSection>
+      ) : null}
 
       <AdjustmentSection title="선화 정리 · 먼지 제거 · 분위기 색감" loadingLabel={sectionLoading}>
         <StudioLineCleanupAndDustSection

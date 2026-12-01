@@ -31,8 +31,23 @@ export interface PersistedQueuePayload {
 
 export const MAX_STORED_AI_QUEUE_JOBS = 24;
 
-/** 그림 레이어의 AI 지우기·채우기·넓히기로 옮긴 작업. 자리표시 초안을 만들지 않는다(메타·라벨은 지난 기록 표시용으로 남긴다). */
-export const STUDIO_AI_QUEUE_MOVED_SKILLS: ReadonlySet<StudioAiSkillId> = new Set<StudioAiSkillId>(["image-fill", "image-expand"]);
+/**
+ * 실제 결과를 내는 그림 레이어 도구로 옮긴 작업과 그 목적지. 자리표시 초안을 만들지 않는다(메타·라벨은 지난 기록 표시용으로
+ * 남긴다). 영역 채우기·캔버스 확장은 AI 지우기·채우기·넓히기(REA 8), 조명 보정은 자동 명암 AI 입체(REA 9)로 옮겼다.
+ */
+export const STUDIO_AI_QUEUE_MOVED_SKILLS: ReadonlyMap<StudioAiSkillId, "layer-edit" | "shading"> = new Map<StudioAiSkillId, "layer-edit" | "shading">([
+  ["image-fill", "layer-edit"],
+  ["image-expand", "layer-edit"],
+  ["relight", "shading"],
+]);
+
+/** 옮긴 작업을 실행하면 남기는 실패 문구(키, 한국어 기본 문구). 옮긴 작업이 아니면 null. */
+export function studioAiQueueMovedSkillNotice(skill: StudioAiSkillId): readonly [key: string, ko: string] | null {
+  const destination = STUDIO_AI_QUEUE_MOVED_SKILLS.get(skill);
+  if (destination === "shading") return ["studio.shadingDepth.queue.relocated", "조명 보정은 그림 레이어의 '자동 명암'(AI 입체)으로 옮겼어요. 이 작업은 초안을 만들지 않아요."];
+  if (destination === "layer-edit") return ["studio.freeImageLayerEdit.queue.relocated", "영역 채우기·캔버스 확장은 그림 레이어의 ‘AI로 지우기·채우기·넓히기’로 옮겼어요. 이 작업은 초안을 만들지 않아요."];
+  return null;
+}
 const MOVED_UNFINISHED_STATUSES: ReadonlySet<StudioAiJobStatus> = new Set<StudioAiJobStatus>([
   "draft", "awaiting-confirmation", "queued", "running", "preview-ready", "approved",
 ]);
@@ -272,8 +287,9 @@ export function parsePersistedQueuePayload(
   const recoveredAt = now();
   const jobs = rawJobs.slice(0, MAX_STORED_AI_QUEUE_JOBS).map((job) => {
     // 옮긴 작업의 끝나지 않은 기록은 취소한다(승인하면 자리표시 그림이 원고에 들어가던 거짓 경로).
-    if (STUDIO_AI_QUEUE_MOVED_SKILLS.has(job.skill) && MOVED_UNFINISHED_STATUSES.has(job.status)) {
-      return transitionStudioAiJob(job, { type: "cancel", at: recoveredAt, reason: "moved-to-layer-edit" });
+    const movedTo = STUDIO_AI_QUEUE_MOVED_SKILLS.get(job.skill);
+    if (movedTo && MOVED_UNFINISHED_STATUSES.has(job.status)) {
+      return transitionStudioAiJob(job, { type: "cancel", at: recoveredAt, reason: movedTo === "shading" ? "moved-to-shading" : "moved-to-layer-edit" });
     }
     if (job.status === "running") {
       return transitionStudioAiJob(job, {

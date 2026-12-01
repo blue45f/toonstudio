@@ -1,0 +1,134 @@
+// @vitest-environment jsdom
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { useRef } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { DEFAULT_AVATAR_FORGE_STATE } from "../vrm/studio-vrm-avatar-forge";
+
+import { CHARACTER_FACE_RENDER_UNSUPPORTED_MODEL } from "./character-face-render-plan";
+import { publishCharacterFaceRenderSource } from "./character-face-render-source";
+import { useCharacterFaceThumbnail } from "./character-face-thumbnail-source";
+import { EMPTY_CHARACTER_CAPABILITY_PROFILE } from "./character-shaper-capability";
+import { findCharacterSlotEntry } from "./character-shaper-catalog";
+import { createEmptyCharacterRecipe } from "./character-shaper-recipe";
+
+import type { CharacterFaceRenderRequest } from "./character-face-render-plan";
+import type { CharacterCapabilityProfile, CharacterHostSnapshot, CharacterSlotEntry } from "./character-shaper-contract";
+import type { VRM } from "@pixiv/three-vrm";
+
+type RenderResult = { readonly status: "rendered"; readonly url: string } | { readonly status: "cancelled" };
+
+const renderer = vi.hoisted(() => ({
+  calls: [] as { request: CharacterFaceRenderRequest; signal: AbortSignal; settle: (result: RenderResult) => void }[],
+}));
+vi.mock("./character-shaper-face-thumbnail", () => ({
+  renderCharacterFaceThumbnail: (request: CharacterFaceRenderRequest, signal: AbortSignal) => new Promise<RenderResult>((settle) => {
+    renderer.calls.push({ request, signal, settle });
+  }),
+}));
+
+const observers: { callback: IntersectionObserverCallback; target: Element | null }[] = [];
+class FakeIntersectionObserver {
+  private readonly record: { callback: IntersectionObserverCallback; target: Element | null };
+  constructor(callback: IntersectionObserverCallback) {
+    this.record = { callback, target: null };
+    observers.push(this.record);
+  }
+  observe(target: Element) {
+    this.record.target = target;
+  }
+  disconnect() {
+    this.record.target = null;
+  }
+}
+
+function setVisible(visible: boolean) {
+  for (const observer of observers) {
+    if (!observer.target) continue;
+    observer.callback([{ isIntersecting: visible, target: observer.target } as IntersectionObserverEntry], {} as IntersectionObserver);
+  }
+}
+
+const PROFILE: CharacterCapabilityProfile = {
+  ...EMPTY_CHARACTER_CAPABILITY_PROFILE,
+  status: "ready",
+  modelId: "sample",
+  semanticMorphs: { ...EMPTY_CHARACTER_CAPABILITY_PROFILE.semanticMorphs, eyeSize: "adaptive-mesh", eyeSpacing: "adaptive-mesh", eyeTilt: "adaptive-mesh" },
+};
+const SNAPSHOT = {
+  forgeFace: { ...DEFAULT_AVATAR_FORGE_STATE.face }, semanticMorphs: {}, hairStyle: "none", hairBangStyle: "full",
+  hairReplaceOriginal: false, hairBaseColor: "#2b2320", hairTipColor: "#4a3b33", proportionPresetId: null, bodyPresetId: "balanced",
+  wardrobe: {}, propIds: [], activePoseId: null, activeExpressionId: null, expressionWeights: {}, customColors: {}, irisColor: null,
+  handSide: "both", lastHandPoseType: null,
+} satisfies CharacterHostSnapshot;
+
+function publish(profile: CharacterCapabilityProfile = PROFILE) {
+  publishCharacterFaceRenderSource({
+    vrm: {} as VRM, modelKey: "sample#1#0", faceController: null, profile, snapshot: SNAPSHOT, recipe: createEmptyCharacterRecipe(),
+  });
+}
+
+function Probe({ entry }: { readonly entry: CharacterSlotEntry }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const face = useCharacterFaceThumbnail(entry, ref);
+  return <div ref={ref} data-testid="probe" data-url={face.url ?? ""} data-reason={face.fallbackReason ?? ""} />;
+}
+
+const EYES = findCharacterSlotEntry("eyes:cat")!;
+
+beforeEach(() => {
+  renderer.calls.length = 0;
+  observers.length = 0;
+  vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
+  vi.stubGlobal("WebGL2RenderingContext", class {});
+});
+
+afterEach(() => {
+  cleanup();
+  act(() => publishCharacterFaceRenderSource(null));
+  vi.unstubAllGlobals();
+});
+
+describe("얼굴 카드 썸네일 훅(G11)", () => {
+  it("화면에 보일 때만 렌더러를 지연 로드해 요청하고, 결과가 오면 이미지를 쓴다", async () => {
+    act(() => publish());
+    render(<Probe entry={EYES} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(renderer.calls).toHaveLength(0);
+    act(() => setVisible(true));
+    await vi.waitFor(() => expect(renderer.calls).toHaveLength(1));
+    expect(renderer.calls[0].request.entryId).toBe("eyes:cat");
+    await act(async () => {
+      renderer.calls[0].settle({ status: "rendered", url: "blob:face-eyes-cat" });
+    });
+    await vi.waitFor(() => expect(screen.getByTestId("probe").dataset.url).toBe("blob:face-eyes-cat"));
+  });
+
+  it("보이지 않게 되면 아직 시작하지 않은 요청을 취소한다", async () => {
+    act(() => publish());
+    render(<Probe entry={EYES} />);
+    act(() => setVisible(true));
+    await vi.waitFor(() => expect(renderer.calls).toHaveLength(1));
+    expect(renderer.calls[0].signal.aborted).toBe(false);
+    act(() => setVisible(false));
+    expect(renderer.calls[0].signal.aborted).toBe(true);
+    await act(async () => {
+      renderer.calls[0].settle({ status: "cancelled" });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(screen.getByTestId("probe").dataset.url).toBe("");
+  });
+
+  it("지원하지 않는 모델은 요청하지 않고 도해 사유를 돌려준다", async () => {
+    act(() => publish({ ...PROFILE, semanticMorphs: EMPTY_CHARACTER_CAPABILITY_PROFILE.semanticMorphs }));
+    render(<Probe entry={EYES} />);
+    await act(async () => {
+      setVisible(true);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(renderer.calls).toHaveLength(0);
+    expect(screen.getByTestId("probe").dataset.reason).toBe(CHARACTER_FACE_RENDER_UNSUPPORTED_MODEL);
+  });
+});

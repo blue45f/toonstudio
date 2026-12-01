@@ -18,14 +18,14 @@ const AI_VISION_ROWS: readonly EngineeringMapRow[] = [
     asOf: AS_OF,
     cells: {
       role: t(
-        "AI 모델을 서버 없이 내 기기에서 실행하는 엔진. 배경 제거(U-2-Netp), 선화 채색(Tag2Pix), 업스케일(Real-ESRGAN), 윤곽 추출(TEED), 애니풍 변환(AnimeGANv2), 클릭 물체 선택(SlimSAM), 말풍선 글자 읽기(만화 말풍선 검출기·한국어 PP-OCRv5 인식기)에 씁니다.",
-        "An engine that runs AI models on your own device without a server: background removal (U-2-Netp), line-art colorizing (Tag2Pix), upscaling (Real-ESRGAN), edge extraction (TEED), anime-style conversion (AnimeGANv2), click-to-select objects (SlimSAM) and balloon text reading (a comic balloon detector and the Korean PP-OCRv5 recognizer).",
+        "AI 모델을 서버 없이 내 기기에서 실행하는 엔진. 배경 제거(U-2-Netp), 선화 채색(Tag2Pix), 업스케일(Real-ESRGAN), 윤곽 추출(TEED), 애니풍 변환(AnimeGANv2), 클릭 물체 선택(SlimSAM), 말풍선 글자 읽기(만화 말풍선 검출기·한국어 PP-OCRv5 인식기), 자동 명암 깊이 추정(Depth Anything V2 Small)에 씁니다.",
+        "An engine that runs AI models on your own device without a server: background removal (U-2-Netp), line-art colorizing (Tag2Pix), upscaling (Real-ESRGAN), edge extraction (TEED), anime-style conversion (AnimeGANv2), click-to-select objects (SlimSAM) balloon text reading (a comic balloon detector and the Korean PP-OCRv5 recognizer) and depth estimation for auto shading's AI depth (Depth Anything V2 Small).",
       ),
       license: t("MIT (모델은 파일별)", "MIT (models: per file)"),
       mode: t("WASM·WebGPU · 지연 로드", "WASM and WebGPU · lazy"),
       note: t(
-        "모델 파일 10개(합계 157,764,436B)가 저장소 안에 있고, 바이트 길이와 SHA-256을 확인한 뒤 실행합니다. 모델별 원본, 라이선스, 학습 데이터는 *.LICENSE.md에 기록했습니다. WebGPU 또는 WASM(CPU)으로 돌고 결과에 어느 쪽인지 남깁니다.",
-        "Ten model files (157,764,436 bytes in total) live in the repository and run only after their byte length and SHA-256 are checked. Each model's origin, license and training data are recorded in a *.LICENSE.md. It runs on WebGPU or WASM (CPU) and the result records which one.",
+        "모델 파일 11개(합계 176,890,703B)가 저장소 안에 있고, 바이트 길이와 SHA-256을 확인한 뒤 실행합니다. 모델별 원본, 라이선스, 학습 데이터는 *.LICENSE.md에 기록했습니다. WebGPU 또는 WASM(CPU)으로 돌고 결과에 어느 쪽인지 남깁니다.",
+        "Eleven model files (176,890,703 bytes in total) live in the repository and run only after their byte length and SHA-256 are checked. Each model's origin, license and training data are recorded in a *.LICENSE.md. It runs on WebGPU or WASM (CPU) and the result records which one.",
       ),
     },
     evidence: [
@@ -222,24 +222,23 @@ const PATCH_FORK_OWN_ROWS: readonly EngineeringMapRow[] = [
     asOf: AS_OF,
     cells: {
       role: t(
-        "설치된 라이브러리를 정확한 버전에 묶어 고쳐 쓴 기록(패치 12개)과, 하위 의존성의 버전을 강제로 정한 규칙(override 62개 — 보안 권고 대응·도구 버전 통일·저장소 보안 대체본 지정). 설치할 때 pnpm이 자동으로 적용합니다.",
-        "Records of installed libraries edited at exact versions (12 patches) and rules that force sub-dependency versions (62 overrides for security advisories, tool-version alignment and repository security replacements). pnpm applies both automatically at install time.",
+        "설치된 라이브러리를 정확한 버전에 묶어 고쳐 쓴 기록(패치 9개)과, 하위 의존성의 버전을 강제로 정한 규칙(override 64개 — 보안 권고 대응·도구 버전 통일·저장소 보안 대체본 지정). 설치할 때 pnpm이 자동으로 적용합니다.",
+        "Records of installed libraries edited at exact versions (9 patches) and rules that force sub-dependency versions (64 overrides for security advisories, tool-version alignment and repository security replacements). pnpm applies both automatically at install time.",
       ),
       license: t("원본 라이선스를 따름", "Follows each original"),
       mode: t("설치 단계(pnpm)", "Install step (pnpm)"),
       note: t(
-        "패치 12개: 운영 CSP 호환 3(manifold-3d·ktx2-encoder new Function 제거, glTF Transform 지연 로드), ag-psd 1, R3F 1, three r187 TSL 2, p5.brush 1, openskp 1, braces 1(깊이 100 가드), minimatch 2(GHSA-g3hv 백포트). 상류 PR 없음.",
-        "12 patches: CSP 3 (manifold-3d/ktx2-encoder drop new Function, glTF Transform defers load), ag-psd 1, R3F 1, three r187 TSL 2, p5.brush 1, openskp 1, braces 1 (depth-100 guard), minimatch 2 (GHSA-g3hv backport).",
+        "패치 9개: 운영 CSP 호환 3(manifold-3d·ktx2-encoder new Function 제거, glTF Transform 지연 로드), ag-psd 1, R3F 1, three r187 TSL 2, p5.brush 1, openskp 1. minimatch는 3.x만 보안 백포트(4~10은 11.0.1), braces는 깊이 100 포크로 대체. 상류 PR 없음.",
+        "9 patches: CSP 3 (manifold-3d/ktx2-encoder drop new Function, glTF Transform defers load), ag-psd 1, R3F 1, three r187 TSL 2, p5.brush 1, openskp 1. A backport replaces minimatch 3.x (4 to 10 use 11.0.1); depth-100 fork replaces braces.",
       ),
     },
     evidence: [
       "pnpm-workspace.yaml",
       "patches/@react-three__fiber@9.6.1.patch",
       "patches/openskp@1.3.0.patch",
-      "patches/minimatch@3.1.5.patch",
-      "patches/minimatch@10.2.6.patch",
+      "patches/minimatch-3-security/SECURITY-BACKPORT.md",
       "scripts/minimatch-security-compat.test.mjs",
-      "patches/braces@3.0.3.patch",
+      "patches/braces/README.md",
       "scripts/braces-security-compat.test.mjs",
     ],
   },

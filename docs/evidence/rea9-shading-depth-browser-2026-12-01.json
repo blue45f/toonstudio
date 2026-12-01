@@ -1,0 +1,278 @@
+{
+  "schema": "toonstudio.rea9-shading-depth-browser/1",
+  "observedOn": "2026-12-01",
+  "observedAt": "2026-12-01T10:05:08.274Z",
+  "baseCommit": "9ec301e0",
+  "observedBasis": "9ec301e0 위의 REA 9회차 작업 트리(자동 명암 AI 입체)를 커밋 직전에 측정했다. CI 밖 기록이다.",
+  "feature": "자동 명암 AI 입체: Depth Anything V2 Small q4f16(19,126,267 B)을 전용 모듈 워커의 ONNX Runtime Web WASM으로 돌려 형태 필드를 만든다.",
+  "environment": {
+    "description": "headless Chromium in a Linux container",
+    "browser": "HeadlessChrome/158.0.8127.36 (Playwright 1.63 headless shell)",
+    "hardwareConcurrency": 4,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "executionProvider": "wasm (WebGPU는 쓰지 않는다)",
+    "server": "apps/web Vite 개발 서버(같은 vite.config.ts), 127.0.0.1. 시험 페이지를 /studio/ 아래에 두어 Studio COOP/COEP 머리글이 붙게 했다(시험 페이지·스크립트는 저장소 밖 임시 파일).",
+    "caveat": "모델을 같은 기기의 개발 서버에서 받아서 내려받기 시간은 네트워크를 대표하지 않는다. GPU·실제 휴대 기기·Safari는 측정하지 않았다."
+  },
+  "method": [
+    "apps/web/public/vrm/toonstudio-hero-v1/snapshots(CC0-1.0)의 2×2 모음 그림에서 왼쪽 위 전신 정면 칸(508×508)을 잘라, 가장자리에서 이어진 배경색(±8)만 투명하게 만들어 투명 배경 캐릭터 레이어처럼 썼다.",
+    "패널과 같은 경로: planStudioDepthInput → resampleStudioShadingImage(518² 늘린 정사각형) → 동적 import한 studio-depth-worker-client의 estimateStudioDepth → buildStudioShadingGeometry(기본 형태: 둥글기 0.35·입체감 1·매끄럽게 2) → buildStudioShadingAssistDraft(depth, 빛 레이어 켬).",
+    "같은 워커·세션으로 그림 세 장을 차례로 읽고, 첫 그림을 한 번 더 읽어 따뜻한 추론 시간을 쟀다.",
+    "비교: 같은 광원(방위 315°·고도 45°, 경계 50·부드러움 30·2단 셀)에서 AI 입체, 휘도=높이(노멀 맵 필터 강도 20·Y 위의 법선), 실루엣만(AI 없이)의 그림자 비율·그림자 IoU·평균 법선 각도 차.",
+    "커밋 계산: 첫 그림을 2048²·4096²로 키워 원본 해상도 초안 + 그림자·빛 두 장 PNG 인코딩 시간을 쟀다(원본 디코드와 문서 커밋은 빼고).",
+    "메모리: performance.measureUserAgentSpecificMemory를 먼저 시도했고(이 headless shell에서는 null), 대신 렌더러 프로세스(페이지+워커+ORT 스레드) RSS 합을 250ms마다 재어 최댓값을 남겼다."
+  ],
+  "measurements": {
+    "workerClientDynamicImportMs": 72.6,
+    "firstRun": {
+      "stages": [
+        "download",
+        "session",
+        "infer"
+      ],
+      "modelDownloadMs": 129.9,
+      "modelBytes": 19126267,
+      "sessionMs": 2955.2,
+      "inferenceMs": 5735.6,
+      "totalMs": 9132,
+      "threads": 3,
+      "depthShape": [
+        1,
+        518,
+        518
+      ]
+    },
+    "laterRunsSameSession": [
+      {
+        "image": "apps/web/public/vrm/toonstudio-hero-v1/snapshots/chibi-mascot.png",
+        "inferenceMs": 3365.3,
+        "totalMs": 3366.1,
+        "threads": 3,
+        "depthShape": [
+          1,
+          518,
+          518
+        ]
+      },
+      {
+        "image": "apps/web/public/vrm/toonstudio-hero-v1/snapshots/action-hunter.png",
+        "inferenceMs": 2968,
+        "totalMs": 2968.9,
+        "threads": 3,
+        "depthShape": [
+          1,
+          518,
+          518
+        ]
+      }
+    ],
+    "warmRun": {
+      "totalMs": 2839.9,
+      "downloadMs": 0,
+      "sessionMs": 0,
+      "inferenceMs": 2839.4,
+      "threads": 3
+    },
+    "geometryMsAt508": [
+      87.9,
+      173.9,
+      100.3
+    ],
+    "previewMsPerLightMove": [
+      {
+        "image": "apps/web/public/vrm/toonstudio-hero-v1/snapshots/academy-female.png",
+        "mean": 10.2,
+        "max": 23.2,
+        "sample": [
+          320,
+          320
+        ]
+      },
+      {
+        "image": "apps/web/public/vrm/toonstudio-hero-v1/snapshots/chibi-mascot.png",
+        "mean": 7.9,
+        "max": 8.5,
+        "sample": [
+          320,
+          320
+        ]
+      },
+      {
+        "image": "apps/web/public/vrm/toonstudio-hero-v1/snapshots/action-hunter.png",
+        "mean": 6,
+        "max": 7.1,
+        "sample": [
+          320,
+          320
+        ]
+      }
+    ],
+    "commitCompute": [
+      {
+        "width": 2048,
+        "height": 2048,
+        "draftMs": 206,
+        "encodeMs": 103.9,
+        "totalMs": 311.5,
+        "shadowPngBytes": 109719,
+        "lightPngBytes": 411947
+      },
+      {
+        "width": 4096,
+        "height": 4096,
+        "draftMs": 851.3,
+        "encodeMs": 297.8,
+        "totalMs": 1152.1,
+        "shadowPngBytes": 387070,
+        "lightPngBytes": 1203411
+      }
+    ],
+    "memory": {
+      "measureUserAgentSpecificMemory": null,
+      "peakRendererRssMiB": 885
+    }
+  },
+  "comparison": [
+    {
+      "image": "apps/web/public/vrm/toonstudio-hero-v1/snapshots/academy-female.png",
+      "transparentFraction": 0.836,
+      "depthRange": [
+        0.295,
+        2.973
+      ],
+      "atAzimuth315Elevation45": {
+        "shadowRatio": {
+          "aiDepth": 0.322,
+          "luminanceHeight": 0.01,
+          "silhouetteOnly": 0.411
+        },
+        "shadowIoU": {
+          "aiVsLuminance": 0.018,
+          "aiVsSilhouette": 0.75
+        },
+        "meanNormalAngleDeg": {
+          "aiVsLuminance": 63.1,
+          "aiVsSilhouette": 16.1
+        }
+      },
+      "shadowRatioByElevationAtAzimuth315": {
+        "15": {
+          "aiDepth": 0.445,
+          "silhouetteOnly": 0.486
+        },
+        "30": {
+          "aiDepth": 0.387,
+          "silhouetteOnly": 0.454
+        },
+        "45": {
+          "aiDepth": 0.322,
+          "silhouetteOnly": 0.411
+        },
+        "60": {
+          "aiDepth": 0.235,
+          "silhouetteOnly": 0.343
+        }
+      }
+    },
+    {
+      "image": "apps/web/public/vrm/toonstudio-hero-v1/snapshots/chibi-mascot.png",
+      "transparentFraction": 0.783,
+      "depthRange": [
+        0.491,
+        2.926
+      ],
+      "atAzimuth315Elevation45": {
+        "shadowRatio": {
+          "aiDepth": 0.294,
+          "luminanceHeight": 0.013,
+          "silhouetteOnly": 0.351
+        },
+        "shadowIoU": {
+          "aiVsLuminance": 0.04,
+          "aiVsSilhouette": 0.736
+        },
+        "meanNormalAngleDeg": {
+          "aiVsLuminance": 57.2,
+          "aiVsSilhouette": 17.8
+        }
+      },
+      "shadowRatioByElevationAtAzimuth315": {
+        "15": {
+          "aiDepth": 0.43,
+          "silhouetteOnly": 0.422
+        },
+        "30": {
+          "aiDepth": 0.377,
+          "silhouetteOnly": 0.392
+        },
+        "45": {
+          "aiDepth": 0.294,
+          "silhouetteOnly": 0.351
+        },
+        "60": {
+          "aiDepth": 0.166,
+          "silhouetteOnly": 0.284
+        }
+      }
+    },
+    {
+      "image": "apps/web/public/vrm/toonstudio-hero-v1/snapshots/action-hunter.png",
+      "transparentFraction": 0.817,
+      "depthRange": [
+        0.315,
+        2.754
+      ],
+      "atAzimuth315Elevation45": {
+        "shadowRatio": {
+          "aiDepth": 0.316,
+          "luminanceHeight": 0.005,
+          "silhouetteOnly": 0.387
+        },
+        "shadowIoU": {
+          "aiVsLuminance": 0.008,
+          "aiVsSilhouette": 0.786
+        },
+        "meanNormalAngleDeg": {
+          "aiVsLuminance": 61.5,
+          "aiVsSilhouette": 15.8
+        }
+      },
+      "shadowRatioByElevationAtAzimuth315": {
+        "15": {
+          "aiDepth": 0.442,
+          "silhouetteOnly": 0.455
+        },
+        "30": {
+          "aiDepth": 0.386,
+          "silhouetteOnly": 0.427
+        },
+        "45": {
+          "aiDepth": 0.316,
+          "silhouetteOnly": 0.387
+        },
+        "60": {
+          "aiDepth": 0.216,
+          "silhouetteOnly": 0.326
+        }
+      }
+    }
+  ],
+  "comparisonReading": "휘도=높이는 그림자 비율이 1% 안팎이라 형태 그림자를 거의 만들지 못하고(법선 각도 차 57~63°), AI 입체는 실루엣만과 그림자 IoU 0.74~0.79로 큰 형태는 같되 평균 법선이 16~18° 달라 앞뒤 기복을 더한다. 그림자 비율은 고도가 낮을수록 커진다.",
+  "network": {
+    "origins": [
+      "http://127.0.0.1:5199"
+    ],
+    "requests": 45,
+    "failedRequests": 0,
+    "modelBytes": 19126267,
+    "ortWasmBytes": 29520971,
+    "note": "모든 요청이 같은 출처(개발 서버)다. 그림·깊이를 서버로 보내는 요청은 없다."
+  },
+  "notMeasured": [
+    "실제 스튜디오 화면에서의 레이어 두 장 커밋·Undo 한 번(단위 시험 studio-shading-layer-commit-plan.test.ts가 고정)",
+    "반전·회전·기울인 레이어 정렬의 화면 확인(같은 단위 시험이 변형 복사를 고정)",
+    "데스크톱 Safari·실제 휴대 기기·저사양(392²) 경로의 시간",
+    "네트워크로 받는 모델 내려받기 시간"
+  ]
+}

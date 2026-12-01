@@ -18,6 +18,10 @@
  *    다듬는 "초안" 동선이 된다.
  *  - 입력은 절대 변형하지 않는다. 투명 픽셀은 마스크·미리보기 모두 원본 유지
  *    (마스크 알파 0).
+ *  - (REA 9회차) shadingModel "depth": 형태 필드(shading/studio-shading-depth-geometry.ts, 기기 안 깊이 추정 +
+ *    실루엣 팽창, Y 위 법선)를 받아 t = 0.5 + 0.5·(N·L)로 음영을 정한다. 경계 50이 명암 경계선(N·L = 0)이다.
+ *  - (REA 9회차) lightLayer: 림·하이라이트를 미리보기 대신 빛 버퍼(light, 스크린 레이어용)에 쓴다. 알파는 원본
+ *    알파로 미리 잘려 있다. 끄면 예전처럼 미리보기에 림을 섞는다(호환).
  *
  * 광원 방위각 규약(화면 공간): 0°=위쪽 광원, 시계 방향 증가(90°=오른쪽,
  * 180°=아래쪽, 270°=왼쪽). 3D용 studio-light-shadow-gizmo의 구면 규약과
@@ -31,7 +35,7 @@ import type { StudioImageDataLike } from "./studio-filters";
 // ---------------------------------------------------------------------------
 
 export type ShadingAssistBlendMode = "normal" | "multiply" | "linear-burn";
-export type ShadingAssistModel = "linear" | "spherical-volume";
+export type ShadingAssistModel = "linear" | "spherical-volume" | "depth";
 
 export interface ShadingAssistOptions {
   /** 광원 방위각(도, 화면 공간: 0=위·90=오른쪽·180=아래·270=왼쪽). */
@@ -54,8 +58,14 @@ export interface ShadingAssistOptions {
   readonly rimLightStrength?: number;
   /** 림라이트 두께(px, 1..24, 기본 3). */
   readonly rimLightWidthPx?: number;
-  /** 림라이트 RGB 색상 (기본 따뜻한 아이보리 하이라이트 [255, 248, 220]). */
+  /** 림라이트 RGB 색상 (기본 따뜻한 아이보리 하이라이트 [255, 248, 220]). 빛 레이어의 "빛 색"이다. */
   readonly rimLightColor?: readonly [number, number, number];
+  /** true면 림·하이라이트를 미리보기 대신 빛 버퍼(light)에 쓴다. */
+  readonly lightLayer?: boolean;
+  /** 빛 세기 0..100 — depth 모델의 하이라이트 상한(기본 60). 림은 rimLightStrength를 따른다. */
+  readonly lightStrength?: number;
+  /** 광원 고도(도, depth 모델 전용 0..85, 기본 45). */
+  readonly elevationDeg?: number;
 }
 
 /** 기본값: 왼쪽 위 광원(315°), 중간 강도·경계, 2단 셀 음영. */
@@ -82,7 +92,8 @@ export const SHADING_ASSIST_MAX_PIXELS = 16 * 1024 * 1024;
 export type ShadingAssistRefusalReason =
   | "invalid-source"
   | "source-too-large"
-  | "no-opaque-pixels";
+  | "no-opaque-pixels"
+  | "geometry-required";
 
 export type ShadingAssistDraft =
   | {
@@ -93,8 +104,10 @@ export type ShadingAssistDraft =
       readonly preview: StudioImageDataLike;
       readonly opaquePixelCount: number;
       readonly shadedPixelCount: number;
-      /** 림라이트가 적용된 실루엣 가장자리 픽셀 수. */
+      /** 림라이트가 적용된 실루엣 가장자리 픽셀 수(빛 레이어면 빛이 걸린 픽셀 수). */
       readonly rimLightPixelCount?: number;
+      /** lightLayer일 때만: 빛 색 + 알파(빛 양 × 원본 알파). 스크린 레이어로 얹는다. */
+      readonly light?: StudioImageDataLike;
       /** 불투명 픽셀 중 음영이 조금이라도 걸린 비율 0..1. */
       readonly coverageRatio: number;
       readonly options: ShadingAssistOptions;
@@ -147,7 +160,7 @@ export function normalizeShadingAssistOptions(
   if (partial.blendMode === "normal" || partial.blendMode === "multiply" || partial.blendMode === "linear-burn") {
     (normalized as { blendMode?: ShadingAssistBlendMode }).blendMode = partial.blendMode;
   }
-  if (partial.shadingModel === "linear" || partial.shadingModel === "spherical-volume") {
+  if (partial.shadingModel === "linear" || partial.shadingModel === "spherical-volume" || partial.shadingModel === "depth") {
     (normalized as { shadingModel?: ShadingAssistModel }).shadingModel = partial.shadingModel;
   }
   if (partial.rimLightStrength !== undefined) {
@@ -170,6 +183,10 @@ export function normalizeShadingAssistOptions(
       normalizeChannel(partial.rimLightColor[2], 220),
     ];
   }
+  const extra = normalized as { lightLayer?: boolean; lightStrength?: number; elevationDeg?: number };
+  if (partial.lightLayer === true) extra.lightLayer = true;
+  if (partial.lightStrength !== undefined) extra.lightStrength = clampNumber(partial.lightStrength, 0, 100, 60);
+  if (partial.elevationDeg !== undefined) extra.elevationDeg = clampNumber(partial.elevationDeg, 0, 85, 45);
   return normalized;
 }
 
@@ -178,6 +195,57 @@ export function shadingAssistLightVector(azimuthDeg: number): readonly [number, 
   const rad = ((azimuthDeg % 360) * Math.PI) / 180;
   // 0°=위쪽(0,-1), 90°=오른쪽(1,0) — 시계 방향.
   return [Math.sin(rad), -Math.cos(rad)];
+}
+
+/** 방위각·고도 → 광원 쪽 단위 벡터 [x, y, z] (Y 위, z는 화면 밖). 노멀 맵 필터와 같은 규약이다. */
+export function shadingAssistLightVector3(azimuthDeg: number, elevationDeg: number): readonly [number, number, number] {
+  const az = ((azimuthDeg % 360) * Math.PI) / 180;
+  const el = (elevationDeg * Math.PI) / 180;
+  return [Math.sin(az) * Math.cos(el), Math.cos(az) * Math.cos(el), Math.sin(el)];
+}
+
+/** 형태 필드의 법선(작업 해상도, Y 위, 픽셀마다 x·y·z 3개). */
+export interface StudioShadingNormalField {
+  readonly width: number;
+  readonly height: number;
+  readonly normals: Float32Array;
+}
+
+/** 법선 필드를 (x, y)(필드 픽셀 중심 좌표)에서 쌍선형으로 읽고 정규화해 out에 쓴다. 범위 밖은 가장자리로 자른다. */
+export function sampleShadingNormalField(field: StudioShadingNormalField, x: number, y: number, out: Float32Array): void {
+  const { width, height, normals } = field;
+  const cx = Math.min(width - 1, Math.max(0, x));
+  const cy = Math.min(height - 1, Math.max(0, y));
+  const x0 = Math.floor(cx);
+  const y0 = Math.floor(cy);
+  const x1 = Math.min(width - 1, x0 + 1);
+  const y1 = Math.min(height - 1, y0 + 1);
+  const fx = cx - x0;
+  const fy = cy - y0;
+  const w00 = (1 - fx) * (1 - fy);
+  const w10 = fx * (1 - fy);
+  const w01 = (1 - fx) * fy;
+  const w11 = fx * fy;
+  const a = (y0 * width + x0) * 3;
+  const b = (y0 * width + x1) * 3;
+  const c = (y1 * width + x0) * 3;
+  const d = (y1 * width + x1) * 3;
+  let length = 0;
+  for (let k = 0; k < 3; k += 1) {
+    const value = normals[a + k] * w00 + normals[b + k] * w10 + normals[c + k] * w01 + normals[d + k] * w11;
+    out[k] = value;
+    length += value * value;
+  }
+  if (length < 1e-12) {
+    out[0] = 0;
+    out[1] = 0;
+    out[2] = 1;
+    return;
+  }
+  const inverse = 1 / Math.sqrt(length);
+  out[0] *= inverse;
+  out[1] *= inverse;
+  out[2] *= inverse;
 }
 
 /**
@@ -249,6 +317,7 @@ function compositeShadowChannel(
 export function buildStudioShadingAssistDraft(
   source: StudioImageDataLike,
   options?: Partial<ShadingAssistOptions> | null,
+  geometry?: StudioShadingNormalField | null,
 ): ShadingAssistDraft {
   const opts = normalizeShadingAssistOptions(options);
   const { width, height, data } = source;
@@ -273,6 +342,14 @@ export function buildStudioShadingAssistDraft(
       detail: `이미지가 너무 커요(최대 ${SHADING_ASSIST_MAX_PIXELS.toLocaleString()}픽셀).`,
     };
   }
+  const shadingModel: ShadingAssistModel = opts.shadingModel ?? "linear";
+  if (shadingModel === "depth" && (!geometry || geometry.width < 1 || geometry.height < 1 || geometry.normals.length < geometry.width * geometry.height * 3)) {
+    return {
+      status: "refused",
+      reason: "geometry-required",
+      detail: "AI 입체 형태를 아직 읽지 않았어요. 형태 읽기를 먼저 눌러 주세요.",
+    };
+  }
 
   // 불투명 영역 바운딩 박스 — 투영 정규화 기준.
   let minX = width;
@@ -282,7 +359,7 @@ export function buildStudioShadingAssistDraft(
   let opaquePixelCount = 0;
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
-      if (data[(y * width + x) * 4 + 3]! > 0) {
+      if (data[(y * width + x) * 4 + 3] > 0) {
         opaquePixelCount += 1;
         if (x < minX) minX = x;
         if (x > maxX) maxX = x;
@@ -322,26 +399,35 @@ export function buildStudioShadingAssistDraft(
   const strengthRatio = opts.strength / 100;
   const [sr, sg, sb] = opts.shadowColor;
   const blendMode: ShadingAssistBlendMode = opts.blendMode ?? "normal";
-  const shadingModel: ShadingAssistModel = opts.shadingModel ?? "linear";
   const rimStrength01 = (opts.rimLightStrength ?? 0) / 100;
   const rimWidthPx = opts.rimLightWidthPx ?? 3;
   const [rr, rg, rb] = opts.rimLightColor ?? [255, 248, 220];
+  const lightLayer = opts.lightLayer === true;
+  // depth: 빛 세기는 하이라이트(key), 림 강도는 실루엣 쪽 림을 정한다. 림 두께가 두꺼울수록 θ가 낮아 림 띠가 넓다.
+  const keyStrength01 = (opts.lightStrength ?? 60) / 100;
+  const rimTheta = Math.min(0.44, Math.max(0.1, 0.45 - 0.015 * rimWidthPx));
+  const [l3x, l3y, l3z] = shadingAssistLightVector3(opts.azimuthDeg, opts.elevationDeg ?? 45);
+  const lxyLength = Math.hypot(l3x, l3y);
+  const normal = new Float32Array(3);
+  const fieldScaleX = geometry ? geometry.width / width : 1;
+  const fieldScaleY = geometry ? geometry.height / height : 1;
 
-  const needSilhouetteField = shadingModel === "spherical-volume" || rimStrength01 > 0;
+  const needSilhouetteField = shadingModel === "spherical-volume" || (shadingModel !== "depth" && rimStrength01 > 0);
   const silhouetteDist = needSilhouetteField
     ? computeOpaqueSilhouetteDistanceField(data, width, height)
     : null;
   let maxSilhouetteDist = 1;
   if (silhouetteDist) {
     for (let i = 0; i < silhouetteDist.length; i += 1) {
-      if (silhouetteDist[i]! > maxSilhouetteDist) {
-        maxSilhouetteDist = silhouetteDist[i]!;
+      if (silhouetteDist[i] > maxSilhouetteDist) {
+        maxSilhouetteDist = silhouetteDist[i];
       }
     }
   }
 
   const maskData = new Uint8ClampedArray(width * height * 4);
   const previewData = new Uint8ClampedArray(data); // 원본 복사 — 입력 불변 보장
+  const lightData = lightLayer ? new Uint8ClampedArray(width * height * 4) : null;
   let shadedPixelCount = 0;
   let rimLightPixelCount = 0;
 
@@ -349,13 +435,29 @@ export function buildStudioShadingAssistDraft(
     for (let x = minX; x <= maxX; x += 1) {
       const pixelIndex = y * width + x;
       const idx = pixelIndex * 4;
-      const alpha = data[idx + 3]!;
+      const alpha = data[idx + 3];
       if (alpha <= 0) continue;
       // t: 1=광원에 가장 가까움, 0=가장 멂. 단면(선) 영역은 0.5.
       let t = pSpan > 0 ? ((x - cx) * lx + (y - cy) * ly - pMin) / pSpan : 0.5;
+      let lightAmount = 0;
 
-      if (shadingModel === "spherical-volume" && silhouetteDist) {
-        const distNorm = Math.min(1, silhouetteDist[pixelIndex]! / Math.max(1, maxSilhouetteDist));
+      if (shadingModel === "depth" && geometry) {
+        // 원본 픽셀 중심을 형태 필드 픽셀 좌표로 옮겨 법선을 읽는다(늘린 비율은 필드가 이미 되돌렸다).
+        sampleShadingNormalField(geometry, (x + 0.5) * fieldScaleX - 0.5, (y + 0.5) * fieldScaleY - 0.5, normal);
+        const nDotL = normal[0] * l3x + normal[1] * l3y + normal[2] * l3z;
+        t = 0.5 + 0.5 * nDotL;
+        if (lightLayer) {
+          const edge = Math.min(1, Math.max(0, (t - 0.82) / 0.15));
+          const key = edge * edge * (3 - 2 * edge); // smoothstep(0.82, 0.97, t)
+          const nxyLength = Math.hypot(normal[0], normal[1]);
+          const facing = nxyLength > 1e-6 && lxyLength > 1e-6
+            ? Math.min(1, Math.max(0, (normal[0] * l3x + normal[1] * l3y) / (nxyLength * lxyLength)))
+            : 0;
+          const rim = Math.min(1, Math.max(0, (1 - normal[2] - rimTheta) / 0.45)) * facing;
+          lightAmount = Math.min(1, Math.max(0.6 * key * keyStrength01, rim * rimStrength01));
+        }
+      } else if (shadingModel === "spherical-volume" && silhouetteDist) {
+        const distNorm = Math.min(1, silhouetteDist[pixelIndex] / Math.max(1, maxSilhouetteDist));
         // 구면 볼륨 보정: 중심부는 볼록하게 빛을 더 받고 외곽 실루엣으로 갈수록 곡면 감쇠
         const sphericalLift = Math.sqrt(Math.max(0, 1 - (1 - distNorm) * (1 - distNorm))) * 0.22;
         t = Math.min(1, Math.max(0, t * 0.82 + sphericalLift));
@@ -377,29 +479,38 @@ export function buildStudioShadingAssistDraft(
         maskData[idx + 3] = maskAlpha;
         // 미리보기 합성 (normal / multiply / linear-burn 지원).
         const a = maskAlpha / 255;
-        previewData[idx] = compositeShadowChannel(data[idx]!, sr, a, blendMode);
-        previewData[idx + 1] = compositeShadowChannel(data[idx + 1]!, sg, a, blendMode);
-        previewData[idx + 2] = compositeShadowChannel(data[idx + 2]!, sb, a, blendMode);
+        previewData[idx] = compositeShadowChannel(data[idx], sr, a, blendMode);
+        previewData[idx + 1] = compositeShadowChannel(data[idx + 1], sg, a, blendMode);
+        previewData[idx + 2] = compositeShadowChannel(data[idx + 2], sb, a, blendMode);
         previewData[idx + 3] = alpha;
       }
 
-      // 광원을 향한 실루엣 외곽 림라이트 합성
-      if (rimStrength01 > 0 && silhouetteDist) {
-        const d = silhouetteDist[pixelIndex]!;
+      // 광원을 향한 실루엣 외곽 림라이트(평면·실루엣 모델)
+      if (shadingModel !== "depth" && rimStrength01 > 0 && silhouetteDist) {
+        const d = silhouetteDist[pixelIndex];
         if (d > 0 && d <= rimWidthPx && t >= 0.55) {
           const rimFalloff = 1 - (d - 1) / Math.max(1, rimWidthPx);
           const rimAlpha = Math.min(1, rimFalloff * rimStrength01 * ((t - 0.5) * 2));
           if (rimAlpha > 0.01) {
-            rimLightPixelCount += 1;
-            previewData[idx] = Math.round(previewData[idx]! + (rr - previewData[idx]!) * rimAlpha);
-            previewData[idx + 1] = Math.round(
-              previewData[idx + 1]! + (rg - previewData[idx + 1]!) * rimAlpha,
-            );
-            previewData[idx + 2] = Math.round(
-              previewData[idx + 2]! + (rb - previewData[idx + 2]!) * rimAlpha,
-            );
+            if (lightData) {
+              lightAmount = rimAlpha;
+            } else {
+              rimLightPixelCount += 1;
+              previewData[idx] = Math.round(previewData[idx] + (rr - previewData[idx]) * rimAlpha);
+              previewData[idx + 1] = Math.round(previewData[idx + 1] + (rg - previewData[idx + 1]) * rimAlpha);
+              previewData[idx + 2] = Math.round(previewData[idx + 2] + (rb - previewData[idx + 2]) * rimAlpha);
+            }
           }
         }
+      }
+
+      // 빛 버퍼: 빛 색, 알파 = 빛 양 × 원본 알파(원본 모양으로 미리 자른다).
+      if (lightData && lightAmount > 0.01) {
+        rimLightPixelCount += 1;
+        lightData[idx] = rr;
+        lightData[idx + 1] = rg;
+        lightData[idx + 2] = rb;
+        lightData[idx + 3] = Math.round(lightAmount * alpha);
       }
     }
   }
@@ -408,9 +519,10 @@ export function buildStudioShadingAssistDraft(
     status: "created",
     mask: { data: maskData, width, height },
     preview: { data: previewData, width, height },
+    ...(lightData ? { light: { data: lightData, width, height } } : {}),
     opaquePixelCount,
     shadedPixelCount,
-    ...(rimStrength01 > 0 ? { rimLightPixelCount } : {}),
+    ...(rimStrength01 > 0 || lightData ? { rimLightPixelCount } : {}),
     coverageRatio: shadedPixelCount / opaquePixelCount,
     options: opts,
   };
