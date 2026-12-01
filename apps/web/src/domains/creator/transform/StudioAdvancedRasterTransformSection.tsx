@@ -43,9 +43,12 @@ import type {
 } from "./studio-corner-pin-transform";
 import type {
   RasterMeshLattice,
+  RasterMeshNodeLink,
   RasterMeshPresetId,
 } from "./studio-raster-mesh-transform";
+import { STUDIO_MESH_LINK_I18N_KO } from "./studio-mesh-link-i18n";
 
+import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
 export interface StudioAdvancedRasterTransformSectionProps {
@@ -148,6 +151,9 @@ export function StudioAdvancedRasterTransformSection({
   );
   const [busy, setBusy] = useState<boolean>(false);
   const [statusNote, setStatusNote] = useState<string | null>(null);
+  const t = useT();
+  // MediBang 메시 변형의 Vertical Link·Horizontal Link — 선택 제어점의 세로줄·가로줄을 함께 옮긴다.
+  const [meshLink, setMeshLink] = useState<RasterMeshNodeLink>({});
 
   const quadValidation = useMemo(() => validateCornerPinQuad(quad), [quad]);
   const controlsLocked = disabled || busy;
@@ -481,6 +487,33 @@ export function StudioAdvancedRasterTransformSection({
           </div>
 
           <div className="flex flex-col gap-2 rounded-md border border-line/70 bg-card/70 p-2">
+            <div
+              className="grid grid-cols-2 gap-2"
+              role="group"
+              aria-label={t("studio.meshWarp.linkGroup", STUDIO_MESH_LINK_I18N_KO["studio.meshWarp.linkGroup"])}
+            >
+              {(["vertical", "horizontal"] as const).map((axis) => {
+                const key = axis === "vertical" ? "studio.meshWarp.linkVertical" : "studio.meshWarp.linkHorizontal";
+                return (
+                  <label
+                    key={axis}
+                    className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded border border-line bg-panel px-2 text-xs text-fg-2"
+                  >
+                    <span>{t(key, STUDIO_MESH_LINK_I18N_KO[key])}</span>
+                    <input
+                      type="checkbox"
+                      checked={meshLink[axis] === true}
+                      disabled={controlsLocked}
+                      onChange={(e) => setMeshLink((prev) => ({ ...prev, [axis]: e.target.checked }))}
+                      className="size-4 accent-accent"
+                    />
+                  </label>
+                );
+              })}
+            </div>
+            <p className="text-[0.6875rem] text-fg-3">
+              {t("studio.meshWarp.linkHint", STUDIO_MESH_LINK_I18N_KO["studio.meshWarp.linkHint"])}
+            </p>
             <div className="grid grid-cols-2 gap-2">
               <label className="flex flex-col gap-0.5 text-xs text-fg-2">
                 <span>선택 제어점 행</span>
@@ -534,6 +567,7 @@ export function StudioAdvancedRasterTransformSection({
                         activeNode.col,
                         Number(e.target.value),
                         activeNode.y,
+                        meshLink,
                       ),
                     )
                   }
@@ -557,6 +591,7 @@ export function StudioAdvancedRasterTransformSection({
                         activeNode.col,
                         activeNode.x,
                         Number(e.target.value),
+                        meshLink,
                       ),
                     )
                   }

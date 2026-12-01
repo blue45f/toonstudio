@@ -1,5 +1,5 @@
 /**
- * 메인 캔버스 직접 조작 메쉬(2×2~8×8)·코너핀(4점) 변형 오버레이.
+ * 메인 캔버스 직접 조작 메쉬(2×2~13×13, 세로·가로 연동)·코너핀(4점) 변형 오버레이.
  *
  * 인스펙터 미니 프리뷰 대신 실제 캔버스 좌표계 위에서 격자 제어점과 원근 모서리 핸들을
  * 포인터 드래그 및 키보드 방향키로 직접 조작하고, 복수 레이어 동시 변형을 확정한다.
@@ -25,9 +25,12 @@ import {
   RASTER_MESH_PRESET_LABELS,
   resetRasterMeshLattice,
   type RasterMeshLattice,
+  type RasterMeshNodeLink,
   type RasterMeshPresetId,
 } from "./studio-raster-mesh-transform";
+import { STUDIO_MESH_LINK_I18N_KO } from "./studio-mesh-link-i18n";
 
+import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
 import type { KeyboardEvent, PointerEvent, ReactElement } from "react";
@@ -103,6 +106,14 @@ export function StudioOnCanvasMeshWarpOverlay({
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const [activeHandle, setActiveHandle] = useState<ActiveHandle | null>(null);
   const [dragging, setDragging] = useState(false);
+  const t = useT();
+  // MediBang 메시 변형의 Vertical Link·Horizontal Link — 켜면 잡은 점의 세로줄·가로줄이 함께 움직인다.
+  const [linkVertical, setLinkVertical] = useState(false);
+  const [linkHorizontal, setLinkHorizontal] = useState(false);
+  const meshLink = useMemo<RasterMeshNodeLink>(
+    () => ({ vertical: linkVertical, horizontal: linkHorizontal }),
+    [linkHorizontal, linkVertical],
+  );
 
   const scale = clampViewportScale(frame.zoomScale);
   const quadValidation = useMemo(
@@ -162,12 +173,12 @@ export function StudioOnCanvasMeshWarpOverlay({
       if (!dragging || !activeHandle || busy) return;
       const pt = clientToDocPoint(event.clientX, event.clientY);
       if (activeHandle.kind === "mesh" && lattice && onLatticeChange) {
-        onLatticeChange(moveRasterMeshNode(lattice, activeHandle.row, activeHandle.col, pt.x, pt.y));
+        onLatticeChange(moveRasterMeshNode(lattice, activeHandle.row, activeHandle.col, pt.x, pt.y, meshLink));
       } else if (activeHandle.kind === "corner") {
         updateCornerPoint(activeHandle.key, pt.x, pt.y);
       }
     },
-    [activeHandle, busy, clientToDocPoint, dragging, lattice, onLatticeChange, updateCornerPoint],
+    [activeHandle, busy, clientToDocPoint, dragging, lattice, meshLink, onLatticeChange, updateCornerPoint],
   );
 
   const handlePointerUp = useCallback((event: PointerEvent<HTMLButtonElement>) => {
@@ -204,14 +215,14 @@ export function StudioOnCanvasMeshWarpOverlay({
         const node = lattice.nodes[handle.row * lattice.cols + handle.col];
         if (!node) return;
         onLatticeChange(
-          moveRasterMeshNode(lattice, handle.row, handle.col, node.x + dx, node.y + dy),
+          moveRasterMeshNode(lattice, handle.row, handle.col, node.x + dx, node.y + dy, meshLink),
         );
       } else if (handle.kind === "corner" && cornerQuad) {
         const pt = cornerQuad[handle.key];
         updateCornerPoint(handle.key, pt.x + dx, pt.y + dy);
       }
     },
-    [busy, cornerQuad, lattice, onCancel, onLatticeChange, updateCornerPoint],
+    [busy, cornerQuad, lattice, meshLink, onCancel, onLatticeChange, updateCornerPoint],
   );
 
   const handlePresetClick = useCallback(
@@ -307,6 +318,38 @@ export function StudioOnCanvasMeshWarpOverlay({
                 )}
               >
                 {RASTER_MESH_PRESET_LABELS[presetId]}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        {mode === "mesh" && lattice ? (
+          <div
+            className="flex items-center gap-1"
+            role="group"
+            aria-label={t("studio.meshWarp.linkGroup", STUDIO_MESH_LINK_I18N_KO["studio.meshWarp.linkGroup"])}
+            title={t("studio.meshWarp.linkHint", STUDIO_MESH_LINK_I18N_KO["studio.meshWarp.linkHint"])}
+          >
+            {(
+              [
+                ["studio.meshWarp.linkVertical", linkVertical, setLinkVertical],
+                ["studio.meshWarp.linkHorizontal", linkHorizontal, setLinkHorizontal],
+              ] as const
+            ).map(([key, pressed, setPressed]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={pressed}
+                disabled={busy}
+                onClick={() => setPressed((value) => !value)}
+                className={cn(
+                  TOOLBAR_BUTTON_CLASS,
+                  pressed
+                    ? "border-accent bg-accent text-on-accent"
+                    : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
+                )}
+              >
+                {t(key, STUDIO_MESH_LINK_I18N_KO[key])}
               </button>
             ))}
           </div>
