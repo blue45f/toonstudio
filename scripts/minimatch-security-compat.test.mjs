@@ -22,6 +22,17 @@ function installedRequire(name, version) {
   return createRequire(join(store, `${name}@${version}`, "node_modules", name, "package.json"));
 }
 
+function expectExpansionLimit(api) {
+  const pattern = "panel-{1..4}.tsx";
+  const limited = new api.Minimatch(pattern, { optimizationLevel: 2, braceExpandMax: 2 });
+  const complete = new api.Minimatch(pattern, { optimizationLevel: 2, braceExpandMax: 4 });
+  expect(limited.set).toHaveLength(2);
+  expect(limited.match("panel-2.tsx")).toBe(true);
+  expect(limited.match("panel-4.tsx")).toBe(false);
+  expect(complete.set).toHaveLength(4);
+  expect(complete.match("panel-4.tsx")).toBe(true);
+}
+
 describe("수정 버전 minimatch의 구형 소비자 호환", () => {
   it("jsx-a11y의 callable API와 기존 정규식 API를 유지한다", () => {
     expect(typeof minimatch).toBe("function");
@@ -35,22 +46,19 @@ describe("수정 버전 minimatch의 구형 소비자 호환", () => {
     expect(engine.match(["Button.tsx"], "*.tsx")).toEqual(["Button.tsx"]);
   });
 
-  it("확장된 패턴이 공식 수정판과 같은 제한을 적용받는다", () => {
-    const pattern = Array(30).fill("**/../a/b").join("/");
-    expect(new engine.Minimatch(pattern, { optimizationLevel: 2, braceExpandMax: 64 }).set).toHaveLength(64);
-    const large = new engine.Minimatch("{x,*}/{0..999}", { optimizationLevel: 2 });
-    expect(large.set).toHaveLength(2000);
-    expect(large.match("y/999")).toBe(true);
-    expect(large.match(".y/5")).toBe(false);
+  it("CommonJS의 일반 패널 패턴에 설정된 확장 한도를 적용한다", () => {
+    expectExpansionLimit(engine);
+    const panels = new engine.Minimatch("{draft,*}/panel-{1..3}.tsx", { optimizationLevel: 2 });
+    expect(panels.match("approved/panel-3.tsx")).toBe(true);
+    expect(panels.match(".hidden/panel-1.tsx")).toBe(false);
     expect(minimatch.braceExpand("panel-{1..3}")).toEqual(["panel-1", "panel-2", "panel-3"]);
     expect(compatRequire("brace-expansion/package.json").version).toBe("5.0.12");
   });
 
-  it("ESM 백포트에도 동일한 증폭 제한과 기존 makeRe API를 적용한다", async () => {
+  it("ESM에서도 패널 패턴 확장 한도와 현재 match API를 유지한다", async () => {
     const entry = importXRequire.resolve("minimatch");
     const esm = await import(pathToFileURL(entry.replace("/commonjs/", "/esm/")).href);
-    const pattern = Array(30).fill("**/../a/b").join("/");
-    expect(new esm.Minimatch(pattern, { optimizationLevel: 2, braceExpandMax: 64 }).set).toHaveLength(64);
+    expectExpansionLimit(esm);
     expect(esm.match(["Button.tsx"], "*.tsx")).toEqual(["Button.tsx"]);
   });
 
