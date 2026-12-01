@@ -4,7 +4,7 @@
   "updatedAt": "2026-12-01",
   "policy": {
     "rootJsonPinning": "기존 루트 config/*.json 20종은 앱 소스·계약 테스트·SHA-256 감사 증거·CI 워크플로가 고정 경로로 직접 읽으므로 호환성을 위해 루트 경로를 유지하고 본 카탈로그로 전수 색인한다.",
-    "newConfigPlacement": "신규 도메인 설정은 가능한 한 하위 디렉터리(config/deployment/, config/blender/, config/env/, config/playwright/ 등)에 두고, config/ 아래 새 JSON을 추가할 때는 본 카탈로그에 등록하거나 소속 디렉터리 패턴을 선언한다.",
+    "newConfigPlacement": "신규 도메인 설정은 가능한 한 하위 디렉터리(config/deployment/, config/blender/, config/env/, config/playwright/ 등)에 둔다. 루트 JSON과 requireExplicitEntries=true 그룹(deployment)의 모든 JSON은 entries에 목적·consumers를 명시 등록해야 한다.",
     "integrityGate": "pnpm run check:package-scripts-catalog"
   },
   "groups": [
@@ -39,8 +39,9 @@
     {
       "id": "deployment",
       "title": "배포 환경·시크릿 계약",
-      "description": "배포 프로파일별 환경변수·시크릿 계약을 관리하는 하위 디렉터리",
+      "description": "배포 프로파일별 환경변수·시크릿 계약을 관리하는 하위 디렉터리(민감 계약 보호를 위해 entries 명시 등록 필수)",
       "directory": "config/deployment/",
+      "requireExplicitEntries": true,
       "directoryPatterns": [
         "config/deployment/*.json"
       ]
