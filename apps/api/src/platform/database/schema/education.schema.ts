@@ -40,6 +40,12 @@ export type EducationAssignmentStatus = "open" | "closed";
 
 export type EducationLicenseStatus = "recorded" | "voided";
 
+/** LTI 1.3 플랫폼(Tool Provider) 등록 상태. */
+export type EducationLtiPlatformStatus = "active" | "disabled";
+
+/** LTI 런치 메시지 종류. */
+export type EducationLtiMessageType = "resource-link" | "deep-linking";
+
 /** 5축 루브릭 축 — 웹 FIVE_AXIS_RUBRIC_SPECS와 같은 식별자다. */
 export type EducationRubricAxis =
   | "direction-composition"
@@ -460,6 +466,169 @@ export const educationLicenseLedger = pgTable(
     check(
       "education_license_ledger_status_check",
       sql`${table.status} in ('recorded', 'voided')`,
+    ),
+  ],
+);
+
+/**
+ * LTI 1.3 플랫폼(Tool Provider) 등록.
+ *
+ * 기관 소유자가 LMS(Canvas·Moodle 등)를 플랫폼으로 등록한다. 한 플랫폼은
+ * (issuer, clientId, deploymentId) 한 쌍으로 식별한다. 인증 엔드포인트·
+ * JWKS 주소는 플랫폼이 제공하는 값 그대로 저장하고, 런치 검증 때
+ * 플랫폼 JWKS로 id_token 서명을 확인한다.
+ */
+export const educationLtiPlatforms = pgTable(
+  "education_lti_platform",
+  {
+    id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+    institutionId: text("institutionId")
+      .notNull()
+      .references(() => educationInstitutions.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    issuer: text("issuer").notNull(),
+    clientId: text("clientId").notNull(),
+    authLoginUrl: text("authLoginUrl").notNull(),
+    authTokenUrl: text("authTokenUrl").notNull(),
+    keySetUrl: text("keySetUrl").notNull(),
+    deploymentId: text("deploymentId").notNull(),
+    status: text("status").$type<EducationLtiPlatformStatus>().notNull().default("active"),
+    createdBy: text("createdBy")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("createdAt", { mode: "date", withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updatedAt", { mode: "date", withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("uq_education_lti_platform_issuer_client_deployment").on(
+      table.issuer,
+      table.clientId,
+      table.deploymentId,
+    ),
+    index("idx_education_lti_platform_institution").on(table.institutionId),
+    check(
+      "education_lti_platform_status_check",
+      sql`${table.status} in ('active', 'disabled')`,
+    ),
+  ],
+);
+
+/**
+ * LMS 강좌(context) → ToonStudio 반 연결.
+ *
+ * 런치의 `context.id`가 LMS 강좌 식별자다. 강사 런치에서 연결이 없으면
+ * 반을 새로 만들고 연결하고, 학생 런치는 연결된 반이 있어야 들어간다.
+ */
+export const educationLtiContexts = pgTable(
+  "education_lti_context",
+  {
+    id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+    platformId: text("platformId")
+      .notNull()
+      .references(() => educationLtiPlatforms.id, { onDelete: "cascade" }),
+    contextId: text("contextId").notNull(),
+    classId: text("classId")
+      .notNull()
+      .references(() => educationClasses.id, { onDelete: "cascade" }),
+    title: text("title").notNull().default(""),
+    createdAt: timestamp("createdAt", { mode: "date", withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updatedAt", { mode: "date", withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("uq_education_lti_context_platform_context").on(
+      table.platformId,
+      table.contextId,
+    ),
+    index("idx_education_lti_context_class").on(table.classId),
+  ],
+);
+
+/**
+ * LMS 리소스 링크(resource link) → ToonStudio 과제 연결.
+ *
+ * 런치의 `resource_link.id`가 LMS 과제 링크 식별자다. 딥 링킹으로
+ * 기존 과제를 고르거나 강사 런치에서 새로 만들 때 연결한다.
+ * lineitemUrl은 런치의 AGS 클레임에서 받은 성적 제출 주소다.
+ */
+export const educationLtiResourceLinks = pgTable(
+  "education_lti_resource_link",
+  {
+    id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+    platformId: text("platformId")
+      .notNull()
+      .references(() => educationLtiPlatforms.id, { onDelete: "cascade" }),
+    resourceLinkId: text("resourceLinkId").notNull(),
+    assignmentId: text("assignmentId")
+      .notNull()
+      .references(() => educationAssignments.id, { onDelete: "cascade" }),
+    title: text("title").notNull().default(""),
+    lineitemUrl: text("lineitemUrl"),
+    createdAt: timestamp("createdAt", { mode: "date", withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updatedAt", { mode: "date", withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("uq_education_lti_resource_link_platform_link").on(
+      table.platformId,
+      table.resourceLinkId,
+    ),
+    index("idx_education_lti_resource_link_assignment").on(table.assignmentId),
+  ],
+);
+
+/**
+ * 검증된 LTI 런치 기록 (감사·AGS 조회용).
+ *
+ * id_token 원문은 저장하지 않는다. AGS 점수 제출 때는 이 기록에서
+ * 해당 학생·과제의 최신 런치(lineitemUrl·역할)를 찾는다.
+ */
+export const educationLtiLaunches = pgTable(
+  "education_lti_launch",
+  {
+    id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+    platformId: text("platformId")
+      .notNull()
+      .references(() => educationLtiPlatforms.id, { onDelete: "cascade" }),
+    deploymentId: text("deploymentId").notNull(),
+    messageType: text("messageType").$type<EducationLtiMessageType>().notNull(),
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    ltiSub: text("ltiSub").notNull(),
+    contextId: text("contextId"),
+    resourceLinkId: text("resourceLinkId"),
+    roles: jsonb("roles").$type<string[]>().notNull().default([]),
+    lineitemUrl: text("lineitemUrl"),
+    targetLinkUri: text("targetLinkUri"),
+    createdAt: timestamp("createdAt", { mode: "date", withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("idx_education_lti_launch_platform_user").on(
+      table.platformId,
+      table.userId,
+      table.createdAt,
+    ),
+    index("idx_education_lti_launch_resource_link").on(
+      table.platformId,
+      table.resourceLinkId,
+      table.createdAt,
+    ),
+    check(
+      "education_lti_launch_message_type_check",
+      sql`${table.messageType} in ('resource-link', 'deep-linking')`,
     ),
   ],
 );
