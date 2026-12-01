@@ -59,7 +59,7 @@ export interface ClipTextGroup {
 }
 
 /**
- * 글자 이미지의 자리에 관여하는 서식 레코드(22차 개정, R1: CSP의 서식 처리 함수 0x10298bdea가 `PWTextObject`의 칸에 넣는 값). 레코드가 없으면
+ * 글자 이미지의 자리에 관여하는 서식 레코드(22차 개정, R1: CSP의 서식 처리 함수가 CSP 내부 함수의 칸에 넣는 값). 레코드가 없으면
  * 각 값은 변환 없음(0도, 뒤집지 않음, 정렬 오프셋 없음)이다.
  */
 export interface ClipTextLayout {
@@ -80,7 +80,7 @@ export interface ClipTextLayout {
    * 레코드가 없으면 0(CSP의 기본값).
    */
   readonly alignmentMode: number;
-  /** 레코드 33(글꼴 스타일, `PWFont::SetFontStyle`)의 비트 0x10: 세로쓰기(24차 개정, R1 `PWTextObject::IsVertical`). */
+  /** 레코드 33(글꼴 스타일, CSP 내부 함수)의 비트 0x10: 세로쓰기(24차 개정, R1 CSP 내부 함수). */
   readonly vertical: boolean;
   /** 레코드 66이 1인지. */
   readonly modernLayout: boolean;

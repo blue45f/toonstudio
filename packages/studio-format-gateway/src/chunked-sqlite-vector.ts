@@ -7,7 +7,7 @@
  * 나머지 길이)도 받는다(머리 크기는 0일 수 없어 헷갈리지 않는다).
  *
  * 18차 개정: 곡선 종류(플래그 0x10·0x20·0x40·0x80)와 104·120바이트 점의 구간 조종점을 읽는다. 비트를 보는 순서는 CLIP STUDIO PAINT 5.1.5(맥)의
- * 구간 계산 함수(0x1029ddad8)를 정적 분석해 알았고(R1), 조종점이 다음 점까지의 구간에 속한다는 것은 CELSYS 공식 샘플(R0)로 맞춰 보았다.
+ * 구간 계산 함수를 정적 분석해 알았고(R1), 조종점이 다음 점까지의 구간에 속한다는 것은 CELSYS 공식 샘플(R0)로 맞춰 보았다.
  */
 
 import { readClipVectorListRows, type ClipReaderContext, type ClipVectorListRow, type ClipVectorListRows } from "./chunked-sqlite-document-reader";
