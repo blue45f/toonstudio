@@ -11,8 +11,10 @@ import {
   cutStudioFreeRepairRaster,
   featherStudioFreeRepairMask,
   findStudioFreeRepairMaskBounds,
+  fitStudioFreeImagePrompt,
   planStudioFreeRepairCrop,
   repairStudioAiComicImageRegionWithFreeImage,
+  runStudioFreeImageMaskEdit,
   STUDIO_FREE_REPAIR_MAX_FEATHER_PX,
   studioFreeRepairFeatherPx,
   studioFreeRepairWindow,
@@ -163,6 +165,14 @@ describe("무료 이미지 AI 마스크 수리 — 픽셀 계산", () => {
     expect(long.length).toBeLessThanOrEqual(STUDIO_SERVER_FREE_IMAGE_PROMPT_MAX_LENGTH);
     expect(long).toContain("Keep the framing");
     expect(long).toContain("Do not add text");
+  });
+
+  it("프롬프트 맞춤은 앞 줄을 지키고 지시만 서버 상한 안으로 자른다", () => {
+    const lines = (text: string) => `Keep everything else.\nRequest: ${text}`;
+    expect(fitStudioFreeImagePrompt(lines, "  a red kite  ")).toBe("Keep everything else.\nRequest: a red kite");
+    const fitted = fitStudioFreeImagePrompt(lines, "z".repeat(5_000));
+    expect(fitted.length).toBe(STUDIO_SERVER_FREE_IMAGE_PROMPT_MAX_LENGTH);
+    expect(fitted.startsWith("Keep everything else.\nRequest: zzz")).toBe(true);
   });
 
   it("섞기 창은 정사각형을 가장자리 폭만큼 넓혀 원본 안으로 자르고, 창 안쪽 픽셀만 그대로 잘라 낸다", () => {
@@ -322,6 +332,33 @@ describe("무료 이미지 AI 마스크 수리 — 요청과 합성", () => {
 
     expect(result.ok).toBe(false);
     expect(written).toHaveLength(0);
+  });
+
+  it("composePrompt를 주면 대상별 수리 프롬프트 대신 쓰고 지시를 서버 상한 안으로 자른다", async () => {
+    const prompts: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = input instanceof Request ? input : new Request(String(input), init);
+      prompts.push(String((JSON.parse(await request.clone().text()) as { prompt: unknown }).prompt));
+      return json({ image: { base64: "aW1hZ2UtYnl0ZXM=", contentType: "image/png", width: 1024, height: 1024 }, provider: "cloudflare", model: "@cf/black-forest-labs/flux-2-klein-4b" });
+    }));
+    const { io } = fakeIo();
+    const result = await runStudioFreeImageMaskEdit({
+      sourceImageDataUrl: REPAIR_INPUT.sourceImageDataUrl,
+      maskDataUrl: REPAIR_INPUT.maskDataUrl,
+      target: "background",
+      recordPrompt: "구름",
+      instruction: async () => "w".repeat(3_000),
+      weights: featherStudioFreeRepairMask,
+      parentCandidateId: "layer-1",
+      referenceMaxEdge: 512,
+      imageProvenance: undefined,
+      composePrompt: (text) => `Lead line.\nRequest: ${text}`,
+      io,
+    });
+    expect(result.ok).toBe(true);
+    expect(prompts[0]?.startsWith("Lead line.\nRequest: www")).toBe(true);
+    expect(prompts[0]?.length).toBe(STUDIO_SERVER_FREE_IMAGE_PROMPT_MAX_LENGTH);
+    expect(prompts[0]).not.toContain("webtoon panel");
   });
 
   it("보내기 전에 취소되면 요청하지 않는다", async () => {

@@ -9,6 +9,7 @@ import {
   checkStudioFreeExtend,
   extendStudioAiComicImageWithFreeImage,
   featherStudioFreeExtendMask,
+  layoutStudioFreeExtendForPadding,
   planStudioFreeExtendPadding,
 } from "./studio-ai-free-image-extend";
 import type { StudioFreeRepairImageIo, StudioFreeRepairRaster } from "./studio-ai-free-image-repair";
@@ -66,6 +67,21 @@ describe("컷 비율 확장 — 계획과 픽셀", () => {
     expect(planStudioFreeExtendPadding(1024, 1024, 1)).toBeNull();
     expect(planStudioFreeExtendPadding(1024, 1024, 1.01)).toBeNull();
     expect(planStudioFreeExtendPadding(1024, 1024, Number.NaN)).toBeNull();
+  });
+
+  it("변마다 다른 여백도 넓힌 사각형을 정사각형 가운데 두고, 비었거나 잘못됐거나 너무 크면 거절한다", () => {
+    expect(layoutStudioFreeExtendForPadding(800, 600, { left: 0, right: 0, top: 0, bottom: 300 })).toEqual({
+      ok: true,
+      layout: { padding: { left: 0, right: 0, top: 0, bottom: 300 }, side: 900, outputBox: { x: 50, y: 0, width: 800, height: 900 } },
+    });
+    expect(layoutStudioFreeExtendForPadding(800, 600, { left: 200, right: 0, top: 0, bottom: 0 })).toMatchObject({
+      ok: true,
+      layout: { side: 1000, outputBox: { x: 0, y: 200, width: 1000, height: 600 } },
+    });
+    expect(layoutStudioFreeExtendForPadding(800, 600, { left: 0, right: 0, top: 0, bottom: 0 })).toEqual({ ok: false, reason: "not-needed" });
+    expect(layoutStudioFreeExtendForPadding(800, 600, { left: -1, right: 0, top: 0, bottom: 10 })).toEqual({ ok: false, reason: "invalid" });
+    expect(layoutStudioFreeExtendForPadding(800, 600, { left: 0.5, right: 0, top: 0, bottom: 0 })).toEqual({ ok: false, reason: "invalid" });
+    expect(layoutStudioFreeExtendForPadding(800, 3000, { left: 0, right: 0, top: 0, bottom: 1200 })).toEqual({ ok: false, reason: "too-large" });
   });
 
   it("원본은 여백 안쪽 제자리에 그대로 옮기고, 마스크는 여백에만 칠한다", () => {

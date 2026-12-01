@@ -326,12 +326,20 @@ function repairPromptLines(target: StudioAiComicRepairTarget, instruction: strin
 }
 
 /**
+ * 지시문을 받아 프롬프트 전체를 만드는 lines로 프롬프트를 만들되, 지시문은 전체가 서버 상한(2,000자) 안에 들도록
+ * 자른다. 그래서 긴 지시도 앞에 둔 위치·유지 지시를 밀어내지 않는다.
+ */
+export function fitStudioFreeImagePrompt(lines: (instruction: string) => string, instruction: string): string {
+  const room = Math.max(0, STUDIO_SERVER_FREE_IMAGE_PROMPT_MAX_LENGTH - lines("").length);
+  return lines(instruction.trim().slice(0, room).trim());
+}
+
+/**
  * 편집 프롬프트. 위치·유지 지시를 지시문보다 앞에 두고, 지시문은 전체가 서버 상한(2,000자) 안에 들도록 자른다.
  * 그래서 긴 지시도 유지 지시를 밀어내지 않는다(수리 결과를 칠한 자리에 맞춰 합성하려면 구도가 같아야 한다).
  */
 export function composeStudioFreeRepairPrompt(target: StudioAiComicRepairTarget, instruction: string): string {
-  const room = Math.max(0, STUDIO_SERVER_FREE_IMAGE_PROMPT_MAX_LENGTH - repairPromptLines(target, "").length);
-  return repairPromptLines(target, instruction.trim().slice(0, room).trim());
+  return fitStudioFreeImagePrompt((text) => repairPromptLines(target, text), instruction);
 }
 
 function loadImage(dataUrl: string): Promise<HTMLImageElement | null> {
@@ -490,6 +498,8 @@ export interface StudioFreeImageMaskEditInput {
   readonly imageProvenance: StudioAiComicRepairResult["imageProvenance"];
   /** 결과로 돌려줄 사각형(원본 좌표). 없으면 원본 전체. 컷 비율 확장은 정사각형 캔버스에서 컷 비율 부분만 돌려받는다. */
   readonly outputBox?: StudioFreeRepairBox;
+  /** 영어 지시를 받아 모델 프롬프트 전체를 만든다(지시는 서버 상한 안으로 자른다). 없으면 대상별 수리 프롬프트. */
+  readonly composePrompt?: (instruction: string) => string;
   readonly signal?: AbortSignal;
   readonly io: StudioFreeRepairImageIo;
 }
@@ -539,7 +549,7 @@ export async function runStudioFreeImageMaskEdit(
   if (input.signal?.aborted) return cancelled();
   const generated = await generateStudioServerFreeImage(
     {
-      prompt: composeStudioFreeRepairPrompt(target, instruction),
+      prompt: input.composePrompt ? fitStudioFreeImagePrompt(input.composePrompt, instruction) : composeStudioFreeRepairPrompt(target, instruction),
       references: [
         { contentType: "image/jpeg", base64: reference },
         { contentType: "image/jpeg", base64: focus },
