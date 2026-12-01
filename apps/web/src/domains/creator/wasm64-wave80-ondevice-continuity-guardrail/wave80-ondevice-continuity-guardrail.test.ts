@@ -527,4 +527,31 @@ describe("Wave 80: 100% 온디바이스 연재 작화 연속성 로컬 가드레
     expect(mixed.byBlunderKind["chirality-flip"]).toBe(1);
     expect(mixed.headlineKo).toContain("4화 마감 전 확인 필요");
   });
+
+  it("27. 측면 컷: 왼쪽 측면(left-profile)에서 왼쪽 볼 흉터가 화면 중앙에 보여도 좌우 반전으로 오탐하지 않는다", () => {
+    // 측면에서는 화면 중앙 관측치도 보이는 쪽 해부학적 측면으로 역산한다.
+    expect(inferAnatomicalSideFromScreen("center", "left-profile", false)).toBe("left");
+    expect(inferAnatomicalSideFromScreen("center", "right-profile", false)).toBe("right");
+    // 화면 위치 자체는 측면 컷에서 중앙이 정상이므로 resolveExpectedScreenSide는 그대로 "center"이다.
+    expect(resolveExpectedScreenSide("left", "left-profile", false)).toBe("center");
+
+    const profileOk = auditSeoyeon(createSeriesIndex(), 4, 11, "scene-profile", "neutral-daylight", {
+      facingDirection: "left-profile",
+      observedTraits: [{ traitId: "left-cheek-scar", present: true, observedScreenSide: "center" }],
+    });
+    expect(profileOk.findings.filter((f) => f.kind === "chirality-flip")).toHaveLength(0);
+    expect(profileOk.findings).toHaveLength(0);
+
+    // 진짜 반전은 여전히 검출한다: 정면 컷에서 왼쪽 볼 흉터의 정상 화면 위치는 오른쪽이므로,
+    // 화면 왼쪽에 그리면 chirality-flip(blocker)이어야 한다.
+    const realFlip = auditSeoyeon(createSeriesIndex(), 4, 12, "scene-room", "neutral-daylight", {
+      facingDirection: "front",
+      observedTraits: [
+        { traitId: "left-cheek-scar", present: true, observedScreenSide: "left" },
+        RIGHT_EARRING_FRONT,
+      ],
+    });
+    const flip = realFlip.findings.find((f) => f.kind === "chirality-flip");
+    expect(flip?.severity).toBe("blocker");
+  });
 });

@@ -321,6 +321,34 @@ describe("Wave 74: 물리 기반 2.5D 광학 굴절·반사 브러시 엔진", (
     expect(shadowPx).toBeLessThan(200);
   });
 
+  it("raindrop-glass 브러시가 opacity 0이면 접촉 그림자도 만들지 않아 원본이 보존된다", () => {
+    const w = 32; const h = 32;
+    const white = new Uint8ClampedArray(w * h * 4).fill(255);
+    const res = applyOpticalRefractionReflectionBrush({
+      width: w, height: h, rgba: white, material: "raindrop-glass",
+      points: [{ x: 16, y: 16, radiusPx: 8 }], opacity: 0,
+    });
+    expect(res.rgba).toEqual(white);
+    let changed = 0;
+    for (let i = 0; i < w * h; i += 1) {
+      const o = i * 4;
+      if (res.rgba[o] !== 255 || res.rgba[o + 1] !== 255 || res.rgba[o + 2] !== 255) changed += 1;
+    }
+    expect(changed).toBe(0);
+
+    // 대조군: 같은 물방울을 불투명도 1로 그리면 접촉 그림자가 픽셀을 어둡게 한다
+    const control = applyOpticalRefractionReflectionBrush({
+      width: w, height: h, rgba: white, material: "raindrop-glass",
+      points: [{ x: 16, y: 16, radiusPx: 8 }], opacity: 1,
+    });
+    let darkened = 0;
+    for (let i = 0; i < w * h; i += 1) {
+      const o = i * 4;
+      if (control.rgba[o] < 255 || control.rgba[o + 1] < 255 || control.rgba[o + 2] < 255) darkened += 1;
+    }
+    expect(darkened).toBeGreaterThan(0);
+  });
+
   it("frosted-crystal 브러시가 고대비 줄무늬를 흐리게 투과시키고 다면체 커스틱스를 더한다", () => {
     const stripes = createHighContrastStripeCut(64, 64, 3);
     const res = applyOpticalRefractionReflectionBrush({

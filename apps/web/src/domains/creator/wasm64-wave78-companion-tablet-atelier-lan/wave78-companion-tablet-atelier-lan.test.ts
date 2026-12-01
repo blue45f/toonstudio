@@ -484,6 +484,59 @@ describe("Wave 78 — 호스트→태블릿 시선 중심(Foveated) 더티 타�
     expect(diffBytes).toBe(0);
   });
 
+  it("지연·재전송된 이전 리비전 rle-raw 타일은 거부하고 이후 리비전 2 기준 XOR 델타는 계속 적용한다", () => {
+    const tileSize = 64;
+    const bg = createSolidTile(tileSize, 250, 248, 243, 255);
+    const stroke1 = paintBrushDab(bg, tileSize, 20, 24, 10, [31, 68, 53, 255]);
+    const stroke2 = paintBrushDab(stroke1, tileSize, 42, 36, 9, [196, 82, 54, 255]);
+    const stroke3 = paintBrushDab(stroke2, tileSize, 12, 48, 7, [44, 98, 142, 255]);
+    const store = new Map<string, TabletTileBufferEntry>();
+    const viewport = { viewportX: 0, viewportY: 0, viewportWidth: 512, viewportHeight: 512, zoom: 1, cursorCanvasX: 20, cursorCanvasY: 24 };
+    const planFrame = (frameId: number, tile: HostDirtyTileInput) =>
+      planCompanionTileDeltaFrame({
+        frameId, canvasWidth: 8192, canvasHeight: 8192, tileSize, viewport,
+        dirtyTiles: [tile], maxBytesPerFrame: 200_000,
+      });
+
+    // 리비전 2를 먼저 적용한다(두 프레임 모두 rle-raw).
+    const rev2Frame = planFrame(2, { tileX: 0, tileY: 0, revision: 2, baseRevision: null, currentRgba: stroke2 });
+    expect(rev2Frame.streamedTiles[0]?.encodingMode).toBe("rle-raw");
+    expect(applyCompanionTileDeltaFrame(store, rev2Frame).ok).toBe(true);
+    expect(store.get(formatTileKey(0, 0))?.revision).toBe(2);
+
+    // 지연 도착한 리비전 1 프레임은 거부되고 캐시는 리비전 2 그대로 유지된다.
+    const rev1Frame = planFrame(1, { tileX: 0, tileY: 0, revision: 1, baseRevision: null, currentRgba: stroke1 });
+    expect(rev1Frame.streamedTiles[0]?.encodingMode).toBe("rle-raw");
+    const lateResult = applyCompanionTileDeltaFrame(store, rev1Frame);
+    expect(lateResult.ok).toBe(false);
+    expect(lateResult.rejectedTileKeys).toEqual(["0:0"]);
+    expect(lateResult.rejectionReasons[0]).toContain("이전 리비전");
+    const cached = store.get(formatTileKey(0, 0));
+    expect(cached?.revision).toBe(2);
+    let diffBytes = 0;
+    for (let i = 0; i < stroke2.length; i += 1) {
+      if ((cached?.rgba[i] ?? -1) !== stroke2[i]) diffBytes += 1;
+    }
+    expect(diffBytes).toBe(0);
+
+    // 동일 리비전 재전송도 거부된다.
+    const duplicateResult = applyCompanionTileDeltaFrame(store, rev2Frame);
+    expect(duplicateResult.rejectedTileKeys).toEqual(["0:0"]);
+    expect(store.get(formatTileKey(0, 0))?.revision).toBe(2);
+
+    // 리비전 2를 기준으로 한 XOR 델타는 여전히 적용된다.
+    const xorFrame = planFrame(3, { tileX: 0, tileY: 0, revision: 3, baseRevision: 2, currentRgba: stroke3, previousRgba: stroke2 });
+    expect(xorFrame.streamedTiles[0]?.encodingMode).toBe("rle-xor-delta");
+    expect(applyCompanionTileDeltaFrame(store, xorFrame).ok).toBe(true);
+    const reconstructed = store.get(formatTileKey(0, 0));
+    expect(reconstructed?.revision).toBe(3);
+    let xorDiffBytes = 0;
+    for (let i = 0; i < stroke3.length; i += 1) {
+      if ((reconstructed?.rgba[i] ?? -1) !== stroke3[i]) xorDiffBytes += 1;
+    }
+    expect(xorDiffBytes).toBe(0);
+  });
+
   it("손상된 타일 CRC-32나 기준 리비전 불일치 델타는 fail-closed로 거부한다", () => {
     const tileSize = 32;
     const base = createSolidTile(tileSize, 240, 240, 240, 255);

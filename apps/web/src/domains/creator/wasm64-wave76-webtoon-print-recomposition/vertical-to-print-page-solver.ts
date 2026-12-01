@@ -580,10 +580,13 @@ interface PageRangePlan { readonly start: number; readonly end: number; readonly
 /** DP 상태 `dp[panelIndex][nextPageParity]`로 클리프행어 넘김·장면 호흡·비중 균형을 동시 최적화한다. */
 function solveOptimalPagination(
   panels: readonly VerticalWebtoonPanelSpec[], format: PublicationFormatSpec,
-  readingDirection: ReadingDirection, startPageNumber: number
+  readingDirection: ReadingDirection, startPageNumber: number, allowDualSpread: boolean
 ): readonly PageRangePlan[] {
   const n = panels.length;
   if (n === 0) return [];
+  const isDualSpreadAt = (panel: VerticalWebtoonPanelSpec): boolean =>
+    Boolean(panel.isSplashSpread) && allowDualSpread && format.supportsDualPageSpread &&
+    panel.widthPx / Math.max(1, panel.heightPx) >= 1.15;
   const INF = 1e12;
   const dp: [number, number][] = Array.from({ length: n + 1 }, () => [INF, INF]);
   const prevIndex: [number, number][] = Array.from({ length: n + 1 }, () => [-1, -1]);
@@ -596,6 +599,7 @@ function solveOptimalPagination(
       const baseCost = dp[start][parity];
       if (baseCost >= INF * 0.5) continue;
       const first = panels[start];
+      const isDualSpread = isDualSpreadAt(first);
       const maxEnd = first.isSplashSpread ? Math.min(n, start + 1) : Math.min(n, start + format.maxPanelsPerPage);
 
       for (let end = start + 1; end <= maxEnd; end += 1) {
@@ -615,7 +619,7 @@ function solveOptimalPagination(
         if (start > 0 && first.verticalWhitespaceBeforePx >= 180) pageCost -= Math.min(14, first.verticalWhitespaceBeforePx / 28);
         if (first.isCliffhangerReveal && start > 0) pageCost += parity === 0 ? -80 : 140;
 
-        const nextParity = 1 - parity;
+        const nextParity = isDualSpread ? parity : 1 - parity;
         if (baseCost + pageCost < dp[end][nextParity]) {
           dp[end][nextParity] = baseCost + pageCost;
           prevIndex[end][nextParity] = start;
@@ -627,7 +631,12 @@ function solveOptimalPagination(
 
   const endParity = dp[n][0] <= dp[n][1] ? 0 : 1;
   if (dp[n][endParity] >= INF * 0.5) {
-    return panels.map((_, idx) => ({ start: idx, end: idx + 1, pageNumber: startPageNumber + idx }));
+    let pageNumber = startPageNumber;
+    return panels.map((panel, idx) => {
+      const currentPageNumber = pageNumber;
+      pageNumber += isDualSpreadAt(panel) ? 2 : 1;
+      return { start: idx, end: idx + 1, pageNumber: currentPageNumber };
+    });
   }
   const reversed: { start: number; end: number }[] = [];
   for (let cur = n, par = endParity; cur > 0; ) {
@@ -639,7 +648,12 @@ function solveOptimalPagination(
     par = pPar;
   }
   reversed.reverse();
-  return reversed.map((r, idx) => ({ start: r.start, end: r.end, pageNumber: startPageNumber + idx }));
+  let pageNumber = startPageNumber;
+  return reversed.map((r) => {
+    const currentPageNumber = pageNumber;
+    pageNumber += isDualSpreadAt(panels[r.start]) ? 2 : 1;
+    return { start: r.start, end: r.end, pageNumber: currentPageNumber };
+  });
 }
 
 /** 세로 스크롤 웹툰 컷열을 목표 출판 규격의 가로 페이지 단행본 레이아웃으로 리컴포지션한다. */
@@ -652,7 +666,7 @@ export function recomposeVerticalWebtoonToPages(
   const startPageNumber = Math.max(1, Math.floor(options.startPageNumber ?? 1));
   const allowDualSpread = options.allowDualPageSplashSpread ?? true;
 
-  const ranges = solveOptimalPagination(panels, format, readingDirection, startPageNumber);
+  const ranges = solveOptimalPagination(panels, format, readingDirection, startPageNumber, allowDualSpread);
   const pages: RecomposedPrintPage[] = [];
   let totalOverlapCount = 0;
   let balloonClippedCount = 0;
