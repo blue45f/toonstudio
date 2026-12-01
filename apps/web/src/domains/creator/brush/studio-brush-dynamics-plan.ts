@@ -40,6 +40,7 @@ import {
 } from "./studio-brush-inout-taper";
 import {
   resolveStudioBrushScatterStampCount,
+  studioBrushScatterAxisOffset,
   studioBrushScatterCountOf,
 } from "./studio-brush-dynamics-scatter-count";
 import {
@@ -550,6 +551,7 @@ function planStudioDynamicBrushFromInput(
             ) / 2
         )
       : 0;
+    const [scatterX, scatterY] = studioBrushScatterAxisOffset(settings, recipe.scatterOffsetX, recipe.scatterOffsetY, station.direction);
     const dab: StudioDynamicBrushDab = {
       index,
       progress: station.progress,
@@ -563,8 +565,8 @@ function planStudioDynamicBrushFromInput(
       ...(previousSegmentFrame
         ? { segmentStartFrame: previousSegmentFrame }
         : {}),
-      x: station.x + recipe.scatterOffsetX,
-      y: station.y + recipe.scatterOffsetY,
+      x: station.x + scatterX,
+      y: station.y + scatterY,
       size,
       opacity,
       flow: recipe.flow,

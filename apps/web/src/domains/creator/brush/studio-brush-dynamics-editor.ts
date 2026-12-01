@@ -139,13 +139,15 @@ export function updateStudioBrushDynamicsRatio(
  */
 export function updateStudioBrushDynamicsScatterCount(
   settings: unknown,
-  patch: Readonly<{ count?: number; jitter?: number }>
+  patch: Readonly<{ count?: number; jitter?: number; lateral?: number; linear?: number }>
 ): NormalizedStudioBrushDynamicsSettings {
   const normalized = normalizeStudioBrushDynamicsSettings(settings);
   return normalizeStudioBrushDynamicsSettings({
     ...normalized,
     ...(patch.count === undefined ? {} : { stampsPerPosition: patch.count }),
     ...(patch.jitter === undefined ? {} : { stampsPerPositionJitter: patch.jitter }),
+    ...(patch.lateral === undefined ? {} : { scatterLateral: patch.lateral }),
+    ...(patch.linear === undefined ? {} : { scatterLinear: patch.linear }),
   });
 }
 

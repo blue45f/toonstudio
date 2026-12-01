@@ -85,6 +85,7 @@ Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
 | 획 진행 감쇠(순위 38 일부) | Procreate 핸드북 v5.4(Brush Studio › Stroke path › [Fall Off](https://help.procreate.com/procreate/handbook/brushes/brush-studio-settings): 완전한 불투명도로 시작해 갈수록 흐리게, 끝까지 올리면 빠르게 보이지 않게) | 브러시 동역학 `strokeFalloff`(0~100%), 브러시 설정 "테이퍼 세부 조정"의 "획 진행 감쇠" 슬라이더(이 줄을 더한 PR). 공개 문구만으로 정한 해석: 불투명도가 획 길이 4096·(1 − 양)² + 16 문서 px 마다 반으로 준다(50% 면 약 1,040 px, 100% 면 16 px). 걸어간 거리만 보므로 그리는 중 앞부분 dab 이 바뀌지 않고 크기·위치는 그대로다. 카스레·잉크 고갈·정지 시 재충전은 아직 |
 | 물방울(둥글게)(순위 89) | ibisPaint X 강좌 [Filter (Style): Waterdrop (Rounded)](https://ibispaint.com/lecture/index.jsp?no=144)(새 레이어에 그린 빗방울 점 → 유리 위 빗방울, 광원 위치·거리·평평함·높이) | 필터 갤러리 `stylize.waterdrop`(이 줄을 더한 PR). 광원은 위치 대신 방향, 반짝임·그림자 세기·물 진하기는 더함. 방울마다 제 크기의 돔 높이·음영·그림자 식은 공개 설명만 보고 정한 해석 |
 | 아이리스 흐림(순위 91 일부) | Photopea 설명서 [Blur Gallery Filter](https://www.photopea.com/learn/blur-gallery)(Iris Blur: 타원 가운데 흐림 0, 윤곽 쪽으로 정한 값까지 서서히 커짐) | 필터 갤러리 `blur.iris`(이 줄을 더한 PR). 캔버스 조절점 대신 슬라이더, 여러 핀의 필드 흐림·경로 흐림은 아직 |
+| 옆·진행 방향 흩어짐(순위 76 일부) | Procreate 핸드북 v5.4(Brush Studio › Stroke path › Jitter Lateral·Jitter Linear: 도장을 획에 수직·같은 방향으로 옮김) | 브러시 동역학 `scatterLateral`·`scatterLinear`(산포 원의 옆·진행 몫 0~100%), 브러시 스튜디오 산포 묶음 슬라이더 2개(이 줄을 더한 PR). 원형도 가로/세로·비틀기 기준은 아직 |
 
 2026-11-30 main 에는 다른 작업(커밋 `b82d0862a`, "기존 드로잉 엔진을 원고 편집과 브러시 설정에 연결")이 아래 4절의 1·4·5·6·10·12위에
 해당하는 기능을 연결했다: 올가미 지우개(`fill/studio-lasso-eraser.ts`), 틈 메우기 펜과 작은 영역 선택(`selection/studio-gap-repair-pen.ts`·

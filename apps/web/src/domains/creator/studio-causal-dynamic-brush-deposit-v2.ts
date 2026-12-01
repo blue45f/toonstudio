@@ -21,7 +21,11 @@ import {
   STUDIO_DYNAMIC_BRUSH_CAUSAL_CONTINUATION_SEGMENTS,
   STUDIO_DYNAMIC_BRUSH_CAUSAL_DAB_BUDGET,
 } from "./brush/studio-brush-render-budget";
-import { planStudioBrushScatterExtraStamps, resolveStudioBrushScatterStampCount } from "./brush/studio-brush-dynamics-scatter-count";
+import {
+  planStudioBrushScatterExtraStamps,
+  resolveStudioBrushScatterStampCount,
+  studioBrushScatterAxisOffset,
+} from "./brush/studio-brush-dynamics-scatter-count";
 import { studioDabColorFields } from "./brush/studio-brush-stroke-color-dynamics";
 import { studioBrushStrokeFalloffOpacity } from "./brush/studio-brush-stroke-falloff";
 import {
@@ -433,6 +437,7 @@ function dabAt(
     recipe.roundness,
   ];
   if (!numeric.every(Number.isFinite)) return null;
+  const [scatterX, scatterY] = studioBrushScatterAxisOffset(settings, recipe.scatterOffsetX, recipe.scatterOffsetY, direction);
   return {
     spacing,
     dab: Object.freeze({
@@ -448,8 +453,8 @@ function dabAt(
       ...(segmentStartFrame
         ? { segmentStartFrame: frozenSegmentFrame(segmentStartFrame) }
         : {}),
-      x: sample.x + recipe.scatterOffsetX,
-      y: sample.y + recipe.scatterOffsetY,
+      x: sample.x + scatterX,
+      y: sample.y + scatterY,
       size,
       opacity,
       flow: recipe.flow,

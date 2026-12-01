@@ -29,11 +29,15 @@ export const STUDIO_BRUSH_SCATTER_COUNT_LIMITS = Object.freeze({
 export interface StudioBrushScatterCountFields {
   readonly stampsPerPosition?: unknown;
   readonly stampsPerPositionJitter?: unknown;
+  readonly scatterLateral?: unknown;
+  readonly scatterLinear?: unknown;
 }
 
 export interface NormalizedStudioBrushScatterCountFields {
   stampsPerPosition?: number;
   stampsPerPositionJitter?: number;
+  scatterLateral?: number;
+  scatterLinear?: number;
 }
 
 /** 다른 소금과 겹치지 않는 개수 지터 전용 영역(크기·산포 등 속성 지터와 상관이 없어야 한다). */
@@ -70,6 +74,32 @@ export function studioBrushScatterCountJitterOf(settings: StudioBrushScatterCoun
   return clamp(finiteOr(settings.stampsPerPositionJitter, min), min, max);
 }
 
+/**
+ * Procreate Stroke path › Jitter Lateral·Linear: 산포 반경 안 흩어짐의 옆(획에 수직)·진행 방향 몫(0..1).
+ * 키가 없거나 손상되면 1(예전 둥근 원).
+ */
+export function studioBrushScatterAxisOf(
+  settings: StudioBrushScatterCountFields,
+  axis: "scatterLateral" | "scatterLinear",
+): number {
+  return clamp(finiteOr(settings[axis], 1), 0, 1);
+}
+
+/** 산포 오프셋을 진행 방향(도) 기준 진행·옆 성분으로 나눠 몫을 곱한다. 두 몫이 1 이면 그대로다. */
+export function studioBrushScatterAxisOffset(
+  settings: StudioBrushScatterCountFields,
+  offsetX: number,
+  offsetY: number,
+  directionDegrees: number | undefined,
+): readonly [number, number] {
+  const lateral = studioBrushScatterAxisOf(settings, "scatterLateral");
+  const linear = studioBrushScatterAxisOf(settings, "scatterLinear");
+  if (lateral === 1 && linear === 1) return [offsetX, offsetY];
+  const radians = (finiteOr(directionDegrees, 0) * Math.PI) / 180, cos = Math.cos(radians), sin = Math.sin(radians);
+  const along = (offsetX * cos + offsetY * sin) * linear, across = (offsetY * cos - offsetX * sin) * lateral;
+  return [along * cos - across * sin, along * sin + across * cos];
+}
+
 /** 개수가 1이면 지터와 상관없이 항상 한 위치에 한 도장이다. */
 export function studioBrushScatterCountIsIdentity(settings: StudioBrushScatterCountFields): boolean {
   return studioBrushScatterCountOf(settings) <= 1;
@@ -84,9 +114,12 @@ export function normalizeStudioBrushScatterCountFields(
 ): NormalizedStudioBrushScatterCountFields {
   const count = studioBrushScatterCountOf(source);
   const jitter = studioBrushScatterCountJitterOf(source);
+  const lateral = studioBrushScatterAxisOf(source, "scatterLateral"), linear = studioBrushScatterAxisOf(source, "scatterLinear");
   return {
     ...(count > 1 ? { stampsPerPosition: count } : {}),
     ...(jitter > 0 ? { stampsPerPositionJitter: jitter } : {}),
+    ...(lateral < 1 ? { scatterLateral: lateral } : {}),
+    ...(linear < 1 ? { scatterLinear: linear } : {}),
   };
 }
 
@@ -136,9 +169,11 @@ export function planStudioBrushScatterExtraStamps<Dab>(
  */
 export function studioBrushScatterCountSectionOf(
   source: StudioBrushScatterCountFields,
-): { stampsPerPosition: number; stampsPerPositionJitter: number } {
+): { stampsPerPosition: number; stampsPerPositionJitter: number; scatterLateral: number; scatterLinear: number } {
   return {
     stampsPerPosition: studioBrushScatterCountOf(source),
     stampsPerPositionJitter: studioBrushScatterCountJitterOf(source),
+    scatterLateral: studioBrushScatterAxisOf(source, "scatterLateral"),
+    scatterLinear: studioBrushScatterAxisOf(source, "scatterLinear"),
   };
 }
