@@ -2,10 +2,10 @@
  * ToonMesh 제로-리크(Zero-Leak) P2P 연산 품앗이·카나리 검증·비현금성 스튜디오 크레딧 원장 및
  * Cloudflare Durable Objects(`realtime.toonstudio.cloud`) 컷-락 브리지 도메인 타입 계약.
  *
- * - 3단계 연산 라우팅 및 원고 보안 등급(Tier 1 로컬·홈팜 / Tier 2 커뮤니티 P2P 분할 타일 / Tier 3 옵트인 OnPod 버스트)
+ * - 3단계 연산 라우팅 및 명시적 공개 Allowlist(미공개·미지 분류는 무조건 Tier 1 Fail-Closed)
  * - 기기별 안전 정책(모바일: 충전·Wi-Fi·80% 이상·정상 발열·유휴 / 데스크톱: 동의·유휴·비위험 발열)
- * - 카나리 검증·비잔틴 평판·현금 환전 불가/비암호화폐 스튜디오 전용 크레딧 원장
- * - Wave 164 컷-락 리스 상태 머신을 Durable Objects JSON 프레임으로 직결하는 프로토콜 봉투 계약
+ * - 검증자 전용 카나리 정답·독립 피어 스폿체크 합의·중복 제출 차단·카탈로그 정본 가격 강제 크레딧 원장
+ * - 서버 시계·TTL 상한·인증 발신자 결속·단조 seq·펜싱 토큰 비노출 Durable Objects 컷-락 프로토콜
  */
 
 import type {
@@ -34,14 +34,18 @@ export const TOONMESH_COMPUTE_TIERS = [
 
 export type ToonMeshComputeTier = (typeof TOONMESH_COMPUTE_TIERS)[number];
 
-export const TOONMESH_WORKLOAD_CLASSIFICATIONS = [
-  "unpublished-manuscript",
-  "private-artist-lora",
-  "personal-cut",
+export const PUBLIC_P2P_ALLOWED_WORKLOAD_CLASSIFICATIONS = [
   "public-cc0-asset-bake",
   "published-episode-localization",
   "published-episode-shorts",
   "anonymized-split-tile-filter",
+] as const;
+
+export const TOONMESH_WORKLOAD_CLASSIFICATIONS = [
+  "unpublished-manuscript",
+  "private-artist-lora",
+  "personal-cut",
+  ...PUBLIC_P2P_ALLOWED_WORKLOAD_CLASSIFICATIONS,
 ] as const;
 
 export type ToonMeshWorkloadClassification = (typeof TOONMESH_WORKLOAD_CLASSIFICATIONS)[number];
@@ -73,12 +77,23 @@ export interface ToonMeshWorkloadRequest {
   readonly heightPx: number;
   readonly tileSizePx?: number;
   readonly filterKernelId?: string;
-  readonly seedHex?: string;
+  readonly assignedPeerId?: string;
+}
+
+export interface PartitionWorkloadOptions {
+  /** 테스트 결정론용 명시 시드. 미지정 시 256비트 암호학적 난수(`crypto.getRandomValues`)를 사용한다. */
+  readonly seedOverride?: string;
+  /** 검증자 전용 비공개 시크릿. 외부 워커 패킷에는 절대 포함되지 않는다. */
+  readonly verifierSecret?: string;
+  /** 검증자 전용 참조 커널 출력 해시 계산기(지정 시 카나리 정답 생성에 우선 사용). */
+  readonly referenceKernelEvaluator?: (packet: Omit<ToonMeshTilePacket, "tileIndex">) => string;
+  /** 이 배치를 배정받을 단일 피어 ID(지정 시 타 피어 제출을 거부). */
+  readonly assignedPeerId?: string;
 }
 
 export interface ToonMeshRoutingDecision {
   readonly jobId: string;
-  readonly classification: ToonMeshWorkloadClassification;
+  readonly classification: string;
   readonly requestedTier: ToonMeshComputeTier;
   readonly effectiveTier: ToonMeshComputeTier;
   readonly executionTarget: ToonMeshExecutionTarget;
@@ -91,7 +106,6 @@ export interface ToonMeshRoutingDecision {
 }
 
 export type WorkerDeviceKind = "desktop" | "mobile";
-
 export type WorkerThermalState = "nominal" | "fair" | "serious" | "critical";
 
 export interface WorkerDeviceTelemetry {
@@ -125,10 +139,7 @@ export interface WorkerEligibilityResult {
   readonly summaryKo: string;
 }
 
-/**
- * 외부 P2P 워커로 전송되는 익명 256×256 분할 타일 패킷.
- * 컷 좌표, 회차 ID, 작가 ID, 카나리 여부(`isCanary`) 등 원고 식별 메타데이터를 일절 포함하지 않는다.
- */
+/** 외부 P2P 워커로 전송되는 익명 256×256 분할 타일 패킷(원고 메타데이터·카나리 여부·검증자 시크릿 완전 배제). */
 export interface ToonMeshTilePacket {
   readonly packetNonce: string;
   readonly tileIndex: number;
@@ -138,11 +149,8 @@ export interface ToonMeshTilePacket {
   readonly inputPayloadHex: string;
 }
 
-/**
- * 검증자(요청자) 로컬 메모리에만 보관하는 카나리 정답 다이제스트.
- * 외부 P2P 워커로는 절대 전송하지 않는다.
- */
-export interface ToonMeshCanarySecretRecord {
+/** 검증자 로컬 메모리에만 보관하는 카나리 정답 다이제스트. */
+export interface ToonMeshCanaryAnswerRecord {
   readonly packetNonce: string;
   readonly expectedOutputSha256Hex: string;
 }
@@ -156,8 +164,9 @@ export interface ToonMeshTilePartitionResult {
   readonly realTileCount: number;
   readonly canaryTileCount: number;
   readonly canaryRatio: number;
+  readonly assignedPeerId?: string;
   readonly publicPackets: readonly ToonMeshTilePacket[];
-  readonly canarySecrets: readonly ToonMeshCanarySecretRecord[];
+  readonly privateCanaryAnswers: readonly ToonMeshCanaryAnswerRecord[];
   readonly spotCheckPacketNonces: readonly string[];
   readonly strippedMetadataFields: readonly string[];
 }
@@ -202,13 +211,19 @@ export interface PeerSpotCheckConsensusItem {
   readonly outputSha256Hex: string;
 }
 
+/** 제출 피어가 보낸 배치 결과(신뢰 합의 결과는 절대 여기에 포함하지 않는다). */
 export interface PeerTileBatchSubmission {
   readonly submissionId: string;
   readonly batchId: string;
   readonly peerId: string;
   readonly submittedAtMs: number;
   readonly results: readonly PeerTileResultItem[];
-  readonly peerConsensusResults?: readonly PeerSpotCheckConsensusItem[];
+}
+
+/** 검증자/호출자가 독립적으로 수집해 전달하는 신뢰 검증 옵션. */
+export interface VerifyTileSubmissionOptions {
+  readonly trustedPeerConsensusResults?: readonly PeerSpotCheckConsensusItem[];
+  readonly assignedPeerId?: string;
 }
 
 export type StudioCreditLedgerEntryKind =
@@ -238,6 +253,8 @@ export interface StudioCreditLedgerState {
   readonly isCryptoToken: false;
   readonly balancesByAccount: Readonly<Record<string, number>>;
   readonly peers: Readonly<Record<string, PeerReputationRecord>>;
+  readonly settledBatchPeerKeys: Readonly<Record<string, true>>;
+  readonly settledSubmissionIds: Readonly<Record<string, true>>;
   readonly entries: readonly StudioCreditLedgerEntry[];
   readonly headReceiptSha256Hex: string;
   readonly nextSeq: number;
@@ -246,18 +263,16 @@ export interface StudioCreditLedgerState {
 export type TileSubmissionRejectionReason =
   | "none"
   | "peer-banned"
-  | "canary-missing"
-  | "canary-mismatch"
-  | "spot-check-consensus-mismatch"
-  | "incomplete-batch";
+  | "batch-mismatch"
+  | "unassigned-peer"
+  | "duplicate-submission"
+  | "spot-check-consensus-missing"
+  | "batch-verification-failed";
 
 export interface VerifyAndSettleSubmissionResult {
   readonly accepted: boolean;
   readonly rejectionReason: TileSubmissionRejectionReason;
-  readonly canaryCheckedCount: number;
-  readonly canaryPassedCount: number;
-  readonly spotCheckCheckedCount: number;
-  readonly spotCheckPassedCount: number;
+  readonly spotCheckVerifiedCount: number;
   readonly creditsAwarded: number;
   readonly isCashRedeemable: false;
   readonly isCryptoToken: false;
@@ -267,25 +282,30 @@ export interface VerifyAndSettleSubmissionResult {
   readonly summaryKo: string;
 }
 
+/**
+ * 스튜디오 크레딧 교환 요청.
+ * `costCredits`·`category`·`itemLabelKo`는 호환성용 선택 필드이며 차감·검증 시 항상 무시하고
+ * `STUDIO_CREDIT_GIFT_CATALOG`에서 `itemId`로 조회한 정본 값만 사용한다.
+ */
 export interface RedeemStudioCreditRequest {
   readonly accountId: string;
-  readonly category: StudioCreditRedemptionCategory;
   readonly itemId: string;
-  readonly itemLabelKo: string;
-  readonly costCredits: number;
   readonly timestampMs: number;
+  readonly category?: StudioCreditRedemptionCategory;
+  readonly itemLabelKo?: string;
+  readonly costCredits?: number;
 }
 
 export type RedeemStudioCreditReason =
   | "redeemed"
-  | "insufficient-balance"
-  | "invalid-cost"
-  | "unsupported-category";
+  | "unknown-item"
+  | "insufficient-balance";
 
 export interface RedeemStudioCreditResult {
   readonly ok: boolean;
   readonly reason: RedeemStudioCreditReason;
   readonly balanceAfter: number;
+  readonly chargedCredits: number;
   readonly isCashRedeemable: false;
   readonly isCryptoToken: false;
   readonly receipt: StudioCreditLedgerEntry | null;
@@ -297,6 +317,7 @@ export const REALTIME_CUTLOCK_HOST = "realtime.toonstudio.cloud" as const;
 export const REALTIME_CUTLOCK_SUBPROTOCOL = "toonstudio-realtime-v1" as const;
 export const REALTIME_CUTLOCK_PROTOCOL_VERSION = "cutlock-do/v1" as const;
 export const REALTIME_CUTLOCK_MAX_FRAME_BYTES = 16_384 as const;
+export const MAX_CUTLOCK_LEASE_TTL_MS = 30 * 60 * 1000;
 
 export type CutLockDoMessageKind =
   | "acquire-lease"
@@ -325,10 +346,7 @@ export type CutLockDoEnvelope =
   | CutLockDoEnvelopeBase<"renew-lease", RenewCutStageLeaseRequest>
   | CutLockDoEnvelopeBase<"release-lease", ReleaseCutStageLeaseRequest>
   | CutLockDoEnvelopeBase<"reclaim-expired", { readonly nowMs: number }>
-  | CutLockDoEnvelopeBase<
-      "merge-patches",
-      { readonly nowMs: number; readonly patches: readonly CutStagePatch[] }
-    >
+  | CutLockDoEnvelopeBase<"merge-patches", { readonly nowMs: number; readonly patches: readonly CutStagePatch[] }>
   | CutLockDoEnvelopeBase<"sync-snapshot", { readonly nowMs: number }>;
 
 export interface CutLockDoRoomState {
@@ -345,6 +363,7 @@ export interface CutLockDoRoomState {
   readonly workItems: readonly EpisodeCutStageWorkItem[];
   readonly leaseState: CutLockLeaseState;
   readonly mergedSlots: Readonly<Record<string, MergedCutStageSlotState>>;
+  readonly lastSeqBySender: Readonly<Record<string, number>>;
   readonly lastBroadcastSeq: number;
   readonly stateSha256Hex: string;
 }
@@ -364,6 +383,13 @@ export interface CreateCutLockDoRoomOptions {
   readonly workItems: readonly EpisodeCutStageWorkItem[];
 }
 
+export interface ProcessCutLockRoomOptions {
+  /** 서버 권위 시각(ms). 클라이언트 payload `nowMs`를 덮어써 시계 조작을 원천 차단한다. */
+  readonly serverNowMs?: number;
+  /** WebSocket 티켓으로 인증된 발신자 어시스턴트 ID. 불일치 시 `unauthorized-sender`로 거부한다. */
+  readonly sessionAssistantId?: string;
+}
+
 export type CutLockDoErrorCode =
   | "none"
   | "malformed-json"
@@ -371,8 +397,11 @@ export type CutLockDoErrorCode =
   | "invalid-protocol"
   | "invalid-envelope"
   | "invalid-payload"
+  | "invalid-ttl"
   | "binary-media-forbidden"
   | "room-mismatch"
+  | "unauthorized-sender"
+  | "replayed-sequence"
   | "lease-rejected"
   | "stale-fencing-token"
   | "patch-rejected";
@@ -381,10 +410,18 @@ export type CutLockDoDecodeResult =
   | { readonly ok: true; readonly envelope: CutLockDoEnvelope }
   | {
       readonly ok: false;
-      readonly errorCode: Exclude<CutLockDoErrorCode, "none" | "room-mismatch" | "lease-rejected" | "stale-fencing-token" | "patch-rejected">;
+      readonly errorCode:
+        | "malformed-json"
+        | "frame-too-large"
+        | "invalid-protocol"
+        | "invalid-envelope"
+        | "invalid-payload"
+        | "invalid-ttl"
+        | "binary-media-forbidden";
       readonly reasonKo: string;
     };
 
+/** 공개 룸 브로드캐스트 봉투(타 참가자에게 `fencingToken`을 절대 노출하지 않는다). */
 export interface CutLockDoBroadcastEnvelope {
   readonly protocol: typeof REALTIME_CUTLOCK_PROTOCOL_VERSION;
   readonly host: typeof REALTIME_CUTLOCK_HOST;
@@ -398,7 +435,6 @@ export interface CutLockDoBroadcastEnvelope {
     readonly cutId: string;
     readonly stage: StudioProductionStage;
     readonly holderId: string;
-    readonly fencingToken: number;
     readonly expiresAtMs: number;
   }[];
   readonly mergedSlotCount: number;
@@ -417,6 +453,8 @@ export interface CutLockDoProcessResult {
   readonly ok: boolean;
   readonly errorCode: CutLockDoErrorCode;
   readonly reasonKo: string;
+  readonly authoritativeNowMs: number;
+  readonly holderFencingToken: number | null;
   readonly roomState: CutLockDoRoomState;
   readonly broadcastEnvelope: CutLockDoBroadcastEnvelope | null;
   readonly burndownReport: EpisodeBurndownReport;

@@ -16,7 +16,7 @@ import {
   buildRealtimeCutLockWebSocketUrl,
   canonicalizeToonMeshJson,
   classifyAndGuardWorkloadForToonMesh,
-  computeExpectedTileOutputDigestHex,
+  computeReferenceTileOutputDigestHex,
   createSampleCutLockDoRoomState,
   createStudioCreditLedgerState,
   decodeCutLockDoEnvelope,
@@ -31,6 +31,7 @@ import {
   verifyP2pTileSubmissionAndSettleCredits,
   type CutLockDoEnvelope,
   type CutLockDoRoomState,
+  type PeerSpotCheckConsensusItem,
   type PeerTileResultItem,
   type ToonMeshTilePartitionResult,
   type ToonMeshWorkloadRequest,
@@ -40,60 +41,43 @@ import {
 afterEach(cleanup);
 
 const BASE_NOW_MS = 1_760_000_000_000;
+const TEST_VERIFIER_SECRET = "verifier-secret-256bit-test-key-01";
+const TEST_SEED = "seed-deterministic-001";
 
 function makeWorkload(overrides?: Partial<ToonMeshWorkloadRequest>): ToonMeshWorkloadRequest {
   return {
-    jobId: "job-001",
-    titleKo: "테스트 작업",
-    classification: "public-cc0-asset-bake",
-    requestedTier: "tier2-community-p2p-split-tile",
-    episodeId: "ep-042",
-    authorId: "author-kim",
-    cutIds: ["C01", "C02"],
-    widthPx: 1024,
-    heightPx: 512,
-    tileSizePx: 256,
-    filterKernelId: "screentone-halftone-256",
-    seedHex: "seed-deterministic-001",
+    jobId: "job-001", titleKo: "테스트 작업", classification: "public-cc0-asset-bake",
+    requestedTier: "tier2-community-p2p-split-tile", episodeId: "ep-042", authorId: "author-kim",
+    cutIds: ["C01", "C02"], widthPx: 1024, heightPx: 512, tileSizePx: 256, filterKernelId: "screentone-halftone-256",
     ...overrides,
   };
+}
+
+function makePartition(overrides?: Partial<ToonMeshWorkloadRequest>, seedOverride = TEST_SEED, verifierSecret = TEST_VERIFIER_SECRET): ToonMeshTilePartitionResult {
+  return partitionWorkloadIntoAnonymousTiles(makeWorkload(overrides), { seedOverride, verifierSecret });
 }
 
 function makeTelemetry(overrides?: Partial<WorkerDeviceTelemetry>): WorkerDeviceTelemetry {
   return {
-    deviceId: "dev-01",
-    kind: "desktop",
-    isCharging: true,
-    isWifi: true,
-    batteryPercent: 100,
-    thermalState: "nominal",
-    isIdle: true,
-    hasWebGpu: true,
-    optInConsent: true,
+    deviceId: "dev-01", kind: "desktop", isCharging: true, isWifi: true,
+    batteryPercent: 100, thermalState: "nominal", isIdle: true, hasWebGpu: true, optInConsent: true,
     ...overrides,
   };
 }
 
-function buildHonestResults(partition: ToonMeshTilePartitionResult): readonly PeerTileResultItem[] {
-  return partition.publicPackets.map((pkt) => ({
-    packetNonce: pkt.packetNonce,
-    outputSha256Hex: computeExpectedTileOutputDigestHex(pkt),
-    computeMs: 12,
-  }));
+function buildHonestResults(partition: ToonMeshTilePartitionResult, secret = TEST_VERIFIER_SECRET): readonly PeerTileResultItem[] {
+  return partition.publicPackets.map((pkt) => ({ packetNonce: pkt.packetNonce, outputSha256Hex: computeReferenceTileOutputDigestHex(pkt, secret), computeMs: 12 }));
+}
+
+function buildTrustedConsensus(partition: ToonMeshTilePartitionResult, secret = TEST_VERIFIER_SECRET, verifierPeerId = "peer-verifier-2"): readonly PeerSpotCheckConsensusItem[] {
+  const spotSet = new Set(partition.spotCheckPacketNonces);
+  return partition.publicPackets
+    .filter((pkt) => spotSet.has(pkt.packetNonce))
+    .map((pkt) => ({ peerId: verifierPeerId, packetNonce: pkt.packetNonce, outputSha256Hex: computeReferenceTileOutputDigestHex(pkt, secret) }));
 }
 
 function makeEnvelopeBase(room: CutLockDoRoomState, seq: number, senderId: string, sentAtMs = BASE_NOW_MS) {
-  return {
-    protocol: REALTIME_CUTLOCK_PROTOCOL_VERSION,
-    host: REALTIME_CUTLOCK_HOST,
-    workId: room.workId,
-    roomId: room.roomId,
-    roomKey: room.roomKey,
-    episodeId: room.leaseState.episodeId,
-    senderId,
-    seq,
-    sentAtMs,
-  };
+  return { protocol: REALTIME_CUTLOCK_PROTOCOL_VERSION, host: REALTIME_CUTLOCK_HOST, workId: room.workId, roomId: room.roomId, roomKey: room.roomKey, episodeId: room.leaseState.episodeId, senderId, seq, sentAtMs };
 }
 
 describe("1. ToonMesh 제로-리크 3-Tier 라우터", () => {
@@ -244,35 +228,34 @@ describe("2. 워커 기기 안전 게이트(배터리·Wi-Fi·발열·옵트인)
   });
 });
 
-describe("3. 익명 256×256 분할 타일 패킷 & 결정론적 카나리 주입", () => {
+describe("3. 익명 256×256 분할 타일 패킷 & 비공개 카나리 주입", () => {
   it("전송 패킷에서 회차 ID·작가 ID·컷 ID·컷 좌표를 완전 제거한다", () => {
-    const partition = partitionWorkloadIntoAnonymousTiles(
-      makeWorkload({ episodeId: "secret-ep-999", authorId: "secret-author-kim", cutIds: ["CUT-TOP-SECRET"] }),
-    );
+    const partition = makePartition({ episodeId: "secret-ep-999", authorId: "secret-author-kim", cutIds: ["CUT-TOP-SECRET"] });
     expect(partition.strippedMetadataFields).toEqual(["cutCoordinates", "episodeId", "authorId", "cutIds"]);
     const serialized = JSON.stringify(partition.publicPackets);
     expect(serialized).not.toContain("secret-ep-999");
     expect(serialized).not.toContain("secret-author-kim");
     expect(serialized).not.toContain("CUT-TOP-SECRET");
     expect(serialized).not.toContain("isCanary");
+    expect(serialized).not.toContain(TEST_VERIFIER_SECRET);
   });
 
   it("작은·중간·큰 그리드 모두에서 배치의 10% 이상(최소 1장) 카나리 타일을 주입한다", () => {
     const parts = [
-      partitionWorkloadIntoAnonymousTiles(makeWorkload({ widthPx: 256, heightPx: 256 })),
-      partitionWorkloadIntoAnonymousTiles(makeWorkload({ widthPx: 1024, heightPx: 768 })),
-      partitionWorkloadIntoAnonymousTiles(makeWorkload({ widthPx: 2560, heightPx: 1024 })),
+      makePartition({ widthPx: 256, heightPx: 256 }),
+      makePartition({ widthPx: 1024, heightPx: 768 }),
+      makePartition({ widthPx: 2560, heightPx: 1024 }),
     ];
     for (const part of parts) {
       expect(part.canaryTileCount).toBeGreaterThanOrEqual(1);
-      expect(part.canarySecrets).toHaveLength(part.canaryTileCount);
+      expect(part.privateCanaryAnswers).toHaveLength(part.canaryTileCount);
       expect(part.canaryTileCount / part.publicPackets.length).toBeGreaterThanOrEqual(0.1);
     }
   });
 
   it("전송 패킷만으로 카나리 여부를 구분할 수 없도록 동일 스키마로 섞어 배치한다", () => {
-    const partition = partitionWorkloadIntoAnonymousTiles(makeWorkload({ widthPx: 1024, heightPx: 768 }));
-    const canaryNonces = new Set(partition.canarySecrets.map((s) => s.packetNonce));
+    const partition = makePartition({ widthPx: 1024, heightPx: 768 });
+    const canaryNonces = new Set(partition.privateCanaryAnswers.map((s) => s.packetNonce));
     for (let i = 0; i < partition.publicPackets.length; i += 1) {
       const pkt = partition.publicPackets[i];
       expect(pkt.tileIndex).toBe(i);
@@ -284,21 +267,21 @@ describe("3. 익명 256×256 분할 타일 패킷 & 결정론적 카나리 주�
     expect(canaryNonces.size).toBe(partition.canaryTileCount);
   });
 
-  it("동일 시드에서는 결정론적으로 같은 패킷을, 다른 시드에서는 다른 난스를 생성한다", () => {
-    const a = partitionWorkloadIntoAnonymousTiles(makeWorkload({ seedHex: "same-seed" }));
-    const b = partitionWorkloadIntoAnonymousTiles(makeWorkload({ seedHex: "same-seed" }));
-    const c = partitionWorkloadIntoAnonymousTiles(makeWorkload({ seedHex: "other-seed" }));
+  it("명시 seedOverride가 같으면 결정론적 패킷을, 다르면 다른 난스를 생성한다", () => {
+    const a = makePartition({}, "same-seed");
+    const b = makePartition({}, "same-seed");
+    const c = makePartition({}, "other-seed");
     expect(a.publicPackets).toEqual(b.publicPackets);
-    expect(a.canarySecrets).toEqual(b.canarySecrets);
+    expect(a.privateCanaryAnswers).toEqual(b.privateCanaryAnswers);
     expect(a.publicPackets[0]?.packetNonce).not.toBe(c.publicPackets[0]?.packetNonce);
   });
 
-  it("미공개 원고가 분할기에 들어와도 effectiveTier는 Tier 1 로컬로 강제 유지된다", () => {
-    const partition = partitionWorkloadIntoAnonymousTiles(
-      makeWorkload({ classification: "unpublished-manuscript", requestedTier: "tier2-community-p2p-split-tile" }),
-    );
+  it("미공개 원고가 분할기에 들어오면 Tier 1로 우회하고 publicPackets를 빈 배열로 차단한다", () => {
+    const partition = makePartition({ classification: "unpublished-manuscript", requestedTier: "tier2-community-p2p-split-tile" });
     expect(partition.effectiveTier).toBe("tier1-private-home-farm");
     expect(partition.routingDecision.wasBlockedPublicP2p).toBe(true);
+    expect(partition.publicPackets).toHaveLength(0);
+    expect(partition.privateCanaryAnswers).toHaveLength(0);
   });
 });
 
@@ -322,12 +305,9 @@ describe("4. 순수 ES2017 FIPS 180-4 SHA-256 표준 벡터 및 해시 체인 �
   });
 
   it("크레딧 원장 영수증이 하나라도 변조되면 해시 체인 검증이 실패한다", () => {
-    const redeemed = redeemStudioComputeCredits(createStudioCreditLedgerState({ "peer-a": 10 }), {
+    const redeemed = redeemStudioComputeCredits(createStudioCreditLedgerState({ "peer-a": 40 }), {
       accountId: "peer-a",
-      category: "brush-pack",
-      itemId: "brush-1",
-      itemLabelKo: "브러시 팩",
-      costCredits: 5,
+      itemId: "gift-brush-ink-pro",
       timestampMs: BASE_NOW_MS,
     });
     expect(verifyCreditLedgerHashChain(redeemed.state).valid).toBe(true);
@@ -341,15 +321,14 @@ describe("4. 순수 ES2017 FIPS 180-4 SHA-256 표준 벡터 및 해시 체인 �
 });
 
 describe("5. 카나리 검증 · 비잔틴 슬래싱/격리 · 비현금성 스튜디오 크레딧 원장", () => {
-  it("정직한 배치를 검증 통과시켜 비현금성 크레딧을 정산하고 해시 체인 영수증을 발행한다", () => {
-    const partition = partitionWorkloadIntoAnonymousTiles(makeWorkload({ widthPx: 768, heightPx: 512 }));
-    const res = verifyP2pTileSubmissionAndSettleCredits(createStudioCreditLedgerState(), partition, {
-      submissionId: "sub-honest-1",
-      batchId: partition.batchId,
-      peerId: "peer-honest",
-      submittedAtMs: BASE_NOW_MS,
-      results: buildHonestResults(partition),
-    });
+  it("정직한 배치와 독립 스폿체크 합의를 통과해 비현금성 크레딧을 정산한다", () => {
+    const partition = makePartition({ widthPx: 768, heightPx: 512 });
+    const res = verifyP2pTileSubmissionAndSettleCredits(
+      createStudioCreditLedgerState(),
+      partition,
+      { submissionId: "sub-honest-1", batchId: partition.batchId, peerId: "peer-honest", submittedAtMs: BASE_NOW_MS, results: buildHonestResults(partition) },
+      { trustedPeerConsensusResults: buildTrustedConsensus(partition) },
+    );
     const expectedCredits = partition.realTileCount * CREDITS_PER_VERIFIED_REAL_TILE + partition.canaryTileCount * CREDITS_PER_VERIFIED_CANARY_TILE;
     expect(res.accepted).toBe(true);
     expect(res.creditsAwarded).toBe(expectedCredits);
@@ -362,20 +341,19 @@ describe("5. 카나리 검증 · 비잔틴 슬래싱/격리 · 비현금성 스�
   });
 
   it("카나리 타일 다이제스트가 위변조되면 보상 0 처리 및 평판을 삭감한다", () => {
-    const partition = partitionWorkloadIntoAnonymousTiles(makeWorkload());
-    const targetCanary = partition.canarySecrets[0].packetNonce;
+    const partition = makePartition();
+    const targetCanary = partition.privateCanaryAnswers[0].packetNonce;
     const tampered = buildHonestResults(partition).map((item) =>
       item.packetNonce === targetCanary ? { ...item, outputSha256Hex: "f".repeat(64) } : item,
     );
-    const res = verifyP2pTileSubmissionAndSettleCredits(createStudioCreditLedgerState(), partition, {
-      submissionId: "sub-cheat-1",
-      batchId: partition.batchId,
-      peerId: "peer-cheater",
-      submittedAtMs: BASE_NOW_MS,
-      results: tampered,
-    });
+    const res = verifyP2pTileSubmissionAndSettleCredits(
+      createStudioCreditLedgerState(),
+      partition,
+      { submissionId: "sub-cheat-1", batchId: partition.batchId, peerId: "peer-cheater", submittedAtMs: BASE_NOW_MS, results: tampered },
+      { trustedPeerConsensusResults: buildTrustedConsensus(partition) },
+    );
     expect(res.accepted).toBe(false);
-    expect(res.rejectionReason).toBe("canary-mismatch");
+    expect(res.rejectionReason).toBe("batch-verification-failed");
     expect(res.creditsAwarded).toBe(0);
     expect(res.peerReputationAfter.reputation).toBeCloseTo(0.5, 3);
     expect(res.peerReputationAfter.banned).toBe(false);
@@ -383,81 +361,88 @@ describe("5. 카나리 검증 · 비잔틴 슬래싱/격리 · 비현금성 스�
   });
 
   it("카나리 타일을 누락한 제출도 즉시 거부하고 평판을 삭감한다", () => {
-    const partition = partitionWorkloadIntoAnonymousTiles(makeWorkload());
-    const targetCanary = partition.canarySecrets[0].packetNonce;
-    const res = verifyP2pTileSubmissionAndSettleCredits(createStudioCreditLedgerState(), partition, {
-      submissionId: "sub-missing-canary",
-      batchId: partition.batchId,
-      peerId: "peer-skip",
-      submittedAtMs: BASE_NOW_MS,
-      results: buildHonestResults(partition).filter((r) => r.packetNonce !== targetCanary),
-    });
+    const partition = makePartition();
+    const targetCanary = partition.privateCanaryAnswers[0].packetNonce;
+    const res = verifyP2pTileSubmissionAndSettleCredits(
+      createStudioCreditLedgerState(),
+      partition,
+      { submissionId: "sub-missing-canary", batchId: partition.batchId, peerId: "peer-skip", submittedAtMs: BASE_NOW_MS, results: buildHonestResults(partition).filter((r) => r.packetNonce !== targetCanary) },
+      { trustedPeerConsensusResults: buildTrustedConsensus(partition) },
+    );
     expect(res.accepted).toBe(false);
-    expect(res.rejectionReason).toBe("canary-missing");
+    expect(res.rejectionReason).toBe("batch-verification-failed");
     expect(res.creditsAwarded).toBe(0);
   });
 
   it("반복 부정 피어는 평판 0.4 미만으로 떨어져 영구 격리(banned: true)되고 후속 제출도 차단된다", () => {
-    const partition = partitionWorkloadIntoAnonymousTiles(makeWorkload());
-    const targetCanary = partition.canarySecrets[0].packetNonce;
+    const partition = makePartition();
+    const targetCanary = partition.privateCanaryAnswers[0].packetNonce;
     const tampered = buildHonestResults(partition).map((item) =>
       item.packetNonce === targetCanary ? { ...item, outputSha256Hex: "0".repeat(64) } : item,
     );
-    const first = verifyP2pTileSubmissionAndSettleCredits(createStudioCreditLedgerState(), partition, {
-      submissionId: "sub-c1", batchId: partition.batchId, peerId: "peer-repeat", submittedAtMs: BASE_NOW_MS, results: tampered,
-    });
-    const second = verifyP2pTileSubmissionAndSettleCredits(first.state, partition, {
-      submissionId: "sub-c2", batchId: partition.batchId, peerId: "peer-repeat", submittedAtMs: BASE_NOW_MS + 1000, results: tampered,
-    });
+    const first = verifyP2pTileSubmissionAndSettleCredits(
+      createStudioCreditLedgerState(),
+      partition,
+      { submissionId: "sub-c1", batchId: partition.batchId, peerId: "peer-repeat", submittedAtMs: BASE_NOW_MS, results: tampered },
+      { trustedPeerConsensusResults: buildTrustedConsensus(partition) },
+    );
+    const second = verifyP2pTileSubmissionAndSettleCredits(
+      first.state,
+      partition,
+      { submissionId: "sub-c2", batchId: partition.batchId, peerId: "peer-repeat", submittedAtMs: BASE_NOW_MS + 1000, results: tampered },
+      { trustedPeerConsensusResults: buildTrustedConsensus(partition) },
+    );
     expect(second.peerReputationAfter.reputation).toBeLessThan(0.4);
     expect(second.peerReputationAfter.banned).toBe(true);
 
-    const thirdHonest = verifyP2pTileSubmissionAndSettleCredits(second.state, partition, {
-      submissionId: "sub-c3-honest", batchId: partition.batchId, peerId: "peer-repeat", submittedAtMs: BASE_NOW_MS + 2000, results: buildHonestResults(partition),
-    });
+    const thirdHonest = verifyP2pTileSubmissionAndSettleCredits(
+      second.state,
+      partition,
+      { submissionId: "sub-c3-honest", batchId: partition.batchId, peerId: "peer-repeat", submittedAtMs: BASE_NOW_MS + 2000, results: buildHonestResults(partition) },
+      { trustedPeerConsensusResults: buildTrustedConsensus(partition) },
+    );
     expect(thirdHonest.accepted).toBe(false);
     expect(thirdHonest.rejectionReason).toBe("peer-banned");
     expect(thirdHonest.creditsAwarded).toBe(0);
   });
 
-  it("이중 배정 스폿체크 타일 합의가 불일치하면 보상 0 처리 및 평판을 삭감한다", () => {
-    const partition = partitionWorkloadIntoAnonymousTiles(makeWorkload());
-    const spotNonce = partition.spotCheckPacketNonces[0];
-    const res = verifyP2pTileSubmissionAndSettleCredits(createStudioCreditLedgerState(), partition, {
-      submissionId: "sub-spot-fail",
-      batchId: partition.batchId,
-      peerId: "peer-spot",
-      submittedAtMs: BASE_NOW_MS,
-      results: buildHonestResults(partition),
-      peerConsensusResults: [{ peerId: "peer-verifier-2", packetNonce: spotNonce, outputSha256Hex: "a".repeat(64) }],
-    });
+  it("독립 피어 스폿체크 타일 합의가 불일치하면 보상 0 처리 및 평판을 삭감한다", () => {
+    const partition = makePartition();
+    const mismatchConsensus = buildTrustedConsensus(partition).map((item, idx) =>
+      idx === 0 ? { ...item, outputSha256Hex: "a".repeat(64) } : item,
+    );
+    const res = verifyP2pTileSubmissionAndSettleCredits(
+      createStudioCreditLedgerState(),
+      partition,
+      { submissionId: "sub-spot-fail", batchId: partition.batchId, peerId: "peer-spot", submittedAtMs: BASE_NOW_MS, results: buildHonestResults(partition) },
+      { trustedPeerConsensusResults: mismatchConsensus },
+    );
     expect(res.accepted).toBe(false);
-    expect(res.rejectionReason).toBe("spot-check-consensus-mismatch");
+    expect(res.rejectionReason).toBe("batch-verification-failed");
     expect(res.creditsAwarded).toBe(0);
-    expect(res.peerReputationAfter.reputation).toBeCloseTo(0.55, 3);
+    expect(res.peerReputationAfter.reputation).toBeCloseTo(0.5, 3);
   });
 
-  it("카나리는 맞았으나 일반 타일이 누락된 불완전 배치는 정산을 보류한다", () => {
-    const partition = partitionWorkloadIntoAnonymousTiles(makeWorkload());
+  it("일반 타일이 누락된 불완전 배치도 동일한 오라클 차단 코드로 정산을 거부한다", () => {
+    const partition = makePartition();
     const realNonce = partition.spotCheckPacketNonces[0];
-    const res = verifyP2pTileSubmissionAndSettleCredits(createStudioCreditLedgerState(), partition, {
-      submissionId: "sub-incomplete",
-      batchId: partition.batchId,
-      peerId: "peer-inc",
-      submittedAtMs: BASE_NOW_MS,
-      results: buildHonestResults(partition).filter((r) => r.packetNonce !== realNonce),
-    });
+    const res = verifyP2pTileSubmissionAndSettleCredits(
+      createStudioCreditLedgerState(),
+      partition,
+      { submissionId: "sub-incomplete", batchId: partition.batchId, peerId: "peer-inc", submittedAtMs: BASE_NOW_MS, results: buildHonestResults(partition).filter((r) => r.packetNonce !== realNonce) },
+      { trustedPeerConsensusResults: buildTrustedConsensus(partition) },
+    );
     expect(res.accepted).toBe(false);
-    expect(res.rejectionReason).toBe("incomplete-batch");
+    expect(res.rejectionReason).toBe("batch-verification-failed");
     expect(res.creditsAwarded).toBe(0);
   });
 
-  it("적립한 크레딧을 3D 에셋·브러시 팩·Pro 일수 등 비현금성 항목으로 교환한다", () => {
+  it("적립한 크레딧을 정본 카탈로그 항목(3D 에셋·Pro 7일권)으로 교환한다", () => {
     const r1 = redeemStudioComputeCredits(createStudioCreditLedgerState({ "artist-1": 100 }), {
-      accountId: "artist-1", category: "store-3d-asset", itemId: "3d-cafe", itemLabelKo: "카페 3D 배경", costCredits: 24, timestampMs: BASE_NOW_MS,
+      accountId: "artist-1", itemId: "gift-store-3d-street-pack", timestampMs: BASE_NOW_MS,
     });
     const r2 = redeemStudioComputeCredits(r1.state, {
-      accountId: "artist-1", category: "pro-days", itemId: "pro-7d", itemLabelKo: "스튜디오 Pro 7일권", costCredits: 40, timestampMs: BASE_NOW_MS + 1000,
+      accountId: "artist-1", itemId: "gift-pro-days-7", timestampMs: BASE_NOW_MS + 1000,
     });
     expect(r1.ok).toBe(true);
     expect(r2.ok).toBe(true);
@@ -467,19 +452,15 @@ describe("5. 카나리 검증 · 비잔틴 슬래싱/격리 · 비현금성 스�
     expect(verifyCreditLedgerHashChain(r2.state).valid).toBe(true);
   });
 
-  it("크레딧 잔액 부족이나 잘못된 수량 요청은 원장을 변경하지 않고 거부한다", () => {
+  it("크레딧 잔액 부족이나 미등록 항목 요청은 원장을 변경하지 않고 거부한다", () => {
     const ledger = createStudioCreditLedgerState({ "artist-low": 10 });
-    const insufficient = redeemStudioComputeCredits(ledger, {
-      accountId: "artist-low", category: "brush-pack", itemId: "bp-1", itemLabelKo: "브러시 팩", costCredits: 16, timestampMs: BASE_NOW_MS,
-    });
-    const invalidCost = redeemStudioComputeCredits(ledger, {
-      accountId: "artist-low", category: "brush-pack", itemId: "bp-2", itemLabelKo: "브러시 팩", costCredits: -5, timestampMs: BASE_NOW_MS,
-    });
+    const insufficient = redeemStudioComputeCredits(ledger, { accountId: "artist-low", itemId: "gift-brush-ink-pro", timestampMs: BASE_NOW_MS });
+    const unknown = redeemStudioComputeCredits(ledger, { accountId: "artist-low", itemId: "gift-does-not-exist", timestampMs: BASE_NOW_MS });
     expect(insufficient.ok).toBe(false);
     expect(insufficient.reason).toBe("insufficient-balance");
     expect(insufficient.balanceAfter).toBe(10);
-    expect(invalidCost.ok).toBe(false);
-    expect(invalidCost.reason).toBe("invalid-cost");
+    expect(unknown.ok).toBe(false);
+    expect(unknown.reason).toBe("unknown-item");
   });
 });
 
@@ -510,13 +491,11 @@ describe("6. Cloudflare Durable Objects(realtime.toonstudio.cloud) Wave 164 컷-
     expect(binaryDecoded.ok).toBe(false);
     if (!binaryDecoded.ok) expect(binaryDecoded.errorCode).toBe("binary-media-forbidden");
 
-    const wrongRoom = processCutLockRoomEnvelope(room, {
-      ...makeEnvelopeBase(room, 2, "asst-doyun"),
-      workId: "other-work",
-      roomKey: "work:other-work:room:studio-ep-042",
-      kind: "sync-snapshot",
-      payload: { nowMs: BASE_NOW_MS },
-    });
+    const wrongRoom = processCutLockRoomEnvelope(
+      room,
+      { ...makeEnvelopeBase(room, 2, "asst-doyun"), workId: "other-work", roomKey: "work:other-work:room:studio-ep-042", kind: "sync-snapshot", payload: { nowMs: BASE_NOW_MS } },
+      { serverNowMs: BASE_NOW_MS },
+    );
     expect(wrongRoom.ok).toBe(false);
     expect(wrongRoom.errorCode).toBe("room-mismatch");
   });
@@ -525,29 +504,26 @@ describe("6. Cloudflare Durable Objects(realtime.toonstudio.cloud) Wave 164 컷-
     const room0 = createSampleCutLockDoRoomState(BASE_NOW_MS);
     const acq = processCutLockRoomEnvelope(
       room0,
-      encodeCutLockDoEnvelope({
-        ...makeEnvelopeBase(room0, 1, "asst-seoyeon"),
-        kind: "acquire-lease",
-        payload: { cutId: "C03", stage: "line-art", assistantId: "asst-seoyeon", nowMs: BASE_NOW_MS },
-      }),
+      encodeCutLockDoEnvelope({ ...makeEnvelopeBase(room0, 1, "asst-seoyeon"), kind: "acquire-lease", payload: { cutId: "C03", stage: "line-art", assistantId: "asst-seoyeon", nowMs: BASE_NOW_MS } }),
+      { serverNowMs: BASE_NOW_MS, sessionAssistantId: "asst-seoyeon" },
     );
-    const token = acq.acquireResult?.lease?.fencingToken ?? 0;
+    const token = acq.holderFencingToken ?? 0;
     expect(acq.ok).toBe(true);
     expect(token).toBeGreaterThan(4);
     expect(acq.broadcastEnvelope?.activeLeaseCount).toBe(5);
 
-    const ren = processCutLockRoomEnvelope(acq.roomState, {
-      ...makeEnvelopeBase(acq.roomState, 2, "asst-seoyeon", BASE_NOW_MS + 60_000),
-      kind: "renew-lease",
-      payload: { cutId: "C03", stage: "line-art", assistantId: "asst-seoyeon", fencingToken: token, nowMs: BASE_NOW_MS + 60_000 },
-    });
+    const ren = processCutLockRoomEnvelope(
+      acq.roomState,
+      { ...makeEnvelopeBase(acq.roomState, 2, "asst-seoyeon", BASE_NOW_MS + 60_000), kind: "renew-lease", payload: { cutId: "C03", stage: "line-art", assistantId: "asst-seoyeon", fencingToken: token, nowMs: BASE_NOW_MS + 60_000 } },
+      { serverNowMs: BASE_NOW_MS + 60_000, sessionAssistantId: "asst-seoyeon" },
+    );
     expect(ren.ok).toBe(true);
 
-    const rel = processCutLockRoomEnvelope(ren.roomState, {
-      ...makeEnvelopeBase(ren.roomState, 3, "asst-seoyeon", BASE_NOW_MS + 120_000),
-      kind: "release-lease",
-      payload: { cutId: "C03", stage: "line-art", assistantId: "asst-seoyeon", fencingToken: token, nowMs: BASE_NOW_MS + 120_000 },
-    });
+    const rel = processCutLockRoomEnvelope(
+      ren.roomState,
+      { ...makeEnvelopeBase(ren.roomState, 3, "asst-seoyeon", BASE_NOW_MS + 120_000), kind: "release-lease", payload: { cutId: "C03", stage: "line-art", assistantId: "asst-seoyeon", fencingToken: token, nowMs: BASE_NOW_MS + 120_000 } },
+      { serverNowMs: BASE_NOW_MS + 120_000, sessionAssistantId: "asst-seoyeon" },
+    );
     expect(rel.ok).toBe(true);
     expect(rel.broadcastEnvelope?.activeLeaseCount).toBe(4);
   });
@@ -555,39 +531,43 @@ describe("6. Cloudflare Durable Objects(realtime.toonstudio.cloud) Wave 164 컷-
   it("만료 리스를 회수하고 새 리스 발급 시 단조 증가한 펜싱 토큰을 부여한다", () => {
     const room0 = createSampleCutLockDoRoomState(BASE_NOW_MS);
     const futureMs = BASE_NOW_MS + 40 * 60 * 1000;
-    const reclaimed = processCutLockRoomEnvelope(room0, {
-      ...makeEnvelopeBase(room0, 1, "coordinator", futureMs),
-      kind: "reclaim-expired",
-      payload: { nowMs: futureMs },
-    });
+    const reclaimed = processCutLockRoomEnvelope(
+      room0,
+      { ...makeEnvelopeBase(room0, 1, "coordinator", futureMs), kind: "reclaim-expired", payload: { nowMs: futureMs } },
+      { serverNowMs: futureMs },
+    );
     expect(reclaimed.ok).toBe(true);
     expect(reclaimed.reclaimResult?.reclaimedCount).toBe(4);
 
-    const reacquired = processCutLockRoomEnvelope(reclaimed.roomState, {
-      ...makeEnvelopeBase(reclaimed.roomState, 2, "asst-seoyeon", futureMs + 1000),
-      kind: "acquire-lease",
-      payload: { cutId: "C02", stage: "line-art", assistantId: "asst-seoyeon", nowMs: futureMs + 1000 },
-    });
+    const reacquired = processCutLockRoomEnvelope(
+      reclaimed.roomState,
+      { ...makeEnvelopeBase(reclaimed.roomState, 2, "asst-seoyeon", futureMs + 1000), kind: "acquire-lease", payload: { cutId: "C02", stage: "line-art", assistantId: "asst-seoyeon", nowMs: futureMs + 1000 } },
+      { serverNowMs: futureMs + 1000, sessionAssistantId: "asst-seoyeon" },
+    );
     expect(reacquired.ok).toBe(true);
-    expect(reacquired.acquireResult?.lease?.fencingToken).toBe(5);
+    expect(reacquired.holderFencingToken).toBe(5);
   });
 
   it("구버전 펜싱 토큰 좀비 패치는 Fail-Closed로 차단하고 룸 상태를 오염시키지 않는다", () => {
     const room0 = createSampleCutLockDoRoomState(BASE_NOW_MS);
-    const res = processCutLockRoomEnvelope(room0, {
-      ...makeEnvelopeBase(room0, 1, "asst-doyun"),
-      kind: "merge-patches",
-      payload: {
-        nowMs: BASE_NOW_MS,
-        patches: [
-          {
-            patchId: "zombie-01", cutId: "C02", stage: "line-art", authorId: "asst-doyun", fencingToken: 1, baseRevision: 0,
-            submittedAtMs: BASE_NOW_MS, opKind: "stroke-batch", layerPath: "cuts/C02/line-art/zombie.layer",
-            payloadDigestHex: "11".repeat(32), progressDeltaHours: 2, summaryKo: "구토큰 좀비 패치",
-          },
-        ],
+    const res = processCutLockRoomEnvelope(
+      room0,
+      {
+        ...makeEnvelopeBase(room0, 1, "asst-doyun"),
+        kind: "merge-patches",
+        payload: {
+          nowMs: BASE_NOW_MS,
+          patches: [
+            {
+              patchId: "zombie-01", cutId: "C02", stage: "line-art", authorId: "asst-doyun", fencingToken: 1, baseRevision: 0,
+              submittedAtMs: BASE_NOW_MS, opKind: "stroke-batch", layerPath: "cuts/C02/line-art/zombie.layer",
+              payloadDigestHex: "11".repeat(32), progressDeltaHours: 2, summaryKo: "구토큰 좀비 패치",
+            },
+          ],
+        },
       },
-    });
+      { serverNowMs: BASE_NOW_MS, sessionAssistantId: "asst-doyun" },
+    );
     expect(res.ok).toBe(false);
     expect(res.errorCode).toBe("stale-fencing-token");
     expect(res.mergeResult?.staleTokenRejectionCount).toBe(1);
@@ -606,15 +586,21 @@ describe("6. Cloudflare Durable Objects(realtime.toonstudio.cloud) Wave 164 컷-
       submittedAtMs: BASE_NOW_MS + 1000, opKind: "stroke-batch" as const, layerPath: "cuts/C02/line-art/b.layer",
       payloadDigestHex: "bb".repeat(32), progressDeltaHours: 1.5, summaryKo: "선화 B",
     };
-    const orderAB = processCutLockRoomEnvelope(room0, {
-      ...makeEnvelopeBase(room0, 1, "asst-jihu"), kind: "merge-patches", payload: { nowMs: BASE_NOW_MS + 2000, patches: [patchA, patchB] },
-    });
-    const orderBA = processCutLockRoomEnvelope(room0, {
-      ...makeEnvelopeBase(room0, 1, "asst-jihu"), kind: "merge-patches", payload: { nowMs: BASE_NOW_MS + 2000, patches: [patchB, patchA] },
-    });
-    const baseline = processCutLockRoomEnvelope(room0, {
-      ...makeEnvelopeBase(room0, 1, "sync"), kind: "sync-snapshot", payload: { nowMs: BASE_NOW_MS },
-    });
+    const orderAB = processCutLockRoomEnvelope(
+      room0,
+      { ...makeEnvelopeBase(room0, 1, "room-merger"), kind: "merge-patches", payload: { nowMs: BASE_NOW_MS + 2000, patches: [patchA, patchB] } },
+      { serverNowMs: BASE_NOW_MS + 2000 },
+    );
+    const orderBA = processCutLockRoomEnvelope(
+      room0,
+      { ...makeEnvelopeBase(room0, 1, "room-merger"), kind: "merge-patches", payload: { nowMs: BASE_NOW_MS + 2000, patches: [patchB, patchA] } },
+      { serverNowMs: BASE_NOW_MS + 2000 },
+    );
+    const baseline = processCutLockRoomEnvelope(
+      room0,
+      { ...makeEnvelopeBase(room0, 1, "sync"), kind: "sync-snapshot", payload: { nowMs: BASE_NOW_MS } },
+      { serverNowMs: BASE_NOW_MS },
+    );
     expect(orderAB.ok).toBe(true);
     expect(orderBA.ok).toBe(true);
     expect(orderAB.mergeResult?.mergeStateSha256Hex).toBe(orderBA.mergeResult?.mergeStateSha256Hex);
@@ -683,7 +669,7 @@ describe("7. StudioToonMeshAndCutLockPanel UI 렌더링 및 상호작용", () =>
 
     fireEvent.click(screen.getByTestId("toonmesh-run-cheater-batch"));
     expect(screen.getByTestId("toonmesh-credit-balance").textContent).toBe("37 CR");
-    expect(screen.getByTestId("toonmesh-ledger-feedback").textContent).toContain("카나리 검증 실패");
+    expect(screen.getByTestId("toonmesh-ledger-feedback").textContent).toContain("무결성 검증 실패");
 
     fireEvent.click(screen.getByTestId("toonmesh-redeem-brush-pack"));
     expect(screen.getByTestId("toonmesh-credit-balance").textContent).toBe("21 CR");

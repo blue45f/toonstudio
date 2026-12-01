@@ -4,6 +4,8 @@
  */
 
 export {
+  MAX_CUTLOCK_LEASE_TTL_MS,
+  PUBLIC_P2P_ALLOWED_WORKLOAD_CLASSIFICATIONS,
   REALTIME_CUTLOCK_HOST,
   REALTIME_CUTLOCK_MAX_FRAME_BYTES,
   REALTIME_CUTLOCK_PROTOCOL_VERSION,
@@ -23,10 +25,12 @@ export type {
   CutLockDoMessageKind,
   CutLockDoProcessResult,
   CutLockDoRoomState,
+  PartitionWorkloadOptions,
   PeerReputationRecord,
   PeerSpotCheckConsensusItem,
   PeerTileBatchSubmission,
   PeerTileResultItem,
+  ProcessCutLockRoomOptions,
   RedeemStudioCreditReason,
   RedeemStudioCreditRequest,
   RedeemStudioCreditResult,
@@ -36,7 +40,7 @@ export type {
   StudioCreditLedgerState,
   StudioCreditRedemptionCategory,
   TileSubmissionRejectionReason,
-  ToonMeshCanarySecretRecord,
+  ToonMeshCanaryAnswerRecord,
   ToonMeshComputeTier,
   ToonMeshExecutionTarget,
   ToonMeshRoutingDecision,
@@ -46,6 +50,7 @@ export type {
   ToonMeshWorkloadClassification,
   ToonMeshWorkloadRequest,
   VerifyAndSettleSubmissionResult,
+  VerifyTileSubmissionOptions,
   WorkerDeviceKind,
   WorkerDeviceTelemetry,
   WorkerEligibilityBlockReason,
@@ -55,7 +60,7 @@ export type {
 
 export {
   classifyAndGuardWorkloadForToonMesh,
-  computeExpectedTileOutputDigestHex,
+  computeReferenceTileOutputDigestHex,
   evaluateWorkerNodeEligibility,
   partitionWorkloadIntoAnonymousTiles,
 } from "./toonmesh-zero-leak-router";

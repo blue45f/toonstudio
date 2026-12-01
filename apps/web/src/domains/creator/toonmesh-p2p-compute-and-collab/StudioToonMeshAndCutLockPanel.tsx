@@ -18,6 +18,7 @@ import {
   STUDIO_CREDIT_GIFT_CATALOG,
   createStudioCreditLedgerState,
   redeemStudioComputeCredits,
+  sha256ToonMeshHex,
   verifyCreditLedgerHashChain,
   verifyP2pTileSubmissionAndSettleCredits,
 } from "./toonmesh-canary-and-credit-ledger";
@@ -34,7 +35,7 @@ import {
 } from "./toonmesh-types";
 import {
   classifyAndGuardWorkloadForToonMesh,
-  computeExpectedTileOutputDigestHex,
+  computeReferenceTileOutputDigestHex,
   evaluateWorkerNodeEligibility,
   partitionWorkloadIntoAnonymousTiles,
 } from "./toonmesh-zero-leak-router";
@@ -181,32 +182,53 @@ export function StudioToonMeshAndCutLockPanel(props: StudioToonMeshAndCutLockPan
   function handleRunP2pBatch(simulateCheater: boolean): void {
     const nextBatch = batchCounter + 1;
     setBatchCounter(nextBatch);
-    const partition = partitionWorkloadIntoAnonymousTiles({
-      jobId: `mesh-job-${nextBatch}`,
-      titleKo: "공개 CC0 스토어 텍스처 베이크",
-      classification: "public-cc0-asset-bake",
-      requestedTier: "tier2-community-p2p-split-tile",
-      episodeId: "public-catalog",
-      authorId: "cc0-studio",
-      widthPx: 768,
-      heightPx: 512,
-      tileSizePx: 256,
-      seedHex: `seed-${nextBatch}`,
-    });
     const targetPeerId = simulateCheater ? "peer-byzantine-sim" : DEMO_ACCOUNT_ID;
-    const canaryTargetNonce = partition.canarySecrets[0]?.packetNonce ?? "";
+    const localVerifierSecret = sha256ToonMeshHex(`local-verifier-demo|${nextBatch}|${DEMO_BASE_NOW_MS}`);
+    const partition = partitionWorkloadIntoAnonymousTiles(
+      {
+        jobId: `mesh-job-${nextBatch}`,
+        titleKo: "공개 CC0 스토어 텍스처 베이크",
+        classification: "public-cc0-asset-bake",
+        requestedTier: "tier2-community-p2p-split-tile",
+        episodeId: "public-catalog",
+        authorId: "cc0-studio",
+        widthPx: 768,
+        heightPx: 512,
+        tileSizePx: 256,
+        assignedPeerId: targetPeerId,
+      },
+      { verifierSecret: localVerifierSecret, assignedPeerId: targetPeerId },
+    );
+    const canaryTargetNonce = partition.privateCanaryAnswers[0]?.packetNonce ?? "";
     const results = partition.publicPackets.map((pkt) => ({
       packetNonce: pkt.packetNonce,
-      outputSha256Hex: simulateCheater && pkt.packetNonce === canaryTargetNonce ? "0".repeat(64) : computeExpectedTileOutputDigestHex(pkt),
+      outputSha256Hex:
+        simulateCheater && pkt.packetNonce === canaryTargetNonce
+          ? "0".repeat(64)
+          : computeReferenceTileOutputDigestHex(pkt, localVerifierSecret),
       computeMs: 14,
     }));
-    const settled = verifyP2pTileSubmissionAndSettleCredits(ledger, partition, {
-      submissionId: `sub-${nextBatch}`,
-      batchId: partition.batchId,
-      peerId: targetPeerId,
-      submittedAtMs: DEMO_BASE_NOW_MS + nextBatch * 1_000,
-      results,
-    });
+    const spotCheckSet = new Set(partition.spotCheckPacketNonces);
+    const trustedPeerConsensusResults = partition.publicPackets
+      .filter((pkt) => spotCheckSet.has(pkt.packetNonce))
+      .map((pkt) => ({
+        peerId: "peer-verifier-quorum",
+        packetNonce: pkt.packetNonce,
+        outputSha256Hex: computeReferenceTileOutputDigestHex(pkt, localVerifierSecret),
+      }));
+
+    const settled = verifyP2pTileSubmissionAndSettleCredits(
+      ledger,
+      partition,
+      {
+        submissionId: `sub-${nextBatch}`,
+        batchId: partition.batchId,
+        peerId: targetPeerId,
+        submittedAtMs: DEMO_BASE_NOW_MS + nextBatch * 1_000,
+        results,
+      },
+      { trustedPeerConsensusResults, assignedPeerId: targetPeerId },
+    );
     setLedger(settled.state);
     setMeshStatusMsg(settled.summaryKo);
   }
@@ -216,18 +238,18 @@ export function StudioToonMeshAndCutLockPanel(props: StudioToonMeshAndCutLockPan
     if (!item) return;
     const res = redeemStudioComputeCredits(ledger, {
       accountId: DEMO_ACCOUNT_ID,
-      category: item.category,
       itemId: item.itemId,
-      itemLabelKo: item.labelKo,
-      costCredits: item.costCredits,
       timestampMs: DEMO_BASE_NOW_MS + ledger.nextSeq * 1_000,
     });
     setLedger(res.state);
     setMeshStatusMsg(res.summaryKo);
   }
 
-  function dispatchRoomEnvelope(envelope: CutLockDoEnvelope): void {
-    const processed = processCutLockRoomEnvelope(roomState, encodeCutLockDoEnvelope(envelope));
+  function dispatchRoomEnvelope(envelope: CutLockDoEnvelope, serverNowMs: number, sessionAssistantId: string): void {
+    const processed = processCutLockRoomEnvelope(roomState, encodeCutLockDoEnvelope(envelope), {
+      serverNowMs,
+      sessionAssistantId,
+    });
     setRoomState(processed.roomState);
     setRoomSeq((prev) => prev + 1);
     if (processed.broadcastEnvelope) setLastBroadcast(processed.broadcastEnvelope);
@@ -237,49 +259,61 @@ export function StudioToonMeshAndCutLockPanel(props: StudioToonMeshAndCutLockPan
   function handleAcquireCutC03(): void {
     const nextNow = roomNowMs + 5_000;
     setRoomNowMs(nextNow);
-    dispatchRoomEnvelope({
-      ...createRoomEnvelopeBase(roomState, roomSeq, nextNow, "asst-seoyeon"),
-      kind: "acquire-lease",
-      payload: { cutId: "C03", stage: "line-art", assistantId: "asst-seoyeon", nowMs: nextNow },
-    });
+    dispatchRoomEnvelope(
+      {
+        ...createRoomEnvelopeBase(roomState, roomSeq, nextNow, "asst-seoyeon"),
+        kind: "acquire-lease",
+        payload: { cutId: "C03", stage: "line-art", assistantId: "asst-seoyeon", nowMs: nextNow },
+      },
+      nextNow,
+      "asst-seoyeon",
+    );
   }
 
   function handleTestStaleZombiePatch(): void {
     const nextNow = roomNowMs + 5_000;
     setRoomNowMs(nextNow);
-    dispatchRoomEnvelope({
-      ...createRoomEnvelopeBase(roomState, roomSeq, nextNow, "asst-doyun"),
-      kind: "merge-patches",
-      payload: {
-        nowMs: nextNow,
-        patches: [
-          {
-            patchId: `zombie-patch-${roomSeq}`,
-            cutId: "C02",
-            stage: "line-art",
-            authorId: "asst-doyun",
-            fencingToken: 1,
-            baseRevision: 0,
-            submittedAtMs: nextNow,
-            opKind: "stroke-batch",
-            layerPath: "cuts/C02/line-art/zombie-overwrite.layer",
-            payloadDigestHex: "deadbeef".repeat(8),
-            progressDeltaHours: 1,
-            summaryKo: "만료된 구토큰 좀비 덮어쓰기 시도",
-          },
-        ],
+    dispatchRoomEnvelope(
+      {
+        ...createRoomEnvelopeBase(roomState, roomSeq, nextNow, "asst-doyun"),
+        kind: "merge-patches",
+        payload: {
+          nowMs: nextNow,
+          patches: [
+            {
+              patchId: `zombie-patch-${roomSeq}`,
+              cutId: "C02",
+              stage: "line-art",
+              authorId: "asst-doyun",
+              fencingToken: 1,
+              baseRevision: 0,
+              submittedAtMs: nextNow,
+              opKind: "stroke-batch",
+              layerPath: "cuts/C02/line-art/zombie-overwrite.layer",
+              payloadDigestHex: "deadbeef".repeat(8),
+              progressDeltaHours: 1,
+              summaryKo: "만료된 구토큰 좀비 덮어쓰기 시도",
+            },
+          ],
+        },
       },
-    });
+      nextNow,
+      "asst-doyun",
+    );
   }
 
   function handleReclaimExpired(): void {
     const futureMs = roomNowMs + 35 * 60 * 1000;
     setRoomNowMs(futureMs);
-    dispatchRoomEnvelope({
-      ...createRoomEnvelopeBase(roomState, roomSeq, futureMs, "room-coordinator"),
-      kind: "reclaim-expired",
-      payload: { nowMs: futureMs },
-    });
+    dispatchRoomEnvelope(
+      {
+        ...createRoomEnvelopeBase(roomState, roomSeq, futureMs, "room-coordinator"),
+        kind: "reclaim-expired",
+        payload: { nowMs: futureMs },
+      },
+      futureMs,
+      "room-coordinator",
+    );
   }
 
   const realtimeUrl = buildRealtimeCutLockWebSocketUrl(roomState.workId, roomState.roomId);
@@ -441,8 +475,8 @@ export function StudioToonMeshAndCutLockPanel(props: StudioToonMeshAndCutLockPan
             </p>
           </div>
           <div className="rounded-lg border border-line bg-canvas p-2.5 text-xs">
-            <span className="text-fg-2">{pick("최고 펜싱 토큰", "Next Fencing Token")}</span>
-            <p className="mt-0.5 font-mono font-bold text-fg tabular-nums">{`T${roomState.leaseState.nextFencingToken - 1}`}</p>
+            <span className="text-fg-2">{pick("공개 브로드캐스트 보호", "Broadcast Token Guard")}</span>
+            <p className="mt-0.5 font-semibold text-good [word-break:keep-all]">{pick("펜싱 토큰 비노출", "Tokens Redacted")}</p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -470,7 +504,7 @@ export function StudioToonMeshAndCutLockPanel(props: StudioToonMeshAndCutLockPan
           <div className="mt-2 space-y-2">
             <ul className="space-y-1 font-mono text-[11px] text-fg-2">
               {activeLeaseList.map((lease) => (
-                <li key={lease.leaseId}>{`${lease.cutId} · ${STUDIO_STAGE_LABELS_KO[lease.stage]} · ${lease.holderId} · T${lease.fencingToken}`}</li>
+                <li key={lease.leaseId}>{`${lease.cutId} · ${STUDIO_STAGE_LABELS_KO[lease.stage]} · ${lease.holderId} · ${pick("잠금 보호", "locked")}`}</li>
               ))}
             </ul>
             <p className="break-all font-mono text-[11px] text-fg-3">{`Ledger Head SHA-256: ${ledger.headReceiptSha256Hex.slice(0, 24)}…`}</p>

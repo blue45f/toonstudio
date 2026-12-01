@@ -1,11 +1,11 @@
 /**
  * Cloudflare Durable Objects(`realtime.toonstudio.cloud`) 실시간 컷-락(Cut-Lock) 협업실 브리지.
  *
- * - Wave 164(`wasm64-wave164-cut-lock-lease-and-episode-burndown-orchestrator`)의
- *   상호 배제 리스·단조 펜싱 토큰·만료 회수·순서 무관 패치 병합·번다운 분석을
- *   Durable Objects JSON 프로토콜 봉투로 직결한다.
- * - 손상된 JSON, 16 KiB 초과 프레임, 바이너리/래스터 필드 혼입, 타 룸 메시지,
- *   구버전 펜싱 토큰 좀비 패치를 모두 Fail-Closed로 차단한다.
+ * - 서버 권위 시각(`serverNowMs`) 강제로 클라이언트 `nowMs` 시계 조작 차단
+ * - `leaseDurationMs`/`extendDurationMs` TTL 상한(`MAX_CUTLOCK_LEASE_TTL_MS = 30분`) 검증·클램프
+ * - 인증 발신자(`sessionAssistantId`) 결속, 발신자별 단조 증가 `seq` 재전송 차단
+ * - 공개 브로드캐스트에서 `fencingToken` 완전 제거(리스 소유자 응답에만 반환)
+ * - JSON 중첩 깊이 초과(`depth > 8`) 시 Fail-Closed 차단
  */
 
 import {
@@ -30,6 +30,7 @@ import {
 
 import { canonicalizeToonMeshJson, sha256ToonMeshHex } from "./toonmesh-canary-and-credit-ledger";
 import {
+  MAX_CUTLOCK_LEASE_TTL_MS,
   REALTIME_CUTLOCK_HOST,
   REALTIME_CUTLOCK_MAX_FRAME_BYTES,
   REALTIME_CUTLOCK_PROTOCOL_VERSION,
@@ -41,6 +42,7 @@ import {
   type CutLockDoMessageKind,
   type CutLockDoProcessResult,
   type CutLockDoRoomState,
+  type ProcessCutLockRoomOptions,
 } from "./toonmesh-types";
 
 const FORBIDDEN_MEDIA_KEYS: readonly string[] = [
@@ -50,14 +52,17 @@ const VALID_PATCH_OP_KINDS: readonly string[] = [
   "stroke-batch", "flat-fill", "cel-shading", "background-render", "balloon-typeset", "qa-signoff",
 ];
 
+function hasOwn(obj: Readonly<Record<string, unknown>>, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(obj, key);
+}
 function isRecord(v: unknown): v is Record<string, unknown> {
   return v !== null && typeof v === "object" && !Array.isArray(v);
 }
 function isNonEmptyString(v: unknown): v is string {
   return typeof v === "string" && v.trim().length > 0;
 }
-function isPosNum(v: unknown): v is number {
-  return typeof v === "number" && Number.isFinite(v) && v > 0;
+function isPosInt(v: unknown): v is number {
+  return typeof v === "number" && Number.isSafeInteger(v) && v > 0;
 }
 function isNonNegNum(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v) && v >= 0;
@@ -77,6 +82,14 @@ function isValidPatchOpKind(v: unknown): boolean {
   return false;
 }
 
+function validateOptionalTtlMs(raw: unknown): { readonly ok: true; readonly value?: number } | { readonly ok: false } {
+  if (raw === undefined) return { ok: true, value: undefined };
+  if (typeof raw !== "number" || !Number.isFinite(raw) || raw <= 0 || raw > MAX_CUTLOCK_LEASE_TTL_MS) {
+    return { ok: false };
+  }
+  return { ok: true, value: Math.min(MAX_CUTLOCK_LEASE_TTL_MS, Math.floor(raw)) };
+}
+
 function utf8ByteLength(text: string): number {
   let bytes = 0;
   for (let i = 0; i < text.length; i += 1) {
@@ -85,19 +98,16 @@ function utf8ByteLength(text: string): number {
     else if (code <= 0x7ff) bytes += 2;
     else if (code >= 0xd800 && code <= 0xdbff && i + 1 < text.length) {
       const next = text.charCodeAt(i + 1);
-      if (next >= 0xdc00 && next <= 0xdfff) {
-        bytes += 4;
-        i += 1;
-      } else {
-        bytes += 3;
-      }
+      if (next >= 0xdc00 && next <= 0xdfff) { bytes += 4; i += 1; } else { bytes += 3; }
     } else bytes += 3;
   }
   return bytes;
 }
 
+/** Fail-Closed: 중첩 깊이 > 8 이거나 바이너리·래스터 필드가 감지되면 즉시 차단(`true`)한다. */
 function containsForbiddenMediaField(value: unknown, depth = 0): boolean {
-  if (depth > 8 || value === null || typeof value !== "object") return false;
+  if (depth > 8) return true;
+  if (value === null || typeof value !== "object") return false;
   if (Array.isArray(value)) {
     for (let i = 0; i < value.length; i += 1) {
       if (containsForbiddenMediaField(value[i], depth + 1)) return true;
@@ -155,6 +165,7 @@ function buildBurndown(room: CutLockDoRoomState, nowMs: number): EpisodeBurndown
   });
 }
 
+/** 공개 브로드캐스트 봉투 생성 — `fencingToken`은 타 참가자에게 절대 노출하지 않는다. */
 function buildBroadcastEnvelope(
   room: CutLockDoRoomState,
   sourceKind: CutLockDoMessageKind,
@@ -165,13 +176,7 @@ function buildBroadcastEnvelope(
   const keys = Object.keys(room.leaseState.activeLeases).sort();
   const activeLeases = keys.map((k) => {
     const rec: CutStageLeaseRecord = room.leaseState.activeLeases[k];
-    return {
-      cutId: rec.cutId,
-      stage: rec.stage,
-      holderId: rec.holderId,
-      fencingToken: rec.fencingToken,
-      expiresAtMs: rec.expiresAtMs,
-    };
+    return { cutId: rec.cutId, stage: rec.stage, holderId: rec.holderId, expiresAtMs: rec.expiresAtMs };
   });
   return {
     protocol: REALTIME_CUTLOCK_PROTOCOL_VERSION,
@@ -198,10 +203,14 @@ function buildBroadcastEnvelope(
 
 /** Cloudflare Durable Objects 컷-락 협업실 상태를 초기화한다. */
 export function createCutLockDoRoomState(options: CreateCutLockDoRoomOptions): CutLockDoRoomState {
+  const safeDefaultTtl =
+    options.defaultLeaseTtlMs !== undefined && Number.isFinite(options.defaultLeaseTtlMs) && options.defaultLeaseTtlMs > 0
+      ? Math.min(MAX_CUTLOCK_LEASE_TTL_MS, Math.floor(options.defaultLeaseTtlMs))
+      : MAX_CUTLOCK_LEASE_TTL_MS;
   const leaseState = createCutLockLeaseState({
     episodeId: options.episodeId,
     assistants: options.assistants,
-    defaultLeaseTtlMs: options.defaultLeaseTtlMs,
+    defaultLeaseTtlMs: safeDefaultTtl,
     enforceSkillMatch: options.enforceSkillMatch,
   });
   const roomKey = makeCutLockDoRoomKey(options.workId, options.roomId);
@@ -220,6 +229,7 @@ export function createCutLockDoRoomState(options: CreateCutLockDoRoomOptions): C
     workItems: options.workItems.map((item) => ({ ...item })),
     leaseState,
     mergedSlots,
+    lastSeqBySender: {},
     lastBroadcastSeq: 0,
     stateSha256Hex: computeRoomStateHash(roomKey, leaseState, mergedSlots),
   };
@@ -257,8 +267,11 @@ export function encodeCutLockDoEnvelope(envelope: CutLockDoEnvelope): string {
   if (envelope.roomKey !== makeCutLockDoRoomKey(envelope.workId, envelope.roomId)) {
     throw new Error("roomKey가 workId/roomId 조합과 일치하지 않습니다.");
   }
+  if (!isPosInt(envelope.seq)) {
+    throw new Error("seq는 1 이상의 안전한 정수여야 합니다.");
+  }
   if (containsForbiddenMediaField(envelope)) {
-    throw new Error("Durable Objects 제어 프레임에 바이너리·래스터 필드를 실을 수 없습니다.");
+    throw new Error("Durable Objects 제어 프레임에 바이너리·래스터 필드 또는 과도한 중첩을 실을 수 없습니다.");
   }
   const encoded = canonicalizeToonMeshJson(envelope);
   if (utf8ByteLength(encoded) > REALTIME_CUTLOCK_MAX_FRAME_BYTES) {
@@ -274,8 +287,7 @@ function isValidCutStagePatch(v: unknown): v is CutStagePatch {
     isNonEmptyString(v.cutId) &&
     isValidStage(v.stage) &&
     isNonEmptyString(v.authorId) &&
-    isPosNum(v.fencingToken) &&
-    Math.floor(v.fencingToken) === v.fencingToken &&
+    isPosInt(v.fencingToken) &&
     isNonNegNum(v.baseRevision) &&
     isNonNegNum(v.submittedAtMs) &&
     isValidPatchOpKind(v.opKind) &&
@@ -292,11 +304,7 @@ export function decodeCutLockDoEnvelope(raw: string): CutLockDoDecodeResult {
     return { ok: false, errorCode: "malformed-json", reasonKo: "빈 프레임이거나 문자열이 아닙니다." };
   }
   if (utf8ByteLength(raw) > REALTIME_CUTLOCK_MAX_FRAME_BYTES) {
-    return {
-      ok: false,
-      errorCode: "frame-too-large",
-      reasonKo: `프레임 크기가 허용 상한(${REALTIME_CUTLOCK_MAX_FRAME_BYTES}바이트)을 초과했습니다.`,
-    };
+    return { ok: false, errorCode: "frame-too-large", reasonKo: `프레임 크기가 허용 상한(${REALTIME_CUTLOCK_MAX_FRAME_BYTES}바이트)을 초과했습니다.` };
   }
   let parsed: unknown;
   try {
@@ -308,18 +316,10 @@ export function decodeCutLockDoEnvelope(raw: string): CutLockDoDecodeResult {
     return { ok: false, errorCode: "invalid-envelope", reasonKo: "루트 프레임이 JSON 객체가 아닙니다." };
   }
   if (containsForbiddenMediaField(parsed)) {
-    return {
-      ok: false,
-      errorCode: "binary-media-forbidden",
-      reasonKo: "Durable Objects 제어 채널에 이미지·래스터 바이너리 필드가 감지되어 차단했습니다.",
-    };
+    return { ok: false, errorCode: "binary-media-forbidden", reasonKo: "금지된 바이너리 필드 또는 허용 중첩 깊이 초과가 감지되어 차단했습니다." };
   }
   if (parsed.protocol !== REALTIME_CUTLOCK_PROTOCOL_VERSION || parsed.host !== REALTIME_CUTLOCK_HOST) {
-    return {
-      ok: false,
-      errorCode: "invalid-protocol",
-      reasonKo: `허용되지 않은 프로토콜 또는 호스트(${String(parsed.host ?? "")})입니다.`,
-    };
+    return { ok: false, errorCode: "invalid-protocol", reasonKo: `허용되지 않은 프로토콜 또는 호스트(${String(parsed.host ?? "")})입니다.` };
   }
   if (
     !isNonEmptyString(parsed.workId) ||
@@ -328,11 +328,11 @@ export function decodeCutLockDoEnvelope(raw: string): CutLockDoDecodeResult {
     parsed.roomKey !== makeCutLockDoRoomKey(parsed.workId, parsed.roomId) ||
     !isNonEmptyString(parsed.episodeId) ||
     !isNonEmptyString(parsed.senderId) ||
-    !isPosNum(parsed.seq) ||
+    !isPosInt(parsed.seq) ||
     !isNonNegNum(parsed.sentAtMs) ||
     !isRecord(parsed.payload)
   ) {
-    return { ok: false, errorCode: "invalid-envelope", reasonKo: "봉투 필수 헤더 또는 roomKey 바인딩이 누락·손상되었습니다." };
+    return { ok: false, errorCode: "invalid-envelope", reasonKo: "봉투 필수 헤더, seq 또는 roomKey 바인딩이 유효하지 않습니다." };
   }
 
   const header = {
@@ -352,28 +352,34 @@ export function decodeCutLockDoEnvelope(raw: string): CutLockDoDecodeResult {
     if (!isNonEmptyString(payload.cutId) || !isValidStage(payload.stage) || !isNonEmptyString(payload.assistantId) || !isNonNegNum(payload.nowMs)) {
       return { ok: false, errorCode: "invalid-payload", reasonKo: "acquire-lease 페이로드가 유효하지 않습니다." };
     }
-    const leaseDurationMs = isPosNum(payload.leaseDurationMs) ? payload.leaseDurationMs : undefined;
+    const ttl = validateOptionalTtlMs(payload.leaseDurationMs);
+    if (!ttl.ok) {
+      return { ok: false, errorCode: "invalid-ttl", reasonKo: `리스 TTL은 1ms~${MAX_CUTLOCK_LEASE_TTL_MS}ms 범위여야 합니다.` };
+    }
     return {
       ok: true,
       envelope: {
         ...header,
         kind: "acquire-lease",
-        payload: { cutId: payload.cutId, stage: payload.stage, assistantId: payload.assistantId, nowMs: payload.nowMs, ...(leaseDurationMs !== undefined ? { leaseDurationMs } : {}) },
+        payload: { cutId: payload.cutId, stage: payload.stage, assistantId: payload.assistantId, nowMs: payload.nowMs, ...(ttl.value !== undefined ? { leaseDurationMs: ttl.value } : {}) },
       },
     };
   }
   if (kind === "renew-lease" || kind === "release-lease") {
-    if (!isNonEmptyString(payload.cutId) || !isValidStage(payload.stage) || !isNonEmptyString(payload.assistantId) || !isPosNum(payload.fencingToken) || !isNonNegNum(payload.nowMs)) {
+    if (!isNonEmptyString(payload.cutId) || !isValidStage(payload.stage) || !isNonEmptyString(payload.assistantId) || !isPosInt(payload.fencingToken) || !isNonNegNum(payload.nowMs)) {
       return { ok: false, errorCode: "invalid-payload", reasonKo: `${kind} 페이로드에 유효한 펜싱 토큰이 없습니다.` };
     }
     if (kind === "renew-lease") {
-      const extendDurationMs = isPosNum(payload.extendDurationMs) ? payload.extendDurationMs : undefined;
+      const ttl = validateOptionalTtlMs(payload.extendDurationMs);
+      if (!ttl.ok) {
+        return { ok: false, errorCode: "invalid-ttl", reasonKo: `연장 TTL은 1ms~${MAX_CUTLOCK_LEASE_TTL_MS}ms 범위여야 합니다.` };
+      }
       return {
         ok: true,
         envelope: {
           ...header,
           kind: "renew-lease",
-          payload: { cutId: payload.cutId, stage: payload.stage, assistantId: payload.assistantId, fencingToken: payload.fencingToken, nowMs: payload.nowMs, ...(extendDurationMs !== undefined ? { extendDurationMs } : {}) },
+          payload: { cutId: payload.cutId, stage: payload.stage, assistantId: payload.assistantId, fencingToken: payload.fencingToken, nowMs: payload.nowMs, ...(ttl.value !== undefined ? { extendDurationMs: ttl.value } : {}) },
         },
       };
     }
@@ -416,11 +422,9 @@ function applySlotProgressDeltas(
 ): readonly EpisodeCutStageWorkItem[] {
   return workItems.map((item) => {
     const slotKey = makeCutStageSlotKey(item.cutId, item.stage);
-    const nextSlot = Object.prototype.hasOwnProperty.call(nextMergedSlots, slotKey) ? nextMergedSlots[slotKey] : null;
+    const nextSlot = hasOwn(nextMergedSlots, slotKey) ? nextMergedSlots[slotKey] : null;
     if (nextSlot === null) return { ...item };
-    const prevAccum = Object.prototype.hasOwnProperty.call(previousMergedSlots, slotKey)
-      ? previousMergedSlots[slotKey].accumulatedProgressHours
-      : 0;
+    const prevAccum = hasOwn(previousMergedSlots, slotKey) ? previousMergedSlots[slotKey].accumulatedProgressHours : 0;
     const incremental = Math.max(0, nextSlot.accumulatedProgressHours - prevAccum);
     if (incremental <= 0) return { ...item };
     const nextCompleted = Math.min(Math.max(0, item.estimatedHours), Math.max(0, item.completedHours) + incremental);
@@ -428,42 +432,65 @@ function applySlotProgressDeltas(
   });
 }
 
+function isAuthorizedSender(envelope: CutLockDoEnvelope, sessionAssistantId: string): boolean {
+  if (envelope.senderId !== sessionAssistantId) return false;
+  if (envelope.kind === "acquire-lease" || envelope.kind === "renew-lease" || envelope.kind === "release-lease") {
+    return envelope.payload.assistantId === sessionAssistantId;
+  }
+  if (envelope.kind === "merge-patches") {
+    for (let i = 0; i < envelope.payload.patches.length; i += 1) {
+      if (envelope.payload.patches[i].authorId !== sessionAssistantId) return false;
+    }
+  }
+  return true;
+}
+
 function finalizeLeaseAction(
   roomState: CutLockDoRoomState,
   nextLeaseState: CutLockLeaseState,
+  nextSeqMap: Readonly<Record<string, number>>,
   kind: CutLockDoMessageKind,
-  nowMs: number,
+  authoritativeNowMs: number,
   ok: boolean,
   errorCode: CutLockDoErrorCode,
   reasonKo: string,
+  holderFencingToken: number | null,
   extra: Pick<CutLockDoProcessResult, "acquireResult" | "renewResult" | "releaseResult" | "reclaimResult">,
 ): CutLockDoProcessResult {
   const nextRoom: CutLockDoRoomState = {
     ...roomState,
     leaseState: nextLeaseState,
+    lastSeqBySender: nextSeqMap,
     lastBroadcastSeq: ok ? roomState.lastBroadcastSeq + 1 : roomState.lastBroadcastSeq,
     stateSha256Hex: computeRoomStateHash(roomState.roomKey, nextLeaseState, roomState.mergedSlots),
   };
-  const burndownReport = buildBurndown(nextRoom, nowMs);
+  const burndownReport = buildBurndown(nextRoom, authoritativeNowMs);
   return {
     ok,
     errorCode,
     reasonKo,
+    authoritativeNowMs,
+    holderFencingToken,
     roomState: nextRoom,
-    broadcastEnvelope: ok ? buildBroadcastEnvelope(nextRoom, kind, nowMs, burndownReport, null) : null,
+    broadcastEnvelope: ok ? buildBroadcastEnvelope(nextRoom, kind, authoritativeNowMs, burndownReport, null) : null,
     burndownReport,
     ...extra,
   };
 }
 
 /**
- * 수신된 Durable Objects 컷-락 봉투를 Wave 164 상태 머신으로 처리하고,
- * 브로드캐스트 봉투와 최신 회차 번다운 리포트를 반환한다.
+ * 수신된 Durable Objects 컷-락 봉투를 서버 권위 시각·발신자 인증·단조 seq 검증 후 Wave 164 상태 머신으로 처리한다.
  */
 export function processCutLockRoomEnvelope(
   roomState: CutLockDoRoomState,
   rawOrEnvelope: string | CutLockDoEnvelope,
+  options?: ProcessCutLockRoomOptions,
 ): CutLockDoProcessResult {
+  const authoritativeNowMs =
+    options?.serverNowMs !== undefined && Number.isFinite(options.serverNowMs) && options.serverNowMs >= 0
+      ? Math.floor(options.serverNowMs)
+      : Date.now();
+
   const decoded: CutLockDoDecodeResult =
     typeof rawOrEnvelope === "string"
       ? decodeCutLockDoEnvelope(rawOrEnvelope)
@@ -474,9 +501,11 @@ export function processCutLockRoomEnvelope(
       ok: false,
       errorCode: decoded.errorCode,
       reasonKo: decoded.reasonKo,
+      authoritativeNowMs,
+      holderFencingToken: null,
       roomState,
       broadcastEnvelope: null,
-      burndownReport: buildBurndown(roomState, Date.now()),
+      burndownReport: buildBurndown(roomState, authoritativeNowMs),
     };
   }
 
@@ -486,50 +515,100 @@ export function processCutLockRoomEnvelope(
       ok: false,
       errorCode: "room-mismatch",
       reasonKo: `수신 룸(${envelope.roomKey})이 현재 협업실(${roomState.roomKey})과 일치하지 않아 차단했습니다.`,
+      authoritativeNowMs,
+      holderFencingToken: null,
       roomState,
       broadcastEnvelope: null,
-      burndownReport: buildBurndown(roomState, envelope.sentAtMs),
+      burndownReport: buildBurndown(roomState, authoritativeNowMs),
     };
   }
 
+  // 인증된 발신자 신원 결속 검증 (lastSeqBySender 갱신보다 먼저 수행해 타인 seq 고갈 DoS 차단)
+  if (options?.sessionAssistantId !== undefined && !isAuthorizedSender(envelope, options.sessionAssistantId)) {
+    return {
+      ok: false,
+      errorCode: "unauthorized-sender",
+      reasonKo: `인증 세션(${options.sessionAssistantId})과 요청 발신자·패치 작성자가 일치하지 않아 차단했습니다.`,
+      authoritativeNowMs,
+      holderFencingToken: null,
+      roomState,
+      broadcastEnvelope: null,
+      burndownReport: buildBurndown(roomState, authoritativeNowMs),
+    };
+  }
+
+  // 발신자별 단조 증가 seq 강제 (캡처 프레임 재전송 차단)
+  const prevSeq = hasOwn(roomState.lastSeqBySender, envelope.senderId) ? roomState.lastSeqBySender[envelope.senderId] : 0;
+  if (!isPosInt(envelope.seq) || envelope.seq <= prevSeq) {
+    return {
+      ok: false,
+      errorCode: "replayed-sequence",
+      reasonKo: `발신자(${envelope.senderId}) 시퀀스(${envelope.seq} <= ${prevSeq}) 재전송 프레임을 차단했습니다.`,
+      authoritativeNowMs,
+      holderFencingToken: null,
+      roomState,
+      broadcastEnvelope: null,
+      burndownReport: buildBurndown(roomState, authoritativeNowMs),
+    };
+  }
+  const nextSeqMap = { ...roomState.lastSeqBySender, [envelope.senderId]: envelope.seq };
+
   if (envelope.kind === "acquire-lease") {
-    const res = acquireCutStageLease(roomState.leaseState, envelope.payload);
+    const safeTtl = envelope.payload.leaseDurationMs !== undefined
+      ? Math.min(MAX_CUTLOCK_LEASE_TTL_MS, envelope.payload.leaseDurationMs)
+      : undefined;
+    const res = acquireCutStageLease(roomState.leaseState, {
+      ...envelope.payload,
+      nowMs: authoritativeNowMs,
+      ...(safeTtl !== undefined ? { leaseDurationMs: safeTtl } : {}),
+    });
     return finalizeLeaseAction(
-      roomState, res.state, envelope.kind, envelope.payload.nowMs, res.ok,
+      roomState, res.state, nextSeqMap, envelope.kind, authoritativeNowMs, res.ok,
       res.ok ? "none" : "lease-rejected",
-      res.ok ? `${envelope.payload.cutId} 컷 리스 발급 완료(펜싱 토큰 T${res.lease?.fencingToken ?? 0}).` : `컷-락 발급 거부(${res.reason ?? "unknown"}).`,
+      res.ok ? `${envelope.payload.cutId} 컷 리스 발급 완료.` : `컷-락 발급 거부(${res.reason ?? "unknown"}).`,
+      res.ok ? (res.lease?.fencingToken ?? null) : null,
       { acquireResult: res },
     );
   }
   if (envelope.kind === "renew-lease") {
-    const res = renewCutStageLease(roomState.leaseState, envelope.payload);
+    const safeTtl = envelope.payload.extendDurationMs !== undefined
+      ? Math.min(MAX_CUTLOCK_LEASE_TTL_MS, envelope.payload.extendDurationMs)
+      : undefined;
+    const res = renewCutStageLease(roomState.leaseState, {
+      ...envelope.payload,
+      nowMs: authoritativeNowMs,
+      ...(safeTtl !== undefined ? { extendDurationMs: safeTtl } : {}),
+    });
     return finalizeLeaseAction(
-      roomState, res.state, envelope.kind, envelope.payload.nowMs, res.ok,
+      roomState, res.state, nextSeqMap, envelope.kind, authoritativeNowMs, res.ok,
       res.ok ? "none" : res.reason === "stale-fencing-token" ? "stale-fencing-token" : "lease-rejected",
-      res.ok ? `${envelope.payload.cutId} 리스 만료 시각을 연장했습니다(T${envelope.payload.fencingToken}).` : `리스 연장 거부(${res.reason ?? "unknown"}).`,
+      res.ok ? `${envelope.payload.cutId} 리스 만료 시각을 연장했습니다.` : `리스 연장 거부(${res.reason ?? "unknown"}).`,
+      res.ok ? (res.lease?.fencingToken ?? null) : null,
       { renewResult: res },
     );
   }
   if (envelope.kind === "release-lease") {
-    const res = releaseCutStageLease(roomState.leaseState, envelope.payload);
+    const res = releaseCutStageLease(roomState.leaseState, { ...envelope.payload, nowMs: authoritativeNowMs });
     return finalizeLeaseAction(
-      roomState, res.state, envelope.kind, envelope.payload.nowMs, res.ok,
+      roomState, res.state, nextSeqMap, envelope.kind, authoritativeNowMs, res.ok,
       res.ok ? "none" : res.reason === "stale-fencing-token" ? "stale-fencing-token" : "lease-rejected",
       res.ok ? `${envelope.payload.cutId} 리스를 반납해 다른 어시스턴트가 이어받을 수 있게 했습니다.` : `리스 반납 거부(${res.reason ?? "unknown"}).`,
+      null,
       { releaseResult: res },
     );
   }
   if (envelope.kind === "reclaim-expired") {
-    const res = reclaimExpiredLeases(roomState.leaseState, envelope.payload.nowMs);
+    const res = reclaimExpiredLeases(roomState.leaseState, authoritativeNowMs);
     return finalizeLeaseAction(
-      roomState, res.state, envelope.kind, envelope.payload.nowMs, true, "none",
+      roomState, res.state, nextSeqMap, envelope.kind, authoritativeNowMs, true, "none",
       res.reclaimedCount > 0 ? `만료된 컷-락 리스 ${res.reclaimedCount}건을 자동 회수했습니다.` : "만료된 컷-락 리스가 없습니다.",
+      null,
       { reclaimResult: res },
     );
   }
   if (envelope.kind === "merge-patches") {
     const mergeResult = mergeCutStagePatches(roomState.leaseState, envelope.payload.patches, {
-      nowMs: envelope.payload.nowMs,
+      nowMs: authoritativeNowMs,
       initialMergedSlots: roomState.mergedSlots,
     });
     const updatedWorkItems = applySlotProgressDeltas(roomState.workItems, roomState.mergedSlots, mergeResult.mergedSlots);
@@ -538,10 +617,11 @@ export function processCutLockRoomEnvelope(
       ...roomState,
       workItems: updatedWorkItems,
       mergedSlots: mergeResult.mergedSlots,
+      lastSeqBySender: nextSeqMap,
       lastBroadcastSeq: hasApplied ? roomState.lastBroadcastSeq + 1 : roomState.lastBroadcastSeq,
       stateSha256Hex: computeRoomStateHash(roomState.roomKey, roomState.leaseState, mergeResult.mergedSlots),
     };
-    const burndownReport = buildBurndown(nextRoom, envelope.payload.nowMs);
+    const burndownReport = buildBurndown(nextRoom, authoritativeNowMs);
     const allClean = mergeResult.rejectedCount === 0;
     const errorCode: CutLockDoErrorCode = allClean
       ? "none"
@@ -556,9 +636,11 @@ export function processCutLockRoomEnvelope(
         : mergeResult.staleTokenRejectionCount > 0
           ? `구버전 펜싱 토큰 좀비 패치 ${mergeResult.staleTokenRejectionCount}건을 차단했습니다(정상 병합 ${mergeResult.mergedCleanCount}건).`
           : `유효하지 않은 리스 패치 ${mergeResult.rejectedCount}건을 거부했습니다.`,
+      authoritativeNowMs,
+      holderFencingToken: null,
       roomState: nextRoom,
       broadcastEnvelope: hasApplied
-        ? buildBroadcastEnvelope(nextRoom, envelope.kind, envelope.payload.nowMs, burndownReport, mergeResult.mergeStateSha256Hex)
+        ? buildBroadcastEnvelope(nextRoom, envelope.kind, authoritativeNowMs, burndownReport, mergeResult.mergeStateSha256Hex)
         : null,
       burndownReport,
       mergeResult,
@@ -566,8 +648,9 @@ export function processCutLockRoomEnvelope(
   }
 
   return finalizeLeaseAction(
-    roomState, roomState.leaseState, "sync-snapshot", envelope.payload.nowMs, true, "none",
+    roomState, roomState.leaseState, nextSeqMap, "sync-snapshot", authoritativeNowMs, true, "none",
     "현재 협업실 컷-락 상태와 번다운 요약을 동기화했습니다.",
+    null,
     {},
   );
 }
