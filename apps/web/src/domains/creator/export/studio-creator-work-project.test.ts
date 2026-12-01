@@ -150,8 +150,8 @@ describe("creatorWorkSnapshotToStudioProject", () => {
   });
 
   it("rejects non-object snapshots and invalid bounded project data", () => {
-    expect(() => creatorWorkSnapshotToStudioProject(null)).toThrow("올바르지 않습니다");
-    expect(() => creatorWorkSnapshotToStudioProject({ doc: "corrupt" })).toThrow("손상되었습니다");
+    expect(() => creatorWorkSnapshotToStudioProject(null)).toThrow("올바르지 않아요");
+    expect(() => creatorWorkSnapshotToStudioProject({ doc: "corrupt" })).toThrow("손상됐어요");
     expect(() => creatorWorkSnapshotToStudioProject({ doc: { pagesList: [] } })).toThrow("페이지 목록");
     expect(() => creatorWorkSnapshotToStudioProject({ doc: { pagesList: "corrupt" } })).toThrow("페이지 목록");
     expect(() => creatorWorkSnapshotToStudioProject({ doc: { elements: "corrupt" } })).toThrow("레거시 요소");

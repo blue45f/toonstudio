@@ -83,9 +83,9 @@ export function createStudioColorRangeModuleWorker(): StudioColorRangeWorkerLike
 
 function createAbortError(): Error {
   if (typeof DOMException === "function") {
-    return new DOMException("색상 범위 선택 계산을 취소했습니다.", "AbortError");
+    return new DOMException("색상 범위 선택 계산을 취소했어요.", "AbortError");
   }
-  const error = new Error("색상 범위 선택 계산을 취소했습니다.");
+  const error = new Error("색상 범위 선택 계산을 취소했어요.");
   error.name = "AbortError";
   return error;
 }
@@ -102,7 +102,7 @@ function assertStudioColorRangeWorkerRequest(
   request: StudioSelectionComputeWorkerRunRequest,
 ): void {
   if (!request || typeof request !== "object") {
-    throw new TypeError("색상 범위 Worker 요청이 올바르지 않습니다.");
+    throw new TypeError("색상 범위 Worker 요청이 올바르지 않아요.");
   }
   if (
     !Number.isSafeInteger(request.width)
@@ -110,7 +110,7 @@ function assertStudioColorRangeWorkerRequest(
     || request.width < 1
     || request.height < 1
   ) {
-    throw new RangeError("색상 범위 Worker 이미지 크기가 올바르지 않습니다.");
+    throw new RangeError("색상 범위 Worker 이미지 크기가 올바르지 않아요.");
   }
   const pixelCount = pixelCountOf(request);
   if (
@@ -118,7 +118,7 @@ function assertStudioColorRangeWorkerRequest(
     || pixelCount > STUDIO_COLOR_RANGE_WORKER_MAX_PIXELS
   ) {
     throw new RangeError(
-      `색상 범위 Worker는 최대 ${STUDIO_COLOR_RANGE_WORKER_MAX_PIXELS.toLocaleString("en-US")}픽셀까지 처리합니다.`,
+      `색상 범위 Worker는 최대 ${STUDIO_COLOR_RANGE_WORKER_MAX_PIXELS.toLocaleString("en-US")}픽셀까지 처리할 수 있어요.`,
     );
   }
   if (request.kind === "selection-border") {
@@ -129,10 +129,10 @@ function assertStudioColorRangeWorkerRequest(
     !(request.data instanceof Uint8ClampedArray)
     || request.data.byteLength !== pixelCount * 4
   ) {
-    throw new RangeError("색상 범위 Worker RGBA 버퍼 크기가 이미지와 일치하지 않습니다.");
+    throw new RangeError("색상 범위 Worker RGBA 버퍼 크기가 이미지와 맞지 않아요.");
   }
   if (!Array.isArray(request.samples) || request.samples.length > 8) {
-    throw new RangeError("색상 범위 Worker 샘플 수가 올바르지 않습니다.");
+    throw new RangeError("색상 범위 Worker 샘플 수가 올바르지 않아요.");
   }
   for (const sample of request.samples) {
     if (
@@ -142,27 +142,27 @@ function assertStudioColorRangeWorkerRequest(
       || !Number.isFinite(sample.g)
       || !Number.isFinite(sample.b)
     ) {
-      throw new TypeError("색상 범위 Worker 색 샘플이 올바르지 않습니다.");
+      throw new TypeError("색상 범위 Worker 색 샘플이 올바르지 않아요.");
     }
   }
   if (!Number.isFinite(request.fuzziness)) {
-    throw new TypeError("색상 범위 Worker 허용량이 올바르지 않습니다.");
+    throw new TypeError("색상 범위 Worker 허용량이 올바르지 않아요.");
   }
   if (
     request.combineMode !== "add"
     && request.combineMode !== "subtract"
     && request.combineMode !== "intersect"
   ) {
-    throw new TypeError("색상 범위 Worker 선택 결합 모드가 올바르지 않습니다.");
+    throw new TypeError("색상 범위 Worker 선택 결합 모드가 올바르지 않아요.");
   }
   if (
     request.aspect !== undefined
     && (!Number.isFinite(request.aspect) || request.aspect <= 0)
   ) {
-    throw new RangeError("색상 범위 Worker 선택 종횡비가 올바르지 않습니다.");
+    throw new RangeError("색상 범위 Worker 선택 종횡비가 올바르지 않아요.");
   }
   if (request.selection !== null && typeof request.selection !== "object") {
-    throw new TypeError("색상 범위 Worker 기존 선택 상태가 올바르지 않습니다.");
+    throw new TypeError("색상 범위 Worker 기존 선택 상태가 올바르지 않아요.");
   }
 }
 
@@ -189,15 +189,15 @@ function cloneSafeWorkerRequest(
 function directUnavailableError(pixelCount: number, cause?: unknown): Error {
   const detail = cause instanceof Error && cause.message ? ` (${cause.message})` : "";
   return new Error(
-    `색상 범위 계산 Worker를 사용할 수 없습니다${detail}. `
-      + `${pixelCount.toLocaleString("en-US")}픽셀 이미지는 편집 화면 멈춤을 막기 위해 메인 스레드에서 계산하지 않습니다. `
+    `색상 범위 계산 Worker를 쓸 수 없어요${detail}. `
+      + `${pixelCount.toLocaleString("en-US")}픽셀 이미지는 편집 화면이 멈추지 않도록 메인 스레드에서 계산하지 않아요. `
       + "브라우저의 Worker/CSP 설정을 확인한 뒤 다시 시도해 주세요.",
   );
 }
 
 function workerUnavailableError(cause?: unknown): Error {
   const error = new Error(
-    "색상 범위 계산 Worker를 사용할 수 없습니다.",
+    "색상 범위 계산 Worker를 쓸 수 없어요.",
     cause === undefined ? undefined : { cause },
   );
   error.name = "StudioColorRangeWorkerUnavailableError";
@@ -302,7 +302,7 @@ export function createStudioColorRangeWorkerSession(
       task.posted = true;
       runTimer = setTimeout(() => {
         if (active !== task) return;
-        rejectAndReset(task, new Error("색상 범위 Worker 계산 시간이 초과되었습니다."));
+        rejectAndReset(task, new Error("색상 범위 Worker 계산 시간이 초과됐어요."));
       }, STUDIO_COLOR_RANGE_WORKER_RUN_TIMEOUT_MS);
     } catch (error) {
       rejectWorkerUnavailable(task, error);
@@ -319,7 +319,7 @@ export function createStudioColorRangeWorkerSession(
         || response.version !== STUDIO_COLOR_RANGE_WORKER_PROTOCOL_VERSION
       ) {
         const task = active;
-        if (task) rejectAndReset(task, new Error("색상 범위 Worker가 알 수 없는 응답을 반환했습니다."));
+        if (task) rejectAndReset(task, new Error("색상 범위 Worker가 알 수 없는 응답을 보냈어요."));
         else closeWorker();
         return;
       }
@@ -334,7 +334,7 @@ export function createStudioColorRangeWorkerSession(
       // A terminated/superseded epoch may still have queued an event. It has no authority.
       if (!task || response.requestId !== task.requestId) return;
       if (!task.posted) {
-        rejectAndReset(task, new Error("색상 범위 Worker가 준비 전에 결과를 반환했습니다."));
+        rejectAndReset(task, new Error("색상 범위 Worker가 준비되기 전에 결과를 보냈어요."));
         return;
       }
       if (response.type === "studio-color-range/failure") {
@@ -347,7 +347,7 @@ export function createStudioColorRangeWorkerSession(
       ) {
         rejectAndReset(
           task,
-          new Error("색상 범위 Worker가 올바르지 않은 선택 결과를 반환했습니다."),
+          new Error("색상 범위 Worker가 올바르지 않은 선택 결과를 보냈어요."),
         );
         return;
       }
@@ -362,7 +362,7 @@ export function createStudioColorRangeWorkerSession(
       const wasPosted = task?.posted === true;
       const error = event.error instanceof Error
         ? event.error
-        : new Error(event.message || "색상 범위 Worker 실행 중 오류가 발생했습니다.");
+        : new Error(event.message || "색상 범위 Worker를 실행하다가 오류가 났어요.");
       if (!task) {
         closeWorker();
         return;
@@ -376,7 +376,7 @@ export function createStudioColorRangeWorkerSession(
     readyTimer = setTimeout(() => {
       const task = active;
       if (!task || ready) return;
-      rejectWorkerUnavailable(task, new Error("Worker 준비 시간이 초과되었습니다."));
+      rejectWorkerUnavailable(task, new Error("Worker 준비 시간이 초과됐어요."));
     }, STUDIO_COLOR_RANGE_WORKER_READY_TIMEOUT_MS);
   };
   const ensureWorker = () => {

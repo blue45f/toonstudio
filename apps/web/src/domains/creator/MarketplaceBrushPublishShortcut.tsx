@@ -68,12 +68,12 @@ export function MarketplaceBrushPublishShortcut({
   snapshotProvider?: () => unknown | Promise<unknown>;
 }): ReactElement {
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("현재 브러시 원본을 보존해 등록합니다.");
+  const [message, setMessage] = useState("현재 브러시 원본을 그대로 보존해 등록해요.");
 
   const publish = async (): Promise<void> => {
     if (busy) return;
     setBusy(true);
-    setMessage("현재 브러시 원본을 확인하는 중입니다.");
+    setMessage("현재 브러시 원본을 확인하고 있어요.");
     try {
       const live = snapshotProvider ? await snapshotProvider() : await requestLiveSnapshot();
       const source = live ?? snapshot ?? findStoredBrushSnapshot() ?? {

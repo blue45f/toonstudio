@@ -476,7 +476,7 @@ export function StudioDialogueTranslatePanel({
               type="button"
               onClick={() => setOcrVisible(!ocrVisible)}
               aria-pressed={ocrVisible}
-              title={translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "OCR 가져오기 — 이미지에서 읽은 대사를 검수 대기 초안으로 만들어 승인분만 말풍선으로 넣는다")}
+              title={translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "OCR 가져오기: 이미지에서 읽은 대사를 검수 대기 초안으로 만들고, 승인한 대사만 말풍선에 넣어요")}
               className={surfaceToggleClass(ocrVisible)}
             >
               <Import size={12} aria-hidden />
@@ -486,7 +486,7 @@ export function StudioDialogueTranslatePanel({
             type="button"
             onClick={() => setReviewVisible(!reviewVisible)}
             aria-pressed={reviewVisible}
-            title={translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "번역 대조 검수 — 적용된 번역을 원문과 나란히 놓고 승인·수정 필요를 남긴다")}
+            title={translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "번역 대조 검수: 적용된 번역을 원문과 나란히 보고 승인하거나 수정 필요 표시를 남겨요")}
             className={surfaceToggleClass(reviewVisible)}
           >
             <ListChecks size={12} aria-hidden />
@@ -634,7 +634,7 @@ export function StudioDialogueTranslatePanel({
           {!configured ? (
             <AiRecoveryNotice
               code="not_configured"
-              message="번역 초안은 유지됩니다. 로그인해 자동 무료 AI를 사용하거나 통합 AI 설정에서 개인 무료 키를 연결하세요."
+              message="번역 초안은 그대로 남아 있어요. 로그인해서 무료 AI를 자동으로 쓰거나, 통합 AI 설정에서 개인 무료 키를 연결하세요."
               compact
             />
           ) : null}

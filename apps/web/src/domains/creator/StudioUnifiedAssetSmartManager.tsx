@@ -125,9 +125,9 @@ export function StudioUnifiedAssetSmartManager({
           <p className="mt-1 text-[0.52rem] leading-relaxed text-fg-3">
             {STUDIO_UNIFIED_ASSET_BULK_ADJUSTMENT_PRESETS.length === 0
               ? r3c07StatusText("studio.panelStatus.r3c07.unifiedSmartManager.bulkAdjustUnsupported", "이미지 조정 프리셋 일괄 적용은 아직 지원하지 않아요. 조정은 소재를 삽입한 뒤 에디터에서 적용해 주세요.")
-              : "이미지 조정 프리셋은 선택한 에셋에 한 번에 적용됩니다."}
+              : "이미지 조정 프리셋은 고른 소재에 한 번에 적용돼요."}
           </p>
-          <div className="mt-1.5 max-h-64 space-y-1 overflow-y-auto pr-1" aria-label="스마트 에셋 관리 목록">
+          <div className="mt-1.5 max-h-64 space-y-1 overflow-y-auto pr-1" aria-label="스마트 소재 관리 목록">
             {items.map((item) => {
               const facet = deriveStudioUnifiedAssetFacet(item);
               const favorite = state.favorites.includes(item.id);
@@ -229,8 +229,8 @@ export function StudioUnifiedAssetSmartManager({
       ) : null}
 
       {relatedAnchor && related.length > 0 ? (
-        <div className="mt-1.5 rounded-lg border border-accent/25 bg-card p-2" aria-label={`${relatedAnchor.title} 연관 에셋`}>
-          <p className="text-[0.56rem] font-bold text-accent">방금 사용한 에셋과 잘 맞는 항목</p>
+        <div className="mt-1.5 rounded-lg border border-accent/25 bg-card p-2" aria-label={`${relatedAnchor.title} 연관 소재`}>
+          <p className="text-[0.56rem] font-bold text-accent">방금 쓴 소재와 잘 어울리는 항목</p>
           <div className="mt-1 flex gap-1 overflow-x-auto pb-1">
             {related.map((item) => (
               <button

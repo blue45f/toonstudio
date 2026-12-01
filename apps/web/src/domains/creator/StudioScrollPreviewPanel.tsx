@@ -422,7 +422,7 @@ export function StudioScrollPreviewPanel({
                 "flex min-h-8 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised",
                 showRhythmAnalysis && "border-accent/50 bg-accent-soft text-accent"
               )}
-              title="정보 밀도·대사량·컷 간 호흡·엔딩 여백을 원고 안에서 계산합니다"
+              title="정보 밀도, 대사량, 컷 사이 호흡, 엔딩 여백을 원고 안에서 계산해요"
             >
               <Activity size={13} aria-hidden /> 리듬 분석
             </button>
@@ -434,7 +434,7 @@ export function StudioScrollPreviewPanel({
                 "flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised",
                 showFeedbackPins && "border-accent/50 bg-accent-soft text-accent"
               )}
-              title="독자·어시스턴트 오탈자·작화 피드백 핀을 수집하고 해당 컷으로 점프합니다"
+              title="독자와 어시스턴트가 남긴 오탈자, 작화 피드백 핀을 모으고 해당 컷으로 바로 가요"
             >
               <MapPin size={13} aria-hidden /> 피드백 핀
               {openFeedbackPinCount > 0 ? (

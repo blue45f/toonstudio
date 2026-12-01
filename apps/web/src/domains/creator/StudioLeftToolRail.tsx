@@ -1043,7 +1043,7 @@ zoom: { icon: Search, label: zoomViewToolLabel, description: zoomViewToolOpen ? 
   const changePins = (next: StudioToolbarPreferences, restore = false) => {
     void invokeRail("commitAppSettings", { ...appSettings, toolbar: next }, { before: toolbar, restore }).then(receipt => {
       if (receipt.status === "applied") setToolbarBeforeShowAll(restore ? null : appSettings.toolbar);
-      else announceDrawingShortcut(translateBilingualPair("studio.rail.pinSaveFailed", "도구 고정을 저장하지 못했습니다. 다시 눌러 주세요.", "Couldn’t save your pinned tools. Please try again."));
+      else announceDrawingShortcut(translateBilingualPair("studio.rail.pinSaveFailed", "도구 고정을 저장하지 못했어요. 다시 눌러 주세요.", "Couldn’t save your pinned tools. Please try again."));
     });
   };
   const openCreationMode = (mode: StudioCreationMode): void => {

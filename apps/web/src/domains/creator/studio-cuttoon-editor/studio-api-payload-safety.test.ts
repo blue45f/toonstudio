@@ -33,15 +33,15 @@ describe("studio API payload safety", () => {
     expect(() => studioApiJsonByteLength(circular)).toThrow(
       StudioApiPayloadSafetyError
     );
-    expect(() => studioApiJsonByteLength(circular)).toThrow(/직렬화/);
-    expect(() => studioApiJsonByteLength(undefined)).toThrow(/올바르지 않습니다/);
+    expect(() => studioApiJsonByteLength(circular)).toThrow(/JSON으로 바꾸지 못했어요/);
+    expect(() => studioApiJsonByteLength(undefined)).toThrow(/올바르지 않아요/);
   });
 
   it.each([0, -1, 1.5, Number.NaN, Number.MAX_SAFE_INTEGER + 1])(
     "잘못된 용량 제한 %s를 거부한다",
     (maximumBytes) => {
       expect(() => assertStudioApiJsonPayloadSize({ ok: true }, maximumBytes)).toThrow(
-        /용량 제한이 올바르지 않습니다/
+        /용량 제한이 올바르지 않아요/
       );
     }
   );

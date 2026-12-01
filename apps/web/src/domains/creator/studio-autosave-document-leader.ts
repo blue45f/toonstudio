@@ -277,7 +277,7 @@ export async function requestStudioAutosaveDocumentLeadership(input: {
   readonly registry?: StudioAutosaveDocumentLeadershipRegistry;
 }): Promise<StudioAutosaveDocumentLease> {
   if (input.autosaveKey.trim().length === 0) {
-    throw new Error("자동저장 문서 leader 식별자가 비어 있습니다.");
+    throw new Error("자동저장 문서 leader 식별자가 비어 있어요.");
   }
   const registry = input.registry ?? defaultRegistry;
   const lockName = studioAutosaveDocumentLockName(input.autosaveKey);
@@ -399,10 +399,10 @@ export function presentStudioAutosaveDocumentLeadership(
   if (lease.role === "leader") {
     return Object.freeze({
       tone: "good" as const,
-      title: "이 탭이 원고를 저장합니다",
+      title: "이 탭이 원고를 저장해요",
       detail: options.liveJam
-        ? "다른 탭에서도 바로 같이 그릴 수 있습니다. 이 탭이 이 기기 저장을 맡습니다."
-        : "같은 원고를 연 다른 탭은 읽기 전용으로 열립니다.",
+        ? "다른 탭에서도 바로 같이 그릴 수 있어요. 이 기기 저장은 이 탭이 맡아요."
+        : "같은 원고를 연 다른 탭은 읽기 전용으로 열려요.",
       actionLabel: null,
       canPersist: true,
       canDraw: true,
@@ -411,9 +411,9 @@ export function presentStudioAutosaveDocumentLeadership(
   if (options.liveJam) {
     return Object.freeze({
       tone: "good" as const,
-      title: "다른 탭과 같이 그리는 중입니다",
+      title: "다른 탭과 같이 그리는 중이에요",
       detail:
-        "이 탭에서도 바로 그릴 수 있습니다. 커서와 획은 실시간으로 맞춰지고, 이 기기 저장은 먼저 연 탭이 맡습니다.",
+        "이 탭에서도 바로 그릴 수 있어요. 커서와 획은 실시간으로 맞춰지고, 이 기기 저장은 먼저 연 탭이 맡아요.",
       actionLabel: null,
       canPersist: false,
       canDraw: true,
@@ -421,10 +421,10 @@ export function presentStudioAutosaveDocumentLeadership(
   }
   return Object.freeze({
     tone: "warn" as const,
-    title: "이 원고는 다른 탭에서 편집 중입니다",
+    title: "이 원고는 다른 탭에서 편집 중이에요",
     detail:
-      "먼저 연 탭이 저장을 맡고 있어 이 탭에서 그린 내용은 저장되지 않습니다."
-      + " 먼저 연 탭을 닫은 뒤 새로고침하면 이 탭에서 이어서 편집할 수 있습니다.",
+      "먼저 연 탭이 저장을 맡고 있어서 이 탭에서 그린 내용은 저장되지 않아요."
+      + " 먼저 연 탭을 닫고 새로고침하면 이 탭에서 이어서 편집할 수 있어요.",
     actionLabel: "새로고침으로 다시 확인",
     canPersist: false,
     canDraw: true,

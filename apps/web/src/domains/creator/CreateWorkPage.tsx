@@ -263,7 +263,7 @@ export function CreateWorkPage() {
     return (
       <Container size="prose" className="py-10">
         <ErrorState
-          title={translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "창작물을 불러오지 못했습니다.")}
+          title={translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "창작물을 불러오지 못했어요.")}
           message={error}
           onRetry={() => setReloadKey((value) => value + 1)}
         />
@@ -296,8 +296,8 @@ export function CreateWorkPage() {
             </p>
             <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
               {publicPreview
-                ? "현재 로그인 세션을 서버 조회에서 제외해 공개 범위와 익명 독자 화면을 그대로 검증합니다."
-                : "창작자 관리 도구와 공간 지도를 접고 작품 감상 흐름만 표시합니다."}
+                ? "지금 로그인한 세션을 빼고 서버에서 불러와, 공개 범위와 비로그인 독자 화면을 그대로 확인해요."
+                : "창작자 관리 도구와 공간 지도를 접고 작품 감상 흐름만 보여 줘요."}
             </p>
           </div>
           {sessionOwnsWork ? (
@@ -323,7 +323,7 @@ export function CreateWorkPage() {
             <Link href={creatorWorkHref(work.remixFromId)} className="font-semibold text-fg hover:text-accent hover:underline">
               {work.remixFromTitle || translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "원본 작품")}
             </Link>
-            <span>{translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "의 리믹스 버전입니다.")}</span>
+            <span>{translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "의 리믹스 버전이에요.")}</span>
           </div>
         )}
         {/* 연재 시리즈 배지 — 시리즈 상세로 이동 */}
@@ -445,7 +445,7 @@ export function CreateWorkPage() {
             disabled={!interactionUserId || liking}
             aria-pressed={work.liked}
             aria-label={`좋아요 ${formatCount(work.likes)}개`}
-            title={interactionUserId ? undefined : translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "비로그인 독자 보기에서는 로그인 상호작용을 사용하지 않습니다.")}
+            title={interactionUserId ? undefined : translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "비로그인 독자 보기에서는 로그인이 필요한 기능을 쓰지 않아요.")}
             className={buttonClass({
               size: "sm",
               variant: work.liked ? "solid" : "outline",
@@ -461,7 +461,7 @@ export function CreateWorkPage() {
             disabled={!interactionUserId || bookmarking}
             aria-pressed={Boolean(work.bookmarked)}
             aria-label={`북마크 ${formatCount(work.bookmarks ?? 0)}개`}
-            title={interactionUserId ? undefined : translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "비로그인 독자 보기에서는 로그인 상호작용을 사용하지 않습니다.")}
+            title={interactionUserId ? undefined : translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "비로그인 독자 보기에서는 로그인이 필요한 기능을 쓰지 않아요.")}
             className={buttonClass({
               size: "sm",
               variant: work.bookmarked ? "solid" : "outline",
@@ -674,7 +674,7 @@ export function CreateWorkPage() {
             </Link>
           ) : (
             <span className="grid place-items-center rounded-xl border border-dashed border-line px-3 py-2.5 text-xs text-fg-3">
-              {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "첫 화입니다")}</span>
+              {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "첫 화예요")}</span>
           )}
           <Link
             href={creatorSeriesHref(work.series.id)}
@@ -702,7 +702,7 @@ export function CreateWorkPage() {
             </Link>
           ) : (
             <span className="grid place-items-center rounded-xl border border-dashed border-line px-3 py-2.5 text-xs text-fg-3">
-              {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "최신화입니다")}</span>
+              {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "최신화예요")}</span>
           )}
         </nav>
       )}
@@ -712,9 +712,9 @@ export function CreateWorkPage() {
       ) : (
         <section className="rounded-2xl border border-line bg-panel/30 p-5 text-center">
           <MessageCircle size={18} className="mx-auto text-fg-3" aria-hidden />
-          <h2 className="mt-2 text-sm font-bold text-fg">{translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "댓글이 닫혀 있습니다")}</h2>
+          <h2 className="mt-2 text-sm font-bold text-fg">{translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "댓글이 닫혀 있어요")}</h2>
           <p className="mt-1 text-xs leading-relaxed text-fg-3">
-            {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "작가가 이 작품의 댓글을 받지 않도록 게시했습니다.")}</p>
+            {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "작가가 이 작품에 댓글을 받지 않기로 했어요.")}</p>
         </section>
       )}
     </Container>

@@ -60,7 +60,7 @@ function assertExactLocalEvidence(
     || source.publisherId !== record.publisher.id
     || source.packageId !== record.packageId
   ) {
-    throw new Error("공개 릴리스와 로컬 설치 패키지의 정확한 증거가 일치하지 않습니다.");
+    throw new Error("공개 릴리스와 로컬에 설치한 패키지의 확인 정보가 서로 맞지 않아요.");
   }
 }
 
@@ -76,7 +76,7 @@ export async function synchronizeStudioCommunityMarketplaceInstalledPack(
     return {
       status: "not-confirmable",
       changed: false,
-      message: "이 리소스 종류는 계정 Studio 설치 확인 대상이 아닙니다.",
+      message: "이 리소스 종류는 계정의 Studio 설치 확인 대상이 아니에요.",
     };
   }
   assertExactLocalEvidence(record, pack);
@@ -94,15 +94,15 @@ export async function synchronizeStudioCommunityMarketplaceInstalledPack(
     || confirmation.acknowledgement.releaseId !== record.id
     || confirmation.acknowledgement.manifestHash !== pack.metadata.packageFingerprint
   ) {
-    throw new Error("서버 설치 확인 증거가 로컬 설치와 일치하지 않습니다.");
+    throw new Error("서버의 설치 확인 정보가 로컬 설치와 맞지 않아요.");
   }
   return {
     status: "synchronized",
     changed: confirmation.changed,
     message: confirmation.confirmation.releaseId !== record.id
-      ? "정확한 로컬 설치를 확인했고, 계정 설치 이력은 더 최신 버전을 유지합니다."
+      ? "로컬 설치를 확인했어요. 계정 설치 이력에는 더 최신 버전이 그대로 남아 있어요."
       : confirmation.changed
-        ? "이 계정에 실제 Studio 설치를 확인했습니다."
-        : "이 계정의 Studio 설치 확인은 이미 최신입니다.",
+        ? "이 계정에 실제 Studio 설치를 확인했어요."
+        : "이 계정의 Studio 설치 확인은 이미 최신이에요.",
   };
 }

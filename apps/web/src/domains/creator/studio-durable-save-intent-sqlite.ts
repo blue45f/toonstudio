@@ -10,7 +10,7 @@ function validRevision(value: unknown): value is number | null {
   return value === null || (typeof value === "number" && Number.isSafeInteger(value) && value >= 1);
 }
 export function decodeStudioDurableSaveIntent(raw: string, scope: StudioSaveIntentScope): StudioDurableSaveIntent {
-  if (raw.length > 8192) throw new Error("저장 대기 기록이 크기 한도를 초과했습니다.");
+  if (raw.length > 8192) throw new Error("저장 대기 기록이 크기 한도를 넘었어요.");
   const value = JSON.parse(raw) as StudioDurableSaveIntent;
   if (!value || value.version !== 1 || typeof value.id !== "string"
     || !/^[a-zA-Z0-9-]{1,128}$/u.test(value.id)
@@ -19,7 +19,7 @@ export function decodeStudioDurableSaveIntent(raw: string, scope: StudioSaveInte
     || studioSaveIntentScopeKey(value.scope) !== studioSaveIntentScopeKey(scope)
     || Object.keys(value).sort().join() !== "id,queuedAt,scope,serverRevision,version"
     || Object.keys(value.scope).sort().join() !== "documentKey,ownerId") {
-    throw new Error("저장 대기 기록이 손상되었거나 다른 문서의 기록입니다. 원고는 변경하지 않았습니다.");
+    throw new Error("저장 대기 기록이 손상됐거나 다른 문서의 기록이에요. 원고는 바꾸지 않았어요.");
   }
   return value;
 }
@@ -52,7 +52,7 @@ export function createStudioDurableSaveIntentRepository(options: {
       });
     },
     remember(scope: StudioSaveIntentScope, serverRevision: number | null): Promise<StudioDurableSaveIntent> {
-      if (!validRevision(serverRevision)) throw new Error("서버 revision이 올바르지 않습니다.");
+      if (!validRevision(serverRevision)) throw new Error("서버 revision이 올바르지 않아요.");
       const key = studioSaveIntentScopeKey(scope);
       const entry: StudioDurableSaveIntent = {
         version: 1, id: (options.createId ?? (() => crypto.randomUUID()))(),
@@ -64,7 +64,7 @@ export function createStudioDurableSaveIntentRepository(options: {
         const db = await acquire();
         await db.kvSet(STUDIO_DURABLE_SAVE_INTENT_NAMESPACE, key, raw);
         if (await db.kvGet(STUDIO_DURABLE_SAVE_INTENT_NAMESPACE, key) !== raw) {
-          throw new Error("저장 대기 기록을 다시 읽지 못했습니다. 기기 저장 상태를 확인해 주세요.");
+          throw new Error("저장 대기 기록을 다시 읽지 못했어요. 기기 저장 상태를 확인해 주세요.");
         }
         emitStudioDurableSaveIntent(key, entry);
         return entry;
@@ -80,7 +80,7 @@ export function createStudioDurableSaveIntentRepository(options: {
         if (decodeStudioDurableSaveIntent(raw, scope).id !== expectedId) return false;
         await db.kvDelete(STUDIO_DURABLE_SAVE_INTENT_NAMESPACE, key);
         if (await db.kvGet(STUDIO_DURABLE_SAVE_INTENT_NAMESPACE, key) !== null) {
-          throw new Error("저장 대기 기록을 지우지 못했습니다. 원고는 변경하지 않았습니다.");
+          throw new Error("저장 대기 기록을 지우지 못했어요. 원고는 바꾸지 않았어요.");
         }
         emitStudioDurableSaveIntent(key, null);
         return true;

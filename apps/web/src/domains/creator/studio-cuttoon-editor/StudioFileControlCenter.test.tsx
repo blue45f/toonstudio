@@ -152,7 +152,7 @@ describe("StudioFileControlCenter", () => {
     fireEvent.click(screen.getByRole("button", { name: "브라우저 저장 보호 요청" }));
     await waitFor(() => expect(storage.persist).toHaveBeenCalledTimes(1));
     expect(await screen.findByText("영구 보관 허용됨")).toBeTruthy();
-    expect(screen.getByText(/서버 초안 저장 성공을 뜻하지 않습니다/)).toBeTruthy();
+    expect(screen.getByText(/서버 초안 저장까지 된 것은 아니에요/)).toBeTruthy();
   });
 
   it("keeps its controls out of Project Center search ownership", () => {

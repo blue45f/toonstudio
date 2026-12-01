@@ -63,25 +63,25 @@ const SEVERITY_META: Readonly<
 > = {
   blocking: {
     label: "차단",
-    description: "문서 손상이나 원본 누락처럼 내보내기 전에 반드시 해결해야 합니다.",
+    description: "문서 손상이나 원본 누락처럼 내보내기 전에 꼭 해결해야 해요.",
     badgeClass: "border-bad/45 bg-bad/12 text-bad",
     iconClass: "text-bad",
   },
   error: {
     label: "오류",
-    description: "독자 화면이나 검토 결과에 직접 영향을 줄 가능성이 높습니다.",
+    description: "독자 화면이나 검토 결과에 바로 영향을 줄 가능성이 높아요.",
     badgeClass: "border-bad/35 bg-bad/10 text-bad",
     iconClass: "text-bad",
   },
   warning: {
     label: "경고",
-    description: "마감 전에 수정하거나 의도된 상태인지 확인해야 합니다.",
+    description: "마감 전에 고치거나, 일부러 그렇게 한 것인지 확인해야 해요.",
     badgeClass: "border-warning/40 bg-warning-soft/20 text-warning",
     iconClass: "text-warning",
   },
   review: {
     label: "확인",
-    description: "자동 판정하기 어려운 연출이므로 실제 미리보기에서 판단해야 합니다.",
+    description: "자동으로 판정하기 어려운 연출이라 실제 미리보기로 판단해야 해요.",
     badgeClass: "border-line bg-card text-fg-2",
     iconClass: "text-fg-2",
   },
@@ -98,37 +98,37 @@ const MANUAL_CHECKS = [
   {
     id: "mobile",
     title: "모바일 독자 폭",
-    description: "360px·390px·430px 폭에서 대사, 얼굴, 컷 전환을 확인했습니다.",
+    description: "360px, 390px, 430px 폭에서 대사, 얼굴, 컷 전환을 확인했어요.",
     icon: Smartphone,
   },
   {
     id: "zoom",
     title: "100%·200% 확대",
-    description: "선 끊김, 톤 모아레, 래스터 계단, 경계 누락을 확대해 확인했습니다.",
+    description: "선 끊김, 톤 모아레, 래스터 계단, 경계 누락을 확대해서 확인했어요.",
     icon: Eye,
   },
   {
     id: "scroll",
     title: "연속 스크롤 낭독",
-    description: "처음부터 끝까지 실제 속도로 읽으며 여백·호흡·시선 흐름을 확인했습니다.",
+    description: "처음부터 끝까지 실제 속도로 읽으며 여백, 호흡, 시선 흐름을 확인했어요.",
     icon: ListChecks,
   },
   {
     id: "color",
     title: "색상·흑백 확인",
-    description: "밝기 대비, 흑백 변환, 색각 시뮬레이션에서 정보가 유지되는지 확인했습니다.",
+    description: "밝기 대비, 흑백 변환, 색각 시뮬레이션에서도 정보가 잘 보이는지 확인했어요.",
     icon: Eye,
   },
   {
     id: "rights",
     title: "소재·AI 출처",
-    description: "폰트·사진·소재·AI 생성물의 권리와 필요한 표기 정보를 확인했습니다.",
+    description: "폰트, 사진, 소재, AI 생성물의 권리와 필요한 표기 정보를 확인했어요.",
     icon: ShieldCheck,
   },
   {
     id: "destination",
     title: "게시처 최신 규격",
-    description: "업로드 직전에 선택한 게시처의 최신 크기·용량·정책을 직접 확인했습니다.",
+    description: "업로드 직전에 고른 게시처의 최신 크기, 용량, 정책을 직접 확인했어요.",
     icon: ClipboardCheck,
   },
 ] as const;
@@ -585,8 +585,8 @@ export function StudioContinuityPanel({
               className="mt-0.5 max-w-[78ch] text-xs leading-relaxed text-fg-2"
             >
               문서 무결성, 이미지 디코딩·해상도, 레이어, 대사 잘림·대비, 컷 간격,
-              검토 상태와 이야기 연속성을 한 번에 검사합니다. 자동으로 확정할 수 없는 연출은
-              통과시키지 않고 수동 확인으로 분리합니다.
+              검토 상태와 이야기 연속성을 한 번에 검사해요. 자동으로 확정할 수 없는 연출은
+              통과시키지 않고 수동 확인으로 넘겨요.
             </p>
             <p className="mt-1 text-xs text-fg-3" role="status">
               {!reviewStateReady ? frozenStatus3Text("studio.frozenStatus3.cont.reviewLoading", "검토 기록을 불러오는 중…") : null}
@@ -675,7 +675,7 @@ export function StudioContinuityPanel({
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-fg-2">
                   {report.checkedPageCount}페이지 · {report.checkedElementCount}요소 · 대사/텍스트{" "}
-                  {report.checkedDialogueCount}개를 검사했습니다.{" "}
+                  {report.checkedDialogueCount}개를 검사했어요.{" "}
                   {rasterBusy
                     ? frozenStatus3Text("studio.frozenStatus3.cont.rasterProgress", { completed: rasterProgress.completed, total: rasterProgress.total }, "이미지 원본 {completed}/{total} 검사 중이에요.")
                     : rasterInspection?.status === "complete"
@@ -683,7 +683,7 @@ export function StudioContinuityPanel({
                       : rasterInspection?.status === "unavailable"
                         ? frozenStatus3Text("studio.frozenStatus3.cont.rasterUnavailable", "이 환경에서는 이미지 원본 해상도 검사를 실행할 수 없어요.")
                         : ""}
-                  {" "}경고·확인 항목은 의도된 연출이면 확인 처리할 수 있습니다.
+                  {" "}경고와 확인 항목은 의도한 연출이면 확인 처리할 수 있어요.
                 </p>
               </div>
               <div className="grid grid-cols-4 gap-1.5 sm:w-auto">
@@ -825,7 +825,7 @@ export function StudioContinuityPanel({
                     발견 항목 {visibleIssues.length}
                   </h3>
                   <p className="mt-0.5 text-[0.7rem] text-fg-3">
-                    차단·오류는 확인 처리할 수 없으며 실제 원고를 수정해야 합니다.
+                    차단과 오류는 확인 처리할 수 없어요. 실제 원고를 고쳐야 해요.
                   </p>
                 </div>
                 {(severityFilter !== "all" ||
@@ -990,7 +990,7 @@ export function StudioContinuityPanel({
                     최종 수동 확인
                   </h3>
                   <p className="mt-0.5 text-[0.7rem] leading-relaxed text-fg-3">
-                    픽셀·연출·게시 정책은 사람이 최종 판단합니다.
+                    픽셀, 연출, 게시 정책은 사람이 최종 판단해요.
                   </p>
                 </div>
                 <span className="rounded-full border border-line bg-panel px-2 py-1 text-[0.65rem] font-bold text-fg-2">
@@ -1046,10 +1046,10 @@ export function StudioContinuityPanel({
               <div className="mt-3 rounded-xl border border-line bg-panel p-3">
                 <p className="text-xs font-bold text-fg">판정 원칙</p>
                 <ul className="mt-1.5 space-y-1 text-[0.68rem] leading-relaxed text-fg-3">
-                  <li>• 구조 손상·원본 누락·대사 잘림은 차단 또는 오류입니다.</li>
-                  <li>• 여백·겹침·복합 배경 대비는 자동 통과시키지 않습니다.</li>
-                  <li>• 경고·확인은 의도된 연출일 때만 확인 처리합니다.</li>
-                  <li>• 게시처별 변동 규격은 업로드 직전에 다시 확인합니다.</li>
+                  <li>• 구조 손상, 원본 누락, 대사 잘림은 차단이나 오류로 봐요.</li>
+                  <li>• 여백, 겹침, 복합 배경 대비는 자동으로 통과시키지 않아요.</li>
+                  <li>• 경고와 확인은 의도한 연출일 때만 확인 처리해요.</li>
+                  <li>• 게시처마다 바뀌는 규격은 업로드 직전에 다시 확인해요.</li>
                 </ul>
               </div>
             </aside>
@@ -1058,7 +1058,7 @@ export function StudioContinuityPanel({
 
         <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line px-4 py-3">
           <p className="mr-auto max-w-[70ch] text-[0.68rem] leading-relaxed text-fg-3">
-            이 센터는 문서 상태와 구조화된 값을 검사하는 마감 보조 도구입니다. 실제 합성 픽셀,
+            이 센터는 문서 상태와 구조화된 값을 검사하는 마감 보조 도구예요. 실제 합성 픽셀,
             창작 의도, 최신 게시처 정책은 수동 체크리스트와 Publish Pack 사전검사에서 최종 확인하세요.
           </p>
           {onOpenScrollPreview && (

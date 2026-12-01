@@ -87,7 +87,7 @@ export function StudioAllToolsCatalog({ definitions, pinned, fixed = [], query, 
         <h3 ref={heading} tabIndex={-1} className="text-sm font-semibold">{searching ? bt("전체 도구 검색 결과", "Results across all tools") : selectedGroup ? groupLabel(selectedGroup.id, selectedGroup.labelKo) : ""}</h3>
       </header>
     ) : null}
-    <p className="text-xs text-fg-2">{bt("도구 이름을 누르면 바로 전환되고, 핀 아이콘으로 좌측 도구막대에 고정할 수 있습니다.", "Click any tool to switch immediately, or pin it to the left toolbar.")}</p>
+    <p className="text-xs text-fg-2">{bt("도구 이름을 누르면 바로 그 도구로 바뀌어요. 핀 아이콘을 누르면 왼쪽 도구막대에 고정돼요.", "Click any tool to switch immediately, or pin it to the left toolbar.")}</p>
     {visibleGroups.map((group) => {
       const ids = group.toolIds.filter(matches);
       if (!ids.length) return null;

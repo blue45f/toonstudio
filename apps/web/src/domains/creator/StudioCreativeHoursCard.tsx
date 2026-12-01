@@ -201,7 +201,7 @@ export function StudioCreativeHoursCard({
             className="rounded-lg bg-warn/15 px-2.5 py-2 text-[0.72rem] font-medium leading-[1.55] tracking-[-0.01em] text-warn"
             role="status"
           >
-            연속 {sessionMinutes}분 작업 중입니다. 5분간 손목·목 스트레칭을 권장합니다.
+            {sessionMinutes}분째 쉬지 않고 작업하고 있어요. 5분쯤 손목과 목을 스트레칭해 보세요.
           </p>
         ) : null}
         <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">

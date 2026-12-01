@@ -91,7 +91,7 @@ describe("StudioPublishingCommandCenter persistence status alignment (isolated l
     );
 
     expect(
-      screen.getByText(/서버 저장과 게시는 로그인 후 가능합니다/u),
+      screen.getByText(/서버 저장과 게시는 로그인한 뒤에 할 수 있어요/u),
     ).toBeDefined();
 
     const summary = screen.getByTestId("studio-publish-persistence-summary");

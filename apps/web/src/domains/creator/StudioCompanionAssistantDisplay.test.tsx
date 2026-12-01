@@ -40,7 +40,7 @@ describe("StudioCompanionAssistantDisplay", () => {
     render(<StudioCompanionAssistantDisplay />);
 
     expect(screen.getAllByText("예시 데이터").length).toBeGreaterThan(0);
-    expect(screen.getByText(/업로드 차단 판단에 쓰지 않습니다/)).toBeTruthy();
+    expect(screen.getByText(/이 결과로 업로드를 막지는 않아요/)).toBeTruthy();
     expect(screen.getByText("포맷 미검사")).toBeTruthy();
     expect(screen.getByText("컷 간 여백 미검사")).toBeTruthy();
     expect((screen.getByLabelText("내보내기 포맷") as HTMLSelectElement).value).toBe("");
@@ -144,7 +144,7 @@ describe("StudioCompanionAssistantDisplay — 스크롤 페이싱", () => {
     // The header describes the canvas input; the active panel must independently label its analysis.
     const panel = within(screen.getByRole("tabpanel", { name: "스크롤 페이싱" }));
     expect(panel.getByText("예시 데이터")).toBeTruthy();
-    expect(panel.getByText(/컷 높이 600px 가정/)).toBeTruthy();
+    expect(panel.getByText(/컷 높이를 600px로 가정/)).toBeTruthy();
     expect(panel.getByText("화면당 컷수 미검사")).toBeTruthy();
   });
 

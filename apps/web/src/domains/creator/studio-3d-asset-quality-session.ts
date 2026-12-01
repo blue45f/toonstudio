@@ -33,7 +33,7 @@ export function initializeStudio3dAssetQualitySession(): void {
   initialized = true;
   try {
     if (window.sessionStorage.getItem(RISK_MARKER) === "1") {
-      publish("auto", "이전 실행의 고품질 설정을 복원하지 않고 자동 모드로 시작했습니다. 필요하면 저장한 장면 사본을 불러오세요.");
+      publish("auto", "이전에 쓰던 고품질 설정은 복원하지 않고 자동 모드로 시작했어요. 필요하면 저장해 둔 장면 사본을 불러와 주세요.");
     }
   } catch {
     // Restricted storage must not prevent the safe default.
@@ -62,7 +62,7 @@ export function subscribeStudio3dAssetQuality(listener: () => void): () => void 
 export function enableStudio3dHighAssetQuality(): void {
   initializeStudio3dAssetQualitySession();
   writeRiskMarker(true);
-  publish("high", "현재 페이지에서 고품질 모델 허용 한도를 적용합니다. 3D 편집기를 닫아도 선택은 유지하며, 새로고침하면 자동 모드로 시작합니다.");
+  publish("high", "지금 페이지에 고품질 모델 허용 한도를 적용해요. 3D 편집기를 닫아도 이 선택은 유지되고, 새로고침하면 자동 모드로 다시 시작해요.");
 }
 
 export function resetStudio3dAssetQualityMode(reason?: string): void {

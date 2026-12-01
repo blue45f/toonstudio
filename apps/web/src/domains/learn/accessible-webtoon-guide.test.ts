@@ -226,7 +226,7 @@ describe("사실 근거 대조", () => {
     const controls = read("apps/web/src/domains/creator/StudioPublicationRightsControls.tsx");
     expect(controls).toContain("maxLength={1_000}");
     expect(controls).toContain("작품 대체 텍스트");
-    expect(controls).toContain("이미지를 볼 수 없는 독자도 핵심 장면을 이해할 수 있게 설명합니다.");
+    expect(controls).toContain("이미지를 볼 수 없는 독자도 핵심 장면을 이해할 수 있게 설명해요.");
     const contract = read("packages/contracts/src/creator-community-publication-contract.ts");
     expect(contract).toContain("${metadata.altText}${pageLabel}");
     expect(contract).toContain('"ALT_TEXT_REQUIRED"');

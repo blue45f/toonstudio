@@ -329,7 +329,7 @@ function convertCuloriColor(
       return {
         ok: false,
         reason: "conversion-failed",
-        detail: "색 변환 결과가 유한한 선형 RGBA가 아닙니다.",
+        detail: "색 변환 결과가 유한한 선형 RGBA가 아니에요.",
       };
     }
     const encodedUnmapped = encodeLinearVec3(unmappedLinear);
@@ -343,7 +343,7 @@ function convertCuloriColor(
         return {
           ok: false,
           reason: "conversion-failed",
-          detail: "색 공간 변환 또는 gamut mapping에 실패했습니다.",
+          detail: "색 공간 변환이나 gamut mapping에 실패했어요.",
         };
       }
       encoded = mappedEncoded;
@@ -354,7 +354,7 @@ function convertCuloriColor(
       return {
         ok: false,
         reason: "conversion-failed",
-        detail: "색 변환 결과가 유한한 선형 RGBA가 아닙니다.",
+        detail: "색 변환 결과가 유한한 선형 RGBA가 아니에요.",
       };
     }
 
@@ -368,7 +368,7 @@ function convertCuloriColor(
             ok: false,
             reason: "oracle-divergence",
             detail:
-              `선형 행렬/Culori 변환 차이가 허용치 ${ORACLE_CHANNEL_TOLERANCE}를 넘었습니다(${oracleMaxEncodedChannelDelta}).`,
+              `선형 행렬/Culori 변환 차이가 허용치 ${ORACLE_CHANNEL_TOLERANCE}를 넘었어요(${oracleMaxEncodedChannelDelta}).`,
           };
         }
       }
@@ -390,7 +390,7 @@ function convertCuloriColor(
     return {
       ok: false,
       reason: "conversion-failed",
-      detail: "색 공간 변환 또는 gamut mapping에 실패했습니다.",
+      detail: "색 공간 변환이나 gamut mapping에 실패했어요.",
     };
   }
 }
@@ -409,7 +409,7 @@ export function parseStudioColorToLinear(
     return {
       ok: false,
       reason: "invalid-color",
-      detail: "색 문자열이 비어 있거나 허용 길이를 넘었습니다.",
+      detail: "색 문자열이 비어 있거나 허용 길이를 넘었어요.",
     };
   }
   try {
@@ -418,7 +418,7 @@ export function parseStudioColorToLinear(
       return {
         ok: false,
         reason: "invalid-color",
-        detail: "지원하지 않거나 잘못된 색 문자열입니다.",
+        detail: "지원하지 않거나 잘못된 색 문자열이에요.",
       };
     }
     return convertCuloriColor(parsed, targetSpace, gamutMapping, parsed);
@@ -426,7 +426,7 @@ export function parseStudioColorToLinear(
     return {
       ok: false,
       reason: "invalid-color",
-      detail: "지원하지 않거나 잘못된 색 문자열입니다.",
+      detail: "지원하지 않거나 잘못된 색 문자열이에요.",
     };
   }
 }
@@ -441,7 +441,7 @@ export function convertStudioLinearColor(
     return {
       ok: false,
       reason: "invalid-linear-color",
-      detail: "선형 색은 유한한 RGB와 0..1 알파를 가져야 합니다.",
+      detail: "선형 색에는 유한한 RGB와 0..1 알파가 있어야 해요.",
     };
   }
   if (gamutMapping === "none" && input.space === targetSpace) {
@@ -500,7 +500,7 @@ export function buildStudioPerceptualColorRamp(
     return {
       ok: false,
       reason: "invalid-step-count",
-      detail: `색상 램프는 2..${MAX_RAMP_STOPS}개 정지점과 2..${MAX_RAMP_STEPS}개 샘플이 필요합니다.`,
+      detail: `색상 램프는 2..${MAX_RAMP_STOPS}개 정지점과 2..${MAX_RAMP_STEPS}개 샘플이 필요해요.`,
     };
   }
   if (
@@ -511,7 +511,7 @@ export function buildStudioPerceptualColorRamp(
     return {
       ok: false,
       reason: "invalid-color",
-      detail: "램프 정지점에 잘못된 색 문자열이 있습니다.",
+      detail: "램프 정지점에 잘못된 색 문자열이 있어요.",
     };
   }
 
@@ -531,7 +531,7 @@ export function buildStudioPerceptualColorRamp(
         return {
           ok: false,
           reason: "conversion-failed",
-          detail: `OKLCH 램프 ${index}번 샘플을 만들지 못했습니다.`,
+          detail: `OKLCH 램프 ${index}번 샘플을 만들지 못했어요.`,
         };
       }
       const color: CuloriColor = {
@@ -555,7 +555,7 @@ export function buildStudioPerceptualColorRamp(
     return {
       ok: false,
       reason: "invalid-color",
-      detail: "램프 정지점 색을 해석하지 못했습니다.",
+      detail: "램프 정지점 색을 읽지 못했어요.",
     };
   }
 }
@@ -645,7 +645,7 @@ export function studioColorDeltaE2000(
     return {
       ok: false,
       reason: "invalid-linear-color",
-      detail: "Delta-E 입력은 유한한 정규 선형 색이어야 합니다.",
+      detail: "Delta-E 입력은 유한한 정규 선형 색이어야 해요.",
     };
   }
   try {
@@ -655,7 +655,7 @@ export function studioColorDeltaE2000(
       return {
         ok: false,
         reason: "conversion-failed",
-        detail: "Delta-E 계산에 실패했습니다.",
+        detail: "Delta-E 계산에 실패했어요.",
       };
     }
     const delta = ciede2000FromLab(
@@ -671,13 +671,13 @@ export function studioColorDeltaE2000(
       : {
           ok: false,
           reason: "conversion-failed",
-          detail: "Delta-E 결과가 유한하지 않습니다.",
+          detail: "Delta-E 결과가 유한하지 않아요.",
         };
   } catch {
     return {
       ok: false,
       reason: "conversion-failed",
-      detail: "Delta-E 계산에 실패했습니다.",
+      detail: "Delta-E 계산에 실패했어요.",
     };
   }
 }

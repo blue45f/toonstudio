@@ -323,7 +323,7 @@ describe("StudioIsometricGridPanel", () => {
     expect(onInsertPrimitive).toHaveBeenCalledOnce();
     expect(insert.disabled).toBe(true);
     expect(insert.getAttribute("aria-busy")).toBe("true");
-    expect(screen.getByRole("status").textContent).toContain("생성하고 있습니다");
+    expect(screen.getByRole("status").textContent).toContain("만들고 있어요");
     expect((screen.getByRole("combobox", {
       name: "아이소메트릭 입체 종류",
     }) as HTMLSelectElement).disabled).toBe(true);

@@ -35,7 +35,7 @@ export function StudioWriterRoomPanelFooter({
       style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
     >
       <span className="hidden min-w-0 flex-1 truncate text-[0.68rem] text-fg-3 sm:block">
-        변경 내용은 현재 작품 문서와 함께 저장됩니다. · Esc로 닫기
+        변경 내용은 현재 작품 문서와 함께 저장돼요. · Esc로 닫기
       </span>
       <button
         type="button"

@@ -140,7 +140,7 @@ export function StudioEmeresLibraryPanel({
     setDoneMsg(null);
     if (storageState === "memory") {
       setItems((current) => memoryUpdate(current));
-      setDoneMsg(`${successMessage} 세션 메모리에만 유지됩니다.`);
+      setDoneMsg(`${successMessage} 세션 메모리에만 남아 있어요.`);
       mutationBusyRef.current = false;
       setMutationBusy(false);
       return;
@@ -171,7 +171,7 @@ export function StudioEmeresLibraryPanel({
     void commitMutation(
       () => repository.delete(id),
       (current) => deleteEmeresLibraryItemInMemory(current, id),
-      "틀을 삭제했습니다.",
+      "틀을 삭제했어요.",
     );
   }
 
@@ -188,7 +188,7 @@ export function StudioEmeresLibraryPanel({
     void commitMutation(
       () => repository.rename(id, name),
       (current) => renameEmeresLibraryItemInMemory(current, id, name),
-      "이름을 변경했습니다.",
+      "이름을 바꿨어요.",
     );
   }
 
@@ -202,7 +202,7 @@ export function StudioEmeresLibraryPanel({
     void commitMutation(
       () => repository.setCategory(id, category),
       (current) => setEmeresLibraryItemCategoryInMemory(current, id, category),
-      "분류를 변경했습니다.",
+      "분류를 바꿨어요.",
     );
   }
 

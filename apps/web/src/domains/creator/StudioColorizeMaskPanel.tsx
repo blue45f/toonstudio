@@ -89,13 +89,13 @@ export function StudioColorizeMaskPanel({
     : !hasMask
       ? r44CreatorStatusText("r44cat1.creator.colorizeMask.noMaskStatus", "힌트 채색 마스크를 추가하면 선화 위에 색 힌트를 몇 획 그어 영역별로 한 번에 칠할 수 있어요. 선화 원본은 바뀌지 않아요.")
       : !enabled
-        ? "마스크가 꺼져 있어요(힌트는 남아있음) — 다시 켜면 이전 상태 그대로 적용됩니다."
+        ? "마스크가 꺼져 있어요. 힌트는 남아 있어서 다시 켜면 이전 상태 그대로 적용돼요."
         : hintCount === 0
           ? "힌트 색을 고르고 '힌트 그리기'를 켠 뒤, 칠할 영역 안에 짧게 획을 그어 주세요."
           : stale
-            ? "힌트나 설정이 바뀌었어요. '다시 채색'을 누르면 새 결과로 갱신됩니다(선화는 그대로예요)."
+            ? "힌트나 설정이 바뀌었어요. '다시 채색'을 누르면 새 결과로 바뀌고, 선화는 그대로예요."
             : paintActive
-              ? "캔버스를 드래그해 힌트 획을 그리세요. 손을 떼면 획이 힌트 목록에 쌓입니다."
+              ? "캔버스를 드래그해 힌트 획을 그리세요. 손을 떼면 획이 힌트 목록에 쌓여요."
               : "힌트를 더 긋거나 설정을 바꾼 뒤 '다시 채색'으로 결과를 갱신할 수 있어요.";
 
   return (
@@ -108,7 +108,7 @@ export function StudioColorizeMaskPanel({
         <p className="flex items-center gap-1.5 text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">
           <PaintBucket size={12} aria-hidden />
           힌트 채색 마스크
-          <StudioAiConnectionBadge kind="local" detail="굽기는 상위 호스트가 로컬 전파 알고리즘으로 실행합니다." />
+          <StudioAiConnectionBadge kind="local" detail="굽기는 이 기기에서 로컬 전파 알고리즘으로 실행해요." />
         </p>
         {busy && (
           <Loader2
@@ -125,7 +125,7 @@ export function StudioColorizeMaskPanel({
           onClick={onAddMask}
           disabled={busy}
           aria-describedby={statusId}
-          title="이 선화 레이어에 힌트 채색 마스크를 추가합니다. 선화 원본은 바뀌지 않아요."
+          title="이 선화 레이어에 힌트 채색 마스크를 추가해요. 선화 원본은 바뀌지 않아요."
           className={cn(PANEL_CHIP_CLASS, "flex w-full min-w-0 items-center justify-center gap-1")}
         >
           <Plus className="size-3" aria-hidden />
@@ -138,7 +138,7 @@ export function StudioColorizeMaskPanel({
               active={paintActive}
               disabled={busy || !enabled}
               onClick={onTogglePaintActive}
-              title="켜고 캔버스를 드래그하면 힌트 획을 그립니다."
+              title="켠 뒤 캔버스를 드래그하면 힌트 획을 그려요."
             >
               <Brush className="size-3" aria-hidden />
               힌트 그리기
@@ -147,7 +147,7 @@ export function StudioColorizeMaskPanel({
               active={transparentMode}
               disabled={busy || !enabled}
               onClick={() => onTransparentModeChange(!transparentMode)}
-              title="투명 마커: 이 획이 닿은 영역은 색을 칠하지 않고 투명으로 남깁니다."
+              title="투명 마커예요. 이 획이 닿은 곳은 색을 칠하지 않고 투명하게 남겨요."
             >
               <Eraser className="size-3" aria-hidden />
               투명 힌트
@@ -156,7 +156,7 @@ export function StudioColorizeMaskPanel({
               active={enabled}
               disabled={busy}
               onClick={onToggleEnabled}
-              title={enabled ? "마스크를 끕니다(힌트 데이터는 남아요)." : "마스크를 다시 켭니다."}
+              title={enabled ? "마스크를 꺼요. 힌트 데이터는 남아요." : "마스크를 다시 켜요."}
             >
               {enabled ? <Eye className="size-3" aria-hidden /> : <EyeOff className="size-3" aria-hidden />}
               {enabled ? "켜짐" : "꺼짐"}
@@ -216,7 +216,7 @@ export function StudioColorizeMaskPanel({
                 active={params.limitToLayerBounds}
                 disabled={busy || !enabled}
                 onClick={() => onParamsChange({ limitToLayerBounds: !params.limitToLayerBounds })}
-                title="선화와 힌트가 있는 범위로만 계산해 큰 페이지에서 빠르게 채색합니다."
+                title="선화와 힌트가 있는 범위만 계산해서 큰 페이지도 빠르게 채색해요."
               >
                 레이어 범위만 계산
               </StudioToggleChip>
@@ -252,7 +252,7 @@ export function StudioColorizeMaskPanel({
               onClick={onBake}
               disabled={busy || !enabled || hintCount === 0}
               aria-describedby={statusId}
-              title="힌트를 영역별로 전파해 새 채색 레이어로 굽습니다. 선화는 바뀌지 않아요."
+              title="힌트를 영역마다 퍼뜨려 새 채색 레이어로 구워요. 선화는 바뀌지 않아요."
               className={cn(
                 PANEL_CHIP_CLASS,
                 "flex min-w-0 items-center justify-center gap-1",
@@ -267,7 +267,7 @@ export function StudioColorizeMaskPanel({
               onClick={onDeleteMask}
               disabled={busy}
               aria-describedby={statusId}
-              title="마스크와 힌트를 지웁니다. 선화와 기존 채색 레이어는 그대로 남습니다."
+              title="마스크와 힌트를 지워요. 선화와 기존 채색 레이어는 그대로 남아요."
               className={cn(PANEL_CHIP_CLASS, "flex min-w-0 items-center justify-center gap-1")}
             >
               <Trash2 className="size-3" aria-hidden />

@@ -140,7 +140,7 @@ describe("createStudioColorRangeWorkerSession", () => {
     const session = createStudioColorRangeWorkerSession({ executionMode: "direct" });
 
     await expect(session.run(input)).rejects.toThrow(
-      "편집 화면 멈춤을 막기 위해 메인 스레드에서 계산하지 않습니다",
+      "편집 화면이 멈추지 않도록 메인 스레드에서 계산하지 않아요",
     );
     expect(input.data.byteLength).toBe(width * height * 4);
     session.dispose();
@@ -369,7 +369,7 @@ describe("createStudioColorRangeWorkerSession", () => {
     worker.emitRaw(response(worker.messages[0]!.requestId));
 
     await expect(pending).rejects.toThrow(
-      "Worker가 올바르지 않은 선택 결과를 반환했습니다",
+      "Worker가 올바르지 않은 선택 결과를 보냈어요",
     );
     expect(worker.terminateCount).toBe(1);
     session.dispose();

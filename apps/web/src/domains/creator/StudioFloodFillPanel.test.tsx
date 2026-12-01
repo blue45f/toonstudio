@@ -101,7 +101,7 @@ describe("StudioFloodFillPanel advanced-fill presentation", () => {
     const html = renderPanel();
 
     expect(html).toContain("고급 채우기");
-    expect(html).toContain("메인 캔버스에서 선화 안쪽을 바로 채웁니다.");
+    expect(html).toContain("메인 캔버스에서 선화 안쪽을 바로 채워요.");
     expect(html).toContain("브라우저 로컬");
     expect(html).toContain('aria-pressed="false"');
     expect(html).toContain("캔버스에서 채우기");
@@ -183,14 +183,14 @@ describe("StudioFloodFillPanel advanced-fill presentation", () => {
     const cancelButton = openingButtonForText(activeBusyHtml, "계산 취소");
     expect(cancelButton).not.toContain('disabled=""');
     expect(activeBusyHtml).toContain(
-      "진행 중에도 이 버튼으로 계산과 채우기 도구를 종료할 수 있습니다."
+      "진행 중에도 이 버튼으로 계산과 채우기 도구를 끝낼 수 있어요."
     );
 
     const inactiveBusyHtml = renderPanel({ active: false, busy: true });
     const busyButton = openingButtonForText(inactiveBusyHtml, "계산 중…");
     expect(busyButton).toContain('disabled=""');
     expect(inactiveBusyHtml).not.toContain("계산 취소");
-    expect(inactiveBusyHtml).toContain("이전 계산이 끝나면 채우기 도구를 다시 켤 수 있습니다.");
+    expect(inactiveBusyHtml).toContain("이전 계산이 끝나면 채우기 도구를 다시 켤 수 있어요.");
   });
 
   it("documents the current compositing boundary and summarizes engine diagnostics", () => {
@@ -201,9 +201,9 @@ describe("StudioFloodFillPanel advanced-fill presentation", () => {
       diagnostics: DIAGNOSTICS,
     });
 
-    expect(html).toContain("보이는 래스터 원본만 합성하고 편집 대상은 제외합니다.");
-    expect(html).toContain("필터·마스크·기울임");
-    expect(html).toContain("혼합 모드·아래 레이어 클리핑·페이지 색보정");
+    expect(html).toContain("보이는 래스터 원본만 합성하고 편집 대상은 빼요.");
+    expect(html).toContain("필터, 마스크, 기울임");
+    expect(html).toContain("혼합 모드, 아래 레이어 클리핑, 페이지 색보정");
     expect(html).toContain('aria-live="polite"');
     expect(html).toContain("참조 선화를 기준으로 채웠어요.");
     expect(html).toContain("1,250px");

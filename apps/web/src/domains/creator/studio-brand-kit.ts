@@ -211,7 +211,7 @@ function canonicalBrandKitLibrary(values: readonly unknown[]): BrandKit[] {
   if (values.length > MAX_BRAND_KITS) {
     throw new StudioBrandKitLibraryError(
       "library-too-large",
-      `브랜드 킷은 ${MAX_BRAND_KITS}개를 넘을 수 없습니다.`,
+      `브랜드 킷은 ${MAX_BRAND_KITS}개까지만 저장할 수 있어요.`,
     );
   }
   const ids = new Set<string>();
@@ -220,7 +220,7 @@ function canonicalBrandKitLibrary(values: readonly unknown[]): BrandKit[] {
     if (!kit || ids.has(kit.id)) {
       throw new StudioBrandKitLibraryError(
         "invalid-kit",
-        "브랜드 킷 라이브러리에 손상되거나 중복된 항목이 있습니다.",
+        "브랜드 킷 라이브러리에 손상되거나 중복된 항목이 있어요.",
       );
     }
     ids.add(kit.id);
@@ -241,7 +241,7 @@ export function serializeStudioBrandKitLibrary(values: readonly BrandKit[]): str
   if (new TextEncoder().encode(serialized).byteLength > MAX_BRAND_KIT_LIBRARY_SERIALIZED_BYTES) {
     throw new StudioBrandKitLibraryError(
       "library-too-large",
-      "브랜드 킷 라이브러리가 SQLite 저장 상한을 넘었습니다.",
+      "브랜드 킷 라이브러리가 SQLite 저장 상한을 넘었어요.",
     );
   }
   return serialized;
@@ -254,17 +254,17 @@ export function parseCanonicalStudioBrandKitLibrary(raw: string): BrandKit[] {
   ) {
     throw new StudioBrandKitLibraryError(
       "library-too-large",
-      "브랜드 킷 저장값이 허용 크기를 넘었습니다.",
+      "브랜드 킷 저장값이 허용 크기를 넘었어요.",
     );
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    throw new StudioBrandKitLibraryError("corrupt-data", "브랜드 킷 JSON이 손상되었습니다.");
+    throw new StudioBrandKitLibraryError("corrupt-data", "브랜드 킷 JSON이 손상됐어요.");
   }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new StudioBrandKitLibraryError("corrupt-data", "브랜드 킷 envelope가 올바르지 않습니다.");
+    throw new StudioBrandKitLibraryError("corrupt-data", "브랜드 킷 envelope가 올바르지 않아요.");
   }
   const envelope = parsed as Record<string, unknown>;
   if (
@@ -273,11 +273,11 @@ export function parseCanonicalStudioBrandKitLibrary(raw: string): BrandKit[] {
     || envelope.version !== 1
     || !Array.isArray(envelope.items)
   ) {
-    throw new StudioBrandKitLibraryError("corrupt-data", "브랜드 킷 저장 계약이 올바르지 않습니다.");
+    throw new StudioBrandKitLibraryError("corrupt-data", "브랜드 킷 저장 형식이 올바르지 않아요.");
   }
   const items = canonicalBrandKitLibrary(envelope.items);
   if (serializeStudioBrandKitLibrary(items) !== raw) {
-    throw new StudioBrandKitLibraryError("corrupt-data", "브랜드 킷 저장값이 canonical 형식이 아닙니다.");
+    throw new StudioBrandKitLibraryError("corrupt-data", "브랜드 킷 저장값이 표준 형식이 아니에요.");
   }
   return items;
 }
@@ -289,13 +289,13 @@ export function upsertBrandKitInMemory(
   const current = canonicalBrandKitLibrary(values);
   const canonical = canonicalBrandKit(kit);
   if (!canonical) {
-    throw new StudioBrandKitLibraryError("invalid-kit", "유효하지 않은 브랜드 킷입니다.");
+    throw new StudioBrandKitLibraryError("invalid-kit", "올바르지 않은 브랜드 킷이에요.");
   }
   const exists = current.some((item) => item.id === canonical.id);
   if (!exists && current.length >= MAX_BRAND_KITS) {
     throw new StudioBrandKitLibraryError(
       "library-too-large",
-      `브랜드 킷은 ${MAX_BRAND_KITS}개를 넘을 수 없습니다. 기존 킷을 먼저 삭제해 주세요.`,
+      `브랜드 킷은 ${MAX_BRAND_KITS}개까지만 만들 수 있어요. 기존 킷을 먼저 지워 주세요.`,
     );
   }
   return [canonical, ...current.filter((item) => item.id !== canonical.id)];
@@ -311,7 +311,7 @@ export function renameBrandKitInMemory(
   const trimmed = name.trim();
   if (!trimmed) return current;
   if (trimmed.length > MAX_BRAND_KIT_NAME_LENGTH || !Number.isSafeInteger(now) || now < 0) {
-    throw new StudioBrandKitLibraryError("invalid-kit", "브랜드 킷 이름 또는 수정 시각이 올바르지 않습니다.");
+    throw new StudioBrandKitLibraryError("invalid-kit", "브랜드 킷 이름이나 수정 시각이 올바르지 않아요.");
   }
   return current.map((kit) => kit.id === id
     ? { ...kit, name: trimmed, updatedAt: Math.max(kit.createdAt, now) }

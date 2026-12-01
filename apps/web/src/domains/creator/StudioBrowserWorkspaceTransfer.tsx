@@ -20,7 +20,7 @@ export function StudioBrowserWorkspaceTransfer({ profile, onImport, editorHref, 
   async function copy(value: string) {
     try {
       await navigator.clipboard.writeText(value);
-      setNotice({ text: "복사했습니다. 다른 브라우저에서 붙여넣어 주세요.", error: false });
+      setNotice({ text: "복사했어요. 다른 브라우저에서 붙여 넣어 주세요.", error: false });
     } catch {
       setNotice({ text: panelStatusText("studio.panelStatus.browserTransfer.clipboardUnavailable", "클립보드를 사용할 수 없어요. 입력란의 내용을 직접 선택해 복사해 주세요."), error: true });
     }
@@ -28,11 +28,11 @@ export function StudioBrowserWorkspaceTransfer({ profile, onImport, editorHref, 
   function importProfile() {
     const decoded = decodeStudioBrowserWorkspace(text);
     if (!decoded) {
-      setNotice({ text: "올바른 탭·창 배치 설정이 아닙니다. 기존 설정은 유지됩니다.", error: true });
+      setNotice({ text: "올바른 탭·창 배치 설정이 아니에요. 기존 설정은 그대로 남아 있어요. 복사한 설정을 다시 확인해 주세요.", error: true });
       return;
     }
     onImport(decoded);
-    setNotice({ text: "배치 설정을 가져왔습니다. 고정 화면을 하나씩 열어 복원해 주세요.", error: false });
+    setNotice({ text: "배치 설정을 가져왔어요. 고정 화면을 하나씩 열어 복원해 주세요.", error: false });
   }
   return (
     <details className="rounded-xl border border-line bg-card/60 p-3">
@@ -41,9 +41,9 @@ export function StudioBrowserWorkspaceTransfer({ profile, onImport, editorHref, 
       </summary>
       <div className="space-y-3 pt-2">
         <p className="text-xs leading-relaxed text-fg-3">
-          같은 브라우저·프로필의 동일 사이트 탭과 창만 실시간 연결됩니다.
-          Chrome ↔ Safari, 다른 프로필·시크릿 창은 연결되지 않습니다.
-          배치 설정에는 고정 화면과 열기 방식만 포함되며 원고·로그인·세션 정보는 포함되지 않습니다.
+          같은 브라우저와 같은 프로필에서 연 이 사이트의 탭과 창만 실시간으로 연결돼요.
+          Chrome과 Safari 사이, 다른 프로필이나 시크릿 창과는 연결되지 않아요.
+          배치 설정에는 고정 화면과 열기 방식만 들어 있고, 원고나 로그인, 세션 정보는 들어 있지 않아요.
         </p>
         <div className="flex flex-wrap gap-2">
           <button type="button" className={CONTROL} disabled={disabled} onClick={() => {
@@ -62,7 +62,7 @@ export function StudioBrowserWorkspaceTransfer({ profile, onImport, editorHref, 
           <div className="space-y-2 border-t border-line pt-3">
             <p className="text-xs leading-relaxed text-fg-3">
               서버 저장을 완료한 뒤 다른 브라우저에서 같은 계정으로 로그인하세요.
-              이 주소는 작품을 다시 여는 링크이며 저장 전 변경사항과 로컬 원고는 전송하지 않습니다.
+              이 주소는 작품을 다시 여는 링크예요. 저장하지 않은 변경 사항과 로컬 원고는 보내지 않아요.
               두 브라우저에서 동시에 편집하지 말고 저장 후 작업을 넘겨 주세요.
             </p>
             <label htmlFor={`${id}-editor`} className="block text-xs font-medium text-fg-2">저장된 작품 주소</label>

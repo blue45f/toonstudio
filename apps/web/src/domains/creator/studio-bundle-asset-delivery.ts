@@ -114,7 +114,7 @@ function curationText(asset: Record<string, unknown>, key: string, fallback: str
   const value = asset[key];
   if (value === undefined) return fallback;
   if (typeof value !== "string" || value.length > maximum || hasControlCharacter(value)) {
-    throw new TypeError("에셋 검수 기록 형식이 올바르지 않습니다.");
+    throw new TypeError("소재 검수 기록 형식이 올바르지 않아요.");
   }
   return value.trim() || fallback;
 }
@@ -122,7 +122,7 @@ function curationText(asset: Record<string, unknown>, key: string, fallback: str
 function curationBoolean(asset: Record<string, unknown>, key: string): boolean {
   const value = asset[key];
   if (value !== undefined && typeof value !== "boolean") {
-    throw new TypeError("에셋 검수 기록 형식이 올바르지 않습니다.");
+    throw new TypeError("소재 검수 기록 형식이 올바르지 않아요.");
   }
   return value === true;
 }
@@ -142,28 +142,28 @@ function parseDeclaredHttpsUrl(value: unknown, message: string): URL {
 function parseLicenseDeclarations(pack: Record<string, unknown>): ReadonlyMap<string, LicenseDeclaration> | null {
   if (pack.licenses === undefined) return null;
   if (!Array.isArray(pack.licenses) || pack.licenses.length === 0) {
-    throw new TypeError("팩 라이선스 선언 형식이 올바르지 않습니다.");
+    throw new TypeError("팩 라이선스 선언 형식이 올바르지 않아요.");
   }
   const declarations = new Map<string, LicenseDeclaration>();
   for (const input of pack.licenses) {
     const declaration = record(input);
-    if (!declaration) throw new TypeError("팩 라이선스 선언 형식이 올바르지 않습니다.");
-    const id = requiredText(declaration.id, 80, "팩 라이선스 선언 형식이 올바르지 않습니다.");
+    if (!declaration) throw new TypeError("팩 라이선스 선언 형식이 올바르지 않아요.");
+    const id = requiredText(declaration.id, 80, "팩 라이선스 선언 형식이 올바르지 않아요.");
     if (declarations.has(id)) {
-      throw new TypeError("팩 라이선스 선언이 중복되거나 올바르지 않습니다.");
+      throw new TypeError("팩 라이선스 선언이 중복됐거나 올바르지 않아요.");
     }
-    const provider = requiredText(declaration.provider, 80, "팩 라이선스 선언 형식이 올바르지 않습니다.");
-    const sourceHost = requiredText(declaration.sourceHost, 253, "팩 라이선스 선언 형식이 올바르지 않습니다.").toLowerCase();
+    const provider = requiredText(declaration.provider, 80, "팩 라이선스 선언 형식이 올바르지 않아요.");
+    const sourceHost = requiredText(declaration.sourceHost, 253, "팩 라이선스 선언 형식이 올바르지 않아요.").toLowerCase();
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)+$/u.test(sourceHost)) {
-      throw new TypeError("팩 라이선스 선언의 출처 호스트가 올바르지 않습니다.");
+      throw new TypeError("팩 라이선스 선언의 출처 호스트가 올바르지 않아요.");
     }
     let deedUrl: string | null = null;
     if (declaration.deedUrl !== undefined && declaration.deedUrl !== null) {
-      parseDeclaredHttpsUrl(declaration.deedUrl, "팩 라이선스 선언의 deed URL이 올바르지 않습니다.");
+      parseDeclaredHttpsUrl(declaration.deedUrl, "팩 라이선스 선언의 deed URL이 올바르지 않아요.");
       deedUrl = declaration.deedUrl as string;
     }
     if (id.toLowerCase() === CC0_LICENSE_ID && deedUrl !== CC0_DEED_URL) {
-      throw new TypeError("CC0 라이선스 선언에는 공식 deed URL이 필요합니다.");
+      throw new TypeError("CC0 라이선스 선언에는 공식 deed URL이 필요해요.");
     }
     declarations.set(id, Object.freeze({provider, sourceHost, deedUrl}));
   }
@@ -174,11 +174,11 @@ function parsePack(value: unknown): ReadonlyMap<string, LicenseDeclaration> | nu
   const pack = record(value);
   if (!pack || typeof pack.id !== "string" || pack.id.length === 0 || pack.id.length > 80
     || hasControlCharacter(pack.id)) {
-    throw new TypeError("에셋 팩 선언이 올바르지 않습니다.");
+    throw new TypeError("소재 팩 선언이 올바르지 않아요.");
   }
   // 서비스 내 사용 전용 팩이라는 선언이 없으면 이 로더의 대상이 아니다.
   if (pack.inServiceOnly !== true || pack.downloadable !== false) {
-    throw new TypeError("서비스 내 사용 전용으로 선언되지 않은 팩은 번들 렌더 로더로 불러올 수 없습니다.");
+    throw new TypeError("서비스 안에서만 쓰도록 선언되지 않은 팩은 번들 렌더 로더로 불러올 수 없어요.");
   }
   return parseLicenseDeclarations(pack);
 }
@@ -196,42 +196,42 @@ function verifyLicense(
   rights: StudioBundleAssetRights,
 ): {licenseId: string; licenseUrl: string | null; provider: string; sourceUrl: string} {
   const license = record(asset.license);
-  if (!license) throw new TypeError("에셋 라이선스 기록이 없습니다.");
-  const licenseId = requiredText(license.id, 80, "에셋 라이선스 식별자가 올바르지 않습니다.");
+  if (!license) throw new TypeError("소재 라이선스 기록이 없어요.");
+  const licenseId = requiredText(license.id, 80, "소재 라이선스 식별자가 올바르지 않아요.");
   const cc0 = licenseId.toLowerCase() === CC0_LICENSE_ID;
   if (cc0 && (rights.status !== "public-domain" || rights.licenseName.toLowerCase() !== CC0_LICENSE_ID)) {
-    throw new TypeError("CC0 표기는 원장의 공개 이용 권리와 라이선스 이름이 일치해야 합니다.");
+    throw new TypeError("CC0로 표기하려면 원장의 공개 이용 권리와 라이선스 이름이 일치해야 해요.");
   }
-  const provider = requiredText(license.provider, 80, "에셋 제공자 기록이 올바르지 않습니다.");
-  const source = parseDeclaredHttpsUrl(license.sourceUrl, "에셋 출처 URL이 올바르지 않습니다.");
+  const provider = requiredText(license.provider, 80, "소재 제공자 기록이 올바르지 않아요.");
+  const source = parseDeclaredHttpsUrl(license.sourceUrl, "소재 출처 URL이 올바르지 않아요.");
   if (license.commercialUse !== true || license.inServiceOnly !== true
     || (cc0 ? typeof license.redistributionAllowed !== "boolean" : license.redistributionAllowed !== false)) {
-    throw new TypeError("상업 사용·서비스 내 전용 조건을 충족하지 않는 라이선스입니다.");
+    throw new TypeError("상업 사용과 서비스 안 전용 조건을 채우지 못하는 라이선스예요.");
   }
   if (license.checkedOn !== undefined && license.checkedOn !== null
     && (typeof license.checkedOn !== "string" || !/^\d{4}-\d{2}-\d{2}$/u.test(license.checkedOn))) {
-    throw new TypeError("라이선스 확인일 형식이 올바르지 않습니다.");
+    throw new TypeError("라이선스 확인일 형식이 올바르지 않아요.");
   }
   let licenseUrl: string | null = null;
   if (license.url !== undefined && license.url !== null) {
-    parseDeclaredHttpsUrl(license.url, "라이선스 deed URL이 올바르지 않습니다.");
+    parseDeclaredHttpsUrl(license.url, "라이선스 deed URL이 올바르지 않아요.");
     licenseUrl = license.url as string;
   }
   if (cc0 && licenseUrl !== CC0_DEED_URL) {
-    throw new TypeError("CC0 에셋에는 공식 deed URL이 필요합니다.");
+    throw new TypeError("CC0 소재에는 공식 deed URL이 필요해요.");
   }
   const facts: LicenseDeclaration = {provider, sourceHost: source.hostname, deedUrl: licenseUrl};
   const declared = declarations?.get(licenseId);
   if (declarations) {
     if (!declared || declared.provider !== provider || declared.sourceHost !== source.hostname
       || declared.deedUrl !== licenseUrl) {
-      throw new TypeError("팩이 선언하지 않은 라이선스입니다.");
+      throw new TypeError("팩에 선언되지 않은 라이선스예요.");
     }
   } else {
     const previous = derived.get(licenseId);
     if (previous && (previous.provider !== provider || previous.sourceHost !== source.hostname
       || previous.deedUrl !== licenseUrl)) {
-      throw new TypeError("같은 라이선스 식별자에 서로 다른 선언이 섞여 있습니다.");
+      throw new TypeError("같은 라이선스 식별자에 서로 다른 선언이 섞여 있어요.");
     }
     derived.set(licenseId, Object.freeze(facts));
   }
@@ -242,7 +242,7 @@ function parseOptionalText(asset: Record<string, unknown>, key: string, maximum:
   const value = asset[key];
   if (value === undefined || value === null) return undefined;
   if (typeof value !== "string" || value.length === 0 || value.length > maximum || hasControlCharacter(value)) {
-    throw new TypeError("에셋 파생 기록 형식이 올바르지 않습니다.");
+    throw new TypeError("소재 파생 기록 형식이 올바르지 않아요.");
   }
   return value;
 }
@@ -252,7 +252,7 @@ function parseStringList(asset: Record<string, unknown>, key: string, maximumEnt
   if (value === undefined) return Object.freeze([]);
   if (!Array.isArray(value) || value.length > maximumEntries
     || value.some((entry) => typeof entry !== "string" || entry.length === 0 || entry.length > 80 || hasControlCharacter(entry))) {
-    throw new TypeError("에셋 검수 기록 형식이 올바르지 않습니다.");
+    throw new TypeError("소재 검수 기록 형식이 올바르지 않아요.");
   }
   return Object.freeze([...value] as string[]);
 }
@@ -265,12 +265,12 @@ function parseStringList(asset: Record<string, unknown>, key: string, maximumEnt
 function parseLedgerRights(asset: Record<string, unknown>): StudioBundleAssetRights | null {
   if (asset.rights === undefined || asset.rights === null) return null;
   const rights = record(asset.rights);
-  const malformed = "에셋 권리 블록 형식이 올바르지 않습니다.";
+  const malformed = "소재 권리 블록 형식이 올바르지 않아요.";
   if (!rights) throw new TypeError(malformed);
   // 알려진 키만 읽고 모르는 키는 무시한다 — 늦게 갱신된 JS와 새 매니페스트가 만나도 패널이 깨지지 않게 하고, 정확한 키 일치는 CI가 본다.
   // 다운로드 동선 필드는 어느 층위에서도 거부한다.
   if (DOWNLOAD_FIELD_KEYS.some((key) => Object.hasOwn(rights, key))) throw new TypeError(malformed);
-  if (rights.serve !== "allow") throw new TypeError("서빙이 허용되지 않은 팩의 에셋은 렌더 매니페스트에 있을 수 없습니다.");
+  if (rights.serve !== "allow") throw new TypeError("제공이 허용되지 않은 팩의 소재는 렌더 매니페스트에 넣을 수 없어요.");
   if (typeof rights.status !== "string" || !RIGHTS_STATUSES.includes(rights.status)
     || typeof rights.commercialUse !== "boolean" || typeof rights.attributionRequired !== "boolean") {
     throw new TypeError(malformed);
@@ -288,7 +288,7 @@ function parseLedgerRights(asset: Record<string, unknown>): StudioBundleAssetRig
 function slotFilePath(slotId: string, path: string): string {
   const directory = `assets/${slotId}/`;
   if (!path.startsWith(directory) || path.slice(directory.length).includes("/")) {
-    throw new TypeError("에셋 파일은 자기 슬롯 폴더 안에 있어야 합니다.");
+    throw new TypeError("소재 파일은 자기 슬롯 폴더 안에 있어야 해요.");
   }
   return path;
 }
@@ -296,7 +296,7 @@ function slotFilePath(slotId: string, path: string): string {
 export function studioBundleAssetUrl(relativePath: string): string {
   if (!/^(?:assets|previews)\/[a-zA-Z0-9_./-]+\.(?:webp|png|jpg)$/u.test(relativePath)
     || relativePath.split("/").some(part => !part || part === "." || part === "..")) {
-    throw new TypeError("허용되지 않은 내장 에셋 경로입니다.");
+    throw new TypeError("허용되지 않은 내장 소재 경로예요.");
   }
   return STUDIO_BUNDLE_DELIVERY_ROOT + relativePath;
 }
@@ -304,7 +304,7 @@ export function studioBundleAssetUrl(relativePath: string): string {
 export function parseStudioBundleCatalog(value: unknown): readonly StudioBundleAsset[] {
   const manifest = record(value);
   if (manifest?.schema !== "toonstudio.asset-delivery.v1" || !Array.isArray(manifest.assets)
-    || manifest.assets.length > 2400) throw new TypeError("에셋 목록 형식이 올바르지 않습니다.");
+    || manifest.assets.length > 2400) throw new TypeError("소재 목록 형식이 올바르지 않아요.");
   const declarations = parsePack(manifest.pack);
   const derived = new Map<string, LicenseDeclaration>();
   const ids = new Set<string>();
@@ -312,12 +312,12 @@ export function parseStudioBundleCatalog(value: unknown): readonly StudioBundleA
   for (const input of manifest.assets) {
     const asset = record(input);
     if (!asset || typeof asset.id !== "string" || !/^[a-z0-9-]{1,200}$/u.test(asset.id) || ids.has(asset.id)) {
-      throw new TypeError("에셋 식별자가 올바르지 않거나 중복됩니다.");
+      throw new TypeError("소재 식별자가 올바르지 않거나 중복돼요.");
     }
     ids.add(asset.id);
     // 렌더 결과물만 나가는 팩이라 다운로드 동선을 실은 항목은 초안 슬롯이라도 허용하지 않는다.
     if (DOWNLOAD_FIELD_KEYS.some((key) => Object.hasOwn(asset, key)) || asset.downloadable === true) {
-      throw new TypeError("다운로드 동선을 포함할 수 없는 팩입니다.");
+      throw new TypeError("다운로드 경로를 넣을 수 없는 팩이에요.");
     }
     // 렌더 전 초안 슬롯(curationStatus가 draft-로 시작)은 납품 가능한 에셋이 아니라 건너뜐다.
     // 무결성 필드가 채워진 완성 항목만 아래 전수 검증을 통과해야 노출된다.
@@ -333,32 +333,32 @@ export function parseStudioBundleCatalog(value: unknown): readonly StudioBundleA
       || typeof asset.category !== "string" || asset.category.length > 80
       || typeof asset.path !== "string" || typeof asset.sha256 !== "string" || !SHA256.test(asset.sha256)
       || !Number.isSafeInteger(asset.bytes) || Number(asset.bytes) <= 0 || Number(asset.bytes) > MAX_IMAGE_BYTES) {
-      throw new TypeError("에셋 출처·해시·종류 검증에 실패했습니다.");
+      throw new TypeError("소재의 출처, 해시, 종류 검증에 실패했어요.");
     }
     const license = verifyLicense(asset, declarations, derived, rights);
     // 권리 블록은 슬롯 단위라 이미지 파일도 그 슬롯의 폴더 안에 있어야 한다 — 다른 슬롯(닫힌 팩)의 파일을 가리켜 전달하지 못하게 한다.
     studioBundleAssetUrl(slotFilePath(asset.id, asset.path));
     if (asset.previewPath !== undefined) {
-      if (typeof asset.previewPath !== "string") throw new TypeError("에셋 미리보기 경로가 올바르지 않습니다.");
+      if (typeof asset.previewPath !== "string") throw new TypeError("소재 미리보기 경로가 올바르지 않아요.");
       studioBundleAssetUrl(slotFilePath(asset.id, asset.previewPath));
     }
     const kind = asset.kind as StudioBundleAssetKind;
     if (!asset.path.endsWith(".webp") || !Number.isSafeInteger(asset.width) || !Number.isSafeInteger(asset.height)
       || Number(asset.width) < 1 || Number(asset.height) < 1 || Number(asset.width) * Number(asset.height) > 32 * 1024 * 1024) {
-      throw new TypeError("이미지 크기 또는 형식이 맞지 않습니다.");
+      throw new TypeError("이미지 크기나 형식이 맞지 않아요.");
     }
     if (asset.renderResolution !== undefined) {
       const resolution = asset.renderResolution;
       if (!Array.isArray(resolution) || resolution.length !== 2
         || resolution[0] !== asset.width || resolution[1] !== asset.height) {
-        throw new TypeError("렌더 해상도 기록이 이미지 크기와 일치하지 않습니다.");
+        throw new TypeError("렌더 해상도 기록이 이미지 크기와 맞지 않아요.");
       }
     }
     const derivedFrom = parseOptionalText(asset, "derivedFrom", 200);
     let sourceModelSha256: string | undefined;
     if (asset.sourceModelSha256 !== undefined && asset.sourceModelSha256 !== null) {
       if (typeof asset.sourceModelSha256 !== "string" || !SHA256.test(asset.sourceModelSha256) || !derivedFrom) {
-        throw new TypeError("원본 모델 파생 기록이 올바르지 않습니다.");
+        throw new TypeError("원본 모델 파생 기록이 올바르지 않아요.");
       }
       sourceModelSha256 = asset.sourceModelSha256;
     }
@@ -367,7 +367,7 @@ export function parseStudioBundleCatalog(value: unknown): readonly StudioBundleA
       const variants = parseStringList(asset, "renderVariants", 2);
       if (variants.length === 0 || variants.some((variant) => !RENDER_VARIANTS.has(variant))
         || new Set(variants).size !== variants.length) {
-        throw new TypeError("렌더 변형 기록이 올바르지 않습니다.");
+        throw new TypeError("렌더 변형 기록이 올바르지 않아요.");
       }
       renderVariants = variants;
     }
@@ -407,8 +407,8 @@ export function filterStudioBundleAssets(assets: readonly StudioBundleAsset[], q
 
 async function boundedBytes(url: string, limit: number, signal?: AbortSignal, cache: RequestCache = "default"): Promise<Uint8Array<ArrayBuffer>> {
   const response = await fetch(url, {signal, credentials: "same-origin", redirect: "error", cache});
-  if (!response.ok || Number(response.headers.get("content-length") ?? 0) > limit) throw new Error("에셋을 불러오지 못했습니다.");
-  if (!response.body) throw new Error("에셋 응답 본문이 없습니다.");
+  if (!response.ok || Number(response.headers.get("content-length") ?? 0) > limit) throw new Error("소재를 불러오지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.");
+  if (!response.body) throw new Error("소재 응답이 비어 있어요. 잠시 뒤 다시 시도해 주세요.");
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -417,7 +417,7 @@ async function boundedBytes(url: string, limit: number, signal?: AbortSignal, ca
       const {done, value} = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > limit) { await reader.cancel(); throw new Error("에셋 다운로드 크기 제한을 초과했습니다."); }
+      if (size > limit) { await reader.cancel(); throw new Error("소재가 다운로드 크기 제한을 넘었어요."); }
       chunks.push(value);
     }
   } finally { reader.releaseLock(); }
@@ -435,10 +435,10 @@ export async function loadStudioBundleCatalog(signal?: AbortSignal): Promise<rea
 export async function createStudioBundleImageRecord(asset: StudioBundleAsset, signal?: AbortSignal): Promise<StudioAsset> {
   const bytes = await boundedBytes(studioBundleAssetUrl(asset.path), MAX_IMAGE_BYTES, signal);
   const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), byte => byte.toString(16).padStart(2, "0")).join("");
-  if (bytes.byteLength !== asset.bytes || hash !== asset.sha256) throw new Error("에셋 무결성 검증에 실패했습니다.");
+  if (bytes.byteLength !== asset.bytes || hash !== asset.sha256) throw new Error("소재 무결성 검증에 실패했어요. 다시 시도해 주세요.");
   const bitmap = await createImageBitmap(new Blob([bytes], {type: "image/webp"}));
   try {
-    if (bitmap.width !== asset.width || bitmap.height !== asset.height) throw new Error("에셋 이미지 크기가 일치하지 않습니다.");
+    if (bitmap.width !== asset.width || bitmap.height !== asset.height) throw new Error("소재 이미지 크기가 기록과 맞지 않아요.");
   } finally { bitmap.close(); }
   signal?.throwIfAborted();
   let binary = "";

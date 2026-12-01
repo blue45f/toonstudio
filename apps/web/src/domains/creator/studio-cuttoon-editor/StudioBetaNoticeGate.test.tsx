@@ -36,7 +36,7 @@ describe("StudioBetaNoticeGate", () => {
 
     expect(
       screen.getByRole("region", {
-        name: "툰스튜디오는 현재 베타 테스트 중입니다",
+        name: "툰스튜디오는 현재 베타 테스트 중이에요",
       }),
     ).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -50,7 +50,7 @@ describe("StudioBetaNoticeGate", () => {
     render(<StudioBetaNoticeGate pathname="/studio" />);
 
     expect(document.querySelector('[data-studio-beta-notice-bar="true"]')).toBeTruthy();
-    expect(screen.queryByText(/저장 정책과 기능이 바뀔 수 있습니다/u)).toBeNull();
+    expect(screen.queryByText(/저장 정책과 기능이 바뀔 수 있어요/u)).toBeNull();
     expect(screen.queryByText("저장 데이터 초기화 가능")).toBeNull();
     const details = screen.getByRole("button", { name: "주의사항 자세히" });
     expect(details.getAttribute("aria-expanded")).toBe("false");
@@ -61,7 +61,7 @@ describe("StudioBetaNoticeGate", () => {
     expect(acknowledge.className).toContain("shrink-0");
 
     fireEvent.click(details);
-    expect(screen.getByText(/저장 정책과 기능이 바뀔 수 있습니다/u)).toBeTruthy();
+    expect(screen.getByText(/저장 정책과 기능이 바뀔 수 있어요/u)).toBeTruthy();
     expect(screen.getByText("저장 데이터 초기화 가능")).toBeTruthy();
     expect(screen.getByText("기능·정책 수시 변경")).toBeTruthy();
     expect(screen.getByText("중요한 작업은 별도 백업")).toBeTruthy();

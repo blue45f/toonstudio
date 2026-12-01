@@ -180,7 +180,7 @@ function averageDeliveryDelay(health: InputHealth): number {
 
 function healthGrade(health: InputHealth): Readonly<{ label: string; detail: string }> {
   if (health.sampleCount === 0) {
-    return { label: "입력 대기", detail: "시험선을 그리면 장치 전달 품질을 진단합니다." };
+    return { label: "입력 대기", detail: "시험선을 그리면 장치 입력 품질을 진단해요." };
   }
   const delay = averageDeliveryDelay(health);
   if (health.timeRegressionCount > 0 || health.maximumGapPx > 26 || delay > 30) {
@@ -190,9 +190,9 @@ function healthGrade(health: InputHealth): Readonly<{ label: string; detail: str
     };
   }
   if (delay <= 12 && health.maximumGapPx <= 10 && health.duplicateCount === 0) {
-    return { label: "최상", detail: "연속 샘플과 이벤트 전달 상태가 안정적입니다." };
+    return { label: "최상", detail: "연속 샘플과 이벤트 전달 상태가 안정적이에요." };
   }
-  return { label: "양호", detail: "일반적인 드로잉에 충분한 입력 품질입니다." };
+  return { label: "양호", detail: "일반적인 드로잉에 충분한 입력 품질이에요." };
 }
 
 function profileWithPoint(
@@ -510,7 +510,7 @@ export function StudioStylusPressurePanel({
           <div>
             <p className="text-[0.62rem] font-bold text-fg-2">장치 전처리</p>
             <p className="mt-0.5 text-[0.54rem] leading-relaxed text-fg-3">
-              브러시별 감마 전에 적용하며, 작품에는 보정된 샘플만 기록합니다.
+              브러시별 감마보다 먼저 적용하고, 작품에는 보정된 샘플만 기록해요.
             </p>
           </div>
           <button
@@ -736,7 +736,7 @@ export function StudioStylusPressurePanel({
             <div>
               <p className="text-[0.62rem] font-bold text-fg-2">펜 뒤집기 · 배럴 버튼</p>
               <p className="mt-0.5 text-[0.52rem] leading-relaxed text-fg-3">
-                스트로크 시작 시 도구를 고정해 획 중간의 버튼 변화가 잉크를 섞지 않습니다.
+                획을 시작할 때 도구를 고정해서, 획 중간에 버튼이 바뀌어도 잉크가 섞이지 않아요.
               </p>
             </div>
             <button
@@ -799,7 +799,7 @@ export function StudioStylusPressurePanel({
             </label>
           </div>
           <p className="mt-1.5 text-[0.52rem] leading-relaxed text-fg-3">
-            Pointer Events 표준의 배럴(button 2)·지우개 팁(button 5)을 사용합니다. 배럴 기본값은 우클릭 호환을 위해 컨텍스트 메뉴입니다.
+            Pointer Events 표준의 배럴(button 2)과 지우개 팁(button 5)을 써요. 배럴 기본값은 우클릭과 호환되도록 컨텍스트 메뉴예요.
           </p>
         </div>
 
@@ -808,7 +808,7 @@ export function StudioStylusPressurePanel({
             <div>
               <p className="text-[0.62rem] font-bold text-fg-2">실제 펜 시험선</p>
               <p className="mt-0.5 text-[0.52rem] text-fg-3">
-                약하게→강하게 한 번에 그리면 다중점 프로필을 자동 맞춤합니다.
+                약하게 시작해 강하게 한 번에 그리면 다중점 프로필을 자동으로 맞춰요.
               </p>
             </div>
             <span className="tabular-nums text-[0.56rem] font-semibold text-fg-3">
@@ -911,7 +911,7 @@ export function StudioStylusPressurePanel({
 
           <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
             <p className="min-w-0 flex-1 text-[0.54rem] leading-relaxed text-fg-3">
-              원시 입력은 회색, 실제 장치 프로필 출력은 강조선으로 겹쳐 표시합니다.
+              원시 입력은 회색, 실제 장치 프로필 출력은 강조선으로 겹쳐 보여 줘요.
             </p>
             <div className="flex shrink-0 gap-1">
               <button
@@ -928,7 +928,7 @@ export function StudioStylusPressurePanel({
               <button
                 type="button"
                 disabled={fittedProfile === null}
-                title={fittedProfile ? "시험선 분포로 다중 제어점 프로필 적용" : "서로 다른 필압 샘플이 12개 이상 필요합니다"}
+                title={fittedProfile ? "시험선 분포로 다중 제어점 프로필 적용" : "서로 다른 필압 샘플이 12개 이상 필요해요"}
                 onClick={() => {
                   if (fittedProfile) updateProfile(fittedProfile);
                 }}

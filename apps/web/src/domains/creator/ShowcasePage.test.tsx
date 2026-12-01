@@ -239,7 +239,7 @@ describe("ShowcasePage", () => {
     await screen.findByText("불러온 2개 중 2개");
     fireEvent.click(screen.getByRole("tab", { name: "시리즈" }));
     expect(screen.getByRole("searchbox").getAttribute("disabled")).not.toBeNull();
-    expect(screen.getByText(/이 보기에서는 제목·작가 찾기를 제공하지 않습니다/u)).toBeTruthy();
+    expect(screen.getByText(/이 보기에서는 제목과 작가로 찾을 수 없어요/u)).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "전체 작품" }));
     expect(await screen.findByText("불러온 2개 중 2개")).toBeTruthy();
     expect(screen.getByRole("searchbox").getAttribute("disabled")).toBeNull();

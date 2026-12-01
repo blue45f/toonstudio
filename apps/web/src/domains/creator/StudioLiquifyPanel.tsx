@@ -48,35 +48,35 @@ const LIQUIFY_MODE_PRESENTATIONS: readonly LiquifyModePresentation[] = [
     mode: "push",
     label: "밀기",
     action: "밀어서 왜곡하기",
-    description: "드래그한 방향으로 픽셀을 자연스럽게 밉니다.",
+    description: "드래그한 방향으로 픽셀을 자연스럽게 밀어요.",
     icon: Move,
   },
   {
     mode: "twirl-clockwise",
     label: "시계 회전",
     action: "시계 방향 회전하기",
-    description: "브러시 중심 둘레를 시계 방향으로 비틉니다.",
+    description: "브러시 중심 둘레를 시계 방향으로 비틀어요.",
     icon: RotateCw,
   },
   {
     mode: "twirl-counterclockwise",
     label: "반시계 회전",
     action: "반시계 방향 회전하기",
-    description: "브러시 중심 둘레를 반시계 방향으로 비틉니다.",
+    description: "브러시 중심 둘레를 반시계 방향으로 비틀어요.",
     icon: RotateCcw,
   },
   {
     mode: "pinch",
     label: "오므리기",
     action: "안쪽으로 오므리기",
-    description: "픽셀을 브러시 중심으로 모아 형태를 좁힙니다.",
+    description: "픽셀을 브러시 중심으로 모아 형태를 좁혀요.",
     icon: Shrink,
   },
   {
     mode: "bloat",
     label: "부풀리기",
     action: "바깥으로 부풀리기",
-    description: "픽셀을 브러시 중심 밖으로 밀어 형태를 키웁니다.",
+    description: "픽셀을 브러시 중심 밖으로 밀어 형태를 키워요.",
     icon: Expand,
   },
 ] as const;
@@ -212,7 +212,7 @@ export function StudioLiquifyPanel({
         disabled={locked}
         onClick={onToggleActive}
         aria-label={`${current.action} ${active ? "끄기" : "켜기"}`}
-        title={`${current.description} 결과는 손을 뗄 때 한 번에 반영됩니다.`}
+        title={`${current.description} 결과는 손을 뗄 때 한 번에 반영돼요.`}
       >
         <span className="inline-flex items-center gap-1">
           <CurrentIcon className="size-3" aria-hidden />
@@ -327,7 +327,7 @@ export function StudioLiquifyPanel({
                       disabled={locked}
                       onClick={onTogglePressureRadius}
                       aria-label={`필압으로 크기 조절 ${pressureAffectsRadius ? "끄기" : "켜기"}`}
-                      title="펜을 세게 누를수록 브러시 반경이 커집니다."
+                      title="펜을 세게 누를수록 브러시 반경이 커져요."
                     >
                       크기
                     </StudioToggleChip>
@@ -338,7 +338,7 @@ export function StudioLiquifyPanel({
                       disabled={locked}
                       onClick={onTogglePressureStrength}
                       aria-label={`필압으로 강도 조절 ${pressureAffectsStrength ? "끄기" : "켜기"}`}
-                      title="펜을 세게 누를수록 왜곡 강도가 커집니다."
+                      title="펜을 세게 누를수록 왜곡 강도가 커져요."
                     >
                       늘림 강도
                     </StudioToggleChip>

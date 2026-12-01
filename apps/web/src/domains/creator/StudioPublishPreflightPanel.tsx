@@ -253,7 +253,7 @@ export function StudioPublishPreflightPanel({
               원스톱 출고 · 게시 사전검사
             </h2>
             <p className="mt-0.5 text-xs leading-relaxed text-fg-3 break-keep">
-              8개 출고 타깃과 3개 게시 프로필을 한 화면에서 전환하고, 모바일 가독성·스마트 컷·소재 권리(Rights BOM)를 함께 검사합니다.
+              내보내기 대상 8개와 게시 프로필 3개를 한 화면에서 바꿔 가며, 모바일 가독성, 스마트 컷, 소재 권리(Rights BOM)를 함께 검사해요.
             </p>
           </div>
           <button
@@ -351,7 +351,7 @@ export function StudioPublishPreflightPanel({
               value={disclosure}
               onChange={(event) => onDisclosureChange(event.target.value.slice(0, 1_000))}
               rows={3}
-              placeholder="예: 일부 배경 이미지를 생성형 AI로 제작했고 작가가 직접 편집·검수했습니다."
+              placeholder="예: 일부 배경 이미지를 생성형 AI로 만들었고, 작가가 직접 편집하고 검수했어요."
               disabled={aiUsage === "none"}
               className="mt-1.5 w-full resize-y rounded-lg border border-line bg-card px-3 py-2 text-sm leading-relaxed text-fg outline-none placeholder:text-fg-3 focus:border-accent disabled:opacity-50"
             />
@@ -487,7 +487,7 @@ export function StudioPublishPreflightPanel({
                   권리·등급 자체 점검
                 </h3>
                 <p className="mt-0.5 text-xs leading-relaxed text-fg-3 break-keep">
-                  작품 내용과 사용 소재를 직접 확인한 결과를 Publish Pack에 함께 보관합니다.
+                  작품 내용과 사용한 소재를 직접 확인한 결과를 Publish Pack에 함께 보관해요.
                 </p>
               </div>
               <span className="rounded-full border border-line bg-panel px-2 py-1 text-[0.65rem] font-semibold text-fg-3">
@@ -581,7 +581,7 @@ export function StudioPublishPreflightPanel({
                   }
                   className="mt-0.5 accent-accent"
                 />
-                원본을 소유하거나 게시할 권한이 있습니다.
+                원본을 갖고 있거나 게시할 권한이 있어요.
               </label>
               <label className="flex min-h-11 items-start gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs leading-relaxed text-fg-2">
                 <input
@@ -592,7 +592,7 @@ export function StudioPublishPreflightPanel({
                   }
                   className="mt-0.5 accent-accent"
                 />
-                참고 자료와 원본에 필요한 이용 권리를 확인했습니다.
+                참고 자료와 원본에 필요한 이용 권리를 확인했어요.
               </label>
               {compliance.thirdParty.used === true ? (
                 <label className="flex min-h-11 items-start gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs leading-relaxed text-fg-2 sm:col-span-2">
@@ -607,7 +607,7 @@ export function StudioPublishPreflightPanel({
                     }
                     className="mt-0.5 accent-accent"
                   />
-                  사용한 제3자 콘텐츠의 게시·상업 이용 범위와 라이선스를 확인했습니다.
+                  사용한 제3자 콘텐츠의 게시 범위, 상업 이용 범위, 라이선스를 확인했어요.
                 </label>
               ) : null}
               {aiUsage !== "none" ? (
@@ -620,7 +620,7 @@ export function StudioPublishPreflightPanel({
                     }
                     className="mt-0.5 accent-accent"
                   />
-                  선택한 게시처에 필요한 AI 사용 고지를 확인했습니다.
+                  고른 게시처에 필요한 AI 사용 고지를 확인했어요.
                 </label>
               ) : null}
               <label className="flex min-h-11 items-start gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs leading-relaxed text-fg-2">
@@ -632,7 +632,7 @@ export function StudioPublishPreflightPanel({
                   }
                   className="mt-0.5 accent-accent"
                 />
-                선택한 게시처의 최신 콘텐츠·권리·AI 정책을 직접 검토했습니다.
+                고른 게시처의 최신 콘텐츠 정책, 권리 정책, AI 정책을 직접 검토했어요.
               </label>
             </div>
 
@@ -682,7 +682,7 @@ export function StudioPublishPreflightPanel({
                     : commercialReport.mobileLegibility.status === "warning"
                       ? "출고 차단은 없지만 375px 모바일 대사 경고를 확인하세요"
                       : "필수 차단 항목은 없지만 375px 모바일 대사 확인이 남아 있어요"
-                  : `출고 차단 항목 ${errorCount}개를 해결해야 합니다`}
+                  : `내보내기를 막는 항목 ${errorCount}개를 해결해야 해요`}
               </p>
               <p className="mt-0.5 text-xs tabular-nums text-fg-3">
                 오류 {errorCount}개 · 경고 {warningCount}개 · 타깃 {commercialReport.targetProfile.labelKo} · 프로필 {PROFILE_LABELS[profile]}
@@ -732,7 +732,7 @@ export function StudioPublishPreflightPanel({
 
         <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line px-4 py-3">
           <p className="mr-auto text-[0.68rem] leading-relaxed text-fg-3 break-keep">
-            플랫폼 한도는 바뀔 수 있어 보고서에 고정 수치로 단정하지 않습니다.
+            플랫폼 한도는 바뀔 수 있어서 보고서에 고정 수치로 못 박지 않아요.
           </p>
           <button
             type="button"

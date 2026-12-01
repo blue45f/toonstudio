@@ -59,10 +59,10 @@ export function StudioCropPanel({
           onClick={onToggle}
           title={
             busy
-              ? "현재 크롭을 적용하는 중입니다."
+              ? "지금 크롭을 적용하고 있어요."
               : active
-              ? "크롭 모드를 끕니다(조절 중인 영역은 버려집니다)."
-              : "크롭 모드를 켜고 이미지에서 남길 영역을 조절합니다."
+              ? "크롭 모드를 꺼요. 조절하던 영역은 버려요."
+              : "크롭 모드를 켜고 이미지에서 남길 영역을 조절해요."
           }
         >
           <span className="inline-flex items-center gap-1">
@@ -84,7 +84,7 @@ export function StudioCropPanel({
                   active={aspect === a.id}
                   disabled={busy}
                   onClick={() => onAspectChange(a.id)}
-                  title={busy ? "현재 크롭을 적용하는 중입니다." : a.tip}
+                  title={busy ? "지금 크롭을 적용하고 있어요." : a.tip}
                 >
                   {a.label}
                 </StudioToggleChip>
@@ -94,8 +94,8 @@ export function StudioCropPanel({
 
           {/* 사용법 힌트 */}
           <p className="text-[0.72rem] leading-relaxed text-fg-3" role="status">
-            모서리·변 핸들을 드래그해 남길 영역을 조절하고, 안쪽을 끌면 영역이 이동합니다. 적용하면
-            원본 해상도로 잘립니다(⌘Z 복구 가능).
+            모서리나 변의 핸들을 드래그해 남길 영역을 조절하고, 안쪽을 끌면 영역이 움직여요. 적용하면
+            원본 해상도 그대로 잘리고, ⌘Z로 되돌릴 수 있어요.
           </p>
 
           {/* 실행 — 적용(파괴적)·초기화·취소 */}
@@ -105,7 +105,7 @@ export function StudioCropPanel({
               onClick={onApply}
               disabled={busy || !canApply}
               className={cn(buttonClass({ size: "sm", variant: "solid" }), "flex-1 gap-1")}
-              title="크롭을 적용해 선택한 영역만 남깁니다(원본 해상도 유지)."
+              title="크롭을 적용해 고른 영역만 원본 해상도 그대로 남겨요."
             >
               <Check className="size-3.5" aria-hidden />
               {busy ? "적용 중..." : "적용"}
@@ -115,7 +115,7 @@ export function StudioCropPanel({
               onClick={onReset}
               disabled={busy}
               className={buttonClass({ size: "sm", variant: "quiet" })}
-              title="크롭 영역을 이미지 전체로 되돌립니다."
+              title="크롭 영역을 이미지 전체로 되돌려요."
             >
               <RotateCcw className="size-3.5" aria-hidden />
               초기화
@@ -125,7 +125,7 @@ export function StudioCropPanel({
               onClick={onCancel}
               disabled={busy}
               className={buttonClass({ size: "sm", variant: "quiet" })}
-              title="크롭을 취소하고 모드를 종료합니다(Esc)."
+              title="크롭을 취소하고 모드를 끝내요 (Esc)."
             >
               <X className="size-3.5" aria-hidden />
               취소
@@ -134,7 +134,7 @@ export function StudioCropPanel({
         </>
       ) : (
         <p className="text-[0.72rem] leading-relaxed text-fg-3">
-          크롭을 시작하면 이미지 위에 조절 핸들이 나타납니다. 비율을 잠그고 원하는 부분만 남겨
+          크롭을 시작하면 이미지 위에 조절 핸들이 나타나요. 비율을 잠그고 원하는 부분만 남겨
           보세요.
         </p>
       )}

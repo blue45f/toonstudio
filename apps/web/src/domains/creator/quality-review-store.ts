@@ -16,7 +16,7 @@ function loadRuntime() {
 
 function bounded(value: string): void {
   if (new TextEncoder().encode(value).byteLength > MAX_BYTES) {
-    throw new Error("검토 기록이 저장 크기 제한을 초과했습니다.");
+    throw new Error("검토 기록이 저장 크기 제한을 넘었어요.");
   }
 }
 async function acquireStore() {

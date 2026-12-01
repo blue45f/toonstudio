@@ -79,6 +79,6 @@ describe("premium world publication boundary", () => {
 
     expect(() =>
       parseStudioCc0Catalog({ schema: manifest.schema, assets: [candidate] }),
-    ).toThrow("확인되지 않은 에셋 공급처");
+    ).toThrow("확인되지 않은 소재 공급처");
   });
 });

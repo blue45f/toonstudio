@@ -74,7 +74,7 @@ export async function importStudioAbrFile(
 ): Promise<StudioAbrImportResult> {
   const executionBackend = options.executionBackend ?? "worker";
   if (executionBackend !== "worker" && executionBackend !== "direct") {
-    throw new TypeError("ABR 가져오기 실행 backend가 올바르지 않습니다.");
+    throw new TypeError("ABR 가져오기 실행 backend가 올바르지 않아요.");
   }
   if (!fileNameLooksLikeAbr(file)) throw new StudioAbrImportError("file-type");
   if (file.size === 0) throw new StudioAbrImportError("empty");

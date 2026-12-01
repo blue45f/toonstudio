@@ -304,7 +304,7 @@ export function StudioAssetRightsManifestPanel({
         ? await serializeStudioAssetRightsManifestJson(result.manifest)
         : serializeStudioAssetRightsManifestCsv(result.manifest);
       await callback(payload);
-      setExportStatus(`${kind.toUpperCase()} 권리 명세를 로컬 파일로 전달했습니다.`);
+      setExportStatus(`${kind.toUpperCase()} 권리 명세를 로컬 파일로 내보냈어요.`);
     } catch (error) {
       setExportStatus(
         error instanceof Error
@@ -318,7 +318,7 @@ export function StudioAssetRightsManifestPanel({
 
   return (
     <section
-      aria-label="에셋 사용권 및 납품 감사"
+      aria-label="소재 사용권 및 납품 감사"
       className="flex max-h-[min(82vh,58rem)] min-h-0 flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-xl"
       data-testid="studio-asset-rights-manifest-panel"
     >
@@ -335,7 +335,7 @@ export function StudioAssetRightsManifestPanel({
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm font-black text-fg">에셋 권리·납품 감사</h2>
+              <h2 className="text-sm font-black text-fg">소재 권리·납품 감사</h2>
               <span
                 className={`rounded-full border px-2 py-1 text-[0.65rem] font-bold ${
                   ready
@@ -348,15 +348,15 @@ export function StudioAssetRightsManifestPanel({
               </span>
             </div>
             <p className="mt-1 text-xs leading-relaxed text-fg-3">
-              작품에 사용한 에셋 버전·출처·사용권과 페이지별 사용 위치를 한 번에
-              점검합니다.
+              작품에 쓴 소재의 버전, 출처, 사용권과 페이지별 사용 위치를 한 번에
+              점검해요.
             </p>
           </div>
           {onClose ? (
             <button
               type="button"
               onClick={onClose}
-              aria-label="에셋 권리·납품 감사 닫기"
+              aria-label="소재 권리·납품 감사 닫기"
               className="grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-panel text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <X size={17} aria-hidden />
@@ -365,7 +365,7 @@ export function StudioAssetRightsManifestPanel({
         </div>
 
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <SummaryMetric label="고유 에셋" value={result.manifest.summary.assetCount} />
+          <SummaryMetric label="고유 소재" value={result.manifest.summary.assetCount} />
           <SummaryMetric label="사용 위치" value={result.manifest.summary.placementCount} />
           <SummaryMetric
             label={panelStatusTextR4("studio.panelStatus.assetRights.blockingError", "차단 오류")}
@@ -411,14 +411,14 @@ export function StudioAssetRightsManifestPanel({
             ) : (
               <EmptyState
                 icon={<CheckCircle2 size={18} aria-hidden />}
-                title="자동 점검을 통과했습니다"
-                description="사람이 원문 사용권을 확인하고 검토 상태를 확정하면 됩니다."
+                title="자동 점검을 통과했어요"
+                description="이제 사람이 원문 사용권을 확인하고 검토 상태를 확정하면 돼요."
               />
             )}
             {result.diagnostics.length > visibleDiagnostics.length ? (
               <p className="mt-2 rounded-lg bg-raised px-3 py-2 text-[0.68rem] text-fg-3">
                 화면 성능을 위해 {visibleDiagnostics.length.toLocaleString("ko-KR")}개만
-                표시합니다. 전체 내용은 JSON 또는 CSV 명세에서 확인할 수 있습니다.
+                보여 줘요. 전체 내용은 JSON이나 CSV 명세에서 확인할 수 있어요.
               </p>
             ) : null}
           </section>
@@ -426,7 +426,7 @@ export function StudioAssetRightsManifestPanel({
           <section aria-labelledby="asset-rights-assets-heading">
             <div className="mb-2 flex min-h-8 items-center justify-between gap-2">
               <h3 id="asset-rights-assets-heading" className="text-xs font-black text-fg">
-                에셋 사용 대장
+                소재 사용 대장
               </h3>
               <span className="text-[0.65rem] font-semibold text-fg-3">
                 {result.assets.length.toLocaleString("ko-KR")}종
@@ -445,13 +445,13 @@ export function StudioAssetRightsManifestPanel({
               <EmptyState
                 icon={<ShieldCheck size={18} aria-hidden />}
                 title={panelStatusText("studio.panelStatus.assetRights.externalEmpty", "기록된 외부 소재가 없어요")}
-                description="작품 에셋 사용 투영을 연결하면 버전과 페이지 위치가 여기에 나타납니다."
+                description="작품의 소재 사용 기록을 연결하면 버전과 페이지 위치가 여기에 나타나요."
               />
             )}
             {result.assets.length > visibleAssets.length ? (
               <p className="mt-2 rounded-lg bg-raised px-3 py-2 text-[0.68rem] text-fg-3">
-                화면에는 처음 {visibleAssets.length.toLocaleString("ko-KR")}종만 표시합니다.
-                전체 대장은 내보내기 파일에 포함됩니다.
+                화면에는 처음 {visibleAssets.length.toLocaleString("ko-KR")}종만 보여 줘요.
+                전체 대장은 내보내기 파일에 들어 있어요.
               </p>
             ) : null}
           </section>
@@ -526,7 +526,7 @@ export function StudioAssetRightsManifestPanel({
                 로컬 납품 기록
               </h3>
               <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
-                JSON은 SHA-256 무결성 검증용, CSV는 스프레드시트 검수용입니다.
+                JSON은 SHA-256 무결성 검증에, CSV는 스프레드시트 검수에 써요.
               </p>
             </div>
             <div className="grid shrink-0 grid-cols-2 gap-2">

@@ -216,7 +216,7 @@ describe("Auto Actions scope planning and dry-run", () => {
       scope: { kind: "all" },
     });
     expect(plan.targetPageIds).toEqual(["p1", "p2", "p3"]);
-    expect(plan.steps[0]?.warnings[0]).toContain("비활성화");
+    expect(plan.steps[0]?.warnings[0]).toContain("꺼 둔 명령");
     expect(plan.steps[1]?.warnings[0]).toContain("필터");
     expect(plan.mutationCount).toBe(0);
   });

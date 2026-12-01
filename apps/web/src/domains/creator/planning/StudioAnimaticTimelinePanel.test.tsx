@@ -139,7 +139,7 @@ describe("StudioAnimaticTimelinePanel local commercial workflow", () => {
     await waitFor(() => expect(persistence.save).toHaveBeenCalledTimes(2));
     expect(persistence.save.mock.calls[1]?.[0]).toMatchObject({ loop: true, fps: 24 });
     releases.shift()?.();
-    await waitFor(() => expect(screen.getByText("미리보기 FPS를 변경했습니다.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("미리보기 FPS를 바꿨어요.")).toBeTruthy());
   });
 
   it("exposes a zero-server silent workflow and a mobile horizontal timeline", () => {
@@ -318,7 +318,7 @@ describe("StudioAnimaticTimelinePanel local commercial workflow", () => {
         .hasAttribute("disabled")
     ).toBe(true);
     expect(screen.getByRole("status").textContent).toContain(
-      "자동 재생·전환·카메라 보간을 끕니다"
+      "자동 재생, 전환, 카메라 보간을 꺼요"
     );
     expect(
       container

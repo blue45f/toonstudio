@@ -323,7 +323,7 @@ export function StudioContinuityMetadataEditor({
       <fieldset disabled={disabled}>
         <legend className="px-1 text-xs font-bold text-fg">장면 설정</legend>
         <p className="mt-1 max-w-[70ch] text-[0.68rem] leading-relaxed text-fg-2">
-          이 장면에서 명시된 사실만 적어 주세요. 이름과 상태는 공백을 정리하고 중복을 제거해 저장합니다.
+          이 장면에서 분명히 드러난 사실만 적어 주세요. 이름과 상태는 공백을 정리하고 중복을 없앤 뒤 저장해요.
         </p>
 
         <div className={cn("mt-3 grid grid-cols-1 sm:grid-cols-2", compact ? "gap-2.5" : "gap-3")}>
@@ -339,7 +339,7 @@ export function StudioContinuityMetadataEditor({
               rows={rows}
               disabled={disabled}
             />
-            <FieldHelp id={charactersHelpId}>쉼표 또는 줄바꿈으로 구분합니다. 같은 이름은 한 번만 저장해요.</FieldHelp>
+            <FieldHelp id={charactersHelpId}>쉼표나 줄바꿈으로 나눠 주세요. 같은 이름은 한 번만 저장해요.</FieldHelp>
           </div>
 
           <div>
@@ -352,7 +352,7 @@ export function StudioContinuityMetadataEditor({
               placeholder="학교 옥상"
               disabled={disabled}
             />
-            <FieldHelp id={locationHelpId}>직전 장면과 정확히 비교할 장소 이름입니다.</FieldHelp>
+            <FieldHelp id={locationHelpId}>바로 앞 장면과 정확히 맞춰 볼 장소 이름이에요.</FieldHelp>
           </div>
 
           <div>
@@ -380,7 +380,7 @@ export function StudioContinuityMetadataEditor({
               rows={rows}
               disabled={disabled}
             />
-            <FieldHelp id={costumesHelpId}>한 줄에 이름 = 상태 형식으로 적습니다.</FieldHelp>
+            <FieldHelp id={costumesHelpId}>한 줄에 ‘이름 = 상태’ 형식으로 적어요.</FieldHelp>
           </div>
 
           <div>
@@ -395,7 +395,7 @@ export function StudioContinuityMetadataEditor({
               rows={rows}
               disabled={disabled}
             />
-            <FieldHelp id={propsHelpId}>소유자·위치·손상 여부처럼 이어져야 할 상태를 적습니다.</FieldHelp>
+            <FieldHelp id={propsHelpId}>누가 가졌는지, 어디 있는지, 망가졌는지처럼 이어져야 할 상태를 적어요.</FieldHelp>
           </div>
         </div>
       </fieldset>
@@ -403,7 +403,7 @@ export function StudioContinuityMetadataEditor({
       <fieldset disabled={disabled} className={cn("border-t border-line", compact ? "mt-3 pt-3" : "mt-4 pt-4")}>
         <legend className="px-1 text-xs font-bold text-fg">전환 설명</legend>
         <p className="mt-1 max-w-[70ch] text-[0.68rem] leading-relaxed text-fg-2">
-          직전 장면과 값이 달라지는 것이 의도라면 이유를 남겨 주세요. 설명이 있는 변화는 연속성 경고에서 제외됩니다.
+          바로 앞 장면과 값이 일부러 달라졌다면 이유를 남겨 주세요. 이유를 적은 변화는 연속성 경고에서 빠져요.
         </p>
 
         <div className={cn("mt-3 grid grid-cols-1 sm:grid-cols-2", compact ? "gap-2.5" : "gap-3")}>
@@ -417,7 +417,7 @@ export function StudioContinuityMetadataEditor({
               placeholder="계단을 올라 옥상으로 이동"
               disabled={disabled}
             />
-            <FieldHelp id={locationTransitionHelpId}>장소가 바뀌지 않았다면 비워 둡니다.</FieldHelp>
+            <FieldHelp id={locationTransitionHelpId}>장소가 바뀌지 않았다면 비워 두세요.</FieldHelp>
           </div>
 
           <div>
@@ -430,7 +430,7 @@ export function StudioContinuityMetadataEditor({
               placeholder="다음 날 아침으로 전환"
               disabled={disabled}
             />
-            <FieldHelp id={timeTransitionHelpId}>시간이 바뀌지 않았다면 비워 둡니다.</FieldHelp>
+            <FieldHelp id={timeTransitionHelpId}>시간이 바뀌지 않았다면 비워 두세요.</FieldHelp>
           </div>
 
           <div>
@@ -445,7 +445,7 @@ export function StudioContinuityMetadataEditor({
               rows={rows}
               disabled={disabled}
             />
-            <FieldHelp id={costumeTransitionHelpId}>한 줄에 이름 = 변경 이유 형식으로 적습니다.</FieldHelp>
+            <FieldHelp id={costumeTransitionHelpId}>한 줄에 ‘이름 = 바뀐 이유’ 형식으로 적어요.</FieldHelp>
           </div>
 
           <div>
@@ -460,7 +460,7 @@ export function StudioContinuityMetadataEditor({
               rows={rows}
               disabled={disabled}
             />
-            <FieldHelp id={propTransitionHelpId}>한 줄에 이름 = 변경 이유 형식으로 적습니다.</FieldHelp>
+            <FieldHelp id={propTransitionHelpId}>한 줄에 ‘이름 = 바뀐 이유’ 형식으로 적어요.</FieldHelp>
           </div>
         </div>
       </fieldset>

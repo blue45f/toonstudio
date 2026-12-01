@@ -769,7 +769,7 @@ describe("verified GLB Three.js safety boundary", () => {
     expect(safeError).toMatchObject({
       name: "StudioBg3dThreeOperationError",
       code: "clone-failed",
-      message: "3D 모델 인스턴스를 복제하지 못했습니다. 모델을 다시 불러와 주세요.",
+      message: "3D 모델 인스턴스를 복제하지 못했어요. 모델을 다시 불러와 주세요.",
     });
     expect((safeError as Error).message).not.toContain("private-node-name");
   });

@@ -63,16 +63,16 @@ export function creatorWorkSnapshotToStudioProject(
   value: unknown,
   options: { includeRevisionDocumentExtensions?: boolean } = {}
 ): StudioProjectFile {
-  if (!isRecord(value)) throw new Error("비교할 작품 버전 데이터가 올바르지 않습니다.");
+  if (!isRecord(value)) throw new Error("비교할 작품 버전 데이터가 올바르지 않아요.");
   const hasDoc = Object.hasOwn(value, "doc");
   if (hasDoc && !isRecord(value.doc)) {
-    throw new Error("비교할 작품 버전의 편집 문서가 손상되었습니다.");
+    throw new Error("비교할 작품 버전의 편집 문서가 손상됐어요.");
   }
   const doc = hasDoc ? value.doc as Record<string, unknown> : {};
   let rawPages: unknown[];
   if (Object.hasOwn(doc, "pagesList")) {
     if (!Array.isArray(doc.pagesList) || doc.pagesList.length === 0) {
-      throw new Error("비교할 작품 버전의 페이지 목록이 손상되었습니다.");
+      throw new Error("비교할 작품 버전의 페이지 목록이 손상됐어요.");
     }
     rawPages = doc.pagesList.map((page) =>
       isRecord(page) && Object.hasOwn(page, "review")
@@ -81,7 +81,7 @@ export function creatorWorkSnapshotToStudioProject(
     );
   } else {
     if (Object.hasOwn(doc, "elements") && !Array.isArray(doc.elements)) {
-      throw new Error("비교할 작품 버전의 레거시 요소 목록이 손상되었습니다.");
+      throw new Error("비교할 작품 버전의 레거시 요소 목록이 손상됐어요.");
     }
     rawPages = [
       {

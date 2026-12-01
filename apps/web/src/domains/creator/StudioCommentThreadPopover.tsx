@@ -753,7 +753,7 @@ export function StudioCommentThreadPopover({
           </header>
 
           <p id={descriptionId} className="sr-only">
-            캔버스 위치에 연결된 댓글 대화입니다. 필요하면 전체 대화를 펼치고 빠르게 답글을 남길 수 있습니다.
+            캔버스 위치에 연결된 댓글 대화예요. 필요하면 전체 대화를 펼치고 바로 답글을 남길 수 있어요.
           </p>
 
           <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-width:thin]">

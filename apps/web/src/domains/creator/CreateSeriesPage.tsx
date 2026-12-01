@@ -222,7 +222,7 @@ export function CreateSeriesPage() {
     return (
       <Container size="wide" className="py-10">
         <ErrorState
-          title={translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "시리즈를 불러오지 못했습니다.")}
+          title={translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "시리즈를 불러오지 못했어요.")}
           message={error}
           onRetry={() => setReloadKey((value) => value + 1)}
         />
@@ -433,11 +433,11 @@ export function CreateSeriesPage() {
         {series.episodeList.length === 0 ? (
           <div className="mt-3 rounded-2xl border border-dashed border-line bg-card/40 p-10 text-center">
             <PenLine size={24} className="mx-auto mb-2.5 text-fg-3" />
-            <p className="text-sm font-medium text-fg">{translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "아직 등록된 회차가 없습니다.")}</p>
+            <p className="text-sm font-medium text-fg">{translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "아직 등록된 회차가 없어요.")}</p>
             <p className="mt-1 text-xs text-fg-3">
               {series.isOwner
-                ? translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "‘다음화 만들기’를 누르면 이 시리즈에 자동 연결된 상태로 스튜디오가 열립니다.")
-                : translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "창작자가 첫 회차를 준비 중입니다.")}
+                ? translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "‘다음화 만들기’를 누르면 이 시리즈에 연결된 채로 스튜디오가 열려요.")
+                : translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "창작자가 첫 회차를 준비하고 있어요.")}
             </p>
             {series.isOwner && (
               <Link

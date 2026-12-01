@@ -75,13 +75,13 @@ function mapClipProjectionArray<T>(source: readonly unknown[], project: (value: 
   // Only length and dense own indices belong to a JSON array; never consult an iterator.
   if (!Array.isArray(source) || Object.getPrototypeOf(source) !== Array.prototype
     || Reflect.ownKeys(source).length !== source.length + 1) {
-    throw new StudioSavedClipLibraryError("invalid-clip", "클립 요소에 비정규 배열이 있습니다.");
+    throw new StudioSavedClipLibraryError("invalid-clip", "클립 요소에 비정규 배열이 있어요.");
   }
   const result: T[] = [];
   for (let index = 0; index < source.length; index += 1) {
     const property = Object.getOwnPropertyDescriptor(source, index);
     if (!property || !("value" in property)) {
-      throw new StudioSavedClipLibraryError("invalid-clip", "클립 요소 배열에 누락 값 또는 접근자 속성이 있습니다.");
+      throw new StudioSavedClipLibraryError("invalid-clip", "클립 요소 배열에 빠진 값이나 접근자 속성이 있어요.");
     }
     result.push(project(property.value));
   }
@@ -98,13 +98,13 @@ function canonicalizeJsonValue(
   if (depth > MAX_CLIP_JSON_DEPTH || budget.nodes > MAX_CLIP_JSON_NODES) {
     throw new StudioSavedClipLibraryError(
       "library-too-large",
-      "클립 요소 JSON이 깊이 또는 노드 안전 한도를 넘었습니다.",
+      "클립 요소 JSON이 깊이나 노드 수 안전 한도를 넘었어요.",
     );
   }
   if (value === null || typeof value === "boolean" || typeof value === "string") return value;
   if (typeof value === "number") {
     if (!Number.isFinite(value) || Object.is(value, -0)) {
-      throw new StudioSavedClipLibraryError("invalid-clip", "클립 요소에 비정규 숫자가 있습니다.");
+      throw new StudioSavedClipLibraryError("invalid-clip", "클립 요소에 비정규 숫자가 있어요.");
     }
     return value;
   }
@@ -115,25 +115,25 @@ function canonicalizeJsonValue(
     return Array.from(value, (item) => canonicalizeJsonValue(item, budget, depth + 1, omitUndefinedObjectProperties));
   }
   if (!value || typeof value !== "object") {
-    throw new StudioSavedClipLibraryError("invalid-clip", "클립 요소는 canonical JSON 값이어야 합니다.");
+    throw new StudioSavedClipLibraryError("invalid-clip", "클립 요소는 표준 JSON 값이어야 해요.");
   }
   const prototype = Object.getPrototypeOf(value);
   if (prototype !== Object.prototype && prototype !== null) {
-    throw new StudioSavedClipLibraryError("invalid-clip", "클립 요소에 직렬화할 수 없는 객체가 있습니다.");
+    throw new StudioSavedClipLibraryError("invalid-clip", "클립 요소에 저장할 수 없는 객체가 있어요.");
   }
   const source = value as Record<string, unknown>;
   if (omitUndefinedObjectProperties && Object.getOwnPropertySymbols(source).length > 0) {
-    throw new StudioSavedClipLibraryError("invalid-clip", "클립 요소에 직렬화할 수 없는 심볼 속성이 있습니다.");
+    throw new StudioSavedClipLibraryError("invalid-clip", "클립 요소에 저장할 수 없는 심볼 속성이 있어요.");
   }
   const keys = Object.keys(source).sort();
   if (keys.length > 512 || keys.some((key) => key.length === 0 || key.length > 256)) {
-    throw new StudioSavedClipLibraryError("library-too-large", "클립 요소 속성 수 또는 이름이 안전 한도를 넘었습니다.");
+    throw new StudioSavedClipLibraryError("library-too-large", "클립 요소의 속성 수나 이름이 안전 한도를 넘었어요.");
   }
   const result: Record<string, CanonicalJsonValue> = {};
   for (const key of keys) {
     const property = Object.getOwnPropertyDescriptor(source, key)!;
     if (omitUndefinedObjectProperties && !("value" in property)) {
-      throw new StudioSavedClipLibraryError("invalid-clip", "클립 요소에 직렬화할 수 없는 접근자 속성이 있습니다.");
+      throw new StudioSavedClipLibraryError("invalid-clip", "클립 요소에 저장할 수 없는 접근자 속성이 있어요.");
     }
     if (omitUndefinedObjectProperties && property.value === undefined) continue;
     Object.defineProperty(result, key, {
@@ -151,13 +151,13 @@ function canonicalizeJsonValue(
  */
 export function prepareStudioSavedClipElements(elements: readonly unknown[]): unknown[] {
   if (elements.length === 0 || elements.length > MAX_CLIP_ELEMENTS) {
-    throw new StudioSavedClipLibraryError("invalid-clip", "클립 요소 수가 저장 계약에 맞지 않습니다.");
+    throw new StudioSavedClipLibraryError("invalid-clip", "클립 요소 수가 저장 형식에 맞지 않아요.");
   }
   const budget = { nodes: 0 };
   return mapClipProjectionArray(elements, (element) => {
     const value = canonicalizeJsonValue(element, budget, 0, true);
     if (!value || typeof value !== "object" || Array.isArray(value)) {
-      throw new StudioSavedClipLibraryError("invalid-clip", "클립 요소는 객체여야 합니다.");
+      throw new StudioSavedClipLibraryError("invalid-clip", "클립 요소는 객체여야 해요.");
     }
     return value;
   });
@@ -199,7 +199,7 @@ function canonicalClip(value: unknown): StudioClip | null {
   if (new TextEncoder().encode(JSON.stringify(clip)).byteLength > MAX_CLIP_SERIALIZED_BYTES) {
     throw new StudioSavedClipLibraryError(
       "library-too-large",
-      "클립 하나가 16MB 저장 상한을 넘었습니다.",
+      "클립 하나가 16MB 저장 상한을 넘었어요.",
     );
   }
   return clip;
@@ -209,7 +209,7 @@ function canonicalClipLibrary(values: readonly unknown[]): StudioClip[] {
   if (values.length > MAX_CLIPS) {
     throw new StudioSavedClipLibraryError(
       "library-too-large",
-      `클립 보관함은 ${MAX_CLIPS}개를 넘을 수 없습니다.`,
+      `클립 보관함은 ${MAX_CLIPS}개까지만 저장할 수 있어요.`,
     );
   }
   const ids = new Set<string>();
@@ -218,7 +218,7 @@ function canonicalClipLibrary(values: readonly unknown[]): StudioClip[] {
     if (!clip || ids.has(clip.id)) {
       throw new StudioSavedClipLibraryError(
         "invalid-clip",
-        "클립 보관함에 손상되거나 중복된 항목이 있습니다.",
+        "클립 보관함에 손상되거나 중복된 항목이 있어요.",
       );
     }
     ids.add(clip.id);
@@ -239,7 +239,7 @@ export function serializeStudioSavedClipLibrary(values: readonly StudioClip[]): 
   if (new TextEncoder().encode(serialized).byteLength > MAX_CLIP_LIBRARY_SERIALIZED_BYTES) {
     throw new StudioSavedClipLibraryError(
       "library-too-large",
-      "클립 보관함이 SQLite 저장 상한을 넘었습니다.",
+      "클립 보관함이 SQLite 저장 상한을 넘었어요.",
     );
   }
   return serialized;
@@ -252,17 +252,17 @@ export function parseCanonicalStudioSavedClipLibrary(raw: string): StudioClip[] 
   ) {
     throw new StudioSavedClipLibraryError(
       "library-too-large",
-      "클립 보관함 저장값이 허용 크기를 넘었습니다.",
+      "클립 보관함 저장값이 허용 크기를 넘었어요.",
     );
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    throw new StudioSavedClipLibraryError("corrupt-data", "클립 보관함 JSON이 손상되었습니다.");
+    throw new StudioSavedClipLibraryError("corrupt-data", "클립 보관함 JSON이 손상됐어요.");
   }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new StudioSavedClipLibraryError("corrupt-data", "클립 보관함 envelope가 올바르지 않습니다.");
+    throw new StudioSavedClipLibraryError("corrupt-data", "클립 보관함 envelope가 올바르지 않아요.");
   }
   const envelope = parsed as Record<string, unknown>;
   if (
@@ -271,11 +271,11 @@ export function parseCanonicalStudioSavedClipLibrary(raw: string): StudioClip[] 
     || envelope.version !== 1
     || !Array.isArray(envelope.items)
   ) {
-    throw new StudioSavedClipLibraryError("corrupt-data", "클립 보관함 저장 계약이 올바르지 않습니다.");
+    throw new StudioSavedClipLibraryError("corrupt-data", "클립 보관함 저장 형식이 올바르지 않아요.");
   }
   const items = canonicalClipLibrary(envelope.items);
   if (serializeStudioSavedClipLibrary(items) !== raw) {
-    throw new StudioSavedClipLibraryError("corrupt-data", "클립 보관함이 canonical 형식이 아닙니다.");
+    throw new StudioSavedClipLibraryError("corrupt-data", "클립 보관함이 표준 형식이 아니에요.");
   }
   return items;
 }
@@ -287,13 +287,13 @@ export function upsertSavedClipInMemory(
   const current = canonicalClipLibrary(values);
   const canonical = canonicalClip(clip);
   if (!canonical) {
-    throw new StudioSavedClipLibraryError("invalid-clip", "유효하지 않은 클립입니다.");
+    throw new StudioSavedClipLibraryError("invalid-clip", "올바르지 않은 클립이에요.");
   }
   const exists = current.some((item) => item.id === canonical.id);
   if (!exists && current.length >= MAX_CLIPS) {
     throw new StudioSavedClipLibraryError(
       "library-too-large",
-      `클립 보관함은 ${MAX_CLIPS}개를 넘을 수 없습니다. 기존 클립을 먼저 삭제해 주세요.`,
+      `클립 보관함은 ${MAX_CLIPS}개까지만 저장할 수 있어요. 기존 클립을 먼저 지워 주세요.`,
     );
   }
   return [canonical, ...current.filter((item) => item.id !== canonical.id)];

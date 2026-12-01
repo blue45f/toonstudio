@@ -205,7 +205,7 @@ describe("StudioCanvasStatusRail", () => {
     render(<StudioCanvasStatusRail {...props} />);
 
     expect(screen.getByText(/같이 그리는 중/u)).toBeTruthy();
-    expect(screen.getByText(/이 탭에서도 바로 그릴 수 있습니다/u)).toBeTruthy();
+    expect(screen.getByText(/이 탭에서도 바로 그릴 수 있어요/u)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "새로고침으로 다시 확인" })).toBeNull();
     expect(document.querySelector("[data-studio-autosave-live-jam='true']")).toBeTruthy();
   });

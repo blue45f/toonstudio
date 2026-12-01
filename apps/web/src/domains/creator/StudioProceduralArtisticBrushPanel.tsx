@@ -81,31 +81,31 @@ const TECHNIQUES: readonly {
   {
     id: "flow-field",
     label: "흐름장",
-    description: "유기적인 흐름의 선 질감 레이어를 만듭니다.",
+    description: "자연스럽게 흐르는 선 질감 레이어를 만들어요.",
     Icon: Waves,
   },
   {
     id: "hatch",
     label: "해칭",
-    description: "일정한 방향의 해칭 패턴 레이어를 만듭니다.",
+    description: "한 방향으로 고르게 긋는 해칭 패턴 레이어를 만들어요.",
     Icon: Grid3X3,
   },
   {
     id: "mass",
     label: "매스",
-    description: "목탄처럼 밀도 있는 덩어리 질감 레이어를 만듭니다.",
+    description: "목탄처럼 빽빽한 덩어리 질감 레이어를 만들어요.",
     Icon: Brush,
   },
   {
     id: "watercolor-fill",
     label: "수채 채움",
-    description: "종이결과 가장자리 번짐이 살아 있는 수채 면을 만듭니다.",
+    description: "종이결과 가장자리 번짐이 살아 있는 수채 면을 만들어요.",
     Icon: Droplets,
   },
   {
     id: "flat-wash",
     label: "플랫 워시",
-    description: "균일한 투명도의 넓은 색면 레이어를 만듭니다.",
+    description: "투명도가 고른 넓은 색면 레이어를 만들어요.",
     Icon: PaintBucket,
   },
 ] as const;
@@ -124,9 +124,9 @@ function capabilityText(
   if (message) return message;
   switch (status) {
     case "checking":
-      return "전용 Worker와 WebGL2 렌더링 기능을 확인하고 있습니다.";
+      return "전용 Worker와 WebGL2 렌더링 기능을 확인하고 있어요.";
     case "ready":
-      return "전용 Worker에서 결정적 질감을 생성할 준비가 됐습니다.";
+      return "전용 Worker에서 질감을 만들 준비가 됐어요. 같은 설정이면 늘 같은 결과가 나와요.";
     case "unavailable":
       return r3c07StatusText("studio.panelStatus.r3c07.proceduralBrushPanel.rendererUnavailable", "이 환경에서는 전용 Worker 또는 WebGL2 질감 렌더링을 사용할 수 없어요.");
   }
@@ -224,7 +224,7 @@ export function StudioProceduralArtisticBrushPanel({
             id={descriptionId}
             className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3"
           >
-            설정한 기법과 시드로 결정적 질감을 전용 GPU Worker에서 렌더링해 새 래스터 레이어로 추가합니다.
+            정한 기법과 시드로 전용 GPU Worker에서 질감을 렌더링해 새 래스터 레이어로 추가해요. 같은 시드면 늘 같은 결과가 나와요.
           </p>
         </div>
       </header>
@@ -459,7 +459,7 @@ export function StudioProceduralArtisticBrushPanel({
           title={
             generateDisabled && !busy
               ? disabledReason ?? statusText
-              : "현재 설정으로 결정적인 절차적 질감을 생성합니다."
+              : "지금 설정으로 절차적 질감을 만들어요. 같은 설정이면 늘 같은 결과가 나와요."
           }
           className={cn(
             "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-bold text-on-accent",

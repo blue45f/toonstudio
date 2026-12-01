@@ -6,7 +6,7 @@ export async function boundStudioSaveIntentOperation<T>(operation: Promise<T>): 
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([operation, new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error("기기 저장 대기 응답이 지연되고 있습니다.")), 2000);
+      timer = setTimeout(() => reject(new Error("기기 저장 대기 응답이 늦어지고 있어요.")), 2000);
     })]);
   } finally { clearTimeout(timer); }
 }
@@ -30,7 +30,7 @@ export function studioSaveIntentScopeKey(scope: StudioSaveIntentScope): string {
   if ((scope.ownerId !== null && (typeof scope.ownerId !== "string"
     || !scope.ownerId.trim() || scope.ownerId.length > 512))
     || typeof scope.documentKey !== "string" || !scope.documentKey.trim()
-    || scope.documentKey.length > 2048) throw new Error("저장 대기 문서 범위를 확인하지 못했습니다.");
+    || scope.documentKey.length > 2048) throw new Error("저장 대기 문서 범위를 확인하지 못했어요.");
   return JSON.stringify([scope.ownerId, scope.documentKey]);
 }
 

@@ -106,7 +106,7 @@ const QUICK_QUERIES = [
   "효과",
   "소품",
   "3D",
-  "내 에셋",
+  "내 소재",
 ] as const;
 
 const INTENT_OPTIONS: readonly StudioAssetIntent[] = [
@@ -524,8 +524,8 @@ export function StudioInsertHubWorkspace({
                   </kbd>
                 </div>
                 <p className="mt-1 text-[0.66rem] leading-relaxed text-fg-3">
-                  텍스트·말풍선·이미지·레이아웃·효과·3D·내 에셋을 통합
-                  검색하고 최근 사용과 즐겨찾기로 반복 작업을 줄입니다.
+                  텍스트, 말풍선, 이미지, 레이아웃, 효과, 3D, 내 소재를 한 번에
+                  검색하고, 최근 사용과 즐겨찾기로 반복 작업을 줄여요.
                 </p>
               </div>
             </div>
@@ -533,7 +533,7 @@ export function StudioInsertHubWorkspace({
 
           <div className="relative">
             <label htmlFor={searchId} className="sr-only">
-              에셋 통합 검색
+              소재 통합 검색
             </label>
             <Search
               size={14}
@@ -557,7 +557,7 @@ export function StudioInsertHubWorkspace({
                   setQuery("");
                 }
               }}
-              placeholder="예: 말풍선, 학교 배경, 3D 소품, 내 에셋"
+              placeholder="예: 말풍선, 학교 배경, 3D 소품, 내 소재"
               className={cn(
                 CONTROL,
                 "w-full pl-9 pr-11 font-normal text-fg placeholder:text-fg-3",
@@ -742,7 +742,7 @@ export function StudioInsertHubWorkspace({
 
           <fieldset className="rounded-xl border border-line bg-card p-2.5">
             <legend className="px-1 text-[0.6rem] font-bold uppercase tracking-wide text-fg-3">
-              내 에셋 이미지 배치
+              내 소재 이미지 배치
             </legend>
             <div className="grid grid-cols-3 gap-1">
               {PLACEMENT_OPTIONS.map((option) => {
@@ -776,8 +776,8 @@ export function StudioInsertHubWorkspace({
             </div>
             <p className="mt-1.5 text-[0.58rem] leading-relaxed text-fg-3">
               {selectionPlacementAvailable
-                ? "내 에셋 이미지 카드에 적용됩니다. 선택 영역은 현재 선택한 레이어의 경계에 비율을 유지해 맞춥니다."
-                : "내 에셋 이미지 카드에 적용됩니다. 레이어를 선택하면 선택 영역 배치를 사용할 수 있습니다."}
+                ? "내 소재 이미지 카드에 적용돼요. 선택 영역은 지금 선택한 레이어의 경계에 비율을 유지한 채 맞춰요."
+                : "내 소재 이미지 카드에 적용돼요. 레이어를 선택하면 선택 영역 배치를 쓸 수 있어요."}
             </p>
           </fieldset>
 
@@ -973,8 +973,8 @@ export function StudioInsertHubWorkspace({
                     : frozenStatus4Text("studio.frozenStatus4.insertHub.emptyNoMatch", "조건에 맞는 삽입 항목이 없어요.")}
               </p>
               <p className="mt-1 text-[0.66rem] leading-relaxed text-fg-3">
-                조건을 초기화하거나 검색 문맥을 AI 제작 도구로 넘겨 새 에셋을
-                만들 수 있습니다.
+                조건을 초기화하거나, 검색 문맥을 AI 제작 도구로 넘겨 새 소재를
+                만들 수 있어요.
               </p>
               <div className="mt-3 grid gap-1.5 sm:grid-cols-2">
                 <button

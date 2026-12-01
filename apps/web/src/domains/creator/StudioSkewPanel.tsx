@@ -15,8 +15,8 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 
 // 축 슬라이더 정의 — 표시 순서·한글 라벨·기울임 방향 설명(title 툴팁).
 const SKEW_AXES: { key: "skewX" | "skewY"; label: string; tip: string }[] = [
-  { key: "skewX", label: "가로 기울임 (X)", tip: "윗변을 좌우로 밀어 기울입니다(양수=오른쪽)." },
-  { key: "skewY", label: "세로 기울임 (Y)", tip: "왼변을 위아래로 밀어 기울입니다(양수=아래쪽)." },
+  { key: "skewX", label: "가로 기울임 (X)", tip: "윗변을 좌우로 밀어 기울여요. 양수면 오른쪽이에요." },
+  { key: "skewY", label: "세로 기울임 (Y)", tip: "왼변을 위아래로 밀어 기울여요. 양수면 아래쪽이에요." },
 ];
 
 // 양극 도(°) readout — 0/음수는 그대로, 양수만 "+"를 붙여 방향(부호)을 드러낸다.
@@ -46,7 +46,7 @@ export function StudioSkewPanel({
           onClick={onReset}
           disabled={isIdentity}
           className={buttonClass({ size: "sm", variant: "quiet" })}
-          title="기울임을 제거하고 원본으로 되돌립니다."
+          title="기울임을 없애고 원본으로 되돌려요."
         >
           <RotateCcw className="size-3.5" />
           원본으로
@@ -73,7 +73,7 @@ export function StudioSkewPanel({
                   key={angle}
                   active={current === angle}
                   onClick={() => onPatch({ [key]: angle })}
-                  title={`${label}을 ${angle}°로 스냅합니다.`}
+                  title={`${label} 값을 ${angle}°로 맞춰요.`}
                 >
                   {formatDeg(angle)}
                 </StudioToggleChip>

@@ -82,7 +82,7 @@ export function StudioPageOrganizerToolbar({
             페이지 오거나이저
           </h2>
           <p className="text-[0.68rem] text-fg-3 sm:text-xs">
-            검색·범위 선택·검토·일괄 정리를 한 화면에서 처리합니다.
+            검색, 범위 선택, 검토, 일괄 정리를 한 화면에서 해요.
           </p>
         </div>
         <span className="rounded-full border border-line bg-card px-2 py-1 text-[0.68rem] tabular-nums text-fg-2">
@@ -170,7 +170,7 @@ export function StudioPageOrganizerToolbar({
           onClick={onRevealCurrent}
           className="mx-3 mt-3 rounded-xl border border-warning/50 bg-warning/10 px-3 py-2 text-left text-xs text-fg-2 transition-colors hover:bg-warning/15 sm:mx-4"
         >
-          현재 편집 페이지가 결과에서 숨겨졌습니다. 필터를 초기화하고 현재 페이지로 이동
+          지금 편집 중인 페이지가 결과에서 숨겨졌어요. 필터를 초기화하고 현재 페이지로 이동
         </button>
       ) : null}
 
@@ -233,7 +233,7 @@ export function StudioPageOrganizerFooter(): ReactElement {
       <span>Shift: 연속 범위</span>
       <span>⌘/Ctrl: 개별 추가</span>
       <span>방향키·Home·End·Page Up/Down: 탐색</span>
-      <span className="ml-auto">드래그 정렬은 기존 페이지 목록에서 계속 사용할 수 있습니다.</span>
+      <span className="ml-auto">드래그 정렬은 기존 페이지 목록에서 계속 쓸 수 있어요.</span>
     </footer>
   );
 }

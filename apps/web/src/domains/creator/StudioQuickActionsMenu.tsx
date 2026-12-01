@@ -523,8 +523,8 @@ export function StudioQuickActionsMenu({
             </span>
           </button>
           <p id="quick-actions-drag-hint" className="sr-only">
-            원하는 방향으로 끌었다 놓으면 작업을 실행합니다. 중앙에서 놓으면 아무 작업도 실행하지 않습니다.
-            키보드에서는 Enter 또는 Space로 방향 작업 목록으로 이동합니다.
+            원하는 방향으로 끌었다 놓으면 그 작업을 실행해요. 가운데에서 놓으면 아무것도 실행하지 않아요.
+            키보드에서는 Enter나 Space를 누르면 방향별 작업 목록으로 이동해요.
           </p>
 
           <button

@@ -701,7 +701,7 @@ describe("StudioCommentsPanel review-to-task suggestions", () => {
     expect(within(proposal).getByText("로컬 규칙 기반")).toBeTruthy();
     expect(within(proposal).getByText("완료 조건")).toBeTruthy();
     expect(
-      within(proposal).getByText("말풍선 안에서 글자가 잘리지 않고 읽기 순서가 자연스럽습니다.")
+      within(proposal).getByText("말풍선 안에서 글자가 잘리지 않고 읽는 순서가 자연스러워요.")
     ).toBeTruthy();
   });
 

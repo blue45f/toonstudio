@@ -119,7 +119,7 @@ describe("Studio community marketplace account sync", () => {
       record,
       pack,
       { dependencies: deps },
-    )).rejects.toThrow("설치 확인 증거");
+    )).rejects.toThrow("설치 확인 정보");
   });
 
   it("historical exact acknowledgement를 수락하고 더 최신 account-ever confirmation을 유지한다", async () => {

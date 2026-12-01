@@ -83,7 +83,7 @@ const COPY: Readonly<Record<"ko" | "en", HelpHubCopy>> = {
     searchPlaceholder: "예: 채우기 틈, 선 떨림, 내보내기, ⌘Z",
     clearSearch: "검색어 지우기",
     searchResults: (count) => `검색 결과 ${count}개`,
-    noResults: "맞는 도움말을 찾지 못했습니다",
+    noResults: "맞는 도움말을 찾지 못했어요",
     noResultsBody: "짧은 기능 이름이나 증상으로 다시 검색하거나 F1 통합 검색을 사용해 보세요.",
     recentSearches: "최근 검색",
     clearHistory: "기록 지우기",
@@ -96,16 +96,16 @@ const COPY: Readonly<Record<"ko" | "en", HelpHubCopy>> = {
     back: "목록으로",
     steps: "확인 순서",
     helpful: "이 도움말이 문제 해결에 도움이 되었나요?",
-    helpfulThanks: "의견이 이 기기에 저장되었습니다.",
+    helpfulThanks: "의견을 이 기기에 저장했어요.",
     bookmark: "저장",
     removeBookmark: "저장 해제",
-    offlineTitle: "현재 오프라인입니다",
-    offlineBody: "외부 매뉴얼보다 로컬 저장·복구 안전 수칙을 먼저 보여 드립니다.",
+    offlineTitle: "지금 오프라인이에요",
+    offlineBody: "외부 매뉴얼보다 로컬 저장과 복구 안전 수칙을 먼저 보여 드려요.",
     progress: (completed, total) => `${completed}/${total} 완료`,
     outcome: "완성 목표",
     openFullTutorial: "인터랙티브 튜토리얼 열기",
     openFullShortcuts: "전체 단축키 · 사용자 설정 보기",
-    defaultShortcutNotice: "아래 키는 기본값입니다. 실제 사용자 설정은 전체 단축키에서 확인하세요.",
+    defaultShortcutNotice: "아래 키는 기본값이에요. 내가 바꾼 설정은 전체 단축키에서 확인하세요.",
     showAll: "전체 보기",
     technicalTools: "기술 지원 도구",
     updatesSeen: "업데이트를 모두 확인함",
@@ -616,7 +616,7 @@ export function StudioHelpHubDialog({
               ) : null}
             </div>
             <p className="mt-1 text-xs leading-relaxed text-fg-3">
-              {currentTool.description ?? (bi("이 도구와 관련된 도움말을 추천합니다.", "Recommended guidance for this tool."))}
+              {currentTool.description ?? (bi("이 도구와 관련된 도움말을 추천해요.", "Recommended guidance for this tool."))}
             </p>
             {currentTool.aliases.length > 0 ? (
               <div className="mt-2 flex flex-wrap gap-1">
@@ -716,7 +716,7 @@ export function StudioHelpHubDialog({
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card p-4">
         <div>
           <h2 className="text-lg font-bold text-fg">{bi("목표를 끝까지 따라가는 학습 경로", "Guided paths that end in a result")}</h2>
-          <p className="mt-1 text-xs leading-relaxed text-fg-3">{bi("체크 상태는 이 브라우저에만 저장되며 언제든 직접 해제할 수 있습니다.", "Checklist progress is stored only in this browser and can be changed at any time.")}</p>
+          <p className="mt-1 text-xs leading-relaxed text-fg-3">{bi("체크 상태는 이 브라우저에만 저장되고, 언제든 직접 해제할 수 있어요.", "Checklist progress is stored only in this browser and can be changed at any time.")}</p>
         </div>
         {actions.openFeatureTutorial ? (
           <button type="button" onClick={() => exitThen(actions.openFeatureTutorial!)} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-accent px-4 text-xs font-semibold text-on-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
@@ -828,14 +828,14 @@ export function StudioHelpHubDialog({
     <div className="space-y-5">
       <div className="rounded-2xl border border-line bg-card p-4">
         <h2 className="text-lg font-bold text-fg">{bi("증상에서 해결 도구로 바로 이동", "Go from symptom to the right support tool")}</h2>
-        <p className="mt-1 text-xs leading-relaxed text-fg-3">{bi("진단 정보는 사용자가 복사하거나 내려받기 전까지 기기 밖으로 전송하지 않습니다.", "Diagnostic information stays on-device until you choose to copy or download it.")}</p>
+        <p className="mt-1 text-xs leading-relaxed text-fg-3">{bi("진단 정보는 직접 복사하거나 내려받기 전까지 기기 밖으로 보내지 않아요.", "Diagnostic information stays on-device until you choose to copy or download it.")}</p>
       </div>
       <div className="grid gap-2 lg:grid-cols-2">
         {[
-          { section: "diagnostics" as const, icon: Stethoscope, title: locale === "ko" ? "느림 · 검은 화면 · 입력 문제" : "Slowness, black canvas or input issues", body: locale === "ko" ? "브라우저·GPU·저장소·렌더 백엔드를 실제 값으로 점검합니다." : "Inspect browser, GPU, storage and render backend using measured values." },
-          { section: "recovery" as const, icon: LifeBuoy, title: locale === "ko" ? "초안·작업 복구" : "Draft and work recovery", body: locale === "ko" ? "로컬 저장소와 복구 후보를 덮어쓰기 전에 안전하게 확인합니다." : "Inspect local storage and recovery candidates before overwriting them." },
-          { section: "bug-report" as const, icon: Bug, title: locale === "ko" ? "재현되는 오류 신고" : "Report a reproducible problem", body: locale === "ko" ? "포함·제외 항목을 먼저 보여 주고 오류 저널과 진단 패키지를 만듭니다." : "Review included and excluded data, then build a diagnostic package." },
-          { section: "terminology" as const, icon: Command, title: locale === "ko" ? "다른 앱 용어로 찾기" : "Find features using other app terms", body: locale === "ko" ? "익숙한 다른 앱의 도구 이름을 툰스튜디오 명령과 연결합니다." : "Map familiar editor terms to ToonStudio commands." },
+          { section: "diagnostics" as const, icon: Stethoscope, title: locale === "ko" ? "느림, 검은 화면, 입력 문제" : "Slowness, black canvas or input issues", body: locale === "ko" ? "브라우저, GPU, 저장소, 렌더 백엔드를 실제 값으로 점검해요." : "Inspect browser, GPU, storage and render backend using measured values." },
+          { section: "recovery" as const, icon: LifeBuoy, title: locale === "ko" ? "초안·작업 복구" : "Draft and work recovery", body: locale === "ko" ? "로컬 저장소와 복구 후보를 덮어쓰기 전에 안전하게 확인해요." : "Inspect local storage and recovery candidates before overwriting them." },
+          { section: "bug-report" as const, icon: Bug, title: locale === "ko" ? "재현되는 오류 신고" : "Report a reproducible problem", body: locale === "ko" ? "들어갈 항목과 뺄 항목을 먼저 보여 주고, 오류 기록과 진단 패키지를 만들어요." : "Review included and excluded data, then build a diagnostic package." },
+          { section: "terminology" as const, icon: Command, title: locale === "ko" ? "다른 앱 용어로 찾기" : "Find features using other app terms", body: locale === "ko" ? "익숙한 다른 앱의 도구 이름을 툰스튜디오 명령과 이어 줘요." : "Map familiar editor terms to ToonStudio commands." },
         ].map((item) => {
           const Icon = item.icon;
           return (
@@ -861,7 +861,7 @@ export function StudioHelpHubDialog({
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card p-4">
         <div>
           <h2 className="text-lg font-bold text-fg">{bi("도움말에서 새로 달라진 점", "What's new in help")}</h2>
-          <p className="mt-1 text-xs text-fg-3">{bi("과장된 출시 문구 대신 실제로 사용할 수 있는 변화만 기록합니다.", "Only shipped, usable changes are listed here.")}</p>
+          <p className="mt-1 text-xs text-fg-3">{bi("과장된 출시 문구 대신 실제로 쓸 수 있는 변화만 기록해요.", "Only shipped, usable changes are listed here.")}</p>
         </div>
         <button
           type="button"

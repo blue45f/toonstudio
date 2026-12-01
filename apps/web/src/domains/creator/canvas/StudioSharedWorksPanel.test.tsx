@@ -139,7 +139,7 @@ describe("StudioSharedWorksPanelView", () => {
 
     expect(html).toContain('aria-current="page"');
     expect(html).toContain("현재 작업");
-    expect(html).toContain("이 작품은 서버 저장이 제한됩니다");
+    expect(html).toContain("이 작품은 서버 저장이 제한돼요");
     expect(html).toContain("서버 원본은");
     expect(html).not.toContain('href="/studio?id=shared%2Fwork+1"');
   });

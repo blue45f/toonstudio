@@ -62,7 +62,7 @@ describe("local asset manager interactions", () => {
   it("searches all assets rather than just the first rendered page", () => {
     const many = Array.from({ length: 501 }, (_, index) => ({ ...assets[0]!, id: `asset-${index}`, name: `배경 ${index}` }));
     render(<StudioLocalAssetManager {...props()} assets={many} />);
-    fireEvent.change(screen.getByRole("searchbox", { name: "내 에셋 이름 검색" }), { target: { value: "배경 500" } });
+    fireEvent.change(screen.getByRole("searchbox", { name: "내 소재 이름 검색" }), { target: { value: "배경 500" } });
     expect(screen.getByRole("button", { name: "배경 500 삭제" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "다음" })).toBeNull();
   });

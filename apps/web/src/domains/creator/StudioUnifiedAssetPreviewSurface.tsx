@@ -492,7 +492,7 @@ function ThreePreview({
           <div>
             <TriangleAlert size={22} className="mx-auto mb-2 text-warn" aria-hidden />
             <p className="font-semibold text-fg-2">{r3c07StatusText("studio.panelStatus.r3c07.unifiedPreview.previewFailed", "3D 미리보기를 표시하지 못했어요")}</p>
-            <p className="mt-1">선택한 모델은 3D 편집기에서 계속 열 수 있습니다.</p>
+            <p className="mt-1">선택한 모델은 3D 편집기에서 계속 열 수 있어요.</p>
           </div>
         </div>
       ) : null}

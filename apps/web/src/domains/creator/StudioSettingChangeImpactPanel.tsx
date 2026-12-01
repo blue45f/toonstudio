@@ -25,7 +25,7 @@ const IMPACT_KIND_META: Readonly<
   >
 > = {
   episode: { label: "회차", icon: Clapperboard },
-  asset: { label: "에셋", icon: Image },
+  asset: { label: "소재", icon: Image },
   foreshadow: { label: "복선", icon: Flag },
 };
 
@@ -157,7 +157,7 @@ export function StudioSettingChangeImpactPanel({
           </span>
         )}
         <span className="text-[0.65rem] tabular-nums text-fg-3">
-          회차 {summary.impactedEpisodeCount} · 에셋 {summary.impactedAssetCount} · 복선{" "}
+          회차 {summary.impactedEpisodeCount} · 소재 {summary.impactedAssetCount} · 복선{" "}
           {summary.impactedForeshadowCount}
         </span>
         <span className="ml-auto flex gap-1.5">
@@ -183,7 +183,7 @@ export function StudioSettingChangeImpactPanel({
         </span>
       </div>
       <p className="px-3 pb-2 text-[0.68rem] leading-relaxed text-fg-3 sm:px-5">
-        설정을 바꿔도 작업이 막히지는 않아요. 대신 그 설정을 이미 쓴 회차·에셋·복선을 모아 두니,
+        설정을 바꿔도 작업이 막히지는 않아요. 대신 그 설정을 이미 쓴 회차, 소재, 복선을 모아 두니,
         한 번씩 눈으로 확인하고 넘기세요.
       </p>
 
@@ -197,7 +197,7 @@ export function StudioSettingChangeImpactPanel({
                 : r3c07StatusText("studio.panelStatus.r3c07.settingImpact.unconfirmedEmpty", "미확인 영향이 없어요")}
             </p>
             <p className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">
-              바이블의 사실·의상·외형·장소가 바뀌면 여기에 영향 목록이 쌓입니다.
+              바이블의 사실, 의상, 외형, 장소가 바뀌면 여기에 영향 목록이 쌓여요.
             </p>
           </div>
         </div>

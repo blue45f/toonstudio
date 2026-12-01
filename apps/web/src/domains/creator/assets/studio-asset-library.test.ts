@@ -356,8 +356,8 @@ describe("studio-asset-library pure helpers", () => {
     });
 
     it("should fallback to '내 에셋' if name becomes empty after stripping", () => {
-      expect(normalizeAssetName(".png")).toBe("내 에셋");
-      expect(normalizeAssetName("   ")).toBe("내 에셋");
+      expect(normalizeAssetName(".png")).toBe("내 소재");
+      expect(normalizeAssetName("   ")).toBe("내 소재");
     });
   });
 
@@ -557,7 +557,7 @@ describe("studio asset durable content identity", () => {
 
     await expect(findStudioAssetCandidatesByContentIdentity({
       contentHash: helloHash,
-    })).rejects.toThrow("차단");
+    })).rejects.toThrow("업그레이드를 막고 있어요");
 
     expect(state.currentVersion).toBe(1);
     expect(state.transactionModes).toEqual([]);

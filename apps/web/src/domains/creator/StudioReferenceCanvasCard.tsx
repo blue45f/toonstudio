@@ -160,7 +160,7 @@ export function StudioReferenceCanvasCard({
       </div>
 
       <p className="mt-2 text-[0.59rem] leading-relaxed text-fg-3">
-        캔버스에서 바꾼 이동·확대·회전·레이어 순서는 전용 창에도 바로 반영됩니다.
+        캔버스에서 바꾼 위치, 확대, 회전, 레이어 순서는 전용 창에도 바로 반영돼요.
       </p>
 
       <details className="mt-3 rounded-xl border border-line bg-card/60 p-1.5">

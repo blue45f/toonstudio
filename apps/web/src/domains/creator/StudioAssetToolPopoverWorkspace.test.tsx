@@ -189,7 +189,7 @@ describe("StudioAssetToolPopoverWorkspace", () => {
     expect(await screen.findByTestId("legacy-panel")).toBeTruthy();
     expect(screen.getByRole("button", { name: "보관함 · 마켓" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "통합 탐색" }));
-    expect(await screen.findByRole("searchbox", { name: "에셋 통합 검색" })).toBeTruthy();
+    expect(await screen.findByRole("searchbox", { name: "소재 통합 검색" })).toBeTruthy();
   });
 
   it("falls back to the owned legacy body outside the asset menu", () => {
@@ -201,10 +201,10 @@ describe("StudioAssetToolPopoverWorkspace", () => {
   it("renders one integrated workspace without the previous duplicate subtabs", async () => {
     const { toolBelt } = createToolBelt();
     render(<StudioAssetToolPopoverWorkspace toolBelt={toolBelt} />);
-    const workspace = await screen.findByRole("region", { name: "통합 에셋 작업 공간" });
-    expect(screen.getAllByRole("region", { name: "통합 에셋 작업 공간" })).toHaveLength(1);
+    const workspace = await screen.findByRole("region", { name: "통합 소재 작업 공간" });
+    expect(screen.getAllByRole("region", { name: "통합 소재 작업 공간" })).toHaveLength(1);
     const controls = within(workspace);
-    expect(controls.getByRole("searchbox", { name: "에셋 통합 검색" })).toBeTruthy();
+    expect(controls.getByRole("searchbox", { name: "소재 통합 검색" })).toBeTruthy();
     expect(controls.getAllByRole("button", { name: "통합 탐색" })).toHaveLength(1);
     expect(controls.getAllByRole("button", { name: "보관함 · 마켓" })).toHaveLength(1);
     expect(controls.getByRole("button", { name: "통합 탐색" }).getAttribute("aria-pressed")).toBe("true");
@@ -212,7 +212,7 @@ describe("StudioAssetToolPopoverWorkspace", () => {
     expect(await controls.findByTestId("legacy-panel")).toBeTruthy();
     expect(controls.getByRole("button", { name: "보관함 · 마켓" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(controls.getByRole("button", { name: "통합 탐색" }));
-    expect(controls.getByRole("searchbox", { name: "에셋 통합 검색" })).toBeTruthy();
+    expect(controls.getByRole("searchbox", { name: "소재 통합 검색" })).toBeTruthy();
     expect(controls.getByRole("button", { name: "통합 탐색" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.queryByRole("button", { name: "에셋 탭" })).toBeNull();
   });
@@ -346,7 +346,7 @@ describe("StudioAssetToolPopoverWorkspace", () => {
       activeSurfaceReviewLocked: true,
     });
     const view = render(<StudioAssetToolPopoverWorkspace toolBelt={toolBelt} />);
-    await screen.findByRole("searchbox", { name: "에셋 통합 검색" });
+    await screen.findByRole("searchbox", { name: "소재 통합 검색" });
     const input = view.container.querySelector('input[type="file"]');
     if (!(input instanceof HTMLInputElement)) {
       throw new Error("에셋 워크스페이스 파일 입력이 없습니다.");
@@ -368,7 +368,7 @@ describe("StudioAssetToolPopoverWorkspace", () => {
     const { toolBelt, stableHandlers, setMenu } = createToolBelt();
     render(<StudioAssetToolPopoverWorkspace toolBelt={toolBelt} />);
     fireEvent.change(
-      await screen.findByRole("searchbox", { name: "에셋 통합 검색" }),
+      await screen.findByRole("searchbox", { name: "소재 통합 검색" }),
       { target: { value: "심해 정거장" } },
     );
     fireEvent.click(

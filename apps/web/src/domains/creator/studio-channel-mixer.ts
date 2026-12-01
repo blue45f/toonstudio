@@ -172,7 +172,7 @@ export const CHANNEL_MIXER_PRESETS: ChannelMixerPreset[] = [
   {
     id: "mono-balanced",
     label: "흑백 균형",
-    tip: "세 채널을 고르게 섞어 평탄한 흑백으로 변환합니다.",
+    tip: "세 채널을 고르게 섞어 평탄한 흑백으로 바꿔요.",
     mixer: normalizeChannelMixer({
       red: { r: 0.33, g: 0.33, b: 0.33, constant: 0 },
       monochrome: true,
@@ -199,7 +199,7 @@ export const CHANNEL_MIXER_PRESETS: ChannelMixerPreset[] = [
   {
     id: "mono-infrared",
     label: "적외선",
-    tip: "초록을 크게 끌어올려 잎이 하얗게 빛나는 적외선 흑백을 흉내냅니다.",
+    tip: "초록을 크게 끌어올려 잎이 하얗게 빛나는 적외선 흑백을 흉내 내요.",
     mixer: normalizeChannelMixer({
       red: { r: -0.2, g: 1.3, b: -0.1, constant: 0 },
       monochrome: true,
@@ -208,7 +208,7 @@ export const CHANNEL_MIXER_PRESETS: ChannelMixerPreset[] = [
   {
     id: "swap-gbr",
     label: "채널 스왑 RGB→GBR",
-    tip: "빨강·초록·파랑을 한 칸씩 돌려 색을 비틀어 바꿉니다.",
+    tip: "빨강, 초록, 파랑을 한 칸씩 돌려 색을 비틀어 바꿔요.",
     mixer: normalizeChannelMixer({
       red: { r: 0, g: 1, b: 0, constant: 0 },
       green: { r: 0, g: 0, b: 1, constant: 0 },
@@ -218,7 +218,7 @@ export const CHANNEL_MIXER_PRESETS: ChannelMixerPreset[] = [
   {
     id: "red-boost",
     label: "레드 부스트",
-    tip: "빨강 채널만 1.2배로 키워 붉은 기운을 강하게 끌어올립니다.",
+    tip: "빨강 채널만 1.2배로 키워 붉은 기운을 강하게 끌어올려요.",
     mixer: normalizeChannelMixer({
       red: { r: 1.2, g: 0, b: 0, constant: 0 },
     }),
@@ -226,7 +226,7 @@ export const CHANNEL_MIXER_PRESETS: ChannelMixerPreset[] = [
   {
     id: "cross-process",
     label: "크로스 프로세스",
-    tip: "채널을 살짝 섞고 끌어올려 필름 교차현상 같은 색감을 냅니다.",
+    tip: "채널을 살짝 섞고 끌어올려 필름 교차현상 같은 색감을 내요.",
     mixer: normalizeChannelMixer({
       red: { r: 1.1, g: 0.05, b: -0.05, constant: 0.02 },
       green: { r: 0, g: 1.05, b: 0.05, constant: 0 },

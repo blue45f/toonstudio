@@ -269,13 +269,13 @@ function contractIssues(
 }
 
 function validateBrushDefinition(definition: Record<string, unknown>): string[] {
-  if (!exactKeys(definition, ["snapshot"])) return ["브러시 definition 필드가 올바르지 않습니다."];
+  if (!exactKeys(definition, ["snapshot"])) return ["브러시 definition 필드가 올바르지 않아요."];
   const snapshot = record(definition.snapshot);
   if (
     !snapshot
     || !exactKeys(snapshot, REQUIRED_SNAPSHOT_KEYS, SNAPSHOT_KEYS)
   ) {
-    return ["브러시 snapshot 필드가 누락되었거나 알 수 없는 필드가 있습니다."];
+    return ["브러시 snapshot 필드가 빠졌거나 알 수 없는 필드가 있어요."];
   }
   const normalized = sanitizeBrushSnapshot(snapshot);
   if (
@@ -283,25 +283,25 @@ function validateBrushDefinition(definition: Record<string, unknown>): string[] 
     || canonicalizeCreatorMarketplaceJson(snapshot)
       !== canonicalizeCreatorMarketplaceJson(normalized.snapshot)
   ) {
-    return ["브러시 값이 Studio 런타임 범위를 벗어났습니다."];
+    return ["브러시 값이 Studio 런타임 범위를 벗어났어요."];
   }
   return [];
 }
 
 function validateFilterDefinition(definition: Record<string, unknown>): string[] {
   if (!exactKeys(definition, ["engine", "values"])) {
-    return ["필터 definition 필드가 올바르지 않습니다."];
+    return ["필터 definition 필드가 올바르지 않아요."];
   }
   if (typeof definition.engine !== "string" || !isStudioFilterPackKind(definition.engine)) {
-    return ["지원하지 않는 Studio 필터 엔진입니다."];
+    return ["지원하지 않는 Studio 필터 엔진이에요."];
   }
   const values = record(definition.values);
-  if (!values) return ["필터 values는 객체여야 합니다."];
+  if (!values) return ["필터 values는 객체여야 해요."];
   const expected = new Set(
     STUDIO_FILTER_PACK_DEFS[definition.engine].params.map((param) => param.key),
   );
   if (!exactKeys(values, [...expected], expected)) {
-    return ["필터 파라미터가 누락되었거나 알 수 없는 값이 있습니다."];
+    return ["필터 파라미터가 빠졌거나 알 수 없는 값이 있어요."];
   }
   const normalized = normalizeStudioFilterPackValues(
     definition.engine,
@@ -310,11 +310,11 @@ function validateFilterDefinition(definition: Record<string, unknown>): string[]
   return canonicalizeCreatorMarketplaceJson(values)
     === canonicalizeCreatorMarketplaceJson(normalized)
     ? []
-    : ["필터 값이 Studio 런타임 범위를 벗어났습니다."];
+    : ["필터 값이 Studio 런타임 범위를 벗어났어요."];
 }
 
 function validatePaletteDefinition(definition: Record<string, unknown>): string[] {
-  if (!exactKeys(definition, ["colors"])) return ["팔레트 definition 필드가 올바르지 않습니다."];
+  if (!exactKeys(definition, ["colors"])) return ["팔레트 definition 필드가 올바르지 않아요."];
   if (
     !Array.isArray(definition.colors)
     || definition.colors.length === 0
@@ -322,7 +322,7 @@ function validatePaletteDefinition(definition: Record<string, unknown>): string[
     || definition.colors.some((color) => typeof color !== "string" || !HEX_COLOR.test(color))
     || new Set(definition.colors).size !== definition.colors.length
   ) {
-    return ["팔레트는 중복 없는 소문자 #rrggbb 색상 1~64개여야 합니다."];
+    return ["팔레트는 겹치지 않는 소문자 #rrggbb 색상 1~64개여야 해요."];
   }
   return [];
 }
@@ -332,11 +332,11 @@ function validateRuntimeDescriptor(pack: StudioCreatorPackDefinition): string[] 
   for (const [key, max] of Object.entries(MAX_RUNTIME_BUDGET)) {
     const value = pack.runtimeDescriptor.budget[key as keyof typeof MAX_RUNTIME_BUDGET];
     if (value !== undefined && (!Number.isInteger(value) || value < 0 || value > max)) {
-      issues.push(`${key} 예산이 허용 범위를 벗어났습니다.`);
+      issues.push(`${key} 예산이 허용 범위를 벗어났어요.`);
     }
   }
   if (pack.runtimeDescriptor.budget.entries !== pack.entries.length) {
-    issues.push("선언한 entry 예산과 실제 항목 수가 다릅니다.");
+    issues.push("선언한 entry 예산과 실제 항목 수가 달라요.");
   }
   return issues;
 }
@@ -350,18 +350,18 @@ function validateBuiltinEntry(entry: StudioCreatorPackEntry): string[] {
       : "";
     return SCENE_TEMPLATES.some((template) => template.id === templateId)
       ? []
-      : ["알 수 없는 내장 장면 템플릿 참조입니다."];
+      : ["알 수 없는 내장 장면 템플릿 참조예요."];
   }
   if (entry.kind === "3d-asset") {
     const approvedModel = resolveStudioMarketplaceCc0Model(entry.delivery.runtimeRef);
-    return approvedModel ? [] : ["검증된 내장 3D 에셋 참조가 아닙니다."];
+    return approvedModel ? [] : ["검증된 내장 3D 소재 참조가 아니에요."];
   }
   if (entry.kind === "3d-preset") {
     return entry.delivery.runtimeRef === STUDIO_BG3D_PROCEDURAL_STARTER_PACK_ID
       ? []
-      : ["알 수 없는 내장 3D 팩 참조입니다."];
+      : ["알 수 없는 내장 3D 팩 참조예요."];
   }
-  return ["이 종류는 builtin-ref 설치를 지원하지 않습니다."];
+  return ["이 종류는 builtin-ref 설치를 지원하지 않아요."];
 }
 
 export function validateStudioCreatorPack(
@@ -369,11 +369,11 @@ export function validateStudioCreatorPack(
 ): StudioCreatorPackValidation {
   const issues = [
     ...validateRuntimeDescriptor(pack),
-    ...(pack.entries.length === 0 ? ["팩에 설치할 항목이 없습니다."] : []),
+    ...(pack.entries.length === 0 ? ["팩에 설치할 항목이 없어요."] : []),
   ];
   for (const entry of pack.entries) {
     if (entry.kind !== pack.metadata.kind || entry.kind !== pack.resourceKind) {
-      issues.push(`${entry.name}: 패키지와 항목 종류가 다릅니다.`);
+      issues.push(`${entry.name}: 패키지와 항목 종류가 달라요.`);
       continue;
     }
     issues.push(...contractIssues(pack, entry).map((issue) => `${entry.name}: ${issue}`));
@@ -388,7 +388,7 @@ export function validateStudioCreatorPack(
         ? validateFilterDefinition(definition)
         : entry.kind === "palette"
           ? validatePaletteDefinition(definition)
-          : ["이 종류는 portable-json 설치를 지원하지 않습니다."];
+          : ["이 종류는 portable-json 설치를 지원하지 않아요."];
     issues.push(...kindIssues.map((issue) => `${entry.name}: ${issue}`));
   }
   const byteSize = pack.entries.reduce(
@@ -402,7 +402,7 @@ export function validateStudioCreatorPack(
     0,
   );
   if (byteSize > CREATOR_MARKETPLACE_RESOURCE_MAX_ENTRY_BYTES * pack.entries.length) {
-    issues.push("팩의 portable JSON 크기가 허용 범위를 벗어났습니다.");
+    issues.push("팩의 portable JSON 크기가 허용 범위를 벗어났어요.");
   }
   return { valid: issues.length === 0, issues, byteSize };
 }
@@ -419,7 +419,7 @@ export function resolveStudioCreatorBundledCatalogTarget(
   if (!validation.valid) {
     return {
       status: "unsupported",
-      reason: validation.issues[0] ?? "내장 리소스 참조 검증에 실패했습니다.",
+      reason: validation.issues[0] ?? "내장 리소스 참조를 검증하지 못했어요.",
     };
   }
   if (pack.entries.length !== 1) {
@@ -433,7 +433,7 @@ export function resolveStudioCreatorBundledCatalogTarget(
   if (!entry || entry.delivery.mode !== "builtin-ref") {
     return {
       status: "unsupported",
-      reason: "이 팩은 Studio 내장 카탈로그 참조가 아닙니다.",
+      reason: "이 팩은 Studio 내장 카탈로그 참조가 아니에요.",
     };
   }
 
@@ -462,7 +462,7 @@ export function resolveStudioCreatorBundledCatalogTarget(
 
   return {
     status: "unsupported",
-    reason: "이 내장 참조를 여는 안전한 Studio 카탈로그가 없습니다.",
+    reason: "이 내장 참조를 안전하게 열 Studio 카탈로그가 없어요.",
   };
 }
 
@@ -757,7 +757,7 @@ export function installStudioCreatorPack(
   return {
     status: "installed",
     installedCount: pack.entries.length,
-    message: frozenStatus6Text("studio.frozenStatus6.packRuntime.installedCount", { count: pack.entries.length }, `${pack.entries.length}개 항목을 실제 Studio 라이브러리에 설치했습니다.`),
+    message: frozenStatus6Text("studio.frozenStatus6.packRuntime.installedCount", { count: pack.entries.length }, `${pack.entries.length}개 항목을 실제 Studio 라이브러리에 설치했어요.`),
   };
 }
 
@@ -889,7 +889,7 @@ export function uninstallStudioCreatorPack(
   return {
     status: "uninstalled",
     installedCount,
-    message: frozenStatus6Text("studio.frozenStatus6.packRuntime.removedCount", { count: installedCount }, `${installedCount}개 팩 항목과 설치 마커를 이 기기에서 제거했습니다.`),
+    message: frozenStatus6Text("studio.frozenStatus6.packRuntime.removedCount", { count: installedCount }, `${installedCount}개 팩 항목과 설치 마커를 이 기기에서 제거했어요.`),
   };
 }
 
@@ -909,7 +909,7 @@ export async function createStudioCreatorPackPortableDelivery(
   entry: StudioCreatorPackEntry,
 ) {
   if (entry.delivery.mode !== "portable-json") {
-    throw new Error("portable JSON 항목만 전송 delivery를 만들 수 있습니다.");
+    throw new Error("portable JSON 항목만 전송 delivery를 만들 수 있어요.");
   }
   const kind = entry.kind as Exclude<CreatorMarketplaceResourceKind, "asset" | "template" | "3d-preset">;
   const definition = entry.delivery.definition as Record<string, CreatorMarketplaceJsonValue>;

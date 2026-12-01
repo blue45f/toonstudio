@@ -1740,7 +1740,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   function startMacroRecord() {
     // Timestamp is taken inside startStudioMacroRecording (default now) to keep this handler render-pure.
     setMacroSession(startStudioMacroRecording(createStudioMacroSession("녹음 매크로")));
-    setAutoActionStatus("매크로 녹음을 시작했어요. 레이어·레터링 조작이 기록됩니다.");
+    setAutoActionStatus("매크로 녹음을 시작했어요. 레이어와 레터링 조작이 기록돼요.");
     setAutoActionError(null);
   }
   async function stopMacroRecord() {
@@ -6612,7 +6612,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         if (compatibilityOnly) {
           reportStudioSaveAuthorityDegraded(
             new Error(
-              "OPFS와 SQLite 자동저장 원본을 읽지 못해 localStorage 호환 백업만 찾았습니다. JSON 백업만 허용합니다."
+              "OPFS와 SQLite 자동저장 원본을 읽지 못해 localStorage 호환 백업만 찾았어요. JSON 백업만 허용해요."
             )
           );
         }
@@ -7118,7 +7118,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       }
       failStudioHokusaiLiveStroke(
         active,
-        "캔버스 보기 배율·스크롤 또는 표면 크기가 획 도중 바뀌었습니다.",
+        "캔버스 보기 배율·스크롤 또는 표면 크기가 획 도중 바뀌었어요.",
       );
     }
   }
@@ -7194,7 +7194,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         if (hokusaiLiveStrokeRef.current !== state || state.failed) return;
         const currentSurface = hokusaiLiveOverlaySurfaceRef.current;
         if (!currentSurface || currentSurface.binding.surfaceKey !== state.surfaceKey) {
-          failStudioHokusaiLiveStroke(state, "라이브 표면의 좌표계가 변경되었습니다.");
+          failStudioHokusaiLiveStroke(state, "라이브 표면의 좌표계가 바뀌었어요.");
           return;
         }
         const presented = currentSurface.renderer.present(
@@ -7593,7 +7593,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       // publishing `ready` over this unavailable state.
       void livingInkCoordinatorRef.current.dispose();
       setLivingInkState("unavailable");
-      setLivingInkStateMessage("일반 수채처럼 각 획을 독립 레이어로 저장합니다.");
+      setLivingInkStateMessage("일반 수채처럼 각 획을 독립 레이어로 저장해요.");
       return;
     }
     const freshPlan = planStudioLivingInkProductExecutionConfig({
@@ -7604,7 +7604,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     });
     const config = receipt?.config ?? (freshPlan.ok ? freshPlan.config : null);
     const qualityFailure = receipt && !studioLivingInkConfigMeetsProductQualityFloor(receipt.config)
-      ? "저장된 수채 번짐 필드가 현재 제품 해상도 하한보다 낮아 PNG만 보존하고 번짐 편집은 열지 않았습니다."
+      ? "저장된 수채 번짐 필드가 현재 제품 해상도 하한보다 낮아 PNG만 보존하고 번짐 편집은 열지 않았어요."
       : !freshPlan.ok ? freshPlan.message : null;
     if (!config || qualityFailure) {
       livingInkAuthorityVerificationEpochRef.current += 1;
@@ -7660,7 +7660,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
           coordinatorState: livingInkCoordinatorRef.current.state,
         })) return;
         setLivingInkState("loading");
-        setLivingInkStateMessage("저장 PNG 실제 바이트와 물리 영수증을 확인하는 중입니다.");
+        setLivingInkStateMessage("저장 PNG 실제 바이트와 물리 영수증을 확인하는 중이에요.");
         const authority = await verifyStudioLivingInkCanonicalImageAuthority({
           image: canonicalImage,
           expectedPageId: activePage.id,
@@ -7670,7 +7670,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         if (!authority.ok) {
           const message = [
             authority.message,
-            "PNG는 화면에 보존하지만 물·정착 편집 권한은 비활성화했습니다.",
+            "PNG는 화면에 보존하지만 물·정착 편집 권한은 비활성화했어요.",
           ].join(" ");
           livingInkAcceptedAuthorityRef.current = null;
           livingInkRejectedAuthorityRef.current = null;
@@ -11009,8 +11009,8 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       && canCreateStudioComment;
     setStudioCommentPlacementPhase(continuePlacement ? "placing" : "idle");
     announceDrawingShortcut(continuePlacement
-      ? "위치 댓글을 등록했습니다 · 다음 위치를 선택하세요"
-      : "위치 댓글을 등록했습니다");
+      ? "위치 댓글을 등록했어요. 다음 위치를 선택하세요"
+      : "위치 댓글을 등록했어요");
     restoreStudioCanvasViewportFocus();
     return true;
   }
@@ -11694,7 +11694,7 @@ const puppetWarpArmed =
         if (remixId && hasLinked3dRender) {
           setWorkHydrationFailed(true);
           setError(
-            "연결형 3D 작품은 pass provenance를 새 리믹스에 원자 승계할 수 없어 열지 않았습니다.",
+            "연결형 3D 작품은 pass provenance를 새 리믹스에 원자 승계할 수 없어서 열지 않았어요.",
           );
           return;
         }
@@ -11730,7 +11730,7 @@ const puppetWarpArmed =
         if (remixId) {
           setTitleState(w.title + " (리믹스)");
           setDescriptionState(
-            `이 작품은 ${remixAuthorName} 작가님의 '${w.title}' 작품을 리믹스(이어서 편집)한 작품입니다.\n\n${w.description}`
+            `이 작품은 ${remixAuthorName} 작가님의 '${w.title}' 작품을 리믹스(이어서 편집)한 작품이에요.\n\n${w.description}`
           );
           const rawTags = w.tags ?? [];
           const combinedTags = rawTags.includes("리믹스") ? rawTags : [...rawTags, "리믹스"];
@@ -12285,7 +12285,7 @@ const puppetWarpArmed =
       const generated = result.data;
       const generatedName = assetPromptName.trim()
         || prompt.split("\n")[0]?.trim().slice(0, 80)
-        || "AI 에셋";
+        || "AI 소재";
       const saved = await saveStudioAssetMutation({
         name: generatedName,
         dataUrl: generated.dataUrl,
@@ -12576,7 +12576,7 @@ const puppetWarpArmed =
                 if (!studioHasAuthenticatedSession) {
                   return {
                     status: "skipped" as const,
-                    message: "로그인하지 않아 계정 라이브러리에는 기록하지 않았습니다.",
+                    message: "로그인하지 않아 계정 라이브러리에는 기록하지 않았어요.",
                   };
                 }
                 guard.assertCurrent();
@@ -13443,7 +13443,7 @@ const puppetWarpArmed =
         stairs: "계단",
         wedge: "쐐기",
       }[plan.kind];
-      announceDrawingShortcut(`편집 가능한 아이소메트릭 ${label} ${faces.length}개 면을 생성했습니다.`);
+      announceDrawingShortcut(`편집 가능한 아이소메트릭 ${label} ${faces.length}개 면을 만들었어요.`);
     } catch {
       setError(t("studio.hostStatus.isometricToolLoadFailed", "아이소메트릭 입체 도구를 불러오지 못했어요. 잠시 후 다시 시도해 주세요."));
     }
@@ -14179,7 +14179,7 @@ const puppetWarpArmed =
       if (!restoreStudioSidecarDocument(undoEntry, "undo")) return;
       commitStudioHistoryJournal(stepStudioHistoryJournal(historyJournalRef.current, "undo"));
       announceDrawingShortcut(
-        `${studioHistoryJournalSidecarLabel(undoEntry.target)} 편집을 실행 취소했습니다`
+        `${studioHistoryJournalSidecarLabel(undoEntry.target)} 편집을 실행 취소했어요`
       );
       return;
     }
@@ -14306,7 +14306,7 @@ const puppetWarpArmed =
       if (!restoreStudioSidecarDocument(redoEntry, "redo")) return;
       commitStudioHistoryJournal(stepStudioHistoryJournal(historyJournalRef.current, "redo"));
       announceDrawingShortcut(
-        `${studioHistoryJournalSidecarLabel(redoEntry.target)} 편집을 다시 실행했습니다`
+        `${studioHistoryJournalSidecarLabel(redoEntry.target)} 편집을 다시 실행했어요`
       );
       return;
     }
@@ -15653,7 +15653,7 @@ const puppetWarpArmed =
           && cause instanceof repositoryModule.StudioSavedClipSqliteRepositoryError
           && cause.code !== "unavailable"
         ) {
-          setError(`${cause.message} 기존 클립은 삭제되지 않았고 새 데이터도 잘라내지 않았습니다.`);
+          setError(`${cause.message} 기존 클립은 삭제되지 않았고 새 데이터도 잘라내지 않았어요.`);
           return "rejected";
         }
         try {
@@ -16821,9 +16821,9 @@ const puppetWarpArmed =
       setAdvancedFillStatus(
         hadPendingCalculation
           ? hasReusablePreview
-            ? "새 계산을 취소했습니다. 이전 채우기 미리보기는 적용하거나 취소할 수 있어요."
-            : "고급 채우기 계산을 취소했습니다."
-          : "고급 채우기 도구를 해제했습니다.",
+            ? "새 계산을 취소했어요. 이전 채우기 미리보기는 적용하거나 취소할 수 있어요."
+            : "고급 채우기 계산을 취소했어요."
+          : "고급 채우기 도구를 해제했어요.",
       );
       return;
     }
@@ -16968,8 +16968,8 @@ const puppetWarpArmed =
       .catch(() => setAppSettingsPersistenceState("session-only"));
     invalidateAdvancedFillWork(
       advancedFillBusy
-        ? "설정이 바뀌어 진행 중인 계산과 이전 미리보기를 취소했습니다. 캔버스를 다시 탭하세요."
-        : "설정이 바뀌어 이전 채우기 미리보기를 취소했습니다. 캔버스를 다시 탭하세요.",
+        ? "설정이 바뀌어 진행 중인 계산과 이전 미리보기를 취소했어요. 캔버스를 다시 탭하세요."
+        : "설정이 바뀌어 이전 채우기 미리보기를 취소했어요. 캔버스를 다시 탭하세요.",
     );
     if (actionChanged) setAdvancedFillStatus(null);
   }
@@ -16979,8 +16979,8 @@ const puppetWarpArmed =
     const clearDormantVectorTarget = advancedFillPreview?.virtualTarget !== undefined && !advancedFillActive;
     invalidateAdvancedFillWork(
       cancelledBusy
-        ? "진행 중인 계산과 채우기 미리보기를 취소했습니다."
-        : "채우기 미리보기를 취소했습니다.",
+        ? "진행 중인 계산과 채우기 미리보기를 취소했어요."
+        : "채우기 미리보기를 취소했어요.",
     );
     if (clearDormantVectorTarget) {
       setAdvancedFillVirtualTarget(null);
@@ -17005,7 +17005,7 @@ const puppetWarpArmed =
         setAdvancedFillPreview(null);
         setAdvancedFillVirtualTarget(null);
         advancedFillVirtualReferenceRef.current = null;
-        setAdvancedFillStatus("문서 또는 벡터 선화가 바뀌어 오래된 채우기 미리보기를 취소했습니다.");
+        setAdvancedFillStatus("문서나 벡터 선화가 바뀌어서 오래된 채우기 미리보기를 취소했어요.");
         return;
       }
       if (advancedFillDocumentUnsupportedReason) {
@@ -17037,7 +17037,7 @@ const puppetWarpArmed =
       setAdvancedFillVirtualTarget(null);
       advancedFillVirtualReferenceRef.current = null;
       setAdvancedFillActive(false);
-      setAdvancedFillStatus("벡터 선화 아래에 채색 레이어를 추가했습니다. 실행 취소 한 번으로 되돌릴 수 있습니다.");
+      setAdvancedFillStatus("벡터 선화 아래에 채색 레이어를 추가했어요. 실행 취소 한 번으로 되돌릴 수 있어요.");
       setError(null);
       return;
     }
@@ -17049,7 +17049,7 @@ const puppetWarpArmed =
       current.src !== preview.originalSrc
     ) {
       setAdvancedFillPreview(null);
-      setAdvancedFillStatus("문서 또는 대상 레이어가 바뀌어 오래된 채우기 미리보기를 취소했습니다.");
+      setAdvancedFillStatus("문서나 대상 레이어가 바뀌어서 오래된 채우기 미리보기를 취소했어요.");
       return;
     }
     if (pageEditLocked || isEffectivelyLocked(current, groups)) {
@@ -17067,7 +17067,7 @@ const puppetWarpArmed =
       advancedFillApplyingRef.current = false;
     }
     setAdvancedFillPreview(null);
-    setAdvancedFillStatus("고급 채우기를 적용했습니다. 실행취소 한 번으로 되돌릴 수 있어요.");
+    setAdvancedFillStatus("고급 채우기를 적용했어요. 실행 취소 한 번으로 되돌릴 수 있어요.");
     if (!advancedFillSettings.continuousFill) setAdvancedFillActive(false);
     setError(null);
   }
@@ -17575,7 +17575,7 @@ const puppetWarpArmed =
     // Figma식 자유 위치 댓글 핀: 무장 상태의 첫 캔버스 클릭이 point 앵커를 확정하고 소비된다.
     if (canvasInteractionBlocked) {
       stopStudioCommentPlacementSession();
-      announceDrawingShortcut("댓글 핀을 배치할 수 없는 문서 상태입니다");
+      announceDrawingShortcut("댓글 핀을 배치할 수 없는 문서 상태예요");
       return true;
     }
     if (
@@ -17605,7 +17605,7 @@ const puppetWarpArmed =
       setCommentsOpen(false);
     } else {
       stopStudioCommentPlacementSession();
-      announceDrawingShortcut("댓글 위치를 확인하지 못해 배치를 종료했습니다");
+      announceDrawingShortcut("댓글 위치를 확인하지 못해서 배치를 끝냈어요");
     }
     return true;
   }
@@ -18487,7 +18487,7 @@ function clearSelectionForEdit() {
   }
   function openSelectedLayerAdjustments() {
     openInspectorRoute({ primary: "properties", image: "quick" });
-    announceDrawingShortcut("레이어 보정 — 레벨과 톤 커브가 여기 있어요");
+    announceDrawingShortcut("레이어 보정: 레벨과 톤 커브가 여기 있어요");
   }
   function openSelectedLayerMask() {
     openInspectorRoute({ primary: "properties", image: "mask" });

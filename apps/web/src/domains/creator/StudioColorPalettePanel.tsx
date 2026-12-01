@@ -244,7 +244,7 @@ export function StudioColorPalettePanel({
 
       {!error && (
         <p className="text-[0.65rem] leading-relaxed text-fg-3">
-          100% 브라우저 클라이언트에서 고속 추출돼 서버 비용이 없습니다. 스와치를 클릭하면 즉시 주 색으로 적용되고 클립보드에 복사됩니다.
+          모든 추출을 브라우저 안에서 빠르게 처리해서 서버 비용이 들지 않아요. 스와치를 클릭하면 바로 주 색이 되고 클립보드에도 복사돼요.
         </p>
       )}
     </div>

@@ -90,7 +90,7 @@ export function StudioHistogramGraph({
   }
 
   const label =
-    `${CHANNEL_KOREAN[channel]} 히스토그램 — 표본 ${histogram.sampledPixels}픽셀, ` +
+    `${CHANNEL_KOREAN[channel]} 히스토그램, 표본 ${histogram.sampledPixels}픽셀, ` +
     `평균 ${histogram.mean.toFixed(1)}, 중앙값 ${histogram.median}, ` +
     `어두운 끝(0) 잘림 ${histogram.clippedLow}픽셀, 밝은 끝(255) 잘림 ${histogram.clippedHigh}픽셀`;
 
@@ -159,7 +159,7 @@ export function StudioHistogramSection({ source, channel }: StudioHistogramSecti
         <StudioToggleChip
           active={logScale}
           onClick={() => setLogScale((prev) => !prev)}
-          title="세로축을 로그 스케일로 바꿔 빈도가 낮은 톤 구간도 보이게 합니다."
+          title="세로축을 로그 스케일로 바꿔 빈도가 낮은 톤 구간도 보이게 해요."
           aria-label="히스토그램 로그 스케일"
         >
           로그

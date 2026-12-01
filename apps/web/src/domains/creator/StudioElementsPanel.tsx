@@ -288,8 +288,8 @@ export function StudioElementsPanel({
           </p>
           <p className="text-[0.62rem] leading-snug text-fg-3">
             {surface === "object3d"
-              ? "기본 입체·소품·씬 템플릿을 검색해 BG3D·VRM 도구로 바로 엽니다."
-              : "고급 도형·컷 패널·효과음·효과선·배경 패턴을 검색해 바로 배치합니다."}
+              ? "기본 입체, 소품, 씬 템플릿을 찾아 BG3D나 VRM 도구로 바로 열어요."
+              : "고급 도형, 컷 패널, 효과음, 효과선, 배경 패턴을 찾아 바로 배치해요."}
           </p>
         </div>
       </div>
@@ -339,7 +339,7 @@ export function StudioElementsPanel({
 
       {preferenceAuthority === "memory-only" ? (
         <p role="status" className="rounded-lg border border-warning/40 bg-warning/10 px-2 py-1 text-[0.62rem] text-fg-2">
-          최근 요소는 저장소를 다시 연결하기 전까지 이번 탭에서만 유지됩니다.
+          최근 요소는 저장소를 다시 연결하기 전까지 이번 탭에서만 유지돼요.
         </p>
       ) : null}
 
@@ -587,7 +587,7 @@ export function StudioElementsPanel({
             {items.length === 0 ? (
               <div className="flex h-24 flex-col items-center justify-center rounded-lg border border-dashed border-line text-center">
                 <p className="text-xs font-semibold text-fg-2">{r3c07StatusText("studio.panelStatus.r3c07.elements.searchEmpty", "검색 결과가 없어요")}</p>
-                <p className="mt-1 text-xs text-fg-3">검색어·형태·즐겨찾기 조건을 줄여보세요.</p>
+                <p className="mt-1 text-xs text-fg-3">검색어, 형태, 즐겨찾기 조건을 줄여 보세요.</p>
                 <button type="button" onClick={resetCatalogFilters} className={`${STUDIO_CATALOG_CONTROL} mt-2`}>필터 초기화 · 전체 보기</button>
               </div>
             ) : (
@@ -619,8 +619,8 @@ export function StudioElementsPanel({
           <button type="button" className={`${STUDIO_CATALOG_PRIMARY_CONTROL} flex-1`} onClick={() => { handlePick(previewItem); setPreviewItem(null); }}>캔버스에 추가</button>
         </>}>
         <p className="font-medium text-fg">{STUDIO_ELEMENT_CATEGORY_CHIPS.find((chip) => chip.id === previewItem.category)?.label} · {previewItem.width} × {previewItem.height} 기준 크기</p>
-        <p>내장 SVG 원본 · 캔버스에는 이미지 요소로 삽입됩니다. 내부 대사·선·도형은 개별 편집되지 않습니다.</p>
-        <p className="text-xs text-fg-3">미리보기 배경과 확대는 캔버스 원본에 영향을 주지 않습니다.</p>
+        <p>내장 SVG 원본 · 캔버스에는 이미지 요소로 삽입돼요. 안에 든 대사, 선, 도형은 따로 편집할 수 없어요.</p>
+        <p className="text-xs text-fg-3">미리보기 배경과 확대는 캔버스 원본에 영향을 주지 않아요.</p>
         <div className="flex flex-wrap gap-1">{previewItem.keywords.slice(0, 8).map((keyword) => <span key={keyword} className="rounded-full border border-line px-2 py-1 text-xs">{keyword}</span>)}</div>
       </StudioCatalogPreviewDialog>}
     </div>

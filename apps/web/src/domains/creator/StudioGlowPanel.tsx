@@ -56,7 +56,7 @@ export function StudioGlowPanel({
           onClick={onReset}
           disabled={isIdentity}
           className={buttonClass({ size: "sm", variant: "quiet" })}
-          title="글로우를 제거하고 원본으로 되돌립니다."
+          title="글로우를 없애고 원본으로 되돌려요."
         >
           <RotateCcw className="size-3.5" />
           원본으로
@@ -105,7 +105,7 @@ export function StudioGlowPanel({
           <StudioToggleChip
             active={isAuto}
             onClick={() => onPatch({ color: isAuto ? COLOR_FALLBACK : "auto" })}
-            title="켜면 밝은 영역의 원래 색으로, 끄면 지정한 단색으로 빛을 번지게 합니다."
+            title="켜면 밝은 영역의 원래 색으로, 끄면 지정한 단색으로 빛을 번지게 해요."
           >
             원색(auto)
           </StudioToggleChip>

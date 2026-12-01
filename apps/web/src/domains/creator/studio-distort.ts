@@ -335,31 +335,31 @@ export const DISTORT_PRESETS: DistortPreset[] = [
   {
     id: "swirl",
     label: "소용돌이",
-    tip: "중심을 축으로 시계 방향으로 비틀어 빨려드는 소용돌이를 만듭니다.",
+    tip: "중심을 축으로 시계 방향으로 비틀어 빨려드는 소용돌이를 만들어요.",
     value: normalizeDistort({ type: "twirl", amount: 60, scale: 20 }),
   },
   {
     id: "swirl-reverse",
     label: "역소용돌이",
-    tip: "반시계 방향으로 비틀어 반대로 풀리는 소용돌이를 만듭니다.",
+    tip: "반시계 방향으로 비틀어 반대로 풀리는 소용돌이를 만들어요.",
     value: normalizeDistort({ type: "twirl", amount: -60, scale: 20 }),
   },
   {
     id: "ripple",
     label: "잔물결",
-    tip: "중심에서 퍼지는 동심원 물결로 수면에 비친 듯한 일렁임을 더합니다.",
+    tip: "중심에서 퍼지는 동심원 물결로 수면에 비친 듯한 일렁임을 더해요.",
     value: normalizeDistort({ type: "ripple", amount: 35, scale: 14 }),
   },
   {
     id: "fisheye",
     label: "어안",
-    tip: "중심을 볼록하게 부풀려 어안 렌즈로 본 듯한 구체 왜곡을 줍니다.",
+    tip: "중심을 볼록하게 부풀려 어안 렌즈로 본 듯한 구체 왜곡을 줘요.",
     value: normalizeDistort({ type: "pinch", amount: -55, scale: 20 }),
   },
   {
     id: "shake",
     label: "흔들림",
-    tip: "가로세로로 출렁이는 사인 파동으로 화면이 흔들리는 연출을 만듭니다.",
+    tip: "가로세로로 출렁이는 사인 파동으로 화면이 흔들리는 효과를 내요.",
     value: normalizeDistort({ type: "wave", amount: 30, scale: 12 }),
   },
 ];

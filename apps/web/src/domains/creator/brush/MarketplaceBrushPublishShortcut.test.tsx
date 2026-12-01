@@ -107,7 +107,7 @@ describe("MarketplaceBrushPublishShortcut", () => {
 
     const button = screen.getByTestId("brush-studio-marketplace-publish") as HTMLButtonElement;
     expect(button.getAttribute("aria-busy")).toBe("false");
-    expect(screen.getByRole("status").textContent).toContain("현재 브러시 원본을 보존해 등록합니다.");
+    expect(screen.getByRole("status").textContent).toContain("현재 브러시 원본을 그대로 보존해 등록해요.");
 
     fireEvent.click(button);
     await waitFor(() => {

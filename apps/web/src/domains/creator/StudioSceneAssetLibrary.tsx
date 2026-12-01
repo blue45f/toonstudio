@@ -39,14 +39,14 @@ export function StudioSceneAssetLibrary({ items, onUseItem }: {
     try {
       const used = await onUseItem(item);
       setNotice(used === false ? r3c07StatusText("studio.panelStatus.r3c07.sceneAssetLibrary.assetUnavailable", "현재 캔버스에서는 이 소재를 사용할 수 없어요.")
-        : item.useMode === "open" ? `${item.title} 제작 도구를 열었습니다.` : used === true ? `${item.title}을(를) 배치했습니다.` : r3c07StatusText("studio.panelStatus.r3c07.sceneAssetLibrary.placementRequested", { title: item.title }, "{title} 배치를 요청했어요. 캔버스와 오류 안내를 확인해 주세요."));
+        : item.useMode === "open" ? `${item.title} 제작 도구를 열었어요.` : used === true ? `${item.title}을(를) 배치했어요.` : r3c07StatusText("studio.panelStatus.r3c07.sceneAssetLibrary.placementRequested", { title: item.title }, "{title} 배치를 요청했어요. 캔버스와 오류 안내를 확인해 주세요."));
     } catch (cause: unknown) {
       setNotice(cause instanceof Error ? cause.message : r3c07StatusText("studio.panelStatus.r3c07.sceneAssetLibrary.useFailed", "소재를 사용하지 못했어요."));
     } finally { busyRef.current = false; setPending(null); }
   }
 
   return <section aria-label="공용 템플릿과 배경" className="space-y-3">
-    <header><h3 className="text-sm font-bold text-fg">템플릿 · 배경 전체 탐색</h3><p className="mt-1 text-xs leading-relaxed text-fg-3">추천에 포함되지 않은 장면까지 전체 목록에서 찾습니다. 장면 템플릿은 제작 도구에서 미리보기 후 배치합니다.</p></header>
+    <header><h3 className="text-sm font-bold text-fg">템플릿 · 배경 전체 탐색</h3><p className="mt-1 text-xs leading-relaxed text-fg-3">추천에 없는 장면까지 전체 목록에서 찾아요. 장면 템플릿은 제작 도구에서 미리 본 뒤 배치해요.</p></header>
     <label htmlFor={searchId} className="sr-only">템플릿과 배경 검색</label>
     <input id={searchId} type="search" value={query} className={`${CONTROL} w-full font-normal`} placeholder="학교, 도시, 배경, 로맨스…" onChange={(event) => { setQuery(event.target.value.slice(0, 120)); setPage(0); }} />
     <button type="button" className={`${CONTROL} w-full`} aria-expanded={sketchOpen} onClick={() => setSketchOpen((value) => !value)}>{sketchOpen ? "스케치 검색 닫기" : "스케치로 소재 찾기"}</button>

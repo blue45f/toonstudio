@@ -115,7 +115,7 @@ export function StudioDodgeBurnPanel({
         disabled={locked}
         onClick={onToggleActive}
         aria-label={`${help.actionName} ${active ? "끄기" : "켜기"}`}
-        title={`${help.summary} 결과는 손을 뗄 때 한 획으로 반영됩니다.`}
+        title={`${help.summary} 결과는 손을 뗄 때 한 획으로 반영돼요.`}
       >
         <span className="inline-flex items-center gap-1">
           <Contrast className="size-3" aria-hidden />

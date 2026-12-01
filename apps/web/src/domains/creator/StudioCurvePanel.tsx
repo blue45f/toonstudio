@@ -407,7 +407,7 @@ export function StudioCurvePanel({
           }}
           disabled={channelEditable ? allIdentity : identityByChannel.master}
           className={buttonClass({ size: "sm", variant: "quiet" })}
-          title="톤 커브(모든 채널)를 제거하고 원본 톤으로 되돌립니다."
+          title="모든 채널의 톤 커브를 없애고 원본 톤으로 되돌려요."
         >
           <RotateCcw className="size-3.5" />
           원본으로
@@ -595,8 +595,8 @@ export function StudioCurvePanel({
             disabled={!suggestedPoint}
             aria-describedby={curvePointLimitReached ? instructionsId : undefined}
             title={curvePointLimitReached
-              ? `채널마다 제어점은 최대 ${STUDIO_CURVE_MAX_CONTROL_POINTS}개까지 사용할 수 있습니다.`
-              : "가장 넓은 구간에 제어점을 추가합니다."}
+              ? `채널마다 제어점은 최대 ${STUDIO_CURVE_MAX_CONTROL_POINTS}개까지 쓸 수 있어요.`
+              : "가장 넓은 구간에 제어점을 추가해요."}
             onClick={addSuggestedPoint}
             className={buttonClass({
               size: "sm",
@@ -624,13 +624,13 @@ export function StudioCurvePanel({
         </div>
         <p id={endpointHintId} className="mt-2 text-[0.6rem] leading-relaxed text-fg-3">
           {selectedPointIsEndpoint
-            ? "첫 점과 마지막 점의 X 위치는 고정되며 Y만 조절할 수 있습니다."
-            : "X와 Y를 직접 입력하거나 화살표 키로 미세 조절할 수 있습니다."}
+            ? "첫 점과 마지막 점은 X 위치가 고정돼서 Y만 조절할 수 있어요."
+            : "X와 Y를 직접 입력하거나 화살표 키로 조금씩 조절할 수 있어요."}
         </p>
       </div>
 
       <p id={instructionsId} className="text-[0.6rem] leading-relaxed text-fg-3">
-        그래프의 빈 곳을 클릭하면 그 자리에 점이 생기고 그대로 드래그됩니다. 점 위를 더블클릭하면 삭제됩니다. 점을 선택한 뒤 화살표 키로 1, Shift+화살표로 10씩 이동합니다. 점 추가 버튼은 가장 넓은 구간의 중간에 배치되며 채널마다 최대 {STUDIO_CURVE_MAX_CONTROL_POINTS}개까지 사용할 수 있습니다.
+        그래프의 빈 곳을 클릭하면 그 자리에 점이 생기고 바로 드래그할 수 있어요. 점을 더블클릭하면 지워져요. 점을 고른 뒤 화살표 키로 1씩, Shift+화살표로 10씩 옮겨요. 점 추가 버튼을 누르면 가장 넓은 구간의 가운데에 점이 생기고, 채널마다 최대 {STUDIO_CURVE_MAX_CONTROL_POINTS}개까지 쓸 수 있어요.
       </p>
     </div>
   );

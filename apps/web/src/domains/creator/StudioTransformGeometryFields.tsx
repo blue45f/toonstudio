@@ -134,23 +134,23 @@ export function StudioTransformGeometryFields({
 
       {precisionControls ? (
         <p className="mt-2 text-[0.625rem] font-medium leading-relaxed text-fg-3">
-          수식 입력: {STUDIO_TRANSFORM_FIELD_SYNTAX_HINT}. 크기 기준점은 W/H에만 적용되고 회전은 항상 선택 중심을 사용합니다.
+          수식 입력: {STUDIO_TRANSFORM_FIELD_SYNTAX_HINT}. 크기 기준점은 W/H에만 적용되고, 회전은 항상 선택 중심을 축으로 해요.
         </p>
       ) : null}
       {multi ? (
         <div className="mt-2 space-y-1.5 rounded-lg bg-canvas/45 px-2 py-2 text-[0.6875rem] leading-relaxed text-fg-3">
           <p>
             {precisionControls
-              ? "X/Y는 묶음을 이동하고, 전체 너비나 높이 한쪽을 입력하면 간격을 보존한 채 현재 비율을 유지해 모두 함께 크기를 조절합니다. 회전 값은 현재 상태에서 더할 각도입니다."
-              : "가로·세로 위치는 선택 묶음 전체를 이동하고, 불투명도는 한 번에 적용합니다. 크기와 회전은 캔버스 핸들에서 조절해 주세요."}
+              ? "X/Y는 묶음을 옮겨요. 전체 너비나 높이 중 하나를 입력하면 간격과 지금 비율을 지키면서 모두 함께 크기를 조절해요. 회전 값은 지금 상태에서 더할 각도예요."
+              : "가로·세로 위치는 선택 묶음 전체를 옮기고, 불투명도는 한 번에 적용해요. 크기와 회전은 캔버스 핸들에서 조절해 주세요."}
           </p>
           {precisionControls ? (
             <p className="font-medium text-fg-2">
-              모든 대상이 한 번에 바뀌며, 잠금 또는 호환되지 않는 요소가 있으면 전체를 그대로 유지합니다.
+              모든 대상이 한 번에 바뀌어요. 잠겼거나 호환되지 않는 요소가 있으면 전체를 그대로 둬요.
             </p>
           ) : null}
           <p className="font-medium text-fg-2">
-            색상·글자·클리핑처럼 대상마다 다른 속성은 한 개만 선택하면 표시됩니다.
+            색상, 글자, 클리핑처럼 대상마다 다른 속성은 하나만 선택하면 보여요.
           </p>
         </div>
       ) : null}
@@ -164,11 +164,11 @@ export function StudioTransformGeometryFields({
           {multi ? (
             <>
               여러 요소의 회전 칸은 현재 각도가 아니라 &ldquo;여기서 몇 도 더&rdquo;예요.
-              15를 넣으면 선택 중심을 기준으로 모두 15° 돌아가고 칸은 0으로 돌아옵니다.
+              15를 넣으면 선택 중심을 기준으로 모두 15° 돌아가고 칸은 0으로 돌아와요.
             </>
           ) : (
             <>
-              선화는 회전이 점에 그대로 구워져요. 회전 칸은 현재 각도가 아니라 &ldquo;여기서 몇 도 더&rdquo;예요 — 15를 넣으면 15° 돌아가고 칸은 0으로 돌아옵니다.
+              선화는 회전이 점에 그대로 구워져요. 회전 칸은 현재 각도가 아니라 &ldquo;여기서 몇 도 더&rdquo;예요. 15를 넣으면 15° 돌아가고 칸은 0으로 돌아와요.
             </>
           )}
         </p>

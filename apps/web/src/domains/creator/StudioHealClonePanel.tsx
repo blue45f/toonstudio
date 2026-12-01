@@ -66,10 +66,10 @@ export function StudioHealClonePanel({
   const statusText = busy
     ? "적용하는 중..."
     : !mode
-      ? "복구 브러시 또는 도장을 켜면 이미지에서 픽셀을 복제할 수 있습니다."
+      ? "복구 브러시나 도장을 켜면 이미지에서 픽셀을 복제할 수 있어요."
       : !hasSource
         ? "Alt(Option)+클릭으로 복제할 위치(소스)를 먼저 지정하세요."
-        : "이제 드래그해서 칠하세요. 칠한 결과는 손을 뗀 시점에 한 번에 반영됩니다(⌘Z로 되돌리기 가능). 알파(투명) 영역을 복제하면 그대로 투명하게 칠해집니다.";
+        : "이제 드래그해서 칠하세요. 칠한 결과는 손을 떼는 순간 한 번에 반영되고, ⌘Z로 되돌릴 수 있어요. 투명한 영역을 복제하면 그대로 투명하게 칠해져요.";
 
   return (
     <div className="mt-2.5 space-y-2 rounded-xl border border-line bg-card/45 p-2.5">
@@ -90,7 +90,7 @@ export function StudioHealClonePanel({
               active={mode === m.id}
               disabled={busy}
               onClick={() => onPickMode(m.id)}
-              title={busy ? "현재 스트로크를 반영한 뒤 모드를 바꿀 수 있습니다." : m.tip}
+              title={busy ? "지금 획을 반영한 뒤 모드를 바꿀 수 있어요." : m.tip}
             >
               <span className="inline-flex items-center gap-1">
                 <Icon className="size-3" aria-hidden />
@@ -139,8 +139,8 @@ export function StudioHealClonePanel({
         disabled={busy}
         onClick={() => onAlignedChange(!aligned)}
         title={busy
-          ? "현재 스트로크를 반영한 뒤 정렬 방식을 바꿀 수 있습니다."
-          : "켜면 소스 오프셋이 스트로크가 끝나도 유지됩니다(새 Alt+클릭 전까지). 끄면 매 스트로크마다 소스 앵커 지점부터 다시 복제합니다."}
+          ? "지금 획을 반영한 뒤 정렬 방식을 바꿀 수 있어요."
+          : "켜면 소스와의 간격이 획이 끝나도 유지돼요. 새로 Alt+클릭하기 전까지 그대로예요. 끄면 획마다 소스 앵커 지점부터 다시 복제해요."}
       >
         정렬(Aligned)
       </StudioToggleChip>
@@ -150,7 +150,7 @@ export function StudioHealClonePanel({
           type="button"
           onClick={onClearSource}
           disabled={busy}
-          title={busy ? "현재 스트로크를 반영한 뒤 소스를 해제할 수 있습니다." : "지정한 소스 앵커를 해제합니다."}
+          title={busy ? "지금 획을 반영한 뒤 소스를 해제할 수 있어요." : "지정한 소스 앵커를 해제해요."}
           className={cn(PANEL_CHIP_CLASS, "flex w-full items-center justify-center gap-1")}
         >
           <Crosshair className="size-3" aria-hidden />

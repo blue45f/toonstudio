@@ -138,7 +138,7 @@ const STUDIO_UX_ENTRY_CONTINUITY_BASE_CONTRACTS: readonly StudioUxEntryContinuit
             allOf: [
               "entry.entry.reason",
               "픽셀 편집 대상",
-              "원본 레이어를 유지하면서 필요한 대상만 안전하게 준비합니다.",
+              "원본 레이어는 그대로 두고 필요한 대상만 안전하게 준비해요.",
             ],
           },
         ],

@@ -698,7 +698,7 @@ export function StudioAppSettingsPanel({
                 className="text-[0.68rem] text-fg-3"
                 data-studio-app-settings-persistence="loading"
               >
-                SQLite/OPFS에서 설정을 확인하는 중입니다.
+                SQLite/OPFS에서 설정을 확인하고 있어요.
               </p>
             ) : (
               <p className="text-[0.68rem] text-fg-3">

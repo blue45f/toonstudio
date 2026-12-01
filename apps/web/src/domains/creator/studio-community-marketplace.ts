@@ -61,7 +61,7 @@ const LICENSE_METADATA: Readonly<
     attributionRequired: false,
     derivativesAllowed: true,
     redistributionAllowed: false,
-    summary: "작품에는 사용할 수 있지만 리소스 파일 자체의 재배포는 허용하지 않습니다.",
+    summary: "작품에는 쓸 수 있지만, 리소스 파일 자체를 다시 배포할 수는 없어요.",
   },
   "toonspectrum-standard": {
     id: "toonspectrum-standard",
@@ -71,7 +71,7 @@ const LICENSE_METADATA: Readonly<
     attributionRequired: false,
     derivativesAllowed: true,
     redistributionAllowed: false,
-    summary: "작품에는 사용할 수 있지만 리소스 파일 자체의 재배포는 허용하지 않습니다.",
+    summary: "작품에는 쓸 수 있지만, 리소스 파일 자체를 다시 배포할 수는 없어요.",
   },
   "cc0-1.0": {
     id: "cc0-1.0",
@@ -81,7 +81,7 @@ const LICENSE_METADATA: Readonly<
     attributionRequired: false,
     derivativesAllowed: true,
     redistributionAllowed: true,
-    summary: "상업 이용·수정·재배포가 가능한 공개 리소스입니다.",
+    summary: "상업 이용, 수정, 재배포가 모두 되는 공개 리소스예요.",
   },
   "cc-by-4.0": {
     id: "cc-by-4.0",
@@ -91,7 +91,7 @@ const LICENSE_METADATA: Readonly<
     attributionRequired: true,
     derivativesAllowed: true,
     redistributionAllowed: true,
-    summary: "저작자 표시를 유지하면 상업 이용·수정·재배포할 수 있습니다.",
+    summary: "저작자 표시만 남기면 상업 이용, 수정, 재배포를 할 수 있어요.",
   },
   "cc-by-nc-4.0": {
     id: "cc-by-nc-4.0",
@@ -101,7 +101,7 @@ const LICENSE_METADATA: Readonly<
     attributionRequired: true,
     derivativesAllowed: true,
     redistributionAllowed: true,
-    summary: "저작자 표시가 필요하며 상업 작품에는 사용할 수 없습니다.",
+    summary: "저작자 표시가 필요하고, 상업 작품에는 쓸 수 없어요.",
   },
 });
 
@@ -358,7 +358,7 @@ export function projectCreatorMarketplaceRecordToStudioPack(
     return {
       status: "unsupported",
       pack: null,
-      reason: "2D 에셋은 이 카드에서 바로 삽입하며 로컬 팩 설치 대상이 아닙니다.",
+      reason: "2D 소재는 이 카드에서 바로 삽입해요. 로컬 팩으로 설치하지 않아요.",
     };
   }
   const normalizedMinimumStudioVersion = normalizeCreatorMarketplaceLegacySemver(
@@ -368,7 +368,7 @@ export function projectCreatorMarketplaceRecordToStudioPack(
     return {
       status: "unsupported",
       pack: null,
-      reason: "이 리소스의 최소 Studio 버전을 안전하게 해석할 수 없습니다.",
+      reason: "이 리소스에 필요한 최소 Studio 버전을 읽을 수 없어요.",
     };
   }
   const compatibility = evaluateStudioMarketplaceCompatibility({
@@ -401,7 +401,7 @@ export function projectCreatorMarketplaceRecordToStudioPack(
     return {
       status: "unsupported",
       pack: null,
-      reason: "이 리소스의 릴리스 버전을 안전하게 해석할 수 없습니다.",
+      reason: "이 리소스의 릴리스 버전을 읽을 수 없어요.",
     };
   }
   if (
@@ -413,7 +413,7 @@ export function projectCreatorMarketplaceRecordToStudioPack(
     return {
       status: "unsupported",
       pack: null,
-      reason: "검증된 CC0 3D 모델 참조와 원본 출처가 일치하지 않습니다.",
+      reason: "검증된 CC0 3D 모델 참조와 원본 출처가 서로 맞지 않아요.",
     };
   }
   const entries = record.entries.map((entry) => projectEntry(kind, entry));
@@ -421,7 +421,7 @@ export function projectCreatorMarketplaceRecordToStudioPack(
     return {
       status: "unsupported",
       pack: null,
-      reason: "현재 Studio에서 안전하게 실행할 수 없는 엔진 또는 내장 참조가 포함되어 있습니다.",
+      reason: "지금 Studio에서 안전하게 실행할 수 없는 엔진이나 내장 참조가 들어 있어요.",
     };
   }
   const pack: StudioCreatorPackDefinition = Object.freeze({
@@ -476,7 +476,7 @@ export function projectCreatorMarketplaceRecordToAssets(
     return {
       assets: [],
       unsupportedCount: record.entries.length,
-      reason: "2D 에셋 패키지가 아닙니다.",
+      reason: "2D 소재 패키지가 아니에요.",
     };
   }
   const normalizedMinimumStudioVersion = normalizeCreatorMarketplaceLegacySemver(
@@ -486,7 +486,7 @@ export function projectCreatorMarketplaceRecordToAssets(
     return {
       assets: [],
       unsupportedCount: record.entries.length,
-      reason: "이 리소스의 최소 Studio 버전을 안전하게 해석할 수 없습니다.",
+      reason: "이 리소스에 필요한 최소 Studio 버전을 읽을 수 없어요.",
     };
   }
   const compatibility = evaluateStudioMarketplaceCompatibility({
@@ -531,7 +531,7 @@ export function projectCreatorMarketplaceRecordToAssets(
     unsupportedCount,
     reason: assets.length > 0
       ? null
-      : "현재 기기에 검증된 2D 에셋 참조가 없어 삽입할 수 없습니다.",
+      : "이 기기에 검증된 2D 소재 참조가 없어서 삽입할 수 없어요.",
   };
 }
 
@@ -679,7 +679,7 @@ function resolveStudioCommunityShareCandidateIdentity(
     identity.packageId !== expected.packageId
     || identity.entryId !== expected.entryId
   ) {
-    throw new Error("게시 후보와 일치하지 않는 package identity입니다.");
+    throw new Error("게시 후보와 맞지 않는 package identity예요.");
   }
   return expected;
 }
@@ -690,19 +690,19 @@ export async function createStudioCommunityPublishManifest(
 ): Promise<CreatorMarketplaceResourceManifest> {
   if (!isStudioCommunityShareableLocalResourceId(candidate.id)) {
     throw new Error(
-      "마켓이나 Creator Pack에서 설치한 자료는 원본 출처·재배포 권한을 보존한 게시 경로가 없어 다시 공유할 수 없습니다.",
+      "마켓이나 Creator Pack에서 설치한 자료는 원본 출처와 재배포 권한을 지키며 게시할 경로가 없어서 다시 공유할 수 없어요.",
     );
   }
   if (!options.creatorOwnsRights) {
-    throw new Error("직접 제작했거나 게시·재배포 권리를 보유한 리소스만 공유할 수 있습니다.");
+    throw new Error("직접 만들었거나 게시, 재배포 권리를 가진 리소스만 공유할 수 있어요.");
   }
   if (options.recognizableMarketplaceDerivative) {
-    throw new Error("다른 마켓 상품의 복제·식별 가능한 변형은 공유할 수 없습니다.");
+    throw new Error("다른 마켓 상품을 복제했거나 알아볼 수 있게 변형한 자료는 공유할 수 없어요.");
   }
   const resourceVersion = options.resourceVersion.trim();
   if (!isCreatorMarketplaceSemver(resourceVersion)) {
     throw new Error(
-      "릴리스 버전은 1.2.3 형식의 정확한 SemVer여야 합니다. 숫자 prerelease에는 선행 0을 사용할 수 없습니다.",
+      "릴리스 버전은 1.2.3 같은 정확한 SemVer 형식이어야 해요. 숫자 prerelease에는 앞자리에 0을 쓸 수 없어요.",
     );
   }
   const delivery = await createCreatorMarketplacePortableDelivery(

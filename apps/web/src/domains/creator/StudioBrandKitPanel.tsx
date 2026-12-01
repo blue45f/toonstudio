@@ -476,7 +476,7 @@ export function StudioBrandKitPanel({
       if (!mountedRef.current || outcome === "rejected") return;
       setDoneMsg(outcome === "durable"
         ? creatorStorageText("“{name}” 브랜드 킷을 만들었어요.", "Created brand kit “{name}”.", { name: kit.name })
-        : creatorStorageText("“{name}” 브랜드 킷은 현재 탭에만 유지됩니다. 새로고침하면 사라집니다.", "Brand kit “{name}” remains in this tab only and will be lost on refresh.", { name: kit.name }));
+        : creatorStorageText("“{name}” 브랜드 킷은 현재 탭에만 유지돼요. 새로고침하면 사라져요.", "Brand kit “{name}” remains in this tab only and will be lost on refresh.", { name: kit.name }));
       setDraftName("");
       setDraftPaletteId("");
       setDraftHeadingFont(DEFAULT_BRAND_KIT_FONT);
@@ -497,7 +497,7 @@ export function StudioBrandKitPanel({
       data-studio-brand-kit-authority={storageState}
       aria-busy={mutationBusy || storageState === "loading"}
     >
-      <p className="mb-1.5 text-[0.66rem] font-medium text-fg-3">내 브랜드 킷 — 팔레트·글꼴·로고 묶음</p>
+      <p className="mb-1.5 text-[0.66rem] font-medium text-fg-3">내 브랜드 킷: 팔레트, 글꼴, 로고 묶음</p>
 
       <p className="mb-1.5 text-[0.6rem] font-semibold text-fg-3" aria-live="polite">
         {storageState === "loading"
