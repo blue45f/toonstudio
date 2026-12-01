@@ -13,9 +13,11 @@ import {
 import { TeamSubscriptionBillingService } from "./team-subscription-billing.service";
 
 /**
- * 팀 요금제 정기결제 API. 모든 경로는 조직 구성원만 접근할 수 있고,
- * 결제 수단 등록·과금·좌석 변경·해지·환불은 소유자·관리자만 할 수 있다.
- * 요청 본문 검증은 컨트롤러 경계가 아니라 서비스에서 수행한다.
+ * 팀 요금제(구독 티어·장부 정산) API. 모든 경로는 조직 구성원만 접근할 수 있고,
+ * 요금제 선택·장부 기록·상태 변경·해지는 소유자·관리자만 할 수 있다.
+ * 사업자 등록 전이라 실제 결제는 하지 않는다(Toss 제외). 청구 기록은
+ * 월 이용료 장부 항목이다. 요청 본문 검증은 컨트롤러 경계가 아니라
+ * 서비스에서 수행한다.
  */
 @Controller()
 export class TeamSubscriptionBillingController {
@@ -44,34 +46,33 @@ export class TeamSubscriptionBillingController {
     return this.service.listCharges(userId, organizationId, parsed);
   }
 
-  @Post("team-subscriptions/:organizationId/billing-key")
+  @Post("team-subscriptions/:organizationId/tier")
   @Header("Cache-Control", "no-store, max-age=0")
-  issueBillingKey(
+  assignTier(
     @Headers("x-user-id") userId: string | undefined,
     @Param("organizationId") organizationId: string,
     @Body() body: unknown,
   ) {
-    return this.service.issueBillingKey(userId, organizationId, body ?? {});
+    return this.service.assignTier(userId, organizationId, body ?? {});
   }
 
-  @Post("team-subscriptions/:organizationId/charges")
+  @Post("team-subscriptions/:organizationId/ledger-charge")
   @Header("Cache-Control", "no-store, max-age=0")
-  chargeMonthly(
+  recordLedgerCharge(
     @Headers("x-user-id") userId: string | undefined,
     @Param("organizationId") organizationId: string,
-    @Body() body: unknown,
   ) {
-    return this.service.chargeMonthly(userId, organizationId, body ?? {});
+    return this.service.recordLedgerCharge(userId, organizationId);
   }
 
-  @Post("team-subscriptions/:organizationId/seats")
+  @Post("team-subscriptions/:organizationId/status")
   @Header("Cache-Control", "no-store, max-age=0")
-  updateSeats(
+  setStatus(
     @Headers("x-user-id") userId: string | undefined,
     @Param("organizationId") organizationId: string,
     @Body() body: unknown,
   ) {
-    return this.service.updateSeats(userId, organizationId, body ?? {});
+    return this.service.setStatus(userId, organizationId, body ?? {});
   }
 
   @Post("team-subscriptions/:organizationId/cancel")
@@ -81,15 +82,5 @@ export class TeamSubscriptionBillingController {
     @Param("organizationId") organizationId: string,
   ) {
     return this.service.cancelSubscription(userId, organizationId);
-  }
-
-  @Post("team-subscriptions/:organizationId/refund")
-  @Header("Cache-Control", "no-store, max-age=0")
-  refundLatestCharge(
-    @Headers("x-user-id") userId: string | undefined,
-    @Param("organizationId") organizationId: string,
-    @Body() body: unknown,
-  ) {
-    return this.service.refundLatestCharge(userId, organizationId, body ?? {});
   }
 }

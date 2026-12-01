@@ -1,6 +1,9 @@
 /**
  * team-subscription-billing.toss-provider.ts — Toss 빌링키(정기결제) API 호출.
  *
+ * 보류(parked): 사업자 등록 전이라 실제 결제를 하지 않으므로 이 파일은
+ * 어떤 서비스에서도 참조하지 않는다. 사업자 등록·Toss 빌링 승인 뒤
+ * team-subscription-billing.service.ts에서 다시 연결할 수 있도록 남겨 둔다.
  * 단건 결제(supporter-toss.provider.ts)와 같은 인증·타임아웃·멱등성 규칙을
  * 재사용한다. 같은 Toss 시크릿 키와 apiBaseUrl을 쓴다.
  * 빌링키는 서버에서만 보관하고 클라이언트에는 절대 반환하지 않는다.

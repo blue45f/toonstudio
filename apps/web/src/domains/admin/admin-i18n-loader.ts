@@ -51,6 +51,33 @@ registerI18nLocaleEntries("ko", paidOperationsI18n.ko);
 registerI18nLocaleEntries("en", paidOperationsI18n.en);
 registerI18nEnglishSourceEntries(paidOperationsI18n.en);
 
+export const billingModeI18n = {
+  ko: {
+    "admin.ops.billingModeTitle": "구독 요금 모드",
+    "admin.ops.billingModeDesc": "서비스 전체의 요금 모드를 정해요. 무료 모드에서는 요금·한도를 적용하지 않아요.",
+    "admin.ops.billingModeFree": "무료 모드",
+    "admin.ops.billingModePaid": "유료 모드",
+    "admin.ops.billingModeSaving": "저장하는 중…",
+    "admin.ops.billingModeSaveFailed": "요금 모드를 저장하지 못했어요.",
+    "admin.ops.billingModeNote":
+      "사업자 등록 전이라 실제 결제는 하지 않아요. 유료 모드에서는 요금제 한도(저장용량·좌석)가 적용되고 월 이용료는 장부로만 기록돼요.",
+  },
+  en: {
+    "admin.ops.billingModeTitle": "Subscription billing mode",
+    "admin.ops.billingModeDesc": "Set the billing mode for the whole service. Free mode applies no fees or limits.",
+    "admin.ops.billingModeFree": "Free mode",
+    "admin.ops.billingModePaid": "Paid mode",
+    "admin.ops.billingModeSaving": "Saving…",
+    "admin.ops.billingModeSaveFailed": "Could not save the billing mode.",
+    "admin.ops.billingModeNote":
+      "No real payments are collected before business registration. In paid mode, tier limits (storage and seats) apply and monthly fees are recorded in the ledger only.",
+  },
+} as const;
+
+registerI18nLocaleEntries("ko", billingModeI18n.ko);
+registerI18nLocaleEntries("en", billingModeI18n.en);
+registerI18nEnglishSourceEntries(billingModeI18n.en);
+
 registerI18nLocaleEntries("ko", {
   "admin.productionChanges.title": "제작 변경·충돌·검증",
   "admin.productionChanges.description": "제작 변경 요청의 승인, 로컬·원격 충돌 해결, 적용 기록과 사후 검증 증빙을 관리해요. 코드 수정, 외부 배포, 운영 데이터 변경은 하지 않아요.",

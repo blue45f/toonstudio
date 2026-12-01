@@ -138,7 +138,7 @@ export function parseIpAddress(value: unknown) {
 
   if (trimmed.includes("/")) {
     const [address, cidr, ...rest] = trimmed.split("/");
-    if (!address || rest.length > 0) throw new BadRequestException("유효한 IP/CIDR 형식이 아니에요.");
+    if (!address || rest.length > 0) throw new BadRequestException("유효한 IP/CIDR 형식이 아닙니다.");
 
     const addressType = net.isIP(address);
     if (addressType === 0) throw new BadRequestException("유효한 IP 주소를 입력해 주세요.");
@@ -146,12 +146,12 @@ export function parseIpAddress(value: unknown) {
     // parseInt accepts trailing junk and decimals (e.g. 24oops -> 24).
     // A security rule must match the entire prefix supplied by the operator.
     if (!/^\d{1,3}$/u.test(cidr ?? "")) {
-      throw new BadRequestException("CIDR 범위가 유효하지 않아요.");
+      throw new BadRequestException("CIDR 범위가 유효하지 않습니다.");
     }
     const parsedCidr = Number(cidr);
     const maxCidr = addressType === 4 ? 32 : 128;
     if (!Number.isInteger(parsedCidr) || parsedCidr < 0 || parsedCidr > maxCidr) {
-      throw new BadRequestException("CIDR 범위가 유효하지 않아요.");
+      throw new BadRequestException("CIDR 범위가 유효하지 않습니다.");
     }
     return `${address}/${parsedCidr}`;
   }
@@ -248,7 +248,7 @@ export function summarizeAdminBenchmarkSample(
   const sampleSize = sampleSizes[0];
 
   if (successCount === 0) {
-    const firstError = attempts[0]?.error ?? "요청이 모두 실패했어요.";
+    const firstError = attempts[0]?.error ?? "요청이 모두 실패했습니다.";
     return {
       name,
       status: "error",
@@ -283,7 +283,7 @@ export function summarizeAdminBenchmarkSample(
       minMs,
       maxMs,
       sampleSize,
-      error: attempts.find((entry) => entry.error)?.error ?? "일부 요청이 실패했어요.",
+      error: attempts.find((entry) => entry.error)?.error ?? "일부 요청이 실패했습니다.",
     };
   }
 
@@ -318,6 +318,8 @@ export function toPlainObject(value: unknown) {
 
 export interface AppConfigPayload {
   monetizationEnabled?: unknown;
+  // 구독 요금 모드("free" | "paid"). 기본 무료, 유료 모드에서도 실제 결제는 하지 않는다.
+  billingMode?: unknown;
   authKakao?: unknown;
   authNaver?: unknown;
   // 콘텐츠 킬스위치(법적 리스크 기능 on/off).
@@ -470,16 +472,16 @@ export async function requireAdminUser(userId: string): Promise<{ id: string; na
     .limit(1);
 
   if (!row) {
-    throw new ForbiddenException("사용자 정보를 확인할 수 없어요.");
+    throw new ForbiddenException("사용자 정보를 확인할 수 없습니다.");
   }
   if (normalizeUserAccountStatus(row.status) !== "active") {
-    throw new ForbiddenException("비활성 계정은 관리자 권한을 사용할 수 없어요.");
+    throw new ForbiddenException("비활성 계정은 관리자 권한을 사용할 수 없습니다.");
   }
 
   const finalRole = normalizeRole(row.role);
 
   if (!ADMIN_ROLES.has(finalRole)) {
-    throw new ForbiddenException("관리자 전용 페이지예요.");
+    throw new ForbiddenException("관리자 전용 페이지입니다.");
   }
 
   return { ...row, role: finalRole };
@@ -537,10 +539,10 @@ export function parseCampaignPayload(body: CampaignPayload): ParsedCampaignPaylo
   const startsAt = parseCampaignDate(body.startsAt);
   const endsAt = parseCampaignDate(body.endsAt);
 
-  if (!creatorId) throw new BadRequestException("크리에이터 ID가 필요해요.");
+  if (!creatorId) throw new BadRequestException("크리에이터 ID가 필요합니다.");
   if (!title) throw new BadRequestException("캠페인 제목을 입력해 주세요.");
   if (startsAt !== null && endsAt !== null && startsAt >= endsAt) {
-    throw new BadRequestException("캠페인 기간이 올바르지 않아요.");
+    throw new BadRequestException("캠페인 기간이 올바르지 않습니다.");
   }
 
   return {
@@ -565,10 +567,10 @@ export function parseRevenueQuery(query: RevenueQuery): ParsedRevenueQuery {
 
 export function parseRevenueStatusPayload(body: RevenueStatusPayload, eventId: string): ParsedRevenueStatusPayload {
   const id = parseString(eventId, "", 64);
-  if (!id) throw new BadRequestException("이벤트 ID가 필요해요.");
+  if (!id) throw new BadRequestException("이벤트 ID가 필요합니다.");
 
   const status = parseRevenueStatus(body.status);
-  if (!status) throw new BadRequestException("유효한 수익 상태가 아니에요.");
+  if (!status) throw new BadRequestException("유효한 수익 상태가 아닙니다.");
 
   const note = body.note === undefined ? undefined : parseString(body.note, "", 400);
 
@@ -581,7 +583,7 @@ export function parseRevenueStatusPayload(body: RevenueStatusPayload, eventId: s
 
 export function parseRevenueSettlePayload(body: RevenueSettlePayload, eventId: string): ParsedRevenueSettlePayload {
   const id = parseString(eventId, "", 64);
-  if (!id) throw new BadRequestException("이벤트 ID가 필요해요.");
+  if (!id) throw new BadRequestException("이벤트 ID가 필요합니다.");
   const note = body.note === undefined ? undefined : parseString(body.note, "", 400);
   const settledAt = parseRevenueSettleTimestamp(body.settledAt);
 
@@ -602,9 +604,9 @@ export function parseRevenueSettleTimestamp(value: unknown): Date | null | undef
     if (!trimmed) return null;
     const parsed = Date.parse(trimmed);
     if (Number.isFinite(parsed)) return new Date(parsed);
-    throw new BadRequestException("정산 일시 형식이 올바르지 않아요.");
+    throw new BadRequestException("정산 일시 형식이 올바르지 않습니다.");
   }
-  throw new BadRequestException("정산 일시 형식이 올바르지 않아요.");
+  throw new BadRequestException("정산 일시 형식이 올바르지 않습니다.");
 }
 
 export function parseRevenueStatus(value: unknown): RevenueStatus | null {
@@ -661,7 +663,7 @@ export function parseCampaignDate(value: unknown): Date | null {
     if (!trimmed) return null;
     const parsed = Date.parse(trimmed);
     if (Number.isFinite(parsed)) return new Date(parsed);
-    throw new BadRequestException("날짜 형식이 올바르지 않아요.");
+    throw new BadRequestException("날짜 형식이 올바르지 않습니다.");
   }
   return null;
 }
@@ -694,7 +696,7 @@ export async function ensureCreatorExists(creatorId: string) {
     .limit(1);
 
   if (withRole && withRole.role === "creator") return;
-  throw new BadRequestException("지정한 사용자는 크리에이터가 아니에요.");
+  throw new BadRequestException("지정한 사용자는 크리에이터가 아닙니다.");
 }
 
 export async function ensureCampaignPlanExists(planId: string | null) {
@@ -705,7 +707,7 @@ export async function ensureCampaignPlanExists(planId: string | null) {
     .where(eq(monetizationPlans.id, planId))
     .limit(1);
 
-  if (!plan) throw new BadRequestException("지정한 수익 플랜을 찾을 수 없어요.");
+  if (!plan) throw new BadRequestException("지정한 수익 플랜을 찾을 수 없습니다.");
 }
 
 export async function countFrom(table: Table, where?: SQL) {
@@ -797,7 +799,7 @@ export async function ensureAdminSchema(): Promise<void> {
   } catch (cause) {
     if (adminSchemaReadiness === pending) adminSchemaReadiness = null;
     throw new ServiceUnavailableException(
-      "관리자 데이터 준비가 완료되지 않았어요. 잠시 후 다시 시도해 주세요.",
+      "관리자 데이터 준비가 완료되지 않았습니다. 잠시 후 다시 시도해 주세요.",
       { cause },
     );
   }

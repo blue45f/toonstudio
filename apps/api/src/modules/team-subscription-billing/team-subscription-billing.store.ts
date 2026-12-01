@@ -20,6 +20,8 @@ export interface TeamSubscriptionRecord {
   readonly customerKey: string;
   readonly billingKey: string | null;
   readonly status: TeamSubscriptionStatus;
+  /** 사업계획서 요금제 ID(personal·team5·team15·studio). 미지정이면 null이다. */
+  readonly tierId: string | null;
   readonly seatCount: number;
   readonly monthlyAmountKrw: number;
   readonly failedAttempts: number;
@@ -96,6 +98,7 @@ function toSubscriptionRow(record: TeamSubscriptionRecord) {
     customerKey: record.customerKey,
     billingKey: record.billingKey,
     status: record.status,
+    tierId: record.tierId,
     seatCount: record.seatCount,
     monthlyAmountKrw: record.monthlyAmountKrw,
     failedAttempts: record.failedAttempts,

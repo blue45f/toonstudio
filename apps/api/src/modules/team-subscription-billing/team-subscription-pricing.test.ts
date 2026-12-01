@@ -1,55 +1,75 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  calculateTeamSubscriptionAmount,
+  getSubscriptionTier,
+  isSubscriptionTierId,
   nextDunningRetryDate,
-  TEAM_SUBSCRIPTION_BASE_PRICE_KRW,
-  TEAM_SUBSCRIPTION_EXTRA_SEAT_PRICE_KRW,
-  TEAM_SUBSCRIPTION_INCLUDED_SEATS,
+  SUBSCRIPTION_TIERS,
+  validateStudioSeatCount,
 } from "./team-subscription-pricing";
 
-describe("팀 구독 요금 계산", () => {
-  it("기본 요금은 포함 좌석(5개)까지 29,000원이다(가정)", () => {
-    expect(TEAM_SUBSCRIPTION_BASE_PRICE_KRW).toBe(29_000);
-    expect(TEAM_SUBSCRIPTION_INCLUDED_SEATS).toBe(5);
-    expect(calculateTeamSubscriptionAmount(1)).toMatchObject({
-      seatCount: 1,
-      extraSeats: 0,
-      monthlyAmountKrw: 29_000,
-    });
-    expect(calculateTeamSubscriptionAmount(5)).toMatchObject({
-      seatCount: 5,
-      extraSeats: 0,
-      monthlyAmountKrw: 29_000,
+describe("사업계획서 요금제(티어)", () => {
+  it("개인 구독은 9,900원/월, 저장용량 20GB, 1석이다", () => {
+    expect(SUBSCRIPTION_TIERS.personal).toMatchObject({
+      id: "personal",
+      monthlyPriceKrw: 9_900,
+      storageGb: 20,
+      seatCap: 1,
     });
   });
 
-  it("포함 좌석을 초과하면 좌석당 5,000원을 더한다(가정)", () => {
-    expect(TEAM_SUBSCRIPTION_EXTRA_SEAT_PRICE_KRW).toBe(5_000);
-    expect(calculateTeamSubscriptionAmount(6)).toMatchObject({
-      seatCount: 6,
-      extraSeats: 1,
-      extraAmountKrw: 5_000,
-      monthlyAmountKrw: 34_000,
-    });
-    expect(calculateTeamSubscriptionAmount(10)).toMatchObject({
-      seatCount: 10,
-      extraSeats: 5,
-      extraAmountKrw: 25_000,
-      monthlyAmountKrw: 54_000,
+  it("팀 5석은 29,000원/월, 저장용량 80GB, 좌석 5개다", () => {
+    expect(SUBSCRIPTION_TIERS.team5).toMatchObject({
+      id: "team5",
+      monthlyPriceKrw: 29_000,
+      storageGb: 80,
+      seatCap: 5,
     });
   });
 
-  it("유효하지 않은 좌석 수는 null을 반환한다", () => {
-    expect(calculateTeamSubscriptionAmount(0)).toBeNull();
-    expect(calculateTeamSubscriptionAmount(101)).toBeNull();
-    expect(calculateTeamSubscriptionAmount(2.5)).toBeNull();
-    expect(calculateTeamSubscriptionAmount("5")).toBeNull();
-    expect(calculateTeamSubscriptionAmount(undefined)).toBeNull();
+  it("팀 15석은 79,000원/월, 저장용량 250GB, 좌석 15개다", () => {
+    expect(SUBSCRIPTION_TIERS.team15).toMatchObject({
+      id: "team15",
+      monthlyPriceKrw: 79_000,
+      storageGb: 250,
+      seatCap: 15,
+    });
+  });
+
+  it("제작사는 990,000원/월이며 고정 저장용량·좌석 수는 별도 협의(null)다", () => {
+    expect(SUBSCRIPTION_TIERS.studio).toMatchObject({
+      id: "studio",
+      monthlyPriceKrw: 990_000,
+      storageGb: null,
+      seatCap: null,
+    });
+  });
+
+  it("사업계획서에는 좌석 추가 단가가 없다. 티어는 고정이다", () => {
+    expect(getSubscriptionTier("team5")?.monthlyPriceKrw).toBe(29_000);
+    expect(getSubscriptionTier("team15")?.monthlyPriceKrw).toBe(79_000);
+  });
+
+  it("유효하지 않은 티어 ID는 null을 반환한다", () => {
+    expect(getSubscriptionTier("team100")).toBeNull();
+    expect(getSubscriptionTier("")).toBeNull();
+    expect(getSubscriptionTier(undefined)).toBeNull();
+    expect(isSubscriptionTierId("team5")).toBe(true);
+    expect(isSubscriptionTierId("studio")).toBe(true);
+    expect(isSubscriptionTierId("enterprise")).toBe(false);
+  });
+
+  it("제작사 좌석 수는 1~100 사이의 정수만 유효하다", () => {
+    expect(validateStudioSeatCount(1)).toBe(1);
+    expect(validateStudioSeatCount(100)).toBe(100);
+    expect(validateStudioSeatCount(0)).toBeNull();
+    expect(validateStudioSeatCount(101)).toBeNull();
+    expect(validateStudioSeatCount(2.5)).toBeNull();
+    expect(validateStudioSeatCount("10")).toBeNull();
   });
 });
 
-describe("결제 실패 재시도 일정(dunning)", () => {
+describe("정산 실패 재시도 일정(dunning)", () => {
   const from = new Date("2026-12-01T00:00:00.000Z");
   it("1차 실패는 1일, 2차는 3일, 3차는 7일 뒤에 재시도한다", () => {
     expect(nextDunningRetryDate(1, from)?.toISOString()).toBe("2026-12-02T00:00:00.000Z");
