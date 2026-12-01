@@ -708,8 +708,6 @@ export async function createWork(userId: string, input: CreatorWorkInput): Promi
   });
 }
 
-
-
 export async function mutationResultForWork(
   userId: string,
   id: string,
@@ -915,7 +913,6 @@ export async function updateWork(
   return mutationResultForWork(userId, id, updated.revision);
   });
 }
-
 
 // ── 삭제(작성자 또는 관리자) ─────────────────────────────────────────
 export async function deleteWork(userId: string, id: string, isAdmin: boolean): Promise<{ deleted: boolean }> {
