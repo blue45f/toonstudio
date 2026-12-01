@@ -115,7 +115,7 @@ const linesAndTones: StudioFilterGalleryEffectDef = {
   id: "sketch.lines-and-tones",
   category: "sketch",
   label: "선화·톤 변환",
-  description: "사진·그림에서 윤곽선을 뽑아 굵기를 맞추고, 어두운 곳은 검정으로, 중간 명암은 몇 단계의 망점(또는 회색)으로 바꿔 만화 원고처럼 만듭니다.",
+  description: "사진·그림에서 윤곽선을 뽑아 굵기를 맞추고, 어두운 곳은 검정으로, 중간 명암은 몇 단계의 망점(또는 회색)으로 바꿔 만화 원고처럼 만들어요.",
   references: [
     "CLIP STUDIO PAINT · 선화와 톤으로 변환(Convert to lines and tones: 선 굵기·세기·조각 지우기·추출 전 포스터화·검정 채움, 톤 포스터화·회색·모양·각도·선수)",
     "https://help.clip-studio.com/en-us/manual_en/390_filters/Convert_to_lines_and_tones_(EX_only).htm",

@@ -266,7 +266,7 @@ const traditionalPattern: StudioFilterGalleryEffectDef = {
   category: "render",
   label: "전통 문양",
   description:
-    "청해파·삼잎·귀갑·칠보·바둑판·비늘·화살깃 무늬를 크기·각도·밀도·선 굵기와 두 색으로 그려 합성합니다. 투명 바탕이면 무늬만 덮고, 무작위 색이면 무늬마다 색이 달라집니다.",
+    "청해파·삼잎·귀갑·칠보·바둑판·비늘·화살깃 무늬를 크기·각도·밀도·선 굵기와 두 색으로 그려 합성해요. 투명 바탕이면 무늬만 덮고, 무작위 색이면 무늬마다 색이 달라져요.",
   references: [
     "MediBang Paint · 和柄フィルター(이름·크기·각도·밀도·투명 바탕·색 바꾸기·무작위 색)",
     "https://medibangpaint.com/use/2018/08/wagara/",

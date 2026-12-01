@@ -191,7 +191,7 @@ interface StudioFilterGalleryStack {
 공개 강좌 주소를 함께 적었다(강좌는 범위·기본값을 밝히지 않아 범위·기본값은 여기서 정했다).
 
 <!-- gallery-table:start -->
-총 136종 · 예술 효과 17 · 붓 터치 7 · 스케치 15 · 텍스처 6 · 스타일화 8 · 왜곡 12 · 픽셀화 10 · 렌더 14 · 노이즈 6 · 흐림 8 · 색 15 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 7
+총 137종 · 예술 효과 17 · 붓 터치 7 · 스케치 15 · 텍스처 6 · 스타일화 9 · 왜곡 12 · 픽셀화 10 · 렌더 14 · 노이즈 6 · 흐림 8 · 색 15 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 7
 
 ### 예술 효과 (`artistic`)
 
@@ -270,6 +270,7 @@ interface StudioFilterGalleryStack {
 | `stylize.engrave` | 판화 | 높이만큼의 가로 띠마다 띠의 어두운 정도에 비례하는 굵기의 검은 가로선을 새겨 동판화처럼 만듭니다. | GIMP · 판화(Engrave) | 높이, 선 굵기 제한 | 1 |
 | `stylize.perspective-extrude` | 원근 돌출 | 그림·글자의 모양을 소실점 쪽으로 깊이만큼 밀어 낸 입체의 옆면을 측면 색과 깊이 음영으로 원본 뒤에 그려 입체 글자처럼 만듭니다(옆면 알파는 모양 알파, 불투명한 픽셀은 그대로). | ibisPaint · 입체화(원근)(Extrude Perspective)<br>https://ibispaint.com/lecture/index.jsp?no=136 | 소실점 X, 소실점 Y, 깊이, 측면 색, 음영 | 5 |
 | `stylize.parallel-extrude` | 평행 돌출 | 모양을 한 방향으로 나란히 밀어 낸 입체의 옆면을 그림 뒤에 그립니다. 먼 쪽일수록 음영만큼 어둡습니다. | ibisPaint X · 입체화(평행)(Extrude: Parallel) | 방향, 깊이, 측면 색, 음영 | 2.1 |
+| `stylize.waterdrop` | 물방울(둥글게) | 그린 점과 모양을 유리 위에 맺힌 둥근 물방울로 바꿉니다. 방울마다 제 크기로 둥근 돔 높이를 만들어 광원 쪽에 반짝임, 기울어진 테두리에 진한 물빛, 반대쪽 밖에 그림자를 둡니다(무작위 없음). | ibisPaint X · 물방울(둥글게)(Waterdrop (Rounded)) | 광원 방향, 그림자 거리, 평평함, 높이, 반짝임, 그림자, 물 진하기 | 4.9 |
 
 ### 왜곡 (`distort`)
 
@@ -430,6 +431,9 @@ interface StudioFilterGalleryStack {
   (극좌표·직교 좌표 변환, 위상, 위아래 여백, 좌우 여백).
 - 평행 돌출(`stylize.parallel-extrude`): ibisPaint X 강좌 [Filter (Style): Extrude](https://ibispaint.com/lecture/index.jsp?no=136)
   (입체화 평행·원근, 깊이와 색). 원근판은 2026-11-29 의 `stylize.perspective-extrude` 다.
+- 물방울(둥글게)(`stylize.waterdrop`): ibisPaint X 강좌 [Filter (Style): Waterdrop (Rounded)](https://ibispaint.com/lecture/index.jsp?no=144)
+  (새 레이어에 그린 빗방울 점 → 유리 위 빗방울, 광원 위치·거리·평평함·높이). 광원은 위치 대신 방향으로 받고, 반짝임·그림자 세기와 물
+  진하기는 여기서 더했다. 돔 높이·음영·그림자 식은 공개 설명만 보고 정한 해석이다.
 - 사각형 모자이크(`pixelate.square`): MediBang Paletta 설명서 [Mosaic](https://medibangpaint.com/en/medibang-pro/manual/effects/mosaic/)
   (세기 2~256, 기본 16)와 ibisPaint X 강좌 [Filter (Blur): Mosaic](https://ibispaint.com/lecture/index.jsp?no=65). 각도는 다른 격자
   모자이크처럼 더했다.

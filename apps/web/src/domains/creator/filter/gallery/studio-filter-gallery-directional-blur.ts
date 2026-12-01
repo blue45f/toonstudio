@@ -387,7 +387,7 @@ const motion: StudioFilterGalleryEffectDef = {
   id: "blur.motion",
   category: "blur",
   label: "움직임 흐림",
-  description: "각도 방향 직선을 따라 거리만큼 평균해 움직이는 느낌을 줍니다. 앞으로·뒤로를 고르면 한쪽으로만 꼬리를 끌고, 가운데 무겁게 방식은 원래 자리를 더 남깁니다.",
+  description: "각도 방향 직선을 따라 거리만큼 평균해 움직이는 느낌을 줘요. 앞으로·뒤로를 고르면 한쪽으로만 꼬리를 끌고, 가운데 무겁게 방식은 원래 자리를 더 남겨요.",
   references: [
     "CLIP STUDIO PAINT · 움직임 흐림(Motion blur: 세기·각도·흐림 방향·방식)",
     "Procreate · 원근 흐림 방향(Perspective Blur: Directional)",
@@ -459,7 +459,7 @@ const radial: StudioFilterGalleryEffectDef = {
   id: "blur.radial",
   category: "blur",
   label: "방사 흐림",
-  description: "중심에서 뻗는 반직선을 따라 평균해 중심으로 빨려 들거나 튀어나오는 줌 느낌을 줍니다. 바깥쪽·안쪽을 고르면 한쪽으로만 꼬리를 끌고, 중심은 그림 크기의 % 로 옮깁니다.",
+  description: "중심에서 뻗는 반직선을 따라 평균해 중심으로 빨려 들거나 튀어나오는 줌 느낌을 줘요. 바깥쪽·안쪽을 고르면 한쪽으로만 꼬리를 끌고, 중심은 그림 크기의 % 로 옮겨요.",
   references: [
     "CLIP STUDIO PAINT · 방사 흐림(Radial blur: 세기·방향·방식·중심)",
     "Procreate · 원근 흐림 위치(Perspective Blur: Positional)",
@@ -538,7 +538,7 @@ const spin: StudioFilterGalleryEffectDef = {
   id: "blur.spin",
   category: "blur",
   label: "회전 흐림",
-  description: "중심 둘레의 원·타원 호를 따라 회전각만큼 평균해 도는 느낌을 줍니다. 오른쪽·왼쪽을 고르면 한쪽으로만 꼬리를 끌고, 모양(100% 원)과 기울기로 타원을 정합니다.",
+  description: "중심 둘레의 원·타원 호를 따라 회전각만큼 평균해 도는 느낌을 줘요. 오른쪽·왼쪽을 고르면 한쪽으로만 꼬리를 끌고, 모양(100% 원)과 기울기로 타원을 정해요.",
   references: [
     "CLIP STUDIO PAINT · 회전 흐림(Spin blur: 세기·방향·모양·기울기·중심)",
     "https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm",

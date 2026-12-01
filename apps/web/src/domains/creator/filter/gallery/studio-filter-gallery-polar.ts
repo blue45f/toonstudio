@@ -36,7 +36,7 @@ const polarCoordinates: StudioFilterGalleryEffectDef = {
   category: "distort",
   label: "극좌표",
   description:
-    "직교 → 극좌표는 그림을 가운데를 감싸는 원으로 감고(위쪽이 바깥), 극좌표 → 직교는 그 원을 띠로 폅니다. 위상으로 이음매를 돌리고 여백으로 구멍·틈을 둡니다.",
+    "직교 → 극좌표는 그림을 가운데를 감싸는 원으로 감고(위쪽이 바깥), 극좌표 → 직교는 그 원을 띠로 펴요. 위상으로 이음매를 돌리고 여백으로 구멍·틈을 둬요.",
   references: ["ibisPaint X · 극좌표(Polar Coordinates: 위상·위아래 여백·좌우 여백)", "Photoshop · 극좌표"],
   params: [PC_DIRECTION, PC_PHASE, PC_RADIAL_MARGIN, PC_ANGULAR_MARGIN],
   cost: 2.3,
