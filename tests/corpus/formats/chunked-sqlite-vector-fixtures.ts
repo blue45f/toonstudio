@@ -10,6 +10,8 @@ export interface VectorPointSpec {
   readonly pressure?: number;
   /** 구간 외접 사각형(i32 × 4). 읽기 코드는 쓰지 않는다. */
   readonly segment?: readonly [number, number, number, number];
+  /** 점 +88부터 쓸 조종점 실수(104바이트 점은 둘, 120바이트 점은 넷). 없으면 그 자리도 채움 바이트다. */
+  readonly controls?: readonly number[];
 }
 
 export interface VectorObjectSpec {
@@ -75,6 +77,7 @@ export function encodeVectorObject(spec: VectorObjectSpec): Uint8Array {
     view.setFloat32(at + 36, point.pressure ?? 1, false);
     // 뜻을 모르는 나머지 바이트는 0이 아닌 값으로 채워 읽기 코드가 건드리지 않는지 본다.
     for (let filler = at + 40; filler < at + pointSize; filler += 1) bytes[filler] = 0x5a;
+    (point.controls ?? []).forEach((value, index) => view.setFloat64(at + 88 + index * 8, value, false));
   });
   return bytes;
 }

@@ -100,7 +100,7 @@ describe("parseClipVectorData: 머리와 점", () => {
     ]);
   });
 
-  it("점 크기 104·120은 앞 40바이트만 읽고 다음 점과 다음 객체는 점 크기만큼 건너뛴 곳에서 읽는다", () => {
+  it("점 크기 104·120에서도 다음 점과 다음 객체는 점 크기만큼 건너뛴 곳에서 읽는다", () => {
     const result = parseClipVectorData(
       encodeVectorData([
         { pointSize: 104, points: [{ x: 1, y: 2, pressure: 0.25 }, { x: 3, y: 4 }] },
@@ -116,6 +116,50 @@ describe("parseClipVectorData: 머리와 점", () => {
       [88, [7], [8]],
     ]);
     expect(result.objects[0]!.points.pressure[0]).toBe(0.25);
+  });
+
+  it("104바이트 점은 +88의 조종점 하나(x, y), 120바이트 점은 둘(x1, y1, x2, y2)을 점 순서로 싣고 88바이트 점과 점 없는 객체는 null이다", () => {
+    const result = parseClipVectorData(
+      encodeVectorData([
+        { pointSize: 104, flags: 0x21, points: [{ x: 0, y: 0, controls: [5, -6.5] }, { x: 10, y: 0, controls: [0, 0] }] },
+        { headerSize: 96, pointSize: 120, flags: 0x1148, points: [{ x: 1, y: 2, controls: [3, 4, 5, 6] }, { x: 7, y: 8, controls: [9, 10, 11, 12.5] }] },
+        { points: [{ x: 1, y: 1 }] },
+        { pointSize: 104, points: [] },
+      ]),
+    );
+
+    expect(result.issues).toEqual([]);
+    expect(result.objects.map((object) => (object.points.controls === null ? null : [...object.points.controls]))).toEqual([
+      [5, -6.5, 0, 0],
+      [3, 4, 5, 6, 9, 10, 11, 12.5],
+      null,
+      null,
+    ]);
+    // 조종점을 읽어도 앞 40바이트의 값과 다음 객체의 자리는 그대로다.
+    expect([...result.objects[1]!.points.x]).toEqual([1, 7]);
+    expect([...result.objects[2]!.points.x]).toEqual([1]);
+  });
+
+  it("곡선 종류는 플래그 0x80·0x40·0x10·0x20 순서로 처음 있는 비트를 따르고 넷 다 없으면 null이다", () => {
+    const flags = [0x80, 0x40, 0x10, 0x20, 0x11, 0x1148, 0xc0, 0x50, 0x30, 0xf0, 0, 0x100f, 0xff8f];
+    const result = parseClipVectorData(encodeVectorData(flags.map((value) => ({ flags: value, points: [] }))));
+
+    expect(result.issues).toEqual([]);
+    expect(result.objects.map((object) => object.curve)).toEqual([
+      "spline",
+      "cubic-bezier",
+      "polyline",
+      "quadratic-bezier",
+      "polyline",
+      "cubic-bezier",
+      "spline",
+      "cubic-bezier",
+      "polyline",
+      "spline",
+      null,
+      null,
+      "spline",
+    ]);
   });
 
   it("앞에 `u32 0, u32 나머지 길이`가 남은 입력도 같은 결과이고, 빈 입력과 점 없는 객체도 받는다", () => {
