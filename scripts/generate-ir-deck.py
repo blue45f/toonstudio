@@ -252,7 +252,7 @@ class Deck:
         self.cards([("실행 전", "제공자·모델·실행 환경·비용을 확인합니다. AI는 크레딧 범위에서 사용합니다."), ("실행 후", "표현의 일관성·읽기 편함·이용 권한을 사람이 검토합니다."), ("선택과 보관", "지원되는 BYOK·로컬 실행 방식을 확인하고, 중요한 원본은 파일이나 개인 드라이브에 별도로 저장합니다.")], size=19)
         self.note(caps["local-first"]["body"])
 
-        self.page(21, "비즈니스 모델 — 기본 무료 + AI 크레딧", "개인 Pro 월 19,900원은 예시·미확정 · 팀 가격 미정 · 마켓은 향후 계획")
+        self.page(21, "비즈니스 모델 — 기본 무료 + AI 크레딧", "개인 구독 월 9,900원 · 팀 5석 29,000원 · 팀 15석 79,000원(2027년 6월 과금 시작) · 마켓은 향후 계획")
         self.cards([(x["tier"], x["body"]) for x in d["businessModel"]], columns=2, height=4.3, size=15.5)
 
         self.page(22, "고객 검증은 전문가·제작팀부터 시작합니다", "도입 실적이 아닌 계획이며, 교육기관은 확대 검토 단계입니다.")
@@ -321,7 +321,8 @@ def check_output(output: Path, data: dict):
         if len(pdf) != len(prs.slides):
             raise ValueError("PDF와 PPTX 장면 수가 다릅니다.")
         joined = "\n".join(page.get_text() for page in pdf)
-        for token in [data["basis"], "19,900", "미확정", "5:54", "6:48", "검증", "개념"]:
+        chapter_times = {c["title"]: c["time"] for c in data["tour"]["chapters"]}
+        for token in [data["basis"], "9,900", "29,000", "79,000", chapter_times["AI 보조와 반복 작업"], chapter_times["프로젝트·협업·검토"], "검증", "개념"]:
             if token not in joined:
                 raise ValueError(f"필수 설명이 PDF에서 추출되지 않습니다: {token}")
         for token in ["226종", "14,665", "14,928", "42개", "10월 22일 대면", "11/22 사전 제출"]:
