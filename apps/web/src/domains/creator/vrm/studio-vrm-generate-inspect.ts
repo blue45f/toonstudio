@@ -41,14 +41,17 @@ export async function reloadGeneratedVrmAsHumanoid(
   readonly presentBones: readonly string[];
   readonly missingBones: readonly string[];
 }> {
-  const { GLTFLoader } = await import("three/examples/jsm/loaders/GLTFLoader.js");
-  const { VRMLoaderPlugin } = await import("@pixiv/three-vrm");
+  const [{ GLTFLoader }, { VRMLoaderPlugin }, { withStudioVrmGltfLoaderCodecs }] = await Promise.all([
+    import("three/examples/jsm/loaders/GLTFLoader.js"),
+    import("@pixiv/three-vrm"),
+    import("./studio-vrm-gltf-codec-runtime"),
+  ]);
   const source = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   const buffer = new ArrayBuffer(source.byteLength);
   new Uint8Array(buffer).set(source);
   const loader = new GLTFLoader();
   loader.register((parser) => new VRMLoaderPlugin(parser));
-  const gltf = await loader.parseAsync(buffer, "");
+  const gltf = await withStudioVrmGltfLoaderCodecs(loader, {}, () => loader.parseAsync(buffer, ""));
   const vrm = (gltf.userData as {
     vrm?: {
       meta?: { name?: string };

@@ -208,8 +208,14 @@ export function createStudioVrmPropAssetRuntime(
 }
 
 async function loadStudioVrmPropAssetRoot(url: string): Promise<THREE.Object3D> {
-  const { GLTFLoader } = await import("three/examples/jsm/loaders/GLTFLoader.js");
-  const gltf = await new GLTFLoader().loadAsync(studioVrmPropAssetRequestUrl(url));
+  const [{ GLTFLoader }, { withStudioVrmGltfLoaderCodecs }] = await Promise.all([
+    import("three/examples/jsm/loaders/GLTFLoader.js"),
+    import("./studio-vrm-gltf-codec-runtime"),
+  ]);
+  const loader = new GLTFLoader();
+  const gltf = await withStudioVrmGltfLoaderCodecs(loader, {}, () =>
+    loader.loadAsync(studioVrmPropAssetRequestUrl(url)),
+  );
   return gltf.scene;
 }
 

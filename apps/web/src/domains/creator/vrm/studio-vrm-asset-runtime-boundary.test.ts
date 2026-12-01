@@ -92,16 +92,25 @@ describe("Studio VRM asset runtime ownership boundary", () => {
       "./vrm-library",
       "@/shared/catalog/catalog-static",
     ]);
-    expect(runtime.typeImports).toEqual(["@pixiv/three-vrm"]);
+    expect(runtime.typeImports).toEqual(["./studio-vrm-gltf-codec-runtime", "@pixiv/three-vrm"]);
     expect(binding.allImports).toEqual(["./studio-vrm-texture-paint-channel"]);
     expect(channel.allImports).toEqual([]);
     expect(channel.source).not.toContain("./StudioVrmPoser");
     // MToon 의 WebGPU 노드 재질은 이 리프가 아니라 BG3D 쪽에서 주입한다. 여기서 승인된 WebGPU
     // 지연 entry 를 직접 import 하면 포저의 청크까지 Three 의 WebGPU 그래프에 묶인다.
+    // 코덱 헬퍼(./studio-vrm-gltf-codec-runtime)도 Meshopt·KTX2만 동적 로딩하고 WebGPU는 끌지 않는다.
     expect(runtime.dynamicImports).toEqual([
       "three/examples/jsm/loaders/GLTFLoader.js",
       "@pixiv/three-vrm",
+      "./studio-vrm-gltf-codec-runtime",
       "@pixiv/three-vrm",
+    ]);
+    const codecRuntime = moduleEdges("./studio-vrm-gltf-codec-runtime.ts");
+    expect(codecRuntime.valueImports).toEqual([]);
+    expect(codecRuntime.allImports).not.toContain("./StudioVrmPoser");
+    expect(codecRuntime.dynamicImports).toEqual([
+      "../bg3d/studio-bg3d-meshopt",
+      "../bg3d/studio-bg3d-ktx2-renderer-runtime",
     ]);
   });
 

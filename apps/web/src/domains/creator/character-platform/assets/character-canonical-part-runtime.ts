@@ -165,8 +165,12 @@ function disposeScene(scene: THREE.Object3D): void {
 
 async function acquireGlbPart(file: string, expectedSha256: string): Promise<SourceLease> {
   await verifySourceSha256(file, expectedSha256);
-  const { GLTFLoader } = await import("three/examples/jsm/loaders/GLTFLoader.js");
-  const gltf = await new GLTFLoader().loadAsync(file);
+  const [{ GLTFLoader }, { withStudioVrmGltfLoaderCodecs }] = await Promise.all([
+    import("three/examples/jsm/loaders/GLTFLoader.js"),
+    import("../../vrm/studio-vrm-gltf-codec-runtime"),
+  ]);
+  const loader = new GLTFLoader();
+  const gltf = await withStudioVrmGltfLoaderCodecs(loader, {}, () => loader.loadAsync(file));
   let released = false;
   return {
     scene: gltf.scene,

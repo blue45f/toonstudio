@@ -11,6 +11,41 @@ import {
   type Studio3dGenerationRequest,
   type Studio3dGenerationSubmission,
 } from "./studio-3d-generation-provider";
+import {
+  TRIPO_STUDIO_ADVANCED_TASK_KINDS,
+  TRIPO_STUDIO_CAPABILITY_DESCRIPTORS,
+  TRIPO_STUDIO_MAX_SMART_LOW_POLY_PARTS,
+  TRIPO_STUDIO_MOTION_SEGMENT_MAX,
+  TRIPO_STUDIO_MOTION_SEGMENT_MIN,
+  TRIPO_STUDIO_TOOL_COUNT,
+  TRIPO_STUDIO_ZERO_CREDIT_TOOLS,
+  buildTripoStudioTaskPayload,
+  redactTripoSensitiveMessage,
+  type TripoStudioAdvancedTaskKind,
+  type TripoStudioAdvancedTaskRequest,
+  type TripoStudioBuiltTask,
+  type TripoStudioCapabilitiesSummary,
+  type TripoStudioCapabilityCategory,
+  type TripoStudioCapabilityDescriptor,
+} from "./studio-tripo3d-studio-protocol";
+
+export {
+  TRIPO_STUDIO_ADVANCED_TASK_KINDS,
+  TRIPO_STUDIO_CAPABILITY_DESCRIPTORS,
+  TRIPO_STUDIO_MAX_SMART_LOW_POLY_PARTS,
+  TRIPO_STUDIO_MOTION_SEGMENT_MAX,
+  TRIPO_STUDIO_MOTION_SEGMENT_MIN,
+  TRIPO_STUDIO_TOOL_COUNT,
+  TRIPO_STUDIO_ZERO_CREDIT_TOOLS,
+  buildTripoStudioTaskPayload,
+  redactTripoSensitiveMessage,
+  type TripoStudioAdvancedTaskKind,
+  type TripoStudioAdvancedTaskRequest,
+  type TripoStudioBuiltTask,
+  type TripoStudioCapabilitiesSummary,
+  type TripoStudioCapabilityCategory,
+  type TripoStudioCapabilityDescriptor,
+};
 
 export const TRIPO_3D_PROVIDER_ID = "tripo-3d" as const;
 export const TRIPO_3D_OPENAPI_DEFAULT_BASE_URL = "https://api.tripo3d.ai" as const;
@@ -141,12 +176,18 @@ function clampFaceLimit(
   return Math.max(1_000, Math.min(max, Math.round(requested)));
 }
 
-function mapTripoFailure(status: number, payload: JsonRecord): Studio3dGenerationProviderError {
+function mapTripoFailure(
+  status: number,
+  payload: JsonRecord,
+  apiKey: string,
+): Studio3dGenerationProviderError {
   const tripoCode = typeof payload.code === "number" ? payload.code : undefined;
-  const rawMessage =
+  const rawMessage = redactTripoSensitiveMessage(
     boundedString(payload.message, 240) ??
-    boundedString(payload.suggestion, 240) ??
-    `Tripo 3D rejected the request with HTTP ${status}.`;
+      boundedString(payload.suggestion, 240) ??
+      `Tripo 3D rejected the request with HTTP ${status}.`,
+    apiKey,
+  );
   if (status === 401 || status === 403) {
     return new Studio3dGenerationProviderError({
       code: "authentication",
@@ -275,6 +316,67 @@ export class Tripo3dProvider implements Studio3dGenerationProvider {
     };
   }
 
+  /**
+   * Tripo Studio 39-도구 생태계 중 0크레딧 전처리·입출력과 파츠 분할·자동 리깅·모션·4K/8K 업스케일
+   * 기능 메타데이터를 반환한다. 기존 OpenAPI `capabilities()` 계약을 깨지 않고 확장한다.
+   */
+  studioCapabilities(): TripoStudioCapabilitiesSummary {
+    return Object.freeze({
+      providerId: this.providerId,
+      studioToolCount: TRIPO_STUDIO_TOOL_COUNT,
+      supportsAutoRig: true as const,
+      maxSmartLowPolyParts: TRIPO_STUDIO_MAX_SMART_LOW_POLY_PARTS,
+      zeroCreditTools: TRIPO_STUDIO_ZERO_CREDIT_TOOLS,
+      descriptors: TRIPO_STUDIO_CAPABILITY_DESCRIPTORS,
+    });
+  }
+
+  /**
+   * Tripo Studio 고급 작업(파츠 분할·0cr 메우기·128파츠 로우폴리·자동 리깅·텍스트 모션·리타겟·4K/8K 업스케일·
+   * PBR·0cr 멀티뷰/이미지 분할·0cr 입출력)을 검증 후 제출한다. 원문 API 키나 서명 URL은 반환·오류에 노출하지 않는다.
+   */
+  async submitStudioTask(
+    request: TripoStudioAdvancedTaskRequest,
+    signal: AbortSignal,
+  ): Promise<Studio3dGenerationSubmission> {
+    this.#assertConfigured();
+    const built = buildTripoStudioTaskPayload(request);
+    const { response, payload } = await this.#requestJson(
+      `${this.#baseUrl}${built.endpoint}`,
+      {
+        method: "POST",
+        headers: this.#authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify(built.body),
+      },
+      signal,
+    );
+    if (!response.ok || (typeof payload.code === "number" && payload.code !== 0)) {
+      throw mapTripoFailure(response.status, payload, this.#apiKey);
+    }
+    const data = recordOf(payload.data);
+    const taskUuid =
+      boundedString(data?.task_id) ??
+      boundedString(data?.asset_id) ??
+      boundedString(payload.task_id);
+    if (!taskUuid) {
+      throw new Studio3dGenerationProviderError({
+        code: "invalid-response",
+        message: `Tripo Studio ${built.kind} submission did not return task_id.`,
+        responseStatus: response.status,
+      });
+    }
+    return {
+      schemaVersion: STUDIO_3D_GENERATION_PROVIDER_CONTRACT_VERSION,
+      providerId: this.providerId,
+      requestId: request.requestId,
+      taskUuid,
+      subscriptionKey: built.mcpToolName,
+      jobUuids: [taskUuid],
+      consumedCredits: built.zeroCredit ? 0 : null,
+      submittedAt: new Date(this.#now()).toISOString(),
+    };
+  }
+
   #assertConfigured(): void {
     if (!this.#apiKey) {
       throw new Studio3dGenerationProviderError({
@@ -360,7 +462,7 @@ export class Tripo3dProvider implements Studio3dGenerationProvider {
       signal,
     );
     if (!response.ok || (typeof payload.code === "number" && payload.code !== 0)) {
-      throw mapTripoFailure(response.status, payload);
+      throw mapTripoFailure(response.status, payload, this.#apiKey);
     }
     const data = recordOf(payload.data);
     const token = boundedString(data?.image_token) ?? boundedString(data?.file_token);
@@ -495,7 +597,7 @@ export class Tripo3dProvider implements Studio3dGenerationProvider {
       signal,
     );
     if (!response.ok || (typeof payload.code === "number" && payload.code !== 0)) {
-      throw mapTripoFailure(response.status, payload);
+      throw mapTripoFailure(response.status, payload, this.#apiKey);
     }
     const data = recordOf(payload.data);
     const taskUuid = boundedString(data?.task_id) ?? boundedString(payload.task_id);
@@ -529,7 +631,7 @@ export class Tripo3dProvider implements Studio3dGenerationProvider {
       signal,
     );
     if (!response.ok || (typeof payload.code === "number" && payload.code !== 0)) {
-      throw mapTripoFailure(response.status, payload);
+      throw mapTripoFailure(response.status, payload, this.#apiKey);
     }
     const data = recordOf(payload.data) ?? payload;
     const rawStatus = boundedString(data.status) ?? "running";
@@ -576,7 +678,7 @@ export class Tripo3dProvider implements Studio3dGenerationProvider {
       signal,
     );
     if (!response.ok || (typeof payload.code === "number" && payload.code !== 0)) {
-      throw mapTripoFailure(response.status, payload);
+      throw mapTripoFailure(response.status, payload, this.#apiKey);
     }
     const data = recordOf(payload.data) ?? payload;
     const glbUrl = extractModelUrl(data);

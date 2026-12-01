@@ -306,6 +306,31 @@ describe("C. 다중 3D 공급자 × GLBForge 4단계 파이프라인 · 30종 �
     expect(autoFallback.stage1.estimatedCostCredits).toBe(0);
     expect(autoFallback.overallStatus).toBe("ready");
     expect(isManifestFreeOfSecrets({ badLeak: "sk-live-secret123456789" })).toBe(false);
+
+    // 경량 파츠 분할형(cloud-lowpoly-parts) 어댑터도 자동 리깅을 지원해 캐릭터 30종 포즈를 활성화한다
+    const lowpolyPartsAdapter = DEFAULT_3D_PROVIDER_ADAPTERS.find(
+      (a) => a.providerId === "cloud-lowpoly-parts",
+    );
+    expect(lowpolyPartsAdapter?.supportsAutoRig).toBe(true);
+    const lowpolyRigPlan = planAndEvaluate3dAssetPipeline({
+      sceneId: "scene-char-rig",
+      assetKind: "character",
+      selectionMode: "cloud-lowpoly-parts",
+      maxCreditBudget: 50,
+      allowLocalParametricFallback: true,
+      requireAutoRig: true,
+      requirePartSegmentation: true,
+      targetQuadCount: 12000,
+      glbForgeProfileId: "mobile-hero",
+      assetMetrics: { triangleCount: 80000, drawCalls: 3, fileSizeMb: 4.5, maxTextureResPx: 1024, materialSlots: 3, nonManifoldEdges: 0 },
+      cutCount: 6,
+      aspectPresetId: "9:16",
+      targetInkPx: 1.6,
+    });
+    expect(lowpolyRigPlan.stage1.status).toBe("selected");
+    expect(lowpolyRigPlan.stage1.selectedProviderId).toBe("cloud-lowpoly-parts");
+    expect(lowpolyRigPlan.stage2.autoRigEnabled).toBe(true);
+    expect(lowpolyRigPlan.stage2.compatiblePoseCount).toBe(30);
   });
 
   it("GLBForge 3종 예산 게이트 · 웹툰 30종 포즈 · 60컷 일괄 추출(EXR/PNG + 카메라 내참수)을 검증한다", () => {

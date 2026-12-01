@@ -33,6 +33,25 @@ export const TRIPO_COMPANION_PROFILES = Object.freeze({
   tripo3d: Object.freeze({ addon: "tripo3d", blenderVersion: "5.3", role: "Blender 5.3 직접 임포트·스테이징 브리지" }),
 });
 
+/** Tripo Studio 0크레딧 전처리·보수 단계 카탈로그 (오프라인 배치 계획에 비용 0cr로 결합). */
+export const TRIPO_ZERO_CREDIT_PREPROCESS_STAGES = Object.freeze({
+  tripo_generate_multiview_images: Object.freeze({
+    tool: "tripo_generate_multiview_images",
+    credits: 0,
+    roleKo: "정면 1장 캐릭터·굿즈 시안을 4방향 정합 멀티뷰 시트로 0크레딧 확장",
+  }),
+  tripo_split_image: Object.freeze({
+    tool: "tripo_split_image",
+    credits: 0,
+    roleKo: "복합 웹툰 배경·소품 시트 이미지를 개별 오브젝트 컷으로 0크레딧 분리",
+  }),
+  tripo_complete_model: Object.freeze({
+    tool: "tripo_complete_model",
+    credits: 0,
+    roleKo: "분할된 파츠 내부 빈 면·개방 경계를 0크레딧으로 수밀 보수",
+  }),
+});
+
 export const BLENDER_POSTPROCESS_STANDARD = Object.freeze({
   blenderVersion: "5.3", groundingZ0: true, metricScaleMeters: 1.0, delightAlbedo: true, partPivotHierarchy: true,
   manifoldGate: Object.freeze({ nonManifoldEdges: 0, looseVertices: 0, zeroAreaFaces: 0 }),
@@ -43,44 +62,60 @@ const SHARED_CODEC_POLICY = Object.freeze({
   multiLod: Object.freeze(["lod0-hero", "lod1-mid", "lod2-far"]), forbiddenExtensions: Object.freeze(["KHR_draco_mesh_compression"]),
 });
 
+const MIB = 1024 * 1024;
+
 export const GLBFORGE_BUDGET_PROFILES = Object.freeze({
   "desktop-hero@1": Object.freeze({
     profile: "desktop-hero@1", maxTriangles: 500_000, maxDrawCalls: 8, maxMaterials: 4,
-    maxTextureSize: 4096, maxTextureBytes: 12_582_912, maxFileBytes: 20_971_520, ...SHARED_CODEC_POLICY,
+    maxTextureSize: 4096, maxTextureBytes: 12_582_912, maxFileBytes: 20_971_520,
+    maxGpuVramBytes: 20 * MIB, ...SHARED_CODEC_POLICY,
   }),
   "mobile-hero@1": Object.freeze({
     profile: "mobile-hero@1", maxTriangles: 150_000, maxDrawCalls: 4, maxMaterials: 2,
-    maxTextureSize: 2048, maxTextureBytes: 4_194_304, maxFileBytes: 6_291_456, ...SHARED_CODEC_POLICY,
+    maxTextureSize: 2048, maxTextureBytes: 4_194_304, maxFileBytes: 6_291_456,
+    maxGpuVramBytes: 6 * MIB, ...SHARED_CODEC_POLICY,
+  }),
+  "vrm-hero@1": Object.freeze({
+    profile: "vrm-hero@1", maxTriangles: 120_000, maxDrawCalls: 12, maxMaterials: 10,
+    maxTextureSize: 2048, maxTextureBytes: 8_388_608, maxFileBytes: 16_777_216,
+    maxGpuVramBytes: 16 * MIB, ...SHARED_CODEC_POLICY,
   }),
 });
 
-const packDef = (id, titleKo, assetCount, meshyTools, tripoCompanions, blenderSteps, jobs) => Object.freeze({
+const packDef = (id, titleKo, assetCount, meshyTools, tripoCompanions, tripoPreprocessStages, blenderSteps, jobs) => Object.freeze({
   id, titleKo, assetCount, meshyTools: Object.freeze(meshyTools), tripoCompanions: Object.freeze(tripoCompanions),
-  blenderSteps: Object.freeze(blenderSteps), glbforgeProfiles: Object.freeze(["desktop-hero@1", "mobile-hero@1"]),
+  tripoPreprocessStages: Object.freeze(tripoPreprocessStages.map((tool) => TRIPO_ZERO_CREDIT_PREPROCESS_STAGES[tool])),
+  blenderSteps: Object.freeze(blenderSteps),
+  glbforgeProfiles: Object.freeze(id === "rigged-characters" ? ["vrm-hero@1", "desktop-hero@1", "mobile-hero@1"] : ["desktop-hero@1", "mobile-hero@1"]),
   jobs: Object.freeze(jobs.map((j) => Object.freeze(j))),
 });
 
 export const MASTER_BATCH_PACKS = Object.freeze([
   packDef("korean-webtoon-bg-props", "한국 웹툰 배경·소품 120종", 120, ["meshy_image_to_3d"], ["P2", "v3.1", "tripo3d"],
+    ["tripo_split_image", "tripo_complete_model"],
     ["ground-z0", "metric-scale-1m", "delight-albedo", "part-pivot"], [
       { label: "스마트 토폴로지 텍스처 배경·소품 (meshy-t2)", kind: "smart-topology", textured: true, quantity: 110 },
       { label: "스마트 토폴로지 무텍스처 구조 소품 (meshy-t2)", kind: "smart-topology", textured: false, quantity: 10 },
     ]),
   packDef("rigged-characters", "리깅 캐릭터 10종", 10, ["meshy_multi_image_to_3d", "meshy_rig"], ["H3.1", "v3.1", "tripo3d"],
+    ["tripo_generate_multiview_images"],
     ["ground-z0", "metric-scale-1m", "delight-albedo", "rig-pivot-check"], [
       { label: "멀티뷰 T-Pose 캐릭터 텍스처 생성 (meshy-7)", kind: "multi-image", textured: true, quantity: 10 },
       { label: "자동 스켈레탈 리깅 (걷기·달리기 무료 포함)", kind: "rig", quantity: 10 },
     ]),
-  packDef("season-style-skins", "계절/화풍 스킨 24종", 24, ["meshy_retexture"], ["v3.1", "tripo3d"], ["delight-albedo", "pbr-texture-pack"], [
-    { label: "계절 변주 리텍스처 2K/4K", kind: "retexture", resolution: "4k", quantity: 17 },
-    { label: "플래그십 화풍 리텍스처 8K", kind: "retexture", resolution: "8k", quantity: 7 },
-  ]),
+  packDef("season-style-skins", "계절/화풍 스킨 24종", 24, ["meshy_retexture"], ["v3.1", "tripo3d"],
+    ["tripo_complete_model"], ["delight-albedo", "pbr-texture-pack"], [
+      { label: "계절 변주 리텍스처 2K/4K", kind: "retexture", resolution: "4k", quantity: 17 },
+      { label: "플래그십 화풍 리텍스처 8K", kind: "retexture", resolution: "8k", quantity: 7 },
+    ]),
   packDef("uv-white-models", "UV 화이트모델 40종", 40, ["meshy_image_to_3d", "meshy_uv_unwrap"], ["P2", "tripo3d"],
+    ["tripo_split_image", "tripo_complete_model"],
     ["ground-z0", "metric-scale-1m", "uv-seam-check", "part-pivot"], [
       { label: "스마트 토폴로지 무텍스처 화이트모델 베이스", kind: "smart-topology", textured: false, quantity: 40 },
       { label: "비겹침 UV 언랩 (≤40k faces)", kind: "uv-unwrap", quantity: 40 },
     ]),
   packDef("merch-prototypes", "3D 굿즈 시제품 8종", 8, ["meshy_creative_lab", "meshy_analyze_printability", "meshy_process_multicolor"], ["H3.1", "tripo3d"],
+    ["tripo_generate_multiview_images", "tripo_complete_model"],
     ["ground-z0", "metric-scale-1m", "watertight-manifold-check"], [
       { label: "크리에이티브 랩 일반 6종 (피규어·램프·키체인·자석·바이닐·브릭)", kind: "creative-lab", product: "figure", quantity: 6 },
       { label: "크리에이티브 랩 기계식 키캡 (cherry-mx-1x1-r1)", kind: "creative-lab", product: "keycap", quantity: 2 },
@@ -172,6 +207,7 @@ export function buildMasterBatchPlan({ budgetCredits = DEFAULT_BUDGET_CREDITS, d
     return {
       id: pack.id, titleKo: pack.titleKo, assetCount: pack.assetCount, subtotalCredits,
       meshyTools: [...pack.meshyTools], tripoCompanions: [...pack.tripoCompanions],
+      tripoPreprocessStages: [...(pack.tripoPreprocessStages ?? [])],
       blenderSteps: [...pack.blenderSteps], glbforgeProfiles: [...pack.glbforgeProfiles], jobs,
     };
   });
@@ -182,7 +218,13 @@ export function buildMasterBatchPlan({ budgetCredits = DEFAULT_BUDGET_CREDITS, d
     utilizationPct: cap > 0 ? Number(((totalCredits / cap) * 100).toFixed(2)) : totalCredits === 0 ? 0 : 100,
     blocked: !withinBudget,
     blockReason: withinBudget ? null : `예산 초과: 계획 ${totalCredits}cr > 한도 ${cap}cr (초과 ${totalCredits - cap}cr)`,
-    pipeline: { meshyRates: MESHY_CREDIT_RATES, tripoCompanions: TRIPO_COMPANION_PROFILES, blenderPostprocess: BLENDER_POSTPROCESS_STANDARD, glbforgeProfiles: Object.keys(GLBFORGE_BUDGET_PROFILES) },
+    pipeline: {
+      meshyRates: MESHY_CREDIT_RATES,
+      tripoCompanions: TRIPO_COMPANION_PROFILES,
+      tripoZeroCreditPreprocess: TRIPO_ZERO_CREDIT_PREPROCESS_STAGES,
+      blenderPostprocess: BLENDER_POSTPROCESS_STANDARD,
+      glbforgeProfiles: Object.keys(GLBFORGE_BUDGET_PROFILES),
+    },
     packs: packSummaries,
   };
 }
@@ -253,11 +295,19 @@ export function parseGlbBuffer(buf, label = "model.glb") {
   return { document, binary, declaredLength };
 }
 
+export function estimateTextureGpuVramBytes(width, height, format) {
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return 0;
+  // KTX2(BasisU)는 GPU 블록 압축(평균 ~1B/texel + mipmap 1.33x), 비압축 PNG/JPEG/WebP는 RGBA8(4B/texel + mipmap 1.33x)로 디코딩된다.
+  const bytesPerTexel = format === "image/ktx2" ? 1 : 4;
+  return Math.ceil(width * height * bytesPerTexel * 1.33);
+}
+
 export function extractGlbMetrics(buf, label = "model.glb") {
   const { document, binary } = parseGlbBuffer(buf, label);
   const accessors = Array.isArray(document.accessors) ? document.accessors : [];
   const bufferViews = Array.isArray(document.bufferViews) ? document.bufferViews : [];
   let [triangles, drawCalls, minY, maxY, maxTextureSize, textureBytes] = [0, 0, null, null, 0, 0];
+  let [estimatedGpuVramBytes, ktx2TextureCount, uncompressedTextureCount] = [0, 0, 0];
   for (const mesh of Array.isArray(document.meshes) ? document.meshes : []) {
     for (const prim of Array.isArray(mesh.primitives) ? mesh.primitives : []) {
       drawCalls += 1;
@@ -279,7 +329,14 @@ export function extractGlbMetrics(buf, label = "model.glb") {
     if (start >= 0 && len >= 0 && start + len <= binary.length) {
       textureBytes += len;
       const dim = readImageDimensions(binary.subarray(start, start + len));
-      if (dim) { maxTextureSize = Math.max(maxTextureSize, dim.width, dim.height); imageFormats.add(dim.format); }
+      const fmt = dim?.format ?? (typeof image.mimeType === "string" ? image.mimeType : "unknown");
+      if (fmt === "image/ktx2") ktx2TextureCount += 1;
+      else uncompressedTextureCount += 1;
+      if (dim) {
+        maxTextureSize = Math.max(maxTextureSize, dim.width, dim.height);
+        imageFormats.add(dim.format);
+        estimatedGpuVramBytes += estimateTextureGpuVramBytes(dim.width, dim.height, dim.format);
+      }
     }
   }
   const externalResources =
@@ -287,14 +344,17 @@ export function extractGlbMetrics(buf, label = "model.glb") {
     (Array.isArray(document.images) ? document.images.filter((i) => typeof i?.uri === "string").length : 0);
   const extensionsUsed = Array.isArray(document.extensionsUsed) ? [...document.extensionsUsed] : [];
   const extensionsRequired = Array.isArray(document.extensionsRequired) ? [...document.extensionsRequired] : [];
+  const imageCount = arrLen(document.images);
   return {
     document,
     metrics: {
       bytes: buf.length, nodes: arrLen(document.nodes), meshes: arrLen(document.meshes), triangles, drawCalls,
-      materials: arrLen(document.materials), textures: arrLen(document.textures), images: arrLen(document.images),
-      maxTextureSize, textureBytes, animations: arrLen(document.animations), skins: arrLen(document.skins),
+      materials: arrLen(document.materials), textures: arrLen(document.textures), images: imageCount,
+      maxTextureSize, textureBytes, estimatedGpuVramBytes, ktx2TextureCount, uncompressedTextureCount,
+      animations: arrLen(document.animations), skins: arrLen(document.skins),
       extensionsUsed, extensionsRequired, externalResources,
       meshoptCompressed: extensionsUsed.includes("EXT_meshopt_compression"),
+      ktx2Compressed: imageCount > 0 && uncompressedTextureCount === 0 && (extensionsUsed.includes("KHR_texture_basisu") || ktx2TextureCount > 0),
       hasWebpOrKtx2: extensionsUsed.includes("EXT_texture_webp") || extensionsUsed.includes("KHR_texture_basisu") || imageFormats.has("image/webp") || imageFormats.has("image/ktx2"),
       groundedY0: minY === null ? null : Math.abs(minY) <= 0.05,
       heightMeters: minY !== null && maxY !== null ? Number((maxY - minY).toFixed(4)) : null,
@@ -305,12 +365,14 @@ export function extractGlbMetrics(buf, label = "model.glb") {
 export function evaluateGlbforgeProfiles(metrics) {
   const results = {};
   for (const [profileId, lim] of Object.entries(GLBFORGE_BUDGET_PROFILES)) {
+    const gpuVram = typeof metrics.estimatedGpuVramBytes === "number" ? metrics.estimatedGpuVramBytes : 0;
     const checks = [
       [metrics.triangles > lim.maxTriangles, `삼각형 초과(${metrics.triangles} > ${lim.maxTriangles})`],
       [metrics.drawCalls > lim.maxDrawCalls, `드로우콜 초과(${metrics.drawCalls} > ${lim.maxDrawCalls})`],
       [metrics.materials > lim.maxMaterials, `머티리얼 초과(${metrics.materials} > ${lim.maxMaterials})`],
       [metrics.maxTextureSize > lim.maxTextureSize, `텍스처 해상도 초과(${metrics.maxTextureSize}px > ${lim.maxTextureSize}px)`],
       [metrics.textureBytes > lim.maxTextureBytes, `텍스처 용량 초과(${metrics.textureBytes}B > ${lim.maxTextureBytes}B)`],
+      [gpuVram > lim.maxGpuVramBytes, `GPU VRAM 초과(${(gpuVram / MIB).toFixed(2)}MiB > ${(lim.maxGpuVramBytes / MIB).toFixed(0)}MiB)`],
       [metrics.bytes > lim.maxFileBytes, `파일 용량 초과(${metrics.bytes}B > ${lim.maxFileBytes}B)`],
       [metrics.externalResources > 0, `외부 리소스 URI 금지(${metrics.externalResources}건)`],
       ...lim.forbiddenExtensions.map((ext) => [metrics.extensionsUsed.includes(ext) || metrics.extensionsRequired.includes(ext), `금지 확장 사용(${ext})`]),
@@ -528,11 +590,12 @@ function formatPlanReport(plan) {
     `[3d-factory] 오프라인 MCP 3D 에셋 공장 배치 계획 ${plan.ok ? "승인 가능(예산 내)" : "차단됨(예산 초과)"}`,
     `- 실행 모드: ${plan.offlineDryRun ? "dry-run (외부 API 호출 0건)" : "오프라인 계획 검증 (외부 API 호출 0건)"}`,
     `- 총 에셋: ${plan.totalAssets}종 · 총 크레딧: ${plan.totalCredits.toLocaleString("en-US")} / ${plan.budgetCredits.toLocaleString("en-US")}cr (잔여 ${plan.remainingCredits}cr · ${plan.utilizationPct}%)`,
-    `- 후처리 표준: Blender ${BLENDER_POSTPROCESS_STANDARD.blenderVersion} (Z=0 접지 · 1m 스케일 · De-light · 파츠 피벗) + glbforge (desktop-hero@1 / mobile-hero@1 · Meshopt + WebP/KTX2 + Multi-LOD)`,
+    `- 후처리 표준: Blender ${BLENDER_POSTPROCESS_STANDARD.blenderVersion} (Z=0 접지 · 1m 스케일 · De-light · 파츠 피벗) + glbforge (desktop-hero@1 <=20MiB VRAM / mobile-hero@1 <=6MiB VRAM / vrm-hero@1 <=16MiB VRAM · Meshopt + KTX2/WebP)`,
     "",
   ];
   for (const pack of plan.packs) {
-    lines.push(`  • ${pack.titleKo} [${pack.id}] — ${pack.subtotalCredits.toLocaleString("en-US")}cr (${pack.assetCount}종) · Tripo 보조: ${pack.tripoCompanions.join("/")}`);
+    const prepTools = (pack.tripoPreprocessStages ?? []).map((s) => `${s.tool}(0cr)`).join(", ");
+    lines.push(`  • ${pack.titleKo} [${pack.id}] — ${pack.subtotalCredits.toLocaleString("en-US")}cr (${pack.assetCount}종) · Tripo 보조: ${pack.tripoCompanions.join("/")}${prepTools ? ` · 0cr 전처리: ${prepTools}` : ""}`);
     for (const job of pack.jobs) lines.push(`      - ${job.label}: ${job.unitCredits}cr × ${job.quantity} = ${job.subtotalCredits}cr`);
   }
   if (plan.blockReason) lines.push("", `✗ 하드 차단: ${plan.blockReason}`);

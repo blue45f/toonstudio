@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  CROSS_MCP_PIPELINE_IDS,
+  CROSS_MCP_PIPELINE_PRESETS,
   build3dAssetRightsBomAttestation,
   computeSha256Hex,
+  planCrossMcpTwoStagePipeline,
   planSmart3dGenerationRoute,
   verify3dAssetRightsBomAttestation,
   type Smart3dRouteInput,
@@ -237,6 +240,159 @@ describe("build3dAssetRightsBomAttestation", () => {
         sourceArtworkSha256: "not-a-sha256",
         outputGlbSha256: glbHash,
         no3dAiTrainingClause: true,
+      }),
+    ).toThrow(RangeError);
+  });
+});
+
+describe("planCrossMcpTwoStagePipeline", () => {
+  it("5대 교차 MCP 2단계 조합(0cr 전처리 포함)을 정확히 계획하고 크레딧을 계산한다", () => {
+    expect(CROSS_MCP_PIPELINE_IDS).toHaveLength(5);
+
+    const mvChar = planCrossMcpTwoStagePipeline({
+      pipelineId: "multiview-character-rig",
+      r2SemanticCacheHit: false,
+      monthlyBaseCreditsRemaining: 500,
+      monthlyPoolTotalCredits: 10_000,
+      userMonthlyConsumedCredits: 0,
+      providers: ALL_UP,
+    });
+    expect(mvChar.status).toBe("planned");
+    expect(mvChar.zeroCreditStepsCount).toBe(1);
+    expect(mvChar.steps.map((s) => s.mcpTool)).toEqual([
+      "tripo_generate_multiview_images",
+      "meshy_multi_image_to_3d",
+      "meshy_rig",
+    ]);
+    expect(mvChar.totalEstimatedCredits).toBe(35);
+    expect(mvChar.serverCreditsCharged).toBe(35);
+
+    const splitProp = planCrossMcpTwoStagePipeline({
+      pipelineId: "scene-split-smart-props",
+      r2SemanticCacheHit: false,
+      monthlyBaseCreditsRemaining: 100,
+      monthlyPoolTotalCredits: 10_000,
+      userMonthlyConsumedCredits: 0,
+      providers: {
+        // Tripo 유료 크레딧이 소진되어도 0cr split_image 전처리는 정상 통과한다.
+        tripo: { available: true, creditsExhausted: true },
+        meshy: { available: true },
+        localParametric: { available: true },
+      },
+    });
+    expect(splitProp.status).toBe("planned");
+    expect(splitProp.steps[0]?.mcpTool).toBe("tripo_split_image");
+    expect(splitProp.steps[0]?.zeroCredit).toBe(true);
+    expect(splitProp.serverCreditsCharged).toBe(5);
+
+    const partsDelight = planCrossMcpTwoStagePipeline({
+      pipelineId: "parts-retopo-delight-retexture",
+      r2SemanticCacheHit: false,
+      monthlyBaseCreditsRemaining: 200,
+      monthlyPoolTotalCredits: 10_000,
+      userMonthlyConsumedCredits: 0,
+      providers: ALL_UP,
+    });
+    expect(partsDelight.status).toBe("planned");
+    expect(partsDelight.zeroCreditStepsCount).toBe(2);
+    expect(partsDelight.steps.map((s) => s.mcpTool)).toEqual([
+      "tripo_import_model",
+      "tripo_segment_model",
+      "tripo_complete_model",
+      "tripo_smart_low_poly_model",
+      "meshy_retexture",
+    ]);
+    expect(partsDelight.totalEstimatedCredits).toBe(35);
+
+    const uvUpscale = planCrossMcpTwoStagePipeline({
+      pipelineId: "uv-white-to-ultra-upscale",
+      r2SemanticCacheHit: false,
+      byok: { tripo: true },
+      monthlyBaseCreditsRemaining: 100,
+      monthlyPoolTotalCredits: 10_000,
+      userMonthlyConsumedCredits: 0,
+      providers: ALL_UP,
+      options: { upscaleResolution: "8k" },
+    });
+    expect(uvUpscale.status).toBe("planned");
+    expect(uvUpscale.totalEstimatedCredits).toBe(25);
+    // Tripo 8K 업스케일(15cr)은 BYOK이므로 서버에서는 Meshy 10cr만 차감한다.
+    expect(uvUpscale.serverCreditsCharged).toBe(10);
+
+    const merchMotion = planCrossMcpTwoStagePipeline({
+      pipelineId: "motion-vrma-and-printable-merch",
+      r2SemanticCacheHit: false,
+      monthlyBaseCreditsRemaining: 200,
+      monthlyPoolTotalCredits: 10_000,
+      userMonthlyConsumedCredits: 0,
+      providers: ALL_UP,
+      options: { merchType: "keycap", motionSegments: 3 },
+    });
+    expect(merchMotion.status).toBe("planned");
+    expect(merchMotion.zeroCreditStepsCount).toBe(2);
+    expect(merchMotion.steps.map((s) => s.mcpTool)).toEqual([
+      "tripo_text_to_motion",
+      "tripo_export_model",
+      "meshy_creative_lab",
+      "meshy_analyze_printability",
+      "meshy_process_multicolor",
+    ]);
+    expect(merchMotion.totalEstimatedCredits).toBe(82);
+    expect(CROSS_MCP_PIPELINE_PRESETS["motion-vrma-and-printable-merch"].intent).toBe(
+      "merch-3d-prototype",
+    );
+  });
+
+  it("R2 캐시 히트·5% 독점 캡 폴백·Fail-Closed 차단·비정상 입력 거부를 검증한다", () => {
+    const cached = planCrossMcpTwoStagePipeline({
+      pipelineId: "multiview-character-rig",
+      r2SemanticCacheHit: true,
+      cachedAssetKey: "r2/vrm/hero-01.glb",
+      monthlyBaseCreditsRemaining: 0,
+      monthlyPoolTotalCredits: 1_000,
+      userMonthlyConsumedCredits: 999,
+      providers: {
+        meshy: { available: false },
+        tripo: { available: false },
+        localParametric: { available: false },
+      },
+    });
+    expect(cached.status).toBe("cached");
+    expect(cached.serverCreditsCharged).toBe(0);
+    expect(cached.cachedAssetKey).toBe("r2/vrm/hero-01.glb");
+
+    const cappedFallback = planCrossMcpTwoStagePipeline({
+      pipelineId: "multiview-character-rig",
+      r2SemanticCacheHit: false,
+      monthlyBaseCreditsRemaining: 500,
+      monthlyPoolTotalCredits: 1_000, // 5% = 50cr
+      userMonthlyConsumedCredits: 30, // 잔여 20cr < 35cr 필요
+      providers: ALL_UP,
+    });
+    expect(cappedFallback.status).toBe("fallback-local");
+    expect(cappedFallback.monopolyCapTriggered).toBe(true);
+    expect(cappedFallback.serverCreditsCharged).toBe(0);
+
+    const blocked = planCrossMcpTwoStagePipeline({
+      pipelineId: "multiview-character-rig",
+      r2SemanticCacheHit: false,
+      monthlyBaseCreditsRemaining: 500,
+      monthlyPoolTotalCredits: 1_000,
+      userMonthlyConsumedCredits: 30,
+      providers: { ...ALL_UP, localParametric: { available: false } },
+    });
+    expect(blocked.allowed).toBe(false);
+    expect(blocked.status).toBe("blocked");
+
+    expect(() =>
+      planCrossMcpTwoStagePipeline({
+        pipelineId: "motion-vrma-and-printable-merch",
+        r2SemanticCacheHit: false,
+        monthlyBaseCreditsRemaining: 100,
+        monthlyPoolTotalCredits: 10_000,
+        userMonthlyConsumedCredits: 0,
+        providers: ALL_UP,
+        options: { motionSegments: 6 },
       }),
     ).toThrow(RangeError);
   });

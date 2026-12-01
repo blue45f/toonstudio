@@ -140,6 +140,27 @@ describe("studio VRM asset runtime", () => {
     expect(readStudioVrmMaterialVariant(null)).toBeNull();
   });
 
+  it("KTX2 트랜스코딩용 렌더러가 전달되면 loadResolved로 안전 전달한다", async () => {
+    const vrm = fakeVrm();
+    const fakeRenderer = { isWebGLRenderer: true } as unknown as NonNullable<
+      Parameters<typeof createStudioVrmAssetRuntime>[0]
+    > extends never
+      ? never
+      : THREE.WebGLRenderer;
+    const injected = dependencies({
+      resolveUrl: vi.fn(() => "https://assets.example/compressed.vrm"),
+      loadResolved: vi.fn(async () => vrm),
+    });
+    const runtime = createStudioVrmAssetRuntime(injected);
+
+    await expect(runtime.load("/vrm/compressed.vrm", { renderer: fakeRenderer })).resolves.toBe(vrm);
+    expect(injected.loadResolved).toHaveBeenCalledExactlyOnceWith(
+      "https://assets.example/compressed.vrm",
+      undefined,
+      fakeRenderer,
+    );
+  });
+
   it("fails closed before loader and preparation when preflight rejects", async () => {
     const failure = new Error("preflight failed");
     const injected = dependencies({

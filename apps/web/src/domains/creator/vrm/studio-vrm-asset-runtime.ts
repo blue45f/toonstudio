@@ -9,6 +9,7 @@ import {
 import { stampStudioVrmTexturePaintMaterialLocator } from "./studio-vrm-texture-paint-binding";
 import { isUsableVrmAssetResponse } from "./vrm-library";
 
+import type { StudioVrmGltfCodecRenderer } from "./studio-vrm-gltf-codec-runtime";
 import type { VRM } from "@pixiv/three-vrm";
 
 import { resolveAssetUrl } from "@/shared/catalog/catalog-static";
@@ -38,6 +39,11 @@ export interface StudioVrmAssetLoadOptions {
    * the class from the approved lazy entry instead.
    */
   readonly mtoonMaterialType?: typeof THREE.Material;
+  /**
+   * KTX2(BasisU) 텍스처 GPU 트랜스코딩에 사용할 활성 렌더러. 생략 시 Meshopt만 활성화하고
+   * KTX2는 안전하게 건너뛴다.
+   */
+  readonly renderer?: StudioVrmGltfCodecRenderer | null;
 }
 
 export type StudioVrmAssetRuntime = {
@@ -51,6 +57,7 @@ export type StudioVrmAssetRuntimeDependencies = {
   loadResolved: (
     resolvedUrl: string,
     mtoonMaterialType: typeof THREE.Material | undefined,
+    renderer?: StudioVrmGltfCodecRenderer | null,
   ) => Promise<VRM>;
   prepare: (vrm: VRM) => void;
   deepDispose: (scene: THREE.Object3D) => Promise<void>;
@@ -135,7 +142,9 @@ export function createStudioVrmAssetRuntime(
     async load(url, options) {
       const resolvedUrl = dependencies.resolveUrl(url);
       await dependencies.preflight(resolvedUrl);
-      const vrm = await dependencies.loadResolved(resolvedUrl, options?.mtoonMaterialType);
+      const vrm = options?.renderer !== undefined
+        ? await dependencies.loadResolved(resolvedUrl, options?.mtoonMaterialType, options.renderer)
+        : await dependencies.loadResolved(resolvedUrl, options?.mtoonMaterialType);
       dependencies.prepare(vrm);
       stampStudioVrmMaterialVariant(
         vrm,
@@ -266,12 +275,17 @@ async function preflightVrmUrl(url: string): Promise<void> {
 async function loadResolvedVrm(
   url: string,
   mtoonMaterialType: typeof THREE.Material | undefined,
+  renderer?: StudioVrmGltfCodecRenderer | null,
 ): Promise<VRM> {
-  const [{ GLTFLoader }, { VRMLoaderPlugin, VRMUtils, MToonMaterialLoaderPlugin }] =
-    await Promise.all([
-      import("three/examples/jsm/loaders/GLTFLoader.js"),
-      import("@pixiv/three-vrm"),
-    ]);
+  const [
+    { GLTFLoader },
+    { VRMLoaderPlugin, VRMUtils, MToonMaterialLoaderPlugin },
+    { withStudioVrmGltfLoaderCodecs },
+  ] = await Promise.all([
+    import("three/examples/jsm/loaders/GLTFLoader.js"),
+    import("@pixiv/three-vrm"),
+    import("./studio-vrm-gltf-codec-runtime"),
+  ]);
   const loader = new GLTFLoader();
   if (mtoonMaterialType) {
     loader.register(
@@ -285,7 +299,9 @@ async function loadResolvedVrm(
   } else {
     loader.register((parser) => new VRMLoaderPlugin(parser));
   }
-  const gltf = await loader.loadAsync(url);
+  const gltf = await withStudioVrmGltfLoaderCodecs(loader, { renderer }, () =>
+    loader.loadAsync(url),
+  );
   try {
     stampStudioVrmGltfMaterialAssociations(
       (gltf.parser as unknown as {
