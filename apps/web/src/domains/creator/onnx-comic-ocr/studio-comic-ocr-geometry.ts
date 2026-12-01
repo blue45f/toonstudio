@@ -80,13 +80,13 @@ function isGifSource(src: unknown): boolean {
   return path.endsWith(".gif");
 }
 
-function isMovingImage(el: ImageEl): boolean {
+export function isMovingImage(el: ImageEl): boolean {
   // 셀 애니메이션은 src를 현재 프레임 src와 같게 유지하므로 src만 바꾸면 프레임과 어긋난다.
   if (el.frames !== undefined || el.frameFps !== undefined || el.activeFrameId !== undefined) return true;
   return el.isAnimatedGif === true || isGifSource(el.src);
 }
 
-function isThreeDimensionalCapture(el: ImageEl): boolean {
+export function isThreeDimensionalCapture(el: ImageEl): boolean {
   // 다시 렌더하면 src를 새로 만드는 3D·VRM 캡처는 지운 결과가 남지 않는다.
   return el.bg3dScene !== undefined
     || el.vrmScene !== undefined
