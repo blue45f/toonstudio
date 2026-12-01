@@ -15,7 +15,7 @@ export function ProductTourAdditions() {
   return (
     <div className="product-tour__after" data-product-tour-additions="">
       <p className="mk-body product-tour__note">{bi(
-        "9분 투어에는 나오지 않는 기능입니다. 영상 대신 지금 바로 열어 보세요. 카드 배경에 은은하게 흐르는 영상은 연재와 마감의 분위기를 그린 생성형 AI 배경 영상입니다.",
+        "4분 52초 투어에는 나오지 않는 기능입니다. 영상 대신 지금 바로 열어 보세요. 카드 배경에 은은하게 흐르는 영상은 연재와 마감의 분위기를 그린 생성형 AI 배경 영상입니다.",
         "This feature is not in the 9-minute tour. Open it directly instead. The soft video behind the card is an AI-generated backdrop evoking the serialisation routine.",
       )}</p>
       <ul className="product-tour__after-grid mk-rail">

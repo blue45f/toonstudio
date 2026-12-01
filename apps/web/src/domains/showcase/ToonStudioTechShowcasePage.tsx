@@ -26,6 +26,7 @@ import {
   REMOTION_CODE_RECIPES,
   REMOTION_PIPELINE_STEPS,
   TECH_ARCHITECTURE_CARDS,
+  TECH_SHOWCASE_READING_GUIDE,
   probeBrowserNextGenWebApis,
   type NextGenWebApiProbeReport,
   type TechTabId,
@@ -49,6 +50,8 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
+import { DocumentDownloadSection } from "@/domains/marketing/DocumentDownloadSection";
+import { buildNextGenTechDocument } from "@/domains/marketing/technical-document-downloads";
 
 import "./showcase-nextgen-motion.css";
 
@@ -279,6 +282,32 @@ export function ToonStudioTechShowcasePage() {
         </div>
 
         {/* 3. 탭 패널 콘텐츠 */}
+        <section
+          data-testid="tech-reading-guide"
+          aria-labelledby="tech-reading-guide-heading"
+          className="rounded-3xl border border-line bg-panel p-5 sm:p-6"
+        >
+          <h2 id="tech-reading-guide-heading" className="text-base font-bold text-fg sm:text-lg">
+            {pick(TECH_SHOWCASE_READING_GUIDE.title, locale)}
+          </h2>
+          <ol className="mt-3 grid gap-2 sm:grid-cols-2">
+            {TECH_SHOWCASE_READING_GUIDE.steps.map((step, index) => (
+              <li key={index} className="flex items-start gap-2.5 text-xs leading-5 text-fg-2 sm:text-sm">
+                <span
+                  aria-hidden="true"
+                  className="grid size-6 shrink-0 place-items-center rounded-full bg-raised font-display text-[11px] font-bold text-accent"
+                >
+                  {index + 1}
+                </span>
+                <span className="break-keep">{pick(step, locale)}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-3 border-t border-line/60 pt-3 text-xs leading-5 text-fg-3">
+            {pick(TECH_SHOWCASE_READING_GUIDE.statusNote, locale)}
+          </p>
+        </section>
+
         <div className="ts-showcase-stage">
           {activeTab === "presentation" ? (
             <TechPresentationDeckSection locale={locale} />
@@ -613,6 +642,14 @@ export function ToonStudioTechShowcasePage() {
           {activeTab === "llm-mcp-api" ? <TechLlmMcpApiPanel locale={locale} /> : null}
           {activeTab === "papers-rd" ? <TechResearchPapersAndUxPanel locale={locale} /> : null}
         </div>
+
+        <DocumentDownloadSection
+          document={buildNextGenTechDocument(locale)}
+          locale={locale}
+          heading={copy.downloadTitle}
+          description={copy.downloadBody}
+          testId="tech-showcase-download"
+        />
 
         {/* 4. 하단 크로스 링크 */}
         <nav

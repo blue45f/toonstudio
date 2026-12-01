@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -34,6 +34,7 @@ import {
   NEXTGEN_CHROME_API_SPECS,
   REMOTION_CODE_RECIPES,
   TECH_ARCHITECTURE_CARDS,
+  TECH_SHOWCASE_READING_GUIDE,
   probeBrowserNextGenWebApis,
 } from "./nextgen-tech-showcase-data";
 import {
@@ -354,6 +355,29 @@ describe("ToonStudioTechShowcasePage (/tech)", () => {
     expect(root.textContent).not.toMatch(/[\uAC00-\uD7A3]/u);
     fireEvent.click(screen.getByTestId("tech-tab-llm-mcp-api"));
     expect(root.textContent).not.toMatch(/[\uAC00-\uD7A3]/u);
+  });
+
+  it("shows the reading guide and the document download section", () => {
+    render(
+      <MemoryRouter initialEntries={["/tech"]}>
+        <ToonStudioTechShowcasePage />
+      </MemoryRouter>,
+    );
+    const guide = screen.getByTestId("tech-reading-guide");
+    expect(
+      within(guide).getByRole("heading", { name: "이 페이지를 읽는 방법" }),
+    ).toBeTruthy();
+    expect(guide.querySelectorAll("ol > li")).toHaveLength(
+      TECH_SHOWCASE_READING_GUIDE.steps.length,
+    );
+    expect(guide.textContent).toContain("현재 구현");
+    const download = screen.getByTestId("tech-showcase-download");
+    expect(
+      within(download).getByRole("heading", { name: "기술 쇼케이스를 문서로 내려받기" }),
+    ).toBeTruthy();
+    expect(within(download).getByRole("button", { name: "PDF로 내려받기" })).toBeTruthy();
+    expect(within(download).getByRole("button", { name: "DOCX로 내려받기" })).toBeTruthy();
+    expect(within(download).getByRole("button", { name: "Markdown으로 내려받기" })).toBeTruthy();
   });
 });
 

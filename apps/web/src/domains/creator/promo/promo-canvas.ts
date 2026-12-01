@@ -3,9 +3,23 @@ import { PROMO_DEFAULT_PRESENTATION, PROMO_FPS, promoFrameCount, promoMotionAt, 
 import type { PromoProject, PromoScene } from "./promo-model";
 
 export type PromoImages = ReadonlyMap<string, HTMLImageElement>;
+/**
+ * 장르별 프로모 배경 팔레트 [어두운 바탕, 밝은 바탕, 악센트].
+ * DESIGN.md OKLCH 의미 토큰으로만 표현한다(원시 hex·rgb() 금지).
+ * - 바탕: 따뜻한 잉크 축(hue 64–70)에 가까운 어두운 면은 장르 분위기 hue를 유지하되
+ *   L 0.19–0.32 / C 0.03–0.08의 어두운 단계로 쓴다.
+ * - 악센트: 장르 스펙트럼 규칙(L 0.72 / C 0.15, hue만 변경)을 따르되, 시네마틱은
+ *   정보 신호 --color-cool(oklch(0.80 0.11 232)), 액션은 경고 신호
+ *   --color-warn(oklch(0.82 0.15 80))과 같은 값을 쓴다.
+ * - 흰 텍스트는 본문 토큰 --color-fg oklch(0.95 0.010 85), 검은 스크림은
+ *   oklch(0 0 0 / alpha)로 쓴다. 캔버스 fillStyle은 최신 Chromium에서 oklch()를 지원한다.
+ */
+const PROMO_FG = "oklch(0.95 0.010 85)";
 const PALETTES = {
-  cinematic: ["#0b1120", "#182b47", "#94b8ff"], romance: ["#251320", "#582b42", "#ffb3d1"],
-  action: ["#16121a", "#43251c", "#ffc16f"], mystery: ["#0d1820", "#193c45", "#9be0df"],
+  cinematic: ["oklch(0.19 0.04 262)", "oklch(0.28 0.06 258)", "oklch(0.80 0.11 232)"],
+  romance: ["oklch(0.22 0.05 350)", "oklch(0.32 0.08 350)", "oklch(0.82 0.12 350)"],
+  action: ["oklch(0.20 0.03 300)", "oklch(0.30 0.08 40)", "oklch(0.82 0.15 80)"],
+  mystery: ["oklch(0.19 0.03 220)", "oklch(0.30 0.06 200)", "oklch(0.84 0.10 190)"],
 } as const;
 
 type FrameCaption = { text: string; progress: number };
@@ -232,13 +246,13 @@ export function drawPromoFrame(ctx: CanvasRenderingContext2D, project: PromoProj
     ctx.restore();
     if (!presentation.reducedMotion) drawAtmosphere(ctx, scene.panel.effect ?? "none", frame, width, height, scene.panel.intensity ?? 1);
     const shade = ctx.createLinearGradient(0, height * 0.55, 0, height);
-    shade.addColorStop(0, "rgba(0,0,0,0)");
-    shade.addColorStop(1, "rgba(0,0,0,0.88)");
+    shade.addColorStop(0, "oklch(0 0 0 / 0)");
+    shade.addColorStop(1, "oklch(0 0 0 / 0.88)");
     ctx.fillStyle = shade;
     ctx.fillRect(0, height * 0.55, width, height * 0.45);
-    ctx.fillStyle = "rgba(0,0,0,0.6)";
+    ctx.fillStyle = "oklch(0 0 0 / 0.6)";
     ctx.fillRect(0, 0, width, unit * 0.14);
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = PROMO_FG;
     drawText(ctx, project.title, width / 2, unit * 0.065, width * 0.84, unit * 0.037, 1);
     const safe = presentation.safeArea && project.ratio === "9:16";
     const textX = width * (safe ? 0.46 : 0.5);
@@ -263,13 +277,13 @@ export function drawPromoFrame(ctx: CanvasRenderingContext2D, project: PromoProj
         ).join("")
         : frameCaption.text;
       if (presentation.captionStyle === "boxed" || presentation.captionPosition !== "bottom") {
-        ctx.fillStyle = "rgba(0,0,0,0.76)";
+        ctx.fillStyle = "oklch(0 0 0 / 0.76)";
         ctx.font = `700 ${fontSize}px sans-serif`;
         const count = lines(ctx, frameCaption.text, textWidth, 3).length;
         ctx.fillRect(textX - textWidth / 2 - unit * 0.02, textY - fontSize * 0.8, textWidth + unit * 0.04, fontSize * (count * 1.4 + 0.2));
       }
-      ctx.fillStyle = "#ffffff";
-      ctx.shadowColor = "rgba(0,0,0,0.85)";
+      ctx.fillStyle = PROMO_FG;
+      ctx.shadowColor = "oklch(0 0 0 / 0.85)";
       ctx.shadowBlur = unit * 0.008;
       drawText(ctx, caption, textX, textY, textWidth, fontSize, 3);
       ctx.shadowBlur = 0;
@@ -281,7 +295,7 @@ export function drawPromoFrame(ctx: CanvasRenderingContext2D, project: PromoProj
     ctx.globalAlpha = project.panels.length ? Math.max(0, Math.min(1, (endingFrame + 1) / 12)) : 1;
     ctx.fillStyle = accent;
     drawText(ctx, presentation.brandText, width / 2, height * 0.3, width * 0.8, unit * 0.025, 1);
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = PROMO_FG;
     drawText(ctx, project.title || "당신의 이야기가 움직이는 순간", width / 2, height * 0.41, width * 0.82, unit * 0.075, 3);
     ctx.fillStyle = accent;
     drawText(ctx, project.panels.length ? project.cta : "웹툰 컷을 추가해 홍보영상을 만들어보세요", width / 2, height * 0.73, width * 0.8, unit * 0.041, 2);
@@ -354,7 +368,7 @@ function drawAtmosphere(ctx: CanvasRenderingContext2D, effect: string, frame: nu
   const unit = Math.min(width, height);
   ctx.save();
   ctx.globalAlpha *= Math.min(0.6, intensity * 0.35);
-  ctx.strokeStyle = effect === "embers" ? "#ffb56c" : "#ffffff";
+  ctx.strokeStyle = effect === "embers" ? "oklch(0.80 0.14 70)" : PROMO_FG;
   ctx.fillStyle = ctx.strokeStyle;
   ctx.lineWidth = Math.max(1, unit * 0.002);
   for (let index = 0; index < 36; index += 1) {

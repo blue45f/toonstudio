@@ -96,7 +96,7 @@ const PAGE_COPY = {
 const FULL_TOUR_KEY = defineBilingualText(
   "brandFilmPage",
   "fullProductTour",
-  "9분 전체 제품 투어",
+  "4분 52초 전체 제품 투어",
   "9-minute full product tour",
 );
 const PRODUCTION_ICONS = [Clapperboard, Ratio, Subtitles] as const;

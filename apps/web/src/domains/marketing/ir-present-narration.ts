@@ -1,7 +1,7 @@
 import { IR_NARRATION_ASSETS } from "./ir-present-narration-assets.generated";
 
 /** 화면 문안이 바뀌면 revision을 갱신하고 내레이션 일치를 다시 확인한다. */
-export const IR_PRESENT_CONTENT_REVISION = "mentor-review-2026-11-21";
+export const IR_PRESENT_CONTENT_REVISION = "bizplan-sync-2026-12-01";
 
 export interface IrNarrationVerification {
   status: "unverified" | "verified";

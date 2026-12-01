@@ -189,10 +189,10 @@
   align-items: center;
   gap: 9px;
   width: fit-content;
-  min-height: 46px;
+  min-height: 48px;
   margin-top: 8px;
   padding: 0 16px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: linear-gradient(120deg, var(--mk-accent), color-mix(in srgb, var(--mk-accent) 55%, var(--mk-accent-2)));
   color: var(--mk-on-accent);
   font-size: 14px;

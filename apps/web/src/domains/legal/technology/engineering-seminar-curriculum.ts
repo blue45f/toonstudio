@@ -110,7 +110,7 @@ export const SEMINAR_LESSONS = [
     ),
     question: t("지연을 줄이면서도 저장 결과를 유지하려면 무엇을 분리해야 합니까?", "What should be separated to reduce latency without changing saved output?"), technologies: ["Pointer Events", "perfect-freehand", "Brush platform"],
     atlasIds: ["pointer-input-contract", "stroke-smoothing-one-euro", "stroke-surface-route-pointerdown"],
-    demo: { href: "/product-tour?t=108&player=mp4#product-tour-video", action: t("1:48 드로잉 구간 보기", "Open the drawing chapter at 1:48"), expected: t("브러시 선택과 그리기 흐름을 확인합니다. 영상은 제품 동작의 소개이며 성능 측정은 아닙니다.", "Observe brush selection and drawing. This video demonstrates the workflow, not a performance measurement."), fallback: t("제품투어 아래 드로잉 설명 또는 기술 스토리의 입력 파이프라인을 사용합니다.", "Use the drawing description or the engineering story's input pipeline.") },
+    demo: { href: "/product-tour?t=62&player=mp4#product-tour-video", action: t("1:02 드로잉 구간 보기", "Open the drawing chapter at 1:02"), expected: t("브러시 선택과 그리기 흐름을 확인합니다. 영상은 제품 동작의 소개이며 성능 측정은 아닙니다.", "Observe brush selection and drawing. This video demonstrates the workflow, not a performance measurement."), fallback: t("제품투어 아래 드로잉 설명 또는 기술 스토리의 입력 파이프라인을 사용합니다.", "Use the drawing description or the engineering story's input pipeline.") },
   },
   {
     id: "seminar-brush-libraries", chapterId: "brush-engine", section: drawing,
@@ -242,7 +242,7 @@ export const SEMINAR_LESSONS = [
     ),
     question: t("3D 결과를 그림으로 넣은 뒤, 원래 구도를 다시 수정할 수 있습니까?", "Can the original composition still be edited after inserting the 3D output into a drawing?"), technologies: ["Three.js", "React Three Fiber", "Drei", "Scene document", "Linked layers"],
     atlasIds: ["three-r3f-viewport", "toon-shading-outline", "lift-2d-to-3d"],
-    demo: { href: "/product-tour?t=228&player=mp4#product-tour-video", action: t("3:48 캐릭터, 포즈, 3D 보기", "Open character, pose and 3D at 3:48"), expected: t("모델, 포즈, 장면 편집의 연결을 확인합니다.", "Observe the connection between model, pose and scene editing."), fallback: t("3D 기술 스토리에서 장면 문서와 캡처 경계를 설명합니다.", "Explain the scene-document and capture boundary using the engineering story.") },
+    demo: { href: "/product-tour?t=118&player=mp4#product-tour-video", action: t("1:58 캐릭터, 포즈, 3D 보기", "Open character, pose and 3D at 1:58"), expected: t("모델, 포즈, 장면 편집의 연결을 확인합니다.", "Observe the connection between model, pose and scene editing."), fallback: t("3D 기술 스토리에서 장면 문서와 캡처 경계를 설명합니다.", "Explain the scene-document and capture boundary using the engineering story.") },
   },
   {
     id: "seminar-3d-toolkit", chapterId: "web-3d-engine", section: spatial,
@@ -362,7 +362,7 @@ export const SEMINAR_LESSONS = [
     ),
     question: t("AI가 실패하거나 잘못된 결과를 주면 기존 작업은 안전합니까?", "Is existing work safe when AI fails or produces an unsuitable result?"), technologies: ["Provider adapters", "Capability checks", "Prompt context", "Human review"],
     atlasIds: ["free-first-ai-routing", "ambiguous-failure-no-retry", "byok-paid-approval-gate", "ai-proposal-not-commit"],
-    demo: { href: "/product-tour?t=300&player=mp4#product-tour-video", action: t("5:00 AI 보조 구간 보기", "Open AI assistance at 5:00"), expected: t("AI가 개입하는 작업 흐름을 확인합니다. 실제 생성 가능 여부는 별도 공급자 상태로 확인합니다.", "Observe the AI-assisted workflow; check provider status separately for actual generation availability."), fallback: t("새 생성 요청 대신 기존 예시와 입력·검수 흐름을 설명합니다.", "Explain an existing example and its input/review flow without issuing a new generation request.") },
+    demo: { href: "/product-tour?t=178&player=mp4#product-tour-video", action: t("2:58 AI 보조 구간 보기", "Open AI assistance at 2:58"), expected: t("AI가 개입하는 작업 흐름을 확인합니다. 실제 생성 가능 여부는 별도 공급자 상태로 확인합니다.", "Observe the AI-assisted workflow; check provider status separately for actual generation availability."), fallback: t("새 생성 요청 대신 기존 예시와 입력·검수 흐름을 설명합니다.", "Explain an existing example and its input/review flow without issuing a new generation request.") },
   },
   {
     id: "seminar-local-ai", chapterId: "browser-local-compute", section: ai,
@@ -463,8 +463,8 @@ export const SEMINAR_LESSONS = [
     points: [t("Remotion: 시간으로부터 장면을 구성", "Remotion: derive scenes from time"), t("중간 재생: 최초 위치·오디오 준비·연속 요청의 순서", "Seeking: initial position, audio readiness and request ordering"), t("MP4: 호환 재생 경로와 위치를 유지한 복구", "MP4: compatible playback and position-preserving recovery")],
     flow: [t("사용자가 선택한 시간", "Requested time"), t("미디어 준비", "Prepare media"), t("같은 위치로 탐색", "Seek to one position"), t("재생·확인", "Play and verify")],
     script: t(
-      "영상이 처음부터 잘 재생된다고 발표 준비가 끝난 것은 아닙니다. 9분 18초 제품 투어(product-tour-manifest.json)에서 3분 48초를 눌렀다가 1분 48초로 돌아가는 일이 흔한데, 화면만 옮겨 가고 오디오가 이전 위치에 남으면 청중은 설명과 다른 장면을 봅니다. 벽시계 여러 개를 같은 시각에 맞추는 일과 같습니다. 그래서 최초 마운트 위치, 마지막 탐색 요청, 재생 의도와 실제 준비 상태를 구분하고, 늦게 실패한 이전 play 요청이 새 탐색을 망치지 않게 합니다. 호환 MP4와 대본을 함께 두되 대체 재생은 같은 음향 믹싱을 보장하지 않습니다. 이제 발표 전 리허설입니다.",
-      "A video that plays well from the start does not finish the preparation. In the 8:24 product tour (product-tour-manifest.json), presenters often jump to 3:48 and back to 1:48; if the picture moves but audio stays at the old position, the audience sees a scene that no longer matches the explanation. It is like setting several wall clocks to the same time. So the initial mount position, the latest seek request, playback intent and actual readiness are kept apart, and a late failure of an earlier play request must not spoil a newer seek. A compatible MP4 and a transcript are provided, but the fallback playback does not guarantee the same audio mixing. Next: the rehearsal before presenting.",
+      "영상이 처음부터 잘 재생된다고 발표 준비가 끝난 것은 아닙니다. 4분 52초 제품 투어(product-tour-manifest.json)에서 1분 58초를 눌렀다가 1분 02초로 돌아가는 일이 흔한데, 화면만 옮겨 가고 오디오가 이전 위치에 남으면 청중은 설명과 다른 장면을 봅니다. 벽시계 여러 개를 같은 시각에 맞추는 일과 같습니다. 그래서 최초 마운트 위치, 마지막 탐색 요청, 재생 의도와 실제 준비 상태를 구분하고, 늦게 실패한 이전 play 요청이 새 탐색을 망치지 않게 합니다. 호환 MP4와 대본을 함께 두되 대체 재생은 같은 음향 믹싱을 보장하지 않습니다. 이제 발표 전 리허설입니다.",
+      "A video that plays well from the start does not finish the preparation. In the 4:52 product tour (product-tour-manifest.json), presenters often jump to 1:58 and back to 1:02; if the picture moves but audio stays at the old position, the audience sees a scene that no longer matches the explanation. It is like setting several wall clocks to the same time. So the initial mount position, the latest seek request, playback intent and actual readiness are kept apart, and a late failure of an earlier play request must not spoil a newer seek. A compatible MP4 and a transcript are provided, but the fallback playback does not guarantee the same audio mixing. Next: the rehearsal before presenting.",
     ),
     question: t("‘재생 버튼을 눌렀다’ 대신 어떤 미디어 상태를 성공으로 확인합니까?", "Which media states prove success beyond merely clicking Play?"), technologies: ["Remotion Player", "HTMLMediaElement", "Metadata / seeking", "WebVTT", "Playback state machine"],
   },
@@ -496,12 +496,12 @@ export const SEMINAR_LESSONS = [
   {
     id: "seminar-open-source", chapterId: "open-source", section: openWorld,
     title: t("오픈소스는 가져다 쓰고, 고쳐 쓰고, 기록합니다", "Open source is taken, patched and recorded"),
-    takeaway: t("패치 12개와 포크 1개를 정확한 버전에 묶고, 고지는 손이 아니라 빌드가 만듭니다.", "Twelve patches and one fork, pinned to exact versions; notices come from the build."),
-    points: [t("pnpm 패치 12개: 3개는 unsafe-eval 없이 돌게 고침", "Twelve pnpm patches; three make libraries run without unsafe-eval"), t("포크 1개: wgpu(기능·보안 패치)", "One fork: wgpu with feature and security patches"), t("라이선스 고지는 빌드가 생성, 판단은 소유자 몫", "Notices are generated by the build; judgments belong to the owner")],
+    takeaway: t("패치 9개와 포크 2개를 정확한 버전에 묶고, 고지는 손이 아니라 빌드가 만듭니다.", "Nine patches and two forks, pinned to exact versions; notices come from the build."),
+    points: [t("pnpm 패치 9개: 3개는 unsafe-eval 없이 돌게 고침", "Nine pnpm patches; three make libraries run without unsafe-eval"), t("포크 2개: wgpu(기능·보안 패치)·braces(깊이 가드)", "Two forks: wgpu with feature and security patches, braces with a depth guard"), t("라이선스 고지는 빌드가 생성, 판단은 소유자 몫", "Notices are generated by the build; judgments belong to the owner")],
     flow: [t("가져오기", "Adopt"), t("정확한 버전에 고정", "Pin to exact versions"), t("고쳐 쓰기(패치·포크)", "Patch or fork"), t("고지·감사", "Notice and audit")],
     script: t(
-      "pnpm 패치 12개 중 3개는 unsafe-eval 없이 3D 불리언과 압축을 실행하도록 고쳤습니다. 포크는 하나입니다. wgpu 30.0.1의 패치 두 개는 GPU 장치 연결과 보안·빌드 도구 수정입니다(crates/vendor/wgpu-toon). 장치 연결은 toon-fabric을 켰을 때 사용합니다. braces는 레지스트리 3.0.3에 중첩 깊이 100 가드 패치를 얹은 형태입니다(patches/braces@3.0.3.patch). 모두 버전을 고정했고 상류 PR은 찾지 못했습니다. 외부 Mixbox는 제거했고 Remotion에는 자격 조건이 붙은 자체 라이선스가 있습니다. 다음은 참고한 제품들입니다.",
-      "Open source does not end at using it. Of twelve pnpm patches, three remove or defer string-code execution inside libraries so that 3D booleans and compression run without opening unsafe-eval in the security policy. There is one fork. wgpu 30.0.1 carries two patches (crates/vendor/wgpu-toon). GPU device adoption requires toon-fabric. The rustix security update and build-tool fix apply to all builds. braces is registry 3.0.3 with a nesting-depth guard of 100 applied as a patch (patches/braces@3.0.3.patch) because a vulnerability has no upstream fix. All are pinned to exact versions and must be rewritten on upgrade, and no upstream PR from us was found. We state only the facts that the external Mixbox package has been removed and that Remotion has its own license with eligibility conditions. Next: the products we studied.",
+      "pnpm 패치 9개 중 3개는 unsafe-eval 없이 3D 불리언과 압축을 실행하도록 고쳤습니다. 포크는 둘입니다. wgpu 30.0.1의 패치 두 개는 GPU 장치 연결과 보안·빌드 도구 수정입니다(crates/vendor/wgpu-toon). 장치 연결은 toon-fabric을 켰을 때 사용합니다. braces는 중첩 깊이 100 가드를 넣은 사본으로 바꿨습니다(patches/braces). 모두 버전을 고정했고 상류 PR은 찾지 못했습니다. 외부 Mixbox는 제거했고 Remotion에는 자격 조건이 붙은 자체 라이선스가 있습니다. 다음은 참고한 제품들입니다.",
+      "Open source does not end at using it. Of nine pnpm patches, three remove or defer string-code execution inside libraries so that 3D booleans and compression run without opening unsafe-eval in the security policy. There are two forks. wgpu 30.0.1 carries two patches (crates/vendor/wgpu-toon). GPU device adoption requires toon-fabric. The rustix security update and build-tool fix apply to all builds. We swapped braces for a copy with a nesting-depth guard of 100 (patches/braces) because a vulnerability has no upstream fix. All are pinned to exact versions and must be rewritten on upgrade, and no upstream PR from us was found. We state only the facts that the external Mixbox package has been removed and that Remotion has its own license with eligibility conditions. Next: the products we studied.",
     ),
     question: t("라이브러리를 올릴 때 패치와 고지는 누가 어떻게 다시 확인합니까?", "When a library is upgraded, who re-checks the patches and notices, and how?"), technologies: ["SPDX", "Manifold", "glTF Transform", "KTX2", "Vello", "Remotion"],
     atlasIds: ["oss-pnpm-patches-no-unsafe-eval", "oss-fork-wgpu-toon", "oss-license-notice-pipeline", "oss-supply-chain-pinning"],

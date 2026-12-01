@@ -20,8 +20,8 @@ import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-
  * 사업계획서 페이지 (/business-plan).
  * IR 페이지(/ir, /ir/present)와 같은 마케팅 도메인에 두되, 발표 플레이어가 아니라
  * 2026-11-04 초안의 Q1–Q4와 붙임에 2026-11-22 실측 근거·2026-11-25 웨이브 45~49 구현 마일스톤·
- * 라이브 검증 위젯·심사 방어 Q&A를 통합한 페이지다. 제출용 docx가 아니며, 팀 가격은 미결정,
- * 검증 목표는 결과로 적지 않는다.
+ * 라이브 검증 위젯·심사 방어 Q&A를 통합한 페이지다. 제출용 docx가 아니며, 요금제와 매출 목표는
+ * 2026-11-30 최종 제출본(멘토 검토) 기준, 검증 목표는 결과로 적지 않는다.
  * 표의 “입력 필요” 셀은 단가를 지어내지 않았다는 뜻이지, 빈칸 오류가 아니다.
  */
 
@@ -65,6 +65,10 @@ export function BusinessPlanPage() {
   );
   const [downloadStatus, setDownloadStatus] = useState<string | null>(null);
   const [downloading, setDownloading] = useState<"pdf" | "docx" | null>(null);
+  const q3Section = BUSINESS_PLAN_SECTIONS.find((section) => section.id === "q3");
+  const pricingTable = q3Section?.tables.find((table) => table.caption.startsWith("가격 비교"));
+  const pricingRow = pricingTable?.rows.find((row) => row[0]?.startsWith("ToonStudio"));
+  const revenueTable = q3Section?.tables.find((table) => table.caption.startsWith("중장기 매출 목표"));
 
   async function handleDownload(kind: "pdf" | "docx"): Promise<void> {
     setDownloading(kind);
@@ -102,6 +106,35 @@ export function BusinessPlanPage() {
         <p className="mt-3 text-sm text-fg-2">
           {BUSINESS_PLAN_DOCUMENT_BASIS} · 페이지 라이브 실측 기준일 {IR_SHARED_VERIFIED_DATE} · 웨이브 45~49 구현 동기화 2026-11-25
         </p>
+
+        <section
+          aria-labelledby="business-plan-pricing-summary-title"
+          className="mt-6 rounded-2xl border border-accent/50 bg-card p-5 sm:p-6"
+        >
+          <h2 id="business-plan-pricing-summary-title" className="text-base font-bold text-fg">
+            요금제와 중장기 매출 목표 — 최종 제출본 기준
+          </h2>
+          <p className="mt-1.5 break-keep text-sm leading-6 text-fg-2">
+            요금은 부가세 별도이며 과금은 2027년 6월부터 시작합니다. 매출 목표는 목표이며 실적이 아닙니다.
+          </p>
+          {pricingRow != null && (
+            <p className="mt-3 break-keep text-sm leading-7 text-fg">
+              <strong>요금제 · </strong>
+              {pricingRow[1]}
+              <br />
+              <span className="text-fg-2">{pricingRow[2]}</span>
+            </p>
+          )}
+          {revenueTable != null && (
+            <ul className="mt-3 grid gap-1.5 sm:grid-cols-2">
+              {revenueTable.rows.map((row) => (
+                <li key={row[0]} className="break-keep text-sm leading-6 text-fg-2">
+                  <strong className="text-fg">{row[0]} · {row[1]}</strong> — {row[2]}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
         <section
           aria-labelledby="business-plan-download-title"

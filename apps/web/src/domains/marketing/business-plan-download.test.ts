@@ -63,7 +63,10 @@ function expectCurrentEvidence(text: string): void {
   expect(compact).toContain("2026-12-0113:00(KST)");
   expect(compact).toContain("최종마감전까지수정할수있다");
   expect(compact).toContain("2026-12-04");
-  expect(compact).toContain("개인Pro월19,900원은예시가격이며미확정");
+  expect(compact).toContain("개인구독월9,900원(20GB)");
+  expect(compact).toContain("팀5석월29,000원(80GB)");
+  expect(compact).toContain("팀15석월79,000원(250GB)");
+  expect(compact).toContain("과금은2027년6월부터시작");
   expect(compact).toContain("spectrum-editorial-theme.css");
   expect(compact).toContain("120Hz목표프레임예산가드");
   expect(compact).toContain("계산예제");

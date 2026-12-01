@@ -1,8 +1,9 @@
-/* /product-tour — marketing-page.css의 --mk-* 토큰만 사용한다. */
+/* /product-tour — marketing-page.css의 --mk-* 토큰만 사용한다.
+   히어로 상단 간격은 브랜드 필름 페이지와 같은 clamp를 쓴다. */
 .product-tour__hero {
   position: relative;
   display: grid;
-  padding-block: clamp(20px, 3.4vw, 40px) clamp(14px, 2vw, 24px);
+  padding-block: clamp(20px, 3.4vw, 44px) clamp(14px, 2vw, 24px);
 }
 
 .product-tour__hero-copy {

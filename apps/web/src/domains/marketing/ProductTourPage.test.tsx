@@ -50,8 +50,8 @@ function pathnameOf(href: string): string {
 }
 
 describe("long-form product tour contracts", () => {
-  it("keeps the walkthrough intentionally long and chaptered", () => {
-    expect(PRODUCT_TOUR.duration).toBe(558);
+  it("keeps the walkthrough tight and chaptered", () => {
+    expect(PRODUCT_TOUR.duration).toBe(292);
     expect(PRODUCT_TOUR.chapters).toHaveLength(10);
     expect(PRODUCT_TOUR.chapters[0].start).toBe(0);
     expect(PRODUCT_TOUR.chapters.at(-1)?.end).toBe(PRODUCT_TOUR.duration);
@@ -82,9 +82,9 @@ describe("long-form product tour contracts", () => {
     expect(dashboard).toContain("<LazyHomeVividMore />");
     expect(homeDetails).toContain('<ServiceFlowNext current="home"');
     expect(homeContent).toContain('{ id: "tour", href: "/product-tour"');
-    expect(homeContent).toContain('{ href: "/product-tour", ko: "9분 제품 투어"');
+    expect(homeContent).toContain('{ href: "/product-tour", ko: "4분 52초 제품 투어"');
     expect(aboutSource).toContain('href: "/product-tour"');
-    expect(aboutSource).toContain("9분 제품 투어 보기");
+    expect(aboutSource).toContain("4분 52초 제품 투어 보기");
   });
 
   it("uses video metadata, chapter navigation and actual product surfaces", () => {
@@ -92,10 +92,10 @@ describe("long-form product tour contracts", () => {
     const playerSource = readFileSync(PLAYER_SOURCE, "utf8");
 
     expect(pageSource).toContain('"@type": "VideoObject"');
-    // 재생 시간(PT9M18S)은 문자열을 손으로 적지 않고 PRODUCT_TOUR.duration(558초)에서 계산한다 — 영상을 다시 렌더하면 함께 바뀐다.
+    // 재생 시간(PT4M52S)은 문자열을 손으로 적지 않고 PRODUCT_TOUR.duration(292초)에서 계산한다 — 영상을 다시 렌더하면 함께 바뀐다.
     expect(pageSource).toContain("duration: productTourIsoDuration(PRODUCT_TOUR.duration)");
-    expect(pageSource).not.toContain('"PT9M18S"');
-    expect(productTourIsoDuration(PRODUCT_TOUR.duration)).toBe("PT9M18S");
+    expect(pageSource).not.toContain('"PT4M52S"');
+    expect(productTourIsoDuration(PRODUCT_TOUR.duration)).toBe("PT4M52S");
     expect(pageSource).toContain("product-tour-page__journey-grid");
     expect(pageSource).toContain("controllerRef={playerController}");
     expect(pageSource).toContain("chapter.feature.href");
@@ -199,7 +199,8 @@ describe("long-form product tour contracts", () => {
     const rootSource = readFileSync(REMOTION_ROOT, "utf8");
 
     expect(bridgeSource).toContain("@toonstudio/product-tour-film");
-    expect(filmSource).toContain("PRODUCT_TOUR_DURATION_SECONDS = 558");
+    // 다음 렌더에서 필름 패키지도 292초로 맞춰야 한다(아직 558초라 이 검사는 실패한다).
+    expect(filmSource).toContain("PRODUCT_TOUR_DURATION_SECONDS = 292");
     expect(filmSource).toContain("PRODUCT_TOUR_FPS = 30");
     expect(rootSource).toContain('id="ToonStudioProductTour"');
     expect(rootSource).toContain("PRODUCT_TOUR_DURATION_SECONDS * PRODUCT_TOUR_FPS");
@@ -239,7 +240,7 @@ describe("long-form product tour contracts", () => {
 
     expect(manifest).toEqual(PRODUCT_TOUR_RUNTIME_AUDIO);
     expect(manifest.version).toBe(1);
-    expect(manifest.duration).toBe(558);
+    expect(manifest.duration).toBe(292);
     expect(manifest.cues).toHaveLength(30);
     expect(manifest.narration.src).toMatch(/\?v=[a-f0-9]{16}$/u);
     expect(manifest.bgm.src).toMatch(/\?v=[a-f0-9]{16}$/u);
@@ -281,7 +282,8 @@ describe("long-form product tour contracts", () => {
         .split(/\r?\n/u)
         .filter((line) => line.includes(" --> "));
       expect(cueLines).toHaveLength(30);
-      expect(captions).toContain("00:09:10.000");
+      // 마지막 큐 시작 시각: 새 타이밍의 마지막 큐는 282.84초에 시작한다(VTT 재생성 전에는 실패한다).
+      expect(captions).toContain("00:04:42.840");
     }
   });
 
@@ -321,9 +323,9 @@ describe("product tour: lengths are derived and the copy stays honest", () => {
     expect(ko.eyebrow).toBe(`PRODUCT TOUR · ${formatProductTourTime(PRODUCT_TOUR.duration)}`);
     expect(ko.metaDescription).toContain(formatProductTourDuration(PRODUCT_TOUR.duration, "ko"));
     expect(en.metaDescription).toContain(formatProductTourDuration(PRODUCT_TOUR.duration, "en"));
-    // 스크린 리더는 "9:18" 을 길이로 읽지 못하므로 말로 읽히는 길이를 따로 둔다.
-    expect(ko.eyebrowSr).toContain("9분 18초");
-    expect(en.eyebrowSr).toContain("9 minutes 18 seconds");
+    // 스크린 리더는 "4:52" 를 길이로 읽지 못하므로 말로 읽히는 길이를 따로 둔다.
+    expect(ko.eyebrowSr).toContain("4분 52초");
+    expect(en.eyebrowSr).toContain("4 minutes 52 seconds");
     // 제목에도 정본의 초 단위 재생 시간을 표시해, 분 단위로 줄인 길이가 노출되지 않도록 한다.
     expect(ko.title[1]).toContain(formatProductTourDuration(PRODUCT_TOUR.duration, "ko"));
     expect(en.title[1]).toContain(formatProductTourDuration(PRODUCT_TOUR.duration, "en"));

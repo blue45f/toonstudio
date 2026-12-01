@@ -58,3 +58,14 @@ test("browser navigation modifiers and Tab do not select another workflow", () =
   assert.equal(document.activeElement, process[0]);
   assert.equal(process[0].getAttribute("aria-pressed"), "true");
 });
+
+test("each stage button names its stage title so the choice is clear without the description", () => {
+  const { container } = render(<Harness />);
+  const buttons = container.querySelectorAll<HTMLButtonElement>(".ch-process-options button");
+  assert.equal(buttons.length, HOME_COPY.ko.stages.length);
+  HOME_COPY.ko.stages.forEach((stage, index) => {
+    const label = buttons[index]?.getAttribute("aria-label") ?? "";
+    assert.equal(label.startsWith(stage.label), true, stage.id);
+    assert.equal(label.includes(stage.title), true, stage.id);
+  });
+});
