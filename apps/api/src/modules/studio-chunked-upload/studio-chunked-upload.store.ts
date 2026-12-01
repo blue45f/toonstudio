@@ -4,7 +4,7 @@
  * 서비스는 이 인터페이스에만 의존한다. 기본 구현은 Drizzle/Postgres,
  * 테스트는 같은 파일의 인메모리 구현을 쓴다.
  */
-import { and, asc, eq, lte, sql } from "drizzle-orm";
+import { and, asc, eq, lte, ne, sql } from "drizzle-orm";
 
 import { db } from "../../platform/database";
 import { creatorAssetStorageObjects } from "../../platform/database/creator-asset-object-storage.schema";
@@ -73,6 +73,12 @@ export interface RegisterStudioSourceObjectInput {
   readonly contentType: string;
 }
 
+export interface CountActiveChunkReferencesInput {
+  readonly sha256: string;
+  readonly providerId: string;
+  readonly excludeSessionId?: string;
+}
+
 export interface StudioChunkedUploadStore {
   createSession(
     input: CreateStudioUploadSessionInput,
@@ -90,6 +96,9 @@ export interface StudioChunkedUploadStore {
   ): Promise<StudioUploadSessionChunkRecord>;
   removeChunk(sessionId: string, chunkIndex: number): Promise<void>;
   removeChunks(sessionId: string): Promise<void>;
+  countActiveChunkReferences(
+    input: CountActiveChunkReferencesInput,
+  ): Promise<number>;
   touchSession(id: string, expiresAt: Date): Promise<void>;
   markSessionState(
     id: string,
@@ -233,6 +242,30 @@ export class PostgresStudioChunkedUploadStore
       .where(eq(studioUploadSessionChunks.sessionId, sessionId));
   }
 
+  async countActiveChunkReferences(
+    input: CountActiveChunkReferencesInput,
+  ): Promise<number> {
+    const conditions = [
+      eq(studioUploadSessionChunks.sha256, input.sha256),
+      eq(studioUploadSessionChunks.providerId, input.providerId),
+      eq(studioUploadSessions.state, "uploading"),
+    ];
+    if (input.excludeSessionId) {
+      conditions.push(
+        ne(studioUploadSessionChunks.sessionId, input.excludeSessionId),
+      );
+    }
+    const [row] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(studioUploadSessionChunks)
+      .innerJoin(
+        studioUploadSessions,
+        eq(studioUploadSessionChunks.sessionId, studioUploadSessions.id),
+      )
+      .where(and(...conditions));
+    return Number(row?.count ?? 0);
+  }
+
   async touchSession(id: string, expiresAt: Date): Promise<void> {
     await db
       .update(studioUploadSessions)
@@ -346,6 +379,28 @@ export class InMemoryStudioChunkedUploadStore
     for (const key of [...this.chunks.keys()]) {
       if (key.startsWith(`${sessionId}:`)) this.chunks.delete(key);
     }
+  }
+
+  async countActiveChunkReferences(
+    input: CountActiveChunkReferencesInput,
+  ): Promise<number> {
+    let count = 0;
+    for (const chunk of this.chunks.values()) {
+      if (
+        chunk.sha256 !== input.sha256 ||
+        chunk.providerId !== input.providerId
+      ) {
+        continue;
+      }
+      if (input.excludeSessionId && chunk.sessionId === input.excludeSessionId) {
+        continue;
+      }
+      const session = this.sessions.get(chunk.sessionId);
+      if (session && session.state === "uploading") {
+        count += 1;
+      }
+    }
+    return count;
   }
 
   async touchSession(id: string, expiresAt: Date): Promise<void> {

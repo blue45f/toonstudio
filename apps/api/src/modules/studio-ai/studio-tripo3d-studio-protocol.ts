@@ -1,4 +1,21 @@
 import { Studio3dGenerationProviderError } from "./studio-3d-generation-provider";
+import {
+  assertSafeHttpsUrl,
+  assertSafeTripoUrl,
+  isPrivateOrRestrictedHost,
+  isTripoLocalHostname,
+  redactTripoSensitiveMessage,
+  sanitizeTripoBaseUrl,
+} from "./studio-tripo3d-http";
+
+export {
+  assertSafeHttpsUrl,
+  assertSafeTripoUrl,
+  isPrivateOrRestrictedHost,
+  isTripoLocalHostname,
+  redactTripoSensitiveMessage,
+  sanitizeTripoBaseUrl,
+};
 
 export const TRIPO_STUDIO_TOOL_COUNT = 39 as const;
 export const TRIPO_STUDIO_MAX_SMART_LOW_POLY_PARTS = 128 as const;
@@ -311,39 +328,6 @@ function assertBoundedInt(
   return value;
 }
 
-function assertSafeHttpsUrl(rawUrl: string, fieldName: string): string {
-  let parsed: URL;
-  try {
-    parsed = new URL(rawUrl.trim());
-  } catch {
-    throw new Studio3dGenerationProviderError({
-      code: "invalid-request",
-      message: `Tripo Studio ${fieldName} must be a valid URL.`,
-    });
-  }
-  if (parsed.username || parsed.password) {
-    throw new Studio3dGenerationProviderError({
-      code: "invalid-request",
-      message: `Tripo Studio ${fieldName} must not embed credentials.`,
-    });
-  }
-  const host = parsed.hostname.toLowerCase();
-  const isLocal = host === "localhost" || host === "127.0.0.1";
-  if (parsed.protocol !== "https:" && !(isLocal && parsed.protocol === "http:")) {
-    throw new Studio3dGenerationProviderError({
-      code: "invalid-request",
-      message: `Tripo Studio ${fieldName} must use HTTPS.`,
-    });
-  }
-  return parsed.toString();
-}
-
-export function redactTripoSensitiveMessage(message: string, apiKey: string): string {
-  let clean = apiKey ? message.split(apiKey).join("[redacted]") : message;
-  clean = clean.replace(/https?:\/\/[^\s"'<>]+/giu, "[redacted-url]");
-  clean = clean.replace(/\b(?:Bearer\s+[A-Za-z0-9._-]+|(?:tsk|msy|sk)_[A-Za-z0-9_-]{6,})\b/gu, "[redacted]");
-  return clean.slice(0, 240);
-}
 
 /**
  * Tripo Studio 12대 고급 작업 요청을 Fail-Closed 검증해 OpenAPI/MCP 실행 페이로드로 조립한다.

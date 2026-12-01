@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { allocateProportionalIntegerKrw } from "./krw-largest-remainder-math";
 import {
   MAX_CANON_TRAVERSAL_DEPTH,
   StudioIpDealroomStoryFandomPanel,
@@ -388,5 +389,17 @@ describe("studio-ip-dealroom-story-and-fandom: P0·P1·P2 적대적 보안·무�
     const liveRefundBlocked = refundUnspentEscrowOnCancellation(m1.updatedCampaign, { requestedMode: "live-pg-adapter" });
     expect(liveRefundBlocked.ok).toBe(false);
     if (!liveRefundBlocked.ok) expect(liveRefundBlocked.reasonCode).toBe("LIVE_PAYMENT_DISABLED_PRE_REGISTRATION");
+  });
+
+  it("SEC-009: allocateProportionalIntegerKrw는 비정수·음수·NaN·Infinity 총액 및 가중치를 Fail-Closed로 거부한다", () => {
+    expect(() => allocateProportionalIntegerKrw(-100, [{ id: "a", weight: 10 }])).toThrow(RangeError);
+    expect(() => allocateProportionalIntegerKrw(10.5, [{ id: "a", weight: 10 }])).toThrow(RangeError);
+    expect(() => allocateProportionalIntegerKrw(Number.NaN, [])).toThrow(RangeError);
+    expect(() => allocateProportionalIntegerKrw(Number.POSITIVE_INFINITY, [])).toThrow(RangeError);
+    expect(() => allocateProportionalIntegerKrw(1_000, [{ id: "a", weight: -1 }])).toThrow(RangeError);
+    expect(() => allocateProportionalIntegerKrw(1_000, [{ id: "a", weight: 0.5 }])).toThrow(RangeError);
+    expect(() => allocateProportionalIntegerKrw(0, [{ id: "a", weight: Number.NaN }])).toThrow(RangeError);
+    expect(() => allocateProportionalIntegerKrw(0, [{ id: "a", weight: Number.POSITIVE_INFINITY }])).toThrow(RangeError);
+    expect(allocateProportionalIntegerKrw(100, [{ id: "a", weight: 1 }, { id: "b", weight: 2 }])).toEqual([33, 67]);
   });
 });

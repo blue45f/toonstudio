@@ -1,7 +1,13 @@
 import { operatorAiFundingEnabled } from "../../config/user-funded-ai-policy";
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 
-import { Inject, Injectable, Optional, ServiceUnavailableException } from "@nestjs/common";
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  Optional,
+  ServiceUnavailableException,
+} from "@nestjs/common";
 
 import {
   InMemoryStudio3dGenerationJobStore,
@@ -42,6 +48,22 @@ import {
   type Varco3dFetch,
   type Varco3dSurface,
 } from "./studio-varco3d-provider";
+import {
+  STUDIO_3D_INLINE_INPUT_MAX_BYTES,
+  computeServerStudio3dEstimatedCredits,
+  parseStudio3dEnvBudget,
+  validateStudio3dGenerationCreateInput,
+  type Studio3dGenerationBinaryInput,
+  type Studio3dGenerationCreateInput,
+} from "./studio-3d-generation-input";
+
+export {
+  STUDIO_3D_INLINE_INPUT_MAX_BYTES,
+  computeServerStudio3dEstimatedCredits,
+  validateStudio3dGenerationCreateInput,
+  type Studio3dGenerationBinaryInput,
+  type Studio3dGenerationCreateInput,
+};
 
 type Studio3dProviderId =
   | "hyper3d-rodin"
@@ -57,24 +79,6 @@ const PROVIDER_DEFAULTS: Readonly<Record<Studio3dProviderId, { readonly model: s
     [MESHY_3D_PROVIDER_ID]: { model: "Meshy Latest", tier: "latest" },
   });
 
-export interface Studio3dGenerationBinaryInput {
-  readonly filename: string;
-  readonly mimeType: string;
-  readonly dataBase64: string;
-  readonly label?: string;
-}
-
-export const STUDIO_3D_INLINE_INPUT_MAX_BYTES = 10 * 1024 * 1024;
-
-export interface Studio3dGenerationCreateInput {
-  readonly mode: "text-to-3d" | "image-to-3d" | "multiview-to-3d" | "texture-only";
-  readonly prompt?: string;
-  readonly images?: readonly Studio3dGenerationBinaryInput[];
-  readonly model?: Studio3dGenerationBinaryInput;
-  readonly transport?: "server" | "byok";
-  readonly options?: Readonly<Record<string, string | number | boolean | readonly number[] | readonly string[]>>;
-  readonly estimatedCredits?: number;
-}
 
 interface Studio3dProviderRuntime {
   submit(request: unknown, signal: AbortSignal): Promise<unknown>;
@@ -250,9 +254,9 @@ export class Studio3dGenerationService {
     this.#ledger = new Studio3dGenerationJobLedger(
       this.#jobStore,
       async () => ({
-        maxConcurrentJobs: Math.max(1, Number(process.env.STUDIO_3D_MAX_CONCURRENT_JOBS ?? 2)),
-        dailyCreditBudget: Math.max(0, Number(process.env.STUDIO_3D_DAILY_CREDIT_BUDGET ?? 20)),
-        monthlyCreditBudget: Math.max(0, Number(process.env.STUDIO_3D_MONTHLY_CREDIT_BUDGET ?? 200)),
+        maxConcurrentJobs: parseStudio3dEnvBudget(process.env.STUDIO_3D_MAX_CONCURRENT_JOBS, 2, 1),
+        dailyCreditBudget: parseStudio3dEnvBudget(process.env.STUDIO_3D_DAILY_CREDIT_BUDGET, 20, 0),
+        monthlyCreditBudget: parseStudio3dEnvBudget(process.env.STUDIO_3D_MONTHLY_CREDIT_BUDGET, 200, 0),
       }),
     );
   }
@@ -339,7 +343,7 @@ export class Studio3dGenerationService {
     const encodedInputCharacters = (input.images ?? []).reduce((total, item) => total + (typeof item.dataBase64 === "string" ? item.dataBase64.length : 0), 0)
       + (typeof input.model?.dataBase64 === "string" ? input.model.dataBase64.length : 0);
     if (encodedInputCharacters > Math.ceil(STUDIO_3D_INLINE_INPUT_MAX_BYTES * 4 / 3) + 128) {
-      throw new RangeError("3D inline input exceeds the 10MB request budget. Use object storage for larger assets.");
+      throw new BadRequestException("3D inline input exceeds the 10MB request budget. Use object storage for larger assets.");
     }
     const images = (input.images ?? []).map((image, index) => ({
       filename: boundedString(image.filename, `images[${index}].filename`, 180),
@@ -399,13 +403,15 @@ export class Studio3dGenerationService {
     providerApiKey?: string,
     signal: AbortSignal = new AbortController().signal,
   ): Promise<Studio3dGenerationJobRecord> {
+    const validatedInput = validateStudio3dGenerationCreateInput(input);
+    const serverEstimatedCredits = computeServerStudio3dEstimatedCredits(validatedInput);
     const requestId = `studio-3d-${sha256(`${userId}\u0000${idempotencyKey}`).slice(0, 24)}`;
-    const { providerRequest, summary, providerId } = this.#request(input, requestId, providerApiKey);
+    const { providerRequest, summary, providerId } = this.#request(validatedInput, requestId, providerApiKey);
     const created = await this.#ledger.create({
       userId,
       idempotencyKey,
       request: summary,
-      estimatedCredits: input.estimatedCredits ?? 1,
+      estimatedCredits: serverEstimatedCredits,
     });
     if (created.duplicate) return created.record;
     // 운영자 부담 경로에만 크레딧을 예약한다 (studio-ai와 동일 패턴).
@@ -416,7 +422,7 @@ export class Studio3dGenerationService {
       creditCharge = await beginStudio3dCreditCharge(this.creditWallet, {
         userId,
         requestId,
-        mode: input.mode,
+        mode: validatedInput.mode,
         providerApiKey,
         operatorFunded: operatorAiFundingEnabled(),
       }, this.paidOperationsStore ?? undefined);
@@ -442,7 +448,7 @@ export class Studio3dGenerationService {
       const submission = await this.#provider(
         providerApiKey,
         providerId,
-        input.options?.surface,
+        validatedInput.options?.surface,
       ).submit(providerRequest, signal);
       const identity = providerIdentity(submission) ?? submission;
       const subscriptionKey = providerIdentityString(identity, ["subscriptionkey", "subscription_key"]) ?? "provider-managed";

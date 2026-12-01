@@ -177,4 +177,25 @@ describe("Studio 3D generation job ledger", () => {
     expect(expired.map((record) => record.id)).toEqual([created.record.id]);
     expect(expired[0]?.state).toBe("expired");
   });
+
+  it("SEC-005: 0 크레딧 우회 제출 및 알 수 없는 생성 mode를 원장 단계에서도 거부한다", async () => {
+    const { ledger } = fixture();
+    await expect(
+      ledger.create({
+        userId: "user-1",
+        idempotencyKey: "zero-credit-bypass",
+        request,
+        estimatedCredits: 0,
+      }),
+    ).rejects.toThrow(RangeError);
+
+    await expect(
+      ledger.create({
+        userId: "user-1",
+        idempotencyKey: "unknown-mode",
+        request: { ...request, mode: "invalid-mode" as never },
+        estimatedCredits: 1,
+      }),
+    ).rejects.toThrow(/Unsupported 3D generation mode/u);
+  });
 });
