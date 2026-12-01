@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  CreateStudioConflictCopySchema,
   CreateStudioExternalFileBindingSchema,
   UpdateStudioExternalFileBindingSchema,
+  CommitStudioRevisionSchema,
   CreateStudioReviewCommentSchema,
   ResolveStudioReviewCommentSchema,
 } from "./studio-project-graph.dto";
@@ -102,5 +104,69 @@ describe("Studio review comment mutation normalization", () => {
     expect(CreateStudioReviewCommentSchema.safeParse({ ...input, anchor: { ...anchor, kind: "coordinate" }, strokes }).success).toBe(false);
     expect(CreateStudioReviewCommentSchema.safeParse({ ...input, anchor, strokes: [...strokes, ...strokes] }).success).toBe(false);
     expect(CreateStudioReviewCommentSchema.safeParse({ ...input, anchor, strokes: [{ ...strokes[0], points: [{ x: -1, y: 0 }, { x: 1, y: 1 }] }] }).success).toBe(false);
+  });
+});
+
+describe("Studio conflict copy DTOs", () => {
+  const HASH = "a".repeat(64);
+  const commitInput = {
+    revisionId: "revision-copy",
+    kind: "checkpoint" as const,
+    parentIds: ["revision-base"],
+    rootGraphHash: HASH,
+    blobRefs: [],
+    deviceId: "device-1",
+    createdAt: "2026-12-01T08:30:00.000Z",
+    message: "충돌한 내 작업",
+    command: {
+      id: "command-1",
+      type: "document.page.update",
+      scope: { projectId: "project-1" },
+      payloadHash: HASH,
+      issuedAt: "2026-12-01T08:30:00.000Z",
+      patches: [],
+      inversePatches: [],
+      invalidations: [],
+    },
+  };
+
+  it("accepts a commit body with the conflicted head revision", () => {
+    const input = { ...commitInput, conflictedHeadRevisionId: "revision-current" };
+    expect(CreateStudioConflictCopySchema.parse(input)).toEqual(input);
+  });
+
+  it("requires the conflicted head revision and keeps commit rules", () => {
+    const { conflictedHeadRevisionId: _, ...withoutHead } = {
+      ...commitInput,
+      conflictedHeadRevisionId: "revision-current",
+    };
+    expect(CreateStudioConflictCopySchema.safeParse(withoutHead).success).toBe(false);
+    expect(CreateStudioConflictCopySchema.safeParse({
+      ...commitInput,
+      conflictedHeadRevisionId: "revision-current",
+      parentIds: ["revision-base", "revision-base"],
+    }).success).toBe(false);
+    expect(CreateStudioConflictCopySchema.safeParse({
+      ...commitInput,
+      conflictedHeadRevisionId: "revision-current",
+      parentIds: ["revision-copy"],
+    }).success).toBe(false);
+    expect(CreateStudioConflictCopySchema.safeParse({
+      ...commitInput,
+      conflictedHeadRevisionId: "revision-current",
+      unexpected: true,
+    }).success).toBe(false);
+  });
+
+  it("keeps the plain commit schema strict after the shared refactor", () => {
+    expect(CommitStudioRevisionSchema.parse(commitInput)).toEqual(commitInput);
+    expect(CommitStudioRevisionSchema.safeParse({
+      ...commitInput,
+      unexpected: true,
+    }).success).toBe(false);
+    expect(CommitStudioRevisionSchema.safeParse({
+      ...commitInput,
+      conflictedHeadRevisionId: "revision-current",
+    }).success).toBe(false);
   });
 });

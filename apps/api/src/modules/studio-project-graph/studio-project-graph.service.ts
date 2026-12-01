@@ -13,6 +13,7 @@ import {
 import type {
   AssignStudioReviewers,
   CommitStudioRevision,
+  CreateStudioConflictCopy,
   CreateCompatibilityReport,
   CreateStudioArtifact,
   CreateStudioProjectGraph,
@@ -76,6 +77,7 @@ export class StudioProjectGraphService {
       throw new ConflictException({
         code: error.message,
         currentRevisionId: error.currentRevisionId,
+        ...(error.current ? { current: error.current } : {}),
       });
     }
     if (error instanceof StudioIdempotencyConflictError) {
@@ -148,6 +150,36 @@ export class StudioProjectGraphService {
 
   listRevisions(actorUserId: string, artifactId: string) {
     return this.execute(() => this.repository.listRevisions(actorUserId, artifactId));
+  }
+
+  getRevisionConflict(
+    actorUserId: string,
+    artifactId: string,
+    baseRevisionId: string,
+    currentRevisionId: string,
+  ) {
+    return this.execute(() =>
+      this.repository.getRevisionConflict(
+        actorUserId,
+        artifactId,
+        baseRevisionId,
+        currentRevisionId,
+      ));
+  }
+
+  createConflictCopy(
+    actorUserId: string,
+    artifactId: string,
+    idempotencyKey: string,
+    input: CreateStudioConflictCopy,
+  ) {
+    return this.execute(() =>
+      this.repository.createConflictCopy(
+        actorUserId,
+        artifactId,
+        idempotencyKey,
+        input,
+      ));
   }
 
   registerBlob(

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { and, desc, eq, inArray, max, ne, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, max, ne, sql } from "drizzle-orm";
 
 import {
   createDefaultCreatorPublicationDirective,
@@ -184,7 +184,7 @@ async function releaseResponseById(releaseId: string) {
     .from(creatorWorkReleases)
     .where(eq(creatorWorkReleases.id, releaseId))
     .limit(1);
-  if (!row) throw new Error("릴리스를 찾을 수 없어요.");
+  if (!row) throw new Error("릴리스를 찾을 수 없습니다.");
   const approvals = await approvalsForReleaseIds([releaseId]);
   return releaseResponse(row, approvals.get(releaseId) ?? []);
 }
@@ -207,7 +207,7 @@ export async function insertCreatorWorkRelease(
     if (publication) return publication.releaseId;
   }
   const source = await selectReleaseSource(transaction, workId);
-  if (!source) throw new Error("릴리스를 만들 작품을 찾을 수 없어요.");
+  if (!source) throw new Error("릴리스를 만들 작품을 찾을 수 없습니다.");
   const [existing] = await transaction
     .select({ id: creatorWorkReleases.id })
     .from(creatorWorkReleases)
@@ -254,7 +254,7 @@ export async function insertCreatorWorkRelease(
       updatedAt: capturedAt,
     })
     .returning({ id: creatorWorkReleases.id });
-  if (!created) throw new Error("작품 릴리스를 만들 수 없어요.");
+  if (!created) throw new Error("작품 릴리스를 만들 수 없습니다.");
   return created.id;
 }
 
@@ -270,7 +270,7 @@ async function assertApprovers(
 ): Promise<string[]> {
   const ids = uniqueUserIds(approverUserIds).filter((id) => id !== ownerUserId);
   if (ids.length === 0) return [];
-  if (ids.length > 20) throw new Error("승인자는 최대 20명까지 선택할 수 있어요.");
+  if (ids.length > 20) throw new Error("승인자는 최대 20명까지 선택할 수 있습니다.");
   const rows = await transaction
     .select({ userId: creatorWorkCollaborators.userId })
     .from(creatorWorkCollaborators)
@@ -283,7 +283,7 @@ async function assertApprovers(
     );
   const activeIds = new Set(rows.map((row) => row.userId));
   if (ids.some((id) => !activeIds.has(id))) {
-    throw new Error("활성 공동 작업자만 릴리스 승인자로 지정할 수 있어요.");
+    throw new Error("활성 공동 작업자만 릴리스 승인자로 지정할 수 있습니다.");
   }
   return ids;
 }
@@ -297,14 +297,14 @@ export async function createCreatorWorkRelease(
     const [lockedWork] = await transaction
       .select({ ownerUserId: creatorWorks.userId })
       .from(creatorWorks)
-      .where(eq(creatorWorks.id, workId))
+      .where(and(eq(creatorWorks.id, workId), isNull(creatorWorks.deletedAt)))
       .limit(1)
       .for("update");
     if (!lockedWork || lockedWork.ownerUserId !== userId) {
-      throw new Error("작품 소유자만 릴리스를 만들 수 있어요.");
+      throw new Error("작품 소유자만 릴리스를 만들 수 있습니다.");
     }
     const source = await selectReleaseSource(transaction, workId);
-    if (!source) throw new Error("릴리스를 만들 작품을 찾을 수 없어요.");
+    if (!source) throw new Error("릴리스를 만들 작품을 찾을 수 없습니다.");
     const approverUserIds = await assertApprovers(
       transaction,
       workId,
@@ -369,6 +369,7 @@ export async function resolvePublishedCreatorWorkIdBySlug(
     .where(and(
       eq(creatorWorks.status, "published"),
       eq(creatorWorks.hidden, false),
+      isNull(creatorWorks.deletedAt),
       sql`coalesce(${creatorWorks.doc}->'publication'->>'canonicalSlug', '') = ${canonicalSlug}`,
       sql`coalesce(${creatorWorks.doc}->'publication'->>'visibility', 'public') = 'public'`,
     ))
@@ -382,7 +383,7 @@ export async function listCreatorWorkReleases(
 ) {
   const source = await selectReleaseSource(db, workId);
   if (!source || source.userId !== viewerId) {
-    throw new Error("작품을 찾을 수 없어요.");
+    throw new Error("작품을 찾을 수 없습니다.");
   }
   const rows = await db
     .select()
@@ -411,7 +412,7 @@ export async function decideCreatorWorkRelease(
       )
       .limit(1);
     if (!release || release.state === "published" || release.state === "withdrawn") {
-      throw new Error("결정할 수 있는 릴리스를 찾을 수 없어요.");
+      throw new Error("결정할 수 있는 릴리스를 찾을 수 없습니다.");
     }
     const now = new Date();
     const [approval] = await transaction
@@ -429,7 +430,7 @@ export async function decideCreatorWorkRelease(
         ),
       )
       .returning({ userId: creatorWorkReleaseApprovals.userId });
-    if (!approval) throw new Error("이 릴리스의 승인 권한이 없어요.");
+    if (!approval) throw new Error("이 릴리스의 승인 권한이 없습니다.");
     const decisions = await transaction
       .select({ state: creatorWorkReleaseApprovals.state })
       .from(creatorWorkReleaseApprovals)
@@ -478,16 +479,16 @@ async function assertReleasePublishable(
       ),
     )
     .limit(1);
-  if (!release) throw new Error("게시할 릴리스를 찾을 수 없어요.");
+  if (!release) throw new Error("게시할 릴리스를 찾을 수 없습니다.");
   const decisions = await transaction
     .select({ state: creatorWorkReleaseApprovals.state })
     .from(creatorWorkReleaseApprovals)
     .where(eq(creatorWorkReleaseApprovals.releaseId, releaseId));
   if (decisions.some((decision) => decision.state !== "approved")) {
-    throw new Error("모든 공동 작업자의 승인이 완료되어야 게시할 수 있어요.");
+    throw new Error("모든 공동 작업자의 승인이 완료되어야 게시할 수 있습니다.");
   }
   if (!parseManifest(release.manifest)) {
-    throw new Error("릴리스 스냅샷이 올바르지 않아요.");
+    throw new Error("릴리스 스냅샷이 올바르지 않습니다.");
   }
   return release;
 }
@@ -507,14 +508,14 @@ export async function publishCreatorWorkRelease(
     );
     const source = await selectReleaseSource(transaction, workId);
     if (!source || source.userId !== userId) {
-      throw new Error("작품 소유자만 게시할 수 있어요.");
+      throw new Error("작품 소유자만 게시할 수 있습니다.");
     }
     const scheduledAt = input.scheduledAt ? new Date(input.scheduledAt) : null;
     if (scheduledAt && !Number.isFinite(scheduledAt.getTime())) {
-      throw new Error("예약 게시 시간이 올바르지 않아요.");
+      throw new Error("예약 게시 시간이 올바르지 않습니다.");
     }
     if (scheduledAt && scheduledAt.getTime() <= Date.now() + 60_000) {
-      throw new Error("예약 시간은 현재보다 최소 1분 뒤여야 해요.");
+      throw new Error("예약 시간은 현재보다 최소 1분 뒤여야 합니다.");
     }
     const immediate = !scheduledAt;
     const now = new Date();
@@ -562,7 +563,7 @@ export async function publishCreatorWorkRelease(
         },
       })
       .returning({ id: creatorWorkPublications.id });
-    if (!saved) throw new Error("게시 상태를 저장할 수 없어요.");
+    if (!saved) throw new Error("게시 상태를 저장할 수 없습니다.");
     await transaction
       .update(creatorWorks)
       .set({
@@ -620,7 +621,7 @@ export async function publishCreatorWorkRelease(
     .from(creatorWorkPublications)
     .where(eq(creatorWorkPublications.id, publicationId))
     .limit(1);
-  if (!publication) throw new Error("게시 상태를 찾을 수 없어요.");
+  if (!publication) throw new Error("게시 상태를 찾을 수 없습니다.");
   return publicationResponse(publication);
 }
 
@@ -631,7 +632,7 @@ export async function unpublishCreatorWork(
   return db.transaction(async (transaction) => {
     const source = await selectReleaseSource(transaction, workId);
     if (!source || source.userId !== userId) {
-      throw new Error("작품 소유자만 공개를 취소할 수 있어요.");
+      throw new Error("작품 소유자만 공개를 취소할 수 있습니다.");
     }
     const now = new Date();
     const [publication] = await transaction
@@ -644,7 +645,7 @@ export async function unpublishCreatorWork(
       })
       .where(eq(creatorWorkPublications.workId, workId))
       .returning();
-    if (!publication) throw new Error("공개된 릴리스를 찾을 수 없어요.");
+    if (!publication) throw new Error("공개된 릴리스를 찾을 수 없습니다.");
     const directive = normalizeCreatorPublicationDirective({
       ...(readCreatorPublicationDirective(source.doc) ??
         createDefaultCreatorPublicationDirective("UTC")),
