@@ -29,6 +29,8 @@ export * from "./stage-gate.schema";
 
 export * from "./organization.schema";
 
+export * from "./organization-sso.schema";
+
 export * from "./operation-policy.schema";
 
 export * from "./pinned-review-share.schema";
