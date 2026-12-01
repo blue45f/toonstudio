@@ -21,7 +21,7 @@ type RenderResult = { readonly status: "rendered"; readonly url: string } | { re
 const renderer = vi.hoisted(() => ({
   calls: [] as { request: CharacterFaceRenderRequest; signal: AbortSignal; settle: (result: RenderResult) => void }[],
 }));
-vi.mock("./character-shaper-face-thumbnail", () => ({
+vi.mock("./character-face-thumbnail-renderer", () => ({
   renderCharacterFaceThumbnail: (request: CharacterFaceRenderRequest, signal: AbortSignal) => new Promise<RenderResult>((settle) => {
     renderer.calls.push({ request, signal, settle });
   }),

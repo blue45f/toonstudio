@@ -9,7 +9,7 @@
  *   확인한다. 응답이나 바이트가 30초 동안 하나도 오지 않으면 멈춘 것으로 보고 끊는다(REA 7 말풍선 글자 읽기
  *   로더와 같은 규칙). 받은 바이트는 워커 수명 동안만 기억한다(워커를 끝내면 HTTP 캐시에서 다시 받는다).
  */
-import depthModelUrl from "../assets/depth-anything-v2-small-q4f16.onnx?url";
+import depthModelUrl from "../assets/depth-anything-small-q4f16.onnx?url";
 
 import { STUDIO_DEPTH_ANYTHING_BYTE_LENGTH } from "./studio-onnx-depth-anything";
 

@@ -2,7 +2,7 @@
 
 use alloc::vec;
 
-use crate::wave2_kernels::{sin_cos_f32, sqrt_f32};
+use crate::sim_kernels::{sin_cos_f32, sqrt_f32};
 use crate::{
     foley_biquad_friction_block, photo_sketch_extract_lines, wasm_ffi, wet_paper_capillary_step,
     xpbd_cloth_distance_step, FastKernelError, CAP_WAVE2_KERNELS, FAST_KERNELS_CAPABILITIES,

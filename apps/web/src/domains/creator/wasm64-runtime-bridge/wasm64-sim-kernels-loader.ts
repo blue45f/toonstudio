@@ -43,7 +43,7 @@ import {
   WAVE2_FOLEY_STATE_LEN,
   wetPaperCapillaryStepJs,
   xpbdClothDistanceStepJs,
-} from "./wasm64-wave2-kernels-js-fallback";
+} from "./wasm64-sim-kernels-js-fallback";
 
 export {
   foleyBiquadFrictionBlockJs,
@@ -55,7 +55,7 @@ export {
   WAVE2_XPBD_MAX_ITERATIONS,
   wetPaperCapillaryStepJs,
   xpbdClothDistanceStepJs,
-} from "./wasm64-wave2-kernels-js-fallback";
+} from "./wasm64-sim-kernels-js-fallback";
 
 export const STUDIO_WASM64_WAVE2_MEMORY64_URL = "/wasm/studio-wasm64-fast-kernels-memory64.wasm";
 export const STUDIO_WASM64_WAVE2_URL = "/wasm/studio-wasm64-fast-kernels.wasm";

@@ -68,7 +68,7 @@ describe("AI 모델 자산 라이선스 데이터", () => {
       ["slimsam-77-mask-decoder-q8.onnx", "Apache-2.0 (modified)"],
       ["comic-text-bubble-detector-v4s-int8.onnx", "Apache-2.0 (modified)"],
       ["korean-ppocrv5-mobile-rec.onnx", "Apache-2.0"],
-      ["depth-anything-v2-small-q4f16.onnx", "Apache-2.0"],
+      ["depth-anything-small-q4f16.onnx", "Apache-2.0"],
     ]);
     for (const model of ENGINEERING_MODEL_ASSET_LICENSES) {
       expect(model.license, model.file).toBe(expectedLicenses.get(model.file));
@@ -122,7 +122,7 @@ describe("AI 모델 자산 라이선스 데이터", () => {
   });
 
   it("깊이 추정 모델은 Small만 쓰는 허용형이고 비상업(CC-BY-NC) 계열을 쓰지 않는다는 사실을 밝힌다", () => {
-    const depth = ENGINEERING_MODEL_ASSET_LICENSES.find((model) => model.file === "depth-anything-v2-small-q4f16.onnx");
+    const depth = ENGINEERING_MODEL_ASSET_LICENSES.find((model) => model.file === "depth-anything-small-q4f16.onnx");
     expect(depth?.rightsStatus).toBe("declared-permissive");
     expect(depth?.bytes).toBe(19_126_267);
     expect(depth?.note?.ko).toContain("CC-BY-NC");

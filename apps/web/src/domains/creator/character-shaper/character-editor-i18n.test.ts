@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { findForbiddenAliases, findToneViolations } from "@/shared/language";
 import { resolveI18nValue } from "@/shared/lib/i18n";
 
-import "./character-shaper-i18n";
+import "./character-editor-i18n";
 
 // 캐릭터 조형 출력 도크·참고 서랍 문구 사전의 계약(ai/studio-free-image-layer-edit-i18n.test.ts와 같은 방식): ko/en 키가 짝을
 // 이루고(en에 한글 없음, 자리표시 같음), 두 화면이 이 사전을 불러오며, 화면이 쓰는 키는 모두 등록돼 있고 등록한 키는 모두
@@ -14,7 +14,7 @@ import "./character-shaper-i18n";
 
 const HANGUL = /[가-힣]/u;
 const read = (relative: string) => readFileSync(new URL(relative, import.meta.url), "utf8");
-const DICTIONARY = read("./character-shaper-i18n.ts");
+const DICTIONARY = read("./character-editor-i18n.ts");
 const CONSUMERS = {
   outputDock: read("./CharacterShaperOutputDock.tsx"),
   referenceDrawer: read("./CharacterShaperReferenceDrawer.tsx"),
@@ -99,7 +99,7 @@ describe("캐릭터 조형 출력 도크·참고 서랍 문구 사전", () => {
 
   it("문구를 그리는 두 화면은 모두 이 사전을 불러온다", () => {
     for (const [name, source] of Object.entries(CONSUMERS)) {
-      expect(source, name).toContain('import "./character-shaper-i18n";');
+      expect(source, name).toContain('import "./character-editor-i18n";');
     }
   });
 

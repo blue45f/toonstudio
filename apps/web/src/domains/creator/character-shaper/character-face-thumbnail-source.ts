@@ -3,7 +3,7 @@
  *
  * 화면에 보이는(IntersectionObserver) 얼굴 카드만 렌더러를 지연 로드해 요청하고, 보이지 않게 되면 아직 시작하지 않은
  * 요청을 취소한다. 렌더 전 · 실패 · 지원하지 않는 모델에서는 도해를 그대로 두고, 새 렌더가 오기 전까지는 같은 모델의
- * 직전 이미지를 유지해 깜빡이지 않는다. three.js 렌더러(`character-shaper-face-thumbnail.ts`)는 여기서만 지연 로드한다.
+ * 직전 이미지를 유지해 깜빡이지 않는다. three.js 렌더러(`character-face-thumbnail-renderer.ts`)는 여기서만 지연 로드한다.
  */
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 
@@ -68,7 +68,7 @@ export function useCharacterFaceThumbnail(entry: CharacterSlotEntry, targetRef: 
     const current = requestRef.current;
     if (!current || current.key !== key || !visible || !webglAvailable()) return;
     const controller = new AbortController();
-    void import("./character-shaper-face-thumbnail")
+    void import("./character-face-thumbnail-renderer")
       .then(({ renderCharacterFaceThumbnail }) => renderCharacterFaceThumbnail(current, controller.signal))
       .then((result) => {
         if (controller.signal.aborted) return;
