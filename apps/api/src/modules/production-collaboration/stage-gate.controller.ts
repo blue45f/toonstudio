@@ -5,7 +5,7 @@ import { StageGateRepository } from "./stage-gate.repository";
 
 function actor(value: string | undefined): string {
   // Existing session middleware injects a verified user after removing client identity headers.
-  if (!value) throw new ForbiddenException("로그인이 필요합니다.");
+  if (!value) throw new ForbiddenException("로그인이 필요해요.");
   return value;
 }
 @Controller("/production/projects/:projectId/episodes/:episodeId/stage-gates")
@@ -22,7 +22,7 @@ export class StageGateController {
   command(@Param(new ZodValidationPipe(StageGateParamsDto)) params: StageGateParamsDto,
     @Body() body: unknown, @Headers("x-user-id") userId?: string) {
     const parsed = StageGateCommandSchema.safeParse(body);
-    if (!parsed.success) throw new BadRequestException("요청 형식이 올바르지 않습니다.");
+    if (!parsed.success) throw new BadRequestException("요청 형식이 올바르지 않아요.");
     return this.repository.command(actor(userId), params.projectId, params.episodeId, params.stageId, parsed.data);
   }
 }

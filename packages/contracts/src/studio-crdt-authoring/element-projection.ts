@@ -23,7 +23,7 @@ export function projectStudioCrdtDrawStroke(record: { id: string; layerId: strin
   for (const key of ARRAY_KEYS) {
     const value: unknown = Reflect.get(payload, key);
     if (payload.version === STUDIO_LEGACY_PIGMENT_ARCHIVE_STROKE_VERSION && payload.extensions?.legacyPigmentArchive !== undefined && value === undefined) continue;
-    Object.assign(result, { [key]: value === undefined ? undefined : Array.isArray(value) ? [...value] : fail("획 샘플 채널이 배열이 아닙니다.") });
+    Object.assign(result, { [key]: value === undefined ? undefined : Array.isArray(value) ? [...value] : fail("획 샘플 채널이 배열이 아니에요.") });
   }
   for (const key of SCALAR_KEYS) {
     const value: unknown = Reflect.get(payload, key);
@@ -47,7 +47,7 @@ export function projectValidatedStudioCrdtDrawStroke(record: { id: string; layer
   for (const key of ["brushEnginePrograms", "outlineStroke", "inkInput"] as const) if (extensions[key] !== undefined) result[key] = structuredClone(extensions[key]);
   if (extensions.legacyPigmentArchive !== undefined) {
     const archive = parseStudioLegacyPigmentArchive(extensions.legacyPigmentArchive);
-    if (!archive) fail("외부 혼색 원본 출처가 올바르지 않습니다.");
+    if (!archive) fail("외부 혼색 원본 출처가 올바르지 않아요.");
     result.legacyPigmentArchive = archive;
   }
   if (["linear-full-v1", "linear-residual-v2", "linear-residual-path-v3"].includes(String(extensions.pressureModel))) result.pressureModel = extensions.pressureModel;
@@ -77,15 +77,15 @@ export function projectStudioCrdtSceneElement(record: StudioCrdtAuthoringSceneRe
   if (record.payload.type !== "reference") return { id: record.id, type: record.payload.type, ...record.payload.props,
     ...(!record.payload.props.groupId && record.layerId !== "page-root" ? { groupId: record.layerId } : {}) };
   const elementType = record.payload.props.elementType;
-  if (!referenceSource || referenceSource.id !== record.id || referenceSource.type !== elementType) fail("자산 원본 본문을 확인할 수 없습니다.");
+  if (!referenceSource || referenceSource.id !== record.id || referenceSource.type !== elementType) fail("자산 원본 본문을 확인할 수 없어요.");
   const referenceProps = { ...record.payload.props }; delete referenceProps.elementType; delete referenceProps.bundleSourceCredit;
   const topology = isStudioCrdtProjectionTopologyReference(record.payload);
   const result: StudioCrdtProjectedElement = { ...referenceSource, ...referenceProps, id: record.id, type: referenceSource.type };
   const bg3d = parseStudioBg3dSixPassBundleImageReference(referenceProps.bg3dLtBundleReference);
-  if (bg3d && (referenceSource.type !== "image" || bg3d.elementId !== record.id)) fail("6패스 요소 참조가 다릅니다.");
+  if (bg3d && (referenceSource.type !== "image" || bg3d.elementId !== record.id)) fail("6패스 요소 참조가 달라요.");
   if (!topology) {
     if (!bg3d) {
-      if (!(STUDIO_WORK_ASSET_TYPES as readonly string[]).includes(referenceSource.type)) fail("지원하지 않는 자산 참조입니다.");
+      if (!(STUDIO_WORK_ASSET_TYPES as readonly string[]).includes(referenceSource.type)) fail("지원하지 않는 자산 참조예요.");
       result.src = studioWorkAssetSourceUri({ assetId: record.id, elementType: referenceSource.type as typeof STUDIO_WORK_ASSET_TYPES[number] });
     }
     for (const key of STUDIO_WORK_ASSET_REFERENCE_EDIT_KEYS) if (key !== "bundleSourceCredit" && !Object.hasOwn(referenceProps, key)) delete result[key];
@@ -95,7 +95,7 @@ export function projectStudioCrdtSceneElement(record: StudioCrdtAuthoringSceneRe
 }
 
 export function projectStudioCrdtLayerGroup(record: StudioCrdtAuthoringGroupRecord, collapsed?: boolean) {
-  if (typeof record.payload.props.name !== "string") fail("레이어 그룹 이름이 올바르지 않습니다.");
+  if (typeof record.payload.props.name !== "string") fail("레이어 그룹 이름이 올바르지 않아요.");
   return { id: record.id, name: String(record.payload.props.name),
     ...(typeof record.payload.props.hidden === "boolean" ? { hidden: record.payload.props.hidden } : {}),
     ...(typeof record.payload.props.locked === "boolean" ? { locked: record.payload.props.locked } : {}),

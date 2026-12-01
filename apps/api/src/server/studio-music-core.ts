@@ -44,7 +44,7 @@ return 'accepted'
 `;
 function limit(value: string | undefined, fallback: number, max: number): number {
   const n = value === undefined || value === "" ? fallback : Number(value);
-  if (!Number.isSafeInteger(n) || n < 15 || n > max) throw new MusicError(503, "음악 생성 사용량 설정을 확인해야 합니다.");
+  if (!Number.isSafeInteger(n) || n < 15 || n > max) throw new MusicError(503, "음악 생성 사용량 설정을 확인해야 해요.");
   return n;
 }
 function digest(input: string): string { return createHash("sha256").update(input).digest("hex"); }
@@ -64,16 +64,16 @@ async function admit(env: Environment, user: string, key: string, brief: MusicBr
     if (!response.ok) { await response.body?.cancel(); throw new Error("coordination unavailable"); }
     const data = await response.json() as { result?: unknown; error?: unknown };
     result = data.error ? undefined : data.result;
-  } catch { throw new MusicError(503, "사용량 제한 서버에 연결할 수 없어 유료 생성을 시작하지 않았습니다."); }
+  } catch { throw new MusicError(503, "사용량 제한 서버에 연결할 수 없어 유료 생성을 시작하지 않았어요."); }
   if (result === "accepted") return;
-  if (result === "duplicate" || result === "conflict") throw new MusicError(409, "이미 접수된 생성 요청입니다. 자동으로 다시 과금하지 않습니다. 새 생성은 별도 요청입니다.");
-  if (result === "user-limit" || result === "global-limit") throw new MusicError(429, "오늘의 음악 생성 한도에 도달했습니다. 한도는 한국 시각 오전 9시에 초기화됩니다.");
-  throw new MusicError(503, "사용량 확인에 실패해 유료 생성을 시작하지 않았습니다.");
+  if (result === "duplicate" || result === "conflict") throw new MusicError(409, "이미 접수된 생성 요청이에요. 자동으로 다시 과금하지 않아요. 새 생성은 별도 요청이에요.");
+  if (result === "user-limit" || result === "global-limit") throw new MusicError(429, "오늘의 음악 생성 한도에 도달했어요. 한도는 한국 시각 오전 9시에 초기화돼요.");
+  throw new MusicError(503, "사용량 확인에 실패해 유료 생성을 시작하지 않았어요.");
 }
 async function readAudio(response: Response): Promise<Buffer> {
   if (!/^(audio\/mpeg|audio\/mp3|application\/octet-stream)(;|$)/i.test(response.headers.get("content-type") ?? "") || !response.body) {
     await response.body?.cancel();
-    throw new MusicError(502, "음악 공급자가 올바른 MP3 음원을 반환하지 않았습니다.");
+    throw new MusicError(502, "음악 공급자가 올바른 MP3 음원을 반환하지 않았어요.");
   }
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -83,26 +83,26 @@ async function readAudio(response: Response): Promise<Buffer> {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > MUSIC_MAX_BYTES) throw new MusicError(502, "생성 음원이 안전한 전송 크기를 초과했습니다.");
+      if (size > MUSIC_MAX_BYTES) throw new MusicError(502, "생성 음원이 안전한 전송 크기를 초과했어요.");
       chunks.push(value);
     }
   } catch (error) { await reader.cancel().catch(() => undefined); throw error; }
   finally { reader.releaseLock(); }
   const bytes = Buffer.concat(chunks);
-  if (!isMp3(bytes)) throw new MusicError(502, "생성된 음원을 확인할 수 없습니다.");
+  if (!isMp3(bytes)) throw new MusicError(502, "생성된 음원을 확인할 수 없어요.");
   return bytes;
 }
 export async function composeMusic(
   env: Environment, userId: string | undefined, idempotencyKey: string | undefined, input: unknown,
   clientSignal: AbortSignal, transport: Transport = fetch,
 ): Promise<{ audio: Buffer; brief: MusicBrief; songId?: string }> {
-  if (!userId) throw new MusicError(401, "음악을 생성하려면 로그인이 필요합니다.");
-  if (!musicStatus(env).enabled) throw new MusicError(503, "음악 생성은 아직 활성화되지 않았습니다. 운영자가 API·이용 조건·사용량 제한 설정을 확인해야 합니다.");
-  if (!idempotencyKey || !uuid.test(idempotencyKey)) throw new MusicError(400, "올바른 생성 요청 ID가 필요합니다.");
+  if (!userId) throw new MusicError(401, "음악을 생성하려면 로그인이 필요해요.");
+  if (!musicStatus(env).enabled) throw new MusicError(503, "음악 생성은 아직 활성화되지 않았어요. 운영자가 API·이용 조건·사용량 제한 설정을 확인해야 해요.");
+  if (!idempotencyKey || !uuid.test(idempotencyKey)) throw new MusicError(400, "올바른 생성 요청 ID가 필요해요.");
   let brief: MusicBrief;
   try { brief = parseMusicBrief(input); } catch (error) { throw new MusicError(400, error instanceof Error ? error.message : "음악 설정을 확인해 주세요."); }
   const signal = AbortSignal.any([clientSignal, AbortSignal.timeout(48_000)]);
-  if (signal.aborted) throw new MusicError(499, "생성을 취소했습니다.");
+  if (signal.aborted) throw new MusicError(499, "생성을 취소했어요.");
   await admit(env, userId, idempotencyKey.toLowerCase(), brief, transport, signal);
   try {
     signal.throwIfAborted();
@@ -116,10 +116,10 @@ export async function composeMusic(
     });
     if (!response.ok) {
       await response.body?.cancel(); // Never expose upstream body, credentials or echoed lyrics.
-      if (response.status === 422 || response.status === 400) throw new MusicError(400, "장면 또는 가사를 공급자가 처리하지 못했습니다. 권리 침해 가능 표현이나 요청 내용을 확인해 주세요.");
-      if (response.status === 429) throw new MusicError(429, "음악 공급자의 사용량 또는 동시 생성 한도에 도달했습니다. 자동 재시도하지 않습니다.");
-      if (response.status === 401 || response.status === 403) throw new MusicError(503, "음악 공급자 API 권한·요금제 설정을 확인해야 합니다.");
-      throw new MusicError(502, "음악 공급자 연결에 실패했습니다. 자동 재시도하지 않습니다.");
+      if (response.status === 422 || response.status === 400) throw new MusicError(400, "장면 또는 가사를 공급자가 처리하지 못했어요. 권리 침해 가능 표현이나 요청 내용을 확인해 주세요.");
+      if (response.status === 429) throw new MusicError(429, "음악 공급자의 사용량 또는 동시 생성 한도에 도달했어요. 자동 재시도하지 않아요.");
+      if (response.status === 401 || response.status === 403) throw new MusicError(503, "음악 공급자 API 권한·요금제 설정을 확인해야 해요.");
+      throw new MusicError(502, "음악 공급자 연결에 실패했어요. 자동 재시도하지 않아요.");
     }
     const audio = await readAudio(response);
     const rawId = response.headers.get("song-id");
@@ -127,8 +127,8 @@ export async function composeMusic(
     return { audio, brief, ...(songId ? { songId } : {}) };
   } catch (error) {
     if (error instanceof MusicError) throw error;
-    if (clientSignal.aborted) throw new MusicError(499, "생성을 취소했습니다. 공급자가 이미 처리한 요청은 과금될 수 있습니다.");
-    if (signal.aborted) throw new MusicError(504, "생성 응답 시간이 초과되었습니다. 이미 처리 중일 수 있어 자동 재시도하지 않습니다.");
-    throw new MusicError(502, "음악 응답을 받지 못했습니다. 이미 처리 중일 수 있어 자동 재시도하지 않습니다.");
+    if (clientSignal.aborted) throw new MusicError(499, "생성을 취소했어요. 공급자가 이미 처리한 요청은 과금될 수 있어요.");
+    if (signal.aborted) throw new MusicError(504, "생성 응답 시간이 초과됐어요. 이미 처리 중일 수 있어 자동 재시도하지 않아요.");
+    throw new MusicError(502, "음악 응답을 받지 못했어요. 이미 처리 중일 수 있어 자동 재시도하지 않아요.");
   }
 }

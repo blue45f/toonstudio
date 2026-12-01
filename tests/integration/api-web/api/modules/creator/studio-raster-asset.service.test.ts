@@ -194,7 +194,7 @@ describe("studio raster asset binary admission", () => {
     expect(() => admitStudioRasterAssetPayload("image/webp", webpSignature()))
       .toThrow(/PNG/u);
     expect(() => admitStudioRasterAssetPayload("application/octet-stream", webpSignature()))
-      .toThrow(/WebP는 아직 지원하지 않습니다/u);
+      .toThrow(/WebP는 아직 지원하지 않아요/u);
     expect(() => admitStudioRasterAssetPayload("application/zstd", Uint8Array.of(1, 2, 3)))
       .toThrow(/PNG/u);
     expect(() => admitStudioRasterAssetPayload("image/jpeg", Uint8Array.of(0xff, 0xd8, 0xff)))

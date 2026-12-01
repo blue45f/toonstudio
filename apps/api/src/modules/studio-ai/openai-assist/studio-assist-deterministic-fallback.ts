@@ -30,42 +30,42 @@ export function buildDeterministicAssistResult(
       return {
         mode,
         data: {
-          summary: `[로컬 무과금 코치 · ₩0] '${title}' 소재("${snippet}")를 5가지 연출 각도로 확장했습니다.`,
+          summary: `[로컬 무과금 코치 · ₩0] '${title}' 소재("${snippet}")를 5가지 연출 각도로 넓혔어요.`,
           angles: [
             {
               lens: "contrarian",
               lensLabelKo: "통념 뒤집기",
               headline: "기대한 조력자가 사실 사건의 시작점이라면",
               pitch: `"${snippet}" 상황에서 가장 안전해 보이는 인물의 선택이 갈등을 키우도록 시점을 뒤집어 보세요.`,
-              firstCutHint: "클로즈업으로 손동작만 먼저 보여 주고 인물의 얼굴은 2컷으로 미룹니다.",
+              firstCutHint: "클로즈업으로 손동작만 먼저 보여 주고 인물의 얼굴은 2컷으로 미뤄요.",
             },
             {
               lens: "personal-hook",
               lensLabelKo: "현실 공감 훅",
               headline: "누구나 겪은 사소한 머뭇거림에서 시작하기",
               pitch: `${tone} 분위기 속에 일상적 망설임과 시선 회피 디테일을 넣어 첫 스크롤 이탈을 줄이세요.`,
-              firstCutHint: "모바일 첫 화면에 짧은 독백 한 줄과 여백 220px를 배치합니다.",
+              firstCutHint: "모바일 첫 화면에 짧은 독백 한 줄과 여백 220px를 배치해요.",
             },
             {
               lens: "detail-evidence",
               lensLabelKo: "디테일 증거",
               headline: "소품 하나가 대사 열 줄을 대신한다",
               pitch: "인물의 감정 변화를 직접 설명하지 말고 손에 쥔 소품의 흠집·온기 변화로 보여 주세요.",
-              firstCutHint: "인서트 컷으로 핵심 소품을 화면 중앙에 크게 잡습니다.",
+              firstCutHint: "인서트 컷으로 핵심 소품을 화면 중앙에 크게 잡아요.",
             },
             {
               lens: "four-cut-playbook",
               lensLabelKo: "4컷 전개 구성",
               headline: "기-승-전-클리프행어 4박자 압축",
-              pitch: "1컷 상황 제시 → 2컷 작은 이상 징후 → 3컷 감정 반응 → 4컷 다음 화 질문으로 끝맺으세요.",
-              firstCutHint: "4컷 하단에 다음 회차로 이어지는 반전 말풍선 1개만 남깁니다.",
+              pitch: "1컷에 상황을, 2컷에 작은 이상 징후를, 3컷에 감정 반응을 넣고 4컷은 다음 화로 이어질 질문으로 끝맺으세요.",
+              firstCutHint: "4컷 하단에 다음 회차로 이어지는 반전 말풍선 1개만 남겨요.",
             },
             {
               lens: "missed-angle",
               lensLabelKo: "빈틈 시선",
               headline: "주인공이 아닌 관찰자의 시선으로 열기",
-              pitch: "배경 인물이나 CCTV·유리창 반사 시점을 빌리면 같은 사건도 훨씬 입체적으로 보입니다.",
-              firstCutHint: "하이 앵글 롱샷으로 공간 전체의 거리감을 먼저 각인합니다.",
+              pitch: "배경 인물이나 CCTV·유리창 반사 시점을 빌리면 같은 사건도 훨씬 입체적으로 보여요.",
+              firstCutHint: "하이 앵글 롱샷으로 공간 전체의 거리감부터 보여 줘요.",
             },
           ],
         },
@@ -81,7 +81,7 @@ export function buildDeterministicAssistResult(
       return {
         mode,
         data: {
-          readinessSummary: `'${title}' 원고 메모로 만든 출고 체크리스트입니다. 최종 원고 이미지와 에셋 사용 허가 자료를 열어 아래 항목을 확인하세요.`,
+          readinessSummary: `'${title}' 원고 메모로 만든 출고 체크리스트예요. 최종 원고 이미지와 소재 사용 허가 자료를 열어 아래 항목을 확인하세요.`,
           episodeBlurbSuggestion: `${title} — ${compactSnippet(input.inputText, 48)}`,
           checks: [
             {
@@ -95,7 +95,7 @@ export function buildDeterministicAssistResult(
               detail: "휴대전화로 회차를 스크롤하며 장면 전환이 보이는지, 엔딩 대사 전에 반응 컷을 읽을 시간이 있는지 확인하세요.",
             },
             {
-              category: "권리·에셋 BOM",
+              category: "권리·소재 BOM",
               severity: "tip",
               detail: "사용한 3D 배경·폰트·브러시 목록을 각 라이선스와 대조해 상업 이용 조건과 출처 표시 의무를 확인하세요.",
             },
@@ -110,16 +110,16 @@ export function buildDeterministicAssistResult(
         data: {
           characterName: compactSnippet(statedName || "미정", 100),
           archetypeKo: `${tone} 중심의 입체적 주연`,
-          speechTone: "평소에는 짧고 담백한 구어체를 쓰되, 핵심 가치관이 흔들릴 때 반말·단정형으로 톤이 바뀝니다.",
+          speechTone: "평소에는 짧고 담백한 구어체를 쓰되, 핵심 가치관이 흔들릴 때 반말·단정형으로 톤이 바뀌어요.",
           appearancePalette: "어두운 코트 계열 메인 컬러 + 시선을 잡는 포인트 악세서리 1종(실루엣 식별용).",
-          coreMotivation: `"${snippet}" 사건을 계기로 과거의 선택을 바로잡고 소중한 대상을 지키려 합니다.`,
+          coreMotivation: `"${snippet}" 사건을 계기로 과거의 선택을 바로잡고 소중한 대상을 지키려 해요.`,
           forbiddenLines: [
             "감정을 장황하게 스스로 해설하는 설명투 대사",
             "위기 상황에서 근거 없이 즉시 포기하는 대사",
           ],
           relationshipHooks: [
-            { target: "조력자/라이벌", dynamic: "목표는 같지만 수단이 달라 매 화 작은 충돌을 만듭니다." },
-            { target: "과거 인물", dynamic: "언급만으로 표정이 굳는 미해결 약속이 남아 있습니다." },
+            { target: "조력자/라이벌", dynamic: "목표는 같지만 수단이 달라 매 화 작은 충돌을 만들어요." },
+            { target: "과거 인물", dynamic: "언급만으로 표정이 굳는 미해결 약속이 남아 있어요." },
           ],
           visualConsistencyCue: "좌우 비대칭 앞머리·소매 접힘·특정 소품 위치를 모든 컷의 고정 앵커로 유지하세요.",
         },
@@ -131,20 +131,20 @@ export function buildDeterministicAssistResult(
         mode,
         data: {
           overallConsistencyScore: 84,
-          summary: `'${title}'의 컷을 비교할 때 쓸 연속성 점검표입니다. 점수는 템플릿 예시값입니다.`,
+          summary: `'${title}'의 컷을 비교할 때 쓸 연속성 점검표예요. 점수는 템플릿 예시값이에요.`,
           issues: [
             {
               severity: "tip",
               category: "시간·조명 연속성",
               locationHint: "장면 전환 컷",
-              conflictDetail: "실내/실외 전환 시 시간대(노을·야간)와 그림자 방향이 모호해질 수 있습니다.",
+              conflictDetail: "실내/실외 전환 시 시간대(노을·야간)와 그림자 방향이 모호해질 수 있어요.",
               fixSuggestion: "전환 직전 창밖 빛 또는 시계 인서트 1컷을 넣어 시간 경과를 명확히 하세요.",
             },
             {
               severity: "tip",
               category: "소품·복장 일관성",
               locationHint: "클로즈업 컷",
-              conflictDetail: "손에 쥔 소품의 좌우 방향이 컷 전환에서 뒤바뀌기 쉽습니다.",
+              conflictDetail: "손에 쥔 소품의 좌우 방향이 컷 전환에서 뒤바뀌기 쉬워요.",
               fixSuggestion: "캐릭터 바이블 체크리스트에 주 사용 손과 소품 위치를 고정 표기하세요.",
             },
           ],
@@ -155,7 +155,7 @@ export function buildDeterministicAssistResult(
       return {
         mode,
         data: {
-          sceneSummary: `'${title}' 장면("${snippet}")용 3D 배경 카메라·조명 블로킹 JSON입니다.`,
+          sceneSummary: `'${title}' 장면("${snippet}")용 3D 배경 카메라·조명 블로킹 JSON이에요.`,
           camera: {
             lensMm: 35,
             fovDeg: 54.4,
@@ -200,7 +200,7 @@ export function buildDeterministicAssistResult(
               ja: "ドキッ…ドキッ…",
               en: "BA-DUMP…",
               intent: "정적 속 심리적 압박과 심장 박동 전달",
-              typographyTip: "명조 계열 자간 넓힘, 뒤쪽 글자일수록 투명도 75% → 45%",
+              typographyTip: "명조 계열로 자간을 넓히고, 뒤쪽 글자일수록 투명도를 75%에서 45%로 낮추기",
               placementHint: "클로즈업 컷 하단 여백에 세로 리듬으로 배치",
             },
             {
@@ -222,7 +222,7 @@ export function buildDeterministicAssistResult(
       return {
         mode,
         data: {
-          rhythmVerdict: "컷 사이의 여백을 바꿔 보며 읽는 속도를 비교하는 구성 예시입니다.",
+          rhythmVerdict: "컷 사이의 여백을 바꿔 보며 읽는 속도를 비교하는 구성 예시예요.",
           averageGapPx: 273,
           cliffhangerScore: null,
           cliffhangerTip: "마지막 컷에서 해결된 일과 다음 화에 남겨 둔 질문을 따로 적어 보세요. 끝컷 직전의 여백을 바꾼 두 버전을 휴대전화에서 비교하세요.",
@@ -238,11 +238,11 @@ export function buildDeterministicAssistResult(
       return {
         mode,
         data: {
-          hookDiagnosis: "대표 썸네일은 작은 모바일 카드(160px 폭)에서도 표정과 대비가 1초 안에 읽혀야 합니다.",
+          hookDiagnosis: "대표 썸네일은 작은 모바일 카드(160px 폭)에서도 표정과 대비가 1초 안에 읽혀야 해요.",
           titleVariants: [
-            { variantLabel: "A안 · 호기심 질문형", title: `${title}: 그날 아무도 말하지 않은 비밀`, subCopy: "단 한 컷이 바꾼 관계의 균열", hookReason: "미해결 질문으로 회차 클릭률을 높입니다." },
-            { variantLabel: "B안 · 감정 직구형", title: "이 선택만은 되돌릴 수 없었다", subCopy: "가장 믿었던 순간에 시작된 반전", hookReason: "갈등의 대가를 전면에 드러내 즉시 몰입시킵니다." },
-            { variantLabel: "C안 · 키워드 선명형", title: `${compactSnippet(input.inputText, 22)}`, subCopy: `${tone} 핵심 전개 본격 돌입`, hookReason: "장르 독자가 찾는 핵심 키워드를 바로 노출합니다." },
+            { variantLabel: "A안 · 호기심 질문형", title: `${title}: 그날 아무도 말하지 않은 비밀`, subCopy: "단 한 컷이 바꾼 관계의 균열", hookReason: "미해결 질문으로 회차 클릭률을 높여요." },
+            { variantLabel: "B안 · 감정 직구형", title: "이 선택만은 되돌릴 수 없었다", subCopy: "가장 믿었던 순간에 시작된 반전", hookReason: "갈등의 대가를 앞세워 독자를 바로 끌어들여요." },
+            { variantLabel: "C안 · 키워드 선명형", title: `${compactSnippet(input.inputText, 22)}`, subCopy: `${tone} 핵심 전개 본격 돌입`, hookReason: "장르 독자가 찾는 핵심 키워드를 제목에 바로 드러내요." },
           ],
           thumbnailSpec: {
             focalSubject: "주인공 눈빛 클로즈업(화면 55% 점유) + 배경 대비 실루엣",
@@ -265,7 +265,7 @@ export function buildDeterministicAssistResult(
           ],
           culturalNotes: [
             { severity: "warn", topic: "세로/가로 말풍선 공간 차이", adaptationTip: "영어 번역은 한국어보다 폭이 25~35% 넓어지므로 말풍선 여유 패딩을 미리 확보하세요." },
-            { severity: "info", topic: "의성어·효과음 식자", adaptationTip: "배경 위에 직접 그려진 효과음은 텍스트 레이어를 분리해 두면 다국어 식자 비용이 크게 줄어듭니다." },
+            { severity: "info", topic: "의성어·효과음 식자", adaptationTip: "배경 위에 직접 그려진 효과음은 텍스트 레이어를 분리해 두면 다국어 식자 비용이 크게 줄어들어요." },
           ],
         },
       };

@@ -133,7 +133,7 @@ function key(env: Env, name: string): string {
 }
 
 function cleanQuery(value: unknown, label = "검색어", max = 120): string {
-  if (typeof value !== "string") throw new CreatorIntelligenceInputError(`${label} 형식이 올바르지 않습니다.`);
+  if (typeof value !== "string") throw new CreatorIntelligenceInputError(`${label} 형식이 올바르지 않아요.`);
   const normalized = value.trim().replace(/\s+/gu, " ");
   const hasControl = [...normalized].some((character) => {
     const code = character.codePointAt(0) ?? 0;
@@ -149,7 +149,7 @@ function cleanPage(value: unknown): number {
   if (value === undefined || value === null || value === "") return 1;
   const page = Number(value);
   if (!Number.isInteger(page) || page < 1 || page > 20) {
-    throw new CreatorIntelligenceInputError("페이지는 1~20 범위여야 합니다.");
+    throw new CreatorIntelligenceInputError("페이지는 1~20 범위여야 해요.");
   }
   return page;
 }
@@ -157,7 +157,7 @@ function cleanPage(value: unknown): number {
 function cleanReferenceMediaType(value: unknown): CreatorIntelligenceReferenceMediaType {
   if (value === undefined || value === null || value === "") return "image";
   if (value === "image" || value === "video") return value;
-  throw new CreatorIntelligenceInputError("레퍼런스 미디어 유형은 image 또는 video여야 합니다.");
+  throw new CreatorIntelligenceInputError("레퍼런스 미디어 유형은 image 또는 video여야 해요.");
 }
 
 function safeHttps(value: unknown): string {
@@ -276,7 +276,7 @@ function status(statusValue: CreatorIntelligenceProviderStatus, reason: string) 
 
 function voiceText(value: unknown): string {
   if (typeof value !== "string") {
-    throw new CreatorIntelligenceInputError("음성으로 읽을 문장 형식이 올바르지 않습니다.");
+    throw new CreatorIntelligenceInputError("음성으로 읽을 문장 형식이 올바르지 않아요.");
   }
   const normalized = value.trim().replace(/\s+/gu, " ");
   const hasControl = [...normalized].some((character) => {
@@ -303,7 +303,7 @@ function geminiTtsVoice(value: unknown): string {
   const requested = typeof value === "string" ? value.trim() : "";
   if (!requested) return "Kore";
   if (!GEMINI_TTS_VOICES.has(requested)) {
-    throw new CreatorIntelligenceInputError("지원하지 않는 Gemini 음성입니다.");
+    throw new CreatorIntelligenceInputError("지원하지 않는 Gemini 음성이에요.");
   }
   return requested;
 }
@@ -455,7 +455,7 @@ export function createCreatorIntelligenceCore(options: CreatorIntelligenceCoreOp
   ) {
     const provider = providerRaw as CreatorIntelligenceReferenceProvider;
     if (!(["openverse", "pexels", "pixabay"] as const).includes(provider)) {
-      throw new CreatorIntelligenceInputError("지원하지 않는 레퍼런스 제공처입니다.");
+      throw new CreatorIntelligenceInputError("지원하지 않는 레퍼런스 제공처예요.");
     }
     const query = cleanQuery(queryRaw);
     const page = cleanPage(pageRaw);
@@ -734,10 +734,10 @@ export function createCreatorIntelligenceCore(options: CreatorIntelligenceCoreOp
 
   async function translate(providerRaw: unknown, body: JsonRecord) {
     const provider = providerRaw as CreatorIntelligenceTranslationProvider;
-    if (provider !== "deepl" && provider !== "libretranslate") throw new CreatorIntelligenceInputError("지원하지 않는 번역 제공처입니다.");
+    if (provider !== "deepl" && provider !== "libretranslate") throw new CreatorIntelligenceInputError("지원하지 않는 번역 제공처예요.");
     const sourceText = cleanQuery(body.text, "번역할 문장", 5000);
     const target = text(body.targetLanguage, 20).toUpperCase();
-    if (!/^[A-Z]{2,10}(?:-[A-Z]{2,10})?$/u.test(target)) throw new CreatorIntelligenceInputError("대상 언어 코드가 올바르지 않습니다.");
+    if (!/^[A-Z]{2,10}(?:-[A-Z]{2,10})?$/u.test(target)) throw new CreatorIntelligenceInputError("대상 언어 코드가 올바르지 않아요.");
     const env = options.env();
     if (provider === "deepl") {
       const apiKey = key(env, "DEEPL_API_KEY");
@@ -839,9 +839,9 @@ export function createCreatorIntelligenceCore(options: CreatorIntelligenceCoreOp
     if (!archive) return { status: "not_configured" };
     const place = cleanQuery(placeRaw, "장소", 160);
     const date = text(dateRaw, 20);
-    if (!/^\d{4}-\d{2}-\d{2}$/u.test(date) || !Number.isFinite(Date.parse(`${date}T00:00:00Z`))) throw new CreatorIntelligenceInputError("날짜는 YYYY-MM-DD 형식이어야 합니다.");
+    if (!/^\d{4}-\d{2}-\d{2}$/u.test(date) || !Number.isFinite(Date.parse(`${date}T00:00:00Z`))) throw new CreatorIntelligenceInputError("날짜는 YYYY-MM-DD 형식이어야 해요.");
     const location = await geocode(place);
-    if (!location) return { status: "ready", location: null, weather: null, message: "장소를 찾지 못했습니다." };
+    if (!location) return { status: "ready", location: null, weather: null, message: "장소를 찾지 못했어요." };
     const url = new URL(archive.href);
     url.searchParams.set("latitude", String(location.latitude));
     url.searchParams.set("longitude", String(location.longitude));
@@ -910,7 +910,7 @@ export function createCreatorIntelligenceCore(options: CreatorIntelligenceCoreOp
   ) {
     const provider = providerRaw as CreatorIntelligenceVoiceProvider;
     if (provider !== "gemini" && provider !== "deepgram") {
-      throw new CreatorIntelligenceInputError("지원하지 않는 음성 제공처입니다.");
+      throw new CreatorIntelligenceInputError("지원하지 않는 음성 제공처예요.");
     }
     const env = options.env();
     if (!enabled(env, "CREATOR_INTELLIGENCE_VOICE_ENABLED")) {
@@ -921,7 +921,7 @@ export function createCreatorIntelligenceCore(options: CreatorIntelligenceCoreOp
     const style = voiceStyle(body.style);
     const language = text(body.language, 20).toLowerCase();
     if (language && !/^[a-z]{2,3}(?:-[a-z0-9]{2,8})?$/u.test(language)) {
-      throw new CreatorIntelligenceInputError("음성 언어 코드가 올바르지 않습니다.");
+      throw new CreatorIntelligenceInputError("음성 언어 코드가 올바르지 않아요.");
     }
 
     if (provider === "gemini") {
@@ -975,7 +975,7 @@ export function createCreatorIntelligenceCore(options: CreatorIntelligenceCoreOp
     const deepgramEnglish = language === "en" || language.startsWith("en-");
     if (!deepgramEnglish || /[가-힣ㄱ-ㅎㅏ-ㅣぁ-んァ-ヶ一-龯]/u.test(sourceText)) {
       throw new CreatorIntelligenceInputError(
-        "현재 연결된 Deepgram Aura 영어 모델은 영문 대사만 지원합니다. 한국어·일본어 등은 Gemini 또는 무료 로컬 음성을 사용하세요.",
+        "현재 연결된 Deepgram Aura 영어 모델은 영문 대사만 지원해요. 한국어·일본어 등은 Gemini 또는 무료 로컬 음성을 사용하세요.",
       );
     }
     const apiKey = key(env, "DEEPGRAM_API_KEY");
@@ -1010,7 +1010,7 @@ export function createCreatorIntelligenceCore(options: CreatorIntelligenceCoreOp
     if (!enabled(env, "CREATOR_INTELLIGENCE_ELEVENLABS_SFX_ENABLED") || !key(env, "ELEVENLABS_API_KEY")) return { status: "disabled" };
     const prompt = cleanQuery(body.prompt, "효과음 설명", 450);
     const duration = body.durationSeconds === undefined ? undefined : Number(body.durationSeconds);
-    if (duration !== undefined && (!Number.isFinite(duration) || duration < 0.5 || duration > 15)) throw new CreatorIntelligenceInputError("효과음 길이는 0.5~15초 범위여야 합니다.");
+    if (duration !== undefined && (!Number.isFinite(duration) || duration < 0.5 || duration > 15)) throw new CreatorIntelligenceInputError("효과음 길이는 0.5~15초 범위여야 해요.");
     const response = await options.fetch("https://api.elevenlabs.io/v1/sound-generation", requestInit({
       method: "POST",
       headers: { "xi-api-key": key(env, "ELEVENLABS_API_KEY"), "Content-Type": "application/json", Accept: "audio/mpeg" },
@@ -1024,7 +1024,7 @@ export function createCreatorIntelligenceCore(options: CreatorIntelligenceCoreOp
     const env = options.env();
     if (!enabled(env, "CREATOR_INTELLIGENCE_MESHY_ENABLED") || !key(env, "MESHY_API_KEY")) return { status: "disabled" };
     const imageUrl = safeHttps(body.imageUrl);
-    if (!imageUrl) throw new CreatorIntelligenceInputError("Meshy 입력은 공개 HTTPS 이미지 URL이어야 합니다. 로컬 이미지는 기기 내 2D→3D 변환을 사용하세요.");
+    if (!imageUrl) throw new CreatorIntelligenceInputError("Meshy 입력은 공개 HTTPS 이미지 URL이어야 해요. 로컬 이미지는 기기 내 2D→3D 변환을 사용하세요.");
     const payload = record(await readJson(await options.fetch("https://api.meshy.ai/openapi/v1/image-to-3d", requestInit({
       method: "POST",
       headers: { Authorization: `Bearer ${key(env, "MESHY_API_KEY")}`, "Content-Type": "application/json" },
@@ -1039,7 +1039,7 @@ export function createCreatorIntelligenceCore(options: CreatorIntelligenceCoreOp
     const env = options.env();
     if (!enabled(env, "CREATOR_INTELLIGENCE_MESHY_ENABLED") || !key(env, "MESHY_API_KEY")) return { status: "disabled" };
     const jobId = text(jobIdRaw, 120);
-    if (!/^[A-Za-z0-9_-]{6,120}$/u.test(jobId)) throw new CreatorIntelligenceInputError("3D 작업 ID가 올바르지 않습니다.");
+    if (!/^[A-Za-z0-9_-]{6,120}$/u.test(jobId)) throw new CreatorIntelligenceInputError("3D 작업 ID가 올바르지 않아요.");
     const payload = record(await readJson(await options.fetch(`https://api.meshy.ai/openapi/v1/image-to-3d/${encodeURIComponent(jobId)}`, requestInit({ headers: { Authorization: `Bearer ${key(env, "MESHY_API_KEY")}` } }))));
     const urls = record(payload.model_urls);
     return {
@@ -1059,9 +1059,9 @@ export function createCreatorIntelligenceCore(options: CreatorIntelligenceCoreOp
     if (!enabled(env, "CREATOR_INTELLIGENCE_SAFESEARCH_ENABLED") || !key(env, "GOOGLE_CLOUD_VISION_API_KEY")) return { status: "disabled" };
     const dataUrl = typeof body.dataUrl === "string" ? body.dataUrl : "";
     const match = /^data:image\/(?:png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/u.exec(dataUrl);
-    if (!match) throw new CreatorIntelligenceInputError("PNG/JPEG/WebP 이미지 데이터만 검사할 수 있습니다.");
+    if (!match) throw new CreatorIntelligenceInputError("PNG/JPEG/WebP 이미지 데이터만 검사할 수 있어요.");
     const bytes = Buffer.from(match[1], "base64");
-    if (bytes.byteLength === 0 || bytes.byteLength > 2 * 1024 * 1024) throw new CreatorIntelligenceInputError("외부 민감도 검사는 2MB 이하 이미지에만 사용할 수 있습니다.");
+    if (bytes.byteLength === 0 || bytes.byteLength > 2 * 1024 * 1024) throw new CreatorIntelligenceInputError("외부 민감도 검사는 2MB 이하 이미지에만 사용할 수 있어요.");
     const payload = record(await readJson(await options.fetch("https://vision.googleapis.com/v1/images:annotate", requestInit({
       method: "POST",
       headers: { "x-goog-api-key": key(env, "GOOGLE_CLOUD_VISION_API_KEY"), "Content-Type": "application/json" },

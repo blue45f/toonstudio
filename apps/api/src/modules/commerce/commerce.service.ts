@@ -172,7 +172,7 @@ export class CommerceService {
     if (!/^[0-9a-f-]{36}$/iu.test(requestId)) {
       throw new BadRequestException({
         code: "commerce_request_id_invalid",
-        message: "결제 요청 식별자가 올바르지 않습니다.",
+        message: "결제 요청 식별자가 올바르지 않아요.",
       });
     }
     const acceptedTerms = input && typeof input === "object"
@@ -180,7 +180,7 @@ export class CommerceService {
     if (!acceptedTerms) {
       throw new BadRequestException({
         code: "commerce_terms_required",
-        message: "결제 및 이용 정책 동의가 필요합니다.",
+        message: "결제 및 이용 정책 동의가 필요해요.",
       });
     }
 
@@ -194,13 +194,13 @@ export class CommerceService {
     if (!decision.checkoutRequired) {
       throw new ConflictException({
         code: "commerce_checkout_not_required",
-        message: "현재 이 리소스는 결제 없이 이용할 수 있습니다.",
+        message: "현재 이 리소스는 결제 없이 이용할 수 있어요.",
       });
     }
     if (decision.amount < 1) {
       throw new ConflictException({
         code: "commerce_invalid_price",
-        message: "유료 상품 가격이 올바르지 않습니다.",
+        message: "유료 상품 가격이 올바르지 않아요.",
       });
     }
 
@@ -208,7 +208,7 @@ export class CommerceService {
     if (!runtime.checkoutEnabled || !runtime.providerMode) {
       throw new ServiceUnavailableException({
         code: "commerce_checkout_unavailable",
-        message: "결제 설정이 아직 준비되지 않았습니다.",
+        message: "결제 설정이 아직 준비되지 않았어요.",
         reason: runtime.disabledReason,
       });
     }
@@ -272,7 +272,7 @@ export class CommerceService {
     if (!orderId || !paymentKey || !Number.isInteger(amount) || amount < 1) {
       throw new BadRequestException({
         code: "commerce_confirm_invalid",
-        message: "결제 승인 정보가 올바르지 않습니다.",
+        message: "결제 승인 정보가 올바르지 않아요.",
       });
     }
 
@@ -280,7 +280,7 @@ export class CommerceService {
     if (amount !== row.amount) {
       throw new ConflictException({
         code: "commerce_amount_mismatch",
-        message: "서버 주문 금액과 결제 승인 금액이 일치하지 않습니다.",
+        message: "서버 주문 금액과 결제 승인 금액이 일치하지 않아요.",
       });
     }
     if (row.providerStatus === "DONE") {
@@ -290,7 +290,7 @@ export class CommerceService {
     if (row.paymentKey && row.paymentKey !== paymentKey) {
       throw new ConflictException({
         code: "commerce_payment_key_mismatch",
-        message: "주문에 연결된 결제 식별자가 일치하지 않습니다.",
+        message: "주문에 연결된 결제 식별자가 일치하지 않아요.",
       });
     }
 
@@ -306,20 +306,20 @@ export class CommerceService {
     if (!identity) {
       throw new BadRequestException({
         code: "commerce_webhook_invalid",
-        message: "결제 웹훅 식별 정보가 올바르지 않습니다.",
+        message: "결제 웹훅 식별 정보가 올바르지 않아요.",
       });
     }
     const row = await this.findOrderByProviderIdentity(identity.orderId, identity.paymentKey);
     if (!row || row.provider !== "toss") {
       throw new NotFoundException({
         code: "commerce_order_not_found",
-        message: "결제 주문을 찾을 수 없습니다.",
+        message: "결제 주문을 찾을 수 없어요.",
       });
     }
 
     const runtime = resolveCommerceProviderRuntime("toss");
     if (!runtime.tossConfig?.serverReady || !row.paymentKey && !identity.paymentKey) {
-      throw new ServiceUnavailableException("결제 공급자 조회 설정이 준비되지 않았습니다.");
+      throw new ServiceUnavailableException("결제 공급자 조회 설정이 준비되지 않았어요.");
     }
     const paymentKey = row.paymentKey || identity.paymentKey;
     const payment = await querySupporterTossPayment({
@@ -385,7 +385,7 @@ export class CommerceService {
         : NaN,
     );
     if (!Number.isInteger(amount) || amount < 0 || amount > 10_000_000) {
-      throw new BadRequestException("가격은 0원 이상 10,000,000원 이하 정수여야 합니다.");
+      throw new BadRequestException("가격은 0원 이상 10,000,000원 이하 정수여야 해요.");
     }
     const product = await resolveMarketplaceCommerceProduct(releaseId);
     const now = new Date();
@@ -423,10 +423,10 @@ export class CommerceService {
     const adminId = await this.requireAdmin(userIdValue);
     const [row] = await db.select().from(commerceOrders)
       .where(eq(commerceOrders.orderId, orderId)).limit(1);
-    if (!row) throw new NotFoundException("결제 주문을 찾을 수 없습니다.");
+    if (!row) throw new NotFoundException("결제 주문을 찾을 수 없어요.");
     if (row.providerStatus === "CANCELED") return projectOrder(row);
     if (row.providerStatus !== "DONE" && row.providerStatus !== "PARTIAL_CANCELED") {
-      throw new ConflictException("승인 완료된 결제만 환불할 수 있습니다.");
+      throw new ConflictException("승인 완료된 결제만 환불할 수 있어요.");
     }
     const reason = boundedString(
       input && typeof input === "object"
@@ -455,10 +455,10 @@ export class CommerceService {
         }],
       };
     } else {
-      if (!row.paymentKey) throw new ConflictException("결제 공급자 키가 없습니다.");
+      if (!row.paymentKey) throw new ConflictException("결제 공급자 키가 없어요.");
       const runtime = resolveCommerceProviderRuntime("toss");
       if (!runtime.tossConfig?.serverReady) {
-        throw new ServiceUnavailableException("결제 공급자 취소 설정이 준비되지 않았습니다.");
+        throw new ServiceUnavailableException("결제 공급자 취소 설정이 준비되지 않았어요.");
       }
       payment = await cancelSupporterTossPayment({
         config: runtime.tossConfig,
@@ -486,7 +486,7 @@ export class CommerceService {
   private async requireAdmin(userId: string | undefined): Promise<string> {
     const normalized = requireUserId(userId);
     if (!await isAdminUser(normalized)) {
-      throw new ForbiddenException("관리자 권한이 필요합니다.");
+      throw new ForbiddenException("관리자 권한이 필요해요.");
     }
     return normalized;
   }
@@ -511,7 +511,7 @@ export class CommerceService {
     if (!row) {
       throw new NotFoundException({
         code: "commerce_order_not_found",
-        message: "결제 주문을 찾을 수 없습니다.",
+        message: "결제 주문을 찾을 수 없어요.",
       });
     }
     return row;
@@ -545,7 +545,7 @@ export class CommerceService {
     if (!runtime.checkoutEnabled || !row.paymentKey || row.paymentKey !== paymentKey) {
       throw new ForbiddenException({
         code: "commerce_mock_payment_forbidden",
-        message: "개발용 모의 결제를 사용할 수 없습니다.",
+        message: "개발용 모의 결제를 사용할 수 없어요.",
       });
     }
     return {
@@ -570,7 +570,7 @@ export class CommerceService {
     if (!runtime.tossConfig?.serverReady) {
       throw new ServiceUnavailableException({
         code: "commerce_provider_unavailable",
-        message: "결제 공급자 승인 설정이 준비되지 않았습니다.",
+        message: "결제 공급자 승인 설정이 준비되지 않았어요.",
       });
     }
     return confirmSupporterTossPayment({
@@ -595,13 +595,13 @@ export class CommerceService {
     ) {
       throw new BadGatewayException({
         code: "commerce_provider_payload_mismatch",
-        message: "결제 공급자 응답과 서버 주문이 일치하지 않습니다.",
+        message: "결제 공급자 응답과 서버 주문이 일치하지 않아요.",
       });
     }
     if (!isCommerceOrderStatus(payment.status)) {
       throw new BadGatewayException({
         code: "commerce_provider_status_unknown",
-        message: "지원하지 않는 결제 상태가 반환되었습니다.",
+        message: "지원하지 않는 결제 상태가 반환됐어요.",
       });
     }
     return payment.status;

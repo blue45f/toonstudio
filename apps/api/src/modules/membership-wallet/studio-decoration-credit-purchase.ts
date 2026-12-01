@@ -118,7 +118,7 @@ export async function purchaseDecorationCredits(
     throw new DecorationCreditError(
       "decoration_invalid_input",
       400,
-      "꾸미기 아이템 식별자가 필요합니다.",
+      "꾸미기 아이템 식별자가 필요해요.",
     );
   }
   const requestId = boundedText(body?.requestId, 200);
@@ -126,7 +126,7 @@ export async function purchaseDecorationCredits(
     throw new DecorationCreditError(
       "decoration_invalid_input",
       400,
-      "구매 요청 식별자가 필요합니다.",
+      "구매 요청 식별자가 필요해요.",
     );
   }
 
@@ -136,7 +136,7 @@ export async function purchaseDecorationCredits(
     throw new DecorationCreditError(
       "decoration_free_item",
       400,
-      "이 아이템은 유료 카탈로그 상품이 아닙니다. 무료 배치 경로를 이용하세요.",
+      "이 아이템은 유료 카탈로그 상품이 아니에요. 무료 배치 경로를 이용하세요.",
       { itemId },
     );
   }
@@ -147,7 +147,7 @@ export async function purchaseDecorationCredits(
     throw new DecorationCreditError(
       PAID_OPERATIONS_DISABLED,
       403,
-      "유료 운영이 비활성화되어 있어 꾸미기 아이템 결제를 실행할 수 없습니다.",
+      "유료 운영이 비활성화되어 있어 꾸미기 아이템 결제를 실행할 수 없어요.",
       { itemId },
     );
   }
@@ -169,7 +169,7 @@ export async function purchaseDecorationCredits(
       throw new DecorationCreditError(
         "decoration_settlement_failed",
         409,
-        "꾸미기 아이템 결제 확정에 실패했습니다.",
+        "꾸미기 아이템 결제 확정에 실패했어요.",
         { purchaseId: reservation.id },
       );
     }
@@ -178,7 +178,7 @@ export async function purchaseDecorationCredits(
     throw new DecorationCreditError(
       "decoration_request_reused_after_release",
       409,
-      "이미 종료된 구매 요청 식별자입니다. 새 요청 식별자로 다시 요청하세요.",
+      "이미 종료된 구매 요청 식별자예요. 새 요청 식별자로 다시 요청하세요.",
       { purchaseId: reservation.id, status: reservation.status },
     );
   }

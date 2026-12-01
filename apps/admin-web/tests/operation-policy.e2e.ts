@@ -38,7 +38,7 @@ test("free default, blocked paid preview, and no automatic write", async ({ page
   expect(fixture.applications()).toBe(0);
   await page.getByRole("button", { name: "변경 영향 미리보기" }).click();
   await expect(page.getByRole("button", { name: "확인한 정책 적용" })).toBeDisabled();
-  await expect(page.getByText("현재 배포물과 일치하는 유료 운영 라이선스 검토 근거가 필요합니다.", { exact: true })).toBeVisible();
+  await expect(page.getByText("현재 배포물과 일치하는 유료 운영 라이선스 검토 근거가 필요해요.", { exact: true })).toBeVisible();
   expect(fixture.mode()).toBe("free");
 });
 

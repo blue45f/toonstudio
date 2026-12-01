@@ -40,10 +40,10 @@ function remoteReferenceUrlIssue(value: string): string | null {
     const codePoint = character.codePointAt(0) ?? 0;
     return codePoint <= 0x20 || codePoint === 0x7f;
   })) {
-    return "URL에는 공백이나 제어 문자를 사용할 수 없습니다.";
+    return "URL에는 공백이나 제어 문자를 사용할 수 없어요.";
   }
   if (value.includes("\\")) {
-    return "URL에는 역슬래시를 사용할 수 없습니다.";
+    return "URL에는 역슬래시를 사용할 수 없어요.";
   }
 
   let url: URL;
@@ -53,21 +53,21 @@ function remoteReferenceUrlIssue(value: string): string | null {
     return "올바른 이미지 URL을 입력해 주세요.";
   }
   if (url.protocol !== "http:" && url.protocol !== "https:") {
-    return "HTTP 또는 HTTPS 이미지 URL만 사용할 수 있습니다.";
+    return "HTTP 또는 HTTPS 이미지 URL만 사용할 수 있어요.";
   }
   if (url.username || url.password) {
-    return "사용자 이름이나 비밀번호가 포함된 URL은 사용할 수 없습니다.";
+    return "사용자 이름이나 비밀번호가 포함된 URL은 사용할 수 없어요.";
   }
   if (url.hash) {
-    return "URL 조각(#fragment)은 사용할 수 없습니다.";
+    return "URL 조각(#fragment)은 사용할 수 없어요.";
   }
   // WHATWG URL은 명시된 :80/:443을 빈 port로 정규화한다. 따라서 여기서 남는 값은
   // 프로토콜의 표준 포트가 아닌 포트뿐이다.
   if (url.port) {
-    return "HTTP 80 또는 HTTPS 443 표준 포트만 사용할 수 있습니다.";
+    return "HTTP 80 또는 HTTPS 443 표준 포트만 사용할 수 있어요.";
   }
   if (!url.hostname || url.hostname.length > 253) {
-    return "URL 호스트 이름이 올바르지 않습니다.";
+    return "URL 호스트 이름이 올바르지 않아요.";
   }
   return null;
 }
@@ -80,7 +80,7 @@ export const StudioRemoteReferenceImageRequestSchema = z
       .min(1, "이미지 URL을 입력해 주세요.")
       .max(
         STUDIO_REMOTE_REFERENCE_IMAGE_MAX_URL_LENGTH,
-        `이미지 URL은 ${STUDIO_REMOTE_REFERENCE_IMAGE_MAX_URL_LENGTH.toLocaleString("en-US")}자 이하여야 합니다.`
+        `이미지 URL은 ${STUDIO_REMOTE_REFERENCE_IMAGE_MAX_URL_LENGTH.toLocaleString("en-US")}자 이하여야 해요.`
       )
       .superRefine((value, context) => {
         const issue = remoteReferenceUrlIssue(value);
@@ -115,14 +115,14 @@ export const StudioRemoteReferenceImageResponseSchema = z
       context.addIssue({
         code: "custom",
         path: ["decodedRgbaBytes"],
-        message: "이미지 크기와 RGBA 디코드 비용이 일치하지 않습니다.",
+        message: "이미지 크기와 RGBA 디코드 비용이 일치하지 않아요.",
       });
     }
     if (!value.dataUrl.startsWith(`data:${value.mediaType};base64,`)) {
       context.addIssue({
         code: "custom",
         path: ["dataUrl"],
-        message: "이미지 MIME과 data URL이 일치하지 않습니다.",
+        message: "이미지 MIME과 data URL이 일치하지 않아요.",
       });
     }
   });

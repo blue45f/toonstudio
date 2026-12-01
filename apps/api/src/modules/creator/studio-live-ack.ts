@@ -67,7 +67,7 @@ export function mapStudioLiveCrdtFailure(
 ): StudioLiveCrdtFailureMapping {
   if (isStudioBg3dReaderUpgradeRequired(error)) return { response: { ...studioLiveFailure("reader_upgrade_required", "원고의 보존된 편집 정보를 읽을 수 있는 앱으로 업데이트해 주세요."), requiredReaderCapabilities: studioReaderUpgradeRequiredCapabilities(error) }, diagnostic: null };
   if (error instanceof StudioScopedWriteDeniedError || isStudioLiveHttpAuthorizationDenied(error)) {
-    return { response: studioLiveFailure("forbidden", "현재 편집 배정이나 권한을 확인할 수 없습니다. 초안을 보존하고 배정을 다시 확인하세요."), diagnostic: null };
+    return { response: studioLiveFailure("forbidden", "현재 편집 배정이나 권한을 확인할 수 없어요. 초안을 보존하고 배정을 다시 확인하세요."), diagnostic: null };
   }
   if (error instanceof StudioCrdtBackpressureError) {
     // Admission failed before a durable mutation began. The ordered browser outbox can safely
@@ -75,7 +75,7 @@ export function mapStudioLiveCrdtFailure(
     return {
       response: studioLiveFailure(
         "rate_limited",
-        "공동 편집 요청이 밀려 있습니다. 잠시 후 자동으로 다시 시도합니다."
+        "공동 편집 요청이 밀려 있어요. 잠시 후 자동으로 다시 시도해요."
       ),
       diagnostic: null,
     };
@@ -90,7 +90,7 @@ export function mapStudioLiveCrdtFailure(
     return {
       response: studioLiveFailure(
         "invalid_payload",
-        "CRDT 데이터가 올바르지 않거나 허용 크기를 초과했습니다."
+        "CRDT 데이터가 올바르지 않거나 허용 크기를 초과했어요."
       ),
       diagnostic: null,
     };
@@ -110,7 +110,7 @@ export function mapStudioLiveCrdtFailure(
     return {
       response: studioLiveFailure(
         "storage_corruption",
-        "서버 원고 저장소의 무결성을 확인하지 못해 공동 편집을 중지했습니다."
+        "서버 원고 저장소의 무결성을 확인하지 못해 공동 편집을 중지했어요."
       ),
       diagnostic,
     };
@@ -119,7 +119,7 @@ export function mapStudioLiveCrdtFailure(
   return {
     response: studioLiveFailure(
       "internal_error",
-      "CRDT 데이터를 안전하게 저장하거나 불러오지 못했습니다."
+      "CRDT 데이터를 안전하게 저장하거나 불러오지 못했어요."
     ),
     diagnostic,
   };

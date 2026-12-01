@@ -22,7 +22,7 @@ export function rejectUnavailableFreeAiPool(): void {
   if (sharedFreeAiPoolEnabled()) return;
   throw new ServiceUnavailableException({
     code: "FREE_AI_POOL_UNAVAILABLE",
-    message: "자동 무료 AI가 아직 연결되지 않았습니다. 통합 AI 설정에서 개인 무료 API 키를 입력하면 계속 사용할 수 있습니다.",
+    message: "자동 무료 AI가 아직 연결되지 않았어요. 통합 AI 설정에서 개인 무료 API 키를 입력하면 계속 사용할 수 있어요.",
     settingsHref: "/settings/ai",
     operatorFunded: false,
     freePool: true,
@@ -42,7 +42,7 @@ export function rejectOperatorFundedAi(): void {
   if (operatorAiFundingEnabled()) return;
   throw new ServiceUnavailableException({
     code: "USER_AI_CONNECTION_REQUIRED",
-    message: "운영측 AI 생성은 비활성화되어 있습니다. 통합 AI 설정에서 본인 클라우드 API 키 또는 관리형 클라우드 런타임을 연결하세요.",
+    message: "운영측 AI 생성은 비활성화되어 있어요. 통합 AI 설정에서 본인 클라우드 API 키 또는 관리형 클라우드 런타임을 연결하세요.",
     settingsHref: "/settings/ai",
     operatorFunded: false,
   });

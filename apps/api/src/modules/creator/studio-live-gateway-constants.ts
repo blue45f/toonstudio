@@ -33,7 +33,7 @@ export const STUDIO_LIVE_VOICE_MAX_PARTICIPANTS = 6;
 export const STUDIO_LIVE_ROOM_MAX_PARTICIPANTS = 30;
 export const STUDIO_LIVE_MAX_CONNECTIONS_PER_USER = 8;
 export const STUDIO_LIVE_CONNECTION_LIMIT_MESSAGE =
-  `한 계정이 동시에 열 수 있는 실시간 작업실 연결은 최대 ${STUDIO_LIVE_MAX_CONNECTIONS_PER_USER}개입니다. 다른 탭이나 기기의 작업실을 닫아 주세요.`;
+  `한 계정이 동시에 열 수 있는 실시간 작업실 연결은 최대 ${STUDIO_LIVE_MAX_CONNECTIONS_PER_USER}개예요. 다른 탭이나 기기의 작업실을 닫아 주세요.`;
 export const STUDIO_LIVE_RATE_LIMIT_IDENTITY_CAPACITY = 4_096;
 export const STUDIO_LIVE_RATE_LIMIT_PRUNE_INTERVAL_MS = 30_000;
 

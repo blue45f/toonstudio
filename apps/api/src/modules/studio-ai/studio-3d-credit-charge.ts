@@ -114,7 +114,7 @@ export async function beginStudio3dCreditCharge(
     throw new Studio3dCreditError(
       PAID_OPERATIONS_DISABLED,
       403,
-      "유료 운영이 비활성화되어 있어 서버 3D 생성 크레딧 차감을 실행할 수 없습니다.",
+      "유료 운영이 비활성화되어 있어 서버 3D 생성 크레딧 차감을 실행할 수 없어요.",
       { feature: STUDIO_3D_CREDIT_FEATURE },
     );
   }

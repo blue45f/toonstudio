@@ -538,7 +538,7 @@ export class CreatorController {
     @Headers("x-user-id") userId?: string
   ) {
     const uid = enforceUserOrError(userId);
-    if (!(await isAdminUser(uid))) throw new ForbiddenException("관리자만 에셋 신고를 검수할 수 있습니다.");
+    if (!(await isAdminUser(uid))) throw new ForbiddenException("관리자만 소재 신고를 검수할 수 있어요.");
     return this.creatorService.listAssetModerationQueue(query);
   }
 
@@ -584,7 +584,7 @@ export class CreatorController {
     @Headers("x-user-id") userId?: string
   ) {
     const uid = enforceUserOrError(userId);
-    if (!(await isAdminUser(uid))) throw new ForbiddenException("관리자만 에셋 신고를 검수할 수 있습니다.");
+    if (!(await isAdminUser(uid))) throw new ForbiddenException("관리자만 소재 신고를 검수할 수 있어요.");
     return this.creatorService.moderateSharedAsset(uid, params.id, body);
   }
 

@@ -6,7 +6,7 @@ import { PresenceService } from "./presence.service";
 
 function actor(value: string | undefined): string {
   // Existing session middleware injects a verified user after removing client identity headers.
-  if (!value) throw new ForbiddenException("로그인이 필요합니다.");
+  if (!value) throw new ForbiddenException("로그인이 필요해요.");
   return value;
 }
 

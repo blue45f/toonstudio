@@ -18,7 +18,7 @@ const REMEDIATION_GUIDES: Record<ApiRevocationReasonCode, string> = {
   "voice-contract-terminated":
     "성우 AI 음성권 계약 갱신본을 업로드하거나 무빙툰 더빙 트랙을 비활성화한 뒤 재발급해 주세요.",
   "asset-takedown":
-    "문제가 된 외부 3D/브러시 에셋을 CC0 또는 스튜디오 자체 에셋으로 교체한 뒤 재검증해 주세요.",
+    "문제가 된 외부 3D/브러시 소재를 CC0 또는 스튜디오 자체 소재로 교체한 뒤 재검증해 주세요.",
   "manual-compliance-hold":
     "법무·운영팀 검토 메모를 확인하고 증빙 참조 ID를 첨부해 재발급을 요청해 주세요.",
 };
@@ -73,7 +73,7 @@ export class IpGovernanceNotificationService {
       kind: "reissuance-restored",
       reasonCode: "reissued",
       title: `[정산 보류 해제] ${params.seriesTitle} 트러스트 배지 재발급 완료`,
-      remediationGuide: `대체 에셋(${params.replacementAssetLabel}) 증빙이 승인되어 에스크로 정상 지급이 재개되었습니다.`,
+      remediationGuide: `대체 소재(${params.replacementAssetLabel}) 증빙이 승인되어 에스크로 정상 지급이 재개됐어요.`,
       createdAtIso: params.occurredAtIso,
     };
     const list = this.alertsBySlug.get(params.slug) ?? [];

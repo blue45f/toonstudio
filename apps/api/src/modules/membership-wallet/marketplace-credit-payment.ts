@@ -154,7 +154,7 @@ function positiveInteger(value: unknown, label: string): number {
     throw new MarketplaceCreditError(
       "marketplace_invalid_input",
       400,
-      `${label} 값이 올바르지 않습니다.`,
+      `${label} 값이 올바르지 않아요.`,
     );
   }
   return parsed;
@@ -193,14 +193,14 @@ export async function settleMarketplaceCreditPayment(
     throw new MarketplaceCreditError(
       "marketplace_invalid_input",
       400,
-      "구매자·판매자·상품·요청 식별자가 필요합니다.",
+      "구매자·판매자·상품·요청 식별자가 필요해요.",
     );
   }
   if (buyerId === sellerId) {
     throw new MarketplaceCreditError(
       "marketplace_self_purchase",
       400,
-      "본인 상품은 크레딧 결제로 획득할 수 없습니다.",
+      "본인 상품은 크레딧 결제로 획득할 수 없어요.",
       { releaseId },
     );
   }
@@ -211,7 +211,7 @@ export async function settleMarketplaceCreditPayment(
     throw new MarketplaceCreditError(
       PAID_OPERATIONS_DISABLED,
       403,
-      "유료 운영이 비활성화되어 있어 마켓 크레딧 결제를 실행할 수 없습니다.",
+      "유료 운영이 비활성화되어 있어 마켓 크레딧 결제를 실행할 수 없어요.",
       { releaseId },
     );
   }
@@ -231,7 +231,7 @@ export async function settleMarketplaceCreditPayment(
     throw new MarketplaceCreditError(
       "marketplace_settlement_ambiguous",
       409,
-      "이미 확정된 결제 요청 식별자입니다. 대조 후 새 요청 식별자로 다시 요청하세요.",
+      "이미 확정된 결제 요청 식별자예요. 대조 후 새 요청 식별자로 다시 요청하세요.",
       { buyerPaymentId: reservation.id, releaseId },
     );
   }
@@ -239,7 +239,7 @@ export async function settleMarketplaceCreditPayment(
     throw new MarketplaceCreditError(
       "marketplace_request_reused_after_release",
       409,
-      "이미 종료된 결제 요청 식별자입니다. 새 요청 식별자로 다시 요청하세요.",
+      "이미 종료된 결제 요청 식별자예요. 새 요청 식별자로 다시 요청하세요.",
       { buyerPaymentId: reservation.id, status: reservation.status },
     );
   }
@@ -249,7 +249,7 @@ export async function settleMarketplaceCreditPayment(
     throw new MarketplaceCreditError(
       "marketplace_settlement_failed",
       409,
-      "마켓 크레딧 결제 확정에 실패했습니다.",
+      "마켓 크레딧 결제 확정에 실패했어요.",
       { buyerPaymentId: reservation.id },
     );
   }
@@ -265,7 +265,7 @@ export async function settleMarketplaceCreditPayment(
     throw new MarketplaceCreditError(
       "marketplace_seller_credit_failed",
       409,
-      "판매자 크레딧 적립에 실패했습니다. 관리자 대조가 필요합니다.",
+      "판매자 크레딧 적립에 실패했어요. 관리자 대조가 필요해요.",
       {
         buyerPaymentId: reservation.id,
         buyerCaptured: true,

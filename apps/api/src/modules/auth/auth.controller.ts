@@ -1396,7 +1396,7 @@ export class AuthController {
         if (decision.status === "rate-limited") throw authRateLimitExceeded();
         if (decision.status === "saturated") {
           throw new ServiceUnavailableException({
-            error: "인증 요청 한도 검증 용량이 일시적으로 부족합니다.",
+            error: "인증 요청 한도 검증 용량이 일시적으로 부족해요.",
           });
         }
         continue;
@@ -1404,7 +1404,7 @@ export class AuthController {
 
       if (!this.coordination) {
         throw new ServiceUnavailableException({
-          error: "인증 요청 한도 검증 인프라가 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.",
+          error: "인증 요청 한도 검증 인프라가 준비되지 않았어요. 잠시 후 다시 시도해 주세요.",
         });
       }
       try {
@@ -1418,7 +1418,7 @@ export class AuthController {
       } catch (error: unknown) {
         if (error instanceof HttpException) throw error;
         throw new ServiceUnavailableException({
-          error: "인증 요청 한도 검증 인프라가 일시적으로 응답하지 않습니다.",
+          error: "인증 요청 한도 검증 인프라가 일시적으로 응답하지 않아요.",
         });
       }
     }

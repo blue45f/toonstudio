@@ -311,7 +311,7 @@ export class PlazaHandoffOpsService {
   }): ObjectiveTrustBadgeRecord {
     const avatarId = (input.avatarId ?? "").trim();
     if (!avatarId) {
-      throw new BadRequestException("어시스턴트 식별자가 필요합니다.");
+      throw new BadRequestException("어시스턴트 식별자가 필요해요.");
     }
     const prev = this.trustMap.get(avatarId) ?? {
       avatarId,
@@ -381,15 +381,15 @@ export class PlazaHandoffOpsService {
   ): PartyStarterKitPack {
     const cleanId = (partyId ?? "").trim();
     if (!cleanId) {
-      throw new BadRequestException("파티 식별자가 필요합니다.");
+      throw new BadRequestException("파티 식별자가 필요해요.");
     }
     const width = Math.round(Number(input.canvasWidthPx) || 1440);
     const dpi = Math.round(Number(input.dpi) || 300);
     if (width < 400 || width > 10_000) {
-      throw new BadRequestException("원고 가로 폭은 400px~10,000px 범위여야 합니다.");
+      throw new BadRequestException("원고 가로 폭은 400px~10,000px 범위여야 해요.");
     }
     if (dpi < 72 || dpi > 1200) {
-      throw new BadRequestException("원고 해상도는 72~1,200 DPI 범위여야 합니다.");
+      throw new BadRequestException("원고 해상도는 72~1,200 DPI 범위여야 해요.");
     }
     const chips = (input.colorChips ?? [])
       .filter((c) => c?.roleKo?.trim() && HEX_COLOR_RE.test(c.hex ?? ""))
@@ -492,14 +492,14 @@ export class PlazaHandoffOpsService {
       issues.push({
         code: "no_changed_layers",
         severity: "warning",
-        messageKo: "이전 버전 대비 변경된 수정 레이어 목록이 감지되지 않았습니다.",
+        messageKo: "이전 버전 대비 변경된 수정 레이어 목록이 감지되지 않았어요.",
       });
     }
     if (unresolvedPins > 0) {
       issues.push({
         code: "unresolved_mandatory_pins",
         severity: "blocker",
-        messageKo: `미해결 필수 수정 핀 ${unresolvedPins}건이 남아 최종 승인이 잠깁니다.`,
+        messageKo: `미해결 필수 수정 핀 ${unresolvedPins}건이 남아 최종 승인이 잠겨요.`,
       });
     }
 
@@ -507,7 +507,7 @@ export class PlazaHandoffOpsService {
     const passed = !hasBlocker;
     const summaryKo = passed
       ? issues.length === 0
-        ? "원고 규격·컬러 모드·필수 수정 핀 검사를 모두 통과했습니다."
+        ? "원고 규격·컬러 모드·필수 수정 핀 검사를 모두 통과했어요."
         : `필수 규격 통과 (참고 경고 ${issues.length}건 확인 권장)`
       : `승인 보류: 필수 규격·수정 핀 미충족 ${issues.filter((i) => i.severity === "blocker").length}건`;
 
@@ -586,7 +586,7 @@ export class PlazaHandoffOpsService {
   ): AcademySubmissionItem {
     const idx = this.classrooms.findIndex((c) => c.classroomId === classroomId);
     if (idx < 0) {
-      throw new BadRequestException("존재하지 않는 합평 클래스룸입니다.");
+      throw new BadRequestException("존재하지 않는 합평 클래스룸이에요.");
     }
     const target = this.classrooms[idx]!;
     const unresolvedPinCount = Math.max(

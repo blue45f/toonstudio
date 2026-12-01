@@ -35,7 +35,7 @@ export function isStudioBg3dSixPassRole(value: unknown): value is StudioBg3dSixP
   return typeof value === "string" && STUDIO_BG3D_SIX_PASS_ROLES.some((role) => role === value);
 }
 export function studioBg3dSixPassArtifactSourceUri(contentHash: StudioBg3dSixPassContentHash): string {
-  if (!isStudioBg3dSixPassContentHash(contentHash)) throw new TypeError("6패스 artifact SHA-256이 올바르지 않습니다.");
+  if (!isStudioBg3dSixPassContentHash(contentHash)) throw new TypeError("6패스 artifact SHA-256이 올바르지 않아요.");
   return `bg3d-lt-artifact://sha256/${contentHash.slice(7)}`;
 }
 export function parseStudioBg3dSixPassArtifactSourceUri(value: unknown): StudioBg3dSixPassContentHash | null {

@@ -18,7 +18,7 @@ const FRESHNESS_MS = EVIDENCE_MAX_AGE_MS;
 const SHA_PATTERN = /^[a-f0-9]{40}$/i;
 const text = z.string().max(6000);
 const short = z.string().max(300);
-const requiredShort = short.refine((value) => value.trim().length > 0, "빈 값은 사용할 수 없습니다.");
+const requiredShort = short.refine((value) => value.trim().length > 0, "빈 값은 사용할 수 없어요.");
 const isoDate = z.iso.datetime({ offset: true }).max(40).refine(
   (value) => Date.parse(value) <= Date.now() + CLOCK_SKEW_MS,
   "유효한 과거 확인 시각을 입력해 주세요.",
@@ -26,7 +26,7 @@ const isoDate = z.iso.datetime({ offset: true }).max(40).refine(
 const date = z.union([z.literal(""), isoDate]);
 const url = z.string().max(2000).refine(
   (value) => value === "" || safeUrl(value) !== null,
-  "https 링크만 입력해 주세요. 사용자 정보가 포함된 URL은 저장할 수 없습니다.",
+  "https 링크만 입력해 주세요. 사용자 정보가 포함된 URL은 저장할 수 없어요.",
 );
 const sha = z.string().max(40).refine(
   (value) => value === "" || SHA_PATTERN.test(value),
@@ -167,7 +167,7 @@ export const boardSchema = z.object({
   sourceHistory: z.array(sourceAuditSchema).max(200).optional(),
 }).strict().superRefine((board, context) => {
   if (new TextEncoder().encode(JSON.stringify(board, null, 2)).byteLength > CLOUD_WORKBOARD_JSON_LIMIT) {
-    context.addIssue({ code: "custom", message: "작업 보드 JSON 내보내기 크기는 1.5MB 이하여야 합니다." });
+    context.addIssue({ code: "custom", message: "작업 보드 JSON 내보내기 크기는 1.5MB 이하여야 해요." });
   }
   for (const field of ["tasks", "audit"] as const) {
     const ids = new Set<string>();
@@ -176,7 +176,7 @@ export const boardSchema = z.object({
         context.addIssue({
           code: "custom",
           path: [field, index, "id"],
-          message: field === "tasks" ? "중복 작업 ID입니다." : "중복 변경 이력 ID입니다.",
+          message: field === "tasks" ? "중복 작업 ID예요." : "중복 변경 이력 ID예요.",
         });
       }
       ids.add(item.id);
@@ -244,19 +244,19 @@ function hasLinkedEvidence(task: Task, link: string, subjectSha?: string): boole
 /** 저장된 이력을 읽는 경계에서는 시간이 지났다는 이유로 전체 보드를 거부하지 않는다. */
 function taskRecordError(task: Task): string | null {
   if (new Set(task.evidence.map((item) => item.id)).size !== task.evidence.length) {
-    return "한 작업 안에 중복 증빙 ID를 기록할 수 없습니다.";
+    return "한 작업 안에 중복 증빙 ID를 기록할 수 없어요.";
   }
   if (new Set(task.verificationChecks.map((item) => item.id)).size !== task.verificationChecks.length) {
-    return "한 작업 안에 중복 검증 ID를 기록할 수 없습니다.";
+    return "한 작업 안에 중복 검증 ID를 기록할 수 없어요.";
   }
-  if (restricted(task) && task.stage !== "승인 대기") return "실행이 필요한 작업은 승인 대기 상태로 관리합니다.";
+  if (restricted(task) && task.stage !== "승인 대기") return "실행이 필요한 작업은 승인 대기 상태로 관리해요.";
   const observedTimes = [
     ...task.evidence.filter(hasObservedEvidence).map((item) => Date.parse(item.observedAt)),
     ...task.verificationChecks.filter((item) => item.state !== "미확인" && item.reason.trim() && item.evidenceUrl && item.observedAt)
       .map((item) => Date.parse(item.observedAt)),
   ];
   if (task.verifiedAt && (!observedTimes.length || Date.parse(task.verifiedAt) > Math.max(...observedTimes))) {
-    return "최종 확인 시각은 확인 내용을 기록한 증빙의 확인 시각 이하여야 합니다.";
+    return "최종 확인 시각은 확인 내용을 기록한 증빙의 확인 시각 이하여야 해요.";
   }
   return null;
 }
@@ -285,14 +285,14 @@ export function checkTargetSha(task: Task, check: Pick<VerificationCheck, "phase
 export function checkError(task: Task, check: VerificationCheck, now = Date.now()): string | null {
   if (check.state === "미확인") return null;
   if (!check.reason.trim() || !safeUrl(check.evidenceUrl) || !recent(check.observedAt, now)) {
-    return "검증 결과와 해당 없음 판단에는 사유·근거 링크·24시간 내 확인 시각이 필요합니다.";
+    return "검증 결과와 해당 없음 판단에는 사유·근거 링크·24시간 내 확인 시각이 필요해요.";
   }
   const target = checkTargetSha(task, check);
   if ((target || check.state !== "해당 없음") && !sameSha(target, check.subjectSha)) {
-    return "검증 대상 전체 SHA가 해당 단계의 현재 대상 SHA와 일치해야 합니다.";
+    return "검증 대상 전체 SHA가 해당 단계의 현재 대상 SHA와 일치해야 해요.";
   }
   if (check.phase === "deploy" && (!task.deployEnvironment.trim() || check.environment !== task.deployEnvironment)) {
-    return "배포 검증 환경이 배포 대상 환경과 일치해야 합니다.";
+    return "배포 검증 환경이 배포 대상 환경과 일치해야 해요.";
   }
   if (check.phase === "migration" && (!task.migrationTarget.trim() || check.environment !== task.migrationTarget)) {
     return "마이그레이션 검증 환경에 현재 DB 대상을 동일하게 기록해 주세요.";
@@ -404,15 +404,15 @@ export function taskError(task: Task, previous?: Task, now = Date.now()): string
   }
   if (task.stage === "검증 완료" && claimChanged(task, previous, ["stage", "verifiedAt", "verificationChecks", "localSha", "remoteSha", "mainSha", "deploySha", "deployEnvironment", "migrationTarget"])
     && effectiveStage(task, now) !== "검증 완료") {
-    return "검증 완료에는 24시간 내 확인 시각과 현재 대상에 대한 모든 필수 검증 통과 또는 적용 제외 사유가 필요합니다.";
+    return "검증 완료에는 24시간 내 확인 시각과 현재 대상의 모든 필수 검증 통과 또는 적용 제외 사유가 필요해요.";
   }
   if (task.stage === "main 머지 완료" && claimChanged(task, previous, ["stage", "action", "repo", "mergeSha", "pr", "prState", "baseBranch", "prDraft", "mergedAt", "evidence", "comparisonLink", "comparisonNote", "mainSha", "mainInclusion"])
     && (task.action !== "완료 이력" || !mergeProof(task))) {
-    return "main 머지 완료에는 저장소·병합 SHA·병합 시각과 main 대상 PR의 동일 SHA 병합 증빙 또는 main 조상 관계 근거가 필요합니다. CI 결과는 별도로 기록합니다.";
+    return "main 머지 완료에는 저장소·병합 SHA·병합 시각과 main 대상 PR의 동일 SHA 병합 증빙 또는 main 조상 관계 근거가 필요해요. CI 결과는 별도로 기록해요.";
   }
   if (task.ciStatus === "통과" && claimChanged(task, previous, ["ciStatus", "ciSha", "ciLink", "evidence", "localSha", "remoteSha", "mainSha"])
     && (effectiveCI(task, now) !== "통과" || !task.verifiedAt)) {
-    return "CI 통과에는 현재 작업과 같은 전체 SHA·결과 링크·24시간 내 해당 SHA의 증빙과 확인 시각이 필요합니다.";
+    return "CI 통과에는 현재 작업과 같은 전체 SHA·결과 링크·24시간 내 해당 SHA의 증빙과 확인 시각이 필요해요.";
   }
   if (["성공 이력", "현재 확인"].includes(task.deployStatus)
     && claimChanged(task, previous, ["deployStatus", "deploySha", "deployEnvironment", "deployConfigKey", "deployLink", "evidence", "verifiedAt", "verificationChecks"])) {
@@ -420,7 +420,7 @@ export function taskError(task: Task, previous?: Task, now = Date.now()): string
     if (!task.deploySha || !task.deployEnvironment.trim() || !task.deployConfigKey.trim() || !task.verifiedAt
       || !hasLinkedEvidence(task, task.deployLink, task.deploySha)
       || (current && effectiveOps(task, "deploy", now) !== "현재 확인")) {
-      return "배포 확인에는 같은 전체 SHA·환경·설정 식별값의 근거와 확인 시각이 필요합니다. 현재 확인에는 해당 대상의 최신 배포 검증도 필요합니다.";
+      return "배포 확인에는 같은 전체 SHA·환경·설정 식별값의 근거와 확인 시각이 필요해요. 현재 확인에는 해당 대상의 최신 배포 검증도 필요해요.";
     }
   }
   for (const key of ["migration", "account", "infra", "cleanup"] as const) {
@@ -432,33 +432,33 @@ export function taskError(task: Task, previous?: Task, now = Date.now()): string
     const current = task[`${key}Status`] === "현재 확인";
     if (!note.trim() || !task.verifiedAt || !task.evidence.some((item) => ["운영 기록", "사용자 기록", "로컬 조사"].includes(item.kind)
       && hasObservedEvidence(item) && safeUrl(item.url) && (!current || recent(item.observedAt, now)))) {
-      return "운영·정리 확인에는 범위 메모·확인 시각·운영 근거 링크가 필요합니다.";
+      return "운영·정리 확인에는 범위 메모·확인 시각·운영 근거 링크가 필요해요.";
     }
     if (key === "migration" && (!task.migrationTarget.trim() || !task.migrationIds.length
       || (current && effectiveOps(task, key, now) !== "현재 확인"))) {
-      return "마이그레이션 확인에는 대상 DB·마이그레이션 식별자와 해당 대상 검증 결과가 필요합니다.";
+      return "마이그레이션 확인에는 대상 DB·마이그레이션 식별자와 해당 대상 검증 결과가 필요해요.";
     }
     if (key === "cleanup" && (!task.preservationLink || task.worktreeCount === null || task.unmergedBranchCount === null || task.stashCount === null
       || (current && effectiveOps(task, key, now) !== "현재 확인"))) {
-      return "정리 확인에는 워킹트리·미병합 브랜치·stash 수와 보존 근거 및 해당 대상 검증 결과가 필요합니다.";
+      return "정리 확인에는 워킹트리·미병합 브랜치·stash 수와 보존 근거 및 해당 대상 검증 결과가 필요해요.";
     }
   }
   if (task.mainInclusion !== "미확인" && claimChanged(task, previous, ["mainInclusion", "mainSha", "comparisonLink", "comparisonNote", "evidence", "mergeSha", "localSha", "remoteSha"])
     && (!task.verifiedAt || !comparisonProof(task, now, task.mainInclusion !== "병합 이력 포함"))) {
-    return "main 포함 판정에는 main 전체 SHA·비교 설명·해당 변경을 명시한 비교 근거가 필요합니다. 현재 판정은 24시간 내 확인해야 합니다.";
+    return "main 포함 판정에는 main 전체 SHA·비교 설명·해당 변경을 명시한 비교 근거가 필요해요. 현재 판정은 24시간 내 확인해야 해요.";
   }
   for (const key of ["deploy", "migration", "account", "infra", "cleanup"] as const) {
     if (task[`${key}Status`] !== "해당 없음") continue;
     const keys: (keyof Task)[] = [`${key}Status`, "verificationChecks", "evidence", "verifiedAt", "localSha", "remoteSha", "mainSha", "deploySha", "deployEnvironment", "deployConfigKey", "migrationTarget", "worktreeCount", "unmergedBranchCount", "stashCount", "preservationLink", "accountNote", "infraNote"];
     if (claimChanged(task, previous, keys) && (!task.verifiedAt || effectiveOps(task, key, now) !== "해당 없음")) {
-      return "운영·정리의 해당 없음 판단에는 대상 범위와 최신 근거·사유 및 확인 시각이 필요합니다.";
+      return "운영·정리의 해당 없음 판단에는 대상 범위와 최신 근거·사유 및 확인 시각이 필요해요.";
     }
   }
   for (const key of Object.keys(RISK_LABELS) as RiskKey[]) {
     if (task.risks[key] !== "미확인" && (!previous || task.risks[key] !== previous.risks[key]
       || JSON.stringify(task.riskEvidenceIds[key]) !== JSON.stringify(previous.riskEvidenceIds[key])
       || claimChanged(task, previous, ["localSha", "remoteSha", "mainSha", "deploySha", "evidence"])) && currentRisk(task, key, now) === "미확인") {
-      return `${RISK_LABELS[key]} 판정에는 선택한 24시간 내 근거와 현재 대상 전체 SHA의 일치가 필요합니다. 이전 결과는 근거 이력으로 보존해 주세요.`;
+      return `${RISK_LABELS[key]} 판정에는 선택한 24시간 내 근거와 현재 대상 전체 SHA의 일치가 필요해요. 이전 결과는 근거 이력으로 보존해 주세요.`;
     }
   }
   return null;

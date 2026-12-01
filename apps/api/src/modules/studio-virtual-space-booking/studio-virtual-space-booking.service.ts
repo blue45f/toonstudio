@@ -110,7 +110,7 @@ function readScopeKey(value: string): string {
   }
   const scope = decoded.trim();
   if (!scope || scope.length > SCOPE_KEY_MAX_LENGTH) {
-    throw new NotFoundException("알 수 없는 공간 범위입니다.");
+    throw new NotFoundException("알 수 없는 공간 범위예요.");
   }
   return scope;
 }
@@ -219,10 +219,10 @@ export class StudioVirtualSpaceBookingService {
   /** decoration 서비스와 같은 규칙: 활성 계정만 정본을 읽고 쓸 수 있다. */
   private async requireActiveUser(userId: string | undefined): Promise<string> {
     const id = userId?.trim();
-    if (!id) throw new ForbiddenException("로그인이 필요합니다.");
+    if (!id) throw new ForbiddenException("로그인이 필요해요.");
     const status = await this.repository.findUserStatus(id);
-    if (status === null) throw new ForbiddenException("로그인이 필요합니다.");
-    if (status !== "active") throw new ForbiddenException("사용할 수 없는 계정입니다.");
+    if (status === null) throw new ForbiddenException("로그인이 필요해요.");
+    if (status !== "active") throw new ForbiddenException("사용할 수 없는 계정이에요.");
     return id;
   }
 
@@ -246,7 +246,7 @@ export class StudioVirtualSpaceBookingService {
   }
 
   private readBookingInput(body: unknown, nowMs: number): BookingInput {
-    if (!isRecord(body)) throw new BadRequestException("예약 정보가 올바르지 않습니다.");
+    if (!isRecord(body)) throw new BadRequestException("예약 정보가 올바르지 않아요.");
     const id = readText(body.id, ID_MAX_LENGTH);
     const spaceId = readText(body.spaceId, ID_MAX_LENGTH);
     const spaceName = readText(body.spaceName, SPACE_NAME_MAX_LENGTH);
@@ -276,13 +276,13 @@ export class StudioVirtualSpaceBookingService {
       typeof note !== "string" ||
       note.length > NOTE_MAX_LENGTH
     ) {
-      throw new BadRequestException("예약 정보가 올바르지 않습니다.");
+      throw new BadRequestException("예약 정보가 올바르지 않아요.");
     }
     if (bookerNames.length > capacity) {
-      throw new BadRequestException("예약자 수가 수용 인원을 초과했습니다.");
+      throw new BadRequestException("예약자 수가 수용 인원을 초과했어요.");
     }
     if (endsAt <= startsAt || endsAt - startsAt > MAX_BOOKING_DURATION_MS) {
-      throw new BadRequestException("예약 시간 범위가 올바르지 않습니다.");
+      throw new BadRequestException("예약 시간 범위가 올바르지 않아요.");
     }
     if (startsAt < nowMs - PAST_START_GRACE_MS) {
       throw new BadRequestException("과거 시간에는 예약할 수 없어요.");
@@ -489,9 +489,9 @@ export class StudioVirtualSpaceBookingService {
   ): Promise<{ readonly frameId: string } & StudioVirtualSpaceGalleryFrameLikes> {
     const authorId = await this.requireActiveUser(userId);
     const scope = await this.resolveScope(authorId, scopeKeyValue);
-    if (!isRecord(body)) throw new BadRequestException("프레임 정보가 올바르지 않습니다.");
+    if (!isRecord(body)) throw new BadRequestException("프레임 정보가 올바르지 않아요.");
     const frameId = readText(body.frameId, ID_MAX_LENGTH);
-    if (frameId === null) throw new BadRequestException("프레임 정보가 올바르지 않습니다.");
+    if (frameId === null) throw new BadRequestException("프레임 정보가 올바르지 않아요.");
 
     const rows = await this.repository.listGalleryLikes(scope.storageKey);
     const frameRows = rows.filter((row) => row.frameId === frameId);

@@ -34,9 +34,9 @@ import type {
 import type { VerifiedSessionToken } from "../../server/session";
 
 const TICKET_FORBIDDEN_MESSAGE =
-  "이 작업실의 실시간 기능을 사용할 권한이 없습니다.";
+  "이 작업실의 실시간 기능을 사용할 권한이 없어요.";
 const TICKET_UNAVAILABLE_MESSAGE =
-  "실시간 작업실 입장권을 발급할 수 없습니다.";
+  "실시간 작업실 입장권을 발급할 수 없어요.";
 
 function exactList(left: readonly string[], right: readonly string[]): boolean {
   return (

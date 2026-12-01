@@ -6,14 +6,14 @@ const OpaqueIdSchema = z
   .string()
   .min(1)
   .max(160)
-  .refine((value) => value.trim() === value, "식별자 앞뒤에 공백을 사용할 수 없습니다.")
-  .refine((value) => !value.includes("\\"), "식별자에 역슬래시를 사용할 수 없습니다.")
+  .refine((value) => value.trim() === value, "식별자 앞뒤에 공백을 사용할 수 없어요.")
+  .refine((value) => !value.includes("\\"), "식별자에 역슬래시를 사용할 수 없어요.")
   .refine(
     (value) => ![...value].some((character) => {
       const codePoint = character.codePointAt(0) ?? 0;
       return codePoint <= 31 || (codePoint >= 127 && codePoint <= 159);
     }),
-    "식별자에 제어 문자를 사용할 수 없습니다."
+    "식별자에 제어 문자를 사용할 수 없어요."
   );
 const WorkIdSchema = z.string().trim().min(1).max(160);
 const ShortTextSchema = z.string().trim().min(1).max(240);
@@ -58,11 +58,11 @@ function isValidProductionHierarchyParent(
 
 const IdentityListSchema = z.array(OpaqueIdSchema).max(128).refine(
   (items) => new Set(items).size === items.length,
-  "식별자 목록에 중복을 포함할 수 없습니다."
+  "식별자 목록에 중복을 포함할 수 없어요."
 );
 const TextListSchema = z.array(z.string().trim().min(1).max(600)).max(128).refine(
   (items) => new Set(items).size === items.length,
-  "텍스트 목록에 중복 항목을 포함할 수 없습니다."
+  "텍스트 목록에 중복 항목을 포함할 수 없어요."
 );
 
 export const ProductionTaskSchema = z.object({
@@ -83,7 +83,7 @@ export const ProductionTaskSchema = z.object({
   reviewRef: studioReviewTaskReferenceSchema.optional(),
 }).strict().superRefine((task, context) => {
   if (task.dependencyIds.includes(task.id)) {
-    context.addIssue({ code: "custom", path: ["dependencyIds"], message: "작업은 자신에게 의존할 수 없습니다." });
+    context.addIssue({ code: "custom", path: ["dependencyIds"], message: "작업은 자신에게 의존할 수 없어요." });
   }
 });
 
@@ -111,11 +111,11 @@ export const ProductionHierarchyNodeSchema = z.object({
     context.addIssue({
       code: "custom",
       path: ["pageId"],
-      message: "page 노드만 안정적인 페이지 식별자를 가져야 합니다.",
+      message: "page 노드만 안정적인 페이지 식별자를 가져야 해요.",
     });
   }
   if (node.parentId === node.id) {
-    context.addIssue({ code: "custom", path: ["parentId"], message: "노드는 자신을 부모로 가질 수 없습니다." });
+    context.addIssue({ code: "custom", path: ["parentId"], message: "노드는 자신을 부모로 가질 수 없어요." });
   }
 });
 
@@ -125,7 +125,7 @@ export const ProductionRoleAssignmentSchema = z.object({
   displayName: z.string().trim().min(1).max(240),
   roles: z.array(ProductionRoleSchema).min(1).max(9).refine(
     (roles) => new Set(roles).size === roles.length,
-    "제작 역할을 중복 지정할 수 없습니다."
+    "제작 역할을 중복 지정할 수 없어요."
   ),
   hierarchyNodeId: OpaqueIdSchema.nullable(),
 }).strict();
@@ -142,7 +142,7 @@ export const ProductionHandoffBriefSchema = z.object({
   continuityNotes: TextListSchema,
   lockedFields: z.array(ProductionAuthorityFieldSchema).max(6).refine(
     (fields) => new Set(fields).size === fields.length,
-    "변경 금지 항목을 중복 지정할 수 없습니다."
+    "변경 금지 항목을 중복 지정할 수 없어요."
   ),
   acceptanceCriteria: TextListSchema,
   createdBy: z.string().trim().max(240),
@@ -150,7 +150,7 @@ export const ProductionHandoffBriefSchema = z.object({
   updatedAt: DateTimeSchema,
 }).strict().superRefine((handoff, context) => {
   if (handoff.fromRole === handoff.toRole) {
-    context.addIssue({ code: "custom", path: ["toRole"], message: "같은 역할 사이에는 인계가 필요하지 않습니다." });
+    context.addIssue({ code: "custom", path: ["toRole"], message: "같은 역할 사이에는 인계가 필요하지 않아요." });
   }
 });
 
@@ -181,7 +181,7 @@ const ProductionScopeKeySchema = z
   .refine(
     (value) => value.startsWith("work:")
       && OpaqueIdSchema.safeParse(value.slice("work:".length)).success,
-    "작품 제작 범위 식별자가 올바르지 않습니다.",
+    "작품 제작 범위 식별자가 올바르지 않아요.",
   );
 
 export const StudioProductionWorkspaceDocumentSchema = z.object({
@@ -203,7 +203,7 @@ export const StudioProductionWorkspaceDocumentSchema = z.object({
   if (!studioReviewTaskReferencesAreValid(workspace.scopeKey, workspace.tasks, workspace.handoffs)
     || workspace.versions.some((version) =>
       !studioReviewTaskReferencesAreValid(workspace.scopeKey, version.tasks, version.handoffs))) {
-    context.addIssue({ code: "custom", path: ["tasks"], message: "제작 작업의 검수본 또는 인계 범위가 일치하지 않습니다." });
+    context.addIssue({ code: "custom", path: ["tasks"], message: "제작 작업의 검수본 또는 인계 범위가 일치하지 않아요." });
   }
   const groups = [
     ["tasks", workspace.tasks],
@@ -216,7 +216,7 @@ export const StudioProductionWorkspaceDocumentSchema = z.object({
   ] as const;
   for (const [path, items] of groups) {
     if (!uniqueIds(items)) {
-      context.addIssue({ code: "custom", path: [path], message: "항목 식별자는 중복될 수 없습니다." });
+      context.addIssue({ code: "custom", path: [path], message: "항목 식별자는 중복될 수 없어요." });
     }
   }
   const hierarchyById = new Map(workspace.hierarchy.map((node) => [node.id, node] as const));
@@ -230,17 +230,17 @@ export const StudioProductionWorkspaceDocumentSchema = z.object({
   for (const node of workspace.hierarchy) {
     const parent = node.parentId === null ? null : hierarchyById.get(node.parentId);
     if (node.parentId !== null && !parent) {
-      context.addIssue({ code: "custom", path: ["hierarchy"], message: "계층 부모 노드를 찾을 수 없습니다." });
+      context.addIssue({ code: "custom", path: ["hierarchy"], message: "계층 부모 노드를 찾을 수 없어요." });
     } else if (!isValidProductionHierarchyParent(node.kind, parent?.kind ?? null)) {
       context.addIssue({
         code: "custom",
         path: ["hierarchy"],
-        message: "에피소드→시퀀스→장면→페이지 순서로 제작 계층을 구성해야 합니다.",
+        message: "제작 계층은 에피소드, 시퀀스, 장면, 페이지 순서로 구성해야 해요.",
       });
     }
     if (node.pageId !== null) {
       if (pageIds.has(node.pageId)) {
-        context.addIssue({ code: "custom", path: ["hierarchy"], message: "페이지는 계층에 한 번만 연결할 수 있습니다." });
+        context.addIssue({ code: "custom", path: ["hierarchy"], message: "페이지는 계층에 한 번만 연결할 수 있어요." });
       }
       pageIds.add(node.pageId);
     }
@@ -248,7 +248,7 @@ export const StudioProductionWorkspaceDocumentSchema = z.object({
     let cursor = node.parentId;
     while (cursor !== null) {
       if (visited.has(cursor)) {
-        context.addIssue({ code: "custom", path: ["hierarchy"], message: "제작 계층에 순환 참조가 있습니다." });
+        context.addIssue({ code: "custom", path: ["hierarchy"], message: "제작 계층에 순환 참조가 있어요." });
         break;
       }
       visited.add(cursor);
@@ -273,42 +273,42 @@ export const StudioProductionWorkspaceDocumentSchema = z.object({
   };
   for (const task of workspace.tasks) {
     if (task.hierarchyNodeId !== null && !hierarchyById.has(task.hierarchyNodeId)) {
-      context.addIssue({ code: "custom", path: ["tasks"], message: "작업의 제작 범위를 찾을 수 없습니다." });
+      context.addIssue({ code: "custom", path: ["tasks"], message: "작업의 제작 범위를 찾을 수 없어요." });
     }
     if (task.dependencyIds.some((id) => !taskIds.has(id))) {
-      context.addIssue({ code: "custom", path: ["tasks"], message: "작업 의존 대상을 찾을 수 없습니다." });
+      context.addIssue({ code: "custom", path: ["tasks"], message: "작업 의존 대상을 찾을 수 없어요." });
     }
     if (task.assigneeIds.some((id) => !assignmentIds.has(id))) {
-      context.addIssue({ code: "custom", path: ["tasks"], message: "작업 담당 역할 배정을 찾을 수 없습니다." });
+      context.addIssue({ code: "custom", path: ["tasks"], message: "작업 담당 역할 배정을 찾을 수 없어요." });
     }
     if (task.reviewerIds.some((id) => !assignmentIds.has(id))) {
-      context.addIssue({ code: "custom", path: ["tasks"], message: "작업 검수 역할 배정을 찾을 수 없습니다." });
+      context.addIssue({ code: "custom", path: ["tasks"], message: "작업 검수 역할 배정을 찾을 수 없어요." });
     }
   }
   if (workspace.tasks.some((task) => dependencyCycle(task.id))) {
-    context.addIssue({ code: "custom", path: ["tasks"], message: "작업 의존 관계에 순환 참조가 있습니다." });
+    context.addIssue({ code: "custom", path: ["tasks"], message: "작업 의존 관계에 순환 참조가 있어요." });
   }
   for (const review of workspace.reviews) {
     if (review.hierarchyNodeId !== null && !hierarchyById.has(review.hierarchyNodeId)) {
-      context.addIssue({ code: "custom", path: ["reviews"], message: "검수 항목의 제작 범위를 찾을 수 없습니다." });
+      context.addIssue({ code: "custom", path: ["reviews"], message: "검수 항목의 제작 범위를 찾을 수 없어요." });
     }
     if (review.pageId !== null && !pageIds.has(review.pageId)) {
-      context.addIssue({ code: "custom", path: ["reviews"], message: "검수 항목의 원고 페이지를 찾을 수 없습니다." });
+      context.addIssue({ code: "custom", path: ["reviews"], message: "검수 항목의 원고 페이지를 찾을 수 없어요." });
     }
   }
   for (const assignment of workspace.roleAssignments) {
     if (assignment.hierarchyNodeId !== null && !hierarchyById.has(assignment.hierarchyNodeId)) {
-      context.addIssue({ code: "custom", path: ["roleAssignments"], message: "역할의 제작 범위를 찾을 수 없습니다." });
+      context.addIssue({ code: "custom", path: ["roleAssignments"], message: "역할의 제작 범위를 찾을 수 없어요." });
     }
   }
   for (const handoff of workspace.handoffs) {
     if (!hierarchyById.has(handoff.hierarchyNodeId)) {
-      context.addIssue({ code: "custom", path: ["handoffs"], message: "인계 대상 장면을 찾을 수 없습니다." });
+      context.addIssue({ code: "custom", path: ["handoffs"], message: "인계 대상 장면을 찾을 수 없어요." });
     }
   }
   const serialized = JSON.stringify(workspace);
   if (serialized.length > 2_000_000) {
-    context.addIssue({ code: "custom", message: "제작 운영 문서가 크기 제한을 초과했습니다." });
+    context.addIssue({ code: "custom", message: "제작 운영 문서가 크기 제한을 초과했어요." });
   }
 });
 
@@ -364,18 +364,18 @@ export const StudioPersonalKitDocumentSchema = z.object({
   touchPolicy: z.enum(["pen-draw-touch-pan", "pen-only", "touch-draw", "mouse-keyboard"]),
   favoriteRefs: z.array(z.string().trim().min(1).max(240)).max(2_000).refine(
     (items) => new Set(items).size === items.length,
-    "즐겨찾기 참조를 중복 저장할 수 없습니다."
+    "즐겨찾기 참조를 중복 저장할 수 없어요."
   ),
 }).strict().superRefine((document, context) => {
   const inspection = inspectPersonalKitValue(document);
   if (!inspection.safe) {
     context.addIssue({
       code: "custom",
-      message: "Personal Kit에는 비밀정보·원고·클립보드 또는 과도하게 깊은 데이터를 저장할 수 없습니다.",
+      message: "Personal Kit에는 비밀정보·원고·클립보드 또는 과도하게 깊은 데이터를 저장할 수 없어요.",
     });
   }
   if (JSON.stringify(document).length > 512_000) {
-    context.addIssue({ code: "custom", message: "Personal Kit가 크기 제한을 초과했습니다." });
+    context.addIssue({ code: "custom", message: "Personal Kit가 크기 제한을 초과했어요." });
   }
 });
 
@@ -389,7 +389,7 @@ export const CreateStudioReviewLinkSchema = z.object({
   role: StudioReviewLinkRoleSchema,
   pageIds: z.array(OpaqueIdSchema).max(500).refine(
     (items) => new Set(items).size === items.length,
-    "검토 페이지를 중복 지정할 수 없습니다."
+    "검토 페이지를 중복 지정할 수 없어요."
   ),
   watermark: z.boolean(),
   allowDownload: z.boolean(),
@@ -409,7 +409,7 @@ export const StudioReviewFeedbackAnchorSchema = z.object({
   y: z.number().finite().min(0).max(1).optional(),
 }).strict().superRefine((anchor, context) => {
   if ((anchor.x === undefined) !== (anchor.y === undefined)) {
-    context.addIssue({ code: "custom", message: "좌표는 x와 y를 함께 입력해야 합니다." });
+    context.addIssue({ code: "custom", message: "좌표는 x와 y를 함께 입력해야 해요." });
   }
 });
 export const CreateStudioReviewFeedbackSchema = z.object({

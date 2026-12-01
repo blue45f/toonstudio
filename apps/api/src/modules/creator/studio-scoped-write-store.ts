@@ -43,7 +43,7 @@ const policySchema = z.object({ policyVersion: z.number().int().positive().max(2
         const identity = scopedEntityIdentity(key), target = targets.get(targetId);
         return identity !== null && target !== undefined && (identity.kind !== "group" || identity.pageId === target.definition.pageId);
       });
-  }, { message: "편집 정책의 실제 대상과 귀속이 일치하지 않습니다." });
+  }, { message: "편집 정책의 실제 대상과 귀속이 일치하지 않아요." });
 export interface StudioScopedStoredPolicy {
   readonly policyVersion: number;
   readonly targets: readonly StudioScopedWriteTarget[];
@@ -65,29 +65,29 @@ export async function lockStudioScopedWork(query: StudioScopedSql, workId: strin
     WHERE work.id=${workId} ${update ? sql`FOR UPDATE OF work` : sql`FOR SHARE OF work`} FOR SHARE OF owner`);
   const row = rows[0], work = scopedRecord(row?.work);
   if (rows.length !== 1 || !work || work.id !== workId || typeof work.userId !== "string"
-    || typeof work.revision !== "number" || !Number.isInteger(work.revision) || work.revision < 1) throw new ForbiddenException("이 원고에 접근할 수 없습니다.");
+    || typeof work.revision !== "number" || !Number.isInteger(work.revision) || work.revision < 1) throw new ForbiddenException("이 원고에 접근할 수 없어요.");
   const memberships = actorUserId === work.userId ? [] : await query.query(sql`SELECT "userId",role,status FROM ${creatorWorkCollaborators}
     WHERE "workId"=${workId} AND "userId"=${actorUserId} FOR SHARE`);
   const membership = memberships[0];
-  if (memberships.length > 1) throw new ForbiddenException("이 원고에 접근할 수 없습니다.");
+  if (memberships.length > 1) throw new ForbiddenException("이 원고에 접근할 수 없어요.");
   const access = resolveCreatorCollaborationAccess({ actorUserId, ownerUserId: work.userId,
     membership: membership && typeof membership.userId === "string"
       ? { userId: membership.userId, role: membership.role, status: membership.status } : null });
-  if (!access.view || (actorUserId !== work.userId && row.ownerStatus !== "active")) throw new ForbiddenException("이 원고에 접근할 수 없습니다.");
+  if (!access.view || (actorUserId !== work.userId && row.ownerStatus !== "active")) throw new ForbiddenException("이 원고에 접근할 수 없어요.");
   const rooms = await query.query(sql`SELECT status,"ownerUserId","expiresAt" FROM ${creatorDraftCollaborationRooms}
     WHERE "workId"=${workId} FOR SHARE`);
   const room = rooms[0];
   const clock = (await query.query(sql`SELECT clock_timestamp() AS now`))[0]?.now;
   const at = clock instanceof Date ? clock.toISOString() : clock;
-  if (typeof at !== "string" || !Number.isFinite(Date.parse(at))) throw new Error("원고 권한 확인 시각을 읽지 못했습니다.");
+  if (typeof at !== "string" || !Number.isFinite(Date.parse(at))) throw new Error("원고 권한 확인 시각을 읽지 못했어요.");
   if (rooms.length > 1 || (room && (room.ownerUserId !== work.userId || (room.status !== "promoted"
     && (room.status !== "active" || work.status !== "draft" || work.hidden !== true
       || !Number.isFinite(Date.parse(String(room.expiresAt))) || Date.parse(String(room.expiresAt)) <= Date.parse(at)))))) {
-    throw new ForbiddenException("이 원고에 접근할 수 없습니다.");
+    throw new ForbiddenException("이 원고에 접근할 수 없어요.");
   }
   if (!access.edit) {
     const actors = await query.query(sql`SELECT status FROM ${users} WHERE id=${actorUserId} FOR SHARE`);
-    if (actors.length !== 1 || actors[0]?.status !== "active") throw new ForbiddenException("이 원고에 접근할 수 없습니다.");
+    if (actors.length !== 1 || actors[0]?.status !== "active") throw new ForbiddenException("이 원고에 접근할 수 없어요.");
   }
   return { workId, actorUserId, revision: work.revision, document: work.doc, work, access, now: new Date(at).toISOString(),
     ...(room?.status === "active" ? { authorizationExpiresAt: new Date(String(room.expiresAt)).toISOString() } : {}) };
@@ -99,7 +99,7 @@ export async function loadStudioScopedPolicy(query: StudioScopedSql, workId: str
     rows = await query.query(sql`SELECT "policyVersion",targets,grants,ownership,to_jsonb(policy)->'rolePipeline' AS "rolePipeline" FROM creator_work_scoped_write_policy AS policy
       WHERE "workId"=${workId}${lock ? sql` FOR UPDATE` : sql``}`);
   } catch (cause) {
-    if (scopedRecord(cause)?.code === "42P01") throw new ServiceUnavailableException("제한 편집 기능의 준비가 완료되지 않았습니다.");
+    if (scopedRecord(cause)?.code === "42P01") throw new ServiceUnavailableException("제한 편집 기능의 준비가 완료되지 않았어요.");
     throw cause;
   }
   if (!rows.length) return { policyVersion: 0, targets: [], grants: [], ownership: {} };
@@ -227,7 +227,7 @@ export async function authorizeStudioScopedWrite(query: StudioScopedSql, work: S
   if (mappedFull && (mappedFull.controlledTargets.length !== controlledIds.size || !controlledIds.size)) throw new StudioScopedWriteDeniedError("policy");
   if (!parsed.success) return { work, policy, targets: [], grants: [], context: null, ...(mappedFull ? { mappedFull } : {}) };
   if (policy.policyVersion !== parsed.data.policyVersion) throw new ConflictException({ code: "studio_scoped_policy_changed",
-    message: "편집 배정이나 정책이 변경됐습니다. 초안을 보존하고 현재 권한을 다시 확인하세요.", policyVersion: policy.policyVersion });
+    message: "편집 배정이나 정책이 변경됐어요. 초안을 보존하고 현재 권한을 다시 확인하세요.", policyVersion: policy.policyVersion });
   const selected = parsed.data.grantIds.map((id) => policy.grants.filter((entry) => entry.id === id));
   if (selected.some((matches) => matches.length !== 1)) throw new StudioScopedWriteDeniedError("policy");
   const grants = selected.flat();
@@ -260,7 +260,7 @@ export async function loadStudioScopedReceipt(query: StudioScopedSql, work: Stud
     FROM creator_work_scoped_write_receipt WHERE "workId"=${work.workId} AND kind=${kind} AND "mutationId"=${mutationId}`);
   const row = rows[0];
   if (!row) return null;
-  if (rows.length !== 1 || row.actorUserId !== work.actorUserId || row.requestHash !== requestHash) throw new ConflictException("같은 저장 ID의 다른 변경을 적용할 수 없습니다.");
+  if (rows.length !== 1 || row.actorUserId !== work.actorUserId || row.requestHash !== requestHash) throw new ConflictException("같은 저장 ID의 다른 변경을 적용할 수 없어요.");
   return { actorUserId: work.actorUserId, requestHash, policyVersion: z.number().int().positive().parse(row.policyVersion),
     targetIds: z.array(z.string()).parse(row.targetIds), response: row.response };
 }
@@ -291,7 +291,7 @@ export async function studioScopedPolicyForActor(query: StudioScopedSql, work: S
     // 없는 관계를 직접 읽어 transaction을 aborted 상태로 만든 뒤 성공 응답하지 않는다.
     const availability = await query.query(sql`SELECT to_regclass('creator_work_scoped_write_policy') IS NOT NULL AS available`);
     const ready = availability[0]?.available;
-    if (availability.length !== 1 || typeof ready !== "boolean") throw new Error("제한 편집 정책의 준비 상태를 확인하지 못했습니다.");
+    if (availability.length !== 1 || typeof ready !== "boolean") throw new Error("제한 편집 정책의 준비 상태를 확인하지 못했어요.");
     if (!ready) return { version: 1, workId: work.workId, policyVersion: 0,
       canManage: work.access.manageMembers, fullEdit: true, scopedWrite: false, scopedWriteReady: false,
       requiresScopedSaveReconciliation: false, targets: [], grants: [], ownedEntities: [] };

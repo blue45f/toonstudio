@@ -12,7 +12,7 @@ import {
   type VerifiedSessionToken,
 } from "../../server/session";
 
-const TICKET_UNAVAILABLE_MESSAGE = "실시간 팀 연결 정보를 발급할 수 없습니다.";
+const TICKET_UNAVAILABLE_MESSAGE = "실시간 팀 연결 정보를 발급할 수 없어요.";
 
 @Injectable()
 export class StudioLiveAuthTicketService {

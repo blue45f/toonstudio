@@ -45,7 +45,7 @@ const defaultDbBackend: PaidOperationsPersistenceBackend = {
   },
   async write(enabled: boolean): Promise<void> {
     if (!process.env.DATABASE_URL?.trim()) {
-      throw new ServiceUnavailableException("유료 운영 설정 저장소에 연결할 수 없습니다.");
+      throw new ServiceUnavailableException("유료 운영 설정 저장소에 연결할 수 없어요.");
     }
     await ensureSettingsTable();
     const updatedAt = new Date();

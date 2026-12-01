@@ -53,7 +53,7 @@ describe("studio live ACK mapping", () => {
       response: {
         ok: false,
         code: "invalid_payload",
-        message: "CRDT 데이터가 올바르지 않거나 허용 크기를 초과했습니다.",
+        message: "CRDT 데이터가 올바르지 않거나 허용 크기를 초과했어요.",
       },
       diagnostic: null,
     });
@@ -70,7 +70,7 @@ describe("studio live ACK mapping", () => {
       response: {
         ok: false,
         code: "rate_limited",
-        message: "공동 편집 요청이 밀려 있습니다. 잠시 후 자동으로 다시 시도합니다.",
+        message: "공동 편집 요청이 밀려 있어요. 잠시 후 자동으로 다시 시도해요.",
       },
       diagnostic: null,
     });
@@ -87,7 +87,7 @@ describe("studio live ACK mapping", () => {
       response: {
         ok: false,
         code: "storage_corruption",
-        message: "서버 원고 저장소의 무결성을 확인하지 못해 공동 편집을 중지했습니다.",
+        message: "서버 원고 저장소의 무결성을 확인하지 못해 공동 편집을 중지했어요.",
       },
       diagnostic: {
         workId: "work-corrupt",
@@ -105,7 +105,7 @@ describe("studio live ACK mapping", () => {
       response: {
         ok: false,
         code: "internal_error",
-        message: "CRDT 데이터를 안전하게 저장하거나 불러오지 못했습니다.",
+        message: "CRDT 데이터를 안전하게 저장하거나 불러오지 못했어요.",
       },
       diagnostic: {
         workId: "work-2",
@@ -122,7 +122,7 @@ describe("studio live ACK mapping", () => {
         response: {
           ok: false,
           code: "internal_error",
-          message: "CRDT 데이터를 안전하게 저장하거나 불러오지 못했습니다.",
+          message: "CRDT 데이터를 안전하게 저장하거나 불러오지 못했어요.",
         },
         diagnostic: {
           workId: "work-3",

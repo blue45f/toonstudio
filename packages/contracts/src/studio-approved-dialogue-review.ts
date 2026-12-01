@@ -5,7 +5,7 @@ export const ApprovedDialoguePairSchema = z.object({
   currentDialogue: z.string().max(2_000),
 }).strict().refine(
   (pair) => pair.approvedDialogue.trim() !== pair.currentDialogue.trim(),
-  { message: "비교할 대사가 같습니다." },
+  { message: "비교할 대사가 같아요." },
 );
 
 export type ApprovedDialoguePair = z.infer<typeof ApprovedDialoguePairSchema>;

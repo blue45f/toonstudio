@@ -53,7 +53,7 @@ function parseEnum(
 ): string {
   const normalized = String(value ?? fallback).trim().toLowerCase();
   if (!allowed.has(normalized)) {
-    throw new BadRequestException(`지원하지 않는 ${label} 값입니다.`);
+    throw new BadRequestException(`지원하지 않는 ${label} 값이에요.`);
   }
   return normalized;
 }
@@ -62,7 +62,7 @@ function parseOptionalDate(value: unknown, label: string): Date | null {
   if (value == null || value === "") return null;
   const date = new Date(String(value));
   if (Number.isNaN(date.getTime())) {
-    throw new BadRequestException(`${label}이(가) 올바른 날짜가 아닙니다.`);
+    throw new BadRequestException(`${label}이(가) 올바른 날짜가 아니에요.`);
   }
   return date;
 }
@@ -104,7 +104,7 @@ export class AdminAnnouncementsService {
     const title = parseRequiredText(payload.title, "공지사항 제목", 160);
     const content = parseOptionalText(payload.content, 5_000);
     const id = payload.id ? String(payload.id).trim() : randomUUID();
-    if (!id) throw new BadRequestException("공지사항 ID가 올바르지 않습니다.");
+    if (!id) throw new BadRequestException("공지사항 ID가 올바르지 않아요.");
 
     const level = parseEnum(
       payload.level,
@@ -130,7 +130,7 @@ export class AdminAnnouncementsService {
 
     if (startsAt && endsAt && endsAt.getTime() <= startsAt.getTime()) {
       throw new BadRequestException(
-        "종료 일시는 시작 일시보다 뒤여야 합니다.",
+        "종료 일시는 시작 일시보다 뒤여야 해요.",
       );
     }
 
@@ -185,7 +185,7 @@ export class AdminAnnouncementsService {
   async toggleAnnouncement(userId: string, id: string) {
     await requireAdminUser(userId);
     await ensureAdminSchema();
-    if (!id) throw new BadRequestException("공지사항 ID가 필요합니다.");
+    if (!id) throw new BadRequestException("공지사항 ID가 필요해요.");
 
     const result = await dbClient.execute({
       sql: `UPDATE admin_announcements
@@ -195,7 +195,7 @@ export class AdminAnnouncementsService {
       args: [id],
     });
     const row = result.rows[0];
-    if (!row) throw new BadRequestException("공지사항을 찾을 수 없습니다.");
+    if (!row) throw new BadRequestException("공지사항을 찾을 수 없어요.");
 
     void logAuditAction(
       userId,
@@ -210,14 +210,14 @@ export class AdminAnnouncementsService {
   async deleteAnnouncement(userId: string, id: string) {
     await requireAdminUser(userId);
     await ensureAdminSchema();
-    if (!id) throw new BadRequestException("공지사항 ID가 필요합니다.");
+    if (!id) throw new BadRequestException("공지사항 ID가 필요해요.");
 
     const result = await dbClient.execute({
       sql: `DELETE FROM admin_announcements WHERE id = ? RETURNING id`,
       args: [id],
     });
     if (!result.rows[0]) {
-      throw new BadRequestException("공지사항을 찾을 수 없습니다.");
+      throw new BadRequestException("공지사항을 찾을 수 없어요.");
     }
 
     void logAuditAction(

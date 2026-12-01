@@ -305,7 +305,7 @@ export class PostgresStudioAiAdmissionRepository implements StudioAiAdmissionGat
     );
     if (inserted.rowCount === 1) return null;
     const conflict = await this.pool.query<ReceiptConflictRow>(FIND_RECEIPT_CONFLICT_SQL, values.slice(0, 3));
-    if (!conflict.rows[0]) throw new Error("창작 작업의 영수증을 확인할 수 없습니다.");
+    if (!conflict.rows[0]) throw new Error("창작 작업의 영수증을 확인할 수 없어요.");
     return conflictReason(conflict.rows[0]);
   }
 

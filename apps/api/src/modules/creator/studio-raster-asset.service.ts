@@ -93,7 +93,7 @@ function checkedDimensions(width: number, height: number): { width: number; heig
     width > STUDIO_RASTER_ASSET_MAX_AXIS ||
     height > STUDIO_RASTER_ASSET_MAX_AXIS
   ) {
-    throw new Error(`래스터 타일 크기는 1..${STUDIO_RASTER_ASSET_MAX_AXIS}px 범위여야 합니다.`);
+    throw new Error(`래스터 타일 크기는 1..${STUDIO_RASTER_ASSET_MAX_AXIS}px 범위여야 해요.`);
   }
   return { width, height };
 }
@@ -119,7 +119,7 @@ function pngChunkName(bytes: Uint8Array, offset: number): string {
     )) ||
     ((typeBytes[2] ?? 0) & 0x20) !== 0
   ) {
-    throw new Error("PNG 블록 타입이 올바르지 않습니다.");
+    throw new Error("PNG 블록 타입이 올바르지 않아요.");
   }
   return String.fromCharCode(...typeBytes);
 }
@@ -138,7 +138,7 @@ function validatePngColorHeader(
     filter !== 0 ||
     interlace !== 0
   ) {
-    throw new Error("Canvas 호환 8-bit RGBA 비인터레이스 PNG만 사용할 수 있습니다.");
+    throw new Error("Canvas 호환 8-bit RGBA 비인터레이스 PNG만 사용할 수 있어요.");
   }
 }
 
@@ -172,22 +172,22 @@ function validatePngScanlines(
     }
     scanlines = result.buffer;
   } catch {
-    throw new Error("PNG IDAT zlib/Adler 무결성 검사가 실패했습니다.");
+    throw new Error("PNG IDAT zlib/Adler 무결성 검사가 실패했어요.");
   }
   if (scanlines.byteLength !== expectedByteLength) {
-    throw new Error("PNG IDAT의 디코딩된 픽셀 길이가 타일 크기와 일치하지 않습니다.");
+    throw new Error("PNG IDAT의 디코딩된 픽셀 길이가 타일 크기와 일치하지 않아요.");
   }
   for (let row = 0; row < dimensions.height; row += 1) {
     const filterType = scanlines[row * (rowByteLength + 1)];
     if (filterType === undefined || filterType > 4) {
-      throw new Error("PNG 스캔라인 필터 바이트가 0..4 범위를 벗어났습니다.");
+      throw new Error("PNG 스캔라인 필터 바이트가 0..4 범위를 벗어났어요.");
     }
   }
 }
 
 function readPngDimensions(bytes: Uint8Array): { width: number; height: number } {
   if (bytes.byteLength < 57 || !bytesEqual(bytes, 0, PNG_SIGNATURE)) {
-    throw new Error("PNG 파일이 잘렸거나 시그니처가 올바르지 않습니다.");
+    throw new Error("PNG 파일이 잘렸거나 시그니처가 올바르지 않아요.");
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let offset: number = PNG_SIGNATURE.length;
@@ -203,9 +203,9 @@ function readPngDimensions(bytes: Uint8Array): { width: number; height: number }
 
   while (offset < bytes.byteLength) {
     if (chunkIndex >= PNG_MAX_CHUNKS) {
-      throw new Error("PNG 블록 수가 안전 한도를 넘었습니다.");
+      throw new Error("PNG 블록 수가 안전 한도를 넘었어요.");
     }
-    if (bytes.byteLength - offset < 12) throw new Error("PNG 블록 헤더가 잘렸습니다.");
+    if (bytes.byteLength - offset < 12) throw new Error("PNG 블록 헤더가 잘렸어요.");
     const chunkLength = view.getUint32(offset, false);
     const typeOffset = offset + 4;
     const dataOffset = offset + 8;
@@ -216,22 +216,22 @@ function readPngDimensions(bytes: Uint8Array): { width: number; height: number }
       dataEnd < dataOffset ||
       chunkEnd > bytes.byteLength
     ) {
-      throw new Error("PNG 블록 경계가 올바르지 않습니다.");
+      throw new Error("PNG 블록 경계가 올바르지 않아요.");
     }
     const chunkType = pngChunkName(bytes, typeOffset);
     if (view.getUint32(dataEnd, false) !== pngCrc32(bytes.subarray(typeOffset, dataEnd))) {
-      throw new Error(`PNG ${chunkType} 블록 무결성 검사가 실패했습니다.`);
+      throw new Error(`PNG ${chunkType} 블록 무결성 검사가 실패했어요.`);
     }
     if (PNG_ANIMATION_CHUNKS.has(chunkType)) {
-      throw new Error("애니메이션 PNG는 래스터 CRDT 타일로 사용할 수 없습니다.");
+      throw new Error("애니메이션 PNG는 래스터 CRDT 타일로 사용할 수 없어요.");
     }
     if ((bytes[typeOffset]! & 0x20) === 0 && !PNG_KNOWN_CRITICAL_CHUNKS.has(chunkType)) {
-      throw new Error(`지원하지 않는 PNG 필수 블록(${chunkType})이 있습니다.`);
+      throw new Error(`지원하지 않는 PNG 필수 블록(${chunkType})이 있어요.`);
     }
 
     if (chunkType === "IHDR") {
       if (chunkIndex !== 0 || chunkLength !== 13 || dimensions) {
-        throw new Error("PNG IHDR 블록 순서 또는 길이가 올바르지 않습니다.");
+        throw new Error("PNG IHDR 블록 순서 또는 길이가 올바르지 않아요.");
       }
       dimensions = checkedDimensions(
         view.getUint32(dataOffset, false),
@@ -247,7 +247,7 @@ function readPngDimensions(bytes: Uint8Array): { width: number; height: number }
         bytes[dataOffset + 12]!
       );
     } else if (!dimensions) {
-      throw new Error("PNG의 첫 블록은 IHDR이어야 합니다.");
+      throw new Error("PNG의 첫 블록은 IHDR이어야 해요.");
     } else if (chunkType === "PLTE") {
       if (
         sawPalette ||
@@ -258,7 +258,7 @@ function readPngDimensions(bytes: Uint8Array): { width: number; height: number }
         colorType === 0 ||
         colorType === 4
       ) {
-        throw new Error("PNG PLTE 블록이 올바르지 않습니다.");
+        throw new Error("PNG PLTE 블록이 올바르지 않아요.");
       }
       sawPalette = true;
     } else if (chunkType === "IDAT") {
@@ -267,7 +267,7 @@ function readPngDimensions(bytes: Uint8Array): { width: number; height: number }
         chunkLength === 0 ||
         imageDataChunks.length >= PNG_MAX_IDAT_CHUNKS
       ) {
-        throw new Error("PNG IDAT 블록이 비어 있거나 연속되지 않습니다.");
+        throw new Error("PNG IDAT 블록이 비어 있거나 연속되지 않아요.");
       }
       sawImageData = true;
       totalImageDataBytes += chunkLength;
@@ -286,10 +286,10 @@ function readPngDimensions(bytes: Uint8Array): { width: number; height: number }
         totalImageDataBytes < 2 ||
         chunkEnd !== bytes.byteLength
       ) {
-        throw new Error("PNG IEND 경계 또는 이미지 데이터가 올바르지 않습니다.");
+        throw new Error("PNG IEND 경계 또는 이미지 데이터가 올바르지 않아요.");
       }
       if (colorType === 3 && !sawPalette) {
-        throw new Error("인덱스 PNG에는 PLTE 블록이 필요합니다.");
+        throw new Error("인덱스 PNG에는 PLTE 블록이 필요해요.");
       }
       const [compressionMethod, flags] = zlibHeader;
       if (
@@ -300,7 +300,7 @@ function readPngDimensions(bytes: Uint8Array): { width: number; height: number }
         ((compressionMethod << 8) + flags) % 31 !== 0 ||
         (flags & 0x20) !== 0
       ) {
-        throw new Error("PNG IDAT의 zlib 헤더가 올바르지 않습니다.");
+        throw new Error("PNG IDAT의 zlib 헤더가 올바르지 않아요.");
       }
       validatePngScanlines(imageDataChunks, dimensions, totalImageDataBytes);
       return dimensions;
@@ -309,7 +309,7 @@ function readPngDimensions(bytes: Uint8Array): { width: number; height: number }
     offset = chunkEnd;
     chunkIndex += 1;
   }
-  throw new Error("PNG IEND 블록이 없습니다.");
+  throw new Error("PNG IEND 블록이 없어요.");
 }
 
 function sniffRasterMediaType(bytes: Uint8Array): StudioRasterStorageMediaType | null {
@@ -322,12 +322,12 @@ export function readStudioRasterAssetImageMetadata(
   bytes: Uint8Array
 ): StudioRasterAssetImageMetadata {
   if (!RASTER_UPLOAD_MIME_TYPES.has(declaredMimeType)) {
-    throw new Error("완전히 검증 가능한 PNG 래스터 타일만 사용할 수 있습니다.");
+    throw new Error("완전히 검증 가능한 PNG 래스터 타일만 사용할 수 있어요.");
   }
   const mediaType = sniffRasterMediaType(bytes);
-  if (!mediaType) throw new Error("PNG 파일 시그니처가 필요합니다. WebP는 아직 지원하지 않습니다.");
+  if (!mediaType) throw new Error("PNG 파일 시그니처가 필요해요. WebP는 아직 지원하지 않아요.");
   if (declaredMimeType !== "application/octet-stream" && declaredMimeType !== mediaType) {
-    throw new Error("래스터 타일 MIME 형식과 실제 파일 내용이 다릅니다.");
+    throw new Error("래스터 타일 MIME 형식과 실제 파일 내용이 달라요.");
   }
   const dimensions = readPngDimensions(bytes);
   return { mediaType, ...dimensions };
@@ -339,7 +339,7 @@ export function admitStudioRasterAssetPayload(
 ): AdmittedStudioRasterAssetPayload {
   if (input.byteLength < 1 || input.byteLength > STUDIO_RASTER_ASSET_MAX_BYTES) {
     throw new Error(
-      `래스터 타일은 ${STUDIO_RASTER_ASSET_MAX_BYTES / 1_024 / 1_024}MB 이하만 사용할 수 있습니다.`
+      `래스터 타일은 ${STUDIO_RASTER_ASSET_MAX_BYTES / 1_024 / 1_024}MB 이하만 사용할 수 있어요.`
     );
   }
   const payload = new Uint8Array(input);
@@ -424,25 +424,25 @@ export class StudioRasterAssetService {
       process.env.STUDIO_RASTER_ASSET_ADMISSION
     )) {
       throw new ForbiddenException(
-        "래스터 공동 편집 저장은 검증된 렌더러 인계가 준비될 때까지 비활성화되어 있습니다."
+        "래스터 공동 편집 저장은 검증된 렌더러 인계가 준비될 때까지 비활성화되어 있어요."
       );
     }
     if (!file || !Buffer.isBuffer(file.buffer) || file.size !== file.buffer.byteLength) {
-      throw new BadRequestException("업로드할 래스터 타일 파일이 필요합니다.");
+      throw new BadRequestException("업로드할 래스터 타일 파일이 필요해요.");
     }
     if (file.size > STUDIO_RASTER_ASSET_MAX_BYTES) {
-      throw new PayloadTooLargeException("래스터 타일 파일이 16MB 한도를 넘었습니다.");
+      throw new PayloadTooLargeException("래스터 타일 파일이 16MB 한도를 넘었어요.");
     }
     let admitted: AdmittedStudioRasterAssetPayload;
     try {
       admitted = admitStudioRasterAssetPayload(file.mimetype, file.buffer);
     } catch (error) {
       throw new BadRequestException(
-        error instanceof Error ? error.message : "래스터 타일 파일이 올바르지 않습니다."
+        error instanceof Error ? error.message : "래스터 타일 파일이 올바르지 않아요."
       );
     }
     if (assetId !== admitted.sha256) {
-      throw new BadRequestException("래스터 자산 ID와 파일 SHA-256이 일치하지 않습니다.");
+      throw new BadRequestException("래스터 자산 ID와 파일 SHA-256이 일치하지 않아요.");
     }
     return this.run(async () => StudioRasterAssetManifestSchema.parse(
       await this.repository.put(actorUserId, {
@@ -502,11 +502,11 @@ export class StudioRasterAssetService {
       )
     ) {
       throw new ForbiddenException(
-        "래스터 공동 편집 참조는 검증된 렌더러 인계가 준비될 때까지 비활성화되어 있습니다."
+        "래스터 공동 편집 참조는 검증된 렌더러 인계가 준비될 때까지 비활성화되어 있어요."
       );
     }
     if (references.length > STUDIO_RASTER_ASSET_MAX_REFERENCES_PER_VALIDATION) {
-      throw new BadRequestException("한 번에 검증할 래스터 자산 참조가 너무 많습니다.");
+      throw new BadRequestException("한 번에 검증할 래스터 자산 참조가 너무 많아요.");
     }
     const expectedById = new Map<string, StudioRasterAssetReference>();
     try {
@@ -514,13 +514,13 @@ export class StudioRasterAssetService {
         const reference = parseStudioRasterStoredReference(value);
         const existing = expectedById.get(reference.assetId);
         if (existing && !sameReference(existing, reference)) {
-          throw new Error("같은 래스터 자산 ID가 서로 다른 메타데이터를 가리킵니다.");
+          throw new Error("같은 래스터 자산 ID가 서로 다른 메타데이터를 가리켜요.");
         }
         expectedById.set(reference.assetId, reference);
       }
     } catch (error) {
       throw new BadRequestException(
-        error instanceof Error ? error.message : "래스터 자산 참조가 올바르지 않습니다."
+        error instanceof Error ? error.message : "래스터 자산 참조가 올바르지 않아요."
       );
     }
     if (expectedById.size === 0) return;
@@ -542,7 +542,7 @@ export class StudioRasterAssetService {
       const stored = storedById.get(reference.assetId);
       if (!stored || !isStudioRasterAssetReferenceStoredExactly(stored, reference)) {
         throw new BadRequestException(
-          "저장되지 않았거나 메타데이터가 다른 래스터 자산 참조가 있습니다."
+          "저장되지 않았거나 메타데이터가 다른 래스터 자산 참조가 있어요."
         );
       }
     }
@@ -553,40 +553,40 @@ export class StudioRasterAssetService {
       return await operation();
     } catch (error) {
       if (error instanceof StudioRasterAssetNotFoundError) {
-        throw new NotFoundException("래스터 타일 자산을 찾을 수 없습니다.");
+        throw new NotFoundException("래스터 타일 자산을 찾을 수 없어요.");
       }
       if (error instanceof StudioRasterAssetForbiddenError) {
         throw new ForbiddenException(
           error.operation === "edit"
-            ? "이 작품에 래스터 타일을 추가할 권한이 없습니다."
-            : "이 작품의 래스터 타일을 볼 권한이 없습니다."
+            ? "이 작품에 래스터 타일을 추가할 권한이 없어요."
+            : "이 작품의 래스터 타일을 볼 권한이 없어요."
         );
       }
       if (error instanceof StudioRasterAssetCleanupOwnershipError) {
-        throw new ForbiddenException("직접 업로드한 미사용 래스터 타일만 정리할 수 있습니다.");
+        throw new ForbiddenException("직접 업로드한 미사용 래스터 타일만 정리할 수 있어요.");
       }
       if (error instanceof StudioRasterAssetReferencedError) {
         throw new ConflictException(
-          "이미 팀 문서에 기록된 래스터 타일은 자동 정리할 수 없습니다."
+          "이미 팀 문서에 기록된 래스터 타일은 자동 정리할 수 없어요."
         );
       }
       if (error instanceof StudioRasterAssetImmutableConflictError) {
-        throw new ConflictException("내용 주소가 같은 래스터 자산의 불변 메타데이터가 다릅니다.");
+        throw new ConflictException("내용 주소가 같은 래스터 자산의 불변 메타데이터가 달라요.");
       }
       if (error instanceof MembershipResourceQuotaError) {
         throw new PayloadTooLargeException(
           error.quota === "file"
-            ? "현재 멤버십의 파일 1개 업로드 한도를 초과했습니다."
+            ? "현재 멤버십의 파일 1개 업로드 한도를 초과했어요."
             : error.quota === "daily-upload"
-              ? "오늘 업로드할 수 있는 멤버십 용량을 모두 사용했습니다."
-              : "현재 멤버십의 계정 저장공간 한도를 초과했습니다. 기존 파일을 정리하거나 멤버십을 확인해 주세요."
+              ? "오늘 업로드할 수 있는 멤버십 용량을 모두 사용했어요."
+              : "현재 멤버십의 계정 저장공간 한도를 초과했어요. 기존 파일을 정리하거나 멤버십을 확인해 주세요."
         );
       }
       if (error instanceof StudioRasterAssetQuotaError) {
         throw new PayloadTooLargeException(
           error.quota === "count"
-            ? "작품의 래스터 타일 자산 수 한도를 넘었습니다."
-            : "작품의 래스터 타일 저장 용량 2GiB 한도를 넘었습니다."
+            ? "작품의 래스터 타일 자산 수 한도를 넘었어요."
+            : "작품의 래스터 타일 저장 용량 2GiB 한도를 넘었어요."
         );
       }
       throw error;

@@ -28,14 +28,14 @@ export class IpGovernanceOperatorGuard implements CanActivate {
     const authenticatedUserId = principal?.userId ?? headerUserId?.trim() ?? "";
 
     if (!authenticatedUserId) {
-      throw new ForbiddenException("서명된 세션 로그인이 필요합니다.");
+      throw new ForbiddenException("서명된 세션 로그인이 필요해요.");
     }
 
     const rawRole = req.headers["x-toonstudio-governance-role"];
     const role = (Array.isArray(rawRole) ? rawRole[0] : rawRole ?? "").trim().toLowerCase();
     if (!ALLOWED_OPERATOR_ROLES.has(role)) {
       throw new ForbiddenException(
-        "트러스트 배지 철회·재발급은 admin, studio-admin 또는 legal-ops 권한이 필요합니다.",
+        "트러스트 배지 철회·재발급은 admin, studio-admin 또는 legal-ops 권한이 필요해요.",
       );
     }
 

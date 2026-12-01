@@ -97,8 +97,8 @@ export function buildLocalDialogueLayout(input: string): LocalData<"dialogue-pol
   const [shortLine, shortTail] = splitBalloon(contracted, contracted.length / 2);
   return {
     readabilityNote: [
-      "로컬 코치는 원문 표현과 존댓말을 보존하고 말풍선 호흡을 제안합니다.",
-      quotes.length > 1 ? "인용문이 여러 개여서 첫 대사를 사용했습니다." : "",
+      "로컬 코치는 원문 표현과 존댓말을 보존하고 말풍선 호흡을 제안해요.",
+      quotes.length > 1 ? "인용문이 여러 개여서 첫 대사를 사용했어요." : "",
       source.length > text.length ? "표시 한도를 넘은 뒷부분은 다음 요청에 이어 넣어 주세요." : "",
     ].filter(Boolean).join(" "),
     balloons: [
@@ -108,9 +108,9 @@ export function buildLocalDialogueLayout(input: string): LocalData<"dialogue-pol
       },
       {
         toneLabel: DIALOGUE_TONE_LABELS[1], line: shortLine, subBubble: shortTail,
-        reason: contracted !== text ? "지시대명사를 입말로 줄여 원래 뜻을 유지합니다."
-          : shortTail ? "조건과 높임말을 유지하고 두 말풍선에 나눠 읽도록 했습니다."
-          : "발화를 한 말풍선에 담아 한 호흡에 읽도록 했습니다.",
+        reason: contracted !== text ? "지시대명사를 입말로 줄여 원래 뜻을 유지해요."
+          : shortTail ? "조건과 높임말을 유지하고 두 말풍선에 나눠 읽도록 했어요."
+          : "발화를 한 말풍선에 담아 한 호흡에 읽도록 했어요.",
       },
       {
         toneLabel: DIALOGUE_TONE_LABELS[2], line, subBubble,
@@ -270,10 +270,10 @@ export function buildLocalScriptCuts(input: string, title: string): LocalData<"s
     };
   });
   return {
-    episodeGoal: `'${title}' 원고 순서에 따라 ${count}컷으로 나눴습니다.`,
+    episodeGoal: `'${title}' 원고 순서에 따라 ${count}컷으로 나눴어요.`,
     pacingTip: count === 0 ? "나눌 대본이나 장면을 입력해 주세요." :
       "각 컷에서 원고의 행동과 발화를 먼저 확인한 뒤 구도를 조정하세요." +
-      (requested && count !== Number(requested[1]) ? ` 원고에서 나눌 수 있는 장면과 최대 20컷 한도에 맞춰 ${count}컷을 제안합니다.` : "") +
+      (requested && count !== Number(requested[1]) ? ` 원고에서 나눌 수 있는 장면과 최대 20컷 한도에 맞춰 ${count}컷을 제안해요.` : "") +
       (clipped ? " 한 컷의 표시 한도를 넘은 부분은 원문에서 확인하세요." : ""),
     cuts,
   };

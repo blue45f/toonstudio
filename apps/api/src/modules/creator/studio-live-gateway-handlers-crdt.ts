@@ -64,9 +64,9 @@ export async function updatePresence(
   ack?: StudioLiveAckCallback<{ participant: StudioLiveParticipant }>
 ) {
   const parsed = StudioLivePresenceSchema.safeParse(body);
-  if (!parsed.success) return reply(ack, failure("invalid_payload", "작업 상태 정보가 올바르지 않습니다."));
+  if (!parsed.success) return reply(ack, failure("invalid_payload", "작업 상태 정보가 올바르지 않아요."));
   if (!this.consumeRateLimit(client, "presence", 30, 10_000)) {
-    return reply(ack, failure("rate_limited", "작업 상태 갱신이 너무 빠릅니다."));
+    return reply(ack, failure("rate_limited", "작업 상태 갱신이 너무 빨라요."));
   }
   const authorized = await this.runWithAuthorizedParticipant(
     client,
@@ -94,9 +94,9 @@ export async function updateCursor(
   ack?: StudioLiveAckCallback<{ accepted: true }>
 ) {
   const parsed = StudioLiveCursorSchema.safeParse(body);
-  if (!parsed.success) return reply(ack, failure("invalid_payload", "커서 위치가 올바르지 않습니다."));
+  if (!parsed.success) return reply(ack, failure("invalid_payload", "커서 위치가 올바르지 않아요."));
   if (!this.consumeRateLimit(client, "cursor", 90, 3_000)) {
-    return reply(ack, failure("rate_limited", "커서 위치 전송이 너무 빠릅니다."));
+    return reply(ack, failure("rate_limited", "커서 위치 전송이 너무 빨라요."));
   }
   const authorized = await this.runWithAuthorizedParticipant(
     client,
@@ -131,10 +131,10 @@ export async function relayGesturePreview(
 ) {
   const parsed = StudioLiveGesturePreviewSchema.safeParse(body);
   if (!parsed.success) {
-    return reply(ack, failure("invalid_payload", "제스처 미리보기 정보가 올바르지 않습니다."));
+    return reply(ack, failure("invalid_payload", "제스처 미리보기 정보가 올바르지 않아요."));
   }
   if (!this.consumeRateLimit(client, "gesture-preview", 90, 3_000)) {
-    return reply(ack, failure("rate_limited", "제스처 미리보기 전송이 너무 빠릅니다."));
+    return reply(ack, failure("rate_limited", "제스처 미리보기 전송이 너무 빨라요."));
   }
   const authorized = await this.runWithAuthorizedParticipant(
     client,
@@ -156,7 +156,7 @@ export async function relayGesturePreview(
     return reply(ack, failure("not_joined", "실시간 작업실에 다시 참여해 주세요."));
   }
   if (!authorized.value) {
-    return reply(ack, failure("forbidden", "이 작품을 편집할 권한이 없습니다."));
+    return reply(ack, failure("forbidden", "이 작품을 편집할 권한이 없어요."));
   }
   return reply(ack, { ok: true, data: { accepted: true } });
 }
@@ -169,7 +169,7 @@ export async function selectCrdtBinaryWire(
 ) {
   const parsed = StudioLiveCrdtBinarySelectSchema.safeParse(body);
   if (!parsed.success) {
-    return reply(ack, failure("invalid_payload", "CRDT 전송 형식 선택 정보가 올바르지 않습니다."));
+    return reply(ack, failure("invalid_payload", "CRDT 전송 형식 선택 정보가 올바르지 않아요."));
   }
   const participant = this.currentJoinedCrdtParticipant(client, parsed.data.workId);
   const selection = this.currentCrdtBinarySelection(
@@ -203,7 +203,7 @@ export async function selectCrdtBinaryWire(
       await this.finishCrdtBinarySelectionCleanup(selection);
       return reply(
         ack,
-        failure("temporarily_unavailable", "바이너리 공동 편집 채널에 연결하지 못했습니다.")
+        failure("temporarily_unavailable", "바이너리 공동 편집 채널에 연결하지 못했어요.")
       );
     }
     const currentSelection = this.currentCrdtBinarySelection(
@@ -251,7 +251,7 @@ export async function syncCrdtDocumentBinary(
 ) {
   const parsed = StudioLiveCrdtBinarySyncSchema.safeParse(body);
   if (!parsed.success) {
-    return reply(ack, failure("invalid_payload", "바이너리 CRDT 동기화 요청이 올바르지 않습니다."));
+    return reply(ack, failure("invalid_payload", "바이너리 CRDT 동기화 요청이 올바르지 않아요."));
   }
   const quotaParticipant = this.currentJoinedCrdtParticipant(
     client,
@@ -272,7 +272,7 @@ export async function syncCrdtDocumentBinary(
       workId: parsed.data.workId,
     })
   ) {
-    return reply(ack, failure("rate_limited", "CRDT 전체 동기화 요청이 너무 많습니다."));
+    return reply(ack, failure("rate_limited", "CRDT 전체 동기화 요청이 너무 많아요."));
   }
   const authorizedBefore = await this.runWithAuthorizedParticipant(
     client,
@@ -357,7 +357,7 @@ export async function syncCrdtDocumentBinary(
       },
       "studio CRDT binary sync encoding failed"
     );
-    return reply(ack, failure("internal_error", "CRDT 동기화 응답을 구성하지 못했습니다."));
+    return reply(ack, failure("internal_error", "CRDT 동기화 응답을 구성하지 못했어요."));
   }
 }
 
@@ -369,7 +369,7 @@ export async function applyCrdtUpdateBinary(
 ) {
   const parsed = StudioLiveCrdtBinaryUpdateSchema.safeParse(body);
   if (!parsed.success) {
-    return reply(ack, failure("invalid_payload", "바이너리 CRDT 편집 업데이트가 올바르지 않습니다."));
+    return reply(ack, failure("invalid_payload", "바이너리 CRDT 편집 업데이트가 올바르지 않아요."));
   }
   const quotaParticipant = this.currentJoinedCrdtParticipant(
     client,
@@ -390,7 +390,7 @@ export async function applyCrdtUpdateBinary(
       parsed.data.update.byteLength
     )
   ) {
-    return reply(ack, failure("rate_limited", "CRDT 편집 업데이트 전송이 너무 빠릅니다."));
+    return reply(ack, failure("rate_limited", "CRDT 편집 업데이트 전송이 너무 빨라요."));
   }
   const authorizedBefore = await this.runWithAuthorizedParticipant(
     client,
@@ -412,7 +412,7 @@ export async function applyCrdtUpdateBinary(
     return reply(ack, failure("not_joined", "실시간 작업실에 다시 참여해 주세요."));
   }
   if (!authorizedBefore.value.capabilities.edit && !parsed.data.writeContext) {
-    return reply(ack, failure("forbidden", "이 작품을 편집할 권한이 없습니다."));
+    return reply(ack, failure("forbidden", "이 작품을 편집할 권한이 없어요."));
   }
 
   let applied: Awaited<ReturnType<StudioCrdtService["applyUpdateBytes"]>>;
@@ -484,7 +484,7 @@ export async function syncCrdtDocument(
 ) {
   const parsed = StudioLiveCrdtSyncSchema.safeParse(body);
   if (!parsed.success) {
-    return reply(ack, failure("invalid_payload", "CRDT 동기화 요청이 올바르지 않습니다."));
+    return reply(ack, failure("invalid_payload", "CRDT 동기화 요청이 올바르지 않아요."));
   }
   const quotaParticipant = this.currentJoinedCrdtParticipant(
     client,
@@ -499,7 +499,7 @@ export async function syncCrdtDocument(
       workId: parsed.data.workId,
     })
   ) {
-    return reply(ack, failure("rate_limited", "CRDT 전체 동기화 요청이 너무 많습니다."));
+    return reply(ack, failure("rate_limited", "CRDT 전체 동기화 요청이 너무 많아요."));
   }
   const authorizedBefore = await this.runWithAuthorizedParticipant(
     client,
@@ -559,7 +559,7 @@ export async function applyCrdtUpdate(
 ) {
   const parsed = StudioLiveCrdtUpdateSchema.safeParse(body);
   if (!parsed.success) {
-    return reply(ack, failure("invalid_payload", "CRDT 편집 업데이트가 올바르지 않습니다."));
+    return reply(ack, failure("invalid_payload", "CRDT 편집 업데이트가 올바르지 않아요."));
   }
   const decodedBytes = canonicalBase64DecodedLength(parsed.data.update);
   const quotaParticipant = this.currentJoinedCrdtParticipant(
@@ -575,7 +575,7 @@ export async function applyCrdtUpdate(
       decodedBytes
     )
   ) {
-    return reply(ack, failure("rate_limited", "CRDT 편집 업데이트 전송이 너무 빠릅니다."));
+    return reply(ack, failure("rate_limited", "CRDT 편집 업데이트 전송이 너무 빨라요."));
   }
   const authorizedBefore = await this.runWithAuthorizedParticipant(
     client,
@@ -588,7 +588,7 @@ export async function applyCrdtUpdate(
     return reply(ack, failure("not_joined", "실시간 작업실에 다시 참여해 주세요."));
   }
   if (!authorizedBefore.value.capabilities.edit && !parsed.data.writeContext) {
-    return reply(ack, failure("forbidden", "이 작품을 편집할 권한이 없습니다."));
+    return reply(ack, failure("forbidden", "이 작품을 편집할 권한이 없어요."));
   }
 
   let applied: Awaited<ReturnType<StudioCrdtService["applyUpdate"]>>;

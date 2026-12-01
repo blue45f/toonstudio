@@ -5,7 +5,7 @@ import { OrganizationRepository } from "./organization.repository";
 
 function actor(value: string | undefined): string {
   // Existing session middleware injects a verified user after removing client identity headers.
-  if (!value) throw new ForbiddenException("로그인이 필요합니다.");
+  if (!value) throw new ForbiddenException("로그인이 필요해요.");
   return value;
 }
 @Controller("/production/organizations")
@@ -35,7 +35,7 @@ export class OrganizationController {
   command(@Param(new ZodValidationPipe(OrganizationParamsDto)) params: OrganizationParamsDto,
     @Body() body: unknown, @Headers("x-user-id") userId?: string) {
     const parsed = OrganizationCommandSchema.safeParse(body);
-    if (!parsed.success) throw new BadRequestException("요청 형식이 올바르지 않습니다.");
+    if (!parsed.success) throw new BadRequestException("요청 형식이 올바르지 않아요.");
     return this.repository.command(actor(userId), params.organizationId, parsed.data);
   }
 }

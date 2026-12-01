@@ -193,7 +193,7 @@ export function buildLocalWorkflowMacro(input: string, projectTitle: string): Ma
     }
     const size = readCanvasSize(createRequests);
     if (size && size.width >= 64 && size.height >= 64) {
-      addStep(canvas, `새 캔버스를 ${size.width}×${size.height}px로 만들어 연출을 시작합니다.`, { title, ...size });
+      addStep(canvas, `새 캔버스를 ${size.width}×${size.height}px로 만들어 연출을 시작해요.`, { title, ...size });
     } else {
       const request = canvasClauses.length ? `원고 설정 ‘${excerpt(canvasClauses.join(", "), 120)}’. ` : "";
       return summary(`수동 확인 대기. ${request}새 캔버스의 가로와 세로를 64px 이상의 픽셀 수 한 쌍으로 지정한 뒤 재개하세요.`);
@@ -206,7 +206,7 @@ export function buildLocalWorkflowMacro(input: string, projectTitle: string): Ma
   if (canPlan(scene) && (namedTools.has(scene) || /카메라|렌즈|초점\s*거리|3D\s*(?:배경|장면)/iu.test(source))) {
     const lensMm = Number(lens);
     if (lensConfirmed && lensValues.size === 1 && Number.isInteger(lensMm) && lensMm >= 12 && lensMm <= 200) {
-      addStep(scene, `${focus}에 맞춰 ${lens}mm 렌즈를 설정합니다. 장면 미리보기에서 피사체의 위치와 거리감을 확인하세요.`,
+      addStep(scene, `${focus}에 맞춰 ${lens}mm 렌즈를 설정해요. 장면 미리보기에서 피사체의 위치와 거리감을 확인하세요.`,
         { sceneName: goal ? excerpt(goal, 80) : title, lensMm });
     } else {
       const requested = [...lensValues].map((value) => value + "mm").join(", ");
@@ -219,7 +219,7 @@ export function buildLocalWorkflowMacro(input: string, projectTitle: string): Ma
   if (createLayer) {
     const opacity = layer.percentage === undefined ? {} : { opacity: Number(layer.percentage) / 100 };
     const setting = layer.percentage === undefined ? "" : ` (레이어 불투명도 ${layer.percentage}%)`;
-    addStep(addLayer, `현재 작업면에 ‘${layer.name}’ 레이어를 추가합니다${setting}. 실제 ID는 반환된 layer.id에서 확인하세요.`,
+    addStep(addLayer, `현재 작업면에 ‘${layer.name}’ 레이어를 추가해요${setting}. 실제 ID는 반환된 layer.id에서 확인하세요.`,
       { name: layer.name, ...opacity });
   }
   const fxRequested = /효과\s*레이어|림라이트|외곽광선|그림자 효과|레이어 스타일|효과(?:의|\s*자체의)?\s*(?:불투명도|강도)|layer[_ ]fx|outer-glow|drop-shadow|opacityPct|radiusPx/iu.test(source);
@@ -232,12 +232,12 @@ export function buildLocalWorkflowMacro(input: string, projectTitle: string): Ma
   if (canPlan(preflight) && (namedTools.has(preflight) || /(?:내보내기|출고|사전\s*점검|프리플라이트)/u.test(source))) {
     const platform = source.match(/\b(naver-webtoon|kakao-webtoon|webtoon-global|print-cmyk)\b/u)?.[1];
     const platformNote = platform ? platform : "도구 기본값(naver-webtoon)";
-    addStep(preflight, `완성된 컷에서 ${focus}의 위치와 거리감을 육안으로 확인한 뒤 ${platformNote} 기준으로 현재 캔버스의 폭과 권리·비용을 점검합니다.`,
+    addStep(preflight, `완성된 컷에서 ${focus}의 위치와 거리감을 육안으로 확인한 뒤 ${platformNote} 기준으로 현재 캔버스의 폭과 권리·비용을 점검해요.`,
       { platform: platform ?? "naver-webtoon", requireCleanRightsBom: true, rightsBomClean: false });
     if (notes.length) notes.push(`수동 작업 후 ${steps.length}단계 점검으로 재개하세요.`);
   }
   if (steps.length === 0) notes.unshift("수동 확인 대기.");
   if (!steps.length && !layersRequested && !lensValues.size) notes.push("작업할 대상과 허용 도구, 적용할 수치·단위를 알려 주세요.");
-  if (!notes.length) notes.push(`미리보기에서 ${focus}의 결과를 원고와 대조하세요. 자동 단계는 실행 전 계획입니다.`);
+  if (!notes.length) notes.push(`미리보기에서 ${focus}의 결과를 원고와 대조하세요. 자동 단계는 실행 전 계획이에요.`);
   return summary(notes.join(" "));
 }

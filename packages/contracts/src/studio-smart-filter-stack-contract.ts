@@ -14,7 +14,7 @@ const StudioWorkAssetAdjustmentParamsSchema = z
     if (Object.keys(params).length > 16) {
       context.addIssue({
         code: "custom",
-        message: "스마트 필터 매개변수가 안전 한도를 넘었습니다.",
+        message: "스마트 필터 매개변수가 안전 한도를 넘었어요.",
       });
     }
   });

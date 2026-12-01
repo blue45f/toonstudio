@@ -16,9 +16,9 @@ interface Receipt { request_id: string; request_digest: string }
 export interface CaptureMetadata { id: string; object: PrivateObjectReference; contentType: string; byteLength: number }
 
 function unavailable() {
-  return new ServiceUnavailableException({ code: "production_changes_unavailable", message: "제작 변경 저장소를 사용할 수 없습니다. migration과 서버 연결을 확인해 주세요. 기존 기록은 초기화하지 않습니다." });
+  return new ServiceUnavailableException({ code: "production_changes_unavailable", message: "제작 변경 저장소를 사용할 수 없어요. migration과 서버 연결을 확인해 주세요. 기존 기록은 초기화하지 않아요." });
 }
-function conflict(message = "다른 관리자가 요청을 변경했습니다. 현재 입력을 보존한 뒤 최신 요청을 다시 열어 주세요.") {
+function conflict(message = "다른 관리자가 요청을 변경했어요. 현재 입력을 보존한 뒤 최신 요청을 다시 열어 주세요.") {
   return new ConflictException({ code: "production_changes_conflict", message });
 }
 export function productionChangeDigest(value: unknown): string {
@@ -34,7 +34,7 @@ function input<T>(schema: { parse(value: unknown): T }, value: unknown): T {
   catch { throw new BadRequestException("제작 변경 요청의 입력 형식·버전·저장 요청 ID를 확인해 주세요."); }
 }
 function decode(row: StoredRequest | undefined): RequestRecord {
-  if (!row) throw new NotFoundException("제작 변경 요청을 찾을 수 없습니다.");
+  if (!row) throw new NotFoundException("제작 변경 요청을 찾을 수 없어요.");
   const parsed = requestRecordSchema.safeParse(row.document);
   if (!parsed.success || parsed.data.id !== row.id || parsed.data.version !== row.version) throw unavailable();
   return parsed.data;
@@ -44,7 +44,7 @@ function workflow<T>(action: () => T): T {
   catch (error) { throw new BadRequestException(error instanceof Error ? error.message : "변경 상태와 증빙을 확인해 주세요."); }
 }
 function requireId(id: string) {
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(id)) throw new BadRequestException("유효한 요청 ID가 필요합니다.");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(id)) throw new BadRequestException("유효한 요청 ID가 필요해요.");
 }
 
 /** 제작 변경의 기록만 저장한다. 소스 코드·배포·운영 제작 데이터를 실행하지 않는다. */
@@ -72,10 +72,10 @@ export class AdminProductionChangesRepository {
   }
 
   private async actor(client: PoolClient, userId: string, write = false): Promise<Actor> {
-    if (typeof userId !== "string" || !userId.trim() || userId.length > 256) throw new ForbiddenException("로그인이 필요합니다.");
+    if (typeof userId !== "string" || !userId.trim() || userId.length > 256) throw new ForbiddenException("로그인이 필요해요.");
     const row = (await client.query<{ role: string; name: string | null }>(
       `SELECT role,name FROM "user" WHERE id=$1 AND status='active' FOR SHARE`, [userId])).rows[0];
-    if (!row || (row.role !== "admin" && (write || row.role !== "operator"))) throw new ForbiddenException("제작 변경 조회는 활성 관리자·운영자, 수정은 관리자 권한이 필요합니다.");
+    if (!row || (row.role !== "admin" && (write || row.role !== "operator"))) throw new ForbiddenException("제작 변경 조회는 활성 관리자·운영자, 수정은 관리자 권한이 필요해요.");
     return { userId, displayName: (row.name?.trim() || userId).slice(0, 240) };
   }
 
@@ -100,7 +100,7 @@ export class AdminProductionChangesRepository {
     await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", [`production-change:${userId}:${mutationId}`]);
     const previous = (await client.query<Receipt>(`SELECT request_id,request_digest FROM admin_production_change_audit WHERE actor_id=$1 AND mutation_id=$2`, [userId, mutationId])).rows[0];
     if (!previous) return null;
-    if (previous.request_digest !== digest) throw conflict("같은 저장 요청 ID에 다른 내용이 전달됐습니다. 입력을 보존하고 새 요청으로 저장해 주세요.");
+    if (previous.request_digest !== digest) throw conflict("같은 저장 요청 ID에 다른 내용이 전달됐어요. 입력을 보존하고 새 요청으로 저장해 주세요.");
     // 재전송 응답은 과거 사본이 아니라 현재 상태를 반환한다.
     return this.load(client, previous.request_id);
   }
@@ -111,7 +111,7 @@ export class AdminProductionChangesRepository {
   private async checkSize(client: PoolClient, record: RequestRecord) {
     const bytes = (await client.query<{ bytes: number }>("SELECT octet_length($1::jsonb::text)::integer AS bytes", [JSON.stringify(record)])).rows[0]?.bytes;
     if (!Number.isSafeInteger(bytes) || bytes < 2) throw unavailable();
-    if (bytes > PRODUCTION_CHANGE_RECORD_MAX_BYTES) throw new BadRequestException("변경 요청과 이력이 2MiB 저장 한도를 넘습니다. 원본을 보존하고 후속 요청을 만들어 주세요.");
+    if (bytes > PRODUCTION_CHANGE_RECORD_MAX_BYTES) throw new BadRequestException("변경 요청과 이력이 2MiB 저장 한도를 넘어요. 원본을 보존하고 후속 요청을 만들어 주세요.");
   }
 
   read(userId: string): Promise<{ requests: RequestRecord[] }> {
@@ -158,7 +158,7 @@ export class AdminProductionChangesRepository {
       if (replay) return { request: replay };
       const before = await this.load(client, id, true);
       if (before.version !== command.expectedVersion) throw conflict();
-      if (before.version >= MAX_VERSION) throw conflict("버전 한도에 도달했습니다. 기록을 보존한 뒤 후속 요청을 만들어 주세요.");
+      if (before.version >= MAX_VERSION) throw conflict("버전 한도에 도달했어요. 기록을 보존한 뒤 후속 요청을 만들어 주세요.");
       const at = await this.now(client);
       const after = workflow(() => "data" in command ? updateRecord(before, command.data, actor, at) : transitionRecord(before, { status: command.status, note: command.note }, actor, at));
       await this.checkSize(client, after);
@@ -183,7 +183,7 @@ export class AdminProductionChangesRepository {
       await this.actor(client, userId);
       const row = (await client.query<{ id: string; object_reference: unknown; content_type: string; byte_length: number }>(
         "SELECT id,object_reference,content_type,byte_length FROM admin_production_change_capture WHERE id=$1", [id])).rows[0];
-      if (!row) throw new NotFoundException("저장된 캡처를 찾을 수 없습니다.");
+      if (!row) throw new NotFoundException("저장된 캡처를 찾을 수 없어요.");
       const parsed = PrivateObjectReferenceSchema.safeParse(row.object_reference);
       if (!parsed.success || parsed.data.contentType !== row.content_type || parsed.data.byteLength !== row.byte_length) throw unavailable();
       return { id, object: parsed.data, contentType: row.content_type, byteLength: row.byte_length };

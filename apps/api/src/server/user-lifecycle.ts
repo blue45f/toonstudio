@@ -77,11 +77,11 @@ export function normalizeSessionVersion(value: unknown): number {
 }
 
 export function getUserAuthBlock(row: { status?: string | null } | null | undefined): string | null {
-  if (!row) return "사용자 정보를 확인할 수 없습니다.";
+  if (!row) return "사용자 정보를 확인할 수 없어요.";
   const status = normalizeUserAccountStatus(row.status);
-  if (status === "deleted") return "탈퇴한 계정입니다.";
-  if (status === "merged") return "다른 계정으로 통합된 계정입니다.";
-  if (status === "suspended") return "정지된 계정입니다. 운영팀에 문의해 주세요.";
+  if (status === "deleted") return "탈퇴한 계정이에요.";
+  if (status === "merged") return "다른 계정으로 통합된 계정이에요.";
+  if (status === "suspended") return "정지된 계정이에요. 운영팀에 문의해 주세요.";
   return null;
 }
 

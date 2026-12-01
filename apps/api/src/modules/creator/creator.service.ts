@@ -164,7 +164,7 @@ function creatorLinked3dPassAssetFenceConflict(
 ): ConflictException {
   return new ConflictException({
     code: "creator_linked_3d_pass_asset_fence_failed",
-    message: "연결된 3D 패스와 작품의 immutable PNG 자산이 일치하지 않습니다.",
+    message: "연결된 3D 패스와 작품의 immutable PNG 자산이 일치하지 않아요.",
     assetFenceCode: error.code,
   });
 }
@@ -172,7 +172,7 @@ function creatorLinked3dPassAssetFenceConflict(
 function creatorDraftCollaborationStatusLockedConflict(): ConflictException {
   return new ConflictException({
     code: CREATOR_DRAFT_COLLABORATION_STATUS_LOCKED_CODE,
-    message: "임시 작업실의 게시 상태는 저장 승격 단계에서만 변경할 수 있습니다.",
+    message: "임시 작업실의 게시 상태는 저장 승격 단계에서만 변경할 수 있어요.",
   });
 }
 
@@ -182,8 +182,8 @@ function creatorPublicationMediaUnavailable(
   return new ServiceUnavailableException({
     code: "creator_publication_media_unavailable",
     message: recoverableWorkId
-      ? "이미지는 공개되지 않았고 복구 가능한 임시 저장본만 남았습니다. 잠시 후 다시 시도해 주세요."
-      : "작품 이미지를 안전한 저장소에 보관하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+      ? "이미지는 공개되지 않았고 복구 가능한 임시 저장본만 남았어요. 잠시 후 다시 시도해 주세요."
+      : "작품 이미지를 안전한 저장소에 보관하지 못했어요. 잠시 후 다시 시도해 주세요.",
     ...(recoverableWorkId ? { recoverableWorkId } : {}),
   });
 }
@@ -194,8 +194,8 @@ function creatorPublicationMediaInputInvalid(
   return new BadRequestException({
     code: "creator_publication_media_invalid",
     message: error.reason === "mutation-too-large"
-      ? "한 번에 저장하는 작품 이미지의 총 용량은 96MB 이하여야 합니다."
-      : "지원하지 않거나 손상된 작품 이미지 데이터가 포함되어 있습니다.",
+      ? "한 번에 저장하는 작품 이미지의 총 용량은 96MB 이하여야 해요."
+      : "지원하지 않거나 손상된 작품 이미지 데이터가 포함되어 있어요.",
   });
 }
 
@@ -215,7 +215,7 @@ function rethrowCreatorPublicationMediaError(
   if (error instanceof CreatorPublicationMediaForbiddenError) {
     throw new ForbiddenException({
       code: "creator_publication_media_forbidden",
-      message: "작성자만 작품 이미지를 저장하거나 확인할 수 있습니다.",
+      message: "작성자만 작품 이미지를 저장하거나 확인할 수 있어요.",
     });
   }
   throw error;
@@ -339,7 +339,7 @@ export class CreatorService {
   }
 
   async listWorks(q: CreatorWorkListQueryDto, viewerId?: string) {
-    if (q.bookmarked && !viewerId) throw new ForbiddenException("북마크 목록은 로그인 후 볼 수 있습니다.");
+    if (q.bookmarked && !viewerId) throw new ForbiddenException("북마크 목록은 로그인 후 볼 수 있어요.");
     const works = await listWorks({
       titleId: q.titleId ?? undefined,
       userId: q.userId ?? undefined,
@@ -364,7 +364,7 @@ export class CreatorService {
 
   async getWork(id: string, viewerId?: string) {
     const work = await getWork(id, viewerId);
-    if (!work) throw new NotFoundException("작품을 찾을 수 없습니다.");
+    if (!work) throw new NotFoundException("작품을 찾을 수 없어요.");
     // 소유자가 편집/미리보기로 새로고침하는 횟수는 공개 조회수에 포함하지 않는다.
     if (!work.isOwner) await bumpViews(work.id);
     const canUsePublicMedia = !work.isOwner || await this.publiclyReadableWork(work.id);
@@ -378,7 +378,7 @@ export class CreatorService {
     viewerId?: string
   ) {
     const work = await getWork(id, viewerId);
-    if (!work) throw new NotFoundException("작품 이미지를 찾을 수 없습니다.");
+    if (!work) throw new NotFoundException("작품 이미지를 찾을 수 없어요.");
     const value = target.kind === "cover"
       ? work.cover
       : work.pages[target.pageIndex];
@@ -387,12 +387,12 @@ export class CreatorService {
 
     if (inlineMedia) {
       if (inlineMedia.sha256 !== expectedDigest) {
-        throw new NotFoundException("작품 이미지가 변경되었거나 존재하지 않습니다.");
+        throw new NotFoundException("작품 이미지가 변경되었거나 존재하지 않아요.");
       }
     } else {
       const immutablePath = creatorWorkMediaPath(id, target, expectedDigest);
       if (value !== immutablePath) {
-        throw new NotFoundException("작품 이미지가 변경되었거나 존재하지 않습니다.");
+        throw new NotFoundException("작품 이미지가 변경되었거나 존재하지 않아요.");
       }
       if (!this.publicationMedia) throw creatorPublicationMediaUnavailable();
       try {
@@ -401,11 +401,11 @@ export class CreatorService {
         rethrowCreatorPublicationMediaError(error);
       }
       if (!media) {
-        throw new NotFoundException("작품 이미지가 변경되었거나 존재하지 않습니다.");
+        throw new NotFoundException("작품 이미지가 변경되었거나 존재하지 않아요.");
       }
     }
     if (!media) {
-      throw new NotFoundException("작품 이미지가 변경되었거나 존재하지 않습니다.");
+      throw new NotFoundException("작품 이미지가 변경되었거나 존재하지 않아요.");
     }
 
     const publiclyReadable = !work.isOwner || await this.publiclyReadableWork(work.id);
@@ -480,7 +480,7 @@ export class CreatorService {
       if (recoverableWorkId) {
         throw creatorPublicationMediaUnavailable(recoverableWorkId);
       }
-      throw userFacingException(error, "작품을 저장할 수 없습니다.");
+      throw userFacingException(error, "작품을 저장할 수 없어요.");
     }
   }
 
@@ -525,7 +525,7 @@ export class CreatorService {
       if (error instanceof CreatorWorkRevisionConflictError) {
         throw new ConflictException({
           code: "creator_work_revision_conflict",
-          message: "다른 저장이 먼저 반영되었습니다. 작품을 다시 불러온 뒤 변경 내용을 확인해 주세요.",
+          message: "다른 저장이 먼저 반영됐어요. 작품을 다시 불러온 뒤 변경 내용을 확인해 주세요.",
           currentRevision: error.currentRevision,
         });
       }
@@ -535,7 +535,7 @@ export class CreatorService {
       if (error instanceof StudioLinked3dPassAssetFenceError) {
         throw creatorLinked3dPassAssetFenceConflict(error);
       }
-      throw isStudioRolePipelineBoundaryError(error) ? error : userFacingException(error, "작품을 수정할 수 없습니다.");
+      throw isStudioRolePipelineBoundaryError(error) ? error : userFacingException(error, "작품을 수정할 수 없어요.");
     }
   }
 
@@ -544,9 +544,9 @@ export class CreatorService {
       return await listWorkRevisions(userId, id, limit);
     } catch (error) {
       if (error instanceof CreatorWorkRevisionNotFoundError) {
-        throw new NotFoundException("작품 revision을 찾을 수 없습니다.");
+        throw new NotFoundException("작품 revision을 찾을 수 없어요.");
       }
-      throw new BadRequestException("작품 revision을 불러올 수 없습니다.");
+      throw new BadRequestException("작품 revision을 불러올 수 없어요.");
     }
   }
 
@@ -555,9 +555,9 @@ export class CreatorService {
       return await getWorkRevision(userId, id, revision);
     } catch (error) {
       if (error instanceof CreatorWorkRevisionNotFoundError) {
-        throw new NotFoundException("작품 revision을 찾을 수 없습니다.");
+        throw new NotFoundException("작품 revision을 찾을 수 없어요.");
       }
-      throw new BadRequestException("작품 revision을 불러올 수 없습니다.");
+      throw new BadRequestException("작품 revision을 불러올 수 없어요.");
     }
   }
 
@@ -568,9 +568,9 @@ export class CreatorService {
       );
     } catch (error) {
       if (error instanceof CreatorWorkRevisionNotFoundError) {
-        throw new NotFoundException("작품 revision을 찾을 수 없습니다.");
+        throw new NotFoundException("작품 revision을 찾을 수 없어요.");
       }
-      throw new BadRequestException("작품 revision 비교 정보를 불러올 수 없습니다.");
+      throw new BadRequestException("작품 revision 비교 정보를 불러올 수 없어요.");
     }
   }
 
@@ -581,17 +581,17 @@ export class CreatorService {
       if (error instanceof CreatorWorkRevisionConflictError) {
         throw new ConflictException({
           code: "creator_work_revision_conflict",
-          message: "다른 저장이 먼저 반영되었습니다. 작품을 다시 불러온 뒤 복원을 다시 시도해 주세요.",
+          message: "다른 저장이 먼저 반영됐어요. 작품을 다시 불러온 뒤 복원을 다시 시도해 주세요.",
           currentRevision: error.currentRevision,
         });
       }
       if (error instanceof CreatorWorkRevisionNotFoundError) {
-        throw new NotFoundException("작품 revision을 찾을 수 없습니다.");
+        throw new NotFoundException("작품 revision을 찾을 수 없어요.");
       }
       if (error instanceof StudioLinked3dPassAssetFenceError) {
         throw creatorLinked3dPassAssetFenceConflict(error);
       }
-      throw isStudioRolePipelineBoundaryError(error) ? error : new BadRequestException("작품 revision을 복원할 수 없습니다.");
+      throw isStudioRolePipelineBoundaryError(error) ? error : new BadRequestException("작품 revision을 복원할 수 없어요.");
     }
   }
 
@@ -609,7 +609,7 @@ export class CreatorService {
     if (validated.ownerScopeKey !== userId) {
       throw new ForbiddenException({
         code: "creator_draft_collaboration_owner_mismatch",
-        message: "현재 계정의 초안만 공유할 수 있습니다.",
+        message: "현재 계정의 초안만 공유할 수 있어요.",
       });
     }
     try {
@@ -635,7 +635,7 @@ export class CreatorService {
   ) {
     const validated = PromoteCreatorDraftCollaborationRoomSchema.parse(body);
     if (validated.ownerScopeKey !== userId) {
-      throw new NotFoundException("임시 협업 작업실을 찾을 수 없습니다.");
+      throw new NotFoundException("임시 협업 작업실을 찾을 수 없어요.");
     }
     try {
       return CreatorDraftCollaborationRoomResponseSchema.parse(
@@ -746,7 +746,7 @@ export class CreatorService {
       throw new HttpException(
         {
           code: "creator_team_invite_rate_limited",
-          message: "팀 초대 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+          message: "팀 초대 요청이 너무 많아요. 잠시 후 다시 시도해 주세요.",
         },
         HttpStatus.TOO_MANY_REQUESTS
       );
@@ -838,7 +838,7 @@ export class CreatorService {
       return result;
     } catch (error) {
       if (error instanceof HttpException) throw error;
-      throw userFacingException(error, "작품을 삭제할 수 없습니다.");
+      throw userFacingException(error, "작품을 삭제할 수 없어요.");
     }
   }
 
@@ -846,7 +846,7 @@ export class CreatorService {
     try {
       return await toggleLike(userId, workId);
     } catch (error) {
-      throw userFacingException(error, "좋아요를 처리할 수 없습니다.");
+      throw userFacingException(error, "좋아요를 처리할 수 없어요.");
     }
   }
 
@@ -854,14 +854,14 @@ export class CreatorService {
   async toggleBookmark(userId: string, workId: string) {
     if (!rateLimit(`creator-work-bookmark:${userId}`, 240, 60 * 60_000)) {
       throw new HttpException(
-        "북마크 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+        "북마크 요청이 너무 많아요. 잠시 후 다시 시도해 주세요.",
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
     try {
       return await toggleCreatorWorkBookmark(userId, workId);
     } catch (error) {
-      throw userFacingException(error, "북마크를 처리할 수 없습니다.");
+      throw userFacingException(error, "북마크를 처리할 수 없어요.");
     }
   }
 
@@ -869,7 +869,7 @@ export class CreatorService {
     try {
       return await listCreatorWorkReleases(workId, viewerId);
     } catch (error) {
-      throw userFacingException(error, "작품 릴리스를 찾을 수 없습니다.", (message) => new NotFoundException(message));
+      throw userFacingException(error, "작품 릴리스를 찾을 수 없어요.", (message) => new NotFoundException(message));
     }
   }
 
@@ -877,7 +877,7 @@ export class CreatorService {
     try {
       return await createCreatorWorkRelease(userId, workId);
     } catch (error) {
-      throw userFacingException(error, "작품 릴리스를 만들 수 없습니다.");
+      throw userFacingException(error, "작품 릴리스를 만들 수 없어요.");
     }
   }
 
@@ -885,7 +885,7 @@ export class CreatorService {
     try {
       return await listCreatorExternalPublications(workId, viewerId);
     } catch (error) {
-      throw userFacingException(error, "외부 게시 기록을 찾을 수 없습니다.", (message) => new NotFoundException(message));
+      throw userFacingException(error, "외부 게시 기록을 찾을 수 없어요.", (message) => new NotFoundException(message));
     }
   }
 
@@ -896,14 +896,14 @@ export class CreatorService {
   ) {
     if (!rateLimit(`creator-external-publication:${userId}`, 120, 60 * 60_000)) {
       throw new HttpException(
-        "외부 게시 기록 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+        "외부 게시 기록 요청이 너무 많아요. 잠시 후 다시 시도해 주세요.",
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
     try {
       return await saveCreatorExternalPublication(userId, workId, body);
     } catch (error) {
-      throw userFacingException(error, "외부 게시 기록을 저장할 수 없습니다.");
+      throw userFacingException(error, "외부 게시 기록을 저장할 수 없어요.");
     }
   }
 
@@ -915,21 +915,21 @@ export class CreatorService {
     try {
       return await removeCreatorExternalPublication(userId, workId, publicationId);
     } catch (error) {
-      throw userFacingException(error, "외부 게시 기록을 정리할 수 없습니다.");
+      throw userFacingException(error, "외부 게시 기록을 정리할 수 없어요.");
     }
   }
 
   async reportWork(userId: string, workId: string, body: ReportCreatorWorkDto) {
     if (!rateLimit(`creator-work-report:${userId}`, 20, 24 * 60 * 60_000)) {
       throw new HttpException(
-        "오늘 제출할 수 있는 작품 신고 수를 초과했습니다.",
+        "오늘 제출할 수 있는 작품 신고 수를 초과했어요.",
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
     try {
       return await reportCreatorWork(userId, workId, body);
     } catch (error) {
-      throw userFacingException(error, "작품을 신고할 수 없습니다.");
+      throw userFacingException(error, "작품을 신고할 수 없어요.");
     }
   }
 
@@ -942,7 +942,7 @@ export class CreatorService {
     const parentId = parseCreatorCommentParentId(input?.parentId);
     if (!rateLimit(`creator-work-comment:${userId}`, 40, 10 * 60_000)) {
       throw new HttpException(
-        "댓글 작성이 너무 잦습니다. 잠시 후 다시 시도해 주세요.",
+        "댓글 작성이 너무 잦아요. 잠시 후 다시 시도해 주세요.",
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
@@ -956,14 +956,14 @@ export class CreatorService {
       );
       return comment;
     } catch (error) {
-      throw userFacingException(error, "댓글을 작성할 수 없습니다.");
+      throw userFacingException(error, "댓글을 작성할 수 없어요.");
     }
   }
 
   async updateComment(userId: string, workId: string, commentId: string, body: unknown) {
     if (!rateLimit(`creator-work-comment-edit:${userId}`, 80, 10 * 60_000)) {
       throw new HttpException(
-        "댓글 수정이 너무 잦습니다. 잠시 후 다시 시도해 주세요.",
+        "댓글 수정이 너무 잦아요. 잠시 후 다시 시도해 주세요.",
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
@@ -971,7 +971,7 @@ export class CreatorService {
     try {
       return await updateComment(userId, workId, commentId, text);
     } catch (error) {
-      throw userFacingException(error, "댓글을 수정할 수 없습니다.");
+      throw userFacingException(error, "댓글을 수정할 수 없어요.");
     }
   }
 
@@ -983,7 +983,7 @@ export class CreatorService {
   ) {
     if (!rateLimit(`creator-work-comment-delete:${userId}`, 80, 10 * 60_000)) {
       throw new HttpException(
-        "댓글 삭제 요청이 너무 잦습니다. 잠시 후 다시 시도해 주세요.",
+        "댓글 삭제 요청이 너무 잦아요. 잠시 후 다시 시도해 주세요.",
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
@@ -999,21 +999,21 @@ export class CreatorService {
       }
       return result;
     } catch (error) {
-      throw userFacingException(error, "댓글을 삭제할 수 없습니다.");
+      throw userFacingException(error, "댓글을 삭제할 수 없어요.");
     }
   }
 
   async toggleCommentLike(userId: string, workId: string, commentId: string) {
     if (!rateLimit(`creator-work-comment-like:${userId}`, 120, 10 * 60_000)) {
       throw new HttpException(
-        "댓글 반응이 너무 잦습니다. 잠시 후 다시 시도해 주세요.",
+        "댓글 반응이 너무 잦아요. 잠시 후 다시 시도해 주세요.",
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
     try {
       return await toggleCommentLike(userId, workId, commentId);
     } catch (error) {
-      throw userFacingException(error, "댓글 반응을 처리할 수 없습니다.");
+      throw userFacingException(error, "댓글 반응을 처리할 수 없어요.");
     }
   }
 
@@ -1050,18 +1050,18 @@ export class CreatorService {
       return await getSharedAssetContent(id, viewerId, reviewerAccess);
     } catch {
       // Do not reveal whether an id exists but is hidden/rejected or belongs to another owner.
-      throw new NotFoundException("사용할 수 있는 공개 에셋을 찾지 못했습니다.");
+      throw new NotFoundException("사용할 수 있는 공개 소재를 찾지 못했어요.");
     }
   }
 
   async publishAsset(userId: string, body: PublishCreatorAssetDto) {
     if (!rateLimit(`creator-asset-publish:${userId}`, 30, 60 * 60_000)) {
-      throw new HttpException("에셋 공유 한도에 도달했습니다. 잠시 후 다시 시도해 주세요.", HttpStatus.TOO_MANY_REQUESTS);
+      throw new HttpException("소재 공유 한도에 도달했어요. 잠시 후 다시 시도해 주세요.", HttpStatus.TOO_MANY_REQUESTS);
     }
     try {
       return await publishAsset(userId, body);
     } catch (error) {
-      throw userFacingException(error, "에셋을 공유할 수 없습니다.");
+      throw userFacingException(error, "소재를 공유할 수 없어요.");
     }
   }
 
@@ -1076,7 +1076,7 @@ export class CreatorService {
       return await generateImageAsset((body ?? {}) as Record<string, unknown>);
     } catch (error) {
       if (error instanceof HttpException) throw error;
-      throw userFacingException(error, "이미지를 생성할 수 없습니다.");
+      throw userFacingException(error, "이미지를 생성할 수 없어요.");
     }
   }
 
@@ -1084,18 +1084,18 @@ export class CreatorService {
     try {
       return await deleteSharedAsset(userId, id, isAdmin);
     } catch (error) {
-      throw userFacingException(error, "에셋을 삭제할 수 없습니다.");
+      throw userFacingException(error, "소재를 삭제할 수 없어요.");
     }
   }
 
   async reportSharedAsset(userId: string, id: string, body: ReportCreatorAssetDto) {
     if (!rateLimit(`creator-asset-report:${userId}`, 20, 24 * 60 * 60_000)) {
-      throw new HttpException("오늘 제출할 수 있는 에셋 신고 수를 초과했습니다.", HttpStatus.TOO_MANY_REQUESTS);
+      throw new HttpException("오늘 제출할 수 있는 소재 신고 수를 초과했어요.", HttpStatus.TOO_MANY_REQUESTS);
     }
     try {
       return await reportSharedAsset(userId, id, body);
     } catch (error) {
-      throw userFacingException(error, "에셋을 신고할 수 없습니다.");
+      throw userFacingException(error, "소재를 신고할 수 없어요.");
     }
   }
 
@@ -1107,13 +1107,13 @@ export class CreatorService {
     try {
       return await moderateSharedAsset(userId, id, body);
     } catch (error) {
-      throw userFacingException(error, "에셋을 검수할 수 없습니다.");
+      throw userFacingException(error, "소재를 검수할 수 없어요.");
     }
   }
 
   async useSharedAsset(userId: string, id: string) {
     if (!rateLimit(`creator-asset-use-user:${userId}`, 240, 60 * 60_000)) {
-      throw new HttpException("에셋 사용 기록 요청이 너무 많습니다.", HttpStatus.TOO_MANY_REQUESTS);
+      throw new HttpException("소재 사용 기록 요청이 너무 많아요.", HttpStatus.TOO_MANY_REQUESTS);
     }
     // Popularity is a coarse unique-use signal, not a click counter. This also prevents one signed
     // session from inflating a card indefinitely; a shared store can replace this process-local
@@ -1136,7 +1136,7 @@ export class CreatorService {
 
   async getSeries(id: string, viewerId?: string) {
     const series = await getSeries(id, viewerId);
-    if (!series) throw new NotFoundException("시리즈를 찾을 수 없습니다.");
+    if (!series) throw new NotFoundException("시리즈를 찾을 수 없어요.");
     return series;
   }
 
@@ -1144,7 +1144,7 @@ export class CreatorService {
     try {
       return await createSeries(userId, (body ?? {}) as Record<string, unknown>);
     } catch (error) {
-      throw userFacingException(error, "시리즈를 만들 수 없습니다.");
+      throw userFacingException(error, "시리즈를 만들 수 없어요.");
     }
   }
 
@@ -1152,7 +1152,7 @@ export class CreatorService {
     try {
       return await updateSeries(userId, id, (body ?? {}) as Record<string, unknown>);
     } catch (error) {
-      throw userFacingException(error, "시리즈를 수정할 수 없습니다.");
+      throw userFacingException(error, "시리즈를 수정할 수 없어요.");
     }
   }
 
@@ -1160,7 +1160,7 @@ export class CreatorService {
     try {
       return await deleteSeries(userId, id, isAdmin);
     } catch (error) {
-      throw userFacingException(error, "시리즈를 삭제할 수 없습니다.");
+      throw userFacingException(error, "시리즈를 삭제할 수 없어요.");
     }
   }
 
@@ -1171,7 +1171,7 @@ export class CreatorService {
 
   async getChallenge(key: string, viewerId?: string) {
     const challenge = await getChallenge(key, viewerId);
-    if (!challenge) throw new NotFoundException("챌린지를 찾을 수 없습니다.");
+    if (!challenge) throw new NotFoundException("챌린지를 찾을 수 없어요.");
     return challenge;
   }
 
@@ -1180,13 +1180,13 @@ export class CreatorService {
     try {
       return await toggleFollow(followerId, creatorId);
     } catch (error) {
-      throw userFacingException(error, "팔로우를 처리할 수 없습니다.");
+      throw userFacingException(error, "팔로우를 처리할 수 없어요.");
     }
   }
 
   async getCreatorProfile(userId: string, viewerId?: string) {
     const profile = await getCreatorPublicProfile(userId, viewerId);
-    if (!profile) throw new NotFoundException("회원을 찾을 수 없습니다.");
+    if (!profile) throw new NotFoundException("회원을 찾을 수 없어요.");
     return profile;
   }
 
@@ -1215,7 +1215,7 @@ export class CreatorService {
       throw new HttpException(
         {
           code: "creator_draft_collaboration_rate_limited",
-          message: "임시 협업 작업실을 너무 자주 만들고 있습니다. 잠시 후 다시 시도해 주세요.",
+          message: "임시 협업 작업실을 너무 자주 만들고 있어요. 잠시 후 다시 시도해 주세요.",
           retryAfterSeconds: Math.ceil(error.retryAfterMs / 1_000),
         },
         HttpStatus.TOO_MANY_REQUESTS
@@ -1225,19 +1225,19 @@ export class CreatorService {
       throw new HttpException(
         {
           code: "creator_draft_collaboration_room_limit",
-          message: "사용 중인 임시 협업 작업실이 너무 많습니다. 기존 초안을 저장하거나 정리해 주세요.",
+          message: "사용 중인 임시 협업 작업실이 너무 많아요. 기존 초안을 저장하거나 정리해 주세요.",
         },
         HttpStatus.TOO_MANY_REQUESTS
       );
     }
     if (error instanceof CreatorDraftCollaborationRoomNotFoundError) {
-      throw new NotFoundException("임시 협업 작업실을 찾을 수 없습니다.");
+      throw new NotFoundException("임시 협업 작업실을 찾을 수 없어요.");
     }
     if (error instanceof CreatorDraftCollaborationRoomExpiredError) {
       throw new HttpException(
         {
           code: "creator_draft_collaboration_room_expired",
-          message: "임시 협업 작업실이 만료되었습니다. 새 공유 작업실을 만들어 주세요.",
+          message: "임시 협업 작업실이 만료됐어요. 새 공유 작업실을 만들어 주세요.",
         },
         HttpStatus.GONE
       );
@@ -1245,7 +1245,7 @@ export class CreatorService {
     if (error instanceof CreatorDraftCollaborationMutationReuseError) {
       throw new ConflictException({
         code: "creator_draft_collaboration_mutation_reused",
-        message: "같은 요청 식별자가 다른 초안 작업에 이미 사용되었습니다.",
+        message: "같은 요청 식별자가 다른 초안 작업에 이미 사용됐어요.",
       });
     }
     if (error instanceof CreatorDraftCollaborationTargetMismatchError) {
@@ -1253,35 +1253,35 @@ export class CreatorService {
         code: "creator_draft_collaboration_target_mismatch",
         message:
           operation === "promote"
-            ? "임시 작업실과 저장할 작품이 일치하지 않습니다."
-            : "초안 협업 요청 범위가 현재 계정과 일치하지 않습니다.",
+            ? "임시 작업실과 저장할 작품이 일치하지 않아요."
+            : "초안 협업 요청 범위가 현재 계정과 일치하지 않아요.",
       });
     }
     if (error instanceof CreatorDraftCollaborationGraphConflictError) {
       throw new ConflictException({
         code: "creator_draft_collaboration_graph_conflict",
-        message: "협업 상태가 먼저 변경되었습니다. 최신 작업실 상태를 다시 확인해 주세요.",
+        message: "협업 상태가 먼저 변경됐어요. 최신 작업실 상태를 다시 확인해 주세요.",
         currentGraphRevision: error.currentGraphRevision,
       });
     }
     if (error instanceof CreatorDraftCollaborationWorkRevisionConflictError) {
       throw new ConflictException({
         code: "creator_draft_collaboration_work_revision_conflict",
-        message: "저장할 작품이 먼저 변경되었습니다. 최신 revision으로 다시 시도해 주세요.",
+        message: "저장할 작품이 먼저 변경됐어요. 최신 revision으로 다시 시도해 주세요.",
         currentWorkRevision: error.currentWorkRevision,
       });
     }
     if (error instanceof StudioLinked3dPassAssetFenceError) {
       throw new ConflictException({
         code: "creator_draft_collaboration_asset_fence_failed",
-        message: "연결된 3D 패스와 업로드된 원본 자산이 일치하지 않습니다.",
+        message: "연결된 3D 패스와 업로드된 원본 자산이 일치하지 않아요.",
         assetFenceCode: error.code,
       });
     }
     if (error instanceof CreatorDraftCollaborationAlreadyPromotedError) {
       throw new ConflictException({
         code: "creator_draft_collaboration_already_promoted",
-        message: "이미 다른 저장 요청으로 작품 승격이 완료되었습니다.",
+        message: "이미 다른 저장 요청으로 작품 승격이 완료됐어요.",
         currentGraphRevision: error.currentGraphRevision,
       });
     }
@@ -1294,7 +1294,7 @@ export class CreatorService {
     );
     throw new ServiceUnavailableException({
       code: "creator_draft_collaboration_unavailable",
-      message: "임시 협업 작업실을 처리할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+      message: "임시 협업 작업실을 처리할 수 없어요. 잠시 후 다시 시도해 주세요.",
     });
   }
 
@@ -1309,26 +1309,26 @@ export class CreatorService {
       if (error instanceof CreatorCollaborationNotFoundError) {
         throw new NotFoundException(
           error.code === "work_not_found"
-            ? "작품을 찾을 수 없습니다."
+            ? "작품을 찾을 수 없어요."
             : error.code === "member_not_found"
-              ? "팀원을 찾을 수 없습니다."
-              : "대기 중인 초대를 찾을 수 없습니다."
+              ? "팀원을 찾을 수 없어요."
+              : "대기 중인 초대를 찾을 수 없어요."
         );
       }
       if (error instanceof CreatorCollaborationForbiddenError) {
         const messages: Record<typeof error.code, string> = {
-          team_access_denied: "이 작품의 팀 목록을 볼 권한이 없습니다.",
-          member_management_denied: "팀원을 관리할 권한이 없습니다.",
-          document_access_denied: "이 작품의 원본 문서를 볼 권한이 없습니다.",
-          document_edit_denied: "이 작품의 원본 문서를 저장할 권한이 없습니다.",
-          document_owner_fields_denied: "게시 상태와 연결 작품은 작품 소유자만 변경할 수 있습니다.",
+          team_access_denied: "이 작품의 팀 목록을 볼 권한이 없어요.",
+          member_management_denied: "팀원을 관리할 권한이 없어요.",
+          document_access_denied: "이 작품의 원본 문서를 볼 권한이 없어요.",
+          document_edit_denied: "이 작품의 원본 문서를 저장할 권한이 없어요.",
+          document_owner_fields_denied: "게시 상태와 연결 작품은 작품 소유자만 변경할 수 있어요.",
         };
         throw new ForbiddenException(messages[error.code]);
       }
       if (error instanceof CreatorCollaborationRevisionConflictError) {
         throw new ConflictException({
           code: "creator_work_revision_conflict",
-          message: "다른 팀원이 먼저 저장했습니다. 최신 문서를 불러온 뒤 변경 내용을 다시 확인해 주세요.",
+          message: "다른 팀원이 먼저 저장했어요. 최신 문서를 불러온 뒤 변경 내용을 다시 확인해 주세요.",
           currentRevision: error.currentRevision,
         });
       }
@@ -1336,7 +1336,7 @@ export class CreatorService {
         throw new ConflictException({
           code: "creator_crdt_sequence_conflict",
           message:
-            "동기화 확인 후 다른 팀 편집이 먼저 저장됐습니다. 최신 원고를 맞춘 뒤 다시 저장해 주세요.",
+            "동기화 확인 후 다른 팀 편집이 먼저 저장됐어요. 최신 원고를 맞춘 뒤 다시 저장해 주세요.",
           currentCrdtServerSequence: error.currentServerSequence.toString(),
         });
       }
@@ -1348,24 +1348,24 @@ export class CreatorService {
       }
       if (error instanceof CreatorCollaborationConflictError) {
         const messages: Record<typeof error.code, string> = {
-          member_already_active: "이미 참여 중인 팀원입니다.",
-          invitation_already_pending: "이미 응답을 기다리는 초대가 있습니다.",
-          invitation_not_pending: "이미 처리되었거나 더 이상 응답할 수 없는 초대입니다.",
-          invitation_changed: "초대 내용이 변경되었습니다. 최신 팀 정보를 불러온 뒤 다시 선택해 주세요.",
-          member_limit_reached: "팀 정원이 가득 찼습니다. 기존 팀원을 정리한 뒤 다시 시도해 주세요.",
-          reinvite_cooldown: "최근 처리된 초대입니다. 잠시 후 다시 시도해 주세요.",
+          member_already_active: "이미 참여 중인 팀원이에요.",
+          invitation_already_pending: "이미 응답을 기다리는 초대가 있어요.",
+          invitation_not_pending: "이미 처리되었거나 더 이상 응답할 수 없는 초대예요.",
+          invitation_changed: "초대 내용이 변경됐어요. 최신 팀 정보를 불러온 뒤 다시 선택해 주세요.",
+          member_limit_reached: "팀 정원이 가득 찼어요. 기존 팀원을 정리한 뒤 다시 시도해 주세요.",
+          reinvite_cooldown: "최근 처리된 초대예요. 잠시 후 다시 시도해 주세요.",
         };
         throw new ConflictException({ code: error.code, message: messages[error.code] });
       }
       if (error instanceof CreatorCollaborationInvalidTargetError) {
         throw new BadRequestException(
           error.code === "invalid_cursor"
-            ? "공유 작품 페이지 커서가 올바르지 않습니다."
+            ? "공유 작품 페이지 커서가 올바르지 않아요."
             : error.code === "owner_or_self_target"
-            ? "작품 소유자 또는 본인은 초대할 수 없습니다."
+            ? "작품 소유자 또는 본인은 초대할 수 없어요."
             : error.code === "target_user_unavailable"
-              ? "초대할 수 있는 활성 회원을 찾지 못했습니다."
-              : "팀 요청 내용이 올바르지 않습니다."
+              ? "초대할 수 있는 활성 회원을 찾지 못했어요."
+              : "팀 요청 내용이 올바르지 않아요."
         );
       }
       if (operationName === "save_shared_document" && error instanceof HttpException) throw error;
@@ -1383,7 +1383,7 @@ export class CreatorService {
         `Creator collaboration ${operationName} failed for work=${JSON.stringify(workId.slice(0, 160))}; cause=${errorType}`,
         sanitizedTrace
       );
-      throw new ServiceUnavailableException("팀 작업 공간을 처리할 수 없습니다. 잠시 후 다시 시도해 주세요.");
+      throw new ServiceUnavailableException("팀 작업 공간을 처리할 수 없어요. 잠시 후 다시 시도해 주세요.");
     }
   }
 }

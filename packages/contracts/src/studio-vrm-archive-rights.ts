@@ -115,7 +115,7 @@ export function createStudioVrmProjectArchiveUseContextReceipt(
     || !CONTENT_CLASSIFICATIONS.has(input.politicalOrReligious)
     || !CONTENT_CLASSIFICATIONS.has(input.antisocialOrHate)
   ) {
-    throw new TypeError("VRM archive 이용 맥락 확인값이 올바르지 않습니다.");
+    throw new TypeError("VRM archive 이용 맥락 확인값이 올바르지 않아요.");
   }
   return deepFreeze({
     schema: "toonstudio.vrm-project-archive-use-context" as const,

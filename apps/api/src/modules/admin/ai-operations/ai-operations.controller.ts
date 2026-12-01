@@ -9,7 +9,7 @@ import { AiOperationsRepository } from "./ai-operations.repository";
 
 function authenticatedActor(value: string | undefined): string {
   if (typeof value !== "string" || !value.trim() || value.length > 256) {
-    throw new ForbiddenException("관리자 로그인이 필요합니다.");
+    throw new ForbiddenException("관리자 로그인이 필요해요.");
   }
   // sessionAuth가 검증 후 주입한 식별자만 사용한다. 역할은 저장소에서 다시 확인한다.
   return value;

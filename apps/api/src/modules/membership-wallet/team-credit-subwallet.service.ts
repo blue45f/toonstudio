@@ -132,7 +132,7 @@ export class TeamCreditSubwalletService {
       throw new BadRequestException("한도를 배정할 어시스턴트 식별자를 입력해 주세요.");
     }
     if (assistantUserId === ownerUserId) {
-      throw new BadRequestException("본인 계정에는 외주 한도를 별도 배정할 필요가 없습니다.");
+      throw new BadRequestException("본인 계정에는 외주 한도를 별도 배정할 필요가 없어요.");
     }
     const workspaceId =
       typeof body?.workspaceId === "string" && body.workspaceId.trim()
@@ -140,7 +140,7 @@ export class TeamCreditSubwalletService {
         : "default-review-room";
     const limitCredits = Math.trunc(Number(body?.limitCredits ?? 0));
     if (!Number.isFinite(limitCredits) || limitCredits < 10 || limitCredits > 20_000) {
-      throw new BadRequestException("배정 한도는 10 C 이상 20,000 C 이하 정수여야 합니다.");
+      throw new BadRequestException("배정 한도는 10 C 이상 20,000 C 이하 정수여야 해요.");
     }
     const assistantNickname =
       typeof body?.assistantNickname === "string" && body.assistantNickname.trim()
@@ -185,22 +185,22 @@ export class TeamCreditSubwalletService {
     const assistantUserId = requireUserId(assistantUserIdValue);
     const amount = Math.trunc(Number(body?.amountCredits ?? 0));
     if (!Number.isFinite(amount) || amount <= 0) {
-      throw new BadRequestException("차감할 크레딧 수량은 1 C 이상이어야 합니다.");
+      throw new BadRequestException("차감할 크레딧 수량은 1 C 이상이어야 해요.");
     }
     const all = await this.store.listAll();
     const idx = all.findIndex((q) => q.allocationId === allocationId);
     if (idx < 0) {
-      throw new BadRequestException("배정된 팀 크레딧 한도를 찾을 수 없습니다.");
+      throw new BadRequestException("배정된 팀 크레딧 한도를 찾을 수 없어요.");
     }
     const current = all[idx]!;
     if (current.assistantUserId !== assistantUserId) {
-      throw new ForbiddenException("해당 작업방 한도를 사용할 권한이 없습니다.");
+      throw new ForbiddenException("해당 작업방 한도를 사용할 권한이 없어요.");
     }
     if (current.status !== "active") {
-      throw new ForbiddenException("이미 회수된 작업방 크레딧 한도입니다.");
+      throw new ForbiddenException("이미 회수된 작업방 크레딧 한도예요.");
     }
     if (current.usedCredits + amount > current.limitCredits) {
-      throw new ForbiddenException("배정된 회차 작업 크레딧 한도를 초과했습니다.");
+      throw new ForbiddenException("배정된 회차 작업 크레딧 한도를 초과했어요.");
     }
     const usedCredits = current.usedCredits + amount;
     const updated: TeamAssistantQuotaRecord = {
@@ -221,11 +221,11 @@ export class TeamCreditSubwalletService {
     const all = await this.store.listAll();
     const idx = all.findIndex((q) => q.allocationId === allocationId);
     if (idx < 0) {
-      throw new BadRequestException("회수할 팀 크레딧 한도를 찾을 수 없습니다.");
+      throw new BadRequestException("회수할 팀 크레딧 한도를 찾을 수 없어요.");
     }
     const current = all[idx]!;
     if (current.ownerUserId !== ownerUserId) {
-      throw new ForbiddenException("팀 한도를 배정한 결재자만 회수할 수 있습니다.");
+      throw new ForbiddenException("팀 한도를 배정한 결재자만 회수할 수 있어요.");
     }
     const releasedCredits =
       current.status === "active" ? current.remainingCredits : 0;

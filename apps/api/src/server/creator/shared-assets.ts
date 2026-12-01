@@ -362,12 +362,12 @@ export async function publishAsset(
   }
 ): Promise<CreatorSharedAsset> {
   if (input.rightsConfirmed !== true) {
-    throw new Error("직접 제작했거나 공유 권한을 가진 에셋인지 확인해 주세요.");
+    throw new Error("직접 제작했거나 공유 권한을 가진 소재인지 확인해 주세요.");
   }
-  const name = clampText(input.name, MAX_ASSET_NAME) || "내 에셋";
+  const name = clampText(input.name, MAX_ASSET_NAME) || "내 소재";
   const description = normalizeMultiline(input.description, MAX_ASSET_DESCRIPTION);
   const tags = normalizeCreatorAssetTags(input.tags);
-  if (!isCreatorAssetLicenseId(input.license)) throw new Error("에셋 사용권을 선택해 주세요.");
+  if (!isCreatorAssetLicenseId(input.license)) throw new Error("소재 사용권을 선택해 주세요.");
   const license = creatorAssetLicenseOf(input.license);
   const kind = ASSET_KINDS.has(input.kind as string) ? (input.kind as string) : "image";
   const inspected = inspectCreatorAssetPayload(input.dataUrl, kind, input.width, input.height);
@@ -385,7 +385,7 @@ export async function publishAsset(
     !Number.isFinite(aspectError) ||
     aspectError > 0.03
   ) {
-    throw new Error("미리보기 크기 비율이 원본 이미지와 일치하지 않습니다.");
+    throw new Error("미리보기 크기 비율이 원본 이미지와 일치하지 않아요.");
   }
   const id = crypto.randomUUID();
   const now = new Date();
@@ -422,7 +422,7 @@ export async function publishAsset(
     });
   } catch (error) {
     if (postgresErrorCode(error) === "23505") {
-      throw new Error("같은 에셋을 이미 공유했습니다.", { cause: error });
+      throw new Error("같은 소재를 이미 공유했어요.", { cause: error });
     }
     throw error;
   }
@@ -466,7 +466,7 @@ export async function deleteSharedAsset(userId: string, id: string, isAdmin: boo
       .limit(1)
       .for("update");
     if (!existing) return { deleted: false };
-    if (existing.ownerId !== userId && !isAdmin) throw new Error("올린 사람만 삭제할 수 있습니다.");
+    if (existing.ownerId !== userId && !isAdmin) throw new Error("올린 사람만 삭제할 수 있어요.");
 
     if (existing.reportCount > 0) {
       const now = new Date();
@@ -545,10 +545,10 @@ export async function reportSharedAsset(
         .limit(1)
         .for("update");
       if (!asset || asset.hidden || asset.moderationStatus !== "published") {
-        throw new Error("신고할 수 있는 공개 에셋을 찾지 못했습니다.");
+        throw new Error("신고할 수 있는 공개 소재를 찾지 못했어요.");
       }
       if (asset.ownerId === reporterId) {
-        throw new Error("자신이 공유한 에셋은 신고할 수 없습니다.");
+        throw new Error("자신이 공유한 소재는 신고할 수 없어요.");
       }
 
       await tx.insert(creatorAssetReports).values({
@@ -564,14 +564,14 @@ export async function reportSharedAsset(
         .where(eq(creatorAssets.id, assetId))
         .returning({ reportCount: creatorAssets.reportCount });
       if (!updated) {
-        throw new Error("신고할 수 있는 공개 에셋을 찾지 못했습니다.");
+        throw new Error("신고할 수 있는 공개 소재를 찾지 못했어요.");
       }
       return updated.reportCount;
     });
     return { reported: true, reportCount };
   } catch (error) {
     if (postgresErrorCode(error) === "23505") {
-      throw new Error("이미 이 에셋을 신고했습니다.", { cause: error });
+      throw new Error("이미 이 소재를 신고했어요.", { cause: error });
     }
     throw error;
   }
@@ -696,7 +696,7 @@ export async function moderateSharedAsset(
   input: { status?: unknown; note?: unknown }
 ): Promise<{ updated: true; status: CreatorAssetModerationStatus }> {
   const status = creatorAssetModerationStatusOf(input.status);
-  if (status !== input.status) throw new Error("검수 상태가 올바르지 않습니다.");
+  if (status !== input.status) throw new Error("검수 상태가 올바르지 않아요.");
   const note = normalizeMultiline(input.note, MAX_ASSET_MODERATION_NOTE);
   const now = new Date();
   const updated = await db.transaction(async (tx) => {
@@ -724,7 +724,7 @@ export async function moderateSharedAsset(
     }
     return true;
   });
-  if (!updated) throw new Error("검수할 에셋을 찾지 못했습니다.");
+  if (!updated) throw new Error("검수할 소재를 찾지 못했어요.");
   return { updated: true, status };
 }
 
@@ -766,7 +766,7 @@ export async function getSharedAssetContent(
     !asset.ownerId.startsWith(QA_USER_ID_PREFIX)
   );
   if (!asset || (!ownerAccess && !reviewerAccess && !publicAccess)) {
-    throw new Error("사용할 수 있는 공개 에셋을 찾지 못했습니다.");
+    throw new Error("사용할 수 있는 공개 소재를 찾지 못했어요.");
   }
   // Re-inspect persisted bytes at the response boundary. A legacy row or direct DB mutation with
   // a disguised MIME, corrupt dimensions, or malformed VRM fragment therefore fails closed.

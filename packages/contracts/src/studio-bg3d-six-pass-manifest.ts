@@ -27,19 +27,19 @@ const READER = { minimumReaderCapability: z.literal(STUDIO_BG3D_SIX_PASS_BUNDLE_
 export function serializeStudioBg3dSixPassCanonicalJson(value: unknown): string {
   const ancestors = new Set<object>();
   const visit = (entry: unknown, depth: number): string => {
-    if (depth > 64) throw new TypeError("6패스 JSON 중첩이 너무 깊습니다.");
+    if (depth > 64) throw new TypeError("6패스 JSON 중첩이 너무 깊어요.");
     if (entry === null || typeof entry === "boolean" || typeof entry === "string") return JSON.stringify(entry);
     if (typeof entry === "number" && Number.isFinite(entry)) return JSON.stringify(entry);
-    if (typeof entry !== "object" || entry === null) throw new TypeError("6패스 JSON에 직렬화할 수 없는 값이 있습니다.");
-    if (ancestors.has(entry)) throw new TypeError("6패스 JSON 순환 참조는 저장할 수 없습니다.");
+    if (typeof entry !== "object" || entry === null) throw new TypeError("6패스 JSON에 직렬화할 수 없는 값이 있어요.");
+    if (ancestors.has(entry)) throw new TypeError("6패스 JSON 순환 참조는 저장할 수 없어요.");
     const prototype = Object.getPrototypeOf(entry);
-    if (!Array.isArray(entry) && prototype !== Object.prototype && prototype !== null) throw new TypeError("6패스 JSON에는 일반 객체만 저장할 수 있습니다.");
+    if (!Array.isArray(entry) && prototype !== Object.prototype && prototype !== null) throw new TypeError("6패스 JSON에는 일반 객체만 저장할 수 있어요.");
     ancestors.add(entry);
     try {
       if (Array.isArray(entry)) {
         const parts: string[] = [];
         for (let index = 0; index < entry.length; index += 1) {
-          if (!Object.hasOwn(entry, index)) throw new TypeError("6패스 JSON 배열에 빈 슬롯이 있습니다.");
+          if (!Object.hasOwn(entry, index)) throw new TypeError("6패스 JSON 배열에 빈 슬롯이 있어요.");
           parts.push(visit(entry[index], depth + 1));
         }
         return `[${parts.join(",")}]`;
@@ -55,14 +55,14 @@ export function hashStudioBg3dSixPassCanonicalJson(value: unknown): StudioBg3dSi
 }
 function boundedJson(value: unknown, maximum: number, context: z.RefinementCtx): void {
   if (ENCODER.encode(serializeStudioBg3dSixPassCanonicalJson(value)).byteLength > maximum)
-    context.addIssue({ code: "custom", message: "6패스 JSON 바이트 예산을 초과했습니다." });
+    context.addIssue({ code: "custom", message: "6패스 JSON 바이트 예산을 초과했어요." });
 }
 export const StudioBg3dSixPassPngArtifactSchema = z.object({
   contentHash: HASH, byteSize: z.number().int().min(1).max(STUDIO_BG3D_SIX_PASS_PNG_MAX_BYTES),
   mimeType: z.literal("image/png"), width: AXIS, height: AXIS,
 }).strict().superRefine((value, context) => {
   if (value.width * value.height > STUDIO_BG3D_SIX_PASS_MAX_PIXELS)
-    context.addIssue({ code: "custom", message: "6패스 PNG 픽셀 예산을 초과했습니다." });
+    context.addIssue({ code: "custom", message: "6패스 PNG 픽셀 예산을 초과했어요." });
 });
 export const StudioBg3dSixPassSceneArtifactSchema = z.object({
   documentVersion: z.literal(4), contentHash: HASH,
@@ -98,14 +98,14 @@ export const StudioBg3dSixPassBundleManifestSchema = z.discriminatedUnion("versi
 ]).superRefine((value, context) => {
   if (value.width * value.height > STUDIO_BG3D_SIX_PASS_MAX_PIXELS
     || value.layers.some(({ artifact }) => artifact.width !== value.width || artifact.height !== value.height))
-    context.addIssue({ code: "custom", message: "6패스 해상도가 일치하지 않거나 픽셀 예산을 초과했습니다." });
+    context.addIssue({ code: "custom", message: "6패스 해상도가 일치하지 않거나 픽셀 예산을 초과했어요." });
   if (new Set(value.layers.map(({ elementId }) => elementId)).size !== 6
     || !value.layers.some(({ elementId }) => elementId === value.anchorElementId))
-    context.addIssue({ code: "custom", message: "6패스 요소 ID와 앵커 결박이 올바르지 않습니다." });
+    context.addIssue({ code: "custom", message: "6패스 요소 ID와 앵커 결박이 올바르지 않아요." });
   if (value.parentRevisionId === value.renderRevisionId)
-    context.addIssue({ code: "custom", message: "6패스 revision은 자신을 부모로 가질 수 없습니다." });
+    context.addIssue({ code: "custom", message: "6패스 revision은 자신을 부모로 가질 수 없어요." });
   if (value.layers.reduce((sum, { artifact }) => sum + artifact.byteSize, 0) > STUDIO_BG3D_SIX_PASS_PNG_TOTAL_MAX_BYTES)
-    context.addIssue({ code: "custom", message: "6패스 PNG 합계 바이트 예산을 초과했습니다." });
+    context.addIssue({ code: "custom", message: "6패스 PNG 합계 바이트 예산을 초과했어요." });
   boundedJson(value, STUDIO_BG3D_SIX_PASS_MANIFEST_MAX_BYTES, context);
 });
 export type StudioBg3dSixPassBundleManifest = z.infer<typeof StudioBg3dSixPassBundleManifestSchema>;
@@ -122,7 +122,7 @@ export function assertStudioBg3dSixPassBundleTransition(previous: StudioBg3dSixP
   nextValue: StudioBg3dSixPassBundleManifest): void {
   const next = parseStudioBg3dSixPassBundleManifest(nextValue);
   if (!previous) {
-    if (next.parentRevisionId !== null) throw new Error("처음 만드는 6패스 bundle에는 부모 revision이 없어야 합니다.");
+    if (next.parentRevisionId !== null) throw new Error("처음 만드는 6패스 bundle에는 부모 revision이 없어야 해요.");
     return;
   }
   const before = parseStudioBg3dSixPassBundleManifest(previous);
@@ -130,12 +130,12 @@ export function assertStudioBg3dSixPassBundleTransition(previous: StudioBg3dSixP
     || next.bundleId !== before.bundleId || next.pageId !== before.pageId || next.groupId !== before.groupId
     || next.anchorElementId !== before.anchorElementId
     || next.layers.some((entry, index) => entry.elementId !== before.layers[index].elementId))
-    throw new Error("6패스 재캡처의 부모·bundle·요소 ID 결박이 일치하지 않습니다.");
+    throw new Error("6패스 재캡처의 부모·bundle·요소 ID 결박이 일치하지 않아요.");
   const beforeMain = before.layers.find(({ role }) => role === "main-line");
   const nextMain = next.layers.find(({ role }) => role === "main-line");
   const unchanged = before.scene.contentHash === next.scene.contentHash && beforeMain?.artifact.contentHash === nextMain?.artifact.contentHash;
   if (next.linePassRevision !== before.linePassRevision + (unchanged ? 0 : 1))
-    throw new Error("6패스 main-line 원본의 revision 번호가 재캡처와 일치하지 않습니다.");
+    throw new Error("6패스 main-line 원본의 revision 번호가 재캡처와 일치하지 않아요.");
 }
 export const StudioBg3dSixPassBundleActiveReferenceSchema = z.object({
   kind: z.literal("bg3d-sixpass-bundle"), bundleId: ID, renderRevisionId: ID, manifestHash: HASH,
@@ -153,7 +153,7 @@ export const StudioBg3dSixPassBundleReceiptSchema = z.object({
   bundleId: ID, renderRevisionId: ID, manifestHash: HASH,
 }).strict().superRefine((value, context) => {
   if ((value.scope === "work") !== (value.workId !== null))
-    context.addIssue({ code: "custom", message: "6패스 영수증의 작품 저장 범위가 일치하지 않습니다." });
+    context.addIssue({ code: "custom", message: "6패스 영수증의 작품 저장 범위가 일치하지 않아요." });
 });
 export type StudioBg3dSixPassBundleReceipt = z.infer<typeof StudioBg3dSixPassBundleReceiptSchema>;
 export function createStudioBg3dSixPassBundleReceipt(manifest: StudioBg3dSixPassBundleManifest,
@@ -170,7 +170,7 @@ export function verifyStudioBg3dSixPassBundleReceipt(receiptValue: unknown, mani
   const receipt = parseStudioBg3dSixPassBundleReceipt(receiptValue);
   const expected = createStudioBg3dSixPassBundleReceipt(manifest, workId);
   if (serializeStudioBg3dSixPassCanonicalJson(receipt) !== serializeStudioBg3dSixPassCanonicalJson(expected))
-    throw new Error("6패스 묶음 영수증이 요청한 본문·작품 범위와 일치하지 않습니다.");
+    throw new Error("6패스 묶음 영수증이 요청한 본문·작품 범위와 일치하지 않아요.");
 }
 export const StudioBg3dSixPassBundleStateSchema = z.object({
   contract: z.literal(STUDIO_BG3D_SIX_PASS_BUNDLE_STATE_CONTRACT), version: z.literal(1), ...READER,
@@ -182,27 +182,27 @@ export const StudioBg3dSixPassBundleStateSchema = z.object({
     const revisions = new Map(bundle.revisions.map((revision) => [revision.renderRevisionId, revision]));
     if (bundleIds.has(bundle.bundleId) || revisions.size !== bundle.revisions.length
       || (bundle.activeRevisionId !== null && !revisions.has(bundle.activeRevisionId))) {
-      context.addIssue({ code: "custom", message: "6패스 보존 revision·활성 포인터가 손상되었습니다." }); continue;
+      context.addIssue({ code: "custom", message: "6패스 보존 revision·활성 포인터가 손상됐어요." }); continue;
     }
     bundleIds.add(bundle.bundleId);
     if (bundle.revisions.filter(({ parentRevisionId }) => parentRevisionId === null).length !== 1)
-      context.addIssue({ code: "custom", message: "6패스 bundle의 최초 revision이 유일하지 않습니다." });
+      context.addIssue({ code: "custom", message: "6패스 bundle의 최초 revision이 유일하지 않아요." });
     for (const revision of bundle.revisions) {
-      if (revision.bundleId !== bundle.bundleId) context.addIssue({ code: "custom", message: "6패스 보존 bundle ID가 다릅니다." });
+      if (revision.bundleId !== bundle.bundleId) context.addIssue({ code: "custom", message: "6패스 보존 bundle ID가 달라요." });
       const parent = revision.parentRevisionId === null ? null : revisions.get(revision.parentRevisionId);
       try {
-        if (parent === undefined) throw new Error("보존된 부모 revision이 없습니다.");
+        if (parent === undefined) throw new Error("보존된 부모 revision이 없어요.");
         assertStudioBg3dSixPassBundleTransition(parent, revision);
         const seen = new Set([revision.renderRevisionId]);
         let ancestor = parent;
         while (ancestor) {
-          if (seen.has(ancestor.renderRevisionId)) throw new Error("6패스 부모 revision이 순환합니다.");
+          if (seen.has(ancestor.renderRevisionId)) throw new Error("6패스 부모 revision이 순환해요.");
           seen.add(ancestor.renderRevisionId);
           const nextAncestor = ancestor.parentRevisionId === null ? null : revisions.get(ancestor.parentRevisionId);
-          if (nextAncestor === undefined) throw new Error("보존된 부모 revision이 없습니다.");
+          if (nextAncestor === undefined) throw new Error("보존된 부모 revision이 없어요.");
           ancestor = nextAncestor;
         }
-      } catch (error) { context.addIssue({ code: "custom", message: error instanceof Error ? error.message : "6패스 revision 결박이 손상되었습니다." }); }
+      } catch (error) { context.addIssue({ code: "custom", message: error instanceof Error ? error.message : "6패스 revision 결박이 손상됐어요." }); }
     }
   }
   boundedJson(state, STUDIO_BG3D_SIX_PASS_STATE_MAX_BYTES, context);

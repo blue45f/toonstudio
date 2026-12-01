@@ -18,8 +18,8 @@ export async function getOwnedSeriesOrThrow(
       .from(creatorSeries)
       .where(eq(creatorSeries.id, seriesId))
       .limit(1);
-    if (!series) throw new Error("시리즈를 찾을 수 없습니다.");
-    if (series.ownerId !== userId) throw new Error("내 시리즈에만 회차를 추가할 수 있습니다.");
+    if (!series) throw new Error("시리즈를 찾을 수 없어요.");
+    if (series.ownerId !== userId) throw new Error("내 시리즈에만 회차를 추가할 수 있어요.");
     return { id: series.id, title: series.title };
   });
 }

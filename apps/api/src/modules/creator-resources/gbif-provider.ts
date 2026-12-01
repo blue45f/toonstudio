@@ -116,7 +116,7 @@ export async function gbifSearch(
       hasMore: false,
       total: 0,
       fetchedAt: match.fetchedAt,
-      message: "GBIF 분류군에서 일치하는 이름을 찾지 못했습니다. 영문 일반명이나 학명을 입력해 보세요.",
+      message: "GBIF 분류군에서 일치하는 이름을 찾지 못했어요. 영문 일반명이나 학명을 입력해 보세요.",
     };
   }
   const taxonKey = count(matchData.usageKey);
@@ -140,6 +140,6 @@ export async function gbifSearch(
     hasMore: page < 20 && total > page * SIZE,
     total,
     fetchedAt: source.fetchedAt,
-    message: `GBIF에서 ${scientificName} 분류군의 이미지 보유 관찰 기록을 찾았습니다. 미디어는 제공처·저작자별 권리가 달라 이 화면에서는 메타데이터와 원문만 저장합니다.`,
+    message: `GBIF에서 ${scientificName} 분류군의 이미지 보유 관찰 기록을 찾았어요. 미디어는 제공처·저작자별 권리가 달라 이 화면에서는 메타데이터와 원문만 저장해요.`,
   };
 }

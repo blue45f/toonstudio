@@ -38,7 +38,7 @@ function upsertById<T extends { readonly id: string }>(values: readonly T[], val
 
 function assertProjectIdentity(aggregate: ProductionProjectAggregate, projectId: string): void {
   if (projectId !== aggregate.projectId) {
-    throw new BadRequestException("명령의 프로젝트 식별자가 현재 프로젝트와 일치하지 않습니다.");
+    throw new BadRequestException("명령의 프로젝트 식별자가 현재 프로젝트와 일치하지 않아요.");
   }
 }
 
@@ -47,7 +47,7 @@ function preserveSourceEvidence(submission: Submission, current: Submission | nu
   if (submission.sourceEvidence !== undefined
     && (!current?.sourceEvidence || !isDeepStrictEqual(submission.sourceEvidence, current.sourceEvidence))) {
     throw new BadRequestException({
-      message: "원고 사용 근거는 검증된 작업 제출 명령으로만 기록할 수 있습니다.",
+      message: "원고 사용 근거는 검증된 작업 제출 명령으로만 기록할 수 있어요.",
       issues: ["submission-source-evidence-server-managed"],
     });
   }
@@ -56,7 +56,7 @@ function preserveSourceEvidence(submission: Submission, current: Submission | nu
     : submission;
   if (submission.revisionRef.productionSubmissionId !== undefined
     && submission.revisionRef.productionSubmissionId !== current?.revisionRef.productionSubmissionId) {
-    throw new BadRequestException("제출 revision의 귀속 식별자는 서버가 기록한 값을 바꿀 수 없습니다.");
+    throw new BadRequestException("제출 revision의 귀속 식별자는 서버가 기록한 값을 바꿀 수 없어요.");
   }
   if (!current?.sourceEvidence) return withEvidence;
   return {
@@ -99,7 +99,7 @@ export function applyProductionSubmissionCommand(
         || current.type !== command.deliverable.type
         || current.expectedFormat !== command.deliverable.expectedFormat
       )) issues.push("approved-deliverable-contract-mutated");
-      if (issues.length) throw new BadRequestException({ message: "산출물 정의를 저장할 수 없습니다.", issues });
+      if (issues.length) throw new BadRequestException({ message: "산출물 정의를 저장할 수 없어요.", issues });
       return { aggregate: { ...aggregate, deliverables: upsertById(aggregate.deliverables, command.deliverable) } };
     }
     case "upsert-submission": {
@@ -112,8 +112,8 @@ export function applyProductionSubmissionCommand(
         submission, current, deliverable,
         activeAssignmentIds: aggregate.assignments.filter((entry) => entry.status === "active").map((entry) => entry.id),
       });
-      if (issues.length) throw new BadRequestException({ message: "제출본을 저장할 수 없습니다.", issues });
-      if (!deliverable) throw new BadRequestException("제출본의 산출물을 찾을 수 없습니다.");
+      if (issues.length) throw new BadRequestException({ message: "제출본을 저장할 수 없어요.", issues });
+      if (!deliverable) throw new BadRequestException("제출본의 산출물을 찾을 수 없어요.");
       return {
         aggregate: applyProductionSubmissionReviewToTasks({
           ...aggregate,
@@ -131,10 +131,10 @@ export function applyProductionSubmissionCommand(
       const deliverable = aggregate.deliverables.find((entry) => entry.id === command.link.deliverableId);
       if (!assignment || !partyIds.has(assignment.partyId)
         || (deliverable && !scopeContains(assignment.scope, deliverable.scope))) {
-        throw new ForbiddenException("현재 사용자의 활동 기간과 산출물 범위에 맞는 활성 역할로만 원고를 연결할 수 있습니다.");
+        throw new ForbiddenException("현재 사용자의 활동 기간과 산출물 범위에 맞는 활성 역할로만 원고를 연결할 수 있어요.");
       }
       const issues = validateProductionStudioRevisionLink({ aggregate, link: command.link });
-      if (issues.length) throw new BadRequestException({ message: "Studio 원고 revision을 제작 산출물에 연결할 수 없습니다.", issues });
+      if (issues.length) throw new BadRequestException({ message: "Studio 원고 revision을 제작 산출물에 연결할 수 없어요.", issues });
       const next = applyProductionStudioRevisionLink(aggregate, command.link);
       return {
         aggregate: next,
@@ -144,7 +144,7 @@ export function applyProductionSubmissionCommand(
       };
     }
     case "submit-task-output": {
-      if (!taskOutputCaptures) throw new BadRequestException("서버가 검증한 원고 제출 근거가 필요합니다.");
+      if (!taskOutputCaptures) throw new BadRequestException("서버가 검증한 원고 제출 근거가 필요해요.");
       try {
         const result = applyProductionTaskOutput(aggregate, command, actorUserId, at, taskOutputCaptures);
         return { aggregate: result.aggregate, derived: { deliverableId: result.deliverableId, submissionId: result.submissionId } };

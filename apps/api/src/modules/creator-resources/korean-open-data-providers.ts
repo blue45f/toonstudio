@@ -298,7 +298,7 @@ export async function koreanOpenDataSearch(provider: KoreanOpenDataProvider, que
     const items = candidates.map((item) => normalizeHeritage(item, source.fetchedAt)).filter((item): item is CreatorResource => item !== null);
     const found = integer(result.totalCnt);
     return { provider, status: items.length === candidates.length ? "ready" : "partial", items, page, hasMore: page < 20 && found > page * SIZE, total: found, fetchedAt: source.fetchedAt,
-      message: "국가유산청 공식 Open API의 국가유산 명칭·분류·지역·관리기관·좌표 메타데이터입니다. 사진·해설·2차 저작물의 공공누리 유형은 상세 원문에서 따로 확인하세요." };
+      message: "국가유산청 공식 Open API의 국가유산 명칭·분류·지역·관리기관·좌표 메타데이터예요. 사진·해설·2차 저작물의 공공누리 유형은 상세 원문에서 따로 확인하세요." };
   }
   if (provider === "neis") {
     if (!validKoreanOpenDataTextShape(url, source.value)) throw new Error("upstream_schema");
@@ -316,7 +316,7 @@ export async function koreanOpenDataSearch(provider: KoreanOpenDataProvider, que
       hasMore: page < 20 && found.total > page * SIZE,
       total: found.total,
       fetchedAt: source.fetchedAt,
-      message: "NEIS 학교 기본정보 메타데이터입니다. 학교물 설정의 실제 학사일정·시간표·행사는 학교와 교육청의 최신 공지를 다시 확인하세요.",
+      message: "NEIS 학교 기본정보 메타데이터예요. 학교물 설정의 실제 학사일정·시간표·행사는 학교와 교육청의 최신 공지를 다시 확인하세요.",
     };
   }
   if (!validKoreanOpenDataShape(url, source.value)) throw new Error("upstream_schema");
@@ -327,8 +327,8 @@ export async function koreanOpenDataSearch(provider: KoreanOpenDataProvider, que
     : normalizeKoreanDictionary(item, source.fetchedAt)).filter((item): item is CreatorResource => item !== null);
   const items = [...new Map(normalized.map((item) => [item.id, item])).values()];
   const message = provider === "tourapi"
-    ? "한국관광공사 TourAPI의 장소·주소·좌표 메타데이터입니다. 영업·행사·접근 정보와 사진 이용조건은 공식 원문에서 다시 확인하세요."
-    : "국립국어원 표준국어대사전의 표제어·품사·뜻풀이 메타데이터입니다. 사전 예문을 작품 대사로 복제하지 않고 말투·용어 조사 근거로 사용하세요.";
+    ? "한국관광공사 TourAPI의 장소·주소·좌표 메타데이터예요. 영업·행사·접근 정보와 사진 이용조건은 공식 원문에서 다시 확인하세요."
+    : "국립국어원 표준국어대사전의 표제어·품사·뜻풀이 메타데이터예요. 사전 예문을 작품 대사로 복제하지 않고 말투·용어 조사 근거로 사용하세요.";
   return { provider: provider as ResourceProvider, status: items.length === candidates.length ? "ready" : "partial", items, page,
     hasMore: page < 20 && found.total > page * SIZE, total: found.total, fetchedAt: source.fetchedAt, message };
 }

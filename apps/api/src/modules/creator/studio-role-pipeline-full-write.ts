@@ -19,7 +19,7 @@ export async function withStudioRolePipelineFullDocumentUpdate<T extends { reado
     readonly scoped?: { readonly mutationId: string; readonly writeContext: StudioScopedWriteContext; readonly crdtServerSequence: bigint } },
   update: () => Promise<readonly T[]>,
 ): Promise<T | null> {
-  if (!("rollback" in executor)) throw new Error("원고 저장에는 같은 transaction의 권한 검사가 필요합니다.");
+  if (!("rollback" in executor)) throw new Error("원고 저장에는 같은 transaction의 권한 검사가 필요해요.");
   const { actorUserId, workId, baseRevision, patch, updatedAt, scoped } = input;
   if (Object.hasOwn(patch, "doc")) await assertStudioLegacyPigmentArchiveRestDocumentInTransaction(executor, workId, patch.doc, undefined, input.readerCapabilities ?? []);
   await assertStudioBg3dRestDocumentInTransaction(executor, workId, patch.doc, input.readerCapabilities ?? []);

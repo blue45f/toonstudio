@@ -159,8 +159,8 @@ export async function openCatalogSearch(
     .filter((item): item is CreatorResource => item !== null);
   const items = [...new Map(normalized.map((item) => [item.id, item])).values()];
   const message = provider === "musicbrainz"
-    ? "MusicBrainz의 음악가 메타데이터입니다. 음원 파일이나 음악 사용 허가를 제공하지 않으며 작품 BGM 사용 권리는 별도로 확인해야 합니다."
-    : "Internet Archive의 항목 메타데이터와 원문 링크입니다. 컬렉션·파일마다 권리가 다르므로 이 화면에서는 파일을 직접 가져오지 않습니다.";
+    ? "MusicBrainz의 음악가 메타데이터예요. 음원 파일이나 음악 사용 허가를 제공하지 않으며 작품 BGM 사용 권리는 별도로 확인해야 해요."
+    : "Internet Archive의 항목 메타데이터와 원문 링크예요. 컬렉션·파일마다 권리가 다르므로 이 화면에서는 파일을 직접 가져오지 않아요.";
   return {
     provider,
     status: items.length < candidates.length ? "partial" : "ready",

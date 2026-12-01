@@ -63,10 +63,10 @@ function wellFormedText(value: string): boolean {
   }
   return true;
 }
-const text = (max = 8000) => z.string().trim().max(max, `최대 ${max}자까지 입력할 수 있습니다.`)
-  .refine(wellFormedText, "저장할 수 없는 문자가 있습니다. 복사한 내용을 확인해 주세요.");
+const text = (max = 8000) => z.string().trim().max(max, `최대 ${max}자까지 입력할 수 있어요.`)
+  .refine(wellFormedText, "저장할 수 없는 문자가 있어요. 복사한 내용을 확인해 주세요.");
 const short = () => text(240);
-const id = text(100).min(1, "항목 ID가 필요합니다.");
+const id = text(100).min(1, "항목 ID가 필요해요.");
 const capturePath = /^\/api\/admin\/production-changes\/captures\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function safeUrl(value: string) {
   if (!value) return true;
@@ -100,7 +100,7 @@ function hasResolutionEvidence(summary: string): boolean {
   }
   return false;
 }
-const url = text(2048).refine(safeUrl, "http(s) 링크 또는 업로드한 캡처 경로만 사용할 수 있습니다.");
+const url = text(2048).refine(safeUrl, "http(s) 링크 또는 업로드한 캡처 경로만 사용할 수 있어요.");
 const date = z.union([z.literal(""), z.iso.datetime({offset:true, error:"시각은 유효한 날짜와 시간대로 입력해 주세요."}).max(40)])
   .refine(value => !value || Number.isFinite(Date.parse(value)), "실제로 존재하는 날짜와 시간대를 입력해 주세요.");
 const side = z.object({baseRevision:short(),revision:short(),author:short(),observedAt:date,summary:text(),captureUrl:url}).strict();
@@ -128,9 +128,9 @@ export const requestDataSchema = z.object({
 }).strict();
 
 const serverTime = z.iso.datetime({ offset: true }).max(40)
-  .refine((value) => Number.isFinite(Date.parse(value)), "서버 기록 시각이 올바르지 않습니다.");
+  .refine((value) => Number.isFinite(Date.parse(value)), "서버 기록 시각이 올바르지 않아요.");
 const positiveVersion = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
-const serverActor = short().min(1, "기록자 정보가 필요합니다.");
+const serverActor = short().min(1, "기록자 정보가 필요해요.");
 const approvalSchema = z.object({
   by: serverActor, userId: serverActor, at: serverTime, scopeVersion: positiveVersion,
   note: text(4000).min(1), valid: z.boolean(),
@@ -149,7 +149,7 @@ export const requestRecordSchema = z.object({
   history: z.array(auditSchema).min(1).max(10000),
 }).strict().superRefine((record, context) => {
   if (new TextEncoder().encode(JSON.stringify(record)).byteLength > PRODUCTION_CHANGE_RECORD_MAX_BYTES) {
-    context.addIssue({ code: "custom", message: "변경 요청과 이력은 합계 2MiB 이하여야 합니다." });
+    context.addIssue({ code: "custom", message: "변경 요청과 이력은 합계 2MiB 이하여야 해요." });
   }
   const first = record.history[0];
   const last = record.history.at(-1);
@@ -158,7 +158,7 @@ export const requestRecordSchema = z.object({
     || last?.version !== record.version || last.to !== record.status
     || record.history.some((entry, index) => entry.version !== index + 1)
     || new Set(record.history.map((entry) => entry.id)).size !== record.history.length) {
-    context.addIssue({ code: "custom", message: "변경 요청의 버전과 감사 이력이 일치하지 않습니다." });
+    context.addIssue({ code: "custom", message: "변경 요청의 버전과 감사 이력이 일치하지 않아요." });
   }
   if (Date.parse(record.createdAt) > Date.parse(record.updatedAt)
     || Date.parse(record.createdAt) !== Date.parse(first.at)
@@ -168,7 +168,7 @@ export const requestRecordSchema = z.object({
   }
   if ((record.approval?.valid && record.approval.scopeVersion !== record.scopeVersion)
     || (["approved", "scheduled", "applied", "verified"].includes(record.status) && !record.approval?.valid)) {
-    context.addIssue({ code: "custom", message: "현재 상태와 승인한 변경 범위가 일치하지 않습니다." });
+    context.addIssue({ code: "custom", message: "현재 상태와 승인한 변경 범위가 일치하지 않아요." });
   }
 });
 
@@ -188,7 +188,7 @@ export const productionChangeTransitionSchema = z.object({
 export const productionChangeListResponseSchema = z.object({ requests: z.array(requestRecordSchema) }).strict()
   .superRefine((response, context) => {
     if (new Set(response.requests.map((request) => request.id)).size !== response.requests.length) {
-      context.addIssue({ code: "custom", message: "변경 요청 ID가 중복되었습니다." });
+      context.addIssue({ code: "custom", message: "변경 요청 ID가 중복됐어요." });
     }
   });
 export const productionChangeResponseSchema = z.object({ request: requestRecordSchema }).strict();
@@ -200,12 +200,12 @@ export type ProductionChangeResponse = z.infer<typeof productionChangeResponseSc
 
 function clock(now?: Now): number {
   const value = now === undefined ? Date.now() : new Date(now).getTime();
-  if (!Number.isFinite(value)) throw new Error("기준 시각이 올바르지 않습니다.");
+  if (!Number.isFinite(value)) throw new Error("기준 시각이 올바르지 않아요.");
   return value;
 }
 function timestamp(now?: Now) { return new Date(clock(now)).toISOString(); }
 function actorName(actor: Actor) {
-  if (!actor?.userId?.trim() || !actor?.displayName?.trim()) throw new Error("로그인한 기록자의 정보가 필요합니다.");
+  if (!actor?.userId?.trim() || !actor?.displayName?.trim()) throw new Error("로그인한 기록자의 정보가 필요해요.");
   return actor.displayName.trim();
 }
 function same(a: unknown, b: unknown) { return JSON.stringify(a) === JSON.stringify(b); }
@@ -230,10 +230,10 @@ export function validateData(input: unknown, now?: Now): RequestData {
     ...data.verification.tests.map(row => ["테스트 실행",row.ranAt] as [string,string]),
   ];
   for (const [label,value] of observations) {
-    if (value && Date.parse(value) > limit) throw new Error(`${label} 시각은 미래일 수 없습니다.`);
+    if (value && Date.parse(value) > limit) throw new Error(`${label} 시각은 미래일 수 없어요.`);
   }
   if (duplicateIds(data.links) || duplicateIds(data.conflict.structuralDiff) || duplicateIds(data.verification.tests)) {
-    throw new Error("같은 목록 안에서 항목 ID가 중복될 수 없습니다.");
+    throw new Error("같은 목록 안에서 항목 ID가 중복될 수 없어요.");
   }
   return data;
 }
@@ -264,10 +264,10 @@ export function updateRecord(record: RequestRecord, input: unknown, actor: Actor
   const data = validateData(input,at);
   const scopeChanged = !same(scope(record.data),scope(data));
   if (scopeChanged && ["applied","verified","closed"].includes(record.status)) {
-    throw new Error("적용 또는 종료된 요청의 변경 범위는 수정할 수 없습니다. 후속 요청을 만들어 주세요.");
+    throw new Error("적용 또는 종료된 요청의 변경 범위는 수정할 수 없어요. 후속 요청을 만들어 주세요.");
   }
   if (["applied","verified","closed"].includes(record.status) && !same(record.data.application,data.application)) {
-    throw new Error("이미 적용된 결과 스냅샷은 수정할 수 없습니다. 추가 내용은 메모에 남겨 주세요.");
+    throw new Error("이미 적용된 결과 스냅샷은 수정할 수 없어요. 추가 내용은 메모에 남겨 주세요.");
   }
   if (same(record.data,data)) return structuredClone(record);
   const updated: RequestRecord = {...structuredClone(record),data,version:record.version+1,scopeVersion:record.scopeVersion+(scopeChanged?1:0)};
@@ -285,7 +285,7 @@ export function updateRecord(record: RequestRecord, input: unknown, actor: Actor
     note = "검증 근거 또는 확인 상태가 변경되어 적용 상태로 되돌렸습니다.";
   }
   if (record.status === "closed" && !same(record.data.verification,data.verification) && verificationIssues(updated,at).length) {
-    throw new Error("종료된 요청의 검증 근거를 무효화할 수 없습니다. 후속 요청에 재검증 내용을 남겨 주세요.");
+    throw new Error("종료된 요청의 검증 근거를 무효화할 수 없어요. 후속 요청에 재검증 내용을 남겨 주세요.");
   }
   return append(updated,actor,action,record.status,note,at);
 }
@@ -299,22 +299,22 @@ export function allowedTransitions(record: RequestRecord): Status[] { return [..
 
 function requireApproval(record: RequestRecord) {
   if (!record.approval?.valid || record.approval.scopeVersion !== record.scopeVersion) {
-    throw new Error("현재 변경 범위에 대한 유효한 승인이 필요합니다.");
+    throw new Error("현재 변경 범위에 맞는 유효한 승인이 필요해요.");
   }
 }
 function applicationIssues(record: RequestRecord): string[] {
   const {application:a,conflict:c,conflictState} = record.data;
   const issues: string[] = [];
-  if (conflictState === "unknown" || conflictState === "open") issues.push("충돌 여부를 확인하고 충돌을 해결한 기록이 필요합니다.");
+  if (conflictState === "unknown" || conflictState === "open") issues.push("충돌 여부를 확인하고 충돌을 해결한 기록이 필요해요.");
   if (conflictState === "resolved") {
     if (!c.resultRevision || !c.resolutionNotes || !c.resolutionEvidence || !c.resolvedBy || !c.resolvedAt || c.method === "unknown") {
       issues.push("충돌 해결 방법·설명·근거·담당자·시각·결과 Revision을 모두 기록해 주세요.");
     }
-    if (c.resultRevision !== a.resultRevision) issues.push("충돌 해결 Revision과 실제 적용 Revision이 일치해야 합니다.");
+    if (c.resultRevision !== a.resultRevision) issues.push("충돌 해결 Revision과 실제 적용 Revision이 일치해야 해요.");
   }
-  if (!a.appliedAt || !a.appliedBy || !a.resultRevision || !a.evidenceUrl) issues.push("실제 적용 시각·적용자·결과 Revision·근거 링크가 필요합니다.");
-  if (record.approval && before(a.appliedAt,record.approval.at)) issues.push("실제 적용 시각은 승인 시각보다 빠를 수 없습니다.");
-  if (c.resolvedAt && before(a.appliedAt,c.resolvedAt)) issues.push("실제 적용 시각은 충돌 해결 시각보다 빠를 수 없습니다.");
+  if (!a.appliedAt || !a.appliedBy || !a.resultRevision || !a.evidenceUrl) issues.push("실제 적용 시각·적용자·결과 Revision·근거 링크가 필요해요.");
+  if (record.approval && before(a.appliedAt,record.approval.at)) issues.push("실제 적용 시각은 승인 시각보다 빠를 수 없어요.");
+  if (c.resolvedAt && before(a.appliedAt,c.resolvedAt)) issues.push("실제 적용 시각은 충돌 해결 시각보다 빠를 수 없어요.");
   return issues;
 }
 
@@ -325,7 +325,7 @@ export function transitionRecord(record: RequestRecord, payload: TransitionPaylo
   const at = timestamp(now);
   const name = actorName(actor);
   validateData(record.data,at);
-  if (!allowedTransitions(record).includes(status)) throw new Error("현재 상태에서 선택한 상태로 이동할 수 없습니다.");
+  if (!allowedTransitions(record).includes(status)) throw new Error("현재 상태에서 선택한 상태로 이동할 수 없어요.");
   const {data} = record;
   if (status === "submitted" && (!data.title || !data.description || !data.nextAction)) {
     throw new Error("제출하려면 제목·변경 목적·다음 조치를 입력해 주세요.");
@@ -367,55 +367,55 @@ export function freshness(record: RequestRecord, now?: Now): {key:FreshnessKey;l
   const {verification:v,application:a} = record.data;
   const observations = [v.verifiedAt,v.afterCapturedAt,...v.tests.map(test => test.ranAt)].filter(value => value && Number.isFinite(Date.parse(value)));
   const latestAt = observations.length ? new Date(Math.max(...observations.map(Date.parse))).toISOString() : "";
-  if (!a.resultRevision || !v.targetRevision || !latestAt) return {key:"unknown",latestAt,reason:"검증 대상 Revision 또는 확인 시각이 미확인입니다."};
+  if (!a.resultRevision || !v.targetRevision || !latestAt) return {key:"unknown",latestAt,reason:"검증 대상 Revision 또는 확인 시각이 미확인이에요."};
   const currentTime = clock(now);
-  if (observations.some(value => Date.parse(value) > currentTime)) return {key:"unknown",latestAt,reason:"미래의 증빙 시각은 확인 기록으로 사용할 수 없습니다."};
+  if (observations.some(value => Date.parse(value) > currentTime)) return {key:"unknown",latestAt,reason:"미래의 증빙 시각은 확인 기록으로 사용할 수 없어요."};
   if (v.targetRevision !== a.resultRevision || (v.afterRevision && v.afterRevision !== a.resultRevision) || v.tests.some(test => test.revision && test.revision !== a.resultRevision)) {
-    return {key:"changed",latestAt,reason:"검증 증빙의 Revision이 실제 적용 Revision과 다릅니다."};
+    return {key:"changed",latestAt,reason:"검증 증빙의 Revision이 실제 적용 Revision과 달라요."};
   }
   const required = v.tests.filter(test => test.required);
   if (!v.verifiedAt || !v.verifiedBy || !v.afterCaptureUrl || !v.afterCapturedAt || !v.afterRevision || v.result === "unknown" || !required.length || required.some(test => !test.name || !test.url || !test.ranAt || !test.revision || test.result === "unknown")) {
-    return {key:"unknown",latestAt,reason:"검증자·확인 시각·변경 후 캡처 또는 필수 테스트 근거가 미확인입니다."};
+    return {key:"unknown",latestAt,reason:"검증자·확인 시각·변경 후 캡처 또는 필수 테스트 근거가 미확인이에요."};
   }
   const limit = currentTime-v.freshnessHours*HOUR;
   const requiredDates = [v.verifiedAt,v.afterCapturedAt,...required.map(test => test.ranAt)];
   if (Date.parse(latestAt) < limit || requiredDates.some(value => Date.parse(value) < limit)) {
-    return {key:"stale",latestAt,reason:`최신 증빙 또는 필수 테스트가 ${v.freshnessHours}시간의 유효기간을 지났습니다.`};
+    return {key:"stale",latestAt,reason:`최신 증빙 또는 필수 테스트가 ${v.freshnessHours}시간의 유효기간을 지났어요.`};
   }
-  return {key:"fresh",latestAt,reason:`적용 Revision 기준 ${v.freshnessHours}시간 이내의 확인 기록입니다.`};
+  return {key:"fresh",latestAt,reason:`적용 Revision 기준 ${v.freshnessHours}시간 이내의 확인 기록이에요.`};
 }
 
 export function verificationIssues(record: RequestRecord, now?: Now): string[] {
   try { validateData(record.data,now); } catch (error) { return [error instanceof Error ? error.message : "검증 입력 내용을 확인해 주세요."]; }
   const {verification:v,application:a,baseRevision} = record.data;
   const issues = applicationIssues(record);
-  if (!v.beforeCaptureUrl || !v.beforeCapturedAt || !v.beforeRevision) issues.push("변경 전 캡처·촬영 시각·Revision이 필요합니다.");
-  if (!v.afterCaptureUrl || !v.afterCapturedAt || !v.afterRevision) issues.push("변경 후 캡처·촬영 시각·Revision이 필요합니다.");
-  if (baseRevision && v.beforeRevision && v.beforeRevision !== baseRevision) issues.push("변경 전 캡처 Revision은 요청의 기준 Revision과 일치해야 합니다.");
-  if (a.appliedAt && v.beforeCapturedAt && before(a.appliedAt,v.beforeCapturedAt)) issues.push("변경 전 캡처 시각은 실제 적용 시각보다 늦을 수 없습니다.");
-  if (before(v.afterCapturedAt,a.appliedAt)) issues.push("변경 후 캡처는 적용 이후에 확인해야 합니다.");
-  if (!v.targetRevision || v.targetRevision !== a.resultRevision || v.afterRevision !== a.resultRevision) issues.push("검증 대상·변경 후 캡처·실제 적용 Revision이 일치해야 합니다.");
+  if (!v.beforeCaptureUrl || !v.beforeCapturedAt || !v.beforeRevision) issues.push("변경 전 캡처·촬영 시각·Revision이 필요해요.");
+  if (!v.afterCaptureUrl || !v.afterCapturedAt || !v.afterRevision) issues.push("변경 후 캡처·촬영 시각·Revision이 필요해요.");
+  if (baseRevision && v.beforeRevision && v.beforeRevision !== baseRevision) issues.push("변경 전 캡처 Revision은 요청의 기준 Revision과 일치해야 해요.");
+  if (a.appliedAt && v.beforeCapturedAt && before(a.appliedAt,v.beforeCapturedAt)) issues.push("변경 전 캡처 시각은 실제 적용 시각보다 늦을 수 없어요.");
+  if (before(v.afterCapturedAt,a.appliedAt)) issues.push("변경 후 캡처는 적용 이후에 확인해야 해요.");
+  if (!v.targetRevision || v.targetRevision !== a.resultRevision || v.afterRevision !== a.resultRevision) issues.push("검증 대상·변경 후 캡처·실제 적용 Revision이 일치해야 해요.");
   const required = v.tests.filter(test => test.required);
-  if (!required.length) issues.push("최소 1개의 필수 테스트가 필요합니다.");
+  if (!required.length) issues.push("최소 1개의 필수 테스트가 필요해요.");
   for (const test of required) {
     if (!test.name || test.result !== "pass" || !test.url || !test.ranAt || test.revision !== a.resultRevision) {
       issues.push(`필수 테스트 ‘${test.name || "이름 미확인"}’의 이름·통과 결과·근거·실행 시각·대상 Revision을 확인해 주세요.`);
     }
-    if (before(test.ranAt,a.appliedAt)) issues.push(`필수 테스트 ‘${test.name || "이름 미확인"}’는 적용 이후에 실행해야 합니다.`);
+    if (before(test.ranAt,a.appliedAt)) issues.push(`필수 테스트 ‘${test.name || "이름 미확인"}’는 적용 이후에 실행해야 해요.`);
   }
   for (const test of v.tests.filter(test => !test.required)) {
-    if (test.result === "fail") issues.push(`선택 테스트 ‘${test.name || "이름 미확인"}’가 실패했습니다. 해결을 확인한 뒤 검증을 완료해 주세요.`);
-    if (test.result === "unknown" || test.result === "partial") issues.push(`선택 테스트 ‘${test.name || "이름 미확인"}’의 미확인 결과가 남아 있습니다.`);
+    if (test.result === "fail") issues.push(`선택 테스트 ‘${test.name || "이름 미확인"}’가 실패했어요. 해결을 확인한 뒤 검증을 완료해 주세요.`);
+    if (test.result === "unknown" || test.result === "partial") issues.push(`선택 테스트 ‘${test.name || "이름 미확인"}’의 미확인 결과가 남아 있어요.`);
   }
-  if (v.result !== "pass") issues.push("검증 결과가 통과여야 합니다.");
+  if (v.result !== "pass") issues.push("검증 결과가 통과여야 해요.");
   if (v.regression !== "none" && v.regression !== "resolved") issues.push("회귀가 없거나 해결되었음을 확인해 주세요.");
   if (v.regression === "resolved" && !hasResolutionEvidence(v.summary)) {
     issues.push("회귀를 해결한 경우 검증 요약에 해결 근거 링크를 남겨 주세요.");
   }
-  if (!v.verifiedBy || !v.verifiedAt || !v.summary) issues.push("검증자·확인 시각·검증 요약이 필요합니다.");
-  if (before(v.verifiedAt,a.appliedAt)) issues.push("검증 확인 시각은 실제 적용 이후여야 합니다.");
+  if (!v.verifiedBy || !v.verifiedAt || !v.summary) issues.push("검증자·확인 시각·검증 요약이 필요해요.");
+  if (before(v.verifiedAt,a.appliedAt)) issues.push("검증 확인 시각은 실제 적용 이후여야 해요.");
   const evidenceTimes = [v.afterCapturedAt,...required.map(test => test.ranAt)];
-  if (evidenceTimes.some(time => before(v.verifiedAt,time))) issues.push("검증 확인 시각은 변경 후 캡처와 필수 테스트 이후여야 합니다.");
+  if (evidenceTimes.some(time => before(v.verifiedAt,time))) issues.push("검증 확인 시각은 변경 후 캡처와 필수 테스트 이후여야 해요.");
   if (!v.unknownsReviewed || has(v.unknowns)) issues.push("남은 미확인 항목을 모두 확인하고 미확인 검토 완료를 체크해 주세요.");
   const current = freshness(record,now);
   if (current.key !== "fresh") issues.push(current.reason);

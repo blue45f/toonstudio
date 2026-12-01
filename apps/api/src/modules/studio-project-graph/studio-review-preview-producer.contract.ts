@@ -34,7 +34,7 @@ export const studioReviewPreviewIntentSchema = studioReviewPreviewCaptureSchema.
   if (Boolean(intent.sourceRevision) !== Boolean(intent.sourceRevisionScope)
     || (intent.sourceRevisionScope && intent.sourceRevisionScope.projectId !== intent.projectId)
     || (intent.sourceRevision && intent.sourceRevision.rootGraphHash !== intent.sourceContentDigest)) {
-    context.addIssue({ code: "custom", path: ["sourceRevision"], message: "원본 revision과 저장 원고의 식별·범위를 함께 고정해야 합니다." });
+    context.addIssue({ code: "custom", path: ["sourceRevision"], message: "원본 revision과 저장 원고의 식별·범위를 함께 고정해야 해요." });
   }
 });
 export const studioReviewPreviewCompleteSchema = z.object({

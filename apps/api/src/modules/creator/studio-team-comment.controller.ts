@@ -41,10 +41,10 @@ function resolveStudioCommentMutationId(
   if (!headerMutationId) return bodyMutationId;
   const parsed = StudioTeamCommentMutationIdSchema.safeParse(headerMutationId);
   if (!parsed.success) {
-    throw new BadRequestException("댓글 요청 식별자가 올바르지 않습니다.");
+    throw new BadRequestException("댓글 요청 식별자가 올바르지 않아요.");
   }
   if (bodyMutationId && bodyMutationId !== parsed.data) {
-    throw new BadRequestException("댓글 요청 식별자 헤더와 본문이 일치하지 않습니다.");
+    throw new BadRequestException("댓글 요청 식별자 헤더와 본문이 일치하지 않아요.");
   }
   return parsed.data;
 }
@@ -55,7 +55,7 @@ function requiredStudioCommentMutationId(
 ): string {
   const mutationId = resolveStudioCommentMutationId(bodyMutationId, headerMutationId);
   if (!mutationId) {
-    throw new BadRequestException("댓글 위치 변경 요청 식별자가 필요합니다.");
+    throw new BadRequestException("댓글 위치 변경 요청 식별자가 필요해요.");
   }
   return mutationId;
 }

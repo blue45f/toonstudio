@@ -17,7 +17,7 @@ function enforceUserOrError(userId: string | undefined): string {
 function rateLimit(key: string, limit: number, windowMs = 10 * 60_000): void {
   const now = Date.now();
   const recent = (rateLimitStore.get(key) ?? []).filter((time) => now - time < windowMs);
-  if (recent.length >= limit) throw new HttpException("요청이 너무 잦습니다. 잠시 후 다시 시도해 주세요.", HttpStatus.TOO_MANY_REQUESTS);
+  if (recent.length >= limit) throw new HttpException("요청이 너무 잦아요. 잠시 후 다시 시도해 주세요.", HttpStatus.TOO_MANY_REQUESTS);
   recent.push(now);
   rateLimitStore.delete(key);
   rateLimitStore.set(key, recent);

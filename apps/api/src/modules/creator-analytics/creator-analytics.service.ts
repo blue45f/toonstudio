@@ -22,7 +22,7 @@ export class CreatorAnalyticsBadRequestError extends Error {
 export class CreatorAnalyticsNotConnectedError extends Error {
   readonly statusCode = 404;
   constructor(
-    message = "실제 집계가 아직 연결되지 않았어요. 작품을 발행하고 독자 반응이 쌓이면 지표가 표시됩니다.",
+    message = "실제 집계가 아직 연결되지 않았어요. 작품을 발행하고 독자 반응이 쌓이면 지표가 표시돼요.",
   ) {
     super(message);
     this.name = "CreatorAnalyticsNotConnectedError";

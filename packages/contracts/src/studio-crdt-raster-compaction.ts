@@ -111,13 +111,13 @@ function assertExactKeys(
   keys: readonly string[],
   path: string
 ): asserts value is Record<string, unknown> {
-  expectContract(isPlainRecord(value), "invalid_object", path, "plain object가 필요합니다.");
+  expectContract(isPlainRecord(value), "invalid_object", path, "plain object가 필요해요.");
   const actual = Object.keys(value);
   expectContract(
     actual.length === keys.length && keys.every((key) => Object.hasOwn(value, key)),
     "invalid_shape",
     path,
-    "필드 집합이 compaction 계약과 일치하지 않습니다."
+    "필드 집합이 compaction 계약과 일치하지 않아요."
   );
 }
 
@@ -126,16 +126,16 @@ function assertSafeId(value: unknown, path: string): asserts value is string {
     typeof value === "string" && value.length > 0 && value.length <= MAX_ID_LENGTH && SAFE_ID_PATTERN.test(value),
     "invalid_id",
     path,
-    "안전한 작업 범위 식별자가 필요합니다."
+    "안전한 작업 범위 식별자가 필요해요."
   );
 }
 
 function assertUuid(value: unknown, path: string): asserts value is string {
-  expectContract(typeof value === "string" && UUID_PATTERN.test(value), "invalid_uuid", path, "UUID가 필요합니다.");
+  expectContract(typeof value === "string" && UUID_PATTERN.test(value), "invalid_uuid", path, "UUID가 필요해요.");
 }
 
 function assertSha256(value: unknown, path: string): asserts value is string {
-  expectContract(typeof value === "string" && SHA256_PATTERN.test(value), "invalid_sha256", path, "소문자 SHA-256이 필요합니다.");
+  expectContract(typeof value === "string" && SHA256_PATTERN.test(value), "invalid_sha256", path, "소문자 SHA-256이 필요해요.");
 }
 
 function assertOrderKey(value: unknown, path: string): asserts value is StudioRasterCompactionOrderKey {
@@ -146,7 +146,7 @@ function assertOrderKey(value: unknown, path: string): asserts value is StudioRa
         || value.logicalClock <= MAX_UINT64_DECIMAL),
     "invalid_clock",
     `${path}.logicalClock`,
-    "정규 십진 Lamport 시계가 필요합니다."
+    "정규 십진 Lamport 시계가 필요해요."
   );
   assertSafeId(value.actorId, `${path}.actorId`);
   assertUuid(value.eventId, `${path}.eventId`);
@@ -177,20 +177,20 @@ function assertStabilityProof(
   path: string
 ): asserts value is StudioRasterCompactionStabilityProof {
   assertExactKeys(value, ["version", "proofId", "undoHorizonClosedThrough", "replicaFrontiers"], path);
-  expectContract(value.version === STUDIO_RASTER_CRDT_VERSION, "invalid_version", `${path}.version`, "지원하지 않는 버전입니다.");
+  expectContract(value.version === STUDIO_RASTER_CRDT_VERSION, "invalid_version", `${path}.version`, "지원하지 않는 버전이에요.");
   assertUuid(value.proofId, `${path}.proofId`);
   assertOrderKey(value.undoHorizonClosedThrough, `${path}.undoHorizonClosedThrough`);
   expectContract(
     sameOrderKey(value.undoHorizonClosedThrough, through),
     "undo_horizon_mismatch",
     `${path}.undoHorizonClosedThrough`,
-    "실행 취소 종료 경계는 compaction 경계와 같아야 합니다."
+    "실행 취소 종료 경계는 compaction 경계와 같아야 해요."
   );
   expectContract(
     Array.isArray(value.replicaFrontiers) && value.replicaFrontiers.length > 0 && value.replicaFrontiers.length <= MAX_REPLICA_COUNT,
     "replica_frontier_limit",
     `${path}.replicaFrontiers`,
-    "복제본 frontier 수가 허용 범위를 벗어났습니다."
+    "복제본 frontier 수가 허용 범위를 벗어났어요."
   );
   const frontiers = new Map<string, StudioRasterCompactionOrderKey>();
   value.replicaFrontiers.forEach((frontier, index) => {
@@ -198,17 +198,17 @@ function assertStabilityProof(
     assertExactKeys(frontier, ["replicaId", "through"], frontierPath);
     assertSafeId(frontier.replicaId, `${frontierPath}.replicaId`);
     assertOrderKey(frontier.through, `${frontierPath}.through`);
-    expectContract(!frontiers.has(frontier.replicaId), "duplicate_replica", `${path}.replicaFrontiers`, "중복 복제본 frontier가 있습니다.");
+    expectContract(!frontiers.has(frontier.replicaId), "duplicate_replica", `${path}.replicaFrontiers`, "중복 복제본 frontier가 있어요.");
     frontiers.set(frontier.replicaId, frontier.through);
   });
   for (const replicaId of requiredReplicaIds) {
     const frontier = frontiers.get(replicaId);
-    expectContract(Boolean(frontier), "missing_replica_frontier", `${path}.replicaFrontiers`, `필수 복제본 ${replicaId}의 안정성 증명이 없습니다.`);
+    expectContract(Boolean(frontier), "missing_replica_frontier", `${path}.replicaFrontiers`, `필수 복제본 ${replicaId}의 안정성 증명이 없어요.`);
     expectContract(
       compareStudioRasterEventOrder(frontier!, through) >= 0,
       "unstable_replica_frontier",
       `${path}.replicaFrontiers`,
-      `복제본 ${replicaId}가 compaction 경계에 도달하지 않았습니다.`
+      `복제본 ${replicaId}가 compaction 경계에 도달하지 않았어요.`
     );
   }
 }
@@ -222,7 +222,7 @@ function assertCheckpointTiles(
   surface: StudioRasterSurfaceSpec,
   path: string
 ): asserts value is readonly StudioRasterCheckpointTile[] {
-  expectContract(Array.isArray(value) && value.length <= STUDIO_RASTER_MAX_SURFACE_TILES, "checkpoint_tile_limit", path, "checkpoint 타일 수가 허용 한도를 초과했습니다.");
+  expectContract(Array.isArray(value) && value.length <= STUDIO_RASTER_MAX_SURFACE_TILES, "checkpoint_tile_limit", path, "checkpoint 타일 수가 허용 한도를 초과했어요.");
   const columns = Math.ceil(surface.width / surface.tileSize);
   const rows = Math.ceil(surface.height / surface.tileSize);
   const addresses = new Set<string>();
@@ -231,10 +231,10 @@ function assertCheckpointTiles(
   value.forEach((tile, index) => {
     const tilePath = `${path}[${index}]`;
     assertExactKeys(tile, ["tileX", "tileY", "asset"], tilePath);
-    expectContract(typeof tile.tileX === "number" && Number.isSafeInteger(tile.tileX) && tile.tileX >= 0 && tile.tileX < columns, "invalid_tile_address", `${tilePath}.tileX`, "타일 X 주소가 범위를 벗어났습니다.");
-    expectContract(typeof tile.tileY === "number" && Number.isSafeInteger(tile.tileY) && tile.tileY >= 0 && tile.tileY < rows, "invalid_tile_address", `${tilePath}.tileY`, "타일 Y 주소가 범위를 벗어났습니다.");
+    expectContract(typeof tile.tileX === "number" && Number.isSafeInteger(tile.tileX) && tile.tileX >= 0 && tile.tileX < columns, "invalid_tile_address", `${tilePath}.tileX`, "타일 X 주소가 범위를 벗어났어요.");
+    expectContract(typeof tile.tileY === "number" && Number.isSafeInteger(tile.tileY) && tile.tileY >= 0 && tile.tileY < rows, "invalid_tile_address", `${tilePath}.tileY`, "타일 Y 주소가 범위를 벗어났어요.");
     const address = `${tile.tileX}:${tile.tileY}`;
-    expectContract(!addresses.has(address), "duplicate_checkpoint_tile", path, `중복 checkpoint 타일 ${address}가 있습니다.`);
+    expectContract(!addresses.has(address), "duplicate_checkpoint_tile", path, `중복 checkpoint 타일 ${address}가 있어요.`);
     addresses.add(address);
     assertStudioRasterAssetReference(tile.asset, `${tilePath}.asset`);
     expectContract(
@@ -242,7 +242,7 @@ function assertCheckpointTiles(
         && tile.asset.height === actualTileDimension(surface.height, surface.tileSize, tile.tileY),
       "checkpoint_tile_dimension_mismatch",
       `${tilePath}.asset`,
-      "checkpoint 자산은 가장자리까지 포함한 전체 타일 크기여야 합니다."
+      "checkpoint 자산은 가장자리까지 포함한 전체 타일 크기여야 해요."
     );
     const existing = assets.get(tile.asset.assetId);
     if (existing) {
@@ -250,7 +250,7 @@ function assertCheckpointTiles(
         canonicalStudioRasterJson(existing) === canonicalStudioRasterJson(tile.asset),
         "asset_identity_conflict",
         `${tilePath}.asset`,
-        "같은 checkpoint assetId가 다른 내용을 가리킵니다."
+        "같은 checkpoint assetId가 다른 내용을 가리켜요."
       );
     } else {
       assets.set(tile.asset.assetId, tile.asset);
@@ -261,7 +261,7 @@ function assertCheckpointTiles(
     totalBytes <= STUDIO_RASTER_MAX_DOCUMENT_REFERENCED_BYTES,
     "checkpoint_asset_budget",
     path,
-    "checkpoint 자산 바이트 예산을 초과했습니다."
+    "checkpoint 자산 바이트 예산을 초과했어요."
   );
 }
 
@@ -278,7 +278,7 @@ function sortedUniqueUuidList(value: unknown, maximum: number, path: string): st
     Array.isArray(value) && value.length <= maximum,
     "sealed_event_limit",
     path,
-    "봉인 이벤트 수가 허용 범위를 벗어났습니다."
+    "봉인 이벤트 수가 허용 범위를 벗어났어요."
   );
   const result = value.map((eventId, index) => {
     assertUuid(eventId, `${path}[${index}]`);
@@ -288,7 +288,7 @@ function sortedUniqueUuidList(value: unknown, maximum: number, path: string): st
     new Set(result).size === result.length,
     "duplicate_sealed_event",
     path,
-    "봉인 이벤트 ID가 중복되었습니다."
+    "봉인 이벤트 ID가 중복됐어요."
   );
   return result.sort();
 }
@@ -323,7 +323,7 @@ export function createStudioRasterCompactionCheckpoint(
     value.version === STUDIO_RASTER_CRDT_VERSION,
     "invalid_version",
     "checkpoint.version",
-    "지원하지 않는 버전입니다."
+    "지원하지 않는 버전이에요."
   );
   assertUuid(value.checkpointId, "checkpoint.checkpointId");
   assertUuid(value.proofId, "checkpoint.proofId");
@@ -356,13 +356,13 @@ export function createStudioRasterCompactionCheckpoint(
     new Set(allSealedIds).size === allSealedIds.length,
     "duplicate_sealed_event",
     "checkpoint",
-    "봉인 이벤트 UUID가 종류를 넘어 중복되었습니다."
+    "봉인 이벤트 UUID가 종류를 넘어 중복됐어요."
   );
   expectContract(
     allSealedIds.includes(value.through.eventId),
     "unknown_compaction_frontier",
     "checkpoint.through.eventId",
-    "checkpoint 경계 이벤트가 봉인 집합에 없습니다."
+    "checkpoint 경계 이벤트가 봉인 집합에 없어요."
   );
 
   const tiles = [...value.tiles]
@@ -404,12 +404,12 @@ export function compactStudioRasterOperationLog(
     Array.isArray(input.requiredReplicaIds) && input.requiredReplicaIds.length > 0 && input.requiredReplicaIds.length <= MAX_REPLICA_COUNT,
     "required_replica_limit",
     "input.requiredReplicaIds",
-    "필수 복제본 목록이 허용 범위를 벗어났습니다."
+    "필수 복제본 목록이 허용 범위를 벗어났어요."
   );
   const requiredReplicaIds = new Set<string>();
   input.requiredReplicaIds.forEach((replicaId, index) => {
     assertSafeId(replicaId, `input.requiredReplicaIds[${index}]`);
-    expectContract(!requiredReplicaIds.has(replicaId), "duplicate_replica", "input.requiredReplicaIds", "필수 복제본이 중복되었습니다.");
+    expectContract(!requiredReplicaIds.has(replicaId), "duplicate_replica", "input.requiredReplicaIds", "필수 복제본이 중복됐어요.");
     requiredReplicaIds.add(replicaId);
   });
   assertStabilityProof(input.stabilityProof, input.through, [...requiredReplicaIds], "input.stabilityProof");
@@ -418,7 +418,7 @@ export function compactStudioRasterOperationLog(
   const sorted = createStudioRasterOperationLog(value);
   const sealedOperations = sorted.operations.filter((operation) => compareStudioRasterEventOrder(operationKey(operation), input.through) <= 0);
   const tailOperations = sorted.operations.filter((operation) => compareStudioRasterEventOrder(operationKey(operation), input.through) > 0);
-  expectContract(sealedOperations.length > 0, "empty_compaction_prefix", "input.through", "경계까지 봉인할 래스터 작업이 없습니다.");
+  expectContract(sealedOperations.length > 0, "empty_compaction_prefix", "input.through", "경계까지 봉인할 래스터 작업이 없어요.");
   expectContract(
     [
       ...sorted.operations.map(operationKey),
@@ -427,7 +427,7 @@ export function compactStudioRasterOperationLog(
     ].some((key) => sameOrderKey(key, input.through)),
     "unknown_compaction_frontier",
     "input.through",
-    "compaction 경계는 실제 이벤트를 가리켜야 합니다."
+    "compaction 경계는 실제 이벤트를 가리켜야 해요."
   );
 
   const sealedUndoOperations = sorted.undoOperations.filter((operation) => compareStudioRasterEventOrder(undoKey(operation), input.through) <= 0);
@@ -440,13 +440,13 @@ export function compactStudioRasterOperationLog(
     tailUndoOperations.every((operation) => !sealedOperationIds.has(operation.targetOperationId)),
     "undo_crosses_compaction_horizon",
     "input.through",
-    "경계 뒤 실행 취소가 봉인된 작업을 대상으로 합니다. 경계를 더 뒤로 이동하세요."
+    "경계 뒤 실행 취소가 봉인된 작업을 대상으로 해요. 경계를 더 뒤로 이동하세요."
   );
   expectContract(
     tailAcknowledgements.every((acknowledgement) => !sealedUndoIds.has(acknowledgement.undoOperationId)),
     "undo_ack_crosses_compaction_horizon",
     "input.through",
-    "경계 뒤 복원 확인이 봉인된 실행 취소를 대상으로 합니다. 경계를 더 뒤로 이동하세요."
+    "경계 뒤 복원 확인이 봉인된 실행 취소를 대상으로 해요. 경계를 더 뒤로 이동하세요."
   );
 
   const tail = createStudioRasterOperationLog({

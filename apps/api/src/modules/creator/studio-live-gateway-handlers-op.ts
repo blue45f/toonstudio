@@ -53,17 +53,17 @@ export async function submitStudioLiveOp(
 ) {
   const parsed = StudioLiveOpSubmitSchema.safeParse(body);
   if (!parsed.success) {
-    return reply(ack, failure("invalid_payload", "스트로크 연산 정보가 올바르지 않습니다."));
+    return reply(ack, failure("invalid_payload", "스트로크 연산 정보가 올바르지 않아요."));
   }
   if (studioLiveOpByteLength(parsed.data.op) > STUDIO_OP_MAX_BYTES) {
-    return reply(ack, failure("invalid_payload", "스트로크 연산이 허용 크기를 초과했습니다."));
+    return reply(ack, failure("invalid_payload", "스트로크 연산이 허용 크기를 초과했어요."));
   }
   const quotaParticipant = this.currentJoinedCrdtParticipant(client, parsed.data.workId);
   if (!quotaParticipant) {
     return reply(ack, failure("not_joined", "실시간 작업실에 다시 참여해 주세요."));
   }
   if (parsed.data.op.actorId !== quotaParticipant.clientInstanceId) {
-    return reply(ack, failure("invalid_payload", "스트로크 연산의 작성자 정보가 참가 정보와 다릅니다."));
+    return reply(ack, failure("invalid_payload", "스트로크 연산의 작성자 정보가 참가 정보와 달라요."));
   }
   if (
     !this.crdtQuotaLimiter.consumeUpdate(
@@ -71,7 +71,7 @@ export async function submitStudioLiveOp(
       studioLiveOpByteLength(parsed.data.op)
     )
   ) {
-    return reply(ack, failure("rate_limited", "스트로크 연산 전송이 너무 빠릅니다."));
+    return reply(ack, failure("rate_limited", "스트로크 연산 전송이 너무 빨라요."));
   }
   const authorizedBefore = await this.runWithAuthorizedParticipant(
     client,
@@ -84,7 +84,7 @@ export async function submitStudioLiveOp(
     return reply(ack, failure("not_joined", "실시간 작업실에 다시 참여해 주세요."));
   }
   if (!authorizedBefore.value.capabilities.edit && !parsed.data.writeContext) {
-    return reply(ack, failure("forbidden", "이 작품을 편집할 권한이 없습니다."));
+    return reply(ack, failure("forbidden", "이 작품을 편집할 권한이 없어요."));
   }
 
   const senderKey = `${parsed.data.workId}\u0000${parsed.data.op.actorId}`;
@@ -100,13 +100,13 @@ export async function submitStudioLiveOp(
     // pending을 순서대로 다시 제출해야 한다 (웹 코어 재접속 규약).
     return reply(
       ack,
-      failure("invalid_payload", "스트로크 연산 순서가 어긋났습니다. 동기화 후 순서대로 다시 보내 주세요.")
+      failure("invalid_payload", "스트로크 연산 순서가 어긋났어요. 동기화 후 순서대로 다시 보내 주세요.")
     );
   }
   if (outcome.status === "log_limit") {
     return reply(
       ack,
-      failure("temporarily_unavailable", "스트로크 연산 기록이 가득 찼습니다. 잠시 후 다시 시도해 주세요.")
+      failure("temporarily_unavailable", "스트로크 연산 기록이 가득 찼어요. 잠시 후 다시 시도해 주세요.")
     );
   }
 
@@ -150,7 +150,7 @@ export async function syncStudioLiveOps(
 ) {
   const parsed = StudioLiveOpSyncSchema.safeParse(body);
   if (!parsed.success) {
-    return reply(ack, failure("invalid_payload", "스트로크 연산 동기화 요청이 올바르지 않습니다."));
+    return reply(ack, failure("invalid_payload", "스트로크 연산 동기화 요청이 올바르지 않아요."));
   }
   const quotaParticipant = this.currentJoinedCrdtParticipant(client, parsed.data.workId);
   if (!quotaParticipant) {
@@ -162,7 +162,7 @@ export async function syncStudioLiveOps(
       workId: parsed.data.workId,
     })
   ) {
-    return reply(ack, failure("rate_limited", "스트로크 연산 동기화 요청이 너무 많습니다."));
+    return reply(ack, failure("rate_limited", "스트로크 연산 동기화 요청이 너무 많아요."));
   }
   const authorizedBefore = await this.runWithAuthorizedParticipant(
     client,

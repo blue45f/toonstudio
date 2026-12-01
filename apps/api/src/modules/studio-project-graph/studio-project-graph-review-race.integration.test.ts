@@ -605,7 +605,7 @@ withPostgres("PostgreSQL review decision and comment serialization", () => {
   it("preserves whole-work owner deletion without allowing direct policy history deletion", async () => {
     const f = await policyFixture();
     const { deleteWork } = await import("../../server/creator/works");
-    await expect(deleteWork(f.reviewer, f.workId, false)).rejects.toThrow("작성자만 삭제할 수 있습니다.");
+    await expect(deleteWork(f.reviewer, f.workId, false)).rejects.toThrow("작성자만 삭제할 수 있어요.");
     expect((await f.repository.current(f.actor, f.reviewId)).policy).not.toBeNull();
     await expect(pool.query('DELETE FROM studio_review_policy WHERE "reviewId"=$1', [f.reviewId])).rejects.toMatchObject({ code: "55000" });
     await expect(deleteWork(f.actor, f.workId, false)).resolves.toMatchObject({ deleted: true });

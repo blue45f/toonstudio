@@ -105,7 +105,7 @@ async function assertReplyParent(
     if (visited.has(cursor)) throw new Error("댓글 연결 구조를 확인해 주세요.");
     visited.add(cursor);
     if (exceedsThreadedCommentReplyDepth(visited.size)) {
-      throw new Error(`대댓글은 ${MAX_THREADED_COMMENT_REPLY_DEPTH}단계까지 작성할 수 있습니다.`);
+      throw new Error(`대댓글은 ${MAX_THREADED_COMMENT_REPLY_DEPTH}단계까지 작성할 수 있어요.`);
     }
     const [parent] = await db
       .select({
@@ -121,7 +121,7 @@ async function assertReplyParent(
       ))
       .limit(1);
     if (!parent || parent.hidden || parent.deletedAt) {
-      throw new Error("답글을 남길 댓글을 찾을 수 없습니다.");
+      throw new Error("답글을 남길 댓글을 찾을 수 없어요.");
     }
     cursor = parent.parentId;
   }
@@ -240,7 +240,7 @@ export async function addComment(
     updatedAt: now,
   });
   const created = await commentById(workId, id, userId);
-  if (!created) throw new Error("작성한 댓글을 불러오지 못했습니다.");
+  if (!created) throw new Error("작성한 댓글을 불러오지 못했어요.");
   return created;
 }
 
@@ -263,10 +263,10 @@ export async function updateComment(
       sql`${creatorWorkComments.deletedAt} is null`,
     ))
     .returning({ id: creatorWorkComments.id });
-  if (!rows.length) throw new Error("수정할 수 있는 댓글을 찾지 못했습니다.");
+  if (!rows.length) throw new Error("수정할 수 있는 댓글을 찾지 못했어요.");
 
   const updated = await commentById(workId, commentId, userId);
-  if (!updated) throw new Error("수정한 댓글을 불러오지 못했습니다.");
+  if (!updated) throw new Error("수정한 댓글을 불러오지 못했어요.");
   return updated;
 }
 
@@ -297,9 +297,9 @@ export async function deleteComment(
       ))
       .limit(1);
 
-    if (!comment) throw new Error("댓글을 찾을 수 없습니다.");
+    if (!comment) throw new Error("댓글을 찾을 수 없어요.");
     if (!canModerate && comment.userId !== userId) {
-      throw new Error("본인 댓글만 삭제할 수 있습니다.");
+      throw new Error("본인 댓글만 삭제할 수 있어요.");
     }
     if (comment.deletedAt) {
       return { deleted: true, soft: true, removedIds: [] };
@@ -377,7 +377,7 @@ export async function toggleCommentLike(
     ))
     .limit(1);
   if (!comment || comment.hidden || comment.deletedAt) {
-    throw new Error("반응할 수 있는 댓글을 찾지 못했습니다.");
+    throw new Error("반응할 수 있는 댓글을 찾지 못했어요.");
   }
 
   return db.transaction(async (tx) => {

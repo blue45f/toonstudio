@@ -486,7 +486,7 @@ withPostgres("review capture PostgreSQL ownership, immutable history and object 
     await pool.query('INSERT INTO "user" (id,name) VALUES ($1,$2)', [stranger, "Unauthorized deleter"]);
     await expect(deleteWork(stranger, intent.workId, false)).rejects.toThrow("작성자만");
     await expect(assetService.deleteGeneratedObjectsForWork(stranger, intent.workId, false)).rejects.toMatchObject({ status: 403 });
-    await expect(deleteWork(actor, intent.workId, false)).rejects.toThrow("생성 에셋 정리");
+    await expect(deleteWork(actor, intent.workId, false)).rejects.toThrow("생성 소재 정리");
     expect(await reader.read(actor, result.subject, null)).toMatchObject({ ok: true });
     expect(await assetService.deleteGeneratedObjectsForWork(actor, intent.workId, false)).toBe(1);
     const trigger = `test_review_delete_${randomUUID().replaceAll("-", "")}`;

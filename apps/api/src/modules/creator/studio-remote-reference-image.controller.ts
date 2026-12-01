@@ -53,7 +53,7 @@ export class StudioRemoteReferenceImageController {
     @Res({ passthrough: true }) response: Response
   ) {
     if (!userId) {
-      throw new UnauthorizedException("원격 참고 이미지를 가져오려면 로그인이 필요합니다.");
+      throw new UnauthorizedException("원격 참고 이미지를 가져오려면 로그인이 필요해요.");
     }
 
     const clientController = new AbortController();
@@ -77,7 +77,7 @@ export class StudioRemoteReferenceImageController {
       } catch (error) {
         if (error instanceof StudioRemoteReferenceImageDeliveryAbortedError) {
           throw new HttpException(
-            "원격 참고 이미지 요청 연결이 종료됐습니다.",
+            "원격 참고 이미지 요청 연결이 종료됐어요.",
             CLIENT_CLOSED_REQUEST_STATUS
           );
         }
@@ -85,7 +85,7 @@ export class StudioRemoteReferenceImageController {
           throw new HttpException(
             {
               code: "creator_remote_reference_delivery_busy",
-              message: "원격 참고 이미지 전송이 혼잡합니다. 잠시 후 다시 시도해 주세요.",
+              message: "원격 참고 이미지 전송이 혼잡해요. 잠시 후 다시 시도해 주세요.",
             },
             HttpStatus.TOO_MANY_REQUESTS
           );
@@ -94,7 +94,7 @@ export class StudioRemoteReferenceImageController {
           throw new HttpException(
             {
               code: "creator_remote_reference_delivery_wait_timeout",
-              message: "원격 참고 이미지 전송 대기 시간이 초과됐습니다. 다시 시도해 주세요.",
+              message: "원격 참고 이미지 전송 대기 시간이 초과됐어요. 다시 시도해 주세요.",
             },
             HttpStatus.SERVICE_UNAVAILABLE
           );
@@ -114,7 +114,7 @@ export class StudioRemoteReferenceImageController {
         !bindStudioRemoteReferenceImageDeliveryLease(response, deliveryLease)
       ) {
         throw new HttpException(
-          "원격 참고 이미지 요청 연결이 종료됐습니다.",
+          "원격 참고 이미지 요청 연결이 종료됐어요.",
           CLIENT_CLOSED_REQUEST_STATUS
         );
       }

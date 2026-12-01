@@ -100,7 +100,7 @@ export class HiringCampaignRepository {
         await c.query(`UPDATE creator_hiring_availability SET notification_opt_in=false,revision=revision+1 WHERE user_id=$1`, [actor]);
         await c.query(`UPDATE creator_hiring_invitation SET state='cancelled' WHERE candidate_id=$1 AND state IN ('unread','read','interested')`, [actor]);
       } else {
-        if (!inv || inv.expires_at <= inv.now || !["unread", "read", "interested"].includes(inv.state)) throw new ConflictException("만료되었거나 종료된 초대입니다.");
+        if (!inv || inv.expires_at <= inv.now || !["unread", "read", "interested"].includes(inv.state)) throw new ConflictException("만료되었거나 종료된 초대예요.");
         if (action !== "declined") {
           this.store.open(post);
           const slot = (await c.query<{ terms: HiringSlotTerms; state: string }>(`SELECT terms,state FROM creator_hiring_slot WHERE id=$1`, [ref.slot_id])).rows[0];
