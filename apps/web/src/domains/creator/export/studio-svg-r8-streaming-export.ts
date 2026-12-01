@@ -370,6 +370,7 @@ export function visitStudioSvgR8StreamingCoverage(
         dab.index,
         input.dynamicSeed,
         input.dynamics.colorDynamics,
+        dab,
       );
       const primaryFailure = visitComposedDab(
         dab,

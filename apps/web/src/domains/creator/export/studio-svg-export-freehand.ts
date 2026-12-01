@@ -490,7 +490,8 @@ export function serializeFreehand(
         stroke,
         dab.index,
         strokeSeed,
-        normalizedDynamics.colorDynamics
+        normalizedDynamics.colorDynamics,
+        dab,
       ));
       const composed = planNormalizedStudioBrushTipComposition(
         dab,

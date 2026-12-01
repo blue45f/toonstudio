@@ -19,6 +19,7 @@ import { mixStudioSpectralWgm } from "../studio-spectral-wgm-mix-v1";
 import {
   planStudioDynamicBrush,
   type NormalizedStudioBrushDynamicsSettings,
+  type StudioDynamicBrushDab,
   type StudioDynamicBrushPlan,
 } from "./studio-brush-dynamics";
 import {
@@ -130,16 +131,17 @@ function rgbUnitToHex(r: number, g: number, b: number): string {
 
 function resolveLiveDabColor(
   baseColor: string,
-  dabIndex: number,
+  dab: StudioDynamicBrushDab,
   normalized: NormalizedStudioBrushDynamicsSettings,
   paperTone: "dark" | "light",
   wetMixStrength: number,
 ): string {
   const base = resolveNormalizedStudioBrushDabColor(
     baseColor,
-    dabIndex,
+    dab.index,
     normalized.seed,
     normalized.colorDynamics,
+    dab,
   );
   if (wetMixStrength <= 0.01) return base;
   const rgb = parseHexColor(base);
@@ -214,7 +216,7 @@ function paintPlansToCanvas(
     for (const dab of plan.dabs) {
       const dabColor = resolveLiveDabColor(
         color,
-        dab.index,
+        dab,
         normalized,
         paperTone,
         mediaPhysics.wetMixStrength,
@@ -362,6 +364,7 @@ function renderPlanToSvg(plan: StudioDynamicBrushPlan, color: string) {
       dab.index,
       normalized.seed,
       normalized.colorDynamics,
+      dab,
     );
     return planNormalizedStudioBrushTipComposition(
       dab,

@@ -12,7 +12,8 @@ describe("planStudioDynamicBrush — cspBrushExtensions live hotpath", () => {
       baseWidth: 10,
       baseOpacity: 1,
     });
-    expect(baseline.dabs[0]?.rgbTint).toBeUndefined();
+    expect(baseline.dabs[0]?.subColorMix).toBeUndefined();
+    expect(baseline.dabs[0]?.strokeColorShift).toBeUndefined();
     expect(baseline.patternMotifId).toBeUndefined();
 
     // 1) 뾰족한 모서리 + 시작/끝 감쇠 + 체류 농도 + 보조색 혼합 + 리본 패턴 동시 실행 검증
@@ -69,7 +70,9 @@ describe("planStudioDynamicBrush — cspBrushExtensions live hotpath", () => {
     expect(enriched.patternMotifId).toBe("lace");
     expect(enriched.patternRibbonQuadCount).toBeGreaterThan(0);
     expect(enriched.dabs.length).toBeGreaterThan(2);
-    expect(enriched.dabs[0]?.rgbTint).toHaveLength(3);
+    // 보조색 섞기·획 색 변화는 색과 무관한 섞음 비율·획 HSV 이동으로 dab 에 남고, 렌더가 실제 획 색과 섞는다.
+    expect(enriched.dabs.some((entry) => (entry.subColorMix ?? 0) > 0)).toBe(true);
+    expect(enriched.dabs[0]?.strokeColorShift).toHaveLength(3);
     // 들어가기 감쇠로 첫 댑의 크기가 기본 계획보다 작아진다.
     expect(enriched.dabs[0]!.size).toBeLessThan(baseline.dabs[0]!.size);
 
