@@ -19,6 +19,10 @@ export const STUDIO_BRUSH_SCATTER_COUNT_I18N_KO = Object.freeze({
   "studio.brushScatterCount.lateralHint": "산포 반경 안에서 획에 수직으로 흩어지는 몫이에요. 0% 면 진행 방향으로만 흩어져요.",
   "studio.brushScatterCount.linearLabel": "진행 방향 흩어짐",
   "studio.brushScatterCount.linearHint": "산포 반경 안에서 획이 나아가는 방향으로 흩어지는 몫이에요. 0% 면 옆으로만 흩어져요.",
+  "studio.brushScatterCount.flipXLabel": "좌우 뒤집기",
+  "studio.brushScatterCount.flipXHint": "도장마다 팁 모양을 좌우로 뒤집을 확률이에요. 100% 면 늘 뒤집고, 50% 면 도장마다 무작위예요.",
+  "studio.brushScatterCount.flipYLabel": "상하 뒤집기",
+  "studio.brushScatterCount.flipYHint": "도장마다 팁 모양을 위아래로 뒤집을 확률이에요. 둥근 팁은 뒤집어도 모양이 같아요.",
 });
 
 export const STUDIO_BRUSH_SCATTER_COUNT_I18N_EN = Object.freeze({
@@ -32,6 +36,10 @@ export const STUDIO_BRUSH_SCATTER_COUNT_I18N_EN = Object.freeze({
   "studio.brushScatterCount.lateralHint": "Share of the scatter across the stroke. At 0% stamps only shift along the stroke.",
   "studio.brushScatterCount.linearLabel": "Linear scatter",
   "studio.brushScatterCount.linearHint": "Share of the scatter along the stroke. At 0% stamps only shift sideways.",
+  "studio.brushScatterCount.flipXLabel": "Flip horizontally",
+  "studio.brushScatterCount.flipXHint": "Chance that each stamp mirrors the tip left to right. 100% always flips; 50% flips at random.",
+  "studio.brushScatterCount.flipYLabel": "Flip vertically",
+  "studio.brushScatterCount.flipYHint": "Chance that each stamp mirrors the tip top to bottom. Round tips look the same when flipped.",
 });
 
 registerI18nLocaleEntries("ko", STUDIO_BRUSH_SCATTER_COUNT_I18N_KO);

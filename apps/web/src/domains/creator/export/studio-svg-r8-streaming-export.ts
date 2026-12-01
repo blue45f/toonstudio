@@ -22,6 +22,7 @@ import {
   composeStudioBrushDualTipAlphaMap,
   type StudioBrushComposableDab,
 } from "../brush/studio-brush-tip-composition";
+import { flipStudioBrushTipAlphaMap } from "../brush/studio-brush-tip-flip";
 import {
   buildStudioBrushTipAlphaMap,
   type StudioBrushTipAlphaMap,
@@ -302,7 +303,7 @@ export function visitStudioSvgR8StreamingCoverage(
       return null;
     }
     const composedAlphaMap = composeStudioBrushR8TipPaperAlphaMap({
-      tip: tipAlphaMap,
+      tip: flipStudioBrushTipAlphaMap(tipAlphaMap, composedDab),
       sampler,
       grain: input.dynamics.grain,
       centerX: composedDab.x,

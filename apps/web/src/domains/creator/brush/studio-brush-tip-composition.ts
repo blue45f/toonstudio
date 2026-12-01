@@ -89,6 +89,9 @@ export interface StudioBrushComposableDab {
   roundness: number;
   opacity: number;
   flow: number;
+  /** Mirrors the tip horizontally / vertically (studio-brush-tip-flip); layer dabs inherit the mirror. */
+  flipX?: boolean;
+  flipY?: boolean;
 }
 
 export interface StudioBrushComposedTipDab {
@@ -108,9 +111,14 @@ export function composeNormalizedStudioBrushTipLayerDab(
   const cos = Math.cos(angleRadians);
   const sin = Math.sin(angleRadians);
   const radius = Math.max(0.025, finiteNumber(dab.size, 1) / 2);
-  const localX = layer.offsetX * radius;
-  const localY = layer.offsetY * radius;
+  // A mirrored primary mirrors the whole composite stamp: layer offsets flip with it, and a mirror
+  // reverses the sense of the layer's relative rotation (M·R(a) = R(−a)·M).
+  const localX = layer.offsetX * radius * (dab.flipX ? -1 : 1);
+  const localY = layer.offsetY * radius * (dab.flipY ? -1 : 1);
+  const mirrored = Boolean(dab.flipX) !== Boolean(dab.flipY);
   return {
+    ...(dab.flipX ? { flipX: true } : {}),
+    ...(dab.flipY ? { flipY: true } : {}),
     x: dab.x + localX * cos - localY * sin,
     y: dab.y + localX * sin + localY * cos,
     size: clamp(
@@ -118,7 +126,7 @@ export function composeNormalizedStudioBrushTipLayerDab(
       0.05,
       16_384
     ),
-    angle: normalizeSignedDegrees(finiteNumber(dab.angle, 0) + layer.angle),
+    angle: normalizeSignedDegrees(finiteNumber(dab.angle, 0) + (mirrored ? -layer.angle : layer.angle)),
     roundness: clamp(
       finiteNumber(dab.roundness, 1) * layer.roundness,
       0.08,

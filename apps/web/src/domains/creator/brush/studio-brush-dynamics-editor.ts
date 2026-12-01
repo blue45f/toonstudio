@@ -139,7 +139,7 @@ export function updateStudioBrushDynamicsRatio(
  */
 export function updateStudioBrushDynamicsScatterCount(
   settings: unknown,
-  patch: Readonly<{ count?: number; jitter?: number; lateral?: number; linear?: number }>
+  patch: Readonly<{ count?: number; jitter?: number; lateral?: number; linear?: number; flipX?: number; flipY?: number }>
 ): NormalizedStudioBrushDynamicsSettings {
   const normalized = normalizeStudioBrushDynamicsSettings(settings);
   return normalizeStudioBrushDynamicsSettings({
@@ -148,6 +148,8 @@ export function updateStudioBrushDynamicsScatterCount(
     ...(patch.jitter === undefined ? {} : { stampsPerPositionJitter: patch.jitter }),
     ...(patch.lateral === undefined ? {} : { scatterLateral: patch.lateral }),
     ...(patch.linear === undefined ? {} : { scatterLinear: patch.linear }),
+    ...(patch.flipX === undefined ? {} : { tipFlipX: patch.flipX }),
+    ...(patch.flipY === undefined ? {} : { tipFlipY: patch.flipY }),
   });
 }
 
