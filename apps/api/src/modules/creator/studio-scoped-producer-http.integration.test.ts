@@ -711,7 +711,7 @@ async function createHarness(connectionString: string, workIds: string[]) {
     const { AUTH_CLIENT_IP_POLICY, AUTH_RATE_LIMIT_CONFIG } = await import("../auth/auth.tokens");
     const { UPSTASH_COORDINATION_PORT } = await import("../../platform/adapters/upstash-coordination/upstash-coordination.port");
     const { StudioRealtimeRevocationService } = await import("../../platform/adapters/studio-realtime-revocation/studio-realtime-revocation.client");
-    const { CreatorController } = await import("./creator.controller"), { CreatorService } = await import("./creator.service");
+    const { CreatorController } = await import("./creator.controller"), { CreatorService } = await import("./creator.service"), { CreatorSelfPublishingService } = await import("./creator-self-publishing.service");
     const { CreatorCollaborationRepository } = await import("./creator-collaboration.repository");
     const { creatorDraftCollaborationRepositoryProvider } = await import("./creator-draft-collaboration.repository");
     const { DrizzleStudioWorkAssetRepository } = await import("./studio-work-asset.repository");
@@ -741,7 +741,7 @@ async function createHarness(connectionString: string, workIds: string[]) {
     @Module({ controllers: [AuthController, CreatorController, ProductionCollaborationController, StudioScopedWriteController, StudioReviewPreviewProducerController],
       providers: [{ provide: AUTH_RATE_LIMIT_CONFIG, useValue: { distributed: false } }, { provide: AUTH_CLIENT_IP_POLICY, useValue: { mode: "direct" } },
         { provide: UPSTASH_COORDINATION_PORT, useValue: null }, { provide: StudioRealtimeRevocationService, useValue: revocation },
-        { provide: CreatorService, useValue: creator }, { provide: StudioScopedWriteService, useValue: new StudioScopedWriteService(new StudioScopedWriteRepository()) },
+        { provide: CreatorService, useValue: creator }, { provide: CreatorSelfPublishingService, useValue: new CreatorSelfPublishingService() }, { provide: StudioScopedWriteService, useValue: new StudioScopedWriteService(new StudioScopedWriteRepository()) },
         { provide: ProductionCollaborationService, useValue: new ProductionCollaborationService(new ProductionCollaborationRepository()) },
         { provide: StudioReviewPreviewProducerService, useValue: preview }, { provide: CrdtService, useValue: realtime }] })
     class IntegrationModule {}
@@ -771,7 +771,7 @@ async function createHarness(connectionString: string, workIds: string[]) {
         process.stderr.write(`[${marker}] ${JSON.stringify({ causeType, frames: [...frames] })}\n`);
       },
     };
-    app = await NestFactory.create(IntegrationModule, { logger: diagnosticLogger, bodyParser: false });
+    app = await NestFactory.create(IntegrationModule, { logger: diagnosticLogger, bodyParser: false, abortOnError: false });
     app.use(sessionAuth); app.use(createCsrfProtectionMiddleware({ NODE_ENV: "test", API_CORS_ALLOWED_ORIGINS: ["http://127.0.0.1:5199", browserOrigin].filter(Boolean).join(",") }));
     app.use(json({ limit: "2mb" })); app.setGlobalPrefix("api"); await app.listen(0, "127.0.0.1");
     const address = app.getHttpServer().address() as AddressInfo, base = `http://127.0.0.1:${address.port}`;

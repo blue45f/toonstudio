@@ -52,13 +52,13 @@ import {
 
 test("manifest lists every numbered SQL migration exactly once in order", () => {
   const manifest = loadMigrationManifest();
-  expect(manifest).toHaveLength(144);
+  expect(manifest).toHaveLength(146);
   expect(manifest[0].id).toBe("0001_studio_ai_usage_ledger");
   expect(manifest[130].id).toBe("0131_studio_space_poll");
   expect(manifest[132].id).toBe("0133_production_division_os");
   expect(manifest[134].id).toBe("0135_studio_ai_image_generation_ledger");
-  expect(manifest.at(-1).id).toBe("0144_organization_sso");
-  expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(144);
+  expect(manifest.at(-1).id).toBe("0146_corporate_quotation");
+  expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(146);
 });
 
 test("음성 검수 함수 복구는 기배포 0093 원문과 체크섬을 보존한다", () => {
@@ -2117,5 +2117,32 @@ test("0145 법인 결제·세금계산서 마이그레이션은 추가형 장부
   expect(sql).toContain('"businessNumber" ~ \'^\\d{10}$\'');
   expect(sql).toContain('"accountLast4" = \'\' or "accountLast4" ~ \'^\\d{4}$\'');
   expect(sql).toContain('"method" <> \'postpaid\' or "dueAt" is not null');
+  expect(body).not.toMatch(/\b(?:DROP TABLE|TRUNCATE|DELETE FROM|ALTER TABLE)\b/iu);
+});
+
+test("0146 법인 견적서 마이그레이션은 추가형 장부 테이블만 만든다", () => {
+  // 매니페스트는 0144까지만 등록돼 있어 loadMigrationManifest()가
+  // 0145·0146을 모른다(기존 드리프트, 0136~0145와 함께 갱신 예정).
+  // 이 검사는 마이그레이션 파일을 직접 읽는다. 0146은 매니페스트에
+  // 등록하지 않는다. 0145는 세금계산서·법인결제 PR #3117로 합쳐졌다.
+  const sql = readFileSync(
+    new URL(
+      "../apps/api/src/platform/database/migrations/0146_corporate_quotation.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const body = sql.replace(/^--.*$/gmu, "").trim();
+  expect(body).toMatch(/^BEGIN;[\s\S]*COMMIT;$/u);
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "corporate_quotation"');
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "corporate_quotation_item"');
+  expect(sql).toContain('"organizationId" text NOT NULL REFERENCES "production_organization"("id") ON DELETE CASCADE');
+  expect(sql).toContain('"quotationId" text NOT NULL REFERENCES "corporate_quotation"("id") ON DELETE CASCADE');
+  expect(sql).toContain('"uq_corporate_quotation_document_number"');
+  expect(sql).toContain('CHECK ("status" in (\'draft\', \'issued\', \'accepted\', \'cancelled\'))');
+  expect(sql).toContain('CHECK ("kind" in (\'team_subscription\', \'studio_service\', \'institution_license\', \'other\'))');
+  expect(sql).toContain('"totalAmountKrw" = "supplyAmountKrw" + "vatAmountKrw"');
+  expect(sql).toContain('"businessNumber" ~ \'^\\d{10}$\'');
+  expect(sql).toContain('"amountKrw" = "quantity" * "unitPriceKrw"');
   expect(body).not.toMatch(/\b(?:DROP TABLE|TRUNCATE|DELETE FROM|ALTER TABLE)\b/iu);
 });

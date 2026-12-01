@@ -142,3 +142,5 @@ apps/api/src/platform/database/migrations/0141_service_incident.sql
 apps/api/src/platform/database/migrations/0142_marketplace_seller_settlement.sql
 apps/api/src/platform/database/migrations/0143_education_institution_class.sql
 apps/api/src/platform/database/migrations/0144_organization_sso.sql
+apps/api/src/platform/database/migrations/0145_corporate_billing.sql
+apps/api/src/platform/database/migrations/0146_corporate_quotation.sql

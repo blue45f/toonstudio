@@ -52,3 +52,4 @@ export * from "./marketplace-settlement.schema";
 export * from "./corporate-billing.schema";
 export * from "./team-subscription.schema";
 export * from "./education.schema";
+export * from "./corporate-quotation.schema";
