@@ -4,13 +4,7 @@ import net from "node:net";
 import { BadRequestException, ForbiddenException, ServiceUnavailableException } from "@nestjs/common";
 import { eq, sql, type SQL, type Table } from "drizzle-orm";
 
-import {
-  creatorProfiles,
-  db,
-  dbClient,
-  monetizationPlans,
-  users,
-} from "../../platform/database";
+import { creatorProfiles, db, dbClient, monetizationPlans, users } from "../../platform/database";
 import {
   ensureUserLifecycleSchema,
   normalizeUserAccountStatus,
