@@ -24,6 +24,7 @@ import { STUDIO_BRUSH_COLOR_JITTER_I18N_KO } from "./studio-brush-color-jitter-i
 import { STUDIO_BRUSH_PRESSURE_SMOOTHING_I18N_KO } from "./studio-brush-pressure-smoothing-i18n";
 import { STUDIO_BRUSH_TAPER_I18N_KO } from "./studio-brush-taper-i18n";
 import { CompactRange } from "./StudioBrushCompactRange";
+import { StudioBrushGrainMovementRange } from "./StudioBrushGrainMovementRange";
 import {
   studioBrushValueJitterFromLightnessDarkness,
   studioBrushValueJitterLightnessDarkness,
@@ -653,6 +654,7 @@ export function StudioBrushGrainControls({
               updateStudioBrushDynamicsGrain(settings, { contrast })
             )}
           />
+          <StudioBrushGrainMovementRange settings={settings} onSettingsChange={onSettingsChange} />
         </div>
       </div>
     </details>
