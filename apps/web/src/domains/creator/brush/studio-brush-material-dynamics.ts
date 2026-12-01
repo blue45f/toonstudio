@@ -28,6 +28,8 @@ import {
   type StudioBrushTextureSettingsV1,
 } from "./studio-brush-texture-combine-v1";
 
+import { studioBrushInputColorField, type StudioBrushInputColorSettings } from "./studio-brush-input-color-dynamics";
+
 export type {
   StudioBrushR8GrainAssetReference,
   StudioBrushR8TextureGrainSource,
@@ -78,6 +80,8 @@ export interface StudioBrushColorDynamicsSettings {
    * `wetEdgeBloomProgramId` / stamp `paperProgramId`.
    */
   pigmentMixProgramId?: string | null;
+  /** Procreate Color Pressure/Tilt/barrel roll amounts per pen input (studio-brush-input-color-dynamics). */
+  inputColor?: StudioBrushInputColorSettings | null;
 }
 
 export interface NormalizedStudioBrushColorDynamicsSettings {
@@ -91,6 +95,8 @@ export interface NormalizedStudioBrushColorDynamicsSettings {
   valueJitterBalance?: number;
   /** Present only for a strictly admitted pigment-mix program pin. */
   pigmentMixProgramId?: StudioSpectralWgmColorMixProgramId;
+  /** Present only with a non-zero amount. */
+  inputColor?: StudioBrushInputColorSettings;
 }
 
 export interface StudioBrushGrainSettings {
@@ -276,6 +282,7 @@ export function normalizeStudioBrushColorDynamicsSettings(
       : {}),
     // Appended like the pin above and omitted at 0, so legacy canonical JSON is unchanged.
     ...valueJitterBalanceField(source.valueJitterBalance),
+    ...studioBrushInputColorField(source.inputColor),
   };
 }
 
@@ -463,13 +470,16 @@ function rgbToHex(rgb: readonly number[]): string {
   )).join("")}`;
 }
 
-/** Planner CSP colour fields on a dab. */
+/** HSV shift plus an optional lightness mix toward white (+) or black (−) from the pen input. */
+export type StudioBrushDabColorShift = readonly [hue: number, saturation: number, value: number, lightness?: number];
+
+/** Planner colour fields on a dab. */
 export interface StudioBrushDabStrokeColor {
   readonly subColorMix?: number;
-  readonly strokeColorShift?: readonly [number, number, number];
+  readonly strokeColorShift?: StudioBrushDabColorShift;
 }
 
-/** Mixes toward the second colour (white, the CSP/editor default, when unset), then shifts HSV; no fields = input unchanged. */
+/** Mixes toward the second colour (white, the CSP/editor default, when unset), shifts HSV, then lightness; no fields = input unchanged. */
 export function applyStudioBrushDabStrokeColor(
   foregroundColor: string,
   dab: StudioBrushDabStrokeColor | undefined,
@@ -492,6 +502,11 @@ export function applyStudioBrushDabStrokeColor(
   if (shift) {
     const hsv = rgbToHsv(rgb);
     rgb = hsvToRgb(hsv[0] + shift[0] / 360, clamp01(hsv[1] + shift[1]), clamp01(hsv[2] + shift[2]));
+    const lightness = shift[3];
+    if (lightness) {
+      const white = Math.max(0, lightness), keep = 1 + Math.min(0, lightness);
+      rgb = [rgb[0] * keep + white * (1 - rgb[0]), rgb[1] * keep + white * (1 - rgb[1]), rgb[2] * keep + white * (1 - rgb[2])];
+    }
   }
   return rgbToHex(rgb);
 }
