@@ -28,6 +28,7 @@ import {
   studioAutoColorScribbleSeedFromRecommendation,
   type StudioAutoColorApplyTargetMode,
 } from "./studio-auto-color-hints-advanced-fill";
+import { useStudioImageFillToolFocus } from "./ai/useStudioImageFillToolFocus";
 import {
   studioAutoColorCanvasSeedId,
 } from "./studio-auto-color-hints-canvas-seed";
@@ -187,6 +188,7 @@ export function StudioAutoColorHintsPanel({
   const titleId = useId();
   const helpId = useId();
   const summaryId = useId();
+  const rootRef = useStudioImageFillToolFocus<HTMLElement>("auto-color"); // AI 작업 바로가기의 열기 요청을 받으면 스크롤·초점
 
   const [busy, setBusy] = useState(false);
   const [applying, setApplying] = useState(false);
@@ -429,7 +431,7 @@ export function StudioAutoColorHintsPanel({
   }
 
   return (
-    <section
+    <section ref={rootRef}
       data-studio-auto-color-hints-panel="true"
       data-testid="studio-auto-color-hints-panel"
       aria-labelledby={titleId}
