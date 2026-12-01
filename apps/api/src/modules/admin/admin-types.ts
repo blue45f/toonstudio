@@ -318,12 +318,10 @@ export function toPlainObject(value: unknown) {
 
 export interface AppConfigPayload {
   monetizationEnabled?: unknown;
-  // 구독 요금 모드("free" | "paid"). 기본 무료, 유료 모드에서도 실제 결제는 하지 않는다.
-  billingMode?: unknown;
+  billingMode?: unknown; // 구독 요금 모드("free" | "paid"). 기본 무료, 유료 모드에서도 실제 결제는 하지 않는다.
   authKakao?: unknown;
   authNaver?: unknown;
-  // 콘텐츠 킬스위치(법적 리스크 기능 on/off).
-  showCovers?: unknown;
+  showCovers?: unknown; // 콘텐츠 킬스위치(법적 리스크 기능 on/off): showCovers 부터 showRelatedInfo 까지.
   showPricing?: unknown;
   showAvailability?: unknown;
   showSynopsis?: unknown;

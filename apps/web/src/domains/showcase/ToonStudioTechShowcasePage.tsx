@@ -50,8 +50,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
-import { DocumentDownloadSection } from "@/domains/marketing/DocumentDownloadSection";
-import { buildNextGenTechDocument } from "@/domains/marketing/technical-document-downloads";
+import { DocumentDownloadSection, buildNextGenTechDocument } from "@/domains/marketing/public/technical-document-downloads";
 
 import "./showcase-nextgen-motion.css";
 
