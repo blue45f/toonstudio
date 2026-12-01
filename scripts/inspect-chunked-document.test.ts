@@ -115,11 +115,11 @@ describe("summarizeChunkedDocument", () => {
     const result = await importChunkedSqliteDocument(await bytesOf(spec), { openSqlite: openNodeSqlite });
     const summary = summarizeChunkedDocument(result);
 
-    expect(result.unsupported.filter((issue) => issue.code === "clip-layer-kind-not-rendered")).toHaveLength(50);
-    expect(summary.unsupported).toEqual({ "clip-layer-kind-not-rendered": 70 });
+    expect(result.unsupported.filter((issue) => issue.code === "clip-layer-text-glyphs-only")).toHaveLength(50);
+    expect(summary.unsupported).toEqual({ "clip-layer-text-glyphs-only": 70 });
     expect(summary.warnings).toEqual({});
-    expect(Object.keys(summary.exampleMessages)).toEqual(["clip-layer-kind-not-rendered"]);
-    expect(summary.exampleMessages["clip-layer-kind-not-rendered"]).toContain("텍스트 레이어");
+    expect(Object.keys(summary.exampleMessages)).toEqual(["clip-layer-text-glyphs-only"]);
+    expect(summary.exampleMessages["clip-layer-text-glyphs-only"]).toContain("텍스트 레이어");
     expect(summary.pixels).toMatchObject({ withPixels: 1, layersWithStoredBlocks: 0, layersAllInitial: 1, storedBlocksTotal: 0 });
   });
 

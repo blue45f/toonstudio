@@ -81,6 +81,7 @@ import {
   type ClipPixelDecodeSetup,
 } from "./chunked-sqlite-pixels";
 import { readClipLayerTexts } from "./chunked-sqlite-text";
+import { decodeClipTextLayerPixels, placeClipTextImage, type ClipTextLayerTarget } from "./chunked-sqlite-text-glyphs";
 import { readClipLayerVectors } from "./chunked-sqlite-vector";
 import { openRasterSha256Hex } from "./openraster";
 
@@ -95,6 +96,9 @@ export { clipCompositeModeId } from "./chunked-sqlite-layer-model";
  */
 export const CLIP_BY_DESIGN_UNSUPPORTED_CODES: ReadonlySet<string> = new Set([
   "clip-layer-kind-not-rendered",
+  "clip-layer-text-glyphs-only",
+  "clip-text-image-absent",
+  "clip-text-image-aligned",
   "clip-layer-cache-only",
   "clip-layer-adjustment-not-applied",
   "clip-layer-effect-not-applied",
@@ -187,16 +191,19 @@ const CACHE_ONLY_KINDS: ReadonlySet<ClipLayerKind> = new Set(["image-material", 
 /** 글자 묶음(`ClipLayer.text`)을 읽는 종류. 작품 정보 레이어도 같은 텍스트 열을 쓴다(S1 06). */
 const TEXT_KINDS: ReadonlySet<ClipLayerKind> = new Set(["text", "story-info"]);
 /**
- * 픽셀을 읽지 않는 이유(제3자 명세). 텍스트·벡터: S1 03의 합성 규칙은 저장된 화소가 있으면 쓰라고 하지만 S1 05는 벡터 레이어가 화소를 대개
- * 저장하지 않는다고 적었고, S2는 실측 파일에서 텍스트 레이어의 원본 크기 밉맵에 데이터가 없고 벡터 레이어에는 섬네일 말고 래스터가 없었다고
- * 적었다. 연결을 따라 읽으면 대개 빈 레이어가 나와 실제 모습과 다르므로 읽지 않는다. 채움: 저장 픽셀이 낡았을 수 있다고 S1이 적었고, CSP는
- * 열 때 설정에서 다시 그린다(S1 V6b. R0의 채움 레이어 26개는 렌더 오프스크린에 블록 데이터가 없었다).
+ * 픽셀을 읽지 않는 이유(제3자 명세). 벡터: S1 03의 합성 규칙은 저장된 화소가 있으면 쓰라고 하지만 S1 05는 벡터 레이어가 화소를 대개
+ * 저장하지 않는다고 적었고, S2는 실측 파일의 벡터 레이어에 섬네일 말고 래스터가 없었다고 적었다. 연결을 따라 읽으면 대개 빈 레이어가 나와 실제
+ * 모습과 다르므로 읽지 않는다. 채움: 저장 픽셀이 낡았을 수 있다고 S1이 적었고, CSP는 열 때 설정에서 다시 그린다(S1 V6b. R0의 채움 레이어
+ * 26개는 렌더 오프스크린에 블록 데이터가 없었다). 텍스트는 22차 개정부터 저장 픽셀 대신 글자 이미지를 합성한다(`TEXT_GLYPHS_REASON`).
  */
 const NOT_RENDERED_REASONS: Readonly<Partial<Record<ClipLayerKind, string>>> = {
-  text: "텍스트 레이어: 글자 묶음(본문·서식)은 `text`로 읽지만 그리지 않고 픽셀도 읽지 않는다. CSP가 그려 둔 글자 이미지는 서식 레코드 50이 가리키는 오프스크린에 있다고 제3자 명세 S1이 적었고, S2는 그 이미지가 어느 표의 외래 키로도 닿지 않는 외접 사각형 크기의 오프스크린에 있으며 위치는 태그 42에서 얻는다고 적었다. 이 판은 그 이미지를 붙이지 않는다",
   vector: "벡터 레이어: 제3자 명세 S1은 화소를 대개 저장하지 않고 CSP가 `VectorObjectList.VectorData`(외부 청크)에서 다시 그린다고 적었고, S2는 실측 파일의 벡터 레이어에 섬네일 말고 래스터가 없었다고 적었다. 벡터 객체는 `vector`로 읽지만 그리지 않고 픽셀도 읽지 않는다(브러시 엔진은 공개되지 않았다)",
   fill: "채움(그라데이션·단색) 레이어: 설정은 `gradient`로 읽지만 그리지 않고, 저장된 픽셀은 낡았을 수 있다고 제3자 명세 S1이 적어 읽지 않는다",
 };
+
+/** 텍스트 레이어의 픽셀(22차 개정, 설계 문서 3.8절). */
+const TEXT_GLYPHS_REASON =
+  "텍스트 레이어: 글자 묶음은 `text`로 읽고, 픽셀을 풀면 CSP가 묶음마다 그려 둔 글자 이미지(서식 레코드 50)를 CSP가 놓는 자리에 합성한다. 말풍선 모양과 글자 뒤 배경은 그리지 않고(말풍선은 `vector`), 저장된 렌더 픽셀은 읽지 않는다";
 
 /**
  * `.clip` 문서를 가져온다. 구조적으로 읽을 수 없는 문서(컨테이너·DB가 아님, 필수 표 없음)는 `ClipDocumentError`로 던지고, 레이어 하나의
@@ -304,6 +311,33 @@ export async function importChunkedSqliteDocument(
       },
       { pace },
     );
+    // 22차 개정(R1·R0): 텍스트 레이어 묶음의 글자 이미지 자리를 CSP처럼 정한다. 자리는 늘 싣고, 놓지 못한 까닭은 픽셀을 풀 때만 알린다.
+    const glyphTargets: ClipTextLayerTarget[] = [];
+    for (const [index, content] of texts) {
+      if (kinds[index] !== "text") continue;
+      const row = flat[index]!.row;
+      const vector = vectors.get(index);
+      const list = vector?.lists.find((candidate) => candidate.role === "balloon");
+      // 말풍선 목록이 없으면 CSP처럼 중심 (0, 0)이고, 목록을 다 읽지 못했으면 번호가 있는 묶음의 자리를 정하지 않는다.
+      const balloons = vector === undefined ? [] : vector.listsTruncated || list?.truncated === true ? null : (list?.objects ?? []);
+      const images: ClipTextLayerTarget["images"][number][] = [];
+      const groups = content.groups.map((group, position) => {
+        const placement = placeClipTextImage(group, balloons, row.offsetX, row.offsetY);
+        const path = `${layerPath(flat[index]!, index)} 글자 묶음 ${position + 1}`;
+        if (!placement.placed) {
+          // 서식이 없는 자리 채움 묶음(첫 칸이 비고 배열에만 묶음이 있을 때의 첫 묶음)은 그려 둔 이미지가 없는 것이 정상이라 알리지 않는다.
+          if (decodePixels && group.layout !== null) unsupported.add(placement.code === "clip-text-image-unplaced" ? "resource" : "semantic", placement.code, placement.message, path);
+          return group;
+        }
+        if (placement.balloonMissing && decodePixels) {
+          warnings.add("semantic", "clip-text-balloon-missing", `말풍선 번호 ${group.balloonIndex}에 맞는 말풍선 객체가 없어 CSP처럼 말풍선 중심 없이 놓았다`, path);
+        }
+        images.push({ group: position, offscreenId: group.renderedOffscreenId!, x: placement.x, y: placement.y });
+        return { ...group, imageOrigin: { x: placement.x, y: placement.y } };
+      });
+      texts.set(index, { ...content, groups });
+      glyphTargets.push({ index, images });
+    }
     const adjustments = await readClipLayerAdjustments(
       layerCtx,
       unsupported,
@@ -327,6 +361,7 @@ export async function importChunkedSqliteDocument(
       const pixelTargets = flat.flatMap((entry, index) => (PIXEL_KINDS.has(kinds[index]!) && entry.row.renderMipmap > 0 ? [index] : []));
       await decodeClipLayerPixels(ctx, setup, readOffscreens, flat, pixelTargets, outcomes, unsupported, pathOf);
       await decodeClipLayerMasks(ctx, setup, readOffscreens, flat, maskTargets(flat, kinds, unsupported), outcomes, unsupported, pathOf);
+      await decodeClipTextLayerPixels(ctx, setup, readOffscreens, flat, glyphTargets, outcomes, unsupported, pathOf);
     }
 
     const previewPng = await readClipPreviewPng(ctx, canvas.id);
@@ -375,6 +410,8 @@ function reportKinds(flat: readonly ClipFlatLayer[], kinds: readonly ClipLayerKi
       unsupported.add("semantic", "clip-layer-cache-only", `${kind} 레이어: 편집 정보는 해석하지 않고 저장된 렌더 캐시 픽셀만 읽는다`, path);
     } else if (kind === "adjustment") {
       unsupported.add("semantic", "clip-layer-adjustment-not-applied", "색조 보정 레이어: 보정을 적용하지 않으며 픽셀도 읽지 않는다(종류와 설정 바이트는 adjustment)", path);
+    } else if (kind === "text") {
+      unsupported.add("semantic", "clip-layer-text-glyphs-only", TEXT_GLYPHS_REASON, path);
     } else if (kind === "story-info") {
       unsupported.add("semantic", "clip-layer-kind-unsupported", "story-info 레이어: 글자 묶음은 `text`로 읽지만 작품명·화수·작가를 가르지 않으며 픽셀도 읽지 않는다", path);
     } else if (kind === "other") {

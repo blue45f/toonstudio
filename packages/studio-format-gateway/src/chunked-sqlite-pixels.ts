@@ -76,7 +76,7 @@ export function emptyClipLayerPixelOutcome(): ClipLayerPixelOutcome {
   return { extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null };
 }
 
-interface DecodedOffscreen {
+export interface DecodedOffscreen {
   readonly ok: true;
   readonly attribute: ClipOffscreenAttribute;
   readonly pixels: ClipOffscreenPixels;
@@ -84,13 +84,15 @@ interface DecodedOffscreen {
   readonly absentExternalId: string | null;
 }
 
-interface FailedOffscreen {
+export interface FailedOffscreen {
   readonly ok: false;
   readonly code: string;
   readonly message: string;
 }
 
-type OffscreenOutcome = DecodedOffscreen | FailedOffscreen;
+/** 오프스크린 하나를 푼 결과(성공하면 버퍼, 실패하면 진단 코드와 문구). */
+export type ClipOffscreenOutcome = DecodedOffscreen | FailedOffscreen;
+type OffscreenOutcome = ClipOffscreenOutcome;
 
 function failure(code: string, message: string): FailedOffscreen {
   return { ok: false, code, message };
@@ -222,6 +224,25 @@ async function decodeOffscreen(setup: ClipPixelDecodeSetup, expect: "image" | "m
     }
     throw error;
   }
+}
+
+/** 색·회색 오프스크린 행 하나를 푼다(글자 묶음 이미지, 22차 개정). 실패는 던지지 않고 결과로 돌려준다(`decodeOffscreen`과 같다). */
+export function decodeClipImageOffscreen(setup: ClipPixelDecodeSetup, row: ClipOffscreenRow): Promise<ClipOffscreenOutcome> {
+  return decodeOffscreen(setup, "image", row, null);
+}
+
+/** 새 출력 버퍼의 바이트를 출력 예산과 작업량에 잡는다. 넘으면 잡지 않고 그 문구를 돌려준다. */
+export function reserveClipDecodedBytes(setup: ClipPixelDecodeSetup, bytes: number): string | null {
+  if (setup.budget.decoded + bytes > setup.limits.maxDecodedBytes) return decodedBudgetMessage(setup.limits);
+  if (setup.budget.work + bytes > setup.limits.maxWorkBytes) return workBudgetMessage(setup.limits);
+  setup.budget.work += bytes;
+  setup.budget.decoded += bytes;
+  return null;
+}
+
+/** 버리거나 넘겨준 출력 버퍼의 바이트를 출력 예산에 되돌려 준다. */
+export function releaseClipDecodedBytes(setup: ClipPixelDecodeSetup, bytes: number): void {
+  setup.budget.decoded -= bytes;
 }
 
 /**

@@ -537,7 +537,7 @@ describe("importChunkedSqliteDocument: 레이어 종류", () => {
     expect(result.unsupported[1]!.path).toContain("id 2");
   });
 
-  it("텍스트·벡터·채움 레이어는 저장된 픽셀이 있어도 읽지 않고 clip-layer-kind-not-rendered로 알린다", async () => {
+  it("텍스트·벡터·채움 레이어는 저장된 픽셀이 있어도 읽지 않고 알린다(텍스트는 글자 이미지만 놓는다, 22차 개정)", async () => {
     const result = await importSpec({
       layers: [
         { id: 1, children: [2, 3, 4] },
@@ -553,7 +553,7 @@ describe("importChunkedSqliteDocument: 레이어 종류", () => {
       ["fill", null],
       ["text", null],
     ]);
-    expect(codes(result.unsupported)).toEqual(["clip-layer-kind-not-rendered", "clip-layer-kind-not-rendered", "clip-layer-kind-not-rendered"]);
+    expect(codes(result.unsupported)).toEqual(["clip-layer-kind-not-rendered", "clip-layer-kind-not-rendered", "clip-layer-text-glyphs-only"]);
     expect(result.unsupported.map((issue) => issue.scope)).toEqual(["semantic", "semantic", "semantic"]);
     expect(result.unsupported[0]!.message).toContain("벡터");
     expect(result.unsupported[1]!.message).toContain("채움");

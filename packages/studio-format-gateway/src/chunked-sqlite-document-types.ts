@@ -7,6 +7,7 @@
  * 가정인지 필드 설명에 적었다.
  */
 
+import type { ClipTextContent } from "./chunked-sqlite-text-types";
 import type { FormatIssue } from "./format-common";
 
 export type ClipDocumentErrorCode =
@@ -622,59 +623,8 @@ export interface ClipLayerGradient {
   readonly extra: number | null;
 }
 
-/** 서식 레코드 하나(ID와 길이). 뜻을 모르는 레코드도 목록에 남긴다. */
-export interface ClipTextRecord {
-  readonly id: number;
-  readonly byteLength: number;
-}
-
-/**
- * 서식 레코드 42의 외접 사각형. 순서 `(x0, y0, x1, y1)`은 S2만 실측으로 적었다(S1은 `i32 × 4`라고만 적었다). 오른쪽은 포함 좌표로 보인다
- * (S2: `x1 - x0`이 그려 둔 이미지의 폭 - 1. S1: 그 이미지는 외접 사각형보다 1 px 크다). 높이는 이미지와 맞지 않을 때가 있다고 S2가 적었다.
- */
-export interface ClipTextBounds {
-  readonly left: number;
-  readonly top: number;
-  readonly right: number;
-  readonly bottom: number;
-}
-
-/** 글자 묶음 하나(말풍선 하나에 든 글자, 또는 말풍선 없는 글자 덩어리). */
-export interface ClipTextGroup {
-  /** 본문(UTF-8을 푼 글자). */
-  readonly text: string;
-  /** 본문을 한도에서 잘랐는지. */
-  readonly textTruncated: boolean;
-  /** 서식 레코드 32: 글꼴 크기(pt). 원본은 100배한 정수다. */
-  readonly fontSizePt: number | null;
-  /** 서식 레코드 57: 글꼴 이름과 PostScript 이름. */
-  readonly fontName: string | null;
-  readonly fontPostScriptName: string | null;
-  /**
-   * 서식 레코드 42: 외접 사각형(레이어 화소). `balloonIndex`가 0보다 크면 그 말풍선 객체의 외접 사각형(머리 +24) 중심(내림)을 기준으로 한
-   * 상대 좌표다(S1 06).
-   */
-  readonly bounds: ClipTextBounds | null;
-  /** 서식 레코드 45: 이 묶음이 든 말풍선 번호(1부터, 꼬리를 뺀 말풍선 객체를 목록 순서대로 센다). 0이면 말풍선이 없다. */
-  readonly balloonIndex: number | null;
-  /** 서식 레코드 50: CSP가 이 묶음을 그려 둔 이미지의 `Offscreen.MainId`. 0이면 그려 둔 이미지가 없다. */
-  readonly renderedOffscreenId: number | null;
-  /** 서식 레코드 63: 묶음의 폭과 높이(px). */
-  readonly size: { readonly width: number; readonly height: number } | null;
-  /** 서식 레코드 64: 네 모서리. 글자 기준점에서 잰 1/100 px 단위 정수 그대로다(세로쓰기는 기준점이 오른쪽 위). */
-  readonly cornersCentipixels: readonly { readonly x: number; readonly y: number }[] | null;
-  /** 서식 레코드 목록(ID와 길이). */
-  readonly records: readonly ClipTextRecord[];
-}
-
-/**
- * 레이어 하나의 글자 묶음. 묶음의 뜻은 위치로 정해진다. 첫 묶음(`groups[0]`)은 `TextLayerString`·`TextLayerAttributes`, 둘째부터는 두 배열
- * 열에서 온다. 첫 칸 둘이 NULL이어도 배열에 묶음이 있으면 `groups[0]`은 빈 본문·서식 없음으로 자리를 지킨다(작품 정보 레이어의 작가명이 작품명
- * 자리로 올라오지 않게).
- */
-export interface ClipTextContent {
-  readonly groups: readonly ClipTextGroup[];
-}
+// 글자 묶음 타입은 `chunked-sqlite-text-types.ts`에 있다(22차 개정에서 옮김).
+export type { ClipTextBounds, ClipTextContent, ClipTextGroup, ClipTextLayout, ClipTextRecord } from "./chunked-sqlite-text-types";
 
 /** 벡터 객체의 점들. 열마다 타입 배열 하나다(점 객체를 만들지 않아 메모리를 줄인다). 좌표는 레이어 화소다. */
 export interface ClipVectorPoints {

@@ -73,7 +73,8 @@ describe("importChunkedSqliteDocument: 텍스트 레이어의 글자 묶음", ()
         { id: 3, name: "raster", layerType: 1, raster: { width: 2, height: 2, kind: "rgba", pixelAt: () => [1, 2, 3, 255] } },
         { id: 4, name: "story", layerType: 800, overrides: { TextLayerString: utf8("작품명 1화"), TextLayerStringArray: encodeLengthPrefixed([utf8("작가")]) } },
       ],
-    });
+      // 글자 묶음 읽기만 본다. 글자 이미지 합성(22차 개정)의 진단은 chunked-sqlite-document-glyphs.test.ts가 본다.
+    }, { decodePixels: false });
 
     const text = byId(result.layers, 2);
     expect(text.kind).toBe("text");
@@ -87,7 +88,7 @@ describe("importChunkedSqliteDocument: 텍스트 레이어의 글자 묶음", ()
     expect(story.kind).toBe("story-info");
     expect(story.text?.groups.map((group) => group.text)).toEqual(["작품명 1화", "작가"]);
     expect(result.warnings).toEqual([]);
-    expect(codes(result.unsupported).sort()).toEqual(["clip-layer-kind-not-rendered", "clip-layer-kind-unsupported"]);
+    expect(codes(result.unsupported).sort()).toEqual(["clip-layer-kind-unsupported", "clip-layer-text-glyphs-only"]);
   });
 
   it("텍스트 칸은 바이트 한도 + 1로, 레이어 속성을 읽은 행의 행 ID로 16개씩 한 번에 읽는다", async () => {

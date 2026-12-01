@@ -439,9 +439,9 @@ describe("importChunkedSqliteDocument: 진단 코드별 총계", () => {
     const texts: FixtureLayer[] = Array.from({ length: 130 }, (_, index) => ({ id: index + 2, name: `t${index}`, layerType: 1, overrides: { TextLayerString: Uint8Array.of(1) } }));
     const result = await importSpec({ layers: [{ id: 1, children: texts.map((layer) => layer.id) }, ...texts] });
 
-    expect(result.unsupported.filter((issue) => issue.code === "clip-layer-kind-not-rendered")).toHaveLength(50);
+    expect(result.unsupported.filter((issue) => issue.code === "clip-layer-text-glyphs-only")).toHaveLength(50);
     expect(result.unsupported.at(-1)).toMatchObject({ code: "clip-issues-collapsed" });
-    expect(result.diagnosticCounts.unsupported).toEqual({ "clip-layer-kind-not-rendered": 130 });
+    expect(result.diagnosticCounts.unsupported).toEqual({ "clip-layer-text-glyphs-only": 130 });
     expect(result.diagnosticCounts.warnings).toEqual({});
   });
 
