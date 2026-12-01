@@ -1,36 +1,54 @@
 /**
  * 원화 1장 기반 2D 캐릭터 파츠 자동 세그멘테이션·메쉬 리깅 매니페스트 생성기 및
  * 에피소드 컷 간 캐릭터 공식 팔레트(OKLCH/sRGB) 잠금 · 2/3단 셀 셰이딩 일관성 감사기.
+ *
+ * - sourceArtUri 경로 순회 차단, canvasWidthPx/HeightPx·zOrder·maxRotateDeg 유한수 검증,
+ *   피벗의 바운딩 내부 강제, Map 기반 계층 컴파일을 수행한다.
+ * - createOfficialCharacterPalette는 예외 대신 결과 객체를 반환하고,
+ *   auditEpisodePaletteConsistency는 예외 장면 ΔE 상한·단위 일치(exemptedCutCount)·근접 흑/백 헤드룸 보정을 적용한다.
  */
 
-import { canonicalSerialize, sha256Hex } from "./deterministic-crypto";
 import {
+  canonicalSerialize,
+  isAllowedStudioAssetUri,
+  isStrictSafeIdentifier,
+  sha256Hex,
+} from "./deterministic-crypto";
+import {
+  computeCiede2000Lab,
   computeOklchDeltaE00,
   deriveCelShadingRamp,
   formatOklchCss,
+  oklchToCieLab,
   oklchToSrgb,
   parseHexToSrgb,
   srgbToHex,
   srgbToOklch,
   type CelShadingMode,
   type CelShadingRamp,
+  type CieLabColor,
   type OklchColor,
   type SrgbColor,
 } from "./palette-oklch-color-math";
 
 export {
+  computeCiede2000Lab,
   computeOklchDeltaE00,
   deriveCelShadingRamp,
   formatOklchCss,
+  oklchToCieLab,
   oklchToSrgb,
   parseHexToSrgb,
   srgbToHex,
   srgbToOklch,
   type CelShadingMode,
   type CelShadingRamp,
+  type CieLabColor,
   type OklchColor,
   type SrgbColor,
 };
+
+export const MAX_EXEMPT_MOOD_DELTA_E = 30;
 
 export type CharacterRigPartKind =
   | "root-torso"
@@ -106,12 +124,16 @@ export interface SingleArtRigInput {
 
 export type RigValidationErrorCode =
   | "NO_TRAIN_POLICY_REQUIRED"
+  | "INVALID_SOURCE_URI"
+  | "INVALID_CANVAS_DIMENSIONS"
   | "EMPTY_PARTS"
+  | "INVALID_PART_ID"
   | "DUPLICATE_PART_ID"
   | "MISSING_PARENT_PART"
   | "RIG_HIERARCHY_CYCLE"
   | "INVALID_PIVOT_COORDINATES"
   | "INVALID_PART_BOUNDS"
+  | "INVALID_PART_PARAMETERS"
   | "INVALID_MESH_GRID";
 
 export interface RigValidationError { readonly code: RigValidationErrorCode; readonly message: string; readonly partIds: readonly string[]; }
@@ -148,27 +170,62 @@ export const DEFAULT_EXPRESSION_PRESETS: readonly RigExpressionPreset[] = [
 
 const isValidUnitCoord = (v: number): boolean => Number.isFinite(v) && v >= 0 && v <= 1;
 
-/** 원화 1장 파츠 목록의 계층·순환·피벗 좌표를 검증하고 2D 메쉬 리깅 매니페스트를 생성한다. */
+/** 원화 1장 파츠 목록의 경로·캔버스·계층·순환·바운딩 내 피벗을 검증하고 2D 메쉬 리깅 매니페스트를 생성한다. */
 export function buildSingleArt2dRigManifest(input: SingleArtRigInput): SingleArt2dRigResult {
   const errors: RigValidationError[] = [];
   if (input.noTrainRequired !== true) {
     errors.push({ code: "NO_TRAIN_POLICY_REQUIRED", message: "캐릭터 원화 리깅에는 AI 비학습(noTrainRequired: true) 정책이 필수입니다.", partIds: [] });
   }
-  if (input.parts.length === 0) {
+  if (!isStrictSafeIdentifier(input.characterId)) {
+    errors.push({ code: "INVALID_PART_ID", message: `안전하지 않은 characterId입니다: ${String(input.characterId)}`, partIds: [] });
+  }
+  if (!isAllowedStudioAssetUri(input.sourceArtUri)) {
+    errors.push({ code: "INVALID_SOURCE_URI", message: `허용되지 않은 원화 경로가 차단되었습니다: ${String(input.sourceArtUri)}`, partIds: [] });
+  }
+  if (
+    !Number.isInteger(input.canvasWidthPx) || !Number.isInteger(input.canvasHeightPx) ||
+    input.canvasWidthPx < 64 || input.canvasWidthPx > 16_384 ||
+    input.canvasHeightPx < 64 || input.canvasHeightPx > 16_384
+  ) {
+    errors.push({ code: "INVALID_CANVAS_DIMENSIONS", message: "원화 캔버스 해상도는 64~16384 범위의 유한 정수여야 합니다.", partIds: [] });
+  }
+  if (!Array.isArray(input.parts) || input.parts.length === 0) {
     errors.push({ code: "EMPTY_PARTS", message: "2D 리깅을 생성하려면 최소 1개 이상의 파츠가 필요합니다.", partIds: [] });
     return { ok: false, manifest: null, cyclePartIds: [], errors };
   }
 
   const partMap = new Map<string, RigPartNodeInput>();
   for (const part of input.parts) {
-    if (!part.partId.trim()) { errors.push({ code: "INVALID_PART_BOUNDS", message: "파츠 ID가 비어 있습니다.", partIds: [part.partId] }); continue; }
-    if (partMap.has(part.partId)) { errors.push({ code: "DUPLICATE_PART_ID", message: `중복된 파츠 ID입니다: ${part.partId}`, partIds: [part.partId] }); continue; }
-    if (!isValidUnitCoord(part.pivot.x) || !isValidUnitCoord(part.pivot.y)) {
-      errors.push({ code: "INVALID_PIVOT_COORDINATES", message: `파츠 ${part.partId}의 정규화 피벗 좌표는 [0, 1] 유한수여야 합니다.`, partIds: [part.partId] });
+    if (!isStrictSafeIdentifier(part.partId)) {
+      errors.push({ code: "INVALID_PART_ID", message: `안전하지 않은 파츠 ID입니다: ${String(part.partId)}`, partIds: [String(part.partId)] });
+      continue;
+    }
+    if (partMap.has(part.partId)) {
+      errors.push({ code: "DUPLICATE_PART_ID", message: `중복된 파츠 ID입니다: ${part.partId}`, partIds: [part.partId] });
+      continue;
     }
     const { x, y, width, height } = part.bounds;
-    if (!isValidUnitCoord(x) || !isValidUnitCoord(y) || !Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0 || x + width > 1 + 1e-9 || y + height > 1 + 1e-9) {
+    const validBounds =
+      isValidUnitCoord(x) && isValidUnitCoord(y) &&
+      Number.isFinite(width) && Number.isFinite(height) &&
+      width > 0 && height > 0 && x + width <= 1 + 1e-9 && y + height <= 1 + 1e-9;
+    if (!validBounds) {
       errors.push({ code: "INVALID_PART_BOUNDS", message: `파츠 ${part.partId}의 영역(bounds)이 [0, 1] 범위를 벗어났습니다.`, partIds: [part.partId] });
+    }
+    if (!isValidUnitCoord(part.pivot.x) || !isValidUnitCoord(part.pivot.y)) {
+      errors.push({ code: "INVALID_PIVOT_COORDINATES", message: `파츠 ${part.partId}의 정규화 피벗 좌표는 [0, 1] 유한수여야 합니다.`, partIds: [part.partId] });
+    } else if (
+      validBounds &&
+      (part.pivot.x < x - 1e-9 || part.pivot.x > x + width + 1e-9 || part.pivot.y < y - 1e-9 || part.pivot.y > y + height + 1e-9)
+    ) {
+      errors.push({ code: "INVALID_PIVOT_COORDINATES", message: `파츠 ${part.partId}의 피벗 좌표가 자신의 bounds 영역 밖에 있습니다.`, partIds: [part.partId] });
+    }
+    if (!Number.isInteger(part.zOrder) || part.zOrder < -10_000 || part.zOrder > 10_000) {
+      errors.push({ code: "INVALID_PART_PARAMETERS", message: `파츠 ${part.partId}의 zOrder는 -10000~10000 범위의 유한 정수여야 합니다.`, partIds: [part.partId] });
+    }
+    const maxRot = part.maxRotateDeg ?? 25;
+    if (!Number.isFinite(maxRot) || maxRot < 0 || maxRot > 180) {
+      errors.push({ code: "INVALID_PART_PARAMETERS", message: `파츠 ${part.partId}의 maxRotateDeg는 0~180 유한수여야 합니다.`, partIds: [part.partId] });
     }
     const cols = part.meshGridCols ?? 6;
     const rows = part.meshGridRows ?? 6;
@@ -184,6 +241,10 @@ export function buildSingleArt2dRigManifest(input: SingleArtRigInput): SingleArt
 
   for (const part of partMap.values()) {
     if (part.parentPartId === null) continue;
+    if (!isStrictSafeIdentifier(part.parentPartId)) {
+      errors.push({ code: "INVALID_PART_ID", message: `안전하지 않은 부모 파츠 ID입니다: ${String(part.parentPartId)}`, partIds: [part.partId] });
+      continue;
+    }
     if (part.parentPartId === part.partId) {
       errors.push({ code: "RIG_HIERARCHY_CYCLE", message: `파츠 ${part.partId}가 자기 자신을 부모로 참조합니다.`, partIds: [part.partId] });
       inDegree.set(part.partId, 1);
@@ -199,10 +260,12 @@ export function buildSingleArt2dRigManifest(input: SingleArtRigInput): SingleArt
 
   const queue = [...inDegree.entries()].filter(([, d]) => d === 0).map(([id]) => id).sort();
   const topoOrder: string[] = [];
+  const visited = new Set<string>();
   while (queue.length > 0) {
     const current = queue.shift();
     if (!current) break;
     topoOrder.push(current);
+    visited.add(current);
     for (const kid of [...(childrenMap.get(current) ?? [])].sort()) {
       const next = (inDegree.get(kid) ?? 0) - 1;
       inDegree.set(kid, next);
@@ -210,13 +273,13 @@ export function buildSingleArt2dRigManifest(input: SingleArtRigInput): SingleArt
     }
   }
 
-  const cyclePartIds = [...partMap.keys()].filter((id) => !topoOrder.includes(id)).sort();
+  const cyclePartIds = [...partMap.keys()].filter((id) => !visited.has(id)).sort();
   if (cyclePartIds.length > 0) {
     errors.push({ code: "RIG_HIERARCHY_CYCLE", message: `파츠 부모 계층에서 순환 참조가 탐지되었습니다: ${cyclePartIds.join(" -> ")}`, partIds: cyclePartIds });
   }
   if (errors.length > 0) return { ok: false, manifest: null, cyclePartIds, errors };
 
-  const compiledById: Record<string, CompiledRigPartNode> = {};
+  const compiledById = new Map<string, CompiledRigPartNode>();
   const orderedParts: CompiledRigPartNode[] = [];
   let totalVertices = 0;
   let totalTriangles = 0;
@@ -224,7 +287,7 @@ export function buildSingleArt2dRigManifest(input: SingleArtRigInput): SingleArt
   for (const id of topoOrder) {
     const raw = partMap.get(id);
     if (!raw) continue;
-    const parent = raw.parentPartId ? compiledById[raw.parentPartId] : null;
+    const parent = raw.parentPartId ? compiledById.get(raw.parentPartId) ?? null : null;
     const cols = raw.meshGridCols ?? 6;
     const rows = raw.meshGridRows ?? 6;
     const vertexCount = (cols + 1) * (rows + 1);
@@ -241,12 +304,16 @@ export function buildSingleArt2dRigManifest(input: SingleArtRigInput): SingleArt
       bounds: raw.bounds, zOrder: raw.zOrder, meshGridCols: cols, meshGridRows: rows,
       vertexCount, triangleCount, maxRotateDeg: raw.maxRotateDeg ?? 25,
     };
-    compiledById[id] = compiled;
+    compiledById.set(id, compiled);
     orderedParts.push(compiled);
   }
 
   const rootPartIds = orderedParts.filter((p) => p.parentPartId === null).map((p) => p.partId);
-  const rigManifestHash = sha256Hex(canonicalSerialize({ characterId: input.characterId, sourceArtUri: input.sourceArtUri, noTrainRequired: true, orderedParts, expressionPresets: DEFAULT_EXPRESSION_PRESETS }));
+  const rigManifestHash = sha256Hex(canonicalSerialize({
+    characterId: input.characterId, sourceArtUri: input.sourceArtUri,
+    canvasWidthPx: input.canvasWidthPx, canvasHeightPx: input.canvasHeightPx,
+    noTrainRequired: true, orderedParts, expressionPresets: DEFAULT_EXPRESSION_PRESETS,
+  }));
   return {
     ok: true,
     manifest: {
@@ -274,6 +341,11 @@ export interface OfficialCharacterPalette {
   readonly zones: Readonly<Record<PaletteZoneId, LockedPaletteZoneSpec>>;
   readonly paletteLockHash: string;
 }
+export interface OfficialCharacterPaletteResult {
+  readonly ok: boolean;
+  readonly palette: OfficialCharacterPalette | null;
+  readonly errors: readonly string[];
+}
 export interface CutZoneObservation { readonly baseHex: string; readonly shadowHex: string; readonly highlightHex?: string | null; }
 export interface EpisodeCutColorSample { readonly cutId: string; readonly cutNumber: number; readonly sceneMood: CutSceneMood; readonly zones: Readonly<Record<PaletteZoneId, CutZoneObservation>>; }
 export interface PaletteDriftFinding {
@@ -281,7 +353,7 @@ export interface PaletteDriftFinding {
   readonly cutNumber: number;
   readonly zone: PaletteZoneId;
   readonly zoneLabelKo: string;
-  readonly status: "pass" | "drift" | "cel-inversion" | "exempted" | "invalid-hex";
+  readonly status: "pass" | "drift" | "cel-inversion" | "exempted" | "exempt-cap-exceeded" | "invalid-hex";
   readonly baseDeltaE: number;
   readonly shadowDeltaE: number;
   readonly highlightDeltaE: number | null;
@@ -305,7 +377,8 @@ export interface PaletteConsistencyAuditReport {
   readonly locked: boolean;
   readonly totalCutsAudited: number;
   readonly driftViolationCount: number;
-  readonly exemptedCount: number;
+  readonly exemptedCutCount: number;
+  readonly exemptedZoneCount: number;
   readonly maxObservedDeltaE: number;
   readonly findings: readonly PaletteDriftFinding[];
   readonly batchCorrectionPlan: { readonly items: readonly BatchPaletteCorrectionItem[]; readonly planHash: string };
@@ -317,19 +390,26 @@ const ZONE_META: readonly { readonly id: PaletteZoneId; readonly labelKo: string
   { id: "outfit", labelKo: "의상 메인", maxDeltaE: 4.0 },
 ];
 
-/** 캐릭터의 피부·머리카락·의상 공식 잠금 팔레트와 2/3단 셀 셰이딩 램프를 구성한다. */
+/** 캐릭터의 공식 잠금 팔레트를 예외 없이 결과 객체로 생성한다(잘못된 16진수 시 ok: false). */
 export function createOfficialCharacterPalette(options: {
   readonly characterId: string;
   readonly characterName: string;
   readonly locked?: boolean;
   readonly celMode: CelShadingMode;
   readonly baseHexByZone: Readonly<Record<PaletteZoneId, string>>;
-}): OfficialCharacterPalette {
+}): OfficialCharacterPaletteResult {
+  const errors: string[] = [];
+  if (!isStrictSafeIdentifier(options.characterId)) errors.push("characterId가 유효하지 않습니다.");
+  if (options.celMode !== "2-tone" && options.celMode !== "3-tone") errors.push("celMode는 2-tone 또는 3-tone이어야 합니다.");
   const skinRamp = deriveCelShadingRamp(options.baseHexByZone.skin, options.celMode);
   const hairRamp = deriveCelShadingRamp(options.baseHexByZone.hair, options.celMode);
   const outfitRamp = deriveCelShadingRamp(options.baseHexByZone.outfit, options.celMode);
-  if (!skinRamp || !hairRamp || !outfitRamp) {
-    throw new Error("공식 팔레트의 모든 영역 색상은 유효한 #RRGGBB 16진수여야 합니다.");
+  if (!skinRamp) errors.push("skin 색상이 유효한 #RRGGBB 형식이 아닙니다.");
+  if (!hairRamp) errors.push("hair 색상이 유효한 #RRGGBB 형식이 아닙니다.");
+  if (!outfitRamp) errors.push("outfit 색상이 유효한 #RRGGBB 형식이 아닙니다.");
+
+  if (errors.length > 0 || !skinRamp || !hairRamp || !outfitRamp) {
+    return { ok: false, palette: null, errors };
   }
   const zones: Record<PaletteZoneId, LockedPaletteZoneSpec> = {
     skin: { zone: "skin", labelKo: "피부 톤", ramp: skinRamp, maxAllowedDeltaE: 2.8 },
@@ -338,10 +418,10 @@ export function createOfficialCharacterPalette(options: {
   };
   const locked = options.locked ?? true;
   const paletteLockHash = sha256Hex(canonicalSerialize({ characterId: options.characterId, celMode: options.celMode, locked, zones }));
-  return { characterId: options.characterId, characterName: options.characterName, locked, celMode: options.celMode, zones, paletteLockHash };
+  return { ok: true, palette: { characterId: options.characterId, characterName: options.characterName, locked, celMode: options.celMode, zones, paletteLockHash }, errors: [] };
 }
 
-/** 에피소드 전 컷의 피부·머리카락·의상 ΔE00 드리프트와 2/3단 셀 셰이딩 일관성을 감사한다. */
+/** 에피소드 전 컷의 ΔE00 드리프트·셀 명도 계층·예외 장면 상한을 감사하고 1클릭 보정 플랜을 생성한다. */
 export function auditEpisodePaletteConsistency(
   palette: OfficialCharacterPalette,
   cutSamples: readonly EpisodeCutColorSample[],
@@ -349,10 +429,13 @@ export function auditEpisodePaletteConsistency(
   const findings: PaletteDriftFinding[] = [];
   const corrections: BatchPaletteCorrectionItem[] = [];
   let maxObservedDeltaE = 0;
-  let exemptedCount = 0;
+  let exemptedCutCount = 0;
+  let exemptedZoneCount = 0;
 
   for (const cut of cutSamples) {
     const isExemptMood = cut.sceneMood === "night-exempt" || cut.sceneMood === "flashback-exempt";
+    let cutHadValidExemptZone = false;
+
     for (const meta of ZONE_META) {
       const spec = palette.zones[meta.id];
       const obs = cut.zones[meta.id];
@@ -365,9 +448,14 @@ export function auditEpisodePaletteConsistency(
           cutId: cut.cutId, cutNumber: cut.cutNumber, zone: meta.id, zoneLabelKo: meta.labelKo, status: "invalid-hex",
           baseDeltaE: 100, shadowDeltaE: 100, highlightDeltaE: palette.celMode === "3-tone" ? 100 : null,
           maxAllowedDeltaE: spec.maxAllowedDeltaE, observedBaseHex: obs.baseHex, lockedBaseHex: spec.ramp.baseHex,
-          message: `${cut.cutId} ${meta.labelKo}: 잘못된 색상 코드가 감지되어 교정이 필요합니다.`,
+          message: isExemptMood
+            ? `${cut.cutId} ${meta.labelKo}: 예외 장면의 색상 코드 형식이 손상되었습니다(주간 색 자동 덮어쓰기 보류).`
+            : `${cut.cutId} ${meta.labelKo}: 잘못된 색상 코드가 감지되어 공식 팔레트로 교정이 필요합니다.`,
         });
-        corrections.push({ cutId: cut.cutId, zone: meta.id, fromBaseHex: obs.baseHex, toBaseHex: spec.ramp.baseHex, toShadowHex: spec.ramp.shadowHex, toHighlightHex: spec.ramp.highlightHex, reason: "유효하지 않은 16진수 복구" });
+        // 예외 장면에 주간 공식 색상을 강제 덮어쓰지 않고 비예외 컷에만 자동 주간 보정 큐잉
+        if (!isExemptMood) {
+          corrections.push({ cutId: cut.cutId, zone: meta.id, fromBaseHex: obs.baseHex, toBaseHex: spec.ramp.baseHex, toShadowHex: spec.ramp.shadowHex, toHighlightHex: spec.ramp.highlightHex, reason: "유효하지 않은 16진수 복구" });
+        }
         continue;
       }
 
@@ -377,7 +465,12 @@ export function auditEpisodePaletteConsistency(
       const shadowDeltaE = computeOklchDeltaE00(spec.ramp.shadowOklch, shadowOk);
       let highlightDeltaE: number | null = null;
       let missing3ToneHi = false;
-      let celInversion = shadowOk.l >= baseOk.l - 0.02;
+
+      // 근접 흑/백 헤드룸을 반영해 기준 램프 자체 명도 간격에 비례한 셀 역전 허용 오차 산출
+      const shadowHeadroom = Math.max(0, spec.ramp.baseOklch.l - spec.ramp.shadowOklch.l);
+      const shadowEps = Math.min(0.02, Math.max(0.002, shadowHeadroom * 0.4));
+      const nearBlackMatch = spec.ramp.baseOklch.l <= 0.04 && shadowDeltaE <= spec.maxAllowedDeltaE;
+      let celInversion = !nearBlackMatch && shadowHeadroom > 0.002 && shadowOk.l >= baseOk.l - shadowEps;
 
       if (palette.celMode === "3-tone" && spec.ramp.highlightOklch) {
         if (!hiRgb) {
@@ -386,19 +479,36 @@ export function auditEpisodePaletteConsistency(
         } else {
           const hiOk = srgbToOklch(hiRgb);
           highlightDeltaE = computeOklchDeltaE00(spec.ramp.highlightOklch, hiOk);
-          if (hiOk.l <= baseOk.l + 0.02) celInversion = true;
+          const hiHeadroom = Math.max(0, spec.ramp.highlightOklch.l - spec.ramp.baseOklch.l);
+          const hiEps = Math.min(0.02, Math.max(0.002, hiHeadroom * 0.4));
+          const nearWhiteMatch = spec.ramp.baseOklch.l >= 0.96 && highlightDeltaE <= spec.maxAllowedDeltaE;
+          if (!nearWhiteMatch && hiHeadroom > 0.002 && hiOk.l <= baseOk.l + hiEps) {
+            celInversion = true;
+          }
         }
       }
 
       const observedHex = srgbToHex(baseRgb);
       if (isExemptMood) {
-        exemptedCount += 1;
-        findings.push({
-          cutId: cut.cutId, cutNumber: cut.cutNumber, zone: meta.id, zoneLabelKo: meta.labelKo, status: "exempted",
-          baseDeltaE, shadowDeltaE, highlightDeltaE, maxAllowedDeltaE: spec.maxAllowedDeltaE,
-          observedBaseHex: observedHex, lockedBaseHex: spec.ramp.baseHex,
-          message: `${cut.cutId} ${meta.labelKo}: 연출 예외 장면(${cut.sceneMood}) 허용.`,
-        });
+        if (baseDeltaE > MAX_EXEMPT_MOOD_DELTA_E) {
+          if (baseDeltaE > maxObservedDeltaE) maxObservedDeltaE = baseDeltaE;
+          findings.push({
+            cutId: cut.cutId, cutNumber: cut.cutNumber, zone: meta.id, zoneLabelKo: meta.labelKo, status: "exempt-cap-exceeded",
+            baseDeltaE, shadowDeltaE, highlightDeltaE, maxAllowedDeltaE: MAX_EXEMPT_MOOD_DELTA_E,
+            observedBaseHex: observedHex, lockedBaseHex: spec.ramp.baseHex,
+            message: `${cut.cutId} ${meta.labelKo}: 예외 장면 허용 상한(ΔE00 ≤ ${MAX_EXEMPT_MOOD_DELTA_E})을 초과했습니다(${baseDeltaE.toFixed(1)}).`,
+          });
+          corrections.push({ cutId: cut.cutId, zone: meta.id, fromBaseHex: observedHex, toBaseHex: spec.ramp.baseHex, toShadowHex: spec.ramp.shadowHex, toHighlightHex: spec.ramp.highlightHex, reason: `예외 장면 ΔE00 상한(${MAX_EXEMPT_MOOD_DELTA_E}) 초과 복구` });
+        } else {
+          exemptedZoneCount += 1;
+          cutHadValidExemptZone = true;
+          findings.push({
+            cutId: cut.cutId, cutNumber: cut.cutNumber, zone: meta.id, zoneLabelKo: meta.labelKo, status: "exempted",
+            baseDeltaE, shadowDeltaE, highlightDeltaE, maxAllowedDeltaE: MAX_EXEMPT_MOOD_DELTA_E,
+            observedBaseHex: observedHex, lockedBaseHex: spec.ramp.baseHex,
+            message: `${cut.cutId} ${meta.labelKo}: 연출 예외 장면(${cut.sceneMood}) 범위 내 허용(ΔE00 ${baseDeltaE.toFixed(1)}).`,
+          });
+        }
         continue;
       }
 
@@ -430,12 +540,15 @@ export function auditEpisodePaletteConsistency(
         });
       }
     }
+    if (cutHadValidExemptZone) exemptedCutCount += 1;
   }
 
-  const driftViolationCount = findings.filter((f) => f.status === "drift" || f.status === "cel-inversion" || f.status === "invalid-hex").length;
+  const driftViolationCount = findings.filter(
+    (f) => f.status === "drift" || f.status === "cel-inversion" || f.status === "invalid-hex" || f.status === "exempt-cap-exceeded",
+  ).length;
   return {
     characterId: palette.characterId, celMode: palette.celMode, locked: palette.locked,
-    totalCutsAudited: cutSamples.length, driftViolationCount, exemptedCount,
+    totalCutsAudited: cutSamples.length, driftViolationCount, exemptedCutCount, exemptedZoneCount,
     maxObservedDeltaE: Number(maxObservedDeltaE.toFixed(2)), findings,
     batchCorrectionPlan: { items: corrections, planHash: sha256Hex(canonicalSerialize(corrections)) },
   };
@@ -479,10 +592,14 @@ export function createSampleCharacterRigAndPalette(celMode: CelShadingMode = "3-
       { partId: "collar-ribbon", kind: "costume-accessory", labelKo: "카라 리본 장식", labelEn: "Collar Ribbon", parentPartId: "torso", pivot: { x: 0.5, y: 0.42 }, bounds: { x: 0.44, y: 0.39, width: 0.12, height: 0.1 }, zOrder: 28, meshGridCols: 4, meshGridRows: 4, maxRotateDeg: 20 },
     ],
   };
-  const palette = createOfficialCharacterPalette({
+  const paletteRes = createOfficialCharacterPalette({
     characterId: "char-seoyoon", characterName: "한서윤", locked: true, celMode,
     baseHexByZone: { skin: "#F4D6C1", hair: "#2D2A37", outfit: "#2A4D3E" },
   });
+  if (!paletteRes.ok || !paletteRes.palette) {
+    throw new Error("샘플 공식 팔레트 생성에 실패했습니다.");
+  }
+  const palette = paletteRes.palette;
   const clean = {
     skin: { baseHex: palette.zones.skin.ramp.baseHex, shadowHex: palette.zones.skin.ramp.shadowHex, highlightHex: palette.zones.skin.ramp.highlightHex },
     hair: { baseHex: palette.zones.hair.ramp.baseHex, shadowHex: palette.zones.hair.ramp.shadowHex, highlightHex: palette.zones.hair.ramp.highlightHex },

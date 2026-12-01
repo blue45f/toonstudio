@@ -1,20 +1,27 @@
 /**
  * 단일 3D 무대 멀티컷 Depth · Normal · ID-Mask 패스 일괄 플래너 및
- * 비파괴 수술적 부분 패치(Surgical Region Patch) 스택 엔진.
+ * append-only 해시 이벤트 로그 기반 비파괴 수술적 부분 패치(Surgical Region Patch) 스택 엔진.
  *
- * - 비정상 좌표(NaN/Infinity/음수/[0,1] 이탈)·경로 순회(../)·미승인 AI 학습 플래그(noTrainRequired !== true)는
- *   모두 Fail-Closed 차단한다.
+ * - P1-7: 추가(append)와 롤백(rollback)을 모두 append-only 해시 체인 이벤트 로그로 연결하고,
+ *   선택적 서버 HMAC 헤드 봉인(`headSealHmac`)으로 거부된 패치 부활·이력 삭제·상태 변조를 원천 차단한다.
+ * - `cutId` 프로토타입 키 차단, `targetMaskId` 정수 범위, 마스크-영역 일치, `patchId` 유일성,
+ *   `patches/<cutId>/` 출력 경로 봉쇄, BOM 출처 런타임 검증을 강제한다.
  */
 
 import {
   canonicalSerialize,
   constantTimeEqualHex,
   hasUnsafePathOrTraversal,
+  hmacSha256Hex,
+  isAllowedStudioAssetUri,
+  isStrictSafeIdentifier,
   sha256Hex,
+  utf8ByteLength,
 } from "./deterministic-crypto";
 
 export type StageRenderPassKind = "depth" | "normal" | "id-mask";
 export type SurgicalTargetRegion = "hand" | "expression" | "prop" | "lighting" | "silhouette";
+export type ModularPartLicenseTag = "cc0" | "studio-owned" | "commercial-cleared";
 
 export const SURGICAL_TARGET_REGIONS: readonly { readonly id: SurgicalTargetRegion; readonly labelKo: string; readonly labelEn: string }[] = [
   { id: "hand", labelKo: "손·손가락", labelEn: "Hand & Fingers" },
@@ -25,117 +32,53 @@ export const SURGICAL_TARGET_REGIONS: readonly { readonly id: SurgicalTargetRegi
 ];
 
 const VALID_REGION_SET: ReadonlySet<string> = new Set(SURGICAL_TARGET_REGIONS.map((r) => r.id));
+const VALID_BOM_LICENSES: ReadonlySet<string> = new Set<ModularPartLicenseTag>(["cc0", "studio-owned", "commercial-cleared"]);
+const SAFE_PATCH_FILE_RE = /^[A-Za-z0-9._-]+\.(?:png|webp|exr|tga)$/i;
+const PATCH_HMAC_DOMAIN = "toonstudio:surgical-patch-log-seal:";
+const MIN_PATCH_HMAC_SECRET_BYTES = 32;
 
 export interface IdMaskEntityInput { readonly entityId: string; readonly label: string; readonly regionKind: SurgicalTargetRegion; readonly maskId: number; }
-export interface StageCameraFrustumInput {
-  readonly cutId: string;
-  readonly cutLabel: string;
-  readonly cameraPosition: readonly [number, number, number];
-  readonly cameraTarget: readonly [number, number, number];
-  readonly fovDeg: number;
-  readonly nearClipMeters: number;
-  readonly farClipMeters: number;
-  readonly resolutionWidth: number;
-  readonly resolutionHeight: number;
-  readonly idMaskEntities: readonly IdMaskEntityInput[];
-}
-export interface ModularStagePartBomEntry { readonly partId: string; readonly label: string; readonly authorOrigin: "human-authored-clean"; readonly licenseTag: "cc0" | "studio-owned" | "commercial-cleared"; }
-export interface StageScenePassPlanInput {
-  readonly stageId: string;
-  readonly stageName: string;
-  readonly assetSourceUri: string;
-  readonly noTrainRequired: boolean;
-  readonly modularPartsBom?: readonly ModularStagePartBomEntry[];
-  readonly cameras: readonly StageCameraFrustumInput[];
-}
+export interface StageCameraFrustumInput { readonly cutId: string; readonly cutLabel: string; readonly cameraPosition: readonly [number, number, number]; readonly cameraTarget: readonly [number, number, number]; readonly fovDeg: number; readonly nearClipMeters: number; readonly farClipMeters: number; readonly resolutionWidth: number; readonly resolutionHeight: number; readonly idMaskEntities: readonly IdMaskEntityInput[]; }
+export interface ModularStagePartBomEntry { readonly partId: string; readonly label: string; readonly authorOrigin: "human-authored-clean"; readonly licenseTag: ModularPartLicenseTag; }
+export interface StageScenePassPlanInput { readonly stageId: string; readonly stageName: string; readonly assetSourceUri: string; readonly noTrainRequired: boolean; readonly modularPartsBom?: readonly ModularStagePartBomEntry[]; readonly cameras: readonly StageCameraFrustumInput[]; }
 export interface DepthPassMetadata { readonly kind: "depth"; readonly encoding: "linear-16bit-meters"; readonly nearClipMeters: number; readonly farClipMeters: number; readonly precisionMm: number; }
 export interface NormalPassMetadata { readonly kind: "normal"; readonly space: "camera-tangent-rgb16f"; readonly fovDeg: number; readonly viewDirectionUnit: readonly [number, number, number]; }
 export interface IdMaskPassMetadata { readonly kind: "id-mask"; readonly bitDepth: 16; readonly entities: readonly IdMaskEntityInput[]; readonly maskIdToEntityId: Readonly<Record<number, string>>; }
-export interface CutRenderPassBundle {
-  readonly cutId: string;
-  readonly cutLabel: string;
-  readonly resolutionWidth: number;
-  readonly resolutionHeight: number;
-  readonly aspectRatio: number;
-  readonly cameraDistanceMeters: number;
-  readonly depthPass: DepthPassMetadata;
-  readonly normalPass: NormalPassMetadata;
-  readonly idMaskPass: IdMaskPassMetadata;
-  readonly cutPassHash: string;
-}
-export interface MulticutPassPlan {
-  readonly stageId: string;
-  readonly stageName: string;
-  readonly assetSourceUri: string;
-  readonly noTrainRequired: true;
-  readonly humanBomCount: number;
-  readonly bomIntegrityHash: string;
-  readonly cutBundles: readonly CutRenderPassBundle[];
-  readonly cutBundlesById: Readonly<Record<string, CutRenderPassBundle>>;
-  readonly passBundleHash: string;
-}
+export interface CutRenderPassBundle { readonly cutId: string; readonly cutLabel: string; readonly resolutionWidth: number; readonly resolutionHeight: number; readonly aspectRatio: number; readonly cameraDistanceMeters: number; readonly depthPass: DepthPassMetadata; readonly normalPass: NormalPassMetadata; readonly idMaskPass: IdMaskPassMetadata; readonly cutPassHash: string; }
+export interface MulticutPassPlan { readonly stageId: string; readonly stageName: string; readonly assetSourceUri: string; readonly noTrainRequired: true; readonly humanBomCount: number; readonly bomIntegrityHash: string; readonly cutBundles: readonly CutRenderPassBundle[]; readonly cutBundlesById: Readonly<Record<string, CutRenderPassBundle>>; readonly passBundleHash: string; }
 export type PatchSecurityErrorCode =
-  | "NO_TRAIN_POLICY_REQUIRED"
-  | "PATH_TRAVERSAL_BLOCKED"
-  | "INVALID_CAMERA_FRUSTUM"
-  | "INVALID_ID_MASK"
-  | "INVALID_NORMALIZED_REGION"
-  | "INVALID_PATCH_TARGET"
-  | "INVALID_FEATHER_RADIUS"
-  | "EMPTY_INSTRUCTION"
-  | "STACK_TAMPERED";
+  | "NO_TRAIN_POLICY_REQUIRED" | "PATH_TRAVERSAL_BLOCKED" | "INVALID_CAMERA_FRUSTUM" | "INVALID_ID_MASK"
+  | "INVALID_BOM_PROVENANCE" | "INVALID_NORMALIZED_REGION" | "INVALID_PATCH_TARGET" | "DUPLICATE_PATCH_ID"
+  | "INVALID_FEATHER_RADIUS" | "EMPTY_INSTRUCTION" | "WEAK_HMAC_SECRET" | "STACK_TAMPERED";
 export interface PatchSecurityError { readonly code: PatchSecurityErrorCode; readonly message: string; }
 export interface MulticutPassPlanResult { readonly ok: boolean; readonly plan: MulticutPassPlan | null; readonly errors: readonly PatchSecurityError[]; }
 export interface NormalizedRegionBox { readonly x: number; readonly y: number; readonly width: number; readonly height: number; }
-export interface SurgicalPatchRequest {
-  readonly patchId?: string;
-  readonly cutId: string;
-  readonly regionKind: SurgicalTargetRegion;
-  readonly targetMaskId: number;
-  readonly normalizedBox: NormalizedRegionBox;
-  readonly featherPx: number;
-  readonly promptInstruction: string;
-  readonly preserveDepthLock: boolean;
-  readonly preserveNormalLock: boolean;
-  readonly noTrainRequired: boolean;
-  readonly outputAssetPath?: string;
-  readonly createdBy?: string;
-}
-export interface SurgicalPatchEntry {
-  readonly patchId: string;
-  readonly revisionIndex: number;
-  readonly cutId: string;
-  readonly regionKind: SurgicalTargetRegion;
-  readonly targetMaskId: number;
-  readonly targetEntityId: string;
-  readonly normalizedBox: NormalizedRegionBox;
-  readonly featherPx: number;
-  readonly promptInstruction: string;
-  readonly preserveDepthLock: boolean;
-  readonly preserveNormalLock: boolean;
-  readonly outputAssetPath: string;
-  readonly affectedAreaRatio: number;
-  readonly preservedAreaRatio: number;
-  readonly baseCutHash: string;
-  readonly patchContentHash: string;
-  readonly chainedStackHash: string;
-  readonly status: "active" | "rolled-back";
-  readonly createdBy: string;
-}
-export interface SurgicalPatchStack {
-  readonly stageId: string;
-  readonly baseBundleHash: string;
-  readonly entries: readonly SurgicalPatchEntry[];
-  readonly activeHeadHash: string;
-  readonly activeCount: number;
-  readonly rolledBackCount: number;
-}
+export interface SurgicalPatchRequest { readonly patchId?: string; readonly cutId: string; readonly regionKind: SurgicalTargetRegion; readonly targetMaskId: number; readonly normalizedBox: NormalizedRegionBox; readonly featherPx: number; readonly promptInstruction: string; readonly preserveDepthLock: boolean; readonly preserveNormalLock: boolean; readonly noTrainRequired: boolean; readonly outputAssetPath?: string; readonly createdBy?: string; }
+export interface SurgicalPatchEntry { readonly patchId: string; readonly revisionIndex: number; readonly cutId: string; readonly regionKind: SurgicalTargetRegion; readonly targetMaskId: number; readonly targetEntityId: string; readonly normalizedBox: NormalizedRegionBox; readonly featherPx: number; readonly promptInstruction: string; readonly preserveDepthLock: boolean; readonly preserveNormalLock: boolean; readonly outputAssetPath: string; readonly affectedAreaRatio: number; readonly preservedAreaRatio: number; readonly baseCutHash: string; readonly patchContentHash: string; readonly chainedStackHash: string; readonly status: "active" | "rolled-back"; readonly createdBy: string; }
+export interface SurgicalPatchEvent { readonly eventIndex: number; readonly type: "append" | "rollback"; readonly patchId: string; readonly targetPatchIds: readonly string[]; readonly payloadHash: string; readonly prevEventHash: string; readonly eventHash: string; }
+export interface SurgicalPatchStack { readonly stageId: string; readonly baseBundleHash: string; readonly entries: readonly SurgicalPatchEntry[]; readonly eventLog: readonly SurgicalPatchEvent[]; readonly logHeadHash: string; readonly activeHeadHash: string; readonly headSealHmac: string | null; readonly activeCount: number; readonly rolledBackCount: number; }
 export interface SurgicalPatchMutationResult { readonly ok: boolean; readonly stack: SurgicalPatchStack; readonly addedEntry: SurgicalPatchEntry | null; readonly errors: readonly PatchSecurityError[]; }
 export interface SurgicalPatchRollbackResult { readonly ok: boolean; readonly stack: SurgicalPatchStack; readonly rolledBackPatchIds: readonly string[]; readonly errors: readonly PatchSecurityError[]; }
-export interface SurgicalPatchVerificationResult { readonly ok: boolean; readonly verifiedEntryCount: number; readonly activeEntryCount: number; readonly recomputedHeadHash: string; readonly errors: readonly PatchSecurityError[]; }
+export interface SurgicalPatchVerificationResult { readonly ok: boolean; readonly verifiedEntryCount: number; readonly verifiedEventCount: number; readonly activeEntryCount: number; readonly recomputedLogHeadHash: string; readonly recomputedHeadHash: string; readonly errors: readonly PatchSecurityError[]; }
 
 function isFiniteVec3(vec: readonly [number, number, number]): boolean {
-  return vec.length === 3 && Number.isFinite(vec[0]) && Number.isFinite(vec[1]) && Number.isFinite(vec[2]);
+  return Array.isArray(vec) && vec.length === 3 && Number.isFinite(vec[0]) && Number.isFinite(vec[1]) && Number.isFinite(vec[2]);
+}
+
+function isConfinedPatchOutputPath(cutId: string, outputPath: string): boolean {
+  if (hasUnsafePathOrTraversal(outputPath)) return false;
+  const prefix = `patches/${cutId}/`;
+  if (!outputPath.startsWith(prefix)) return false;
+  const filename = outputPath.slice(prefix.length);
+  return filename.length > 0 && !filename.includes("/") && SAFE_PATCH_FILE_RE.test(filename);
+}
+
+function computeEventHash(event: Omit<SurgicalPatchEvent, "eventHash">): string {
+  return sha256Hex(canonicalSerialize(event));
+}
+
+function computeHeadSealHmac(logHeadHash: string, activeHeadHash: string, hmacSecret: string): string {
+  return hmacSha256Hex(hmacSecret, `${PATCH_HMAC_DOMAIN}${logHeadHash}:${activeHeadHash}`);
 }
 
 /** 정규화 [0, 1] 사각 영역의 유한수·경계·양의 면적을 엄격 검증한다. */
@@ -153,28 +96,45 @@ export function validateNormalizedRegionBox(box: NormalizedRegionBox): PatchSecu
   return null;
 }
 
-/** 단일 3D 무대에서 멀티컷 Depth·Normal·ID-Mask 패스 번들을 일괄 계획한다. */
+/** 단일 3D 무대에서 멀티컷 Depth·Normal·ID-Mask 패스 번들과 BOM 출처를 일괄 검증·계획한다. */
 export function planMulticutStagePasses(input: StageScenePassPlanInput): MulticutPassPlanResult {
   const errors: PatchSecurityError[] = [];
   if (input.noTrainRequired !== true) {
     errors.push({ code: "NO_TRAIN_POLICY_REQUIRED", message: "AI 비학습(noTrainRequired: true) 정책이 필수입니다." });
   }
-  if (hasUnsafePathOrTraversal(input.stageId)) {
-    errors.push({ code: "PATH_TRAVERSAL_BLOCKED", message: `안전하지 않은 무대 ID 경로가 차단되었습니다: ${input.stageId}` });
+  if (!isStrictSafeIdentifier(input.stageId)) {
+    errors.push({ code: "PATH_TRAVERSAL_BLOCKED", message: `안전하지 않은 무대 ID가 차단되었습니다: ${String(input.stageId)}` });
   }
-  if (hasUnsafePathOrTraversal(input.assetSourceUri)) {
-    errors.push({ code: "PATH_TRAVERSAL_BLOCKED", message: `경로 순회가 포함된 무대 에셋 경로가 차단되었습니다: ${input.assetSourceUri}` });
+  if (!isAllowedStudioAssetUri(input.assetSourceUri)) {
+    errors.push({ code: "PATH_TRAVERSAL_BLOCKED", message: `허용되지 않은 무대 에셋 경로가 차단되었습니다: ${String(input.assetSourceUri)}` });
   }
-  if (input.cameras.length === 0) {
+  if (!Array.isArray(input.cameras) || input.cameras.length === 0) {
     errors.push({ code: "INVALID_CAMERA_FRUSTUM", message: "최소 1개 이상의 컷 카메라 프러스텀이 필요합니다." });
+  }
+
+  const bomEntries = input.modularPartsBom ?? [];
+  const seenPartIds = new Set<string>();
+  for (const part of bomEntries) {
+    if (
+      !isStrictSafeIdentifier(part.partId) ||
+      seenPartIds.has(part.partId) ||
+      typeof part.label !== "string" ||
+      !part.label.trim() ||
+      part.authorOrigin !== "human-authored-clean" ||
+      !VALID_BOM_LICENSES.has(part.licenseTag)
+    ) {
+      errors.push({ code: "INVALID_BOM_PROVENANCE", message: `유효하지 않은 인간 제작 부품 BOM 항목이 차단되었습니다: ${String(part.partId)}` });
+    } else {
+      seenPartIds.add(part.partId);
+    }
   }
 
   const seenCuts = new Set<string>();
   const cutBundles: CutRenderPassBundle[] = [];
 
-  for (const cam of input.cameras) {
-    if (hasUnsafePathOrTraversal(cam.cutId)) {
-      errors.push({ code: "PATH_TRAVERSAL_BLOCKED", message: `안전하지 않은 컷 ID 경로가 차단되었습니다: ${cam.cutId}` });
+  for (const cam of input.cameras ?? []) {
+    if (!isStrictSafeIdentifier(cam.cutId)) {
+      errors.push({ code: "PATH_TRAVERSAL_BLOCKED", message: `안전하지 않은 컷 ID가 차단되었습니다: ${String(cam.cutId)}` });
       continue;
     }
     if (seenCuts.has(cam.cutId)) {
@@ -199,23 +159,23 @@ export function planMulticutStagePasses(input: StageScenePassPlanInput): Multicu
       !Number.isInteger(cam.resolutionWidth) || !Number.isInteger(cam.resolutionHeight) ||
       cam.resolutionWidth < 64 || cam.resolutionWidth > 8192 || cam.resolutionHeight < 64 || cam.resolutionHeight > 8192
     ) {
-      errors.push({ code: "INVALID_CAMERA_FRUSTUM", message: `${cam.cutId}: 카메라 프러스텀 파라미터(거리·FOV·클립·해상도)가 유효하지 않습니다.` });
+      errors.push({ code: "INVALID_CAMERA_FRUSTUM", message: `${cam.cutId}: 카메라 프러스텀 파라미터가 유효하지 않습니다.` });
       continue;
     }
-    if (cam.idMaskEntities.length === 0) {
+    if (!Array.isArray(cam.idMaskEntities) || cam.idMaskEntities.length === 0) {
       errors.push({ code: "INVALID_ID_MASK", message: `${cam.cutId}: ID-Mask 엔티티가 최소 1개 이상 필요합니다.` });
       continue;
     }
 
-    const maskMap: Record<number, string> = {};
+    const maskMap: Record<number, string> = Object.create(null) as Record<number, string>;
     let maskValid = true;
     for (const entity of cam.idMaskEntities) {
       if (
         !Number.isInteger(entity.maskId) || entity.maskId < 1 || entity.maskId > 65535 ||
-        !VALID_REGION_SET.has(entity.regionKind) || hasUnsafePathOrTraversal(entity.entityId) ||
-        maskMap[entity.maskId] !== undefined
+        !VALID_REGION_SET.has(entity.regionKind) || !isStrictSafeIdentifier(entity.entityId) ||
+        Object.hasOwn(maskMap, entity.maskId)
       ) {
-        errors.push({ code: "INVALID_ID_MASK", message: `${cam.cutId}: 잘못되거나 중복된 ID-Mask 엔티티(${entity.entityId})입니다.` });
+        errors.push({ code: "INVALID_ID_MASK", message: `${cam.cutId}: 잘못되거나 중복된 ID-Mask 엔티티(${String(entity.entityId)})입니다.` });
         maskValid = false;
         break;
       }
@@ -243,9 +203,8 @@ export function planMulticutStagePasses(input: StageScenePassPlanInput): Multicu
 
   if (errors.length > 0) return { ok: false, plan: null, errors };
 
-  const cutBundlesById: Record<string, CutRenderPassBundle> = {};
+  const cutBundlesById: Record<string, CutRenderPassBundle> = Object.create(null) as Record<string, CutRenderPassBundle>;
   for (const bundle of cutBundles) cutBundlesById[bundle.cutId] = bundle;
-  const bomEntries = input.modularPartsBom ?? [];
   const bomIntegrityHash = sha256Hex(canonicalSerialize(bomEntries));
   const passBundleHash = sha256Hex(canonicalSerialize({
     stageId: input.stageId, assetSourceUri: input.assetSourceUri, noTrainRequired: true, bomIntegrityHash,
@@ -266,21 +225,35 @@ function hashPatchFields(entry: Omit<SurgicalPatchEntry, "affectedAreaRatio" | "
   return sha256Hex(canonicalSerialize(entry));
 }
 
-function resolveActiveHeadHash(baseBundleHash: string, entries: readonly SurgicalPatchEntry[]): string {
-  const active = entries.filter((e) => e.status === "active");
-  return active.length === 0 ? baseBundleHash : active[active.length - 1].chainedStackHash;
+function deriveActiveHeadHash(baseBundleHash: string, entries: readonly SurgicalPatchEntry[]): string {
+  let activeHash = baseBundleHash;
+  for (const entry of entries) {
+    if (entry.status === "active") {
+      activeHash = sha256Hex(canonicalSerialize({ prevActiveHash: activeHash, patchContentHash: entry.patchContentHash }));
+    }
+  }
+  return activeHash;
 }
 
-/** 비파괴 수술적 부분 패치 스택을 초기화한다. */
-export function createSurgicalPatchStack(plan: MulticutPassPlan): SurgicalPatchStack {
-  return { stageId: plan.stageId, baseBundleHash: plan.passBundleHash, entries: [], activeHeadHash: plan.passBundleHash, activeCount: 0, rolledBackCount: 0 };
+/** 비파괴 수술적 부분 패치 스택(append-only 해시 이벤트 로그 포함)을 초기화한다. */
+export function createSurgicalPatchStack(plan: MulticutPassPlan, options?: { readonly hmacSecret?: string }): SurgicalPatchStack {
+  const headSealHmac =
+    options?.hmacSecret && utf8ByteLength(options.hmacSecret) >= MIN_PATCH_HMAC_SECRET_BYTES
+      ? computeHeadSealHmac(plan.passBundleHash, plan.passBundleHash, options.hmacSecret)
+      : null;
+  return {
+    stageId: plan.stageId, baseBundleHash: plan.passBundleHash, entries: [], eventLog: [],
+    logHeadHash: plan.passBundleHash, activeHeadHash: plan.passBundleHash, headSealHmac,
+    activeCount: 0, rolledBackCount: 0,
+  };
 }
 
-/** 특정 컷·ID-Mask 국소 영역에 비파괴 수술적 부분 패치를 추가한다. */
+/** 특정 컷·ID-Mask 국소 영역에 비파괴 수술적 부분 패치를 append-only 이벤트 로그와 함께 추가한다. */
 export function appendSurgicalRegionPatch(
   stack: SurgicalPatchStack,
   plan: MulticutPassPlan,
   request: SurgicalPatchRequest,
+  options?: { readonly hmacSecret?: string },
 ): SurgicalPatchMutationResult {
   const errors: PatchSecurityError[] = [];
   if (request.noTrainRequired !== true) errors.push({ code: "NO_TRAIN_POLICY_REQUIRED", message: "부분 패치 요청에 AI 비학습(noTrainRequired: true) 보증이 필수입니다." });
@@ -290,57 +263,105 @@ export function appendSurgicalRegionPatch(
   if (!Number.isFinite(request.featherPx) || request.featherPx < 0 || request.featherPx > 64) {
     errors.push({ code: "INVALID_FEATHER_RADIUS", message: "경계 페더(featherPx)는 0~64 범위의 유한수여야 합니다." });
   }
-  if (!request.promptInstruction.trim()) errors.push({ code: "EMPTY_INSTRUCTION", message: "부분 수정 지시 문구가 비어 있습니다." });
-
-  const outputAssetPath = request.outputAssetPath ?? `patches/${request.cutId}/${request.regionKind}-rev-${stack.entries.length + 1}.png`;
-  if (hasUnsafePathOrTraversal(outputAssetPath)) errors.push({ code: "PATH_TRAVERSAL_BLOCKED", message: `경로 순회가 포함된 출력 경로가 차단되었습니다: ${outputAssetPath}` });
-
-  const cutBundle = plan.cutBundlesById[request.cutId];
-  const targetEntityId = cutBundle?.idMaskPass.maskIdToEntityId[request.targetMaskId];
-  if (!cutBundle || !targetEntityId) {
-    errors.push({ code: "INVALID_PATCH_TARGET", message: `컷(${request.cutId}) 또는 ID-Mask(${request.targetMaskId})가 무대 플랜과 일치하지 않습니다.` });
+  if (typeof request.promptInstruction !== "string" || !request.promptInstruction.trim()) {
+    errors.push({ code: "EMPTY_INSTRUCTION", message: "부분 수정 지시 문구가 비어 있습니다." });
   }
+  if (options?.hmacSecret !== undefined && utf8ByteLength(options.hmacSecret) < MIN_PATCH_HMAC_SECRET_BYTES) {
+    errors.push({ code: "WEAK_HMAC_SECRET", message: `HMAC 봉인 키는 최소 ${MIN_PATCH_HMAC_SECRET_BYTES}바이트 이상이어야 합니다.` });
+  }
+
+  const cutBundle =
+    isStrictSafeIdentifier(request.cutId) && Object.hasOwn(plan.cutBundlesById, request.cutId)
+      ? plan.cutBundlesById[request.cutId]
+      : undefined;
+  if (!cutBundle) {
+    errors.push({ code: "INVALID_PATCH_TARGET", message: `무대 플랜에 없거나 안전하지 않은 컷 ID입니다: ${String(request.cutId)}` });
+  }
+
+  const validMaskId = Number.isInteger(request.targetMaskId) && request.targetMaskId >= 1 && request.targetMaskId <= 65535;
+  const targetEntity =
+    cutBundle && validMaskId
+      ? cutBundle.idMaskPass.entities.find((entity) => entity.maskId === request.targetMaskId)
+      : undefined;
+  if (cutBundle && !targetEntity) {
+    errors.push({ code: "INVALID_PATCH_TARGET", message: `컷(${request.cutId}) ID-Mask 테이블에 없는 maskId(${String(request.targetMaskId)})입니다.` });
+  } else if (targetEntity && targetEntity.regionKind !== request.regionKind) {
+    errors.push({
+      code: "INVALID_PATCH_TARGET",
+      message: `마스크 영역 불일치: maskId ${request.targetMaskId}(${targetEntity.regionKind})에 ${request.regionKind} 패치를 적용할 수 없습니다.`,
+    });
+  }
+
   const revisionIndex = stack.entries.length + 1;
   const patchId = request.patchId?.trim() || `patch-${request.cutId}-${revisionIndex}`;
-  if (hasUnsafePathOrTraversal(patchId)) errors.push({ code: "PATH_TRAVERSAL_BLOCKED", message: `안전하지 않은 patchId입니다: ${patchId}` });
+  if (!isStrictSafeIdentifier(patchId)) {
+    errors.push({ code: "PATH_TRAVERSAL_BLOCKED", message: `안전하지 않은 patchId입니다: ${String(patchId)}` });
+  } else if (stack.entries.some((e) => e.patchId === patchId)) {
+    errors.push({ code: "DUPLICATE_PATCH_ID", message: `중복된 patchId는 허용되지 않습니다: ${patchId}` });
+  }
 
-  if (errors.length > 0 || !cutBundle || !targetEntityId) {
+  const outputAssetPath = request.outputAssetPath ?? `patches/${request.cutId}/${request.regionKind}-rev-${revisionIndex}.png`;
+  if (!cutBundle || !isConfinedPatchOutputPath(cutBundle.cutId, outputAssetPath)) {
+    errors.push({ code: "PATH_TRAVERSAL_BLOCKED", message: `출력 경로는 patches/${String(request.cutId)}/ 하위의 안전한 파일명이어야 합니다: ${outputAssetPath}` });
+  }
+
+  if (errors.length > 0 || !cutBundle || !targetEntity) {
     return { ok: false, stack, addedEntry: null, errors };
   }
 
   const coreFields = {
-    patchId, revisionIndex, cutId: request.cutId, regionKind: request.regionKind, targetMaskId: request.targetMaskId,
-    targetEntityId, normalizedBox: { ...request.normalizedBox }, featherPx: request.featherPx,
+    patchId, revisionIndex, cutId: cutBundle.cutId, regionKind: request.regionKind, targetMaskId: request.targetMaskId,
+    targetEntityId: targetEntity.entityId, normalizedBox: { ...request.normalizedBox }, featherPx: request.featherPx,
     promptInstruction: request.promptInstruction.trim(), preserveDepthLock: request.preserveDepthLock,
     preserveNormalLock: request.preserveNormalLock, outputAssetPath, baseCutHash: cutBundle.cutPassHash,
     createdBy: request.createdBy?.trim() || "studio-creator",
   };
   const patchContentHash = hashPatchFields(coreFields);
-  const prevHeadHash = resolveActiveHeadHash(stack.baseBundleHash, stack.entries);
-  const chainedStackHash = sha256Hex(canonicalSerialize({ prevHeadHash, patchContentHash }));
+  const eventBase: Omit<SurgicalPatchEvent, "eventHash"> = {
+    eventIndex: stack.eventLog.length,
+    type: "append",
+    patchId,
+    targetPatchIds: [patchId],
+    payloadHash: patchContentHash,
+    prevEventHash: stack.logHeadHash,
+  };
+  const eventHash = computeEventHash(eventBase);
+  const event: SurgicalPatchEvent = { ...eventBase, eventHash };
+
   const affectedAreaRatio = Number((request.normalizedBox.width * request.normalizedBox.height).toFixed(4));
   const entry: SurgicalPatchEntry = {
     ...coreFields,
     affectedAreaRatio,
     preservedAreaRatio: Number(Math.max(0, 1 - affectedAreaRatio).toFixed(4)),
     patchContentHash,
-    chainedStackHash,
+    chainedStackHash: eventHash,
     status: "active",
   };
+  const nextEntries = [...stack.entries, entry];
+  const nextActiveHeadHash = deriveActiveHeadHash(stack.baseBundleHash, nextEntries);
+  const headSealHmac = options?.hmacSecret ? computeHeadSealHmac(eventHash, nextActiveHeadHash, options.hmacSecret) : null;
 
   return {
     ok: true,
     stack: {
-      stageId: stack.stageId, baseBundleHash: stack.baseBundleHash, entries: [...stack.entries, entry],
-      activeHeadHash: chainedStackHash, activeCount: stack.activeCount + 1, rolledBackCount: stack.rolledBackCount,
+      stageId: stack.stageId, baseBundleHash: stack.baseBundleHash, entries: nextEntries,
+      eventLog: [...stack.eventLog, event], logHeadHash: eventHash, activeHeadHash: nextActiveHeadHash,
+      headSealHmac, activeCount: stack.activeCount + 1, rolledBackCount: stack.rolledBackCount,
     },
     addedEntry: entry,
     errors: [],
   };
 }
 
-/** 최신 활성 패치 또는 지정한 패치 이후 항목을 비파괴 롤백한다(감사 이력 보존). */
-export function rollbackSurgicalPatch(stack: SurgicalPatchStack, targetPatchId?: string): SurgicalPatchRollbackResult {
+/** 최신 활성 패치 또는 지정 패치 이후 항목을 해시 체인 롤백 이벤트로 기록하며 비파괴 롤백한다. */
+export function rollbackSurgicalPatch(
+  stack: SurgicalPatchStack,
+  targetPatchId?: string,
+  options?: { readonly hmacSecret?: string },
+): SurgicalPatchRollbackResult {
+  if (options?.hmacSecret !== undefined && utf8ByteLength(options.hmacSecret) < MIN_PATCH_HMAC_SECRET_BYTES) {
+    return { ok: false, stack, rolledBackPatchIds: [], errors: [{ code: "WEAK_HMAC_SECRET", message: `HMAC 봉인 키는 최소 ${MIN_PATCH_HMAC_SECRET_BYTES}바이트 이상이어야 합니다.` }] };
+  }
   const activeIndices = stack.entries.map((e, i) => (e.status === "active" ? i : -1)).filter((i) => i >= 0);
   if (activeIndices.length === 0) {
     return { ok: false, stack, rolledBackPatchIds: [], errors: [{ code: "INVALID_PATCH_TARGET", message: "롤백할 활성 부분 패치가 없습니다." }] };
@@ -350,7 +371,7 @@ export function rollbackSurgicalPatch(stack: SurgicalPatchStack, targetPatchId?:
       ? activeIndices[activeIndices.length - 1]
       : stack.entries.findIndex((e) => e.patchId === targetPatchId && e.status === "active");
   if (fromIdx < 0) {
-    return { ok: false, stack, rolledBackPatchIds: [], errors: [{ code: "INVALID_PATCH_TARGET", message: `활성 패치 ID를 찾을 수 없습니다: ${targetPatchId}` }] };
+    return { ok: false, stack, rolledBackPatchIds: [], errors: [{ code: "INVALID_PATCH_TARGET", message: `활성 패치 ID를 찾을 수 없습니다: ${String(targetPatchId)}` }] };
   }
 
   const rolledBackPatchIds: string[] = [];
@@ -361,39 +382,61 @@ export function rollbackSurgicalPatch(stack: SurgicalPatchStack, targetPatchId?:
     }
     return entry;
   });
+
+  const anchorPatchId = rolledBackPatchIds[0];
+  const eventBase: Omit<SurgicalPatchEvent, "eventHash"> = {
+    eventIndex: stack.eventLog.length,
+    type: "rollback",
+    patchId: anchorPatchId,
+    targetPatchIds: rolledBackPatchIds,
+    payloadHash: sha256Hex(canonicalSerialize({ rollbackTargets: rolledBackPatchIds })),
+    prevEventHash: stack.logHeadHash,
+  };
+  const eventHash = computeEventHash(eventBase);
+  const nextEventLog = [...stack.eventLog, { ...eventBase, eventHash }];
+  const nextActiveHeadHash = deriveActiveHeadHash(stack.baseBundleHash, nextEntries);
   const activeCount = nextEntries.filter((e) => e.status === "active").length;
+  const headSealHmac = options?.hmacSecret ? computeHeadSealHmac(eventHash, nextActiveHeadHash, options.hmacSecret) : null;
+
   return {
     ok: true,
     stack: {
       stageId: stack.stageId, baseBundleHash: stack.baseBundleHash, entries: nextEntries,
-      activeHeadHash: resolveActiveHeadHash(stack.baseBundleHash, nextEntries),
-      activeCount, rolledBackCount: nextEntries.length - activeCount,
+      eventLog: nextEventLog, logHeadHash: eventHash, activeHeadHash: nextActiveHeadHash,
+      headSealHmac, activeCount, rolledBackCount: nextEntries.length - activeCount,
     },
     rolledBackPatchIds,
     errors: [],
   };
 }
 
-/** 패치 스택 전체의 콘텐츠 해시·체인 해시·좌표 경계 무결성을 재계산해 변조를 탐지한다. */
-export function verifySurgicalPatchStackIntegrity(stack: SurgicalPatchStack, plan: MulticutPassPlan): SurgicalPatchVerificationResult {
+/** append-only 이벤트 로그 전체를 처음부터 재생해 콘텐츠·상태·체인·선택적 HMAC 봉인 무결성을 검증한다. */
+export function verifySurgicalPatchStackIntegrity(
+  stack: SurgicalPatchStack,
+  plan: MulticutPassPlan,
+  options?: { readonly hmacSecret?: string },
+): SurgicalPatchVerificationResult {
   const errors: PatchSecurityError[] = [];
   if (!constantTimeEqualHex(stack.baseBundleHash, plan.passBundleHash)) {
     errors.push({ code: "STACK_TAMPERED", message: "패치 스택의 기준 3D 패스 번들 해시가 현재 무대 플랜과 일치하지 않습니다." });
   }
 
-  let rollingHash = plan.passBundleHash;
-  let activeCount = 0;
-
+  const entryById = new Map<string, SurgicalPatchEntry>();
   for (const entry of stack.entries) {
-    const boxErr = validateNormalizedRegionBox(entry.normalizedBox);
-    if (boxErr) { errors.push(boxErr); continue; }
-    if (hasUnsafePathOrTraversal(entry.outputAssetPath)) {
-      errors.push({ code: "PATH_TRAVERSAL_BLOCKED", message: `패치 ${entry.patchId} 출력 경로에 경로 순회가 감지되었습니다.` });
+    if (!isStrictSafeIdentifier(entry.patchId) || entryById.has(entry.patchId)) {
+      errors.push({ code: "STACK_TAMPERED", message: `유효하지 않거나 중복된 패치 ID가 감지되었습니다: ${String(entry.patchId)}` });
       continue;
     }
-    const cutBundle = plan.cutBundlesById[entry.cutId];
+    entryById.set(entry.patchId, entry);
+    const boxErr = validateNormalizedRegionBox(entry.normalizedBox);
+    if (boxErr) { errors.push(boxErr); continue; }
+    const cutBundle = isStrictSafeIdentifier(entry.cutId) && Object.hasOwn(plan.cutBundlesById, entry.cutId) ? plan.cutBundlesById[entry.cutId] : undefined;
     if (!cutBundle || !constantTimeEqualHex(entry.baseCutHash, cutBundle.cutPassHash)) {
       errors.push({ code: "STACK_TAMPERED", message: `패치 ${entry.patchId}의 기준 컷 해시가 변조되었습니다.` });
+      continue;
+    }
+    if (!isConfinedPatchOutputPath(cutBundle.cutId, entry.outputAssetPath)) {
+      errors.push({ code: "PATH_TRAVERSAL_BLOCKED", message: `패치 ${entry.patchId} 출력 경로가 허용 경계를 벗어났습니다.` });
       continue;
     }
     const recomputed = hashPatchFields({
@@ -404,21 +447,96 @@ export function verifySurgicalPatchStackIntegrity(stack: SurgicalPatchStack, pla
     });
     if (!constantTimeEqualHex(entry.patchContentHash, recomputed)) {
       errors.push({ code: "STACK_TAMPERED", message: `패치 ${entry.patchId}의 콘텐츠 해시가 변조되었습니다.` });
-      continue;
     }
-    if (entry.status === "active") {
-      const expectedChain = sha256Hex(canonicalSerialize({ prevHeadHash: rollingHash, patchContentHash: recomputed }));
-      if (!constantTimeEqualHex(entry.chainedStackHash, expectedChain)) {
-        errors.push({ code: "STACK_TAMPERED", message: `패치 ${entry.patchId}의 스택 체인 해시가 끊어졌습니다.` });
+  }
+
+  // P1-7: append-only 이벤트 로그 재생으로 모든 패치의 권위 상태(active/rolled-back) 재도출
+  let rollingEventHash = plan.passBundleHash;
+  const replayedStatus = new Map<string, "active" | "rolled-back">();
+  let appendCount = 0;
+
+  for (let i = 0; i < stack.eventLog.length; i += 1) {
+    const ev = stack.eventLog[i];
+    if (ev.eventIndex !== i || !constantTimeEqualHex(ev.prevEventHash, rollingEventHash)) {
+      errors.push({ code: "STACK_TAMPERED", message: `이벤트 로그 #${i}의 해시 체인이 끊어졌습니다.` });
+      break;
+    }
+    const expectedEvHash = computeEventHash({
+      eventIndex: ev.eventIndex, type: ev.type, patchId: ev.patchId,
+      targetPatchIds: ev.targetPatchIds, payloadHash: ev.payloadHash, prevEventHash: ev.prevEventHash,
+    });
+    if (!constantTimeEqualHex(ev.eventHash, expectedEvHash)) {
+      errors.push({ code: "STACK_TAMPERED", message: `이벤트 로그 #${i}의 해시가 변조되었습니다.` });
+      break;
+    }
+    if (ev.type === "append") {
+      const entry = entryById.get(ev.patchId);
+      if (!entry || !constantTimeEqualHex(ev.payloadHash, entry.patchContentHash) || !constantTimeEqualHex(entry.chainedStackHash, ev.eventHash)) {
+        errors.push({ code: "STACK_TAMPERED", message: `추가 이벤트(${ev.patchId})와 패치 항목이 일치하지 않습니다.` });
+      } else {
+        replayedStatus.set(ev.patchId, "active");
+        appendCount += 1;
       }
-      rollingHash = expectedChain;
-      activeCount += 1;
+    } else if (ev.type === "rollback") {
+      const expectedPayloadHash = sha256Hex(canonicalSerialize({ rollbackTargets: ev.targetPatchIds }));
+      if (!constantTimeEqualHex(ev.payloadHash, expectedPayloadHash) || ev.targetPatchIds.length === 0) {
+        errors.push({ code: "STACK_TAMPERED", message: `롤백 이벤트 #${i}의 대상 페이로드 해시가 변조되었습니다.` });
+      } else {
+        for (const targetId of ev.targetPatchIds) {
+          if (replayedStatus.get(targetId) !== "active") {
+            errors.push({ code: "STACK_TAMPERED", message: `롤백 이벤트 #${i}가 비활성 또는 미존재 패치(${targetId})를 참조합니다.` });
+          } else {
+            replayedStatus.set(targetId, "rolled-back");
+          }
+        }
+      }
+    } else {
+      errors.push({ code: "STACK_TAMPERED", message: `알 수 없는 이벤트 유형입니다: ${String(ev.type)}` });
+    }
+    rollingEventHash = expectedEvHash;
+  }
+
+  if (appendCount !== stack.entries.length || replayedStatus.size !== stack.entries.length) {
+    errors.push({ code: "STACK_TAMPERED", message: "이벤트 로그의 추가 기록 수와 패치 항목 수가 일치하지 않습니다(삭제/삽입 의심)." });
+  }
+  for (const entry of stack.entries) {
+    const expectedStatus = replayedStatus.get(entry.patchId);
+    if (expectedStatus !== entry.status) {
+      errors.push({ code: "STACK_TAMPERED", message: `패치 ${entry.patchId}의 상태(${entry.status})가 이벤트 로그 재생 결과(${String(expectedStatus)})와 불일치합니다.` });
     }
   }
-  if (!constantTimeEqualHex(stack.activeHeadHash, rollingHash)) {
-    errors.push({ code: "STACK_TAMPERED", message: "스택 헤드 해시가 활성 패치 체인 계산값과 일치하지 않습니다." });
+
+  const recomputedActiveHead = deriveActiveHeadHash(plan.passBundleHash, stack.entries);
+  const activeEntryCount = stack.entries.filter((e) => e.status === "active").length;
+  if (!constantTimeEqualHex(stack.logHeadHash, rollingEventHash)) {
+    errors.push({ code: "STACK_TAMPERED", message: "로그 헤드 해시가 이벤트 체인 재계산값과 일치하지 않습니다." });
   }
-  return { ok: errors.length === 0, verifiedEntryCount: stack.entries.length, activeEntryCount: activeCount, recomputedHeadHash: rollingHash, errors };
+  if (!constantTimeEqualHex(stack.activeHeadHash, recomputedActiveHead)) {
+    errors.push({ code: "STACK_TAMPERED", message: "활성 헤드 해시가 재계산값과 일치하지 않습니다." });
+  }
+  if (stack.activeCount !== activeEntryCount || stack.rolledBackCount !== stack.entries.length - activeEntryCount) {
+    errors.push({ code: "STACK_TAMPERED", message: "활성/롤백 패치 카운터가 실제 상태와 일치하지 않습니다." });
+  }
+  if (options?.hmacSecret !== undefined) {
+    if (utf8ByteLength(options.hmacSecret) < MIN_PATCH_HMAC_SECRET_BYTES) {
+      errors.push({ code: "WEAK_HMAC_SECRET", message: `HMAC 검증 키는 최소 ${MIN_PATCH_HMAC_SECRET_BYTES}바이트 이상이어야 합니다.` });
+    } else {
+      const expectedSeal = computeHeadSealHmac(rollingEventHash, recomputedActiveHead, options.hmacSecret);
+      if (!stack.headSealHmac || !constantTimeEqualHex(stack.headSealHmac, expectedSeal)) {
+        errors.push({ code: "STACK_TAMPERED", message: "스택 헤드 HMAC 봉인이 누락되었거나 일치하지 않습니다." });
+      }
+    }
+  }
+
+  return {
+    ok: errors.length === 0,
+    verifiedEntryCount: stack.entries.length,
+    verifiedEventCount: stack.eventLog.length,
+    activeEntryCount,
+    recomputedLogHeadHash: rollingEventHash,
+    recomputedHeadHash: recomputedActiveHead,
+    errors,
+  };
 }
 
 /** 스튜디오 패널 즉시 체험용 3컷 단일 3D 카페 무대 샘플을 생성한다. */

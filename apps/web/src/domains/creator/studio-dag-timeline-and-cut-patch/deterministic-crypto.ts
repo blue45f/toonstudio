@@ -1,8 +1,6 @@
 /**
  * 순수 TypeScript FIPS 180-4 SHA-256 · RFC 2104 HMAC-SHA-256 ·
- * 상수 시간 비교 · 정규 직렬화 · Base64URL UTF-8 · 경로 안전성 유틸리티.
- *
- * 브라우저와 테스트 환경 모두에서 외부 런타임 없이 결정론적으로 동작한다.
+ * CSPRNG · 상수 시간 비교 · 정규 직렬화 · Base64URL UTF-8 · 경로/식별자 안전성 유틸리티.
  */
 
 const SHA256_K = new Uint32Array([
@@ -27,6 +25,17 @@ const BASE64URL_DECODE_MAP: Readonly<Record<string, number>> = Object.fromEntrie
   BASE64URL_ALPHABET.split("").map((ch, idx) => [ch, idx]),
 );
 
+const STRICT_IDENTIFIER_RE = /^[A-Za-z0-9][\w:.-]{0,127}$/;
+const SAFE_RELATIVE_URI_RE = /^[A-Za-z0-9._/-]+$/;
+const FORBIDDEN_PROTO_KEYS: ReadonlySet<string> = new Set([
+  "__proto__",
+  "constructor",
+  "prototype",
+  "toString",
+  "valueOf",
+  "hasOwnProperty",
+]);
+
 const UTF8_ENCODER = new TextEncoder();
 const UTF8_DECODER = new TextDecoder("utf-8", { fatal: true });
 
@@ -36,6 +45,27 @@ function rotr32(value: number, bits: number): number {
 
 function toUtf8Bytes(input: string | Uint8Array): Uint8Array {
   return typeof input === "string" ? UTF8_ENCODER.encode(input) : input;
+}
+
+/** 문자열의 정확한 UTF-8 바이트 길이를 반환한다. */
+export function utf8ByteLength(input: string): number {
+  return UTF8_ENCODER.encode(input).length;
+}
+
+/** CSPRNG(crypto.getRandomValues)로 최소 128비트 이상 암호학적 난수 16진수 문자열을 생성한다. */
+export function generateCsprngHex(byteLength = 16): string {
+  if (!Number.isInteger(byteLength) || byteLength < 16 || byteLength > 64) {
+    throw new Error("CSPRNG 바이트 길이는 16~64 정수여야 합니다.");
+  }
+  const cryptoApi = globalThis.crypto;
+  if (!cryptoApi || typeof cryptoApi.getRandomValues !== "function") {
+    throw new Error("안전한 CSPRNG(crypto.getRandomValues)를 사용할 수 없습니다.");
+  }
+  const bytes = new Uint8Array(byteLength);
+  cryptoApi.getRandomValues(bytes);
+  let hex = "";
+  for (let i = 0; i < bytes.length; i += 1) hex += bytes[i].toString(16).padStart(2, "0");
+  return hex;
 }
 
 /** FIPS 180-4 SHA-256 32바이트 다이제스트를 결정론적으로 계산한다. */
@@ -117,25 +147,34 @@ export function hmacSha256Hex(secret: string | Uint8Array, message: string | Uin
   return sha256Hex(outerInput);
 }
 
-/** 상수 시간 문자열 비교(서명·해시 대조 시 타이밍 측채널 방지). */
+/** 상수 시간 문자열 비교(길이가 다르면 즉시 false, 동일 길이는 전 바이트 XOR 누적). */
 export function constantTimeEqualHex(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
   let diff = 0;
   for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }
 
-/** 키 정렬된 결정론적 JSON 문자열을 생성한다. */
+/**
+ * 키 정렬된 결정론적 정규 직렬화.
+ * undefined · null · NaN · +Infinity · -Infinity · -0 을 서로 충돌하지 않는 고유 태그로 구분한다.
+ */
 export function canonicalSerialize(value: unknown): string {
-  if (value === null || value === undefined) return "null";
-  if (typeof value === "number") return Number.isFinite(value) ? JSON.stringify(value) : '"__NON_FINITE__"';
+  if (value === null) return "null";
+  if (value === undefined) return '{"$tag":"undefined"}';
+  if (typeof value === "number") {
+    if (Number.isNaN(value)) return '{"$tag":"NaN"}';
+    if (value === Number.POSITIVE_INFINITY) return '{"$tag":"+Infinity"}';
+    if (value === Number.NEGATIVE_INFINITY) return '{"$tag":"-Infinity"}';
+    if (Object.is(value, -0)) return '{"$tag":"-0"}';
+    return JSON.stringify(value);
+  }
   if (typeof value === "boolean" || typeof value === "string") return JSON.stringify(value);
   if (Array.isArray(value)) return `[${value.map((item) => canonicalSerialize(item)).join(",")}]`;
   if (typeof value === "object") {
-    const entries = Object.entries(value as Record<string, unknown>)
-      .filter(([, v]) => v !== undefined)
-      .sort(([kA], [kB]) => (kA < kB ? -1 : kA > kB ? 1 : 0));
-    return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalSerialize(v)}`).join(",")}}`;
+    const record = value as Record<string, unknown>;
+    const keys = Object.keys(record).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalSerialize(record[k])}`).join(",")}}`;
   }
   return JSON.stringify(String(value));
 }
@@ -186,13 +225,71 @@ export function decodeBase64UrlUtf8(encoded: string): string | null {
   }
 }
 
-/** 경로 순회(`../`), 역슬래시, 절대 경로, 위험 스킴을 탐지한다. */
+function hasControlChars(text: string): boolean {
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    if (code <= 0x1f || (code >= 0x7f && code <= 0x9f)) return true;
+  }
+  return false;
+}
+
+/** 프로토타입 키와 경로 순회를 배제한 엄격한 식별자 검증(`/^[A-Za-z0-9][\w:.-]{0,127}$/`). */
+export function isStrictSafeIdentifier(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  if (!STRICT_IDENTIFIER_RE.test(value)) return false;
+  if (value.includes("..") || FORBIDDEN_PROTO_KEYS.has(value)) return false;
+  return true;
+}
+
+/** 다중 퍼센트 인코딩 경로 순회(`%2e%2e`), 절대 경로, 위험 스킴(`file:`, `javascript:`, `data:`)을 탐지한다. */
 export function hasUnsafePathOrTraversal(rawPath: string): boolean {
+  if (typeof rawPath !== "string") return true;
   const value = rawPath.trim();
-  if (value.length === 0 || value.includes("\0") || value.includes("\\")) return true;
-  const decoded = value.replace(/%2e/gi, ".").replace(/%2f/gi, "/").replace(/%5c/gi, "\\");
-  if (decoded.includes("..") || decoded.includes("\\")) return true;
+  if (value.length === 0 || hasControlChars(value) || value.includes("\\")) return true;
+  let decoded = value;
+  for (let round = 0; round < 3; round += 1) {
+    const next = decoded.replace(/%([0-9a-fA-F]{2})/g, (_, hex: string) =>
+      String.fromCharCode(Number.parseInt(hex, 16)),
+    );
+    if (next === decoded) break;
+    decoded = next;
+  }
+  if (hasControlChars(decoded) || decoded.includes("..") || decoded.includes("\\")) return true;
   if (decoded.startsWith("/") || /^[a-z]:/i.test(decoded)) return true;
   const lower = decoded.toLowerCase();
-  return lower.startsWith("javascript:") || lower.startsWith("file://") || lower.startsWith("data:text/html");
+  return (
+    lower.startsWith("javascript:") ||
+    lower.startsWith("file:") ||
+    lower.startsWith("data:") ||
+    lower.startsWith("vbscript:") ||
+    lower.startsWith("blob:")
+  );
+}
+
+/** 미디어·에셋 URI가 허용 스킴(`toonstudio://`) 또는 안전한 상대 경로인지 allowlist 검증한다. */
+export function isAllowedStudioAssetUri(uri: string): boolean {
+  if (hasUnsafePathOrTraversal(uri)) return false;
+  const trimmed = uri.trim();
+  if (trimmed.startsWith("toonstudio://")) {
+    const rest = trimmed.slice("toonstudio://".length);
+    return rest.length > 0 && !rest.startsWith("/") && !rest.includes("://") && !hasUnsafePathOrTraversal(rest);
+  }
+  return !trimmed.includes(":") && SAFE_RELATIVE_URI_RE.test(trimmed);
+}
+
+/** 워터마크 표시 문자열에서 제어 문자 및 Unicode Bidi 위조 문자를 제거한다. */
+export function sanitizeWatermarkText(input: string, maxLength = 80): string {
+  let cleaned = "";
+  for (let i = 0; i < input.length; i += 1) {
+    const code = input.charCodeAt(i);
+    const isCtrl = code <= 0x1f || (code >= 0x7f && code <= 0x9f);
+    const isBidi =
+      code === 0x061c ||
+      code === 0x200e ||
+      code === 0x200f ||
+      (code >= 0x202a && code <= 0x202e) ||
+      (code >= 0x2066 && code <= 0x2069);
+    if (!isCtrl && !isBidi) cleaned += input[i];
+  }
+  return cleaned.replace(/\s+/g, " ").trim().slice(0, maxLength);
 }

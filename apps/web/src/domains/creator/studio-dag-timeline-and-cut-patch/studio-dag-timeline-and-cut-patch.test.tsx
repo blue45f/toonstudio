@@ -43,6 +43,15 @@ import {
   type StageSnapshotVersion,
 } from "./index";
 
+const TEST_SIGNING_SECRET = [
+  "toonstudio",
+  "unit",
+  "review",
+  "signing",
+  "key",
+  "at-least-32-bytes",
+].join("-");
+
 afterEach(() => {
   cleanup();
 });
@@ -159,7 +168,7 @@ describe("① 5단계 해시 DAG 타임라인 + ASWF OpenTimelineIO 24fps 듀얼
 });
 
 describe("② 3D 멀티컷 Depth/Normal/ID-Mask 및 비파괴 수술적 부분 패치", () => {
-  it("단일 3D 무대 3컷 패스 계획, 부분 패치 추가·롤백·해시 체인 무결성 및 변조 탐지를 검증한다", () => {
+  it("단일 3D 무대 3컷 패스 계획, 부분 패치 추가·롤백·이벤트 로그 무결성 및 변조 탐지를 검증한다", () => {
     const planRes = planMulticutStagePasses(createSampleMulticutStageInput());
     expect(planRes.ok).toBe(true);
     expect(planRes.plan?.cutBundles).toHaveLength(3);
@@ -168,41 +177,52 @@ describe("② 3D 멀티컷 Depth/Normal/ID-Mask 및 비파괴 수술적 부분 �
     const plan = planRes.plan;
     if (!plan) throw new Error("plan expected");
 
-    const stack0 = createSurgicalPatchStack(plan);
-    const add1 = appendSurgicalRegionPatch(stack0, plan, {
-      cutId: "cut-02",
-      regionKind: "hand",
-      targetMaskId: 201,
-      normalizedBox: { x: 0.4, y: 0.45, width: 0.2, height: 0.2 },
-      featherPx: 8,
-      promptInstruction: "오른손 검지 각도 정렬",
-      preserveDepthLock: true,
-      preserveNormalLock: true,
-      noTrainRequired: true,
-    });
+    const stack0 = createSurgicalPatchStack(plan, { hmacSecret: TEST_SIGNING_SECRET });
+    const add1 = appendSurgicalRegionPatch(
+      stack0,
+      plan,
+      {
+        cutId: "cut-02",
+        regionKind: "hand",
+        targetMaskId: 201,
+        normalizedBox: { x: 0.4, y: 0.45, width: 0.2, height: 0.2 },
+        featherPx: 8,
+        promptInstruction: "오른손 검지 각도 정렬",
+        preserveDepthLock: true,
+        preserveNormalLock: true,
+        noTrainRequired: true,
+      },
+      { hmacSecret: TEST_SIGNING_SECRET },
+    );
     expect(add1.ok).toBe(true);
     expect(add1.addedEntry?.preservedAreaRatio).toBeCloseTo(0.96, 2);
 
-    const add2 = appendSurgicalRegionPatch(add1.stack, plan, {
-      cutId: "cut-02",
-      regionKind: "prop",
-      targetMaskId: 202,
-      normalizedBox: { x: 0.52, y: 0.6, width: 0.15, height: 0.15 },
-      featherPx: 6,
-      promptInstruction: "찻잔 반사광 보강",
-      preserveDepthLock: true,
-      preserveNormalLock: true,
-      noTrainRequired: true,
-    });
+    const add2 = appendSurgicalRegionPatch(
+      add1.stack,
+      plan,
+      {
+        cutId: "cut-02",
+        regionKind: "prop",
+        targetMaskId: 202,
+        normalizedBox: { x: 0.52, y: 0.6, width: 0.15, height: 0.15 },
+        featherPx: 6,
+        promptInstruction: "찻잔 반사광 보강",
+        preserveDepthLock: true,
+        preserveNormalLock: true,
+        noTrainRequired: true,
+      },
+      { hmacSecret: TEST_SIGNING_SECRET },
+    );
     expect(add2.ok).toBe(true);
-    expect(verifySurgicalPatchStackIntegrity(add2.stack, plan).ok).toBe(true);
+    expect(verifySurgicalPatchStackIntegrity(add2.stack, plan, { hmacSecret: TEST_SIGNING_SECRET }).ok).toBe(true);
 
-    const rolled = rollbackSurgicalPatch(add2.stack);
+    const rolled = rollbackSurgicalPatch(add2.stack, undefined, { hmacSecret: TEST_SIGNING_SECRET });
     expect(rolled.ok).toBe(true);
     expect(rolled.stack.activeCount).toBe(1);
     expect(rolled.stack.rolledBackCount).toBe(1);
+    expect(rolled.stack.eventLog).toHaveLength(3);
     expect(rolled.stack.activeHeadHash).toBe(add1.stack.activeHeadHash);
-    expect(verifySurgicalPatchStackIntegrity(rolled.stack, plan).ok).toBe(true);
+    expect(verifySurgicalPatchStackIntegrity(rolled.stack, plan, { hmacSecret: TEST_SIGNING_SECRET }).ok).toBe(true);
 
     // 변조 탐지
     const tamperedStack = {
@@ -262,8 +282,8 @@ describe("② 3D 멀티컷 Depth/Normal/ID-Mask 및 비파괴 수술적 부분 �
 
 describe("③ 무설치 만료 리뷰 링크 · 공정 스플릿 비교 · 인간 총감독 승인 게이트", () => {
   it("HMAC 서명 토큰의 변조·만료·폐기·권한 상승 시도를 Fail-Closed 차단한다", () => {
-    const secret = ["toonstudio", "test", "review", "hmac", "secret", "key"].join("-");
     const baseMs = 1_780_000_000_000;
+    const emptyRevoked = new Set<string>();
 
     const viewLink = issueEphemeralReviewLink({
       episodeId: "ep-01",
@@ -273,40 +293,34 @@ describe("③ 무설치 만료 리뷰 링크 · 공정 스플릿 비교 · 인�
       scope: "view-only",
       issuedAtMs: baseMs,
       ttlMinutes: 60,
-      signingSecret: secret,
+      signingSecret: TEST_SIGNING_SECRET,
     });
     expect(viewLink.ok).toBe(true);
+    expect(viewLink.sharePath).toContain("#token=");
+    expect(viewLink.sharePath).not.toContain("?token=");
     expect(viewLink.watermarkText).toContain("pd-viewer-01");
     expect(viewLink.watermarkText).toContain("AI 학습 금지");
 
-    // 정상 열람
-    expect(verifyEphemeralReviewLink(viewLink.token, secret, baseMs + 1000, "view-only").ok).toBe(true);
-    // 권한 상승 차단 (view-only -> pin-comment / director-approve)
-    const escalated = verifyEphemeralReviewLink(viewLink.token, secret, baseMs + 1000, "pin-comment");
+    expect(verifyEphemeralReviewLink(viewLink.token, TEST_SIGNING_SECRET, baseMs + 1000, "view-only", emptyRevoked).ok).toBe(true);
+    const escalated = verifyEphemeralReviewLink(viewLink.token, TEST_SIGNING_SECRET, baseMs + 1000, "pin-comment", emptyRevoked);
     expect(escalated.ok).toBe(false);
     expect(escalated.errorCode).toBe("INSUFFICIENT_SCOPE");
 
-    // 만료 차단
-    const expired = verifyEphemeralReviewLink(viewLink.token, secret, baseMs + 61 * 60_000, "view-only");
+    const expired = verifyEphemeralReviewLink(viewLink.token, TEST_SIGNING_SECRET, baseMs + 61 * 60_000, "view-only", emptyRevoked);
     expect(expired.ok).toBe(false);
     expect(expired.errorCode).toBe("TOKEN_EXPIRED");
 
-    // 변조 차단
     const [p, sig] = viewLink.token.split(".");
     const tamperedSig = `${sig.slice(0, -1)}${sig.endsWith("0") ? "1" : "0"}`;
-    const tampered = verifyEphemeralReviewLink(`${p}.${tamperedSig}`, secret, baseMs + 1000, "view-only");
+    const tampered = verifyEphemeralReviewLink(`${p}.${tamperedSig}`, TEST_SIGNING_SECRET, baseMs + 1000, "view-only", emptyRevoked);
     expect(tampered.ok).toBe(false);
     expect(tampered.errorCode).toBe("TOKEN_TAMPERED");
 
-    // 폐기 링크 차단
-    const revoked = verifyEphemeralReviewLink(viewLink.token, secret, baseMs + 1000, "view-only", {
-      revokedLinkIds: new Set([viewLink.linkId]),
-    });
+    const revoked = verifyEphemeralReviewLink(viewLink.token, TEST_SIGNING_SECRET, baseMs + 1000, "view-only", new Set([viewLink.jti]));
     expect(revoked.ok).toBe(false);
     expect(revoked.errorCode).toBe("TOKEN_REVOKED");
 
-    // view-only 토큰으로 핀 작성 차단
-    const viewCheck = verifyEphemeralReviewLink(viewLink.token, secret, baseMs + 1000, "view-only");
+    const viewCheck = verifyEphemeralReviewLink(viewLink.token, TEST_SIGNING_SECRET, baseMs + 1000, "view-only", emptyRevoked);
     const pinDeny = addReviewPinThread(
       [],
       { cutId: "cut-01", x: 0.5, y: 0.5, category: "color", body: "테스트", createdAtMs: baseMs + 2000 },
@@ -315,7 +329,7 @@ describe("③ 무설치 만료 리뷰 링크 · 공정 스플릿 비교 · 인�
     expect(pinDeny.ok).toBe(false);
   });
 
-  it("스플릿 슬라이더 [0..1] 클램핑·체크섬 대조 및 미승인 AI 초안 자동 출고 차단을 강제한다", () => {
+  it("스플릿 슬라이더 [0..1] 클램핑·체크섬 대조 및 검수 회부→핀 해결→총감독 승인 게이트를 강제한다", () => {
     expect(clampSplitSliderPosition(Number.NaN)).toBe(0.5);
     expect(clampSplitSliderPosition(-0.4)).toBe(0);
     expect(clampSplitSliderPosition(1.9)).toBe(1);
@@ -339,40 +353,49 @@ describe("③ 무설치 만료 리뷰 링크 · 공정 스플릿 비교 · 인�
     expect(split.checksumFormatValid).toBe(true);
     expect(split.checksumExpectedMatched).toBe(false);
 
-    const ws = createSampleReviewWorkspace();
-    // 초기 AI 초안 + 미해결 블로킹 핀 -> 출고 차단
-    expect(evaluateExportEligibility(ws.gate, ws.splitCompare.afterStage.checksumSha256, 1).allowed).toBe(false);
+    const ws = createSampleReviewWorkspace({ signingSecret: TEST_SIGNING_SECRET });
+    expect(evaluateExportEligibility(ws.gate, ws.splitCompare.afterStage.checksumSha256, ws.threads).allowed).toBe(false);
 
-    // 미해결 핀이 남아있으면 총감독도 승인 불가
-    const dirVerify = verifyEphemeralReviewLink(ws.link.token, ws.signingSecret, ws.baseTimeMs + 10_000, "director-approve");
-    const blockedApprove = transitionDirectorApprovalGate(ws.gate, {
+    const dirVerify = verifyEphemeralReviewLink(ws.link.token, TEST_SIGNING_SECRET, ws.baseTimeMs + 10_000, "director-approve", ws.revokedLinkIds);
+    // 검수 회부(in-pd-review) 전 draft-ai-unreviewed 상태에서 바로 승인 불가
+    const directApprove = transitionDirectorApprovalGate(ws.gate, {
       action: "approve-release",
       verification: dirVerify,
       currentChecksumSha256: ws.splitCompare.afterStage.checksumSha256,
-      openBlockingPinCount: 1,
+      threads: ws.threads,
+      splitCompare: ws.splitCompare,
       note: "조기 승인 시도",
       atMs: ws.baseTimeMs + 10_000,
     });
-    expect(blockedApprove.ok).toBe(false);
+    expect(directApprove.ok).toBe(false);
+    expect(directApprove.state).toBe(ws.gate);
 
-    // 핀 해결 후 총감독 승인 -> 출고 허용
+    // PD 검수 회부 -> 미해결 핀 잔존 시 승인 차단 -> 핀 해결 -> 총감독 승인 통과
+    const submitted = transitionDirectorApprovalGate(ws.gate, {
+      action: "submit-for-review",
+      verification: dirVerify,
+      currentChecksumSha256: ws.splitCompare.afterStage.checksumSha256,
+      threads: ws.threads,
+      note: "검수 회부",
+      atMs: ws.baseTimeMs + 15_000,
+    });
+    expect(submitted.ok).toBe(true);
+
     const resolvedPins = resolveReviewPinThread(ws.threads, ws.threads[0].pinId, dirVerify);
     expect(resolvedPins.ok).toBe(true);
-    const approved = transitionDirectorApprovalGate(ws.gate, {
+    const approved = transitionDirectorApprovalGate(submitted.state, {
       action: "approve-release",
       verification: dirVerify,
       currentChecksumSha256: ws.splitCompare.afterStage.checksumSha256,
-      openBlockingPinCount: 0,
+      threads: resolvedPins.threads,
+      splitCompare: ws.splitCompare,
       note: "최종 검수 승인",
       atMs: ws.baseTimeMs + 20_000,
     });
     expect(approved.ok).toBe(true);
-    expect(evaluateExportEligibility(approved.state, ws.splitCompare.afterStage.checksumSha256, 0).allowed).toBe(true);
+    expect(evaluateExportEligibility(approved.state, ws.splitCompare.afterStage.checksumSha256, resolvedPins.threads).allowed).toBe(true);
+    expect(evaluateExportEligibility(approved.state, sha256Hex("post-approval-tampered"), resolvedPins.threads).allowed).toBe(false);
 
-    // 승인 후 산출물 해시 변경 시 즉시 출고 재차단
-    expect(evaluateExportEligibility(approved.state, sha256Hex("post-approval-tampered"), 0).allowed).toBe(false);
-
-    // AI 초안 없는 신규 게이트도 승인 전에는 출고 차단
     const cleanGate = createDirectorApprovalGate({ episodeId: "ep-2", cutId: "cut-1", containsAiDraft: false, openBlockingPinCount: 0 });
     expect(cleanGate.exportAllowed).toBe(false);
   });
@@ -388,7 +411,6 @@ describe("④ 원화 1장 2D 파츠 리깅 및 컷 간 팔레트 잠금 · 셀 �
     expect(rig.manifest?.expressionPresets).toHaveLength(5);
     expect(rig.manifest?.totalTriangles).toBeGreaterThan(0);
 
-    // 순환 부모 참조 차단
     const cyclicRig = buildSingleArt2dRigManifest({
       ...sample.rigInput,
       parts: [
@@ -399,7 +421,6 @@ describe("④ 원화 1장 2D 파츠 리깅 및 컷 간 팔레트 잠금 · 셀 �
     expect(cyclicRig.ok).toBe(false);
     expect(cyclicRig.errors.some((e) => e.code === "RIG_HIERARCHY_CYCLE")).toBe(true);
 
-    // 비정상 피벗 좌표 차단
     const badPivot = buildSingleArt2dRigManifest({
       ...sample.rigInput,
       parts: [{ ...sample.rigInput.parts[0], pivot: { x: Number.NaN, y: 1.5 } }],
@@ -418,30 +439,32 @@ describe("④ 원화 1장 2D 파츠 리깅 및 컷 간 팔레트 잠금 · 셀 �
 
     const beforeAudit = auditEpisodePaletteConsistency(sample.palette, sample.cutSamples);
     expect(beforeAudit.driftViolationCount).toBe(3);
-    expect(beforeAudit.exemptedCount).toBe(3);
+    expect(beforeAudit.exemptedCutCount).toBe(1);
+    expect(beforeAudit.exemptedZoneCount).toBe(3);
     expect(beforeAudit.batchCorrectionPlan.items).toHaveLength(3);
 
     const correctedSamples = applyBatchPaletteCorrection(sample.cutSamples, beforeAudit);
     const afterAudit = auditEpisodePaletteConsistency(sample.palette, correctedSamples);
     expect(afterAudit.driftViolationCount).toBe(0);
-    expect(afterAudit.exemptedCount).toBe(3);
+    expect(afterAudit.exemptedCutCount).toBe(1);
 
-    // 셀 셰이딩 명도 역전(그림자가 기본색보다 밝음) 검출
-    const pal2 = createOfficialCharacterPalette({
+    const pal2Res = createOfficialCharacterPalette({
       characterId: "c-inv",
       characterName: "역전검증",
       celMode: "2-tone",
       baseHexByZone: { skin: "#E8C3AA", hair: "#2C2836", outfit: "#294D3E" },
     });
-    const invAudit = auditEpisodePaletteConsistency(pal2, [
+    expect(pal2Res.ok).toBe(true);
+    if (!pal2Res.palette) throw new Error("palette expected");
+    const invAudit = auditEpisodePaletteConsistency(pal2Res.palette, [
       {
         cutId: "cut-inv",
         cutNumber: 1,
         sceneMood: "day",
         zones: {
           skin: { baseHex: "#E8C3AA", shadowHex: "#FFF5EC" },
-          hair: { baseHex: pal2.zones.hair.ramp.baseHex, shadowHex: pal2.zones.hair.ramp.shadowHex },
-          outfit: { baseHex: pal2.zones.outfit.ramp.baseHex, shadowHex: pal2.zones.outfit.ramp.shadowHex },
+          hair: { baseHex: pal2Res.palette.zones.hair.ramp.baseHex, shadowHex: pal2Res.palette.zones.hair.ramp.shadowHex },
+          outfit: { baseHex: pal2Res.palette.zones.outfit.ramp.baseHex, shadowHex: pal2Res.palette.zones.outfit.ramp.shadowHex },
         },
       },
     ]);
@@ -449,9 +472,18 @@ describe("④ 원화 1장 2D 파츠 리깅 및 컷 간 팔레트 잠금 · 셀 �
   });
 });
 
-describe("⑤ StudioDagTimelineAndCutPatchPanel WAI-ARIA 탭·인터랙션·규격 검증", () => {
-  it("4개 탭의 방향키·Home/End 키보드 포커스 이동과 전 탭패널 hidden 마운트 및 인터랙션을 검증한다", () => {
-    render(<StudioDagTimelineAndCutPatchPanel />);
+describe("⑤ StudioDagTimelineAndCutPatchPanel WAI-ARIA 탭·인터랙션 검증", () => {
+  it("4개 탭의 방향키·Home/End 키보드 포커스 이동과 전 탭패널 hidden 마운트 및 전체 플로우를 검증한다", () => {
+    let clockMs = 1_780_000_000_000;
+    render(
+      <StudioDagTimelineAndCutPatchPanel
+        signingSecret={TEST_SIGNING_SECRET}
+        nowProvider={() => {
+          clockMs += 1000;
+          return clockMs;
+        }}
+      />,
+    );
 
     const tabs = screen.getAllByRole("tab");
     expect(tabs).toHaveLength(4);
@@ -460,7 +492,6 @@ describe("⑤ StudioDagTimelineAndCutPatchPanel WAI-ARIA 탭·인터랙션·규�
     expect(panels[0].hidden).toBe(false);
     expect(panels[1].hidden).toBe(true);
 
-    // 키보드 ArrowRight -> End -> Home -> ArrowLeft
     tabs[0].focus();
     fireEvent.keyDown(tabs[0], { key: "ArrowRight" });
     expect(document.activeElement).toBe(tabs[1]);
@@ -486,12 +517,12 @@ describe("⑤ StudioDagTimelineAndCutPatchPanel WAI-ARIA 탭·인터랙션·규�
     fireEvent.click(screen.getByRole("button", { name: "최신 패치 롤백" }));
     expect(screen.getByTestId("patch-active-count").textContent).toContain("1건 / 1건");
 
-    // 탭 3: 스플릿 슬라이더 조작 + 블로킹 핀 해결 + 총감독 승인
+    // 탭 3: 스플릿 슬라이더 + PD 검수 회부 + 핀 해결 + 총감독 승인
     fireEvent.click(tabs[2]);
     expect(screen.getByTestId("director-gate-badge").textContent).toContain("출고 차단");
-    const slider = screen.getByRole("slider");
-    fireEvent.change(slider, { target: { value: "70" } });
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "70" } });
     expect(screen.getByTestId("split-percent-readout").textContent).toContain("이전 70% / 이후 30%");
+    fireEvent.click(screen.getByRole("button", { name: "PD 검수 회부" }));
     fireEvent.click(screen.getByRole("button", { name: "핀 해결 처리" }));
     fireEvent.click(screen.getByRole("button", { name: "총감독 최종 승인" }));
     expect(screen.getByTestId("director-gate-badge").textContent).toContain("출고 가능");
@@ -504,13 +535,23 @@ describe("⑤ StudioDagTimelineAndCutPatchPanel WAI-ARIA 탭·인터랙션·규�
     expect(screen.getByTestId("studio-dag-patch-live-status").getAttribute("aria-live")).toBe("polite");
   });
 
-  it("열람 전용 링크로 전환 시 핀 추가와 총감독 승인이 UI에서도 Fail-Closed 차단된다", () => {
-    render(<StudioDagTimelineAndCutPatchPanel initialTab="pin-review" />);
+  it("열람 전용 링크로 전환 시 핀 추가와 총감독 승인이 role=alert로 Fail-Closed 차단된다", () => {
+    let clockMs = 1_780_000_000_000;
+    render(
+      <StudioDagTimelineAndCutPatchPanel
+        initialTab="pin-review"
+        signingSecret={TEST_SIGNING_SECRET}
+        nowProvider={() => {
+          clockMs += 1000;
+          return clockMs;
+        }}
+      />,
+    );
     fireEvent.click(screen.getByRole("button", { name: "열람 전용 링크" }));
     fireEvent.click(screen.getByRole("button", { name: "좌표 핀 코멘트 추가" }));
-    expect(screen.getByTestId("studio-dag-patch-live-status").textContent).toContain("핀 작성 차단");
+    expect(screen.getByRole("alert").textContent).toContain("핀 작성 차단");
     fireEvent.click(screen.getByRole("button", { name: "총감독 최종 승인" }));
-    expect(screen.getByTestId("studio-dag-patch-live-status").textContent).toContain("승인 차단");
+    expect(screen.getByRole("alert").textContent).toContain("승인 차단");
     expect(screen.getByTestId("director-gate-badge").textContent).toContain("출고 차단");
   });
 });
