@@ -191,7 +191,7 @@ interface StudioFilterGalleryStack {
 공개 강좌 주소를 함께 적었다(강좌는 범위·기본값을 밝히지 않아 범위·기본값은 여기서 정했다).
 
 <!-- gallery-table:start -->
-총 139종 · 예술 효과 17 · 붓 터치 7 · 스케치 15 · 텍스처 6 · 스타일화 9 · 왜곡 12 · 픽셀화 10 · 렌더 15 · 노이즈 6 · 흐림 9 · 색 15 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 7
+총 140종 · 예술 효과 17 · 붓 터치 7 · 스케치 15 · 텍스처 6 · 스타일화 9 · 왜곡 12 · 픽셀화 10 · 렌더 15 · 노이즈 6 · 흐림 9 · 색 16 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 7
 
 ### 예술 효과 (`artistic`)
 
@@ -368,6 +368,7 @@ interface StudioFilterGalleryStack {
 | `color.km7-traditional-glazing` | 전통 화구 글레이징 필터 | 건조한 밑그림 위에 투명 유화·수채 유약(Glaze)을 여러 겹 얹는 Beer-Lambert/KM 광학 투과 적층을 시뮬레이션합니다. | ToonStudio · 7-Band Spectral KM<br>Traditional Oil & Watercolor Glazing | 글레이즈 안료, 유약 농도, 글레이징 겹 수, 안료 표층 산란, 하이라이트 종이 보호 | 25 |
 | `color.km7-pigment-harmonizer` | 안료 색조화 하모나이저 | 전통 회화의 기조 안료(Mother Color) 및 보색 암부 원리를 7밴드 감산 혼색으로 적용해 컷 전체의 색채를 하나의 팔레트로 통합합니다. | ToonStudio · 7-Band Spectral KM<br>Mother-Color Pigment Harmonizer | 기조 안료 (Mother Color), 조화 방식, 조화 강도, 채도 보존 | 34 |
 | `color.replace-color` | 색 바꾸기 | 기준 색(최대 5개)과 비슷한 색을 허용 범위와 경계 부드러움만큼 골라 색상·채도·명도를 옮기거나, 기준 색 1 이 대상 색이 되도록 명암을 살려 바꿉니다(알파 유지). | ibisPaint X · 색 바꾸기(Replace Color)<br>Photopea · 색상 대체(Replace Color) | 기준 색 수, 기준 색 1, 기준 색 2, 기준 색 3, 기준 색 4, 기준 색 5, 허용 범위, 경계 부드러움, 바꾸는 방식, 색상, 채도, 명도, 대상 색 | 0.75 |
+| `color.retro-film` | 레트로 필름 | 옛 사진처럼 프리셋 톤(빈티지·모던·따뜻하게)에 세피아·주황 빛샘(대각선·전체)을 얹고, 중심에서 퍼지는 색수차와 필름 입자를 더합니다. 알파는 그대로입니다. | CLIP STUDIO PAINT · 레트로 필름(Retro film)<br>https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm | 프리셋, 효과, 색수차 세기, 노이즈 세기, 중심 X, 중심 Y | 2.6 |
 
 ### 가장자리 (`edge`)
 
@@ -491,6 +492,11 @@ interface StudioFilterGalleryStack {
   뒤집은 것)·[Serpentine](https://people.csail.mit.edu/jaffer/Marbling/Serpentine)(사인 밀기). 한 자리의 동심 방울을 누적 넓이로
   한 번에 되돌리는 계산, 가우스 모양 소용돌이 a(h) = S·e^(−h²/R²), 둘째 흐름 밀기의 비율, 자리 배치(가운데 + R2 수열), 색 순서·진하기
   흔들기, 원본 그림 흘리기는 여기서 정했다.
+- 레트로 필름(`color.retro-film`): CLIP STUDIO PAINT 사용 설명서 [Filters](https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm)
+  의 Retro film(옛 사진처럼 색수차·노이즈·빛 효과를 더함, 프리셋 Vintage·Modern·Warm, 효과 없음·세피아·빛샘(대각선: 오른쪽 아래에서
+  왼쪽 위로, 전체: 오른쪽에서 왼쪽으로)·세피아 + 빛샘, 세기는 방사형 색수차만이고 중심을 옮김, 노이즈 세기). 프리셋이 정하는 값은
+  공개되지 않아 프리셋은 톤(노출·대비·검정 들뜸·흰색 눌림·채도·색 기울기)으로 해석했고, 세피아를 섞는 몫(80%)·빛샘 색과 세기·
+  색수차 최대치·입자 진폭은 여기서 정했다.
 
 ## 5. 한계와 다음 차례
 
@@ -672,6 +678,10 @@ interface StudioFilterGalleryStack {
   - 작업량: 512² 기본값(크기 35%) 0.2, QR 넓이(크기의 제곱)에 비례해 100% 에서 1.15(실측 1.06). 약 300자·오류 정정 H 같은 긴
     글자는 기호 만들기(마스크 8개 평가)에 그림 크기와 상관없이 몇 ms 가 들어 512² 에서 약 2단위였다. 큰 그림일수록 픽셀당 몫이
     줄어 모델에는 넣지 않았다.
+- 레트로 필름(2026-12-01 추가, 선택 2개·슬라이더 4개):
+  - 중심 X·Y 는 색수차 세기가 0 이면 쓰이지 않는다. 노이즈는 픽셀 좌표와 스택 시드의 해시라 미리보기 배율이 바뀌면 입자 크기가
+    그림에 대해 달라진다.
+  - 작업량 2.6 은 색수차(2.2)에 톤·세피아·빛샘 단계를 더해 잡은 값이고, 실측 표에는 넣지 않았다.
 - 미구현:
   - 겹별 썸네일 미리보기
   - 사용자 프리셋 저장·공유
