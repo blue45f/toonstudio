@@ -1,4 +1,4 @@
-import { Bot, Camera, CheckCircle2, Clapperboard, Compass, Eye, Gauge, Glasses, MessageSquareText, Music, Package, PenTool, Smartphone, UserCheck } from "lucide-react";
+import { Bot, Camera, CheckCircle2, Clapperboard, Compass, Eye, Gauge, Glasses, MessageSquareText, Music, Package, PenTool, ShieldCheck, Smartphone, UserCheck } from "lucide-react";
 import { lazy, Suspense, useId, useState } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -170,8 +170,15 @@ const LazyStudioAtelierManualOsPanel = lazy(() =>
   import("../atelier-interactive-manual").then((module) => ({ default: module.StudioAtelierManualOsPanel })),
 );
 
+const LazyStudioToonMeshAndCutLockPanel = lazy(async () => {
+  await import("../toonmesh-p2p-compute-and-collab");
+  const m = await import("../toonmesh-p2p-compute-and-collab/StudioToonMeshAndCutLockPanel");
+  return { default: m.StudioToonMeshAndCutLockPanel };
+});
+
 type CreatorLabTabId =
   | "manualGuide"
+  | "toonMeshCutLock"
   | "stageLivingPreview"
   | "navFlowPreview"
   | "vibrantMotionPreview"
@@ -249,6 +256,7 @@ const CREATOR_LAB_TABS: readonly {
   { id: "navFlowPreview", labelKo: "작업 순서와 메뉴 배치 미리보기", labelEn: "Workflow and Navigation Preview" },
   { id: "manualGuide", labelKo: "작업실 사용법과 연습 순서", labelEn: "Studio Guide and Practice Steps" },
   { id: "vibrantMotionPreview", labelKo: "작업대 색상과 움직임 미리보기", labelEn: "Workbench Colors and Motion Preview" },
+  { id: "toonMeshCutLock", labelKo: "ToonMesh P2P 연산·컷-락 협업", labelEn: "ToonMesh P2P Compute & Cut-Lock" },
 ];
 
 const CREATOR_LAB_PINNED_TABS: readonly CreatorLabTabId[] = [
@@ -272,6 +280,8 @@ function CreatorLabIcon({ id }: { readonly id: CreatorLabTabId }) {
       return <Camera size={15} aria-hidden="true" />;
     case "manualGuide":
       return <CheckCircle2 size={15} aria-hidden="true" />;
+    case "toonMeshCutLock":
+      return <ShieldCheck size={15} aria-hidden="true" />;
     case "navFlowPreview":
       return <Compass size={15} aria-hidden="true" />;
     case "vibrantMotionPreview":
@@ -406,6 +416,7 @@ export function CreatorLabHardwareHubPanel() {
           {active === "navFlowPreview" ? <LazyStudioAtelierNavFlowPanel locale={isEn ? "en" : "ko"} /> : null}
           {active === "manualGuide" ? <LazyStudioAtelierManualOsPanel locale={isEn ? "en" : "ko"} /> : null}
           {active === "vibrantMotionPreview" ? <LazyStudioAtelierVibrantUiPanel locale={isEn ? "en" : "ko"} /> : null}
+          {active === "toonMeshCutLock" ? <LazyStudioToonMeshAndCutLockPanel locale={isEn ? "en" : "ko"} /> : null}
         </Suspense>
       </div>
     </section>

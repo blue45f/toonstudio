@@ -11,6 +11,10 @@ export interface StudioAiPremiumLimits {
   userDailyRequests: number;
   globalDailyRequests: number;
   globalDailyTokens: number;
+  /** 월간 상한. 원장을 UTC 월 단위로 센다. 일일 상한의 10배가 기본값이다. */
+  userMonthlyRequests: number;
+  globalMonthlyRequests: number;
+  globalMonthlyTokens: number;
 }
 
 export interface StudioAiPremiumConfig {
@@ -39,6 +43,9 @@ export const DEFAULT_STUDIO_AI_PREMIUM_LIMITS: StudioAiPremiumLimits = Object.fr
   userDailyRequests: 30,
   globalDailyRequests: 400,
   globalDailyTokens: 3_000_000,
+  userMonthlyRequests: 300,
+  globalMonthlyRequests: 4_000,
+  globalMonthlyTokens: 30_000_000,
 });
 const PREMIUM_MODEL_ID_PATTERN = /^claude-[a-z0-9][a-z0-9.-]{1,78}$/u;
 const PREMIUM_WORKSPACE_ID_PATTERN = /^wrkspc_[A-Za-z0-9]{6,64}$/u;
@@ -86,6 +93,21 @@ export function resolveStudioAiPremiumConfig(env: EnvLike = process.env): Studio
         env.STUDIO_AI_PREMIUM_GLOBAL_DAILY_TOKEN_LIMIT,
         DEFAULT_STUDIO_AI_PREMIUM_LIMITS.globalDailyTokens,
         1_000_000_000,
+      ),
+      userMonthlyRequests: boundedLimit(
+        env.STUDIO_AI_PREMIUM_USER_MONTHLY_REQUEST_LIMIT,
+        DEFAULT_STUDIO_AI_PREMIUM_LIMITS.userMonthlyRequests,
+        100_000,
+      ),
+      globalMonthlyRequests: boundedLimit(
+        env.STUDIO_AI_PREMIUM_GLOBAL_MONTHLY_REQUEST_LIMIT,
+        DEFAULT_STUDIO_AI_PREMIUM_LIMITS.globalMonthlyRequests,
+        10_000_000,
+      ),
+      globalMonthlyTokens: boundedLimit(
+        env.STUDIO_AI_PREMIUM_GLOBAL_MONTHLY_TOKEN_LIMIT,
+        DEFAULT_STUDIO_AI_PREMIUM_LIMITS.globalMonthlyTokens,
+        10_000_000_000,
       ),
     },
     workspaceId: PREMIUM_WORKSPACE_ID_PATTERN.test(workspaceId) ? workspaceId : null,

@@ -62,7 +62,19 @@ describe("parseClipTextLayer: 첫 묶음", () => {
           { id: 11, byteLength: 12 },
           { id: 999, byteLength: 3 },
         ],
-        layout: { rotationDegrees: 0, skewXDegrees: 0, skewYDegrees: 0, flipHorizontal: false, flipVertical: false, rendererVersion: null, alignmentOffset: false, modernLayout: false, background: false },
+        layout: {
+          rotationDegrees: 0,
+          skewXDegrees: 0,
+          skewYDegrees: 0,
+          flipHorizontal: false,
+          flipVertical: false,
+          rendererVersion: null,
+          alignmentOffset: false,
+          modernLayout: false,
+          background: false,
+          alignmentMode: 0,
+          vertical: false,
+        },
         imageOrigin: null,
       },
     ]);
@@ -143,6 +155,8 @@ describe("parseClipTextLayer: 글자 이미지의 자리에 관여하는 레코�
         { id: 61, payload: u32le(1) },
         { id: 62, payload: u32le(0) },
         { id: 66, payload: u32le(1) },
+        { id: 55, payload: u32le(2) },
+        { id: 33, payload: u32le(0x11) },
       ],
     });
     const result = parseClipTextLayer(cells({ string: utf8("x"), attributes }));
@@ -158,8 +172,18 @@ describe("parseClipTextLayer: 글자 이미지의 자리에 관여하는 레코�
       alignmentOffset: true,
       modernLayout: true,
       background: true,
+      alignmentMode: 2,
+      vertical: true,
     });
     expect(result.content.groups[0]!.imageOrigin).toBeNull();
+  });
+
+  it("레코드 33(글꼴 스타일)은 비트 0x10만 세로쓰기로 보고, 레코드 55가 없으면 방식 0이다(24차 개정, R1)", () => {
+    const style = (value: number) => parseClipTextLayer(cells({ string: utf8("x"), attributes: encodeTextRecords([{ id: 33, payload: u32le(value) }]) })).content.groups[0]!.layout;
+
+    expect(style(1)).toMatchObject({ vertical: false, alignmentMode: 0 });
+    expect(style(0x10)).toMatchObject({ vertical: true });
+    expect(style(0xffffffef)).toMatchObject({ vertical: false });
   });
 
   it("회전 1800·기울기 900은 0도이고, 53·66은 1일 때만 켜진다(0이 아닌 다른 값은 꺼짐)", () => {
@@ -181,14 +205,18 @@ describe("parseClipTextLayer: 글자 이미지의 자리에 관여하는 레코�
       { id: 58, payload: u32le(1671, 0) },
       { id: 54, payload: u32le(1, 0, 0, 0, 0, 0) },
       { id: 49, payload: new Uint8Array(2) },
+      { id: 55, payload: u32le(2, 0) },
+      { id: 33, payload: new Uint8Array(1) },
     ]);
     const result = parseClipTextLayer(cells({ string: utf8("x"), attributes }));
 
-    expect(result.content.groups[0]!.layout).toMatchObject({ rotationDegrees: 0, background: false, rendererVersion: null });
+    expect(result.content.groups[0]!.layout).toMatchObject({ rotationDegrees: 0, background: false, rendererVersion: null, alignmentMode: 0, vertical: false });
     expect(result.issues.map((issue) => issue.message)).toEqual([
       "묶음 1: 레코드 58의 길이가 4바이트가 아니라 8바이트라서 풀지 않았다",
       "묶음 1: 레코드 49의 길이가 4바이트가 아니라 2바이트라서 풀지 않았다",
       "묶음 1: 레코드 54의 길이가 20바이트가 아니라 24바이트라서 풀지 않았다",
+      "묶음 1: 레코드 55의 길이가 4바이트가 아니라 8바이트라서 풀지 않았다",
+      "묶음 1: 레코드 33의 길이가 4바이트가 아니라 1바이트라서 풀지 않았다",
     ]);
   });
 });

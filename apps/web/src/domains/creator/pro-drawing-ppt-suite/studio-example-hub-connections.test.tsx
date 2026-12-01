@@ -104,6 +104,7 @@ const cases: readonly ExampleCase[] = [
   { ko: "화풍 변환과 기기별 연산 계획", en: "Style Transformations and Device Planning", panel: "atelier-style-ondevice-panel", Hub: Csp3dUpgradeHubPanel, load: () => import("../atelier-style-ondevice-ai") },
   { ko: "두 가지 붓끝과 연산 경로 미리보기", en: "Dual-Tip Brush and Compute Paths Preview", panel: "studio-atelier-isa-brush-ultra-panel", Hub: BrushWasm3dFrontierHubPanel, load: () => import("../atelier-isa-brush-ultra") },
   { ko: "오프라인 복구와 협업 예제", en: "Offline Recovery and Collaboration Example", panel: "studio-loom-offline-collab-panel", Hub: AutoQaCollabHubPanel, load: () => import("../loom-offline-realtime-collab") },
+  { ko: "ToonMesh P2P 연산·컷-락 협업", en: "ToonMesh P2P Compute & Cut-Lock", panel: "studio-toonmesh-cutlock-panel", Hub: CreatorLabHardwareHubPanel, load: () => import("../toonmesh-p2p-compute-and-collab") },
 ];
 
 afterEach(cleanup);

@@ -57,7 +57,8 @@ export class CustomerSupportAiService {
     const { limits } = resolveStudioAiPremiumConfig();
     if (process.env.CUSTOMER_SUPPORT_AI_ENABLED?.trim().toLowerCase() === "false"
       || process.env.STUDIO_AI_PREMIUM_AUTO?.trim().toLowerCase() === "false"
-      || limits.userDailyRequests === 0 || limits.globalDailyRequests === 0 || limits.globalDailyTokens === 0) {
+      || limits.userDailyRequests === 0 || limits.globalDailyRequests === 0 || limits.globalDailyTokens === 0
+      || limits.userMonthlyRequests === 0 || limits.globalMonthlyRequests === 0 || limits.globalMonthlyTokens === 0) {
       return { available: false, reason: "disabled" };
     }
     const available = Boolean(this.apiKey());

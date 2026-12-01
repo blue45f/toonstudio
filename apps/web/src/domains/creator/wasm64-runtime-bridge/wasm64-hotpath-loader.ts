@@ -148,6 +148,24 @@ function resolveImpastoParams(partial?: Partial<ImpastoLightParams>): ImpastoLig
   };
 }
 
+function assertWasmAbiCompatible(exportsObj: RawRustWasmExports): { readonly abi: number; readonly caps: number } {
+  const abi = exportsObj.wasm_drawing_core_abi_version() >>> 0;
+  const caps = exportsObj.wasm_hotpath_capabilities() >>> 0;
+  if (abi !== WASM64_HOTPATH_EXPECTED_ABI || (caps & WASM64_HOTPATH_EXPECTED_CAPABILITIES) !== WASM64_HOTPATH_EXPECTED_CAPABILITIES) {
+    throw new Error(`Wasm ABI/기능 비트마스크 불일치 (abi=${abi}, caps=0x${caps.toString(16)})`);
+  }
+  return { abi, caps };
+}
+function assertPositiveDims(w: number, h: number): number {
+  if (!Number.isInteger(w) || !Number.isInteger(h) || w <= 0 || h <= 0 || !Number.isSafeInteger(w * h * 4)) {
+    throw new RangeError(`유효하지 않은 캔버스 크기: ${w}x${h}`);
+  }
+  return w * h;
+}
+function assertExactByteLen(label: string, actual: number, expected: number): void {
+  if (actual !== expected) throw new RangeError(`${label} 버퍼 길이 불일치: 실제=${actual}B, 기대=${expected}B`);
+}
+
 function buildRuntime(
   wasmExports: RawRustWasmExports | null,
   baseMeta: Omit<StudioWasm64HotpathMetadata, "linearMemoryBytes">,
@@ -163,10 +181,11 @@ function buildRuntime(
   const allSlots = [slotA, slotB, slotOut, slotLight];
 
   const ensureSlot = (slot: LinearScratchSlot, requiredBytes: number): number => {
-    if (!wasmExports || disposed) {
-      throw new Error("Wasm 런타임이 비활성화됐거나 해제됐어요");
+    if (!wasmExports || disposed) throw new Error("Wasm 런타임이 비활성화됐거나 해제됐어요");
+    if (!Number.isSafeInteger(requiredBytes) || requiredBytes < 0 || (baseMeta.addressBits === 32 && requiredBytes > 0x7fff_ffff)) {
+      throw new RangeError(`유효하지 않은 Wasm 선형 메모리 슬롯 크기: ${requiredBytes}`);
     }
-    if (requiredBytes <= 0) return 0;
+    if (requiredBytes === 0) return 0;
     if (slot.capacity >= requiredBytes && slot.ptr !== 0) return slot.ptr;
     if (slot.ptr !== 0 && slot.capacity > 0) {
       wasmExports.wasm_free(slot.ptr, slot.capacity);
@@ -174,9 +193,7 @@ function buildRuntime(
       slot.capacity = 0;
     }
     const nextPtr = wasmExports.wasm_alloc(requiredBytes);
-    if (nextPtr === 0) {
-      throw new Error(`Wasm 선형 메모리 할당 실패 (${requiredBytes} B)`);
-    }
+    if (nextPtr === 0) throw new Error(`Wasm 선형 메모리 할당 실패 (${requiredBytes} B)`);
     slot.ptr = nextPtr;
     slot.capacity = requiredBytes;
     return nextPtr;
@@ -210,7 +227,7 @@ function buildRuntime(
     const sigma = options.sigma ?? 1.4;
     const amount = options.amount ?? 1.25;
     const threshold = Math.max(0, Math.min(255, Math.round(options.threshold ?? 2)));
-    const byteLen = width * height * 4;
+    const byteLen = assertPositiveDims(width, height) * 4;
     const started = nowMs();
 
     if (shouldUseWasm("unsharp512", options.forceBackend) && wasmExports) {
@@ -222,7 +239,8 @@ function buildRuntime(
       if (rc < 0) {
         throw new Error(`wasm_unsharp_mask_rgba 오류 코드: ${rc}`);
       }
-      const outputView = new Uint8Array(wasmExports.memory.buffer, dstPtr, byteLen);
+      // 후속 grow/재사용·dispose로 인한 뷰 detach/use-after-free를 막기 위해 독립 버퍼로 복제해 반환한다.
+      const outputView = new Uint8Array(wasmExports.memory.buffer, dstPtr, byteLen).slice();
       return {
         outputView,
         modifiedPixels: rc,
@@ -248,10 +266,11 @@ function buildRuntime(
     height: number,
     options: HotpathUnsharpOptions = {},
   ): HotpathUnsharpResult => {
+    const byteLen = assertPositiveDims(width, height) * 4;
+    assertExactByteLen("unsharp RGBA", rgba.byteLength, byteLen);
     const res = runZeroCopyUnsharp((view) => view.set(rgba), width, height, options);
-    const output = res.backendMode === "rust-wasm" ? new Uint8Array(res.outputView) : res.outputView;
     return {
-      output,
+      output: res.outputView,
       modifiedPixels: res.modifiedPixels,
       elapsedMs: res.elapsedMs,
       backendMode: res.backendMode,
@@ -267,10 +286,13 @@ function buildRuntime(
   ): HotpathBlurResult => {
     const sigma = options.sigma ?? 1.6;
     const mask = options.selectionMask ?? null;
+    const pixels = assertPositiveDims(width, height);
+    const byteLen = pixels * 4;
+    assertExactByteLen("blur RGBA", rgba.byteLength, byteLen);
+    if (mask) assertExactByteLen("blur selectionMask", mask.byteLength, pixels);
     const started = nowMs();
 
     if (shouldUseWasm("gaussianBlur", options.forceBackend) && wasmExports) {
-      const byteLen = width * height * 4;
       const srcPtr = ensureSlot(slotA, byteLen);
       const dstPtr = ensureSlot(slotOut, byteLen);
       const maskPtr = mask ? ensureSlot(slotB, mask.byteLength) : 0;
@@ -308,10 +330,13 @@ function buildRuntime(
     options: HotpathImpastoOptions = {},
   ): HotpathImpastoResult => {
     const light = resolveImpastoParams(options.light);
+    const pixels = assertPositiveDims(width, height);
+    const rgbaLen = pixels * 4;
+    assertExactByteLen("impasto RGBA", rgba.byteLength, rgbaLen);
+    assertExactByteLen("impasto heightMap", heightMap.length, pixels);
     const started = nowMs();
 
     if (shouldUseWasm("impasto25d", options.forceBackend) && wasmExports) {
-      const rgbaLen = width * height * 4;
       const heightBytes = heightMap.byteLength;
       const rgbaPtr = ensureSlot(slotOut, rgbaLen);
       const heightPtr = ensureSlot(slotB, heightBytes);
@@ -382,9 +407,12 @@ function buildRuntime(
     ratio: number,
     forceBackend?: Wasm64HotpathBackendMode,
   ): HotpathKm16StripResult => {
+    const byteLen = dstRgba.byteLength;
+    if (srcRgba.byteLength !== byteLen || (byteLen & 3) !== 0) {
+      throw new RangeError(`KM16 스트립 버퍼 길이 오류: dst=${byteLen}B, src=${srcRgba.byteLength}B`);
+    }
     const started = nowMs();
     if (shouldUseWasm("km16SpectralMix", forceBackend) && wasmExports) {
-      const byteLen = dstRgba.byteLength;
       const dstPtr = ensureSlot(slotOut, byteLen);
       const srcPtr = ensureSlot(slotA, byteLen);
       new Uint8Array(wasmExports.memory.buffer, dstPtr, byteLen).set(dstRgba);
@@ -418,18 +446,28 @@ function buildRuntime(
     tileHeight: number,
     options: HotpathTileCompositeOptions = {},
   ): HotpathTileCompositeResult => {
+    const byteLen = assertPositiveDims(tileWidth, tileHeight) * 4;
+    assertExactByteLen("tile dstRgba", dstRgba.byteLength, byteLen);
+    assertExactByteLen("tile srcRgba", srcRgba.byteLength, byteLen);
     const dirty: WasmDirtyRect = options.dirtyRect ?? {
       x: 0,
       y: 0,
       width: tileWidth,
       height: tileHeight,
     };
+    if (
+      !Number.isInteger(dirty.x) || !Number.isInteger(dirty.y) ||
+      !Number.isInteger(dirty.width) || !Number.isInteger(dirty.height) ||
+      dirty.x < 0 || dirty.y < 0 || dirty.width < 0 || dirty.height < 0 ||
+      dirty.x + dirty.width > tileWidth || dirty.y + dirty.height > tileHeight
+    ) {
+      throw new RangeError(`dirtyRect 범위 오류: (${dirty.x},${dirty.y},${dirty.width},${dirty.height})`);
+    }
     const blendMode: TileBlendModeCode = options.blendMode ?? 0;
     const opacityU8 = Math.max(0, Math.min(255, Math.round(options.opacityU8 ?? 255)));
     const started = nowMs();
 
     if (options.forceBackend !== "js-fallback" && wasmExports && !disposed) {
-      const byteLen = tileWidth * tileHeight * 4;
       const dstPtr = ensureSlot(slotOut, byteLen);
       const srcPtr = ensureSlot(slotA, byteLen);
       new Uint8Array(wasmExports.memory.buffer, dstPtr, byteLen).set(dstRgba);
@@ -625,6 +663,7 @@ export async function createStudioWasm64HotpathFromBytes(
   const dual = createDualAddressWidthWasmAdapter<RawRustWasmExports>(instance.exports, {
     binaryBytes: binaryView,
   });
+  const { abi, caps } = assertWasmAbiCompatible(dual.adaptedExports);
   const cpuTier = tierMeta?.cpuTierHint ?? inferWasmBinaryCpuTier(binaryView);
   return buildRuntime(
     dual.adaptedExports,
@@ -635,8 +674,8 @@ export async function createStudioWasm64HotpathFromBytes(
       memory64Active: dual.memory64Active,
       resolvedUrl: tierMeta?.resolvedUrl ?? null,
       wasmByteLength: buffer.byteLength,
-      abiVersion: dual.adaptedExports.wasm_drawing_core_abi_version() >>> 0,
-      capabilitiesMask: dual.adaptedExports.wasm_hotpath_capabilities() >>> 0,
+      abiVersion: abi,
+      capabilitiesMask: caps,
       loadSource: "instantiate-bytes",
       loadElapsedMs: nowMs() - started,
       fallbackReason: null,
@@ -711,6 +750,7 @@ export async function loadStudioWasm64HotpathRuntime(
         binaryBytes: fetched.binaryBytes,
         isMemory64Hint: fetched.binaryBytes ? undefined : candidate.isMemory64,
       });
+      const { abi, caps } = assertWasmAbiCompatible(dual.adaptedExports);
       const detectedTier: Wasm64ExecutableTier =
         options.cpuTierHint ??
         (options.wasmUrl && fetched.binaryBytes
@@ -726,8 +766,8 @@ export async function loadStudioWasm64HotpathRuntime(
           memory64Active: dual.memory64Active,
           resolvedUrl: candidate.url,
           wasmByteLength: fetched.byteLength,
-          abiVersion: dual.adaptedExports.wasm_drawing_core_abi_version() >>> 0,
-          capabilitiesMask: dual.adaptedExports.wasm_hotpath_capabilities() >>> 0,
+          abiVersion: abi,
+          capabilitiesMask: caps,
           loadSource: fetched.loadSource,
           loadElapsedMs: nowMs() - started,
           fallbackReason: null,

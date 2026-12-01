@@ -15,6 +15,8 @@ const PLAIN_LAYOUT: ClipTextLayout = {
   alignmentOffset: false,
   modernLayout: false,
   background: false,
+  alignmentMode: 0,
+  vertical: false,
 };
 
 function group(overrides: Partial<ClipTextGroup> = {}): ClipTextGroup {
@@ -85,8 +87,54 @@ describe("placeClipTextImage: 글자 이미지의 자리(22차 개정, R1·R0)",
     expect(placeClipTextImage(group({ bounds: null }), [], 0, 0)).toMatchObject({ placed: false, code: "clip-text-image-unplaced" });
   });
 
-  it("정렬 오프셋(레코드 53)이 있으면 놓지 않는다", () => {
-    expect(placeClipTextImage(group({ layout: { ...PLAIN_LAYOUT, alignmentOffset: true } }), [], 0, 0)).toMatchObject({ placed: false, code: "clip-text-image-aligned" });
+  /** 레코드 42·63이 10x8이고 정렬 오프셋(레코드 53)이 켜진 묶음을 (0, 0)에 둘 때의 자리(24차 개정). */
+  const framed = (layout: Partial<ClipTextLayout>, corners: ClipTextGroup["cornersCentipixels"]) =>
+    placeClipTextImage(group({ bounds: { left: 0, top: 0, right: 10, bottom: 8 }, size: { width: 10, height: 8 }, cornersCentipixels: corners, layout: { ...PLAIN_LAYOUT, alignmentOffset: true, ...layout } }), [], 0, 0);
+  /** 레코드 64의 네 점(1/100 px): 왼쪽 위·오른쪽 위·오른쪽 아래·왼쪽 아래. */
+  const points = (...values: readonly number[]) => [0, 2, 4, 6].map((at) => ({ x: values[at]!, y: values[at + 1]! }));
+  /** 가로쓰기 글자 10x4. */
+  const HORIZONTAL_10X4 = points(0, 0, 1000, 0, 1000, 400, 0, 400);
+  /** 세로쓰기 글자 6x8(기준점이 오른쪽 위). */
+  const VERTICAL_6X8 = points(-600, 0, 0, 0, 0, 800, -600, 800);
+
+  it.each([
+    [0, 0, 0],
+    [1, 0, 2],
+    [2, 0, 4],
+    [3, 0, 0],
+  ])("가로쓰기는 정렬 방식 %i이면 높이 여유(틀 8 − 글자 4)를 (%i, %i)만큼 옮긴다(24차 개정, R1)", (mode, x, y) => {
+    expect(framed({ alignmentMode: mode }, HORIZONTAL_10X4)).toEqual({ placed: true, x, y, balloonMissing: false });
+  });
+
+  it.each([
+    [0, 4, 0],
+    [1, 2, 0],
+    [2, 0, 0],
+    [3, 0, 0],
+  ])("세로쓰기는 정렬 방식 %i이면 폭 여유(틀 10 − 글자 6)를 (%i, %i)만큼 옮긴다(24차 개정, R1)", (mode, x, y) => {
+    expect(framed({ alignmentMode: mode, vertical: true }, VERTICAL_6X8)).toEqual({ placed: true, x, y, balloonMissing: false });
+  });
+
+  it("정렬 오프셋은 칸마다 0.50000001 규칙으로 반올림하고, 글자가 틀보다 크면 음수다", () => {
+    expect(framed({ alignmentMode: 1 }, points(0, 0, 1000, 0, 1000, 500, 0, 500))).toMatchObject({ x: 0, y: 2 });
+    expect(framed({ alignmentMode: 1 }, points(0, 0, 1000, 0, 1000, 1100, 0, 1100))).toMatchObject({ x: 0, y: -2 });
+    expect(framed({ alignmentMode: 2 }, points(0, 0, 1000, 0, 1000, 1100, 0, 1100))).toMatchObject({ x: 0, y: -3 });
+  });
+
+  it("레코드 64가 없으면 CSP처럼 글자 꼭짓점을 모두 (0, 0)으로 본다", () => {
+    expect(framed({ alignmentMode: 2 }, null)).toMatchObject({ placed: true, x: 0, y: 8 });
+    expect(framed({ alignmentMode: 0, vertical: true }, null)).toMatchObject({ placed: true, x: 10, y: 0 });
+  });
+
+  it("레코드 53이 1이 아니면 방식이 있어도 정렬 오프셋을 더하지 않는다", () => {
+    expect(framed({ alignmentOffset: false, alignmentMode: 2 }, HORIZONTAL_10X4)).toMatchObject({ placed: true, x: 0, y: 0 });
+  });
+
+  it("돌린 묶음은 돌린 틀과 돌린 글자 꼭짓점의 변 벡터로 여유를 잰다", () => {
+    // 90도: 변환만으로 (1, −1), 높이 여유 4가 돌린 축(−x)으로 가서 (−3, −1)
+    expect(framed({ rotationDegrees: 90, alignmentMode: 2 }, points(900, -100, 900, 900, 500, 900, 500, -100))).toMatchObject({ placed: true, x: -3, y: -1 });
+    // −12.9도, 방식 1: 변환만으로 (−1, −2), 여유의 절반 (0.45, 1.95)가 (0, 2)로 반올림돼 (−1, 0)
+    expect(framed({ rotationDegrees: -12.9, alignmentMode: 1 }, points(-77, 122, 898, -102, 987, 288, 13, 512))).toMatchObject({ placed: true, x: -1, y: 0 });
   });
 
   /** 레코드 42·63이 10x4인 묶음을 (0, 0)에 둘 때의 자리. */
@@ -138,7 +186,8 @@ describe("placeClipTextImage: 글자 이미지의 자리(22차 개정, R1·R0)",
     expect(box({ ...modern, modernLayout: false, skewYDegrees: 45 })).toMatchObject({ placed: true, x: 0, y: -5 });
     // 회전은 판과 상관없이 쓴다.
     expect(box({ ...modern, rotationDegrees: 90 })).toMatchObject({ placed: true, x: 3, y: -3 });
-    expect(placeClipTextImage(group({ layout: { ...modern, modernLayout: false, alignmentOffset: true } }), [], 0, 0)).toMatchObject({ placed: false, code: "clip-text-image-aligned" });
+    expect(framed({ rendererVersion: 1003, modernLayout: true, alignmentMode: 2 }, HORIZONTAL_10X4)).toMatchObject({ placed: true, x: 0, y: 0 });
+    expect(framed({ rendererVersion: 1003, alignmentMode: 2 }, HORIZONTAL_10X4)).toMatchObject({ placed: true, x: 0, y: 4 });
     // 배경은 자리를 바꾸지 않는다(배경은 그리지 않는다).
     expect(placeClipTextImage(group({ layout: { ...PLAIN_LAYOUT, background: true } }), [], 0, 0)).toMatchObject({ placed: true });
     // 서식이 없으면(layout null) 변환이 없는 것으로 본다.

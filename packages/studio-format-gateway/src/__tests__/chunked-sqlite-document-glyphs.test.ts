@@ -88,20 +88,20 @@ describe("importChunkedSqliteDocument: 텍스트 레이어의 글자 이미지(2
   });
 
   it("픽셀을 풀지 않아도 자리는 싣고, 놓지 못한 까닭은 알리지 않는다", async () => {
-    const result = await importSpec(glyphSpec({ second: { bounds: [0, 0, 1, 1], renderedOffscreenId: 502, extra: [{ id: 53, payload: u32le(1) }] } }), { decodePixels: false });
+    const result = await importSpec(glyphSpec({ second: { bounds: [0, 0, 1, 1], renderedOffscreenId: 0 } }), { decodePixels: false });
     const layer = textLayer(result.layers);
 
     expect(layer.pixels).toBeNull();
     expect(layer.text?.groups.map((group) => group.imageOrigin)).toEqual([{ x: 15, y: 26 }, null]);
-    expect(layer.text?.groups[1]?.layout).toMatchObject({ alignmentOffset: true });
+    expect(layer.text?.groups[1]?.layout).not.toBeNull();
     expect(codes(result.unsupported)).toEqual(["clip-layer-text-glyphs-only"]);
   });
 
-  it("정렬 오프셋이 있는 묶음·그려 둔 이미지가 없는 묶음·없는 오프스크린은 놓지 않고 알리며 나머지는 놓는다", async () => {
-    const aligned = await importSpec(glyphSpec({ second: { bounds: [0, 0, 1, 1], renderedOffscreenId: 502, extra: [{ id: 53, payload: u32le(1) }] } }));
-    expect(textLayer(aligned.layers).extent).toEqual({ x: 15, y: 26, width: 4, height: 3 });
-    expect(codes(aligned.unsupported).sort()).toEqual(["clip-layer-text-glyphs-only", "clip-text-image-aligned"]);
-    expect(aligned.unsupported.find((issue) => issue.code === "clip-text-image-aligned")?.path).toBe('layers[0] (id 2 "대사") 글자 묶음 2');
+  it("외접 사각형이 없는 묶음·그려 둔 이미지가 없는 묶음·없는 오프스크린은 놓지 않고 알리며 나머지는 놓는다", async () => {
+    const unplaced = await importSpec(glyphSpec({ second: { renderedOffscreenId: 502 } }));
+    expect(textLayer(unplaced.layers).extent).toEqual({ x: 15, y: 26, width: 4, height: 3 });
+    expect(codes(unplaced.unsupported).sort()).toEqual(["clip-layer-text-glyphs-only", "clip-text-image-unplaced"]);
+    expect(unplaced.unsupported.find((issue) => issue.code === "clip-text-image-unplaced")?.path).toBe('layers[0] (id 2 "대사") 글자 묶음 2');
 
     const absent = await importSpec(glyphSpec({ second: { bounds: [0, 0, 1, 1], renderedOffscreenId: 0 } }));
     expect(codes(absent.unsupported).sort()).toEqual(["clip-layer-text-glyphs-only", "clip-text-image-absent"]);
@@ -119,6 +119,33 @@ describe("importChunkedSqliteDocument: 텍스트 레이어의 글자 이미지(2
     expect(layer.text?.groups[1]?.imageOrigin).toEqual({ x: 39, y: 49 });
     expect(pixelAt(layer, 40, 49)).toEqual([200, 100, 50, 255]);
     expect(codes(result.unsupported)).toEqual(["clip-layer-text-glyphs-only"]);
+  });
+
+  it("정렬 오프셋(레코드 53·55·64와 세로쓰기 33)을 CSP의 식대로 더해 놓는다(24차 개정)", async () => {
+    // 둘째 묶음 자리 (38, 50), 틀 3x2. 가로쓰기 글자 3x1을 아래 맞춤(방식 2)하면 높이 여유 1만큼 내려간다.
+    const bottom = await importSpec(
+      glyphSpec({ second: { bounds: [-2, -1, 1, 1], balloonIndex: 1, renderedOffscreenId: 502, size: [3, 2], corners: [0, 0, 300, 0, 300, 100, 0, 100], extra: [{ id: 53, payload: u32le(1) }, { id: 55, payload: u32le(2) }] } }),
+    );
+    const bottomLayer = textLayer(bottom.layers);
+    expect(bottomLayer.text?.groups[1]?.layout).toMatchObject({ alignmentOffset: true, alignmentMode: 2, vertical: false });
+    expect(bottomLayer.text?.groups[1]?.imageOrigin).toEqual({ x: 38, y: 51 });
+    expect(pixelAt(bottomLayer, 39, 51)).toEqual([200, 100, 50, 255]);
+    expect(codes(bottom.unsupported)).toEqual(["clip-layer-text-glyphs-only"]);
+    // 세로쓰기(레코드 33의 비트 0x10) 글자 2x2를 방식 0으로 두면 폭 여유 1만큼 오른쪽으로 간다.
+    const right = await importSpec(
+      glyphSpec({
+        second: {
+          bounds: [-2, -1, 1, 1],
+          balloonIndex: 1,
+          renderedOffscreenId: 502,
+          size: [3, 2],
+          corners: [-200, 0, 0, 0, 0, 200, -200, 200],
+          extra: [{ id: 33, payload: u32le(0x11) }, { id: 53, payload: u32le(1) }, { id: 55, payload: u32le(0) }],
+        },
+      }),
+    );
+    expect(textLayer(right.layers).text?.groups[1]?.layout).toMatchObject({ vertical: true, alignmentMode: 0 });
+    expect(textLayer(right.layers).text?.groups[1]?.imageOrigin).toEqual({ x: 39, y: 50 });
   });
 
   it("말풍선 번호에 맞는 말풍선이 없으면 CSP처럼 중심 없이 놓고 경고한다", async () => {
