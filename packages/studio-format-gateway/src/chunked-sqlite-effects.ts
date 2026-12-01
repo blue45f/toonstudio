@@ -11,9 +11,11 @@
  *   읽지 않는다(CSP의 읽기 함수도 그렇다). 켜짐 칸에서 센 자리: +4 `f64` 기준 해상도, +12 `u32` 망점 모양, +16 `u32` 농도 방식,
  *   +20 `u32` 고정 농도, +24 `f64` 선 수, +40 각도(12차 개정. 뜻은 제3자 명세 S1의 검증 기록 V6 6장, 자리와 형은 R1과 같다).
  * - 그 뒤 길이 있는 절(`u32 길이`가 그 필드부터 센 절 길이): `EffectTextureMap`(`u32 켜짐`…), `EffectApplyOpacity`, `EffectToneAreaColor`,
- *   `EffectTonePosterize`, `EffectWaterEdge`(`u32 켜짐`…), `EffectLine`(`u32 켜짐`…). 길이를 따라 건너뛰므로 새 판이 늘린 칸도 읽을 수 있다.
- * - 16차 개정: 텍스처(켜짐, 둘째 칸, 강도), 톤의 불투명도 반영과 포스터화 쌍, 수채 경계(켜짐, `f64` 넷, 새 판의 스타일·강도·선명도)를 읽는다.
- *   배치는 R1의 쓰기 함수(0x1027e5184)와 같고 R0의 BLOB 33개와 맞춰 보았다. 선 추출은 켜짐만 읽는다(칸의 뜻을 확정하지 못했다).
+ *   `EffectTonePosterize`, `EffectWaterEdge`(`u32` 테두리 종류…), `EffectLine`(`u32 켜짐`…). 길이를 따라 건너뛰므로 새 판이 늘린 칸도 읽을 수 있다.
+ * - 16차 개정: 텍스처, 톤의 불투명도 반영과 포스터화 쌍, 수채 경계의 값을 읽는다. 배치는 R1의 쓰기 함수(0x1027e5184)와 같고 R0의 BLOB 33개와
+ *   맞춰 보았다. 선 추출은 켜짐만 읽는다(칸 이름은 설계 문서 3.11절).
+ * - 19차 개정: 칸 이름을 CSP의 효과 객체 접근 함수 이름(R1의 이름 표)에 맞췄다. 텍스처의 +8은 강도(`EffectRate`), +12는 평균 농도다. 수채 경계
+ *   절의 첫 칸은 켜짐이 아니라 테두리 효과의 종류(`EdgeType`)다. CSP는 테두리가 켜져 있을 때 종류가 1이면 수채 경계, 아니면 테두리를 그린다.
  */
 
 import { ClipDocumentError } from "./chunked-sqlite-document-types";
@@ -37,7 +39,7 @@ const SIZED_SECTIONS: readonly (readonly [string, ClipLayerEffectKind | null])[]
   ["EffectApplyOpacity", null],
   ["EffectToneAreaColor", null],
   ["EffectTonePosterize", null],
-  ["EffectWaterEdge", "water-edge"],
+  ["EffectWaterEdge", null],
   ["EffectLine", "line"],
 ];
 const KIND_NAMES: Readonly<Record<ClipLayerEffectKind, string>> = {
@@ -99,6 +101,8 @@ export function parseClipLayerEffectInfo(cell: ClipSqliteValue): ClipLayerEffect
   let tone: ClipLayerEffects["tone"] = null;
   let textureMap: ClipLayerEffects["textureMap"] = null;
   let waterEdge: ClipLayerEffects["waterEdge"] = null;
+  /** 테두리 효과의 종류(`EffectWaterEdge`의 첫 칸). 절이 없으면 CSP처럼 0(테두리)이다. */
+  let edgeType = 0;
 
   const hasEdge = takeName("EffectEdge");
   if (hasEdge === null) return invalid("EffectEdge 절 이름이 BLOB 밖으로 나간다");
@@ -107,7 +111,6 @@ export function parseClipLayerEffectInfo(cell: ClipSqliteValue): ClipLayerEffect
     const on = view.getUint32(at, false) !== 0;
     const component = (offset: number): number => view.getUint32(at + 12 + offset, false) >>> 24;
     edge = { enabled: on, width: view.getFloat64(at + 4, false), color: { r: component(0), g: component(4), b: component(8) } };
-    if (on) enabled.push("edge");
     at += 4 + EDGE_TAIL_BYTES;
   }
   const hasTone = takeName("EffectTone");
@@ -134,7 +137,10 @@ export function parseClipLayerEffectInfo(cell: ClipSqliteValue): ClipLayerEffect
       if (name === "EffectApplyOpacity" && size >= 8) reflectLayerOpacity = sectionOn;
       else if (name === "EffectTonePosterize") posterize = readTonePosterize(view, at, size);
       else if (name === "EffectTextureMap") textureMap = readTextureMap(view, at, size, sectionOn);
-      else if (name === "EffectWaterEdge") waterEdge = readWaterEdge(view, at, size, sectionOn);
+      else if (name === "EffectWaterEdge") {
+        if (size >= 8) edgeType = view.getUint32(at + 4, false);
+        waterEdge = readWaterEdge(view, at, size);
+      }
       at += size;
     }
     tone = {
@@ -149,7 +155,9 @@ export function parseClipLayerEffectInfo(cell: ClipSqliteValue): ClipLayerEffect
       posterize,
     };
   }
-  return { effects: { version, enabled, edge, tone, textureMap, waterEdge }, issue: null };
+  // 테두리 효과는 켜짐과 종류로 하나만 정하고 절 순서대로 맨 앞에 둔다(R1: 0x1027ee9d0은 켜져 있을 때 종류가 1이면 수채 경계를 그린다).
+  const kinds: ClipLayerEffectKind[] = edge?.enabled === true ? [edgeType === 1 ? "water-edge" : "edge", ...enabled] : enabled;
+  return { effects: { version, enabled: kinds, edge, tone, textureMap, waterEdge }, issue: null };
 }
 
 /**
@@ -166,19 +174,19 @@ function readTonePosterize(view: DataView, at: number, size: number): NonNullabl
   return { enabled: view.getUint32(at + 4, false) !== 0, levels };
 }
 
-/** `EffectTextureMap`: 길이 칸 뒤에 `u32 켜짐`, `i32` 둘째 칸, `u32` 강도(32비트로 펼친 값). 절이 짧으면 둘째 칸과 강도는 null이다. */
+/** `EffectTextureMap`: 길이 칸 뒤에 `u32 켜짐`, `i32` 강도(`EffectRate`), `u32` 평균 농도(32비트로 펼친 값). 절이 짧으면 둘은 null이다. */
 function readTextureMap(view: DataView, at: number, size: number, on: boolean): ClipLayerEffects["textureMap"] {
-  if (size < 16) return { enabled: on, strength: null, word1: null };
-  return { enabled: on, strength: view.getUint8(at + 12), word1: view.getInt32(at + 8, false) };
+  if (size < 16) return { enabled: on, effectRate: null, averageDensity: null };
+  return { enabled: on, effectRate: view.getInt32(at + 8, false), averageDensity: view.getUint8(at + 12) };
 }
 
-/** `EffectWaterEdge`: 길이 칸 뒤에 `u32 켜짐`, `f64` 넷(범위, 불투명도, 어둡기, 흐림 폭), 새 판은 `i32` 스타일과 `f64` 둘(강도, 선명도)을 더 쓴다. */
-function readWaterEdge(view: DataView, at: number, size: number, on: boolean): ClipLayerEffects["waterEdge"] {
+/** `EffectWaterEdge`: 길이 칸 뒤에 `u32` 테두리 종류, `f64` 넷(범위, 불투명도, 어둡기, 흐림 폭), 새 판은 `i32` 스타일과 `f64` 둘(강도, 선명도)을 더 쓴다. */
+function readWaterEdge(view: DataView, at: number, size: number): ClipLayerEffects["waterEdge"] {
   if (size < 40) return null;
   const f64 = (offset: number): number => view.getFloat64(at + offset, false);
   const extra = size >= 60;
   return {
-    enabled: on,
+    edgeType: view.getUint32(at + 4, false),
     radius: f64(8),
     opacity: f64(16),
     darkness: f64(24),

@@ -102,9 +102,11 @@ export const CLIP_BY_DESIGN_UNSUPPORTED_CODES: ReadonlySet<string> = new Set([
   "clip-layer-frame-mask-not-stored",
 ]);
 
-/** `LayerLock` 비트(제3자 명세 S2만 적었다): 비트 0 = 편집 잠금, 비트 4 = 투명 픽셀 잠금. */
-const LOCK_EDIT_BIT = 1;
-const LOCK_TRANSPARENCY_BIT = 16;
+/** `LayerLock` 비트(R1: CSP `PWLayer`의 `IsLockedThis`·`SetAlphaLock`·`SetMoveLock`·`SetImageLock`): 편집, 투명 픽셀, 위치, 화상 픽셀 잠금. */
+const LOCK_EDIT_BIT = 0x1;
+const LOCK_TRANSPARENCY_BIT = 0x10;
+const LOCK_POSITION_BIT = 0x20;
+const LOCK_IMAGE_BIT = 0x40;
 /** `LayerFolder` 비트 0(폴더)과 비트 4(팔레트에서 접힘, R1: CSP의 행 목록 함수는 이 비트가 켜진 폴더의 아래 레이어를 넣지 않는다). */
 const FOLDER_COLLAPSED_BITS = 0x11;
 
@@ -419,8 +421,11 @@ function buildLayer(
     visibilityRaw: row.visibility,
     editLocked: (row.lock & LOCK_EDIT_BIT) !== 0,
     transparencyLocked: (row.lock & LOCK_TRANSPARENCY_BIT) !== 0,
+    positionLocked: (row.lock & LOCK_POSITION_BIT) !== 0,
+    imageLocked: (row.lock & LOCK_IMAGE_BIT) !== 0,
     lockRaw: row.lock,
-    clipToBelow: row.clip !== 0,
+    // CSP의 `IsBelowClip`처럼 비트 0만 본다(R0의 값은 0·1뿐이었다).
+    clipToBelow: (row.clip & 1) !== 0,
     folderFlags: row.folder,
     folderCollapsed: (row.folder & FOLDER_COLLAPSED_BITS) === FOLDER_COLLAPSED_BITS,
     opacity: Math.min(1, Math.max(0, opacityRaw / 256)),

@@ -259,21 +259,32 @@ describe("importChunkedSqliteDocument: 레이어 속성", () => {
     ]);
   });
 
-  it("잠금은 비트 0(편집)과 비트 4(투명 픽셀)만 풀어 읽고 나머지 비트는 원본 값으로만 남긴다", async () => {
+  it("잠금은 비트 0(편집)·4(투명 픽셀)·5(위치)·6(화상 픽셀)을 풀어 읽고 나머지 비트는 원본 값으로만 남긴다", async () => {
     const lockOf = async (lock: number) => {
       const result = await importSpec({ layers: [{ id: 1, children: [2] }, { id: 2, name: "x", folder: true, lock }] });
       const layer = result.layers[0]!;
-      return [layer.editLocked, layer.transparencyLocked, layer.lockRaw];
+      return [layer.editLocked, layer.transparencyLocked, layer.positionLocked, layer.imageLocked, layer.lockRaw];
     };
 
-    expect(await lockOf(1)).toEqual([true, false, 1]);
-    expect(await lockOf(16)).toEqual([false, true, 16]);
-    expect(await lockOf(17)).toEqual([true, true, 17]);
-    expect(await lockOf(2)).toEqual([false, false, 2]);
-    expect(await lockOf(4)).toEqual([false, false, 4]);
-    expect(await lockOf(8)).toEqual([false, false, 8]);
-    expect(await lockOf(32)).toEqual([false, false, 32]);
-    expect(await lockOf(0)).toEqual([false, false, 0]);
+    expect(await lockOf(1)).toEqual([true, false, false, false, 1]);
+    expect(await lockOf(16)).toEqual([false, true, false, false, 16]);
+    expect(await lockOf(17)).toEqual([true, true, false, false, 17]);
+    expect(await lockOf(32)).toEqual([false, false, true, false, 32]);
+    expect(await lockOf(64)).toEqual([false, false, false, true, 64]);
+    expect(await lockOf(0x71)).toEqual([true, true, true, true, 0x71]);
+    expect(await lockOf(2)).toEqual([false, false, false, false, 2]);
+    expect(await lockOf(4)).toEqual([false, false, false, false, 4]);
+    expect(await lockOf(8)).toEqual([false, false, false, false, 8]);
+    expect(await lockOf(128)).toEqual([false, false, false, false, 128]);
+    expect(await lockOf(0)).toEqual([false, false, false, false, 0]);
+  });
+
+  it("클리핑은 CSP처럼 LayerClip의 비트 0만 본다(19차 개정)", async () => {
+    const result = await importSpec({
+      layers: [{ id: 1, children: [2, 3, 4] }, { id: 2, name: "c1", folder: true, clip: 1 }, { id: 3, name: "c2", folder: true, clip: 2 }, { id: 4, name: "c3", folder: true, clip: 3 }],
+    });
+
+    expect(["c1", "c2", "c3"].map((name) => layerNamed(result, name).clipToBelow)).toEqual([true, false, true]);
   });
 
   it("레이어 색은 32비트 값의 상위 8비트이고 켜짐 여부를 따로 알린다", async () => {

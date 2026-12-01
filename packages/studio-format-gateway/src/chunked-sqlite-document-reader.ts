@@ -197,6 +197,8 @@ export function computeClipCanvasPixels(unitCode: number, widthValue: number, he
   };
 }
 
+/** CSP의 `PWCanvas` 생성자가 해상도 칸에 두는 값(19차 개정, R1). `CanvasResolution` 셀이 NULL이면 이 값이 남는다. */
+const CSP_DEFAULT_RESOLUTION = 72;
 const CANVAS_REQUIRED = ["MainId", "CanvasUnit", "CanvasWidth", "CanvasHeight", "CanvasResolution", "CanvasRootFolder"] as const;
 const CANVAS_OPTIONAL = ["CanvasDefaultColorTypeIndex", "CanvasChannelBytes"] as const;
 
@@ -216,21 +218,24 @@ export async function readClipCanvas(ctx: ClipReaderContext): Promise<ClipCanvas
 
   const id = readClipInteger(cell("MainId"));
   const rootFolderId = readClipInteger(cell("CanvasRootFolder"));
-  // 단위 셀이 NULL이면 픽셀(0)로 본다. 해상도 셀이 NULL이면 해상도 없음이며 픽셀 단위일 때만 허용된다(그 밖의 단위는 환산할 수 없다).
+  // NULL 셀은 CSP처럼 `PWCanvas` 생성자의 값으로 읽는다(19차 개정, R1: 단위 0 픽셀, 해상도 72 dpi. CSP의 DB 행 읽기는 NULL 칸을 덮지 않는다).
   const unitCell = cell("CanvasUnit");
   const unitCode = unitCell === null ? 0 : readClipInteger(unitCell);
   const widthValue = readClipNumber(cell("CanvasWidth"));
   const heightValue = readClipNumber(cell("CanvasHeight"));
   const resolutionCell = cell("CanvasResolution");
-  const resolution = resolutionCell === null ? null : readClipNumber(resolutionCell);
+  const resolution = resolutionCell === null ? CSP_DEFAULT_RESOLUTION : readClipNumber(resolutionCell);
+  if (resolutionCell === null) {
+    ctx.warnings.add("metadata", "clip-canvas-resolution-default", `Canvas.CanvasResolution이 NULL이라 CSP처럼 ${CSP_DEFAULT_RESOLUTION} dpi로 읽었다`);
+  }
   if (id === null || id <= 0) throw new ClipDocumentError("Canvas.MainId가 양의 정수가 아니다", "database-invalid");
   if (rootFolderId === null || rootFolderId <= 0) throw new ClipDocumentError("Canvas.CanvasRootFolder가 양의 정수가 아니다", "database-invalid");
   if (unitCode === null) throw new ClipDocumentError("Canvas.CanvasUnit이 정수가 아니다", "database-invalid");
   if (widthValue === null || heightValue === null) throw new ClipDocumentError("Canvas의 폭·높이 값이 올바른 수가 아니다", "database-invalid");
-  if (resolutionCell !== null && resolution === null) throw new ClipDocumentError("Canvas.CanvasResolution이 올바른 수가 아니다", "database-invalid");
+  if (resolution === null) throw new ClipDocumentError("Canvas.CanvasResolution이 올바른 수가 아니다", "database-invalid");
   const size = computeClipCanvasPixels(unitCode, widthValue, heightValue, resolution);
   if (size === null) {
-    throw new ClipDocumentError(`캔버스 크기를 픽셀로 바꿀 수 없다 (단위 코드 ${unitCode}, 해상도 ${resolution ?? "없음"})`, "database-invalid");
+    throw new ClipDocumentError(`캔버스 크기를 픽셀로 바꿀 수 없다 (단위 코드 ${unitCode}, 해상도 ${resolution})`, "database-invalid");
   }
   if (size.width < 1 || size.height < 1) throw new ClipDocumentError(`캔버스 크기 ${size.width}x${size.height}가 올바르지 않다`, "database-invalid");
   if (size.width > ctx.limits.maxCanvasDimension || size.height > ctx.limits.maxCanvasDimension) {

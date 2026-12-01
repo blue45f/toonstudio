@@ -290,18 +290,19 @@ export interface ClipLayer {
   readonly visible: boolean;
   /** 자신과 모든 조상 폴더가 보이는지. */
   readonly effectiveVisible: boolean;
-  /** `Layer.LayerVisibility` 원본 값(비트 0 = 표시, 비트 1 = 마스크 사용; 비트 2는 의미를 모른다). */
+  /** `Layer.LayerVisibility` 원본 값(비트 0 표시, 비트 1 마스크 사용, 비트 2 자 표시. CSP `SetVisible`·`SetLayerMaskVisible`·`SetRulerVisible`). */
   readonly visibilityRaw: number;
-  /** `LayerLock` 비트 0(편집 잠금). 제3자 명세 S2만 적었고 S1은 비트 의미를 적지 않았다(단일 출처 가정). */
+  /** `LayerLock` 비트 0(편집 잠금, CSP `IsLockedThis`). */
   readonly editLocked: boolean;
-  /** `LayerLock` 비트 4(투명 픽셀 잠금). 제3자 명세 S2만 적었다(단일 출처 가정). */
+  /** `LayerLock` 비트 4(투명 픽셀 잠금, CSP `SetAlphaLock`). */
   readonly transparencyLocked: boolean;
-  /**
-   * `Layer.LayerLock` 원본 값. CSP는 비트 0·4·5·6을 쓴다. 비트 5는 화상 픽셀 잠금, 비트 6은 위치 잠금으로 보이지만 근거가 순서뿐이라 풀지 않는다
-   * (설계 문서 3.3절, 15차 개정).
-   */
+  /** `LayerLock` 비트 5(위치 잠금, CSP `SetMoveLock`, 19차 개정). */
+  readonly positionLocked: boolean;
+  /** `LayerLock` 비트 6(화상 픽셀 잠금, CSP `SetImageLock`, 19차 개정). */
+  readonly imageLocked: boolean;
+  /** `Layer.LayerLock` 원본 값(CSP는 비트 0·4·5·6만 쓴다. 설계 문서 3.3절). */
   readonly lockRaw: number;
-  /** 아래 레이어에 클리핑되는지. */
+  /** 아래 레이어에 클리핑되는지(`LayerClip` 비트 0, CSP `IsBelowClip`). */
   readonly clipToBelow: boolean;
   /** `Layer.LayerFolder` 원본 값(비트 0 = 폴더, 비트 4 = 접힘). */
   readonly folderFlags: number;
@@ -399,8 +400,8 @@ export interface ClipLayer {
 }
 
 /**
- * 레이어 효과의 종류(`LayerEffectInfo`의 절 이름, 설계 문서 3.11절): `edge` 테두리(`EffectEdge`), `tone` 톤(`EffectTone`), `texture-map`
- * 텍스처(`EffectTextureMap`), `water-edge` 수채 경계(`EffectWaterEdge`), `line` 선 추출(`EffectLine`).
+ * 레이어 효과의 종류(설계 문서 3.11절): `edge` 테두리, `water-edge` 수채 경계(둘 다 `EffectEdge`의 테두리 효과이고 `EffectWaterEdge` 절의 종류
+ * 칸이 1이면 수채 경계다), `tone` 톤(`EffectTone`), `texture-map` 텍스처(`EffectTextureMap`), `line` 선 추출(`EffectLine`).
  */
 export type ClipLayerEffectKind = "edge" | "tone" | "texture-map" | "water-edge" | "line";
 
@@ -408,7 +409,7 @@ export type ClipLayerEffectKind = "edge" | "tone" | "texture-map" | "water-edge"
 export interface ClipLayerEffects {
   /** 머리의 판(0~2). */
   readonly version: number;
-  /** 켜진 효과(절 순서). */
+  /** 켜진 효과(절 순서. 테두리 효과는 종류에 따라 `edge`나 `water-edge` 하나다). */
   readonly enabled: readonly ClipLayerEffectKind[];
   /** 테두리 효과의 켜짐·굵기(원본 값)·색(8비트). 절이 없으면 null이다. */
   readonly edge: {
@@ -417,8 +418,8 @@ export interface ClipLayerEffects {
     readonly color: { readonly r: number; readonly g: number; readonly b: number };
   } | null;
   /**
-   * 톤 효과의 설정(12차 개정). 절이 없으면 null. 칸의 뜻은 제3자 명세 S1의 검증 기록 V6 6장(CSP의 출력과 비교해 확인했다고 적은 칸)이고 자리와
-   * 형은 R1의 읽기 함수와 같다. 뜻을 모르는 칸(켜짐에서 +32·+36·+44·+48, 판 1의 둘, 판 2의 `f64` 둘)은 싣지 않는다.
+   * 톤 효과의 설정(12차 개정). 절이 없으면 null. 칸의 뜻은 제3자 명세 S1의 검증 기록 V6 6장이고 자리와 형은 R1의 읽기 함수와 같다. 싣지 않는 칸의
+   * CSP 이름(19차 개정): +32 `ToneLineAdjust`, +36 늘 0, +44 `ToneNoiseSize`, +48 `ToneNoiseDW`, 판 1의 `ToneOffset`, 판 2의 `ToneUserOffset`.
    */
   readonly tone: {
     readonly enabled: boolean;
@@ -442,21 +443,21 @@ export interface ClipLayerEffects {
      */
     readonly posterize: { readonly enabled: boolean; readonly levels: readonly { readonly threshold: number; readonly density: number }[] } | null;
   } | null;
-  /** 텍스처 효과(`EffectTextureMap`, UI의 "Overlay texture", 16차 개정). 절이 없으면 null. */
+  /** 텍스처 효과(`EffectTextureMap`, UI의 "Overlay texture", 16차 개정. 19차 개정에서 칸 이름을 바로잡았다). 절이 없으면 null. */
   readonly textureMap: {
     readonly enabled: boolean;
-    /** 강도(8비트, 255 = 최대. 파일은 32비트로 펼친 값을 저장한다. R0: 128). 절이 짧으면 null. */
-    readonly strength: number | null;
-    /** 둘째 칸의 원본 값(뜻 모름. R0: 30). 절이 짧으면 null. */
-    readonly word1: number | null;
+    /** 강도(CSP `TextureMapEffectRate`, UI의 "Strength". R0: 30). 절이 짧으면 null. */
+    readonly effectRate: number | null;
+    /** 평균 농도(CSP `TextureMapAverageDensity`, 8비트. 파일은 32비트로 펼친 값을 저장한다. R0: 128). 절이 짧으면 null. */
+    readonly averageDensity: number | null;
   } | null;
   /**
-   * 수채 경계 효과(`EffectWaterEdge`, 16차 개정). 칸의 이름은 CSP의 효과 객체의 칸 순서가 레이어 속성 UI의 순서(범위, 스타일, 불투명도, 어둡기,
-   * 흐림 폭, 강도, 선명도)와 같고 브러시의 같은 설정 이름(`WaterEdgeRadius`·`AlphaPower`·`ValuePower`·`Blur`·`Strength`·`Vividness`)과도
-   * 맞아 붙였다(R1). 절이 없으면 null.
+   * 테두리 효과의 종류와 수채 경계 설정(`EffectWaterEdge`, 16차 개정). 칸 이름은 CSP의 접근 함수 이름(`GetEdgeWaterRadius`·`AlphaPower`·
+   * `ValuePower`·`BlurPower`·`Style`·`Strength`·`Vividness`, 19차 개정)과 맞는다. 절이 40바이트보다 짧거나 없으면 null.
    */
   readonly waterEdge: {
-    readonly enabled: boolean;
+    /** 테두리 효과의 종류(CSP `EdgeType`): 1 수채 경계, 그 밖(R0는 0)은 테두리. 효과가 켜졌는지는 `edge.enabled`다(19차 개정). */
+    readonly edgeType: number;
     readonly radius: number;
     readonly opacity: number;
     readonly darkness: number;
@@ -762,8 +763,8 @@ export interface ClipCanvasInfo {
   /** `CanvasWidth`·`CanvasHeight` 원본 값(단위는 `unit`). */
   readonly widthValue: number;
   readonly heightValue: number;
-  /** dpi. `CanvasResolution` 셀이 NULL이면 null이며, 그런 캔버스는 픽셀 단위일 때만 가져온다. */
-  readonly resolution: number | null;
+  /** dpi. `CanvasResolution` 셀이 NULL이면 CSP처럼 72로 읽고 `clip-canvas-resolution-default`로 알린다(19차 개정). */
+  readonly resolution: number;
   /** 픽셀 크기. `sizeSource`가 `unit-conversion`이면 단위 변환 결과다(CSP처럼 0에서 먼 쪽으로 반올림한다. 16차 개정, R1). */
   readonly width: number;
   readonly height: number;

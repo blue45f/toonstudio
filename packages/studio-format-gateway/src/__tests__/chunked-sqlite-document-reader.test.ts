@@ -574,7 +574,6 @@ describe("readClipCanvas", () => {
     ["해상도가 글자", { CanvasResolution: "72" }, "Canvas.CanvasResolution이 올바른 수가 아니다"],
     ["해상도가 NaN", { CanvasResolution: Number.NaN }, "Canvas.CanvasResolution이 올바른 수가 아니다"],
     ["단위 코드를 모른다", { CanvasUnit: 9 }, "캔버스 크기를 픽셀로 바꿀 수 없다 (단위 코드 9, 해상도 72)"],
-    ["픽셀이 아닌 단위에서 해상도가 NULL", { CanvasUnit: 2, CanvasResolution: null }, "캔버스 크기를 픽셀로 바꿀 수 없다 (단위 코드 2, 해상도 없음)"],
     ["픽셀이 아닌 단위에서 해상도가 0", { CanvasUnit: 2, CanvasResolution: 0 }, "캔버스 크기를 픽셀로 바꿀 수 없다 (단위 코드 2, 해상도 0)"],
     ["폭이 반올림하면 0", { CanvasWidth: 0.4 }, "캔버스 크기 0x480가 올바르지 않다"],
     ["높이가 음수", { CanvasHeight: -3 }, "캔버스 크기 640x-3가 올바르지 않다"],
@@ -586,10 +585,15 @@ describe("readClipCanvas", () => {
     expect(error.message).toBe(message);
   });
 
-  it("단위 셀이 NULL이면 픽셀(0)이고 해상도 셀이 NULL이어도 픽셀 단위는 받아들인다", async () => {
-    const info = await readClipCanvas(fakeContext(canvasTable([{ ...goodCanvas, CanvasUnit: null, CanvasResolution: null }])).ctx);
+  it("단위·해상도 셀이 NULL이면 CSP처럼 픽셀(0)과 72 dpi로 읽고 해상도는 알린다(19차 개정)", async () => {
+    const { ctx, warnings } = fakeContext(canvasTable([{ ...goodCanvas, CanvasUnit: null, CanvasResolution: null }]));
+    const info = await readClipCanvas(ctx);
 
-    expect(info).toMatchObject({ unit: "px", unitCode: 0, resolution: null, width: 640, height: 480, sizeSource: "pixel-unit" });
+    expect(info).toMatchObject({ unit: "px", unitCode: 0, resolution: 72, width: 640, height: 480, sizeSource: "pixel-unit" });
+    expect(warnings.toArray().map((issue) => [issue.code, issue.message])).toEqual([["clip-canvas-resolution-default", "Canvas.CanvasResolution이 NULL이라 CSP처럼 72 dpi로 읽었다"]]);
+    // 픽셀이 아닌 단위도 72 dpi로 환산한다(앞선 판은 database-invalid였다).
+    const mm = await readClipCanvas(fakeContext(canvasTable([{ ...goodCanvas, CanvasUnit: 2, CanvasWidth: 254, CanvasHeight: 127, CanvasResolution: null }])).ctx);
+    expect(mm).toMatchObject({ unit: "mm", resolution: 72, width: 720, height: 360, sizeSource: "unit-conversion" });
   });
 
   it("1x1 캔버스는 받아들이고 한 변 한도와 같은 크기도 받아들인다(경계)", async () => {
