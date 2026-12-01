@@ -1,5 +1,10 @@
 /**
- * 상업용 무료 분산 인프라 타입·컴플라이언스 검증기·6-레인 API 분류기·Cloudflare 설정 감사기.
+ * 상업용 무료 분산 인프라 타입·허용목록 컴플라이언스 검증기·6-레인 API 분류기·Cloudflare 설정 감사기.
+ *
+ * - P1-9: `classifyBackendApiLane`은 `new URL` 정규화 전 `.`/`..`/`%2e`/`%2f`/`%5c`/`//`/`\\`/`\0`
+ *   경로 탐색·인코딩 우회를 차단해 민감 경로가 공개 캐시 레인에 떨어지지 않게 한다.
+ * - P2: `assertCommercialFreeInfraCompliance`는 카탈로그 ID allowlist 기반 Fail-Closed 검증으로 강화,
+ *   `auditCloudflareEdgeConfig`는 `!(cap > 0 && cap <= 850)`을 `high` 심각도로 격상한다.
  */
 
 import {
@@ -109,27 +114,47 @@ export interface ComplianceCheckResult {
   readonly violations: readonly string[];
 }
 
+/** P2: 승인된 상업용 무료 카탈로그 공급자 ID allowlist. */
+export const ALLOWED_COMMERCIAL_FREE_PROVIDER_IDS: ReadonlySet<string> = new Set(
+  COMMERCIAL_FREE_INFRA_CATALOG.map((entry) => entry.id),
+);
+
+/**
+ * 카탈로그 ID allowlist 기반 컴플라이언스 검증.
+ * 퇴역·제한 라이선스 매칭 시 상세 사유를 보고하고, 미등록 미검증 공급자도 Fail-Closed 차단한다.
+ */
 export function assertCommercialFreeInfraCompliance(
-  candidateIdentifiers: readonly string[],
+  candidateProviderIds: readonly string[],
 ): ComplianceCheckResult {
   const violations: string[] = [];
 
-  for (const raw of candidateIdentifiers) {
+  for (const raw of candidateProviderIds) {
     const normalized = raw.trim().toLowerCase();
-    if (!normalized) continue;
+    if (!normalized) {
+      violations.push("빈 공급자 식별자는 허용하지 않습니다.");
+      continue;
+    }
 
+    let matchedExplicitBlock = false;
     for (const retired of RETIRED_INFRA_EXCLUSIONS) {
       if (retired.blockedTokens.some((token) => normalized.includes(token))) {
         violations.push(`퇴역·종료 공급자 차단(${retired.id}): "${raw}" — ${retired.reasonKo}`);
+        matchedExplicitBlock = true;
       }
     }
-
     for (const restricted of COMMERCIAL_RESTRICTED_LICENSE_EXCLUSIONS) {
       if (restricted.blockedTokens.some((token) => normalized.includes(token))) {
         violations.push(
           `상업 제한 라이선스 차단(${restricted.licenseTag}): "${raw}" — ${restricted.reasonKo}`,
         );
+        matchedExplicitBlock = true;
       }
+    }
+
+    if (!matchedExplicitBlock && !ALLOWED_COMMERCIAL_FREE_PROVIDER_IDS.has(normalized)) {
+      violations.push(
+        `미검증 공급자 차단(allowlist 미등록): "${raw}" — COMMERCIAL_FREE_INFRA_CATALOG에 등재된 상업용 무료 공급자 ID만 허용합니다.`,
+      );
     }
   }
 
@@ -163,17 +188,49 @@ const LARGE_ASSET_PREFIXES = [
   "/brand/toonstudio-product-tour.mp4",
 ] as const;
 
+const SUSPICIOUS_PATH_PATTERN = /(?:%2e|%2f|%5c|\\|\/\/|\0)/iu;
+
 function matchesPrefix(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }
 
+function normalizeAndValidateLanePath(rawPathname: string): string | null {
+  const withoutQuery = rawPathname.split(/[?#]/u, 1)[0] ?? "";
+  if (!withoutQuery.startsWith("/")) return null;
+  if (SUSPICIOUS_PATH_PATTERN.test(withoutQuery)) return null;
+
+  const rawSegments = withoutQuery.split("/");
+  if (rawSegments.some((segment) => segment === "." || segment === "..")) {
+    return null;
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(withoutQuery, "https://toonstudio.invalid");
+  } catch {
+    return null;
+  }
+  if (parsed.pathname !== withoutQuery) {
+    return null;
+  }
+  return parsed.pathname;
+}
+
+/**
+ * P1-9: 점 세그먼트(`.`,`..`), 인코딩 슬래시·점(`%2e`,`%2f`,`%5c`), 중복 슬래시(`//`) 포함 경로는
+ * 공개·에셋 캐시 레인 진입을 차단하고 단일 코어 권위(`core`)로 Fail-Closed 라우팅한다.
+ */
 export function classifyBackendApiLane(
   pathname: string,
   method = "GET",
 ): BackendApiLaneSpec {
-  const upperMethod = method.toUpperCase();
-  const normalizedPath = pathname.split("?", 1)[0] ?? pathname;
+  const coreLane = BACKEND_API_SIX_LANES.find((entry) => entry.lane === "core") ?? BACKEND_API_SIX_LANES[5]!;
+  const normalizedPath = normalizeAndValidateLanePath(pathname);
+  if (normalizedPath === null) {
+    return coreLane;
+  }
 
+  const upperMethod = method.toUpperCase();
   let lane: BackendApiLaneId = "core";
   if (
     LARGE_ASSET_PREFIXES.some((prefix) => matchesPrefix(normalizedPath, prefix))
@@ -209,7 +266,7 @@ export function classifyBackendApiLane(
     lane = "public-read";
   }
 
-  return BACKEND_API_SIX_LANES.find((entry) => entry.lane === lane) ?? BACKEND_API_SIX_LANES[5]!;
+  return BACKEND_API_SIX_LANES.find((entry) => entry.lane === lane) ?? coreLane;
 }
 
 export interface CloudflareEdgeAuditInput {
@@ -335,13 +392,17 @@ export function auditCloudflareEdgeConfig(
       samplePatterns: retiredCspDomains,
     });
   }
-  if (input.turnHardCapGiB === null || input.turnHardCapGiB > 850) {
+
+  // P2: NaN, 0, 음수, null, 850 초과 모두 high 심각도로 탐지
+  const cap = input.turnHardCapGiB;
+  const validTurnCap = typeof cap === "number" && Number.isFinite(cap) && cap > 0 && cap <= 850;
+  if (!validTurnCap) {
     findings.push({
       code: "TURN_HARD_CAP_UNCONFIGURED",
-      severity: "info",
+      severity: "high",
       count: 1,
-      summaryKo: "실시간 Worker에 TURN을 도입할 경우 Cloudflare 기본 과금 상한이 없으므로 850 GiB Fail-Closed 하드컷이 선행되어야 합니다.",
-      recommendationKo: "현재 STUN 전용 정책을 유지하거나, TURN 활성화 시 850 GiB(85%) DO 원장 하드 차단을 필수 게이트로 연결하세요.",
+      summaryKo: "TURN 무료 한도 하드캡이 유효한 양수 범위(0 < cap <= 850 GiB)로 설정되지 않아 $0.05/GB 초과 과금 위험이 있습니다.",
+      recommendationKo: "STUN 전용 정책을 유지하거나 TURN 활성화 시 850 GiB 이하 Fail-Closed DO 원장 하드 차단을 필수 연결하세요.",
       samplePatterns: ["stun:stun.cloudflare.com:3478"],
     });
   }

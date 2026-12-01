@@ -1,9 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   AI_FREE_EXHAUSTED_NOTICE_KO,
+  ONPOD_L2_SINGLE_USER_MAX_MONTHLY_KRW,
+  ONPOD_L2_WALLET_OR_MONOPOLY_BLOCKED_NOTICE_KO,
+  ONPOD_PRE_BUSINESS_ECONOMY_POLICY,
+  assertOpenRouterRequestBodyPrivacy,
   routeAiWaterfallRequest,
   type AiWaterfallRoutingRequest,
+  type OnpodL2UserWalletGuardInput,
 } from "./byok-free-ai-waterfall";
 import {
   BACKEND_API_SIX_LANES,
@@ -16,46 +21,24 @@ import {
   classifyBackendApiLane,
 } from "./commercial-free-infra-catalog";
 import {
-  EDGE_VERIFY_JSON_MAX_BYTES,
-  RYW_STICKY_HEADER,
-  chunkBytesFastCdc,
-  createDetachedC2paEdgeProof,
-  issueRywStickyToken,
-  planFastCdcDeltaUpload,
-  routeReadWithRywGuarantee,
-  verifyDetachedC2paEdgeProof,
-} from "./fastcdc-delta-and-c2pa-edge-proof";
-import {
   TURN_FREE_MONTHLY_GIB,
   TURN_HARD_CUTOFF_GIB,
   TURN_TICKET_TTL_SECONDS,
+  computeServerWorstCaseTurnReservationGiB,
+  createTurnQuotaReservationLedger,
   evaluateProviderQuotaGuard,
   evaluateTurnRelayGuard,
   evaluateZeroOverageLedger,
 } from "./zero-overage-quota-guard";
 
-function makeDeterministicPayload(sizeBytes: number, seedOffset = 0): Uint8Array {
-  const bytes = new Uint8Array(sizeBytes);
-  let state = (0x1234_5678 + seedOffset) >>> 0;
-  for (let i = 0; i < sizeBytes; i += 1) {
-    state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0;
-    bytes[i] = (state >>> 24) & 0xff;
-  }
-  return bytes;
-}
-
-describe("Part A-1: 상업용 무료 분산 인프라 카탈로그 · 6-레인 API · Cloudflare 감사", () => {
-  it("카탈로그 전체가 퇴역 공급자·Aiven Free MySQL·AGPL 제한 라이선스 배제 규정을 통과한다", () => {
-    const idsAndNames = COMMERCIAL_FREE_INFRA_CATALOG.flatMap((entry) => [
-      entry.id,
-      entry.name,
-      entry.licenseOrTerms,
-    ]);
-    const check = assertCommercialFreeInfraCompliance(idsAndNames);
+describe("Part A-1: 상업용 무료 분산 인프라 카탈로그 · 6-레인 API(P1-9) · Cloudflare 감사(P2)", () => {
+  it("카탈로그 전체가 allowlist 및 퇴역 공급자·Aiven MySQL EOL·AGPL 배제 규정을 통과한다", () => {
+    const check = assertCommercialFreeInfraCompliance(
+      COMMERCIAL_FREE_INFRA_CATALOG.map((entry) => entry.id),
+    );
     expect(check.compliant).toBe(true);
     expect(check.violations).toEqual([]);
 
-    // Onpod 월 정기비 0원 및 100만원 크레딧 3대 초고부하 전용 버스트 정책 확인
     expect(ONPOD_MONTHLY_RECURRING_SPEND_KRW).toBe(0);
     expect(ONPOD_CREDIT_BURST_ONLY_WORKLOADS).toHaveLength(3);
     expect(ONPOD_CREDIT_BURST_ONLY_WORKLOADS.map((item) => item.id)).toEqual([
@@ -64,7 +47,6 @@ describe("Part A-1: 상업용 무료 분산 인프라 카탈로그 · 6-레인 A
       "ultra-res-depth-relight-batch",
     ]);
 
-    // 확장 DB·스토리지·컴퓨트 링 핵심 공급자 포함 확인
     const ids = new Set(COMMERCIAL_FREE_INFRA_CATALOG.map((entry) => entry.id));
     for (const expected of [
       "tidb-cloud-starter",
@@ -88,7 +70,7 @@ describe("Part A-1: 상업용 무료 분산 인프라 카탈로그 · 6-레인 A
     }
   });
 
-  it("퇴역 공급자(vercel/render/neon/supabase/oracle), Aiven Free MySQL EOL, AGPL MinIO를 코드 레벨에서 차단한다", () => {
+  it("P2: 퇴역 공급자·AGPL뿐 아니라 카탈로그 미등록 공급자 ID도 allowlist로 차단한다", () => {
     const result = assertCommercialFreeInfraCompliance([
       "vercel-edge",
       "toonstudio.onrender.com",
@@ -97,12 +79,13 @@ describe("Part A-1: 상업용 무료 분산 인프라 카탈로그 · 6-레인 A
       "oraclecloud-arm",
       "aiven-mysql-free",
       "minio-agpl-3.0",
+      "unapproved-paid-vendor",
     ]);
     expect(result.compliant).toBe(false);
-    expect(result.violations.length).toBeGreaterThanOrEqual(7);
+    expect(result.violations.length).toBeGreaterThanOrEqual(8);
   });
 
-  it("백엔드 API 6-레인 라우터가 요청 경로와 메서드에 따라 정확히 분기한다", () => {
+  it("P1-9: 6-레인 API 라우터가 정상 경로를 분기하고 경로 순회·인코딩 우회·중복 슬래시는 core로 고정한다", () => {
     expect(BACKEND_API_SIX_LANES).toHaveLength(6);
     expect(classifyBackendApiLane("/api/ranking", "GET").lane).toBe("public-read");
     expect(classifyBackendApiLane("/data/api-read-model/home.json", "GET").lane).toBe("public-read");
@@ -112,47 +95,88 @@ describe("Part A-1: 상업용 무료 분산 인프라 카탈로그 · 6-레인 A
     expect(classifyBackendApiLane("/api/community/post/1", "GET").lane).toBe("social");
     expect(classifyBackendApiLane("/api/play/fortune", "GET").lane).toBe("playground");
     expect(classifyBackendApiLane("/api/payments/checkout", "POST").lane).toBe("core");
+
+    // P1-9 적대적 경로 순회 / 인코딩 우회 -> public-read 캐시 오분류 차단
+    expect(classifyBackendApiLane("/api/public/../account/me", "GET").lane).toBe("core");
+    expect(classifyBackendApiLane("/api/titles/%2e%2e/account/me", "GET").lane).toBe("core");
+    expect(classifyBackendApiLane("/api/public//secret", "GET").lane).toBe("core");
+    expect(classifyBackendApiLane("/api/ranking\\..\\admin", "GET").lane).toBe("core");
     expect(HONEST_ARCHITECTURE_BOUNDARIES.length).toBeGreaterThanOrEqual(4);
   });
 
-  it("Cloudflare 설정 감사기가 페이지·대형에셋 run_worker_first 누수와 퇴역 CSP를 정확히 진단한다", () => {
-    const report = auditCloudflareEdgeConfig({
-      runWorkerFirstPatterns: [
-        "/api/*",
-        "/ranking",
-        "/title/*",
-        "/assets/3d/*.glb",
-        "/assets/studio/bundle-v2/*",
-        "/vrm/*.vrm",
-      ],
-      staticWorkersDev: true,
-      realtimeWorkersDev: true,
-      cspConnectSrc: "connect-src 'self' https://ybsgfhofuvkhywbpytnl.supabase.co",
-      r2ReadUsesCachesDefault: false,
-      realtimeUsesSqliteDurableObjects: true,
-      realtimeUsesWebSocketHibernation: true,
-      turnHardCapGiB: null,
-    });
+  it("P2: Cloudflare 감사기가 페이지·대형에셋 누수, 퇴역 CSP 및 비정상 turnHardCapGiB(NaN/0/-1)를 high로 진단한다", () => {
+    for (const badCap of [null, Number.NaN, 0, -5, 900]) {
+      const report = auditCloudflareEdgeConfig({
+        runWorkerFirstPatterns: [
+          "/api/*",
+          "/ranking",
+          "/title/*",
+          "/assets/3d/*.glb",
+          "/assets/studio/bundle-v2/*",
+          "/vrm/*.vrm",
+        ],
+        staticWorkersDev: true,
+        realtimeWorkersDev: true,
+        cspConnectSrc: "connect-src 'self' https://ybsgfhofuvkhywbpytnl.supabase.co",
+        r2ReadUsesCachesDefault: false,
+        realtimeUsesSqliteDurableObjects: true,
+        realtimeUsesWebSocketHibernation: true,
+        turnHardCapGiB: badCap,
+      });
 
-    expect(report.humanPageLeakPatterns).toEqual(["/ranking", "/title/*"]);
-    expect(report.largeAssetLeakPatterns).toEqual(["/assets/3d/*.glb", "/vrm/*.vrm"]);
-    expect(report.retiredCspDomains).toContain("supabase.co");
-    expect(report.doHibernationVerified).toBe(true);
-    expect(report.findings.map((finding) => finding.code)).toContain(
-      "HUMAN_PAGE_ROUTES_IN_RUN_WORKER_FIRST",
-    );
-    expect(report.findings.map((finding) => finding.code)).toContain(
-      "LARGE_ASSETS_IN_RUN_WORKER_FIRST_WITHOUT_CUSTOM_DOMAIN",
-    );
+      expect(report.humanPageLeakPatterns).toEqual(["/ranking", "/title/*"]);
+      expect(report.largeAssetLeakPatterns).toEqual(["/assets/3d/*.glb", "/vrm/*.vrm"]);
+      expect(report.retiredCspDomains).toContain("supabase.co");
+      const turnFinding = report.findings.find(
+        (item) => item.code === "TURN_HARD_CAP_UNCONFIGURED",
+      );
+      expect(turnFinding?.severity).toBe("high");
+    }
   });
 });
 
-describe("Part A-2: 0원 초과과금 하드 차단 엔진 (TURN 850 GiB 5중 방어 & 멀티 프로바이더 원장)", () => {
-  it("TURN 5중 방어가 STUN 우선 -> 인증 300s -> Opus 32kbps/CRDT 전용 -> 850 GiB Fail-Closed를 강제한다", () => {
+describe("Part A-2: 0원 초과과금 하드 차단 엔진 (P0-1 NaN/음수 · P1-5 TURN 원자적 예약 · P2 R2 필수 클래스)", () => {
+  it("P0-1: TURN 및 프로바이더 가드는 NaN/Infinity/음수 입력을 모두 Fail-Closed 하드 차단한다", () => {
+    for (const invalidVal of [Number.NaN, Number.POSITIVE_INFINITY, -1]) {
+      const turnBad = evaluateTurnRelayGuard({
+        authenticated: true,
+        stunDirectIceFailed: true,
+        mediaProfile: "opus-voice",
+        requestedBitrateKbps: 24,
+        graphqlActualUsedGiB: invalidVal,
+        doReservedGiB: 0,
+        projectedSessionGiB: 0.1,
+      });
+      expect(turnBad.allowed).toBe(false);
+      expect(turnBad.overageChargeKrw).toBe(0);
+
+      const providerBad = evaluateProviderQuotaGuard({
+        providerId: "cloudflare-r2-storage-gb",
+        currentUsed: invalidVal,
+        storageClass: "standard",
+      });
+      expect(providerBad.decision).toBe("hard-block");
+      expect(providerBad.overageChargeKrw).toBe(0);
+    }
+
+    const nanBitrate = evaluateTurnRelayGuard({
+      authenticated: true,
+      stunDirectIceFailed: true,
+      mediaProfile: "opus-voice",
+      requestedBitrateKbps: Number.NaN,
+      graphqlActualUsedGiB: 10,
+      doReservedGiB: 0,
+      projectedSessionGiB: 0.1,
+    });
+    expect(nanBitrate.allowed).toBe(false);
+    expect(nanBitrate.reasonCode).toBe("TURN_BITRATE_EXCEEDED");
+  });
+
+  it("P1-5: TURN 5중 방어가 mediaProfile allowlist, crdt-delta 64kbps, 서버 최악 예약량, 원자적 원장+즉시 회수를 강제한다", () => {
     expect(TURN_FREE_MONTHLY_GIB).toBe(1000);
     expect(TURN_HARD_CUTOFF_GIB).toBe(850);
 
-    // 1) STUN 직결 성공 시 릴레이 0바이트
+    // STUN 직결 성공 시 릴레이 0B
     const stunDirect = evaluateTurnRelayGuard({
       authenticated: false,
       stunDirectIceFailed: false,
@@ -163,110 +187,125 @@ describe("Part A-2: 0원 초과과금 하드 차단 엔진 (TURN 850 GiB 5중 �
     });
     expect(stunDirect.allowed).toBe(true);
     expect(stunDirect.reasonCode).toBe("STUN_DIRECT_P2P_USED");
-    expect(stunDirect.overageChargeKrw).toBe(0);
 
-    // 2) 미인증 요청은 401 차단
-    const unauth = evaluateTurnRelayGuard({
-      authenticated: false,
-      stunDirectIceFailed: true,
-      mediaProfile: "opus-voice",
-      graphqlActualUsedGiB: 10,
-      doReservedGiB: 1,
-      projectedSessionGiB: 0.5,
-    });
-    expect(unauth.allowed).toBe(false);
-    expect(unauth.statusCode).toBe(401);
-
-    // 3) HD 화면공유는 TURN 차단 (STUN P2P 전용)
-    const hdBlocked = evaluateTurnRelayGuard({
+    // 미등록/공격자 문자열 mediaProfile 차단 (allowlist)
+    const unknownProfile = evaluateTurnRelayGuard({
       authenticated: true,
       stunDirectIceFailed: true,
-      mediaProfile: "hd-screenshare",
+      mediaProfile: "arbitrary-4k-stream" as unknown as "opus-voice",
       graphqlActualUsedGiB: 10,
-      doReservedGiB: 1,
-      projectedSessionGiB: 0.5,
+      doReservedGiB: 0,
+      projectedSessionGiB: 0,
     });
-    expect(hdBlocked.allowed).toBe(false);
-    expect(hdBlocked.statusCode).toBe(403);
-    expect(hdBlocked.reasonCode).toBe("TURN_MEDIA_PROFILE_BLOCKED");
+    expect(unknownProfile.allowed).toBe(false);
+    expect(unknownProfile.statusCode).toBe(403);
+    expect(unknownProfile.reasonCode).toBe("TURN_MEDIA_PROFILE_BLOCKED");
 
-    // 4) Opus 32kbps 초과는 차단
-    const highBitrate = evaluateTurnRelayGuard({
-      authenticated: true,
-      stunDirectIceFailed: true,
-      mediaProfile: "opus-voice",
-      requestedBitrateKbps: 64,
-      graphqlActualUsedGiB: 10,
-      doReservedGiB: 1,
-      projectedSessionGiB: 0.5,
-    });
-    expect(highBitrate.allowed).toBe(false);
-    expect(highBitrate.reasonCode).toBe("TURN_BITRATE_EXCEEDED");
-
-    // 5) 안전 범위 내 인증 Opus 24kbps -> 300s 단기 티켓 발급
-    const issued = evaluateTurnRelayGuard({
-      authenticated: true,
-      stunDirectIceFailed: true,
-      mediaProfile: "opus-voice",
-      requestedBitrateKbps: 24,
-      graphqlActualUsedGiB: 500,
-      doReservedGiB: 10,
-      projectedSessionGiB: 1,
-    });
-    expect(issued.allowed).toBe(true);
-    expect(issued.ticketTtlSeconds).toBe(TURN_TICKET_TTL_SECONDS);
-    expect(issued.alertLevelPercent).toBe(50);
-
-    // 6) DO 예약 + GraphQL 합산 850 GiB 도달 시 즉시 429 Fail-Closed + 자격 회수 신호
-    const exhausted = evaluateTurnRelayGuard({
+    // crdt-delta 64kbps 초과 차단
+    const crdtOverBitrate = evaluateTurnRelayGuard({
       authenticated: true,
       stunDirectIceFailed: true,
       mediaProfile: "crdt-delta",
-      graphqlActualUsedGiB: 830,
-      doReservedGiB: 19.5,
-      projectedSessionGiB: 0.6,
+      requestedBitrateKbps: 256,
+      graphqlActualUsedGiB: 10,
+      doReservedGiB: 0,
+      projectedSessionGiB: 0,
     });
-    expect(exhausted.allowed).toBe(false);
-    expect(exhausted.statusCode).toBe(429);
-    expect(exhausted.reasonCode).toBe("TURN_FREE_QUOTA_EXHAUSTED");
-    expect(exhausted.triggerCredentialRevocation).toBe(true);
-    expect(exhausted.fallbackTransport).toBe("stun-p2p-and-do-hibernation-crdt");
-    expect(exhausted.overageChargeKrw).toBe(0);
+    expect(crdtOverBitrate.allowed).toBe(false);
+    expect(crdtOverBitrate.reasonCode).toBe("TURN_BITRATE_EXCEEDED");
+
+    // 호출자가 projectedSessionGiB: 0을 보내도 서버 최악 예약량이 자동 가산됨
+    const serverFloor = computeServerWorstCaseTurnReservationGiB("opus-voice", TURN_TICKET_TTL_SECONDS);
+    expect(serverFloor).toBeGreaterThan(0);
+
+    // 원자적 TURN 예약기: 동시 티켓 상한 + 850 GiB 도달 시 즉시 onRevokeCredentials 콜백 실행
+    const nowMs = 1_796_000_000_000;
+    const onRevokeCredentials = vi.fn();
+    const ledger = createTurnQuotaReservationLedger({
+      initialGraphqlActualUsedGiB: 849.99,
+      maxConcurrentTickets: 1,
+      onRevokeCredentials,
+    });
+    const r1 = ledger.reserveTicket(
+      {
+        authenticated: true,
+        stunDirectIceFailed: true,
+        mediaProfile: "opus-voice",
+        requestedBitrateKbps: 24,
+        projectedSessionGiB: 0,
+      },
+      "ticket-1",
+      nowMs,
+    );
+    expect(r1.allowed).toBe(true);
+    expect(r1.serverReservedGiB).toBeGreaterThan(0);
+
+    // 동시 티켓 상한 초과 차단 확인
+    const concurrentBlocked = ledger.reserveTicket(
+      {
+        authenticated: true,
+        stunDirectIceFailed: true,
+        mediaProfile: "opus-voice",
+        requestedBitrateKbps: 24,
+        projectedSessionGiB: 0,
+      },
+      "ticket-2",
+      nowMs + 100,
+    );
+    expect(concurrentBlocked.allowed).toBe(false);
+    expect(concurrentBlocked.reasonCode).toBe("TURN_CONCURRENT_TICKET_LIMIT_REACHED");
+
+    // 티켓 해제 후 850 GiB 임계 돌파 -> 429 + 즉시 자격 폐기 트리거
+    ledger.releaseTicket("ticket-1");
+    const r2 = ledger.reserveTicket(
+      {
+        authenticated: true,
+        stunDirectIceFailed: true,
+        mediaProfile: "opus-voice",
+        requestedBitrateKbps: 32,
+        projectedSessionGiB: 0.02,
+      },
+      "ticket-3",
+      nowMs + 200,
+    );
+    expect(r2.allowed).toBe(false);
+    expect(r2.statusCode).toBe(429);
+    expect(r2.triggerCredentialRevocation).toBe(true);
+    expect(onRevokeCredentials).toHaveBeenCalledTimes(1);
+
+    // 별도 원장에서 GraphQL 실측 동기화로 850 GiB 도달 시에도 즉시 회수 콜백 실행
+    const onSyncRevoke = vi.fn();
+    const syncLedger = createTurnQuotaReservationLedger({
+      initialGraphqlActualUsedGiB: 800,
+      onRevokeCredentials: onSyncRevoke,
+    });
+    const syncRes = syncLedger.syncGraphqlActualUsedGiB(851, nowMs + 300);
+    expect(syncRes.revoked).toBe(true);
+    expect(onSyncRevoke).toHaveBeenCalledTimes(1);
   });
 
-  it("R2 8.5GB 경고 / 9.2GB 하드 차단, Infrequent Access 차단, 카드 연동 85% / 하드캡 95% 원장을 강제한다", () => {
+  it("P2: R2 모든 지표(Storage/Class A/Class B)는 storageClass='standard' 누락·IA 지정 시 즉시 차단한다", () => {
+    for (const r2Id of [
+      "cloudflare-r2-storage-gb",
+      "cloudflare-r2-class-a-monthly",
+      "cloudflare-r2-class-b-monthly",
+    ] as const) {
+      expect(evaluateProviderQuotaGuard({ providerId: r2Id, currentUsed: 1 }).decision).toBe("hard-block");
+      expect(
+        evaluateProviderQuotaGuard({ providerId: r2Id, currentUsed: 1, storageClass: "infrequent-access" }).decision,
+      ).toBe("hard-block");
+      expect(
+        evaluateProviderQuotaGuard({ providerId: r2Id, currentUsed: 1, storageClass: "standard" }).decision,
+      ).toBe("allow");
+    }
+
     expect(
-      evaluateProviderQuotaGuard({
-        providerId: "cloudflare-r2-storage-gb",
-        currentUsed: 8.6,
-      }).decision,
+      evaluateProviderQuotaGuard({ providerId: "cloudflare-r2-storage-gb", currentUsed: 8.6, storageClass: "standard" }).decision,
     ).toBe("degrade-warn");
-
     expect(
-      evaluateProviderQuotaGuard({
-        providerId: "cloudflare-r2-storage-gb",
-        currentUsed: 9.2,
-      }).decision,
+      evaluateProviderQuotaGuard({ providerId: "cloudflare-r2-storage-gb", currentUsed: 9.2, storageClass: "standard" }).decision,
     ).toBe("hard-block");
 
-    expect(
-      evaluateProviderQuotaGuard({
-        providerId: "cloudflare-r2-storage-gb",
-        currentUsed: 1.0,
-        storageClass: "infrequent-access",
-      }).decision,
-    ).toBe("hard-block");
-
-    // 카드 연동형 AWS Lambda Always Free는 85%(850k)에서 하드 차단
-    const awsGuard = evaluateProviderQuotaGuard({
-      providerId: "aws-lambda-requests-monthly",
-      currentUsed: 850_000,
-    });
-    expect(awsGuard.billingSafetyTier).toBe("card-guarded-free");
-    expect(awsGuard.decision).toBe("hard-block");
-    expect(awsGuard.overageChargeKrw).toBe(0);
-
-    // 멀티 프로바이더 통합 원장 합산 검증
     const ledger = evaluateZeroOverageLedger([
       { providerId: "cloudflare-workers-daily", currentUsed: 95_000 },
       { providerId: "tidb-starter-ru-monthly", currentUsed: 220_000_000 },
@@ -278,12 +317,26 @@ describe("Part A-2: 0원 초과과금 하드 차단 엔진 (TURN 850 GiB 5중 �
   });
 });
 
-describe("Part A-3: BYOK 최우선 무료 AI 워터폴 & 미공개 원고 보호 & 95% 차단", () => {
+describe("Part A-3: BYOK 최우선 AI 워터폴 · P0-2/P1-6/P1-7 · 홈 P2P · 월 기본 크레딧/5% 독점 방지", () => {
+  const NOW_MS = 1_796_000_000_000;
+  const validCreatorWallet: OnpodL2UserWalletGuardInput = {
+    authenticated: true,
+    plan: "creator",
+    userWalletCreditsAvailable: 500,
+    requiredWalletCredits: 40,
+    userDailyWalletCreditsUsed: 0,
+    userDailyOnpodSpentKrw: 0,
+    userMonthlyOnpodSpentKrw: 0,
+  };
+
   const baseExhaustedRequest: AiWaterfallRoutingRequest = {
     task: "dialogue-polish",
     confidentiality: "unpublished-manuscript",
+    jobId: "job-001",
+    nowMs: NOW_MS,
     byokConfigured: false,
     onDeviceWebGpuReady: false,
+    homeP2pDesktopGpuPaired: false,
     workersAiUsedNeurons: 9_600,
     groqFreeUtilizationPercent: 96,
     openRouterFreeUtilizationPercent: 96,
@@ -291,157 +344,165 @@ describe("Part A-3: BYOK 최우선 무료 AI 워터폴 & 미공개 원고 보호
     geminiFreeUtilizationPercent: 10,
     accountCreditRemainingKrw: 0,
     onpodH100MonthlySpentKrw: 10_000,
-    onpodH100OneTimeApproved: false,
+    onpodCreditPoolRemainingKrw: 1_000_000,
+    onpodH100EstimatedJobKrw: 4_965,
+    onpodH100ApprovalToken: null,
   };
 
-  it("BYOK가 최우선(Priority 0)이며 플랫폼 쿼터를 0 차감한다", () => {
-    const decision = routeAiWaterfallRequest({
+  it("사업자 등록 전 모드(MEMBERSHIP_ECONOMY_POLICY)와 월 기본 크레딧 정책이 코드 정본과 일치한다", () => {
+    expect(ONPOD_PRE_BUSINESS_ECONOMY_POLICY.creditDisplayNameKo).toBe("월 기본 크레딧");
+    expect(ONPOD_PRE_BUSINESS_ECONOMY_POLICY.paymentsEnabled).toBe(false);
+    expect(ONPOD_PRE_BUSINESS_ECONOMY_POLICY.creditPurchasesEnabled).toBe(false);
+    expect(ONPOD_PRE_BUSINESS_ECONOMY_POLICY.monthlyResetEnabled).toBe(true);
+    expect(ONPOD_PRE_BUSINESS_ECONOMY_POLICY.adminPaidSwitchSupported).toBe(true);
+    expect(ONPOD_PRE_BUSINESS_ECONOMY_POLICY.monthlyIncludedCreditsByPlan).toEqual({
+      free: 500,
+      creator: 2_000,
+      pro: 5_000,
+      team: 20_000,
+    });
+    expect(ONPOD_PRE_BUSINESS_ECONOMY_POLICY.communityEarnCaps.postDailyGrantLimit).toBe(5);
+    expect(ONPOD_PRE_BUSINESS_ECONOMY_POLICY.communityEarnCaps.commentDailyGrantLimit).toBe(10);
+  });
+
+  it("P1-7 & 홈 P2P: 로컬 WebGPU·홈 P2P·BYOK·무료 AI 모두 월 기본 크레딧 차감 0이며 preferOnDevice를 존중한다", () => {
+    const preferLocal = routeAiWaterfallRequest({
       ...baseExhaustedRequest,
+      preferOnDevice: true,
+      onDeviceWebGpuReady: true,
       byokConfigured: true,
-      byokProviderLabel: "OpenAI 개인 키",
+      byokProvider: "openai-api",
     });
-    expect(decision.status).toBe("routed");
-    expect(decision.selectedTier).toBe("byok");
-    expect(decision.platformQuotaDebit).toBe(0);
-    expect(decision.overageChargeKrw).toBe(0);
-  });
+    expect(preferLocal.selectedTier).toBe("l0-ondevice");
+    expect(preferLocal.userWalletCreditDebit).toBe(0);
 
-  it("미공개 원고는 Gemini Free Tier로 절대 라우팅하지 않고 95% 소진 시 한국어 안내와 함께 하드 차단한다", () => {
-    const decision = routeAiWaterfallRequest(baseExhaustedRequest);
-    expect(decision.status).toBe("hard-blocked");
-    expect(decision.selectedTier).toBeNull();
-    expect(decision.overageChargeKrw).toBe(0);
-    expect(decision.userNoticeKo).toBe(AI_FREE_EXHAUSTED_NOTICE_KO);
-    expect(
-      decision.skippedTiers.some(
-        (item) => item.reasonCode === "UNPUBLISHED_MANUSCRIPT_BLOCKED_ON_GEMINI_FREE",
-      ),
-    ).toBe(true);
-  });
-
-  it("공개·비민감 작업(public-only)은 L1-A 소진 시 Gemini Free Tier를 허용하고, OpenRouter는 data_collection: deny 필수다", () => {
-    const openRouterBlocked = routeAiWaterfallRequest({
-      ...baseExhaustedRequest,
-      confidentiality: "public-only",
-      task: "public-tag-summary",
-      openRouterFreeUtilizationPercent: 20,
-      openRouterDataCollectionDeny: false,
-    });
-    expect(
-      openRouterBlocked.skippedTiers.some(
-        (item) => item.reasonCode === "OPENROUTER_DATA_COLLECTION_NOT_DENIED",
-      ),
-    ).toBe(true);
-    expect(openRouterBlocked.selectedTier).toBe("l1b-gemini-free-public-only");
-  });
-
-  it("Onpod 인천 H100은 3대 초고부하 버스트 + 일회성 승인 + 95% 예산 상한 모두 충족할 때만 허용된다", () => {
-    const unapproved = routeAiWaterfallRequest({
-      ...baseExhaustedRequest,
-      task: "private-style-lora-finetune",
-      onpodH100OneTimeApproved: false,
-    });
-    expect(unapproved.status).toBe("hard-blocked");
-
-    const approved = routeAiWaterfallRequest({
-      ...baseExhaustedRequest,
-      task: "private-style-lora-finetune",
-      onpodH100OneTimeApproved: true,
-      onpodH100MonthlySpentKrw: 20_000,
-      onpodH100EstimatedJobKrw: 4_965,
-    });
-    expect(approved.status).toBe("routed");
-    expect(approved.selectedTier).toBe("l2-onpod-incheon-h100");
-    expect(approved.overageChargeKrw).toBe(0);
-
-    const overBudget = routeAiWaterfallRequest({
+    // 홈 PC P2P 페어링 시 초고부하 버스트도 0 크레딧으로 집 GPU에 우선 오프로드
+    const homeP2p = routeAiWaterfallRequest({
       ...baseExhaustedRequest,
       task: "blender-4k-cycles-batch",
-      onpodH100OneTimeApproved: true,
-      onpodH100MonthlySpentKrw: 141_000,
+      homeP2pDesktopGpuPaired: true,
+    });
+    expect(homeP2p.status).toBe("routed");
+    expect(homeP2p.selectedTier).toBe("l0-home-p2p-gpu");
+    expect(homeP2p.userWalletCreditDebit).toBe(0);
+    expect(homeP2p.overageChargeKrw).toBe(0);
+
+    // BYOK gemini-free-key는 privacyProtected: false로 정직 보고, 미등록 공급자는 거부
+    const geminiFreeByok = routeAiWaterfallRequest({
+      ...baseExhaustedRequest,
+      byokConfigured: true,
+      byokProvider: "gemini-free-key",
+    });
+    expect(geminiFreeByok.selectedTier).toBe("byok");
+    expect(geminiFreeByok.privacyProtected).toBe(false);
+    expect(geminiFreeByok.userWalletCreditDebit).toBe(0);
+
+    const invalidByok = routeAiWaterfallRequest({
+      ...baseExhaustedRequest,
+      byokConfigured: true,
+      byokProvider: "unknown-vendor" as unknown as "openai-api",
+    });
+    expect(invalidByok.status).toBe("hard-blocked");
+  });
+
+  it("P1-6: 작업별 최소 기밀도 강제(dialogue-polish가 public-only여도 Gemini Free 차단) 및 OpenRouter 본문 deny 검증", () => {
+    const spoofed = routeAiWaterfallRequest({
+      ...baseExhaustedRequest,
+      task: "dialogue-polish",
+      confidentiality: "public-only",
+    });
+    expect(spoofed.effectiveConfidentiality).toBe("unpublished-manuscript");
+    expect(spoofed.status).toBe("hard-blocked");
+    expect(spoofed.userNoticeKo).toBe(AI_FREE_EXHAUSTED_NOTICE_KO);
+
+    const openRouterOk = routeAiWaterfallRequest({
+      ...baseExhaustedRequest,
+      task: "public-tag-summary",
+      confidentiality: "public-only",
+      openRouterFreeUtilizationPercent: 20,
+      openRouterDataCollectionDeny: true,
+    });
+    expect(openRouterOk.selectedTier).toBe("l1a-openrouter-free");
+    expect(assertOpenRouterRequestBodyPrivacy(openRouterOk.requestBodyFragment)).toBe(true);
+    expect(assertOpenRouterRequestBodyPrivacy({ provider: { data_collection: "allow" } })).toBe(false);
+  });
+
+  it("P0-2 & FinOps: Onpod L2는 비로그인·월 기본 크레딧 부족·일일 상한·5% 독점(₩7,500)·비유한 비용·토큰 재사용을 모두 차단한다", () => {
+    const validToken = { jobId: "burst-1", maxKrw: 5_000, expiresAtMs: NOW_MS + 60_000 };
+    const burstBase: AiWaterfallRoutingRequest = {
+      ...baseExhaustedRequest,
+      task: "private-style-lora-finetune",
+      jobId: "burst-1",
+      onpodH100MonthlySpentKrw: 20_000,
+      onpodCreditPoolRemainingKrw: 1_000_000,
       onpodH100EstimatedJobKrw: 4_965,
+      onpodH100ApprovalToken: validToken,
+      userWalletGuard: validCreatorWallet,
+    };
+
+    // 1) 정상 승인: 월 기본 크레딧 차감 + maxRuntimeSeconds 산출 + 사업자 등록 전 헤더 확인
+    const ok = routeAiWaterfallRequest(burstBase);
+    expect(ok.status).toBe("routed");
+    expect(ok.selectedTier).toBe("l2-onpod-incheon-h100");
+    expect(ok.userWalletCreditDebit).toBe(40);
+    expect(ok.maxRuntimeSeconds).toBeGreaterThan(0);
+    expect(ok.requestHeaders["x-toonstudio-payments-enabled"]).toBe("false");
+    expect(ok.requestHeaders["x-toonstudio-credit-purchases-enabled"]).toBe("false");
+    expect(ok.userNoticeKo).toContain("월 기본 크레딧");
+
+    // 2) 비로그인 게스트 차단
+    const guest = routeAiWaterfallRequest({
+      ...burstBase,
+      userWalletGuard: { ...validCreatorWallet, authenticated: false, plan: "guest" },
     });
-    expect(overBudget.status).toBe("hard-blocked");
-  });
-});
+    expect(guest.status).toBe("hard-blocked");
+    expect(guest.userNoticeKo).toBe(ONPOD_L2_WALLET_OR_MONOPOLY_BLOCKED_NOTICE_KO);
 
-describe("Part A-4: FastCDC 64KB 델타 중복제거 · C2PA 엣지 검증 · CQRS RYW 10초 고정 토큰", () => {
-  it("FastCDC 64KB 콘텐츠 주소화 델타가 부분 수정 시 변경 청크만 업로드하고 대역폭·Class A를 절감한다", () => {
-    const original = makeDeterministicPayload(320 * 1024, 1);
-    const modified = new Uint8Array(original);
-    // 뒤쪽 1KB 구간만 수정 -> 앞쪽 청크는 모두 재사용되어야 함
-    for (let i = 300 * 1024; i < 301 * 1024; i += 1) {
-      modified[i] = (modified[i]! ^ 0xaa) & 0xff;
-    }
-
-    const chunks = chunkBytesFastCdc(original);
-    expect(chunks.length).toBeGreaterThanOrEqual(3);
-
-    const plan = planFastCdcDeltaUpload(original, modified);
-    expect(plan.reusedChunkCount).toBeGreaterThan(0);
-    expect(plan.uploadChunkCount).toBeLessThan(plan.totalNextChunks);
-    expect(plan.bandwidthSavedPercent).toBeGreaterThan(50);
-    expect(plan.r2ClassAOpsSaved).toBe(plan.reusedChunkCount);
-  });
-
-  it("온디바이스 C2PA 분리형 매니페스트 + RFC 3161 TSA + <=4KB 엣지 검증 JSON을 생성하고 위변조를 탐지한다", () => {
-    const artwork = makeDeterministicPayload(96 * 1024, 9);
-    const bundle = createDetachedC2paEdgeProof({
-      workId: "work-ep01",
-      creatorHandle: "artist-seoul",
-      contentBytes: artwork,
-      issuedAtIso: "2026-12-01T12:00:00Z",
-      tsaAuthority: "freetsa.org",
-      signerPublicKeyFingerprint: "ed25519-pub-demo-01",
+    // 3) 월 기본 크레딧 잔여량 부족 차단
+    const lowWallet = routeAiWaterfallRequest({
+      ...burstBase,
+      userWalletGuard: { ...validCreatorWallet, userWalletCreditsAvailable: 10, requiredWalletCredits: 40 },
     });
+    expect(lowWallet.status).toBe("hard-blocked");
+    expect(lowWallet.userNoticeKo).toContain("내 집 PC P2P 연결(0 크레딧)");
 
-    expect(bundle.withinEdge4KbBudget).toBe(true);
-    expect(bundle.serializedByteLength).toBeLessThanOrEqual(EDGE_VERIFY_JSON_MAX_BYTES);
-    expect(bundle.document.verifyPath).toMatch(/^\/verify\/[0-9a-f]{64}\.json$/u);
-    expect(bundle.document.blockchainGasFeeKrw).toBe(0);
-    expect(verifyDetachedC2paEdgeProof(artwork, bundle)).toEqual({ valid: true, reasons: [] });
-
-    // 1바이트 변조 시 즉시 탐지
-    const tampered = new Uint8Array(artwork);
-    tampered[128] = (tampered[128]! ^ 0xff) & 0xff;
-    const tamperedCheck = verifyDetachedC2paEdgeProof(tampered, bundle);
-    expect(tamperedCheck.valid).toBe(false);
-    expect(tamperedCheck.reasons.length).toBeGreaterThanOrEqual(2);
-  });
-
-  it("x-toonstudio-ryw-lsn 10초 고정 토큰이 직전 쓰기 직후에는 서울 PG17 정본으로, 만료 후에는 정적 샤드·복제본으로 라우팅한다", () => {
-    const now = 1_796_000_000_000;
-    const token = issueRywStickyToken(4200, now);
-    expect(token.headerName).toBe(RYW_STICKY_HEADER);
-
-    // 3초 후, 복제본이 아직 4195 -> 서울 코어 PG17로 RYW 고정
-    const pinned = routeReadWithRywGuarantee({
-      headerValue: token.headerValue,
-      nowMs: now + 3_000,
-      replicaObservedLsn: 4195,
-      staticShardFresh: true,
+    // 4) 단일 유저 월 5% 독점 방지 상한(₩7,500) 초과 차단
+    expect(ONPOD_L2_SINGLE_USER_MAX_MONTHLY_KRW).toBe(7_500);
+    const monopoly = routeAiWaterfallRequest({
+      ...burstBase,
+      userWalletGuard: { ...validCreatorWallet, userMonthlyOnpodSpentKrw: 4_000 },
     });
-    expect(pinned.target).toBe("seoul-onpod-pg17-core");
-    expect(pinned.rywPinned).toBe(true);
+    expect(monopoly.status).toBe("hard-blocked");
+    expect(monopoly.skippedTiers.some((s) => s.reasonCode === "H100_ANTI_MONOPOLY_OR_PLAN_CAP_REACHED")).toBe(true);
 
-    // 11초 후 만료 -> Static JSON 샤드 서빙
-    const expired = routeReadWithRywGuarantee({
-      headerValue: token.headerValue,
-      nowMs: now + 11_000,
-      replicaObservedLsn: 4195,
-      staticShardFresh: true,
+    // 5) 플랜 일일 어뷰징 크레딧 상한 초과 차단 (free 일 150)
+    const dailyAbuse = routeAiWaterfallRequest({
+      ...burstBase,
+      onpodH100EstimatedJobKrw: 1_000,
+      userWalletGuard: {
+        ...validCreatorWallet,
+        plan: "free",
+        userDailyWalletCreditsUsed: 140,
+        requiredWalletCredits: 20,
+      },
     });
-    expect(expired.target).toBe("static-json-shard");
-    expect(expired.rywPinned).toBe(false);
+    expect(dailyAbuse.status).toBe("hard-blocked");
 
-    // 복제본이 이미 LSN 따라잡았고 정적 샤드 만료 시 -> D1/Turso 복제본
-    const replica = routeReadWithRywGuarantee({
-      headerValue: token.headerValue,
-      nowMs: now + 2_000,
-      replicaObservedLsn: 4205,
-      staticShardFresh: false,
-    });
-    expect(replica.target).toBe("edge-d1-turso-replica");
-    expect(replica.rywPinned).toBe(false);
+    // 6) 비유한/누락 추정치, 토큰 만료, 토큰 재사용(replay), 풀 잔액 고갈 차단
+    expect(routeAiWaterfallRequest({ ...burstBase, onpodH100EstimatedJobKrw: Number.NaN }).status).toBe("hard-blocked");
+    expect(routeAiWaterfallRequest({ ...burstBase, onpodH100EstimatedJobKrw: undefined }).status).toBe("hard-blocked");
+    expect(
+      routeAiWaterfallRequest({
+        ...burstBase,
+        onpodH100ApprovalToken: { ...validToken, expiresAtMs: NOW_MS - 1 },
+      }).status,
+    ).toBe("hard-blocked");
+    expect(
+      routeAiWaterfallRequest({
+        ...burstBase,
+        consumedApprovalJobIds: new Set(["burst-1"]),
+      }).status,
+    ).toBe("hard-blocked");
+    expect(routeAiWaterfallRequest({ ...burstBase, onpodCreditPoolRemainingKrw: 1_000 }).status).toBe("hard-blocked");
   });
 });

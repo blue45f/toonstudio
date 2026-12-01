@@ -1,105 +1,70 @@
 /**
- * FastCDC 64KB 콘텐츠 주소화 델타 플래너 · 온디바이스 C2PA/RFC 3161 엣지 검증기 · CQRS RYW 토큰 라우터.
+ * FastCDC 64KB 콘텐츠 주소화 델타 플래너 · 온디바이스 WebCrypto Ed25519 C2PA/RFC 3161 검증기 · HMAC CQRS RYW 토큰 라우터.
  *
- * Node 전용 모듈 없이 브라우저·Worker·테스트에서 동일하게 결정론적으로 동작한다.
+ * - P0-3: 미서명 해시 폴백 완전 제거, 실제 WebCrypto Ed25519 서명 + 핀드 공개키 레지스트리 검증,
+ *   길이 접두 클레임 직렬화, RFC 3161 TSA 토큰 실검증 및 시계 오차(skew) 상한, 정본 JSON 재직렬화 바이트 검증.
+ * - P1-4: RYW 서버 비밀키 HMAC-SHA-256 + 세션 바인딩 + 상수 시간 비교, `^\d+$` 엄격 파싱,
+ *   `exp <= now + 30s + skew`, 미확인 복제본 LSN 시 서울 PG17 고정, 정적 샤드 LSN 검증, 지연 만료 시 `staleReadRisk: true` 보고.
+ * - P2: FastCDC safe-integer 옵션·최대 페이로드 상한·WebCrypto 비동기 해시, 도메인 분리(`0x00`/`0x01`) + 홀수 승격 + 리프 수 바인딩 Merkle 트리.
  */
+
+import {
+  RYW_DEFAULT_CLOCK_SKEW_MS,
+  RYW_MAX_TTL_MS,
+  RYW_MIN_SECRET_BYTES,
+  RYW_STICKY_HEADER,
+  RYW_STICKY_TTL_MS,
+  issueRywStickyToken,
+  routeReadWithRywGuarantee,
+  type IssueRywTokenInput,
+  type RywReadRouteDecision,
+  type RywStickyToken,
+} from "./cqrs-ryw-sticky-token";
+import {
+  bytesToHex,
+  constantTimeEqualHex,
+  encodeLengthPrefixedFields,
+  generateEd25519KeyPairAsync,
+  hexToBytes,
+  hmacSha256Hex,
+  sha256Bytes,
+  sha256Hex,
+  sha256HexAsync,
+  signEd25519HexAsync,
+  verifyEd25519HexAsync,
+} from "./fastcdc-crypto-primitives";
+
+export {
+  RYW_DEFAULT_CLOCK_SKEW_MS,
+  RYW_MAX_TTL_MS,
+  RYW_MIN_SECRET_BYTES,
+  RYW_STICKY_HEADER,
+  RYW_STICKY_TTL_MS,
+  constantTimeEqualHex,
+  encodeLengthPrefixedFields,
+  generateEd25519KeyPairAsync,
+  hmacSha256Hex,
+  issueRywStickyToken,
+  routeReadWithRywGuarantee,
+  sha256Hex,
+  sha256HexAsync,
+  signEd25519HexAsync,
+  verifyEd25519HexAsync,
+  type IssueRywTokenInput,
+  type RywReadRouteDecision,
+  type RywStickyToken,
+};
 
 export const FASTCDC_MIN_CHUNK_BYTES = 16 * 1024;
 export const FASTCDC_TARGET_CHUNK_BYTES = 64 * 1024;
 export const FASTCDC_MAX_CHUNK_BYTES = 128 * 1024;
+export const FASTCDC_ABSOLUTE_MAX_CHUNK_BYTES = 1024 * 1024;
+export const MAX_FASTCDC_PAYLOAD_BYTES = 64 * 1024 * 1024;
+
 export const EDGE_VERIFY_JSON_MAX_BYTES = 4096;
-export const RYW_STICKY_HEADER = "x-toonstudio-ryw-lsn";
-export const RYW_STICKY_TTL_MS = 10_000;
+export const DEFAULT_TSA_MAX_CLOCK_SKEW_MS = 5 * 60 * 1000;
 
-/** 순수 TypeScript SHA-256 구현(브라우저·Worker·테스트 동기 결정론 보장). */
-const SHA256_K = new Uint32Array([
-  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
-]);
-
-function rotr32(value: number, bits: number): number {
-  return (value >>> bits) | (value << (32 - bits));
-}
-
-export function sha256Hex(data: Uint8Array | string): string {
-  const bytes = typeof data === "string" ? new TextEncoder().encode(data) : data;
-  const bitLen = bytes.length * 8;
-  const paddedLen = (((bytes.length + 9 + 63) >> 6) << 6);
-  const buffer = new Uint8Array(paddedLen);
-  buffer.set(bytes);
-  buffer[bytes.length] = 0x80;
-
-  const view = new DataView(buffer.buffer);
-  view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x1_0000_0000), false);
-  view.setUint32(paddedLen - 4, bitLen >>> 0, false);
-
-  let h0 = 0x6a09e667;
-  let h1 = 0xbb67ae85;
-  let h2 = 0x3c6ef372;
-  let h3 = 0xa54ff53a;
-  let h4 = 0x510e527f;
-  let h5 = 0x9b05688c;
-  let h6 = 0x1f83d9ab;
-  let h7 = 0x5be0cd19;
-
-  const w = new Uint32Array(64);
-  for (let offset = 0; offset < paddedLen; offset += 64) {
-    for (let i = 0; i < 16; i += 1) {
-      w[i] = view.getUint32(offset + i * 4, false);
-    }
-    for (let i = 16; i < 64; i += 1) {
-      const s0 = rotr32(w[i - 15]!, 7) ^ rotr32(w[i - 15]!, 18) ^ (w[i - 15]! >>> 3);
-      const s1 = rotr32(w[i - 2]!, 17) ^ rotr32(w[i - 2]!, 19) ^ (w[i - 2]! >>> 10);
-      w[i] = (w[i - 16]! + s0 + w[i - 7]! + s1) >>> 0;
-    }
-
-    let a = h0;
-    let b = h1;
-    let c = h2;
-    let d = h3;
-    let e = h4;
-    let f = h5;
-    let g = h6;
-    let h = h7;
-
-    for (let i = 0; i < 64; i += 1) {
-      const s1 = rotr32(e, 6) ^ rotr32(e, 11) ^ rotr32(e, 25);
-      const ch = (e & f) ^ (~e & g);
-      const temp1 = (h + s1 + ch + SHA256_K[i]! + w[i]!) >>> 0;
-      const s0 = rotr32(a, 2) ^ rotr32(a, 13) ^ rotr32(a, 22);
-      const maj = (a & b) ^ (a & c) ^ (b & c);
-      const temp2 = (s0 + maj) >>> 0;
-
-      h = g;
-      g = f;
-      f = e;
-      e = (d + temp1) >>> 0;
-      d = c;
-      c = b;
-      b = a;
-      a = (temp1 + temp2) >>> 0;
-    }
-
-    h0 = (h0 + a) >>> 0;
-    h1 = (h1 + b) >>> 0;
-    h2 = (h2 + c) >>> 0;
-    h3 = (h3 + d) >>> 0;
-    h4 = (h4 + e) >>> 0;
-    h5 = (h5 + f) >>> 0;
-    h6 = (h6 + g) >>> 0;
-    h7 = (h7 + h) >>> 0;
-  }
-
-  return [h0, h1, h2, h3, h4, h5, h6, h7]
-    .map((word) => word.toString(16).padStart(8, "0"))
-    .join("");
-}
+const TEXT_ENCODER = new TextEncoder();
 
 /** FastCDC Gear 테이블(결정론적 256엔트리 32비트 시드). */
 const FASTCDC_GEAR_TABLE: Readonly<Uint32Array> = (() => {
@@ -125,75 +90,111 @@ export interface FastCdcOptions {
   readonly minChunkBytes?: number;
   readonly targetChunkBytes?: number;
   readonly maxChunkBytes?: number;
+  readonly maxPayloadBytes?: number;
+}
+
+interface NormalizedFastCdcOptions {
+  readonly minSize: number;
+  readonly targetSize: number;
+  readonly maxSize: number;
+  readonly maxPayloadBytes: number;
+}
+
+function validateFastCdcOptions(
+  bytes: Uint8Array,
+  options: FastCdcOptions,
+): NormalizedFastCdcOptions {
+  const minSize = options.minChunkBytes ?? FASTCDC_MIN_CHUNK_BYTES;
+  const targetSize = options.targetChunkBytes ?? FASTCDC_TARGET_CHUNK_BYTES;
+  const maxSize = options.maxChunkBytes ?? FASTCDC_MAX_CHUNK_BYTES;
+  const maxPayloadBytes = options.maxPayloadBytes ?? MAX_FASTCDC_PAYLOAD_BYTES;
+
+  if (
+    !Number.isSafeInteger(minSize)
+    || !Number.isSafeInteger(targetSize)
+    || !Number.isSafeInteger(maxSize)
+    || !Number.isSafeInteger(maxPayloadBytes)
+  ) {
+    throw new RangeError("INVALID_FASTCDC_OPTIONS: 청크 크기와 페이로드 상한은 안전한 정수여야 합니다.");
+  }
+  if (minSize < 256 || maxSize > FASTCDC_ABSOLUTE_MAX_CHUNK_BYTES || minSize > targetSize || targetSize > maxSize) {
+    throw new RangeError("INVALID_FASTCDC_RANGE: 256 <= min <= target <= max <= 1MiB 조건을 만족해야 합니다.");
+  }
+  if (maxPayloadBytes < 1 || maxPayloadBytes > MAX_FASTCDC_PAYLOAD_BYTES) {
+    throw new RangeError("INVALID_MAX_PAYLOAD_BYTES: 최대 페이로드 상한은 1B~64MiB 범위여야 합니다.");
+  }
+  if (bytes.byteLength > maxPayloadBytes) {
+    throw new RangeError(`PAYLOAD_EXCEEDS_MAX_BYTES: 입력(${bytes.byteLength}B)이 최대 허용치(${maxPayloadBytes}B)를 초과했습니다.`);
+  }
+  return { minSize, targetSize, maxSize, maxPayloadBytes };
+}
+
+function computeFastCdcBoundaries(
+  bytes: Uint8Array,
+  opts: NormalizedFastCdcOptions,
+): readonly { readonly offset: number; readonly end: number }[] {
+  if (bytes.length === 0) return [];
+  const targetBits = Math.max(8, Math.round(Math.log2(opts.targetSize)));
+  const maskSmall = ((1 << Math.min(20, targetBits + 1)) - 1) >>> 0;
+  const maskLarge = ((1 << Math.max(6, targetBits - 1)) - 1) >>> 0;
+  const ranges: { readonly offset: number; readonly end: number }[] = [];
+  let offset = 0;
+
+  while (offset < bytes.length) {
+    const remaining = bytes.length - offset;
+    if (remaining <= opts.minSize) {
+      ranges.push({ offset, end: bytes.length });
+      break;
+    }
+    const hardEnd = Math.min(bytes.length, offset + opts.maxSize);
+    const normalEnd = Math.min(bytes.length, offset + opts.targetSize);
+    let cursor = offset + opts.minSize;
+    let fingerprint = 0;
+    let cutPoint = hardEnd;
+
+    while (cursor < normalEnd) {
+      fingerprint = ((fingerprint << 1) + FASTCDC_GEAR_TABLE[bytes[cursor]!]!) >>> 0;
+      if ((fingerprint & maskSmall) === 0) { cutPoint = cursor + 1; break; }
+      cursor += 1;
+    }
+    if (cutPoint === hardEnd) {
+      while (cursor < hardEnd) {
+        fingerprint = ((fingerprint << 1) + FASTCDC_GEAR_TABLE[bytes[cursor]!]!) >>> 0;
+        if ((fingerprint & maskLarge) === 0) { cutPoint = cursor + 1; break; }
+        cursor += 1;
+      }
+    }
+    ranges.push({ offset, end: cutPoint });
+    offset = cutPoint;
+  }
+  return ranges;
 }
 
 export function chunkBytesFastCdc(
   bytes: Uint8Array,
   options: FastCdcOptions = {},
 ): readonly ContentAddressedChunk[] {
-  const minSize = Math.max(256, options.minChunkBytes ?? FASTCDC_MIN_CHUNK_BYTES);
-  const targetSize = Math.max(minSize, options.targetChunkBytes ?? FASTCDC_TARGET_CHUNK_BYTES);
-  const maxSize = Math.max(targetSize, options.maxChunkBytes ?? FASTCDC_MAX_CHUNK_BYTES);
+  const opts = validateFastCdcOptions(bytes, options);
+  return computeFastCdcBoundaries(bytes, opts).map((range, index) => {
+    const slice = bytes.subarray(range.offset, range.end);
+    return { index, offset: range.offset, length: slice.length, sha256: sha256Hex(slice) };
+  });
+}
 
-  if (bytes.length === 0) return [];
-
-  // Normalized FastCDC mask: target 전에는 더 엄격한 마스크, target 이후에는 완화된 마스크 적용.
-  const targetBits = Math.max(8, Math.round(Math.log2(targetSize)));
-  const maskSmall = ((1 << Math.min(20, targetBits + 1)) - 1) >>> 0;
-  const maskLarge = ((1 << Math.max(6, targetBits - 1)) - 1) >>> 0;
-
+/** WebCrypto 네이티브 SHA-256을 사용해 청크별 비동기 스트리밍 해시를 계산한다. */
+export async function chunkBytesFastCdcAsync(
+  bytes: Uint8Array,
+  options: FastCdcOptions = {},
+): Promise<readonly ContentAddressedChunk[]> {
+  const opts = validateFastCdcOptions(bytes, options);
+  const ranges = computeFastCdcBoundaries(bytes, opts);
   const chunks: ContentAddressedChunk[] = [];
-  let offset = 0;
-
-  while (offset < bytes.length) {
-    const remaining = bytes.length - offset;
-    if (remaining <= minSize) {
-      const slice = bytes.subarray(offset);
-      chunks.push({
-        index: chunks.length,
-        offset,
-        length: slice.length,
-        sha256: sha256Hex(slice),
-      });
-      break;
-    }
-
-    const hardEnd = Math.min(bytes.length, offset + maxSize);
-    const normalEnd = Math.min(bytes.length, offset + targetSize);
-    let cursor = offset + minSize;
-    let fingerprint = 0;
-    let cutPoint = hardEnd;
-
-    while (cursor < normalEnd) {
-      fingerprint = ((fingerprint << 1) + FASTCDC_GEAR_TABLE[bytes[cursor]!]!) >>> 0;
-      if ((fingerprint & maskSmall) === 0) {
-        cutPoint = cursor + 1;
-        break;
-      }
-      cursor += 1;
-    }
-
-    if (cutPoint === hardEnd) {
-      while (cursor < hardEnd) {
-        fingerprint = ((fingerprint << 1) + FASTCDC_GEAR_TABLE[bytes[cursor]!]!) >>> 0;
-        if ((fingerprint & maskLarge) === 0) {
-          cutPoint = cursor + 1;
-          break;
-        }
-        cursor += 1;
-      }
-    }
-
-    const slice = bytes.subarray(offset, cutPoint);
-    chunks.push({
-      index: chunks.length,
-      offset,
-      length: slice.length,
-      sha256: sha256Hex(slice),
-    });
-    offset = cutPoint;
+  for (let index = 0; index < ranges.length; index += 1) {
+    const range = ranges[index]!;
+    const slice = bytes.subarray(range.offset, range.end);
+    const digest = await sha256HexAsync(slice);
+    chunks.push({ index, offset: range.offset, length: slice.length, sha256: digest });
   }
-
   return chunks;
 }
 
@@ -238,9 +239,7 @@ export function planFastCdcDeltaUpload(
 
   const totalNextBytes = nextBytes.length;
   const bandwidthSavedPercent =
-    totalNextBytes === 0
-      ? 0
-      : Number(((reusedBytes / totalNextBytes) * 100).toFixed(2));
+    totalNextBytes === 0 ? 0 : Number(((reusedBytes / totalNextBytes) * 100).toFixed(2));
 
   return {
     totalNextBytes,
@@ -256,33 +255,68 @@ export function planFastCdcDeltaUpload(
   };
 }
 
-/** SHA-256 Merkle Root 계산. */
+/**
+ * P2 하드닝 SHA-256 Merkle Root:
+ * - 리프 도메인 분리 `0x00 || leafBytes`, 내부 노드 도메인 분리 `0x01 || left || right`
+ * - 홀수 마지막 노드는 복제하지 않고 상위 레벨로 승격(second-preimage/중복 충돌 차단)
+ * - 최종 루트에 리프 개수(`0x02 || uint32BE(leafCount) || root`)를 바인딩
+ */
 export function computeSha256MerkleRoot(leafHashes: readonly string[]): string {
-  if (leafHashes.length === 0) return sha256Hex("empty-merkle-tree");
-  let level = [...leafHashes];
+  const countPrefix = new Uint8Array(5);
+  countPrefix[0] = 0x02;
+  new DataView(countPrefix.buffer).setUint32(1, leafHashes.length >>> 0, false);
+
+  if (leafHashes.length === 0) {
+    return bytesToHex(sha256Bytes(countPrefix));
+  }
+
+  let level: Uint8Array[] = leafHashes.map((leaf) => {
+    const raw = hexToBytes(leaf);
+    if (!raw || raw.byteLength !== 32) {
+      throw new RangeError("INVALID_MERKLE_LEAF_HASH: 32바이트 SHA-256 16진 해시가 필요합니다.");
+    }
+    const domainLeaf = new Uint8Array(33);
+    domainLeaf[0] = 0x00;
+    domainLeaf.set(raw, 1);
+    return sha256Bytes(domainLeaf);
+  });
+
   while (level.length > 1) {
-    const next: string[] = [];
+    const next: Uint8Array[] = [];
     for (let i = 0; i < level.length; i += 2) {
-      const left = level[i]!;
-      const right = level[i + 1] ?? left;
-      next.push(sha256Hex(`${left}:${right}`));
+      if (i + 1 === level.length) {
+        next.push(level[i]!);
+      } else {
+        const pair = new Uint8Array(65);
+        pair[0] = 0x01;
+        pair.set(level[i]!, 1);
+        pair.set(level[i + 1]!, 33);
+        next.push(sha256Bytes(pair));
+      }
     }
     level = next;
   }
-  return level[0]!;
+
+  const finalPayload = new Uint8Array(5 + 32);
+  finalPayload.set(countPrefix, 0);
+  finalPayload.set(level[0]!, 5);
+  return bytesToHex(sha256Bytes(finalPayload));
 }
 
 export type FreeRfc3161TsaAuthority = "freetsa.org" | "timestamp.digicert.com";
 
-export interface DetachedC2paProofInput {
-  readonly workId: string;
-  readonly creatorHandle: string;
-  readonly contentBytes: Uint8Array;
+export interface Rfc3161TsaReceipt {
+  readonly authority: FreeRfc3161TsaAuthority;
   readonly issuedAtIso: string;
-  readonly tsaAuthority: FreeRfc3161TsaAuthority;
-  readonly signerPublicKeyFingerprint: string;
-  readonly signatureHex?: string;
+  readonly messageImprintSha256: string;
+  readonly tokenBase64: string;
+  readonly tsaSignatureHex: string;
 }
+
+export type Rfc3161TokenVerifier = (
+  receipt: Rfc3161TsaReceipt,
+  expectedMessageImprintSha256: string,
+) => Promise<boolean> | boolean;
 
 export interface EdgeVerificationJsonDocument {
   readonly schema: "toonstudio.c2pa-edge-verify.v1";
@@ -295,11 +329,7 @@ export interface EdgeVerificationJsonDocument {
   readonly algorithm: "Ed25519+SHA-256";
   readonly signerPublicKeyFingerprint: string;
   readonly signatureHex: string;
-  readonly rfc3161Tsa: {
-    readonly authority: FreeRfc3161TsaAuthority;
-    readonly issuedAtIso: string;
-    readonly imprintSha256: string;
-  };
+  readonly rfc3161Tsa: Rfc3161TsaReceipt;
   readonly blockchainGasFeeKrw: 0;
 }
 
@@ -310,19 +340,94 @@ export interface DetachedC2paProofBundle {
   readonly withinEdge4KbBudget: boolean;
 }
 
-export function createDetachedC2paEdgeProof(
-  input: DetachedC2paProofInput,
-): DetachedC2paProofBundle {
-  const chunks = chunkBytesFastCdc(input.contentBytes);
-  const assetSha256 = sha256Hex(input.contentBytes);
+export interface CreateDetachedC2paProofInput {
+  readonly workId: string;
+  readonly creatorHandle: string;
+  readonly contentBytes: Uint8Array;
+  readonly issuedAtIso: string;
+  readonly signerPublicKeyFingerprint: string;
+  readonly signerPrivateKey: CryptoKey;
+  readonly issueTsaReceipt: (
+    claimDigestSha256: string,
+    issuedAtIso: string,
+  ) => Promise<Rfc3161TsaReceipt> | Rfc3161TsaReceipt;
+  readonly maxPayloadBytes?: number;
+}
+
+export function buildCanonicalC2paClaimString(fields: {
+  readonly schema: string;
+  readonly workId: string;
+  readonly creatorHandle: string;
+  readonly assetSha256: string;
+  readonly merkleRootSha256: string;
+  readonly chunkCount: number;
+  readonly issuedAtIso: string;
+  readonly signerPublicKeyFingerprint: string;
+}): string {
+  return encodeLengthPrefixedFields([
+    fields.schema,
+    fields.workId,
+    fields.creatorHandle,
+    fields.assetSha256,
+    fields.merkleRootSha256,
+    String(fields.chunkCount),
+    fields.issuedAtIso,
+    fields.signerPublicKeyFingerprint,
+  ]);
+}
+
+function serializeCanonicalEdgeDocument(doc: EdgeVerificationJsonDocument): string {
+  return JSON.stringify({
+    schema: doc.schema,
+    verifyPath: doc.verifyPath,
+    workId: doc.workId,
+    creatorHandle: doc.creatorHandle,
+    assetSha256: doc.assetSha256,
+    merkleRootSha256: doc.merkleRootSha256,
+    chunkCount: doc.chunkCount,
+    algorithm: doc.algorithm,
+    signerPublicKeyFingerprint: doc.signerPublicKeyFingerprint,
+    signatureHex: doc.signatureHex,
+    rfc3161Tsa: {
+      authority: doc.rfc3161Tsa.authority,
+      issuedAtIso: doc.rfc3161Tsa.issuedAtIso,
+      messageImprintSha256: doc.rfc3161Tsa.messageImprintSha256,
+      tokenBase64: doc.rfc3161Tsa.tokenBase64,
+      tsaSignatureHex: doc.rfc3161Tsa.tsaSignatureHex,
+    },
+    blockchainGasFeeKrw: doc.blockchainGasFeeKrw,
+  });
+}
+
+/**
+ * 실제 WebCrypto Ed25519 개인키 서명 + RFC 3161 TSA 영수증으로 분리형 C2PA 엣지 증명을 생성한다.
+ * 미서명 해시 폴백은 존재하지 않는다.
+ */
+export async function createDetachedC2paEdgeProof(
+  input: CreateDetachedC2paProofInput,
+): Promise<DetachedC2paProofBundle> {
+  if (!input.workId.trim() || !input.creatorHandle.trim() || !input.signerPublicKeyFingerprint.trim()) {
+    throw new RangeError("INVALID_C2PA_CLAIM_METADATA");
+  }
+  const chunks = await chunkBytesFastCdcAsync(input.contentBytes, {
+    maxPayloadBytes: input.maxPayloadBytes,
+  });
+  const assetSha256 = await sha256HexAsync(input.contentBytes);
   const merkleRootSha256 = computeSha256MerkleRoot(chunks.map((chunk) => chunk.sha256));
-  const claimDigest = sha256Hex(
-    `${input.workId}|${input.creatorHandle}|${assetSha256}|${merkleRootSha256}|${input.issuedAtIso}`,
-  );
-  const signatureHex =
-    input.signatureHex
-    ?? sha256Hex(`ed25519-detached:${input.signerPublicKeyFingerprint}:${claimDigest}`);
-  const imprintSha256 = sha256Hex(`rfc3161:${input.tsaAuthority}:${claimDigest}:${signatureHex}`);
+
+  const canonicalClaim = buildCanonicalC2paClaimString({
+    schema: "toonstudio.c2pa-edge-verify.v1",
+    workId: input.workId,
+    creatorHandle: input.creatorHandle,
+    assetSha256,
+    merkleRootSha256,
+    chunkCount: chunks.length,
+    issuedAtIso: input.issuedAtIso,
+    signerPublicKeyFingerprint: input.signerPublicKeyFingerprint,
+  });
+  const claimDigestSha256 = await sha256HexAsync(canonicalClaim);
+  const signatureHex = await signEd25519HexAsync(input.signerPrivateKey, canonicalClaim);
+  const rfc3161Tsa = await input.issueTsaReceipt(claimDigestSha256, input.issuedAtIso);
 
   const document: EdgeVerificationJsonDocument = {
     schema: "toonstudio.c2pa-edge-verify.v1",
@@ -335,16 +440,12 @@ export function createDetachedC2paEdgeProof(
     algorithm: "Ed25519+SHA-256",
     signerPublicKeyFingerprint: input.signerPublicKeyFingerprint,
     signatureHex,
-    rfc3161Tsa: {
-      authority: input.tsaAuthority,
-      issuedAtIso: input.issuedAtIso,
-      imprintSha256,
-    },
+    rfc3161Tsa,
     blockchainGasFeeKrw: 0,
   };
 
-  const serializedJson = JSON.stringify(document);
-  const serializedByteLength = new TextEncoder().encode(serializedJson).byteLength;
+  const serializedJson = serializeCanonicalEdgeDocument(document);
+  const serializedByteLength = TEXT_ENCODER.encode(serializedJson).byteLength;
 
   return {
     document,
@@ -354,23 +455,62 @@ export function createDetachedC2paEdgeProof(
   };
 }
 
+export interface VerifyDetachedC2paOptions {
+  readonly pinnedPublicKeys: ReadonlyMap<string, CryptoKey>;
+  readonly verifyTsaToken: Rfc3161TokenVerifier;
+  readonly nowMs: number;
+  readonly maxClockSkewMs?: number;
+  readonly maxPayloadBytes?: number;
+}
+
 export interface EdgeProofVerificationResult {
   readonly valid: boolean;
+  readonly recomputedByteLength: number;
   readonly reasons: readonly string[];
 }
 
-export function verifyDetachedC2paEdgeProof(
+export async function verifyDetachedC2paEdgeProof(
   contentBytes: Uint8Array,
   bundle: DetachedC2paProofBundle,
-): EdgeProofVerificationResult {
+  options: VerifyDetachedC2paOptions,
+): Promise<EdgeProofVerificationResult> {
   const reasons: string[] = [];
   const doc = bundle.document;
-  const actualAssetHash = sha256Hex(contentBytes);
-  const chunks = chunkBytesFastCdc(contentBytes);
+  const maxSkewMs = options.maxClockSkewMs ?? DEFAULT_TSA_MAX_CLOCK_SKEW_MS;
+
+  // 1) 정본 JSON 재직렬화 및 serializedJson 대조(공격자 전달 serializedByteLength 미신뢰)
+  const canonicalJson = serializeCanonicalEdgeDocument(doc);
+  const recomputedByteLength = TEXT_ENCODER.encode(canonicalJson).byteLength;
+  if (recomputedByteLength > EDGE_VERIFY_JSON_MAX_BYTES) {
+    reasons.push(`정본 엣지 검증 JSON 크기(${recomputedByteLength}B)가 4KB 상한을 초과했습니다.`);
+  }
+  if (bundle.serializedByteLength !== recomputedByteLength) {
+    reasons.push("선언된 serializedByteLength가 정본 재직렬화 바이트 길이와 다릅니다.");
+  }
+  if (bundle.serializedJson !== canonicalJson) {
+    reasons.push("serializedJson 문자열이 document 정본 직렬화 결과와 일치하지 않습니다.");
+  }
+
+  // 2) 스키마·알고리즘·가스비 불변식 검증
+  if (doc.schema !== "toonstudio.c2pa-edge-verify.v1") {
+    reasons.push("지원하지 않는 C2PA 엣지 스키마 버전입니다.");
+  }
+  if (doc.algorithm !== "Ed25519+SHA-256") {
+    reasons.push("서명 알고리즘은 Ed25519+SHA-256만 허용합니다.");
+  }
+  if (doc.blockchainGasFeeKrw !== 0) {
+    reasons.push("가스비 필드가 0원이 아닙니다.");
+  }
+
+  // 3) 페이로드 상한·해시·청크 수·Merkle Root 검증
+  const chunks = await chunkBytesFastCdcAsync(contentBytes, {
+    maxPayloadBytes: options.maxPayloadBytes,
+  });
+  const actualAssetHash = await sha256HexAsync(contentBytes);
   const actualMerkleRoot = computeSha256MerkleRoot(chunks.map((chunk) => chunk.sha256));
 
-  if (bundle.serializedByteLength > EDGE_VERIFY_JSON_MAX_BYTES) {
-    reasons.push(`엣지 검증 JSON 크기(${bundle.serializedByteLength}B)가 4KB 상한을 초과했습니다.`);
+  if (doc.chunkCount !== chunks.length) {
+    reasons.push("선언된 chunkCount가 실제 FastCDC 청크 수와 다릅니다.");
   }
   if (doc.verifyPath !== `/verify/${actualAssetHash}.json`) {
     reasons.push("검증 경로(/verify/<sha256>.json)가 콘텐츠 해시와 일치하지 않습니다.");
@@ -382,101 +522,46 @@ export function verifyDetachedC2paEdgeProof(
     reasons.push("FastCDC 청크 Merkle Root가 매니페스트와 다릅니다.");
   }
 
-  const claimDigest = sha256Hex(
-    `${doc.workId}|${doc.creatorHandle}|${doc.assetSha256}|${doc.merkleRootSha256}|${doc.rfc3161Tsa.issuedAtIso}`,
-  );
-  const expectedImprint = sha256Hex(
-    `rfc3161:${doc.rfc3161Tsa.authority}:${claimDigest}:${doc.signatureHex}`,
-  );
-  if (doc.rfc3161Tsa.imprintSha256 !== expectedImprint) {
-    reasons.push("RFC 3161 TSA 타임스탬프 각인 해시가 일치하지 않습니다.");
-  }
-
-  return {
-    valid: reasons.length === 0,
-    reasons,
-  };
-}
-
-export interface RywStickyToken {
-  readonly headerName: typeof RYW_STICKY_HEADER;
-  readonly headerValue: string;
-  readonly lsn: number;
-  readonly issuedAtMs: number;
-  readonly expiresAtMs: number;
-}
-
-export function issueRywStickyToken(
-  lsn: number,
-  nowMs: number,
-  ttlMs = RYW_STICKY_TTL_MS,
-): RywStickyToken {
-  const safeLsn = Math.max(1, Math.floor(lsn));
-  const safeTtl = Math.max(1_000, Math.min(30_000, Math.floor(ttlMs)));
-  const expiresAtMs = nowMs + safeTtl;
-  const tag = sha256Hex(`ryw:${safeLsn}:${expiresAtMs}`).slice(0, 16);
-
-  return {
-    headerName: RYW_STICKY_HEADER,
-    headerValue: `${safeLsn}.${expiresAtMs}.${tag}`,
-    lsn: safeLsn,
-    issuedAtMs: nowMs,
-    expiresAtMs,
-  };
-}
-
-export interface RywReadRouteDecision {
-  readonly target: "seoul-onpod-pg17-core" | "static-json-shard" | "edge-d1-turso-replica";
-  readonly rywPinned: boolean;
-  readonly staleReadRisk: false;
-  readonly reasonKo: string;
-}
-
-export function routeReadWithRywGuarantee(params: {
-  readonly headerValue: string | null | undefined;
-  readonly nowMs: number;
-  readonly replicaObservedLsn: number;
-  readonly staticShardFresh: boolean;
-}): RywReadRouteDecision {
-  const raw = params.headerValue?.trim();
-  if (raw) {
-    const parts = raw.split(".");
-    if (parts.length === 3) {
-      const lsn = Number(parts[0]);
-      const expiresAtMs = Number(parts[1]);
-      const tag = parts[2]!;
-      const expectedTag = sha256Hex(`ryw:${lsn}:${expiresAtMs}`).slice(0, 16);
-      const tokenValid =
-        Number.isFinite(lsn)
-        && Number.isFinite(expiresAtMs)
-        && tag === expectedTag
-        && params.nowMs <= expiresAtMs;
-
-      if (tokenValid && params.replicaObservedLsn < lsn) {
-        return {
-          target: "seoul-onpod-pg17-core",
-          rywPinned: true,
-          staleReadRisk: false,
-          reasonKo:
-            `직전 쓰기 LSN(${lsn})이 복제본 LSN(${params.replicaObservedLsn})보다 앞서 있어 10초 RYW 세션 고정으로 서울 Onpod PG17 정본에서 즉시 읽습니다.`,
-        };
-      }
+  // 4) 길이 접두 클레임 + 핀드 공개키 레지스트리 기반 WebCrypto Ed25519 실서명 검증
+  const canonicalClaim = buildCanonicalC2paClaimString({
+    schema: doc.schema,
+    workId: doc.workId,
+    creatorHandle: doc.creatorHandle,
+    assetSha256: doc.assetSha256,
+    merkleRootSha256: doc.merkleRootSha256,
+    chunkCount: doc.chunkCount,
+    issuedAtIso: doc.rfc3161Tsa.issuedAtIso,
+    signerPublicKeyFingerprint: doc.signerPublicKeyFingerprint,
+  });
+  const pinnedKey = options.pinnedPublicKeys.get(doc.signerPublicKeyFingerprint);
+  if (!pinnedKey) {
+    reasons.push("핀드 공개키 레지스트리에 등록되지 않은 서명자입니다.");
+  } else {
+    const signatureOk = await verifyEd25519HexAsync(pinnedKey, doc.signatureHex, canonicalClaim);
+    if (!signatureOk) {
+      reasons.push("WebCrypto Ed25519 서명 검증에 실패했습니다.");
     }
   }
 
-  if (params.staticShardFresh) {
-    return {
-      target: "static-json-shard",
-      rywPinned: false,
-      staleReadRisk: false,
-      reasonKo: "불변 Static Assets JSON 샤드(/data/api-read-model)에서 Worker·DB 부하 없이 15ms 이내로 응답합니다.",
-    };
+  // 5) RFC 3161 TSA 토큰 실검증 및 시계 오차(skew) 상한 검증
+  const claimDigestSha256 = await sha256HexAsync(canonicalClaim);
+  const issuedAtMs = Date.parse(doc.rfc3161Tsa.issuedAtIso);
+  if (!Number.isFinite(issuedAtMs) || !Number.isFinite(options.nowMs) || !Number.isFinite(maxSkewMs)) {
+    reasons.push("RFC 3161 타임스탬프 시각 또는 기준 시각이 유효하지 않습니다.");
+  } else if (Math.abs(options.nowMs - issuedAtMs) > maxSkewMs) {
+    reasons.push("RFC 3161 타임스탬프가 허용 시계 오차 범위를 벗어났습니다(역산/미래 위조 차단).");
+  }
+  if (
+    !doc.rfc3161Tsa.tokenBase64?.trim()
+    || !constantTimeEqualHex(doc.rfc3161Tsa.messageImprintSha256, claimDigestSha256)
+  ) {
+    reasons.push("RFC 3161 TSA 토큰 또는 메시지 각인이 클레임 다이제스트와 일치하지 않습니다.");
+  } else {
+    const tsaOk = await options.verifyTsaToken(doc.rfc3161Tsa, claimDigestSha256);
+    if (!tsaOk) {
+      reasons.push("신뢰된 RFC 3161 TSA 토큰 검증기가 영수증을 거부했습니다.");
+    }
   }
 
-  return {
-    target: "edge-d1-turso-replica",
-    rywPinned: false,
-    staleReadRisk: false,
-    reasonKo: "Edge Cache Coalescer(SWR) 및 D1/Turso 읽기 복제본에서 서울 코어 DB를 깨우지 않고 응답합니다.",
-  };
+  return { valid: reasons.length === 0, recomputedByteLength, reasons };
 }
