@@ -98,4 +98,47 @@ describe("ToonStudio introduction route family", () => {
       "3D 서비스 비교",
     ]);
   });
+
+  it.each([
+    [
+      "legal-about-technology-ai-benchmarks",
+      "/about/technology/ai-benchmarks",
+      "웹툰·창작 AI 보조·생성 서비스 9종 상호 비교",
+      "AI 서비스 비교",
+    ],
+    [
+      "legal-about-technology-collab-benchmarks",
+      "/about/technology/collab-benchmarks",
+      "웹툰·콘텐츠 실시간 협업·리뷰 서비스 7종 상호 비교",
+      "협업 서비스 비교",
+    ],
+    [
+      "legal-about-technology-market-benchmarks",
+      "/about/technology/market-benchmarks",
+      "웹툰·3D 소재 마켓플레이스 8종 상호 비교",
+      "마켓 서비스 비교",
+    ],
+    [
+      "legal-about-technology-virtual-office-benchmarks",
+      "/about/technology/virtual-office-benchmarks",
+      "가상 오피스·공간 협업 서비스 6종 상호 비교",
+      "가상 오피스 비교",
+    ],
+  ] as const)(
+    "registers %s (%s) with child-owned title, breadcrumb and learn stage design",
+    (id, pathname, expectedTitle, leafBreadcrumb) => {
+      const translate = ((key: string) => key) as unknown as Parameters<typeof resolveRouteTitle>[1];
+      expect(legalRoutes).toContainEqual(expect.objectContaining({ id, path: pathname }));
+      expect(isPublicCreativeRoute(pathname)).toBe(true);
+      expect(resolveRouteTitle(pathname, translate)).toBe(expectedTitle);
+      expect(shouldAppRouterOwnDocumentTitle({ pathname })).toBe(false);
+      expect(resolveRouteStageDesign(pathname)).toMatchObject({ domain: "learn", artPlacement: "chrome" });
+      expect(resolveBreadcrumbTrail(pathname).map((item) => item.ko)).toEqual([
+        "홈",
+        "소개",
+        "기술",
+        leafBreadcrumb,
+      ]);
+    },
+  );
 });

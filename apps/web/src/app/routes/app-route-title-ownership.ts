@@ -24,6 +24,10 @@ export function shouldAppRouterOwnDocumentTitle({
     || pathname === "/about/technology/infrastructure"
     || pathname === "/about/technology/exclusive-capabilities"
     || pathname === "/about/technology/3d-benchmarks"
+    || pathname === "/about/technology/ai-benchmarks"
+    || pathname === "/about/technology/collab-benchmarks"
+    || pathname === "/about/technology/market-benchmarks"
+    || pathname === "/about/technology/virtual-office-benchmarks"
     || pathname === "/tech/infrastructure"
     || pathname === "/docs/infrastructure"
   ) return false;

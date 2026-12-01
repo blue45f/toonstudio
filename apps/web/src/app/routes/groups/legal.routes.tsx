@@ -3,6 +3,7 @@ import { defineAppRoutes } from "../app-route-definition";
 import {
   AboutPage,
   AccessibilityPage,
+  AiToolsBenchmarkPage,
   Benchmark3dStudioPage,
   BenchmarkAiAssistPage,
   BenchmarkBrushesPage,
@@ -10,6 +11,7 @@ import {
   BenchmarkFiltersPage,
   BenchmarkHubPage,
   BusinessPage,
+  CollabToolsBenchmarkPage,
   ContactPage,
   CopyrightPage,
   CreatorSupportPage,
@@ -33,6 +35,7 @@ import {
   ExclusiveCapabilitiesPage,
   FeedbackPage,
   HelpCenterPage,
+  MarketToolsBenchmarkPage,
   PrivacyPage,
   ProductPrinciplesPage,
   ServiceStatusPage,
@@ -44,6 +47,7 @@ import {
   TechnologyPage,
   TermsPage,
   ThreeDToolsBenchmarkPage,
+  VirtualOfficeBenchmarkPage,
   WebtoonWorkflowPage,
 } from "./legal-route-pages";
 
@@ -55,6 +59,10 @@ export const legalRoutes = defineAppRoutes([
   { id: "legal-about-technology-infrastructure", path: "/about/technology/infrastructure", element: <EngineeringInfrastructureBlueprintPage /> },
   { id: "legal-about-technology-exclusive-capabilities", path: "/about/technology/exclusive-capabilities", element: <ExclusiveCapabilitiesPage /> },
   { id: "legal-about-technology-3d-benchmarks", path: "/about/technology/3d-benchmarks", element: <ThreeDToolsBenchmarkPage /> },
+  { id: "legal-about-technology-ai-benchmarks", path: "/about/technology/ai-benchmarks", element: <AiToolsBenchmarkPage /> },
+  { id: "legal-about-technology-collab-benchmarks", path: "/about/technology/collab-benchmarks", element: <CollabToolsBenchmarkPage /> },
+  { id: "legal-about-technology-market-benchmarks", path: "/about/technology/market-benchmarks", element: <MarketToolsBenchmarkPage /> },
+  { id: "legal-about-technology-virtual-office-benchmarks", path: "/about/technology/virtual-office-benchmarks", element: <VirtualOfficeBenchmarkPage /> },
   { id: "legal-about-technology-libraries", path: "/about/technology/libraries", element: <EngineeringLibrariesPage /> },
   { id: "legal-about-technology-story", path: "/about/technology/story", element: <EngineeringStoryPage /> },
   { id: "legal-about-technology-playbook", path: "/about/technology/playbook", element: <EngineeringPlaybookPage /> },
