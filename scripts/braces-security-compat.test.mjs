@@ -6,14 +6,13 @@ import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 import { describe, expect, it } from "vitest";
 
-// GHSA-vfj7-8cjw-p6xm(CVE-2026-93687) 완화 회귀 테스트.
-// braces <=3.0.3은 업스트림 수정 릴리스가 없어 pnpm-workspace.yaml의 override가 취약 3.x 범위를
-// 저장소 포크(patches/braces)로 대체한다. 포크는 레지스트리 패키지가 아니라 pnpm audit이 검사하지
-// 않으므로, 실제 깊이 가드와 기존 패치 동작은 이 테스트가 지킨다.
+// 레지스트리 braces 3.0.3은 GHSA-grv7-fg5c-xmjg 수정판이다.
+// 별도로 적용하는 기존 깊이 가드는 설치본과 기존 포크의 바이트 일치로 검증한다.
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const FORK_DIRECTORY = join(ROOT, "patches", "braces");
 const OVERRIDE_KEY = "braces@>=3.0.0 <3.0.4";
-const FORK_SPECIFIER = "file:patches/braces";
+const PATCH_KEY = "braces@3.0.3";
+const REGISTRY_VERSION = "3.0.3";
 const FORK_RUNTIME_FILES = [
   "index.js",
   "lib/compile.js",
@@ -67,32 +66,30 @@ function nestedBraceAst(depth) {
   return root;
 }
 
-describe("vendored braces fork in the dependency graph", () => {
-  it("overrides only the vulnerable 3.x range with the repository fork", () => {
-    expect(workspace.overrides?.[OVERRIDE_KEY]).toBe(FORK_SPECIFIER);
-    expect(lock.overrides?.[OVERRIDE_KEY]).toBe(FORK_SPECIFIER);
-    // 포크가 기존 patches/braces@3.0.3.patch 수정을 담으므로 레지스트리 braces 패치 항목은 없어야 한다.
-    expect(Object.keys(workspace.patchedDependencies ?? {}).filter((key) => key.startsWith("braces@"))).toEqual([]);
+describe("registry braces with the depth-guard patch", () => {
+  it("overrides only braces 3.x versions below 3.0.4 with the registry security release", () => {
+    expect(workspace.overrides?.[OVERRIDE_KEY]).toBe(REGISTRY_VERSION);
+    expect(lock.overrides?.[OVERRIDE_KEY]).toBe(REGISTRY_VERSION);
+    expect(workspace.patchedDependencies?.[PATCH_KEY]).toBe("patches/braces@3.0.3.patch");
   });
 
-  it("keeps registry braces releases out of the resolved package graph", () => {
-    const registryBraces = (key) => /^braces@\d/u.test(key);
-    expect(Object.keys(lock.packages ?? {}).filter(registryBraces)).toEqual([]);
-    expect(Object.keys(lock.snapshots ?? {}).filter(registryBraces)).toEqual([]);
-    expect(lock.packages?.["braces@file:patches/braces"]?.resolution).toEqual({
-      directory: "patches/braces",
-      type: "directory",
-    });
-    expect(lock.snapshots?.["micromatch@4.0.8"]?.dependencies?.braces).toBe(FORK_SPECIFIER);
+  it("records the registry version, integrity and exact patch in the dependency graph", () => {
+    const patchHash = lock.patchedDependencies?.[PATCH_KEY];
+    expect(patchHash).toMatch(/^[0-9a-f]{64}$/u);
+    expect(lock.packages?.[PATCH_KEY]?.resolution?.integrity).toMatch(/^sha512-/u);
+    expect(Object.keys(lock.packages ?? {}).filter((key) => key.startsWith("braces@"))).toEqual([PATCH_KEY]);
+    expect(lock.snapshots?.["micromatch@4.0.8"]?.dependencies?.braces)
+      .toBe(`3.0.3(patch_hash=${patchHash})`);
   });
 });
 
-describe("vendored braces depth guard (GHSA-vfj7-8cjw-p6xm)", () => {
+describe("patched braces depth guard (GHSA-vfj7-8cjw-p6xm)", () => {
   const { bracesPaths, braces, micromatch } = resolveConsumerChain();
 
-  it("routes every eslint-plugin-boundaries micromatch path to the current fork", () => {
+  it("routes every eslint-plugin-boundaries micromatch path to the patched registry package", () => {
     expect(new Set(bracesPaths).size).toBe(1);
     const installedDirectory = dirname(bracesPaths[0]);
+    expect(JSON.parse(readFileSync(join(installedDirectory, "package.json"), "utf8")).version).toBe(REGISTRY_VERSION);
     for (const file of FORK_RUNTIME_FILES) {
       expect(
         readFileSync(join(installedDirectory, file), "utf8"),

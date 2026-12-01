@@ -1,0 +1,200 @@
+diff --git a/lib/compile.js b/lib/compile.js
+index dce69beb90ece5c3b0ca234a949418f9f34eedbc..40ed65ac1a2c5fc33b8c58e44209837be89f0397 100644
+--- a/lib/compile.js
++++ b/lib/compile.js
+@@ -4,7 +4,8 @@ const fill = require('fill-range');
+ const utils = require('./utils');
+ 
+ const compile = (ast, options = {}) => {
+-  const walk = (node, parent = {}) => {
++  // ToonStudio 보안 포크: depth는 루트(0)부터 센 컨테이너 중첩 깊이다.
++  const walk = (node, parent = {}, depth = 0) => {
+     const invalidBlock = utils.isInvalidBrace(parent);
+     const invalidNode = node.invalid === true && options.escapeInvalid === true;
+     const invalid = invalidBlock === true || invalidNode === true;
+@@ -46,8 +47,10 @@ const compile = (ast, options = {}) => {
+     }
+ 
+     if (node.nodes) {
++      // ToonStudio 보안 포크: 직접 넘긴 AST도 재귀 전에 깊이를 제한한다.
++      utils.assertDepth(depth);
+       for (const child of node.nodes) {
+-        output += walk(child, node);
++        output += walk(child, node, depth + 1);
+       }
+     }
+ 
+diff --git a/lib/constants.js b/lib/constants.js
+index 2bb3b8840382c56700869b3a9e1f958fcce01efd..70138606d0fa60232dc9e41ce27b3c1e1eaac927 100644
+--- a/lib/constants.js
++++ b/lib/constants.js
+@@ -2,6 +2,9 @@
+ 
+ module.exports = {
+   MAX_LENGTH: 10000,
++  // ToonStudio 보안 포크(GHSA-vfj7-8cjw-p6xm): 중괄호·괄호 컨테이너의 최대 중첩 깊이.
++  // 문자 수 상한(MAX_LENGTH)만으로는 재귀 워커의 호출 스택 깊이를 막지 못한다.
++  MAX_DEPTH: 100,
+ 
+   // Digits
+   CHAR_0: '0', /* 0 */
+diff --git a/lib/expand.js b/lib/expand.js
+index 35b2c41d6afdb8f0197959e26079f266e48370d3..7017b5acbe1aa42557fc2870fc7568b8ebe44f3d 100644
+--- a/lib/expand.js
++++ b/lib/expand.js
+@@ -33,7 +33,9 @@ const append = (queue = '', stash = '', enclose = false) => {
+ const expand = (ast, options = {}) => {
+   const rangeLimit = options.rangeLimit === undefined ? 1000 : options.rangeLimit;
+ 
+-  const walk = (node, parent = {}) => {
++  // ToonStudio 보안 포크: walk는 컨테이너에만 호출되므로 진입 시 중첩 깊이를 제한한다.
++  const walk = (node, parent = {}, depth = 0) => {
++    utils.assertDepth(depth);
+     node.queue = [];
+ 
+     let p = parent;
+@@ -100,7 +102,7 @@ const expand = (ast, options = {}) => {
+       }
+ 
+       if (child.nodes) {
+-        walk(child, node);
++        walk(child, node, depth + 1);
+       }
+     }
+ 
+diff --git a/lib/parse.js b/lib/parse.js
+index 3a6988e629f52aee6609dc5ec290a5e9ff47cecb..79027d50bee3bf134bb74627f36e1a40dc8f3f36 100644
+--- a/lib/parse.js
++++ b/lib/parse.js
+@@ -1,6 +1,7 @@
+ 'use strict';
+ 
+ const stringify = require('./stringify');
++const utils = require('./utils');
+ 
+ /**
+  * Constants
+@@ -143,6 +144,8 @@ const parse = (input, options = {}) => {
+      */
+ 
+     if (value === CHAR_LEFT_PARENTHESES) {
++      // ToonStudio 보안 포크: 새 컨테이너의 중첩 깊이(= 현재 stack 길이)를 먼저 제한한다.
++      utils.assertDepth(stack.length);
+       block = push({ type: 'paren', nodes: [] });
+       stack.push(block);
+       push({ type: 'text', value });
+@@ -165,25 +168,33 @@ const parse = (input, options = {}) => {
+      */
+ 
+     if (value === CHAR_DOUBLE_QUOTE || value === CHAR_SINGLE_QUOTE || value === CHAR_BACKTICK) {
+-      const open = value;
+-      let next;
++      const leftQuote = value;
++      // Looking for the nearest unescaped quote of the same type.
++      // @todo Use negative lookbehind after targeting the node@8.10+
++      const hasRightQuote = input.slice(index).search(new RegExp(`[^\\\\]${leftQuote}|^${leftQuote}`)) !== -1;
+ 
+-      if (options.keepQuotes !== true) {
+-        value = '';
+-      }
++      let next;
+ 
+-      while (index < length && (next = advance())) {
+-        if (next === CHAR_BACKSLASH) {
+-          value += next + advance();
+-          continue;
++      // If there is no right quote, consume an unpaired quote as a regular character.
++      if (hasRightQuote) {
++        if (options.keepQuotes !== true) {
++          value = '';
+         }
+ 
+-        if (next === open) {
+-          if (options.keepQuotes === true) value += next;
+-          break;
+-        }
++        while (index <= length && (next = advance())) {
++          // Skip escaped quotes.
++          if (next === CHAR_BACKSLASH) {
++            value += next + advance();
++            continue;
++          }
+ 
+-        value += next;
++          if (next === leftQuote) {
++            if (options.keepQuotes === true) value += next;
++            break;
++          }
++
++          value += next;
++        }
+       }
+ 
+       push({ type: 'text', value });
+@@ -195,6 +206,8 @@ const parse = (input, options = {}) => {
+      */
+ 
+     if (value === CHAR_LEFT_CURLY_BRACE) {
++      // ToonStudio 보안 포크: 새 컨테이너의 중첩 깊이(= 현재 stack 길이)를 먼저 제한한다.
++      utils.assertDepth(stack.length);
+       depth++;
+ 
+       const dollar = prev.value && prev.value.slice(-1) === '$' || block.dollar === true;
+@@ -246,6 +259,7 @@ const parse = (input, options = {}) => {
+         const open = block.nodes.shift();
+         block.nodes = [open, { type: 'text', value: stringify(block) }];
+       }
++      block.invalid = false;
+ 
+       push({ type: 'comma', value });
+       block.commas++;
+diff --git a/lib/stringify.js b/lib/stringify.js
+index 8bcf872c31894f81a8c64d9202fd607e4fd7ea2b..d448f21686a9e5f236ed79f4f1fdc9c80b565bfe 100644
+--- a/lib/stringify.js
++++ b/lib/stringify.js
+@@ -3,7 +3,8 @@
+ const utils = require('./utils');
+ 
+ module.exports = (ast, options = {}) => {
+-  const stringify = (node, parent = {}) => {
++  // ToonStudio 보안 포크: depth는 루트(0)부터 센 컨테이너 중첩 깊이다.
++  const stringify = (node, parent = {}, depth = 0) => {
+     const invalidBlock = options.escapeInvalid && utils.isInvalidBrace(parent);
+     const invalidNode = node.invalid === true && options.escapeInvalid === true;
+     let output = '';
+@@ -20,8 +21,11 @@ module.exports = (ast, options = {}) => {
+     }
+ 
+     if (node.nodes) {
++      // ToonStudio 보안 포크: 직접 넘긴 AST도 재귀 전에 깊이를 제한한다.
++      // 부모는 업스트림과 같이 빈 객체로 넘겨 escapeInvalid 판정을 바꾸지 않는다.
++      utils.assertDepth(depth);
+       for (const child of node.nodes) {
+-        output += stringify(child);
++        output += stringify(child, {}, depth + 1);
+       }
+     }
+     return output;
+diff --git a/lib/utils.js b/lib/utils.js
+index d19311fe044ad5157624077670dc297e8b53da49..244eea26bcadf60660f7cab796b7b94ff45f2ae4 100644
+--- a/lib/utils.js
++++ b/lib/utils.js
+@@ -1,5 +1,18 @@
+ 'use strict';
+ 
++const { MAX_DEPTH } = require('./constants');
++
++/**
++ * ToonStudio 보안 포크(GHSA-vfj7-8cjw-p6xm): 재귀 워커가 호출 스택을 소진하기 전에
++ * 중첩 깊이를 검사한다. 기존 입력 길이 검증(MAX_LENGTH)과 같은 SyntaxError 계약을 쓴다.
++ */
++
++exports.assertDepth = depth => {
++  if (depth > MAX_DEPTH) {
++    throw new SyntaxError(`Nesting depth (${depth}), exceeds max depth (${MAX_DEPTH})`);
++  }
++};
++
+ exports.isInteger = num => {
+   if (typeof num === 'number') {
+     return Number.isInteger(num);

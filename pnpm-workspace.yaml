@@ -70,16 +70,19 @@ overrides:
   'glob@>=9.0.0 <14.0.6': 14.0.6
   # 구형 API를 유지하며 공식 수정의 증폭·쌍별 처리 제한을 백포트한다.
   # CVE-2026-118764 / GHSA-g3hv-75wg-m249: 백포트 패치(10.x)는 Dependabot이 취약 버전으로 계속 표시하므로
-  # 4~10 범위를 레지스트리 수정 버전 11.0.1로 전환한다. patches/minimatch-10-security는 미사용 상태로 둔다.
-  'minimatch@<4': 'file:patches/minimatch-3-security'
-  'minimatch@>=4 <11': 11.0.1
-  'minimatch@>=11.0.0 <11.0.1': 11.0.1
+  # 4~10 범위를 레지스트리 수정판으로 유지한다. GHSA-c859-jr93-m5j4와 GHSA-cf2h-pxjq-68xw도 반영한다.
+  # 레지스트리 버전으로 잠그고 기존 보안 백포트와 CommonJS API를 유지한다.
+  'minimatch@<4': 3.1.5
+  'minimatch@3.1.5>brace-expansion': 5.0.12
+  'minimatch@>=4 <11': 11.0.9
+  'minimatch@>=11.0.0 <11.0.8': 11.0.9
   # GHSA-mrwp-f3q8-3g9p: 다른 realm에서 생성한 민감 헤더 목록도 리다이렉트에 적용한다.
   'follow-redirects@>=1.16.0 <1.16.2': 1.16.2
   handlebars: '>=4.7.10'
   multer: '>=2.5.0'
   undici: '7.30.1'
-  ws: '>=8.21.0'
+  # GHSA-37g9-w4hg-h9qr: 8.x 수정 버전보다 낮은 설치를 막는다.
+  ws: '>=8.23.0'
   form-data: '>=4.0.6'
   'colord@<2.9.4': 2.9.4
   hono: '>=4.12.25'
@@ -100,12 +103,8 @@ overrides:
   socket.io: '4.8.4'
   'brace-expansion@>=3.0.0 <5.0.12': 5.0.12
   'node-forge': '>=1.4.0'
-  # GHSA-vfj7-8cjw-p6xm(CVE-2026-93687): braces <=3.0.3의 재귀 AST 워커에 깊이 가드가 없고
-  # 업스트림 수정 릴리스가 없다(first_patched_version: null). 취약 3.x 범위만 저장소 포크
-  # patches/braces(3.0.3 + 업스트림 master 수정 + 중첩 깊이 가드)로 대체한다. 포크는 레지스트리
-  # 패키지가 아니므로 pnpm audit 대상이 아니며, 회귀는 scripts/braces-security-compat.test.mjs가 지킨다.
-  # 업스트림이 수정 릴리스를 내면 이 줄과 patches/braces를 지우고 레지스트리 버전으로 되돌린다.
-  'braces@>=3.0.0 <3.0.4': 'file:patches/braces'
+  # GHSA-grv7-fg5c-xmjg 수정판. 기존 AST 깊이 제한은 패치로 유지한다.
+  'braces@>=3.0.0 <3.0.4': 3.0.3
   # CVE-2026-137199 / GHSA-ghv9-86vm-4v8m: Windows 배치 파일 명령어 삽입 — 7.1.0으로 올린다.
   'cross-spawn@>=7.0.0 <7.1.0': 7.1.0
   # Socket.IO Engine.IO 프로토콜 리비전 불일치 DoS(GHSA-2gc4-cqfq-p2gv): 취약 범위만 수정 릴리스로 올린다.
@@ -186,6 +185,8 @@ peerDependencyRules:
 # moves v9's public clock shape onto THREE.Timer, and suppresses only the deliberate
 # unmount event. Remove it when a stable R3F release ships the Timer migration.
 patchedDependencies:
+  braces@3.0.3: patches/braces@3.0.3.patch
+  minimatch@3.1.5: patches/minimatch@3.1.5.patch
   '@gltf-transform/functions@4.4.2': patches/@gltf-transform__functions@4.4.2.patch
   # three 0.187.0부터 three/tsl의 transformedNormalView가 normalView로 이름이 바뀌어
   # @pixiv/three-vrm@3.5.5 계열 MToon TSL 노드가 Vite 8 Rolldown optimizeDeps 단계에서
