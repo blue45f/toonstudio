@@ -35,6 +35,7 @@ import {
   WAVE2_KERNELS_EXPECTED_WAVE2_CAPS,
   type Wave2KernelsRuntime,
 } from "./index";
+import { WASM64_PTR_PARAM_INDICES } from "./wasm64-memory64-abi-adapter";
 
 const REPO_ROOT = path.resolve(process.cwd());
 const PUBLIC_WASM_DIR = path.join(REPO_ROOT, "apps/web/public/wasm");
@@ -251,19 +252,44 @@ describe("Track-14 Real Rust WASM64 2차 실물 커널 4종 (XPBD · Wet-Paper �
     expect(s64).toBe(sJs);
     expect(countFloatBitDiffs(p64, p32)).toBe(0);
     expect(maxFloatDiff(p64, pJs)).toBeLessThan(1e-5);
-    // 고정 핀 v0(0,0,0) 불변
+    // 고정 핀 v0(0,0,0) 불변 & compliance=1e-4(alpha~=0.36) 탄성 평형(1.05 < d01 < 1.55, 초기 1.715에서 수축)
     expect([p64[0], p64[1], p64[2]]).toEqual([0, 0, 0]);
     const d01 = Math.hypot(p64[3] - p64[0], p64[4] - p64[1], p64[5] - p64[2]);
-    expect(Math.abs(d01 - 1.0)).toBeLessThan(0.08);
+    expect(d01).toBeGreaterThan(1.05);
+    expect(d01).toBeLessThan(1.55);
+
+    // [P2 #2] 진정한 XPBD λ 누적: inv_mass=[1,1], dist=2, rest=1, compliance/dt^2=2 -> iters=1,8,64 모두 1.5 수렴
+    const m2 = new Float32Array([1, 1]);
+    const e1 = new Uint32Array([0, 1]);
+    const r1 = new Float32Array([1.0]);
+    for (const iters of [1, 8, 64]) {
+      const a64 = new Float32Array([0, 0, 0, 2, 0, 0]);
+      const a32 = new Float32Array(a64);
+      const aJs = new Float32Array(a64);
+      expect(rt64.xpbdClothDistanceStep(a64, m2, e1, r1, 2, 1, iters, 2.0, 1.0)).toBe(iters);
+      expect(rt32.xpbdClothDistanceStep(a32, m2, e1, r1, 2, 1, iters, 2.0, 1.0)).toBe(iters);
+      expect(rtJs.xpbdClothDistanceStep(aJs, m2, e1, r1, 2, 1, iters, 2.0, 1.0)).toBe(iters);
+      expect(Math.abs(Math.abs(a64[3] - a64[0]) - 1.5)).toBeLessThan(1e-5);
+      expect(countFloatBitDiffs(a64, a32)).toBe(0);
+      expect(maxFloatDiff(a64, aJs)).toBeLessThan(1e-6);
+    }
   });
 
-  it("4. [XPBD] 영거리 특이점·OOB 인덱스·NaN/Inf·음수 역질량·분리 버퍼를 안전하게 Fail-Closed 처리한다", () => {
-    // 영거리 특이점 + 자기 엣지 -> NaN 없이 무변조 0 반환
+  it("4. [XPBD] 일치 정점 복구·영정지길이 특이점·OOB 인덱스·NaN/Inf·음수 역질량·분리 버퍼를 안전 처리한다", () => {
+    // [P2 #3] 완전 붕괴 일치 정점 [0,0,0, 0,0,0] + rest=1.0 -> 결정론적 +X 법선으로 정확히 1.0 복구
+    const invMass = new Float32Array([1, 1]);
+    const rec64 = new Float32Array([0, 0, 0, 0, 0, 0]);
+    const recJs = new Float32Array([0, 0, 0, 0, 0, 0]);
+    expect(rt64.xpbdClothDistanceStep(rec64, invMass, new Uint32Array([0, 1]), new Float32Array([1]), 2, 1, 4, 0, 1 / 60)).toBe(4);
+    expect(rtJs.xpbdClothDistanceStep(recJs, invMass, new Uint32Array([0, 1]), new Float32Array([1]), 2, 1, 4, 0, 1 / 60)).toBe(4);
+    expect(Math.abs(Math.hypot(rec64[3] - rec64[0], rec64[4] - rec64[1], rec64[5] - rec64[2]) - 1.0)).toBeLessThan(1e-5);
+    expect(countFloatBitDiffs(rec64, recJs)).toBe(0);
+
+    // 일치 정점 + rest=0.0 및 자기 엣지 [0,0] -> NaN 없이 무변조 0 반환
     const singPos = new Float32Array([1, 2, 3, 1, 2, 3]);
     const singBefore = new Float32Array(singPos);
-    const invMass = new Float32Array([1, 1]);
     expect(
-      rt64.xpbdClothDistanceStep(singPos, invMass, new Uint32Array([0, 1, 0, 0]), new Float32Array([1, 1]), 2, 2, 4, 0, 1 / 60),
+      rt64.xpbdClothDistanceStep(singPos, invMass, new Uint32Array([0, 1, 0, 0]), new Float32Array([0, 1]), 2, 2, 4, 0, 1 / 60),
     ).toBe(0);
     expect(Array.from(singPos)).toEqual(Array.from(singBefore));
 
@@ -342,6 +368,25 @@ describe("Track-14 Real Rust WASM64 2차 실물 커널 4종 (XPBD · Wet-Paper �
     expect(Math.abs(finalMass - initMass)).toBeLessThan(1e-3);
     // 커피링 테두리(x=3, y=8) 농도가 초기(0.22)보다 상승해야 한다.
     expect(p64[(8 * w + 3) * 4]).toBeGreaterThan(0.25);
+
+    // [P1 #1] 3x3 포화 회귀: 중앙(c=1,w=0), 4변 이웃(c=1,w=1), backrun=1.0에서도 총 안료 질량 보존(|Δ| < 1e-5)
+    const satPig = new Float32Array(9 * 4);
+    const satWet = new Float32Array(9).fill(1.0);
+    satWet[4] = 0.0;
+    for (const idx of [1, 3, 4, 5, 7]) satPig.fill(1.0, idx * 4, idx * 4 + 4);
+    const satGrain = new Float32Array(9);
+    const sOut64 = new Float32Array(36);
+    const sOut32 = new Float32Array(36);
+    const sOutJs = new Float32Array(36);
+    const swOut = new Float32Array(9);
+    expect(rt64.wetPaperCapillaryStep(satPig, satWet, satGrain, sOut64, swOut, 3, 3, 0.0, 0.0, 1.0)).toBe(9);
+    expect(rt32.wetPaperCapillaryStep(satPig, satWet, satGrain, sOut32, new Float32Array(9), 3, 3, 0.0, 0.0, 1.0)).toBe(9);
+    expect(rtJs.wetPaperCapillaryStep(satPig, satWet, satGrain, sOutJs, new Float32Array(9), 3, 3, 0.0, 0.0, 1.0)).toBe(9);
+    expect(countFloatBitDiffs(sOut64, sOut32)).toBe(0);
+    expect(maxFloatDiff(sOut64, sOutJs)).toBeLessThan(1e-6);
+    let satAfter = 0;
+    for (let i = 0; i < 36; i += 4) satAfter += sOut64[i];
+    expect(Math.abs(satAfter - 5.0)).toBeLessThan(1e-5);
   });
 
   it("6. [Wet-Paper] 버퍼 중첩·비유한 입력·범위 초과 파라미터를 거부한다", () => {
@@ -444,21 +489,30 @@ describe("Track-14 Real Rust WASM64 2차 실물 커널 4종 (XPBD · Wet-Paper �
     ).toThrow();
   });
 
-  it("9. [Raw Dual-ABI i64 FFI] 원시 BigInt(i64) 포인터로 4종 커널의 null/별칭(-1)·정렬(-1)·OOB(-5)·NaN(-3) 방어를 검증한다", async () => {
+  it("9. [Raw Dual-ABI i64/i32 FFI] 포인터 맵·null/별칭(-1)·정렬(-1)·OOB(-5)·wasm32 32비트 절삭 RangeError 방어를 검증한다", async () => {
     const { instance } = await WebAssembly.instantiate(wasm64Bytes.slice().buffer, {});
     const dual = createDualAddressWidthWasmAdapter<Record<string, unknown>>(instance.exports, {
       binaryBytes: wasm64Bytes,
     });
     expect(dual.addressBits).toBe(64);
     expect(dual.callKernel("wasm_fast_kernels_wave2_capabilities")).toBe(0x0f);
+    // [P2 #4] 누락된 4종 Wave-54 커널 + 갱신된 XPBD(lambdas_ptr) 포인터 인덱스 맵 검증
+    expect(WASM64_PTR_PARAM_INDICES.wasm_meijster_edt2d_sq_f32).toEqual([0, 3]);
+    expect(WASM64_PTR_PARAM_INDICES.wasm_sdf_gap_close_flood_fill_u8).toEqual([0, 1, 7]);
+    expect(WASM64_PTR_PARAM_INDICES.wasm_pack_bc1_tile_rgba_to_64bit).toEqual([0, 3]);
+    expect(WASM64_PTR_PARAM_INDICES.wasm_oil_bristle_stamp_accumulate_rgba).toEqual([0, 3]);
+    expect(WASM64_PTR_PARAM_INDICES.toonstudio_xpbd_cloth_distance_step).toEqual([0, 1, 2, 3, 4]);
 
     const ptr = dual.allocBigInt(256);
     expect(typeof ptr).toBe("bigint");
     expect(ptr > BigInt(0)).toBe(true);
     try {
-      // XPBD null & alias
-      expect(dual.callKernel("toonstudio_xpbd_cloth_distance_step", BigInt(0), ptr, ptr, ptr, 2, 1, 1, 0, 0.016)).toBe(-1);
-      expect(dual.callKernel("toonstudio_xpbd_cloth_distance_step", ptr, ptr, ptr, ptr, 2, 1, 1, 0, 0.016)).toBe(-1);
+      // XPBD null & alias (positions / lambdas_ptr 포함)
+      expect(dual.callKernel("toonstudio_xpbd_cloth_distance_step", BigInt(0), ptr, ptr, ptr, ptr, 2, 1, 1, 0, 0.016)).toBe(-1);
+      expect(dual.callKernel("toonstudio_xpbd_cloth_distance_step", ptr, ptr, ptr, ptr, ptr + BigInt(64), 2, 1, 1, 0, 0.016)).toBe(-1);
+      expect(dual.callKernel("toonstudio_xpbd_cloth_distance_step", ptr, ptr + BigInt(32), ptr + BigInt(48), ptr + BigInt(64), ptr, 2, 1, 1, 0, 0.016)).toBe(-1);
+      // [P2 #4] memory64에서 wasm_meijster_edt2d_sq_f32 실호출 정상 동작 확인
+      expect(dual.callKernel("wasm_meijster_edt2d_sq_f32", ptr, 2, 2, ptr + BigInt(16))).toBe(4);
       // Wet-Paper alias
       expect(dual.callKernel("toonstudio_wet_paper_capillary_step", ptr, ptr, ptr, ptr, ptr, 2, 2, 0.2, 0.1, 0.3)).toBe(-1);
       // Photo-Sketch alias & zero dim
@@ -474,6 +528,16 @@ describe("Track-14 Real Rust WASM64 2차 실물 커널 4종 (XPBD · Wet-Paper �
     } finally {
       dual.freeBigInt(ptr, 256);
     }
+
+    // [P2 #5] wasm32 allocBigInt / freeBigInt 묵시적 mod 2^32 절삭 차단(RangeError) 검증
+    const inst32 = (await WebAssembly.instantiate(wasm32Bytes.slice().buffer, {})).instance;
+    const dual32 = createDualAddressWidthWasmAdapter<Record<string, unknown>>(inst32.exports, { binaryBytes: wasm32Bytes });
+    expect(dual32.addressBits).toBe(32);
+    const over32 = BigInt(2 ** 32) + BigInt(16);
+    expect(() => dual32.allocBigInt(over32)).toThrow(RangeError);
+    expect(() => dual32.allocBigInt(-1)).toThrow(RangeError);
+    expect(() => dual32.freeBigInt(over32, 16)).toThrow(RangeError);
+    expect(() => dual32.freeBigInt(16, over32)).toThrow(RangeError);
   });
 
   it("10. [Live Hotpaths] registerLiveHotpaths: true로 XPBD·Foley·Photo-Sketch 3종 실서비스 핫패스가 WASM64로 직결 실행되고 dispose 시 정리된다", async () => {

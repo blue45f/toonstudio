@@ -1,4 +1,4 @@
-//! Track-14 2차 실물 Rust WASM64 커널 4종 + FFI 경계 종합 단위 테스트 (`16`개).
+//! Track-14 2차 실물 Rust WASM64 커널 4종 + FFI 경계 + Fable 5.2 회귀 단위 테스트 (`19`개).
 
 use alloc::vec;
 
@@ -44,12 +44,14 @@ fn wave2_xpbd_distance_step_converges_free_and_pinned_cloth_edges() {
     let inv_mass = [0.0f32, 1.0, 1.0];
     let edges = [0u32, 1, 1, 2];
     let rest_lengths = [1.0f32, 1.0];
+    let mut lambdas = [99.0f32; 2];
 
     let solved = xpbd_cloth_distance_step(
         &mut positions,
         &inv_mass,
         &edges,
         &rest_lengths,
+        &mut lambdas,
         3,
         2,
         24,
@@ -72,16 +74,29 @@ fn wave2_xpbd_distance_step_soft_compliance_scales_with_dt_and_is_deterministic(
     let inv_mass = [1.0f32, 1.0];
     let edges = [0u32, 1];
     let rest = [1.0f32];
+    let mut lam = [0.0f32; 1];
 
     let mut stiff = init;
-    xpbd_cloth_distance_step(&mut stiff, &inv_mass, &edges, &rest, 2, 1, 1, 0.0, 1.0 / 60.0)
-        .expect("stiff ok");
+    xpbd_cloth_distance_step(
+        &mut stiff,
+        &inv_mass,
+        &edges,
+        &rest,
+        &mut lam,
+        2,
+        1,
+        1,
+        0.0,
+        1.0 / 60.0,
+    )
+    .expect("stiff ok");
     let mut soft_a = init;
     xpbd_cloth_distance_step(
         &mut soft_a,
         &inv_mass,
         &edges,
         &rest,
+        &mut lam,
         2,
         1,
         1,
@@ -95,6 +110,7 @@ fn wave2_xpbd_distance_step_soft_compliance_scales_with_dt_and_is_deterministic(
         &inv_mass,
         &edges,
         &rest,
+        &mut lam,
         2,
         1,
         1,
@@ -113,21 +129,71 @@ fn wave2_xpbd_distance_step_soft_compliance_scales_with_dt_and_is_deterministic(
 }
 
 #[test]
-fn wave2_xpbd_distance_step_handles_zero_distance_singularity_and_self_edge() {
-    // v0 == v1 (거리 0 특이점), v1-v1 (자기 엣지), v2-v3 (양쪽 핀)
+fn wave2_xpbd_lambda_accumulation_is_iteration_independent() {
+    // inv_mass=[1,1], 초기 거리=2.0, rest=1.0, alpha_tilde = compliance / dt^2 = 2.0
+    // 진정한 XPBD 평형 거리 = rest + (dist - rest) * alpha_tilde / (w_sum + alpha_tilde) = 1.0 + 1.0 * 2 / 4 = 1.5
+    let inv_mass = [1.0f32, 1.0];
+    let edges = [0u32, 1];
+    let rest = [1.0f32];
+    for &iters in &[1usize, 8, 64] {
+        let mut pos = [0.0f32, 0.0, 0.0, 2.0, 0.0, 0.0];
+        let mut lam = [42.0f32; 1]; // 진입 시 0으로 초기화되는지 함께 확인
+        let solved = xpbd_cloth_distance_step(
+            &mut pos, &inv_mass, &edges, &rest, &mut lam, 2, 1, iters, 2.0, 1.0,
+        )
+        .expect("xpbd lambda ok");
+        assert_eq!(solved, iters);
+        let len = (pos[3] - pos[0]).abs();
+        assert!(
+            (len - 1.5).abs() < 1.0e-6,
+            "iters={iters}: expected exact 1.5, got {len} (lambda={})",
+            lam[0]
+        );
+        assert!((lam[0] - (-0.25)).abs() < 1.0e-6);
+    }
+}
+
+#[test]
+fn wave2_xpbd_coincident_vertices_recover_along_deterministic_x_axis() {
+    // 두 정점이 [0,0,0, 0,0,0]으로 완전 붕괴했을 때 rest=1.0이면 +X 법선으로 정확히 1.0 복구되어야 한다.
+    let mut pos = [0.0f32; 6];
+    let inv_mass = [1.0f32, 1.0];
+    let edges = [0u32, 1];
+    let rest = [1.0f32];
+    let mut lam = [0.0f32; 1];
+
+    let solved = xpbd_cloth_distance_step(
+        &mut pos, &inv_mass, &edges, &rest, &mut lam, 2, 1, 4, 0.0, 1.0 / 60.0,
+    )
+    .expect("coincident recovery ok");
+    assert_eq!(solved, 4);
+    assert!(pos.iter().all(|v| v.is_finite()));
+    let dx = pos[3] - pos[0];
+    let dy = pos[4] - pos[1];
+    let dz = pos[5] - pos[2];
+    let dist = (dx * dx + dy * dy + dz * dz).sqrt();
+    assert!((dist - 1.0).abs() < 1.0e-6, "dist={dist}, pos={pos:?}");
+    assert!((pos[0] - (-0.5)).abs() < 1.0e-6 && (pos[3] - 0.5).abs() < 1.0e-6);
+}
+
+#[test]
+fn wave2_xpbd_distance_step_handles_zero_rest_singularity_and_self_edge() {
+    // v0 == v1 with rest=0.0 (영거리·영정지길이), v1-v1 (자기 엣지), v2-v3 (양쪽 핀)
     let mut positions = [
         1.0f32, 2.0, 3.0, 1.0, 2.0, 3.0, 0.0, 0.0, 0.0, 5.0, 0.0, 0.0,
     ];
     let before = positions;
     let inv_mass = [1.0f32, 1.0, 0.0, 0.0];
     let edges = [0u32, 1, 1, 1, 2, 3];
-    let rest = [1.0f32, 0.5, 1.0];
+    let rest = [0.0f32, 0.5, 1.0];
+    let mut lambdas = [0.0f32; 3];
 
     let solved = xpbd_cloth_distance_step(
         &mut positions,
         &inv_mass,
         &edges,
         &rest,
+        &mut lambdas,
         4,
         3,
         4,
@@ -145,6 +211,7 @@ fn wave2_xpbd_distance_step_handles_zero_distance_singularity_and_self_edge() {
         &inv_mass,
         &[],
         &[],
+        &mut [],
         4,
         0,
         2,
@@ -161,35 +228,77 @@ fn wave2_xpbd_distance_step_rejects_nan_inf_oob_and_negative_mass_without_mutati
     let inv_mass = [1.0f32, 1.0];
     let edges = [0u32, 1];
     let rest = [1.0f32];
+    let mut lam = [7.0f32; 1];
 
     let mut pos = base;
     assert_eq!(
-        xpbd_cloth_distance_step(&mut pos, &inv_mass, &edges, &rest, 2, 1, 1, f32::NAN, 0.016),
+        xpbd_cloth_distance_step(
+            &mut pos,
+            &inv_mass,
+            &edges,
+            &rest,
+            &mut lam,
+            2,
+            1,
+            1,
+            f32::NAN,
+            0.016
+        ),
         Err(FastKernelError::InvalidParameter)
     );
     assert_eq!(pos, base);
+    assert_eq!(lam, [7.0f32]);
 
     assert_eq!(
-        xpbd_cloth_distance_step(&mut pos, &inv_mass, &edges, &rest, 2, 1, 1, 0.0, 0.0),
+        xpbd_cloth_distance_step(
+            &mut pos, &inv_mass, &edges, &rest, &mut lam, 2, 1, 1, 0.0, 0.0
+        ),
         Err(FastKernelError::InvalidParameter)
     );
     assert_eq!(
-        xpbd_cloth_distance_step(&mut pos, &inv_mass, &edges, &rest, 2, 1, 1, 0.0, 1.0e-30),
+        xpbd_cloth_distance_step(
+            &mut pos, &inv_mass, &edges, &rest, &mut lam, 2, 1, 1, 0.0, 1.0e-30
+        ),
         Err(FastKernelError::InvalidParameter)
     );
     assert_eq!(
-        xpbd_cloth_distance_step(&mut pos, &[-1.0, 1.0], &edges, &rest, 2, 1, 1, 0.0, 0.016),
+        xpbd_cloth_distance_step(
+            &mut pos,
+            &[-1.0, 1.0],
+            &edges,
+            &rest,
+            &mut lam,
+            2,
+            1,
+            1,
+            0.0,
+            0.016
+        ),
         Err(FastKernelError::InvalidParameter)
     );
     assert_eq!(
-        xpbd_cloth_distance_step(&mut pos, &inv_mass, &[0, 9], &rest, 2, 1, 1, 0.0, 0.016),
+        xpbd_cloth_distance_step(
+            &mut pos, &inv_mass, &[0, 9], &rest, &mut lam, 2, 1, 1, 0.0, 0.016
+        ),
         Err(FastKernelError::OutOfBoundsSeed)
     );
     assert_eq!(pos, base);
+    assert_eq!(lam, [7.0f32]);
 
     let mut nan_pos = [f32::NAN, 0.0, 0.0, 2.0, 0.0, 0.0];
     assert_eq!(
-        xpbd_cloth_distance_step(&mut nan_pos, &inv_mass, &edges, &rest, 2, 1, 1, 0.0, 0.016),
+        xpbd_cloth_distance_step(
+            &mut nan_pos,
+            &inv_mass,
+            &edges,
+            &rest,
+            &mut lam,
+            2,
+            1,
+            1,
+            0.0,
+            0.016
+        ),
         Err(FastKernelError::InvalidParameter)
     );
 }
@@ -251,6 +360,84 @@ fn wave2_wet_paper_capillary_conserves_pigment_mass_and_forms_coffee_ring_backru
     // 커피링 역류(backrun)로 바깥 테두리(x=4, y=8) 농도가 초기(0.20)보다 뚜렷하게 증가해야 한다.
     let rim_conc = pigment[(8 * w + 4) * 4];
     assert!(rim_conc > 0.24, "expected coffee-ring rim buildup, got {rim_conc}");
+}
+
+#[test]
+fn wave2_wet_paper_saturation_conserves_total_pigment_mass() {
+    // 3x3 포화 회귀 테스트: 중앙(c=1, w=0), 4방향 변 이웃(c=1, w=1), 코너(c=0, w=1), backrun_strength=1.0
+    let w = 3usize;
+    let h = 3usize;
+    let n = w * h;
+    let mut pig_in = vec![0.0f32; n * 4];
+    let mut wet_in = vec![1.0f32; n];
+    let grain = vec![0.0f32; n];
+
+    // 중앙 (1,1): c=1, w=0
+    wet_in[4] = 0.0;
+    for &idx in &[1usize, 3, 4, 5, 7] {
+        for ch in 0..4 {
+            pig_in[idx * 4 + ch] = 1.0;
+        }
+    }
+
+    let before_mass: [f64; 4] = core::array::from_fn(|ch| {
+        (0..n).map(|p| f64::from(pig_in[p * 4 + ch])).sum()
+    });
+    let mut pig_out = vec![0.0f32; n * 4];
+    let mut wet_out = vec![0.0f32; n];
+
+    let processed = wet_paper_capillary_step(
+        &pig_in,
+        &wet_in,
+        &grain,
+        &mut pig_out,
+        &mut wet_out,
+        w,
+        h,
+        0.0,
+        0.0,
+        1.0,
+    )
+    .expect("saturation step ok");
+    assert_eq!(processed, n);
+    assert!(pig_out.iter().all(|&v| v.is_finite() && (0.0..=1.0).contains(&v)));
+    for ch in 0..4 {
+        let after: f64 = (0..n).map(|p| f64::from(pig_out[p * 4 + ch])).sum();
+        assert!(
+            (after - before_mass[ch]).abs() < 1.0e-5,
+            "channel {ch} mass lost at saturation: before={}, after={after}",
+            before_mass[ch]
+        );
+    }
+
+    // 확산 + 백런 동시 활성 다중 스텝에서도 질량 보존 검증
+    let mut p_cur = pig_in;
+    let mut w_cur = wet_in;
+    for _ in 0..6 {
+        wet_paper_capillary_step(
+            &p_cur,
+            &w_cur,
+            &grain,
+            &mut pig_out,
+            &mut wet_out,
+            w,
+            h,
+            0.5,
+            0.05,
+            1.0,
+        )
+        .expect("multi saturation step ok");
+        core::mem::swap(&mut p_cur, &mut pig_out);
+        core::mem::swap(&mut w_cur, &mut wet_out);
+    }
+    for ch in 0..4 {
+        let after: f64 = (0..n).map(|p| f64::from(p_cur[p * 4 + ch])).sum();
+        assert!(
+            (after - before_mass[ch]).abs() < 1.0e-5,
+            "multi-step channel {ch} mass drifted: before={}, after={after}",
+            before_mass[ch]
+        );
+    }
 }
 
 #[test]
@@ -584,17 +771,34 @@ fn wave2_ffi_entrypoints_enforce_null_align_alias_oob_and_capabilities() {
     assert_eq!(w2_caps & CAP_WAVE2_KERNELS, CAP_WAVE2_KERNELS);
 
     unsafe {
-        // 1) XPBD null / alias / OOB
+        // 1) XPBD null / alias / lambdas alias / OOB
         let mut pos = [0.0f32, 0.0, 0.0, 2.0, 0.0, 0.0];
         let inv_m = [1.0f32, 1.0];
         let edges = [0u32, 1];
         let rest = [1.0f32];
+        let mut lambdas = [0.0f32; 1];
         assert_eq!(
             wasm_ffi::toonstudio_xpbd_cloth_distance_step(
                 core::ptr::null_mut(),
                 inv_m.as_ptr(),
                 edges.as_ptr(),
                 rest.as_ptr(),
+                lambdas.as_mut_ptr(),
+                2,
+                1,
+                1,
+                0.0,
+                0.016
+            ),
+            FFI_ERR_NULL_OR_ALIAS
+        );
+        assert_eq!(
+            wasm_ffi::toonstudio_xpbd_cloth_distance_step(
+                pos.as_mut_ptr(),
+                inv_m.as_ptr(),
+                edges.as_ptr(),
+                rest.as_ptr(),
+                core::ptr::null_mut(),
                 2,
                 1,
                 1,
@@ -609,6 +813,22 @@ fn wave2_ffi_entrypoints_enforce_null_align_alias_oob_and_capabilities() {
                 pos.as_ptr(),
                 edges.as_ptr(),
                 rest.as_ptr(),
+                lambdas.as_mut_ptr(),
+                2,
+                1,
+                1,
+                0.0,
+                0.016
+            ),
+            FFI_ERR_NULL_OR_ALIAS
+        );
+        assert_eq!(
+            wasm_ffi::toonstudio_xpbd_cloth_distance_step(
+                pos.as_mut_ptr(),
+                inv_m.as_ptr(),
+                edges.as_ptr(),
+                rest.as_ptr(),
+                pos.as_mut_ptr(),
                 2,
                 1,
                 1,
@@ -624,6 +844,7 @@ fn wave2_ffi_entrypoints_enforce_null_align_alias_oob_and_capabilities() {
                 inv_m.as_ptr(),
                 bad_edges.as_ptr(),
                 rest.as_ptr(),
+                lambdas.as_mut_ptr(),
                 2,
                 1,
                 1,
@@ -756,11 +977,14 @@ fn wave2_ffi_entrypoints_execute_end_to_end_matching_safe_kernels() {
         let inv_m = [0.0f32, 1.0];
         let edges = [0u32, 1];
         let rest = [1.0f32];
+        let mut lam_ffi = [0.0f32; 1];
+        let mut lam_safe = [0.0f32; 1];
         let rc_xpbd = wasm_ffi::toonstudio_xpbd_cloth_distance_step(
             pos_ffi.as_mut_ptr(),
             inv_m.as_ptr(),
             edges.as_ptr(),
             rest.as_ptr(),
+            lam_ffi.as_mut_ptr(),
             2,
             1,
             4,
@@ -772,6 +996,7 @@ fn wave2_ffi_entrypoints_execute_end_to_end_matching_safe_kernels() {
             &inv_m,
             &edges,
             &rest,
+            &mut lam_safe,
             2,
             1,
             4,
@@ -781,6 +1006,7 @@ fn wave2_ffi_entrypoints_execute_end_to_end_matching_safe_kernels() {
         .expect("safe xpbd");
         assert_eq!(rc_xpbd as usize, ok_xpbd);
         assert_eq!(pos_ffi, pos_safe);
+        assert_eq!(lam_ffi, lam_safe);
 
         let pig_in = vec![0.4f32; 16 * 4];
         let wet_in = vec![0.7f32; 16];

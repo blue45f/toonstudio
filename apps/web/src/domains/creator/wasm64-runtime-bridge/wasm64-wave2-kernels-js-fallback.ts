@@ -42,7 +42,9 @@ const roundClampU8F32 = (vIn: number): number => {
   const v = f32(vIn);
   return !Number.isFinite(v) || v <= 0 ? 0 : v >= 255 ? 255 : Math.trunc(f32(v + F32_HALF));
 };
-const flushDenormalF32 = (v: number): number => (!Number.isFinite(v) || Math.abs(v) < 1e-20 ? 0 : f32(v));
+const DENORMAL_FLOOR_F32 = Math.fround(1e-20);
+const flushDenormalF32 = (v: number): number =>
+  !Number.isFinite(v) || Math.abs(v) < DENORMAL_FLOOR_F32 ? 0 : f32(v);
 
 function expNegF32(xInput: number): number {
   const x = f32(xInput);
@@ -243,6 +245,7 @@ export function xpbdClothDistanceStepJs(
   }
   if (edgeCount === 0) return 0;
 
+  const lambdas = new Float32Array(edgeCount);
   let solved = 0;
   for (let iter = 0; iter < iterations; iter += 1) {
     for (let e = 0; e < edgeCount; e += 1) {
@@ -260,19 +263,44 @@ export function xpbdClothDistanceStepJs(
       const dy = f32(positions[b3 + 1] - positions[a3 + 1]);
       const dz = f32(positions[b3 + 2] - positions[a3 + 2]);
       const distSq = f32(f32(f32(dx * dx) + f32(dy * dy)) + f32(dz * dz));
-      if (!Number.isFinite(distSq) || distSq <= MIN_DISTANCE_SQ) continue;
-      const dist = f32(Math.sqrt(distSq));
-      if (dist <= MIN_DISTANCE) continue;
+      if (!Number.isFinite(distSq)) continue;
+      const rest = f32(restLengths[e]);
+      let dist: number;
+      let nx: number;
+      let ny: number;
+      let nz: number;
+      if (distSq <= MIN_DISTANCE_SQ) {
+        if (rest <= 0) continue;
+        dist = 0;
+        nx = 1;
+        ny = 0;
+        nz = 0;
+      } else {
+        const d = f32(Math.sqrt(distSq));
+        if (d <= MIN_DISTANCE) {
+          if (rest <= 0) continue;
+          dist = 0;
+          nx = 1;
+          ny = 0;
+          nz = 0;
+        } else {
+          const invDist = f32(1 / d);
+          dist = d;
+          nx = f32(dx * invDist);
+          ny = f32(dy * invDist);
+          nz = f32(dz * invDist);
+        }
+      }
 
       const denom = f32(wSum + alphaTilde);
       if (!Number.isFinite(denom) || denom <= 0) continue;
-      const dLambda = f32(-f32(dist - f32(restLengths[e])) / denom);
+      const cErr = f32(dist - rest);
+      const dLambda = f32(f32(-cErr - f32(alphaTilde * lambdas[e])) / denom);
       if (!Number.isFinite(dLambda)) continue;
+      const nextLambda = f32(lambdas[e] + dLambda);
+      if (!Number.isFinite(nextLambda)) continue;
+      lambdas[e] = nextLambda;
 
-      const invDist = f32(1 / dist);
-      const nx = f32(dx * invDist);
-      const ny = f32(dy * invDist);
-      const nz = f32(dz * invDist);
       if (wa > 0) {
         const sA = f32(wa * dLambda);
         positions[a3] = f32(positions[a3] - f32(nx * sA));
@@ -308,7 +336,9 @@ function pigmentPairFluxJs(
   const jAdv = wq > wp
     ? f32(Math.min(f32(0.18), f32(f32(advGain * wq) * f32(wq - wp))) * cq)
     : f32(-Math.min(f32(0.18), f32(f32(advGain * wp) * f32(wp - wq))) * cp);
-  return clampF32(f32(jDiff + jAdv), f32(f32(-0.24) * cp), f32(f32(0.24) * cq));
+  const lo = -Math.min(f32(f32(0.24) * cp), f32(f32(0.25) * f32(1.0 - cq)));
+  const hi = Math.min(f32(f32(0.24) * cq), f32(f32(0.25) * f32(1.0 - cp)));
+  return clampF32(f32(jDiff + jAdv), lo, hi);
 }
 
 /** 2. Rust `wet_paper_capillary_step`과 정밀 동등한 순수 JS 레퍼런스/폴백. */

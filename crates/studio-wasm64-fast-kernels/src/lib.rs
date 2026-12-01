@@ -616,7 +616,8 @@ pub mod wasm_ffi {
     /// # Safety
     /// - `positions_ptr`는 `vertex_count * 3`개 `f32`(4바이트 정렬)의 쓰기 가능 메모리여야 한다.
     /// - `inv_mass_ptr`는 `vertex_count`개 `f32`, `edges_ptr`는 `edge_count * 2`개 `u32`,
-    ///   `rest_lengths_ptr`는 `edge_count`개 `f32`의 유효 메모리이며 `positions_ptr`와 겹치지 않아야 한다.
+    ///   `rest_lengths_ptr`는 `edge_count`개 `f32`, `lambdas_ptr`는 `edge_count`개 `f32`의
+    ///   유효 메모리여야 하며 쓰기 버퍼(`positions_ptr`, `lambdas_ptr`)는 다른 버퍼와 겹치지 않아야 한다.
     #[no_mangle]
     #[allow(clippy::too_many_arguments)]
     pub unsafe extern "C" fn toonstudio_xpbd_cloth_distance_step(
@@ -624,6 +625,7 @@ pub mod wasm_ffi {
         inv_mass_ptr: *const f32,
         edges_ptr: *const u32,
         rest_lengths_ptr: *const f32,
+        lambdas_ptr: *mut f32,
         vertex_count: u32,
         edge_count: u32,
         iterations: u32,
@@ -679,13 +681,16 @@ pub mod wasm_ffi {
         if e_count > 0 {
             if edges_ptr.is_null()
                 || rest_lengths_ptr.is_null()
+                || lambdas_ptr.is_null()
                 || !(edges_ptr as usize).is_multiple_of(mem::align_of::<u32>())
                 || !(rest_lengths_ptr as usize).is_multiple_of(mem::align_of::<f32>())
+                || !(lambdas_ptr as usize).is_multiple_of(mem::align_of::<f32>())
             {
                 return FFI_ERR_NULL_OR_ALIAS;
             }
             if !ffi_range_valid(edges_ptr as usize, edge_bytes)
                 || !ffi_range_valid(rest_lengths_ptr as usize, rest_bytes)
+                || !ffi_range_valid(lambdas_ptr as usize, rest_bytes)
             {
                 return FFI_ERR_OUT_OF_BOUNDS;
             }
@@ -697,6 +702,26 @@ pub mod wasm_ffi {
             ) || ranges_overlap(
                 positions_ptr as usize,
                 pos_bytes,
+                rest_lengths_ptr as usize,
+                rest_bytes,
+            ) || ranges_overlap(
+                lambdas_ptr as usize,
+                rest_bytes,
+                positions_ptr as usize,
+                pos_bytes,
+            ) || ranges_overlap(
+                lambdas_ptr as usize,
+                rest_bytes,
+                inv_mass_ptr as usize,
+                mass_bytes,
+            ) || ranges_overlap(
+                lambdas_ptr as usize,
+                rest_bytes,
+                edges_ptr as usize,
+                edge_bytes,
+            ) || ranges_overlap(
+                lambdas_ptr as usize,
+                rest_bytes,
                 rest_lengths_ptr as usize,
                 rest_bytes,
             ) {
@@ -719,12 +744,19 @@ pub mod wasm_ffi {
             // SAFETY: `e_count > 0`일 때 `rest_lengths_ptr`의 null/정렬/경계/비중첩을 검증했다.
             unsafe { slice::from_raw_parts(rest_lengths_ptr, e_count) }
         };
+        let lambdas = if e_count == 0 {
+            &mut []
+        } else {
+            // SAFETY: `e_count > 0`일 때 `lambdas_ptr`의 null/정렬/경계/전 버퍼 비중첩을 검증했다.
+            unsafe { slice::from_raw_parts_mut(lambdas_ptr, e_count) }
+        };
 
         match xpbd_cloth_distance_step(
             positions,
             inv_mass,
             edges,
             rest_lengths,
+            lambdas,
             v_count,
             e_count,
             iterations as usize,
