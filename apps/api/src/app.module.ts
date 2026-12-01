@@ -26,6 +26,7 @@ import { CorporateBillingModule } from "./modules/corporate-billing/corporate-bi
 import { CorporateQuotationModule } from "./modules/corporate-quotation/corporate-quotation.module";
 import { TeamSubscriptionBillingModule } from "./modules/team-subscription-billing/team-subscription-billing.module";
 import { EducationModule } from "./modules/education/education.module";
+import { EducationLtiModule } from "./modules/education-lti/education-lti.module";
 import { CreatorModule } from "./modules/creator/creator.module";
 import { CreatorSupportModule } from "./modules/creator-support/creator-support.module";
 import { CreatorMarketplaceModule } from "./modules/creator-marketplace/creator-marketplace.module";
@@ -87,6 +88,7 @@ const studioRealtimeTicketModule =
     CorporateQuotationModule,
     TeamSubscriptionBillingModule,
     EducationModule,
+    EducationLtiModule,
     CatalogModule,
     AdminModule,
     AdminNestjsQualityModule,

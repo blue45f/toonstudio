@@ -611,6 +611,8 @@ export const educationLtiLaunches = pgTable(
     roles: jsonb("roles").$type<string[]>().notNull().default([]),
     lineitemUrl: text("lineitemUrl"),
     targetLinkUri: text("targetLinkUri"),
+    deepLinkReturnUrl: text("deepLinkReturnUrl"),
+    deepLinkData: text("deepLinkData"),
     createdAt: timestamp("createdAt", { mode: "date", withTimezone: true })
       .notNull()
       .defaultNow(),
