@@ -63,7 +63,7 @@ export function assertStudioOutlineEpoch(value: unknown, label = "외곽선 Work
     || !Number.isSafeInteger(value)
     || value < 0
   ) {
-    throw new RangeError(`${label}은 0 이상의 안전한 정수여야 합니다.`);
+    throw new RangeError(`${label}은 0 이상의 안전한 정수여야 해요.`);
   }
 }
 
@@ -71,10 +71,10 @@ export function assertStudioOutlineImageData(
   value: unknown,
   label = "외곽선 Worker 입력",
 ): asserts value is StudioImageDataLike {
-  if (!isRecord(value)) throw new TypeError(`${label} 형식이 올바르지 않습니다.`);
+  if (!isRecord(value)) throw new TypeError(`${label} 형식이 올바르지 않아요.`);
   const { data, width, height } = value;
   if (!(data instanceof Uint8ClampedArray)) {
-    throw new TypeError(`${label} 픽셀 버퍼는 Uint8ClampedArray여야 합니다.`);
+    throw new TypeError(`${label} 픽셀 버퍼는 Uint8ClampedArray여야 해요.`);
   }
   if (
     typeof width !== "number"
@@ -84,17 +84,17 @@ export function assertStudioOutlineImageData(
     || width <= 0
     || height <= 0
   ) {
-    throw new RangeError(`${label} 크기는 1 이상의 정수여야 합니다.`);
+    throw new RangeError(`${label} 크기는 1 이상의 정수여야 해요.`);
   }
   const pixelCount = width * height;
   if (
     !Number.isSafeInteger(pixelCount)
     || pixelCount > STUDIO_OUTLINE_WORKER_MAX_PIXELS
   ) {
-    throw new RangeError(`${label} 크기가 안전 한도를 초과했습니다.`);
+    throw new RangeError(`${label} 크기가 안전 한도를 초과했어요.`);
   }
   if (data.byteLength !== pixelCount * 4) {
-    throw new RangeError(`${label} 픽셀 버퍼 길이가 가로·세로 크기와 일치하지 않습니다.`);
+    throw new RangeError(`${label} 픽셀 버퍼 길이가 가로·세로 크기와 일치하지 않아요.`);
   }
 }
 

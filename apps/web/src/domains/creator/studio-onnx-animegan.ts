@@ -116,9 +116,9 @@ export function createStudioAnimeganModelRegistry(): StudioOnnxModelRegistry {
 
 function createAbortError(): Error {
   if (typeof DOMException === "function") {
-    return new DOMException("변환을 취소했습니다.", "AbortError");
+    return new DOMException("변환을 취소했어요.", "AbortError");
   }
-  const error = new Error("변환을 취소했습니다.");
+  const error = new Error("변환을 취소했어요.");
   error.name = "AbortError";
   return error;
 }
@@ -158,11 +158,11 @@ export function preprocessStudioAnimeganInput(
 ): Float32Array {
   if (width !== STUDIO_ANIMEGAN_INPUT_SIZE || height !== STUDIO_ANIMEGAN_INPUT_SIZE) {
     throw new RangeError(
-      `AnimeGANv2 입력은 ${STUDIO_ANIMEGAN_INPUT_SIZE}×${STUDIO_ANIMEGAN_INPUT_SIZE} 래스터만 허용합니다.`,
+      `AnimeGANv2 입력은 ${STUDIO_ANIMEGAN_INPUT_SIZE}×${STUDIO_ANIMEGAN_INPUT_SIZE} 래스터만 허용해요.`,
     );
   }
   if (rgba.length !== INPUT_PIXELS * 4) {
-    throw new RangeError("AnimeGANv2 입력 RGBA 버퍼 길이가 이미지 크기와 일치하지 않습니다.");
+    throw new RangeError("AnimeGANv2 입력 RGBA 버퍼 길이가 이미지 크기와 일치하지 않아요.");
   }
   const data = new Float32Array(3 * INPUT_PIXELS);
   for (let pixel = 0; pixel < INPUT_PIXELS; pixel += 1) {
@@ -214,13 +214,13 @@ export function renderStudioAnimeganRaster(input: {
 }): Uint8ClampedArray<ArrayBuffer> {
   const { animePlane, width, height } = input;
   if (animePlane.length !== 3 * INPUT_PIXELS) {
-    throw new RangeError("AnimeGANv2 출력 평면 길이가 모델 출력과 일치하지 않습니다.");
+    throw new RangeError("AnimeGANv2 출력 평면 길이가 모델 출력과 일치하지 않아요.");
   }
   if (
     !Number.isSafeInteger(width) || !Number.isSafeInteger(height)
     || width < 1 || height < 1
   ) {
-    throw new RangeError("AnimeGANv2 출력 크기가 올바르지 않습니다.");
+    throw new RangeError("AnimeGANv2 출력 크기가 올바르지 않아요.");
   }
   const out = new Uint8ClampedArray(width * height * 4);
   const size = STUDIO_ANIMEGAN_INPUT_SIZE;
@@ -325,10 +325,10 @@ export function createStudioAnimeganConverter(
     image: Float32Array,
     signal?: AbortSignal,
   ): Promise<StudioAnimeganConversion> => {
-    if (disposed) throw new Error("AnimeGANv2 변환기가 이미 해제되었습니다.");
+    if (disposed) throw new Error("AnimeGANv2 변환기가 이미 해제됐어요.");
     throwIfAborted(signal);
     if (image.length !== 3 * INPUT_PIXELS) {
-      throw new RangeError("AnimeGANv2 입력 평면 길이가 모델 입력과 일치하지 않습니다.");
+      throw new RangeError("AnimeGANv2 입력 평면 길이가 모델 입력과 일치하지 않아요.");
     }
     const bytes = await loadBytes(kind);
     throwIfAborted(signal);
@@ -383,7 +383,7 @@ export function createStudioAnimeganConverter(
         || !(output.data instanceof Float32Array)
         || output.data.length !== 3 * INPUT_PIXELS
       ) {
-        throw new RangeError("AnimeGANv2 변환 출력이 없거나 형식이 다릅니다.");
+        throw new RangeError("AnimeGANv2 변환 출력이 없거나 형식이 달라요.");
       }
       return Object.freeze({
         anime: output.data,
@@ -393,7 +393,7 @@ export function createStudioAnimeganConverter(
     }
     throw lastFailure instanceof Error
       ? lastFailure
-      : new Error("기기 애니풍 변환 모델을 실행하지 못했습니다.");
+      : new Error("기기 애니풍 변환 모델을 실행하지 못했어요.");
   };
 
   return Object.freeze({

@@ -22,7 +22,7 @@ export const STUDIO_MARKETPLACE_LIBRARY_VERSION = 1 as const;
 export const STUDIO_MARKETPLACE_MAX_LIBRARY_PACKAGES = 200;
 
 export const STUDIO_MARKETPLACE_REDISTRIBUTION_NOTICE =
-  "다른 마켓에서 받은 소재와 구매 파일은 무료 여부와 관계없이 재배포할 수 없습니다. 직접 만든 원본, CC0, 재배포가 허용된 퍼미시브 라이선스, 또는 권리자의 명시적 허가가 있는 자료만 공유할 수 있습니다." as const;
+  "다른 마켓에서 받은 소재와 구매한 파일은 무료라도 다시 배포할 수 없어요. 직접 만든 원본, CC0, 재배포를 허용하는 퍼미시브 라이선스 자료, 권리자가 명시적으로 허락한 자료만 공유할 수 있어요." as const;
 
 export type StudioMarketplacePackageKind =
   | "raster-asset"
@@ -441,7 +441,7 @@ export function evaluateStudioMarketplaceCompatibility(
       verified: true,
       code: "minimum-version-invalid",
       reason:
-        "리소스가 선언한 최소 Studio 버전이 올바르지 않아 안전하게 설치할 수 없습니다. 게시자에게 호환성 정보를 수정한 새 버전을 요청해 주세요.",
+        "리소스에 적힌 최소 Studio 버전이 올바르지 않아 안전하게 설치할 수 없어요. 게시자에게 호환성 정보를 고친 새 버전을 요청해 주세요.",
     };
   }
 
@@ -460,7 +460,7 @@ export function evaluateStudioMarketplaceCompatibility(
       verified: true,
       code: "current-version-invalid",
       reason:
-        "현재 Studio 버전을 확인할 수 없어 안전하게 설치할 수 없습니다. Studio를 새로고침하거나 최신 버전으로 업데이트한 뒤 다시 시도해 주세요.",
+        "현재 Studio 버전을 확인할 수 없어 안전하게 설치할 수 없어요. Studio를 새로고침하거나 최신 버전으로 업데이트한 뒤 다시 시도해 주세요.",
     };
   }
   if (
@@ -472,7 +472,7 @@ export function evaluateStudioMarketplaceCompatibility(
       verified: true,
       code: "studio-version-too-old",
       reason:
-        `이 리소스는 Studio ${minimumStudioVersion} 이상이 필요합니다. 현재 버전은 ${currentStudioVersion}입니다. Studio를 업데이트한 뒤 다시 시도해 주세요.`,
+        `이 리소스는 Studio ${minimumStudioVersion} 이상이 필요해요. 현재 버전 ${currentStudioVersion}에서는 설치할 수 없어요. Studio를 업데이트한 뒤 다시 시도해 주세요.`,
     };
   }
 
@@ -485,7 +485,7 @@ export function evaluateStudioMarketplaceCompatibility(
       verified: true,
       code: "declared-engines-invalid",
       reason:
-        "리소스가 지원 엔진을 선언하지 않아 안전하게 설치할 수 없습니다. 게시자에게 호환성 정보를 수정한 새 버전을 요청해 주세요.",
+        "리소스에 지원 엔진 정보가 없어 안전하게 설치할 수 없어요. 게시자에게 호환성 정보를 고친 새 버전을 요청해 주세요.",
     };
   }
 
@@ -515,7 +515,7 @@ export function evaluateStudioMarketplaceCompatibility(
       verified: true,
       code: "engine-unavailable",
       reason:
-        `이 리소스에 필요한 렌더링 엔진(${engineNames(declaredEngines)})을 현재 기기에서 사용할 수 없습니다. 브라우저와 그래픽 드라이버를 업데이트하거나 지원되는 기기에서 다시 시도해 주세요.`,
+        `이 리소스에 필요한 렌더링 엔진(${engineNames(declaredEngines)})을 이 기기에서 쓸 수 없어요. 브라우저와 그래픽 드라이버를 업데이트하거나 지원되는 기기에서 다시 시도해 주세요.`,
     };
   }
 
@@ -536,11 +536,11 @@ export function evaluateStudioMarketplaceCompatibility(
       : "compatibility-sources-unavailable" as const;
   const reason = code === "engine-capabilities-unavailable"
     ? hasUnverifiedDeclaredEngine
-      ? `이 리소스에 필요한 렌더링 엔진(${engineNames(declaredEngines)}) 측정을 완료하지 못해 호환성을 검증하지 못했습니다. 잠시 후 다시 확인해 주세요.`
-      : "현재 기기의 렌더링 엔진 지원 상태를 확인할 권위 있는 측정값이 없어 호환성을 검증하지 못했습니다."
+      ? `이 리소스에 필요한 렌더링 엔진(${engineNames(declaredEngines)})을 끝까지 측정하지 못해 호환성을 검증하지 못했어요. 잠시 후 다시 확인해 주세요.`
+      : "이 기기의 렌더링 엔진 지원 여부를 직접 측정한 값이 없어 호환성을 검증하지 못했어요."
     : code === "studio-version-unavailable"
-      ? "현재 Studio 호환성 버전을 확인할 권위 있는 값이 없어 호환성을 검증하지 못했습니다."
-      : "현재 Studio 호환성 버전과 기기 렌더링 엔진의 권위 있는 값이 없어 호환성을 검증하지 못했습니다.";
+      ? "현재 Studio 버전을 확인할 믿을 만한 값이 없어 호환성을 검증하지 못했어요."
+      : "현재 Studio 버전과 기기의 렌더링 엔진을 확인할 믿을 만한 값이 없어 호환성을 검증하지 못했어요.";
   return {
     status: "unverified",
     verified: false,
@@ -612,18 +612,18 @@ function canonicalMarketplaceLibraryState(value: unknown): StudioMarketplaceLibr
     || Array.isArray(value)
     || !hasExactKeys(value, ["version", "packages"])
   ) {
-    throw new Error("마켓 라이브러리 envelope가 올바르지 않습니다.");
+    throw new Error("마켓 라이브러리 데이터 형식이 올바르지 않아요.");
   }
   const envelope = value as { readonly version?: unknown; readonly packages?: unknown };
   if (
     envelope.version !== STUDIO_MARKETPLACE_LIBRARY_VERSION
     || !Array.isArray(envelope.packages)
   ) {
-    throw new Error("마켓 라이브러리 버전 또는 packages가 올바르지 않습니다.");
+    throw new Error("마켓 라이브러리 버전이나 패키지 목록이 올바르지 않아요.");
   }
   if (envelope.packages.length > STUDIO_MARKETPLACE_MAX_LIBRARY_PACKAGES) {
     throw new Error(
-      `마켓 라이브러리는 ${STUDIO_MARKETPLACE_MAX_LIBRARY_PACKAGES}개를 초과할 수 없습니다.`,
+      `마켓 라이브러리에는 ${STUDIO_MARKETPLACE_MAX_LIBRARY_PACKAGES}개까지 담을 수 있어요.`,
     );
   }
 
@@ -638,10 +638,10 @@ function canonicalMarketplaceLibraryState(value: unknown): StudioMarketplaceLibr
         "addedAt",
       ])
     ) {
-      throw new Error("마켓 라이브러리 항목이 올바르지 않습니다.");
+      throw new Error("마켓 라이브러리 항목이 올바르지 않아요.");
     }
     if (seen.has(entry.packageId)) {
-      throw new Error(`마켓 라이브러리에 중복 packageId가 있습니다: ${entry.packageId}`);
+      throw new Error(`마켓 라이브러리에 같은 패키지 ID가 두 번 있어요: ${entry.packageId}`);
     }
     seen.add(entry.packageId);
     return {
@@ -665,11 +665,11 @@ export function parseCanonicalStudioMarketplaceLibrary(
   try {
     parsed = JSON.parse(raw);
   } catch (error) {
-    throw new Error("마켓 라이브러리 JSON이 손상되었습니다.", { cause: error });
+    throw new Error("마켓 라이브러리 데이터가 손상됐어요.", { cause: error });
   }
   const state = canonicalMarketplaceLibraryState(parsed);
   if (JSON.stringify(state) !== raw) {
-    throw new Error("마켓 라이브러리가 canonical JSON 형식이 아닙니다.");
+    throw new Error("마켓 라이브러리 데이터가 표준 형식이 아니에요.");
   }
   return state;
 }
@@ -780,7 +780,7 @@ export function resolveStudioMarketplaceImport(
       status: "new",
       recommendedAction: "add",
       installedVersion: null,
-      message: "이 기기의 라이브러리에 새 패키지로 추가할 수 있습니다.",
+      message: "이 기기의 라이브러리에 새 패키지로 추가할 수 있어요.",
     };
   }
   const versionComparison = compareStudioMarketplaceVersions(pkg.version, installed.version);
@@ -792,7 +792,7 @@ export function resolveStudioMarketplaceImport(
       status: "duplicate",
       recommendedAction: "skip",
       installedVersion: installed.version,
-      message: "동일한 버전과 내용이 이미 로컬 라이브러리에 있습니다.",
+      message: "같은 버전과 내용이 이미 이 기기의 라이브러리에 있어요.",
     };
   }
   if (versionComparison > 0) {
@@ -800,7 +800,7 @@ export function resolveStudioMarketplaceImport(
       status: "update",
       recommendedAction: "update",
       installedVersion: installed.version,
-      message: `${installed.version}에서 ${pkg.version}(으)로 로컬 패키지를 업데이트할 수 있습니다.`,
+      message: `이 기기의 패키지를 ${installed.version}에서 ${pkg.version}(으)로 업데이트할 수 있어요.`,
     };
   }
   if (versionComparison < 0) {
@@ -808,14 +808,14 @@ export function resolveStudioMarketplaceImport(
       status: "downgrade-blocked",
       recommendedAction: "block",
       installedVersion: installed.version,
-      message: `설치된 ${installed.version}보다 오래된 ${pkg.version} 패키지는 덮어쓰지 않습니다.`,
+      message: `${pkg.version} 패키지는 설치된 ${installed.version}보다 오래돼서 덮어쓰지 않아요.`,
     };
   }
   return {
     status: "content-conflict",
     recommendedAction: "clone",
     installedVersion: installed.version,
-    message: "같은 버전 번호에 다른 내용이 감지되어 별도 복제본으로만 가져올 수 있습니다.",
+    message: "버전 번호는 같지만 내용이 달라서 별도 복제본으로만 가져올 수 있어요.",
   };
 }
 
@@ -917,48 +917,48 @@ export function evaluateStudioMarketplacePublishRights(
       passed: normalizedOrigin !== null,
       label: "허용 출처",
       message: normalizedOrigin
-        ? "공유 가능한 출처 유형을 선택했습니다."
-        : "원본·CC0·퍼미시브·명시적 허가 중 하나여야 합니다.",
+        ? "공유할 수 있는 출처 유형을 골랐어요."
+        : "직접 만든 원본, CC0, 퍼미시브 라이선스, 명시적 허가 중 하나여야 해요.",
     },
     {
       id: "ownership",
       passed: input.creatorOwnsRights,
       label: "권리 보유",
       message: input.creatorOwnsRights
-        ? "게시자가 공유 권한을 확인했습니다."
-        : "게시자가 직접 만든 원본이거나 공유 권한을 보유해야 합니다.",
+        ? "게시자가 공유 권한을 확인했어요."
+        : "게시자가 직접 만든 원본이거나 공유 권한이 있어야 해요.",
     },
     {
       id: "third-party",
       passed: !input.containsThirdPartyContent || externalOrigin,
       label: "제3자 자료",
       message: !input.containsThirdPartyContent || externalOrigin
-        ? "제3자 자료가 없거나 허용 출처로 구분했습니다."
-        : "제3자 자료는 출처와 재배포 허가를 확인해야 합니다.",
+        ? "제3자 자료가 없거나, 있으면 허용된 출처로 구분했어요."
+        : "제3자 자료는 출처와 재배포 허가를 확인해야 해요.",
     },
     {
       id: "marketplace-derivative",
       passed: !input.recognizableMarketplaceDerivative,
       label: "상용 마켓 복제 금지",
       message: input.recognizableMarketplaceDerivative
-        ? "구매·구독 소재를 알아볼 수 있게 복제하거나 변형한 자료는 공유할 수 없습니다."
-        : "상용 마켓 소재의 복제·식별 가능한 변형이 아님을 확인했습니다.",
+        ? "구매하거나 구독한 소재를 알아볼 수 있게 복제하거나 변형한 자료는 공유할 수 없어요."
+        : "상용 마켓 소재를 복제하거나 알아볼 수 있게 변형한 자료가 아님을 확인했어요.",
     },
     {
       id: "source",
       passed: sourcePassed,
       label: "출처 원문",
       message: sourcePassed
-        ? "필요한 출처 원문이 확인되었습니다."
-        : "외부 라이선스 자료는 원문 URL 또는 식별 가능한 출처가 필요합니다.",
+        ? "필요한 출처 원문을 확인했어요."
+        : "외부 라이선스 자료는 원문 URL이나 확인할 수 있는 출처가 필요해요.",
     },
     {
       id: "redistribution",
       passed: redistributionPassed,
       label: "재배포 허가",
       message: redistributionPassed
-        ? "재배포 가능한 권리 근거를 확인했습니다."
-        : "무료 사용과 재배포 허가는 다릅니다. 재배포 근거를 첨부하세요.",
+        ? "재배포할 수 있는 권리 근거를 확인했어요."
+        : "무료 사용과 재배포 허가는 달라요. 재배포 근거를 첨부하세요.",
     },
   ];
 

@@ -218,7 +218,7 @@ export function validateStudioPublishPreflight(
         issue(
           "warning",
           "TAG_DUPLICATE",
-          `같은 태그가 중복되었습니다: ${tag.trim()}`,
+          `같은 태그를 두 번 넣었어요: ${tag.trim()}`,
           `tags[${index}]`
         )
       );
@@ -231,7 +231,7 @@ export function validateStudioPublishPreflight(
       issue(
         "warning",
         "TAGS_MISSING",
-        "검색과 작품 발견을 돕는 태그가 없습니다.",
+        "독자가 검색으로 작품을 찾을 수 있게 돕는 태그가 없어요.",
         "tags"
       )
     );
@@ -247,7 +247,7 @@ export function validateStudioPublishPreflight(
       issue(
         "warning",
         "EDITORIAL_COMMENTS_OPEN",
-        `해결되지 않은 문서 댓글이 ${openCommentThreads}개 있습니다. 게시 전 반영 여부를 확인하세요.`,
+        `해결되지 않은 문서 댓글이 ${openCommentThreads}개 있어요. 게시하기 전에 반영했는지 확인하세요.`,
         "editorial.openCommentThreads"
       )
     );
@@ -269,14 +269,14 @@ export function validateStudioPublishPreflight(
     const pageId = page.id.trim();
     if (!pageId) {
       issues.push(
-        issue("error", "PAGE_ID_REQUIRED", "페이지 식별자가 비어 있습니다.", `${pagePath}.id`)
+        issue("error", "PAGE_ID_REQUIRED", "페이지 ID가 비어 있어요.", `${pagePath}.id`)
       );
     } else if (pageIds.has(pageId)) {
       issues.push(
         issue(
           "error",
           "PAGE_ID_DUPLICATE",
-          `페이지 식별자가 중복되었습니다: ${pageId}`,
+          `페이지 ID가 겹쳐요: ${pageId}`,
           `${pagePath}.id`
         )
       );
@@ -289,7 +289,7 @@ export function validateStudioPublishPreflight(
         issue(
           "error",
           "PAGE_CHANGES_REQUESTED",
-          "수정 요청 상태인 페이지가 있어 게시 전에 검토 반영이 필요합니다.",
+          "수정 요청 상태인 페이지가 있어요. 게시하기 전에 검토 내용을 반영하세요.",
           `${pagePath}.reviewStatus`
         )
       );
@@ -298,7 +298,7 @@ export function validateStudioPublishPreflight(
         issue(
           "warning",
           "PAGE_NOT_APPROVED",
-          "아직 승인되지 않은 페이지가 있습니다.",
+          "아직 승인받지 않은 페이지가 있어요.",
           `${pagePath}.reviewStatus`
         )
       );
@@ -307,7 +307,7 @@ export function validateStudioPublishPreflight(
         issue(
           "warning",
           "APPROVED_PAGE_UNLOCKED",
-          "승인된 페이지가 편집 잠금 해제 상태입니다. 내보내기 전 최종 변경 여부를 확인하세요.",
+          "승인된 페이지의 편집 잠금이 풀려 있어요. 내보내기 전에 마지막으로 바뀐 내용이 없는지 확인하세요.",
           `${pagePath}.reviewLocked`
         )
       );
@@ -318,7 +318,7 @@ export function validateStudioPublishPreflight(
         issue(
           "error",
           "PAGE_WITHOUT_IMAGE",
-          "렌더링된 이미지가 없는 페이지는 게시할 수 없습니다.",
+          "렌더링한 이미지가 없는 페이지는 게시할 수 없어요.",
           `${pagePath}.images`
         )
       );
@@ -329,14 +329,14 @@ export function validateStudioPublishPreflight(
       const imageId = image.id.trim();
       if (!imageId) {
         issues.push(
-          issue("error", "IMAGE_ID_REQUIRED", "이미지 식별자가 비어 있습니다.", `${imagePath}.id`)
+          issue("error", "IMAGE_ID_REQUIRED", "이미지 ID가 비어 있어요.", `${imagePath}.id`)
         );
       } else if (imageIds.has(imageId)) {
         issues.push(
           issue(
             "error",
             "IMAGE_ID_DUPLICATE",
-            `이미지 식별자가 중복되었습니다: ${imageId}`,
+            `이미지 ID가 겹쳐요: ${imageId}`,
             `${imagePath}.id`
           )
         );
@@ -350,7 +350,7 @@ export function validateStudioPublishPreflight(
           issue(
             "warning",
             "IMAGE_TYPE_MISSING",
-            "이미지 형식 정보가 없어 업로드 호환성을 확인할 수 없습니다.",
+            "이미지 형식 정보가 없어 업로드 호환성을 확인할 수 없어요.",
             `${imagePath}.mimeType`
           )
         );
@@ -359,7 +359,7 @@ export function validateStudioPublishPreflight(
           issue(
             "error",
             "IMAGE_TYPE_UNSUPPORTED",
-            "ToonStudio 게시용 이미지는 PNG, JPEG 또는 WebP 형식이어야 합니다.",
+            "ToonStudio에 게시할 이미지는 PNG, JPEG, WebP 형식이어야 해요.",
             `${imagePath}.mimeType`
           )
         );
@@ -371,7 +371,7 @@ export function validateStudioPublishPreflight(
           issue(
             "warning",
             "IMAGE_DIMENSIONS_MISSING",
-            "이미지 크기 정보가 없어 화면 방향과 플랫폼 호환성을 확인할 수 없습니다.",
+            "이미지 크기 정보가 없어 화면 방향과 플랫폼 호환성을 확인할 수 없어요.",
             image.width === undefined ? `${imagePath}.width` : `${imagePath}.height`
           )
         );
@@ -380,7 +380,7 @@ export function validateStudioPublishPreflight(
           issue(
             "error",
             "IMAGE_DIMENSIONS_INVALID",
-            "이미지 너비와 높이는 0보다 큰 유한한 값이어야 합니다.",
+            "이미지 너비와 높이는 0보다 큰 숫자여야 해요.",
             imagePath
           )
         );
@@ -391,7 +391,7 @@ export function validateStudioPublishPreflight(
             issue(
               "warning",
               "VERTICAL_IMAGE_RECOMMENDED",
-              `${profile === "webtoon" ? "WEBTOON" : "Tapas"} 세로 스크롤 게시에는 세로형 이미지가 권장됩니다.`,
+              `${profile === "webtoon" ? "WEBTOON" : "Tapas"} 세로 스크롤 게시에는 세로형 이미지를 권장해요.`,
               imagePath
             )
           );
@@ -404,7 +404,7 @@ export function validateStudioPublishPreflight(
             issue(
               "warning",
               "IMAGE_BYTE_SIZE_MISSING",
-              "파일 용량 정보가 없어 대상 플랫폼의 현재 용량 제한을 확인할 수 없습니다.",
+              "파일 용량 정보가 없어 대상 플랫폼의 현재 용량 제한을 확인할 수 없어요.",
               `${imagePath}.byteSize`
             )
           );
@@ -414,7 +414,7 @@ export function validateStudioPublishPreflight(
           issue(
             "error",
             "IMAGE_BYTE_SIZE_INVALID",
-            "이미지 파일 용량은 0보다 큰 유한한 값이어야 합니다.",
+            "이미지 파일 용량은 0보다 큰 숫자여야 해요.",
             `${imagePath}.byteSize`
           )
         );
@@ -429,7 +429,7 @@ export function validateStudioPublishPreflight(
       issue(
         "warning",
         "IMAGE_WIDTHS_INCONSISTENT",
-        "세로 스크롤 이미지의 폭이 서로 달라 이어 읽을 때 경계가 어긋날 수 있습니다.",
+        "세로 스크롤 이미지의 폭이 서로 달라 이어 읽을 때 경계가 어긋날 수 있어요.",
         "pages"
       )
     );
@@ -442,7 +442,7 @@ export function validateStudioPublishPreflight(
         issue(
           "error",
           "EPISODE_NUMBER_INVALID",
-          "회차 번호는 1 이상의 정수여야 합니다.",
+          "회차 번호는 1 이상의 정수여야 해요.",
           "episode.episodeNumber"
         )
       );
@@ -468,7 +468,7 @@ export function validateStudioPublishPreflight(
             issue(
               "error",
               "EPISODE_PAGE_ID_REQUIRED",
-              "회차 순서에 비어 있는 페이지 식별자가 있습니다.",
+              "회차 순서에 ID가 비어 있는 페이지가 있어요.",
               `episode.pageIds[${index}]`
             )
           );
@@ -483,7 +483,7 @@ export function validateStudioPublishPreflight(
           issue(
             "error",
             "EPISODE_PAGE_UNKNOWN",
-            `회차가 참조하는 페이지를 패키지에서 찾을 수 없습니다: ${unknownPageId}`,
+            `회차가 가리키는 페이지를 패키지에서 찾을 수 없어요: ${unknownPageId}`,
             "episode.pageIds"
           )
         );
@@ -493,7 +493,7 @@ export function validateStudioPublishPreflight(
           issue(
             "error",
             "EPISODE_PAGE_DUPLICATE",
-            `회차 순서에 같은 페이지가 중복되었습니다: ${duplicatePageId}`,
+            `회차 순서에 같은 페이지가 두 번 들어 있어요: ${duplicatePageId}`,
             "episode.pageIds"
           )
         );
@@ -504,7 +504,7 @@ export function validateStudioPublishPreflight(
         issue(
           "warning",
           "EPISODE_NOT_READY",
-          "회차가 아직 발행 준비 상태가 아닙니다. 게시 전 내용을 확정하세요.",
+          "회차가 아직 발행 준비 상태가 아니에요. 게시하기 전에 내용을 확정하세요.",
           "episode.status"
         )
       );
@@ -521,7 +521,7 @@ export function validateStudioPublishPreflight(
       issue(
         "error",
         "AI_METADATA_INCONSISTENT",
-        "AI 생성 이미지가 있으므로 AI 사용 유형을 generated로 표시해야 합니다.",
+        "AI로 생성한 이미지가 있으니 AI 사용 유형을 generated로 표시해야 해요.",
         "aiContent.usage"
       )
     );
@@ -531,7 +531,7 @@ export function validateStudioPublishPreflight(
       issue(
         "error",
         "AI_METADATA_INCONSISTENT",
-        "AI 보조 이력이 있으므로 AI 사용 유형을 assisted 또는 generated로 표시해야 합니다.",
+        "AI 보조 이력이 있으니 AI 사용 유형을 assisted나 generated로 표시해야 해요.",
         "aiContent.usage"
       )
     );
@@ -542,7 +542,7 @@ export function validateStudioPublishPreflight(
       issue(
         "warning",
         "AI_DISCLOSURE_MISSING",
-        "게시 패키지에 포함할 AI 사용 고지가 없습니다.",
+        "게시 패키지에 넣을 AI 사용 고지가 없어요.",
         "aiContent.disclosure"
       )
     );
@@ -553,7 +553,7 @@ export function validateStudioPublishPreflight(
       issue(
         "warning",
         "AI_PROVENANCE_MISSING",
-        "AI 생성·수정 이력이 없어 게시 후 제작 과정을 확인하기 어렵습니다.",
+        "AI 생성·수정 이력이 없어 게시한 뒤 제작 과정을 확인하기 어려워요.",
         "aiContent.provenance"
       )
     );
@@ -564,7 +564,7 @@ export function validateStudioPublishPreflight(
       issue(
         "error",
         "TAPAS_AI_GENERATED_CONTENT_PROHIBITED",
-        "현재 Tapas 정책상 AI 생성 콘텐츠는 게시할 수 없습니다.",
+        "현재 Tapas 정책에 따라 AI로 생성한 콘텐츠는 게시할 수 없어요.",
         "aiContent.usage"
       )
     );

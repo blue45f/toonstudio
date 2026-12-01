@@ -52,16 +52,16 @@ async function loadStudioVoiceIcePolicy(
     );
     const parsed = StudioVoiceIcePolicyResponseSchema.safeParse(response);
     if (!parsed.success) {
-      throw new Error("서버가 안전한 음성 연결 설정을 반환하지 않았습니다.");
+      throw new Error("서버가 안전한 음성 연결 설정을 보내 주지 않았어요.");
     }
     return parsed.data;
   } catch (error) {
-    throw await toApiError(error, "음성 연결 설정을 불러오지 못했습니다.");
+    throw await toApiError(error, "음성 연결 설정을 불러오지 못했어요.");
   }
 }
 
 function voicePolicyAbortError(): Error {
-  const error = new Error("음성 연결 설정 요청이 취소되었습니다.");
+  const error = new Error("음성 연결 설정 요청을 취소했어요.");
   error.name = "AbortError";
   return error;
 }
@@ -70,7 +70,7 @@ function defaultCreatePeerConnection(
   configuration: RTCConfiguration
 ): RTCPeerConnection {
   if (typeof RTCPeerConnection !== "function") {
-    throw new Error("이 브라우저는 WebRTC 음성 통화를 지원하지 않습니다.");
+    throw new Error("이 브라우저에서는 WebRTC 음성 통화를 쓸 수 없어요.");
   }
   return new RTCPeerConnection(configuration);
 }
@@ -143,14 +143,14 @@ class BrowserStudioVoiceIcePolicyLease implements StudioVoiceIcePolicyLease {
 
   createPeerConnection = (): RTCPeerConnection => {
     if (this.closed) {
-      throw new Error("실시간 연결 설정이 이미 종료되었습니다.");
+      throw new Error("실시간 연결 설정이 이미 끝났어요.");
     }
     if (
       this.policy.mode === "turn" &&
       (this.localExpiresAt === null || this.localExpiresAt <= this.now())
     ) {
       void this.refresh();
-      throw new Error("실시간 중계 연결 자격 증명이 만료되었습니다. 잠시 뒤 다시 시도해 주세요.");
+      throw new Error("실시간 중계 연결의 인증 정보가 만료됐어요. 잠시 뒤 다시 시도해 주세요.");
     }
     const connection = this.createConnection(rtcConfiguration(this.policy));
     this.peerConnections.add(connection);
@@ -209,7 +209,7 @@ class BrowserStudioVoiceIcePolicyLease implements StudioVoiceIcePolicyLease {
         if (this.closed) return;
         const parsed = StudioVoiceIcePolicyResponseSchema.safeParse(response);
         if (!parsed.success) {
-          throw new Error("서버가 안전한 음성 연결 설정을 반환하지 않았습니다.");
+          throw new Error("서버가 안전한 음성 연결 설정을 보내 주지 않았어요.");
         }
         this.policy = parsed.data;
         this.localExpiresAt = this.localPolicyExpiry(parsed.data);
@@ -301,7 +301,7 @@ export async function acquireStudioVoiceIcePolicyLease(
   if (dependencies.signal?.aborted) throw voicePolicyAbortError();
   const policy = StudioVoiceIcePolicyResponseSchema.safeParse(response);
   if (!policy.success) {
-    throw new Error("서버가 안전한 음성 연결 설정을 반환하지 않았습니다.");
+    throw new Error("서버가 안전한 음성 연결 설정을 보내 주지 않았어요.");
   }
   return new BrowserStudioVoiceIcePolicyLease(
     workId,

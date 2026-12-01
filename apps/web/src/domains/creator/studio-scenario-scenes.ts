@@ -230,22 +230,22 @@ export function parseScenarioScenesResponse(
   raw: string
 ): { ok: true; data: ScenarioScenesPlan } | { ok: false; error: string } {
   const jsonText = extractJsonObjectLiteral(raw);
-  if (!jsonText) return { ok: false, error: "응답에서 장면 구성(JSON 객체)을 찾을 수 없습니다." };
+  if (!jsonText) return { ok: false, error: "응답에서 장면 구성(JSON 객체)을 찾지 못했어요." };
 
   let parsed: unknown;
   try {
     parsed = JSON.parse(jsonText);
   } catch {
-    return { ok: false, error: "장면 구성 응답을 해석하지 못했습니다(JSON 형식이 아닙니다)." };
+    return { ok: false, error: "장면 구성 응답이 JSON 형식이 아니라서 해석하지 못했어요." };
   }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    return { ok: false, error: "장면 구성 응답 형식이 올바르지 않습니다(JSON 객체가 아닙니다)." };
+    return { ok: false, error: "장면 구성 응답이 JSON 객체가 아니에요." };
   }
 
   const obj = parsed as Record<string, unknown>;
   const scenesRaw = obj.scenes;
   if (!Array.isArray(scenesRaw) || scenesRaw.length === 0) {
-    return { ok: false, error: "장면 구성 응답에 장면(scenes) 목록이 없습니다." };
+    return { ok: false, error: "장면 구성 응답에 장면(scenes) 목록이 없어요." };
   }
 
   const scenes: ScenarioSceneDraft[] = [];
@@ -266,7 +266,7 @@ export function parseScenarioScenesResponse(
     });
   }
   if (scenes.length === 0) {
-    return { ok: false, error: "장면 구성 응답에서 유효한 장면을 찾지 못했습니다." };
+    return { ok: false, error: "장면 구성 응답에서 쓸 수 있는 장면을 찾지 못했어요." };
   }
 
   const characterDescription = typeof obj.characterDescription === "string" ? obj.characterDescription.trim() : "";

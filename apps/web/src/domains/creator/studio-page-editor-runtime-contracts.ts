@@ -148,13 +148,13 @@ export const STUDIO_INTERCHANGE_IMPORT_PLACEMENT_CHOICES = Object.freeze([
   Object.freeze({
     id: "new-page",
     label: "새 페이지로 추가",
-    description: "현재 원고를 건드리지 않고 다음 페이지에 원본 크기와 레이어 순서를 적용합니다.",
+    description: "현재 원고는 그대로 두고, 다음 페이지에 원본 크기와 레이어 순서대로 넣어요.",
     recommended: true,
   }),
   Object.freeze({
     id: "current-page",
     label: "현재 페이지 위에 배치",
-    description: "현재 레이어를 유지한 채 가져온 레이어를 맨 위에 추가하고 필요한 경우 페이지 높이를 늘립니다.",
+    description: "현재 레이어는 그대로 두고 가져온 레이어를 맨 위에 추가해요. 필요하면 페이지 높이를 늘려요.",
   }),
 ]);
 
@@ -162,13 +162,13 @@ export const STUDIO_WILL_V1_IMPORT_PLACEMENT_CHOICES = Object.freeze([
   Object.freeze({
     id: "new-page",
     label: "새 페이지에 추가",
-    description: "현재 원고를 건드리지 않고 검증된 선을 다음 페이지에 추가합니다.",
+    description: "현재 원고는 그대로 두고, 확인을 마친 선을 다음 페이지에 추가해요.",
     recommended: true,
   }),
   Object.freeze({
     id: "current-page",
     label: "현재 페이지에 추가",
-    description: "현재 요소를 유지한 채 검증된 선을 맨 위에 추가합니다.",
+    description: "현재 요소는 그대로 두고, 확인을 마친 선을 맨 위에 추가해요.",
   }),
 ]);
 

@@ -55,7 +55,7 @@ export function createStudioHealCloneModuleWorker(): StudioHealCloneWorkerLike |
   }) as unknown as StudioHealCloneWorkerLike;
 }
 
-function createAbortError(message = "복구 브러시 계산을 취소했습니다."): Error {
+function createAbortError(message = "복구 브러시 계산을 취소했어요."): Error {
   if (typeof DOMException === "function") return new DOMException(message, "AbortError");
   const error = new Error(message);
   error.name = "AbortError";
@@ -63,7 +63,7 @@ function createAbortError(message = "복구 브러시 계산을 취소했습니�
 }
 
 function createTimeoutError(): Error {
-  const error = new Error("복구 브러시 Worker가 제한 시간 안에 완료되지 않았습니다.");
+  const error = new Error("복구 브러시 Worker가 제한 시간 안에 완료되지 않았어요.");
   error.name = "TimeoutError";
   return error;
 }
@@ -194,7 +194,7 @@ function runHealCloneWithWorker(
       createWorkerUnavailableError(message, cause),
     ));
     const rejectMalformedResponse = () => finish(() => reject(
-      new Error("복구 브러시 Worker가 알 수 없는 응답을 반환했습니다."),
+      new Error("복구 브러시 Worker가 알 수 없는 응답을 반환했어요."),
     ));
     const onOperationTimeout = () => finish(() => reject(createTimeoutError()));
 
@@ -218,7 +218,7 @@ function runHealCloneWithWorker(
         finish(() => reject(
           error instanceof Error
             ? error
-            : new Error("복구 브러시 Worker로 픽셀 소유권을 전송하지 못했습니다."),
+            : new Error("복구 브러시 Worker로 픽셀 소유권을 전송하지 못했어요."),
         ));
       }
     };
@@ -238,7 +238,7 @@ function runHealCloneWithWorker(
         return;
       }
       if (!requestPosted) {
-        finish(() => reject(new Error("복구 브러시 Worker가 준비 전에 결과를 반환했습니다.")));
+        finish(() => reject(new Error("복구 브러시 Worker가 준비 전에 결과를 반환했어요.")));
         return;
       }
       if (response.type === "studio-heal-clone/failure") {
@@ -264,7 +264,7 @@ function runHealCloneWithWorker(
           response.dst.width !== request.dst.width
           || response.dst.height !== request.dst.height
         ) {
-          throw new RangeError("복구 브러시 Worker 결과 크기가 요청과 일치하지 않습니다.");
+          throw new RangeError("복구 브러시 Worker 결과 크기가 요청과 일치하지 않아요.");
         }
       } catch (error) {
         finish(() => reject(error));
@@ -279,7 +279,7 @@ function runHealCloneWithWorker(
       event.preventDefault?.();
       if (!requestPosted) {
         rejectWorkerUnavailable(
-          "복구 브러시 Worker가 준비되기 전에 사용할 수 없게 되었습니다.",
+          "복구 브러시 Worker가 준비되기 전에 사용할 수 없게 됐어요.",
           event.error ?? event.message,
         );
         return;
@@ -287,7 +287,7 @@ function runHealCloneWithWorker(
       // 픽셀 버퍼가 이미 전송(detach)됐으므로 직접 실행으로 되돌리지 않고 이 Worker epoch를 폐기한다.
       const error = event.error instanceof Error
         ? event.error
-        : new Error(event.message || "복구 브러시 Worker 실행 중 오류가 발생했습니다.");
+        : new Error(event.message || "복구 브러시 Worker 실행 중 오류가 발생했어요.");
       finish(() => reject(error));
     };
 
@@ -301,7 +301,7 @@ function runHealCloneWithWorker(
       postRequest();
     } else {
       readyTimer = setTimeout(
-        () => rejectWorkerUnavailable("복구 브러시 Worker 준비 시간이 초과되었습니다."),
+        () => rejectWorkerUnavailable("복구 브러시 Worker 준비 시간이 초과됐어요."),
         boundedTimeout(options.readyTimeoutMilliseconds, DEFAULT_READY_TIMEOUT_MS),
       );
     }
@@ -401,7 +401,7 @@ function runHealCloneWithSharedModuleWorker(
     }
     const worker = sharedHealCloneWorker;
     if (!worker) {
-      throw createWorkerUnavailableError("복구 브러시 Worker를 만들 수 없습니다.", creationError);
+      throw createWorkerUnavailableError("복구 브러시 Worker를 만들 수 없어요.", creationError);
     }
     const epoch = sharedHealCloneWorkerEpoch;
     const controller = new AbortController();
@@ -450,14 +450,14 @@ export async function runStudioHealCloneWorker(
     return runHealCloneWithSharedModuleWorker(cloneSafe, options);
   }
   const factory = options.workerFactory;
-  if (!factory) throw createWorkerUnavailableError("복구 브러시 Worker를 만들 수 없습니다.");
+  if (!factory) throw createWorkerUnavailableError("복구 브러시 Worker를 만들 수 없어요.");
 
   let worker: StudioHealCloneWorkerLike | null;
   try {
     worker = factory();
   } catch (error) {
-    throw createWorkerUnavailableError("복구 브러시 Worker를 만들 수 없습니다.", error);
+    throw createWorkerUnavailableError("복구 브러시 Worker를 만들 수 없어요.", error);
   }
-  if (!worker) throw createWorkerUnavailableError("복구 브러시 Worker를 만들 수 없습니다.");
+  if (!worker) throw createWorkerUnavailableError("복구 브러시 Worker를 만들 수 없어요.");
   return runHealCloneWithWorker(worker, cloneSafe, options);
 }

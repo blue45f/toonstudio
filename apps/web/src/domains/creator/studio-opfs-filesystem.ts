@@ -579,7 +579,7 @@ export async function selectStudioOpfsFileSystem(
         fs: native,
         kind: "opfs",
         durability: "durable",
-        reason: "OPFS를 사용해요. 자산 보관함을 이 기기에 영구 저장합니다.",
+        reason: "OPFS를 사용해요. 자산 보관함을 이 기기에 영구 저장해요.",
         cause: null,
       };
     } catch (cause) {
@@ -592,8 +592,8 @@ export async function selectStudioOpfsFileSystem(
     kind: "memory",
     durability: "memory-only",
     reason:
-      "OPFS 영구 저장소를 열 수 없어 이번 탭 메모리에서만 자산을 유지해요. "
-      + "창을 닫거나 새로고침하면 사라집니다.",
+      "OPFS 영구 저장소를 열 수 없어 이번 탭 메모리에서만 파일을 유지해요. "
+      + "창을 닫거나 새로고침하면 사라져요.",
     cause: unavailableCause,
   };
 }

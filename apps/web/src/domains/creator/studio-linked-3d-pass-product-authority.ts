@@ -45,14 +45,14 @@ export async function acquireStudioLinked3dPassProductAuthority(): Promise<
     if (!locks || typeof locks.request !== "function") {
       throw new StudioLinked3dPassAuthorityError(
         "opfs-unavailable",
-        "Web Locks가 없어 연결형 3D pass OPFS를 탭 간 안전하게 갱신할 수 없습니다.",
+        "Web Locks가 없어 연결형 3D pass OPFS를 탭 간 안전하게 갱신할 수 없어요.",
       );
     }
     const manager = navigatorValue?.storage as StudioOpfsStorageManagerLike | undefined;
     if (!manager || typeof manager.getDirectory !== "function") {
       throw new StudioLinked3dPassAuthorityError(
         "opfs-unavailable",
-        "이 브라우저에는 연결형 3D pass용 OPFS가 없습니다.",
+        "이 브라우저에는 연결형 3D pass용 OPFS가 없어요.",
       );
     }
     const store = createStudioOpfsAssetStore({
@@ -71,7 +71,7 @@ export async function acquireStudioLinked3dPassProductAuthority(): Promise<
     } catch (cause) {
       throw new StudioLinked3dPassAuthorityError(
         "opfs-unavailable",
-        "연결형 3D pass OPFS를 열지 못했습니다.",
+        "연결형 3D pass OPFS를 열지 못했어요.",
         cause,
       );
     }
@@ -87,7 +87,7 @@ export async function acquireStudioLinked3dPassProductAuthority(): Promise<
         if (!canonicalOwner || canonicalOwner !== owner) {
           throw new StudioLinked3dPassAuthorityError(
             "invalid-input",
-            "연결형 3D pass owner ID가 올바르지 않습니다.",
+            "연결형 3D pass owner ID가 올바르지 않아요.",
           );
         }
         return locks.request(

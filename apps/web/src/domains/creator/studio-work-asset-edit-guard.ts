@@ -1,7 +1,7 @@
 import { parseStudioWorkAssetSourceUri } from "@/shared/lib/studio-work-asset-contract";
 
 export const STUDIO_WORK_ASSET_DESTRUCTIVE_EDIT_REASON =
-  "팀 에셋 원본은 안전한 버전 교체가 준비될 때까지 픽셀을 직접 굽는 편집을 사용할 수 없어요. 배치·필터 같은 비파괴 편집을 이용해 주세요.";
+  "팀 소재 원본은 안전하게 버전을 바꿀 수 있을 때까지 픽셀을 직접 바꾸는 편집을 쓸 수 없어요. 배치나 필터처럼 원본을 건드리지 않는 편집을 써 주세요.";
 
 export function studioWorkAssetDestructiveEditReason(element: {
   id: string;

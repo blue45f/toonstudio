@@ -99,9 +99,9 @@ const LIQUIFY_MAX_RADIAL_SCALE_DELTA = 0.45;
 
 function createLiquifyAbortError(): Error {
   if (typeof DOMException === "function") {
-    return new DOMException("리퀴파이 계산을 취소했습니다.", "AbortError");
+    return new DOMException("리퀴파이 계산을 취소했어요.", "AbortError");
   }
-  const error = new Error("리퀴파이 계산을 취소했습니다.");
+  const error = new Error("리퀴파이 계산을 취소했어요.");
   error.name = "AbortError";
   return error;
 }

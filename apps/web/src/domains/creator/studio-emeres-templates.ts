@@ -417,7 +417,7 @@ export const EMERES_TEMPLATES: EmeresTemplate[] = [
   { id: "emeres_shoulder_arm", label: "어깨동무", category: "관계", svg: tplShoulderArm(), width: 720, height: 520, tip: "절친 케미 컷. 두른 팔 라인을 따라 소매 주름을 그리면 자연스러워요." },
   { id: "emeres_back_hug", label: "백허그", category: "관계", svg: tplBackHug(), width: 720, height: 520, tip: "로맨스 명장면. 감싸는 팔 곡선을 살리고 앞 인물 표정에 집중하세요." },
   { id: "emeres_hold_hands", label: "손 잡기", category: "관계", svg: tplHoldHands(), width: 720, height: 520, tip: "맞잡은 손 원을 두 손으로 디테일업. 설렘 효과선과 같이 쓰면 좋아요." },
-  { id: "emeres_headpat", label: "머리 쓰다듬기", category: "관계", svg: tplHeadpat(), width: 720, height: 540, tip: "키 차이 연출 컷. 점선 아치는 쓰담쓰담 모션 가이드입니다." },
+  { id: "emeres_headpat", label: "머리 쓰다듬기", category: "관계", svg: tplHeadpat(), width: 720, height: 540, tip: "키 차이 연출 컷. 점선 아치는 쓰담쓰담 모션 가이드예요." },
   { id: "emeres_kabedon", label: "벽치기(벽쿵)", category: "관계", svg: tplKabedon(), width: 720, height: 540, tip: "벽 라인은 패널 테두리에 맞춰도 OK. 손 위치의 '쿵' 효과를 추가해 보세요." },
   { id: "emeres_piggyback", label: "업기(피기백)", category: "관계", svg: tplPiggyback(), width: 720, height: 560, tip: "업힌 인물의 팔·다리 곡선을 따라 그리면 무게감이 살아나요." },
   // ── 감정 ──
@@ -435,12 +435,12 @@ export const EMERES_TEMPLATES: EmeresTemplate[] = [
   { id: "emeres_desk_study", label: "책상 공부", category: "일상", svg: tplDeskStudy(), width: 720, height: 520, tip: "스탠드·책 가이드 포함. 시험 기간 에피소드에 활용하세요." },
   { id: "emeres_window_seat", label: "창가에 앉기", category: "일상", svg: tplWindowSeat(), width: 720, height: 560, tip: "창틀 십자선 기준으로 밤하늘이나 노을을 채워 보세요." },
   // ── 액션 ──
-  { id: "emeres_run_dash", label: "전력 질주", category: "액션", svg: tplRunDash(), width: 720, height: 540, tip: "지각 위기 컷. 뒤쪽 점선 위에 속도선 에셋을 겹치면 박력 UP." },
+  { id: "emeres_run_dash", label: "전력 질주", category: "액션", svg: tplRunDash(), width: 720, height: 540, tip: "지각 위기 컷. 뒤쪽 점선 위에 속도선 소재를 겹치면 박력이 살아나요." },
   { id: "emeres_fight_face_off", label: "싸움 대치 구도", category: "액션", svg: tplFightFaceOff(), width: 720, height: 540, tip: "결투 직전 긴장 컷. 가운데 번개 라인이 대립 표식이에요." },
   { id: "emeres_punch_impact", label: "펀치 임팩트", category: "액션", svg: tplPunchImpact(), width: 720, height: 540, tip: "타격점의 방사선을 진하게 따면 액션 만화 한 컷 완성." },
   { id: "emeres_jump_air", label: "점프(공중)", category: "액션", svg: tplJumpAir(), width: 480, height: 560, tip: "바닥 그림자 타원이 높이감을 만들어요. 머리카락을 위로 날리면 효과적." },
   { id: "emeres_chase", label: "추격전", category: "액션", svg: tplChase(), width: 720, height: 540, tip: "쫓는 손이 닿을 듯 말 듯한 거리. 흙먼지 원을 구름처럼 키워 보세요." },
-  { id: "emeres_reaction_4cut", label: "4컷 리액션 틀", category: "감정", svg: tplReaction4Cut(), width: 720, height: 720, tip: "평온→놀람→기쁨→분노 4단 리액션. 같은 캐릭터로 표정만 바꿔 그리세요." },
+  { id: "emeres_reaction_4cut", label: "4컷 리액션 틀", category: "감정", svg: tplReaction4Cut(), width: 720, height: 720, tip: "평온, 놀람, 기쁨, 분노로 이어지는 4단 리액션. 같은 캐릭터로 표정만 바꿔 그리세요." },
 ];
 
 // 카테고리별 그룹(피커 섹션용) — 빈 카테고리는 제외.

@@ -311,7 +311,7 @@ describe("studio upload hydration safety", () => {
     ).toThrow(/15MB.*나눠/);
     const circular: Record<string, unknown> = {};
     circular.self = circular;
-    expect(() => assertStudioUploadJsonPayloadSize(circular)).toThrow(/직렬화/);
+    expect(() => assertStudioUploadJsonPayloadSize(circular)).toThrow(/JSON으로 변환/);
   });
 
   it("저장 응답도 시작 계정·작품과 증가한 revision을 교차 확인한다", () => {

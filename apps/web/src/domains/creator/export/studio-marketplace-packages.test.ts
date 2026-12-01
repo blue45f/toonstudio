@@ -362,7 +362,7 @@ describe("studio marketplace import and manifest", () => {
     expect(manifest.contentIncluded).toBe(false);
     expect(manifest.package.license.redistributionAllowed).toBe(true);
     expect(manifest.package.includedItems).toHaveLength(1);
-    expect(manifest.notice).toContain("구매 파일");
+    expect(manifest.notice).toContain("구매한 파일");
   });
 });
 
@@ -381,7 +381,7 @@ describe("studio marketplace runtime compatibility", () => {
       code: "studio-version-too-old",
     });
     expect(decision.reason).toContain("Studio 2.0.0 이상");
-    expect(decision.reason).toContain("현재 버전은 1.4.3");
+    expect(decision.reason).toContain("현재 버전 1.4.3");
     expect(decision.reason).toContain("업데이트");
   });
 
@@ -466,7 +466,7 @@ describe("studio marketplace runtime compatibility", () => {
       verified: false,
       code: "compatibility-sources-unavailable",
     });
-    expect(unverified.reason).toContain("권위 있는 값이 없어");
+    expect(unverified.reason).toContain("믿을 만한 값이 없어");
   });
 
   it("fails closed when supplied version or manifest compatibility data is invalid", () => {

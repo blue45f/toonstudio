@@ -102,15 +102,15 @@ const KIND_SUBJECTS: Record<PublishVerdictKind, string> = {
 
 const DEFAULT_CLOSING_MESSAGES: Record<Exclude<PublishVerdictStatus, "in-review">, string> = {
   passed:
-    "판정이 끝났습니다. 통과를 축하합니다 — 이번 결과물은 포트폴리오에 등록돼 다음 기회의 근거가 됩니다.",
+    "판정이 끝났어요. 통과를 축하해요. 이번 결과물은 포트폴리오에 등록돼 다음 기회에 근거가 돼요.",
   "needs-revision":
-    "보완 요청으로 이번 판정이 마무리됐습니다. 지적된 부분을 고쳐 다시 제출하면 새 판정 주기가 시작됩니다. 기존 제출물은 포트폴리오에 그대로 남습니다.",
+    "보완 요청으로 이번 판정이 마무리됐어요. 지적받은 부분을 고쳐 다시 제출하면 새 판정이 시작돼요. 기존 제출물은 포트폴리오에 그대로 남아요.",
   closed:
-    "이번 회차는 종료됐습니다. 참여해 주셔서 감사합니다. 제출한 결과물은 삭제되지 않고 포트폴리오에 그대로 남습니다.",
+    "이번 회차는 끝났어요. 참여해 주셔서 고마워요. 제출한 결과물은 지워지지 않고 포트폴리오에 그대로 남아요.",
 };
 
 export const PUBLISH_VERDICT_PORTFOLIO_NOTE =
-  "중단하거나 종료돼도 지금까지 만든 결과물은 포트폴리오에 그대로 남습니다.";
+  "중단하거나 종료돼도 지금까지 만든 결과물은 포트폴리오에 그대로 남아요.";
 
 const verdictDateFormatter = new Intl.DateTimeFormat("ko-KR", {
   timeZone: "Asia/Seoul",
@@ -169,11 +169,11 @@ export function resolvePublishVerdictView(
 
   const headline = terminal
     ? input.status === "passed"
-      ? `${subject} 판정이 끝났습니다 — 통과했어요.`
+      ? `${subject} 판정 결과, 통과했어요.`
       : input.status === "needs-revision"
-        ? `${subject} 판정이 끝났습니다 — 보완이 필요해요.`
-        : `${subject} 흐름이 종료됐습니다.`
-    : `${subject}이 접수됐고 판정을 기다리고 있어요.`;
+        ? `${subject} 판정 결과, 보완이 필요해요.`
+        : `${subject} 과정이 끝났어요.`
+    : `${subject} 접수가 끝났고 판정을 기다리고 있어요.`;
 
   let nextFeedbackAt: string | null = null;
   let nextFeedbackOverdue = false;
@@ -184,12 +184,12 @@ export function resolvePublishVerdictView(
     if (nextFeedbackAt && formatted) {
       nextFeedbackOverdue = Date.parse(nextFeedbackAt) < now.getTime();
       nextFeedbackLabel = nextFeedbackOverdue
-        ? `다음 피드백·판단 시점: ${formatted}까지였어요. 예정보다 늦어지고 있어 새 시점이 확정되는 대로 알려드립니다.`
+        ? `다음 피드백·판단 시점: ${formatted}까지였어요. 예정보다 늦어지고 있어 새 시점이 정해지는 대로 알려 드릴게요.`
         : `다음 피드백·판단 시점: ${formatted}까지`;
     } else {
       // 시점을 산출할 재료가 없어도 빈칸으로 두지 않는다 — 단절 구간을 만들지 않는 것이 계약이다.
       nextFeedbackLabel =
-        "다음 피드백·판단 시점은 정해지는 대로 이 화면에 바로 표시됩니다. 그 전에는 접수 상태가 그대로 유지됩니다.";
+        "다음 피드백·판단 시점은 정해지는 대로 이 화면에 바로 표시돼요. 그 전까지는 접수 상태가 그대로 유지돼요.";
     }
   }
 

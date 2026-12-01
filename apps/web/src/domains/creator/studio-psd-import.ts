@@ -881,7 +881,7 @@ export async function importPsdFile(
       } else {
         const reason = conversion?.status === "unsupported"
           ? conversion.reason
-          : "변환 결과가 없습니다.";
+          : "변환 결과가 없어요.";
         const psdType = conversion?.status === "unsupported" ? conversion.psdType : "알 수 없음";
         unsupportedAdjustments.push({ name: entry.name, psdType, reason });
         skipped.push({

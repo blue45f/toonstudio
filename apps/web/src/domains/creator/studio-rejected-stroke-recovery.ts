@@ -171,7 +171,7 @@ function updateDurability(record: StudioRejectedStrokeRecord, error?: unknown): 
     ? Object.freeze({
         ...candidate,
         durability: error === undefined ? "saved" as const : "failed" as const,
-        storageError: error === undefined ? undefined : "복구 원본을 기기에 저장하지 못했습니다. 탭을 닫기 전에 획을 복구해 주세요.",
+        storageError: error === undefined ? undefined : "복구할 원본을 기기에 저장하지 못했어요. 탭을 닫기 전에 획을 복구해 주세요.",
       })
     : candidate));
   publish();
@@ -229,7 +229,7 @@ export function retryStudioRejectedStrokeStorage(): void {
     publish();
   }).catch(() => {
     if (activeScopeKey !== scopeKey || persistenceByScope.get(scopeKey) !== persistence) return;
-    setStudioRejectedStrokeStorageError(scopeKey, translateBilingualPair("studio.recoveryNotice", "획 복구 목록을 아직 읽지 못했습니다. 원본은 그대로 있습니다.", "The stroke recovery list is still unavailable. The original strokes have been kept."));
+    setStudioRejectedStrokeStorageError(scopeKey, translateBilingualPair("studio.recoveryNotice", "획 복구 목록을 아직 읽지 못했어요. 원본은 그대로 있어요.", "The stroke recovery list is still unavailable. The original strokes have been kept."));
   });
 }
 
@@ -391,7 +391,7 @@ export function setStudioRejectedStrokeRestorer(
  */
 export function restoreStudioRejectedStroke(id: string): StudioRejectedStrokeRestoreOutcome {
   const record = records.find((candidate) => candidate.id === id);
-  if (!record) return { status: "refused", recordId: id, reason: "복구 레코드가 이미 사라졌습니다." };
+  if (!record) return { status: "refused", recordId: id, reason: "복구 기록이 이미 사라졌어요." };
   if (!restorer) return { status: "unavailable", recordId: id };
   const outcome = restorer(record);
   if (outcome.status === "restored") {

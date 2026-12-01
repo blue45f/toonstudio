@@ -83,7 +83,7 @@ export function invertStudioHighBitMatrix3(
 
 function requireInverse(matrix: StudioHighBitMatrix3, label: string): StudioHighBitMatrix3 {
   const inverse = invertStudioHighBitMatrix3(matrix);
-  if (!inverse) throw new Error(`고비트 색공간: ${label} 행렬을 역변환할 수 없습니다.`);
+  if (!inverse) throw new Error(`고비트 색공간: ${label} 행렬을 역변환할 수 없어요.`);
   return inverse;
 }
 

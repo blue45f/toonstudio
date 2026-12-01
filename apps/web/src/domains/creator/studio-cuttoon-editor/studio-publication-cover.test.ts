@@ -68,7 +68,7 @@ describe("studio publication cover", () => {
       height: 800 / 0.75,
     });
     expect(() => resolveStudioPublicationCoverCropRect(0, 1000, 0.5, 0.5)).toThrow(
-      "표지 크롭 영역을 계산할 수 없습니다.",
+      "표지를 자를 영역을 계산할 수 없어요.",
     );
   });
 });

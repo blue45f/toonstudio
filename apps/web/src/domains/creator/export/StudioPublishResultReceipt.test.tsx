@@ -55,7 +55,7 @@ describe("StudioPublishResultReceipt", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("heading", { name: "작품 게시가 완료됐습니다" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "작품을 게시했어요" })).toBeTruthy();
     expect(screen.getByText("work-1")).toBeTruthy();
     expect(screen.getByText("7")).toBeTruthy();
     expect(screen.getByText("운영 환경")).toBeTruthy();
@@ -83,7 +83,7 @@ describe("StudioPublishResultReceipt", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", { name: "비공개 원고를 저장했습니다" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "비공개 원고를 저장했어요" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "독자 화면 열기" })).toBeNull();
     expect(screen.queryByRole("link", { name: "비로그인 독자 보기" })).toBeNull();
     expect(screen.getByRole("button", { name: "게시 영수증 JSON" })).toBeTruthy();
@@ -115,7 +115,7 @@ describe("StudioPublishResultReceipt", () => {
     expect(screen.getByText("현재 상태: 검토 중")).toBeTruthy();
     expect(screen.getByText(/다음 피드백·판단 시점:/)).toBeTruthy();
     expect(screen.getByText(/상한/)).toBeTruthy();
-    expect(screen.getByText(/포트폴리오에 그대로 남습니다/)).toBeTruthy();
+    expect(screen.getByText(/포트폴리오에 그대로 남아요/)).toBeTruthy();
   });
 
   it("hides the verdict card for private results even when a verdict is passed", () => {

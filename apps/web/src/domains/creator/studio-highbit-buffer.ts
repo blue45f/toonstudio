@@ -79,7 +79,7 @@ function assertSurfaceShape(width: number, height: number): void {
     || width <= 0
     || height <= 0
   ) {
-    throw new Error("고비트 표면: 폭/높이는 1 이상의 정수여야 합니다.");
+    throw new Error("고비트 표면: 폭/높이는 1 이상의 정수여야 해요.");
   }
 }
 
@@ -307,7 +307,7 @@ export function studioHighBitSurfaceFromBytes(
   assertSurfaceShape(width, height);
   const expected = width * height * STUDIO_HIGHBIT_CHANNELS;
   if (bytes.length !== expected) {
-    throw new Error("고비트 표면: 입력 바이트 길이가 폭×높이×4 와 다릅니다.");
+    throw new Error("고비트 표면: 입력 바이트 길이가 폭×높이×4 와 달라요.");
   }
   const sourceGamut = options.sourceGamut ?? "srgb";
   const targetGamut = options.gamut ?? "srgb";

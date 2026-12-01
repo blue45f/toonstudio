@@ -110,7 +110,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       label: "레이어 마스크",
       labelEn: "Layer mask",
       location: "인스펙터 › 대상 › 마스크",
-      description: "비파괴 마스크를 추가하고 반전하거나 직접 칠합니다.",
+      description: "비파괴 마스크를 추가하고, 반전하거나 직접 칠해요.",
       aliases: [
         csp("레이어 마스크"),
         cspEn("Layer Mask"),
@@ -131,7 +131,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       label: "아래 레이어에 클리핑",
       labelEn: "Clip to layer below",
       location: "인스펙터 › 대상 › 혼합",
-      description: "바로 아래 레이어의 불투명 영역으로 이 레이어를 가둡니다.",
+      description: "바로 아래 레이어의 불투명한 영역 안에서만 이 레이어가 보이게 해요.",
       aliases: [
         csp("아래 레이어에서 클리핑"),
         cspEn("Clip at Layer Below"),
@@ -152,7 +152,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       label: "혼합 모드",
       labelEn: "Blend mode",
       location: "인스펙터 › 대상 › 혼합",
-      description: "곱하기·스크린·오버레이 등 레이어 합성 방식을 고릅니다.",
+      description: "곱하기, 스크린, 오버레이 같은 레이어 합성 방식을 골라요.",
       aliases: [
         csp("합성 모드"),
         cspEn("Blending Mode"),
@@ -173,7 +173,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       label: "불투명도",
       labelEn: "Opacity",
       location: "인스펙터 › 대상 › 혼합",
-      description: "선택한 요소나 레이어의 불투명도를 조절합니다.",
+      description: "선택한 요소나 레이어의 불투명도를 조절해요.",
       aliases: [
         csp("불투명도"),
         ps("Opacity"),
@@ -195,7 +195,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       label: "위치·크기",
       labelEn: "Position and size",
       location: "인스펙터 › 대상 › 배치",
-      description: "X·Y·너비·높이·회전을 숫자로 입력합니다.",
+      description: "X, Y, 너비, 높이, 회전을 숫자로 입력해요.",
       aliases: [
         csp("확대·축소·회전"),
         cspEn("Scale/Rotate"),
@@ -220,7 +220,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       label: "레이어 스타일",
       labelEn: "Layer style",
       location: "인스펙터 › 대상 › 효과",
-      description: "그림자·테두리·광선 같은 레이어 효과를 켭니다.",
+      description: "그림자, 테두리, 광선 같은 레이어 효과를 켜요.",
       aliases: [
         csp("경계 효과"),
         cspEn("Border Effect"),
@@ -242,7 +242,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       label: "레벨 보정",
       labelEn: "Levels",
       location: "인스펙터 › 대상 › 보정 › 레벨",
-      description: "입력·출력 레벨과 감마로 밝기 분포를 다시 맞춥니다.",
+      description: "입력·출력 레벨과 감마로 밝기 분포를 다시 맞춰요.",
       aliases: [
         csp("레벨 보정"),
         cspEn("Level Correction"),
@@ -261,7 +261,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       label: "톤 커브",
       labelEn: "Tone curve",
       location: "인스펙터 › 대상 › 보정 › 톤 커브",
-      description: "RGB 채널별 곡선으로 명암을 세밀하게 조절합니다.",
+      description: "RGB 채널별 곡선으로 명암을 세밀하게 조절해요.",
       aliases: [
         csp("톤 커브"),
         cspEn("Tonal Correction"),
@@ -282,7 +282,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       label: "서브 도구",
       labelEn: "Sub tool",
       location: "그리기 독 › 서브 도구 팔레트",
-      description: "현재 도구의 프리셋 목록을 열고 브러시를 갈아 끼웁니다.",
+      description: "현재 도구의 프리셋 목록을 열고 브러시를 바꿔 끼워요.",
       aliases: [
         csp("보조 도구"),
         cspEn("Sub Tool"),
@@ -302,7 +302,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       label: "도구 속성",
       labelEn: "Tool properties",
       location: "그리기 독 › 도구 속성 팔레트",
-      description: "현재 도구의 크기·불투명도·보정 등 세부 설정을 엽니다.",
+      description: "현재 도구의 크기, 불투명도, 보정 같은 세부 설정을 열어요.",
       aliases: [
         csp("도구 속성"),
         cspEn("Tool Property"),
@@ -321,7 +321,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       label: "자동 액션",
       labelEn: "Auto action",
       location: "인스펙터 › 자동화 › 자동 액션",
-      description: "반복 작업을 녹화해 한 번의 클릭으로 다시 실행합니다.",
+      description: "반복 작업을 녹화해 한 번 클릭으로 다시 실행해요.",
       aliases: [
         csp("오토 액션"),
         cspEn("Auto Action"),
@@ -345,7 +345,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       label: "현재 브러시 편집",
       labelEn: "Edit current brush",
       location: "인스펙터 › 대상 › 그리기 › 현재 브러시 편집",
-      description: "캔버스를 떠나지 않고 현재 브러시의 끝·산포·필압 곡선을 빠르게 편집합니다.",
+      description: "캔버스를 떠나지 않고 현재 브러시의 끝 모양, 산포, 필압 곡선을 빠르게 편집해요.",
       aliases: [
         ours("브러시 스튜디오"),
         csp("보조 도구 상세"),
@@ -377,7 +377,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       label: "작업 패널",
       labelEn: "Work Panel",
       location: "인스펙터 › 대상",
-      description: "선택한 대상의 속성과 그리기 도구 설정을 조절합니다.",
+      description: "선택한 대상의 속성과 그리기 도구 설정을 조절해요.",
       aliases: [
         // 이 저장소가 쓰던 옛 이름. 손버릇이 끊기지 않게 별칭으로 남긴다.
         ours("속성 패널"),
@@ -400,7 +400,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       label: "캐릭터 셰이퍼",
       labelEn: "Character Shaper",
       location: "3D › 캐릭터 셰이퍼",
-      description: "프리셋 카드로 얼굴·헤어·체형·의상을 고르고 포즈를 잡아 투명 PNG·레이어 PSD로 내보냅니다.",
+      description: "프리셋 카드로 얼굴, 헤어, 체형, 의상을 고르고 포즈를 잡아 투명 PNG나 레이어 PSD로 내보내요.",
       aliases: [
         ours("셰이퍼"),
         ours("캐릭터 만들기"),
@@ -420,7 +420,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       label: "레이어 목록",
       labelEn: "Layers",
       location: "인스펙터 › 레이어",
-      description: "레이어 순서·그룹·표시·잠금을 관리합니다.",
+      description: "레이어 순서, 그룹, 표시, 잠금을 관리해요.",
       aliases: [
         csp("레이어 팔레트"),
         cspEn("Layer Palette"),
@@ -442,7 +442,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       label: "선 보정 · 손떨림 보정",
       labelEn: "Stroke stabilization",
       location: "그리기 독 › 도구 속성 › 선 보정",
-      description: "손떨림 보정 강도 프리셋을 고르고 빠른 손동작에서도 끝점과 필압을 보존합니다.",
+      description: "손떨림 보정 강도 프리셋을 고르고, 손을 빨리 움직여도 끝점과 필압을 그대로 살려요.",
       aliases: [
         csp("손떨림 보정"),
         cspEn("Stabilization"),
@@ -462,7 +462,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       label: "필압·기울기 곡선",
       labelEn: "Pressure and tilt curve",
       location: "인스펙터 › 대상 › 그리기 › 필압·기울기",
-      description: "실시간 스트로크 샘플을 보며 필압·기울기 곡선을 조절하고 마우스 대체 테이퍼와 기본값 복원을 지원합니다.",
+      description: "실시간 획 샘플을 보며 필압·기울기 곡선을 조절해요. 마우스용 대체 테이퍼와 기본값 복원도 있어요.",
       aliases: [
         csp("필압 검지 레벨 조절"),
         cspEn("Pen Pressure Settings"),
@@ -486,7 +486,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       label: "참조 레이어 · 틈 닫기 채우기",
       labelEn: "Reference layer and close-gap fill",
       location: "인스펙터 › 대상 › 이미지 › 채우기·선화",
-      description: "선화를 참조 레이어로 지정해 끊긴 선의 틈 닫기와 번짐 범위를 미리보고 밑색을 채웁니다.",
+      description: "선화를 참조 레이어로 지정하고, 끊긴 선의 틈 닫기와 번짐 범위를 미리 본 뒤 밑색을 채워요.",
       aliases: [
         csp("참조 레이어"),
         csp("틈 닫기"),
@@ -508,7 +508,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       label: "벡터 교차점 지우기 · 선 굵기 수정",
       labelEn: "Vector intersection erase and line width",
       location: "그리기 독 › 도구 속성 › 벡터 잉크 편집",
-      description: "벡터 선화의 교차점까지 깔끔하게 지우거나 그린 뒤에도 선 굵기를 비파괴로 수정합니다.",
+      description: "벡터 선화를 교차점까지 깔끔하게 지우고, 그린 뒤에도 선 굵기를 비파괴로 고쳐요.",
       aliases: [
         csp("벡터용 지우개"),
         csp("선 폭 수정"),
@@ -528,7 +528,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       label: "원근 자 · 소실점 스냅",
       labelEn: "Perspective ruler and vanishing-point snap",
       location: "인스펙터 › 문서 › 캔버스 › 가이드",
-      description: "1·2·3점 투시 소실점과 3D 카메라를 연동하고 원근 스냅 토글 상태를 한눈에 확인합니다.",
+      description: "1·2·3점 투시 소실점을 3D 카메라와 연결하고, 원근 스냅이 켜졌는지 바로 확인해요.",
       aliases: [
         csp("퍼스 자"),
         cspEn("Perspective Ruler"),
@@ -554,7 +554,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       label: "컷 분할 · 프레임 여백과 마스크",
       labelEn: "Panel split, gutter, and cut mask",
       location: "인스펙터 › 문서 › 캔버스 › 컷 프레임",
-      description: "웹툰 컷 프레임을 분할·정렬·여백 조절하고 컷 밖 그리기 제한을 켜고 끕니다.",
+      description: "웹툰 컷 프레임을 나누고 정렬하고 여백을 조절해요. 컷 밖 그리기 제한도 켜고 끌 수 있어요.",
       aliases: [
         csp("컷 테두리 분할"),
         csp("프레임 폴더"),
@@ -575,7 +575,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       label: "3D 배치 · 축 고정과 바닥 맞춤",
       labelEn: "3D placement, axis lock, and floor snap",
       location: "3D › 장면 도우미 › 배치·스냅",
-      description: "3D 배경 소품을 축 고정·그리드 스냅·바닥 맞춤으로 배치하고 GLB 단위·축 상태를 안내합니다.",
+      description: "3D 배경 소품을 축 고정, 그리드 스냅, 바닥 맞춤으로 놓고 GLB 단위와 축 상태를 알려 줘요.",
       aliases: [
         csp("3D 소재 배치"),
         cspEn("3D Object Placement"),
@@ -594,7 +594,7 @@ export const STUDIO_SEARCH_CORPUS: readonly StudioSearchCorpusEntry[] =
       label: "협업 검수 · 컷 좌표 댓글과 이력 복구",
       labelEn: "Cut coordinate comments and history restore",
       location: "상단 메뉴 › 검수 · 댓글 및 버전 이력",
-      description: "컷·좌표별 핀 댓글과 해결 상태를 관리하고 역할별 권한 확인 및 이전 체크포인트를 복구합니다.",
+      description: "컷과 좌표에 단 핀 댓글과 해결 상태를 관리해요. 역할별 권한을 확인하고 이전 체크포인트로 되돌릴 수도 있어요.",
       aliases: [
         ours("협업 검수"),
         ours("컷 댓글"),

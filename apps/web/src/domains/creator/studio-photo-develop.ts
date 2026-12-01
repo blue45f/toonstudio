@@ -171,13 +171,13 @@ export const STUDIO_PHOTO_DEVELOP_PRESETS: readonly StudioPhotoDevelopPreset[] =
     {
       id: "none",
       label: "원본 그대로",
-      tip: "전처리 없이 원본 사진을 그대로 선 추출에 넣습니다.",
+      tip: "전처리 없이 원본 사진을 그대로 선 추출에 넣어요.",
       settings: STUDIO_PHOTO_DEVELOP_DEFAULT_SETTINGS,
     },
     {
       id: "vivid-lines",
       label: "선명하게",
-      tip: "대비와 안개 제거를 가볍게 걸고 색온도를 자동으로 맞춰 윤곽을 또렷하게 합니다.",
+      tip: "대비와 안개 제거를 가볍게 걸고 색온도를 자동으로 맞춰 윤곽을 또렷하게 해요.",
       settings: normalizeStudioPhotoDevelopSettings({
         contrast: 35,
         dehaze: 30,
@@ -187,7 +187,7 @@ export const STUDIO_PHOTO_DEVELOP_PRESETS: readonly StudioPhotoDevelopPreset[] =
     {
       id: "dehaze",
       label: "뿌연 사진",
-      tip: "안개·빛 번짐으로 뿌연 사진의 명암 구간을 펴서 묻힌 윤곽을 되살립니다.",
+      tip: "안개나 빛 번짐으로 뿌연 사진의 명암 폭을 넓혀 묻힌 윤곽을 되살려요.",
       settings: normalizeStudioPhotoDevelopSettings({
         contrast: 20,
         dehaze: 70,
@@ -197,7 +197,7 @@ export const STUDIO_PHOTO_DEVELOP_PRESETS: readonly StudioPhotoDevelopPreset[] =
     {
       id: "indoor-warm",
       label: "실내 노란빛",
-      tip: "백열등 아래 노랗게 뜬 사진의 색온도를 낮춰 선이 뭉개지지 않게 합니다.",
+      tip: "백열등 아래 노랗게 뜬 사진의 색온도를 낮춰 선이 뭉개지지 않게 해요.",
       settings: normalizeStudioPhotoDevelopSettings({
         contrast: 15,
         dehaze: 15,
@@ -207,7 +207,7 @@ export const STUDIO_PHOTO_DEVELOP_PRESETS: readonly StudioPhotoDevelopPreset[] =
     {
       id: "cloudy-day",
       label: "흐린 날",
-      tip: "흐린 날 푸르고 밋밋한 사진에 대비를 더하고 푸른 캐스트를 걷어냅니다.",
+      tip: "흐린 날 푸르고 밋밋한 사진에 대비를 더하고 푸른 캐스트를 걷어내요.",
       settings: normalizeStudioPhotoDevelopSettings({
         contrast: 30,
         dehaze: 45,

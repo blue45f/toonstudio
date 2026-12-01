@@ -51,11 +51,11 @@ export function assertStudioHealCloneImageData(
   label: string,
 ): asserts value is StudioImageDataLike {
   if (!value || typeof value !== "object") {
-    throw new TypeError(`${label}가 올바른 픽셀 버퍼가 아닙니다.`);
+    throw new TypeError(`${label}가 올바른 픽셀 버퍼가 아니에요.`);
   }
   const image = value as Partial<StudioImageDataLike>;
   if (!(image.data instanceof Uint8ClampedArray)) {
-    throw new TypeError(`${label} 픽셀이 Uint8ClampedArray가 아닙니다.`);
+    throw new TypeError(`${label} 픽셀이 Uint8ClampedArray가 아니에요.`);
   }
   if (
     !Number.isSafeInteger(image.width)
@@ -65,7 +65,7 @@ export function assertStudioHealCloneImageData(
     || !Number.isSafeInteger(image.width! * image.height! * 4)
     || image.data.byteLength !== image.width! * image.height! * 4
   ) {
-    throw new RangeError(`${label} 크기와 픽셀 버퍼 길이가 일치하지 않습니다.`);
+    throw new RangeError(`${label} 크기와 픽셀 버퍼 길이가 일치하지 않아요.`);
   }
 }
 
@@ -73,13 +73,13 @@ export function assertStudioHealCloneWorkerRequest(
   value: unknown,
 ): asserts value is StudioHealCloneWorkerRunRequest {
   if (!value || typeof value !== "object") {
-    throw new TypeError("복구 브러시 Worker 요청이 올바르지 않습니다.");
+    throw new TypeError("복구 브러시 Worker 요청이 올바르지 않아요.");
   }
   const request = value as Partial<StudioHealCloneWorkerRunRequest>;
   assertStudioHealCloneImageData(request.src, "복구 브러시 source");
   assertStudioHealCloneImageData(request.dst, "복구 브러시 destination");
   if (!Array.isArray(request.dabs)) {
-    throw new TypeError("복구 브러시 dab 목록이 올바르지 않습니다.");
+    throw new TypeError("복구 브러시 dab 목록이 올바르지 않아요.");
   }
   for (const dab of request.dabs) {
     if (
@@ -90,11 +90,11 @@ export function assertStudioHealCloneWorkerRequest(
       || !Number.isFinite(dab.destX)
       || !Number.isFinite(dab.destY)
     ) {
-      throw new TypeError("복구 브러시 dab 좌표가 올바르지 않습니다.");
+      throw new TypeError("복구 브러시 dab 좌표가 올바르지 않아요.");
     }
   }
   if (!Number.isFinite(request.radiusPx) || request.radiusPx! <= 0) {
-    throw new RangeError("복구 브러시 반경이 올바르지 않습니다.");
+    throw new RangeError("복구 브러시 반경이 올바르지 않아요.");
   }
   if (
     !Number.isFinite(request.hardness)
@@ -104,10 +104,10 @@ export function assertStudioHealCloneWorkerRequest(
     || request.opacity! < 0
     || request.opacity! > 1
   ) {
-    throw new RangeError("복구 브러시 경도 또는 불투명도가 올바르지 않습니다.");
+    throw new RangeError("복구 브러시 경도 또는 불투명도가 올바르지 않아요.");
   }
   if (request.mode !== "heal" && request.mode !== "clone") {
-    throw new TypeError("복구 브러시 모드가 올바르지 않습니다.");
+    throw new TypeError("복구 브러시 모드가 올바르지 않아요.");
   }
 }
 

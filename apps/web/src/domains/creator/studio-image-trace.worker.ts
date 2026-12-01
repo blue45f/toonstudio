@@ -22,9 +22,9 @@ workerScope.postMessage({
 
 function serializeWorkerError(error: unknown): StudioImageTraceWorkerFailureMessage["error"] {
   if (error instanceof Error) {
-    return { name: error.name || "Error", message: error.message || "이미지 트레이스 Worker 실행에 실패했습니다." };
+    return { name: error.name || "Error", message: error.message || "이미지 트레이스 Worker 실행에 실패했어요." };
   }
-  return { name: "Error", message: "이미지 트레이스 Worker 실행에 실패했습니다." };
+  return { name: "Error", message: "이미지 트레이스 Worker 실행에 실패했어요." };
 }
 
 workerScope.onmessage = (event) => {
@@ -39,7 +39,7 @@ workerScope.onmessage = (event) => {
   try {
     const { data, width, height, preset } = message.request;
     const job = computeStudioImageTraceGridJob(data, width, height, preset);
-    if (!job) throw new Error("트레이싱할 픽셀 격자를 만들지 못했습니다.");
+    if (!job) throw new Error("트레이싱할 픽셀 격자를 만들지 못했어요.");
     const response: StudioImageTraceWorkerSuccessMessage = {
       type: "studio-image-trace/success",
       version: STUDIO_IMAGE_TRACE_WORKER_PROTOCOL_VERSION,

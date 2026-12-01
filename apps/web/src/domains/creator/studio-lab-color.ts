@@ -184,7 +184,7 @@ export const STUDIO_DOCUMENT_COLOR_PROFILES: readonly StudioColorProfileDescript
   {
     id: "sRGB",
     label: "sRGB IEC61966-2.1",
-    description: "웹·모바일 웹툰의 표준 색 공간. 모든 디바이스에서 가장 일관되게 표시됩니다.",
+    description: "웹·모바일 웹툰의 표준 색 공간. 모든 디바이스에서 가장 일관되게 표시돼요.",
     gamma: 2.2,
   },
   {

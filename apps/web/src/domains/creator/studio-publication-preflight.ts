@@ -140,8 +140,8 @@ export function resolveStudioPublicationSchedule(
     "invalid-local-date": "올바른 예약 날짜를 입력해 주세요.",
     "invalid-local-time": "올바른 예약 시간을 입력해 주세요.",
     "invalid-time-zone": "올바른 시간대를 선택해 주세요.",
-    "nonexistent-local-time": "일광절약시간 전환으로 존재하지 않는 시각입니다. 다른 시간을 선택해 주세요.",
-    "ambiguous-local-time": "일광절약시간 전환으로 두 번 존재하는 시각입니다. 다른 시간을 선택해 주세요.",
+    "nonexistent-local-time": "서머타임 전환 때문에 존재하지 않는 시각이에요. 다른 시간을 골라 주세요.",
+    "ambiguous-local-time": "서머타임 전환 때문에 두 번 있는 시각이에요. 다른 시간을 골라 주세요.",
   };
   return { ok: false, iso: null, message: messageByReason[resolution.reason] };
 }
@@ -197,7 +197,7 @@ export function validateStudioPublicationPreflight(
     add(
       "TOO_MANY_PAGES",
       "error",
-      `한 작품에는 이미지를 최대 ${STUDIO_PUBLICATION_MAX_PAGES}장까지 게시할 수 있습니다.`,
+      `한 작품에는 이미지를 ${STUDIO_PUBLICATION_MAX_PAGES}장까지 게시할 수 있어요.`,
       "pages",
     );
   }
@@ -211,7 +211,7 @@ export function validateStudioPublicationPreflight(
       add(
         "PAGE_ID_DUPLICATE",
         "error",
-        `${index + 1}번째 이미지의 내부 식별자가 중복됐습니다. 다시 추가해 주세요.`,
+        `${index + 1}번째 이미지의 내부 ID가 겹쳐요. 다시 추가해 주세요.`,
         `pages[${index}].id`,
       );
     }
@@ -225,7 +225,7 @@ export function validateStudioPublicationPreflight(
       add(
         "PAGE_DIMENSIONS_INVALID",
         "error",
-        `${index + 1}번째 이미지의 크기 정보를 확인하지 못했습니다.`,
+        `${index + 1}번째 이미지의 크기 정보를 확인하지 못했어요.`,
         `pages[${index}]`,
       );
       return;
@@ -240,12 +240,12 @@ export function validateStudioPublicationPreflight(
     add(
       "DESCRIPTION_MISSING",
       "warning",
-      "작품 소개가 비어 있습니다. 독자가 작품을 고르기 어렵습니다.",
+      "작품 소개가 비어 있어요. 소개가 없으면 독자가 작품을 고르기 어려워요.",
       "description",
     );
   }
   if (tags.length === 0) {
-    add("TAGS_MISSING", "warning", "검색과 추천에 사용할 태그가 없습니다.", "tags");
+    add("TAGS_MISSING", "warning", "검색과 추천에 쓸 태그가 없어요.", "tags");
   }
   const seenTags = new Set<string>();
   tags.forEach((tag, index) => {
@@ -265,7 +265,7 @@ export function validateStudioPublicationPreflight(
     add(
       "VERTICAL_LANDSCAPE_PAGE",
       "warning",
-      `세로 스크롤 작품에 가로 이미지가 ${landscapePages}장 있습니다. 모바일 가독성을 미리 확인하세요.`,
+      `세로 스크롤 작품에 가로 이미지가 ${landscapePages}장 있어요. 모바일에서 잘 읽히는지 미리 확인하세요.`,
       "pages",
     );
   }
@@ -276,7 +276,7 @@ export function validateStudioPublicationPreflight(
       add(
         "VERTICAL_WIDTHS_INCONSISTENT",
         "warning",
-        "페이지 폭 차이가 15%를 넘습니다. 세로 리더에서 확대·축소가 눈에 띌 수 있습니다.",
+        "페이지 폭 차이가 15%를 넘어요. 세로 리더에서 확대·축소가 눈에 띌 수 있어요.",
         "pages",
       );
     }
@@ -285,7 +285,7 @@ export function validateStudioPublicationPreflight(
     add(
       "PAGED_EXTREME_ASPECT_RATIO",
       "warning",
-      `페이지 넘김 모드에 매우 긴 이미지가 ${extremePagedPages}장 있습니다. 세로 스크롤 모드를 검토하세요.`,
+      `페이지 넘김 모드에 매우 긴 이미지가 ${extremePagedPages}장 있어요. 세로 스크롤 모드를 검토하세요.`,
       "pages",
     );
   }
@@ -293,7 +293,7 @@ export function validateStudioPublicationPreflight(
     add(
       "SERIES_METADATA_RECOMMENDED",
       "warning",
-      "연재 회차에는 이번 화의 핵심 내용을 설명에 적는 것을 권장합니다.",
+      "연재 회차라면 설명에 이번 화의 핵심 내용을 적어 두세요.",
       "description",
     );
   }
@@ -331,7 +331,7 @@ export function validateStudioPublicationPreflight(
     add(
       `EPISODE_QC_BLOCKED_${blocked.id.toUpperCase().replace(/-/gu, "_")}`,
       "error",
-      `검수 QC에서 아직 막힌 항목입니다: ${blocked.label}. 검수에서 풀고 다시 게시해 주세요.`,
+      `검수 QC에서 아직 막힌 항목이 있어요: ${blocked.label}. 검수에서 해결한 뒤 다시 게시해 주세요.`,
       `episodeQc.${blocked.id}`,
     );
   }

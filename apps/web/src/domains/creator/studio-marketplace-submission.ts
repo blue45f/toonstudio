@@ -96,20 +96,20 @@ export function evaluateStudioMarketplaceSubmission(
     || !submission.licenseId.trim()
     || !validTimestamp(submission.updatedAt)
   ) {
-    findings.push(finding("submission-required", "error", "등록 정보가 완성되지 않았습니다.", "Submission metadata is incomplete."));
+    findings.push(finding("submission-required", "error", "등록 정보를 아직 다 채우지 않았어요.", "Submission metadata is incomplete."));
   }
   if (!Number.isSafeInteger(submission.version) || submission.version < 1) {
-    findings.push(finding("version", "error", "에셋 버전이 올바르지 않습니다.", "Asset version is invalid."));
+    findings.push(finding("version", "error", "소재 버전이 올바르지 않아요.", "Asset version is invalid."));
   }
   if (!Number.isSafeInteger(submission.priceMinor) || submission.priceMinor < 0) {
-    findings.push(finding("price", "error", "가격이 올바르지 않습니다.", "Price is invalid."));
+    findings.push(finding("price", "error", "가격이 올바르지 않아요.", "Price is invalid."));
   }
   if (!Number.isFinite(submission.qualityScore)
     || submission.qualityScore < 0
     || submission.qualityScore > 100) {
-    findings.push(finding("quality-score", "error", "품질 점수가 올바르지 않습니다.", "Quality score is invalid."));
+    findings.push(finding("quality-score", "error", "품질 점수가 올바르지 않아요.", "Quality score is invalid."));
   } else if (submission.qualityScore < 70) {
-    findings.push(finding("quality-threshold", "error", "기술 품질 기준을 충족하지 못했습니다.", "The asset does not meet the technical quality threshold."));
+    findings.push(finding("quality-threshold", "error", "기술 품질 기준에 못 미쳐요.", "The asset does not meet the technical quality threshold."));
   } else if (submission.qualityScore < 85) {
     findings.push(finding("quality-review", "warning", "일부 품질 항목을 확인하세요.", "Review the remaining quality recommendations."));
   }
@@ -117,11 +117,11 @@ export function evaluateStudioMarketplaceSubmission(
     findings.push(finding("compatibility", "error", "지원 환경을 하나 이상 선택하세요.", "Select at least one compatibility target."));
   }
   if (new Set(submission.compatibilityTargets).size !== submission.compatibilityTargets.length) {
-    findings.push(finding("compatibility-duplicate", "warning", "지원 환경이 중복되었습니다.", "Compatibility targets contain duplicates."));
+    findings.push(finding("compatibility-duplicate", "warning", "같은 지원 환경을 두 번 골랐어요.", "Compatibility targets contain duplicates."));
   }
   const paths = submission.files.map((file) => file.path);
   if (new Set(paths).size !== paths.length) {
-    findings.push(finding("file-path-duplicate", "error", "같은 파일 경로가 두 번 포함되었습니다.", "A file path is included more than once."));
+    findings.push(finding("file-path-duplicate", "error", "같은 파일 경로가 두 번 들어 있어요.", "A file path is included more than once."));
   }
   for (const file of submission.files) {
     if (
@@ -131,24 +131,24 @@ export function evaluateStudioMarketplaceSubmission(
       || file.sizeBytes <= 0
       || !CHECKSUM_PATTERN.test(file.checksum)
     ) {
-      findings.push(finding("file-invalid", "error", "에셋 파일 정보가 올바르지 않습니다.", "An asset file is invalid."));
+      findings.push(finding("file-invalid", "error", "소재 파일 정보가 올바르지 않아요.", "An asset file is invalid."));
       break;
     }
   }
   if (!submission.files.some((file) => file.role === "primary")) {
-    findings.push(finding("primary-file", "error", "실제 사용할 에셋 파일이 필요합니다.", "A primary asset file is required."));
+    findings.push(finding("primary-file", "error", "실제로 쓸 소재 파일이 필요해요.", "A primary asset file is required."));
   }
   if (!submission.files.some((file) => file.role === "preview" || file.role === "thumbnail")) {
-    findings.push(finding("preview-file", "error", "사용 전 확인할 미리보기가 필요합니다.", "A preview or thumbnail is required."));
+    findings.push(finding("preview-file", "error", "쓰기 전에 확인할 미리보기가 필요해요.", "A preview or thumbnail is required."));
   }
   if (submission.aiClassification !== "none" && submission.aiProviderNames.length === 0) {
     findings.push(finding("ai-provider", "error", "AI 사용 도구 또는 모델을 표시하세요.", "Declare the AI provider or model used."));
   }
   if (!submission.sourceReferencesCleared) {
-    findings.push(finding("source-rights", "error", "참조 원본의 사용 권리를 확인해야 합니다.", "Source-reference rights must be cleared."));
+    findings.push(finding("source-rights", "error", "참조 원본의 사용 권리를 확인해야 해요.", "Source-reference rights must be cleared."));
   }
   if (submission.moderationNotes.some((note) => !note.trim())) {
-    findings.push(finding("moderation-note", "warning", "비어 있는 심사 메모가 있습니다.", "A moderation note is empty."));
+    findings.push(finding("moderation-note", "warning", "비어 있는 심사 메모가 있어요.", "A moderation note is empty."));
   }
   const blocked = findings.some((item) => item.severity === "error");
   const warning = findings.some((item) => item.severity === "warning");

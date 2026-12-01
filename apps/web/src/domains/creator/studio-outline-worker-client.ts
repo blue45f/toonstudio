@@ -79,9 +79,9 @@ export function createStudioOutlineModuleWorker(): StudioOutlineWorkerLike | nul
 
 function createAbortError(): Error {
   if (typeof DOMException === "function") {
-    return new DOMException("외곽선 계산을 취소했습니다.", "AbortError");
+    return new DOMException("외곽선 계산을 취소했어요.", "AbortError");
   }
-  const error = new Error("외곽선 계산을 취소했습니다.");
+  const error = new Error("외곽선 계산을 취소했어요.");
   error.name = "AbortError";
   return error;
 }
@@ -89,20 +89,20 @@ function createAbortError(): Error {
 function createUnavailableError(): Error {
   if (typeof DOMException === "function") {
     return new DOMException(
-      "이 환경에서는 고성능 외곽선 Worker를 사용할 수 없습니다.",
+      "이 환경에서는 고성능 외곽선 Worker를 사용할 수 없어요.",
       "NotSupportedError",
     );
   }
-  const error = new Error("이 환경에서는 고성능 외곽선 Worker를 사용할 수 없습니다.");
+  const error = new Error("이 환경에서는 고성능 외곽선 Worker를 사용할 수 없어요.");
   error.name = "NotSupportedError";
   return error;
 }
 
 function createRunTimeoutError(): Error {
   if (typeof DOMException === "function") {
-    return new DOMException("외곽선 Worker 실행 시간이 초과되었습니다.", "TimeoutError");
+    return new DOMException("외곽선 Worker 실행 시간이 초과됐어요.", "TimeoutError");
   }
-  const error = new Error("외곽선 Worker 실행 시간이 초과되었습니다.");
+  const error = new Error("외곽선 Worker 실행 시간이 초과됐어요.");
   error.name = "TimeoutError";
   return error;
 }
@@ -112,7 +112,7 @@ function serializeErrorEvent(event: {
   readonly message?: string;
 }): Error {
   if (event.error instanceof Error) return event.error;
-  return new Error(event.message || "외곽선 Worker 실행에 실패했습니다.");
+  return new Error(event.message || "외곽선 Worker 실행에 실패했어요.");
 }
 
 function deserializeWorkerError(response: {
@@ -176,7 +176,7 @@ class DefaultStudioOutlineWorkerSession implements StudioOutlineWorkerSession {
     options: StudioOutlineWorkerRunOptions,
   ): Promise<StudioOutlineWorkerResult> {
     if (this.disposed) {
-      return Promise.reject(new Error("외곽선 Worker 세션이 이미 종료되었습니다."));
+      return Promise.reject(new Error("외곽선 Worker 세션이 이미 종료됐어요."));
     }
     assertStudioOutlineEpoch(options.epoch);
     if (options.signal?.aborted) return Promise.reject(createAbortError());
@@ -258,7 +258,7 @@ class DefaultStudioOutlineWorkerSession implements StudioOutlineWorkerSession {
       this.failSession(serializeErrorEvent(event));
     };
     this.readyTimer = setTimeout(() => {
-      this.failSession(new Error("외곽선 Worker 준비 시간이 초과되었습니다."));
+      this.failSession(new Error("외곽선 Worker 준비 시간이 초과됐어요."));
     }, STUDIO_OUTLINE_WORKER_READY_TIMEOUT_MS);
     return worker;
   }
@@ -269,7 +269,7 @@ class DefaultStudioOutlineWorkerSession implements StudioOutlineWorkerSession {
       || typeof response !== "object"
       || response.version !== STUDIO_OUTLINE_WORKER_PROTOCOL_VERSION
     ) {
-      this.failSession(new Error("외곽선 Worker가 알 수 없는 응답을 반환했습니다."));
+      this.failSession(new Error("외곽선 Worker가 알 수 없는 응답을 반환했어요."));
       return;
     }
     if (response.type === "studio-outline/ready") {
@@ -288,7 +288,7 @@ class DefaultStudioOutlineWorkerSession implements StudioOutlineWorkerSession {
       response.type !== "studio-outline/success"
       && response.type !== "studio-outline/failure"
     ) {
-      this.failSession(new Error("외곽선 Worker 응답 종류가 올바르지 않습니다."));
+      this.failSession(new Error("외곽선 Worker 응답 종류가 올바르지 않아요."));
       return;
     }
     const pending = this.pending.get(response.requestId);
@@ -297,11 +297,11 @@ class DefaultStudioOutlineWorkerSession implements StudioOutlineWorkerSession {
       || !pending.posted
       || this.activeRequestId !== response.requestId
     ) {
-      this.failSession(new Error("외곽선 Worker가 실행 중이지 않은 요청의 결과를 반환했습니다."));
+      this.failSession(new Error("외곽선 Worker가 실행 중이지 않은 요청의 결과를 반환했어요."));
       return;
     }
     if (response.epoch !== pending.epoch) {
-      this.failSession(new Error("외곽선 Worker 응답 epoch가 요청과 일치하지 않습니다."));
+      this.failSession(new Error("외곽선 Worker 응답 epoch가 요청과 일치하지 않아요."));
       return;
     }
     this.pending.delete(response.requestId);
@@ -318,7 +318,7 @@ class DefaultStudioOutlineWorkerSession implements StudioOutlineWorkerSession {
         response.imageData.width !== pending.expectedWidth
         || response.imageData.height !== pending.expectedHeight
       ) {
-        throw new RangeError("외곽선 Worker 결과 크기가 요청과 일치하지 않습니다.");
+        throw new RangeError("외곽선 Worker 결과 크기가 요청과 일치하지 않아요.");
       }
       pending.resolve({
         epoch: response.epoch,
@@ -330,7 +330,7 @@ class DefaultStudioOutlineWorkerSession implements StudioOutlineWorkerSession {
       this.failSession(
         error instanceof Error
           ? error
-          : new Error("외곽선 Worker 결과 검증에 실패했습니다."),
+          : new Error("외곽선 Worker 결과 검증에 실패했어요."),
       );
     }
   }
@@ -374,7 +374,7 @@ class DefaultStudioOutlineWorkerSession implements StudioOutlineWorkerSession {
       this.failSession(
         error instanceof Error
           ? error
-          : new Error("외곽선 Worker 요청 전송에 실패했습니다."),
+          : new Error("외곽선 Worker 요청 전송에 실패했어요."),
       );
     }
   }
@@ -420,7 +420,7 @@ class DefaultStudioOutlineWorkerSession implements StudioOutlineWorkerSession {
       this.failSession(
         error instanceof Error
           ? error
-          : new Error("외곽선 Worker 재시작에 실패했습니다."),
+          : new Error("외곽선 Worker 재시작에 실패했어요."),
       );
     }
   }

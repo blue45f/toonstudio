@@ -45,10 +45,10 @@ function failureResponse(
   const code = overrideCode ?? (known ? cause.code : "OPERATION_FAILED");
   const name = known ? boundedText(cause.name, 128, "Error") : "Error";
   const message = known
-    ? boundedText(cause.message, 2_048, "WILL v1 OPC Worker 작업에 실패했습니다.")
+    ? boundedText(cause.message, 2_048, "WILL v1 OPC Worker 작업에 실패했어요.")
     : overrideCode === "INVALID_REQUEST"
-      ? "WILL v1 OPC Worker 요청 프로토콜이 올바르지 않습니다."
-      : "WILL v1 OPC Worker 작업에 실패했습니다.";
+      ? "WILL v1 OPC Worker 요청 프로토콜이 올바르지 않아요."
+      : "WILL v1 OPC Worker 작업에 실패했어요.";
   return {
     type: "studio-will-v1-opc/failure",
     version: STUDIO_WILL_V1_OPC_WORKER_PROTOCOL_VERSION,
@@ -167,7 +167,7 @@ workerScope.onmessage = (event) => {
         failureResponse(
           correlation.requestId,
           correlation.operation,
-          new Error("WILL v1 OPC Worker 요청 프로토콜이 올바르지 않습니다."),
+          new Error("WILL v1 OPC Worker 요청 프로토콜이 올바르지 않아요."),
           "INVALID_REQUEST"
         )
       );
@@ -179,7 +179,7 @@ workerScope.onmessage = (event) => {
       failureResponse(
         event.data.requestId,
         event.data.type === "studio-will-v1-opc/encode" ? "encode" : "decode",
-        new Error("전용 WILL v1 OPC Worker는 하나의 요청만 처리합니다."),
+        new Error("전용 WILL v1 OPC Worker는 하나의 요청만 처리해요."),
         "INVALID_REQUEST"
       )
     );

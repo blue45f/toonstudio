@@ -56,7 +56,7 @@ export function withStudioFilterScratchBuffer<T>(
   run: (scratch: Uint8ClampedArray) => T,
 ): T {
   if (!Number.isSafeInteger(byteLength) || byteLength < 0) {
-    throw new RangeError("필터 스크래치 버퍼 크기가 올바르지 않습니다.");
+    throw new RangeError("필터 스크래치 버퍼 크기가 올바르지 않아요.");
   }
   let entry = studioFilterScratchPool.find(
     (candidate) => !candidate.inUse && candidate.data.byteLength === byteLength,
@@ -302,77 +302,77 @@ export type ImageFilterPreset = { id: string; label: string; tip: string; patch:
 // 웹툰 연출 중심 원클릭 프리셋. patch 값은 IMAGE_ADJUSTMENT_RANGES와
 // 기존 범위(blur 0..30, brightness -0.8..0.8, contrast -80..80, chromatic 0..12, posterize 0..8, noise 0..100) 안.
 export const IMAGE_FILTER_PRESETS: ImageFilterPreset[] = [
-  { id: "original", label: "원본", tip: "모든 보정을 제거하고 원본으로 되돌립니다.", patch: imageFilterResetPatch() },
+  { id: "original", label: "원본", tip: "모든 보정을 제거하고 원본으로 되돌려요.", patch: imageFilterResetPatch() },
   {
     id: "recall",
     label: "회상",
-    tip: "세피아 톤과 부드러운 대비로 과거 회상 장면을 연출합니다.",
+    tip: "세피아 톤과 부드러운 대비로 과거 회상 장면을 연출해요.",
     patch: { sepia: true, brightness: 0.08, contrast: -12, saturation: -0.15 },
   },
   {
     id: "mono-manuscript",
     label: "흑백 원고",
-    tip: "흑백 변환과 대비 강화로 출판 원고 느낌을 냅니다.",
+    tip: "흑백 변환과 대비 강화로 출판 원고 느낌을 내요.",
     patch: { grayscale: true, contrast: 25, brightness: 0.05 },
   },
   {
     id: "comic-print",
     label: "만화 인쇄",
-    tip: "스크린톤 망점으로 인쇄 만화 질감을 입힙니다.",
+    tip: "스크린톤 망점으로 인쇄 만화 질감을 입혀요.",
     patch: { screentone: true, contrast: 10 },
   },
   {
     id: "night",
     label: "야간",
-    tip: "어둡고 차가운 톤으로 밤 장면을 만듭니다.",
+    tip: "어둡고 차가운 톤으로 밤 장면을 만들어요.",
     patch: { brightness: -0.25, temperature: -40, saturation: -0.3, contrast: 8 },
   },
   {
     id: "dawn",
     label: "새벽",
-    tip: "푸르스름하고 옅은 빛으로 새벽 공기를 표현합니다.",
+    tip: "푸르스름하고 옅은 빛으로 새벽 공기를 표현해요.",
     patch: { brightness: -0.05, temperature: -25, saturation: -0.2, hue: 10 },
   },
   {
     id: "dusk",
     label: "황혼",
-    tip: "따뜻한 주황빛 노을 무드를 더합니다.",
+    tip: "따뜻한 주황빛 노을 무드를 더해요.",
     patch: { temperature: 45, brightness: -0.05, saturation: 0.15, hue: -10 },
   },
   {
     id: "horror",
     label: "호러",
-    tip: "저채도·강한 대비·노이즈로 공포 분위기를 만듭니다.",
+    tip: "채도를 낮추고 대비를 세게 한 뒤 노이즈를 더해 공포 분위기를 만들어요.",
     patch: { saturation: -0.55, contrast: 30, noise: 35, brightness: -0.15 },
   },
   {
     id: "neon-glitch",
     label: "네온 글리치",
-    tip: "색수차와 고채도로 사이버펑크 글리치를 연출합니다.",
+    tip: "색수차와 고채도로 사이버펑크 글리치를 연출해요.",
     patch: { chromatic: 6, saturation: 0.5, contrast: 15 },
   },
   {
     id: "vintage-film",
     label: "빈티지 필름",
-    tip: "세피아·필름 그레인·따뜻한 색온도로 오래된 필름 질감을 냅니다.",
+    tip: "세피아와 필름 그레인, 따뜻한 색온도로 오래된 필름 질감을 내요.",
     patch: { sepia: true, noise: 25, temperature: 20, contrast: -10 },
   },
   {
     id: "watercolor-pastel",
     label: "수채 파스텔",
-    tip: "낮은 대비와 밝은 톤으로 수채화 같은 파스텔 무드를 만듭니다.",
+    tip: "낮은 대비와 밝은 톤으로 수채화 같은 파스텔 무드를 만들어요.",
     patch: { contrast: -25, brightness: 0.18, saturation: -0.35 },
   },
   {
     id: "action",
     label: "강렬 액션",
-    tip: "샤픈과 대비·채도 강화로 액션 컷의 임팩트를 키웁니다.",
+    tip: "선명하게 다듬고 대비와 채도를 높여 액션 컷의 임팩트를 키워요.",
     patch: { sharpen: 0.6, contrast: 28, saturation: 0.35 },
   },
   {
     id: "ink",
     label: "먹선 잉크",
-    tip: "휘도 임계값으로 순흑/순백 먹선 잉크 효과를 만듭니다.",
+    tip: "휘도 임계값으로 순흑/순백 먹선 잉크 효과를 만들어요.",
     patch: { inkThreshold: 0.55 },
   },
   {
@@ -384,7 +384,7 @@ export const IMAGE_FILTER_PRESETS: ImageFilterPreset[] = [
   {
     id: "dreamy-soft",
     label: "몽환 소프트",
-    tip: "옅은 블러와 밝은 톤으로 꿈결 같은 장면을 연출합니다.",
+    tip: "옅은 블러와 밝은 톤으로 꿈결 같은 장면을 연출해요.",
     patch: { blur: 2, brightness: 0.12, saturation: -0.1 },
   },
 ];

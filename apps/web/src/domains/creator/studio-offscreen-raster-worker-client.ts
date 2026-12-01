@@ -181,10 +181,10 @@ export function createStudioOffscreenRasterSession(
         task.runId,
         code,
         entry.reason === "coalesced"
-          ? "더 새로운 래스터 요청이 이 요청을 대체했습니다."
+          ? "더 새로운 래스터 요청이 이 요청을 대체했어요."
           : entry.reason === "backpressure"
-            ? "래스터 대기열이 가득 차 오래된 요청을 버렸습니다."
-            : "래스터 요청이 취소되었습니다.",
+            ? "래스터 대기열이 가득 차 오래된 요청을 버렸어요."
+            : "래스터 요청이 취소됐어요.",
       ));
     }
   };
@@ -249,7 +249,7 @@ export function createStudioOffscreenRasterSession(
       finish(task, failure(
         task.runId,
         "worker-failed",
-        error instanceof Error ? error.message : "래스터 요청 전송에 실패했습니다.",
+        error instanceof Error ? error.message : "래스터 요청 전송에 실패했어요.",
       ));
       pump();
       return;
@@ -260,7 +260,7 @@ export function createStudioOffscreenRasterSession(
       closeWorker();
       if (abandoned) {
         scheduler.settle(abandoned.runId);
-        finish(abandoned.payload, failure(abandoned.runId, "timeout", "래스터 계산 시간이 초과되었습니다."));
+        finish(abandoned.payload, failure(abandoned.runId, "timeout", "래스터 계산 시간이 초과됐어요."));
       }
       // 남은 큐는 새 Worker 로 이어간다.
       ensureWorker();
@@ -272,7 +272,7 @@ export function createStudioOffscreenRasterSession(
     if (!isStudioOffscreenRasterResponseMessage(response)) {
       closeWorker();
       unavailableCode = "protocol";
-      failEverything("protocol", "래스터 Worker가 알 수 없는 응답을 반환했습니다.");
+      failEverything("protocol", "래스터 Worker가 알 수 없는 응답을 반환했어요.");
       return;
     }
     if (response.kind === "ready") {
@@ -285,7 +285,7 @@ export function createStudioOffscreenRasterSession(
     if (response.kind === "unavailable") {
       closeWorker();
       unavailableCode = "unsupported";
-      failEverything("unsupported", "이 브라우저 Worker는 OffscreenCanvas 합성을 지원하지 않습니다.");
+      failEverything("unsupported", "이 브라우저 Worker는 OffscreenCanvas 합성을 지원하지 않아요.");
       return;
     }
     const verdict = scheduler.settle(response.runId);
@@ -318,7 +318,7 @@ export function createStudioOffscreenRasterSession(
     event.preventDefault?.();
     closeWorker();
     unavailableCode = "worker-failed";
-    failEverything("worker-failed", "래스터 Worker 실행 중 오류가 발생했습니다.");
+    failEverything("worker-failed", "래스터 Worker 실행 중 오류가 발생했어요.");
   }
 
   function ensureWorker(): boolean {
@@ -332,7 +332,7 @@ export function createStudioOffscreenRasterSession(
     }
     if (!created) {
       unavailableCode = "worker-failed";
-      failEverything("worker-failed", "래스터 Worker를 만들 수 없습니다.");
+      failEverything("worker-failed", "래스터 Worker를 만들 수 없어요.");
       return false;
     }
     worker = created;
@@ -344,7 +344,7 @@ export function createStudioOffscreenRasterSession(
       startupTimer = null;
       closeWorker();
       unavailableCode = "timeout";
-      failEverything("timeout", "래스터 Worker가 준비되지 않았습니다.");
+      failEverything("timeout", "래스터 Worker가 준비되지 않았어요.");
     }, startupTimeoutMs);
     return worker !== null;
   }
@@ -355,13 +355,13 @@ export function createStudioOffscreenRasterSession(
     },
     run(jobKey, input, runOptions = {}) {
       if (disposed) {
-        return Promise.resolve(failure(0, "cancelled", "래스터 세션이 종료되었습니다."));
+        return Promise.resolve(failure(0, "cancelled", "래스터 세션이 종료됐어요."));
       }
       if (!factory) {
-        return Promise.resolve(failure(0, "unsupported", "래스터 Worker가 비활성화되어 있습니다."));
+        return Promise.resolve(failure(0, "unsupported", "래스터 Worker가 비활성화되어 있어요."));
       }
       if (unavailableCode !== null) {
-        return Promise.resolve(failure(0, unavailableCode, "래스터 Worker를 사용할 수 없습니다."));
+        return Promise.resolve(failure(0, unavailableCode, "래스터 Worker를 사용할 수 없어요."));
       }
 
       return new Promise<StudioOffscreenRasterRunResult>((resolve) => {
@@ -405,7 +405,7 @@ export function createStudioOffscreenRasterSession(
             // cancellation tombstone. Settle it locally to keep a long-lived warm session bounded.
             scheduler.settle(task.runId);
           }
-          finish(task, failure(task.runId, "cancelled", "래스터 요청이 취소되었습니다."));
+          finish(task, failure(task.runId, "cancelled", "래스터 요청이 취소됐어요."));
           if (wasInFlight) ensureWorker();
           else pump();
         };
@@ -425,7 +425,7 @@ export function createStudioOffscreenRasterSession(
             finish(superseded, failure(
               superseded.runId,
               "superseded",
-              "더 새로운 래스터 요청이 이 요청을 대체했습니다.",
+              "더 새로운 래스터 요청이 이 요청을 대체했어요.",
             ));
           }
         }
@@ -434,7 +434,7 @@ export function createStudioOffscreenRasterSession(
         if (!isStudioOffscreenRasterRunMessage(task.message)) {
           scheduler.cancel(task.runId);
           scheduler.settle(task.runId);
-          finish(task, failure(task.runId, "protocol", "래스터 요청 형식이 올바르지 않습니다."));
+          finish(task, failure(task.runId, "protocol", "래스터 요청 형식이 올바르지 않아요."));
           return;
         }
         if (runOptions.signal?.aborted) {
@@ -449,7 +449,7 @@ export function createStudioOffscreenRasterSession(
       if (disposed) return;
       disposed = true;
       closeWorker();
-      failEverything("cancelled", "래스터 세션이 종료되었습니다.");
+      failEverything("cancelled", "래스터 세션이 종료됐어요.");
     },
   };
 }

@@ -487,7 +487,7 @@ export async function listStudioTeamComments(
       }),
     schema: ListStudioTeamCommentsResponseSchema,
     validateScope: (response) => response.workId === workId,
-    fallback: "팀 댓글을 불러오지 못했습니다.",
+    fallback: "팀 댓글을 불러오지 못했어요.",
     contractCode: "contractListResponse",
     signal,
   });
@@ -516,7 +516,7 @@ export async function getStudioTeamCommentThread(
     }),
     schema: StudioTeamCommentThreadSchema,
     validateScope: (thread) => thread.workId === workId && thread.id === threadId,
-    fallback: "팀 댓글을 불러오지 못했습니다.",
+    fallback: "팀 댓글을 불러오지 못했어요.",
     contractCode: "contractThreadResponse",
     signal,
   });
@@ -626,7 +626,7 @@ export async function createStudioTeamCommentThread(
     }),
     schema: StudioTeamCommentThreadSchema,
     validateScope: (response) => response.workId === workId,
-    fallback: "팀 댓글을 등록하지 못했습니다.",
+    fallback: "팀 댓글을 등록하지 못했어요.",
     contractCode: "contractCreateResponse",
     signal,
   });
@@ -657,7 +657,7 @@ export async function addStudioTeamCommentReply(
       }),
     schema: AddStudioTeamCommentReplyResponseSchema,
     validateScope: (response) => response.threadId === threadId,
-    fallback: "팀 댓글에 답글을 등록하지 못했습니다.",
+    fallback: "팀 댓글에 답글을 등록하지 못했어요.",
     contractCode: "contractReplyResponse",
     signal,
   });
@@ -683,7 +683,7 @@ export async function reanchorStudioTeamCommentThread(
     }),
     schema: ReanchorStudioTeamCommentResponseSchema,
     validateScope: (response) => response.threadId === threadId,
-    fallback: "팀 댓글 위치를 변경하지 못했습니다.",
+    fallback: "팀 댓글 위치를 바꾸지 못했어요.",
     contractCode: "contractReanchorResponse",
     signal,
   });
@@ -707,8 +707,8 @@ async function transitionStudioTeamCommentThread(
     validateScope: (response) =>
       response.threadId === threadId && response.status === expectedStatus,
     fallback: action === "resolve"
-      ? "팀 댓글을 해결 처리하지 못했습니다."
-      : "팀 댓글을 다시 열지 못했습니다.",
+      ? "팀 댓글을 해결 처리하지 못했어요."
+      : "팀 댓글을 다시 열지 못했어요.",
     contractCode: "contractTransitionResponse",
     signal,
   });
@@ -742,7 +742,7 @@ export async function markStudioTeamCommentRead(
       api.post<unknown>(`${commentThreadPath(workId, threadId)}/read`, undefined, { signal }),
     schema: ReadStudioTeamCommentResponseSchema,
     validateScope: (response) => response.threadId === threadId,
-    fallback: "팀 댓글 읽음 상태를 저장하지 못했습니다.",
+    fallback: "팀 댓글 읽음 상태를 저장하지 못했어요.",
     contractCode: "contractReadResponse",
     signal,
   });
@@ -758,7 +758,7 @@ export async function markAllStudioTeamCommentsRead(
       api.post<unknown>(`${commentCollectionPath(workId)}/read`, undefined, { signal }),
     schema: ReadAllStudioTeamCommentsResponseSchema,
     validateScope: (response) => response.workId === workId,
-    fallback: "모든 팀 댓글을 읽음 처리하지 못했습니다.",
+    fallback: "팀 댓글을 모두 읽음으로 처리하지 못했어요.",
     contractCode: "contractReadAllResponse",
     signal,
   });

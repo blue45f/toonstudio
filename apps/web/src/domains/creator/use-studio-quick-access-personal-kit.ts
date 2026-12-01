@@ -79,7 +79,7 @@ export function useStudioQuickAccessPersonalKit({
         );
         if (!controller.signal.aborted && generationRef.current === generation) {
           snapshotRef.current = saved;
-          statusRef.current?.("빠른 액세스 변경을 Personal Kit에 동기화했습니다.");
+          statusRef.current?.("빠른 액세스 변경을 Personal Kit에 동기화했어요.");
         }
         return;
       }
@@ -89,12 +89,12 @@ export function useStudioQuickAccessPersonalKit({
       ) {
         stateRef.current = result.state;
         await adoptRef.current(result.state);
-        statusRef.current?.("다른 장치의 빠른 액세스 설정을 적용했습니다.");
+        statusRef.current?.("다른 기기에서 바꾼 빠른 액세스 설정을 적용했어요.");
       }
     })().catch((error: unknown) => {
       if (controller.signal.aborted || generationRef.current !== generation) return;
       console.warn("Studio Personal Kit Quick Access sync failed:", error);
-      statusRef.current?.("Personal Kit에 연결하지 못해 이 장치의 설정을 계속 사용합니다.");
+      statusRef.current?.("Personal Kit에 연결하지 못해 이 기기의 설정을 계속 써요.");
     });
 
     return () => controller.abort();
@@ -123,7 +123,7 @@ export function useStudioQuickAccessPersonalKit({
           } catch (error) {
             if (generationRef.current !== generation) return;
             console.warn("Studio Personal Kit Quick Access save failed:", error);
-            statusRef.current?.("Personal Kit 저장에 실패했지만 이 장치의 설정은 보존했습니다.");
+            statusRef.current?.("Personal Kit에 저장하지 못했어요. 이 기기의 설정은 그대로 남아 있어요.");
           }
         });
     }, SAVE_DEBOUNCE_MS);

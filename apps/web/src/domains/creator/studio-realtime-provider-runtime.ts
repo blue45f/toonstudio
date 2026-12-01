@@ -121,7 +121,7 @@ export class StudioRealtimeProviderUnavailableError extends Error {
   readonly code = "studio-realtime-provider-unavailable";
 
   constructor() {
-    super("요청한 실시간 기능을 모두 제공하는 호스트에 연결하지 못했습니다.");
+    super("요청한 실시간 기능을 모두 제공하는 서버에 연결하지 못했어요.");
     this.name = "StudioRealtimeProviderUnavailableError";
   }
 }
@@ -129,7 +129,7 @@ export class StudioRealtimeProviderUnavailableError extends Error {
 export class StudioRealtimeProviderContractError extends Error {
   readonly code = "studio-realtime-provider-contract-error";
 
-  constructor(message = "실시간 공급자 계약이 올바르지 않습니다.") {
+  constructor(message = "실시간 공급자 계약이 올바르지 않아요.") {
     super(message);
     this.name = "StudioRealtimeProviderContractError";
   }
@@ -145,7 +145,7 @@ export class StudioRealtimeProviderFallbackRequiredError extends Error {
   readonly providerId: string;
 
   constructor(providerId: string) {
-    super("실시간 공급자의 보존 범위를 벗어나 기본 협업 경로를 사용합니다.");
+    super("실시간 공급자의 보존 범위를 벗어나 기본 협업 경로를 써요.");
     this.name = "StudioRealtimeProviderFallbackRequiredError";
     this.providerId = providerId;
   }
@@ -159,7 +159,7 @@ export class StudioRealtimeTicketDeniedError extends Error {
   readonly code = "studio-realtime-ticket-denied";
 
   constructor() {
-    super("실시간 작업실 입장 권한이 없습니다.");
+    super("실시간 작업실에 들어갈 권한이 없어요.");
     this.name = "StudioRealtimeTicketDeniedError";
   }
 }
@@ -189,7 +189,7 @@ function assertDescriptor(
     descriptor.protocolVersion !== STUDIO_REALTIME_PROVIDER_PROTOCOL_VERSION
   ) {
     throw new StudioRealtimeProviderContractError(
-      "실시간 공급자 설명자가 올바르지 않습니다.",
+      "실시간 공급자 정보가 올바르지 않아요.",
     );
   }
 }
@@ -270,7 +270,7 @@ export class StudioRealtimeProviderSession {
     });
     if (!request.success || options.providers.length === 0) {
       throw new StudioRealtimeProviderContractError(
-        "실시간 세션 옵션이 올바르지 않습니다.",
+        "실시간 세션 옵션이 올바르지 않아요.",
       );
     }
     const identities = new Set<string>();
@@ -278,7 +278,7 @@ export class StudioRealtimeProviderSession {
       assertDescriptor(factory.descriptor);
       if (identities.has(factory.descriptor.providerId)) {
         throw new StudioRealtimeProviderContractError(
-          "실시간 공급자 식별자가 중복되었습니다.",
+          "실시간 공급자 ID가 겹쳐요.",
         );
       }
       identities.add(factory.descriptor.providerId);
@@ -428,19 +428,19 @@ export class StudioRealtimeProviderSession {
     if (!event) throw new StudioRealtimeProviderContractError();
     if (!active.hello.acceptedWorkloads.includes(event.workload)) {
       throw new StudioRealtimeProviderContractError(
-        "현재 공급자가 요청한 실시간 작업을 제공하지 않습니다.",
+        "현재 공급자는 요청한 실시간 작업을 제공하지 않아요.",
       );
     }
     const expectedSequence =
       this.nextClientSequence.get(event.workload) ?? BigInt(1);
     if (BigInt(event.clientSequence) !== expectedSequence) {
       throw new StudioRealtimeProviderContractError(
-        "실시간 발행 순서가 연속적이지 않습니다.",
+        "실시간 발행 순서가 이어지지 않아요.",
       );
     }
     if (this.publishingWorkloads.has(event.workload)) {
       throw new StudioRealtimeProviderContractError(
-        "같은 실시간 작업의 이전 발행 확인을 기다리고 있습니다.",
+        "같은 실시간 작업의 이전 발행 확인을 기다리고 있어요.",
       );
     }
     this.publishingWorkloads.add(event.workload);
@@ -468,7 +468,7 @@ export class StudioRealtimeProviderSession {
         parsed.data.clientSequence !== event.clientSequence
       ) {
         throw new StudioRealtimeProviderContractError(
-          "실시간 공급자 발행 확인이 요청과 일치하지 않습니다.",
+          "실시간 공급자의 발행 확인이 요청과 맞지 않아요.",
         );
       }
       this.nextClientSequence.set(event.workload, expectedSequence + BigInt(1));
@@ -580,7 +580,7 @@ export class StudioRealtimeProviderSession {
             Date.parse(ticket.data.expiresAt) <= currentTime + 1_000
           ) {
             throw new StudioRealtimeProviderContractError(
-              "실시간 입장권의 권한 또는 유효 시간이 올바르지 않습니다.",
+              "실시간 입장권의 권한이나 유효 시간이 올바르지 않아요.",
             );
           }
           const handlers: StudioRealtimeProviderAdapterHandlers = {

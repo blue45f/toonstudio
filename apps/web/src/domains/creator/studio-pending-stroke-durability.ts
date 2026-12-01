@@ -112,7 +112,7 @@ export function mergeStudioPendingStrokeElements<Element extends { id: string }>
   const pendingOrder: string[] = [];
   for (const stroke of pendingStrokes) {
     const id = nonEmptyId(stroke.id);
-    if (!id) throw new Error("확정할 획 식별자가 비어 있습니다.");
+    if (!id) throw new Error("확정할 획의 ID가 비어 있어요.");
     if (!pendingById.has(id)) pendingOrder.push(id);
     pendingById.set(id, stroke);
   }

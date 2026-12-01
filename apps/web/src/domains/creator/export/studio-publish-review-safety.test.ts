@@ -48,7 +48,7 @@ describe("Studio publish review safety", () => {
     expect(resolveStudioPublishEnvironment("")).toBe("unknown");
     expect(studioPublishEnvironmentLabel("production")).toBe("운영 환경");
     expect(studioPublishEnvironmentDescription("production")).toContain("실제 운영 서비스");
-    expect(studioPublishEnvironmentDescription("local")).toContain("운영 사이트에 반영되지 않습니다");
+    expect(studioPublishEnvironmentDescription("local")).toContain("운영 사이트에 반영되지 않아요");
     expect(studioPublishEnvironmentDescription("unknown")).toContain("URL을 검토");
   });
 

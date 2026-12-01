@@ -185,7 +185,7 @@ export function studioBrushQuickSlotsDeviceProfile(): string {
 
 export const STUDIO_LINKED_3D_CLOUD_SAVE_RECOVERY_STATE_KEY = "studioLinked3dCloudSaveRecovery" as const;
 const STUDIO_LINKED_3D_CLOUD_SAVE_RECOVERY_NOTICE =
-  "이전 cloud-save가 이미 완료된 작품을 열었습니다. 현재 로컬 초안은 덮어쓰지 않고 보존했습니다.";
+  "이전에 클라우드 저장이 끝난 작품을 열었어요. 지금 이 기기의 초안은 덮어쓰지 않고 그대로 남겼어요.";
 
 export function studioLinked3dCloudSaveRecoveryNotice(state: unknown, workId: string | null): string | null {
   if (!workId || typeof state !== "object" || state === null || Array.isArray(state)) return null;

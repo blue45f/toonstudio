@@ -130,10 +130,10 @@ export function assertStudioLiquifyImageData(
   value: unknown,
   label: string,
 ): asserts value is StudioImageDataLike {
-  if (!isRecord(value)) throw new TypeError(`${label} 형식이 올바르지 않습니다.`);
+  if (!isRecord(value)) throw new TypeError(`${label} 형식이 올바르지 않아요.`);
   const { data, width, height } = value;
   if (!(data instanceof Uint8ClampedArray)) {
-    throw new TypeError(`${label} 픽셀 버퍼는 Uint8ClampedArray여야 합니다.`);
+    throw new TypeError(`${label} 픽셀 버퍼는 Uint8ClampedArray여야 해요.`);
   }
   if (
     typeof width !== "number"
@@ -143,14 +143,14 @@ export function assertStudioLiquifyImageData(
     || width <= 0
     || height <= 0
   ) {
-    throw new RangeError(`${label} 크기는 1 이상의 정수여야 합니다.`);
+    throw new RangeError(`${label} 크기는 1 이상의 정수여야 해요.`);
   }
   const pixels = width * height;
   if (!Number.isSafeInteger(pixels) || pixels > STUDIO_LIQUIFY_MAX_IMAGE_PIXELS) {
-    throw new RangeError(`${label} 크기가 안전 한도를 초과했습니다.`);
+    throw new RangeError(`${label} 크기가 안전 한도를 초과했어요.`);
   }
   if (data.byteLength !== pixels * 4) {
-    throw new RangeError(`${label} 픽셀 버퍼 길이가 가로·세로 크기와 일치하지 않습니다.`);
+    throw new RangeError(`${label} 픽셀 버퍼 길이가 가로·세로 크기와 일치하지 않아요.`);
   }
 }
 
@@ -158,7 +158,7 @@ export function assertStudioLiquifyField(
   value: unknown,
   label = "리퀴파이 변위 필드",
 ): asserts value is LiquifyDisplacementField {
-  if (!isRecord(value)) throw new TypeError(`${label} 형식이 올바르지 않습니다.`);
+  if (!isRecord(value)) throw new TypeError(`${label} 형식이 올바르지 않아요.`);
   const { originX, originY, width, height, dx, dy } = value;
   if (
     typeof originX !== "number"
@@ -172,33 +172,33 @@ export function assertStudioLiquifyField(
     || width <= 0
     || height <= 0
   ) {
-    throw new RangeError(`${label} 좌표와 크기가 올바르지 않습니다.`);
+    throw new RangeError(`${label} 좌표와 크기가 올바르지 않아요.`);
   }
   const cells = width * height;
   if (!Number.isSafeInteger(cells) || cells > LIQUIFY_MAX_FIELD_CELLS) {
-    throw new RangeError(`${label} 크기가 안전 한도를 초과했습니다.`);
+    throw new RangeError(`${label} 크기가 안전 한도를 초과했어요.`);
   }
   if (!(dx instanceof Float32Array) || !(dy instanceof Float32Array)) {
-    throw new TypeError(`${label} 버퍼는 Float32Array여야 합니다.`);
+    throw new TypeError(`${label} 버퍼는 Float32Array여야 해요.`);
   }
   if (dx.length !== cells || dy.length !== cells) {
-    throw new RangeError(`${label} 버퍼 길이가 필드 크기와 일치하지 않습니다.`);
+    throw new RangeError(`${label} 버퍼 길이가 필드 크기와 일치하지 않아요.`);
   }
 }
 
 function assertOptionalFiniteNumber(value: unknown, label: string): void {
   if (value !== undefined && (typeof value !== "number" || !Number.isFinite(value))) {
-    throw new TypeError(`${label} 값은 유한한 숫자여야 합니다.`);
+    throw new TypeError(`${label} 값은 유한한 숫자여야 해요.`);
   }
 }
 
 function assertStudioLiquifyStroke(
   value: unknown,
 ): asserts value is StudioLiquifyWorkerStrokePlan {
-  if (!isRecord(value)) throw new TypeError("리퀴파이 스트로크 형식이 올바르지 않습니다.");
+  if (!isRecord(value)) throw new TypeError("리퀴파이 스트로크 형식이 올바르지 않아요.");
   const { points, radiusPx, strength, options } = value;
   if (!Array.isArray(points) || points.length > LIQUIFY_MAX_INPUT_POINTS) {
-    throw new RangeError("리퀴파이 스트로크 점 개수가 안전 한도를 초과했습니다.");
+    throw new RangeError("리퀴파이 스트로크 점 개수가 안전 한도를 초과했어요.");
   }
   for (const point of points) {
     if (
@@ -212,17 +212,17 @@ function assertStudioLiquifyStroke(
         && (typeof point.pressure !== "number" || !Number.isFinite(point.pressure))
       )
     ) {
-      throw new TypeError("리퀴파이 스트로크 점 좌표가 올바르지 않습니다.");
+      throw new TypeError("리퀴파이 스트로크 점 좌표가 올바르지 않아요.");
     }
   }
   if (typeof radiusPx !== "number" || !Number.isFinite(radiusPx)) {
-    throw new TypeError("리퀴파이 브러시 반경은 유한한 숫자여야 합니다.");
+    throw new TypeError("리퀴파이 브러시 반경은 유한한 숫자여야 해요.");
   }
   if (typeof strength !== "number" || !Number.isFinite(strength)) {
-    throw new TypeError("리퀴파이 강도는 유한한 숫자여야 합니다.");
+    throw new TypeError("리퀴파이 강도는 유한한 숫자여야 해요.");
   }
   if (options === undefined) return;
-  if (!isRecord(options)) throw new TypeError("리퀴파이 스트로크 옵션 형식이 올바르지 않습니다.");
+  if (!isRecord(options)) throw new TypeError("리퀴파이 스트로크 옵션 형식이 올바르지 않아요.");
   if (
     options.mode !== undefined
     && (
@@ -230,7 +230,7 @@ function assertStudioLiquifyStroke(
       || !(STUDIO_LIQUIFY_MODES as readonly string[]).includes(options.mode)
     )
   ) {
-    throw new TypeError("리퀴파이 모드가 올바르지 않습니다.");
+    throw new TypeError("리퀴파이 모드가 올바르지 않아요.");
   }
   assertOptionalFiniteNumber(options.hardness, "리퀴파이 경도");
   assertOptionalFiniteNumber(options.minimumRadiusRatio, "리퀴파이 최소 반경");
@@ -240,29 +240,29 @@ function assertStudioLiquifyStroke(
     options.pressureAffectsRadius !== undefined
     && typeof options.pressureAffectsRadius !== "boolean"
   ) {
-    throw new TypeError("리퀴파이 압력 반경 옵션이 올바르지 않습니다.");
+    throw new TypeError("리퀴파이 압력 반경 옵션이 올바르지 않아요.");
   }
   if (
     options.pressureAffectsStrength !== undefined
     && typeof options.pressureAffectsStrength !== "boolean"
   ) {
-    throw new TypeError("리퀴파이 압력 강도 옵션이 올바르지 않습니다.");
+    throw new TypeError("리퀴파이 압력 강도 옵션이 올바르지 않아요.");
   }
 }
 
 function assertStudioLiquifyRefine(value: unknown): asserts value is StudioLiquifyWorkerRefineRequest {
-  if (!isRecord(value)) throw new TypeError("리퀴파이 보정 요청 형식이 올바르지 않습니다.");
+  if (!isRecord(value)) throw new TypeError("리퀴파이 보정 요청 형식이 올바르지 않아요.");
   if (
     typeof value.mode !== "string"
     || !(STUDIO_LIQUIFY_SESSION_REFINE_MODES as readonly string[]).includes(value.mode)
   ) {
-    throw new TypeError("리퀴파이 보정 모드가 올바르지 않습니다.");
+    throw new TypeError("리퀴파이 보정 모드가 올바르지 않아요.");
   }
   if (typeof value.amount !== "number" || !Number.isFinite(value.amount)) {
-    throw new TypeError("리퀴파이 보정 강도는 유한한 숫자여야 합니다.");
+    throw new TypeError("리퀴파이 보정 강도는 유한한 숫자여야 해요.");
   }
   if (typeof value.radiusPx !== "number" || !Number.isFinite(value.radiusPx)) {
-    throw new TypeError("리퀴파이 보정 반경은 유한한 숫자여야 합니다.");
+    throw new TypeError("리퀴파이 보정 반경은 유한한 숫자여야 해요.");
   }
 }
 
@@ -274,11 +274,11 @@ export function studioLiquifyRequestExpectsField(request: StudioLiquifyWorkerRun
 export function assertStudioLiquifyRequest(
   value: unknown,
 ): asserts value is StudioLiquifyWorkerRunRequest {
-  if (!isRecord(value)) throw new TypeError("리퀴파이 요청 형식이 올바르지 않습니다.");
+  if (!isRecord(value)) throw new TypeError("리퀴파이 요청 형식이 올바르지 않아요.");
   assertStudioLiquifyImageData(value.src, "리퀴파이 원본");
   assertStudioLiquifyImageData(value.dst, "리퀴파이 결과");
   if (value.src.width !== value.dst.width || value.src.height !== value.dst.height) {
-    throw new RangeError("리퀴파이 원본과 결과 크기가 일치하지 않습니다.");
+    throw new RangeError("리퀴파이 원본과 결과 크기가 일치하지 않아요.");
   }
   if (value.region !== undefined) {
     const region = value.region;
@@ -295,16 +295,16 @@ export function assertStudioLiquifyRequest(
       || (region.originX as number) + value.src.width > (region.canvasWidth as number)
       || (region.originY as number) + value.src.height > (region.canvasHeight as number)
     ) {
-      throw new RangeError("리퀴파이 ROI가 전체 이미지 경계를 벗어났습니다.");
+      throw new RangeError("리퀴파이 ROI가 전체 이미지 경계를 벗어났어요.");
     }
   }
   if ("stroke" in value) {
     assertStudioLiquifyStroke(value.stroke);
     if (value.returnField !== undefined && typeof value.returnField !== "boolean") {
-      throw new TypeError("리퀴파이 필드 반환 옵션이 올바르지 않습니다.");
+      throw new TypeError("리퀴파이 필드 반환 옵션이 올바르지 않아요.");
     }
     if (value.accumulate !== undefined) {
-      if (value.returnField !== true) throw new TypeError("리퀴파이 누적 필드는 필드 반환 요청에만 쓸 수 있습니다.");
+      if (value.returnField !== true) throw new TypeError("리퀴파이 누적 필드는 필드 반환 요청에만 쓸 수 있어요.");
       assertStudioLiquifyField(value.accumulate, "리퀴파이 누적 변위 필드");
     }
     return;

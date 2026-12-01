@@ -99,7 +99,7 @@ function objectSnapshotTooLarge(): SafeObjectSnapshotResult {
   return {
     ok: false,
     code: "too-large",
-    detail: `객체 canonical UTF-8 문서가 상한 ${STUDIO_GEOMETRY_NODES_DOC_MAX_BYTES}B를 초과합니다.`,
+    detail: `객체 canonical UTF-8 문서가 상한 ${STUDIO_GEOMETRY_NODES_DOC_MAX_BYTES}B를 초과해요.`,
   };
 }
 
@@ -158,13 +158,13 @@ function snapshotObjectValue(
     return failure ?? { ok: true, value };
   }
   if (typeof value !== "object") {
-    return invalidObjectSnapshot(`${path}에 JSON으로 안전하지 않은 값이 있습니다.`);
+    return invalidObjectSnapshot(`${path}에 JSON으로 안전하지 않은 값이 있어요.`);
   }
   if (depth > STUDIO_GEOMETRY_NODES_DOC_MAX_OBJECT_DEPTH) {
-    return invalidObjectSnapshot(`${path}의 중첩이 안전 범위를 초과합니다.`);
+    return invalidObjectSnapshot(`${path}의 중첩이 안전 범위를 초과해요.`);
   }
   if (ancestors.has(value)) {
-    return invalidObjectSnapshot(`${path}에 순환 참조가 있습니다.`);
+    return invalidObjectSnapshot(`${path}에 순환 참조가 있어요.`);
   }
 
   ancestors.add(value);
@@ -172,11 +172,11 @@ function snapshotObjectValue(
     if (Array.isArray(value)) {
       const lengthDescriptor = Object.getOwnPropertyDescriptor(value, "length");
       if (!lengthDescriptor || !("value" in lengthDescriptor)) {
-        return invalidObjectSnapshot(`${path}.length가 own-data property가 아닙니다.`);
+        return invalidObjectSnapshot(`${path}.length가 own-data property가 아니에요.`);
       }
       const length = lengthDescriptor.value;
       if (!Number.isSafeInteger(length) || length < 0) {
-        return invalidObjectSnapshot(`${path}.length가 유효하지 않습니다.`);
+        return invalidObjectSnapshot(`${path}.length가 유효하지 않아요.`);
       }
       const envelopeFailure = consumeSnapshotBytes(budget, 2 + Math.max(0, length - 1));
       if (envelopeFailure) return envelopeFailure;
@@ -185,7 +185,7 @@ function snapshotObjectValue(
       for (let index = 0; index < length; index++) {
         const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
         if (!descriptor || !("value" in descriptor) || !descriptor.enumerable) {
-          return invalidObjectSnapshot(`${path}[${index}]가 희소하거나 data property가 아닙니다.`);
+          return invalidObjectSnapshot(`${path}[${index}]가 희소하거나 data property가 아니에요.`);
         }
         const child = snapshotObjectValue(
           descriptor.value,
@@ -205,10 +205,10 @@ function snapshotObjectValue(
     for (const key of Reflect.ownKeys(value)) {
       const descriptor = Object.getOwnPropertyDescriptor(value, key);
       if (!descriptor) {
-        return invalidObjectSnapshot(`${path}의 property descriptor가 불안정합니다.`);
+        return invalidObjectSnapshot(`${path}의 property descriptor가 불안정해요.`);
       }
       if (!("value" in descriptor)) {
-        return invalidObjectSnapshot(`${path}.${String(key)}가 accessor property입니다.`);
+        return invalidObjectSnapshot(`${path}.${String(key)}가 accessor property예요.`);
       }
       if (typeof key !== "string" || !descriptor.enumerable) continue;
       const separatorBytes = writtenKeys === 0 ? 0 : 1;
@@ -335,25 +335,25 @@ export function parseStudioGeometryNodesGraph(
     if (!snapshot.ok) return fail(snapshot.code, snapshot.detail);
     raw = snapshot.value;
   }
-  if (!isRecord(raw)) return fail("not-an-object", "문서가 객체가 아닙니다.");
+  if (!isRecord(raw)) return fail("not-an-object", "문서가 객체가 아니에요.");
   if (raw.kind !== STUDIO_GEOMETRY_NODES_DOC_KIND) {
-    return fail("kind-mismatch", `kind 가 "${String(raw.kind)}" 입니다.`);
+    return fail("kind-mismatch", `kind 값이 다르게 들어 있어요: "${String(raw.kind)}"`);
   }
   if (raw.version !== STUDIO_GEOMETRY_NODES_DOC_VERSION) {
-    return fail("version-unsupported", `version ${String(raw.version)} 은 지원하지 않습니다.`);
+    return fail("version-unsupported", `version ${String(raw.version)} 은 지원하지 않아요.`);
   }
-  if (!Array.isArray(raw.nodes)) return fail("invalid-node", "nodes 가 배열이 아닙니다.");
-  if (!Array.isArray(raw.links)) return fail("invalid-link", "links 가 배열이 아닙니다.");
+  if (!Array.isArray(raw.nodes)) return fail("invalid-node", "nodes 가 배열이 아니에요.");
+  if (!Array.isArray(raw.links)) return fail("invalid-link", "links 가 배열이 아니에요.");
   const nodes: StudioGeometryGraphNode[] = [];
   const seenIds = new Set<string>();
   for (let i = 0; i < raw.nodes.length; i++) {
     const entry: unknown = raw.nodes[i];
-    if (!isRecord(entry)) return fail("invalid-node", `nodes[${i}] 가 객체가 아닙니다.`);
+    if (!isRecord(entry)) return fail("invalid-node", `nodes[${i}] 가 객체가 아니에요.`);
     const id = parseId(entry.id);
-    if (id === null) return fail("invalid-id", `nodes[${i}].id 가 유효하지 않습니다.`);
-    if (seenIds.has(id)) return fail("duplicate-node-id", `노드 id "${id}" 가 중복입니다.`);
+    if (id === null) return fail("invalid-id", `nodes[${i}].id 가 유효하지 않아요.`);
+    if (seenIds.has(id)) return fail("duplicate-node-id", `노드 id "${id}" 가 중복이에요.`);
     if (typeof entry.type !== "string") {
-      return fail("invalid-node", `nodes[${i}].type 이 문자열이 아닙니다.`);
+      return fail("invalid-node", `nodes[${i}].type 이 문자열이 아니에요.`);
     }
     const definition = registry.get(entry.type);
     if (!definition) {
@@ -373,34 +373,34 @@ export function parseStudioGeometryNodesGraph(
   const occupiedInputs = new Set<string>();
   for (let i = 0; i < raw.links.length; i++) {
     const entry: unknown = raw.links[i];
-    if (!isRecord(entry)) return fail("invalid-link", `links[${i}] 가 객체가 아닙니다.`);
+    if (!isRecord(entry)) return fail("invalid-link", `links[${i}] 가 객체가 아니에요.`);
     const fromNode = parseId(entry.fromNode);
     const toNode = parseId(entry.toNode);
     if (fromNode === null || toNode === null) {
-      return fail("invalid-link", `links[${i}] 의 노드 id 가 유효하지 않습니다.`);
+      return fail("invalid-link", `links[${i}] 의 노드 id 가 유효하지 않아요.`);
     }
     if (typeof entry.fromSocket !== "string" || typeof entry.toSocket !== "string") {
-      return fail("invalid-link", `links[${i}] 의 소켓 이름이 문자열이 아닙니다.`);
+      return fail("invalid-link", `links[${i}] 의 소켓 이름이 문자열이 아니에요.`);
     }
     const from = nodeById.get(fromNode);
     const to = nodeById.get(toNode);
     if (!from || !to) {
-      return fail("dangling-link", `links[${i}] 가 없는 노드를 가리킵니다(${fromNode} → ${toNode}).`);
+      return fail("dangling-link", `links[${i}] 가 없는 노드를 가리켜요(${fromNode} → ${toNode}).`);
     }
     const fromDefinition = registry.get(from.type);
     const toDefinition = registry.get(to.type);
     if (!fromDefinition || !toDefinition) {
-      return fail("unknown-node-type", `links[${i}] 의 노드 타입을 찾을 수 없습니다.`);
+      return fail("unknown-node-type", `links[${i}] 의 노드 타입을 찾을 수 없어요.`);
     }
     if (!fromDefinition.outputs.some((socket) => socket.key === entry.fromSocket)) {
-      return fail("unknown-socket", `"${from.type}" 에 출력 소켓 "${entry.fromSocket}" 이 없습니다.`);
+      return fail("unknown-socket", `"${from.type}" 에 출력 소켓 "${entry.fromSocket}" 이 없어요.`);
     }
     if (!toDefinition.inputs.some((socket) => socket.key === entry.toSocket)) {
-      return fail("unknown-socket", `"${to.type}" 에 입력 소켓 "${entry.toSocket}" 이 없습니다.`);
+      return fail("unknown-socket", `"${to.type}" 에 입력 소켓 "${entry.toSocket}" 이 없어요.`);
     }
     const inputKey = `${toNode} ${entry.toSocket}`;
     if (occupiedInputs.has(inputKey)) {
-      return fail("invalid-link", `입력 소켓 "${inputKey}" 에 링크가 둘 이상입니다.`);
+      return fail("invalid-link", `입력 소켓 "${inputKey}" 에 링크가 둘 이상이에요.`);
     }
     occupiedInputs.add(inputKey);
     links.push({ fromNode, fromSocket: entry.fromSocket, toNode, toSocket: entry.toSocket });
@@ -409,9 +409,9 @@ export function parseStudioGeometryNodesGraph(
   let outputNodeId: string | null = null;
   if (raw.outputNodeId !== null && raw.outputNodeId !== undefined) {
     const parsed = parseId(raw.outputNodeId);
-    if (parsed === null) return fail("invalid-id", "outputNodeId 가 유효하지 않습니다.");
+    if (parsed === null) return fail("invalid-id", "outputNodeId 가 유효하지 않아요.");
     if (!nodeById.has(parsed)) {
-      return fail("dangling-link", `outputNodeId "${parsed}" 에 해당하는 노드가 없습니다.`);
+      return fail("dangling-link", `outputNodeId "${parsed}" 에 해당하는 노드가 없어요.`);
     }
     outputNodeId = parsed;
   }

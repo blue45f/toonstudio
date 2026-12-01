@@ -127,7 +127,7 @@ export function studioRecoveryActions(
     actions.push({
       id: "restore-autosave",
       title: "이전 그림 이어서 그리기",
-      body: "캔버스 위의 ‘이어서 그리기’를 누르세요. 지금 화면은 저장 기록에 먼저 보관합니다. ‘다른 방법 → 백업 파일 받기’는 이전 그림을 파일로 받는 기능입니다.",
+      body: "캔버스 위의 ‘이어서 그리기’를 누르세요. 지금 화면은 저장 기록에 먼저 보관해요. 이전 그림을 파일로 받으려면 ‘다른 방법’에서 ‘백업 파일 받기’를 고르세요.",
       urgent: saveDegraded,
     });
   }
@@ -135,21 +135,21 @@ export function studioRecoveryActions(
     actions.push({
       id: "open-checkpoints",
       title: "저장 기록에서 이전 그림 열기",
-      body: "파일 → 저장 기록에서 보관한 그림을 다시 열 수 있습니다. 이 기기의 기록은 최근 10개까지 보관합니다.",
+      body: "파일 메뉴의 저장 기록에서 보관한 그림을 다시 열 수 있어요. 이 기기에는 최근 기록 10개까지 남아요.",
       urgent: false,
     });
   }
   actions.push({
     id: "export-now",
     title: "지금 파일로 내보내기",
-    body: "파일 ▸ 백업(.json) 또는 아카이브 백업은 브라우저 저장소와 무관하게 남는 유일한 사본입니다. 저장 경고가 떠 있다면 이것부터 하세요.",
+    body: "파일 메뉴의 백업(.json)이나 아카이브 백업은 브라우저 저장소와 상관없이 남는 유일한 사본이에요. 저장 경고가 떠 있다면 이것부터 하세요.",
     urgent: saveDegraded || storagePressure,
   });
   if (storagePressure) {
     actions.push({
       id: "reclaim-storage",
       title: "저장 공간 회수",
-      body: "복구 저널에서 더 이상 필요 없는 기록을 지워 공간을 되찾습니다. 회수한 용량은 상태 표시줄에 그대로 보고됩니다.",
+      body: "복구 저널에서 더 이상 필요 없는 기록을 지워 공간을 되찾아요. 되찾은 용량은 상태 표시줄에 그대로 표시돼요.",
       urgent: true,
     });
   }
@@ -157,7 +157,7 @@ export function studioRecoveryActions(
     actions.push({
       id: "exit-safe-mode",
       title: "안전 모드 해제",
-      body: "원인이 사라졌다고 판단되면 상태 표시줄의 ‘안전 모드 해제’로 품질 제한을 풀 수 있습니다. 같은 실패가 다시 나면 자동으로 되돌아갑니다.",
+      body: "원인이 사라졌다면 상태 표시줄의 ‘안전 모드 해제’로 품질 제한을 풀 수 있어요. 같은 실패가 다시 나면 자동으로 안전 모드로 돌아가요.",
       urgent: false,
     });
   }

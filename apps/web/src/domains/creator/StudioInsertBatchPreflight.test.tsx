@@ -248,7 +248,7 @@ describe("StudioInsertBatchPreflight", () => {
     });
 
     expect(
-      await screen.findByText(/동일한 파일/u),
+      await screen.findByText(/준비 목록에 있는 파일/u),
     ).toBeTruthy();
     expect(
       await screen.findByText("이미지 헤더가 손상되었습니다."),

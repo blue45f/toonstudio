@@ -151,7 +151,7 @@ function inspectExactRecord(
         && Object.getPrototypeOf(candidate) !== null
       )
     ) {
-      fail("invalid-input", "일반 데이터 객체가 필요합니다.", path);
+      fail("invalid-input", "일반 데이터 객체가 필요해요.", path);
     }
     const descriptors = Object.getOwnPropertyDescriptors(candidate);
     const keys = Reflect.ownKeys(descriptors);
@@ -159,7 +159,7 @@ function inspectExactRecord(
       keys.length !== expectedKeys.length
       || keys.some((key) => typeof key !== "string")
     ) {
-      fail("invalid-input", "필드 구성이 올바르지 않습니다.", path);
+      fail("invalid-input", "필드 구성이 올바르지 않아요.", path);
     }
     const expected = new Set(expectedKeys);
     const output: UnknownRecord = {};
@@ -172,7 +172,7 @@ function inspectExactRecord(
       ) {
         fail(
           "invalid-input",
-          "알 수 없거나 안전하지 않은 필드입니다.",
+          "알 수 없거나 안전하지 않은 필드예요.",
           `${path}.${key}`,
         );
       }
@@ -180,7 +180,7 @@ function inspectExactRecord(
     }
     for (const key of expectedKeys) {
       if (!Object.hasOwn(descriptors, key)) {
-        fail("invalid-input", "필수 필드가 없습니다.", `${path}.${key}`);
+        fail("invalid-input", "필수 필드가 없어요.", `${path}.${key}`);
       }
     }
     return output;
@@ -188,7 +188,7 @@ function inspectExactRecord(
     if (error instanceof StudioProceduralArtisticBrushProductError) {
       throw error;
     }
-    fail("invalid-input", "입력을 안전하게 읽을 수 없습니다.", path);
+    fail("invalid-input", "입력을 안전하게 읽을 수 없어요.", path);
   }
 }
 
@@ -222,28 +222,28 @@ function snapshotSettings(
     typeof value.technique !== "string"
     || !TECHNIQUES.has(value.technique)
   ) {
-    fail("invalid-input", "지원하지 않는 절차적 기법입니다.", "$.settings.technique");
+    fail("invalid-input", "지원하지 않는 절차적 기법이에요.", "$.settings.technique");
   }
   if (
     typeof value.color !== "string"
     || !COLOR_PATTERN.test(value.color)
   ) {
-    fail("invalid-input", "색상은 #RRGGBB 형식이어야 합니다.", "$.settings.color");
+    fail("invalid-input", "색상은 #RRGGBB 형식이어야 해요.", "$.settings.color");
   }
   if (!finiteBetween(value.density, 1, 100)) {
-    fail("invalid-input", "밀도는 1~100이어야 합니다.", "$.settings.density");
+    fail("invalid-input", "밀도는 1~100이어야 해요.", "$.settings.density");
   }
   if (!finiteBetween(value.angle, -180, 180)) {
-    fail("invalid-input", "각도는 -180°~180°여야 합니다.", "$.settings.angle");
+    fail("invalid-input", "각도는 -180°~180°여야 해요.", "$.settings.angle");
   }
   if (!finiteBetween(value.weight, 0.1, 32)) {
-    fail("invalid-input", "굵기는 0.1~32px여야 합니다.", "$.settings.weight");
+    fail("invalid-input", "굵기는 0.1~32px여야 해요.", "$.settings.weight");
   }
   if (!finiteBetween(value.strength, 0, 1)) {
-    fail("invalid-input", "강도는 0~1이어야 합니다.", "$.settings.strength");
+    fail("invalid-input", "강도는 0~1이어야 해요.", "$.settings.strength");
   }
   if (!integerBetween(value.seed, 0, 0xffff_ffff)) {
-    fail("invalid-input", "시드는 uint32 정수여야 합니다.", "$.settings.seed");
+    fail("invalid-input", "시드는 uint32 정수여야 해요.", "$.settings.seed");
   }
   return Object.freeze({
     technique: value.technique as StudioProceduralArtisticBrushSettings["technique"],
@@ -266,7 +266,7 @@ function snapshotOptions(
   ) {
     fail(
       "invalid-input",
-      "렌더 크기는 양의 안전한 정수여야 합니다.",
+      "렌더 크기는 양의 안전한 정수여야 해요.",
       "$.options.width",
     );
   }
@@ -281,21 +281,21 @@ function snapshotOptions(
   ) {
     fail(
       "budget-exceeded",
-      "브라우저 제품 경로는 32~1024px 범위에서만 생성할 수 있습니다.",
+      "브라우저 제품 경로는 32~1024px 범위에서만 생성할 수 있어요.",
       "$.options.width",
     );
   }
   if (!integerBetween(value.requestSequence, 1, Number.MAX_SAFE_INTEGER)) {
     fail(
       "invalid-input",
-      "요청 순번은 양의 안전한 정수여야 합니다.",
+      "요청 순번은 양의 안전한 정수여야 해요.",
       "$.options.requestSequence",
     );
   }
   if (!integerBetween(value.engineEpoch, 1, Number.MAX_SAFE_INTEGER)) {
     fail(
       "invalid-input",
-      "엔진 epoch는 양의 안전한 정수여야 합니다.",
+      "엔진 epoch는 양의 안전한 정수여야 해요.",
       "$.options.engineEpoch",
     );
   }
@@ -305,7 +305,7 @@ function snapshotOptions(
   ) {
     fail(
       "invalid-input",
-      "취소 신호는 AbortSignal이어야 합니다.",
+      "취소 신호는 AbortSignal이어야 해요.",
       "$.options.signal",
     );
   }
@@ -353,7 +353,7 @@ async function loadProductModules() {
     ) {
       fail(
         "runtime-unavailable",
-        "절차적 브러시 런타임 모듈이 완전하지 않습니다.",
+        "절차적 브러시 런타임 모듈이 완전하지 않아요.",
       );
     }
     return Object.freeze({ planner, workerClient, browserBridge });
@@ -363,7 +363,7 @@ async function loadProductModules() {
     }
     fail(
       "runtime-unavailable",
-      safeDetail(error, "절차적 브러시 런타임을 불러오지 못했습니다."),
+      safeDetail(error, "절차적 브러시 런타임을 불러오지 못했어요."),
     );
   }
 }
@@ -390,7 +390,7 @@ function browserCapability(): StudioProceduralArtisticBrushProbeResult {
   ) {
     return Object.freeze({
       available: false,
-      message: "PNG 레이어 변환에 필요한 브라우저 기능이 없습니다.",
+      message: "PNG 레이어 변환에 필요한 브라우저 기능이 없어요.",
     });
   }
   try {
@@ -421,12 +421,12 @@ function browserCapability(): StudioProceduralArtisticBrushProbeResult {
   } catch {
     return Object.freeze({
       available: false,
-      message: "PNG 레이어 변환용 Canvas 2D 기능을 사용할 수 없습니다.",
+      message: "PNG 레이어 변환용 Canvas 2D 기능을 사용할 수 없어요.",
     });
   }
   return Object.freeze({
     available: true,
-    message: "PNG 레이어 변환 경로를 사용할 수 있습니다.",
+    message: "PNG 레이어 변환 경로를 사용할 수 있어요.",
   });
 }
 
@@ -439,7 +439,7 @@ export async function probeStudioProceduralArtisticBrushProduct(
   ) {
     return Object.freeze({
       available: false,
-      message: "유효한 취소 신호가 필요합니다.",
+      message: "유효한 취소 신호가 필요해요.",
     });
   }
   throwIfAborted(signal);
@@ -460,7 +460,7 @@ export async function probeStudioProceduralArtisticBrushProduct(
       message:
         `전용 Worker를 확인하지 못했습니다. ${safeDetail(
           error,
-          "알 수 없는 초기화 오류입니다.",
+          "알 수 없는 초기화 오류예요.",
         )}`,
     });
   }
@@ -468,16 +468,16 @@ export async function probeStudioProceduralArtisticBrushProduct(
   if (!workerProbe.available) {
     const detail = typeof workerProbe.detail === "string"
       ? workerProbe.detail.trim().slice(0, 240)
-      : "지원되지 않는 Worker 실행 환경입니다.";
+      : "지원되지 않는 Worker 실행 환경이에요.";
     return Object.freeze({
       available: false,
-      message: `전용 Worker를 사용할 수 없습니다. ${detail}`,
+      message: `전용 Worker를 사용할 수 없어요. ${detail}`,
     });
   }
   return Object.freeze({
     available: true,
     message:
-      `전용 Worker · OffscreenCanvas · ${workerProbe.probe.webglVersion} · PNG 경로를 사용할 수 있습니다.`,
+      `전용 Worker · OffscreenCanvas · ${workerProbe.probe.webglVersion} · PNG 경로를 사용할 수 있어요.`,
   });
 }
 
@@ -545,7 +545,7 @@ export async function generateStudioProceduralArtisticBrushProduct(
     if (options.signal.aborted || isAbortError(error)) throw abortError();
     fail(
       "render-failed",
-      safeDetail(error, "절차적 질감 Worker 렌더링에 실패했습니다."),
+      safeDetail(error, "절차적 질감 Worker 렌더링에 실패했어요."),
     );
   }
   throwIfAborted(options.signal);
@@ -601,7 +601,7 @@ export async function generateStudioProceduralArtisticBrushProduct(
   ) {
     fail(
       "integrity-failed",
-      "PNG 결과와 절차적 브러시 영수증이 일치하지 않습니다.",
+      "PNG 결과와 절차적 브러시 영수증이 일치하지 않아요.",
     );
   }
   const name = planned.display.name;
@@ -611,6 +611,6 @@ export async function generateStudioProceduralArtisticBrushProduct(
     height: png.height,
     name,
     receipt,
-    message: `${name} 결과를 새 래스터 레이어로 준비했습니다.`,
+    message: `${name} 결과를 새 래스터 레이어로 준비했어요.`,
   });
 }

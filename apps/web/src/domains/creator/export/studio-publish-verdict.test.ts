@@ -81,7 +81,7 @@ describe("publish verdict visibility model", () => {
       NOW,
     );
     expect(view.nextFeedbackAt).toBeNull();
-    expect(view.nextFeedbackLabel).toContain("정해지는 대로 이 화면에 바로 표시됩니다");
+    expect(view.nextFeedbackLabel).toContain("정해지는 대로 이 화면에 바로 표시돼요");
   });
 
   it("flags an overdue feedback point instead of silently passing it", () => {

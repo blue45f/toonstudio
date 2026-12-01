@@ -131,7 +131,7 @@ export const STUDIO_PUBLISH_PLATFORM_PRESETS: Readonly<
         allowedMimeTypes: ["image/png", "image/jpeg", "image/webp"],
       },
     ],
-    note: "플랫폼 직접 업로드가 아닌 전달·보관용 이미지 패키지입니다.",
+    note: "플랫폼에 바로 올리는 용도가 아니라 전달·보관용 이미지 패키지예요.",
   },
   webtoon: {
     id: "webtoon",
@@ -242,7 +242,7 @@ export const STUDIO_PUBLISH_PLATFORM_PRESETS: Readonly<
         maxBytesExclusive: 2 * MB,
       },
     ],
-    note: "Tapas 직접 게시가 아니며, 업로드 전 최신 콘텐츠·AI 정책을 반드시 직접 확인해야 합니다.",
+    note: "Tapas에 바로 게시하지는 않아요. 업로드하기 전에 최신 콘텐츠·AI 정책을 꼭 직접 확인하세요.",
   },
 };
 for (const preset of Object.values(STUDIO_PUBLISH_PLATFORM_PRESETS)) {

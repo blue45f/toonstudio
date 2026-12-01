@@ -121,36 +121,36 @@ export function validateStudioTemplate(
       "template-required",
       "error",
       "",
-      "템플릿 기본 정보가 완성되지 않았습니다.",
+      "템플릿 기본 정보를 아직 다 채우지 않았어요.",
       "Template identity is incomplete.",
     ));
   }
   if (!Number.isSafeInteger(template.version) || template.version < 1) {
-    findings.push(finding("template-version", "error", "", "템플릿 버전이 올바르지 않습니다.", "Template version is invalid."));
+    findings.push(finding("template-version", "error", "", "템플릿 버전이 올바르지 않아요.", "Template version is invalid."));
   }
   const seen = new Set<string>();
   for (const slot of template.slots) {
     if (!slot.id.trim() || !slot.label.trim()) {
-      findings.push(finding("slot-required", "error", slot.id, "슬롯 이름이 필요합니다.", "A slot id and label are required."));
+      findings.push(finding("slot-required", "error", slot.id, "슬롯 이름이 필요해요.", "A slot id and label are required."));
     }
     if (seen.has(slot.id)) {
-      findings.push(finding("slot-duplicate", "error", slot.id, "같은 슬롯이 두 번 선언됐습니다.", "A template slot is declared more than once."));
+      findings.push(finding("slot-duplicate", "error", slot.id, "같은 슬롯을 두 번 선언했어요.", "A template slot is declared more than once."));
     }
     seen.add(slot.id);
     if (slot.maxLength !== null && (!Number.isSafeInteger(slot.maxLength) || slot.maxLength < 1)) {
-      findings.push(finding("slot-max-length", "error", slot.id, "최대 글자 수가 올바르지 않습니다.", "Slot maximum length is invalid."));
+      findings.push(finding("slot-max-length", "error", slot.id, "최대 글자 수가 올바르지 않아요.", "Slot maximum length is invalid."));
     }
     if (slot.minimum !== null && !validNumber(slot.minimum)) {
-      findings.push(finding("slot-minimum", "error", slot.id, "최솟값이 올바르지 않습니다.", "Slot minimum is invalid."));
+      findings.push(finding("slot-minimum", "error", slot.id, "최솟값이 올바르지 않아요.", "Slot minimum is invalid."));
     }
     if (slot.maximum !== null && !validNumber(slot.maximum)) {
-      findings.push(finding("slot-maximum", "error", slot.id, "최댓값이 올바르지 않습니다.", "Slot maximum is invalid."));
+      findings.push(finding("slot-maximum", "error", slot.id, "최댓값이 올바르지 않아요.", "Slot maximum is invalid."));
     }
     if (slot.minimum !== null && slot.maximum !== null && slot.minimum > slot.maximum) {
-      findings.push(finding("slot-range", "error", slot.id, "숫자 범위가 뒤바뀌었습니다.", "Slot numeric range is invalid."));
+      findings.push(finding("slot-range", "error", slot.id, "숫자 범위의 최솟값과 최댓값이 뒤바뀌었어요.", "Slot numeric range is invalid."));
     }
     if (slot.defaultValue && slot.defaultValue.kind !== slot.kind) {
-      findings.push(finding("slot-default-kind", "error", slot.id, "기본값 종류가 슬롯과 다릅니다.", "Slot default value has the wrong kind."));
+      findings.push(finding("slot-default-kind", "error", slot.id, "기본값 종류가 슬롯과 달라요.", "Slot default value has the wrong kind."));
     }
   }
 
@@ -161,7 +161,7 @@ export function validateStudioTemplate(
         "composition-aspect-ratio",
         "error",
         "",
-        "템플릿 미리보기 비율이 올바르지 않습니다.",
+        "템플릿 미리보기 비율이 올바르지 않아요.",
         "Template preview aspect ratio is invalid.",
       ));
     }
@@ -170,7 +170,7 @@ export function validateStudioTemplate(
         "composition-canvas-label",
         "error",
         "",
-        "템플릿 출력 규격 이름이 필요합니다.",
+        "템플릿 출력 규격 이름이 필요해요.",
         "Template canvas labels are required.",
       ));
     }
@@ -179,7 +179,7 @@ export function validateStudioTemplate(
         "composition-pages",
         "error",
         "",
-        "템플릿에 최소 한 개의 페이지가 필요합니다.",
+        "템플릿에는 페이지가 한 개 이상 있어야 해요.",
         "A template composition requires at least one page.",
       ));
     }
@@ -191,7 +191,7 @@ export function validateStudioTemplate(
           "composition-page-required",
           "error",
           "",
-          "템플릿 페이지 정보가 완성되지 않았습니다.",
+          "템플릿 페이지 정보를 아직 다 채우지 않았어요.",
           "Template page identity is incomplete.",
         ));
       }
@@ -200,7 +200,7 @@ export function validateStudioTemplate(
           "composition-page-duplicate",
           "error",
           "",
-          "같은 템플릿 페이지가 두 번 선언됐습니다.",
+          "같은 템플릿 페이지를 두 번 선언했어요.",
           "A template page is declared more than once.",
         ));
       }
@@ -210,7 +210,7 @@ export function validateStudioTemplate(
           "composition-panel-count",
           "error",
           "",
-          "템플릿 컷 수가 올바르지 않습니다.",
+          "템플릿 컷 수가 올바르지 않아요.",
           "Template panel count is invalid.",
         ));
       }
@@ -220,7 +220,7 @@ export function validateStudioTemplate(
             "composition-slot-reference",
             "error",
             slotId,
-            "미리보기 페이지가 존재하지 않는 편집 슬롯을 참조합니다.",
+            "미리보기 페이지가 없는 편집 슬롯을 가리켜요.",
             "A preview page references an unknown editable slot.",
           ));
         }
@@ -232,7 +232,7 @@ export function validateStudioTemplate(
         "composition-layers",
         "error",
         "",
-        "템플릿 레이어 구성이 필요합니다.",
+        "템플릿 레이어 구성이 필요해요.",
         "Template layer metadata is required.",
       ));
     }
@@ -242,7 +242,7 @@ export function validateStudioTemplate(
         "composition-assets",
         "error",
         "",
-        "포함 에셋 수가 올바르지 않습니다.",
+        "포함된 소재 수가 올바르지 않아요.",
         "Included asset count is invalid.",
       ));
     }
@@ -296,7 +296,7 @@ export function planStudioTemplateApplication(
         "slot-kind-mismatch",
         "error",
         slot,
-        `${slot.label}에 맞지 않는 종류의 값입니다.`,
+        `${slot.label}에 맞지 않는 종류의 값이에요.`,
         `The value type does not match ${slot.label}.`,
       ));
       continue;
@@ -307,31 +307,31 @@ export function planStudioTemplateApplication(
         "text-overflow-risk",
         "warning",
         slot,
-        `${slot.label}이 권장 글자 수를 넘습니다. 자동으로 자르지 않고 레이아웃을 확인합니다.`,
+        `${slot.label} 글자 수가 권장 길이를 넘었어요. 자동으로 자르지 않으니 레이아웃을 확인하세요.`,
         `${slot.label} exceeds the recommended length. Review layout instead of truncating it.`,
       ));
     }
     if (value.kind === "color" && !COLOR_PATTERN.test(value.value)) {
-      findings.push(valueFinding("color-invalid", "error", slot, "색상 값이 올바르지 않습니다.", "The color value is invalid."));
+      findings.push(valueFinding("color-invalid", "error", slot, "색상 값이 올바르지 않아요.", "The color value is invalid."));
     }
     if (value.kind === "number") {
       if (!validNumber(value.value)) {
-        findings.push(valueFinding("number-invalid", "error", slot, "숫자 값이 올바르지 않습니다.", "The numeric value is invalid."));
+        findings.push(valueFinding("number-invalid", "error", slot, "숫자 값이 올바르지 않아요.", "The numeric value is invalid."));
       } else if (
         (slot.minimum !== null && value.value < slot.minimum)
         || (slot.maximum !== null && value.value > slot.maximum)
       ) {
-        findings.push(valueFinding("number-range", "warning", slot, "권장 숫자 범위를 벗어납니다.", "The value is outside the recommended range."));
+        findings.push(valueFinding("number-range", "warning", slot, "권장 숫자 범위를 벗어나요.", "The value is outside the recommended range."));
       }
     }
     if (value.kind === "asset" && slot.acceptedAssetTypes.length > 0
       && !slot.acceptedAssetTypes.includes(value.assetType)) {
-      findings.push(valueFinding("asset-type", "error", slot, "이 슬롯과 호환되지 않는 에셋입니다.", "The asset is incompatible with this slot."));
+      findings.push(valueFinding("asset-type", "error", slot, "이 슬롯과 호환되지 않는 소재예요.", "The asset is incompatible with this slot."));
     }
     if ((value.kind === "asset" || value.kind === "image") && value.rightsStatus === "blocked") {
-      findings.push(valueFinding("asset-rights", "error", slot, "현재 용도로 사용할 수 없는 에셋입니다.", "The asset is not licensed for this use."));
+      findings.push(valueFinding("asset-rights", "error", slot, "지금 용도로는 쓸 수 없는 소재예요.", "The asset is not licensed for this use."));
     } else if ((value.kind === "asset" || value.kind === "image") && value.rightsStatus === "warning") {
-      findings.push(valueFinding("asset-rights-review", "warning", slot, "에셋 사용 조건을 확인하세요.", "Review the asset usage conditions."));
+      findings.push(valueFinding("asset-rights-review", "warning", slot, "소재 사용 조건을 확인하세요.", "Review the asset usage conditions."));
     }
   }
 

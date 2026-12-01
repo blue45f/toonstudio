@@ -23,9 +23,9 @@ export interface StudioRetouchBrowserOptions {
 
 function createRetouchAbortError(): Error {
   if (typeof DOMException === "function") {
-    return new DOMException("리터치 처리를 취소했습니다.", "AbortError");
+    return new DOMException("리터치 처리를 취소했어요.", "AbortError");
   }
-  const error = new Error("리터치 처리를 취소했습니다.");
+  const error = new Error("리터치 처리를 취소했어요.");
   error.name = "AbortError";
   return error;
 }
@@ -105,11 +105,11 @@ function blobToDataUrl(blob: Blob, signal: AbortSignal | undefined): Promise<str
       finish(() => reject(createRetouchAbortError()));
     };
     reader.onerror = () => finish(() => reject(
-      reader.error ?? new Error("리터치 PNG를 읽지 못했습니다."),
+      reader.error ?? new Error("리터치 PNG를 읽지 못했어요."),
     ));
     reader.onload = () => finish(() => {
       if (typeof reader.result === "string") resolve(reader.result);
-      else reject(new Error("리터치 PNG를 data URL로 만들지 못했습니다."));
+      else reject(new Error("리터치 PNG를 data URL로 만들지 못했어요."));
     });
     signal?.addEventListener("abort", onAbort, { once: true });
     if (signal?.aborted) {
@@ -149,7 +149,7 @@ export async function encodeStudioRetouchCanvasPng(
     }
     canvas.toBlob((value) => finish(() => {
       if (value) resolve(value);
-      else reject(new Error("리터치 PNG 인코딩에 실패했습니다."));
+      else reject(new Error("리터치 PNG 인코딩에 실패했어요."));
     }), "image/png");
   });
   throwIfAborted(options.signal);

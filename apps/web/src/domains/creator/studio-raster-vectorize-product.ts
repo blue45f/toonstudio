@@ -19,7 +19,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
     image.decoding = "async";
     image.crossOrigin = "anonymous";
     image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error("선택한 이미지를 벡터화용 픽셀로 읽지 못했습니다."));
+    image.onerror = () => reject(new Error("선택한 이미지를 벡터화용 픽셀로 읽지 못했어요."));
     image.src = src;
   });
 }
@@ -84,14 +84,14 @@ export async function vectorizeStudioRasterImage(
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) throw new Error("벡터화용 캔버스를 준비하지 못했습니다.");
+  if (!context) throw new Error("벡터화용 캔버스를 준비하지 못했어요.");
   context.clearRect(0, 0, width, height);
   context.drawImage(decoded, 0, 0, width, height);
   let pixels: ImageData;
   try {
     pixels = context.getImageData(0, 0, width, height);
   } catch {
-    throw new Error("이미지 픽셀에 접근할 수 없습니다. 외부 이미지라면 먼저 편집 가능한 로컬 사본을 만들어 주세요.");
+    throw new Error("이미지 픽셀을 읽을 수 없어요. 외부 이미지라면 먼저 편집할 수 있는 로컬 사본을 만들어 주세요.");
   }
   const mask = new Uint8Array(width * height);
   for (let i = 0, p = 0; i < pixels.data.length; i += 4, p += 1) {
@@ -126,7 +126,7 @@ export async function vectorizeStudioRasterImage(
     };
   });
   if (elements.length === 0) {
-    throw new Error("벡터로 변환할 뚜렷한 외곽선을 찾지 못했습니다. 대비가 더 높은 원본으로 다시 시도해 주세요.");
+    throw new Error("벡터로 바꿀 뚜렷한 외곽선을 찾지 못했어요. 대비가 더 높은 원본으로 다시 시도해 주세요.");
   }
   return Object.freeze({
     elements: Object.freeze(elements),

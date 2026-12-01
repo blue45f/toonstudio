@@ -77,9 +77,9 @@ export function createStudioTeedModelRegistry(): StudioOnnxModelRegistry {
 
 function createAbortError(): Error {
   if (typeof DOMException === "function") {
-    return new DOMException("선 추출을 취소했습니다.", "AbortError");
+    return new DOMException("선 추출을 취소했어요.", "AbortError");
   }
-  const error = new Error("선 추출을 취소했습니다.");
+  const error = new Error("선 추출을 취소했어요.");
   error.name = "AbortError";
   return error;
 }
@@ -115,11 +115,11 @@ export function preprocessStudioTeedInput(
 ): Float32Array {
   if (width !== STUDIO_TEED_INPUT_SIZE || height !== STUDIO_TEED_INPUT_SIZE) {
     throw new RangeError(
-      `TEED 입력은 ${STUDIO_TEED_INPUT_SIZE}×${STUDIO_TEED_INPUT_SIZE} 래스터만 허용합니다.`,
+      `TEED 입력은 ${STUDIO_TEED_INPUT_SIZE}×${STUDIO_TEED_INPUT_SIZE} 래스터만 허용해요.`,
     );
   }
   if (rgba.length !== INPUT_PIXELS * 4) {
-    throw new RangeError("TEED 입력 RGBA 버퍼 길이가 이미지 크기와 일치하지 않습니다.");
+    throw new RangeError("TEED 입력 RGBA 버퍼 길이가 이미지 크기와 일치하지 않아요.");
   }
   const data = new Float32Array(3 * INPUT_PIXELS);
   for (let pixel = 0; pixel < INPUT_PIXELS; pixel += 1) {
@@ -184,7 +184,7 @@ export function renderStudioTeedLineArt(input: {
 }): Uint8ClampedArray<ArrayBuffer> {
   const { edgePlane, width, height, sensitivity } = input;
   if (edgePlane.length !== INPUT_PIXELS) {
-    throw new RangeError("TEED 엣지 평면 길이가 모델 출력과 일치하지 않습니다.");
+    throw new RangeError("TEED 엣지 평면 길이가 모델 출력과 일치하지 않아요.");
   }
   const out = new Uint8ClampedArray(width * height * 4);
   const size = STUDIO_TEED_INPUT_SIZE;
@@ -271,10 +271,10 @@ export function createStudioTeedEdgeExtractor(
     image: Float32Array,
     signal?: AbortSignal,
   ): Promise<StudioTeedExtraction> => {
-    if (disposed) throw new Error("선 추출기가 이미 해제되었습니다.");
+    if (disposed) throw new Error("선 추출기가 이미 해제됐어요.");
     throwIfAborted(signal);
     if (image.length !== 3 * INPUT_PIXELS) {
-      throw new RangeError("TEED 입력 평면 길이가 모델 계약과 일치하지 않습니다.");
+      throw new RangeError("TEED 입력 평면 길이가 모델 계약과 일치하지 않아요.");
     }
     const bytes = await loadBytes();
     throwIfAborted(signal);
@@ -329,7 +329,7 @@ export function createStudioTeedEdgeExtractor(
         || !(output.data instanceof Float32Array)
         || output.data.length !== INPUT_PIXELS
       ) {
-        throw new RangeError("TEED 엣지 출력이 없거나 형식이 다릅니다.");
+        throw new RangeError("TEED 엣지 출력이 없거나 형식이 달라요.");
       }
       return Object.freeze({
         edges: output.data,
@@ -339,7 +339,7 @@ export function createStudioTeedEdgeExtractor(
     }
     throw lastFailure instanceof Error
       ? lastFailure
-      : new Error("선 추출 모델을 실행하지 못했습니다.");
+      : new Error("선 추출 모델을 실행하지 못했어요.");
   };
 
   return Object.freeze({

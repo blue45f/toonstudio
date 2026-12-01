@@ -448,10 +448,10 @@ describe("GIF 감지와 참고 이미지 가져오기", () => {
 
     expect(() => assertStudioReferenceImportBatch([
       { name: "big.png", size: 13 * 1024 * 1024, type: "image/png" },
-    ])).toThrow("12MB를 초과합니다");
+    ])).toThrow("12MB를 넘어요");
     expect(() => assertStudioReferenceImportBatch([
       { name: "hack.exe", size: 10, type: "application/octet-stream" },
-    ])).toThrow("지원하지 않습니다");
+    ])).toThrow("지원하지 않아요");
   });
 
   it("GIF 시그니처를 실제 바이트로 검사하고 위조를 거부한다", async () => {
@@ -460,7 +460,7 @@ describe("GIF 감지와 참고 이미지 가져오기", () => {
     const forged = new File([Uint8Array.from([1, 2, 3, 4, 5, 6, 7, 8]) as BlobPart], "fake.gif", {
       type: "image/gif",
     });
-    await expect(assertStudioReferenceGifSignature(forged)).rejects.toThrow("GIF 헤더를 확인하지 못했습니다");
+    await expect(assertStudioReferenceGifSignature(forged)).rejects.toThrow("GIF 헤더를 확인하지 못했어요");
   });
 });
 
@@ -804,7 +804,7 @@ describe("프로젝트 백업 가져오기", () => {
 
   it("깨진 .json은 한국어 오류로 거부한다", () => {
     expect(() => parseStudioProjectFile({ version: 99 }))
-      .toThrow("올바르지 않은 ToonStudio 프로젝트 파일입니다.");
+      .toThrow("올바르지 않은 ToonStudio 프로젝트 파일이에요.");
   });
 
   it(".toonproject.zip 왕복이 내장 이미지 자산까지 복원한다", async () => {

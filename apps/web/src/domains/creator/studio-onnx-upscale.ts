@@ -64,9 +64,9 @@ export interface StudioOnnxUpscaleResult {
 
 function createAbortError(): Error {
   if (typeof DOMException === "function") {
-    return new DOMException("업스케일을 취소했습니다.", "AbortError");
+    return new DOMException("업스케일을 취소했어요.", "AbortError");
   }
-  const error = new Error("업스케일을 취소했습니다.");
+  const error = new Error("업스케일을 취소했어요.");
   error.name = "AbortError";
   return error;
 }
@@ -86,7 +86,7 @@ function assertUpscaleDimensions(width: number, height: number): void {
     || width * height > STUDIO_ONNX_UPSCALE_MAX_INPUT_PIXELS
   ) {
     throw new RangeError(
-      "업스케일은 한 변 2048px, 전체 약 420만 화소까지의 이미지만 지원합니다. 이미지를 줄인 뒤 다시 시도해 주세요.",
+      "업스케일은 한 변 2048px, 전체 약 420만 화소까지의 이미지만 할 수 있어요. 이미지를 줄인 뒤 다시 시도해 주세요.",
     );
   }
 }
@@ -129,7 +129,7 @@ function loadImageElement(
       if (settled) return;
       settled = true;
       cleanup();
-      reject(new Error("이미지를 불러오지 못했습니다."));
+      reject(new Error("이미지를 불러오지 못했어요."));
     };
     if (signal) {
       if (signal.aborted) {
@@ -147,7 +147,7 @@ function readSourceRgba(loaded: StudioOnnxUpscaleImage): Uint8ClampedArray {
   canvas.width = loaded.width;
   canvas.height = loaded.height;
   const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) throw new Error("캔버스를 만들 수 없습니다.");
+  if (!context) throw new Error("캔버스를 만들 수 없어요.");
   context.drawImage(loaded.image, 0, 0, loaded.width, loaded.height);
   return context.getImageData(0, 0, loaded.width, loaded.height).data;
 }
@@ -188,7 +188,7 @@ export function createStudioOnnxUpscaleService(
       upscaleOptions: UpscaleImageOnDeviceOptions = {},
     ): Promise<StudioOnnxUpscaleResult> {
       if (typeof src !== "string" || src.length === 0) {
-        throw new TypeError("이미지 주소가 비어 있습니다.");
+        throw new TypeError("이미지 주소가 비어 있어요.");
       }
       const { signal, onProgress } = upscaleOptions;
       throwIfAborted(signal);
@@ -232,7 +232,7 @@ export function createStudioOnnxUpscaleService(
       canvas.width = outWidth;
       canvas.height = outHeight;
       const context = canvas.getContext("2d");
-      if (!context) throw new Error("캔버스를 만들 수 없습니다.");
+      if (!context) throw new Error("캔버스를 만들 수 없어요.");
       context.putImageData(new ImageData(outRgba, outWidth, outHeight), 0, 0);
       throwIfAborted(signal);
       return Object.freeze({

@@ -99,22 +99,22 @@ const MAX_BRUSH_RADIUS_NORM = 4;
 
 /** 도구 선택 칩 목록 — 패널에서 id/라벨/설명으로 사용. */
 export const SELECTION_TOOLS: { id: SelectionToolKind; label: string; tip: string }[] = [
-  { id: "rect", label: "사각형", tip: "드래그한 사각형 안쪽 픽셀을 선택합니다." },
-  { id: "ellipse", label: "타원", tip: "드래그한 박스에 내접하는 타원 안쪽을 선택합니다." },
-  { id: "lasso", label: "올가미", tip: "자유롭게 그린 궤적 안쪽을 선택합니다(자동 닫힘). 자유형 올가미." },
+  { id: "rect", label: "사각형", tip: "드래그한 사각형 안쪽 픽셀을 선택해요." },
+  { id: "ellipse", label: "타원", tip: "드래그한 상자에 꼭 맞는 타원 안쪽을 선택해요." },
+  { id: "lasso", label: "올가미", tip: "자유롭게 그린 선 안쪽을 선택해요. 손을 떼면 선이 자동으로 닫혀요." },
   {
     id: "poly-lasso",
     label: "다각형 올가미",
-    tip: "클릭으로 꼭짓점을 찍고, 더블클릭 또는 Enter로 닫습니다. Esc로 취소.",
+    tip: "클릭해서 꼭짓점을 찍고, 더블클릭하거나 Enter를 누르면 닫혀요. 취소는 Esc예요.",
   },
-  { id: "brush", label: "브러시", tip: "붓으로 칠한 자리(둥근 획)를 선택합니다. 반경 슬라이더로 굵기를 조절하세요." },
+  { id: "brush", label: "브러시", tip: "붓으로 칠한 자리를 둥근 획 모양 그대로 선택해요. 반경 슬라이더로 굵기를 조절하세요." },
 ];
 
 /** 결합 모드 칩 목록. */
 export const SELECTION_COMBINE_MODES: { id: SelectionCombineMode; label: string; tip: string }[] = [
-  { id: "add", label: "합치기", tip: "기존 선택 영역에 새 영역을 더합니다." },
-  { id: "subtract", label: "빼기", tip: "기존 선택 영역에서 새 영역을 뺍니다." },
-  { id: "intersect", label: "교집합", tip: "기존 선택과 새 영역이 겹치는 부분만 남깁니다." },
+  { id: "add", label: "합치기", tip: "기존 선택 영역에 새 영역을 더해요." },
+  { id: "subtract", label: "빼기", tip: "기존 선택 영역에서 새 영역을 빼요." },
+  { id: "intersect", label: "교집합", tip: "기존 선택과 새 영역이 겹치는 부분만 남겨요." },
 ];
 
 /** 다음 선택 제스처 작업 — 기본은 기존 영역을 교체하는 `replace`. */
@@ -127,24 +127,24 @@ export const SELECTION_OPERATION_MODES: {
   {
     id: "replace",
     label: "새 선택",
-    tip: "기존 선택을 지우고 새로 그린 영역으로 교체합니다.",
+    tip: "기존 선택을 지우고 새로 그린 영역으로 바꿔요.",
   },
   {
     id: "add",
     label: "추가",
-    tip: "기존 선택 영역에 새 영역을 더합니다.",
+    tip: "기존 선택 영역에 새 영역을 더해요.",
     shortcut: "Shift",
   },
   {
     id: "subtract",
     label: "빼기",
-    tip: "기존 선택 영역에서 새 영역을 뺍니다.",
+    tip: "기존 선택 영역에서 새 영역을 빼요.",
     shortcut: "Alt/Option",
   },
   {
     id: "intersect",
     label: "교차",
-    tip: "기존 선택과 새 영역이 겹치는 부분만 남깁니다.",
+    tip: "기존 선택과 새 영역이 겹치는 부분만 남겨요.",
     shortcut: "Shift+Alt",
   },
 ];

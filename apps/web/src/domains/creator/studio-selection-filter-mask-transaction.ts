@@ -94,7 +94,7 @@ export function createStudioSelectionFilterMaskTransaction(input: Readonly<{
   mutationLocked?: boolean;
 }>): StudioSelectionFilterMaskTransactionResult {
   if (input.target.type !== "image" || input.target.id.length === 0) {
-    return failure("invalid-target", "선택 영역 필터는 이미지 레이어에만 적용할 수 있습니다.");
+    return failure("invalid-target", "선택 영역 필터는 이미지 레이어에만 적용할 수 있어요.");
   }
   if (input.mutationLocked || input.target.locked) {
     return failure("locked-target", "이미지와 상위 그룹의 잠금을 해제한 뒤 다시 적용하세요.");
@@ -108,7 +108,7 @@ export function createStudioSelectionFilterMaskTransaction(input: Readonly<{
     || input.imageWidth <= 0
     || input.imageHeight <= 0
   ) {
-    return failure("invalid-image-size", "이미지 크기를 확인하지 못해 선택 마스크를 만들 수 없습니다.");
+    return failure("invalid-image-size", "이미지 크기를 확인하지 못해 선택 마스크를 만들 수 없어요.");
   }
 
   const basePlan = buildSelectionMaskPlan(
@@ -123,7 +123,7 @@ export function createStudioSelectionFilterMaskTransaction(input: Readonly<{
     },
   );
   if (!basePlan) {
-    return failure("mask-raster-failed", "선택 영역 마스크 계획을 만들지 못했습니다.");
+    return failure("mask-raster-failed", "선택 영역 마스크 계획을 만들지 못했어요.");
   }
 
   const maskPlan: SelectionMaskPlan = input.scope === "outside"
@@ -131,17 +131,17 @@ export function createStudioSelectionFilterMaskTransaction(input: Readonly<{
     : basePlan;
   const mask = rasterizeSelectionMask(maskPlan, input.createCanvas);
   if (!mask) {
-    return failure("mask-raster-failed", "선택 영역 마스크를 만들지 못했습니다.");
+    return failure("mask-raster-failed", "선택 영역 마스크를 만들지 못했어요.");
   }
 
   let filterMaskSrc: string;
   try {
     filterMaskSrc = input.serializeMask(mask);
   } catch {
-    return failure("mask-serialization-failed", "선택 영역 마스크를 PNG로 저장하지 못했습니다.");
+    return failure("mask-serialization-failed", "선택 영역 마스크를 PNG로 저장하지 못했어요.");
   }
   if (!filterMaskSrc.startsWith("data:image/png;base64,") || filterMaskSrc.length <= 22) {
-    return failure("mask-serialization-failed", "선택 영역 마스크 PNG가 올바르지 않습니다.");
+    return failure("mask-serialization-failed", "선택 영역 마스크 PNG가 올바르지 않아요.");
   }
 
   return {
@@ -179,7 +179,7 @@ export async function createStudioSelectionFilterMaskTransactionAsync(input: Rea
   mutationLocked?: boolean;
 }>): Promise<StudioSelectionFilterMaskTransactionResult> {
   if (input.target.type !== "image" || input.target.id.length === 0) {
-    return failure("invalid-target", "선택 영역 필터는 이미지 레이어에만 적용할 수 있습니다.");
+    return failure("invalid-target", "선택 영역 필터는 이미지 레이어에만 적용할 수 있어요.");
   }
   if (input.mutationLocked || input.target.locked) {
     return failure("locked-target", "이미지와 상위 그룹의 잠금을 해제한 뒤 다시 적용하세요.");
@@ -193,7 +193,7 @@ export async function createStudioSelectionFilterMaskTransactionAsync(input: Rea
     || input.imageWidth <= 0
     || input.imageHeight <= 0
   ) {
-    return failure("invalid-image-size", "이미지 크기를 확인하지 못해 선택 마스크를 만들 수 없습니다.");
+    return failure("invalid-image-size", "이미지 크기를 확인하지 못해 선택 마스크를 만들 수 없어요.");
   }
 
   const basePlan = buildSelectionMaskPlan(
@@ -208,7 +208,7 @@ export async function createStudioSelectionFilterMaskTransactionAsync(input: Rea
     },
   );
   if (!basePlan) {
-    return failure("mask-raster-failed", "선택 영역 마스크 계획을 만들지 못했습니다.");
+    return failure("mask-raster-failed", "선택 영역 마스크 계획을 만들지 못했어요.");
   }
 
   const maskPlan: SelectionMaskPlan = input.scope === "outside"
@@ -216,17 +216,17 @@ export async function createStudioSelectionFilterMaskTransactionAsync(input: Rea
     : basePlan;
   const mask = rasterizeSelectionMask(maskPlan, input.createCanvas);
   if (!mask) {
-    return failure("mask-raster-failed", "선택 영역 마스크를 만들지 못했습니다.");
+    return failure("mask-raster-failed", "선택 영역 마스크를 만들지 못했어요.");
   }
 
   let filterMaskSrc: string;
   try {
     filterMaskSrc = await input.serializeMask(mask);
   } catch {
-    return failure("mask-serialization-failed", "선택 영역 마스크를 PNG로 저장하지 못했습니다.");
+    return failure("mask-serialization-failed", "선택 영역 마스크를 PNG로 저장하지 못했어요.");
   }
   if (!filterMaskSrc.startsWith("data:image/png;base64,") || filterMaskSrc.length <= 22) {
-    return failure("mask-serialization-failed", "선택 영역 마스크 PNG가 올바르지 않습니다.");
+    return failure("mask-serialization-failed", "선택 영역 마스크 PNG가 올바르지 않아요.");
   }
 
   return {

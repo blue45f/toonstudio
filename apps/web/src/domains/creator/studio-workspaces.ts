@@ -667,7 +667,7 @@ export const STUDIO_DEFAULT_WORKSPACES: readonly StudioDefaultWorkspace[] = Obje
   Object.freeze({
     id: "storyboard",
     name: "스토리보드",
-    description: "페이지와 컷 흐름을 보며 러프 콘티를 빠르게 구성합니다.",
+    description: "페이지와 컷 흐름을 보며 러프 콘티를 빠르게 짜요.",
     layout: createBuiltinLayout(
       { primary: "document", image: "quick", document: "navigator" },
       { leftPanelOpen: true, rightPanelOpen: true },
@@ -678,7 +678,7 @@ export const STUDIO_DEFAULT_WORKSPACES: readonly StudioDefaultWorkspace[] = Obje
   Object.freeze({
     id: "lineart",
     name: "선화",
-    description: "펜, 지우개와 참조 채우기에 집중한 선화 작업공간입니다.",
+    description: "펜과 지우개, 참조 채우기에 집중한 선화 작업공간이에요.",
     layout: createBuiltinLayout(
       { primary: "properties", image: "fill", document: "canvas" },
       { leftPanelOpen: false, rightPanelOpen: true },
@@ -690,7 +690,7 @@ export const STUDIO_DEFAULT_WORKSPACES: readonly StudioDefaultWorkspace[] = Obje
   Object.freeze({
     id: "coloring",
     name: "채색",
-    description: "참조 채우기, 색 추출과 페이지 색보정을 가까이 둡니다.",
+    description: "참조 채우기와 색 추출, 페이지 색보정을 가까이 둬요.",
     layout: createBuiltinLayout(
       { primary: "properties", image: "fill", document: "grade" },
       { leftPanelOpen: false, rightPanelOpen: true },
@@ -701,7 +701,7 @@ export const STUDIO_DEFAULT_WORKSPACES: readonly StudioDefaultWorkspace[] = Obje
   Object.freeze({
     id: "lettering",
     name: "대사·레터링",
-    description: "말풍선 추가, 선택, 복제와 정리를 위한 작업공간입니다.",
+    description: "말풍선을 넣고, 고르고, 복제하고, 정리하는 작업공간이에요.",
     layout: createBuiltinLayout(
       { primary: "properties", image: "quick", document: "canvas" },
       { leftPanelOpen: true, rightPanelOpen: true },
@@ -712,7 +712,7 @@ export const STUDIO_DEFAULT_WORKSPACES: readonly StudioDefaultWorkspace[] = Obje
   Object.freeze({
     id: "review",
     name: "검수",
-    description: "긴 페이지 탐색과 요소 속성 확인에 맞춘 검수 작업공간입니다.",
+    description: "긴 페이지를 훑으며 요소 속성을 확인하는 검수 작업공간이에요.",
     layout: createBuiltinLayout(
       { primary: "document", image: "retouch", document: "navigator" },
       { leftPanelOpen: true, rightPanelOpen: true },
@@ -723,7 +723,7 @@ export const STUDIO_DEFAULT_WORKSPACES: readonly StudioDefaultWorkspace[] = Obje
   Object.freeze({
     id: "publish",
     name: "게시",
-    description: "작품 정보와 최종 화면 맞춤 검사를 바로 엽니다.",
+    description: "작품 정보와 최종 화면 맞춤 검사를 바로 열어요.",
     layout: createBuiltinLayout(
       { primary: "publish", image: "quick", document: "canvas" },
       { leftPanelOpen: false, rightPanelOpen: true },
@@ -735,7 +735,7 @@ export const STUDIO_DEFAULT_WORKSPACES: readonly StudioDefaultWorkspace[] = Obje
     id: "pro-comic",
     name: "프로 만화",
     description:
-      "도구 속성·레이어·페이지 동선을 유지하면서 좌우 도크를 줄여 캔버스 면적을 우선 확보합니다.",
+      "도구 속성과 레이어, 페이지 동선은 그대로 두고 좌우 도크를 줄여 캔버스를 넓게 써요.",
     layout: createBuiltinLayout(
       { primary: "properties", image: "fill", document: "navigator" },
       {
@@ -752,7 +752,7 @@ export const STUDIO_DEFAULT_WORKSPACES: readonly StudioDefaultWorkspace[] = Obje
     id: "quick-sketch",
     name: "빠른 스케치",
     description:
-      "패널을 걷어내고 캔버스만 남깁니다. 되돌리기·펜·지우개만 손에 두고 아이디어를 던집니다.",
+      "패널을 걷어내고 캔버스만 남겨요. 되돌리기와 펜, 지우개만 손에 두고 떠오른 아이디어를 바로 그려요.",
     layout: createBuiltinLayout(
       { primary: "properties", image: "quick", document: "canvas" },
       { leftPanelOpen: false, rightPanelOpen: false },
@@ -764,7 +764,7 @@ export const STUDIO_DEFAULT_WORKSPACES: readonly StudioDefaultWorkspace[] = Obje
     id: "csp-migration",
     name: "클립 스튜디오형",
     description:
-      "CSP·클립 스튜디오에서 넘어온 손에 맞춰 레이어 중심 동선을 유지하되, 좌우 도크를 더 줄여 캔버스 중심으로 바로 작업할 수 있습니다.",
+      "클립 스튜디오(CSP)에서 넘어온 손에 맞춰 레이어 중심 동선은 그대로 두고, 좌우 도크를 더 줄여 캔버스 중심으로 바로 작업할 수 있어요.",
     layout: createBuiltinLayout(
       { primary: "layers", image: "fill", document: "navigator" },
       {
@@ -781,7 +781,7 @@ export const STUDIO_DEFAULT_WORKSPACES: readonly StudioDefaultWorkspace[] = Obje
     id: "pen-display",
     name: "액정 타블렛",
     description:
-      "액정 위에 손을 얹고 그릴 때를 위한 배치입니다. 페이지 목록을 접고 인스펙터를 좁혀 손목 아래 캔버스를 넓힙니다.",
+      "액정 위에 손을 얹고 그릴 때 쓰는 배치예요. 페이지 목록을 접고 인스펙터를 좁혀 손목 아래 캔버스를 넓혀요.",
     layout: createBuiltinLayout(
       { primary: "properties", image: "quick", document: "canvas" },
       { leftPanelOpen: false, rightPanelOpen: true, rightPanelWidth: 240 },
@@ -798,7 +798,7 @@ export const STUDIO_DEFAULT_WORKSPACES: readonly StudioDefaultWorkspace[] = Obje
     id: "mobile-draw",
     name: "모바일 드로잉",
     description:
-      "좁은 화면에서 양쪽 도크를 모두 접고 엄지로 닿는 온캔버스 명령만 남깁니다.",
+      "좁은 화면에서 양쪽 도크를 모두 접고, 엄지가 닿는 캔버스 위 명령만 남겨요.",
     layout: createBuiltinLayout(
       { primary: "properties", image: "quick", document: "canvas" },
       { leftPanelOpen: false, rightPanelOpen: false, rightPanelWidth: 240 },
@@ -815,7 +815,7 @@ export const STUDIO_DEFAULT_WORKSPACES: readonly StudioDefaultWorkspace[] = Obje
     id: "photo-edit",
     name: "사진 보정",
     description:
-      "사진 리터치와 페이지 색보정을 한 화면에 둡니다. 마스크·닷지번을 손에 두고 톤을 만집니다.",
+      "사진 리터치와 페이지 색보정을 한 화면에 둬요. 마스크와 닷지·번을 가까이 두고 톤을 다듬어요.",
     layout: createBuiltinLayout(
       { primary: "properties", image: "retouch", document: "grade" },
       { leftPanelOpen: false, rightPanelOpen: true, rightPanelWidth: 344 },
@@ -827,7 +827,7 @@ export const STUDIO_DEFAULT_WORKSPACES: readonly StudioDefaultWorkspace[] = Obje
     id: "vector-design",
     name: "벡터 디자인",
     description:
-      "도형·선택·변형과 레이어 구조를 전면에 두고 편집 가능한 벡터 오브젝트를 설계합니다.",
+      "도형과 선택, 변형, 레이어 구조를 앞에 두고 계속 고칠 수 있는 벡터 오브젝트를 만들어요.",
     layout: createBuiltinLayout(
       { primary: "layers", image: "transform", document: "canvas" },
       { leftPanelOpen: true, rightPanelOpen: true, rightPanelWidth: 344 },
@@ -839,7 +839,7 @@ export const STUDIO_DEFAULT_WORKSPACES: readonly StudioDefaultWorkspace[] = Obje
     id: "slides-deck",
     name: "발표 자료",
     description:
-      "슬라이드 목록, 본문 편집, 발표 설정과 노트를 한 화면에서 관리합니다.",
+      "슬라이드 목록과 본문 편집, 발표 설정, 노트를 한 화면에서 다뤄요.",
     layout: createBuiltinLayout(
       { primary: "layers", image: "transform", document: "navigator" },
       {
@@ -856,7 +856,7 @@ export const STUDIO_DEFAULT_WORKSPACES: readonly StudioDefaultWorkspace[] = Obje
     id: "animation",
     name: "애니메이션",
     description:
-      "레이어 타임라인·키프레임·어니언 스킨을 열어 셀과 카메라 움직임을 한 화면에서 다룹니다.",
+      "레이어 타임라인과 키프레임, 어니언 스킨을 열어 셀과 카메라 움직임을 한 화면에서 다뤄요.",
     layout: createBuiltinLayout(
       { primary: "layers", image: "transform", document: "navigator" },
       {
@@ -873,7 +873,7 @@ export const STUDIO_DEFAULT_WORKSPACES: readonly StudioDefaultWorkspace[] = Obje
     id: "pose-3d",
     name: "포즈 & 3D",
     description:
-      "3D 데생 인형 포저를 열고 변형·레이어 인스펙터를 함께 배치해 구도와 자세를 설계합니다.",
+      "3D 데생 인형 포저를 열고 변형·레이어 인스펙터를 함께 두어 구도와 자세를 잡아요.",
     layout: createBuiltinLayout(
       { primary: "properties", image: "transform", document: "canvas" },
       { leftPanelOpen: false, rightPanelOpen: true, rightPanelWidth: 360 },

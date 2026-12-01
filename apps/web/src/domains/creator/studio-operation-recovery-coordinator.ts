@@ -155,9 +155,9 @@ export function resolveSaveSyncStatus(
     cloudSyncStatus = "pending";
   }
 
-  let summaryText = "모든 작업이 로컬에 안전하게 저장되었습니다.";
+  let summaryText = "모든 작업을 이 기기에 안전하게 저장했어요.";
   if (pendingOps > 0) {
-    summaryText = `${pendingOps}개의 작업이 복구 저널에 실시간 보존 중입니다.`;
+    summaryText = `작업 ${pendingOps}개를 복구 저널에 실시간으로 보관하고 있어요.`;
   }
   if (!isOnline) {
     summaryText += " (오프라인 모드)";

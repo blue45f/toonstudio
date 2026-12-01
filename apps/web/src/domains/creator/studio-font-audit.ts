@@ -111,25 +111,25 @@ export function auditStudioFonts(input: {
     }
     const manifest = byId.get(run.fontId);
     if (!manifest) {
-      findings.push(finding("font-missing", "error", run, [], "글꼴을 사용할 수 없습니다.", "The font is unavailable."));
+      findings.push(finding("font-missing", "error", run, [], "글꼴을 사용할 수 없어요.", "The font is unavailable."));
       continue;
     }
     const missingCharacters = [...new Set([...run.text]
       .filter((character) => !covers(manifest, character.codePointAt(0) ?? -1)))];
     if (missingCharacters.length > 0) {
-      findings.push(finding("glyph-missing", "error", run, missingCharacters, "글꼴에 필요한 글자가 없습니다.", "The font is missing required glyphs."));
+      findings.push(finding("glyph-missing", "error", run, missingCharacters, "글꼴에 필요한 글자가 없어요.", "The font is missing required glyphs."));
     }
     const permission = manifest.permissions[run.destination];
     if (permission === "prohibited") {
-      findings.push(finding("font-license", "error", run, [], "현재 용도에서 이 글꼴을 사용할 수 없습니다.", "The font is not licensed for this destination."));
+      findings.push(finding("font-license", "error", run, [], "현재 용도에서 이 글꼴을 사용할 수 없어요.", "The font is not licensed for this destination."));
     } else if (permission === "conditional") {
       findings.push(finding("font-license-review", "warning", run, [], "글꼴 사용 조건을 확인하세요.", "Review the font usage conditions."));
     }
     if (run.embedsFont && !manifest.embeddingAllowed) {
-      findings.push(finding("font-embedding", "error", run, [], "이 글꼴은 파일에 포함할 수 없습니다.", "The font cannot be embedded in the output."));
+      findings.push(finding("font-embedding", "error", run, [], "이 글꼴은 파일에 포함할 수 없어요.", "The font cannot be embedded in the output."));
     }
     if (manifest.expiresAt && Date.parse(input.now) > Date.parse(manifest.expiresAt)) {
-      findings.push(finding("font-expired", "error", run, [], "글꼴 사용 기간이 만료되었습니다.", "The font license has expired."));
+      findings.push(finding("font-expired", "error", run, [], "글꼴 사용 기간이 만료됐어요.", "The font license has expired."));
     }
     if (manifest.attributionRequired && manifest.attributionText) {
       attributionTexts.add(manifest.attributionText);

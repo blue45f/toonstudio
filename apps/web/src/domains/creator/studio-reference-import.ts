@@ -68,18 +68,18 @@ export function assertStudioReferenceImportBatch(
   for (const file of files) {
     if (!isStudioReferenceImportFile(file)) {
       throw new Error(
-        `${sourceName(file)} 형식은 지원하지 않습니다. PNG, JPG, WebP 또는 GIF를 사용해 주세요.`
+        `${sourceName(file)} 형식은 지원하지 않아요. PNG, JPG, WebP, GIF 중 하나를 써 주세요.`
       );
     }
     if (!Number.isSafeInteger(file.size) || file.size < 1) {
-      throw new Error(`${sourceName(file)} 파일이 비어 있거나 크기를 확인할 수 없습니다.`);
+      throw new Error(`${sourceName(file)} 파일이 비어 있거나 크기를 확인할 수 없어요.`);
     }
     if (file.size > STUDIO_UPLOAD_MAX_SOURCE_FILE_BYTES) {
-      throw new Error(`${sourceName(file)} 원본이 12MB를 초과합니다. 먼저 크기를 줄여 주세요.`);
+      throw new Error(`${sourceName(file)} 원본이 12MB를 넘어요. 먼저 크기를 줄여 주세요.`);
     }
     totalBytes += file.size;
     if (!Number.isSafeInteger(totalBytes) || totalBytes > STUDIO_UPLOAD_MAX_SOURCE_BATCH_BYTES) {
-      throw new Error("한 번에 가져온 참고 이미지가 48MB를 초과합니다. 나눠서 추가해 주세요.");
+      throw new Error("한 번에 가져온 참고 이미지가 48MB를 넘어요. 나눠서 추가해 주세요.");
     }
   }
   return totalBytes;
@@ -99,7 +99,7 @@ export async function assertStudioReferenceGifSignature(
     && (bytes[4] === 0x37 || bytes[4] === 0x39)
     && bytes[5] === 0x61;
   if (!hasSignature) {
-    throw new Error(`${sourceName(file)} GIF 헤더를 확인하지 못했습니다.`);
+    throw new Error(`${sourceName(file)} GIF 헤더를 확인하지 못했어요.`);
   }
 }
 

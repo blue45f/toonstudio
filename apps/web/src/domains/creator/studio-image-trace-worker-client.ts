@@ -52,9 +52,9 @@ export function createStudioImageTraceModuleWorker(): StudioImageTraceWorkerLike
 
 function createAbortError(): Error {
   if (typeof DOMException === "function") {
-    return new DOMException("이미지 트레이스 계산을 취소했습니다.", "AbortError");
+    return new DOMException("이미지 트레이스 계산을 취소했어요.", "AbortError");
   }
-  const error = new Error("이미지 트레이스 계산을 취소했습니다.");
+  const error = new Error("이미지 트레이스 계산을 취소했어요.");
   error.name = "AbortError";
   return error;
 }
@@ -84,7 +84,7 @@ function runImageTraceDirect(
     request.height,
     request.preset,
   );
-  if (!job) throw new Error("트레이싱할 픽셀 격자를 만들지 못했습니다.");
+  if (!job) throw new Error("트레이싱할 픽셀 격자를 만들지 못했어요.");
   return { execution: "direct", grid: job.grid, layers: job.layers };
 }
 
@@ -133,7 +133,7 @@ function runImageTraceWithWorker(
     worker.onmessage = (event) => {
       const response = event.data;
       if (response.version !== STUDIO_IMAGE_TRACE_WORKER_PROTOCOL_VERSION) {
-        finish(() => reject(new Error("이미지 트레이스 Worker가 알 수 없는 응답을 반환했습니다.")));
+        finish(() => reject(new Error("이미지 트레이스 Worker가 알 수 없는 응답을 반환했어요.")));
         return;
       }
       if (response.type === "studio-image-trace/ready") {
@@ -146,12 +146,12 @@ function runImageTraceWithWorker(
           worker.postMessage(message, studioImageTraceRequestTransfers(message));
           requestPosted = true;
         } catch (error) {
-          rejectWorkerUnavailable("이미지 트레이스 Worker에 요청을 전달하지 못했습니다.", error);
+          rejectWorkerUnavailable("이미지 트레이스 Worker에 요청을 전달하지 못했어요.", error);
         }
         return;
       }
       if (!requestPosted) {
-        finish(() => reject(new Error("이미지 트레이스 Worker가 준비 전에 결과를 반환했습니다.")));
+        finish(() => reject(new Error("이미지 트레이스 Worker가 준비 전에 결과를 반환했어요.")));
         return;
       }
       if (response.type === "studio-image-trace/failure") {
@@ -164,7 +164,7 @@ function runImageTraceWithWorker(
       event.preventDefault?.();
       if (!requestPosted) {
         rejectWorkerUnavailable(
-          "이미지 트레이스 Worker가 준비되기 전에 사용할 수 없게 되었습니다.",
+          "이미지 트레이스 Worker가 준비되기 전에 사용할 수 없게 됐어요.",
           event.error ?? event.message,
         );
         return;
@@ -173,7 +173,7 @@ function runImageTraceWithWorker(
       const error =
         event.error instanceof Error
           ? event.error
-          : new Error(event.message || "이미지 트레이스 Worker 실행 중 오류가 발생했습니다.");
+          : new Error(event.message || "이미지 트레이스 Worker 실행 중 오류가 발생했어요.");
       finish(() => reject(error));
     };
 
@@ -183,7 +183,7 @@ function runImageTraceWithWorker(
       return;
     }
     readyTimer = setTimeout(
-      () => rejectWorkerUnavailable("이미지 트레이스 Worker 준비 시간이 초과되었습니다."),
+      () => rejectWorkerUnavailable("이미지 트레이스 Worker 준비 시간이 초과됐어요."),
       3_000,
     );
   });
@@ -205,14 +205,14 @@ export async function runStudioImageTraceWorker(
   if (executionMode === "direct") return runImageTraceDirect(request, options.signal);
   const factory =
     options.workerFactory === undefined ? createStudioImageTraceModuleWorker : options.workerFactory;
-  if (!factory) throw createWorkerUnavailableError("이미지 트레이스 Worker를 만들 수 없습니다.");
+  if (!factory) throw createWorkerUnavailableError("이미지 트레이스 Worker를 만들 수 없어요.");
 
   let worker: StudioImageTraceWorkerLike | null;
   try {
     worker = factory();
   } catch (error) {
-    throw createWorkerUnavailableError("이미지 트레이스 Worker를 만들 수 없습니다.", error);
+    throw createWorkerUnavailableError("이미지 트레이스 Worker를 만들 수 없어요.", error);
   }
-  if (!worker) throw createWorkerUnavailableError("이미지 트레이스 Worker를 만들 수 없습니다.");
+  if (!worker) throw createWorkerUnavailableError("이미지 트레이스 Worker를 만들 수 없어요.");
   return runImageTraceWithWorker(worker, request, options.signal);
 }
