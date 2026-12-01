@@ -134,8 +134,15 @@ function sameScale(
   return left[0] === right[0] && left[1] === right[1] && left[2] === right[2];
 }
 
-/** 얼굴 너비·길이·깊이 배율을 모델 제작자가 선택한 머리 본의 로컬 축으로 옮긴다. */
-function rawHeadFaceScale(raw: THREE.Object3D, normalized: THREE.Object3D, scale: StudioVrmAvatarForgeFaceScale) {
+/**
+ * 얼굴 너비·길이·깊이 배율을 모델 제작자가 선택한 머리 본의 로컬 축으로 옮긴다. 셰이퍼 얼굴 카드의 머리
+ * 복제본(G11)도 라이브 배율을 되돌릴 때 같은 변환을 쓴다.
+ */
+export function deriveStudioVrmRawHeadFaceScale(
+  raw: THREE.Object3D,
+  normalized: THREE.Object3D,
+  scale: StudioVrmAvatarForgeFaceScale,
+): StudioVrmAvatarForgeFaceScale {
   if (scale[0] === scale[1] && scale[1] === scale[2]) return scale;
   const orientation = normalized.getWorldQuaternion(new THREE.Quaternion()).invert()
     .multiply(raw.getWorldQuaternion(new THREE.Quaternion()));
@@ -283,7 +290,7 @@ export function createStudioVrmAvatarForgeFaceController(): StudioVrmAvatarForge
     try {
       for (const { node, originalScale } of entries) {
         const local = node === input.rawHead && input.normalizedHead && node !== input.normalizedHead
-          ? rawHeadFaceScale(node, input.normalizedHead, scale) : scale;
+          ? deriveStudioVrmRawHeadFaceScale(node, input.normalizedHead, scale) : scale;
         const next = [
           originalScale.x * local[0],
           originalScale.y * local[1],

@@ -1,0 +1,169 @@
+/**
+ * 셰이퍼 카드 실제 렌더 썸네일의 공유 오프스크린 렌더러 — 헤어 카드(A-07)와 얼굴 파츠 카드(G11)가 같이 쓴다.
+ *
+ * - WebGL 컨텍스트는 화면 밖 캔버스 하나뿐이다. 작업마다 크기 · 톤 매핑만 맞춰 다시 쓴다.
+ * - 요청은 한 줄로 세워 차례로 그린다. 작업 앞에서 한 프레임(얼굴 카드는 유휴 시간까지) 양보해 편집기 입력을
+ *   막지 않고, 시작 전에 취소된 요청은 그리지 않고 건너뛴다.
+ * - 결과 캐시는 키별 LRU 다. 밀려나거나 비울 때 객체 URL 을 해제한다.
+ *
+ * three.js 를 정적으로 가져오므로 카드 모듈은 이 파일을 처음 필요할 때만 지연 로드한다.
+ */
+import * as THREE from "three";
+
+interface CharacterShaperOffscreenSize {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** 시작 전에 취소된 작업의 결과. 캐시하지 않고, 다시 보이면 새로 요청한다. */
+export const CHARACTER_SHAPER_OFFSCREEN_CANCELLED: unique symbol = Symbol("character-shaper-offscreen-cancelled");
+type CharacterShaperOffscreenCancelled = typeof CHARACTER_SHAPER_OFFSCREEN_CANCELLED;
+
+interface CharacterShaperOffscreenJobOptions {
+  /** 시작 전에 abort 되면 작업을 건너뛴다(이미 시작한 작업은 끝까지 그린다). */
+  readonly signal?: AbortSignal;
+  /** true 면 프레임 양보 뒤 브라우저 유휴 시간까지 기다린다(첫 화면 렌더를 막지 않는 카드용). */
+  readonly idle?: boolean;
+}
+
+let renderer: THREE.WebGLRenderer | null = null;
+let rendererFailed = false;
+let queue: Promise<unknown> = Promise.resolve();
+
+/**
+ * 공유 렌더러를 돌려주고 캔버스를 `size` 로 맞춘다. WebGL 이 없는 환경이면 null(호출자는 도해를 유지).
+ * 톤 매핑 · 색 공간은 작업마다 호출자가 정한다.
+ */
+export function acquireCharacterShaperOffscreenRenderer(size: CharacterShaperOffscreenSize): THREE.WebGLRenderer | null {
+  if (!renderer && !rendererFailed) {
+    if (typeof document === "undefined") {
+      rendererFailed = true;
+      return null;
+    }
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = size.width;
+      canvas.height = size.height;
+      renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(1);
+      renderer.setClearColor(0x000000, 0);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+    } catch (error) {
+      // WebGL 이 없는 환경(헤드리스 소프트웨어 미지원 등)에서는 선화 도해를 그대로 쓴다.
+      rendererFailed = true;
+      console.warn("[character-shaper] 카드 썸네일 렌더러를 만들 수 없어 도해를 표시해요.", error);
+      return null;
+    }
+  }
+  if (!renderer) return null;
+  const canvas = renderer.domElement;
+  if (canvas.width !== size.width || canvas.height !== size.height) renderer.setSize(size.width, size.height, false);
+  return renderer;
+}
+
+/**
+ * 공유 컨텍스트를 버린다. 모델이 바뀌어 머리 복제본이 사라질 때 그 모델의 텍스처 · 버퍼를 이 컨텍스트에서 한 번에
+ * 놓기 위해 쓴다. 다음 요청이 새 컨텍스트를 만든다. 반드시 큐 안에서(그리는 도중이 아닐 때) 부른다.
+ */
+export function resetCharacterShaperOffscreenRenderer(): void {
+  const current = renderer;
+  renderer = null;
+  if (!current) return;
+  current.dispose();
+  current.forceContextLoss();
+}
+
+function waitForTurn(idle: boolean): Promise<void> {
+  return new Promise((resolve) => {
+    const afterFrame = () => {
+      if (idle && typeof requestIdleCallback === "function") requestIdleCallback(() => resolve(), { timeout: 400 });
+      else resolve();
+    };
+    // 카드 여러 장이 한 프레임에 몰려도 편집기 입력을 막지 않게 한 장씩 양보한다.
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(afterFrame);
+    else setTimeout(afterFrame, 0);
+  });
+}
+
+/**
+ * 작업을 공유 큐 끝에 세운다. 앞 작업이 끝나야 시작하고, 한 번에 하나만 돈다. 시작 전에 `signal` 이 abort 되면
+ * 기다리지 않고 `CHARACTER_SHAPER_OFFSCREEN_CANCELLED` 로 끝난다. 작업이 던진 오류는 이 호출에만 전해지고 큐는 이어진다.
+ */
+export function enqueueCharacterShaperOffscreenJob<T>(
+  job: () => T | Promise<T>,
+  options: CharacterShaperOffscreenJobOptions = {},
+): Promise<T | CharacterShaperOffscreenCancelled> {
+  const { signal, idle = false } = options;
+  const run = queue.then(async () => {
+    if (signal?.aborted) return CHARACTER_SHAPER_OFFSCREEN_CANCELLED;
+    await waitForTurn(idle);
+    if (signal?.aborted) return CHARACTER_SHAPER_OFFSCREEN_CANCELLED;
+    return job();
+  });
+  queue = run.catch(() => null);
+  return run;
+}
+
+/** 캔버스를 PNG 객체 URL 로(없으면 data URL). 실패하면 null. */
+export async function encodeCharacterShaperCanvas(canvas: HTMLCanvasElement): Promise<string | null> {
+  if (typeof canvas.toBlob === "function" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+    return blob ? URL.createObjectURL(blob) : null;
+  }
+  return typeof canvas.toDataURL === "function" ? canvas.toDataURL("image/png") : null;
+}
+
+function revokeWhenSettled(pending: Promise<string | null>): void {
+  void pending.then((url) => {
+    if (url && url.startsWith("blob:") && typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") {
+      URL.revokeObjectURL(url);
+    }
+  }, () => undefined);
+}
+
+/** 썸네일 URL 의 키별 LRU 캐시. 밀려나거나 지워진 항목의 객체 URL 은 결과가 나온 뒤 해제한다. */
+export class CharacterShaperThumbnailCache {
+  private readonly entries = new Map<string, Promise<string | null>>();
+
+  constructor(private readonly limit: number) {}
+
+  get size(): number {
+    return this.entries.size;
+  }
+
+  /** 있으면 가장 최근으로 올리고 돌려준다. */
+  get(key: string): Promise<string | null> | undefined {
+    const hit = this.entries.get(key);
+    if (!hit) return undefined;
+    this.entries.delete(key);
+    this.entries.set(key, hit);
+    return hit;
+  }
+
+  set(key: string, value: Promise<string | null>): void {
+    const previous = this.entries.get(key);
+    if (previous && previous !== value) revokeWhenSettled(previous);
+    this.entries.delete(key);
+    this.entries.set(key, value);
+    while (this.entries.size > this.limit) {
+      const oldest = this.entries.keys().next().value;
+      if (oldest === undefined) break;
+      const stale = this.entries.get(oldest);
+      this.entries.delete(oldest);
+      if (stale) revokeWhenSettled(stale);
+    }
+  }
+
+  /** 항목을 빼고 객체 URL 을 해제한다(실패한 렌더를 다시 시도하게 할 때). */
+  delete(key: string): void {
+    const stale = this.entries.get(key);
+    if (!stale) return;
+    this.entries.delete(key);
+    revokeWhenSettled(stale);
+  }
+
+  clear(): void {
+    for (const stale of this.entries.values()) revokeWhenSettled(stale);
+    this.entries.clear();
+  }
+}

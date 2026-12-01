@@ -21,7 +21,13 @@ import {
   type StudioVrmHeadVec3,
 } from "./studio-vrm-head-fit";
 
-import type { VRM } from "@pixiv/three-vrm";
+import type { StudioVrmFaceRuntimeTarget } from "./studio-vrm-adaptive-face-deformer";
+
+/** 두상 실측이 읽는 VRM 의 일부. 셰이퍼 얼굴 카드의 머리 복제본(G11)도 같은 실측을 쓴다. */
+export type StudioVrmHeadMeasureTarget = StudioVrmFaceRuntimeTarget & Readonly<{
+  lookAt?: Readonly<{ faceFront?: Readonly<{ z: number }> | null }> | null;
+  meta?: Readonly<{ metaVersion?: string }> | null;
+}>;
 
 export interface StudioVrmHeadMeasurement {
   readonly fit: StudioVrmHeadFit;
@@ -48,7 +54,7 @@ function skipped(object: THREE.Object3D, skip: StudioVrmHeadMeasureOptions["skip
 
 /** 정규화 머리 본 로컬의 머리 스킨 점(xyz 연속). 머리 본이 없거나 정점이 없으면 빈 배열. */
 export function collectStudioVrmHeadSkinPoints(
-  vrm: VRM,
+  vrm: StudioVrmFaceRuntimeTarget,
   normalizedHead: THREE.Object3D,
   options: StudioVrmHeadMeasureOptions = {},
 ): Float32Array {
@@ -116,7 +122,7 @@ export function collectStudioVrmHeadSkinPoints(
  * VRM 규약상 VRM0 은 −z, VRM1 은 +z 를 본다(정규화 머리 본 로컬). 시선 설정이 있으면 그것이 우선이고,
  * 메타 버전도 없으면 눈 위치로 추정한다.
  */
-export function resolveStudioVrmFrontSign(vrm: VRM, eyeCenter: StudioVrmHeadVec3 | null): 1 | -1 {
+export function resolveStudioVrmFrontSign(vrm: StudioVrmHeadMeasureTarget, eyeCenter: StudioVrmHeadVec3 | null): 1 | -1 {
   const explicit = vrm.lookAt?.faceFront?.z;
   if (typeof explicit === "number" && Math.abs(explicit) > 0.5) return explicit < 0 ? -1 : 1;
   const version = vrm.meta?.metaVersion;
@@ -133,7 +139,7 @@ function localBonePosition(head: THREE.Object3D, bone: THREE.Object3D | null): T
 
 /** 두상 실측 + 맞춤. 실측이 부족하면 눈 간격·키 대체로 떨어진다(`fit.source`). */
 export function measureStudioVrmHeadFit(
-  vrm: VRM,
+  vrm: StudioVrmHeadMeasureTarget,
   normalizedHead: THREE.Object3D,
   options: StudioVrmHeadMeasureOptions = {},
 ): StudioVrmHeadMeasurement {
