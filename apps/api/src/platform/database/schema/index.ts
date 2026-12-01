@@ -46,3 +46,4 @@ export * from "./collaboration.schema";
 export * from "./studio-scoped-write.schema";
 export * from "./service-incident.schema";
 export * from "./marketplace-settlement.schema";
+export * from "./team-subscription.schema";

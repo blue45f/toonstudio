@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CharacterPoseV3Panel } from "./CharacterPoseV3Panel";
 import type { CharacterPoseRuntime } from "./use-character-pose-runtime";
 
-vi.mock("@/shared/lib/i18n", () => ({ useT: () => (_key: string, fallback: string) => fallback }));
+// 패널이 불러오는 문구 사전(character-platform-i18n)이 모듈 평가 때 등록을 호출하므로 등록 함수도 함께 둔다.
+vi.mock("@/shared/lib/i18n", () => ({ useT: () => (_key: string, fallback: string) => fallback, registerI18nLocaleEntries: vi.fn() }));
 afterEach(cleanup);
 
 function runtime(overrides: Partial<CharacterPoseRuntime> = {}): CharacterPoseRuntime {

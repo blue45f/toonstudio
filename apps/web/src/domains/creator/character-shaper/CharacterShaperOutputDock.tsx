@@ -35,6 +35,8 @@ import type { Camera as ThreeCamera } from "three";
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
 
+import "./character-shaper-i18n";
+
 type DrawerMode = Exclude<CharacterShaperDrawerMode, null>;
 type ExportKind = "png" | "psd" | "sheet4" | "sheet8";
 

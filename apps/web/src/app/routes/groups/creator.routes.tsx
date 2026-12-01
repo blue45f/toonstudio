@@ -15,7 +15,7 @@ import {
   StudioImportPage, StudioImmersiveHubPage, StudioManualPage,
   StudioMusicPage, StudioNewPage, StudioProjectShellPage, MotionWebtoonPage,
   StudioVirtualSpacePage, StudioProductionToolchainPage, StudioEngineCenterPage,
-  StudioProductionJobsPage, StudioMcpCliGuidePage, StudioGenerativePage, StudioSpatialReaderPage,
+  StudioProductionJobsPage, StudioMcpCliGuidePage, StudioMultiDeviceGuidePage, StudioGenerativePage, StudioSpatialReaderPage,
   StudioTemplatesPage, StudioRouter, CreatorAnalyticsPage, StudioPoserPage,
   PdfWorkbenchPage,
 } from "./creator-route-pages";
@@ -48,6 +48,7 @@ export const creatorRoutes = defineAppRoutes([
   { id: "creator-studio-engines", path: studioRoutePath("engines"), element: <StudioEngineCenterPage /> },
   { id: "creator-studio-jobs", path: studioRoutePath("jobs"), element: <StudioProductionJobsPage /> },
   { id: "creator-studio-mcp", path: "/studio/mcp", element: <StudioMcpCliGuidePage /> },
+  { id: "creator-devices", path: "/devices", element: <StudioMultiDeviceGuidePage /> },
   { id: "creator-studio-immersive", path: studioRoutePath("immersive"), element: <StudioImmersiveHubPage /> },
   { id: "creator-studio-motion-webtoon", path: studioRoutePath("motion-webtoon"), element: <MotionWebtoonPage /> },
   { id: "creator-spatial-reader", path: "/read/spatial", element: <StudioSpatialReaderPage /> },

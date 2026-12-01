@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useT } from "@/shared/lib/i18n";
 import type { StudioBg3dSceneGlbExportPorts } from "./studio-bg3d-scene-glb-ports";
 
+import "./studio-bg3d-panels-i18n";
+
 export function StudioBg3dSceneGlbExportPanel({ disabled, sceneGlbExportUnavailableReason, onExportCurrentSceneGlb }:
   StudioBg3dSceneGlbExportPorts & { readonly disabled?: boolean }) {
   const t = useT();

@@ -36,6 +36,8 @@ import { BUBBLE_VARIANTS, type BubbleVariant } from "../studio-assets";
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
+import "./studio-bubble-tool-i18n";
+
 export interface StudioBubbleToolPopoverBodyProps {
   readonly toolBelt: StudioToolBeltContentProps;
 }

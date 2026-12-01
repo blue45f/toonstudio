@@ -14,6 +14,8 @@ import type { StudioHybridDccWorkspace } from "../hybrid-dcc/studio-hybrid-dcc-w
 import type { StudioHybridDccViewportProps } from "../hybrid-dcc/StudioHybridDccViewportCore";
 import type { StudioHybridDccWorkspaceEdit } from "../hybrid-dcc/studio-hybrid-dcc-face-modeling-workspace";
 
+import "./studio-bg3d-panels-i18n";
+
 export type StudioBg3dPrimitiveFaceApplyResult = { readonly ok: true } | { readonly ok: false; readonly messageKo: string };
 export interface StudioBg3dPrimitiveFaceEditorProps {
   readonly context: StudioBg3dFaceEditWorkspace;

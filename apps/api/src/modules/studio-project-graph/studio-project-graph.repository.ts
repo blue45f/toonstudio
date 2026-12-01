@@ -1724,7 +1724,7 @@ export class StudioProjectGraphRepository {
       }, anchor, strokes);
       if (sourceValidity !== "valid") throw new StudioRepositoryInvariantError(
         sourceValidity === "anchor-mismatch" ? "review_source_anchor_mismatch" : "review_pen_strokes_mismatch",
-        "댓글 좌표와 펜 획은 불변 저장 원고의 페이지와 선택 영역 안에 있어야 합니다.");
+        "댓글 좌표와 펜 획은 불변 저장 원고의 페이지와 선택 영역 안에 있어야 해요.");
       if (input.assigneeIds.length > 0) {
         const assigneeAccess = await client.query<{ id: string }>(
           `SELECT candidate.id
