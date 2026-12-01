@@ -82,10 +82,10 @@ describe("Studio document interchange UI boundary", () => {
     expect(menuItem).toContain("ui.requestInterchangeImport()");
     expect(studioPage).toContain("interchangeImportInputRef.current.click()");
     expect(input).toContain(
-      'accept=".ora,.cbz,.will,image/openraster,application/vnd.comicbook+zip,application/vnd.toonstudio.will-v1-bounded+zip"',
+      'accept=".ora,.cbz,.will,.clip,image/openraster,application/vnd.comicbook+zip,application/vnd.toonstudio.will-v1-bounded+zip,application/octet-stream"',
     );
     expect(input).toContain("handleImportInterchangeArchive(event)");
-    expect(input).toContain('aria-label="OpenRaster, CBZ 또는 WILL v1 가져오기"');
+    expect(input).toContain('aria-label="OpenRaster, CBZ, WILL v1 또는 CLIP 가져오기"');
   });
 
   it("loads archive codecs and the loss adapter only after selection and makes parsing cancellable", () => {

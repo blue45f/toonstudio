@@ -13,6 +13,7 @@ import type {
   StudioCbzImportResult,
   StudioCbzLimits,
 } from "./studio-cbz-interchange";
+import type { StudioClipImportResult } from "./studio-clip-interchange";
 import type { El } from "./studio-element-model";
 import type { StudioInterchangeLossPreviewInput } from "./studio-interchange-loss-preview";
 import type {
@@ -42,12 +43,19 @@ export type PendingStudioInterchangeImport =
       readonly fileName: string;
       readonly result: StudioCbzImportResult;
       readonly preview: StudioInterchangeLossPreviewInput;
+    }
+  | {
+      readonly kind: "clip";
+      readonly fileName: string;
+      readonly result: StudioClipImportResult;
+      readonly preview: StudioInterchangeLossPreviewInput;
     };
 
 export interface StudioDocumentInterchangeInspectionOptions {
-  readonly extension: ".cbz" | ".ora";
+  readonly extension: ".cbz" | ".clip" | ".ora";
   readonly signal: AbortSignal;
   readonly canvasWidth: number;
+  readonly createId: () => string;
   readonly maxEmbeddedBytes: number;
   readonly currentPageCount: number;
   readonly canAddPage: boolean;
@@ -90,6 +98,24 @@ export async function inspectStudioDocumentInterchangeArchive(
       status: {
         tone: result.warnings.length > 0 ? "warn" : "good",
         text: `OpenRaster 레이어 ${result.layers.length}개를 검증했어요. 적용 전 손실과 배치 방식을 확인해 주세요.`,
+      },
+    };
+  }
+
+  if (options.extension === ".clip") {
+    const { importStudioClip } = await import("./studio-clip-interchange");
+    const result = await importStudioClip(file, {
+      signal: options.signal,
+      canvasWidth: options.canvasWidth,
+      createId: options.createId,
+      maxEmbeddedBytes: options.maxEmbeddedBytes,
+    });
+    return {
+      pending: { kind: "clip", fileName: file.name, result, preview: result.lossPreview },
+      choice: options.canAddPage ? "new-page" : "current-page",
+      status: {
+        tone: result.skipped.length > 0 || result.codecUnsupported.length > 0 ? "warn" : "good",
+        text: `CLIP 레이어 ${result.summary.layers}개를 검증했어요. 적용 전 손실과 배치 방식을 확인해 주세요.`,
       },
     };
   }
@@ -290,6 +316,42 @@ export async function prepareStudioDocumentInterchangeCommit(
       ...(selectedPageId ? { selectedPageId } : {}),
       status: { tone: skipped > 0 ? "warn" : "good", text },
       psdStatus: { tone: skipped > 0 ? "warn" : "good", text },
+    };
+  }
+
+  if (pending.kind === "clip") {
+    // CLIP 요소는 이미 최종 Studio 요소라 아카이브 적용 런타임을 거치지 않는다.
+    const importedHeight = pending.result.canvasHeight;
+    let pages: PageState[];
+    let selectedPageId: string | undefined;
+    if (options.choice === "current-page") {
+      pages = options.pages.map((page) => page.id === options.anchorPageId
+        ? {
+            ...page,
+            canvasH: Math.max(page.canvasH, importedHeight),
+            elements: [...page.elements, ...pending.result.elements] as El[],
+            groups: [...(page.groups ?? []), ...pending.result.groups],
+          }
+        : page);
+    } else {
+      const page: PageState = {
+        ...options.createBlankPage(options.createId, importedHeight),
+        name: pending.fileName.replace(/\.clip$/iu, "") || "CLIP 가져오기",
+        elements: [...pending.result.elements] as El[],
+        groups: [...pending.result.groups],
+      };
+      pages = [...options.pages];
+      pages.splice(index + 1, 0, page);
+      selectedPageId = page.id;
+    }
+    const skipped = pending.result.skipped.length;
+    return {
+      pages,
+      ...(selectedPageId ? { selectedPageId } : {}),
+      status: {
+        tone: skipped > 0 ? "warn" : "good",
+        text: `CLIP 레이어 ${pending.result.summary.layers}개를 적용했어요.${skipped > 0 ? ` 재현하지 못한 항목 ${skipped}건을 확인해 주세요.` : ""}`,
+      },
     };
   }
 
