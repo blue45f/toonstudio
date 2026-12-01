@@ -318,7 +318,7 @@ export const CreateStudioReviewCommentSchema = z
   .strict()
   .superRefine((comment, context) => {
     if (comment.strokes?.length && (comment.anchor.kind !== "region" || !comment.anchor.source)) {
-      context.addIssue({ code: "custom", path: ["strokes"], message: "펜 첨삭은 저장 원고의 출처가 확인된 영역에만 연결할 수 있습니다." });
+      context.addIssue({ code: "custom", path: ["strokes"], message: "펜 첨삭은 저장 원고의 출처가 확인된 영역에만 연결할 수 있어요." });
     }
   });
 export class CreateStudioReviewCommentDto extends createZodDto(

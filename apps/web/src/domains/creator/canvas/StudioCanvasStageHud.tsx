@@ -19,6 +19,8 @@ import type { El } from "../studio-element-model";
 import type { PageState } from "../studio-page-state";
 import { cn } from "@/shared/lib/utils";
 
+import "./studio-canvas-stage-hud-i18n";
+
 /** Viewport-owned values only: presentation changes never mutate the document or brush. */
 export interface StudioCanvasStageHudContext {
   readonly activeCatalogBrushName: string;

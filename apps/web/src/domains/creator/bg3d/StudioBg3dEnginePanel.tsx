@@ -21,6 +21,8 @@ import {
 
 import type { StudioBg3dInAppBrowserProfile } from "./studio-bg3d-inapp-browser";
 
+import "./studio-bg3d-panels-i18n";
+
 export interface StudioBg3dEnginePanelProps {
   readonly diagnostics?: StudioScene3dGpuDiagnostics;
   readonly plan: StudioBg3dEngineSelectionPlan;

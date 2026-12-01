@@ -32,10 +32,7 @@ import {
 import { shouldSyncGradePoseAfterPhotoApply } from "./character-shaper-grade-photo-sync";
 
 import type { CharacterReferencePalette } from "./character-shaper-palette-extract";
-import type {
-  ReferenceDimensionRecommendation,
-  ReferencePresetCombination,
-} from "./character-shaper-reference-recommend";
+import type { ReferenceDimensionRecommendation, ReferencePresetCombination } from "./character-shaper-reference-recommend";
 import type { CharacterSlotEntry } from "./character-shaper-contract";
 import type { CharacterShaperReferenceDrawerProps } from "./character-shaper-ui-contract";
 import { frozenStatus3Text } from "../studio-frozen3-status-i18n";
@@ -46,6 +43,8 @@ import type { DragEvent as ReactDragEvent, KeyboardEvent as ReactKeyboardEvent }
 import { SwitchIndicator } from "@/shared/components/ui/switch";
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
+
+import "./character-shaper-i18n";
 
 type DrawerMode = CharacterShaperReferenceDrawerProps["mode"];
 

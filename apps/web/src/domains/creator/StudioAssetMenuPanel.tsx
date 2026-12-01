@@ -46,10 +46,7 @@ import {
   serializeStudioLocalAssetDragPayload,
 } from "./studio-shared-asset-drag";
 
-import type {
-  StudioAssetFavoriteId,
-  StudioAssetFavoriteState,
-} from "./studio-asset-favorites";
+import type { StudioAssetFavoriteId, StudioAssetFavoriteState } from "./studio-asset-favorites";
 import type { StudioAsset } from "./studio-asset-library";
 import type { StudioCommunityMarketplaceView } from "./studio-community-marketplace-view";
 import type { CreatorAssetReportReason } from "@/shared/lib/creator-asset-contract";
@@ -68,6 +65,8 @@ import {
 } from "@/shared/lib/creator-asset-contract";
 import { cx } from "@/shared/lib/cx";
 import { useT } from "@/shared/lib/i18n";
+
+import "./localization/studio-panel-labels-i18n";
 
 export type { StudioAssetMenuPanelProps } from "./catalog/studio-asset-menu-panel-props";
 

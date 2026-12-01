@@ -29,7 +29,6 @@ import {
 } from "react";
 import { useLocation } from "react-router-dom";
 
-
 import {
   StudioCompanionReferenceObjectUrlOwner,
   type StudioCompanionReferencePreviewFrame,
@@ -89,6 +88,7 @@ import {
   type StudioCompanionWorkspacePresetId,
 } from "./StudioCompanionWorkspacePresets";
 import { useStudioCompanionWindowLayout } from "./use-studio-companion-window-layout";
+import "./localization/studio-panel-labels-i18n";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useT } from "@/shared/lib/i18n";
