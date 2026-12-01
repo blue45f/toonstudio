@@ -34,17 +34,28 @@ import {
 } from "../membership-wallet/paid-operations-gate";
 import { createHyper3dRodinProvider } from "./studio-hyper3d-rodin-provider";
 import { STUDIO_3D_GENERATION_PROVIDER_CONTRACT_VERSION } from "./studio-3d-generation-provider";
-import {
-  createTripo3dProvider,
-  TRIPO_3D_PROVIDER_ID,
-  type Tripo3dFetch,
-} from "./studio-tripo3d-provider";
+import { createMeshy3dProvider, MESHY_3D_PROVIDER_ID, type Meshy3dFetch } from "./studio-meshy-provider";
+import { createTripo3dProvider, TRIPO_3D_PROVIDER_ID, type Tripo3dFetch } from "./studio-tripo3d-provider";
 import {
   createVarco3dProvider,
   VARCO_3D_PROVIDER_ID,
   type Varco3dFetch,
   type Varco3dSurface,
 } from "./studio-varco3d-provider";
+
+type Studio3dProviderId =
+  | "hyper3d-rodin"
+  | typeof VARCO_3D_PROVIDER_ID
+  | typeof TRIPO_3D_PROVIDER_ID
+  | typeof MESHY_3D_PROVIDER_ID;
+
+const PROVIDER_DEFAULTS: Readonly<Record<Studio3dProviderId, { readonly model: string; readonly tier: string }>> =
+  Object.freeze({
+    "hyper3d-rodin": { model: "Rodin Gen-2.5", tier: "Gen-2.5-Medium" },
+    [VARCO_3D_PROVIDER_ID]: { model: "VARCO 3D", tier: "VARCO-3D-v2" },
+    [TRIPO_3D_PROVIDER_ID]: { model: "Tripo v3.1", tier: "v3.1-20260211" },
+    [MESHY_3D_PROVIDER_ID]: { model: "Meshy Latest", tier: "latest" },
+  });
 
 export interface Studio3dGenerationBinaryInput {
   readonly filename: string;
@@ -61,7 +72,7 @@ export interface Studio3dGenerationCreateInput {
   readonly images?: readonly Studio3dGenerationBinaryInput[];
   readonly model?: Studio3dGenerationBinaryInput;
   readonly transport?: "server" | "byok";
-  readonly options?: Readonly<Record<string, string | number | boolean | readonly number[]>>;
+  readonly options?: Readonly<Record<string, string | number | boolean | readonly number[] | readonly string[]>>;
   readonly estimatedCredits?: number;
 }
 
@@ -217,6 +228,7 @@ export class Studio3dGenerationService {
   readonly #ledger: Studio3dGenerationJobLedger;
   #varcoFetch: Varco3dFetch | undefined;
   #tripoFetch: Tripo3dFetch | undefined;
+  #meshyFetch: Meshy3dFetch | undefined;
 
   constructor(
     @Optional() @Inject(STUDIO_3D_CREDIT_WALLET) private readonly creditWallet: Studio3dCreditWallet | null = null,
@@ -245,23 +257,30 @@ export class Studio3dGenerationService {
     );
   }
 
-  setVarco3dFetchForTesting(fetchImpl: Varco3dFetch | undefined): void {
-    this.#varcoFetch = fetchImpl;
-  }
+  setVarco3dFetchForTesting(fetchImpl: Varco3dFetch | undefined): void { this.#varcoFetch = fetchImpl; }
+  setTripo3dFetchForTesting(fetchImpl: Tripo3dFetch | undefined): void { this.#tripoFetch = fetchImpl; }
+  setMeshy3dFetchForTesting(fetchImpl: Meshy3dFetch | undefined): void { this.#meshyFetch = fetchImpl; }
 
-  setTripo3dFetchForTesting(fetchImpl: Tripo3dFetch | undefined): void {
-    this.#tripoFetch = fetchImpl;
+  #operatorEnvKey(providerId: Studio3dProviderId): string | undefined {
+    if (!operatorAiFundingEnabled()) return undefined;
+    if (providerId === MESHY_3D_PROVIDER_ID) return process.env.MESHY_API_KEY?.trim() || process.env.MESHY_3D_API_KEY?.trim();
+    if (providerId === TRIPO_3D_PROVIDER_ID) return process.env.TRIPO_API_KEY?.trim() || process.env.TRIPO_3D_API_KEY?.trim();
+    if (providerId === VARCO_3D_PROVIDER_ID) return process.env.VARCO_3D_API_KEY?.trim() || process.env.OPENAPI_KEY?.trim();
+    return process.env.HYPER3D_API_KEY?.trim() || process.env.RODIN_API_KEY?.trim();
   }
 
   status() {
-    const hyper3dConfigured = Boolean(process.env.HYPER3D_API_KEY?.trim() || process.env.RODIN_API_KEY?.trim());
-    const varcoConfigured = Boolean(process.env.VARCO_3D_API_KEY?.trim() || process.env.OPENAPI_KEY?.trim());
-    const tripoConfigured = Boolean(process.env.TRIPO_API_KEY?.trim() || process.env.TRIPO_3D_API_KEY?.trim());
+    const anyConfigured = Boolean(
+      this.#operatorEnvKey("hyper3d-rodin") ||
+      this.#operatorEnvKey(VARCO_3D_PROVIDER_ID) ||
+      this.#operatorEnvKey(TRIPO_3D_PROVIDER_ID) ||
+      this.#operatorEnvKey(MESHY_3D_PROVIDER_ID),
+    );
     return Object.freeze({
-      configured: operatorAiFundingEnabled() && (hyper3dConfigured || varcoConfigured || tripoConfigured),
+      configured: anyConfigured,
       durable: Boolean(process.env.DATABASE_URL?.trim()),
       provider: "hyper3d-rodin",
-      supportedProviders: Object.freeze(["hyper3d-rodin", VARCO_3D_PROVIDER_ID, TRIPO_3D_PROVIDER_ID]),
+      supportedProviders: Object.freeze(["hyper3d-rodin", VARCO_3D_PROVIDER_ID, TRIPO_3D_PROVIDER_ID, MESHY_3D_PROVIDER_ID]),
       modes: Object.freeze(["text-to-3d", "image-to-3d", "multiview-to-3d", "texture-only"]),
       apiKeyExposedToClient: false,
       inputTransport: "inline-json",
@@ -270,70 +289,44 @@ export class Studio3dGenerationService {
     });
   }
 
-  #resolveProviderId(
-    requestedProvider?: unknown,
-    providerApiKey?: string,
-  ): "hyper3d-rodin" | typeof VARCO_3D_PROVIDER_ID | typeof TRIPO_3D_PROVIDER_ID {
-    if (
-      requestedProvider === TRIPO_3D_PROVIDER_ID ||
-      requestedProvider === "tripo3d" ||
-      requestedProvider === "tripo"
-    ) {
+  #resolveProviderId(requestedProvider?: unknown, providerApiKey?: string): Studio3dProviderId {
+    if (requestedProvider === MESHY_3D_PROVIDER_ID || requestedProvider === "meshy3d" || requestedProvider === "meshy") {
+      return MESHY_3D_PROVIDER_ID;
+    }
+    if (requestedProvider === TRIPO_3D_PROVIDER_ID || requestedProvider === "tripo3d" || requestedProvider === "tripo") {
       return TRIPO_3D_PROVIDER_ID;
     }
-    if (requestedProvider === VARCO_3D_PROVIDER_ID || requestedProvider === "varco3d") {
-      return VARCO_3D_PROVIDER_ID;
-    }
+    if (requestedProvider === VARCO_3D_PROVIDER_ID || requestedProvider === "varco3d") return VARCO_3D_PROVIDER_ID;
     const trimmedKey = providerApiKey?.trim();
-    if (trimmedKey?.startsWith("tripo:") || trimmedKey?.startsWith("tsk_")) {
-      return TRIPO_3D_PROVIDER_ID;
-    }
-    if (trimmedKey?.startsWith("varco:")) {
-      return VARCO_3D_PROVIDER_ID;
-    }
-    const hyper3dEnv = Boolean(process.env.HYPER3D_API_KEY?.trim() || process.env.RODIN_API_KEY?.trim());
-    const varcoEnv = Boolean(process.env.VARCO_3D_API_KEY?.trim() || process.env.OPENAPI_KEY?.trim());
-    const tripoEnv = Boolean(process.env.TRIPO_API_KEY?.trim() || process.env.TRIPO_3D_API_KEY?.trim());
-    if (!trimmedKey && operatorAiFundingEnabled() && !hyper3dEnv) {
-      if (varcoEnv) return VARCO_3D_PROVIDER_ID;
-      if (tripoEnv) return TRIPO_3D_PROVIDER_ID;
+    if (trimmedKey?.startsWith("meshy:") || trimmedKey?.startsWith("msy_")) return MESHY_3D_PROVIDER_ID;
+    if (trimmedKey?.startsWith("tripo:") || trimmedKey?.startsWith("tsk_")) return TRIPO_3D_PROVIDER_ID;
+    if (trimmedKey?.startsWith("varco:")) return VARCO_3D_PROVIDER_ID;
+    if (!trimmedKey && !this.#operatorEnvKey("hyper3d-rodin")) {
+      if (this.#operatorEnvKey(VARCO_3D_PROVIDER_ID)) return VARCO_3D_PROVIDER_ID;
+      if (this.#operatorEnvKey(TRIPO_3D_PROVIDER_ID)) return TRIPO_3D_PROVIDER_ID;
+      if (this.#operatorEnvKey(MESHY_3D_PROVIDER_ID)) return MESHY_3D_PROVIDER_ID;
     }
     return "hyper3d-rodin";
   }
 
-  #provider(
-    providerApiKey?: string,
-    providerId: string = "hyper3d-rodin",
-    surfaceOption?: unknown,
-  ): Studio3dProviderRuntime {
+  #provider(providerApiKey?: string, providerId: string = "hyper3d-rodin", surfaceOption?: unknown): Studio3dProviderRuntime {
+    if (providerId === MESHY_3D_PROVIDER_ID) {
+      const apiKey = providerApiKey?.trim() || this.#operatorEnvKey(MESHY_3D_PROVIDER_ID);
+      if (!apiKey) throw new ServiceUnavailableException("Meshy 3D is not configured.");
+      return createMeshy3dProvider({ apiKey, ...(this.#meshyFetch ? { fetchImpl: this.#meshyFetch } : {}) }) as unknown as Studio3dProviderRuntime;
+    }
     if (providerId === TRIPO_3D_PROVIDER_ID) {
-      const apiKey = providerApiKey?.trim()
-        || (operatorAiFundingEnabled()
-          ? process.env.TRIPO_API_KEY?.trim() || process.env.TRIPO_3D_API_KEY?.trim()
-          : undefined);
+      const apiKey = providerApiKey?.trim() || this.#operatorEnvKey(TRIPO_3D_PROVIDER_ID);
       if (!apiKey) throw new ServiceUnavailableException("Tripo 3D is not configured.");
-      return createTripo3dProvider({
-        apiKey,
-        ...(this.#tripoFetch ? { fetchImpl: this.#tripoFetch } : {}),
-      }) as unknown as Studio3dProviderRuntime;
+      return createTripo3dProvider({ apiKey, ...(this.#tripoFetch ? { fetchImpl: this.#tripoFetch } : {}) }) as unknown as Studio3dProviderRuntime;
     }
     if (providerId === VARCO_3D_PROVIDER_ID) {
-      const apiKey = providerApiKey?.trim()
-        || (operatorAiFundingEnabled()
-          ? process.env.VARCO_3D_API_KEY?.trim() || process.env.OPENAPI_KEY?.trim()
-          : undefined);
+      const apiKey = providerApiKey?.trim() || this.#operatorEnvKey(VARCO_3D_PROVIDER_ID);
       if (!apiKey) throw new ServiceUnavailableException("VARCO 3D is not configured.");
       const surface: Varco3dSurface = surfaceOption === "studio" ? "studio" : "nc-openapi";
-      return createVarco3dProvider({
-        apiKey,
-        surface,
-        ...(this.#varcoFetch ? { fetchImpl: this.#varcoFetch } : {}),
-      }) as unknown as Studio3dProviderRuntime;
+      return createVarco3dProvider({ apiKey, surface, ...(this.#varcoFetch ? { fetchImpl: this.#varcoFetch } : {}) }) as unknown as Studio3dProviderRuntime;
     }
-    const apiKey = providerApiKey?.trim()
-      || (operatorAiFundingEnabled()
-        ? process.env.HYPER3D_API_KEY?.trim() || process.env.RODIN_API_KEY?.trim()
-        : undefined);
+    const apiKey = providerApiKey?.trim() || this.#operatorEnvKey("hyper3d-rodin");
     if (!apiKey) throw new ServiceUnavailableException("Hyper3D/Rodin is not configured.");
     return createHyper3dRodinProvider({ apiKey }) as unknown as Studio3dProviderRuntime;
   }
@@ -341,7 +334,7 @@ export class Studio3dGenerationService {
   #request(input: Studio3dGenerationCreateInput, requestId: string, providerApiKey?: string): {
     readonly providerRequest: unknown;
     readonly summary: Studio3dGenerationJobRequestSummary;
-    readonly providerId: "hyper3d-rodin" | typeof VARCO_3D_PROVIDER_ID | typeof TRIPO_3D_PROVIDER_ID;
+    readonly providerId: Studio3dProviderId;
   } {
     const encodedInputCharacters = (input.images ?? []).reduce((total, item) => total + (typeof item.dataBase64 === "string" ? item.dataBase64.length : 0), 0)
       + (typeof input.model?.dataBase64 === "string" ? input.model.dataBase64.length : 0);
@@ -366,18 +359,7 @@ export class Studio3dGenerationService {
     const options = Object.freeze({ ...(input.options ?? {}) });
     const transport = input.transport ?? "server";
     const providerId = this.#resolveProviderId(options.provider, providerApiKey);
-    const defaultModel =
-      providerId === TRIPO_3D_PROVIDER_ID
-        ? "Tripo v3.1"
-        : providerId === VARCO_3D_PROVIDER_ID
-          ? "VARCO 3D"
-          : "Rodin Gen-2.5";
-    const defaultTier =
-      providerId === TRIPO_3D_PROVIDER_ID
-        ? "v3.1-20260211"
-        : providerId === VARCO_3D_PROVIDER_ID
-          ? "VARCO-3D-v2"
-          : "Gen-2.5-Medium";
+    const defaults = PROVIDER_DEFAULTS[providerId];
     return Object.freeze({
       providerId,
       providerRequest: Object.freeze({
@@ -395,8 +377,8 @@ export class Studio3dGenerationService {
         inputContentHashes: Object.freeze(images.map((image) => sha256(image.bytes))),
         ...(model ? { sourceAssetRevisionId: sha256(model.bytes) } : {}),
         provider: providerId,
-        model: String(options.tier ?? defaultModel),
-        tier: String(options.tier ?? defaultTier),
+        model: String(options.tier ?? defaults.model),
+        tier: String(options.tier ?? defaults.tier),
         ...(options.meshMode ? { meshMode: String(options.meshMode) } : {}),
         ...(typeof options.targetFaceCount === "number" ? { targetFaceCount: options.targetFaceCount } : {}),
         ...(options.material ? { material: String(options.material) } : {}),
@@ -575,11 +557,7 @@ export class Studio3dGenerationService {
     return ready;
   }
 
-  async cancel(
-    userId: string,
-    jobId: string,
-    providerApiKey?: string,
-  ): Promise<Studio3dGenerationJobRecord> {
+  async cancel(userId: string, jobId: string, providerApiKey?: string): Promise<Studio3dGenerationJobRecord> {
     let record = await this.get(userId, jobId);
     if (["ready", "failed", "cancelled", "expired"].includes(record.state)) return record;
     const sealed = await this.#identityStore.get(record.id);
@@ -587,11 +565,7 @@ export class Studio3dGenerationService {
     if (sealed) {
       const provider = this.#provider(providerApiKey, record.request.provider);
       if (provider.cancel) {
-        try {
-          await provider.cancel(openIdentity(sealed));
-        } catch {
-          // Cancellation is persisted locally even if the provider cannot acknowledge it.
-        }
+        try { await provider.cancel(openIdentity(sealed)); } catch { /* Cancellation persists locally even if provider rejects. */ }
       }
     }
     const cancelled = await this.#ledger.transition({
@@ -610,14 +584,9 @@ export class Studio3dGenerationService {
     return record;
   }
 
-  async list(userId: string): Promise<readonly Studio3dGenerationJobRecord[]> {
-    return this.#ledger.list(userId);
-  }
+  async list(userId: string): Promise<readonly Studio3dGenerationJobRecord[]> { return this.#ledger.list(userId); }
 
-  async artifact(
-    userId: string,
-    revisionId: string,
-  ): Promise<{ readonly revision: Studio3dGenerationArtifactRevision; readonly bytes: Uint8Array }> {
+  async artifact(userId: string, revisionId: string): Promise<{ readonly revision: Studio3dGenerationArtifactRevision; readonly bytes: Uint8Array }> {
     const stored = await this.#artifactStore.getArtifact(revisionId);
     if (!stored) throw new Error("3D generation artifact was not found.");
     const job = await this.get(userId, stored.revision.sourceJobId);
