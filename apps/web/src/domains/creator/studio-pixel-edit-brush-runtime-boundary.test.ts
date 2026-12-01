@@ -99,6 +99,7 @@ describe("Studio pixel-edit brush runtime boundary", () => {
     expect(runtimeLoaders.dynamicImports.toSorted()).toEqual([
       "./brush/studio-brush-library-sqlite-repository",
       "./brush/studio-brush-slots-sqlite-repository",
+      "./studio-cuttoon-edit/studio-host-liquify-session-helpers",
       "./studio-liquify-browser",
       "./studio-pixel-edit-brush-runtime",
     ]);

@@ -34,7 +34,8 @@ jobs:
   admin-regression:
     runs-on: ubuntu-latest
     # 전체 타입 검사 25분 29초와 같은 SHA의 빌드 6분 17초를 포함해 준비·실계정 검증까지 완주한다.
-    timeout-minutes: 45
+    # 타입 검사를 Core와 같은 3MiB 샤드로 나누면서 늘어나는 시간을 반영해 상한을 60분으로 둔다.
+    timeout-minutes: 60
     services:
       postgres:
         image: postgres:16-alpine
@@ -74,6 +75,10 @@ jobs:
       - name: Full frontend and API type checks
         id: types
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        env:
+          # 8GiB 힙에서는 전역·구문 검사가 힙 부족으로 죽는다. Core 타입 검사와 같은 힙·샤드 예산을 쓴다.
+          NODE_OPTIONS: --max-old-space-size=12288
+          TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
         run: |
           set -euo pipefail
           node --max-old-space-size=8192 scripts/verify-typechecked-build-inputs.mjs record "$RUNNER_TEMP/typechecked-build-inputs.json"
@@ -93,6 +98,8 @@ jobs:
         if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' }}
         env:
           STUDIO_CAMPAIGN_TEST_DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+          # 관리자 스키마 통합 테스트는 CI에서 이 주소를 요구한다. 테스트가 임시 스키마를 만들고 지운다.
+          STUDIO_LIVE_POSTGRES_INTEGRATION_URL: ${{ env.TEST_DATABASE_URL }}
         run: >-
           pnpm exec vitest run apps/web/src/domains/admin apps/api/src/modules/admin
           tests/integration/web-api/shared/lib/__tests__/admin-emails.test.ts tests/integration/web-api/shared/lib/__tests__/admin-security.test.ts
