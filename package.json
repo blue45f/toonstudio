@@ -230,7 +230,7 @@
     "mobile:android:build:release": "pnpm --filter @toonstudio/mobile run android:build:release",
     "mobile:android:install": "pnpm --filter @toonstudio/mobile run android:install",
     "mobile:ios:prepare": "pnpm --filter @toonstudio/mobile run ios:prepare",
-    "ci": "pnpm run verify:pnpm-lockfile && pnpm run test:pnpm-lockfile && pnpm run test:local-test-stack && pnpm run test:lint-strict-budget && pnpm run test:creator-bundle-deploy-plan && pnpm run verify:i18n-builtins && pnpm run validate:architecture && pnpm run verify:free-infrastructure && pnpm run verify:cloudflare-apex-redirect && pnpm run verify:cloudflare-static && pnpm run verify:csp && pnpm run verify:toolchain-coverage && pnpm run verify:studio-competitor-capabilities && pnpm run verify:studio-3d-web-authoring && pnpm run verify:mobile-native-media && pnpm run verify:mobile-store-release && pnpm run lint:ci && pnpm run typecheck && pnpm run test && pnpm run test:collab-stability && pnpm run test:toonbridge && pnpm run verify:cloudflare-realtime && pnpm run build && pnpm run check:studio-bundle && pnpm run audit:licenses && pnpm run build:all",
+    "ci": "pnpm run verify:pnpm-lockfile && pnpm run test:pnpm-lockfile && pnpm run test:local-test-stack && pnpm run test:lint-strict-budget && pnpm run test:creator-bundle-deploy-plan && pnpm run verify:i18n-builtins && pnpm run validate:architecture && pnpm run verify:free-infrastructure && pnpm run verify:cloudflare-apex-redirect && pnpm run verify:cloudflare-static && pnpm run verify:csp && pnpm run verify:toolchain-coverage && pnpm run verify:studio-competitor-capabilities && pnpm run verify:studio-3d-web-authoring && pnpm run verify:mobile-native-media && pnpm run verify:mobile-store-release && pnpm run verify:desktop-release && pnpm run lint:ci && pnpm run typecheck && pnpm run test && pnpm run test:collab-stability && pnpm run test:toonbridge && pnpm run verify:cloudflare-realtime && pnpm run build && pnpm run check:studio-bundle && pnpm run audit:licenses && pnpm run build:all",
     "verify": "pnpm run ci",
     "verify:push": "pnpm run verify && pnpm run audit:security && pnpm run audit:licenses",
     "verify:ai-provider-status-canary": "tsx scripts/verify-ai-provider-status-canary.mts",
@@ -350,7 +350,10 @@
     "verify:studio-wiring-reachability": "node scripts/verify-toonstudio-feature-reachability.mjs && node scripts/verify-studio-resource-reachability.mjs",
     "verify:studio-work-session-workflows": "tsx --tsconfig apps/api/tsconfig.json apps/api/tools/verify-studio-session-workflows.mts",
     "verify:toolchain-coverage": "node scripts/verify-toolchain-coverage.mjs",
-    "verify:workspace-package-links": "node scripts/verify-workspace-package-links.mjs"
+    "verify:workspace-package-links": "node scripts/verify-workspace-package-links.mjs",
+    "verify:desktop-release": "node scripts/verify-desktop-release.mjs",
+    "test:desktop-release": "node --test scripts/generate-desktop-update-manifest.test.mjs scripts/verify-desktop-release.test.mjs",
+    "desktop:doctor": "pnpm run typecheck:desktop && pnpm run test:desktop && pnpm run verify:desktop-release"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.11.0",
