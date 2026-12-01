@@ -456,7 +456,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
               </Card>
             )}
 
-            {detail && myRole !== "guest" && activeScreen === "worldview" && (
+            {detail && myRole && myRole !== "guest" && activeScreen === "worldview" && (
               <Card title={bt("조직 세계관·공유 소재", "Organization worldview & shared assets")}>
                 {/* 조직 소유 세계관(서버 동기화)·작품별 권한·변경 내역·조직 공유 소재.
                     세계관 화면을 열 때만 마운트해서, 다른 화면에서는 API를 부르지 않는다. */}
