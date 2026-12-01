@@ -52,8 +52,8 @@ export interface ClipTextGroup {
   readonly layout: ClipTextLayout | null;
   /**
    * CSP가 그려 둔 글자 이미지(레코드 50)의 왼쪽 위를 놓는 캔버스 좌표(22차 개정, R1·R0): 말풍선 중심 + 레코드 42의 왼쪽 위 + 레이어
-   * 오프셋(설계 문서 3.8절). 회전·기울기·뒤집기는 CSP의 변환 식대로 더 옮긴다(23차 개정). 이미지가 없거나, 정렬 오프셋(레코드 53)이
-   * 있거나, 자리를 정할 수 없으면 null.
+   * 오프셋(설계 문서 3.8절). 회전·기울기·뒤집기(23차 개정)와 정렬 오프셋(24차 개정)은 CSP의 식대로 더 옮긴다. 이미지가 없거나 자리를 정할
+   * 수 없으면 null.
    */
   readonly imageOrigin: { readonly x: number; readonly y: number } | null;
 }
@@ -75,6 +75,13 @@ export interface ClipTextLayout {
   readonly rendererVersion: number | null;
   /** 레코드 53이 1이면 CSP가 정렬 오프셋을 더한다(판이 1002보다 크고 레코드 66이 1이면 더하지 않는다). */
   readonly alignmentOffset: boolean;
+  /**
+   * 레코드 55: 정렬 오프셋의 방식(24차 개정, R1). 가로쓰기는 0·1·2가 틀 안의 위·가운데·아래, 세로쓰기는 오른쪽·가운데·왼쪽 맞춤에 해당한다.
+   * 레코드가 없으면 0(CSP의 기본값).
+   */
+  readonly alignmentMode: number;
+  /** 레코드 33(글꼴 스타일, `PWFont::SetFontStyle`)의 비트 0x10: 세로쓰기(24차 개정, R1 `PWTextObject::IsVertical`). */
+  readonly vertical: boolean;
   /** 레코드 66이 1인지. */
   readonly modernLayout: boolean;
   /** 레코드 54의 첫 값: 글자 뒤 배경을 칠하는지(이 코덱은 칠하지 않는다). */
