@@ -21,9 +21,18 @@ interface FakeDatabaseCalls {
   closed: boolean;
 }
 
+interface FakeSqliteDatabase {
+  readonly pointer: number;
+  exec(sql: string): unknown;
+  selectValue(sql: string, bind?: unknown): SqliteWasmValue | undefined;
+  selectObjects(sql: string, bind?: unknown): Array<Record<string, SqliteWasmValue>>;
+  checkRc(resultCode: number): FakeSqliteDatabase;
+  close(): void;
+}
+
 function createFakeLoader(calls: FakeDatabaseCalls, tables: Record<string, { sql: string; columns: string[] }>) {
   const allocatedBytes: Uint8Array[] = [];
-  const database = {
+  const database: FakeSqliteDatabase = {
     pointer: 1234,
     exec(sql: string): unknown {
       calls.execSql.push(sql);
@@ -56,7 +65,7 @@ function createFakeLoader(calls: FakeDatabaseCalls, tables: Record<string, { sql
       for (const alias of aliases) row[alias] = alias === "c0" ? "hello" : 7;
       return [row];
     },
-    checkRc(resultCode: number): typeof database {
+    checkRc(resultCode: number): FakeSqliteDatabase {
       if (resultCode !== 0) throw new Error(`rc ${resultCode}`);
       return database;
     },
