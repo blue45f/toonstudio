@@ -14,6 +14,7 @@ import { STUDIO_FILTER_GALLERY_COLOR_AND_LINES_EFFECTS } from "./studio-filter-g
 import { STUDIO_FILTER_GALLERY_COLOR_EFFECTS } from "./studio-filter-gallery-color";
 import { STUDIO_FILTER_GALLERY_CRYSTALLIZE_EFFECTS } from "./studio-filter-gallery-crystallize";
 import { STUDIO_FILTER_GALLERY_DIRECTIONAL_BLUR_EFFECTS } from "./studio-filter-gallery-directional-blur";
+import { STUDIO_FILTER_GALLERY_IRIS_BLUR_EFFECTS } from "./studio-filter-gallery-iris-blur";
 import { STUDIO_FILTER_GALLERY_DISTORT_EFFECTS } from "./studio-filter-gallery-distort";
 import { STUDIO_FILTER_GALLERY_GLITCH_EFFECTS } from "./studio-filter-gallery-glitch";
 import { STUDIO_FILTER_GALLERY_INK_EDGE_EFFECTS } from "./studio-filter-gallery-ink-edges";
@@ -23,6 +24,7 @@ import { STUDIO_FILTER_GALLERY_EDGE_EFFECTS, STUDIO_FILTER_GALLERY_MAP_EFFECTS }
 import { STUDIO_FILTER_GALLERY_BLUR_EFFECTS, STUDIO_FILTER_GALLERY_NOISE_EFFECTS } from "./studio-filter-gallery-noise";
 import { withStudioFilterGalleryMeasuredCost } from "./studio-filter-gallery-measured-cost";
 import { STUDIO_FILTER_GALLERY_PARALLEL_EXTRUDE_EFFECTS } from "./studio-filter-gallery-parallel-extrude";
+import { STUDIO_FILTER_GALLERY_WATERDROP_EFFECTS } from "./studio-filter-gallery-waterdrop";
 import { STUDIO_FILTER_GALLERY_PERSPECTIVE_EXTRUDE_EFFECTS } from "./studio-filter-gallery-perspective-extrude";
 import { STUDIO_FILTER_GALLERY_PIXELATE_EFFECTS } from "./studio-filter-gallery-pixelate";
 import { STUDIO_FILTER_GALLERY_PIXELATE_LATTICE_EFFECTS } from "./studio-filter-gallery-pixelate-lattice";
@@ -70,6 +72,7 @@ const FAMILIES: readonly (readonly StudioFilterGalleryEffectDef[])[] = [
   STUDIO_FILTER_GALLERY_STYLIZE_EFFECTS,
   STUDIO_FILTER_GALLERY_PERSPECTIVE_EXTRUDE_EFFECTS,
   STUDIO_FILTER_GALLERY_PARALLEL_EXTRUDE_EFFECTS,
+  STUDIO_FILTER_GALLERY_WATERDROP_EFFECTS,
   STUDIO_FILTER_GALLERY_DISTORT_EFFECTS,
   STUDIO_FILTER_GALLERY_CHROMATIC_ABERRATION_EFFECTS,
   STUDIO_FILTER_GALLERY_POLAR_EFFECTS,
@@ -87,6 +90,7 @@ const FAMILIES: readonly (readonly StudioFilterGalleryEffectDef[])[] = [
   STUDIO_FILTER_GALLERY_REMOVE_TONES_EFFECTS,
   STUDIO_FILTER_GALLERY_BLUR_EFFECTS,
   STUDIO_FILTER_GALLERY_BLUR_EXTRA_EFFECTS,
+  STUDIO_FILTER_GALLERY_IRIS_BLUR_EFFECTS,
   STUDIO_FILTER_GALLERY_DIRECTIONAL_BLUR_EFFECTS,
   STUDIO_FILTER_GALLERY_COLOR_EFFECTS,
   STUDIO_FILTER_GALLERY_SPECTRAL_PIGMENT_EFFECTS,

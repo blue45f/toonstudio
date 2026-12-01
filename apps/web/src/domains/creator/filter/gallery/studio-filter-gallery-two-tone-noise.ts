@@ -54,7 +54,7 @@ const twoToneNoise: StudioFilterGalleryEffectDef = {
   id: "render.two-tone-noise",
   category: "render",
   label: "두 색 노이즈",
-  description: "층층이 쌓은 기울기 노이즈로 두 색 사이를 칠합니다. 지속성은 잔무늬의 세기, 컷오프는 색 2, 감마는 색 1 의 몫을 늘리고, 가로·세로 늘이기와 각도로 나뭇결·빗줄기처럼 길게 늘입니다.",
+  description: "층층이 쌓은 기울기 노이즈로 두 색 사이를 칠해요. 지속성은 잔무늬의 세기, 컷오프는 색 2, 감마는 색 1 의 몫을 늘리고, 가로·세로 늘이기와 각도로 나뭇결·빗줄기처럼 길게 늘여요.",
   references: [
     "MediBang Paint · 커스텀 노이즈(Custom Noise: 색 1·2, 불투명도, X·Y, 각도, 옥타브, 지속성, 컷오프, 감마, 오프셋, 합성 방식)",
     "https://medibangpaint.com/en/medibang-pro/manual/effects/custom_noise/",

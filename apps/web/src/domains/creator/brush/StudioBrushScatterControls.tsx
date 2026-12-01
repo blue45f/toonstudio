@@ -4,6 +4,7 @@ import {
 } from "./studio-brush-dynamics-editor";
 import {
   STUDIO_BRUSH_SCATTER_COUNT_LIMITS,
+  studioBrushScatterAxisOf,
   studioBrushScatterCountJitterOf,
   studioBrushScatterCountOf,
 } from "./studio-brush-dynamics-scatter-count";
@@ -15,7 +16,7 @@ import type { NormalizedStudioBrushDynamicsSettings } from "./studio-brush-dynam
 import { useT } from "@/shared/lib/i18n";
 
 /**
- * 브러시 스튜디오 "도장 간격과 테이퍼" 탭의 산포 묶음: 산포 반경, 위치당 도장 개수, 개수 무작위.
+ * 브러시 스튜디오 "도장 간격과 테이퍼" 탭의 산포 묶음: 산포 반경, 위치당 도장 개수, 개수 무작위, 옆·진행 방향 흩어짐.
  *
  * 개수와 무작위의 의미는 `studio-brush-scatter-count.ts`(공개 문서 근거 포함)가 정한다. 기본값(1개·0%)
  * 으로 되돌리면 정규화가 두 키를 다시 지워 기존 브러시와 같은 스냅샷이 된다.
@@ -31,6 +32,7 @@ export function StudioBrushScatterControls({
   const copy = STUDIO_BRUSH_SCATTER_COUNT_I18N_KO;
   const count = studioBrushScatterCountOf(settings);
   const jitter = studioBrushScatterCountJitterOf(settings);
+  const lateral = studioBrushScatterAxisOf(settings, "scatterLateral"), linear = studioBrushScatterAxisOf(settings, "scatterLinear");
   return (
     <>
       <RangeRow
@@ -62,6 +64,27 @@ export function StudioBrushScatterControls({
         display={`${Math.round(jitter * 100)}%`}
         hint={t("studio.brushScatterCount.jitterHint", copy["studio.brushScatterCount.jitterHint"])}
         onChange={(next) => onSettingsChange(updateStudioBrushDynamicsScatterCount(settings, { jitter: next }))}
+      />
+      {/* Procreate Stroke path › Jitter Lateral·Linear: 산포 원을 획 기준 옆·진행 방향 몫으로 나눈다. */}
+      <RangeRow
+        label={t("studio.brushScatterCount.lateralLabel", copy["studio.brushScatterCount.lateralLabel"])}
+        value={lateral}
+        min={0}
+        max={1}
+        step={0.01}
+        display={`${Math.round(lateral * 100)}%`}
+        hint={t("studio.brushScatterCount.lateralHint", copy["studio.brushScatterCount.lateralHint"])}
+        onChange={(next) => onSettingsChange(updateStudioBrushDynamicsScatterCount(settings, { lateral: next }))}
+      />
+      <RangeRow
+        label={t("studio.brushScatterCount.linearLabel", copy["studio.brushScatterCount.linearLabel"])}
+        value={linear}
+        min={0}
+        max={1}
+        step={0.01}
+        display={`${Math.round(linear * 100)}%`}
+        hint={t("studio.brushScatterCount.linearHint", copy["studio.brushScatterCount.linearHint"])}
+        onChange={(next) => onSettingsChange(updateStudioBrushDynamicsScatterCount(settings, { linear: next }))}
       />
     </>
   );

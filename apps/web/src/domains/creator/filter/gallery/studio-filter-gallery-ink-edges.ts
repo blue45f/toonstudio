@@ -51,7 +51,7 @@ const wetEdge: StudioFilterGalleryEffectDef = {
   id: "artistic.wet-edge",
   category: "artistic",
   label: "젖은 가장자리",
-  description: "칠한 면의 테두리 안쪽을 폭만큼 짙게 해 수채 물감이 마르며 가장자리에 고인 듯한 진한 테두리를 만듭니다.",
+  description: "칠한 면의 테두리 안쪽을 폭만큼 짙게 해 수채 물감이 마르며 가장자리에 고인 듯한 진한 테두리를 만들어요.",
   references: [
     "ibisPaint X · 젖은 가장자리(Filter (Style): Wet Edge: 폭·세기)",
     "https://ibispaint.com/lecture/index.jsp?no=68",
@@ -95,7 +95,7 @@ const lineLevels: StudioFilterGalleryEffectDef = {
   id: "sketch.line-levels",
   category: "sketch",
   label: "선화 추출(레벨)",
-  description: "스캔하거나 찍은 손그림의 밝은 종이를 투명하게 지우고 어두운 선만 남깁니다. 어두운 점·중간 점·밝은 점으로 어디까지를 선으로 볼지 정하고, 선 색은 원래 색이나 잉크 색으로 고릅니다.",
+  description: "스캔하거나 찍은 손그림의 밝은 종이를 투명하게 지우고 어두운 선만 남겨요. 어두운 점·중간 점·밝은 점으로 어디까지를 선으로 볼지 정하고, 선 색은 원래 색이나 잉크 색으로 골라요.",
   references: [
     "MediBang Paint · 선화 추출(Line Extraction: 어두운 점·중간 점·밝은 점)",
     "https://medibangpaint.com/en/medibang-pro/manual/effects/line_extraction/",

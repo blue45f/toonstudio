@@ -305,7 +305,7 @@ const screentone: StudioFilterGalleryEffectDef = {
   id: "sketch.screentone",
   category: "sketch",
   label: "망점 톤",
-  description: "만화 원고의 스크린톤처럼 선수·각도·위치로 깐 망점을 원본 명암·고정 농도·그라데이션만큼 채웁니다. 원·사각·마름모·타원·선·십자·X·별·모래 모양과 잉크색·원본 색 점·풀컬러(CMYK) 방식을 고를 수 있습니다.",
+  description: "만화 원고의 스크린톤처럼 선수·각도·위치로 깐 망점을 원본 명암·고정 농도·그라데이션만큼 채워요. 원·사각·마름모·타원·선·십자·X·별·모래 모양과 잉크색·원본 색 점·풀컬러(CMYK) 방식을 고를 수 있어요.",
   references: [
     "CLIP STUDIO PAINT · 스크린톤(Screentones: 선수·농도·모양·각도, 톤 패턴 옮기기)",
     "https://help.clip-studio.com/en-us/manual_en/540_comic/Screentones.htm",
