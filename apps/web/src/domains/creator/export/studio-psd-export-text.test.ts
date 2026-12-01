@@ -199,6 +199,31 @@ describe("PSD editable text one-way export", () => {
     expect(toCanvasById.get("caption")).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    ["ArialMT", "ArialMT"],
+    ["'Noto Sans KR', sans-serif", "NotoSansKR-Regular"],
+    ["notosanskr-regular", "NotoSansKR-Regular"],
+    ["Pretendard-Regular", "Pretendard-Regular"],
+    ["constructor", null],
+    ["Unknown Sans, Arial", null],
+  ])("round-trips known PSD font name %s without admitting unknown fonts", async (font, postScriptName) => {
+    const caption = textEl("caption", { name: "Caption", text: "수정한 대사", font });
+    const { stage } = fakeStage([{ id: "caption", documentRect: { x: 20, y: 30, width: 220, height: 48 } }]);
+    const result = await exportPagePsd(stage, [caption], 720, 1_080, 1, { includeBackground: false });
+    const bytes = new Uint8Array(await result.blob.arrayBuffer());
+    const hasTypeTag = new TextDecoder("latin1").decode(bytes).includes("8BIMTySh");
+    const layer = (await parseResult(result)).children?.[0];
+    expect(layer).toMatchObject({ name: "Caption", left: 20, top: 30, right: 240, bottom: 78 });
+    expect(hasTypeTag).toBe(postScriptName !== null);
+    if (postScriptName) {
+      expect(layer?.text).toMatchObject({ text: "수정한 대사", style: { font: { name: postScriptName } } });
+      expect(result.skipped).toEqual([]);
+    } else {
+      expect(layer?.text).toBeUndefined();
+      expect(result.skipped).toHaveLength(1);
+    }
+  });
+
   it("round-trips rotation, vertical, curve, unsupported font, gradient, and effects as raster fallback", async () => {
     const elements = [
       textEl("rotation", { name: "Rotation", rotation: 12 }),
