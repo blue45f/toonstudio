@@ -17,6 +17,8 @@ import { useStudioModalSheet } from "../../useStudioModalSheet";
 import { studioFilterDraftToPatch } from "../studio-filter-menu";
 
 import { StudioFilterGalleryPreview } from "./StudioFilterGalleryPreview";
+import { readStudioFilterGalleryRecent, rememberStudioFilterGalleryRecent } from "./studio-filter-gallery-recent";
+import { STUDIO_FILTER_GALLERY_RECENT_I18N_KO } from "./studio-filter-gallery-recent-i18n";
 import {
   planStudioFilterGalleryPreview,
   studioFilterGalleryPreviewFields,
@@ -52,6 +54,7 @@ import type { StudioFilterDraft, StudioFilterKind } from "../studio-filter-menu"
 import type { FilterMaskLike } from "../studio-filter-mask";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
 type FilterPatch = Partial<ImageFilterFields>;
@@ -87,7 +90,8 @@ export interface StudioFilterGalleryDialogProps {
   onClose: () => void;
 }
 
-type CategoryView = "all" | StudioFilterGalleryCategory;
+/** "recent" 는 최근에 적용한 효과(최대 20개, ibisPaint 의 필터 History 분류)다. */
+type CategoryView = "all" | "recent" | StudioFilterGalleryCategory;
 
 const EMPTY_STACK: StudioFilterGalleryStack = { version: 1, seed: 1, entries: [] };
 
@@ -249,6 +253,9 @@ export function StudioFilterGalleryDialog({
   const [moveFocus, setMoveFocus] = useState<{ readonly key: number; readonly delta: -1 | 1 } | null>(null);
   const [selected, setSelected] = useState<number | null>(() => (stack.entries.length > 0 ? 0 : null));
   const [category, setCategory] = useState<CategoryView>("all");
+  // 기록은 대화상자를 열 때 한 번 읽는다(적용하면 대화상자가 닫히므로 열린 동안 바뀌지 않는다).
+  const [recent] = useState<readonly string[]>(() => readStudioFilterGalleryRecent());
+  const t = useT();
   const [query, setQuery] = useState("");
   // 대화상자 안 미리보기가 결과를 보일 수 있으면 캔버스 미리보기는 꺼 둔 채 연다(같은 픽셀을 두 번 계산하지 않는다).
   const [previewEnabled, setPreviewEnabled] = useState(
@@ -300,11 +307,16 @@ export function StudioFilterGalleryDialog({
     for (const effect of STUDIO_FILTER_GALLERY_EFFECTS) counts.set(effect.category, (counts.get(effect.category) ?? 0) + 1);
     return counts;
   }, []);
-  const visibleEffects = useMemo(
-    () => STUDIO_FILTER_GALLERY_EFFECTS.filter((effect) =>
-      (category === "all" || effect.category === category) && matchesQuery(effect, query)),
-    [category, query],
-  );
+  const visibleEffects = useMemo(() => {
+    if (category === "recent") {
+      return recent.flatMap((id) => {
+        const effect = findStudioFilterGalleryEffect(id);
+        return effect && matchesQuery(effect, query) ? [effect] : [];
+      });
+    }
+    return STUDIO_FILTER_GALLERY_EFFECTS.filter((effect) =>
+      (category === "all" || effect.category === category) && matchesQuery(effect, query));
+  }, [category, query, recent]);
   const stackFull = stack.entries.length >= STUDIO_FILTER_GALLERY_MAX_ENTRIES;
   const selectedEntry = selected === null ? undefined : stack.entries[selected];
   const selectedEffect = selectedEntry ? findStudioFilterGalleryEffect(selectedEntry.id) : undefined;
@@ -444,6 +456,17 @@ export function StudioFilterGalleryDialog({
               <button type="button" aria-pressed={category === "all"} onClick={() => setCategory("all")} className={studioSegmentChipClass(category === "all")}>
                 전체 {STUDIO_FILTER_GALLERY_EFFECTS.length}
               </button>
+              {recent.length > 0 ? (
+                <button
+                  type="button"
+                  aria-pressed={category === "recent"}
+                  onClick={() => setCategory("recent")}
+                  title={t("studio.filterGallery.recentCategoryHint", STUDIO_FILTER_GALLERY_RECENT_I18N_KO["studio.filterGallery.recentCategoryHint"])}
+                  className={studioSegmentChipClass(category === "recent")}
+                >
+                  {t("studio.filterGallery.recentCategory", STUDIO_FILTER_GALLERY_RECENT_I18N_KO["studio.filterGallery.recentCategory"])} {recent.length}
+                </button>
+              ) : null}
               {STUDIO_FILTER_GALLERY_CATEGORIES.filter((entry) => categoryCounts.has(entry)).map((entry) => (
                 <button key={entry} type="button" aria-pressed={category === entry} onClick={() => setCategory(entry)} className={studioSegmentChipClass(category === entry)}>
                   {STUDIO_FILTER_GALLERY_CATEGORY_LABELS[entry]} {categoryCounts.get(entry)}
@@ -608,6 +631,7 @@ export function StudioFilterGalleryDialog({
             onClick={() => {
               if (editingLocked) return;
               const draft: StudioFilterDraft = { kind: "filter-gallery", stack };
+              rememberStudioFilterGalleryRecent(stack.entries.filter((entry) => entry.enabled !== false).map((entry) => entry.id));
               onApply(studioFilterDraftToPatch(draft), draft, applicationScope);
             }}
             className={buttonClass({ variant: "solid", className: "min-h-10" })}

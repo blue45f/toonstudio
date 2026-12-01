@@ -10,6 +10,8 @@ import type { StudioFilterGalleryDialogProps } from "./StudioFilterGalleryDialog
 afterEach(() => {
   cleanup();
   document.body.replaceChildren();
+  // 적용하면 기록(최근 쓴 효과)을 localStorage 에 남기므로 시험마다 비운다.
+  globalThis.localStorage.clear();
 });
 
 function mountRoot(): { current: HTMLElement | null } {
@@ -216,5 +218,37 @@ describe("필터 갤러리 대화상자", () => {
     fireEvent.click(screen.getByRole("radio", { name: "선택 밖" }));
     fireEvent.click(screen.getByRole("button", { name: "선택 밖에 적용" }));
     expect(onApply.mock.calls[0]![2]).toBe("outside");
+  });
+});
+
+describe("필터 갤러리 기록 분류(ibisPaint History)", () => {
+  it("적용한 효과를 기록하고, 다음에 열면 '기록' 분류에 최근 것부터 보여 준다", () => {
+    const first = renderDialog();
+    expect(screen.queryByRole("button", { name: /^기록 \d+$/u })).toBeNull();
+    fireEvent.click(effectButton("명도 반전"));
+    fireEvent.click(effectButton("닷지 / 번"));
+    fireEvent.click(screen.getByRole("button", { name: "적용" }));
+    expect(first.onApply).toHaveBeenCalledTimes(1);
+    cleanup();
+    document.body.replaceChildren();
+
+    renderDialog();
+    fireEvent.click(screen.getByRole("button", { name: "기록 2" }));
+    const list = screen.getByRole("list", { name: "효과 목록" });
+    const labels = within(list).getAllByRole("button").map((button) => button.textContent ?? "");
+    expect(labels).toHaveLength(2);
+    expect(labels[0]).toContain("닷지 / 번");
+    expect(labels[1]).toContain("명도 반전");
+  });
+
+  it("숨긴 겹은 기록하지 않는다", () => {
+    renderDialog();
+    fireEvent.click(effectButton("명도 반전"));
+    fireEvent.click(screen.getByRole("button", { name: "명도 반전 끄기" }));
+    fireEvent.click(screen.getByRole("button", { name: "적용" }));
+    cleanup();
+    document.body.replaceChildren();
+    renderDialog();
+    expect(screen.queryByRole("button", { name: /^기록 \d+$/u })).toBeNull();
   });
 });
