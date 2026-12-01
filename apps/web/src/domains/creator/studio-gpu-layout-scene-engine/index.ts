@@ -163,9 +163,11 @@ export {
 } from "./webgpu-instanced-sdf-renderer";
 
 export {
-  StudioNativeGpuCanvaPanel,
-  type StudioNativeGpuCanvaPanelProps,
-} from "./StudioNativeGpuCanvaPanel";
+  StudioGpuLayoutScenePanel,
+  StudioGpuLayoutScenePanel as StudioNativeGpuCanvaPanel,
+  type StudioGpuLayoutScenePanelProps,
+  type StudioGpuLayoutScenePanelProps as StudioNativeGpuCanvaPanelProps,
+} from "./StudioGpuLayoutScenePanel";
 
 export interface NativeGpuCanvaSelfCheckItem {
   readonly id: string;

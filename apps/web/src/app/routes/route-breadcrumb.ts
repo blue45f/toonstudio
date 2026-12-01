@@ -77,6 +77,7 @@ const CURATED_TRAILS: Record<string, AppBreadcrumbItem[]> = {
   "/about/technology": [HOME, ABOUT, { ko: "기술", en: "Technology" }],
   "/about/technology/architecture": [HOME, ABOUT, TECHNOLOGY, { ko: "아키텍처", en: "Architecture" }],
   "/about/technology/infrastructure": [HOME, ABOUT, TECHNOLOGY, { ko: "분산 인프라 구성도", en: "Infrastructure" }],
+  "/about/technology/exclusive-capabilities": [HOME, ABOUT, TECHNOLOGY, { ko: "독자 기술·신기능", en: "Exclusive capabilities" }],
   "/about/technology/libraries": [HOME, ABOUT, TECHNOLOGY, { ko: "라이브러리", en: "Libraries" }],
   "/about/technology/story": [HOME, ABOUT, TECHNOLOGY, { ko: "제작 스토리", en: "Story" }],
   "/about/technology/guides": [HOME, ABOUT, TECHNOLOGY, { ko: "적용 가이드", en: "Guides" }],

@@ -21,6 +21,7 @@ export const CREATOR_RESOURCE_TITLES: Record<string, string> = {
   "/about/compare": "툰스튜디오 vs 경쟁 도구 비교",
   "/about/technology/drawing-compare": "드로잉 툴 8종 기술 비교",
   "/about/technology/infrastructure": "글로벌 분산 인프라 · 아키텍처 구성도",
+  "/about/technology/exclusive-capabilities": "경쟁사에 없는 독자 기술 · 신기능",
   "/tech/infrastructure": "글로벌 분산 인프라 · 아키텍처 구성도",
   "/docs/infrastructure": "글로벌 분산 인프라 · 아키텍처 구성도",
   "/about/technology/benchmarks": "세부 항목별 5대 기술 벤치마크",

@@ -147,9 +147,11 @@ export {
 
 export {
   StudioMasterAtlasAndP2pV2Panel,
+  StudioMasterAtlasAndP2pV2Panel as StudioMasterAtlasAndP2pMeshPanel,
   type MasterAtlasTabId,
   type StudioMasterAtlasAndP2pV2PanelProps,
-} from "./StudioMasterAtlasAndP2pV2Panel";
+  type StudioMasterAtlasAndP2pV2PanelProps as StudioMasterAtlasAndP2pMeshPanelProps,
+} from "./StudioMasterAtlasAndP2pMeshPanel";
 
 export {
   StudioMasterAtlasTabSection,
@@ -161,4 +163,4 @@ export {
   StudioP2pV2SwarmTab,
   type StudioP2pV2SecurityTabProps,
   type StudioP2pV2SwarmTabProps,
-} from "./StudioP2pV2Section";
+} from "./StudioP2pMeshSection";

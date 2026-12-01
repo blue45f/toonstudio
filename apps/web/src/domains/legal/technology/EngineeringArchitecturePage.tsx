@@ -138,13 +138,22 @@ export function EngineeringArchitecturePage() {
             )}
           </p>
         </div>
-        <Link
-          href="/about/technology/infrastructure"
-          className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-accent bg-accent px-4 text-sm font-black text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        >
-          {bi("인프라 구성도 열기", "Open infrastructure map")}
-          <ArrowRight size={15} aria-hidden="true" />
-        </Link>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/about/technology/infrastructure"
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-accent bg-accent px-4 text-sm font-black text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            {bi("인프라 구성도 열기", "Open infrastructure map")}
+            <ArrowRight size={15} aria-hidden="true" />
+          </Link>
+          <Link
+            href="/about/technology/exclusive-capabilities"
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-line-strong bg-card px-4 text-sm font-bold text-fg transition-colors hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            {bi("독자 기술 · 신기능 보기", "Explore exclusive capabilities")}
+            <ArrowRight size={15} aria-hidden="true" />
+          </Link>
+        </div>
       </aside>
 
       <SectionMap groups={groups} />

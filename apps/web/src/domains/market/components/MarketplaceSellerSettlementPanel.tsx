@@ -119,7 +119,7 @@ export function MarketplaceSellerSettlementPanel({
       aria-labelledby="seller-settlement-title"
       className="rounded-3xl border border-line bg-card p-4 shadow-sm sm:p-6"
     >
-      <p className="text-[0.65rem] font-black uppercase tracking-[0.16em] text-accent">
+      <p className="text-[0.65rem] font-black uppercase tracking-wide text-accent">
         SETTLEMENT
       </p>
       <h2 id="seller-settlement-title" className="mt-2 text-2xl font-black tracking-tight text-fg">

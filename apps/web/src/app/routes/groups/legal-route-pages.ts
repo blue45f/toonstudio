@@ -60,6 +60,10 @@ export const EngineeringInfrastructureBlueprintPage = lazyRetry(
   () => import("@/domains/legal/technology/EngineeringInfrastructureBlueprintPage").then((module) => ({ default: module.EngineeringInfrastructureBlueprintPage })),
   "EngineeringInfrastructureBlueprintPage",
 );
+export const ExclusiveCapabilitiesPage = lazyRetry(
+  () => import("@/domains/showcase/public/ecosystem-benchmark-deck").then((module) => ({ default: module.ExclusiveCapabilitiesPage })),
+  "ExclusiveCapabilitiesPage",
+);
 export const EngineeringLibrariesPage = lazyRetry(
   () => import("@/domains/legal/technology/EngineeringLibrariesPage").then((module) => ({ default: module.EngineeringLibrariesPage })),
   "EngineeringLibrariesPage",

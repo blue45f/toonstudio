@@ -77,6 +77,17 @@
   ],
   "entries": [
     {
+      "path": "config/anti-ai-slop-ratchet.json",
+      "group": "ratchets",
+      "purpose": "공용·마케팅·스튜디오 UI의 탈-AI 디자인·카피 패턴 금지 래칫 기준선",
+      "consumers": [
+        "scripts/check-anti-ai-slop.mjs",
+        "scripts/check-anti-ai-slop.test.mjs"
+      ],
+      "pathPinned": true,
+      "pinReason": "탈-AI 디자인·카피 자동 래칫 게이트 단일 기준선"
+    },
+    {
       "path": "config/architecture-boundary-ratchet.json",
       "group": "ratchets",
       "purpose": "앱·패키지·도메인 간 금지된 cross-import 경계 0건 래칫 기준선",
@@ -97,6 +108,18 @@
       ],
       "pathPinned": true,
       "pinReason": "validate-architecture 및 소스 레이아웃 래칫 스크립트 고정 경로"
+    },
+    {
+      "path": "config/naming-hygiene-ratchet.json",
+      "group": "ratchets",
+      "purpose": "기능 중심 파일·폴더·브러시 네이밍 래칫 기준선(신규 이력·웨이브·상표명 차단)",
+      "consumers": [
+        "scripts/check-naming-hygiene.mjs",
+        "scripts/check-naming-hygiene.test.mjs",
+        "scripts/agent-harness.mjs"
+      ],
+      "pathPinned": true,
+      "pinReason": "pre-commit·pre-push 다중 AI 네이밍 위생 게이트 단일 기준선"
     },
     {
       "path": "config/config-catalog.json",
@@ -320,6 +343,30 @@
       ],
       "pathPinned": false,
       "pinReason": "하위 디렉터리 config/deployment/로 정리 완료"
+    },
+    {
+      "path": "config/deployment/multi-ai-infra-lifecycle.json",
+      "group": "deployment",
+      "purpose": "다중 AI 공용 4단계(active/optional/template/retired) 인프라·배포 수명주기 매니페스트",
+      "consumers": [
+        "scripts/check-multi-ai-deploy-lifecycle.mjs",
+        "scripts/check-multi-ai-deploy-lifecycle.test.mjs",
+        "scripts/lib/cloud-deploy-lifecycle-validator.mjs"
+      ],
+      "pathPinned": false,
+      "pinReason": "하위 디렉터리 config/deployment/ 명시 등록 계약"
+    },
+    {
+      "path": "config/deployment/secret-lineage-registry.json",
+      "group": "deployment",
+      "purpose": "사람·AI 공용 최소 환경변수·시크릿 계보 원장(비밀값 0개, 발급·주입 경로만 기술)",
+      "consumers": [
+        "scripts/deploy-secrets-map.mjs",
+        "scripts/deploy-secrets-map.test.mjs",
+        "apps/web/src/domains/creator/studio-deploy-secret-map-board/deploy-secret-map-model.ts"
+      ],
+      "pathPinned": false,
+      "pinReason": "하위 디렉터리 config/deployment/ 명시 등록 계약"
     },
     {
       "path": "config/blender/avatar-orion-production.json",

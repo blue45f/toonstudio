@@ -38,7 +38,7 @@ import {
   type MlsGroupCommitBundle,
   type ShortLivedTurnCredentialGrant,
 } from "./p2p-mls-sframe-and-relay-mailbox";
-import { StudioP2pV2SwarmTab, type StudioP2pV2SwarmTabProps } from "./StudioP2pV2SwarmTab";
+import { StudioP2pV2SwarmTab, type StudioP2pV2SwarmTabProps } from "./StudioP2pMeshSwarmTab";
 
 export { StudioP2pV2SwarmTab, type StudioP2pV2SwarmTabProps };
 

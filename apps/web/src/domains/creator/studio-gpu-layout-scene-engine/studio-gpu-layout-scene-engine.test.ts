@@ -538,7 +538,7 @@ describe("8. Calm Atelier UI 상호작용 및 정적 위생 가드", () => {
       expect(networkCallRe.test(content), `${file} performs network I/O`).toBe(false);
     }
 
-    const panelSrc = fs.readFileSync(path.join(dir, "StudioNativeGpuCanvaPanel.tsx"), "utf8");
+    const panelSrc = fs.readFileSync(path.join(dir, "StudioGpuLayoutScenePanel.tsx"), "utf8");
     expect(panelSrc).toContain("min-h-11");
     expect(panelSrc).toContain("[word-break:keep-all]");
     expect(panelSrc).toContain("tabular-nums");

@@ -20,7 +20,7 @@ const SOURCE_FILES = [
 ] as const;
 
 const FORBIDDEN_COPY =
-  /무상\s*인프라|운영비\s*0원|\b(?:nanobanana|shaper|procreate|figma|photoshop|clip[-\s]?studio|canva|notion|plotr|creco)\b/iu;
+  /무상\s*인프라|운영비\s*0원|\b(?:nanobanana|shaper|procreate|figma|photoshop|clip[-\s]?studio|canva|notion|plotr|creco)\b/iu; // naming-hygiene-allow-test
 const UNQUALIFIED_GUARANTEE_COPY =
   /10초\s*이내\s*페어링\s*완료|within 10 seconds|절대\s*업로드하지|표시등이\s*남지\s*않도록\s*보장/u;
 const initialLang = useI18n.getState().lang;

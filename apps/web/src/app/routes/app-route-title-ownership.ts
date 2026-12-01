@@ -22,6 +22,7 @@ export function shouldAppRouterOwnDocumentTitle({
     || pathname === "/about/compare"
     || pathname === "/about/technology/drawing-compare"
     || pathname === "/about/technology/infrastructure"
+    || pathname === "/about/technology/exclusive-capabilities"
     || pathname === "/tech/infrastructure"
     || pathname === "/docs/infrastructure"
   ) return false;

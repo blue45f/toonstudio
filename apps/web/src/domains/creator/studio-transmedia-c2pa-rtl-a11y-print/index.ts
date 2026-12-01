@@ -126,7 +126,7 @@ export {
   SAMPLE_TANKOBON_CUTS,
   SAMPLE_TRANSMEDIA_EPISODE,
   createSampleWebtoonCanvasBuffer,
-} from "./track21-sample-fixtures";
+} from "./transmedia-sample-fixtures";
 
 export {
   TransmediaProtectionGlobalPrintPanel,

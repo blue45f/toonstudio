@@ -50,7 +50,7 @@ export function walkFilesSafe(rootDir, realRoot, relDir, out = [], violations = 
     return out;
   }
   for (const entry of readdirSync(absDir, { withFileTypes: true })) {
-    if (entry.name === "node_modules" || entry.name === ".git") continue;
+    if (entry.name === "node_modules" || entry.name === ".git" || entry.name === "__pycache__") continue;
     const rel = relDir ? `${relDir}/${entry.name}` : entry.name;
     if (entry.isSymbolicLink()) {
       violations.push(`심볼릭 링크 금지: ${rel}`);
@@ -368,7 +368,7 @@ export function auditScriptCatalog(root, realRoot, rootScripts = {}) {
   const scriptsAbs = path.join(root, "scripts");
   if (existsSync(scriptsAbs) && isInsideRealRoot(scriptsAbs, realRoot)) {
     for (const entry of readdirSync(scriptsAbs, { withFileTypes: true })) {
-      if (entry.name === "node_modules" || entry.name === ".git") continue;
+      if (entry.name === "node_modules" || entry.name === ".git" || entry.name === "__pycache__") continue;
       const rel = `scripts/${entry.name}`;
       if (entry.isSymbolicLink()) violations.push(`심볼릭 링크 금지: ${rel}`);
       else if (entry.isDirectory() && !seenDirs.has(rel)) {

@@ -13,9 +13,9 @@ import {
   Eye,
   HeartHandshake,
   Keyboard,
+  Repeat,
   Search,
   ShieldCheck,
-  Sparkles,
   X,
 } from "lucide-react";
 import { useId, useMemo, useState, type ReactElement } from "react";
@@ -327,7 +327,7 @@ export function StudioSemanticMentorTriagePanel(props: StudioSemanticMentorTriag
         <div className="rounded-xl border border-line bg-card p-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="flex items-center gap-1.5 text-xs font-semibold text-fg [word-break:keep-all]">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <Repeat className="h-3.5 w-3.5" aria-hidden="true" />
               반복 작업 매크로 제안
             </h3>
             <span className="text-[11px] text-fg-2 [word-break:keep-all]">{macroReport.estimateBasisLabelKo}</span>

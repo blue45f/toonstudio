@@ -35,7 +35,7 @@ import {
   type StarterCameraAngleId,
 } from "./interactive-onboarding-and-skill-tree";
 import { StudioMasterAtlasTabSection } from "./StudioMasterAtlasTabSection";
-import { StudioP2pV2SecurityTab, StudioP2pV2SwarmTab } from "./StudioP2pV2Section";
+import { StudioP2pV2SecurityTab, StudioP2pV2SwarmTab } from "./StudioP2pMeshSection";
 
 export type MasterAtlasTabId =
   | "level-1-cut"

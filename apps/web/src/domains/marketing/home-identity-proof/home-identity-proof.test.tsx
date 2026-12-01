@@ -44,7 +44,7 @@ const SOURCE_FILES = [
 
 const FORBIDDEN_FRONT_DOOR_COPY = /무상\s*인프라|운영비\s*0원|105개\s*엔진|WASM64|\bOPFS\b|\bWAL\b/u;
 const FORBIDDEN_COMPETITOR_COPY =
-  /\b(?:nanobanana|shaper|procreate|figma|photoshop|clip[-\s]?studio|csp|sketchup|joy-?con|canva|notion|plotr|creco)\b|포토샵|노션|카톡|조이콘/iu;
+  /\b(?:nanobanana|shaper|procreate|figma|photoshop|clip[-\s]?studio|csp|sketchup|joy-?con|canva|notion|plotr|creco)\b|포토샵|노션|카톡|조이콘/iu; // naming-hygiene-allow-test
 const FORBIDDEN_OVERCLAIM_COPY =
   /0\.2초|지연\s*없이|zero\s+lag|멈추지\s*않습니다|never\s+stops|끊김\s*없이|continues\s+smoothly|원천\s*격리|5개\s*앱|다섯\s*개\s*앱/iu;
 const initialLang = useI18n.getState().lang;

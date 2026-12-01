@@ -37,7 +37,7 @@ import {
   SAMPLE_TANKOBON_CUTS,
   SAMPLE_TRANSMEDIA_EPISODE,
   createSampleWebtoonCanvasBuffer,
-} from "./track21-sample-fixtures";
+} from "./transmedia-sample-fixtures";
 import { compileEpisodeThreeWay } from "./transmedia-ip-compiler";
 
 export interface TransmediaProtectionGlobalPrintPanelProps {
