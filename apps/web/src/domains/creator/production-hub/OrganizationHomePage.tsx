@@ -19,6 +19,7 @@ import { TeamAreaNavigation } from "@/shared/components/TeamAreaNavigation";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { listTeamWorkspaces } from "./team-workspace-api";
 import { OrganizationBackupPanel } from "./OrganizationBackupPanel";
+import { OrgWorldviewPanel } from "./OrgWorldviewPanel";
 import {
   acceptOrganizationInvite,
   commandOrganization,
@@ -73,10 +74,11 @@ export function OrganizationHomePage() {
 
 function OrganizationConsole({ userId }: { userId: string | null }) {
   const bt = useBilingual("OrganizationHomePage");
-  const { activeScreen } = useTaskScreen({ ids: ["teams", "members", "invite", "notices", "settings"] as const, defaultScreen: "teams" });
+  const { activeScreen } = useTaskScreen({ ids: ["teams", "members", "invite", "notices", "settings", "worldview"] as const, defaultScreen: "teams" });
   const screens = [
     { id: "teams", label: bt("팀·현황", "Teams & overview") }, { id: "members", label: bt("구성원·초대", "Members & invitations") },
     { id: "invite", label: bt("초대 수락", "Accept an invite") }, { id: "notices", label: bt("공지", "Notices") },
+    { id: "worldview", label: bt("세계관·공유", "Worldview & sharing") },
     { id: "settings", label: bt("프로필·백업", "Profile & backup") },
   ];
   const [organizations, setOrganizations] = useState<readonly OrganizationSummary[]>([]);
@@ -451,6 +453,14 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
                   })}
                 </ul>
                 <p className="mt-3 text-xs leading-6 text-fg-3">{bt("연결은 조직 홈에서 모아 볼 범위만 정해요. 팀의 소유자, 구성원, 작품 권한은 바뀌지 않아요.", "Linking only sets what this organization home rolls up. Team ownership, members, and project permissions don't change.")}</p>
+              </Card>
+            )}
+
+            {detail && myRole !== "guest" && activeScreen === "worldview" && (
+              <Card title={bt("조직 세계관·공유 소재", "Organization worldview & shared assets")}>
+                {/* 조직 소유 세계관(서버 동기화)·작품별 권한·변경 내역·조직 공유 소재.
+                    세계관 화면을 열 때만 마운트해서, 다른 화면에서는 API를 부르지 않는다. */}
+                <OrgWorldviewPanel organizationId={detail.organization.id} myRole={myRole} />
               </Card>
             )}
 

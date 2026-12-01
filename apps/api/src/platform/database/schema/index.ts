@@ -27,6 +27,7 @@ export * from "./team-workspace.schema";
 export * from "./stage-gate.schema";
 
 export * from "./organization.schema";
+export * from "./org-worldview.schema";
 
 export * from "./operation-policy.schema";
 
