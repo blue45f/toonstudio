@@ -1,12 +1,19 @@
 import { createServer } from "node:http";
 import { runInNewContext } from "node:vm";
 import { createRequire } from "node:module";
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { parse } from "yaml";
 import { describe, expect, it } from "vitest";
+
+// 2026-12-01: minimatch는 레지스트리 수정판(3.x는 3.1.5, 4~10.x는 10.2.6)으로 해결하고,
+// 업스트림에 수정이 없는 GHSA-g3hv-75wg-m249 백포트만 patches/minimatch@*.patch로 얹는다.
+// 이전 file: 포크는 스캐너가 버전을 읽지 못해 5건의 ReDoS 권고를 오탐했다(Scorecard #805).
+// 10.2.6은 GHSA-g3hv의 수정판이 11.0.1뿐이라 스캐너에는 여전히 취약하게 보이지만,
+// 백포트가 설치본에 적용돼 있음은 아래 증폭 제한 테스트가 지킨다.
 
 const eslintConfigRequire = createRequire(realpathSync(join(
   process.cwd(), "node_modules", "@heejun", "eslint-config", "package.json",
@@ -23,9 +30,25 @@ function installedRequire(name, version) {
 }
 
 describe("수정판 minimatch의 구형 소비자 호환", () => {
+  it("레지스트리 수정판에 백포트 패치를 얹는다", () => {
+    const root = process.cwd();
+    const workspace = parse(readFileSync(join(root, "pnpm-workspace.yaml"), "utf8"));
+    const lock = parse(readFileSync(join(root, "pnpm-lock.yaml"), "utf8"));
+    expect(workspace.overrides?.["minimatch@<4"]).toBe("3.1.5");
+    expect(workspace.overrides?.["minimatch@>=4 <11"]).toBe("10.2.6");
+    expect(workspace.patchedDependencies?.["minimatch@3.1.5"]).toBe("patches/minimatch@3.1.5.patch");
+    expect(workspace.patchedDependencies?.["minimatch@10.2.6"]).toBe("patches/minimatch@10.2.6.patch");
+    expect(lock.patchedDependencies?.["minimatch@10.2.6"]).toMatch(/^[0-9a-f]{64}$/u);
+    expect(lock.patchedDependencies?.["minimatch@3.1.5"]).toMatch(/^[0-9a-f]{64}$/u);
+    expect(lock.packages?.["minimatch@10.2.6"]?.resolution?.integrity).toMatch(/^sha512-/u);
+    expect(lock.packages?.["minimatch@3.1.5"]?.resolution?.integrity).toMatch(/^sha512-/u);
+    expect(Object.keys(lock.packages ?? {}).filter((key) => key.includes("file:patches/minimatch"))).toEqual([]);
+    expect(readFileSync(join(root, "patches", "minimatch@10.2.6.patch"), "utf8")).toContain("braceExpandMax");
+  });
+
   it("jsx-a11y의 callable API와 기존 정규식 API를 유지한다", () => {
     expect(typeof minimatch).toBe("function");
-    expect(importXRequire("minimatch/package.json").version).toBe("10.2.6-toonstudio.1");
+    expect(importXRequire("minimatch/package.json").version).toBe("10.2.6");
     expect(minimatch("Dialog.Close", "{Button,Dialog.*}")).toBe(true);
     expect(minimatch("Image", "{Button,Dialog.*}")).toBe(false);
     expect(minimatch(".hidden", "*")).toBe(false);

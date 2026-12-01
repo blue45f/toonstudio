@@ -1,4 +1,4 @@
-# toon-vello fork track — vendored file manifest (TOON-PATCH 0001 + 0002).
+# toon-vello fork track — vendored file manifest (TOON-PATCH 0001 + 0002, lockfile 0003).
 #
 # Base: crates.io wgpu 30.0.1,
 # .crate sha256 527ccdf43dd5b2e8676eed9984ce00e2bbb0a1b85b70c1969dcb6cd2eb55ab9e.
@@ -8,11 +8,17 @@
 # Patched files (everything else below is upstream bytes, unmodified):
 #   0001: Cargo.toml, src/backend/webgpu.rs, src/api/device.rs
 #   0002: Cargo.lock, src/util/device.rs (rustix 보안 업데이트·동일 의미 초기화)
+#   0003: Cargo.lock만 (RUSTSEC-2024-0436, Scorecard #805): macro_rules_attribute
+#     0.2.2 -> 0.2.3으로 올려 유지보수 중단된 paste 1.0.15를 제거한다. 0.2.3은
+#     paste 대신 유지되는 포크 pastey 0.2.3을 쓴다(업스트림 작성자의 자체 교체).
+#     cargo 미설치 환경이라 `cargo update -p macro_rules_attribute --precise 0.2.3`
+#     상당을 수동 반영했다: 버전·체크섬(crates.io API 대조)·의존성(paste -> pastey)
+#     만 바꾸고 나머지 145개 패키지는 그대로다. cargo로 재생성해 검증해야 한다.
 #
 # crates/studio-engine-vello/tests/vendor_patch_parity.rs fails on any drift,
 # so an undeclared edit to the vendored tree cannot ride along unnoticed.
 f804c8a7defda8581eaee63e6c2b4197eeb917f61f3501f468926f1b1e7381b1  .cargo_vcs_info.json
-bf42b93e7492baa5935cc310ee3c53e1089743f6d7dde8ab23a5dae0a2a90dc6  Cargo.lock
+10b87d4ebb70218fbef3140a4d03124c22ec36a0f40a25b9cf88c48d81400314  Cargo.lock
 b1fd1a64a3aa8d6b7804094cb48e6c95af80f359289e22b38ee427cf2da57551  Cargo.toml
 af9c8f15b38002654be47beb018aefe141d10c9fdbc21c9fa017a28cbd023fc9  Cargo.toml.orig
 a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9  LICENSE.APACHE
