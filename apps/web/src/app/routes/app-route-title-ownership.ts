@@ -21,6 +21,9 @@ export function shouldAppRouterOwnDocumentTitle({
     || pathname === "/promo-library"
     || pathname === "/about/compare"
     || pathname === "/about/technology/drawing-compare"
+    || pathname === "/about/technology/infrastructure"
+    || pathname === "/tech/infrastructure"
+    || pathname === "/docs/infrastructure"
   ) return false;
   if (pathname === "/events" || pathname.startsWith("/events/")) return false;
   if (pathname.startsWith("/create/")) return false;
