@@ -30,6 +30,8 @@ import {
   getSubscriptionTier,
   nextDunningRetryDate,
   nextMonthlyBillingDate,
+  SUBSCRIPTION_TIER_IDS,
+  SUBSCRIPTION_TIERS,
   TEAM_SUBSCRIPTION_MAX_DUNNING_ATTEMPTS,
   validateStudioSeatCount,
   type SubscriptionTierId,
@@ -83,6 +85,16 @@ export interface TeamSubscriptionPublicView {
   /** 유료 모드에서 월 이용료 장부 기록이 가능한지. 무료 모드면 false다. */
   readonly recurringSupported: boolean;
   readonly disabledReason: string | null;
+}
+
+export interface TeamSubscriptionTierView {
+  readonly id: SubscriptionTierId;
+  readonly name: string;
+  readonly monthlyPriceKrw: number;
+  /** 저장용량 한도(GB). 제작사처럼 사업계획서에 고정 값이 없으면 null(별도 협의)이다. */
+  readonly storageGb: number | null;
+  /** 좌석 수 상한. 제작사처럼 사업계획서에 고정 값이 없으면 null(별도 협의)이다. */
+  readonly seatCap: number | null;
 }
 
 export interface TeamSubscriptionChargeView {
@@ -178,6 +190,17 @@ export class TeamSubscriptionBillingService {
   /** 현재 요금 모드(무료/유료). 관리자 설정(AppConfig billingMode)에서 읽는다. */
   async getBillingMode(): Promise<BillingMode> {
     return this.modeProvider.getBillingMode();
+  }
+
+  /**
+   * 사업계획서 요금제 목록. 웹에서 요금제 선택 화면을 그릴 때 쓴다.
+   * 금액·한도는 서버가 유일한 정본이라 웹에 하드코딩하지 않는다.
+   * 가격표는 공개 정보(제출된 사업계획서)라 로그인이 필요 없다.
+   */
+  listTiers(): { tiers: TeamSubscriptionTierView[] } {
+    return {
+      tiers: SUBSCRIPTION_TIER_IDS.map((tierId) => SUBSCRIPTION_TIERS[tierId]),
+    };
   }
 
   private async requireMember(userId: string, organizationId: string): Promise<string> {

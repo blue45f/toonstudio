@@ -64,6 +64,16 @@ describe("팀 구독 티어·장부 정산 서비스", () => {
     expect(status.nextBillingAt).not.toBeNull();
   });
 
+  it("요금제 목록은 사업계획서 4개 티어를 가격·한도와 함께 돌려준다", () => {
+    const { service } = createService();
+    const { tiers } = service.listTiers();
+
+    expect(tiers.map((tier) => tier.id)).toEqual(["personal", "team5", "team15", "studio"]);
+    expect(tiers.map((tier) => tier.monthlyPriceKrw)).toEqual([9_900, 29_000, 79_000, 990_000]);
+    expect(tiers.map((tier) => tier.storageGb)).toEqual([20, 80, 250, null]);
+    expect(tiers.map((tier) => tier.seatCap)).toEqual([1, 5, 15, null]);
+  });
+
   it("팀 15석·개인·제작사 요금제가 사업계획서 가격대로 적용된다", async () => {
     const { service } = createService();
     const team15 = await service.assignTier(OWNER, ORG_ID, { tierId: "team15" });
