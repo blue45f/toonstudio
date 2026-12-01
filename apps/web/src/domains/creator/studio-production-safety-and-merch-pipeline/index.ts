@@ -4,6 +4,7 @@
 
 export {
   acquireAssetCheckoutLock,
+  canonicalSerialize,
   computeAssetPayloadDigest,
   constantTimeEqualToken,
   createCutRedlineWorkspace,
@@ -45,6 +46,8 @@ export {
 
 export {
   FOUR_ACT_DESIRE_QUESTION_CARDS,
+  MAX_SCRIPT_LINE_COUNT,
+  MAX_SCRIPT_TEXT_LENGTH,
   STORY_AXIS_LABELS_KO,
   STORY_AXIS_ORDER,
   diagnoseStoryManuscript,
@@ -76,6 +79,7 @@ export {
   computeHexHammingDistance,
   computePerceptualGridFingerprint,
   runPlatformCompliancePreflight,
+  validateImageDimensions,
   type CompareLeakEvidenceInput,
   type CompareLeakEvidenceResult,
   type ComplianceCategory,
@@ -97,6 +101,7 @@ export {
   type RegisterPerceptualFingerprintInput,
   type TargetAgeRating,
   type TargetSerializationPlatform,
+  type ValidatedImageDimensions,
 } from "./platform-rating-and-leak-forensics";
 
 export {
@@ -108,6 +113,8 @@ export {
   compileMerchDiecutPackage,
   composeCinematographyRecipe,
   customizeOneHandMacroKey,
+  escapeXmlAttr,
+  escapeXmlText,
   resolveExpressiveMotionPreset,
   resolveOneHandMacroKeystroke,
   type CameraAngleKind,

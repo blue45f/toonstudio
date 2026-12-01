@@ -1,55 +1,33 @@
 /**
  * ToonStudio 캐릭터 레이어 → 굿즈 인쇄 칼선/도련 1클릭 컴파일러 ·
- * 제로-프롬프트 연출 UI 프리셋 · 감성 표현어 모션 커브 · 정수 KRW 외주 자동 견적 ·
+ * 제로-프롬프트 연출 UI 프리셋 · 감성 표현어 모션 커브 · 정수 KRW(BigInt 검증) 외주 자동 견적 ·
  * 한손 펜 작업용 한글 대사/효과음 매크로 키맵 통합 엔진.
  */
 
 export type MerchProductKind = "diecut-sticker" | "acrylic-keyring" | "art-postcard";
 export interface MerchProductSpec {
-  readonly kind: MerchProductKind;
-  readonly labelKo: string;
-  readonly defaultWidthMm: number;
-  readonly defaultHeightMm: number;
-  readonly defaultCutOffsetMm: number;
-  readonly defaultBleedMm: number;
-  readonly minDpi: number;
-  readonly safeMarginMm: number;
-  readonly includeKeyringHole: boolean;
+  readonly kind: MerchProductKind; readonly labelKo: string;
+  readonly defaultWidthMm: number; readonly defaultHeightMm: number;
+  readonly defaultCutOffsetMm: number; readonly defaultBleedMm: number;
+  readonly minDpi: number; readonly safeMarginMm: number; readonly includeKeyringHole: boolean;
 }
 export interface MerchPreflightCheck {
   readonly checkId: "dpi-300" | "min-resolution" | "safe-margin" | "alpha-silhouette";
-  readonly labelKo: string;
-  readonly passed: boolean;
-  readonly severity: "error" | "warning";
-  readonly detailKo: string;
+  readonly labelKo: string; readonly passed: boolean; readonly severity: "error" | "warning"; readonly detailKo: string;
 }
 export interface PointMm { readonly xMm: number; readonly yMm: number; }
 export interface CompileMerchDiecutInput {
-  readonly productKind: MerchProductKind;
-  readonly widthPx: number;
-  readonly heightPx: number;
-  readonly rgba: Uint8ClampedArray | Uint8Array;
-  readonly sourceDpi: number;
-  readonly cutOffsetMm?: number;
-  readonly bleedMm?: number;
-  readonly alphaThreshold?: number;
+  readonly productKind: MerchProductKind; readonly widthPx: number; readonly heightPx: number;
+  readonly rgba: Uint8ClampedArray | Uint8Array; readonly sourceDpi: number;
+  readonly cutOffsetMm?: number; readonly bleedMm?: number; readonly alphaThreshold?: number;
 }
 export interface CompiledMerchDiecutPackage {
-  readonly ok: boolean;
-  readonly errorCode?: "INVALID_INPUT" | "EMPTY_ALPHA_LAYER";
-  readonly messageKo: string;
-  readonly productSpec: MerchProductSpec;
-  readonly printReady: boolean;
-  readonly physicalWidthMm: number;
-  readonly physicalHeightMm: number;
-  readonly effectiveDpi: number;
-  readonly cutOffsetMm: number;
-  readonly bleedMm: number;
-  readonly opaqueCoveragePct: number;
-  readonly cutContourPolygonMm: readonly PointMm[];
-  readonly bleedPolygonMm: readonly PointMm[];
-  readonly cutContourSvg: string;
-  readonly preflightChecks: readonly MerchPreflightCheck[];
+  readonly ok: boolean; readonly errorCode?: "INVALID_INPUT" | "EMPTY_ALPHA_LAYER"; readonly messageKo: string;
+  readonly productSpec: MerchProductSpec; readonly printReady: boolean;
+  readonly physicalWidthMm: number; readonly physicalHeightMm: number; readonly effectiveDpi: number;
+  readonly cutOffsetMm: number; readonly bleedMm: number; readonly opaqueCoveragePct: number;
+  readonly cutContourPolygonMm: readonly PointMm[]; readonly bleedPolygonMm: readonly PointMm[];
+  readonly cutContourSvg: string; readonly preflightChecks: readonly MerchPreflightCheck[];
 }
 
 export type LensFocalMm = 24 | 35 | 50 | 85 | 135;
@@ -57,89 +35,50 @@ export type CameraAngleKind = "eye-level" | "low-angle" | "high-angle" | "dutch-
 export type LightingSetupKind = "rembrandt" | "rim-backlight" | "overcast-soft" | "noir-hard" | "golden-hour";
 export type DepthOfFieldKind = "deep-focus" | "balanced" | "shallow-bokeh";
 export interface CinematographyParameters {
-  readonly lensFocalMm: LensFocalMm;
-  readonly cameraAngle: CameraAngleKind;
-  readonly lightingSetup: LightingSetupKind;
-  readonly backlightIntensityPct: number;
-  readonly depthOfField: DepthOfFieldKind;
+  readonly lensFocalMm: LensFocalMm; readonly cameraAngle: CameraAngleKind;
+  readonly lightingSetup: LightingSetupKind; readonly backlightIntensityPct: number; readonly depthOfField: DepthOfFieldKind;
 }
 export interface CinematographyPreset {
-  readonly presetId: string;
-  readonly labelKo: string;
-  readonly moodTagKo: string;
-  readonly params: CinematographyParameters;
-  readonly recommendedFStop: number;
-  readonly bokehBlurPx: number;
-  readonly summaryKo: string;
+  readonly presetId: string; readonly labelKo: string; readonly moodTagKo: string;
+  readonly params: CinematographyParameters; readonly recommendedFStop: number; readonly bokehBlurPx: number; readonly summaryKo: string;
 }
 export interface ComposedCinematographyRecipe {
-  readonly params: CinematographyParameters;
-  readonly fieldOfViewDeg: number;
-  readonly recommendedFStop: number;
-  readonly bokehBlurPx: number;
-  readonly keyToFillRatio: string;
-  readonly rimLightStrength: number;
-  readonly summaryKo: string;
+  readonly params: CinematographyParameters; readonly fieldOfViewDeg: number; readonly recommendedFStop: number;
+  readonly bokehBlurPx: number; readonly keyToFillRatio: string; readonly rimLightStrength: number; readonly summaryKo: string;
 }
 
 export type ExpressiveMotionId =
   | "hesitant-approach" | "tense-turnback" | "joyful-leap"
   | "heavy-collapse" | "calm-exhale" | "sudden-recoil";
 export interface ExpressiveMotionPreset {
-  readonly motionId: ExpressiveMotionId;
-  readonly phraseKo: string;
-  readonly emotionCategoryKo: string;
-  readonly cubicBezier: readonly [number, number, number, number];
-  readonly durationMs: number;
-  readonly anticipationRatio: number;
-  readonly overshootPct: number;
-  readonly secondarySettleMs: number;
-  readonly cameraFollowLagMs: number;
-  readonly directionTipKo: string;
+  readonly motionId: ExpressiveMotionId; readonly phraseKo: string; readonly emotionCategoryKo: string;
+  readonly cubicBezier: readonly [number, number, number, number]; readonly durationMs: number;
+  readonly anticipationRatio: number; readonly overshootPct: number;
+  readonly secondarySettleMs: number; readonly cameraFollowLagMs: number; readonly directionTipKo: string;
 }
 
 export type OutsourceStageKind = "storyboard" | "lineart" | "flat-color" | "shading-fx" | "background-3d" | "full-finishing";
 export type OutsourceRightsScope = "serial-only" | "global-multi-platform" | "full-ip-buyout";
 export interface OutsourceQuoteInput {
-  readonly cutCount: number;
-  readonly stageKind: OutsourceStageKind;
-  readonly turnaroundDays: number;
-  readonly revisionRounds: number;
-  readonly commercialRightsScope?: OutsourceRightsScope;
-  readonly platformCommissionPct?: number;
+  readonly cutCount: number; readonly stageKind: OutsourceStageKind;
+  readonly turnaroundDays: number; readonly revisionRounds: number;
+  readonly commercialRightsScope?: OutsourceRightsScope; readonly platformCommissionPct?: number;
 }
-export interface QuoteMilestoneKrw {
-  readonly stageLabelKo: string;
-  readonly ratioPct: number;
-  readonly amountKrw: number;
-}
+export interface QuoteMilestoneKrw { readonly stageLabelKo: string; readonly ratioPct: number; readonly amountKrw: number; }
 export interface OutsourceQuoteResult {
-  readonly ok: boolean;
-  readonly errorCode?: "INVALID_INPUT";
-  readonly messageKo: string;
-  readonly currency: "KRW";
-  readonly unitRatePerCutKrw: number;
-  readonly baseCutSubtotalKrw: number;
-  readonly rushSurchargeRatePct: number;
-  readonly rushSurchargeKrw: number;
-  readonly includedRevisionRounds: number;
-  readonly extraRevisionFeeKrw: number;
-  readonly rightsSurchargeKrw: number;
-  readonly platformFeeKrw: number;
-  readonly subtotalExclVatKrw: number;
-  readonly vatKrw: number;
-  readonly totalIncVatKrw: number;
+  readonly ok: boolean; readonly errorCode?: "INVALID_INPUT"; readonly messageKo: string; readonly currency: "KRW";
+  readonly unitRatePerCutKrw: number; readonly baseCutSubtotalKrw: number;
+  readonly rushSurchargeRatePct: number; readonly rushSurchargeKrw: number;
+  readonly includedRevisionRounds: number; readonly extraRevisionFeeKrw: number;
+  readonly rightsSurchargeKrw: number; readonly platformFeeKrw: number;
+  readonly subtotalExclVatKrw: number; readonly vatKrw: number; readonly totalIncVatKrw: number;
   readonly milestones: readonly QuoteMilestoneKrw[];
 }
 
 export type OneHandMacroBankId = "dialogue-balloon" | "sfx-onomatopoeia";
 export interface OneHandMacroBinding {
-  readonly keyCode: string;
-  readonly keyCap: string;
-  readonly bankId: OneHandMacroBankId;
-  readonly labelKo: string;
-  readonly insertText: string;
-  readonly actionHintKo: string;
+  readonly keyCode: string; readonly keyCap: string; readonly bankId: OneHandMacroBankId;
+  readonly labelKo: string; readonly insertText: string; readonly actionHintKo: string;
 }
 
 export const MERCH_PRODUCT_SPECS: Readonly<Record<MerchProductKind, MerchProductSpec>> = Object.freeze({
@@ -198,6 +137,7 @@ export const ONE_HAND_KOREAN_MACRO_PROFILES: Readonly<Record<OneHandMacroBankId,
 
 const MAX_MERCH_PIXELS = 64_000_000;
 const RADIAL_SECTORS = 32;
+const MAX_SAFE_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
 const STAGE_UNIT_RATE_KRW: Readonly<Record<OutsourceStageKind, number>> = Object.freeze({
   storyboard: 6_000, lineart: 14_000, "flat-color": 9_000, "shading-fx": 12_000, "background-3d": 18_000, "full-finishing": 42_000,
 });
@@ -205,8 +145,25 @@ const RIGHTS_SURCHARGE_PCT: Readonly<Record<OutsourceRightsScope, number>> = Obj
   "serial-only": 0, "global-multi-platform": 25, "full-ip-buyout": 60,
 });
 
-const buildSvgPolygonPath = (points: readonly PointMm[]): string =>
-  points.length === 0 ? "" : `${points.map((pt, i) => `${i === 0 ? "M" : "L"} ${pt.xMm.toFixed(2)} ${pt.yMm.toFixed(2)}`).join(" ")} Z`;
+/** XML 속성값 특수문자 이스케이프(SVG 속성 주입 차단). */
+export function escapeXmlAttr(value: string): string {
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+}
+
+/** XML 본문 텍스트 특수문자 이스케이프(SVG/XML 태그 주입 차단). */
+export function escapeXmlText(value: string): string {
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
+function formatFiniteMm(value: number): string {
+  if (!Number.isFinite(value)) throw new RangeError("비유한 SVG 좌표는 출력할 수 없습니다.");
+  return value.toFixed(2);
+}
+
+function buildSvgPolygonPath(points: readonly PointMm[]): string {
+  if (points.length === 0) return "";
+  return `${points.map((pt, i) => `${i === 0 ? "M" : "L"} ${formatFiniteMm(pt.xMm)} ${formatFiniteMm(pt.yMm)}`).join(" ")} Z`;
+}
 
 /** 투명 RGBA 캐릭터 레이어 알파 윤곽에서 2~3mm 오프셋 SVG CutContour 칼선과 3mm 도련·300DPI 검수를 수행한다. */
 export function compileMerchDiecutPackage(input: CompileMerchDiecutInput): CompiledMerchDiecutPackage {
@@ -216,9 +173,14 @@ export function compileMerchDiecutPackage(input: CompileMerchDiecutInput): Compi
   const bleedMm = input.bleedMm ?? spec.defaultBleedMm;
   const alphaThreshold = input.alphaThreshold ?? 16;
 
+  // 버퍼 접근·연산 전 64MP 차원 상한을 BigInt로 선행 검증한다.
+  const validDims =
+    Number.isSafeInteger(input.widthPx) && Number.isSafeInteger(input.heightPx) &&
+    input.widthPx >= 16 && input.heightPx >= 16 &&
+    BigInt(input.widthPx) * BigInt(input.heightPx) <= BigInt(MAX_MERCH_PIXELS);
+
   const invalid =
-    !Number.isSafeInteger(input.widthPx) || !Number.isSafeInteger(input.heightPx) ||
-    input.widthPx < 16 || input.heightPx < 16 || input.widthPx * input.heightPx > MAX_MERCH_PIXELS ||
+    !validDims ||
     !(input.rgba instanceof Uint8ClampedArray || input.rgba instanceof Uint8Array) ||
     input.rgba.length !== input.widthPx * input.heightPx * 4 ||
     typeof input.sourceDpi !== "number" || !Number.isFinite(input.sourceDpi) || input.sourceDpi <= 0 || input.sourceDpi > 2400 ||
@@ -242,25 +204,16 @@ export function compileMerchDiecutPackage(input: CompileMerchDiecutInput): Compi
   const mmPerPx = 25.4 / input.sourceDpi;
   const physicalWidthMm = Number((widthPx * mmPerPx).toFixed(2));
   const physicalHeightMm = Number((heightPx * mmPerPx).toFixed(2));
-  let minX = widthPx;
-  let minY = heightPx;
-  let maxX = -1;
-  let maxY = -1;
-  let opaqueCount = 0;
-  let sumX = 0;
-  let sumY = 0;
+  let minX = widthPx; let minY = heightPx; let maxX = -1; let maxY = -1;
+  let opaqueCount = 0; let sumX = 0; let sumY = 0;
 
   for (let y = 0; y < heightPx; y += 1) {
     const row = y * widthPx * 4;
     for (let x = 0; x < widthPx; x += 1) {
       if (rgba[row + x * 4 + 3] >= alphaThreshold) {
-        opaqueCount += 1;
-        sumX += x;
-        sumY += y;
-        if (x < minX) minX = x;
-        if (x > maxX) maxX = x;
-        if (y < minY) minY = y;
-        if (y > maxY) maxY = y;
+        opaqueCount += 1; sumX += x; sumY += y;
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
       }
     }
   }
@@ -285,8 +238,7 @@ export function compileMerchDiecutPackage(input: CompileMerchDiecutInput): Compi
     const row = y * widthPx * 4;
     for (let x = minX; x <= maxX; x += 1) {
       if (rgba[row + x * 4 + 3] < alphaThreshold) continue;
-      const dx = x - cx;
-      const dy = y - cy;
+      const dx = x - cx; const dy = y - cy;
       let angle = Math.atan2(dy, dx);
       if (angle < 0) angle += Math.PI * 2;
       const sector = Math.min(RADIAL_SECTORS - 1, Math.floor((angle / (Math.PI * 2)) * RADIAL_SECTORS));
@@ -333,14 +285,17 @@ export function compileMerchDiecutPackage(input: CompileMerchDiecutInput): Compi
   ]);
 
   const printReady = preflightChecks.filter((c) => c.severity === "error").every((c) => c.passed);
+  const safeW = escapeXmlAttr(formatFiniteMm(physicalWidthMm));
+  const safeH = escapeXmlAttr(formatFiniteMm(physicalHeightMm));
   const holeSvg = spec.includeKeyringHole
-    ? `<circle id="KeyringPunchHole" cx="${cxMm.toFixed(2)}" cy="${Math.max(4, minY * mmPerPx - 1.5).toFixed(2)}" r="1.75" fill="none" stroke="#EC008C" stroke-width="0.25" />`
+    ? `<circle id="KeyringPunchHole" cx="${escapeXmlAttr(formatFiniteMm(cxMm))}" cy="${escapeXmlAttr(formatFiniteMm(Math.max(4, minY * mmPerPx - 1.5)))}" r="1.75" fill="none" stroke="#EC008C" stroke-width="0.25" />`
     : "";
   const cutContourSvg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${physicalWidthMm}mm" height="${physicalHeightMm}mm" viewBox="0 0 ${physicalWidthMm} ${physicalHeightMm}">` +
-    `<g id="BleedBox"><path d="${buildSvgPolygonPath(bleedPoly)}" fill="none" stroke="#00AEEF" stroke-width="0.25" stroke-dasharray="1.5 1.0" /></g>` +
-    `<g id="CutContour"><path d="${buildSvgPolygonPath(cutPoly)}" fill="none" stroke="#EC008C" stroke-width="0.3" />${holeSvg}</g>` +
-    `<g id="SafeZone"><rect x="${spec.safeMarginMm}" y="${spec.safeMarginMm}" width="${Math.max(1, physicalWidthMm - spec.safeMarginMm * 2).toFixed(2)}" height="${Math.max(1, physicalHeightMm - spec.safeMarginMm * 2).toFixed(2)}" fill="none" stroke="#2E7D32" stroke-width="0.2" stroke-dasharray="1.0 1.0" /></g>` +
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${safeW}mm" height="${safeH}mm" viewBox="0 0 ${safeW} ${safeH}" data-product-kind="${escapeXmlAttr(spec.kind)}">` +
+    `<title>${escapeXmlText(spec.labelKo)}</title>` +
+    `<g id="BleedBox"><path d="${escapeXmlAttr(buildSvgPolygonPath(bleedPoly))}" fill="none" stroke="#00AEEF" stroke-width="0.25" stroke-dasharray="1.5 1.0" /></g>` +
+    `<g id="CutContour"><path d="${escapeXmlAttr(buildSvgPolygonPath(cutPoly))}" fill="none" stroke="#EC008C" stroke-width="0.3" />${holeSvg}</g>` +
+    `<g id="SafeZone"><rect x="${escapeXmlAttr(formatFiniteMm(spec.safeMarginMm))}" y="${escapeXmlAttr(formatFiniteMm(spec.safeMarginMm))}" width="${escapeXmlAttr(formatFiniteMm(Math.max(1, physicalWidthMm - spec.safeMarginMm * 2)))}" height="${escapeXmlAttr(formatFiniteMm(Math.max(1, physicalHeightMm - spec.safeMarginMm * 2)))}" fill="none" stroke="#2E7D32" stroke-width="0.2" stroke-dasharray="1.0 1.0" /></g>` +
     `</svg>`;
 
   return Object.freeze({
@@ -386,7 +341,24 @@ export function resolveExpressiveMotionPreset(phraseOrId: string): ExpressiveMot
   );
 }
 
-/** 컷 수·공정·마감일·수정 횟수 기반 정수 KRW 외주 자동 견적과 3단계 마일스톤을 계산한다. */
+const BIG_ZERO = BigInt(0);
+const BIG_FIVE = BigInt(5);
+const BIG_TEN = BigInt(10);
+const BIG_THIRTY = BigInt(30);
+const BIG_FORTY = BigInt(40);
+const BIG_FIFTY = BigInt(50);
+const BIG_HUNDRED = BigInt(100);
+
+const mulPctRoundBigInt = (amount: bigint, pct: bigint): bigint => (amount * pct + BIG_FIFTY) / BIG_HUNDRED;
+
+function toSafeKrwNumber(value: bigint): number {
+  if (value < BIG_ZERO || value > MAX_SAFE_BIGINT) throw new RangeError("KRW 금액 안전 정수 범위를 초과했습니다.");
+  const num = Number(value);
+  if (!Number.isSafeInteger(num)) throw new RangeError("KRW 금액이 안전 정수가 아닙니다.");
+  return num;
+}
+
+/** 컷 수·공정·마감일·수정 횟수 기반 BigInt 검증 정수 KRW 외주 자동 견적과 3단계 마일스톤을 계산한다. */
 export function calculateOutsourceQuoteKrw(input: OutsourceQuoteInput): OutsourceQuoteResult {
   const rightsScope: OutsourceRightsScope = input.commercialRightsScope ?? "serial-only";
   const commissionPct = input.platformCommissionPct ?? 0;
@@ -410,28 +382,44 @@ export function calculateOutsourceQuoteKrw(input: OutsourceQuoteInput): Outsourc
     });
   }
 
-  const baseCutSubtotalKrw = input.cutCount * unitRatePerCutKrw;
-  const rushSurchargeRatePct = input.turnaroundDays <= 2 ? 35 : input.turnaroundDays <= 4 ? 20 : input.turnaroundDays <= 6 ? 10 : 0;
-  const rushSurchargeKrw = Math.round((baseCutSubtotalKrw * rushSurchargeRatePct) / 100);
   const includedRevisionRounds = 2;
-  const extraRevisionFeeKrw = Math.round((baseCutSubtotalKrw * Math.max(0, input.revisionRounds - includedRevisionRounds) * 12) / 100);
-  const rightsSurchargeKrw = Math.round((baseCutSubtotalKrw * RIGHTS_SURCHARGE_PCT[rightsScope]) / 100);
-  const beforePlatform = baseCutSubtotalKrw + rushSurchargeKrw + extraRevisionFeeKrw + rightsSurchargeKrw;
-  const platformFeeKrw = Math.round((beforePlatform * commissionPct) / 100);
-  const subtotalExclVatKrw = beforePlatform + platformFeeKrw;
-  const vatKrw = Math.round(subtotalExclVatKrw / 10);
-  const totalIncVatKrw = subtotalExclVatKrw + vatKrw;
+  const rushSurchargeRatePct = input.turnaroundDays <= 2 ? 35 : input.turnaroundDays <= 4 ? 20 : input.turnaroundDays <= 6 ? 10 : 0;
+  const baseBig = BigInt(input.cutCount) * BigInt(unitRatePerCutKrw);
+  const rushBig = mulPctRoundBigInt(baseBig, BigInt(rushSurchargeRatePct));
+  const extraRevBig = mulPctRoundBigInt(baseBig, BigInt(Math.max(0, input.revisionRounds - includedRevisionRounds) * 12));
+  const rightsBig = mulPctRoundBigInt(baseBig, BigInt(RIGHTS_SURCHARGE_PCT[rightsScope]));
+  const beforePlatformBig = baseBig + rushBig + extraRevBig + rightsBig;
+  const platformFeeBig = mulPctRoundBigInt(beforePlatformBig, BigInt(commissionPct));
+  const subtotalBig = beforePlatformBig + platformFeeBig;
+  const vatBig = (subtotalBig + BIG_FIVE) / BIG_TEN;
+  const totalBig = subtotalBig + vatBig;
+  const m1Big = (totalBig * BIG_THIRTY) / BIG_HUNDRED;
+  const m2Big = (totalBig * BIG_FORTY) / BIG_HUNDRED;
+  const m3Big = totalBig - m1Big - m2Big;
 
-  const m1 = Math.floor((totalIncVatKrw * 30) / 100);
-  const m2 = Math.floor((totalIncVatKrw * 40) / 100);
-  const m3 = totalIncVatKrw - m1 - m2;
+  const totalIncVatKrw = toSafeKrwNumber(totalBig);
+  const m1 = toSafeKrwNumber(m1Big);
+  const m2 = toSafeKrwNumber(m2Big);
+  const m3 = toSafeKrwNumber(m3Big);
+  if (m1 + m2 + m3 !== totalIncVatKrw) {
+    throw new Error("마일스톤 합계 불변식 검증에 실패했습니다.");
+  }
 
   return Object.freeze({
     ok: true,
     messageKo: `${input.cutCount}컷 기준 부가세 포함 ${totalIncVatKrw.toLocaleString("ko-KR")}원 견적을 산출했습니다.`,
-    currency: "KRW", unitRatePerCutKrw, baseCutSubtotalKrw, rushSurchargeRatePct, rushSurchargeKrw,
-    includedRevisionRounds, extraRevisionFeeKrw, rightsSurchargeKrw, platformFeeKrw,
-    subtotalExclVatKrw, vatKrw, totalIncVatKrw,
+    currency: "KRW",
+    unitRatePerCutKrw,
+    baseCutSubtotalKrw: toSafeKrwNumber(baseBig),
+    rushSurchargeRatePct,
+    rushSurchargeKrw: toSafeKrwNumber(rushBig),
+    includedRevisionRounds,
+    extraRevisionFeeKrw: toSafeKrwNumber(extraRevBig),
+    rightsSurchargeKrw: toSafeKrwNumber(rightsBig),
+    platformFeeKrw: toSafeKrwNumber(platformFeeBig),
+    subtotalExclVatKrw: toSafeKrwNumber(subtotalBig),
+    vatKrw: toSafeKrwNumber(vatBig),
+    totalIncVatKrw,
     milestones: Object.freeze([
       Object.freeze({ stageLabelKo: "착수금 (작업 착수·자료 인수)", ratioPct: 30, amountKrw: m1 }),
       Object.freeze({ stageLabelKo: "중간 검수 (1차 러프·선화 확인)", ratioPct: 40, amountKrw: m2 }),
@@ -454,16 +442,27 @@ export function resolveOneHandMacroKeystroke(
   return pool.find((item) => item.bankId === bankId && (item.keyCode.toLowerCase() === q || item.keyCap.toLowerCase() === q)) ?? null;
 }
 
-/** 특정 한손 매크로 키의 라벨·삽입 텍스트를 비파괴로 재매핑한다. */
+/** 지정 뱅크(`bankId`)와 `keyCode`가 모두 일치하는 한손 매크로 키만 비파괴로 재매핑한다. */
 export function customizeOneHandMacroKey(
   bindings: readonly OneHandMacroBinding[],
+  bankId: OneHandMacroBankId,
   keyCode: string,
   nextLabelKo: string,
   nextInsertText: string,
 ): readonly OneHandMacroBinding[] {
+  if (bankId !== "dialogue-balloon" && bankId !== "sfx-onomatopoeia") {
+    throw new Error("지원하지 않는 한손 매크로 뱅크입니다.");
+  }
+  const cleanKey = keyCode.trim();
   const cleanLabel = nextLabelKo.trim();
-  if (!cleanLabel || !nextInsertText) throw new Error("매크로 라벨과 삽입 텍스트는 비워 둘 수 없습니다.");
+  if (!cleanKey || !cleanLabel || !nextInsertText) {
+    throw new Error("매크로 키 코드, 라벨과 삽입 텍스트는 비워 둘 수 없습니다.");
+  }
   return Object.freeze(
-    bindings.map((b) => (b.keyCode === keyCode ? Object.freeze({ ...b, labelKo: cleanLabel, insertText: nextInsertText }) : b)),
+    bindings.map((b) =>
+      b.bankId === bankId && b.keyCode === cleanKey
+        ? Object.freeze({ ...b, labelKo: cleanLabel, insertText: nextInsertText })
+        : b,
+    ),
   );
 }

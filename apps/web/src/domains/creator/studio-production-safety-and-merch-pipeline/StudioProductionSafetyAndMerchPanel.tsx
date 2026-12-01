@@ -1,6 +1,6 @@
 /**
  * ToonStudio 프로덕션 안전망 · 6축 스토리 닥터 · 플랫폼 심의/유출 채증 · 굿즈 칼선/연출/견적/한손 매크로 통합 패널.
- * Calm Atelier 의미 토큰 전용 · WAI-ARIA 4탭(방향키/Home/End + 수정키 가드 + hidden 마운트) · aria-live="polite".
+ * Calm Atelier 의미 토큰 전용 · WAI-ARIA 4탭(방향키/Home/End + 수정키 가드 + hidden 마운트) · 심각도별 alert/status.
  */
 
 import {
@@ -33,17 +33,23 @@ import {
 export type SafetyMerchTabId = "lock-redline" | "story-doctor" | "compliance-forensics" | "merch-presets";
 export interface StudioProductionSafetyAndMerchPanelProps {
   readonly initialTab?: SafetyMerchTabId;
-  readonly clockBaseMs?: number;
+  readonly nowProvider?: () => number;
   readonly className?: string;
 }
 
-const DEFAULT_CLOCK_BASE_MS = 1_764_576_000_000;
+interface LiveBannerState {
+  readonly tone: "info" | "error";
+  readonly textKo: string;
+}
+
 const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-canvas forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-[Highlight]";
-const BTN_BASE = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold [word-break:keep-all] transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`;
-const BTN_SOLID = `${BTN_BASE} border-accent bg-accent text-on-accent hover:bg-accent-2`;
+const SELECTED_FORCED_COLORS =
+  "forced-colors:bg-[Highlight] forced-colors:text-[HighlightText] forced-colors:border-[Highlight] forced-colors:border-2 forced-colors:[forced-color-adjust:none]";
+const BTN_BASE = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold [word-break:keep-all] transition-[background-color,border-color,color,transform] duration-150 motion-safe:enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:duration-0 motion-reduce:transform-none motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`;
+const BTN_SOLID = `${BTN_BASE} border-accent bg-accent text-on-accent hover:bg-accent-2 ${SELECTED_FORCED_COLORS}`;
 const BTN_OUTLINE = `${BTN_BASE} border-line bg-card text-fg hover:border-line-strong hover:bg-raised`;
-const BTN_ACTIVE = `${BTN_BASE} border-accent bg-accent-soft text-accent`;
+const BTN_ACTIVE = `${BTN_BASE} border-accent bg-accent-soft text-accent ${SELECTED_FORCED_COLORS}`;
 
 const TABS: readonly { readonly id: SafetyMerchTabId; readonly labelKo: string }[] = Object.freeze([
   { id: "lock-redline", labelKo: "에셋 잠금·레드라인" },
@@ -89,10 +95,7 @@ function buildDemoPatternRgba(width: number, height: number, salt: number): Uint
         : x >= width / 2 && y < height / 2
           ? 20 + ((cellX * 29 + cellY * 41 + salt * 7) % 210)
           : 90 + (((x ^ y) * 3 + salt) % 130);
-      buf[idx] = (base + 18) & 255;
-      buf[idx + 1] = (base + 42) & 255;
-      buf[idx + 2] = (base + 84) & 255;
-      buf[idx + 3] = 255;
+      buf[idx] = (base + 18) & 255; buf[idx + 1] = (base + 42) & 255; buf[idx + 2] = (base + 84) & 255; buf[idx + 3] = 255;
     }
   }
   return buf;
@@ -115,10 +118,7 @@ function cropTopRightRgba(src: Uint8ClampedArray, srcW: number, srcH: number): {
 
 function buildDemoCharacterSpriteRgba(width: number, height: number): Uint8ClampedArray {
   const buf = new Uint8ClampedArray(width * height * 4);
-  const cx = width / 2;
-  const cy = height / 2;
-  const rx = width * 0.28;
-  const ry = height * 0.3;
+  const cx = width / 2; const cy = height / 2; const rx = width * 0.28; const ry = height * 0.3;
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) {
@@ -132,21 +132,25 @@ function buildDemoCharacterSpriteRgba(width: number, height: number): Uint8Clamp
 
 export function StudioProductionSafetyAndMerchPanel(props: StudioProductionSafetyAndMerchPanelProps): ReactElement {
   const uid = useId();
-  const baseMs = props.clockBaseMs ?? DEFAULT_CLOCK_BASE_MS;
+  const resolveNowMs = props.nowProvider ?? Date.now;
+  const [sessionOpenedAtMs] = useState<number>(() => Math.max(1_000, Math.trunc(resolveNowMs())));
   const [activeTab, setActiveTab] = useState<SafetyMerchTabId>(props.initialTab ?? "lock-redline");
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [stepTick, setStepTick] = useState<number>(1);
-  const [liveStatusKo, setLiveStatusKo] = useState<string>("프로덕션 안전망 · 6축 스토리 닥터 · 심의·채증 · 굿즈/연출 파이프라인이 준비되었습니다.");
+  const [liveBanner, setLiveBanner] = useState<LiveBannerState>({
+    tone: "info",
+    textKo: "프로덕션 안전망 · 6축 스토리 닥터 · 심의·채증 · 굿즈/연출 파이프라인이 준비되었습니다.",
+  });
 
   const [assetState, setAssetState] = useState<ProtectedBinaryAssetState>(() => {
     const initial = createProtectedBinaryAsset({
       assetId: "ep14-cut03-master-psd", assetKind: "psd-master", assetLabelKo: "14화 3컷 캐릭터·배경 통합 원본",
-      initialAuthorId: "artist-minji", createdAtMs: baseMs, initialSummaryKo: "선화·밑색 1차 기준 저장",
+      initialAuthorId: "artist-minji", createdAtMs: sessionOpenedAtMs, initialSummaryKo: "선화·밑색 1차 기준 저장",
       initialPayload: { layers: ["line", "base", "bg3d"], palette: "rain-dusk" },
     });
     return acquireAssetCheckoutLock(initial, {
       lockOwnerId: "artist-minji", lockOwnerNameKo: "김민지(메인 작화)", expectedRevision: 1,
-      nowMs: baseMs + 1_000, ttlMs: 1_800_000, nonce: "init-lock",
+      nowMs: sessionOpenedAtMs + 1_000, ttlMs: 1_800_000, nonce: "init-lock",
     }).nextState;
   });
 
@@ -195,7 +199,7 @@ export function StudioProductionSafetyAndMerchPanel(props: StudioProductionSafet
     const originalRgba = buildDemoPatternRgba(32, 32, 11);
     const registered = computePerceptualGridFingerprint({
       workId: "work-clocktower", episodeId: "ep-14", cutId: "cut-05", ownerNameKo: "스튜디오 서화",
-      width: 32, height: 32, rgba: originalRgba, registeredAtMs: baseMs,
+      width: 32, height: 32, rgba: originalRgba, registeredAtMs: sessionOpenedAtMs,
     });
     const suspect = leakScenario === "full"
       ? { width: 32, height: 32, rgba: originalRgba, url: "https://reupload.example/full/ep14-cut05" }
@@ -205,9 +209,9 @@ export function StudioProductionSafetyAndMerchPanel(props: StudioProductionSafet
     return compareAndCollectLeakEvidence({
       registeredRecords: [registered], suspectWidth: suspect.width, suspectHeight: suspect.height,
       suspectRgba: suspect.rgba, suspectUrl: suspect.url, suspectPlatformKo: "외부 커뮤니티 재업로드 채널",
-      collectorId: "forensics-bot-01", capturedAtMs: baseMs + 600_000,
+      collectorId: "forensics-bot-01", capturedAtMs: sessionOpenedAtMs + 600_000,
     });
-  }, [baseMs, leakScenario]);
+  }, [sessionOpenedAtMs, leakScenario]);
 
   const merchResult = useMemo(() => {
     const dim = merchDpi >= 300 ? 96 : 64;
@@ -225,6 +229,8 @@ export function StudioProductionSafetyAndMerchPanel(props: StudioProductionSafet
     [quoteCutCount, quoteStage, quoteDays, quoteRevisions],
   );
 
+  const nextActionNowMs = (): number => Math.max(sessionOpenedAtMs + stepTick * 1_000, Math.trunc(resolveNowMs()) + stepTick * 1_000);
+
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, currentIndex: number): void => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     let nextIndex: number | null = null;
@@ -237,54 +243,60 @@ export function StudioProductionSafetyAndMerchPanel(props: StudioProductionSafet
     const nextTab = TABS[nextIndex];
     setActiveTab(nextTab.id);
     tabRefs.current[nextIndex]?.focus();
-    setLiveStatusKo(`${nextTab.labelKo} 탭으로 이동했습니다.`);
+    setLiveBanner({ tone: "info", textKo: `${nextTab.labelKo} 탭으로 이동했습니다.` });
   };
 
   const handleSimulateConflictSave = (): void => {
     const result = saveProtectedBinaryAsset(assetState, {
-      actorId: "assistant-jinho", lockToken: "chk_invalid_concurrent_token", expectedRevision: assetState.currentRevision,
-      nowMs: baseMs + 60_000 + stepTick * 1_000, summaryKo: "조수 진호 배경 채색 수정본",
+      actorId: "assistant-jinho", lockToken: "chk_concurrent_other_user_token", expectedRevision: assetState.currentRevision,
+      nowMs: nextActionNowMs(), summaryKo: "조수 진호 배경 채색 수정본",
       nextPayload: { layers: ["line", "base", "bg3d-alt"], palette: "noon" },
     });
-    setAssetState(result.nextState); setStepTick((t) => t + 1); setLiveStatusKo(result.messageKo);
+    setAssetState(result.nextState); setStepTick((t) => t + 1);
+    setLiveBanner({ tone: result.ok ? "info" : "error", textKo: result.messageKo });
   };
 
   const handleAuthorizedSave = (): void => {
     const result = saveProtectedBinaryAsset(assetState, {
       actorId: "artist-minji", lockToken: assetState.activeLock?.lockToken ?? "", expectedRevision: assetState.currentRevision,
-      nowMs: baseMs + 60_000 + stepTick * 1_000, summaryKo: `메인 선화 보정 #${stepTick}`,
+      nowMs: nextActionNowMs(), summaryKo: `메인 선화 보정 #${stepTick}`,
       nextPayload: { layers: ["line-refined", "base", "bg3d"], revisionNote: stepTick },
     });
-    setAssetState(result.nextState); setStepTick((t) => t + 1); setLiveStatusKo(result.messageKo);
+    setAssetState(result.nextState); setStepTick((t) => t + 1);
+    setLiveBanner({ tone: result.ok ? "info" : "error", textKo: result.messageKo });
   };
 
   const handleRollbackBaseline = (): void => {
     const result = rollbackAssetToSnapshot(assetState, {
       actorId: "artist-minji", lockToken: assetState.activeLock?.lockToken ?? "",
-      snapshotId: assetState.snapshots[0].snapshotId, nowMs: baseMs + 90_000 + stepTick * 1_000,
+      snapshotId: assetState.snapshots[0].snapshotId, nowMs: nextActionNowMs(),
     });
-    setAssetState(result.nextState); setStepTick((t) => t + 1); setLiveStatusKo(result.messageKo);
+    setAssetState(result.nextState); setStepTick((t) => t + 1);
+    setLiveBanner({ tone: result.ok ? "info" : "error", textKo: result.messageKo });
   };
 
   const handleCreateRedline = (): void => {
     const result = createRedlinePatchProposal(redlineWorkspace, {
       annotationId: `ann-${stepTick}`, cutId: redlineWorkspace.cutId, reviewerId: "pd-han", reviewerNameKo: "한서준 PD",
-      createdAtMs: baseMs + 120_000 + stepTick * 1_000,
+      createdAtMs: nextActionNowMs(),
       polygon: [{ x: 0.25, y: 0.2 }, { x: 0.65, y: 0.2 }, { x: 0.65, y: 0.58 }, { x: 0.25, y: 0.58 }],
       commentKo: "눈빛 표정에 긴장감을 높이고 역광 하이라이트를 살짝 더해 주세요.",
     });
-    setRedlineWorkspace(result.nextWorkspace); setStepTick((t) => t + 1); setLiveStatusKo(result.messageKo);
+    setRedlineWorkspace(result.nextWorkspace); setStepTick((t) => t + 1);
+    setLiveBanner({ tone: result.ok ? "info" : "error", textKo: result.messageKo });
   };
 
   const handleReviewPendingRedline = (decision: "approve" | "reject"): void => {
     const pending = redlineWorkspace.proposals.find((p) => p.status === "pending-director-approval");
     if (!pending) return;
     const result = reviewRedlinePatchProposal(redlineWorkspace, {
-      proposalId: pending.proposalId, actorId: "director-kang", actorRole: "director", decision,
-      expectedCutRevision: redlineWorkspace.cutRevision, decidedAtMs: baseMs + 150_000 + stepTick * 1_000,
+      proposalId: pending.proposalId, expectedProposalDigest: pending.proposalDigest,
+      actorId: "director-kang", actorRole: "director", decision,
+      expectedCutRevision: redlineWorkspace.cutRevision, decidedAtMs: nextActionNowMs(),
       noteKo: decision === "approve" ? "감독 최종 확인 후 부분 패치 승인" : "원본 표정 유지로 반려",
     });
-    setRedlineWorkspace(result.nextWorkspace); setStepTick((t) => t + 1); setLiveStatusKo(result.messageKo);
+    setRedlineWorkspace(result.nextWorkspace); setStepTick((t) => t + 1);
+    setLiveBanner({ tone: result.ok ? "info" : "error", textKo: result.messageKo });
   };
 
   const pendingProposal = redlineWorkspace.proposals.find((p) => p.status === "pending-director-approval") ?? null;
@@ -292,6 +304,9 @@ export function StudioProductionSafetyAndMerchPanel(props: StudioProductionSafet
   const quoteCutInputId = `${uid}-quote-cuts`;
   const quoteDaysInputId = `${uid}-quote-days`;
   const quoteRevInputId = `${uid}-quote-revs`;
+  const quoteCutHintId = `${uid}-quote-cuts-hint`;
+  const quoteDaysHintId = `${uid}-quote-days-hint`;
+  const quoteRevHintId = `${uid}-quote-revs-hint`;
 
   return (
     <section
@@ -308,9 +323,16 @@ export function StudioProductionSafetyAndMerchPanel(props: StudioProductionSafet
             에셋 잠금 · 6축 스토리 닥터 · 심의·채증 · 굿즈 칼선 워크벤치
           </h2>
         </div>
-        <div role="status" aria-live="polite" className="max-w-md rounded-xl border border-line bg-card px-3 py-2 text-xs text-fg-2">
-          {liveStatusKo}
-        </div>
+        {liveBanner.tone === "error" ? (
+          <div role="alert" className="flex max-w-md items-start gap-1.5 rounded-xl border border-bad bg-bad-soft px-3 py-2 text-xs font-semibold text-bad [word-break:keep-all]">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{liveBanner.textKo}</span>
+          </div>
+        ) : (
+          <div role="status" aria-live="polite" className="max-w-md rounded-xl border border-line bg-card px-3 py-2 text-xs text-fg-2 [word-break:keep-all]">
+            {liveBanner.textKo}
+          </div>
+        )}
       </header>
 
       <div role="tablist" aria-label="프로덕션 안전망 및 굿즈 기능 탭" className="mt-3 flex flex-wrap gap-2">
@@ -326,7 +348,7 @@ export function StudioProductionSafetyAndMerchPanel(props: StudioProductionSafet
               aria-selected={isSelected}
               aria-controls={`${uid}-panel-${tab.id}`}
               tabIndex={isSelected ? 0 : -1}
-              onClick={() => { setActiveTab(tab.id); setLiveStatusKo(`${tab.labelKo} 탭을 열었습니다.`); }}
+              onClick={() => { setActiveTab(tab.id); setLiveBanner({ tone: "info", textKo: `${tab.labelKo} 탭을 열었습니다.` }); }}
               onKeyDown={(event) => handleTabKeyDown(event, index)}
               className={isSelected ? BTN_SOLID : BTN_OUTLINE}
             >
@@ -343,9 +365,7 @@ export function StudioProductionSafetyAndMerchPanel(props: StudioProductionSafet
             <h3 className="flex items-center gap-1.5 text-sm font-bold text-fg"><Lock className="h-4 w-4 text-accent" aria-hidden="true" /><span>바이너리 체크아웃 잠금 · 충돌 분기</span></h3>
             <span className="rounded-md bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent tabular-nums">r{assetState.currentRevision} · 분기 {assetState.conflictBranches.length}건</span>
           </div>
-          <p className="text-xs text-fg-2">
-            잠금 소유자: {assetState.activeLock?.lockOwnerNameKo ?? "없음"} · 누적 스냅샷 <span className="tabular-nums font-semibold">{assetState.snapshots.length}개</span>
-          </p>
+          <p className="text-xs text-fg-2">잠금 소유자: {assetState.activeLock?.lockOwnerNameKo ?? "없음"} · 누적 스냅샷 <span className="tabular-nums font-semibold">{assetState.snapshots.length}개</span></p>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={handleAuthorizedSave} className={BTN_SOLID}>잠금 소유자 안전 저장</button>
             <button type="button" onClick={handleSimulateConflictSave} className={BTN_OUTLINE}><AlertTriangle className="h-3.5 w-3.5 text-warn" aria-hidden="true" />타 작업자 덮어쓰기 차단 시뮬레이션</button>
@@ -479,9 +499,7 @@ export function StudioProductionSafetyAndMerchPanel(props: StudioProductionSafet
               <button type="button" onClick={() => setLeakScenario("unrelated")} className={leakScenario === "unrelated" ? BTN_SOLID : BTN_OUTLINE}>무관 이미지</button>
             </div>
           </div>
-          <p className="text-xs text-fg-2 tabular-nums">
-            매칭 상태: <strong className="text-fg">{forensicsResult.matchMode}</strong> · 해밍 거리 <strong className="text-fg">{forensicsResult.bestHammingDistance}/64</strong> · 영역 {forensicsResult.matchedRegion}
-          </p>
+          <p className="text-xs text-fg-2 tabular-nums">매칭 상태: <strong className="text-fg">{forensicsResult.matchMode}</strong> · 해밍 거리 <strong className="text-fg">{forensicsResult.bestHammingDistance}/64</strong> · 영역 {forensicsResult.matchedRegion}</p>
           {forensicsResult.evidenceReceipt && forensicsResult.licenseConversionNotice && (
             <div className="rounded-lg border border-good bg-good-soft p-3 text-xs text-fg">
               <div className="font-bold">채증 영수증 {forensicsResult.evidenceReceipt.receiptId} (유사도 <span className="tabular-nums">{forensicsResult.evidenceReceipt.similarityPct}%</span>)</div>
@@ -536,16 +554,28 @@ export function StudioProductionSafetyAndMerchPanel(props: StudioProductionSafet
           <div className="space-y-3 rounded-xl border border-line bg-card p-3.5">
             <h3 className="flex items-center gap-1.5 text-sm font-bold"><Calculator className="h-4 w-4 text-accent" aria-hidden="true" /><span>정수 KRW 외주 자동 견적 계산기</span></h3>
             <div className="grid grid-cols-3 gap-2 text-xs">
-              <label htmlFor={quoteCutInputId} className="space-y-1"><span className="block text-fg-2">컷 수</span><input id={quoteCutInputId} type="number" min={1} max={500} value={quoteCutCount} onChange={(e) => setQuoteCutCount(Number(e.target.value))} className={`min-h-11 w-full rounded-lg border border-line bg-canvas px-2 tabular-nums ${FOCUS_RING}`} /></label>
-              <label htmlFor={quoteDaysInputId} className="space-y-1"><span className="block text-fg-2">마감(일)</span><input id={quoteDaysInputId} type="number" min={1} max={90} value={quoteDays} onChange={(e) => setQuoteDays(Number(e.target.value))} className={`min-h-11 w-full rounded-lg border border-line bg-canvas px-2 tabular-nums ${FOCUS_RING}`} /></label>
-              <label htmlFor={quoteRevInputId} className="space-y-1"><span className="block text-fg-2">수정(회)</span><input id={quoteRevInputId} type="number" min={0} max={20} value={quoteRevisions} onChange={(e) => setQuoteRevisions(Number(e.target.value))} className={`min-h-11 w-full rounded-lg border border-line bg-canvas px-2 tabular-nums ${FOCUS_RING}`} /></label>
+              <label htmlFor={quoteCutInputId} className="space-y-1">
+                <span className="block text-fg-2">컷 수</span>
+                <input id={quoteCutInputId} aria-describedby={quoteCutHintId} type="number" min={1} max={500} value={quoteCutCount} onChange={(e) => setQuoteCutCount(Number(e.target.value))} className={`min-h-11 w-full rounded-lg border border-line bg-canvas px-2 tabular-nums ${FOCUS_RING}`} />
+                <span id={quoteCutHintId} className="block text-[11px] text-fg-3">1~500컷 정수</span>
+              </label>
+              <label htmlFor={quoteDaysInputId} className="space-y-1">
+                <span className="block text-fg-2">마감(일)</span>
+                <input id={quoteDaysInputId} aria-describedby={quoteDaysHintId} type="number" min={1} max={90} value={quoteDays} onChange={(e) => setQuoteDays(Number(e.target.value))} className={`min-h-11 w-full rounded-lg border border-line bg-canvas px-2 tabular-nums ${FOCUS_RING}`} />
+                <span id={quoteDaysHintId} className="block text-[11px] text-fg-3">1~90일(6일 이하 급행)</span>
+              </label>
+              <label htmlFor={quoteRevInputId} className="space-y-1">
+                <span className="block text-fg-2">수정(회)</span>
+                <input id={quoteRevInputId} aria-describedby={quoteRevHintId} type="number" min={0} max={20} value={quoteRevisions} onChange={(e) => setQuoteRevisions(Number(e.target.value))} className={`min-h-11 w-full rounded-lg border border-line bg-canvas px-2 tabular-nums ${FOCUS_RING}`} />
+                <span id={quoteRevHintId} className="block text-[11px] text-fg-3">0~20회(2회 기본 포함)</span>
+              </label>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {(["lineart", "flat-color", "full-finishing"] as const).map((stage) => (
                 <button key={stage} type="button" onClick={() => setQuoteStage(stage)} className={quoteStage === stage ? BTN_ACTIVE : BTN_OUTLINE}>{stage === "lineart" ? "선화" : stage === "flat-color" ? "밑색" : "완성 마감"}</button>
               ))}
             </div>
-            <p className="rounded-lg border border-line bg-canvas p-2.5 text-xs font-bold text-fg tabular-nums">
+            <p className={`rounded-lg border p-2.5 text-xs font-bold tabular-nums [word-break:keep-all] ${outsourceQuote.ok ? "border-line bg-canvas text-fg" : "border-bad bg-bad-soft text-bad"}`}>
               {outsourceQuote.ok ? `총 견적(VAT 포함): ${outsourceQuote.totalIncVatKrw.toLocaleString("ko-KR")}원 (수수료 ${outsourceQuote.platformFeeKrw.toLocaleString("ko-KR")}원)` : outsourceQuote.messageKo}
             </p>
           </div>
@@ -560,12 +590,12 @@ export function StudioProductionSafetyAndMerchPanel(props: StudioProductionSafet
             </div>
             <div className="grid grid-cols-4 gap-1.5">
               {ONE_HAND_KOREAN_MACRO_PROFILES[macroBank].slice(0, 8).map((binding) => (
-                <button key={binding.keyCode} type="button" onClick={() => { setLastMacroOutput(`[${binding.keyCap}] ${binding.labelKo} → "${binding.insertText}"`); setLiveStatusKo(`한손 매크로 ${binding.labelKo} 입력을 실행했습니다.`); }} className={BTN_OUTLINE}>
+                <button key={binding.keyCode} type="button" onClick={() => { setLastMacroOutput(`[${binding.keyCap}] ${binding.labelKo} → "${binding.insertText}"`); setLiveBanner({ tone: "info", textKo: `한손 매크로 ${binding.labelKo} 입력을 실행했습니다.` }); }} className={BTN_OUTLINE}>
                   <span className="font-bold text-accent">{binding.keyCap}</span><span>{binding.labelKo}</span>
                 </button>
               ))}
             </div>
-            <p className="rounded-lg border border-line bg-canvas p-2 text-xs text-fg-2">{lastMacroOutput}</p>
+            <p className="rounded-lg border border-line bg-canvas p-2 text-xs text-fg-2 [word-break:keep-all]">{lastMacroOutput}</p>
           </div>
         </div>
       </div>

@@ -103,13 +103,16 @@ export interface CreateRedlineProposalResult {
   readonly messageKo: string; readonly proposal: RedlinePatchProposal | null; readonly nextWorkspace: CutRedlineWorkspace;
 }
 export interface ReviewRedlineProposalInput {
-  readonly proposalId: string; readonly actorId: string; readonly actorRole: RedlineReviewerRole;
+  readonly proposalId: string; readonly expectedProposalDigest: string;
+  readonly actorId: string; readonly actorRole: RedlineReviewerRole;
   readonly decision: "approve" | "reject"; readonly expectedCutRevision: number;
   readonly decidedAtMs: number; readonly noteKo: string;
 }
 export interface ReviewRedlineProposalResult {
   readonly ok: boolean;
-  readonly errorCode?: "INVALID_INPUT" | "UNAUTHORIZED_APPROVER" | "PROPOSAL_NOT_FOUND" | "ALREADY_DECIDED" | "STALE_CUT_REVISION";
+  readonly errorCode?:
+    | "INVALID_INPUT" | "UNAUTHORIZED_APPROVER" | "SELF_APPROVAL_FORBIDDEN"
+    | "PROPOSAL_NOT_FOUND" | "ALREADY_DECIDED" | "PROPOSAL_DIGEST_MISMATCH" | "STALE_CUT_REVISION";
   readonly messageKo: string; readonly updatedProposal: RedlinePatchProposal | null; readonly nextWorkspace: CutRedlineWorkspace;
 }
 
@@ -117,6 +120,9 @@ const TEXT_ENCODER = new TextEncoder();
 const MIN_LOCK_TTL_MS = 1_000;
 const MAX_LOCK_TTL_MS = 86_400_000;
 const MIN_POLYGON_AREA = 0.0001;
+const MAX_POLYGON_VERTICES = 256;
+const VERTEX_EPSILON = 1e-6;
+const FORBIDDEN_PROTO_KEYS: ReadonlySet<string> = Object.freeze(new Set(["__proto__", "constructor", "prototype"]));
 const ASSET_KIND_SET: ReadonlySet<string> = Object.freeze(
   new Set<CheckoutAssetKind>(["cut-document", "raster-layer", "scene-3d", "rig-package", "psd-master"]),
 );
@@ -143,9 +149,14 @@ function normalizeId(value: unknown): string | null {
 const isValidEpochMs = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v > 0;
 const isValidRevision = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= 1;
 const isValidTtlMs = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= MIN_LOCK_TTL_MS && v <= MAX_LOCK_TTL_MS;
-const isPlainRecord = (v: unknown): v is Readonly<Record<string, unknown>> => typeof v === "object" && v !== null && !Array.isArray(v);
+function isPlainRecord(v: unknown): v is Readonly<Record<string, unknown>> {
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return false;
+  const proto = Object.getPrototypeOf(v);
+  return proto === Object.prototype || proto === null;
+}
 
-function canonicalSerialize(value: unknown): string {
+/** 키 정렬·비유한수 거부·프로토타입 오염 키 차단을 보장하는 결정론적 직렬화 유틸리티. */
+export function canonicalSerialize(value: unknown): string {
   if (value === null || typeof value === "boolean" || typeof value === "string") return JSON.stringify(value);
   if (typeof value === "number") {
     if (!Number.isFinite(value)) throw new RangeError("비유한 숫자는 스냅샷 직렬화에 포함할 수 없다.");
@@ -153,32 +164,51 @@ function canonicalSerialize(value: unknown): string {
   }
   if (Array.isArray(value)) return `[${value.map((item) => canonicalSerialize(item)).join(",")}]`;
   if (typeof value === "object") {
-    const entries = Object.entries(value as Record<string, unknown>)
-      .filter(([, item]) => item !== undefined)
-      .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0));
-    return `{${entries.map(([k, item]) => `${JSON.stringify(k)}:${canonicalSerialize(item)}`).join(",")}}`;
+    if (!isPlainRecord(value)) throw new TypeError("일반 객체만 직렬화할 수 있습니다.");
+    const rec = value as Record<string, unknown>;
+    const ownKeys = Object.keys(rec).filter((k) => Object.hasOwn(rec, k)).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    const pairs: string[] = [];
+    for (const k of ownKeys) {
+      if (FORBIDDEN_PROTO_KEYS.has(k)) throw new Error(`프로토타입 오염 위험 키(${k})는 허용되지 않습니다.`);
+      if (rec[k] !== undefined) pairs.push(`${JSON.stringify(k)}:${canonicalSerialize(rec[k])}`);
+    }
+    return `{${pairs.join(",")}}`;
   }
   return "null";
 }
 
+function sanitizeAndFreezeValue(value: unknown): unknown {
+  if (value === null || typeof value === "boolean" || typeof value === "string") return value;
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) throw new RangeError("비유한 숫자는 스냅샷 페이로드에 포함할 수 없다.");
+    return Object.is(value, -0) ? 0 : value;
+  }
+  if (Array.isArray(value)) return Object.freeze(value.map((item) => sanitizeAndFreezeValue(item)));
+  if (typeof value === "object") {
+    if (!isPlainRecord(value)) throw new TypeError("일반 객체만 페이로드에 포함할 수 있습니다.");
+    const rec = value as Record<string, unknown>;
+    const clean = Object.create(null) as Record<string, unknown>;
+    for (const k of Object.keys(rec)) {
+      if (!Object.hasOwn(rec, k)) continue;
+      if (FORBIDDEN_PROTO_KEYS.has(k)) throw new Error(`프로토타입 오염 위험 키(${k})는 허용되지 않습니다.`);
+      if (rec[k] !== undefined) clean[k] = sanitizeAndFreezeValue(rec[k]);
+    }
+    return Object.freeze(clean);
+  }
+  return null;
+}
+
 const cloneFrozenPayload = (payload: Readonly<Record<string, unknown>>): Readonly<Record<string, unknown>> =>
-  Object.freeze(JSON.parse(canonicalSerialize(payload)) as Record<string, unknown>);
+  sanitizeAndFreezeValue(payload) as Readonly<Record<string, unknown>>;
 
 function buildSnapshot(
-  snapshotId: string,
-  assetId: string,
-  revision: number,
-  authorId: string,
-  createdAtMs: number,
-  payloadDigest: string,
-  summaryKo: string,
-  payloadData: Readonly<Record<string, unknown>>,
-  origin: SnapshotOriginKind,
+  snapshotId: string, assetId: string, revision: number, authorId: string, createdAtMs: number,
+  payloadDigest: string, summaryKo: string, payloadData: Readonly<Record<string, unknown>>, origin: SnapshotOriginKind,
 ): AssetRevisionSnapshot {
   return Object.freeze({ snapshotId, assetId, revision, authorId, createdAtMs, payloadDigest, summaryKo, payloadData, origin });
 }
 
-/** 상수 시간 문자열 비교로 잠금 토큰 타이밍 누출을 차단한다. */
+/** 상수 시간 문자열 비교로 잠금 토큰·다이제스트 타이밍 누출을 차단한다. */
 export function constantTimeEqualToken(left: string, right: string): boolean {
   if (typeof left !== "string" || typeof right !== "string") return false;
   const maxLen = Math.max(left.length, right.length);
@@ -189,13 +219,17 @@ export function constantTimeEqualToken(left: string, right: string): boolean {
   return diff === 0;
 }
 
-/** 자산 ID와 정규화 페이로드의 SHA-256 다이제스트를 산출한다. */
+/** 자산 ID와 정규화 페이로드의 구조화 JSON 배열 기반 SHA-256 다이제스트를 산출한다(구분자 주입 차단). */
 export function computeAssetPayloadDigest(assetId: string, payload: Readonly<Record<string, unknown>>): string {
-  return `sha256:${sha256HexPortable(TEXT_ENCODER.encode(`toonstudio-asset-payload|${assetId}|${canonicalSerialize(payload)}`))}`;
+  const cleanId = normalizeId(assetId);
+  if (!cleanId) throw new Error("유효한 자산 ID가 필요합니다.");
+  const structured = JSON.stringify(["toonstudio-asset-payload", cleanId, canonicalSerialize(payload)]);
+  return `sha256:${sha256HexPortable(TEXT_ENCODER.encode(structured))}`;
 }
 
 function deriveLockToken(assetId: string, lockOwnerId: string, rev: number, acquiredAtMs: number, nonce: string): string {
-  return `chk_${sha256HexPortable(TEXT_ENCODER.encode(`toonstudio-checkout-lock|${assetId}|${lockOwnerId}|r${rev}|${acquiredAtMs}|${nonce}`)).slice(0, 32)}`;
+  const structured = JSON.stringify(["toonstudio-checkout-lock", assetId, lockOwnerId, rev, acquiredAtMs, nonce]);
+  return `chk_${sha256HexPortable(TEXT_ENCODER.encode(structured)).slice(0, 32)}`;
 }
 
 /** 보호 대상 바이너리 창작 파일 초기 상태와 기준 스냅샷을 생성한다. */
@@ -249,53 +283,57 @@ export function acquireAssetCheckoutLock(state: ProtectedBinaryAssetState, input
 }
 
 /**
- * 보호 자산 저장을 검증한다. 잠금 미보유·만료·타 사용자·토큰 불일치·리비전 충돌 시
- * 원본 덮어쓰기를 Fail-Closed 차단하고 제출 작업본을 자동 안전 스냅샷 분기에 보존한다.
+ * 보호 자산 저장을 검증한다.
+ * 빈/유효하지 않은 잠금 토큰은 페이로드 직렬화·해싱 전 즉시 단락 거부하며,
+ * 동시 작업 충돌(잠금 미보유·만료·타 작업자·리비전 불일치) 시 원본 덮어쓰기를 차단하고 안전 스냅샷 분기에 보존한다.
  */
 export function saveProtectedBinaryAsset(state: ProtectedBinaryAssetState, input: SaveProtectedAssetInput): SaveProtectedAssetResult {
   const actorId = normalizeId(input.actorId);
-  const lockToken = normalizeId(input.lockToken);
   const summaryKo = normalizeId(input.summaryKo);
   if (!actorId || !summaryKo || !isValidEpochMs(input.nowMs) || !isValidRevision(input.expectedRevision) || !isPlainRecord(input.nextPayload)) {
     return { ok: false, blocked: true, reasonCode: "INVALID_INPUT", messageKo: "저장 요청의 작업자 ID, 시각, 리비전 또는 페이로드가 유효하지 않습니다.", committedSnapshot: null, preservedConflictSnapshot: null, nextState: state };
   }
+  const lockToken = normalizeId(input.lockToken);
+  if (!lockToken) {
+    return { ok: false, blocked: true, reasonCode: "INVALID_LOCK_TOKEN", messageKo: "체크아웃 잠금 토큰이 비어 있거나 형식이 올바르지 않아 저장을 즉시 차단했습니다.", committedSnapshot: null, preservedConflictSnapshot: null, nextState: state };
+  }
+
+  const activeLock = state.activeLock;
+  let conflictCode: LockFailureReasonCode | null = null;
+  let conflictMessageKo = "";
+  if (activeLock === null) {
+    conflictCode = "NO_ACTIVE_LOCK";
+    conflictMessageKo = "체크아웃 잠금 없이 덮어쓰기를 차단했습니다. 작업본은 안전 스냅샷 분기에 보존했습니다.";
+  } else if (activeLock.expiresAtMs <= input.nowMs) {
+    conflictCode = "LOCK_EXPIRED";
+    conflictMessageKo = "체크아웃 잠금이 만료되어 원본 덮어쓰기를 차단하고 작업본을 안전 스냅샷으로 분기했습니다.";
+  } else if (activeLock.lockOwnerId !== actorId) {
+    conflictCode = "LOCK_OWNER_MISMATCH";
+    conflictMessageKo = `${activeLock.lockOwnerNameKo} 작업자의 잠금과 충돌해 덮어쓰기를 차단하고 작업본을 안전 스냅샷으로 분기했습니다.`;
+  } else if (!constantTimeEqualToken(activeLock.lockToken, lockToken)) {
+    return { ok: false, blocked: true, reasonCode: "INVALID_LOCK_TOKEN", messageKo: "체크아웃 잠금 토큰 검증에 실패해 저장을 즉시 차단했습니다.", committedSnapshot: null, preservedConflictSnapshot: null, nextState: state };
+  } else if (input.expectedRevision !== state.currentRevision || activeLock.expectedRevision !== state.currentRevision) {
+    conflictCode = "REVISION_CONFLICT";
+    conflictMessageKo = `리비전 충돌(기준 r${state.currentRevision} / 요청 r${input.expectedRevision})로 덮어쓰기를 차단하고 안전 스냅샷으로 분기했습니다.`;
+  }
+
   let frozenNextPayload: Readonly<Record<string, unknown>>;
   let candidateDigest: string;
   try {
     frozenNextPayload = cloneFrozenPayload(input.nextPayload);
     candidateDigest = computeAssetPayloadDigest(state.assetId, frozenNextPayload);
   } catch {
-    return { ok: false, blocked: true, reasonCode: "INVALID_INPUT", messageKo: "비유한 숫자가 포함된 페이로드는 저장할 수 없습니다.", committedSnapshot: null, preservedConflictSnapshot: null, nextState: state };
+    return { ok: false, blocked: true, reasonCode: "INVALID_INPUT", messageKo: "허용되지 않는 키 또는 비유한 숫자가 포함된 페이로드는 저장할 수 없습니다.", committedSnapshot: null, preservedConflictSnapshot: null, nextState: state };
   }
 
-  let failureCode: LockFailureReasonCode | null = null;
-  let failureMessageKo = "";
-  const activeLock = state.activeLock;
-  if (activeLock === null) {
-    failureCode = "NO_ACTIVE_LOCK";
-    failureMessageKo = "체크아웃 잠금 없이 덮어쓰기를 차단했습니다. 작업본은 안전 스냅샷 분기에 보존했습니다.";
-  } else if (activeLock.expiresAtMs <= input.nowMs) {
-    failureCode = "LOCK_EXPIRED";
-    failureMessageKo = "체크아웃 잠금이 만료되어 원본 덮어쓰기를 차단하고 작업본을 안전 스냅샷으로 분기했습니다.";
-  } else if (activeLock.lockOwnerId !== actorId) {
-    failureCode = "LOCK_OWNER_MISMATCH";
-    failureMessageKo = `${activeLock.lockOwnerNameKo} 작업자의 잠금과 충돌해 덮어쓰기를 차단하고 작업본을 안전 스냅샷으로 분기했습니다.`;
-  } else if (!lockToken || !constantTimeEqualToken(activeLock.lockToken, lockToken)) {
-    failureCode = "INVALID_LOCK_TOKEN";
-    failureMessageKo = "체크아웃 잠금 토큰 검증에 실패해 덮어쓰기를 차단하고 안전 스냅샷으로 분기했습니다.";
-  } else if (input.expectedRevision !== state.currentRevision || activeLock.expectedRevision !== state.currentRevision) {
-    failureCode = "REVISION_CONFLICT";
-    failureMessageKo = `리비전 충돌(기준 r${state.currentRevision} / 요청 r${input.expectedRevision})로 덮어쓰기를 차단하고 안전 스냅샷으로 분기했습니다.`;
-  }
-
-  if (failureCode !== null) {
+  if (conflictCode !== null) {
     const branchSnap = buildSnapshot(
       `branch-${state.assetId}-${state.conflictBranches.length + 1}-${input.nowMs}`,
       state.assetId, state.currentRevision, actorId, input.nowMs, candidateDigest,
       `[충돌 분기 보존] ${summaryKo}`, frozenNextPayload, "conflict-auto-branch",
     );
     return {
-      ok: false, blocked: true, reasonCode: failureCode, messageKo: failureMessageKo,
+      ok: false, blocked: true, reasonCode: conflictCode, messageKo: conflictMessageKo,
       committedSnapshot: null, preservedConflictSnapshot: branchSnap,
       nextState: Object.freeze({ ...state, conflictBranches: Object.freeze([...state.conflictBranches, branchSnap]) }),
     };
@@ -398,21 +436,56 @@ export function createCutRedlineWorkspace(input: {
   });
 }
 
+function segmentCross(a: NormalizedPolygonPoint, b: NormalizedPolygonPoint, c: NormalizedPolygonPoint): number {
+  return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+}
+
+function pointOnSegment(a: NormalizedPolygonPoint, b: NormalizedPolygonPoint, p: NormalizedPolygonPoint): boolean {
+  return (
+    Math.abs(segmentCross(a, b, p)) <= 1e-9 &&
+    p.x >= Math.min(a.x, b.x) - 1e-9 && p.x <= Math.max(a.x, b.x) + 1e-9 &&
+    p.y >= Math.min(a.y, b.y) - 1e-9 && p.y <= Math.max(a.y, b.y) + 1e-9
+  );
+}
+
+function segmentsIntersect(
+  a1: NormalizedPolygonPoint, a2: NormalizedPolygonPoint,
+  b1: NormalizedPolygonPoint, b2: NormalizedPolygonPoint,
+): boolean {
+  const o1 = segmentCross(a1, a2, b1);
+  const o2 = segmentCross(a1, a2, b2);
+  const o3 = segmentCross(b1, b2, a1);
+  const o4 = segmentCross(b1, b2, a2);
+  if (((o1 > 0 && o2 < 0) || (o1 < 0 && o2 > 0)) && ((o3 > 0 && o4 < 0) || (o3 < 0 && o4 > 0))) return true;
+  return pointOnSegment(a1, a2, b1) || pointOnSegment(a1, a2, b2) || pointOnSegment(b1, b2, a1) || pointOnSegment(b1, b2, a2);
+}
+
 function computeNormalizedPolygonMetrics(polygon: readonly NormalizedPolygonPoint[]): RedlineBoundingBox | null {
-  if (!Array.isArray(polygon) || polygon.length < 3) return null;
+  if (!Array.isArray(polygon) || polygon.length < 3 || polygon.length > MAX_POLYGON_VERTICES) return null;
   let minX = 1; let minY = 1; let maxX = 0; let maxY = 0; let sumX = 0; let sumY = 0; let signedDoubleArea = 0;
   for (let i = 0; i < polygon.length; i += 1) {
     const pt = polygon[i];
     if (typeof pt?.x !== "number" || typeof pt?.y !== "number" || !Number.isFinite(pt.x) || !Number.isFinite(pt.y) || pt.x < 0 || pt.x > 1 || pt.y < 0 || pt.y > 1) return null;
     const next = polygon[(i + 1) % polygon.length];
+    if (typeof next?.x !== "number" || typeof next?.y !== "number" || !Number.isFinite(next.x) || !Number.isFinite(next.y)) return null;
+    if (Math.hypot(pt.x - next.x, pt.y - next.y) <= VERTEX_EPSILON) return null;
     minX = Math.min(minX, pt.x); minY = Math.min(minY, pt.y); maxX = Math.max(maxX, pt.x); maxY = Math.max(maxY, pt.y);
     sumX += pt.x; sumY += pt.y; signedDoubleArea += pt.x * next.y - next.x * pt.y;
+  }
+  const n = polygon.length;
+  for (let i = 0; i < n; i += 1) {
+    const a1 = polygon[i];
+    const a2 = polygon[(i + 1) % n];
+    for (let j = i + 2; j < n; j += 1) {
+      if (i === 0 && j === n - 1) continue;
+      if (segmentsIntersect(a1, a2, polygon[j], polygon[(j + 1) % n])) return null;
+    }
   }
   const areaRatio = Math.abs(signedDoubleArea) / 2;
   if (!Number.isFinite(areaRatio) || areaRatio < MIN_POLYGON_AREA) return null;
   return Object.freeze({
     minX: Number(minX.toFixed(4)), minY: Number(minY.toFixed(4)), maxX: Number(maxX.toFixed(4)), maxY: Number(maxY.toFixed(4)),
-    areaRatio: Number(areaRatio.toFixed(4)), centroidX: Number((sumX / polygon.length).toFixed(4)), centroidY: Number((sumY / polygon.length).toFixed(4)),
+    areaRatio: Number(areaRatio.toFixed(4)), centroidX: Number((sumX / n).toFixed(4)), centroidY: Number((sumY / n).toFixed(4)),
   });
 }
 
@@ -431,7 +504,7 @@ export function createRedlinePatchProposal(workspace: CutRedlineWorkspace, input
   }
   const boundingBox = computeNormalizedPolygonMetrics(input.polygon);
   if (boundingBox === null) {
-    return { ok: false, errorCode: "INVALID_POLYGON", messageKo: "레드라인 영역은 [0..1] 범위의 유한 좌표 3개 이상과 0보다 큰 면적을 가진 폴리곤이어야 합니다.", proposal: null, nextWorkspace: workspace };
+    return { ok: false, errorCode: "INVALID_POLYGON", messageKo: "레드라인 영역은 자기교차·중복 꼭짓점이 없는 [0..1] 범위의 단순 폴리곤이어야 합니다.", proposal: null, nextWorkspace: workspace };
   }
   const intent = INTENT_RULES.find((rule) => rule.keywords.some((kw) => commentKo.includes(kw))) ?? {
     category: "background-prop" as const, labelKo: "배경·소품 부분 보정", defaultLayer: "background-props",
@@ -441,7 +514,7 @@ export function createRedlinePatchProposal(workspace: CutRedlineWorkspace, input
   const areaPct = Math.round(boundingBox.areaRatio * 1000) / 10;
   const frozenPolygon = Object.freeze(input.polygon.map((pt) => Object.freeze({ x: Number(pt.x.toFixed(4)), y: Number(pt.y.toFixed(4)) })));
   const proposalId = `patch-${workspace.cutId}-${workspace.proposals.length + 1}-${annotationId}`;
-  const proposalDigest = `sha256:${sha256HexPortable(TEXT_ENCODER.encode(canonicalSerialize({ proposalId, annotationId, cutId: workspace.cutId, sourceCutRevision: workspace.cutRevision, sourceCutDigest: workspace.cutPayloadDigest, polygon: frozenPolygon, commentKo, intentCategory: intent.category })))}`;
+  const proposalDigest = `sha256:${sha256HexPortable(TEXT_ENCODER.encode(JSON.stringify(["toonstudio-redline-proposal", canonicalSerialize({ proposalId, annotationId, cutId: workspace.cutId, sourceCutRevision: workspace.cutRevision, sourceCutDigest: workspace.cutPayloadDigest, polygon: frozenPolygon, commentKo, intentCategory: intent.category })])))}`;
   const proposal: RedlinePatchProposal = Object.freeze({
     proposalId, annotationId, cutId: workspace.cutId, sourceCutRevision: workspace.cutRevision, sourceCutDigest: workspace.cutPayloadDigest,
     reviewerId, reviewerNameKo, createdAtMs: input.createdAtMs, commentKo, polygon: frozenPolygon, boundingBox,
@@ -459,13 +532,14 @@ export function createRedlinePatchProposal(workspace: CutRedlineWorkspace, input
   };
 }
 
-/** 감독·총괄 PD의 명시 승인·반려로 레드라인 수정 패치를 확정한다(비인가·구버전 Fail-Closed). */
+/** 감독·총괄 PD의 명시 승인·반려로 레드라인 수정 패치를 확정한다(자가 승인·리플레이·비인가 Fail-Closed). */
 export function reviewRedlinePatchProposal(workspace: CutRedlineWorkspace, input: ReviewRedlineProposalInput): ReviewRedlineProposalResult {
   const proposalId = normalizeId(input.proposalId);
+  const expectedProposalDigest = normalizeId(input.expectedProposalDigest);
   const actorId = normalizeId(input.actorId);
   const noteKo = normalizeId(input.noteKo);
-  if (!proposalId || !actorId || !noteKo || !isValidRevision(input.expectedCutRevision) || !isValidEpochMs(input.decidedAtMs) || (input.decision !== "approve" && input.decision !== "reject")) {
-    return { ok: false, errorCode: "INVALID_INPUT", messageKo: "승인·반려 요청의 항목이 올바르지 않습니다.", updatedProposal: null, nextWorkspace: workspace };
+  if (!proposalId || !expectedProposalDigest || !actorId || !noteKo || !isValidRevision(input.expectedCutRevision) || !isValidEpochMs(input.decidedAtMs) || (input.decision !== "approve" && input.decision !== "reject")) {
+    return { ok: false, errorCode: "INVALID_INPUT", messageKo: "승인·반려 요청의 항목(제안 다이제스트 포함)이 올바르지 않습니다.", updatedProposal: null, nextWorkspace: workspace };
   }
   if (input.actorRole !== "director" && input.actorRole !== "studio-pd") {
     return { ok: false, errorCode: "UNAUTHORIZED_APPROVER", messageKo: "감독 또는 총괄 PD 권한만 레드라인 패치를 원본 컷에 승인 반영할 수 있습니다.", updatedProposal: null, nextWorkspace: workspace };
@@ -475,13 +549,19 @@ export function reviewRedlinePatchProposal(workspace: CutRedlineWorkspace, input
     return { ok: false, errorCode: "PROPOSAL_NOT_FOUND", messageKo: `수정 패치 제안(${proposalId})을 찾을 수 없습니다.`, updatedProposal: null, nextWorkspace: workspace };
   }
   const target = workspace.proposals[targetIndex];
+  if (actorId === target.reviewerId) {
+    return { ok: false, errorCode: "SELF_APPROVAL_FORBIDDEN", messageKo: "레드라인 제안 작성자는 본인 제안을 자가 승인·확정할 수 없습니다.", updatedProposal: target, nextWorkspace: workspace };
+  }
   if (target.status !== "pending-director-approval") {
     return { ok: false, errorCode: "ALREADY_DECIDED", messageKo: "이미 승인 또는 반려 처리가 끝난 레드라인 제안입니다.", updatedProposal: target, nextWorkspace: workspace };
+  }
+  if (!constantTimeEqualToken(target.proposalDigest, expectedProposalDigest)) {
+    return { ok: false, errorCode: "PROPOSAL_DIGEST_MISMATCH", messageKo: "제출된 제안 다이제스트가 일치하지 않아 승인 리플레이를 차단했습니다.", updatedProposal: target, nextWorkspace: workspace };
   }
   if (input.expectedCutRevision !== workspace.cutRevision || target.sourceCutDigest !== workspace.cutPayloadDigest) {
     return { ok: false, errorCode: "STALE_CUT_REVISION", messageKo: `원본 컷 리비전이 변경되어(현재 r${workspace.cutRevision}) 기존 제안을 적용할 수 없습니다.`, updatedProposal: target, nextWorkspace: workspace };
   }
-  const decisionDigest = `sha256:${sha256HexPortable(TEXT_ENCODER.encode(canonicalSerialize({ proposalId: target.proposalId, proposalDigest: target.proposalDigest, actorId, actorRole: input.actorRole, decision: input.decision, decidedAtMs: input.decidedAtMs, noteKo })))}`;
+  const decisionDigest = `sha256:${sha256HexPortable(TEXT_ENCODER.encode(JSON.stringify(["toonstudio-redline-decision", canonicalSerialize({ proposalId: target.proposalId, proposalDigest: target.proposalDigest, actorId, actorRole: input.actorRole, decision: input.decision, decidedAtMs: input.decidedAtMs, noteKo })])))}`;
   const updatedProposal: RedlinePatchProposal = Object.freeze({
     ...target, status: input.decision === "approve" ? "approved" : "rejected",
     decision: Object.freeze({ directorId: actorId, directorRole: input.actorRole, decidedAtMs: input.decidedAtMs, noteKo, decisionDigest }),

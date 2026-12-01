@@ -356,7 +356,7 @@ export function diagnoseStoryManuscript(input: StoryManuscriptInput): StoryDocto
       return Object.freeze({
         axisId,
         axisLabelKo: STORY_AXIS_LABELS_KO[axisId],
-        averageScore: Math.round(axisItems.reduce((s, item) => s + item.score, 0) / axisItems.length),
+        averageScore: axisItems.length > 0 ? Math.round(axisItems.reduce((s, item) => s + item.score, 0) / axisItems.length) : 0,
         passCount: axisItems.filter((item) => item.status === "pass").length,
         warningCount: axisItems.filter((item) => item.status === "warning").length,
         criticalCount: axisItems.filter((item) => item.status === "critical").length,
@@ -384,6 +384,9 @@ const DIALOGUE_LINE_RE = /^([가-힣A-Za-z0-9_]{1,16})(?:\s*\([^)]{1,20}\))?\s*:
 const EXPLICIT_PROP_RE = /\[소품\s*:\s*([^\]]+)\]/gu;
 const TIME_OF_DAY_RE = /\((낮|밤|새벽|황혼|저녁|비|눈|오후|아침)\)/u;
 
+export const MAX_SCRIPT_TEXT_LENGTH = 500_000;
+export const MAX_SCRIPT_LINE_COUNT = 10_000;
+
 /** 대본 텍스트에서 등장인물·배경·소품·체크리스트·일정 추정치를 결정론적으로 추출한다. */
 export function extractScriptAssetBreakdown(
   scriptText: string,
@@ -392,13 +395,20 @@ export function extractScriptAssetBreakdown(
   if (typeof scriptText !== "string" || scriptText.trim().length === 0) {
     throw new Error("브레이크다운을 추출할 대본 텍스트가 비어 있습니다.");
   }
+  if (scriptText.length > MAX_SCRIPT_TEXT_LENGTH) {
+    throw new RangeError(`대본 길이가 최대 허용치(${MAX_SCRIPT_TEXT_LENGTH}자)를 초과했습니다.`);
+  }
   const cutsPerScene = options?.cutsPerScene ?? 14;
   const hoursPerWorkday = options?.hoursPerWorkday ?? 8;
   if (!Number.isSafeInteger(cutsPerScene) || cutsPerScene < 1 || cutsPerScene > 120 || typeof hoursPerWorkday !== "number" || !Number.isFinite(hoursPerWorkday) || hoursPerWorkday < 1 || hoursPerWorkday > 16) {
     throw new Error("씬당 컷 수 또는 일일 작업 시간 설정이 유효하지 않습니다.");
   }
 
-  const lines = scriptText.split(/\r?\n/u).map((l) => l.trim()).filter((l) => l.length > 0);
+  const rawLines = scriptText.split(/\r?\n/u);
+  if (rawLines.length > MAX_SCRIPT_LINE_COUNT) {
+    throw new RangeError(`대본 줄 수가 최대 허용치(${MAX_SCRIPT_LINE_COUNT}줄)를 초과했습니다.`);
+  }
+  const lines = rawLines.map((l) => l.trim()).filter((l) => l.length > 0);
   let currentScene = 0;
   const chars = new Map<string, { lineCount: number; scenes: Set<number> }>();
   const bgs = new Map<string, { locationName: string; timeOfDay: string; scenes: Set<number> }>();
@@ -436,7 +446,8 @@ export function extractScriptAssetBreakdown(
       for (const part of m[1].split(/[,/·]/u)) addProp(part, currentScene);
     }
 
-    const dlg = DIALOGUE_LINE_RE.exec(line);
+    const dialogueCandidate = line.replace(EXPLICIT_PROP_RE, "").trim();
+    const dlg = DIALOGUE_LINE_RE.exec(dialogueCandidate);
     if (dlg) {
       const speaker = dlg[1].trim();
       if (speaker !== "소품" && speaker !== "지문" && speaker !== "효과음") {
