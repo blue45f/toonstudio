@@ -460,6 +460,135 @@ describe("Wave 117 — 안전 무손실 병합 · 타일-희소 VRAM/OPFS 정밀
   });
 });
 
+describe("Wave 117 — CodeQL js/redos 회귀 (무의미 이름 판정 선형 시간)", () => {
+  it("36. CodeQL 트리거 문자열(불일치 입력 + '…' 장문)이 빠르게 false를 반환한다", () => {
+    const triggers = [
+      "댬ㅌ" + "…".repeat(5000),
+      "뼴ㅏof" + "…".repeat(5000),
+      "레이어" + "…".repeat(5000),
+      "댬ㅌ" + "…".repeat(500),
+      "뼴ㅏof" + "…".repeat(500),
+    ];
+    for (const trigger of triggers) {
+      const startedAt = Date.now();
+      expect(isMeaninglessLayerName(trigger)).toBe(false);
+      // 선형 시간 파서면 수천 자 입력도 1초 안에 끝나야 한다.
+      expect(Date.now() - startedAt).toBeLessThan(1000);
+    }
+    // 긴 무의미 이름도 선형 시간에 true를 반환한다.
+    const longMeaningless = "레이어 " + "1".repeat(5000);
+    const startedAt = Date.now();
+    expect(isMeaninglessLayerName(longMeaningless)).toBe(true);
+    expect(Date.now() - startedAt).toBeLessThan(1000);
+  });
+
+  it("37. 거대 정규식 교체 후에도 기존 무의미/유의미 판정이 그대로 유지된다", () => {
+    const meaningless = [
+      "레이어",
+      "레이어 1",
+      "레이어 1 2 3",
+      "레이어 1 copy (2)",
+      "레이어 1 copy (2) copy 3",
+      "레이어 copy 1 layer 2",
+      "레이어 copy layer 1 copy 2",
+      "레이어 1 (2) (3) 4",
+      "레이어 (2) copy",
+      "레이어 copy (2)",
+      "레이어 of layer",
+      "레이어 1 of 2",
+      "레이어 of of layer",
+      "레이어 copy of layer",
+      "레이어 (1)(2)",
+      "레이어 [2]",
+      "레이어 ( 2 )",
+      "레이어 -",
+      "레이어레이어",
+      "레이어 layer layer",
+      "새레이어",
+      "새 레이어 2",
+      "새 래스터 레이어 1",
+      "래스터레이어",
+      "조정 레이어 1",
+      "벡터 레이어 2",
+      "복사본 복사본",
+      "복사",
+      "복사본",
+      "사본 2",
+      "copy",
+      "copy 1",
+      "copy copy",
+      "무제",
+      "무제 3",
+      "임시",
+      "임시1",
+      "테스트 1",
+      "폴더 3",
+      "그룹 1",
+      "raster 1",
+      "vector 2",
+      "folder 1",
+      "untitled",
+      "Untitled-1",
+      "new layer",
+      "New Layer 1",
+      "NEW LAYER",
+      "test1",
+      "test 1",
+      "tmp2",
+      "temp",
+      "123",
+      "a",
+      "ab12",
+      "A1",
+      "zz",
+      "zzz",
+      "z",
+      "asdf",
+      "asdffff",
+      "qwer",
+      "qwerrr",
+    ];
+    for (const name of meaningless) {
+      expect(isMeaninglessLayerName(name)).toBe(true);
+    }
+
+    const meaningful = [
+      "05_LINE_HERO_01",
+      "빈 레이어",
+      "피부 밑색",
+      "선화",
+      "명암",
+      "레이어 of",
+      "레이어 layer of",
+      "레이어 of layer of",
+      "레이어 co py",
+      "레이어 l a y e r",
+      "레이어 new layer",
+      "newlayer",
+      "layerx",
+      "레이어 2 ]",
+      "레이어 ()",
+      "레이어 (2_)",
+      "레이어 of1",
+      "레이어 of레이어",
+      "레이어…",
+      "레이어 1…",
+      "댬ㅌ",
+      "뼴ㅏof",
+      "ㅁㄴㅇㄹ",
+      "asdd",
+      "1a",
+      "a1b",
+      "래스터",
+      "새",
+      "조정",
+    ];
+    for (const name of meaningful) {
+      expect(isMeaninglessLayerName(name)).toBe(false);
+    }
+  });
+});
+
 describe("Wave 117 — NIST FIPS 180-4 SHA-256 · 매니페스트 결정론 · OKLCH SVG · 한국어 보고서", () => {
   it("31. 순수 ES2017 SHA-256이 NIST FIPS 180-4 표준 테스트 벡터와 한글 UTF-8에서 정확히 일치한다", () => {
     expect(sha256LayerManifestHex("")).toBe(
