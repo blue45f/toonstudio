@@ -2,6 +2,13 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { useI18n } from "@/shared/lib/i18n";
+
+import {
+  isStudioFreeLayerEditOpenDetail,
+  STUDIO_FREE_LAYER_EDIT_OPEN_EVENT,
+  takeStudioFreeLayerEditRequest,
+} from "./studio-free-image-layer-edit-request";
 import {
   createStudioAiGenerationQueueStore,
   resetStudioAiGenerationQueueStoresForTest,
@@ -162,6 +169,33 @@ describe("StudioAiGenerationQueuePanel (AC-001)", () => {
 
     expect(await screen.findByText("지금 당장 옥상으로 올라가!")).toBeTruthy();
     expect(screen.getByRole("button", { name: "결과 승인" })).toBeTruthy();
+  });
+
+  it("작성 목록에서 영역 채우기·캔버스 확장을 빼고, 안내 버튼은 그림 레이어 대화 상자를 채우기로 연다", () => {
+    useI18n.setState({ lang: "ko" });
+    const modes: string[] = [];
+    const listener = (event: Event) => {
+      const detail = event instanceof CustomEvent ? event.detail : null;
+      if (!isStudioFreeLayerEditOpenDetail(detail)) return;
+      modes.push(detail.mode);
+      detail.outcome = "opened";
+    };
+    window.addEventListener(STUDIO_FREE_LAYER_EDIT_OPEN_EVENT, listener);
+    try {
+      const onAnnounce = vi.fn();
+      const store = createStudioAiGenerationQueueStore({ documentId: "doc-moved", storage: createMemoryStorage() });
+      render(<StudioAiGenerationQueuePanel documentId="doc-moved" store={store} onAnnounce={onAnnounce} />);
+      const skills = Array.from(screen.getByLabelText("AI 작업 종류").querySelectorAll("option")).map((option) => option.getAttribute("value"));
+      expect(skills).not.toContain("image-fill");
+      expect(skills).not.toContain("image-expand");
+      expect(screen.getByText(/영역 채우기·캔버스 확장은 그림 레이어에서 실제 결과로 해요\./u)).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "AI 지우기·채우기·넓히기 열기" }));
+      expect(modes).toEqual(["fill"]);
+      expect(onAnnounce).toHaveBeenCalledWith("선택한 그림 레이어의 AI 지우기·채우기·넓히기를 열었어요.");
+    } finally {
+      window.removeEventListener(STUDIO_FREE_LAYER_EDIT_OPEN_EVENT, listener);
+      takeStudioFreeLayerEditRequest();
+    }
   });
 
   it("lazy-loads StudioAiGenerationQueuePanel through StudioAiGenerationQueueGateway on click", async () => {

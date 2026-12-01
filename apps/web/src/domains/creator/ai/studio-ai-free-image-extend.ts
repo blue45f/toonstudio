@@ -140,23 +140,40 @@ async function settle<T>(work: () => Promise<T> | T): Promise<T | null> {
   }
 }
 
-/** 넓힌 캔버스(컷 비율 사각형)와 그것을 가운데 둔 정사각형 안의 위치. */
-interface StudioFreeExtendLayout {
+/** 넓힌 캔버스(넓힌 사각형)와 그것을 가운데 둔 정사각형 안의 위치. */
+export interface StudioFreeExtendLayout {
   readonly padding: StudioFreeExtendPadding;
   readonly side: number;
   readonly outputBox: StudioFreeRepairBox;
 }
 
-type ExtendLayoutResult =
+export type StudioFreeExtendLayoutResult =
   | { readonly ok: true; readonly layout: StudioFreeExtendLayout }
-  | { readonly ok: false; readonly reason: "not-needed" | "too-large" };
+  | { readonly ok: false; readonly reason: "invalid" | "not-needed" | "too-large" };
 
-function layoutStudioFreeExtend(width: number, height: number, targetAspect: number): ExtendLayoutResult {
+function layoutStudioFreeExtend(width: number, height: number, targetAspect: number): StudioFreeExtendLayoutResult {
   const padding = planStudioFreeExtendPadding(width, height, targetAspect);
   if (!padding) return { ok: false, reason: "not-needed" };
+  return layoutStudioFreeExtendForPadding(width, height, padding);
+}
+
+/**
+ * 변마다 다른 여백(px)으로 넓힌 사각형을 정사각형 가운데 두는 배치. 여백이 음수·비정수면 invalid, 합이 0이면
+ * not-needed, 정사각형 한 변의 제곱이 브라우저 상한(4096²)을 넘으면 too-large.
+ */
+export function layoutStudioFreeExtendForPadding(
+  width: number,
+  height: number,
+  padding: StudioFreeExtendPadding,
+): StudioFreeExtendLayoutResult {
+  const sides = [padding.left, padding.right, padding.top, padding.bottom];
+  if (!(width >= 1 && height >= 1) || sides.some((value) => !Number.isSafeInteger(value) || value < 0)) {
+    return { ok: false, reason: "invalid" };
+  }
+  if (sides.every((value) => value === 0)) return { ok: false, reason: "not-needed" };
   const extendedWidth = width + padding.left + padding.right;
   const extendedHeight = height + padding.top + padding.bottom;
-  // 컷 비율 사각형을 정사각형 가운데 둔다. 원래 그림은 여백을 고르게 나눴으므로 정사각형에서도 가운데에 온다.
+  // 넓힌 사각형을 정사각형 가운데 둔다(원래 그림은 여백이 고르면 가운데, 한쪽만 넓히면 반대쪽에 붙는다).
   const side = Math.max(extendedWidth, extendedHeight);
   if (side * side > STUDIO_FREE_REPAIR_MAX_PIXELS) return { ok: false, reason: "too-large" };
   return {
@@ -205,7 +222,7 @@ export async function checkStudioFreeExtend(input: {
   const source = await settle(() => io.read(input.sourceImageDataUrl));
   if (!source) return unreadable();
   const result = layoutStudioFreeExtend(source.width, source.height, input.targetAspect);
-  if (!result.ok) return result.reason === "not-needed" ? notNeeded() : tooLarge();
+  if (!result.ok) return result.reason === "not-needed" ? notNeeded() : result.reason === "too-large" ? tooLarge() : unreadable();
   return { ok: true, data: { width: result.layout.outputBox.width, height: result.layout.outputBox.height } };
 }
 
@@ -234,7 +251,7 @@ export async function extendStudioAiComicImageWithFreeImage(input: {
   }
   if (!source) return unreadable();
   const planned = layoutStudioFreeExtend(source.width, source.height, input.targetAspect);
-  if (!planned.ok) return planned.reason === "not-needed" ? notNeeded() : tooLarge();
+  if (!planned.ok) return planned.reason === "not-needed" ? notNeeded() : planned.reason === "too-large" ? tooLarge() : unreadable();
   const { padding, side, outputBox } = planned.layout;
   const { canvas, mask } = buildStudioFreeExtendCanvas(source, {
     left: outputBox.x + padding.left,

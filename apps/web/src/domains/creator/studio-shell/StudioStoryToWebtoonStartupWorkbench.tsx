@@ -719,8 +719,9 @@ export function StudioStoryToWebtoonStartupWorkbench({
                 </div>
                 <div className="mt-1.5 flex items-center justify-between gap-1 pt-1">
                   <span className="font-mono text-[0.58rem] font-extrabold text-accent">SFX: {ko ? cut.sfxKo : cut.sfxEn} · {cut.shortsDurationSec.toFixed(1)}s</span>
-                  <button type="button" data-testid={`story-to-webtoon-inpaint-cut-${cut.cutNumber}`} onClick={() => setInpaintedCutIndex(cut.cutNumber)} className="rounded border border-line bg-panel px-1.5 py-0.5 text-[0.56rem] font-bold text-fg-2 hover:border-accent/50 hover:text-accent">
-                    {isInpainted ? (ko ? "Komiko 부분 인페인팅 완료" : "Komiko Inpaint Applied") : (ko ? "부분 인페인팅 보정" : "Inpaint Region")}
+                  <button type="button" data-testid={`story-to-webtoon-inpaint-cut-${cut.cutNumber}`} aria-pressed={isInpainted} onClick={() => setInpaintedCutIndex(cut.cutNumber)} className="rounded border border-line bg-panel px-1.5 py-0.5 text-[0.56rem] font-bold text-fg-2 hover:border-accent/50 hover:text-accent"
+                    title={ko ? "그림을 고치려면 그림 레이어의 ‘AI로 지우기·채우기·넓히기’를 쓰세요" : "To change the art, use “Erase, fill and expand with AI” on the image layer"}>
+                    {isInpainted ? (ko ? "수정할 컷 표시됨" : "Marked for revision") : (ko ? "수정할 컷으로 표시" : "Mark for revision")}
                   </button>
                 </div>
               </div>

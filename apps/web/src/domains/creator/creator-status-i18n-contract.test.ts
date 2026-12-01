@@ -59,6 +59,9 @@ const HERE = dirname(fileURLToPath(import.meta.url));
  * (lettering/StudioDialogueOcrImportSection·StudioDialogueOcrDeviceControls).
  * 표시 정본은 studio.dialogueOcr.* (lettering/studio-dialogue-ocr-i18n 등록) 키
  * (studio-dialogue-ocr-i18n 계약과 짝).
+ * 11차 등록 (REA 8 그림 레이어 AI 지우기·채우기·넓히기, 2026-12-01): ai/StudioFreeImageLayerEdit* 3파일.
+ * 표시 정본은 studio.freeImageLayerEdit.* (ai/studio-free-image-layer-edit-i18n 등록) 키
+ * (studio-free-image-layer-edit-i18n 계약과 짝).
  * 파일 크기 래칫 기준선 파일 3개(StudioInspectorImageToolsSection·
  * StudioBg3dEditorSidebarExtras·StudioLift3dPage)는 훅 대신
  * StudioPanelLoading의 labelKey/labelFallback 소품으로 키를 경유한다.
@@ -136,6 +139,9 @@ const GUARDED_FILES = [
   "ai/StudioToonProductionBoard.tsx",
   "ai/StudioAiProductionLaunchpad.tsx",
   "ai/StudioAiToolPopoverBody.tsx",
+  "ai/StudioFreeImageLayerEditDialog.tsx",
+  "ai/StudioFreeImageLayerEditLauncher.tsx",
+  "ai/StudioFreeImageLayerExpandControls.tsx",
   "StudioFileControlCenter.tsx",
   "StudioSharedWorksPanel.tsx",
   "StudioCommunityMarketplaceLifecycle.tsx",

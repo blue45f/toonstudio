@@ -6,7 +6,12 @@ import { EMPTY_AI_CONFIGURATION } from "@/shared/ai/user-ai-types";
 
 import { generateFreeServerBackgroundImage, generateFreeServerCharacterImage, generateFreeServerReferenceImage } from "./studio-ai-free-image";
 import * as freeImageReference from "./studio-ai-free-image-reference";
-import { generateStudioServerFreeImage, getStudioServerAiStatus } from "../studio-server-ai-client";
+import {
+  generateStudioServerFreeImage,
+  getStudioServerAiStatus,
+  readStudioServerFreeImageQuota,
+  STUDIO_SERVER_FREE_IMAGE_COOLDOWN_MS,
+} from "../studio-server-ai-client";
 
 const OPERATION_ID = "free-image-00000000-0000-4000-8000-000000000001";
 const IMAGE_RESPONSE = {
@@ -115,6 +120,41 @@ describe("서버 무료 이미지 AI 클라이언트", () => {
       idempotencyKey: OPERATION_ID,
       body: { promptVersion: 1, prompt: "rainy alley at night", seed: 7 },
     });
+  });
+
+  it("생성 응답의 남은 장수와 하루 한도 오류를 오늘(UTC) 장수로 받아 두고, 날짜가 지나면 비운다", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => json(IMAGE_RESPONSE)));
+    await generateStudioServerFreeImage({ prompt: "x", operationId: OPERATION_ID });
+    expect(readStudioServerFreeImageQuota()).toEqual({ userRemaining: 7, userDailyLimit: 10, utcDate: expect.any(String) });
+
+    vi.stubGlobal("fetch", vi.fn(async () => json({ code: "FREE_AI_IMAGE_DAILY_LIMIT", message: "limit" }, 429)));
+    await generateStudioServerFreeImage({ prompt: "x", operationId: OPERATION_ID });
+    expect(readStudioServerFreeImageQuota()).toMatchObject({ userRemaining: 0, userDailyLimit: 10 });
+
+    // UTC 자정이 지나면 장수가 다시 차므로 받아 둔 값을 쓰지 않는다.
+    expect(readStudioServerFreeImageQuota(new Date(Date.now() + 24 * 60 * 60 * 1000))).toBeNull();
+  });
+
+  it("서비스 전체 한도 오류는 제공자의 짧은 속도 제한과 같은 코드라 하루 잠그지 않고 잠시만 쉰다", async () => {
+    // UTC 날짜가 바뀌지 않는 시각에 고정한다(장수는 UTC 날짜별이다).
+    vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date("2026-12-01T12:00:00.000Z") });
+    try {
+      vi.stubGlobal("fetch", vi.fn(async () => json(IMAGE_RESPONSE)));
+      await generateStudioServerFreeImage({ prompt: "x", operationId: OPERATION_ID });
+      vi.stubGlobal("fetch", vi.fn(async () => json({ code: "FREE_AI_IMAGE_POOL_EXHAUSTED", message: "pool" }, 429)));
+      const before = Date.now();
+      await expect(generateStudioServerFreeImage({ prompt: "x", operationId: OPERATION_ID })).resolves.toMatchObject({ ok: false, code: "free_exhausted" });
+      const cooling = readStudioServerFreeImageQuota();
+      expect(cooling).toMatchObject({ userRemaining: 7, userDailyLimit: 10 });
+      expect(cooling?.coolingDownUntil).toBeGreaterThanOrEqual(before + STUDIO_SERVER_FREE_IMAGE_COOLDOWN_MS);
+      expect(cooling?.coolingDownUntil).toBeLessThan(before + STUDIO_SERVER_FREE_IMAGE_COOLDOWN_MS + 5_000);
+      vi.advanceTimersByTime(STUDIO_SERVER_FREE_IMAGE_COOLDOWN_MS);
+      const after = readStudioServerFreeImageQuota();
+      expect(after).toMatchObject({ userRemaining: 7, userDailyLimit: 10 });
+      expect(after && "coolingDownUntil" in after).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("이미지가 base64가 아니거나 모르는 형식이면 그림으로 쓰지 않는다", async () => {

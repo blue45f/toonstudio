@@ -10,12 +10,22 @@ import { cn } from "@/shared/lib/utils";
 export function StudioDirectorMaskEditor({
   source,
   onChange,
+  imageAlt,
+  maskLabel,
+  initialMaskDataUrl,
 }: {
   readonly source: string;
   readonly onChange: (maskDataUrl: string) => void;
+  /** 그림의 대체 문구. 없으면 디렉터 후보 문구. */
+  readonly imageAlt?: string;
+  /** 마스크 캔버스의 접근 이름. 없으면 디렉터 마스크 문구. */
+  readonly maskLabel?: string;
+  /** 캔버스를 그림 크기에 맞춘 직후 한 번 그려 넣을 마스크(흰색 = 칠함). 그려 넣은 뒤 onChange로 알린다. */
+  readonly initialMaskDataUrl?: string;
 }): ReactElement {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
+  const initialMaskPendingRef = useRef(Boolean(initialMaskDataUrl));
   const drawingRef = useRef(false);
   const lastRef = useRef<{ x: number; y: number } | null>(null);
   const [brush, setBrush] = useState(48);
@@ -38,11 +48,22 @@ export function StudioDirectorMaskEditor({
     const image = imageRef.current;
     const canvas = canvasRef.current;
     if (!image || !canvas || !image.naturalWidth || !image.naturalHeight) return;
-    if (canvas.width !== image.naturalWidth || canvas.height !== image.naturalHeight) {
+    const resized = canvas.width !== image.naturalWidth || canvas.height !== image.naturalHeight;
+    if (resized) {
       canvas.width = image.naturalWidth;
       canvas.height = image.naturalHeight;
-      emit();
     }
+    if (initialMaskDataUrl && initialMaskPendingRef.current) {
+      // 미리 칠할 마스크는 한 번만 그린다. 읽지 못하면 빈 마스크를 알린다.
+      initialMaskPendingRef.current = false;
+      const mask = new globalThis.Image();
+      mask.onload = () => {
+        canvasRef.current?.getContext("2d")?.drawImage(mask, 0, 0, canvas.width, canvas.height);
+        emit();
+      };
+      mask.onerror = emit;
+      mask.src = initialMaskDataUrl;
+    } else if (resized) emit();
   };
 
   // 캔버스는 그림과 같이 object-contain으로 그려진다. 포인터도 띠를 뺀 그림 사각형 기준으로 옮긴다.
@@ -144,13 +165,13 @@ export function StudioDirectorMaskEditor({
         <img
           ref={imageRef}
           src={source}
-          alt={translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "수리 마스크를 그릴 현재 후보")}
+          alt={imageAlt ?? translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "수리 마스크를 그릴 현재 후보")}
           onLoad={configure}
           className="absolute inset-0 size-full object-contain"
         />
         <canvas
           ref={canvasRef}
-          aria-label={translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "수리하거나 전경으로 분리할 영역을 칠하는 마스크")}
+          aria-label={maskLabel ?? translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "수리하거나 전경으로 분리할 영역을 칠하는 마스크")}
           onPointerDown={(event) => {
             if (tool !== "brush") {
               smartPointerRef.current = event.button === 0 ? event.pointerId : null;

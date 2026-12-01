@@ -131,6 +131,8 @@ export const STUDIO_AI_PANEL_CONNECTION_REGISTRY: readonly StudioAiPanelConnecti
       "호스트가 studio-ai-client 번역(BYOK) 호출. configured=false면 비활성 + not_configured 고지"),
     E("anime-style", "애니풍 변환", "StudioOnnxAnimeStylePanel", "local-and-optional-provider",
       "기기 경로: studio-onnx-anime-style.convertToAnimeStyleOnDevice(AnimeGANv2 ONNX, 로컬). 클라우드 경로: studio-ai-client.convertImageToAnimeStyle(BYOK), cloudConfigured=false면 그 버튼만 비활성"),
+    E("layer-free-edit", "그림 레이어 AI 지우기·채우기·넓히기", "StudioFreeImageLayerEditDialog", "local-and-optional-provider",
+      "기기 경로: studio-free-image-layer-edit.eraseStudioFreeLayerOnDevice(내용 인식 채우기, 전송 없음, 기본). AI 경로: 같은 모듈이 runStudioFreeImageMaskEdit로 서버 무료 이미지 AI(FLUX.2 klein 참조 편집, 로그인·하루 장수)에 한 번 보냄. 로그인 전이거나 상태 응답의 references가 없거나 장수를 다 쓰면 AI 버튼만 잠김"),
     E("stroke-proposal", "스마트 획 보정 제안", "StudioStrokeProposalReviewPanel / StudioConnectedStrokeProposalPanel", "local",
       "studio-stroke-proposal 로컬 선 보정 알고리즘. 패널 문구로 '생성형 AI가 아닌 기기 내 알고리즘'을 이미 명시"),
     E("stroke-studio", "AI 획 보조 스튜디오", "ai-assist/AiStrokeStudio", "local",

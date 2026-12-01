@@ -13,9 +13,12 @@ import {
 } from "../studio-ai-job";
 import { hydrateStudioPreference } from "../studio-cuttoon-editor/runtime/studio-preference-hydration";
 
+import { translateNow } from "@/shared/lib/i18n";
+
 import {
   MAX_STORED_AI_QUEUE_JOBS,
   parsePersistedQueuePayload,
+  STUDIO_AI_QUEUE_MOVED_SKILLS,
   STUDIO_AI_QUEUE_SKILL_META,
   synthesizeNonDestructiveDraftArtifact,
   type PersistedQueuePayload,
@@ -458,6 +461,10 @@ export function createStudioAiGenerationQueueStore(options: {
       const stepDelayMs = runOptions.stepDelayMs ?? 0;
 
       const defaultRunner: StudioAiQueueJobRunner = async ({ job, signal, reportProgress }) => {
+        // 영역 채우기·캔버스 확장은 그림 레이어 대화 상자로 옮겼다. 자리표시 초안을 만들지 않고 작업 실패로 남긴다.
+        if (STUDIO_AI_QUEUE_MOVED_SKILLS.has(job.skill)) {
+          throw new Error(translateNow("studio.freeImageLayerEdit.queue.relocated", "영역 채우기·캔버스 확장은 그림 레이어의 ‘AI로 지우기·채우기·넓히기’로 옮겼어요. 이 작업은 초안을 만들지 않아요."));
+        }
         for (const checkpoint of [0.28, 0.68, 0.92]) {
           if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
           reportProgress(checkpoint);
