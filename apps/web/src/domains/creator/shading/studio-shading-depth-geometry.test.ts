@@ -12,6 +12,7 @@ import {
   resampleStudioShadingDepth,
   resampleStudioShadingImage,
   sampleStudioShadingNormal,
+  smoothStudioShadingHeightsWithWalls,
   STUDIO_SHADING_SHAPE_DEFAULTS,
   studioShadingLightVector,
   type StudioShadingDepthMap,
@@ -30,6 +31,8 @@ function disc(size: number, radius: number): StudioImageDataLike {
   }
   return { data, width: size, height: size };
 }
+
+const GEOMETRY_REGRESSION_HASHES = ["e629f148", "23577030", "862b453c", "858d8e60"];
 
 function depthMap(size: number, value: (x: number, y: number) => number): StudioShadingDepthMap {
   const data = new Float32Array(size * size);
@@ -172,5 +175,100 @@ describe("다시 표본", () => {
     expect(Array.from(resampleStudioShadingImage(source, 2, 1).data)).toEqual(Array.from(source.data));
     const wide = resampleStudioShadingImage(source, 4, 1);
     expect(Array.from(wide.data.slice(4, 8))).toEqual([50, 25, 10, 255]);
+  });
+});
+
+/** 같은 색 겹침: 몸통 위를 같은 색 팔뚝이 가로지르고, 선화만 둘을 나눈다(REA 10 probe와 같은 모양). */
+function sameColorScene(size: number): { image: StudioImageDataLike; barrier: Uint8Array; upper: number[]; lower: number[] } {
+  const data = new Uint8ClampedArray(size * size * 4);
+  const s = size / 192;
+  const inTorso = (x: number, y: number) => x >= 55 * s && x <= 140 * s && y >= 75 * s && y <= 185 * s;
+  const inArm = (x: number, y: number) => x >= 30 * s && x <= 150 * s && y >= 100 * s && y <= 125 * s;
+  for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) if (inTorso(x, y) || inArm(x, y)) data.set([90, 110, 170, 255], (y * size + x) * 4);
+  // 선: 팔 테두리 두 줄(2px) 중 몸통 안에 든 부분만 그림 안에 있다.
+  const barrier = new Uint8Array(size * size);
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const onEdge = inArm(x, y) && (!inArm(x - 2, y) || !inArm(x + 2, y) || !inArm(x, y - 2) || !inArm(x, y + 2));
+      if (onEdge) barrier[y * size + x] = 1;
+    }
+  }
+  const upper: number[] = [];
+  const lower: number[] = [];
+  const mid = 112.5 * s;
+  for (let y = Math.ceil(103 * s); y <= 122 * s; y += 1) {
+    for (let x = Math.ceil(60 * s); x <= 135 * s; x += 1) {
+      if (barrier[y * size + x]) continue;
+      (y < mid ? upper : lower).push(y * size + x);
+    }
+  }
+  return { image: { data, width: size, height: size }, barrier, upper, lower };
+}
+
+function meanNormalY(field: { readonly normals: Float32Array }, indices: readonly number[]): number {
+  return indices.reduce((sum, index) => sum + (field.normals[index * 3 + 1] ?? 0), 0) / indices.length;
+}
+
+function fnvFloat(values: Float32Array): string {
+  let hash = 0x811c9dc5;
+  for (const byte of new Uint8Array(values.buffer, values.byteOffset, values.byteLength)) hash = Math.imul(hash ^ byte, 0x01000193) >>> 0;
+  return hash.toString(16).padStart(8, "0");
+}
+
+describe("형태 필드 — 선 벽(REA 10회차)", () => {
+  it("선 벽이 없으면 예전 형태 필드와 바이트까지 같다(회귀)", () => {
+    // 기대 해시는 선 벽을 더하기 전 형태 필드(origin/main 96f5406d)로 같은 입력을 돌려 얻었다.
+    const { image } = sameColorScene(96);
+    const none = buildStudioShadingGeometry(image, depthMap(24, (u, v) => u + 0.3 * v), { roundness: 0.6, smoothing: 1.5 });
+    const silhouette = buildStudioShadingGeometry(image, null, STUDIO_SHADING_SHAPE_DEFAULTS);
+    expect([fnvFloat(none.normals), fnvFloat(none.heights), fnvFloat(silhouette.normals), fnvFloat(silhouette.heights)]).toEqual(GEOMETRY_REGRESSION_HASHES);
+    // 마스크 안 선 픽셀이 없는 벽, β = 0은 벽이 없는 것과 같다.
+    const empty = buildStudioShadingGeometry(image, null, STUDIO_SHADING_SHAPE_DEFAULTS, new Uint8Array(96 * 96));
+    expect(fnvFloat(empty.normals)).toBe(fnvFloat(silhouette.normals));
+    const zero = buildStudioShadingGeometry(image, null, { ...STUDIO_SHADING_SHAPE_DEFAULTS, partStrength: 0 }, sameColorScene(96).barrier);
+    expect(fnvFloat(zero.normals)).toBe(fnvFloat(silhouette.normals));
+  });
+
+  it("같은 색으로 겹친 팔을 선으로 나누면 팔 위아래 법선 차가 1.5배 이상 커진다", () => {
+    const { image, barrier, upper, lower } = sameColorScene(192);
+    const plain = buildStudioShadingGeometry(image, null, STUDIO_SHADING_SHAPE_DEFAULTS);
+    const parts = buildStudioShadingGeometry(image, null, STUDIO_SHADING_SHAPE_DEFAULTS, barrier);
+    const plainGap = meanNormalY(plain, upper) - meanNormalY(plain, lower);
+    const partGap = meanNormalY(parts, upper) - meanNormalY(parts, lower);
+    expect(meanNormalY(parts, upper)).toBeGreaterThan(0);
+    expect(meanNormalY(parts, lower)).toBeLessThan(0);
+    expect(partGap).toBeGreaterThanOrEqual(1.5 * plainGap);
+  });
+
+  it("앞 단계는 마스크 밖 벽을 버리고 부위 팽창을 만든다", () => {
+    const { image, barrier } = sameColorScene(96);
+    const outside = new Uint8Array(barrier);
+    outside[0] = 1;
+    const base = prepareStudioShadingGeometry(image, null, outside);
+    expect(base.barrier?.[0]).toBe(0);
+    expect(base.partInflation).not.toBeNull();
+    // 팔 가운데가 선 가까이보다 높고(부위마다 볼록), 선 위는 0이다.
+    const center = base.partInflation?.[56 * 96 + 47] ?? 0;
+    expect(center).toBeGreaterThan(0.5);
+    expect(center).toBeGreaterThan(base.partInflation?.[53 * 96 + 47] ?? 1);
+    expect(base.partInflation?.[50 * 96 + 47]).toBe(0);
+    expect(prepareStudioShadingGeometry(image, null).barrier).toBeNull();
+  });
+
+  it("벽 매끄럽게는 벽 너머로 높이를 번지게 하지 않는다", () => {
+    const width = 24;
+    const height = 6;
+    const walls = new Uint8Array(width * height);
+    for (let y = 0; y < height; y += 1) walls[y * width + 12] = 1;
+    const flat = new Float32Array(width * height).fill(0.5);
+    const stepped = new Float32Array(flat);
+    for (let y = 0; y < height; y += 1) for (let x = 0; x < 12; x += 1) stepped[y * width + x] = x % 2 ? 1 : 0;
+    const a = smoothStudioShadingHeightsWithWalls(flat, walls, width, height, 4);
+    const b = smoothStudioShadingHeightsWithWalls(stepped, walls, width, height, 4);
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 13; x < width; x += 1) expect(Math.abs((a[y * width + x] ?? 0) - (b[y * width + x] ?? 0))).toBeLessThan(1e-6);
+    }
+    // 벽 이쪽은 실제로 매끄러워진다.
+    expect(Math.abs((b[2 * width + 5] ?? 0) - (b[2 * width + 6] ?? 0))).toBeLessThan(0.5);
   });
 });

@@ -289,3 +289,39 @@ describe("buildStudioShadingAssistDraft — AI 입체(depth)·빛 레이어(REA 
     expect(normalizeShadingAssistOptions({ lightLayer: false }).lightLayer).toBeUndefined();
   });
 });
+
+describe("buildStudioShadingAssistDraft — 실루엣 선 벽(REA 10회차)", () => {
+  /** 가로 띠 둘이 붙은 한 덩어리(같은 색). 선 벽은 그 사이 한 줄이다(벽 해상도는 원본의 절반). */
+  function stackedBands(): { source: StudioImageDataLike; walls: { data: Uint8Array; width: number; height: number } } {
+    const source = makeImage(24, 20, [120, 140, 200, 255]);
+    const walls = { data: new Uint8Array(12 * 10), width: 12, height: 10 };
+    for (let x = 0; x < 12; x += 1) walls.data[5 * 12 + x] = 1;
+    return { source, walls };
+  }
+  const options = { shadingModel: "spherical-volume", azimuthDeg: 0, coverage: 55, softness: 20, toneSteps: 0, rimLightStrength: 40, blendMode: "multiply" } as const;
+
+  it("선 벽이 없거나 세기가 0이면 지금과 바이트까지 같고 입력은 그대로다", () => {
+    const { source, walls } = stackedBands();
+    const before = new Uint8ClampedArray(source.data);
+    const plain = buildStudioShadingAssistDraft(source, options);
+    const zero = buildStudioShadingAssistDraft(source, options, null, { ...walls, strength: 0 });
+    const flat = buildStudioShadingAssistDraft(source, { ...options, shadingModel: "linear" }, null, walls);
+    const flatPlain = buildStudioShadingAssistDraft(source, { ...options, shadingModel: "linear" });
+    if (plain.status !== "created" || zero.status !== "created" || flat.status !== "created" || flatPlain.status !== "created") throw new Error("초안 없음");
+    expect(fnv(zero.mask.data)).toBe(fnv(plain.mask.data));
+    expect(fnv(zero.preview.data)).toBe(fnv(plain.preview.data));
+    expect(fnv(flat.mask.data)).toBe(fnv(flatPlain.mask.data));
+    buildStudioShadingAssistDraft(source, options, null, walls);
+    expect(source.data).toEqual(before);
+  });
+
+  it("선 벽이 있으면 벽 양쪽 부위가 각각 들려 위쪽 부위 아래 가장자리에도 그림자가 생긴다", () => {
+    const { source, walls } = stackedBands();
+    const plain = buildStudioShadingAssistDraft(source, options);
+    const parts = buildStudioShadingAssistDraft(source, options, null, walls);
+    if (plain.status !== "created" || parts.status !== "created") throw new Error("초안 없음");
+    // 위쪽 광원: 위 부위의 아래 가장자리(벽 바로 위, y=9)가 벽 없을 때보다 더 어둡다.
+    expect(maskAlphaAt(parts.mask, 12, 9)).toBeGreaterThan(maskAlphaAt(plain.mask, 12, 9));
+    expect(fnv(parts.mask.data)).not.toBe(fnv(plain.mask.data));
+  });
+});
