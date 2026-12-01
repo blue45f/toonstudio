@@ -82,6 +82,8 @@ import {
   CLIP_PASS_THROUGH_COMPOSITE,
   classifyClipLayer,
   clipCompositeModeId,
+  clipCoverageGray,
+  clipExpressionColorMode,
   flattenClipLayerTree,
   type ClipFlatLayer,
 } from "./chunked-sqlite-layer-model";
@@ -236,11 +238,12 @@ function outputBytes(pixels: ClipOffscreenPixels): number {
 }
 
 /**
- * 오프스크린 하나를 풀어 돌려준다. `expect`가 `mask`면 알파 한 평면 형식만, `image`면 색·회색 형식만 받는다. 어긋나는 데이터는 던지지 않고
+ * 오프스크린 하나를 풀어 돌려준다. `expect`가 `mask`면 알파 한 평면 형식만, `image`면 색·회색 형식만 받는다(`coverageGray`가 있으면 알파 한
+ * 평면도 받아 그 회색으로 펼친다: 덮임 정도만 저장된 렌더, 설계 문서 3.6절). 어긋나는 데이터는 던지지 않고
  * 실패 결과로 돌려주어 호출자가 레이어 하나만 `unsupported`로 남기게 한다. 중단 신호(`ClipDocumentError`)만 그대로 던진다. 실패한 해독이
  * 잡았던 출력 예산(살아 있는 버퍼의 합)은 되돌려 주고, 레코드를 훑고 버퍼를 만들고 채우고 푸는 데 쓴 작업량은 되돌려 주지 않는다.
  */
-async function decodeOffscreen(setup: DecodeSetup, expect: "image" | "mask", row: ClipOffscreenRow): Promise<OffscreenOutcome> {
+async function decodeOffscreen(setup: DecodeSetup, expect: "image" | "mask", row: ClipOffscreenRow, coverageGray: number | null): Promise<OffscreenOutcome> {
   if (row.attributeOversized) return failure("clip-offscreen-attribute-oversized", `오프스크린의 Attribute BLOB가 ${CLIP_ATTRIBUTE_MAX_BYTES}바이트를 넘어 읽지 않는다`);
   if (row.attribute === null) return failure("clip-offscreen-attribute-missing", "오프스크린의 Attribute BLOB가 없다");
   let attribute: ClipOffscreenAttribute;
@@ -252,7 +255,7 @@ async function decodeOffscreen(setup: DecodeSetup, expect: "image" | "mask", row
   }
   const layout = resolveClipBlockLayout(attribute);
   const isMaskLayout = layout?.kind === "mask8" || layout?.kind === "mask1";
-  const matches = layout !== null && (expect === "mask" ? isMaskLayout : !isMaskLayout);
+  const matches = layout !== null && (expect === "mask" ? isMaskLayout : !isMaskLayout || coverageGray !== null);
   if (!matches) {
     return failure("clip-offscreen-format", `${expect === "mask" ? "마스크" : "레이어"}에 맞지 않는 블록 형식이다 (채널 순서 0x${attribute.channelOrder.toString(16)}, 바이트 코드 ${attribute.pixelBytesCode})`);
   }
@@ -283,6 +286,7 @@ async function decodeOffscreen(setup: DecodeSetup, expect: "image" | "mask", row
     const steps = stepClipOffscreenDecode({
       attribute,
       payload,
+      coverageGray: expect === "image" ? coverageGray : null,
       reserve: (bytes) => {
         if (setup.budget.decoded + bytes > setup.limits.maxDecodedBytes) throw new ClipBlockError(decodedBudgetMessage(setup.limits), "limit");
         setup.budget.decoded += bytes;
@@ -359,9 +363,9 @@ function safeOrigin(base: number, ...offsets: number[]): number | null {
 // 가져오기
 // ---------------------------------------------------------------------------
 
-/** 저장된 픽셀을 읽는 레이어 종류. 화상 소재·3D는 편집 정보가 아니라 저장된 렌더 캐시만 읽는다. */
-const PIXEL_KINDS: ReadonlySet<ClipLayerKind> = new Set(["raster", "image-material", "model3d"]);
-const CACHE_ONLY_KINDS: ReadonlySet<ClipLayerKind> = new Set(["image-material", "model3d"]);
+/** 저장된 픽셀을 읽는 레이어 종류. 화상 소재·3D·키프레임 레이어는 편집 정보가 아니라 저장된 렌더 캐시만 읽는다. */
+const PIXEL_KINDS: ReadonlySet<ClipLayerKind> = new Set(["raster", "image-material", "model3d", "keyframe"]);
+const CACHE_ONLY_KINDS: ReadonlySet<ClipLayerKind> = new Set(["image-material", "model3d", "keyframe"]);
 /** 글자 묶음(`ClipLayer.text`)을 읽는 종류. 작품 정보 레이어도 같은 텍스트 열을 쓴다(S1 06). */
 const TEXT_KINDS: ReadonlySet<ClipLayerKind> = new Set(["text", "story-info"]);
 /**
@@ -688,7 +692,8 @@ async function decodeTargets(
         for (const index of sharers) fail(index, unreachable, `Offscreen 행 ${offscreenId}가 없다`);
         continue;
       }
-      const outcome = await decodeOffscreen(setup, expect, row);
+      // 같은 오프스크린을 함께 쓰는 레이어는 첫 레이어의 표현색으로 푼다.
+      const outcome = await decodeOffscreen(setup, expect, row, expect === "image" ? clipCoverageGray(flat[sharers[0]!]!.row) : null);
       // 실패하는 오프스크린이 줄줄이 이어져도 중단 신호를 보고 이벤트 루프에 양보한다(성공 쪽은 레이어마다 아래에서 한 번 더 부른다).
       await setup.pace();
       if (!outcome.ok) {
@@ -773,6 +778,7 @@ function buildLayer(
     },
     drawColor: row.drawColor,
     drawColorEnabled: row.drawColorEnabled,
+    expressionColor: row.expressionColor === null ? null : { ...row.expressionColor, mode: clipExpressionColorMode(row.expressionColor.index) },
     extent: outcome.extent,
     colorMode: outcome.colorMode,
     initialPixel: outcome.initialPixel,

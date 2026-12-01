@@ -8,6 +8,8 @@ import {
   CLIP_TEXT_CELL_LIMIT,
   classifyClipLayer,
   clipCompositeModeId,
+  clipCoverageGray,
+  clipExpressionColorMode,
   clipNumberColumn,
   flattenClipLayerTree,
   projectClipLayerRow,
@@ -54,6 +56,8 @@ function row(id: number, overrides: Partial<ClipLayerRow> = {}): ClipLayerRow {
     markers: NO_MARKERS,
     vectorLinks: { stroke: null, fill: null, balloon: null },
     effectsAttached: false,
+    expressionColor: null,
+    keyframeEnabled: false,
     invalidColumns: [],
     visibilityMissing: false,
     ...overrides,
@@ -192,8 +196,8 @@ describe("CLIP_LAYER_COLUMNS", () => {
     expect(modes.get("MainId")).toBe("value");
     expect(modes.get("LayerName")).toBe("value");
     expect(modes.get("FirstLayerObject")).toBe("value");
-    expect(CLIP_LAYER_COLUMNS).toHaveLength(37);
-    expect(new Set(CLIP_LAYER_COLUMNS.map((column) => column.name)).size).toBe(37);
+    expect(CLIP_LAYER_COLUMNS).toHaveLength(41);
+    expect(new Set(CLIP_LAYER_COLUMNS.map((column) => column.name)).size).toBe(41);
     expect(modes.get("DrawToRenderOffscreenType")).toBe("value");
     expect(Object.isFrozen(CLIP_LAYER_COLUMNS)).toBe(true);
   });
@@ -212,7 +216,7 @@ describe("CLIP_LAYER_COLUMNS", () => {
     // 정수 열은 수가 그대로 오고, 잘못 든 BLOB은 16바이트만, TEXT는 빈 글자로 온다(수만 읽으므로 결과는 같다).
     expect(clipNumberColumn("X")).toEqual({ name: "X", limit: 16, textLimit: 0 });
     const values = CLIP_LAYER_COLUMNS.filter((column) => column.mode === undefined && column.name !== "LayerName" && column.name !== "LayerUuid");
-    expect(values).toHaveLength(31);
+    expect(values).toHaveLength(35);
     expect(values.every((column) => column.limit === 16 && column.textLimit === 0)).toBe(true);
     expect(CLIP_ROW_ID_COLUMN).toEqual({ name: "_PW_ID", limit: 16, textLimit: 0 });
     // 캔버스 셀은 칸을 다시 읽을 때 그대로 견주므로 TEXT도 받는다.
@@ -325,6 +329,22 @@ describe("projectClipLayerRow", () => {
     expect(projectClipLayerRow(cellsOf({ MainId: 1, LayerVisibility: "x" }), 100)).toMatchObject({ visibility: 1, visibilityMissing: false, invalidColumns: ["LayerVisibility"] });
   });
 
+  it("표현색: LayerColorTypeIndex가 있으면 번호와 검정·흰색 체크(값이 없으면 켜짐)를 싣고, 없으면 null이다", () => {
+    const colorOf = (cells: Record<string, ClipSqliteValue>) => projectClipLayerRow(cellsOf({ MainId: 1, ...cells }), 100)!.expressionColor;
+
+    expect(colorOf({})).toBeNull();
+    expect(colorOf({ LayerColorTypeIndex: null, LayerColorTypeBlackChecked: 1 })).toBeNull();
+    expect(colorOf({ LayerColorTypeIndex: 2, LayerColorTypeBlackChecked: 1, LayerColorTypeWhiteChecked: 0 })).toEqual({ index: 2, black: true, white: false });
+    expect(colorOf({ LayerColorTypeIndex: 1, LayerColorTypeBlackChecked: 0 })).toEqual({ index: 1, black: false, white: true });
+    expect(colorOf({ LayerColorTypeIndex: 0 })).toEqual({ index: 0, black: true, white: true });
+  });
+
+  it("TimeLineLayerKeyFrameEnabled가 1일 때만 키프레임이 켜졌다고 본다", () => {
+    const keyframe = (value: ClipSqliteValue | undefined) => projectClipLayerRow(cellsOf(value === undefined ? { MainId: 1 } : { MainId: 1, TimeLineLayerKeyFrameEnabled: value }), 100)!.keyframeEnabled;
+
+    expect([1, 0, 2, null, undefined, "1"].map(keyframe)).toEqual([true, false, false, false, false, false]);
+  });
+
   it("LayerEffectAttached가 1일 때만 레이어 효과가 켜졌다고 본다(S1 03)", () => {
     const attached = (value: ClipSqliteValue | undefined) => projectClipLayerRow(cellsOf(value === undefined ? { MainId: 1 } : { MainId: 1, LayerEffectAttached: value }), 100)!.effectsAttached;
 
@@ -366,6 +386,24 @@ describe("classifyClipLayer: 판정 순서", () => {
     expect(classifyClipLayer(row(1, { layerType: 256 }), false)).toBe("other");
     expect(classifyClipLayer(row(1, { layerType: 512 }), false)).toBe("other");
     expect(classifyClipLayer(row(1, { layerType: 8720 }), false)).toBe("other");
+  });
+
+  it("키프레임 레이어는 다른 판정이 모두 빠진 LayerType 0 레이어에 키프레임이 켜졌을 때다(R0 실측)", () => {
+    expect(classifyClipLayer(row(1, { layerType: 0, keyframeEnabled: true }), false)).toBe("keyframe");
+    expect(classifyClipLayer(row(1, { layerType: 2, keyframeEnabled: true }), false)).toBe("keyframe");
+    // 래스터·벡터·폴더에 켜진 키프레임은 종류를 바꾸지 않는다.
+    expect(classifyClipLayer(row(1, { layerType: 1, keyframeEnabled: true }), false)).toBe("raster");
+    expect(classifyClipLayer(row(1, { layerType: 0, keyframeEnabled: true, markers: { ...NO_MARKERS, vectorStroke: true } }), false)).toBe("vector");
+    expect(classifyClipLayer(row(1, { layerType: 0, keyframeEnabled: true, folder: 1 }), false)).toBe("folder");
+    expect(classifyClipLayer(row(1, { layerType: 256, keyframeEnabled: true }), false)).toBe("other");
+  });
+
+  it("표현색 번호는 0 컬러, 1 그레이, 2 모노크롬이고, 덮임 정도로 칠할 회색은 그레이·모노크롬에서 한쪽만 켜졌을 때만 있다", () => {
+    expect([0, 1, 2, 3, -1].map(clipExpressionColorMode)).toEqual(["color", "gray", "monochrome", null, null]);
+    const gray = (index: number, black: boolean, white: boolean) => clipCoverageGray({ expressionColor: { index, black, white } });
+    expect([gray(1, true, false), gray(2, true, false), gray(1, false, true), gray(2, false, true)]).toEqual([0, 0, 255, 255]);
+    expect([gray(1, true, true), gray(2, false, false), gray(0, true, false), gray(3, true, false)]).toEqual([null, null, null, null]);
+    expect(clipCoverageGray({ expressionColor: null })).toBeNull();
   });
 
   it("그린 것이 없는 벡터는 마스크 비트(2)를 뗀 LayerType이 0이고 획 열이 있을 때다", () => {

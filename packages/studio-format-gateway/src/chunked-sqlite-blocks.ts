@@ -358,6 +358,11 @@ export interface ClipOffscreenDecodeRequest {
    * 이 누계가 그 되풀이와 얇은 띠가 블록 수천 개를 푸는 경우를 막는다. 예산을 넘으면 던져도 된다.
    */
   readonly chargeWork?: (bytes: number) => void;
+  /**
+   * 알파 한 평면(마스크 형식) 오프스크린을 이 회색(0~255)의 RGBA8로 펼친다(`kind: "gray"`, 알파는 평면 값). 표현색이 그레이·모노크롬이고
+   * 검정·흰색 가운데 하나만 그리는 레이어의 렌더가 그렇게 저장된다(설계 문서 3.6절, R0 실측). 다른 형식에서는 쓰지 않는다.
+   */
+  readonly coverageGray?: number | null;
 }
 
 /** 블록 하나를 푸는 zlib 스트림에 허용하는 DEFLATE 블록 수. 정상 스트림은 수십 개 안쪽이다(zlib은 수천 심볼마다 블록을 끊는다). */
@@ -426,9 +431,11 @@ export function* stepClipOffscreenDecode(request: ClipOffscreenDecodeRequest): G
   }
 
   const { width, height, columns } = attribute;
-  const isMask = layout.kind === "mask8" || layout.kind === "mask1";
-  const rgba = initialRgba(attribute.initColor);
+  const isAlphaPlane = layout.kind === "mask8" || layout.kind === "mask1";
+  const coverage = isAlphaPlane && request.coverageGray != null ? request.coverageGray & 0xff : null;
+  const isMask = isAlphaPlane && coverage === null;
   const maskInitial = attribute.initColor.hasColor ? attribute.initColor.packedRgba & 0xff : 0;
+  const rgba = coverage === null ? initialRgba(attribute.initColor) : [coverage, coverage, coverage, maskInitial];
   const outputBytes = isMask ? width * height : width * height * 4;
   request.reserve?.(outputBytes);
   request.chargeWork?.(outputBytes);
@@ -466,7 +473,19 @@ export function* stepClipOffscreenDecode(request: ClipOffscreenDecodeRequest): G
     const originY = Math.floor(record.index / columns) * CLIP_BLOCK_EDGE;
     const usableWidth = Math.min(CLIP_BLOCK_EDGE, width - originX);
     const usableHeight = Math.min(CLIP_BLOCK_EDGE, height - originY);
-    if (layout.kind === "mask8") {
+    if (coverage !== null) {
+      // 덮임 정도만 저장된 렌더: 색은 정해진 회색이고 알파가 평면 값이다.
+      for (let y = 0; y < usableHeight; y += 1) {
+        let to = ((originY + y) * width + originX) * 4;
+        for (let x = 0; x < usableWidth; x += 1) {
+          output[to] = coverage;
+          output[to + 1] = coverage;
+          output[to + 2] = coverage;
+          output[to + 3] = layout.kind === "mask1" ? bitAt(block, 0, x, y) * 255 : block[y * CLIP_BLOCK_EDGE + x]!;
+          to += 4;
+        }
+      }
+    } else if (layout.kind === "mask8") {
       for (let y = 0; y < usableHeight; y += 1) {
         output.set(block.subarray(y * CLIP_BLOCK_EDGE, y * CLIP_BLOCK_EDGE + usableWidth), (originY + y) * width + originX);
       }
@@ -530,7 +549,7 @@ export function* stepClipOffscreenDecode(request: ClipOffscreenDecodeRequest): G
   }
 
   return {
-    kind: isMask ? "mask" : layout.kind === "gray8" || layout.kind === "gray1" ? "gray" : "rgba",
+    kind: isMask ? "mask" : coverage !== null || layout.kind === "gray8" || layout.kind === "gray1" ? "gray" : "rgba",
     width,
     height,
     pixels: isMask ? null : output,

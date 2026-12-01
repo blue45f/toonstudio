@@ -644,7 +644,8 @@ export function buildPreflightInputFromClipLayers(
       name: layer.name,
       parentId: layer.parentIndex !== null ? (indexToId.get(layer.parentIndex) ?? null) : null,
       depth: layer.depth,
-      kind: layer.kind === "other" ? "unknown" : layer.kind,
+      // 키프레임 레이어는 저장된 렌더 캐시(래스터)만 읽는다.
+      kind: layer.kind === "other" ? "unknown" : layer.kind === "keyframe" ? "raster" : layer.kind,
       blendMode: layer.compositeMode ?? "normal",
       opacity: layer.opacity,
       visible: layer.visible,

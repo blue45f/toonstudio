@@ -501,6 +501,7 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
       passThrough: false,
       drawColor: null,
       drawColorEnabled: false,
+      expressionColor: null,
       placement: {
         layerOffsetX: 0,
         layerOffsetY: 0,
@@ -558,7 +559,7 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
       visibilityRaw: 1, editLocked: false, transparencyLocked: false, lockRaw: 0, clipToBelow: false, folderFlags: 0, opacity: 1, opacityRaw: 256,
       compositeMode: "normal", compositeRaw: 0, passThrough: false,
       placement: { layerOffsetX: 0, layerOffsetY: 0, renderOffsetX: 0, renderOffsetY: 0, maskOffsetX: 0, maskOffsetY: 0, maskRenderOffsetX: 0, maskRenderOffsetY: 0, drawToRenderOffscreenType: null },
-      drawColor: null, drawColorEnabled: false, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null, vector: null, effectsAttached: false, effects: null, adjustment: null,
+      drawColor: null, drawColorEnabled: false, expressionColor: null, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null, vector: null, effectsAttached: false, effects: null, adjustment: null,
       text: { groups: [group(" 나눔명조 ", "NanumMyeongjo"), group("Jua", "Jua-Regular"), group("나눔명조", null), group(null, "OnlyPostScript"), group("", null), group("A", null)] },
     };
     const raster: ClipLayer = { ...base, index: 1, id: 8, kind: "raster", text: null };
@@ -579,7 +580,7 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
       visibilityRaw: 1, editLocked: false, transparencyLocked: false, lockRaw: 0, clipToBelow: false, folderFlags: 0, opacity: 1, opacityRaw: 256,
       compositeMode: "normal", compositeRaw: 0, passThrough: false,
       placement: { layerOffsetX: 0, layerOffsetY: 0, renderOffsetX: 0, renderOffsetY: 0, maskOffsetX: 0, maskOffsetY: 0, maskRenderOffsetX: 0, maskRenderOffsetY: 0, drawToRenderOffscreenType: null },
-      drawColor: null, drawColorEnabled: false, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null, text: null, vector: null,
+      drawColor: null, drawColorEnabled: false, expressionColor: null, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null, text: null, vector: null,
       effectsAttached: false, effects: null, adjustment: { typeCode: 3, kind: "tone-curve", settings: new Uint8Array(0) },
     };
     const unknown: ClipLayer = { ...base, index: 1, id: 8, adjustment: { typeCode: 12, kind: null, settings: null } };
@@ -608,7 +609,7 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
       visibilityRaw: 1, editLocked: false, transparencyLocked: false, lockRaw: 0, clipToBelow: false, folderFlags: 0, opacity: 1, opacityRaw: 256,
       compositeMode: "normal", compositeRaw: 0, passThrough: false,
       placement: { layerOffsetX: 0, layerOffsetY: 0, renderOffsetX: 0, renderOffsetY: 0, maskOffsetX: 0, maskOffsetY: 0, maskRenderOffsetX: 0, maskRenderOffsetY: 0, drawToRenderOffscreenType: null },
-      drawColor: null, drawColorEnabled: false, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null, text: null, vector: null,
+      drawColor: null, drawColorEnabled: false, expressionColor: null, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null, text: null, vector: null,
       effectsAttached: true, adjustment: null,
       effects: { version: 2, enabled: ["edge", "water-edge"], edge: { enabled: true, width: 7, color: { r: 255, g: 255, b: 255 } } },
     };
@@ -630,6 +631,19 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
       ["clip-11", "clip-layer-effect-water-edge"],
     ]);
     expect(report.fullyCompatibleLayers.map((finding) => finding.layerId)).toEqual(["clip-12", "clip-13"]);
+  });
+
+  it("CLIP 키프레임 레이어는 저장된 렌더 캐시만 읽으므로 래스터로, 판정하지 못한 레이어는 unknown으로 넘긴다", () => {
+    const base: ClipLayer = {
+      index: 0, id: 21, parentIndex: null, depth: 0, kind: "keyframe", layerType: 0, name: "anim", uuid: null, visible: true, effectiveVisible: true,
+      visibilityRaw: 1, editLocked: false, transparencyLocked: false, lockRaw: 0, clipToBelow: false, folderFlags: 0, opacity: 1, opacityRaw: 256,
+      compositeMode: "normal", compositeRaw: 0, passThrough: false,
+      placement: { layerOffsetX: 0, layerOffsetY: 0, renderOffsetX: 0, renderOffsetY: 0, maskOffsetX: 0, maskOffsetY: 0, maskRenderOffsetX: 0, maskRenderOffsetY: 0, drawToRenderOffscreenType: 70 },
+      drawColor: null, drawColorEnabled: false, expressionColor: null, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null,
+      text: null, vector: null, effectsAttached: false, effects: null, adjustment: null,
+    };
+    const input = buildPreflightInputFromClipLayers([base, { ...base, index: 1, id: 22, kind: "other" }], { sourceFileName: "anim.clip" });
+    expect(input.layers.map((layer) => layer.kind)).toEqual(["raster", "unknown"]);
   });
 
   it("대량의 반복 하이픈 적대적 엔티티 ID 입력도 ReDoS 없이 50ms 이내 선형 시간에 정확히 정규화한다 (CodeQL #248)", () => {
