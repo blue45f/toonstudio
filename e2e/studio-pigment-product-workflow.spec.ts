@@ -300,6 +300,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("기본 권리 차단과 자체 안료 선택·SQLite 저장·재열기·원고 입력·내구 저장·PNG/SVG", async ({ page }, testInfo) => {
+  test.setTimeout(240_000); // SQLite, full editor reload, and three real exports use separate readiness checks.
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await page.goto("/studio/assets/brushes/new", { waitUntil: "domcontentloaded" });
