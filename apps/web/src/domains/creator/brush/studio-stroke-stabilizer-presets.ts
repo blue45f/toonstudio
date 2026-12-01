@@ -11,7 +11,7 @@
  *
  * 강도는 엔진 스케일(0..STABILIZER_MAX)로 환산해 둔다. 초안 amount 0..1 기준:
  * subtle 0.18→1.8, pulled-string 0.72→7.2, massive 0.9→9, weighted 0.6→6,
- * speed-smooth 0.55→5.5, precision-ink 0.85→8.5.
+ * speed-smooth 0.55→5.5, fast-strokes 0.6→6(standard), precision-ink 0.85→8.5.
  */
 
 import { STABILIZER_MAX } from "../studio-brush";
@@ -28,6 +28,7 @@ export const STUDIO_STABILIZER_PRESET_IDS = [
   "massive",
   "weighted",
   "speed-smooth",
+  "fast-strokes",
   "precision-ink",
 ] as const;
 
@@ -87,6 +88,16 @@ export const STUDIO_STABILIZER_PRESETS: readonly StudioStabilizerPreset[] = [
     // 초안의 정규화 속도 상한 0.35를 엔진 스케일로 환산: 엔진 적응 모드의
     // 고속 기준 1.8 CSS px/ms × 0.35 ≈ 0.63 → 0.6으로 둔다.
     speedGate: { minSpeed: 0, maxSpeed: 0.6 },
+  },
+  {
+    // ibisPaint 강좌 Stabilizer(lecture no=50) › Real Time › Fast Strokes(빠르게 그을수록 보정이 세짐)의 근사: "느릴 때만"과 같은
+    // 속도 문턱(0.6 CSS px/ms)을 뒤집어, 그보다 빠를 때만(램프 0.08) 보정한다. 연속으로 세지지는 않는다.
+    id: "fast-strokes",
+    label: "빠를 때만",
+    description: "빠르게 그을 때만 보정을 걸고, 천천히 그리면 펜을 바로 따라와요.",
+    mode: "standard",
+    strength: presetStrength(0.6),
+    speedGate: { minSpeed: 0, maxSpeed: 0.6, invert: true },
   },
   {
     id: "precision-ink",

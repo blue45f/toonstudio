@@ -91,7 +91,8 @@ Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
 | 필압 평활(순위 8 일부) | Krita 설명서 [Freehand Brush Tool](https://docs.krita.org/en/reference_manual/tools/freehand_brush.html)(Smoothing › Smooth Pressure: 필압 입력에도 평활을 걸어 굵기 등이 고르게 됨) | 브러시 동역학 `pressureSmoothing`(획을 따라 걸어간 거리 기반 한 극 저역 필터, 인과 적층·일반 계획 공통), "입력원별 반응" 묶음 슬라이더([blue45f/toonstudio#3058](https://github.com/blue45f/toonstudio/pull/3058)). Krita 는 손떨림 보정의 부가 선택이지만 여기서는 브러시별 설정이고 식은 여기서 정함. 모션 필터링·빠른 획 강화·시작점 평균은 아직 |
 | 획마다 보조색 무작위(순위 67 일부) | Procreate 핸드북 v5.4(Brush Studio › Color dynamics › Stroke color jitter › Secondary color: 획마다 기본 색과 보조색 사이의 무작위 색) | 색 동역학 `strokeSecondaryJitter`(획 시드로 정한 0~양 비율을 그 획 모든 dab 의 보조색 섞기로), 색상 변화 및 지터 묶음 슬라이더([blue45f/toonstudio#3059](https://github.com/blue45f/toonstudio/pull/3059)). 도장마다 보조색은 기존 전경/배경색 혼합 지터(기준 비율 둘레 ± 무작위)가 맡고, 색 지터 대상 선택은 아직 |
 | 혼색 희석·물감 양·결 깊이, 흐림 설정 전달 고침(순위 46 나머지) | Procreate 핸드북 v5.4(Brush Studio › Wet Mix › Dilution·Charge·Grade, Attack·Pull) | 혼색 패널 슬라이더 3개: 희석 → 코어 `solventDilution`, 물감 양 → 도장당 소모 0.06 × ((1 − 양) ÷ 0.5)², 결 깊이 → `paperGrainDepth`. Attack·Pull 은 기존 도포량·묻힘율이 맡음. 순위 46 일부 행의 흐림 세 값이 Worker 요청 복사에서 빠져 실제 화면에 적용되지 않던 것을 고치고 요청을 끝까지 거치는 시험을 더함([blue45f/toonstudio#3060](https://github.com/blue45f/toonstudio/pull/3060)). Attack 의 기울기·방위각·배럴 롤 연결은 아직 |
-| 팁 뒤집기 X/Y(순위 68) | Procreate 핸드북 v5.4(Brush Studio › Shape › Flip X·Flip Y), Photoshop 도움말(Shape Dynamics › Flip X·Y Jitter) | 브러시 동역학 `tipFlipX`·`tipFlipY`(도장마다 뒤집을 확률, 1=항상·0.5=무작위), dab `flipX`·`flipY`. 팁 알파 맵을 거울처럼 뒤집어(캐시) 표본 팁·R8 팁·SVG 내보내기가 같은 맵을 그리고, 보조 팁은 합성 전체를 함께 뒤집음. 산포 묶음 슬라이더 2개(이 줄을 더한 PR). 역방향 획에서 뒤집기와 정규 dry-media GPU 경로는 아직 |
+| 팁 뒤집기 X/Y(순위 68) | Procreate 핸드북 v5.4(Brush Studio › Shape › Flip X·Flip Y), Photoshop 도움말(Shape Dynamics › Flip X·Y Jitter) | 브러시 동역학 `tipFlipX`·`tipFlipY`(도장마다 뒤집을 확률, 1=항상·0.5=무작위), dab `flipX`·`flipY`. 팁 알파 맵을 거울처럼 뒤집어(캐시) 표본 팁·R8 팁·SVG 내보내기가 같은 맵을 그리고, 보조 팁은 합성 전체를 함께 뒤집음. 산포 묶음 슬라이더 2개([blue45f/toonstudio#3061](https://github.com/blue45f/toonstudio/pull/3061)). 역방향 획에서 뒤집기와 정규 dry-media GPU 경로는 아직 |
+| 손떨림 보정 빠를 때만(순위 8 일부) | ibisPaint X 강좌 [Stabilizer](https://ibispaint.com/lecture/index.jsp?no=50)(Real Time › Fast Strokes: 빠르게 그을수록 보정이 세짐) | 손떨림 보정 프리셋 "빠를 때만"(표준 강도 6, "느릴 때만"과 같은 0.6 CSS px/ms 문턱을 뒤집은 속도 게이트)(이 줄을 더한 PR). 문턱 위에서 켜지는 근사라 속도에 비례해 연속으로 세지지는 않음. 고정(Constant)과 빠른 획을 한 번에 섞는 조합, 모션 필터링은 아직 |
 
 2026-11-30 main 에는 다른 작업(커밋 `b82d0862a`, "기존 드로잉 엔진을 원고 편집과 브러시 설정에 연결")이 아래 4절의 1·4·5·6·10·12위에
 해당하는 기능을 연결했다: 올가미 지우개(`fill/studio-lasso-eraser.ts`), 틈 메우기 펜과 작은 영역 선택(`selection/studio-gap-repair-pen.ts`·
@@ -115,7 +116,7 @@ Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
 | 5 | 캔버스 위 휴대폰 한 화면 가이드 | CSP | S | 다른 작업이 보기 영역 가이드 연결(3절) |
 | 6 | 브러시별 혼합 모드(그리기 전에 선택) | CSP·Procreate·ibisPaint·Photopea | M | 다른 작업이 브러시 합성 방식 연결(3절) |
 | 7 | 어떤 브러시로든 지우기·문지르기 | CSP·Procreate·MediBang | M | 지우개 프리셋만 |
-| 8 | 손떨림 보정 확장(필압 평활·모션 필터링·빠른 획 강화) | CSP·Procreate·ibisPaint | M | 프리셋 6종, 브러시별 필압 평활(3절) |
+| 8 | 손떨림 보정 확장(필압 평활·모션 필터링·빠른 획 강화) | CSP·Procreate·ibisPaint | M | 프리셋 7종(빠를 때만 포함), 브러시별 필압 평활(3절). 모션 필터링·고정과 빠른 획 조합은 아직 |
 | 9 | 래스터 그라데이션 도구 | ibisPaint | M | 도형·배경 전용 엔진 |
 | 10 | 그라데이션 맵 편집기·사용자 라이브러리 | Procreate·MediBang | M | 다른 작업이 사용자 라이브러리 연결(3절) |
 | 11 | 팁·그레인 만들기 + 무이음 자동 반복 | 네 앱 | M | 등록기 엔진만 |
