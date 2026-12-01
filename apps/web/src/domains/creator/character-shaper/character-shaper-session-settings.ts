@@ -10,8 +10,8 @@ import type { ShaperCameraControlStyle } from "./character-shaper-ui-model";
 import type { Dispatch, SetStateAction } from "react";
 
 export interface CharacterShaperPsdOptions {
+  /** 머리카락을 선·음영·밑색으로 나눈 자기 그룹으로 저장한다. */
   readonly createHairLayer: boolean;
-  readonly extractLuminanceOutline: boolean;
 }
 
 export type CharacterShaperGazeMode = "cam" | "fix" | "light" | "world";
@@ -50,7 +50,7 @@ export function useCharacterShaperSessionSettings() { return useContext(Characte
 /** 단독 출력 도크도 사용 가능하지만 작업실에서는 반드시 공유 provider가 우선한다. */
 export function useCharacterShaperOutputSettings() {
   const shared = useCharacterShaperSessionSettings();
-  const [local, setLocal] = useState<CharacterShaperPsdOptions>({ createHairLayer: true, extractLuminanceOutline: true });
+  const [local, setLocal] = useState<CharacterShaperPsdOptions>({ createHairLayer: true });
   const [exportEdge, setExportEdge] = useState<CharacterExportEdge>(2048);
   const [framing, setFraming] = useState(DEFAULT_CHARACTER_OUTPUT_FRAMING);
   return { psdOptions: shared?.psdOptions ?? local, setPsdOptions: shared?.setPsdOptions ?? setLocal,

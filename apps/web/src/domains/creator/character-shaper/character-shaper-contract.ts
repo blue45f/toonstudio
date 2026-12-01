@@ -444,7 +444,12 @@ export type CharacterSemanticPassId =
   | "flat"
   | "shadow"
   | "highlight"
-  | "line"
+  /** Outer contour: line ink outside the clean silhouette. */
+  | "line-outer"
+  /** Lines inside the silhouette: occlusion edges of the toon outline, or colour edges. */
+  | "line-inner"
+  /** 3D pen strokes drawn on the model surface, rendered on their own. */
+  | "line-ink"
   | "surface-paint"
   | "mask-face"
   | "mask-eyes"

@@ -42,6 +42,7 @@ jobs:
       # 일러스트 팩 무결성 시험(studio-illustration-pack)은 원본 PNG·SOURCE.json·PROMPTS.json 을 디스크에서 읽는다(약 33 MB).
       # Creator Bundle 시험은 공개 JSON·권리 원장을 읽고, PR Nature 시험은 정본 hash가 결박된 JSON 원본도 읽는다.
       # PR의 세 파생 팩은 인증이 유효한 최초 체크아웃에 포함하고 수동 검사는 manifest만 유지한다.
+      # 캐릭터 셰이퍼 gen3d 브리지 시험은 셰이퍼 GLB 8종(assets/3d/shaper)의 바이트·SHA256 을 디스크에서 읽는다.
       - name: Checkout focused ToonStudio source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -56,6 +57,7 @@ jobs:
             /apps/web/public/assets/atelier/
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/ai-starter-pack/' || '' }}
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/*.glb' || '' }}
+            ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/shaper/*.glb' || '' }}
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/wearable-v5-manifest.json' || '' }}
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/refined-v8/*.glb' || '' }}
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/refined-v8/thumbnails/*.png' || '' }}

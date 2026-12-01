@@ -74,14 +74,14 @@ describe("character PSD worker contract", () => {
     })).rejects.toMatchObject({ code: "invalid-request" });
     expect(factory).not.toHaveBeenCalled();
     expect(rgba.byteLength).toBe(width * 4);
-    expect(isCharacterPsdWorkerRequest({ version: 1, kind: "assemble", requestId: 1,
+    expect(isCharacterPsdWorkerRequest({ version: CHARACTER_PSD_WORKER_VERSION, kind: "assemble", requestId: 1,
       title: "narrow", passes: [narrow], skipped: [] })).toBe(false);
 
     const valid = buildCharacterSemanticPsd([pass()], [], { title: "valid" });
     const bytes = new Uint8Array(await valid.blob.arrayBuffer());
     new DataView(bytes.buffer).setUint32(18, width);
     expect(isCharacterPsdHeader(bytes, width, 1)).toBe(false);
-    expect(isCharacterPsdWorkerResponse({ version: 1, kind: "result", requestId: 1,
+    expect(isCharacterPsdWorkerResponse({ version: CHARACTER_PSD_WORKER_VERSION, kind: "result", requestId: 1,
       blob: new Blob([bytes], { type: valid.blob.type }), receipt: { ...valid.receipt, width } })).toBe(false);
   });
 
@@ -105,7 +105,7 @@ describe("character PSD worker contract", () => {
     clean(worker);
   });
 
-  it.each(["beauty", "flat", "line"] as const)("writes actual %s RGB and alpha into the PSD merged preview", async (id) => {
+  it.each(["beauty", "flat", "line-outer"] as const)("writes actual %s RGB and alpha into the PSD merged preview", async (id) => {
     // Exercise opaque, translucent and transparent pixels; unsafe widths 1–2 are rejected below.
     const source = { ...pass(id), width: 4, rgba: new Uint8ClampedArray([
       80, 120, 160, 255, 200, 80, 40, 128, 20, 40, 60, 255, 0, 0, 0, 0,
@@ -152,7 +152,8 @@ describe("character PSD worker contract", () => {
     expect([psd.width, psd.height]).toEqual([4, 1]);
     const character = psd.children?.find((layer) => layer.name === "캐릭터");
     expect(character?.children?.find((layer) => layer.name === "음영")?.blendMode).toBe("multiply");
-    const pixels = character?.children?.find((layer) => layer.name === "밑색")?.children?.[0]?.imageData?.data;
+    const pixels = character?.children?.find((layer) => layer.name === "밑색")?.children
+      ?.find((layer) => layer.name === "피부")?.imageData?.data;
     expect(Array.from(pixels ?? [])).toEqual([80, 120, 160, 128, 200, 80, 40, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     expect(Array.from(character?.mask?.imageData?.data ?? [])).toEqual([
       255, 255, 255, 255, 128, 128, 128, 255, 0, 0, 0, 255, 0, 0, 0, 255,
@@ -175,10 +176,10 @@ describe("character PSD worker contract", () => {
     clean(worker);
   });
 
-  it("admits a real 2K pass and preserves the 14-pass, 224MiB input budget", () => {
+  it("admits a real 2K pass and preserves the 16-pass, 256MiB input budget", () => {
     const rgba = new Uint8ClampedArray(2048 * 2048 * 4);
     expect(() => validateCharacterPsdPasses([{ id: "beauty", width: 2048, height: 2048, rgba }], [], "2K")).not.toThrow();
-    expect(CHARACTER_PSD_MAX_INPUT_BYTES).toBe(234_881_024);
+    expect(CHARACTER_PSD_MAX_INPUT_BYTES).toBe(268_435_456);
     expect(CHARACTER_PSD_MAX_OUTPUT_BYTES).toBe(268_435_456);
   });
 
@@ -218,12 +219,18 @@ describe("character PSD worker contract", () => {
   it("rejects wire versions, arbitrary pass properties and oversized output without huge allocation", () => {
     const request = { version: CHARACTER_PSD_WORKER_VERSION, kind: "assemble", requestId: 1, title: "test", passes: [pass()], skipped: [] };
     expect(isCharacterPsdWorkerRequest(request)).toBe(true);
-    expect(isCharacterPsdWorkerRequest({ ...request, version: 2 })).toBe(false);
+    expect(isCharacterPsdWorkerRequest({ ...request, version: CHARACTER_PSD_WORKER_VERSION + 1 })).toBe(false);
+    // A version-1 request still carrying the removed luminance option is not this protocol.
+    expect(isCharacterPsdWorkerRequest({ ...request, version: 1 })).toBe(false);
+    expect(isCharacterPsdWorkerRequest({ ...request, extractLuminanceOutline: true })).toBe(false);
+    // Whether the lines were extracted travels as a boolean, nothing else.
+    expect(isCharacterPsdWorkerRequest({ ...request, extractedLines: true })).toBe(true);
+    expect(isCharacterPsdWorkerRequest({ ...request, extractedLines: "yes" })).toBe(false);
     expect(isCharacterPsdWorkerRequest({ ...request, passes: [{ ...pass(), width: 1 }] })).toBe(false);
     expect(isCharacterPsdWorkerRequest({ ...request, skipped: [{ pass: "flat", reason: "" }] })).toBe(false);
     class Oversized extends Blob { override get size() { return CHARACTER_PSD_MAX_OUTPUT_BYTES + 1; } }
     const result = buildCharacterSemanticPsd([pass()], [], { title: "test" });
-    expect(isCharacterPsdWorkerResponse({ version: 1, kind: "result", requestId: 1,
+    expect(isCharacterPsdWorkerResponse({ version: CHARACTER_PSD_WORKER_VERSION, kind: "result", requestId: 1,
       ...result, blob: new Oversized([], { type: "image/vnd.adobe.photoshop" }) })).toBe(false);
   });
 });
@@ -241,7 +248,7 @@ describe("character PSD worker lifecycle", () => {
     if (ready) worker.ready();
     controller.abort();
     await expect(pending).rejects.toMatchObject({ name: "AbortError" }); clean(worker);
-    worker.emit({ version: 1, kind: "ready" }); expect(worker.requests).toHaveLength(ready ? 1 : 0);
+    worker.emit({ version: CHARACTER_PSD_WORKER_VERSION, kind: "ready" }); expect(worker.requests).toHaveLength(ready ? 1 : 0);
   });
   it.each([false, true])("timeout terminates startup/assembly (%s)", async (ready) => {
     vi.useFakeTimers(); const worker = new FakeWorker();
@@ -258,14 +265,14 @@ describe("character PSD worker lifecycle", () => {
   });
   it.each(["not-ready", "wrong-id", "duplicate-ready", "receipt-size", "header", "header-dimension", "assembly-error"] as const)("rejects %s responses", async (kind) => {
     const worker = new FakeWorker(); const pending = start(worker);
-    if (kind === "not-ready") worker.emit({ version: 1, kind: "error", requestId: 1, code: "assembly-failed" });
+    if (kind === "not-ready") worker.emit({ version: CHARACTER_PSD_WORKER_VERSION, kind: "error", requestId: 1, code: "assembly-failed" });
     else {
       worker.ready();
       const result = worker.result();
       if (kind === "wrong-id") worker.emit({ ...result, requestId: result.requestId + 1 });
       if (kind === "duplicate-ready") worker.ready();
       if (kind === "receipt-size") worker.emit({ ...result, receipt: { ...result.receipt, width: 1 } });
-      if (kind === "assembly-error") worker.emit({ version: 1, kind: "error", requestId: result.requestId, code: "assembly-failed" });
+      if (kind === "assembly-error") worker.emit({ version: CHARACTER_PSD_WORKER_VERSION, kind: "error", requestId: result.requestId, code: "assembly-failed" });
       if (kind === "header" || kind === "header-dimension") {
         const bytes = new Uint8Array(await result.blob.arrayBuffer());
         if (kind === "header") bytes[0] = 0;

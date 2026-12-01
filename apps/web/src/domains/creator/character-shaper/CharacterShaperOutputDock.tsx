@@ -51,7 +51,8 @@ const DRAWER_BUTTONS: readonly { readonly id: DrawerMode; readonly label: string
 
 const NOTICE_MS = 9000;
 const PSD_PROGRESS_LABELS: Readonly<Record<string, string>> = {
-  beauty: "미리보기", flat: "밑색", shading: "음영·하이라이트", line: "주선",
+  beauty: "미리보기", flat: "밑색", shading: "음영·하이라이트",
+  "line-outer": "외곽선", "line-inner": "내부선", "line-ink": "3D 펜선",
   shadow: "음영", highlight: "하이라이트", "surface-paint": "표면 드로잉",
   "mask-face": "얼굴 마스크", "mask-eyes": "눈 마스크", "mask-hair": "머리카락 마스크",
   "mask-skin": "피부 마스크", "mask-top": "상의 마스크", "mask-bottom": "하의 마스크",
@@ -127,7 +128,7 @@ export function CharacterShaperOutputDock({
   const exportRef = useRef<CharacterExportSession | null>(null);
   const helperLeaseRef = useRef<(() => void) | null>(null);
   const { psdOptions, setPsdOptions, exportEdge, setExportEdge } = useCharacterShaperOutputSettings();
-  const { createHairLayer: psdHairLayerSplit, extractLuminanceOutline: psdLuminanceOutline } = psdOptions;
+  const { createHairLayer: psdHairLayerSplit } = psdOptions;
   const sheetRef = useRef<HTMLDivElement>(null);
   const sheetTriggerRef = useRef<HTMLButtonElement>(null);
   const [running, setRunning] = useState<ExportKind | null>(null);
@@ -224,7 +225,7 @@ export function CharacterShaperOutputDock({
     exportRef.current = session;
     setRunning(kind);
     setNotice(null);
-    setProgress(kind === "png" ? t("studio.r3c04Status.shaper.outputDock.progressPng", "PNG로 굽는 중") : kind === "psd" ? t("studio.r3c04Status.shaper.outputDock.progressPsd", "레이어를 나누는 중 · 밑색 · 음영 · 하이라이트 · 주선") : t("studio.r3c04Status.shaper.outputDock.progressSheet", "다각도 설정화 준비 중"));
+    setProgress(kind === "png" ? t("studio.r3c04Status.shaper.outputDock.progressPng", "PNG로 굽는 중") : kind === "psd" ? t("studio.r3c04Status.shaper.outputDock.progressPsd", "레이어를 나누는 중 · 밑색 · 음영 · 하이라이트 · 선화") : t("studio.r3c04Status.shaper.outputDock.progressSheet", "다각도 설정화 준비 중"));
     void (async () => {
       let releaseHelpers: (() => void) | undefined;
       try {
@@ -298,7 +299,6 @@ export function CharacterShaperOutputDock({
               capture: { gl: capture.gl as never, scene: capture.scene as never, camera: exportCamera },
               vrm: h.vrm, width: size.width, height: size.height, title: modelName,
               createHairLayer: psdHairLayerSplit,
-              extractLuminanceOutline: psdLuminanceOutline,
               screenOutlineScale: framed.screenOutlineScale,
               garmentRoots: sceneInputs.garmentRoots,
               propRoots: sceneInputs.propRoots,
@@ -322,10 +322,7 @@ export function CharacterShaperOutputDock({
           }
           blob = result.blob;
           const skipped = result.receipt.skipped;
-          const shaperPsdFlags = [
-            psdHairLayerSplit ? "헤어 3분할" : null,
-            psdLuminanceOutline ? "휘도 선화(a=1-r)" : null,
-          ].filter(Boolean).join(" · ");
+          const shaperPsdFlags = psdHairLayerSplit ? "머리카락 그룹" : "";
           receipt = {
             tone: skipped.length > 0 ? "info" : "good",
             text: `PSD 레이어 ${result.receipt.layerNames.length}개 저장 · ${size.width}×${size.height}${shaperPsdFlags ? ` · ${shaperPsdFlags}` : ""}${skipped.length > 0 ? ` · 건너뛴 패스 ${skipped.length}개` : ""}`,
@@ -429,7 +426,7 @@ export function CharacterShaperOutputDock({
       type="button"
       disabled={exportBlocked}
       aria-label="PSD 내보내기"
-      title="밑색 · 음영 · 하이라이트 · 주선을 레이어로 나눠 저장합니다"
+      title="밑색 · 음영 · 하이라이트 · 선화(외곽선 · 내부선 · 3D 펜선)를 레이어로 나눠 저장합니다"
       onClick={exportPsd}
       className={icon ? ICON_BUTTON : BUTTON}
     >
@@ -454,26 +451,14 @@ export function CharacterShaperOutputDock({
       <label className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-card px-2.5 text-[0.7rem] font-semibold text-fg-2">
         <input
           type="checkbox"
-          aria-label="헤어 분리 (Base · Shadow · Line)"
+          aria-label="머리카락 그룹 분리 (선 · 음영 · 밑색)"
           data-testid="shaper-dock-psd-hair-split"
           checked={psdHairLayerSplit}
           disabled={exportBlocked}
           onChange={(event) => setPsdOptions({ ...psdOptions, createHairLayer: event.currentTarget.checked })}
           className={cn("size-4 accent-accent", STUDIO_FOCUS_RING)}
         />
-        헤어 분리 (Base · Shadow · Line)
-      </label>
-      <label className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-card px-2.5 text-[0.7rem] font-semibold text-fg-2">
-        <input
-          type="checkbox"
-          aria-label="선화 휘도 알파 추출 (a=1-r)"
-          data-testid="shaper-dock-psd-outline-alpha"
-          checked={psdLuminanceOutline}
-          disabled={exportBlocked}
-          onChange={(event) => setPsdOptions({ ...psdOptions, extractLuminanceOutline: event.currentTarget.checked })}
-          className={cn("size-4 accent-accent", STUDIO_FOCUS_RING)}
-        />
-        선화 휘도 알파 추출 (a=1-r)
+        머리카락 그룹 분리 (선 · 음영 · 밑색)
       </label>
     </div>
     {framing.aspect !== "viewport" ? <p className="text-[0.65rem] text-fg-3">{fileTarget

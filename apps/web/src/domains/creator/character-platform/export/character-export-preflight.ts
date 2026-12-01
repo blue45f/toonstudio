@@ -28,9 +28,10 @@ export interface CharacterExportPreflightWarning {
   readonly message: string;
 }
 
-export interface ShaperHairThreeLayerPlan {
-  readonly layerId: "hair-base" | "hair-shadow" | "hair-line";
-  readonly psdLayerName: "Hair Base" | "Hair Shadow" | "Hair Line";
+/** One layer of the hair's own PSD group, top to bottom as the PSD stores them. */
+export interface CharacterHairGroupLayerPlan {
+  readonly layerId: "hair-line" | "hair-shadow" | "hair-base";
+  readonly psdLayerName: string;
   readonly blendMode: "normal" | "multiply";
   readonly clippingMaskToBase: boolean;
 }
@@ -55,8 +56,8 @@ export interface CharacterExportPreflight {
   readonly skippedCount: number;
   readonly compatibility: CharacterCompatibilityReport;
   readonly warnings: readonly CharacterExportPreflightWarning[];
-  readonly shaperHairThreeLayers?: readonly ShaperHairThreeLayerPlan[];
-  readonly shaperLuminanceOutlineFormula?: "a = 1 - r";
+  /** The hair group layers the PSD will carry; empty when the hair is not split off. */
+  readonly hairGroupLayers: readonly CharacterHairGroupLayerPlan[];
 }
 
 export interface CreateCharacterExportPreflightInput {
@@ -69,7 +70,6 @@ export interface CreateCharacterExportPreflightInput {
   readonly hasSurfacePaint?: boolean;
   readonly canonical?: boolean;
   readonly createHairLayer?: boolean;
-  readonly extractLuminanceOutline?: boolean;
 }
 
 export class CharacterExportPreflightError extends Error {
@@ -91,7 +91,9 @@ const PASS_LABELS: Readonly<Record<CharacterSemanticPassId, string>> = Object.fr
   flat: "밑색 전체",
   shadow: "음영",
   highlight: "하이라이트",
-  line: "주선",
+  "line-outer": "외곽선",
+  "line-inner": "내부선",
+  "line-ink": "3D 펜선",
   "surface-paint": "표면 채색",
   "mask-face": "얼굴",
   "mask-eyes": "눈",
@@ -108,7 +110,9 @@ const PSD_PASS_ORDER: readonly CharacterSemanticPassId[] = Object.freeze([
   "flat",
   "shadow",
   "highlight",
-  "line",
+  "line-outer",
+  "line-inner",
+  "line-ink",
   "surface-paint",
   "mask-face",
   "mask-eyes",
@@ -177,7 +181,12 @@ function psdPassPlan(
     if (hasSurfacePaint === true) return plan(pass, "planned", "현재 표면 채색 레이어를 저장합니다.");
     return plan(pass, "conditional", "표면 채색 픽셀이 있을 때만 레이어를 만듭니다.");
   }
-  if (pass === "flat" || pass === "shadow" || pass === "highlight" || pass === "line") {
+  if (pass === "line-ink") {
+    return ready
+      ? plan(pass, "conditional", "모델 위에 그린 3D 펜선이 보일 때만 레이어를 만듭니다.")
+      : plan(pass, "skipped", "캐릭터 렌더가 아직 준비되지 않았습니다.");
+  }
+  if (pass === "flat" || pass === "shadow" || pass === "highlight" || pass === "line-outer" || pass === "line-inner") {
     return ready
       ? plan(pass, "conditional", "현재 재질과 렌더 상태에서 유효한 픽셀이 있을 때 생성합니다.")
       : plan(pass, "skipped", "캐릭터 렌더가 아직 준비되지 않았습니다.");
@@ -254,7 +263,7 @@ export function createCharacterExportPreflight(
   if (input.format === "psd" && input.createHairLayer !== false) {
     warnings.push({ code: "hair-split-conditional", message: hairPass?.status === "skipped"
       ? `헤어 분리 생략: ${hairPass.reason}`
-      : "실제 밑색과 보이는 헤어 영역이 있을 때만 Base·Shadow를 분리합니다. 없는 패스는 생략하며 추출 Line은 중복 합성을 막도록 기본 숨김입니다." });
+      : "실제 밑색과 보이는 머리카락이 있을 때만 머리카락 그룹(선 · 음영 · 밑색)을 나눕니다. 머리 위 안쪽 선은 그 그룹으로 옮겨 겹치지 않습니다." });
   }
 
   return Object.freeze({
@@ -271,67 +280,18 @@ export function createCharacterExportPreflight(
     skippedCount,
     compatibility,
     warnings: Object.freeze(warnings),
-    shaperHairThreeLayers: input.format === "psd" && input.createHairLayer !== false && hairPass?.status !== "skipped"
-      ? planShaperHairThreeLayerSplit(true)
+    hairGroupLayers: input.format === "psd" && input.createHairLayer !== false && hairPass?.status !== "skipped"
+      ? CHARACTER_HAIR_GROUP_LAYERS
       : Object.freeze([]),
-    shaperLuminanceOutlineFormula: input.extractLuminanceOutline !== false ? "a = 1 - r" : undefined,
   });
 }
 
-/**
- * SHAPER `PsdWriter::ExtractOutline` (`0x060002ac`) 내재화:
- * 흰색 배경 위에 렌더링된 선화 패스의 R 채널 휘도를 반전(`a = 1 - r`)하여
- * 순수 투명 배경의 잉크 레이어 알파(`alphaByte`)와 선 색상(`lineColorRgb`)으로 변환한다.
- */
-export function extractShaperOutlineLuminanceToAlpha(
-  rgbaPixels: Uint8ClampedArray | Uint8Array,
-  lineColorRgb: readonly [number, number, number] = [0, 0, 0],
-): Uint8ClampedArray {
-  const out = new Uint8ClampedArray(rgbaPixels.length);
-  const rLine = Math.max(0, Math.min(255, Math.round(lineColorRgb[0])));
-  const gLine = Math.max(0, Math.min(255, Math.round(lineColorRgb[1])));
-  const bLine = Math.max(0, Math.min(255, Math.round(lineColorRgb[2])));
-  for (let i = 0; i + 3 < rgbaPixels.length; i += 4) {
-    const rNorm = rgbaPixels[i]! / 255;
-    const srcAlpha = rgbaPixels[i + 3]! / 255;
-    const inkAlpha = Math.max(0, Math.min(1, (1 - rNorm) * srcAlpha));
-    out[i] = rLine;
-    out[i + 1] = gLine;
-    out[i + 2] = bLine;
-    out[i + 3] = Math.round(inkAlpha * 255);
-  }
-  return out;
-}
-
-/**
- * SHAPER `PsdWriter::WritePSD` (`0x060002aa`) `createHairLayer` 3-레이어 분리 규칙 내재화:
- * 헤어 영역을 `Hair Base`(밑색 Normal), `Hair Shadow`(음영 Multiply 클리핑), `Hair Line`(선화 Normal) 3개 레이어로 분리한다.
- */
-export function planShaperHairThreeLayerSplit(
-  createHairLayer: boolean = true,
-): readonly ShaperHairThreeLayerPlan[] {
-  if (!createHairLayer) return Object.freeze([]);
-  return Object.freeze([
-    {
-      layerId: "hair-base",
-      psdLayerName: "Hair Base",
-      blendMode: "normal",
-      clippingMaskToBase: false,
-    },
-    {
-      layerId: "hair-shadow",
-      psdLayerName: "Hair Shadow",
-      blendMode: "multiply",
-      clippingMaskToBase: true,
-    },
-    {
-      layerId: "hair-line",
-      psdLayerName: "Hair Line",
-      blendMode: "normal",
-      clippingMaskToBase: true,
-    },
-  ]);
-}
+/** The hair group the PSD assembler builds (`buildCharacterHairGroup`), in panel order. */
+export const CHARACTER_HAIR_GROUP_LAYERS: readonly CharacterHairGroupLayerPlan[] = Object.freeze([
+  { layerId: "hair-line", psdLayerName: "머리 선", blendMode: "normal", clippingMaskToBase: true },
+  { layerId: "hair-shadow", psdLayerName: "머리 음영", blendMode: "multiply", clippingMaskToBase: true },
+  { layerId: "hair-base", psdLayerName: "머리 밑색", blendMode: "normal", clippingMaskToBase: false },
+]);
 
 /**
  * SHAPER `PresetManager::CheckAsset` (`0x0600028a`) 내재화:
