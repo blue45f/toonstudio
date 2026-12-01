@@ -420,16 +420,23 @@ function stylizeFrom(
   return { strength: st.strength, detail };
 }
 
-// blurFx 필드 되읽기 — 지정 타입이고 strength>0일 때만.
+// blurFx 필드 되읽기 — 지정 타입이고 strength>0일 때만. 스핀·줌 중심은 없으면 가운데(50%).
 function blurFxFrom(
   image: ImageFilterFields,
   type: "spin" | "zoom",
-): { strength: number; radius: number } | null {
+): { strength: number; radius: number; centerX: number; centerY: number } | null {
   const bf = image.blurFx;
   if (!bf || bf.type !== type) return null;
   if (typeof bf.strength !== "number" || !Number.isFinite(bf.strength) || bf.strength <= 0) return null;
   const radius = typeof bf.radius === "number" && Number.isFinite(bf.radius) ? bf.radius : 12;
-  return { strength: bf.strength, radius };
+  return { strength: bf.strength, radius, centerX: clampTo(bf.centerX, 0, 100, 50), centerY: clampTo(bf.centerY, 0, 100, 50) };
+}
+
+/** 스핀·줌 중심 패치(CSP 방사·줌 흐림의 중심점) — 가운데(50%)면 생략해 예전 패치와 같은 모양을 낸다. */
+function blurCenterPatch(values: StudioFilterPackValues): { centerX?: number; centerY?: number } {
+  const centerX = clampToInt(values.centerX, 0, 100, 50);
+  const centerY = clampToInt(values.centerY, 0, 100, 50);
+  return { ...(centerX !== 50 ? { centerX } : {}), ...(centerY !== 50 ? { centerY } : {}) };
 }
 
 // 솔라라이즈 임계값 ↔ stylize.detail 변환(엔진: threshold = 128 - (detail-3)*10, 64..192 클램프).
@@ -445,6 +452,8 @@ function solarizeThresholdFromDetail(detail: number): number {
     128,
   );
 }
+
+const BLUR_CENTER_SLIDERS = [slider("centerX", "중심 X", 0, 100, "%"), slider("centerY", "중심 Y", 0, 100, "%")] as const;
 
 export const STUDIO_FILTER_PACK_DEFS: Readonly<
   Record<StudioFilterPackKind, StudioFilterPackDef>
@@ -463,38 +472,26 @@ export const STUDIO_FILTER_PACK_DEFS: Readonly<
   "radial-blur": {
     kind: "radial-blur",
     label: "방사형 블러",
-    params: [slider("strength", "세기", 1, 100, "%"), slider("angle", "회전 각도", 1, 40, "°")],
-    defaults: { strength: 60, angle: 12 },
+    params: [slider("strength", "세기", 1, 100, "%"), slider("angle", "회전 각도", 1, 40, "°"), ...BLUR_CENTER_SLIDERS],
+    defaults: { strength: 60, angle: 12, centerX: 50, centerY: 50 },
     fromImage: (image) => {
       const bf = blurFxFrom(image, "spin");
-      return bf ? { strength: bf.strength, angle: bf.radius } : null;
+      return bf ? { strength: bf.strength, angle: bf.radius, centerX: bf.centerX, centerY: bf.centerY } : null;
     },
-    toPatch: (values) => ({
-      blurFx: {
-        type: "spin",
-        strength: clampToInt(values.strength, 1, 100, 60),
-        radius: clampToInt(values.angle, 1, 40, 12),
-        angle: 0,
-      },
-    }),
+    toPatch: (values) => ({ blurFx: { type: "spin", strength: clampToInt(values.strength, 1, 100, 60),
+      radius: clampToInt(values.angle, 1, 40, 12), angle: 0, ...blurCenterPatch(values) } }),
   },
   "zoom-blur": {
     kind: "zoom-blur",
     label: "줌 블러",
-    params: [slider("strength", "세기", 1, 100, "%"), slider("amount", "줌 거리", 1, 40, "%")],
-    defaults: { strength: 60, amount: 16 },
+    params: [slider("strength", "세기", 1, 100, "%"), slider("amount", "줌 거리", 1, 40, "%"), ...BLUR_CENTER_SLIDERS],
+    defaults: { strength: 60, amount: 16, centerX: 50, centerY: 50 },
     fromImage: (image) => {
       const bf = blurFxFrom(image, "zoom");
-      return bf ? { strength: bf.strength, amount: bf.radius } : null;
+      return bf ? { strength: bf.strength, amount: bf.radius, centerX: bf.centerX, centerY: bf.centerY } : null;
     },
-    toPatch: (values) => ({
-      blurFx: {
-        type: "zoom",
-        strength: clampToInt(values.strength, 1, 100, 60),
-        radius: clampToInt(values.amount, 1, 40, 16),
-        angle: 0,
-      },
-      }),
+    toPatch: (values) => ({ blurFx: { type: "zoom", strength: clampToInt(values.strength, 1, 100, 60),
+      radius: clampToInt(values.amount, 1, 40, 16), angle: 0, ...blurCenterPatch(values) } }),
   },
   "lens-blur": {
     kind: "lens-blur",

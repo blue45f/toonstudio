@@ -9,3 +9,5 @@
 - 사용자 작업 중단을 막기 위해 저장·동기화·업로드의 재개 가능성을 검토한다.
 - 최소 검증은 `pnpm harness:verify`와 `pnpm mobile:doctor`다.
 - 네이티브 미디어 변경은 `pnpm verify:mobile-native-media`를 실행한다.
+- 스토어 출시 준비 변경은 `pnpm verify:mobile-store-release`를 실행한다.
+  출시 키스토어, `keystore.properties`, `google-services.json`은 절대 커밋하지 않는다.

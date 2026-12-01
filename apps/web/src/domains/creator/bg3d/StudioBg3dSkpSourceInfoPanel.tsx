@@ -8,6 +8,8 @@ import type { StudioBg3dSkpSceneSource, StudioBg3dSkpSceneSourceReason } from ".
 import type { StudioBg3dReadSkpSceneSource, StudioBg3dSkpSourceSelection } from "./studio-bg3d-skp-source-read-command";
 import type { StudioBg3dApplySkpSourceCamera } from "./studio-bg3d-skp-camera-restore-types";
 
+import "./studio-bg3d-panels-i18n";
+
 export interface StudioBg3dSkpSourceInfoPanelProps {
   readonly disabled?: boolean;
   readonly selection?: StudioBg3dSkpSourceSelection;

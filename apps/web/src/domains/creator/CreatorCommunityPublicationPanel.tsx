@@ -4,7 +4,6 @@ import {
   ExternalLink,
   Flag,
   Globe2,
-  Plus,
   Save,
   ShieldCheck,
   Trash2,
@@ -19,7 +18,7 @@ import { CreatorAiTrainingConsentField } from "./ai-training-consent/CreatorAiTr
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useT } from "@/shared/lib/i18n";
-import { cn, relativeDate } from "@/shared/lib/utils";
+import { cn } from "@/shared/lib/utils";
 
 import "./studio-panel-status-i18n";
 import {
@@ -39,12 +38,9 @@ import {
   type CreatorCommunityFeedbackTopic,
   type CreatorCommunityMetadata,
   type CreatorCommunityProvenance,
-  type CreatorCommunityReleaseSummary,
 } from "@/shared/lib/creator-community-publication-contract";
 import {
-  createWorkRelease,
   listExternalPublications,
-  listWorkReleases,
   removeExternalPublication,
   reportWork,
   saveExternalPublication,
@@ -52,6 +48,7 @@ import {
   type WorkDetail,
   type WorkReportReason,
 } from "@/platform/creator-client";
+import { CreatorCommunityPublicationReleases } from "./publish/CreatorCommunityPublicationReleases";
 
 const DESCRIPTOR_LABEL: Record<CreatorCommunityContentDescriptor, string> = {
   violence: "폭력",
@@ -86,14 +83,6 @@ const PLATFORM_LABEL: Record<CreatorCommunityExternalPlatform, string> = {
   other: "기타",
 };
 
-const RELEASE_STATE_LABEL = {
-  review: "승인 검토",
-  approved: "게시 준비",
-  published: "공개됨",
-  superseded: "이전 버전",
-  withdrawn: "철회됨",
-} as const;
-
 function toggleValue<Value extends string>(
   values: readonly Value[],
   value: Value,
@@ -117,15 +106,14 @@ export function CreatorCommunityPublicationPanel({
   );
   const [open, setOpen] = useState(false);
   const [metadata, setMetadata] = useState<CreatorCommunityMetadata>(initialMetadata);
-  const [releases, setReleases] = useState<CreatorCommunityReleaseSummary[]>([]);
   const [external, setExternal] = useState<CreatorCommunityExternalPublication[]>([]);
   const [saving, setSaving] = useState(false);
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [platform, setPlatform] = useState<CreatorCommunityExternalPlatform>("naver");
   const [externalUrl, setExternalUrl] = useState("");
-  const [creatingRelease, setCreatingRelease] = useState(false);
   const [savingExternal, setSavingExternal] = useState(false);
+  // 외부 연재 이력 폼이 기본 릴리스로 쓰는 최신 릴리스 ID(릴리스 섹션에서 알림).
+  const [latestReleaseId, setLatestReleaseId] = useState<string | undefined>(undefined);
   const metadataIssues = useMemo(
     () => validateCreatorCommunityMetadata(metadata, {
       format: work.format,
@@ -140,16 +128,10 @@ export function CreatorCommunityPublicationPanel({
     if (!open) return;
     let alive = true;
     const controller = new AbortController();
-    setLoading(true);
     setError(null);
-    Promise.all([
-      listWorkReleases(work.id, controller.signal),
-      listExternalPublications(work.id, controller.signal),
-    ])
-      .then(([releaseItems, externalItems]) => {
-        if (!alive) return;
-        setReleases(releaseItems);
-        setExternal(externalItems);
+    listExternalPublications(work.id, controller.signal)
+      .then((externalItems) => {
+        if (alive) setExternal(externalItems);
       })
       .catch((caught: unknown) => {
         if (!alive || controller.signal.aborted) return;
@@ -158,9 +140,6 @@ export function CreatorCommunityPublicationPanel({
             ? caught.message
             : t("studio.panelStatus.communityPublication.loadFailed", "발행 정보를 불러오지 못했어요."),
         );
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
       });
     return () => {
       alive = false;
@@ -194,24 +173,6 @@ export function CreatorCommunityPublicationPanel({
     }
   }
 
-  async function createRelease() {
-    if (creatingRelease) return;
-    setCreatingRelease(true);
-    setError(null);
-    try {
-      const created = await createWorkRelease(work.id);
-      setReleases((current) => [created, ...current.filter((item) => item.id !== created.id)]);
-    } catch (caught) {
-      setError(
-        caught instanceof Error
-          ? caught.message
-          : t("studio.panelStatus.communityPublication.releaseCreateFailed", "릴리스를 만들지 못했어요."),
-      );
-    } finally {
-      setCreatingRelease(false);
-    }
-  }
-
   async function addExternalPublication() {
     const url = externalUrl.trim();
     if (!url || savingExternal) return;
@@ -221,7 +182,7 @@ export function CreatorCommunityPublicationPanel({
       const saved = await saveExternalPublication(work.id, {
         platform,
         externalUrl: url,
-        releaseId: releases[0]?.id,
+        releaseId: latestReleaseId,
         status: "published",
       });
       setExternal((current) => [saved, ...current.filter((item) => item.id !== saved.id)]);
@@ -472,57 +433,11 @@ export function CreatorCommunityPublicationPanel({
             </span>
           </div>
 
-          <div className="border-t border-line pt-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <div>
-                <h3 className="text-xs font-semibold text-fg">불변 릴리스</h3>
-                <p className="mt-0.5 text-[0.7rem] text-fg-3">
-                  현재 저장본을 외부 배포와 검수에 쓸 수 있게 고정해요.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={createRelease}
-                disabled={creatingRelease}
-                className={buttonClass({ size: "sm", variant: "outline", className: "ml-auto gap-1.5" })}
-              >
-                <Plus size={14} />
-                {creatingRelease
-                  ? t("studio.panelStatus.communityPublication.creating", "생성 중…")
-                  : "현재 저장본 릴리스"}
-              </button>
-            </div>            {loading ? (
-              <div className="skeleton mt-3 h-16 rounded-lg" aria-hidden />
-            ) : releases.length > 0 ? (
-              <div className="mt-3 space-y-2">
-                {releases.slice(0, 6).map((release) => (
-                  <div
-                    key={release.id}
-                    className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-line bg-canvas px-3 py-2 text-xs"
-                  >
-                    <span className="font-semibold text-fg">v{release.releaseNo}</span>
-                    <span className="text-fg-2">revision {release.workRevision}</span>
-                    <span className="rounded-full bg-raised px-2 py-0.5 text-[0.7rem] text-fg-2">
-                      {RELEASE_STATE_LABEL[release.state]}
-                    </span>
-                    <span className="ml-auto text-[0.7rem] text-fg-3">
-                      {relativeDate(release.createdAt)}
-                    </span>
-                    <code className="w-full truncate text-[0.65rem] text-fg-3">
-                      sha256:{release.fingerprint.slice(0, 16)}…
-                    </code>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="mt-3 rounded-lg border border-dashed border-line px-3 py-4 text-center text-xs text-fg-3">
-                {t(
-                  "studio.panelStatus.communityPublication.releasesEmpty",
-                  "아직 릴리스가 없어요. 저장을 마친 뒤 현재 저장본을 고정해 보세요.",
-                )}
-              </p>
-            )}
-          </div>
+          <CreatorCommunityPublicationReleases
+            work={work}
+            onUpdated={onUpdated}
+            onLatestReleaseId={setLatestReleaseId}
+          />
 
           <div className="border-t border-line pt-4">
             <div className="flex items-center gap-2">
@@ -556,14 +471,14 @@ export function CreatorCommunityPublicationPanel({
               <button
                 type="button"
                 onClick={addExternalPublication}
-                disabled={!externalUrl.trim() || savingExternal || releases.length === 0}
+                disabled={!externalUrl.trim() || savingExternal || !latestReleaseId}
                 className={buttonClass({ size: "sm", variant: "outline", className: "h-10 gap-1.5" })}
               >
                 <ExternalLink size={14} />
                 기록
               </button>
             </div>
-            {releases.length === 0 && (
+            {!latestReleaseId && (
               <p className="mt-2 text-[0.7rem] text-fg-3">
                 외부 게시 주소를 기록하려면 먼저 현재 저장본의 릴리스를 생성해 주세요.
               </p>

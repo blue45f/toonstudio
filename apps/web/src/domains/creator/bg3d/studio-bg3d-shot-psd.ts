@@ -27,8 +27,8 @@ export function buildStudioBg3dShotLayeredPsd(
     if (seenRoles.has(layer.role)) throw new TypeError("3D 컷 PSD 레이어 role이 중복됐어요.");
     seenRoles.add(layer.role);
   }
-  // LT uses back-to-front paint order; PSD children use panel top-to-bottom order.
-  const children: Layer[] = [...layers].reverse().map((layer) => {
+  // Native PSD records are bottom-first, matching the LT back-to-front paint order.
+  const children: Layer[] = layers.map((layer) => {
     const name = LAYER_NAMES[layer.role];
     if (!name) throw new TypeError("컷 배치 PSD는 이 LT 레이어 역할을 지원하지 않아요.");
     return {

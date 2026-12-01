@@ -38,6 +38,8 @@ import type { StudioLtVectorLineConversion } from "./studio-lt-convert-vector";
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
+import "./studio-lt-convert-i18n";
+
 export type StudioLtConvertSourceStatus =
   | "idle"
   | "capturing"

@@ -63,7 +63,7 @@ describe("AdminBusinessInquiries 상태 표면 (관리자 킷)", () => {
     expect(screen.getAllByRole("status", { name: "불러오는 중" }).length).toBeGreaterThan(0);
     pending.resolve({ items: [], total: 0 });
     // 성공했지만 비어 있는 결과는 오류가 아니라 빈 상태로 표시된다.
-    expect(await screen.findByText("해당 상태의 문의가 없습니다.")).toBeTruthy();
+    expect(await screen.findByText("해당 상태의 문의가 없어요.")).toBeTruthy();
     expect(await screen.findByText("해당 상태의 기업 인증 요청이 없어요.")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -79,7 +79,7 @@ describe("AdminBusinessInquiries 상태 표면 (관리자 킷)", () => {
     render(<AdminBusinessInquiries />);
     expect(await within(screen.getByRole("region", { name: "비즈니스 문의" })).findByRole("alert")).toBeTruthy();
     expect(screen.getByText("비즈니스 문의를 불러오지 못했어요.")).toBeTruthy();
-    expect(screen.queryByText("해당 상태의 문의가 없습니다.")).toBeNull();
+    expect(screen.queryByText("해당 상태의 문의가 없어요.")).toBeNull();
   });
 });
 
@@ -130,7 +130,7 @@ describe("비공개 고객 상담 관리자", () => {
     expect(within(screen.getByRole("log")).getByRole("list")).toBeTruthy();
     fireEvent.change(screen.getByRole("textbox", { name: "상담원 답변" }), { target: { value: "버전 복구 메뉴에서 저장 이력을 확인해 주세요." } });
     fireEvent.click(screen.getByRole("button", { name: "답변 보내기" }));
-    expect(await screen.findByText("상담원 답변을 보냈습니다.")).toBeTruthy();
+    expect(await screen.findByText("상담원 답변을 보냈어요.")).toBeTruthy();
     expect(post).toHaveBeenCalledWith(`/admin/support/conversations/${firstConversation.id}/messages`, {
       content: "버전 복구 메뉴에서 저장 이력을 확인해 주세요.",
       clientMessageId: expect.stringMatching(/^[\da-f-]{36}$/u),
@@ -149,7 +149,7 @@ describe("비공개 고객 상담 관리자", () => {
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect((textarea as HTMLTextAreaElement).value).toBe("재시도할 상담원 답변");
     fireEvent.click(screen.getByRole("button", { name: "답변 보내기" }));
-    await screen.findByText("상담원 답변을 보냈습니다.");
+    await screen.findByText("상담원 답변을 보냈어요.");
     expect(post.mock.calls[0][1]).toEqual(post.mock.calls[1][1]);
   });
 
@@ -202,7 +202,7 @@ describe("비공개 고객 상담 관리자", () => {
     await openFirstConversation();
     fireEvent.change(screen.getByRole("textbox", { name: "상담원 답변" }), { target: { value: "비공개 답변 초안" } });
     fireEvent.click(screen.getByRole("button", { name: "답변 보내기" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("관리자 권한을 확인할 수 없습니다");
+    expect((await screen.findByRole("alert")).textContent).toContain("관리자 권한을 확인할 수 없어요");
     expect(screen.queryByRole("log")).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByText(firstConversation.subject)).toBeNull();
@@ -237,7 +237,7 @@ describe("비공개 고객 상담 관리자", () => {
     fireEvent.click(screen.getByRole("button", { name: "고객 상담 다음 페이지" }));
     await screen.findByRole("button", { name: /브러시 설정 문의/u });
     fireEvent.change(screen.getByRole("combobox", { name: "고객 상담 상태" }), { target: { value: "open" } });
-    await screen.findByText("해당 상태의 고객 상담이 없습니다.");
+    await screen.findByText("해당 상태의 고객 상담이 없어요.");
     expect(get).toHaveBeenLastCalledWith("/admin/support/conversations", expect.objectContaining({ params: { status: "open", limit: 50, offset: 0 } }));
   });
 
@@ -247,9 +247,9 @@ describe("비공개 고객 상담 관리자", () => {
       .mockRejectedValueOnce(new Error("offline")).mockResolvedValue({ items: [], total: 0 });
     render(<AdminCustomerSupport />);
     await screen.findByRole("alert");
-    expect(screen.queryByText("해당 상태의 고객 상담이 없습니다.")).toBeNull();
+    expect(screen.queryByText("해당 상태의 고객 상담이 없어요.")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "고객 상담 새로고침" }));
-    expect(await screen.findByText("해당 상태의 고객 상담이 없습니다.")).toBeTruthy();
+    expect(await screen.findByText("해당 상태의 고객 상담이 없어요.")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
