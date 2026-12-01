@@ -165,7 +165,7 @@ localIntegration("6패스 PostgreSQL 봉인·권한·quota", () => {
   });
   it("같은 revision ID의 다른 원본·부모·그룹을 DB와 API 모두 거부한다", async () => {
     const f = await work(); await sealed(f);
-    await expect(service.prepare(f.owner, f.key, { ...f.manifest, cameraHash: `sha256:${"0".repeat(64)}` })).rejects.toThrow(/바꿀 수 없습니다/);
+    await expect(service.prepare(f.owner, f.key, { ...f.manifest, cameraHash: `sha256:${"0".repeat(64)}` })).rejects.toThrow(/바꿀 수 없어요/);
     const next = bg3dBundleFixture("revision-two", f.manifest.renderRevisionId);
     const nextKey = { ...f.key, renderRevisionId: next.manifest.renderRevisionId };
     await expect(service.prepare(f.owner, nextKey, { ...next.manifest, groupId: "different-group" })).rejects.toThrow(/부모·레이어·그룹/);
