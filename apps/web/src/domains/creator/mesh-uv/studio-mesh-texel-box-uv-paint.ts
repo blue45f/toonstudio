@@ -151,7 +151,7 @@ function buildBoxFaceDescriptors(part: BoxPartSpec) {
 
 /** 텍셀 밀도 고정 Box-UV 아일랜드를 생성하고 MaxRects로 자동 패킹한다. */
 export function packTexelLockedBoxUvs(parts: readonly BoxPartSpec[], options: TexelBoxUvPackOptions): TexelBoxUvPackResult {
-  if (parts.length === 0) throw new Error("최소 1개 이상의 박스 파츠가 필요합니다.");
+  if (parts.length === 0) throw new Error("최소 1개 이상의 박스 파츠가 필요해요.");
   const density = Math.max(1, options.texelDensityPxPerMeter);
   const gutterPx = Math.max(0, Math.floor(options.gutterPx ?? 2));
   const allowRotate = options.allowRotate ?? true;
@@ -163,7 +163,7 @@ export function packTexelLockedBoxUvs(parts: readonly BoxPartSpec[], options: Te
 
   for (const part of parts) {
     if (part.sizeMeters[0] <= 0 || part.sizeMeters[1] <= 0 || part.sizeMeters[2] <= 0) {
-      throw new Error(`박스 파츠(${part.id})의 미터 치수는 모두 양수여야 합니다.`);
+      throw new Error(`박스 파츠(${part.id})의 미터 치수는 모두 양수여야 해요.`);
     }
     for (const f of buildBoxFaceDescriptors(part)) {
       const pixelW = Math.max(1, Math.round(f.metricW * density));
@@ -182,7 +182,7 @@ export function packTexelLockedBoxUvs(parts: readonly BoxPartSpec[], options: Te
     if (packResult) break;
     atlasSize *= 2;
   }
-  if (!packResult) throw new Error(`요청한 텍셀 밀도(${density} px/m)가 최대 아틀라스(${MAX_ATLAS_RESOLUTION})를 초과했습니다.`);
+  if (!packResult) throw new Error(`요청한 텍셀 밀도(${density} px/m)가 최대 아틀라스(${MAX_ATLAS_RESOLUTION})를 초과했어요.`);
 
   const faceCount = packResult.placed.length;
   const positions = new Float32Array(faceCount * 12);
@@ -305,7 +305,7 @@ export function projectScreenStrokeToAtlas(
   atlasRgba: Uint8ClampedArray, packed: TexelBoxUvPackResult, camera: ScreenSpacePaintCamera, stroke: ScreenSpaceBrushStroke,
 ): ScreenSpacePaintStats {
   const { atlasWidth, atlasHeight, mesh } = packed;
-  if (atlasRgba.length < atlasWidth * atlasHeight * 4) throw new Error("아틀라스 RGBA 버퍼 크기가 패킹된 해상도보다 작습니다.");
+  if (atlasRgba.length < atlasWidth * atlasHeight * 4) throw new Error("아틀라스 RGBA 버퍼 크기가 패킹된 해상도보다 작아요.");
   if (stroke.points.length === 0) return { paintedTexels: 0, crossedIslands: 0, dilatedGutterTexels: 0 };
 
   const radius = Math.max(0.5, stroke.radiusPx);

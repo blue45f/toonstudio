@@ -141,10 +141,10 @@ function TaskEditor({
         return update(workspaceNow);
       }, message);
       void Promise.resolve(result).catch((cause: unknown) => {
-        if (current()) setError(cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.production.taskBoard.saveFailed", "작업 정보를 저장하지 못했습니다. 입력은 유지됩니다."));
+        if (current()) setError(cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.production.taskBoard.saveFailed", "작업 정보를 저장하지 못했어요. 입력은 유지돼요."));
       }).finally(finish);
     } catch (cause) {
-      if (current()) setError(cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.production.taskBoard.saveFailed", "작업 정보를 저장하지 못했습니다. 입력은 유지됩니다."));
+      if (current()) setError(cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.production.taskBoard.saveFailed", "작업 정보를 저장하지 못했어요. 입력은 유지돼요."));
       finish();
     }
   };

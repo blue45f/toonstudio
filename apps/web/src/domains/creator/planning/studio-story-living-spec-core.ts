@@ -327,7 +327,7 @@ export function updateCutReadinessSlot(
       actor: "creator",
       action: "slot_updated",
       targetEntityId: updated.key,
-      summary: `${updated.id.code}의 ${slotKey} 슬롯을 갱신했습니다.`,
+      summary: `${updated.id.code}의 ${slotKey} 슬롯을 갱신했어요.`,
     }),
   };
 }
@@ -410,7 +410,7 @@ export function answerCutReadinessQuestion(
       actor: "creator",
       action: "slot_updated",
       targetEntityId: updated.key,
-      summary: `미정 질문 응답으로 ${updated.id.code}의 ${question.slot} 항목을 확정했습니다.`,
+      summary: `미정 질문 응답으로 ${updated.id.code}의 ${question.slot} 항목을 확정했어요.`,
     }),
   };
 }
@@ -471,7 +471,7 @@ export function syncCutDriftBadge(
       actor: "creator",
       action: "drift_synced",
       targetEntityId: target.key,
-      summary: `${target.id.code} 컷 캔버스와 대본 기준을 다시 맞췄습니다.`,
+      summary: `${target.id.code} 컷 캔버스와 대본 기준을 다시 맞췄어요.`,
     }),
   };
 }

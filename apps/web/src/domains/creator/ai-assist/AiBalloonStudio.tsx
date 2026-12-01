@@ -187,7 +187,7 @@ export function AiBalloonStudio() {
             viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
             className="ai-studio__canvas ai-studio__balloon-canvas"
             onClick={handleCanvasClick}
-            aria-label={t("말풍선 미리보기 — 클릭해서 화자 위치 지정", "Balloon preview — click to set speaker position")}
+            aria-label={t("말풍선 미리보기: 클릭해서 화자 위치 지정", "Balloon preview — click to set speaker position")}
           >
             <rect x="0" y="0" width={VIEW_W} height={VIEW_H} fill="var(--color-panel)" />
             {/* 배경 캐릭터 실루엣 (화자 표시) */}

@@ -215,7 +215,7 @@ describe("VRM library helpers", () => {
     expect(alicia?.licenseNotice).toEqual({
       label: "니코니 솔리드 라이선스",
       summary:
-        "Alicia Solid · © DWANGO Co., Ltd. — 니코니 솔리드 라이선스가 적용됩니다. 재배포·2차 이용 시 이 라이선스 고지가 필요합니다.",
+        "Alicia Solid · © DWANGO Co., Ltd. — 니코니 솔리드 라이선스가 적용돼요. 재배포·2차 이용 시 이 라이선스 고지가 필요해요.",
       licenseUrl: "https://3d.nicovideo.jp/alicia/rule.html",
     });
 

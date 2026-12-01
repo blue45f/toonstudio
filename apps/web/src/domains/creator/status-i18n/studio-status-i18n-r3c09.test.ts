@@ -211,10 +211,10 @@ describe("studio brush/canvas/color/lettering status i18n r3c09", () => {
     expect(blocks.ko["studio.brushCanvasStatus.brushLab.connecting"]).toBe("브러시 프로그램 연결 중");
     expect(blocks.ko["studio.brushCanvasStatus.canvas.stickyWorkOpenFailed"]).toBe("원고를 열지 못했어요");
     expect(blocks.ko["studio.brushCanvasStatus.color.recentSaveFailed"]).toBe(
-      "최근 색을 저장하지 못했습니다. 현재 세션에서만 사용할 수 있으며 창을 닫으면 사라질 수 있습니다.",
+      "최근 색을 저장하지 못했어요. 현재 세션에서만 사용할 수 있으며 창을 닫으면 사라질 수 있어요.",
     );
     expect(blocks.ko["studio.brushCanvasStatus.lettering.reviewNoTranslationPlaceholder"]).toBe(
-      "번역이 없어요 — 직접 입력해 저장할 수 있어요",
+      "번역이 없어요. 직접 입력해 저장할 수 있어요",
     );
   });
 

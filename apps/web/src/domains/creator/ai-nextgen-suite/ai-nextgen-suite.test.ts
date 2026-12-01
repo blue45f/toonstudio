@@ -518,7 +518,7 @@ describe("4. ai-cultural-transcreation-engine (5개국 관용구·효과음 초�
                       jaText: "まだぬか喜びするな！",
                       esText: "¡No cantes victoria!",
                       frText: "Ne vends pas la peau de l'ours !",
-                      culturalAdaptationNoteKo: "설레발 경계 관용구로 치환했습니다.",
+                      culturalAdaptationNoteKo: "설레발 경계 관용구로 치환했어요.",
                       sfxTypographyTipKo: "말풍선 여백을 균형 있게 유지하세요.",
                     },
                   ],

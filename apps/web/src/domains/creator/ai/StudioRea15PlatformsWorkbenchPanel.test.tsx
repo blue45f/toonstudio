@@ -94,7 +94,7 @@ describe("StudioRea15PlatformsWorkbenchPanel (Phase 7 15대 웹툰 AI 플랫폼 
     expect(screen.getByTestId("rea15-panel-sketchup-blender-petalica-magma-recraft").textContent).toContain("공간 모델러");
     fireEvent.click(screen.getByTestId("run-rea15-active-tab-btn"));
     await waitFor(() => {
-      expect(appendedLines.some((line) => line.startsWith("[공간 모델러·Blender·Petalica·Magma·Recraft"))).toBe(true);
+      expect(appendedLines.some((line) => line.startsWith("[공간 모델러, Blender, Petalica, Magma, Recraft"))).toBe(true);
     });
 
     // 탭 15: Tapas · Tappytoon · RIDI · Postype · Sudowrite · Novelcrafter

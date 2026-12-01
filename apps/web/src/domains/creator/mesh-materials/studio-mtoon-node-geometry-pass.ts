@@ -55,7 +55,7 @@ class StudioMToonNodeGeometryPass extends MeshBasicNodeMaterial {
     } catch (error) { this.dispose(); throw error; }
   }
 
-  override clone(): this { throw new Error("일회성 MToon 기하 pass는 복제하지 않고 원본 본체에서 새로 생성해야 합니다."); }
+  override clone(): this { throw new Error("일회성 MToon 기하 pass는 복제하지 않고 원본 본체에서 새로 생성해야 해요."); }
 
   override dispose(): void {
     if (this.#disposed) return;
@@ -64,18 +64,18 @@ class StudioMToonNodeGeometryPass extends MeshBasicNodeMaterial {
     for (const texture of this.#ownedTextures) try { texture.dispose(); } catch (error) { failures.push(error); }
     this.#ownedTextures.clear();
     try { super.dispose(); } catch (error) { failures.push(error); }
-    if (failures.length) throw new AggregateError(failures, "MToon 기하 pass의 독립 자원을 정리하지 못했습니다.");
+    if (failures.length) throw new AggregateError(failures, "MToon 기하 pass의 독립 자원을 정리하지 못했어요.");
   }
 }
 
 /** 원본 map·mask의 image payload를 빌리고 sampling/clock/clip 값만 독립 소유한다. beauty registry에는 등록하지 않는다. */
 export function createStudioMToonNodeGeometryPass(source: Material, kind: StudioMToonNodeGeometryPassKind): MeshBasicNodeMaterial {
-  if (kind !== "depth" && kind !== "normal-depth") throw new Error("지원하지 않는 MToon WebGPU 기하 pass입니다.");
+  if (kind !== "depth" && kind !== "normal-depth") throw new Error("지원하지 않는 MToon WebGPU 기하 pass예요.");
   if (!(source instanceof MToonNodeMaterial) || source.isOutline || readStudioMToonRuntimeIdentity(source)?.backend !== "webgpu") {
-    throw new Error("승인된 WebGPU MToon 본체만 기하 pass로 복제할 수 있습니다.");
+    throw new Error("승인된 WebGPU MToon 본체만 기하 pass로 복제할 수 있어요.");
   }
   if (![source.opacity, source.alphaTest, source.uvAnimationScrollXOffset, source.uvAnimationScrollYOffset, source.uvAnimationRotationPhase].every(Number.isFinite)) {
-    throw new Error("MToon 기하 pass의 coverage·UV 시각 입력이 유한하지 않습니다.");
+    throw new Error("MToon 기하 pass의 coverage·UV 시각 입력이 유한하지 않아요.");
   }
   return new StudioMToonNodeGeometryPass(source, kind);
 }

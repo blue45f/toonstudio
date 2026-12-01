@@ -105,14 +105,14 @@ export function buildSpatialStoryboardPlan(
   });
   const warnings: string[] = [];
   // Editorial thresholds, not hardware certification or medical safety limits.
-  if (distance < 1) warnings.push("관람 거리가 1m 미만입니다. 실제 기기에서 초점과 글자 가독성을 확인하세요.");
-  if (degrees(angularWidth) > 55) warnings.push("한 컷이 넓은 시야를 차지합니다. 컷 폭을 줄이거나 관람 거리를 늘려 비교하세요.");
-  if (angularWidth > arcLimit) warnings.push("한 컷의 각도 폭이 설정한 배치 범위를 넘습니다. 범위 또는 컷 폭을 조정하세요.");
+  if (distance < 1) warnings.push("관람 거리가 1m 미만이에요. 실제 기기에서 초점과 글자 가독성을 확인하세요.");
+  if (degrees(angularWidth) > 55) warnings.push("한 컷이 넓은 시야를 차지해요. 컷 폭을 줄이거나 관람 거리를 늘려 비교하세요.");
+  if (angularWidth > arcLimit) warnings.push("한 컷의 각도 폭이 설정한 배치 범위를 넘어요. 범위 또는 컷 폭을 조정하세요.");
   if (panels.some((panel) => panel.position[1] - panel.heightMeters / 2 < 0)) {
-    warnings.push("컷의 아래쪽이 계획상의 바닥보다 낮습니다. 세로 비율 또는 중심 높이를 조정하세요.");
+    warnings.push("컷의 아래쪽이 계획상의 바닥보다 낮아요. 세로 비율 또는 중심 높이를 조정하세요.");
   }
   const omittedCount = shots.length - panels.length;
-  if (omittedCount > 0) warnings.push(`${omittedCount}개 참조를 제외했습니다. 중복·잘못된 ID 또는 ${SPATIAL_STORYBOARD_MAX_SHOTS}컷 한도를 확인하세요.`);
+  if (omittedCount > 0) warnings.push(`${omittedCount}개 참조를 제외했어요. 중복·잘못된 ID 또는 ${SPATIAL_STORYBOARD_MAX_SHOTS}컷 한도를 확인하세요.`);
   return { settings, panels, pageCount: Math.ceil(panels.length / columns), omittedCount, warnings };
 }
 
@@ -134,21 +134,21 @@ export function serializeSpatialStoryboardPlan(plan: SpatialStoryboardPlan): str
 /** Import settings only. External shot IDs/placements can never issue editor commands. */
 export function parseSpatialStoryboardSettings(text: string): SpatialStoryboardSettings {
   if (new TextEncoder().encode(text).byteLength > SPATIAL_STORYBOARD_MAX_FILE_BYTES) {
-    throw new Error("계획 파일은 256KB 이하만 가져올 수 있습니다.");
+    throw new Error("계획 파일은 256KB 이하만 가져올 수 있어요.");
   }
   const value: unknown = JSON.parse(text);
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("계획 파일 형식이 올바르지 않습니다.");
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("계획 파일 형식이 올바르지 않아요.");
   const record = value as Record<string, unknown>;
   if (record.kind !== "toonstudio.spatial-storyboard-plan" || record.version !== 1
     || !record.settings || typeof record.settings !== "object" || Array.isArray(record.settings)) {
-    throw new Error("지원하는 툰스튜디오 공간 콘티 계획 v1 파일이 아닙니다.");
+    throw new Error("지원하는 툰스튜디오 공간 콘티 계획 v1 파일이 아니에요.");
   }
   const s = record.settings as Record<string, unknown>;
   if (!["focus", "arc", "wall"].includes(String(s.layout)) || !["ltr", "rtl"].includes(String(s.direction))) {
-    throw new Error("배치 또는 읽기 방향 값이 올바르지 않습니다.");
+    throw new Error("배치 또는 읽기 방향 값이 올바르지 않아요.");
   }
   for (const key of ["distanceMeters", "panelWidthMeters", "aspectRatio", "gapMeters", "eyeHeightMeters", "maxArcDegrees"]) {
-    if (typeof s[key] !== "number" || !Number.isFinite(s[key])) throw new Error("계획 파일의 치수는 유한한 숫자여야 합니다.");
+    if (typeof s[key] !== "number" || !Number.isFinite(s[key])) throw new Error("계획 파일의 치수는 유한한 숫자여야 해요.");
   }
   return normalizeSpatialStoryboardSettings(s as unknown as SpatialStoryboardSettings);
 }

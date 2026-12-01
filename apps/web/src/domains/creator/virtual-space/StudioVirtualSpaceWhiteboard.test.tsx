@@ -117,7 +117,7 @@ describe("StudioVirtualSpaceWhiteboard", () => {
   it("explains the offline problem and how to fix it", () => {
     mount({ available: false });
     expect(screen.getByText("연결을 기다리고 있어요")).toBeDefined();
-    expect(screen.getByText(/같은 프로젝트의 참가자와 P2P로 연결 중입니다/)).toBeDefined();
+    expect(screen.getByText(/같은 프로젝트의 참가자와 P2P로 연결 중이에요/)).toBeDefined();
     expect(screen.getByText(/해결 방법/)).toBeDefined();
   });
 
@@ -147,7 +147,7 @@ describe("StudioVirtualSpaceWhiteboard", () => {
     fireEvent.pointerDown(board, { button: 0, pointerId: 1, clientX: 100, clientY: 120 });
     fireEvent.pointerMove(board, { pointerId: 1, clientX: 200, clientY: 200 });
     fireEvent.pointerUp(board, { pointerId: 1, clientX: 200, clientY: 200 });
-    expect(screen.getByText("보기 권한으로 참여 중이어서 보드를 수정할 수 없습니다.")).toBeDefined();
+    expect(screen.getByText("보기 권한으로 참여 중이어서 보드를 수정할 수 없어요.")).toBeDefined();
   });
 
   it("renders a minimap and toggles dock mode", () => {

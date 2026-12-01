@@ -310,13 +310,13 @@ export function describeAvailabilityBadge(availability: CharacterSlotAvailabilit
       return {
         label: "일부 적용",
         tone: "warn",
-        detail: availability.reason ?? "이 모델에서는 일부 값만 적용됩니다.",
+        detail: availability.reason ?? "이 모델에서는 일부 값만 적용돼요.",
       };
     case "unavailable":
       return {
         label: "적용 불가",
         tone: "bad",
-        detail: availability.reason ?? "이 모델에서는 적용할 수 없습니다.",
+        detail: availability.reason ?? "이 모델에서는 적용할 수 없어요.",
       };
     default:
       return { label: "적용 가능", tone: "good", detail: null };

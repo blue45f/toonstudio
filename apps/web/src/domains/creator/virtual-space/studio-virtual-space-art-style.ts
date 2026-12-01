@@ -62,7 +62,7 @@ export const STUDIO_VIRTUAL_ART_STYLES: readonly StudioVirtualArtStyle[] = Objec
     key: "sky-island",
     labelKo: "플로팅 아일랜드",
     labelEn: "Sky Island",
-    descriptionKo: "폭포·구름·정원·공중섬이 이어지는 밝고 고품질의 판타지 창작 캠퍼스.",
+    descriptionKo: "폭포, 구름, 정원, 공중섬이 이어지는 밝고 고품질의 판타지 창작 캠퍼스.",
     descriptionEn: "A luminous fantasy creator campus of waterfalls, gardens, clouds and connected floating islands.",
     architectureKo: "공중섬 캠퍼스 · 정원형 제작 동선",
     architectureEn: "Floating-island campus · garden production flow",
@@ -110,7 +110,7 @@ export const STUDIO_VIRTUAL_ART_STYLES: readonly StudioVirtualArtStyle[] = Objec
     key: "ink",
     labelKo: "흑백 원고",
     labelEn: "Ink Manuscript",
-    descriptionKo: "흑백 선화·스크린톤·원고 여백을 공간과 캐릭터 전체에 적용한 만화 작업실.",
+    descriptionKo: "흑백 선화, 스크린톤, 원고 여백을 공간과 캐릭터 전체에 적용한 만화 작업실.",
     descriptionEn: "A manga workroom where monochrome line art, screentone and manuscript paper shape the entire world.",
     architectureKo: "원고지형 편집실",
     architectureEn: "Manuscript-grid editorial studio",
@@ -234,7 +234,7 @@ export function studioVirtualArtStyleScopeNote(stageKind: "office2d" | "legacy" 
     };
   }
   return {
-    ko: "건물·가구·바닥의 작화를 선택해요. 내 캐릭터는 직접 고른 모습을 유지해요.",
+    ko: "건물, 가구, 바닥의 작화를 선택해요. 내 캐릭터는 직접 고른 모습을 유지해요.",
     en: "Choose the art for buildings, furniture and floors. Your character keeps the look you chose.",
   };
 }

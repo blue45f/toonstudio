@@ -175,7 +175,7 @@ function assertValidEdge(value: number, label: string): number {
     value > BG3D_TEXTURE_MAX_SUPPORTED_EDGE_PX
   ) {
     throw new Error(
-      `${label}는 ${BG3D_TEXTURE_MIN_EDGE_PX}~${BG3D_TEXTURE_MAX_SUPPORTED_EDGE_PX} 사이의 정수여야 합니다.`,
+      `${label}는 ${BG3D_TEXTURE_MIN_EDGE_PX}~${BG3D_TEXTURE_MAX_SUPPORTED_EDGE_PX} 사이의 정수여야 해요.`,
     );
   }
   return value;
@@ -259,7 +259,7 @@ export function estimateTextureVramBytes(
   const safeH = assertValidEdge(height, "텍스처 높이");
   const bytesPerPixel = options.bytesPerPixel ?? 4;
   if (!Number.isSafeInteger(bytesPerPixel) || bytesPerPixel < 1 || bytesPerPixel > 16) {
-    throw new Error("픽셀당 바이트 수는 1~16 사이의 정수여야 합니다.");
+    throw new Error("픽셀당 바이트 수는 1~16 사이의 정수여야 해요.");
   }
 
   if (options.includeMipmaps === false) {
@@ -357,9 +357,9 @@ function freezeSourceMetadata(
   const textureId = meta.textureId.trim();
   const sourceFileName = meta.sourceFileName.trim();
   const materialName = meta.materialName.trim();
-  if (!textureId) throw new Error("텍스처 ID가 비어 있습니다.");
-  if (!sourceFileName) throw new Error("원본 파일명이 비어 있습니다.");
-  if (!materialName) throw new Error("재질 이름이 비어 있습니다.");
+  if (!textureId) throw new Error("텍스처 ID가 비어 있어요.");
+  if (!sourceFileName) throw new Error("원본 파일명이 비어 있어요.");
+  if (!materialName) throw new Error("재질 이름이 비어 있어요.");
 
   return Object.freeze({
     textureId,
@@ -530,13 +530,13 @@ export function downsampleRgbaBoxFilter(
   const dstH = assertValidEdge(input.targetHeight, "목표 픽셀 높이");
 
   if (dstW > srcW || dstH > srcH) {
-    throw new Error("박스필터 다운샘플러는 원본보다 큰 해상도로 업스케일할 수 없습니다.");
+    throw new Error("박스필터 다운샘플러는 원본보다 큰 해상도로 업스케일할 수 없어요.");
   }
 
   const expectedBytes = srcW * srcH * 4;
   if (input.pixels.length !== expectedBytes) {
     throw new Error(
-      `RGBA 픽셀 버퍼 길이가 일치하지 않습니다 (기대: ${expectedBytes}, 실제: ${input.pixels.length}).`,
+      `RGBA 픽셀 버퍼 길이가 일치하지 않아요 (기대: ${expectedBytes}, 실제: ${input.pixels.length}).`,
     );
   }
 
@@ -663,7 +663,7 @@ export function downsampleBg3dTexture(
   const expectedLength = plan.originalWidth * plan.originalHeight * 4;
   if (input.pixels.length !== expectedLength) {
     throw new Error(
-      `입력 텍스처 픽셀 길이가 원본 메타데이터 해상도와 다릅니다 (기대: ${expectedLength}, 실제: ${input.pixels.length}).`,
+      `입력 텍스처 픽셀 길이가 원본 메타데이터 해상도와 달라요 (기대: ${expectedLength}, 실제: ${input.pixels.length}).`,
     );
   }
 

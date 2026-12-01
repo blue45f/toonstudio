@@ -106,7 +106,7 @@ describe("StudioLayerLiftDialog", () => {
     expect(dialog.getAttribute("data-studio-layer-lift-dialog")).toBe("true");
     expect(screen.getByText("로컬 Beta")).toBeTruthy();
     expect(screen.getByText(/원본을 보존하고 배경·전경 레이어/u)).toBeTruthy();
-    expect(screen.getByText(/이미지 픽셀은 추론 서버에 업로드하지 않습니다/u)).toBeTruthy();
+    expect(screen.getByText(/이미지 픽셀은 추론 서버에 업로드하지 않아요/u)).toBeTruthy();
     expect(screen.getByRole("list", { name: "적용될 레이어 순서" }).children).toHaveLength(3);
     expect(screen.getByText("원본 백업")).toBeTruthy();
     expect(screen.getByText("분리 배경")).toBeTruthy();
@@ -210,7 +210,7 @@ describe("StudioLayerLiftDialog", () => {
         })}
       />,
     );
-    expect(screen.getByText("분석을 완료하지 못했습니다")).toBeTruthy();
+    expect(screen.getByText("분석을 완료하지 못했어요")).toBeTruthy();
     expect(screen.getAllByText("이미지 픽셀을 읽을 수 없습니다.").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole("button", { name: "분석 시작" })).toHaveProperty("disabled", false);
   });
@@ -269,7 +269,7 @@ describe("StudioLayerLiftDialog", () => {
     );
     expect(screen.getByText("일반 피사체 경계를 찾고 있어요")).toBeTruthy();
     expect(
-      screen.getByText(/두드러진 일반 피사체 전경을 찾습니다/),
+      screen.getByText(/두드러진 일반 피사체 전경을 찾아요/),
     ).toBeTruthy();
   });
 });

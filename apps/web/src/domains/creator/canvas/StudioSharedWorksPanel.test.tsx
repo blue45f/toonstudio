@@ -176,7 +176,7 @@ describe("StudioSharedWorksPanelView", () => {
     expect(failed).toContain("다시 불러오기");
 
     const complete = renderView({ paginationComplete: true });
-    expect(complete).toContain("모든 팀 작품을 불러왔습니다.");
+    expect(complete).toContain("모든 팀 작품을 불러왔어요.");
     expect(complete).toContain('tabindex="-1"');
     expect(complete).toContain('aria-live="polite"');
   });

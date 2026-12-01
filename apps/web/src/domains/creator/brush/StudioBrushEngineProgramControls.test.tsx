@@ -36,7 +36,7 @@ describe("StudioBrushEngineProgramControls", () => {
     expect(screen.getByText("추천 시작점")).toBeTruthy();
     expect((screen.getByLabelText("필기감 선택") as HTMLSelectElement).value).toBe("adaptive-ema");
     expect((screen.getByLabelText("물리 엔진 선택") as HTMLSelectElement).value).toBe("no-physics");
-    expect(screen.getByText("충돌 없이 저장 가능한 엔진 조합입니다.")).toBeTruthy();
+    expect(screen.getByText("충돌 없이 저장 가능한 엔진 조합이에요.")).toBeTruthy();
   });
 
   it("keeps catalogue-only pattern providers read-only in the product composer", () => {
@@ -50,7 +50,7 @@ describe("StudioBrushEngineProgramControls", () => {
     expect(kaleido?.disabled).toBe(true);
     fireEvent.change(select, { target: { value: "kaleido-symmetry" } });
     expect(onChange).not.toHaveBeenCalled();
-    expect(screen.getByText(/읽기 전용입니다/u)).toBeTruthy();
+    expect(screen.getByText(/읽기 전용이에요/u)).toBeTruthy();
   });
 
   it("compiles the living-chroma recipe into the connected watercolor program", () => {
@@ -189,7 +189,7 @@ describe("StudioBrushEngineProgramControls", () => {
       />,
     );
     expect(screen.getByText("유화 붓와 같은 조합")).toBeTruthy();
-    expect(screen.queryByText(/같은 기본 프리셋은 없습니다/u)).toBeNull();
+    expect(screen.queryByText(/같은 기본 프리셋은 없어요/u)).toBeNull();
     openOilFineTuning();
     expect(screen.getAllByText("변경됨")).toHaveLength(1);
   });
@@ -220,7 +220,7 @@ describe("StudioBrushEngineProgramControls", () => {
       />,
     );
     expect(screen.getByText("커스텀 조합")).toBeTruthy();
-    expect(screen.getByText(/같은 기본 프리셋은 없습니다/u)).toBeTruthy();
+    expect(screen.getByText(/같은 기본 프리셋은 없어요/u)).toBeTruthy();
   });
 
   it("names fully enabled general-purpose paints by their own preset", () => {

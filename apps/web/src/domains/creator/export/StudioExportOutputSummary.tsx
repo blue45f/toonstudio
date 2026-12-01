@@ -39,7 +39,7 @@ export function StudioExportOutputSummary({
   const largeImage = width > 1_600 || height > 20_000;
   const sizeGuidance = largeImage
     ? bi("큰 이미지예요. 제출처의 가로·세로 제한을 확인하세요.", "Large image. Check the destination's width and height limits.")
-    : bi("선택한 이미지 크기입니다.", "The image uses the selected dimensions.");
+    : bi("선택한 이미지 크기예요.", "The image uses the selected dimensions.");
   const tilePlan = planStudioLocalTileExport({
     width,
     height,

@@ -34,7 +34,7 @@ export const CUT_SIGNAL_RULES: readonly CutSignalRule[] = Object.freeze([
     id: "no-layers",
     label: { ko: "레이어 없음", en: "No layers" },
     description: {
-      ko: "컷에 레이어가 하나도 없으면 빨간불을 켭니다.",
+      ko: "컷에 레이어가 하나도 없으면 빨간불을 켜요.",
       en: "Lights red when a cut has no layers at all.",
     },
     severity: "block",
@@ -43,7 +43,7 @@ export const CUT_SIGNAL_RULES: readonly CutSignalRule[] = Object.freeze([
     id: "empty-layer",
     label: { ko: "빈 레이어", en: "Empty layer" },
     description: {
-      ko: "그린 요소가 하나도 없는 레이어가 남아 있으면 신호를 켭니다.",
+      ko: "그린 요소가 하나도 없는 레이어가 남아 있으면 신호를 켜요.",
       en: "Flags layers that contain no drawn elements.",
     },
     severity: "warn",
@@ -52,7 +52,7 @@ export const CUT_SIGNAL_RULES: readonly CutSignalRule[] = Object.freeze([
     id: "sketch-visible",
     label: { ko: "스케치 레이어 보임", en: "Sketch layer visible" },
     description: {
-      ko: "스케치(밑그림) 레이어가 보이는 상태로 남아 있으면 신호를 켭니다.",
+      ko: "스케치(밑그림) 레이어가 보이는 상태로 남아 있으면 신호를 켜요.",
       en: "Flags sketch (rough) layers left visible.",
     },
     severity: "warn",
@@ -61,7 +61,7 @@ export const CUT_SIGNAL_RULES: readonly CutSignalRule[] = Object.freeze([
     id: "tone-missing",
     label: { ko: "톤 누락", en: "Tone missing" },
     description: {
-      ko: "채색 단계에 들어갔는데 톤 레이어가 없으면 신호를 켭니다.",
+      ko: "채색 단계에 들어갔는데 톤 레이어가 없으면 신호를 켜요.",
       en: "Flags cuts in the coloring stage that have no tone layer.",
     },
     severity: "warn",
@@ -192,7 +192,7 @@ export function evaluateCutSignals(
       signals.push({
         ruleId: "no-layers",
         severity: "block",
-        detail: { ko: "레이어가 하나도 없는 컷입니다.", en: "This cut has no layers at all." },
+        detail: { ko: "레이어가 하나도 없는 컷이에요.", en: "This cut has no layers at all." },
       });
     }
   }
@@ -227,7 +227,7 @@ export function evaluateCutSignals(
           ruleId: "sketch-visible",
           severity: "warn",
           detail: {
-            ko: `스케치 레이어가 보입니다: ${names.ko}`,
+            ko: `스케치 레이어가 보여요: ${names.ko}`,
             en: `Sketch layer still visible: ${names.en}`,
           },
         });
@@ -243,7 +243,7 @@ export function evaluateCutSignals(
         ruleId: "tone-missing",
         severity: "warn",
         detail: {
-          ko: "채색 단계인데 톤 레이어가 없습니다.",
+          ko: "채색 단계인데 톤 레이어가 없어요.",
           en: "Coloring has started but there is no tone layer.",
         },
       });

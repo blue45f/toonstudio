@@ -8,7 +8,7 @@ import type { StudioBackground3DProps } from "../bg3d/StudioBackground3DTypes";
 import { readTeamVrmCut, readTeamVrmCutReceipt, TeamVrmCutAccessError, type TeamCutScope } from "./studio-team-vrm-cut-client";
 
 type Loaded = Awaited<ReturnType<typeof readTeamVrmCut>>;
-const accessMessage = "작품의 원본 컷을 열 권한이 없습니다. 팀 참여 상태를 확인한 뒤 원고에서 컷을 다시 선택해 주세요.";
+const accessMessage = "작품의 원본 컷을 열 권한이 없어요. 팀 참여 상태를 확인한 뒤 원고에서 컷을 다시 선택해 주세요.";
 
 export default function StudioTeamVrmCutEditorGate({ editor: sourceEditor, open = sourceEditor.props.open ?? true, onWebXrCleanupPendingChange = sourceEditor.props.onWebXrCleanupPendingChange, workId, pageId, anchorId, authorized, sixPassSource, authority, actorId }:
   TeamCutScope & Partial<StudioBg3dRetainedElementProps> & { actorId?: string | null; authority?: import("../studio-collab/studio-scoped-write-authority").StudioScopedWriteAuthority | null; sixPassSource?: StudioBg3dSixPassWorkVrmCut; authorized: boolean; editor: ReactElement<StudioBackground3DProps> }) {
@@ -30,7 +30,7 @@ export default function StudioTeamVrmCutEditorGate({ editor: sourceEditor, open 
       if (controller.signal.aborted) return;
       if (sixPassSource && (sixPassSource.sceneSha256 !== result.sceneSha256 || sixPassSource.compositeSha256 !== result.compositeSha256
         || !sixPassScene || !studioSixPassCastMatches(sixPassScene, result.scene)))
-        throw new TeamVrmCutAccessError("6패스 장면의 고정 배우와 보관한 작품 원본이 다릅니다.");
+        throw new TeamVrmCutAccessError("6패스 장면의 고정 배우와 보관한 작품 원본이 달라요.");
       setLoaded(result);
     }).catch((cause: unknown) => {
       if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : accessMessage);
@@ -49,7 +49,7 @@ export default function StudioTeamVrmCutEditorGate({ editor: sourceEditor, open 
       try {
         const receipt = await readTeamVrmCutReceipt({ workId, pageId, anchorId }, request.signal);
         if (!request.signal.aborted && (receipt.sceneSha256 !== loaded.sceneSha256 || (sixPassSource && receipt.manifest.sha256 !== sixPassSource.compositeSha256)))
-          throw new TeamVrmCutAccessError("열려 있는 컷과 저장된 원본이 다릅니다. 원고에서 컷을 다시 선택해 주세요.");
+          throw new TeamVrmCutAccessError("열려 있는 컷과 저장된 원본이 달라요. 원고에서 컷을 다시 선택해 주세요.");
         if (!request.signal.aborted) setError(undefined);
       } catch (cause) {
         if (request.signal.aborted) return;
@@ -76,7 +76,7 @@ export default function StudioTeamVrmCutEditorGate({ editor: sourceEditor, open 
   const message = authorized ? error : accessMessage;
   return <section role="dialog" aria-modal="true" aria-label="작품 VRM 컷 열기" className="fixed inset-0 z-50 grid place-items-center bg-panel/80">
     <div className="max-w-sm rounded-xl border border-line bg-panel p-5 text-fg shadow-xl">
-      <p role={message ? "alert" : "status"}>{message ?? "작품의 VRM 모델과 채색을 확인하는 중입니다."}</p>
+      <p role={message ? "alert" : "status"}>{message ?? "작품의 VRM 모델과 채색을 확인하는 중이에요."}</p>
       <div className="mt-4 flex gap-2"><button type="button" className="min-h-11 rounded border border-line px-3" onClick={editor.props.onClose}>원고로 돌아가기</button>
         {authorized && error && <button type="button" className="min-h-11 rounded bg-accent px-3 text-on-accent" onClick={() => setRetry(n => n + 1)}>다시 받기</button>}</div>
     </div>

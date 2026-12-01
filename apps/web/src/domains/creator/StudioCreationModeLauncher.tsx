@@ -37,7 +37,7 @@ const CREATION_MODES: readonly StudioCreationModeDefinition[] = [
     id: "draw",
     labelKo: "드로잉",
     labelEn: "Drawing",
-    descriptionKo: "브러시·선화·채색",
+    descriptionKo: "브러시, 선화, 채색",
     descriptionEn: "Brushes, line art, color",
     accent: "violet",
   },
@@ -45,7 +45,7 @@ const CREATION_MODES: readonly StudioCreationModeDefinition[] = [
     id: "story",
     labelKo: "스토리",
     labelEn: "Story",
-    descriptionKo: "컷·대사·말풍선",
+    descriptionKo: "컷, 대사, 말풍선",
     descriptionEn: "Panels, dialogue, balloons",
     accent: "blue",
   },
@@ -53,7 +53,7 @@ const CREATION_MODES: readonly StudioCreationModeDefinition[] = [
     id: "character",
     labelKo: "캐릭터",
     labelEn: "Characters",
-    descriptionKo: "3D 캐릭터·포즈·의상",
+    descriptionKo: "3D 캐릭터, 포즈, 의상",
     descriptionEn: "3D characters, poses, outfits",
     accent: "pink",
   },
@@ -61,15 +61,15 @@ const CREATION_MODES: readonly StudioCreationModeDefinition[] = [
     id: "background",
     labelKo: "배경",
     labelEn: "Backgrounds",
-    descriptionKo: "장면·원근·3D 배경",
+    descriptionKo: "장면, 원근, 3D 배경",
     descriptionEn: "Scenes, perspective, 3D",
     accent: "cyan",
   },
   {
     id: "assets",
-    labelKo: "에셋",
+    labelKo: "소재",
     labelEn: "Assets",
-    descriptionKo: "소재·이미지·참고",
+    descriptionKo: "이미지와 참고 자료",
     descriptionEn: "Materials, images, references",
     accent: "amber",
   },
@@ -77,7 +77,7 @@ const CREATION_MODES: readonly StudioCreationModeDefinition[] = [
     id: "ai",
     labelKo: "AI 디렉터",
     labelEn: "AI director",
-    descriptionKo: "구도·연출·생성",
+    descriptionKo: "구도, 연출, 생성",
     descriptionEn: "Composition, direction, generation",
     accent: "aurora",
   },
@@ -184,7 +184,7 @@ export function StudioCreationModeLauncher({
   // 좁은 레일에서는 글자 줄이 CSS 로 접히므로 이름과 풍선 도움말을 속성으로 직접 단다(이름 없는 버튼 방지).
   const triggerLabel = bt("만들기 · 작업 모드 고르기", "Create · choose a work mode");
   const triggerHint = bt(
-    "만들기 — 드로잉·스토리·3D 캐릭터·3D 배경 중 작업 모드를 고릅니다",
+    "드로잉, 스토리, 3D 캐릭터, 3D 배경 중에서 작업 모드를 골라요",
     "Create — pick a work mode: drawing, story, 3D characters or 3D backgrounds",
   );
 
@@ -231,7 +231,7 @@ export function StudioCreationModeLauncher({
           <header className="studio-creation-mode-palette__header">
             <div>
               <h2 id={titleId}>{bt("무엇을 만들까요?", "What will you make?")}</h2>
-              <p>{bt("필요한 도구와 패널을 한 번에 준비합니다.", "Gets the tools and panels ready in one step.")}</p>
+              <p>{bt("필요한 도구와 패널을 한 번에 준비해요.", "Gets the tools and panels ready in one step.")}</p>
             </div>
             <button
               type="button"

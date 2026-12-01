@@ -35,15 +35,15 @@ export function buildProductionReviewPolicy(aggregate: ProductionProjectAggregat
   original: ReviewPolicy | null, newId: string, at: string): ReviewPolicy {
   const scope = productionReviewPolicyScopes(aggregate).find((entry) => entry.key === draft.scopeKey)?.scope;
   if (!scope) throw new Error("현재 프로젝트에 존재하는 회차 또는 산출물 범위를 선택하세요.");
-  if (aggregate.reviewPolicies.some((policy) => policy.id !== (original?.id ?? newId) && canonicalJson(policy.scope) === canonicalJson(scope))) throw new Error("이 범위의 검수 기준이 이미 있습니다. 기존 정책을 선택해 수정하세요.");
+  if (aggregate.reviewPolicies.some((policy) => policy.id !== (original?.id ?? newId) && canonicalJson(policy.scope) === canonicalJson(scope))) throw new Error("이 범위의 검수 기준이 이미 있어요. 기존 정책을 선택해 수정하세요.");
   if (original && (original.quorumBasis ?? "assignments") !== "accounts" && draft.quorumBasis === "accounts" && !draft.acknowledgeAccountMigration) {
-    throw new Error("계정 인원 기준으로 전환하면 계정 증명이 없는 기존 승인을 다시 확인해야 합니다. 전환 안내를 확인하세요.");
+    throw new Error("계정 인원 기준으로 전환하면 계정 증명이 없는 기존 승인을 다시 확인해야 해요. 전환 안내를 확인하세요.");
   }
   const policy: ReviewPolicy = { id: original?.id ?? newId, projectId: aggregate.projectId, scope,
     ...(original && original.quorumBasis === undefined && draft.quorumBasis === "assignments" ? {} : { quorumBasis: draft.quorumBasis }),
     lanes: structuredClone(draft.lanes), responseDueHours: draft.responseDueHours, expiredReviewAction: draft.expiredReviewAction };
   if (validateProductionReviewPolicy(aggregate, policy, at).length) {
-    throw new Error("검수 범위를 포함하는 현재 연결 역할을 선택하고, 중복 없는 항목·필수 역할·거부권·정족수와 응답 기한을 확인하세요.");
+    throw new Error("검수 범위를 포함하는 현재 연결 역할을 선택하고, 중복 없는 항목, 필수 역할, 거부권, 정족수와 응답 기한을 확인하세요.");
   }
   return policy;
 }

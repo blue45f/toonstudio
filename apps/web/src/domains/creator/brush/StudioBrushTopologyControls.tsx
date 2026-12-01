@@ -27,7 +27,7 @@ export function StudioBrushTopologyControls({ material, onChange }: {
         {BRUSH_STUDIO_V6_TOPOLOGIES.map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
       </select>
     </label>
-    <p className="text-xs leading-5 text-fg-3">{topology?.description ?? "서로 다른 획 구조와 현재 재료를 결합하세요."} 구조 전환 시 미지원 물리·패턴은 해제됩니다.</p>
+    <p className="text-xs leading-5 text-fg-3">{topology?.description ?? "서로 다른 획 구조와 현재 재료를 결합하세요."} 구조 전환 시 미지원 물리·패턴은 해제돼요.</p>
     {topology ? <>
       {(["deposition", "surface"] as const).map((slot) => <label key={slot} htmlFor={`${id}-${slot}`} className="block text-xs font-bold text-fg">
         {slot === "deposition" ? "도포 재료" : "종이 표면"}
@@ -41,7 +41,7 @@ export function StudioBrushTopologyControls({ material, onChange }: {
           if (next) onChange(next);
         }} /> 발광 마감 결합
       </label>
-      <p className="text-[0.65rem] leading-4 text-fg-3">서버·외부 엔진 없이 CPU에서 실행됩니다. 번짐은 도포 근사이며 유체 격자나 아래색 픽업은 아닙니다.</p>
+      <p className="text-[0.65rem] leading-4 text-fg-3">서버·외부 엔진 없이 CPU에서 실행돼요. 번짐은 도포 근사이며 유체 격자나 아래색 픽업은 아니에요.</p>
     </> : null}
   </section>;
 }

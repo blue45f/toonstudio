@@ -52,7 +52,7 @@ export class StudioLiveOilUnderlayPainter {
       || this.snapshot.width !== width || this.snapshot.height !== height) {
       const source = this.provider(surface);
       if (!source || !Number.isFinite(source.pixelRatio) || source.pixelRatio <= 0) {
-        throw new Error("유화 정본 바닥 표면이 없습니다.");
+        throw new Error("유화 정본 바닥 표면이 없어요.");
       }
       releaseStudioLiveOverlayCanvas(this.snapshot);
       this.snapshotTiles = null;
@@ -60,7 +60,7 @@ export class StudioLiveOilUnderlayPainter {
       snapshot.width = width;
       snapshot.height = height;
       const context = snapshot.getContext("2d", { willReadFrequently: true });
-      if (!context) throw new Error("유화 바닥 캡처 표면을 만들 수 없습니다.");
+      if (!context) throw new Error("유화 바닥 캡처 표면을 만들 수 없어요.");
       context.drawImage(source.canvas,
         (surface.left - source.left) * source.pixelRatio,
         (surface.top - source.top) * source.pixelRatio,
@@ -85,7 +85,7 @@ export class StudioLiveOilUnderlayPainter {
     if (scratch.height !== height) scratch.height = height;
     this.scratch = scratch;
     const context = scratch.getContext("2d", { willReadFrequently: true });
-    if (!context) throw new Error("유화 혼색 표면을 만들 수 없습니다.");
+    if (!context) throw new Error("유화 혼색 표면을 만들 수 없어요.");
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.clearRect(x, y, w, h);
     context.drawImage(this.snapshot, x, y, w, h, x, y, w, h);
@@ -93,7 +93,7 @@ export class StudioLiveOilUnderlayPainter {
     // 같은 carrier와 실제 바닥을 사용한다. 최종 혼색·강모의 합성 순서도 정본과 같다.
     paintStudioOilRibbonCarrier(Object.assign(context, { _context: context }), input);
     const after = context.getImageData(x, y, w, h);
-    if (!this.snapshotTiles) throw new Error("유화 바닥 스냅샷 타일이 없습니다.");
+    if (!this.snapshotTiles) throw new Error("유화 바닥 스냅샷 타일이 없어요.");
     this.snapshotTiles.contribute(after, rect);
     if (active) target.putImageData(after, x, y);
     else {

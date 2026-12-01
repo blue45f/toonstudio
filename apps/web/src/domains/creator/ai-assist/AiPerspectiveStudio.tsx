@@ -102,7 +102,7 @@ export function AiPerspectiveStudio() {
             onPointerMove={handleSvgPointerMove}
             onPointerUp={handleSvgPointerUp}
             onPointerCancel={handleSvgPointerUp}
-            aria-label={t("투시 그리드 — 소실점(분홍색 점)을 드래그하세요", "Perspective grid — drag the vanishing points (pink dots)")}
+            aria-label={t("투시 그리드: 소실점(분홍색 점)을 드래그하세요", "Perspective grid — drag the vanishing points (pink dots)")}
             style={{ touchAction: "none", opacity: 1 }}
           >
             <rect x="0" y="0" width={VIEW_SIZE} height={VIEW_SIZE} fill="var(--color-card)" />
@@ -137,7 +137,7 @@ export function AiPerspectiveStudio() {
                   onPointerDown={handleVpPointerDown(i)}
                   style={{ cursor: "grab" }}
                 >
-                  <title>{t(`소실점 ${i + 1} — 드래그`, `Vanishing point ${i + 1} — drag`)}</title>
+                  <title>{t(`소실점 ${i + 1}: 드래그`, `Vanishing point ${i + 1} — drag`)}</title>
                 </circle>
                 <circle
                   cx={vp.x}

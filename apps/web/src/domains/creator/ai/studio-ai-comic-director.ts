@@ -226,7 +226,7 @@ export function analyzeStudioAiComicDirectorQuality({
     findings.push({
       id: "references-loading",
       severity: "block",
-      title: "참조 에셋을 확인하는 중입니다.",
+      title: "참조 소재를 확인하는 중입니다.",
       description: "작품 기준을 모두 불러온 뒤 이미지를 제작할 수 있습니다.",
     });
   }
@@ -234,15 +234,15 @@ export function analyzeStudioAiComicDirectorQuality({
     findings.push({
       id: "references-missing",
       severity: "block",
-      title: `참조 에셋 ${missingReferenceCount}개를 찾을 수 없습니다.`,
-      description: "삭제된 참조를 제거하거나 프로젝트 에셋을 다시 연결하세요.",
+      title: `참조 소재 ${missingReferenceCount}개를 찾을 수 없습니다.`,
+      description: "삭제된 참조를 제거하거나 프로젝트 소재를 다시 연결하세요.",
     });
   }
   if (referenceCount > referenceLimit) {
     findings.push({
       id: "references-limit",
       severity: "block",
-      title: `참조 에셋이 허용 수 ${referenceLimit}개를 넘었습니다.`,
+      title: `참조 소재가 허용 수 ${referenceLimit}개를 넘었습니다.`,
       description: "장면에 꼭 필요한 캐릭터·장소·화풍 기준만 남겨 주세요.",
     });
   }

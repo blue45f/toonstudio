@@ -243,7 +243,7 @@ describe("market production fit reason line", () => {
 
     expect(reason.tone).toBe("ready");
     expect(reason.text).toBe(
-      "상업 작품 사용이 허용된 사용권입니다. · 배급자가 직접 만든 원본으로 선언했습니다.",
+      "상업 작품 사용이 허용된 사용권이에요. · 배급자가 직접 만든 원본으로 선언했어요.",
     );
     for (const fragment of reason.text.split(" · ")) {
       expect(evaluation.checks.map((check) => check.summary)).toContain(fragment);
@@ -258,7 +258,7 @@ describe("market production fit reason line", () => {
     const reason = marketProductionFitReasonLine(evaluation);
 
     expect(reason.tone).toBe("blocked");
-    expect(reason.text).toBe("Studio 버전 — Studio v9.0.0 이상이 필요합니다.");
+    expect(reason.text).toBe("Studio 버전 — Studio v9.0.0 이상이 필요해요.");
   });
 
   it("names the first review check when nothing is blocked", () => {
@@ -270,7 +270,7 @@ describe("market production fit reason line", () => {
 
     expect(reason.tone).toBe("review");
     expect(reason.text).toBe(
-      "Studio 버전 — 현재 Studio 버전을 입력하면 설치 가능 여부를 판정합니다.",
+      "Studio 버전 — 현재 Studio 버전을 입력하면 설치 가능 여부를 판정해요.",
     );
   });
 });

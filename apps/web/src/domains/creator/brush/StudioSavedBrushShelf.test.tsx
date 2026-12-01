@@ -244,7 +244,7 @@ describe("StudioSavedBrushShelf", () => {
     expect(alert.getAttribute("data-error-status")).toBe("provider-unavailable");
     expect(alert.getAttribute("data-blocked-nodes")).toContain("deposit-wet");
     expect(alert.textContent).toContain("deposit-wet");
-    expect(alert.textContent).toContain("현재 브러시를 그대로 유지합니다");
+    expect(alert.textContent).toContain("현재 브러시를 그대로 유지해요");
 
     // 다시 시도 클릭 시 여전히 차단되더라도 키보드 포커스는 선택한 프리셋 칩으로 복원된다.
     const retryBtn = screen.getByTestId("saved-brush-shelf-retry-button");

@@ -45,7 +45,7 @@ interface StudioAiComicDirectorRouteProps {
 
 function uid(): string {
   return createSecureRandomUuid(
-    creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.sessionIdUnavailable", "이 브라우저에서는 안전한 AI 코믹 디렉터 세션 ID를 만들 수 없습니다."),
+    creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.sessionIdUnavailable", "이 브라우저에서는 안전한 AI 코믹 디렉터 세션 ID를 만들 수 없어요."),
   );
 }
 
@@ -197,7 +197,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
   const rejectMismatchedScope = useCallback(() => {
     setScopeRejected(true);
     setSyncState("error");
-    setMessage(creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.scopeMismatch", "이 작품과 저장된 대본이 일치하지 않습니다. 현재 대본을 보존했습니다."));
+    setMessage(creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.scopeMismatch", "이 작품과 저장된 대본이 일치하지 않아요. 현재 대본을 보존했어요."));
   }, []);
 
   const reflectRemote = useCallback((kind: "read" | "save" | "reload", issued: StudioAiComicDirectorSessionDocument, remote: StudioAiComicDirectorSessionDocument) => {
@@ -355,7 +355,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
     if (!mounted.current || actor !== useApp.getState().userId) return;
     const href = saved && draft.current === session && prepareDirectorEditorReturn(session, resolution.editorHref, request);
     if (!href) {
-      setMessage(creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.handoffFailed", "콘티를 원고로 넘기지 못했습니다. 이 기기의 저장 공간과 작품 로그인을 확인해 주세요."));
+      setMessage(creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.handoffFailed", "콘티를 원고로 넘기지 못했어요. 이 기기의 저장 공간과 작품 로그인을 확인해 주세요."));
       return;
     }
     if (window.crossOriginIsolated) navigate(href);
@@ -510,12 +510,12 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
         {storageFailed && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warn/45 bg-warn/10 p-3">
             <p role="alert" className="min-w-0 flex-1 basis-60 text-sm text-fg">
-              {creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.deviceSaveFailed", "이 기기에 대본을 저장하지 못했습니다. 창을 닫기 전에 다시 저장하거나 대본을 복사하세요.")}
+              {creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.deviceSaveFailed", "이 기기에 대본을 저장하지 못했어요. 창을 닫기 전에 다시 저장하거나 대본을 복사하세요.")}
             </p>
             <button type="button" className={cn("min-h-11 rounded-lg border border-line bg-card px-3 text-sm font-semibold", STUDIO_FOCUS_RING)}
               onClick={async () => {
                 await retryFailedStudioLocalDatabaseOpen();
-                if (await draft.persist(true) && mounted.current) setMessage(creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.deviceSaved", "이 기기에 대본을 저장했습니다."));
+                if (await draft.persist(true) && mounted.current) setMessage(creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.deviceSaved", "이 기기에 대본을 저장했어요."));
               }}>
               {creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.retryDeviceSave", "이 기기에 다시 저장")}
             </button>
@@ -713,7 +713,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
                         <p className="mt-1 text-xs tabular-nums text-fg-3" title={job.operationId}>{job.progressDone}/{job.progressTotal} · 작업 #{job.operationId.slice(0, 8)}</p>
                         {job.error ? <p className="mt-1 text-xs text-bad">{resolvePersistedAiErrorText(job.error)}</p> : null}
                       </article>
-                    )) : <p className="rounded-xl border border-dashed border-line p-5 text-center text-xs text-fg-3">{creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.jobsEmpty", "아직 작업 기록이 없습니다.")}</p>}
+                    )) : <p className="rounded-xl border border-dashed border-line p-5 text-center text-xs text-fg-3">{creatorSub2StatusText("studio.creatorSub2.status.router.aiDirector.jobsEmpty", "아직 작업 기록이 없어요.")}</p>}
                   </div>
                 </section>
                 <section className="rounded-2xl border border-line bg-panel p-4">

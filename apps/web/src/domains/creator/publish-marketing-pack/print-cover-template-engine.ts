@@ -50,7 +50,7 @@ export const PRINT_BOOK_FORMATS: Readonly<Record<PrintBookFormatId, PrintBookFor
     labelKo: "A5 국판 (148×210mm)",
     trimWidthMm: 148,
     trimHeightMm: 210,
-    useCaseKo: "독립출판·소장본·일러스트북 표준",
+    useCaseKo: "독립출판, 소장본, 일러스트북 표준",
   },
   b6: {
     id: "b6",
@@ -208,12 +208,12 @@ export function calculatePrintCoverSpec(input: PrintCoverInput): PrintCoverCompu
   const normalizedPageCount = clampedPages % 2 === 0 ? clampedPages : clampedPages + 1;
   if (clampedPages % 2 !== 0) {
     warningsKo.push(
-      `홀수 쪽수(${clampedPages}쪽)를 인쇄 표준 짝수(${normalizedPageCount}쪽)로 자동 보정했습니다.`,
+      `홀수 쪽수(${clampedPages}쪽)를 인쇄 표준 짝수(${normalizedPageCount}쪽)로 자동 보정했어요.`,
     );
   }
   if (normalizedPageCount % 16 !== 0) {
     warningsKo.push(
-      `오프셋 인쇄 시 16쪽 대수 배수(권장 ${Math.ceil(normalizedPageCount / 16) * 16}쪽)로 맞추면 여백 페이지 손실을 줄일 수 있습니다.`,
+      `오프셋 인쇄 시 16쪽 대수 배수(권장 ${Math.ceil(normalizedPageCount / 16) * 16}쪽)로 맞추면 여백 페이지 손실을 줄일 수 있어요.`,
     );
   }
 
@@ -226,7 +226,7 @@ export function calculatePrintCoverSpec(input: PrintCoverInput): PrintCoverCompu
   const canPrintSpineText = spineMm >= PRINT_MIN_SPINE_TEXT_MM;
   if (!canPrintSpineText) {
     warningsKo.push(
-      `책등 폭(${spineMm}mm)이 ${PRINT_MIN_SPINE_TEXT_MM}mm 미만입니다. 책등 제목 인쇄 시 밀림 위험이 있어 텍스트 생략을 권장합니다.`,
+      `책등 폭(${spineMm}mm)이 ${PRINT_MIN_SPINE_TEXT_MM}mm 미만이에요. 책등 제목 인쇄 시 밀림 위험이 있어 텍스트 생략을 권장해요.`,
     );
   }
 
@@ -374,7 +374,7 @@ export function renderPrintCoverTemplateSvg(input: PrintCoverInput): PrintCoverT
   );
 
   const svgMarkup = [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${totalWidthMm}mm" height="${totalHeightMm}mm" viewBox="0 0 ${totalWidthMm} ${totalHeightMm}" role="img" aria-label="${safeTitle} 단행본 앞·책등·뒤 재단선 표지 템플릿">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${totalWidthMm}mm" height="${totalHeightMm}mm" viewBox="0 0 ${totalWidthMm} ${totalHeightMm}" role="img" aria-label="${safeTitle} 단행본 앞, 책등, 뒤 재단선 표지 템플릿">`,
     // 전체 Bleed 바탕(3mm 재단 여분)
     `<rect x="0" y="0" width="${totalWidthMm}" height="${totalHeightMm}" fill="#fde8ee" />`,
     // 뒤표지 / 책등 / 앞표지 실 재단 영역

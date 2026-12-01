@@ -20,8 +20,8 @@ export function StudioHybridDccUvAtlasTools({ model }: { readonly model: StudioH
 
   return <section aria-labelledby={`${id}-title`} className="min-w-0 space-y-3 rounded-xl border border-line bg-panel p-3" data-studio-hybrid-dcc-uv-atlas="true">
     <h4 id={`${id}-title`} className="text-xs font-semibold text-fg">{bt("자동 UV 펼치기", "Automatic UV unwrapping")}</h4>
-    <p id={`${id}-help`} className="text-xs leading-relaxed text-fg-2">{bt("선택한 오브젝트의 표면을 새 UV 아일랜드로 펼치고 UV 타일 안에 정리합니다. 여백은 목표 해상도의 픽셀 수로 계산합니다.", "Unwrap the selected object's surface into new UV islands and arrange them inside a UV tile. Padding is measured in pixels at the target resolution.")}</p>
-    <p id={`${id}-replacement`} className="text-xs leading-relaxed text-fg-3">{bt("적용하면 기존 UV를 교체하며 한 번의 실행 취소로 되돌릴 수 있습니다. 기존 이미지 텍스처의 배치가 달라질 수 있습니다.", "Applying replaces the existing UVs and can be reverted with one undo. The placement of existing image textures may change.")}</p>
+    <p id={`${id}-help`} className="text-xs leading-relaxed text-fg-2">{bt("선택한 오브젝트의 표면을 새 UV 아일랜드로 펼치고 UV 타일 안에 정리해요. 여백은 목표 해상도의 픽셀 수로 계산해요.", "Unwrap the selected object's surface into new UV islands and arrange them inside a UV tile. Padding is measured in pixels at the target resolution.")}</p>
+    <p id={`${id}-replacement`} className="text-xs leading-relaxed text-fg-3">{bt("적용하면 기존 UV를 교체하며 한 번의 실행 취소로 되돌릴 수 있어요. 기존 이미지 텍스처의 배치가 달라질 수 있어요.", "Applying replaces the existing UVs and can be reverted with one undo. The placement of existing image textures may change.")}</p>
     <form className="min-w-0 space-y-3" onSubmit={(event) => {
       event.preventDefault();
       if (!startDisabled) void model.start();

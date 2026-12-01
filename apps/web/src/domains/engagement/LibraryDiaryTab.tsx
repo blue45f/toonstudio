@@ -61,7 +61,7 @@ export function LibraryDiaryTab({ titlesById }: LibraryDiaryCatalog) {
   if (!hydrated || ownerId === undefined || ownerId !== actorId || ownerId !== appOwner) {
     return (
       <p role="status" className="rounded-3xl border border-line bg-card p-5 text-sm text-fg-2">
-        {engagementStatusText("engagement.status.libraryDiary.loading", "감상 일기를 불러오는 중입니다…")}
+        {engagementStatusText("engagement.status.libraryDiary.loading", "감상 일기를 불러오는 중이에요…")}
       </p>
     );
   }

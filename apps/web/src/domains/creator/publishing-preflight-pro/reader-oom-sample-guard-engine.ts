@@ -292,7 +292,7 @@ export function analyzeReaderRetentionHeatmap(
         cutOrder: cut.order,
         category: "text-wall",
         severity: "high",
-        actionKo: `${cut.order}컷 대사가 ${charCount}자로 밀집된 텍스트 벽입니다. 2컷으로 나누거나 대사를 35% 이상 덜어내세요.`,
+        actionKo: `${cut.order}컷 대사가 ${charCount}자로 밀집된 텍스트 벽이에요. 2컷으로 나누거나 대사를 35% 이상 덜어내세요.`,
       });
     }
     if (isBoredomGap) {
@@ -303,7 +303,7 @@ export function analyzeReaderRetentionHeatmap(
         cutOrder: cut.order,
         category: "blank-gap",
         severity: "medium",
-        actionKo: `${cut.order}컷 하단 여백(${blankGapPx}px)이 길어 스크롤 호흡이 처집니다. 여백을 320px 이하로 당기거나 효과음을 넣으세요.`,
+        actionKo: `${cut.order}컷 하단 여백(${blankGapPx}px)이 길어 스크롤 호흡이 처져요. 여백을 320px 이하로 당기거나 효과음을 넣으세요.`,
       });
     }
     if (activeThumbOcclusionPct >= 20) {
@@ -314,7 +314,7 @@ export function analyzeReaderRetentionHeatmap(
         cutOrder: cut.order,
         category: "thumb-occlusion",
         severity: activeThumbOcclusionPct >= 45 ? "high" : "medium",
-        actionKo: `${cut.order}컷 말풍선이 390×844 모바일 엄지 영역에 ${activeThumbOcclusionPct}% 가립니다. 말풍선을 상단 60% 안으로 올리세요.`,
+        actionKo: `${cut.order}컷 말풍선이 390×844 모바일 엄지 영역에 ${activeThumbOcclusionPct}% 가려요. 말풍선을 상단 60% 안으로 올리세요.`,
       });
     }
 
@@ -569,7 +569,7 @@ export function issueOutsourceSampleTest(input: {
     applicantName: input.applicantName.trim() || "신규 지원자",
     region: input.region,
     mainEpisodeLeakProtected: true,
-    isolationPolicyKo: "본편 원고·콘티·캐릭터 시트 미포함 · 전용 중립 더미 3컷 + 추적 워터마크 적용",
+    isolationPolicyKo: "본편 원고, 콘티, 캐릭터 시트 미포함 · 전용 중립 더미 3컷 + 추적 워터마크 적용",
     watermarkToken,
     expiresInMinutes: 10,
     issuedAtIso,
@@ -593,7 +593,7 @@ export function issueOutsourceSampleTest(input: {
       {
         sampleCutId: "sample-cut-3",
         titleKo: "샘플 3컷 · 동세 배경 마감",
-        focusKo: "속도·선 정리·명암 톤 종합 검증 (3분 이내)",
+        focusKo: "속도, 선 정리, 명암 톤 종합 검증 (3분 이내)",
         targetLineWidthPx: 2.0,
         targetColor: { l: 0.48, c: 0.09, h: 190 },
         maxMinutes: 3.0,
@@ -664,16 +664,16 @@ export function evaluateOutsourceSampleSubmission(
   const totalScore = Math.round(lineWidthScore * 0.35 + colorScore * 0.4 + speedScore * 0.25);
 
   if (avgLineWidthDeltaPx > 0.35) {
-    feedbackKo.push(`평균 선폭 오차 ${avgLineWidthDeltaPx}px — 기준(±0.35px)에 맞춰 필압 브러시를 조정하세요.`);
+    feedbackKo.push(`평균 선폭 오차 ${avgLineWidthDeltaPx}px: 기준(±0.35px)에 맞춰 필압 브러시를 조정하세요.`);
   }
   if (avgColorDeltaE > 3.5) {
-    feedbackKo.push(`평균 OKLCH 색차 ΔE ${avgColorDeltaE} — 지정 팔레트 스포이드 재적용이 필요합니다.`);
+    feedbackKo.push(`평균 OKLCH 색차 ΔE ${avgColorDeltaE}: 지정 팔레트 스포이드 재적용이 필요해요.`);
   }
   if (totalTurnaroundMinutes > 10) {
-    feedbackKo.push(`총 작업 시간 ${totalTurnaroundMinutes}분 — 목표 10분 기준을 초과했습니다.`);
+    feedbackKo.push(`총 작업 시간 ${totalTurnaroundMinutes}분: 목표 10분 기준을 초과했어요.`);
   }
   if (feedbackKo.length === 0) {
-    feedbackKo.push("선폭·OKLCH 색차·10분 납기 기준을 모두 통과했습니다. 본편 공정에 바로 투입할 수 있습니다.");
+    feedbackKo.push("선폭, OKLCH 색차, 10분 납기 기준을 모두 통과했어요. 본편 공정에 바로 투입할 수 있어요.");
   }
 
   let verdict: OutsourceVerdict;

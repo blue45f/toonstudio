@@ -9,7 +9,7 @@ const id = (value: unknown): value is string => typeof value === "string" && /^[
 /** 실제 저장 원고의 ID만 나열한다. 프레임 위치나 폴더 이름으로 담당 대상을 고르지 않는다. */
 export function scopedSavedPages(value: unknown): readonly ScopedSavedPage[] {
   const document = record(value);
-  if (!document || !Array.isArray(document.pagesList)) throw new Error("저장 원고의 실제 페이지를 불러오지 못했습니다.");
+  if (!document || !Array.isArray(document.pagesList)) throw new Error("저장 원고의 실제 페이지를 불러오지 못했어요.");
   const seen = new Set<string>(), references = new Map<string, Set<string>>();
   const inspect = (value: unknown, key: string): void => {
     if (Array.isArray(value)) { for (const child of value) inspect(child, key); return; }
@@ -28,13 +28,13 @@ export function scopedSavedPages(value: unknown): readonly ScopedSavedPage[] {
     const { elements: _elements, groups: _groups, ...properties } = page; inspect(properties, `page:${page.id}`);
     const groups = (Array.isArray(page.groups) ? page.groups : []).map((value): ScopedSavedEntity => {
       const group = record(value);
-      if (!group || !id(group.id)) throw new Error("저장 원고의 실제 레이어 ID가 없습니다.");
+      if (!group || !id(group.id)) throw new Error("저장 원고의 실제 레이어 ID가 없어요.");
       inspect(group, `group:${group.id}`);
       return { kind: "group", id: group.id, label: typeof group.name === "string" ? group.name : group.id, type: "group", groupId: group.id };
     });
     const entities = page.elements.map((value): ScopedSavedEntity => {
       const element = record(value);
-      if (!element || !id(element.id) || typeof element.type !== "string") throw new Error("저장 원고의 실제 요소 ID가 없습니다.");
+      if (!element || !id(element.id) || typeof element.type !== "string") throw new Error("저장 원고의 실제 요소 ID가 없어요.");
       inspect(element, `${element.type === "draw" ? "stroke" : "element"}:${element.id}`);
       return { kind: element.type === "draw" ? "stroke" : "element", id: element.id,
         label: typeof element.name === "string" && element.name ? element.name : element.id,

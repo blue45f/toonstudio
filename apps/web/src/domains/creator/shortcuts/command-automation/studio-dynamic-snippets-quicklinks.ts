@@ -319,7 +319,7 @@ export function parseStudioQuicklinkUri(rawUri: string): ParsedStudioQuicklinkUr
       scheme: null,
       targetPath: "",
       params: Object.freeze({}),
-      errorKo: "유효한 스튜디오 퀵링크 형식이 아닙니다.",
+      errorKo: "유효한 스튜디오 퀵링크 형식이 아니에요.",
     };
   }
 
@@ -330,7 +330,7 @@ export function parseStudioQuicklinkUri(rawUri: string): ParsedStudioQuicklinkUr
       scheme: null,
       targetPath: "",
       params: Object.freeze({}),
-      errorKo: `허용되지 않은 퀵링크 스킴입니다: ${schemeCandidate}`,
+      errorKo: `허용되지 않은 퀵링크 스킴이에요: ${schemeCandidate}`,
     };
   }
 
@@ -341,7 +341,7 @@ export function parseStudioQuicklinkUri(rawUri: string): ParsedStudioQuicklinkUr
       scheme: null,
       targetPath: "",
       params: Object.freeze({}),
-      errorKo: "퀵링크 대상 경로가 안전하지 않습니다.",
+      errorKo: "퀵링크 대상 경로가 안전하지 않아요.",
     };
   }
 
@@ -444,7 +444,7 @@ export function exportAutomationPackJson(
     return {
       ok: false,
       json: null,
-      errorKo: "API 키나 토큰으로 보이는 민감한 값이 포함되어 내보내기를 차단했습니다.",
+      errorKo: "API 키나 토큰으로 보이는 민감한 값이 포함되어 내보내기를 차단했어요.",
     };
   }
   return { ok: true, json: serialized };
@@ -457,13 +457,13 @@ export function importAutomationPackJson(
     return {
       ok: false,
       pack: null,
-      errorKo: "민감한 인증 문자열이 포함된 자동화 팩은 가져올 수 없습니다.",
+      errorKo: "민감한 인증 문자열이 포함된 자동화 팩은 가져올 수 없어요.",
     };
   }
   try {
     const parsed = JSON.parse(rawJson) as Partial<AutomationPresetPackV1>;
     if (!parsed || parsed.version !== 1) {
-      return { ok: false, pack: null, errorKo: "지원하지 않는 자동화 팩 형식입니다." };
+      return { ok: false, pack: null, errorKo: "지원하지 않는 자동화 팩 형식이에요." };
     }
     return {
       ok: true,
@@ -475,6 +475,6 @@ export function importAutomationPackJson(
       },
     };
   } catch {
-    return { ok: false, pack: null, errorKo: "JSON 구문을 해석하지 못했습니다." };
+    return { ok: false, pack: null, errorKo: "JSON 구문을 해석하지 못했어요." };
   }
 }

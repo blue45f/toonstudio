@@ -166,10 +166,10 @@ export function addActorToEnsembleStage(
   actor: EnsembleActorNode,
 ): { readonly ok: true; readonly stage: MultiActorEnsembleStage } | { readonly ok: false; readonly reasonKo: string } {
   if (stage.actors.some((existing) => existing.id === actor.id)) {
-    return { ok: false, reasonKo: `이미 같은 ID(${actor.id})의 캐릭터가 무대에 배치되어 있습니다.` };
+    return { ok: false, reasonKo: `이미 같은 ID(${actor.id})의 캐릭터가 무대에 배치되어 있어요.` };
   }
   if (stage.actors.length >= MAX_ENSEMBLE_ACTORS) {
-    return { ok: false, reasonKo: `다인물 앙상블 무대는 최대 ${MAX_ENSEMBLE_ACTORS}인까지 배치할 수 있습니다.` };
+    return { ok: false, reasonKo: `다인물 앙상블 무대는 최대 ${MAX_ENSEMBLE_ACTORS}인까지 배치할 수 있어요.` };
   }
   return {
     ok: true,

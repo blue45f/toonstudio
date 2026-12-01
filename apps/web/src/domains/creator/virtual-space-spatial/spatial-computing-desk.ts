@@ -724,7 +724,7 @@ export function createDefaultSpatialDeskMachine(
     authorPeerId: "peer-jisu",
     authorNameKo: "지수",
     category: "lighting",
-    bodyKo: "우측 림라이트를 15% 밝히면 비 젖은 머리카락 질감이 살아납니다.",
+    bodyKo: "우측 림라이트를 15% 밝히면 비 젖은 머리카락 질감이 살아나요.",
     anchorPosition: { x: -0.24, y: 1.46, z: -1.36 },
   });
 
@@ -734,7 +734,7 @@ export function createDefaultSpatialDeskMachine(
     authorPeerId: "peer-seoyeon",
     authorNameKo: "서연",
     category: "dialogue",
-    bodyKo: "우측 말풍선 꼬리를 턱선 아래로 내리면 시선 흐름이 매끄럽습니다.",
+    bodyKo: "우측 말풍선 꼬리를 턱선 아래로 내리면 시선 흐름이 매끄러워요.",
     anchorPosition: { x: 0.31, y: 1.32, z: -1.39 },
   });
 

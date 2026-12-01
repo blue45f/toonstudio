@@ -59,7 +59,7 @@ export function StudioScene3dExpansionPanel() {
           <h2 className="s3e-title">3D 웹툰 기능 확장 7선 작업실</h2>
           <p className="s3e-subtitle">
             3계층 선화·셀 명암 추출, 히어로 원근 렌즈, 커플·액션 자석 포즈, 미형 얼굴 그림자·시선
-            추적, 소품·계절 전환, 벽면 데칼 투영, 사진 포즈 복제를 한곳에서 바로 적용합니다.
+            추적, 소품·계절 전환, 벽면 데칼 투영, 사진 포즈 복제를 한곳에서 바로 적용해요.
           </p>
         </header>
 

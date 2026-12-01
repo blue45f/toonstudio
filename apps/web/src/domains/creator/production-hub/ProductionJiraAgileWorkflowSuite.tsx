@@ -161,7 +161,7 @@ export function ProductionJiraAgileWorkflowSuite() {
   const [statusFilter, setStatusFilter] = useState<JiraStatusCategory | "all">("all");
   const [onlyBlockedOrAtRisk, setOnlyBlockedOrAtRisk] = useState<boolean>(false);
   const [automationLogs, setAutomationLogs] = useState<readonly string[]>([
-    "[시스템 준비] Jira 애자일 스프린트 블로커 그래프 및 자동화 규칙 엔진이 활성화되었습니다.",
+    "[시스템 준비] Jira 애자일 스프린트 블로커 그래프 및 자동화 규칙 엔진이 활성화됐어요.",
   ]);
 
   // 빠른 일감 추가 폼 상태
@@ -200,7 +200,7 @@ export function ProductionJiraAgileWorkflowSuite() {
     } else {
       setAutomationLogs((prev) =>
         [
-          `[상태 변경] ${issueKey} 상태가 '${getJiraStatusLabelKo(nextStatus)}'(으)로 업데이트되었습니다.`,
+          `[상태 변경] ${issueKey} 상태가 '${getJiraStatusLabelKo(nextStatus)}'(으)로 업데이트됐어요.`,
           ...prev,
         ].slice(0, 8),
       );
@@ -224,7 +224,7 @@ export function ProductionJiraAgileWorkflowSuite() {
     );
     setAutomationLogs((prev) =>
       [
-        `[용량 밸런서] 과부하 해소를 위해 ${issueKey} 일감을 '${recommendation.recommendedAssigneeName}'(예상 가동률 ${recommendation.projectedUtilizationPercent}%)에게 재배정했습니다.`,
+        `[용량 밸런서] 과부하 해소를 위해 ${issueKey} 일감을 '${recommendation.recommendedAssigneeName}'(예상 가동률 ${recommendation.projectedUtilizationPercent}%)에게 재배정했어요.`,
         ...prev,
       ].slice(0, 8),
     );
@@ -257,7 +257,7 @@ export function ProductionJiraAgileWorkflowSuite() {
     setIssues((prev) => [...prev, created]);
     setAutomationLogs((prev) =>
       [
-        `[일감 생성] ${nextKey} (${defaultNewCutCount}컷 · ${points}pt) 일감이 스프린트 백로그에 추가되었습니다.`,
+        `[일감 생성] ${nextKey} (${defaultNewCutCount}컷 · ${points}pt) 일감이 스프린트 백로그에 추가됐어요.`,
         ...prev,
       ].slice(0, 8),
     );

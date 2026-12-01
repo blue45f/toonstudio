@@ -195,7 +195,7 @@ export function planStudioInspectorMultiSelectionLayoutPatch(
   const heightScale = finitePositive(patch.height) ? patch.height / sourceBounds.height : null;
   if (widthScale !== null && heightScale !== null && !nearlyEqual(widthScale, heightScale)) {
     return unchanged(
-      "다중 선택은 비율을 유지해 크기를 조절합니다. 전체 너비나 높이 중 하나만 입력해 주세요.",
+      "여러 개를 선택하면 비율을 유지한 채 크기를 바꿔요. 전체 너비나 높이 중 하나만 입력해 주세요.",
     );
   }
   const scale = widthScale ?? heightScale ?? 1;

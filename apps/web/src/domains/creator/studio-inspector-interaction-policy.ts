@@ -64,16 +64,16 @@ export function studioInspectorDisabledReasons(
       ? "마스터 편집 중에는 페이지 우측 패널의 일부 조작이 잠길 수 있어요."
       : null,
     input.collaborationDocumentLocked
-      ? "협업 문서 권한으로 편집 기능이 잠겨 있습니다."
+      ? "협업 문서 권한 때문에 편집이 잠겨 있어요."
       : null,
     input.saving
-      ? "저장이 진행 중이라 편집이 잠시 비활성화되어 있습니다."
+      ? "저장이 끝날 때까지 잠시 편집할 수 없어요."
       : null,
     input.activeSurfaceReviewLocked
-      ? "현재 작업면의 검토 잠금이 활성화되어 있어 패널 편집이 제한됩니다."
+      ? "지금 작업면에 검토 잠금이 켜져 있어 패널에서 편집할 수 없어요."
       : null,
     input.selectedContentMutationLocked
-      ? "선택한 레이어가 잠겨 있어 일부 우측 패널 조작이 제한됩니다."
+      ? "선택한 레이어가 잠겨 있어 오른쪽 패널의 일부 조작이 막혀요."
       : null,
   ].filter((reason): reason is string => reason !== null);
 }

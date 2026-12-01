@@ -105,11 +105,11 @@ const STORED_METADATA_FAILURE_CODES = new Set<StudioBg3dGlbFailureCode>([
   "hash-mismatch",
 ]);
 
-export const BG3D_MODEL_VERIFIED_STATUS_MESSAGE = "GLB 안전 검사와 무결성 확인을 완료했습니다.";
+export const BG3D_MODEL_VERIFIED_STATUS_MESSAGE = "GLB 안전 검사와 무결성 확인을 완료했어요.";
 export const BG3D_MODEL_LEGACY_GLB_STATUS_MESSAGE =
-  "기존 GLB 모델입니다. 사용하려면 안전 검사를 거쳐 다시 등록해 주세요.";
+  "기존 GLB 모델이에요. 사용하려면 안전 검사를 거쳐 다시 등록해 주세요.";
 export const BG3D_MODEL_LEGACY_EXTERNAL_STATUS_MESSAGE =
-  "기존 GLTF·OBJ 모델은 사용할 수 없습니다. 모든 리소스를 포함한 GLB로 다시 내보내 등록해 주세요.";
+  "기존 GLTF·OBJ 모델은 사용할 수 없어요. 모든 리소스를 포함한 GLB로 다시 내보내 등록해 주세요.";
 
 export const DEFAULT_BG3D_MODEL_RIGHTS: StudioBg3dAttachmentRights = Object.freeze({
   status: "unknown",
@@ -289,19 +289,19 @@ export type Bg3dModelLibraryErrorCode =
   | "invalid-attachment";
 
 const ERROR_MESSAGES: Readonly<Record<Bg3dModelLibraryErrorCode, string>> = Object.freeze({
-  "unsupported-format": "안전한 GLB 2.0 파일만 등록할 수 있습니다. GLB로 다시 내보내 주세요.",
-  "invalid-file": "3D 모델 파일을 읽을 수 없습니다. 원본 GLB 파일을 다시 선택해 주세요.",
-  "invalid-mime": "선택한 파일의 형식 정보가 GLB와 일치하지 않습니다. 원본 파일을 다시 선택해 주세요.",
-  "file-too-large": "3D 모델은 로컬 환경(Wasm64·OPFS)에서 파일 하나당 최대 1GiB까지 등록할 수 있습니다. 모델을 최적화해 주세요.",
-  "digest-unavailable": "이 환경에서는 3D 모델 무결성 검사를 사용할 수 없습니다. 최신 브라우저에서 다시 시도해 주세요.",
-  "hash-mismatch": "3D 모델의 무결성 정보가 실제 파일과 다릅니다. 신뢰할 수 있는 원본을 다시 등록해 주세요.",
-  "validation-failed": "3D 모델 안전 검사를 통과하지 못했습니다. 모든 리소스를 포함한 GLB 2.0으로 다시 내보내 주세요.",
-  "admission-failed": "저장된 3D 모델을 안전하게 불러올 수 없습니다. 신뢰할 수 있는 원본을 다시 등록해 주세요.",
-  "stored-metadata-mismatch": "저장된 3D 모델의 파일과 무결성 정보가 일치하지 않습니다. 원본 GLB를 다시 등록해 주세요.",
-  "rights-conflict": "같은 3D 모델에 서로 다른 이용 권리가 선언되었습니다. 라이선스 정보를 확인해 주세요.",
-  "storage-id-conflict": "3D 모델 저장 식별자가 기존 자산과 충돌했습니다. 다시 등록해 주세요.",
-  "storage-unavailable": "이 브라우저에서는 검증된 3D 모델 라이브러리를 사용할 수 없습니다.",
-  "invalid-attachment": "3D 모델을 장면에 연결할 수 없습니다. 모델을 다시 등록해 주세요.",
+  "unsupported-format": "안전한 GLB 2.0 파일만 등록할 수 있어요. GLB로 다시 내보내 주세요.",
+  "invalid-file": "3D 모델 파일을 읽을 수 없어요. 원본 GLB 파일을 다시 선택해 주세요.",
+  "invalid-mime": "선택한 파일의 형식 정보가 GLB와 일치하지 않아요. 원본 파일을 다시 선택해 주세요.",
+  "file-too-large": "3D 모델은 로컬 환경(Wasm64·OPFS)에서 파일 하나당 최대 1GiB까지 등록할 수 있어요. 모델 용량을 줄여 주세요.",
+  "digest-unavailable": "이 환경에서는 3D 모델 무결성 검사를 사용할 수 없어요. 최신 브라우저에서 다시 시도해 주세요.",
+  "hash-mismatch": "3D 모델의 무결성 정보가 실제 파일과 달라요. 신뢰할 수 있는 원본을 다시 등록해 주세요.",
+  "validation-failed": "3D 모델 안전 검사를 통과하지 못했어요. 모든 리소스를 포함한 GLB 2.0으로 다시 내보내 주세요.",
+  "admission-failed": "저장된 3D 모델을 안전하게 불러올 수 없어요. 신뢰할 수 있는 원본을 다시 등록해 주세요.",
+  "stored-metadata-mismatch": "저장된 3D 모델의 파일과 무결성 정보가 일치하지 않아요. 원본 GLB를 다시 등록해 주세요.",
+  "rights-conflict": "같은 3D 모델에 서로 다른 이용 권리가 선언됐어요. 라이선스 정보를 확인해 주세요.",
+  "storage-id-conflict": "3D 모델 저장 식별자가 기존 자산과 충돌했어요. 다시 등록해 주세요.",
+  "storage-unavailable": "이 브라우저에서는 검증된 3D 모델 라이브러리를 사용할 수 없어요.",
+  "invalid-attachment": "3D 모델을 장면에 연결할 수 없어요. 모델을 다시 등록해 주세요.",
 });
 
 export class Bg3dModelLibraryError extends Error {

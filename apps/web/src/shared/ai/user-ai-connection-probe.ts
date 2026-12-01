@@ -112,11 +112,11 @@ export function userAiProbeResultMessage(result: UserAiConnectionProbeResult): s
         ? `연결 확인됨 · 모델 ${result.modelCount}개 응답`
         : "연결 확인됨";
     case "unauthorized":
-      return "키가 거절됐어요 — 키가 맞는지, 만료되지 않았는지 확인하세요";
+      return "키가 거절됐어요. 키가 맞는지, 만료되지 않았는지 확인하세요";
     case "http_error":
-      return `제공자가 오류를 돌려줬어요 (HTTP ${result.httpStatus}) — 주소와 키를 확인하세요`;
+      return `제공자가 오류를 돌려줬어요 (HTTP ${result.httpStatus}): 주소와 키를 확인하세요`;
     case "unreachable":
-      return "제공자에 닿지 못했어요 — 주소·네트워크·브라우저 차단(CORS)을 확인하세요";
+      return "제공자에 닿지 못했어요. 주소, 네트워크, 브라우저 차단(CORS)을 확인하세요";
     case "no_key":
       return "사용할 수 있는 키가 없어요";
     case "invalid_url":

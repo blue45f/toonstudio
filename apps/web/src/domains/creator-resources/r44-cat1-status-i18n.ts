@@ -17,7 +17,7 @@ import {
 } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
-  "r44cat1.creatorResources.researchBoard.localOnlyNote": "노트는 이 브라우저에만 저장되며 계정과 동기화되지 않습니다.",
+  "r44cat1.creatorResources.researchBoard.localOnlyNote": "노트는 이 브라우저에만 저장되며 계정과 동기화되지 않아요.",
 });
 
 registerI18nLocaleEntries("en", {

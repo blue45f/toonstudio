@@ -446,8 +446,8 @@ export function solveMultiCharacterInteractionSnap(
 
   const postureNoticeKo =
     absDelta > 0.28
-      ? `신장 차이 ${Math.round(absDelta * 100)}cm를 감지해 무릎 굽힘(${Math.max(leadKneeBend, partnerKneeBend)}°)과 상체 기울임을 자동 보정했습니다.`
-      : `신장 비율 ${heightRatio.toFixed(2)}x 기준 모든 손·어깨 자석 접점이 0.000m 오차로 정렬되었습니다.`;
+      ? `신장 차이 ${Math.round(absDelta * 100)}cm를 감지해 무릎 굽힘(${Math.max(leadKneeBend, partnerKneeBend)}°)과 상체 기울임을 자동 보정했어요.`
+      : `신장 비율 ${heightRatio.toFixed(2)}x 기준 모든 손·어깨 자석 접점이 0.000m 오차로 정렬됐어요.`;
 
   return {
     preset,

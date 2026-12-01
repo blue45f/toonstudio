@@ -26,7 +26,7 @@ export function ProductionTaskBriefEditor({ blocks, onChange, disabled = false }
   const move = (from: number, to: number) => {
     if (disabled) return;
     onChange(moveProductionItem(blocks, from, to));
-    setNotice(`${from + 1}번째 블록을 ${to + 1}번째로 이동했습니다.`);
+    setNotice(`${from + 1}번째 블록을 ${to + 1}번째로 이동했어요.`);
   };
   return (
     <section
@@ -60,7 +60,7 @@ export function ProductionTaskBriefEditor({ blocks, onChange, disabled = false }
       {blocks.length === 0 ? (
         <p className="rounded-xl border border-dashed border-line p-5 text-sm leading-6 text-fg-3">
           {productionText(
-            "본문·제목·체크 항목을 추가해 작업 지시서를 만드세요. 체크리스트는 작업 메모이며 공식 승인을 대신하지 않습니다.",
+            "본문, 제목, 체크 항목을 추가해 작업 지시서를 만드세요. 체크리스트는 작업 메모이며 공식 승인을 대신하지 않아요.",
           )}
         </p>
       ) : null}

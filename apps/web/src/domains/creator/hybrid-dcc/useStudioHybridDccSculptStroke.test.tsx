@@ -244,7 +244,7 @@ describe("native 조형 stroke의 실제 workspace와 비동기 발행 lease", (
     expect(await h.release()).toBe(false);
     act(() => { pending.onPublished(); });
     expect(h.published).toHaveLength(0); expect(h.workspace).toBe(workspace);
-    expect(h.hook.result.current.notice).not.toMatch(/적용했습니다|Sculpting applied/u);
+    expect(h.hook.result.current.notice).not.toMatch(/적용했어요|Sculpting applied/u);
     expect(evidence(workspace)).toEqual(before);
   });
 
@@ -350,10 +350,10 @@ describe("native 조형 stroke의 실제 workspace와 비동기 발행 lease", (
     expect(await h.release()).toBe(true);
     expect(h.call().isCurrent()).toBe(false);
     expect(h.workspace).not.toBe(workspace); expect(h.hook.result.current.phase).toBe("idle");
-    expect(h.hook.result.current.notice).toMatch(/조형을 적용했습니다|Sculpting applied/u);
+    expect(h.hook.result.current.notice).toMatch(/조형을 적용했어요|Sculpting applied/u);
     deliverFrame(frame); h.update({ workspace: h.workspace });
     expect(h.hook.result.current.preview).toBeNull();
-    expect(h.hook.result.current.notice).toMatch(/조형을 적용했습니다|Sculpting applied/u);
+    expect(h.hook.result.current.notice).toMatch(/조형을 적용했어요|Sculpting applied/u);
     expect(h.hook.result.current.notice).not.toMatch(/취소|cancelled/iu);
   });
 });
@@ -399,7 +399,7 @@ describe("pointerup 뒤 committing 상태의 DOM Escape·blur 소유권", () => 
     expect(await h.release()).toBe(false); expect(h.published).toHaveLength(0);
     expect(h.workspace).toBe(workspace); expect(evidence(workspace)).toEqual(before);
     expect(h.hook.result.current.notice).toMatch(/취소|cancelled/iu);
-    expect(h.hook.result.current.notice).not.toMatch(/적용했습니다|Sculpting applied/u);
+    expect(h.hook.result.current.notice).not.toMatch(/적용했어요|Sculpting applied/u);
   });
 
   interface ProtectedEscape {
@@ -432,7 +432,7 @@ describe("pointerup 뒤 committing 상태의 DOM Escape·blur 소유권", () => 
     expect(evidence(workspace)).toEqual(before);
     expect(await h.release()).toBe(true); expect(h.published).toHaveLength(1);
     expect(h.workspace).not.toBe(workspace);
-    expect(h.hook.result.current.notice).toMatch(/적용했습니다|Sculpting applied/u);
+    expect(h.hook.result.current.notice).toMatch(/적용했어요|Sculpting applied/u);
   });
 
   it("drawing Escape는 hook이 소비하지 않아 pointer adapter가 취소 여부를 결정한다", async () => {

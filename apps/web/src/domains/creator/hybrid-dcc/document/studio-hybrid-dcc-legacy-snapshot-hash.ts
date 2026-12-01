@@ -35,7 +35,7 @@ export function hashPreSliceV3Snapshot(
     const asset = assetById.get(assetId);
     const record = state.geometry.records[assetId];
     if (!asset || !record) {
-      throw new StudioHybridDccWorkspacePersistenceError("CORRUPT_PAYLOAD", `legacy v3 geometry asset ${assetId}가 누락되었습니다.`);
+      throw new StudioHybridDccWorkspacePersistenceError("CORRUPT_PAYLOAD", `legacy v3 geometry asset ${assetId}가 누락됐어요.`);
     }
     return `${assetId}:${asset.meshHash}:${hashPreSliceModifierStack(
       asset.meshHash,

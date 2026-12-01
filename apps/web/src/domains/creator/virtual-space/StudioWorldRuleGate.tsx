@@ -20,8 +20,8 @@ export function useStudioWorldRuleGate(world: StudioVirtualSpaceWorldManifest, a
     pendingRef.current = null; setNotice(""); const result = evaluateStudioWorldInteraction(world, interaction, activity);
     if (result.kind === "direct") { onActivate(result.action); return; }
     if (result.kind === "confirm") { const item = { world, activity, interaction, rule: result.rule }; pendingRef.current = item; setPending(item); return; }
-    setPending(null); setNotice(result.kind === "blocked" ? bt("현재 작업 상태에서는 이 공간 규칙을 실행하지 않습니다. 상태를 직접 변경하거나 도구 메뉴를 사용하세요.", "This world rule does not run in your current activity. Change your status explicitly or use the tool menu.")
-      : bt("현재 공간의 도구 연결을 확인하지 못했습니다.", "The current world interaction could not be verified."));
+    setPending(null); setNotice(result.kind === "blocked" ? bt("현재 작업 상태에서는 이 공간 규칙을 실행하지 않아요. 상태를 직접 변경하거나 도구 메뉴를 사용하세요.", "This world rule does not run in your current activity. Change your status explicitly or use the tool menu.")
+      : bt("현재 공간의 도구 연결을 확인하지 못했어요.", "The current world interaction could not be verified."));
   }, [world, activity, onActivate, bt]);
   const confirm = () => {
     const item = pendingRef.current; pendingRef.current = null; setPending(null);

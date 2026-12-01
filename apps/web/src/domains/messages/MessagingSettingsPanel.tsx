@@ -148,7 +148,7 @@ export function MessagingSettingsPanel({ onClose }: { onClose: () => void }) {
               <h3 className="font-semibold">차단한 회원</h3>
               <p className="mt-1 text-xs text-fg-2">차단한 회원과는 새 요청이나 메시지를 주고받을 수 없습니다.</p>
               {blocks.length === 0 ? (
-                <p className="mt-4 rounded-xl bg-panel px-4 py-5 text-center text-sm text-fg-2">{t("messages.status.settings.blockedEmpty", "차단한 회원이 없습니다.")}</p>
+                <p className="mt-4 rounded-xl bg-panel px-4 py-5 text-center text-sm text-fg-2">{t("messages.status.settings.blockedEmpty", "차단한 회원이 없어요.")}</p>
               ) : (
                 <ul className="mt-4 divide-y divide-line">
                   {blocks.map((item) => (

@@ -110,7 +110,7 @@ function reviewPermissionPresetOf(permissions: readonly ExternalReviewPermission
 function reviewPresetLabel(preset: ReviewPermissionPreset): string {
   if (preset === "viewer") return "보기 전용";
   if (preset === "commenter") return "보기·댓글";
-  return "보기·댓글·승인";
+  return "보기, 댓글, 승인";
 }
 
 function toneClass(tone: Tone): string {
@@ -226,7 +226,7 @@ function ExternalReviewAccessCard({ access, nowMs, canManage, disabled, onUpdate
           <select className="mt-1 min-h-10 w-full rounded-lg border border-line bg-card px-3 text-xs text-fg" value={permission} disabled={!canManage || disabled} onChange={(event) => setPermission(event.target.value as ReviewPermissionPreset)}>
             <option value="viewer">보기 전용</option>
             <option value="commenter">댓글 가능 (보기·댓글)</option>
-            <option value="approver">승인 가능 (보기·댓글·승인)</option>
+            <option value="approver">승인 가능 (보기, 댓글, 승인)</option>
           </select>
         </label>
         <label className="flex min-h-10 cursor-pointer items-center gap-2 text-[0.6875rem] text-fg-2">
@@ -372,8 +372,8 @@ export function ProductionOperationsControlWorkspace({  aggregate,
       active: true,
       createdAt: new Date().toISOString(),
     };
-    await execute({ type: "apply-schedule-scenario", baseline, tasks }, `${scenario.label} 일정안을 적용했습니다.`);
-    setNotice(`${scenario.label} 기준선과 ${tasks.length}개 업무 마감을 원자적으로 저장했습니다.`);
+    await execute({ type: "apply-schedule-scenario", baseline, tasks }, `${scenario.label} 일정안을 적용했어요.`);
+    setNotice(`${scenario.label} 기준선과 ${tasks.length}개 업무 마감을 한 번에 저장했어요.`);
   });
 
   const loadCalendar = (assignmentId: string) => {
@@ -409,11 +409,11 @@ export function ProductionOperationsControlWorkspace({  aggregate,
       revision: (current?.revision ?? 0) + 1,
       updatedAt: new Date().toISOString(),
     };
-    await saveRecord({ kind: "resource-calendar", value: calendar }, "근무 캘린더를 저장했습니다.");
+    await saveRecord({ kind: "resource-calendar", value: calendar }, "근무 캘린더를 저장했어요.");
     setTimeOffFrom("");
     setTimeOffTo("");
     setTimeOffReason("");
-    setNotice("휴가와 가용 시간이 일정·작업량 계산에 반영되었습니다.");
+    setNotice("휴가와 가용 시간이 일정·작업량 계산에 반영됐어요.");
   });
 
   const assignCuts = () => run("cuts", async () => {
@@ -429,7 +429,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
         && !CLOSED_STATUSES.has(task.status)))
       .map((cut) => cut.cutId);
     if (duplicateCutIds.length > 0) {
-      throw new Error(hostErrorText("studio.hostError.duplicateProcessCuts", { cutIds: duplicateCutIds.join(", ") }, "이미 같은 공정이 배정된 컷이 있습니다: {cutIds}"));
+      throw new Error(hostErrorText("studio.hostError.duplicateProcessCuts", { cutIds: duplicateCutIds.join(", ") }, "이미 같은 공정이 배정된 컷이 있어요: {cutIds}"));
     }
     const episode = aggregate.episodes.find((entry) => entry.episodeId === cutEpisodeId);
     const reviewers = assignments
@@ -471,12 +471,12 @@ export function ProductionOperationsControlWorkspace({  aggregate,
       },
       completionCriteria: [
         `${cut.cutId} ${cutProcessKey} 산출물 제출`,
-        "컷 계획의 구도·카메라·레이어 요구 충족",
+        "컷 계획의 구도, 카메라, 레이어 요구 충족",
       ],
       sourceAgreementMilestoneId: null,
     }));
-    await execute({ type: "upsert-task-batch", tasks }, `${tasks.length}개 컷 업무를 배정했습니다.`);
-    setNotice(`${lower}~${upper}번 컷을 ${assignmentName(aggregate, cutAssignmentId)}에게 원자적으로 배정했습니다.`);
+    await execute({ type: "upsert-task-batch", tasks }, `${tasks.length}개 컷 업무를 배정했어요.`);
+    setNotice(`${lower}~${upper}번 컷을 ${assignmentName(aggregate, cutAssignmentId)}에게 한 번에 배정했어요.`);
   });
 
   const currentReleasePlan = (aggregate.releasePlans ?? []).find((plan) =>
@@ -515,8 +515,8 @@ export function ProductionOperationsControlWorkspace({  aggregate,
       revision: (currentReleasePlan?.revision ?? 0) + 1,
       updatedAt: new Date().toISOString(),
     };
-    await saveRecord({ kind: "release-plan", value: plan }, status === "scheduled" ? "연재 일정을 예약했습니다." : "연재 계획을 저장했습니다.");
-    setNotice(status === "scheduled" ? "플랫폼별 연재 일정이 예약 상태로 전환됐습니다." : "연재 사전 검사 결과를 저장했습니다.");
+    await saveRecord({ kind: "release-plan", value: plan }, status === "scheduled" ? "연재 일정을 예약했어요." : "연재 계획을 저장했어요.");
+    setNotice(status === "scheduled" ? "플랫폼별 연재 일정이 예약 상태로 전환됐어요." : "연재 사전 검사 결과를 저장했어요.");
   });
 
   const downloadReleaseManifest = (plan: EpisodeReleasePlan) => {
@@ -549,7 +549,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
     const filename = `${aggregate.title}-${plan.episodeId}-${plan.platformKey}-${plan.locale}-release-manifest.json`
       .replace(/[^\p{L}\p{N}._-]+/gu, "-");
     downloadBlob(new Blob([JSON.stringify(manifest, null, 2)], { type: "application/json" }), filename);
-    setNotice("플랫폼 API가 없는 경우 사용할 수 있는 업로드 manifest를 내려받았습니다.");
+    setNotice("플랫폼 API가 없는 경우 사용할 수 있는 업로드 manifest를 내려받았어요.");
   };
 
   const updateReleaseStatus = (
@@ -560,8 +560,8 @@ export function ProductionOperationsControlWorkspace({  aggregate,
     await saveRecord({
       kind: "release-plan",
       value: { ...plan, status, revision: plan.revision + 1, updatedAt: new Date().toISOString() },
-    }, status === "published" ? "실제 공개를 기록했습니다." : status === "failed" ? t("productionHub.operations.releaseFailedRecorded", "게시 실패를 기록했습니다.") : "공개 회수를 기록했습니다.");
-    setNotice(status === "published" ? "플랫폼 실제 공개 상태를 기록했습니다." : "수동 게시 상태 변경을 감사 이력에 남겼습니다.");
+    }, status === "published" ? "실제 공개를 기록했어요." : status === "failed" ? t("productionHub.operations.releaseFailedRecorded", "게시 실패를 기록했어요.") : "공개 회수를 기록했어요.");
+    setNotice(status === "published" ? "플랫폼 실제 공개 상태를 기록했어요." : "수동 게시 상태 변경을 감사 이력에 남겼어요.");
   });
 
   const generateExternalReview = () => run("external-review", async () => {
@@ -591,22 +591,22 @@ export function ProductionOperationsControlWorkspace({  aggregate,
       lastAccessedAt: null,
       responses: [],
     };
-    await saveRecord({ kind: "external-review-access", value: access }, "외부 검수 링크를 만들었습니다.");
+    await saveRecord({ kind: "external-review-access", value: access }, "외부 검수 링크를 만들었어요.");
     const link = `${globalThis.location?.origin ?? ""}/production/review/${encodeURIComponent(aggregate.projectId)}/${encodeURIComponent(reviewId)}?token=${encodeURIComponent(token)}`;
     setGeneratedReviewLink(link);
-    setNotice("원문 토큰은 다시 표시되지 않습니다. 지금 링크를 복사해 전달해 주세요.");
+    setNotice("원문 토큰은 다시 표시되지 않아요. 지금 링크를 복사해 전달해 주세요.");
   });
 
   const revokeExternalReview = (access: ExternalReviewAccess) => run(`external-review-revoke:${access.id}`, async () => {
     if (!canManage) return;
-    await saveRecord({ kind: "external-review-access", value: { ...access, status: "revoked" } }, "외부 검수 접근을 회수했습니다.");
-    setNotice(`${access.label} 링크를 즉시 비활성화했습니다.`);
+    await saveRecord({ kind: "external-review-access", value: { ...access, status: "revoked" } }, "외부 검수 접근을 회수했어요.");
+    setNotice(`${access.label} 링크를 즉시 비활성화했어요.`);
   });
 
   const updateExternalReview = (next: ExternalReviewAccess) => run(`external-review-update:${next.id}`, async () => {
     if (!canManage) return;
-    await saveRecord({ kind: "external-review-access", value: next }, "외부 검수 링크 설정을 변경했습니다.");
-    setNotice(`${next.label} 링크의 권한과 만료 시각을 변경했습니다.`);
+    await saveRecord({ kind: "external-review-access", value: next }, "외부 검수 링크 설정을 변경했어요.");
+    setNotice(`${next.label} 링크의 권한과 만료 시각을 변경했어요.`);
   });
 
   const saveAutomation = () => run("automation-save", async () => {
@@ -624,7 +624,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
         type: "notify",
         assignmentIds: [selectedAssignmentId],
         urgency: automationTrigger === "due-passed" ? "critical" : "warning",
-        message: `${automationName.trim() || "제작 자동화"} 조건이 충족됐습니다.`,
+        message: `${automationName.trim() || "제작 자동화"} 조건이 충족됐어요.`,
       }],
       failurePolicy: "require-review",
       enabled: true,
@@ -633,15 +633,15 @@ export function ProductionOperationsControlWorkspace({  aggregate,
       createdByAssignmentId: selectedAssignmentId,
       updatedAt: new Date().toISOString(),
     };
-    await saveRecord({ kind: "automation-rule", value: rule }, "자동화 규칙을 저장했습니다.");
-    setNotice("자동화는 승인·공개·지급을 직접 수행하지 않고 조치 항목만 생성합니다.");
+    await saveRecord({ kind: "automation-rule", value: rule }, "자동화 규칙을 저장했어요.");
+    setNotice("자동화는 승인, 공개, 지급을 직접 하지 않고 조치 항목만 만들어요.");
   });
 
   const markNotificationRead = (notification: ProductionNotification) => run(`notification-read:${notification.id}`, async () => {
     await saveRecord({
       kind: "notification",
       value: { ...notification, status: "read", readAt: new Date().toISOString() },
-    }, "알림을 읽음 처리했습니다.");
+    }, "알림을 읽음 처리했어요.");
   });
 
   const saveView = () => run("saved-view", async () => {
@@ -662,8 +662,8 @@ export function ProductionOperationsControlWorkspace({  aggregate,
       dashboardWidgets: ["health", "critical-path", "inbox", "release", "capacity", "notifications"],
       updatedAt: new Date().toISOString(),
     };
-    await saveRecord({ kind: "saved-view", value: savedView }, "저장된 보기를 만들었습니다.");
-    setNotice(savedView.shared ? "팀 공유 보기를 저장했습니다." : "개인 운영 보기를 저장했습니다.");
+    await saveRecord({ kind: "saved-view", value: savedView }, "저장된 보기를 만들었어요.");
+    setNotice(savedView.shared ? "팀 공유 보기를 저장했어요." : "개인 운영 보기를 저장했어요.");
   });
 
   const unreadNotifications = (aggregate.notifications ?? []).filter((entry) => entry.status === "unread");
@@ -672,9 +672,9 @@ export function ProductionOperationsControlWorkspace({  aggregate,
   return (
     <div className="space-y-4" data-production-operations-control>
       {!schedule.inputReadiness.complete ? <section className="space-y-2 rounded-xl border border-warn/40 bg-warn/10 p-4" aria-label="일정 계산 입력 확인">
-        <h3 className="font-semibold">아직 확인되지 않은 일정 입력이 있습니다.</h3>
+        <h3 className="font-semibold">아직 확인되지 않은 일정 입력이 있어요.</h3>
         <p className="text-sm">예상 시간 미입력 {schedule.inputReadiness.missingEstimateIds.length}개 · 미배정·비활성 담당 업무 {schedule.inputReadiness.missingAssignmentTaskIds.length}개 · 근무 시간·시간대 확인 필요 {schedule.inputReadiness.missingCalendarAssignmentIds.length}명 · 누락 선행 작업 {schedule.inputReadiness.missingDependencyIds.length}개 · 순환 의존 업무 {schedule.inputReadiness.cycleTaskIds.length}개</p>
-        <p className="text-xs">모르는 값을 0시간이나 기본 8시간으로 확정하지 않습니다. 실제 공수·가용량을 저장하기 전에는 완료일·신뢰도를 확정 표시하거나 일정 회복안을 적용하지 않습니다.</p>
+        <p className="text-xs">모르는 값을 0시간이나 기본 8시간으로 확정하지 않아요. 실제 공수·가용량을 저장하기 전에는 완료일·신뢰도를 확정 표시하거나 일정 회복안을 적용하지 않아요.</p>
         <button type="button" className="min-h-11 rounded-lg border border-line px-3 text-sm" onClick={() => setView("calendar")}>가용 시간 확인하기</button>
       </section> : null}
       <section className="overflow-hidden rounded-2xl border border-line bg-card">
@@ -694,7 +694,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
             </div>
             <h2 className="mt-3 text-2xl font-semibold tracking-tight text-fg sm:text-3xl">운영 센터</h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
-              실제 근무 캘린더, 마감을 좌우하는 핵심 작업, 컷 배정, 플랫폼별 연재, 외부 검수, 자동화와 개인화 설정을 한곳에서 관리합니다.
+              실제 근무 캘린더, 마감을 좌우하는 핵심 작업, 컷 배정, 플랫폼별 연재, 외부 검수, 자동화와 개인화 설정을 한곳에서 관리해요.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -755,7 +755,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
 
           <Section
             title="일정 회복 계획"
-            description="현재 계획과 검수 병렬화·핵심 작화 분할·핵심 공정 인원 추가안을 동일 기준으로 비교합니다. 적용 전 예상 완료일, 절감 시간과 부작용을 확인할 수 있습니다."
+            description="현재 계획과 검수 병렬화, 핵심 작화 분할, 핵심 공정 인원 추가안을 동일 기준으로 비교해요. 적용 전 예상 완료일, 절감 시간과 부작용을 확인할 수 있어요."
           >
             <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-4">
               {(schedule.inputReadiness.complete ? scenarios : []).map((scenario) => {
@@ -815,7 +815,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
 
           <Section
             title="핵심 일정과 여유 시간"
-            description="공수의 3점 추정값과 의존관계를 사용해 가장 긴 제작 경로, 총 여유시간과 근무 캘린더 기준 예상 완료일을 계산합니다."
+            description="공수의 3점 추정값과 의존관계를 사용해 가장 긴 제작 경로, 총 여유시간과 근무 캘린더 기준 예상 완료일을 계산해요."
             action={schedule.cycleTaskIds.length > 0 ? <Pill tone="danger">순환 의존성 해결 필요</Pill> : <Pill tone="success">의존성 정상</Pill>}
           >
             {schedule.inputReadiness.complete && schedule.nodes.length > 0 ? (
@@ -853,7 +853,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
             ) : (
               <div className="rounded-xl border border-dashed border-line p-8 text-center">
                 <AlertTriangle className="mx-auto size-8 text-warn" aria-hidden="true" />
-                <p className="mt-3 text-sm font-semibold text-fg">{t("productionHub.operations.emptySchedulable", "계산 가능한 일정이 없습니다")}</p>
+                <p className="mt-3 text-sm font-semibold text-fg">{t("productionHub.operations.emptySchedulable", "계산할 수 있는 일정이 없어요")}</p>
                 <p className="mt-1 text-xs text-fg-2">작업 공수와 의존관계를 확인하거나 순환 의존성을 해소해 주세요.</p>
               </div>
             )}
@@ -865,7 +865,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
         <div className="space-y-4">
           <Section
             title="개인 통합 작업함"
-            description="프로젝트 화면을 순회하지 않고 시작 가능 업무, 진행 중, 오늘 제출, 내 검수, 입력 대기와 다른 사람을 막고 있는 업무를 한곳에서 처리합니다."
+            description="프로젝트 화면을 순회하지 않고 시작 가능 업무, 진행 중, 오늘 제출, 내 검수, 입력 대기와 다른 사람을 막고 있는 업무를 한곳에서 처리해요."
             action={(
               <label className="flex items-center gap-2 text-xs font-semibold text-fg-2">
                 담당자
@@ -914,7 +914,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
                       </a>
                     ))}
                     {tasks.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-line p-5 text-center text-xs text-fg-3">{t("productionHub.operations.emptyTasks", "해당 업무가 없습니다.")}</div>
+                      <div className="rounded-xl border border-dashed border-line p-5 text-center text-xs text-fg-3">{t("productionHub.operations.emptyTasks", "해당하는 업무가 없어요.")}</div>
                     ) : null}
                   </div>
                 </article>
@@ -928,7 +928,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
         <div className="grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(20rem,0.6fr)]">
           <Section
             title="근무 캘린더와 가용량"
-            description="팀원별 근무 요일, 일·주간 가용 시간, 휴가·공휴일·초과 근무를 일정 계산에 반영합니다."
+            description="팀원별 근무 요일, 일·주간 가용 시간, 휴가, 공휴일, 초과 근무를 일정 계산에 반영해요."
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="text-xs font-semibold text-fg-2 sm:col-span-2">
@@ -1003,7 +1003,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
 
           <Section
             title="등록된 예외 일정"
-            description="휴가·공휴일·가용량 변경은 핵심 작업 흐름과 담당자 배정 예측에 즉시 반영됩니다."
+            description="휴가, 공휴일, 가용량 변경은 핵심 작업 흐름과 담당자 배정 예측에 즉시 반영돼요."
           >
             <div className="space-y-2">
               {((aggregate.resourceCalendars ?? []).find((entry) => entry.assignmentId === selectedAssignmentId)?.exceptions ?? []).map((exception) => (
@@ -1017,7 +1017,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
                 </div>
               ))}
               {((aggregate.resourceCalendars ?? []).find((entry) => entry.assignmentId === selectedAssignmentId)?.exceptions.length ?? 0) === 0 ? (
-                <div className="rounded-xl border border-dashed border-line p-8 text-center text-xs text-fg-3">{t("productionHub.operations.emptyCalendarExceptions", "등록된 예외 일정이 없습니다.")}</div>
+                <div className="rounded-xl border border-dashed border-line p-8 text-center text-xs text-fg-3">{t("productionHub.operations.emptyCalendarExceptions", "등록된 예외 일정이 없어요.")}</div>
               ) : null}
             </div>
           </Section>
@@ -1028,7 +1028,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
         <div className="grid gap-4 xl:grid-cols-[minmax(0,0.8fr)_minmax(22rem,0.7fr)]">
           <Section
             title="컷 범위 업무 배정"
-            description="회차의 연속 컷 범위를 하나의 공정으로 나누어 배정합니다. 같은 컷·공정의 열린 업무가 이미 있으면 중복 배정을 차단합니다."
+            description="회차의 연속 컷 범위를 하나의 공정으로 나누어 배정해요. 같은 컷·공정의 열린 업무가 이미 있으면 중복 배정을 차단해요."
           >
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="text-xs font-semibold text-fg-2 sm:col-span-2">회차<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={cutEpisodeId} onChange={(event) => { setCutEpisodeId(event.target.value); setCutFrom(1); setCutTo(1); }}>
@@ -1049,7 +1049,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
             </button>
           </Section>
 
-          <Section title="선택 범위 미리보기" description={`${cuts.length}개 컷 중 실제 배정될 범위와 예상 공수를 확인합니다.`}>
+          <Section title="선택 범위 미리보기" description={`${cuts.length}개 컷 중 실제 배정될 범위와 예상 공수를 확인해요.`}>
             <div className="space-y-2 max-h-[34rem] overflow-y-auto pr-1">
               {cuts.map((cut, index) => {
                 const selected = index + 1 >= Math.min(cutFrom, cutTo) && index + 1 <= Math.max(cutFrom, cutTo);
@@ -1060,7 +1060,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
                   </div>
                 );
               })}
-              {cuts.length === 0 ? <div className="rounded-xl border border-dashed border-line p-8 text-center text-xs text-fg-3">{t("productionHub.operations.emptyLatestCutPlan", "이 회차에 최신 컷 계획이 없습니다.")}</div> : null}
+              {cuts.length === 0 ? <div className="rounded-xl border border-dashed border-line p-8 text-center text-xs text-fg-3">{t("productionHub.operations.emptyLatestCutPlan", "이 회차에는 최신 컷 계획이 없어요.")}</div> : null}
             </div>
           </Section>
         </div>
@@ -1070,7 +1070,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
         <div className="grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(22rem,0.6fr)]">
           <Section
             title="플랫폼·언어별 연재 계획"
-            description="원본 회차에서 플랫폼과 언어별 변형본을 분리하고, 승인본·메타데이터·썸네일·권리·규격 검사를 통과한 경우에만 예약합니다."
+            description="원본 회차에서 플랫폼과 언어별 변형본을 분리하고, 승인본, 메타데이터, 썸네일, 권리, 규격 검사를 통과한 경우에만 예약해요."
           >
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="text-xs font-semibold text-fg-2">회차<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={releaseEpisodeId} onChange={(event) => setReleaseEpisodeId(event.target.value)}>{episodeIds.map((episodeId) => <option key={episodeId} value={episodeId}>{episodeId}</option>)}</select></label>
@@ -1102,14 +1102,14 @@ export function ProductionOperationsControlWorkspace({  aggregate,
             </div>
           </Section>
 
-          <Section title="연재 준비도" description="예약 버튼이 비활성화된 이유를 항목별로 보여 줍니다.">
+          <Section title="연재 준비도" description="예약 버튼이 비활성화된 이유를 항목별로 보여 줘요.">
             <div className={cn("rounded-2xl border p-4", releaseReadiness.ready ? "border-good/35 bg-good/10" : "border-warn/35 bg-warn/10")}>
               <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-medium text-fg-3">준비 점수</p><p className="mt-1 text-3xl font-semibold tabular-nums text-fg">{releaseReadiness.score}</p></div>{releaseReadiness.ready ? <CheckCircle2 className="size-9 text-good" aria-hidden="true" /> : <AlertTriangle className="size-9 text-warn" aria-hidden="true" />}</div>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-card"><div className={cn("h-full rounded-full", releaseReadiness.ready ? "bg-good" : "bg-warn")} style={{ width: `${releaseReadiness.score}%` }} /></div>
             </div>
             <div className="mt-3 space-y-2">
               {[...releaseReadiness.blockers, ...releaseReadiness.missingCheckKeys].map((issue) => <div key={issue} className="flex gap-2 rounded-xl border border-warn/30 bg-warn/10 p-3 text-xs text-fg-2"><AlertTriangle className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden="true" /><span>{issue}</span></div>)}
-              {releaseReadiness.ready ? <div className="flex gap-2 rounded-xl border border-good/30 bg-good/10 p-3 text-xs text-fg-2"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-good" aria-hidden="true" /><span>필수 승인·메타데이터·썸네일·사전 검사가 완료됐습니다.</span></div> : null}
+              {releaseReadiness.ready ? <div className="flex gap-2 rounded-xl border border-good/30 bg-good/10 p-3 text-xs text-fg-2"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-good" aria-hidden="true" /><span>필수 승인, 메타데이터, 썸네일, 사전 검사가 완료됐어요.</span></div> : null}
             </div>
             <div className="mt-4 space-y-2">
               {(aggregate.releasePlans ?? []).filter((plan) => plan.episodeId === releaseEpisodeId).map((plan) => (
@@ -1131,7 +1131,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
 
       {view === "review" ? (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,0.85fr)_minmax(22rem,0.65fr)]">
-          <Section title="외부 검수 링크 생성" description="승인된 불변 제출본만 선택하고, 만료·워터마크·권한을 고정한 일회성 전달 링크를 만듭니다.">
+          <Section title="외부 검수 링크 생성" description="승인된 불변 제출본만 선택하고, 만료, 워터마크, 권한을 고정한 일회성 전달 링크를 만들어요.">
             <div className="grid gap-3">
               <label className="text-xs font-semibold text-fg-2">제출본<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={reviewSubmissionId} onChange={(event) => setReviewSubmissionId(event.target.value)}>{approvedSubmissions.map((submission) => <option key={submission.id} value={submission.id}>{submission.id}</option>)}</select></label>
               <label className="text-xs font-semibold text-fg-2">링크 이름<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={reviewLabel} onChange={(event) => setReviewLabel(event.target.value)} /></label>
@@ -1139,7 +1139,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
                 <select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={reviewPermission} onChange={(event) => setReviewPermission(event.target.value as ReviewPermissionPreset)}>
                   <option value="viewer">보기 전용</option>
                   <option value="commenter">댓글 가능 (보기·댓글)</option>
-                  <option value="approver">승인 가능 (보기·댓글·승인)</option>
+                  <option value="approver">승인 가능 (보기, 댓글, 승인)</option>
                 </select>
               </label>
               <div>
@@ -1151,7 +1151,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
               </div>
               <label htmlFor="external-review-allow-download" className="flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border border-line bg-panel p-3 text-xs text-fg-2">
                 <input id="external-review-allow-download" aria-label="원본 자료 링크 허용" type="checkbox" className="mt-0.5 size-4 shrink-0" checked={reviewAllowDownload} onChange={(event) => setReviewAllowDownload(event.target.checked)} />
-                <span><strong className="block text-fg">원본 자료 링크 허용</strong><span className="mt-1 block leading-5 text-fg-3">켜면 외부 검수자가 연결된 증빙 URL을 열고 저장할 수 있습니다. 기본값은 비공개입니다.</span></span>
+                <span><strong className="block text-fg">원본 자료 링크 허용</strong><span className="mt-1 block leading-5 text-fg-3">켜면 외부 검수자가 연결된 증빙 URL을 열고 저장할 수 있어요. 기본값은 비공개예요.</span></span>
               </label>
             </div>
             <div className="mt-3 grid gap-2 sm:grid-cols-3">
@@ -1169,7 +1169,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
             ) : null}
           </Section>
 
-          <Section title="활성 외부 검수" description="만료 시각과 응답 이력을 확인하고, 권한·기한을 변경하거나 계약 종료 시 접근을 회수합니다.">
+          <Section title="활성 외부 검수" description="만료 시각과 응답 이력을 확인하고, 권한·기한을 변경하거나 계약 종료 시 접근을 회수해요.">
             <div className="space-y-2">
               {activeExternalReviews.map((access) => (
                 <ExternalReviewAccessCard
@@ -1182,7 +1182,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
                   onRevoke={(entry) => void revokeExternalReview(entry)}
                 />
               ))}
-              {activeExternalReviews.length === 0 ? <div className="rounded-xl border border-dashed border-line p-8 text-center text-xs text-fg-3">{t("productionHub.operations.emptyActiveReviewLinks", "활성 외부 검수 링크가 없습니다.")}</div> : null}
+              {activeExternalReviews.length === 0 ? <div className="rounded-xl border border-dashed border-line p-8 text-center text-xs text-fg-3">{t("productionHub.operations.emptyActiveReviewLinks", "활성 외부 검수 링크가 없어요.")}</div> : null}
             </div>
           </Section>
         </div>
@@ -1191,7 +1191,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
       {view === "automation" ? (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,0.85fr)_minmax(22rem,0.65fr)]">
           <div className="space-y-4">
-            <Section title="자동화 규칙" description="자동화는 알림·조치 업무 생성까지만 수행합니다. 승인, 공개, 계약 선정, 지급과 원본 삭제는 사람 검토 없이 실행하지 않습니다.">
+            <Section title="자동화 규칙" description="자동화는 알림과 조치 업무를 만드는 데까지만 해요. 승인, 공개, 계약 선정, 지급과 원본 삭제는 사람 검토 없이 실행하지 않아요.">
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="text-xs font-semibold text-fg-2 sm:col-span-2">규칙 이름<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={automationName} onChange={(event) => setAutomationName(event.target.value)} /></label>
                 <label className="text-xs font-semibold text-fg-2">트리거<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={automationTrigger} onChange={(event) => setAutomationTrigger(event.target.value as ProductionAutomationRule["trigger"])}><option value="due-passed">마감 경과</option><option value="due-soon">마감 임박</option><option value="task-status-changed">업무 상태 변경</option><option value="review-opened">검수 시작</option><option value="capacity-exceeded">일정 용량 초과</option><option value="release-preflight-failed">{t("productionHub.operations.releaseCheckFailed", "연재 검사 실패")}</option><option value="manual">수동 실행</option></select></label>
@@ -1199,16 +1199,16 @@ export function ProductionOperationsControlWorkspace({  aggregate,
               </div>
               <div className="mt-4 flex flex-wrap gap-2"><button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canManage || busyKey !== null} onClick={() => void saveAutomation()}><Save className="size-4" aria-hidden="true" />규칙 저장</button><ProductionAutomationExecutionControl aggregate={aggregate} canManage={canManage} disabled={busyKey !== null} execute={execute} /></div>
             </Section>
-            <Section title="알림·에스컬레이션 정책" description="담당자의 묶음 주기와 시간대를 명시적으로 저장합니다. 실제 예약 발송은 별도입니다.">
+            <Section title="알림·에스컬레이션 정책" description="담당자의 묶음 주기와 시간대를 명시적으로 저장해요. 실제 예약 발송은 별도예요.">
               <ProductionNotificationPolicyEditor aggregate={aggregate} assignmentId={selectedAssignmentId} canManage={canManage} disabled={busyKey !== null} execute={execute} />
             </Section>
           </div>
 
           <div className="space-y-4">
-            <Section title="등록된 규칙" description="실행 근거와 마지막 평가 시각을 확인합니다.">
-              <div className="space-y-2">{(aggregate.automationRules ?? []).map((rule) => <div key={rule.id} className="rounded-xl border border-line bg-panel p-3"><div className="flex items-center justify-between gap-2"><p className="text-xs font-semibold text-fg">{rule.name}</p><Pill tone={rule.enabled ? "success" : "neutral"}>{rule.enabled ? "활성" : "중지"}</Pill></div><p className="mt-1 text-[0.6875rem] tabular-nums text-fg-3">{rule.trigger} · 행동 {rule.actions.length}개</p><p className="mt-1 text-[0.6875rem] tabular-nums text-fg-3">최근 평가 {formatDate(rule.lastEvaluatedAt)}</p></div>)}{(aggregate.automationRules ?? []).length === 0 ? <div className="rounded-xl border border-dashed border-line p-6 text-center text-xs text-fg-3">{t("productionHub.operations.emptyRules", "등록된 규칙이 없습니다.")}</div> : null}</div>
+            <Section title="등록된 규칙" description="실행 근거와 마지막 평가 시각을 확인해요.">
+              <div className="space-y-2">{(aggregate.automationRules ?? []).map((rule) => <div key={rule.id} className="rounded-xl border border-line bg-panel p-3"><div className="flex items-center justify-between gap-2"><p className="text-xs font-semibold text-fg">{rule.name}</p><Pill tone={rule.enabled ? "success" : "neutral"}>{rule.enabled ? "활성" : "중지"}</Pill></div><p className="mt-1 text-[0.6875rem] tabular-nums text-fg-3">{rule.trigger} · 행동 {rule.actions.length}개</p><p className="mt-1 text-[0.6875rem] tabular-nums text-fg-3">최근 평가 {formatDate(rule.lastEvaluatedAt)}</p></div>)}{(aggregate.automationRules ?? []).length === 0 ? <div className="rounded-xl border border-dashed border-line p-6 text-center text-xs text-fg-3">{t("productionHub.operations.emptyRules", "등록된 규칙이 없어요.")}</div> : null}</div>
             </Section>
-            <Section title="알림 받은함" description="선택한 담당자의 알림을 같은 원인별로 묶고 안전한 작품 경로로 이동합니다.">
+            <Section title="알림 받은함" description="선택한 담당자의 알림을 같은 원인별로 묶고 안전한 작품 경로로 이동해요.">
               <ProductionNotificationDigest aggregate={aggregate} assignmentId={selectedAssignmentId} disabled={!canEdit || busyKey !== null} onRead={markNotificationRead} />
             </Section>
           </div>
@@ -1231,15 +1231,15 @@ export function ProductionOperationsControlWorkspace({  aggregate,
             ))}
           </div>
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(22rem,0.7fr)]">
-            <Section title="공정 병목 분석" description="잔여 공수, 추정 불확실성, 차단·지연·검수 대기를 합산해 먼저 조치할 공정을 정렬합니다.">
+            <Section title="공정 병목 분석" description="잔여 공수, 추정 불확실성, 차단, 지연, 검수 대기를 합산해 먼저 조치할 공정을 정렬해요.">
               <div className="overflow-x-auto rounded-xl border border-line"><table className="w-full min-w-[42rem] border-collapse text-left">
-                <thead className="bg-panel text-xs font-medium text-fg-3"><tr><th className="px-3 py-3">공정</th><th className="px-3 py-3 text-right">병목 점수</th><th className="px-3 py-3 text-right">잔여 공수</th><th className="px-3 py-3 text-right">열린 업무</th><th className="px-3 py-3 text-right">차단·초과·검수</th></tr></thead>
+                <thead className="bg-panel text-xs font-medium text-fg-3"><tr><th className="px-3 py-3">공정</th><th className="px-3 py-3 text-right">병목 점수</th><th className="px-3 py-3 text-right">잔여 공수</th><th className="px-3 py-3 text-right">열린 업무</th><th className="px-3 py-3 text-right">차단, 초과, 검수</th></tr></thead>
                 <tbody>{flowAnalytics.processes.map((process, index) => <tr key={process.processKey} className="border-t border-line text-xs tabular-nums"><td className="px-3 py-3"><div className="flex items-center gap-2"><Pill tone={index === 0 && process.bottleneckScore > 0 ? "danger" : index < 3 ? "warning" : "neutral"}>{index + 1}</Pill><span className="font-semibold text-fg">{process.processKey}</span></div></td><td className="px-3 py-3 text-right font-semibold text-fg">{process.bottleneckScore}</td><td className="px-3 py-3 text-right text-fg-2">{process.remainingHours}h</td><td className="px-3 py-3 text-right text-fg-2">{process.openTaskCount}</td><td className="px-3 py-3 text-right text-fg-2">{process.blockedCount} · {process.overdueCount} · {process.reviewCount}</td></tr>)}</tbody>
               </table></div>
             </Section>
-            <Section title="예산·정산 전망" description="계약, 승인 변경, 청구서와 검증된 지급을 통화별로 분리해 계산합니다.">
+            <Section title="예산·정산 전망" description="계약, 승인 변경, 청구서와 검증된 지급을 통화별로 분리해 계산해요.">
               <div className="space-y-3">{financialForecast.currencies.map((forecast) => <article key={forecast.currency} className="rounded-xl border border-line bg-panel p-4"><div className="flex items-center justify-between gap-2"><div className="flex items-center gap-2"><Coins className="size-4 text-accent" aria-hidden="true" /><p className="text-sm font-semibold text-fg">{forecast.currency}</p></div><Pill tone={forecast.overdueInvoiceCount > 0 ? "danger" : "success"}>기한 초과 {forecast.overdueInvoiceCount}</Pill></div><dl className="mt-3 grid grid-cols-2 gap-2 text-[0.6875rem] tabular-nums"><div className="rounded-lg border border-line bg-card p-2"><dt className="text-fg-3">계약+변경 전망</dt><dd className="mt-1 font-semibold text-fg">{formatMoney(forecast.currency, forecast.forecastMinor)}</dd></div><div className="rounded-lg border border-line bg-card p-2"><dt className="text-fg-3">청구</dt><dd className="mt-1 font-semibold text-fg">{formatMoney(forecast.currency, forecast.invoicedMinor)}</dd></div><div className="rounded-lg border border-line bg-card p-2"><dt className="text-fg-3">검증 지급</dt><dd className="mt-1 font-semibold text-good">{formatMoney(forecast.currency, forecast.verifiedPaidMinor)}</dd></div><div className="rounded-lg border border-line bg-card p-2"><dt className="text-fg-3">미지급 잔액</dt><dd className="mt-1 font-semibold text-warn">{formatMoney(forecast.currency, forecast.outstandingMinor)}</dd></div></dl></article>)}
-                {financialForecast.currencies.length === 0 ? <div className="rounded-xl border border-dashed border-line p-7 text-center text-xs text-fg-3">{t("productionHub.operations.emptyFinanceData", "등록된 계약·청구 데이터가 없습니다.")}</div> : null}
+                {financialForecast.currencies.length === 0 ? <div className="rounded-xl border border-dashed border-line p-7 text-center text-xs text-fg-3">{t("productionHub.operations.emptyFinanceData", "등록된 계약·청구 데이터가 없어요.")}</div> : null}
                 {financialForecast.warnings.map((warning) => <div key={warning} className="flex gap-2 rounded-xl border border-warn/35 bg-warn/10 p-3 text-xs text-fg-2"><AlertTriangle className="size-4 shrink-0 text-warn" aria-hidden="true" /><span>{warning}</span></div>)}
               </div>
             </Section>
@@ -1249,7 +1249,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
 
       {view === "views" ? (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,0.75fr)_minmax(24rem,0.75fr)]">
-          <Section title="운영 보기 저장" description="현재 역할·운영 탭, 정렬, 열, 밀도와 대시보드 위젯을 개인 또는 팀 공유 보기로 저장합니다.">
+          <Section title="운영 보기 저장" description="현재 역할·운영 탭, 정렬, 열, 밀도와 대시보드 위젯을 개인 또는 팀 공유 보기로 저장해요.">
             <div className="grid gap-3">
               <label className="text-xs font-semibold text-fg-2">보기 이름<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={savedViewName} onChange={(event) => setSavedViewName(event.target.value)} /></label>
               <label className="text-xs font-semibold text-fg-2">표 밀도<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={savedViewDensity} onChange={(event) => setSavedViewDensity(event.target.value as ProductionSavedView["density"])}><option value="comfortable">기본</option><option value="compact">조밀</option></select></label>
@@ -1258,7 +1258,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
             <button type="button" className={cn(buttonClass(), "mt-4 w-full")} disabled={!canEdit || busyKey !== null} onClick={() => void saveView()}>{busyKey === "saved-view" ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Save className="size-4" aria-hidden="true" />}현재 보기 저장</button>
           </Section>
 
-          <Section title="저장된 보기" description="개인 보기와 팀 공유 보기의 필터·열·위젯 구성을 확인합니다.">
+          <Section title="저장된 보기" description="개인 보기와 팀 공유 보기의 필터, 열, 위젯 구성을 확인해요.">
             <div className="grid gap-3 sm:grid-cols-2">
               {(aggregate.savedViews ?? []).map((savedView) => (
                 <article key={savedView.id} className="rounded-2xl border border-line bg-panel p-4">
@@ -1268,7 +1268,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
                   <p className="mt-3 text-[0.6875rem] tabular-nums text-fg-3">열 {savedView.columns.length}개 · {formatDate(savedView.updatedAt)}</p>
                 </article>
               ))}
-              {(aggregate.savedViews ?? []).length === 0 ? <div className="rounded-xl border border-dashed border-line p-8 text-center text-xs text-fg-3 sm:col-span-2">{t("productionHub.operations.emptySavedViews", "저장된 운영 보기가 없습니다.")}</div> : null}
+              {(aggregate.savedViews ?? []).length === 0 ? <div className="rounded-xl border border-dashed border-line p-8 text-center text-xs text-fg-3 sm:col-span-2">{t("productionHub.operations.emptySavedViews", "저장된 운영 보기가 없어요.")}</div> : null}
             </div>
           </Section>
         </div>

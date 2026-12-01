@@ -177,7 +177,7 @@ export function ProductionFocusedAiWorkflow({
         source: "review",
       });
       writeStudioAiProjectHandoff(window.sessionStorage, handoff);
-      setNotice("편집기에서 선택 영역과 실행 조건을 다시 확인합니다. 아직 생성이나 과금은 시작되지 않았습니다.");
+      setNotice("편집기에서 선택 영역과 실행 조건을 다시 확인해요. 아직 생성이나 과금은 시작되지 않았어요.");
       navigate(editorHref);
     } catch {
       setNotice(t("productionHub.status.aiAssistHandoffFailed", "AI 보조 요청을 안전하게 전달하지 못했어요. 편집기에서 AI 메뉴를 눌러 직접 시작해 주세요."));
@@ -189,8 +189,8 @@ export function ProductionFocusedAiWorkflow({
         <p className="flex items-center gap-2 text-[0.6875rem] font-black uppercase tracking-[0.14em] text-accent">
           <Sparkles className="size-4" aria-hidden="true" /> FOCUSED AI ASSIST
         </p>
-        <h2 id="focused-ai-title" className="mt-2 text-xl font-black text-fg">선택 영역 음영·광원 보조를 끝까지 안내합니다</h2>
-        <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">범용 AI 메뉴가 아니라 반복 작업 하나를 준비합니다. Production에서는 실행하지 않고, 편집기에서 대상 픽셀·공급자·비용·외부 전송을 다시 확인한 뒤 새 레이어나 revision으로 적용합니다.</p>
+        <h2 id="focused-ai-title" className="mt-2 text-xl font-black text-fg">선택 영역 음영·광원 보조를 끝까지 안내해요</h2>
+        <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">범용 AI 메뉴가 아니라 반복 작업 하나를 준비해요. Production에서는 실행하지 않고, 편집기에서 대상 픽셀, 공급자, 비용, 외부 전송을 다시 확인한 뒤 새 레이어나 revision으로 적용해요.</p>
       </div>
       <span className="inline-flex min-h-9 items-center gap-2 rounded-full border border-good/30 bg-good/10 px-3 text-xs font-bold text-good">
         <CheckCircle2 className="size-4" aria-hidden="true" /> 원본 비파괴
@@ -228,7 +228,7 @@ export function ProductionFocusedAiWorkflow({
     <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,0.7fr)]">
       <article className="rounded-2xl border border-line bg-panel p-4">
         <div className="flex items-center gap-2"><Palette className="size-4 text-accent" aria-hidden="true" /><h3 className="font-black text-fg">편집기로 전달할 작업 지시</h3></div>
-        <pre className="mt-3 whitespace-pre-wrap rounded-xl border border-line bg-card p-3 text-xs leading-5 text-fg-2">{prompt || "이미지 원고를 선택하면 작업 지시가 만들어집니다."}</pre>
+        <pre className="mt-3 whitespace-pre-wrap rounded-xl border border-line bg-card p-3 text-xs leading-5 text-fg-2">{prompt || "이미지 원고를 선택하면 작업 지시가 만들어져요."}</pre>
       </article>
       <article className="rounded-2xl border border-line bg-panel p-4">
         <div className="flex items-center gap-2"><ExternalLink className="size-4 text-accent" aria-hidden="true" /><h3 className="font-black text-fg">실행 전 공개 사항</h3></div>
@@ -418,7 +418,7 @@ export function ProductionFocusedAiWorkflow({
     </div>
 
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-      <p className="text-xs text-fg-3">{t("productionHub.status.aiWorkflowFailurePolicyNote", "실패·취소·재시도와 중복 청구 방지는 실제 편집기 실행 경계에서 확인해요.")}</p>
+      <p className="text-xs text-fg-3">{t("productionHub.status.aiWorkflowFailurePolicyNote", "실패, 취소, 재시도와 중복 청구 방지는 실제 편집기에서 실행할 때 확인해요.")}</p>
       <button type="button" disabled={!process || !editorHref} onClick={launch} className={buttonClass({ className: "min-h-11 gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" })}>
         <WandSparkles className="size-4" aria-hidden="true" /> 편집기에서 미리보기·비용 확인 <ArrowRight className="size-4" aria-hidden="true" />
       </button>

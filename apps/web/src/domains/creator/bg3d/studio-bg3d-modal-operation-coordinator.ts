@@ -96,7 +96,7 @@ export class StudioBg3dStaleModalOperationError extends Error {
   readonly code = "stale-modal-epoch";
 
   constructor() {
-    super("닫힌 3D 배경 편집기의 비동기 작업입니다.");
+    super("닫힌 3D 배경 편집기의 비동기 작업이에요.");
     this.name = "AbortError";
   }
 }
@@ -114,8 +114,8 @@ export class StudioBg3dOperationLeaseTimeoutError extends Error {
   ) {
     super(
       scope === "asset-load"
-        ? "3D 자산 불러오기가 제한 시간을 초과해 안전하게 중단되었습니다."
-        : "3D 장면 변경이 제한 시간을 초과해 안전하게 중단되었습니다.",
+        ? "3D 자산 불러오기가 제한 시간을 초과해 안전하게 중단됐어요."
+        : "3D 장면 변경이 제한 시간을 초과해 안전하게 중단됐어요.",
     );
     this.name = "TimeoutError";
     this.scope = scope;

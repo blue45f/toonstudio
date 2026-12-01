@@ -110,7 +110,7 @@ describe("Studio BG3D user-template integration boundary", () => {
     expect(apply).not.toContain("setCustomModels(nextCustomModels)");
     expect(apply).toContain("throw new Error(\"template-attachment-missing\")");
     expect(apply).toContain('templateFailure.message === "template-attachment-missing"');
-    expect(apply).toContain("현재 기기에서 찾을 수 없습니다");
+    expect(apply).toContain("현재 기기에서 찾을 수 없어요");
     expect(apply).toContain("모델 라이브러리에서 원본을 다시 가져온 뒤 재시도해 주세요");
     const hydrationGuard = sourceBetweenIn(measurementTemplateSource,
       "export function assertStudioBg3dTemplateHydration(", "export function mergeStudioBg3dTemplateAttachmentMaps(");

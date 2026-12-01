@@ -45,7 +45,7 @@ describe("StudioMagicPoserPanel", () => {
 
   it("빈 상태 안내를 표시한다 (씬 미연결)", () => {
     render(<StudioMagicPoserPanel scene={null} />);
-    expect(screen.getByText("3D 씬이 연결되지 않았습니다")).toBeTruthy();
+    expect(screen.getByText("3D 씬이 연결되지 않았어요")).toBeTruthy();
   });
 
   it("8개 탭을 표시한다", () => {
@@ -266,10 +266,10 @@ describe("StudioMagicPoserPanel", () => {
     render(<StudioMagicPoserPanel scene={scene} />);
     fireEvent.click(screen.getByRole("button", { name: "복제" }));
     fireEvent.click(screen.getByRole("button", { name: "현재 포즈 복사" }));
-    expect(screen.getByText(/복사했습니다/)).toBeTruthy();
+    expect(screen.getByText(/복사했어요/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "붙여넣기" }));
     expect(scene.setPose).toHaveBeenCalled();
-    expect(screen.getByText(/적용했습니다/)).toBeTruthy();
+    expect(screen.getByText(/적용했어요/)).toBeTruthy();
   });
 
   it("핸들 가이드 4종을 표시한다 (MP7)", () => {
@@ -321,10 +321,10 @@ describe("StudioMagicPoserPanel", () => {
     render(<StudioMagicPoserPanel scene={createSceneStub()} />);
     fireEvent.click(screen.getByRole("button", { name: "손" }));
     expect(
-      screen.getByRole("note", { name: "손 프리셋 — 10초 가이드 안내" }),
+      screen.getByRole("note", { name: "손 프리셋 10초 사용법 안내" }),
     ).toBeTruthy();
     expect(
-      screen.getByText(/손 모양 카드를 클릭하면 3D 손에 바로 적용됩니다/),
+      screen.getByText(/손 모양 카드를 클릭하면 3D 손에 바로 적용돼요/),
     ).toBeTruthy();
   });
 

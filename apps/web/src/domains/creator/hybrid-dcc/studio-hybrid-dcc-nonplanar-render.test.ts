@@ -64,7 +64,7 @@ function parsed(bytes: Uint8Array) {
 function transformedCube(mode: "vertex" | "edge") {
   const before = workspaceAddUnitCube(createStudioHybridDccWorkspace(`nonplanar-${mode}`), "cube");
   const source = workspaceComponentSelectionSource(before);
-  if (!source) throw new Error("원본 메시가 없습니다.");
+  if (!source) throw new Error("원본 메시가 없어요.");
   const selected = mutateStudioHybridDccComponentSelection(createStudioHybridDccComponentSelection(), {
     mode, operation: "replace", ids: mode === "vertex" ? [0] : [0, 1], activeId: 0, source,
   });

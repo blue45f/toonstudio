@@ -58,7 +58,7 @@ const ASSISTANT_SKILL_CATALOG: readonly AssistantSkillEntry[] = [
       "preflight",
     ],
     preferredStages: ["finishing-sfx"],
-    defaultReason: "플랫폼 업로드 규격 검사와 컷 여백 안전 분할을 바로 계산합니다.",
+    defaultReason: "플랫폼 업로드 규격 검사와 컷 여백 안전 분할을 바로 계산해요.",
   },
   {
     tabId: "scroll-pacing",
@@ -79,7 +79,7 @@ const ASSISTANT_SKILL_CATALOG: readonly AssistantSkillEntry[] = [
       "reading",
     ],
     preferredStages: ["storyboard"],
-    defaultReason: "독자 스크롤 속도별 컷 호흡과 완독 시간을 시뮬레이션합니다.",
+    defaultReason: "독자 스크롤 속도별 컷 호흡과 완독 시간을 시뮬레이션해요.",
   },
   {
     tabId: "tension-map",
@@ -101,7 +101,7 @@ const ASSISTANT_SKILL_CATALOG: readonly AssistantSkillEntry[] = [
       "storyboard",
     ],
     preferredStages: ["storyboard"],
-    defaultReason: "대본·컷 흐름의 감정 긴장도 곡선을 시각화하고 컷별 포즈를 추천합니다.",
+    defaultReason: "대본·컷 흐름의 감정 긴장도 곡선을 시각화하고 컷별 포즈를 추천해요.",
   },
   {
     tabId: "sfx-lexicon",
@@ -122,7 +122,7 @@ const ASSISTANT_SKILL_CATALOG: readonly AssistantSkillEntry[] = [
       "onomatopoeia",
     ],
     preferredStages: ["finishing-sfx"],
-    defaultReason: "상황별 한국어 효과음과 추천 배색을 검색해 캔버스에 바로 삽입합니다.",
+    defaultReason: "상황별 한국어 효과음과 추천 배색을 검색해 캔버스에 바로 삽입해요.",
   },
   {
     tabId: "color-harmony",
@@ -146,7 +146,7 @@ const ASSISTANT_SKILL_CATALOG: readonly AssistantSkillEntry[] = [
       "mood",
     ],
     preferredStages: ["flat-color"],
-    defaultReason: "피부톤 팔레트와 탁하지 않은 쿨톤 쉬프트 음영·장면 무드 색상을 제안합니다.",
+    defaultReason: "피부톤 팔레트와 탁하지 않은 쿨톤 쉬프트 음영·장면 무드 색상을 제안해요.",
   },
   {
     tabId: "focus-timer",
@@ -165,7 +165,7 @@ const ASSISTANT_SKILL_CATALOG: readonly AssistantSkillEntry[] = [
       "deadline",
     ],
     preferredStages: ["draft", "lineart"],
-    defaultReason: "공정별 실작업 시간을 기록하며 마감 리듬을 유지합니다.",
+    defaultReason: "공정별 실작업 시간을 기록하며 마감 리듬을 유지해요.",
   },
   {
     tabId: "croquis-pose",
@@ -191,7 +191,7 @@ const ASSISTANT_SKILL_CATALOG: readonly AssistantSkillEntry[] = [
       "bg3d",
     ],
     preferredStages: ["draft", "lineart", "background-3d"],
-    defaultReason: "인체 동세 크로키와 하이·로우·더치 틸트 카메라 투시 가이드를 제공합니다.",
+    defaultReason: "인체 동세 크로키와 하이, 로우, 더치 틸트 카메라 투시 가이드를 제공해요.",
   },
   {
     tabId: "workflow-packs",
@@ -217,7 +217,7 @@ const ASSISTANT_SKILL_CATALOG: readonly AssistantSkillEntry[] = [
       "bom",
     ],
     preferredStages: ["storyboard", "background-3d", "finishing-sfx"],
-    defaultReason: "플랫폼·컬러·구도·타이머·저작권 검증을 묶은 장르별 제작 팩을 1클릭 적용합니다.",
+    defaultReason: "플랫폼, 컬러, 구도, 타이머, 저작권 검증을 묶은 장르별 제작 팩을 1클릭 적용해요.",
   },
   {
     tabId: "learning",
@@ -236,7 +236,7 @@ const ASSISTANT_SKILL_CATALOG: readonly AssistantSkillEntry[] = [
       "guide",
     ],
     preferredStages: [],
-    defaultReason: "현재 작업 맥락에 맞는 툰스튜디오 실습 강좌와 레퍼런스를 추천합니다.",
+    defaultReason: "현재 작업 맥락에 맞는 툰스튜디오 실습 강좌와 레퍼런스를 추천해요.",
   },
 ];
 

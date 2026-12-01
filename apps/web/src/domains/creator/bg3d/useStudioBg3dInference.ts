@@ -56,7 +56,7 @@ export function useStudioBg3dInference(options: UseStudioBg3dInferenceOptions = 
   const [created] = useState(() =>
     options.service ? null : createStudioBg3dInferenceService(options.serviceOptions));
   const service = options.service ?? created;
-  if (!service) throw new Error("추론 서비스를 만들지 못했습니다.");
+  if (!service) throw new Error("추론 서비스를 만들지 못했어요.");
   const snapshot = useStudioBg3dInferenceSnapshot(service);
   useStudioBg3dInferenceKeyboard(service, options.keyboard !== false);
   return { service, snapshot };

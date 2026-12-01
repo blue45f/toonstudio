@@ -229,17 +229,17 @@ describe("StudioFilterMaskSurfaceHydrator", () => {
       {
         error: new StudioRasterReplayRuntimeError("resident-memory-budget"),
         code: "resource",
-        message: "표시 타일, 디코드 자산, 동시 다운로드 및 해시 복사본이 래스터 재생 메모리 예산을 초과했습니다.",
+        message: "표시 타일, 디코드 자산, 동시 다운로드 및 해시 복사본이 래스터 재생 메모리 예산을 초과했어요.",
       },
       {
         error: new StudioRasterReplayRuntimeError("asset-download-failed", { assetId: "asset-1" }),
         code: "network",
-        message: "래스터 자산 asset-1 다운로드에 실패했습니다.",
+        message: "래스터 자산 asset-1 다운로드에 실패했어요.",
       },
       {
         error: new StudioRasterReplayRuntimeError("invalid-png-signature", { assetId: "asset-1" }),
         code: "invalid",
-        message: "래스터 자산 asset-1에 PNG 서명이 없습니다.",
+        message: "래스터 자산 asset-1에 PNG 서명이 없어요.",
       },
     ] as const;
     for (const scenario of scenarios) {

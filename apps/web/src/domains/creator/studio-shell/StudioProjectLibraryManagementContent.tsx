@@ -212,15 +212,15 @@ export function StudioProjectLibraryManagementContent({
             <FolderOpen size={24} className="mx-auto text-fg-3" aria-hidden="true" />
             <h2 className="mt-3 text-xl font-semibold text-fg">
               {query
-                ? bi("검색 결과가 없습니다", "No matching projects")
-                : bi("표시할 작업이 없습니다", "No work to show")}
+                ? bi("검색 결과가 없어요", "No matching projects")
+                : bi("표시할 작업이 없어요", "No work to show")}
             </h2>
             <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-fg-3">
               {query
                 ? bi("검색어를 바꾸거나 필터를 초기화해 보세요.", "Try another search or clear the filters.")
                 : view === "archived"
-                  ? bi("보관한 프로젝트가 없습니다. 진행 중인 작업을 정리할 때 보관함으로 옮겨 두면 이곳에서 언제든 복원할 수 있습니다.", "There are no archived projects. Move active work here whenever you want to tidy up and restore it later.")
-                  : bi("휴지통이 비어 있습니다. 삭제한 작업은 완전 삭제 전까지 이곳에서 복원할 수 있습니다.", "Trash is empty. Deleted work stays here until you permanently remove it.")}
+                  ? bi("보관한 프로젝트가 없어요. 진행 중인 작업을 정리할 때 보관함으로 옮겨 두면 이곳에서 언제든 복원할 수 있어요.", "There are no archived projects. Move active work here whenever you want to tidy up and restore it later.")
+                  : bi("휴지통이 비어 있어요. 삭제한 작업은 완전 삭제 전까지 이곳에서 복원할 수 있어요.", "Trash is empty. Deleted work stays here until you permanently remove it.")}
             </p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
               {query ? (
@@ -343,8 +343,8 @@ export function StudioProjectLibraryManagementContent({
               {bi((STUDIO_PROJECT_LIBRARY_MANAGEMENT_DESCRIPTIONS[view]).ko, (STUDIO_PROJECT_LIBRARY_MANAGEMENT_DESCRIPTIONS[view]).en)}
             </p>
             {view === "active" ? <div className="mb-3 space-y-1 text-xs leading-5 text-fg-2">
-              <p><strong>{bi("임시 작업", "Temporary work")}</strong> — <span>{bi("저장 위치를 아직 지정하지 않은 작업입니다. 원고를 열어 실제 저장 상태를 확인하세요.", "These projects have no chosen save destination. Open a manuscript to check its current save status.")}</span></p>
-              <p><strong>{bi("프로젝트", "Projects")}</strong> — <span>{bi("저장 설정이 있는 프로젝트입니다. 실제 저장 위치와 완료 시각은 원고에서 확인하세요.", "These projects have save settings. Check the manuscript for the actual destination and completed save time.")}</span></p>
+              <p><strong>{bi("임시 작업", "Temporary work")}</strong> — <span>{bi("저장 위치를 아직 지정하지 않은 작업이에요. 원고를 열어 실제 저장 상태를 확인하세요.", "These projects have no chosen save destination. Open a manuscript to check its current save status.")}</span></p>
+              <p><strong>{bi("프로젝트", "Projects")}</strong> — <span>{bi("저장 설정이 있는 프로젝트예요. 실제 저장 위치와 완료 시각은 원고에서 확인하세요.", "These projects have save settings. Check the manuscript for the actual destination and completed save time.")}</span></p>
             </div> : null}
             <nav className="flex flex-wrap items-center gap-1" aria-label={bi("저장과 배포", "Storage and distribution")}>
               <Link href="/studio/recovery" className="inline-flex min-h-11 items-center rounded-lg px-3 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg">
@@ -367,7 +367,7 @@ export function StudioProjectLibraryManagementContent({
               {bi("제작 관리", "Production management")}
             </Link>
             <p className="mt-2 text-xs leading-5 text-fg-3">
-              {bi("임시 자동저장, 정식 저장, 백업, 내보내기와 게시를 분리해 관리합니다. 휴지통의 완전 삭제만 되돌릴 수 없습니다.", "Temporary autosave, explicit save, backup, export and publishing are managed separately. Only permanent deletion from Trash cannot be undone.")}
+              {bi("임시 자동저장, 정식 저장, 백업, 내보내기와 게시를 분리해 관리해요. 휴지통의 완전 삭제만 되돌릴 수 없어요.", "Temporary autosave, explicit save, backup, export and publishing are managed separately. Only permanent deletion from Trash cannot be undone.")}
             </p>
           </div>
         </details>

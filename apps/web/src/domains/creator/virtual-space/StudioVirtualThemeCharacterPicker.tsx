@@ -43,7 +43,7 @@ export function StudioVirtualThemeCharacterPicker({ artStyle, spaceTheme, stageK
     if (!THEME_CHARACTERS.length) return null;
     return <fieldset className="studio-vspace-theme-characters">
       <legend>{bt("테마별 대표 캐릭터", "Characters for each theme")}</legend>
-      <p>{bt("마음에 드는 캐릭터를 직접 선택하세요. 배경 테마를 바꿔도 선택한 캐릭터는 유지됩니다.", "Choose your character explicitly. Your choice stays when you change the background theme.")}</p>
+      <p>{bt("마음에 드는 캐릭터를 직접 선택하세요. 배경 테마를 바꿔도 선택한 캐릭터는 유지돼요.", "Choose your character explicitly. Your choice stays when you change the background theme.")}</p>
       <div className="studio-vspace-theme-characters__grid">
         {THEME_CHARACTERS.map(({ skin, index }) => {
           const theme = STUDIO_VIRTUAL_ART_STYLES.find((item) => item.key === skin.nativeArtStyle);

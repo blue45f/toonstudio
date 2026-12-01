@@ -54,7 +54,7 @@ describe("CharacterShaperBlenderPackage", () => {
     render(<CharacterShaperBlenderPackage h={host} />);
     expect(screen.getByText(/character-package\.json/u)).toBeTruthy();
     expect(screen.getByText(/docs\/studio\/blender-character-pipeline\.md/u)).toBeTruthy();
-    expect(screen.getByRole("status").textContent).toContain("아직 불러온 패키지가 없습니다.");
+    expect(screen.getByRole("status").textContent).toContain("아직 불러온 패키지가 없어요.");
   });
 
   it("fails closed with the parser's own reason and never installs an invalid package", async () => {
@@ -66,7 +66,7 @@ describe("CharacterShaperBlenderPackage", () => {
     await waitFor(() => {
       expect(screen.getByRole("status").textContent).toContain("package.kind is unsupported");
     });
-    expect(screen.getByRole("status").textContent).toContain("불러오지 못했습니다");
+    expect(screen.getByRole("status").textContent).toContain("불러오지 못했어요");
     expect(installed).toHaveLength(0);
     expect(host.handleGeneratedVrmFile).not.toHaveBeenCalled();
   });
@@ -110,7 +110,7 @@ describe("CharacterShaperBlenderPackage", () => {
     ]);
 
     await waitFor(() => {
-      expect(screen.getByRole("status").textContent).toContain("크기가 패키지 기록과 다릅니다");
+      expect(screen.getByRole("status").textContent).toContain("크기가 패키지 기록과 달라요");
     });
     expect(installed).toHaveLength(0);
   });

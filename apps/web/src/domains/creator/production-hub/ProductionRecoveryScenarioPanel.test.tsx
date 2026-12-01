@@ -60,7 +60,7 @@ describe("ProductionRecoveryScenarioPanel", () => {
         id: "task-episode-12-background",
         dueAt: original?.dueAt,
       })]),
-    }, expect.stringContaining("복구 계획을 적용했습니다"));
+    }, expect.stringContaining("복구 계획을 적용했어요"));
 
     const undo = await screen.findByRole("button", {
       name: "마감 2일 재조정 복구 계획 되돌리기",
@@ -77,7 +77,7 @@ describe("ProductionRecoveryScenarioPanel", () => {
         id: "task-episode-12-background",
         dueAt: expect.not.stringMatching(original?.dueAt ?? ""),
       })]),
-    }, expect.stringContaining("복구 계획을 되돌렸습니다"));
+    }, expect.stringContaining("복구 계획을 되돌렸어요"));
   });
 
   it("keeps unsafe scenarios preview-only and direct changes disabled without edit permission", () => {
@@ -97,7 +97,7 @@ describe("ProductionRecoveryScenarioPanel", () => {
   it("does not expose undo state when the guarded apply fails", async () => {
     const aggregate = createProductionDemoProject();
     const overview = deriveProductionManagementOverview(aggregate, { now: NOW });
-    const execute = vi.fn().mockRejectedValue(new Error("다른 변경이 감지되었습니다."));
+    const execute = vi.fn().mockRejectedValue(new Error("다른 변경이 감지됐어요."));
     render(
       <MemoryRouter>
         <ProductionRecoveryScenarioPanel
@@ -117,7 +117,7 @@ describe("ProductionRecoveryScenarioPanel", () => {
       name: "마감 2일 재조정 복구 계획 적용",
     }));
 
-    expect((await screen.findByRole("alert")).textContent).toContain("다른 변경이 감지되었습니다.");
+    expect((await screen.findByRole("alert")).textContent).toContain("다른 변경이 감지됐어요.");
     expect(screen.queryByRole("button", {
       name: "마감 2일 재조정 복구 계획 되돌리기",
     })).toBeNull();

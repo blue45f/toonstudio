@@ -41,7 +41,7 @@ export const DAILY_THEMES = [
   {
     id: "rainy-theater",
     title: "비 오는 오래된 극장",
-    tagline: "빈 객석에는 떠난 사람의 흔적만 남아 있습니다.",
+    tagline: "빈 객석에는 떠난 사람의 흔적만 남아 있어요.",
     object: "낡은 극장 입장권",
     place: "목재 좌석과 좁은 통로가 있는 소극장",
     light: "흐린 저녁의 푸른 외광과 따뜻한 실내등",
@@ -54,7 +54,7 @@ export const DAILY_THEMES = [
   {
     id: "midnight-laundromat",
     title: "자정의 무인 세탁소",
-    tagline: "돌아가는 드럼 안에서 낯선 물건이 발견됩니다.",
+    tagline: "돌아가는 드럼 안에서 낯선 물건이 발견돼요.",
     object: "주인 없는 빨간 장갑",
     place: "형광등이 깜빡이는 작은 세탁소",
     light: "차가운 형광등과 유리창의 네온 반사",
@@ -67,7 +67,7 @@ export const DAILY_THEMES = [
   {
     id: "winter-station",
     title: "눈이 멈춘 작은 역",
-    tagline: "막차가 떠난 뒤에도 한 사람은 승강장에 남아 있습니다.",
+    tagline: "막차가 떠난 뒤에도 한 사람은 승강장에 남아 있어요.",
     object: "시간이 멈춘 손목시계",
     place: "눈 쌓인 시골 간이역",
     light: "가로등 아래 퍼지는 눈의 난반사",
@@ -80,7 +80,7 @@ export const DAILY_THEMES = [
   {
     id: "greenhouse-letter",
     title: "폐온실의 마지막 편지",
-    tagline: "식물은 시들었지만 편지의 잉크는 아직 마르지 않았습니다.",
+    tagline: "식물은 시들었지만 편지의 잉크는 아직 마르지 않았어요.",
     object: "식물 표본 사이의 봉투",
     place: "깨진 유리와 덩굴이 뒤엉킨 온실",
     light: "구름 사이로 잠깐 들어오는 확산광",
@@ -93,7 +93,7 @@ export const DAILY_THEMES = [
   {
     id: "old-market",
     title: "해 질 무렵의 오래된 시장",
-    tagline: "모든 가게가 문을 닫는데 한 상점만 불이 켜집니다.",
+    tagline: "모든 가게가 문을 닫는데 한 상점만 불이 켜져요.",
     object: "나무 저울추와 손때 묻은 장부",
     place: "좁은 골목형 전통시장",
     light: "낮은 태양과 점포 안 백열등의 대비",
@@ -106,7 +106,7 @@ export const DAILY_THEMES = [
   {
     id: "school-rooftop",
     title: "방학 마지막 날의 옥상",
-    tagline: "아무도 없는 학교에 두 개의 의자만 마주 보고 있습니다.",
+    tagline: "아무도 없는 학교에 두 개의 의자만 마주 보고 있어요.",
     object: "이름이 지워진 학생증",
     place: "낡은 학교 옥상과 급수탑",
     light: "여름 오후의 강한 역광",
@@ -119,7 +119,7 @@ export const DAILY_THEMES = [
   {
     id: "night-library",
     title: "불이 꺼지지 않는 도서관",
-    tagline: "반납된 적 없는 책이 매일 다른 책상에 놓입니다.",
+    tagline: "반납된 적 없는 책이 매일 다른 책상에 놓여요.",
     object: "대출 도장이 없는 낡은 책",
     place: "높은 서가와 나선형 계단이 있는 도서관",
     light: "초록색 스탠드 조명과 어두운 서가",
@@ -132,7 +132,7 @@ export const DAILY_THEMES = [
   {
     id: "harbor-dawn",
     title: "안개 낀 항구의 새벽",
-    tagline: "도착한 배의 명부에는 존재하지 않는 승객이 적혀 있습니다.",
+    tagline: "도착한 배의 명부에는 존재하지 않는 승객이 적혀 있어요.",
     object: "젖은 승선 명부",
     place: "창고와 크레인이 보이는 작은 항구",
     light: "안개에 퍼지는 주황색 작업등",
@@ -145,7 +145,7 @@ export const DAILY_THEMES = [
   {
     id: "attic-clock",
     title: "다락방의 두 번째 시계",
-    tagline: "집 안의 모든 시계와 정확히 열세 분 차이가 납니다.",
+    tagline: "집 안의 모든 시계와 정확히 열세 분 차이가 나요.",
     object: "열세 분 느린 탁상시계",
     place: "상자와 천으로 가득한 다락방",
     light: "작은 환기창을 통과하는 먼지 낀 빛",
@@ -158,7 +158,7 @@ export const DAILY_THEMES = [
   {
     id: "desert-observatory",
     title: "사막의 버려진 관측소",
-    tagline: "밤하늘에는 지도에 없는 별이 하나 더 있습니다.",
+    tagline: "밤하늘에는 지도에 없는 별이 하나 더 있어요.",
     object: "금이 간 황동 망원경",
     place: "모래에 반쯤 묻힌 천문 관측소",
     light: "푸른 달빛과 붉은 비상등",
@@ -171,7 +171,7 @@ export const DAILY_THEMES = [
   {
     id: "museum-after-hours",
     title: "폐관 후의 작은 박물관",
-    tagline: "전시된 물건 하나가 어제와 다른 방향을 보고 있습니다.",
+    tagline: "전시된 물건 하나가 어제와 다른 방향을 보고 있어요.",
     object: "방향이 바뀐 작은 조각상",
     place: "목재 진열장과 좁은 전시실",
     light: "비상구 표시등과 손전등의 국부광",
@@ -184,7 +184,7 @@ export const DAILY_THEMES = [
   {
     id: "river-cafe",
     title: "홍수 뒤 다시 연 강변 카페",
-    tagline: "물에 젖은 벽에는 지워지지 않은 키 표시가 남아 있습니다.",
+    tagline: "물에 젖은 벽에는 지워지지 않은 키 표시가 남아 있어요.",
     object: "물에 번진 메뉴판",
     place: "창문이 큰 작은 강변 카페",
     light: "비가 갠 뒤 흐린 자연광",
@@ -197,7 +197,7 @@ export const DAILY_THEMES = [
   {
     id: "mountain-clinic",
     title: "산속 진료소의 마지막 환자",
-    tagline: "진료 기록에는 오늘보다 하루 뒤의 날짜가 적혀 있습니다.",
+    tagline: "진료 기록에는 오늘보다 하루 뒤의 날짜가 적혀 있어요.",
     object: "미래 날짜가 찍힌 진료 카드",
     place: "눈 덮인 산길 끝의 작은 진료소",
     light: "흰 눈의 반사광과 따뜻한 진료실 조명",
@@ -210,7 +210,7 @@ export const DAILY_THEMES = [
   {
     id: "city-archive",
     title: "지하 기록보관소의 지도",
-    tagline: "현재 도시에는 없는 골목이 지도 위에서 계속 길어집니다.",
+    tagline: "현재 도시에는 없는 골목이 지도 위에서 계속 길어져요.",
     object: "잉크가 번지는 오래된 도시 지도",
     place: "금속 서가가 늘어선 지하 기록실",
     light: "천장 형광등과 휴대용 스캐너 빛",
@@ -226,11 +226,11 @@ export const NOW_MODES = [
   {
     id: "balanced",
     label: "균형 연출",
-    tagline: "정보와 감정을 고르게 배치합니다.",
+    tagline: "정보와 감정을 고르게 배치해요.",
     lens: "35mm 시선 높이",
     palette: "차가운 배경 + 따뜻한 단서",
     pacing: "도입 1 · 전개 3 · 여운 1",
-    note: "처음 보는 독자도 공간, 사건, 감정선을 한 번에 읽을 수 있는 기본 모드입니다.",
+    note: "처음 보는 독자도 공간, 사건, 감정선을 한 번에 읽을 수 있는 기본 모드예요.",
     beatDirectives: [
       "넓은 화면으로 공간의 규칙을 먼저 약속하세요.",
       "사건의 단서는 또렷하게, 의미는 아직 숨겨두세요.",
@@ -242,11 +242,11 @@ export const NOW_MODES = [
   {
     id: "emotion",
     label: "감정선",
-    tagline: "표정 대신 몸과 사물의 반응을 좇습니다.",
+    tagline: "표정 대신 몸과 사물의 반응을 좇아요.",
     lens: "50–85mm 근접 시선",
     palette: "저채도 + 피부·소품 한 색",
     pacing: "머무름 2 · 전환 1 · 반응 2",
-    note: "손, 시선, 호흡, 거리의 변화를 중심으로 독자가 인물의 감정을 추론하게 합니다.",
+    note: "손, 시선, 호흡, 거리의 변화를 중심으로 독자가 인물의 감정을 추론하게 해요.",
     beatDirectives: [
       "사람보다 먼저 그가 머문 흔적을 가까이 보여주세요.",
       "손이나 시선이 사물에 닿기 직전의 망설임을 붙잡으세요.",
@@ -258,11 +258,11 @@ export const NOW_MODES = [
   {
     id: "mystery",
     label: "미스터리",
-    tagline: "단서를 공정하게 보여주고 해석은 지연합니다.",
+    tagline: "단서를 공정하게 보여주고 해석은 지연해요.",
     lens: "부분 차폐와 비대칭 구도",
     palette: "명암 대비 + 경고색 한 점",
     pacing: "단서 2 · 오해 1 · 재해석 2",
-    note: "독자가 다시 첫 컷을 확인하고 싶도록 같은 사물의 의미를 단계적으로 뒤집습니다.",
+    note: "독자가 다시 첫 컷을 확인하고 싶도록 같은 사물의 의미를 단계적으로 뒤집어요.",
     beatDirectives: [
       "핵심 공간을 일부 가리고 설명되지 않은 빈자리를 남기세요.",
       "사물을 한 번은 평범한 배경처럼 지나가게 배치하세요.",
@@ -274,11 +274,11 @@ export const NOW_MODES = [
   {
     id: "visual",
     label: "형식 실험",
-    tagline: "반복, 여백, 크기 차이로 리듬을 만듭니다.",
+    tagline: "반복, 여백, 크기 차이로 리듬을 만들어요.",
     lens: "극단적 원경 ↔ 디테일",
     palette: "2색 기반 + 질감 대비",
     pacing: "반복 3 · 파열 1 · 잔상 1",
-    note: "대사와 설명을 줄이고 패널의 크기, 반복, 방향 자체를 이야기 문법으로 사용합니다.",
+    note: "대사와 설명을 줄이고 패널의 크기, 반복, 방향 자체를 이야기 문법으로 사용해요.",
     beatDirectives: [
       "인물보다 공간이 압도적으로 크게 보이도록 시작하세요.",
       "같은 구도 안에서 사물 하나만 이동시키세요.",
@@ -292,11 +292,11 @@ export const NOW_MODES = [
 export type NowModeId = (typeof NOW_MODES)[number]["id"];
 
 export const NOW_PROGRESS_STEPS = [
-  { id: "hook", label: "한 문장 훅", detail: "사건과 감정의 약속을 한 문장으로 적습니다." },
-  { id: "reference", label: "레퍼런스 3개", detail: "공간·사물·빛 자료를 각각 하나 이상 확인합니다." },
-  { id: "thumbnail", label: "5컷 썸네일", detail: "작게 그려 읽기 흐름과 정보 순서를 점검합니다." },
-  { id: "draft", label: "첫 장면 초안", detail: "완성도보다 시작과 끝의 대비를 먼저 만듭니다." },
-  { id: "review", label: "10초 독해 점검", detail: "설명 없이도 핵심 변화가 읽히는지 확인합니다." },
+  { id: "hook", label: "한 문장 훅", detail: "사건과 감정의 약속을 한 문장으로 적어요." },
+  { id: "reference", label: "레퍼런스 3개", detail: "공간·사물·빛 자료를 각각 하나 이상 확인해요." },
+  { id: "thumbnail", label: "5컷 썸네일", detail: "작게 그려 읽기 흐름과 정보 순서를 점검해요." },
+  { id: "draft", label: "첫 장면 초안", detail: "완성도보다 시작과 끝의 대비를 먼저 만들어요." },
+  { id: "review", label: "10초 독해 점검", detail: "설명 없이도 핵심 변화가 읽히는지 확인해요." },
 ] as const;
 
 export type NowProgressStepId = (typeof NOW_PROGRESS_STEPS)[number]["id"];
@@ -453,7 +453,7 @@ export function buildStoryBeats(theme: DailyTheme, mode: DirectingMode): StoryBe
       id: "clue",
       label: "2컷",
       title: "평범해 보이는 단서",
-      body: `${theme.object}을(를) 장면 안에 놓습니다. ${mode.beatDirectives[1]}`,
+      body: `${theme.object}을(를) 장면 안에 놓아요. ${mode.beatDirectives[1]}`,
     },
     {
       id: "shift",
@@ -465,7 +465,7 @@ export function buildStoryBeats(theme: DailyTheme, mode: DirectingMode): StoryBe
       id: "choice",
       label: "4컷",
       title: "선택과 재해석",
-      body: `‘${secondSound}’ 뒤에 인물의 행동을 배치합니다. ${mode.beatDirectives[3]}`,
+      body: `‘${secondSound}’ 뒤에 인물의 행동을 배치해요. ${mode.beatDirectives[3]}`,
     },
     {
       id: "afterimage",

@@ -25,9 +25,9 @@ export interface TaskOutputCapturePages {
   readonly pages: readonly TaskOutputCapturePage[];
   readonly sourceServerRevision: number;
 }
-const mismatch = () => new Error("저장된 검수본의 원본·페이지 연결을 확인하지 못했습니다. 다시 불러와 주세요.");
+const mismatch = () => new Error("저장된 검수본의 원본·페이지 연결을 확인하지 못했어요. 다시 불러와 주세요.");
 function cancelled(signal?: AbortSignal) {
-  if (signal?.aborted) throw new DOMException("원고 선택을 취소했습니다.", "AbortError");
+  if (signal?.aborted) throw new DOMException("원고 선택을 취소했어요.", "AbortError");
 }
 
 /** 표시용 순번을 Production RevisionRef로 바꾸지 않고 실제 저장된 capture만 나열한다. */

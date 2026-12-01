@@ -36,7 +36,7 @@ export function submissionVisualFixture() {
 export function submissionCaptureVisualFixture() {
   const f = submissionVisualFixture();
   const sourceArtifact = f.project.artifacts[0];
-  if (!sourceArtifact) throw new Error("원본 artifact fixture가 없습니다.");
+  if (!sourceArtifact) throw new Error("원본 artifact fixture가 없어요.");
   const captureArtifact = { ...sourceArtifact, id: "capture-artifact", kind: "review-snapshot" as const,
     scope: { projectId: f.project.id }, headRevisionId: "capture-checkpoint", approvedRevisionId: null };
   const originals = f.revisions.artifact.map((entry): StudioRevisionRecord => ({ ...entry, kind: entry.id === "submitted-revision" ? "submission" : "checkpoint", blobRefs: [] }));

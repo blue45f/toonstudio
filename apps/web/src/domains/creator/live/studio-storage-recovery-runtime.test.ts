@@ -105,7 +105,7 @@ describe("studio storage recovery runtime — no silent save failure", () => {
     await reportStudioAutosaveFailure(
       new AggregateError(
         [
-          Object.assign(new Error("OPFS 복구 저널 writer lease가 만료되었거나 교체되었습니다."), {
+          Object.assign(new Error("OPFS 복구 저널 writer lease가 만료되었거나 교체됐어요."), {
             code: "LEASE_LOST",
           }),
           new Error("SQLite autosave authority is unavailable"),

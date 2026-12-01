@@ -76,7 +76,7 @@ export interface StudioLift3dPageProps {
  * 그래서 바로 배경 3D 씬에 가져다 쓸 수 있다.
  */
 export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProps) {
-  useDocumentTitle("2D → 3D 변환 · Studio");
+  useDocumentTitle("2D를 3D로 변환 · Studio");
   const navigate = useNavigate();
   const subjectGroupName = useId();
 
@@ -171,7 +171,7 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
       if (superseded()) return;
       setDecoded(null);
       setResult(null);
-      setDecodeError(error instanceof StudioLift3dDecodeError ? error.message : frozenStatus5Text("studio.frozenStatus5.lift.decodeFailed", "이미지를 여는 중 문제가 생겼습니다. 다른 파일로 다시 시도해 주세요."));
+      setDecodeError(error instanceof StudioLift3dDecodeError ? error.message : frozenStatus5Text("studio.frozenStatus5.lift.decodeFailed", "이미지를 여는 중 문제가 생겼어요. 다른 파일로 다시 시도해 주세요."));
     } finally {
       // 뒤늦게 끝난 호출이 아직 도는 최신 디코딩의 "변환 중" 을 풀어 버리면 안 된다.
       if (!superseded()) setBusy(false);
@@ -260,8 +260,8 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
         setWarnings([]);
         resultRevisionRef.current = null;
         setLiftError(error instanceof Error
-          ? frozenStatus5Text("studio.frozenStatus5.lift.convertFailedWithDetail", { detail: error.message }, "변환 중 문제가 생겼습니다: {detail}")
-          : frozenStatus5Text("studio.frozenStatus5.lift.convertFailedUnknown", "변환 중 알 수 없는 문제가 생겼습니다. 해상도를 낮춰 다시 시도해 주세요."));
+          ? frozenStatus5Text("studio.frozenStatus5.lift.convertFailedWithDetail", { detail: error.message }, "변환 중 문제가 생겼어요: {detail}")
+          : frozenStatus5Text("studio.frozenStatus5.lift.convertFailedUnknown", "변환 중 알 수 없는 문제가 생겼어요. 해상도를 낮춰 다시 시도해 주세요."));
       } finally {
         setBusy(false);
       }
@@ -335,11 +335,11 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
         ? staleModel
           // 모델이 달라졌으면 GLB 해시도 달라, 지금 설정으로 다시 등록하는 것이 실제로 통한다.
           // 권리 표기는 저장 중 잠겨 있으므로 이 문구가 통하지 않는 조합을 권할 일이 없다.
-          ? frozenStatus5Text("studio.frozenStatus5.lift.libraryRegisteredStale", { prefix }, "{prefix}등록했습니다. 지금 화면의 설정으로는 다시 등록해 주세요.")
-          : frozenStatus5Text("studio.frozenStatus5.lift.libraryRegistered", "배경 3D 편집기의 모델 목록에 등록했습니다.")
+          ? frozenStatus5Text("studio.frozenStatus5.lift.libraryRegisteredStale", { prefix }, "{prefix}등록했어요. 지금 화면의 설정으로는 다시 등록해 주세요.")
+          : frozenStatus5Text("studio.frozenStatus5.lift.libraryRegistered", "배경 3D 편집기의 모델 목록에 등록했어요.")
         : `${prefix}${saved.detail}`);
     } catch {
-      setLibraryNotice(frozenStatus5Text("studio.frozenStatus5.lift.libraryOpenFailed", "3D 모델 라이브러리를 열 수 없습니다. 대신 GLB 파일로 저장해 주세요."));
+      setLibraryNotice(frozenStatus5Text("studio.frozenStatus5.lift.libraryOpenFailed", "3D 모델 라이브러리를 열 수 없어요. 대신 GLB 파일로 저장해 주세요."));
     } finally {
       setLibrarySaving(false);
     }
@@ -360,11 +360,11 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-fg-3">Studio</p>
             <h1 id="studio-lift3d-title" className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
-              2D → 3D 변환
+              2D를 3D로 변환
             </h1>
             <p className="mt-2 max-w-[62ch] text-sm leading-relaxed text-fg-2">
-              캐릭터·소품·배경 원화를 실루엣과 명암으로 읽어 3D 모델로 세웁니다. 변환은 이 기기
-              안에서만 이뤄지고, 결과 GLB 는 배경 3D 씬에 그대로 가져다 쓸 수 있습니다.
+              캐릭터, 소품, 배경 원화를 실루엣과 명암으로 읽어 3D 모델로 세워요. 변환은 이 기기
+              안에서만 이뤄지고, 결과 GLB 는 배경 3D 씬에 그대로 가져다 쓸 수 있어요.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -403,7 +403,7 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
               </label>
               <p className="mt-2 text-xs leading-relaxed text-fg-3">
                 PNG · JPEG · WebP. 캐릭터·소품은 <strong className="font-semibold text-fg-2">배경을 지운 PNG</strong>
-                일 때 실루엣이 가장 정확합니다.
+                일 때 실루엣이 가장 정확해요.
               </p>
               <div className="mt-3 space-y-1.5 border-t border-line/60 pt-3">
                 <p className="text-xs font-semibold text-fg-2">파일 없이 내장 샘플로 바로 체험하기</p>
@@ -584,7 +584,7 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
                 />
                 상업적 이용 가능
                 {libraryRights === "unknown" ? (
-                  <span className="font-normal text-fg-3">(확인 전에는 선언할 수 없습니다)</span>
+                  <span className="font-normal text-fg-3">(확인 전에는 선언할 수 없어요)</span>
                 ) : null}
               </label>
               <button
@@ -596,8 +596,8 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
                 {librarySaving ? "등록하는 중..." : "배경 3D 모델로 등록"}
               </button>
               <p className="mt-2 text-xs leading-relaxed text-fg-3">
-                배경 3D 편집기의 모델 목록에 바로 올라갑니다. 파일을 내려받았다가 다시 올릴
-                필요가 없습니다.
+                배경 3D 편집기의 모델 목록에 바로 올라가요. 파일을 내려받았다가 다시 올릴
+                필요가 없어요.
               </p>
               {libraryNotice !== null ? (
                 <p role="status" className="mt-2 text-xs leading-relaxed text-fg-2">{libraryNotice}</p>
@@ -644,11 +644,11 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
             <div className="grid min-h-[24rem] place-items-center overflow-hidden rounded-xl border border-line bg-panel p-3 lg:min-h-[32rem]">
               {decoded === null ? (
                 <p className="max-w-[36ch] text-center text-sm leading-relaxed text-fg-3">
-                  변환할 원화를 선택하면 실루엣·깊이·3D 결과를 여기에서 확인할 수 있습니다.
+                  변환할 원화를 선택하면 실루엣, 깊이, 3D 결과를 여기에서 확인할 수 있어요.
                 </p>
               ) : tab === "source" ? (
                 sourceUrl === null ? (
-                  <p className="text-sm text-fg-3">{frozenStatus5Text("studio.frozenStatus5.lift.previewUnavailable", "원화 미리보기를 사용할 수 없습니다.")}</p>
+                  <p className="text-sm text-fg-3">{frozenStatus5Text("studio.frozenStatus5.lift.previewUnavailable", "원화 미리보기를 사용할 수 없어요.")}</p>
                 ) : (
                   <img
                     src={sourceUrl}
@@ -658,7 +658,7 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
                 )
               ) : result === null ? (
                 <p className="max-w-[36ch] text-center text-sm leading-relaxed text-fg-3">
-                  {busy ? frozenStatus5Text("studio.frozenStatus5.lift.converting", "변환하는 중입니다...") : liftError ?? frozenStatus5Text("studio.frozenStatus5.lift.noResultYet", "아직 변환 결과가 없습니다.")}
+                  {busy ? frozenStatus5Text("studio.frozenStatus5.lift.converting", "변환하는 중이에요...") : liftError ?? frozenStatus5Text("studio.frozenStatus5.lift.noResultYet", "아직 변환 결과가 없어요.")}
                 </p>
               ) : tab === "mask" && maskPixels !== null ? (
                 <RasterPreview

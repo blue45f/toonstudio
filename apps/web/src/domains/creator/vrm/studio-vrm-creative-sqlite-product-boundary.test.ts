@@ -57,8 +57,8 @@ describe("VRM durable creative product authority", () => {
     expect(poser).toContain("vrmCreativeMutationTailRef");
     expect(poser).toContain("vrmCreativeMutationGenerationRef");
     expect(poser).toContain("vrmCreativeMountedRef");
-    expect(persistence).toMatch(/vrmCreativeDirtyAuthoritiesRef\.current\.size > 0[\s\S]*?setVrmCreativePersistenceStatus\("memory"\);[\s\S]*?일부 변경은 현재 탭에만 유지됩니다\. 새로고침하면 사라질 수 있어요\./u);
-    expect(persistence).toMatch(/\.catch\(\(caughtError: unknown\) => \{[\s\S]*?setVrmCreativePersistenceStatus\("memory"\);[\s\S]*?creatorStorageDetail\(creatorStorageText\("저장에 실패해 변경을 현재 탭에만 유지합니다\. 새로고침하면 사라집니다\./u);
+    expect(persistence).toMatch(/vrmCreativeDirtyAuthoritiesRef\.current\.size > 0[\s\S]*?setVrmCreativePersistenceStatus\("memory"\);[\s\S]*?일부 변경은 현재 탭에만 유지돼요\. 새로고침하면 사라질 수 있어요\./u);
+    expect(persistence).toMatch(/\.catch\(\(caughtError: unknown\) => \{[\s\S]*?setVrmCreativePersistenceStatus\("memory"\);[\s\S]*?creatorStorageDetail\(creatorStorageText\("저장에 실패해 변경을 현재 탭에만 유지해요\. 새로고침하면 사라져요\./u);
     expect(poser).toContain("parseStudioVrmCustomPoseImport");
     expect(poser).not.toContain(".filter((p) => p && typeof p");
     expect(poser).not.toContain(".slice(0, STUDIO_VRM_FULL_STATE_MAX_NAME_LENGTH)");

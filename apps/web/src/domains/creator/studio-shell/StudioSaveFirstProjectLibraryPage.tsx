@@ -46,12 +46,12 @@ const VIEW_LABELS: Readonly<Record<LibraryView, BilingualText>> = {
 };
 
 const VIEW_DESCRIPTIONS: Readonly<Record<LibraryView, BilingualText>> = {
-  active: { ko: "최근 작업을 이어가거나 새 작품을 시작하세요. 작업은 이 기기에 자동 저장됩니다.", en: "Continue recent work or start something new. Work is saved automatically on this device." },
-  storage: { ko: "프로젝트 파일과 연결한 개인 드라이브 백업을 관리합니다.", en: "Manage project files and backups in your connected personal drives." },
-  exports: { ko: "플랫폼 제출용 파일과 최근 내보내기를 확인합니다.", en: "Review files prepared for platforms and your recent exports." },
-  publications: { ko: "게시한 작품과 공개 상태를 관리합니다.", en: "Manage published work and its visibility." },
-  archived: { ko: "잠시 보관한 작업을 다시 내 작업으로 옮길 수 있습니다.", en: "Move archived work back into My work whenever you need it." },
-  trash: { ko: "삭제한 작업을 복원하거나 완전히 삭제합니다.", en: "Restore deleted work or remove it permanently." },
+  active: { ko: "최근 작업을 이어가거나 새 작품을 시작하세요. 작업은 이 기기에 자동 저장돼요.", en: "Continue recent work or start something new. Work is saved automatically on this device." },
+  storage: { ko: "프로젝트 파일과 연결한 개인 드라이브 백업을 관리해요.", en: "Manage project files and backups in your connected personal drives." },
+  exports: { ko: "플랫폼 제출용 파일과 최근 내보내기를 확인해요.", en: "Review files prepared for platforms and your recent exports." },
+  publications: { ko: "게시한 작품과 공개 상태를 관리해요.", en: "Manage published work and its visibility." },
+  archived: { ko: "잠시 보관한 작업을 다시 내 작업으로 옮길 수 있어요.", en: "Move archived work back into My work whenever you need it." },
+  trash: { ko: "삭제한 작업을 복원하거나 완전히 삭제해요.", en: "Restore deleted work or remove it permanently." },
 };
 
 function localeFromLanguage(language: string): "ko" | "en" {
@@ -130,7 +130,7 @@ function uploadFailureMessage(error: unknown, bt: (ko: string, en: string) => st
   if (error instanceof Error && error.message.trim()) {
     return error.message.trim().slice(0, 500);
   }
-  return bt("개인 저장소 업로드를 완료하지 못했습니다.", "The personal storage upload could not be completed.");
+  return bt("개인 저장소 업로드를 완료하지 못했어요.", "The personal storage upload could not be completed.");
 }
 
 export function StudioSaveFirstProjectLibraryPage({
@@ -174,12 +174,12 @@ export function StudioSaveFirstProjectLibraryPage({
     const label = provider ? personalCloudProviderLabel(provider) : "개인 저장소";
     setMessageAction(null);
     if (result === "connected") {
-      setMessage(bt(`${label} 개인 계정을 연결했습니다. 이제 프로젝트를 직접 저장할 수 있습니다.`, `${label} is connected. Projects can now be saved directly.`));
+      setMessage(bt(`${label} 개인 계정을 연결했어요. 이제 프로젝트를 직접 저장할 수 있어요.`, `${label} is connected. Projects can now be saved directly.`));
       void reloadCloudConnections();
     } else {
       const reason = searchParams.get("cloudError");
       setMessage(bt(
-        `${label} 연결을 완료하지 못했습니다.${reason ? ` (${reason})` : ""}`,
+        `${label} 연결을 완료하지 못했어요.${reason ? ` (${reason})` : ""}`,
         `${label} connection could not be completed.${reason ? ` (${reason})` : ""}`,
       ));
     }
@@ -240,15 +240,15 @@ export function StudioSaveFirstProjectLibraryPage({
         revision: saved.revision,
       });
       setMessage(method === "file-picker"
-        ? bt(`“${project.title}”을 선택한 파일·동기화 폴더에 저장했습니다.`, `Saved “${project.title}” to the selected file or synced folder.`)
-        : bt(`“${project.title}” 프로젝트 파일을 다운로드했습니다.`, `Downloaded the “${project.title}” project file.`));
+        ? bt(`“${project.title}”을 선택한 파일·동기화 폴더에 저장했어요.`, `Saved “${project.title}” to the selected file or synced folder.`)
+        : bt(`“${project.title}” 프로젝트 파일을 다운로드했어요.`, `Downloaded the “${project.title}” project file.`));
       setMessageAction({
         label: bt("저장한 파일 열기·복원", "Open or restore saved file"),
         href: "/studio/import",
       });
     } catch (cause) {
       if (!(cause instanceof DOMException && cause.name === "AbortError")) {
-        setMessage(bt("프로젝트 파일을 저장하지 못했습니다. 임시 자동저장본은 그대로 유지됩니다.", "The project file could not be saved. The temporary autosave remains intact."));
+        setMessage(bt("프로젝트 파일을 저장하지 못했어요. 임시 자동저장본은 그대로 유지돼요.", "The project file could not be saved. The temporary autosave remains intact."));
         setMessageAction({
           label: bt("다시 시도", "Try again"),
           onClick: () => { void savePackage(project); },
@@ -265,7 +265,7 @@ export function StudioSaveFirstProjectLibraryPage({
     const connection = cloud.statusFor(provider);
     if (!connection?.configured) {
       setMessageAction(null);
-      setMessage(bt(`${personalCloudProviderLabel(provider)} OAuth 서버 설정이 필요합니다.`, `${personalCloudProviderLabel(provider)} OAuth server configuration is required.`));
+      setMessage(bt(`${personalCloudProviderLabel(provider)} OAuth 서버 설정이 필요해요.`, `${personalCloudProviderLabel(provider)} OAuth server configuration is required.`));
       return;
     }
     if (!connection.connected) {
@@ -318,7 +318,7 @@ export function StudioSaveFirstProjectLibraryPage({
         revision: saved.revision,
       });
       setMessageAction(null);
-      setMessage(bt(`“${project.title}”을 ${personalCloudProviderLabel(provider)}에 저장했습니다.`, `Saved “${project.title}” to ${personalCloudProviderLabel(provider)}.`));
+      setMessage(bt(`“${project.title}”을 ${personalCloudProviderLabel(provider)}에 저장했어요.`, `Saved “${project.title}” to ${personalCloudProviderLabel(provider)}.`));
     } catch (cause) {
       const detail = uploadFailureMessage(cause, bt);
       const uploadError = cause instanceof PersonalCloudUploadError ? cause : null;
@@ -367,7 +367,7 @@ export function StudioSaveFirstProjectLibraryPage({
     try {
       const duplicate = library.duplicate(project.id);
       if (!duplicate) {
-        setMessage(bt("프로젝트 복사본을 만들지 못했습니다. 저장 공간을 확인한 뒤 다시 시도하세요.", "Could not create a project copy. Check storage availability and try again."));
+        setMessage(bt("프로젝트 복사본을 만들지 못했어요. 저장 공간을 확인한 뒤 다시 시도하세요.", "Could not create a project copy. Check storage availability and try again."));
         setMessageAction({
           label: bt("다시 시도", "Try again"),
           onClick: () => duplicateProject(project),
@@ -387,9 +387,9 @@ export function StudioSaveFirstProjectLibraryPage({
         createVersions: true,
       });
       setMessageAction(null);
-      setMessage(bt(`“${project.title}”의 새 비공개 복사본을 만들었습니다.`, `Created a new private copy of “${project.title}”.`));
+      setMessage(bt(`“${project.title}”의 새 비공개 복사본을 만들었어요.`, `Created a new private copy of “${project.title}”.`));
     } catch {
-      setMessage(bt("프로젝트 복사본을 만들지 못했습니다. 저장 공간을 확인한 뒤 다시 시도하세요.", "Could not create a project copy. Check storage availability and try again."));
+      setMessage(bt("프로젝트 복사본을 만들지 못했어요. 저장 공간을 확인한 뒤 다시 시도하세요.", "Could not create a project copy. Check storage availability and try again."));
       setMessageAction({
         label: bt("다시 시도", "Try again"),
         onClick: () => duplicateProject(project),
@@ -495,7 +495,7 @@ export function StudioSaveFirstProjectLibraryPage({
             {filteredProjects.length === 0 ? (
               <div className="mt-5 rounded-3xl border border-dashed border-line bg-card/60 px-5 py-14 text-center">
                 <FolderOpen size={24} className="mx-auto text-fg-3" aria-hidden="true" />
-                <h2 className="mt-3 text-xl font-black text-fg">{bt("표시할 작업이 없습니다", "No work to show")}</h2>
+                <h2 className="mt-3 text-xl font-black text-fg">{bt("표시할 작업이 없어요", "No work to show")}</h2>
                 <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
                   {query.trim().length > 0 ? (
                     <button type="button" onClick={() => setQuery("")} className={buttonClass({ variant: "outline", size: "sm" })}>{bt("검색어 지우기", "Clear search")}</button>
@@ -562,7 +562,7 @@ export function StudioSaveFirstProjectLibraryPage({
                           <div className="mt-3 border-t border-line pt-3">
                             <PersonalCloudUploadActions locale={legacyLocale} connections={cloud.connections} busyProvider={cloudUpload?.projectId === project.id ? cloudUpload.provider : cloud.busyProvider} progress={cloudUpload?.projectId === project.id ? cloudUpload : null} disabled={Boolean(busyProjectId && busyProjectId !== project.id)} onAction={(provider) => { void connectOrUpload(project, provider); }} />
                           </div>
-                          <p className="mt-3 text-[0.64rem] leading-4 text-fg-3">{bt("WebDAV·S3 직접 연결은 자격 증명 보관 방식을 선택한 뒤 별도 설정에서 제공합니다. 연결되지 않은 저장소를 백업 완료로 표시하지 않습니다.", "WebDAV and S3 direct connections remain in advanced settings. Unconnected storage is never shown as a completed backup.")}</p>
+                          <p className="mt-3 text-[0.64rem] leading-4 text-fg-3">{bt("WebDAV·S3 직접 연결은 자격 증명 보관 방식을 선택한 뒤 별도 설정에서 제공해요. 연결되지 않은 저장소를 백업 완료로 표시하지 않아요.", "WebDAV and S3 direct connections remain in advanced settings. Unconnected storage is never shown as a completed backup.")}</p>
                         </div>
                       </details>
                       <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-3">
@@ -598,7 +598,7 @@ export function StudioSaveFirstProjectLibraryPage({
                               window.localStorage.removeItem(studioProjectDocumentStorageKey(project.id));
                             }
                             setMessageAction(null);
-                            setMessage(bt("프로젝트를 완전히 삭제했습니다.", "Permanently deleted the project."));
+                            setMessage(bt("프로젝트를 완전히 삭제했어요.", "Permanently deleted the project."));
                           }}
                           className={buttonClass({ variant: "quiet", size: "sm", className: "text-danger" })}
                         >
@@ -621,12 +621,12 @@ export function StudioSaveFirstProjectLibraryPage({
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"><HardDrive size={18} aria-hidden="true" /></span>
                 <div>
                   <h2 className="text-lg font-black text-fg">{bt("프로젝트 저장 위치", "Project storage locations")}</h2>
-                  <p className="mt-1 text-xs leading-5 text-fg-3">{bt("로컬 파일 백업과 연결한 개인 드라이브 업로드를 프로젝트별로 관리합니다.", "Manage local file backups and connected personal-drive uploads per project.")}</p>
+                  <p className="mt-1 text-xs leading-5 text-fg-3">{bt("로컬 파일 백업과 연결한 개인 드라이브 업로드를 프로젝트별로 관리해요.", "Manage local file backups and connected personal-drive uploads per project.")}</p>
                 </div>
               </div>
               {activeProjects.length === 0 ? (
                 <div className="mt-5 rounded-xl bg-panel/60 px-4 py-6 text-center">
-                  <p className="text-sm text-fg-3">{bt("저장할 비공개 작업이 없습니다.", "There are no private projects to save.")}</p>
+                  <p className="text-sm text-fg-3">{bt("저장할 비공개 작업이 없어요.", "There are no private projects to save.")}</p>
                   <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                     <Link href="/studio/new" className={buttonClass({ size: "sm", className: "gap-1.5" })}><Plus size={15} aria-hidden="true" />{bt("새 작품 만들기", "Create new work")}</Link>
                     <Link href="/studio/import" className={buttonClass({ variant: "outline", size: "sm" })}>{bt(".toonstudio 파일 열기", "Open .toonstudio file")}</Link>
@@ -668,7 +668,7 @@ export function StudioSaveFirstProjectLibraryPage({
               <h2 className="text-lg font-black text-fg">{bt("플랫폼별 내보내기", "Platform exports")}</h2>
               {activeProjects.length === 0 ? (
                 <div className="mt-4 rounded-xl border border-dashed border-line bg-panel/60 p-4">
-                  <p className="text-sm leading-6 text-fg-2">{bt("내보낼 진행 중 작품이 없습니다. 새 작품을 시작하거나 .toonstudio 파일을 가져오면 각 플랫폼 규격으로 바로 내보낼 수 있습니다.", "There are no active projects to export. Start new work or import a .toonstudio file to export directly in each platform preset.")}</p>
+                  <p className="text-sm leading-6 text-fg-2">{bt("내보낼 진행 중 작품이 없어요. 새 작품을 시작하거나 .toonstudio 파일을 가져오면 각 플랫폼 규격으로 바로 내보낼 수 있어요.", "There are no active projects to export. Start new work or import a .toonstudio file to export directly in each platform preset.")}</p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <Link href="/studio/new" className={buttonClass({ size: "sm", className: "gap-1.5" })}><Plus size={15} aria-hidden="true" />{bt("새 작품 만들기", "Create new work")}</Link>
                     <Link href="/studio/import" className={buttonClass({ variant: "outline", size: "sm" })}>{bt("파일 가져오기", "Import files")}</Link>
@@ -678,16 +678,16 @@ export function StudioSaveFirstProjectLibraryPage({
               ) : null}
               <div className="mt-4 space-y-3">{STUDIO_EXPORT_PRESETS.map((preset) => <article key={preset.id} className="flex flex-col gap-3 rounded-xl border border-line bg-panel/55 p-4 sm:flex-row sm:items-center sm:justify-between"><div><h3 className="font-black text-fg">{preset.labelKo}</h3><p className="mt-1 text-xs text-fg-3">{preset.exactWidth ? `${preset.exactWidth}px` : `max ${preset.maxWidth ?? "—"}px`} · {preset.formats.join("/").toUpperCase()}</p></div>{activeProjects[0] ? <Link href={`/studio/p/${encodeURIComponent(activeProjects[0].id)}/export?preset=${encodeURIComponent(preset.id)}`} className={buttonClass({ variant: "outline", size: "sm", className: "gap-1.5" })}><Upload size={14} aria-hidden="true" />{bt("내보내기 열기", "Open export")}</Link> : null}</article>)}</div>
             </div>
-            <div className="rounded-2xl border border-line bg-card p-5"><h2 className="text-lg font-black text-fg">{bt("외부 제출 기록", "External submissions")}</h2>{submissions.length === 0 ? <p className="mt-3 text-sm leading-6 text-fg-3">{bt("아직 제출 기록이 없습니다.", "No submissions yet.")}</p> : <div className="mt-3 space-y-2">{submissions.slice().reverse().map((submission) => <article key={submission.id} className="rounded-xl bg-panel/60 p-3"><p className="text-xs font-black text-fg">{submission.platform}</p><p className="mt-1 text-[0.68rem] text-fg-3">{submission.status} · revision {submission.sourceRevision}</p>{submission.externalUrl ? <a href={submission.externalUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-accent">{bt("외부 작품 열기", "Open external work")}<ExternalLink size={12} aria-hidden="true" /></a> : null}</article>)}</div>}</div>
+            <div className="rounded-2xl border border-line bg-card p-5"><h2 className="text-lg font-black text-fg">{bt("외부 제출 기록", "External submissions")}</h2>{submissions.length === 0 ? <p className="mt-3 text-sm leading-6 text-fg-3">{bt("아직 제출 기록이 없어요.", "No submissions yet.")}</p> : <div className="mt-3 space-y-2">{submissions.slice().reverse().map((submission) => <article key={submission.id} className="rounded-xl bg-panel/60 p-3"><p className="text-xs font-black text-fg">{submission.platform}</p><p className="mt-1 text-[0.68rem] text-fg-3">{submission.status} · revision {submission.sourceRevision}</p>{submission.externalUrl ? <a href={submission.externalUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-accent">{bt("외부 작품 열기", "Open external work")}<ExternalLink size={12} aria-hidden="true" /></a> : null}</article>)}</div>}</div>
           </section>
         ) : null}
 
         {view === "publications" ? (
           <section className="mt-7 rounded-2xl border border-line bg-card p-5">
-            <div className="flex items-start gap-3"><span className="grid size-11 place-items-center rounded-xl bg-panel text-fg-2"><Send size={19} aria-hidden="true" /></span><div><h2 className="text-lg font-black text-fg">{bt("게시는 선택 사항입니다", "Publishing is optional")}</h2><p className="mt-1 max-w-2xl text-sm leading-6 text-fg-2">{bt("저장된 원본과 게시물은 별개입니다. 게시를 중단해도 비공개 원본은 유지됩니다.", "Saved originals and publications are separate. Unpublishing keeps the private original.")}</p></div></div>
+            <div className="flex items-start gap-3"><span className="grid size-11 place-items-center rounded-xl bg-panel text-fg-2"><Send size={19} aria-hidden="true" /></span><div><h2 className="text-lg font-black text-fg">{bt("게시는 선택 사항이에요", "Publishing is optional")}</h2><p className="mt-1 max-w-2xl text-sm leading-6 text-fg-2">{bt("저장된 원본과 게시물은 별개예요. 게시를 중단해도 비공개 원본은 유지돼요.", "Saved originals and publications are separate. Unpublishing keeps the private original.")}</p></div></div>
             {activeProjects.length === 0 ? (
               <div className="mt-5 rounded-xl border border-dashed border-line bg-panel/50 p-5 text-center">
-                <p className="mx-auto max-w-xl text-sm leading-6 text-fg-2">{bt("게시할 진행 중 작품이 없습니다. 새 작품을 만들거나 저장한 프로젝트 파일을 열어 작업을 시작한 뒤 원하는 시점에 게시하세요.", "There are no active projects to publish. Create new work or open a saved project file first, then publish whenever you are ready.")}</p>
+                <p className="mx-auto max-w-xl text-sm leading-6 text-fg-2">{bt("게시할 진행 중 작품이 없어요. 새 작품을 만들거나 저장한 프로젝트 파일을 열어 작업을 시작한 뒤 원하는 시점에 게시하세요.", "There are no active projects to publish. Create new work or open a saved project file first, then publish whenever you are ready.")}</p>
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                   <Link href="/studio/new" className={buttonClass({ size: "sm", className: "gap-1.5" })}><Plus size={15} aria-hidden="true" />{bt("새 작품 만들기", "Create new work")}</Link>
                   <Link href="/studio/import" className={buttonClass({ variant: "outline", size: "sm" })}>{bt("파일 가져오기", "Import files")}</Link>
@@ -701,7 +701,7 @@ export function StudioSaveFirstProjectLibraryPage({
         ) : null}
 
         <footer className="mt-10 border-t border-line pt-5 text-xs leading-5 text-fg-3">
-          {bt("저장, 백업, 내보내기, 외부 제출, ToonStudio 게시는 서로 독립적으로 관리됩니다.", "Saving, backup, export, external submission and ToonStudio publishing are managed independently.")}
+          {bt("저장, 백업, 내보내기, 외부 제출, ToonStudio 게시는 서로 독립적으로 관리돼요.", "Saving, backup, export, external submission and ToonStudio publishing are managed independently.")}
         </footer>
       </Container>
     </div>

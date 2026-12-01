@@ -71,7 +71,7 @@ const CARD_ART: Record<MoodboardCardKind, StudioArtworkTool> = {
 
 const KIND_PLACEHOLDERS: Readonly<Record<MoodboardCardKind, string>> = {
   sketch: "예: 복도 조명 구도",
-  image: "에셋 이름이나 이미지 주소",
+  image: "소재 이름이나 이미지 주소",
   note: "떠오른 생각을 한 줄로",
   link: "https:// 로 시작하는 주소",
   todo: "해야 할 일을 한 줄로",
@@ -172,7 +172,7 @@ export function StudioMoodboardPanel({
       {editable && firstColumnId && (
         <div>
           <label>
-            웹에서 가져오기 — 링크나 이미지 주소를 붙여넣으면 바로 카드가 돼요
+            웹에서 가져오기: 링크나 이미지 주소를 붙여넣으면 바로 카드가 돼요
             <textarea
               rows={2}
               placeholder="https:// 로 시작하는 주소를 여기에 붙여넣으세요"
@@ -350,9 +350,9 @@ function MoodboardCardView({
           <figcaption>
             {resolution.label}
             {resolution.scope === "project"
-              ? " · 프로젝트 에셋"
+              ? " · 프로젝트 소재"
               : resolution.scope === "personal"
-                ? " · 개인 에셋"
+                ? " · 개인 소재"
                 : " · 외부 이미지"}
           </figcaption>
         </figure>

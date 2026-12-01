@@ -178,7 +178,7 @@ export function StudioAiProductionLaunchpad({
             제작 흐름으로 시작
           </h3>
           <p className="mt-0.5 text-[0.59rem] leading-relaxed text-fg-3">
-            모델을 고르기 전에 만들고 싶은 결과와 현재 가진 재료에서 시작합니다.
+            모델을 고르기 전에 만들고 싶은 결과와 현재 가진 재료에서 시작해요.
           </p>
         </div>
       </div>
@@ -199,7 +199,7 @@ export function StudioAiProductionLaunchpad({
           STUDIO_FOCUS_RING,
         )}
       >
-        세션·작품 바이블·작업 복원을 갖춘 전용 작업공간 열기
+        세션, 작품 바이블, 작업 복원을 갖춘 전용 작업공간 열기
         <ArrowRight size={14} className="text-accent" aria-hidden />
       </a>
       <a

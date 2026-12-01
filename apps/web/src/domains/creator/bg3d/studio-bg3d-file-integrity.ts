@@ -80,7 +80,7 @@ function integrityError(message: string): Error {
 }
 
 function abortError(): DOMException {
-  return new DOMException("파일 무결성 검증이 취소되었습니다.", "AbortError");
+  return new DOMException("파일 무결성 검증이 취소됐어요.", "AbortError");
 }
 
 function throwIfAborted(signal: AbortSignal | undefined): void {
@@ -126,14 +126,14 @@ async function readBlobBytes(
     const bytes = new Uint8Array(await awaitWithAbort(blob.arrayBuffer(), signal));
     throwIfAborted(signal);
     if (bytes.byteLength !== blob.size) {
-      throw integrityError("파일 Blob 크기가 읽은 바이트와 일치하지 않습니다.");
+      throw integrityError("파일 Blob 크기가 읽은 바이트와 일치하지 않아요.");
     }
     return bytes;
   } catch (cause) {
     if (cause instanceof Error && (cause.name === "AbortError" || cause.name === "DataError")) {
       throw cause;
     }
-    throw integrityError("파일 Blob 바이트를 읽지 못했습니다.");
+    throw integrityError("파일 Blob 바이트를 읽지 못했어요.");
   }
 }
 
@@ -144,14 +144,14 @@ async function sha256Bytes(
   throwIfAborted(signal);
   const subtle = globalThis.crypto?.subtle;
   if (!subtle || typeof subtle.digest !== "function") {
-    throw integrityError("파일 SHA-256을 계산할 수 없습니다.");
+    throw integrityError("파일 SHA-256을 계산할 수 없어요.");
   }
   let digest: ArrayBuffer;
   try {
     digest = await awaitWithAbort(subtle.digest("SHA-256", bytes), signal);
   } catch (cause) {
     if (cause instanceof Error && cause.name === "AbortError") throw cause;
-    throw integrityError("파일 SHA-256 계산에 실패했습니다.");
+    throw integrityError("파일 SHA-256 계산에 실패했어요.");
   }
   throwIfAborted(signal);
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -197,18 +197,18 @@ async function verifyPngInflate(
 ): Promise<void> {
   throwIfAborted(signal);
   if (typeof DecompressionStream !== "function" || typeof ReadableStream !== "function") {
-    throw integrityError("이 브라우저에서는 PNG 압축 스트림 무결성을 검증할 수 없습니다.");
+    throw integrityError("이 브라우저에서는 PNG 압축 스트림 무결성을 검증할 수 없어요.");
   }
   let decompressor: DecompressionStream;
   try {
     decompressor = new DecompressionStream("deflate");
   } catch {
-    throw integrityError("이 브라우저에서는 PNG deflate 무결성을 검증할 수 없습니다.");
+    throw integrityError("이 브라우저에서는 PNG deflate 무결성을 검증할 수 없어요.");
   }
   const rowBytes = width * channels + 1;
   const expectedBytes = rowBytes * height;
   if (!Number.isSafeInteger(expectedBytes) || expectedBytes < 1) {
-    throw integrityError("PNG scanline 크기가 안전 범위를 벗어났습니다.");
+    throw integrityError("PNG scanline 크기가 안전 범위를 벗어났어요.");
   }
   const compressed = new ReadableStream<BufferSource>({
     start(controller) {
@@ -226,7 +226,7 @@ async function verifyPngInflate(
       if (result.done) break;
       const chunk = result.value;
       if (!(chunk instanceof Uint8Array) || decodedBytes + chunk.byteLength > expectedBytes) {
-        throw integrityError("PNG 압축 해제 크기가 고정 해상도와 일치하지 않습니다.");
+        throw integrityError("PNG 압축 해제 크기가 고정 해상도와 일치하지 않아요.");
       }
       const remainder = decodedBytes % rowBytes;
       const firstFilterOffset = remainder === 0 ? 0 : rowBytes - remainder;
@@ -234,7 +234,7 @@ async function verifyPngInflate(
         throwIfAborted(signal);
         const filter = chunk[offset];
         if (filter === undefined || filter > 4) {
-          throw integrityError("PNG scanline filter가 올바르지 않습니다.");
+          throw integrityError("PNG scanline filter가 올바르지 않아요.");
         }
       }
       decodedBytes += chunk.byteLength;
@@ -248,7 +248,7 @@ async function verifyPngInflate(
     if (cause instanceof Error && (cause.name === "AbortError" || cause.name === "DataError")) {
       throw cause;
     }
-    throw integrityError("PNG IDAT deflate 스트림이 올바르지 않습니다.");
+    throw integrityError("PNG IDAT deflate 스트림이 올바르지 않아요.");
   } finally {
     try {
       reader?.releaseLock();
@@ -258,7 +258,7 @@ async function verifyPngInflate(
   }
   throwIfAborted(signal);
   if (decodedBytes !== expectedBytes) {
-    throw integrityError("PNG scanline 바이트 수가 고정 해상도와 일치하지 않습니다.");
+    throw integrityError("PNG scanline 바이트 수가 고정 해상도와 일치하지 않아요.");
   }
 }
 
@@ -274,7 +274,7 @@ async function verifyPngStructure(
     bytes.byteLength < PNG_SIGNATURE.byteLength + 12 + PNG_IHDR_BYTES + 12 + 1 + 12 ||
     PNG_SIGNATURE.some((byte, index) => bytes[index] !== byte)
   ) {
-    throw integrityError("PNG signature 또는 전체 구조가 올바르지 않습니다.");
+    throw integrityError("PNG signature 또는 전체 구조가 올바르지 않아요.");
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const idatRanges: PngIdatRange[] = [];
@@ -290,7 +290,7 @@ async function verifyPngStructure(
     throwIfAborted(signal);
     chunkCount += 1;
     if (chunkCount > PNG_MAX_CHUNKS || offset + 12 > bytes.byteLength) {
-      throw integrityError("PNG chunk 수 또는 경계가 안전 범위를 벗어났습니다.");
+      throw integrityError("PNG chunk 수 또는 경계가 안전 범위를 벗어났어요.");
     }
     const length = view.getUint32(offset, false);
     const typeOffset = offset + 4;
@@ -299,22 +299,22 @@ async function verifyPngStructure(
     const crcOffset = dataEnd;
     const nextOffset = crcOffset + 4;
     if (!Number.isSafeInteger(dataEnd) || nextOffset > bytes.byteLength) {
-      throw integrityError("PNG chunk 길이가 파일 경계를 벗어났습니다.");
+      throw integrityError("PNG chunk 길이가 파일 경계를 벗어났어요.");
     }
     const type = chunkType(bytes, typeOffset);
     if (!PNG_CHUNK_TYPE_PATTERN.test(type) || type.charCodeAt(2) < 0x41 || type.charCodeAt(2) > 0x5a) {
-      throw integrityError("PNG chunk type이 올바르지 않습니다.");
+      throw integrityError("PNG chunk type이 올바르지 않아요.");
     }
     if (type.charCodeAt(0) >= 0x41 && type.charCodeAt(0) <= 0x5a &&
       !PNG_KNOWN_CRITICAL_CHUNKS.has(type)) {
-      throw integrityError("PNG에 지원하지 않는 critical chunk가 있습니다.");
+      throw integrityError("PNG에 지원하지 않는 critical chunk가 있어요.");
     }
     if (await crc32(bytes, typeOffset, dataEnd, signal) !== view.getUint32(crcOffset, false)) {
-      throw integrityError("PNG chunk CRC가 올바르지 않습니다.");
+      throw integrityError("PNG chunk CRC가 올바르지 않아요.");
     }
     if (!sawIhdr) {
       if (type !== "IHDR" || length !== PNG_IHDR_BYTES) {
-        throw integrityError("PNG의 첫 chunk가 단일 IHDR 13바이트가 아닙니다.");
+        throw integrityError("PNG의 첫 chunk가 단일 IHDR 13바이트가 아니에요.");
       }
       if (
         view.getUint32(dataOffset, false) !== expectedWidth ||
@@ -322,31 +322,31 @@ async function verifyPngStructure(
         bytes[dataOffset + 8] !== 8 || bytes[dataOffset + 9] !== profile.colorType ||
         bytes[dataOffset + 10] !== 0 || bytes[dataOffset + 11] !== 0 || bytes[dataOffset + 12] !== 0
       ) {
-        throw integrityError(`PNG IHDR 해상도가 고정 ${profile.label} non-interlaced profile과 일치하지 않습니다.`);
+        throw integrityError(`PNG IHDR 해상도가 고정 ${profile.label} non-interlaced profile과 일치하지 않아요.`);
       }
       sawIhdr = true;
     } else if (type === "IHDR") {
-      throw integrityError("PNG에 IHDR chunk가 중복되었습니다.");
+      throw integrityError("PNG에 IHDR chunk가 중복됐어요.");
     } else if (type === "PLTE") {
       if (sawPlte || sawIdat || length < 3 || length > 768 || length % 3 !== 0) {
-        throw integrityError("PNG PLTE chunk의 순서 또는 길이가 올바르지 않습니다.");
+        throw integrityError("PNG PLTE chunk의 순서 또는 길이가 올바르지 않아요.");
       }
       sawPlte = true;
     } else if (type === "tRNS") {
-      throw integrityError(`${profile.label} PNG에는 tRNS chunk를 포함할 수 없습니다.`);
+      throw integrityError(`${profile.label} PNG에는 tRNS chunk를 포함할 수 없어요.`);
     } else if (type === "IDAT") {
       if (endedIdat || length === 0) {
-        throw integrityError("PNG IDAT chunk가 비었거나 연속 순서를 벗어났습니다.");
+        throw integrityError("PNG IDAT chunk가 비었거나 연속 순서를 벗어났어요.");
       }
       sawIdat = true;
       totalIdatBytes += length;
       if (!Number.isSafeInteger(totalIdatBytes) || totalIdatBytes > bytes.byteLength) {
-        throw integrityError("PNG IDAT 합계가 안전 범위를 벗어났습니다.");
+        throw integrityError("PNG IDAT 합계가 안전 범위를 벗어났어요.");
       }
       idatRanges.push({ start: dataOffset, end: dataEnd });
     } else if (type === "IEND") {
       if (!sawIdat || length !== 0 || sawIend || nextOffset !== bytes.byteLength) {
-        throw integrityError("PNG IEND 또는 trailing bytes가 올바르지 않습니다.");
+        throw integrityError("PNG IEND 또는 trailing bytes가 올바르지 않아요.");
       }
       sawIend = true;
     } else if (sawIdat) {
@@ -355,7 +355,7 @@ async function verifyPngStructure(
     offset = nextOffset;
   }
   if (!sawIhdr || !sawIdat || !sawIend || totalIdatBytes < 1 || offset !== bytes.byteLength) {
-    throw integrityError("PNG에 완전한 IHDR/IDAT/IEND 구조가 없습니다.");
+    throw integrityError("PNG에 완전한 IHDR/IDAT/IEND 구조가 없어요.");
   }
   await verifyPngInflate(
     bytes,
@@ -368,11 +368,11 @@ async function verifyPngStructure(
 }
 
 function readPsdSectionEnd(view: DataView, offset: number, totalBytes: number): number {
-  if (offset + 4 > totalBytes) throw integrityError("PSD section 길이 필드가 잘렸습니다.");
+  if (offset + 4 > totalBytes) throw integrityError("PSD section 길이 필드가 잘렸어요.");
   const length = view.getUint32(offset, false);
   const end = offset + 4 + length;
   if (!Number.isSafeInteger(end) || end > totalBytes) {
-    throw integrityError("PSD section 길이가 파일 경계를 벗어났습니다.");
+    throw integrityError("PSD section 길이가 파일 경계를 벗어났어요.");
   }
   return end;
 }
@@ -389,24 +389,24 @@ function verifyPsdRleRow(
   while (sourceOffset < end) {
     throwIfAborted(signal);
     const header = bytes[sourceOffset];
-    if (header === undefined) throw integrityError("PSD RLE row가 잘렸습니다.");
+    if (header === undefined) throw integrityError("PSD RLE row가 잘렸어요.");
     sourceOffset += 1;
     if (header <= 127) {
       const literalBytes = header + 1;
       if (sourceOffset + literalBytes > end) {
-        throw integrityError("PSD RLE literal이 row 경계를 벗어났습니다.");
+        throw integrityError("PSD RLE literal이 row 경계를 벗어났어요.");
       }
       sourceOffset += literalBytes;
       decoded += literalBytes;
     } else if (header >= 129) {
-      if (sourceOffset >= end) throw integrityError("PSD RLE repeat 값이 없습니다.");
+      if (sourceOffset >= end) throw integrityError("PSD RLE repeat 값이 없어요.");
       sourceOffset += 1;
       decoded += 257 - header;
     }
-    if (decoded > width) throw integrityError("PSD RLE row가 canvas 폭을 넘습니다.");
+    if (decoded > width) throw integrityError("PSD RLE row가 canvas 폭을 넘어요.");
   }
   if (sourceOffset !== end || decoded !== width) {
-    throw integrityError("PSD RLE row의 decoded 폭이 canvas와 일치하지 않습니다.");
+    throw integrityError("PSD RLE row의 decoded 폭이 canvas와 일치하지 않아요.");
   }
 }
 
@@ -421,19 +421,19 @@ function verifyPsdRleChannel(
 ): void {
   const tableBytes = height * 2;
   if (!Number.isSafeInteger(tableBytes) || start + tableBytes > end) {
-    throw integrityError("PSD RLE row-length table이 잘렸습니다.");
+    throw integrityError("PSD RLE row-length table이 잘렸어요.");
   }
   let dataOffset = start + tableBytes;
   for (let row = 0; row < height; row += 1) {
     throwIfAborted(signal);
     const length = view.getUint16(start + row * 2, false);
     if (length < 1 || dataOffset + length > end) {
-      throw integrityError("PSD RLE row 길이가 channel 경계를 벗어났습니다.");
+      throw integrityError("PSD RLE row 길이가 channel 경계를 벗어났어요.");
     }
     verifyPsdRleRow(bytes, dataOffset, dataOffset + length, width, signal);
     dataOffset += length;
   }
-  if (dataOffset !== end) throw integrityError("PSD RLE channel에 trailing bytes가 있습니다.");
+  if (dataOffset !== end) throw integrityError("PSD RLE channel에 trailing bytes가 있어요.");
 }
 
 function verifyPsdImageResources(
@@ -449,34 +449,34 @@ function verifyPsdImageResources(
     throwIfAborted(signal);
     blocks += 1;
     if (blocks > PSD_MAX_RESOURCE_BLOCKS || offset + 11 > end || chunkType(bytes, offset) !== "8BIM") {
-      throw integrityError("PSD image resource block이 손상되었습니다.");
+      throw integrityError("PSD image resource block이 손상됐어요.");
     }
     offset += 6;
     const nameLength = bytes[offset] ?? 0;
     const nameFieldBytes = 1 + nameLength;
     offset += nameFieldBytes + (nameFieldBytes % 2);
-    if (offset + 4 > end) throw integrityError("PSD image resource 이름이 잘렸습니다.");
+    if (offset + 4 > end) throw integrityError("PSD image resource 이름이 잘렸어요.");
     const dataLength = view.getUint32(offset, false);
     offset += 4;
     const paddedLength = dataLength + (dataLength % 2);
     if (!Number.isSafeInteger(offset + paddedLength) || offset + paddedLength > end) {
-      throw integrityError("PSD image resource data가 잘렸습니다.");
+      throw integrityError("PSD image resource data가 잘렸어요.");
     }
     offset += paddedLength;
   }
-  if (offset !== end) throw integrityError("PSD image resource 경계가 손상되었습니다.");
+  if (offset !== end) throw integrityError("PSD image resource 경계가 손상됐어요.");
 }
 
 function readUnicodeLayerName(bytes: Uint8Array, view: DataView, start: number, length: number): string {
-  if (length < 4) throw integrityError("PSD Unicode layer 이름이 잘렸습니다.");
+  if (length < 4) throw integrityError("PSD Unicode layer 이름이 잘렸어요.");
   const characters = view.getUint32(start, false);
   const byteLength = characters * 2;
   const contentLength = 4 + byteLength;
   if (!Number.isSafeInteger(byteLength) || contentLength > length || length - contentLength > 3) {
-    throw integrityError("PSD Unicode layer 이름 길이가 올바르지 않습니다.");
+    throw integrityError("PSD Unicode layer 이름 길이가 올바르지 않아요.");
   }
   for (let offset = start + contentLength; offset < start + length; offset += 1) {
-    if (bytes[offset] !== 0) throw integrityError("PSD Unicode layer 이름 padding이 올바르지 않습니다.");
+    if (bytes[offset] !== 0) throw integrityError("PSD Unicode layer 이름 padding이 올바르지 않아요.");
   }
   let name = "";
   for (let offset = start + 4; offset < start + 4 + byteLength; offset += 2) {
@@ -494,21 +494,21 @@ function verifyPsdLayerMaskSection(
   expectedHeight: number,
   signal: AbortSignal | undefined,
 ): void {
-  if (start + 6 > end) throw integrityError("PSD layer/mask section이 비었습니다.");
+  if (start + 6 > end) throw integrityError("PSD layer/mask section이 비었어요.");
   const layerInfoEnd = readPsdSectionEnd(view, start, end);
   const layerInfoStart = start + 4;
-  if (layerInfoStart + 2 > layerInfoEnd) throw integrityError("PSD layer info가 비었습니다.");
+  if (layerInfoStart + 2 > layerInfoEnd) throw integrityError("PSD layer info가 비었어요.");
   const signedLayerCount = view.getInt16(layerInfoStart, false);
   const layerCount = Math.abs(signedLayerCount);
   if (layerCount < 1 || layerCount > PSD_MAX_LAYERS) {
-    throw integrityError("PSD layer 수가 1~4 범위와 일치하지 않습니다.");
+    throw integrityError("PSD layer 수가 1~4 범위와 일치하지 않아요.");
   }
   let offset = layerInfoStart + 2;
   const descriptors: PsdLayerDescriptor[] = [];
   const layerNames = new Set<string>();
   for (let layer = 0; layer < layerCount; layer += 1) {
     throwIfAborted(signal);
-    if (offset + 18 > layerInfoEnd) throw integrityError("PSD layer record가 잘렸습니다.");
+    if (offset + 18 > layerInfoEnd) throw integrityError("PSD layer record가 잘렸어요.");
     const top = view.getInt32(offset, false);
     const left = view.getInt32(offset + 4, false);
     const bottom = view.getInt32(offset + 8, false);
@@ -516,17 +516,17 @@ function verifyPsdLayerMaskSection(
     const channelCount = view.getUint16(offset + 16, false);
     if (top !== 0 || left !== 0 || bottom !== expectedHeight || right !== expectedWidth ||
       channelCount !== PSD_MAX_CHANNELS) {
-      throw integrityError("PSD layer rectangle 또는 RGBA channel 수가 고정 profile과 다릅니다.");
+      throw integrityError("PSD layer rectangle 또는 RGBA channel 수가 고정 profile과 달라요.");
     }
     offset += 18;
     const channels: PsdLayerChannel[] = [];
     const channelIds = new Set<number>();
     for (let channel = 0; channel < channelCount; channel += 1) {
-      if (offset + 6 > layerInfoEnd) throw integrityError("PSD layer channel descriptor가 잘렸습니다.");
+      if (offset + 6 > layerInfoEnd) throw integrityError("PSD layer channel descriptor가 잘렸어요.");
       const id = view.getInt16(offset, false);
       const byteLength = view.getUint32(offset + 2, false);
       if (!PSD_RGBA_CHANNEL_IDS.has(id) || channelIds.has(id) || byteLength < 3) {
-        throw integrityError("PSD layer channel ID 또는 길이가 RGBA profile과 다릅니다.");
+        throw integrityError("PSD layer channel ID 또는 길이가 RGBA profile과 달라요.");
       }
       channelIds.add(id);
       channels.push({ id, byteLength });
@@ -534,31 +534,31 @@ function verifyPsdLayerMaskSection(
     }
     if (offset + 16 > layerInfoEnd || chunkType(bytes, offset) !== "8BIM" ||
       chunkType(bytes, offset + 4) !== "norm") {
-      throw integrityError("PSD layer blend record가 고정 normal profile과 다릅니다.");
+      throw integrityError("PSD layer blend record가 고정 normal profile과 달라요.");
     }
     if (bytes[offset + 8] !== 255 || bytes[offset + 9] !== 0 || bytes[offset + 11] !== 0) {
-      throw integrityError("PSD layer opacity/clipping/filler가 고정 profile과 다릅니다.");
+      throw integrityError("PSD layer opacity/clipping/filler가 고정 profile과 달라요.");
     }
     offset += 12;
     const extraEnd = readPsdSectionEnd(view, offset, layerInfoEnd);
     offset += 4;
     const maskEnd = readPsdSectionEnd(view, offset, extraEnd);
-    if (maskEnd !== offset + 4) throw integrityError("PSD layer mask가 예상치 않게 포함되었습니다.");
+    if (maskEnd !== offset + 4) throw integrityError("PSD layer mask가 예상치 않게 포함됐어요.");
     offset = maskEnd;
     const blendingEnd = readPsdSectionEnd(view, offset, extraEnd);
-    if (blendingEnd !== offset + 4) throw integrityError("PSD blending ranges가 예상치 않게 포함되었습니다.");
+    if (blendingEnd !== offset + 4) throw integrityError("PSD blending ranges가 예상치 않게 포함됐어요.");
     offset = blendingEnd;
-    if (offset >= extraEnd) throw integrityError("PSD Pascal layer 이름이 없습니다.");
+    if (offset >= extraEnd) throw integrityError("PSD Pascal layer 이름이 없어요.");
     const pascalStart = offset;
     const pascalLength = bytes[offset] ?? 0;
     offset += 1 + pascalLength;
     while ((offset - pascalStart) % 4 !== 0) offset += 1;
-    if (offset > extraEnd) throw integrityError("PSD Pascal layer 이름이 잘렸습니다.");
+    if (offset > extraEnd) throw integrityError("PSD Pascal layer 이름이 잘렸어요.");
     let unicodeName: string | null = null;
     while (offset < extraEnd) {
       throwIfAborted(signal);
       if (offset + 12 > extraEnd || chunkType(bytes, offset) !== "8BIM") {
-        throw integrityError("PSD additional layer info가 잘렸습니다.");
+        throw integrityError("PSD additional layer info가 잘렸어요.");
       }
       const key = chunkType(bytes, offset + 4);
       const dataLength = view.getUint32(offset + 8, false);
@@ -566,17 +566,17 @@ function verifyPsdLayerMaskSection(
       const dataEnd = dataStart + dataLength;
       const paddedEnd = dataEnd + (dataLength % 2);
       if (!Number.isSafeInteger(paddedEnd) || paddedEnd > extraEnd) {
-        throw integrityError("PSD additional layer data가 잘렸습니다.");
+        throw integrityError("PSD additional layer data가 잘렸어요.");
       }
       if (key === "luni") {
-        if (unicodeName !== null) throw integrityError("PSD Unicode layer 이름이 중복되었습니다.");
+        if (unicodeName !== null) throw integrityError("PSD Unicode layer 이름이 중복됐어요.");
         unicodeName = readUnicodeLayerName(bytes, view, dataStart, dataLength);
       }
       offset = paddedEnd;
     }
     if (offset !== extraEnd || unicodeName === null || !PSD_LAYER_NAMES.has(unicodeName) ||
       layerNames.has(unicodeName)) {
-      throw integrityError("PSD layer 이름이 고정 LT profile과 다르거나 중복되었습니다.");
+      throw integrityError("PSD layer 이름이 고정 LT profile과 다르거나 중복됐어요.");
     }
     layerNames.add(unicodeName);
     descriptors.push({ width: expectedWidth, height: expectedHeight, channels });
@@ -586,13 +586,13 @@ function verifyPsdLayerMaskSection(
       throwIfAborted(signal);
       const channelEnd = offset + channel.byteLength;
       if (!Number.isSafeInteger(channelEnd) || channelEnd > layerInfoEnd) {
-        throw integrityError("PSD layer channel data가 layer info 경계를 벗어났습니다.");
+        throw integrityError("PSD layer channel data가 layer info 경계를 벗어났어요.");
       }
       const compression = view.getUint16(offset, false);
       const dataStart = offset + 2;
       if (compression === 0) {
         if (channelEnd - dataStart !== descriptor.width * descriptor.height) {
-          throw integrityError("PSD raw layer channel 크기가 rectangle과 다릅니다.");
+          throw integrityError("PSD raw layer channel 크기가 rectangle과 달라요.");
         }
       } else if (compression === 1) {
         verifyPsdRleChannel(
@@ -605,17 +605,17 @@ function verifyPsdLayerMaskSection(
           signal,
         );
       } else {
-        throw integrityError("PSD layer channel 압축은 raw 또는 RLE만 지원합니다.");
+        throw integrityError("PSD layer channel 압축은 raw 또는 RLE만 지원해요.");
       }
       offset = channelEnd;
     }
   }
   while (offset < layerInfoEnd && bytes[offset] === 0 && layerInfoEnd - offset <= 3) offset += 1;
-  if (offset !== layerInfoEnd) throw integrityError("PSD layer info에 trailing bytes가 있습니다.");
+  if (offset !== layerInfoEnd) throw integrityError("PSD layer info에 trailing bytes가 있어요.");
   offset = layerInfoEnd;
   const globalMaskEnd = readPsdSectionEnd(view, offset, end);
   if (globalMaskEnd !== offset + 4 || globalMaskEnd !== end) {
-    throw integrityError("PSD global layer mask 또는 trailing layer data가 고정 profile과 다릅니다.");
+    throw integrityError("PSD global layer mask 또는 trailing layer data가 고정 profile과 달라요.");
   }
 }
 
@@ -628,34 +628,34 @@ function verifyPsdComposite(
   channels: number,
   signal: AbortSignal | undefined,
 ): void {
-  if (offset + 2 > bytes.byteLength) throw integrityError("PSD composite image data가 없습니다.");
+  if (offset + 2 > bytes.byteLength) throw integrityError("PSD composite image data가 없어요.");
   const compression = view.getUint16(offset, false);
   offset += 2;
   const rawBytes = width * height * channels;
-  if (!Number.isSafeInteger(rawBytes)) throw integrityError("PSD composite 바이트 수가 안전 범위를 벗어났습니다.");
+  if (!Number.isSafeInteger(rawBytes)) throw integrityError("PSD composite 바이트 수가 안전 범위를 벗어났어요.");
   if (compression === 0) {
     if (bytes.byteLength - offset !== rawBytes) {
-      throw integrityError("PSD raw composite 크기가 canvas와 일치하지 않습니다.");
+      throw integrityError("PSD raw composite 크기가 canvas와 일치하지 않아요.");
     }
     return;
   }
-  if (compression !== 1) throw integrityError("PSD composite 압축은 raw 또는 RLE만 지원합니다.");
+  if (compression !== 1) throw integrityError("PSD composite 압축은 raw 또는 RLE만 지원해요.");
   const rowCount = height * channels;
   const tableBytes = rowCount * 2;
   if (!Number.isSafeInteger(tableBytes) || offset + tableBytes > bytes.byteLength) {
-    throw integrityError("PSD composite RLE row-length table이 잘렸습니다.");
+    throw integrityError("PSD composite RLE row-length table이 잘렸어요.");
   }
   let dataOffset = offset + tableBytes;
   for (let row = 0; row < rowCount; row += 1) {
     throwIfAborted(signal);
     const length = view.getUint16(offset + row * 2, false);
     if (length < 1 || dataOffset + length > bytes.byteLength) {
-      throw integrityError("PSD composite RLE row 길이가 파일 경계를 벗어났습니다.");
+      throw integrityError("PSD composite RLE row 길이가 파일 경계를 벗어났어요.");
     }
     verifyPsdRleRow(bytes, dataOffset, dataOffset + length, width, signal);
     dataOffset += length;
   }
-  if (dataOffset !== bytes.byteLength) throw integrityError("PSD composite에 trailing bytes가 있습니다.");
+  if (dataOffset !== bytes.byteLength) throw integrityError("PSD composite에 trailing bytes가 있어요.");
 }
 
 function verifyPsdStructure(
@@ -665,7 +665,7 @@ function verifyPsdStructure(
   signal: AbortSignal | undefined,
 ): void {
   throwIfAborted(signal);
-  if (bytes.byteLength < 40) throw integrityError("PSD signature 또는 전체 구조가 잘렸습니다.");
+  if (bytes.byteLength < 40) throw integrityError("PSD signature 또는 전체 구조가 잘렸어요.");
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const channels = view.getUint16(12, false);
   if (
@@ -675,11 +675,11 @@ function verifyPsdStructure(
     view.getUint32(14, false) !== expectedHeight || view.getUint32(18, false) !== expectedWidth ||
     view.getUint16(22, false) !== 8 || view.getUint16(24, false) !== 3
   ) {
-    throw integrityError("PSD header가 layered RGBA8 RGB profile 또는 canvas와 일치하지 않습니다.");
+    throw integrityError("PSD header가 layered RGBA8 RGB profile 또는 canvas와 일치하지 않아요.");
   }
   let offset = 26;
   const colorModeEnd = readPsdSectionEnd(view, offset, bytes.byteLength);
-  if (colorModeEnd !== offset + 4) throw integrityError("RGB PSD color-mode data는 비어 있어야 합니다.");
+  if (colorModeEnd !== offset + 4) throw integrityError("RGB PSD color-mode data는 비어 있어야 해요.");
   offset = colorModeEnd;
   const resourcesEnd = readPsdSectionEnd(view, offset, bytes.byteLength);
   verifyPsdImageResources(bytes, view, offset + 4, resourcesEnd, signal);
@@ -708,7 +708,7 @@ function assertInput(
     !Number.isSafeInteger(options.expectedWidth) || options.expectedWidth < 1 ||
     !Number.isSafeInteger(options.expectedHeight) || options.expectedHeight < 1 ||
     !Number.isSafeInteger(options.maxBytes) || options.maxBytes < 24 || blob.size > options.maxBytes) {
-    throw integrityError("파일 artifact가 MIME, 해상도 또는 안전 예산과 일치하지 않습니다.");
+    throw integrityError("파일 artifact가 MIME, 해상도 또는 안전 예산과 일치하지 않아요.");
   }
   throwIfAborted(options.signal);
 }

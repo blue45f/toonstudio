@@ -12,7 +12,7 @@ export const STUDIO_BUNDLE_BACKGROUND_METADATA: readonly Studio2dAssetMetadata[]
       || asset.provenance.licenseId !== "CC0-1.0" || asset.rights.status !== "public-domain"
       || asset.rights.serve !== "allow" || !asset.rights.commercialUse || asset.rights.attributionRequired
       || asset.width !== 2048 || asset.height !== 1152 || asset.review.method !== "full-image"
-      || asset.review.status !== "usable") throw new TypeError("번들 완성 배경의 검수·권리 기록이 올바르지 않습니다.");
+      || asset.review.status !== "usable") throw new TypeError("번들 완성 배경의 검수·권리 기록이 올바르지 않아요.");
     const metadata: Studio2dAssetMetadata = {
       ...asset,
       environment: asset.environment === "실내" ? "실내" : "실외",

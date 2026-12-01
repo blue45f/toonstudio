@@ -124,7 +124,7 @@ export const STUDIO_BG3D_MULTI_ANGLE_SETS: readonly StudioBg3dMultiAngleSet[] = 
     id: "basic-4",
     labelKo: "기본 4각도",
     labelEn: "Basic 4 angles",
-    descriptionKo: "정면·측면·하이·로우 — 컷 후보를 빠르게 훑는 최소 세트",
+    descriptionKo: "정면, 측면, 하이, 로우로 컷 후보를 빠르게 훑는 최소 세트",
     descriptionEn: "Front, side, high, and low — the quick candidate sweep.",
     angleIds: Object.freeze(["front", "right", "high", "low"] as const),
   }),
@@ -132,7 +132,7 @@ export const STUDIO_BG3D_MULTI_ANGLE_SETS: readonly StudioBg3dMultiAngleSet[] = 
     id: "orbit-8",
     labelKo: "둘러보기 8각도",
     labelEn: "Orbit 8 angles",
-    descriptionKo: "45° 간격으로 한 바퀴 — 공간 파악과 뒷모습 후보까지",
+    descriptionKo: "45°씩 한 바퀴 돌며 공간을 파악하고 뒷모습 후보까지 찍어요",
     descriptionEn: "A full 45° orbit, including back views.",
     angleIds: Object.freeze([
       "front",
@@ -149,7 +149,7 @@ export const STUDIO_BG3D_MULTI_ANGLE_SETS: readonly StudioBg3dMultiAngleSet[] = 
     id: "drama-6",
     labelKo: "연출 6각도",
     labelEn: "Drama 6 angles",
-    descriptionKo: "하이·로우·탑뷰·더치 — 감정과 긴장을 만드는 연출 각도",
+    descriptionKo: "하이, 로우, 탑뷰, 더치처럼 감정과 긴장을 만드는 연출 각도",
     descriptionEn: "High, low, top, and dutch angles for dramatic cuts.",
     angleIds: Object.freeze([
       "front",

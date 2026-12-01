@@ -98,7 +98,7 @@ function codePointLabel(character) {
  */
 export function textProblem(value, maximum = 600) {
   if (typeof value !== "string") return "문자열이 아닙니다";
-  if (value.length > maximum) return `${maximum}자를 넘습니다`;
+  if (value.length > maximum) return `${maximum}자를 넘어요`;
   const hidden = HIDDEN_CHARACTER.exec(value);
   if (hidden) {
     return `보이지 않는 제어·서식 문자(${codePointLabel(hidden[0])})가 ${hidden.index}번째에 있습니다 — 복사하면서 섞인 문자나 앞뒤 줄바꿈이면 지워 주세요`;
@@ -188,7 +188,7 @@ export function refProblem(value) {
  */
 export function itchUrlProblem(value) {
   if (typeof value !== "string") return "문자열이 아닙니다";
-  if (value.length > MAX_URL_LENGTH) return `${MAX_URL_LENGTH}자를 넘습니다`;
+  if (value.length > MAX_URL_LENGTH) return `${MAX_URL_LENGTH}자를 넘어요`;
   const blank = /[\p{Cc}\p{Cf}\p{Z}\\]/u.exec(value);
   if (blank) {
     return `공백·제어 문자나 역슬래시(${codePointLabel(blank[0])})가 ${blank.index}번째에 있습니다 — 앞뒤 공백·줄바꿈 같은 복사 잔여물을 지워 주세요`;
@@ -228,7 +228,7 @@ export function itchUrlProblem(value) {
 export function licenseNameProblem(value) {
   const textIssue = textProblem(value, WEB_RIGHTS_TEXT_MAX_LENGTH * 4);
   if (textIssue) return textIssue;
-  if (Array.from(value).length > WEB_RIGHTS_TEXT_MAX_LENGTH) return `${WEB_RIGHTS_TEXT_MAX_LENGTH}자를 넘습니다`;
+  if (Array.from(value).length > WEB_RIGHTS_TEXT_MAX_LENGTH) return `${WEB_RIGHTS_TEXT_MAX_LENGTH}자를 넘어요`;
   if (value.normalize("NFKC").trim().replace(/\s+/gu, " ") !== value) {
     return "NFKC 정규형이 아니거나 앞뒤·연속 공백이 있습니다 (웹은 정규화한 값을 씁니다)";
   }

@@ -20,11 +20,11 @@ export const ENGINEERING_ATLAS_INTERACTION_GLOBAL_BRANCHING: readonly Engineerin
     ),
     background: [
       t(
-        "한국 세로 웹툰을 일본(RTL·세로쓰기)·북미(LTR·영문 1.38× 텍스트 팽창·야드파운드법·USD)·중화권(CNY·미터법)으로 수출할 때는 말풍선 꼬리 반전 오류, 대사 박스 넘침, 읽기 순서 역행이 반복됩니다. 선택지형 인터랙티브 웹툰 역시 서버 없이 정적 호스팅하려면 막다른 길·무한 루프·eval() 보안 취약점을 출판 전에 차단해야 합니다.",
+        "한국 세로 웹툰을 일본(RTL·세로쓰기)·북미(LTR·영문 1.38× 텍스트 팽창, 야드파운드법, USD)·중화권(CNY·미터법)으로 수출할 때는 말풍선 꼬리 반전 오류, 대사 박스 넘침, 읽기 순서 역행이 반복됩니다. 선택지형 인터랙티브 웹툰 역시 서버 없이 정적 호스팅하려면 막다른 길·무한 루프·eval() 보안 취약점을 출판 전에 차단해야 합니다.",
         "Exporting Korean webtoons across Japan (RTL/vertical), North America (LTR, 1.38× text expansion, imperial units/USD) and Chinese markets breaks balloon tails, overflows boxes and scrambles reading order, while interactive branching episodes risk dead ends, unguarded loops and eval() XSS bugs.",
       ),
       t(
-        "auditAndFlipGlobalLocalization(global-localization-flipper.ts)는 4대 문화권 프로파일을 0-토큰 로컬로 변환·검수합니다. ko → jp(RTL) 반전 시 말풍선·꼬리·SFX 좌표를 정확히 대칭 반전하며 역변환 시 f(f(x)) = x 대합(involution)을 만족합니다. ko → en 에서는 KRW→USD 통화와 cm/km/kg/°C→in/mi/lb/°F 도량형을 변환하고 1.38× 텍스트 팽창 오버플로를 탐지하며, en → zh 역환산에서는 영어 전치사 'in' 을 인치(inch)로 오탐하지 않도록 방어합니다.",
+        "auditAndFlipGlobalLocalization(global-localization-flipper.ts)는 4대 문화권 프로파일을 0-토큰 로컬로 변환·검수합니다. ko → jp(RTL) 반전 시 말풍선, 꼬리, SFX 좌표를 정확히 대칭 반전하며 역변환 시 f(f(x)) = x 대합(involution)을 만족합니다. ko → en에서는 KRW→USD 통화와 cm/km/kg/°C→in/mi/lb/°F 도량형을 변환하고 1.38× 텍스트 팽창 오버플로를 탐지하며, en → zh 역환산에서는 영어 전치사 'in'을 인치(inch)로 오탐하지 않도록 방어합니다.",
         "auditAndFlipGlobalLocalization converts and audits 4 cultural profiles at 0 tokens: ko→jp RTL mirrors balloons, tails and SFX with exact involution (f(f(x))=x), ko→en converts KRW→USD and metric→imperial while flagging 1.38× text overflow, and en→zh reverses units without misreading the preposition 'in' as inches.",
       ),
       t(
@@ -32,14 +32,14 @@ export const ENGINEERING_ATLAS_INTERACTION_GLOBAL_BRANCHING: readonly Engineerin
         "analyzeNarrativeReadingFlow checks balloon X-crossings, upward reading regressions, TTS order drift and 390×844 mobile text density across LTR and Japanese RTL locales, emitting repositioning hints.",
       ),
       t(
-        "InteractiveBranchingWebtoonExporter(interactive-branching-exporter.ts)는 다중 분기·시크릿 컷·다중 엔딩 그래프에서 막다른 길(dead-end), 도달 불가 엔딩·시크릿 컷, 무가드 무한 루프, 조건부 소프트락(CONDITIONAL_DEAD_END)을 정적 검사로 차단한 뒤, eval/new Function 을 전혀 쓰지 않는 AST 조건 평가기 기반 CSP/XSS 안전 정적 HTML/JSON 번들로 컴파일합니다. 현재 구현·실측 완료(Current): 3개 엔진 모두 단위 테스트 통과. 로드맵(Target): 글로벌 수출 검수 패널과 분기 미리보기 플레이어 UI 연결이 예정돼 있습니다.",
+        "InteractiveBranchingWebtoonExporter(interactive-branching-exporter.ts)는 다중 분기·시크릿 컷·다중 엔딩 그래프에서 막다른 길(dead-end), 도달 불가 엔딩·시크릿 컷, 무가드 무한 루프, 조건부 소프트락(CONDITIONAL_DEAD_END)을 정적 검사로 차단한 뒤, eval/new Function을 전혀 쓰지 않는 AST 조건 평가기 기반 CSP/XSS 안전 정적 HTML/JSON 번들로 컴파일합니다. 현재 구현·실측 완료(Current): 3개 엔진 모두 단위 테스트 통과. 로드맵(Target): 글로벌 수출 검수 패널과 분기 미리보기 플레이어 UI 연결이 예정돼 있습니다.",
         "InteractiveBranchingWebtoonExporter statically rejects dead ends, unreachable endings/secret cuts, unguarded infinite loops and conditional soft-locks, compiling into a CSP/XSS-safe static HTML/JSON bundle powered by a no-eval AST evaluator. Current vs Roadmap: all three engines pass unit tests; export UI and preview player integration are staged.",
       ),
     ],
     keyPoints: [
-      t("4대 문화권(ko·jp·en·zh) 반전 대합(f(f(x))=x) & 통화·도량형 환산", "4-culture (ko/jp/en/zh) involution flip & unit/currency audit"),
+      t("4대 문화권(ko, jp, en, zh) 반전 대합(f(f(x))=x) & 통화·도량형 환산", "4-culture (ko/jp/en/zh) involution flip & unit/currency audit"),
       t("영문 1.38× 팽창 오버플로 · 전치사 'in' 오탐 방지 · 위안화 식별", "1.38× EN overflow check, preposition 'in' guard & CNY detection"),
-      t("내러티브 시선 동선: X자 교차·상향 역행·TTS·일본어 RTL 자동 진단", "Narrative eye-flow: X-crossing, reverse gaze, TTS & ja RTL"),
+      t("내러티브 시선 동선: X자 교차·상향 역행, TTS, 일본어 RTL 자동 진단", "Narrative eye-flow: X-crossing, reverse gaze, TTS & ja RTL"),
       t("무-eval 정적 분기 웹툰: 막다른 길·무한 루프·소프트락 사전 차단", "No-eval static branching bundle: blocks dead ends & soft-locks"),
     ],
     diagram: {
@@ -47,11 +47,11 @@ export const ENGINEERING_ATLAS_INTERACTION_GLOBAL_BRANCHING: readonly Engineerin
       kind: "sequence",
       title: t("시선 동선 진단 · 4대 문화권 대합 반전 · 무-eval 분기 번들 흐름", "Eye-flow audit, 4-culture involution flip & no-eval branching flow"),
       caption: t(
-        "읽기 동선 검수 → 4대 문화권 대칭 반전·단위 환산 → 분기 그래프 소프트락 차단 순으로 정적 번들을 완성합니다.",
+        "읽기 동선 검수, 4대 문화권 대칭 반전·단위 환산, 분기 그래프 소프트락 차단 순으로 정적 번들을 완성합니다.",
         "Checks reading flow, applies involution cultural flips and unit audits, then validates branching graphs into static bundles.",
       ),
       alt: t(
-        "작가 원고의 컷·말풍선 그래프가 먼저 내러티브 시선 동선 분석기를 거쳐 X자 교차·역행·TTS 오류를 점검합니다. 다음으로 4대 문화권 현지화 반전기가 ko·jp·en·zh 좌표 대합 반전과 통화·도량형·1.38배 오버플로 검수를 수행하고, 마지막으로 무-eval 분기 익스포터가 막다른 길·무한 루프·소프트락을 차단한 뒤 CSP/XSS 안전 정적 HTML/JSON 번들을 출력합니다.",
+        "작가 원고의 컷·말풍선 그래프가 먼저 내러티브 시선 동선 분석기를 거쳐 X자 교차·역행·TTS 오류를 점검합니다. 다음으로 4대 문화권 현지화 반전기가 ko·jp·en·zh 좌표 대합 반전과 통화·도량형·1.38배 오버플로 검수를 하고, 마지막으로 무-eval 분기 익스포터가 막다른 길·무한 루프·소프트락을 차단한 뒤 CSP/XSS 안전 정적 HTML/JSON 번들을 출력합니다.",
         "Cut and balloon graphs pass narrative eye-flow checks (X-crossings, regressions, TTS), undergo 4-culture involution flipping with unit/currency and 1.38× overflow audits, and compile through a no-eval branching validator (blocking dead ends, loops and soft-locks) into a static HTML/JSON bundle.",
       ),
       actors: [
@@ -71,7 +71,7 @@ export const ENGINEERING_ATLAS_INTERACTION_GLOBAL_BRANCHING: readonly Engineerin
       {
         feature: t("4대 문화권 현지화 QA & 읽기 방향 대합 반전기", "4-culture localization QA & involution reading-direction flipper"),
         role: t(
-          "ko·jp·en·zh 좌표 대칭 반전(대합 보장), 통화·도량형 환산, 1.38× 영문 팽창 오버플로 및 패널 경계 이탈을 검수합니다.",
+          "ko, jp, en, zh 좌표 대칭 반전(대합 보장), 통화·도량형 환산, 1.38× 영문 팽창 오버플로 및 패널 경계 이탈을 검수합니다.",
           "Mirrors panels/balloons/SFX with exact involution, converts currencies/units and flags 1.38× overflow and out-of-bounds tails.",
         ),
         paths: [
@@ -111,7 +111,7 @@ export const ENGINEERING_ATLAS_INTERACTION_GLOBAL_BRANCHING: readonly Engineerin
           ["}"],
         ]),
         explain: t(
-          "실제 InteractiveBranchingWebtoonExporter 는 재귀 하강 조건 AST 파서(parseBranchCondition)로 비교·논리식을 평가해 CSP unsafe-eval 없이 정적 페이지로 바로 배포할 수 있습니다.",
+          "실제 InteractiveBranchingWebtoonExporter는 재귀 하강 조건 AST 파서(parseBranchCondition)로 비교·논리식을 평가해 CSP unsafe-eval 없이 정적 페이지로 바로 배포할 수 있습니다.",
           "InteractiveBranchingWebtoonExporter parses conditions into an AST (parseBranchCondition) so exported branching episodes run cleanly under strict CSP without unsafe-eval.",
         ),
         source: "apps/web/src/domains/creator/wasm64-supergap-global-ip-branch/branching-condition-and-runtime.ts",
@@ -123,7 +123,7 @@ export const ENGINEERING_ATLAS_INTERACTION_GLOBAL_BRANCHING: readonly Engineerin
         title: "W3C · Content Security Policy Level 3 (Blocking unsafe-eval)",
         url: "https://www.w3.org/TR/CSP3/#unsafe-eval-usage",
         kind: "spec",
-        note: t("정적 분기 웹툰 번들이 eval() 을 배제하고 엄격한 CSP 를 지키는 표준 기준", "W3C CSP3 standard met by eliminating eval() in exported branching bundles"),
+        note: t("정적 분기 웹툰 번들이 eval()을 배제하고 엄격한 CSP를 지키는 표준 기준", "W3C CSP3 standard met by eliminating eval() in exported branching bundles"),
       },
       {
         title: "Unicode · UAX #9 Bidirectional Algorithm & East Asian Layout",
@@ -135,7 +135,7 @@ export const ENGINEERING_ATLAS_INTERACTION_GLOBAL_BRANCHING: readonly Engineerin
     chapterIds: ["on-device-translation", "share-distribution-boundary", "quality"],
     talk: {
       pitch: t(
-        "4대 문화권(한국·일본·북미·중화권) 읽기 방향 반전과 통화·도량형 환산을 오차 없는 대합(f(f(x))=x)으로 자동 검수하고, 내러티브 시선 동선 진단과 막다른 길·소프트락·eval() 을 모두 막는 정적 인터랙티브 분기 웹툰 번들을 ₩0 로컬로 완성했습니다.",
+        "4대 문화권(한국, 일본, 북미, 중화권) 읽기 방향 반전과 통화·도량형 환산을 오차 없는 대합(f(f(x))=x)으로 자동 검수하고, 내러티브 시선 동선 진단과 막다른 길, 소프트락, eval()을 모두 막는 정적 인터랙티브 분기 웹툰 번들을 ₩0 로컬로 완성했습니다.",
         "Four-culture localization with exact involution flipping and unit/currency conversion, narrative eye-flow diagnostics and a no-eval static branching webtoon exporter blocking soft-locks all run locally at ₩0.",
       ),
       analogy: t(
@@ -144,14 +144,14 @@ export const ENGINEERING_ATLAS_INTERACTION_GLOBAL_BRANCHING: readonly Engineerin
       ),
       questions: [
         {
-          question: t("4대 문화권 반전기가 대사 번역까지 자동으로 해 주나요?", "Does the 4-culture flipper automatically translate dialogue text?"),
+          question: t("4대 문화권 반전기가 대사 번역까지 자동으로 해 줍니까?", "Does the 4-culture flipper automatically translate dialogue text?"),
           answer: t(
-            "아닙니다. 기하 반전(말풍선·꼬리·SFX 대합), 통화·도량형 환산, 영문 1.38× 팽창 오버플로·경계 이탈 검수를 0-토큰으로 수행하며, 실제 문학 번역은 작가나 별도 번역 경로가 맡습니다.",
+            "아닙니다. 기하 반전(말풍선, 꼬리, SFX 대합), 통화·도량형 환산, 영문 1.38× 팽창 오버플로·경계 이탈 검수를 0-토큰으로 실행하며, 실제 문학 번역은 작가나 별도 번역 경로가 맡습니다.",
             "No—it handles geometric involution flipping, currency/unit conversions and 1.38× overflow QA at 0 tokens while leaving literary translation to authors or dedicated translators.",
           ),
         },
         {
-          question: t("분기 웹툰에 반복 방문 가능한 루프(예: 상점 재방문)는 항상 막히나요?", "Are legitimate revisitable loops (like a shop cut) rejected?"),
+          question: t("분기 웹툰에 반복 방문 가능한 루프(예: 상점 재방문)는 항상 막힙니까?", "Are legitimate revisitable loops (like a shop cut) rejected?"),
           answer: t(
             "탈출 조건이 없는 무한 무가드 루프와 조건부 소프트락만 차단하고, 상태 가드가 있어 종료 경로로 빠져나갈 수 있는 유한 가드 루프는 허용하도록 테스트로 검증했습니다.",
             "Tests verify that only unguarded infinite loops and conditional soft-locks are blocked, while finite guarded loops with reachable exits pass.",

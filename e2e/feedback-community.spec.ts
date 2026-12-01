@@ -90,9 +90,9 @@ test("request creation requires public confirmation and does not expose URL/sess
   await form.getByLabel("의견과 요청 내용").fill("여러 레이어 이름에 순번을 한 번에 추가하고 싶습니다.");
   await form.getByRole("button", { name: "공개 제보 등록" }).click();
   await expect(form.getByRole("alert")).toContainText("공개 여부"); expect(state.writes).toHaveLength(0);
-  await form.getByLabel("제보 내용이 공개되는 것을 확인했습니다.").check();
+  await form.getByLabel("제보 내용이 공개된다는 것을 확인했어요.").check();
   await form.getByRole("button", { name: "공개 제보 등록" }).click();
-  await expect(page.getByText("제보가 등록되었습니다.", { exact: false })).toBeVisible();
+  await expect(page.getByText("제보를 등록했어요.", { exact: false })).toBeVisible();
   expect(state.writes[0].body.category).toBe("request");
   expect(JSON.stringify(state.writes[0])).not.toContain("must-not-be-sent");
   expect(state.writes[0].headers["x-user-id"]).toBeUndefined();
@@ -107,9 +107,9 @@ test("structured bug reproduction is persisted without a fabricated template bod
   await form.getByLabel("재현 순서").fill("필터 선택 → 브러시 그리기");
   await form.getByLabel("기대했던 동작").fill("선이 그려집니다.");
   await form.getByLabel("실제로 발생한 동작").fill("선이 그려지지 않습니다.");
-  await form.getByLabel("제보 내용이 공개되는 것을 확인했습니다.").check();
+  await form.getByLabel("제보 내용이 공개된다는 것을 확인했어요.").check();
   await form.getByRole("button", { name: "공개 제보 등록" }).click();
-  await expect(page.getByText("제보가 등록되었습니다.", { exact: false })).toBeVisible();
+  await expect(page.getByText("제보를 등록했어요.", { exact: false })).toBeVisible();
   expect(state.writes[0].body.metadata).toMatchObject({ steps: "필터 선택 → 브러시 그리기", expected: "선이 그려집니다.", actual: "선이 그려지지 않습니다." });
 });
 
@@ -141,13 +141,13 @@ test("failed comments retain text and report errors; Enter in textarea does not 
   await expect(page.getByRole("alert")).toContainText(unavailableMessage);
   await expect(page.getByRole("alert")).not.toContainText("댓글 전송 실패");
   await expect(field).toHaveValue("저도 같은 증상을 겪었어요.\n");
-  await expect(page.getByText("댓글이 등록되었습니다.", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("댓글을 등록했어요.", { exact: true })).toHaveCount(0);
   await expect(page.locator(".fb-reply")).toHaveCount(0);
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0].body).toEqual({ text: "저도 같은 증상을 겪었어요.", parentId: null });
   state.failures.send = false;
   await page.getByRole("button", { name: "댓글 등록", exact: true }).click();
-  await expect(page.getByText("댓글이 등록되었습니다.")).toBeVisible(); await expect(field).toHaveValue("");
+  await expect(page.getByText("댓글을 등록했어요.")).toBeVisible(); await expect(field).toHaveValue("");
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(page.locator(".fb-reply")).toHaveCount(1);
   await expect(page.locator(".fb-reply")).toContainText("저도 같은 증상을 겪었어요.");

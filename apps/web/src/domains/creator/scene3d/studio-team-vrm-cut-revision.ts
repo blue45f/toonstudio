@@ -12,11 +12,11 @@ export function reviseTeamVrmCutPaint(document: StudioBg3dSceneDocument, source:
   const cut = document.pinnedVersionedCut, cast = source.linkedVrm;
   const actor = cast?.characters.find(c => c.elementId === elementId);
   if (!cut || cut.sourceHash !== expectedHash || !cast || !actor || JSON.stringify(actor.vrmScene.model) !== JSON.stringify(edited.model))
-    throw new Error("편집을 시작한 컷이나 캐릭터가 바뀌었습니다. 원고에서 다시 선택해 주세요.");
+    throw new Error("편집을 시작한 컷이나 캐릭터가 바뀌었어요. 원고에서 다시 선택해 주세요.");
   if (JSON.stringify(actor.vrmScene.surfacePaint) === JSON.stringify(edited.surfacePaint)) throw new Error("채색을 바꾼 뒤 새 버전에 적용해 주세요.");
   const nextCast = { ...cast, characters: cast.characters.map(c => c === actor ? { ...c, vrmScene: { ...c.vrmScene, surfacePaint: edited.surfacePaint } } : c) };
   const next = updateStudioScene3dCutSource(cut, { ...source, linkedVrm: nextCast }, {scene: true, characterIds: []});
   const checked = parseStudioBg3dSceneDocument(JSON.stringify({...document, pinnedVersionedCut: next}));
-  if (!checked?.pinnedVersionedCut) throw new Error("수정한 컷이 원고 저장 범위를 넘었습니다.");
+  if (!checked?.pinnedVersionedCut) throw new Error("수정한 컷이 원고 저장 범위를 넘었어요.");
   return checked;
 }

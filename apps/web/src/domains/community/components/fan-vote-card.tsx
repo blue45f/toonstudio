@@ -63,7 +63,7 @@ export function FanVoteCard({
       <h3 className="mt-3 text-lg font-semibold leading-snug text-fg">{view.question}</h3>
       <p className="mt-1.5 text-xs leading-5 text-fg-3">
         {t(
-          "이 투표는 본편 이야기 전개와 무관해요. 결과는 작가에게만 집계로 전달됩니다.",
+          "이 투표는 본편 이야기 전개와 무관해요. 결과는 작가에게만 집계로 전달돼요.",
           "This vote does not affect the main story. Results are shared with the author as totals only.",
         )}
       </p>
@@ -119,7 +119,7 @@ export function FanVoteCard({
 
       <p className="mt-3 text-xs font-semibold text-fg-3" aria-live="polite">
         {view.status === "closed"
-          ? t("마감된 투표예요. 참여해 주셔서 감사합니다!", "This vote is closed. Thanks for joining!")
+          ? t("마감된 투표예요. 참여해 주셔서 감사해요!", "This vote is closed. Thanks for joining!")
           : view.status === "expired"
             ? t("참여 기간이 끝난 투표예요.", "The voting period has ended.")
             : view.myOptionId

@@ -125,7 +125,7 @@ function ReplyComposer({
           : "같은 증상, 추가 정보, 해결 방법을 공유해 주세요."}
       />
       {readOnly ? (
-        <p className="fb-caption">입력 내용은 유지됩니다. 목록을 다시 확인한 뒤 등록해 주세요.</p>
+        <p className="fb-caption">입력 내용은 그대로 있어요. 목록을 다시 확인한 뒤 등록해 주세요.</p>
       ) : null}
       <div className="fb-row">
         <span className="fb-caption">
@@ -369,12 +369,12 @@ export function FeedbackThread({
       });
       clearDraft(key);
       if (parentId) setActiveParentId(null);
-      setSuccess(parentId ? "답글이 등록되었습니다." : "댓글이 등록되었습니다.");
+      setSuccess(parentId ? "답글을 등록했어요." : "댓글을 등록했어요.");
       onAdded(reply);
     } catch (cause) {
       setSendError(await getApiErrorMessage(
         cause,
-        legalStatusText("legal.status.feedbackThread.submitFailed", "댓글을 보내지 못했어요. 입력 내용은 유지됩니다."),
+        legalStatusText("legal.status.feedbackThread.submitFailed", "댓글을 보내지 못했어요. 입력 내용은 유지돼요."),
       ));
     } finally {
       busy.current = false;

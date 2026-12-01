@@ -97,7 +97,7 @@ try {
     await expect(page.getByRole("button", { name: "가이드 필터 해제" })).toBeVisible();
     await page.getByRole("button", { name: "검색 조건 초기화", exact: true }).click();
     await page.getByLabel("검색어", { exact: true }).fill("constructor");
-    await expect(page.getByRole("heading", { name: "조건에 맞는 소재가 없습니다" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "조건에 맞는 소재가 없어요" })).toBeVisible();
     await page.getByRole("button", { name: "검색 조건 초기화", exact: true }).click();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     assert(overflow <= 1, `Horizontal overflow at ${width}: ${overflow}`);

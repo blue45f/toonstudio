@@ -25,8 +25,8 @@ import {
 registerI18nLocaleEntries("ko", {
   "studio.lockReason.reviewSurface": "현재 작업면의 검토 잠금을 먼저 해제하세요.",
   "studio.lockReason.imageEdit": "선택한 이미지 레이어의 편집 잠금을 먼저 해제하세요.",
-  "studio.lockReason.rasterRetouchAutoTargetUnavailable": "편집 가능한 이미지도, 편집용 이미지 복사본을 자동 준비할 벡터 선·도형도 없습니다.",
-  "studio.lockReason.shaperPreview": "미리보기 후보를 확정하거나 닫은 뒤에 다른 편집을 할 수 있습니다.",
+  "studio.lockReason.rasterRetouchAutoTargetUnavailable": "편집 가능한 이미지도, 편집용 이미지 복사본을 자동 준비할 벡터 선·도형도 없어요.",
+  "studio.lockReason.shaperPreview": "미리보기 후보를 확정하거나 닫은 뒤에 다른 편집을 할 수 있어요.",
 });
 
 registerI18nLocaleEntries("en", {
@@ -64,7 +64,7 @@ export function imageEditLockReason(): string {
 export function rasterRetouchAutoTargetUnavailableReason(): string {
   return lockReasonText(
     "studio.lockReason.rasterRetouchAutoTargetUnavailable",
-    "편집 가능한 이미지도, 편집용 이미지 복사본을 자동 준비할 벡터 선·도형도 없습니다.",
+    "편집 가능한 이미지도, 편집용 이미지 복사본을 자동 준비할 벡터 선·도형도 없어요.",
   );
 }
 
@@ -72,6 +72,6 @@ export function rasterRetouchAutoTargetUnavailableReason(): string {
 export function shaperPreviewLockReason(): string {
   return lockReasonText(
     "studio.lockReason.shaperPreview",
-    "미리보기 후보를 확정하거나 닫은 뒤에 다른 편집을 할 수 있습니다.",
+    "미리보기 후보를 확정하거나 닫은 뒤에 다른 편집을 할 수 있어요.",
   );
 }

@@ -96,7 +96,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
     icon: Move,
     studioCommandId: "transform.pixel-selection",
     actionPath: "/studio/canvas",
-    tip: "핀을 찍어 캐릭터 팔·다리·의상 실루엣을 자연스럽게 구부리고 자세를 미세 조정합니다.",
+    tip: "핀을 찍어 캐릭터 팔·다리·의상 실루엣을 자연스럽게 구부리고 자세를 미세 조정해요.",
     keywords: ["퍼펫 워프", "퍼펫", "포즈 변형", "메시 변형", "puppet warp", "mesh transform"],
     competitorAliases: [
       { vendor: "csp", term: "퍼펫 워프" },
@@ -113,7 +113,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
     icon: Layers,
     studioCommandId: "insert.background-3d",
     actionPath: "/studio/bg3d",
-    tip: "3D 배경과 소품에서 깔끔한 만화 선화와 명암 톤 레이어를 한 번에 추출합니다.",
+    tip: "3D 배경과 소품에서 깔끔한 만화 선화와 명암 톤 레이어를 한 번에 추출해요.",
     keywords: ["lt 변환", "레이어의 lt 변환", "선화 추출", "3d 선화", "lt conversion", "line extraction"],
     competitorAliases: [
       { vendor: "csp", term: "LT 변환" },
@@ -130,7 +130,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
     icon: Eraser,
     studioCommandId: "vector.erase-to-intersection",
     actionPath: "/studio/canvas",
-    tip: "벡터 선화에서 삐져나온 끝선을 교차점까지만 한 번에 깔끔하게 잘라냅니다.",
+    tip: "벡터 선화에서 삐져나온 끝선을 교차점까지만 한 번에 깔끔하게 잘라내요.",
     keywords: ["벡터 지우개", "교점 지우개", "교점까지 지우기", "vector eraser", "erase up to intersection"],
     competitorAliases: [
       { vendor: "csp", term: "벡터 지우개" },
@@ -146,7 +146,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
     icon: Grid,
     studioCommandId: "comic.tone",
     actionPath: "/studio/canvas",
-    tip: "만화 망점·그라데이션 톤과 선수를 선택 영역이나 레이어에 비파괴로 적용합니다.",
+    tip: "만화 망점·그라데이션 톤과 선수를 선택 영역이나 레이어에 비파괴로 적용해요.",
     keywords: ["톤", "스크린톤", "망점", "하프톤", "tone", "screentone", "halftone"],
     competitorAliases: [
       { vendor: "csp", term: "톤" },
@@ -163,7 +163,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
     icon: UserRound,
     studioCommandId: "insert.mannequin-3d",
     actionPath: "/studio/assets/characters/new",
-    tip: "인체 비율과 관절 포즈를 자유롭게 잡아 원고 컷 위에 밑그림 참고로 배치합니다.",
+    tip: "인체 비율과 관절 포즈를 자유롭게 잡아 원고 컷 위에 밑그림 참고로 배치해요.",
     keywords: ["3d 데생인형", "데생인형", "데생 인형", "3d 마네킹", "포즈 인형", "3d drawing figure", "mannequin"],
     competitorAliases: [
       { vendor: "csp", term: "3D 데생인형" },
@@ -180,7 +180,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
     icon: Play,
     studioCommandId: "edit.auto-actions",
     actionPath: "/studio/canvas",
-    tip: "선화 정리·채색 준비·후보정 같은 반복 공정을 기록해 원클릭으로 일괄 실행합니다.",
+    tip: "선화 정리·채색 준비·후보정 같은 반복 공정을 기록해 원클릭으로 일괄 실행해요.",
     keywords: ["오토액션", "오토 액션", "자동화", "매크로", "액션", "auto action", "actions", "macro"],
     competitorAliases: [
       { vendor: "csp", term: "오토액션" },
@@ -197,7 +197,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
     icon: Clock,
     studioCommandId: "file.export",
     actionPath: "/studio/canvas",
-    tip: "드로잉 전 과정을 자동 기록해 15초·30초·60초 홍보용 타임랩스 영상으로 내보냅니다.",
+    tip: "드로잉 전 과정을 자동 기록해 15초·30초·60초 홍보용 타임랩스 영상으로 내보내요.",
     keywords: ["타임랩스", "작업 녹화", "과정 영상", "timelapse", "time-lapse", "speedpaint"],
     competitorAliases: [
       { vendor: "csp", term: "타임랩스" },
@@ -214,7 +214,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
     icon: Layers,
     studioCommandId: "layer.clipping-mask",
     actionPath: "/studio/canvas",
-    tip: "밑색 레이어 영역 밖으로 튀어나가지 않도록 명암·질감 레이어를 묶어 채색합니다.",
+    tip: "밑색 레이어 영역 밖으로 튀어나가지 않도록 명암·질감 레이어를 묶어 채색해요.",
     keywords: ["클리핑", "클리핑 마스크", "아래 레이어에서 클리핑", "clipping", "clip at layer below", "clipping mask"],
     competitorAliases: [
       { vendor: "csp", term: "클리핑" },
@@ -232,7 +232,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
     icon: Palette,
     studioCommandId: "tool.fill",
     actionPath: "/studio/canvas",
-    tip: "선화 레이어를 참조 기준으로 지정해 별도 밑색 레이어에 틈새 없이 빠르게 채색합니다.",
+    tip: "선화 레이어를 참조 기준으로 지정해 별도 밑색 레이어에 틈새 없이 빠르게 채색해요.",
     keywords: ["참조 레이어", "참조 레이어 설정", "선화 참조", "reference layer", "set as reference layer"],
     competitorAliases: [
       { vendor: "csp", term: "참조 레이어" },
@@ -251,7 +251,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
     icon: Waves,
     studioCommandId: "tool.liquify",
     actionPath: "/studio/canvas",
-    tip: "얼굴 비율·머리카락 볼륨·체형 실루엣을 밀고 당겨 자연스럽게 보정합니다.",
+    tip: "얼굴 비율·머리카락 볼륨·체형 실루엣을 밀고 당겨 자연스럽게 보정해요.",
     keywords: ["액화", "유동화", "픽셀 유동화", "밀기 보정", "liquify", "warp"],
     competitorAliases: [
       { vendor: "photoshop", term: "액화" },
@@ -269,7 +269,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
     icon: Sparkles,
     studioCommandId: "filter.lens-blur",
     actionPath: "/studio/canvas",
-    tip: "카메라 조리개 보케와 원근 깊이감으로 배경을 부드럽게 날려 인물을 돋보이게 합니다.",
+    tip: "카메라 조리개 보케와 원근 깊이감으로 배경을 부드럽게 날려 인물을 돋보이게 해요.",
     keywords: ["렌즈 블러", "렌즈 흐림", "보케", "아웃포커스", "lens blur", "bokeh", "depth blur"],
     competitorAliases: [
       { vendor: "photoshop", term: "렌즈 블러" },
@@ -285,7 +285,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
     icon: Sliders,
     studioCommandId: "layer.adjustment",
     actionPath: "/studio/canvas",
-    tip: "원본 그림을 건드리지 않고 톤 커브·레벨·색조/채도를 레이어 단위로 실시간 보정합니다.",
+    tip: "원본 그림을 건드리지 않고 톤 커브·레벨·색조/채도를 레이어 단위로 실시간 보정해요.",
     keywords: ["조정 레이어", "보정 레이어", "색조 보정 레이어", "adjustment layer", "correction layer"],
     competitorAliases: [
       { vendor: "photoshop", term: "조정 레이어" },
@@ -302,7 +302,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
     icon: Download,
     studioCommandId: "file.export",
     actionPath: "/studio/publish",
-    tip: "레이어 구조·블렌드 모드·마스크를 그대로 유지한 채 Photoshop 호환 PSD로 내보냅니다.",
+    tip: "레이어 구조·블렌드 모드·마스크를 그대로 유지한 채 Photoshop 호환 PSD로 내보내요.",
     keywords: ["psd 내보내기", "psd 저장", "포토샵 내보내기", "export psd", "save as psd", "psd"],
     competitorAliases: [
       { vendor: "photoshop", term: "PSD 내보내기" },
@@ -319,7 +319,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
     icon: Wand2,
     studioCommandId: "filter.filter-gallery",
     actionPath: "/studio/canvas",
-    tip: "가우시안 블러·색수차·글로우 등의 효과를 원본 파괴 없이 언제든 수치 수정·끄기 합니다.",
+    tip: "가우시안 블러·색수차·글로우 등의 효과를 원본 파괴 없이 언제든 수치 수정·끄기 해요.",
     keywords: ["스마트 필터", "비파괴 필터", "필터 갤러리", "smart filter", "smart filters", "live filter"],
     competitorAliases: [
       { vendor: "photoshop", term: "스마트 필터" },
@@ -335,7 +335,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
     icon: FlipHorizontal2,
     studioCommandId: "view.flip-horizontal",
     actionPath: "/studio/canvas",
-    tip: "인체 데생과 얼굴 좌우 대칭 오류를 빠르게 확인하기 위해 캔버스를 좌우 반전합니다.",
+    tip: "인체 데생과 얼굴 좌우 대칭 오류를 빠르게 확인하기 위해 캔버스를 좌우 반전해요.",
     keywords: ["캔버스 뒤집기", "좌우 반전", "좌우 뒤집기", "수평 뒤집기", "flip canvas", "flip horizontal"],
     competitorAliases: [
       { vendor: "photoshop", term: "캔버스 뒤집기" },
@@ -354,7 +354,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
     icon: Box,
     studioCommandId: "insert.background-3d",
     actionPath: "/studio/bg3d",
-    tip: "웹툰 실내·도시 3D 배경을 원고 컷에 배치하고 구도·조명·선화 변환까지 원스톱 처리합니다.",
+    tip: "웹툰 실내·도시 3D 배경을 원고 컷에 배치하고 구도·조명·선화 변환까지 원스톱 처리해요.",
     keywords: ["3d 배경", "3d 씬", "배경 배치", "스케치업 배경", "3d background", "sketchup background"],
     competitorAliases: [
       { vendor: "sketchup", term: "3D 배경" },
@@ -370,7 +370,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
     icon: Scissors,
     studioCommandId: "insert.background-3d",
     actionPath: "/studio/bg3d",
-    tip: "실내 3D 배경의 앞벽이나 천장을 깔끔하게 잘라내 막힘없는 카메라 앵글을 확보합니다.",
+    tip: "실내 3D 배경의 앞벽이나 천장을 깔끔하게 잘라내 막힘없는 카메라 앵글을 확보해요.",
     keywords: ["단면 컷어웨이", "단면 평면", "벽면 절단", "단면도", "section plane", "section cut", "cutaway"],
     competitorAliases: [
       { vendor: "sketchup", term: "단면 컷어웨이" },
@@ -387,7 +387,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
     icon: Camera,
     studioCommandId: "view.save-current-view",
     actionPath: "/studio/bg3d",
-    tip: "자주 쓰는 복도·교실·방 구도를 카메라 씬으로 저장해 회차마다 동일한 앵글을 불러옵니다.",
+    tip: "자주 쓰는 복도·교실·방 구도를 카메라 씬으로 저장해 회차마다 동일한 앵글을 불러와요.",
     keywords: ["씬 카메라", "카메라 씬", "앵글 저장", "시점 저장", "scenes", "scene camera", "camera bookmark"],
     competitorAliases: [
       { vendor: "sketchup", term: "씬 카메라" },
@@ -404,7 +404,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
     icon: FolderInput,
     studioCommandId: "file.import-interchange",
     actionPath: "/studio/import",
-    tip: "SketchUp(.skp)·GLB·OBJ 배경 파일을 가져와 3D 무대 위에서 바로 선화·조명 편집합니다.",
+    tip: "SketchUp(.skp)·GLB·OBJ 배경 파일을 가져와 3D 무대 위에서 바로 선화·조명 편집해요.",
     keywords: ["skp 가져오기", "스케치업 가져오기", "skp 불러오기", "3d 가져오기", "import skp", "sketchup import"],
     competitorAliases: [
       { vendor: "sketchup", term: "SKP 가져오기" },
@@ -420,7 +420,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
     icon: Sun,
     studioCommandId: "insert.background-3d",
     actionPath: "/studio/bg3d",
-    tip: "아침·낮·노을·밤 시간대 슬라이더로 3D 배경의 태양 고도와 그림자 방향을 실시간 조절합니다.",
+    tip: "아침·낮·노을·밤 시간대 슬라이더로 3D 배경의 태양 고도와 그림자 방향을 실시간 조절해요.",
     keywords: ["그림자 시간", "태양 시간", "그림자 설정", "조명 시간", "shadow settings", "shadows", "sun time"],
     competitorAliases: [
       { vendor: "sketchup", term: "그림자 시간" },
@@ -439,7 +439,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
     icon: Compass,
     studioCommandId: "window.quick-access-palette",
     actionPath: "/studio/canvas",
-    tip: "자주 쓰는 브러시·반전·레이어 작업을 커서 근처 원형 퀵메뉴로 즉시 호출합니다.",
+    tip: "자주 쓰는 브러시·반전·레이어 작업을 커서 근처 원형 퀵메뉴로 즉시 호출해요.",
     keywords: ["퀵메뉴", "퀵 메뉴", "빠른 메뉴", "방사형 메뉴", "quickmenu", "quick menu", "radial menu"],
     competitorAliases: [
       { vendor: "procreate", term: "퀵메뉴" },
@@ -456,7 +456,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
     icon: Shapes,
     studioCommandId: "tool.smart-shape",
     actionPath: "/studio/canvas",
-    tip: "손으로 그린 선·원·사각형 끝을 잠시 누르고 있으면 깔끔한 기하 도형으로 자동 보정합니다.",
+    tip: "손으로 그린 선·원·사각형 끝을 잠시 누르고 있으면 깔끔한 기하 도형으로 자동 보정해요.",
     keywords: ["퀵셰이프", "퀵 셰이프", "스마트 도형", "도형 보정", "quickshape", "quick shape", "smart shape"],
     competitorAliases: [
       { vendor: "procreate", term: "퀵셰이프" },
@@ -472,7 +472,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
     icon: Lock,
     studioCommandId: "layer.mask",
     actionPath: "/studio/canvas",
-    tip: "이미 칠해진 픽셀 내부만 수정되도록 투명 영역을 잠가 선색 변경과 명암 작업을 돕습니다.",
+    tip: "이미 칠해진 픽셀 내부만 수정되도록 투명 영역을 잠가 선색 변경과 명암 작업을 도와요.",
     keywords: ["알파 잠금", "투명 픽셀 잠금", "투명도 잠금", "alpha lock", "lock transparent pixels"],
     competitorAliases: [
       { vendor: "procreate", term: "알파 잠금" },
@@ -489,7 +489,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
     icon: Compass,
     studioCommandId: "view.perspective-guide",
     actionPath: "/studio/canvas",
-    tip: "1·2·3점 투시 자와 좌우 대칭 가이드에 브러시 획을 자석처럼 붙여 정밀하게 그립니다.",
+    tip: "1·2·3점 투시 자와 좌우 대칭 가이드에 브러시 획을 자석처럼 붙여 정밀하게 그려요.",
     keywords: ["드로잉 어시스트", "그리기 보조", "투시 자", "원근 가이드", "drawing assist", "drawing guide", "perspective ruler"],
     competitorAliases: [
       { vendor: "procreate", term: "드로잉 어시스트" },
@@ -506,7 +506,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
     icon: Waves,
     studioCommandId: "brush.correct-current-stroke",
     actionPath: "/studio/assets/brushes/new",
-    tip: "펜 선의 미세한 떨림을 실시간 매끄럽게 보정해 깔끔한 웹툰 펜선을 그립니다.",
+    tip: "펜 선의 미세한 떨림을 실시간 매끄럽게 보정해 깔끔한 웹툰 펜선을 그려요.",
     keywords: ["스트림라인", "손떨림 보정", "손떨림", "안정화", "streamline", "stabilization", "stabilizer"],
     competitorAliases: [
       { vendor: "procreate", term: "스트림라인" },

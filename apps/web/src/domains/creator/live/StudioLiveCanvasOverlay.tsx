@@ -685,7 +685,7 @@ export function StudioLiveCanvasOverlay({
     if (stopPropagation) event.stopPropagation();
     if (!session.moved) {
       session.moved = true;
-      setReanchorAnnouncement(frozenStatus5Text("studio.frozenStatus5.live.movingGuide", "댓글 위치 이동 중입니다. 손가락이나 포인터를 놓으면 저장합니다."));
+      setReanchorAnnouncement(frozenStatus5Text("studio.frozenStatus5.live.movingGuide", "댓글 위치 이동 중이에요. 손가락이나 포인터를 놓으면 저장해요."));
     }
     session.latestAnchor = anchor;
     setDragPreview((current) => (
@@ -719,7 +719,7 @@ export function StudioLiveCanvasOverlay({
       anchor: droppedAnchor,
       source: "pointer",
     });
-    setReanchorAnnouncement(frozenStatus5Text("studio.frozenStatus5.live.moved", "댓글 위치를 옮겼습니다."));
+    setReanchorAnnouncement(frozenStatus5Text("studio.frozenStatus5.live.moved", "댓글 위치를 옮겼어요."));
   };
   const cancelPinDrag = (
     event: ReactPointerEvent<HTMLButtonElement> | PointerEvent,
@@ -733,7 +733,7 @@ export function StudioLiveCanvasOverlay({
     if (session.moved) {
       event.preventDefault();
       if (stopPropagation) event.stopPropagation();
-      setReanchorAnnouncement(frozenStatus5Text("studio.frozenStatus5.live.moveCanceled", "댓글 위치 이동을 취소했습니다."));
+      setReanchorAnnouncement(frozenStatus5Text("studio.frozenStatus5.live.moveCanceled", "댓글 위치 이동을 취소했어요."));
     }
   };
   globalDragHandlersRef.current = {
@@ -904,7 +904,7 @@ export function StudioLiveCanvasOverlay({
                     dragSessionRef.current = null;
                     releasePinPointerCapture(dragSession);
                     setDragPreview(null);
-                    setReanchorAnnouncement(frozenStatus5Text("studio.frozenStatus5.live.moveCanceled", "댓글 위치 이동을 취소했습니다."));
+                    setReanchorAnnouncement(frozenStatus5Text("studio.frozenStatus5.live.moveCanceled", "댓글 위치 이동을 취소했어요."));
                   }
                   setActiveCommentPreviewKey(null);
                   return;
@@ -944,11 +944,11 @@ export function StudioLiveCanvasOverlay({
                       anchor: nextAnchor,
                       source: "keyboard",
                     });
-                    setReanchorAnnouncement(event.shiftKey ? frozenStatus5Text("studio.frozenStatus5.live.movedLarge", "댓글 위치를 크게 옮겼습니다.") : frozenStatus5Text("studio.frozenStatus5.live.movedSmall", "댓글 위치를 조금 옮겼습니다."));
+                    setReanchorAnnouncement(event.shiftKey ? frozenStatus5Text("studio.frozenStatus5.live.movedLarge", "댓글 위치를 크게 옮겼어요.") : frozenStatus5Text("studio.frozenStatus5.live.movedSmall", "댓글 위치를 조금 옮겼어요."));
                   } else if (reanchorDisabledReason) {
                     event.preventDefault();
                     event.stopPropagation();
-                    setReanchorAnnouncement(frozenStatus5Text("studio.frozenStatus5.live.moveFailed", { reason: reanchorDisabledReason }, "댓글 위치를 옮길 수 없습니다. {reason}"));
+                    setReanchorAnnouncement(frozenStatus5Text("studio.frozenStatus5.live.moveFailed", { reason: reanchorDisabledReason }, "댓글 위치를 옮길 수 없어요. {reason}"));
                   }
                   return;
                 }
@@ -1267,7 +1267,7 @@ export function StudioLivePresenceDock({
     typeof activeLockLabel === "string" && activeLockLabel.trim().length > 0
       ? activeLockLabel.trim()
       : lockCount > 0
-        ? `활성 편집 잠금 ${lockCount}개 · 레이어 소유권은 네비게이터 배지로 표시됩니다`
+        ? `활성 편집 잠금 ${lockCount}개 · 레이어 소유권은 네비게이터 배지로 표시돼요`
         : null;
   const visibleCount = studioPresenceVisiblePeerCount(peers.length, 5);
   const visiblePeers = peers.slice(0, visibleCount);
@@ -1281,8 +1281,8 @@ export function StudioLivePresenceDock({
     operationSyncReady,
     message: connected
       ? operationSyncReady
-        ? "원고 보존 경로를 확인하는 중입니다."
-        : "원고 연산 동기화를 준비하는 중입니다."
+        ? "원고 보존 경로를 확인하는 중이에요."
+        : "원고 연산 동기화를 준비하는 중이에요."
       : connectionLabel,
   };
   const resolvedSync = useStudioLiveDisplaySync(rawResolvedSync) ?? rawResolvedSync;

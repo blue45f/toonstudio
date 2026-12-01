@@ -41,7 +41,7 @@ registerI18nLocaleEntries("ko", {
   "studio.lineExtract.original": "원본 사진에서 추출한 선화",
   "studio.lineExtract.result": "적용할 선화",
   "studio.lineExtract.busy": "선 추출 중…",
-  "studio.lineExtract.applyFailed": "원고에 적용하지 못했습니다. 선택한 레이어를 확인해 주세요.",
+  "studio.lineExtract.applyFailed": "원고에 적용하지 못했어요. 선택한 레이어를 확인해 주세요.",
   "studio.lineExtract.apply": "사진에 적용",
   "studio.lineExtract.add": "선화 레이어 추가",
 });

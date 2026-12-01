@@ -250,7 +250,7 @@ export function RankingPage() {
     : `/api/ranking?axis=${encodeURIComponent(axis)}&platform=${encodeURIComponent(platform)}&period=weekly&type=all&limit=6`;
   const rawPodium = useApiResource<RankingResponse>(
     podiumApiUrl,
-    bt("상위 순위를 불러오지 못했습니다.", "Couldn't load top rankings."),
+    bt("상위 순위를 불러오지 못했어요.", "Couldn't load top rankings."),
   );
   const podium = useLocalCatalogFallback(podiumApiUrl, rawPodium);
   const topItems = podium.data?.items?.slice(0, 3) ?? [];

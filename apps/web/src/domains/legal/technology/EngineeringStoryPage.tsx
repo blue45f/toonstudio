@@ -174,7 +174,7 @@ function StoryChapter({
         summary={(
           <>
             <GitBranch size={17} className="shrink-0 text-accent" aria-hidden="true" />
-            <span>{bi("문제·선택·가치·대가와 근거", "Problem, decision, value, trade-off and evidence")}</span>
+            <span>{bi("문제, 선택, 가치, 대가와 근거", "Problem, decision, value, trade-off and evidence")}</span>
           </>
         )}
       >
@@ -239,7 +239,7 @@ export function EngineeringStoryPage() {
   const atlasByChapter = useAtlasCardsByChapter();
 
   useDocumentTitle(
-    bi("ToonStudio 제작 스토리 · 왜·어떻게 만들었나", "ToonStudio engineering story · Why and how it was built"),
+    bi("ToonStudio 제작 스토리 · 왜, 어떻게 만들었는지", "ToonStudio engineering story · Why and how it was built"),
   );
 
   const tocGroups: readonly EngineeringTocGroup[] = STORY_SECTIONS.map(({ group, chapters }) => ({
@@ -259,17 +259,17 @@ export function EngineeringStoryPage() {
         eyebrow={formatI18nTemplate("ENGINEERING STORY · {value0} CHAPTERS", { value0: PUBLISHED_ENGINEERING_CHAPTERS.length })}
         title={bi("기술 이름이 아니라, 문제와 판단의 순서로 설명합니다.", "The story follows problems and decisions, not a list of technology names.")}
         description={bi(
-          "왜·어떻게 만들었는지를 문제 → 선택 → 사용자 가치 → 대가 순서로 읽습니다. 펼치면 코드·테스트 근거와 다른 프로젝트에 옮기는 순서가 나옵니다.",
+          "왜, 어떻게 만들었는지를 문제, 선택, 사용자 가치, 대가의 순서로 읽습니다. 펼치면 코드와 테스트 근거, 다른 프로젝트에 옮기는 순서가 나옵니다.",
           "Read why and how it was built in the order problem → decision → user value → trade-off. Expand a chapter for code and test evidence and a reuse sequence.",
         )}
       />
 
       <EngineeringKeySummary
         points={[
-          bi("브라우저 한 곳에서 기획·드로잉·3D·협업·AI·발행이 이어지도록 제작 맥락을 연결했습니다.", "Planning, drawing, 3D, collaboration, AI and publishing stay connected in one browser workspace."),
-          bi("원칙은 하나입니다. 데이터마다 권위를 하나로 둡니다(작품 원본은 기기, 원장은 서버, 실시간은 엣지).", "One principle: each kind of data has one authority (sources on the device, ledgers on the server, realtime at the edge)."),
+          bi("브라우저 한 곳에서 기획과 드로잉, 3D, 협업, AI, 발행이 이어지도록 제작 맥락을 연결했습니다.", "Planning, drawing, 3D, collaboration, AI and publishing stay connected in one browser workspace."),
+          bi("원칙은 하나입니다. 데이터마다 권위를 하나만 둡니다. 작품 원본은 기기에, 원장은 서버에, 실시간은 엣지에 둡니다.", "One principle: each kind of data has one authority (sources on the device, ledgers on the server, realtime at the edge)."),
           bi("챕터마다 주장의 근거를 함께 적습니다. 실제 파일 경로와 문서 위치를 근거로 붙여, 읽은 내용을 코드에서 바로 되짚을 수 있습니다.", "Every chapter states its evidence alongside its claims — real file paths and document locations, so what you read can be traced straight back to the code."),
-          bi("상태 배지로 운영 중·설정 필요·실험·문서화를 구분하며, 실험을 운영 기능처럼 말하지 않습니다.", "Status badges separate live, configured, experimental and documented work; experiments are never presented as live."),
+          bi("상태 배지로 운영 중, 설정 필요, 실험, 문서화를 나누고, 실험을 운영 기능처럼 말하지 않습니다.", "Status badges separate live, configured, experimental and documented work; experiments are never presented as live."),
         ]}
         meta={(
           <>

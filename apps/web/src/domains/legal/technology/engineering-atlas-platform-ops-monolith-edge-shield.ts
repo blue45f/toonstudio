@@ -25,18 +25,18 @@ export const PLATFORM_OPS_MONOLITH_EDGE_SHIELD_CARDS: readonly EngineeringAtlasE
         "Multi-thousand-line studio host files entangle React hooks with pure helpers, retired packages risk creeping back into imports, and edge caching in front of the Seoul origin must never cache authenticated traffic.",
       ),
       t(
-        "host-characterization-audit/monolith-decomposition-analyzer.ts 는 외부 AST 의존성 없는 TS 어휘 토크나이저와 스코프 추출기로 훅 클러스터·순수 함수 추출 후보·Strangler-Fig 단계별 분리 계획을 산출하고, LEGACY_WASM64_RATCHET_PACKAGES 역행 유입이 0건인지 정적으로 감사합니다(실험·진단 도구).",
+        "host-characterization-audit/monolith-decomposition-analyzer.ts는 외부 AST 의존성 없는 TS 어휘 토크나이저와 스코프 추출기로 훅 클러스터·순수 함수 추출 후보·Strangler-Fig 단계별 분리 계획을 산출하고, LEGACY_WASM64_RATCHET_PACKAGES 역행 유입이 0건인지 정적으로 감사합니다(실험·진단 도구).",
         "monolith-decomposition-analyzer.ts tokenizes TypeScript scopes without external AST dependencies to rank pure-helper extractions, hook clusters and Strangler-Fig steps while auditing 0 legacy package regressions.",
       ),
       t(
-        "운영 경로(Live)에서는 deploy/cloudflare-static/edge-api-lane-router.mjs 가 모든 /api 요청을 4개 레인(공개 읽기 · AI 보조 · 실시간 DO · 서울 코어 onpod)으로 가르되 Authorization·Cookie·세션 헤더나 변경 메서드는 단 한 건도 예외 없이 private, no-store 로 우회하며, scripts/typecheck-shards.mjs 는 호스트 RAM(CI 8GiB ~ 로컬 32GiB+)에 맞춰 프로젝트를 나눠 타입을 검사합니다.",
+        "운영 경로(Live)에서는 deploy/cloudflare-static/edge-api-lane-router.mjs가 모든 /api 요청을 4개 레인(공개 읽기 · AI 보조 · 실시간 DO · 서울 코어 onpod)으로 가르되 Authorization, Cookie, 세션 헤더나 변경 메서드는 단 한 건도 예외 없이 private, no-store로 우회하며, scripts/typecheck-shards.mjs는 호스트 RAM(CI 8GiB ~ 로컬 32GiB+)에 맞춰 프로젝트를 나눠 타입을 검사합니다.",
         "In production (Live), edge-api-lane-router.mjs routes /api traffic into 4 workload lanes while forcing private, no-store bypass on any cookie/auth/mutation request, backed by RAM-adaptive shard typechecking in scripts/typecheck-shards.mjs.",
       ),
     ],
     keyPoints: [
       t("무의존성 TS 토크나이저 기반 순수 함수·훅 클러스터 Strangler-Fig 분해", "Zero-dep TS lexical scope analyzer & Strangler-Fig extraction planner"),
       t("퇴역 대상 패키지 재유입 0건 강제 정적 의존성 래칫 감사기", "Static dependency ratchet enforcing 0 re-imports of retired packages"),
-      t("4-레인 엣지 API 라우터 — 쿠키·인증·변경 요청 100% private/no-store", "4-lane Cloudflare edge router; fail-closed private/no-store on auth"),
+      t("4-레인 엣지 API 라우터 — 쿠키, 인증, 변경 요청 100% private/no-store", "4-lane Cloudflare edge router; fail-closed private/no-store on auth"),
       t("CI(8GiB) · 로컬(24~48GiB+) 물리 RAM 인지 적응형 샤드 타입체크", "Adaptive TypeScript shard size and heap settings"),
     ],
     diagram: {
@@ -108,7 +108,7 @@ export const PLATFORM_OPS_MONOLITH_EDGE_SHIELD_CARDS: readonly EngineeringAtlasE
           ["}"],
         ]),
         explain: t(
-          "실제 edge-api-lane-router.mjs 는 요청 단계뿐 아니라 원점 응답의 Set-Cookie·Vary: *·private 헤더까지 다시 검사하는 이중 잠금으로 개인정보 캐시 오염을 차단합니다.",
+          "실제 edge-api-lane-router.mjs는 요청 단계뿐 아니라 원점 응답의 Set-Cookie·Vary: *·private 헤더까지 다시 검사하는 이중 잠금으로 개인정보 캐시 오염을 차단합니다.",
           "edge-api-lane-router.mjs double-checks both request headers and origin response Set-Cookie / Cache-Control before storing anything.",
         ),
         source: "deploy/cloudflare-static/edge-api-lane-router.mjs",
@@ -141,9 +141,9 @@ export const PLATFORM_OPS_MONOLITH_EDGE_SHIELD_CARDS: readonly EngineeringAtlasE
       ),
       questions: [
         {
-          question: t("공개 카탈로그 경로(/api/catalog)라도 로그인 쿠키가 실려 오면 어떻게 처리하나요?", "What if a logged-in browser sends a Cookie header to a public catalog endpoint?"),
+          question: t("공개 카탈로그 경로(/api/catalog)라도 로그인 쿠키가 실려 오면 어떻게 처리합니까?", "What if a logged-in browser sends a Cookie header to a public catalog endpoint?"),
           answer: t(
-            "경로가 공개 허용 목록에 있더라도 Cookie 나 Authorization 헤더가 단 하나라도 감지되면 즉시 공유 캐시 자격을 박탈하고 private, no-store 로 처리해 계정별 응답 혼입을 원천 차단합니다.",
+            "경로가 공개 허용 목록에 있더라도 Cookie나 Authorization 헤더가 단 하나라도 감지되면 즉시 공유 캐시 자격을 박탈하고 private, no-store로 처리해 계정별 응답 혼입을 원천 차단합니다.",
             "Even on allowlisted paths, any Cookie or Authorization header immediately revokes shared-cache eligibility and enforces private, no-store.",
           ),
         },

@@ -121,7 +121,7 @@ function StudioManuscriptLineExtractDialog({ src, material, onResult, onClose }:
         <button type="button" disabled={!preview || busy} className={button} onClick={() => {
           if (!preview) return;
           if (onResult(preview.dataUrl) !== false) onClose();
-          else setError(t("studio.lineExtract.applyFailed", "원고에 적용하지 못했습니다. 선택한 레이어를 확인해 주세요."));
+          else setError(t("studio.lineExtract.applyFailed", "원고에 적용하지 못했어요. 선택한 레이어를 확인해 주세요."));
         }}>{photo ? t("studio.lineExtract.apply", "사진에 적용") : t("studio.lineExtract.add", "선화 레이어 추가")}</button>
       </div>
     </section>

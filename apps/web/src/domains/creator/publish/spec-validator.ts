@@ -146,7 +146,7 @@ export const PUBLISH_SPEC_PRESETS: Record<PublishSpecPresetId, PublishSpecPreset
     allowedFormats: ["jpg", "png", "webp"],
     recommendedFormat: "jpg",
     thumbnails: WEBTOON_CANVAS_THUMBNAIL_SPECS.map(toPublishThumbnail),
-    note: "ToonStudio 자체 업로드 권장 규격 — 플랫폼 강제 압축·분할을 피하기 위한 값으로 CANVAS 공식 규격과 동일.",
+    note: "ToonStudio 자체 업로드 권장 규격: 플랫폼 강제 압축·분할을 피하기 위한 값으로 CANVAS 공식 규격과 동일.",
   },
 };
 

@@ -61,7 +61,7 @@ export const BOTTLENECK_SPRINT_PRESETS: readonly BottleneckSprintPreset[] =
       promptEn: "New to the tool and stuck",
       sprintTagKo: "10분 입문 스프린트",
       sprintTagEn: "10-min starter sprint",
-      prescriptionKo: "원고 손상 없는 안전한 순서로 툰스튜디오 핵심 흐름부터 익힙니다.",
+      prescriptionKo: "원고 손상 없는 안전한 순서로 툰스튜디오 핵심 흐름부터 익혀요.",
       prescriptionEn: "Learn the safe ToonStudio basics first without risking your canvas.",
       profilePatch: {
         goal: "studio",
@@ -76,7 +76,7 @@ export const BOTTLENECK_SPRINT_PRESETS: readonly BottleneckSprintPreset[] =
       promptEn: "Storyboard & scroll pacing feel stiff",
       sprintTagKo: "15분 연출 스프린트",
       sprintTagEn: "15-min pacing sprint",
-      prescriptionKo: "장면 목표, 세로 스크롤 여백, 카메라 시선 흐름을 차례로 바로잡습니다.",
+      prescriptionKo: "장면 목표, 세로 스크롤 여백, 카메라 시선 흐름을 차례로 바로잡아요.",
       prescriptionEn: "Fix scene beats, vertical scroll breathing room, and camera flow.",
       profilePatch: {
         goal: "story",
@@ -91,7 +91,7 @@ export const BOTTLENECK_SPRINT_PRESETS: readonly BottleneckSprintPreset[] =
       promptEn: "Want faster line art & coloring",
       sprintTagKo: "15분 작화 스프린트",
       sprintTagEn: "15-min art sprint",
-      prescriptionKo: "실루엣·필압·밑색 클리핑 분리 구조로 수정 시간을 줄입니다.",
+      prescriptionKo: "실루엣·필압·밑색 클리핑 분리 구조로 수정 시간을 줄여요.",
       prescriptionEn: "Cut rework with clean silhouettes, intentional ink weight, and flat layers.",
       profilePatch: {
         goal: "visual",
@@ -106,7 +106,7 @@ export const BOTTLENECK_SPRINT_PRESETS: readonly BottleneckSprintPreset[] =
       promptEn: "Need export & upload polish",
       sprintTagKo: "20분 마감 스프린트",
       sprintTagEn: "20-min finish sprint",
-      prescriptionKo: "말풍선 가독성, 원본·게시본 분리, 최종 업로드 검수 기준을 점검합니다.",
+      prescriptionKo: "말풍선 가독성, 원본·게시본 분리, 최종 업로드 검수 기준을 점검해요.",
       prescriptionEn: "Verify lettering clarity, master vs. export separation, and upload checks.",
       profilePatch: {
         goal: "publish",

@@ -366,7 +366,7 @@ export function buildStudioAnimalSpriteSheet(
   const height = STUDIO_ANIMAL_TEXTURE_FRAME * ROWS;
   const canvas = deps.createCanvas(width, height);
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("2D 캔버스 컨텍스트를 만들지 못했습니다.");
+  if (!ctx) throw new Error("2D 캔버스 컨텍스트를 만들지 못했어요.");
   ctx.clearRect(0, 0, width, height);
   const views: readonly AnimalView[] = ["front", "back", "side"];
   views.forEach((view, row) => {
@@ -406,7 +406,7 @@ export function renderStudioAnimalPreview(
   if (!PALETTES[kind]) throw new Error(`알 수 없는 동물 스프라이트: ${kind}`);
   const canvas = deps.createCanvas(STUDIO_ANIMAL_TEXTURE_FRAME, STUDIO_ANIMAL_TEXTURE_FRAME);
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("2D 캔버스 컨텍스트를 만들지 못했습니다.");
+  if (!ctx) throw new Error("2D 캔버스 컨텍스트를 만들지 못했어요.");
   ctx.clearRect(0, 0, STUDIO_ANIMAL_TEXTURE_FRAME, STUDIO_ANIMAL_TEXTURE_FRAME);
   ctx.scale(STUDIO_ANIMAL_RENDER_SCALE, STUDIO_ANIMAL_RENDER_SCALE);
   drawAnimalFrame(ctx, kind, "front", 0, "idle", 0);

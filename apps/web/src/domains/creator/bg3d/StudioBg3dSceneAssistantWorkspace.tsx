@@ -201,7 +201,7 @@ function ChooseStep({
     <div className="scene-assistant__step-body" data-step="choose">
       <div className="scene-assistant__section-title compact">
         <h3>3D 장면 구성</h3>
-        <span>{bt("배경·인물·소품 선택", "Select stage, cast, or props")}</span>
+        <span>{bt("배경, 인물, 소품 선택", "Select stage, cast, or props")}</span>
       </div>
 
       <GoalPicker goal={goal} onChange={onGoalChange} />
@@ -228,7 +228,7 @@ function ChooseStep({
               <AssetCard key={asset.id} asset={asset} disabled={busy} onAdd={onAssetAdd} />
             ))}
           </div>
-          {matches.length === 0 && <p role="status">{bt("검색한 배경이 없습니다.", "No matching environments.")}</p>}
+          {matches.length === 0 && <p role="status">{bt("검색한 배경이 없어요.", "No matching environments.")}</p>}
           {matches.length > visibleCount && <button type="button"
             className="mt-2 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg"
             onClick={() => setVisibleCount(count => count + 8)}>
@@ -248,7 +248,7 @@ function ChooseStep({
             <div className="scene-assistant__tool-links" aria-label="인물 제작 도구">
               <a href={studioAssistantSurfaceHref("poser")}>
                 <CircleUserRound size={18} aria-hidden />
-                <span><strong>포즈 편집기</strong><small>프로젝트 캐릭터의 표정·포즈·의상 조정</small></span>
+                <span><strong>포즈 편집기</strong><small>프로젝트 캐릭터의 표정, 포즈, 의상 조정</small></span>
                 <ArrowRight size={15} aria-hidden />
               </a>
               <a href={studioAssistantSurfaceHref("character")}>
@@ -267,8 +267,8 @@ function ChooseStep({
           ) : (
             <div className="scene-assistant__empty-state">
               <Box size={24} aria-hidden />
-              <strong>{frozenStatus5Text("studio.frozenStatus5.bg3dAssistant.assetsEmpty", "표시할 준비된 소재가 없습니다.")}</strong>
-              <span>정밀 편집에서 모델을 가져오거나 전체 라이브러리를 확인할 수 있습니다.</span>
+              <strong>{frozenStatus5Text("studio.frozenStatus5.bg3dAssistant.assetsEmpty", "표시할 준비된 소재가 없어요.")}</strong>
+              <span>정밀 편집에서 모델을 가져오거나 전체 라이브러리를 확인할 수 있어요.</span>
               <button type="button" onClick={onOpenProfessional}><SlidersHorizontal size={15} aria-hidden /> 전체 라이브러리 열기</button>
             </div>
           )}
@@ -276,7 +276,7 @@ function ChooseStep({
       ) : null}
 
       <section className="scene-assistant__handoff" aria-label="이미지에서 3D 만들기">
-        <div><Upload size={18} aria-hidden /><span><strong>이미지에서 3D 만들기</strong><small>캐릭터·소품·배경 이미지를 입체 장면으로 변환</small></span></div>
+        <div><Upload size={18} aria-hidden /><span><strong>이미지에서 3D 만들기</strong><small>캐릭터, 소품, 배경 이미지를 입체 장면으로 변환</small></span></div>
         <a href="/studio/lift3d">이미지 선택</a>
       </section>
     </div>
@@ -309,7 +309,7 @@ function ArrangeStep({
             {placementActive
               ? "화면에서 원하는 바닥이나 표면을 누르세요."
               : selectedCount > 0
-                ? `${selectedCount}개 항목을 선택했습니다.`
+                ? `${selectedCount}개 항목을 선택했어요.`
                 : "화면의 물체를 눌러 바로 조정하세요."}
           </strong>
         </div>
@@ -413,7 +413,7 @@ function FrameStep({
       <section aria-labelledby="scene-assistant-camera-title">
         <div className="scene-assistant__section-title compact">
           <h4 id="scene-assistant-camera-title">추천 구도</h4>
-          <span>언제든 다시 바꿀 수 있습니다</span>
+          <span>언제든 다시 바꿀 수 있어요</span>
         </div>
         <div className="scene-assistant__camera-grid">
           {STUDIO_BG3D_ASSISTANT_CAMERA_PRESETS.map((preset) => (
@@ -435,7 +435,7 @@ function FrameStep({
       </section>
 
       <section className="scene-assistant__camera-tune" aria-label="카메라 간단 조정">
-        <div><strong>거리 미세 조정</strong><small>장면을 더 가깝게 또는 넓게 봅니다.</small></div>
+        <div><strong>거리 미세 조정</strong><small>장면을 더 가깝게 또는 넓게 봐요.</small></div>
         <div>
           <button type="button" disabled={busy} onClick={() => h.zoomCameraBy(1.18)}>더 멀리</button>
           <button type="button" disabled={busy} onClick={() => h.zoomCameraBy(0.84)}>더 가까이</button>
@@ -449,7 +449,7 @@ function FrameStep({
         onClick={() => h.setLineArtPreview((current: boolean) => !current)}
       >
         <ScanLine size={18} aria-hidden />
-        <span><strong>선화로 미리 보기</strong><small>배경선의 밀도와 인물 가독성을 미리 확인합니다.</small></span>
+        <span><strong>선화로 미리 보기</strong><small>배경선의 밀도와 인물 가독성을 미리 확인해요.</small></span>
         <span className="scene-assistant__switch" aria-hidden><span /></span>
       </button>
     </div>
@@ -597,7 +597,7 @@ export function StudioBg3dSceneAssistantWorkspace({
     if (busy) return;
     if (hasScene) {
       const accepted = window.confirm(
-        `현재 배경을 “${preset.title}” 장면으로 바꿀까요? 배치한 인물과 소품은 유지됩니다.`,
+        `현재 배경을 “${preset.title}” 장면으로 바꿀까요? 배치한 인물과 소품은 유지돼요.`,
       );
       if (!accepted) return;
     }

@@ -72,29 +72,29 @@ function errorMessage(error: unknown, t: StatusT): string {
   if (error instanceof StudioSceneSnapshotLibraryError) {
     switch (error.code) {
       case "item-too-large":
-        return t("studio.panelStatus.sceneSnapshot.snapshotTooLarge", "이 페이지는 개별 스냅샷 용량 제한을 넘습니다.");
+        return t("studio.panelStatus.sceneSnapshot.snapshotTooLarge", "이 페이지는 개별 스냅샷 용량 제한을 넘어요.");
       case "data-url-too-large":
-        return t("studio.panelStatus.sceneSnapshot.dataUrlTooLarge", "페이지에 포함된 원본 이미지 데이터가 너무 큽니다. 대형 이미지를 에셋 링크로 바꿔 주세요.");
+        return t("studio.panelStatus.sceneSnapshot.dataUrlTooLarge", "페이지에 포함된 원본 이미지 데이터가 너무 커요. 대형 이미지를 소재 링크로 바꿔 주세요.");
       case "3d-payload-too-large":
-        return t("studio.panelStatus.sceneSnapshot.payload3dTooLarge", "페이지의 3D 편집 데이터가 너무 큽니다. 필요한 장면만 남긴 뒤 다시 저장해 주세요.");
+        return t("studio.panelStatus.sceneSnapshot.payload3dTooLarge", "페이지의 3D 편집 데이터가 너무 커요. 필요한 장면만 남긴 뒤 다시 저장해 주세요.");
       case "max-entries":
-        return t("studio.panelStatus.sceneSnapshot.libraryFull", "개인 라이브러리가 가득 찼습니다. 사용하지 않는 스냅샷을 삭제해 주세요.");
+        return t("studio.panelStatus.sceneSnapshot.libraryFull", "개인 라이브러리가 가득 찼어요. 사용하지 않는 스냅샷을 삭제해 주세요.");
       case "total-too-large":
-        return t("studio.panelStatus.sceneSnapshot.totalTooLarge", "개인 라이브러리 전체 용량 제한을 넘습니다.");
+        return t("studio.panelStatus.sceneSnapshot.totalTooLarge", "개인 라이브러리 전체 용량 제한을 넘어요.");
       case "corrupt-data":
-        return t("studio.panelStatus.sceneSnapshot.corruptData", "손상된 로컬 스냅샷이 있어 저장하지 않았습니다. 정상 항목을 백업한 뒤 라이브러리를 정리해 주세요.");
+        return t("studio.panelStatus.sceneSnapshot.corruptData", "손상된 로컬 스냅샷이 있어 저장하지 않았어요. 정상 항목을 백업한 뒤 라이브러리를 정리해 주세요.");
       case "storage-blocked":
-        return t("studio.panelStatus.sceneSnapshot.storageBlocked", "다른 탭이 로컬 라이브러리 갱신을 막고 있습니다. 다른 Studio 탭을 닫아 주세요.");
+        return t("studio.panelStatus.sceneSnapshot.storageBlocked", "다른 탭이 로컬 라이브러리 갱신을 막고 있어요. 다른 Studio 탭을 닫아 주세요.");
       case "storage-unavailable":
       case "clone-unavailable":
-        return t("studio.panelStatus.sceneSnapshot.storageUnavailable", "SQLite/OPFS 개인 장면 라이브러리를 사용할 수 없습니다. 저장되지 않았습니다.");
+        return t("studio.panelStatus.sceneSnapshot.storageUnavailable", "SQLite/OPFS 개인 장면 라이브러리를 사용할 수 없어요. 저장되지 않았어요.");
       case "not-found":
-        return t("studio.panelStatus.sceneSnapshot.snapshotNotFound", "선택한 장면 스냅샷을 찾지 못했습니다.");
+        return t("studio.panelStatus.sceneSnapshot.snapshotNotFound", "선택한 장면 스냅샷을 찾지 못했어요.");
       default:
-        return t("studio.panelStatus.sceneSnapshot.operationFailed", "로컬 장면 라이브러리 작업을 완료하지 못했습니다.");
+        return t("studio.panelStatus.sceneSnapshot.operationFailed", "로컬 장면 라이브러리 작업을 완료하지 못했어요.");
     }
   }
-  return t("studio.panelStatus.sceneSnapshot.operationFailed", "로컬 장면 라이브러리 작업을 완료하지 못했습니다.");
+  return t("studio.panelStatus.sceneSnapshot.operationFailed", "로컬 장면 라이브러리 작업을 완료하지 못했어요.");
 }
 
 export function StudioSceneSnapshotPanel({
@@ -396,8 +396,8 @@ export function StudioSceneSnapshotPanel({
             <Camera size={24} className="mx-auto text-fg-3" aria-hidden="true" />
             <p className="mt-2 text-sm font-semibold text-fg">
               {query.trim()
-                ? t("studio.panelStatus.sceneSnapshot.searchEmpty", "검색 결과가 없습니다")
-                : t("studio.panelStatus.sceneSnapshot.libraryEmpty", "보관한 장면이 없습니다")}
+                ? t("studio.panelStatus.sceneSnapshot.searchEmpty", "검색 결과가 없어요")
+                : t("studio.panelStatus.sceneSnapshot.libraryEmpty", "보관한 장면이 없어요")}
             </p>
             <p className="mt-1 text-xs leading-relaxed text-fg-3">
               {query.trim()

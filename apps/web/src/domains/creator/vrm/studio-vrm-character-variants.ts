@@ -143,7 +143,7 @@ export const STUDIO_VRM_CHARACTER_VARIANTS: readonly StudioVrmCharacterVariant[]
     {
       id: "sunny-short",
       label: "쾌활한 숏컷",
-      description: "밝은 갈색 숏컷에 짧은 앞머리. 활기찬 일상 소재에 어울립니다.",
+      description: "밝은 갈색 숏컷에 짧은 앞머리. 활기찬 일상 소재에 어울려요.",
       emoji: "☀️",
       tags: ["일상", "밝음", "숏컷"],
       bodyPresetId: "balanced",
@@ -244,7 +244,7 @@ export const STUDIO_VRM_CHARACTER_VARIANTS: readonly StudioVrmCharacterVariant[]
     {
       id: "street-wolf",
       label: "스트리트 울프컷",
-      description: "무게감 있는 울프컷과 애쉬 톤. 도시·액션 장르에 잘 어울립니다.",
+      description: "무게감 있는 울프컷과 애쉬 톤. 도시·액션 장르에 잘 어울려요.",
       emoji: "🌆",
       tags: ["도시", "액션", "애쉬"],
       bodyPresetId: "hero",

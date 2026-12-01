@@ -6,16 +6,16 @@ export const MAX_SCENE_OBJECTS = 1_000_000;
 export const MAX_SCENE_ARENA_BYTES = 64 * 1024 * 1024;
 const COLUMNS = ["minX", "minY", "maxX", "maxY", "rotationRad", "zOrder", "curveBias", "objectId", "kindCode", "colorPackedRgba8", "textureMaterialId", "flags"] as const;
 export function checkedInteger(value: number, max: number, min = 0): number {
-  if (!Number.isSafeInteger(value) || value < min || value > max) throw new RangeError("씬 정수 입력이 지원 범위를 벗어났습니다.");
+  if (!Number.isSafeInteger(value) || value < min || value > max) throw new RangeError("씬 정수 입력이 지원 범위를 벗어났어요.");
   return value;
 }
 export function checkedFloat32(value: number): number {
-  if (!Number.isFinite(value) || Math.abs(value) > 3.4028234663852886e38 || !Number.isFinite(Math.fround(value))) throw new RangeError("씬 수치는 유한한 Float32 범위여야 합니다.");
+  if (!Number.isFinite(value) || Math.abs(value) > 3.4028234663852886e38 || !Number.isFinite(Math.fround(value))) throw new RangeError("씬 수치는 유한한 Float32 범위여야 해요.");
   return value;
 }
 export function assertSceneArena(arena: SceneObjectArenaSoA): void {
   checkedInteger(arena.capacity, MAX_SCENE_OBJECTS); checkedInteger(arena.count, arena.capacity);
-  for (const key of COLUMNS) if (arena[key].length !== arena.capacity || arena[key].buffer !== arena.buffer) throw new RangeError("씬 아레나 컬럼·버퍼 연결이 잘못되었습니다.");
+  for (const key of COLUMNS) if (arena[key].length !== arena.capacity || arena[key].buffer !== arena.buffer) throw new RangeError("씬 아레나 컬럼·버퍼 연결이 잘못됐어요.");
 }
 function assertBounds(x0: number, y0: number, x1: number, y1: number, rotation = 0): void {
   for (const value of [x0, y0, x1, y1, rotation]) checkedFloat32(value);
@@ -70,7 +70,7 @@ export function sceneIntersects(arena: SceneObjectArenaSoA, index: number, minX:
 export function assertBvhScene(bvh: FlatBvh2d, arena: SceneObjectArenaSoA): void {
   assertSceneArena(arena); checkedInteger(bvh.nodeCount, Math.max(0, 2 * arena.count - 1));
   if (bvh.objectCount !== arena.count || bvh.primIndices.length !== bvh.objectCount || bvh.nodeBounds.length < bvh.nodeCount * 4
-    || bvh.nodeTopology.length < bvh.nodeCount * 4 || (arena.count > 0 && bvh.nodeCount === 0)) throw new RangeError("BVH와 씬 아레나의 범위가 다릅니다. 변경 후 다시 구축해 주세요.");
+    || bvh.nodeTopology.length < bvh.nodeCount * 4 || (arena.count > 0 && bvh.nodeCount === 0)) throw new RangeError("BVH와 씬 아레나의 범위가 달라요. 변경 후 다시 구축해 주세요.");
   checkedInteger(bvh.stats.maxDepth, bvh.nodeCount);
 }
 export function assertInstanceIndices(arena: SceneObjectArenaSoA, indices: Uint32Array): void {
@@ -84,7 +84,7 @@ export function assertInstanceIndices(arena: SceneObjectArenaSoA, indices: Uint3
 export function assertInstanceOutput(arena: SceneObjectArenaSoA, output: Float32Array | undefined, requiredFloats: number): void {
   if (!output || output.length < requiredFloats || output.buffer !== arena.buffer) return;
   const end = output.byteOffset + requiredFloats * 4;
-  for (const key of COLUMNS) if (output.byteOffset < arena[key].byteOffset + arena[key].byteLength && end > arena[key].byteOffset) throw new RangeError("인스턴스 출력이 입력 아레나 컬럼과 겹칩니다.");
+  for (const key of COLUMNS) if (output.byteOffset < arena[key].byteOffset + arena[key].byteLength && end > arena[key].byteOffset) throw new RangeError("인스턴스 출력이 입력 아레나 컬럼과 겹쳐요.");
 }
 interface ByteSpan { readonly buffer: ArrayBufferLike; readonly byteOffset: number; readonly byteLength: number; }
 function overlaps(left: ByteSpan, right: ByteSpan): boolean {
@@ -95,13 +95,13 @@ export function assertTraversalBuffers(bvh: FlatBvh2d, arena: SceneObjectArenaSo
   const stackSpan = stack && stack.length >= bvh.stats.maxDepth + 16 ? { buffer: stack.buffer, byteOffset: stack.byteOffset, byteLength: (bvh.stats.maxDepth + 16) * 4 } : undefined;
   for (const scratch of [outSpan, stackSpan]) {
     if (!scratch) continue;
-    for (const key of COLUMNS) if (overlaps(scratch, arena[key])) throw new RangeError("BVH 작업 버퍼가 입력 아레나와 겹칩니다.");
-    for (const input of [bvh.nodeBounds, bvh.nodeTopology, bvh.primIndices]) if (overlaps(scratch, input)) throw new RangeError("BVH 작업 버퍼가 입력 트리와 겹칩니다.");
+    for (const key of COLUMNS) if (overlaps(scratch, arena[key])) throw new RangeError("BVH 작업 버퍼가 입력 아레나와 겹쳐요.");
+    for (const input of [bvh.nodeBounds, bvh.nodeTopology, bvh.primIndices]) if (overlaps(scratch, input)) throw new RangeError("BVH 작업 버퍼가 입력 트리와 겹쳐요.");
   }
-  if (outSpan && stackSpan && overlaps(outSpan, stackSpan)) throw new RangeError("BVH 출력·순회 작업 버퍼가 겹칩니다.");
+  if (outSpan && stackSpan && overlaps(outSpan, stackSpan)) throw new RangeError("BVH 출력·순회 작업 버퍼가 겹쳐요.");
 }
 export function assertBvhOptions(options: FlatBvh2dBuildOptions): void {
-  for (const value of [options.maxLeafSize, options.sahBins, options.traversalCost, options.intersectionCost]) if (value !== undefined && !Number.isFinite(value)) throw new RangeError("BVH 옵션은 유한한 수치여야 합니다.");
+  for (const value of [options.maxLeafSize, options.sahBins, options.traversalCost, options.intersectionCost]) if (value !== undefined && !Number.isFinite(value)) throw new RangeError("BVH 옵션은 유한한 수치여야 해요.");
 }
 export function assertCullUniformInput(input: CullUniformsInput): void {
   for (const value of [input.viewMinX, input.viewMinY, input.viewMaxX, input.viewMaxY, input.marginX ?? 0, input.marginY ?? 0]) checkedFloat32(value);
@@ -112,7 +112,7 @@ export function assertRenderUniformInput(input: RenderViewportUniformsInput): vo
   for (const value of [input.viewMinX, input.viewMinY, input.viewMaxX, input.viewMaxY, input.pixelScale ?? 1, input.aaSharpness ?? 1, input.impastoLightX ?? 0.6, input.impastoLightY ?? -0.6]) checkedFloat32(value);
 }
 export function assertCpuCullInput(source: Float32Array, uniforms: PackedCullUniforms): void {
-  if (source.length % 8 !== 0 || source.length / 8 > MAX_SCENE_OBJECTS || uniforms.floatView.length !== 12 || uniforms.uintView.length !== 12) throw new RangeError("CPU 컬링 참조 버퍼의 stride·범위가 잘못되었습니다.");
+  if (source.length % 8 !== 0 || source.length / 8 > MAX_SCENE_OBJECTS || uniforms.floatView.length !== 12 || uniforms.uintView.length !== 12) throw new RangeError("CPU 컬링 참조 버퍼의 stride·범위가 잘못됐어요.");
   const count = checkedInteger(uniforms.uintView[6] ?? NaN, source.length / 8);
   checkedInteger(uniforms.uintView[9] ?? NaN, MAX_SCENE_OBJECTS);
   for (let index = 0; index < 6; index += 1) checkedFloat32(uniforms.floatView[index] ?? NaN);

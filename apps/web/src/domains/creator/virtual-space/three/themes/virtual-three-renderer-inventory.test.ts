@@ -70,7 +70,7 @@ describe("3D renderer의 관측량·보수 상한·명시 정책 예약", () => 
     skeleton.boneMatrices = null;
     try {
       const report = collectVirtualThreeSceneInventory(input(scene));
-      expect(report.unknowns).toContainEqual({ resource: skeleton.uuid, reason: "실제 bone matrix buffer를 확인할 수 없습니다." });
+      expect(report.unknowns).toContainEqual({ resource: skeleton.uuid, reason: "실제 bone matrix buffer를 확인할 수 없어요." });
       expect(report.conservative.completeUpperBoundBytes).toBeNull();
       expect(report.accountedTotalBytes).toBeNull();
       expect(() => assertVirtualThreeSceneCapacity(input(scene))).toThrow(VirtualThreeRendererCapacityError);

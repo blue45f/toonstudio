@@ -23,7 +23,7 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
   {
     id: "lineart-vector-fill",
     number: 4,
-    shortLabel: t("④ 선화·벡터·채색", "4. Lineart & Fill"),
+    shortLabel: t("④ 선화, 벡터, 채색", "4. Lineart & Fill"),
     title: t("선화 · 벡터 · 채색 자동화", "Lineart, Vector Ink & Auto-Coloring"),
     summary: t(
       "벡터 교차점 지우개, 틈 닫기 채우기·ColorDrop, Watershed 자동 밑색, 3D→벡터 가변 선화(HLR), PBD 천 주름 물리 비교",
@@ -39,8 +39,8 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
           "Trimming overhanging ink strokes cleanly at intersections and adjusting stroke width after drawing",
         ),
         cells: {
-          toonstudio: cell("supported", "교차 지우개 + 선폭 툴", "Intersect erase + width", "벡터 세그먼트 교차점 분할 지우개·제어점·가변 선폭 편집", "Segment intersection eraser, control points & variable-width tool"),
-          csp: cell("supported", "웹툰 벡터 선화 표준", "Manga vector gold", "교차점까지 지우기·선폭 수정·단순화·벡터 자석 업계 최강", "Industry benchmark for intersection erase, width edit & vector magnet"),
+          toonstudio: cell("supported", "교차 지우개 + 선폭 툴", "Intersect erase + width", "벡터 세그먼트 교차점 분할 지우개, 제어점, 가변 선폭 편집", "Segment intersection eraser, control points & variable-width tool"),
+          csp: cell("supported", "웹툰 벡터 선화 표준", "Manga vector gold", "교차점까지 지우기·선폭 수정, 단순화, 벡터 자석 업계 최강", "Industry benchmark for intersection erase, width edit & vector magnet"),
           krita: cell("partial", "SVG 도형 벡터 위주", "SVG shape vectors", "벡터 레이어는 있으나 필압 기반 만화 교차 지우개는 제한", "SVG vector layers, lacks CSP-style pressure-ink intersection erase"),
           magma: cell("unsupported", "래스터 전용", "Raster only", "벡터 선화 레이어 및 교차 지우개 미지원", "No vector ink layers or intersection eraser"),
           procreate: cell("unsupported", "래스터 전용", "Raster only", "벡터 선화 레이어 미지원", "No vector layers"),
@@ -78,7 +78,7 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
           csp: cell("supported", "틈 닫기·에워싸고 칠하기", "Gap-close & Enclose", "참조 레이어·틈 닫기·에워싸고 칠하기·영역 확대/축소 최강", "Reference layer, gap closing & Enclose-and-Fill benchmark"),
           krita: cell("supported", "참조 + 에워싸기 채우기", "Ref + Enclose Fill", "Gap closing·Enclose and Fill·Color Labels 참조 채우기 우수", "Strong gap closing, Enclose-and-Fill & color-label reference"),
           magma: cell("partial", "기본 페인트통 + 확장", "Bucket + expand", "기본 허용치·픽셀 확장 채우기 지원(ColorDrop/QuickShape 제한)", "Basic tolerance & pixel expand fill"),
-          procreate: cell("supported", "ColorDrop·QuickShape 원조", "ColorDrop/QuickShape", "드래그 허용치 ColorDrop·QuickShape·참조 레이어 매우 직관적", "Creator of ColorDrop drag threshold & QuickShape gestures"),
+          procreate: cell("supported", "ColorDrop·QuickShape 원조", "ColorDrop/QuickShape", "드래그 허용치 ColorDrop, QuickShape, 참조 레이어 매우 직관적", "Creator of ColorDrop drag threshold & QuickShape gestures"),
           rebelle7: cell("partial", "기본 채우기 툴", "Basic fill tool", "회화 중심이라 만화식 틈 닫기·에워싸기 채우기 기능은 약함", "Basic bucket fill; not tailored for comic flatting"),
           photoshop: cell("partial", "페인트통·선택 확장", "Bucket + Expand", "만화용 틈 닫기·에워싸고 칠하기는 수동 선택·액션 의존", "Lacks native manga gap-closing or enclose-and-fill"),
           "ibis-medibang": cell("supported", "틈 닫기·확장 채우기", "Gap-close & expand", "두 앱 모두 웹툰 밑색용 틈 닫기·참조 레이어 채우기 우수", "Both offer strong gap closing and reference-layer fills"),
@@ -143,7 +143,7 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
           "Hidden-line removal (HLR) and distance/angle variable-width stroke extraction from 3D sets directly to 2D vector lines",
         ),
         cells: {
-          toonstudio: cell("supported", "3D→벡터 HLR + 광원 동기화", "3D→Vector HLR + sync", "실루엣·주름·은선 제거 벡터 추출 + 2D 캐릭터 광원 동기화", "Silhouette/crease HLR vector extraction + 2D light sync"),
+          toonstudio: cell("supported", "3D→벡터 HLR + 광원 동기화", "3D→Vector HLR + sync", "실루엣, 주름, 은선 제거 벡터 추출 + 2D 캐릭터 광원 동기화", "Silhouette/crease HLR vector extraction + 2D light sync"),
           csp: cell("supported", "EX LT 변환 표준", "EX LT conversion", "EX 판본 3D→래스터/벡터 선화+톤 추출 웹툰 현역 표준", "EX edition LT line + tone extraction is the webtoon standard"),
           krita: cell("unsupported", "3D 씬 미내장", "No 3D scene", "2D 전용(Blender Grease Pencil 외부 연동 필요)", "2D only; relies on Blender externally"),
           magma: cell("unsupported", "3D 씬 미내장", "No 3D scene", "3D 모델 선화 추출 미지원", "No 3D scene or HLR extraction"),
@@ -173,7 +173,7 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
         categoryId: "lineart-vector-fill",
         title: t("PBD/XPBD 천 주름 · 의상 드레이프 시뮬레이션", "PBD/XPBD Cloth Wrinkle & Garment Drape Simulation"),
         summary: t(
-          "캐릭터 포즈·바람에 따라 치마·망토·의상 주름을 실시간 물리로 계산해 작화 참고·선화로 활용",
+          "캐릭터 포즈·바람에 따라 치마, 망토, 의상 주름을 실시간 물리로 계산해 작화 참고·선화로 활용",
           "Simulating garment folds and drapery under pose and wind via PBD/XPBD physics for drawing reference",
         ),
         cells: {
@@ -211,7 +211,7 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
     shortLabel: t("⑤ 만화·웹툰 특화", "5. Manga & Webtoon"),
     title: t("만화 · 웹툰 특화 드로잉 도구", "Manga & Webtoon Production Tools"),
     summary: t(
-      "1/2/3/5점 어안 투시자·대칭자, 절차적 집중선/효과선, GPU 스크린톤 & JFA 외곽선, Knuth-Plass 말풍선·세로쓰기·루비, 턴어라운드·손 스탬프 비교",
+      "1/2/3/5점 어안 투시자·대칭자, 절차적 집중선/효과선, GPU 스크린톤 & JFA 외곽선, Knuth-Plass 말풍선, 세로쓰기, 루비, 턴어라운드·손 스탬프 비교",
       "Comparing 1/2/3/5-point fisheye/symmetry rulers, procedural speed lines, GPU screentone & JFA outlines, Knuth-Plass balloon lettering and turnaround/hand stamps",
     ),
     criteria: [
@@ -225,13 +225,13 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
         ),
         cells: {
           toonstudio: cell("supported", "1~5점 어안 + 3D 연동", "1–5pt fisheye + 3D", "5점 어안 수학 스냅·다축 대칭자·3D 카메라 투시 브리지", "5-point fisheye snap, multi-axis symmetry & 3D camera bridge"),
-          csp: cell("supported", "만화 투시자 표준", "Manga ruler benchmark", "v2+ 어안 투시자·대칭자·3D 레이어 투시자 자동 생성 최강", "v2+ fisheye perspective, symmetry & 3D-linked rulers"),
+          csp: cell("supported", "만화 투시자 표준", "Manga ruler benchmark", "v2+ 어안 투시자, 대칭자, 3D 레이어 투시자 자동 생성 최강", "v2+ fisheye perspective, symmetry & 3D-linked rulers"),
           krita: cell("supported", "Assistant 도구 풍부", "Rich Assistants", "소실점·어안(Fisheye Point)·동심원·다축 대칭 스냅 강력", "Vanishing point, Fisheye Point, concentric & multibrush symmetry"),
           magma: cell("partial", "기본 대칭·직선 자", "Basic symmetry/line", "단순 미러·직선 보조 수준(어안 투시자 미지원)", "Simple symmetry & line guides; no fisheye perspective"),
-          procreate: cell("supported", "Drawing Guide 스냅", "Drawing Guide snap", "1/2/3점 투시·등각·대칭 스냅 직관적(5점 어안 미지원)", "Intuitive 1/2/3pt, isometric & symmetry (no 5pt fisheye)"),
-          rebelle7: cell("supported", "투시·대칭 자 지원", "Perspective/Symmetry", "1/2/3점 투시·직선·대칭 자 지원(어안·3D 연동 없음)", "1/2/3pt perspective & symmetry; no fisheye/3D bridge"),
+          procreate: cell("supported", "Drawing Guide 스냅", "Drawing Guide snap", "1/2/3점 투시, 등각, 대칭 스냅 직관적(5점 어안 미지원)", "Intuitive 1/2/3pt, isometric & symmetry (no 5pt fisheye)"),
+          rebelle7: cell("supported", "투시·대칭 자 지원", "Perspective/Symmetry", "1/2/3점 투시, 직선, 대칭 자 지원(어안·3D 연동 없음)", "1/2/3pt perspective & symmetry; no fisheye/3D bridge"),
           photoshop: cell("partial", "대칭 + 소실점 필터", "Symmetry + VP filter", "다축 대칭 브러시 지원, 실시간 드로잉 투시 스냅 자는 약함", "Great symmetry; lacks native live perspective snap rulers"),
-          "ibis-medibang": cell("supported", "투시·방사·대칭 자", "Perspective/Radial", "만화용 소실점·집중선·대칭 자 완비(어안은 제한적)", "Strong comic perspective, radial & symmetry rulers"),
+          "ibis-medibang": cell("supported", "투시, 방사, 대칭 자", "Perspective/Radial", "만화용 소실점, 집중선, 대칭 자 완비(어안은 제한적)", "Strong comic perspective, radial & symmetry rulers"),
         },
         evidence: {
           maturity: "current",
@@ -256,11 +256,11 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
         categoryId: "manga-webtoon-tools",
         title: t("절차적 집중선 · 속도선 · 만화 효과선", "Procedural Focus Lines, Speed Lines & Manga Effects"),
         summary: t(
-          "밀도·간격·불규칙성·끝 가늘어짐을 슬라이더로 실시간 조절하는 비파괴 집중선/유선 생성",
+          "밀도, 간격, 불규칙성, 끝 가늘어짐을 슬라이더로 실시간 조절하는 비파괴 집중선/유선 생성",
           "Parametric non-destructive radial focus lines and parallel speed lines with jitter and taper controls",
         ),
         cells: {
-          toonstudio: cell("supported", "절차적 효과선 패널", "Procedural lines panel", "집중선·속도선·곡선 유선 시드/밀도/테이퍼 실시간 조절", "Seedable focus, speed & curved effect lines with live taper"),
+          toonstudio: cell("supported", "절차적 효과선 패널", "Procedural lines panel", "집중선, 속도선, 곡선 유선 시드/밀도/테이퍼 실시간 조절", "Seedable focus, speed & curved effect lines with live taper"),
           csp: cell("supported", "집중선·유선 레이어", "Focus/Stream layers", "만화 전용 비파괴 집중선·유선 레이어와 프리셋 최강", "Industry-standard editable focus & stream line layers"),
           krita: cell("partial", "Assistant 수동 드로잉", "Manual via Assistant", "방사형 Assistant로 직접 긋기 가능, 절차적 자동 생성기 없음", "Radial assistants for manual drawing; no procedural generator"),
           magma: cell("unsupported", "수동 브러시", "Manual only", "절차적 집중선 생성기 없음", "No procedural focus-line generator"),
@@ -272,7 +272,7 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
         evidence: {
           maturity: "current",
           rationale: t(
-            "결정적 시드 기반 집중선·속도선·방사선 기하 생성기와 전용 만화 자·효과선 UI 패널을 구현했습니다.",
+            "결정적 시드 기반 집중선, 속도선, 방사선 기하 생성기와 전용 만화 자·효과선 UI 패널을 구현했습니다.",
             "Provides deterministic seed-based radial focus and parallel speed line geometry generators inside the manga rulers panel.",
           ),
           implementationDiff: t(
@@ -296,18 +296,18 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
         ),
         cells: {
           toonstudio: cell("supported", "WGSL 톤 + JFA 외곽선", "WGSL tone + JFA", "4패턴 컴퓨트 스크린톤·톤 깎기 + JFA 임의 두께 외곽선", "4-pattern compute screentone, scrape brush & JFA outlines"),
-          csp: cell("supported", "톤 레이어·경계 효과", "Tone & Border effect", "비파괴 톤 선 수·노이즈·레이어 경계 효과 업계 표준", "Reference non-destructive tone layers and border FX"),
+          csp: cell("supported", "톤 레이어·경계 효과", "Tone & Border effect", "비파괴 톤 선 수, 노이즈, 레이어 경계 효과 업계 표준", "Reference non-destructive tone layers and border FX"),
           krita: cell("supported", "Halftone 필터 + 스타일", "Halftone + Layer FX", "비파괴 Halftone 필터 레이어·외곽선 레이어 스타일 지원", "Non-destructive halftone filter layers & stroke styles"),
           magma: cell("unsupported", "미지원", "Not supported", "실시간 스크린톤·JFA 외곽선 미지원", "No live screentone or JFA outline"),
           procreate: cell("partial", "하프톤 필터 (파괴적)", "Destructive Halftone", "하프톤 필터는 파괴적, 레이어 실시간 외곽선 효과 부재", "Destructive halftone filter; no live layer border effect"),
           rebelle7: cell("unsupported", "미지원", "Not supported", "만화 스크린톤·외곽선 효과 미지원", "No manga screentone or outline effect"),
-          photoshop: cell("supported", "하프톤 + Stroke FX", "Halftone + Stroke FX", "컬러 하프톤·패턴·레이어 Stroke 스타일 정밀 지원", "Precise halftone patterns and non-destructive Stroke FX"),
+          photoshop: cell("supported", "하프톤 + Stroke FX", "Halftone + Stroke FX", "컬러 하프톤, 패턴, 레이어 Stroke 스타일 정밀 지원", "Precise halftone patterns and non-destructive Stroke FX"),
           "ibis-medibang": cell("supported", "톤·외곽선 필터", "Tones & border FX", "웹툰·만화용 톤 소재와 테두리 필터 내장", "Built-in manga tones and stroke/border filters"),
         },
         evidence: {
           maturity: "current",
           rationale: t(
-            "원형·다이아몬드·선형·교차 4패턴 컴퓨트 스크린톤과 Jump-Flooding Algorithm(JFA) 거리장 외곽선 WGSL/CPU 렌더러를 통합했습니다.",
+            "원형, 다이아몬드, 선형, 교차 4패턴 컴퓨트 스크린톤과 Jump-Flooding Algorithm(JFA) 거리장 외곽선 WGSL/CPU 렌더러를 통합했습니다.",
             "Integrates 4-pattern compute screentones and O(log R) Jump-Flooding Algorithm (JFA) Euclidean outlines on WGSL and CPU.",
           ),
           implementationDiff: t(
@@ -331,18 +331,18 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
         ),
         cells: {
           toonstudio: cell("supported", "2D DP + 세로쓰기 + 루비", "2D DP + Tategaki/Ruby", "타원 Knuth-Plass DP·한국어 어절 보호·PAVA 루비·SFX 프리셋", "Elliptical Knuth-Plass DP, Korean keep-all, PAVA ruby & SFX"),
-          csp: cell("supported", "만화 식자·스토리 에디터", "Story Editor & Ruby", "말풍선·세로쓰기·루비·EX 일괄 텍스트 성숙(타원 DP 줄바꿈은 수동)", "Mature balloons, vertical/ruby & EX batch text (manual breaks)"),
+          csp: cell("supported", "만화 식자·스토리 에디터", "Story Editor & Ruby", "말풍선, 세로쓰기, 루비, EX 일괄 텍스트 성숙(타원 DP 줄바꿈은 수동)", "Mature balloons, vertical/ruby & EX batch text (manual breaks)"),
           krita: cell("partial", "SVG 기본 텍스트", "Basic SVG text", "기본 텍스트 도구 개선 중이나 만화 말풍선 자동 조판·루비 약함", "Improving SVG text, lacks manga balloon DP and ruby"),
           magma: cell("partial", "단순 텍스트 박스", "Simple text box", "기본 캡션 입력 수준, 말풍선 조판 엔진 없음", "Basic text labels without comic lettering engine"),
-          procreate: cell("partial", "단순 텍스트 레이어", "Basic text layer", "말풍선 곡률 줄바꿈·세로쓰기·루비 미지원", "No elliptical balloon fit, vertical CJK or ruby"),
+          procreate: cell("partial", "단순 텍스트 레이어", "Basic text layer", "말풍선 곡률 줄바꿈, 세로쓰기, 루비 미지원", "No elliptical balloon fit, vertical CJK or ruby"),
           rebelle7: cell("unsupported", "텍스트 조판 미지원", "No text engine", "회화 전용", "Painting-focused, no text engine"),
-          photoshop: cell("supported", "CJK 타이포 강력", "Strong CJK type", "세로쓰기·루비·커닝 최강(타원 말풍선은 패스·엔터 수작업)", "Strong CJK vertical/ruby; elliptical balloons need manual paths"),
-          "ibis-medibang": cell("partial", "말풍선·세로쓰기 지원", "Balloons & vertical", "MediBang 말풍선·세로쓰기·클라우드 폰트 우수(타원 DP 없음)", "MediBang has balloons, vertical text & cloud fonts (no DP wrap)"),
+          photoshop: cell("supported", "CJK 타이포 강력", "Strong CJK type", "세로쓰기, 루비, 커닝 최강(타원 말풍선은 패스·엔터 수작업)", "Strong CJK vertical/ruby; elliptical balloons need manual paths"),
+          "ibis-medibang": cell("partial", "말풍선·세로쓰기 지원", "Balloons & vertical", "MediBang 말풍선, 세로쓰기, 클라우드 폰트 우수(타원 DP 없음)", "MediBang has balloons, vertical text & cloud fonts (no DP wrap)"),
         },
         evidence: {
           maturity: "current",
           rationale: t(
-            "타원 현(chord) 기반 2D Knuth-Plass DP 조판기, 단독 조사 분리 방지, 우→좌 세로쓰기·세로중가로·PAVA 루비 비겹침 엔진과 SFX 타이포 스탬프를 구현했습니다.",
+            "타원 현(chord) 기반 2D Knuth-Plass DP 조판기, 단독 조사 분리 방지, 우→좌 세로쓰기, 세로중가로, PAVA 루비 비겹침 엔진과 SFX 타이포 스탬프를 구현했습니다.",
             "Implements elliptical-chord 2D Knuth-Plass DP typesetting, Korean bound-particle guards, RTL tategaki with PAVA ruby and SFX typography.",
           ),
           implementationDiff: t(
@@ -361,7 +361,7 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
         categoryId: "manga-webtoon-tools",
         title: t("캐릭터 턴어라운드 시트 & 손 포즈 레퍼런스 스탬프", "Character Turnaround Sheets & Hand-Pose Stamps"),
         summary: t(
-          "정면·반측·측면·후면 비례선 가이드 시트와 자주 그리는 손 각도 스탬프를 캔버스에 즉시 배치",
+          "정면, 반측, 측면, 후면 비례선 가이드 시트와 자주 그리는 손 각도 스탬프를 캔버스에 즉시 배치",
           "Dropping front/3-quarter/side/back turnaround proportion sheets and curated hand-pose reference stamps directly on canvas",
         ),
         cells: {
@@ -424,7 +424,7 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
         evidence: {
           maturity: "current",
           rationale: t(
-            "게스트 비차단 진입 원칙(`PRODUCT.md`)에 따라 첫 방문자가 회원가입이나 설치 없이 바로 캔버스·브러시·3D 스테이지를 시험할 수 있습니다.",
+            "게스트 비차단 진입 원칙(`PRODUCT.md`)에 따라 첫 방문자가 회원가입이나 설치 없이 바로 캔버스, 브러시, 3D 스테이지를 시험할 수 있습니다.",
             "Follows PRODUCT.md non-blocking guest entry so newcomers start drawing immediately with zero signup or install.",
           ),
           implementationDiff: t(
@@ -442,7 +442,7 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
         categoryId: "collab-browser",
         title: t("동시 드로잉 · 레이어 소유권 · 가상 스튜디오 (Yjs CRDT)", "Live Co-Drawing, Layer Ownership & Virtual Studio (Yjs CRDT)"),
         summary: t(
-          "여러 작가가 한 캔버스에서 커서·아바타·음성 허들과 함께 실시간으로 그리며 레이어 소유권을 조율",
+          "여러 작가가 한 캔버스에서 커서, 아바타, 음성 허들과 함께 실시간으로 그리며 레이어 소유권을 조율",
           "Simultaneous multi-artist drawing with presence cursors, per-user visibility, layer ownership and virtual studio huddles",
         ),
         cells: {
@@ -478,12 +478,12 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
         categoryId: "collab-browser",
         title: t("웹툰 분업 권한 (역할 RBAC · 컷 분할 리스 · 외주 워터마크)", "Webtoon Division RBAC, Cut-Slice Leases & Outsource Watermarks"),
         summary: t(
-          "선화·밑색·배경·식자 담당자별 쓰기 잠금, 필요한 컷만 격리 반출·자동 병합, 비가시 유출 추적 워터마크",
+          "선화, 밑색, 배경, 식자 담당자별 쓰기 잠금, 필요한 컷만 격리 반출·자동 병합, 비가시 유출 추적 워터마크",
           "Role-scoped layer locks, isolated cut leases with auto-stitching and invisible forensic leak watermarks",
         ),
         cells: {
           toonstudio: cell("supported", "분업 OS 캔버스 직결", "Canvas-native Division OS", "역할 레이어 RBAC·컷 분할 리스·AD 레드라인·LSB 포렌식 워터마크", "Role layer RBAC, cut leases, AD redline QA & LSB watermark"),
-          csp: cell("partial", "EX 팀워크 파일 공유", "EX Teamwork sync", "페이지 단위 파일 체크아웃 가능, 역할 RBAC·워터마크·일정 없음", "Page-level checkout only; no layer RBAC or forensic watermarks"),
+          csp: cell("partial", "EX 팀워크 파일 공유", "EX Teamwork sync", "페이지 단위 파일 체크아웃 가능, 역할 RBAC, 워터마크, 일정 없음", "Page-level checkout only; no layer RBAC or forensic watermarks"),
           krita: cell("unsupported", "외부 Git/클라우드", "External VCS only", "내장 분업 권한·컷 리스 없음", "No built-in role permissions or cut leases"),
           magma: cell("partial", "방 관리자·레이어 소유", "Room admin & locks", "호스트 권한·레이어 소유권 지원(웹툰 컷 리스·외주 워터마크는 없음)", "Host controls & layer ownership, no webtoon cut leases or DRM"),
           procreate: cell("unsupported", "미지원", "Not supported", "개인 작업 전용", "Solo workflow only"),
@@ -498,7 +498,7 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
             "Binds layer seat RBAC, cut leases, AD redlines and LSB watermarks directly to the drawing studio to eliminate chat-file chaos.",
           ),
           implementationDiff: t(
-            "Magma는 자유로운 실시간 합작에 최적화된 반면, ToonStudio는 주간 연재 어시스턴트·외주 분업에서 사고가 잦은 레이어 오수정·유출·병합 충돌을 구조적으로 막습니다.",
+            "Magma는 자유로운 실시간 합작에 맞춘 반면, ToonStudio는 주간 연재 어시스턴트·외주 분업에서 사고가 잦은 레이어 오수정, 유출, 병합 충돌을 구조적으로 막습니다.",
             "Magma optimizes for freeform co-drawing jams; ToonStudio adds structured serialization safeguards against accidental layer edits, leaks and merge collisions.",
           ),
           repoPaths: [
@@ -582,7 +582,7 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
   {
     id: "pricing-sovereignty",
     number: 7,
-    shortLabel: t("⑦ 가격·OS·주권·권리", "7. Pricing & Rights"),
+    shortLabel: t("⑦ 가격, OS, 주권, 권리", "7. Pricing & Rights"),
     title: t("가격 · OS · 데이터 주권 · 라이선스", "Pricing, OS Reach, Data Sovereignty & Rights"),
     summary: t(
       "₩0 브라우저 로컬 기준 비용, OS/기기 제약, 개인 원고 로컬 보관, AI 무단 학습 배제·Rights BOM, 상용 라이선스 투명성 비교",
@@ -610,7 +610,7 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
         evidence: {
           maturity: "current",
           rationale: t(
-            "핵심 드로잉·필터·3D·SQLite 저장을 사용자 브라우저 로컬에서 처리해 서버 GPU 비용을 ₩0으로 설계했고, 베타 기간 전 기능을 무료 개방합니다.",
+            "핵심 드로잉, 필터, 3D, SQLite 저장을 사용자 브라우저 로컬에서 처리해 서버 GPU 비용을 ₩0으로 설계했고, 베타 기간 전 기능을 무료 개방합니다.",
             "Runs drawing, filters, 3D and SQLite storage locally in the user's browser for KRW 0 server GPU burn, keeping all beta tiers free.",
           ),
           implementationDiff: t(
@@ -628,16 +628,16 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
         categoryId: "pricing-sovereignty",
         title: t("OS · 기기 제약 (Win · Mac · Linux · iPad · Android · Chromebook)", "OS & Device Coverage (Win, Mac, Linux, iPad, Android, Chromebook)"),
         summary: t(
-          "특정 OS나 태블릿 생태계에 묶이지 않고 학교·작업실·이동 중 여러 기기에서 이어서 작업",
+          "특정 OS나 태블릿 생태계에 묶이지 않고 학교, 작업실, 이동 중 여러 기기에서 이어서 작업",
           "Working seamlessly across home PCs, school Chromebooks, Linux laptops and tablets without OS lock-in",
         ),
         cells: {
-          toonstudio: cell("supported", "전 OS 모던 브라우저", "All modern browsers", "Windows·macOS·Linux·iPad·Android·Chromebook 동일 주소 진입", "Runs on Windows, macOS, Linux, iPad, Android & Chromebook"),
+          toonstudio: cell("supported", "전 OS 모던 브라우저", "All modern browsers", "Windows, macOS, Linux, iPad, Android, Chromebook 동일 주소 진입", "Runs on Windows, macOS, Linux, iPad, Android & Chromebook"),
           csp: cell("supported", "Win/Mac/iPad/Android", "Win/Mac/iPad/Android", "주요 4대 OS 지원(Linux 미지원 · 기기별 플랜 차등)", "Covers 4 major OSes (no Linux; plan limits per device)"),
           krita: cell("supported", "Win/Mac/Linux/Android", "Win/Mac/Linux/Android", "Linux 지원 최강(iPadOS 미지원)", "Best Linux support; no iPadOS version"),
           magma: cell("supported", "전 OS 모던 브라우저", "All modern browsers", "브라우저 기반이라 OS 제약 거의 없음", "Browser-based with broad cross-OS reach"),
-          procreate: cell("unsupported", "iPadOS 전용", "iPadOS only", "Windows·macOS·Linux·Android 미지원", "Locked exclusively to iPadOS"),
-          rebelle7: cell("partial", "Win · macOS 전용", "Win & macOS only", "태블릿·Linux·웹 미지원", "Desktop Windows & macOS only"),
+          procreate: cell("unsupported", "iPadOS 전용", "iPadOS only", "Windows, macOS, Linux, Android 미지원", "Locked exclusively to iPadOS"),
+          rebelle7: cell("partial", "Win · macOS 전용", "Win & macOS only", "태블릿, Linux, 웹 미지원", "Desktop Windows & macOS only"),
           photoshop: cell("partial", "Win/Mac/iPad/웹 축소", "Win/Mac/iPad/Web", "Linux 미지원, iPad·웹판은 데스크톱 대비 기능 차이 큼", "No Linux; iPad & Web editions omit desktop features"),
           "ibis-medibang": cell("supported", "모바일·PC 광범위", "Mobile & PC wide", "iOS/Android/Win/Mac 지원(Linux 미지원 · OS별 기능 차이)", "Covers iOS/Android/Win/Mac (no Linux; feature parity varies)"),
         },
@@ -694,7 +694,7 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
         categoryId: "pricing-sovereignty",
         title: t("AI 학습 배제 표시 & 출고 전 Rights BOM 자동 감사", "AI Training Opt-Out Controls & Fail-Closed Rights BOM"),
         summary: t(
-          "작품의 AI 학습 비동의 메타데이터 명시와 원고에 쓰인 폰트·브러시·3D·오디오 상업 권리 출고 전 검증",
+          "작품의 AI 학습 비동의 메타데이터 명시와 원고에 쓰인 폰트, 브러시, 3D, 오디오 상업 권리 출고 전 검증",
           "Explicit AI-training refusal signals plus automated pre-export Rights BOM checks across fonts, brushes, 3D & audio",
         ),
         cells: {
@@ -710,7 +710,7 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
         evidence: {
           maturity: "current",
           rationale: t(
-            "작품별 AI 학습 비동의 필드·배지와 6대 자산(폰트·브러시·3D·효과·오디오·참고) Fail-Closed Rights BOM 검증기를 납품 패널에 직결했습니다.",
+            "작품별 AI 학습 비동의 필드·배지와 6대 자산(폰트, 브러시, 3D, 효과, 오디오, 참고) Fail-Closed Rights BOM 검증기를 납품 패널에 직결했습니다.",
             "Connects per-work AI training consent badges and a 6-category fail-closed Rights BOM validator straight into the delivery pack panel.",
           ),
           implementationDiff: t(
@@ -736,7 +736,7 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
           toonstudio: cell("supported", "매 빌드 590건 자동 감사", "590-dep CI audit", "audit:licenses 자동 검증 · mixbox 0건 · 성장 전환 조건 공개", "Automated CI audit across 590 deps, 0 mixbox & open scaling triggers"),
           csp: cell("supported", "상용 소프트웨어 약관", "Commercial EULA", "독점 상용 EULA 명확(내부 엔진 비공개)", "Clear proprietary commercial EULA (closed source)"),
           krita: cell("supported", "GPL-3.0 완전 공개", "Full GPL-3.0 OSS", "전체 소스·의존성 투명 공개, 산출물 상업 이용 완전 자유", "Fully transparent GPL-3.0 source; unrestricted commercial art"),
-          magma: cell("supported", "SaaS 상용 약관", "Commercial SaaS", "개인·팀·기업 SaaS 이용약관 공개", "Standard commercial SaaS terms"),
+          magma: cell("supported", "SaaS 상용 약관", "Commercial SaaS", "개인, 팀, 기업 SaaS 이용약관 공개", "Standard commercial SaaS terms"),
           procreate: cell("supported", "상용 앱 약관", "Commercial EULA", "명확한 1회 구매 상용 앱 약관", "Clear one-time commercial app license"),
           rebelle7: cell("supported", "상용 소프트웨어 약관", "Commercial EULA", "개인·기업 상용 라이선스 구분 명확", "Clear individual and studio commercial licenses"),
           photoshop: cell("supported", "기업 상용 라이선스", "Enterprise license", "글로벌 기업 감사 대응 상용 약관 완비", "Enterprise-audited commercial licensing"),
@@ -749,7 +749,7 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
             "Publishes a solo-founder commercial license audit alongside CI-enforced audit:licenses checks across all runtime dependencies.",
           ),
           implementationDiff: t(
-            "상용 SaaS가 내부 엔진 권리를 약관 뒤로 숨기는 것과 달리, ToonStudio는 `/about/technology/licenses`와 감사 문서로 코드·에셋·AI·성장 전환 경계를 그대로 공개합니다.",
+            "상용 SaaS가 내부 엔진 권리를 약관 뒤로 숨기는 것과 달리, ToonStudio는 `/about/technology/licenses`와 감사 문서로 코드, 에셋, AI, 성장 전환 경계를 그대로 공개합니다.",
             "Rather than hiding engine dependencies behind opaque terms, ToonStudio publishes exact code, asset and scaling boundaries at /about/technology/licenses.",
           ),
           repoPaths: [

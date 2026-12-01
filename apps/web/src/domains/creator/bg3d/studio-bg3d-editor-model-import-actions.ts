@@ -554,8 +554,8 @@ export function createStudioBg3dModelImportActions(
       if (!ownsImportUi() || isMaterialBackendCurrent?.() === false) return false;
       if (importController.signal.aborted || signal?.aborted) {
         skpFailureMessage = libraryImported
-          ? "3D 모델 가져오기를 취소해 장면에 배치하지 않았습니다. 검증·저장된 모델은 보관함에 남아 있습니다."
-          : "3D 모델 가져오기를 취소했습니다. 장면과 라이브러리는 변경하지 않았습니다.";
+          ? "3D 모델 가져오기를 취소해 장면에 배치하지 않았어요. 검증·저장된 모델은 보관함에 남아 있어요."
+          : "3D 모델 가져오기를 취소했어요. 장면과 라이브러리는 변경하지 않았어요.";
         setError(skpFailureMessage);
         return false;
       }
@@ -569,8 +569,8 @@ export function createStudioBg3dModelImportActions(
           : importFailure instanceof StudioBg3dThreeOperationError
             ? importFailure.message
           : importController.signal.aborted
-            ? "3D 모델 가져오기를 취소했습니다. 장면과 라이브러리는 변경하지 않았습니다."
-            : "선택한 모델 중 하나가 변환·안전 검사 또는 기기 복잡도 기준을 통과하지 못해 아무 모델도 배치하지 않았습니다.";
+            ? "3D 모델 가져오기를 취소했어요. 장면과 라이브러리는 변경하지 않았어요."
+            : "선택한 모델 중 하나가 변환·안전 검사 또는 기기 복잡도 기준을 통과하지 못해 아무 모델도 배치하지 않았어요.";
       setError(skpFailureMessage);
       try {
         const entries = await listBg3dModelLibraryEntries();
@@ -605,7 +605,7 @@ export function createStudioBg3dModelImportActions(
             }
             : {
               status: "failed",
-              reason: skpFailureMessage ?? "편집 상태가 바뀌어 모델을 장면에 배치하지 않았습니다.",
+              reason: skpFailureMessage ?? "편집 상태가 바뀌어 모델을 장면에 배치하지 않았어요.",
             },
       )) ?? "skipped";
     }
@@ -620,11 +620,11 @@ export function createStudioBg3dModelImportActions(
     const session = modalAssetSessionRef.current;
     if (!session || !isModalAssetSessionCurrent(session)) return;
     if (isRestoringScene || sceneRestoreAbortRef.current !== null) {
-      setError("장면을 복원하는 중에는 모델을 삭제할 수 없습니다. 복원이 끝난 뒤 다시 시도해 주세요.");
+      setError("장면을 복원하는 중에는 모델을 삭제할 수 없어요. 복원이 끝난 뒤 다시 시도해 주세요.");
       return;
     }
     if (modelImportAbortRef.current !== null) {
-      setError("모델을 가져오는 중입니다. 가져오기가 끝난 뒤 삭제해 주세요.");
+      setError("모델을 가져오는 중이에요. 가져오기가 끝난 뒤 삭제해 주세요.");
       return;
     }
     if (placementSessionRef.current.phase === "preview") cancelCustomModelPlacement();
@@ -633,18 +633,18 @@ export function createStudioBg3dModelImportActions(
       if (thumbnailLeaseReleased) await thumbnailLeaseReleased;
     } catch {
       if (isModalAssetSessionCurrent(session)) {
-        setError("모델 미리보기 작업을 정리하지 못해 삭제를 시작하지 않았습니다. 다시 시도해 주세요.");
+        setError("모델 미리보기 작업을 정리하지 못해 삭제를 시작하지 않았어요. 다시 시도해 주세요.");
       }
       return;
     }
     if (!isModalAssetSessionCurrent(session)) return;
     if (captureInFlightRef.current || sceneRestoreAbortRef.current !== null) {
-      setError("렌더링 또는 장면 복원이 진행 중입니다. 작업이 끝난 뒤 삭제해 주세요.");
+      setError("렌더링 또는 장면 복원이 진행 중이에요. 작업이 끝난 뒤 삭제해 주세요.");
       return;
     }
     const destructiveLease = destructiveMutationGuardRef.current.begin();
     if (!destructiveLease) {
-      setError("다른 변경 작업이 진행 중이라 삭제를 시작하지 않았습니다. 잠시 후 다시 시도해 주세요.");
+      setError("다른 변경 작업이 진행 중이라 삭제를 시작하지 않았어요. 잠시 후 다시 시도해 주세요.");
       return;
     }
     let removalPreflightFailed = false;
@@ -690,7 +690,7 @@ export function createStudioBg3dModelImportActions(
               if (fallback !== null) clearTimeout(fallback);
               for (const cacheEntry of cacheEntries) {
                 try { cacheEntry.dispose(); }
-                catch { setError("모델 원본 삭제는 완료했지만 화면 자원을 모두 정리하지 못했습니다."); }
+                catch { setError("모델 원본 삭제는 완료했지만 화면 자원을 모두 정리하지 못했어요."); }
               }
             };
             // Prefer the next frame so the active render can release references,
@@ -727,7 +727,7 @@ export function createStudioBg3dModelImportActions(
       } catch {
         studioBg3dModalOperationCoordinator.commitIfCurrent(session, () => {
           setModelLibraryStatus("degraded");
-          setError("3D 모델 원본 삭제는 완료했지만 보관함 목록을 새로고침하지 못했습니다. 보관함을 다시 열어 주세요.");
+          setError("3D 모델 원본 삭제는 완료했지만 보관함 목록을 새로고침하지 못했어요. 보관함을 다시 열어 주세요.");
         });
       }
     } catch {
@@ -737,10 +737,10 @@ export function createStudioBg3dModelImportActions(
         setModelLibraryStatus("degraded");
       }
       setError(removalPreflightFailed
-        ? "자식 객체의 월드 변환을 보존할 수 없어 모델 원본 삭제를 시작하지 않았습니다."
+        ? "자식 객체의 월드 변환을 보존할 수 없어 모델 원본 삭제를 시작하지 않았어요."
         : deletionCommitted
-          ? "3D 모델 원본은 삭제했지만 장면 동기화를 완료하지 못했습니다. 보관함을 다시 열어 상태를 확인해 주세요."
-          : "3D 모델을 삭제하지 못했습니다. 원본을 유지했습니다. 잠시 후 다시 시도해 주세요.");
+          ? "3D 모델 원본은 삭제했지만 장면 동기화를 완료하지 못했어요. 보관함을 다시 열어 상태를 확인해 주세요."
+          : "3D 모델을 삭제하지 못했어요. 원본을 유지했어요. 잠시 후 다시 시도해 주세요.");
     } finally {
       destructiveMutationGuardRef.current.finish(destructiveLease);
       studioBg3dModalOperationCoordinator.commitIfCurrent(session, () => setDeletingModelId(null));

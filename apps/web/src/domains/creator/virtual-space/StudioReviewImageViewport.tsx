@@ -65,7 +65,7 @@ export function StudioReviewImageViewport({ renderWidth, renderHeight, label, ch
       {actions}
     </div>
     <p id={`${id}-hint`} className="text-sm leading-relaxed text-fg-2">
-      {bt("긴 원고는 폭을 맞춘 뒤 아래로 스크롤하며 확인하세요. 배율은 화면 폭을 기준으로 합니다.",
+      {bt("긴 원고는 폭을 맞춘 뒤 아래로 스크롤하며 확인하세요. 배율은 화면 폭을 기준으로 해요.",
         "Fit long manuscripts to the width and scroll down to review. Percentages are relative to the viewport width.")}
     </p>
     {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 원고 스크롤 영역은 키보드 이동을 위해 초점을 받는다. */}

@@ -170,14 +170,14 @@ describe("스토리월드 문서 읽기: 한도와 오류 안내", () => {
       caught = error;
     }
     expect(caught).toBeInstanceOf(Error);
-    expect(friendlyStoryworldFileError(caught)).toMatch(/읽을 수 없습니다/u);
+    expect(friendlyStoryworldFileError(caught)).toMatch(/읽을 수 없어요/u);
   });
 
   it.each([
-    [new Error("스토리월드 JSON은 1MB 이하여야 합니다."), /1MB 초과/u],
+    [new Error("스토리월드 JSON은 1MB 이하여야 해요."), /1MB 초과/u],
     [new Error("schemaVersion은 1 또는 2이어야 합니다."), /이 화면에서 저장한 설정 파일/u],
     [new Error("characters, facts, scenes는 배열이어야 합니다."), /빠졌거나 형식이 다른/u],
-    ["문자열 오류", /읽을 수 없습니다/u],
+    ["문자열 오류", /읽을 수 없어요/u],
   ])("불러오기 오류를 작가 언어로 바꾼다 (%#)", (caught, pattern) => {
     const message = friendlyStoryworldFileError(caught);
     expect(message).toMatch(pattern);

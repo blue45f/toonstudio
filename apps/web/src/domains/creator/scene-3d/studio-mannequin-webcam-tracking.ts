@@ -142,46 +142,46 @@ export function getStudioMannequinWebcamErrorMessage(
 
   if (stage === "camera") {
     if (name === "StudioMannequinInsecureContextError") {
-      return "웹캠은 보안 연결(HTTPS) 또는 localhost에서만 사용할 수 있습니다.";
+      return "웹캠은 보안 연결(HTTPS) 또는 localhost에서만 사용할 수 있어요.";
     }
     if (name === "StudioMannequinCameraUnavailableError") {
-      return "이 브라우저에서는 웹캠을 사용할 수 없습니다. 최신 브라우저에서 다시 시도해 주세요.";
+      return "이 브라우저에서는 웹캠을 사용할 수 없어요. 최신 브라우저에서 다시 시도해 주세요.";
     }
     if (name === "StudioMannequinCameraPermissionTimeoutError") {
-      return "동작 인식 엔진은 준비됐지만 카메라 권한 응답이 없습니다. 주소창의 카메라 권한을 확인한 뒤 다시 시도해 주세요.";
+      return "동작 인식 엔진은 준비됐지만 카메라 권한 응답이 없어요. 주소창의 카메라 권한을 확인한 뒤 다시 시도해 주세요.";
     }
     if (name === "NotAllowedError" || name === "SecurityError" || name === "PermissionDeniedError") {
-      return "카메라 권한이 차단되었습니다. 브라우저 주소창의 카메라 권한을 허용한 뒤 다시 시도해 주세요.";
+      return "카메라 권한이 차단됐어요. 브라우저 주소창의 카메라 권한을 허용한 뒤 다시 시도해 주세요.";
     }
     if (name === "NotFoundError" || name === "DevicesNotFoundError") {
-      return "사용할 수 있는 카메라를 찾지 못했습니다. 카메라 연결 상태를 확인해 주세요.";
+      return "사용할 수 있는 카메라를 찾지 못했어요. 카메라 연결 상태를 확인해 주세요.";
     }
     if (name === "NotReadableError" || name === "TrackStartError") {
-      return "다른 앱이 카메라를 사용 중입니다. 해당 앱을 닫고 다시 시도해 주세요.";
+      return "다른 앱이 카메라를 사용 중이에요. 해당 앱을 닫고 다시 시도해 주세요.";
     }
     if (name === "OverconstrainedError" || name === "ConstraintNotSatisfiedError") {
-      return "현재 카메라가 요청한 촬영 설정을 지원하지 않습니다. 다른 카메라로 다시 시도해 주세요.";
+      return "현재 카메라가 요청한 촬영 설정을 지원하지 않아요. 다른 카메라로 다시 시도해 주세요.";
     }
-    return "웹캠을 시작하지 못했습니다. 카메라 연결과 브라우저 권한을 확인해 주세요.";
+    return "웹캠을 시작하지 못했어요. 카메라 연결과 브라우저 권한을 확인해 주세요.";
   }
 
   if (stage === "tracking") {
-    return "영상에서 동작을 분석하는 중 오류가 발생했습니다. 웹캠을 다시 시작해 주세요.";
+    return "영상에서 동작을 분석하는 중 오류가 발생했어요. 웹캠을 다시 시작해 주세요.";
   }
 
   if (name === "StudioMannequinPoseModelTimeoutError") {
-    return "동작 인식 모델을 불러오는 데 시간이 오래 걸렸습니다. 네트워크를 확인하고 다시 시도해 주세요.";
+    return "동작 인식 모델을 불러오는 데 시간이 오래 걸렸어요. 네트워크를 확인하고 다시 시도해 주세요.";
   }
   if (name === "StudioMannequinPoseModelLoadError") {
-    return "동작 인식 모델을 불러오지 못했습니다. 네트워크 연결을 확인하고 다시 시도해 주세요.";
+    return "동작 인식 모델을 불러오지 못했어요. 네트워크 연결을 확인하고 다시 시도해 주세요.";
   }
   if (name === "StudioMannequinVisionWasmLoadError") {
-    return "브라우저가 동작 인식 엔진 파일을 불러오지 못했습니다. 페이지를 새로고침한 뒤 다시 시도해 주세요.";
+    return "브라우저가 동작 인식 엔진 파일을 불러오지 못했어요. 페이지를 새로고침한 뒤 다시 시도해 주세요.";
   }
   if (name === "StudioMannequinPoseEngineCreationError") {
-    return "선택한 동작 인식 엔진을 준비하지 못했습니다. 다른 탭을 닫고 페이지를 새로고침한 뒤 다시 시도해 주세요.";
+    return "선택한 동작 인식 엔진을 준비하지 못했어요. 다른 탭을 닫고 페이지를 새로고침한 뒤 다시 시도해 주세요.";
   }
-  return "실시간 동작 인식 엔진을 준비하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+  return "실시간 동작 인식 엔진을 준비하지 못했어요. 잠시 후 다시 시도해 주세요.";
 }
 
 /**

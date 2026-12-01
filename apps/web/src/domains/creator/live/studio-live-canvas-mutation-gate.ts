@@ -71,7 +71,7 @@ export function gateStudioCanvasMutation(
   if (!pageId) {
     return {
       ok: false,
-      reason: "페이지를 확인할 수 없어 편집을 시작하지 않았습니다.",
+      reason: "페이지를 확인할 수 없어 편집을 시작하지 않았어요.",
       lock: {
         resource: "page:",
         claimId: "invalid",
@@ -120,7 +120,7 @@ export function gateStudioCanvasMutation(
     const who = decision.lock.owner.displayName?.trim() || "다른 편집자";
     return {
       ok: false,
-      reason: `${who}가 이 영역을 편집 중이라 ${verb}할 수 없습니다. 잠금이 풀릴 때까지 기다려 주세요.`,
+      reason: `${who}가 이 영역을 편집 중이라 ${verb}할 수 없어요. 잠금이 풀릴 때까지 기다려 주세요.`,
       lock: decision.lock,
       intent: input.intent,
     };

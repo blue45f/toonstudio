@@ -113,7 +113,7 @@ export function StudioInspectorMultiSelectionSection({
         <div className="min-w-0">
           <p className="text-xs font-extrabold tracking-tight text-fg">선택 묶음 작업</p>
           <p className="mt-0.5 text-[0.6875rem] leading-relaxed text-fg-3">
-            공통 선 색상과 배치·순서·이름 작업을 선택 전체에 한 번에 적용합니다.
+            선 색상, 배치, 순서, 이름 바꾸기를 선택한 요소 전체에 한 번에 적용해요.
           </p>
         </div>
         <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-[0.6875rem] font-bold tabular-nums text-accent">
@@ -207,10 +207,10 @@ export function StudioInspectorMultiSelectionSection({
             ) : null}
             <p className="text-[0.6rem] leading-snug text-fg-3">
               {strokeColorState.mixed
-                ? "서로 다른 선 상태입니다. 새 색을 고르면 선택한 요소에 동일하게 적용됩니다."
+                ? "선 상태가 서로 달라요. 새 색을 고르면 선택한 요소에 똑같이 적용돼요."
                 : strokeColorState.includesNone
-                  ? "선이 없는 요소들입니다. 색을 고르면 선 두께 3px로 시작합니다."
-                  : "선 색상을 선택 묶음 전체에서 함께 변경합니다."}
+                  ? "선이 없는 요소예요. 색을 고르면 3px 두께의 선으로 시작해요."
+                  : "선택한 요소 전체의 선 색상을 함께 바꿔요."}
             </p>
             {strokeColorState.lockedCount > 0 ? (
               <p className="text-[0.6rem] leading-snug text-fg-3" data-testid="studio-multi-selection-locked-note">

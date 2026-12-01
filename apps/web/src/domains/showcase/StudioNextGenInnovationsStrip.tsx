@@ -38,7 +38,7 @@ const INNOVATION_CARDS: readonly NextGenInnovationCardSpec[] = [
     title: { ko: "시각 기억 기반 무한 캔버스 히스토리", en: "Visual-Memory Infinite Canvas History" },
     spriteAlt: { ko: "무한 캔버스 히스토리 OPFS WAL 스프라이트", en: "Infinite canvas history OPFS WAL sprite" },
     summary: {
-      ko: "최근 20단계는 RAM에서 즉시 되돌리고 초과 이력은 델타 압축해 OPFS WAL로 무제한 스필합니다. 강제 새로고침 뒤에도 CRC-32·SHA-256 검증으로 0손실 복구합니다.",
+      ko: "최근 20단계는 RAM에서 즉시 되돌리고 초과 이력은 델타 압축해 OPFS WAL로 무제한 스필해요. 강제 새로고침 뒤에도 CRC-32·SHA-256 검증으로 0손실 복구해요.",
       en: "Keeps 20 hot undo steps in RAM and spills older deltas to OPFS WAL indefinitely, recovering with zero loss after forced reloads via CRC-32 and SHA-256 verification.",
     },
     technicalNote: {
@@ -62,7 +62,7 @@ const INNOVATION_CARDS: readonly NextGenInnovationCardSpec[] = [
     title: { ko: "크로스-미디어 IP 자동 변환기", en: "Cross-Media IP Auto-Transformer" },
     spriteAlt: { ko: "크로스-미디어 IP 변환 파이프라인 스프라이트", en: "Cross-media IP transformer pipeline sprite" },
     summary: {
-      ko: "웹툰 원고 한 편을 Remotion 숏폼 트레일러, 3D 씬, Unity·Unreal·Godot·Phaser 게임 에셋으로 자동 변환합니다. 3단계 LOD, 4/8방향 아틀라스, Ink·Yarn 대사 JSON을 생성합니다.",
+      ko: "웹툰 원고 한 편을 Remotion 숏폼 트레일러, 3D 씬, Unity·Unreal·Godot·Phaser 게임 소재로 자동 변환해요. 3단계 LOD, 4/8방향 아틀라스, Ink·Yarn 대사 JSON을 생성해요.",
       en: "Transforms one webtoon episode into Remotion trailers, 3D scenes, and Unity, Unreal, Godot and Phaser assets with 3-tier LODs, 4/8-way atlases, and Ink/Yarn dialogue JSON.",
     },
     technicalNote: {
@@ -86,7 +86,7 @@ const INNOVATION_CARDS: readonly NextGenInnovationCardSpec[] = [
     title: { ko: "작화 증명 · 권리 BOM 저작권 원장", en: "Human Craft Proof & Rights BOM Ledger" },
     spriteAlt: { ko: "작화 증명과 권리 BOM 저작권 원장 스프라이트", en: "Human craft proof and Rights BOM ledger sprite" },
     summary: {
-      ko: "수작업 획 비중을 기록하는 인간 작화 증명서, 외주·시사 유출을 추적하는 비가시적 포렌식 워터마크, 출고 전 에셋 라이선스를 검증하는 권리 BOM 원장을 통합했습니다.",
+      ko: "수작업 획 비중을 기록하는 인간 작화 증명서, 외주·시사 유출을 추적하는 비가시적 포렌식 워터마크, 출고 전 소재 라이선스를 검증하는 권리 BOM 원장을 통합했어요.",
       en: "Combines Human Craft Certificates for hand-drawn stroke share, Stealth Forensic Watermarks for leak tracing, and pre-export Rights BOM license verification.",
     },
     technicalNote: {
@@ -98,7 +98,7 @@ const INNOVATION_CARDS: readonly NextGenInnovationCardSpec[] = [
       "apps/web/src/domains/creator/studio-asset-rights-manifest.ts",
     ],
     experienceHref: "/studio/assets",
-    experienceLabel: { ko: "권리 BOM · 에셋 허브", en: "Open Rights BOM & Assets" },
+    experienceLabel: { ko: "권리 BOM · 소재 허브", en: "Open Rights BOM & Assets" },
   },
   {
     id: "live-palette",
@@ -110,7 +110,7 @@ const INNOVATION_CARDS: readonly NextGenInnovationCardSpec[] = [
     title: { ko: "실시간 7밴드 분광 안료 혼색(KM7)", en: "Real-Time 7-Band Spectral Pigment Mixing (KM7)" },
     spriteAlt: { ko: "실시간 7밴드 분광 안료 팔레트 스프라이트", en: "Real-time 7-band spectral pigment palette sprite" },
     summary: {
-      ko: "420–670nm 7밴드를 vec4<f32> 2레지스터로 패킹한 100% 클린룸 Kubelka-Munk WGSL 커널입니다. 외부 독점 LUT 없이 감산 혼색과 광학 글레이징을 실시간 연산합니다.",
+      ko: "420–670nm 7밴드를 vec4<f32> 2레지스터로 패킹한 100% 클린룸 Kubelka-Munk WGSL 커널이에요. 외부 독점 LUT 없이 감산 혼색과 광학 글레이징을 실시간 연산해요.",
       en: "Clean-room 420-670nm 7-band Kubelka-Munk WGSL kernel packed into two vec4<f32> SIMD registers, computing subtractive pigment mixing and glazing without proprietary LUTs.",
     },
     technicalNote: {
@@ -130,7 +130,7 @@ const STRIP_COPY = {
   ko: {
     eyebrow: "CORE STUDIO ARCHITECTURE",
     heading: "저장소 구현 4대 핵심 아키텍처",
-    subtitle: "저장소에 실제 구현·연결된 4대 핵심 엔진입니다. 카드별 상세 보기로 실제 모듈 경로와 구현 구조를 바로 확인할 수 있습니다.",
+    subtitle: "저장소에 실제 구현·연결된 4대 핵심 엔진이에요. 카드별 상세 보기로 실제 모듈 경로와 구현 구조를 바로 확인할 수 있어요.",
     toggleOpen: "구현 모듈·구조 보기",
     toggleClose: "구현 상세 접기",
     modulesLabel: "실제 저장소 모듈",

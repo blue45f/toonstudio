@@ -302,7 +302,7 @@ describe("래스터 인터체인지 — encode→sniff→decode 왕복", () => {
 
   it("비표준 비트필드 마스크는 한국어 오류로 거부한다", () => {
     expect(() => decodeStudioRasterInterchange(bitfieldsBmp({ redMask: 0x0000_00ff, alphaMask: 0 })))
-      .toThrow("표준 BGRA 마스크의 32-bit BI_BITFIELDS BMP만 지원합니다.");
+      .toThrow("표준 BGRA 마스크의 32-bit BI_BITFIELDS BMP만 지원해요.");
   });
 
   it("id 필드가 있는 bottom-left 원점 24-bit TGA를 손으로 만든 바이트로 디코드한다", () => {
@@ -369,7 +369,7 @@ describe("래스터 인터체인지 — encode→sniff→decode 왕복", () => {
     expect(() => decodeStudioRasterInterchange(encoded.bytes, "bmp"))
       .toThrow(StudioRasterInterchangeError);
     expect(() => decodeStudioRasterInterchange(encoded.bytes, "bmp"))
-      .toThrow("파일 내용은 .qoi인데 .bmp로 지정되었습니다.");
+      .toThrow("파일 내용은 .qoi인데 .bmp로 지정됐어요.");
   });
 
   it("캔버스 accept 문자열의 모든 래스터 확장자가 디코더 포맷으로 라우팅된다", () => {
@@ -1245,7 +1245,7 @@ describe("VRM 가져오기 검증", () => {
     expectKoreanRejection(
       makeGlb({ asset: { version: "2.0" } }),
       "glb-vrm-extension-missing",
-      "VRM 확장(VRM 또는 VRMC_vrm)이 없습니다",
+      "VRM 확장(VRM 또는 VRMC_vrm)이 없어요",
     );
     expectKoreanRejection(encoder.encode("clearly-not-a-glb-container"), "glb-magic-invalid", "GLB 'glTF' 헤더");
     const truncatedLength = makeGlb({ asset: { version: "2.0" }, extensions: { VRM: {} } });

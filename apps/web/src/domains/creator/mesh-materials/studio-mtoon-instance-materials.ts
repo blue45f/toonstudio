@@ -13,11 +13,11 @@ function ownedMToon(material: Material): UpdatableMToon | null {
   const branded = ("isMToonMaterial" in material && material.isMToonMaterial === true)
     || ("isMToonNodeMaterial" in material && material.isMToonNodeMaterial === true);
   if (!identity) {
-    if (branded) throw new Error("MToon 재질의 승인된 런타임과 shader 계약을 확인하지 못했습니다.");
+    if (branded) throw new Error("MToon 재질의 승인된 런타임과 shader 계약을 확인하지 못했어요.");
     return null;
   }
   if (!hasMToonUpdate(material)) {
-    throw new Error("MToon 재질의 인스턴스 갱신 계약이 올바르지 않습니다.");
+    throw new Error("MToon 재질의 인스턴스 갱신 계약이 올바르지 않아요.");
   }
   return material;
 }
@@ -32,7 +32,7 @@ export function synchronizeStudioMToonMaterialOverride(material: Material): bool
 
 /** caller는 clone의 editable bindings만 전달한다. 같은 재질이 여러 mesh에서 쓰여도 한 번만 갱신한다. */
 export function updateStudioMToonInstanceMaterials(materials: Iterable<Material>, deltaSeconds: number): void {
-  if (!Number.isFinite(deltaSeconds) || deltaSeconds < 0) throw new Error("MToon 인스턴스 시간은 유한한 0 이상의 값이어야 합니다.");
+  if (!Number.isFinite(deltaSeconds) || deltaSeconds < 0) throw new Error("MToon 인스턴스 시간은 유한한 0 이상의 값이어야 해요.");
   const accepted: UpdatableMToon[] = [], seen = new Set<Material>();
   for (const material of materials) {
     if (seen.has(material)) continue;

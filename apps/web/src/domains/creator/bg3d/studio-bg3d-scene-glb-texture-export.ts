@@ -7,10 +7,10 @@ import { CanvasTexture, CompressedTexture, DataTexture, FloatType, HalfFloatType
 export type StudioBg3dSceneGlbTextureEngine = "webgl" | "webgpu";
 export class StudioBg3dSceneGlbTextureExportError extends Error {
   constructor(readonly code: "aborted" | "texture-unavailable" | "gpu-unavailable" | "decode-failed" | "disposed", readonly reason: string) {
-    super(code === "aborted" ? "장면 텍스처 저장을 취소했습니다."
-      : code === "gpu-unavailable" ? "같은 렌더 엔진에서 텍스처를 원본 해상도로 읽을 GPU를 준비하지 못했습니다."
-      : code === "disposed" ? "이미 정리된 장면 텍스처 내보내기를 다시 사용할 수 없습니다."
-      : "텍스처를 같은 해상도와 색으로 PNG에 보존하지 못했습니다.");
+    super(code === "aborted" ? "장면 텍스처 저장을 취소했어요."
+      : code === "gpu-unavailable" ? "같은 렌더 엔진에서 텍스처를 원본 해상도로 읽을 GPU를 준비하지 못했어요."
+      : code === "disposed" ? "이미 정리된 장면 텍스처 내보내기를 다시 사용할 수 없어요."
+      : "텍스처를 같은 해상도와 색으로 PNG에 보존하지 못했어요.");
     this.name = "StudioBg3dSceneGlbTextureExportError";
   }
 }
@@ -312,7 +312,7 @@ export async function createStudioBg3dSceneGlbTextureExport(scene: Object3D, opt
         }
         owned.clear(); pending.clear();
         try { await decoder?.dispose(); } catch (error) { failures.push(error); }
-        if (failures.length > 0) throw new AggregateError(failures, "개인 텍스처 내보내기 자원 정리에 실패했습니다.");
+        if (failures.length > 0) throw new AggregateError(failures, "개인 텍스처 내보내기 자원 정리에 실패했어요.");
       })();
     }
     return disposal;

@@ -179,7 +179,7 @@ const replaceColor: StudioFilterGalleryEffectDef = {
   category: "color",
   label: "색 바꾸기",
   description:
-    "기준 색(최대 5개)과 비슷한 색을 허용 범위와 경계 부드러움만큼 골라 색상·채도·명도를 옮기거나, 기준 색 1 이 대상 색이 되도록 명암을 살려 바꿉니다(알파 유지).",
+    "기준 색(최대 5개)과 비슷한 색을 허용 범위와 경계 부드러움만큼 골라 색상·채도·명도를 옮기거나, 기준 색 1 이 대상 색이 되도록 명암을 살려 바꿔요(알파 유지).",
   references: ["ibisPaint X · 색 바꾸기(Replace Color)", "Photopea · 색상 대체(Replace Color)"],
   params: [
     RC_COUNT, ...RC_COLORS, RC_FUZZINESS, RC_FALLOFF, RC_MODE, RC_HUE, RC_SATURATION, RC_LIGHTNESS, RC_TARGET,

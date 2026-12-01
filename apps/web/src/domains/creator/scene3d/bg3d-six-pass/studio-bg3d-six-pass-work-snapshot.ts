@@ -37,19 +37,19 @@ export async function restoreStudioFrozenSixPassSnapshot(work: Record<string, un
       if (!record(ref) || ref.manifestHash !== hashStudioBg3dSixPassBundleManifest(manifest) || ref.renderRevisionId !== manifest.renderRevisionId
         || ref.elementId !== anchor.id || ref.role !== "main-line" || ref.bundleId !== bundle.bundleId || !stage
         || studioShared3dStageEntryAsDocument(stage,bundle.bundleId)?.background.sourceHash !== manifest.scene.contentHash)
-        throw new Error("고정 6패스의 원고·공유 Stage·봉인 참조가 다릅니다.");
+        throw new Error("고정 6패스의 원고·공유 Stage·봉인 참조가 달라요.");
       const current = parseStudioBg3dSceneDocument(JSON.stringify(anchor.bg3dScene));
       if (current && hashStudioShared3dStageBackground(current) === manifest.scene.contentHash) continue;
       signal?.throwIfAborted();
       const bytes = await read(manifest);
       signal?.throwIfAborted();
-      if (!bytes) throw new Error("고정 6패스의 장면 원본을 다시 받을 수 없습니다.");
+      if (!bytes) throw new Error("고정 6패스의 장면 원본을 다시 받을 수 없어요.");
       verifyStudioBg3dSixPassBundleSceneBytes(manifest,bytes,"work");
       const text = new TextDecoder("utf-8",{fatal:true}).decode(bytes);
       const source = parseStudioBg3dSceneDocument(text);
       if (!source || hashStudioShared3dStageBackground(source) !== manifest.scene.contentHash
         || hashStudioBg3dSixPassCanonicalJson(anchor.bg3dScene) !== hashStudioBg3dSixPassCanonicalJson(JSON.parse(text)))
-        throw new Error("원고의 고정 컷 내용이 봉인된 6패스 장면과 다릅니다.");
+        throw new Error("원고의 고정 컷 내용이 봉인된 6패스 장면과 달라요.");
       elements[i] = {...anchor,bg3dScene:source};
       pageChanged = true;
     }

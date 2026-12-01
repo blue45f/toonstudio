@@ -43,7 +43,7 @@ export function AuthSplitLayout({
           </div>
           <p className="mt-4 hidden max-w-md font-display text-[1.55rem] font-semibold leading-snug tracking-[-0.02em] sm:block">
             {bt(
-              "상상하는 모든 이야기가, 여기서 작품이 됩니다",
+              "상상하는 모든 이야기가, 여기서 작품이 돼요",
               "Every story you imagine becomes a work here"
             )}
           </p>

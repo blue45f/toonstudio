@@ -246,7 +246,7 @@ export function resolveTipProfile(program: BrushStudioV6MaterialProgram): BrushS
   const laneCount = Math.round(bounded(t.bristleStrands, 8, 128));
   const maxPatternMarks = ["pattern-dot-tone", "pattern-cross-hatch", "pattern-brick"].includes(patternId) ? 169 : patternId === "pattern-weave" ? 338 : patternId === "pattern-stitch" ? 1 : nativeVectorPattern ? 18 : 6;
   const pigmentProvider = brushStudioV6PigmentProviderForNode(program.slots.pigment);
-  if (!pigmentProvider) throw new Error(`안료 노드 ${program.slots.pigment}는 제품 재료 엔진에 연결되지 않았습니다.`);
+  if (!pigmentProvider) throw new Error(`안료 노드 ${program.slots.pigment}는 제품 재료 엔진에 연결되지 않았어요.`);
   const palette = materialPaletteCache.get(t.primaryColor, t.secondaryColor, pigmentProvider.id);
   const profile: BrushStudioV6ResolvedTipProfile = Object.freeze({
     enhancedAdapters, pickup, smudgeAdapter, size, mode, spacing, step, seed, physics,

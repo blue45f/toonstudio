@@ -226,7 +226,7 @@ describe("importModelFiles with AI use chosen on the rights form", () => {
     expect(h.context.setSurfaceSnapStatus).not.toHaveBeenCalled();
     expect(runtime.deleteStored).not.toHaveBeenCalled();
     expect(runtime.list).toHaveBeenCalledOnce();
-    expect(h.context.setError).toHaveBeenLastCalledWith(expect.stringContaining("검증·저장된 모델은 보관함에 남아 있습니다"));
+    expect(h.context.setError).toHaveBeenLastCalledWith(expect.stringContaining("검증·저장된 모델은 보관함에 남아 있어요"));
     expect(h.context.modelImportAbortRef.current).toBeNull();
     expect(h.context.setIsUploadingModel.mock.calls).toEqual([[true], [false]]);
     expect(h.context.setModelImportProgress).toHaveBeenLastCalledWith(null);
@@ -488,7 +488,7 @@ describe("importModelFiles with AI use chosen on the rights form", () => {
     const committed = await h.actions().importModelFiles([file("prop.glb")], AI_RIGHTS);
 
     expect(committed).toBe(false);
-    expect(h.context.setError).toHaveBeenLastCalledWith(expect.stringContaining("아무 모델도 배치하지 않았습니다"));
+    expect(h.context.setError).toHaveBeenLastCalledWith(expect.stringContaining("아무 모델도 배치하지 않았어요"));
     expect(runtime.persistAi).not.toHaveBeenCalled();
     expect(h.context.setSurfaceSnapStatus).not.toHaveBeenCalled();
   });
@@ -636,7 +636,7 @@ describe("SketchUp 모듈 대기 중 import action의 현재 요청·UI 소유�
     expect(skp.begin).not.toHaveBeenCalled(); expect(skp.complete).not.toHaveBeenCalled();
     expect(runtime.convert).not.toHaveBeenCalled(); expect(runtime.importVerified).not.toHaveBeenCalled();
     expect(h.context.replaceCanonicalDocumentState).not.toHaveBeenCalled();
-    expect(h.context.setError).toHaveBeenLastCalledWith("3D 모델 가져오기를 취소했습니다. 장면과 라이브러리는 변경하지 않았습니다.");
+    expect(h.context.setError).toHaveBeenLastCalledWith("3D 모델 가져오기를 취소했어요. 장면과 라이브러리는 변경하지 않았어요.");
     expect(h.context.setSurfaceSnapStatus).not.toHaveBeenCalled(); expect(runtime.persistAi).not.toHaveBeenCalled();
     expect(h.context.modelImportAbortRef.current).toBeNull(); expect(h.context.setIsUploadingModel).toHaveBeenLastCalledWith(false);
     expect(h.context.setModelImportProgress).toHaveBeenLastCalledWith(null);
@@ -667,7 +667,7 @@ describe("SketchUp 모듈 대기 중 import action의 현재 요청·UI 소유�
     expect(failure.message).toBe("skp-runtime-load-failed"); expect(skp.begin).not.toHaveBeenCalled();
     expect(runtime.convert).not.toHaveBeenCalled(); expect(runtime.importVerified).not.toHaveBeenCalled();
     expect(h.context.replaceCanonicalDocumentState).not.toHaveBeenCalled(); expect(h.context.setSurfaceSnapStatus).not.toHaveBeenCalled();
-    expect(h.context.setError).toHaveBeenLastCalledWith(expect.stringContaining("아무 모델도 배치하지 않았습니다"));
+    expect(h.context.setError).toHaveBeenLastCalledWith(expect.stringContaining("아무 모델도 배치하지 않았어요"));
     expect(h.context.modelImportAbortRef.current).toBeNull(); expect(h.context.setIsUploadingModel).toHaveBeenLastCalledWith(false);
   });
 });

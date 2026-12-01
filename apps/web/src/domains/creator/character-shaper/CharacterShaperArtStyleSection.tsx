@@ -70,7 +70,7 @@ export function CharacterShaperArtStyleSection({
   return (
     <InspectorSection
       title="화풍 팩 · 27채널 색 조화"
-      hint="8종 장르 화풍을 실시간 3D 셰이더에 바로 입히고, 기본 색에서 파생된 27채널 OKLab 조화 색상을 확인·적용합니다."
+      hint="8종 장르 화풍을 실시간 3D 셰이더에 바로 입히고, 기본 색에서 파생된 27채널 OKLab 조화 색상을 확인·적용해요."
       collapsible
       defaultOpen={defaultOpen}
     >
@@ -141,7 +141,7 @@ export function CharacterShaperArtStyleSection({
             className="space-y-2 rounded-lg border border-line/70 bg-panel p-2"
           >
             <p className="text-[0.64rem] font-semibold text-fg-2 [word-break:keep-all]">
-              {selectedPack.labelKo} 추천 팔레트 · 누르면 바로 칠합니다
+              {selectedPack.labelKo} 추천 팔레트 · 누르면 바로 칠해요
             </p>
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5">

@@ -183,7 +183,7 @@ export function synthesizeNonDestructiveDraftArtifact(
         estimatedCreditsUsed: job.estimatedCredits,
         warnings:
           job.privacy === "local"
-            ? ["기기 내 비파괴 초안으로 생성했습니다. 적용 전 내용을 확인해 주세요."]
+            ? ["기기 내 비파괴 초안으로 생성했어요. 적용 전 내용을 확인해 주세요."]
             : [],
       },
       artifact: {
@@ -191,7 +191,7 @@ export function synthesizeNonDestructiveDraftArtifact(
         kind: "text",
         title: `${meta.labelKo} 초안`,
         textDraft,
-        notes: ["적용 시 새 메모/대사 초안 요소로 삽입되며 기존 원고를 덮어쓰지 않습니다."],
+        notes: ["적용 시 새 메모/대사 초안 요소로 삽입되며 기존 원고를 덮어쓰지 않아요."],
       },
     };
   }
@@ -219,7 +219,7 @@ export function synthesizeNonDestructiveDraftArtifact(
       estimatedCreditsUsed: job.estimatedCredits,
       warnings:
         job.privacy === "local"
-          ? ["기기 내 비파괴 초안 미리보기입니다. 승인 후 새 사본 레이어로 삽입됩니다."]
+          ? ["기기 내 비파괴 초안 미리보기예요. 승인 후 새 사본 레이어로 삽입돼요."]
           : [],
     },
     artifact: {
@@ -229,7 +229,7 @@ export function synthesizeNonDestructiveDraftArtifact(
       dataUrl,
       width,
       height,
-      notes: ["승인 후 적용하면 원본 위에 새 사본 레이어로 추가됩니다."],
+      notes: ["승인 후 적용하면 원본 위에 새 사본 레이어로 추가돼요."],
     },
   };
 }
@@ -270,7 +270,7 @@ export function parsePersistedQueuePayload(
         type: "fail",
         at: recoveredAt,
         code: "SESSION_INTERRUPTED",
-        message: "이전 세션이 종료되어 작업이 중단되었습니다. 다시 생성으로 이어갈 수 있어요.",
+        message: "이전 세션이 종료되어 작업이 중단됐어요. 다시 생성으로 이어갈 수 있어요.",
       });
     }
     return job;

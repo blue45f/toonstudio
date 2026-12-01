@@ -125,7 +125,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
   const [quickPreviewRecord, setQuickPreviewRecord] =
     useState<CreatorMarketplaceResourceRecord | null>(null);
   const marketBrowseDescription = t(
-    "웹툰 템플릿, 2D·3D 에셋, 브러시, 팔레트와 필터를 제작 목적과 사용권으로 찾아보세요.",
+    "웹툰 템플릿, 2D·3D 소재, 브러시, 팔레트와 필터를 제작 목적과 사용권으로 찾아보세요.",
     "Find webtoon templates, 2D/3D assets, brushes, palettes, and filters by production purpose and license.",
   );
   const [searchParams, setSearchParams] = useSearchParams();
@@ -297,7 +297,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
             <div data-ink-enter="rise">
               <p className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-3">
                 <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
-                {t("에셋 카탈로그", "Asset catalog")}
+                {t("소재 카탈로그", "Asset catalog")}
               </p>
               <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-fg [word-break:keep-all] sm:text-3xl">
                 {pageTitle}
@@ -403,7 +403,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
           >
             <p className="text-sm font-medium text-fg tabular-nums">
               {t(
-                `선택한 에셋 ${compareCount}/${MARKET_COMPARE_MAX_ITEMS}개`,
+                `선택한 소재 ${compareCount}/${MARKET_COMPARE_MAX_ITEMS}개`,
                 `Selected assets ${compareCount}/${MARKET_COMPARE_MAX_ITEMS}`,
               )}
             </p>
@@ -457,10 +457,10 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
               {MARKET_LICENSES.map((license) => <option key={license.license} value={license.license}>{license.label}</option>)}
             </select>
           </label>
-          <p className="mt-2 text-xs leading-5 text-fg-2">{t("무료 여부와 상업 이용 조건은 다릅니다. 사용하기 전에 상세 화면에서 이용 조건을 확인하세요.", "Free materials can have different commercial-use terms. Check the usage terms on the detail page before using them.")}</p>
+          <p className="mt-2 text-xs leading-5 text-fg-2">{t("무료 여부와 상업 이용 조건은 달라요. 사용하기 전에 상세 화면에서 이용 조건을 확인하세요.", "Free materials can have different commercial-use terms. Check the usage terms on the detail page before using them.")}</p>
         <section aria-labelledby="market-work-family-title" className="mt-4 max-sm:hidden">
           <h2 id="market-work-family-title" className="text-sm font-semibold text-fg">{t("어떤 리소스가 필요한가요?", "What kind of resource do you need?")}</h2>
-          <p className="mt-1 text-xs text-fg-2 max-sm:sr-only">{t("한 번 선택하면 그 작업군에 필요한 세부 카테고리만 아래에 보여줍니다.", "Once selected, only the subcategories for that work family are shown below.")}</p>
+          <p className="mt-1 text-xs text-fg-2 max-sm:sr-only">{t("한 번 선택하면 그 작업군에 필요한 세부 카테고리만 아래에 보여줘요.", "Once selected, only the subcategories for that work family are shown below.")}</p>
           <MarketFamilyPicker
             className="mt-2.5"
             labelledBy="market-work-family-title"
@@ -573,7 +573,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
               <div className="market-browse-menu-body">
                 <MarketNavHeader />
                 <nav aria-label={t("원고와 리서치 도구", "Manuscript and research tools")} className="flex flex-wrap gap-2">
-                  <Link href="/studio/assets" className={buttonClass({ variant: "outline", size: "sm" })}>{t("원고의 소재 보관함", "Manuscript assets")}</Link>
+                  <Link href="/studio/assets" className={buttonClass({ variant: "outline", size: "sm" })}>{t("원고의 작품 재료", "Manuscript assets")}</Link>
                   <Link href="/studio/brushes" className={buttonClass({ variant: "outline", size: "sm" })}>{t("브러시 만들기", "Create brushes")}</Link>
                   <Link href="/research" className={buttonClass({ variant: "outline", size: "sm" })}>{t("리서치 데스크", "Research desk")}</Link>
                   <Link href="/learn/paths/visual-finish" className={buttonClass({ variant: "outline", size: "sm" })}>{t("선화·채색 실습", "Line-art & coloring practice")}</Link>
@@ -640,7 +640,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
           <div role="alert" className="mt-8 rounded-2xl border border-warn/30 bg-warn/5 p-8 text-center sm:p-12">
             <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-warn/10 text-warn"><AlertTriangle className="size-6" aria-hidden="true" /></div>
             <h2 className="mt-4 text-base font-bold text-fg">{t("리소스를 불러올 수 없어요", "Resources could not be loaded")}</h2>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-fg-2">{t("일시적인 네트워크 문제이거나 서버에 장애가 발생했을 수 있어요. 현재 조건은 유지되므로 다시 시도해도 됩니다.", "This may be a temporary network issue or a server problem. Your current filters are kept, so feel free to try again.")}</p>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-fg-2">{t("일시적인 네트워크 문제이거나 서버에 장애가 발생했을 수 있어요. 현재 조건은 유지되므로 다시 시도해도 돼요.", "This may be a temporary network issue or a server problem. Your current filters are kept, so feel free to try again.")}</p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3"><button type="button" onClick={page.reload} className={buttonClass({ variant: "solid", size: "sm" })}><RefreshCw className="mr-1.5 size-3.5" aria-hidden="true" />{t("다시 시도", "Try again")}</button><Link href="/studio" className={buttonClass({ variant: "outline", size: "sm" })}>{t("Studio로 이동", "Go to Studio")}</Link></div>
           </div>
         ) : null}
@@ -648,7 +648,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
         {hasInvalidQuery || (page.error && page.items.length === 0) ? null : (
           <>
             <h2 className="sr-only">{t("탐색 결과", "Browse results")}</h2>
-            {page.loading ? <p role="status" className="sr-only">{t("마켓 탐색 결과를 불러오는 중입니다.", "Loading market browse results.")}</p> : null}
+            {page.loading ? <p role="status" className="sr-only">{t("마켓 탐색 결과를 불러오는 중이에요.", "Loading market browse results.")}</p> : null}
             <ul
               key={`${activeKind ?? "all"}-${activeLicense ?? "all"}-${query.tag ?? ""}-${displaySort}-${layout}`}
               aria-busy={page.loading || undefined}
@@ -667,7 +667,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                 ) : activeKind ? (
                   <><div className="mx-auto flex size-11 items-center justify-center rounded-[10px] bg-accent-soft text-accent">{(() => { const Icon = marketKindMeta(activeKind).icon; return <Icon className="size-5" aria-hidden="true" />; })()}</div><h2 className="mt-4 text-base font-semibold text-fg [word-break:keep-all]">{t(`아직 이 조건에 맞는 ${marketKindMeta(activeKind).label}이 없어요`, `No ${marketKindMeta(activeKind).label} matches these conditions yet`)}</h2><p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-fg-2 [word-break:keep-all]">{t("세부 카테고리를 바꾸거나 Studio에서 만든 리소스를 첫 번째로 공유해 보세요.", "Try a different subcategory, or be the first to share a resource you made in Studio.")}</p><div className="mt-6 flex flex-wrap justify-center gap-2.5"><Link href="/studio?assetMarket=community&communityView=share" className={buttonClass({ variant: "solid", size: "sm", className: "rounded-[8px]" })}><Upload className="mr-1.5 size-3.5" aria-hidden="true" />{t("Studio에서 공유하기", "Share from Studio")}</Link><button type="button" onClick={() => patchParams({ kind: null, tag: null })} className={buttonClass({ variant: "outline", size: "sm", className: "rounded-[8px]" })}>{t("전체 리소스 보기", "View all resources")}</button></div></>
                 ) : (
-                  <><div className="mx-auto flex size-11 items-center justify-center rounded-[10px] bg-raised text-fg-3"><PackageSearch className="size-5" aria-hidden="true" /></div><h2 className="mt-4 text-base font-semibold text-fg [word-break:keep-all]">{t("조건에 맞는 공유 리소스가 없어요", "No shared resources match these conditions")}</h2><p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-fg-2 [word-break:keep-all]">{t("공개 마켓에 없는 소재는 기본 무료 제작 소재에서 찾아보세요. 회원가입 없이 원본 파일과 사용 조건을 확인할 수 있습니다.", "For materials not on the public market, try the built-in free production materials. You can check source files and terms without signing up.")}</p><div className="mt-6 flex flex-wrap justify-center gap-2.5"><Link href="/studio/assets?view=essentials" className={buttonClass({ variant: "solid", size: "sm", className: "rounded-[8px]" })}>{t("기본 무료 소재 사용하기", "Use built-in free materials")}</Link><Link href="/studio?assetMarket=community&communityView=share" className={buttonClass({ variant: "outline", size: "sm", className: "rounded-[8px]" })}><Upload className="mr-1.5 size-3.5" aria-hidden="true" />{t("Studio에서 첫 리소스 공유하기", "Share your first resource from Studio")}</Link>{hasActiveFilters ? <button type="button" onClick={resetFilters} className={buttonClass({ variant: "outline", size: "sm", className: "rounded-[8px]" })}><RotateCcw className="mr-1.5 size-3.5" aria-hidden="true" />{t("모든 조건 초기화", "Reset all filters")}</button> : null}</div></>
+                  <><div className="mx-auto flex size-11 items-center justify-center rounded-[10px] bg-raised text-fg-3"><PackageSearch className="size-5" aria-hidden="true" /></div><h2 className="mt-4 text-base font-semibold text-fg [word-break:keep-all]">{t("조건에 맞는 공유 리소스가 없어요", "No shared resources match these conditions")}</h2><p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-fg-2 [word-break:keep-all]">{t("공개 마켓에 없는 소재는 기본 무료 제작 소재에서 찾아보세요. 회원가입 없이 원본 파일과 사용 조건을 확인할 수 있어요.", "For materials not on the public market, try the built-in free production materials. You can check source files and terms without signing up.")}</p><div className="mt-6 flex flex-wrap justify-center gap-2.5"><Link href="/studio/assets?view=essentials" className={buttonClass({ variant: "solid", size: "sm", className: "rounded-[8px]" })}>{t("기본 무료 소재 사용하기", "Use built-in free materials")}</Link><Link href="/studio?assetMarket=community&communityView=share" className={buttonClass({ variant: "outline", size: "sm", className: "rounded-[8px]" })}><Upload className="mr-1.5 size-3.5" aria-hidden="true" />{t("Studio에서 첫 리소스 공유하기", "Share your first resource from Studio")}</Link>{hasActiveFilters ? <button type="button" onClick={resetFilters} className={buttonClass({ variant: "outline", size: "sm", className: "rounded-[8px]" })}><RotateCcw className="mr-1.5 size-3.5" aria-hidden="true" />{t("모든 조건 초기화", "Reset all filters")}</button> : null}</div></>
                 )}
               </div>
             ) : null}

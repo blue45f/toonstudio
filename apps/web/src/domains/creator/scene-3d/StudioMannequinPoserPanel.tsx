@@ -694,7 +694,7 @@ export function StudioMannequinPoserPanel({
               if (streak >= STUDIO_MANNEQUIN_HAND_MAX_FRAME_FAILURES) {
                 releaseHandTrackingResources();
                 setHandTracking(false);
-                setHandTrackingError(frozenStatus2Text("studio.frozenStatus2.mannequin.handTrackingStopped", "실시간 손 인식이 반복적으로 실패해 손 추적을 중단했습니다. 신체 동작 인식은 계속됩니다."));
+                setHandTrackingError(frozenStatus2Text("studio.frozenStatus2.mannequin.handTrackingStopped", "실시간 손 인식이 반복적으로 실패해 손 추적을 중단했어요. 신체 동작 인식은 계속돼요."));
               }
             }
           }
@@ -782,7 +782,7 @@ export function StudioMannequinPoserPanel({
 
   const persistState = useCallback(async (): Promise<boolean> => {
     if (!hydrationSafeForFinalFlushRef.current) {
-      setError(persistenceStatus === "memory-only" ? frozenStatus2Text("studio.frozenStatus2.mannequin.sqliteUnknownSave", "기존 SQLite 상태를 확인하지 못해 저장하거나 닫을 수 없습니다. JSON으로 내보낸 뒤 다시 열어 주세요.") : frozenStatus2Text("studio.frozenStatus2.mannequin.sqliteLoadingRetry", "기존 SQLite 상태를 불러오는 중입니다. 완료된 뒤 다시 시도해 주세요."));
+      setError(persistenceStatus === "memory-only" ? frozenStatus2Text("studio.frozenStatus2.mannequin.sqliteUnknownSave", "기존 SQLite 상태를 확인하지 못해 저장하거나 닫을 수 없어요. JSON으로 내보낸 뒤 다시 열어 주세요.") : frozenStatus2Text("studio.frozenStatus2.mannequin.sqliteLoadingRetry", "기존 SQLite 상태를 불러오는 중이에요. 완료된 뒤 다시 시도해 주세요."));
       return false;
     }
     const generation = persistenceGenerationRef.current + 1;
@@ -799,12 +799,12 @@ export function StudioMannequinPoserPanel({
           return true;
         }
       }
-      throw new Error(frozenStatus2Text("studio.frozenStatus2.mannequin.snapshotUnstable", "저장 중 포즈가 계속 변경되어 안정된 스냅샷을 만들지 못했습니다."));
+      throw new Error(frozenStatus2Text("studio.frozenStatus2.mannequin.snapshotUnstable", "저장 중 포즈가 계속 변경되어 안정된 스냅샷을 만들지 못했어요."));
     } catch (cause) {
       if (mountedRef.current && persistenceGenerationRef.current === generation) {
         setPersistenceStatus("memory-only");
         const detail = getErrorText(cause, frozenStatus2Text("studio.frozenStatus2.mannequin.storageError", "저장소 오류"));
-        setError(frozenStatus2Text("studio.frozenStatus2.mannequin.saveFailed", { detail }, "SQLite/OPFS에 데생 인형 상태를 저장하지 못했습니다. 현재 탭 메모리 임시 · 새로고침 시 사라짐. JSON 내보내기로 보존한 뒤 다시 닫아 주세요: {detail}"));
+        setError(frozenStatus2Text("studio.frozenStatus2.mannequin.saveFailed", { detail }, "SQLite/OPFS에 데생 인형 상태를 저장하지 못했어요. 현재 탭 메모리 임시 · 새로고침 시 사라짐. JSON 내보내기로 보존한 뒤 다시 닫아 주세요: {detail}"));
       }
       return false;
     }
@@ -812,7 +812,7 @@ export function StudioMannequinPoserPanel({
 
   const closeWithPersist = useCallback(() => {
     if (!hydrationSafeForFinalFlushRef.current) {
-      setError(persistenceStatus === "memory-only" ? frozenStatus2Text("studio.frozenStatus2.mannequin.sqliteUnknownCloseSave", "기존 SQLite 상태를 확인하지 못해 닫기 저장을 수행할 수 없습니다. JSON으로 내보낸 뒤 다시 열어 주세요.") : frozenStatus2Text("studio.frozenStatus2.mannequin.sqliteLoadingRetryClose", "기존 SQLite 상태를 불러오는 중입니다. 완료된 뒤 다시 닫아 주세요."));
+      setError(persistenceStatus === "memory-only" ? frozenStatus2Text("studio.frozenStatus2.mannequin.sqliteUnknownCloseSave", "기존 SQLite 상태를 확인하지 못해 닫으면서 저장할 수 없어요. JSON으로 내보낸 뒤 다시 열어 주세요.") : frozenStatus2Text("studio.frozenStatus2.mannequin.sqliteLoadingRetryClose", "기존 SQLite 상태를 불러오는 중이에요. 완료된 뒤 다시 닫아 주세요."));
       return;
     }
     releaseWebcamResources();
@@ -866,7 +866,7 @@ export function StudioMannequinPoserPanel({
       if (!active || !mountedRef.current || hydrationGenerationRef.current !== generation) return;
       setPersistenceStatus("memory-only");
       const detail = getErrorText(cause, frozenStatus2Text("studio.frozenStatus2.mannequin.storageError", "저장소 오류"));
-      setError(frozenStatus2Text("studio.frozenStatus2.mannequin.loadFailed", { detail }, "SQLite/OPFS에서 데생 인형 상태를 불러오지 못해 기본값을 현재 탭 메모리에만 유지합니다. 현재 탭 메모리 임시 · 새로고침 시 사라짐: {detail}"));
+      setError(frozenStatus2Text("studio.frozenStatus2.mannequin.loadFailed", { detail }, "SQLite/OPFS에서 데생 인형 상태를 불러오지 못해 기본값을 현재 탭 메모리에만 유지해요. 현재 탭 메모리 임시 · 새로고침 시 사라짐: {detail}"));
     });
     return () => {
       active = false;
@@ -911,7 +911,7 @@ export function StudioMannequinPoserPanel({
       setSceneError(null);
     } catch (cause) {
       setSceneReady(false);
-      const fallbackMsg = frozenStatus2Text("studio.frozenStatus2.mannequin.sceneInitFailed", "3D 데생 인형 씬을 초기화하지 못했습니다. WebGL 지원을 확인하세요.");
+      const fallbackMsg = frozenStatus2Text("studio.frozenStatus2.mannequin.sceneInitFailed", "3D 데생 인형 씬을 초기화하지 못했어요. WebGL 지원을 확인하세요.");
       setSceneError(isStudioMannequinWebglUnavailableError(cause) ? fallbackMsg : getErrorText(cause, fallbackMsg));
       return;
     }
@@ -1242,7 +1242,7 @@ export function StudioMannequinPoserPanel({
         setCaptureNotice(`클립스튜디오 포즈 적용됨 (${imported.aliasName} · ${imported.mappedBoneCount}본)`);
         setError(null);
       } catch (cause) {
-        setError(getErrorText(cause, "유효하지 않은 클립스튜디오 .pep 포즈 XML입니다."));
+        setError(getErrorText(cause, "유효하지 않은 클립스튜디오 .pep 포즈 XML이에요."));
       }
     };
     reader.readAsText(file);
@@ -1264,10 +1264,10 @@ export function StudioMannequinPoserPanel({
         const nextParams = importCsp3dpToMannequinParams(xml, stateRef.current.params);
         morphBaseParamsRef.current = nextParams;
         commitParams(nextParams);
-        setCaptureNotice("클립스튜디오 .3dp 체형 비율이 적용되었습니다.");
+        setCaptureNotice("클립스튜디오 .3dp 체형 비율이 적용됐어요.");
         setError(null);
       } catch (cause) {
-        setError(getErrorText(cause, "유효하지 않은 클립스튜디오 .3dp 체형 XML입니다."));
+        setError(getErrorText(cause, "유효하지 않은 클립스튜디오 .3dp 체형 XML이에요."));
       }
     };
     reader.readAsText(file);
@@ -1291,7 +1291,7 @@ export function StudioMannequinPoserPanel({
 
   const handleApplyPhotoPose = useCallback((payload: StudioVrmPhotoPoseApplyPayload): boolean => {
     if (payload.confidence.quality === "low" || payload.confidence.overall < 0.5 || payload.confidence.coverage < 0.6) {
-      setError("사진 포즈 신뢰도가 낮아 적용하지 않았습니다. 사람이 더 크게 보이는 전신 사진을 선택해 주세요.");
+      setError("사진 포즈 신뢰도가 낮아 적용하지 않았어요. 사람이 더 크게 보이는 전신 사진을 선택해 주세요.");
       return false;
     }
     const plan = createStudioMannequinPhotoPoseApplyPlan({
@@ -1302,7 +1302,7 @@ export function StudioMannequinPoserPanel({
       minimumVisibility: 0.35,
     });
     if (plan.appliedJoints.length < STUDIO_MANNEQUIN_PHOTO_MIN_APPLIED_JOINTS) {
-      setError("사진에서 안전하게 적용할 수 있는 관절이 부족해 기존 포즈를 유지했습니다. 팔·다리가 선명한 전신 사진을 다시 선택해 주세요.");
+      setError("사진에서 안전하게 적용할 수 있는 관절이 부족해 기존 포즈를 유지했어요. 팔·다리가 선명한 전신 사진을 다시 선택해 주세요.");
       return false;
     }
     photoPoseAppliedPoseRef.current = commitPoseWithHistory(plan.pose, {});
@@ -1430,7 +1430,7 @@ export function StudioMannequinPoserPanel({
       a.click();
       URL.revokeObjectURL(url);
     } catch (cause) {
-      setError(getErrorText(cause, frozenStatus2Text("studio.frozenStatus2.mannequin.psdFailed", "PSD 내보내기를 실패했습니다.")));
+      setError(getErrorText(cause, frozenStatus2Text("studio.frozenStatus2.mannequin.psdFailed", "PSD 내보내기를 실패했어요.")));
     } finally {
       setCapturing(false);
     }
@@ -1440,7 +1440,7 @@ export function StudioMannequinPoserPanel({
     const handle = sceneRef.current;
     if (!handle || capturing) return;
     if (!hydrationSafeForFinalFlushRef.current) {
-      setError(persistenceStatus === "memory-only" ? frozenStatus2Text("studio.frozenStatus2.mannequin.sqliteUnknownCapture", "기존 SQLite 상태를 확인하지 못해 캡처를 삽입할 수 없습니다. JSON으로 내보낸 뒤 다시 열어 주세요.") : frozenStatus2Text("studio.frozenStatus2.mannequin.sqliteLoadingRetryCapture", "기존 SQLite 상태를 불러오는 중입니다. 완료된 뒤 다시 캡처해 주세요."));
+      setError(persistenceStatus === "memory-only" ? frozenStatus2Text("studio.frozenStatus2.mannequin.sqliteUnknownCapture", "기존 SQLite 상태를 확인하지 못해 캡처를 삽입할 수 없어요. JSON으로 내보낸 뒤 다시 열어 주세요.") : frozenStatus2Text("studio.frozenStatus2.mannequin.sqliteLoadingRetryCapture", "기존 SQLite 상태를 불러오는 중이에요. 완료된 뒤 다시 캡처해 주세요."));
       return;
     }
     setCapturing(true);
@@ -1450,13 +1450,13 @@ export function StudioMannequinPoserPanel({
         const result = await handle.captureDataUrl(captureScale);
         const accepted = await onInsert(result);
         if (accepted === false) {
-          throw new Error(frozenStatus2Text("studio.frozenStatus2.mannequin.docChanged", "편집 중 문서가 바뀌어 캡처를 삽입하지 않았습니다. 현재 페이지에서 다시 시도해 주세요."));
+          throw new Error(frozenStatus2Text("studio.frozenStatus2.mannequin.docChanged", "편집 중 문서가 바뀌어 캡처를 삽입하지 않았어요. 현재 페이지에서 다시 시도해 주세요."));
         }
         if (!(await persistState())) return;
-        if (captureTarget === "download") setCaptureNotice(`PNG로 저장했습니다 (${result.width}×${result.height})`);
+        if (captureTarget === "download") setCaptureNotice(`PNG로 저장했어요 (${result.width}×${result.height})`);
         else onClose();
       } catch (cause) {
-        setError(getErrorText(cause, frozenStatus2Text("studio.frozenStatus2.mannequin.captureFailed", "3D 데생 인형 캡처를 추가하지 못했습니다.")));
+        setError(getErrorText(cause, frozenStatus2Text("studio.frozenStatus2.mannequin.captureFailed", "3D 데생 인형 캡처를 추가하지 못했어요.")));
       } finally {
         setCapturing(false);
       }
@@ -1525,9 +1525,9 @@ export function StudioMannequinPoserPanel({
               disabled={!sceneError && (persistenceStatus === "idle" || persistenceStatus === "loading" || persistenceStatus === "saving")}
               title={
                 !sceneError && (persistenceStatus === "loading" || persistenceStatus === "idle")
-                  ? "포즈 상태를 불러온 뒤 닫을 수 있습니다."
+                  ? "포즈 상태를 불러온 뒤 닫을 수 있어요."
                   : persistenceStatus === "memory-only"
-                    ? "현재 탭의 변경을 저장하지 않고 닫습니다. 먼저 JSON으로 내보내세요."
+                    ? "현재 탭의 변경을 저장하지 않고 닫아요. 먼저 JSON으로 내보내세요."
                     : undefined
               }
               className={buttonClass({ size: "icon", variant: "quiet", className: "min-h-11 min-w-11 pointer-coarse:size-11" })}
@@ -1590,7 +1590,7 @@ export function StudioMannequinPoserPanel({
                 type="button"
                 onClick={handleUndoPose}
                 disabled={!poseHistoryDescription.canUndo}
-                title={poseHistoryDescription.canUndo ? `이전 포즈로 되돌리기 (${poseHistoryDescription.undoCount}개)` : frozenStatus2Text("studio.frozenStatus2.mannequin.undoUnavailable", "되돌릴 변경이 없습니다")}
+                title={poseHistoryDescription.canUndo ? `이전 포즈로 되돌리기 (${poseHistoryDescription.undoCount}개)` : frozenStatus2Text("studio.frozenStatus2.mannequin.undoUnavailable", "되돌릴 변경이 없어요")}
                 aria-label={`되돌리기${poseHistoryDescription.canUndo ? ` (${poseHistoryDescription.undoCount}개 가능)` : ""}`}
                 className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-[0.7rem] font-semibold text-fg-2 transition-colors hover:border-accent/60 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:min-h-11"
               >
@@ -1600,7 +1600,7 @@ export function StudioMannequinPoserPanel({
                 type="button"
                 onClick={handleRedoPose}
                 disabled={!poseHistoryDescription.canRedo}
-                title={poseHistoryDescription.canRedo ? `다시 실행하기 (${poseHistoryDescription.redoCount}개)` : frozenStatus2Text("studio.frozenStatus2.mannequin.redoUnavailable", "다시 실행할 변경이 없습니다")}
+                title={poseHistoryDescription.canRedo ? `다시 실행하기 (${poseHistoryDescription.redoCount}개)` : frozenStatus2Text("studio.frozenStatus2.mannequin.redoUnavailable", "다시 실행할 변경이 없어요")}
                 aria-label={`다시실행${poseHistoryDescription.canRedo ? ` (${poseHistoryDescription.redoCount}개 가능)` : ""}`}
                 className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-[0.7rem] font-semibold text-fg-2 transition-colors hover:border-accent/60 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:min-h-11"
               >
@@ -1717,7 +1717,7 @@ export function StudioMannequinPoserPanel({
                   <StudioMannequinJointSection
                     selectedJointId={selectedJointId}
                     rotation={selectedRotation}
-                    noJointSelectedText={frozenStatus2Text("studio.frozenStatus2.mannequin.noJointSelected", "선택된 관절이 없습니다. 뷰포트의 마네킹을 클릭하면 해당 부위 관절이 선택됩니다.")}
+                    noJointSelectedText={frozenStatus2Text("studio.frozenStatus2.mannequin.noJointSelected", "선택된 관절이 없어요. 뷰포트의 마네킹을 클릭하면 해당 부위 관절이 선택돼요.")}
                     jointLocks={jointLocks}
                     scapulohumeralRhythm={scapulohumeralRhythm}
                     guideVisibility={guideVisibility}

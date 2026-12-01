@@ -7,9 +7,12 @@
  * 고정하고 템플릿 변형(§3.1)과 연결한다.
  *
  * - 기본값: 사용자 대면 문장은 해요체(`polite`).
- * - 예외: 법적 문서(약관·개인정보·동의)와 결제 문서(결제·환불·정산 안내)는
+ * - 예외: 법적 문서(약관·개인정보·동의), 결제 문서(결제·환불·정산 안내),
+ *   설명 문서(/about 아래의 서비스 소개·제작 과정·기술 소개·제품 원칙, 디자인 시스템,
+ *   서비스 상태, 비즈니스 안내처럼 읽는 문서)는
  *   합니다체(`formal`)를 허용한다. 허용은 "그 표면 안에서는 합니다체로 통일"
  *   이라는 뜻이며, 한 흐름 안에서 두 말투를 섞어도 된다는 뜻이 아니다.
+ *   설명 문서 예외는 2026-11-30 사용자 결정이다(기술·법적 설명 페이지는 읽는 문서).
  *
  * 판정 기준: 같은 흐름 안에서 말투 혼재 0 — `hasMixedTone()`과
  * tone-copy.guard.test.ts가 이를 검사한다.
@@ -23,14 +26,16 @@ export type ToneRegister = "polite" | "formal";
  * - general: 일반 사용자 대면 표면(앱 화면·스튜디오·안내·에러 문구).
  * - legal: 약관·개인정보 처리방침·동의서 등 법적 문서 표면.
  * - payment: 결제·환불·정산 등 금전 문서 표면.
+ * - explanation: 소개·기술 문서처럼 읽고 참고하는 설명 문서 표면.
  */
-export type SurfaceKind = "general" | "legal" | "payment";
+export type SurfaceKind = "general" | "legal" | "payment" | "explanation";
 
-/** 표면 종류 → 말투 정책. 해요체가 기본이고, 법적·결제 문서만 합니다체를 허용한다. */
+/** 표면 종류 → 말투 정책. 해요체가 기본이고, 법적·결제·설명 문서만 합니다체를 허용한다. */
 export const TONE_POLICY: Readonly<Record<SurfaceKind, ToneRegister>> = Object.freeze({
   general: "polite",
   legal: "formal",
   payment: "formal",
+  explanation: "formal",
 });
 
 /** 표면 종류를 선언하지 않은 표면의 기본값 — 일반 표면으로 본다. */

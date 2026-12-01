@@ -121,7 +121,7 @@ export function ProductionAsyncWalkthroughButlerSuite(
           </h3>
           <p className="mt-1 text-xs leading-5 text-fg-2">
             {bt(
-              "실시간 회의 없이 PD·선행 작가가 녹화한 캔버스 타임스탬프 피드백 핀을 점검하고, 블로커 핀이 0건이 되는 즉시 Trello Butler 규칙으로 다음 공정 카드로 이동·알림·정산 해금을 자동 수행합니다.",
+              "실시간 회의 없이 PD·선행 작가가 녹화한 캔버스 타임스탬프 피드백 핀을 점검하고, 블로커 핀이 0건이 되는 즉시 Trello Butler 규칙으로 다음 공정 카드로 이동, 알림, 정산 해금을 자동 수행해요.",
               "Review recorded canvas timestamp pins asynchronously and automatically advance the stage card, ping the next artist, and unlock milestone escrow via Trello Butler rules once blockers hit zero.",
             )}
           </p>

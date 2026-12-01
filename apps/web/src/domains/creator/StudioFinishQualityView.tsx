@@ -91,7 +91,7 @@ const STATUS_COPY: Readonly<
     icon: XCircle,
   },
   review: {
-    title: r45CreatorStatusText("r45cat1.creator.finishQuality.reviewTitle", "자동 검사는 통과했고 사람의 최종 확인이 필요합니다"),
+    title: r45CreatorStatusText("r45cat1.creator.finishQuality.reviewTitle", "자동 검사는 통과했고 사람의 최종 확인이 필요해요"),
     description: "경고는 연출 의도와 실제 독자 화면을 기준으로 판단하세요.",
     className: "border-warning/35 bg-warning-soft/15",
     icon: AlertTriangle,
@@ -331,7 +331,7 @@ export function StudioFinishQualityView({
           <div>
             <CheckCircle2 size={22} aria-hidden className="mx-auto text-good" />
             <p className="mt-2 text-xs font-bold text-fg">
-              {result.issues.length === 0 ? panelStatusText("studio.panelStatus.finishQuality.noIssues", "자동 검사에서 문제를 찾지 못했습니다") : panelStatusText("studio.panelStatus.finishQuality.noFilteredIssues", "현재 필터에 맞는 문제가 없습니다")}
+              {result.issues.length === 0 ? panelStatusText("studio.panelStatus.finishQuality.noIssues", "자동 검사에서 문제를 찾지 못했어요") : panelStatusText("studio.panelStatus.finishQuality.noFilteredIssues", "현재 필터에 맞는 문제가 없어요")}
             </p>
           </div>
         </div>

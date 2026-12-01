@@ -22,7 +22,7 @@ describe("SpaceMinimap quick travel", () => {
     const { unmount } = render(<SpaceMinimap manifest={manifest} self={{ x: 336, y: 1470 }} people={[]} currentRoomId="hq-lobby"
       variant="full" onMoveTo={onMoveTo} onRequestWalk={onRequestWalk} onWalkAccepted={onWalkAccepted} />);
     fireEvent.click(screen.getByRole("button", { name: "목적지 목록" }));
-    const input = screen.getByRole("searchbox", { name: "방·좌석·도구 검색" }) as HTMLInputElement;
+    const input = screen.getByRole("searchbox", { name: "방, 좌석, 도구 검색" }) as HTMLInputElement;
     fireEvent.change(input, { target: { value: "Review seat 2" } });
     fireEvent.click(screen.getByRole("button", { name: "PD 리뷰 좌석 2로 걸어가기" }));
     expect(screen.getByText("경로를 확인하고 있어요.")).toBeTruthy();
@@ -83,7 +83,7 @@ describe("SpaceMinimap quick travel", () => {
     render(<SpaceMinimap manifest={manifest} self={{ x: 336, y: 1470 }} people={[]} currentRoomId="hq-lobby"
       variant="full" onMoveTo={onMoveTo} onJumpTo={onJumpTo} />);
     fireEvent.click(screen.getByRole("button", { name: "목적지 목록" }));
-    const input = screen.getByRole("searchbox", { name: "방·좌석·도구 검색" });
+    const input = screen.getByRole("searchbox", { name: "방, 좌석, 도구 검색" });
     fireEvent.change(input, { target: { value: " Ｒｅｖｉｅｗ seat 2 " } });
     expect(screen.getByRole("status").textContent).toBe("공간 1곳");
     expect(onMoveTo).not.toHaveBeenCalled();

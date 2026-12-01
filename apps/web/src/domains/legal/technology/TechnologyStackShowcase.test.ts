@@ -57,7 +57,7 @@ describe("technology stack showcase", () => {
       expect(source).toContain(registryMaturity);
     }
     // ThorVG 는 레지스트리 성숙도 선언이 없는 SVG 에셋 미리보기 전문 경로이며 저사양 대체 렌더러가 아니다.
-    expect(source).toContain("SVG 에셋 미리보기");
+    expect(source).toContain("SVG 소재 미리보기");
     expect(source).not.toContain("저사양 기기·임베디드 환경");
     // 붓 표현의 정밀함을 CanvasKit 의 역할로 귀속하지 않는다.
     expect(source).not.toContain("정밀한 붓 표현");

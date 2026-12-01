@@ -137,7 +137,7 @@ export function CreatorMarketplaceCloudLibraryAction({
         page.items.length > 1
         || page.items.some((candidate) => candidate.logicalPackId !== logicalPackId)
       ) {
-        throw new Error(marketStatusText("market.status.cloudLibrary.packIdMismatch", "계정 라이브러리 패키지 식별자가 일치하지 않습니다."));
+        throw new Error(marketStatusText("market.status.cloudLibrary.packIdMismatch", "계정 라이브러리 패키지 식별자가 일치하지 않아요."));
       }
       const nextItem = page.items[0] ?? null;
       let nextTarget: CreatorMarketplaceAcquisitionTarget | null = null;
@@ -154,7 +154,7 @@ export function CreatorMarketplaceCloudLibraryAction({
           || nextTarget.kind !== record.kind
           || nextTarget.logicalPackId !== logicalPackId
         ) {
-          throw new Error(marketStatusText("market.status.cloudLibrary.targetPackIdMismatch", "현재 획득 대상의 패키지 식별자가 상세 릴리스와 일치하지 않습니다."));
+          throw new Error(marketStatusText("market.status.cloudLibrary.targetPackIdMismatch", "현재 획득 대상의 패키지 식별자가 상세 릴리스와 일치하지 않아요."));
         }
       }
       setItem(nextItem);
@@ -164,7 +164,7 @@ export function CreatorMarketplaceCloudLibraryAction({
       .catch((caught: unknown) => {
         if (!isCurrent()) return;
         setLoadState("error");
-        setError(errorMessage(caught, marketStatusText("market.status.cloudLibrary.stateCheckFailed", "계정 라이브러리 상태를 확인하지 못했습니다.")));
+        setError(errorMessage(caught, marketStatusText("market.status.cloudLibrary.stateCheckFailed", "계정 라이브러리 상태를 확인하지 못했어요.")));
         if (
           focusRestoreRef.current?.recordId === record.id
           && focusRestoreRef.current.logicalPackId === logicalPackId
@@ -257,7 +257,7 @@ export function CreatorMarketplaceCloudLibraryAction({
         );
         if (controller.signal.aborted || generationRef.current !== generation) return;
         if (next.logicalPackId !== logicalPackId) {
-          throw new Error(marketStatusText("market.status.cloudLibrary.acquiredPackIdMismatch", "획득된 계정 라이브러리 패키지 식별자가 일치하지 않습니다."));
+          throw new Error(marketStatusText("market.status.cloudLibrary.acquiredPackIdMismatch", "획득된 계정 라이브러리 패키지 식별자가 일치하지 않아요."));
         }
         setReceipt({
           libraryItemId: next.libraryItemId,
@@ -266,9 +266,9 @@ export function CreatorMarketplaceCloudLibraryAction({
         const historical = acquisitionTarget.currentHead.id !== record.id;
         setMessage(next.changed
           ? historical
-            ? `현재 v${acquisitionTarget.currentHead.resourceVersion}을 이 계정의 마켓 라이브러리에 추가했습니다.`
-            : "이 계정의 마켓 라이브러리에 추가했습니다."
-          : "이미 이 계정의 마켓 라이브러리에 있습니다.");
+            ? `현재 v${acquisitionTarget.currentHead.resourceVersion}을 이 계정의 마켓 라이브러리에 추가했어요.`
+            : "이 계정의 마켓 라이브러리에 추가했어요."
+          : "이미 이 계정의 마켓 라이브러리에 있어요.");
       } else {
         const archived = effective.membership === "active";
         const next = await setCreatorMarketplaceCloudLibraryArchived(
@@ -288,11 +288,11 @@ export function CreatorMarketplaceCloudLibraryAction({
         } : current);
         setMessage(next.changed
           ? archived
-            ? "계정 라이브러리에서 보관했습니다. 로컬 설치는 제거하지 않았습니다."
-            : "계정 라이브러리의 활성 목록으로 복원했습니다."
+            ? "계정 라이브러리에서 보관했어요. 로컬 설치는 제거하지 않았어요."
+            : "계정 라이브러리의 활성 목록으로 복원했어요."
           : archived
-            ? "이미 계정 라이브러리에 보관되어 있습니다."
-            : "이미 계정 라이브러리의 활성 목록에 있습니다.");
+            ? "이미 계정 라이브러리에 보관되어 있어요."
+            : "이미 계정 라이브러리의 활성 목록에 있어요.");
       }
       setLoadState("ready");
       onChanged?.();
@@ -308,7 +308,7 @@ export function CreatorMarketplaceCloudLibraryAction({
           };
         }
       }
-      setError(errorMessage(caught, marketStatusText("market.status.cloudLibrary.stateChangeFailed", "계정 라이브러리 상태를 변경하지 못했습니다.")));
+      setError(errorMessage(caught, marketStatusText("market.status.cloudLibrary.stateChangeFailed", "계정 라이브러리 상태를 변경하지 못했어요.")));
     } finally {
       if (controllerRef.current === controller) controllerRef.current = null;
       if (!controller.signal.aborted && generationRef.current === generation) {
@@ -340,7 +340,7 @@ export function CreatorMarketplaceCloudLibraryAction({
         </p>
         {!compact ? (
           <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
-            계정 라이브러리는 기기별 설치와 별개이며, 로그인한 계정에서만 동기화됩니다.
+            계정 라이브러리는 기기별 설치와 별개이며, 로그인한 계정에서만 동기화돼요.
           </p>
         ) : null}
         <MarketAccountEntryActions source="market-resource-library" />
@@ -376,25 +376,25 @@ export function CreatorMarketplaceCloudLibraryAction({
       </p>
       {item && !compact ? (
         <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
-          {catalogStatus(item)}. 이 표시는 계정 이력이며 현재 기기의 설치 증명이 아닙니다.
+          {catalogStatus(item)}. 이 표시는 계정 이력이며 현재 기기의 설치 증명이 아니에요.
         </p>
       ) : acquisitionTarget?.state === "unavailable" && !compact ? (
         <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
           {{
-            moderated: t("market.cloudLibrary.moderated", "관리자 검수로 현재 패키지를 계정 라이브러리에 추가할 수 없습니다."),
-            "owner-delisted": t("market.cloudLibrary.ownerDelisted", "배급자가 현재 패키지를 내려 계정 라이브러리에 추가할 수 없습니다."),
-            "publisher-unavailable": "현재 활동 중인 배급자의 패키지만 계정 라이브러리에 추가할 수 있습니다.",
+            moderated: t("market.cloudLibrary.moderated", "관리자 검수 때문에 이 패키지를 계정 라이브러리에 추가할 수 없어요."),
+            "owner-delisted": t("market.cloudLibrary.ownerDelisted", "배급자가 이 패키지를 내려서 계정 라이브러리에 추가할 수 없어요."),
+            "publisher-unavailable": "현재 활동 중인 배급자의 패키지만 계정 라이브러리에 추가할 수 있어요.",
           }[acquisitionTarget.reason]}
         </p>
       ) : acquisitionTarget?.state === "available"
         && acquisitionTarget.currentHead.id !== record.id
         && !compact ? (
         <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
-          선택한 릴리스는 과거 버전입니다. 계정 라이브러리에는 현재 v{acquisitionTarget.currentHead.resourceVersion}을 추가합니다.
+          선택한 릴리스는 과거 버전이에요. 계정 라이브러리에는 현재 v{acquisitionTarget.currentHead.resourceVersion}을 추가해요.
         </p>
       ) : !compact ? (
         <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
-          계정 멤버십과 이 기기·브라우저의 실제 설치는 서로 독립적으로 관리됩니다.
+          계정 멤버십과 이 기기·브라우저의 실제 설치는 서로 독립적으로 관리돼요.
         </p>
       ) : null}
       {error ? (

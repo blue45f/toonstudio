@@ -52,7 +52,7 @@ describe("리빙 패널의 기존 i18n 연결", () => {
     expect(screen.getByTestId("living-status-banner").textContent).toBe("Simulated 15 frames of inertial movement and spring motion toward East.");
     expectEnglishPanel(container);
     act(() => { useI18n.getState().setLang("ko"); });
-    expect(screen.getByTestId("living-status-banner").textContent).toBe("동 방향으로 15프레임 관성 이동 및 2차 스프링 시뮬레이션을 실행했습니다.");
+    expect(screen.getByTestId("living-status-banner").textContent).toBe("동 방향으로 15프레임 관성 이동 및 2차 스프링 시뮬레이션을 실행했어요.");
     act(() => { useI18n.getState().setLang("en"); });
     expectEnglishPanel(container);
     fireEvent.click(screen.getByRole("button", { name: "Left canvas" }));

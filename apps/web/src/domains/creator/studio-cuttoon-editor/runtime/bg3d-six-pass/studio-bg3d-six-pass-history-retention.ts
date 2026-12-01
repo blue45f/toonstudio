@@ -17,7 +17,7 @@ export function retainStudioBg3dSixPassHistory(previous: PageState[][], next: Pa
         const before = revisions.get(manifest.renderRevisionId);
         if (manifest.pageId !== page.id || manifest.bundleId !== bundle.bundleId
           || (before && before !== manifest && JSON.stringify(before) !== JSON.stringify(manifest))) {
-          throw new Error("history에 보존된 6패스 원본의 페이지·묶음·revision이 다릅니다.");
+          throw new Error("history에 보존된 6패스 원본의 페이지·묶음·revision이 달라요.");
         }
         revisions.set(manifest.renderRevisionId, before ?? manifest);
       }

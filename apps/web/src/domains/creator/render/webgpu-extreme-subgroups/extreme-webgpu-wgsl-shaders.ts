@@ -425,7 +425,7 @@ function clampFinite(v: number | undefined, fb: number, min: number, max: number
   return typeof v !== "number" || !Number.isFinite(v) ? fb : Math.max(min, Math.min(max, v));
 }
 function allocateAlignedView(byteLength: number, targetBuffer?: ArrayBuffer, byteOffset = 0): { buffer: ArrayBuffer; view: DataView } {
-  if (byteLength % 16 !== 0) throw new RangeError(`WebGPU uniform 크기는 16바이트 배수여야 합니다: ${byteLength}`);
+  if (byteLength % 16 !== 0) throw new RangeError(`WebGPU uniform 크기는 16바이트 배수여야 해요: ${byteLength}`);
   return extremeUniformView(byteLength, targetBuffer, byteOffset);
 }
 
@@ -439,7 +439,7 @@ export function packTileBinPrefixUniforms(input: TileBinPrefixUniformInput, targ
     Math.max(1, clampUint32(input.tileDimPx, 64)), clampUint32(input.workgroupCount, Math.ceil(tileCount / SUBGROUP_TILE_WORKGROUP_SIZE_X)),
     0, 0, 0,
   ];
-  if (tileCount > (words[1] ?? 1) * (words[2] ?? 1) || (words[4] ?? 0) < Math.ceil(tileCount / 64)) throw new RangeError("타일 격자·워크그룹 수가 tileCount를 포함하지 못합니다.");
+  if (tileCount > (words[1] ?? 1) * (words[2] ?? 1) || (words[4] ?? 0) < Math.ceil(tileCount / 64)) throw new RangeError("타일 격자·워크그룹 수가 tileCount를 포함하지 못해요.");
   for (let i = 0; i < words.length; i += 1) view.setUint32(i * 4, words[i] ?? 0, true);
   return buffer;
 }
@@ -533,16 +533,16 @@ export function validateExtremeWgslContracts(
   }
   const hasSubgroupsEnable = enableDirectives.includes("subgroups");
   const hasF16Enable = enableDirectives.includes("f16");
-  if (options?.requireSubgroupsEnable && !hasSubgroupsEnable) issues.push("`enable subgroups;` 확장 지시문이 누락되었습니다.");
-  if (options?.requireF16Enable && !hasF16Enable) issues.push("`enable f16;` 확장 지시문이 누락되었습니다.");
-  if (options?.forbidEnableDirectives && enableDirectives.length > 0) issues.push(`폴백 셰이더에 확장 지시문(${enableDirectives.join(", ")})이 포함되었습니다.`);
+  if (options?.requireSubgroupsEnable && !hasSubgroupsEnable) issues.push("`enable subgroups;` 확장 지시문이 누락됐어요.");
+  if (options?.requireF16Enable && !hasF16Enable) issues.push("`enable f16;` 확장 지시문이 누락됐어요.");
+  if (options?.forbidEnableDirectives && enableDirectives.length > 0) issues.push(`폴백 셰이더에 확장 지시문(${enableDirectives.join(", ")})이 포함됐어요.`);
   if (options?.requireSubgroupOps && !(/\bsubgroupExclusiveAdd\s*\(/u.test(code) && /\bsubgroupAdd\s*\(/u.test(code) && /\bsubgroupBroadcast\s*\(/u.test(code))) {
-    issues.push("서브그룹 연산(`subgroupExclusiveAdd`/`subgroupAdd`/`subgroupBroadcast`)이 불완전합니다.");
+    issues.push("서브그룹 연산(`subgroupExclusiveAdd`/`subgroupAdd`/`subgroupBroadcast`)이 불완전해요.");
   }
-  if (options?.requireF16Types && !/\b(?:vec[234]<f16>|f16)\b/u.test(code)) issues.push("`f16` 반정밀도 타입 선언이 누락되었습니다.");
+  if (options?.requireF16Types && !/\b(?:vec[234]<f16>|f16)\b/u.test(code)) issues.push("`f16` 반정밀도 타입 선언이 누락됐어요.");
 
   const delimitersBalanced = checkBalancedDelimiters(code);
-  if (!delimitersBalanced) issues.push("WGSL 괄호((), {}, []) 균형이 맞지 않습니다.");
+  if (!delimitersBalanced) issues.push("WGSL 괄호((), {}, []) 균형이 맞지 않아요.");
 
   const entryPoints: string[] = [];
   const workgroupSizes: (readonly [number, number, number])[] = [];
@@ -550,13 +550,13 @@ export function validateExtremeWgslContracts(
     const [wx, wy, wz] = [Number(m[1] ?? 0), Number(m[2] ?? 1), Number(m[3] ?? 1)];
     entryPoints.push(m[4] ?? "");
     workgroupSizes.push([wx, wy, wz] as const);
-    if (wx < 1 || wy < 1 || wz < 1 || wx * wy * wz > 256) issues.push(`유효하지 않은 @workgroup_size(${wx}, ${wy}, ${wz}) 선언입니다.`);
+    if (wx < 1 || wy < 1 || wz < 1 || wx * wy * wz > 256) issues.push(`유효하지 않은 @workgroup_size(${wx}, ${wy}, ${wz}) 선언이에요.`);
   }
   const [hasComputeEntry, hasVertexEntry, hasFragmentEntry] = [entryPoints.length > 0, /@vertex\b/u.test(code), /@fragment\b/u.test(code)];
-  if ((options?.requireCompute ?? true) && !hasComputeEntry) issues.push("@compute @workgroup_size(...) 진입점이 누락되었습니다.");
+  if ((options?.requireCompute ?? true) && !hasComputeEntry) issues.push("@compute @workgroup_size(...) 진입점이 누락됐어요.");
   if (options?.expectedWorkgroupSize && workgroupSizes.length > 0) {
     const [ex, ey, ez] = options.expectedWorkgroupSize;
-    if (!workgroupSizes.every(([x, y, z]) => x === ex && y === ey && z === ez)) issues.push(`기대한 @workgroup_size(${ex}, ${ey}, ${ez})와 일치하지 않습니다.`);
+    if (!workgroupSizes.every(([x, y, z]) => x === ex && y === ey && z === ez)) issues.push(`기대한 @workgroup_size(${ex}, ${ey}, ${ez})와 일치하지 않아요.`);
   }
 
   const bindings: ExtremeWgslBindingEntry[] = [];
@@ -573,7 +573,7 @@ export function validateExtremeWgslContracts(
   const hasBoundsGuard =
     /if\s*\([^)]*(?:gid\.[xyz]|idx|px_u|py_u)\s*>=\s*[^)]+\)\s*\{\s*return\s*;\s*\}/u.test(code) ||
     /\blet\s+in_bounds\s*=\s*[^;]*(?:<|<=)[^;]+;\s*[\s\S]*?if\s*\(\s*in_bounds\s*\)/u.test(code);
-  if ((options?.requireBoundsGuard ?? true) && !hasBoundsGuard) issues.push("스레드 경계 가드가 누락되었습니다.");
+  if ((options?.requireBoundsGuard ?? true) && !hasBoundsGuard) issues.push("스레드 경계 가드가 누락됐어요.");
 
   const syncMatch = /\b(?:workgroupBarrier|storageBarrier|subgroupExclusiveAdd|subgroupAdd|subgroupBroadcast)\s*\(/u.exec(code);
   const earlyReturnMatch = /if\s*\([^)]*(?:gid\.[xyz]|idx)\s*>=\s*[^)]+\)\s*\{\s*return\s*;\s*\}/u.exec(code);
@@ -584,19 +584,19 @@ export function validateExtremeWgslContracts(
   const fwidthOutsideFragment = hasFwidthCall && (!hasFragmentEntry || (fragmentIdx >= 0 && code.indexOf("fwidth(") < fragmentIdx));
   const fwidthAfterDiscard = hasFwidthCall && firstDiscardIdx >= 0 && code.lastIndexOf("fwidth(") > firstDiscardIdx;
   const hasUniformityHazard = barrierAfterEarlyReturn || fwidthOutsideFragment || fwidthAfterDiscard;
-  if (barrierAfterEarlyReturn) issues.push("비균일 경계 조기 return 이후 배리어/서브그룹 연산 호출은 uniformity 위반입니다.");
-  if (fwidthOutsideFragment) issues.push("`fwidth`는 `@fragment` 단계에서만 호출할 수 있습니다.");
-  if (fwidthAfterDiscard) issues.push("`fwidth` 호출이 `discard;` 이후에 위치해 uniformity 위반입니다.");
+  if (barrierAfterEarlyReturn) issues.push("비균일 경계 조기 return 이후 배리어/서브그룹 연산 호출은 uniformity 위반이에요.");
+  if (fwidthOutsideFragment) issues.push("`fwidth`는 `@fragment` 단계에서만 호출할 수 있어요.");
+  if (fwidthAfterDiscard) issues.push("`fwidth` 호출이 `discard;` 이후에 위치해 uniformity 위반이에요.");
 
   const hasFragmentFwidthAa = hasFragmentEntry && hasFwidthCall && !fwidthOutsideFragment && !fwidthAfterDiscard;
-  if (options?.requireFragmentFwidthAa && !hasFragmentFwidthAa) issues.push("균일 제어 흐름 내 `@fragment` `fwidth` 안티앨리어싱 경로가 누락되었습니다.");
+  if (options?.requireFragmentFwidthAa && !hasFragmentFwidthAa) issues.push("균일 제어 흐름 내 `@fragment` `fwidth` 안티앨리어싱 경로가 누락됐어요.");
 
   const reservedKeywordHits = findReservedKeywordIdentifiers(code);
   if (reservedKeywordHits.length > 0) issues.push(`Chromium WGSL 예약어 충돌: ${reservedKeywordHits.join(", ")}`);
 
   const uniformStructBytes = measureUniformStructs(code);
   for (const [name, bytes] of Object.entries(uniformStructBytes)) {
-    if (bytes === 0 || bytes % 16 !== 0) issues.push(`Uniform 구조체 ${name} 크기(${bytes}B)가 16바이트 정렬이 아닙니다.`);
+    if (bytes === 0 || bytes % 16 !== 0) issues.push(`Uniform 구조체 ${name} 크기(${bytes}B)가 16바이트 정렬이 아니에요.`);
   }
 
   return Object.freeze({

@@ -64,7 +64,7 @@ export async function publishStudioAssetBg3dScene<T>({
       writeError = error;
     }
     if (await read() !== raw) {
-      throw asRepositoryError(writeError ?? new Error("3D 장면 저장 내용을 확인하지 못했습니다."), "manifestCommit");
+      throw asRepositoryError(writeError ?? new Error("3D 장면 저장 내용을 확인하지 못했어요."), "manifestCommit");
     }
     return await commit();
   } catch (error) {

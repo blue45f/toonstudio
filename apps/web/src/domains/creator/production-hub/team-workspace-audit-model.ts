@@ -11,16 +11,16 @@ export interface BilingualLabel {
 
 /** record()가 실제로 남기는 행위 코드 전체의 표시 이름. 알 수 없는 코드는 코드 그대로 보여 준다. */
 export const TEAM_AUDIT_ACTION_LABELS: Readonly<Record<TeamWorkspaceAuditAction, BilingualLabel>> = {
-  "workspace.created": { ko: "팀을 만들었습니다", en: "Created the team" },
-  "workspace.rename": { ko: "팀 이름을 바꿨습니다", en: "Renamed the team" },
-  "workspace.invite": { ko: "구성원을 초대했습니다", en: "Invited a member" },
-  "workspace.revoke-invite": { ko: "초대를 취소했습니다", en: "Cancelled an invite" },
-  "workspace.change-member-role": { ko: "구성원 역할을 바꿨습니다", en: "Changed a member's role" },
-  "workspace.remove-member": { ko: "구성원을 팀에서 제외했습니다", en: "Removed a member from the team" },
-  "workspace.transfer-owner": { ko: "팀 소유권을 이전했습니다", en: "Transferred team ownership" },
-  "workspace.attach-project": { ko: "작품을 팀에 연결했습니다", en: "Linked a project to the team" },
-  "workspace.detach-project": { ko: "작품 연결을 해제했습니다", en: "Unlinked a project" },
-  "workspace.invite-accepted": { ko: "초대를 수락해 합류했습니다", en: "Accepted an invite and joined" },
+  "workspace.created": { ko: "팀을 만들었어요", en: "Created the team" },
+  "workspace.rename": { ko: "팀 이름을 바꿨어요", en: "Renamed the team" },
+  "workspace.invite": { ko: "구성원을 초대했어요", en: "Invited a member" },
+  "workspace.revoke-invite": { ko: "초대를 취소했어요", en: "Cancelled an invite" },
+  "workspace.change-member-role": { ko: "구성원 역할을 바꿨어요", en: "Changed a member's role" },
+  "workspace.remove-member": { ko: "구성원을 팀에서 제외했어요", en: "Removed a member from the team" },
+  "workspace.transfer-owner": { ko: "팀 소유권을 이전했어요", en: "Transferred team ownership" },
+  "workspace.attach-project": { ko: "작품을 팀에 연결했어요", en: "Linked a project to the team" },
+  "workspace.detach-project": { ko: "작품 연결을 해제했어요", en: "Unlinked a project" },
+  "workspace.invite-accepted": { ko: "초대를 수락해 합류했어요", en: "Accepted an invite and joined" },
 };
 
 export const TEAM_AUDIT_ACTION_OPTIONS: readonly TeamWorkspaceAuditAction[] = Object.keys(

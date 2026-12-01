@@ -102,11 +102,11 @@ export type ConsensusState =
   | "no-reviewers";
 
 export const CONSENSUS_STATE_LABELS: Readonly<Record<ConsensusState, BilingualLabel>> = Object.freeze({
-  approved: { ko: "전원 승인 — 합의 완료", en: "Everyone approved — consensus reached" },
-  "approved-with-conditions": { ko: "조건부 합의 — 조건 확인 중", en: "Agreed with conditions" },
-  "changes-requested": { ko: "수정 요청 있음 — 합의 전", en: "Changes requested — no consensus yet" },
-  vetoed: { ko: "거부 있음 — 합의 불가", en: "Vetoed — consensus blocked" },
-  awaiting: { ko: "판정 대기 — 합의 전", en: "Waiting for verdicts" },
+  approved: { ko: "전원 승인: 합의 완료", en: "Everyone approved — consensus reached" },
+  "approved-with-conditions": { ko: "조건부 합의: 조건 확인 중", en: "Agreed with conditions" },
+  "changes-requested": { ko: "수정 요청 있음: 합의 전", en: "Changes requested — no consensus yet" },
+  vetoed: { ko: "거부 있음: 합의 불가", en: "Vetoed — consensus blocked" },
+  awaiting: { ko: "판정 대기: 합의 전", en: "Waiting for verdicts" },
   "no-reviewers": { ko: "검수자 미지정", en: "No reviewers assigned" },
 });
 

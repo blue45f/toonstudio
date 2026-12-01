@@ -28,7 +28,7 @@ describe("FanVoteCard (독자)", () => {
   it("본편 비개입 고지와 선택지를 보여주고 득표·비율은 보여주지 않는다", () => {
     render(<FanVoteCard poll={makePoll()} readerId="reader-1" onVote={() => undefined} />);
 
-    expect(screen.getByText("이 투표는 본편 이야기 전개와 무관해요. 결과는 작가에게만 집계로 전달됩니다.")).toBeTruthy();
+    expect(screen.getByText("이 투표는 본편 이야기 전개와 무관해요. 결과는 작가에게만 집계로 전달돼요.")).toBeTruthy();
     expect(screen.getByRole("button", { name: /시안 1/ })).toBeTruthy();
     expect(screen.queryByText(/%/)).toBeNull();
     expect(screen.queryByText(/표 ·/)).toBeNull();

@@ -495,16 +495,16 @@ export function layoutTategakiWithRuby(input: TategakiRubyLayoutInput): Tategaki
 
   (input.rubySpans ?? []).forEach((span, spanIndex) => {
     if (!Number.isInteger(span.start) || !Number.isInteger(span.end) || span.start < 0 || span.end > source.length || span.start >= span.end) {
-      issues.push(Object.freeze({ code: "invalid-range", spanIndex, message: `루비 범위(${span.start}..${span.end})가 유효 범위를 벗어났습니다.` }));
+      issues.push(Object.freeze({ code: "invalid-range", spanIndex, message: `루비 범위(${span.start}..${span.end})가 유효 범위를 벗어났어요.` }));
       return;
     }
     if (!boundaries.has(span.start) || !boundaries.has(span.end)) {
-      issues.push(Object.freeze({ code: "split-surrogate-pair", spanIndex, message: `루비 범위(${span.start}..${span.end})가 코드포인트 중간을 분할합니다.` }));
+      issues.push(Object.freeze({ code: "split-surrogate-pair", spanIndex, message: `루비 범위(${span.start}..${span.end})가 코드포인트 중간을 분할해요.` }));
       return;
     }
     const trimmed = typeof span.ruby === "string" ? span.ruby.trim() : "";
     if (!trimmed) {
-      issues.push(Object.freeze({ code: "empty-ruby", spanIndex, message: "루비 읽기가 비어 있습니다." }));
+      issues.push(Object.freeze({ code: "empty-ruby", spanIndex, message: "루비 읽기가 비어 있어요." }));
       return;
     }
     validSpans.push({ start: span.start, end: span.end, ruby: trimmed, spanIndex });
@@ -515,7 +515,7 @@ export function layoutTategakiWithRuby(input: TategakiRubyLayoutInput): Tategaki
   for (const span of validSpans) {
     const prev = acceptedSpans[acceptedSpans.length - 1];
     if (prev && span.start < prev.end) {
-      issues.push(Object.freeze({ code: "overlapping-input-span", spanIndex: span.spanIndex, message: `루비 범위(${span.start}..${span.end})가 선행 범위와 겹칩니다.` }));
+      issues.push(Object.freeze({ code: "overlapping-input-span", spanIndex: span.spanIndex, message: `루비 범위(${span.start}..${span.end})가 선행 범위와 겹쳐요.` }));
     } else {
       acceptedSpans.push(span);
     }
@@ -581,7 +581,7 @@ export function layoutTategakiWithRuby(input: TategakiRubyLayoutInput): Tategaki
       if (matched.length > 0) matchedByCol.push(matched);
     }
     if (matchedByCol.length === 0) {
-      issues.push(Object.freeze({ code: "no-base-cells", spanIndex: span.spanIndex, message: `루비 범위(${span.start}..${span.end})에 대응하는 베이스 글리프가 없습니다.` }));
+      issues.push(Object.freeze({ code: "no-base-cells", spanIndex: span.spanIndex, message: `루비 범위(${span.start}..${span.end})에 대응하는 베이스 글리프가 없어요.` }));
       continue;
     }
 

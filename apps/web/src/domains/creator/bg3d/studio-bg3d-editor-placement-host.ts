@@ -452,13 +452,13 @@ export function attachStudioBg3dEditorPlacementHost(h: Record<string, any>) {
       Number.isFinite(component) && Math.abs(component) <= 10_000
     ))) {
       cancelCustomModelPlacement();
-      setError(frozenStatus6Text("studio.frozenStatus6.placement.outOfBounds", "선택한 위치가 3D 장면의 안전 범위를 벗어나 배치를 취소했습니다."));
+      setError(frozenStatus6Text("studio.frozenStatus6.placement.outOfBounds", "선택한 위치가 3D 장면의 안전 범위를 벗어나 배치를 취소했어요."));
       return;
     }
     const runtime = physicsRuntimeSourceRef.current;
     const attachment = attachmentByStorageModelIdRef.current.get(asset.modelId);
     if (!attachment) {
-      setError(frozenStatus6Text("studio.frozenStatus6.placement.attachmentUnknown", "배치할 3D 모델의 장면 연결 정보를 확인할 수 없어 장면을 변경하지 않았습니다."));
+      setError(frozenStatus6Text("studio.frozenStatus6.placement.attachmentUnknown", "배치할 3D 모델의 장면 연결 정보를 확인할 수 없어 장면을 변경하지 않았어요."));
       return;
     }
     let instanceScale: [number, number, number];
@@ -472,7 +472,7 @@ export function attachStudioBg3dEditorPlacementHost(h: Record<string, any>) {
         maximumCumulativeBytes: runtime.document.budgets.complexity.maxModelBytes,
       });
     } catch (admissionFailure) {
-      setError(admissionFailure instanceof StudioBg3dModelMetricPolicyError ? studioBg3dModelMetricPolicyMessage() : admissionFailure instanceof StudioBg3dModelPlacementAdmissionError ? admissionFailure.message : frozenStatus6Text("studio.frozenStatus6.placement.budgetUnknown", "3D 모델 원본 개수 예산을 확인할 수 없어 장면을 변경하지 않았습니다."));
+      setError(admissionFailure instanceof StudioBg3dModelMetricPolicyError ? studioBg3dModelMetricPolicyMessage() : admissionFailure instanceof StudioBg3dModelPlacementAdmissionError ? admissionFailure.message : frozenStatus6Text("studio.frozenStatus6.placement.budgetUnknown", "3D 모델 원본 개수 예산을 확인할 수 없어 장면을 변경하지 않았어요."));
       return;
     }
     const rotation = new THREE.Euler().setFromQuaternion(orientation, "XYZ");
@@ -490,7 +490,7 @@ export function attachStudioBg3dEditorPlacementHost(h: Record<string, any>) {
     setPlacementPreviewAsset(null);
     setSurfaceSnapStatus({
       tone: "success",
-      message: `${asset.name} 모델을 포인터 위치에 배치했습니다.`,
+      message: `${asset.name} 모델을 포인터 위치에 배치했어요.`,
     });
     setError(null);
   }
@@ -550,7 +550,7 @@ export function attachStudioBg3dEditorPlacementHost(h: Record<string, any>) {
           setPlacementPreviewAsset(asset);
           setSurfaceSnapStatus({
             tone: "info",
-            message: `${asset.name} 모델을 원하는 위치로 옮긴 뒤 클릭해 배치하세요. Shift를 누르면 X/Z축으로 고정됩니다.`,
+            message: `${asset.name} 모델을 원하는 위치로 옮긴 뒤 클릭해 배치하세요. Shift를 누르면 X/Z축으로 고정돼요.`,
           });
           setSelectedIds(new Set());
           setRefTick((revision: number) => revision + 1);
@@ -559,7 +559,7 @@ export function attachStudioBg3dEditorPlacementHost(h: Record<string, any>) {
       return result.status === "committed";
     } catch (modelFailure) {
       if (!isModalAssetSessionCurrent(session) || isMaterialBackendCurrent?.() === false) return false;
-      setError(modelFailure instanceof StudioBg3dModelMetricPolicyError ? studioBg3dModelMetricPolicyMessage() : modelFailure instanceof StudioBg3dThreeOperationError ? modelFailure.message : modelFailure instanceof StudioBg3dModelPlacementAdmissionError ? modelFailure.message : frozenStatus6Text("studio.frozenStatus6.placement.integrityUnknown", "3D 모델의 원본·경계와 무결성을 확인하지 못해 배치 미리보기를 시작하지 않았습니다."));
+      setError(modelFailure instanceof StudioBg3dModelMetricPolicyError ? studioBg3dModelMetricPolicyMessage() : modelFailure instanceof StudioBg3dThreeOperationError ? modelFailure.message : modelFailure instanceof StudioBg3dModelPlacementAdmissionError ? modelFailure.message : frozenStatus6Text("studio.frozenStatus6.placement.integrityUnknown", "3D 모델의 원본·경계와 무결성을 확인하지 못해 배치 미리보기를 시작하지 않았어요."));
       return false;
     }
   }
@@ -782,10 +782,10 @@ export function attachStudioBg3dEditorPlacementHost(h: Record<string, any>) {
         setError(
           templateFailure instanceof Error &&
             templateFailure.message === "template-attachment-missing"
-            ? frozenStatus6Text("studio.frozenStatus6.placement.templateOriginalMissing", "이 템플릿이 참조하는 3D 모델 원본을 현재 기기에서 찾을 수 없습니다. 모델 라이브러리에서 원본을 다시 가져온 뒤 재시도해 주세요.")
+            ? frozenStatus6Text("studio.frozenStatus6.placement.templateOriginalMissing", "이 템플릿이 참조하는 3D 모델 원본을 현재 기기에서 찾을 수 없어요. 모델 라이브러리에서 원본을 다시 가져온 뒤 재시도해 주세요.")
             : templateFailure instanceof StudioBg3dThreeOperationError
               ? templateFailure.message
-              : frozenStatus6Text("studio.frozenStatus6.placement.templateIntegrityUnknown", "템플릿의 모든 모델 원본과 무결성을 확인하지 못해 장면을 변경하지 않았습니다."),
+              : frozenStatus6Text("studio.frozenStatus6.placement.templateIntegrityUnknown", "템플릿의 모든 모델 원본과 무결성을 확인하지 못해 장면을 변경하지 않았어요."),
         );
       }
     } finally {

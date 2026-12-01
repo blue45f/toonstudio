@@ -62,7 +62,7 @@ export function StudioBubbleLibraryPanel({
   const lastUsedVariant = getBubbleLibraryVariant(preferences.recentIds[0]);
   const chooseHint = localizeText(
     t,
-    "클릭·탭하면 선택 컷/현재 화면에, 끌면 놓은 위치에 추가됩니다",
+    "클릭·탭하면 선택 컷/현재 화면에, 끌면 놓은 위치에 추가돼요",
     "studio.bubble.chooseHint",
   );
 

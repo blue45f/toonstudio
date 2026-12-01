@@ -291,12 +291,12 @@ export function deriveStudioOptionsBarsDrawModel(
       fixUnavailableReason:
         input.livingInkStateMessage
         ?? (livingInkPersistedLayer
-          ? "수채 번짐 상태를 복원한 뒤 정착할 수 있습니다."
-          : "먼저 수채 번짐 잉크나 물 획을 저장하면 정착을 사용할 수 있습니다."),
+          ? "수채 번짐 상태를 복원한 뒤 정착할 수 있어요."
+          : "먼저 수채 번짐 잉크나 물 획을 저장하면 정착을 사용할 수 있어요."),
       material: input.livingInkMaterial,
       materialLocked: livingInkPersistedLayer,
       materialLockedReason:
-        "기존 획의 물리 재질은 저장 결과와 함께 고정됩니다. 전체 지우기 뒤 새 재질로 시작해 주세요.",
+        "기존 획의 물리 재질은 저장 결과와 함께 고정돼요. 전체 지우기 뒤 새 재질로 시작해 주세요.",
     },
     opacityLocked: input.opacityLocked,
     postCorrection: input.postCorrection,

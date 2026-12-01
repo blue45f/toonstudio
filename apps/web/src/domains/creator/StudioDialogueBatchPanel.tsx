@@ -648,7 +648,7 @@ export function StudioDialogueBatchPanel({
       );
       setInterchangeStatus({ tone: file.lossy ? "warn" : "good", text: [frozenStatus2Text("studio.frozenStatus2.dialogue.exported", { count: draftItems.length, ext: file.extension }, "{count}개 대사를 {ext} 파일로 내보냈어요."), ...file.warnings.map((warning) => resolveStudioDialogueInterchangeWarning(warning))].join(" ") });
     } catch (error) {
-      setInterchangeStatus({ tone: "bad", text: error instanceof StudioDialogueInterchangeError ? resolveStudioDialogueInterchangeError(error) : error instanceof Error ? error.message : frozenStatus2Text("studio.frozenStatus2.dialogue.createFileFailed", "대사 파일을 만들지 못했습니다.") });
+      setInterchangeStatus({ tone: "bad", text: error instanceof StudioDialogueInterchangeError ? resolveStudioDialogueInterchangeError(error) : error instanceof Error ? error.message : frozenStatus2Text("studio.frozenStatus2.dialogue.createFileFailed", "대사 파일을 만들지 못했어요.") });
     }
   };
 
@@ -656,7 +656,7 @@ export function StudioDialogueBatchPanel({
     parsed: StudioDialogueInterchangeResult
   ): Promise<void> => {
     if (!onImportInterchange) {
-      throw new Error(frozenStatus2Text("studio.frozenStatus2.dialogue.importUnavailable", "현재 문서에서는 대사 가져오기를 사용할 수 없습니다."));
+      throw new Error(frozenStatus2Text("studio.frozenStatus2.dialogue.importUnavailable", "현재 문서에서는 대사 가져오기를 사용할 수 없어요."));
     }
     const applied = await onImportInterchange(parsed.document, interchangeMatchMode);
     setDrafts({});
@@ -676,11 +676,11 @@ export function StudioDialogueBatchPanel({
   const importInterchange = async (file: File) => {
     const format = dialogueFormatFromFileName(file.name);
     if (!format) {
-      setInterchangeStatus({ tone: "bad", text: frozenStatus2Text("studio.frozenStatus2.dialogue.unsupportedExtension", "지원하는 대사 파일 확장자가 아닙니다.") });
+      setInterchangeStatus({ tone: "bad", text: frozenStatus2Text("studio.frozenStatus2.dialogue.unsupportedExtension", "지원하는 대사 파일 확장자가 아니에요.") });
       return;
     }
     if (!onImportInterchange) {
-      setInterchangeStatus({ tone: "bad", text: frozenStatus2Text("studio.frozenStatus2.dialogue.importUnavailable", "현재 문서에서는 대사 가져오기를 사용할 수 없습니다.") });
+      setInterchangeStatus({ tone: "bad", text: frozenStatus2Text("studio.frozenStatus2.dialogue.importUnavailable", "현재 문서에서는 대사 가져오기를 사용할 수 없어요.") });
       return;
     }
     setInterchangeBusy(true);
@@ -689,14 +689,14 @@ export function StudioDialogueBatchPanel({
     try {
       const parsed = parseStudioDialogueInterchange(format, await file.arrayBuffer());
       if (format === "fdx") {
-        if (!parsed.lossPreview) throw new Error(frozenStatus2Text("studio.frozenStatus2.dialogue.fdxPreviewFailed", "FDX 손실 미리보기를 만들지 못해 적용을 중단했습니다."));
+        if (!parsed.lossPreview) throw new Error(frozenStatus2Text("studio.frozenStatus2.dialogue.fdxPreviewFailed", "FDX 손실 미리보기를 만들지 못해 적용을 중단했어요."));
         setPendingFdxImport({ fileName: file.name, parsed });
-        setInterchangeStatus({ tone: "warn", text: frozenStatus2Text("studio.frozenStatus2.dialogue.fdxPreviewNotice", "FDX는 장면·액션 구조를 페이지와 컷으로 바꿉니다. 아래 손실 미리보기를 확인한 뒤 적용해 주세요.") });
+        setInterchangeStatus({ tone: "warn", text: frozenStatus2Text("studio.frozenStatus2.dialogue.fdxPreviewNotice", "FDX는 장면·액션 구조를 페이지와 컷으로 바꿔요. 아래 손실 미리보기를 확인한 뒤 적용해 주세요.") });
       } else {
         await applyParsedInterchange(parsed);
       }
     } catch (error) {
-      setInterchangeStatus({ tone: "bad", text: error instanceof StudioDialogueInterchangeError ? resolveStudioDialogueInterchangeError(error) : error instanceof Error ? error.message : frozenStatus2Text("studio.frozenStatus2.dialogue.importFailed", "대사 파일을 가져오지 못했습니다.") });
+      setInterchangeStatus({ tone: "bad", text: error instanceof StudioDialogueInterchangeError ? resolveStudioDialogueInterchangeError(error) : error instanceof Error ? error.message : frozenStatus2Text("studio.frozenStatus2.dialogue.importFailed", "대사 파일을 가져오지 못했어요.") });
     } finally {
       setInterchangeBusy(false);
     }
@@ -710,7 +710,7 @@ export function StudioDialogueBatchPanel({
       await applyParsedInterchange(pendingFdxImport.parsed);
       setPendingFdxImport(null);
     } catch (error) {
-      setInterchangeStatus({ tone: "bad", text: error instanceof StudioDialogueInterchangeError ? resolveStudioDialogueInterchangeError(error) : error instanceof Error ? error.message : frozenStatus2Text("studio.frozenStatus2.dialogue.fdxApplyFailed", "FDX 대사를 반영하지 못했습니다.") });
+      setInterchangeStatus({ tone: "bad", text: error instanceof StudioDialogueInterchangeError ? resolveStudioDialogueInterchangeError(error) : error instanceof Error ? error.message : frozenStatus2Text("studio.frozenStatus2.dialogue.fdxApplyFailed", "FDX 대사를 반영하지 못했어요.") });
     } finally {
       setInterchangeBusy(false);
     }
@@ -719,7 +719,7 @@ export function StudioDialogueBatchPanel({
   const cancelPendingFdxImport = () => {
     if (interchangeBusy) return;
     setPendingFdxImport(null);
-    setInterchangeStatus({ tone: "good", text: frozenStatus2Text("studio.frozenStatus2.dialogue.fdxCancelled", "FDX 가져오기를 취소했어요. 문서는 변경되지 않았습니다.") });
+    setInterchangeStatus({ tone: "good", text: frozenStatus2Text("studio.frozenStatus2.dialogue.fdxCancelled", "FDX 가져오기를 취소했어요. 문서는 변경되지 않았어요.") });
   };
 
   const canPause = playback.status === "playing" || playback.status === "paused";
@@ -925,7 +925,7 @@ export function StudioDialogueBatchPanel({
                   </div>
                 ) : (
                   <p className="rounded-lg border border-good/35 bg-good/10 px-2 py-1.5 text-[0.6rem] text-good">
-                    {frozenStatus2Text("studio.frozenStatus2.dialogue.noExcludedParagraphs", "지원 범위 밖에서 제외되는 문단이 없습니다.")}
+                    {frozenStatus2Text("studio.frozenStatus2.dialogue.noExcludedParagraphs", "지원 범위 밖에서 제외되는 문단이 없어요.")}
                   </p>
                 )}
 
@@ -1224,7 +1224,7 @@ export function StudioDialogueBatchPanel({
             role="status"
             className="rounded-lg border border-line bg-card/45 px-2.5 py-2 text-[0.65rem] leading-relaxed text-fg-3"
           >
-            {frozenStatus2Text("studio.frozenStatus2.dialogue.speechUnsupportedLong", "이 브라우저는 음성 낭독을 지원하지 않아요. 대사 편집은 그대로 사용할 수 있습니다.")}
+            {frozenStatus2Text("studio.frozenStatus2.dialogue.speechUnsupportedLong", "이 브라우저는 음성 낭독을 지원하지 않아요. 대사 편집은 그대로 사용할 수 있어요.")}
           </p>
         ) : (
           <>

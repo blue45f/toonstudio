@@ -146,7 +146,7 @@ export const BENCHMARK_CATEGORY_NAV: readonly BenchmarkCategoryNavItem[] = [
     shortLabel: { ko: "브러시 15종", en: "15 Brushes" },
     title: { ko: "브러시 종류별 정밀 벤치마크", en: "Granular brush engine benchmark" },
     summary: {
-      ko: "연필·G펜·유체 수채화·임파스토·오일파스텔·마커·듀얼/갈필·커스텀 스튜디오를 CSP·Procreate·Krita·Rebelle 7·Photoshop·Magma와 1:1 대조합니다.",
+      ko: "연필, G펜, 유체 수채화, 임파스토, 오일파스텔, 마커, 듀얼/갈필, 커스텀 스튜디오를 CSP, Procreate, Krita, Rebelle 7, Photoshop, Magma와 1:1 대조합니다.",
       en: "1:1 comparison across 15 brush categories against CSP, Procreate, Krita, Rebelle 7, Photoshop and Magma.",
     },
     badge: { ko: "7개 도구 · 15항목", en: "7 tools · 15 items" },
@@ -155,9 +155,9 @@ export const BENCHMARK_CATEGORY_NAV: readonly BenchmarkCategoryNavItem[] = [
     id: "filters",
     path: "/about/technology/benchmarks/filters",
     shortLabel: { ko: "필터 15종", en: "15 Filters" },
-    title: { ko: "필터·보정·변형 항목별 정밀 벤치마크", en: "Granular filter & retouching benchmark" },
+    title: { ko: "필터, 보정, 변형 항목별 정밀 벤치마크", en: "Granular filter & retouching benchmark" },
     summary: {
-      ko: "블러·선명화·Float32 주파수 분리·PatchMatch 인페인팅·액화·7밴드 분광 필터·스마트 필터·GPU 스크린톤·JFA 외곽선을 6개 도구로 검증합니다.",
+      ko: "블러, 선명화, Float32 주파수 분리·PatchMatch 인페인팅, 액화, 7밴드 분광 필터·스마트 필터·GPU 스크린톤·JFA 외곽선을 6개 도구로 검증합니다.",
       en: "1:1 breakdown across blur, Float32 frequency separation, local PatchMatch, liquify, spectral filters, smart stacks and GPU screentone.",
     },
     badge: { ko: "6개 도구 · 15항목", en: "6 tools · 15 items" },
@@ -168,7 +168,7 @@ export const BENCHMARK_CATEGORY_NAV: readonly BenchmarkCategoryNavItem[] = [
     shortLabel: { ko: "협업·가상 오피스", en: "Collab & Office" },
     title: { ko: "실시간 협업 & 가상 스튜디오 벤치마크", en: "Realtime collaboration & virtual studio benchmark" },
     summary: {
-      ko: "Yjs CRDT 오프라인 동기화·동시 드로잉·리뷰 핀·분업 OS·가상 오피스 모션/먼지/WebAudio를 Magma·Gather·ZEP·Figma·Creco·Miro·Frame.io와 비교합니다.",
+      ko: "Yjs CRDT 오프라인 동기화·동시 드로잉·리뷰 핀·분업 OS·가상 오피스 모션/먼지/WebAudio를 Magma, Gather, ZEP, Figma, Creco, Miro, Frame.io와 비교합니다.",
       en: "Compare Yjs CRDT sync, review pins, Division OS and virtual studio motion/SFX against Magma, Gather, ZEP, Figma, Creco, Miro and Frame.io.",
     },
     badge: { ko: "8개 도구 · 14항목", en: "8 tools · 14 items" },
@@ -176,10 +176,10 @@ export const BENCHMARK_CATEGORY_NAV: readonly BenchmarkCategoryNavItem[] = [
   {
     id: "3d-studio",
     path: "/about/technology/benchmarks/3d-studio",
-    shortLabel: { ko: "3D·CAD·조형", en: "3D & CAD" },
-    title: { ko: "3D 배경·VRM·CAD·조형·선화/천 벤치마크", en: "3D stage, VRM, CAD, sculpt & HLR benchmark" },
+    shortLabel: { ko: "3D, CAD, 조형", en: "3D & CAD" },
+    title: { ko: "3D 배경, VRM, CAD, 조형, 선화/천 벤치마크", en: "3D stage, VRM, CAD, sculpt & HLR benchmark" },
     summary: {
-      ko: "Wasm64 대용량 로드·SKP 변환·HLR 벡터 선화·광원 동기화·PBD 천·CAD/스컬프를 Blender·SketchUp·ACON3D·CSP 3D·DesignDoll·Shapr3D·Nomad·Spline·Tooning Plus와 비교합니다.",
+      ko: "Wasm64 대용량 로드·SKP 변환·HLR 벡터 선화·광원 동기화·PBD 천·CAD/스컬프를 Blender, SketchUp, ACON3D, CSP 3D, DesignDoll, Shapr3D, Nomad, Spline, Tooning Plus와 비교합니다.",
       en: "Compare Wasm64 intake, HLR lineart, light sync, PBD cloth, CAD and sculpt against Blender, SketchUp, ACON3D, CSP 3D, DesignDoll, Shapr3D, Nomad, Spline and Tooning Plus.",
     },
     badge: { ko: "10개 도구 · 15항목", en: "10 tools · 15 items" },
@@ -190,7 +190,7 @@ export const BENCHMARK_CATEGORY_NAV: readonly BenchmarkCategoryNavItem[] = [
     shortLabel: { ko: "AI 보조·권리", en: "AI Assist & Rights" },
     title: { ko: "AI 보조 · 결정적 자동화 · 저작권 보호 벤치마크", en: "AI assist, deterministic automation & rights benchmark" },
     summary: {
-      ko: "₩0 로컬 Watershed 밑색·PatchMatch·HLR·광원 동기화·시선 검사·스마트 태깅·Rights BOM을 Tooning Plus·Photoshop(Firefly)·Krita AI·CSP·Canva/ComfyUI와 비교합니다.",
+      ko: "₩0 로컬 Watershed 밑색, PatchMatch, HLR, 광원 동기화·시선 검사·스마트 태깅·Rights BOM을 Tooning Plus·Photoshop(Firefly)·Krita AI, CSP, Canva/ComfyUI와 비교합니다.",
       en: "Compare KRW 0 local deterministic assistance and fail-closed Rights BOM against Tooning Plus, Photoshop Firefly, Krita AI, CSP and Canva/ComfyUI.",
     },
     badge: { ko: "6개 도구 · 12항목", en: "6 tools · 12 items" },
@@ -208,7 +208,7 @@ export const BENCHMARK_CROSS_LINKS: readonly BenchmarkCrossLink[] = [
     path: DRAWING_COMPARE_SUITE_PATH,
     label: { ko: "드로잉 툴 8종 종합 비교", en: "8-tool drawing comparison" },
     description: {
-      ko: "브러시·필터·안료 물리·선화·협업 7대 축을 드로잉 관점에서 한 화면에 모아 비교합니다.",
+      ko: "브러시, 필터, 안료 물리, 선화, 협업 7대 축을 드로잉 관점에서 한 화면에 모아 비교합니다.",
       en: "All-in-one comparison of 8 drawing apps across pigment physics, filters, lettering and collaboration.",
     },
     badge: { ko: "드로잉 종합", en: "Drawing matrix" },
@@ -218,7 +218,7 @@ export const BENCHMARK_CROSS_LINKS: readonly BenchmarkCrossLink[] = [
     path: SERVICE_COMPARE_SUITE_PATH,
     label: { ko: "서비스 전체 경쟁 도구 7종 비교", en: "Full product comparison (7 tools)" },
     description: {
-      ko: "제작 전 과정(드로잉·3D·식자·협업·비용)과 상황별 도구 조합 가이드를 확인합니다.",
+      ko: "제작 전 과정(드로잉, 3D, 식자, 협업, 비용)과 상황별 도구 조합 가이드를 확인합니다.",
       en: "End-to-end production comparison, pricing structures and coexistence decision scenarios.",
     },
     badge: { ko: "전 영역 요약", en: "Full overview" },

@@ -25,7 +25,7 @@ export function TitleOst({ title, original }: { title: Title; original?: Title }
       className="mt-14"
       eyebrow="SOUNDTRACK"
       title="주제가 · OST"
-      desc="작품의 애니·드라마 대표곡입니다. 공식 플랫폼에서 들어보세요."
+      desc="작품의 애니·드라마 대표곡이에요. 공식 플랫폼에서 들어보세요."
     >
       <ul className="grid gap-2.5 sm:grid-cols-2">
         {osts.map((t, i) => {
@@ -74,8 +74,8 @@ export function TitleOst({ title, original }: { title: Title; original?: Title }
         })}
       </ul>
       <p className="mt-3 text-[0.7rem] leading-relaxed text-fg-3">
-        음원·영상의 저작권은 각 권리자에게 있습니다. 툰스튜디오은 음원을 저장·재생하지 않으며, 공식
-        플랫폼으로 연결만 합니다.
+        음원·영상의 저작권은 각 권리자에게 있어요. 툰스튜디오는 음원을 저장하거나 재생하지 않으며, 공식
+        플랫폼으로 연결만 해요.
       </p>
     </Section>
   );

@@ -271,7 +271,7 @@ export function StudioShortcutProfileManagerSection({
           </div>
         ) : (
           <p className="rounded-xl border border-line bg-panel/70 px-3 py-2 text-[0.7rem] text-fg-2">
-            현재 단축키와 8방향 다이얼 호출키({formatStudioShortcutChord(effectiveProfile.dialTriggerShortcut)})에 충돌이 없습니다.
+            현재 단축키와 8방향 다이얼 호출키({formatStudioShortcutChord(effectiveProfile.dialTriggerShortcut)})에 충돌이 없어요.
           </p>
         )}
 
@@ -281,7 +281,7 @@ export function StudioShortcutProfileManagerSection({
             <div>
               <p className="text-xs font-semibold text-fg">상황별 8방향 퀵 다이얼 설정</p>
               <p className="text-[0.68rem] text-fg-3">
-                드로잉·선화·3D 배경·식자·검수 5개 상황마다 8방향 슬롯과 데드존 반경을 조정합니다.
+                드로잉, 선화, 3D 배경, 식자, 검수 5개 상황마다 8방향 슬롯과 데드존 반경을 조정해요.
               </p>
             </div>
             <button

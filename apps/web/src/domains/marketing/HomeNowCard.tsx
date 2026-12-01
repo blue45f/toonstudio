@@ -90,7 +90,7 @@ export function HomeNowCard({ children }: { readonly children?: ReactNode }) {
             href: episodesHref(top),
             projectTitle: top.title,
             summary: bi(
-              `${top.title} · 진행 중 회차 ${top.activeEpisodeCount}개 · 준비된 회차 ${top.readyBufferCount}개${top.overdueTaskCount > 0 ? ` · 밀린 작업 ${top.overdueTaskCount}개` : ""}`,
+              `${top.title}: 진행 중 회차 ${top.activeEpisodeCount}개, 준비된 회차 ${top.readyBufferCount}개${top.overdueTaskCount > 0 ? `, 밀린 작업 ${top.overdueTaskCount}개` : ""}`,
               `${top.title} · ${top.activeEpisodeCount} episode(s) in progress · ${top.readyBufferCount} ready${top.overdueTaskCount > 0 ? ` · ${top.overdueTaskCount} overdue task(s)` : ""}`,
             ),
           }

@@ -285,22 +285,22 @@ function claimEligibility(
 ): StudioLayerSeatTransitionResult | null {
   switch (assignment.status) {
     case "unassigned":
-      return denied("not-assigned", "레이어에 담당자가 지정되지 않았습니다.");
+      return denied("not-assigned", "레이어에 담당자가 지정되지 않았어요.");
     case "assigned":
     case "in-progress":
       if (!assignment.assignedUserIds.includes(userId)) {
-        return denied("not-assigned", "이 레이어의 담당자만 좌석을 점유할 수 있습니다.");
+        return denied("not-assigned", "이 레이어의 담당자만 좌석을 점유할 수 있어요.");
       }
       return null;
     case "review":
       if (!assignment.reviewerUserIds.includes(userId)) {
-        return denied("not-reviewer", "검토 중인 레이어는 리뷰어만 점유할 수 있습니다.");
+        return denied("not-reviewer", "검토 중인 레이어는 리뷰어만 점유할 수 있어요.");
       }
       return null;
     case "approved":
-      return denied("wrong-status", "승인 완료된 레이어는 좌석을 점유할 수 없습니다.");
+      return denied("wrong-status", "승인 완료된 레이어는 좌석을 점유할 수 없어요.");
     default:
-      return denied("wrong-status", "알 수 없는 레이어 상태입니다.");
+      return denied("wrong-status", "알 수 없는 레이어 상태예요.");
   }
 }
 
@@ -321,42 +321,42 @@ export function claimStudioLayerSeat(input: {
   leaseDurationMs: number;
 }): StudioLayerSeatTransitionResult {
   const assignment = validateStudioLayerAssignment(input.state.assignment);
-  if (!assignment) return denied("invalid-input", "유효하지 않은 레이어 배정 상태입니다.");
+  if (!assignment) return denied("invalid-input", "유효하지 않은 레이어 배정 상태예요.");
   const resource = cleanId(input.resource);
   const userId = cleanId(input.userId);
   const sessionId = cleanId(input.sessionId);
   const leaseId = cleanId(input.leaseId);
   if (!resource || !userId || !sessionId || !leaseId) {
-    return denied("invalid-input", "좌석 점유 요청 필드가 비어 있습니다.");
+    return denied("invalid-input", "좌석 점유 요청 필드가 비어 있어요.");
   }
   if (!isFiniteAt(input.now) || !isFiniteAt(input.leaseDurationMs) || input.leaseDurationMs <= 0) {
-    return denied("invalid-input", "유효하지 않은 좌석 임대 시간입니다.");
+    return denied("invalid-input", "유효하지 않은 좌석 임대 시간이에요.");
   }
   if (!SEAT_INTENTS.includes(input.intent)) {
-    return denied("invalid-input", "알 수 없는 좌석 작업 의도입니다.");
+    return denied("invalid-input", "알 수 없는 좌석 작업 의도예요.");
   }
   const scope = parseStudioLiveLayerLockResource(resource);
   if (!scope || scope.layerId !== assignment.layerId) {
-    return denied("layer-mismatch", "좌석 리소스가 이 레이어의 잠금 문법과 일치하지 않습니다.");
+    return denied("layer-mismatch", "좌석 리소스가 이 레이어의 잠금 문법과 일치하지 않아요.");
   }
 
   const eligibilityDenial = claimEligibility(assignment, userId);
   if (eligibilityDenial) return eligibilityDenial;
 
   if (!studioLayerSeatModeAllowsIntent(assignment.mode, input.intent)) {
-    return denied("mode-denies-intent", "레이어 공유 모드가 이 작업 의도를 허용하지 않습니다.");
+    return denied("mode-denies-intent", "레이어 공유 모드가 이 작업 의도를 허용하지 않아요.");
   }
 
   const active = pruneExpiredStudioLayerSeatLeases(input.state.leases, input.now);
   const others = active.filter((lease) => lease.sessionId !== sessionId);
   if (others.some((lease) => lease.leaseId === leaseId)) {
-    return denied("invalid-input", "다른 세션이 이미 같은 임대 ID를 사용 중입니다.");
+    return denied("invalid-input", "다른 세션이 이미 같은 임대 ID를 사용 중이에요.");
   }
   // Structural intents (filter/merge) and exclusive mode both require sole occupancy.
   const requiresSoleOccupancy =
     assignment.mode === "exclusive" || input.intent === "filter" || input.intent === "merge";
   if (requiresSoleOccupancy && others.length > 0) {
-    return denied("seat-occupied", "다른 세션이 이 레이어 좌석을 점유 중입니다.");
+    return denied("seat-occupied", "다른 세션이 이 레이어 좌석을 점유 중이에요.");
   }
 
   const lease: StudioLayerSeatLease = Object.freeze({
@@ -394,12 +394,12 @@ export function leaveStudioLayerSeat(input: {
   const leaseId = cleanId(input.leaseId);
   const sessionId = cleanId(input.sessionId);
   if (!leaseId || !sessionId || !isFiniteAt(input.now)) {
-    return denied("invalid-input", "좌석 반납 요청 필드가 비어 있습니다.");
+    return denied("invalid-input", "좌석 반납 요청 필드가 비어 있어요.");
   }
   const lease = input.state.leases.find((candidate) => candidate.leaseId === leaseId);
-  if (!lease) return denied("lease-not-found", "반납할 좌석 임대를 찾을 수 없습니다.");
+  if (!lease) return denied("lease-not-found", "반납할 좌석 임대를 찾을 수 없어요.");
   if (lease.sessionId !== sessionId) {
-    return denied("not-lease-owner", "자신의 좌석 임대만 반납할 수 있습니다.");
+    return denied("not-lease-owner", "자신의 좌석 임대만 반납할 수 있어요.");
   }
   const remaining = pruneExpiredStudioLayerSeatLeases(
     input.state.leases.filter((candidate) => candidate.leaseId !== leaseId),
@@ -423,19 +423,19 @@ export function requestStudioLayerSeat(input: {
   now: number;
 }): StudioLayerSeatTransitionResult {
   const assignment = validateStudioLayerAssignment(input.state.assignment);
-  if (!assignment) return denied("invalid-input", "유효하지 않은 레이어 배정 상태입니다.");
+  if (!assignment) return denied("invalid-input", "유효하지 않은 레이어 배정 상태예요.");
   const userId = cleanId(input.userId);
   if (!userId || !isFiniteAt(input.now)) {
-    return denied("invalid-input", "좌석 요청 필드가 비어 있습니다.");
+    return denied("invalid-input", "좌석 요청 필드가 비어 있어요.");
   }
   if (!SEAT_INTENTS.includes(input.intent)) {
-    return denied("invalid-input", "알 수 없는 좌석 작업 의도입니다.");
+    return denied("invalid-input", "알 수 없는 좌석 작업 의도예요.");
   }
   if (!claimEligibility(assignment, userId)) {
-    return denied("already-eligible", "이미 좌석을 점유할 수 있는 사용자입니다.");
+    return denied("already-eligible", "이미 좌석을 점유할 수 있는 사용자예요.");
   }
   if (input.state.pendingRequests.some((request) => request.userId === userId)) {
-    return denied("duplicate-request", "이미 대기 중인 좌석 요청이 있습니다.");
+    return denied("duplicate-request", "이미 대기 중인 좌석 요청이 있어요.");
   }
   const request: StudioLayerSeatRequest = Object.freeze({
     userId,
@@ -464,14 +464,14 @@ export function handoffStudioLayerSeat(input: {
   now: number;
 }): StudioLayerSeatTransitionResult {
   const assignment = validateStudioLayerAssignment(input.state.assignment);
-  if (!assignment) return denied("invalid-input", "유효하지 않은 레이어 배정 상태입니다.");
+  if (!assignment) return denied("invalid-input", "유효하지 않은 레이어 배정 상태예요.");
   const fromUserId = cleanId(input.fromUserId);
   const toUserId = cleanId(input.toUserId);
   if (!fromUserId || !toUserId || fromUserId === toUserId || !isFiniteAt(input.now)) {
-    return denied("invalid-input", "좌석 인계 요청 필드가 유효하지 않습니다.");
+    return denied("invalid-input", "좌석 인계 요청 필드가 유효하지 않아요.");
   }
   if (!assignment.assignedUserIds.includes(fromUserId)) {
-    return denied("not-assigned", "담당자만 자신의 좌석을 인계할 수 있습니다.");
+    return denied("not-assigned", "담당자만 자신의 좌석을 인계할 수 있어요.");
   }
   const assignedUserIds = assignment.assignedUserIds
     .filter((id) => id !== fromUserId && id !== toUserId)
@@ -504,13 +504,13 @@ export function takeoverStudioLayerSeat(input: {
   now: number;
 }): StudioLayerSeatTransitionResult {
   const assignment = validateStudioLayerAssignment(input.state.assignment);
-  if (!assignment) return denied("invalid-input", "유효하지 않은 레이어 배정 상태입니다.");
+  if (!assignment) return denied("invalid-input", "유효하지 않은 레이어 배정 상태예요.");
   const byUserId = cleanId(input.byUserId);
   if (!byUserId || !isFiniteAt(input.now)) {
-    return denied("invalid-input", "좌석 인수 요청 필드가 비어 있습니다.");
+    return denied("invalid-input", "좌석 인수 요청 필드가 비어 있어요.");
   }
   if (input.capabilities?.moderate !== true) {
-    return denied("missing-capability", "좌석 강제 인수에는 모더레이터 권한이 필요합니다.");
+    return denied("missing-capability", "좌석 강제 인수에는 모더레이터 권한이 필요해요.");
   }
   return Object.freeze({
     ok: true as const,

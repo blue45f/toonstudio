@@ -260,7 +260,7 @@ function resolveFormat(
   const explicit = options.format ?? input.format;
   if (explicit !== undefined) {
     if (!isStudioBg3dModelFormat(explicit)) {
-      throw new TypeError(`지원하지 않는 3D 모델 포맷입니다: ${String(explicit)}`);
+      throw new TypeError(`지원하지 않는 3D 모델 포맷이에요: ${String(explicit)}`);
     }
     return explicit;
   }
@@ -268,7 +268,7 @@ function resolveFormat(
     ? detectStudioBg3dModelFormat(input.url)
     : detectStudioBg3dModelFormat(input.name);
   if (!detected) {
-    throw new TypeError("3D 모델 포맷을 판정할 수 없습니다. format을 명시해 주세요.");
+    throw new TypeError("3D 모델 포맷을 판정할 수 없어요. format을 명시해 주세요.");
   }
   return detected;
 }

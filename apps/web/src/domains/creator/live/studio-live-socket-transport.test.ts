@@ -5059,7 +5059,7 @@ describe("StudioLiveSocketTransport", () => {
         clientSequence: 1,
         update: encodeStudioCrdtUpdate(new Uint8Array([1, 2, 3])),
       })
-    ).rejects.toThrow("식별자가 요청과 일치하지 않습니다");
+    ).rejects.toThrow("식별자가 요청과 일치하지 않아요");
     transport.close();
   });
 
@@ -5397,7 +5397,7 @@ describe("StudioLiveSocketTransport", () => {
       type: "voice-removed",
       callId: "voice-overflow",
       reason: "rejected",
-      message: "음성 연결 신호가 너무 많이 대기해 참가를 안전하게 취소했습니다. 다시 참가해 주세요.",
+      message: "음성 연결 신호가 너무 많이 대기해 참가를 안전하게 취소했어요. 다시 참가해 주세요.",
     });
     expect(socket.emitted.filter(({ event }) => event === "studio:voice:signal")).toEqual([]);
     socket.reply("studio:voice:join", { ok: true, data: { members: [] } });
@@ -5440,7 +5440,7 @@ describe("StudioLiveSocketTransport", () => {
       type: "voice-removed",
       callId: "voice-timeout",
       reason: "rejected",
-      message: "음성 작업실 참가 응답 시간이 초과되었습니다. 다시 참가해 주세요.",
+      message: "음성 작업실 참가 응답 시간이 초과됐어요. 다시 참가해 주세요.",
     });
     expect(socket.emitted.filter(({ event }) => event === "studio:voice:signal")).toEqual([]);
     expect(

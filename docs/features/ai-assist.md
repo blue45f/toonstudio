@@ -1,4 +1,4 @@
-# AI 보조 — 키 없이도 쓰고, 내 키가 있으면 내 키로 쓰는 스튜디오 AI 도우미 4종
+# AI 보조: 키 없이도 쓰고, 내 키가 있으면 내 키로 쓰는 스튜디오 AI 도우미 4종
 
 - 상태: 1~7절은 이 변경이 구현하고 실행·시험한 내용(**current** — 병합 전에는 `claude/eager-cannon-ow9ml4` 브랜치에만 있다). 8절은 하지 못한 것과 열린 결정(**target** 또는 **legacy exception**)이다.
 - 기준 커밋: `c0b2c946`(분기점, PR #2420 병합 직후). 코드 사실은 그 위의 작업 트리를 읽고 실행해 확인했다.
@@ -6,13 +6,13 @@
 - 대상: 스튜디오(검색 줄·AI 어시스트 허브)와 설정 > AI 연결 화면
 - 함께 보기: [Cloud-only free-first AI runtime](../operations/free-ai-runtime.md)(연결 정책) · [벤치마크와 추가 기능 구상](../reports/claude-ai-assist-benchmark-2026-10-22.md)(역사 자료)
 
-## 2026-10-30 변경 — API 실험과 진단 결과의 신뢰성
+## 2026-10-30 변경: API 실험과 진단 결과의 신뢰성
 
 비용 상한이 있는 `pnpm experiment:studio-ai`로 실제 번역 요청 생성기를 재사용하는 합성 실험을 실행한다. Haiku·Sonnet·Opus의 동일 입력 12건과 사용량을 기록했다. 에피소드 진단 패널은 로컬 예시와 실제 AI 제안을 구분하고, 실패·재시도·취소를 표시하며 근거 없는 독자 성과 수치를 제거한다. 서버는 예산 거절과 불완전 응답을 별도 처리해 중복 유료 호출을 막는다.
 
 구현 범위·명령·실측 비용·한계·운영 반영 상태는 [Claude API 기능 실험과 크레딧 활용](../engineering/claude-api-experiments.md)을 기준으로 확인한다. 아래 절은 작성일 기준의 이전 구현 기록이다.
 
-## 0. 2026-10-29 변경 — 키 없이도 바로 쓰는 ToonStudio AI 경로
+## 0. 2026-10-29 변경: 키 없이도 바로 쓰는 ToonStudio AI 경로
 
 사용자 결정(2026-10-29): 키를 등록하면 그 키로, 없으면 서비스 자체 기능으로 실행한다. 키가 없을 때는 운영 고성능 모델을 먼저, 그다음 성능 좋은 무료 모델을 쓴다. 이에 따라 아래 1~7절의 "Claude 연결이 있어야 쓴다"는 다음처럼 바뀌었다.
 
@@ -23,7 +23,7 @@
 - 키 등록은 설정 > AI 첫 화면의 붙여넣기 칸 하나로 끝난다(서비스 자동 인식·키 확인·여러 키). 자세한 동작은 [Cloud-only free-first AI runtime](../operations/free-ai-runtime.md)에 있다.
 - 특정 솔루션 이름을 파일·폴더·식별자에서 뺐다: `shared/ai/claude` → `shared/ai/assist`, `creator/ai/claude` → `creator/ai/assist`, i18n 네임스페이스 `claudeAssist` → `aiAssist`, 이 문서 `claude-ai-assist.md` → `ai-assist.md`. 사용자 Anthropic 키 연결처럼 실제로 Claude를 가리키는 화면 문구, 모델 ID(`claude-…`), 브라우저 저장 키(`toonstudio:claude-budget:v1`)는 그대로 둔다. 아래 1~7절의 파일 이름은 새 이름으로 고쳤다.
 
-## 1. 한눈에 보기
+## 1. 요약
 
 | 항목 | 상태 | 위치 | 비고 |
 | --- | --- | --- | --- |

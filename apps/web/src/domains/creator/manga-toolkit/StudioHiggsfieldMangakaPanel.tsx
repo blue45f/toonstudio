@@ -35,7 +35,7 @@ import {
 } from "./higgsfield-mangaka-engine";
 
 const COPY = {
-  scope: defineBilingualText("MangakaPlanning", "scope", "예제 데이터로 스트립·캐스트·3D 카메라 연동 구성을 검토하는 미리보기입니다. 현재 원고의 레이어 생성·저장, 실제 3D 카메라 적용, 이미지 변환이나 외부 Higgsfield 실행은 연결되지 않았습니다.", "This preview uses example data to review strip, cast, and 3D camera bridge plans. Manuscript layer creation and saving, live 3D camera application, image conversion, and external Higgsfield execution are not connected."),
+  scope: defineBilingualText("MangakaPlanning", "scope", "예제 데이터로 스트립·캐스트·3D 카메라 연동 구성을 검토하는 미리보기예요. 현재 원고의 레이어 생성·저장, 실제 3D 카메라 적용, 이미지 변환이나 외부 Higgsfield 실행은 연결되지 않았어요.", "This preview uses example data to review strip, cast, and 3D camera bridge plans. Manuscript layer creation and saving, live 3D camera application, image conversion, and external Higgsfield execution are not connected."),
   castScope: defineBilingualText("MangakaPlanning", "castScope", "예제 캐릭터 시트·룩 시트 구성", "Example character and look sheet plan"),
   presets: defineBilingualText("MangakaPlanning", "presets", "장르별 스트립 설정 프리셋", "Genre strip setting presets"),
   romance: defineBilingualText("MangakaPlanning", "romance", "로맨스 판타지 · Naver · 흰 여백", "Romance fantasy · Naver · white gutters"),
@@ -44,11 +44,11 @@ const COPY = {
   comics: defineBilingualText("MangakaPlanning", "comics", "코믹스 · Tapas · 전체 너비", "Comics · Tapas · full width"),
   lore: defineBilingualText("MangakaPlanning", "lore", "샘플 대본·세계관 참조", "Sample script and lore reference"),
   sample: defineBilingualText("MangakaPlanning", "sample", "예제 자료", "Example data"),
-  loreScope: defineBilingualText("MangakaPlanning", "loreScope", "아래 세계관과 대사는 이 패널의 예제입니다. 현재 작품의 대본이나 외부 로어북을 동기화하지 않습니다.", "The lore and dialogue below are examples for this panel. They do not sync the current work or an external lorebook."),
+  loreScope: defineBilingualText("MangakaPlanning", "loreScope", "아래 세계관과 대사는 이 패널의 예제예요. 현재 작품의 대본이나 외부 로어북을 동기화하지 않아요.", "The lore and dialogue below are examples for this panel. They do not sync the current work or an external lorebook."),
   world: defineBilingualText("MangakaPlanning", "world", "세계관 예제: Hollowmere Canal · 황혼 안개와 황동 가스등 · 긴박 → 충격 → 서스펜스", "Example lore: Hollowmere Canal · dusk fog and brass gas lamps · hook → impact → cliffhanger"),
   panelPlan: defineBilingualText("MangakaPlanning", "panelPlan", "예제 컷의 대사·지문과 종횡비 계획", "Example panel dialogue, action notes, and aspect ratio plan"),
   effects: defineBilingualText("MangakaPlanning", "effects", "무빙툰 효과 계획 선택", "Moving comic effect planning"),
-  effectScope: defineBilingualText("MangakaPlanning", "effectScope", "선택한 트리거는 이 미리보기에서만 유지됩니다. 현재 원고·카메라·내보내기에는 적용되지 않습니다.", "The trigger selection stays in this preview. It is not applied to the current document, camera, or export."),
+  effectScope: defineBilingualText("MangakaPlanning", "effectScope", "선택한 트리거는 이 미리보기에서만 유지돼요. 현재 원고·카메라·내보내기에는 적용되지 않아요.", "The trigger selection stays in this preview. It is not applied to the current document, camera, or export."),
   parallax: defineBilingualText("MangakaPlanning", "parallax", "스크롤 패럴랙스", "Scroll parallax"),
   shake: defineBilingualText("MangakaPlanning", "shake", "임팩트 셰이크", "Impact shake"),
   bounce: defineBilingualText("MangakaPlanning", "bounce", "효과음 바운스", "Sound effect bounce"),

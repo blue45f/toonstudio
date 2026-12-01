@@ -69,9 +69,9 @@ export function inspectStudioBg3dSkpSourceSelection(host: StudioBg3dSkpSourceRea
     if (!target) return { scopeKey: null, modelName: "", blockedReason: "원본 정보를 볼 3D 모델을 하나만 선택하세요." };
     return { scopeKey: target.scopeKey, modelName: target.modelName,
       blockedReason: host.isMaterialBackendCurrent?.() !== false && host.modelRootCacheRef
-        && readStudioBg3dModelCacheEntry(host.modelRootCacheRef.current, target.storageId, resolveStudioBg3dMaterialBackend({ renderer: host.modelRenderer, materialBackend: host.materialBackend }))?.root ? null : "모델을 불러오는 중입니다. 준비된 뒤 다시 확인하세요." };
+        && readStudioBg3dModelCacheEntry(host.modelRootCacheRef.current, target.storageId, resolveStudioBg3dMaterialBackend({ renderer: host.modelRenderer, materialBackend: host.materialBackend }))?.root ? null : "모델을 불러오는 중이에요. 준비된 뒤 다시 확인하세요." };
   } catch {
-    return { scopeKey: null, modelName: "", blockedReason: "현재 모델 정보를 읽지 못했습니다. 다시 확인하세요." };
+    return { scopeKey: null, modelName: "", blockedReason: "현재 모델 정보를 읽지 못했어요. 다시 확인하세요." };
   }
 }
 
@@ -90,23 +90,23 @@ export function createStudioBg3dSkpSourceReaderFromHost(host: StudioBg3dSkpSourc
       initial = resolveTarget(host);
       if (!initial) return failure("selection-unavailable", "원본 정보를 볼 3D 모델을 하나만 선택하세요.");
       const initialEntry = host.modelRootCacheRef ? readStudioBg3dModelCacheEntry(host.modelRootCacheRef.current, initial.storageId, backend) : undefined;
-      if (isMaterialBackendCurrent?.() === false || !initialEntry?.root) return failure("model-loading", "모델을 불러오는 중입니다. 준비된 뒤 다시 확인하세요.");
+      if (isMaterialBackendCurrent?.() === false || !initialEntry?.root) return failure("model-loading", "모델을 불러오는 중이에요. 준비된 뒤 다시 확인하세요.");
       const reader = await (options.loadReader?.() ?? import("./studio-bg3d-skp-scene-provenance"));
-      if (!sameSelection()) return failure("selection-changed", "모델 선택이 바뀌었습니다. 현재 모델의 원본 정보를 다시 확인하세요.");
+      if (!sameSelection()) return failure("selection-changed", "모델 선택이 바뀌었어요. 현재 모델의 원본 정보를 다시 확인하세요.");
       const currentEntry = host.modelRootCacheRef ? readStudioBg3dModelCacheEntry(host.modelRootCacheRef.current, initial.storageId, backend) : undefined;
       const root = currentEntry?.root;
-      if (!root) return failure("model-loading", "모델을 불러오는 중입니다. 준비된 뒤 다시 확인하세요.");
+      if (!root) return failure("model-loading", "모델을 불러오는 중이에요. 준비된 뒤 다시 확인하세요.");
       const result = reader.readStudioBg3dSkpSceneSource(root);
-      if (!sameSelection()) return failure("selection-changed", "모델 선택이 바뀌었습니다. 현재 모델의 원본 정보를 다시 확인하세요.");
+      if (!sameSelection()) return failure("selection-changed", "모델 선택이 바뀌었어요. 현재 모델의 원본 정보를 다시 확인하세요.");
       if (!result.ok) return result.code === "budget-exceeded"
-        ? failure("budget-exceeded", "원본 장면 정보가 읽기 한도를 넘었습니다. 이 모델의 정보를 안전하게 표시할 수 없습니다.")
-        : failure("invalid-source", "저장된 원본 장면 정보가 올바르지 않습니다. 모델을 다시 가져와 확인하세요.");
+        ? failure("budget-exceeded", "원본 장면 정보가 읽기 한도를 넘었어요. 이 모델의 정보를 안전하게 표시할 수 없어요.")
+        : failure("invalid-source", "저장된 원본 장면 정보가 올바르지 않아요. 모델을 다시 가져와 확인하세요.");
       // legacy/unavailable도 reader의 상태를 그대로 전달한다. 새 available 상태를 추정하지 않는다.
       return result;
     } catch {
       return initial === null || sameSelection()
-        ? failure("read-failed", "원본 장면 정보를 읽지 못했습니다. 다시 확인하세요.")
-        : failure("selection-changed", "모델 선택이 바뀌었습니다. 현재 모델의 원본 정보를 다시 확인하세요.");
+        ? failure("read-failed", "원본 장면 정보를 읽지 못했어요. 다시 확인하세요.")
+        : failure("selection-changed", "모델 선택이 바뀌었어요. 현재 모델의 원본 정보를 다시 확인하세요.");
     }
   };
 }

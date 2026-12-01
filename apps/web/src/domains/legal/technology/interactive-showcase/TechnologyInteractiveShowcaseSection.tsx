@@ -46,13 +46,13 @@ export function TechnologyInteractiveShowcaseSection({
             className="mt-1.5 text-balance break-keep text-2xl font-black tracking-tight text-fg sm:text-3xl"
           >
             {showcaseBi(
-              "수식·청사진·원가·5단계 공정·보안 게이트를 직접 조작해 검증하세요",
+              "직접 조작해 보는 수식, 청사진, 원가, 5단계 공정, 보안 게이트",
               "Explore the Live Math, Blueprint, TCO, 5-Stage Pipeline & Security Gates",
             )}
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-7 break-keep text-fg-2">
             {showcaseBi(
-              "모든 슬라이더와 도식은 외부 API 호출 없이 브라우저 안에서 즉시 계산되며, 저장소에 실재하는 커널과 검증 스크립트에 연결되어 있습니다.",
+              "슬라이더와 도식은 모두 외부 API를 부르지 않고 브라우저 안에서 바로 계산합니다. 각 항목은 저장소에 실제로 있는 커널과 검증 스크립트에 연결돼 있습니다.",
               "Every slider and blueprint node runs locally in your browser with zero external API calls, backed by verified repository kernels and CI gates.",
             )}
           </p>

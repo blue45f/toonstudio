@@ -20,7 +20,7 @@
 | `studio-private-reader-screening.ts` | `apps/web/src/domains/creator/` | 컷별 체류 시간·이탈을 모델링한 순수 함수 모듈이다. 화면과 파일 교환에 연결되어 있지 않고, 이 기능은 이 모듈을 쓰지 않는다. |
 | 리뷰의 스포일러 가림 | `domains/community` | 같은 발상(눌러서 펼침)을 이 기능의 의견 목록에 따로 구현했다. 도메인 간 deep import를 만들지 않았다. |
 
-## 2. 한눈에 보기 (current)
+## 2. 요약 (current)
 
 ```text
 작가  베타 독자 구역에서 패키지를 내보내 독자에게 전달

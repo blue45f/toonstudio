@@ -9,13 +9,13 @@ registerI18nLocaleEntries("ko", {
   "studio.lassoEraser.visible": "올가미 지우개 · 편집 가능한 표시 래스터 전체",
   "studio.lassoEraser.stop": "올가미 지우개 종료",
   "studio.lassoEraser.arm": "올가미 지우개 켜기",
-  "studio.lassoEraser.guide": "지울 영역을 둘러싸세요. 손을 떼면 적용되며 한 번에 되돌릴 수 있습니다.",
+  "studio.lassoEraser.guide": "지울 영역을 둘러싸세요. 손을 떼면 적용되며 한 번에 되돌릴 수 있어요.",
   "studio.lassoEraser.fillGuide": "도구를 켜고 채울 영역을 둘러싸세요.",
   "studio.lassoEraser.selectRaster": "편집할 래스터 레이어를 선택하세요.",
-  "studio.lassoEraser.stale": "원고나 레이어가 바뀌어 지우기를 취소했습니다. 다시 둘러싸 주세요.",
-  "studio.lassoEraser.noPixels": "둘러싼 영역에 지울 수 있는 래스터 픽셀이 없습니다.",
-  "studio.lassoEraser.applied": "둘러싼 영역을 지웠습니다. 한 번에 실행 취소할 수 있습니다.",
-  "studio.lassoEraser.failed": "올가미 지우기에 실패했습니다.",
+  "studio.lassoEraser.stale": "원고나 레이어가 바뀌어 지우기를 취소했어요. 다시 둘러싸 주세요.",
+  "studio.lassoEraser.noPixels": "둘러싼 영역에 지울 수 있는 래스터 픽셀이 없어요.",
+  "studio.lassoEraser.applied": "둘러싼 영역을 지웠어요. 한 번에 실행 취소할 수 있어요.",
+  "studio.lassoEraser.failed": "올가미 지우기에 실패했어요.",
 });
 
 registerI18nLocaleEntries("en", {

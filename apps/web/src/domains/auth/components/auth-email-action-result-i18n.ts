@@ -20,9 +20,9 @@ import {
 } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
-  "auth.emailAction.unavailable": "가입·이메일 인증 서비스를 일시적으로 이용할 수 없어요. 입력 내용은 유지됩니다. 잠시 후 다시 시도해 주세요.",
+  "auth.emailAction.unavailable": "가입·이메일 인증 서비스를 일시적으로 이용할 수 없어요. 입력 내용은 유지돼요. 잠시 후 다시 시도해 주세요.",
   "auth.emailAction.unconfirmed": "서버 응답을 확인하지 못해 메일 발송 여부를 알 수 없어요. 입력 내용을 유지했으니 잠시 후 다시 확인해 주세요.",
-  "auth.emailAction.rateLimited": "요청이 많아 잠시 제한되었어요. 입력 내용은 유지됩니다. 잠시 기다린 뒤 다시 시도해 주세요.",
+  "auth.emailAction.rateLimited": "요청이 많아 잠시 제한되었어요. 입력 내용은 유지돼요. 잠시 기다린 뒤 다시 시도해 주세요.",
   "auth.emailAction.signupCheckFailed": "가입 정보를 확인한 뒤 다시 시도해 주세요.",
   "auth.emailAction.emailSendFailed": "안내 메일을 보내지 못했어요.",
   "auth.emailAction.signupSent": "가입 확인 메일을 보냈어요. 이메일 인증 후 로그인해 주세요.",

@@ -452,7 +452,7 @@ export function createStudioAiStarterPackCatalog(
 
     const fetchFn = options.fetchImpl ?? globalThis.fetch?.bind(globalThis);
     if (!fetchFn) {
-      throw new Error("스타터 팩 자산을 불러올 fetch 구현을 찾을 수 없습니다.");
+      throw new Error("스타터 팩 자산을 불러올 fetch 구현을 찾을 수 없어요.");
     }
 
     const url = `${baseUrl}/${AI_STARTER_PACK_ENDPOINTS[key]}`;

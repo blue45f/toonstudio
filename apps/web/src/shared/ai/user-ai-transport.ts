@@ -74,10 +74,10 @@ export async function userAiFetch(
     (options.connectionId && connection.id !== options.connectionId)
     || (options.revision !== undefined && options.revision !== currentRevision)
   ) {
-    throw new Error("AI 연결이 변경되어 이전 작업을 전송하지 않았습니다.");
+    throw new Error("AI 연결이 변경되어 이전 작업을 전송하지 않았어요.");
   }
   if (options.signal?.aborted) {
-    throw new Error("AI 요청이 전송되기 전에 취소되었습니다.");
+    throw new Error("AI 요청이 전송되기 전에 취소됐어요.");
   }
 
   const revision = currentRevision;
@@ -105,7 +105,7 @@ export async function userAiFetch(
     body,
   );
   if (revision !== getUserAiSnapshot().revision) {
-    throw new Error("AI 연결이 변경되어 이전 작업을 전송하지 않았습니다.");
+    throw new Error("AI 연결이 변경되어 이전 작업을 전송하지 않았어요.");
   }
 
   const url = `${validateUserAiBaseUrl(connection.baseUrl)}${validatedPath}`;
@@ -164,7 +164,7 @@ export async function userAiFetch(
       if (response.status === 402 || response.status === 429) {
         throw new UserAiTransportError(
           "quota-exhausted",
-          `이 무료 AI 연결의 사용량이 소진되었습니다 (HTTP ${response.status}).`,
+          `이 무료 AI 연결의 사용량이 소진됐어요 (HTTP ${response.status}).`,
           response.status,
         );
       }
@@ -175,29 +175,29 @@ export async function userAiFetch(
       if (response.status === 401 || response.status === 403 || invalidKey) {
         throw new UserAiTransportError(
           "authentication",
-          `개인 무료 API 키 인증에 실패했습니다 (HTTP ${response.status}).`,
+          `개인 무료 API 키 인증에 실패했어요 (HTTP ${response.status}).`,
           response.status,
         );
       }
       throw new UserAiTransportError(
         "http-error",
-        `무료 AI 요청 실패 (HTTP ${response.status}). 자동 재시도하거나 유료 모델로 전환하지 않았습니다.`,
+        `무료 AI 요청 실패 (HTTP ${response.status}). 자동 재시도하거나 유료 모델로 전환하지 않았어요.`,
         response.status,
       );
     }
     if (revision !== getUserAiSnapshot().revision) {
-      throw new Error("AI 연결이 변경되어 결과를 적용하지 않았습니다.");
+      throw new Error("AI 연결이 변경되어 결과를 적용하지 않았어요.");
     }
     return new Response(bytes, { status: response.status, headers: response.headers });
   } catch (error) {
     if (signal.aborted) {
-      throw new Error("AI 요청이 취소되거나 제한 시간을 초과했습니다. 앱은 같은 요청을 자동 재전송하지 않습니다.", { cause: error });
+      throw new Error("AI 요청이 취소되거나 제한 시간을 초과했어요. 앱은 같은 요청을 자동 재전송하지 않아요.", { cause: error });
     }
     if (error instanceof UserAiTransportError || error instanceof FreeAiRuntimeBudgetError) {
       throw error;
     }
     if (error instanceof TypeError) {
-      throw new Error("클라우드 제공자 연결·CORS·네트워크 상태를 확인하세요. 다른 경로로 중복 전송하지 않았습니다.", { cause: error });
+      throw new Error("클라우드 제공자 연결, CORS, 네트워크 상태를 확인하세요. 다른 경로로 중복 전송하지 않았어요.", { cause: error });
     }
     throw error;
   } finally {
@@ -215,7 +215,7 @@ export async function userAiJson<T = unknown>(
   try {
     return await response.json() as T;
   } catch {
-    throw new Error("AI 제공자의 응답이 올바른 JSON 형식이 아닙니다.");
+    throw new Error("AI 제공자의 응답이 올바른 JSON 형식이 아니에요.");
   }
 }
 
@@ -240,13 +240,13 @@ export async function completeUserAiTextDetailed(
   options: UserAiTextOptions = {},
 ): Promise<CompletedUserAiText> {
   if (!user.trim() || user.length + system.length > 64_000) {
-    throw new Error("프롬프트는 비어 있지 않은 64,000자 이하여야 합니다.");
+    throw new Error("프롬프트는 비어 있지 않은 64,000자 이하여야 해요.");
   }
   const candidates = options.connections ?? userAiAutomaticExternalConnectionsForCapability("text");
   if (candidates.length === 0) {
     throw new UserAiTransportError(
       "not-configured",
-      "통합 AI 설정에 사용할 수 있는 클라우드 AI 경로가 없습니다. 무료 공급자 키를 추가하거나 명시적으로 BYOK를 구성하세요.",
+      "통합 AI 설정에 사용할 수 있는 클라우드 AI 경로가 없어요. 무료 공급자 키를 추가하거나 명시적으로 BYOK를 구성하세요.",
     );
   }
 
@@ -281,7 +281,7 @@ export async function completeUserAiTextDetailed(
         throw new UserAiEmptyTruncatedError();
       }
       if (typeof content !== "string" || !content.trim() || content.length > 100_000) {
-        throw new Error("AI 텍스트 결과를 확인하지 못했습니다.");
+        throw new Error("AI 텍스트 결과를 확인하지 못했어요.");
       }
       return {
         content: connection.apiKey
@@ -317,7 +317,7 @@ export async function completeUserAiTextDetailed(
   }
   throw new UserAiTransportError(
     "all-free-exhausted",
-    "등록된 클라우드 AI 경로가 모두 무료 한도·요청 제한·인증 오류 상태입니다. 로컬 실행으로 전환하지 않습니다.",
+    "등록된 클라우드 AI 경로가 모두 무료 한도, 요청 제한, 인증 오류 상태예요. 로컬 실행으로 전환하지 않아요.",
     lastSafeFailoverError instanceof UserAiTransportError ? lastSafeFailoverError.status : undefined,
   );
 }
@@ -364,7 +364,7 @@ export async function userAiLegacyJson(
   if (!candidates.length) {
     throw new UserAiTransportError(
       "not-configured",
-      `통합 AI 설정에 사용할 ${capability === "text" ? "텍스트" : "이미지"} 클라우드 경로가 없습니다.`,
+      `통합 AI 설정에 사용할 ${capability === "text" ? "텍스트" : "이미지"} 클라우드 경로가 없어요.`,
     );
   }
   let lastSafeFailure: unknown;
@@ -398,7 +398,7 @@ export async function userAiLegacyJson(
   }
   throw new UserAiTransportError(
     "all-free-exhausted",
-    "등록된 클라우드 AI 경로가 모두 한도 소진 또는 인증 오류 상태입니다.",
+    "등록된 클라우드 AI 경로가 모두 한도 소진 또는 인증 오류 상태예요.",
     lastSafeFailure instanceof UserAiTransportError ? lastSafeFailure.status : undefined,
   );
 }
@@ -411,7 +411,7 @@ export async function userAiLegacyForm(
   if (!candidates.length) {
     throw new UserAiTransportError(
       "not-configured",
-      "통합 AI 설정에 사용할 이미지 클라우드 경로가 없습니다.",
+      "통합 AI 설정에 사용할 이미지 클라우드 경로가 없어요.",
     );
   }
   let lastSafeFailure: unknown;
@@ -438,7 +438,7 @@ export async function userAiLegacyForm(
   }
   throw new UserAiTransportError(
     "all-free-exhausted",
-    "등록된 이미지 클라우드 경로가 모두 한도 소진 또는 인증 오류 상태입니다.",
+    "등록된 이미지 클라우드 경로가 모두 한도 소진 또는 인증 오류 상태예요.",
     lastSafeFailure instanceof UserAiTransportError ? lastSafeFailure.status : undefined,
   );
 }

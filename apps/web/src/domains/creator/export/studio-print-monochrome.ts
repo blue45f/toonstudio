@@ -114,10 +114,10 @@ export function rasterizePageForMonochromePrint(
   const w = Math.round(width);
   const h = Math.round(height);
   if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) {
-    throw new Error("인쇄 변환할 페이지 가로·세로 크기가 올바르지 않습니다.");
+    throw new Error("인쇄 변환할 페이지 가로·세로 크기가 올바르지 않아요.");
   }
   if (rgba.length !== w * h * 4) {
-    throw new Error("RGBA 픽셀 버퍼 길이가 이미지 크기와 일치하지 않습니다.");
+    throw new Error("RGBA 픽셀 버퍼 길이가 이미지 크기와 일치하지 않아요.");
   }
 
   const lpi = clamp(options.lpi ?? 60, 10, 200);

@@ -310,14 +310,14 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
       <div className="border-b border-line px-4 py-2 text-xs text-fg-2">
         <p role={status.includes("error") ? "alert" : "status"} data-workstation-save={status}>
           {owner.waiting || status === "loading" ? bt("작업대 기록을 여는 중…", "Opening your notebook…")
-            : status === "read-error" ? bt("기기 기록을 열지 못했습니다. 다른 탭에서 원고를 열었다면 닫고 다시 시도해 주세요.", "Could not open the notebook. Close other editor tabs and retry.")
-            : status === "write-error" ? bt("기기에 저장하지 못했습니다. 이 창에 수정 내용이 남아 있습니다.", "Could not save on this device. Your edits are still open.")
+            : status === "read-error" ? bt("기기 기록을 열지 못했어요. 다른 탭에서 원고를 열었다면 닫고 다시 시도해 주세요.", "Could not open the notebook. Close other editor tabs and retry.")
+            : status === "write-error" ? bt("기기에 저장하지 못했어요. 이 창에 수정 내용이 남아 있어요.", "Could not save on this device. Your edits are still open.")
             : status === "saving" ? bt("기기에 저장 중…", "Saving on this device…")
-            : status === "local" ? bt("임시 작업대입니다. 닫으면 기록이 사라집니다.", "Temporary notebook. Changes last until you close it.")
-            : bt("이 기기의 개인 작업대에 저장됩니다. 팀 원고와 공정표에는 전송되지 않습니다.", "Saved to your private notebook on this device. Team documents and boards are separate.")}
+            : status === "local" ? bt("임시 작업대예요. 닫으면 기록이 사라져요.", "Temporary notebook. Changes last until you close it.")
+            : bt("이 기기의 개인 작업대에 저장돼요. 팀 원고와 공정표에는 전송되지 않아요.", "Saved to your private notebook on this device. Team documents and boards are separate.")}
           {status.includes("error") ? <button type="button" className="ml-2 underline" onClick={retry}>{bt("다시 시도", "Retry")}</button> : null}
         </p>
-        {leave ? <div role="alert">{bt("저장 전 변경이 있습니다.", "You have unsaved edits.")}
+        {leave ? <div role="alert">{bt("저장 전 변경이 있어요.", "You have unsaved edits.")}
           <button type="button" className="ml-2 underline" onClick={() => setLeave(null)}>{bt("계속 작업", "Keep editing")}</button>
           <button type="button" className="ml-2 underline" onClick={leave}>{bt("저장 확인 없이 이동", "Leave without waiting")}</button>
         </div> : null}
@@ -607,7 +607,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
                     웹툰 효과음 · {effectNotice}
                   </strong>
                   <p className="text-[11px] text-fg-2">
-                    클릭 시 실시간 효과음과 함께 2D 캐릭터 머리 위에 역동적인 코믹 효과음 스탬프·파티클이 터집니다.
+                    클릭 시 실시간 효과음과 함께 2D 캐릭터 머리 위에 역동적인 코믹 효과음 스탬프·파티클이 터져요.
                   </p>
                   <div className="grid grid-cols-2 gap-1.5">
                     <button
@@ -706,7 +706,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
               작업대 기록
             </strong>
             <ul className="space-y-1.5 text-[11px] text-fg-2">
-              {!collabLog.length ? <li>{bt("아직 스케치·검수·공정 기록이 없습니다.", "No sketches, stamps or stage changes yet.")}</li> : null}
+              {!collabLog.length ? <li>{bt("아직 스케치, 검수, 공정 기록이 없어요.", "No sketches, stamps or stage changes yet.")}</li> : null}
               {collabLog.map((entry, idx) => (
                 <li
                   key={`${idx}-${entry}`}

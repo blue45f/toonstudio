@@ -89,7 +89,7 @@ export function StudioAiColorizePanel({
       </div>
 
       <div className="space-y-1">
-        <p className="text-[0.62rem] font-semibold text-fg-2">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiColorizePanel", "ko", "색 힌트 — 고르면 채색 지시에 덧붙어요")}</p>
+        <p className="text-[0.62rem] font-semibold text-fg-2">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiColorizePanel", "ko", "색 힌트: 고르면 채색 지시에 덧붙어요")}</p>
         {STUDIO_AI_COLORIZE_HINT_GROUPS.map((group) => (
           <div key={group.id} className="flex flex-wrap items-center gap-1">
             <span className="w-10 shrink-0 text-[0.62rem] font-semibold text-fg-3">

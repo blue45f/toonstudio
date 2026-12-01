@@ -99,7 +99,7 @@ async function assertPublicHomeInput(dashboard) {
   await expect(modes.nth(1)).toHaveAttribute("aria-pressed", "true");
   await expect(modes.nth(0)).toHaveAttribute("aria-pressed", "false");
   await expect(input).toHaveAccessibleName("작품 검색");
-  await expect(input).toHaveAttribute("placeholder", "작품명·작가·태그");
+  await expect(input).toHaveAttribute("placeholder", "작품명, 작가, 태그");
   await expect(input).toHaveAttribute("enterkeyhint", "search");
   await expect(input).toHaveValue("비 오는 날의 첫사랑");
   await modes.nth(0).click();

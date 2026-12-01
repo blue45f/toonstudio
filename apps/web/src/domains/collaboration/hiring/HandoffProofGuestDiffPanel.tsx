@@ -118,7 +118,7 @@ export function HandoffProofGuestDiffPanel({
     setDiffSummaryKo(
       box
         ? `수정 영역 감지 완료: (${box.minX}, ${box.minY}) 크기 ${box.width}×${box.height}px (${diff.changedRatioPct}%) · 타임랩스 끝 안내(${endcard.durationSec}초) 준비됨`
-        : "변경된 픽셀 영역이 없습니다.",
+        : "변경된 픽셀 영역이 없어요.",
     );
   };
 
@@ -152,7 +152,7 @@ export function HandoffProofGuestDiffPanel({
         연재처 납품 확인 · 외부 무가입 검수 · 수정 영역 스캔 · 자체 AI 키 분리
       </p>
       <p className="mt-0.5 text-[11px] leading-[1.45] text-fg-3 [word-break:keep-all]">
-        사용권 확인 내역에 위변조 방지 해시를 찍어 납품하고, 외부 담당 PD에게는 회원가입 없는 비교 검수 링크만 건넨 뒤 마감 직후 바로 회수합니다.
+        사용권 확인 내역에 위변조 방지 해시를 찍어 납품하고, 외부 담당 PD에게는 회원가입 없는 비교 검수 링크만 건넨 뒤 마감 직후 바로 회수해요.
       </p>
 
       <div className="mt-2.5 grid gap-2 sm:grid-cols-2">

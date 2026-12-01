@@ -67,14 +67,14 @@ export function DeviceTest() {
   }
   return <details onToggle={(event) => { if (!event.currentTarget.open) stop(); }}>
     <summary className="cursor-pointer py-2">내 마이크·카메라 장치 확인</summary>
-    <p className="my-2 text-xs">버튼을 누를 때만 선택한 장치를 엽니다. 전송·녹음하거나 테스트 소리를 재생하지 않습니다. 창을 접거나 다른 탭으로 이동하면 장치를 끕니다.</p>
+    <p className="my-2 text-xs">버튼을 누를 때만 선택한 장치를 열어요. 전송·녹음하거나 테스트 소리를 재생하지 않아요. 창을 접거나 다른 탭으로 이동하면 장치를 꺼요.</p>
     <label className="my-3 flex items-center gap-2">테스트할 장치
       <select className={collabInput} disabled={busy} value={mode} onChange={(event) => { stop(); setMode(event.target.value as typeof mode); }}>
         <option value="both">마이크·카메라</option><option value="audio">마이크만</option><option value="video">카메라만</option>
       </select>
     </label>
     <div className="flex gap-2"><button type="button" className={collabButton} disabled={busy} onClick={() => { void test(); }}>장치 테스트 시작</button><button type="button" className={collabButton} onClick={() => stop()}>장치 끄기</button></div>
-    {busy && <p className="my-2 text-xs">권한 창은 브라우저에서 닫아 주세요. 이전 권한 요청이 끝나기 전에는 중복 요청하지 않습니다.</p>}
+    {busy && <p className="my-2 text-xs">권한 창은 브라우저에서 닫아 주세요. 이전 권한 요청이 끝나기 전에는 중복 요청하지 않아요.</p>}
     <p role="status" className="my-2 text-sm">{state}</p>
     <video ref={video} muted autoPlay playsInline className="max-h-48 w-full rounded bg-black" aria-label="내 기기 카메라 미리보기" />
   </details>;

@@ -66,7 +66,7 @@ describe("StudioReliabilityStatusRail — rejected stroke recovery", () => {
     fireEvent.click(screen.getByRole("button", { name: "획 복구" }));
     expect(getStudioRejectedStrokeRecords()).toHaveLength(1);
     expect(document.querySelector("[data-studio-rejected-stroke-outcome]")?.textContent).toContain(
-      "지금은 복구할 수 없습니다",
+      "지금은 복구할 수 없어요",
     );
 
     const restorer = vi.fn((record: StudioRejectedStrokeRecord) => ({

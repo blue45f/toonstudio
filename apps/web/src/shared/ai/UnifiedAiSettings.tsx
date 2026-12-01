@@ -97,7 +97,7 @@ const ROUTING_MODES: ReadonlyArray<{
   {
     id: "manual",
     title: "하나만 고정",
-    description: "기능마다 지정한 AI·키·모델만 사용하고 다른 경로로 넘어가지 않습니다.",
+    description: "기능마다 지정한 AI, 키, 모델만 사용하고 다른 경로로 넘어가지 않아요.",
   },
 ]);
 
@@ -460,7 +460,7 @@ export function UnifiedAiSettings() {
       }
 
       if (getUserAiSnapshot().revision !== startingRevision) {
-        throw new Error("연결 확인 중 AI 설정이 변경되었어요. 키를 다시 입력해 주세요.");
+        throw new Error("연결 확인 중 AI 설정이 변경됐어요. 키를 다시 입력해 주세요.");
       }
 
       const assignments = { ...configuration.assignments };
@@ -559,7 +559,7 @@ export function UnifiedAiSettings() {
                 <Sparkles size={14} aria-hidden /> AI QUICK SETUP
               </p>
               <h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">
-                {overallReady ? "AI를 사용할 준비가 되었어요" : "AI 연결을 시작해 볼까요?"}
+                {overallReady ? "AI를 사용할 준비가 됐어요" : "AI 연결을 시작해 볼까요?"}
               </h2>
               <p className="mt-2 text-sm leading-6 text-fg-2">
                 키 없이도 모든 AI 기능을 바로 쓸 수 있어요. 내 키를 붙여 넣으면 그 키를 먼저 쓰고, 모델·경로 같은 기술 설정은 고급 설정에만 있어요.
@@ -730,7 +730,7 @@ export function UnifiedAiSettings() {
                 <OrderSummary title="2. ToonStudio AI" items={poolProviderOrder(pool, routing.serverProviderOrder)} empty="ToonStudio AI가 아직 준비되지 않았어요" />
               </div>
               <p className="rounded-xl border border-line bg-card/60 px-3 py-2 text-xs leading-5 text-fg-3">
-                네트워크 오류·시간 초과·서버 오류처럼 결과 생성 여부가 불확실한 경우에는 중복 생성과 중복 과금을 막기 위해 다른 AI로 자동 재전송하지 않아요.
+                네트워크 오류, 시간 초과, 서버 오류처럼 결과 생성 여부가 불확실한 경우에는 중복 생성과 중복 과금을 막기 위해 다른 AI로 자동 재전송하지 않아요.
               </p>
             </section>
           )}
@@ -944,7 +944,7 @@ function ConnectionWizard(props: ConnectionWizardProps) {
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-accent">{props.step === "choose" ? "1 / 2" : props.step === "credentials" ? "2 / 2" : "완료"}</p>
           <h4 id="ai-connection-wizard-title" className="mt-1 text-lg font-bold">
-            {props.step === "choose" ? "어떤 AI를 연결할까요?" : props.step === "credentials" ? `${props.selectedMeta?.name ?? "AI"} 연결` : "AI가 연결되었어요"}
+            {props.step === "choose" ? "어떤 AI를 연결할까요?" : props.step === "credentials" ? `${props.selectedMeta?.name ?? "AI"} 연결` : "AI가 연결됐어요"}
           </h4>
         </div>
         <button type="button" className="grid size-11 place-items-center rounded-xl text-fg-2 hover:bg-raised" aria-label="AI 연결 창 닫기" onClick={props.onClose}>
@@ -1077,7 +1077,7 @@ function ConnectionWizard(props: ConnectionWizardProps) {
           <label className="flex min-h-11 items-start gap-3 rounded-xl border border-line p-3 text-sm leading-6">
             <input type="checkbox" checked={props.consent} onChange={(event) => props.onConsentChange(event.target.checked)} className="mt-1.5" />
             <span>{props.selectedPreset?.costPolicy === "openrouter-free"
-              ? <>{t("shared.aiStatus.settings.openRouterTransfer", "프롬프트와 선택한 작업물이 OpenRouter로 전송됩니다.")}{" "}
+              ? <>{t("shared.aiStatus.settings.openRouterTransfer", "프롬프트와 선택한 작업물이 OpenRouter로 전송돼요.")}{" "}
                 {t("shared.aiStatus.settings.openRouterFreeConfirmation", "OpenRouter 계정에서 이 키의 추가 과금이 차단되고 조직이 강제하는 유료 플러그인이 모두 꺼져 있는지 확인했어요.")}</>
               : "프롬프트와 선택한 작업물이 이 AI 서비스로 전송되며, 무료 한도 또는 내 공급자 계정의 비용 조건이 적용될 수 있음을 확인했어요."}</span>
           </label>
@@ -1189,7 +1189,7 @@ function ManualRouteSettings({ configuration }: { readonly configuration: UserAi
     <section className="space-y-4 rounded-2xl border border-line bg-panel/50 p-5" aria-labelledby="manual-route-title">
       <div>
         <h3 id="manual-route-title" className="font-bold">기능마다 사용할 AI 고정</h3>
-        <p className="mt-1 text-sm leading-6 text-fg-2">선택한 AI·키·모델만 사용해요. 실패해도 다른 경로로 자동 전환하지 않아요.</p>
+        <p className="mt-1 text-sm leading-6 text-fg-2">선택한 AI, 키, 모델만 사용해요. 실패해도 다른 경로로 자동 전환하지 않아요.</p>
       </div>
       <div className="space-y-4">
         {USER_AI_CAPABILITIES.map((capability) => (

@@ -17,8 +17,8 @@ import {
 } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
-  "r45cat1.engagement.notificationCenter.roleHiddenShowing": "직군 알림 설정으로 숨길 제작 알림 {count}건을 함께 표시하고 있습니다.",
-  "r45cat1.engagement.notificationCenter.roleHiddenNotice": "직군 알림 설정으로 제작 알림 {count}건이 숨겨져 있습니다. 숨긴 알림은 삭제되지 않습니다.",
+  "r45cat1.engagement.notificationCenter.roleHiddenShowing": "직군 알림 설정으로 숨길 제작 알림 {count}건을 함께 표시하고 있어요.",
+  "r45cat1.engagement.notificationCenter.roleHiddenNotice": "직군 알림 설정으로 제작 알림 {count}건이 숨겨져 있어요. 숨긴 알림은 삭제되지 않아요.",
 });
 
 registerI18nLocaleEntries("en", {

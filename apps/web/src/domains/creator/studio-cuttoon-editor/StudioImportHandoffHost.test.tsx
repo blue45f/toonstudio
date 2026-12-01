@@ -211,7 +211,7 @@ describe("StudioImportHandoffHost", () => {
       expect(input.onProjectJson).not.toHaveBeenCalled();
       expect(location.pathname + location.search + location.hash).toBe("/studio/canvas?room=fixture-room&language=ko#page-2");
       expect(history.state).toEqual({ keep: true });
-      expect(view.getByRole("alert").textContent).toContain("가져올 파일 전달이 만료되었거나 새로고침으로 사라졌습니다");
+      expect(view.getByRole("alert").textContent).toContain("가져올 파일 전달이 만료되었거나 새로고침으로 사라졌어요");
       expect(view.getByRole("link", { name: "파일 다시 선택" }).getAttribute("href")).toBe("/studio/import");
     } finally {
       vi.useRealTimers();
@@ -240,7 +240,7 @@ describe("StudioImportHandoffHost", () => {
       await act(async () => { await vi.advanceTimersByTimeAsync(1); });
       expect(view.queryByRole("status")).toBeNull();
       expect(view.getByRole("link", { name: "파일 다시 선택" }).getAttribute("href")).toBe("/studio/import");
-      expect(view.getByRole("alert").textContent).toContain("가져올 파일 전달이 만료되었거나 새로고침으로 사라졌습니다");
+      expect(view.getByRole("alert").textContent).toContain("가져올 파일 전달이 만료되었거나 새로고침으로 사라졌어요");
       expect(location.pathname + location.search + location.hash).toBe("/studio/canvas?room=fixture-room&language=ko#page-2");
       expect(history.state).toEqual({ keep: true });
 

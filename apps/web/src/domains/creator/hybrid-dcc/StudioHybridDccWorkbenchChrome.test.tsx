@@ -124,7 +124,7 @@ describe("StudioHybridDccExpertTools", () => {
     },
     {
       id: "shots",
-      title: "컷·협업·기록",
+      title: "컷, 협업, 기록",
       tools: [{ name: "8 shots", hint: "카메라 컷 8개", onClick: vi.fn() }],
     },
   ];
@@ -146,7 +146,7 @@ describe("StudioHybridDccExpertTools", () => {
     expect(addCube.textContent).toContain("큐브 하나 추가");
     expect(addCube.disabled).toBe(false);
     expect((screen.getByRole("button", { name: /Extrude/u }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByRole("region", { name: "컷·협업·기록" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "컷, 협업, 기록" })).toBeTruthy();
   });
 
   it("calls the handler and keeps stable automation hooks", () => {

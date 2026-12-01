@@ -39,7 +39,7 @@ export function MusicTrackCard({ track, saved, busy, pending, onDelete, onSave, 
   useEffect(() => {
     let objectUrl = "";
     try { objectUrl = URL.createObjectURL(track.audio); setUrl(objectUrl); }
-    catch { setError(subStatusText("studio.subStatus.track.previewUrlFailed", "미리듣기 주소를 만들지 못했습니다. 기기 저장 상태를 확인해 주세요.")); }
+    catch { setError(subStatusText("studio.subStatus.track.previewUrlFailed", "미리듣기 주소를 만들지 못했어요. 기기 저장 상태를 확인해 주세요.")); }
     return () => { if (objectUrl) URL.revokeObjectURL(objectUrl); };
   }, [track.audio]);
   const b = track.metadata.brief;
@@ -47,10 +47,10 @@ export function MusicTrackCard({ track, saved, busy, pending, onDelete, onSave, 
   const providerLabel = musicProviderLabel(track.metadata.provider);
   const imported = track.metadata.source === "imported";
   const disabled = busy || pending || action !== null;
-  const downloadAudio = () => { try { download(track.audio, musicFilename(b.title, extension)); } catch { setError(subStatusText("studio.subStatus.track.audioDownloadFailed", "음원을 다운로드하지 못했습니다.")); } };
+  const downloadAudio = () => { try { download(track.audio, musicFilename(b.title, extension)); } catch { setError(subStatusText("studio.subStatus.track.audioDownloadFailed", "음원을 다운로드하지 못했어요.")); } };
   const downloadMetadata = () => {
     try { download(new Blob([JSON.stringify(track.metadata, null, 2)], { type: "application/json" }), musicFilename(b.title, extension).replace(/\.(?:mp3|wav)$/u, ".json")); }
-    catch { setError(subStatusText("studio.subStatus.track.metadataDownloadFailed", "제작 정보를 다운로드하지 못했습니다.")); }
+    catch { setError(subStatusText("studio.subStatus.track.metadataDownloadFailed", "제작 정보를 다운로드하지 못했어요.")); }
   };
   const run = async (kind: "save" | "delete") => {
     if (actionLock.current || disabled) return;
@@ -59,7 +59,7 @@ export function MusicTrackCard({ track, saved, busy, pending, onDelete, onSave, 
       if (kind === "save") await onSave();
       else { await onDelete(); setConfirming(false); }
     } catch (reason) {
-      setError(resolveStudioMusicPageError(reason) ?? (reason instanceof Error ? reason.message : subStatusText("studio.subStatus.track.libraryFailed", "보관함 작업을 완료하지 못했습니다. 음원 파일을 먼저 다운로드해 주세요.")));
+      setError(resolveStudioMusicPageError(reason) ?? (reason instanceof Error ? reason.message : subStatusText("studio.subStatus.track.libraryFailed", "보관함 작업을 완료하지 못했어요. 음원 파일을 먼저 다운로드해 주세요.")));
     } finally { actionLock.current = false; setAction(null); }
   };
   return (
@@ -70,7 +70,7 @@ export function MusicTrackCard({ track, saved, busy, pending, onDelete, onSave, 
       </div>
       <p className="line-clamp-2 text-sm text-fg-2">{b.scene}</p>
       {/* eslint-disable-next-line jsx-a11y/media-has-caption -- Music-only playback; requested lyrics are provided below, not claimed as a transcript. */}
-      {url && <audio aria-label={`${b.title} 미리듣기`} className="w-full" src={url} controls preload="metadata" loop={repeat} onLoadedMetadata={(event) => { const seconds = event.currentTarget.duration; setDuration(Number.isFinite(seconds) && seconds > 0 ? seconds : null); }} onError={() => setError(subStatusText("studio.subStatus.track.playbackFailed", "브라우저에서 재생하지 못했습니다. 음원 파일을 다운로드해 확인해 주세요."))} onPlay={(event) => { const current = event.currentTarget; document.querySelectorAll<HTMLAudioElement>("audio[data-toon-music]").forEach((audio) => { if (audio !== current) audio.pause(); }); }} data-toon-music />}
+      {url && <audio aria-label={`${b.title} 미리듣기`} className="w-full" src={url} controls preload="metadata" loop={repeat} onLoadedMetadata={(event) => { const seconds = event.currentTarget.duration; setDuration(Number.isFinite(seconds) && seconds > 0 ? seconds : null); }} onError={() => setError(subStatusText("studio.subStatus.track.playbackFailed", "브라우저에서 재생하지 못했어요. 음원 파일을 다운로드해 확인해 주세요."))} onPlay={(event) => { const current = event.currentTarget; document.querySelectorAll<HTMLAudioElement>("audio[data-toon-music]").forEach((audio) => { if (audio !== current) audio.pause(); }); }} data-toon-music />}
       {b.vocals && <details className="text-sm"><summary className="cursor-pointer">요청한 가사 보기</summary><p className="mt-2 whitespace-pre-wrap text-fg-2">{b.lyrics}</p><p className="mt-2 text-xs text-fg-3">생성 음원의 실제 가창과 다를 수 있습니다.</p></details>}
       <label className="flex min-h-8 items-center gap-2 text-xs text-fg-2"><input type="checkbox" checked={repeat} onChange={(event) => setRepeat(event.target.checked)} />반복 재생</label>
       {!saved && <div className="rounded-lg border border-accent/30 bg-accent/5 p-3 text-xs leading-relaxed"><p>아래 버튼은 같은 음원을 기기에 다시 저장합니다. 음악을 재생성하거나 외부 AI를 다시 호출하지 않습니다. 화면을 닫기 전에 음원 파일을 다운로드해 주세요.</p><button type="button" className={`${actionClass} mt-2`} onClick={() => void run("save")} disabled={disabled}><Save size={14} aria-hidden />{action === "save" ? subStatusText("studio.subStatus.track.saving", "기기에 저장 중…") : "기기에 다시 저장"}</button></div>}

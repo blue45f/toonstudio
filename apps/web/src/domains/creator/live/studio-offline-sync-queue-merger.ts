@@ -298,7 +298,7 @@ export function mergeOfflineSyncQueue(
           conflictingCausalSequence: entry.causalSequence,
           conflictingFields,
           resolutionRequired: "inspect-duplicate-key",
-          messageKo: `동일 멱등 키(${normalizedKey})가 서로 다른 변경 내용(${previousSameKey.opId} ↔ ${entry.opId})에 재사용되어 자동 반영을 보류했습니다.`,
+          messageKo: `동일 멱등 키(${normalizedKey})가 서로 다른 변경 내용(${previousSameKey.opId} ↔ ${entry.opId})에 재사용되어 자동 반영을 보류했어요.`,
         }),
       );
       continue;
@@ -336,7 +336,7 @@ export function mergeOfflineSyncQueue(
             conflictingCausalSequence: entry.causalSequence,
             conflictingFields,
             resolutionRequired: "manual-restore-or-discard",
-            messageKo: `이미 삭제된 컷(${entry.cutId})에 대한 후속 수정(${entry.opId})이 감지되어 자동 병합을 보류했습니다.`,
+            messageKo: `이미 삭제된 컷(${entry.cutId})에 대한 후속 수정(${entry.opId})이 감지되어 자동 병합을 보류했어요.`,
           }),
         );
         continue;
@@ -379,7 +379,7 @@ export function mergeOfflineSyncQueue(
             conflictingCausalSequence: entry.causalSequence,
             conflictingFields,
             resolutionRequired: "manual-restore-or-discard",
-            messageKo: `삭제된 컷(${entry.cutId}, ${existing.opId}) 이후 후속 수정(${entry.opId})이 도착해 삭제 후 수정 충돌로 보류했습니다.`,
+            messageKo: `삭제된 컷(${entry.cutId}, ${existing.opId}) 이후 후속 수정(${entry.opId})이 도착해 삭제 후 수정 충돌로 보류했어요.`,
           }),
         );
         continue;

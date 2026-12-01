@@ -139,7 +139,7 @@ describe("작업 홈의 첫 행동과 상태 안내", () => {
       createStudioProject(window.localStorage, { id, title, kind: "webtoon", createdAt: "2026-11-11T00:00:00.000Z" });
     }
     const { container } = showHeader("/studio", true);
-    expect(screen.getByText("개인 작업은 아직 없습니다. 아래 예제를 열어 체험할 수 있어요.")).toBeTruthy();
+    expect(screen.getByText("개인 작업은 아직 없어요. 아래 예제를 열어 체험할 수 있어요.")).toBeTruthy();
     expect(screen.getByRole("link", { name: /^내 작업\s*2$/u })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "최근 작업 빠른 이어하기" })).toBeNull();
     expect(container.querySelector(".studio-library-first-work")).toBeNull();

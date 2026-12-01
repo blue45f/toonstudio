@@ -55,7 +55,7 @@ const BUILTIN_ATELIER_PACKS = [
     titleEn: "Master G-Pen & Razor Ink 24-Pack",
     bodyKo: "이중 질감 필압 · 손떨림 보정 프리셋 내장",
     bodyEn: "Dual-texture ink pens with stabilization presets",
-    ctaKo: "브러시 보관함 장착",
+    ctaKo: "브러시 라이브러리에 장착",
     ctaEn: "Equip in Brushes",
   },
   {

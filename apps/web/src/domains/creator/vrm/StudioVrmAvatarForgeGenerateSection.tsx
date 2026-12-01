@@ -436,7 +436,7 @@ export function StudioVrmAvatarForgeGenerateSection({
             새 VRM 캐릭터
           </p>
           <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-            위 프리셋·슬라이더를 레시피로 써서 휴머노이드 VRM을 생성합니다. 불러온 모델을 덮어쓰지 않아요.
+            위 프리셋·슬라이더를 레시피로 써서 휴머노이드 VRM을 생성해요. 불러온 모델을 덮어쓰지 않아요.
           </p>
         </div>
         <span
@@ -491,7 +491,7 @@ export function StudioVrmAvatarForgeGenerateSection({
           className="rounded-xl border border-line bg-raised/60 px-3 py-2 text-xs leading-relaxed text-fg-3"
         >
           아직 고른 스타일이 없어 기본 스타일 <b className="text-fg-2">{previewRecipe.label}</b>로
-          생성됩니다. 위에서 다른 스타일을 고르거나 슬라이더를 조절하면 그 설정이 그대로 쓰입니다.
+          생성돼요. 위에서 다른 스타일을 고르거나 슬라이더를 조절하면 그 설정이 그대로 쓰여요.
         </p>
       ) : null}
 
@@ -621,7 +621,7 @@ export function StudioVrmAvatarForgeGenerateSection({
           {vrmGenerateStatusText(
             "studio.vrmGenerateStatus.generated",
             { name: generated.name },
-            "{name} VRM을 만들었습니다. 라이브러리에 넣고 뷰포트에서 미리볼 수 있어요.",
+            "{name} VRM을 만들었어요. 라이브러리에 넣고 뷰포트에서 미리볼 수 있어요.",
           )}
         </p>
       ) : null}
@@ -631,7 +631,7 @@ export function StudioVrmAvatarForgeGenerateSection({
           type="button"
           data-studio-vrm-generate-submit=""
           disabled={generateBusy}
-          title={generateBusy ? "VRM 파일을 생성하는 중입니다." : undefined}
+          title={generateBusy ? "VRM 파일을 생성하는 중이에요." : undefined}
           onClick={() => void handleGenerate()}
           className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent-soft px-2 text-xs font-semibold text-accent transition-colors hover:bg-accent/15 disabled:opacity-40"
         >
@@ -659,7 +659,7 @@ export function StudioVrmAvatarForgeGenerateSection({
           title={
             !generated
               ? "먼저 VRM 생성을 완료해 주세요."
-              : "VRM 1.0 을 열지 못하는 앱에 넘길 VRM 0.0 호환 파일을 내려받습니다."
+              : "VRM 1.0 을 열지 못하는 앱에 넘길 VRM 0.0 호환 파일을 내려받아요."
           }
           onClick={() => void handleExportVrm0()}
           className="col-span-2 flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised disabled:opacity-40"

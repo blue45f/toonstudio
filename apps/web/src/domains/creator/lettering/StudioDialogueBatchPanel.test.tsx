@@ -112,7 +112,7 @@ describe("StudioDialogueBatchPanel read-aloud progressive enhancement", () => {
 
     expect(html).toContain("대사 낭독 검수");
     expect(html).toContain("이 브라우저는 음성 낭독을 지원하지 않아요.");
-    expect(html).toContain("대사 편집은 그대로 사용할 수 있습니다.");
+    expect(html).toContain("대사 편집은 그대로 사용할 수 있어요.");
     expect(html).toContain('data-studio-shortcut-boundary="true"');
     expect(html).toContain('aria-label="1페이지 말풍선·말하기 대사 수정"');
     expect(html).not.toContain('aria-label="검색된 대사 전체 낭독"');
@@ -690,6 +690,6 @@ describe("StudioDialogueBatchPanel file interchange", () => {
     fireEvent.click(screen.getByRole("button", { name: "취소" }));
     expect(onImportInterchange).not.toHaveBeenCalled();
     expect(screen.queryByRole("heading", { name: "FDX 손실 미리보기" })).toBeNull();
-    expect(screen.getByText(/문서는 변경되지 않았습니다/u)).toBeTruthy();
+    expect(screen.getByText(/문서는 변경되지 않았어요/u)).toBeTruthy();
   });
 });

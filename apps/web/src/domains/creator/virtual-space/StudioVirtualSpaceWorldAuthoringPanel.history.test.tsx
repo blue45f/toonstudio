@@ -104,11 +104,11 @@ describe("world authoring editing continuity", () => {
   });
   it("explains that anchor-only props cannot move the painted background", () => {
     render(<Editor />); fireEvent.click(screen.getByRole("button", { name: /^소품/u }));
-    expect(screen.getByRole("note").textContent).toContain("배경 그림은 이동하지 않습니다");
+    expect(screen.getByRole("note").textContent).toContain("배경 그림은 이동하지 않아요");
     fireEvent.change(screen.getByLabelText("Asset URL"), { target: { value: "/assets/independent-desk.png" } });
     expect(screen.queryByRole("note")).toBeNull();
     fireEvent.click(undo());
-    expect(screen.getByRole("note").textContent).toContain("배경 그림은 이동하지 않습니다");
+    expect(screen.getByRole("note").textContent).toContain("배경 그림은 이동하지 않아요");
   });
   it.each(["publication", "disabled"])("rejects a late import after %s changes", async (scope) => {
     let complete!: (value: string) => void;

@@ -192,7 +192,7 @@ export function TitleExternal({ title }: { title: Title }) {
       className="mt-14"
       eyebrow="RELATED MEDIA & LINKS"
       title="관련 정보 더 보기"
-      desc="크롤링 및 큐레이션된 데이터를 바탕으로 개별 유튜브 리뷰 영상, 블로그 후기, 뉴스 기사, 나무위키 문서로 직접 연결합니다."
+      desc="크롤링 및 큐레이션된 데이터를 바탕으로 개별 유튜브 리뷰 영상, 블로그 후기, 뉴스 기사, 나무위키 문서로 직접 연결해요."
     >
       <div className="mb-6 flex flex-wrap items-center gap-2 border-b border-line pb-3">
         {CATEGORIES.map((cat) => (
@@ -208,7 +208,7 @@ export function TitleExternal({ title }: { title: Title }) {
 
       {filteredItems.length === 0 ? (
         <div className="rounded-2xl border border-line bg-card/30 p-8 text-center text-sm text-fg-3">
-          선택한 카테고리의 관련 정보가 아직 집계되지 않았습니다.
+          선택한 카테고리의 관련 정보가 아직 집계되지 않았어요.
         </div>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

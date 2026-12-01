@@ -238,8 +238,8 @@ export function createDefaultVirtualOfficeEnterpriseState(): StudioVirtualOffice
           { id: "act-2", assigneeName: "준 작가", taskKo: "컷 34~36 캐릭터 림라이트 마스크 보정", done: false },
         ],
         highlights: [
-          { speakerName: "민 프로듀서", timestampLabel: "02:14", quoteKo: "34컷에서 달빛이 등 뒤에서 강하게 떨어져야 대사의 긴장감이 살아납니다." },
-          { speakerName: "수석 배경 아티스트", timestampLabel: "04:08", quoteKo: "블렌더 라이트 각도 15도 낮춰서 바로 4K 뎁스 맵 공유하겠습니다." },
+          { speakerName: "민 프로듀서", timestampLabel: "02:14", quoteKo: "34컷에서 달빛이 등 뒤에서 강하게 떨어져야 대사의 긴장감이 살아나요." },
+          { speakerName: "수석 배경 아티스트", timestampLabel: "04:08", quoteKo: "블렌더 라이트 각도 15도 낮춰서 바로 4K 뎁스 맵 공유할게요." },
         ],
         tags: ["EP.14", "조명검수", "림라이트", "배경3D"],
       },
@@ -299,7 +299,7 @@ export function createDefaultVirtualOfficeEnterpriseState(): StudioVirtualOffice
         targetDeskOwnerName: "준 작가",
         mediaKind: "video-clip",
         durationSec: 48,
-        summaryKo: "집중 작업 끝나면 확인 부탁해요! 14화 36컷 손 클로즈업 각도 레퍼런스 영상 남깁니다.",
+        summaryKo: "집중 작업 끝나면 확인 부탁해요! 14화 36컷 손 클로즈업 각도 레퍼런스 영상 남겨요.",
         episodeCutRef: "EP.14 · Cut 36",
         acknowledged: false,
         createdAtMs: 1_729_900_950_000,
@@ -469,7 +469,7 @@ export function executeVirtualOfficeMcpQuery(
       protocolVersion: "toonstudio-office-mcp/1.0",
       headlineKo: latest
         ? `최근 회의(${latest.titleKo}) 핵심 결정사항 및 미완료 액션 ${openActions.length}건`
-        : "기록된 회의 메모리가 없습니다.",
+        : "기록된 회의 메모리가 없어요.",
       bulletsKo: [...(latest?.decisions ?? []), ...openActions],
       structuredPayload: { latestMeetingId: latest?.id ?? null, openActionCount: openActions.length },
     };
@@ -685,7 +685,7 @@ export function computeWeeklyOfficePulseInsights(
   const crossPartHuddleScore = Math.min(100, Math.round(72 + state.screenShareSlots.length * 6 + state.pinnedCanvasMedia.length * 4));
   const recommendationKo =
     focusToMeetingRatio >= 6
-      ? "집중 작화 시간 비중이 매우 우수합니다. 비동기 데스크 노트 활용으로 불필요한 회의를 효과적으로 줄이고 있습니다."
-      : "실시간 회의 비중이 높습니다. Roam Aikido 비동기 데스크 노트와 소피아 회의 요약 봇을 활용해 집중 작화 시간을 확보하세요.";
+      ? "집중 작화 시간 비중이 매우 우수해요. 비동기 데스크 노트 활용으로 불필요한 회의를 효과적으로 줄이고 있어요."
+      : "실시간 회의 비중이 높아요. Roam Aikido 비동기 데스크 노트와 소피아 회의 요약 봇을 활용해 집중 작화 시간을 확보하세요.";
   return { deepFocusHours, meetingHours, focusToMeetingRatio, aiMinutesSaved, asyncNotesResolvedCount, crossPartHuddleScore, recommendationKo };
 }

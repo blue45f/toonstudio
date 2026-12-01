@@ -60,7 +60,7 @@ export class StudioRasterCodecUnavailableError extends Error {
   }) {
     super(
       `요청한 ${input.requestedMime} 코덱이 정확한 형식으로 인코딩하지 못했어요. `
-      + "다른 형식으로 자동 저장하지 않았습니다."
+      + "다른 형식으로 자동 저장하지 않았어요."
     );
     this.name = "StudioRasterCodecUnavailableError";
     this.requestedMime = input.requestedMime;
@@ -320,7 +320,7 @@ export function downloadBlob(blob: Blob, filename: string): void {
     || typeof URL === "undefined"
     || typeof URL.createObjectURL !== "function"
   ) {
-    throw new Error("이 환경에서는 브라우저 파일 다운로드를 시작할 수 없습니다.");
+    throw new Error("이 환경에서는 브라우저 파일 다운로드를 시작할 수 없어요.");
   }
   const sanitizedName = sanitizeStudioDownloadFileName(filename);
   const url = URL.createObjectURL(blob);

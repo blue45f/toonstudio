@@ -103,7 +103,7 @@ export function StudioBg3dWallCutawayToggle({
         checked={config.enabled}
         disabled={disabled}
         label="카메라 앞벽 자동 투명화"
-        description="시야를 가리는 앞벽과 천장만 자동으로 숨깁니다."
+        description="시야를 가리는 앞벽과 천장만 자동으로 숨겨요."
         labelClassName="text-xs font-semibold text-fg"
         descriptionClassName="text-[0.6875rem] leading-relaxed text-fg-3"
         onChange={(enabled) => onChange({ ...config, enabled })}
@@ -115,7 +115,7 @@ export function StudioBg3dWallCutawayToggle({
             checked={config.preserveExteriorShadows}
             disabled={disabled}
             label="외부 채광 그림자 유지"
-            description="숨긴 벽과 창틀의 태양 그림자는 바닥에 그대로 남깁니다."
+            description="숨긴 벽과 창틀의 태양 그림자는 바닥에 그대로 남겨요."
             labelClassName="text-xs font-medium text-fg-2"
             descriptionClassName="text-[0.6875rem] leading-relaxed text-fg-3"
             onChange={(preserveExteriorShadows) =>
@@ -125,7 +125,7 @@ export function StudioBg3dWallCutawayToggle({
             checked={config.autoHideCeiling}
             disabled={disabled}
             label="부감 시점 천장 숨김"
-            description="위에서 내려다볼 때 천장과 조명을 함께 감춥니다."
+            description="위에서 내려다볼 때 천장과 조명을 함께 감춰요."
             labelClassName="text-xs font-medium text-fg-2"
             descriptionClassName="text-[0.6875rem] leading-relaxed text-fg-3"
             onChange={(autoHideCeiling) => onChange({ ...config, autoHideCeiling })}

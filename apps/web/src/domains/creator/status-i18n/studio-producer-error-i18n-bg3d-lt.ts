@@ -36,7 +36,7 @@ function resolveProducerError(
 }
 
 const staleBackgroundKey = "studio.producerError.bg3dLt.snapshotChanged";
-const staleBackgroundKo = "원고나 편집 권한이 바뀌었습니다. 현재 컷에서 배경을 다시 적용하세요.";
+const staleBackgroundKo = "원고나 편집 권한이 바뀌었어요. 현재 컷에서 배경을 다시 적용하세요.";
 export function resolveStudioBg3dSnapshotChangedError(): string {
   return resolveProducerError(staleBackgroundKey, staleBackgroundKo);
 }

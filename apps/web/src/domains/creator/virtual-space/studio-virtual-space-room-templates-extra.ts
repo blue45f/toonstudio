@@ -116,7 +116,7 @@ export const STUDIO_EXTRA_ROOM_TEMPLATES: readonly StudioExtraRoomTemplate[] = O
     kind: "meeting-room",
     labelKo: "회의실",
     labelEn: "Meeting room",
-    descriptionKo: "비공개 음향 구역의 회의 테이블·화이트보드·화면 공유 스크린으로 집중 회의를 열어요.",
+    descriptionKo: "비공개 음향 구역의 회의 테이블, 화이트보드, 화면 공유 스크린으로 집중 회의를 열어요.",
     descriptionEn: "Hold focused meetings with a conference table, whiteboard and screen-share display in a private acoustic zone.",
     room: {
       id: "meeting-room", labelKo: "회의실", labelEn: "Meeting room",
@@ -217,7 +217,7 @@ export const STUDIO_EXTRA_ROOM_TEMPLATES: readonly StudioExtraRoomTemplate[] = O
     kind: "personal-studio",
     labelKo: "개인 작업실",
     labelEn: "Personal studio",
-    descriptionKo: "나만의 책상·타블렛·레퍼런스 선반으로 집중 작업 공간을 만들어요.",
+    descriptionKo: "나만의 책상, 타블렛, 레퍼런스 선반으로 집중 작업 공간을 만들어요.",
     descriptionEn: "Build a focused workspace with your own desk, tablet and reference shelf.",
     room: {
       id: "personal-studio", labelKo: "개인 작업실", labelEn: "Personal studio",
@@ -342,7 +342,7 @@ export const STUDIO_EXTRA_ROOM_TEMPLATES: readonly StudioExtraRoomTemplate[] = O
     kind: "startup-office",
     labelKo: "스타트업 오피스",
     labelEn: "Startup Office",
-    descriptionKo: "오픈 데스크·집중존·통화부스·휴게 코너를 한 번에 갖춘 스타트업형 오피스예요.",
+    descriptionKo: "오픈 데스크, 집중존, 통화부스, 휴게 코너를 한 번에 갖춘 스타트업형 오피스예요.",
     descriptionEn: "A startup-style office with open desks, a focus zone, a call booth and a lounge corner.",
     room: {
       id: "startup-office", labelKo: "스타트업 오피스", labelEn: "Startup Office",
@@ -414,7 +414,7 @@ export const STUDIO_EXTRA_ROOM_TEMPLATES: readonly StudioExtraRoomTemplate[] = O
     kind: "broadcast-studio",
     labelKo: "방송 스튜디오",
     labelEn: "Broadcast Studio",
-    descriptionKo: "무대·관객석·대기 공간으로 라이브 방송을 여는 스튜디오예요.",
+    descriptionKo: "무대, 관객석, 대기 공간으로 라이브 방송을 여는 스튜디오예요.",
     descriptionEn: "A studio for live broadcasts with a stage, audience seats and a waiting area.",
     room: {
       id: "broadcast-studio", labelKo: "방송 스튜디오", labelEn: "Broadcast Studio",
@@ -481,7 +481,7 @@ export const STUDIO_EXTRA_ROOM_TEMPLATES: readonly StudioExtraRoomTemplate[] = O
     kind: "design-academy",
     labelKo: "디자인 아카데미",
     labelEn: "Design Academy",
-    descriptionKo: "자료실·카페·실습 공간으로 배우고 나누는 아카데미예요.",
+    descriptionKo: "자료실, 카페, 실습 공간으로 배우고 나누는 아카데미예요.",
     descriptionEn: "An academy for learning and sharing with a library, cafe and practice space.",
     room: {
       id: "design-academy", labelKo: "디자인 아카데미", labelEn: "Design Academy",

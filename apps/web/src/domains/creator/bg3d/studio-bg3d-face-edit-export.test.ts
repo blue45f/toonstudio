@@ -105,7 +105,7 @@ describe("공통 면 편집 작업공간·최종 자산 내보내기 계약", ()
     const context = base(), workspace = edit(context), first = exported(context, workspace);
     for (const unchanged of [context.workspace, workspaceUndo(workspace)]) {
       const result = exportStudioBg3dFaceEditAsset(context, unchanged, COLOR);
-      expect(result).toMatchObject({ ok: false, stage: "export", messageKo: expect.stringContaining("변경이 없습니다") });
+      expect(result).toMatchObject({ ok: false, stage: "export", messageKo: expect.stringContaining("변경이 없어요") });
       expect("bytes" in result).toBe(false);
     }
     const repeated = exported(context, workspace), redone = exported(context, workspaceRedo(workspaceUndo(workspace)));

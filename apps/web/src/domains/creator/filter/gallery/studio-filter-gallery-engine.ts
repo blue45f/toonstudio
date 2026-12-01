@@ -27,7 +27,7 @@ export class StudioFilterGalleryWorkerRequiredError extends Error {
   readonly code = "STUDIO_FILTER_GALLERY_WORKER_REQUIRED";
 
   constructor() {
-    super("이 필터 갤러리 작업량은 CPU Worker가 필요합니다.");
+    super("이 필터 갤러리 작업량은 CPU Worker가 필요해요.");
     this.name = "StudioFilterGalleryWorkerRequiredError";
   }
 }

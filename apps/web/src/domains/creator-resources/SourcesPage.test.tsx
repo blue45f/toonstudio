@@ -102,7 +102,7 @@ describe("resource source cost visibility", () => {
         <SourcesPage />
       </MemoryRouter>,
     );
-    const band = screen.getByRole("heading", { name: "데이터 출처와 권리 판정을 그대로 공개합니다" }).closest("section");
+    const band = screen.getByRole("heading", { name: "데이터 출처와 권리 판정을 그대로 공개해요" }).closest("section");
     expect(band).not.toBeNull();
     const scoped = within(band as HTMLElement);
     const coreCount = RESOURCE_SOURCES.filter((source) => source.commercial === "상업 핵심 후보").length;
@@ -116,7 +116,7 @@ describe("resource source cost visibility", () => {
 
   it("/insights/resources에서는 소개용 투명성 밴드를 보여 주지 않는다", () => {
     renderPage();
-    expect(screen.queryByRole("heading", { name: "데이터 출처와 권리 판정을 그대로 공개합니다" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "데이터 출처와 권리 판정을 그대로 공개해요" })).toBeNull();
   });
 
   it("/insights/resources에서는 웨이브 10 전폭 마스트헤드를 보여 주지 않는다", () => {

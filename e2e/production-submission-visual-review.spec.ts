@@ -163,13 +163,13 @@ test("응답 유실 후 새로고침해도 같은 요청으로 검수 질문을 
   await expect(page.locator('[aria-hidden="true"][data-phase]')).toBeHidden();
   await input.fill("응답 유실 후에도 보존할 실제 검수 질문");
   await page.getByRole("button", { name: "질문 추가", exact: true }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "이전 저장의 응답" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "이전 저장 결과를 확인하지 못했어요" })).toBeVisible();
   expect(fixture.writes).toHaveLength(1);
   await expect(input).toHaveValue("응답 유실 후에도 보존할 실제 검수 질문");
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.getByRole("button", { name: "최신 상태 확인", exact: true })).toBeVisible({ timeout: 120_000 });
   await page.getByRole("button", { name: "최신 상태 확인", exact: true }).click();
   await expect.poll(() => fixture.writes.length).toBe(2);
-  await expect(page.getByText(/응답을 받지 못했던 저장 결과를 확인했습니다/u)).toBeVisible();
+  await expect(page.getByText(/응답을 받지 못했던 저장 결과를 확인했어요/u)).toBeVisible();
   expect(fixture.record().aggregate.clarifications.filter((entry) => entry.question === "응답 유실 후에도 보존할 실제 검수 질문")).toHaveLength(1);
 });

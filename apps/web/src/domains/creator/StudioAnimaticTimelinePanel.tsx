@@ -261,7 +261,7 @@ export function StudioAnimaticTimelinePanel({
     void persistenceTarget.load(workScope).catch((error: unknown) => ({
       document: null,
       status: "unavailable" as const,
-      error: frozenStatus3Text("studio.frozenStatus3.anim.loadFailed", { detail: error instanceof Error ? error.message : String(error) }, "SQLite 애니매틱 읽기를 완료하지 못했습니다: {detail}"),
+      error: frozenStatus3Text("studio.frozenStatus3.anim.loadFailed", { detail: error instanceof Error ? error.message : String(error) }, "SQLite 애니매틱 읽기를 완료하지 못했어요: {detail}"),
     })).then((loaded) => {
       if (!active || generation !== persistenceGenerationRef.current) return;
       if (loaded.document) {
@@ -402,7 +402,7 @@ export function StudioAnimaticTimelinePanel({
         } catch (error) {
           return {
             ok: false,
-            error: frozenStatus3Text("studio.frozenStatus3.anim.saveFailed", { detail: error instanceof Error ? error.message : String(error) }, "SQLite 애니매틱 저장을 완료하지 못했습니다: {detail}"),
+            error: frozenStatus3Text("studio.frozenStatus3.anim.saveFailed", { detail: error instanceof Error ? error.message : String(error) }, "SQLite 애니매틱 저장을 완료하지 못했어요: {detail}"),
           };
         }
       });
@@ -415,7 +415,7 @@ export function StudioAnimaticTimelinePanel({
           storageStatus: saved.ok ? "ok" : "unavailable",
           storageError: saved.error,
         });
-        const noticeMessage = saved.ok ? successMessage : frozenStatus3Text("studio.frozenStatus3.anim.savedWithError", { message: successMessage, error: saved.error ?? frozenStatus3Text("studio.frozenStatus3.anim.tabOnlyFallback", "현재 탭에서만 유지됩니다.") }, "{message} {error}");
+        const noticeMessage = saved.ok ? successMessage : frozenStatus3Text("studio.frozenStatus3.anim.savedWithError", { message: successMessage, error: saved.error ?? frozenStatus3Text("studio.frozenStatus3.anim.tabOnlyFallback", "현재 탭에서만 유지돼요.") }, "{message} {error}");
         setNotice({ tone: saved.ok ? "good" : "warn", message: noticeMessage });
       });
       return;
@@ -427,7 +427,7 @@ export function StudioAnimaticTimelinePanel({
       storageError: saved.error,
     });
     onDocumentChange?.(document);
-    const noticeMessage = saved.ok ? successMessage : frozenStatus3Text("studio.frozenStatus3.anim.savedWithError", { message: successMessage, error: saved.error ?? frozenStatus3Text("studio.frozenStatus3.anim.tabOnlyFallback", "현재 탭에서만 유지됩니다.") }, "{message} {error}");
+    const noticeMessage = saved.ok ? successMessage : frozenStatus3Text("studio.frozenStatus3.anim.savedWithError", { message: successMessage, error: saved.error ?? frozenStatus3Text("studio.frozenStatus3.anim.tabOnlyFallback", "현재 탭에서만 유지돼요.") }, "{message} {error}");
     setNotice({ tone: saved.ok ? "good" : "warn", message: noticeMessage });
   }
 
@@ -438,7 +438,7 @@ export function StudioAnimaticTimelinePanel({
     if (!animatic) return;
     const next = updater(animatic);
     if (next === animatic) {
-      setNotice({ tone: "warn", message: frozenStatus3Text("studio.frozenStatus3.anim.budgetBlocked", "길이·프레임·항목 예산을 넘는 변경은 적용하지 않았습니다.") });
+      setNotice({ tone: "warn", message: frozenStatus3Text("studio.frozenStatus3.anim.budgetBlocked", "길이·프레임·항목 예산을 넘는 변경은 적용하지 않았어요.") });
       return;
     }
     commitDocument(next, successMessage);
@@ -453,7 +453,7 @@ export function StudioAnimaticTimelinePanel({
     setSelectedSegmentId(created.document.segments[0]?.id ?? null);
     setPlayheadMs(0);
     setPlaying(false);
-    commitDocument(created.document, frozenStatus3Text("studio.frozenStatus3.anim.rebuilt", "현재 페이지·컷 순서로 애니매틱을 다시 구성했습니다."));
+    commitDocument(created.document, frozenStatus3Text("studio.frozenStatus3.anim.rebuilt", "현재 페이지·컷 순서로 애니매틱을 다시 구성했어요."));
   }
 
   function scrub(nextMs: number): void {
@@ -486,7 +486,7 @@ export function StudioAnimaticTimelinePanel({
 
   async function importFile(file: File): Promise<void> {
     if (file.size > STUDIO_ANIMATIC_MAX_IMPORT_BYTES) {
-      setNotice({ tone: "bad", message: frozenStatus3Text("studio.frozenStatus3.anim.importTooLarge", { size: (STUDIO_ANIMATIC_MAX_IMPORT_BYTES / 1_000).toFixed(0) }, "가져오기 파일은 {size}KB 이하여야 합니다.") });
+      setNotice({ tone: "bad", message: frozenStatus3Text("studio.frozenStatus3.anim.importTooLarge", { size: (STUDIO_ANIMATIC_MAX_IMPORT_BYTES / 1_000).toFixed(0) }, "가져오기 파일은 {size}KB 이하여야 해요.") });
       return;
     }
     setImportBusy(true);
@@ -500,15 +500,15 @@ export function StudioAnimaticTimelinePanel({
         studioAnimaticStorageKey(imported.document.workScope)
         !== studioAnimaticStorageKey(workScope)
       ) {
-        setNotice({ tone: "bad", message: frozenStatus3Text("studio.frozenStatus3.anim.otherScope", "다른 작품 범위의 애니매틱은 이 타임라인에 가져올 수 없습니다.") });
+        setNotice({ tone: "bad", message: frozenStatus3Text("studio.frozenStatus3.anim.otherScope", "다른 작품 범위의 애니매틱은 이 타임라인에 가져올 수 없어요.") });
         return;
       }
       setSelectedSegmentId(imported.document.segments[0]?.id ?? null);
       setPlayheadMs(0);
       setPlaying(false);
-      commitDocument(imported.document, frozenStatus3Text("studio.frozenStatus3.anim.imported", "애니매틱 JSON을 가져왔습니다."));
+      commitDocument(imported.document, frozenStatus3Text("studio.frozenStatus3.anim.imported", "애니매틱 JSON을 가져왔어요."));
     } catch {
-      setNotice({ tone: "bad", message: frozenStatus3Text("studio.frozenStatus3.anim.importReadFailed", "애니매틱 파일을 읽지 못했습니다.") });
+      setNotice({ tone: "bad", message: frozenStatus3Text("studio.frozenStatus3.anim.importReadFailed", "애니매틱 파일을 읽지 못했어요.") });
     } finally {
       setImportBusy(false);
     }
@@ -525,7 +525,7 @@ export function StudioAnimaticTimelinePanel({
       typeof URL.createObjectURL !== "function"
       || typeof document === "undefined"
     ) {
-      setNotice({ tone: "warn", message: frozenStatus3Text("studio.frozenStatus3.anim.downloadUnsupported", "이 브라우저에서는 JSON 다운로드를 시작할 수 없습니다.") });
+      setNotice({ tone: "warn", message: frozenStatus3Text("studio.frozenStatus3.anim.downloadUnsupported", "이 브라우저에서는 JSON 다운로드를 시작할 수 없어요.") });
       return;
     }
     const url = URL.createObjectURL(
@@ -536,7 +536,7 @@ export function StudioAnimaticTimelinePanel({
     anchor.download = "toonstudio-animatic-v1.json";
     anchor.click();
     URL.revokeObjectURL(url);
-    setNotice({ tone: "good", message: frozenStatus3Text("studio.frozenStatus3.anim.exported", { size: (exported.bytes / 1_000).toFixed(1) }, "{size}KB 애니매틱 JSON을 내보냈습니다.") });
+    setNotice({ tone: "good", message: frozenStatus3Text("studio.frozenStatus3.anim.exported", { size: (exported.bytes / 1_000).toFixed(1) }, "{size}KB 애니매틱 JSON을 내보냈어요.") });
   }
 
   const storageUnavailable = workspaceStatus ? Boolean(workspaceStatus.error) : panelState.storageStatus === "unavailable"
@@ -581,7 +581,7 @@ export function StudioAnimaticTimelinePanel({
         {workspaceControls}
         {workspaceStatus ? (
           <p role="status" className="text-[0.7rem] text-fg-3">
-            {workspaceStatus.error ?? (workspaceStatus.busy ? frozenStatus3Text("studio.frozenStatus3.anim.workspaceBusy", "스토리보드와 미디어를 준비하고 저장하는 중…") : frozenStatus3Text("studio.frozenStatus3.anim.workspaceSaved", "스토리보드와 미디어를 이 기기에 저장했습니다."))}
+            {workspaceStatus.error ?? (workspaceStatus.busy ? frozenStatus3Text("studio.frozenStatus3.anim.workspaceBusy", "스토리보드와 미디어를 준비하고 저장하는 중…") : frozenStatus3Text("studio.frozenStatus3.anim.workspaceSaved", "스토리보드와 미디어를 이 기기에 저장했어요."))}
           </p>
         ) : (
         <div
@@ -666,7 +666,7 @@ export function StudioAnimaticTimelinePanel({
                     )}
                   </div>
                 ) : (
-                  <div className="grid h-full place-items-center text-xs text-fg-3">{frozenStatus3Text("studio.frozenStatus3.anim.emptyNoPreview", "미리 볼 페이지·컷이 없습니다.")}</div>
+                  <div className="grid h-full place-items-center text-xs text-fg-3">{frozenStatus3Text("studio.frozenStatus3.anim.emptyNoPreview", "미리 볼 페이지·컷이 없어요.")}</div>
                 )}
                 {sample ? (
                   <div className="pointer-events-none absolute inset-x-2 bottom-2 flex flex-wrap items-center justify-between gap-1 rounded-lg bg-panel/85 px-2 py-1 text-[0.6rem] tabular-nums text-fg-2 backdrop-blur">

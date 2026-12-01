@@ -111,7 +111,7 @@ export function NowVariationLab({
       window.localStorage.setItem(NOW_VARIATION_STORAGE_KEY, serializeVariationState(state));
       setStorageError("");
     } catch {
-      setStorageError(resourceStatusText("resources.status.nowVariation.saveFailed", "변주 선택과 메모를 브라우저에 저장하지 못했습니다. 저장 공간 또는 비공개 모드를 확인하세요."));
+      setStorageError(resourceStatusText("resources.status.nowVariation.saveFailed", "변주 선택과 메모를 브라우저에 저장하지 못했어요. 저장 공간 또는 비공개 모드를 확인하세요."));
     }
   }, [state]);
 
@@ -196,7 +196,7 @@ export function NowVariationLab({
             </h2>
             <p className="mt-3 text-sm leading-7 text-fg-2">
               더 많은 영감을 무한 스크롤하지 않고, 촬영 거리·서사 압력·대사량·시각 규칙을 직접 정해 같은 소재의 실행 가능한
-              3개 제작안으로 좁힙니다. 선택은 추천 알고리즘이 아니라 화면에 보이는 규칙으로만 결정됩니다.
+              3개 제작안으로 좁혀요. 선택은 추천 알고리즘이 아니라 화면에 보이는 규칙으로만 결정돼요.
             </p>
           </div>
           <div className="rounded-2xl border border-accent/30 bg-canvas/70 px-4 py-3 text-right">
@@ -211,28 +211,28 @@ export function NowVariationLab({
         <div className="grid gap-4 xl:grid-cols-2">
           <AxisPicker
             title="1. 촬영 거리"
-            description="독자가 처음 받는 정보의 크기와 순서를 정합니다."
+            description="독자가 처음 받는 정보의 크기와 순서를 정해요."
             options={FRAMING_OPTIONS}
             value={dayState.selection.framing}
             onChange={(value) => updateSelection("framing", value)}
           />
           <AxisPicker
             title="2. 서사 압력"
-            description="평범한 장면을 사건으로 바꾸는 긴장 원인을 고릅니다."
+            description="평범한 장면을 사건으로 바꾸는 긴장 원인을 골라요."
             options={PRESSURE_OPTIONS}
             value={dayState.selection.pressure}
             onChange={(value) => updateSelection("pressure", value)}
           />
           <AxisPicker
             title="3. 대사 예산"
-            description="설명 과잉을 막고 그림이 담당할 몫을 명확히 합니다."
+            description="설명 과잉을 막고 그림이 담당할 몫을 명확히 해요."
             options={DIALOGUE_OPTIONS}
             value={dayState.selection.dialogue}
             onChange={(value) => updateSelection("dialogue", value)}
           />
           <AxisPicker
             title="4. 시각 규칙"
-            description="다섯 컷을 하나의 작품처럼 묶어 줄 형식 제약을 선택합니다."
+            description="다섯 컷을 하나의 작품처럼 묶어 줄 형식 제약을 선택해요."
             options={VISUAL_RULE_OPTIONS}
             value={dayState.selection.visualRule}
             onChange={(value) => updateSelection("visualRule", value)}
@@ -318,12 +318,12 @@ export function NowVariationLab({
             </button>
             {copyStatus === "copied" && (
               <span className="sr-only" role="status">
-                선택한 변주안과 개인 메모가 클립보드에 복사되었습니다.
+                선택한 변주안과 개인 메모가 클립보드에 복사되었어요.
               </span>
             )}
             {copyStatus === "error" && (
               <p className="mt-3 text-sm font-semibold text-bad" role="alert">
-                {resourceStatusText("resources.status.nowVariation.copyFailed", "선택안을 클립보드에 복사하지 못했습니다. 브라우저 권한을 확인하세요.")}
+                {resourceStatusText("resources.status.nowVariation.copyFailed", "선택안을 클립보드에 복사하지 못했어요. 브라우저 권한을 확인하세요.")}
               </p>
             )}
           </article>
@@ -337,7 +337,7 @@ export function NowVariationLab({
                 <h3 id="variation-note-title" className="font-bold text-fg">
                   개인 제작 메모
                 </h3>
-                <p className="mt-1 text-xs leading-5 text-fg-3">캐릭터, 감정, 수정할 단서를 짧게 남겨 복사 브리프에 함께 포함합니다.</p>
+                <p className="mt-1 text-xs leading-5 text-fg-3">캐릭터, 감정, 수정할 단서를 짧게 남겨 복사 브리프에 함께 포함해요.</p>
               </div>
             </div>
             <label className="mt-5 block" htmlFor={`variation-note-${day.iso}`}>
@@ -360,7 +360,7 @@ export function NowVariationLab({
               </span>
             </div>
             <p className="mt-4 text-xs leading-6 text-fg-3">
-              변주 선택과 메모는 계정이나 서버로 전송하지 않고 이 브라우저에만 보관합니다.
+              변주 선택과 메모는 계정이나 서버로 전송하지 않고 이 브라우저에만 보관해요.
             </p>
             {storageError && (
               <p className="mt-3 text-xs font-semibold leading-6 text-bad" role="alert">

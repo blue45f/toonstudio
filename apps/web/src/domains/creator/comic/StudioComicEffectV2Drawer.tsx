@@ -78,7 +78,7 @@ function LazyMangaToolkitDisclosure(): ReactElement {
           <Suspense
             fallback={
               <p className="px-3 py-4 text-xs text-fg-3" role="status">
-                만화 연출 툴킷을 불러오는 중입니다...
+                만화 연출 툴킷을 불러오는 중이에요...
               </p>
             }
           >
@@ -222,7 +222,7 @@ export function StudioComicEffectV2Drawer({
             <Suspense
               fallback={
                 <p className="px-2 py-3 text-xs text-fg-3" role="status">
-                  컷 분할 나이프를 여는 중입니다...
+                  컷 분할 나이프를 여는 중이에요...
                 </p>
               }
             >

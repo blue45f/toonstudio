@@ -142,7 +142,7 @@ export function ProductionBoardFilters({
               });
             }}
             className={cn(FIELD, "w-full pl-10 pr-10")}
-            placeholder={productionText("작업·담당자·설명 검색")}
+            placeholder={productionText("작업, 담당자, 설명 검색")}
           />
           <kbd aria-hidden="true" className="pointer-events-none absolute right-3 top-3 text-xs text-fg-3">
             /
@@ -289,7 +289,7 @@ export function ProductionBoardFilters({
       {roleDefaultActive ? (
         <p className="mt-1.5 text-xs leading-5 text-fg-3">
           {bt(
-            "내 직군 기본값으로 먼저 골라 둔 필터예요. 권한으로 숨긴 게 아니라 시작 선택일 뿐이니, 칩을 끄면 전체 작업이 보입니다.",
+            "내 직군 기본값으로 먼저 골라 둔 필터예요. 권한으로 숨긴 게 아니라 시작 선택일 뿐이니, 칩을 끄면 전체 작업이 보여요.",
             "Pre-selected from your role preset. Nothing is hidden by permission — turn a chip off to see everything.",
           )}
         </p>

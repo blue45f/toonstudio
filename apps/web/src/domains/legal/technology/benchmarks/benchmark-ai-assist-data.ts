@@ -23,7 +23,7 @@ const AI_ASSIST_TOOLS: readonly BenchmarkToolProfile[] = [
     pricing: t("로컬 결정적 보조 ₩0 · 외부 AI는 선택 BYOK", "KRW 0 local deterministic assist; optional BYOK for cloud AI"),
     platform: t("WebGPU / Worker 브라우저 (로컬 우선)", "WebGPU / Worker browser (local-first)"),
     benchmarkTakeaway: t(
-      "Watershed 밑색·PatchMatch·HLR 선화·광원 동기화·시선 검사·스마트 태깅·Rights BOM을 AI 학습 배제·₩0 로컬로 내재화",
+      "Watershed 밑색, PatchMatch, HLR 선화·광원 동기화·시선 검사·스마트 태깅·Rights BOM을 AI 학습 배제·₩0 로컬로 내재화",
       "Internalized Watershed flatting, PatchMatch, HLR, light sync, eye-flow, smart autotag and Rights BOM at KRW 0 without AI training",
     ),
     honestStrength: t(
@@ -39,7 +39,7 @@ const AI_ASSIST_TOOLS: readonly BenchmarkToolProfile[] = [
     pricing: t("무료 제한 + 유료 구독 / 크레딧", "Freemium + subscription / AI credits"),
     platform: t("웹 브라우저", "Web browser"),
     benchmarkTakeaway: t(
-      "웹툰 컷 조립과 빠른 배경/소품 준비 동선을 벤치마킹하되, 생성형 의존 대신 결정적 3D·선화·채색 보조와 권리 추적으로 차별화",
+      "웹툰 컷 조립과 빠른 배경/소품 준비 동선을 벤치마킹하되, 생성형 의존 대신 결정적 3D, 선화, 채색 보조와 권리 추적으로 차별화",
       "Benchmarked fast panel assembly while prioritizing deterministic 3D/line/color tools and transparent rights receipts over opaque generation",
     ),
     honestStrength: t(
@@ -75,7 +75,7 @@ const AI_ASSIST_TOOLS: readonly BenchmarkToolProfile[] = [
       "Internalized G'MIC/Krita Watershed colorize masks in-browser and supports optional creator-operated local inference servers",
     ),
     honestStrength: t(
-      "ControlNet·IP-Adapter·실시간 캔버스 확산(Live Painting)과 로컬 커스텀 체크포인트 완전 제어",
+      "ControlNet, IP-Adapter, 실시간 캔버스 확산(Live Painting)과 로컬 커스텀 체크포인트 완전 제어",
       "Full local GPU control over ControlNet, IP-Adapter, live diffusion painting and custom checkpoints",
     ),
   },
@@ -127,7 +127,7 @@ export const BENCHMARK_AI_ASSIST_DATASET: BenchmarkDataset = {
     "Transparent breakdown of what ToonStudio benchmarked and internalized as KRW 0 local deterministic engines plus fail-closed Rights BOM protection.",
   ),
   scopeNote: t(
-    "비교 범위: ToonStudio 2026-11-22 결정적 자동화·접근성·권리 감사 코드 실측 vs Tooning Plus · Photoshop(Firefly) · Krita AI Diffusion · CSP · Canva/ComfyUI 공식 기능 기준.",
+    "비교 범위: ToonStudio 2026-11-22 결정적 자동화, 접근성, 권리 감사 코드 실측 vs Tooning Plus · Photoshop(Firefly) · Krita AI Diffusion · CSP · Canva/ComfyUI 공식 기능 기준.",
     "Scope: verified against 2026-11-22 ToonStudio deterministic assist, a11y and Rights BOM source vs 5 AI/creative ecosystems.",
   ),
   snapshotDate: BENCHMARK_SNAPSHOT_DATE,
@@ -140,7 +140,7 @@ export const BENCHMARK_AI_ASSIST_DATASET: BenchmarkDataset = {
     },
     {
       id: "scene-readability",
-      label: t("광원·시선·태깅·접근성", "Light, Gaze, Tag & A11y"),
+      label: t("광원, 시선, 태깅, 접근성", "Light, Gaze, Tag & A11y"),
       description: t("3D↔2D 광원 동기화·시선 동선 검사·스마트 태깅·컷별 Alt-Text", "3D-to-2D light sync, eye-flow audit, smart autotag & cut alt-text"),
     },
     {
@@ -308,11 +308,11 @@ export const BENCHMARK_AI_ASSIST_DATASET: BenchmarkDataset = {
       metricTag: t("₩0 브라우저 로컬 · 한/영 태그", "KRW 0 browser-local · KO/EN tags"),
       toonstudioMaturity: "current",
       benchmarkOrigin: t(
-        "유료 클라우드 비전 태깅 API 없이도 수천 개 소재를 색온도·비율·투명 채널로 즉시 검색하도록 CIELAB 로컬 분석기를 구현",
+        "유료 클라우드 비전 태깅 API 없이도 수천 개 소재를 색온도, 비율, 투명 채널로 즉시 검색하도록 CIELAB 로컬 분석기를 구현",
         "Built a local CIELAB & metadata analyzer so thousands of studio assets become searchable without paid vision APIs",
       ),
       evidenceSummary: t(
-        "해상도·종횡비·투명 채널 검증·CIELAB 지배 색상과 재사용 블록 역할을 브라우저 로컬에서 결정적으로 태깅합니다.",
+        "해상도, 종횡비, 투명 채널 검증·CIELAB 지배 색상과 재사용 블록 역할을 브라우저 로컬에서 결정적으로 태깅합니다.",
         "Deterministically tags orientation, resolution tier, verified alpha channel, CIELAB palette and reusable block role locally.",
       ),
       evidencePaths: [
@@ -323,7 +323,7 @@ export const BENCHMARK_AI_ASSIST_DATASET: BenchmarkDataset = {
         "Semantic object naming (e.g. 'medieval knight sword') requires external vision models rather than pure pixel/color heuristics.",
       ),
       cells: {
-        toonstudio: c("full", "₩0 로컬 CIELAB 색·비율·알파 자동 태깅", "KRW 0 local CIELAB, aspect & alpha autotag"),
+        toonstudio: c("full", "₩0 로컬 CIELAB 색, 비율, 알파 자동 태깅", "KRW 0 local CIELAB, aspect & alpha autotag"),
         tooning: c("partial", "내장 카탈로그 사전 태깅(사용자 로컬 분석 제한)", "Pre-tagged library; limited local analysis"),
         photoshop: c("partial", "Adobe Bridge/Stock 클라우드 시맨틱 태깅", "Cloud semantic search via Bridge/Stock"),
         "krita-ai": c("none", "로컬 에셋 CIELAB 자동 태깅 미내장", "No built-in CIELAB asset autotagger"),
@@ -365,14 +365,14 @@ export const BENCHMARK_AI_ASSIST_DATASET: BenchmarkDataset = {
       id: "rights-bom-preflight",
       subGroupId: "rights-sovereignty",
       title: t("Rights BOM 출하 전 저작권·라이선스 Fail-Closed 감사", "Fail-Closed Rights BOM Commercial Preflight"),
-      metricTag: t("폰트·브러시·3D·오디오 6범주 자동 차단", "6-category auto-block before export"),
+      metricTag: t("폰트, 브러시, 3D, 오디오 6범주 자동 차단", "6-category auto-block before export"),
       toonstudioMaturity: "current",
       benchmarkOrigin: t(
         "소프트웨어 공급망 SBOM과 Adobe Content Credentials 개념을 웹툰 출하 전 상업 라이선스 차단 게이트(Fail-Closed)로 발전",
         "Adapted software SBOM and provenance concepts into a fail-closed commercial license gate before episode export",
       ),
       evidenceSummary: t(
-        "폰트·브러시·3D 배경·효과·오디오·참고자료 중 비상업·만료·출처 누락이 1건이라도 있으면 상업 납품 패키지 생성을 차단합니다.",
+        "폰트, 브러시, 3D 배경, 효과, 오디오, 참고자료 중 비상업, 만료, 출처 누락이 1건이라도 있으면 상업 납품 패키지 생성을 차단합니다.",
         "Blocks commercial delivery packages whenever any font, brush, 3D set, FX or audio asset is non-commercial, expired or uncredited.",
       ),
       evidencePaths: [
@@ -527,7 +527,7 @@ export const BENCHMARK_AI_ASSIST_DATASET: BenchmarkDataset = {
         "Unmatched Generative Fill/Expand synthesis quality, IP indemnity program and global C2PA adoption.",
       ),
       toonstudioPosition: t(
-        "생성형 크레딧 구독 없이도 해결되는 반복 작업(Watershed 밑색·PatchMatch·HLR 선화·광원 동기화·시선 검사)을 ₩0 로컬 결정적 엔진으로 풀었습니다.",
+        "생성형 크레딧 구독 없이도 해결되는 반복 작업(Watershed 밑색, PatchMatch, HLR 선화·광원 동기화·시선 검사)을 ₩0 로컬 결정적 엔진으로 풀었습니다.",
         "Solves everyday webtoon chores deterministically at KRW 0 locally so creators avoid generative credit bills and style drift.",
       ),
     },
@@ -536,7 +536,7 @@ export const BENCHMARK_AI_ASSIST_DATASET: BenchmarkDataset = {
       competitorName: "Krita AI Diffusion & ComfyUI",
       area: t("로컬 GPU 생성형 워크플로(ControlNet · LoRA) 자유도", "Local GPU generative freedom (ControlNet & LoRA)"),
       competitorEdge: t(
-        "고성능 로컬 GPU가 있다면 ControlNet·IP-Adapter·커스텀 LoRA로 미세하게 제어하는 생성 파이프라인이 최강입니다.",
+        "고성능 로컬 GPU가 있다면 ControlNet, IP-Adapter, 커스텀 LoRA로 미세하게 제어하는 생성 파이프라인이 최강입니다.",
         "Unbeatable local GPU flexibility for ControlNet, IP-Adapter and custom LoRA diffusion graphs.",
       ),
       toonstudioPosition: t(

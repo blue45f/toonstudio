@@ -47,7 +47,7 @@ describe("루프 절단 실패의 사용자 안내", () => {
     else Reflect.deleteProperty(error, "code");
     const korean = describeStudioHybridDccOperationError(ko, error);
     const english = describeStudioHybridDccOperationError(en, error);
-    expect(korean).toContain("절단선을 만들지 못했습니다");
+    expect(korean).toContain("절단선을 만들지 못했어요");
     expect(english).toContain("The loop cut could not be completed");
     expect(english).not.toMatch(/[가-힣]/u);
     expect(korean).not.toContain(rawDetail);

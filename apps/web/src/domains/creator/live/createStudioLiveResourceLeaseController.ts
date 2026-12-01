@@ -108,7 +108,7 @@ export function createStudioLiveResourceLeaseController({
     }
     if (room.canvasLockPolicy !== "append-only") return undefined;
     if (!independentAppend) {
-      reportError("현재 연결에서는 새 획을 추가할 수 있습니다. 기존 요소 수정은 편집 잠금 서버 연결이 필요합니다.");
+      reportError("현재 연결에서는 새 획을 추가할 수 있어요. 기존 요소 수정은 편집 잠금 서버 연결이 필요해요.");
       return false;
     }
     reportError(null);
@@ -130,7 +130,7 @@ export function createStudioLiveResourceLeaseController({
       && !usesSynchronousLocks(room)
       && room.serverLockSupported === false
     ) {
-      reportError("편집 잠금 서버를 사용할 수 없습니다. 연결 설정을 확인해 주세요.");
+      reportError("편집 잠금 서버를 사용할 수 없어요. 연결 설정을 확인해 주세요.");
       return false;
     }
     const resources = resourcesFor(elementIds);
@@ -186,7 +186,7 @@ export function createStudioLiveResourceLeaseController({
       && !usesSynchronousLocks(room)
       && room.serverLockSupported === false
     ) {
-      reportError("편집 잠금 서버를 사용할 수 없습니다. 연결 설정을 확인해 주세요.");
+      reportError("편집 잠금 서버를 사용할 수 없어요. 연결 설정을 확인해 주세요.");
       return false;
     }
     const resources = resourcesFor(elementIds);
@@ -207,7 +207,7 @@ export function createStudioLiveResourceLeaseController({
         heldResourcesRef.current = previous;
         if (preflight(room, elementIds, intent)) {
           reportError(
-            "협업 연결이 불안정하여 편집 잠금을 공유하지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.",
+            "협업 연결이 불안정하여 편집 잠금을 공유하지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.",
           );
         }
         return false;

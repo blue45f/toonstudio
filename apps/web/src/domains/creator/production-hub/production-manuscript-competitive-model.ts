@@ -347,25 +347,25 @@ export interface ProductionRolePreset {
 }
 
 export const PRODUCTION_ROLE_PRESETS: readonly ProductionRolePreset[] = Object.freeze([
-  { id: "invite-producer", label: "PD·편집자", description: "프로젝트 운영, 검수 정책과 최종 전달을 관리합니다.", workspaceRole: "admin", projectRole: "admin",
+  { id: "invite-producer", label: "PD·편집자", description: "프로젝트 운영, 검수 정책과 최종 전달을 관리해요.", workspaceRole: "admin", projectRole: "admin",
     capabilities: ["schedule.manage", "review.configure", "review.decide", "delivery.issue"],
     allowedActions: ["전체 공정 보기", "담당자·기한 관리", "검수 승인", "공식 전달"], blockedActions: ["소유권 이전"] },
-  { id: "invite-story-writer", label: "스토리 작가", description: "대본 공정의 작성·제출·수정에 집중합니다.", workspaceRole: "member", projectRole: "editor",
+  { id: "invite-story-writer", label: "스토리 작가", description: "대본 공정의 작성, 제출, 수정에 집중해요.", workspaceRole: "member", projectRole: "editor",
     capabilities: ["story.edit", "story.submit", "review.comment"],
     allowedActions: ["대본 편집", "검수 제출", "의견 답변"], blockedActions: ["작화 원본 편집", "최종 승인", "공식 전달"] },
-  { id: "invite-storyboard", label: "콘티 작가", description: "콘티·연출 공정을 편집하고 검수본을 제출합니다.", workspaceRole: "member", projectRole: "editor",
+  { id: "invite-storyboard", label: "콘티 작가", description: "콘티·연출 공정을 편집하고 검수본을 제출해요.", workspaceRole: "member", projectRole: "editor",
     capabilities: ["storyboard.edit", "storyboard.submit", "review.comment"],
     allowedActions: ["콘티 편집", "검수 제출", "비교 확인"], blockedActions: ["다른 공정 원본 편집", "최종 승인"] },
-  { id: "invite-line-art", label: "선화 작가", description: "선화 원고와 수정 요청을 처리합니다.", workspaceRole: "member", projectRole: "editor",
+  { id: "invite-line-art", label: "선화 작가", description: "선화 원고와 수정 요청을 처리해요.", workspaceRole: "member", projectRole: "editor",
     capabilities: ["drawing.edit", "drawing.submit", "review.comment"],
     allowedActions: ["선화 편집", "수정 요청 처리", "검수 제출"], blockedActions: ["프로젝트 설정", "최종 승인", "공식 전달"] },
-  { id: "invite-color", label: "채색 작가", description: "채색 결과와 색상 수정 요청을 처리합니다.", workspaceRole: "member", projectRole: "editor",
+  { id: "invite-color", label: "채색 작가", description: "채색 결과와 색상 수정 요청을 처리해요.", workspaceRole: "member", projectRole: "editor",
     capabilities: ["color.edit", "color.submit", "review.comment"],
     allowedActions: ["채색 편집", "AI 보조 handoff", "검수 제출"], blockedActions: ["권한 관리", "최종 승인"] },
-  { id: "invite-lettering", label: "식자·현지화", description: "대사·식자·번역 공정을 편집하고 제출합니다.", workspaceRole: "member", projectRole: "editor",
+  { id: "invite-lettering", label: "식자·현지화", description: "대사, 식자, 번역 공정을 편집하고 제출해요.", workspaceRole: "member", projectRole: "editor",
     capabilities: ["lettering.edit", "localization.edit", "review.comment"],
     allowedActions: ["텍스트 공정 편집", "검수 제출", "플랫폼 출력 확인"], blockedActions: ["다른 원고 원본 편집", "공식 전달"] },
-  { id: "invite-external-reviewer", label: "외부 검토자", description: "고정 검수본만 보고 의견을 남깁니다.", workspaceRole: "guest", projectRole: "commenter",
+  { id: "invite-external-reviewer", label: "외부 검토자", description: "고정 검수본만 보고 의견을 남겨요.", workspaceRole: "guest", projectRole: "commenter",
     capabilities: ["review.view", "review.comment"],
     allowedActions: ["고정 검수본 열람", "의견 작성"], blockedActions: ["원본 편집", "원본 다운로드", "멤버 관리", "검수 승인", "공식 전달"] },
 ]);
@@ -406,15 +406,15 @@ export interface ProductionAiAssistPlan {
 export function productionAiAssistDisclosure(plan: ProductionAiAssistPlan): readonly string[] {
   const scope = plan.scope === "selection" ? "선택 영역" : plan.scope === "active-panel" ? "현재 컷" : "현재 페이지";
   const transfer = plan.provider === "external"
-    ? "선택한 픽셀과 설정이 외부 AI 공급자에게 전송될 수 있습니다."
+    ? "선택한 픽셀과 설정이 외부 AI 공급자에게 전송될 수 있어요."
     : plan.provider === "local"
-      ? "지원되는 경우 이 기기의 로컬 모델을 사용합니다."
-      : "프로젝트 기본 공급자·비용·외부 전송 여부를 편집기에서 다시 확인합니다.";
+      ? "지원되는 경우 이 기기의 로컬 모델을 사용해요."
+      : "프로젝트 기본 공급자, 비용, 외부 전송 여부를 편집기에서 다시 확인해요.";
   return Object.freeze([
-    `${scope}만 처리 대상으로 전달합니다.`,
+    `${scope}만 처리 대상으로 전달해요.`,
     transfer,
-    plan.output === "new-layer" ? "결과는 원본을 덮지 않고 새 레이어로 적용합니다." : "결과는 새 revision 후보로 적용합니다.",
-    "Production 화면에서는 생성하지 않으며 편집기에서 미리보기·비용·실행을 다시 확인합니다.",
+    plan.output === "new-layer" ? "결과는 원본을 덮지 않고 새 레이어로 적용해요." : "결과는 새 revision 후보로 적용해요.",
+    "Production 화면에서는 생성하지 않으며 편집기에서 미리보기, 비용, 실행을 다시 확인해요.",
   ]);
 }
 

@@ -36,7 +36,7 @@ function StudioLibraryPersonalizeDetails() {
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-2xl text-sm leading-6 text-fg-2">
           {bt(
-            "직군별 빠른 실행 순서·기본 작업공간·알림 수준 같은 작업환경 개인화는 설정의 '내 직군 · 작업환경'으로 모았습니다.",
+            "직군별 빠른 실행 순서·기본 작업공간·알림 수준 같은 작업환경 개인화는 설정의 '내 직군 · 작업환경'으로 모았어요.",
             "Role-based quick actions, default workspace and notification levels now live under Settings → My role · workspace.",
           )}
         </p>

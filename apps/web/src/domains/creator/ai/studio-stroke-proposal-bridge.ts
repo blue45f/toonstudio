@@ -180,7 +180,7 @@ function localProposal(
   documentGeneration: number,
   strokes: readonly StudioCommittedStrokeContext[],
 ): StudioStrokeProposalResponse {
-  if (strokes.length < 1) throw new CodedProposalError(aiErrorText("studio.aiError.bridge.noRecentStroke", "최근 확정 획이 없어 제안할 수 없습니다."));
+  if (strokes.length < 1) throw new CodedProposalError(aiErrorText("studio.aiError.bridge.noRecentStroke", "최근 확정 획이 없어 제안할 수 없어요."));
   const source = strokes.slice(-Math.min(6, strokes.length));
   const sourceHash = studioDeterministicContentId(source);
   return validateStudioStrokeProposalResponse({
@@ -287,7 +287,7 @@ export function useStudioAiCanvasBridge<TElement>(input: {
         transaction.addedStrokes.forEach((stroke, index) => {
           const sourceId = stroke.id.split(":")[1];
           const source = (sourceId && sourceById.get(sourceId)) ?? elements.at(-1);
-          if (!source) throw new Error(aiErrorText("studio.aiError.bridge.sourceElementMissing", "제안 획의 원본 요소를 찾을 수 없습니다."));
+          if (!source) throw new Error(aiErrorText("studio.aiError.bridge.sourceElementMissing", "제안 획의 원본 요소를 찾을 수 없어요."));
           appendElement(cloneElementForProposal(source, transaction, index));
         });
       },

@@ -678,7 +678,7 @@ export function StudioColorizeMaskHostSection({
         }
         commands.deleteMask();
         setLastBakeSummary(null);
-        setHostMessage("힌트 채색 마스크를 삭제했어요. 선화 원본은 그대로 유지됩니다.");
+        setHostMessage("힌트 채색 마스크를 삭제했어요. 선화 원본은 그대로 유지돼요.");
       },
       onToggleEnabled: () => {
         const nextEnabled = commands.toggleEnabled();

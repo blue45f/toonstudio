@@ -525,7 +525,7 @@ export const SCOPE_KIND_LABELS: Readonly<Record<ProductionScopeKind, BilingualLa
   "scroll-segment": { ko: "스크롤", en: "Scroll segment" },
   cut: { ko: "컷", en: "Cut" },
   "layer-group": { ko: "레이어 그룹", en: "Layer group" },
-  asset: { ko: "에셋", en: "Asset" },
+  asset: { ko: "소재", en: "Asset" },
   deliverable: { ko: "산출물", en: "Deliverable" },
 });
 

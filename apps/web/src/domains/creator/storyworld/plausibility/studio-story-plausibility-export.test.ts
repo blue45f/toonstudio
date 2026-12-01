@@ -170,7 +170,7 @@ describe("Markdown", () => {
   const markdown = plausibilityExportToMarkdown(buildPlausibilityExport({ report, view, scopeLabel: "1화" }));
 
   it("생성 시각·범위·커버리지·점수·계산식을 머리에 보여 준다", () => {
-    expect(markdown).toContain("# 개연성 점검 리포트 — 거두지 않은 우산");
+    expect(markdown).toContain("# 개연성 점검 리포트: 거두지 않은 우산");
     expect(markdown).toContain("2026-10-15 09:30 UTC");
     expect(markdown).toContain("점검 범위: 1화");
     expect(markdown).toContain(`점검 가능 범위(커버리지): **${report.summary.coverage.percent}%**`);
@@ -193,7 +193,7 @@ describe("Markdown", () => {
     expect(markdown).toContain("## 점검 출처");
     expect(markdown).toContain("연결 안 됨");
     expect(markdown).toContain("## 이 리포트의 한계");
-    expect(markdown).toContain("입력하지 않은 칸은 '문제 없음'이 아니라 '점검 불가'입니다.");
+    expect(markdown).toContain("입력하지 않은 칸은 '문제 없음'이 아니라 '점검 불가'예요.");
   });
 
   it("서식으로 읽힐 글자는 이스케이프한다", () => {

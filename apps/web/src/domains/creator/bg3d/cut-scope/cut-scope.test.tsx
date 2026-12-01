@@ -484,7 +484,7 @@ describe("bg3d-texture-device-downsampler — 4K~8K 기기별 다운샘플링·�
         targetWidth: 2,
         targetHeight: 2,
       }),
-    ).toThrow(/길이가 일치하지 않습니다/);
+    ).toThrow(/길이가 일치하지 않아요/);
 
     expect(() =>
       downsampleRgbaBoxFilter({
@@ -494,7 +494,7 @@ describe("bg3d-texture-device-downsampler — 4K~8K 기기별 다운샘플링·�
         targetWidth: 8,
         targetHeight: 8,
       }),
-    ).toThrow(/업스케일할 수 없습니다/);
+    ).toThrow(/업스케일할 수 없어요/);
   });
 
   it("cut-scope 소스 모듈 전체에 browser-KV(localStorage/indexedDB/sessionStorage) 직접 호출이 0건이다", () => {

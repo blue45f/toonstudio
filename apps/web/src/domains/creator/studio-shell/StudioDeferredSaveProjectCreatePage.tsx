@@ -210,7 +210,7 @@ export function StudioDeferredSaveProjectCreatePage() {
     } catch (cause) {
       setError(cause instanceof Error
         ? cause.message
-        : bt("임시 작업을 시작하지 못했습니다.", "The temporary work could not be started."));
+        : bt("임시 작업을 시작하지 못했어요.", "The temporary work could not be started."));
       setCreating(false);
     }
   };
@@ -232,7 +232,7 @@ export function StudioDeferredSaveProjectCreatePage() {
                 {bt("바로 만들기 시작하세요", "Start creating right away")}
               </h1>
               <p className="mt-2 max-w-3xl break-words text-sm leading-6 text-fg-2 sm:text-base">
-                {bt("작업 종류와 시작 형식만 고르면 됩니다. 시작하는 즉시 이 기기에 복구 저장되며, 프로젝트 저장 후에는 ToonStudio 클라우드에서 다른 기기와 팀 작업으로 이어갈 수 있습니다. 기존 파일과 외부 드라이브는 가져오기·백업 옵션입니다.", "Choose only the work type and starting format. Recovery storage begins on this device immediately, and a saved project can continue through ToonStudio Cloud across devices and teams. Existing files and external drives remain optional import and backup paths.")}
+                {bt("작업 종류와 시작 형식만 고르면 돼요. 시작하는 즉시 이 기기에 복구 저장되며, 프로젝트 저장 후에는 ToonStudio 클라우드에서 다른 기기와 팀 작업으로 이어갈 수 있어요. 기존 파일과 외부 드라이브는 가져오기·백업 옵션이에요.", "Choose only the work type and starting format. Recovery storage begins on this device immediately, and a saved project can continue through ToonStudio Cloud across devices and teams. Existing files and external drives remain optional import and backup paths.")}
               </p>
             </div>
             <Link href="/studio/import" className={buttonClass({ variant: "outline", className: "w-full min-w-0 sm:w-auto" })}>
@@ -305,7 +305,7 @@ export function StudioDeferredSaveProjectCreatePage() {
                   {bt("2. 이름과 시작 형식", "2. Name and starting format")}
                 </h2>
                 <p className="mt-1 break-words text-xs leading-5 text-fg-3">
-                  {bt("공개 제목·소개·장르·연재 위치는 지금 정하지 않아도 됩니다.", "A public title, synopsis, genre and publishing destination are not required now.")}
+                  {bt("공개 제목, 소개, 장르, 연재 위치는 지금 정하지 않아도 돼요.", "A public title, synopsis, genre and publishing destination are not required now.")}
                 </p>
               </div>
             </div>
@@ -327,8 +327,8 @@ export function StudioDeferredSaveProjectCreatePage() {
                 />
                 <span id="studio-project-title-help" className={cn("mt-2 block break-words text-[0.6875rem] leading-5", titleReady ? "text-fg-3" : "text-danger")}>
                   {titleReady
-                    ? (bt("작업용 이름이며 공개 전 언제든 바꿀 수 있습니다.", "This is a working name and can change before publishing."))
-                    : (bt("프로젝트 이름을 입력하면 시작할 수 있습니다.", "Enter a project name to continue."))}
+                    ? (bt("작업용 이름이며 공개 전 언제든 바꿀 수 있어요.", "This is a working name and can change before publishing."))
+                    : (bt("프로젝트 이름을 입력하면 시작할 수 있어요.", "Enter a project name to continue."))}
                 </span>
               </label>
               <label className="min-w-0 text-xs font-bold text-fg-2" htmlFor="studio-project-template">
@@ -365,7 +365,7 @@ export function StudioDeferredSaveProjectCreatePage() {
                       {bt("실제 제작 단계에 맞춰 시작", "Start from your real production stage")}
                     </h2>
                     <p className="mt-1 max-w-3xl break-words text-xs leading-5 text-fg-3">
-                      {bt("현재 가진 자료와 목표를 기준으로 첫 승인 마일스톤과 작업 체크리스트를 만듭니다. 기능 설명만 보고 끝나는 시작 안내가 아닙니다.", "Create the first approval milestone and task checklist from the material and goal you already have.")}
+                      {bt("현재 가진 자료와 목표를 기준으로 첫 승인 마일스톤과 작업 체크리스트를 만들어요. 기능 설명만 보고 끝나는 시작 안내가 아니에요.", "Create the first approval milestone and task checklist from the material and goal you already have.")}
                     </p>
                   </div>
                 </div>
@@ -438,7 +438,7 @@ export function StudioDeferredSaveProjectCreatePage() {
                 </div>
               ) : (
                 <div className="mt-5 rounded-2xl bg-panel p-4 text-xs leading-5 text-fg-2">
-                  {bt("바로 드로잉으로 시작하려면 지금 상태를 유지하세요. 기획·대본·콘티·완성 원고·연재 중 상태에서 이어가려면 제작 트랙을 설정하세요.", "Keep this off to open the drawing workspace immediately, or enable it to continue from planning, script, storyboard, finished art or a live series.")}
+                  {bt("바로 드로잉으로 시작하려면 지금 상태를 유지하세요. 기획, 대본, 콘티, 완성 원고, 연재 중 상태에서 이어가려면 제작 트랙을 설정하세요.", "Keep this off to open the drawing workspace immediately, or enable it to continue from planning, script, storyboard, finished art or a live series.")}
                 </div>
               )}
             </section>
@@ -451,10 +451,10 @@ export function StudioDeferredSaveProjectCreatePage() {
             <div className="min-w-0">
               <WorkflowTrustBadge state="device-saved" locale={legacyLocale} className="mb-2 w-fit max-w-full" />
               <h2 className="break-words text-sm font-black text-fg">
-                {bt("그리는 동안 이 기기에 자동 저장됩니다", "Your work is autosaved on this device while you draw")}
+                {bt("그리는 동안 이 기기에 자동 저장돼요", "Your work is autosaved on this device while you draw")}
               </h2>
               <p className="mt-1 break-words text-xs leading-5 text-fg-2">
-                {bt("‘임시 작업’에서 언제든 이어갈 수 있습니다. 프로젝트로 저장하면 ToonStudio 클라우드 동기화와 버전 복구를 사용할 수 있으며, Google Drive·Dropbox·OneDrive는 가져오기와 추가 백업에 선택적으로 사용할 수 있습니다.", "Resume it from Temporary work at any time. Saving as a project enables ToonStudio Cloud sync and version recovery; Google Drive, Dropbox and OneDrive remain optional import and extra-backup choices.")}
+                {bt("‘임시 작업’에서 언제든 이어갈 수 있어요. 프로젝트로 저장하면 ToonStudio 클라우드 동기화와 버전 복구를 사용할 수 있으며, Google Drive·Dropbox·OneDrive는 가져오기와 추가 백업에 선택적으로 사용할 수 있어요.", "Resume it from Temporary work at any time. Saving as a project enables ToonStudio Cloud sync and version recovery; Google Drive, Dropbox and OneDrive remain optional import and extra-backup choices.")}
               </p>
             </div>
           </section>
@@ -462,8 +462,8 @@ export function StudioDeferredSaveProjectCreatePage() {
           {error ? (
             <RecoverableActionNotice
               tone="danger"
-              title={bt("프로젝트를 시작하지 못했습니다", "The project could not be started")}
-              description={bt(`${error} 입력한 이름과 시작 형식은 그대로 유지되어 있습니다.`, `${error} Your project name and starting format are still preserved.`)}
+              title={bt("프로젝트를 시작하지 못했어요", "The project could not be started")}
+              description={bt(`${error} 입력한 이름과 시작 형식은 그대로 유지되어 있어요.`, `${error} Your project name and starting format are still preserved.`)}
               action={
                 <button
                   type="button"
@@ -485,12 +485,12 @@ export function StudioDeferredSaveProjectCreatePage() {
               title={`${title.trim() || (bt("이름 없는 프로젝트", "Untitled project"))} · ${projectTitle(selected, bt)}`}
               description={structuredWebtoonFlow
                 ? (bt(`${onboardingPlan.titleKo} · ${onboardingPlan.milestoneKo}`, `${onboardingPlan.titleEn} · ${onboardingPlan.milestoneEn}`))
-                : bt(`${selectedTemplateLabel} 템플릿을 적용하고 드로잉 도구로 시작합니다.`, `Apply the ${selectedTemplateLabel} template and open the drawing tool.`)}
+                : bt(`${selectedTemplateLabel} 템플릿을 적용하고 드로잉 도구로 시작해요.`, `Apply the ${selectedTemplateLabel} template and open the drawing tool.`)}
               meta={<WorkflowTrustBadge state="device-saved" locale={locale} compact={false} />}
             />
             <div className="flex min-w-0 flex-col gap-3 lg:min-w-72">
               <DisabledReason id="studio-create-disabled-reason" visible={!titleReady}>
-                {bt("프로젝트 이름을 입력하면 자동 저장되는 작업공간을 시작할 수 있습니다.", "Enter a project name to start an autosaved workspace.")}
+                {bt("프로젝트 이름을 입력하면 자동 저장되는 작업공간을 시작할 수 있어요.", "Enter a project name to start an autosaved workspace.")}
               </DisabledReason>
               <div className="flex min-w-0 flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
                 <Link href="/studio" className={buttonClass({ variant: "quiet", className: "w-full min-w-0 sm:w-auto" })}>

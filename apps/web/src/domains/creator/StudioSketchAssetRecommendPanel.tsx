@@ -110,13 +110,13 @@ export function StudioSketchAssetRecommendPanel({
       const used = await onUseItem(item);
       setNotice(
         used === false
-          ? r3c07StatusText("studio.panelStatus.r3c07.sketchRecommend.assetUnavailable", "현재 캔버스에서는 이 소재를 사용할 수 없습니다.")
+          ? r3c07StatusText("studio.panelStatus.r3c07.sketchRecommend.assetUnavailable", "현재 캔버스에서는 이 소재를 사용할 수 없어요.")
           : item.useMode === "open"
             ? `${item.title} 제작 도구를 열었습니다.`
             : `${item.title}을(를) 배치했습니다.`,
       );
     } catch (cause: unknown) {
-      setNotice(cause instanceof Error ? cause.message : r3c07StatusText("studio.panelStatus.r3c07.sketchRecommend.useFailed", "소재를 사용하지 못했습니다."));
+      setNotice(cause instanceof Error ? cause.message : r3c07StatusText("studio.panelStatus.r3c07.sketchRecommend.useFailed", "소재를 사용하지 못했어요."));
     } finally {
       setPendingId(null);
     }

@@ -63,7 +63,7 @@ export function ProductionProcessBoard({
               <div className="space-y-3">{column.tasks.map(renderCard)}</div>
               {column.tasks.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-line p-5 text-center text-xs leading-6 text-fg-3">
-                  {bt("이 공정의 작업이 없습니다", "No work in this process")}
+                  {bt("이 공정의 작업이 없어요", "No work in this process")}
                 </p>
               ) : null}
             </section>

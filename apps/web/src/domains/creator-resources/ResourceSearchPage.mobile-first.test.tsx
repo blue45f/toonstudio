@@ -110,7 +110,7 @@ describe("기관 자료 검색의 모바일 우선 동선", () => {
     mount("musicbrainz", "/research/music-metadata?q=Nujabes");
     await screen.findByRole("alert");
     expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("Nujabes");
-    expect(screen.queryByText("이 제공처에서 저장한 자료가 없습니다.")).toBeNull();
+    expect(screen.queryByText("이 제공처에서 저장한 자료가 없어요.")).toBeNull();
     const count = request.mock.calls.length;
     fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
     await waitFor(() => expect(request.mock.calls.length).toBeGreaterThan(count));
@@ -131,6 +131,6 @@ describe("기관 자료 검색의 모바일 우선 동선", () => {
     expect(saved.saved[0]).toMatchObject({ id: item.id, provider: "vam", sourceUrl: item.sourceUrl, license: "reference-only", credit: "V&A", provenance: { importPermission: "reference-only", sourceUrl: item.sourceUrl, attribution: "V&A" } });
     const rights = card.querySelector("details"); if (!rights) throw new Error("권리 안내가 필요합니다.");
     fireEvent.click(rights.querySelector("summary") as HTMLElement);
-    expect(rights.textContent).toContain("Studio 직접 가져오기는 허용하지 않습니다");
+    expect(rights.textContent).toContain("Studio 직접 가져오기는 허용하지 않아요");
   });
 });

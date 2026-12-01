@@ -153,7 +153,7 @@ function StudioPathBooleanFastCombineSection({
   const fastStatus = section.busy
     ? r3c07StatusText("studio.panelStatus.r3c07.pathBoolean.combining", "빠른 결합으로 도형을 결합하는 중...")
     : section.unavailableReason
-      ?? r5CreatorStatusText("r5cat1.creator.pathBoolean.fastIdleStatus", "곡선을 다각형으로 근사해 즉시 결합합니다. 구멍·분리 영역도 결과에 그대로 남습니다. 기본 결합이 실패해도 이 경로가 자동으로 실행되지는 않습니다.");
+      ?? r5CreatorStatusText("r5cat1.creator.pathBoolean.fastIdleStatus", "곡선을 다각형으로 근사해 즉시 결합해요. 구멍·분리 영역도 결과에 그대로 남아요. 기본 결합이 실패해도 이 경로가 자동으로 실행되지는 않아요.");
 
   return (
     <div className="space-y-2 border-t border-line pt-2.5">

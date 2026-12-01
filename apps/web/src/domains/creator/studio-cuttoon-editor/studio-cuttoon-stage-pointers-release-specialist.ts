@@ -115,7 +115,7 @@ export function bindStudioCuttoonStagePointersReleaseSpecialist(
     liveDraftLayerRef.current?.drawScene();
     announceDrawingShortcut("Hokusai 자연매체 획 취소 · 문서 보존");
     setError(
-      `선택한 Hokusai 엔진이 결과를 확정하지 못해 획을 저장하지 않았습니다. 다른 렌더러로 자동 전환하지 않습니다. ${reason}`,
+      `선택한 Hokusai 엔진이 결과를 확정하지 못해 획을 저장하지 않았어요. 다른 렌더러로 자동 전환하지 않아요. ${reason}`,
     );
   }
 
@@ -135,7 +135,7 @@ export function bindStudioCuttoonStagePointersReleaseSpecialist(
     void livingInkCoordinatorRef.current.cancelStroke(strokeId);
     liveDraftLayerRef.current?.drawScene();
     announceDrawingShortcut("Living Ink 시작 거부 · 문서 보존");
-    setError(`선택한 Living Ink 작업을 시작하지 않아 문서를 변경하지 않았습니다. ${reason}`);
+    setError(`선택한 Living Ink 작업을 시작하지 않아 문서를 변경하지 않았어요. ${reason}`);
   }
 
   function rejectStudioLivingInkFailedStroke(
@@ -162,7 +162,7 @@ export function bindStudioCuttoonStagePointersReleaseSpecialist(
     liveDraftLayerRef.current?.drawScene();
     announceDrawingShortcut("Living Ink 획 취소 · 문서 보존");
     setError(
-      `선택한 Living Ink 엔진이 결과를 확정하지 못해 획을 저장하지 않았습니다. 다른 렌더러로 자동 전환하지 않습니다. ${reason}`,
+      `선택한 Living Ink 엔진이 결과를 확정하지 못해 획을 저장하지 않았어요. 다른 렌더러로 자동 전환하지 않아요. ${reason}`,
     );
   }
 
@@ -178,7 +178,7 @@ export function bindStudioCuttoonStagePointersReleaseSpecialist(
         strokeId: state.strokeId,
         kind: "living-ink",
       });
-      if (claim.status !== "owned") throw new Error("pointer-down 물리 route 소유권이 바뀌었습니다.");
+      if (claim.status !== "owned") throw new Error("pointer-down 물리 route 소유권이 바뀌었어요.");
       const surface = livingInkOverlaySurfaceRef.current;
       const config = livingInkConfigRef.current;
       if (
@@ -187,7 +187,7 @@ export function bindStudioCuttoonStagePointersReleaseSpecialist(
         || !config
         || livingInkStrokeRef.current !== state
       ) {
-        throw new Error("Living Ink 최종 표면이 캔버스 좌표계와 일치하지 않습니다.");
+        throw new Error("Living Ink 최종 표면이 캔버스 좌표계와 일치하지 않아요.");
       }
       const finishedWork: StudioLivingInkFinishedWork =
         await livingInkCoordinatorRef.current.finishStroke(state.strokeId, state.route.routeKey);
@@ -210,7 +210,7 @@ export function bindStudioCuttoonStagePointersReleaseSpecialist(
         })
       ) {
         throw new Error(
-          "Living Ink canonical PNG가 원본 획의 위치에 표시 가능한 안료를 만들지 못했습니다.",
+          "Living Ink canonical PNG가 원본 획의 위치에 표시 가능한 안료를 만들지 못했어요.",
         );
       }
       const result: StudioLivingInkCanonicalResult = Object.freeze({
@@ -264,7 +264,7 @@ export function bindStudioCuttoonStagePointersReleaseSpecialist(
         kind: "living-ink",
       });
       if (handoffClaim.status !== "owned") {
-        throw new Error("canonical 이미지 인계 route가 pointer-down 영수증과 다릅니다.");
+        throw new Error("canonical 이미지 인계 route가 pointer-down 영수증과 달라요.");
       }
       const committed = commit(
         await admitStudioScopedCanonicalImage(
@@ -276,7 +276,7 @@ export function bindStudioCuttoonStagePointersReleaseSpecialist(
         undefined,
         state.pageId,
       );
-      if (!committed) throw new Error("문서가 잠겨 Living Ink 단일 트랜잭션을 확정하지 못했습니다.");
+      if (!committed) throw new Error("문서가 잠겨 Living Ink 단일 트랜잭션을 확정하지 못했어요.");
       state.canonicalImageId = transaction.transaction.canonicalImageId;
       state.canonicalPngHash = presentation.pngSha256;
       state.transactionCommitted = true;
@@ -306,7 +306,7 @@ export function bindStudioCuttoonStagePointersReleaseSpecialist(
         livingInkAcceptedAuthorityRef.current = null;
         livingInkRejectedAuthorityRef.current = committedAuthority;
         const message =
-          "수채 번짐 PNG는 저장됐지만 Worker 상태 고정에 실패해, 저장 영수증 재검증 전에는 물리 편집을 비활성화합니다.";
+          "수채 번짐 PNG는 저장됐지만 Worker 상태 고정에 실패해, 저장 영수증 재검증 전에는 물리 편집을 비활성화해요.";
         setError(message);
         void livingInkCoordinatorRef.current.failClosed(message);
       } else {
@@ -337,7 +337,7 @@ export function bindStudioCuttoonStagePointersReleaseSpecialist(
     try {
       const session = state.session ?? (await state.beginPromise);
       if (!session || state.failed || hokusaiLiveStrokeRef.current !== state) {
-        throw new Error("라이브 자연매체 세션이 최종화 전에 해제되었습니다.");
+        throw new Error("라이브 자연매체 세션이 최종화 전에 해제됐어요.");
       }
       state.session = session;
       if (state.queuedSamples.length > 0) {
@@ -347,7 +347,7 @@ export function bindStudioCuttoonStagePointersReleaseSpecialist(
       }
       const result: StudioHokusaiLiveCanonicalResult = await session.finish();
       if (state.failed || hokusaiLiveStrokeRef.current !== state) {
-        throw new Error("최종 질감 결과가 도착하기 전에 문서 표면이 변경되었습니다.");
+        throw new Error("최종 질감 결과가 도착하기 전에 문서 표면이 변경됐어요.");
       }
       const expectedSourceRevision = studioHokusaiSourceRevision(finished);
       const transaction = createStudioHokusaiLiveCanonicalTransaction({
@@ -386,7 +386,7 @@ export function bindStudioCuttoonStagePointersReleaseSpecialist(
         state.canonicalImageId = null;
         state.canonicalPngHash = null;
         throw new Error(
-          "문서가 저장 중이거나 잠겨 있어 단일 Hokusai 트랜잭션을 확정하지 못했습니다.",
+          "문서가 저장 중이거나 잠겨 있어 단일 Hokusai 트랜잭션을 확정하지 못했어요.",
         );
       }
       if (currentPageIdRef.current === state.pageId) {

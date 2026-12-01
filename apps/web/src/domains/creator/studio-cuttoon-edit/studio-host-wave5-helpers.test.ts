@@ -117,7 +117,7 @@ describe("studio-host-wave5 helpers & lightweight contracts", () => {
       setEditing,
       endLiveResourceEdit,
       authorityChangedMessage: "권한이 바뀌어 글자를 추가할 수 없습니다.",
-      insertFailedMessage: "지금은 원고에 글자를 추가할 수 없습니다.",
+      insertFailedMessage: "지금은 원고에 글자를 추가할 수 없어요.",
     });
     expect(blocked).toContain("권한이 바뀌어");
     expect(addEl).not.toHaveBeenCalled();
@@ -132,7 +132,7 @@ describe("studio-host-wave5 helpers & lightweight contracts", () => {
       setEditing,
       endLiveResourceEdit,
       authorityChangedMessage: "권한이 바뀌어 글자를 추가할 수 없습니다.",
-      insertFailedMessage: "지금은 원고에 글자를 추가할 수 없습니다.",
+      insertFailedMessage: "지금은 원고에 글자를 추가할 수 없어요.",
     });
     expect(inserted).toBeUndefined();
     expect(addEl).toHaveBeenCalledWith(expect.objectContaining({ id: "txt-1", text: "새 대사" }));
@@ -149,7 +149,7 @@ describe("studio-host-wave5 helpers & lightweight contracts", () => {
       setEditing,
       endLiveResourceEdit,
       authorityChangedMessage: "권한이 바뀌어 글자를 추가할 수 없습니다.",
-      insertFailedMessage: "지금은 원고에 글자를 추가할 수 없습니다.",
+      insertFailedMessage: "지금은 원고에 글자를 추가할 수 없어요.",
     });
     expect(patchEl).toHaveBeenCalledWith("txt-1", { text: "수정됨" });
     expect(endLiveResourceEdit).toHaveBeenCalledTimes(1);
@@ -606,7 +606,7 @@ describe("studio-host-wave5 helpers & lightweight contracts", () => {
       setAssetTab: vi.fn(),
       loadSharedAssets: vi.fn(async () => undefined),
       setError: setShareError,
-      shareFailedMessage: "에셋을 공유하지 못했어요.",
+      shareFailedMessage: "소재를 공유하지 못했어요.",
     });
     expect(setShareError).toHaveBeenCalledWith(expect.stringContaining("로그인"));
 
@@ -619,7 +619,7 @@ describe("studio-host-wave5 helpers & lightweight contracts", () => {
       announceDrawingShortcut: vi.fn(),
       loadSharedAssets: vi.fn(async () => undefined),
       setError: setReportError,
-      reportFailedMessage: "에셋을 신고하지 못했어요.",
+      reportFailedMessage: "소재를 신고하지 못했어요.",
     });
     expect(setReportError).toHaveBeenCalledWith(expect.stringContaining("로그인"));
 

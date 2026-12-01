@@ -28,7 +28,7 @@ export const ENGINEERING_ATLAS_REALTIME_WAVE4_BFT_ZK: readonly EngineeringAtlasE
         "P2pBftStateValidator quarantines equivocating or corrupted peers and commits only when votes exceed (N+f)/2, while ChunkAuthenticatedAssetStreamVerifier checks per-chunk AES-256-GCM tags and Merkle roots before any OPFS write.",
       ),
       t(
-        "ZeroFeeTimestampAuditLog 는 WebCrypto(Ed25519 우선, ECDSA P-256 자동 폴백) 서명과 SHA-256 해시체인을 머클 에포크 트리로 봉인해 O(log N) 오프라인 검증 영수증을 발급합니다. 현재 구현(Current): 단위 검증 완료(가스비 ₩0, 초기 번들 0B). 향후 목표(Target): 팀 룸 원장 내보내기 메뉴에 연결합니다.",
+        "ZeroFeeTimestampAuditLog는 WebCrypto(Ed25519 우선, ECDSA P-256 자동 폴백) 서명과 SHA-256 해시체인을 머클 에포크 트리로 봉인해 O(log N) 오프라인 검증 영수증을 발급합니다. 현재 구현(Current): 단위 검증 완료(가스비 ₩0, 초기 번들 0B). 향후 목표(Target): 팀 룸 원장 내보내기 메뉴에 연결합니다.",
         "ZeroFeeTimestampAuditLog chains SHA-256 revisions signed via WebCrypto (Ed25519 with ECDSA P-256 fallback) into Merkle epochs for offline verification at ₩0 gas. Current: unit-verified (0 B eager). Target: surface in team audit export.",
       ),
     ],
@@ -79,7 +79,7 @@ export const ENGINEERING_ATLAS_REALTIME_WAVE4_BFT_ZK: readonly EngineeringAtlasE
       {
         feature: t("청크 인증 AEAD 대용량 에셋 스트리밍 검증기", "Chunk-authenticated AEAD large-asset stream verifier"),
         role: t(
-          "청크별 AES-256-GCM 태그·순차 논스·AAD 와 최종 머클 루트를 대조해 오염 청크의 저장소 기록을 원천 차단합니다.",
+          "청크별 AES-256-GCM 태그·순차 논스·AAD와 최종 머클 루트를 대조해 오염 청크의 저장소 기록을 원천 차단합니다.",
           "Verifies per-chunk AES-256-GCM tags, sequential nonces, AAD and stream Merkle root before storage writes.",
         ),
         paths: [
@@ -102,7 +102,7 @@ export const ENGINEERING_ATLAS_REALTIME_WAVE4_BFT_ZK: readonly EngineeringAtlasE
           ["}"],
         ]),
         explain: t(
-          "실제 P2pBftStateValidator 는 이중 투표가 적발된 피어의 기존 표까지 즉시 회수해 비잔틴 노드가 정족수에 기여하지 못하게 막습니다.",
+          "실제 P2pBftStateValidator는 이중 투표가 적발된 피어의 기존 표까지 즉시 회수해 비잔틴 노드가 정족수에 기여하지 못하게 막습니다.",
           "P2pBftStateValidator also revokes any prior vote cast by an equivocating peer so Byzantine nodes cannot contribute to quorum.",
         ),
         source: "apps/web/src/domains/creator/wasm64-wave4-hypercore/p2p-bft-timestamp-audit.ts",
@@ -135,9 +135,9 @@ export const ENGINEERING_ATLAS_REALTIME_WAVE4_BFT_ZK: readonly EngineeringAtlasE
       ),
       questions: [
         {
-          question: t("Ed25519 를 아직 지원하지 않는 브라우저에서는 서명이 실패하나요?", "Does signing fail on browsers without Ed25519?"),
+          question: t("Ed25519를 아직 지원하지 않는 브라우저에서는 서명이 실패합니까?", "Does signing fail on browsers without Ed25519?"),
           answer: t(
-            "generateCreatorAuditIdentity 가 Ed25519 지원 여부를 먼저 확인하고 미지원 런타임에서는 표준 ECDSA P-256(SHA-256)으로 자동 전환합니다.",
+            "generateCreatorAuditIdentity가 Ed25519 지원 여부를 먼저 확인하고 미지원 런타임에서는 표준 ECDSA P-256(SHA-256)으로 자동 전환합니다.",
             "generateCreatorAuditIdentity probes Ed25519 first and seamlessly falls back to standard ECDSA P-256 with SHA-256.",
           ),
         },
@@ -162,11 +162,11 @@ export const ENGINEERING_ATLAS_REALTIME_WAVE4_BFT_ZK: readonly EngineeringAtlasE
         "Direct cross-platform sync must survive 16 KiB SCTP frame caps and out-of-order delivery, while ownership disputes require proving authorship without revealing secret seeds.",
       ),
       t(
-        "webrtc-delta-and-zk-ownership.ts 는 XOR-RLE 바이너리 차분 압축과 20바이트 체크섬 헤더 기반 SCTP 역순 재조립기(SctpDeltaReassembler), 그리고 인과 선후(before/after)와 동시 편집(concurrent)을 판별해 전순서 타이브레이커로 수렴시키는 벡터 클록 조정기를 제공합니다.",
+        "webrtc-delta-and-zk-ownership.ts는 XOR-RLE 바이너리 차분 압축과 20바이트 체크섬 헤더 기반 SCTP 역순 재조립기(SctpDeltaReassembler), 그리고 인과 선후(before/after)와 동시 편집(concurrent)을 판별해 전순서 타이브레이커로 수렴시키는 벡터 클록 조정기를 제공합니다.",
         "webrtc-delta-and-zk-ownership.ts pairs XOR-RLE binary deltas and out-of-order SCTP reassembly with a vector-clock coordinator that deterministically resolves concurrent edits.",
       ),
       t(
-        "proveZkManuscriptOwnership / verifyZkManuscriptOwnership 은 안전 소수군 위에서 Fiat-Shamir 비대화형 Schnorr 영지식 증명(NIZKPoK)을 ES2017 호환 BigInt 거듭제곱으로 수행합니다. 비밀 시드 s 를 전혀 전송하지 않고도 검증자 논스에 묶인 소유권을 ₩0 무서버로 입증합니다(Current: 단위·공격자/재전송 거절 검증 완료, Target: 작품 공유 증명서 UI 연동).",
+        "proveZkManuscriptOwnership / verifyZkManuscriptOwnership은 안전 소수군 위에서 Fiat-Shamir 비대화형 Schnorr 영지식 증명(NIZKPoK)을 ES2017 호환 BigInt 거듭제곱으로 실행합니다. 비밀 시드 s를 전혀 전송하지 않고도 검증자 논스에 묶인 소유권을 ₩0 무서버로 입증합니다(Current: 단위·공격자/재전송 거절 검증 완료, Target: 작품 공유 증명서 UI 연동).",
         "proveZkManuscriptOwnership and verifyZkManuscriptOwnership run Fiat-Shamir non-interactive Schnorr NIZKPoK over a safe prime subgroup using ES2017-compatible BigInt math at ₩0 server cost (Current: verified against impostor & replay attacks; Target: share-certificate UI).",
       ),
     ],
@@ -181,11 +181,11 @@ export const ENGINEERING_ATLAS_REALTIME_WAVE4_BFT_ZK: readonly EngineeringAtlasE
       kind: "sequence",
       title: t("SCTP 델타 · 벡터 클록 수렴 및 Fiat-Shamir 영지식 증명", "SCTP delta, vector-clock convergence & Fiat-Shamir ZK proof"),
       caption: t(
-        "DataChannel 로는 압축 차분과 벡터 클록만 오가고, 소유권 검증에는 비밀 시드 대신 Schnorr 영지식 증명만 전달됩니다.",
+        "DataChannel로는 압축 차분과 벡터 클록만 오가고, 소유권 검증에는 비밀 시드 대신 Schnorr 영지식 증명만 전달됩니다.",
         "Exchanges compressed deltas and vector clocks on DataChannel while proving ownership via Schnorr NIZKPoK without revealing the seed.",
       ),
       alt: t(
-        "작가 기기가 XOR-RLE 16KiB 청크와 벡터 클록을 상대 기기와 동기화해 동시 편집을 수렴시키고, 검증자가 챌린지 논스를 보내면 비밀 시드 s 노출 없이 공개 커밋먼트 Y 와 (T, c, z) 증명만으로 소유권을 확인합니다.",
+        "작가 기기가 XOR-RLE 16KiB 청크와 벡터 클록을 상대 기기와 동기화해 동시 편집을 수렴시키고, 검증자가 챌린지 논스를 보내면 비밀 시드 s 노출 없이 공개 커밋먼트 Y와 (T, c, z) 증명만으로 소유권을 확인합니다.",
         "Author devices sync 16 KiB XOR-RLE chunks and vector clocks, then answer a verifier challenge nonce with a Schnorr (T, c, z) proof verified against public commitment Y without exposing secret s.",
       ),
       actors: [
@@ -263,7 +263,7 @@ export const ENGINEERING_ATLAS_REALTIME_WAVE4_BFT_ZK: readonly EngineeringAtlasE
       ),
       questions: [
         {
-          question: t("누군가 이전 영지식 증명 패킷을 가로채서 그대로 재전송하면 어떻게 되나요?", "What if an attacker replays a captured ZK proof packet?"),
+          question: t("누군가 이전 영지식 증명 패킷을 가로채서 그대로 재전송하면 어떻게 됩니까?", "What if an attacker replays a captured ZK proof packet?"),
           answer: t(
             "Fiat-Shamir 해시 입력에 검증자의 일회용 챌린지 논스와 원고 SHA-256 다이제스트가 함께 묶여 있어, 다른 세션이나 다른 원고에 재사용하면 즉시 거절됩니다.",
             "The Fiat-Shamir challenge hashes both the verifier's fresh nonce and the manuscript SHA-256, immediately rejecting replays.",

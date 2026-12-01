@@ -126,6 +126,6 @@ export function StudioAllToolsCatalog({ definitions, pinned, fixed = [], query, 
       </section>;
     })}
     {!hasRailMatch && crossSurfaceMatches.length > 0 ? <StudioAllToolsCrossSurfaceGuidance query={query} onUsed={onUsed} /> : null}
-    {!hasRailMatch && crossSurfaceMatches.length === 0 ? <p role="status" className="py-4 text-sm text-fg-2">{r3c07StatusText("studio.panelStatus.r3c07.allToolsCatalog.searchEmpty", "일치하는 도구가 없습니다. 이름이나 단축키를 바꿔 검색하세요.")}</p> : null}
+    {!hasRailMatch && crossSurfaceMatches.length === 0 ? <p role="status" className="py-4 text-sm text-fg-2">{r3c07StatusText("studio.panelStatus.r3c07.allToolsCatalog.searchEmpty", "일치하는 도구가 없어요. 이름이나 단축키를 바꿔 검색하세요.")}</p> : null}
   </div>;
 }

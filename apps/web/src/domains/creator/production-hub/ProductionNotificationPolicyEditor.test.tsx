@@ -17,7 +17,7 @@ function fixture(policy?: ProductionNotificationPolicy) {
   const props = { aggregate, assignmentId, execute, disabled: false, canManage: true };
   return { ...render(<ProductionNotificationPolicyEditor {...props} />), props, execute };
 }
-function confirm() { fireEvent.click(screen.getByRole("checkbox", { name: "표시된 담당자의 알림 선호 변경을 확인했습니다." })); }
+function confirm() { fireEvent.click(screen.getByRole("checkbox", { name: "표시된 담당자의 알림 선호 변경을 확인했어요." })); }
 function save() { fireEvent.click(screen.getByRole("button", { name: "알림 정책 저장" })); }
 function policy(): ProductionNotificationPolicy {
   const base = createProductionDemoProject();
@@ -88,6 +88,6 @@ describe("notification preferences", () => {
     execute.mockImplementationOnce(() => new Promise((resolve) => { finish = () => resolve(undefined); })); confirm(); save();
     session.revision++; rerender(<ProductionNotificationPolicyEditor {...props} />);
     await act(async () => finish()); expect(screen.queryByRole("status")).toBeNull();
-    expect((screen.getByRole("checkbox", { name: "표시된 담당자의 알림 선호 변경을 확인했습니다." }) as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByRole("checkbox", { name: "표시된 담당자의 알림 선호 변경을 확인했어요." }) as HTMLInputElement).checked).toBe(false);
   });
 });

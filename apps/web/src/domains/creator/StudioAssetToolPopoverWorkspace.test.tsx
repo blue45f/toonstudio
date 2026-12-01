@@ -175,10 +175,10 @@ describe("StudioAssetToolPopoverWorkspace", () => {
     render(<StudioAssetToolPopoverWorkspace toolBelt={toolBelt} />);
     await clickAssetUseButton(item);
     if (accepted) {
-      expect(await screen.findByText("테스트 에셋을(를) 캔버스에 삽입했습니다.")).toBeTruthy();
+      expect(await screen.findByText("테스트 에셋을(를) 캔버스에 삽입했어요.")).toBeTruthy();
     } else {
-      expect(await screen.findByText("현재 캔버스 상태에서는 이 에셋을 사용할 수 없습니다.")).toBeTruthy();
-      expect(screen.queryByText("테스트 에셋을(를) 캔버스에 삽입했습니다.")).toBeNull();
+      expect(await screen.findByText("현재 캔버스 상태에서는 이 소재를 사용할 수 없어요.")).toBeTruthy();
+      expect(screen.queryByText("테스트 에셋을(를) 캔버스에 삽입했어요.")).toBeNull();
     }
   });
 

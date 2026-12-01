@@ -507,7 +507,7 @@ function RelationshipMapView({ bible, selectedCharacterId, ...callbacks }: Relat
   if (map.edges.length === 0) {
     return (
       <p className="rounded-xl border border-dashed border-line px-3 py-4 text-center text-xs leading-relaxed text-fg-3">
-        {frozenStatus5Text("studio.frozenStatus5.bible.mapEmpty", "관계를 추가하면 이곳에 관계 맵이 그려집니다.")}
+        {frozenStatus5Text("studio.frozenStatus5.bible.mapEmpty", "관계를 추가하면 이곳에 관계 맵이 그려져요.")}
       </p>
     );
   }

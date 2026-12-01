@@ -124,7 +124,7 @@ function operationSummary(input: StudioDraftOperationSyncAssistantInput): string
       if (deviceProtected && pending > 0) {
         return r3c07StatusText("studio.panelStatus.r3c07.draftSync.offlineDurableQueued", {
           count: pending.toLocaleString("ko-KR"),
-        }, "협업 변경 {count}건이 이 기기의 전송 대기열에 저장됐습니다. 아직 팀 서버에 반영되지 않았습니다.");
+        }, "협업 변경 {count}건이 이 기기의 전송 대기열에 저장됐어요. 아직 팀 서버에 반영되지 않았어요.");
       }
       return pending > 0
         ? offlineConflictText("pendingLabel", { count: pending })
@@ -142,7 +142,7 @@ function operationSummary(input: StudioDraftOperationSyncAssistantInput): string
     case "synced":
       if (deviceProtected && pending === 0 && !input.collaborationSyncPending) {
         return r3c07StatusText("studio.panelStatus.r3c07.draftSync.serverAndDeviceProtected",
-          "팀 서버와 이 기기의 복구 저장소에 원고를 보호합니다.");
+          "팀 서버와 이 기기의 복구 저장소에 원고를 보호해요.");
       }
       return input.mode === "local"
         ? "이 기기 안의 열린 탭끼리 변경을 맞췄습니다. 다른 기기에서 이어가려면 서버 원고 저장도 완료해 주세요."

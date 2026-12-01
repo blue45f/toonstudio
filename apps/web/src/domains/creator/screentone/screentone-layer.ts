@@ -253,10 +253,10 @@ export function applyToneToSelection(
     const width = Math.floor(selection.width);
     const height = Math.floor(selection.height);
     if (!(width > 0) || !(height > 0)) {
-      throw new RangeError("선택 마스크 크기가 올바르지 않습니다.");
+      throw new RangeError("선택 마스크 크기가 올바르지 않아요.");
     }
     if (selection.mask.length !== width * height) {
-      throw new RangeError("선택 마스크 길이가 너비×높이와 다릅니다.");
+      throw new RangeError("선택 마스크 길이가 너비×높이와 달라요.");
     }
     const rawMask = new Float32Array(width * height);
     for (let i = 0; i < rawMask.length; i++) {
@@ -271,7 +271,7 @@ export function applyToneToSelection(
   const canvasWidth = Math.floor(selection.canvasWidth);
   const canvasHeight = Math.floor(selection.canvasHeight);
   if (!(canvasWidth > 0) || !(canvasHeight > 0)) {
-    throw new RangeError("선택 영역 캔버스 크기가 올바르지 않습니다.");
+    throw new RangeError("선택 영역 캔버스 크기가 올바르지 않아요.");
   }
   const rawMask = new Float32Array(canvasWidth * canvasHeight);
   const x0 = selection.x;

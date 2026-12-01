@@ -60,8 +60,8 @@ export function PwaInstallNudge() {
     ? bi("툰스튜디오를 홈 화면에 추가하세요", "Add ToonStudio to your Home Screen")
     : bi("툰스튜디오를 앱처럼 열어보세요", "Open ToonStudio like an app");
   const description = iosManualInstall
-    ? bi("iPhone·iPad에서는 Safari 공유 메뉴의 ‘홈 화면에 추가’를 사용합니다.", "On iPhone and iPad, use Add to Home Screen from Safari's Share menu.")
-    : bi("홈 화면과 앱 목록에서 더 빠르게 창작을 시작할 수 있습니다.", "Launch your creative workspace faster from the home screen or app list.");
+    ? bi("iPhone·iPad에서는 Safari 공유 메뉴의 ‘홈 화면에 추가’를 사용해요.", "On iPhone and iPad, use Add to Home Screen from Safari's Share menu.")
+    : bi("홈 화면과 앱 목록에서 더 빠르게 창작을 시작할 수 있어요.", "Launch your creative workspace faster from the home screen or app list.");
   const action = iosManualInstall ? bi("설치 방법", "Install steps") : bi("설치", "Install");
   const close = bi("설치 안내 닫기", "Dismiss install prompt");
 

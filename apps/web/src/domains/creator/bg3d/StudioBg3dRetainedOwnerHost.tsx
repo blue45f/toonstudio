@@ -49,7 +49,7 @@ function Bg3DRetainedLoadingOverlay({ onReturnTo2d }: { readonly onReturnTo2d?: 
       window.clearTimeout(assetsTimer);
     };
   }, []);
-  const stages = ["작업공간 준비", "3D 엔진 연결", "에셋 목록 준비"] as const;
+  const stages = ["작업공간 준비", "3D 엔진 연결", "소재 목록 준비"] as const;
   return (
     <div
       role="status"
@@ -69,7 +69,7 @@ function Bg3DRetainedLoadingOverlay({ onReturnTo2d }: { readonly onReturnTo2d?: 
           <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-accent/25 bg-accent-soft text-accent"><Boxes size={19} aria-hidden /></span>
           <div className="min-w-0">
             <h2 className="text-base font-bold text-fg [word-break:keep-all] sm:text-lg">{t("studio.bg3dPanelStatus.retainedOwnerHost.openingHelper", "장면 도우미를 여는 중")}</h2>
-            <p className="mt-1 text-xs leading-5 text-fg-2 [word-break:keep-all]">빈 장면과 기본 카메라를 먼저 준비하고, 무거운 엔진과 에셋은 단계적으로 연결합니다.</p>
+            <p className="mt-1 text-xs leading-5 text-fg-2 [word-break:keep-all]">빈 장면과 기본 카메라를 먼저 준비하고, 무거운 엔진과 소재는 단계적으로 연결해요.</p>
           </div>
         </div>
         <ol className="relative mt-5 grid gap-2 sm:grid-cols-3">
@@ -80,7 +80,7 @@ function Bg3DRetainedLoadingOverlay({ onReturnTo2d }: { readonly onReturnTo2d?: 
             </li>
           ))}
         </ol>
-        {stage >= 2 ? <p className="relative mt-4 rounded-xl border border-warning/25 bg-warning-soft px-3 py-2 text-[0.68rem] leading-5 text-fg-2">첫 실행은 브라우저와 그래픽 장치에 따라 조금 더 걸릴 수 있습니다. 화면이 열리면 장면 프리셋을 바로 선택할 수 있습니다.</p> : null}
+        {stage >= 2 ? <p className="relative mt-4 rounded-xl border border-warning/25 bg-warning-soft px-3 py-2 text-[0.68rem] leading-5 text-fg-2">첫 실행은 브라우저와 그래픽 장치에 따라 조금 더 걸릴 수 있어요. 화면이 열리면 장면 프리셋을 바로 선택할 수 있어요.</p> : null}
         {onReturnTo2d ? (
           <div className="relative mt-4 flex justify-end">
             <button

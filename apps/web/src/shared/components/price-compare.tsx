@@ -30,9 +30,9 @@ export function PriceCompare({ availability }: { availability: Availability[] })
         <h3 className="text-sm font-semibold text-fg">플랫폼별 가격 비교</h3>
       </div>
       <p className="mb-3 text-[0.72rem] leading-relaxed text-fg-2">
-        {multi ? "같은 작품도 플랫폼마다 보는·소장 비용이 다릅니다. " : ""}
+        {multi ? "같은 작품도 플랫폼마다 보는·소장 비용이 달라요. " : ""}
         회차당 <b className="font-semibold text-fg">보기(대여)</b>·
-        <b className="font-semibold text-fg">소장(영구)</b> 추정가 — 모델은 실데이터, 금액은 추정·예시입니다.
+        <b className="font-semibold text-fg">소장(영구)</b> 추정가 — 모델은 실데이터, 금액은 추정·예시예요.
       </p>
 
       {/* 모바일(<sm): 카드 리스트 — 표가 무너지는 좁은 폭에서 플랫폼당 한 카드. */}
@@ -91,8 +91,8 @@ export function PriceCompare({ availability }: { availability: Availability[] })
       </div>
 
       <p className="mt-2.5 text-[0.66rem] leading-relaxed text-fg-3">
-        ※ 회차당 추정 단가입니다. 실제 비용은 작품 길이·프로모션·미리보기 정책에 따라 달라집니다.
-        무료/기다무는 기다리면 0원, 빨리보기 시 과금됩니다.
+        ※ 회차당 추정 단가예요. 실제 비용은 작품 길이·프로모션·미리보기 정책에 따라 달라져요.
+        무료/기다무는 기다리면 0원, 빨리보기 시 과금돼요.
       </p>
     </section>
   );

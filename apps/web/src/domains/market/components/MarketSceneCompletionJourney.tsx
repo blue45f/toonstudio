@@ -18,7 +18,7 @@ interface MarketSceneCompletionJourneyProps {
 
 const FAMILY_META = {
   template: { label: "장면 템플릿", description: "컷 분할과 대사 흐름부터 시작", kind: "template", icon: LayoutTemplate },
-  asset: { label: "2D 에셋", description: "배경·소품·효과로 화면 채우기", kind: "asset", icon: Images },
+  asset: { label: "2D 소재", description: "배경·소품·효과로 화면 채우기", kind: "asset", icon: Images },
   brush: { label: "브러시", description: "선화·채색·질감 다듬기", kind: "brush", icon: Brush },
   look: { label: "색·보정", description: "팔레트와 필터로 장면 마감", kind: "palette", icon: Palette },
 } as const;
@@ -37,7 +37,7 @@ export function MarketSceneCompletionJourney({ record, className }: MarketSceneC
           <div>
             <h2 id="market-scene-completion-title" className="text-sm font-bold text-fg">이 리소스로 장면을 계속 완성해 보세요</h2>
             <p className="mt-1 max-w-2xl text-xs leading-5 text-fg-3">
-              한 종류의 리소스에서 끝내지 않아도 됩니다. 지금 보고 있는 항목과 같은 장르·분위기의 다음 재료를 이어서 찾을 수 있습니다.
+              한 종류의 리소스에서 끝내지 않아도 돼요. 지금 보고 있는 항목과 같은 장르·분위기의 다음 재료를 이어서 찾을 수 있어요.
             </p>
           </div>
         </div>

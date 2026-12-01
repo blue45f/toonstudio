@@ -142,15 +142,15 @@ const MARKDOWN_LABELS: Readonly<Record<ContractReviewLocale, MarkdownLabels>> = 
     basisValue: `문화체육관광부 만화 분야 표준계약서(고시 제${CONTRACT_REVIEW_STANDARD_EDITION.noticeNumber}호, ${CONTRACT_REVIEW_STANDARD_EDITION.revisedOn} 개정)와 2025년 해설집`,
     scope: "범위",
     disclaimer:
-      "> 이 문서는 법률 자문이 아닙니다. 공개된 표준계약서와 해설집이 다루는 항목을 정리한 참고 자료이며, 내 계약서가 유효한지·공정한지는 판단하지 않습니다. 서명 전에 변호사나 공공 상담 창구의 도움을 받으세요.",
+      "> 이 문서는 법률 자문이 아니에요. 공개된 표준계약서와 해설집이 다루는 항목을 정리한 참고 자료이며, 내 계약서가 유효한지·공정한지는 판단하지 않아요. 서명 전에 변호사나 공공 상담 창구의 도움을 받으세요.",
     progress: "## 진행 현황",
     progressLine: (summary) =>
       `- 답한 항목: ${summary.answered} / ${summary.total} (${summary.progressPercent}%)\n- 계약서에 있음 ${summary.present} · 없음 ${summary.absent} · 잘 모르겠음 ${summary.unsure} · 아직 확인 전 ${summary.unchecked}`,
     followUp: "## 먼저 확인할 항목",
     followUpEmpty:
-      "- 먼저 살펴볼 항목으로 분류된 것이 없습니다. 이 목록은 표준계약서가 다루는 주제만 점검하므로, 서명 전 전문가 상담은 여전히 권합니다.",
+      "- 먼저 살펴볼 항목으로 분류된 것이 없어요. 이 목록은 표준계약서가 다루는 주제만 점검하므로, 서명 전 전문가 상담은 여전히 권해요.",
     done: "## 문제 신호 없이 답한 항목",
-    doneEmpty: "- 아직 없습니다.",
+    doneEmpty: "- 아직 없어요.",
     sources: "## 근거 문서",
     answerWord: { present: "있음", absent: "없음", unsure: "잘 모르겠음", none: "아직 확인 전" },
     statusWord: { attention: "먼저 확인 필요", unsure: "다시 확인 필요", unchecked: "아직 확인 전", fine: "표시된 문제 신호 없음" },
@@ -161,7 +161,7 @@ const MARKDOWN_LABELS: Readonly<Record<ContractReviewLocale, MarkdownLabels>> = 
     checkedOn: "확인일",
     closing: [
       "---",
-      "표준계약서는 확정된 계약서가 아니라 개별 계약을 체결할 때 참고하는 샘플이며, 표준과 다른 내용이 항상 불리한 것은 아닙니다(해설집 안내). 이 체크리스트는 법률 자문이 아닙니다.",
+      "표준계약서는 확정된 계약서가 아니라 개별 계약을 체결할 때 참고하는 샘플이며, 표준과 다른 내용이 항상 불리한 것은 아니에요(해설집 안내). 이 체크리스트는 법률 자문이 아니에요.",
     ],
   },
   en: {

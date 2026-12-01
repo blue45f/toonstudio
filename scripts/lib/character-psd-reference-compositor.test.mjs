@@ -165,7 +165,7 @@ describe('independent Character PSD layer recomposition', () => {
     expectPixels(compositeCharacterPsdLayers(psd), flat.rgba);
     const lines = psd.children.find((layer) => layer.name === '선화');
     expect(lines.children.map((layer) => [layer.name, Boolean(layer.hidden)])).toEqual([['외곽선', true], ['내부선', true]]);
-    expect(receipt.skipped).toContainEqual(expect.objectContaining({ pass: 'line-outer', reason: expect.stringContaining('기본으로 숨겼습니다') }));
+    expect(receipt.skipped).toContainEqual(expect.objectContaining({ pass: 'line-outer', reason: expect.stringContaining('기본으로 숨겨 두었어요') }));
   });
 
   it('draws the line art once over clean flats and keeps already-baked paint as a hidden reference', async () => {

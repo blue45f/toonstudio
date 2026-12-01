@@ -24,7 +24,7 @@ test.describe("터치 휴대폰", () => {
     await testInfo.attach("원고-도구-390", { body: await page.screenshot(), contentType: "image/png" });
     const search = tools.getByRole("searchbox", { name: "원고 명령 검색" });
     await search.fill("없는도구이름");
-    await expect(tools.getByText("일치하는 도구나 필터가 없습니다.")).toBeVisible();
+    await expect(tools.getByText("일치하는 도구나 필터가 없어요.")).toBeVisible();
     await search.fill("모자이크");
     await expect(tools.getByRole("button", { name: /모자이크/u })).toBeVisible();
     await search.fill("브러시");

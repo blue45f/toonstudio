@@ -84,7 +84,7 @@ describe("PostLikeButton", () => {
     fireEvent.click(button);
 
     await waitFor(() =>
-      expect(screen.getByRole("alert").textContent).toContain("좋아요를 반영하지 못했습니다"),
+      expect(screen.getByRole("alert").textContent).toContain("좋아요를 반영하지 못했어요"),
     );
     expect(button.getAttribute("aria-pressed")).toBe("true");
     expect(button.textContent).toContain("5");

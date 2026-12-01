@@ -252,7 +252,7 @@ export function bindStudioBg3dEditorLayoutViewModel(h: Record<string, any>) {
     ? {
         ...BG3D_VIEWPORT_HINTS.quad,
         title: "단일 뷰로 복귀",
-        description: "다음 클릭으로 4분할 화면을 닫고 원근 단일 뷰로 돌아가 장면 편집 공간을 넓힙니다.",
+        description: "다음 클릭으로 4분할 화면을 닫고 원근 단일 뷰로 돌아가 장면 편집 공간을 넓혀요.",
         preview: "quad-view",
         previewVariant: "close",
         tip: "필요할 때 같은 버튼을 다시 누르면 네 시점을 함께 열 수 있어요.",
@@ -262,7 +262,7 @@ export function bindStudioBg3dEditorLayoutViewModel(h: Record<string, any>) {
     ? {
         ...BG3D_VIEWPORT_HINTS.snap,
         title: "변형 스냅 끄기",
-        description: `다음 클릭으로 이동·회전 스냅을 끕니다. 현재 설정: ${snapSettingsSummary}.`,
+        description: `다음 클릭으로 이동·회전 스냅을 꺼요. 현재 설정: ${snapSettingsSummary}.`,
         preview: "object-snap",
         previewVariant: "disable",
         tip: "다시 켜면 현재 간격과 축 설정을 그대로 이어서 사용할 수 있어요.",
@@ -275,7 +275,7 @@ export function bindStudioBg3dEditorLayoutViewModel(h: Record<string, any>) {
     ? {
         ...BG3D_VIEWPORT_HINTS.linePreview,
         title: "선화 미리보기 끄기",
-        description: "다음 클릭으로 외곽선 중심 미리보기를 끄고 재질색과 조명이 적용된 컬러 장면으로 돌아갑니다.",
+        description: "다음 클릭으로 외곽선 중심 미리보기를 끄고 재질색과 조명이 적용된 컬러 장면으로 돌아가요.",
         preview: "line-art",
         previewVariant: "disable",
         tip: "필요할 때 같은 버튼으로 외곽선 미리보기를 다시 켤 수 있어요.",
@@ -285,9 +285,9 @@ export function bindStudioBg3dEditorLayoutViewModel(h: Record<string, any>) {
     ? {
         ...BG3D_VIEWPORT_HINTS.surfaceSnap,
         title: "표면 붙이기 취소",
-        description: "현재 다른 객체의 표면 클릭을 기다리고 있습니다. 이 버튼이나 Esc를 누르면 배치하지 않고 취소합니다.",
+        description: "현재 다른 객체의 표면 클릭을 기다리고 있어요. 이 버튼이나 Esc를 누르면 배치하지 않고 취소해요.",
         previewVariant: "disable",
-        tip: "객체를 클릭해도 현재 선택은 바뀌지 않습니다.",
+        tip: "객체를 클릭해도 현재 선택은 바뀌지 않아요.",
       }
     : BG3D_VIEWPORT_HINTS.surfaceSnap;
   // 숨긴 태그는 오브젝트 visible 과 따로 렌더에서만 빠진다(저장되는 visible 값은 그대로).
@@ -327,41 +327,41 @@ export function bindStudioBg3dEditorLayoutViewModel(h: Record<string, any>) {
   const sceneHierarchy = resolveStudioBg3dHierarchy(layerListItems);
   const effectivelyVisibleLayerIds = collectStudioBg3dEffectivelyVisibleEntityIds(layerListItems, hiddenTagSet);
   const surfaceSnapDisabledReason = isQuadView
-    ? "표면 붙이기는 단일 뷰에서만 사용할 수 있습니다."
+    ? "표면 붙이기는 단일 뷰에서만 사용할 수 있어요."
     : isCapturing || isBatchRenderingShots
-      ? "3D 장면을 캡처하는 중에는 표면 붙이기를 사용할 수 없습니다."
+      ? "3D 장면을 캡처하는 중에는 표면 붙이기를 사용할 수 없어요."
       : isRestoringScene || isUploadingModel || applyingTemplateId !== null ||
           deletingModelId !== null || isSavingTemplate
         ? "3D 장면 또는 모델 작업이 끝난 뒤 표면 붙이기를 사용해 주세요."
         : physicsInteractionLocked || isTransforming
-          ? "물리 미리보기나 변형 작업 중에는 표면 붙이기를 사용할 수 없습니다."
+          ? "물리 미리보기나 변형 작업 중에는 표면 붙이기를 사용할 수 없어요."
           : selectedIds.size === 0
             ? "표면에 붙일 객체를 선택해 주세요."
             : selectedIds.size > STUDIO_BG3D_SURFACE_SNAP_MAX_MULTI_INPUTS
-              ? `표면 붙이기는 한 번에 최대 ${STUDIO_BG3D_SURFACE_SNAP_MAX_MULTI_INPUTS}개까지 지원합니다.`
+              ? `표면 붙이기는 한 번에 최대 ${STUDIO_BG3D_SURFACE_SNAP_MAX_MULTI_INPUTS}개까지 지원해요.`
               : selectedEntities.length === 0
                 ? "표면에 붙일 객체를 선택해 주세요."
                 : selectedEntities.every((entity: any) => isBgObjectTransformBlocked(entity))
                   ? "선택한 객체의 잠금을 먼저 해제해 주세요."
                   : selectedEntities.every((entity: any) => !effectivelyVisibleLayerIds.has(entity.id))
-                    ? "숨겨진 객체는 표면에 붙일 수 없습니다."
+                    ? "숨겨진 객체는 표면에 붙일 수 없어요."
                     : selectedEntities.every((entity: any) => {
                         const custom = customModels.find((model: BgCustomModelInstance) => model.id === entity.id);
                         if (custom && !readyCloneIds.has(custom.id)) return true;
                         return !primitiveObjectsRef.current.has(entity.id);
                       })
-                      ? "선택한 객체의 지오메트리를 준비하는 중입니다."
+                      ? "선택한 객체의 지오메트리를 준비하는 중이에요."
                       : null;
   const measurementDisabledReason = isQuadView
-    ? "줄자는 단일 뷰에서만 사용할 수 있습니다."
+    ? "줄자는 단일 뷰에서만 사용할 수 있어요."
     : isCapturing || isBatchRenderingShots
-      ? "3D 장면을 캡처하는 중에는 줄자를 사용할 수 없습니다."
+      ? "3D 장면을 캡처하는 중에는 줄자를 사용할 수 없어요."
       : isRestoringScene || isUploadingModel || applyingTemplateId !== null ||
           deletingModelId !== null || isSavingTemplate
         ? "3D 장면 또는 모델 작업이 끝난 뒤 줄자를 사용해 주세요."
         : physicsInteractionLocked || isTransforming ||
             (placementSession.phase === "preview" && placementPreviewAsset !== null)
-          ? "배치·물리·변형 작업이 끝난 뒤 줄자를 사용해 주세요."
+          ? "배치, 물리, 변형 작업이 끝난 뒤 줄자를 사용해 주세요."
           : null;
   const focusSelection = resolveStudioBg3dFocusSelection({
     selectedIds,
@@ -380,13 +380,13 @@ export function bindStudioBg3dEditorLayoutViewModel(h: Record<string, any>) {
   let physicsSelectionUnavailableReason: string | null = null;
   if (selectedIds.size > STUDIO_BG3D_PHYSICS_MAX_DYNAMIC_BODIES) {
     physicsSelectionUnavailableReason =
-      `한 번에 최대 ${STUDIO_BG3D_PHYSICS_MAX_DYNAMIC_BODIES}개 오브젝트를 시뮬레이션할 수 있습니다.`;
+      `한 번에 최대 ${STUDIO_BG3D_PHYSICS_MAX_DYNAMIC_BODIES}개 오브젝트를 시뮬레이션할 수 있어요.`;
   } else {
     for (const id of selectedIds) {
       const entity = primitives.find((primitive: BgPrimitive) => primitive.id === id) ??
         customModels.find((model: BgCustomModelInstance) => model.id === id);
       if (!entity || !isBgObjectVisible(entity) || isStudioBg3dTagHidden(entity, hiddenTagSet)) {
-        physicsSelectionUnavailableReason = "숨긴 오브젝트는 물리 미리보기에 사용할 수 없습니다.";
+        physicsSelectionUnavailableReason = "숨긴 오브젝트는 물리 미리보기에 사용할 수 없어요.";
         break;
       }
       if (isBgObjectTransformBlocked(entity)) {
@@ -398,7 +398,7 @@ export function bindStudioBg3dEditorLayoutViewModel(h: Record<string, any>) {
         break;
       }
       if ((sceneHierarchy.childrenByParent.get(id)?.length ?? 0) > 0) {
-        physicsSelectionUnavailableReason = "자식이 있는 그룹은 아직 동적 충돌체로 바꿀 수 없습니다.";
+        physicsSelectionUnavailableReason = "자식이 있는 그룹은 아직 동적 충돌체로 바꿀 수 없어요.";
         break;
       }
       const model = customModels.find((candidate: BgCustomModelInstance) => candidate.id === id);
@@ -426,7 +426,7 @@ export function bindStudioBg3dEditorLayoutViewModel(h: Record<string, any>) {
     });
     if (unsupportedVisibleModel) {
       physicsSelectionUnavailableReason =
-        "보이는 리그·애니메이션·모프 모델은 현재 자세와 충돌체가 어긋날 수 있습니다. 해당 모델을 숨기거나 정적 소품으로 고정한 뒤 물리를 실행하세요.";
+        "보이는 리그, 애니메이션, 모프 모델은 현재 자세와 충돌체가 어긋날 수 있어요. 해당 모델을 숨기거나 정적 소품으로 고정한 뒤 물리를 실행하세요.";
     }
   }
   const filteredLayerItems = filterStudioBg3dLayerItems(layerListItems, layerQuery);
@@ -627,13 +627,13 @@ export function bindStudioBg3dEditorLayoutViewModel(h: Record<string, any>) {
   // 답이 아니다: 클릭의 user activation 이 그 사이에 사라진다. 그래서 시작 자체를 막고,
   // 무엇을 해야 하는지 말해 준다.
   const webXrDisabledReason = engineRuntime?.plan?.backend === "webgpu"
-    ? "몰입형(AR·VR) 미리보기는 WebGL2 엔진에서만 열립니다. 보기 탭의 3D 렌더 엔진에서 WebGL2를 고른 뒤 다시 시도해 주세요."
+    ? "몰입형(AR·VR) 미리보기는 WebGL2 엔진에서만 열려요. 보기 탭의 3D 렌더 엔진에서 WebGL2를 고른 뒤 다시 시도해 주세요."
     : !webXrController
-    ? "기존 Three.js 렌더러의 WebXR 연결을 준비하는 중입니다."
+    ? "기존 Three.js 렌더러의 WebXR 연결을 준비하는 중이에요."
     : sceneRecoveryError
       ? "3D 장면 복원 오류를 해결한 뒤 AR·VR 미리보기를 열어 주세요."
       : hasCloneFailure || hasUnavailableSharedCharacter
-        ? "불러오지 못한 3D 모델이 있어 모든 공간 경계를 검증할 수 없습니다."
+        ? "불러오지 못한 3D 모델이 있어 모든 공간 경계를 검증할 수 없어요."
         : hasPendingClone || hasPendingSharedCharacter
           ? "모든 3D 모델과 캐릭터가 표시될 때까지 기다려 주세요."
           : isCapturing || isBatchRenderingShots || captureInFlightRef.current
@@ -642,17 +642,17 @@ export function bindStudioBg3dEditorLayoutViewModel(h: Record<string, any>) {
               ? "3D 장면 복원이 끝난 뒤 AR·VR 미리보기를 열어 주세요."
               : isUploadingModel || applyingTemplateId !== null || deletingModelId !== null
                 || isSavingTemplate
-                ? "3D 에셋 작업이 끝난 뒤 AR·VR 미리보기를 열어 주세요."
+                ? "3D 소재 작업이 끝난 뒤 AR·VR 미리보기를 열어 주세요."
                 : physicsInteractionLocked
                   ? "물리 미리보기를 적용하거나 초기화한 뒤 AR·VR 미리보기를 열어 주세요."
                   : isTransforming || placementActive || measurementActive || surfaceSnapArmed
-                    ? "현재 배치·측정·변형 도구를 마친 뒤 AR·VR 미리보기를 열어 주세요."
+                    ? "현재 배치, 측정, 변형 도구를 마친 뒤 AR·VR 미리보기를 열어 주세요."
                     : destructiveMutationGuardRef.current.blocksClose
                       ? "진행 중인 3D 변경을 마친 뒤 AR·VR 미리보기를 열어 주세요."
                       : shadowSceneBounds.includedEntityCount === 0
-                        ? "몰입형 미리보기에 표시할 3D 오브젝트가 없습니다."
+                        ? "몰입형 미리보기에 표시할 3D 오브젝트가 없어요."
                         : shadowSceneBounds.clamped || shadowSceneBounds.rejectedEntityCount > 0
-                          ? "일부 3D 오브젝트의 실제 공간 경계를 확인하지 못했습니다."
+                          ? "일부 3D 오브젝트의 실제 공간 경계를 확인하지 못했어요."
                           : null;
   const mainCameraNearClip = resolveStudioBg3dCameraNearClip(
     sceneBaseDocument.camera.nearClip,

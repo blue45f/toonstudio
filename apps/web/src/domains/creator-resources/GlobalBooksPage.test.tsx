@@ -126,7 +126,7 @@ describe("global book search and saved sources", () => {
   it("reports an empty completed search and corrects invalid page parameters", async () => {
     request.mockResolvedValueOnce(response("openlibrary", { items: [] }));
     renderPage("?q=manga&page=NaN");
-    expect(await screen.findByText(/표시할 판본을 찾지 못했습니다/u)).toBeTruthy();
+    expect(await screen.findByText(/표시할 판본을 찾지 못했어요/u)).toBeTruthy();
     expect(String(request.mock.calls[0]![0])).toContain("page=1");
   });
 
@@ -207,9 +207,9 @@ describe("global book search and saved sources", () => {
       expect(scope, `${provider} 정체성 스코프가 없다`).toBeTruthy();
       expect(scope?.querySelector(".resource-source-cover")).toBeTruthy();
     }
-    expect(screen.getByText(/전 세계 도서 서지를 모은 열린 도서관에서 작품과 판본을 찾습니다/u)).toBeTruthy();
-    expect(screen.getByText(/Google 도서 검색으로 전 세계 책의 서지와 미리보기를 찾습니다/u)).toBeTruthy();
-    expect(screen.getByText(/일본 출판 서지 데이터베이스에서 일본 도서와 ISBN 정보를 찾습니다/u)).toBeTruthy();
+    expect(screen.getByText(/전 세계 도서 서지를 모은 열린 도서관에서 작품과 판본을 찾아요/u)).toBeTruthy();
+    expect(screen.getByText(/Google 도서 검색으로 전 세계 책의 서지와 미리보기를 찾아요/u)).toBeTruthy();
+    expect(screen.getByText(/일본 출판 서지 데이터베이스에서 일본 도서와 ISBN 정보를 찾아요/u)).toBeTruthy();
   });
 
   it("keeps metadata readable when safe concurrent storage is unavailable", async () => {

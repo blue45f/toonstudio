@@ -103,7 +103,7 @@ export const TEMPLATE_TOON_CHARACTER_PRESETS: readonly TemplateToonCharacterAsse
     gender: "여",
     headCount: 24,
     bodyCount: 32,
-    recommendedUseCase: "홍보·사내 교육·오피스 인스타툰",
+    recommendedUseCase: "홍보, 사내 교육, 오피스 인스타툰",
   },
   {
     id: "mg-char-student-male",
@@ -112,7 +112,7 @@ export const TEMPLATE_TOON_CHARACTER_PRESETS: readonly TemplateToonCharacterAsse
     gender: "남",
     headCount: 20,
     bodyCount: 28,
-    recommendedUseCase: "학교폭력 예방·공공 캠페인·학원물 컷툰",
+    recommendedUseCase: "학교폭력 예방, 공공 캠페인, 학원물 컷툰",
   },
   {
     id: "mg-char-mascot-cat",
@@ -121,7 +121,7 @@ export const TEMPLATE_TOON_CHARACTER_PRESETS: readonly TemplateToonCharacterAsse
     gender: "동물",
     headCount: 18,
     bodyCount: 22,
-    recommendedUseCase: "일상 공감 4컷 인스타툰·브랜드 밈·짤",
+    recommendedUseCase: "일상 공감 4컷 인스타툰, 브랜드 밈, 짤",
   },
 ] as const;
 

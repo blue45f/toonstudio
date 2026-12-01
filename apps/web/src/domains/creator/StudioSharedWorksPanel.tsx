@@ -391,7 +391,7 @@ export function StudioSharedWorksPanelView({
           className="mt-3 text-center text-xs text-fg-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
           tabIndex={-1}
         >
-          {t("studio.panelStatus.sharedWorks.allLoaded", "모든 팀 작품을 불러왔습니다.")}
+          {t("studio.panelStatus.sharedWorks.allLoaded", "모든 팀 작품을 불러왔어요.")}
         </p>
       ) : null}
 
@@ -403,7 +403,7 @@ export function StudioSharedWorksPanelView({
 function errorMessage(error: unknown, t: StatusT): string {
   return error instanceof Error && error.message
     ? error.message
-    : t("studio.panelStatus.sharedWorks.loadFailedFallback", "공유 작품을 불러오지 못했습니다.");
+    : t("studio.panelStatus.sharedWorks.loadFailedFallback", "공유 작품을 불러오지 못했어요.");
 }
 
 export function StudioSharedWorksPanel({

@@ -120,9 +120,9 @@ export function StudioBrushProductCataloguePanel({
           </p>
           <h2 className="mt-1 text-sm font-black text-fg">시작 브러시 {BRUSH_QUALITY_CATALOG.length}종</h2>
           <p className="mt-1 max-w-4xl text-xs leading-5 text-fg-3">
-            실제 렌더 결과·손맛·재질이 구분되는 대표만 남겼습니다. 비슷한 구현 변형과 이전
+            실제 렌더 결과·손맛·재질이 구분되는 대표만 남겼어요. 비슷한 구현 변형과 이전
             설계명은 별도 브러시로 노출하지 않으며, 브러시 선택과 전체 편집이 같은 목록·엔진 설명·특성 정보를
-            사용합니다.
+            사용해요.
           </p>
         </div>
         <button
@@ -275,7 +275,7 @@ export function StudioBrushProductCataloguePanel({
               className="mt-4 rounded-xl border border-line bg-panel/55 px-3 py-5 text-center text-sm text-fg-3"
               role="status"
             >
-              {t("studio.brushCanvasStatus.brushLab.catalogueEmpty", "일치하는 제품 브러시가 없습니다.")}
+              {t("studio.brushCanvasStatus.brushLab.catalogueEmpty", "일치하는 제품 브러시가 없어요.")}
             </p>
           ) : null}
         </div>

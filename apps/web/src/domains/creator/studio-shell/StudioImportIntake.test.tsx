@@ -57,7 +57,7 @@ describe("StudioImportIntake open failure recovery", () => {
     fireEvent.click(restoreButton);
 
     const alert = await waitFor(() => view.getByRole("alert"));
-    expect(alert.textContent).toContain("기존에 저장된 내 작업과 원고는 변경되지 않았습니다");
+    expect(alert.textContent).toContain("기존에 저장된 내 작업과 원고는 변경되지 않았어요");
     expect(restoreButton.disabled).toBe(true);
     expect(view.getByRole("button", { name: /다른 호환 파일 선택/u })).toBeTruthy();
     expect(view.getByRole("link", { name: /내 작업 열기/u }).getAttribute("href")).toBe("/studio");
@@ -72,7 +72,7 @@ describe("StudioImportIntake open failure recovery", () => {
     fireEvent.change(input, { target: { files: [new File(["original"], "scan.psd")] } });
     expect(view.getByText("레이어 · 그룹 · 마스크 · 호환되는 텍스트", { exact: true })).toBeTruthy();
     expect(view.getByText("지원하지 않는 스마트 필터 · 일부 혼합 모드", { exact: true })).toBeTruthy();
-    expect(view.getByText("원본 파일은 가져오기 기록과 연결됩니다.", { exact: true })).toBeTruthy();
+    expect(view.getByText("원본 파일은 가져오기 기록과 연결돼요.", { exact: true })).toBeTruthy();
 
     const afterProjects = readStudioProjectLibrary(window.localStorage).projects;
     expect(afterProjects).toHaveLength(1);

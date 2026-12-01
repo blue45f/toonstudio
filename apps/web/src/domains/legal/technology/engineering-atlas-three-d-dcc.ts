@@ -35,7 +35,7 @@ export const BLENDER_MCP_TOONBRIDGE: EngineeringAtlasEntry = {
       "ToonBridge is a small Node server running on my own computer. It opens only on loopback (127.0.0.1) and requires, on every request, an exactly matching origin, protocol version 2 and a Bearer token. It makes a private folder per job to receive inputs, assembles the command line itself from the operation name and runs it without a shell, accepts only regular files as results, and writes their SHA-256 into a receipt. For example, a GLB export calls blender --background input --python adapter -- output, and only the executable I installed myself is used.",
     ),
     t(
-      "MCP(Model Context Protocol)는 AI가 외부 도구를 부르는 표준 규약입니다. 공개된 blender-mcp 같은 서버는 AI가 Blender 장면을 직접 만지게 해 주지만, 그러면 같은 입력이 같은 결과를 낸다는 재현성이 사라집니다. 그래서 ToonStudio의 Blender 확장은 사람이 쓴 JSON 레시피를 받는 결정적 파이프라인을 두고, MCP는 그 파이프라인의 허용 명령 8개를 부르는 선택형 통로로만 둡니다. 임의 코드 실행·셸·네트워크·패키지 설치는 없고, 품질 관문을 통과한 캐릭터만 .toonchar.zip으로 묶입니다.",
+      "MCP(Model Context Protocol)는 AI가 외부 도구를 부르는 표준 규약입니다. 공개된 blender-mcp 같은 서버는 AI가 Blender 장면을 직접 만지게 해 주지만, 그러면 같은 입력이 같은 결과를 낸다는 재현성이 사라집니다. 그래서 ToonStudio의 Blender 확장은 사람이 쓴 JSON 레시피를 받는 결정적 파이프라인을 두고, MCP는 그 파이프라인의 허용 명령 8개를 부르는 선택형 통로로만 둡니다. 임의 코드 실행, 셸, 네트워크, 패키지 설치는 없고, 품질 관문을 통과한 캐릭터만 .toonchar.zip으로 묶입니다.",
       "MCP (Model Context Protocol) is a standard way for an AI to call external tools. Public servers such as blender-mcp let an AI touch a Blender scene directly, but then the same input no longer yields the same result. So ToonStudio's Blender extension keeps a deterministic pipeline that takes a human-written JSON recipe, and MCP is only an optional route to call that pipeline's 8 allowed commands. There is no arbitrary code execution, shell, network or package installation, and only characters that pass the quality gate are packed into .toonchar.zip.",
     ),
     t(
@@ -46,8 +46,8 @@ export const BLENDER_MCP_TOONBRIDGE: EngineeringAtlasEntry = {
   keyPoints: [
     t("loopback 전용 + 정확한 origin + 토큰, 셋이 모두 맞아야 합니다", "Loopback only, an exact origin and a token must all match"),
     t("명령줄은 검문소가 허용 목록에서 직접 조립하고 shell은 쓰지 않습니다", "The checkpoint builds the command line from an allowlist, no shell"),
-    t("MCP 창구는 허용 명령 8개뿐, 임의 코드·셸·네트워크는 없습니다", "The MCP window has only 8 allowed commands: no code, shell or network"),
-    t("패키지는 크기·SHA-256·GLB 머리글을 확인한 뒤에야 가져옵니다", "A package is imported only after size, SHA-256 and GLB header checks"),
+    t("MCP 창구는 허용 명령 8개뿐, 임의 코드, 셸, 네트워크는 없습니다", "The MCP window has only 8 allowed commands: no code, shell or network"),
+    t("패키지는 크기, SHA-256, GLB 머리글을 확인한 뒤에야 가져옵니다", "A package is imported only after size, SHA-256 and GLB header checks"),
   ],
   diagram: {
     id: "blender-mcp-toonbridge-diagram",
@@ -68,7 +68,7 @@ export const BLENDER_MCP_TOONBRIDGE: EngineeringAtlasEntry = {
       { id: "blender", label: t("Blender", "Blender"), sub: t("headless · 직접 설치", "Headless, self-installed"), tone: "external" },
     ],
     messages: [
-      { from: "studio", to: "bridge", label: t("작업 만들기: blender / export-glb", "Create job: blender / export-glb"), note: t("origin → 버전 → 토큰 순서로 확인", "Origin, then version, then token") },
+      { from: "studio", to: "bridge", label: t("작업 만들기: blender / export-glb", "Create job: blender / export-glb"), note: t("origin, 버전, 토큰 순서로 확인", "Origin, then version, then token") },
       { from: "studio", to: "bridge", label: t("입력 .blend 올리기", "Upload the input .blend"), note: t("크기 확인 · SHA-256 계산", "Size check, SHA-256 computed") },
       { from: "bridge", to: "folder", label: t("작업 전용 폴더에 쓰기", "Write into the job's folder"), note: t("폴더 밖 경로는 거부", "Paths outside it are refused") },
       { from: "studio", to: "bridge", label: t("시작", "Start"), note: t("동시 2개까지, 넘으면 429", "Up to 2 at once, 429 beyond") },
@@ -84,7 +84,7 @@ export const BLENDER_MCP_TOONBRIDGE: EngineeringAtlasEntry = {
     {
       feature: t("설치·라이선스 · 로컬 실행기 연결", "Engines and licenses · local runner connection"),
       role: t(
-        "주소와 토큰을 넣어 ToonBridge에 연결하고, 설치된 외부 도구를 점검해 사용 가능·수동·연결 필요·없음·차단(별도 라이선스 프로필에서만 활성화)의 다섯 상태로 보여 줍니다. 토큰은 현재 탭의 sessionStorage에만 둡니다.",
+        "주소와 토큰을 넣어 ToonBridge에 연결하고, 설치된 외부 도구를 점검해 사용 가능, 수동, 연결 필요, 없음, 차단(별도 라이선스 프로필에서만 활성화)의 다섯 상태로 보여 줍니다. 토큰은 현재 탭의 sessionStorage에만 둡니다.",
         "Connects to ToonBridge with an address and a token and shows each external tool in one of five states: available, manual, needs a connector, missing, or blocked (activated only under a separate license profile). The token is kept only in the current tab's sessionStorage.",
       ),
       paths: [
@@ -97,7 +97,7 @@ export const BLENDER_MCP_TOONBRIDGE: EngineeringAtlasEntry = {
     {
       feature: t("제작 도구 작업 · Blender 렌더·GLB 내보내기·라인아트", "Production-tool jobs · Blender render, GLB export, line art"),
       role: t(
-        "작업 이름을 목록에서 고르면 ToonBridge가 명령줄을 조립해 Blender를 headless로 실행하고, 결과 파일과 해시 영수증을 돌려줍니다. 라이선스 프로필(open·community-gpl·research-nc)로 작업을 거릅니다.",
+        "작업 이름을 목록에서 고르면 ToonBridge가 명령줄을 조립해 Blender를 headless로 실행하고, 결과 파일과 해시 영수증을 돌려줍니다. 라이선스 프로필(open, community-gpl, research-nc)로 작업을 거릅니다.",
         "Picking an operation from the list makes ToonBridge assemble the command line, run Blender headless and return the result file with a hash receipt. License profiles (open, community-gpl, research-nc) filter the jobs.",
       ),
       paths: [
@@ -112,7 +112,7 @@ export const BLENDER_MCP_TOONBRIDGE: EngineeringAtlasEntry = {
     {
       feature: t("3D 캐릭터 편집기 · Blender 패키지 가져오기", "3D character editor · Blender package import"),
       role: t(
-        "Blender 확장이 만든 .toonchar.zip을 고르면 매니페스트·크기·SHA-256·GLB 머리글을 점검한 뒤에야 미리보기와 가져오기를 허용합니다.",
+        "Blender 확장이 만든 .toonchar.zip을 고르면 매니페스트, 크기, SHA-256, GLB 머리글을 점검한 뒤에야 미리보기와 가져오기를 허용합니다.",
         "Choosing a .toonchar.zip made by the Blender extension allows preview and import only after the manifest, sizes, SHA-256 and GLB header are checked.",
       ),
       paths: [
@@ -196,7 +196,7 @@ export function admit(origin: string, version: string, authorization: string, to
     },
     {
       kind: "simplified",
-      title: t("MCP 창구: 이름이 목록에 없으면 실행하지 않는다", "The MCP window: no name on the list, no execution"),
+      title: t("MCP 창구: 이름이 목록에 없으면 실행하지 않습니다", "The MCP window: no name on the list, no execution"),
       language: "python",
       code: `MCP_ALLOWED_COMMANDS = frozenset({
     "inspect_character", "build_authored_hair", "create_semantic_face_shapes",
@@ -263,7 +263,7 @@ def dispatch(command, payload=None):
       title: "Blender Manual · Extensions",
       url: "https://docs.blender.org/manual/en/latest/advanced/extensions/index.html",
       kind: "docs",
-      note: t("blender_manifest.toml 과 확장 권한", "blender_manifest.toml and extension permissions"),
+      note: t("blender_manifest.toml과 확장 권한", "blender_manifest.toml and extension permissions"),
     },
     {
       title: "Model Context Protocol",
@@ -287,7 +287,7 @@ def dispatch(command, payload=None):
   chapterIds: ["blender-mcp-boundary", "web-3d-engine"],
   talk: {
     pitch: t(
-      "브라우저는 보안상 다른 프로그램을 직접 실행할 수 없습니다. 그래서 Blender 같은 전문 도구는 내 컴퓨터의 작은 검문소(ToonBridge)를 거쳐서만 부릅니다. 검문소는 출입구·토큰·작업 이름·파일 지문을 모두 확인하고, AI 쪽 통로(MCP)도 허용된 명령 8개만 열어 둡니다. 편의보다 재현성과 안전을 먼저 둔 설계입니다.",
+      "브라우저는 보안상 다른 프로그램을 직접 실행할 수 없습니다. 그래서 Blender 같은 전문 도구는 내 컴퓨터의 작은 검문소(ToonBridge)를 거쳐서만 부릅니다. 검문소는 출입구, 토큰, 작업 이름·파일 지문을 모두 확인하고, AI 쪽 통로(MCP)도 허용된 명령 8개만 열어 둡니다. 편의보다 재현성과 안전을 먼저 둔 설계입니다.",
       "For security a browser cannot run other programs directly. So a professional tool like Blender is called only through a small checkpoint (ToonBridge) on my computer. The checkpoint checks the entrance, the token, the job name and the file fingerprints, and even the AI-facing route (MCP) opens only 8 approved commands. It puts reproducibility and safety ahead of convenience.",
     ),
     analogy: t(
@@ -296,29 +296,29 @@ def dispatch(command, payload=None):
     ),
     questions: [
       {
-        question: t("왜 브라우저에서 Blender를 바로 못 쓰나요?", "Why can't the browser just use Blender directly?"),
+        question: t("왜 브라우저에서 Blender를 바로 못 씁니까?", "Why can't the browser just use Blender directly?"),
         answer: t(
           "브라우저는 다른 프로그램을 실행하지 못하게 막혀 있습니다. 그래서 내 컴퓨터에 작은 서버를 따로 두고, 그 서버는 loopback에만 열리며 origin과 토큰을 확인한 요청만 받습니다.",
           "A browser is blocked from running other programs. So a small server sits on my computer, opens only on loopback and accepts only requests whose origin and token check out.",
         ),
       },
       {
-        question: t("AI가 Blender를 마음대로 조작하나요?", "Does an AI freely control Blender?"),
+        question: t("AI가 Blender를 마음대로 조작합니까?", "Does an AI freely control Blender?"),
         answer: t(
-          "아닙니다. 허용된 8개 명령만 받고 임의 코드·셸·네트워크는 없습니다. 입력은 사람이 쓴 JSON 레시피입니다. 브라우저 쪽 blender-mcp 점검은 항상 사용 불가와 이유를 돌려주고 VRM 파일을 꾸며 내지 않습니다.",
+          "아닙니다. 허용된 8개 명령만 받고 임의 코드, 셸, 네트워크는 없습니다. 입력은 사람이 쓴 JSON 레시피입니다. 브라우저 쪽 blender-mcp 점검은 항상 사용 불가와 이유를 돌려주고 VRM 파일을 꾸며 내지 않습니다.",
           "No. It takes only 8 allowed commands, with no arbitrary code, shell or network, and the input is a human-written JSON recipe. The browser-side blender-mcp probe always returns unavailable with a reason and never fabricates a VRM file.",
         ),
       },
       {
-        question: t("Blender는 GPL인데 괜찮은가요?", "Blender is GPL. Is that a problem?"),
+        question: t("Blender는 GPL인데 괜찮습니까?", "Blender is GPL. Is that a problem?"),
         answer: t(
-          "ToonBridge는 외부 프로그램을 설치·내려받기·재배포하지 않고, 사용자가 직접 설치한 실행 파일만 부릅니다. 도구 목록에 라이선스 분류가 있고 비영리 전용 도구는 별도 프로필이 있어야 실행됩니다. 법적 판단은 이 카드의 범위 밖입니다.",
+          "ToonBridge는 외부 프로그램을 설치, 내려받기, 재배포하지 않고, 사용자가 직접 설치한 실행 파일만 부릅니다. 도구 목록에 라이선스 분류가 있고 비영리 전용 도구는 별도 프로필이 있어야 실행됩니다. 법적 판단은 이 카드의 범위 밖입니다.",
           "ToonBridge does not install, download or redistribute external programs; it calls only executables the user installed. The tool list carries a license class, and non-commercial tools run only under a separate profile. A legal judgment is outside this card.",
         ),
       },
     ],
     pitfall: t(
-      "ToonBridge를 안전한 샌드박스라고 말하지 마세요. README가 커널 샌드박스가 아니라고 밝힙니다. 'MCP로 AI가 Blender를 다룬다'도 과장입니다. MCP는 선택형이고 기본 제품 경로가 아닙니다. 실제 Blender CI의 실행 이력은 확인하지 못했고, Blender 확장 README는 명령을 7개로 적지만 코드는 8개입니다.",
+      "ToonBridge를 안전한 샌드박스라고 말하면 안 됩니다. README가 커널 샌드박스가 아니라고 밝힙니다. 'MCP로 AI가 Blender를 다룬다'도 과장입니다. MCP는 선택형이고 기본 제품 경로가 아닙니다. 실제 Blender CI의 실행 이력은 확인하지 못했고, Blender 확장 README는 명령을 7개로 적지만 코드는 8개입니다.",
       "Do not call ToonBridge a safe sandbox; its README says it is not a kernel sandbox. 'An AI drives Blender through MCP' is an exaggeration too: MCP is optional and not the default product path. I could not confirm the run history of the real-Blender CI, and the Blender extension README lists 7 commands while the code has 8.",
     ),
   },

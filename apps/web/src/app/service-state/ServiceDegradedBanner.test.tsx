@@ -70,7 +70,7 @@ describe.each([false, true])("ServiceDegradedBanner immersive=%s", (immersive) =
     const status = screen.getByRole("status");
     expect(status.textContent).toContain("커뮤니티 조회");
     expect(status.textContent).toContain("클라우드 저장");
-    expect(status.textContent).toContain("로컬 편집은 계속 사용할 수 있습니다");
+    expect(status.textContent).toContain("로컬 편집은 계속할 수 있어요");
 
     fireEvent.click(screen.getByRole("button", { name: "다시 확인" }));
     expect(mocks.refresh).toHaveBeenCalledOnce();
@@ -95,7 +95,7 @@ describe.each([false, true])("ServiceDegradedBanner immersive=%s", (immersive) =
     renderBanner(immersive);
 
     expect(screen.getByRole("status").textContent)
-      .toContain("온라인 기능이 복구되었습니다");
+      .toContain("온라인 기능이 다시 연결됐어요");
     expect(screen.queryByRole("button", { name: "다시 확인" })).toBeNull();
   });
 });
@@ -109,7 +109,7 @@ it("몰입 화면의 상단 도구를 덮지 않고 장애 상세를 펼치거�
   expect(status.className.split(" ")).toContain("bg-panel");
   expect(status.className).not.toContain("bg-warn/10");
   expect(status.querySelector("div")?.className).toContain("max-sm:grid-cols-[auto_minmax(0,1fr)]");
-  const detail = screen.getByText(/로컬 편집은 계속 사용할 수 있습니다/);
+  const detail = screen.getByText(/로컬 편집은 계속할 수 있어요/);
   expect(detail.hidden).toBe(true);
   const expand = screen.getByRole("button", { name: "서비스 상태 알림 펼치기" });
   expect(expand.getAttribute("aria-expanded")).toBe("false");
@@ -196,9 +196,9 @@ it("단일 요청 실패만으로 커뮤니티·저장·협업 전체가 제한�
   mocks.state = { ...mocks.state, report: null };
   renderBanner(false);
   const status = screen.getByRole("status");
-  expect(status.textContent).toContain("온라인 연결 상태를 다시 확인하고 있습니다");
+  expect(status.textContent).toContain("온라인 연결 상태를 다시 확인하고 있어요");
   expect(status.textContent).not.toContain("커뮤니티·클라우드 저장·협업·게시");
-  expect(status.textContent).not.toContain("일부 온라인 기능을 잠시 사용할 수 없습니다");
+  expect(status.textContent).not.toContain("일부 온라인 기능을 잠시 쓸 수 없어요");
   expect(screen.getByRole("button", { name: "다시 확인" })).toBeTruthy();
 });
 
@@ -256,7 +256,7 @@ describe("절전 해제 안내", () => {
 describe("일반 화면 알림의 휴대폰 접힘", () => {
   it("설명은 휴대폰 폭에서만 접혀 있고, 토글로 펼치거나 접는다", () => {
     renderBanner(false);
-    const description = screen.getByText(/로컬 편집은 계속 사용할 수 있습니다/);
+    const description = screen.getByText(/로컬 편집은 계속할 수 있어요/);
     // 넓은 화면에서는 항상 보이므로 hidden 속성이 아니라 휴대폰 폭 CSS로만 접는다.
     expect(description.hidden).toBe(false);
     expect(description.className).toContain("max-sm:hidden");
@@ -393,9 +393,9 @@ describe("모달이 내준 상태 자리(B-05)", () => {
       // 떠 있는 배너의 고정 배치(z-90 하단 고정)를 쓰지 않는다 — 모달 조작을 가리지 않는다.
       expect(chip.className).not.toContain("fixed");
       expect(chip.className).not.toContain("z-[90]");
-      expect(chip.textContent).toContain("일부 온라인 기능을 잠시 사용할 수 없습니다");
+      expect(chip.textContent).toContain("일부 온라인 기능을 잠시 쓸 수 없어요");
       // 알림은 숨기지 않는다: 설명은 화면 읽기용으로 남고 다시 확인도 그대로 된다.
-      expect(chip.textContent).toContain("로컬 편집은 계속 사용할 수 있습니다");
+      expect(chip.textContent).toContain("로컬 편집은 계속할 수 있어요");
       fireEvent.click(screen.getByRole("button", { name: "다시 확인" }));
       expect(mocks.refresh).toHaveBeenCalledOnce();
     } finally {
@@ -465,7 +465,7 @@ describe("편집기에서 저장·연결 상태 한곳으로 이동", () => {
 
     fireEvent.click(trigger);
     const panel = screen.getByRole("dialog", { name: "저장 상태 상세" });
-    expect(within(panel).getByText(/커뮤니티 조회 · 클라우드 저장이 제한됩니다/u)).toBeTruthy();
+    expect(within(panel).getByText(/커뮤니티 조회, 클라우드 저장 기능이 제한돼요/u)).toBeTruthy();
     expect(within(panel).getByRole("link", { name: "상태 자세히" }).getAttribute("href")).toBe("/status");
     fireEvent.click(within(panel).getByRole("button", { name: "다시 확인" }));
     expect(mocks.refresh).toHaveBeenCalledOnce();

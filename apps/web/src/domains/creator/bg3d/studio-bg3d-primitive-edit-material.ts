@@ -14,10 +14,10 @@ export type StudioBg3dPrimitiveEditMaterialResult =
 type FailureCode = Extract<StudioBg3dPrimitiveEditMaterialResult, { readonly ok: false }>["code"];
 function failure(code: FailureCode): StudioBg3dPrimitiveEditMaterialResult {
   const messages = {
-    "invalid-color": "상자의 원본 색상이 올바르지 않아 모델을 만들지 않았습니다.",
-    "invalid-glb": "편집 모델의 GLB 바이트를 읽지 못해 원본을 교체하지 않았습니다.",
-    "unsupported-export": "재질 없는 단일 편집 메시 내보내기만 원본 재질을 보존할 수 있습니다.",
-    "budget-exceeded": "재질을 포함한 편집 모델이 자산 크기 제한을 넘었습니다.",
+    "invalid-color": "상자의 원본 색상이 올바르지 않아 모델을 만들지 않았어요.",
+    "invalid-glb": "편집 모델의 GLB 바이트를 읽지 못해 원본을 교체하지 않았어요.",
+    "unsupported-export": "재질 없는 단일 편집 메시 내보내기만 원본 재질을 보존할 수 있어요.",
+    "budget-exceeded": "재질을 포함한 편집 모델이 자산 크기 제한을 넘었어요.",
   };
   return { ok: false, code, messageKo: messages[code] };
 }

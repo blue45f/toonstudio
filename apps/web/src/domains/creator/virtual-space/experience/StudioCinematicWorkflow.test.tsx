@@ -33,7 +33,7 @@ describe("실제 공간 패널의 프리셋과 검색", () => {
     expect(screen.getByRole("heading", { name: "스토리 랩" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "스카이 포트" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^검수$/u }));
-    expect(screen.getByRole("status").textContent).toContain("조건에 맞는 장소가 없습니다");
+    expect(screen.getByRole("status").textContent).toContain("조건에 맞는 장소가 없어요");
     fireEvent.click(screen.getByRole("button", { name: "전체 장소 보기" }));
     expect(screen.getByRole("heading", { name: "스카이 포트" })).toBeTruthy();
     expect(move).not.toHaveBeenCalled();
@@ -48,7 +48,7 @@ describe("실제 공간 패널의 프리셋과 검색", () => {
     expect(screen.getByRole("button", { name: /^전체$/u }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("heading", { name: "스카이 포트" })).toBeTruthy();
     fireEvent.change(screen.getByRole("searchbox", { name: "장소 검색" }), { target: { value: "team meeting" } });
-    expect(screen.getByRole("status").textContent).toContain("조건에 맞는 장소가 없습니다");
+    expect(screen.getByRole("status").textContent).toContain("조건에 맞는 장소가 없어요");
     expect(move).not.toHaveBeenCalled();
   });
 });

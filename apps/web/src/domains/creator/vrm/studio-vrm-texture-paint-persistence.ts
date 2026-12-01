@@ -40,12 +40,12 @@ export type StudioVrmTexturePaintPersistenceErrorCode =
 
 const ERROR_MESSAGES: Readonly<Record<StudioVrmTexturePaintPersistenceErrorCode, string>> =
   Object.freeze({
-    aborted: "VRM 표면 페인팅 저장·복원 작업을 취소했습니다.",
-    "binding-conflict": "VRM 표면 페인팅 재질 결합 정보가 서로 충돌합니다.",
-    "budget-exceeded": "VRM 표면 페인팅 PNG가 장면 문서의 안전 예산을 초과합니다.",
-    "restore-failed": "저장된 VRM 표면 페인팅을 현재 모델 재질에 복원하지 못했습니다.",
-    "runtime-export-failed": "VRM 표면 페인팅을 저장 가능한 픽셀로 내보내지 못했습니다.",
-    "storage-receipt-mismatch": "VRM 표면 페인팅 PNG의 저장 무결성 정보가 장면과 다릅니다.",
+    aborted: "VRM 표면 페인팅 저장·복원 작업을 취소했어요.",
+    "binding-conflict": "VRM 표면 페인팅 재질 결합 정보가 서로 충돌해요.",
+    "budget-exceeded": "VRM 표면 페인팅 PNG가 장면 문서의 안전 예산을 초과해요.",
+    "restore-failed": "저장된 VRM 표면 페인팅을 현재 모델 재질에 복원하지 못했어요.",
+    "runtime-export-failed": "VRM 표면 페인팅을 저장 가능한 픽셀로 내보내지 못했어요.",
+    "storage-receipt-mismatch": "VRM 표면 페인팅 PNG의 저장 무결성 정보가 장면과 달라요.",
   });
 
 export class StudioVrmTexturePaintPersistenceError extends Error {

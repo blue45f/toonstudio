@@ -686,7 +686,7 @@ export const STUDIO_BG3D_ROOM_PRESETS: readonly StudioBg3dRoomPreset[] = [
   {
     id: "studio-flat",
     label: "원룸",
-    description: "5×4m · 현관문 · 창 1개 · 침대·책장·테이블",
+    description: "5×4m · 현관문 · 창 1개 · 침대, 책장, 테이블",
     spec: clampStudioBg3dRoomSpec({
       width: 5,
       depth: 4,
@@ -756,7 +756,7 @@ export const STUDIO_BG3D_ROOM_PRESETS: readonly StudioBg3dRoomPreset[] = [
   {
     id: "study",
     label: "서재",
-    description: "5×4.5m · 북쪽 큰 창 · 책장·책상·스탠드 조명",
+    description: "5×4.5m · 북쪽 큰 창 · 책장, 책상, 스탠드 조명",
     spec: clampStudioBg3dRoomSpec({
       width: 5,
       depth: 4.5,

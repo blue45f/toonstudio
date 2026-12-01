@@ -70,7 +70,7 @@ describe("컴포넌트 편집의 공유 surface 적용 경계", () => {
     const next = planStudioMeshSurface(result, budget);
     expect(next.ok).toBe(false); if (next.ok) throw new Error("결과는 ear 예산을 넘어야 합니다.");
     expect(next.issue.code).toBe("surface-budget-exceeded");
-    expect(() => validateStudioHybridDccComponentRenderAdmission(source, result, budget)).toThrow(/변형 후 화면에 표시될 수 없습니다/u);
+    expect(() => validateStudioHybridDccComponentRenderAdmission(source, result, budget)).toThrow(/변형 후 화면에 표시될 수 없어요/u);
     expect(source.vertices[0]?.position).toEqual({ x: 0, y: 0, z: 0 });
   });
 
@@ -89,7 +89,7 @@ describe("컴포넌트 편집의 공유 surface 적용 경계", () => {
     ], [[0, 1, 2, 3, 4], [5, 6, 7, 8]]);
     expect(planStudioMeshSurface(source).ok).toBe(false);
     expect(() => validateStudioHybridDccComponentRenderAdmission(source, move(source, 5, 2.9, 0))).not.toThrow();
-    expect(() => validateStudioHybridDccComponentRenderAdmission(source, move(source, 5, 4.25, .5))).toThrow(/면 1가 변형 후 화면에 표시될 수 없습니다/u);
+    expect(() => validateStudioHybridDccComponentRenderAdmission(source, move(source, 5, 4.25, .5))).toThrow(/면 1가 변형 후 화면에 표시될 수 없어요/u);
   });
 
   it("flat crease는 선택·좌표 편집에서 유지하고 엄격 GLB 정책과 cache를 섞지 않는다", () => {
@@ -109,7 +109,7 @@ describe("컴포넌트 편집의 공유 surface 적용 경계", () => {
     const hash = before.session.state.stateHash, journal = before.session.journal.records, undo = before.session.undoStack;
     expect(planStudioMeshSurface(source).ok).toBe(true);
     expect(() => workspaceTransformComponents(before, selection, { kind: "translate", value: { x: -.99999999, y: 0, z: 0 } }))
-      .toThrow(/변형 후 화면에 표시될 수 없습니다/u);
+      .toThrow(/변형 후 화면에 표시될 수 없어요/u);
     expect(before.session.state.stateHash).toBe(hash); expect(before.session.journal.records).toEqual(journal); expect(before.session.undoStack).toBe(undo);
     expect(sourceMesh(before)).toBe(source); expect(selection.elementIds).toEqual([1]);
   });
@@ -120,7 +120,7 @@ describe("컴포넌트 편집의 공유 surface 적용 경계", () => {
       { x: 999999, y: 0, z: 0 }, { x: 1000000, y: 0, z: 0 }, { x: 999999, y: 1, z: 0 },
     ], [[0, 1, 2, 3, 4], [5, 6, 7]]);
     const collapsed = move(source, 6, 999999.00000001, 0);
-    expect(() => validateStudioHybridDccComponentRenderAdmission(source, collapsed)).toThrow(/면 1가 변형 후 화면에 표시될 수 없습니다/u);
+    expect(() => validateStudioHybridDccComponentRenderAdmission(source, collapsed)).toThrow(/면 1가 변형 후 화면에 표시될 수 없어요/u);
     expect(() => validateStudioHybridDccComponentRenderAdmission(collapsed, move(collapsed, 6, 999999.00000002, 0))).not.toThrow();
   });
 });

@@ -220,7 +220,7 @@ describe("AccessibleTooltipLayer 리치 액션 프리뷰 DOM 통합", () => {
 
     const pen = screen.getByRole("button", { name: "펜" });
     const penTooltip = revealByHover(pen);
-    expect(penTooltip.textContent).toContain("필압과 손떨림 보정으로 캔버스에 선화·스케치를 그립니다.");
+    expect(penTooltip.textContent).toContain("필압과 손떨림 보정으로 캔버스에 선화와 스케치를 그려요.");
     expect(penTooltip.textContent).toContain("되돌리기 가능 (⌘Z)");
     expect(penTooltip.textContent).toContain("B");
     expect(penTooltip.getAttribute("data-action-scope")).toBe("undoable");

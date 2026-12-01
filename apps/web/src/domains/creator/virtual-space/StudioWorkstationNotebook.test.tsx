@@ -25,7 +25,7 @@ const surface = (close = () => {}) => <WorkstationSpaceContext.Provider value={{
   <StudioVirtualSpaceWorkstationLiveModal station={station} onClose={close} onSelectStation={() => {}} />
 </WorkstationSpaceContext.Provider>;
 const stamp = "🔧 구도 리테이크";
-const saved = () => screen.findByText(/이 기기의 개인 작업대에 저장됩니다/);
+const saved = () => screen.findByText(/이 기기의 개인 작업대에 저장돼요/);
 
 it("준비 중인 세션의 작업물을 숨기고 SQLite 읽기 실패를 재시도한다", async () => {
   fixture.ready = false;
@@ -45,7 +45,7 @@ it("저장 실패 시 열린 변경을 보존하고 재시도, 계정 교체, �
   await saved();
   fixture.writeError = true;
   fireEvent.click(screen.getByRole("button", { name: stamp }));
-  await screen.findByText(/기기에 저장하지 못했습니다/);
+  await screen.findByText(/기기에 저장하지 못했어요/);
   expect(screen.getByText("현재 판정: " + stamp)).toBeTruthy();
   fireEvent.click(screen.getByTestId("workstation-live-close-btn"));
   expect(close).not.toHaveBeenCalled();

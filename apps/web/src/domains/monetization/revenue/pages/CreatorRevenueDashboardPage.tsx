@@ -55,7 +55,7 @@ type PeriodKey = "month" | "3m" | "6m";
 const EMPTY_BODY = defineBilingualText(
   "creatorRevenueDashboardPage",
   "emptyBody",
-  "선택한 기간에 기록된 수익원이 없습니다. 멤버십이나 후원이 시작되면 이곳에 바로 집계됩니다.",
+  "선택한 기간에 기록된 수익원이 없어요. 멤버십이나 후원이 시작되면 이곳에 바로 집계돼요.",
   "No revenue sources were recorded for the selected period. Memberships and tips appear here as soon as they start.",
 );
 const MEMBERSHIP_CTA = defineBilingualText(
@@ -75,7 +75,7 @@ const SELLER_CTA = defineBilingualText(
 const SETTLEMENT_NOT_CONNECTED_NOTICE = defineBilingualText(
   "creatorRevenueDashboardPage",
   "settlementNotConnectedNotice",
-  "정산은 아직 연결 전이에요. 아래 금액은 이 기기·브라우저에 기록된 멤버십·후원 내역을 모아 보여 주는 참고 수치이고, 출금 신청은 아직 받지 않습니다.",
+  "정산은 아직 연결 전이에요. 아래 금액은 이 기기·브라우저에 기록된 멤버십·후원 내역을 모아 보여 주는 참고 수치이고, 출금 신청은 아직 받지 않아요.",
   "Payouts are not connected yet. The amounts below are reference totals aggregated from membership and tip records stored on this device and browser, and payout requests are not being accepted yet.",
 );
 

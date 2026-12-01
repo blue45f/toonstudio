@@ -65,7 +65,7 @@ describe("StudioExportMenuPanel WILL v1 public-spec profile", () => {
     const exchangeRegion = screen.getByRole("region", { name: "문서 교환 포맷" });
     expect(exchangeRegion.querySelector("div.grid")?.className).toContain("grid-cols-2");
     expect(
-      screen.getByText(/Wacom 공식 SDK·인증 파일이 아닙니다/u),
+      screen.getByText(/Wacom 공식 SDK·인증 파일이 아니에요/u),
     ).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "WILL v1" }));
@@ -105,7 +105,7 @@ describe("StudioExportMenuPanel WILL v1 public-spec profile", () => {
     expect(click.mock.contexts[0]).toMatchObject({ href: "blob:will", download: "episodewill.will" });
     expect(screen.getByText(/표현할 수 없는 1개 요소/u)).toBeTruthy();
     expect(
-      screen.getAllByText(/Wacom 공식 SDK·인증 파일이 아닙니다/u),
+      screen.getAllByText(/Wacom 공식 SDK·인증 파일이 아니에요/u),
     ).toHaveLength(2);
   });
 });

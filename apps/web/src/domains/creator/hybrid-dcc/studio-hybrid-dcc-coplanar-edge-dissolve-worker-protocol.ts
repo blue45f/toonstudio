@@ -171,9 +171,9 @@ export function createStudioCoplanarEdgeDissolveWorkerResponse(value: StudioCopl
   const scope = { version: 1, kind: "result", requestId: captured.requestId, generation: captured.generation,
     requestDigest: captured.requestDigest, assetId: captured.assetId, sourceMeshHash: captured.sourceMeshHash, sourceMeshRevision: captured.sourceMeshRevision } satisfies Scope & { readonly version: 1; readonly kind: "result" };
   if (!computed.ok) return { ...scope, result: { ok: false, code: computed.code, detail: computed.detail } };
-  if (!hasSupportedStudioCoplanarEdgeDissolveChannels(computed.mesh)) throw new Error("치유로 보존할 수 없는 추가 메시 채널이 있습니다.");
+  if (!hasSupportedStudioCoplanarEdgeDissolveChannels(computed.mesh)) throw new Error("치유로 보존할 수 없는 추가 메시 채널이 있어요.");
   const resultMeshHash = hashStudioEditableMesh(computed.mesh);
-  if (computed.sourceMeshHash !== scope.sourceMeshHash || computed.sourceMeshRevision !== scope.sourceMeshRevision || computed.resultMeshHash !== resultMeshHash) throw new Error("치유 계산 결과의 원본 또는 결과 hash가 다릅니다.");
+  if (computed.sourceMeshHash !== scope.sourceMeshHash || computed.sourceMeshRevision !== scope.sourceMeshRevision || computed.resultMeshHash !== resultMeshHash) throw new Error("치유 계산 결과의 원본 또는 결과 hash가 달라요.");
   return { ...scope, result: { ok: true, resultMeshHash,
     payload: packStudioHybridDccGlbExportInput({ assetId: scope.assetId, mesh: computed.mesh, sourceRevision: scope.sourceMeshRevision, sourceHash: resultMeshHash }),
     sourceFaceIds: [computed.sourceFaceIds[0], computed.sourceFaceIds[1]], mergedFaceId: computed.mergedFaceId,

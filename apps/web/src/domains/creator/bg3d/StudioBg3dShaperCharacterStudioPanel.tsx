@@ -257,7 +257,7 @@ export function StudioBg3dShaperCharacterStudioPanel({
           <div className="flex flex-col gap-2 rounded-xl border border-line bg-card/70 p-2.5">
             <div className="flex items-center gap-1.5 text-[0.7rem] font-bold text-fg [word-break:keep-all]">
               <Sliders className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
-              <span>연속 체형·안면·투톤 정밀 슬라이더</span>
+              <span>연속 체형, 안면, 투톤 정밀 슬라이더</span>
             </div>
 
             <label className="flex flex-col gap-1 text-[0.66rem] text-fg-2">
@@ -647,7 +647,7 @@ export function StudioBg3dShaperCharacterStudioPanel({
               <span>8종 분리 레이어 PSD 마스터 내보내기</span>
             </div>
             <p className="text-[0.62rem] text-fg-3 [word-break:keep-all]">
-              선화(Line), 밑색(Flat), 1·2차 툰 음영(Shadow), 역광(Rim), 감정 SFX, 말풍선, 배경이 각각 독립 분리된 PSD로 즉시 출력됩니다.
+              선화(Line), 밑색(Flat), 1·2차 툰 음영(Shadow), 역광(Rim), 감정 SFX, 말풍선, 배경이 각각 독립 분리된 PSD로 즉시 출력돼요.
             </p>
             <button
               type="button"

@@ -53,7 +53,7 @@ export class AssistGuardError extends Error {
   }
 }
 
-const REVISION_CHANGED = "AI 연결이 변경되어 이전 작업을 전송하지 않았습니다.";
+const REVISION_CHANGED = "AI 연결이 변경되어 이전 작업을 전송하지 않았어요.";
 
 function inputUrl(input: FetchInput): URL {
   const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
@@ -68,15 +68,15 @@ const ALLOWED_ENDPOINTS: ReadonlyArray<{ readonly method: string; readonly path:
 
 /** 허용한 끝점·형태가 아니면 전송하지 않는 사유를, 괜찮으면 null을 돌려준다. */
 function disallowedRequestReason(url: URL, method: string): string | null {
-  if (url.username || url.password) return "Claude 요청 주소에 인증 정보가 들어 있어 전송하지 않았습니다.";
+  if (url.username || url.password) return "Claude 요청 주소에 인증 정보가 들어 있어 전송하지 않았어요.";
   if (!ALLOWED_ENDPOINTS.some((endpoint) => endpoint.method === method && endpoint.path === url.pathname)) {
-    return "Claude 요청 경로가 허용된 API가 아니라서 전송하지 않았습니다.";
+    return "Claude 요청 경로가 허용된 API가 아니라서 전송하지 않았어요.";
   }
   if (url.search) {
     const names = [...url.searchParams.keys()];
     const limit = url.searchParams.get("limit") ?? "";
     const modelListLimit = url.pathname === "/v1/models" && names.length === 1 && names[0] === "limit" && /^\d{1,3}$/u.test(limit);
-    if (!modelListLimit) return "Claude 요청 주소에 허용되지 않은 값이 들어 있어 전송하지 않았습니다.";
+    if (!modelListLimit) return "Claude 요청 주소에 허용되지 않은 값이 들어 있어 전송하지 않았어요.";
   }
   return null;
 }
@@ -94,7 +94,7 @@ export function createAssistGuardedFetch(options: AssistGuardedFetchOptions) {
   ): Promise<Response> {
     const url = inputUrl(input);
     if (url.origin !== ANTHROPIC_API_ORIGIN) {
-      throw new AssistGuardError("Claude 요청 주소가 공식 API가 아니라서 전송하지 않았습니다.");
+      throw new AssistGuardError("Claude 요청 주소가 공식 API가 아니라서 전송하지 않았어요.");
     }
     const method = (init.method ?? (typeof Request !== "undefined" && input instanceof Request ? input.method : "GET")).toUpperCase();
     const disallowed = disallowedRequestReason(url, method);
@@ -103,7 +103,7 @@ export function createAssistGuardedFetch(options: AssistGuardedFetchOptions) {
       throw new AssistGuardError(REVISION_CHANGED);
     }
     if (options.signal?.aborted || init.signal?.aborted) {
-      throw new AssistGuardError("AI 요청이 전송되기 전에 취소되었습니다.");
+      throw new AssistGuardError("AI 요청이 전송되기 전에 취소됐어요.");
     }
 
     const headers = new Headers(init.headers);
@@ -115,7 +115,7 @@ export function createAssistGuardedFetch(options: AssistGuardedFetchOptions) {
       || (bearer !== null && bearer !== `Bearer ${options.apiKey}`)
       || (keyHeader !== null && keyHeader !== options.apiKey)
     ) {
-      throw new AssistGuardError("연결된 키와 다른 인증 정보가 있어 전송하지 않았습니다.");
+      throw new AssistGuardError("연결된 키와 다른 인증 정보가 있어 전송하지 않았어요.");
     }
 
     const controller = new AbortController();
@@ -154,14 +154,14 @@ export function createAssistGuardedFetch(options: AssistGuardedFetchOptions) {
         } catch (error) {
           if (signal.aborted) throw error;
           throw new AssistGuardError(
-            error instanceof Error ? error.message : "AI 응답을 읽지 못했습니다.",
+            error instanceof Error ? error.message : "AI 응답을 읽지 못했어요.",
             { cause: error },
           );
         }
       }
       signal.throwIfAborted();
       if (getUserAiSnapshot().revision !== options.revision) {
-        throw new AssistGuardError("AI 연결이 변경되어 결과를 적용하지 않았습니다.");
+        throw new AssistGuardError("AI 연결이 변경되어 결과를 적용하지 않았어요.");
       }
       return new Response(bytes, {
         status: response.status,

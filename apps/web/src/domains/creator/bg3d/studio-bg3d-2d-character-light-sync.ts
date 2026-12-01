@@ -523,7 +523,7 @@ const PRESET_SEEDS: readonly PresetSeed[] = [
     id: "neon-alley",
     labelKo: "네온 골목",
     labelEn: "Neon Alley",
-    summaryKo: "시안 측후면 발광 림과 짙은 자주빛 암부로 야간 거리 대비 극대화",
+    summaryKo: "시안 측후면 발광 림과 짙은 자줏빛 암부로 밤거리의 대비를 살려요",
     summaryEn: "Electric cyan rim and deep magenta shadow for vivid night alleys",
     input: {
       azimuthDeg: -128,

@@ -27,7 +27,7 @@ vi.mock("../vrm/studio-vrm-poser-preferences-sqlite", () => ({
 }));
 
 vi.mock("../vrm/useStudioVrmAvatarReferenceCatalogue", () => ({
-  studioVrmAvatarReferenceCatalogueDiagnosticMessage: () => "추천 기준을 불러오지 못했습니다.",
+  studioVrmAvatarReferenceCatalogueDiagnosticMessage: () => "추천 기준을 불러오지 못했어요.",
 }));
 
 vi.mock("../vrm/StudioVrmAvatarReferenceRecommendationsPanel", () => ({
@@ -271,7 +271,7 @@ describe("CharacterShaperReferenceDrawer reference tab", () => {
 
     const top = screen.getByRole("button", { name: "상의 색으로" }) as HTMLButtonElement;
     expect(top.disabled).toBe(true);
-    expect(top.title).toBe("상의를 먼저 입혀야 색을 바꿀 수 있습니다.");
+    expect(top.title).toBe("상의를 먼저 입혀야 색을 바꿀 수 있어요.");
   });
 
   it("refuses a non-image file with a reason", async () => {
@@ -279,7 +279,7 @@ describe("CharacterShaperReferenceDrawer reference tab", () => {
     const input = screen.getByLabelText("참고 이미지 선택");
     fireEvent.change(input, { target: { files: [new File(["x"], "notes.txt", { type: "text/plain" })] } });
 
-    expect(await screen.findByText("이미지 파일만 읽을 수 있습니다.")).toBeTruthy();
+    expect(await screen.findByText("이미지 파일만 읽을 수 있어요.")).toBeTruthy();
     expect(extractCharacterReferencePalette).not.toHaveBeenCalled();
   });
 
@@ -303,7 +303,7 @@ describe("CharacterShaperReferenceDrawer reference tab", () => {
     const input = screen.getByLabelText("참고 이미지 선택");
     fireEvent.change(input, { target: { files: [new File(["x"], "notes.txt", { type: "text/plain" })] } });
 
-    expect(await screen.findByText("이미지 파일만 읽을 수 있습니다.")).toBeTruthy();
+    expect(await screen.findByText("이미지 파일만 읽을 수 있어요.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "이 사진에서 포즈도 읽기" })).toBeNull();
   });
 
@@ -333,7 +333,7 @@ describe("CharacterShaperReferenceDrawer reference tab", () => {
     await screen.findByRole("button", { name: "참고 실루엣으로 프리셋 추천 적용" });
     expect(createImageBitmap).toHaveBeenCalledTimes(3);
     // 읽기 오류는 사라진다. 1px 테스트 이미지에는 실루엣이 없어 조합 분석 알림은 별도로 남을 수 있다.
-    expect(screen.queryByText("이미지를 읽지 못했습니다. 다른 파일로 다시 시도해 주세요.")).toBeNull();
+    expect(screen.queryByText("이미지를 읽지 못했어요. 다른 파일로 다시 시도해 주세요.")).toBeNull();
   });
 
   it.each(["invalid-type", "oversized"])("새 파일이 %s로 거절된 뒤 이전 읽기 완료가 오류와 적용 대상을 덮지 않는다", async (rejection) => {
@@ -370,7 +370,7 @@ describe("CharacterShaperReferenceDrawer reference tab", () => {
     fireEvent.change(screen.getByLabelText("참고 이미지 선택"), {
       target: { files: [new File(["photo"], "photo.png", { type: "image/png" })] },
     });
-    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "이 브라우저에서는 이미지를 읽을 수 없습니다.");
+    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "이 브라우저에서는 이미지를 읽을 수 없어요.");
     fireEvent.click(screen.getByRole("button", { name: "이 사진에서 포즈도 읽기" }));
     expect(onModeChange).toHaveBeenCalledWith("photo");
     fireEvent.click(screen.getByRole("button", { name: "참고 도구 닫고 직접 편집" }));
@@ -462,7 +462,7 @@ describe("CharacterShaperReferenceDrawer 2D reference combination", () => {
 
   it("shows the unavailable reason with retry and manual options when no silhouette is found", async () => {
     const { onClose } = renderDrawer({ mode: "reference" });
-    const unavailableReason = "이미지에서 인물 실루엣을 찾지 못했습니다. 흰 배경의 전신 설정화(PNG·JPG)를 올려 주세요.";
+    const unavailableReason = "이미지에서 인물 실루엣을 찾지 못했어요. 흰 배경의 전신 설정화(PNG·JPG)를 올려 주세요.";
 
     uploadReference();
     await waitFor(() => expect(getComboRegion()).toBeTruthy());
@@ -507,7 +507,7 @@ describe("CharacterShaperReferenceDrawer 2D reference combination", () => {
     const committedIds = commit.mock.calls.map((call) => (call[0] as CharacterSlotEntry).id);
     expect(committedIds).toContain("body:runway-9");
     expect(committedIds).not.toContain("bottom:shorts");
-    await waitFor(() => expect(statusNotice().textContent).toContain("추천 조합 4개 중 3개를 적용했습니다."));
+    await waitFor(() => expect(statusNotice().textContent).toContain("추천 조합 4개 중 3개를 적용했어요."));
   });
 });
 

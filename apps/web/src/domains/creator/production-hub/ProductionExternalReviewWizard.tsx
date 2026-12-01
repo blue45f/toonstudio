@@ -28,9 +28,9 @@ const PERMISSION_OPTIONS: readonly {
   readonly label: string;
   readonly description: string;
 }[] = [
-  { id: "viewer", label: "보기 전용", description: "원고를 읽기만 할 수 있습니다." },
-  { id: "commenter", label: "보기·댓글", description: "댓글로 의견을 남길 수 있습니다." },
-  { id: "approver", label: "보기·댓글·승인", description: "승인 또는 수정 요청을 결정할 수 있습니다." },
+  { id: "viewer", label: "보기 전용", description: "원고를 읽기만 할 수 있어요." },
+  { id: "commenter", label: "보기·댓글", description: "댓글로 의견을 남길 수 있어요." },
+  { id: "approver", label: "보기, 댓글, 승인", description: "승인 또는 수정 요청을 결정할 수 있어요." },
 ];
 
 const EXPIRY_OPTIONS = [1, 3, 7, 14, 30] as const;
@@ -98,9 +98,9 @@ export function ProductionExternalReviewWizard({
   return (
     <ProductionWizard
       steps={[
-        { id: "pick", title: "제출본 선택", description: "검수자에게 보여줄 승인된 제출본을 고릅니다." },
-        { id: "options", title: "링크 설정", description: "권한과 만료를 정합니다. 워터마크는 항상 적용됩니다." },
-        { id: "share", title: "공유", description: "링크를 복사해 검수자에게 전달합니다." },
+        { id: "pick", title: "제출본 선택", description: "검수자에게 보여줄 승인된 제출본을 골라요." },
+        { id: "options", title: "링크 설정", description: "권한과 만료를 정해요. 워터마크는 항상 적용돼요." },
+        { id: "share", title: "공유", description: "링크를 복사해 검수자에게 전달해요." },
       ]}
       currentIndex={index}
       onIndexChange={(next) => {
@@ -157,8 +157,8 @@ export function ProductionExternalReviewWizard({
                 <legend className="flex items-center gap-1 text-sm font-semibold">
                   검수자 권한
                   <InlineHelp label="검수자 권한">
-                    검수자는 로그인 없이 링크로만 참여합니다. 승인 권한을 주면 "승인/수정 요청" 버튼이 보이고,
-                    댓글 권한만 주면 의견만 남길 수 있습니다.
+                    검수자는 로그인 없이 링크로만 참여해요. 승인 권한을 주면 "승인/수정 요청" 버튼이 보이고,
+                    댓글 권한만 주면 의견만 남길 수 있어요.
                   </InlineHelp>
                 </legend>
                 <div className="mt-2 grid gap-2 sm:grid-cols-3">
@@ -207,7 +207,7 @@ export function ProductionExternalReviewWizard({
                 </label>
               </div>
               <p className="text-xs leading-6 text-fg-3">
-                워터마크는 항상 적용되며, 링크는 만료 후 자동으로 비활성화됩니다.
+                워터마크는 항상 적용되며, 링크는 만료 후 자동으로 비활성화돼요.
               </p>
               {error ? (
                 <p role="alert" className="text-sm text-bad">
@@ -229,7 +229,7 @@ export function ProductionExternalReviewWizard({
         return (
           <div className="space-y-4">
             <p className="flex items-center gap-2 text-sm font-semibold text-good">
-              <Check size={16} aria-hidden="true" /> 링크가 만들어졌습니다
+              <Check size={16} aria-hidden="true" /> 링크가 만들어졌어요
             </p>
             {link ? (
               <div className="flex flex-col gap-2 sm:flex-row">
@@ -246,7 +246,7 @@ export function ProductionExternalReviewWizard({
               </div>
             ) : null}
             <p className="text-xs leading-6 text-fg-3">
-              이 링크를 아는 사람은 로그인 없이 검수에 참여할 수 있습니다. 필요하면 언제든 링크를 회수할 수 있습니다.
+              이 링크를 아는 사람은 로그인 없이 검수에 참여할 수 있어요. 필요하면 언제든 링크를 회수할 수 있어요.
             </p>
             {error ? (
               <p role="alert" className="text-sm text-bad">

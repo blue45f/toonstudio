@@ -60,7 +60,7 @@ export function StudioBg3dViewportReadinessOverlay({
     if (!open || phase !== "ready" || plan.status !== "available" || factoryPending || !pendingFrame) return;
     const timer = window.setTimeout(() => setSlowStage(stageKey), slowStartMs);
     const deadline = backend === "webgl2" ? window.setTimeout(() => {
-      reportRendererFailure(backend, "WebGL2 초기화 후 첫 화면을 제한 시간 안에 그리지 못했습니다");
+      reportRendererFailure(backend, "WebGL2 초기화 후 첫 화면을 제한 시간 안에 그리지 못했어요");
     }, deadlineMs) : undefined;
     return () => {
       window.clearTimeout(timer);
@@ -87,7 +87,7 @@ export function StudioBg3dViewportReadinessOverlay({
       const detail = (event as WebGlContextEventLike).statusMessage?.trim();
       reportRendererFailure(
         backend,
-        detail || `${STUDIO_BG3D_ENGINE_PREFERENCE_LABELS[backend]} 그래픽 컨텍스트를 생성하지 못했습니다`,
+        detail || `${STUDIO_BG3D_ENGINE_PREFERENCE_LABELS[backend]} 그래픽 컨텍스트를 생성하지 못했어요`,
       );
     };
     const onWindowError = (event: ErrorEvent) => {
@@ -96,7 +96,7 @@ export function StudioBg3dViewportReadinessOverlay({
         event.preventDefault();
         reportRendererFailure(
           backend,
-          `${STUDIO_BG3D_ENGINE_PREFERENCE_LABELS[backend]} 그래픽 컨텍스트를 생성하지 못했습니다`,
+          `${STUDIO_BG3D_ENGINE_PREFERENCE_LABELS[backend]} 그래픽 컨텍스트를 생성하지 못했어요`,
         );
       }
     };
@@ -127,16 +127,16 @@ export function StudioBg3dViewportReadinessOverlay({
 
   const engineLabel = STUDIO_BG3D_ENGINE_PREFERENCE_LABELS[backend];
   const headline = backend === "webgpu" && stage === "waiting-for-canvas"
-    ? bt("3D 뷰포트를 열고 있습니다…", "Opening the 3D viewport…")
+    ? bt("3D 뷰포트를 열고 있어요…", "Opening the 3D viewport…")
     : stage === "waiting-for-frame"
-    ? bt("장면의 첫 화면을 그리고 있습니다…", "Drawing the first scene frame…")
+    ? bt("장면의 첫 화면을 그리고 있어요…", "Drawing the first scene frame…")
     : !hasModelRenderer || (backend === "webgpu" && stage === "starting-device")
     ? bt(
-        `${engineLabel} 엔진을 초기화하고 있습니다…`,
+        `${engineLabel} 엔진을 초기화하고 있어요…`,
         `Initializing ${engineLabel} engine…`,
       )
     : bt(
-        `${engineLabel} 장면을 준비하고 있습니다…`,
+        `${engineLabel} 장면을 준비하고 있어요…`,
         `Preparing ${engineLabel} scene…`,
       );
 
@@ -156,13 +156,13 @@ export function StudioBg3dViewportReadinessOverlay({
       <p className="font-semibold [word-break:keep-all]">{headline}</p>
       <p className="max-w-sm text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
         {bt(
-          "선택한 엔진과 장면 초안을 그대로 유지한 채 뷰포트를 연결합니다.",
+          "선택한 엔진과 장면 초안을 그대로 유지한 채 뷰포트를 연결해요.",
           "Connecting the viewport while preserving your selected engine and scene draft.",
         )}
       </p>
       {slowStage === stageKey ? (
         <>
-          {backend === "webgl2" && <p>{bt("첫 화면을 준비하는 데 시간이 걸리고 있습니다.", "The first scene frame is taking longer to prepare.")}</p>}
+          {backend === "webgl2" && <p>{bt("첫 화면을 준비하는 데 시간이 걸리고 있어요.", "The first scene frame is taking longer to prepare.")}</p>}
           <button type="button" className={studioBg3dClassNames(STUDIO_BG3D_CONTROL_BUTTON, "min-h-11 min-w-11 px-4")}
             onClick={() => backend === "webgl2" ? engineRuntime.setPreference("webgl2", true) : engineRuntime.setPreference("webgl2")}>
             {backend === "webgl2" ? bt("WebGL2 다시 시도", "Retry WebGL2") : bt("WebGL2로 계속", "Continue with WebGL2")}

@@ -182,7 +182,7 @@ export const VRM_ACTION_SILHOUETTE_PRESETS: readonly VrmActionSilhouettePreset[]
     id: "action-look-back",
     label: "뒤돌아보기",
     category: "emotion",
-    silhouetteSummary: "어깨 너머 시선 회수, 척추·가슴·목·머리를 단계적으로 비튼 드라마틱 실루엣",
+    silhouetteSummary: "어깨 너머 시선 회수, 척추, 가슴, 목, 머리를 단계적으로 비튼 드라마틱 실루엣",
     handPair: ["relaxed", "open"],
     defaultLookAtOffset: [-1.1, 0.05, -1.6],
     yOffset: 0,

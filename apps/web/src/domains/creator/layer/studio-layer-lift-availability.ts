@@ -347,7 +347,7 @@ export function inspectStudioLayerLiftAvailability(
   if (input.selectedIds.length !== 1) {
     return unavailable(
       "selection-multiple",
-      "첫 베타에서는 이미지 레이어 하나만 분리할 수 있습니다.",
+      "첫 베타에서는 이미지 레이어 하나만 분리할 수 있어요.",
     );
   }
 
@@ -357,14 +357,14 @@ export function inspectStudioLayerLiftAvailability(
   if (matchingIndexes.length === 0) {
     return unavailable(
       "selection-missing",
-      "선택한 레이어를 현재 페이지에서 찾을 수 없습니다.",
+      "선택한 레이어를 현재 페이지에서 찾을 수 없어요.",
       selectedId,
     );
   }
   if (matchingIndexes.length > 1) {
     return unavailable(
       "document-duplicate-id",
-      "같은 ID의 레이어가 둘 이상 있어 안전하게 원본을 고를 수 없습니다.",
+      "같은 ID의 레이어가 둘 이상 있어 안전하게 원본을 고를 수 없어요.",
       selectedId,
     );
   }
@@ -374,7 +374,7 @@ export function inspectStudioLayerLiftAvailability(
   if (candidate.type !== "image") {
     return unavailable(
       "selection-not-image",
-      "첫 베타에서는 정적 이미지 레이어만 분리할 수 있습니다.",
+      "첫 베타에서는 정적 이미지 레이어만 분리할 수 있어요.",
       selectedId,
     );
   }
@@ -386,7 +386,7 @@ export function inspectStudioLayerLiftAvailability(
   ) {
     return unavailable(
       "source-invalid-id",
-      "선택 이미지의 ID가 의미 레이어 분리 계약에 맞지 않습니다.",
+      "선택 이미지의 ID가 의미 레이어 분리 계약에 맞지 않아요.",
       source.id,
     );
   }
@@ -422,14 +422,14 @@ export function inspectStudioLayerLiftAvailability(
   if (hasMaskDependency(source)) {
     return unavailable(
       "source-mask-dependent",
-      "레이어·필터 마스크가 있는 이미지는 마스크 외형 일치 지원 후 분리할 수 있습니다.",
+      "레이어·필터 마스크가 있는 이미지는 마스크 외형 일치 지원 후 분리할 수 있어요.",
       source.id,
     );
   }
   if (!isStaticImage(source)) {
     return unavailable(
       "source-animation",
-      "애니메이션 이미지와 GIF는 현재 한 장의 의미 레이어로 분리할 수 없습니다.",
+      "애니메이션 이미지와 GIF는 현재 한 장의 의미 레이어로 분리할 수 없어요.",
       source.id,
     );
   }
@@ -446,7 +446,7 @@ export function inspectStudioLayerLiftAvailability(
   ) {
     return unavailable(
       "source-opacity",
-      "레이어 불투명도가 100%인 이미지부터 분리할 수 있습니다.",
+      "레이어 불투명도가 100%인 이미지부터 분리할 수 있어요.",
       source.id,
     );
   }
@@ -456,7 +456,7 @@ export function inspectStudioLayerLiftAvailability(
   ) {
     return unavailable(
       "source-blend-mode",
-      "혼합 모드가 보통인 이미지부터 분리할 수 있습니다.",
+      "혼합 모드가 보통인 이미지부터 분리할 수 있어요.",
       source.id,
     );
   }
@@ -472,7 +472,7 @@ export function inspectStudioLayerLiftAvailability(
   if (!placement) {
     return unavailable(
       "source-invalid-placement",
-      "이미지의 위치·크기·회전·반전·기울기 값이 올바르지 않습니다.",
+      "이미지의 위치, 크기, 회전, 반전, 기울기 값이 올바르지 않아요.",
       source.id,
     );
   }
@@ -487,7 +487,7 @@ export function inspectStudioLayerLiftAvailability(
   ) {
     return unavailable(
       "source-raster-budget-exceeded",
-      "선택 이미지의 표시 해상도가 의미 레이어 분리 안전 한도를 넘습니다.",
+      "선택 이미지의 표시 해상도가 의미 레이어 분리 안전 한도를 넘어요.",
       source.id,
     );
   }
@@ -506,8 +506,8 @@ export function inspectStudioLayerLiftAvailability(
         ? "source-format-unsupported"
         : "source-unreadable",
       hasKnownUnsupportedFormat
-        ? "PNG·JPEG·WebP 정적 이미지부터 의미 레이어로 분리할 수 있습니다."
-        : "선택 이미지의 읽을 수 있는 원본을 아직 준비하지 못했습니다.",
+        ? "PNG, JPEG, WebP 정적 이미지부터 의미 레이어로 분리할 수 있어요."
+        : "선택 이미지의 읽을 수 있는 원본을 아직 준비하지 못했어요.",
       source.id,
     );
   }
@@ -520,7 +520,7 @@ export function inspectStudioLayerLiftAvailability(
   if (sourceFingerprint === null) {
     return unavailable(
       "source-unfingerprintable",
-      "현재 이미지 상태를 안전하게 고정할 수 없어 분리를 시작하지 않았습니다.",
+      "현재 이미지 상태를 안전하게 고정할 수 없어 분리를 시작하지 않았어요.",
       source.id,
     );
   }

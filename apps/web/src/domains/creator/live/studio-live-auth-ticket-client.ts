@@ -46,7 +46,7 @@ export async function requestStudioLiveAuthTicket(
 ): Promise<StudioLiveAuthTicketResponse> {
   const endpoint = options.endpoint ?? apiPath("/creator/studio-live/auth-ticket");
   if (!endpoint || endpoint.includes("#")) {
-    throw new Error("실시간 팀 연결 주소가 올바르지 않습니다.");
+    throw new Error("실시간 팀 연결 주소가 올바르지 않아요.");
   }
   if (options.signal?.aborted) throw abortError();
   const controller = new AbortController();
@@ -71,25 +71,25 @@ export async function requestStudioLiveAuthTicket(
       },
     );
     if (!response.ok) {
-      throw new Error("로그인된 실시간 팀 연결 정보를 발급받지 못했습니다.");
+      throw new Error("로그인된 실시간 팀 연결 정보를 발급받지 못했어요.");
     }
     const declaredLength = Number(response.headers.get("Content-Length"));
     if (Number.isFinite(declaredLength) && declaredLength > MAX_RESPONSE_BYTES) {
-      throw new Error("실시간 팀 연결 응답이 허용 크기를 초과했습니다.");
+      throw new Error("실시간 팀 연결 응답이 허용 크기를 초과했어요.");
     }
     const source = await response.text();
     if (new TextEncoder().encode(source).byteLength > MAX_RESPONSE_BYTES) {
-      throw new Error("실시간 팀 연결 응답이 허용 크기를 초과했습니다.");
+      throw new Error("실시간 팀 연결 응답이 허용 크기를 초과했어요.");
     }
     let payload: unknown;
     try {
       payload = JSON.parse(source);
     } catch {
-      throw new Error("실시간 팀 연결 응답을 해석하지 못했습니다.");
+      throw new Error("실시간 팀 연결 응답을 해석하지 못했어요.");
     }
     const parsed = StudioLiveAuthTicketResponseSchema.safeParse(payload);
     if (!parsed.success) {
-      throw new Error("실시간 팀 연결 응답이 올바르지 않습니다.");
+      throw new Error("실시간 팀 연결 응답이 올바르지 않아요.");
     }
     return parsed.data;
   } catch (error) {

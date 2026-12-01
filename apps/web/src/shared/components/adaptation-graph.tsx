@@ -153,15 +153,15 @@ function resolveTitleEndingDiff(
 ): AdaptationEndingDiff {
   if (explicit) return explicit;
   if (original.status === "completed" && adaptation.status === "completed") {
-    return { status: "unknown", summaryKo: "원작·각색 모두 완결되어 결말 비교가 가능합니다." };
+    return { status: "unknown", summaryKo: "원작·각색 모두 완결되어 결말 비교가 가능해요." };
   }
   if (original.status === "completed" && adaptation.status !== "completed") {
-    return { status: "ongoing", summaryKo: "원작은 완결됐고 각색 버전은 아직 결말 전입니다." };
+    return { status: "ongoing", summaryKo: "원작은 완결됐고 각색 버전은 아직 결말 전이에요." };
   }
   if (original.status !== "completed" && adaptation.status === "completed") {
-    return { status: "diverged", summaryKo: "각색 버전이 먼저 완결되어 오리지널 결말 가능성이 있습니다." };
+    return { status: "diverged", summaryKo: "각색 버전이 먼저 완결되어 오리지널 결말 가능성이 있어요." };
   }
-  return { status: "ongoing", summaryKo: "원작과 각색 모두 연재 중이라 결말이 아직 확정되지 않았습니다." };
+  return { status: "ongoing", summaryKo: "원작과 각색 모두 연재 중이라 결말이 아직 확정되지 않았어요." };
 }
 
 // 원작 → 웹툰 → 영상화 그래프 + 노블코믹스 버전 비교(평점·완결·결말 차이) 매트릭스(AC-013)
@@ -304,7 +304,7 @@ export function AdaptationGraph({
             {externalMedia.map((media) => {
               const diff = media.endingDiff ?? {
                 status: "unknown" as const,
-                summaryKo: "영상화 각색에 따라 세부 전개·결말이 원작과 달라질 수 있습니다.",
+                summaryKo: "영상화 각색에 따라 세부 전개·결말이 원작과 달라질 수 있어요.",
               };
               const diffMeta = ENDING_DIFF_META[diff.status];
               return (

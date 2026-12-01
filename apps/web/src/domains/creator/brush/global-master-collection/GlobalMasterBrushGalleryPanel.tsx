@@ -131,14 +131,14 @@ function getGalleryCopy(locale: GlobalMasterBrushLocale): GalleryCopy {
   return {
     title: "글로벌 마스터 무료 기본 브러시 60종",
     subtitle:
-      "클튜·프로크리에이트·리벨·아이비스 등 글로벌 대표 브러시 질감을 100% 무료 내장 엔진으로 구현했습니다.",
+      "클튜·프로크리에이트·리벨·아이비스 등 글로벌 대표 브러시 질감을 100% 무료 내장 엔진으로 구현했어요.",
     searchLabel: "브러시 및 경쟁사 별칭 검색",
     searchPlaceholder: "CSP, Procreate, Rebelle, ibisPaint, 로판, G펜 검색...",
     clearSearch: "검색어 지우기",
     allCategories: "전체",
     allCompetitors: "전체 앱",
     freeBadge: "100% 무료",
-    emptyResult: "조건에 맞는 브러시가 없습니다. 검색어를 바꾸거나 필터를 초기화해 보세요.",
+    emptyResult: "조건에 맞는 브러시가 없어요. 검색어를 바꾸거나 필터를 초기화해 보세요.",
     resetFilters: "필터 초기화",
     livePadTitle: "라이브 테스트 드로잉 패드",
     livePadHint: "펜이나 마우스로 바로 그려 보세요",

@@ -84,7 +84,7 @@ function nextStepCopy(step: ProductionDashboardNextStep, projectId: string, bt: 
       return {
         tone: "accent" as const,
         title: bt("기획부터 시작하세요", "Start with planning"),
-        detail: bt("작품 한눈에 보기·공통 설정·회차 계획이 아직 없습니다. 기획에서 작품 기준을 먼저 정해 주세요.", "No brief, series bible or episode plans yet. Set the basics in Planning first."),
+        detail: bt("작품 개요, 공통 설정, 회차 계획이 아직 없어요. 기획에서 작품 기준을 먼저 정해 주세요.", "No brief, series bible or episode plans yet. Set the basics in Planning first."),
         action: bt("기획 열기", "Open planning"),
         href: productionSurfacePath(projectId, "planning"),
       };
@@ -115,7 +115,7 @@ function nextStepCopy(step: ProductionDashboardNextStep, projectId: string, bt: 
     case "board":
       return {
         tone: "success" as const,
-        title: bt("급한 일이 없습니다", "Nothing urgent"),
+        title: bt("급한 일이 없어요", "Nothing urgent"),
         detail: bt("공정 보드에서 다음 작업을 시작하세요.", "Start the next task on the board."),
         action: bt("공정 보드 열기", "Open the board"),
         href: productionSurfacePath(projectId, "production"),
@@ -165,7 +165,7 @@ function FeedbackRow({
             <span className="text-[0.6875rem] text-fg-3">{formatProductionRelative(entry.at, now, bt)}</span>
           </span>
           <span className="mt-1 line-clamp-2 block text-xs leading-5 text-fg-2">
-            {entry.kind === "question" ? entry.text : entry.conditions[0] ?? bt("조건 없이 기록된 결정입니다.", "Recorded without conditions.")}
+            {entry.kind === "question" ? entry.text : entry.conditions[0] ?? bt("조건 없이 기록된 결정이에요.", "Recorded without conditions.")}
           </span>
         </span>
       </Link>
@@ -313,7 +313,7 @@ export function ProductionProjectDashboard({
           </ul>
         ) : (
           <p className="rounded-xl border border-dashed border-line p-5 text-center text-xs text-fg-3">
-            {bt("공개 전 회차가 없습니다. 회차 화면에서 다음 회차를 계획하세요.", "No upcoming episodes. Plan the next one in Episodes.")}
+            {bt("공개 전 회차가 없어요. 회차 화면에서 다음 회차를 계획하세요.", "No upcoming episodes. Plan the next one in Episodes.")}
           </p>
         )}
       </DashboardCard>
@@ -327,7 +327,7 @@ export function ProductionProjectDashboard({
           </ul>
         ) : (
           <p className="rounded-xl border border-dashed border-line p-5 text-center text-xs text-fg-3">
-            {bt("아직 질문이나 검수 결정이 없습니다.", "No questions or review decisions yet.")}
+            {bt("아직 질문이나 검수 결정이 없어요.", "No questions or review decisions yet.")}
           </p>
         )}
       </DashboardCard>
@@ -373,7 +373,7 @@ export function ProductionProjectDashboard({
           </ul>
         ) : (
           <p className="rounded-xl border border-dashed border-line p-5 text-center text-xs text-fg-3">
-            {bt("지금 맡은 열린 작업이 없습니다.", "You have no open tasks right now.")}
+            {bt("지금 맡은 열린 작업이 없어요.", "You have no open tasks right now.")}
           </p>
         )}
       </DashboardCard>

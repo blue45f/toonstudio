@@ -157,7 +157,7 @@ export function StudioVirtualOfficeSpatialCanvasHud({
     [hudState.avatars],
   );
   const [hudToastKo, setHudToastKo] = useState<string>(
-    "아이소메트릭 공간 플로어 캔버스 · 구역을 클릭하면 내 아바타가 즉시 텔레포트합니다.",
+    "아이소메트릭 공간 플로어 캔버스 · 구역을 클릭하면 내 아바타가 즉시 텔레포트해요.",
   );
 
   const activePreset = useMemo(
@@ -220,7 +220,7 @@ export function StudioVirtualOfficeSpatialCanvasHud({
           setSeatStatuses((prev) => setVirtualSpaceSeatStatus(prev, seatId, nextStatus));
           const seat = pomodoroSeats.find((item) => item.seatId === seatId);
           const meta = getVirtualSpaceSeatStatusMeta(nextStatus);
-          setHudToastKo(`${seat?.labelKo ?? "좌석"} 상태를 '${meta.labelKo}'로 전환했습니다.`);
+          setHudToastKo(`${seat?.labelKo ?? "좌석"} 상태를 '${meta.labelKo}'로 전환했어요.`);
         }}
       />
 
@@ -264,9 +264,9 @@ export function StudioVirtualOfficeSpatialCanvasHud({
             onClick={() => {
               onNavigateToTab?.(
                 "holistic-master-command",
-                "실무 원고 마감 워크벤치 & 8대 가상 스튜디오 엔진을 열었습니다.",
+                "실무 원고 마감 워크벤치 & 8대 가상 스튜디오 엔진을 열었어요.",
               );
-              setHudToastKo("실무 원고 마감 워크벤치 & 가상 스튜디오로 이동했습니다.");
+              setHudToastKo("실무 원고 마감 워크벤치 & 가상 스튜디오로 이동했어요.");
             }}
             className="rounded-md border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent hover:opacity-90"
           >
@@ -292,7 +292,7 @@ export function StudioVirtualOfficeSpatialCanvasHud({
                 setHudState((prev) =>
                   setSpatialCanvasViewMode(prev, modeId as SpatialCanvasViewMode),
                 );
-                setHudToastKo(`공간 플로어 뷰포트를 '${labelKo}' 모드로 전환했습니다.`);
+                setHudToastKo(`공간 플로어 뷰포트를 '${labelKo}' 모드로 전환했어요.`);
               }}
               className={`rounded-lg border px-2 py-1 text-xs transition ${
                 hudState.viewMode === modeId
@@ -311,7 +311,7 @@ export function StudioVirtualOfficeSpatialCanvasHud({
             onChange={(e) => {
               const nextId = e.target.value as BiophilicAtmospherePresetId;
               setHudState((prev) => setSpatialCanvasAtmospherePreset(prev, nextId));
-              setHudToastKo("바이오필릭 공간 조명 테마를 변경했습니다.");
+              setHudToastKo("바이오필릭 공간 조명 테마를 변경했어요.");
             }}
             className="rounded-lg border border-line bg-panel px-2 py-1 text-xs"
           >
@@ -335,8 +335,8 @@ export function StudioVirtualOfficeSpatialCanvasHud({
               setFloorBackdropUrl(safeBackdropUrl);
               setHudToastKo(
                 matched
-                  ? `스튜디오 플로어 배경을 '${matched.titleKo}' 테마로 전환했습니다.`
-                  : "플래그십 2.5D 스튜디오 파노라마 배경을 적용했습니다.",
+                  ? `스튜디오 플로어 배경을 '${matched.titleKo}' 테마로 전환했어요.`
+                  : "플래그십 2.5D 스튜디오 파노라마 배경을 적용했어요.",
               );
             }}
             className="rounded-lg border border-line bg-panel px-2 py-1 text-xs"
@@ -418,7 +418,7 @@ export function StudioVirtualOfficeSpatialCanvasHud({
                 data-testid={`spatial-canvas-zone-${zone.zoneId}`}
                 onClick={() => {
                   setHudState((prev) => teleportSelfAvatarToZone(prev, zone.zoneId));
-                  setHudToastKo(`${zone.labelKo} 구역으로 아바타를 텔레포트했습니다.`);
+                  setHudToastKo(`${zone.labelKo} 구역으로 아바타를 텔레포트했어요.`);
                 }}
                 className="cursor-pointer"
               >
@@ -609,8 +609,8 @@ export function StudioVirtualOfficeSpatialCanvasHud({
                 setHudState((prev) => toggleFloatingDockControl(prev, "mic"));
                 setHudToastKo(
                   hudState.dockMicMuted
-                    ? "마이크 음소거를 해제하고 지향성 음성 콘을 활성화했습니다."
-                    : "마이크를 음소거했습니다.",
+                    ? "마이크 음소거를 해제하고 지향성 음성 콘을 활성화했어요."
+                    : "마이크를 음소거했어요.",
                 );
               }}
               className={`rounded-lg border px-2.5 py-1 font-medium transition ${
@@ -627,7 +627,7 @@ export function StudioVirtualOfficeSpatialCanvasHud({
               data-testid="spatial-dock-rotate-cone-btn"
               onClick={() => {
                 setHudState((prev) => rotateSelfAvatarVoiceCone(prev, 30));
-                setHudToastKo("내 아바타 시선 및 지향성 음성 콘 방향을 +30° 회전했습니다.");
+                setHudToastKo("내 아바타 시선 및 지향성 음성 콘 방향을 +30° 회전했어요.");
               }}
               className="rounded-lg border border-line bg-card px-2.5 py-1 hover:border-accent"
             >
@@ -640,7 +640,7 @@ export function StudioVirtualOfficeSpatialCanvasHud({
               aria-pressed={hudState.dockMegaphoneActive}
               onClick={() => {
                 setHudState((prev) => toggleFloatingDockControl(prev, "megaphone"));
-                setHudToastKo("전 층 메가폰 브로드캐스트 모드를 토글했습니다.");
+                setHudToastKo("전 층 메가폰 브로드캐스트 모드를 토글했어요.");
               }}
               className={`rounded-lg border px-2.5 py-1 transition ${
                 hudState.dockMegaphoneActive
@@ -657,7 +657,7 @@ export function StudioVirtualOfficeSpatialCanvasHud({
               aria-pressed={hudState.dockFocusHelmetOn}
               onClick={() => {
                 setHudState((prev) => toggleFloatingDockControl(prev, "focus-helmet"));
-                setHudToastKo("초집중 원고 헬멧(자동 방해금지) 착용 상태를 전환했습니다.");
+                setHudToastKo("초집중 원고 헬멧(자동 방해금지) 착용 상태를 전환했어요.");
               }}
               className={`rounded-lg border px-2.5 py-1 transition ${
                 hudState.dockFocusHelmetOn
@@ -683,7 +683,7 @@ export function StudioVirtualOfficeSpatialCanvasHud({
                     setHudToastKo(
                       nextId
                         ? `내 캐릭터 이모트 전환: ${emote.labelKo}`
-                        : "기본 작업 아바타 포즈로 복귀했습니다.",
+                        : "기본 작업 아바타 포즈로 복귀했어요.",
                     );
                   }}
                   className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] transition ${

@@ -122,7 +122,7 @@ function brushLibraryAuthorityLabel(
     return frozenStatusText("studio.frozenStatus.brush.authoritySession", { total: displayedTotal }, "세션 편집·가져오기·공유·재적용 · {total}개 · 비영속 메모리 · 브라우저 종료 시 사라짐");
   }
   if (authority === "error") {
-    return frozenStatusText("studio.frozenStatus.brush.authorityError", "브러시 카탈로그를 사용할 수 없습니다 · 저장되지 않음");
+    return frozenStatusText("studio.frozenStatus.brush.authorityError", "브러시 카탈로그를 사용할 수 없어요 · 저장되지 않음");
   }
   return frozenStatusText("studio.frozenStatus.brush.authorityLoading", "로컬 SQL 브러시 카탈로그 연결 중…");
 }
@@ -701,11 +701,11 @@ export function StudioBrushLibraryPanel({
       return;
     }
     if (format !== "json") {
-      setError(frozenStatusText("studio.frozenStatus.brush.formatUnknown", "브러시 파일 형식을 알아보지 못했어요. .abr · .myb · .kpp · .sut · .sutg · .bundle · .json 파일을 선택해 주세요."));
+      setError(frozenStatusText("studio.frozenStatus.brush.formatUnknown", "브러시 파일 형식을 알아보지 못했어요. .abr, .myb, .kpp, .sut, .sutg, .brushset, .bundle, .json 파일을 선택해 주세요."));
       return;
     }
     if (file.size > MAX_IMPORT_FILE_BYTES) {
-      setError(frozenStatusText("studio.frozenStatus.brush.preservedTooLarge", "브러시 보존 파일이 허용 크기를 넘었습니다. 일반 설정은 2MB, 원본 포함 파일은 원본 8MiB와 설정 한도 안에서 지원합니다."));
+      setError(frozenStatusText("studio.frozenStatus.brush.preservedTooLarge", "브러시 보존 파일이 허용 크기를 넘었어요. 일반 설정은 2MB, 원본 포함 파일은 원본 8MiB와 설정 한도 안에서 지원해요."));
       return;
     }
     setImporting(true);
@@ -751,7 +751,7 @@ export function StudioBrushLibraryPanel({
     } catch (caught) {
       setError(
         resolveStudioBrushLibraryErrorFromCause(caught)
-        ?? (caught instanceof Error ? caught.message : frozenStatusText("studio.frozenStatus.brush.exportOriginalFailed", "브러시 원본을 보존해 내보내지 못했습니다.")),
+        ?? (caught instanceof Error ? caught.message : frozenStatusText("studio.frozenStatus.brush.exportOriginalFailed", "브러시 원본을 보존해 내보내지 못했어요.")),
       );
     }
   }
@@ -1150,7 +1150,7 @@ export function StudioBrushLibraryPanel({
                             </button>
                           ) : (
                             <span
-                              title={frozenStatusText("studio.frozenStatus.brush.variantEmpty", "이 변형 프리셋으로 저장한 브러시가 없어요 — 브러시 카탈로그에서 선택할 수 있어요")}
+                              title={frozenStatusText("studio.frozenStatus.brush.variantEmpty", "이 변형 프리셋으로 저장한 브러시가 없어요. 브러시 카탈로그에서 고를 수 있어요")}
                               className="flex min-h-11 items-center rounded-lg border border-dashed border-line/60 px-2 text-[0.6rem] text-fg-3 lg:min-h-8"
                             >
                               {entry.label}

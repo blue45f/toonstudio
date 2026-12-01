@@ -354,7 +354,7 @@ describe("mapManagedAssistError", () => {
     const controller = new AbortController();
     controller.abort();
     expect(mapManagedAssistError(new DOMException("aborted", "AbortError"), controller.signal).message)
-      .toMatch(/자동 재전송하지 않습니다/u);
+      .toMatch(/자동 재전송하지 않아요/u);
   });
 });
 

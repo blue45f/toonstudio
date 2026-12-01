@@ -291,7 +291,7 @@ export function StudioBrushLabLiveStrokePad({ lang }: { readonly lang: string })
           </p>
           <p className="mt-1 text-xs leading-relaxed text-fg-2">
             {pickLang(
-              "펜·마우스·터치로 직접 긋거나 시연 획을 재생해 구심 Catmull 곡률 보간과 출필 칼끝 테이퍼를 바로 확인합니다.",
+              "펜·마우스·터치로 직접 긋거나 시연 획을 재생해 구심 Catmull 곡률 보간과 출필 칼끝 테이퍼를 바로 확인해요.",
               "Draw directly with stylus, mouse, or touch—or replay a calligraphic stroke—to inspect adaptive Catmull stamping and subpixel exit taper.",
             )}
           </p>

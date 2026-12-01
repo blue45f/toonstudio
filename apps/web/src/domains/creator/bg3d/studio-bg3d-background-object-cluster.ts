@@ -72,8 +72,8 @@ export const STUDIO_BG3D_OBJECT_CLUSTER_ARCHETYPES: readonly Bg3dObjectClusterAr
     keywordsKo: Object.freeze(["골목", "실외기", "에어컨", "가스계량기", "배관", "파이프", "스릴러", "느와르"]),
   },
   {
-    id: "classroom-front-locker-rig", shortCode: "class", labelKo: "교실 와이드 칠판·교탁·사물함", genreTagKo: "학원·청춘",
-    descriptionKo: "웨인스코팅 벽체·녹색 칠판·분필받이·교탁·3×3 철제 사물함과 벽시계를 한 번에 구성해요.",
+    id: "classroom-front-locker-rig", shortCode: "class", labelKo: "교실 와이드 칠판, 교탁, 사물함", genreTagKo: "학원·청춘",
+    descriptionKo: "웨인스코팅 벽체·녹색 칠판, 분필받이, 교탁, 3×3 철제 사물함과 벽시계를 한 번에 구성해요.",
     v10GlbAssetId: "kitbash-v10-classroom-podium-locker-wall-v10",
     keywordsKo: Object.freeze(["교실", "학교", "칠판", "교탁", "사물함", "로커", "시계", "학원물"]),
   },
@@ -84,7 +84,7 @@ export const STUDIO_BG3D_OBJECT_CLUSTER_ARCHETYPES: readonly Bg3dObjectClusterAr
     keywordsKo: Object.freeze(["작업실", "오피스", "책상", "모션데스크", "액정태블릿", "모니터", "컴퓨터", "스피커"]),
   },
   {
-    id: "convenience-patio-street-furniture", shortCode: "street", labelKo: "도심 분리수거함·입간판·볼라드", genreTagKo: "일상·스트리트",
+    id: "convenience-patio-street-furniture", shortCode: "street", labelKo: "도심 분리수거함, 입간판, 볼라드", genreTagKo: "일상·스트리트",
     descriptionKo: "캐노피 3색 분리수거 스테이션·원목 A보드 카페 입간판·반사띠 볼라드로 보도블록을 채워요.",
     v10GlbAssetId: "kitbash-v10-street-recycling-station-a-board-v10",
     keywordsKo: Object.freeze(["거리", "도심", "분리수거", "쓰레기통", "입간판", "카페", "볼라드", "파라솔"]),
@@ -102,13 +102,13 @@ export const STUDIO_BG3D_OBJECT_CLUSTER_ARCHETYPES: readonly Bg3dObjectClusterAr
     keywordsKo: Object.freeze(["병원", "병동", "복도", "대기석", "벤치", "수액", "링거", "모니터", "메디컬"]),
   },
   {
-    id: "hanok-jangdokdae-stone-wall", shortCode: "hanok", labelKo: "한옥 기와담장·장독대·석등 마당", genreTagKo: "사극·무협·전통",
+    id: "hanok-jangdokdae-stone-wall", shortCode: "hanok", labelKo: "한옥 기와담장, 장독대, 석등 마당", genreTagKo: "사극, 무협, 전통",
     descriptionKo: "암수키와 토담·2단 장대석 단상·배흘림 옹기 독 군락·사각 화강암 석등으로 전통 마당을 꾸며요.",
     v10GlbAssetId: "kitbash-v10-hanok-jangdokdae-courtyard-v10",
     keywordsKo: Object.freeze(["한옥", "전통", "사극", "무협", "기와", "담장", "장독대", "옹기", "항아리", "석등"]),
   },
   {
-    id: "fantasy-dungeon-alchemy-props", shortCode: "alchemy", labelKo: "마탑 고딕 아치 서가·포션·촛대", genreTagKo: "로판·판타지",
+    id: "fantasy-dungeon-alchemy-props", shortCode: "alchemy", labelKo: "마탑 고딕 아치 서가, 포션, 촛대", genreTagKo: "로판·판타지",
     descriptionKo: "황동 아치 고목 서가·마도서 묶음·발광 엘릭서 플라스크·3구 스탠드 촛대로 실내 밀도를 높여요.",
     v10GlbAssetId: "kitbash-v10-fantasy-alchemy-bookshelf-rack-v10",
     keywordsKo: Object.freeze(["판타지", "로판", "마탑", "서가", "책장", "마도서", "포션", "연금술", "촛대"]),

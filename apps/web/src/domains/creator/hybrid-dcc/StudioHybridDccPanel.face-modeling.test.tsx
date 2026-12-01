@@ -129,7 +129,7 @@ describe("패널 안의 면 모델링", () => {
     fireEvent.click(screen.getByRole("radio", { name: "안쪽 테두리" }));
     const field = screen.getByRole("textbox", { name: "거리 (m)" });
     fireEvent.change(field, { target: { value: "9" } });
-    expect(within(section).getByRole("alert").textContent).toMatch(/최대 [0-9.]+ m까지 입력할 수 있습니다/u);
+    expect(within(section).getByRole("alert").textContent).toMatch(/최대 [0-9.]+ m까지 입력할 수 있어요/u);
     fireEvent.keyDown(field, { key: "Enter" });
     expect(onWorkspaceChange.mock.calls.length).toBe(changesBefore);
   });

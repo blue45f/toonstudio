@@ -250,7 +250,7 @@ describe("StudioInterchangeLossPreviewDialog", () => {
 
     const dialog = screen.getByRole("dialog", { name: "변환 전 손실 확인" });
     expect(dialog.getAttribute("aria-busy")).toBe("true");
-    expect(screen.getByText("파일을 안전하게 가져오는 중입니다. 필요하면 아래에서 중단할 수 있어요.")).toBeTruthy();
+    expect(screen.getByText("파일을 안전하게 가져오는 중이에요. 필요하면 아래에서 중단할 수 있어요.")).toBeTruthy();
     const abort = screen.getByRole("button", { name: "가져오기 중단" });
     expect(abort).toHaveProperty("disabled", false);
     expect(screen.getByRole("button", { name: "확인하고 가져오기" })).toHaveProperty("disabled", true);

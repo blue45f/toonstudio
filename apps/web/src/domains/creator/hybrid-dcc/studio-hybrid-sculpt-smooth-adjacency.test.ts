@@ -95,7 +95,7 @@ function oldSmoothReference(
   if (!(stroke.radius > 0) || !Number.isFinite(stroke.strength)) return { ok: false, detail: "invalid brush" };
   if (mesh.uvLayer !== undefined) {
     const valid = validateStudioEditableMeshSerializableAuthority(mesh);
-    if (!valid.ok) return { ok: false, detail: `UV 원본 메시를 확인할 수 없습니다: ${valid.detail}` };
+    if (!valid.ok) return { ok: false, detail: `UV 원본 메시를 확인할 수 없어요: ${valid.detail}` };
   }
   const soup = projection(mesh), positions = oldSmoothPositions(mesh, stroke, mask);
   if (positions.every((value, index) => value === soup.positions[index])) return { ok: true, mesh };
@@ -109,10 +109,10 @@ function oldSmoothReference(
     const triangles = createStudioEditableMeshFromPolygons(vertices, faces);
     const result = remapStudioMeshUvTriangleSoup(mesh, triangles, soup.indices);
     const planned = planStudioMeshSurface(result, undefined, { allowCreaseMetadata: true, topologyPolicy: "editable" });
-    if (!planned.ok) return { ok: false, detail: `Sculpt 결과 표면을 표시할 수 없습니다: ${planned.issue.detail}` };
+    if (!planned.ok) return { ok: false, detail: `Sculpt 결과 표면을 표시할 수 없어요: ${planned.issue.detail}` };
     return { ok: true, mesh: result };
   } catch (error) {
-    return { ok: false, detail: error instanceof Error ? error.message : "Sculpt UV 코너 대응을 확인할 수 없습니다." };
+    return { ok: false, detail: error instanceof Error ? error.message : "Sculpt UV 코너 대응을 확인할 수 없어요." };
   }
 }
 

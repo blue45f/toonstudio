@@ -581,7 +581,7 @@ export function StudioPublishingCommandCenter({
           return;
         }
         setHydrationStatus("error");
-        setHydrationError(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.workLoadFailed", "작품을 불러오지 못했습니다."));
+        setHydrationError(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.workLoadFailed", "작품을 불러오지 못했어요."));
       });
     return () => controller.abort();
   }, [authUserId, hydrationAttempt, workId]);
@@ -639,7 +639,7 @@ export function StudioPublishingCommandCenter({
           currentScopeRef.current.workId !== workId
         ) return;
         if (!loaded) {
-          throw new Error(frozenStatus2Text("studio.frozenStatus2.pub.handoffNotFound", "전달받은 원고를 찾지 못했습니다. 편집기에서 게시 화면으로 다시 보내 주세요."));
+          throw new Error(frozenStatus2Text("studio.frozenStatus2.pub.handoffNotFound", "전달받은 원고를 찾지 못했어요. 편집기에서 게시 화면으로 다시 보내 주세요."));
         }
         const handoffPages = loaded.pages.map((page) => ({
           id: uid(),
@@ -672,7 +672,7 @@ export function StudioPublishingCommandCenter({
           !mountedRef.current ||
           currentScopeRef.current.workId !== workId
         ) return;
-        setHandoffError(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.handoffLoadFailed", "편집기에서 전달한 원고를 불러오지 못했습니다."));
+        setHandoffError(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.handoffLoadFailed", "편집기에서 전달한 원고를 불러오지 못했어요."));
       })
       .finally(() => {
         if (
@@ -755,7 +755,7 @@ export function StudioPublishingCommandCenter({
         ) {
           return;
         }
-        failClosed(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.permissionRecheckFailed", "공동 문서 권한을 다시 확인하지 못했습니다. 작품을 다시 불러와 주세요."));
+        failClosed(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.permissionRecheckFailed", "공동 문서 권한을 다시 확인하지 못했어요. 작품을 다시 불러와 주세요."));
       }
     };
     const onFocus = () => void revalidate();
@@ -864,7 +864,7 @@ export function StudioPublishingCommandCenter({
     try {
       assertStudioUploadSourceBatch(files);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.imageSizeCheckFailed", "이미지 원본 크기를 확인하지 못했습니다."));
+      setError(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.imageSizeCheckFailed", "이미지 원본 크기를 확인하지 못했어요."));
       return;
     }
     setLoadingFiles(true);
@@ -918,7 +918,7 @@ export function StudioPublishingCommandCenter({
       }
     } catch (cause) {
       if (isFileScopeCurrent()) {
-        setError(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.imageLoadFailed", "이미지를 불러오지 못했습니다."));
+        setError(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.imageLoadFailed", "이미지를 불러오지 못했어요."));
       }
     } finally {
       if (isFileScopeCurrent()) setLoadingFiles(false);
@@ -1040,11 +1040,11 @@ export function StudioPublishingCommandCenter({
     const sharedMetaSnapshot = sharedMeta;
     if (publishScope.workId) {
       if (!sharedMetaSnapshot || !canEditStudioUploadSharedDocument(sharedMetaSnapshot)) {
-        recordSaveFailure(frozenStatus2Text("studio.frozenStatus2.pub.cannotSaveShared", "현재 역할은 공동 원고를 저장할 수 없습니다."));
+        recordSaveFailure(frozenStatus2Text("studio.frozenStatus2.pub.cannotSaveShared", "현재 역할은 공동 원고를 저장할 수 없어요."));
         return;
       }
       if (intent === "publish" && !canPublishStudioUploadSharedDocument(sharedMetaSnapshot)) {
-        recordSaveFailure(frozenStatus2Text("studio.frozenStatus2.pub.ownerOnlyVisibility", "공개 범위와 게시 상태는 작품 소유자만 변경할 수 있습니다."));
+        recordSaveFailure(frozenStatus2Text("studio.frozenStatus2.pub.ownerOnlyVisibility", "공개 범위와 게시 상태는 작품 소유자만 변경할 수 있어요."));
         return;
       }
     }
@@ -1133,7 +1133,7 @@ export function StudioPublishingCommandCenter({
         toolIds: origin.toolIds,
       });
     } catch (cause) {
-      recordSaveFailure(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.integrityFailed", "게시 원본의 무결성 정보를 만들지 못했습니다."));
+      recordSaveFailure(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.integrityFailed", "게시 원본의 무결성 정보를 만들지 못했어요."));
       return;
     }
     if (!isStudioUploadPublishScopeCurrent(
@@ -1208,10 +1208,10 @@ export function StudioPublishingCommandCenter({
             );
             assertStudioUploadSharedMetaUnchanged(sharedMetaSnapshot, fresh);
             if (!canEditStudioUploadSharedDocument(fresh)) {
-              throw new Error(frozenStatus2Text("studio.frozenStatus2.pub.permissionChanged", "공동 문서 편집 권한이 변경되었습니다."));
+              throw new Error(frozenStatus2Text("studio.frozenStatus2.pub.permissionChanged", "공동 문서 편집 권한이 변경됐어요."));
             }
             if (intent === "publish" && !canPublishStudioUploadSharedDocument(fresh)) {
-              throw new Error(frozenStatus2Text("studio.frozenStatus2.pub.ownerOnlyVisibility", "공개 범위와 게시 상태는 작품 소유자만 변경할 수 있습니다."));
+              throw new Error(frozenStatus2Text("studio.frozenStatus2.pub.ownerOnlyVisibility", "공개 범위와 게시 상태는 작품 소유자만 변경할 수 있어요."));
             }
             const patch = {
               baseRevision,
@@ -1301,7 +1301,7 @@ export function StudioPublishingCommandCenter({
           return;
         }
         if (handoffId) clearHandoffQueryParam();
-        setSuccessMessage(frozenStatus2Text("studio.frozenStatus2.pub.draftSaved", { revision: nextMeta.revision }, "초안을 버전 #{revision}로 안전하게 저장했습니다."));
+        setSuccessMessage(frozenStatus2Text("studio.frozenStatus2.pub.draftSaved", { revision: nextMeta.revision }, "초안을 버전 #{revision}로 안전하게 저장했어요."));
       } else {
         navigate(resultHref, { replace: true });
       }
@@ -1325,7 +1325,7 @@ export function StudioPublishingCommandCenter({
           setHydratedScope(null);
           setSharedMeta(null);
           setHydrationStatus("error");
-          setHydrationError(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.sharedPermissionOrVersion", "공동 문서 권한 또는 버전이 변경되었습니다. 다시 불러와 주세요."));
+          setHydrationError(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.sharedPermissionOrVersion", "공동 문서 권한 또는 버전이 변경됐어요. 다시 불러와 주세요."));
           setError(null);
         } else {
           recordSaveFailure(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.saveFailed", "저장에 실패했어요."));
@@ -1352,7 +1352,7 @@ export function StudioPublishingCommandCenter({
     try {
       recovery = await import("./studio-publish-recovery");
     } catch {
-      setRecoveryError(frozenStatus2Text("studio.frozenStatus2.pub.recoveryLoadFailed", "비공개 전환 기능을 불러오지 못했습니다. 다시 시도해 주세요."));
+      setRecoveryError(frozenStatus2Text("studio.frozenStatus2.pub.recoveryLoadFailed", "비공개 전환 기능을 불러오지 못했어요. 다시 시도해 주세요."));
       return;
     }
     const request = recovery.studioPublishRecoveryRequest({
@@ -1379,7 +1379,7 @@ export function StudioPublishingCommandCenter({
       recordStudioDestructiveOutcome({
         request,
         outcome: "committed",
-        detail: publishResult === "scheduled" ? frozenStatus2Text("studio.frozenStatus2.pub.cancelScheduled", "게시 예약을 취소하고 비공개 초안으로 전환했습니다.") : frozenStatus2Text("studio.frozenStatus2.pub.recordMadePrivate", "공개 작품을 비공개 초안으로 전환했습니다."),
+        detail: publishResult === "scheduled" ? frozenStatus2Text("studio.frozenStatus2.pub.cancelScheduled", "게시 예약을 취소하고 비공개 초안으로 전환했어요.") : frozenStatus2Text("studio.frozenStatus2.pub.recordMadePrivate", "공개 작품을 비공개 초안으로 전환했어요."),
       });
       setDirective(result.directive);
       setBaseDoc(result.doc);
@@ -1397,7 +1397,7 @@ export function StudioPublishingCommandCenter({
         });
       }
       setPublisherConfirmed(false);
-      setSuccessMessage(publishResult === "scheduled" ? frozenStatus2Text("studio.frozenStatus2.pub.cancelScheduled", "게시 예약을 취소하고 비공개 초안으로 전환했습니다.") : frozenStatus2Text("studio.frozenStatus2.pub.successMadePrivate", "작품을 비공개 초안으로 전환했습니다."));
+      setSuccessMessage(publishResult === "scheduled" ? frozenStatus2Text("studio.frozenStatus2.pub.cancelScheduled", "게시 예약을 취소하고 비공개 초안으로 전환했어요.") : frozenStatus2Text("studio.frozenStatus2.pub.successMadePrivate", "작품을 비공개 초안으로 전환했어요."));
       navigate(buildStudioPublishResultHref(workId, "private"), { replace: true });
       setHydrationAttempt((attempt) => attempt + 1);
     } catch (cause) {
@@ -1406,7 +1406,7 @@ export function StudioPublishingCommandCenter({
         !mountedRef.current ||
         currentScopeRef.current.workId !== workId
       ) return;
-      const message = cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.makePrivateFailed", "비공개 전환에 실패했습니다.");
+      const message = cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.makePrivateFailed", "비공개 전환에 실패했어요.");
       recordStudioDestructiveOutcome({
         request,
         outcome: "failed",
@@ -1603,8 +1603,8 @@ export function StudioPublishingCommandCenter({
             <Send size={16} aria-hidden />
           </span>
           <span className="min-w-0 flex-1">
-            <strong className="block text-sm text-fg">{frozenStatus2Text("studio.frozenStatus2.pub.handoffReceived", { count: handoffContext.pageCount }, "편집기 원고 {count}페이지를 받았습니다")}</strong>
-            <span className="mt-0.5 block text-xs leading-relaxed text-fg-2">{frozenStatus2Text("studio.frozenStatus2.pub.handoffReceivedDetail", "제목과 페이지 순서를 유지했습니다. 서버 저장이 완료되면 로컬 인계본을 자동 정리하며, 저장하지 않아도 24시간 뒤 만료됩니다.")}</span>
+            <strong className="block text-sm text-fg">{frozenStatus2Text("studio.frozenStatus2.pub.handoffReceived", { count: handoffContext.pageCount }, "편집기 원고 {count}페이지를 받았어요")}</strong>
+            <span className="mt-0.5 block text-xs leading-relaxed text-fg-2">{frozenStatus2Text("studio.frozenStatus2.pub.handoffReceivedDetail", "제목과 페이지 순서를 유지했어요. 서버 저장이 완료되면 로컬 인계본을 자동 정리하며, 저장하지 않아도 24시간 뒤 만료돼요.")}</span>
           </span>
           <StudioPublishingHandoffLocalBadge loggedIn={loggedIn} />
           {handoffContext.sourceWorkId ? (
@@ -1658,7 +1658,7 @@ export function StudioPublishingCommandCenter({
             {hydrationError ?? frozenStatus2Text("studio.frozenStatus2.pub.reloadFallback", "작품을 다시 불러와 주세요.")}
           </p>
           {dirty && (
-            <p className="mt-2 text-xs leading-relaxed text-warn">{frozenStatus2Text("studio.frozenStatus2.pub.unsavedPreserved", "화면의 미저장 변경은 보존되어 있습니다. 다시 불러오면 서버 원고로 교체됩니다.")}</p>
+            <p className="mt-2 text-xs leading-relaxed text-warn">{frozenStatus2Text("studio.frozenStatus2.pub.unsavedPreserved", "화면의 미저장 변경은 보존되어 있어요. 다시 불러오면 서버 원고로 교체돼요.")}</p>
           )}
           <button
             type="button"
@@ -1942,7 +1942,7 @@ export function StudioPublishingCommandCenter({
             <div className="mt-4 rounded-2xl border border-line bg-canvas p-3 sm:p-5">
               <div className="mx-auto max-w-[720px] overflow-hidden rounded-xl bg-raised/60">
                 {pages.length === 0 ? (
-                  <div className="grid min-h-80 place-items-center text-sm text-fg-3">{frozenStatus2Text("studio.frozenStatus2.pub.noPagesToShow", "표시할 원고가 없습니다.")}</div>
+                  <div className="grid min-h-80 place-items-center text-sm text-fg-3">{frozenStatus2Text("studio.frozenStatus2.pub.noPagesToShow", "표시할 원고가 없어요.")}</div>
                 ) : directive.readingMode === "vertical" ? (
                   pages.map((page) => <img key={page.id} src={page.src} alt={`${title || "작품"} ${page.name}`} className="block h-auto w-full" />)
                 ) : (

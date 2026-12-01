@@ -199,7 +199,7 @@ export function containingPanel(el: SvgExportEl, all: readonly SvgExportEl[]): S
   if (el.type === "frame") return null;
   if (el.frameClipId !== undefined) {
     const explicit = explicitStudioFrameClipTarget(el.frameClipId, all.filter((value): value is SvgFrameElLike => value.type === "frame"));
-    if (!explicit) throw new Error("원고에 연결된 컷을 찾을 수 없습니다. 컷 연결을 확인한 뒤 내보내세요.");
+    if (!explicit) throw new Error("원고에 연결된 컷을 찾을 수 없어요. 컷 연결을 확인한 뒤 내보내세요.");
     return explicit;
   }
   const b = elBounds(el);

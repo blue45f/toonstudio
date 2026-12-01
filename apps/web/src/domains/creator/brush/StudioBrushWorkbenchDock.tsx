@@ -113,7 +113,7 @@ export function StudioBrushWorkbenchDock({
           ) : null}
         </summary>
         <div className="space-y-1.5 px-3 pb-2.5" aria-label="브러시 교체 정책">
-          <p className="leading-relaxed text-fg-3">브러시를 바꿔도 현재 주 색상은 유지됩니다.</p>
+          <p className="leading-relaxed text-fg-3">브러시를 바꿔도 현재 주 색상은 유지돼요.</p>
           {onToggleSizeLock ? (
             <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-fg-2">
               <input
@@ -138,7 +138,7 @@ export function StudioBrushWorkbenchDock({
             </label>
           ) : null}
           {catalog.operation === "erase" ? (
-            <p className="leading-relaxed text-fg-3">지우기 강도는 지우개 프리셋을 따릅니다.</p>
+            <p className="leading-relaxed text-fg-3">지우기 강도는 지우개 프리셋을 따라요.</p>
           ) : null}
           {modifiedCount > 0 ? (
             <div className="flex items-center justify-between gap-2 pt-0.5">
@@ -157,7 +157,7 @@ export function StudioBrushWorkbenchDock({
           ) : null}
           {overlay ? (
             <p role="status" className="leading-relaxed text-fg-3">
-              캔버스 작업 영역을 확보하기 위해 겹쳐 보기로 열렸습니다.
+              캔버스 작업 영역을 확보하기 위해 겹쳐 보기로 열렸어요.
             </p>
           ) : null}
         </div>
@@ -191,7 +191,7 @@ export function StudioBrushWorkbenchDock({
       <div className="min-h-0 flex-1">
         {expanded ? (
           <p className="p-3 text-sm leading-relaxed text-fg-2">
-            확장 보기에서 브러시를 고르고 있습니다. 닫으면 이 패널로 돌아옵니다.
+            확장 보기에서 브러시를 고르고 있어요. 닫으면 이 패널로 돌아와요.
           </p>
         ) : (
           <StudioBrushLibrarySheet

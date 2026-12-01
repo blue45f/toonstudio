@@ -13,7 +13,7 @@ export const COMPARISON_AXES_CORE: readonly ComparisonAxis[] = [
       "Comparing stylus input, natural-media pigment mixing, GPU compute acceleration & license safety",
     ),
     whenToUseGuide: bi(
-      "초고밀도 수채·유화 물 번짐 아트워크 단독 제작은 Rebelle, iPad 휴대 드로잉은 Procreate, 10년치 .sut 소재 생태계 활용은 CSP가 강합니다. ToonStudio는 설치 없이 브라우저에서 상업 안전 7밴드 분광 KM + Hokusai 자연매체 + WebGPU 가속을 바로 이어 쓸 때 유리합니다.",
+      "초고밀도 수채·유화 물 번짐 아트워크 단독 제작은 Rebelle, iPad 휴대 드로잉은 Procreate, 10년치 .sut 소재 생태계 활용은 CSP가 강해요. ToonStudio는 설치 없이 브라우저에서 상업 안전 7밴드 분광 KM + Hokusai 자연매체 + WebGPU 가속을 바로 이어 쓸 때 유리해요.",
       "Choose Rebelle for dedicated fluid watercolor/oil realism, Procreate for portable iPad sketching, or CSP for its decade-old .sut asset library. Choose ToonStudio for zero-install browser painting with commercial-safe 7-band spectral KM, Hokusai natural media & WebGPU compute.",
     ),
     criteria: [
@@ -125,7 +125,7 @@ export const COMPARISON_AXES_CORE: readonly ComparisonAxis[] = [
             detail: bi("Vulkan/Metal/CUDA는 3D 렌더 중심", "GPU pipelines centered on 3D rendering"),
           },
           creco: { status: "none", label: bi("해당 없음", "N/A"), detail: bi("뷰어·피드백 중심", "Review & viewer focused") },
-          acon3d: { status: "none", label: bi("해당 없음", "N/A"), detail: bi("에셋 스토어", "Asset marketplace") },
+          acon3d: { status: "none", label: bi("해당 없음", "N/A"), detail: bi("소재 스토어", "Asset marketplace") },
         },
       },
       {
@@ -247,7 +247,7 @@ export const COMPARISON_AXES_CORE: readonly ComparisonAxis[] = [
       "Comparing large local SketchUp/GLB/VRM loading, 3D-to-2D light sync, toon lines & vector paths",
     ),
     whenToUseGuide: bi(
-      "복잡한 건축·메카닉 자체 모델링과 하이엔드 렌더링은 Blender, 한국 웹툰 특화 기성 배경 구매는 ACON3D가 정석입니다. ToonStudio는 구매·제작한 .skp/GLB/VRM을 브라우저 로컬(최대 1 GiB)로 바로 불러 카메라 컷·조명 동기화·2D 컷 합성을 한 화면에서 끝낼 때 가장 빠릅니다.",
+      "복잡한 건축·메카닉 자체 모델링과 하이엔드 렌더링은 Blender, 한국 웹툰 특화 기성 배경 구매는 ACON3D가 정석이에요. ToonStudio는 구매·제작한 .skp/GLB/VRM을 브라우저 로컬(최대 1 GiB)로 바로 불러 카메라 컷·조명 동기화·2D 컷 합성을 한 화면에서 끝낼 때 가장 빨라요.",
       "Use Blender for complex scratch modeling/rendering and ACON3D for ready-made Korean webtoon background packs. Use ToonStudio to load those .skp/GLB/VRM assets locally (up to 1 GiB) and compose shots, light sync & 2D cut integration in one screen.",
     ),
     criteria: [
@@ -438,7 +438,7 @@ export const COMPARISON_AXES_CORE: readonly ComparisonAxis[] = [
           acon3d: {
             status: "limited",
             label: bi("완성 배경 구매·조합", "Curated asset purchase"),
-            detail: bi("직접 모델링 대신 완성 에셋 구매로 시간 단축", "Saves modeling time via ready-made packs"),
+            detail: bi("직접 모델링 대신 완성 소재 구매로 시간 단축", "Saves modeling time via ready-made packs"),
           },
         },
       },

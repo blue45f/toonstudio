@@ -239,7 +239,7 @@ export function StudioAiToolPopoverBody({
         icon={WandSparkles}
         title={lt("AI 연동", "studio.aiToolPopover.title")}
         description={lt(
-          "회차 제작·초안·스톡·시나리오를 연결하고, 키 설정은 연동 탭에서 관리합니다.",
+          "회차 제작, 초안, 스톡, 시나리오를 연결하고, 키 설정은 연동 탭에서 관리해요.",
           "studio.aiToolPopover.description"
         )}
         className="shrink-0"
@@ -401,7 +401,7 @@ export function StudioAiToolPopoverBody({
                     </label>
                     <p className="mt-1.5 text-[0.65rem] leading-relaxed text-fg-3">
                       {lt(
-                        "무료 한도·요청 제한으로 추론 전에 거절된 경우에만 다음 무료 제공자로 전환합니다. 네트워크 오류·타임아웃·5xx에는 중복 요청하지 않아요.",
+                        "무료 한도·요청 제한으로 추론 전에 거절된 경우에만 다음 무료 제공자로 전환해요. 네트워크 오류, 타임아웃, 5xx에는 중복 요청하지 않아요.",
                         "studio.aiToolPopover.serverFallbackMessage"
                       )}
                     </p>

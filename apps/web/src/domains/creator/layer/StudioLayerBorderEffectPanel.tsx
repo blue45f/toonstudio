@@ -32,9 +32,9 @@ const BORDER_TYPE_OPTIONS: ReadonlyArray<{
   label: string;
   tip: string;
 }> = [
-  { id: "outer", label: "바깥", tip: "실루엣 바깥쪽에 테두리를 그립니다." },
-  { id: "inner", label: "안쪽", tip: "실루엣 안쪽에 테두리를 그립니다." },
-  { id: "center", label: "중앙", tip: "실루엣 경계를 중심으로 양쪽에 그립니다." },
+  { id: "outer", label: "바깥", tip: "실루엣 바깥쪽에 테두리를 그려요." },
+  { id: "inner", label: "안쪽", tip: "실루엣 안쪽에 테두리를 그려요." },
+  { id: "center", label: "중앙", tip: "실루엣 경계를 중심으로 양쪽에 그려요." },
 ];
 
 // input[type=color]는 rgba() 문자열을 못 먹는다 — hex가 아니면 검정 폴백으로 보여준다.

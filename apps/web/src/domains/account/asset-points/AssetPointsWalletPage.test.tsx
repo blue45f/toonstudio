@@ -69,7 +69,7 @@ describe("게스트", () => {
   it("로그인 전에 포인트의 용도와 적립 방법을 먼저 설명한다", () => {
     renderPage();
     expect(screen.getByText("포인트로 할 수 있는 일")).toBeTruthy();
-    expect(screen.getByText(/마켓에서 브러시·소재 같은 에셋으로 교환/)).toBeTruthy();
+    expect(screen.getByText(/마켓에서 브러시나 배경 같은 소재로 바꿀/)).toBeTruthy();
     expect(screen.getByText(/하루 첫 로그인 보너스 \+10P/)).toBeTruthy();
   });
 });
@@ -88,9 +88,9 @@ describe("로그인 사용자", () => {
     authState.userId = "user-1";
     renderPage();
     // 첫 방문 보너스로 잔액 10P가 생긴 상태의 밴드.
-    expect(screen.getByText(/지금 10P로 에셋을 교환할 수 있어요/)).toBeTruthy();
+    expect(screen.getByText(/지금 10P로 소재를 교환할 수 있어요/)).toBeTruthy();
     expect(
-      screen.getByRole("link", { name: /포인트로 살 에셋 보기/ }).getAttribute("href"),
+      screen.getByRole("link", { name: /포인트로 살 소재 보기/ }).getAttribute("href"),
     ).toBe("/market");
   });
 
@@ -105,8 +105,8 @@ describe("로그인 사용자", () => {
     expect(spent.ok).toBe(true);
 
     renderPage();
-    expect(screen.getByText(/에셋 구매 · 수채화 브러시 팩/)).toBeTruthy();
-    expect(screen.getByText("포인트로 산 에셋")).toBeTruthy();
+    expect(screen.getByText(/소재 구매 · 수채화 브러시 팩/)).toBeTruthy();
+    expect(screen.getByText("포인트로 산 소재")).toBeTruthy();
   });
 
   it("대화형 REA 선입선출(FIFO) 소멸 방지 및 마켓 에셋 교환 시뮬레이터를 전환한다", () => {
@@ -116,7 +116,7 @@ describe("로그인 사용자", () => {
     const bar = screen.getByTestId("wallet-rea-fifo-exchange-bar");
     expect(bar).toBeTruthy();
     expect(bar.hasAttribute("data-own-control-size")).toBe(true);
-    expect(screen.getByRole("group", { name: "에셋 교환 티어 시뮬레이션" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "소재 교환 티어 시뮬레이션" })).toBeTruthy();
     expect(screen.getByRole("group", { name: "선입선출(FIFO) 차감 구간" })).toBeTruthy();
 
     const defaultTierBtn = screen.getByTestId("wallet-rea-tier-clippy-brush-pack-150p");

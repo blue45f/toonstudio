@@ -221,7 +221,7 @@ describe("실제 작품 팀 계정을 쓰는 공정 역할 관리 UI", () => {
   it("unknown ACK는 같은 원문을 고정하고 refresh만 하며 새 명령을 만들지 않는다", async () => {
     const f = fixture(), execute = executor().mockRejectedValue(new Error("응답 유실")), refresh = vi.fn(async () => undefined);
     const view = render(<ProductionCollaborationRoleEditor aggregate={f.aggregate} canManage execute={execute} refresh={refresh} />);
-    await openNew(f); save(); await screen.findByText(/저장 응답을 확인하지 못했습니다/);
+    await openNew(f); save(); await screen.findByText(/저장 응답을 확인하지 못했어요/);
     const command = configure(execute.mock.calls[0]?.[0]), frozen = canonicalJson(command);
     expect(screen.getByRole("combobox", { name: "연결할 작품 팀 계정" }).matches(":disabled")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "원래 저장 상태 확인" }));
@@ -233,7 +233,7 @@ describe("실제 작품 팀 계정을 쓰는 공정 역할 관리 UI", () => {
   it("wire 이전의 typed 로컬 revision 충돌은 입력을 보존하고 명시 재저장만 허용한다", async () => {
     const f = fixture(), execute = executor().mockRejectedValueOnce(new ProductionCommandRevisionChangedError("현재 버전이 바뀌었습니다."));
     const view = render(<ProductionCollaborationRoleEditor aggregate={f.aggregate} canManage execute={execute} />);
-    await openNew(f); save(); await screen.findByText(/저장 요청을 보내기 전에 프로젝트 버전이 바뀌었습니다/);
+    await openNew(f); save(); await screen.findByText(/저장 요청을 보내기 전에 프로젝트 버전이 바뀌었어요/);
     expect(execute).toHaveBeenCalledOnce(); expect(execute.mock.calls[0]?.[2]).toEqual({ expectedRevision: f.aggregate.revision });
     const first = configure(execute.mock.calls[0]?.[0]);
     expect(screen.getByRole("dialog")).toBeTruthy();
@@ -277,7 +277,7 @@ describe("실제 작품 팀 계정을 쓰는 공정 역할 관리 UI", () => {
     expect(screen.getByRole("button", { name: "공정 역할 추가" }).matches(":disabled")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "원래 저장 상태 확인" }));
     await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
-    await screen.findByText(/원래 요청의 저장 결과를 아직 확인하지 못했습니다/);
+    await screen.findByText(/원래 요청의 저장 결과를 아직 확인하지 못했어요/);
     expect(execute).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "공정 역할 추가" }).matches(":disabled")).toBe(true);
   });

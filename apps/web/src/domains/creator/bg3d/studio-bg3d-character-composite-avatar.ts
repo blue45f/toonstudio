@@ -217,7 +217,7 @@ export const WEBTOON_STAGE_CAMERA_PRESETS: readonly WebtoonStageCameraPresetMeta
   Object.freeze({
     id: "confrontation-low-angle",
     labelKo: "대치 로우앵글",
-    descriptionKo: "지면 가까이서 올려다보며 긴장감과 인물의 위압감을 극대화하는 대치 구도",
+    descriptionKo: "지면 가까이서 올려다봐 긴장감과 인물의 위압감을 살리는 대치 구도",
     focalLengthMm: 28,
     dutchRollDeg: -4.5,
     recommendedActorCount: "2인 대치",
@@ -225,7 +225,7 @@ export const WEBTOON_STAGE_CAMERA_PRESETS: readonly WebtoonStageCameraPresetMeta
   Object.freeze({
     id: "high-angle-full-body",
     labelKo: "하이앵글 전신",
-    descriptionKo: "공간 전체 배치와 1~3명 인물의 전신·동선을 한눈에 보여 주는 상황 설명 컷",
+    descriptionKo: "공간 전체 배치와 1~3명 인물의 전신과 동선을 함께 보여 주는 상황 설명 컷",
     focalLengthMm: 35,
     dutchRollDeg: 0,
     recommendedActorCount: "1~3인",
@@ -241,7 +241,7 @@ export const WEBTOON_STAGE_CAMERA_PRESETS: readonly WebtoonStageCameraPresetMeta
   Object.freeze({
     id: "corridor-perspective",
     labelKo: "복도 원근",
-    descriptionKo: "24mm 광각 1점 소실점으로 골목·복도·승강장의 강한 깊이감을 살리는 컷",
+    descriptionKo: "24mm 광각 1점 소실점으로 골목, 복도, 승강장의 강한 깊이감을 살리는 컷",
     focalLengthMm: 24,
     dutchRollDeg: 0,
     recommendedActorCount: "1~3인",

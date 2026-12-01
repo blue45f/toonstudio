@@ -105,7 +105,7 @@ function compareDecimalClock(left: string, right: string): number {
 
 function incrementDecimalClock(value: string): string {
   if (value === MAX_UINT64_DECIMAL) {
-    throw new Error("래스터 Lamport 시계가 uint64 최대값에 도달했습니다.");
+    throw new Error("래스터 Lamport 시계가 uint64 최대값에 도달했어요.");
   }
   const digits = value.split("");
   let carry = 1;
@@ -378,10 +378,10 @@ export async function sha256StudioRasterSemanticParameters(
   if (signal?.aborted) {
     throw signal.reason instanceof Error
       ? signal.reason
-      : new DOMException("래스터 획 게시가 취소되었습니다.", "AbortError");
+      : new DOMException("래스터 획 게시가 취소됐어요.", "AbortError");
   }
   if (!globalThis.crypto?.subtle) {
-    throw new Error("이 브라우저에서는 래스터 도구 SHA-256을 계산할 수 없습니다.");
+    throw new Error("이 브라우저에서는 래스터 도구 SHA-256을 계산할 수 없어요.");
   }
   const digest = await globalThis.crypto.subtle.digest(
     "SHA-256",
@@ -390,7 +390,7 @@ export async function sha256StudioRasterSemanticParameters(
   if (signal?.aborted) {
     throw signal.reason instanceof Error
       ? signal.reason
-      : new DOMException("래스터 획 게시가 취소되었습니다.", "AbortError");
+      : new DOMException("래스터 획 게시가 취소됐어요.", "AbortError");
   }
   return [...new Uint8Array(digest)]
     .map((value) => value.toString(16).padStart(2, "0"))

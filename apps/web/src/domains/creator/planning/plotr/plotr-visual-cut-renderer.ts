@@ -369,7 +369,7 @@ function analyzeIdeaToBlueprint(rawIdea: string): ExtractedIdeaBlueprint {
       protagonistOpeningLine: `${idea}. 10년 동안 기다려 온 첫 번째 역전 기회다.`,
       counterpartRevealLine: "거기 F급 짐꾼, 통제 구역이다! 당장 뒤로 물러서!",
       protagonistClashLine: "규정보다 내가 30분 빨라. 이 히든 던전, 이번엔 내가 먼저 깬다.",
-      endingHookLine: "숨겨진 0번 게이트가 각성자를 인식했습니다. 단독 공략을 시작합니다.",
+      endingHookLine: "숨겨진 0번 게이트가 각성자를 인식했어요. 단독 공략을 시작해요.",
       sfxCut3: "쾅!",
       sfxCut4: "콰앙!",
     };

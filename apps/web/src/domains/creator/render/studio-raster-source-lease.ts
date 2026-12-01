@@ -182,7 +182,7 @@ function acquireRasterSourceLoadPermit(): Promise<() => void> {
   if (pendingRasterSourceLoadPermits.length >= STUDIO_RASTER_SOURCE_MAX_PENDING_LOADS) {
     return Promise.reject(leaseError(
       "budget-denied",
-      "Raster source 검증 대기열이 안전 한도를 넘었습니다.",
+      "Raster source 검증 대기열이 안전 한도를 넘었어요.",
     ));
   }
   return new Promise<() => void>((resolve) => {
@@ -204,7 +204,7 @@ export function createStudioRasterSourceResidentBudget(
   maxResidentBytes = STUDIO_RASTER_SOURCE_DEFAULT_MAX_RESIDENT_BYTES,
 ): StudioRasterSourceResidentBudget {
   if (!positiveSafeInteger(maxResidentBytes)) {
-    throw leaseError("invalid-source", "Raster source resident budget 한도가 유효하지 않습니다.");
+    throw leaseError("invalid-source", "Raster source resident budget 한도가 유효하지 않아요.");
   }
   let reservedBytes = 0;
   let activeReservationCount = 0;
@@ -252,7 +252,7 @@ function leaseError(
 }
 
 function abortError(): StudioRasterSourceLeaseError {
-  return leaseError("aborted", "Raster source lease 요청이 취소되었습니다.");
+  return leaseError("aborted", "Raster source lease 요청이 취소됐어요.");
 }
 
 function positiveSafeInteger(value: unknown): value is number {
@@ -266,7 +266,7 @@ function normalizeLimit(
 ): number {
   if (value === undefined) return hardCap;
   if (!positiveSafeInteger(value)) {
-    throw leaseError("invalid-source", `${label} 한도는 양의 안전 정수여야 합니다.`);
+    throw leaseError("invalid-source", `${label} 한도는 양의 안전 정수여야 해요.`);
   }
   return Math.min(value, hardCap);
 }
@@ -285,14 +285,14 @@ function assertExpectedReceipt(
     || !positiveSafeInteger(expected.width)
     || !positiveSafeInteger(expected.height)
   ) {
-    throw leaseError("receipt-mismatch", "Raster source 기대 영수증이 locator와 일치하지 않습니다.");
+    throw leaseError("receipt-mismatch", "Raster source 기대 영수증이 locator와 일치하지 않아요.");
   }
   const pixels = expected.width * expected.height;
   if (!Number.isSafeInteger(pixels)) {
-    throw leaseError("source-limit", "Raster source 픽셀 수가 안전 범위를 벗어났습니다.");
+    throw leaseError("source-limit", "Raster source 픽셀 수가 안전 범위를 벗어났어요.");
   }
   if (expected.byteSize > maxSourceBytes || pixels > maxPixels) {
-    throw leaseError("source-limit", "Raster source가 이 소비자의 안전 한도를 넘었습니다.");
+    throw leaseError("source-limit", "Raster source가 이 소비자의 안전 한도를 넘었어요.");
   }
 }
 
@@ -304,7 +304,7 @@ function assertActualReceipt(
 ): void {
   const pixels = actual.width * actual.height;
   if (actual.byteSize > maxSourceBytes || pixels > maxPixels) {
-    throw leaseError("source-limit", "Raster source가 이 소비자의 안전 한도를 넘었습니다.");
+    throw leaseError("source-limit", "Raster source가 이 소비자의 안전 한도를 넘었어요.");
   }
   if (
     expected
@@ -316,7 +316,7 @@ function assertActualReceipt(
       || actual.height !== expected.height
     )
   ) {
-    throw leaseError("receipt-mismatch", "Raster source가 기대 영수증과 일치하지 않습니다.");
+    throw leaseError("receipt-mismatch", "Raster source가 기대 영수증과 일치하지 않아요.");
   }
 }
 
@@ -390,7 +390,7 @@ function assertStat(
     || stat.bytes > STUDIO_RASTER_SOURCE_DEFAULT_MAX_SOURCE_BYTES
     || stat.mime !== PNG_MIME
   ) {
-    throw leaseError("integrity-mismatch", "Raster source CAS metadata가 유효하지 않습니다.");
+    throw leaseError("integrity-mismatch", "Raster source CAS metadata가 유효하지 않아요.");
   }
 }
 
@@ -404,10 +404,10 @@ async function loadResource(
   try {
     stat = hasStat ? await statAuthority(contentHash) : null;
   } catch {
-    throw leaseError("opfs-unavailable", "Raster source CAS metadata를 읽지 못했습니다.");
+    throw leaseError("opfs-unavailable", "Raster source CAS metadata를 읽지 못했어요.");
   }
   if (hasStat && !stat) {
-    throw leaseError("source-missing", "Raster source CAS 항목을 찾지 못했습니다.");
+    throw leaseError("source-missing", "Raster source CAS 항목을 찾지 못했어요.");
   }
   if (stat) assertStat(stat, contentHash);
 
@@ -415,30 +415,30 @@ async function loadResource(
   try {
     bytes = await authority.get(contentHash, { verify: true });
   } catch {
-    throw leaseError("integrity-mismatch", "Raster source CAS 바이트를 검증하지 못했습니다.");
+    throw leaseError("integrity-mismatch", "Raster source CAS 바이트를 검증하지 못했어요.");
   }
-  if (!bytes) throw leaseError("source-missing", "Raster source CAS 항목을 찾지 못했습니다.");
+  if (!bytes) throw leaseError("source-missing", "Raster source CAS 항목을 찾지 못했어요.");
   if (
     bytes.byteLength < 1
     || bytes.byteLength > STUDIO_RASTER_SOURCE_DEFAULT_MAX_SOURCE_BYTES
   ) {
-    throw leaseError("source-limit", "Raster source 바이트 수가 독립 안전 한도를 넘었습니다.");
+    throw leaseError("source-limit", "Raster source 바이트 수가 독립 안전 한도를 넘었어요.");
   }
   if (stat?.bytes !== undefined && stat.bytes !== bytes.byteLength) {
-    throw leaseError("integrity-mismatch", "Raster source CAS 크기가 metadata와 다릅니다.");
+    throw leaseError("integrity-mismatch", "Raster source CAS 크기가 metadata와 달라요.");
   }
   const actualHash = `sha256:${sha256HexPortable(bytes)}` as const;
   if (actualHash !== contentHash) {
-    throw leaseError("integrity-mismatch", "Raster source CAS 내용 무결성 검증에 실패했습니다.");
+    throw leaseError("integrity-mismatch", "Raster source CAS 내용 무결성 검증에 실패했어요.");
   }
   const png = inspectStudioLinked3dPassPng(bytes);
-  if (!png) throw leaseError("invalid-png", "Raster source가 유효한 PNG IHDR을 갖지 않습니다.");
+  if (!png) throw leaseError("invalid-png", "Raster source가 유효한 PNG IHDR을 갖지 않아요.");
   const decodedPixels = png.width * png.height;
   if (
     !Number.isSafeInteger(decodedPixels)
     || decodedPixels > STUDIO_RASTER_SOURCE_DEFAULT_MAX_PIXELS
   ) {
-    throw leaseError("source-limit", "Raster source 픽셀 수가 독립 안전 한도를 넘었습니다.");
+    throw leaseError("source-limit", "Raster source 픽셀 수가 독립 안전 한도를 넘었어요.");
   }
   if (entry.abandoned) throw abortError();
   const blob = new Blob([asBlobPart(bytes)], { type: PNG_MIME });
@@ -465,13 +465,13 @@ async function loadResource(
 function ensureResourceObjectUrl(resource: StudioRasterResource): string {
   if (resource.src) return resource.src;
   if (typeof URL.createObjectURL !== "function" || typeof URL.revokeObjectURL !== "function") {
-    throw leaseError("opfs-unavailable", "이 환경에서는 안전한 raster 표시 URL을 만들 수 없습니다.");
+    throw leaseError("opfs-unavailable", "이 환경에서는 안전한 raster 표시 URL을 만들 수 없어요.");
   }
   try {
     resource.src = URL.createObjectURL(resource.blob);
     return resource.src;
   } catch {
-    throw leaseError("opfs-unavailable", "안전한 raster 표시 URL을 만들지 못했습니다.");
+    throw leaseError("opfs-unavailable", "안전한 raster 표시 URL을 만들지 못했어요.");
   }
 }
 
@@ -571,7 +571,7 @@ async function reserveBudget(
   try {
     const reservation = await waitForSignal(pending, signal);
     if (!reservation || typeof reservation.release !== "function") {
-      throw leaseError("budget-denied", "Raster source resident budget이 요청을 거절했습니다.");
+      throw leaseError("budget-denied", "Raster source resident budget이 요청을 거절했어요.");
     }
     if (signal?.aborted) {
       releaseAbortedGrant(reservation);
@@ -584,7 +584,7 @@ async function reserveBudget(
       throw abortError();
     }
     if (error instanceof StudioRasterSourceLeaseError) throw error;
-    throw leaseError("budget-denied", "Raster source resident budget을 예약하지 못했습니다.");
+    throw leaseError("budget-denied", "Raster source resident budget을 예약하지 못했어요.");
   }
 }
 
@@ -601,7 +601,7 @@ async function reserveResidentBudgets(
     signal,
   );
   if (!aggregateReservation) {
-    throw leaseError("budget-denied", "Raster source resident budget을 예약하지 못했습니다.");
+    throw leaseError("budget-denied", "Raster source resident budget을 예약하지 못했어요.");
   }
   if (!scopedBudget || scopedBudget === studioRasterSourceResidentBudget) {
     return aggregateReservation;
@@ -610,7 +610,7 @@ async function reserveResidentBudgets(
   try {
     scopedReservation = await reserveBudget(scopedBudget, request, signal);
     if (!scopedReservation) {
-      throw leaseError("budget-denied", "Raster source route budget을 예약하지 못했습니다.");
+      throw leaseError("budget-denied", "Raster source route budget을 예약하지 못했어요.");
     }
   } catch (error) {
     safeRelease(aggregateReservation);
@@ -667,7 +667,7 @@ function linkedLease(
 
 function normalizeLoadError(error: unknown): StudioRasterSourceLeaseError {
   if (error instanceof StudioRasterSourceLeaseError) return error;
-  return leaseError("integrity-mismatch", "Raster source를 안전하게 확인하지 못했습니다.");
+  return leaseError("integrity-mismatch", "Raster source를 안전하게 확인하지 못했어요.");
 }
 
 /**
@@ -678,14 +678,14 @@ export async function acquireStudioRasterSourceLease(
   options: StudioRasterSourceLeaseOptions = {},
 ): Promise<StudioRasterSourceLease> {
   if (typeof source !== "string" || source.length === 0) {
-    throw leaseError("invalid-source", "Raster source가 비어 있습니다.");
+    throw leaseError("invalid-source", "Raster source가 비어 있어요.");
   }
   if (options.signal?.aborted) throw abortError();
   const bundleHash = parseStudioBg3dSixPassArtifactSourceUri(source);
   const contentHash = bundleHash ?? parseStudioLinked3dPassLocator(source);
   if (!contentHash) {
     if (RESERVED_SOURCE_PATTERN.test(source.trimStart())) {
-      throw leaseError("malformed-reserved-source", "예약된 raster source locator가 잘못되었습니다.");
+      throw leaseError("malformed-reserved-source", "예약된 raster source locator가 잘못됐어요.");
     }
     return passthroughLease(source);
   }
@@ -717,10 +717,10 @@ export async function acquireStudioRasterSourceLease(
       ));
   } catch (error) {
     if (error instanceof StudioRasterSourceLeaseError) throw error;
-    throw leaseError("opfs-unavailable", "Raster source OPFS authority를 열지 못했습니다.");
+    throw leaseError("opfs-unavailable", "Raster source OPFS authority를 열지 못했어요.");
   }
   if (authority.kind !== "opfs") {
-    throw leaseError("opfs-unavailable", "예약된 raster source에는 durable OPFS authority가 필요합니다.");
+    throw leaseError("opfs-unavailable", "예약된 raster source에는 durable OPFS authority가 필요해요.");
   }
 
   const entry = getOrCreateEntry(authority, contentHash);

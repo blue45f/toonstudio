@@ -42,19 +42,19 @@ export const FEEDBACK_PACKET_ELEMENT_COPY: Readonly<
   >
 > = {
   description: {
-    labelKo: "설명 — 무엇을",
+    labelKo: "설명: 무엇을",
     labelEn: "Description — what",
     guidanceKo: "무엇을 어떻게 바꿔야 하는지 설명을 적어 주세요.",
     guidanceEn: "Describe what should change.",
   },
   area: {
-    labelKo: "영역 표시 — 어디를",
+    labelKo: "영역 표시: 어디를",
     labelEn: "Area — where",
     guidanceKo: "원고에서 해당 위치를 클릭해 핀으로 영역을 표시해 주세요.",
     guidanceEn: "Click the spot on the manuscript to mark the area with a pin.",
   },
   reference: {
-    labelKo: "레퍼런스 — 어떻게",
+    labelKo: "레퍼런스: 어떻게",
     labelEn: "Reference — how",
     guidanceKo:
       "원하는 결과를 보여 주는 레퍼런스 이미지 1개 이상을 붙여 주세요. 텍스트만으로는 표정·포즈가 자주 어긋나요.",

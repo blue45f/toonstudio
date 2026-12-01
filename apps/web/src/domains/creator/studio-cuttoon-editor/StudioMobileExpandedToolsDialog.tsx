@@ -101,7 +101,7 @@ export function StudioMobileExpandedToolsDialog({ projectId, onClose }: {
           </header>
           <div className="space-y-3 p-4 text-sm">
             {state.phase === "retry" ? <>
-              <p role="alert">{bt("확장 전문 도구를 열지 못했습니다.", "Expanded tools could not be opened.")}</p>
+              <p role="alert">{bt("확장 전문 도구를 열지 못했어요.", "Expanded tools could not be opened.")}</p>
               <button type="button" className="min-h-11 rounded-lg border border-line px-3 focus-visible:ring-2 focus-visible:ring-accent"
                 onClick={() => setState({ phase: "load" })}>{bt("다시 시도", "Try again")}</button>
             </> : <p role="status">{bt("확장 전문 도구를 여는 중…", "Opening expanded tools…")}</p>}

@@ -48,7 +48,7 @@ describe("공유 모서리 치유의 실제 조작 안내", () => {
     const state = model({ status: "ready", engaged: true, canApply: true });
     const view = render(<StudioHybridDccCoplanarEdgeDissolveTools model={state} unavailable={null} busy={false} />);
     fireEvent.click(screen.getByRole("button", { name: "치유 적용" })); expect(state.apply).toHaveBeenCalledTimes(1);
-    const failed = model({ status: "failed", engaged: true, error: "두 면이 같은 평면에 있지 않습니다.", notice: "원본은 유지했습니다." });
+    const failed = model({ status: "failed", engaged: true, error: "두 면이 같은 평면에 있지 않습니다.", notice: "원본은 유지했어요." });
     view.rerender(<StudioHybridDccCoplanarEdgeDissolveTools model={failed} unavailable={null} busy={false} />);
     expect(screen.getByRole("alert").textContent).toBe(failed.error);
     expect(screen.getByRole("status").textContent).toBe(failed.notice);

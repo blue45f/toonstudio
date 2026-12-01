@@ -117,7 +117,7 @@ export function resolveStudioVirtualAvatarProfile(identity: string): StudioVirtu
 export function randomStudioVirtualAvatarProfile(random: () => number = Math.random): StudioVirtualAvatarProfile {
   const pick = <T>(items: readonly T[]): T => {
     const item = items[Math.floor(random() * items.length)];
-    if (item === undefined) throw new Error("아바타 옵션 카탈로그가 비어 있습니다.");
+    if (item === undefined) throw new Error("아바타 옵션 카탈로그가 비어 있어요.");
     return item;
   };
   const hair = pick(STUDIO_AVATAR_HAIR_COLOR_OPTIONS);

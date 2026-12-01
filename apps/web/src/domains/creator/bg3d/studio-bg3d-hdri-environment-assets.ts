@@ -72,7 +72,7 @@ export const STUDIO_BG3D_HDRI_ENVIRONMENT_ASSETS: readonly StudioBg3dHdriEnviron
       labelKo: "실내 · 낮",
       labelEn: "Indoor Day",
       descriptionKo:
-        "창가의 자연광과 실내등이 섞인 일반적인 실내. 아파트·카페·교실 같은 실내 배경 전반의 환경광 기준입니다.",
+        "창가의 자연광과 실내등이 섞인 일반적인 실내. 아파트, 카페, 교실 같은 실내 배경 전반의 환경광 기준이에요.",
       descriptionEn:
         "A generic interior mixing window daylight and practicals. The reference environment for apartment, cafe, and classroom scenes.",
       suggestedTimeOfDay: "daylight",
@@ -102,7 +102,7 @@ export const STUDIO_BG3D_HDRI_ENVIRONMENT_ASSETS: readonly StudioBg3dHdriEnviron
       labelKo: "거리 · 밤",
       labelEn: "Street Night",
       descriptionKo:
-        "가로등과 상점 불빛이 젖은 돌바닥에 반사되는 도시 야간 거리. 네온 골목·편의점 밤 장면의 환경광 기준입니다.",
+        "가로등과 상점 불빛이 젖은 돌바닥에 반사되는 도시 야간 거리. 네온 골목·편의점 밤 장면의 환경광 기준이에요.",
       descriptionEn:
         "An urban night street with lamps and shop lights reflecting on wet cobblestones. The reference for neon-alley and night-store scenes.",
       suggestedTimeOfDay: "night",
@@ -132,7 +132,7 @@ export const STUDIO_BG3D_HDRI_ENVIRONMENT_ASSETS: readonly StudioBg3dHdriEnviron
       labelKo: "거리 · 황혼",
       labelEn: "Boulevard Dusk",
       descriptionKo:
-        "해 질 녘 가로수 거리의 낮은 따뜻한 빛과 긴 그림자. 옥상·거리 황혼 장면의 환경광 기준입니다.",
+        "해 질 녘 가로수 거리의 낮은 따뜻한 빛과 긴 그림자. 옥상·거리 황혼 장면의 환경광 기준이에요.",
       descriptionEn:
         "Low warm light and long shadows on a tree-lined boulevard at sunset. The reference for rooftop and street scenes at dusk.",
       suggestedTimeOfDay: "twilight",

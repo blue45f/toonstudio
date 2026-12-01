@@ -28,13 +28,13 @@ export type StudioHybridDccWorkfileErrorCode =
   | "INTEGRITY_FAILED" | "INVALID_WORKSPACE" | "INVALID_DOCUMENT_ID" | "INVALID_HISTORY";
 
 const MESSAGES: Record<StudioHybridDccWorkfileErrorCode, string> = {
-  INVALID_FORMAT: "지원하는 ToonStudio 작업파일 형식이 아닙니다.",
-  UNSUPPORTED_VERSION: "지원하지 않는 ToonStudio 작업파일 버전입니다.",
-  PAYLOAD_TOO_LARGE: "작업파일 크기가 편집기의 저장 한도를 넘었습니다.",
-  INTEGRITY_FAILED: "작업파일의 내용과 무결성 정보가 일치하지 않습니다.",
-  INVALID_WORKSPACE: "작업파일의 메시·변형·저장 데이터를 검증하지 못했습니다.",
-  INVALID_DOCUMENT_ID: "작업파일을 열 현재 문서 ID가 올바르지 않습니다.",
-  INVALID_HISTORY: "작업파일의 되돌리기·다시 실행 이력을 검증하지 못했습니다.",
+  INVALID_FORMAT: "지원하는 ToonStudio 작업파일 형식이 아니에요.",
+  UNSUPPORTED_VERSION: "지원하지 않는 ToonStudio 작업파일 버전이에요.",
+  PAYLOAD_TOO_LARGE: "작업파일 크기가 편집기의 저장 한도를 넘었어요.",
+  INTEGRITY_FAILED: "작업파일의 내용과 무결성 정보가 일치하지 않아요.",
+  INVALID_WORKSPACE: "작업파일의 메시, 변형, 저장 데이터를 검증하지 못했어요.",
+  INVALID_DOCUMENT_ID: "작업파일을 열 현재 문서 ID가 올바르지 않아요.",
+  INVALID_HISTORY: "작업파일의 되돌리기·다시 실행 이력을 검증하지 못했어요.",
 };
 
 export class StudioHybridDccWorkfileError extends Error {

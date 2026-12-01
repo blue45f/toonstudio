@@ -187,7 +187,7 @@ async function runCompatibilityCase(browser) { // NOSONAR javascript:S3776
   await installWebGlFailure(page, true);
   await page.goto(`${WEB_ORIGIN}/studio`, { waitUntil: "domcontentloaded", timeout: 120_000 });
 
-  const heading = page.getByText("최신 브라우저 업데이트가 필요합니다", { exact: true }).first();
+  const heading = page.getByText("최신 브라우저 업데이트가 필요해요", { exact: true }).first();
   let visible = false;
   try {
     await heading.waitFor({ state: "visible", timeout: 20_000 });

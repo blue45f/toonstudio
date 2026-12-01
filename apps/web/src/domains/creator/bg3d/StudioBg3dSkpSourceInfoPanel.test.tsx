@@ -93,8 +93,8 @@ describe("선택 모델의 실제 SKP 원본 정보 조회", () => {
     expect(screen.getByText("원본 정보를 확인할 3D 모델 하나를 선택하세요.")).toBeTruthy();
     view.rerender(<StudioBg3dSkpSourceInfoPanel selection={value.selection} />);
     expect(screen.getByText("원본 정보 조회가 연결된 3D 배경 편집기를 열어 주세요.")).toBeTruthy();
-    view.rerender(<StudioBg3dSkpSourceInfoPanel selection={{ ...value.selection, blockedReason: "모델을 불러오는 중입니다." }} onReadSource={value.read} />);
-    expect(screen.getByText("모델을 불러오는 중입니다.")).toBeTruthy();
+    view.rerender(<StudioBg3dSkpSourceInfoPanel selection={{ ...value.selection, blockedReason: "모델을 불러오는 중이에요." }} onReadSource={value.read} />);
+    expect(screen.getByText("모델을 불러오는 중이에요.")).toBeTruthy();
     view.rerender(<StudioBg3dSkpSourceInfoPanel selection={value.selection} onReadSource={value.read} disabled />);
     fireEvent.click(screen.getByTestId("bg3d-skp-source-read"));
     expect(value.read).not.toHaveBeenCalled();
@@ -104,7 +104,7 @@ describe("선택 모델의 실제 SKP 원본 정보 조회", () => {
     const value = host();
     render(<StudioBg3dSkpSourceInfoPanel selection={value.selection} onReadSource={value.read} />);
     fireEvent.click(screen.getByTestId("bg3d-skp-source-read"));
-    expect((await screen.findByTestId("bg3d-skp-source-legacy")).textContent).toContain("원본 장면 정보가 기록되어 있지 않습니다");
+    expect((await screen.findByTestId("bg3d-skp-source-legacy")).textContent).toContain("원본 장면 정보가 기록되어 있지 않아요");
     expect(screen.queryByTestId("bg3d-skp-source-available")).toBeNull();
   });
 
@@ -114,14 +114,14 @@ describe("선택 모델의 실제 SKP 원본 정보 조회", () => {
     const selection = inspectStudioBg3dSkpSourceSelection(value.context);
     render(<StudioBg3dSkpSourceInfoPanel selection={selection} onReadSource={value.read} />);
     expect(screen.getByTestId("bg3d-skp-source-read")).toHaveProperty("disabled", false);
-    expect(screen.getByText("모델을 불러오는 중입니다. 준비된 뒤 다시 확인하세요.")).toBeTruthy();
+    expect(screen.getByText("모델을 불러오는 중이에요. 준비된 뒤 다시 확인하세요.")).toBeTruthy();
     fireEvent.click(screen.getByTestId("bg3d-skp-source-read"));
     expect((await screen.findByRole("alert")).textContent).toContain("모델을 불러오는 중");
     value.context.modelRootCacheRef.current.set(studioBg3dModelCacheKey("storage-A", "webgl"), { root: value.root, runtimeVariant: studioBg3dModelRuntimeVariant("webgl"), record: { id: "storage-A" } });
     fireEvent.click(screen.getByRole("button", { name: "원본 정보 다시 읽기" }));
     await screen.findByText("원근 컷");
     expect(value.read).toHaveBeenCalledTimes(2);
-    expect(screen.queryByText("모델을 불러오는 중입니다. 준비된 뒤 다시 확인하세요.")).toBeNull();
+    expect(screen.queryByText("모델을 불러오는 중이에요. 준비된 뒤 다시 확인하세요.")).toBeNull();
   });
 
   const reasons: readonly StudioBg3dSkpSceneSourceReason[] = ["metadata-pass-size-limit", "parser-unavailable", "metadata-parse-failed", "manifest-invalid-source", "manifest-budget-exceeded"];
@@ -140,7 +140,7 @@ describe("선택 모델의 실제 SKP 원본 정보 조회", () => {
     value.root.userData.toonstudioSkpSceneSource = { version: 2, status: "available" };
     render(<StudioBg3dSkpSourceInfoPanel selection={value.selection} onReadSource={value.read} />);
     fireEvent.click(screen.getByTestId("bg3d-skp-source-read"));
-    expect((await screen.findByRole("alert")).textContent).toContain("원본 장면 정보가 올바르지 않습니다");
+    expect((await screen.findByRole("alert")).textContent).toContain("원본 장면 정보가 올바르지 않아요");
     expect(screen.queryByTestId("bg3d-skp-source-available")).toBeNull();
     value.root.userData.toonstudioSkpSceneSource = actualSource();
     fireEvent.click(screen.getByRole("button", { name: "원본 정보 다시 읽기" }));
@@ -198,7 +198,7 @@ describe("선택 모델의 실제 SKP 원본 정보 조회", () => {
     const read = vi.fn<StudioBg3dReadSkpSceneSource>().mockRejectedValueOnce(new Error("private internal failure")).mockImplementation(value.read);
     render(<StudioBg3dSkpSourceInfoPanel selection={value.selection} onReadSource={read} />);
     fireEvent.click(screen.getByTestId("bg3d-skp-source-read"));
-    expect((await screen.findByRole("alert")).textContent).toContain("원본 정보를 읽지 못했습니다");
+    expect((await screen.findByRole("alert")).textContent).toContain("원본 정보를 읽지 못했어요");
     expect(screen.queryByText("private internal failure")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "원본 정보 다시 읽기" }));
     await screen.findByText("원근 컷");
@@ -223,7 +223,7 @@ describe("선택 모델의 실제 SKP 원본 정보 조회", () => {
     expect(screen.getByText("태그 512")).toBeTruthy();
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
     fireEvent.change(screen.getByLabelText("태그 이름 검색"), { target: { value: "존재하지 않는 태그" } });
-    expect(screen.getByText("검색한 이름과 일치하는 기록이 없습니다.")).toBeTruthy();
+    expect(screen.getByText("검색한 이름과 일치하는 기록이 없어요.")).toBeTruthy();
   });
 
   it("검증된 SceneSource만 기존 helper로 내려받고 실패하면 같은 데이터로 재시도한다", async () => {
@@ -235,9 +235,9 @@ describe("선택 모델의 실제 SKP 원본 정보 조회", () => {
     await screen.findByText("원근 컷");
     const button = screen.getByRole("button", { name: "검증된 원본 정보 JSON 내려받기" });
     fireEvent.click(button);
-    expect((await screen.findByRole("alert")).textContent).toContain("JSON 다운로드를 시작하지 못했습니다");
+    expect((await screen.findByRole("alert")).textContent).toContain("JSON 다운로드를 시작하지 못했어요");
     fireEvent.click(button);
-    await screen.findByText("원본 정보 JSON 다운로드를 요청했습니다.");
+    await screen.findByText("원본 정보 JSON 다운로드를 요청했어요.");
     expect(downloads.download).toHaveBeenCalledTimes(2);
     const call = downloads.download.mock.calls[1];
     if (!call) throw new Error("다운로드 요청이 없습니다.");
@@ -265,7 +265,7 @@ describe("원본 정보의 평행 카메라 적용 UI", () => {
     await waitFor(() => expect(downloads.download).toHaveBeenCalledTimes(1));
     expect(download).toHaveProperty("disabled", false);
     await act(async () => { pending.resolve({ ok: false, code: "commit-rejected", messageKo: "다시 적용하세요." }); });
-    expect(screen.getByText("원본 정보 JSON 다운로드를 요청했습니다.")).toBeTruthy();
+    expect(screen.getByText("원본 정보 JSON 다운로드를 요청했어요.")).toBeTruthy();
   });
 
   it("평행 Page에만 현재 선택 scope의 적용 명령을 보내고 실패를 재시도한다", async () => {
@@ -283,7 +283,7 @@ describe("원본 정보의 평행 카메라 적용 UI", () => {
     const page = source.status === "available" ? source.manifest.pages.items.find((item) => item.parallel) : undefined;
     expect(apply).toHaveBeenLastCalledWith({ scopeKey: value.selection.scopeKey, pageKey: page?.key });
     fireEvent.click(button);
-    await screen.findByText(/파서가 읽은 평행 카메라 ‘평행 컷’를 적용했습니다/);
+    await screen.findByText(/파서가 읽은 평행 카메라 ‘평행 컷’를 적용했어요/);
     expect(apply).toHaveBeenCalledTimes(2);
     expect(value.read).toHaveBeenCalledTimes(1);
   });

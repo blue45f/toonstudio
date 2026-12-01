@@ -96,7 +96,7 @@ export const DESKTOP_PANEL_STEPS: readonly PanelStep[] = [
   },
   {
     id: "assets",
-    label: "소재 — 템플릿·에셋 창",
+    label: "소재 — 템플릿·소재 창",
     open: async (page) => {
       await page.locator('[data-studio-main-menu-trigger="view-help"]').click();
       await page.locator('[data-studio-menu-item-id="template"]').click();

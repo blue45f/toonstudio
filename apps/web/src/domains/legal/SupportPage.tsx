@@ -42,8 +42,8 @@ const SUPPORT_PATHS = [
     id: "recovery",
     icon: HardDriveDownload,
     ko: {
-      title: "저장·동기화·복구",
-      description: "저장 상태, 다른 탭 동기화, 버전 복구와 임시 작업을 확인합니다.",
+      title: "저장, 동기화, 복구",
+      description: "저장 상태, 다른 탭 동기화, 버전 복구와 임시 작업을 확인해요.",
       keywords: "저장 동기화 복구 임시 작업 버전 사라짐 autosave sync",
       links: [["버전·복구 열기", "/studio/versions"], ["Studio 도움말", "/studio/manual"]],
     },
@@ -58,8 +58,8 @@ const SUPPORT_PATHS = [
     id: "account",
     icon: KeyRound,
     ko: {
-      title: "계정·로그인·데이터",
-      description: "로그인, 프로필, 데이터 보관과 계정 설정을 확인합니다.",
+      title: "계정, 로그인, 데이터",
+      description: "로그인, 프로필, 데이터 보관과 계정 설정을 확인해요.",
       keywords: "계정 로그인 프로필 데이터 탈퇴 비밀번호 account login",
       links: [["내 정보", "/me"], ["설정", "/settings"]],
     },
@@ -74,8 +74,8 @@ const SUPPORT_PATHS = [
     id: "drawing",
     icon: Brush,
     ko: {
-      title: "드로잉·브러시·편집기",
-      description: "캔버스, 브러시, 레이어, 단축키와 작업공간 문제를 해결합니다.",
+      title: "드로잉, 브러시, 편집기",
+      description: "캔버스, 브러시, 레이어, 단축키와 작업공간 문제를 해결해요.",
       keywords: "그림 드로잉 브러시 캔버스 레이어 편집기 단축키 drawing brush canvas",
       links: [["Studio 사용 설명서", "/studio/manual"], ["브러시 작업공간", "/studio/brushes"]],
     },
@@ -90,10 +90,10 @@ const SUPPORT_PATHS = [
     id: "assets",
     icon: PackageCheck,
     ko: {
-      title: "마켓·에셋·호환성",
-      description: "설치한 소재, 업데이트, 파일 형식과 프로젝트 호환성을 확인합니다.",
+      title: "마켓, 소재, 호환성",
+      description: "설치한 소재, 업데이트, 파일 형식과 프로젝트 호환성을 확인해요.",
       keywords: "마켓 에셋 소재 설치 다운로드 업데이트 호환성 market asset install",
-      links: [["내 에셋", "/market/library"], ["에셋 핏 랩", "/market/fit"]],
+      links: [["내 소재", "/market/library"], ["핏 랩", "/market/fit"]],
     },
     en: {
       title: "Market, assets & compatibility",
@@ -106,8 +106,8 @@ const SUPPORT_PATHS = [
     id: "accessibility",
     icon: Accessibility,
     ko: {
-      title: "접근성·키보드·표시",
-      description: "키보드 조작, 화면 표시, 모션과 보조 기술 지원을 확인합니다.",
+      title: "접근성, 키보드, 표시",
+      description: "키보드 조작, 화면 표시, 모션과 보조 기술 지원을 확인해요.",
       keywords: "접근성 키보드 스크린리더 대비 모션 accessibility keyboard",
       links: [["접근성 안내", "/accessibility"], ["디자인 시스템", "/design"]],
     },
@@ -122,8 +122,8 @@ const SUPPORT_PATHS = [
     id: "rights",
     icon: Copyright,
     ko: {
-      title: "저작권·개인정보·권리",
-      description: "콘텐츠 권리, 신고 절차와 개인정보 처리 기준을 확인합니다.",
+      title: "저작권, 개인정보, 권리",
+      description: "콘텐츠 권리, 신고 절차와 개인정보 처리 기준을 확인해요.",
       keywords: "저작권 권리 개인정보 신고 삭제 privacy copyright",
       links: [["저작권 안내", "/copyright"], ["개인정보처리방침", "/privacy"]],
     },
@@ -192,7 +192,7 @@ export function SupportPage() {
         <div>
           <p className="support-center__eyebrow"><LifeBuoy size={15} aria-hidden="true" /> TOONSTUDIO · SUPPORT</p>
           <h1>{bi("막힌 작업을 찾고,", "Find what got stuck,")}<br />{bi("안전하게 다시 이어가세요.", "and continue safely.")}</h1>
-          <p>{bi("AI 고객센터에서 사용 방법을 안내받고, 해결되지 않는 문제는 비공개 1:1 채팅으로 운영자에게 문의하세요. 공개 버그·아이디어·기능 요청은 제보·제안 보드에서 다룹니다.", "Get guidance from the AI help center and contact an operator through private support chat when you need more help. Public bugs, ideas and feature requests go to the feedback board.")}</p>
+          <p>{bi("AI 고객센터에서 사용 방법을 안내받고, 해결되지 않는 문제는 비공개 1:1 채팅으로 운영자에게 문의하세요. 공개해도 되는 버그와 아이디어, 기능 요청은 제보·제안 보드에서 다뤄요.", "Get guidance from the AI help center and contact an operator through private support chat when you need more help. Public bugs, ideas and feature requests go to the feedback board.")}</p>
         </div>
         <div className="support-center__hero-actions">
           <Link href="#support-chat"><LifeBuoy size={17} aria-hidden="true" /> {bi("AI 고객센터 · 1:1 문의", "AI help center · Private chat")}</Link>
@@ -212,12 +212,12 @@ export function SupportPage() {
         <div>
           <p className="support-center__eyebrow">01 · FIND A PATH</p>
           <h2 id="support-finder-title">{bi("어떤 문제를 해결하고 있나요?", "What problem are you solving?")}</h2>
-          <p>{bi("기능 이름이나 증상을 검색하면 관련 설정과 복구 화면으로 바로 이동할 수 있습니다.", "Search a feature name or symptom to jump straight to related settings and recovery screens.")}</p>
+          <p>{bi("기능 이름이나 증상을 검색하면 관련 설정과 복구 화면으로 바로 이동할 수 있어요.", "Search a feature name or symptom to jump straight to related settings and recovery screens.")}</p>
         </div>
         <label className="support-center__search">
           <span className="sr-only">{bi("지원 항목 검색", "Search support topics")}</span>
           <Search size={19} aria-hidden="true" />
-          <input type="search" value={query} onChange={(event) => setQuery(event.target.value.slice(0, 120))} placeholder={bi("예: 저장 복구, 로그인, 브러시, 에셋 설치", "e.g. save recovery, login, brush, asset install")} />
+          <input type="search" value={query} onChange={(event) => setQuery(event.target.value.slice(0, 120))} placeholder={bi("예: 저장 복구, 로그인, 브러시, 소재 설치", "e.g. save recovery, login, brush, asset install")} />
         </label>
         <p className="support-center__result-count" role="status">{bi(`${matches.length}개의 해결 경로`, `${matches.length} resolution paths`)}</p>
         {matches.length ? (
@@ -264,14 +264,14 @@ export function SupportPage() {
         <section className="support-center__diagnostic" aria-labelledby="support-diagnostic-title">
           <p className="support-center__eyebrow">02 · PREPARE CONTEXT</p>
           <h2 id="support-diagnostic-title">{bi("문제 확인에 필요한 정보만 복사", "Copy only what's needed to check the problem")}</h2>
-          <p>{bi("현재 주소의 쿼리·작품 ID·입력 내용은 제외하고 경로, 연결 상태, 언어, 화면 크기만 복사합니다. 자동 전송하지 않습니다.", "Only the path, connection state, language and screen size are copied — query strings, work IDs and input are excluded. Nothing is sent automatically.")}</p>
+          <p>{bi("지금 주소의 쿼리와 작품 ID, 입력 내용은 빼고 경로, 연결 상태, 언어, 화면 크기만 복사해요. 자동으로 보내지 않아요.", "Only the path, connection state, language and screen size are copied — query strings, work IDs and input are excluded. Nothing is sent automatically.")}</p>
           <details className="support-center__preview">
             <summary>{bi("복사될 내용 미리 보기", "Preview what will be copied")}<ChevronDown size={16} aria-hidden="true" /></summary>
             <pre aria-label={bi("복사될 진단 정보", "Diagnostic info to be copied")}>{supportDiagnostic()}</pre>
           </details>
           <button type="button" onClick={() => { void copyDiagnostic(); }}>
             {copied ? <Check size={17} aria-hidden="true" /> : <Clipboard size={17} aria-hidden="true" />}
-            {copied ? bi("복사했습니다", "Copied") : bi("진단 정보 복사", "Copy diagnostic info")}
+            {copied ? bi("복사했어요", "Copied") : bi("진단 정보 복사", "Copy diagnostic info")}
           </button>
         </section>
 
@@ -279,9 +279,9 @@ export function SupportPage() {
           <p className="support-center__eyebrow">03 · CHOOSE A CHANNEL</p>
           <h2 id="support-channel-title">{bi("문의 성격에 맞는 공간", "A place matched to your inquiry")}</h2>
           <ul>
-            <li><BookOpenCheck size={19} aria-hidden="true" /><div><strong>{bi("사용법과 일반 질문", "How-to & general questions")}</strong><span>{bi("도움말을 먼저 확인하고 해결되지 않으면 공개 이용 질문을 남깁니다.", "Check the help center first; if that doesn't solve it, leave a public question.")}</span><Link href="/help">{bi("도움말 보기", "View help")}<ArrowUpRight size={14} /></Link></div></li>
-            <li><Wrench size={19} aria-hidden="true" /><div><strong>{bi("버그·아이디어·기능 요청", "Bugs, ideas & feature requests")}</strong><span>{bi("중복을 검색하고 다른 사용자의 경험과 운영 상태를 함께 확인합니다.", "Search for duplicates and compare with other users' experiences and service status.")}</span><Link href="/feedback">{bi("제보·제안 보드", "Feedback board")}<ArrowUpRight size={14} /></Link></div></li>
-            <li><ShieldAlert size={19} aria-hidden="true" /><div><strong>{bi("계정·결제 관련 비공개 문의", "Private account & payment inquiries")}</strong><span>{bi("비공개 1:1 채팅에서 운영자에게 문의하세요. 비밀번호·API 키·결제 인증정보는 입력하지 마세요.", "Contact an operator through private chat. Do not enter passwords, API keys or payment credentials.")}</span><Link href="#support-chat">{bi("1:1 문의 열기", "Open private support chat")}<ArrowUpRight size={14} /></Link></div></li>
+            <li><BookOpenCheck size={19} aria-hidden="true" /><div><strong>{bi("사용법과 일반 질문", "How-to & general questions")}</strong><span>{bi("도움말을 먼저 확인하고 해결되지 않으면 공개 이용 질문을 남겨요.", "Check the help center first; if that doesn't solve it, leave a public question.")}</span><Link href="/help">{bi("도움말 보기", "View help")}<ArrowUpRight size={14} /></Link></div></li>
+            <li><Wrench size={19} aria-hidden="true" /><div><strong>{bi("버그, 아이디어, 기능 요청", "Bugs, ideas & feature requests")}</strong><span>{bi("중복을 검색하고 다른 사용자의 경험과 운영 상태를 함께 확인해요.", "Search for duplicates and compare with other users' experiences and service status.")}</span><Link href="/feedback">{bi("제보·제안 보드", "Feedback board")}<ArrowUpRight size={14} /></Link></div></li>
+            <li><ShieldAlert size={19} aria-hidden="true" /><div><strong>{bi("계정·결제 관련 비공개 문의", "Private account & payment inquiries")}</strong><span>{bi("비공개 1:1 채팅에서 운영자에게 문의하세요. 비밀번호나 API 키, 결제 인증 정보는 입력하지 마세요.", "Contact an operator through private chat. Do not enter passwords, API keys or payment credentials.")}</span><Link href="#support-chat">{bi("1:1 문의 열기", "Open private support chat")}<ArrowUpRight size={14} /></Link></div></li>
           </ul>
         </section>
       </div>

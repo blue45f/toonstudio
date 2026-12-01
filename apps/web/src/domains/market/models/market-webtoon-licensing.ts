@@ -122,7 +122,7 @@ export class MarketWebtoonLicensingEngine {
     if (isResellingRawAsset && tier !== "open-cc0") {
       return {
         isCompliant: false,
-        violationReason: "에셋 원본 또는 텍스처 추출본의 무단 재판매는 엄격히 금지됩니다.",
+        violationReason: "소재 원본 또는 텍스처 추출본의 무단 재판매는 엄격히 금지돼요.",
       };
     }
 
@@ -130,7 +130,7 @@ export class MarketWebtoonLicensingEngine {
     if (terms.maxSeats !== -1 && activeTeamMembers > terms.maxSeats) {
       return {
         isCompliant: false,
-        violationReason: `선택된 라이선스의 허용 인원(${terms.maxSeats}명)을 초과했습니다. 팀 라이선스로 업그레이드하세요.`,
+        violationReason: `선택된 라이선스의 허용 인원(${terms.maxSeats}명)을 초과했어요. 팀 라이선스로 업그레이드하세요.`,
       };
     }
 

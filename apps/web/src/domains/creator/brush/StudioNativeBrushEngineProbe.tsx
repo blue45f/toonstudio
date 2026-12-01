@@ -23,7 +23,7 @@ export default function StudioNativeBrushEngineProbe({ color, strokeWidth }: { c
   const [engine, setEngine] = useState<NativeBrushProbeEngine>("libmypaint");
   const [style, setStyle] = useState<NativeBrushProbeStyle>("ink");
   const [ready, setReady] = useState(false), [active, setActive] = useState(false);
-  const [status, setStatus] = useState("시험 시작을 누르면 선택한 엔진만 불러옵니다.");
+  const [status, setStatus] = useState("시험 시작을 누르면 선택한 엔진만 불러와요.");
   const canvas = useRef<HTMLCanvasElement>(null);
   const client = useRef<StudioNativeBrushProbeClient | null>(null);
   const gesture = useRef<Gesture | null>(null);
@@ -62,7 +62,7 @@ export default function StudioNativeBrushEngineProbe({ color, strokeWidth }: { c
       paint(reply); current.busy = false;
       if (reply.type === "frame" && reply.finished) {
         gesture.current = null; setActive(false);
-        setStatus(`${engine} · ${reply.samples}개 입력 처리 완료. 다시 그리면 새 시험 획으로 교체됩니다.`);
+        setStatus(`${engine} · ${reply.samples}개 입력 처리 완료. 다시 그리면 새 시험 획으로 교체돼요.`);
       } else { void drain(); }
     } catch (error) { reportFailure(owner, error); }
   }
@@ -90,7 +90,7 @@ export default function StudioNativeBrushEngineProbe({ color, strokeWidth }: { c
     void drain();
   }
   async function start() {
-    stop(); setStatus("선택한 엔진을 준비하고 있습니다.");
+    stop(); setStatus("선택한 엔진을 준비하고 있어요.");
     let owner: StudioNativeBrushProbeClient;
     try { owner = createStudioNativeBrushProbeClient(); client.current = owner; }
     catch (error) { setStatus(error instanceof Error ? error.message : String(error)); return; }
@@ -118,7 +118,7 @@ export default function StudioNativeBrushEngineProbe({ color, strokeWidth }: { c
   }
   return <section className="space-y-3 rounded-xl border border-line p-3" aria-label="실제 브러시 엔진 시험">
     <h3 className="text-sm font-semibold text-fg">실제 엔진 시험 캔버스</h3>
-    <p className="text-xs leading-relaxed text-fg-3">별도 Worker에서 한 획씩 비교합니다. 이 시험은 메인 작품과 저장 브러시 설정에 적용되지 않습니다.</p>
+    <p className="text-xs leading-relaxed text-fg-3">별도 Worker에서 한 획씩 비교해요. 이 시험은 메인 작품과 저장 브러시 설정에 적용되지 않아요.</p>
     <div className="flex flex-wrap gap-2">
       <select aria-label="시험 엔진" className={CONTROL} value={engine} disabled={active} onChange={(event) => { stop(); setEngine(event.target.value as NativeBrushProbeEngine); setStatus("시험 시작을 눌러 선택한 엔진을 준비하세요."); }}>
         <option value="libmypaint">libmypaint · 자연매체 WASM</option>
@@ -129,15 +129,15 @@ export default function StudioNativeBrushEngineProbe({ color, strokeWidth }: { c
         <option value="ink">잉크</option><option value="wash">워시</option><option value="chalk">초크</option>
       </select>
       <button type="button" className={CONTROL} disabled={active} onClick={() => { void start(); }}>시험 시작</button>
-      <button type="button" className={CONTROL} onClick={() => { stop(); setStatus("시험 엔진을 종료했습니다."); }}>시험 종료</button>
+      <button type="button" className={CONTROL} onClick={() => { stop(); setStatus("시험 엔진을 종료했어요."); }}>시험 종료</button>
     </div>
     <canvas ref={canvas} width={WIDTH} height={HEIGHT} aria-label="실제 엔진 한 획 시험 캔버스"
       className="block w-full rounded-lg border border-line bg-white" style={{ touchAction: "none", aspectRatio: "2 / 1" }}
       onPointerDown={pointerDown} onPointerMove={(event) => enqueue(event)}
       onPointerUp={(event) => { enqueue(event, true); if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }}
-      onPointerCancel={() => { stop(); setStatus("시험 획이 취소되었습니다. 시험 시작을 다시 눌러주세요."); }}
+      onPointerCancel={() => { stop(); setStatus("시험 획이 취소됐어요. 시험 시작을 다시 눌러주세요."); }}
       onLostPointerCapture={(event) => { const current = gesture.current; if (current && current.pointer === event.pointerId && !current.ended) { current.ended = true; void drain(); } }} />
     <p role="status" className="text-xs leading-relaxed text-fg-2">{status}</p>
-    <p className="text-xs leading-relaxed text-fg-3">CanvasKit과 Vello는 동일한 필압 벡터 윤곽선을, libmypaint는 선택한 자연매체 설정을 사용합니다. 시험 해상도는 512×256이며, 미지원 엔진은 다른 엔진으로 자동 전환하지 않습니다.</p>
+    <p className="text-xs leading-relaxed text-fg-3">CanvasKit과 Vello는 동일한 필압 벡터 윤곽선을, libmypaint는 선택한 자연매체 설정을 사용해요. 시험 해상도는 512×256이며, 미지원 엔진은 다른 엔진으로 자동 전환하지 않아요.</p>
   </section>;
 }

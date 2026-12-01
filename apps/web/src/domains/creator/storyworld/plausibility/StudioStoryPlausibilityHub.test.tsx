@@ -91,7 +91,7 @@ describe("개연성 허브: 리포트", () => {
     fireEvent.click(screen.getByText(/곳을 사용했어요/u));
     expect(screen.getByText(/복선 장부 · 연결 안 됨/u)).toBeTruthy();
     fireEvent.click(screen.getByText("이 점검의 한계"));
-    expect(screen.getByText(/이야기가 재미있는지, 감동적인지는 판단하지 않습니다/u)).toBeTruthy();
+    expect(screen.getByText(/이야기가 재미있는지, 감동적인지는 판단하지 않아요/u)).toBeTruthy();
   });
 
   it("심각도·범주·검색 필터가 겹쳐 적용되고 표시 건수를 알린다", async () => {
@@ -375,7 +375,7 @@ describe("개연성 허브: 원고에서 보기와 내보내기", () => {
     if (!markdownBlob || !jsonBlob) throw new Error("내보낸 파일이 없습니다.");
     const markdown = await readBlob(markdownBlob);
     const json: unknown = JSON.parse(await readBlob(jsonBlob));
-    expect(markdown).toContain("# 개연성 점검 리포트 — 예시: 기억 시장의 열쇠");
+    expect(markdown).toContain("# 개연성 점검 리포트: 예시: 기억 시장의 열쇠");
     expect(markdown).toContain("## 점수 계산식");
     expect(markdown).toContain("점검 가능 범위(커버리지)");
     expect(json).toMatchObject({

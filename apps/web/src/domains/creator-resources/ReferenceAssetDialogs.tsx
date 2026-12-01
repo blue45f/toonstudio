@@ -100,7 +100,7 @@ export function ReferenceDetailDialog({
             ) : (
               <div className="grid min-h-64 place-items-center text-fg-3">
                 <Images size={42} aria-hidden="true" />
-                <p>{resourceStatusText("resources.status.referenceDialogs.previewFailed", "이미지 미리보기를 불러오지 못했습니다.")}</p>
+                <p>{resourceStatusText("resources.status.referenceDialogs.previewFailed", "이미지 미리보기를 불러오지 못했어요.")}</p>
               </div>
             )}
           </div>
@@ -164,7 +164,7 @@ export function ReferenceDetailDialog({
               {saved ? <Check size={16} aria-hidden="true" /> : <Bookmark size={16} aria-hidden="true" />}
               {saved ? "연구 보드에 저장됨" : "연구 보드에 저장"}
             </button>
-            <button type="button" className={`${RESOURCE_BUTTON} gap-2`} onClick={() => void copyText(referenceAttributionText(item), "출처 표기를 복사했습니다.")}>
+            <button type="button" className={`${RESOURCE_BUTTON} gap-2`} onClick={() => void copyText(referenceAttributionText(item), "출처 표기를 복사했어요.")}>
               <Copy size={16} aria-hidden="true" /> 출처 표기 복사
             </button>
             <button type="button" className={`${RESOURCE_BUTTON} gap-2`} onClick={() => onSimilar(referenceSimilarQuery(item))}>
@@ -181,7 +181,7 @@ export function ReferenceDetailDialog({
           </div>
           <div className="mt-6 rounded-2xl border border-line bg-accent-soft/60 p-4 text-xs leading-6 text-fg-2">
             <p className="font-bold text-fg">이용 전 마지막 확인</p>
-            <p>Met의 공개 도메인·CC0 표시가 확인된 이미지입니다. 작품에 포함된 인물, 상표, 문화재 관련 권리나 맥락은 제작 목적에 맞게 별도로 검토하세요.</p>
+            <p>Met의 공개 도메인·CC0 표시가 확인된 이미지예요. 작품에 포함된 인물, 상표, 문화재 관련 권리나 맥락은 제작 목적에 맞게 별도로 검토하세요.</p>
           </div>
         </div>
       </div>
@@ -234,7 +234,7 @@ export function ReferenceComparisonDialog({
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">Visual comparison</p>
             <h2 id="reference-compare-title" className="mt-1 text-2xl font-bold text-fg">레퍼런스 비교 보드</h2>
-            <p className="mt-2 text-sm text-fg-2">형태·시대·재료·크기를 나란히 확인해 장면에 사용할 근거를 좁힙니다.</p>
+            <p className="mt-2 text-sm text-fg-2">형태·시대·재료·크기를 나란히 확인해 장면에 사용할 근거를 좁혀요.</p>
           </div>
           <button ref={closeRef} type="button" aria-label="닫기" onClick={onClose} className="grid size-11 shrink-0 place-items-center rounded-full border border-line bg-canvas text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
             <X size={19} aria-hidden="true" />

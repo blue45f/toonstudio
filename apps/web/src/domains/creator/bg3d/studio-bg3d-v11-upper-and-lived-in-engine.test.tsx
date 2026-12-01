@@ -189,7 +189,7 @@ describe("V11 방 치수·밀도·주요 설비 계약", () => {
       seed: 20261113,
       messiness: 0.4,
     };
-    expect(() => assembleBg3dV11RoomPipeline(spec)).toThrow("방보다 큽니다");
+    expect(() => assembleBg3dV11RoomPipeline(spec)).toThrow("방보다 커요");
     const upper = assembleBg3dV11UpperRoomPlacement(spec);
     const bounds = measureV11PrimitivesWorldBounds(upper.upperPrimitives);
     expect(upper.upperPrimitives).toHaveLength(4);
@@ -208,7 +208,7 @@ describe("V11 방 치수·밀도·주요 설비 계약", () => {
       { width: 6.4, depth: 5.2, wallHeight: 1 },
     ]) {
       expect(() => assembleBg3dV11UpperRoomPlacement({ ...spec, room })).toThrow(
-        "방보다 큽니다",
+        "방보다 커요",
       );
     }
   });
@@ -273,7 +273,7 @@ describe("V11 방 치수·밀도·주요 설비 계약", () => {
       { width: 6.4, depth: 5.2, wallHeight: 1.5 },
     ]) {
       expect(() => assembleBg3dV11RoomPipeline({ ...base, room })).toThrow(
-        "선택한 세트가 방보다 큽니다",
+        "선택한 세트가 방보다 커요",
       );
     }
     expect(() => assembleBg3dV11RoomPipeline({ ...base, seed: NaN })).toThrow(
@@ -357,7 +357,7 @@ describe("V11 패널 거부·상태·다국어 계약", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "하부 메인 클러스터" }), {
       target: { value: "classroom-front-locker-rig" },
     });
-    fireEvent.change(screen.getByRole("combobox", { name: "상부 페어링 설비 (천장·창호·간판)" }), {
+    fireEvent.change(screen.getByRole("combobox", { name: "상부 페어링 설비 (천장, 창호, 간판)" }), {
       target: { value: "ceiling-hvac-cassette-duct" },
     });
     const full = screen.getByRole("button", { name: "상·하부 세트 원클릭 배치" });

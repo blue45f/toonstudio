@@ -240,7 +240,7 @@ export function ProductionMonitoringSuite() {
             프로젝트 통합 모니터링 (피드백 · 버전 · 활동 감사 &amp; CSV 내보내기)
           </h3>
           <p style={{ margin: "0.15rem 0 0", fontSize: "0.78rem", color: "#475569" }}>
-            전체 회차·공정을 아우르는 피드백 전수 조사, 버전별 작업 시간·기여도 집계, 활동 로그 및 컬럼 맞춤 CSV 추출을 제공합니다.
+            전체 회차·공정을 아우르는 피드백 전수 조사, 버전별 작업 시간·기여도 집계, 활동 로그 및 컬럼 맞춤 CSV 추출을 제공해요.
           </p>
         </div>
 
@@ -316,7 +316,7 @@ export function ProductionMonitoringSuite() {
             data-testid="monitoring-search-input"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="회차·공정·작업자·내용 검색"
+            placeholder="회차, 공정, 작업자, 내용 검색"
             style={{ padding: "0.22rem 0.5rem", fontSize: "0.75rem", width: "13rem" }}
           />
 

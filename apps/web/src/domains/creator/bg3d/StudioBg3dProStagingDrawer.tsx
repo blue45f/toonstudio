@@ -342,12 +342,12 @@ export function StudioBg3dProStagingDrawer({
   return (
     <section
       data-testid="studio-bg3d-pro-staging-drawer"
-      aria-label="3D 연출·포즈·손그림 선화·조명 도구"
+      aria-label="3D 연출, 포즈, 손그림 선화·조명 도구"
       className="border-b border-line bg-panel px-3 py-2.5 text-xs text-fg [word-break:keep-all]"
     >
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <span className="font-semibold text-fg">
-          3D 연출·포즈·손그림 LT·조명 스위치보드
+          3D 연출, 포즈, 손그림 LT·조명 스위치보드
         </span>
         <button
           type="button"
@@ -561,7 +561,7 @@ export function StudioBg3dProStagingDrawer({
         >
           <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-fg">
             <span>Blender · SketchUp 고급 3D 모델링 (8종)</span>
-            <span className="text-[11px] text-fg-3">압출·스윕·베벨·대칭·불리언</span>
+            <span className="text-[11px] text-fg-3">압출, 스윕, 베벨, 대칭, 불리언</span>
           </summary>
           {modelingProOpen ? (
             <div className="border-t border-line p-2.5">

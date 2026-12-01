@@ -116,7 +116,7 @@ export const STUDIO_PAPER_PRESETS_V1 = Object.freeze({
   "watercolor-rough": freezeStudioPaperPresetV1({
     id: "watercolor-rough",
     nameKo: "수채 황목",
-    descriptionKo: "거친 펠트 결 + 가로 섬유 줄무늬. 과립·드라이브러시가 가장 강합니다.",
+    descriptionKo: "거친 펠트 결 + 가로 섬유 줄무늬. 과립·드라이브러시가 가장 강해요.",
     toothScale: 12,
     toothDepth: 0.8,
     fiberAnisotropy: { strength: 0.45, axisRadians: 0 },
@@ -126,7 +126,7 @@ export const STUDIO_PAPER_PRESETS_V1 = Object.freeze({
   "watercolor-hot-press": freezeStudioPaperPresetV1({
     id: "watercolor-hot-press",
     nameKo: "수채 세목",
-    descriptionKo: "롤러로 눌러 죽인 미세 결. 워시가 고르게 펴집니다.",
+    descriptionKo: "롤러로 눌러 죽인 미세 결. 워시가 고르게 펴져요.",
     toothScale: 4,
     toothDepth: 0.2,
     fiberAnisotropy: { strength: 0.15, axisRadians: 0 },
@@ -136,7 +136,7 @@ export const STUDIO_PAPER_PRESETS_V1 = Object.freeze({
   kent: freezeStudioPaperPresetV1({
     id: "kent",
     nameKo: "켄트지",
-    descriptionKo: "매끈한 제도·소묘지. 연필 미세 이빨만 남습니다.",
+    descriptionKo: "매끈한 제도·소묘지. 연필 미세 이빨만 남아요.",
     toothScale: 3,
     toothDepth: 0.14,
     fiberAnisotropy: { strength: 0.1, axisRadians: 0 },
@@ -146,7 +146,7 @@ export const STUDIO_PAPER_PRESETS_V1 = Object.freeze({
   "canvas-weave": freezeStudioPaperPresetV1({
     id: "canvas-weave",
     nameKo: "캔버스 직조",
-    descriptionKo: "씨실·날실 2축 직조 + 젯소 프라이밍. 얇은 유화가 직조를 드러냅니다.",
+    descriptionKo: "씨실·날실 2축 직조 + 젯소 프라이밍. 얇은 유화가 직조를 드러내요.",
     toothScale: 6,
     toothDepth: 0.4,
     fiberAnisotropy: { strength: 0.08, axisRadians: 0 },
@@ -168,7 +168,7 @@ export const STUDIO_PAPER_PRESETS_V1 = Object.freeze({
   printmaking: freezeStudioPaperPresetV1({
     id: "printmaking",
     nameKo: "판화지",
-    descriptionKo: "깊은 알갱이 이빨 + 성긴 골 반점. 목탄·콩테가 깊게 박힙니다.",
+    descriptionKo: "깊은 알갱이 이빨 + 성긴 골 반점. 목탄·콩테가 깊게 박혀요.",
     toothScale: 8,
     toothDepth: 0.88,
     fiberAnisotropy: { strength: 0.12, axisRadians: 0 },

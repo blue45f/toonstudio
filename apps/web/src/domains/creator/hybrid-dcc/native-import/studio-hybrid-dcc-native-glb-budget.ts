@@ -17,7 +17,7 @@ export function admitNativeGlbPrimitiveScanWork(previousWork: number, indices: n
   if (!Number.isSafeInteger(previousWork) || previousWork < 0 || !Number.isSafeInteger(indices) || indices < 3
     || ![4, 5, 6].includes(mode) || !Number.isSafeInteger(triangles) || !Number.isSafeInteger(maximum) || maximum < 0 || maximum > MAX_PRIMITIVE_SCAN_WORK
     || !Number.isSafeInteger(total) || total > maximum) {
-    reject("PRIMITIVE_SCAN_BUDGET", "장면의 반복 primitive 검증 작업이 편집 예산을 넘었습니다.");
+    reject("PRIMITIVE_SCAN_BUDGET", "장면의 반복 primitive 검증 작업이 편집 예산을 넘었어요.");
   }
   return total;
 }
@@ -26,14 +26,14 @@ export function admitNativeGlbPrimitiveScanWork(previousWork: number, indices: n
 export function admitNativeGlbOutputWork(previousBytes: number, vertices: number, corners: number, hasUv: boolean): number {
   if (!Number.isSafeInteger(vertices) || !Number.isSafeInteger(corners) || vertices < 0 || corners < 0 || corners % 3 !== 0
     || vertices > STUDIO_EDITABLE_MESH_LIMITS.maxVertices || corners > STUDIO_EDITABLE_MESH_LIMITS.maxEdges) {
-    reject("GEOMETRY_BUDGET", "개별 primitive의 참조 정점·생성 코너 수가 편집 메시 예산을 넘었습니다.");
+    reject("GEOMETRY_BUDGET", "개별 primitive의 참조 정점·생성 코너 수가 편집 메시 예산을 넘었어요.");
   }
   const bytes = estimateStudioNativeImportAssetBytes(vertices, corners, corners / 3, hasUv);
   const total = previousBytes + bytes;
   if (!Number.isSafeInteger(previousBytes) || previousBytes < 0 || !Number.isSafeInteger(total) || total > STUDIO_NATIVE_IMPORT_MAX_WORKING_BYTES) {
     reject(
       "OUTPUT_WORK_BUDGET",
-      `장면의 예상 메시 생성 작업이 ${formatStudioNativeImportFileLimit(STUDIO_NATIVE_IMPORT_MAX_WORKING_BYTES)} 예산을 넘었습니다.`,
+      `장면의 예상 메시 생성 작업이 ${formatStudioNativeImportFileLimit(STUDIO_NATIVE_IMPORT_MAX_WORKING_BYTES)} 예산을 넘었어요.`,
     );
   }
   return total;

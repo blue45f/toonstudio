@@ -89,7 +89,7 @@ export function MarketplaceBrushPublishShortcut({
       target.searchParams.set("returnTo", `${window.location.pathname}${window.location.search}`);
       window.location.assign(`${target.pathname}${target.search}`);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : r3c07StatusText("studio.panelStatus.r3c07.marketplaceBrushShortcut.draftFailed", "마켓 게시 초안을 만들지 못했습니다."));
+      setMessage(error instanceof Error ? error.message : r3c07StatusText("studio.panelStatus.r3c07.marketplaceBrushShortcut.draftFailed", "마켓 게시 초안을 만들지 못했어요."));
       setBusy(false);
     }
   };

@@ -147,7 +147,7 @@ describe("V11 실제 작업대 삽입·표시·영속화 계약", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "하부 메인 클러스터" }), {
       target: { value: "classroom-front-locker-rig" },
     });
-    fireEvent.change(screen.getByRole("combobox", { name: "상부 페어링 설비 (천장·창호·간판)" }), {
+    fireEvent.change(screen.getByRole("combobox", { name: "상부 페어링 설비 (천장, 창호, 간판)" }), {
       target: { value: "ceiling-hvac-cassette-duct" },
     });
     const before = createStudioBg3dHistorySnapshot(f.read());
@@ -224,7 +224,7 @@ describe("V11 실제 작업대 삽입·표시·영속화 계약", () => {
     )).toBe(true);
     for (const meta of STUDIO_BG3D_V11_UPPER_ARCHETYPES) {
       fireEvent.change(
-        screen.getByRole("combobox", { name: "상부 페어링 설비 (천장·창호·간판)" }),
+        screen.getByRole("combobox", { name: "상부 페어링 설비 (천장, 창호, 간판)" }),
         { target: { value: meta.id } },
       );
       fireEvent.click(

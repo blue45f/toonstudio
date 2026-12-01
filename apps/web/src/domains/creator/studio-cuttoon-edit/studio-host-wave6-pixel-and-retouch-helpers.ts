@@ -271,7 +271,7 @@ export function runStudioQueuedRasterRetouchReplayEffect({
       (element) => element.id === queued.targetId && element.type === "image",
     )
   ) {
-    setError("편집용 래스터 복사본이 바뀌어 첫 리터치 제스처를 적용하지 않았습니다.");
+    setError("편집용 래스터 복사본이 바뀌어 첫 리터치 제스처를 적용하지 않았어요.");
     return;
   }
   applyQueuedRasterRetouchReplayRef.current(queued);
@@ -402,7 +402,7 @@ export function runStudioCancelAdvancedFillColorDropPreview({
   advancedFillColorDropPreviewToleranceRef.current = null;
   if (hadPreviewWork) {
     setAdvancedFillPreview(null);
-    setAdvancedFillStatus("드래그가 취소되어 원래 허용 오차로 돌아갔습니다.");
+    setAdvancedFillStatus("드래그가 취소되어 원래 허용 오차로 돌아갔어요.");
   }
 }
 

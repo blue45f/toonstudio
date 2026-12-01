@@ -81,7 +81,7 @@ describe("CommunityScopePage", () => {
 
     expect(screen.getByRole("heading", { level: 1, name: "펜카페 커뮤니티" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "통합 커뮤니티로 이동" }).getAttribute("href")).toBe("/community");
-    expect(screen.getByText("번역·편집·연재 운영 노하우를 함께 정리합니다.")).toBeTruthy();
+    expect(screen.getByText("번역·편집·연재 운영 노하우를 함께 정리해요.")).toBeTruthy();
     expect(screen.getByTestId("scope-directory").textContent).toBe("pencafe");
   });
 

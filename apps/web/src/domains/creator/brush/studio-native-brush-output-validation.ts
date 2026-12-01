@@ -37,7 +37,7 @@ export function validateNativeBrushOutputPixels(
   const edge = (start: number, step: number, count: number) => {
     for (let at = start, i = 0; i < count; i += 1, at += step) {
       if (pixels[at] !== 0) {
-        throw new Error("브러시 자국이 변환 영역을 벗어나 결과를 적용하지 않았습니다. 더 작은 굵기로 다시 시도하세요.");
+        throw new Error("브러시 자국이 변환 영역을 벗어나 결과를 적용하지 않았어요. 더 작은 굵기로 다시 시도하세요.");
       }
     }
   };
@@ -48,5 +48,5 @@ export function validateNativeBrushOutputPixels(
   for (let at = 3; at < pixels.byteLength; at += 4) {
     if (pixels[at] !== 0) return;
   }
-  throw new Error("선택한 엔진이 빈 획을 반환하여 원본을 유지했습니다.");
+  throw new Error("선택한 엔진이 빈 획을 반환하여 원본을 유지했어요.");
 }

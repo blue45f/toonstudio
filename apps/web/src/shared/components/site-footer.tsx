@@ -61,7 +61,7 @@ export function SiteFooter() {
             <ToonStudioBrand wordmarkClassName="site-footer__wordmark" />
           </Link>
           <p className="site-footer__story [word-break:keep-all]">
-            <span>{bi("그리는 사람들을 위한 작업실 · 그리는 순간 이야기가 살아납니다", "A studio for people who draw · where stories come alive")}</span>
+            <span>{bi("그리는 사람들을 위한 작업실. 그리는 순간 이야기가 살아나요.", "A studio for people who draw · where stories come alive")}</span>
           </p>
           <Link href={make.href} className="site-footer__create min-h-11 [word-break:keep-all]">
             {siteNavigationText(make.label, locale)}<ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />

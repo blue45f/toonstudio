@@ -208,22 +208,22 @@ export function projectStudioLiveCollaborationAttention({
     return {
       tone: "bad",
       label: "복구 파일을 먼저 보존해 주세요",
-      detail: `서버 원고와 분리된 로컬 변경 ${(recovery?.updateCount ?? syncSnapshot?.pendingCount ?? 0).toLocaleString("ko-KR")}개가 있습니다.`,
+      detail: `서버 원고와 분리된 로컬 변경 ${(recovery?.updateCount ?? syncSnapshot?.pendingCount ?? 0).toLocaleString("ko-KR")}개가 있어요.`,
       target: "sync",
     };
   }
   if (syncSnapshot?.phase === "revoked") {
     return {
       tone: "bad",
-      label: "작품 접근 권한이 회수되었습니다",
-      detail: creatorSub2StatusText("studio.creatorSub2.status.live.center.revokedDetail", "원고 변경과 공유 연결을 중단하고 서버 상태를 다시 확인합니다."),
+      label: "작품 접근 권한이 회수됐어요",
+      detail: creatorSub2StatusText("studio.creatorSub2.status.live.center.revokedDetail", "원고 변경과 공유 연결을 중단하고 서버 상태를 다시 확인해요."),
       target: "sync",
     };
   }
   if (availability === "error" || availability === "unsupported") {
     return {
       tone: "bad",
-      label: availability === "unsupported" ? creatorSub2StatusText("studio.creatorSub2.status.live.center.unsupportedBrowser", "이 브라우저는 실시간 연결을 지원하지 않습니다") : "실시간 연결을 다시 확인해 주세요",
+      label: availability === "unsupported" ? creatorSub2StatusText("studio.creatorSub2.status.live.center.unsupportedBrowser", "이 브라우저는 실시간 연결을 지원하지 않아요") : "실시간 연결을 다시 확인해 주세요",
       detail: modeLabel(availability, mode),
       target: "sync",
     };
@@ -258,14 +258,14 @@ export function projectStudioLiveCollaborationAttention({
     return {
       tone: "cool",
       label: modeLabel(availability, mode),
-      detail: "연결이 준비되면 참여 탭과 협업 활동을 한곳에서 확인할 수 있습니다.",
+      detail: "연결이 준비되면 참여 탭과 협업 활동을 한곳에서 확인할 수 있어요.",
       target: "sync",
     };
   }
   if (peers.length === 0) {
     return {
       tone: "cool",
-      label: "다른 참여 탭을 기다리고 있습니다",
+      label: "다른 참여 탭을 기다리고 있어요",
       detail: "초대 링크를 공유하거나 같은 작품을 다른 탭에서 열어 연결 상태를 확인해 보세요.",
       target: "people",
     };
@@ -273,7 +273,7 @@ export function projectStudioLiveCollaborationAttention({
   return {
     tone: "good",
     label: `${(peers.length + 1).toLocaleString("ko-KR")}개 작업 탭 연결됨`,
-    detail: "원고 보호와 실시간 협업 상태가 정상입니다.",
+    detail: "원고 보호와 실시간 협업 상태가 정상이에요.",
     target: "people",
   };
 }
@@ -501,9 +501,9 @@ export function StudioLiveCollaborationCommandCenter({
           followingSessionId,
         })
       );
-      setCopyNotice("현재 협업 상태를 인계 요약으로 복사했습니다.");
+      setCopyNotice("현재 협업 상태를 인계 요약으로 복사했어요.");
     } catch {
-      setCopyNotice(creatorSub2StatusText("studio.creatorSub2.status.live.center.copySummaryFailed", "인계 요약을 복사하지 못했습니다. 브라우저 클립보드 권한을 확인해 주세요."));
+      setCopyNotice(creatorSub2StatusText("studio.creatorSub2.status.live.center.copySummaryFailed", "인계 요약을 복사하지 못했어요. 브라우저 클립보드 권한을 확인해 주세요."));
     } finally {
       setCopying(false);
       if (copyNoticeTimerRef.current !== null) clearTimeout(copyNoticeTimerRef.current);
@@ -733,7 +733,7 @@ export function StudioLiveCollaborationCommandCenter({
             </ul>
           ) : (
             <p className="mt-2 rounded-xl border border-dashed border-line px-3 py-4 text-center text-xs leading-relaxed text-fg-3">
-              {creatorSub2StatusText("studio.creatorSub2.status.live.center.peersEmpty", "현재 필터와 일치하는 참여 탭이 없습니다.")}
+              {creatorSub2StatusText("studio.creatorSub2.status.live.center.peersEmpty", "현재 필터와 일치하는 참여 탭이 없어요.")}
             </p>
           )}
         </div>

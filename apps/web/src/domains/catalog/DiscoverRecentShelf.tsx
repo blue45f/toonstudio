@@ -24,7 +24,7 @@ export function DiscoverRecentShelf() {
   const recentPath = key ? `/api/titles?ids=${encodeURIComponent(key)}` : null;
   const apiState = useApiResource<{ readonly items?: readonly Title[] }>(
     recentPath,
-    bt("최근 본 작품을 불러오지 못했습니다.", "Couldn't load recently viewed stories."),
+    bt("최근 본 작품을 불러오지 못했어요.", "Couldn't load recently viewed stories."),
   );
   const { data, loading, error, reload } = useLocalCatalogFallback(recentPath, apiState);
   const titles = orderTitlesByIds(ids, data?.items ?? []);

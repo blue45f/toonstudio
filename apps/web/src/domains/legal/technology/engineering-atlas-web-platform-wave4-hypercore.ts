@@ -24,11 +24,11 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WAVE4_HYPERCORE: readonly Engineerin
         "Concurrent high-res canvas rendering and AudioToon playback suffer from worker clone copies, WASM worker hangs, audio-to-GPU clock drift and first-use WGSL compile hitches.",
       ),
       t(
-        "wasm-worker-slab-pool.ts 는 11단계(64B..64KiB) 2의 거듭제곱 슬랩 아레나(O(1) 대여/반납·단편화 계측)와 32바이트 제로카피 IPC 링 디스크립터 위에 우선순위 Work-Stealing·큐 배압·장애 워커 자동 재생성(Recycle) 풀을 올렸고, scheduleHeterogeneousComputeDag 는 전송 대역폭까지 반영해 WASM64 SIMD 와 WebGPU 사이에 커널을 배정합니다.",
+        "wasm-worker-slab-pool.ts는 11단계(64B..64KiB) 2의 거듭제곱 슬랩 아레나(O(1) 대여/반납·단편화 계측)와 32바이트 제로카피 IPC 링 디스크립터 위에 우선순위 Work-Stealing·큐 배압·장애 워커 자동 재생성(Recycle) 풀을 올렸고, scheduleHeterogeneousComputeDag는 전송 대역폭까지 반영해 WASM64 SIMD와 WebGPU 사이에 커널을 배정합니다.",
         "wasm-worker-slab-pool.ts pairs an 11-class (64 B–64 KiB) O(1) slab arena and 32-byte zero-copy IPC descriptor ring with a work-stealing, backpressured, auto-recycling WASM pool, complemented by scheduleHeterogeneousComputeDag across WASM64 and WebGPU.",
       ),
       t(
-        "webgpu-webaudio-sab-sync.ts 의 WebGpuWebAudioSabSyncBridge 는 Seqlock 공유 메모리 위에서 48kHz 샘플과 120Hz 프레임을 디지털 PI PLL 로 동기화하고, OnDeviceShaderPrewarmer 는 백트래킹 없는 O(N) WGSL 특징 스캔과 온디바이스 Ridge 회귀로 유휴 예산 안에서만 파이프라인을 선행 컴파일합니다(Current: 단위 검증 완료·0B 초기 번들, Target: 오디오툰·브러시 부트 파이프라인 연결).",
+        "webgpu-webaudio-sab-sync.ts의 WebGpuWebAudioSabSyncBridge는 Seqlock 공유 메모리 위에서 48kHz 샘플과 120Hz 프레임을 디지털 PI PLL로 동기화하고, OnDeviceShaderPrewarmer는 백트래킹 없는 O(N) WGSL 특징 스캔과 온디바이스 Ridge 회귀로 유휴 예산 안에서만 파이프라인을 선행 컴파일합니다(Current: 단위 검증 완료·0B 초기 번들, Target: 오디오툰·브러시 부트 파이프라인 연결).",
         "WebGpuWebAudioSabSyncBridge phase-locks 48 kHz audio to 120 Hz GPU frames via a Seqlock SAB PI-PLL, while OnDeviceShaderPrewarmer uses O(N) WGSL feature scan + Ridge regression to pre-compile shaders within idle budgets (Current: unit-verified, 0 B eager; Target: runtime boot wiring).",
       ),
     ],
@@ -47,7 +47,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WAVE4_HYPERCORE: readonly Engineerin
         "Proposed composition of kernel routing, shared-memory workers, phase locking and shader prewarm planning.",
       ),
       alt: t(
-        "위에서부터 이기종 컴퓨트 DAG 스케줄러가 WASM64 SIMD 와 WebGPU 로 작업을 나누고, 비동기 WASM 워커 풀이 64B..64KiB 슬랩 아레나와 제로카피 링을 통해 실행하며, 아래에서 SAB 디지털 PLL 브리지와 온디바이스 Ridge 셰이더 프리워머가 프레임 지연을 막습니다.",
+        "위에서부터 이기종 컴퓨트 DAG 스케줄러가 WASM64 SIMD와 WebGPU로 작업을 나누고, 비동기 WASM 워커 풀이 64B..64KiB 슬랩 아레나와 제로카피 링으로 실행하며, 아래에서 SAB 디지털 PLL 브리지와 온디바이스 Ridge 셰이더 프리워머가 프레임 지연을 막습니다.",
         "Top to bottom: the heterogeneous DAG scheduler splits work across WASM64 SIMD and WebGPU, the async worker pool executes over a 64 B–64 KiB slab arena and zero-copy IPC ring, and the SAB PLL bridge plus Ridge shader prewarmer prevent frame hitches.",
       ),
       layers: [
@@ -94,7 +94,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WAVE4_HYPERCORE: readonly Engineerin
           ["}"],
         ]),
         explain: t(
-          "실제 WebGpuWebAudioSabSyncBridge 는 홀수/짝수 시퀀스 카운터(Seqlock)로 찢김 없는 오디오 샘플 시각과 비트 RMS 를 읽어 GPU 서브프레임 보간 알파를 산출합니다.",
+          "실제 WebGpuWebAudioSabSyncBridge는 홀수/짝수 시퀀스 카운터(Seqlock)로 찢김 없는 오디오 샘플 시각과 비트 RMS를 읽어 GPU 서브프레임 보간 알파를 산출합니다.",
           "WebGpuWebAudioSabSyncBridge reads tear-free audio sample timestamps and beat RMS via a Seqlock to compute GPU subframe alpha.",
         ),
         source: "apps/web/src/domains/creator/wasm64-wave4-hypercore/webgpu-webaudio-sab-sync.ts",
@@ -106,7 +106,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WAVE4_HYPERCORE: readonly Engineerin
         title: "MDN · SharedArrayBuffer & Atomics",
         url: "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/SharedArrayBuffer",
         kind: "docs",
-        note: t("워커·오디오·렌더 스레드 간 제로카피 공유 메모리 표준", "Zero-copy shared memory across worker, audio and render threads"),
+        note: t("워커, 오디오, 렌더 스레드 간 제로카피 공유 메모리 표준", "Zero-copy shared memory across worker, audio and render threads"),
       },
       {
         title: "MDN · AudioWorkletGlobalScope",
@@ -127,7 +127,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WAVE4_HYPERCORE: readonly Engineerin
       ),
       questions: [
         {
-          question: t("COOP/COEP 격리가 없는 임베드 환경에서는 SAB 브리지와 슬랩 풀이 깨지나요?", "Do the SAB bridge and slab pool break without COOP/COEP isolation?"),
+          question: t("COOP/COEP 격리가 없는 임베드 환경에서는 SAB 브리지와 슬랩 풀이 깨집니까?", "Do the SAB bridge and slab pool break without COOP/COEP isolation?"),
           answer: t(
             "아닙니다. 두 모듈 모두 SharedArrayBuffer 생성 불가 시 동일한 바이트 오프셋 레이아웃을 가진 표준 ArrayBuffer 경로로 자동 폴백합니다.",
             "No—both modules automatically fall back to an identical byte-layout ArrayBuffer path when SharedArrayBuffer is unavailable.",

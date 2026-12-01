@@ -163,7 +163,7 @@ describe("AssistAltTextDialog", () => {
 
       const alert = await screen.findByRole("alert");
       expect(alert.closest("footer")).toBeTruthy();
-      expect(alert.textContent).toContain("중복 실행을 막기 위해 이 요청은 다시 보내지 않아요.");
+      expect(alert.textContent).toContain("중복 실행을 막으려고 이 요청은 다시 보내지 않아요.");
       expect(run.disabled).toBe(true);
       expect(run.getAttribute("aria-describedby")).toBe(alert.id);
       fireEvent.click(run);
@@ -211,7 +211,7 @@ describe("AssistAltTextDialog", () => {
 
       const preflight = document.querySelector("[data-claude-preflight]") as HTMLElement;
       expect(within(preflight).getByText("Claude Opus 5.5")).toBeTruthy();
-      expect(within(preflight).getByText(/이 브라우저 → Anthropic/)).toBeTruthy();
+      expect(within(preflight).getByText(/이 브라우저에서 내 Anthropic API 키로 Anthropic에 바로 보내요/)).toBeTruthy();
       expect(within(preflight).getByText("아직 이미지가 없어요. 올리면 크기와 용량이 여기에 보여요.")).toBeTruthy();
       expect(within(preflight).getByText("한 줄 대체 텍스트와 상세 설명")).toBeTruthy();
     });

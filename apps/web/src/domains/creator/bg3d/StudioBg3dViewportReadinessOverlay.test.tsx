@@ -76,7 +76,7 @@ describe("3D 배경 렌더러 초기화 시간", () => {
     gpu.stage("waiting-for-frame", true);
     act(() => vi.advanceTimersByTime(60_000));
     expect(gpu.reportRendererFailure).not.toHaveBeenCalled();
-    expect(gpu.view.getByText("장면의 첫 화면을 그리고 있습니다…")).toBeTruthy();
+    expect(gpu.view.getByText("장면의 첫 화면을 그리고 있어요…")).toBeTruthy();
     gpu.ready();
     expect(gpu.view.queryByRole("status")).toBeNull();
   });
@@ -89,7 +89,7 @@ describe("3D 배경 렌더러 초기화 시간", () => {
     expect(viewport.setPreference).toHaveBeenCalledWith("webgl2", true);
     viewport.stage("waiting-for-frame", true);
     act(() => vi.advanceTimersByTime(40_000));
-    expect(viewport.view.getByText("장면의 첫 화면을 그리고 있습니다…")).toBeTruthy();
+    expect(viewport.view.getByText("장면의 첫 화면을 그리고 있어요…")).toBeTruthy();
     viewport.ready();
     act(() => vi.advanceTimersByTime(90_000));
     expect(viewport.reportRendererFailure).not.toHaveBeenCalled();

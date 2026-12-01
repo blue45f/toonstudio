@@ -3,7 +3,7 @@ import { hasStudioBg3dSixPassImageMarker } from "./studio-bg3d-six-pass-persiste
 import { studioBg3dSixPassManifestHash } from "./studio-bg3d-six-pass-manifest-hash";
 import type { PageState } from "../../../studio-page-state";
 
-const REASON = "6패스 원본의 그룹·역할·픽셀을 직접 교체할 수 없습니다. 3D 재캡처나 원본을 유지한 정적 복사본을 사용해 주세요.";
+const REASON = "6패스 원본의 그룹·역할·픽셀을 직접 교체할 수 없어요. 3D 재캡처나 원본을 유지한 정적 복사본을 사용해 주세요.";
 /** 본문 입장은 별도 권위가 담당한다. 동기 편집에서는 불변 metadata 결박만 검사한다. */
 export function studioBg3dSixPassEditReason(before: PageState | undefined, next: PageState): string | null {
   const remaining = new Map(next.elements.map((element) => [element.id, element]));

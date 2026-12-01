@@ -71,7 +71,7 @@ const TYPE_METAS: Record<StudioOfficeZoneType, StudioOfficeZoneTypeMeta> = {
   },
   "event-hall": {
     type: "event-hall", labelKo: "이벤트홀", labelEn: "Event Hall",
-    descriptionKo: "발표·상영·타운홀 미팅이 열리는 큰 열린 공간이에요.",
+    descriptionKo: "발표, 상영, 타운홀 미팅이 열리는 큰 열린 공간이에요.",
     descriptionEn: "A large open space for talks, screenings and town-hall meetings.",
     displayKind: "spotlight", minimapFill: "#fff3d6", minimapStroke: "#e8a13c",
   },
@@ -101,7 +101,7 @@ const TYPE_METAS: Record<StudioOfficeZoneType, StudioOfficeZoneTypeMeta> = {
   },
   studio: {
     type: "studio", labelKo: "스튜디오", labelEn: "Studio",
-    descriptionKo: "녹화·라이브·제작이 이뤄지는 스튜디오예요. 작업 중 방해를 자제해요.",
+    descriptionKo: "녹화, 라이브, 제작이 이뤄지는 스튜디오예요. 작업 중 방해를 자제해요.",
     descriptionEn: "A studio for recording, live sessions and production. Please avoid interruptions during work.",
     displayKind: "spotlight", minimapFill: "#ffeef4", minimapStroke: "#e86a9a",
   },
@@ -509,7 +509,7 @@ export const STUDIO_DEFAULT_OFFICE_ZONES: readonly StudioOfficeZone[] = Object.f
   }),
   zone({
     id: "zone-event-hall", type: "event-hall", labelKo: "이벤트홀", labelEn: "Event Hall",
-    descriptionKo: "발표·상영·타운홀 미팅이 열리는 큰 열린 공간이에요.",
+    descriptionKo: "발표, 상영, 타운홀 미팅이 열리는 큰 열린 공간이에요.",
     descriptionEn: "A large open space for talks, screenings and town-hall meetings.",
     x: 640, y: 590, width: 280, height: 220, roomId: "live",
     rules: [
@@ -569,7 +569,7 @@ export const STUDIO_DEFAULT_OFFICE_ZONES: readonly StudioOfficeZone[] = Object.f
   }),
   zone({
     id: "zone-studio", type: "studio", labelKo: "스튜디오", labelEn: "Studio",
-    descriptionKo: "녹화·라이브·제작이 이뤄지는 스튜디오예요.",
+    descriptionKo: "녹화, 라이브, 제작이 이뤄지는 스튜디오예요.",
     descriptionEn: "A studio for recording, live sessions and production.",
     x: 340, y: 300, width: 290, height: 230, roomId: "drawing",
     rules: [

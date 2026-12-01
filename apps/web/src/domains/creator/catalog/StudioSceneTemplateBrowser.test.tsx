@@ -39,7 +39,7 @@ describe("native scene browser", () => {
     const h = setup(vi.fn(async () => { throw new Error("failed"); }));
     fireEvent.click(screen.getByRole("button", { name: "고백 장면 구성 미리보기" }));
     fireEvent.click(screen.getByRole("button", { name: "장면 추가" }));
-    await waitFor(() => expect(screen.getByText(/장면을 추가하지 못했습니다/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/장면을 추가하지 못했어요/)).toBeTruthy());
     expect(screen.getByRole("dialog")).toBeTruthy();
     expect((await h.repository.load("scenes")).recentIds).toEqual([]);
   });
@@ -56,7 +56,7 @@ describe("native scene browser", () => {
   });
   it("restores full catalog from an empty filtered search", () => {
     setup(); fireEvent.change(screen.getByRole("searchbox"), { target: { value: "없는소재-999" } });
-    expect(screen.getByText("조건에 맞는 장면이 없습니다")).toBeTruthy();
+    expect(screen.getByText("조건에 맞는 장면이 없어요")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "전체 장면 보기" }));
     expect(screen.getByRole("button", { name: "고백 장면 구성 미리보기" })).toBeTruthy();
   });

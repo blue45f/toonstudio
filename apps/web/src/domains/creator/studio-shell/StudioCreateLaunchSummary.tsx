@@ -65,7 +65,7 @@ export function StudioCreateLaunchSummary({
       </p>
       <p data-studio-create-next-step="true" role="status" aria-atomic="true" className="mb-3 text-sm font-semibold text-fg">{creating ? bt("프로젝트 만드는 중…", "Creating project…") : nextStepLabel}</p>
       <p className="rounded-xl bg-panel/60 px-3 py-2.5 text-xs leading-5 text-fg-2">
-        {bt("작업은 이 기기에 자동 저장됩니다. 팀 공유와 클라우드 백업은 작업 중 언제든 연결할 수 있어요.", "Your work is autosaved on this device. Team sharing and cloud backup can be connected later.")}
+        {bt("작업은 이 기기에 자동 저장돼요. 팀 공유와 클라우드 백업은 작업 중 언제든 연결할 수 있어요.", "Your work is autosaved on this device. Team sharing and cloud backup can be connected later.")}
       </p>
       <DisabledReason id={CREATE_DISABLED_REASON_ID} visible={!titleReady} className="mt-3">
         {bt("프로젝트 이름을 입력해 주세요.", "Enter a project name.")}

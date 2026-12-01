@@ -61,7 +61,7 @@ export function useStudioVirtualSpaceMegaphone(
     canBroadcast,
     start: async (scope, options = {}) => {
       if (!canBroadcast) {
-        session.fail("메가폰 방송 권한이 없습니다. / No megaphone permission.");
+        session.fail("메가폰 방송 권한이 없어요. / No megaphone permission.");
         return;
       }
       if (options.shareScreen === true) {

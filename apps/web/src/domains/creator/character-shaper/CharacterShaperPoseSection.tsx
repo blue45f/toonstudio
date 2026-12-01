@@ -214,7 +214,7 @@ export function CharacterShaperPoseSection({
 
       <Section
         title="2인·군상 상호작용 씬 (상황별 포즈 팩)"
-        hint="로맨스·액션·학원·오피스 2인 대치와 3인 히어로 구도를 한 번에 배치합니다."
+        hint="로맨스, 액션, 학원, 오피스 2인 대치와 3인 히어로 구도를 한 번에 배치해요."
         collapsible
         defaultOpen={false}
       >

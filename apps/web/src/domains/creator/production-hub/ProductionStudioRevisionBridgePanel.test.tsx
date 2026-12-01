@@ -132,7 +132,7 @@ describe("ProductionStudioRevisionBridgePanel", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(/기능 미리보기에서는 실제 Studio 서버 정본을 변경하지 않습니다/u)).toBeTruthy();
+    expect(screen.getByText(/기능 미리보기에서는 실제 Studio 서버 정본을 변경하지 않아요/u)).toBeTruthy();
     expect(projectGraph.loadByWork).not.toHaveBeenCalled();
   });
 });

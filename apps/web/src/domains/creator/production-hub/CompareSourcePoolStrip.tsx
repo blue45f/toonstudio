@@ -150,7 +150,7 @@ export function CompareSourcePoolStrip({
         })}
         {items.length === 0 ? (
           <li className="text-xs text-fg-3">
-            {bt("아직 소스가 없습니다. 현재 원고 버전은 자동으로 들어갑니다.", "No sources yet. Current manuscript versions are added automatically.")}
+            {bt("아직 소스가 없어요. 현재 원고 버전은 자동으로 들어가요.", "No sources yet. Current manuscript versions are added automatically.")}
           </li>
         ) : null}
       </ul>

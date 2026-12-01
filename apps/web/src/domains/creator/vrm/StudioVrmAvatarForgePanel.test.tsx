@@ -260,7 +260,7 @@ describe("StudioVrmAvatarForgePanel body creator", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "체형" }));
     expect(screen.getByRole("alert").textContent).toContain(
-      "아바타 조형을 잠시 중단했습니다.",
+      "아바타 조형을 잠시 중단했어요.",
     );
     fireEvent.click(screen.getByRole("tab", { name: "헤어" }));
     expect((screen.getByRole("button", { name: "숏" }) as HTMLButtonElement).disabled).toBe(true);

@@ -69,7 +69,7 @@ describe("service worker update safety prompt", () => {
 
     renderStudioServiceWorkerUpdatePrompt(onApply);
     const prompt = promptParts();
-    expect(prompt.title.textContent).toContain("저장과 동기화가 끝난 뒤");
+    expect(prompt.title.textContent).toContain("저장과 동기화가 끝나면");
     expect(prompt.description.textContent).toContain("12개");
     fireEvent.click(prompt.apply);
     expect(onApply).not.toHaveBeenCalled();

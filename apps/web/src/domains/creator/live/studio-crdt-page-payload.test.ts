@@ -86,15 +86,15 @@ describe("lightweight page payload admission", () => {
   });
 
   const invalidPagePropertyCases: { props: StudioCrdtJsonObject; message: string }[] = [
-    { props: { bgGrad: false, note: false }, message: "페이지 그라데이션이 올바르지 않습니다." },
-    { props: { note: false, hideMaster: "bad" }, message: "페이지의 note 값이 올바르지 않습니다." },
-    { props: { hideMaster: "bad", paperGrainVisible: "bad" }, message: "페이지 마스터 표시 값이 올바르지 않습니다." },
-    { props: { paperGrainVisible: "bad", paperSurface: null }, message: "페이지 종이 결 표시 값이 올바르지 않습니다." },
-    { props: { paperSurface: null, layerComps: null }, message: "페이지 종이 표면 설정이 올바르지 않습니다." },
-    { props: { layerComps: null, drawingAssist: null }, message: "페이지 레이어 보기 정보가 올바르지 않습니다." },
-    { props: { drawingAssist: null, note: "한".repeat(3000) }, message: "페이지 드로잉 보조 설정이 손상되었거나 지원하지 않는 버전입니다." },
-    { props: { drawingPractice: null, note: "한".repeat(3000) }, message: "페이지 따라 그리기 설정이 손상되었거나 지원하지 않는 버전입니다." },
-    { props: { note: "한".repeat(3000) }, message: "페이지 정보가 실시간 동기화 8KiB 한도를 초과했습니다." },
+    { props: { bgGrad: false, note: false }, message: "페이지 그라데이션이 올바르지 않아요." },
+    { props: { note: false, hideMaster: "bad" }, message: "페이지의 note 값이 올바르지 않아요." },
+    { props: { hideMaster: "bad", paperGrainVisible: "bad" }, message: "페이지 마스터 표시 값이 올바르지 않아요." },
+    { props: { paperGrainVisible: "bad", paperSurface: null }, message: "페이지 종이 결 표시 값이 올바르지 않아요." },
+    { props: { paperSurface: null, layerComps: null }, message: "페이지 종이 표면 설정이 올바르지 않아요." },
+    { props: { layerComps: null, drawingAssist: null }, message: "페이지 레이어 보기 정보가 올바르지 않아요." },
+    { props: { drawingAssist: null, note: "한".repeat(3000) }, message: "페이지 드로잉 보조 설정이 손상되었거나 지원하지 않는 버전이에요." },
+    { props: { drawingPractice: null, note: "한".repeat(3000) }, message: "페이지 따라 그리기 설정이 손상되었거나 지원하지 않는 버전이에요." },
+    { props: { note: "한".repeat(3000) }, message: "페이지 정보가 실시간 동기화 8KiB 한도를 초과했어요." },
   ];
 
   it.each(invalidPagePropertyCases)(
@@ -168,7 +168,7 @@ describe("shared CRDT JSON normalization", () => {
       first: Array.from({ length: 2047 }, () => null),
       second: Array.from({ length: 2047 }, () => null),
     };
-    expect(() => cloneJsonObject(overLimit)).toThrow("장면 확장 데이터가 허용 범위를 벗어났습니다.");
+    expect(() => cloneJsonObject(overLimit)).toThrow("장면 확장 데이터가 허용 범위를 벗어났어요.");
     expect(cloneJsonObject(exactLimit)).toEqual(exactLimit);
   });
 });

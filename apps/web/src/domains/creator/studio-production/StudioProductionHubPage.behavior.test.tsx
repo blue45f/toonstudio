@@ -198,7 +198,7 @@ describe("production hub durable user operations", () => {
     storage.kvSet.mockRejectedValueOnce("storage disconnected");
     mount(); await saved();
     fireEvent.click(screen.getByRole("button", { name: "완료" }));
-    await screen.findByText("제작 운영 데이터를 저장하지 못했습니다.");
+    await screen.findByText("제작 운영 데이터를 저장하지 못했어요.");
     expect(row()).toEqual(original);
     expect(screen.queryByText("작업 상태를 갱신했습니다.")).toBeNull();
   });
@@ -259,7 +259,7 @@ describe("production hub durable user operations", () => {
     await screen.findByText("샘플 · 저장 안 함");
     fireEvent.click(screen.getByRole("button", { name: "의견 추가" }));
     await screen.findByRole("heading", { name: "새 로컬 검수 항목" });
-    expect(screen.getByText(/데모 변경은 저장되지 않습니다/)).toBeTruthy();
+    expect(screen.getByText(/데모 변경은 저장되지 않아요/)).toBeTruthy();
     expect(storage.kvSet).not.toHaveBeenCalled();
     for (const extra of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { repeat: true }, { keyCode: 229 }]) {
       fireEvent.keyDown(window, { altKey: true, key: "1", ...extra });

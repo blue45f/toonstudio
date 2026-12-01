@@ -62,7 +62,7 @@ export function BoardHeader({
                 {productionText("개")}
               </span>
             </p>
-            <p className="text-xs text-fg-3">{total ? bt(`${completion}% 완료 · 보관 제외`, `${completion}% done · excl. archived`) : bt("아직 진행할 작업이 없습니다", "Nothing in progress yet")}</p>
+            <p className="text-xs text-fg-3">{total ? bt(`${completion}% 완료 · 보관 제외`, `${completion}% done · excl. archived`) : bt("아직 진행할 작업이 없어요", "Nothing in progress yet")}</p>
           </div>
           <progress
             aria-label={productionText("작업 완료율")}
@@ -98,7 +98,7 @@ export function BoardHeader({
         {!profile ? (
           <p className="w-full text-xs leading-5 text-fg-2">
             {productionText(
-              "공정 설정을 저장하면 회차별 작업 자동 구성과 동시 진행 제한을 사용할 수 있습니다. 기존 작업은 그대로 유지됩니다.",
+              "공정 설정을 저장하면 회차별 작업 자동 구성과 동시 진행 제한을 사용할 수 있어요. 기존 작업은 그대로 유지돼요.",
             )}
           </p>
         ) : null}

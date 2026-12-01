@@ -76,7 +76,7 @@ async function renderBar(session: SessionContextValue, onOpenAcquisition = vi.fn
   );
   fireEvent.scroll(window);
   await waitFor(() => {
-    expect(screen.getByRole("button", { name: /내 에셋에 추가/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /내 소재에 추가/ })).toBeTruthy();
   });
   return { ...utils, onOpenAcquisition };
 }
@@ -86,7 +86,7 @@ describe("MarketDetailStickyBar 게스트 사전 고지", () => {
     const { onOpenAcquisition } = await renderBar(GUEST);
 
     expect(screen.getByText("로그인 필요")).toBeTruthy();
-    const acquireButton = screen.getByRole("button", { name: /내 에셋에 추가/ });
+    const acquireButton = screen.getByRole("button", { name: /내 소재에 추가/ });
     expect(acquireButton.getAttribute("aria-describedby"))
       .toBe(MARKET_GUEST_LOGIN_NOTICE_STICKY_ID);
     expect(document.getElementById(MARKET_GUEST_LOGIN_NOTICE_STICKY_ID)?.textContent)
@@ -113,7 +113,7 @@ describe("MarketDetailStickyBar 게스트 사전 고지", () => {
     await renderBar(SIGNED_IN);
 
     expect(screen.queryByText("로그인 필요")).toBeNull();
-    const acquireButton = screen.getByRole("button", { name: /내 에셋에 추가/ });
+    const acquireButton = screen.getByRole("button", { name: /내 소재에 추가/ });
     expect(acquireButton.getAttribute("aria-describedby")).toBeNull();
   });
 });

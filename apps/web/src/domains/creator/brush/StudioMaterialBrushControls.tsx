@@ -76,17 +76,17 @@ export function StudioMaterialBrushControls({ material, programSet, currentSnaps
       const key = `toonstudio.brush-program-v6:${encodeURIComponent(`brush:${editorId}`)}`;
       const serialized = serializeBrushStudioV6Authoring(program);
       window.localStorage.setItem(key, serialized);
-      if (window.localStorage.getItem(key) !== serialized) throw new Error(t("studio.brushCanvasStatus.brush.materialSaveMismatch", "편집 설정의 저장 결과가 일치하지 않습니다."));
+      if (window.localStorage.getItem(key) !== serialized) throw new Error(t("studio.brushCanvasStatus.brush.materialSaveMismatch", "편집 설정의 저장 결과가 일치하지 않아요."));
       navigate(`/studio/assets/brushes/${editorId}/edit`);
     } catch (error) {
-      setNotice(t("studio.brushCanvasStatus.brush.materialTransferFailed", { detail: error instanceof Error ? error.message : t("studio.brushCanvasStatus.brush.materialSettingsKept", "현재 원고 설정은 유지됩니다.") }, "브러시 편집기로 설정을 전달하지 못했습니다. {detail}"));
+      setNotice(t("studio.brushCanvasStatus.brush.materialTransferFailed", { detail: error instanceof Error ? error.message : t("studio.brushCanvasStatus.brush.materialSettingsKept", "현재 원고 설정은 유지돼요.") }, "브러시 편집기로 설정을 전달하지 못했어요. {detail}"));
     }
   };
 
   return <section className="space-y-3 rounded-2xl border border-line bg-card/35 p-3" aria-label="커스텀 재료 브러시 설정">
     <div className="rounded-xl border border-line bg-raised/60 p-3">
       <h3 className="text-sm font-bold text-fg">{label}</h3>
-      <p className="mt-1 text-xs leading-5 text-fg-3">다음 획부터 반영됩니다. 크기·기본 색·불투명도는 브러시의 기본 도구 설정에서 조절하세요.</p>
+      <p className="mt-1 text-xs leading-5 text-fg-3">다음 획부터 반영돼요. 크기·기본 색·불투명도는 브러시의 기본 도구 설정에서 조절하세요.</p>
     </div>
     <StudioBrushTopologyControls material={material} onChange={(next) => onChange({ ...programSet, material: next })} />
     <div className="space-y-2">

@@ -671,7 +671,7 @@ export function StudioCommentsPanel({
       return;
     }
     if (!isAnchorValid(composerAnchor)) {
-      setError(frozenStatusText("studio.frozenStatus.comments.anchorDeleted", "댓글을 연결한 위치가 삭제되었습니다. 새 위치를 선택해 주세요."));
+      setError(frozenStatusText("studio.frozenStatus.comments.anchorDeleted", "댓글을 연결한 위치가 삭제됐어요. 새 위치를 선택해 주세요."));
       return;
     }
     const payloadSignature = JSON.stringify([
@@ -909,16 +909,16 @@ export function StudioCommentsPanel({
   };
 
   let emptyTitle = frozenStatusText("studio.frozenStatus.comments.emptyDefault", "이 조건에 맞는 댓글이 없어요");
-  let emptyDescription = frozenStatusText("studio.frozenStatus.comments.emptyDefaultDesc", "필터를 바꾸거나 새 댓글을 등록하면 여기에 표시됩니다.");
+  let emptyDescription = frozenStatusText("studio.frozenStatus.comments.emptyDefaultDesc", "필터를 바꾸거나 새 댓글을 등록하면 여기에 표시돼요.");
   if (normalizedQuery) {
     emptyTitle = frozenStatusText("studio.frozenStatus.comments.emptySearch", "검색 결과가 없어요");
     emptyDescription = frozenStatusText("studio.frozenStatus.comments.emptySearchDesc", "다른 작성자 이름이나 댓글 문구로 다시 검색해 보세요.");
   } else if (filter === "mine") {
     emptyTitle = frozenStatusText("studio.frozenStatus.comments.emptyMine", "나와 관련된 댓글이 없어요");
-    emptyDescription = frozenStatusText("studio.frozenStatus.comments.emptyMineDesc", "내가 작성·답글·담당·멘션된 댓글을 한곳에 모아 보여 드립니다.");
+    emptyDescription = frozenStatusText("studio.frozenStatus.comments.emptyMineDesc", "내가 쓰거나 답글을 단 댓글, 내가 담당하거나 멘션된 댓글을 한곳에 모아 보여 드려요.");
   } else if (filter === "unread") {
     emptyTitle = frozenStatusText("studio.frozenStatus.comments.emptyUnreadTitle", "새 피드백을 모두 확인했어요");
-    emptyDescription = frozenStatusText("studio.frozenStatus.comments.emptyUnreadDesc", "새 댓글이나 답글이 도착하면 여기에 모아 보여 드립니다.");
+    emptyDescription = frozenStatusText("studio.frozenStatus.comments.emptyUnreadDesc", "새 댓글이나 답글이 도착하면 여기에 모아 보여 드려요.");
   } else if (filter === "current" && !activeAnchor) {
     emptyTitle = frozenStatusText("studio.frozenStatus.comments.emptyCurrent", "선택한 위치가 없어요");
     emptyDescription = frozenStatusText("studio.frozenStatus.comments.emptyCurrentDesc", "캔버스에서 페이지, 컷 또는 요소를 선택하거나 전체 댓글을 확인하세요.");
@@ -1470,14 +1470,14 @@ export function StudioCommentsPanel({
                   && studioCommentActorsRepresentSamePerson(thread.assignee, currentActor)
                 );
                 const taskConversionDisabledReason = isReadOnlyArchive
-                  ? frozenStatusText("studio.frozenStatus.comments.taskReadOnly", "읽기 전용 보관 댓글은 작업으로 전환할 수 없습니다.")
+                  ? frozenStatusText("studio.frozenStatus.comments.taskReadOnly", "읽기 전용 보관 댓글은 작업으로 전환할 수 없어요.")
                   : thread.resolved
-                    ? frozenStatusText("studio.frozenStatus.comments.taskResolved", "해결된 댓글은 다시 연 뒤 작업으로 전환할 수 있습니다.")
+                    ? frozenStatusText("studio.frozenStatus.comments.taskResolved", "해결된 댓글은 다시 연 뒤 작업으로 전환할 수 있어요.")
                     : assignedToCurrentActor
-                      ? frozenStatusText("studio.frozenStatus.comments.taskAlreadyMine", "이미 내 작업으로 지정되어 있습니다.")
+                      ? frozenStatusText("studio.frozenStatus.comments.taskAlreadyMine", "이미 내 작업으로 지정되어 있어요.")
                       : !capabilities.assign
                         ? mutationDisabledReason
-                          ?? frozenStatusText("studio.frozenStatus.comments.taskAssignDenied", "현재 권한으로는 담당 작업을 지정할 수 없습니다.")
+                          ?? frozenStatusText("studio.frozenStatus.comments.taskAssignDenied", "현재 권한으로는 담당 작업을 지정할 수 없어요.")
                         : mutationDisabledReason
                           ? mutationDisabledReason
                           : saving || syncing

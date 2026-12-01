@@ -89,14 +89,14 @@ export async function combineStudioShapesWithCanvasKit(
   if (response.operationKind !== "path-boolean") {
     return {
       ok: false,
-      reason: "CanvasKit Worker가 다른 종류의 연산 결과를 반환했습니다.",
+      reason: "CanvasKit Worker가 다른 종류의 연산 결과를 반환했어요.",
     };
   }
   const geometry = response.result.geometry;
   if (geometry === undefined) {
     return {
       ok: false,
-      reason: "CanvasKit Worker 결과에 안전한 contour 영수증이 없습니다.",
+      reason: "CanvasKit Worker 결과에 안전한 contour 영수증이 없어요.",
     };
   }
   const combined = studioPathBooleanOutputFromPortableContours(

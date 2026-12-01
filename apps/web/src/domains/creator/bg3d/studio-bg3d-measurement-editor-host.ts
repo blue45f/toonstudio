@@ -12,7 +12,7 @@ export type StudioBg3dMeasurementEditorHost = Partial<StudioBg3dMeasurementComma
 };
 
 function required<T>(value: T | undefined): T {
-  if (value === undefined) throw new Error("현재 장면의 가이드 편집 연결을 읽을 수 없습니다.");
+  if (value === undefined) throw new Error("현재 장면의 가이드 편집 연결을 읽을 수 없어요.");
   return value;
 }
 

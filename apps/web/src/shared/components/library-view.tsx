@@ -227,7 +227,7 @@ export function LibraryView({
             <EmptyTeach
               icon={BookHeart}
               title={restStatusText("rest.status.library.emptyShelf", "아직 담은 작품이 없어요")}
-              desc="작품 카드의 북마크나 상세 페이지의 상태 버튼으로 서재를 채워보세요."
+              desc="작품 카드의 북마크나 상세 페이지의 상태 버튼으로 서재를 채워 보세요."
               cta={{ label: "작품 탐색하기", href: "/explore", returnFocusKey: `library:shelf:${readTab}:explore` }}
             />
           ) : (
@@ -247,7 +247,7 @@ export function LibraryView({
             <EmptyTeach
               icon={Star}
               title={restStatusText("rest.status.library.emptyRated", "평가한 작품이 없어요")}
-              desc="별점을 남기면 취향 분석과 추천이 정교해집니다."
+              desc="별점을 남길수록 취향 분석과 추천이 정확해져요."
               cta={{ label: "평가하러 가기", href: "/ranking", returnFocusKey: "library:rated:ranking" }}
             />
           ) : (
@@ -310,7 +310,7 @@ export function LibraryView({
             <EmptyTeach
               icon={Compass}
               title="취향 데이터를 모으는 중"
-              desc="작품을 평가하거나 서재에 담으면, 당신의 취향 스펙트럼을 분석해 드려요."
+              desc="작품을 평가하거나 서재에 담으면 내 취향 스펙트럼을 분석해 드려요."
               cta={{ label: "지금 평가하기", href: "/ranking", returnFocusKey: "library:taste:ranking" }}
             />
           ) : (
@@ -404,7 +404,7 @@ export function LibraryView({
             <EmptyTeach
               icon={BellRing}
               title={restStatusText("rest.status.library.emptySubscriptions", "구독한 연재가 없어요")}
-              desc="작품 상세에서 '연재 알림 받기'를 켜면 요일별 업데이트를 모아 보여드려요."
+              desc="작품 상세에서 '연재 알림 받기'를 켜면 요일별 업데이트를 모아 보여 드려요."
               cta={{ label: "연재 캘린더 보기", href: "/calendar", returnFocusKey: "library:alerts:calendar" }}
             />
           ) : (

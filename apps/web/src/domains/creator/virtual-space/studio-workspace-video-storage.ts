@@ -39,14 +39,14 @@ export async function openWorkspaceVideoManifest(scope: string) {
 // 비디오 한 편을 통째로 메모리에 복사하지 않고 OPFS에 저장하고 조각별 원본을 검증한다.
 export async function storeWorkspaceVideo(scope: string, recording: StudioBotRecording, raw: Blob): Promise<WorkspaceStoredVideo> {
   recordingSchema.parse(recording);
-  if (!raw.size) throw new Error("비어 있는 녹화 파일입니다.");
+  if (!raw.size) throw new Error("비어 있는 녹화 파일이에요.");
   const store = await acquireProductStudioAssetCasStore();
   const chunks: string[] = [];
   for (let offset = 0; offset < raw.size; offset += CHUNK_SIZE) {
     const bytes = new Uint8Array(await raw.slice(offset, offset + CHUNK_SIZE).arrayBuffer());
     const { ref } = await store.put(bytes, { mime: raw.type || "application/octet-stream", codec: "identity" });
     const check = await store.get(ref.hash, { verify: true });
-    if (check?.byteLength !== bytes.byteLength) throw new Error("녹화 원본을 확인하지 못했습니다.");
+    if (check?.byteLength !== bytes.byteLength) throw new Error("녹화 원본을 확인하지 못했어요.");
     chunks.push(ref.hash);
     await store.setOwnerRefs(NAMESPACE + ":pending:" + scope, chunks);
   }
@@ -58,11 +58,11 @@ export async function loadStoredWorkspaceVideo(video: WorkspaceStoredVideo): Pro
   const parts: BlobPart[] = [];
   for (const hash of video.chunks) {
     const chunk = await store.get(hash, { verify: true });
-    if (!chunk) throw new Error("저장된 녹화 원본을 찾지 못했습니다.");
+    if (!chunk) throw new Error("저장된 녹화 원본을 찾지 못했어요.");
     parts.push(new Uint8Array(chunk).buffer);
   }
   const raw = new Blob(parts, { type: video.mime });
-  if (raw.size !== video.size) throw new Error("저장된 녹화 파일의 크기가 다릅니다.");
+  if (raw.size !== video.size) throw new Error("저장된 녹화 파일의 크기가 달라요.");
   return raw;
 }
 

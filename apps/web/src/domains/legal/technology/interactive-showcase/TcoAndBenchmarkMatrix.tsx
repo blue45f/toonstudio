@@ -107,7 +107,7 @@ export function TcoAndBenchmarkMatrix({ className }: TcoAndBenchmarkMatrixProps)
         <table className="w-full min-w-[720px] border-collapse text-left text-sm">
           <caption className="sr-only">
             {showcaseBi(
-              "ToonStudio 로컬-퍼스트 아키텍처와 클라우드 종속·데스크톱 설치형 도구의 6대 엔지니어링 지표 비교",
+              "ToonStudio의 로컬 우선 구조와 클라우드 종속형, 데스크톱 설치형 도구를 6가지 엔지니어링 지표로 비교",
               "6-dimension engineering comparison across ToonStudio Local-First, Cloud-Bound, and Desktop-Install tools",
             )}
           </caption>

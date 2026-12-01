@@ -22,7 +22,7 @@ export type StudioHybridDccTransformGestureResult =
 export function beginStudioHybridDccTransformGesture(
   source: StudioHybridDccTransformGestureSource,
 ): StudioHybridDccTransformGesture {
-  if (!source.assetId || !source.geometryStamp) throw new Error("변형할 오브젝트의 원본 정보가 없습니다.");
+  if (!source.assetId || !source.geometryStamp) throw new Error("변형할 오브젝트의 원본 정보가 없어요.");
   const transform = normalizeStudioHybridDccObjectTransform(source.transform);
   return { source: { ...source, transform }, transformHash: hashStudioHybridDccObjectTransform(transform) };
 }
@@ -36,13 +36,13 @@ export function finishStudioHybridDccTransformGesture(
     if (gesture.source.assetId !== current.assetId
       || gesture.source.geometryStamp !== current.geometryStamp
       || gesture.transformHash !== hashStudioHybridDccObjectTransform(source)) {
-      return { kind: "reject", message: "드래그 중 원본이 변경되어 변형을 취소했습니다." };
+      return { kind: "reject", message: "드래그 중 원본이 변경되어 변형을 취소했어요." };
     }
     const transform = normalizeStudioHybridDccObjectTransform(candidate);
     // Exact equality keeps micro-edits meaningful; -0 is normalized by the canonical hash.
     if (gesture.transformHash === hashStudioHybridDccObjectTransform(transform)) return { kind: "unchanged" };
     return { kind: "commit", assetId: current.assetId, transform };
   } catch (error) {
-    return { kind: "reject", message: `유효하지 않은 변형을 취소했습니다. ${error instanceof Error ? error.message : "입력을 확인하세요."}` };
+    return { kind: "reject", message: `유효하지 않은 변형을 취소했어요. ${error instanceof Error ? error.message : "입력을 확인하세요."}` };
   }
 }

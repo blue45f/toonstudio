@@ -157,7 +157,7 @@ export function StudioSpatialStagePanel({
     setWalls(createDefaultStudioWalls());
     setPeers(createDefaultPeerSources());
     setAsmrLevelPct(72);
-    setStatusNotice("리스너 위치·벽체 차음·동료 믹스를 기본 배치로 되돌렸습니다.");
+    setStatusNotice("리스너 위치·벽체 차음·동료 믹스를 기본 배치로 되돌렸어요.");
   };
 
   const handleToggleWall = (wallId: string): void => {
@@ -181,8 +181,8 @@ export function StudioSpatialStagePanel({
     deskMachineRef.current.arrangeAllCuts(layoutMode);
     syncDeskSnapshot(
       layoutMode === "curved-arc"
-        ? "미고정 컷을 시선 중심 곡면 아크(1.45m)로 재배치했습니다."
-        : "미고정 컷을 2열 평면 라이트박스 그리드로 정렬했습니다.",
+        ? "미고정 컷을 시선 중심 곡면 아크(1.45m)로 재배치했어요."
+        : "미고정 컷을 2열 평면 라이트박스 그리드로 정렬했어요.",
     );
   };
 
@@ -203,7 +203,7 @@ export function StudioSpatialStagePanel({
       layerCount: 4,
     });
     setSelectedCutId(cutId);
-    syncDeskSnapshot(`${nextNum}컷을 공중 라이트박스에 추가했습니다.`);
+    syncDeskSnapshot(`${nextNum}컷을 공중 라이트박스에 추가했어요.`);
   };
 
   const handleToggleCutPin = (cutId: string): void => {
@@ -239,7 +239,7 @@ export function StudioSpatialStagePanel({
       anchorPosition: anchor,
     });
     setStickerDraft("");
-    syncDeskSnapshot("3D 공간 피드백 스티커를 선택한 컷에 고정했습니다.");
+    syncDeskSnapshot("3D 공간 피드백 스티커를 선택한 컷에 고정했어요.");
   };
 
   const handleToggleStickerResolved = (stickerId: string): void => {
@@ -272,7 +272,7 @@ export function StudioSpatialStagePanel({
           </div>
           <p className="text-xs text-fg-2">
             4종 음향 구역 물리 잔향(RT60)·벽체 차음(dB)·동료 연필 ASMR 바이노럴 믹스와
-            공중 플로팅 라이트박스 CRDT 동기화를 제어합니다.
+            공중 플로팅 라이트박스 CRDT 동기화를 제어해요.
           </p>
         </div>
 
@@ -313,7 +313,7 @@ export function StudioSpatialStagePanel({
                 onClick={() => {
                   setZoneId(zone.id);
                   setStatusNotice(
-                    `${zone.nameKo}(RT60 ${zone.rt60Sec.toFixed(2)}s) 음향 구역으로 전환했습니다.`,
+                    `${zone.nameKo}(RT60 ${zone.rt60Sec.toFixed(2)}s) 음향 구역으로 전환했어요.`,
                   );
                 }}
                 className={`flex min-h-11 cursor-pointer flex-col items-start gap-0.5 rounded-lg border px-3 py-2 text-left transition-colors motion-reduce:transition-none ${FOCUS_RING} ${

@@ -228,14 +228,14 @@ export function bubbleQuickTransformUnavailableReason(
   const result = applyBubbleQuickTransform(source, action);
   if (result.changed) return null;
   if (result.outcome === "anchored-tail") {
-    return "꼬리 자동 부착 상태입니다. 좌우·상하 반전은 해제 후 사용할 수 있습니다.";
+    return "꼬리 자동 부착 상태예요. 좌우·상하 반전은 해제 후 사용할 수 있어요.";
   }
   if (result.outcome === "invalid-geometry") return "현재 말풍선 형상을 먼저 복구하세요.";
-  if (result.outcome === "unchanged") return "반전할 비대칭 외곽선이나 꼬리가 없습니다.";
+  if (result.outcome === "unchanged") return "반전할 비대칭 외곽선이나 꼬리가 없어요.";
   if (result.outcome === "size-limit") {
-    if (action === "narrow") return `최소 너비 ${BUBBLE_QUICK_TRANSFORM_MIN_WIDTH}px입니다.`;
-    if (action === "shorten") return `최소 높이 ${BUBBLE_QUICK_TRANSFORM_MIN_HEIGHT}px입니다.`;
-    return `최대 크기 ${BUBBLE_QUICK_TRANSFORM_MAX_SIZE}px입니다.`;
+    if (action === "narrow") return `더 좁힐 수 없어요. 최소 너비는 ${BUBBLE_QUICK_TRANSFORM_MIN_WIDTH}px이에요.`;
+    if (action === "shorten") return `더 줄일 수 없어요. 최소 높이는 ${BUBBLE_QUICK_TRANSFORM_MIN_HEIGHT}px이에요.`;
+    return `더 키울 수 없어요. 최대 크기는 ${BUBBLE_QUICK_TRANSFORM_MAX_SIZE}px이에요.`;
   }
   return null;
 }

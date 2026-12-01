@@ -172,7 +172,7 @@ export function CreateWorkPage() {
       })
       .catch((err: unknown) => {
         if (!alive || controller.signal.aborted) return;
-        const message = err instanceof Error ? err.message : frozenStatus3Text("studio.frozenStatus3.work.workLoadFailed", "창작물을 불러오지 못했습니다.");
+        const message = err instanceof Error ? err.message : frozenStatus3Text("studio.frozenStatus3.work.workLoadFailed", "창작물을 불러오지 못했어요.");
         if (/\(404\)/.test(message)) setNotFound(true);
         else setError(message);
         setWork(null);
@@ -198,7 +198,7 @@ export function CreateWorkPage() {
       setWork((current) => (current ? { ...current, liked: result.liked, likes: result.likes } : current));
     } catch (err) {
       setWork((current) => (current ? { ...current, ...prev } : current));
-      setActionError(err instanceof Error ? err.message : frozenStatus3Text("studio.frozenStatus3.work.likeFailed", "좋아요를 처리하지 못했습니다."));
+      setActionError(err instanceof Error ? err.message : frozenStatus3Text("studio.frozenStatus3.work.likeFailed", "좋아요를 처리하지 못했어요."));
     } finally {
       setLiking(false);
     }
@@ -222,7 +222,7 @@ export function CreateWorkPage() {
       setWork((current) => current ? { ...current, ...result } : current);
     } catch (caught) {
       setWork((current) => current ? { ...current, ...previous } : current);
-      setActionError(caught instanceof Error ? caught.message : frozenStatus3Text("studio.frozenStatus3.work.bookmarkFailed", "북마크를 처리하지 못했습니다."));
+      setActionError(caught instanceof Error ? caught.message : frozenStatus3Text("studio.frozenStatus3.work.bookmarkFailed", "북마크를 처리하지 못했어요."));
     } finally {
       setBookmarking(false);
     }
@@ -237,7 +237,7 @@ export function CreateWorkPage() {
       await deleteWork(work.id);
       navigate(SHOWCASE_HOME_PATH, { replace: true });
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : frozenStatus3Text("studio.frozenStatus3.work.deleteFailed", "창작물을 삭제하지 못했습니다."));
+      setActionError(err instanceof Error ? err.message : frozenStatus3Text("studio.frozenStatus3.work.deleteFailed", "창작물을 삭제하지 못했어요."));
       setDeleting(false);
     }
   }

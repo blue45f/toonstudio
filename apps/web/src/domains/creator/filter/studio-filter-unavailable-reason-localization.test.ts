@@ -60,7 +60,7 @@ describe("filter unavailable reason localization", () => {
   it("localizes an assembled fidelity reason (원본 보존 + 영향 레이어 + 조치)", () => {
     // studio-raster-edit-preparation.ts fidelityReason() 이 실제로 조립하는 모양.
     const reason =
-      "현재 모습의 복사본을 안전하게 만들지 못해 원본은 그대로 유지했습니다."
+      "현재 모습의 복사본을 안전하게 만들지 못해 원본은 그대로 유지했어요."
       + " 확인이 필요한 레이어: ‘클립 선화’ · ‘색보정’."
       + " 지원되지 않는 혼합 모드 또는 아래 레이어로 자르기 설정을 잠시 끈 뒤 다시 시도해 주세요.";
     expect(localizeStudioFilterUnavailableReason(reason, englishT)).toBe(
@@ -73,7 +73,7 @@ describe("filter unavailable reason localization", () => {
   it("localizes interpolated reasons without losing the values", () => {
     expect(
       localizeStudioFilterUnavailableReason(
-        "잠긴 원본 a · b은(는) 숨길 수 없습니다. 요소 또는 그룹 잠금을 해제한 뒤 다시 시도해 주세요.",
+        "잠긴 원본 a · b은(는) 숨길 수 없어요. 요소 또는 그룹 잠금을 해제한 뒤 다시 시도해 주세요.",
         englishT,
       ),
     ).toBe(
@@ -82,7 +82,7 @@ describe("filter unavailable reason localization", () => {
     );
     expect(
       localizeStudioFilterUnavailableReason(
-        "현재 페이지는 90000000픽셀로 필터 허용치 40000000픽셀을 넘습니다. 페이지를 나누거나 해상도를 낮춰 주세요.",
+        "현재 페이지는 90000000픽셀로 필터 허용치 40000000픽셀을 넘어요. 페이지를 나누거나 해상도를 낮춰 주세요.",
         englishT,
       ),
     ).toBe(

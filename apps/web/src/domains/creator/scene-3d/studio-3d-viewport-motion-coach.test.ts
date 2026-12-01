@@ -97,10 +97,10 @@ describe("Studio 3D viewport Motion Coach integration", () => {
     expect(toolbar).not.toContain("title=");
     // 불가 사유 문구는 frozenStatus5 사전 키로 감싸 방출한다(A4 cat4). 한국어 원문은 그대로 대체 문구로 남는다.
     expect(toolbar).toContain(
-      'unavailableReason={!canUndo ? frozenStatus5Text("studio.frozenStatus5.bg3dViewport.undoUnavailable", "되돌릴 3D 장면 변경이 없습니다.")',
+      'unavailableReason={!canUndo ? frozenStatus5Text("studio.frozenStatus5.bg3dViewport.undoUnavailable", "되돌릴 3D 장면 변경이 없어요.")',
     );
     expect(toolbar).toContain(
-      'unavailableReason={!canRedo ? frozenStatus5Text("studio.frozenStatus5.bg3dViewport.redoUnavailable", "다시 적용할 3D 장면 변경이 없습니다.")',
+      'unavailableReason={!canRedo ? frozenStatus5Text("studio.frozenStatus5.bg3dViewport.redoUnavailable", "다시 적용할 3D 장면 변경이 없어요.")',
     );
     expect(toolbar).toContain("disabled={Boolean(groundSelectionDisabledReason)}");
     expect(toolbar).toContain("disabled={Boolean(focusSelectionDisabledReason)}");
@@ -195,11 +195,11 @@ describe("Studio 3D viewport Motion Coach integration", () => {
     expect(toolbar).toContain("hint={turntableHint}");
     expect(toolbar).not.toContain("title=");
     expect(toolbar).toContain('!viewportCanUndo');
-    expect(toolbar).toContain('"표면 페인트 획을 마친 뒤 실행 취소할 수 있습니다."');
-    expect(toolbar).toContain('"되돌릴 캐릭터 변경이 없습니다."');
+    expect(toolbar).toContain('"표면 페인트 획을 마친 뒤 실행 취소할 수 있어요."');
+    expect(toolbar).toContain('"되돌릴 캐릭터 변경이 없어요."');
     expect(toolbar).toContain('!viewportCanRedo');
-    expect(toolbar).toContain('"표면 페인트 획을 마친 뒤 다시 실행할 수 있습니다."');
-    expect(toolbar).toContain('"다시 적용할 캐릭터 변경이 없습니다."');
+    expect(toolbar).toContain('"표면 페인트 획을 마친 뒤 다시 실행할 수 있어요."');
+    expect(toolbar).toContain('"다시 적용할 캐릭터 변경이 없어요."');
   });
 
   it("switches the active turntable coach to the stop action", () => {

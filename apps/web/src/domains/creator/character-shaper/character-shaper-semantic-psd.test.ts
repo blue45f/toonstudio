@@ -759,9 +759,9 @@ describe("character shaper semantic capture — passes", () => {
       ...baseInput(scene),
       assertCurrent: () => {
         checks += 1;
-        if (checks > 1) throw new Error("캐릭터가 바뀌었습니다");
+        if (checks > 1) throw new Error("캐릭터가 바뀌었어요");
       },
-    }, renderer.dependencies)).rejects.toThrow("캐릭터가 바뀌었습니다");
+    }, renderer.dependencies)).rejects.toThrow("캐릭터가 바뀌었어요");
     expect(renderer.observations).toHaveLength(1);
     expect(observe(scene.capture.scene)).toEqual(before);
   });
@@ -860,7 +860,7 @@ describe("character shaper semantic PSD", () => {
     pass("mask-bottom", BLANK.slice()),
   ];
   const skipped: CharacterSemanticSkip[] = [
-    { pass: "surface-paint", reason: "모델 위에 칠한 획이 없어 드로잉 레이어를 만들지 않았습니다." },
+    { pass: "surface-paint", reason: "모델 위에 칠한 획이 없어 드로잉 레이어를 만들지 않았어요." },
     { pass: "mask-eyes", reason: "눈 메시를 따로 찾지 못했습니다." },
   ];
 
@@ -973,7 +973,7 @@ describe("character shaper semantic PSD", () => {
 
   it("refuses to write a document with no passes, or with passes of different sizes", () => {
     expect(() => buildCharacterSemanticPsd([], [], { title: "빈 문서" }))
-      .toThrow(/렌더 패스가 없습니다/u);
+      .toThrow(/렌더 패스가 없어요/u);
     expect(() => buildCharacterSemanticPsd(
       [
         pass("flat", FLAT.slice()),

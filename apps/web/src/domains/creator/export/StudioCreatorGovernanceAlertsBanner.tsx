@@ -59,7 +59,7 @@ export function StudioCreatorGovernanceAlertsBanner({
 
       {alerts.length === 0 ? (
         <p className="text-[0.64rem] text-fg-3">
-          현재 정산 보류나 권리 철회 알림이 없습니다.
+          현재 정산 보류나 권리 철회 알림이 없어요.
         </p>
       ) : (
         <ul className="flex flex-col gap-1.5" data-testid="creator-alerts-list">

@@ -264,7 +264,7 @@ export function StudioVirtualSpaceDecorationEditor({ world, decorations, selfPoi
   const activeModeMeta = MANIP_MODE_ITEMS.find((item) => item.id === manipMode) ?? MANIP_MODE_ITEMS[0];
   return <fieldset ref={fieldsetRef} className="studio-decoration-editor" data-decor-manip-mode={manipMode}>
     <legend>{bt("가구 배치 편집", "Edit furniture layout")}</legend>
-    <p id={`${id}-help`}>{bt("이동 모드에서 가구를 끌거나 빈 바닥을 누르세요. 방향키로 16px, Shift와 함께 1px씩 옮깁니다.", "In Move mode, drag furniture or tap the floor. Use the arrow keys to move 16 pixels, or hold Shift for 1 pixel.")}</p>
+    <p id={`${id}-help`}>{bt("이동 모드에서 가구를 끌거나 빈 바닥을 누르세요. 방향키로 16px, Shift와 함께 1px씩 옮겨요.", "In Move mode, drag furniture or tap the floor. Use the arrow keys to move 16 pixels, or hold Shift for 1 pixel.")}</p>
     <div className="studio-decoration-editor__modes flex flex-wrap items-center justify-between gap-2" role="toolbar" aria-label={bt("오브젝트 조작 모드", "Object manipulation mode")}>
       <div className="flex flex-wrap gap-1">
         {MANIP_MODE_ITEMS.map((modeItem) => (
@@ -314,7 +314,7 @@ export function StudioVirtualSpaceDecorationEditor({ world, decorations, selfPoi
         {BUILDABLE_DECOR_TYPES.map((type) => <option key={type} value={type}>{bt(LABELS[type][0], LABELS[type][1])}</option>)}
       </select>
       {buildType && <>
-        <p>{bt(`배치 중: ${LABELS[buildType][0]} — 지도의 빈 바닥을 눌러 계속 배치하세요.`, `Placing: ${LABELS[buildType][1]} — tap an empty floor to keep placing.`)}</p>
+        <p>{bt(`${LABELS[buildType][0]} 배치 중이에요. 지도의 빈 바닥을 눌러 계속 배치하세요.`, `Placing: ${LABELS[buildType][1]} — tap an empty floor to keep placing.`)}</p>
         <button type="button" onClick={() => setBuildType(null)}>{bt("배치 완료", "Done placing")}</button>
       </>}
     </div>

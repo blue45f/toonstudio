@@ -20,6 +20,6 @@ export function StudioAtmospherePresets({ value, onChange, artStyle = "sky-islan
         {active?.id === item.id ? <Check size={17} aria-hidden /> : null}
       </button>)}
     </div>
-    <p className="studio-cinematic-presets__hint">{bt("배경·시간대·날씨를 한 번에 적용합니다. 환경음과 미디어는 자동으로 켜지지 않습니다.", "Apply backdrop, time and weather together. Ambient audio and media stay off unless you enable them.")}</p>
+    <p className="studio-cinematic-presets__hint">{bt("배경, 시간대, 날씨를 한 번에 적용해요. 환경음과 미디어는 자동으로 켜지지 않아요.", "Apply backdrop, time and weather together. Ambient audio and media stay off unless you enable them.")}</p>
   </fieldset>;
 }

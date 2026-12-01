@@ -27,26 +27,26 @@ const blocked = (blockedReason: string): StudioBg3dPrimitiveEditSourceSummary =>
 export function summarizeStudioBg3dAuthoredModelEditSource(host: StudioBg3dAuthoredModelEditSummaryHost): StudioBg3dPrimitiveEditSourceSummary {
   try {
     if (!host.open || !host.modalAssetSessionRef.current || host.isPrimitiveEditInteractionLocked()) {
-      return blocked("현재 장면의 편집이 잠겨 있습니다. 진행 중인 작업이 끝난 뒤 다시 시도하세요.");
+      return blocked("현재 장면의 편집이 잠겨 있어요. 진행 중인 작업이 끝난 뒤 다시 시도하세요.");
     }
     const ids = host.selectedIdsRef?.current ?? host.selectedIds;
     if (!ids || ids.size !== 1) return blocked("재편집할 저장 모델 하나만 선택하세요.");
     const runtime = host.physicsRuntimeSourceRef.current;
     const selectedId = ids.values().next().value;
     const model = runtime.customModels.find(({ id }) => id === selectedId);
-    if (!model) return blocked("현재 선택한 객체는 재편집할 저장 모델이 아닙니다.");
+    if (!model) return blocked("현재 선택한 객체는 재편집할 저장 모델이 아니에요.");
     if (model.locked === true || model.visible === false || model.tags?.some((tag) => runtime.document.meta?.hiddenTags?.includes(tag))) {
-      return blocked("숨기거나 잠긴 모델은 재편집할 수 없습니다. 숨긴 태그도 확인하세요.");
+      return blocked("숨기거나 잠긴 모델은 재편집할 수 없어요. 숨긴 태그도 확인하세요.");
     }
     if (model.parentId != null || [...runtime.primitives, ...runtime.customModels].some(({ parentId }) => parentId === model.id)) {
       return blocked("부모·자식 관계가 없는 독립 모델을 선택하세요.");
     }
     const cache = host.isMaterialBackendCurrent?.() === false ? undefined : readStudioBg3dModelCacheEntry(host.modelRootCacheRef.current, model.modelId, resolveStudioBg3dMaterialBackend({ renderer: host.modelRenderer, materialBackend: host.materialBackend }));
-    if (!cache) return blocked("모델 원본 캐시를 준비 중입니다. 모델이 표시된 뒤 다시 시도하세요.");
+    if (!cache) return blocked("모델 원본 캐시를 준비 중이에요. 모델이 표시된 뒤 다시 시도하세요.");
     if (storedHint(cache.root.userData) === "missing") {
-      return blocked("이 기존 GLB에는 보관된 원본 면 편집 데이터가 없어 재편집할 수 없습니다.");
+      return blocked("이 기존 GLB에는 보관된 원본 면 편집 데이터가 없어 재편집할 수 없어요.");
     }
     // v1 식별자가 맞아도 인증이 아니며, malformed 힌트의 구체적인 거부 역시 실제 capture가 담당한다.
     return { nodeId: model.id, name: model.name || "편집 모델", blockedReason: null };
-  } catch { return blocked("현재 모델의 보관 힌트를 읽지 못했습니다. 모델이 표시된 뒤 다시 시도하세요."); }
+  } catch { return blocked("현재 모델의 보관 힌트를 읽지 못했어요. 모델이 표시된 뒤 다시 시도하세요."); }
 }

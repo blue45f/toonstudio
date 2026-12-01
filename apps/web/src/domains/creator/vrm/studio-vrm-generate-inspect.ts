@@ -56,7 +56,7 @@ export async function reloadGeneratedVrmAsHumanoid(
     };
   }).vrm;
   if (!vrm?.humanoid) {
-    throw new TypeError("생성된 VRM을 휴머노이드로 다시 불러오지 못했습니다.");
+    throw new TypeError("생성된 VRM을 휴머노이드로 다시 불러오지 못했어요.");
   }
   const presentBones = STUDIO_VRM_EXPORT_REQUIRED_BONES.filter(
     (bone) => vrm.humanoid?.getNormalizedBoneNode(bone) != null,

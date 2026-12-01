@@ -579,6 +579,6 @@ describe("classifyOpenSkpFailure", () => {
   it("treats non-Error throwables as parse failures with a neutral message", () => {
     const classified = classifyOpenSkpFailure("boom");
     expect(classified.code).toBe("skp-parse-failed");
-    expect(classified.message).toContain(".skp 파일 구조를 해석하지 못했습니다");
+    expect(classified.message).toContain(".skp 파일 구조를 해석하지 못했어요");
   });
 });

@@ -71,7 +71,7 @@ export function useMarketResourceDetail(id: string | undefined): MarketResourceD
         setError(
           cause instanceof Error && cause.message
             ? cause.message
-            : t("market.resourceDetail.loadFailed", "공유 리소스를 불러오지 못했습니다."),
+            : t("market.resourceDetail.loadFailed", "공유 리소스를 불러오지 못했어요. 잠시 후 다시 시도해 주세요."),
         );
         setLoading(false);
       });

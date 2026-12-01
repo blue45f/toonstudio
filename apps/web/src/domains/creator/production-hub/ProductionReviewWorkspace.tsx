@@ -378,7 +378,7 @@ function ProductionReviewWorkspaceForProject({
     if (sending.current) return false;
     sending.current = true; setPending(true); setRequestError(null); setRequestNotice(null);
     try { await execute(command, message); return true; }
-    catch (cause) { setRequestError(cause instanceof Error ? cause.message : bt("저장하지 못했습니다. 입력 내용을 유지했습니다.", "Could not save. Your input was preserved.")); return false; }
+    catch (cause) { setRequestError(cause instanceof Error ? cause.message : bt("저장하지 못했어요. 입력 내용을 유지했어요.", "Could not save. Your input was preserved.")); return false; }
     finally { sending.current = false; setPending(false); }
   };
   const stepLabel = (stage: SubmissionReviewStep["stage"]): string => {
@@ -417,7 +417,7 @@ function ProductionReviewWorkspaceForProject({
           return;
         }
         const label = stepLabel(step.stage);
-        await execute(step.command, bt(`${label}을 저장했습니다.`, `${label} saved.`));
+        await execute(step.command, bt(`${label}을 저장했어요.`, `${label} saved.`));
         completed.push(label);
       }
       if (decisionMeta) {
@@ -444,9 +444,9 @@ function ProductionReviewWorkspaceForProject({
         setSelectedSubmissionId(decisionMeta.targetSubmission.id);
         return;
       }
-      const detail = cause instanceof Error ? cause.message : bt("저장 응답을 확인하지 못했습니다.", "The save response could not be confirmed.");
+      const detail = cause instanceof Error ? cause.message : bt("저장 응답을 확인하지 못했어요.", "The save response could not be confirmed.");
       setRequestError(completed.length
-        ? bt(`${completed.join(" · ")}까지 저장됐습니다. 이후 단계를 완료하지 못했습니다. 현재 제출본 상태를 확인한 뒤 다시 진행하세요. ${detail}`, `${completed.join(" · ")} was saved. A later step did not complete. Check the current submission before continuing. ${detail}`)
+        ? bt(`${completed.join(" · ")}까지 저장됐어요. 이후 단계를 완료하지 못했어요. 현재 제출본 상태를 확인한 뒤 다시 진행하세요. ${detail}`, `${completed.join(" · ")} was saved. A later step did not complete. Check the current submission before continuing. ${detail}`)
         : detail);
     } finally { sending.current = false; setPending(false); }
   };
@@ -500,12 +500,12 @@ function ProductionReviewWorkspaceForProject({
     });
     if (plan.kind === "already-recorded") {
       delete commentAttemptsRef.current[draftKey]; setFailedCommentDraftKey(null); setRequestError(null);
-      setRequestNotice(bt(`${selectedCut.cutId}에 같은 검수 질문이 이미 한 번 기록되어 중복 생성하지 않았습니다.`, `The same question is already recorded once on ${selectedCut.cutId}; skipped duplicate creation.`));
+      setRequestNotice(bt(`${selectedCut.cutId}에 같은 검수 질문이 이미 한 번 기록되어 중복 생성하지 않았어요.`, `The same question is already recorded once on ${selectedCut.cutId}; skipped duplicate creation.`));
       setQuestionDrafts((current) => ({ ...current, [draftKey]: { text: "", blocking: false } }));
       return;
     }
     commentAttemptsRef.current[draftKey] = plan.attempt;
-    const saved = await runAction({ type: "upsert-clarification", clarification: plan.clarification }, `${selectedCut.cutId}에 검수 질문을 추가했습니다.`);
+    const saved = await runAction({ type: "upsert-clarification", clarification: plan.clarification }, `${selectedCut.cutId}에 검수 질문을 추가했어요.`);
     if (saved) {
       delete commentAttemptsRef.current[draftKey]; setFailedCommentDraftKey(null);
       setQuestionDrafts((current) => current[draftKey]?.text.trim() === question && current[draftKey]?.blocking === blocking ? { ...current, [draftKey]: { text: "", blocking: false } } : current);
@@ -584,13 +584,13 @@ function ProductionReviewWorkspaceForProject({
         resolveClarificationIds: input.resolveClarificationIds, resolutionNote: input.note, at: new Date().toISOString(),
       });
       selfResubmittedIdRef.current = plan.nextSubmission.id;
-      await execute(plan.steps[0].command, bt("수정본을 재제출했습니다.", "Saved the revised submission."));
+      await execute(plan.steps[0].command, bt("수정본을 재제출했어요.", "Saved the revised submission."));
       setResubmitNote("");
       setSelectedSubmissionId(plan.nextSubmission.id);
       syncDeepLinkCoordinates({ submissionId: plan.nextSubmission.id, revisionId: plan.nextSubmission.revisionRef.id });
-      setRequestNotice(bt(`${plan.nextSubmission.revisionRef.revision}차 수정본을 재제출했습니다. 새 리비전은 0승인부터 다시 검수합니다.`, `Resubmitted rev. ${plan.nextSubmission.revisionRef.revision}. Approvals start fresh from 0.`));
+      setRequestNotice(bt(`${plan.nextSubmission.revisionRef.revision}차 수정본을 재제출했어요. 새 리비전은 0승인부터 다시 검수해요.`, `Resubmitted rev. ${plan.nextSubmission.revisionRef.revision}. Approvals start fresh from 0.`));
     } catch (cause) {
-      setRequestError(cause instanceof Error ? cause.message : bt("재제출하지 못했습니다.", "Could not resubmit."));
+      setRequestError(cause instanceof Error ? cause.message : bt("재제출하지 못했어요.", "Could not resubmit."));
     } finally { sending.current = false; setPending(false); }
   };
 
@@ -615,7 +615,7 @@ function ProductionReviewWorkspaceForProject({
     }
     setRequestNotice(
       bt(
-        `고정 검수 링크를 복사했습니다 (${selectedEpisodeId || "회차 미지정"} · ${selectedCut?.cutId ?? "컷 없음"} · ${submission?.revisionRef.id ?? "제출본 없음"}).`,
+        `고정 검수 링크를 복사했어요 (${selectedEpisodeId || "회차 미지정"} · ${selectedCut?.cutId ?? "컷 없음"} · ${submission?.revisionRef.id ?? "제출본 없음"}).`,
         `Copied pinned review link (${selectedEpisodeId || "no-episode"} · ${selectedCut?.cutId ?? "no-cut"} · ${submission?.revisionRef.id ?? "no-submission"}).`,
       ),
     );
@@ -625,7 +625,7 @@ function ProductionReviewWorkspaceForProject({
   if (explicitEpisodeInvalid && !episodeOverrideCleared) {
     linkMismatchMessages.push(
       bt(
-        `검수 링크의 회차(${preferredEpisodeId || "중복 파라미터"})를 찾을 수 없어 다른 회차로 임의 전환하지 않았습니다.`,
+        `검수 링크의 회차(${preferredEpisodeId || "중복 파라미터"})를 찾을 수 없어 다른 회차로 임의 전환하지 않았어요.`,
         `Could not find episode (${preferredEpisodeId || "duplicate parameter"}) from the review link; did not substitute another episode.`,
       ),
     );
@@ -633,7 +633,7 @@ function ProductionReviewWorkspaceForProject({
   if (pinnedCutResolution.issue && !cutMismatchCleared) {
     linkMismatchMessages.push(
       bt(
-        `검수 링크의 컷(${deepLinkParams?.cut || "중복 파라미터"})이 현재 회차에 없어 첫 컷으로 조용히 바꾸지 않았습니다. 왼쪽 목록에서 대상 컷을 선택하세요.`,
+        `검수 링크의 컷(${deepLinkParams?.cut || "중복 파라미터"})이 현재 회차에 없어 첫 컷으로 조용히 바꾸지 않았어요. 왼쪽 목록에서 대상 컷을 선택하세요.`,
         `Cut (${deepLinkParams?.cut || "duplicate parameter"}) is not in this episode; did not silently fall back to cut 1.`,
       ),
     );
@@ -642,11 +642,11 @@ function ProductionReviewWorkspaceForProject({
     linkMismatchMessages.push(
       pinnedSubmissionResolution.issue === "revision-conflict"
         ? bt(
-            `검수 링크의 제출본(${deepLinkParams?.submission})과 리비전(${deepLinkParams?.revision})이 서로 일치하지 않아 최신본으로 자동 대체하지 않았습니다.`,
+            `검수 링크의 제출본(${deepLinkParams?.submission})과 리비전(${deepLinkParams?.revision})이 서로 일치하지 않아 최신본으로 자동 대체하지 않았어요.`,
             `Submission (${deepLinkParams?.submission}) and revision (${deepLinkParams?.revision}) in the link conflict; did not substitute the latest version.`,
           )
         : bt(
-            `검수 링크가 가리키는 리비전(${deepLinkParams?.revision ?? deepLinkParams?.submission ?? "중복 파라미터"})을 찾을 수 없어 최신본으로 조용히 대체하지 않았습니다.`,
+            `검수 링크가 가리키는 리비전(${deepLinkParams?.revision ?? deepLinkParams?.submission ?? "중복 파라미터"})을 찾을 수 없어 최신본으로 조용히 대체하지 않았어요.`,
             `Could not find revision (${deepLinkParams?.revision ?? deepLinkParams?.submission ?? "duplicate parameter"}); did not silently substitute the latest version.`,
           ),
     );
@@ -667,8 +667,8 @@ function ProductionReviewWorkspaceForProject({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2 text-accent"><GitCompareArrows className="size-4" aria-hidden="true" /><p className="text-[0.6875rem] font-black uppercase tracking-[0.14em]">{bt("검수 작업대", "Visual review")}</p></div>
-            <h2 className="mt-1 text-lg font-black text-fg">{bt("원고 비교·주석·승인", "Compare, annotate, approve")}</h2>
-            <p className="mt-1 text-xs leading-5 text-fg-2">{bt("컷 계획·제출본 정보를 확인하고 컷 위치에 질문을 남깁니다. 계획 도식은 실제 원고 이미지나 픽셀 차이가 아닙니다.", "Check cut plans and submissions, and leave questions on a cut. Plan diagrams are not real pages or pixel diffs.")}</p>
+            <h2 className="mt-1 text-lg font-black text-fg">{bt("원고 비교, 주석, 승인", "Compare, annotate, approve")}</h2>
+            <p className="mt-1 text-xs leading-5 text-fg-2">{bt("컷 계획·제출본 정보를 확인하고 컷 위치에 질문을 남겨요. 계획 도식은 실제 원고 이미지나 픽셀 차이가 아니에요.", "Check cut plans and submissions, and leave questions on a cut. Plan diagrams are not real pages or pixel diffs.")}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <label className="rounded-xl border border-line bg-card px-3 py-2 text-xs text-fg-2">회차 <select aria-label="검수 회차" disabled={pending || target.targeted} value={selectedEpisodeId} onChange={(event) => handleSelectEpisode(event.target.value)} className="ml-2 bg-transparent font-semibold text-fg outline-none">{!selectedEpisodeId ? <option value="">{bt("대상 회차 없음", "No target episode")}</option> : null}{episodes.map((episode) => <option key={episode.episodeId} value={episode.episodeId}>{episodeOptionLabel(aggregate, episode.episodeId, bt)}</option>)}</select></label>
@@ -694,9 +694,9 @@ function ProductionReviewWorkspaceForProject({
         {canResubmitSubmission && submission ? <ProductionSubmissionResubmitComposer key={submission.id} submission={submission} cuts={cuts} selectedCutId={selectedCut?.cutId ?? null} openClarifications={clarifications} priorApprovalSummary={priorApprovalLabels} nextReviewerLabels={nextReviewerPreviewLabels} canEdit={canEdit} pending={pending} noteValue={resubmitNote} onNoteChange={setResubmitNote} onResubmit={(input) => void handleResubmitSubmission(input)} /> : null}
         {submission && resubmissionSummary ? <ProductionSubmissionResubmissionSummaryBanner submission={submission} summary={resubmissionSummary} onSelectCut={handleSelectCut} /> : null}
         {target.targeted ? <div className="mt-3 rounded-xl border border-accent/30 bg-accent-soft p-3 text-xs text-fg">
-          <p className="font-bold">{target.task ? bt(`선택한 작업 · ${target.task.title}`, `Selected task · ${target.task.title}`) : bt("선택한 작업을 찾을 수 없습니다.", "The selected task could not be found.")}</p>
-          {target.issue ? <p className="mt-1">{bt("링크의 작업·회차가 현재 프로젝트와 일치하지 않습니다. 작업 보드에서 검수 대상을 다시 열어 주세요.", "The linked task or episode does not match this project. Reopen the review from the task board.")}</p>
-            : !submissions.length ? <p className="mt-1">{bt("이 작업에 연결된 현재 제출본이 없습니다. 산출물과 고정 제출본을 연결한 뒤 검수하세요.", "This task has no linked current submission. Connect a deliverable and a pinned submission before reviewing.")}</p> : null}
+          <p className="font-bold">{target.task ? bt(`선택한 작업 · ${target.task.title}`, `Selected task · ${target.task.title}`) : bt("선택한 작업을 찾을 수 없어요.", "The selected task could not be found.")}</p>
+          {target.issue ? <p className="mt-1">{bt("링크의 작업·회차가 현재 프로젝트와 일치하지 않아요. 작업 보드에서 검수 대상을 다시 열어 주세요.", "The linked task or episode does not match this project. Reopen the review from the task board.")}</p>
+            : !submissions.length ? <p className="mt-1">{bt("이 작업에 연결된 현재 제출본이 없어요. 산출물과 고정 제출본을 연결한 뒤 검수하세요.", "This task has no linked current submission. Connect a deliverable and a pinned submission before reviewing.")}</p> : null}
         </div> : null}
         {!staleDecisionNotice && requestNotice ? <p role="status" className="mt-3 rounded-xl border border-good/30 bg-good/10 p-3 text-sm">{requestNotice}</p> : null}
         {requestError ? <p role="alert" className="mt-3 rounded-xl border border-bad/30 bg-bad/10 p-3 text-sm">{requestError}</p> : null}
@@ -722,12 +722,12 @@ function ProductionReviewWorkspaceForProject({
                 className={cn("min-h-11 rounded-lg border px-2 text-xs", cutFocus === key ? "border-accent bg-accent-soft text-accent" : "border-line bg-card")}
                 onClick={() => setCutFocus(key)}>{label}</button>)}
           </div>
-          <p className="mt-2 text-xs text-fg-3">{cutResults.length} / {cuts.length} {bt("개 컷 · 질문 초안은 컷별로 유지됩니다.", "cuts. Drafts are preserved per cut.")}</p>
+          <p className="mt-2 text-xs text-fg-3">{cutResults.length} / {cuts.length} {bt("개 컷 · 질문 초안은 컷별로 유지돼요.", "cuts. Drafts are preserved per cut.")}</p>
           {cuts.length > 0 && cutResults.length === 0 ? <button type="button" className="mt-2 min-h-11 rounded-xl border border-dashed border-line p-3 text-xs" onClick={() => { setCutQuery(""); setCutFocus("all"); }}>{bt("일치하는 컷 없음 · 필터 초기화", "No matching cuts. Reset filters")}</button> : null}
           <div className="mt-3 flex gap-2 overflow-x-auto pb-1 xl:block xl:max-h-[40rem] xl:space-y-2 xl:overflow-y-auto">
             {cutResults.map((cut) => { const issues = issueCountForCut(cut); return <button key={cut.cutId} type="button" aria-label={`${cut.cutId} 컷으로 이동`} aria-pressed={selectedCutId === cut.cutId} onClick={() => handleSelectCut(cut.cutId)} className={cn("min-w-40 rounded-xl border p-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-accent xl:min-w-0 xl:w-full", selectedCutId === cut.cutId ? "border-accent bg-accent-soft" : "border-line bg-card hover:bg-raised")}><div className="flex items-center justify-between gap-2"><span className="text-[0.6875rem] font-black text-accent">{cut.cutId}</span>{issues > 0 ? <span className="flex size-5 items-center justify-center rounded-full bg-bad text-[0.625rem] font-black text-on-accent">{issues}</span> : <CheckCircle2 className="size-4 text-good" aria-label="열린 이슈 없음" />}</div><p className="mt-1 line-clamp-2 text-xs font-semibold leading-4 text-fg">{cut.framing}</p></button>; })}
           </div>
-          {cuts.length === 0 ? <div className="mt-3 rounded-xl border border-dashed border-line p-4 text-center text-xs text-fg-3">{t("productionHub.review.emptyCutPlans", "이 회차에 검수할 컷 계획이 없습니다.")}</div> : null}
+          {cuts.length === 0 ? <div className="mt-3 rounded-xl border border-dashed border-line p-4 text-center text-xs text-fg-3">{t("productionHub.review.emptyCutPlans", "이 회차에는 검수할 컷 계획이 없어요.")}</div> : null}
         </aside>
 
         <div className="min-w-0 border-b border-line bg-canvas/65 p-3 sm:p-4 xl:border-b-0 xl:border-r">
@@ -737,9 +737,9 @@ function ProductionReviewWorkspaceForProject({
 
               {mode === "compare" ? <div className="grid gap-4 lg:grid-cols-2"><div><div className="mb-2 flex items-center justify-between"><p className="text-xs font-black text-fg">{bt("기준본", "Baseline")}</p><Pill>{bt("콘티·썸네일 기준", "Storyboard baseline")}</Pill></div><div className="space-y-3 rounded-2xl border border-line bg-card p-3">{cuts.map((cut) => <ReviewPanel key={`base-${cut.cutId}`} cut={cut} selected={selectedCutId === cut.cutId} issues={0} muted revisionLabel={bt(`기준 ${Math.max(1, cut.revision - 1)}차`, `Base v${Math.max(1, cut.revision - 1)}`)} onSelect={() => handleSelectCut(cut.cutId)} />)}</div></div><div><div className="mb-2 flex items-center justify-between"><p className="text-xs font-black text-fg">{bt("제출본", "Submission")}</p><Pill tone="accent">{manuscriptVersionLabel ?? (submission ? bt(`${submission.revisionRef.revision}차`, `Rev. ${submission.revisionRef.revision}`) : bt("미제출", "Not submitted"))}</Pill></div><div className="space-y-3 rounded-2xl border border-accent/30 bg-accent-soft/35 p-3">{cuts.map((cut) => <ReviewPanel key={`head-${cut.cutId}`} cut={cut} selected={selectedCutId === cut.cutId} issues={issueCountForCut(cut)} revisionLabel={manuscriptVersionLabel ?? (submission ? bt(`제출 ${submission.revisionRef.revision}차`, `Submitted v${submission.revisionRef.revision}`) : bt(`계획 ${cut.revision}차`, `Plan v${cut.revision}`))} onSelect={() => handleSelectCut(cut.cutId)} />)}</div></div></div> : null}
 
-              {mode === "overlay" && selectedCut ? <div className="mx-auto max-w-lg"><div className="mb-2 flex items-center justify-between"><p className="text-xs font-black text-fg">{bt("선택 컷 겹쳐 보기", "Selected cut overlay")}</p><Pill tone="accent">{bt("계획 도식", "Plan diagram")}</Pill></div><div className="relative overflow-hidden rounded-2xl border border-line bg-card p-3"><ReviewPanel cut={selectedCut} selected issues={issueCountForCut(selectedCut)} revisionLabel={bt("제출본", "Submission")} onSelect={() => undefined} /><div className="pointer-events-none absolute inset-3 translate-x-2 translate-y-1 rounded-xl border-2 border-dashed border-warn/70 bg-warn/10 mix-blend-multiply dark:mix-blend-screen" /><div className="pointer-events-none absolute left-[18%] top-[22%] rounded-full border-2 border-bad bg-card/90 px-2 py-1 text-[0.6875rem] font-black text-bad">{bt("주석 위치 예시", "Annotation example")}</div><div className="pointer-events-none absolute bottom-[27%] right-[15%] rounded-full border-2 border-accent bg-card/90 px-2 py-1 text-[0.6875rem] font-black text-accent">{bt("계획 정보", "Plan details")}</div></div><p className="mt-3 text-center text-xs leading-5 text-fg-2">{bt("실제 원고 이미지 비교가 연결되기 전에는 계획·제출본 정보와 주석 범위만 비교합니다.", "Until real page images are connected, this compares plan and submission details and annotation areas only.")}</p></div> : null}
+              {mode === "overlay" && selectedCut ? <div className="mx-auto max-w-lg"><div className="mb-2 flex items-center justify-between"><p className="text-xs font-black text-fg">{bt("선택 컷 겹쳐 보기", "Selected cut overlay")}</p><Pill tone="accent">{bt("계획 도식", "Plan diagram")}</Pill></div><div className="relative overflow-hidden rounded-2xl border border-line bg-card p-3"><ReviewPanel cut={selectedCut} selected issues={issueCountForCut(selectedCut)} revisionLabel={bt("제출본", "Submission")} onSelect={() => undefined} /><div className="pointer-events-none absolute inset-3 translate-x-2 translate-y-1 rounded-xl border-2 border-dashed border-warn/70 bg-warn/10 mix-blend-multiply dark:mix-blend-screen" /><div className="pointer-events-none absolute left-[18%] top-[22%] rounded-full border-2 border-bad bg-card/90 px-2 py-1 text-[0.6875rem] font-black text-bad">{bt("주석 위치 예시", "Annotation example")}</div><div className="pointer-events-none absolute bottom-[27%] right-[15%] rounded-full border-2 border-accent bg-card/90 px-2 py-1 text-[0.6875rem] font-black text-accent">{bt("계획 정보", "Plan details")}</div></div><p className="mt-3 text-center text-xs leading-5 text-fg-2">{bt("실제 원고 이미지 비교가 연결되기 전에는 계획·제출본 정보와 주석 범위만 비교해요.", "Until real page images are connected, this compares plan and submission details and annotation areas only.")}</p></div> : null}
             </div>
-          ) : <div className="flex min-h-96 items-center justify-center rounded-2xl border border-dashed border-line"><div className="text-center"><Eye className="mx-auto size-8 text-fg-3" /><p className="mt-3 text-sm font-bold text-fg">{t("productionHub.review.emptyCuts", "검수할 컷이 없습니다")}</p><p className="mt-1 text-xs text-fg-2">기획 캔버스에서 컷을 만든 뒤 제출 revision과 비교하세요.</p></div></div>}
+          ) : <div className="flex min-h-96 items-center justify-center rounded-2xl border border-dashed border-line"><div className="text-center"><Eye className="mx-auto size-8 text-fg-3" /><p className="mt-3 text-sm font-bold text-fg">{t("productionHub.review.emptyCuts", "검수할 컷이 없어요")}</p><p className="mt-1 text-xs text-fg-2">기획 캔버스에서 컷을 만든 뒤 제출 revision과 비교하세요.</p></div></div>}
         </div>
 
         <aside className="bg-panel/70 p-3 sm:p-4" aria-label="검수 인스펙터">
@@ -748,27 +748,27 @@ function ProductionReviewWorkspaceForProject({
               <div className="flex items-center gap-2"><BadgeCheck className="size-4 text-accent" aria-hidden="true" /><h3 className="text-xs font-black text-fg">{bt("승인 영역", "Approval areas")}</h3></div>
               <label className="mt-3 block text-xs font-semibold">{bt("내 검수 역할", "My review assignment")}<select className="mt-1 min-h-11 w-full rounded-xl border border-line bg-card px-3 text-sm" disabled={pending || !canEdit || reviewAssignments.length === 0} value={reviewAssignments.some((entry) => entry.id === assignment?.id) ? assignment?.id ?? "" : ""} onChange={(event) => chooseAssignment({ scope: assignmentScope, id: event.target.value })}>
                 <option value="">{bt("내 유효한 검수 역할 선택", "Select your eligible review assignment")}</option>{reviewAssignments.map((entry) => <option key={entry.id} value={entry.id}>{partyLabel(aggregate, entry.id)} · {roleTypeLabel(entry.roleType, bt)}</option>)}</select></label>
-              {policy ? <p className="mt-2 text-xs text-fg-2">{policy.quorumBasis === "accounts" ? bt("서버가 확인한 서로 다른 계정 인원으로 정족수를 계산합니다. 계정 증명이 없는 기존 승인은 재확인이 필요합니다.", "Quorum counts distinct server-verified accounts. Older approvals without account evidence require renewed review.") : bt("기존 역할표 기준 정책입니다. 같은 사람의 여러 역할이 여러 표가 될 수 있습니다.", "This legacy policy counts assignment votes, which may include multiple roles held by one person.")}</p> : null}
+              {policy ? <p className="mt-2 text-xs text-fg-2">{policy.quorumBasis === "accounts" ? bt("서버가 확인한 서로 다른 계정 인원으로 정족수를 계산해요. 계정 증명이 없는 기존 승인은 재확인이 필요해요.", "Quorum counts distinct server-verified accounts. Older approvals without account evidence require renewed review.") : bt("기존 역할표 기준 정책이에요. 같은 사람의 여러 역할이 여러 표가 될 수 있어요.", "This legacy policy counts assignment votes, which may include multiple roles held by one person.")}</p> : null}
               <div className="mt-3 space-y-2">
                 {policy?.lanes.map((lane) => {
                   const result = evaluation?.laneResults.find((entry) => entry.lane === lane.lane);
                   const eligible = Boolean(assignment && lane.eligibleAssignmentIds.includes(assignment.id));
                   return <div key={lane.lane} className="rounded-xl border border-line bg-panel p-2.5"><div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-fg">{reviewLaneLabel(lane.lane, bt)}</span><Pill tone={result?.approved ? "good" : result?.vetoedByAssignmentIds.length ? "bad" : "warn"}>{result?.approved ? "승인" : `${result?.approvals ?? 0}/${result?.requiredApprovals ?? lane.quorum}`}</Pill></div><p className="mt-1 text-[0.6875rem] text-fg-3">{lane.blocksPublication ? bt("공개 전 필수", "Required before publishing") : bt("권고", "Advisory")} · {eligible ? bt("내 역할로 결정 가능", "You can decide") : bt("내 역할은 보기만", "View only for your role")}</p>{eligible ? <div className="mt-2 grid grid-cols-2 gap-1.5"><button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={pending || !canEdit || !canReviewSubmission} onClick={() => void recordDecision(lane.lane, "approve")}><CheckCircle2 className="size-3.5" />승인</button><button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={pending || !canEdit || !canReviewSubmission} onClick={() => void recordDecision(lane.lane, "request-changes")}><XCircle className="size-3.5" />수정</button></div> : null}</div>;
                 })}
-                {!policy ? <p className="rounded-xl border border-dashed border-line p-3 text-xs text-fg-3">{t("productionHub.review.emptyPolicy", "이 회차의 검수 정책이 없습니다.")}</p> : null}
+                {!policy ? <p className="rounded-xl border border-dashed border-line p-3 text-xs text-fg-3">{t("productionHub.review.emptyPolicy", "이 회차에는 검수 정책이 없어요.")}</p> : null}
               </div>
-              {!canReviewSubmission ? <p className="mt-3 text-xs text-fg-2">{bt("현재 제출 또는 검수 중인 고정 버전을 선택해야 결정을 기록할 수 있습니다.", "Select the pinned current submitted or in-review version to record a decision.")}</p> : null}
+              {!canReviewSubmission ? <p className="mt-3 text-xs text-fg-2">{bt("현재 제출 또는 검수 중인 고정 버전을 선택해야 결정을 기록할 수 있어요.", "Select the pinned current submitted or in-review version to record a decision.")}</p> : null}
               {submissionBlockers.length ? <div className="mt-3 rounded-xl border border-warn/30 bg-warn/10 p-3 text-xs text-fg">
-                <p>{bt(`진행을 막는 질문 ${submissionBlockers.length}개를 해결해야 제출본 승인을 확정할 수 있습니다.`, `Resolve ${submissionBlockers.length} blocking questions before confirming approval.`)}</p>
+                <p>{bt(`진행을 막는 질문 ${submissionBlockers.length}개를 해결해야 제출본 승인을 확정할 수 있어요.`, `Resolve ${submissionBlockers.length} blocking questions before confirming approval.`)}</p>
                 <ul className="mt-2 list-disc space-y-1 pl-4">{submissionBlockers.slice(0, 3).map((thread) => <li key={thread.id}>{thread.question}</li>)}</ul>
                 <a href={selectedEpisodeId ? `/production/projects/${encodeURIComponent(aggregate.projectId)}/episodes/${encodeURIComponent(selectedEpisodeId)}` : `/production/projects/${encodeURIComponent(aggregate.projectId)}/handoff`} className={cn(buttonClass({ variant: "outline", className: "min-h-11" }), "mt-2")}>{bt("인계 질문 확인·답변", "Review handoff questions")}</a>
               </div> : null}
               {staleInputTasks.length ? <div role="alert" className="mt-3 rounded-xl border border-warn/30 bg-warn/10 p-3 text-xs text-fg">
-                <p>{bt("선행 입력이 바뀌었습니다. 현재 승인된 선행 입력으로 새 제출본을 준비해야 승인할 수 있습니다. 기존 검수 의견은 유지됩니다.", "Upstream inputs changed. Prepare a new submission from the current approved inputs before confirming approval. Existing review decisions are preserved.")}</p>
+                <p>{bt("선행 입력이 바뀌었어요. 현재 승인된 선행 입력으로 새 제출본을 준비해야 승인할 수 있어요. 기존 검수 의견은 유지돼요.", "Upstream inputs changed. Prepare a new submission from the current approved inputs before confirming approval. Existing review decisions are preserved.")}</p>
                 <a href={`/production/projects/${encodeURIComponent(aggregate.projectId)}/handoff`} className={cn(buttonClass({ variant: "outline", className: "min-h-11" }), "mt-2")}>{bt("인계 작업함에서 입력 확인", "Check inputs in handoff queue")}</a>
               </div> : null}
               {canReviewSubmission && submission?.status === "in-review" && evaluation?.approved && assignment && decisions.some((decision) => decision.assignmentId === assignment.id && decision.value === "approve") ? <button type="button" className={cn(buttonClass({ className: "min-h-11" }), "mt-3 w-full")} disabled={pending || !canEdit || submissionBlockers.length > 0 || staleInputTasks.length > 0} onClick={() => void finalizeSubmission()}>{bt("제출본 승인 확정", "Confirm submission approval")}</button> : null}
-              {eligibleLanes.length === 0 && policy ? <div className="mt-3 flex items-start gap-2 rounded-xl border border-warn/30 bg-warn/10 p-2.5 text-[0.6875rem] leading-5 text-fg-2"><ShieldAlert className="mt-0.5 size-3.5 shrink-0 text-warn" />{t("productionHub.review.noApprovalPermission", "현재 역할에는 이 회차의 승인 권한이 없습니다.")}</div> : null}
+              {eligibleLanes.length === 0 && policy ? <div className="mt-3 flex items-start gap-2 rounded-xl border border-warn/30 bg-warn/10 p-2.5 text-[0.6875rem] leading-5 text-fg-2"><ShieldAlert className="mt-0.5 size-3.5 shrink-0 text-warn" />{t("productionHub.review.noApprovalPermission", "지금 역할로는 이 회차를 승인할 수 없어요.")}</div> : null}
             </section>
 
             <ProductionReviewClarificationCards
@@ -780,7 +780,7 @@ function ProductionReviewWorkspaceForProject({
               canCompose={Boolean(selectedCut && handoff && assignment && answerOwner)}
               retryAvailable={failedCommentDraftKey === draftKey}
               clarifications={clarifications}
-              emptyOpenQuestionsText={t("productionHub.review.emptyOpenQuestions", "열린 질문이 없습니다.")}
+              emptyOpenQuestionsText={t("productionHub.review.emptyOpenQuestions", "답을 기다리는 질문이 없어요.")}
               partyLabelForAssignment={(id) => partyLabel(aggregate, id)}
               onChangeComment={setComment}
               onChangeBlocking={setBlocking}

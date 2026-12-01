@@ -337,8 +337,8 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
               >
                 <p id={viewportInstructionsId} className="sr-only">
                   {texturePaintModeSelected
-                    ? "3D 캐릭터 표면 페인트 모드입니다. 캐릭터 회전은 잠겨 있습니다. B로 직접 그리기, F로 ColorDrop, I로 스포이드를 선택합니다. 직접 그리기는 검증된 round 촉으로 UV 경계를 안전하게 나누고, 한 번의 제스처를 하나의 실행 취소 단계로 저장합니다."
-                    : "3D 캐릭터 편집 뷰포트입니다. 관절 원을 끌면 해당 부위를 직접 회전하고 손·발 마름모를 끌면 IK 목표를 이동합니다. 우클릭 또는 터치 길게 누르기로 관절을 잠그며, 빈 공간 드래그와 휠·핀치로 시점을 조절하세요."}
+                    ? "3D 캐릭터 표면 페인트 모드예요. 캐릭터 회전은 잠겨 있어요. B로 직접 그리기, F로 ColorDrop, I로 스포이드를 선택해요. 직접 그리기는 검증된 round 촉으로 UV 경계를 안전하게 나누고, 한 번의 제스처를 하나의 실행 취소 단계로 저장해요."
+                    : "3D 캐릭터 편집 뷰포트예요. 관절 원을 끌면 해당 부위를 직접 회전하고 손·발 마름모를 끌면 IK 목표를 이동해요. 우클릭 또는 터치 길게 누르기로 관절을 잠그며, 빈 공간 드래그와 휠·핀치로 시점을 조절하세요."}
                 </p>
                 <Canvas
                   events={createStudio3dPointerEvents}
@@ -619,8 +619,8 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
                         hint={VRM_VIEWPORT_HINTS.undo}
                         disabled={!viewportCanUndo}
                         unavailableReason={texturePaintStrokeActive
-                          ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.undoPaintLocked", "표면 페인트 획을 마친 뒤 실행 취소할 수 있습니다.")
-                          : !viewportCanUndo ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.undoUnavailable", "되돌릴 캐릭터 변경이 없습니다.") : undefined}
+                          ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.undoPaintLocked", "표면 페인트 획을 마친 뒤 실행 취소할 수 있어요.")
+                          : !viewportCanUndo ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.undoUnavailable", "되돌릴 캐릭터 변경이 없어요.") : undefined}
                         preferredSide="right"
                       >
                         <button
@@ -637,8 +637,8 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
                         hint={VRM_VIEWPORT_HINTS.redo}
                         disabled={!viewportCanRedo}
                         unavailableReason={texturePaintStrokeActive
-                          ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.redoPaintLocked", "표면 페인트 획을 마친 뒤 다시 실행할 수 있습니다.")
-                          : !viewportCanRedo ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.redoUnavailable", "다시 적용할 캐릭터 변경이 없습니다.") : undefined}
+                          ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.redoPaintLocked", "표면 페인트 획을 마친 뒤 다시 실행할 수 있어요.")
+                          : !viewportCanRedo ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.redoUnavailable", "다시 적용할 캐릭터 변경이 없어요.") : undefined}
                         preferredSide="right"
                       >
                         <button
@@ -675,7 +675,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
                       <StudioToolHintTarget
                         hint={VRM_VIEWPORT_HINTS.zoomIn}
                         disabled={viewportCameraInteractionLocked}
-                        unavailableReason={viewportCameraInteractionLocked ? "3D 캡처 중에는 카메라를 고정합니다." : undefined}
+                        unavailableReason={viewportCameraInteractionLocked ? "3D 캡처 중에는 카메라를 고정해요." : undefined}
                         preferredSide="left"
                       >
                         <button type="button" aria-label="확대" disabled={viewportCameraInteractionLocked} className={VIEWPORT_BTN} onClick={() => zoomViewport(0.82)}>
@@ -685,7 +685,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
                       <StudioToolHintTarget
                         hint={VRM_VIEWPORT_HINTS.zoomOut}
                         disabled={viewportCameraInteractionLocked}
-                        unavailableReason={viewportCameraInteractionLocked ? "3D 캡처 중에는 카메라를 고정합니다." : undefined}
+                        unavailableReason={viewportCameraInteractionLocked ? "3D 캡처 중에는 카메라를 고정해요." : undefined}
                         preferredSide="left"
                       >
                         <button type="button" aria-label="축소" disabled={viewportCameraInteractionLocked} className={VIEWPORT_BTN} onClick={() => zoomViewport(1.22)}>
@@ -695,7 +695,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
                       <StudioToolHintTarget
                         hint={VRM_VIEWPORT_HINTS.resetView}
                         disabled={viewportCameraInteractionLocked}
-                        unavailableReason={viewportCameraInteractionLocked ? "3D 캡처 중에는 카메라를 고정합니다." : undefined}
+                        unavailableReason={viewportCameraInteractionLocked ? "3D 캡처 중에는 카메라를 고정해요." : undefined}
                         preferredSide="left"
                       >
                         <button type="button" aria-label="시점 초기화" disabled={viewportCameraInteractionLocked} className={VIEWPORT_BTN} onClick={handleViewReset}>
@@ -707,9 +707,9 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
                         disabled={texturePaintModeSelected || viewportCameraInteractionLocked}
                         unavailableReason={
                           viewportCameraInteractionLocked
-                            ? "3D 캡처 중에는 카메라를 고정합니다."
+                            ? "3D 캡처 중에는 카메라를 고정해요."
                           : texturePaintModeSelected
-                            ? "표면 페인트 중에는 캐릭터가 움직이지 않도록 턴테이블을 잠급니다."
+                            ? "표면 페인트 중에는 캐릭터가 움직이지 않도록 턴테이블을 잠가요."
                             : undefined
                         }
                         preferredSide="left"

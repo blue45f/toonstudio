@@ -152,27 +152,27 @@ export function buildStudioHybridDccQuickTools(
     {
       label: bt("큐브 추가", "Add cube"),
       technical: "Primitive",
-      description: bt("기본 상자로 형태를 시작합니다.", "Start from a basic box."),
+      description: bt("기본 상자로 형태를 시작해요.", "Start from a basic box."),
       onClick: () => { void run("큐브 추가", () => workspaceAddUnitCube(ws)); },
     },
     {
       label: bt("선택 복제", "Duplicate"),
       technical: "Duplicate",
-      description: bt("옆에 편집 가능한 복사본을 만듭니다.", "Make an editable copy beside it."),
+      description: bt("옆에 편집 가능한 복사본을 만들어요.", "Make an editable copy beside it."),
       requiresAsset: true,
       onClick: () => { void run("오브젝트 복제", () => workspaceDuplicateActive(ws)); },
     },
     {
       label: bt("선택 삭제", "Delete"),
       technical: "Delete",
-      description: bt("지워도 되돌리기로 복구됩니다.", "Undo brings it back."),
+      description: bt("지워도 되돌리기로 복구돼요.", "Undo brings it back."),
       requiresAsset: true,
       onClick: () => { void run("오브젝트 삭제", () => workspaceDeleteActive(ws)); },
     },
     {
       label: bt("면 밀어내기", "Extrude face"),
       technical: "Extrude",
-      description: bt("면을 뽑아 형태를 늘립니다.", "Pull a face out to grow the shape."),
+      description: bt("면을 뽑아 형태를 늘려요.", "Pull a face out to grow the shape."),
       requiresAsset: true,
       onClick: () => {
         void run("면 밀어내기", () => {
@@ -195,7 +195,7 @@ export function buildStudioHybridDccQuickTools(
     {
       label: bt("면 안쪽 테두리", "Inset face"),
       technical: "Inset",
-      description: bt("창·패널용 안쪽 면을 만듭니다.", "Add an inner face for windows or panels."),
+      description: bt("창·패널용 안쪽 면을 만들어요.", "Add an inner face for windows or panels."),
       requiresAsset: true,
       onClick: () => {
         void run("면 안쪽 테두리", () => workspaceInsetActive(ws, 0.2, resolveSelectedFaces()));
@@ -204,7 +204,7 @@ export function buildStudioHybridDccQuickTools(
     {
       label: bt("가운데 절단선", "Loop cut"),
       technical: "Loop cut",
-      description: bt("면 흐름에 새 절단선을 넣습니다.", "Add a new cut across the faces."),
+      description: bt("면 흐름에 새 절단선을 넣어요.", "Add a new cut across the faces."),
       requiresAsset: true,
       onClick: () => {
         void run(bt("가운데 절단선", "Loop cut"), () => workspaceLoopCutActive(ws, 0.5, resolveSelectedEdge()));
@@ -213,48 +213,48 @@ export function buildStudioHybridDccQuickTools(
     {
       label: bt("좌우 대칭", "Mirror"),
       technical: "Mirror · non-destructive",
-      description: bt("원본은 두고 반대편을 미리 봅니다.", "Preview the other half; the original stays."),
+      description: bt("원본은 두고 반대편을 미리 봐요.", "Preview the other half; the original stays."),
       requiresAsset: true,
       onClick: () => runModifier("비파괴 좌우 대칭", () => workspaceAddActiveModifier(ws, "mirror")),
     },
     {
       label: bt("두께 만들기", "Add thickness"),
       technical: "Solidify · non-destructive",
-      description: bt("얇은 면에 두께를 줍니다.", "Give thin surfaces depth."),
+      description: bt("얇은 면에 두께를 줘요.", "Give thin surfaces depth."),
       requiresAsset: true,
       onClick: () => runModifier("비파괴 두께", () => workspaceAddActiveModifier(ws, "solidify")),
     },
     {
       label: bt("메시 자동 정리", "Auto repair"),
       technical: "Repair",
-      description: bt("깨진 면과 중복을 고칩니다.", "Fix broken and duplicate faces."),
+      description: bt("깨진 면과 중복을 고쳐요.", "Fix broken and duplicate faces."),
       requiresAsset: true,
       onClick: () => { void run("메시 자동 정리", () => workspaceRepairActive(ws)); },
     },
     {
       label: bt("겹친 점 합치기", "Merge points"),
       technical: "Merge by distance",
-      description: bt("미세한 틈과 중복 점을 메웁니다.", "Close tiny gaps and duplicate points."),
+      description: bt("미세한 틈과 중복 점을 메워요.", "Close tiny gaps and duplicate points."),
       requiresAsset: true,
       onClick: () => { void run("겹친 점 합치기", () => workspaceWeldActive(ws)); },
     },
     {
       label: bt("모델 가져오기", "Import model"),
       technical: "Import",
-      description: bt("GLB·OBJ·FBX·VRM·STEP 파일을 엽니다.", "Open GLB, OBJ, FBX, VRM or STEP files."),
+      description: bt("GLB·OBJ·FBX·VRM·STEP 파일을 열어요.", "Open GLB, OBJ, FBX, VRM or STEP files."),
       onClick: () => pickImportFile(),
     },
   ] : workbenchMode === "build" ? [
     {
       label: bt("교실 세트 만들기", "Classroom set"),
       technical: "Room preset",
-      description: bt("벽·창문·가구를 따로 움직이는 교실.", "Walls, windows and desks you can move."),
+      description: bt("벽, 창문, 가구를 따로 움직이는 교실.", "Walls, windows and desks you can move."),
       onClick: () => { void run("편집 가능한 교실 세트", () => workspaceLoadEditableRoomPreset(ws, "classroom")); },
     },
     {
       label: bt("IFC 건물 불러오기", "IFC building"),
       technical: "IFC",
-      description: bt("건축 데이터를 장면으로 바꿉니다.", "Turn architecture data into a scene."),
+      description: bt("건축 데이터를 장면으로 바꿔요.", "Turn architecture data into a scene."),
       onClick: () => { void run("IFC 건물", () => workspaceImportIfcCity(ws)); },
     },
     {
@@ -266,56 +266,56 @@ export function buildStudioHybridDccQuickTools(
     {
       label: bt("8개 카메라 컷", "8 camera shots"),
       technical: "Shot set",
-      description: bt("한 배경을 여러 구도로 씁니다.", "Reuse one set from many angles."),
+      description: bt("한 배경을 여러 구도로 써요.", "Reuse one set from many angles."),
       onClick: () => { void run("8개 카메라 컷", () => workspaceEnsureShots(ws, 8)); },
     },
     {
       label: bt("부품 목록 만들기", "Parts list"),
       technical: "BOM",
-      description: bt("소품과 권리 정보를 정리합니다.", "List props and their rights."),
+      description: bt("소품과 권리 정보를 정리해요.", "List props and their rights."),
       onClick: () => { void run("부품 목록", () => workspaceRebuildBom(ws)); },
     },
   ] : workbenchMode === "cad" ? [
     {
       label: bt("정밀 박스", "Precise box"),
       technical: "OCCT Box",
-      description: bt("치수가 정확한 상자를 만듭니다.", "A box with exact dimensions."),
+      description: bt("치수가 정확한 상자를 만들어요.", "A box with exact dimensions."),
       onClick: () => { void run("정밀 박스", () => workspaceOcctBox(ws)); },
     },
     {
       label: bt("정밀 구", "Precise sphere"),
       technical: "OCCT Sphere",
-      description: bt("곡면이 정확한 구를 만듭니다.", "A sphere with exact curves."),
+      description: bt("곡면이 정확한 구를 만들어요.", "A sphere with exact curves."),
       onClick: () => { void run("정밀 구", () => workspaceOcctSphere(ws)); },
     },
     {
       label: bt("구멍 빼기", "Cut a hole"),
       technical: "Boolean Cut",
-      description: bt("솔리드에 구멍이나 홈을 팝니다.", "Cut holes or grooves into a solid."),
+      description: bt("솔리드에 구멍이나 홈을 팔아요.", "Cut holes or grooves into a solid."),
       onClick: () => { void run("구멍 빼기", () => workspaceOcctBooleanCut(ws)); },
     },
     {
       label: bt("모서리 라운드", "Fillet"),
       technical: "Fillet",
-      description: bt("모서리에 반지름을 줍니다.", "Round edges by a radius."),
+      description: bt("모서리에 반지름을 줘요.", "Round edges by a radius."),
       onClick: () => { void run("모서리 라운드", () => workspaceOcctFillet(ws)); },
     },
     {
       label: bt("단면 회전", "Revolve"),
       technical: "Revolve",
-      description: bt("단면을 돌려 병·기둥을 만듭니다.", "Spin a profile into a vase or pillar."),
+      description: bt("단면을 돌려 병·기둥을 만들어요.", "Spin a profile into a vase or pillar."),
       onClick: () => { void run("단면 회전", () => workspaceOcctRevolve(ws)); },
     },
     {
       label: bt("파이프 만들기", "Pipe"),
       technical: "Pipe",
-      description: bt("경로를 따라 관·손잡이를 만듭니다.", "Tubes and handles along a path."),
+      description: bt("경로를 따라 관·손잡이를 만들어요.", "Tubes and handles along a path."),
       onClick: () => { void run("파이프", () => workspaceOcctPipe(ws)); },
     },
     {
       label: bt("속 비우기", "Hollow out"),
       technical: "Thick shell",
-      description: bt("일정한 벽 두께로 속을 비웁니다.", "Hollow it with even walls."),
+      description: bt("일정한 벽 두께로 속을 비워요.", "Hollow it with even walls."),
       onClick: () => { void run("속 비우기", () => workspaceOcctThickShell(ws)); },
     },
     {
@@ -328,7 +328,7 @@ export function buildStudioHybridDccQuickTools(
     {
       label: `${bt("브러시 조형", "Sculpt")} · ${sculptBrushName}${sculptDig ? ` (${bt("깎기", "carve")})` : ""}`,
       technical: `${sculptBrushKind} · experimental`,
-      description: bt("고른 브러시로 오브젝트 중심을 빚습니다.", "Shape the object's center with the chosen brush."),
+      description: bt("고른 브러시로 오브젝트 중심을 빚어요.", "Shape the object's center with the chosen brush."),
       requiresAsset: true,
       primary: true,
       onClick: () => {
@@ -341,21 +341,21 @@ export function buildStudioHybridDccQuickTools(
     {
       label: bt("필요한 곳만 세분화", "Refine detail"),
       technical: "Dyntopo",
-      description: bt("브러시 주변에만 면을 더합니다.", "Add faces only near the brush."),
+      description: bt("브러시 주변에만 면을 더해요.", "Add faces only near the brush."),
       requiresAsset: true,
       onClick: () => { void run("동적 세분화", () => workspaceDynatopoActive(ws, "refine")); },
     },
     {
       label: bt("복셀 리메시", "Voxel remesh"),
       technical: "Voxel remesh",
-      description: bt("표면을 고른 밀도로 다시 만듭니다.", "Rebuild an even, closed surface."),
+      description: bt("표면을 고른 밀도로 다시 만들어요.", "Rebuild an even, closed surface."),
       requiresAsset: true,
       onClick: () => { void run("복셀 리메시", () => workspaceVoxelRemeshActive(ws)); },
     },
     {
       label: bt("편집용 면 정리", "Retopology"),
       technical: "Retopology",
-      description: bt("적은 면으로 다시 정리합니다.", "Rebuild with fewer, cleaner faces."),
+      description: bt("적은 면으로 다시 정리해요.", "Rebuild with fewer, cleaner faces."),
       requiresAsset: true,
       onClick: () => { void run("리토폴로지", () => workspaceRetopoActive(ws, 8)); },
     },
@@ -369,7 +369,7 @@ export function buildStudioHybridDccQuickTools(
     {
       label: bt("휘기", "Bend"),
       technical: "Bend",
-      description: bt("곡선 방향으로 휘어 실루엣을 만듭니다.", "Bend along a curve for a silhouette."),
+      description: bt("곡선 방향으로 휘어 실루엣을 만들어요.", "Bend along a curve for a silhouette."),
       requiresAsset: true,
       onClick: () => { void run("휘기", () => workspaceBendActive(ws)); },
     },
@@ -377,28 +377,28 @@ export function buildStudioHybridDccQuickTools(
     {
       label: bt("UV 자동 펼치기", "Auto UV unwrap"),
       technical: "UV unwrap",
-      description: bt("텍스처 좌표를 자동으로 만듭니다.", "Create texture coordinates automatically."),
+      description: bt("텍스처 좌표를 자동으로 만들어요.", "Create texture coordinates automatically."),
       requiresAsset: true,
       onClick: () => { void run("UV 자동 펼치기", () => workspaceUvUnwrapActive(ws)); },
     },
     {
       label: bt("겉면 방향 맞추기", "Fix face direction"),
       technical: "Recalculate normals",
-      description: bt("뒤집힌 면을 바깥쪽으로 맞춥니다.", "Turn flipped faces outward."),
+      description: bt("뒤집힌 면을 바깥쪽으로 맞춰요.", "Turn flipped faces outward."),
       requiresAsset: true,
       onClick: () => { void run("겉면 방향", () => workspaceOrientOutwardActive(ws)); },
     },
     {
       label: bt("부드러운 음영", "Smooth shading"),
       technical: "Shade smooth",
-      description: bt("곡면을 매끈하게 보이게 합니다.", "Make curved surfaces look smooth."),
+      description: bt("곡면을 매끈하게 보이게 해요.", "Make curved surfaces look smooth."),
       requiresAsset: true,
       onClick: () => { void run("부드러운 음영", () => workspaceShadeActive(ws, true)); },
     },
     {
       label: bt("단단한 면 음영", "Flat shading"),
       technical: "Shade flat",
-      description: bt("모서리를 또렷하게 보이게 합니다.", "Keep hard edges crisp."),
+      description: bt("모서리를 또렷하게 보이게 해요.", "Keep hard edges crisp."),
       requiresAsset: true,
       onClick: () => { void run("단단한 면 음영", () => workspaceShadeActive(ws, false)); },
     },
@@ -412,7 +412,7 @@ export function buildStudioHybridDccQuickTools(
     {
       label: bt("원본 메시 OBJ 저장", "Save source mesh as OBJ"),
       technical: "OBJ export",
-      description: bt("선택한 원본 메시를 OBJ 파일로 저장합니다.", "Download the selected source mesh as OBJ."),
+      description: bt("선택한 원본 메시를 OBJ 파일로 저장해요.", "Download the selected source mesh as OBJ."),
       requiresAsset: true,
       onClick: downloadObj,
     },
@@ -420,20 +420,20 @@ export function buildStudioHybridDccQuickTools(
     {
       label: bt("8개 카메라 컷", "8 camera shots"),
       technical: "Shot set",
-      description: bt("한 장면을 여러 구도로 씁니다.", "Reuse one scene from many angles."),
+      description: bt("한 장면을 여러 구도로 써요.", "Reuse one scene from many angles."),
       onClick: () => { void run("8개 카메라 컷", () => workspaceEnsureShots(ws, 8)); },
     },
     {
       label: bt("작가 선 보존 테스트", "Keep artist lines"),
       technical: "Artist delta",
-      description: bt("3D가 바뀌어도 손으로 고친 선을 지킵니다.", "Hand-drawn fixes survive 3D edits."),
+      description: bt("3D가 바뀌어도 손으로 고친 선을 지켜요.", "Hand-drawn fixes survive 3D edits."),
       requiresAsset: true,
       onClick: () => { void run("작가 선 보존", () => workspaceAddArtistInk(ws, "shot-1")); },
     },
     {
       label: bt("3D 배경 편집기로 열기", "Open in 3D background editor"),
       technical: "Verified GLB handoff",
-      description: bt("검증된 GLB로 바꿔 컷 편집기에 엽니다.", "Verify as GLB and open it in the panel editor."),
+      description: bt("검증된 GLB로 바꿔 컷 편집기에 열어요.", "Verify as GLB and open it in the panel editor."),
       requiresAsset: true,
       primary: true,
       disabled: !canOpenInBackground3d,
@@ -442,7 +442,7 @@ export function buildStudioHybridDccQuickTools(
     {
       label: bt(".toon3d 작업 파일", ".toon3d package"),
       technical: "Authoring package",
-      description: bt("다시 편집할 수 있게 묶습니다.", "Bundle everything for later editing."),
+      description: bt("다시 편집할 수 있게 묶어요.", "Bundle everything for later editing."),
       onClick: downloadWorkfile,
     },
   ];
@@ -575,7 +575,7 @@ export function buildStudioHybridDccExpertToolGroups(
     },
     {
       id: "shots",
-      title: bt("컷·협업·기록", "Shots, collaboration & history"),
+      title: bt("컷, 협업, 기록", "Shots, collaboration & history"),
       tools: [
         { name: "8 shots", hint: bt("카메라 컷 8개", "Eight camera shots"), onClick: () => { void run("8 shots", () => workspaceEnsureShots(ws, 8)); } },
         { name: "Artist ink", hint: bt("작가 선 보존", "Keep artist lines"), onClick: () => { void run("Artist ink", () => workspaceAddArtistInk(ws, "shot-1")); } },

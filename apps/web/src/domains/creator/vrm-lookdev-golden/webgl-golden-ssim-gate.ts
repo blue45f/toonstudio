@@ -454,7 +454,7 @@ export function evaluateWebGlGoldenSsimGate(input: EvaluateWebGlGoldenGateInput)
     const diag: GoldenDiagnosticItem = {
       code: "DIMENSION_MISMATCH",
       severity: "fail",
-      messageKo: `프레임 해상도 또는 RGBA 버퍼 길이가 일치하지 않습니다(기준 ${input.width}×${input.height}, 후보 ${candW}×${candH}).`,
+      messageKo: `프레임 해상도 또는 RGBA 버퍼 길이가 일치하지 않아요(기준 ${input.width}×${input.height}, 후보 ${candW}×${candH}).`,
       messageEn: `Frame dimension or RGBA length mismatch (ref ${input.width}x${input.height}, cand ${candW}x${candH}).`,
       metricValue: candW * candH,
       thresholdValue: input.width * input.height,
@@ -509,7 +509,7 @@ export function evaluateWebGlGoldenSsimGate(input: EvaluateWebGlGoldenGateInput)
       diagnostics.push({
         code: "MILKY_WASHOUT",
         severity: "warn",
-        messageKo: `밀키 백화 주의: 고휘도·저채도 비율이 ${(candHist.washoutRatio * 100).toFixed(1)}%로 상승했습니다.`,
+        messageKo: `밀키 백화 주의: 고휘도·저채도 비율이 ${(candHist.washoutRatio * 100).toFixed(1)}%로 상승했어요.`,
         messageEn: `Milky washout warning: ${(candHist.washoutRatio * 100).toFixed(1)}%.`,
         metricValue: candHist.washoutRatio,
         thresholdValue: thresholds.warnWashoutRatio,
@@ -520,7 +520,7 @@ export function evaluateWebGlGoldenSsimGate(input: EvaluateWebGlGoldenGateInput)
       diagnostics.push({
         code: "CHROMA_WASHOUT",
         severity: "fail",
-        messageKo: `평균 채도가 기준 대비 ${(chromaDropRatio * 100).toFixed(1)}% 급락했습니다(톤매핑 탈색 위험).`,
+        messageKo: `평균 채도가 기준 대비 ${(chromaDropRatio * 100).toFixed(1)}% 급락했어요(톤매핑 탈색 위험).`,
         messageEn: `Mean chroma dropped ${(chromaDropRatio * 100).toFixed(1)}% vs golden.`,
         metricValue: chromaDropRatio,
         thresholdValue: thresholds.failChromaDropRatio,
@@ -540,7 +540,7 @@ export function evaluateWebGlGoldenSsimGate(input: EvaluateWebGlGoldenGateInput)
       diagnostics.push({
         code: "DARK_COLLAPSE",
         severity: "warn",
-        messageKo: `암부 뭉개짐 주의: 극저휘도 픽셀이 ${(candHist.darkCollapseRatio * 100).toFixed(1)}%로 증가했습니다.`,
+        messageKo: `암부 뭉개짐 주의: 극저휘도 픽셀이 ${(candHist.darkCollapseRatio * 100).toFixed(1)}%로 증가했어요.`,
         messageEn: `Dark collapse warning: ${(candHist.darkCollapseRatio * 100).toFixed(1)}%.`,
         metricValue: candHist.darkCollapseRatio,
         thresholdValue: thresholds.warnDarkCollapseRatio,
@@ -560,7 +560,7 @@ export function evaluateWebGlGoldenSsimGate(input: EvaluateWebGlGoldenGateInput)
       diagnostics.push({
         code: "SILHOUETTE_LOSS",
         severity: "warn",
-        messageKo: `실루엣 경계 미세 손실 ${(silhouette.lossRatio * 100).toFixed(1)}%가 관찰됩니다.`,
+        messageKo: `실루엣 경계 미세 손실 ${(silhouette.lossRatio * 100).toFixed(1)}%가 관찰돼요.`,
         messageEn: `Minor silhouette loss ${(silhouette.lossRatio * 100).toFixed(1)}%.`,
         metricValue: silhouette.lossRatio,
         thresholdValue: thresholds.warnSilhouetteLossRatio,
@@ -571,7 +571,7 @@ export function evaluateWebGlGoldenSsimGate(input: EvaluateWebGlGoldenGateInput)
       diagnostics.push({
         code: "SSIM_DROP",
         severity: "fail",
-        messageKo: `지각 SSIM ${ssimRes.ssim.toFixed(4)}가 실패 기준(${thresholds.warnMinSsim.toFixed(2)}) 미만입니다.`,
+        messageKo: `지각 SSIM ${ssimRes.ssim.toFixed(4)}가 실패 기준(${thresholds.warnMinSsim.toFixed(2)}) 미만이에요.`,
         messageEn: `Perceptual SSIM ${ssimRes.ssim.toFixed(4)} below fail threshold ${thresholds.warnMinSsim.toFixed(2)}.`,
         metricValue: ssimRes.ssim,
         thresholdValue: thresholds.warnMinSsim,
@@ -580,7 +580,7 @@ export function evaluateWebGlGoldenSsimGate(input: EvaluateWebGlGoldenGateInput)
       diagnostics.push({
         code: "SSIM_DROP",
         severity: "warn",
-        messageKo: `지각 SSIM ${ssimRes.ssim.toFixed(4)}가 통과 기준(${thresholds.passMinSsim.toFixed(2)})에 소폭 미달합니다.`,
+        messageKo: `지각 SSIM ${ssimRes.ssim.toFixed(4)}가 통과 기준(${thresholds.passMinSsim.toFixed(2)})에 소폭 미달해요.`,
         messageEn: `Perceptual SSIM ${ssimRes.ssim.toFixed(4)} slightly below pass threshold ${thresholds.passMinSsim.toFixed(2)}.`,
         metricValue: ssimRes.ssim,
         thresholdValue: thresholds.passMinSsim,

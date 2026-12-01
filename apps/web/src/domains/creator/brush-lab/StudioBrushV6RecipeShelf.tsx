@@ -66,7 +66,7 @@ export function StudioBrushV6RecipeShelf({ selectedId, onChoose, dedupeCanonical
       ) : null}
     </div>
     {!recipes.length ? <div className="rounded-xl border border-line bg-bg-2/55 p-4">
-      <p className="text-sm text-fg-2">{t("studio.brushCanvasStatus.brushLab.v6SearchEmpty", "검색 결과가 없습니다. 다른 이름이나 용도로 검색해 주세요.")}</p>
+      <p className="text-sm text-fg-2">{t("studio.brushCanvasStatus.brushLab.v6SearchEmpty", "검색 결과가 없어요. 다른 이름이나 용도로 검색해 주세요.")}</p>
       <button type="button" onClick={reset} className={`${FIELD} mt-3 font-bold`}>검색·필터 초기화</button>
     </div> : null}
     {groups.map((name) => {

@@ -117,7 +117,7 @@ export async function processKakaoUnlink(
         title: "Unlink 웹훅 검증기와 저장소 인터페이스 분리",
         action:
           "Authorization: KakaoAK 헤더와 app_id를 timingSafeEqual로 검증하는 순수 파서를 두고, DB 작업은 KakaoUnlinkStore 인터페이스로 주입합니다.",
-        check: "단위 테스트에서 잘못된 Admin Key·app_id·referrer_type이 401/400으로 거절되는지 검증",
+        check: "단위 테스트에서 잘못된 Admin Key, app_id, referrer_type이 401/400으로 거절되는지 검증",
       },
       {
         step: 3,
@@ -128,7 +128,7 @@ export async function processKakaoUnlink(
       },
     ],
     gotchas: [
-      "카카오 비즈앱 심사를 받기 전에 account_email 스코프를 무조건 넣으면 전체 로그인 화면이 막힙니다. 반드시 opt-in 플래그로 여세요.",
+      "카카오 비즈앱 심사를 받기 전에 account_email 스코프를 무조건 넣으면 전체 로그인 화면이 막힙니다. 반드시 opt-in 플래그로 여십시오.",
       "프로필 사진 조회 시 https://kapi.kakao.com/v2/user/me?secure_resource=true 옵션을 빼면 HTTP 이미지 URL이 내려와 HTTPS 사이트에서 Mixed Content 경고가 뜹니다.",
       "연동 행을 먼저 지우고 세션을 나중에 폐기하면, 중간 장애 시 재시도 웹훅이 사용자를 찾지 못해 탈퇴된 계정의 세션이 살아남습니다.",
     ],
@@ -169,7 +169,7 @@ export async function processKakaoUnlink(
     analogy:
       "공항 수하물 표와 같습니다. 출발할 때 내 브라우저 주머니(__Host- 쿠키)에 서명된 반쪽을 넣고, 돌아올 때 항공사(OAuth 콜백)가 건넨 반쪽과 1글자도 안 틀리는지 맞춥니다.",
     oneLineSummary:
-      "구글 GIS ID 토큰은 서버에서 서명·aud·iss·email_verified를 검증하고, 리다이렉트 OAuth는 HMAC 서명 state와 __Host- HttpOnly 쿠키를 상수 시간 대조합니다.",
+      "구글 GIS ID 토큰은 서버에서 서명, aud, iss, email_verified를 검증하고, 리다이렉트 OAuth는 HMAC 서명 state와 __Host- HttpOnly 쿠키를 상수 시간 대조합니다.",
     relatedChapterId: "oauth-pkce-unlink",
     diagram: {
       ariaLabel: "구글 GIS ID 토큰 검증 및 서명된 HttpOnly State Cookie 보안 흐름",
@@ -274,14 +274,14 @@ export function canAutoLinkOAuthEmail(): boolean {
         step: 1,
         title: "__Host- 접두사 HttpOnly State·PKCE 쿠키 발급",
         action:
-          "HMAC-SHA256으로 서명한 state(제공자·nonce·발급시각·목적 login|link 포함)를 만들고, 프로덕션에서는 __Host- 접두사 + Secure + Path=/ + TTL 10분 쿠키에 담습니다.",
+          "HMAC-SHA256으로 서명한 state(제공자, nonce, 발급시각, 목적 login|link 포함)를 만들고, 프로덕션에서는 __Host- 접두사 + Secure + Path=/ + TTL 10분 쿠키에 담습니다.",
         check: "콜백에서 URL state와 쿠키 state가 일치한 뒤에만 쿠키를 삭제(stale 탭이 새 탭 쿠키를 지우지 않도록 방지)",
       },
       {
         step: 2,
         title: "Google GIS ID 토큰을 google-auth-library로 서버 검증",
         action:
-          "클라이언트가 전달한 JWT를 신뢰하지 말고 서버에서 OAuth2Client 싱글턴(JWK 캐시 재사용)으로 aud·iss·exp·email_verified·sub를 모두 확인합니다.",
+          "클라이언트가 전달한 JWT를 신뢰하지 말고 서버에서 OAuth2Client 싱글턴(JWK 캐시 재사용)으로 aud, iss, exp, email_verified, sub를 모두 확인합니다.",
         check: "Origin 허용 목록 검사 + 요청 레이트 리밋 + 16KB 길이 상한을 진입점에서 선차단",
       },
       {
@@ -295,7 +295,7 @@ export function canAutoLinkOAuthEmail(): boolean {
     gotchas: [
       "Apple form_post처럼 크로스 사이트 POST 콜백이 오는 제공자는 SameSite=Lax 쿠키가 빠지므로 sameSite: 'none'을 분기해야 합니다(oauth-state-cookie.ts:33).",
       "콜백 검증에 실패했을 때 무조건 state 쿠키를 지워 버리면, 사용자가 탭을 두 개 열어 로그인할 때 먼저 돌아온 오래된 콜백이 정상 탭의 쿠키를 망가뜨립니다.",
-      "ID 토큰 원문은 로그인 순간의 검증 증명일 뿐입니다. DB나 세션에 저장하지 말고 검증 직후 payload.sub만 키로 쓰세요.",
+      "ID 토큰 원문은 로그인 순간의 검증 증명일 뿐입니다. DB나 세션에 저장하지 말고 검증 직후 payload.sub만 키로 쓰십시오.",
     ],
     speakerNotes: [
       "OAuth 구현에서 가장 치명적인 두 가지 실수가 'State를 서버 세션에만 두고 쿠키 바인딩을 빼먹는 것'과 '이메일이 같다고 기존 계정에 자동 병합하는 것'입니다.",
@@ -334,7 +334,7 @@ export function canAutoLinkOAuthEmail(): boolean {
     analogy:
       "자석 보드 위에서 포스트잇을 옮길 때, 살짝 건드린 건 클릭으로 두고 5mm 넘게 밀었을 때만 반투명 그림자가 따라오게 만든 구조입니다.",
     oneLineSummary:
-      "외부 DnD 패키지 없이 Pointer Events, 5px 임계치, 순수 드롭 의도 함수, 키보드(Space·방향키·Enter) 조작을 한 패턴으로 묶었습니다.",
+      "외부 DnD 패키지 없이 Pointer Events, 5px 임계치, 순수 드롭 의도 함수, 키보드(Space, 방향키, Enter) 조작을 한 패턴으로 묶었습니다.",
     relatedChapterId: "pointer-dnd-60fps",
     diagram: {
       ariaLabel: "포인터 캡처 기반 60fps 드래그 앤 드롭 상태 전이 흐름",
@@ -347,7 +347,7 @@ export function canAutoLinkOAuthEmail(): boolean {
       ],
       edgeLabels: ["touch-action: none", "elementFromPoint", "blur/Esc 즉시 취소"],
       guardNote:
-        "아키텍처 경계: DnD 훅은 '어디에 놓았는지(onDrop)'만 계산해 알리고, 실제 배열 재정렬·Undo 스택·저장은 도메인 컨트롤러가 소유한다",
+        "아키텍처 경계: DnD 훅은 '어디에 놓았는지(onDrop)'만 계산해 알리고, 실제 배열 재정렬·Undo 스택·저장은 도메인 컨트롤러가 소유합니다",
     },
     apiSpecs: [
       {
@@ -435,9 +435,9 @@ function suppressNextClick(): void {
       },
       {
         step: 3,
-        title: "키보드 조작(Space·방향키·Enter·Esc)과 이탈 정리를 함께 구현",
+        title: "키보드 조작(Space, 방향키, Enter, Esc)과 이탈 정리를 함께 구현",
         action:
-          "손잡이 버튼의 onKeyDown에서 Space로 집고 방향키로 열/위치를 옮긴 뒤 Enter로 확정합니다. window blur·visibilitychange·contextKey 변경 시 진행 중인 드래그를 자동 취소합니다.",
+          "손잡이 버튼의 onKeyDown에서 Space로 집고 방향키로 열/위치를 옮긴 뒤 Enter로 확정합니다. window blur, visibilitychange, contextKey 변경 시 진행 중인 드래그를 자동 취소합니다.",
         check: "마우스 없이 키보드만으로 카드 이동과 취소가 끝나고, 드롭 직후 카드 상세 모달이 오작동으로 열리지 않음",
       },
     ],

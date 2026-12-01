@@ -121,11 +121,11 @@ export function StudioVrmGenerateHairSwayControls({
         {previewState.hair.style === "none"
           ? vrmGenerateStatusText(
             "studio.vrmGenerateStatus.hairSwayNoHair",
-            "흔들릴 헤어가 없어요. 헤어 탭에서 실루엣을 고르면 흔들림을 조율할 수 있습니다.",
+            "흔들릴 헤어가 없어요. 헤어 탭에서 실루엣을 고르면 흔들림을 조율할 수 있어요.",
           )
           : vrmGenerateStatusText(
             "studio.vrmGenerateStatus.hairSwayNoChains",
-            "이 헤어에는 흔들리는 가닥이 없어요. 더 긴 실루엣을 고르면 흔들림을 조율할 수 있습니다.",
+            "이 헤어에는 흔들리는 가닥이 없어요. 더 긴 실루엣을 고르면 흔들림을 조율할 수 있어요.",
           )}
       </p>
     );
@@ -258,7 +258,7 @@ export function StudioVrmGenerateHairSwayControls({
           <p role="note" className="rounded-xl border border-dashed border-line bg-card/55 p-2.5 text-[0.6rem] text-fg-3" data-studio-vrm-hair-sway-braid-bones="">
             {vrmGenerateStatusText(
               "studio.vrmGenerateStatus.hairSwayBraidBones",
-              "땋은 머리는 구슬 하나에 본이 하나라 본 수를 바꿀 수 없어요. 구슬 수는 헤어 길이로 정해집니다.",
+              "땋은 머리는 구슬 하나에 본이 하나라 본 수를 바꿀 수 없어요. 구슬 수는 헤어 길이로 정해져요.",
             )}
           </p>
         )}
@@ -267,15 +267,15 @@ export function StudioVrmGenerateHairSwayControls({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="min-w-0 flex-1 text-[0.58rem] leading-relaxed text-fg-3">
           {selectedChain
-            ? `${scopeLabel} 배율은 전체·묶음 배율 위에 한 번 더 곱해집니다.`
+            ? `${scopeLabel} 배율은 전체·묶음 배율 위에 한 번 더 곱해져요.`
             : activeGroup
-              ? `${scopeLabel} 배율은 전체 배율 위에 한 번 더 곱해집니다.${showStrandChips ? " 가닥 번호를 고르면 그 가닥만 다듬을 수 있어요." : ""}`
-              : "전체 배율은 모든 헤어 가닥에 곱해집니다. 묶음을 고르면 그 묶음만 더 다듬을 수 있어요."}
-          {" "}충돌 반경은 가만히 있을 때 이미 머리·몸에 닿아 있는 가닥에는 그 거리까지만 커져, 머리카락이 밀려나지 않습니다.
+              ? `${scopeLabel} 배율은 전체 배율 위에 한 번 더 곱해져요.${showStrandChips ? " 가닥 번호를 고르면 그 가닥만 다듬을 수 있어요." : ""}`
+              : "전체 배율은 모든 헤어 가닥에 곱해져요. 묶음을 고르면 그 묶음만 더 다듬을 수 있어요."}
+          {" "}충돌 반경은 가만히 있을 때 이미 머리·몸에 닿아 있는 가닥에는 그 거리까지만 커져, 머리카락이 밀려나지 않아요.
           {scopeHasStrands
-            ? ` 본 수는 곱하지 않고 가닥 → 묶음 → 전체 순으로 가장 가까운 범위의 값을 씁니다.${scopeHasBraids ? " 땋은 머리는 구슬 수를 그대로 씁니다." : ""}`
+            ? ` 본 수는 곱하지 않고 가닥 → 묶음 → 전체 순으로 가장 가까운 범위의 값을 써요.${scopeHasBraids ? " 땋은 머리는 구슬 수를 그대로 써요." : ""}`
             : ""}
-          {" "}생성한 VRM 은 포저 물리에서 바로 흔들립니다.
+          {" "}생성한 VRM 은 포저 물리에서 바로 흔들려요.
         </p>
         <button
           type="button"

@@ -199,7 +199,7 @@ describe("StudioMannequinEngineReadiness & Poser page/WebGL2 recovery", () => {
     expect(badge.getAttribute("data-engine-state")).toBe("error");
 
     const errorCard = screen.getByTestId("studio-poser-webgl-error-card");
-    expect(errorCard.textContent).toContain("이 브라우저에서는 3D 데생 인형 화면을 열 수 없습니다");
+    expect(errorCard.textContent).toContain("이 브라우저에서는 3D 데생 인형 화면을 열 수 없어요");
     expect(errorCard.textContent).not.toContain("Error creating WebGL context");
 
     fireEvent.click(screen.getByRole("button", { name: "카메라·캡처" }));

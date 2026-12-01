@@ -160,9 +160,9 @@ export function StudioLineCleanupAndDustSection({
     setStatusNote(null);
     try {
       const selected = await onSelectDustMask(currentDustOptions, controller.signal);
-      if (!controller.signal.aborted) setStatusNote(selected === false ? "조건에 맞는 먼지나 빈틈이 없습니다." : "원고에서 해당 픽셀을 선택했습니다.");
+      if (!controller.signal.aborted) setStatusNote(selected === false ? "조건에 맞는 먼지나 빈틈이 없어요." : "원고에서 해당 픽셀을 선택했어요.");
     } catch (error) {
-      if (!controller.signal.aborted) setStatusNote(error instanceof Error ? error.message : "먼지를 선택하지 못했습니다.");
+      if (!controller.signal.aborted) setStatusNote(error instanceof Error ? error.message : "먼지를 선택하지 못했어요.");
     } finally {
       selectionRequest.current = null;
       setBusy(false);

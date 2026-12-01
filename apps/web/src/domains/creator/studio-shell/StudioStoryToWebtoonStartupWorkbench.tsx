@@ -368,7 +368,7 @@ export function StudioStoryToWebtoonStartupWorkbench({
 
       <p className="mt-1 text-[0.64rem] leading-4 text-fg-2">
         {ko
-          ? "한 줄 줄거리(LlamaGen·투닝플러스 Stories)나 AI-Free 코믹 마크업 대본(Mangaplay Fountain)을 입력하면 3D 카메라·포즈 연출, 캐릭터 일관성 시드(젠툰·KomikoAI), 6개국어 OCR/식자(Mantra·Ichigo·Mokuro·letr.ai) 및 숏폼 릴스 타임코드(오노마AI 인서툰)까지 즉시 웹툰 컷으로 변환합니다."
+          ? "한 줄 줄거리(LlamaGen·투닝플러스 Stories)나 AI-Free 코믹 마크업 대본(Mangaplay Fountain)을 입력하면 3D 카메라·포즈 연출, 캐릭터 일관성 시드(젠툰·KomikoAI), 6개국어 OCR/식자(Mantra·Ichigo·Mokuro·letr.ai) 및 숏폼 릴스 타임코드(오노마AI 인서툰)까지 즉시 웹툰 컷으로 변환해요."
           : "Enter a story logline (LlamaGen / Tooning Plus Stories) or AI-Free comic markup (Mangaplay Fountain) to instantly generate webtoon panels with 3D camera/pose framing, Character DNA locks (GenToon / KomikoAI), 6-language OCR typesetting (Mantra / Ichigo / Mokuro / LETR AI), and Shorts/Reels timecodes (Onoma AI Insertoon)."}
       </p>
 

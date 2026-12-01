@@ -248,7 +248,7 @@ export function StudioProjectDocumentsPanel({
     const created = documents.create({ title, kind, width, height, pageCount });
     if (!created) return;
     setTitle(defaultTitle(kind, bt));
-    setMessage(bt(`“${created.title}” 문서를 만들었습니다.`, `Created “${created.title}”.`));
+    setMessage(bt(`“${created.title}” 문서를 만들었어요.`, `Created “${created.title}”.`));
   };
 
   const markOpened = (document: StudioProjectDocumentEntry) => {
@@ -282,7 +282,7 @@ export function StudioProjectDocumentsPanel({
             {bt("문서와 작업공간", "Documents and workspaces")}
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
-            {bt("원고, 일러스트, 디자인, 슬라이드, 3D와 모션 문서를 한 프로젝트에서 관리합니다. 작업공간을 바꿔도 같은 문서의 선택·저장·작업 내역은 유지됩니다.", "Manage manuscripts, illustrations, design, slides, 3D and motion in one project. Switching workspace preserves the same document identity, selection, saving and history.")}
+            {bt("원고, 일러스트, 디자인, 슬라이드, 3D와 모션 문서를 한 프로젝트에서 관리해요. 작업공간을 바꿔도 같은 문서의 선택·저장·작업 내역은 유지돼요.", "Manage manuscripts, illustrations, design, slides, 3D and motion in one project. Switching workspace preserves the same document identity, selection, saving and history.")}
           </p>
         </div>
         <div className="flex min-w-max gap-1 rounded-2xl border border-line bg-panel p-1">
@@ -363,8 +363,8 @@ export function StudioProjectDocumentsPanel({
             <FilePlus2 size={22} className="mx-auto text-fg-3" aria-hidden="true" />
             <p className="mt-3 text-sm font-bold text-fg">
               {view === "active"
-                ? bt("아직 문서가 없습니다", "No documents yet")
-                : bt("이 목록은 비어 있습니다", "This list is empty")}
+                ? bt("아직 문서가 없어요", "No documents yet")
+                : bt("이 목록은 비어 있어요", "This list is empty")}
             </p>
           </div>
         ) : documents.documents.map((document) => (
@@ -377,7 +377,7 @@ export function StudioProjectDocumentsPanel({
               onOpen={() => markOpened(document)}
               onDuplicate={() => {
                 const copy = documents.duplicate(document.id);
-                if (copy) setMessage(bt("문서 복사본을 만들었습니다.", "Document copy created."));
+                if (copy) setMessage(bt("문서 복사본을 만들었어요.", "Document copy created."));
               }}
               onArchive={() => documents.archive(document.id)}
               onTrash={() => documents.trash(document.id)}

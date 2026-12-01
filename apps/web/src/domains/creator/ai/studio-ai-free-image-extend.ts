@@ -188,7 +188,7 @@ const tooLarge = <T>(): StudioAiResult<T> => ({
 const unreadable = <T>(): StudioAiResult<T> => ({
   ok: false,
   code: "invalid_input",
-  error: aiErrorText("studio.aiError.media.repairImageOrMaskInvalid", "수리 이미지 또는 마스크가 올바르지 않습니다."),
+  error: aiErrorText("studio.aiError.media.repairImageOrMaskInvalid", "수리 이미지 또는 마스크가 올바르지 않아요."),
 });
 
 /**
@@ -230,7 +230,7 @@ export async function extendStudioAiComicImageWithFreeImage(input: {
   if (!input.sourceImageDataUrl.startsWith("data:image/")) return unreadable();
   const source = await settle(() => io.read(input.sourceImageDataUrl));
   if (input.signal?.aborted) {
-    return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.media.repairRequestCancelled", "수리 요청이 취소되었습니다.") };
+    return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.media.repairRequestCancelled", "수리 요청이 취소됐어요.") };
   }
   if (!source) return unreadable();
   const planned = layoutStudioFreeExtend(source.width, source.height, input.targetAspect);

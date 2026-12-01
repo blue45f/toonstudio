@@ -75,13 +75,13 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
     icon: NotebookPen,
     title: { ko: "기획·스토리", en: "Plan & story" },
     summary: {
-      ko: "아이디어를 작품의 뼈대로 바꾸는 단계. 설정과 대본을 정리하고 검증된 구성으로 시작합니다.",
+      ko: "아이디어를 작품의 뼈대로 바꾸는 단계예요. 설정과 대본을 정리하고 검증된 구성으로 시작해요.",
       en: "Turn an idea into the backbone of a work — organize settings and scripts, then start from proven structures.",
     },
     items: [
       {
         name: { ko: "스토리 랩", en: "Story lab" },
-        description: { ko: "아이디어를 작품 설정·시즌·대본으로 정리", en: "Shape ideas into settings, seasons and scripts" },
+        description: { ko: "아이디어를 작품 설정과 시즌, 대본으로 정리", en: "Shape ideas into settings, seasons and scripts" },
         href: "/story-lab",
       },
       {
@@ -106,13 +106,13 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
     icon: Brush,
     title: { ko: "그리기·편집", en: "Draw & edit" },
     summary: {
-      ko: "콘티부터 선화·채색·말풍선까지 그리는 도구들. 실시간으로 함께 그리는 공동 캔버스와 영상형 편집까지.",
+      ko: "콘티부터 선화, 채색, 말풍선까지 그리는 도구예요. 실시간으로 함께 그리는 공동 캔버스와 영상형 편집도 있어요.",
       en: "Tools for storyboards, line art, color and balloons — plus a real-time shared canvas and motion editing.",
     },
     items: [
       {
         name: { ko: "드로잉 캔버스", en: "Drawing canvas" },
-        description: { ko: "브러시·레이어·컷·말풍선을 한 캔버스에서", en: "Brushes, layers, panels and balloons on one canvas" },
+        description: { ko: "브러시와 레이어, 컷, 말풍선을 한 캔버스에서", en: "Brushes, layers, panels and balloons on one canvas" },
         href: "/studio/canvas",
       },
       {
@@ -128,7 +128,7 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
       {
         name: { ko: "모션 웹툰", en: "Motion webtoon" },
         description: {
-          ko: "컷에 키프레임·이징·카메라 무브와 자막을 입히고 GIF·MP4·WebM으로 내보내기(브라우저 안에서 인코딩)",
+          ko: "컷에 키프레임과 이징, 카메라 무브, 자막을 입히고 GIF, MP4, WebM으로 내보내기(브라우저 안에서 인코딩)",
           en: "Add keyframes, easing, camera moves and captions to panels, then export GIF, MP4 or WebM (encoded in your browser)",
         },
         href: "/studio/motion-webtoon",
@@ -153,7 +153,7 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
         // `/shaper`는 이 화면으로 되돌리는 별칭이라 카드를 하나로 합쳤다.
         name: { ko: "캐릭터 만들기", en: "Create a character" },
         description: {
-          ko: "3D 프리셋으로 체형·표정·포즈를 설계하고 보관함에 저장",
+          ko: "3D 프리셋으로 체형과 표정, 포즈를 설계하고 소재 라이브러리에 저장",
           en: "Design body, face and pose from 3D presets and keep the character in your library",
         },
         href: "/studio/assets/characters/new",
@@ -190,7 +190,7 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
     icon: SlidersHorizontal,
     title: { ko: "AI 도구", en: "AI tools" },
     summary: {
-      ko: "생성과 보조를 맡는 AI. 무료 한도를 먼저 쓰는 것이 기본이고(서버 공유 무료 풀은 운영 설정이 반영된 공급자에서만 동작), 유료 제공자는 내 키(BYOK)를 등록해 허용할 때만 씁니다. 실험 단계 도구에는 표시가 붙습니다.",
+      ko: "생성과 보조를 맡는 AI예요. 기본은 무료 한도를 먼저 쓰는 것이고(서버 공유 무료 풀은 운영 설정이 반영된 공급자에서만 동작해요), 유료 제공자는 내 키(BYOK)를 등록해 허용할 때만 써요. 실험 단계 도구에는 표시가 붙어요.",
       en: "AI for generation and assistance. Free quota comes first (the shared server pool works only for providers whose operating settings are in place); paid providers are used only with your own key (BYOK) once you allow it. Experimental tools are labelled.",
     },
     items: [
@@ -203,7 +203,7 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
         // 이 화면은 기기 안 ONNX 실험실이 아니다. 기기 안 ONNX 모델(화풍 변환·채색)은 에디터의 AI 패널에 있다.
         name: { ko: "AI 크리에이티브 디렉터", en: "AI creative director" },
         description: {
-          ko: "루나에게 스토리·구도 아이디어를 제안받고 AI 화면별 비용·키·데이터 조건을 비교. 고급: 내가 연결한 클라우드 런타임으로 영상·3D 변환",
+          ko: "루나에게 스토리와 구도 아이디어를 제안받고 AI 화면별 비용, 키, 데이터 조건을 비교. 고급: 내가 연결한 클라우드 런타임으로 영상과 3D 변환",
           en: "Get story and framing ideas from Luna and compare each AI tool's cost, key and data conditions. Advanced: connect your own cloud runtime for video and 3D conversion",
         },
         href: "/studio/ai-lab",
@@ -236,7 +236,7 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
     items: [
       {
         name: { ko: "제작 허브", en: "Production hub" },
-        description: { ko: "회차·일정·담당·진행 상태를 작품별로 관리", en: "Manage episodes, schedules, owners and progress per work" },
+        description: { ko: "회차와 일정, 담당, 진행 상태를 작품별로 관리", en: "Manage episodes, schedules, owners and progress per work" },
         href: "/production",
       },
       {
@@ -252,7 +252,7 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
       {
         name: { ko: "PDF 워크벤치", en: "PDF workbench" },
         description: {
-          ko: "PDF를 합치고 페이지를 재배열·회전·삭제·분할해 내려받기(이 기기 안에서 처리)",
+          ko: "PDF를 합치고 페이지를 재배열, 회전, 삭제, 분할해 내려받기(이 기기 안에서 처리)",
           en: "Merge PDFs, then reorder, rotate, remove and split pages and download them (processed on your device)",
         },
         href: "/studio/pdf-workbench",
@@ -279,13 +279,13 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
     icon: GraduationCap,
     title: { ko: "배우기", en: "Learn" },
     summary: {
-      ko: "클래스와 가이드, 공정별 도구 정리로 만들면서 배우는 학습 영역. 클래스는 무료 또는 활동 포인트로 열립니다.",
+      ko: "클래스와 가이드, 공정별 도구 정리로 만들면서 배우는 학습 영역이에요. 클래스는 무료 또는 활동 포인트로 열려요.",
       en: "Classes, guides and a per-stage tool guide — learn while making. Classes are free or cost activity points.",
     },
     items: [
       {
         name: { ko: "배우기 홈", en: "Learning home" },
-        description: { ko: "클래스·가이드·연습을 모아 보는 입구", en: "The entrance to classes, guides and practice" },
+        description: { ko: "클래스와 가이드, 연습을 모아 보는 입구", en: "The entrance to classes, guides and practice" },
         href: "/learn",
       },
       {
@@ -311,12 +311,12 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
     items: [
       {
         name: { ko: "리서치 데스크", en: "Research desk" },
-        description: { ko: "복식·소품·장소 등 창작 자료를 출처와 함께 탐색", en: "Explore creative references with their sources" },
+        description: { ko: "복식과 소품, 장소 같은 창작 자료를 출처와 함께 탐색", en: "Explore creative references with their sources" },
         href: "/research",
       },
       {
         name: { ko: "3D 소재", en: "3D assets" },
-        description: { ko: "CC0 3D 모델·HDRI·텍스처 검색", en: "Search CC0 3D models, HDRIs and textures" },
+        description: { ko: "CC0 3D 모델과 HDRI, 텍스처 검색", en: "Search CC0 3D models, HDRIs and textures" },
         href: "/research/3d-assets",
       },
       {
@@ -325,13 +325,13 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
         href: "/research/open-data",
       },
       {
-        name: { ko: "에셋 허브", en: "Asset hub" },
-        description: { ko: "내 브러시·배경·캐릭터·폰트와 사용 권리 관리", en: "Manage your brushes, backgrounds, characters, fonts and rights" },
+        name: { ko: "소재 허브", en: "Asset hub" },
+        description: { ko: "내 브러시와 배경, 캐릭터, 폰트의 사용 권리 관리", en: "Manage your brushes, backgrounds, characters, fonts and rights" },
         href: "/studio/assets",
       },
       {
         name: { ko: "창작 마켓", en: "Creator market" },
-        description: { ko: "창작자가 만든 에셋을 사고파는 마켓", en: "Buy and sell creator-made assets" },
+        description: { ko: "창작자가 만든 소재를 사고파는 마켓", en: "Buy and sell creator-made assets" },
         href: "/market",
       },
     ],
@@ -341,7 +341,7 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
     icon: Compass,
     title: { ko: "읽고 발견하기", en: "Read & discover" },
     summary: {
-      ko: `외부 플랫폼 ${FEATURE_OVERVIEW_CATALOG_PLATFORM_COUNT}곳의 연재처가 기록된 작품 정보 ${FEATURE_OVERVIEW_CATALOG_TITLES.toLocaleString("ko-KR")}건(웹툰 ${FEATURE_OVERVIEW_CATALOG_WEBTOON_TITLES.toLocaleString("ko-KR")} · 웹소설 ${FEATURE_OVERVIEW_CATALOG_WEBNOVEL_TITLES.toLocaleString("ko-KR")}, ${FEATURE_OVERVIEW_CATALOG_SNAPSHOT_DATE} 수집 스냅샷)을 검색·랭킹·캘린더로 탐색합니다.`,
+      ko: `외부 플랫폼 ${FEATURE_OVERVIEW_CATALOG_PLATFORM_COUNT}곳의 연재처가 기록된 작품 정보 ${FEATURE_OVERVIEW_CATALOG_TITLES.toLocaleString("ko-KR")}건(웹툰 ${FEATURE_OVERVIEW_CATALOG_WEBTOON_TITLES.toLocaleString("ko-KR")}, 웹소설 ${FEATURE_OVERVIEW_CATALOG_WEBNOVEL_TITLES.toLocaleString("ko-KR")}, ${FEATURE_OVERVIEW_CATALOG_SNAPSHOT_DATE} 수집 스냅샷)을 검색과 랭킹, 캘린더로 둘러봐요.`,
       en: `Browse ${FEATURE_OVERVIEW_CATALOG_TITLES.toLocaleString("en-US")} catalog entries (${FEATURE_OVERVIEW_CATALOG_WEBTOON_TITLES.toLocaleString("en-US")} webtoons and ${FEATURE_OVERVIEW_CATALOG_WEBNOVEL_TITLES.toLocaleString("en-US")} web novels, collected ${FEATURE_OVERVIEW_CATALOG_SNAPSHOT_DATE}) that record availability on ${FEATURE_OVERVIEW_CATALOG_PLATFORM_COUNT} external platforms, through search, rankings and a release calendar.`,
     },
     items: [
@@ -352,7 +352,7 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
       },
       {
         name: { ko: "통합 검색", en: "Unified search" },
-        description: { ko: "작품·작가·태그를 한 번에 검색", en: "Search works, creators and tags at once" },
+        description: { ko: "작품과 작가, 태그를 한 번에 검색", en: "Search works, creators and tags at once" },
         href: "/search",
       },
       {
@@ -367,7 +367,7 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
       },
       {
         name: { ko: "취향 탐색", en: "Taste explorer" },
-        description: { ko: "장르·태그·조건으로 작품 둘러보기", en: "Browse works by genre, tag and preference" },
+        description: { ko: "장르와 태그, 조건으로 작품 둘러보기", en: "Browse works by genre, tag and preference" },
         href: "/explore",
       },
       {
@@ -398,7 +398,7 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
     items: [
       {
         name: { ko: "커뮤니티", en: "Community" },
-        description: { ko: "창작자와 독자의 이야기·카페·게시판", en: "Stories, cafes and boards for creators and readers" },
+        description: { ko: "창작자와 독자의 이야기, 카페, 게시판", en: "Stories, cafes and boards for creators and readers" },
         href: "/community",
       },
       {
@@ -408,7 +408,7 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
       },
       {
         name: { ko: "홍보 영상 스튜디오", en: "Promo video studio" },
-        description: { ko: "웹툰 컷으로 10·15·30·60초 예고편·쇼츠·모션툰을 브라우저에서 제작", en: "Create 10, 15, 30, or 60-second trailers, shorts and motion comics in the browser" },
+        description: { ko: "웹툰 컷으로 10초, 15초, 30초, 60초 예고편과 쇼츠, 모션툰을 브라우저에서 제작", en: "Create 10, 15, 30, or 60-second trailers, shorts and motion comics in the browser" },
         href: "/showcase/promo",
       },
       {
@@ -423,7 +423,7 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
       },
       {
         name: { ko: "창작자 수익·정산", en: "Creator revenue & settlement" },
-        description: { ko: "멤버십·선공개·후원 수익과 월별 정산 내역 확인", en: "Track membership, early-access and support revenue and monthly settlements" },
+        description: { ko: "멤버십, 얼리 액세스, 후원 수익과 월별 정산 내역 확인", en: "Track membership, early-access and support revenue and monthly settlements" },
         href: "/creator/revenue",
       },
       {
@@ -458,20 +458,20 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
     icon: CircleHelp,
     title: { ko: "안내·도움", en: "Guide & help" },
     summary: {
-      ko: "서비스를 처음 만나는 분과, 길을 잃은 분을 위한 안내 모음. 모든 페이지를 빠짐없이 찾으려면 사이트맵으로.",
+      ko: "서비스가 처음이거나 길을 잃은 분께 드리는 안내 모음이에요. 모든 페이지를 빠짐없이 찾으려면 사이트맵을 보세요.",
       en: "For first-time visitors and anyone who lost their way. For the complete page directory, use the sitemap.",
     },
     items: [
       {
         name: { ko: "서비스 소개", en: "About ToonStudio" },
-        description: { ko: "ToonStudio가 잇는 창작 흐름 한눈에", en: "The connected creative flow at a glance" },
+        description: { ko: "ToonStudio가 이어 주는 창작 흐름", en: "The connected creative flow at a glance" },
         href: "/about",
       },
       {
         name: { ko: "제품 투어", en: "Product tour" },
         description: {
-          ko: "제품 화면 캡처와 개념 도해로 따라가는 8분 전체 투어",
-          en: "An 8-minute tour through product captures and concept illustrations",
+          ko: "제품 화면 캡처와 개념 도해로 따라가는 9분 전체 투어",
+          en: "A 9-minute tour through product captures and concept illustrations",
         },
         href: "/product-tour",
       },
@@ -498,14 +498,14 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
       {
         name: { ko: "기술과 신뢰", en: "Technology & trust" },
         description: {
-          ko: "브라우저에서 스튜디오를 만든 과정: 제작 스토리·발표 모드·기술 도감",
+          ko: "브라우저에서 스튜디오를 만든 과정: 제작 스토리, 발표 모드, 기술 도감",
           en: "How the studio was built in the browser: engineering story, presentation mode and technology atlas",
         },
         href: "/about/technology",
       },
       {
         name: { ko: "제품 원칙", en: "Product principles" },
-        description: { ko: "창작 흐름·권리·AI·협업·접근성 의사결정 기준", en: "Decision standards for creative flow, rights, AI, collaboration and accessibility" },
+        description: { ko: "창작 흐름과 권리, AI, 협업, 접근성 판단 기준", en: "Decision standards for creative flow, rights, AI, collaboration and accessibility" },
         href: "/about/principles",
       },
       {

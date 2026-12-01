@@ -32,7 +32,7 @@ test("분업 인계 작업함의 실제 검색·차단·보드 연결", async ({
   expect(unexpectedApi).toEqual({ status: 404, body: { message: "이 브라우저 fixture 범위에 없는 API입니다." } });
   const queue = page.getByTestId("division-handoff-queue");
   await expect(queue).toBeVisible({ timeout: 120_000 });
-  await queue.getByRole("textbox", { name: "작업·공정·담당자 검색" }).fill("야간 배경");
+  await queue.getByRole("textbox", { name: "작업, 공정, 담당자 검색" }).fill("야간 배경");
   await expect(queue.getByRole("heading", { name: "12화 야간 배경 12컷 외주" })).toBeVisible();
   await expect(queue.getByRole("heading", { name: "12화 콘티와 세로 리듬" })).toHaveCount(0);
   await expect(queue.getByRole("button", { name: "작업 시작·재개" })).toBeDisabled();
@@ -47,7 +47,7 @@ test("분업 인계 작업함의 세 테마·모바일·접근성", async ({ pag
   await openHandoff(page);
   const queue = page.getByTestId("division-handoff-queue");
   await expect(queue).toBeVisible({ timeout: 120_000 });
-  await queue.getByRole("textbox", { name: "작업·공정·담당자 검색" }).fill("콘티와 세로 리듬");
+  await queue.getByRole("textbox", { name: "작업, 공정, 담당자 검색" }).fill("콘티와 세로 리듬");
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const theme of ["light", "dark", "contrast"]) {
     await page.evaluate((value) => document.documentElement.setAttribute("data-design-theme", value), theme);
@@ -68,7 +68,7 @@ test("분업 인계 작업함에서 정확한 현재 제출본 검수로 이동�
   await openHandoff(page);
   const queue = page.getByTestId("division-handoff-queue");
   await expect(queue).toBeVisible({ timeout: 120_000 });
-  await queue.getByRole("textbox", { name: "작업·공정·담당자 검색" }).fill("콘티와 세로 리듬");
+  await queue.getByRole("textbox", { name: "작업, 공정, 담당자 검색" }).fill("콘티와 세로 리듬");
   await queue.getByRole("link", { name: "제출본 검수 열기" }).click();
   const review = page.locator("[data-production-review-workspace]");
   await expect(review.getByText("선택한 작업 · 12화 콘티와 세로 리듬", { exact: true })).toBeVisible();
@@ -105,7 +105,7 @@ test("작업 작성·블록 편집·상태 이동과 입력 조건 차단", asyn
   await board
     .getByRole("combobox", { name: "브라우저 검증용 콘티 작업 상태 이동", exact: true })
     .selectOption("ready");
-  // 이동 안내는 도착 열 이름을 읽어 준다("1개 작업을 준비 상태로 이동했습니다.").
+  // 이동 안내는 도착 열 이름을 읽어 준다("1개 작업을 준비 상태로 이동했어요.").
   await expect(board.getByRole("status")).toContainText("준비 상태로 이동");
   await board
     .getByRole("combobox", { name: "브라우저 검증용 콘티 작업 상태 이동", exact: true })

@@ -238,7 +238,7 @@ describe("studio brush default restore contract", () => {
     const transaction = planStudioBrushDefaultRestore(current, profile);
 
     expect(transaction.changes).toEqual([]);
-    expect(transaction.summary).toBe("이미 이 브러시의 기본값입니다.");
+    expect(transaction.summary).toBe("이미 이 브러시의 기본값이에요.");
     expect(studioBrushDefaultRestoreValuesEqual(
       transaction.before,
       transaction.after,

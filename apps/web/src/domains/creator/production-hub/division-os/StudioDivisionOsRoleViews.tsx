@@ -223,7 +223,7 @@ export function PdControlTowerView({
             </h3>
             <p className="text-xs text-fg-2 [word-break:keep-all]">
               {bt(
-                "마감 지연 시간을 주입해 후행 DAG·동일 담당자 자원 경합 파급을 즉시 확인합니다.",
+                "마감 지연 시간을 주입해 후행 DAG·동일 담당자 자원 경합 파급을 즉시 확인해요.",
                 "Inject stage delay hours to simulate downstream DAG & assignee contention ripple.",
               )}
             </p>

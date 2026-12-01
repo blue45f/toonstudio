@@ -175,8 +175,8 @@ export function CreatorRoleTodayQueue({
       {empty ? (
         <div className="mt-4 rounded-xl border border-dashed border-line p-5 text-center">
           <CheckCircle2 className="mx-auto size-7 text-good" aria-hidden="true" />
-          <p className="mt-2 text-sm font-bold text-fg">{r3c04StatusText("studio.r3c04Status.production.todayQueue.emptyDueToday", "오늘 마감인 내 작업이 없습니다.")}</p>
-          <p className="mt-1 text-xs text-fg-3">{r3c04StatusText("studio.r3c04Status.production.todayQueue.emptyWaiting", "앞 공정을 기다리는 작업도 없습니다. 아래 인박스에서 다음 작업을 확인하세요.")}</p>
+          <p className="mt-2 text-sm font-bold text-fg">{r3c04StatusText("studio.r3c04Status.production.todayQueue.emptyDueToday", "오늘 마감인 내 작업이 없어요.")}</p>
+          <p className="mt-1 text-xs text-fg-3">{r3c04StatusText("studio.r3c04Status.production.todayQueue.emptyWaiting", "앞 공정을 기다리는 작업도 없어요. 아래 인박스에서 다음 작업을 확인하세요.")}</p>
         </div>
       ) : (
         <div className="mt-4 space-y-4">

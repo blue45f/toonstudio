@@ -493,28 +493,28 @@ export function runEditorialPublicationPreflight(
 
   for (const page of pages) {
     if (composePageWithParentGraph(parentPages, page).cycleDetected) {
-      pushIssue(page, "master-cycle-detected", "error", page.parentPageId ?? page.id, "마스터 페이지 상속 체인에 순환 참조가 감지되었습니다.");
+      pushIssue(page, "master-cycle-detected", "error", page.parentPageId ?? page.id, "마스터 페이지 상속 체인에 순환 참조가 감지됐어요.");
     }
     const bleedShort = page.bleed.topMm < requiredBleedMm || page.bleed.rightMm < requiredBleedMm || page.bleed.bottomMm < requiredBleedMm || page.bleed.leftMm < requiredBleedMm;
     if (targetProfile === "cmyk-print" && bleedShort) {
-      pushIssue(page, "insufficient-bleed", "error", page.id, `페이지 도련 설정이 최소 기준(${requiredBleedMm}mm)보다 작습니다.`);
+      pushIssue(page, "insufficient-bleed", "error", page.id, `페이지 도련 설정이 최소 기준(${requiredBleedMm}mm)보다 작아요.`);
     }
     for (const frame of page.textFrames ?? []) {
       const style = resolveParagraphStyle(styleSheet, frame.paragraphStyleId).resolved;
       const overset = frame.oversetCharCount ?? layoutEditorialParagraph(frame.text, frame.widthPx, style, { maxHeightPx: frame.heightPx }).oversetCharCount;
-      if (overset > 0) pushIssue(page, "overset-text", "error", frame.id, `텍스트 프레임(${frame.id})에서 ${overset}자가 상자 밖으로 넘쳤습니다.`);
+      if (overset > 0) pushIssue(page, "overset-text", "error", frame.id, `텍스트 프레임(${frame.id})에서 ${overset}자가 상자 밖으로 넘쳤어요.`);
     }
     for (const img of page.images ?? []) {
       const effectiveDpi = Math.min(img.naturalWidthPx / Math.max(0.01, img.placedWidthMm / MM_PER_INCH), img.naturalHeightPx / Math.max(0.01, img.placedHeightMm / MM_PER_INCH));
       if (effectiveDpi < minImageDpi) {
-        pushIssue(page, "low-resolution-image", effectiveDpi < errorImageDpi ? "error" : "warning", img.id, `이미지(${img.assetName}) 유효 해상도가 ${Math.round(effectiveDpi)}DPI로 기준(${minImageDpi}DPI) 미만입니다.`);
+        pushIssue(page, "low-resolution-image", effectiveDpi < errorImageDpi ? "error" : "warning", img.id, `이미지(${img.assetName}) 유효 해상도가 ${Math.round(effectiveDpi)}DPI로 기준(${minImageDpi}DPI) 미만이에요.`);
       }
       if (targetProfile === "cmyk-print" && img.colorSpace === "srgb") {
-        pushIssue(page, "rgb-in-cmyk-print", "warning", img.id, `CMYK 인쇄 대상에 변환되지 않은 RGB 이미지(${img.assetName})가 포함되어 있습니다.`);
+        pushIssue(page, "rgb-in-cmyk-print", "warning", img.id, `CMYK 인쇄 대상에 변환되지 않은 RGB 이미지(${img.assetName})가 포함되어 있어요.`);
       }
       if (img.intendedFullBleed && targetProfile === "cmyk-print") {
         const covered = img.placedXMm <= -requiredBleedMm && img.placedYMm <= -requiredBleedMm && img.placedXMm + img.placedWidthMm >= page.widthMm + requiredBleedMm && img.placedYMm + img.placedHeightMm >= page.heightMm + requiredBleedMm;
-        if (!covered) pushIssue(page, "insufficient-bleed", "error", img.id, `전면 배경 이미지(${img.assetName})가 ${requiredBleedMm}mm 재단 도련선 밖까지 확장되지 않았습니다.`);
+        if (!covered) pushIssue(page, "insufficient-bleed", "error", img.id, `전면 배경 이미지(${img.assetName})가 ${requiredBleedMm}mm 재단 도련선 밖까지 확장되지 않았어요.`);
       }
     }
     for (const font of page.fontsUsed ?? []) {
@@ -527,9 +527,9 @@ export function runEditorialPublicationPreflight(
       } else {
         fontMap.set(font.fontFamily, { licenseStatus: font.licenseStatus, allowPdfEmbed: font.allowPdfEmbed, pages: new Set([page.pageNumber]) });
       }
-      if (font.licenseStatus === "missing") pushIssue(page, "font-license-missing", "error", font.fontFamily, `폰트(${font.fontFamily})의 라이선스 증빙이 누락되었습니다.`);
-      else if (requireCommercial && font.licenseStatus === "personal-only") pushIssue(page, "font-license-noncommercial", "error", font.fontFamily, `폰트(${font.fontFamily})는 비상업 전용으로 상업 출판에 사용할 수 없습니다.`);
-      if (!font.allowPdfEmbed) pushIssue(page, "font-embedding-restricted", "warning", font.fontFamily, `폰트(${font.fontFamily})는 PDF 임베딩이 제한되어 외곽선 변환이 필요합니다.`);
+      if (font.licenseStatus === "missing") pushIssue(page, "font-license-missing", "error", font.fontFamily, `폰트(${font.fontFamily})의 라이선스 증빙이 누락됐어요.`);
+      else if (requireCommercial && font.licenseStatus === "personal-only") pushIssue(page, "font-license-noncommercial", "error", font.fontFamily, `폰트(${font.fontFamily})는 비상업 전용으로 상업 출판에 사용할 수 없어요.`);
+      if (!font.allowPdfEmbed) pushIssue(page, "font-embedding-restricted", "warning", font.fontFamily, `폰트(${font.fontFamily})는 PDF 임베딩이 제한되어 외곽선 변환이 필요해요.`);
     }
   }
 

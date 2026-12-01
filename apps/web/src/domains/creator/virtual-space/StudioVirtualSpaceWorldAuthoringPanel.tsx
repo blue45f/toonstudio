@@ -470,7 +470,7 @@ export function StudioVirtualSpaceWorldAuthoringPanel({
   const deleteEntity = () => {
     const index = Math.min(selected, Math.max(0, sectionLength(manifest, section) - 1));
     if ((section === "rooms" && manifest.rooms.length <= 1) || (section === "spawns" && manifest.spawns.length <= 1)) {
-      setMessage(bt("마지막 방/스폰은 삭제할 수 없습니다.", "The final room/spawn cannot be deleted."));
+      setMessage(bt("마지막 방/스폰은 삭제할 수 없어요.", "The final room/spawn cannot be deleted."));
       return;
     }
     const next = {
@@ -528,10 +528,10 @@ export function StudioVirtualSpaceWorldAuthoringPanel({
       const imported = parseStudioWorldAuthoringImport(raw, manifest);
       setManifest(imported);
       setSelected(0);
-      setMessage(bt("월드 JSON을 불러왔습니다.", "World JSON imported."));
+      setMessage(bt("월드 JSON을 불러왔어요.", "World JSON imported."));
     } catch (error) {
       if (epoch !== importEpoch.current) return;
-      setMessage(error instanceof Error ? error.message : bt("월드 JSON을 불러오지 못했습니다.", "Could not import world JSON."));
+      setMessage(error instanceof Error ? error.message : bt("월드 JSON을 불러오지 못했어요.", "Could not import world JSON."));
     }
   };
 
@@ -562,7 +562,7 @@ export function StudioVirtualSpaceWorldAuthoringPanel({
             <SelectField label="Depth" value={item.depth} options={["fixed", "y-sort", "foreground"] as const} onChange={(depth) => updateProp({ depth })} />
           </div>
           {!item.assetUrl ? <p role="note" data-world-prop-visual="unassigned" className="rounded-lg border border-line p-3 text-xs text-fg-2">
-            {bt("별도 이미지가 없는 항목입니다. 좌표는 상호작용·충돌 위치만 조정하며 배경 그림은 이동하지 않습니다.", "This item has no separate image. Position edits affect interaction and collision locations, not the painted background.")}
+            {bt("별도 이미지가 없는 항목이에요. 좌표는 상호작용·충돌 위치만 조정하며 배경 그림은 이동하지 않아요.", "This item has no separate image. Position edits affect interaction and collision locations, not the painted background.")}
           </p> : null}
           <GeometryFields x={item.x} y={item.y} width={item.width} height={item.height} onChange={updateProp} />
           <div role="group" aria-label={bt("소품 위치 조정", "Move prop")} className="grid grid-cols-2 gap-2">
@@ -571,7 +571,7 @@ export function StudioVirtualSpaceWorldAuthoringPanel({
                 {[1, 8, 16, 32].map((step) => <option key={step} value={step}>{step}px</option>)}
               </select>
             </Field>
-            <p className="text-xs text-fg-3">{bt("충돌 영역도 함께 이동합니다.", "The collider moves with this prop.")}</p>
+            <p className="text-xs text-fg-3">{bt("충돌 영역도 함께 이동해요.", "The collider moves with this prop.")}</p>
             <button onKeyDown={handleHistoryKeyDown} type="button" className="min-h-11" onClick={() => updateProp({ x: item.x - moveStep })}>{bt("왼쪽으로", "Move left")}</button>
             <button onKeyDown={handleHistoryKeyDown} type="button" className="min-h-11" onClick={() => updateProp({ x: item.x + moveStep })}>{bt("오른쪽으로", "Move right")}</button>
             <button onKeyDown={handleHistoryKeyDown} type="button" className="min-h-11" onClick={() => updateProp({ y: item.y - moveStep })}>{bt("위로", "Move up")}</button>
@@ -720,7 +720,7 @@ export function StudioVirtualSpaceWorldAuthoringPanel({
             type="button"
             onClick={async () => {
               const ok = await writeStudioWorldAuthoringDraft(projectId, manifest, basePublishedRevisionId);
-              setMessage(ok ? bt("브라우저 초안을 저장했습니다.", "Browser draft saved.") : bt("초안을 저장하지 못했습니다.", "Could not save draft."));
+              setMessage(ok ? bt("브라우저 초안을 저장했어요.", "Browser draft saved.") : bt("초안을 저장하지 못했어요.", "Could not save draft."));
             }}
           >
             <Save size={14} aria-hidden /> {bt("초안 저장", "Save draft")}
@@ -740,14 +740,14 @@ export function StudioVirtualSpaceWorldAuthoringPanel({
 
       {errors.length ? (
         <div className="studio-vspace-authoring-errors" role="alert">
-          <strong>{bt("현재 월드에 수정이 필요한 항목이 있습니다.", "The current world needs fixes.")}</strong>
+          <strong>{bt("현재 월드에 수정이 필요한 항목이 있어요.", "The current world needs fixes.")}</strong>
           <ul>{errors.slice(0, 5).map((error) => <li key={error}>{error}</li>)}</ul>
         </div>
       ) : null}
       {message ? <p className="studio-vspace-authoring-message" role="status">{message}</p> : null}
 
       <details className="mb-3 rounded-xl border border-line p-3" onToggle={(event) => setVisualOpen(event.currentTarget.open)}>
-        <summary className="min-h-11 cursor-pointer font-semibold">{bt("직접 배치·정렬·크기 편집", "Visual layout, alignment and sizing")}</summary>
+        <summary className="min-h-11 cursor-pointer font-semibold">{bt("직접 배치, 정렬, 크기 편집", "Visual layout, alignment and sizing")}</summary>
         {visualOpen ? <StudioWorldVisualEditor world={manifest} scope={JSON.stringify([projectId, basePublishedRevisionId, disabled])} disabled={disabled}
           onChange={setManifest} onUndo={edits.undo} onRedo={edits.redo} /> : null}
       </details>
@@ -790,7 +790,7 @@ export function StudioVirtualSpaceWorldAuthoringPanel({
                 <span>{entityLabel(manifest, section, index)}</span>
                 <small>#{index + 1}</small>
               </button>
-            )) : <p>{bt("아직 항목이 없습니다.", "No items yet.")}</p>}
+            )) : <p>{bt("아직 항목이 없어요.", "No items yet.")}</p>}
           </div>
           {count ? (
             <div className="studio-vspace-authoring-list-actions">

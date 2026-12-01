@@ -263,7 +263,7 @@ describe("StudioAiComicDirectorPanel", () => {
     }));
     render(<StudioAiComicDirectorPanel {...props({ preview: prepared })} />);
 
-    expect(screen.getByText(/마스크 영역 수리를 연결하지 않았습니다/u)).toBeTruthy();
+    expect(screen.getByText(/마스크 영역 수리를 연결하지 않았어요/u)).toBeTruthy();
     expect(screen.getByRole("button", { name: "이 컷 전체 다시 제작" })).toBeTruthy();
   });
 
@@ -444,7 +444,7 @@ describe("개인 편집 키 없는 무료 마스크 수리", () => {
     const onChangeScene = vi.fn<StudioAiComicDirectorPanelProps["onChangeScene"]>();
     render(<StudioAiComicDirectorPanel {...props({ preview: [twoCandidates()], onChangeScene })} />);
 
-    expect(screen.queryByText(/마스크 영역 수리를 연결하지 않았습니다/u)).toBeNull();
+    expect(screen.queryByText(/마스크 영역 수리를 연결하지 않았어요/u)).toBeNull();
     expect(screen.getByTestId("comic-director-free-repair-notice").textContent).toContain("칠한 영역만");
     enterMask();
     fireEvent.click(screen.getByRole("button", { name: "선택 영역만 수리" }));
@@ -482,7 +482,7 @@ describe("개인 편집 키 없는 무료 마스크 수리", () => {
     await publishStatus({ configured: true, images: freeImages });
     render(<StudioAiComicDirectorPanel {...props({ preview: [twoCandidates()] })} />);
 
-    expect(screen.getByText(/마스크 영역 수리를 연결하지 않았습니다/u)).toBeTruthy();
+    expect(screen.getByText(/마스크 영역 수리를 연결하지 않았어요/u)).toBeTruthy();
     expect(screen.queryByTestId("comic-director-free-repair-notice")).toBeNull();
   });
 });

@@ -82,7 +82,7 @@ export function ScoreBreakdown({
               </p>
               <p className="text-[0.7rem] text-fg-3 break-keep">
                 {bt(
-                  "점수에 기여한 지표를 8개 관점별로 투명하게 공개합니다",
+                  "점수에 기여한 지표를 8개 관점별로 투명하게 공개해요",
                   "Transparent factor breakdown across all 8 ranking perspectives",
                 )}
               </p>

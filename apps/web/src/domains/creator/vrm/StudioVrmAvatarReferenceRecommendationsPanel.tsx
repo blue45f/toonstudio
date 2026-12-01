@@ -274,7 +274,7 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
               참고 이미지로 스타일 찾기
             </h3>
             <p className="mt-1 max-w-[34rem] text-[0.68rem] leading-relaxed text-fg-3">
-              이미지 전체 특징과 프리셋 기준을 비교해 가까운 시작점을 제안합니다. 추천은 자동 적용되지 않습니다.
+              이미지 전체 특징과 프리셋 기준을 비교해 가까운 시작점을 제안해요. 추천은 자동 적용되지 않아요.
             </p>
           </div>
           <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-1 text-[0.58rem] font-bold text-fg-3">
@@ -285,7 +285,7 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
         <div className="mt-3 flex items-start gap-2 rounded-xl bg-panel/70 p-2.5 text-[0.62rem] leading-relaxed text-fg-3">
           <ShieldCheck size={14} className="mt-0.5 shrink-0 text-good" aria-hidden />
           <p>
-            JPG·PNG·WebP를 메모리의 전용 Worker에서만 분석합니다. 원본 이미지와 픽셀은 프로젝트·브라우저 저장소·서버에 남기지 않습니다.
+            JPG, PNG, WebP를 메모리의 전용 Worker에서만 분석해요. 원본 이미지와 픽셀은 프로젝트·브라우저 저장소·서버에 남기지 않아요.
           </p>
         </div>
       </div>
@@ -304,7 +304,7 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
             />
             <div>
               <p className="font-bold text-fg">{t("studio.vrmPanelStatus.avatarRecommendations.catalogueLoading", "검증된 추천 기준을 불러오는 중")}</p>
-              <p className="mt-1 text-fg-3">Forge를 사용할 때만 작은 기준 파일을 확인합니다.</p>
+              <p className="mt-1 text-fg-3">Forge를 사용할 때만 작은 기준 파일을 확인해요.</p>
             </div>
           </div>
         ) : effectiveCatalogueStatus === "unavailable" || !catalogue ? (
@@ -313,7 +313,7 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
             <div className="min-w-0 flex-1">
               <p>
                 {catalogueUnavailableReason
-                  ?? t("studio.vrmPanelStatus.avatarRecommendations.catalogueUnavailable", "검증된 프리셋 추천 기준을 사용할 수 없습니다. 스타일 탭에서 프리셋을 직접 선택해 주세요.")}
+                  ?? t("studio.vrmPanelStatus.avatarRecommendations.catalogueUnavailable", "검증된 프리셋 추천 기준을 사용할 수 없어요. 스타일 탭에서 프리셋을 직접 선택해 주세요.")}
               </p>
               {onCatalogueRetry ? (
                 <button
@@ -331,7 +331,7 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
         ) : !runtimeSupported ? (
           <div role="status" className="flex items-start gap-2 rounded-xl border border-line bg-panel/55 p-3 text-[0.65rem] leading-relaxed text-fg-2">
             <TriangleAlert size={15} className="mt-0.5 shrink-0 text-warn" aria-hidden />
-            <p>{t("studio.vrmPanelStatus.avatarRecommendations.runtimeUnsupported", "이 브라우저는 전용 이미지 Worker와 OffscreenCanvas 전처리를 지원하지 않습니다.")}</p>
+            <p>{t("studio.vrmPanelStatus.avatarRecommendations.runtimeUnsupported", "이 브라우저는 전용 이미지 Worker와 OffscreenCanvas 전처리를 지원하지 않아요.")}</p>
           </div>
         ) : (
           <>
@@ -345,16 +345,16 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
                   aria-describedby={mediaPipeConsentDescriptionId}
                   className="mt-1 size-4 shrink-0 accent-[var(--color-accent)]"
                 />
-                <span>MediaPipe 분석과 아래 메타데이터 처리 가능성을 확인하고 동의합니다.</span>
+                <span>MediaPipe 분석과 아래 메타데이터 처리 가능성을 확인하고 동의해요.</span>
               </label>
               <p
                 id={mediaPipeConsentDescriptionId}
                 className="mt-1.5 text-[0.6rem] leading-relaxed text-fg-3"
               >
-                이미지 픽셀은 이 기기의 메모리 Worker에서 처리되고 업로드되지 않습니다. Google
+                이미지 픽셀은 이 기기의 메모리 Worker에서 처리되고 업로드되지 않아요. Google
                 MediaPipe API는 앱 식별자, 처리 매체의 일반적 특성, 추론·세션 수, 호스트 환경 같은
-                이용·성능 메타데이터를 처리할 수 있습니다. 동의하지 않아도 프리셋을 직접 선택할 수
-                있습니다.{" "}
+                이용·성능 메타데이터를 처리할 수 있어요. 동의하지 않아도 프리셋을 직접 선택할 수
+                있어요.{" "}
                 <a
                   href="https://developers.google.com/edge/mediapipe/legal/tos"
                   target="_blank"
@@ -415,7 +415,7 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
                     className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-accent/35 bg-accent-soft p-2.5"
                   >
                     <p className="text-[0.62rem] leading-relaxed text-fg-2">
-                      추천 스타일을 임시로 보고 있습니다. 아직 프로젝트와 되돌리기 기록에는 반영되지 않았습니다.
+                      추천 스타일을 임시로 보고 있어요. 아직 프로젝트와 되돌리기 기록에는 반영되지 않았어요.
                     </p>
                     <button
                       type="button"

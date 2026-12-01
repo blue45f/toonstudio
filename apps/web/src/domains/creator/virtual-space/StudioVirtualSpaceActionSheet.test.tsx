@@ -35,7 +35,7 @@ const interaction: StudioWorldInteractionDefinition = {
 const actions: readonly StudioSpatialAction[] = [
   {
     id: "team-hub",
-    labelKo: "팀·그룹·초대",
+    labelKo: "팀, 그룹, 초대",
     labelEn: "Teams, groups & invites",
     descriptionKo: "팀원을 초대합니다.",
     descriptionEn: "Invite teammates.",
@@ -52,7 +52,7 @@ describe("StudioVirtualSpaceActionSheet", () => {
     const view = render(<StudioVirtualSpaceActionSheet {...value} />);
     expect(showModal).toHaveBeenCalledOnce();
     expect(screen.getByRole("dialog").tagName).toBe("DIALOG");
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: /팀·그룹·초대/u }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /팀, 그룹, 초대/u }));
     view.rerender(<StudioVirtualSpaceActionSheet {...value} phase="confirming" selectedActionId="team-hub" onClose={vi.fn()} />);
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "취소" }));
     expect(showModal).toHaveBeenCalledOnce();
@@ -87,7 +87,7 @@ describe("StudioVirtualSpaceActionSheet", () => {
       onClose={vi.fn()}
     />);
 
-    fireEvent.click(screen.getByRole("button", { name: /팀·그룹·초대/u }));
+    fireEvent.click(screen.getByRole("button", { name: /팀, 그룹, 초대/u }));
     expect(onChoose).toHaveBeenCalledWith("team-hub");
     expect(onConfirm).not.toHaveBeenCalled();
   });
@@ -105,7 +105,7 @@ describe("StudioVirtualSpaceActionSheet", () => {
       onClose={onClose}
     />);
 
-    expect(screen.getByText(/실제 변경·게시·초대/u)).toBeTruthy();
+    expect(screen.getByText(/실제 변경, 게시, 초대/u)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "확인하고 계속" }));
     expect(onConfirm).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole("button", { name: "취소" }));

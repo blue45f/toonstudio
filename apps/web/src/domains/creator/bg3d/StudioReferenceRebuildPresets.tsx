@@ -56,42 +56,42 @@ export function StudioReferenceRebuildPresets({ disabled, onFile, onBusyChange }
     if (disabled || operation.current || !PRESETS.some(([id]) => id === selected)) return;
     const worker = createStudioReferenceRebuildWorker();
     if (!worker) {
-      setMessage(t("studio.bg3dPanelStatus.referenceRebuild.workerOpenFailed", "모델 생성 Worker를 열지 못했습니다. 검토실의 GLB 저장을 이용해 주세요."));
+      setMessage(t("studio.bg3dPanelStatus.referenceRebuild.workerOpenFailed", "모델 생성 Worker를 열지 못했어요. 검토실의 GLB 저장을 이용해 주세요."));
       return;
     }
     setBusy(true);
     onBusyChange(true);
-    setMessage(t("studio.bg3dPanelStatus.referenceRebuild.building", "브라우저에서 새 GLB 메시를 만드는 중입니다."));
+    setMessage(t("studio.bg3dPanelStatus.referenceRebuild.building", "브라우저에서 새 GLB 메시를 만드는 중이에요."));
     const fail = (detail: string): void => {
       if (operation.current?.worker !== worker) return;
       stop();
       setMessage(detail);
     };
-    const timer = setTimeout(() => fail(t("studio.bg3dPanelStatus.referenceRebuild.timeout", "모델 생성 시간이 초과되었습니다. 다시 시도해 주세요.")), 30_000);
+    const timer = setTimeout(() => fail(t("studio.bg3dPanelStatus.referenceRebuild.timeout", "모델 생성 시간이 초과됐어요. 다시 시도해 주세요.")), 30_000);
     operation.current = { worker, timer };
-    worker.onerror = () => fail(t("studio.bg3dPanelStatus.referenceRebuild.buildFailed", "모델 생성에 실패했습니다. 검토실에서 GLB를 저장해 가져올 수 있습니다."));
-    worker.onmessageerror = () => fail(t("studio.bg3dPanelStatus.referenceRebuild.resultReadFailed", "생성 결과를 읽지 못했습니다. 다시 시도해 주세요."));
+    worker.onerror = () => fail(t("studio.bg3dPanelStatus.referenceRebuild.buildFailed", "모델 생성에 실패했어요. 검토실에서 GLB를 저장해 가져올 수 있어요."));
+    worker.onmessageerror = () => fail(t("studio.bg3dPanelStatus.referenceRebuild.resultReadFailed", "생성 결과를 읽지 못했어요. 다시 시도해 주세요."));
     worker.onmessage = (event: MessageEvent<unknown>) => {
       if (operation.current?.worker !== worker) return;
       const data = event.data as { version?: unknown; type?: unknown; id?: unknown; bytes?: unknown } | null;
       if (!data || data.version !== 1 || data.type !== "built" || data.id !== selected
         || !(data.bytes instanceof ArrayBuffer) || data.bytes.byteLength < 24 || data.bytes.byteLength > MAX_BYTES) {
-        fail(t("studio.bg3dPanelStatus.referenceRebuild.invalidResult", "유효한 GLB 생성 결과를 받지 못했습니다."));
+        fail(t("studio.bg3dPanelStatus.referenceRebuild.invalidResult", "유효한 GLB 생성 결과를 받지 못했어요."));
         return;
       }
       const header = new DataView(data.bytes);
       if (header.getUint32(0, true) !== 0x46546c67 || header.getUint32(4, true) !== 2
         || header.getUint32(8, true) !== data.bytes.byteLength || latest.current.disabled) {
-        fail(t("studio.bg3dPanelStatus.referenceRebuild.deliverBlocked", "모델을 전달할 수 없습니다. 진행 중인 작업이 끝난 뒤 다시 시도해 주세요."));
+        fail(t("studio.bg3dPanelStatus.referenceRebuild.deliverBlocked", "모델을 전달할 수 없어요. 진행 중인 작업이 끝난 뒤 다시 시도해 주세요."));
         return;
       }
       const file = new File([data.bytes], `ToonStudio-${selected}-reference-rebuild.glb`, { type: "model/gltf-binary" });
       stop();
       try {
         latest.current.onFile(file);
-        setMessage(t("studio.bg3dPanelStatusCat5.referenceRebuild.delivered", "기존 가져오기 경로로 전달했습니다. 안전 검사와 저장 결과는 모델 목록에서 확인하세요."));
+        setMessage(t("studio.bg3dPanelStatusCat5.referenceRebuild.delivered", "기존 가져오기 경로로 전달했어요. 안전 검사와 저장 결과는 모델 목록에서 확인하세요."));
       } catch (error) {
-        setMessage(error instanceof Error ? error.message : t("studio.bg3dPanelStatus.referenceRebuild.deliverFailed", "모델을 전달하지 못했습니다."));
+        setMessage(error instanceof Error ? error.message : t("studio.bg3dPanelStatus.referenceRebuild.deliverFailed", "모델을 전달하지 못했어요."));
       }
     };
     worker.postMessage({ version: 1, type: "build", id: selected });
@@ -104,8 +104,8 @@ export function StudioReferenceRebuildPresets({ disabled, onFile, onBusyChange }
       </summary>
       <div className="space-y-2 border-t border-line p-3">
         <p className="text-xs leading-relaxed text-fg-3">
-          2개 장면과 재사용 모듈 4종입니다. ACON 원본 복원본이나 CC0 소재가 아닙니다.
-          위 이용 권리 기록의 현재 선택으로 기존 가져오기·검증 경로에 전달합니다.
+          2개 장면과 재사용 모듈 4종이에요. ACON 원본 복원본이나 CC0 소재가 아니에요.
+          위 이용 권리 기록의 현재 선택으로 기존 가져오기·검증 경로에 전달해요.
         </p>
         <label className="block text-xs font-semibold text-fg-2">
           재제작 모델
@@ -114,7 +114,7 @@ export function StudioReferenceRebuildPresets({ disabled, onFile, onBusyChange }
             {PRESETS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
         </label>
-        <button type="button" disabled={disabled && !busy} onClick={() => { if (busy) { stop(); setMessage("모델 생성을 취소했습니다."); } else build(); }}
+        <button type="button" disabled={disabled && !busy} onClick={() => { if (busy) { stop(); setMessage("모델 생성을 취소했어요."); } else build(); }}
           className="min-h-11 w-full rounded-lg border border-accent/50 bg-accent-soft px-3 text-xs font-bold text-accent disabled:opacity-50">
           {busy ? "생성 취소" : t("studio.bg3dPanelStatus.referenceRebuild.buildAndImport", "GLB 생성 후 가져오기")}
         </button>

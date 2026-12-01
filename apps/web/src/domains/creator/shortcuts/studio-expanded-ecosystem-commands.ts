@@ -92,14 +92,14 @@ export const STUDIO_EXPANDED_ECOSYSTEM_COMMANDS: readonly StudioExpandedEcosyste
   // ── 1. 파일 (`file`) ───────────────────────────────────────────────────
   cmd("eco.file.clip-vector-sut-import", "file", "외부 원고 벡터·스크린톤·브러시 소재 가져오기", "clip-vector-sut-package", [
     al("CSP", [".clip", ".sut", "clip vector", "screentone import", "브러시 소재 가져오기"], "외부 원고의 벡터 제어점·스크린톤 설정·내장 팁 텍스처를 일괄 복원"),
-  ], undefined, "가져올 .clip 또는 .sut 파일을 선택하면 복원을 시작합니다."),
+  ], undefined, "가져올 .clip 또는 .sut 파일을 선택하면 복원을 시작해요."),
   cmd("eco.file.timelapse-export", "file", "작업 과정 타임랩스 내보내기", "timelapse-export-engine", [
     al("CSP", ["timelapse", "타임랩스", "녹화 내보내기"], "획 기록을 15·30·60초 SNS 세로 영상으로 일괄 렌더링"),
     al("Procreate", ["time-lapse replay", "작업 영상"], "드로잉 히스토리 기반 고속 타임랩스 생성"),
-  ], undefined, "타임랩스 기록이 10획 이상 쌓이면 영상을 내보낼 수 있습니다."),
+  ], undefined, "타임랩스 기록이 10획 이상 쌓이면 영상을 내보낼 수 있어요."),
   cmd("eco.file.asset-color-smart-folder", "file", "유사 색 소재 검색·스마트 폴더", "asset-color-smart-folder-engine", [
     al("Eagle", ["color search", "smart folder", "지각 색 검색", "이글 스마트 폴더"], "색상 유사도 기반 자동 분류 및 계층 태그 검색"),
-  ], undefined, "보관함에 소재를 1건 이상 등록하면 유사 색 검색이 활성화됩니다."),
+  ], undefined, "서재에 소재를 1건 이상 담으면 유사 색 검색을 쓸 수 있어요."),
 
   // ── 2. 편집 (`edit`) ───────────────────────────────────────────────────
   cmd("eco.edit.selection-context-bar", "edit", "선택 대상 반응형 작업 바 열기", "selection-context-prompt-bar", [
@@ -109,13 +109,13 @@ export const STUDIO_EXPANDED_ECOSYSTEM_COMMANDS: readonly StudioExpandedEcosyste
   cmd("eco.edit.mesh-warp-overlay", "edit", "다중 레이어 메쉬·퍼펫 변형", "mesh-warp-overlay", [
     al("CSP", ["mesh transformation", "liquify multi-layer", "메쉬 변형", "다중 유동화"], "선화·채색·음영 레이어를 한꺼번에 메쉬/유동화로 동시 변형"),
     al("Photoshop", ["puppet warp", "envelope warp", "퍼펫 워프"], "제어 격자와 핀으로 비파괴 형태 보정"),
-  ], "Alt+Shift+T", "변형할 레이어를 1개 이상 선택하면 메쉬 격자를 조작할 수 있습니다."),
+  ], "Alt+Shift+T", "변형할 레이어를 1개 이상 선택하면 메쉬 격자를 조작할 수 있어요."),
   cmd("eco.edit.vanishing-point-planes", "edit", "3D 연결 소실점 평면 편집", "vanishing-point-planes-engine", [
     al("Photoshop", ["vanishing point", "소실점 필터", "원근 복제 도장", "perspective plane"], "90도 직교 면을 뜯어내 모서리를 따라 원근 비례 복제·합성"),
-  ], "Alt+Shift+Z", "캔버스에 4꼭짓점 기준 평면을 배치하면 직교 면 확장이 활성화됩니다."),
+  ], "Alt+Shift+Z", "캔버스에 4꼭짓점 기준 평면을 배치하면 직교 면 확장이 활성화돼요."),
   cmd("eco.edit.auto-layout-grid", "edit", "오토 레이아웃 1D·2D 그리드 정렬", "auto-layout-grid-engine", [
     al("Figma", ["auto layout", "css grid", "smart selection", "오토 레이아웃"], "간격·패딩·격자 리사이즈를 자동 재배치하는 레이아웃 엔진"),
-  ], undefined, "프레임 또는 컷 컨테이너를 선택하면 자동 배치를 적용할 수 있습니다."),
+  ], undefined, "프레임 또는 컷 컨테이너를 선택하면 자동 배치를 적용할 수 있어요."),
   cmd("eco.edit.live-component-tokens", "edit", "라이브 컴포넌트·디자인 토큰 연결", "live-component-token-engine", [
     al("Figma", ["components", "design tokens", "multi-edit", "dtcg", "컴포넌트 슬롯"], "마스터 컴포넌트 수정과 색상·타이포 토큰을 전체 컷에 일괄 반영"),
   ]),
@@ -126,17 +126,17 @@ export const STUDIO_EXPANDED_ECOSYSTEM_COMMANDS: readonly StudioExpandedEcosyste
   // ── 3. 캔버스/레이어 (`canvas-layer`) ──────────────────────────────────
   cmd("eco.layer.shading-assist", "canvas-layer", "자동 음영 보조 실행", "shading-assist-panel", [
     al("CSP", ["shading assist", "자동 음영", "셀 음영 자동 생성"], "광원 방향에 맞춰 선화·밑색 기반 1·2단 셀 음영을 자동 생성"),
-  ], "Alt+Shift+A", "참조 선화 또는 밑색 레이어가 있는 컷에서 자동 음영을 실행할 수 있습니다."),
+  ], "Alt+Shift+A", "참조 선화 또는 밑색 레이어가 있는 컷에서 자동 음영을 실행할 수 있어요."),
   cmd("eco.layer.shading-light-ball", "canvas-layer", "온캔버스 광원 볼 조작", "shading-light-ball-overlay", [
     al("CSP", ["light source ball", "광원 구", "음영 광원 핸들"], "캔버스 위 3D 광원 볼을 드래그해 방위각·고도각을 실시간 조정"),
   ]),
   cmd("eco.layer.colorize-mask", "canvas-layer", "힌트 색선 자동 채색 마스크", "colorize-mask-engine", [
     al("Krita", ["colorize mask", "컬러라이즈 마스크", "힌트 채색"], "몇 가닥 색선만으로 닫힌 영역 전체에 자동 밑색 채우기"),
     al("CSP", ["close and fill", "틈 닫고 채우기"], "열린 선화 틈을 닫아 누수 없이 일괄 채색"),
-  ], undefined, "선화 레이어를 참조로 지정하면 힌트 채색 마스크를 사용할 수 있습니다."),
+  ], undefined, "선화 레이어를 참조로 지정하면 힌트 채색 마스크를 사용할 수 있어요."),
   cmd("eco.layer.underpainting-three-layer", "canvas-layer", "3층 언더페인팅 일괄 채색", "underpainting-panel", [
     al("Plotr", ["underpainting", "3-layer fill", "A~F 마킹", "언더페인팅"], "A~F 마킹 기반 세로 장편 256px 오버랩 3층 자동 채색"),
-  ], "Alt+Shift+U", "선화 레이어와 1개 이상의 색상 힌트가 필요합니다."),
+  ], "Alt+Shift+U", "선화 레이어와 1개 이상의 색상 힌트가 필요해요."),
   cmd("eco.layer.adjustment-inspector", "canvas-layer", "비파괴 보정 레이어 인스펙터", "adjustment-layer-inspector", [
     al("CSP", ["correction layer", "색조 보정 레이어", "그라데이션 맵"], "레벨·톤커브·그라데이션 맵·색균형을 비파괴 레이어로 중첩"),
     al("Photoshop", ["adjustment layer", "curves", "gradient map", "조정 레이어"], "하위 레이어 원본을 훼손하지 않는 실시간 색보정 스택"),
@@ -159,13 +159,13 @@ export const STUDIO_EXPANDED_ECOSYSTEM_COMMANDS: readonly StudioExpandedEcosyste
   ]),
   cmd("eco.layer.patchmatch-inpaint", "canvas-layer", "로컬 내용 인식 채우기", "patchmatch-inpaint-engine", [
     al("Photoshop", ["content-aware fill", "patchmatch", "내용 인식 채우기", "인페인트"], "외부 서버 없이 주변 텍스처 패치를 조합해 불필요 요소를 자연 제거"),
-  ], undefined, "채울 영역을 선택 도구로 지정하면 내용 인식 채우기가 활성화됩니다."),
+  ], undefined, "채울 영역을 선택 도구로 지정하면 내용 인식 채우기가 활성화돼요."),
   cmd("eco.layer.recolor-artwork", "canvas-layer", "조화 색상 휠 일괄 재배색", "recolor-artwork-engine", [
     al("Illustrator", ["recolor artwork", "color harmony wheel", "아트워크 다시 칠하기", "재배색"], "명도 대비를 지키면서 컷 전체 팔레트를 조화 휠로 한 번에 회전"),
   ], "Alt+Shift+C"),
   cmd("eco.layer.custom-pattern-tip", "canvas-layer", "선택 영역으로 브러시 팁 등록", "custom-pattern-tip-engine", [
     al("CSP", ["register material", "brush tip shape", "리본 브러시 등록", "도장 브러시 등록"], "선택 영역을 원클릭 도장 또는 심리스 리본 브러시 팁으로 즉시 등록"),
-  ], undefined, "캔버스에 픽셀 선택 영역이나 콘텐츠가 있어야 팁으로 등록할 수 있습니다."),
+  ], undefined, "캔버스에 픽셀 선택 영역이나 콘텐츠가 있어야 팁으로 등록할 수 있어요."),
   cmd("eco.layer.dip-pen-impasto", "canvas-layer", "만화 딥펜 레일로딩·유화 임파스토", "dip-pen-impasto-package", [
     al("Procreate", ["impasto", "wet oil", "유화 나이프", "임파스토"], "두꺼운 물감 높이장과 2-플럭스 물리 혼색 시뮬레이션"),
     al("CSP", ["g-pen", "maru pen", "딥펜 갈라짐", "펜촉 탄성"], "G펜·둥근펜 5종 닙 탄성과 필압 갈라짐 물리 브러시"),
@@ -177,7 +177,7 @@ export const STUDIO_EXPANDED_ECOSYSTEM_COMMANDS: readonly StudioExpandedEcosyste
   ], "Alt+Shift+K"),
   cmd("eco.comic.vector-surgery", "webtoon-lettering", "벡터 선 수술 7종 도구", "vector-surgery-engine", [
     al("CSP", ["correct line", "pinch vector", "vector eraser intersection", "선 수정", "교차점까지 지우기"], "선 집기·단순화·선폭 수정·연결·교차점 지우개를 포인터로 직접 조작"),
-  ], "Alt+Shift+V", "벡터 레이어를 선택하면 선 수술 도구를 사용할 수 있습니다."),
+  ], "Alt+Shift+V", "벡터 레이어를 선택하면 선 수술 도구를 사용할 수 있어요."),
   cmd("eco.comic.parametric-emotion-bubble", "webtoon-lettering", "8파라미터 감정 말풍선 생성기", "parametric-emotion-bubble-panel", [
     al("Tooning Plus", ["emotion bubble", "감정 말풍선", "말풍선 합치기"], "6기본형 × 9감정 × 8슬라이더로 말풍선 생성 및 불리언 결합"),
     al("CSP", ["balloon tail", "말풍선 꼬리", "대사 풍선"], "한국어 금칙 줄바꿈과 자동 꼬리 앵커 결합"),
@@ -227,7 +227,7 @@ export const STUDIO_EXPANDED_ECOSYSTEM_COMMANDS: readonly StudioExpandedEcosyste
   cmd("eco.3d.wall-cutaway", "3d-motion", "그림자 보존 벽 숨김·단면 절단", "bg3d-wall-cutaway-toggle", [
     al("SketchUp", ["section plane", "단면 절단", "벽 숨기기"], "카메라 앞 벽면만 가리되 실내 그림자와 채광은 그대로 유지"),
     al("ABLER", ["hide wall keep shadow", "에이블러 벽 숨김", "컷어웨이"], "실내 좁은 공간 촬영을 위한 그림자 유지 벽면 컷어웨이"),
-  ], "Alt+Shift+W", "활성 3D 배경 씬을 열면 벽 숨김을 전환할 수 있습니다."),
+  ], "Alt+Shift+W", "활성 3D 배경 씬을 열면 벽 숨김을 전환할 수 있어요."),
   cmd("eco.3d.light-switchboard-water", "3d-motion", "실내 광원 스위치보드·툰 수면", "bg3d-light-switchboard-engine", [
     al("ABLER", ["light switchboard", "sky dome", "toon water", "에이블러 조명"], "실내 다중 조명 온오프, 툰 평면 물 반사, 원경 고정 하늘 돔"),
   ]),
@@ -334,10 +334,10 @@ export const STUDIO_EXPANDED_ECOSYSTEM_COMMANDS: readonly StudioExpandedEcosyste
   ]),
   cmd("eco.collab.regional-control-stack", "collab-ai", "영역별 AI 프롬프트·컨트롤 스택", "regional-control-stack-engine", [
     al("ComfyUI", ["controlnet stack", "regional prompting", "영역 프롬프트", "멀티 컨트롤넷"], "선화·깊이·포즈 가이드를 영역별 마스크로 조합해 안전 스테이징"),
-  ], undefined, "설정(/settings/ai)에서 외부 생성 모델을 연결하면 실행할 수 있습니다."),
+  ], undefined, "설정(/settings/ai)에서 외부 생성 모델을 연결하면 실행할 수 있어요."),
   cmd("eco.collab.ai-node-graph", "collab-ai", "비파괴 멀티모달 AI 노드 파이프라인", "planned-ai-node-graph", [
     al("ComfyUI", ["node workflow", "comfy graph", "컴피UI 노드", "AI 노드 파이프라인"], "이미지·3D·음성 처리 노드를 그래프로 연결해 반복 작업 자동화"),
-  ], undefined, "설정(/settings/ai)에서 외부 생성 모델을 연결하면 실행할 수 있습니다."),
+  ], undefined, "설정(/settings/ai)에서 외부 생성 모델을 연결하면 실행할 수 있어요."),
   cmd("eco.collab.keyboard-triage-cycles", "collab-ai", "단일키 검수 트리아지·마감 사이클", "keyboard-triage-cycle-engine", [
     al("Linear", ["triage inbox", "cycles burndown", "리니어 트리아지", "마감 번다운"], "편집자 피드백과 어시스턴트 작업을 키보드 단일키로 고속 분류"),
   ], "Alt+Shift+6"),
@@ -442,7 +442,7 @@ export function validateExpandedEcosystemCommands(
       issues.push({
         code: "invalid-menu-group",
         commandId: command.id,
-        message: `7대 표준 메뉴에 속하지 않는 그룹입니다: ${String(command.group)}`,
+        message: `7대 표준 메뉴에 속하지 않는 그룹이에요: ${String(command.group)}`,
       });
     }
 
@@ -456,7 +456,7 @@ export function validateExpandedEcosystemCommands(
       issues.push({
         code: "dangling-loader-id",
         commandId: command.id,
-        message: `지연 로더 레지스트리에 없는 ID입니다: ${command.panelLoaderId}`,
+        message: `지연 로더 레지스트리에 없는 ID예요: ${command.panelLoaderId}`,
       });
     }
 
@@ -468,7 +468,7 @@ export function validateExpandedEcosystemCommands(
           issues.push({
             code: "shortcut-conflict-internal",
             commandId: command.id,
-            message: `단축키 '${command.shortcut}'가 '${internalHit}'와 충돌합니다.`,
+            message: `단축키 '${command.shortcut}'가 '${internalHit}'와 충돌해요.`,
           });
         } else {
           seenShortcuts.set(chordKey, command.id);
@@ -478,7 +478,7 @@ export function validateExpandedEcosystemCommands(
           issues.push({
             code: "shortcut-conflict-core",
             commandId: command.id,
-            message: `단축키 '${command.shortcut}'가 기본 스튜디오 단축키('${coreHit}')와 충돌합니다.`,
+            message: `단축키 '${command.shortcut}'가 기본 스튜디오 단축키('${coreHit}')와 충돌해요.`,
           });
         }
       }
@@ -492,7 +492,7 @@ export function validateExpandedEcosystemCommands(
           issues.push({
             code: "forbidden-ui-term",
             commandId: command.id,
-            message: `기본 UI 문구에 금지 용어('${forbidden}')가 포함되었습니다: "${text}"`,
+            message: `기본 UI 문구에 금지 용어('${forbidden}')가 포함됐어요: "${text}"`,
           });
         }
       }

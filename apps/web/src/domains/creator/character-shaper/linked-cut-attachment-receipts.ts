@@ -15,7 +15,7 @@ export function createLinkedCutAttachmentReceipts() {
   function pending(label: string, expected: string, receipt?: Receipt) {
     if (receipt?.item === expected && receipt.status === "ready") return null;
     if (receipt?.item === expected && receipt.detail === "asset-load-failed") {
-      return { reason: `${label} 3D 파일을 불러오지 못해 기존 컷을 보존했습니다.`, failed: true };
+      return { reason: `${label} 3D 파일을 불러오지 못해 기존 컷을 보존했어요.`, failed: true };
     }
     const status = receipt?.item === expected ? receipt.status : undefined;
     const reason = status === "detached" ? "장착 해제" : status === "unavailable" ? "모델 또는 본 연결 대기" : "장착 확인 대기";

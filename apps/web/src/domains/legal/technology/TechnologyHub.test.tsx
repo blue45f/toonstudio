@@ -38,11 +38,13 @@ afterEach(cleanup);
 
 describe("기술 허브", () => {
   it("발표 동선 다섯 단계를 목적 한 줄과 읽기·발표 시간으로 안내한다", () => {
-    render(
+    const { container } = render(
       <MemoryRouter initialEntries={["/about/technology"]}>
         <TechnologyPage />
       </MemoryRouter>,
     );
+    // 기술 허브는 설명 문서 표면(합니다체)으로 선언된다(PageShell surfaceKind="explanation").
+    expect(container.firstElementChild?.getAttribute("data-tone")).toBe("formal");
 
     const pathSection = screen.getByRole("heading", { level: 2, name: /발표 동선|Talk path/u }).closest("section");
     if (!pathSection) throw new Error("talk path section is missing");
@@ -107,7 +109,7 @@ describe("기술 허브 읽는 길", () => {
       </MemoryRouter>,
     );
 
-    const routes = screen.getByRole("heading", { level: 2, name: /길을 고르세요|Pick the route/u }).closest("section");
+    const routes = screen.getByRole("heading", { level: 2, name: /길 고르기|Pick the route/u }).closest("section");
     if (!routes) throw new Error("routes section is missing");
     const articles = within(routes).getAllByRole("article");
     expect(articles).toHaveLength(ENGINEERING_READING_ROUTES.length);
@@ -180,7 +182,7 @@ describe("기술 허브 읽는 길", () => {
 
     const section = screen.getByRole("heading", { level: 2, name: /원본은 기기에|Sources on the device/u }).closest("section");
     if (!section) throw new Error("architecture map section is missing");
-    const more = within(section).getByRole("link", { name: /아키텍처 해설로 더 자세히|architecture guide/iu });
+    const more = within(section).getByRole("link", { name: /아키텍처 해설에서 자세히 보기|architecture guide/iu });
     expect(more.getAttribute("href")).toBe(findEngineeringPage("architecture").href);
   });
 
@@ -236,7 +238,7 @@ describe("기술 허브 문서 도서관", () => {
 
     // 도서관은 카드가 길게 이어지므로 시작점·읽는 길·읽는 순서·발표 동선·찾아보기 뒤에 둔다. 길이 먼저 보여야 길게 헤매지 않는다.
     const libraryHeading = within(librarySection).getByRole("heading", { level: 2 });
-    for (const earlier of [/여기서 시작|Start with the structure/u, /길을 고르세요|Pick the route/u, /읽는 순서|reading order/iu, /발표 동선|Talk path/u, /기술 도감|tech atlas/iu]) {
+    for (const earlier of [/여기서 시작|Start with the structure/u, /길 고르기|Pick the route/u, /읽는 순서|reading order/iu, /발표 동선|Talk path/u, /기술 도감|tech atlas/iu]) {
       const heading = screen.getByRole("heading", { level: 2, name: earlier });
       expect(heading.compareDocumentPosition(libraryHeading) & Node.DOCUMENT_POSITION_FOLLOWING, String(earlier)).toBeTruthy();
     }

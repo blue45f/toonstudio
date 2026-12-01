@@ -218,7 +218,7 @@ export function evaluateDuoOtsRemotionAndOffline(
     ? input.cameraAxisSide === "same-side-safe"
       ? "180도 연출축 준수 (좌우 시선 일관)"
       : "중립 브리지 컷 경유 축 전환 정상"
-    : "180도 연출축 위반 감지 — 인물 좌우 시선 역전 경고";
+    : "180도 연출축을 넘었어요. 인물의 좌우 시선이 뒤바뀔 수 있어요";
 
   const frameParityDigestHex = hashHex32(
     `remotion60fps|360f|${duo.id}|${input.continuityDigestHex}|clamp`,

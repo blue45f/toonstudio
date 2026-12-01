@@ -7,7 +7,7 @@ export function productionReviewFlowFixture() {
   const base = createProductionProjectAggregate({ projectId: "review-flow-project", workId: "review-flow-work", title: "검수 흐름",
     collaborationModel: "studio-production", ownerPartyId: "review-flow-owner-party", ownerUserId: "review-flow-owner", ownerDisplayName: "제작 담당", at: REVIEW_FLOW_AT });
   const owner = base.parties[0], producer = base.assignments[0];
-  if (!owner || !producer) throw new Error("프로젝트 소유자 fixture가 없습니다.");
+  if (!owner || !producer) throw new Error("프로젝트 소유자 fixture가 없어요.");
   const editorParty = { ...owner, id: "review-flow-editor-party", accountUserId: "review-flow-editor", publicDisplayName: "독립 검수자", internalDisplayName: "독립 검수자" };
   const artistParty = { ...owner, id: "review-flow-artist-party", accountUserId: "review-flow-artist", publicDisplayName: "선화 담당", internalDisplayName: "선화 담당" };
   const editor = { ...producer, id: "review-flow-editor-assignment", partyId: editorParty.id, roleType: "editor" as const };

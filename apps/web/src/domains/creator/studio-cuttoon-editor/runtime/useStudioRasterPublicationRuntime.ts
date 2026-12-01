@@ -17,7 +17,7 @@ export function useStudioRasterPublicationRuntime() {
     studioFilterMaskPublicationClockRef.current += 1;
     studioFilterMaskPublicationGenerationRef.current.clear();
     for (const controller of studioRasterPublicationControllersRef.current) {
-      controller.abort(new DOMException("래스터 편집 세션이 종료되었습니다.", "AbortError"));
+      controller.abort(new DOMException("래스터 편집 세션이 종료됐어요.", "AbortError"));
     }
     studioRasterPublicationControllersRef.current.clear();
     disposeStudioDynamicCoverageCommittedCache();

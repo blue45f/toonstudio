@@ -76,7 +76,7 @@ export function PublishScheduleSeriesSection({
           <div role="alert">
             <p className="text-sm font-semibold text-fg">
               {lt(
-                "시리즈 회차를 불러오지 못했어요. 예약 발행은 회차 목록이 필요합니다.",
+                "시리즈 회차를 불러오지 못했어요. 예약 발행은 회차 목록이 필요해요.",
                 "studio.publish.schedule.sectionLoadError",
               )}
             </p>
@@ -91,7 +91,7 @@ export function PublishScheduleSeriesSection({
         ) : publishScheduleEpisodeOptions(state.series).length === 0 ? (
           <p className="text-sm text-fg-2">
             {lt(
-              "예약할 수 있는 회차가 없어요. 게시되지 않은 회차가 생기면 여기서 예약할 수 있습니다.",
+              "예약할 수 있는 회차가 없어요. 게시되지 않은 회차가 생기면 여기서 예약할 수 있어요.",
               "studio.publish.schedule.sectionEmptyEpisodes",
             )}
           </p>
@@ -102,7 +102,7 @@ export function PublishScheduleSeriesSection({
               className="mb-4 rounded-xl border border-warn/35 bg-warn/10 px-3 py-2 text-xs leading-5 text-fg-2"
             >
               {lt(
-                "예약과 발행 패턴은 지금은 이 브라우저에만 저장됩니다(localStorage). 서버 발행과 자동으로 이어지지 않으니, 예약 시각이 되면 게시 명령 센터에서 직접 게시해 주세요.",
+                "예약과 발행 패턴은 지금은 이 브라우저에만 저장돼요(localStorage). 서버 발행과 자동으로 이어지지 않으니, 예약 시각이 되면 게시 명령 센터에서 직접 게시해 주세요.",
                 "studio.publish.schedule.localOnlyNotice",
               )}
             </p>

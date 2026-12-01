@@ -274,7 +274,7 @@ describe("자동 UV hook의 취소·원본·발행 lease", () => {
     view.rerender({ ...view.props, workspace: applied, editingDisabled: false });
     expect(view.result.current.busy).toBe(false);
     expect(view.result.current.error).toBe("");
-    expect(view.result.current.notice).toMatch(/적용했습니다/u);
+    expect(view.result.current.notice).toMatch(/적용했어요/u);
   });
 
   it("publishing 취소는 부모의 commit guard를 닫고 늦은 ack·완료를 무시한다", async () => {
@@ -287,10 +287,10 @@ describe("자동 UV hook의 취소·원본·발행 lease", () => {
     act(() => { view.result.current.cancel(); });
     expect(publication.canCommit()).toBe(false);
     const selection = createStudioHybridDccComponentSelection();
-    expect(() => publication.edit(view.props.workspace, selection)).toThrow(/원본이 바뀌었습니다/u);
+    expect(() => publication.edit(view.props.workspace, selection)).toThrow(/원본이 바뀌었어요/u);
     act(() => { publication.onCommitted(); });
     await act(async () => { host.completion.resolve(); await job.completion; });
-    expect(view.result.current.notice).toMatch(/취소했습니다/u);
+    expect(view.result.current.notice).toMatch(/취소했어요/u);
     expect(view.result.current.error).toBe("");
     expect(record(view.props.workspace).mesh.uvLayer).toBeUndefined();
   });
@@ -300,8 +300,8 @@ describe("자동 UV hook의 취소·원본·발행 lease", () => {
     const job = await begin(view);
     await act(async () => { job.client.result.resolve(success(view.props.workspace)); await job.completion; });
     expect(view.run).toHaveBeenCalledOnce();
-    expect(view.result.current.error).toMatch(/적용을 확인하지 못했습니다/u);
-    expect(view.result.current.notice).not.toMatch(/적용했습니다/u);
+    expect(view.result.current.error).toMatch(/적용을 확인하지 못했어요/u);
+    expect(view.result.current.notice).not.toMatch(/적용했어요/u);
     expect(view.result.current.phase).toBe("idle");
     expect(job.client.dispose).toHaveBeenCalledOnce();
     expect(job.client.execution?.signal?.aborted).toBe(true);
@@ -324,7 +324,7 @@ describe("자동 UV hook의 취소·원본·발행 lease", () => {
       next.client.result.resolve({ ok: false, reason: "provider-failure", detail: "새 요청 실패" });
       await next.completion;
     });
-    expect(view.result.current.error).toMatch(/자동 UV 계산에 실패했습니다/u);
+    expect(view.result.current.error).toMatch(/자동 UV 계산에 실패했어요/u);
     expect(view.run).not.toHaveBeenCalled();
   });
 

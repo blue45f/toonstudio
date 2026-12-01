@@ -103,7 +103,7 @@ export function StudioOfflinePanel() {
     setPrepared(false);
     setPreparationIssue(null);
     setTechnicalDetail(null);
-    setCustomMessage(creatorSub2StatusText("studio.creatorSub2.status.offline.panel.rechecking", "현재 버전의 편집 도구를 다시 확인하고 있습니다. 원고를 서버로 보내거나 화면을 새로고침하지 않습니다."));
+    setCustomMessage(creatorSub2StatusText("studio.creatorSub2.status.offline.panel.rechecking", "현재 버전의 편집 도구를 다시 확인하고 있어요. 원고를 서버로 보내거나 화면을 새로고침하지 않아요."));
     try {
       const report = await prepareLoadedStudioOfflineResources();
       if (!mounted.current) return;
@@ -118,7 +118,7 @@ export function StudioOfflinePanel() {
       if (mounted.current) {
         setPreparationIssue("error");
         setTechnicalDetail(cause instanceof Error ? cause.message : String(cause));
-        setCustomMessage(creatorSub2StatusText("studio.creatorSub2.status.offline.panel.prepareFailed", "오프라인 자동 준비에 실패했습니다. 연결이 복구되면 다시 시도합니다."));
+        setCustomMessage(creatorSub2StatusText("studio.creatorSub2.status.offline.panel.prepareFailed", "오프라인 자동 준비에 실패했어요. 연결이 복구되면 다시 시도해요."));
       }
     } finally {
       operation.current = false;
@@ -137,7 +137,7 @@ export function StudioOfflinePanel() {
       if (!mounted.current) return;
       setCustomMessage(granted === true
         ? bt("브라우저가 기기 보관 유지 요청을 허용했습니다. 원고 저장 완료와는 별개입니다. 사이트 데이터를 직접 지우면 원고도 사라지므로 작업 파일 백업도 유지해 주세요.", "The browser allowed the request to keep device storage. This does not confirm that a manuscript was saved. Deleting site data also removes manuscripts, so keep a work-file backup.")
-        : creatorSub2StatusText("studio.creatorSub2.status.offline.panel.persistDenied", "브라우저가 지속 저장을 허용하지 않았거나 지원하지 않습니다. 로컬 자동 저장은 계속되지만 프로젝트 파일 백업을 권장합니다."));
+        : creatorSub2StatusText("studio.creatorSub2.status.offline.panel.persistDenied", "브라우저가 지속 저장을 허용하지 않았거나 지원하지 않아요. 로컬 자동 저장은 계속되지만 프로젝트 파일 백업을 권장해요."));
       await refresh();
       if (mounted.current) setManualResult(granted === true
         ? bt("기기 보관 유지 요청이 허용됐습니다. 원고 저장 완료는 별도로 확인해 주세요.", "Device-storage retention was allowed. Check manuscript saving separately.")

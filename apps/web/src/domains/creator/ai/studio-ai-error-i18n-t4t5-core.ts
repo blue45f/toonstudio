@@ -15,9 +15,9 @@ export { aiErrorText };
 /** 코어가 등록하는 키의 ko 원문 (본문이 전체 KO 를 조립할 때 쓴다). */
 export const STUDIO_AI_ERROR_T4T5_CORE_KO = {
   // scenario-image-generation
-  "studio.aiError.scenarioImage.referenceAssetsLoading": "AI 참조 에셋을 불러오는 중이에요. 잠시 뒤 다시 시도해 주세요.",
+  "studio.aiError.scenarioImage.referenceAssetsLoading": "AI 참조 소재를 불러오는 중이에요. 잠시 뒤 다시 시도해 주세요.",
   "studio.aiError.scenarioImage.referenceLimitExceeded": "AI 이미지 참조는 최대 {count}개까지 사용할 수 있어요. 참조 팩에서 일부를 제거해 주세요.",
-  "studio.aiError.scenarioImage.referenceAssetsMissing": "연결된 AI 참조 에셋 {count}개를 찾을 수 없어요. 참조 팩에서 제거하거나 에셋을 다시 추가해 주세요.",
+  "studio.aiError.scenarioImage.referenceAssetsMissing": "연결된 AI 참조 소재 {count}개를 찾을 수 없어요. 참조 팩에서 제거하거나 소재를 다시 추가해 주세요.",
   "studio.aiError.scenarioImage.batchLimitExceeded": "한 번에 최대 {count}개까지 생성할 수 있어요. 선택 컷 또는 후보 수를 줄여 나눠 생성해 주세요.",
 } as const;
 

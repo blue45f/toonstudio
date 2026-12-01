@@ -206,7 +206,7 @@ export function SiteDirectorySearch({ entries, locale }: { entries: readonly Sit
       </form>
       <p className="directory-search__status" role="status" aria-live="polite" aria-atomic="true">
         {visibleResults
-          ? (formatI18nTemplate(String(bi("{value0}개의 목적지를 찾았습니다.", "{value0} destinations found.")), { value0: results.length }))
+          ? (formatI18nTemplate(String(bi("{value0}개의 목적지를 찾았어요.", "{value0} destinations found.")), { value0: results.length }))
           : (formatI18nTemplate(String(bi("전체 {value0}개 목적지에서 검색하거나 조건을 선택하세요.", "Search or filter {value0} destinations.")), { value0: filterSiteDirectory(entries, "").length }))}
       </p>
       {visibleResults && (results.length ? (
@@ -240,7 +240,7 @@ export function SiteDirectorySearch({ entries, locale }: { entries: readonly Sit
           })}
         </ul>
       ) : <div className="directory-search__empty">
-        <p>{bi("조건에 맞는 목적지가 없습니다. 검색어 또는 필터를 줄여보세요.", "No destination matches these conditions. Try fewer words or filters.")}</p>
+        <p>{bi("조건에 맞는 목적지가 없어요. 검색어나 필터를 줄여 보세요.", "No destination matches these conditions. Try fewer words or filters.")}</p>
         <button type="button" onClick={reset}>{activeFilters ? copy.reset : (bi("검색 초기화", "Reset search"))}</button>
       </div>)}
     </section>

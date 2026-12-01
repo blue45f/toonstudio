@@ -130,7 +130,7 @@ function scenarioBenefit(scenario: ProductionRecoveryScenario): string {
   if (delayDelta > 0) benefits.push(`예상 지연 ${delayDelta}일 감소`);
   if (scoreDelta > 0) benefits.push(`위험 점수 ${scoreDelta}점 감소`);
   if (highDelta > 0) benefits.push(`프로젝트 고위험 ${highDelta}건 감소`);
-  return benefits.length > 0 ? benefits.join(" · ") : "직접 수치보다 작업 시작 조건과 추적 가능성을 개선합니다.";
+  return benefits.length > 0 ? benefits.join(" · ") : "직접 수치보다 작업 시작 조건과 추적 가능성을 개선해요.";
 }
 
 export function ProductionRecoveryScenarioPanel({
@@ -200,7 +200,7 @@ export function ProductionRecoveryScenarioPanel({
         type: "upsert-task-batch",
         tasks: appliedTasks,
         expectedTasks: originalTasks,
-      }, `${scenario.title} 복구 계획을 적용했습니다.`);
+      }, `${scenario.title} 복구 계획을 적용했어요.`);
       setLastApplied({
         scenarioId: scenario.id,
         title: scenario.title,
@@ -231,7 +231,7 @@ export function ProductionRecoveryScenarioPanel({
         expectedTasks: aggregate.revision > lastApplied.baseRevision
           ? lastApplied.appliedTasks.map((expected) => taskById(aggregate, expected.id) ?? expected)
           : lastApplied.appliedTasks,
-      }, `${lastApplied.title} 복구 계획을 되돌렸습니다.`);
+      }, `${lastApplied.title} 복구 계획을 되돌렸어요.`);
       setLastApplied(null);
     } catch (cause) {
       setOperationError(cause instanceof Error
@@ -259,7 +259,7 @@ export function ProductionRecoveryScenarioPanel({
             <h2 id="production-recovery-scenarios-heading" className="mt-2 text-lg font-black text-fg">
               {translateCurrentStaticSourceText("domains.creator.production.hub.ProductionRecoveryScenarioPanel", "ko", "복구 계획 비교")}</h2>
             <p className="mt-1 text-xs leading-5 text-fg-2">
-              {translateCurrentStaticSourceText("domains.creator.production.hub.ProductionRecoveryScenarioPanel", "ko", "일정·지원 인력·차단 해소·선행 작업·범위 분할을 원본 데이터에 적용하지 않고 먼저 계산합니다. 안전하게 되돌릴 수 있는 변경만 사용자 확인 후 적용할 수 있습니다.")}</p>
+              {translateCurrentStaticSourceText("domains.creator.production.hub.ProductionRecoveryScenarioPanel", "ko", "일정, 지원 인력, 차단 해소, 선행 작업, 범위 분할을 원본 데이터에 적용하지 않고 먼저 계산해요. 안전하게 되돌릴 수 있는 변경만 사용자 확인 후 적용할 수 있어요.")}</p>
           </div>
           {selectableSignals.length > 0 ? (
             <label className="flex min-h-10 min-w-0 max-w-full items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs text-fg-2 sm:min-w-72">
@@ -295,8 +295,8 @@ export function ProductionRecoveryScenarioPanel({
           <div className="min-w-0">
             <p className="text-xs font-black text-fg">{undoConflictTaskIds.length > 0 ? `${lastApplied.title} 이후 추가 변경 감지` : `${lastApplied.title} 적용됨`}</p>
             <p className="mt-1 text-[0.6875rem] leading-5 text-fg-2">{undoConflictTaskIds.length > 0
-              ? r44CreatorHubStatusText("r44cat1.hub.recovery.undoConflictBody", { count: undoConflictTaskIds.length }, "같은 업무 {count}개가 이후 변경되어 자동 되돌리기를 잠갔습니다. 최신 내용을 확인한 뒤 직접 조정해 주세요.")
-              : r44CreatorHubStatusText("r44cat1.hub.recovery.originalKeptBody", "원래 업무 상태를 보관했습니다. 이후 같은 업무가 바뀌면 덮어쓰지 않고 되돌리기를 중단합니다.")}</p>
+              ? r44CreatorHubStatusText("r44cat1.hub.recovery.undoConflictBody", { count: undoConflictTaskIds.length }, "같은 업무 {count}개가 이후 변경되어 자동 되돌리기를 잠갔어요. 최신 내용을 확인한 뒤 직접 조정해 주세요.")
+              : r44CreatorHubStatusText("r44cat1.hub.recovery.originalKeptBody", "원래 업무 상태를 보관했어요. 이후 같은 업무가 바뀌면 덮어쓰지 않고 되돌리기를 중단해요.")}</p>
           </div>
           <button
             type="button"
@@ -385,8 +385,8 @@ export function ProductionRecoveryScenarioPanel({
       ) : (
         <div className="p-10 text-center">
           <CheckCircle2 className="mx-auto size-8 text-good" aria-hidden="true" />
-          <p className="mt-3 text-sm font-black text-fg">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionRecoveryScenarioPanel", "ko", "비교할 복구 계획이 없습니다")}</p>
-          <p className="mt-1 text-xs leading-5 text-fg-2">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionRecoveryScenarioPanel", "ko", "작업에 마감·공수·담당자·선행 관계가 연결되면 자동으로 후보를 계산합니다.")}</p>
+          <p className="mt-3 text-sm font-black text-fg">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionRecoveryScenarioPanel", "ko", "비교할 복구 계획이 없어요")}</p>
+          <p className="mt-1 text-xs leading-5 text-fg-2">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionRecoveryScenarioPanel", "ko", "작업에 마감, 공수, 담당자, 선행 관계가 연결되면 자동으로 후보를 계산해요.")}</p>
         </div>
       )}
     </section>

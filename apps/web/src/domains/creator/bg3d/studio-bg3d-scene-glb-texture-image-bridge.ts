@@ -137,7 +137,7 @@ export async function prepareStudioBg3dSceneGlbTextureImages(options: StudioBg3d
     }
     for (const owner of owners.splice(0).reverse()) { try { owner.dispose(); } catch (error) { errors.push(error); } }
     captures.clear();
-    if (errors.length) throw new AggregateError(errors, "개인 재질 채널과 binding 정리에 실패했습니다.");
+    if (errors.length) throw new AggregateError(errors, "개인 재질 채널과 binding 정리에 실패했어요.");
   };
   const capturedFor = (texture: Texture): StudioBg3dSceneGlbTextureCapture => {
     const captured = captures.get(texture);
@@ -217,7 +217,7 @@ export async function prepareStudioBg3dSceneGlbTextureImages(options: StudioBg3d
   } catch (error) {
     const failures: unknown[] = [error];
     try { dispose(); } catch (cleanupError) { failures.push(cleanupError); }
-    if (failures.length > 1) throw new AggregateError(failures, "재질 채널 준비와 정리에 실패했습니다.", { cause: error });
+    if (failures.length > 1) throw new AggregateError(failures, "재질 채널 준비와 정리에 실패했어요.", { cause: error });
     throw error;
   }
 }

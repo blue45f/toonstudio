@@ -96,7 +96,7 @@ export function MarketHomePage() {
   const isUnifiedHub = section === "buy" && explicitSectionParam !== "buy";
   const showBand = (band: MarketHomeSection) => isUnifiedHub || section === band;
   const marketHomeDescription = t(
-    "웹툰 템플릿, 2D·3D 에셋, 브러시, 팔레트와 필터를 찾고 미리 본 뒤 ToonStudio 프로젝트에 바로 연결하세요.",
+    "웹툰 템플릿, 2D·3D 소재, 브러시, 팔레트와 필터를 찾고 미리 본 뒤 ToonStudio 프로젝트에 바로 연결하세요.",
     "Find and preview webtoon templates, 2D/3D assets, brushes, palettes, and filters, then connect them straight to your ToonStudio project.",
   );
   const [searchDraft, setSearchDraft] = useState("");
@@ -370,7 +370,7 @@ export function MarketHomePage() {
                 </h2>
                 <p className="mt-2 text-xs leading-5 text-fg-3 [word-break:keep-all]">
                   {t(
-                    "최근 공개된 리소스를 실제 미리보기와 함께 확인합니다",
+                    "최근 공개된 리소스를 실제 미리보기와 함께 확인해요",
                     "Browse recently published resources with real previews",
                   )}
                 </p>
@@ -391,7 +391,7 @@ export function MarketHomePage() {
               >
                 <p className="text-sm text-fg-2">
                   {t(
-                    "온라인 기능이 복구되면 최근 공유를 자동으로 다시 불러옵니다",
+                    "온라인 기능이 복구되면 최근 공유를 자동으로 다시 불러와요",
                     "When online features recover, recently shared resources will reload automatically",
                   )}
                 </p>
@@ -423,7 +423,7 @@ export function MarketHomePage() {
                 </h3>
                 <p className="mx-auto mt-1.5 max-w-sm text-sm text-fg-2 [word-break:keep-all]">
                   {t(
-                    "일시적인 네트워크 문제이거나 서버 장애일 수 있어요. 다시 시도해도 다른 작업에는 영향을 주지 않습니다.",
+                    "일시적인 네트워크 문제이거나 서버 장애일 수 있어요. 다시 시도해도 다른 작업에는 영향을 주지 않아요.",
                     "This may be a temporary network issue or a server problem. Retrying will not affect your other work.",
                   )}
                 </p>
@@ -455,7 +455,7 @@ export function MarketHomePage() {
                 {latest.loading ? (
                   <p role="status" className="sr-only">
                     {t(
-                      "최근 공유된 마켓 리소스를 불러오는 중입니다.",
+                      "최근 공유된 마켓 리소스를 불러오는 중이에요.",
                       "Loading recently shared market resources.",
                     )}
                   </p>
@@ -509,7 +509,7 @@ export function MarketHomePage() {
                     className="mt-6"
                     title={t("선택한 유형의 최근 소재가 없어요", "No recent materials match this type")}
                     description={t(
-                      "최근 공개된 소재 안에서 찾은 결과입니다. 전체 카탈로그에서 더 찾아보거나 유형을 바꿔 보세요.",
+                      "최근 공개된 소재 안에서 찾은 결과예요. 전체 카탈로그에서 더 찾아보거나 유형을 바꿔 보세요.",
                       "These results cover recently published materials. Browse the full catalog or choose another type.",
                     )}
                     primaryAction={{
@@ -520,7 +520,7 @@ export function MarketHomePage() {
                       },
                     }}
                     secondaryAction={{
-                      label: t("전체 에셋 카탈로그", "Full asset catalog"),
+                      label: t("전체 소재 카탈로그", "Full asset catalog"),
                       href: "/market/browse",
                     }}
                   />
@@ -534,7 +534,7 @@ export function MarketHomePage() {
                     className="mt-6"
                     title={t("아직 공유된 리소스가 없어요", "No shared resources yet")}
                     description={t(
-                      "공개 마켓 소재와 별개로 기본 무료 제작 소재는 회원가입 없이 사용할 수 있습니다. 원본 파일과 사용 조건을 확인한 뒤 내 편집기로 가져오세요.",
+                      "공개 마켓 소재와 별개로 기본 무료 제작 소재는 회원가입 없이 사용할 수 있어요. 원본 파일과 사용 조건을 확인한 뒤 내 편집기로 가져오세요.",
                       "Separately from public market materials, the built-in free production materials are available without signing up. Check the source files and terms, then bring them into your editor.",
                     )}
                     primaryAction={{

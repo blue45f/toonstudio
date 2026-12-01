@@ -129,7 +129,7 @@ describe("StudioProductionBiblePanel", () => {
       assetOptions: [],
     });
     expect(knownEmpty).toContain("캐릭터 바이블에 없는 ID");
-    expect(knownEmpty).toContain("로컬 에셋에 없는 ID");
+    expect(knownEmpty).toContain("로컬 소재에 없는 ID");
   });
 
   it("teaches the empty state and keeps all three production entry types one tap away", () => {

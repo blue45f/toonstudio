@@ -179,7 +179,7 @@ export function ResearchSearchPanel({
       </div>
       {searchError
         ? <p id="research-command-error" role="alert" className="text-sm font-semibold text-fg">{searchError}</p>
-        : <p id="research-command-help" className="sr-only">{bt("추천 검색어를 누르면 검색창에 채워집니다. 검색어를 입력하면 다른 근거 경로와 함께 비교할 수 있습니다.", "Tap a suggestion to fill the field. Once you type, you can compare other evidence routes.")}</p>}
+        : <p id="research-command-help" className="sr-only">{bt("추천 검색어를 누르면 검색창에 채워져요. 검색어를 입력하면 다른 근거 경로와 함께 비교할 수 있어요.", "Tap a suggestion to fill the field. Once you type, you can compare other evidence routes.")}</p>}
       <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] sm:flex-wrap [&::-webkit-scrollbar]:hidden" aria-label={`${currentSearchMode.label} 추천 검색어`} role="group">
         <span className="shrink-0 text-xs font-semibold text-fg-2">{bt("추천", "Try")}</span>
         {suggestions.map((suggestion) => <button

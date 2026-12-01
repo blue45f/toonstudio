@@ -74,15 +74,15 @@ function CreatorMarketplaceReportActionState({
   const pending = submission.kind === "pending";
 
   const eligibilityMessage = !ready
-    ? "로그인 상태를 확인하고 있습니다."
+    ? "로그인 상태를 확인하고 있어요."
     : !authenticated
-      ? "로그인한 계정만 마켓 리소스를 신고할 수 있습니다."
+      ? "로그인한 계정만 마켓 리소스를 신고할 수 있어요."
       : owner
-        ? t("market.report.ownResource", "자신이 배포한 마켓 리소스는 신고할 수 없습니다.")
+        ? t("market.report.ownResource", "자신이 배포한 마켓 리소스는 신고할 수 없어요.")
         : submission.kind === "success"
-          ? marketStatusText("market.status.report.submittedNotice", "신고가 접수되었습니다. 관리자 검수 전에는 공개 상태가 달라지지 않습니다.")
+          ? marketStatusText("market.status.report.submittedNotice", "신고가 접수됐어요. 관리자 검수 전에는 공개 상태가 달라지지 않아요.")
           : submission.kind === "duplicate"
-            ? "현재 패키지 릴리스 주기에서 이미 신고했습니다. 중복 신고는 새로 제출되지 않았습니다."
+            ? "현재 패키지 릴리스 주기에서 이미 신고했어요. 중복 신고는 새로 제출되지 않았어요."
             : null;
 
   const triggerLabel = !ready
@@ -119,7 +119,7 @@ function CreatorMarketplaceReportActionState({
           kind: "error",
           message: error instanceof Error && error.message
             ? error.message
-            : t("market.report.submitFailed", "신고를 제출하지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요."),
+            : t("market.report.submitFailed", "신고를 제출하지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요."),
         });
       }
     } finally {
@@ -171,7 +171,7 @@ function CreatorMarketplaceReportActionState({
                   {record.name} 신고
                 </Dialog.Title>
                 <Dialog.Description className="mt-1 text-xs leading-relaxed text-fg-3">
-                  현재 릴리스 v{record.resourceVersion}에 대한 신고입니다. 접수만으로 숨김 처리되지 않으며 관리자 검수 후 결정됩니다.
+                  현재 릴리스(v{record.resourceVersion})를 신고해요. 접수만으로는 숨겨지지 않고, 관리자 검수 후 결정돼요.
                 </Dialog.Description>
               </div>
               <Dialog.Close asChild>
@@ -194,12 +194,12 @@ function CreatorMarketplaceReportActionState({
               >
                 <p className="flex items-center gap-2 font-semibold">
                   <CheckCircle2 size={17} aria-hidden />
-                  {submission.kind === "success" ? "신고가 접수되었습니다." : "현재 패키지 주기에 이미 신고했습니다."}
+                  {submission.kind === "success" ? "신고가 접수되었어요." : "현재 패키지 주기에 이미 신고했어요."}
                 </p>
                 <p className="mt-1 text-xs">
                   {submission.kind === "success"
-                    ? "관리자 검수 전에는 리소스 공개 상태가 달라지지 않습니다."
-                    : "같은 관리자 상태와 절대 head 릴리스에 대한 중복 요청은 새 신고로 제출되지 않았습니다."}
+                    ? "관리자 검수 전에는 리소스 공개 상태가 달라지지 않아요."
+                    : "같은 관리자 상태와 절대 head 릴리스에 대한 중복 요청은 새 신고로 제출되지 않았어요."}
                 </p>
               </div>
             ) : (
@@ -251,12 +251,12 @@ function CreatorMarketplaceReportActionState({
 
                 {submission.kind === "error" ? (
                   <p role="alert" className="rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-xs leading-relaxed text-bad">
-                    {submission.message} 입력한 내용은 유지되었습니다. 다시 제출할 때만 새 요청을 보냅니다.
+                    {submission.message} 입력한 내용은 그대로 남아 있어요. 다시 제출할 때만 새 요청을 보내요.
                   </p>
                 ) : null}
 
                 <p className="text-[0.68rem] leading-relaxed text-fg-3">
-                  신고 계정과 사유는 운영 검수에만 사용됩니다. 허위 또는 반복 신고는 제한될 수 있습니다.
+                  신고 계정과 사유는 운영 검수에만 사용돼요. 허위 또는 반복 신고는 제한될 수 있어요.
                 </p>
                 <div className="flex justify-end gap-2">
                   <Dialog.Close asChild>

@@ -274,7 +274,7 @@ describe("CharacterPlatformWorkbench drawing mode", () => {
 
       const gazeLockBtn = screen.getByTestId("workbench-eyeball-gaze-lock");
       expect((gazeLockBtn as HTMLButtonElement).disabled).toBe(true);
-      expect(screen.getByText("이 모델에 VRM LookAt이 없어 시선을 바꿀 수 없습니다.")).toBeTruthy();
+      expect(screen.getByText("이 모델에 VRM LookAt이 없어 시선을 바꿀 수 없어요.")).toBeTruthy();
 
       fireEvent.click(screen.getByRole("tab", { name: "웹 코어" }));
       const licenseMatrix = screen.getByTestId("workbench-vrm-license-matrix");

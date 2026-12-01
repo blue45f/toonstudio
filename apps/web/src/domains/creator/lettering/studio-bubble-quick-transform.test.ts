@@ -163,7 +163,7 @@ describe("bubbleQuickTransformUnavailableReason", () => {
         { ...SOURCE, width: BUBBLE_QUICK_TRANSFORM_MIN_WIDTH },
         "narrow"
       )
-    ).toContain("최소 너비 60px");
+    ).toContain("최소 너비는 60px");
     expect(
       bubbleQuickTransformUnavailableReason({ ...SOURCE, tail: "none" }, "flip-horizontal")
     ).toContain("반전할 비대칭");

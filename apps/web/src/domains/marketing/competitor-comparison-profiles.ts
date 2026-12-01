@@ -258,7 +258,7 @@ export const COMPETITOR_FOCUS_GROUPS: readonly {
   },
   {
     id: "scene-3d",
-    label: bi("3D 배경·에셋 (Blender · ACON3D · CSP)", "3D sets & assets (Blender · ACON3D · CSP)"),
+    label: bi("3D 배경·소재 (Blender · ACON3D · CSP)", "3D sets & assets (Blender · ACON3D · CSP)"),
     competitors: ["blender", "acon3d", "csp"],
   },
 ];
@@ -284,11 +284,11 @@ export const DECISION_SCENARIOS: readonly DecisionScenario[] = [
     ),
     recommendedTools: ["toonstudio"],
     reason: bi(
-      "베타 기간 ₩0, 설치 없는 3초 진입, 7밴드 분광 KM 브러시, 1 GiB 로컬 3D/SKP, Knuth-Plass 타원 식자, Rights BOM + 4대 플랫폼 안전 슬라이스를 한 작업 흐름으로 제공합니다.",
+      "베타 기간 ₩0, 설치 없는 3초 진입, 7밴드 분광 KM 브러시, 1 GiB 로컬 3D/SKP, Knuth-Plass 타원 식자, Rights BOM + 4대 플랫폼 안전 슬라이스를 한 작업 흐름으로 제공해요.",
       "Delivers KRW 0 beta access, 3-second launch, 7-band KM brushes, 1 GiB local 3D/SKP, Knuth-Plass lettering, Rights BOM & 4-platform safe slicing in one flow.",
     ),
     coexistenceTip: bi(
-      "기존에 쓰던 PSD 원고나 구매한 ACON3D .skp 파일도 그대로 불러와 바로 이어서 작업할 수 있습니다.",
+      "기존에 쓰던 PSD 원고나 구매한 ACON3D .skp 파일도 그대로 불러와 바로 이어서 작업할 수 있어요.",
       "Import existing PSD drafts or owned ACON3D .skp backgrounds directly without restarting from scratch.",
     ),
   },
@@ -300,11 +300,11 @@ export const DECISION_SCENARIOS: readonly DecisionScenario[] = [
     ),
     recommendedTools: ["csp", "toonstudio"],
     reason: bi(
-      "주력 작화는 Clip Studio Paint의 성숙한 필압·ASSETS 생태계를 유지하고, 3D 조명 동기화·타원 식자 점검·Rights BOM 납품·어시스턴트 협업 검수만 ToonStudio로 보완하는 혼합 구성이 현실적입니다.",
+      "주력 작화는 Clip Studio Paint의 성숙한 필압·ASSETS 생태계를 유지하고, 3D 조명 동기화·타원 식자 점검·Rights BOM 납품·어시스턴트 협업 검수만 ToonStudio로 보완하는 혼합 구성이 현실적이에요.",
       "Keep CSP for muscle-memory inking & ASSETS, while pairing ToonStudio for 3D light sync, Rights BOM preflight, safe slicing or web-based assistant review.",
     ),
     coexistenceTip: bi(
-      "PSD 레이어와 PNG 컷을 그대로 왕복할 수 있어 도구 전면 교체 없이 필요한 공정만 선택 도입할 수 있습니다.",
+      "PSD 레이어와 PNG 컷을 그대로 왕복할 수 있어 도구 전면 교체 없이 필요한 공정만 선택 도입할 수 있어요.",
       "Round-trip PSD layers and PNG panels so you adopt only the stages that save time.",
     ),
   },
@@ -316,11 +316,11 @@ export const DECISION_SCENARIOS: readonly DecisionScenario[] = [
     ),
     recommendedTools: ["procreate", "toonstudio"],
     reason: bi(
-      "iPad 네이티브 120Hz 필기감과 최소 크롬 몰입감은 Procreate가 가장 쾌적합니다. 이후 말풍선 식자·3D 배경 배치·4대 플랫폼 분할 출고 단계에서 ToonStudio로 넘기면 iPad 한계를 메울 수 있습니다.",
+      "iPad 네이티브 120Hz 필기감과 최소 크롬 몰입감은 Procreate가 가장 쾌적해요. 이후 말풍선 식자·3D 배경 배치·4대 플랫폼 분할 출고 단계에서 ToonStudio로 넘기면 iPad 한계를 메울 수 있어요.",
       "Procreate leads in 120Hz Apple Pencil feel; hand off PSD/PNG to ToonStudio for 3D backgrounds, elliptical lettering & 4-platform slice export.",
     ),
     coexistenceTip: bi(
-      "ToonStudio는 iPad Safari에서도 별도 설치 없이 바로 열려 급한 수정·검수 피드백을 즉시 처리할 수 있습니다.",
+      "ToonStudio는 iPad Safari에서도 별도 설치 없이 바로 열려 급한 수정·검수 피드백을 즉시 처리할 수 있어요.",
       "ToonStudio also opens right in iPad Safari for quick reviews and edits without extra installs.",
     ),
   },
@@ -332,7 +332,7 @@ export const DECISION_SCENARIOS: readonly DecisionScenario[] = [
     ),
     recommendedTools: ["rebelle", "photoshop"],
     reason: bi(
-      "실시간 중력 물 번짐과 종이 섬유 물리 재현은 Rebelle, CMYK 분판·고심도 색보정·출판 인쇄 스펙은 Photoshop이 검증된 전문 도구입니다.",
+      "실시간 중력 물 번짐과 종이 섬유 물리 재현은 Rebelle, CMYK 분판·고심도 색보정·출판 인쇄 스펙은 Photoshop이 검증된 전문 도구예요.",
       "Rebelle leads in physical fluid/paper simulation, while Photoshop remains the standard for CMYK prepress and deep color grading.",
     ),
     coexistenceTip: bi(
@@ -348,11 +348,11 @@ export const DECISION_SCENARIOS: readonly DecisionScenario[] = [
     ),
     recommendedTools: ["blender", "acon3d", "toonstudio"],
     reason: bi(
-      "오리지널 3D 모델링·스컬프팅은 Blender(무료), 시간 절약용 한국형 기성 배경은 ACON3D가 최강입니다. 확보한 GLB/.skp 자산을 ToonStudio에 로컬(최대 1 GiB / SKP 256 MiB)로 불러 컷 카메라와 2D 조명을 맞추면 왕복이 크게 줄어듭니다.",
+      "오리지널 3D 모델링·스컬프팅은 Blender(무료), 시간 절약용 한국형 기성 배경은 ACON3D가 최강이에요. 확보한 GLB/.skp 자산을 ToonStudio에 로컬(최대 1 GiB / SKP 256 MiB)로 불러 컷 카메라와 2D 조명을 맞추면 왕복이 크게 줄어들어요.",
       "Model bespoke sets in Blender (free) or buy Korean sets on ACON3D, then load those GLB/.skp files locally in ToonStudio (up to 1 GiB / 256 MiB) for cut framing & 2D light sync.",
     ),
     coexistenceTip: bi(
-      "ACON3D 등 외부 구매 자산의 좌석·상업 조건은 ToonStudio Rights BOM에 영수증으로 남겨 출고 사고를 막습니다.",
+      "ACON3D 등 외부 구매 자산의 좌석·상업 조건은 ToonStudio Rights BOM에 영수증으로 남겨 출고 사고를 막아요.",
       "Log ACON3D seat/commercial receipts in ToonStudio's Rights BOM to prevent licensing mistakes before release.",
     ),
   },
@@ -364,11 +364,11 @@ export const DECISION_SCENARIOS: readonly DecisionScenario[] = [
     ),
     recommendedTools: ["toonstudio", "creco"],
     reason: bi(
-      "대형 에이전시의 다작 통합 운영은 Creco가 검증되어 있으며, 실제 드로잉 캔버스와 레이어 권한(RBAC)·컷 분할 리스·AD 레드라인·포렌식 워터마크·정산을 하나로 묶고 싶다면 ToonStudio 분업 OS가 직접적입니다.",
+      "대형 에이전시의 다작 통합 운영은 Creco가 검증되어 있으며, 실제 드로잉 캔버스와 레이어 권한(RBAC)·컷 분할 리스·AD 레드라인·포렌식 워터마크·정산을 하나로 묶고 싶다면 ToonStudio 분업 OS가 직접적이에요.",
       "Creco is proven for multi-title agency ops, while ToonStudio Division OS binds layer RBAC, cut leases, AD redlines, forensic watermarks & settlement directly to the canvas.",
     ),
     coexistenceTip: bi(
-      "현재 분업 OS는 기능 구현 완료·실제 제작팀 베타 실증 단계이므로 소규모 시범 회차로 먼저 검증한 뒤 확대하는 구성을 권합니다.",
+      "현재 분업 OS는 기능 구현 완료·실제 제작팀 베타 실증 단계이므로 소규모 시범 회차로 먼저 검증한 뒤 확대하는 구성을 권해요.",
       "Division OS is implemented and entering studio beta validation—start with a pilot episode before migrating an entire season.",
     ),
   },

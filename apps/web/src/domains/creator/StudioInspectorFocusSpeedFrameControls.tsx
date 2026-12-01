@@ -538,7 +538,7 @@ export function StudioInspectorFocusSpeedFrameControls({
               <span className="min-w-0">
                 <span className="block font-semibold text-fg">컷 밖 그리기 제한</span>
                 <span className="mt-0.5 block text-[0.65rem] text-fg-3">
-                  컷 내부 요소 {containedChildCount}개를 프레임 경계 안쪽으로 마스킹합니다
+                  컷 안의 요소 {containedChildCount}개가 프레임 경계 안쪽에서만 보이게 가려요
                 </span>
               </span>
               <input

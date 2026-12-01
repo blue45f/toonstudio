@@ -16,7 +16,7 @@ export function validateStudioHybridDccComponentRenderAdmission(
 ): void {
   if (source.faces !== result.faces || source.halfEdges !== result.halfEdges
     || source.vertices.length !== result.vertices.length) {
-    throw new Error("요소 변형의 원본 면·모서리 연결이 바뀌었습니다.");
+    throw new Error("요소 변형의 원본 면·모서리 연결이 바뀌었어요.");
   }
   const original = budget === STUDIO_MESH_SURFACE_INTERACTIVE_BUDGET
     ? readStudioHybridDccComponentSurfacePlan(source) : planStudioMeshSurface(source, budget, { allowCreaseMetadata: true, topologyPolicy: "editable" });
@@ -24,7 +24,7 @@ export function validateStudioHybridDccComponentRenderAdmission(
     const next = planStudioMeshSurface(result, budget, { allowCreaseMetadata: true, topologyPolicy: "editable" });
     if (!next.ok) {
       const faceId = next.issue.faceIds?.[0];
-      throw new Error(`${faceId === undefined ? "공유 표면이" : `면 ${faceId}가`} 변형 후 화면에 표시될 수 없습니다. ${next.issue.detail}`);
+      throw new Error(`${faceId === undefined ? "공유 표면이" : `면 ${faceId}가`} 변형 후 화면에 표시될 수 없어요. ${next.issue.detail}`);
     }
     return;
   }
@@ -48,7 +48,7 @@ export function validateStudioHybridDccComponentRenderAdmission(
       do {
         const edge = source.halfEdges[current]; const origin = edge ? source.halfEdges[edge.prev]?.vertex : undefined;
         const before = origin === undefined ? undefined : beforeById.get(origin), after = origin === undefined ? undefined : afterById.get(origin);
-        if (!edge || !before || !after) throw new Error(`면 ${face.id}의 변형 전후 정점을 확인하지 못했습니다.`);
+        if (!edge || !before || !after) throw new Error(`면 ${face.id}의 변형 전후 정점을 확인하지 못했어요.`);
         ids.push(before.id); edges.push(edge.id);
         changed ||= before.position.x !== after.position.x || before.position.y !== after.position.y || before.position.z !== after.position.z;
         current = edge.next;
@@ -58,9 +58,9 @@ export function validateStudioHybridDccComponentRenderAdmission(
       if (!changed || ids.length > beforeMeter.budget.maxFaceCorners) continue;
       const before = admit(face, edges, ids, beforeById, beforeMeter);
       const after = admit(face, edges, ids, afterById, afterMeter);
-      if (before.ok && !after.ok) throw new Error(`면 ${face.id}가 변형 후 화면에 표시될 수 없습니다. ${after.issue.detail}`);
+      if (before.ok && !after.ok) throw new Error(`면 ${face.id}가 변형 후 화면에 표시될 수 없어요. ${after.issue.detail}`);
     }
   } catch (error) {
-    throw new Error(`요소 변형의 공유 표면 검증을 완료하지 못했습니다. ${error instanceof Error ? error.message : "표면 작업 예산을 확인하세요."}`, { cause: error });
+    throw new Error(`요소 변형의 공유 표면 검증을 완료하지 못했어요. ${error instanceof Error ? error.message : "표면 작업 예산을 확인하세요."}`, { cause: error });
   }
 }

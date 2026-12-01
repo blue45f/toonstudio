@@ -412,7 +412,7 @@ export function createStudioInterchangeImportOrchestration(
     ) {
       setInterchangeImportStatus({
         tone: "bad",
-        text: `CBZ를 추가하면 프로젝트 저장 한도 ${STUDIO_PROJECT_MAX_PAGES}페이지를 넘습니다. 파일을 나누거나 기존 페이지를 정리해 주세요.`,
+        text: `CBZ를 추가하면 프로젝트 저장 한도 ${STUDIO_PROJECT_MAX_PAGES}페이지를 넘어요. 파일을 나누거나 기존 페이지를 정리해 주세요.`,
       });
       return;
     }

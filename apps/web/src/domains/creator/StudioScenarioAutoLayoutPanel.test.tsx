@@ -222,7 +222,7 @@ describe("StudioScenarioAutoLayoutPanel comic director integration", () => {
         .disabled,
     ).toBe(true);
     expect(
-      (screen.getByRole("combobox", { name: "Character에 추가할 에셋" }) as HTMLSelectElement)
+      (screen.getByRole("combobox", { name: "Character에 추가할 소재" }) as HTMLSelectElement)
         .disabled,
     ).toBe(true);
     expect(
@@ -248,7 +248,7 @@ describe("StudioScenarioAutoLayoutPanel comic director integration", () => {
     expect(props.onGenerateImages).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: /이야기·기준/u }));
-    expect(screen.getByRole("alert").textContent).toContain("참조 에셋 1개");
+    expect(screen.getByRole("alert").textContent).toContain("참조 소재 1개");
   });
 
   it("does not make an empty reference pack depend on asset-list loading", () => {
@@ -280,7 +280,7 @@ describe("StudioScenarioAutoLayoutPanel BYOK 라우팅 정합성", () => {
 
     openRepairStage();
 
-    expect(screen.queryByText(/마스크 영역 수리를 연결하지 않았습니다/u)).toBeNull();
+    expect(screen.queryByText(/마스크 영역 수리를 연결하지 않았어요/u)).toBeNull();
     expect(screen.getByText("먼저 사용할 후보를 선택하세요.")).toBeTruthy();
   });
 
@@ -291,7 +291,7 @@ describe("StudioScenarioAutoLayoutPanel BYOK 라우팅 정합성", () => {
 
     openRepairStage();
 
-    expect(screen.getByText(/마스크 영역 수리를 연결하지 않았습니다/u)).toBeTruthy();
+    expect(screen.getByText(/마스크 영역 수리를 연결하지 않았어요/u)).toBeTruthy();
   });
 
   it("레거시 평문 저장소의 키를 읽지 않는다", () => {
@@ -303,7 +303,7 @@ describe("StudioScenarioAutoLayoutPanel BYOK 라우팅 정합성", () => {
 
     openRepairStage();
 
-    expect(screen.getByText(/마스크 영역 수리를 연결하지 않았습니다/u)).toBeTruthy();
+    expect(screen.getByText(/마스크 영역 수리를 연결하지 않았어요/u)).toBeTruthy();
   });
 
   it("레거시 localStorage 키를 sessionStorage로 복사하지 않는다", () => {
@@ -315,7 +315,7 @@ describe("StudioScenarioAutoLayoutPanel BYOK 라우팅 정합성", () => {
 
     openRepairStage();
 
-    expect(screen.getByText(/마스크 영역 수리를 연결하지 않았습니다/u)).toBeTruthy();
+    expect(screen.getByText(/마스크 영역 수리를 연결하지 않았어요/u)).toBeTruthy();
     expect(sessionStorage.getItem(LEGACY_SETTINGS_KEY)).toBeNull();
   });
 
@@ -347,7 +347,7 @@ describe("StudioScenarioAutoLayoutPanel BYOK 라우팅 정합성", () => {
 
     openRepairStage();
 
-    expect(screen.getByText(/마스크 영역 수리를 연결하지 않았습니다/u)).toBeTruthy();
+    expect(screen.getByText(/마스크 영역 수리를 연결하지 않았어요/u)).toBeTruthy();
   });
 
   it("부모가 전달한 aiSettings를 우선한다", () => {
@@ -358,7 +358,7 @@ describe("StudioScenarioAutoLayoutPanel BYOK 라우팅 정합성", () => {
 
     openRepairStage();
 
-    expect(screen.queryByText(/마스크 영역 수리를 연결하지 않았습니다/u)).toBeNull();
+    expect(screen.queryByText(/마스크 영역 수리를 연결하지 않았어요/u)).toBeNull();
     expect(screen.getByText("먼저 사용할 후보를 선택하세요.")).toBeTruthy();
   });
 });

@@ -207,7 +207,7 @@ export function StudioOffice2dCanvas(props: StudioOffice2dCanvasProps) {
       setFailureReason(
         documentLanguage() === "en"
           ? "This browser could not initialize a 2D canvas rendering context."
-          : "이 브라우저에서 2D 캔버스 그래픽 컨텍스트를 열지 못했습니다.",
+          : "이 브라우저에서 2D 캔버스 그래픽 컨텍스트를 열지 못했어요.",
       );
       emitStatus("error");
       return undefined;
@@ -684,7 +684,7 @@ export function StudioOffice2dCanvas(props: StudioOffice2dCanvasProps) {
         >
           <span>
             {bt(
-              "평면도 오버뷰 · 방이나 좌석 마커를 클릭하면 그곳으로 이동합니다",
+              "평면도 오버뷰 · 방이나 좌석 마커를 클릭하면 그곳으로 이동해요",
               "Schematic Overview · Click any room or seat marker to move there",
             )}
           </span>

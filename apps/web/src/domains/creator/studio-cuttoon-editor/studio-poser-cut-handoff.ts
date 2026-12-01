@@ -60,7 +60,7 @@ export function readLegacyPoserCut(storage: Storage): PoserCutRaster | null {
 }
 
 export function stagePoserCut(target: string, owner: string | null, raster: PoserCutRaster): string {
-  if (!isRaster(raster)) throw new Error("포즈 PNG를 읽지 못했습니다. 다시 캡처해 주세요.");
+  if (!isRaster(raster)) throw new Error("포즈 PNG를 읽지 못했어요. 다시 캡처해 주세요.");
   const url = new URL(target, window.location.origin);
   const destination = destinationScope(url);
   if (url.origin !== window.location.origin || !destination) throw new Error("포즈를 보낼 원고 주소를 확인해 주세요.");
@@ -69,7 +69,7 @@ export function stagePoserCut(target: string, owner: string | null, raster: Pose
     ? destination.roomId ?? anonymousDraftRoom(owner, storage)
     : destination.roomId;
   if (roomId !== null) url.search = withStudioLiveJamRoom(url.searchParams, roomId).toString();
-  const id = createSecureRandomUuid("포즈 컷 전달 ID를 만들 수 없습니다.");
+  const id = createSecureRandomUuid("포즈 컷 전달 ID를 만들 수 없어요.");
   const cut: PoserCut = { pngDataUrl: raster.pngDataUrl, width: raster.width, height: raster.height,
     displayWidth: raster.displayWidth, displayHeight: raster.displayHeight, owner,
     scope: { document: destination.document, roomId }, expiresAt: Date.now() + POSER_CUT_TTL_MS };

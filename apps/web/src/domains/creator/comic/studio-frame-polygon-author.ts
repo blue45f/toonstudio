@@ -326,7 +326,7 @@ export function buildFrameElFromPolygonStroke(
       return {
         ok: false,
         reason: "too-few-points",
-        message: "프레임을 만들려면 최소 3개 이상의 꼭짓점이 필요합니다.",
+        message: "프레임을 만들려면 최소 3개 이상의 꼭짓점이 필요해요.",
       };
     }
     const closedInput = [...cleanedRaw, cleanedRaw[0]!];
@@ -338,7 +338,7 @@ export function buildFrameElFromPolygonStroke(
     return {
       ok: false,
       reason: "too-few-points",
-      message: "단순화 후 유효 꼭짓점이 3개 미만입니다.",
+      message: "단순화 후 유효 꼭짓점이 3개 미만이에요.",
     };
   }
 
@@ -346,7 +346,7 @@ export function buildFrameElFromPolygonStroke(
     return {
       ok: false,
       reason: "self-intersecting",
-      message: "외곽선이 스스로 교차하는 다각형은 컷 프레임으로 만들 수 없습니다.",
+      message: "외곽선이 스스로 교차하는 다각형은 컷 프레임으로 만들 수 없어요.",
     };
   }
 
@@ -355,7 +355,7 @@ export function buildFrameElFromPolygonStroke(
     return {
       ok: false,
       reason: "area-too-small",
-      message: `컷 프레임 면적(${Math.round(areaPx2)}px²)이 최소 기준(${Math.round(minArea)}px²)보다 작습니다.`,
+      message: `컷 프레임 면적(${Math.round(areaPx2)}px²)이 최소 기준(${Math.round(minArea)}px²)보다 작아요.`,
     };
   }
 

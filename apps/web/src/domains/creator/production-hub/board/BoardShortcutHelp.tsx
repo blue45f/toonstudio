@@ -15,7 +15,7 @@ export function BoardShortcutHelp({ onClose }: { readonly onClose: () => void })
     <ProductionWorkspaceDialog
       title={bt("키보드 단축키", "Keyboard shortcuts")}
       description={bt(
-        "글자를 입력하는 칸에서는 동작하지 않습니다. 카드에 초점이 있을 때는 화살표로도 카드 사이를 옮겨 다닐 수 있습니다.",
+        "글자를 입력하는 칸에서는 동작하지 않아요. 카드에 초점이 있을 때는 화살표로도 카드 사이를 옮겨 다닐 수 있어요.",
         "Shortcuts are off while you type in a field. With a card focused, arrow keys also move between cards.",
       )}
       onClose={onClose}
@@ -51,7 +51,7 @@ export function BoardShortcutHelp({ onClose }: { readonly onClose: () => void })
       </div>
       <p className="mt-4 text-xs leading-5 text-fg-3">
         {bt(
-          "마우스: 카드를 끌어 다른 열이나 위치에 놓을 수 있습니다. 터치: 카드 오른쪽 위 손잡이를 끌거나 '이동' 메뉴를 쓰세요.",
+          "마우스: 카드를 끌어 다른 열이나 위치에 놓을 수 있어요. 터치: 카드 오른쪽 위 손잡이를 끌거나 '이동' 메뉴를 쓰세요.",
           "Mouse: drag a card to another column or position. Touch: drag the handle at the top right, or use the Move menu.",
         )}
       </p>

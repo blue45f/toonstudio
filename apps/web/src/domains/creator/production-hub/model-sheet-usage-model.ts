@@ -478,7 +478,7 @@ export function modelSheetUsageSummaryLine(usage: CharacterModelSheetUsage): str
   parts.push(`그린 회차 ${usage.drawnEpisodeCount}개`);
   if (usage.indeterminateEpisodeIds.length > 0) {
     parts.push(
-      `기준 리비전을 판정할 수 없는 회차 ${usage.indeterminateEpisodeIds.length}개가 있어요 — 영향에서 빠졌을 수 있으니 확인해 주세요`,
+      `기준 리비전을 판정할 수 없는 회차 ${usage.indeterminateEpisodeIds.length}개가 있어요. 영향에서 빠졌을 수 있으니 확인해 주세요`,
     );
   }
   if (usage.excludedCutCount > 0) parts.push(`폐기된 컷 ${usage.excludedCutCount}개는 세지 않았어요`);

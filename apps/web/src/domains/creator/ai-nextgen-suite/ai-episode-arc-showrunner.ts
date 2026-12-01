@@ -381,7 +381,7 @@ export function buildLocalEpisodeArcShowrunnerReport(
             ? {
                 episodeRange: `${pt.episodeNumber}화 중반~후반`,
                 severity: "warn",
-                causeKo: `${pt.episodeNumber}화에 사건 비트와 대사 밀도가 한꺼번에 몰려 세로 스크롤 피로도가 높습니다.`,
+                causeKo: `${pt.episodeNumber}화에 사건 비트와 대사 밀도가 한꺼번에 몰려 세로 스크롤 피로도가 높아요.`,
                 compressionFixKo:
                   "부차적인 배경 설명 컷 4~6컷을 덜어내고 핵심 사건 결과를 먼저 보여준 뒤 짧은 회상 1컷으로 압축하세요.",
                 scrollRhythmTipKo:
@@ -390,7 +390,7 @@ export function buildLocalEpisodeArcShowrunnerReport(
             : {
                 episodeRange: `${pt.episodeNumber}화 초중반`,
                 severity: pt.midpointTension < 45 ? "critical" : "warn",
-                causeKo: `${pt.episodeNumber}화 중반에 정적인 대화·상황 정리가 이어지면서 갈등 동력이 일시적으로 떨어집니다.`,
+                causeKo: `${pt.episodeNumber}화 중반에 정적인 대화·상황 정리가 이어지면서 갈등 동력이 일시적으로 떨어져요.`,
                 compressionFixKo:
                   "정보 전달 대사를 행동 중 대립 장면으로 옮기고, 중반부(25~30컷 부근)에 작은 반전 단서를 하나 앞당겨 배치하세요.",
                 scrollRhythmTipKo:
@@ -401,7 +401,7 @@ export function buildLocalEpisodeArcShowrunnerReport(
           {
             episodeRange: `${tensionCurve[0]?.episodeNumber ?? 1}화 중반 호흡 점검`,
             severity: "tip",
-            causeKo: "전체 긴장 곡선은 안정적이나 절정 직전 감정 대비를 한 단계 더 조여 줄 여지가 있습니다.",
+            causeKo: "전체 긴장 곡선은 안정적이나 절정 직전 감정 대비를 한 단계 더 조여 줄 여지가 있어요.",
             compressionFixKo:
               "절정 2컷 전에 대사를 비우고 인물의 정적 표정만 잡아 낙차 큰 반전 타격감을 만드세요.",
             scrollRhythmTipKo: "클라이맥스 직전 스크롤 간격을 평소보다 1.5배 넓혀 긴장 체류 시간을 확보하세요.",
@@ -418,8 +418,8 @@ export function buildLocalEpisodeArcShowrunnerReport(
     episodeNumber: pt.episodeNumber,
     originalWeaknessKo:
       pt.cliffhangerPull < 62
-        ? `${pt.episodeNumber}화 마무리가 사건 일단락에 가까워 다음 화를 바로 결제·클릭할 위기 질문이 약합니다.`
-        : `${pt.episodeNumber}화 엔딩의 갈등은 분명하지만 마지막 한 컷의 시각적 충격과 대사 여운을 더 날카롭게 벼릴 수 있습니다.`,
+        ? `${pt.episodeNumber}화 마무리가 사건 일단락에 가까워 다음 화를 바로 결제·클릭할 위기 질문이 약해요.`
+        : `${pt.episodeNumber}화 엔딩의 갈등은 분명하지만 마지막 한 컷의 시각적 충격과 대사 여운을 더 날카롭게 벼릴 수 있어요.`,
     rewrittenLastCutVisualKo: flavor.visualCue,
     rewrittenFinalLineKo: flavor.finalLine,
     curiosityQuestionKo: flavor.question,
@@ -432,7 +432,7 @@ export function buildLocalEpisodeArcShowrunnerReport(
   const lastEpNum = tensionCurve[tensionCurve.length - 1]?.episodeNumber ?? episodes.length;
 
   return {
-    arcDiagnosisKo: `${cleanInput.seriesTitle || "이번 작품"}(${cleanInput.genre || "웹툰"}) ${episodes.length}개 회차 흐름을 점검한 결과, 초반 진입 훅 대비 중반 호흡 관리와 엔딩 마지막 컷의 미해결 질문 설계가 연재 유지율을 가르는 핵심 지점입니다.`,
+    arcDiagnosisKo: `${cleanInput.seriesTitle || "이번 작품"}(${cleanInput.genre || "웹툰"}) ${episodes.length}개 회차 흐름을 점검한 결과, 초반 진입 훅 대비 중반 호흡 관리와 엔딩 마지막 컷의 미해결 질문 설계가 연재 유지율을 가르는 핵심 지점이에요.`,
     overallHookScore: clampScore(avgHook, 70),
     tensionCurve,
     pacingValleys,
@@ -489,7 +489,7 @@ function normalizeEpisodeArcParsed(
           return {
             episodeRange: trimMax(item.episodeRange, "중반 구간", 60),
             severity: sev,
-            causeKo: trimMax(item.causeKo, "대화 설명 비중이 높아 스크롤 속도가 느려집니다.", 320),
+            causeKo: trimMax(item.causeKo, "대화 설명 비중이 높아 스크롤 속도가 느려져요.", 320),
             compressionFixKo: trimMax(
               item.compressionFixKo,
               "배경 설명을 행동 컷 속 짧은 대사로 합쳐 호흡을 당기세요.",
@@ -516,7 +516,7 @@ function normalizeEpisodeArcParsed(
             ),
             originalWeaknessKo: trimMax(
               item.originalWeaknessKo,
-              "엔딩 컷의 미해결 위기 질문이 약합니다.",
+              "엔딩 컷의 미해결 위기 질문이 약해요.",
               280,
             ),
             rewrittenLastCutVisualKo: trimMax(

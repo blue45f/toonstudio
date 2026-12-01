@@ -28,15 +28,15 @@ function HistoryForActor({ actor, pin }: { readonly actor: string; readonly pin:
         || (beforeStateVersion !== undefined && result.entries.some((entry) => entry.stateVersion >= beforeStateVersion))) throw new Error("history-context-mismatch");
       setPage(result);
     } catch {
-      if (current()) { setPage(null); setError(bt("현재 접근 권한과 검수 이력을 확인하지 못했습니다. 이전 이력은 숨겼습니다. 다시 확인해 주세요.", "Current access and review history could not be verified. Previous history is hidden; check again.")); }
+      if (current()) { setPage(null); setError(bt("현재 접근 권한과 검수 이력을 확인하지 못했어요. 이전 이력은 숨겼어요. 다시 확인해 주세요.", "Current access and review history could not be verified. Previous history is hidden; check again.")); }
     } finally { pending.current = false; if (own === generation.current) setBusy(false); }
   };
   return <details className="mt-3 rounded-lg border border-line p-3">
     <summary className="min-h-11 cursor-pointer text-sm font-semibold">{bt("정책 변경·표결 이력", "Policy changes and vote history")}</summary>
-    <p className="my-2 text-xs text-fg-2">{bt("이 고정 검수본의 기록만 최신순으로 25개씩 확인합니다. 이전 정책의 표결은 이력이며 현재 승인 수를 대신하지 않습니다. 최종 승인 결과는 검수 결정에서 확인합니다.", "Read this pinned review’s records, 25 at a time, newest first. Historical votes do not replace current approval requirements. Final approval remains a separate review decision.")}</p>
+    <p className="my-2 text-xs text-fg-2">{bt("이 고정 검수본의 기록만 최신순으로 25개씩 확인해요. 이전 정책의 표결은 이력이며 현재 승인 수를 대신하지 않아요. 최종 승인 결과는 검수 결정에서 확인해요.", "Read this pinned review’s records, 25 at a time, newest first. Historical votes do not replace current approval requirements. Final approval remains a separate review decision.")}</p>
     <div className="flex flex-wrap gap-2"><button type="button" className={button} disabled={busy} onClick={() => void load()}>{bt("최신 정책·표결 이력 확인", "Load latest policy and vote history")}</button>
       {page?.nextBeforeStateVersion ? <button type="button" className={button} disabled={busy} onClick={() => void load(page.nextBeforeStateVersion!)}>{bt("이전 이력 25개 확인", "Load up to 25 earlier records")}</button> : null}</div>
-    {busy ? <p role="status" className="mt-2 text-xs">{bt("현재 권한으로 이력을 확인하고 있습니다.", "Checking history with current access.")}</p> : null}
+    {busy ? <p role="status" className="mt-2 text-xs">{bt("현재 권한으로 이력을 확인하고 있어요.", "Checking history with current access.")}</p> : null}
     {error ? <p role="alert" className="mt-2 text-xs">{error}</p> : null}
     {page ? <div className="mt-3 space-y-3" aria-label={bt("검수 이력 기록", "Review history records")}>
       <p role="status" className="text-xs">{bt(`이 페이지 ${page.entries.length}개 기록`, `${page.entries.length} records on this page`)}</p>
@@ -50,7 +50,7 @@ function HistoryForActor({ actor, pin }: { readonly actor: string; readonly pin:
           <ol className="list-inside list-decimal text-xs">{entry.command.definition.groups.map((group) => <li key={group.id} className="break-words">{group.label} · {bt(`승인 ${group.requiredApprovals}/${group.reviewerIds.length}명 필요`, `${group.requiredApprovals} of ${group.reviewerIds.length} reviewers required`)}</li>)}</ol>
         </> : <><p className="break-all text-xs">{bt("그룹 ID", "Group ID")}: {entry.command.groupId}</p><p className="whitespace-pre-wrap break-words text-sm">{entry.command.note || bt("추가 메모 없음", "No additional note")}</p></>}
       </article>)}
-      {!page.entries.length ? <p className="text-xs">{bt("이 범위에 기록된 정책 변경이나 표결이 없습니다.", "No policy changes or votes in this range.")}</p> : null}
+      {!page.entries.length ? <p className="text-xs">{bt("이 범위에 기록된 정책 변경이나 표결이 없어요.", "No policy changes or votes in this range.")}</p> : null}
     </div> : null}
   </details>;
 }

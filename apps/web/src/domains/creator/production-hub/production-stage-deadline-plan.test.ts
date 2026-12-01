@@ -141,7 +141,7 @@ describe("연재 캘린더↔제작 진척 연동 — 게시 역산 모델", () 
     expect(plan.bufferDays).toBe(-8);
     const story = plan.stages.find((stage) => stage.processKey === "story")!;
     expect(story.status).toBe("overdue");
-    expect(plan.warnings.some((warning) => warning.includes("대본·연출 확정") && warning.includes("8일 지났습니다"))).toBe(true);
+    expect(plan.warnings.some((warning) => warning.includes("대본·연출 확정") && warning.includes("8일 지났어요"))).toBe(true);
   });
 
   it("버퍼가 2일 이하이면 임박 경고를 낸다", () => {
@@ -156,7 +156,7 @@ describe("연재 캘린더↔제작 진척 연동 — 게시 역산 모델", () 
     expect(plan.nextStage?.processKey).toBe("color");
     expect(plan.bufferDays).toBe(2);
     expect(plan.bufferLevel).toBe("tight");
-    expect(plan.warnings.some((warning) => warning.includes("버퍼가 2일뿐입니다"))).toBe(true);
+    expect(plan.warnings.some((warning) => warning.includes("버퍼가 2일뿐이에요"))).toBe(true);
   });
 
   it("전 단계가 끝나면 ready로 게시 버퍼를 그대로 보여 준다", () => {
@@ -192,7 +192,7 @@ describe("연재 캘린더↔제작 진척 연동 — 게시 역산 모델", () 
     const plan = buildStageDeadlinePlan(agg, "ep-5", NOW)!;
     const color = plan.stages.find((stage) => stage.processKey === "color")!;
     expect(color.driftDays).toBe(3);
-    expect(plan.warnings.some((warning) => warning.includes("밑색·명암·이펙트") && warning.includes("3일 늦게"))).toBe(true);
+    expect(plan.warnings.some((warning) => warning.includes("밑색, 명암, 이펙트") && warning.includes("3일 늦게"))).toBe(true);
   });
 
   it("마일스톤 승인만으로 끝난 단계는 작업이 없어도 미등록 경고를 내지 않는다", () => {
@@ -204,7 +204,7 @@ describe("연재 캘린더↔제작 진척 연동 — 게시 역산 모델", () 
     const story = plan.stages.find((stage) => stage.processKey === "story")!;
     expect(story.done).toBe(true);
     expect(story.taskExists).toBe(false);
-    expect(plan.warnings.some((warning) => warning.includes("대본·연출 확정") && warning.includes("등록되지 않았습니다"))).toBe(false);
+    expect(plan.warnings.some((warning) => warning.includes("대본·연출 확정") && warning.includes("등록되지 않았어요"))).toBe(false);
   });
 
   it("게시 완료 회차와 없는 회차는 계획을 만들지 않는다", () => {

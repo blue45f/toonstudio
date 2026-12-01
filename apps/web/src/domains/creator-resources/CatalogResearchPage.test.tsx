@@ -58,7 +58,7 @@ describe("catalog research user journeys", () => {
   });
   it("handles empty filters, malformed page values and unknown selected IDs", async () => {
     page("/research/catalog?genre=없는장르&page=Infinity&compare=missing");
-    expect(await screen.findByText(/조건에 맞는 작품이 없습니다/u)).toBeTruthy();
+    expect(await screen.findByText(/조건에 맞는 작품이 없어요/u)).toBeTruthy();
     expect(screen.getByText(/선택 중 1편/u)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "검색 조건 초기화" })); expect(screen.getAllByRole("button", { name: /작품 \d+ 비교 선택/u })).toHaveLength(24);
     fireEvent.click(screen.getByRole("button", { name: "선택 비우기" })); expect(screen.queryByText(/선택 중 1편/u)).toBeNull();
@@ -66,7 +66,7 @@ describe("catalog research user journeys", () => {
   it("탐색 뷰에서는 비교 보드가 하단 고정 바로 붙고 칩으로 해제할 수 있다", async () => {
     page(); await screen.findByRole("heading", { name: "비교할 작품 찾기" });
     // 빈 보드는 섹션으로 안내한다.
-    expect(screen.getByText(/비교에 담긴 작품이 없습니다/u)).toBeTruthy();
+    expect(screen.getByText(/비교에 담긴 작품이 없어요/u)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "작품 00 비교 선택" }));
     fireEvent.click(screen.getByRole("button", { name: "작품 01 비교 선택" }));
     const bar = screen.getByRole("complementary", { name: "내 비교 보드" });

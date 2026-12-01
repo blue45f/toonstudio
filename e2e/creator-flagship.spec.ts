@@ -494,7 +494,7 @@ test("new project flow explains a disabled start action and preserves the chosen
   await expect(startButton).toHaveCount(0);
   await expect(page.getByRole("button", { name: /시작$/u }).last()).toBeEnabled();
   await expect(page.getByText("이 기기에 저장됨", { exact: true })).toHaveCount(0);
-  await expect(page.getByText(/작업은 이 기기에 자동 저장됩니다/u)).toBeVisible();
+  await expect(page.getByText(/작업은 이 기기에 자동 저장돼요/u)).toBeVisible();
 
   const hasNoHorizontalOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth <= window.innerWidth + 1,

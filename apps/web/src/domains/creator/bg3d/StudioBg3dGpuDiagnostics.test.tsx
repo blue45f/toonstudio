@@ -11,7 +11,7 @@ describe("GPU diagnostics UI", () => {
     diagnostics.attach({ isWebGLRenderer: true }, vi.fn());
     render(<StudioBg3dGpuDiagnostics diagnostics={diagnostics} />);
     expect((screen.getByRole("button", { name: "GPU 렌더 시간 측정" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByRole("status").textContent).toContain("프레임 시간으로 대신 계산하지 않습니다");
+    expect(screen.getByRole("status").textContent).toContain("프레임 시간으로 대신 계산하지 않아요");
   });
   it("separates GPU and CPU values and only samples on explicit request", () => {
     const source = createStudioScene3dGpuDiagnostics();

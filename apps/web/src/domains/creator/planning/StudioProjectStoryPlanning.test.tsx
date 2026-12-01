@@ -364,7 +364,7 @@ describe("4대 신규 마운트 보드의 프로젝트 스토리 상태 양방�
     renderPlanning(projectId, "foreshadow");
 
     const section = await screen.findByRole("region", { name: "복선 장부" });
-    fireEvent.click(within(section).getByText(/첫 복선 등록하기/));
+    fireEvent.click(within(section).getByText(/첫 복선을 등록해 보세요/));
 
     const form = within(section).getByRole("form", { name: "복선 등록" });
     fireEvent.change(within(form).getByLabelText("복선 이름"), {

@@ -208,7 +208,7 @@ export function CollaborationQuickMatchStrip({
       ) : (
         <p className="mt-3 text-xs text-fg-3 [word-break:keep-all]">
           {bt(
-            "위 4가지 상황 중 하나를 누르면 공고 필터와 초보자용 3줄 합의 가이드가 바로 열립니다.",
+            "위 4가지 상황 중 하나를 누르면 공고 필터와 초보자용 3줄 합의 가이드가 바로 열려요.",
             "Tap any scenario above to apply matching filters and view the 3-step agreement guide.",
           )}
         </p>

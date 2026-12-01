@@ -65,7 +65,7 @@ export function StudioTextPathPanel({
           onClick={onReset}
           disabled={flat}
           className={buttonClass({ size: "sm", variant: "quiet" })}
-          title="경로 효과를 제거하고 직선 텍스트로 되돌립니다."
+          title="경로 효과를 제거하고 직선 텍스트로 되돌려요."
           // 고급 조판 디스클로저 안에서만 보이므로 advanced. 비활성일 때도 title 이 이유를
           // 말하므로 밀도 감사의 disabled-without-reason 을 통과한다.
           data-inspector-control-id="typography.path.reset"
@@ -128,7 +128,7 @@ export function StudioTextPathPanel({
             disabled={curveDisabled}
             // 잠긴 이유를 슬라이더 자신이 말한다 — 회색 상자는 사유 없이 두지 않는다
             // (밀도 감사 `disabled-without-reason`).
-            title={curveDisabled ? t("studio.brushCanvasStatus.lettering.textPathCurveLockedReason", "모양이 \"없음\"이면 휘어짐을 조절할 수 없습니다. 다른 모양을 먼저 고르세요.") : undefined}
+            title={curveDisabled ? t("studio.brushCanvasStatus.lettering.textPathCurveLockedReason", "모양이 \"없음\"이면 휘어짐을 조절할 수 없어요. 다른 모양을 먼저 고르세요.") : undefined}
             onChange={(e) => onPatch({ curve: Number(e.target.value) })}
             data-inspector-control-id="typography.path.curve"
             data-inspector-priority="advanced"

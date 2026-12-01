@@ -563,7 +563,7 @@ export function createStudioPageVectorOps(
         setError(
           err instanceof Error && err.name === "TimeoutError"
             ? frozenStatus6Text("studio.frozenStatus6.vectorOps.skiaTimeout", "선택한 Skia 도형 결합 시간이 초과되어 원본 도형을 유지했어요. 다음 작업 전에 provider를 다시 선택해 주세요.")
-            : frozenStatus6Text("studio.frozenStatus6.vectorOps.skiaProviderUnavailable", "선택한 Skia 도형 결합 provider를 사용할 수 없어 원본 도형을 유지했어요. 다른 엔진은 자동으로 실행하지 않았습니다."),
+            : frozenStatus6Text("studio.frozenStatus6.vectorOps.skiaProviderUnavailable", "선택한 Skia 도형 결합 provider를 사용할 수 없어 원본 도형을 유지했어요. 다른 엔진은 자동으로 실행하지 않았어요."),
         );
       }
     } finally {
@@ -784,7 +784,7 @@ export function createStudioPageVectorOps(
         // 실패해도 다른 provider를 자동 실행하지 않고 원본을 보존한다.
         console.error("Failed to apply sync path boolean combine:", err);
         setError(
-          frozenStatus6Text("studio.frozenStatus6.vectorOps.quickCombineFailed", "빠른 결합(다각형)을 처리하지 못해 원본 도형을 유지했어요. 기본 결합은 자동으로 실행하지 않았습니다."),
+          frozenStatus6Text("studio.frozenStatus6.vectorOps.quickCombineFailed", "빠른 결합(다각형)을 처리하지 못해 원본 도형을 유지했어요. 기본 결합은 자동으로 실행하지 않았어요."),
         );
       }
     } finally {

@@ -200,7 +200,7 @@ describe("collaboration/account status i18n r3c01", () => {
     }
     expect(blocks.ko["account.merge.serverUnavailable"]).toBe("계정 통합 서버에 접속하지 못했어요.");
     expect(blocks.ko["collaboration.hiringSubmission.submissionBlockedSuffix"]).toBe(" (권리 철회로 제출 불가)");
-    expect(blocks.ko["collaboration.hiringAvailability.savedExpires"]).toBe("직접 확인한 작업 가능 정보는 {date}에 만료됩니다.");
+    expect(blocks.ko["collaboration.hiringAvailability.savedExpires"]).toBe("직접 확인한 작업 가능 정보는 {date}에 만료돼요.");
   });
 
   it("전 키가 소비 파일에서 실제로 참조되고 미등록 참조가 없다", () => {

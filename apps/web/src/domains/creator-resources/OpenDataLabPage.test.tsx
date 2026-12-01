@@ -40,8 +40,8 @@ describe("OpenDataLabPage", () => {
       expect(card.querySelector("img")).toBeTruthy();
       expect(card.querySelector(".resource-source-cover")).toBeNull();
     }
-    expect(screen.getByText(/NASA가 공개한 행성·성운·우주선 이미지 자료실입니다/u)).toBeTruthy();
-    expect(screen.getByText(/국가유산청이 공개하는 문화유산 지정·관리 기록을 찾습니다/u)).toBeTruthy();
+    expect(screen.getByText(/NASA가 공개한 행성·성운·우주선 이미지 자료실이에요/u)).toBeTruthy();
+    expect(screen.getByText(/국가유산청이 공개하는 문화유산 지정·관리 기록을 찾아요/u)).toBeTruthy();
   });
 
   it("keeps direct import narrower than reference previews", () => {
@@ -60,7 +60,7 @@ describe("OpenDataLabPage", () => {
     expect(container.querySelectorAll("article.research-source")).toHaveLength(1);
 
     fireEvent.change(filterInput, { target: { value: "존재하지않는제공처999" } });
-    expect(screen.getByText("조건에 맞는 공개 데이터 제공처가 없습니다.")).toBeTruthy();
+    expect(screen.getByText("조건에 맞는 공개 데이터 제공처가 없어요.")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "전체 14개 제공처 다시 보기" }));
     expect(container.querySelectorAll("article.research-source")).toHaveLength(14);

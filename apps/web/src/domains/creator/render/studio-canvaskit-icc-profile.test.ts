@@ -208,7 +208,7 @@ describe("손상·악의적 입력", () => {
   it("태그 오프셋이 파일 끝을 넘으면 거절한다", () => {
     const bad = good.slice();
     new DataView(bad.buffer).setUint32(132 + 4, good.byteLength - 2);
-    expect(parseErr(bad)).toContain("파일 끝을 넘어갑니다");
+    expect(parseErr(bad)).toContain("파일 끝을 넘어가요");
   });
 
   it("태그 오프셋이 헤더 영역을 침범하면 거절한다", () => {

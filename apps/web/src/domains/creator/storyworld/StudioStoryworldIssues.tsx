@@ -120,7 +120,7 @@ export function IssueList({ issues, limit, dispositions, onSetDisposition, onCle
 }) {
   const t = useT();
   const visible = limit === undefined ? issues : issues.slice(0, limit);
-  if (visible.length === 0) return <EmptyState>{t("studio.storyworldStatus.issues.emptyFiltered", "현재 필터에서 발견된 문제가 없습니다.")}</EmptyState>;
+  if (visible.length === 0) return <EmptyState>{t("studio.storyworldStatus.issues.emptyFiltered", "현재 필터에서 발견된 문제가 없어요.")}</EmptyState>;
   return (
     <div className="storyworld-issue-list">
       {visible.map((issue) => {
@@ -173,11 +173,11 @@ export function IssuesTab({ result, continuityIssues, dispositions, onSetDisposi
   return (
     <div className="storyworld-tab-stack">
       <Panel
-        description="인과 엔진이 보지 않는 행정적 불일치를 규칙으로만 검사합니다. 각 항목은 충돌한 데이터를 근거로 함께 보여 주며, 설정 관리 탭으로 바로 이동해 고칠 수 있습니다."
+        description="인과 엔진이 보지 않는 행정적 불일치를 규칙으로만 검사해요. 각 항목은 충돌한 데이터를 근거로 함께 보여 주며, 설정 관리 탭으로 바로 이동해 고칠 수 있어요."
         title="설정·연속성 검사"
       >
         {continuityIssues.length === 0 ? (
-          <EmptyState>{t("studio.storyworldStatus.issues.emptyContinuity", "연속성 검사에서 발견된 불일치가 없습니다.")}</EmptyState>
+          <EmptyState>{t("studio.storyworldStatus.issues.emptyContinuity", "연속성 검사에서 발견된 불일치가 없어요.")}</EmptyState>
         ) : (
           <>
             <div className="storyworld-issue-list">
@@ -192,7 +192,7 @@ export function IssuesTab({ result, continuityIssues, dispositions, onSetDisposi
                 />
               ))}
             </div>
-            {activeContinuity.length === 0 ? <EmptyState>{t("studio.storyworldStatus.issues.emptyActiveContinuity", "활성 불일치가 없습니다. 처리된 항목은 아래에 있습니다.")}</EmptyState> : null}
+            {activeContinuity.length === 0 ? <EmptyState>{t("studio.storyworldStatus.issues.emptyActiveContinuity", "활성 불일치가 없어요. 처리된 항목은 아래에 있어요.")}</EmptyState> : null}
             {handledContinuity.length > 0 ? (
               <details className="storyworld-handled">
                 <summary>해결·무시됨 {handledContinuity.length}개</summary>
@@ -213,7 +213,7 @@ export function IssuesTab({ result, continuityIssues, dispositions, onSetDisposi
           </>
         )}
       </Panel>
-      <Panel title="모순·위험 탐색기" description="필터는 표시만 바꾸며 분석 결과와 영수증을 변경하지 않습니다.">
+      <Panel title="모순·위험 탐색기" description="필터는 표시만 바꾸며 분석 결과와 영수증을 변경하지 않아요.">
         <div className="storyworld-filter-row">
           <label>
             심각도
@@ -240,7 +240,7 @@ export function IssuesTab({ result, continuityIssues, dispositions, onSetDisposi
           onSetDisposition={onSetDisposition}
         />
       </Panel>
-      <Panel title="비파괴 수선 의도" description="각 제안은 설명 가능한 중립 명령이며 명시적 승인 전에는 원고를 바꾸지 않습니다.">
+      <Panel title="비파괴 수선 의도" description="각 제안은 설명 가능한 중립 명령이며 명시적 승인 전에는 원고를 바꾸지 않아요.">
         <div className="storyworld-proposal-grid">
           {result.repairProposals.map((proposal) => (
             <article className="storyworld-proposal" key={proposal.id}>

@@ -17,7 +17,7 @@ import {
 } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
-  "r44cat1.collaboration.meetingSchedule.noAutoResend": "자동 재전송하지 않습니다. 이미 저장됐을 수 있으니 회의 목록을 먼저 확인해 주세요.",
+  "r44cat1.collaboration.meetingSchedule.noAutoResend": "자동 재전송하지 않아요. 이미 저장됐을 수 있으니 회의 목록을 먼저 확인해 주세요.",
 });
 
 registerI18nLocaleEntries("en", {

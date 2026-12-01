@@ -24,13 +24,13 @@ describe("Studio project start UX contract", () => {
 
   it("explains why the primary action is disabled when a project name is missing", () => {
     expect(source).toContain("<DisabledReason id=\"studio-create-disabled-reason\"");
-    expect(source).toContain("프로젝트 이름을 입력하면 시작할 수 있습니다");
+    expect(source).toContain("프로젝트 이름을 입력하면 시작할 수 있어요");
     expect(source).toContain("aria-describedby={!titleReady ? \"studio-project-title-help studio-create-disabled-reason\" : undefined}");
   });
 
   it("preserves the current input and exposes a retry path after a creation error", () => {
     expect(source).toContain("<RecoverableActionNotice");
-    expect(source).toContain("입력한 이름과 시작 형식은 그대로 유지되어 있습니다");
+    expect(source).toContain("입력한 이름과 시작 형식은 그대로 유지되어 있어요");
     expect(source).toContain("다시 시도");
   });
 

@@ -24,7 +24,7 @@ it.each(["month", "category", "expired", "duplicate", "private"])("discards %s r
   if (mode === "private") data.birthDate = "1990-01-01";
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(data)))); view();
   fireEvent.click(screen.getByRole("button", { name: "특일 정보 확인" }));
-  await waitFor(() => expect(screen.getByText("특일 데이터를 확인할 수 없어 기본 달력을 유지합니다.")).toBeTruthy());
+  await waitFor(() => expect(screen.getByText("특일 데이터를 확인할 수 없어 기본 달력을 유지해요.")).toBeTruthy());
 });
 it.each(["cancel", "category", "month"])("ignores late responses after %s changes", async (mode) => {
   let complete!: (response: Response) => void;

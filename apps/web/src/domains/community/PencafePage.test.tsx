@@ -74,7 +74,7 @@ describe("PencafePage", () => {
       renderPage("/pencafe/%EC%9B%B9%ED%88%B0%20%EC%97%B0%EA%B5%AC%ED%9A%8C");
 
       const alert = await screen.findByRole("alert");
-      expect(alert.textContent).toContain("펜카페 피드를 불러오지 못했습니다.");
+      expect(alert.textContent).toContain("펜카페 피드를 불러오지 못했어요.");
       expect(screen.queryByTestId("fan-cafe-panel")).toBeNull();
 
       mocks.crashFeed = false;

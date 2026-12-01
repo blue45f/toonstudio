@@ -37,7 +37,7 @@
 - 어떤 입력도 근거 없이 `allowed`가 되지 않는다.
 - `withCreatorCommunityAiTraining(metadata, consent)` — 새 값을 적용하면서 `trainingAllowed`도 함께 맞춘다.
 
-## 3. 저장 경로 — DB 스키마 변경 없음
+## 3. 저장 경로: DB 스키마 변경 없음
 
 새 컬럼·마이그레이션 없이 기존 JSONB 필드에 실린다.
 

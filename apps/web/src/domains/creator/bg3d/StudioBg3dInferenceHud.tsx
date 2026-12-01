@@ -207,7 +207,7 @@ export function StudioBg3dInferenceHud({
               <div className="min-w-0">
                 <p className="truncate font-bold">{result ? result.label : "추론 대기"}</p>
                 <p className="truncate text-[0.62rem] text-fg-3">
-                  {result?.detail ?? "커서를 움직이면 끝점·중간점·축 정렬을 찾아 표시합니다."}
+                  {result?.detail ?? "커서를 움직이면 끝점, 중간점, 축 정렬을 찾아 표시해요."}
                 </p>
               </div>
             </div>

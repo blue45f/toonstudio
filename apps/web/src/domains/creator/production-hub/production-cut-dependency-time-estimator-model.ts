@@ -151,7 +151,7 @@ export function evaluateEpisodeCutDependencyCriticalPath(
     },
     {
       id: "flat-and-shading",
-      labelKo: "4. 밑색·명암·조명 후보정",
+      labelKo: "4. 밑색, 명암, 조명 후보정",
       labelEn: "4. Flats, Shading & Lighting FX",
       ownerRoleKo: "채색·후보정 팀",
       ownerRoleEn: "Color & Compositing Team",
@@ -163,7 +163,7 @@ export function evaluateEpisodeCutDependencyCriticalPath(
     },
     {
       id: "lettering-final-qc",
-      labelKo: "5. 식자·말풍선·최종 슬라이스 QC",
+      labelKo: "5. 식자, 말풍선, 최종 슬라이스 QC",
       labelEn: "5. Lettering & Final Slice QC",
       ownerRoleKo: "식자 담당·총괄 PD",
       ownerRoleEn: "Letterer & Lead PD",
@@ -181,8 +181,8 @@ export function evaluateEpisodeCutDependencyCriticalPath(
     deadlineRiskLevel === "overrun"
       ? `마감 예산 대비 ${Math.abs(slackHours)}시간 초과 위험! '${bottleneckNode.labelKo}' 공정에 보조 인력을 추가 배정하거나 고밀도 액션 컷 일부를 다음 회차 클리프행어로 분할하세요.`
       : deadlineRiskLevel === "tight"
-        ? `마감 여유가 ${slackHours}시간으로 타이트합니다. 3D 배경과 인물 선화를 콘티 확정 즉시 동시 착수하여 병렬 단축(${parallelSavedHours}h)을 유지하세요.`
-        : `병렬 분업으로 직렬 대비 ${parallelSavedHours}시간을 단축하여 마감 대비 ${slackHours}시간의 안전 버퍼를 확보했습니다.`;
+        ? `마감 여유가 ${slackHours}시간으로 타이트해요. 3D 배경과 인물 선화를 콘티 확정 즉시 동시 착수하여 병렬 단축(${parallelSavedHours}h)을 유지하세요.`
+        : `병렬 분업으로 직렬 대비 ${parallelSavedHours}시간을 단축하여 마감 대비 ${slackHours}시간의 안전 버퍼를 확보했어요.`;
 
   const recommendationEn =
     deadlineRiskLevel === "overrun"

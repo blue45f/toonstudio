@@ -197,7 +197,7 @@ export function StudioDesignStoryAi4SuitesPanel({ projectTitle, fetchImpl }: Stu
             디자인·스토리 AI 4대 스튜디오
           </h4>
           <p className="mt-0.5 text-xs leading-5 text-fg-2">
-            썸네일·자동 레이아웃·컷툰·웹소설 콘티까지 유료 결제 없이 바로 초안을 만들고 편집해 보세요.
+            썸네일, 자동 레이아웃, 컷툰, 웹소설 콘티까지 유료 결제 없이 바로 초안을 만들고 편집해 보세요.
           </p>
         </div>
         <span className="inline-flex min-h-9 items-center rounded-full border border-success/35 bg-success-soft/20 px-3 text-xs font-bold text-success tabular-nums">
@@ -322,7 +322,7 @@ export function StudioDesignStoryAi4SuitesPanel({ projectTitle, fetchImpl }: Stu
               {writingCopy === "cloud" ? "무료 클라우드에 요청 중…" : "무료 클라우드로 초안 만들기"}
             </button>
             <p id={cloudCopyNoticeId} className="basis-full text-xs leading-5 text-fg-3">
-              무료 클라우드를 고르면 문구, 작품 제목, 브랜드 말투를 서버에 보냅니다. 무료 AI를 이용할 수 없으면 이 기기에서 만듭니다.
+              무료 클라우드를 고르면 문구, 작품 제목, 브랜드 말투를 서버에 보내요. 무료 AI를 이용할 수 없으면 이 기기에서 만들어요.
             </p>
           </div>
 
@@ -585,7 +585,7 @@ export function StudioDesignStoryAi4SuitesPanel({ projectTitle, fetchImpl }: Stu
                       <span>{item.consistencyScore}%</span>
                     </div>
                     <p className={cn("mt-0.5 text-[0.68rem]", item.fixHintsKo[0] ? "text-fg-2" : "text-success")}>
-                      {item.fixHintsKo[0] ?? "비율·의상·색감 고정 완료"}
+                      {item.fixHintsKo[0] ?? "비율, 의상, 색감 고정 완료"}
                     </p>
                   </div>
                 ))}

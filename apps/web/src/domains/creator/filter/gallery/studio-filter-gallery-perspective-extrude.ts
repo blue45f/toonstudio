@@ -292,7 +292,7 @@ const perspectiveExtrude: StudioFilterGalleryEffectDef = {
   id: "stylize.perspective-extrude",
   category: "stylize",
   label: "원근 돌출",
-  description: "그림·글자의 모양을 소실점 쪽으로 깊이만큼 밀어 낸 입체의 옆면을 측면 색과 깊이 음영으로 원본 뒤에 그려 입체 글자처럼 만듭니다(옆면 알파는 모양 알파, 불투명한 픽셀은 그대로).",
+  description: "그림·글자의 모양을 소실점 쪽으로 깊이만큼 밀어 낸 입체의 옆면을 측면 색과 깊이 음영으로 원본 뒤에 그려 입체 글자처럼 만들어요(옆면 알파는 모양 알파, 불투명한 픽셀은 그대로).",
   references: ["ibisPaint · 입체화(원근)(Extrude Perspective)", "https://ibispaint.com/lecture/index.jsp?no=136"],
   params: [PE_VANISHING_X, PE_VANISHING_Y, PE_DEPTH, PE_COLOR, PE_SHADING],
   cost: PERSPECTIVE_EXTRUDE_COST,

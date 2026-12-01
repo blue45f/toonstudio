@@ -225,7 +225,7 @@ describe("StudioWebtoonAssistantModal — SFX search", () => {
       target: { value: "존재하지않는효과음xyz" },
     });
 
-    expect(screen.getByText("검색 결과가 없습니다")).toBeTruthy();
+    expect(screen.getByText("검색 결과가 없어요")).toBeTruthy();
     expect(screen.getByText("검색 결과 0건")).toBeTruthy();
   });
 

@@ -272,8 +272,8 @@ export function inspectStudioVrmAdaptiveFaceProfile(
     capabilities: Object.freeze(capabilities),
     meshCount: bindings.length,
     message: capabilities.length > 0
-      ? `머리 랜드마크와 얼굴 메시를 기준으로 적응형 조형 ${capabilities.length}종을 준비했습니다.`
-      : "조형 가능한 얼굴 메시나 머리 랜드마크를 찾지 못했습니다.",
+      ? `머리 랜드마크와 얼굴 메시를 기준으로 적응형 조형 ${capabilities.length}종을 준비했어요.`
+      : "조형 가능한 얼굴 메시나 머리 랜드마크를 찾지 못했어요.",
   });
 }
 

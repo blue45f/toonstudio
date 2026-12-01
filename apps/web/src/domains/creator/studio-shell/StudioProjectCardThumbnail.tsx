@@ -268,8 +268,8 @@ function PreviewEmpty({
         ) : null}
         <p className="mt-1 text-[0.68rem] font-semibold leading-4 text-fg-3 sm:text-xs">
           {coverFailed
-            ? bt("표지 이미지를 불러오지 못해 기본 커버로 표시합니다.", "Cover image unavailable; showing default cover.")
-            : bt("작업을 시작하면 미리보기가 표시됩니다.", "A preview appears after you start working.")}
+            ? bt("표지 이미지를 불러오지 못해 기본 커버로 표시해요.", "Cover image unavailable; showing default cover.")
+            : bt("작업을 시작하면 미리보기가 표시돼요.", "A preview appears after you start working.")}
         </p>
       </div>
     </div>

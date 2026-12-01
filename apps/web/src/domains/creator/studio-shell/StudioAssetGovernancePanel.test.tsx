@@ -55,7 +55,7 @@ describe("StudioAssetGovernancePanel", () => {
 
 describe("governance option accessibility", () => {
   it.each([
-    { locale: "ko" as const, name: "구매한 계정 연결됨", description: "구매 내역과 사용 좌석을 확인합니다." },
+    { locale: "ko" as const, name: "구매한 계정 연결됨", description: "구매 내역과 사용 좌석을 확인해요." },
     { locale: "en" as const, name: "Purchased account connected", description: "Verify purchase history and licensed seats." },
   ])("associates the $locale label and description with its checkbox", ({ locale, name, description }) => {
     renderPanel("project-labels", locale);

@@ -8,13 +8,13 @@ import {
 
 const messages = {
   ko: {
-    title: "그림체 설정", imageHint: "이미지 보정과 대비가 선택 레이어에 적용됩니다. 아래 다섯 항목은 대본과 3D 구도의 생성 지시에 쓰입니다.", treatment: "이미지 보정", asIs: "지정하지 않음", contrast: "대비 미세 조정", imageApply: "선택한 이미지에 보정 적용", library: "이 기기의 그림체", fresh: "새 그림체",
+    title: "그림체 설정", imageHint: "이미지 보정과 대비가 선택 레이어에 적용돼요. 아래 다섯 항목은 대본과 3D 구도의 생성 지시에 쓰여요.", treatment: "이미지 보정", asIs: "지정하지 않음", contrast: "대비 미세 조정", imageApply: "선택한 이미지에 보정 적용", library: "이 기기의 그림체", fresh: "새 그림체",
     name: "그림체 이름", fields: ["선", "인물 비례", "채색과 명암", "질감", "배경과 효과"],
     examples: ["가늘고 끝이 뾰족한 선", "어깨는 좁게, 손은 크게", "낮은 채도와 두 단계 그림자", "마른 종이의 거친 결", "먼 배경은 윤곽을 생략"],
-    save: "새 그림체 저장", update: "변경 저장", apply: "현재 작업에 적용", clear: "적용 해제", none: "저장한 그림체가 없습니다.",
-    loading: "그림체를 불러오는 중…", retry: "다시 불러오기", failed: "기기 저장소를 열 수 없습니다.", conflict: "저장본이 바뀌었습니다. 다시 불러온 뒤 변경 내용을 확인해 주세요.",
-    reloadOriginal: "최신 저장본 열기", keepCopy: "사본으로 편집", duplicate: "같은 이름의 그림체가 있습니다. 이름을 바꾸거나 저장본을 선택하세요.", saved: "이 기기에 저장했습니다.", applied: "현재 작업에 적용했습니다.",
-    writeError: "그림체를 저장하지 못했습니다. 입력한 내용은 남아 있습니다.",
+    save: "새 그림체 저장", update: "변경 저장", apply: "현재 작업에 적용", clear: "적용 해제", none: "저장한 그림체가 없어요.",
+    loading: "그림체를 불러오는 중…", retry: "다시 불러오기", failed: "기기 저장소를 열 수 없어요.", conflict: "저장본이 바뀌었어요. 다시 불러온 뒤 변경 내용을 확인해 주세요.",
+    reloadOriginal: "최신 저장본 열기", keepCopy: "사본으로 편집", duplicate: "같은 이름의 그림체가 있어요. 이름을 바꾸거나 저장본을 선택하세요.", saved: "이 기기에 저장했어요.", applied: "현재 작업에 적용했어요.",
+    writeError: "그림체를 저장하지 못했어요. 입력한 내용은 남아 있어요.",
   },
   en: {
     title: "Art direction", imageHint: "Image treatment and contrast affect the selected layer. The five fields below guide script and 3D composition prompts.", treatment: "Image treatment", asIs: "Unspecified", contrast: "Fine contrast", imageApply: "Apply treatment to selected image", library: "Styles on this device", fresh: "New style",

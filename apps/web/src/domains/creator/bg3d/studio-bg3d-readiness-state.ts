@@ -64,7 +64,7 @@ export function deriveStudioBg3dReadinessState(
       activeEngine: null,
       badgeLabelKo: `${engineLabel} 확인 중`,
       badgeLabelEn: `Checking ${engineLabel}`,
-      detailKo: "이 기기에서 선택한 3D 엔진을 사용할 수 있는지 확인하고 있습니다.",
+      detailKo: "이 기기에서 선택한 3D 엔진을 사용할 수 있는지 확인하고 있어요.",
       detailEn: "Checking whether the selected 3D engine is supported on this device.",
     });
   }
@@ -84,7 +84,7 @@ export function deriveStudioBg3dReadinessState(
       detailKo:
         input.deviceLostMessage
         || input.planNotice
-        || `${engineLabel} 렌더러를 시작하지 못했습니다. 다시 시도하거나 2D 원고로 복귀해 주세요.`,
+        || `${engineLabel} 렌더러를 시작하지 못했어요. 다시 시도하거나 2D 원고로 복귀해 주세요.`,
       detailEn: `${engineLabel} failed to start. Retry or return safely to your 2D manuscript.`,
     });
   }
@@ -100,7 +100,7 @@ export function deriveStudioBg3dReadinessState(
       detailKo:
         input.deviceLostMessage
         || input.planNotice
-        || `${engineLabel} 엔진을 사용할 수 없습니다. 사용할 엔진을 직접 선택하거나 2D 원고로 복귀해 주세요.`,
+        || `${engineLabel} 엔진을 사용할 수 없어요. 사용할 엔진을 직접 선택하거나 2D 원고로 복귀해 주세요.`,
       detailEn: `${engineLabel} is unavailable here. Choose an engine explicitly or return to 2D.`,
     });
   }
@@ -113,7 +113,7 @@ export function deriveStudioBg3dReadinessState(
       activeEngine: null,
       badgeLabelKo: `${engineLabel} 연결 끊김`,
       badgeLabelEn: `${engineLabel} context lost`,
-      detailKo: "3D 그래픽 연결이 끊어져 복구를 기다리고 있습니다. 작업 중인 장면 초안은 보존됩니다.",
+      detailKo: "3D 그래픽 연결이 끊어져 복구를 기다리고 있어요. 작업 중인 장면 초안은 보존돼요.",
       detailEn: "The 3D graphics context was lost. Your scene draft remains preserved while recovering.",
     });
   }
@@ -126,7 +126,7 @@ export function deriveStudioBg3dReadinessState(
       activeEngine: null,
       badgeLabelKo: `${engineLabel} 초기화 중`,
       badgeLabelEn: `Starting ${engineLabel}`,
-      detailKo: `${engineLabel} 렌더러와 3D 뷰포트를 연결하고 있습니다.`,
+      detailKo: `${engineLabel} 렌더러와 3D 뷰포트를 연결하고 있어요.`,
       detailEn: `Starting the ${engineLabel} renderer and 3D viewport.`,
     });
   }
@@ -139,7 +139,7 @@ export function deriveStudioBg3dReadinessState(
       activeEngine: null,
       badgeLabelKo: `${engineLabel} 장면 준비 중`,
       badgeLabelEn: `${engineLabel} restoring scene`,
-      detailKo: "장면 원본과 카메라 설정을 준비하고 있습니다.",
+      detailKo: "장면 원본과 카메라 설정을 준비하고 있어요.",
       detailEn: "Preparing the scene source and camera state.",
     });
   }
@@ -151,7 +151,7 @@ export function deriveStudioBg3dReadinessState(
     activeEngine: selectedEngine,
     badgeLabelKo: `${engineLabel} 활성`,
     badgeLabelEn: `${engineLabel} active`,
-    detailKo: `${engineLabel} 엔진이 준비되어 장면 프리셋과 도구를 바로 사용할 수 있습니다.`,
+    detailKo: `${engineLabel} 엔진이 준비되어 장면 프리셋과 도구를 바로 사용할 수 있어요.`,
     detailEn: `${engineLabel} is active and ready for scene presets and editing.`,
   });
 }

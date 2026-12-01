@@ -137,7 +137,7 @@ function projectElementForServerSave<
   isDurableSurface: (surfaceId: string) => boolean
 ): TElement {
   if (isBlobUrl(element.filterMaskSrc)) {
-    throw new Error("렌더 전용 필터 마스크 Blob URL은 작품 문서에 저장할 수 없습니다.");
+    throw new Error("렌더 전용 필터 마스크 Blob URL은 작품 문서에 저장할 수 없어요.");
   }
   if (
     element.type !== "image"

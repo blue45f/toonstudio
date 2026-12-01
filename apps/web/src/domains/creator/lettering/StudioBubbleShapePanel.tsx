@@ -116,7 +116,7 @@ export function StudioBubbleShapePanel({
         (reason): reason is string => typeof reason === "string" && reason.length > 0
       ),
       ...(quickTransformFlipDisabled
-        ? ["꼬리 자동 부착 상태입니다. 좌우·상하 반전은 해제 후 사용할 수 있습니다."]
+        ? ["꼬리 자동 부착 상태예요. 좌우·상하 반전은 해제 후 사용할 수 있어요."]
         : []),
     ])
   );
@@ -130,7 +130,7 @@ export function StudioBubbleShapePanel({
             const unavailableReason =
               quickTransformUnavailableReasons[action] ??
               (quickTransformFlipDisabled && flipAction
-                ? "꼬리 자동 부착 상태입니다. 좌우·상하 반전은 해제 후 사용할 수 있습니다."
+                ? "꼬리 자동 부착 상태예요. 좌우·상하 반전은 해제 후 사용할 수 있어요."
                 : null);
             const disabled = quickTransformDisabled || unavailableReason !== null;
             const accessibleTitle = unavailableReason ? `${title} — ${unavailableReason}` : title;
@@ -165,7 +165,7 @@ export function StudioBubbleShapePanel({
           <button
             type="button"
             onClick={onRevert}
-            title="기본 모양(테마·꼬리 설정 기반)으로 되돌립니다."
+            title="기본 모양(테마·꼬리 설정 기반)으로 되돌려요."
             className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[0.68rem] font-medium text-fg-3 hover:bg-raised hover:text-fg"
           >
             <Undo2 className="size-3" aria-hidden />
@@ -177,9 +177,9 @@ export function StudioBubbleShapePanel({
       {!hasCustomShape ? (
         <>
           <p className="text-[0.72rem] leading-relaxed text-fg-3">
-            말풍선 외곽선을 촘촘한 점 배열로 바꿔 자유롭게 모양을 조각할 수 있습니다. 전환하면 현재
+            말풍선 외곽선을 촘촘한 점 배열로 바꿔 자유롭게 모양을 조각할 수 있어요. 전환하면 현재
             테두리 둥글기·꼬리 위치를 그대로 반영한 윤곽에서 시작하며, 별·하트 등 특수 모양은 조각의
-            출발점이 되지 않고 둥근사각형(+꼬리) 윤곽으로 대체됩니다.
+            출발점이 되지 않고 둥근사각형(+꼬리) 윤곽으로 대체돼요.
           </p>
           <button
             type="button"
@@ -197,7 +197,7 @@ export function StudioBubbleShapePanel({
             <StudioToggleChip
               active={active}
               onClick={onToggleEdit}
-              title={active ? "점 편집을 끕니다." : "점 편집을 켜고 폴리곤 위의 점을 조절합니다."}
+              title={active ? "점 편집을 꺼요." : "점 편집을 켜고 폴리곤 위의 점을 조절해요."}
             >
               {active ? "편집 중" : "편집 시작"}
             </StudioToggleChip>
@@ -218,8 +218,8 @@ export function StudioBubbleShapePanel({
                   onClick={onAddPoint}
                   title={
                     selectedPointIndex === null
-                      ? "가장 긴 선분의 중점에 새 점을 추가합니다."
-                      : "선택한 점과 다음 점 사이의 중점에 새 점을 추가합니다."
+                      ? "가장 긴 선분의 중점에 새 점을 추가해요."
+                      : "선택한 점과 다음 점 사이의 중점에 새 점을 추가해요."
                   }
                 >
                   <CirclePlus className="size-4" aria-hidden />
@@ -237,10 +237,10 @@ export function StudioBubbleShapePanel({
                   onClick={onRemovePoint}
                   title={
                     pointCount <= 3
-                      ? t("studio.brushCanvasStatus.lettering.bubbleShapeMinPoints", "말풍선 외곽선에는 최소 3개의 점이 필요합니다.")
+                      ? t("studio.brushCanvasStatus.lettering.bubbleShapeMinPoints", "말풍선 외곽선에는 최소 3개의 점이 필요해요.")
                       : selectedPointIndex === null
                         ? "캔버스에서 삭제할 점을 먼저 선택하세요."
-                        : `선택한 ${selectedPointIndex + 1}번 점을 삭제합니다.`
+                        : `선택한 ${selectedPointIndex + 1}번 점을 삭제해요.`
                   }
                 >
                   <CircleMinus className="size-4" aria-hidden />
@@ -249,21 +249,21 @@ export function StudioBubbleShapePanel({
               </div>
               <p role="status" className="text-[0.68rem] leading-relaxed text-fg-3">
                 {selectedPointIndex === null
-                  ? `선택된 점 없음 · 점 추가는 가장 긴 선분의 중점을 사용합니다. 현재 ${pointCount}개`
-                  : `${selectedPointIndex + 1}번 점 선택됨 · 점 추가는 다음 선분의 중점을 사용합니다. 현재 ${pointCount}개`}
+                  ? `선택된 점 없음 · 점 추가는 가장 긴 선분의 중점을 사용해요. 현재 ${pointCount}개`
+                  : `${selectedPointIndex + 1}번 점 선택됨 · 점 추가는 다음 선분의 중점을 사용해요. 현재 ${pointCount}개`}
               </p>
               {pointCount < 3 ? (
-                <p className="text-[0.72rem] text-fg-3">편집할 점이 부족합니다.</p>
+                <p className="text-[0.72rem] text-fg-3">편집할 점이 부족해요.</p>
               ) : (
                 <p className="text-[0.72rem] leading-relaxed text-fg-3">
-                  점을 끌어 외곽선을 바꿉니다. 키보드에서는 Shift+외곽선 클릭으로 추가하고,
-                  Alt+점 클릭 또는 점 선택 후 Delete로 삭제할 수 있습니다.
+                  점을 끌어 외곽선을 바꿔요. 키보드에서는 Shift+외곽선 클릭으로 추가하고,
+                  Alt+점 클릭 또는 점 선택 후 Delete로 삭제할 수 있어요.
                 </p>
               )}
             </>
           ) : (
             <p className="text-[0.72rem] leading-relaxed text-fg-3">
-              편집을 시작하면 폴리곤 위에 조절 핸들 {pointCount}개가 나타납니다.
+              편집을 시작하면 폴리곤 위에 조절 핸들 {pointCount}개가 나타나요.
             </p>
           )}
         </>

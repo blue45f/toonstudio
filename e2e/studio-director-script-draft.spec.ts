@@ -55,7 +55,7 @@ for (const language of ["ko", "en"] as const) {
     const script = page.getByRole("textbox", { name: "이야기 또는 회차 대본" });
     const text = "첫 차가 떠난 뒤, 창에 비친 간판만 남았다.\n다음 컷에는 간판을 가까이 잡는다.";
     await script.fill(text);
-    const alert = page.getByRole("alert").filter({ hasText: language === "ko" ? "이 기기에 대본을 저장하지 못했습니다" : "Your script could not be saved on this device" });
+    const alert = page.getByRole("alert").filter({ hasText: language === "ko" ? "이 기기에 대본을 저장하지 못했어요" : "Your script could not be saved on this device" });
     const retry = page.getByRole("button", { name: language === "ko" ? "이 기기에 다시 저장" : "Retry saving on this device" });
     await expect(alert).toBeVisible();
     await expect(page.getByText(language === "ko" ? "기기에 저장 안 됨" : "Not saved on this device", { exact: true })).toBeVisible();
@@ -66,7 +66,7 @@ for (const language of ["ko", "en"] as const) {
     await page.evaluate(() => sessionStorage.setItem("qa-director-device-write", "1"));
     await retry.click();
     await expect(alert).toHaveCount(0);
-    await expect(page.getByText(language === "ko" ? "이 기기에 대본을 저장했습니다." : "Script saved on this device.", { exact: true })).toBeVisible();
+    await expect(page.getByText(language === "ko" ? "이 기기에 대본을 저장했어요." : "Script saved on this device.", { exact: true })).toBeVisible();
     await page.reload({ waitUntil: "domcontentloaded" });
     await expect(script).toHaveValue(text);
     await expect(alert).toHaveCount(0);
@@ -91,7 +91,7 @@ test("기기 DB를 열 수 없을 때 새 대본만 집필하고 기존 대본�
   }, new URL(baseURL!).origin);
   await page.goto("/studio/compose/new", { waitUntil: "domcontentloaded" });
   const script = page.getByRole("textbox", { name: "이야기 또는 회차 대본" });
-  const warning = page.getByRole("alert").filter({ hasText: "이 기기에 대본을 저장하지 못했습니다" });
+  const warning = page.getByRole("alert").filter({ hasText: "이 기기에 대본을 저장하지 못했어요" });
   await expect(warning).toBeVisible();
   const text = "새 세션의 첫 문장은 저장소가 열리지 않아도 쓸 수 있다.";
   await script.fill(text);
@@ -100,7 +100,7 @@ test("기기 DB를 열 수 없을 때 새 대본만 집필하고 기존 대본�
   await expect(script).toHaveValue(text);
   await page.evaluate(() => sessionStorage.setItem("qa-director-open-allowed", "1"));
   await page.getByRole("button", { name: "이 기기에 다시 저장" }).click();
-  await expect(page.getByText("이 기기에 대본을 저장했습니다.", { exact: true })).toBeVisible();
+  await expect(page.getByText("이 기기에 대본을 저장했어요.", { exact: true })).toBeVisible();
   await page.evaluate(() => sessionStorage.removeItem("qa-director-open-allowed"));
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.getByRole("alert").filter({ hasText: "이 기기의 대본을 열지 못했어요" })).toBeVisible();

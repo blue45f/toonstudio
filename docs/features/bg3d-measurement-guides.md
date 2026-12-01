@@ -40,7 +40,7 @@
 
 이 증분은 소스와 회귀 테스트 작성 단계다. 집중 단위·통합 테스트, 전체 하네스·타입 검사,
 정상 커밋 후크, 실제 브라우저의 저장·재열기는 아직 통과 증거가 없다. 메모리·디스크 상태와
-다른 3D 검증의 실행 순서를 맞춘 뒤 수행하고 정확한 입력과 결과를 기록한다.
+다른 3D 검증의 실행 순서를 맞춘 뒤 실행하고 정확한 입력과 결과를 기록한다.
 
 공식 [ConstructionLine 계약](https://ruby.sketchup.com/Sketchup/ConstructionLine.html)은 유한·반무한·무한선과
 독립적인 시작·끝점, 위치·방향을 구분한다. [Length 계약](https://ruby.sketchup.com/Length.html)은 원본 내부

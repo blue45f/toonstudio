@@ -74,7 +74,7 @@ const CATEGORY_LABELS: Readonly<Record<ProductionRiskCategory, string>> = Object
   schedule: "일정",
   capacity: "인력·작업량",
   review: "검수",
-  asset: "에셋",
+  asset: "소재",
   budget: "예산",
   rights: "권리·라이선스",
   contract: "계약·외주",
@@ -265,7 +265,7 @@ function validateRiskPolicy(
     return messages.capacityOrder;
   }
   if (!/^([01]\d|2[0-3]):[0-5]\d$/u.test(policy.workdayEndLocal)) {
-    return "업무 종료 시각은 00:00부터 23:59 사이여야 합니다.";
+    return "업무 종료 시각은 00:00부터 23:59 사이여야 해요.";
   }
   try {
     new Intl.DateTimeFormat("ko-KR", { timeZone: policy.timezone }).format(new Date());
@@ -323,7 +323,7 @@ function RiskDetail({
         toStatus,
         reason: transitionReason,
         expectedRiskRevision: risk.revision,
-      }, `${risk.title} 상태를 ${STATUS_LABELS[toStatus]}으로 변경했습니다.`);
+      }, `${risk.title} 상태를 ${STATUS_LABELS[toStatus]}으로 변경했어요.`);
       setReason("");
     } finally {
       setBusy(false);
@@ -345,7 +345,7 @@ function RiskDetail({
         reason: trimmedReason,
         suppressedByAssignmentId: actorAssignmentId,
         expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1_000).toISOString(),
-      }, "위험 신호를 24시간 숨겼습니다.");
+      }, "위험 신호를 24시간 숨겼어요.");
       setReason("");
     } finally {
       setBusy(false);
@@ -424,14 +424,14 @@ function RiskDetail({
               <ul className="mt-3 space-y-2 text-xs leading-5 text-fg-2">
                 {risk.earlySignals.length > 0
                   ? risk.earlySignals.slice(0, 8).map((entry) => <li key={entry} className="flex gap-2"><CircleAlert className="mt-0.5 size-3.5 shrink-0 text-warn" aria-hidden="true" /><span>{entry}</span></li>)
-                  : <li>{t("productionHub.risk.emptyEarlySignals", "기록된 조기 징후가 없습니다.")}</li>}
+                  : <li>{t("productionHub.risk.emptyEarlySignals", "기록된 조기 징후가 없어요.")}</li>}
               </ul>
             </div>
             <div className="rounded-xl border border-line bg-panel p-4">
               <p className="text-xs font-semibold text-fg">대응 계획</p>
-              <p className="mt-2 text-xs leading-5 text-fg-2">{risk.mitigation || t("productionHub.risk.emptyMitigation", "대응 계획이 아직 없습니다.")}</p>
+              <p className="mt-2 text-xs leading-5 text-fg-2">{risk.mitigation || t("productionHub.risk.emptyMitigation", "대응 계획이 아직 없어요.")}</p>
               <p className="mt-3 text-xs font-semibold text-fg">비상 계획</p>
-              <p className="mt-2 text-xs leading-5 text-fg-2">{risk.contingency || t("productionHub.risk.emptyContingency", "비상 계획이 아직 없습니다.")}</p>
+              <p className="mt-2 text-xs leading-5 text-fg-2">{risk.contingency || t("productionHub.risk.emptyContingency", "비상 계획이 아직 없어요.")}</p>
             </div>
           </div>
         </div>
@@ -446,7 +446,7 @@ function RiskDetail({
               <p className="text-xs text-fg-3">기준 {String(item.threshold ?? "—")}</p>
             </div>
           ))}
-          {!signal || signal.evidence.length === 0 ? <div className="rounded-xl border border-dashed border-line p-8 text-center text-xs text-fg-3">직접 등록 위험에는 자동 계산 근거가 없을 수 있습니다.</div> : null}
+          {!signal || signal.evidence.length === 0 ? <div className="rounded-xl border border-dashed border-line p-8 text-center text-xs text-fg-3">직접 등록 위험에는 자동 계산 근거가 없을 수 있어요.</div> : null}
         </div>
       ) : null}
 
@@ -462,7 +462,7 @@ function RiskDetail({
                   {index < risk.affectedTaskIds.length - 1 ? <ArrowRight className="ml-auto size-3.5 text-fg-3" aria-hidden="true" /> : null}
                 </div>
               ))}
-              {risk.affectedTaskIds.length === 0 ? <p className="text-xs text-fg-3">{t("productionHub.risk.emptyLinkedTasks", "직접 연결된 작업이 없습니다.")}</p> : null}
+              {risk.affectedTaskIds.length === 0 ? <p className="text-xs text-fg-3">{t("productionHub.risk.emptyLinkedTasks", "직접 연결된 작업이 없어요.")}</p> : null}
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -491,7 +491,7 @@ function RiskDetail({
             />
           </label>
           <p className="text-xs leading-4 text-fg-3">
-            위험 수용·오탐 처리·해결 확인·신호 숨김은 판단 사유를 입력해야 실행할 수 있습니다.
+            위험 수용, 오탐 처리, 해결 확인, 신호 숨김은 판단 사유를 입력해야 실행할 수 있어요.
           </p>
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
             <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canEdit || busy} onClick={() => void createResponse("split-task", "작업 분할")}>작업 분할</button>
@@ -505,9 +505,9 @@ function RiskDetail({
             execute={execute} canEdit={canEdit} onClose={() => setResponseDraft(null)}
           /> : null}
           <div className="flex flex-wrap gap-2 border-t border-line pt-4">
-            {risk.status === "open" || risk.status === "monitoring" ? <button type="button" className={buttonClass({ size: "sm" })} disabled={!canEdit || busy} onClick={() => void transition("mitigating", "대응을 시작합니다.")}>대응 시작</button> : null}
+            {risk.status === "open" || risk.status === "monitoring" ? <button type="button" className={buttonClass({ size: "sm" })} disabled={!canEdit || busy} onClick={() => void transition("mitigating", "대응을 시작해요.")}>대응 시작</button> : null}
             {risk.status === "mitigating" || risk.status === "occurred" ? <button type="button" className={buttonClass({ size: "sm" })} disabled={!canEdit || busy || !trimmedReason} onClick={() => void transition("resolved", "")}>해결 확인</button> : null}
-            {risk.status === "resolved" || risk.status === "dismissed" || risk.status === "closed" ? <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canEdit || busy} onClick={() => void transition("open", "조건이 변경되어 위험을 다시 엽니다.")}>다시 열기</button> : null}
+            {risk.status === "resolved" || risk.status === "dismissed" || risk.status === "closed" ? <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canEdit || busy} onClick={() => void transition("open", "조건이 변경되어 위험을 다시 열어요.")}>다시 열기</button> : null}
             {["open", "monitoring", "mitigating", "occurred"].includes(risk.status) ? <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canManage || busy || !trimmedReason} onClick={() => void transition("accepted", "")}>위험 수용</button> : null}
             {["open", "monitoring"].includes(risk.status) ? <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canManage || busy || !trimmedReason} onClick={() => void transition("dismissed", "")}>오탐 처리</button> : null}
             {signal && signal.severity !== "critical" ? <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canManage || !actorAssignmentId || busy || !trimmedReason} onClick={() => void suppressSignal()}>신호 24시간 숨김</button> : null}
@@ -523,7 +523,7 @@ function RiskDetail({
                 canManage={canManage}
               />
             ))}
-            {responses.length === 0 ? <div className="rounded-xl border border-dashed border-line p-6 text-center text-xs text-fg-3">{t("productionHub.risk.emptyResponses", "등록된 대응 항목이 없습니다.")}</div> : null}
+            {responses.length === 0 ? <div className="rounded-xl border border-dashed border-line p-6 text-center text-xs text-fg-3">{t("productionHub.risk.emptyResponses", "등록된 대응 항목이 없어요.")}</div> : null}
           </div>
         </div>
       ) : null}
@@ -564,8 +564,8 @@ function RiskPolicyPanel({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const validationError = validateRiskPolicy(draft, {
-    blockedOrder: t("productionHub.risk.policyBlockedOrder", "차단 주의 기준은 차단 긴급 기준보다 클 수 없습니다."),
-    capacityOrder: t("productionHub.risk.policyCapacityOrder", "작업량 주의 기준은 작업량 긴급 기준보다 클 수 없습니다."),
+    blockedOrder: t("productionHub.risk.policyBlockedOrder", "차단 주의 기준은 차단 긴급 기준보다 클 수 없어요."),
+    capacityOrder: t("productionHub.risk.policyCapacityOrder", "작업량 주의 기준은 작업량 긴급 기준보다 클 수 없어요."),
   });
   useEffect(() => {
     setDraft(policy);
@@ -594,7 +594,7 @@ function RiskPolicyPanel({
           revision: policy.revision + 1,
           updatedAt: new Date().toISOString(),
         },
-      }, "위험 감지 정책을 저장했습니다.");
+      }, "위험 감지 정책을 저장했어요.");
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : t("productionHub.status.riskPolicySaveFailed", "위험 감지 정책을 저장하지 못했어요. 잠시 후 다시 시도해 주세요."));
     } finally {
@@ -617,7 +617,7 @@ function RiskPolicyPanel({
   return (
     <Section
       title="자동 감지 정책"
-      description="자동 오픈 기준, 안정화 시간, 알림 주기와 차단·작업량·검수·연재 버퍼 임계값을 조정합니다."
+      description="자동 오픈 기준, 안정화 시간, 알림 주기와 차단, 작업량, 검수, 연재 버퍼 임계값을 조정해요."
       action={<button type="button" className={buttonClass({ size: "sm" })} disabled={!canManage || saving || Boolean(validationError)} onClick={() => void save()}><SlidersHorizontal className="size-4" aria-hidden="true" /> 정책 저장</button>}
     >
       <div className="mb-3 grid gap-3 sm:grid-cols-3">
@@ -761,7 +761,7 @@ export function ProductionRiskWorkspace({
 
   const refresh = async () => {
     if (!canEdit) return;
-    await execute({ type: "evaluate-risks" }, "제작 데이터를 다시 평가했습니다.");
+    await execute({ type: "evaluate-risks" }, "제작 데이터를 다시 평가했어요.");
   };
 
   const openCreateRisk = () => {
@@ -780,7 +780,7 @@ export function ProductionRiskWorkspace({
     const editing = Boolean(editingRisk);
     await execute(
       { type: "upsert-risk", risk },
-      editing ? "위험 항목 변경을 저장했습니다." : "새 위험 항목을 등록했습니다.",
+      editing ? "위험 항목 변경을 저장했어요." : "새 위험 항목을 등록했어요.",
     );
     selectRisk(risk.id);
   };
@@ -801,7 +801,7 @@ export function ProductionRiskWorkspace({
             </div>
             <h1 className="mt-3 text-2xl font-semibold tracking-tight text-fg sm:text-3xl">위험·병목</h1>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
-              마감 초과 전에 예상 지연과 병목을 발견하고, 근거·영향 경로·대응 결과를 한곳에서 관리합니다.
+              마감 초과 전에 예상 지연과 병목을 발견하고, 근거, 영향 경로, 대응 결과를 한곳에서 관리해요.
             </p>
             {nextDeadlineRisk ? <p className="mt-2 text-xs leading-5 text-fg-3">가장 먼저 확인할 항목 · {nextDeadlineRisk.title}</p> : null}
           </div>
@@ -823,7 +823,7 @@ export function ProductionRiskWorkspace({
 
       <Section
         title="위험 필터"
-        description="기본값은 현재 대응이 필요한 위험만 보여 줍니다. 종료된 항목은 상태 필터에서 선택합니다."
+        description="기본값은 현재 대응이 필요한 위험만 보여 줘요. 종료된 항목은 상태 필터에서 선택해요."
         action={<Filter className="size-4 text-fg-3" aria-hidden="true" />}
       >
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
@@ -866,7 +866,7 @@ export function ProductionRiskWorkspace({
             {filteredRisks.length === 0 ? (
               <div className="rounded-xl border border-dashed border-line p-8 text-center">
                 <CheckCircle2 className="mx-auto size-8 text-good" aria-hidden="true" />
-                <p className="mt-3 text-sm font-semibold text-fg">{t("productionHub.risk.emptyFiltered", "조건에 맞는 위험이 없습니다")}</p>
+                <p className="mt-3 text-sm font-semibold text-fg">{t("productionHub.risk.emptyFiltered", "조건에 맞는 위험이 없어요")}</p>
                 <p className="mt-1 text-xs text-fg-3">필터를 바꾸거나 제작 데이터를 다시 평가해 보세요.</p>
               </div>
             ) : null}

@@ -30,7 +30,7 @@ export async function readStudioCharacterAssets(store?: StudioAsyncKeyValueStore
   const raw = await (store ?? await storage()).get(INDEX);
   if (raw === null) return [];
   const entries: unknown = JSON.parse(raw);
-  if (!Array.isArray(entries) || !entries.every(isEntry)) throw new Error("캐릭터 목록을 읽지 못했습니다.");
+  if (!Array.isArray(entries) || !entries.every(isEntry)) throw new Error("캐릭터 목록을 읽지 못했어요.");
   return entries;
 }
 

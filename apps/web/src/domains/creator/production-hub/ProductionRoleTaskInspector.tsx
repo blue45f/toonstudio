@@ -74,25 +74,25 @@ export function ProductionRoleTaskInspector({ aggregate, task, gate, canEdit, ex
     setBusy(true);
     setError(null);
     try { await execute(command, message); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : bt("저장하지 못했습니다. 다시 시도해 주세요.", "Could not save. Try again.")); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : bt("저장하지 못했어요. 다시 시도해 주세요.", "Could not save. Try again.")); }
     finally { pending.current = false; setBusy(false); }
   };
   const assign = (kind: "owner" | "reviewer", id: string) => {
     if (!editable) return;
     if (id && !eligibleAssignmentsForTask({ task, assignments: aggregate.assignments, departmentKey: gate.departmentKey, kind, at: new Date().toISOString() }).some((entry) => entry.id === id)) {
-      setError(bt("지금 이 작업을 맡을 수 없는 담당자입니다. 역할·범위·계약 기간을 확인해 주세요.", "This assignment is no longer eligible. Check its role, scope and dates."));
+      setError(bt("지금 이 작업을 맡을 수 없는 담당자예요. 역할, 범위, 계약 기간을 확인해 주세요.", "This assignment is no longer eligible. Check its role, scope and dates."));
       return;
     }
     const field = kind === "owner" ? "assignmentIds" : "reviewerAssignmentIds";
     const rest = task[field].slice(1).filter((value) => value !== id);
     void run({ type: "upsert-task-batch", tasks: [{ ...task, [field]: id ? [id, ...rest] : rest }], expectedTasks: [task] },
-      bt("담당 배정을 저장했습니다.", "Assignment saved."));
+      bt("담당 배정을 저장했어요.", "Assignment saved."));
   };
   const transition = (target: ProductionTaskStatus) => {
     const move = previewProductionBoardMove(aggregate, [task.id], target, new Date().toISOString());
     if (!move.allowed) { setError(move.reason); return; }
     void run({ type: "transition-task-batch", transitions: move.transitions },
-      bt("작업 상태를 변경했습니다.", "Task status updated."));
+      bt("작업 상태를 변경했어요.", "Task status updated."));
   };
   const dependencies = task.dependencyTaskIds.map((id) => ({ id, task: aggregate.tasks.find((entry) => entry.id === id) }));
   return (

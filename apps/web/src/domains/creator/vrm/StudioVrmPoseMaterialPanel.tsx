@@ -103,32 +103,32 @@ function canonicalizeMaterialName(value: string): string {
 
 function failureMessage(reason: StudioPoseMaterialLibraryFailureReason, t: StatusT): string {
   const messages: Record<StudioPoseMaterialLibraryFailureReason, string> = {
-    "storage-unavailable": t("studio.vrmPanelStatus.poseMaterial.storageUnavailable", "이 브라우저에서는 로컬 포즈 소재 저장소를 사용할 수 없습니다."),
-    "storage-read-error": t("studio.vrmPanelStatus.poseMaterial.storageReadFailed", "포즈 소재 저장소를 읽지 못했습니다."),
-    "storage-write-error": t("studio.vrmPanelStatus.poseMaterial.storageWriteFailed", "브라우저 저장 공간에 포즈 소재를 쓰지 못했습니다."),
-    "library-corrupt": t("studio.vrmPanelStatus.poseMaterial.libraryCorrupt", "기존 포즈 소재 데이터가 손상되어 원문 보호를 위해 변경을 막았습니다."),
-    "library-future": t("studio.vrmPanelStatus.poseMaterial.libraryFuture", "더 최신 버전의 포즈 소재 데이터라 현재 버전에서는 읽기 전용입니다."),
-    "replace-requires-force": t("studio.vrmPanelStatus.poseMaterial.replaceRequiresForce", "기존 라이브러리를 교체하려면 명시적인 확인이 필요합니다."),
-    "invalid-library": t("studio.vrmPanelStatus.poseMaterial.invalidLibrary", "ToonStudio 포즈 소재 라이브러리 JSON 형식이 아닙니다."),
-    "invalid-material": t("studio.vrmPanelStatus.poseMaterial.invalidMaterial", "유효하지 않은 포즈 소재입니다."),
-    "invalid-id": t("studio.vrmPanelStatus.poseMaterial.invalidId", "포즈 소재 식별자가 올바르지 않습니다."),
-    "duplicate-id": t("studio.vrmPanelStatus.poseMaterial.duplicateId", "같은 식별자의 포즈 소재가 중복되어 있습니다."),
-    "max-count": t("studio.vrmPanelStatus.poseMaterial.maxCount", "포즈 소재는 이 기기에 최대 64개까지 저장할 수 있습니다."),
-    "max-bytes": t("studio.vrmPanelStatus.poseMaterial.maxBytes", "포즈 소재 라이브러리가 256 KiB 제한을 초과합니다."),
-    "not-found": t("studio.vrmPanelStatus.poseMaterial.notFound", "삭제할 포즈 소재를 찾지 못했습니다."),
+    "storage-unavailable": t("studio.vrmPanelStatus.poseMaterial.storageUnavailable", "이 브라우저에서는 로컬 포즈 소재 저장소를 사용할 수 없어요."),
+    "storage-read-error": t("studio.vrmPanelStatus.poseMaterial.storageReadFailed", "포즈 소재 저장소를 읽지 못했어요."),
+    "storage-write-error": t("studio.vrmPanelStatus.poseMaterial.storageWriteFailed", "브라우저 저장 공간에 포즈 소재를 쓰지 못했어요."),
+    "library-corrupt": t("studio.vrmPanelStatus.poseMaterial.libraryCorrupt", "기존 포즈 소재 데이터가 손상되어 원문 보호를 위해 변경을 막았어요."),
+    "library-future": t("studio.vrmPanelStatus.poseMaterial.libraryFuture", "더 최신 버전의 포즈 소재 데이터라 현재 버전에서는 읽기 전용이에요."),
+    "replace-requires-force": t("studio.vrmPanelStatus.poseMaterial.replaceRequiresForce", "기존 라이브러리를 교체하려면 명시적인 확인이 필요해요."),
+    "invalid-library": t("studio.vrmPanelStatus.poseMaterial.invalidLibrary", "ToonStudio 포즈 소재 라이브러리 JSON 형식이 아니에요."),
+    "invalid-material": t("studio.vrmPanelStatus.poseMaterial.invalidMaterial", "유효하지 않은 포즈 소재예요."),
+    "invalid-id": t("studio.vrmPanelStatus.poseMaterial.invalidId", "포즈 소재 식별자가 올바르지 않아요."),
+    "duplicate-id": t("studio.vrmPanelStatus.poseMaterial.duplicateId", "같은 식별자의 포즈 소재가 중복되어 있어요."),
+    "max-count": t("studio.vrmPanelStatus.poseMaterial.maxCount", "포즈 소재는 이 기기에 최대 64개까지 저장할 수 있어요."),
+    "max-bytes": t("studio.vrmPanelStatus.poseMaterial.maxBytes", "포즈 소재 라이브러리가 256 KiB 제한을 초과해요."),
+    "not-found": t("studio.vrmPanelStatus.poseMaterial.notFound", "삭제할 포즈 소재를 찾지 못했어요."),
   };
   return messages[reason];
 }
 
 function loadStatusMessage(status: StudioPoseMaterialLibraryLoadStatus, t: StatusT): string {
   if (status === "future") {
-    return t("studio.vrmPanelStatus.poseMaterial.loadFuture", "더 최신 버전의 포즈 소재 저장소가 감지되었습니다. 기존 데이터를 덮어쓰지 않습니다.");
+    return t("studio.vrmPanelStatus.poseMaterial.loadFuture", "더 최신 버전의 포즈 소재 저장소가 감지됐어요. 기존 데이터를 덮어쓰지 않아요.");
   }
   if (status === "corrupt") {
-    return t("studio.vrmPanelStatus.poseMaterial.loadCorrupt", "손상된 포즈 소재 저장소가 감지되었습니다. 복구 전까지 기존 원문을 보존합니다.");
+    return t("studio.vrmPanelStatus.poseMaterial.loadCorrupt", "손상된 포즈 소재 저장소가 감지됐어요. 복구 전까지 기존 원문을 보존해요.");
   }
-  if (status === "read-error") return t("studio.vrmPanelStatus.poseMaterial.storageReadFailed", "포즈 소재 저장소를 읽지 못했습니다.");
-  if (status === "unavailable") return t("studio.vrmPanelStatus.poseMaterial.loadUnavailable", "이 브라우저에서는 포즈 소재를 기기에 저장할 수 없습니다.");
+  if (status === "read-error") return t("studio.vrmPanelStatus.poseMaterial.storageReadFailed", "포즈 소재 저장소를 읽지 못했어요.");
+  if (status === "unavailable") return t("studio.vrmPanelStatus.poseMaterial.loadUnavailable", "이 브라우저에서는 포즈 소재를 기기에 저장할 수 없어요.");
   return "";
 }
 
@@ -191,7 +191,7 @@ export function StudioVrmPoseMaterialPanel({
       return {
         loadStatus: "missing",
         payload: EMPTY_STUDIO_POSE_MATERIAL_LIBRARY,
-        message: t("studio.vrmPanelStatus.poseMaterial.hydrating", "로컬 포즈 소재를 불러오는 중입니다."),
+        message: t("studio.vrmPanelStatus.poseMaterial.hydrating", "SQLite/OPFS 포즈 소재를 불러오는 중이에요."),
         messageTone: "neutral",
         authority: "hydrating",
       };
@@ -247,7 +247,7 @@ export function StudioVrmPoseMaterialPanel({
         message: translateNow(
           "studio.vrmPanelStatus.poseMaterial.hydrationFailed",
           { detail: error instanceof Error ? error.message : String(error) },
-          "로컬 포즈 소재를 검증해 불러오지 못했습니다. 원문 보호를 위해 변경을 막았습니다: {detail}",
+          "SQLite/OPFS 포즈 소재를 검증해 불러오지 못했어요. 원문 보호를 위해 변경을 막았어요: {detail}",
         ),
         messageTone: "error",
         authority: "memory",
@@ -296,7 +296,7 @@ export function StudioVrmPoseMaterialPanel({
       setPanelState({
         loadStatus: "loaded",
         payload: optimisticPayload,
-        message: t("studio.vrmPanelStatus.poseMaterial.savingToSqlite", "로컬 저장소에 저장하는 중입니다."),
+        message: t("studio.vrmPanelStatus.poseMaterial.savingToSqlite", "SQLite/OPFS에 저장하는 중이에요."),
         messageTone: "neutral",
         authority: "sqlite",
       });
@@ -321,7 +321,7 @@ export function StudioVrmPoseMaterialPanel({
           message: t(
             "studio.vrmPanelStatus.poseMaterial.saveFailedMemoryOnly",
             { detail: error instanceof Error ? error.message : String(error) },
-            "로컬 저장소 저장에 실패해 변경을 현재 탭 메모리에만 유지합니다. 현재 탭 메모리 임시 · 새로고침 시 사라짐: {detail}",
+            "SQLite/OPFS 저장에 실패해 변경을 현재 탭 메모리에만 유지해요. 현재 탭 메모리 임시 · 새로고침 시 사라짐: {detail}",
           ),
           messageTone: "error",
           authority: "memory",
@@ -359,7 +359,7 @@ export function StudioVrmPoseMaterialPanel({
     if (!material) {
       setPanelState((current) => ({
         ...current,
-        message: t("studio.vrmPanelStatus.poseMaterial.captureFailed", "현재 캐릭터의 normalized 포즈를 안전하게 읽지 못했습니다."),
+        message: t("studio.vrmPanelStatus.poseMaterial.captureFailed", "현재 캐릭터의 normalized 포즈를 안전하게 읽지 못했어요."),
         messageTone: "error",
       }));
       return;
@@ -370,7 +370,7 @@ export function StudioVrmPoseMaterialPanel({
           legacyStorageSeam ? storageAdapter : inMemoryStorage(panelState.payload),
           material,
         ),
-        `“${material.name}” 소재에 ${material.bones.length}개 본을 저장했습니다.`,
+        `“${material.name}” 소재에 ${material.bones.length}개 본을 저장했어요.`,
       )
     ) {
       setMaterialName("");
@@ -383,7 +383,7 @@ export function StudioVrmPoseMaterialPanel({
     if (!result) {
       setPanelState((current) => ({
         ...current,
-        message: t("studio.vrmPanelStatus.poseMaterial.applyFailed", "포즈 소재 적용에 실패해 캐릭터 상태를 변경하지 않았습니다."),
+        message: t("studio.vrmPanelStatus.poseMaterial.applyFailed", "포즈 소재 적용에 실패해 캐릭터 상태를 변경하지 않았어요."),
         messageTone: "error",
       }));
       return;
@@ -415,7 +415,7 @@ export function StudioVrmPoseMaterialPanel({
           legacyStorageSeam ? storageAdapter : inMemoryStorage(panelState.payload),
           material.id,
         ),
-        `“${material.name}” 소재를 삭제했습니다. 이미 적용된 캐릭터 자세는 유지됩니다.`,
+        `“${material.name}” 소재를 삭제했어요. 이미 적용된 캐릭터 자세는 유지돼요.`,
       )
     ) {
       onMaterialDeleted?.(material.id);
@@ -443,13 +443,13 @@ export function StudioVrmPoseMaterialPanel({
       URL.revokeObjectURL(url);
       setPanelState((current) => ({
         ...current,
-        message: `포즈 소재 ${result.count}개를 canonical JSON으로 내보냈습니다.`,
+        message: `포즈 소재 ${result.count}개를 canonical JSON으로 내보냈어요.`,
         messageTone: "success",
       }));
     } catch {
       setPanelState((current) => ({
         ...current,
-        message: t("studio.vrmPanelStatus.poseMaterial.exportFileFailed", "포즈 소재 파일을 만들지 못했습니다."),
+        message: t("studio.vrmPanelStatus.poseMaterial.exportFileFailed", "포즈 소재 파일을 만들지 못했어요."),
         messageTone: "error",
       }));
     }
@@ -464,7 +464,7 @@ export function StudioVrmPoseMaterialPanel({
       if (file.size > STUDIO_POSE_MATERIAL_LIBRARY_MAX_BYTES) {
         setPanelState((current) => ({
           ...current,
-          message: t("studio.vrmPanelStatus.poseMaterial.importTooLarge", "가져올 JSON이 256 KiB 제한을 초과합니다."),
+          message: t("studio.vrmPanelStatus.poseMaterial.importTooLarge", "가져올 JSON이 256 KiB 제한을 초과해요."),
           messageTone: "error",
         }));
         return;
@@ -477,7 +477,7 @@ export function StudioVrmPoseMaterialPanel({
       );
       const updated = commitMutation(
         result,
-        "검증된 포즈 소재를 기존 라이브러리에 병합했습니다.",
+        "검증된 포즈 소재를 기존 라이브러리에 병합했어요.",
       );
       if (updated && result.ok) {
         const previousById = new Map(
@@ -494,7 +494,7 @@ export function StudioVrmPoseMaterialPanel({
     } catch {
       setPanelState((current) => ({
         ...current,
-        message: t("studio.vrmPanelStatus.poseMaterial.importReadFailed", "포즈 소재 JSON 파일을 읽지 못했습니다."),
+        message: t("studio.vrmPanelStatus.poseMaterial.importReadFailed", "포즈 소재 JSON 파일을 읽지 못했어요."),
         messageTone: "error",
       }));
     } finally {
@@ -514,7 +514,7 @@ export function StudioVrmPoseMaterialPanel({
       </summary>
 
       <p className="mt-1 text-xs leading-relaxed text-fg-3">
-        VRM normalized 55본 회전만 저장해 체형이 다른 캐릭터에도 이식합니다. 높이·표정·캐릭터 회전은 v1 소재에 포함하지 않습니다.
+        VRM normalized 55본 회전만 저장해 체형이 다른 캐릭터에도 이식해요. 높이, 표정, 캐릭터 회전은 v1 소재에 포함하지 않아요.
       </p>
 
       <div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_8rem]">
@@ -548,7 +548,7 @@ export function StudioVrmPoseMaterialPanel({
         disabled={mutationDisabled || !materialName.trim()}
         title={
           mutationDisabled
-            ? "현재 저장소가 읽기 전용이거나 실시간 작업 중입니다."
+            ? "현재 저장소가 읽기 전용이거나 실시간 작업 중이에요."
             : !materialName.trim()
               ? "먼저 포즈 소재 이름을 입력해 주세요."
               : undefined
@@ -561,11 +561,11 @@ export function StudioVrmPoseMaterialPanel({
 
       {disabled ? (
         <p className="mt-2 text-xs leading-relaxed text-warn" role="status">
-          실시간 추적·애니메이션·캡처·관절 드래그가 끝나면 저장하고 적용할 수 있습니다.
+          실시간 추적, 애니메이션, 캡처, 관절 드래그가 끝나면 저장하고 적용할 수 있어요.
         </p>
       ) : null}
       {lockedBoneCount > 0 ? (
-        <p className="mt-1 text-xs text-fg-3">현재 잠금 본 {lockedBoneCount}개는 소재 적용 시 그대로 유지됩니다.</p>
+        <p className="mt-1 text-xs text-fg-3">현재 잠금 본 {lockedBoneCount}개는 소재 적용 시 그대로 유지돼요.</p>
       ) : null}
 
       <div className="mt-3 rounded-lg border border-line/50 bg-card/40 px-2.5 py-2">
@@ -593,7 +593,7 @@ export function StudioVrmPoseMaterialPanel({
           aria-valuetext={`${Math.round(applyStrength * 100)}%`}
         />
         <p className="mt-1 text-xs leading-relaxed text-fg-3">
-          100%는 소재 자세 전체, 0%는 기본 자세에 가깝게 섞입니다. 모든 적용 버튼에 공통으로 쓰입니다.
+          100%는 소재 자세 전체, 0%는 기본 자세에 가깝게 섞여요. 모든 적용 버튼에 공통으로 쓰여요.
         </p>
       </div>
 
@@ -614,7 +614,7 @@ export function StudioVrmPoseMaterialPanel({
           disabled={storageReadOnly || panelState.payload.materials.length === 0 || importing}
           title={
             panelState.payload.materials.length === 0
-              ? "저장된 포즈 소재가 없어 내보낼 수 없습니다."
+              ? "저장된 포즈 소재가 없어 내보낼 수 없어요."
               : undefined
           }
           onClick={handleExport}
@@ -625,7 +625,7 @@ export function StudioVrmPoseMaterialPanel({
         <button
           type="button"
           disabled={mutationDisabled}
-          title={mutationDisabled ? "현재 저장소가 읽기 전용이거나 작업 중입니다." : undefined}
+          title={mutationDisabled ? "현재 저장소가 읽기 전용이거나 작업 중이에요." : undefined}
           onClick={() => fileInputRef.current?.click()}
           className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-45"
         >
@@ -644,7 +644,7 @@ export function StudioVrmPoseMaterialPanel({
 
       {panelState.payload.materials.length === 0 ? (
         <p className="mt-3 rounded-lg border border-dashed border-line/60 bg-card/25 px-3 py-4 text-center text-xs text-fg-3">
-          {t("studio.vrmPanelStatus.poseMaterial.empty", "저장된 범용 포즈 소재가 없습니다.")}
+          {t("studio.vrmPanelStatus.poseMaterial.empty", "저장된 범용 포즈 소재가 없어요.")}
         </p>
       ) : (
         <div className="mt-3 space-y-2">

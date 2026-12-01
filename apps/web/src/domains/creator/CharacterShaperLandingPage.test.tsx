@@ -211,7 +211,7 @@ describe("CharacterShaperLandingPage", () => {
     expect(gestures.map((item) => item.querySelector("span.block")?.textContent)).toEqual([
       "한 손가락으로 끌기",
       "두 손가락 벌리기·오므리기",
-      "아래 카테고리 → 카드 누르기",
+      "아래 카테고리를 고르고 카드 누르기",
       "버튼 길게 누르기",
     ]);
     for (const key of ["1", "0", "⌘Z", "⇧⌘Z", "T", "B", "Esc"]) {
@@ -288,7 +288,7 @@ describe("CharacterShaperLandingPage", () => {
     renderPage("/studio/assets/characters/new?editor=open");
 
     const alert = screen.getByRole("alert");
-    expect(alert.textContent).toContain("3D 편집기를 열 수 없습니다");
+    expect(alert.textContent).toContain("3D 편집기를 열 수 없어요");
     expect(alert.textContent).toContain("WebGL");
     expect(screen.queryByRole("dialog", { name: "원고 캐릭터 편집기" })).toBeNull();
 

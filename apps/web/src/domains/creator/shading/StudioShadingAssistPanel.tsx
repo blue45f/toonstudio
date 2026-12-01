@@ -144,7 +144,7 @@ export function StudioShadingAssistPanel({
       </div>
 
       <p className="text-[11px] leading-relaxed text-fg-3">
-        빛의 방향과 분위기를 고르면 원본을 유지한 채 명암 레이어를 만들어 줍니다.
+        빛의 방향과 분위기를 고르면 원본을 유지한 채 명암 레이어를 만들어 줘요.
       </p>
 
       {/* 8-Direction Compass Buttons */}

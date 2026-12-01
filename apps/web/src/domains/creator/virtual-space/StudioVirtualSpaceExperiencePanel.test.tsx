@@ -15,7 +15,7 @@ describe("StudioVirtualSpaceExperiencePanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "탭 이동" }));
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ controlMode: "tap" }));
     expect(screen.getByText(/57\.0 FPS/u)).toBeTruthy();
-    expect(screen.getByText(/닉네임·채팅·문서 내용/u)).toBeTruthy();
+    expect(screen.getByText(/닉네임, 채팅, 문서 내용/u)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "현재 월드 PNG 저장" }));
     expect(onCapture).toHaveBeenCalledOnce();
   });

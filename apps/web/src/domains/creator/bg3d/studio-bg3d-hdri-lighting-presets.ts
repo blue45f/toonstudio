@@ -52,9 +52,9 @@ export const STUDIO_BG3D_HDRI_LIGHTING_PRESETS: readonly StudioBg3dHdriLightingP
       id: "daylight",
       labelKo: "낮",
       labelEn: "Day",
-      descriptionKo: "맑은 한낮의 직사광선. 형태와 색이 가장 또렷하게 읽힙니다.",
+      descriptionKo: "맑은 한낮의 직사광선. 형태와 색이 가장 또렷하게 읽혀요.",
       descriptionEn: "Bright midday sunlight. Shapes and colors read most clearly.",
-      tooltipKo: "낮 — HDRI 느낌의 한낮 조명. 키 라이트를 위에서 강하게, 그림자는 짧고 선명하게.",
+      tooltipKo: "HDRI 느낌의 한낮 조명이에요. 키 라이트가 위에서 강하게 비추고 그림자는 짧고 선명해요.",
       tooltipEn: "Day — HDRI-style midday lighting. Strong overhead key light, short crisp shadows.",
       swatch: ["#7db9e8", "#ffffff", "#dbe5f0"],
       lighting: {
@@ -90,7 +90,7 @@ export const STUDIO_BG3D_HDRI_LIGHTING_PRESETS: readonly StudioBg3dHdriLightingP
       labelEn: "Twilight",
       descriptionKo: "낮게 깔리는 주황빛 사광선. 감성적인 역광과 긴 그림자.",
       descriptionEn: "Low orange raking light. Emotional backlight and long shadows.",
-      tooltipKo: "황혼 — HDRI 느낌의 노을 조명. 따뜻한 키 라이트를 옆에서 낮게 비춥니다.",
+      tooltipKo: "HDRI 느낌의 노을 조명이에요. 따뜻한 키 라이트를 옆에서 낮게 비춰요.",
       tooltipEn: "Twilight — HDRI-style sunset lighting. Warm low key light from the side.",
       swatch: ["#ff7b00", "#ff9e00", "#4a3b32"],
       lighting: {
@@ -124,9 +124,9 @@ export const STUDIO_BG3D_HDRI_LIGHTING_PRESETS: readonly StudioBg3dHdriLightingP
       id: "night",
       labelKo: "밤",
       labelEn: "Night",
-      descriptionKo: "차가운 달빛과 낮은 환경광. 네온·발광 오브젝트가 돋보입니다.",
+      descriptionKo: "차가운 달빛과 낮은 환경광. 네온·발광 오브젝트가 돋보여요.",
       descriptionEn: "Cold moonlight and low ambient. Neon and emissive objects pop.",
-      tooltipKo: "밤 — HDRI 느낌의 야간 조명. 달빛 키 라이트와 짙은 파란 주변광.",
+      tooltipKo: "HDRI 느낌의 밤 조명이에요. 달빛 키 라이트에 짙은 파란 주변광이 깔려요.",
       tooltipEn: "Night — HDRI-style night lighting. Moonlight key and deep blue ambient.",
       swatch: ["#0d1b2a", "#9db8ff", "#1b263b"],
       lighting: {
@@ -162,7 +162,7 @@ export const STUDIO_BG3D_HDRI_LIGHTING_PRESETS: readonly StudioBg3dHdriLightingP
       labelEn: "Studio",
       descriptionKo: "부드러운 3점 조명. 인물·제품 컷의 표준 스튜디오 세팅.",
       descriptionEn: "Soft three-point lighting. The standard setup for character shots.",
-      tooltipKo: "스튜디오 — HDRI 느낌의 실내 스튜디오 조명. 부드러운 키·필·주변광 3점 구성.",
+      tooltipKo: "HDRI 느낌의 실내 스튜디오 조명이에요. 부드러운 키 라이트, 필 라이트, 주변광으로 비춰요.",
       tooltipEn: "Studio — HDRI-style indoor studio lighting. Soft key/fill/ambient three-point rig.",
       swatch: ["#f4f6fb", "#ffe8d1", "#eee4df"],
       lighting: {

@@ -143,7 +143,7 @@ export function StudioBg3dRoomBuilderPanel({
   return (
     <div>
       <p className="mb-2.5 text-[0.68rem] leading-relaxed text-fg-3">
-        바닥과 벽 4면, 문·창(모양·열림), 천장·몰딩, 가구를 수치로 조정해 방 한 칸을 만듭니다. 씬 템플릿과 달리
+        바닥과 벽 4면, 문·창(모양·열림), 천장·몰딩, 가구를 수치로 조정해 방 한 칸을 만들어요. 씬 템플릿과 달리
         추가하기 전에 크기와 배치를 자유롭게 바꿀 수 있어요.
       </p>
 
@@ -387,7 +387,7 @@ export function StudioBg3dRoomBuilderPanel({
         </div>
         {spec.openings.length === 0 ? (
           <p className="py-1 text-[0.66rem] leading-relaxed text-fg-3">
-            {t("studio.bg3dPanelStatus.roomBuilder.openingsEmpty", "아직 오프닝이 없어요. 문·창을 추가하면 벽이 자동으로 갈라집니다.")}
+            {t("studio.bg3dPanelStatus.roomBuilder.openingsEmpty", "아직 오프닝이 없어요. 문·창을 추가하면 벽이 자동으로 갈라져요.")}
           </p>
         ) : (
           <ul className="space-y-2">
@@ -530,7 +530,7 @@ export function StudioBg3dRoomBuilderPanel({
         </div>
         {spec.furniture.length === 0 ? (
           <p className="py-1 text-[0.66rem] leading-relaxed text-fg-3">
-            테이블·의자·침대·책장·기둥·계단을 방 좌표(m)로 배치할 수 있어요.
+            테이블, 의자, 침대, 책장, 기둥, 계단을 방 좌표(m)로 배치할 수 있어요.
           </p>
         ) : (
           <ul className="space-y-1.5">
@@ -635,7 +635,7 @@ export function StudioBg3dRoomBuilderPanel({
       />
       <p className="mt-1.5 text-[0.64rem] leading-relaxed text-fg-3">
         추가된 방은 일반 도형으로 저장되어 각 벽·가구를 따로 선택해 다듬을 수 있고, Ctrl+Z 한 번에
-        방 전체가 되돌아갑니다.
+        방 전체가 되돌아가요.
       </p>
     </div>
   );

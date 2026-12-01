@@ -202,6 +202,6 @@ describe("native 6패스 복제 경계", () => {
       bg3dLtBundleReference: { kind: "bg3d-sixpass-bundle", bundleId: "bundle-one", renderRevisionId: "revision-one", manifestHash: `sha256:${"b".repeat(64)}`, role: "main-line", elementId: "native-line" } };
     const hook = renderClipboard([native], native.id);
     act(() => { expect(hook.result.current.duplicateSelected()).toBe(false); expect(hook.result.current.cutSelectedElements()).toBe(false); });
-    expect(hook.commit).not.toHaveBeenCalled(); expect(hook.setError).toHaveBeenLastCalledWith(expect.stringContaining("아직 지원하지 않습니다"));
+    expect(hook.commit).not.toHaveBeenCalled(); expect(hook.setError).toHaveBeenLastCalledWith(expect.stringContaining("아직 지원하지 않아요"));
   });
 });

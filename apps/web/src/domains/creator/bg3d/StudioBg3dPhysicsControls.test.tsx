@@ -95,7 +95,7 @@ describe("Studio BG3D physics control quality", () => {
     expect(statusOutput).toContain("describeStudioBg3dPhysicsStatus(physicsPhase, physicsError)");
     expect(statusOutput).not.toContain("physicsProgress * 100");
     expect(background3dSource).toContain(
-      "물리 미리보기 재생이 완료되었습니다. 다시 재생하거나 현재 자세를 적용할 수 있습니다.",
+      "물리 미리보기 재생이 완료됐어요. 다시 재생하거나 현재 자세를 적용할 수 있어요.",
     );
   });
 
@@ -188,10 +188,10 @@ describe("Studio BG3D rig control quality", () => {
     );
     expect(background3dSource).toContain('id="bg3d-rig-bake-disabled-reason"');
     expect(background3dSource).toContain(
-      "물리 미리보기 중에는 포즈로 구울 수 없습니다. 현재 자세를 적용하거나 미리보기를 초기화해 주세요.",
+      "물리 미리보기 중에는 포즈로 구울 수 없어요. 현재 자세를 적용하거나 미리보기를 초기화해 주세요.",
     );
     expect(background3dSource).toContain(
-      "모델 리그를 준비하는 중입니다. 준비가 끝나면 포즈로 구울 수 있습니다.",
+      "모델 리그를 준비하는 중이에요. 준비가 끝나면 포즈로 구울 수 있어요.",
     );
   });
 
@@ -240,10 +240,10 @@ describe("Studio BG3D physics transaction boundary", () => {
     expect(background3dSource).toContain("readonly sourceToken: string;");
     expect(background3dSource).toContain("sourceToken,");
     expect(background3dSource).toContain(
-      "물리 계산 중 장면이 변경되어 오래된 결과를 폐기했습니다. 다시 실행해 주세요.",
+      "물리 계산 중 장면이 변경되어 오래된 결과를 폐기했어요. 다시 실행해 주세요.",
     );
     expect(background3dSource).toContain(
-      "물리 미리보기 시작 뒤 장면이 변경되어 현재 자세를 적용하지 않았습니다.",
+      "물리 미리보기 시작 뒤 장면이 변경되어 현재 자세를 적용하지 않았어요.",
     );
   });
 
@@ -252,7 +252,7 @@ describe("Studio BG3D physics transaction boundary", () => {
     expect(background3dSource).toContain("model.animation !== undefined");
     expect(background3dSource).toContain("(cacheEntry?.metrics.skins ?? 0) > 0");
     expect(background3dSource).toContain(
-      "보이는 리그·애니메이션·모프 모델은 현재 자세와 충돌체가 어긋날 수 있습니다.",
+      "보이는 리그, 애니메이션, 모프 모델은 현재 자세와 충돌체가 어긋날 수 있어요.",
     );
   });
 });

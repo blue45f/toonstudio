@@ -47,7 +47,7 @@ describe("잠재 안료(자체) 비교 항목", () => {
   it("이전 Mixbox 노드의 자체 안료 실행을 알리고 명시적으로 자체 노드로 선택할 수 있다", () => {
     const onSelect = vi.fn();
     render(<StudioPigmentComparison primary="#ffe000" secondary="#0050dc" node="pigment-mixbox" secondaryActive onSelect={onSelect} />);
-    expect(screen.getByRole("note").textContent).toContain("이전 Mixbox 브러시는 자체 잠재 안료로 혼색하며 색 결과가 달라질 수 있습니다");
+    expect(screen.getByRole("note").textContent).toContain("이전 Mixbox 브러시는 자체 잠재 안료로 혼색하며 색 결과가 달라질 수 있어요");
     const button = screen.getByRole("button", { name: "잠재 안료(자체) 선택" });
     expect(button.getAttribute("aria-pressed")).toBe("true");
     expect(onSelect).not.toHaveBeenCalled();

@@ -372,7 +372,7 @@ describe("source-cut comparison in the actual pinned workbench", () => {
     mount(); await openCuts();
     fireEvent.change(screen.getByRole("combobox", { name: "비교할 원본 컷" }), { target: { value: "only-a" } });
     expect(screen.queryByRole("img", { name: "비교본 컷 영역" })).toBeNull();
-    expect(screen.getByText(/삭제 여부는 단정하지 않습니다/u)).toBeTruthy();
+    expect(screen.getByText(/삭제 여부는 단정하지 않아요/u)).toBeTruthy();
     expect(screen.getByRole("img", { name: "기준본 컷 영역" })).toBeTruthy();
     fireEvent.change(screen.getByRole("combobox", { name: "컷을 고를 검수본" }), { target: { value: "right" } });
     expect(screen.queryByRole("img", { name: "기준본 컷 영역" })).toBeNull();
@@ -384,7 +384,7 @@ describe("source-cut comparison in the actual pinned workbench", () => {
     f.read.mockImplementation(async (subject) => ready(subject, [sourceCutPreview(subject, subject === base ? "one" : "two")]));
     mount(); await openCuts();
     expect(screen.queryByRole("img", { name: "비교본 컷 영역" })).toBeNull();
-    expect(screen.getByText(/원본 페이지가 다릅니다/u)).toBeTruthy();
+    expect(screen.getByText(/원본 페이지가 달라요/u)).toBeTruthy();
   });
   it("keeps the selected ID through URL-only renewal but clears it for a different source", async () => {
     mount(); await openCuts();
@@ -400,9 +400,9 @@ describe("source-cut comparison in the actual pinned workbench", () => {
     mount(); await openCuts();
     const image = screen.getByRole("img", { name: "비교본 컷 영역" });
     fireEvent.error(image);
-    expect(screen.getByText("비교본 컷 영역 이미지를 불러오지 못했습니다. 미리보기를 다시 확인하세요.")).toBeTruthy();
+    expect(screen.getByText("비교본 컷 영역 이미지를 불러오지 못했어요. 미리보기를 다시 확인하세요.")).toBeTruthy();
     fireEvent.load(image);
-    expect(screen.queryByText("비교본 컷 영역 이미지를 불러오지 못했습니다. 미리보기를 다시 확인하세요.")).toBeNull();
+    expect(screen.queryByText("비교본 컷 영역 이미지를 불러오지 못했어요. 미리보기를 다시 확인하세요.")).toBeNull();
   });
   it("removes both crops along with full previews when permission is revoked", async () => {
     const revoked = vi.fn(); mount(revoked); await openCuts();

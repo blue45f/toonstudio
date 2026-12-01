@@ -103,7 +103,7 @@ export function MarketSellerDashboard({
     setActionMessage(
       next === "on-sale"
         ? bt("판매를 재개했어요.", "The listing is on sale again.")
-        : bt("판매를 중단했어요. 진행 중인 공동구매가 있어도 새 구매는 막힙니다.", "Sales suspended. New purchases are blocked even if a group buy is open."),
+        : bt("판매를 중단했어요. 진행 중인 공동구매가 있어도 새 구매는 막혀요.", "Sales suspended. New purchases are blocked even if a group buy is open."),
     );
     onChanged();
   };
@@ -140,7 +140,7 @@ export function MarketSellerDashboard({
     });
     setActionMessage(
       result.ok
-        ? bt("공동구매를 취소했어요. 내 예약이 있으면 환불됐고, 다른 참여자 몫은 그 계정 접속 시 환불됩니다.", "Group buy cancelled. Your reservation was refunded; other participants are refunded on their next visit.")
+        ? bt("공동구매를 취소했어요. 내 예약이 있으면 환불됐고, 다른 참여자 몫은 그 계정 접속 시 환불돼요.", "Group buy cancelled. Your reservation was refunded; other participants are refunded on their next visit.")
         : bt("취소할 수 없어요. 이미 종료된 캠페인일 수 있어요.", "Could not cancel. The campaign may already be closed."),
     );
     onChanged();
@@ -449,7 +449,7 @@ export function MarketSellerDashboard({
         </dl>
         <p className="mt-3 text-xs leading-5 text-fg-3">
           {bt(
-            "정산은 이 브라우저의 판매 원장 기록 기준입니다. 포인트 지갑으로의 실제 입금은 서버 정산 계약이 연결될 때 이 기록을 기준으로 처리되며, 지금은 잔액에 가산되지 않습니다.",
+            "정산은 이 브라우저의 판매 원장 기록 기준이에요. 포인트 지갑으로의 실제 입금은 서버 정산 계약이 연결될 때 이 기록을 기준으로 처리되며, 지금은 잔액에 가산되지 않아요.",
             "Settlement figures come from this browser's sales ledger. Actual crediting to the points wallet happens through a server settlement contract once connected; balances are not credited yet.",
           )}
         </p>

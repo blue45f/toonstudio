@@ -5,7 +5,7 @@
 - 진입: Studio **가져오기** 화면(`/studio/import`)의 "원고 이미지 도우미" 구역(`StudioImportIntegratedPage` → `PanelImportEntry`). 새 라우트·서버 API·DB·런타임 의존성은 없다.
 - 범위: 로컬 이미지 한 장(PNG·JPG·WebP)에서 컷 사각형을 찾아 고치고, 690/720px 세로 스트립으로 다시 배열해 Studio 문서의 컷으로 넣거나 PNG 묶음으로 받는다. 그리고 긴 세로 원고 한 장을 4:5 카드(1080×1350) 여러 장으로 잘라 ZIP(PNG)으로 내보낸다. PSD 레이어·여러 장 이어 붙이기·ZIP/CBZ 입력·OCR·말풍선 인식은 포함하지 않는다.
 
-## 한눈에 보기
+## 요약
 
 두 모드 모두 **이 브라우저 안에서만** 처리한다. 이미지는 서버로 보내지 않고, 소스에는 네트워크 호출이 없다(`panel-detect-local-only.test.ts`가 폴더 전체를 정적으로 검사한다). ko·en 이외 언어의 화면 문구를 런타임 번역할 때도 파일 이름·행 번호 같은 사용자 값은 번역 서비스로 나가지 않는다(아래 "접근성과 상태 화면"의 다국어 항목). 시작 전에 "내가 권리를 가진 원고이거나 이용 허락을 받은 원고입니다" 확인이 필요하고, 이 확인은 결과물(Studio 문서의 컷 이미지, ZIP의 안내문·매니페스트)에 기록으로 남는다.
 
@@ -176,7 +176,7 @@ pnpm exec vitest run apps/web/src/domains/creator/panel-detect
 - 경계: `panel-detect-local-only.test.ts`(네트워크 API·외부 주소·Worker 생성 위치·번역 호출의 템플릿 보간), `ui/panel-import-copy.test.ts`(모든 코드가 한글·영문으로 풀림), `ui/panel-import-i18n-contract.test.ts`(소스·사전의 키와 자리표시 일치, 75개 로케일 자산, 생성된 내장 사전, 한국어 조사, `"use no memo"`), `ui/panel-import-translation-privacy.test.tsx`(번역 서비스로 사용자 값이 나가지 않음), `ui/panel-import-styles.test.ts`(라디오 칩의 키보드 포커스 표시)
 - 이미지는 모두 코드로 만든 합성 픽셀(`panel-detect-fixtures.ts`)이다. 바이너리 픽스처와 네트워크 시험은 없다.
 
-## 남은 일 (target — 아직 구현되지 않았다)
+## 남은 일 (target: 아직 구현되지 않았다)
 
 - 실제 브라우저에서의 확인(Worker 번들, 실제 디코딩·캔버스·대용량 이미지, 터치 끌기, 시각 점검)과 실제 스캔 원고 모음으로 측정한 정확도.
 - 여백색 가설의 채택 기준(신뢰도 0.5·0.6·0.1, 후보 3개)과 섬세 민감도의 하향(0.3%, 하한 2px)은 합성 이미지로 정한 값이다. 실제 원고에서 전면 삽화를 가로지르는 흰·검은 띠 하나로 잘못 나누는 비율은 재지 않았다.

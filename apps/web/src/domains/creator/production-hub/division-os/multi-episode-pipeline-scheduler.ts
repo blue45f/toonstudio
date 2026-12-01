@@ -272,7 +272,7 @@ export function simulateStageDelayRipple(
         breachesDeadline: false,
       })),
       riskLevel: "stable",
-      summaryKo: "지연 시뮬레이션 입력이 0시간으로 모든 회차가 정상 버퍼 내입니다.",
+      summaryKo: "지연 시뮬레이션 입력이 0시간으로 모든 회차가 정상 버퍼 내예요.",
       summaryEn: "0h delay injected; all 5 weekly episodes remain inside buffer.",
     };
   }
@@ -290,7 +290,7 @@ export function simulateStageDelayRipple(
       impactedCells: [],
       episodeDeadlineSlips: [],
       riskLevel: "stable",
-      summaryKo: "대상 공정을 찾을 수 없습니다.",
+      summaryKo: "대상 공정을 찾을 수 없어요.",
       summaryEn: "Target stage not found.",
     };
   }

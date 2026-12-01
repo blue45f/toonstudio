@@ -44,22 +44,22 @@ const sourceSlots = new WeakMap<StudioEditableMesh, Float64Array>();
 export function deriveStudioHybridDccTriangleMaterialSlots(mesh: StudioEditableMesh): Float64Array {
   const cached = sourceSlots.get(mesh); if (cached) return cached;
   const planned = planStudioMeshSurface(mesh, STUDIO_MESH_SURFACE_INTERACTIVE_BUDGET, { allowCreaseMetadata: true, topologyPolicy: "editable" });
-  if (!planned.ok) throw new Error(`재질 슬롯의 공통 표면을 읽지 못했습니다. (${planned.issue.code})`);
+  if (!planned.ok) throw new Error(`재질 슬롯의 공통 표면을 읽지 못했어요. (${planned.issue.code})`);
   const result = Float64Array.from(planned.value.triangles, ({ materialSlot }) => materialSlot);
   sourceSlots.set(mesh, result); return result;
 }
 
 export function deriveStudioHybridDccMaterialGroups(slots: Float64Array, indexCount: number) {
-  if (!(slots instanceof Float64Array)) throw new Error("표시 재질 슬롯은 Float64 배열이어야 합니다.");
-  if (indexCount % 3 !== 0 || slots.length * 3 !== indexCount) throw new Error("표시 삼각형과 재질 슬롯 수가 맞지 않습니다.");
+  if (!(slots instanceof Float64Array)) throw new Error("표시 재질 슬롯은 Float64 배열이어야 해요.");
+  if (indexCount % 3 !== 0 || slots.length * 3 !== indexCount) throw new Error("표시 삼각형과 재질 슬롯 수가 맞지 않아요.");
   const materialSlots = [...new Set(slots)].sort((a, b) => a - b);
   const materialIndices = new Map(materialSlots.map((slot, index) => [slot, index]));
   const groups: Array<{ start: number; count: number; materialIndex: number }> = [];
   for (let triangle = 0; triangle < slots.length; triangle += 1) {
     const slot = slots[triangle];
-    if (slot === undefined || !Number.isSafeInteger(slot) || slot < 0) throw new Error("표시 재질 슬롯이 허용 범위를 벗어났습니다.");
+    if (slot === undefined || !Number.isSafeInteger(slot) || slot < 0) throw new Error("표시 재질 슬롯이 허용 범위를 벗어났어요.");
     const materialIndex = materialIndices.get(slot);
-    if (materialIndex === undefined) throw new Error("표시 재질 인덱스가 없습니다.");
+    if (materialIndex === undefined) throw new Error("표시 재질 인덱스가 없어요.");
     const previous = groups.at(-1);
     if (previous?.materialIndex === materialIndex) previous.count += 3;
     else groups.push({ start: triangle * 3, count: 3, materialIndex });
@@ -86,10 +86,10 @@ function presentationSlots(source: Float64Array, bindings: StudioHybridDccToonBi
 export function deriveStudioHybridDccToonAssetProjection(state: StudioHybridDccDocumentState, assetId: string, mesh: StudioEditableMesh, sourceMeshHash: string, triangleCount: number, cached: boolean, preview?: StudioHybridDccToonMaterialPreview, projectedSlots?: Float64Array) {
   const toonMaterials = readStudioHybridDccToonBindings(state, assetId, sourceMeshHash, preview);
   if (!Object.keys(toonMaterials).length) return {};
-  if (cached && !projectedSlots) throw new Error("평가 캐시에 공통 표면의 재질 슬롯 대응이 없습니다.");
+  if (cached && !projectedSlots) throw new Error("평가 캐시에 공통 표면의 재질 슬롯 대응이 없어요.");
   const source = projectedSlots ?? deriveStudioHybridDccTriangleMaterialSlots(mesh);
   if (!(source instanceof Float64Array) || source.length !== triangleCount
-    || source.some((slot) => !Number.isSafeInteger(slot) || slot < 0)) throw new Error("공통 표면의 삼각형과 재질 슬롯 대응이 잘못됐습니다.");
+    || source.some((slot) => !Number.isSafeInteger(slot) || slot < 0)) throw new Error("공통 표면의 삼각형과 재질 슬롯 대응이 잘못됐어요.");
   return { toonMaterials, triangleMaterialSlots: presentationSlots(source, toonMaterials) };
 }
 

@@ -105,14 +105,14 @@ export function CharacterShaperHairAdvancedControls({
       </InspectorSection>
       <InspectorSection
         title="헤어 번들 SpringBone 탄성 · 중력"
-        hint="VRoid처럼 머리카락 가닥의 흔들림 탄성·중력·저항을 실시간으로 조절합니다."
+        hint="VRoid처럼 머리카락 가닥의 흔들림 탄성, 중력, 저항을 실시간으로 조절해요."
         collapsible
         defaultOpen={false}
       >
         <div data-testid="shaper-hair-springbone-controls" className="space-y-2">
           <CharacterRangeControl
             label="탄성 (Stiffness)"
-            hint="값이 클수록 머리카락이 원래 형태로 빠르게 복원됩니다."
+            hint="값이 클수록 머리카락이 원래 형태로 빠르게 복원돼요."
             value={springStiffness}
             min={0.1}
             max={4.0}
@@ -123,7 +123,7 @@ export function CharacterShaperHairAdvancedControls({
           />
           <CharacterRangeControl
             label="중력 (Gravity)"
-            hint="머리카락이 아래로 처지는 무게감입니다."
+            hint="머리카락이 아래로 처지는 무게감이에요."
             value={springGravity}
             min={0}
             max={1.5}
@@ -134,7 +134,7 @@ export function CharacterShaperHairAdvancedControls({
           />
           <CharacterRangeControl
             label="공기 저항 (Drag)"
-            hint="흔들림이 잦아드는 감쇠 속도입니다."
+            hint="흔들림이 잦아드는 감쇠 속도예요."
             value={springDrag}
             min={0.05}
             max={1.0}
@@ -146,7 +146,7 @@ export function CharacterShaperHairAdvancedControls({
           <p role="status" className="text-xs text-fg-3">
             {springUpdatedCount > 0
               ? `실시간 SpringBone 헤어 조인트 ${springUpdatedCount}개 반영됨`
-              : "모델에 VRM SpringBone 헤어 조인트가 있으면 즉시 실시간 반영됩니다."}
+              : "모델에 VRM SpringBone 헤어 조인트가 있으면 즉시 실시간 반영돼요."}
           </p>
         </div>
       </InspectorSection>

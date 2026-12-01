@@ -26,8 +26,8 @@ function fixture({ tone = "warming", visible = false, missing = false, localStat
   const close = dialog.querySelector("button")!;
   const notice = document.createElement("div"); notice.dataset.serviceDegradedBanner = tone;
   notice.textContent = tone === "warming" ? "온라인 기능을 연결하는 중이에요."
-    : tone === "degraded" ? "일부 온라인 기능을 잠시 사용할 수 없습니다."
-      : "온라인 기능이 복구되었습니다.";
+    : tone === "degraded" ? "일부 온라인 기능을 잠시 쓸 수 없어요."
+      : "온라인 기능이 다시 연결됐어요.";
   if (tone === "degraded") {
     const retry = document.createElement("button"); retry.textContent = "다시 확인"; notice.append(retry);
   }

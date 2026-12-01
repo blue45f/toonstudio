@@ -22,7 +22,7 @@ export const LEGAL_DOCUMENTS: readonly LegalDocumentEntry[] = [
     href: "/privacy",
     name: { ko: "개인정보처리방침", en: "Privacy Policy" },
     summary: {
-      ko: "어떤 정보를 왜 처리하는지, 열람·정정·삭제를 요청하는 방법을 안내합니다.",
+      ko: "어떤 정보를 왜 처리하는지, 열람과 정정, 삭제를 요청하는 방법을 안내합니다.",
       en: "What information is processed and why, and how to request access, correction or deletion.",
     },
   },
@@ -49,7 +49,7 @@ export const LEGAL_DOCUMENTS: readonly LegalDocumentEntry[] = [
     href: "/accessibility",
     name: { ko: "접근성", en: "Accessibility" },
     summary: {
-      ko: "키보드·터치·확대·모션 감소까지, 누구나 핵심 작업을 끝낼 수 있게 하는 기준입니다.",
+      ko: "키보드와 터치, 확대, 모션 감소까지 누구나 핵심 작업을 끝낼 수 있게 하는 기준입니다.",
       en: "The baseline that keeps core tasks finishable for everyone — keyboard, touch, zoom and reduced motion.",
     },
   },

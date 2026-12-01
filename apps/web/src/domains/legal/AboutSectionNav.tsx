@@ -42,7 +42,7 @@ const ABOUT_ITEMS: readonly AboutNavItem[] = [
   {
     href: "/about/principles",
     icon: Scale,
-    ko: { label: "제품 원칙", description: "창작 흐름·권리·AI·접근성 기준" },
+    ko: { label: "제품 원칙", description: "창작 흐름과 권리, AI, 접근성의 기준" },
     en: { label: "Product principles", description: "Creative flow, rights, AI and accessibility" },
   },
 ];

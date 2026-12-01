@@ -77,7 +77,7 @@ const waveGradation: StudioFilterGalleryEffectDef = {
   category: "render",
   label: "파형 그라데이션",
   description:
-    "두 색 사이를 되풀이하는 물결 그라데이션을 평행선·동심원·방사선 모양으로 만들어 합성하며, 대비를 올리면 또렷한 줄무늬가 됩니다.",
+    "두 색 사이를 되풀이하는 물결 그라데이션을 평행선·동심원·방사선 모양으로 만들어 합성하며, 대비를 올리면 또렷한 줄무늬가 돼요.",
   references: [
     "ibisPaint X · 평행 그라데이션(Parallel Gradation)",
     "ibisPaint X · 동심원 그라데이션(Concentric Gradation)",

@@ -140,7 +140,7 @@ export function StudioAdvancedAiTools({
             className="grid gap-2"
           >
             <p className="rounded-xl border border-line bg-card/60 px-3 py-2 text-[0.62rem] leading-relaxed text-fg-3">
-              최근 확정한 획을 읽어 후보를 제안하고, 선택한 획만 한 번의 Undo 단위로 추가합니다.
+              최근 확정한 획을 읽어 후보를 제안하고, 선택한 획만 한 번의 Undo 단위로 추가해요.
               원본 획은 자동으로 수정하지 않아요.
             </p>
             <StudioConnectedStrokeProposalPanel />
@@ -154,8 +154,8 @@ export function StudioAdvancedAiTools({
             className="grid gap-2"
           >
             <p className="rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-[0.62rem] leading-relaxed text-fg-2">
-              외부 Hyper3D/Rodin으로 전송되는 개인 키 기능입니다. 공급자 크레딧이 사용될 수 있으며,
-              무료 텍스트 풀이나 다른 유료 모델로 자동 전환하지 않습니다.
+              외부 Hyper3D/Rodin으로 전송되는 개인 키 기능이에요. 공급자 크레딧이 사용될 수 있으며,
+              무료 텍스트 풀이나 다른 유료 모델로 자동 전환하지 않아요.
             </p>
             {client ? (
               <StudioAi3dGenerationPanel
@@ -169,7 +169,7 @@ export function StudioAdvancedAiTools({
                 code={userId ? "not_configured" : "login_required"}
                 message={
                   userId
-                    ? "통합 AI 설정에서 Hyper3D/Rodin 개인 키를 연결하면 텍스트·이미지·멀티뷰 기반 3D 생성과 재질 생성을 사용할 수 있어요."
+                    ? "통합 AI 설정에서 Hyper3D/Rodin 개인 키를 연결하면 텍스트, 이미지, 멀티뷰 기반 3D 생성과 재질 생성을 사용할 수 있어요."
                     : "3D 생성 작업 기록과 결과 자산을 안전하게 보관하려면 먼저 로그인한 뒤 개인 키를 연결하세요."
                 }
               />

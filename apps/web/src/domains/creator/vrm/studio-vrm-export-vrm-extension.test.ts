@@ -63,7 +63,7 @@ describe("buildStudioVrmExportMeta", () => {
       buildStudioVrmExportMeta({ name: "   ", authors: ["a"] }, { imageCount: 0 }),
     );
     expect(error.code).toBe("meta-name-missing");
-    expect(error.message).toContain("모델 이름은 필수입니다");
+    expect(error.message).toContain("모델 이름은 필수예요");
   });
 
   it("fails when authors is empty or contains a blank entry", () => {

@@ -47,7 +47,7 @@ describe("role personalization center contract", () => {
 
   it("keeps recommendations advisory and permissions separate", () => {
     expect(source).toContain("recommendCreatorTeamRoles");
-    expect(source).toContain("자동 배정하거나 접근 권한을 바꾸지 않습니다");
-    expect(source).toContain("팀 접근 권한과 승인 권한은 변경하지 않습니다");
+    expect(source).toContain("자동 배정하거나 접근 권한을 바꾸지 않아요");
+    expect(source).toContain("팀 접근 권한과 승인 권한은 변경하지 않아요");
   });
 });

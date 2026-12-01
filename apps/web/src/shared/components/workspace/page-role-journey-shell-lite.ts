@@ -69,7 +69,7 @@ export const CREATOR_JOURNEY_STAGES: readonly CreatorJourneyStage[] = Object.fre
     stageNumber: 4, stepCode: "04", stageId: "discover-market", circleBadge: "④",
     badgeKo: "④ 탐색·마켓", badgeEn: "4 · Discover & Market",
     shortLabelKo: "탐색·마켓", shortLabelEn: "Discover & Market",
-    subtitleKo: "통합 소재 검색·에셋 마켓·배우기", subtitleEn: "Asset search, market & learn",
+    subtitleKo: "통합 소재 검색·마켓·배우기", subtitleEn: "Asset search, market & learn",
     primaryHref: "/market", accentTone: "market",
   },
   {

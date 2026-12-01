@@ -31,9 +31,9 @@ export interface CreateStudioLayerLiftMediaPipeInferenceLoaderOptions {
 
 function createAbortError(): Error {
   if (typeof DOMException === "function") {
-    return new DOMException("레이어 분석을 취소했습니다.", "AbortError");
+    return new DOMException("레이어 분석을 취소했어요.", "AbortError");
   }
-  const error = new Error("레이어 분석을 취소했습니다.");
+  const error = new Error("레이어 분석을 취소했어요.");
   error.name = "AbortError";
   return error;
 }
@@ -62,7 +62,7 @@ function createBrowserRaster(
       willReadFrequently: false,
     });
     if (!context) {
-      throw new Error("OffscreenCanvas 2D 컨텍스트를 만들 수 없습니다.");
+      throw new Error("OffscreenCanvas 2D 컨텍스트를 만들 수 없어요.");
     }
     writeRgba(context, input);
     return Object.freeze({ source: canvas });
@@ -77,12 +77,12 @@ function createBrowserRaster(
       colorSpace: "srgb",
       willReadFrequently: false,
     });
-    if (!context) throw new Error("캔버스 2D 컨텍스트를 만들 수 없습니다.");
+    if (!context) throw new Error("캔버스 2D 컨텍스트를 만들 수 없어요.");
     writeRgba(context, input);
     return Object.freeze({ source: canvas });
   }
 
-  throw new Error("로컬 전경 분석용 래스터 표면을 만들 수 없습니다.");
+  throw new Error("로컬 전경 분석용 래스터 표면을 만들 수 없어요.");
 }
 
 function modelIdentity(

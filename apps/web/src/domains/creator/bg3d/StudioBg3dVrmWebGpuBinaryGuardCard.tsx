@@ -47,7 +47,7 @@ export interface StudioBg3dVrmWebGpuBinaryGuardCardProps {
  */
 export function StudioBg3dVrmWebGpuBinaryGuardCard({
   disabled = false,
-  disabledReason = "작업대가 읽기 전용 상태여서 포즈와 밀도 설정을 변경할 수 없습니다",
+  disabledReason = "작업대가 읽기 전용 상태여서 포즈와 밀도 설정을 변경할 수 없어요",
   continuityDigestHex = "00000000",
   evaluation,
   onSelectPoseId,

@@ -266,7 +266,7 @@ export function CreatorDirectoryPage() {
         if (controller.signal.aborted) return;
         setResult({
           status: "error",
-          message: cause instanceof Error ? cause.message : t("창작자 목록을 불러오지 못했습니다.", "Could not load the creator list."),
+          message: cause instanceof Error ? cause.message : t("창작자 목록을 불러오지 못했어요.", "Could not load the creator list."),
         });
       });
     return () => controller.abort();
@@ -288,7 +288,7 @@ export function CreatorDirectoryPage() {
         : current);
     } catch (cause) {
       if (controller.signal.aborted) return;
-      setMoreError(cause instanceof Error ? cause.message : t("창작자를 더 불러오지 못했습니다.", "Could not load more creators."));
+      setMoreError(cause instanceof Error ? cause.message : t("창작자를 더 불러오지 못했어요.", "Could not load more creators."));
     } finally {
       if (moreControllerRef.current === controller) {
         moreControllerRef.current = null;
@@ -326,7 +326,7 @@ export function CreatorDirectoryPage() {
           icon={UsersRound}
           eyebrow="CREATOR DIRECTORY"
           title={t("함께 만들 창작자 찾기", "Find creators to build with")}
-          description={t("창작자가 공개하기로 선택한 직무, 전문 분야와 협업 상태만 검색합니다. 작업 모드와 프로젝트 내부 정보는 노출하지 않습니다.", "Searches only the roles, specialties, and collaboration status creators chose to make public. Work modes and internal project information are never exposed.")}
+          description={t("창작자가 공개하기로 선택한 직무, 전문 분야와 협업 상태만 검색해요. 작업 모드와 프로젝트 내부 정보는 노출하지 않아요.", "Searches only the roles, specialties, and collaboration status creators chose to make public. Work modes and internal project information are never exposed.")}
           aside={
             <SectionArt
               image="community"
@@ -451,7 +451,7 @@ export function CreatorDirectoryPage() {
             </div>
             {hasPendingFilters ? (
               <p role="status" className="mt-3 border-t border-line pt-3 text-sm leading-6 text-fg-2">
-                {t("조건을 수정했습니다. 검색을 눌러 결과에 적용하세요.", "Filters changed. Select Search to update the results.")}
+                {t("조건을 수정했어요. 검색을 눌러 결과에 적용하세요.", "Filters changed. Select Search to update the results.")}
               </p>
             ) : null}
           </form>
@@ -463,7 +463,7 @@ export function CreatorDirectoryPage() {
           ) : null}
           <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-fg-2">
             <Sparkles size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
-            {t("공개 동의한 정보만 검색 결과와 프로필에 표시됩니다.", "Only information creators consented to make public is shown in results and profiles.")}
+            {t("공개 동의한 정보만 검색 결과와 프로필에 표시돼요.", "Only information creators consented to make public is shown in results and profiles.")}
           </p>
         </section>
 
@@ -478,7 +478,7 @@ export function CreatorDirectoryPage() {
           // 본 조회 실패는 빈 결과("조건에 맞는 창작자 없음")·이전 조건의 목록과 구분해 결과 자리에서 첫 페이지부터 다시 시도한다.
           <ErrorState
             className="mt-6 p-8"
-            title={t("창작자 목록을 불러오지 못했습니다.", "Could not load the creator list.")}
+            title={t("창작자 목록을 불러오지 못했어요.", "Could not load the creator list.")}
             message={result.message}
             onRetry={() => setRetryNonce((current) => current + 1)}
           />
@@ -487,8 +487,8 @@ export function CreatorDirectoryPage() {
             art="search"
             icon={BriefcaseBusiness}
             className="mt-6"
-            title={t("조건에 맞는 공개 창작자가 없습니다", "No public creators match these filters")}
-            description={t("다른 직무나 전문 분야를 선택하거나 검색어를 줄여 보세요. 찾는 사람이 없다면 협업 게시판에 함께 만들 사람을 구하는 글을 올려 볼 수도 있습니다.", "Try a different role or specialty, or shorten your search term. If the right person is not listed yet, you can also post a collaboration call on the board.")}
+            title={t("조건에 맞는 공개 창작자가 없어요", "No public creators match these filters")}
+            description={t("다른 직무나 전문 분야를 선택하거나 검색어를 줄여 보세요. 찾는 사람이 없다면 협업 게시판에 함께 만들 사람을 구하는 글을 올려 볼 수도 있어요.", "Try a different role or specialty, or shorten your search term. If the right person is not listed yet, you can also post a collaboration call on the board.")}
             primary={{ href: "/collaborate", label: t("협업 게시판에 글 올리기", "Post on the collaboration board") }}
           >
             <button

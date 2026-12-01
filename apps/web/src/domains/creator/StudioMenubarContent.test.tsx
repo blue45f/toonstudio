@@ -488,7 +488,7 @@ describe("StudioMenubarContent", () => {
       />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "에셋 권리 감사" }));
+    fireEvent.click(screen.getByRole("button", { name: "소재 권리 감사" }));
     expect(setAssetRightsAuditOpen).toHaveBeenCalledWith(true);
   });
 
@@ -597,7 +597,7 @@ describe("StudioMenubarContent", () => {
     );
 
     fireEvent.focus(screen.getByRole("button", { name: "전체 화면 드로잉" }));
-    expect(screen.getByRole("tooltip").textContent).toContain("캔버스 작업에 집중");
+    expect(screen.getByRole("tooltip").textContent).toContain("캔버스 작업에만 써요");
 
     view.rerender(
       <StudioToolHintPreferencesProvider mode="compact" touchHoldDelayMs={640} reduceMotion>
@@ -607,7 +607,7 @@ describe("StudioMenubarContent", () => {
       </StudioToolHintPreferencesProvider>
     );
     fireEvent.focus(screen.getByRole("button", { name: "전체 화면 드로잉 종료" }));
-    expect(screen.getByRole("tooltip").textContent).toContain("일반 작업 화면으로 돌아갑니다");
+    expect(screen.getByRole("tooltip").textContent).toContain("보이는 화면으로 돌아가요");
   });
 
   it("keeps the immersive pill compact: document context is sr-only, actions stay reachable", () => {
@@ -841,7 +841,7 @@ describe("StudioMenubarContent", () => {
     const setMenu = vi.fn();
     render(<StudioMenubarContent {...createProps({ setMenu })} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "템플릿·에셋" }));
+    fireEvent.click(screen.getByRole("button", { name: "템플릿·소재" }));
 
     expect(preloadStudioAssetToolPopoverBody).toHaveBeenCalledOnce();
     expect(setMenu).toHaveBeenCalledWith("asset");
@@ -1108,7 +1108,7 @@ describe("StudioMenubarContent", () => {
       "화면 폭 맞춤",
       "작업 내역",
       "명령 바 설정",
-      "템플릿·에셋",
+      "템플릿·소재",
       "말풍선",
       "다운로드 2× PNG · 현재 페이지",
       "내보내기 옵션",

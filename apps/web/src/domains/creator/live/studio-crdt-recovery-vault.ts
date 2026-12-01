@@ -80,7 +80,7 @@ export class StudioCrdtRecoveryDurabilityError extends Error {
   readonly durability = "degraded" as const;
 
   constructor(operation: string, cause: unknown) {
-    super(`CRDT 복구 영속성이 저하되었습니다 (${operation}).`, { cause });
+    super(`CRDT 복구 영속성이 저하됐어요 (${operation}).`, { cause });
     this.name = "StudioCrdtRecoveryDurabilityError";
   }
 }
@@ -368,7 +368,7 @@ function publicEntry(entry: StoredStudioCrdtRecoveryVaultEntry): StudioCrdtRecov
       const parsed = parsePersistedStudioCrdtUpdateRequest(request, {
         expectedWorkId: entry.workId,
       });
-      if (!parsed) throw new Error("CRDT 복구 frontier 업데이트가 손상되었습니다.");
+      if (!parsed) throw new Error("CRDT 복구 frontier 업데이트가 손상됐어요.");
       return parsed;
     }),
     createdAt: entry.createdAt,
@@ -398,7 +398,7 @@ function parseRecoverySqlCandidate(
     new TextEncoder().encode(candidate.payload as string).byteLength !== candidate.payloadBytes
   ) {
     throw new StudioCrdtRecoveryCorruptionError(
-      "CRDT SQLite 복구 행의 구조 또는 byte count가 손상되었습니다.",
+      "CRDT SQLite 복구 행의 구조 또는 byte count가 손상됐어요.",
     );
   }
   let parsed: unknown;
@@ -406,7 +406,7 @@ function parseRecoverySqlCandidate(
     parsed = JSON.parse(candidate.payload as string);
   } catch {
     throw new StudioCrdtRecoveryCorruptionError(
-      "CRDT SQLite 복구 행의 JSON이 손상되었습니다.",
+      "CRDT SQLite 복구 행의 JSON이 손상됐어요.",
     );
   }
   if (
@@ -417,7 +417,7 @@ function parseRecoverySqlCandidate(
     recoverySqlRowKind(parsed) !== candidate.rowKind
   ) {
     throw new StudioCrdtRecoveryCorruptionError(
-      "CRDT SQLite 복구 행의 identity 또는 payload가 손상되었습니다.",
+      "CRDT SQLite 복구 행의 identity 또는 payload가 손상됐어요.",
     );
   }
   return parsed;
@@ -484,7 +484,7 @@ export function createStudioCrdtRecoverySqlitePersistence(
 
 function randomVaultId(): string {
   if (typeof crypto === "undefined" || typeof crypto.randomUUID !== "function") {
-    throw new Error("안전한 CRDT 복구 저장소 식별자를 만들 수 없습니다.");
+    throw new Error("안전한 CRDT 복구 저장소 식별자를 만들 수 없어요.");
   }
   return crypto.randomUUID();
 }
@@ -522,7 +522,7 @@ export class PersistentStudioCrdtRecoveryVault implements StudioCrdtRecoveryVaul
       Number.isSafeInteger(input.recoveryUpdateCount) &&
       input.recoveryUpdateCount > 0
     )) {
-      throw new Error("보존할 CRDT 영구 거절 표식이 잘못되었습니다.");
+      throw new Error("보존할 CRDT 영구 거절 표식이 잘못됐어요.");
     }
     const marker: StudioCrdtPermanentRejectionMarker = {
       scope,
@@ -554,7 +554,7 @@ export class PersistentStudioCrdtRecoveryVault implements StudioCrdtRecoveryVaul
       ...this.markerLatch.list(scope, workId),
     ];
     if (rows.some((row) => !isKnownStoredRow(row))) {
-      throw new Error("CRDT 복구 저장소의 영구 거절 표식이 손상되었습니다.");
+      throw new Error("CRDT 복구 저장소의 영구 거절 표식이 손상됐어요.");
     }
     const markers = new Map<string, StoredStudioCrdtPermanentRejectionMarker>();
     for (const row of rows) {
@@ -574,11 +574,11 @@ export class PersistentStudioCrdtRecoveryVault implements StudioCrdtRecoveryVaul
     const scope = input.scope.trim();
     const workId = input.workId.trim();
     if (!scope || !workId || input.updates.length === 0) {
-      throw new Error("보존할 CRDT 복구 frontier가 없습니다.");
+      throw new Error("보존할 CRDT 복구 frontier가 없어요.");
     }
     const updates = input.updates.map((request) => {
       const parsed = parseStudioCrdtUpdateRequest(request, { expectedWorkId: workId });
-      if (!parsed) throw new Error("CRDT 복구 frontier에 잘못된 업데이트가 있습니다.");
+      if (!parsed) throw new Error("CRDT 복구 frontier에 잘못된 업데이트가 있어요.");
       return parsed;
     });
     return this.#serialize(async () => {
@@ -639,13 +639,13 @@ export class PersistentStudioCrdtRecoveryVault implements StudioCrdtRecoveryVaul
     if (rows.some((row) => !isKnownStoredRow(row))) {
       // Silently dropping a damaged recovery record could make its matching resend row eligible
       // again. Treat any scoped corruption as a terminal read failure so the binding fails closed.
-      throw new Error("CRDT 복구 저장소에 손상된 frontier가 있어 원고를 안전하게 열 수 없습니다.");
+      throw new Error("CRDT 복구 저장소에 손상된 frontier가 있어 원고를 안전하게 열 수 없어요.");
     }
     const entries = rows.filter(isStoredEntry).map(publicEntry);
     const manifests = rows.filter(isStoredManifest);
     const manifestVaultIds = new Set(manifests.map(({ vaultId }) => vaultId));
     if (rows.filter(isStoredChunk).some(({ vaultId }) => !manifestVaultIds.has(vaultId))) {
-      throw new Error("CRDT 복구 frontier manifest가 누락되어 원고를 안전하게 열 수 없습니다.");
+      throw new Error("CRDT 복구 frontier manifest가 누락되어 원고를 안전하게 열 수 없어요.");
     }
     const chunksByVault = new Map<string, StoredStudioCrdtRecoveryChunk[]>();
     for (const chunk of rows.filter(isStoredChunk)) {
@@ -662,7 +662,7 @@ export class PersistentStudioCrdtRecoveryVault implements StudioCrdtRecoveryVaul
         chunks.some((chunk, index) => chunk.chunkIndex !== index) ||
         chunks.reduce((sum, chunk) => sum + chunk.updates.length, 0) !== manifest.updateCount
       ) {
-        throw new Error("CRDT 복구 frontier 조각이 누락되어 원고를 안전하게 열 수 없습니다.");
+        throw new Error("CRDT 복구 frontier 조각이 누락되어 원고를 안전하게 열 수 없어요.");
       }
       entries.push({
         vaultId: manifest.vaultId,
@@ -676,7 +676,7 @@ export class PersistentStudioCrdtRecoveryVault implements StudioCrdtRecoveryVaul
           const parsed = parsePersistedStudioCrdtUpdateRequest(request, {
             expectedWorkId: manifest.workId,
           });
-          if (!parsed) throw new Error("CRDT 복구 frontier 업데이트가 손상되었습니다.");
+          if (!parsed) throw new Error("CRDT 복구 frontier 업데이트가 손상됐어요.");
           return parsed;
         })),
         createdAt: manifest.createdAt,
@@ -697,7 +697,7 @@ export class PersistentStudioCrdtRecoveryVault implements StudioCrdtRecoveryVaul
         value.scope !== scope ||
         value.workId !== workId
       ) {
-        throw new Error("내보낼 CRDT 복구 frontier를 찾지 못했습니다.");
+        throw new Error("내보낼 CRDT 복구 frontier를 찾지 못했어요.");
       }
       if (value.status === "exported") return;
       await this.persistence.put({
@@ -717,10 +717,10 @@ export function createStudioCrdtRecoveryBundle(
   entries: readonly StudioCrdtRecoveryVaultEntry[],
   exportedAt = Date.now()
 ): StudioCrdtRecoveryBundle {
-  if (entries.length === 0) throw new Error("내보낼 CRDT 복구 frontier가 없습니다.");
+  if (entries.length === 0) throw new Error("내보낼 CRDT 복구 frontier가 없어요.");
   const workId = entries[0]?.workId ?? "";
   if (!workId || entries.some((entry) => entry.workId !== workId)) {
-    throw new Error("서로 다른 작품의 CRDT 복구 frontier는 한 파일로 내보낼 수 없습니다.");
+    throw new Error("서로 다른 작품의 CRDT 복구 frontier는 한 파일로 내보낼 수 없어요.");
   }
   return {
     format: "toonstudio-crdt-recovery",
@@ -769,7 +769,7 @@ export async function downloadStudioCrdtRecoveryBundle(options: {
   );
   const bundle = createStudioCrdtRecoveryBundle(entries);
   if (typeof document === "undefined" || typeof URL.createObjectURL !== "function") {
-    throw new Error("이 환경에서는 CRDT 복구 파일을 내려받을 수 없습니다.");
+    throw new Error("이 환경에서는 CRDT 복구 파일을 내려받을 수 없어요.");
   }
   const fileName = studioCrdtRecoveryBundleFileName(options.workId);
   const url = URL.createObjectURL(new Blob([JSON.stringify(bundle, null, 2)], {

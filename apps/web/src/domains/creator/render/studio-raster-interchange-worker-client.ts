@@ -88,15 +88,15 @@ export function createStudioRasterInterchangeModuleWorker(): StudioRasterInterch
 }
 
 function abortError(): Error {
-  if (typeof DOMException === "function") return new DOMException("래스터 작업을 취소했습니다.", "AbortError");
-  const error = new Error("래스터 작업을 취소했습니다.");
+  if (typeof DOMException === "function") return new DOMException("래스터 작업을 취소했어요.", "AbortError");
+  const error = new Error("래스터 작업을 취소했어요.");
   error.name = "AbortError";
   return error;
 }
 
 function workerRequired(operation: "인코딩" | "디코딩"): StudioRasterInterchangeWorkerRequiredError {
   return new StudioRasterInterchangeWorkerRequiredError(
-    `이 래스터 ${operation}은 직접 처리 안전 상한(4MiB, 1,048,576픽셀)을 초과해 Web Worker가 필요합니다.`
+    `이 래스터 ${operation}은 직접 처리 안전 상한(4MiB, 1,048,576픽셀)을 초과해 Web Worker가 필요해요.`
   );
 }
 
@@ -155,13 +155,13 @@ function createWorker(
     worker = factory?.() ?? null;
   } catch {
     throw workerFailure(
-      "래스터 Worker를 생성하지 못했습니다.",
+      "래스터 Worker를 생성하지 못했어요.",
       "StudioRasterInterchangeWorkerError",
     );
   }
   if (!worker) {
     throw workerFailure(
-      "래스터 Worker를 사용할 수 없습니다.",
+      "래스터 Worker를 사용할 수 없어요.",
       "StudioRasterInterchangeWorkerError",
     );
   }
@@ -190,7 +190,7 @@ function workerFailure(message: string, name: string): Error {
 
 function workerProtocolFailure(): Error {
   return workerFailure(
-    "래스터 Worker 응답 프로토콜이 올바르지 않습니다.",
+    "래스터 Worker 응답 프로토콜이 올바르지 않아요.",
     "StudioRasterInterchangeWorkerError",
   );
 }
@@ -246,7 +246,7 @@ async function runStudioRasterInterchangeWorker(
     readyTimer = globalThis.setTimeout(
       () => finish(() => reject(
         workerFailure(
-          "래스터 Worker 준비 시간이 초과되었습니다.",
+          "래스터 Worker 준비 시간이 초과됐어요.",
           "TimeoutError",
         ),
       )),
@@ -261,7 +261,7 @@ async function runStudioRasterInterchangeWorker(
       event.preventDefault?.();
       finish(() => reject(
         workerFailure(
-          "래스터 Worker 실행을 안전하게 완료하지 못했습니다.",
+          "래스터 Worker 실행을 안전하게 완료하지 못했어요.",
           "StudioRasterInterchangeWorkerError",
         ),
       ));
@@ -288,7 +288,7 @@ async function runStudioRasterInterchangeWorker(
           operationTimer = globalThis.setTimeout(() => {
             finish(() => reject(
               workerFailure(
-                "래스터 Worker 처리 시간이 초과되었습니다.",
+                "래스터 Worker 처리 시간이 초과됐어요.",
                 "TimeoutError",
               ),
             ));
@@ -296,7 +296,7 @@ async function runStudioRasterInterchangeWorker(
         } catch {
           finish(() => reject(
             workerFailure(
-              "래스터 Worker 요청을 시작하지 못했습니다.",
+              "래스터 Worker 요청을 시작하지 못했어요.",
               "StudioRasterInterchangeWorkerError",
             ),
           ));
@@ -314,7 +314,7 @@ async function runStudioRasterInterchangeWorker(
       if (response.type === "studio-raster-interchange/failure") {
         finish(() => reject(
           workerFailure(
-            response.error.message || "래스터 Worker가 작업을 완료하지 못했습니다.",
+            response.error.message || "래스터 Worker가 작업을 완료하지 못했어요.",
             response.error.name || "StudioRasterInterchangeWorkerError",
           ),
         ));
@@ -347,7 +347,7 @@ async function runStudioRasterInterchangeWorker(
     worker.onmessageerror = () => {
       finish(() => reject(
         workerFailure(
-          "래스터 Worker 응답을 복제하지 못했습니다.",
+          "래스터 Worker 응답을 복제하지 못했어요.",
           "StudioRasterInterchangeWorkerError",
         ),
       ));
@@ -367,7 +367,7 @@ export async function encodeStudioRasterInterchangeAsync(
     return { execution: "direct", encoded: response.result };
   }
   if (options.executionMode !== "worker") {
-    throw new TypeError("래스터 인코딩 실행 모드가 올바르지 않습니다.");
+    throw new TypeError("래스터 인코딩 실행 모드가 올바르지 않아요.");
   }
   const factory = options.workerFactory === undefined
     ? createStudioRasterInterchangeModuleWorker
@@ -391,7 +391,7 @@ export async function encodeStudioRasterInterchangeAsync(
     options
   );
   if (result.response.type !== "studio-raster-interchange/encode-success") {
-    throw new Error("래스터 Worker가 인코딩 요청에 잘못된 응답을 반환했습니다.");
+    throw new Error("래스터 Worker가 인코딩 요청에 잘못된 응답을 반환했어요.");
   }
   return { execution: "worker", encoded: result.response.result };
 }
@@ -409,7 +409,7 @@ export async function decodeStudioRasterInterchangeAsync(
     return { execution: "direct", decoded: response.result };
   }
   if (options.executionMode !== "worker") {
-    throw new TypeError("래스터 디코딩 실행 모드가 올바르지 않습니다.");
+    throw new TypeError("래스터 디코딩 실행 모드가 올바르지 않아요.");
   }
   const factory = options.workerFactory === undefined
     ? createStudioRasterInterchangeModuleWorker
@@ -431,7 +431,7 @@ export async function decodeStudioRasterInterchangeAsync(
     options
   );
   if (result.response.type !== "studio-raster-interchange/decode-success") {
-    throw new Error("래스터 Worker가 디코딩 요청에 잘못된 응답을 반환했습니다.");
+    throw new Error("래스터 Worker가 디코딩 요청에 잘못된 응답을 반환했어요.");
   }
   return { execution: "worker", decoded: result.response.result };
 }

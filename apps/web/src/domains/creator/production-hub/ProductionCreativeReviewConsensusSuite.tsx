@@ -59,7 +59,7 @@ export function ProductionCreativeReviewConsensusSuite() {
         "Cut Draw-Over Annotation Pins · Version Stack Compare · 5-Department Quorum Consensus",
       )}
       description={bt(
-        "Frame.io의 버전 스택(v1→v2→v3)·C2PA 워터마크 검증과 SyncSketch/ftrack의 컷 좌표 드로오버 핀·부서별 승인 쿼럼을 통합한 크리에이티브 합평 스위트입니다.",
+        "Frame.io의 버전 스택(v1→v2→v3)·C2PA 워터마크 검증과 SyncSketch/ftrack의 컷 좌표 드로오버 핀·부서별 승인 쿼럼을 통합한 크리에이티브 합평 스위트예요.",
         "Creative review suite integrating Frame.io version stacks & C2PA watermark verification with SyncSketch/ftrack cut-coordinate draw-over pins and multi-department signoff quorum.",
       )}
       action={(

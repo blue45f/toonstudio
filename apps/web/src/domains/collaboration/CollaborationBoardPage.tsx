@@ -148,7 +148,7 @@ export function CollaborationBoardPage() {
       <div className="relative">
       <p className="text-xs font-semibold text-white/80">{bt("팀원 모집·협업", "Team hiring & collaboration")}</p>
       <h1 className="mt-3 max-w-3xl text-3xl font-semibold leading-tight tracking-tight text-white sm:text-5xl">{bt("다음 회차, 함께 완성할 사람을 찾으세요", "Find the person to finish the next episode with")}</h1>
-      <p className="mt-4 max-w-2xl text-base leading-8 text-white/80">{bt("콘티부터 선화·채색·배경·3D까지. 팀원 모집, 보조 작업 의뢰, 작업자 포트폴리오를 한곳에서 연결합니다. 공고 등록과 지원은 무료예요.", "From storyboards to line art, color, backgrounds, and 3D. Hire teammates, commission work, and browse portfolios in one place. Posting and applying are free.")}</p>
+      <p className="mt-4 max-w-2xl text-base leading-8 text-white/80">{bt("콘티부터 선화·채색·배경·3D까지. 팀원 모집, 보조 작업 의뢰, 작업자 포트폴리오를 한곳에서 연결해요. 공고 등록과 지원은 무료예요.", "From storyboards to line art, color, backgrounds, and 3D. Hire teammates, commission work, and browse portfolios in one place. Posting and applying are free.")}</p>
       <div className="mt-6 flex flex-wrap gap-3">
         <Link href="/collaborate/new" className={collabPrimary}><Plus size={17} aria-hidden="true" />{bt("모집 글 올리기", "Post a gig")}</Link>
         <a href="#collaboration-results" className={collabButton}><Search size={17} aria-hidden="true" />{bt("공고 둘러보기", "Browse posts")}</a>
@@ -276,7 +276,7 @@ export function CollaborationBoardPage() {
         </div>
         <p data-testid="collaborate-rea-active-vcs-summary" className="mt-2.5 text-[11px] font-medium text-fg-2">
           {bt(
-            `구성 미리보기: ${binaryLockMode === "anchorpoint-perforce" ? "대용량 원본 파일 단독 잠금" : binaryLockMode === "diversion-branch" ? "작업자별 스냅샷 분기·병합" : "세부 직무별 레이어 편집 권한 분리"} · ${proofingMode === "syncsketch-ziflow" ? "컷별 수정 지시 및 승인 확인" : proofingMode === "loupe-onionskin" ? "전·후 레이어 비교 검수" : "다국어 세계관 고유명사 용어집 고정"} · 실제 편집 권한은 프로젝트의 계정·직군·공정 정책을 따릅니다.`,
+            `구성 미리보기: ${binaryLockMode === "anchorpoint-perforce" ? "대용량 원본 파일 단독 잠금" : binaryLockMode === "diversion-branch" ? "작업자별 스냅샷 분기·병합" : "세부 직무별 레이어 편집 권한 분리"} · ${proofingMode === "syncsketch-ziflow" ? "컷별 수정 지시 및 승인 확인" : proofingMode === "loupe-onionskin" ? "전·후 레이어 비교 검수" : "다국어 세계관 고유명사 용어집 고정"} · 실제 편집 권한은 프로젝트의 계정·직군·공정 정책을 따라요.`,
             `Configuration preview: ${binaryLockMode} + ${proofingMode} · Editing access follows the project's account, role and stage policies.`,
           )}
         </p>
@@ -409,7 +409,7 @@ export function CollaborationBoardPage() {
         })}
       </div>
     </section>
-    <div className="mt-10 grid gap-5 lg:grid-cols-2"><CollaborationSafety /><section className="rounded-2xl border border-line bg-panel p-5"><p className="text-xs font-semibold text-accent">{bt("협업에서 제작까지", "From collaboration to production")}</p><h2 className="mt-2 text-lg font-semibold text-fg">{bt("동료를 만나고, 내 작업으로 이어가세요", "Meet collaborators, keep building your own work")}</h2><p className="mt-3 text-sm leading-7 text-fg-2">{bt("갤러리에서 작업 스타일을 확인하고, 공고에서 범위와 조건을 합의하세요. 지원만으로 스튜디오의 비공개 작업 권한이 생기지는 않습니다.", "Check styles in the gallery, agree on scope and terms in posts. Applying doesn't grant private studio access.")}</p><div className="mt-4 flex flex-wrap gap-3"><Link href="/studio" className={collabButton}>{bt("내 작업", "My work")}</Link><Link href="/production" className={collabButton}>{bt("제작 관리", "Production")}</Link><Link href="/market" className={collabButton}>{bt("에셋 마켓", "Asset market")}</Link><Link href="/community" className={collabButton}>{bt("커뮤니티", "Community")}</Link></div></section></div>
+    <div className="mt-10 grid gap-5 lg:grid-cols-2"><CollaborationSafety /><section className="rounded-2xl border border-line bg-panel p-5"><p className="text-xs font-semibold text-accent">{bt("협업에서 제작까지", "From collaboration to production")}</p><h2 className="mt-2 text-lg font-semibold text-fg">{bt("동료를 만나고, 내 작업으로 이어가세요", "Meet collaborators, keep building your own work")}</h2><p className="mt-3 text-sm leading-7 text-fg-2">{bt("갤러리에서 작업 스타일을 확인하고, 공고에서 범위와 조건을 합의하세요. 지원만으로 스튜디오의 비공개 작업 권한이 생기지는 않아요.", "Check styles in the gallery, agree on scope and terms in posts. Applying doesn't grant private studio access.")}</p><div className="mt-4 flex flex-wrap gap-3"><Link href="/studio" className={collabButton}>{bt("내 작업", "My work")}</Link><Link href="/production" className={collabButton}>{bt("제작 관리", "Production")}</Link><Link href="/market" className={collabButton}>{bt("마켓", "Asset market")}</Link><Link href="/community" className={collabButton}>{bt("커뮤니티", "Community")}</Link></div></section></div>
   </Container>;
 }
 function TemplateLinks() {

@@ -115,7 +115,7 @@ describe("Storyworld actual page integration", () => {
     await waitFor(() => expect(saved("work-demo-seed")?.project.title).toBe(STORYWORLD_DEMO_PROJECT.title));
     const diagnosticWrites = localWrite.mock.calls.filter(([storageKey]) => storageKey === "toonstudio:project-diagnostic-source:v1:work-demo-seed");
     expect(diagnosticWrites).toHaveLength(0);
-    expect(screen.getByText(/예시 세계관은 저장했지만 실제 작품 준비도에는 반영하지 않았습니다./)).toBeTruthy();
+    expect(screen.getByText(/예시 세계관은 저장했지만 실제 작품 준비도에는 반영하지 않았어요./)).toBeTruthy();
   });
   it("opens every user-facing analysis surface", async () => {
     await open("work-tabs");
@@ -177,7 +177,7 @@ describe("Storyworld actual page integration", () => {
     await open("work-invalid");
     applySettingsText("{broken");
     // 내부 파서 문구가 아니라 작가가 다음에 할 일을 알려 주는 안내가 나온다.
-    expect(screen.getByRole("alert").textContent).toContain("설정 파일을 읽을 수 없습니다");
+    expect(screen.getByRole("alert").textContent).toContain("설정 파일을 읽을 수 없어요");
     await waitFor(() => expect(saved("work-invalid")?.project.title).toBe(STORYWORLD_DEMO_PROJECT.title));
   });
   it("rejects excessive scene counts before analysis", async () => {
@@ -191,7 +191,7 @@ describe("Storyworld actual page integration", () => {
     await open("work-quota");
     editProject("아직 보관되지 않은 초안");
     expect(await screen.findByText("저장 실패")).toBeTruthy();
-    expect(screen.getByText(/설정을 저장하지 못했습니다\. 지금 고친 내용은 이 화면에만 남아 있으니/)).toBeTruthy();
+    expect(screen.getByText(/설정을 저장하지 못했어요\. 지금 고친 내용은 이 화면에만 남아 있으니/)).toBeTruthy();
     expect(screen.getByText("아직 보관되지 않은 초안")).toBeTruthy();
     expect(saved("work-quota")).toBeNull();
   });
@@ -212,8 +212,8 @@ describe("Storyworld actual page integration", () => {
     db.rows.set(rowKey("work-corrupt"), "{corrupt");
     render(page("work-corrupt"));
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("저장된 설정을 불러오지 못했습니다");
-    expect(alert.textContent).toContain("저장된 내용은 그대로 두었습니다");
+    expect(alert.textContent).toContain("저장된 설정을 불러오지 못했어요");
+    expect(alert.textContent).toContain("저장된 내용은 그대로 뒀어요");
     expect(db.rows.get(rowKey("work-corrupt"))).toBe("{corrupt");
     expect(db.kvSet).not.toHaveBeenCalled();
     expect(screen.queryByRole("navigation", { name: "스토리월드 랩 섹션" })).toBeNull();
@@ -261,7 +261,7 @@ describe("Storyworld settings management layer", () => {
       expect(dojin?.motion).toMatchObject({ reveal: "fade-up", voiceNote: "낮고 느린 톤" });
     });
     // 렌더 연결이 없다는 경계 고지가 화면에 있다.
-    expect(screen.getByText(/렌더에 연결되지 않고 설정 관리용으로만 저장됩니다/)).toBeTruthy();
+    expect(screen.getByText(/렌더에 연결되지 않고 설정 관리용으로만 저장돼요/)).toBeTruthy();
   });
 
   it("board card edit button jumps to the settings tab with that character selected", async () => {
@@ -291,10 +291,10 @@ describe("Storyworld settings management layer", () => {
 
     fireEvent.change(await findUniverseNameField(), { target: { value: "아르카나 유니버스" } });
     fireEvent.click(screen.getByRole("button", { name: "공유 세계관 만들기" }));
-    expect(await screen.findByText(/아직 멤버가 아닙니다/)).toBeTruthy();
+    expect(await screen.findByText(/아직 멤버가 아니에요/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /이 작품을 멤버로 추가/ }));
-    expect(await screen.findByText(/멤버입니다\./)).toBeTruthy();
+    expect(await screen.findByText(/멤버예요\./)).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText("새 공유 요소 이름"), { target: { value: "공유 주인공" } });
     fireEvent.click(screen.getByRole("button", { name: "공유 요소 추가" }));
@@ -337,8 +337,8 @@ describe("Storyworld settings management layer", () => {
     applySettingsText(JSON.stringify(conflicting));
 
     openStoryworldSection("플롯·타임라인", "모순·위험");
-    const conflictText = await screen.findByText(/서로 다른 초기값을 선언했습니다/);
-    expect(screen.getByText(/지식을 사용하지만 장면 참여자에 없습니다/)).toBeTruthy();
+    const conflictText = await screen.findByText(/서로 다른 초기값을 선언했어요/);
+    expect(screen.getByText(/지식을 사용하지만 장면 참여자에 없어요/)).toBeTruthy();
     const conflictCard = conflictText.closest("article");
     expect(conflictCard).not.toBeNull();
     expect(within(conflictCard!).getByText(/vault-open 초기값/)).toBeTruthy();
@@ -348,7 +348,7 @@ describe("Storyworld settings management layer", () => {
     expect((await screen.findByLabelText("라벨") as HTMLInputElement).value).toBe("기억 금고가 열린다");
 
     openStoryworldSection("플롯·타임라인", "모순·위험");
-    const conflictAgain = (await screen.findByText(/서로 다른 초기값을 선언했습니다/)).closest("article")!;
+    const conflictAgain = (await screen.findByText(/서로 다른 초기값을 선언했어요/)).closest("article")!;
     fireEvent.click(within(conflictAgain).getByRole("button", { name: "무시" }));
     fireEvent.change(await within(conflictAgain).findByPlaceholderText(/무시 사유/), { target: { value: "초안 단계라 보류" } });
     fireEvent.click(within(conflictAgain).getByRole("button", { name: "무시 확정" }));

@@ -83,7 +83,7 @@ const EPISODIC_DOCTOR_TABS: readonly {
   {
     id: "multi-episode-canon-memory-vault",
     labelKo: "장편 연재(1~100화) 캐논 볼트",
-    benchmarkBadgeKo: "Sonnet 5.5 · 외형·호칭·떡밥",
+    benchmarkBadgeKo: "Sonnet 5.5 · 외형, 호칭, 떡밥",
   },
   {
     id: "episodic-footwear-floor-contact-stride-lock",
@@ -452,7 +452,7 @@ export function StudioWebtoonEpisodicDoctorPanel({
               컷별 3D 배경 · 소품 배치 & 카메라 렌즈/심도(DoF)/안개 프리셋
             </span>
             <span className="rounded bg-accent/15 px-2 py-0.5 font-bold text-accent">
-              추천 에셋: {bg3dView.recommendedAssetPackKo}
+              추천 소재: {bg3dView.recommendedAssetPackKo}
             </span>
           </div>
           <p className="text-fg-2">{bg3dView.spatialSceneSummaryKo}</p>

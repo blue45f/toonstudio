@@ -88,7 +88,7 @@ describe("daily variation lab", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "선택안 브리프 복사" }));
 
-    expect((await screen.findByRole("alert")).textContent).toContain("클립보드에 복사하지 못했습니다");
+    expect((await screen.findByRole("alert")).textContent).toContain("클립보드에 복사하지 못했어요");
     expect(screen.getAllByRole("button", { name: /변주안 \d 선택/u })).toHaveLength(3);
   });
 });

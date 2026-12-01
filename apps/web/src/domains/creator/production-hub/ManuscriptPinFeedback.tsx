@@ -350,7 +350,7 @@ export function ManuscriptPinFeedback({
             // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 위와 동일: 키보드 포커스를 받아 화살표 키로 패닝할 수 있어야 함
             tabIndex={0}
             aria-label={bt(
-              "원고 뷰어. 핀 꽂기 모드에서 클릭하면 핀이 꽂힙니다. 화살표 키로 화면을 이동할 수 있습니다.",
+              "원고 뷰어. 핀 꽂기 모드에서 클릭하면 핀이 꽂혀요. 화살표 키로 화면을 이동할 수 있어요.",
               "Manuscript viewer. Click in pin placement mode to drop a pin. Use arrow keys to pan.",
             )}
           >

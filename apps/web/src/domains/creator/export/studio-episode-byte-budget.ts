@@ -136,7 +136,7 @@ export function studioEpisodeByteBudgetMessage(budget: StudioEpisodeByteBudget):
   if (budget.episodeOverBytes !== undefined) {
     return `회차 합계 ${total}로 상한 ${limit}를 ${formatStudioByteSize(
       budget.episodeOverBytes
-    )} 넘었어요 — 이 회차는 업로드가 반려될 수 있어요.`;
+    )} 넘었어요. 이 회차는 업로드가 반려될 수 있어요.`;
   }
   return `회차 합계 ${total} / ${limit} (여유 ${formatStudioByteSize(budget.headroomBytes ?? 0)}).`;
 }

@@ -63,7 +63,7 @@ export function QualitySecurityAttestationStrip({
             className="mt-1.5 text-balance break-keep text-xl font-black tracking-tight text-fg sm:text-2xl"
           >
             {showcaseBi(
-              "선언이 아니라 CI·로컬 게이트가 매번 실행하는 6대 무결성 계약",
+              "선언에 그치지 않고 CI와 로컬 게이트가 매번 실행하는 무결성 계약 6가지",
               "6 Repository Integrity Gates Enforced Automatically in Local & CI Checks",
             )}
           </h3>

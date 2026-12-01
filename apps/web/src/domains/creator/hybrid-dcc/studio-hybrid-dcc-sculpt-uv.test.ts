@@ -122,7 +122,7 @@ describe("공유 surface의 UV를 보존하는 Sculpt stroke", () => {
     const after = projected(result.mesh); expect(after.indices).toEqual(before.indices); expect(after.cornerUvs).toEqual(before.cornerUvs);
     const signedAreas = Array.from({ length: after.indices.length / 3 }, (_, triangle) => {
       const points = [0, 1, 2].map((corner) => { const dense = after.indices[triangle * 3 + corner] ?? -1; return [after.positions[dense * 3] ?? NaN, after.positions[dense * 3 + 1] ?? NaN]; });
-      const [a, b, c] = points; if (!a || !b || !c) throw new Error("삼각형이 없습니다.");
+      const [a, b, c] = points; if (!a || !b || !c) throw new Error("삼각형이 없어요.");
       const ax = a[0] ?? NaN, ay = a[1] ?? NaN;
       return (((b[0] ?? NaN) - ax) * ((c[1] ?? NaN) - ay) - ((b[1] ?? NaN) - ay) * ((c[0] ?? NaN) - ax)) / 2;
     });
@@ -139,7 +139,7 @@ describe("공유 surface의 UV를 보존하는 Sculpt stroke", () => {
       expect(result.mesh.uvLayer).toBeUndefined();
       const actual = result.mesh.faces.flatMap((face) => {
         const a = result.mesh.halfEdges[face.he], b = a && result.mesh.halfEdges[a.next], c = b && result.mesh.halfEdges[b.next];
-        if (!a || !b || !c) throw new Error("결과 삼각형이 없습니다."); return [c.vertex, a.vertex, b.vertex];
+        if (!a || !b || !c) throw new Error("결과 삼각형이 없어요."); return [c.vertex, a.vertex, b.vertex];
       });
       expect(actual).toEqual(Array.from(expected));
     }
@@ -205,7 +205,7 @@ describe("공유 surface의 UV를 보존하는 Sculpt stroke", () => {
     const surface = planStudioMeshSurface(source); if (!surface.ok) throw new Error(surface.issue.detail);
     const sourceIds = surface.value.triangles.flatMap(({ cornerHalfEdgeIds }) => [...cornerHalfEdgeIds]);
     expect(result.mesh.uvLayer?.corners.map(({ u, v }) => [u, v])).toEqual(sourceIds.map((id) => {
-      const corner = source.uvLayer?.corners[id]; if (!corner) throw new Error("UV가 없습니다."); return [corner.u, corner.v];
+      const corner = source.uvLayer?.corners[id]; if (!corner) throw new Error("UV가 없어요."); return [corner.u, corner.v];
     }));
     expect(result.mesh.faces.every(({ smooth }) => smooth === false)).toBe(true);
     expect(deriveStudioMeshUvIslands(result.mesh)).toHaveLength(6);

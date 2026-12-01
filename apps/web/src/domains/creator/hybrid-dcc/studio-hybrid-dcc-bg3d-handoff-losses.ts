@@ -37,7 +37,7 @@ export function collectStudioHybridDccBg3dLosses(
         assetId: object.id,
         count: 1,
         resolution: "retained-in-authority",
-        detail: "렌더 가능한 Geometry Authority 또는 지원되는 절차형 bridge가 없어 DCC 원본에 보존했습니다.",
+        detail: "렌더 가능한 Geometry Authority 또는 지원되는 절차형 bridge가 없어 DCC 원본에 보존했어요.",
       });
       continue;
     }
@@ -51,7 +51,7 @@ export function collectStudioHybridDccBg3dLosses(
         assetId: object.id,
         count: 1,
         resolution: "retained-in-authority",
-        detail: `기본 재질 '${safeSceneText(object.materialId, "unknown")}'은 DCC 원본에 보존되고 현재 GLB 파생물에는 베이크하지 않았습니다.`,
+        detail: `기본 재질 '${safeSceneText(object.materialId, "unknown")}'은 DCC 원본에 보존되고 현재 GLB 파생물에는 베이크하지 않았어요.`,
       });
     }
   }
@@ -64,7 +64,7 @@ export function collectStudioHybridDccBg3dLosses(
         shotId: shot.id,
         count: transformCount,
         resolution: "retained-in-authority",
-        detail: "컷별 변형은 DCC 원본에 보존되며 현재 BG3D 파생 장면에는 베이크하지 않습니다.",
+        detail: "컷별 변형은 DCC 원본에 보존되며 현재 BG3D 파생 장면에는 베이크하지 않아요.",
       });
     }
     const materialCount = Object.keys(shot.overrides.material ?? {}).length;
@@ -75,7 +75,7 @@ export function collectStudioHybridDccBg3dLosses(
         shotId: shot.id,
         count: materialCount,
         resolution: "retained-in-authority",
-        detail: "컷별 재질은 DCC 원본에 보존되며 BG3D Shot 스키마 확장 전까지 전송하지 않습니다.",
+        detail: "컷별 재질은 DCC 원본에 보존되며 BG3D Shot 스키마 확장 전까지 전송하지 않아요.",
       });
     }
     const poseCount = Object.keys(shot.overrides.characterPose ?? {}).length;
@@ -86,7 +86,7 @@ export function collectStudioHybridDccBg3dLosses(
         shotId: shot.id,
         count: poseCount,
         resolution: "retained-in-authority",
-        detail: "캐릭터 포즈 override는 DCC 원본에 보존됩니다.",
+        detail: "캐릭터 포즈 override는 DCC 원본에 보존돼요.",
       });
     }
   }
@@ -97,7 +97,7 @@ export function collectStudioHybridDccBg3dLosses(
       severity: "info",
       count: inkCount,
       resolution: "retained-in-authority",
-      detail: "작가 선 보정 delta는 DCC linked-ink 원본에 보존되고 GLB 렌더 파생물에는 포함되지 않습니다.",
+      detail: "작가 선 보정 delta는 DCC linked-ink 원본에 보존되고 GLB 렌더 파생물에는 포함되지 않아요.",
     });
   }
   return losses;

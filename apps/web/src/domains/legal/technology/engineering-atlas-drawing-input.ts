@@ -18,15 +18,15 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
     tagline: t("하드웨어가 준 샘플만 저장하고, 예측 샘플은 미리보기에만 씁니다.", "Only hardware samples are stored; predicted samples are for preview only."),
     background: [
       t(
-        "펜은 1초에 120~240번 위치를 알려 주지만, 브라우저는 화면이 갱신되는 속도(보통 60번)에 맞춰 이 이벤트를 묶어서(coalesce) 한 번에 전달합니다. 묶음만 쓰면 빠르게 그은 곡선이 각져 보입니다. 그래서 ToonStudio 는 묶음을 풀어 중간 점을 모두 되살려 쓰고, 브라우저가 '아마 다음엔 여기'라고 짐작한 점(예측)은 화면에 그리기만 할 뿐 작품에 저장하지 않습니다.",
+        "펜은 1초에 120~240번 위치를 알려 주지만, 브라우저는 화면이 갱신되는 속도(보통 60번)에 맞춰 이 이벤트를 묶어서(coalesce) 한 번에 전달합니다. 묶음만 쓰면 빠르게 그은 곡선이 각져 보입니다. 그래서 ToonStudio는 묶음을 풀어 중간 점을 모두 되살려 쓰고, 브라우저가 '아마 다음엔 여기'라고 짐작한 점(예측)은 화면에 그리기만 할 뿐 작품에 저장하지 않습니다.",
         "A pen reports its position 120 to 240 times a second, but the browser batches (coalesces) those events to match the screen refresh, usually 60 per second. Using only the batch makes fast curves look angular. ToonStudio unpacks each batch to recover every intermediate point, and points the browser merely guesses (predictions) are drawn on screen but never saved into the artwork.",
       ),
       t(
-        "한 번의 pointermove 에서 getCoalescedEvents() 로 하드웨어 샘플을 꺼내 브라우저가 준 순서 그대로 씁니다. 시간순으로 다시 정렬하지 않는 이유는 정밀도가 낮은 타이머에서는 같은 시각이 흔해서, 정렬하면 오히려 선이 꺾이기 때문입니다. 직전 전달분과 겹치는 앞부분은 KMP 문자열 일치 알고리즘으로 걸러 같은 점이 두 번 들어가지 않게 하고, 압력·기울기·회전·접촉 크기는 범위를 검사해 이상한 값은 사유와 함께 거절합니다.",
+        "한 번의 pointermove에서 getCoalescedEvents()로 하드웨어 샘플을 꺼내 브라우저가 준 순서 그대로 씁니다. 시간순으로 다시 정렬하지 않는 이유는 정밀도가 낮은 타이머에서는 같은 시각이 흔해서, 정렬하면 오히려 선이 꺾이기 때문입니다. 직전 전달분과 겹치는 앞부분은 KMP 문자열 일치 알고리즘으로 걸러 같은 점이 두 번 들어가지 않게 하고, 압력, 기울기, 회전, 접촉 크기는 범위를 검사해 이상한 값은 사유와 함께 거절합니다.",
         "From each pointermove the code takes the hardware samples via getCoalescedEvents() and keeps the browser's delivery order. It does not re-sort by time, because low-precision timers often produce equal timestamps and sorting would kink the line. The prefix that overlaps the previous delivery is removed with the KMP string-matching algorithm so no point enters twice, and pressure, tilt, rotation and contact size are range-checked, with bad values rejected and a reason recorded.",
       ),
       t(
-        "대안과 선택: pointerrawupdate(묶기 전 이벤트)는 더 일찍 오지만 처리된 스트림과 주기가 달라 두 경로가 같은 픽셀을 소유하게 될 수 있어 영구 잉크에는 쓰지 않고, 펜이 닿아 있는 동안 커서·가이드·임시 잉크 미리보기 같은 화면 전용 표시에만 씁니다. 예측은 펜에서만, 브라우저가 getPredictedEvents 를 지원하고 '움직임 줄이기' 설정이 꺼져 있을 때만 켭니다(마우스·터치는 손바닥·스크롤 동작을 검증하기 전까지 제외). 예측이 틀려도 영구 표면은 추가만 되므로 이미 확정된 픽셀은 지워지지 않습니다.",
+        "대안과 선택: pointerrawupdate(묶기 전 이벤트)는 더 일찍 오지만 처리된 스트림과 주기가 달라 두 경로가 같은 픽셀을 소유하게 될 수 있어 영구 잉크에는 쓰지 않고, 펜이 닿아 있는 동안 커서, 가이드, 임시 잉크 미리보기 같은 화면 전용 표시에만 씁니다. 예측은 펜에서만, 브라우저가 getPredictedEvents를 지원하고 '움직임 줄이기' 설정이 꺼져 있을 때만 켭니다(마우스·터치는 손바닥·스크롤 동작을 검증하기 전까지 제외). 예측이 틀려도 영구 표면은 추가만 되므로 이미 확정된 픽셀은 지워지지 않습니다.",
         "Alternatives and choices: pointerrawupdate (events before batching) arrives earlier, but its cadence differs from the processed stream and two paths could end up owning the same pixels, so it is not used for permanent ink; while the pen is in contact it only drives screen-only visuals such as the cursor, the guide and a temporary ink preview. Prediction is enabled only for pens, only when the browser supports getPredictedEvents and the reduced-motion preference is off (mouse and touch are excluded until palm and scroll behavior is verified). If a guess is wrong, the permanent surface only ever grows, so no confirmed pixel is erased.",
       ),
       t(
@@ -45,7 +45,7 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
       title: t("입력 채널 두 갈래", "Two input channels"),
       caption: t("브라우저가 묶어 준 이벤트에서 '진짜 점'만 문서로, '짐작한 점'은 화면으로만 보냅니다.", "From each batched event, real points go to the document and guessed points go to the screen only."),
       alt: t(
-        "펜 입력이 pointermove 이벤트로 도착하면 두 갈래로 나뉩니다. 위쪽은 getCoalescedEvents 로 복원한 하드웨어 샘플이 중복 제거를 거쳐 획에 저장되고, 아래쪽은 getPredictedEvents 의 예측 샘플이 임시 꼬리 표면을 거쳐 화면 미리보기에만 쓰입니다.",
+        "펜 입력이 pointermove 이벤트로 도착하면 두 갈래로 나뉩니다. 위쪽은 getCoalescedEvents로 복원한 하드웨어 샘플이 중복 제거를 거쳐 획에 저장되고, 아래쪽은 getPredictedEvents의 예측 샘플이 임시 꼬리 표면을 거쳐 화면 미리보기에만 쓰입니다.",
         "Pen input arrives as a pointermove event and splits in two. The upper branch restores hardware samples with getCoalescedEvents, removes duplicates and stores them in the stroke; the lower branch sends predicted samples from getPredictedEvents through a temporary tail surface to the on-screen preview only.",
       ),
       nodes: [
@@ -85,7 +85,7 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
       {
         feature: t("캔버스 편집기 · 획 저장(압력·기울기)", "Canvas editor · stroke storage (pressure, tilt)"),
         role: t(
-          "압력·기울기·회전·접촉 크기·시각을 채널별 배열로 저장하고, 예측 샘플과 기기 식별자는 저장하지 않습니다.",
+          "압력, 기울기, 회전, 접촉 크기·시각을 채널별 배열로 저장하고, 예측 샘플과 기기 식별자는 저장하지 않습니다.",
           "Stores pressure, tilt, rotation, contact size and time as per-channel arrays; predicted samples and device identifiers are never stored.",
         ),
         paths: ["apps/web/src/domains/creator/studio-element-model.ts#DrawEl"],
@@ -131,7 +131,7 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
             "}",
           ].join("\n"),
           [
-            "직전 전달분의 꼬리와 겹치는 앞부분은 '재전송'이므로 버리고 새 샘플만 남긴다.",
+            "직전 전달분의 꼬리와 겹치는 앞부분은 '재전송'이므로 버리고 새 샘플만 남깁니다.",
             "하드웨어 샘플 → 문서에 저장",
             "예측 샘플 → 미리보기 전용(저장 금지)",
           ],
@@ -142,7 +142,7 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
           ],
         ),
         explain: t(
-          "한 번의 pointermove 에서 하드웨어 샘플(commit)과 예측 샘플(preview)을 갈라 돌려주고, 직전 전달분의 꼬리와 겹치는 앞부분은 건너뜁니다. 제품 코드는 같은 일을 KMP 로 하며 직전 128샘플까지만 비교합니다.",
+          "한 번의 pointermove에서 하드웨어 샘플(commit)과 예측 샘플(preview)을 갈라 돌려주고, 직전 전달분의 꼬리와 겹치는 앞부분은 건너뜁니다. 제품 코드는 같은 일을 KMP로 하며 직전 128샘플까지만 비교합니다.",
           "One pointermove is split into hardware samples (commit) and predicted samples (preview), and the prefix that overlaps the previous delivery is skipped. The product code does the same with KMP and compares at most the last 128 samples.",
         ),
         verify: "types",
@@ -167,36 +167,36 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
       ),
       questions: [
         {
-          question: t("예측이 틀리면 선이 이상해지지 않나요?", "Doesn't a wrong prediction distort the line?"),
+          question: t("예측이 틀리면 선이 이상해지지 않습니까?", "Doesn't a wrong prediction distort the line?"),
           answer: t(
             "예측 꼬리는 영구 표면과 물리적으로 다른 임시 표면에만 그려지고 다음 프레임에 통째로 교체됩니다. 영구 표면은 추가만 가능해서, 틀려도 확정된 픽셀은 하나도 바뀌지 않습니다.",
             "The predicted tail is drawn on a physically separate temporary surface and replaced wholesale on the next frame. The permanent surface can only grow, so a wrong guess never changes a confirmed pixel.",
           ),
         },
         {
-          question: t("pointerrawupdate 를 쓰면 더 빠르지 않나요?", "Wouldn't pointerrawupdate be faster?"),
+          question: t("pointerrawupdate를 쓰면 더 빠르지 않습니까?", "Wouldn't pointerrawupdate be faster?"),
           answer: t(
-            "처리된 pointermove 와 주기가 달라 같은 픽셀을 두 경로가 소유하게 될 수 있어서, 영구 잉크에는 쓰지 않습니다. 대신 펜이 닿아 있는 동안만 커서·가이드와 임시 잉크 미리보기처럼 화면 전용 표시에 씁니다. 잉크의 권위는 처리된 pointermove(묶음을 푼 샘플) 쪽에만 있습니다.",
+            "처리된 pointermove와 주기가 달라 같은 픽셀을 두 경로가 소유하게 될 수 있어서, 영구 잉크에는 쓰지 않습니다. 대신 펜이 닿아 있는 동안만 커서·가이드와 임시 잉크 미리보기처럼 화면 전용 표시에 씁니다. 잉크의 권위는 처리된 pointermove(묶음을 푼 샘플) 쪽에만 있습니다.",
             "Its cadence differs from the processed pointermove stream, so two paths could own the same pixels; it is not used for permanent ink. Instead, only while the pen is touching the screen, it drives screen-only visuals such as the cursor, the guide and a temporary ink preview. Ink authority lies solely with the processed pointermove stream (the unpacked batch).",
           ),
         },
         {
-          question: t("모든 브라우저에서 예측이 되나요?", "Does prediction work in every browser?"),
+          question: t("모든 브라우저에서 예측이 됩니까?", "Does prediction work in every browser?"),
           answer: t(
-            "코드는 getPredictedEvents 를 기능 감지한 뒤에만 켭니다. 브라우저별 지원 현황은 이 카드에서 확인하지 못했으니 발표 직전에 caniuse 로 확인하세요.",
+            "코드는 getPredictedEvents를 기능 감지한 뒤에만 켭니다. 브라우저별 지원 현황은 이 카드에서 확인하지 못했으니 발표 직전에 caniuse로 확인하십시오.",
             "The code enables it only after feature-detecting getPredictedEvents. Per-browser support was not verified for this card, so check caniuse right before presenting.",
           ),
         },
         {
-          question: t("기기 식별자 같은 개인정보를 저장하나요?", "Does it store personal data such as device identifiers?"),
+          question: t("기기 식별자 같은 개인정보를 저장합니까?", "Does it store personal data such as device identifiers?"),
           answer: t(
-            "pointerId 는 지금 진행 중인 입력 줄기를 가리킬 뿐 기기 식별자가 아닙니다. 계약에 벤더 전용 필드나 영구 기기 ID 가 없다고 코드 주석에 명시돼 있습니다.",
+            "pointerId는 지금 진행 중인 입력 줄기를 가리킬 뿐 기기 식별자가 아닙니다. 계약에 벤더 전용 필드나 영구 기기 ID가 없다고 코드 주석에 명시돼 있습니다.",
             "pointerId only names the active input stream and is not a device identifier. A code comment states that the contract has no vendor-specific fields or persistent device ID.",
           ),
         },
       ],
       pitfall: t(
-        "desynchronized 는 '요청'일 뿐 실제 적용 여부는 브라우저와 기기마다 다릅니다. 지연을 몇 ms 줄였다는 식의 수치는 이 카드에서 확인한 적이 없으니 말하지 마세요.",
+        "desynchronized는 '요청'일 뿐 실제 적용 여부는 브라우저와 기기마다 다릅니다. 지연을 몇 ms 줄였다는 식의 수치는 이 카드에서 확인한 적이 없으니 말하면 안 됩니다.",
         "desynchronized is a request; whether it is honored differs per browser and device. No latency saving in milliseconds was verified for this card, so do not quote one.",
       ),
     },
@@ -216,11 +216,11 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
     tagline: t("떨림은 지우되, 펜을 너무 늦게 따라오지는 않게 지연을 숫자로 약속합니다.", "Removes shake without lagging far behind the pen, with latency promised in numbers."),
     background: [
       t(
-        "손떨림 보정은 '부드러움'과 '반응 속도'를 맞바꾸는 장치입니다. 점들을 평균 내면 떨림은 줄지만 선이 펜 끝을 늦게 따라오고(고무줄을 단 느낌), 샘플이 불규칙하게 도착하면 같은 보정 값이라도 기기마다 지연이 달라집니다. ToonStudio 는 필터가 샘플 도착 간격과 무관하게 같은 지연을 내도록 시간 기준으로 설계했습니다.",
+        "손떨림 보정은 '부드러움'과 '반응 속도'를 맞바꾸는 장치입니다. 점들을 평균 내면 떨림은 줄지만 선이 펜 끝을 늦게 따라오고(고무줄을 단 느낌), 샘플이 불규칙하게 도착하면 같은 보정 값이라도 기기마다 지연이 달라집니다. ToonStudio는 필터가 샘플 도착 간격과 무관하게 같은 지연을 내도록 시간 기준으로 설계했습니다.",
         "Hand-shake correction trades smoothness against responsiveness. Averaging points removes shake but makes the line trail the pen tip like a rubber band, and when samples arrive irregularly the same setting gives a different lag on each device. ToonStudio designs its filters around time, so the lag stays the same whatever the sample interval.",
       ),
       t(
-        "보정 강도(0~10)에는 세 가지 모드가 있습니다. 고정 주기(standard)는 적격 브러시에서 강도가 0보다 크면 5ms 마다 여러 단의 필터를 돌리고(0이면 보정 없이 받습니다), 속도 적응(adaptive, 알 수 없는 값일 때의 기본)은 느린 선은 더 안정시키고 빠른 플릭은 지연을 줄이며, 정밀 추적(precision)은 펜 끝을 가상의 끈이 따라오게 합니다. 시간 상수 8 + 4.8×강도(ms)(강도 10이면 56ms)는 속도 적응 등이 쓰는 시간 정규화 지수평활의 곡선이고, 5ms 캐스케이드는 이 곡선에 가깝게 맞춘 별도 필터입니다. 지수평활은 샘플 사이를 직선으로 보고 1차 저역통과 필터의 해를 정확히 적분해 60·120·240Hz 에서도 같은 지연이 나옵니다.",
+        "보정 강도(0~10)에는 세 가지 모드가 있습니다. 고정 주기(standard)는 적격 브러시에서 강도가 0보다 크면 5ms마다 여러 단의 필터를 돌리고(0이면 보정 없이 받습니다), 속도 적응(adaptive, 알 수 없는 값일 때의 기본)은 느린 선은 더 안정시키고 빠른 플릭은 지연을 줄이며, 정밀 추적(precision)은 펜 끝을 가상의 끈이 따라오게 합니다. 시간 상수 8 + 4.8×강도(ms)(강도 10이면 56ms)는 속도 적응 등이 쓰는 시간 정규화 지수평활의 곡선이고, 5ms 캐스케이드는 이 곡선에 가깝게 맞춘 별도 필터입니다. 지수평활은 샘플 사이를 직선으로 보고 1차 저역통과 필터의 해를 정확히 적분해 60, 120, 240Hz에서도 같은 지연이 나옵니다.",
         "Correction strength (0 to 10) has three modes. Fixed-rate (standard) runs a multi-stage filter every 5 ms on eligible brushes when strength is above 0 (at 0 input is taken as is); speed-adaptive (adaptive, the default for unknown values) stabilizes slow lines more and cuts lag for fast flicks; precision lets a virtual string trail the pen tip. The time constant 8 + 4.8 x strength ms (56 ms at strength 10) is the curve of the time-normalized exponential smoothing used by speed-adaptive and similar paths, and the 5 ms cascade is a separate filter tuned to track that curve closely. The smoothing treats input between samples as a straight line and integrates the first-order low-pass exactly, giving the same lag at 60, 120 and 240 Hz.",
       ),
       t(
@@ -228,7 +228,7 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
         "The thin-pen list (nine brush ids registered in code, such as liner and technical pen) goes through a One Euro filter when the mode is fixed-rate (standard) and strength is 0. When you draw slowly it lowers the cutoff frequency to remove shake, and as speed rises it raises the cutoff to remove lag. At strength above 0, or with the default (speed-adaptive, strength 3), a 5 ms cascade or speed-adaptive smoothing is used instead. When the pen lifts, the endpoint is flushed so the output catches up to the real last point and the saved stroke never ends shorter than the pen.",
       ),
       t(
-        "이미 내보낸 구간은 새 샘플이 와도 고쳐 쓰지 않는 append-only 구조라 선이 뒤늦게 출렁이지 않습니다. 한계는 분명합니다. 보정이 셀수록 선은 펜을 늦게 따라옵니다. 옛 캐스케이드(20단, 90% 응답 약 535ms)는 '고무줄 느낌'이어서 단계당 응답 하한을 두어 최악 응답을 약 125ms 로 제한했습니다(코드 주석 기준).",
+        "이미 내보낸 구간은 새 샘플이 와도 고쳐 쓰지 않는 append-only 구조라 선이 뒤늦게 출렁이지 않습니다. 한계는 분명합니다. 보정이 셀수록 선은 펜을 늦게 따라옵니다. 옛 캐스케이드(20단, 90% 응답 약 535ms)는 '고무줄 느낌'이어서 단계당 응답 하한을 두어 최악 응답을 약 125ms로 제한했습니다(코드 주석 기준).",
         "Output already emitted is never rewritten when new samples arrive (append-only), so the line does not wobble after the fact. The limit is plain: the stronger the correction, the later the line follows the pen. The old cascade (20 stages, about 535 ms to 90%) felt like a rubber band, so a per-stage floor now caps the slowest response near 125 ms (per code comments).",
       ),
     ],
@@ -343,7 +343,7 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
             "}",
           ].join("\n"),
           [
-            "샘플 간격(dt)과 무관한 1차 저역통과: 60/120/240Hz 에서 같은 지연을 낸다.",
+            "샘플 간격(dt)과 무관한 1차 저역통과: 60/120/240Hz에서 같은 지연을 냅니다.",
             "구간 안에서 입력이 직선으로 움직였다고 보고 적분한 항",
             "보정 강도 10 → 시정수 56ms",
             "입력: 1px/ms 등속 직선 이동",
@@ -356,7 +356,7 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
           ],
         ),
         explain: t(
-          "dt 보정 alpha 를 곱하는 흔한 방식은 계단식(zero-order hold)이라 주사율마다 지연이 달라집니다. 구간 입력을 직선으로 적분하면 세 주사율 모두 약 55.99px 로 같은 지연이 나옵니다(Node 로 실행해 확인한 값).",
+          "dt 보정 alpha를 곱하는 흔한 방식은 계단식(zero-order hold)이라 주사율마다 지연이 달라집니다. 구간 입력을 직선으로 적분하면 세 주사율 모두 약 55.99px로 같은 지연이 나옵니다(Node로 실행해 확인한 값).",
           "The common alpha-times-dt approach is a staircase (zero-order hold), so lag differs per rate. Integrating the input as a straight line gives the same lag of about 55.99 px at all three rates (checked by running it in Node).",
         ),
         verify: "types",
@@ -390,11 +390,11 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
             "  };",
             "}",
           ].join("\n"),
-          ["속도(px/초)", "빠를수록 컷오프를 올려 지연을 줄인다"],
+          ["속도(px/초)", "빠를수록 컷오프를 올려 지연을 줄입니다"],
           ["speed in px per second", "faster movement raises the cutoff and cuts lag"],
         ),
         explain: t(
-          "느릴 때는 컷오프가 최솟값(0.95Hz)에 머물러 떨림을 강하게 지우고, 빨라지면 beta 만큼 컷오프가 올라 선이 펜을 바로 따라옵니다. 제품은 x·y 가 하나의 속도 컷오프를 공유합니다(축마다 다르면 곡선이 일그러지므로).",
+          "느릴 때는 컷오프가 최솟값(0.95Hz)에 머물러 떨림을 강하게 지우고, 빨라지면 beta만큼 컷오프가 올라 선이 펜을 바로 따라옵니다. 제품은 x·y가 하나의 속도 컷오프를 공유합니다(축마다 다르면 곡선이 일그러지므로).",
           "When slow the cutoff stays at its minimum (0.95 Hz) and wipes out shake; as speed rises, beta lifts the cutoff so the line follows the pen at once. The product shares one speed-derived cutoff between x and y so curves are not deformed.",
         ),
         verify: "types",
@@ -418,29 +418,29 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
       ),
       questions: [
         {
-          question: t("보정을 높이면 선이 늦게 따라오지 않나요?", "Doesn't stronger correction make the line lag?"),
+          question: t("보정을 높이면 선이 늦게 따라오지 않습니까?", "Doesn't stronger correction make the line lag?"),
           answer: t(
             "맞습니다. 그래서 속도 적응 모드는 빠른 플릭에서 지연을 줄이고, 공간 지연에 2px + 0.75px×강도의 예산을 둡니다. 설정 화면에는 지연 설명 문구도 함께 보여 줍니다.",
             "Yes. That is why speed-adaptive mode cuts lag on fast flicks and bounds spatial lag with a budget of 2 px + 0.75 px x strength. The settings UI also shows a latency description.",
           ),
         },
         {
-          question: t("왜 모드가 세 개나 되나요?", "Why three modes?"),
+          question: t("왜 모드가 세 개나 됩니까?", "Why three modes?"),
           answer: t(
             "쓰는 목적이 달라서입니다. 즉시 반응(고정 주기 0), 일반 스케치(속도 적응), 긴 선화(정밀 추적)에 각각 맞춥니다.",
             "The purposes differ: instant response (fixed-rate at 0), general sketching (speed-adaptive) and long line art (precision).",
           ),
         },
         {
-          question: t("Google Ink 같은 외부 라이브러리를 쓰나요?", "Does it rely on an external library such as Google Ink?"),
+          question: t("Google Ink 같은 외부 라이브러리를 씁니까?", "Does it rely on an external library such as Google Ink?"),
           answer: t(
-            "라이브 보정 경로는 자체 구현(위 세 모드와 One Euro)이고, 정밀 추적만 lazy-brush 를 씁니다. Google Ink 계열 WASM(잉크 메시)은 라이브 보정과는 별개의 미리보기 레인입니다.",
+            "라이브 보정 경로는 자체 구현(위 세 모드와 One Euro)이고, 정밀 추적만 lazy-brush를 씁니다. Google Ink 계열 WASM(잉크 메시)은 라이브 보정과는 별개의 미리보기 레인입니다.",
             "The live correction path is our own code (the three modes plus One Euro); only precision mode uses lazy-brush. The Google Ink family WASM (ink mesh) is a preview lane separate from live correction.",
           ),
         },
       ],
       pitfall: t(
-        "용어집의 'ema/spring 두 모드'는 2D 편집기가 아니라 브러시 플랫폼 패키지의 배치 커널 이야기입니다. 편집기 라이브 경로의 모드는 세 개입니다. 코드의 가는 펜 목록 9종 중 7종(fineliner·ballpoint·liner·gel-pen·glass-pen·technical-pen·mapping-pen)은 브러시 격리 원장에 올라 지금 선택기에 보이지 않고, g-pen·dip-pen 은 현재 프리셋 id 와 일치하지 않습니다(G펜 프리셋의 id 는 gpen). 'G펜에 One Euro 를 쓴다'고 말하지 마세요. 다른 앱과의 지연 비교 수치는 이 카드에서 확인하지 못했습니다.",
+        "용어집의 'ema/spring 두 모드'는 2D 편집기가 아니라 브러시 플랫폼 패키지의 배치 커널 이야기입니다. 편집기 라이브 경로의 모드는 세 개입니다. 코드의 가는 펜 목록 9종 중 7종(fineliner, ballpoint, liner, gel-pen, glass-pen, technical-pen, mapping-pen)은 브러시 격리 원장에 올라 지금 선택기에 보이지 않고, g-pen·dip-pen은 현재 프리셋 id와 일치하지 않습니다(G펜 프리셋의 id는 gpen). 'G펜에 One Euro를 쓴다'고 말하면 안 됩니다. 다른 앱과의 지연 비교 수치는 이 카드에서 확인하지 못했습니다.",
         "The glossary's 'ema/spring modes' refer to a batch kernel in the brush-platform package, not the 2D editor; the editor's live path has three modes. Of the nine ids on the code's thin-pen list, seven (fineliner, ballpoint, liner, gel-pen, glass-pen, technical-pen, mapping-pen) are in the brush quarantine ledger and not shown in the picker today, and g-pen and dip-pen match no current preset id (the G-pen preset's id is gpen). Do not say One Euro is used for the G-pen. No latency comparison with other apps was verified for this card.",
       ),
     },
@@ -461,15 +461,15 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
     tagline: t("획은 픽셀이 아니라 입력 샘플과 설정 스냅샷으로 저장하고, 보일 때마다 다시 계획합니다.", "A stroke is stored as input samples and a settings snapshot, then re-planned on every render."),
     background: [
       t(
-        "포토샵 같은 래스터 앱은 획을 그리는 순간 픽셀에 '굽습니다'. ToonStudio 는 다릅니다. 문서에는 펜이 지나간 점들(위치·압력·기울기·시각)과 그 순간의 브러시 설정 스냅샷을 저장하고, 화면에 보일 때마다 이 입력에서 붓 자국(dab)과 외곽선을 다시 계획합니다. 은행 장부로 비유하면 '거래 내역(입력)'이 진실이고 '잔액(픽셀)'은 거기서 계산한 값입니다. 이벤트 소싱과 닮은 구조입니다.",
+        "포토샵 같은 래스터 앱은 획을 그리는 순간 픽셀에 '굽습니다'. ToonStudio는 다릅니다. 문서에는 펜이 지나간 점들(위치, 압력, 기울기, 시각)과 그 순간의 브러시 설정 스냅샷을 저장하고, 화면에 보일 때마다 이 입력에서 붓 자국(dab)과 외곽선을 다시 계획합니다. 은행 장부로 비유하면 '거래 내역(입력)'이 진실이고 '잔액(픽셀)'은 거기서 계산한 값입니다. 이벤트 소싱과 닮은 구조입니다.",
         "Raster apps such as Photoshop bake a stroke into pixels the moment it is drawn. ToonStudio does not. The document keeps the points the pen visited (position, pressure, tilt, time) plus a snapshot of the brush settings at that moment, and re-plans the dabs and outlines from that input every time the stroke is shown. In bank terms, the transaction list (input) is the truth and the balance (pixels) is derived from it, a structure close to event sourcing.",
       ),
       t(
-        "그래서 모든 '무작위'(붓 자국의 흩어짐, 연필 질감의 변형)는 Math.random 이 아니라 (획 시드나 자국 번호, salt)로 만든 해시에서 나옵니다. 같은 입력이면 붓 자국 계획(위치·크기·무작위)은 그리는 도중의 미리보기, 저장 후 다시 열기, 협업 상대의 화면, 내보내기에서 같고, 최종 픽셀은 렌더러(Canvas2D·GPU)마다 허용오차 안에서 같습니다. 이미 받아들인 앞부분은 새 샘플이 와도 바뀌지 않게(접두 안정성) 설계돼 있습니다.",
+        "그래서 모든 '무작위'(붓 자국의 흩어짐, 연필 질감의 변형)는 Math.random이 아니라 (획 시드나 자국 번호, salt)로 만든 해시에서 나옵니다. 같은 입력이면 붓 자국 계획(위치, 크기, 무작위)은 그리는 도중의 미리보기, 저장 후 다시 열기, 협업 상대의 화면, 내보내기에서 같고, 최종 픽셀은 렌더러(Canvas2D·GPU)마다 허용오차 안에서 같습니다. 이미 받아들인 앞부분은 새 샘플이 와도 바뀌지 않게(접두 안정성) 설계돼 있습니다.",
         "So every bit of randomness (dab scatter, pencil texture variants) comes from a hash of (stroke seed or dab index, salt) rather than Math.random. The same input then gives the same dab plan (positions, sizes, randomness) in the live preview, after reopening, on a collaborator's screen and in export, and the final pixels agree within a tolerance on each renderer (Canvas2D, GPU). The already accepted prefix is designed not to change when new samples arrive (prefix stability).",
       ),
       t(
-        "대가도 있습니다. 렌더 규칙을 고치면 이미 그린 작품이 소급해서 바뀝니다. 그래서 규칙이 바뀔 때는 키가 있는 새 모델(예: paperModel 의 contact-tooth-v2, stampPipeline 의 causal-walker-v2)을 새 획에만 붙이고, 키가 없는 옛 획은 옛 규칙을 바이트 단위로 유지합니다. 긴 획을 보일 때마다 다시 계획하는 비용, 그리고 부동소수 결과가 렌더러마다 다를 수 있다는 점(결정성은 JS 엔진 단위의 보장)도 한계입니다.",
+        "대가도 있습니다. 렌더 규칙을 고치면 이미 그린 작품이 소급해서 바뀝니다. 그래서 규칙이 바뀔 때는 키가 있는 새 모델(예: paperModel의 contact-tooth-v2, stampPipeline의 causal-walker-v2)을 새 획에만 붙이고, 키가 없는 옛 획은 옛 규칙을 바이트 단위로 유지합니다. 긴 획을 보일 때마다 다시 계획하는 비용, 그리고 부동소수 결과가 렌더러마다 다를 수 있다는 점(결정성은 JS 엔진 단위의 보장)도 한계입니다.",
         "There is a price: changing a render rule would silently repaint finished artwork. So when a rule changes, a keyed new model (for example paperModel contact-tooth-v2 or stampPipeline causal-walker-v2) is attached only to new strokes, while keyless old strokes keep the old rule byte for byte. Re-planning long strokes on every render costs time, and floating-point results may differ across renderers (determinism is guaranteed per JS engine).",
       ),
       t(
@@ -488,7 +488,7 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
       title: t("저장은 입력, 픽셀은 파생물", "Input is stored; pixels are derived"),
       caption: t("점과 버전 스냅샷만 저장하고, 해시로 만든 무작위를 더해 보일 때마다 같은 붓 자국 계획을 다시 세웁니다.", "Only points and a version snapshot are stored; hash-based randomness is added and the same dab plan is re-made each time."),
       alt: t(
-        "입력 샘플과 버전 스냅샷이 DrawEl 이라는 문서 요소로 저장됩니다. 보일 때마다 DrawEl 에서 붓 자국과 외곽선을 재계획하고, 획 시드와 번호의 해시가 무작위를 공급해 같은 계획이 화면과 내보내기로 이어지며 최종 픽셀은 렌더러마다 허용오차 안에서 같습니다.",
+        "입력 샘플과 버전 스냅샷이 DrawEl이라는 문서 요소로 저장됩니다. 보일 때마다 DrawEl에서 붓 자국과 외곽선을 재계획하고, 획 시드와 번호의 해시가 무작위를 공급해 같은 계획이 화면과 내보내기로 이어지며 최종 픽셀은 렌더러마다 허용오차 안에서 같습니다.",
         "Input samples and a version snapshot are stored as a document element called DrawEl. Every time it is shown, dabs and outlines are re-planned from it, a hash of the stroke seed and index supplies the randomness, and the same plan carries through to screen and export, with final pixels agreeing within a tolerance on each renderer.",
       ),
       nodes: [
@@ -511,7 +511,7 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
       {
         feature: t("캔버스 편집기 · 펜/브러시 획", "Canvas editor · pen and brush strokes"),
         role: t(
-          "획 하나를 입력 샘플 배열과 브러시·종이·압력 모델 스냅샷으로 저장하고, 렌더마다 붓 자국을 다시 계획합니다.",
+          "획 하나를 입력 샘플 배열과 브러시, 종이, 압력 모델 스냅샷으로 저장하고, 렌더마다 붓 자국을 다시 계획합니다.",
           "Stores each stroke as input-sample arrays plus brush, paper and pressure model snapshots, and re-plans the dabs on every render.",
         ),
         paths: [
@@ -578,7 +578,7 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
           ],
         ),
         explain: t(
-          "이 해시는 studio-brush-dab-batch.ts 의 studioDabBatchHash 와 같은 식이지만 그 모듈은 아직 제품에 연결되지 않았고, 제품 스탬프 엔진이 쓰는 해시는 같은 발상의 stampJitter(다른 상수)입니다. 번호와 salt 만 같으면 언제 어떤 순서로 계산해도 같은 값이 나오므로, 라이브 미리보기와 저장 후 재생이 같은 붓 자국을 만듭니다.",
+          "이 해시는 studio-brush-dab-batch.ts의 studioDabBatchHash와 같은 식이지만 그 모듈은 아직 제품에 연결되지 않았고, 제품 스탬프 엔진이 쓰는 해시는 같은 발상의 stampJitter(다른 상수)입니다. 번호와 salt만 같으면 언제 어떤 순서로 계산해도 같은 값이 나오므로, 라이브 미리보기와 저장 후 재생이 같은 붓 자국을 만듭니다.",
           "This hash has the same formula as studioDabBatchHash in studio-brush-dab-batch.ts, but that module is not yet wired into the product; the stamp engine uses stampJitter, the same idea with different constants. With the same index and salt the value is identical whenever and in whatever order it is computed, so live preview and replay after saving place the same dabs.",
         ),
         verify: "types",
@@ -601,29 +601,29 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
       ),
       questions: [
         {
-          question: t("긴 획은 매번 다시 계획하면 느리지 않나요?", "Isn't re-planning a long stroke every time slow?"),
+          question: t("긴 획은 매번 다시 계획하면 느리지 않습니까?", "Isn't re-planning a long stroke every time slow?"),
           answer: t(
             "비용이 있는 건 사실이라 한도로 막습니다. 예를 들어 스탬프 브러시 한 획의 붓 자국은 10만 개까지만 허용합니다. 실기기에서 긴 획의 프레임 시간을 따로 측정한 값은 이 카드에서 확인하지 못했습니다.",
             "There is a cost, so limits cap it: a single stamp stroke may place at most 100,000 dabs, for instance. Frame times of very long strokes on real devices were not measured for this card.",
           ),
         },
         {
-          question: t("렌더 규칙을 고치면 옛 작품은요?", "What happens to old artwork when a render rule is fixed?"),
+          question: t("렌더 규칙을 고치면 옛 작품은 어떻게 됩니까?", "What happens to old artwork when a render rule is fixed?"),
           answer: t(
             "키가 없는 획은 옛 규칙을 그대로 쓰고, 새 규칙은 키가 붙은 새 획에만 적용합니다. 이 호환 약속이 코드 주석과 테스트에 근거가 있습니다.",
             "Strokes without a key keep the old rule, and the new rule applies only to new keyed strokes. The compatibility promise is backed by code comments and tests.",
           ),
         },
         {
-          question: t("래스터 이미지는 아예 없나요?", "Is there no raster at all?"),
+          question: t("래스터 이미지는 아예 없습니까?", "Is there no raster at all?"),
           answer: t(
-            "있습니다. 자연매체 변환·필터·마스크처럼 정착된 결과는 이미지로 문서에 들어가고, 원본 벡터 획은 숨겨 보존합니다.",
+            "있습니다. 자연매체 변환, 필터, 마스크처럼 정착된 결과는 이미지로 문서에 들어가고, 원본 벡터 획은 숨겨 보존합니다.",
             "There is. Settled results from natural-media conversion, filters and masks enter the document as images, and the original vector strokes are kept hidden.",
           ),
         },
       ],
       pitfall: t(
-        "'입력이 합성·타일 커밋 단계로 나뉜다'는 기존 표현은 정확하지 않습니다. 라이브 문서의 소유자는 Konva/DrawEl 이고, 타일 영속은 협업 래스터 표면 한정이며 타일 단위 권위는 vNext 목표입니다. 렌더러 사이의 최종 픽셀을 '비트까지 같다'고 말하지 마세요. Canvas2D 와 GPU 는 품질 게이트의 허용오차 예산 안에서 일치합니다(scripts/verify-studio-gpu-committed-parity.mts).",
+        "'입력이 합성·타일 커밋 단계로 나뉜다'는 기존 표현은 정확하지 않습니다. 라이브 문서의 소유자는 Konva/DrawEl이고, 타일 영속은 협업 래스터 표면 한정이며 타일 단위 권위는 vNext 목표입니다. 렌더러 사이의 최종 픽셀을 '비트까지 같다'고 말하면 안 됩니다. Canvas2D와 GPU는 품질 게이트의 허용오차 예산 안에서 일치합니다(scripts/verify-studio-gpu-committed-parity.mts).",
         "The older phrasing that input is split into compositing and tile-commit stages is inaccurate. The live document is owned by Konva/DrawEl; tile persistence is limited to the collaborative raster surface, and tile-level authority is a vNext goal. Do not say final pixels are bit-identical across renderers: Canvas2D and the GPU agree within the tolerance budgets of a quality gate (scripts/verify-studio-gpu-committed-parity.mts).",
       ),
     },
@@ -639,14 +639,14 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
     name: "Stroke surface route",
     title: t("획은 시작할 때 한 번만 그림판을 고르고 끝까지 바꾸지 않기", "Choose the drawing surface once at pen-down and keep it to the end"),
     status: "live",
-    tagline: t("그릴 표면을 pointer-down 에서 하나 정해 고정하고, 실패해도 몰래 갈아타지 않습니다.", "Pins one drawing surface at pointer-down and never silently swaps it, even on failure."),
+    tagline: t("그릴 표면을 pointer-down에서 하나 정해 고정하고, 실패해도 몰래 갈아타지 않습니다.", "Pins one drawing surface at pointer-down and never silently swaps it, even on failure."),
     background: [
       t(
-        "그림 앱에는 GPU 로 그리는 길, 스탬프로 찍는 길, 수채용 길처럼 서로 다른 '그리는 표면'이 여럿 있습니다. 흔한 설계는 GPU 가 실패하면 CPU 로 슬쩍 넘어가는 폴백(대체)인데, 이러면 표면마다 다른 픽셀이 나오고 장치 문제가 다른 엔진의 성공 뒤에 가려집니다. ToonStudio 는 한 획 안에서 표면을 바꾸지 않기로 했습니다(ADR-0018).",
+        "그림 앱에는 GPU로 그리는 길, 스탬프로 찍는 길, 수채용 길처럼 서로 다른 '그리는 표면'이 여럿 있습니다. 흔한 설계는 GPU가 실패하면 CPU로 슬쩍 넘어가는 폴백(대체)인데, 이러면 표면마다 다른 픽셀이 나오고 장치 문제가 다른 엔진의 성공 뒤에 가려집니다. ToonStudio는 한 획 안에서 표면을 바꾸지 않기로 했습니다(ADR-0018).",
         "A drawing app has several different drawing surfaces: a GPU path, a stamp path, a watercolor path and so on. The common design is a fallback, quietly switching to the CPU when the GPU fails, but that produces different pixels per surface and hides device problems behind another engine's success. ToonStudio decided never to change surfaces inside one stroke (ADR-0018).",
       ),
       t(
-        "펜을 내리는 순간(pointer-down) 브러시 종류와 준비 상태로 소유자를 딱 한 번 고릅니다. 우선순위는 living-ink, hokusai, stamp, gpu, live-ink, wet-ink, dynamic, konva 의 8종이고, 결과는 얼린 객체(ownership 'pinned-for-entire-stroke', midStrokePromotion false)로 스냅샷합니다. 이후 append·finish·cancel 은 routeKey 가 일치할 때만 소유권을 얻습니다.",
+        "펜을 내리는 순간(pointer-down) 브러시 종류와 준비 상태로 소유자를 딱 한 번 고릅니다. 우선순위는 living-ink, hokusai, stamp, gpu, live-ink, wet-ink, dynamic, konva의 8종이고, 결과는 얼린 객체(ownership 'pinned-for-entire-stroke', midStrokePromotion false)로 스냅샷합니다. 이후 append, finish, cancel은 routeKey가 일치할 때만 소유권을 얻습니다.",
         "At pen-down the owner is chosen exactly once from the brush kind and readiness. The priority order is living-ink, hokusai, stamp, gpu, live-ink, wet-ink, dynamic and konva, and the result is snapshotted as a frozen object (ownership 'pinned-for-entire-stroke', midStrokePromotion false). Later append, finish and cancel calls gain ownership only when the routeKey matches.",
       ),
       t(
@@ -654,12 +654,12 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
         "If the GPU device is lost or a provider fails mid-stroke, the policy is to keep the pinned route (retain-pinned-route), forbid substitution (allowProviderSubstitution false) and preserve the last presented frame. Another engine can be chosen only at the next pointer-down. If the selected surface cannot even start, the stroke does not begin and a message is shown.",
       ),
       t(
-        "금지되는 것은 '사후 폴백'이고, 시작 전에 능력을 감지해 하나를 고르는 '사전 선택'은 허용됩니다. WebGPU 가 처음부터 준비되지 않았다면 일반 펜은 Canvas2D 표면이 소유자로 선택됩니다. 한계: 지원되지 않는 기기에서는 폴백 대신 기능이 꺼지므로 안내 화면이 꼭 필요합니다.",
+        "금지되는 것은 '사후 폴백'이고, 시작 전에 능력을 감지해 하나를 고르는 '사전 선택'은 허용됩니다. WebGPU가 처음부터 준비되지 않았다면 일반 펜은 Canvas2D 표면이 소유자로 선택됩니다. 한계: 지원되지 않는 기기에서는 폴백 대신 기능이 꺼지므로 안내 화면이 꼭 필요합니다.",
         "What is forbidden is post-failure fallback; pre-selection, detecting capabilities before the stroke and choosing one surface, is allowed. If WebGPU is not ready from the start, ordinary pens get the Canvas2D surface as owner. The limit: on unsupported devices a feature switches off instead of falling back, so clear messaging is essential.",
       ),
     ],
     keyPoints: [
-      t("표면 선택은 pointer-down 에서 단 한 번", "The surface is chosen once, at pointer-down"),
+      t("표면 선택은 pointer-down에서 단 한 번", "The surface is chosen once, at pointer-down"),
       t("획 도중 장치가 죽어도 다른 엔진으로 갈아타지 않음", "A mid-stroke device loss never swaps the engine"),
       t("마지막 정상 프레임을 지키고 다음 획에서 다시 고름", "Keep the last good frame; re-choose on the next stroke"),
     ],
@@ -667,7 +667,7 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
       id: "stroke-surface-route-pointerdown-diagram",
       kind: "sequence",
       title: t("한 획 동안 고정되는 표면", "A surface pinned for one stroke"),
-      caption: t("표면은 pointer-down 에서 한 번 정해지고, 실패해도 다음 pointer-down 까지 바뀌지 않습니다.", "The surface is fixed once at pointer-down and stays until the next pointer-down even if it fails."),
+      caption: t("표면은 pointer-down에서 한 번 정해지고, 실패해도 다음 pointer-down까지 바뀌지 않습니다.", "The surface is fixed once at pointer-down and stays until the next pointer-down even if it fails."),
       alt: t(
         "펜을 내리면 에디터가 표면에 시작을 요청하고, 승인 결과를 라우트로 한 번 스냅샷해 고정합니다. 이동 중에는 같은 routeKey 로만 append 하며, GPU 장치가 손실돼도 다른 엔진으로 넘기지 않고 마지막 정상 프레임을 유지합니다. 다시 고를 수 있는 시점은 다음 pointer-down 뿐입니다.",
         "When the pen goes down, the editor asks a surface to start and snapshots the admission result into a route once. During movement it appends only with the same routeKey; if the GPU device is lost it does not hand over to another engine and keeps the last good frame. The only time to choose again is the next pointer-down.",
@@ -708,7 +708,7 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
       {
         feature: t("캔버스 편집기 · GPU 잉크 선호와 킬스위치", "Canvas editor · GPU ink preference and kill switch"),
         role: t(
-          "라이브 잉크의 기본 백엔드는 webgpu 이고, 정확히 'canvas2d' 로 지정할 때만 수동 Canvas2D 입니다. 롤아웃 비율은 기본 100%이며 모두 시작 전에 정해집니다.",
+          "라이브 잉크의 기본 백엔드는 webgpu이고, 정확히 'canvas2d'로 지정할 때만 수동 Canvas2D입니다. 롤아웃 비율은 기본 100%이며 모두 시작 전에 정해집니다.",
           "The default live-ink backend is webgpu, and only the exact value 'canvas2d' selects manual Canvas2D. The rollout percentage defaults to 100%, and all of it is decided before a stroke starts.",
         ),
         paths: [
@@ -720,7 +720,7 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
       {
         feature: t("입력 지연 게이트의 기대 경로", "Latency gate's expected routes"),
         role: t(
-          "측정 하니스는 브러시마다 기대 라우트를 선언합니다(예: pen 은 webgpu-causal-ink, 에어브러시는 canvas2d-stamp, 지우개는 konva-eraser-mask).",
+          "측정 하니스는 브러시마다 기대 라우트를 선언합니다(예: pen은 webgpu-causal-ink, 에어브러시는 canvas2d-stamp, 지우개는 konva-eraser-mask).",
           "The measurement harness declares an expected route per brush (for example pen is webgpu-causal-ink, airbrush is canvas2d-stamp, eraser is konva-eraser-mask).",
         ),
         paths: ["scripts/studio-brush-frame-budget-policy.ts#STUDIO_BRUSH_COMPETITIVE_PROVIDER_ROUTES"],
@@ -729,7 +729,7 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
     samples: [
       {
         kind: "teaching",
-        title: t("pointer-down 에서 한 번 고정하는 라우트", "A route pinned once at pointer-down"),
+        title: t("pointer-down에서 한 번 고정하는 라우트", "A route pinned once at pointer-down"),
         language: "ts",
         ...commentedCode(
           [
@@ -753,9 +753,9 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
             "console.log(onFailure(route).lane); // @2@",
           ].join("\n"),
           [
-            "pointer-down 에서 한 번만 결정한다. 획 도중 승격이나 교체는 없다.",
-            "장치 손실 같은 실패가 나도 같은 경로를 유지한다(마지막 정상 프레임 보존). 다시 고르는 것은 다음 pointer-down 뿐.",
-            "'gpu' 그대로 — canvas2d 로 몰래 갈아타지 않는다",
+            "pointer-down에서 한 번만 결정합니다. 획 도중 승격이나 교체는 없습니다.",
+            "장치 손실 같은 실패가 나도 같은 경로를 유지합니다(마지막 정상 프레임 보존). 다시 고르는 것은 다음 pointer-down뿐.",
+            "'gpu' 그대로 — canvas2d로 몰래 갈아타지 않습니다",
           ],
           [
             "Decide exactly once at pointer-down. No promotion or swap during the stroke.",
@@ -764,21 +764,21 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
           ],
         ),
         explain: t(
-          "제품의 studioStrokeSurfaceRouteFailurePolicy 는 같은 생각을 객체로 돌려줍니다. 경로 유지, 대체 금지, 마지막 프레임 보존, 다음 pointer-down 에서만 재선택이라는 네 가지 필드입니다.",
+          "제품의 studioStrokeSurfaceRouteFailurePolicy는 같은 생각을 객체로 돌려줍니다. 경로 유지, 대체 금지, 마지막 프레임 보존, 다음 pointer-down 에서만 재선택이라는 네 가지 필드입니다.",
           "The product's studioStrokeSurfaceRouteFailurePolicy returns the same idea as an object with four fields: keep the route, forbid substitution, preserve the last frame, and re-select only at the next pointer-down.",
         ),
         verify: "types",
       },
     ],
     links: [
-      { title: "MDN · GPUDevice.lost", url: "https://developer.mozilla.org/en-US/docs/Web/API/GPUDevice/lost", kind: "docs", note: t("장치 손실을 Promise 로 알리는 표준 API", "The standard promise that reports device loss") },
+      { title: "MDN · GPUDevice.lost", url: "https://developer.mozilla.org/en-US/docs/Web/API/GPUDevice/lost", kind: "docs", note: t("장치 손실을 Promise로 알리는 표준 API", "The standard promise that reports device loss") },
       { title: "W3C · WebGPU", url: "https://www.w3.org/TR/webgpu/", kind: "spec" },
       { title: "Architecture Decision Records", url: "https://adr.github.io/", kind: "guide", note: t("ADR-0018 같은 결정 기록 방식 소개", "Introduction to decision records like ADR-0018") },
     ],
     chapterIds: ["brush-render-authority", "brush-engine"],
     talk: {
       pitch: t(
-        "펜을 내리는 순간 어느 그림판으로 그릴지 한 번만 정하고, 그 획이 끝날 때까지 바꾸지 않습니다. GPU 가 중간에 죽어도 몰래 다른 엔진으로 넘기지 않고 마지막 정상 화면을 지킵니다. 실패를 숨기지 않는 쪽이 테스트와 사용자 화면이 어긋나지 않는다고 판단했기 때문입니다.",
+        "펜을 내리는 순간 어느 그림판으로 그릴지 한 번만 정하고, 그 획이 끝날 때까지 바꾸지 않습니다. GPU가 중간에 죽어도 몰래 다른 엔진으로 넘기지 않고 마지막 정상 화면을 지킵니다. 실패를 숨기지 않는 쪽이 테스트와 사용자 화면이 어긋나지 않는다고 판단했기 때문입니다.",
         "The moment the pen goes down we choose the drawing surface once and keep it until the stroke ends. If the GPU dies midway we do not quietly hand over to another engine; we keep the last good frame. Not hiding failures keeps tests and what the user sees from drifting apart.",
       ),
       analogy: t(
@@ -787,21 +787,21 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
       ),
       questions: [
         {
-          question: t("GPU 가 없는 기기에서는 그림을 못 그리나요?", "Can't people draw on a device without a GPU?"),
+          question: t("GPU가 없는 기기에서는 그림을 못 그립니까?", "Can't people draw on a device without a GPU?"),
           answer: t(
-            "그릴 수 있습니다. 시작 전 능력 탐지에서 WebGPU 가 준비되지 않았다면 처음부터 Canvas2D 소유자가 선택됩니다. 막는 것은 'GPU 로 시작했다가 도중에 몰래 바꾸는' 경우뿐입니다.",
+            "그릴 수 있습니다. 시작 전 능력 탐지에서 WebGPU가 준비되지 않았다면 처음부터 Canvas2D 소유자가 선택됩니다. 막는 것은 'GPU로 시작했다가 도중에 몰래 바꾸는' 경우뿐입니다.",
             "They can. If WebGPU is not ready at the pre-start check, Canvas2D is chosen as owner from the beginning. What is blocked is starting on the GPU and then secretly switching midway.",
           ),
         },
         {
-          question: t("선택된 표면이 시작을 못 하면 사용자는 어떻게 되나요?", "What does the user see if the selected surface cannot start?"),
+          question: t("선택된 표면이 시작을 못 하면 사용자는 어떻게 됩니까?", "What does the user see if the selected surface cannot start?"),
           answer: t(
             "획을 시작하지 않고 'OO 엔진을 현재 사용할 수 없어 획을 시작하지 않았습니다'라는 안내를 보여 줍니다. 문서 표시 쪽에는 '같은 GPU 엔진 다시 준비' 버튼이 있고, 다른 엔진으로 자동 전환하지 않았다는 문구를 함께 보여 줍니다.",
             "The stroke does not start and a notice says that engine is currently unavailable so the stroke was not started. The document surface offers a 'prepare the same GPU engine again' button and states that no other engine was switched to automatically.",
           ),
         },
         {
-          question: t("성능이 좋은 엔진으로 자동 전환하는 토너먼트는요?", "What about a tournament that switches to the fastest engine?"),
+          question: t("성능이 좋은 엔진으로 자동 전환하는 토너먼트는 어떻게 됩니까?", "What about a tournament that switches to the fastest engine?"),
           answer: t(
             "토너먼트는 증거 수집용입니다. 모듈 주석이 실행 권한이 없다고 밝히며, 그 결과를 다른 엔진으로 재시도해도 된다는 허가로 쓰지 않습니다.",
             "The tournament only gathers evidence. Its module comment says it has no execution authority and its result is never permission to retry on another engine.",
@@ -809,7 +809,7 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
         },
       ],
       pitfall: t(
-        "'폴백'이라는 단어를 쓰면 코드와 어긋납니다. '사전 선택(허용)'과 '사후 폴백(금지)'을 구분해 말하세요. 라우트별 실기기 성능 수치는 이 카드에서 확인하지 못했습니다.",
+        "'폴백'이라는 단어를 쓰면 코드와 어긋납니다. '사전 선택(허용)'과 '사후 폴백(금지)'을 구분해 말하십시오. 라우트별 실기기 성능 수치는 이 카드에서 확인하지 못했습니다.",
         "Saying 'fallback' contradicts the code. Distinguish pre-selection (allowed) from post-failure fallback (forbidden). Per-route performance on real devices was not verified for this card.",
       ),
     },

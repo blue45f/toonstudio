@@ -183,7 +183,7 @@ export const ENGINEERING_CHAPTERS = [
       en: "As features grow, direct page coupling and an unbounded shared folder make every change more expensive.",
     },
     decision: {
-      ko: "apps(web·admin-web·api·mobile·desktop-sync·brush-lab·character-lab), packages, crates, deploy, scripts와 도메인별 디렉터리를 분리하고 아키텍처 검증 스크립트로 의존 방향을 확인합니다.",
+      ko: "apps(web, admin-web, api, mobile, desktop-sync, brush-lab, character-lab), packages, crates, deploy, scripts와 도메인별 디렉터리를 분리하고 아키텍처 검증 스크립트로 의존 방향을 확인합니다.",
       en: "apps (web, admin-web, api, mobile, desktop-sync, brush-lab, character-lab), packages, crates, deploy, scripts and domain directories stay separate, with architecture scripts checking dependency direction.",
     },
     userValue: {
@@ -251,7 +251,7 @@ export const ENGINEERING_CHAPTERS = [
     eyebrow: "04 · AUTHENTICATION",
     title: { ko: "로그인은 공급자보다 세션 경계가 먼저", en: "Session boundaries before provider logos" },
     thesis: {
-      ko: "Google·Apple·Kakao·Naver·GitHub는 GIS ID token 또는 서버형 Authorization Code처럼 공급자별 검증 흐름을 사용하고, 공급자 토큰을 제품 세션과 분리합니다.",
+      ko: "Google, Apple, Kakao, Naver, GitHub는 GIS ID token 또는 서버형 Authorization Code처럼 공급자별 검증 흐름을 사용하고, 공급자 토큰을 제품 세션과 분리합니다.",
       en: "Google, Apple, Kakao, Naver and GitHub use provider-specific verification flows such as GIS identity tokens or server-side authorization codes, separated from the product session.",
     },
     problem: {
@@ -305,7 +305,7 @@ export const ENGINEERING_CHAPTERS = [
       en: "Work can continue across unstable connections with a visible recoverable state.",
     },
     tradeoff: {
-      ko: "브라우저 용량, 기기 교체와 저장소 권한 만료를 별도로 안내하고 중요한 원고의 내보내기를 권장해야 합니다. 로컬 저장은 운영 경로이고, Drive·Dropbox·OneDrive 연결은 운영자가 공급자별 OAuth 클라이언트를 등록해야 켜지는 설정 필요 경로입니다.",
+      ko: "브라우저 용량, 기기 교체와 저장소 권한 만료를 별도로 안내하고 중요한 원고의 내보내기를 권장해야 합니다. 로컬 저장은 운영 경로이고, Drive, Dropbox, OneDrive 연결은 운영자가 공급자별 OAuth 클라이언트를 등록해야 켜지는 설정 필요 경로입니다.",
       en: "Browser quota, device changes and expired storage access need explicit guidance, with export recommended for important work. Local storage is the live path, while the Drive, Dropbox and OneDrive connections need the operator to register a provider OAuth client first.",
     },
     technologies: ["OPFS", "IndexedDB", "SQLite WASM", "Google Drive", "Dropbox", "OneDrive"],
@@ -487,7 +487,7 @@ export const ENGINEERING_CHAPTERS = [
       en: "Unit tests can pass while browser storage permissions, GPU capabilities, real routing or recovery still fail.",
     },
     decision: {
-      ko: "타입·lint, 도메인 테스트, 브라우저 시나리오, 성능·보안·라이선스 검사를 서로 다른 품질 게이트로 둡니다.",
+      ko: "타입·lint, 도메인 테스트, 브라우저 시나리오, 성능, 보안, 라이선스 검사를 서로 다른 품질 게이트로 둡니다.",
       en: "Types and lint, domain tests, browser scenarios, performance, security and license checks remain distinct quality gates.",
     },
     userValue: {
@@ -709,11 +709,11 @@ export const ENGINEERING_GUIDES = [
       ko: "브라우저에 secret이나 장기 토큰을 남기지 않고 공급자 계정과 제품 세션을 분리합니다.",
       en: "Separate provider identity from the product session without browser secrets or long-lived tokens.",
     },
-    outcome: { ko: "Google·Apple·Kakao·Naver·GitHub 어댑터를 같은 계약으로 운영", en: "Operate Google, Apple, Kakao, Naver and GitHub adapters under one contract" },
+    outcome: { ko: "Google, Apple, Kakao, Naver, GitHub 어댑터를 같은 계약으로 운영", en: "Operate Google, Apple, Kakao, Naver and GitHub adapters under one contract" },
     steps: [
       { ko: "공급자 콘솔에서 앱과 정확한 callback URI를 등록합니다.", en: "Register the app and exact callback URI with each provider." },
       { ko: "서버에서 state와 공급자별 재전송 방지 값(PKCE·nonce)을 생성합니다.", en: "Create state and provider-specific replay protection such as PKCE or nonce on the server." },
-      { ko: "callback에서 state·code·ID token을 공급자 계약에 맞게 검증한 뒤 최소 프로필만 읽습니다.", en: "Validate state, code and identity tokens according to each provider contract, then read only the minimal profile." },
+      { ko: "callback에서 state, code, ID token을 공급자 계약에 맞게 검증한 뒤 최소 프로필만 읽습니다.", en: "Validate state, code and identity tokens according to each provider contract, then read only the minimal profile." },
       { ko: "공급자 토큰과 분리된 HttpOnly 제품 세션을 발급합니다.", en: "Issue an HttpOnly product session separate from provider tokens." },
       { ko: "연결 해제, 탈퇴와 계정 병합 테스트를 추가합니다.", en: "Add unlinking, deletion and account-linking tests." },
     ],
@@ -732,7 +732,7 @@ export const ENGINEERING_GUIDES = [
       ko: "서비스 서버가 원고를 영구 소유하지 않고 사용자가 선택한 앱 폴더로 명시적으로 백업합니다.",
       en: "Back up explicitly to a user-selected app folder without making the service server the permanent document owner.",
     },
-    outcome: { ko: "Google Drive·Dropbox·OneDrive 최소 권한 연결", en: "Minimal-access Google Drive, Dropbox and OneDrive connections" },
+    outcome: { ko: "Google Drive, Dropbox, OneDrive 최소 권한 연결", en: "Minimal-access Google Drive, Dropbox and OneDrive connections" },
     steps: [
       { ko: "로컬 원본, 메타데이터와 백업 archive 형식을 분리합니다.", en: "Separate local source, metadata and backup archive formats." },
       { ko: "공급자별 최소 범위를 우선합니다(Google은 drive.file, OneDrive는 AppFolder, Dropbox는 files.content 읽기·쓰기).", en: "Prefer the narrowest scope per provider (Google drive.file, OneDrive AppFolder, Dropbox files.content read/write)." },
@@ -756,16 +756,16 @@ export const ENGINEERING_GUIDES = [
     },
     outcome: { ko: "긴 획과 사용자가 고른 reference 경로에서도 동일한 저장 결과", en: "Equivalent saved output across long strokes and user-selected reference paths" },
     steps: [
-      { ko: "Pointer event를 시간·압력·기울기 샘플로 정규화합니다.", en: "Normalize pointer events into time, pressure and tilt samples." },
+      { ko: "Pointer event를 시간, 압력, 기울기 샘플로 정규화합니다.", en: "Normalize pointer events into time, pressure and tilt samples." },
       { ko: "입력 보정과 outline 또는 tip 생성을 분리합니다.", en: "Separate input smoothing from outline or tip generation." },
-      { ko: "실시간 GPU 표시와 문서 command 기록을 병렬로 수행합니다.", en: "Run realtime GPU presentation and document command recording in parallel." },
+      { ko: "실시간 GPU 표시와 문서 command 기록을 병렬로 실행합니다.", en: "Run realtime GPU presentation and document command recording in parallel." },
       { ko: "사용자가 직접 고른 Canvas·CPU reference 경로에도 같은 command를 재생하되, 실패 뒤 자동으로 넘기지는 않습니다.", en: "Replay the same commands through a Canvas or CPU reference path the user selects, never switching to it automatically after a failure." },
       { ko: "긴 획 지연과 committed parity를 CI에서 검증합니다.", en: "Verify long-stroke latency and committed parity in CI." },
     ],
     checklist: [
       { ko: "단일 최종 문서 권위", en: "One final document authority" },
       { ko: "GPU 자원 해제와 메모리 예산", en: "GPU resource cleanup and memory budget" },
-      { ko: "Undo·재생·export 패리티", en: "Undo, replay and export parity" },
+      { ko: "Undo, 재생, export 패리티", en: "Undo, replay and export parity" },
     ],
     code: "Pointer samples → smoothing → path/tip → material → composite\n                 ↘ document command → undo/replay/export",
   },
@@ -785,7 +785,7 @@ export const ENGINEERING_GUIDES = [
       { ko: "결과에 브라우저, 장비, 데이터와 commit SHA를 기록합니다.", en: "Record browser, device, data and commit SHA with results." },
     ],
     checklist: [
-      { ko: "raw·gzip·실행 비용 분리", en: "Raw, gzip and execution cost separated" },
+      { ko: "raw, gzip, 실행 비용 분리", en: "Raw, gzip and execution cost separated" },
       { ko: "긴 작업과 메모리 누수 포함", en: "Long tasks and memory leaks included" },
       { ko: "실패 시 대체 경로 검증", en: "Fallback verified on failure" },
     ],
@@ -800,14 +800,14 @@ export const ENGINEERING_GUIDES = [
     },
     outcome: { ko: "수동 승인 가능한 정적 카탈로그", en: "A manually approvable static catalogue" },
     steps: [
-      { ko: "공식 API·오픈데이터·피드 제공 여부를 먼저 확인합니다.", en: "Check for official APIs, open data and feeds first." },
+      { ko: "공식 API, 오픈데이터, 피드 제공 여부를 먼저 확인합니다.", en: "Check for official APIs, open data and feeds first." },
       { ko: "robots, 이용약관과 재사용 권리를 별도로 기록합니다.", en: "Record robots, terms and reuse rights separately." },
       { ko: "제한된 속도로 수집하고 원본 필드와 시각을 보존합니다.", en: "Collect at a bounded rate and preserve source fields and timestamps." },
       { ko: "정규화·중복 제거 후 diff를 사람이 승인합니다.", en: "Have a person approve the diff after normalization and deduplication." },
       { ko: "정정·삭제 요청을 공급자 레코드까지 추적합니다.", en: "Trace correction and deletion requests back to provider records." },
     ],
     checklist: [
-      { ko: "로그인·CAPTCHA·유료 본문 우회 금지", en: "No login, CAPTCHA or paid-content bypass" },
+      { ko: "로그인, CAPTCHA, 유료 본문 우회 금지", en: "No login, CAPTCHA or paid-content bypass" },
       { ko: "출처와 수집 시각 공개", en: "Source and acquisition time exposed" },
       { ko: "무제한 실시간 수집 없음", en: "No unbounded realtime scraping" },
     ],
@@ -822,7 +822,7 @@ export const ENGINEERING_GUIDES = [
     },
     outcome: { ko: "자동 품질 게이트와 수동 피드백의 명확한 역할 분리", en: "Clear roles for automated gates and manual feedback" },
     steps: [
-      { ko: "타입·lint·단위·브라우저·성능·라이선스 검사를 독립 job으로 둡니다.", en: "Keep type, lint, unit, browser, performance and license checks independent." },
+      { ko: "타입, lint, 단위, 브라우저, 성능, 라이선스 검사를 독립 job으로 둡니다.", en: "Keep type, lint, unit, browser, performance and license checks independent." },
       { ko: "사용자 여정마다 소유 테스트와 실패 시 대응자를 기록합니다.", en: "Record an owning test and failure responder per user journey." },
       { ko: "Testifly를 연결하는 경우(저장소에는 아직 연동 코드가 없습니다) 시나리오 설명과 CI 링크만 동기화합니다.", en: "If Testifly is connected (the repository has no integration code yet), sync only scenario descriptions and CI links." },
       { ko: "외부 포털 장애가 merge 판단을 바꾸지 않게 합니다.", en: "Do not let external portal outages change merge decisions." },
@@ -874,7 +874,7 @@ export const ENGINEERING_GUIDES = [
     checklist: [
       { ko: "서버 전용 키와 비밀값 마스킹", en: "Server-only keys and secret masking" },
       { ko: "요청별 비용·공급자 표시", en: "Provider and cost shown per request" },
-      { ko: "후보·승인·폐기 이력 보존", en: "Candidate, approval and rejection history retained" },
+      { ko: "후보, 승인, 폐기 이력 보존", en: "Candidate, approval and rejection history retained" },
     ],
   },
   {
@@ -882,7 +882,7 @@ export const ENGINEERING_GUIDES = [
     status: "live",
     title: { ko: "Web Worker 작업 격리", en: "Web Worker task isolation" },
     summary: {
-      ko: "무거운 연산을 옮기는 것보다 요청·취소·메모리·commit 권위를 먼저 정의합니다.",
+      ko: "무거운 연산을 옮기는 것보다 요청, 취소, 메모리, commit 권위를 먼저 정의합니다.",
       en: "Define request, cancellation, memory and commit authority before moving heavy work off-thread.",
     },
     outcome: { ko: "UI 응답성을 지키는 작업별 Worker 프로토콜", en: "Task-specific worker protocols that protect UI responsiveness" },
@@ -895,8 +895,8 @@ export const ENGINEERING_GUIDES = [
     ],
     checklist: [
       { ko: "Worker가 문서 정본을 소유하지 않음", en: "Workers do not own canonical documents" },
-      { ko: "payload·queue·heap 상한", en: "Payload, queue and heap bounds" },
-      { ko: "timeout·abort·poisoned runtime 회귀", en: "Timeout, abort and poisoned-runtime regressions" },
+      { ko: "payload, queue, heap 상한", en: "Payload, queue and heap bounds" },
+      { ko: "timeout, abort, poisoned runtime 회귀", en: "Timeout, abort and poisoned-runtime regressions" },
     ],
     code: "UI intent → validate → transfer → Worker/WASM\n         → typed result → main-thread commit",
   },
@@ -910,7 +910,7 @@ export const ENGINEERING_GUIDES = [
     },
     outcome: { ko: "오래된 runtime이 원고를 손상시키지 않는 설치형 웹 앱", en: "An installable web app where stale runtime code cannot damage work" },
     steps: [
-      { ko: "API·HTML·해시 자산·편집 runtime을 요청 클래스로 나눕니다.", en: "Classify API, HTML, hashed assets and editor runtime requests." },
+      { ko: "API, HTML, 해시 자산·편집 runtime을 요청 클래스로 나눕니다.", en: "Classify API, HTML, hashed assets and editor runtime requests." },
       { ko: "클래스별 network/cache 전략, TTL, byte와 entry 상한을 둡니다.", en: "Assign network/cache strategy, TTL, byte and entry limits per class." },
       { ko: "빌드 manifest에서 precache plan과 content hash를 생성합니다.", en: "Generate a precache plan and content hash from the build manifest." },
       { ko: "controllerchange를 one-shot reload로 제한합니다.", en: "Limit controllerchange to a one-shot reload." },
@@ -919,7 +919,7 @@ export const ENGINEERING_GUIDES = [
     checklist: [
       { ko: "프로젝트 원본을 Cache Storage에 저장하지 않음", en: "Project sources never live in Cache Storage" },
       { ko: "저장 중 업데이트·오프라인 재시작 검증", en: "Updates during save and offline restart verified" },
-      { ko: "manifest·icon·shortcut·설치 접근성", en: "Manifest, icons, shortcuts and install accessibility" },
+      { ko: "manifest, icon, shortcut, 설치 접근성", en: "Manifest, icons, shortcuts and install accessibility" },
     ],
   },
   {
@@ -933,12 +933,12 @@ export const ENGINEERING_GUIDES = [
     steps: [
       { ko: "브라우저 문서와 DCC 출력의 권위를 분리합니다.", en: "Separate browser document authority from DCC output." },
       { ko: "inspect, build, validate, render, export 같은 제한된 명령을 정의합니다.", en: "Define bounded commands such as inspect, build, validate, render and export." },
-      { ko: "경로·payload·operator를 allowlist하고 shell·network를 차단합니다.", en: "Allowlist paths, payloads and operators while blocking shell and network access." },
+      { ko: "경로, payload, operator를 allowlist하고 shell·network를 차단합니다.", en: "Allowlist paths, payloads and operators while blocking shell and network access." },
       { ko: "headless Blender에서 같은 pipeline을 재현합니다.", en: "Reproduce the same pipeline in headless Blender." },
       { ko: "digest·quality score·도구 버전이 포함된 package receipt를 검증합니다.", en: "Verify package receipts containing digests, quality scores and tool versions." },
     ],
     checklist: [
-      { ko: "eval·exec·임의 operator 없음", en: "No eval, exec or arbitrary operators" },
+      { ko: "eval, exec, 임의 operator 없음", en: "No eval, exec or arbitrary operators" },
       { ko: "출력은 검증 후 사용자 승인", en: "Outputs require verification and user approval" },
       { ko: "실제 Blender CI와 package preflight", en: "Real-Blender CI and package preflight" },
     ],
@@ -949,20 +949,20 @@ export const ENGINEERING_GUIDES = [
     status: "experimental",
     title: { ko: "문서 권위 중심 멀티 3D 엔진", en: "Document-authority-first multi-engine 3D" },
     summary: {
-      ko: "Three를 주 runtime으로 두고 Babylon·CAD·physics kernel은 명시적 specialist로 지연 활성화합니다.",
+      ko: "Three를 주 runtime으로 두고 Babylon, CAD, physics kernel은 명시적 specialist로 지연 활성화합니다.",
       en: "Use Three as the primary runtime and activate Babylon, CAD and physics kernels as explicit specialists." },
-    outcome: { ko: "엔진을 바꿔도 저장·undo·출력이 흔들리지 않는 장면", en: "Scenes whose save, undo and output survive engine changes" },
+    outcome: { ko: "엔진을 바꿔도 저장, undo, 출력이 흔들리지 않는 장면", en: "Scenes whose save, undo and output survive engine changes" },
     steps: [
       { ko: "제품이 소유할 engine-neutral scene schema를 먼저 정의합니다.", en: "Define an engine-neutral product-owned scene schema first." },
-      { ko: "primary renderer와 specialist별 capability·입출력·dispose를 기록합니다.", en: "Record capability, I/O and disposal for the primary renderer and each specialist." },
+      { ko: "primary renderer와 specialist별 capability, 입출력, dispose를 기록합니다.", en: "Record capability, I/O and disposal for the primary renderer and each specialist." },
       { ko: "specialist는 사용자 명시 동작에서만 동적 import합니다.", en: "Dynamically import specialists only after explicit user action." },
-      { ko: "beauty·depth·normal·stable ID를 renderer-neutral artifact로 반환합니다.", en: "Return beauty, depth, normal and stable IDs as renderer-neutral artifacts." },
+      { ko: "beauty, depth, normal, stable ID를 renderer-neutral artifact로 반환합니다.", en: "Return beauty, depth, normal and stable IDs as renderer-neutral artifacts." },
       { ko: "device loss, context loss, import 증폭과 long-session memory를 검증합니다.", en: "Verify device/context loss, import amplification and long-session memory." },
     ],
     checklist: [
       { ko: "엔진 객체를 문서에 직렬화하지 않음", en: "Engine objects are never serialized into documents" },
       { ko: "명시적 backend 선택과 실패 표시", en: "Explicit backend selection and visible failure" },
-      { ko: "GPU 자원 ref-count·dispose·soak gate", en: "GPU ref-count, disposal and soak gates" },
+      { ko: "GPU 자원 ref-count, dispose, soak gate", en: "GPU ref-count, disposal and soak gates" },
     ],
   },
   {
@@ -970,14 +970,14 @@ export const ENGINEERING_GUIDES = [
     status: "live",
     title: { ko: "권리·출처 중심 Open API adapter", en: "Rights- and provenance-first Open API adapters" },
     summary: {
-      ko: "외부 응답을 신뢰하지 않고 제공처별 schema·rights·host·rate·cache 계약 뒤에서 정규화합니다.",
+      ko: "외부 응답을 신뢰하지 않고 제공처별 schema, rights, host, rate, cache 계약 뒤에서 정규화합니다.",
       en: "Normalize untrusted upstream responses behind provider-specific schema, rights, host, rate and cache contracts." },
     outcome: { ko: "출처와 실패가 보이는 재사용 가능한 외부 데이터 연결", en: "Reusable external-data integration with visible provenance and failures" },
     steps: [
       { ko: "공식 API, exact host와 지원 endpoint를 먼저 고정합니다.", en: "Pin official APIs, exact hosts and supported endpoints first." },
       { ko: "응답 schema와 공개 도메인·CC0 predicate를 공급자별로 정의합니다.", en: "Define response schemas and public-domain/CC0 predicates per provider." },
-      { ko: "내부 provider-neutral model에 출처·credit·license·fetchedAt을 보존합니다.", en: "Preserve source, credit, license and fetchedAt in a provider-neutral model." },
-      { ko: "429·timeout·schema drift와 부분 실패를 명시적으로 전달합니다.", en: "Expose 429, timeout, schema drift and partial failure explicitly." },
+      { ko: "내부 provider-neutral model에 출처, credit, license, fetchedAt을 보존합니다.", en: "Preserve source, credit, license and fetchedAt in a provider-neutral model." },
+      { ko: "429, timeout, schema drift와 부분 실패를 명시적으로 전달합니다.", en: "Expose 429, timeout, schema drift and partial failure explicitly." },
       { ko: "원문 삭제·권리 변경 시 캐시와 카탈로그를 추적해 갱신합니다.", en: "Trace cached/catalogued items back to source for deletion or rights changes." },
     ],
     checklist: [
@@ -1062,7 +1062,7 @@ export const ENGINEERING_VIDEO_FORMATS = [
     id: "portrait",
     duration: "60s",
     title: { ko: "세로형 기술 소개", en: "Portrait engineering story" },
-    purpose: { ko: "지원서·SNS·행사 디스플레이", en: "Applications, social and event displays" },
+    purpose: { ko: "지원서, SNS, 행사 디스플레이", en: "Applications, social and event displays" },
     composition: "TechnologyStoryPortrait",
   },
 ] as const;

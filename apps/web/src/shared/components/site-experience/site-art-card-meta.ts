@@ -26,7 +26,7 @@ const RAW: Record<SiteArtCardId, readonly [string, string, string]> = {
   "nb-planning-storylab": ["Story Architecture", "STAGE 02 · 스토리랩 & 기획", "STAGE 02 · STORY LAB"],
   "nb-spatial-stage": ["3D Spatial Stage", "STAGE 02 · 3D 배경 & 포저", "STAGE 02 · 3D SPATIAL STAGE"],
   "nb-production-control": ["Production Control", "STAGE 02 · 제작 운영 & 검수", "STAGE 02 · PRODUCTION OPS"],
-  "nb-market-atelier": ["Asset Atelier", "STAGE 03 · 에셋 마켓 & 핏", "STAGE 03 · ASSET MARKET"],
+  "nb-market-atelier": ["Asset Atelier", "STAGE 03 · 마켓 & 핏", "STAGE 03 · ASSET MARKET"],
   "nb-learn-academy": ["Creator Academy", "STAGE 03 · 드로잉 아카데미", "STAGE 03 · CREATOR ACADEMY"],
   "nb-community-plaza": ["Creator Plaza", "STAGE 03 · 커뮤니티 광장", "STAGE 03 · COMMUNITY PLAZA"],
   "nb-showcase-premiere": ["Premiere Gallery", "STAGE 03 · 쇼케이스 & 콜라보", "STAGE 03 · SHOWCASE GALLERY"],

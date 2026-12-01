@@ -73,7 +73,7 @@ export function useResearchNotebook() {
       return true;
     } catch (cause) {
       setWritable(false);
-      setError(cause instanceof Error ? cause.message : "판단 노트를 저장하지 못했습니다.");
+      setError(cause instanceof Error ? cause.message : "판단 노트를 저장하지 못했어요.");
       return false;
     }
   }, [ownerKey]);
@@ -91,7 +91,7 @@ export function useResearchNotebook() {
       setError("");
     } catch (cause) {
       apply(createResearchNotebook());
-      setError(cause instanceof Error ? cause.message : "판단 노트를 읽지 못했습니다.");
+      setError(cause instanceof Error ? cause.message : "판단 노트를 읽지 못했어요.");
     } finally {
       setReady(true);
     }
@@ -102,7 +102,7 @@ export function useResearchNotebook() {
         apply(parseResearchNotebook(event.newValue));
         setError("");
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : "다른 탭의 판단 노트를 읽지 못했습니다.");
+        setError(cause instanceof Error ? cause.message : "다른 탭의 판단 노트를 읽지 못했어요.");
       }
     };
     window.addEventListener("storage", receiveStorage);
@@ -125,7 +125,7 @@ export function useResearchNotebook() {
       persist(next);
       return true;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "판단 노트 백업을 읽지 못했습니다.");
+      setError(cause instanceof Error ? cause.message : "판단 노트 백업을 읽지 못했어요.");
       return false;
     }
   }, [apply, persist]);
@@ -140,7 +140,7 @@ export function useResearchNotebook() {
       setError("");
     } catch (cause) {
       setWritable(false);
-      setError(cause instanceof Error ? cause.message : "판단 노트를 초기화하지 못했습니다.");
+      setError(cause instanceof Error ? cause.message : "판단 노트를 초기화하지 못했어요.");
     }
   }, [apply, ownerKey]);
 

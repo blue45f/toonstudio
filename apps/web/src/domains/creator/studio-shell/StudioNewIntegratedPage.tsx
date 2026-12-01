@@ -67,7 +67,7 @@ export function StudioNewIntegratedPage() {
                   </p>
                   <p className="mt-0.5 break-words text-xs leading-5 text-fg-2">
                     {bt(
-                      `권장 작업공간: ${template.recommendedWorkspace} · 새 문서가 열리면 기본 구조를 적용합니다.`,
+                      `권장 작업공간: ${template.recommendedWorkspace} · 새 문서가 열리면 기본 구조를 적용해요.`,
                       `Recommended workspace: ${template.recommendedWorkspace} · Defaults apply when the new document opens.`,
                     )}
                   </p>

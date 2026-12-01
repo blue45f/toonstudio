@@ -48,19 +48,19 @@ const COMPOSITION_GROUPS: readonly {
   Object.freeze({
     id: "gesture",
     title: "손맛과 획 모양",
-    description: "손의 움직임을 어떻게 따라가고 어떤 촉이 종이에 닿는지 정합니다.",
+    description: "손의 움직임을 어떻게 따라가고 어떤 촉이 종이에 닿는지 정해요.",
     slots: Object.freeze(["motion", "carrier", "tip"]) as readonly StudioBrushCompositionSlotId[],
   }),
   Object.freeze({
     id: "material",
     title: "종이와 재료 반응",
-    description: "표면 질감, 물감이 쌓이는 방식, 번짐·마름 같은 물성을 조합합니다.",
+    description: "표면 질감, 물감이 쌓이는 방식, 번짐·마름 같은 물성을 조합해요.",
     slots: Object.freeze(["surface", "deposition", "pickup", "physics"]) as readonly StudioBrushCompositionSlotId[],
   }),
   Object.freeze({
     id: "style",
     title: "색과 무늬, 최종 출력",
-    description: "안료 변화, 반복 패턴, 피드백 효과와 저장 방식을 정합니다.",
+    description: "안료 변화, 반복 패턴, 피드백 효과와 저장 방식을 정해요.",
     slots: Object.freeze(["pigment", "pattern", "feedback", "output"]) as readonly StudioBrushCompositionSlotId[],
   }),
 ]);
@@ -130,7 +130,7 @@ export function StudioBrushCompositionComposer({
             브러시 엔진 조합
           </h3>
           <p className="mt-0.5 text-[0.65rem] leading-relaxed text-fg-3">
-            추천 조합에서 시작하거나 아래 엔진을 직접 바꿔 손맛·촉·종이·물성·색·출력을 원하는 만큼 조합하세요. 모든 설정은 하나의 커스텀 브러시로 저장할 수 있습니다.
+            추천 조합에서 시작하거나 아래 엔진을 직접 바꿔 손맛·촉·종이·물성·색·출력을 원하는 만큼 조합하세요. 모든 설정은 하나의 커스텀 브러시로 저장할 수 있어요.
           </p>
         </div>
         {customized ? (
@@ -150,7 +150,7 @@ export function StudioBrushCompositionComposer({
           <div>
             <p className="text-[0.7rem] font-bold text-fg">추천 시작점</p>
             <p className="mt-0.5 text-[0.6rem] leading-relaxed text-fg-3">
-              프리셋은 완성품이 아니라 출발점입니다. 선택한 뒤 촉, 필압, 입자, 듀얼 브러시, 물성 설정을 자유롭게 섞어 나만의 브러시로 저장할 수 있습니다.
+              프리셋은 완성품이 아니라 출발점이에요. 선택한 뒤 촉, 필압, 입자, 듀얼 브러시, 물성 설정을 자유롭게 섞어 나만의 브러시로 저장할 수 있어요.
             </p>
           </div>
           <span className="shrink-0 rounded-full border border-line bg-card px-2 py-1 text-[0.56rem] font-semibold text-fg-3">
@@ -275,7 +275,7 @@ export function StudioBrushCompositionComposer({
           data-studio-brush-runtime-unavailable="true"
         >
           현재 렌더러가 직접 소비하지 않는 {runtimePlan.unavailableSelections.length}개 슬롯은
-          읽기 전용입니다. 선택 가능한 항목만 실제 획·정착·내보내기에 반영됩니다.
+          읽기 전용이에요. 선택 가능한 항목만 실제 획·정착·내보내기에 반영돼요.
         </p>
       ) : null}
 
@@ -303,7 +303,7 @@ export function StudioBrushCompositionComposer({
         </ul>
       ) : (
         <p className="mt-3 rounded-lg border border-good/30 bg-good/10 px-2.5 py-2 text-[0.62rem] font-semibold text-good">
-          충돌 없이 저장 가능한 엔진 조합입니다.
+          충돌 없이 저장 가능한 엔진 조합이에요.
         </p>
       )}
     </section>

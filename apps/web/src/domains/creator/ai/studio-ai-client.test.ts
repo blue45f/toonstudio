@@ -347,7 +347,7 @@ describe("studio-ai-client network calls (fetch mocked)", () => {
       await expect(resultPromise).resolves.toEqual({
         ok: false,
         code: "network_error",
-        error: "요청이 취소되었습니다.",
+        error: "요청이 취소됐어요.",
       });
     });
 
@@ -631,7 +631,7 @@ describe("studio-ai-client network calls (fetch mocked)", () => {
       await expect(resultPromise).resolves.toEqual({
         ok: false,
         code: "network_error",
-        error: "요청이 취소되었습니다.",
+        error: "요청이 취소됐어요.",
       });
     });
   });
@@ -1057,7 +1057,7 @@ describe("studio-ai-client network calls (fetch mocked)", () => {
       ).resolves.toEqual({
         ok: false,
         code: "network_error",
-        error: "요청이 취소되었습니다.",
+        error: "요청이 취소됐어요.",
       });
       expect(noFetch).not.toHaveBeenCalled();
 
@@ -1140,7 +1140,7 @@ describe("studio-ai-client network calls (fetch mocked)", () => {
       await expect(resultPromise).resolves.toEqual({
         ok: false,
         code: "network_error",
-        error: "요청이 취소되었습니다.",
+        error: "요청이 취소됐어요.",
       });
       expect(mockFetch).toHaveBeenCalledTimes(1);
     });
@@ -1323,7 +1323,7 @@ describe("studio-ai-client network calls (fetch mocked)", () => {
       expect(aborted).toEqual({
         ok: false,
         code: "network_error",
-        error: "요청이 취소되었습니다.",
+        error: "요청이 취소됐어요.",
       });
       expect(importScenarioCodec).not.toHaveBeenCalled();
       expect(mockFetch).not.toHaveBeenCalled();
@@ -1417,7 +1417,7 @@ describe("studio-ai-client network calls (fetch mocked)", () => {
       await expect(resultPromise).resolves.toEqual({
         ok: false,
         code: "network_error",
-        error: "요청이 취소되었습니다.",
+        error: "요청이 취소됐어요.",
       });
     });
   });

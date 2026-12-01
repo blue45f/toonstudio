@@ -84,13 +84,13 @@ export function fitStudioHybridDccCamera(
 ): { readonly distance: number; readonly orthographicZoom: number } {
   if (![radius, width, height, fovDegrees, padding].every(Number.isFinite)
     || radius <= 0 || width <= 0 || height <= 0 || fovDegrees <= 0 || fovDegrees >= 179
-    || padding < 1 || padding > 10) throw new Error("유효한 카메라 경계와 화면 크기가 필요합니다.");
+    || padding < 1 || padding > 10) throw new Error("유효한 카메라 경계와 화면 크기가 필요해요.");
   const verticalHalfFov = fovDegrees * Math.PI / 360;
   const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * (width / height));
   const distance = radius * padding / Math.sin(Math.min(verticalHalfFov, horizontalHalfFov));
   const orthographicZoom = Math.min(width, height) / (2 * radius * padding);
   if (!Number.isFinite(distance) || !Number.isFinite(orthographicZoom)
-    || distance <= 0 || orthographicZoom <= 0) throw new Error("카메라 맞춤 결과가 안전 범위를 벗어났습니다.");
+    || distance <= 0 || orthographicZoom <= 0) throw new Error("카메라 맞춤 결과가 안전 범위를 벗어났어요.");
   return { distance, orthographicZoom };
 }
 /** Geometry hashes, positions and viewport dimensions deliberately do not trigger a reframe. */

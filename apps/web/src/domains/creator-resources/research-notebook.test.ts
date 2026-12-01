@@ -160,6 +160,6 @@ describe("research notebook exports", () => {
     expect(markdown).toContain("### 확인한 근거");
     expect(markdown).toContain("[Station interior](https://www.metmuseum.org/art/collection/search/met%3Astation)");
     expect(markdown).toContain("현재 저장 보드에서 찾을 수 없음");
-    expect(markdown).toContain("사실 확인이나 권리 확보를 자동 보증하지는 않습니다");
+    expect(markdown).toContain("사실 확인이나 권리 확보를 자동 보증하지는 않아요");
   });
 });

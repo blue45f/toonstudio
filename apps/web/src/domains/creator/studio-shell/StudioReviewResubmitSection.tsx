@@ -91,7 +91,7 @@ export function StudioReviewResubmitSection({
           {priorApprovedInDraft.length > 0 ? (
             <p className="mt-2 rounded-xl border border-warning/35 bg-card px-3 py-2 text-xs text-fg-2">
               {bt(
-                `이전 승인 ${priorApprovedInDraft.length}건(${priorApprovedInDraft.map((d) => personaName(d.reviewerId, bt)).join(", ")})은 ${session.versionId} 이력으로 보관되며 새 리비전 승인으로 승계되지 않습니다.`,
+                `이전 승인 ${priorApprovedInDraft.length}건(${priorApprovedInDraft.map((d) => personaName(d.reviewerId, bt)).join(", ")})은 ${session.versionId} 이력으로 보관되며 새 리비전 승인으로 승계되지 않아요.`,
                 `${priorApprovedInDraft.length} prior approval(s) stay archived on ${session.versionId} and never carry over to the new revision.`,
               )}
             </p>

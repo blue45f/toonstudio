@@ -807,7 +807,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
             if (selected?.type !== "image") return "이미지 요소를 선택하세요.";
             const index = elements.findIndex((element: El) => element.id === selected.id);
             const below = index > 0 ? elements[index - 1] : undefined;
-            if (below?.type !== "image") return "바로 아래에 이미지 레이어가 있어야 합니다.";
+            if (below?.type !== "image") return "바로 아래에 이미지 레이어가 있어야 해요.";
             return null;
           })()}
           applyExtendedBlendMergeDown={applyExtendedBlendMergeDown}

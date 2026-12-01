@@ -74,11 +74,11 @@ const COPY = {
   genreFilterLabel: defineBilingualText("cafesPage", "genreFilterLabel", "관심 장르", "Genres"),
   genreAll: defineBilingualText("cafesPage", "genreAll", "장르 전체", "All genres"),
   genreAny: defineBilingualText("cafesPage", "genreAny", "자유", "Any"),
-  listErrorTitle: defineBilingualText("cafesPage", "listErrorTitle", "커뮤니티 목록을 불러오지 못했습니다.", "Couldn't load the community list."),
+  listErrorTitle: defineBilingualText("cafesPage", "listErrorTitle", "커뮤니티 목록을 불러오지 못했어요.", "Couldn't load the community list."),
   listErrorMessage: defineBilingualText(
     "cafesPage",
     "listErrorMessage",
-    "{detail} 현재 목록이 비어 있다는 뜻은 아닙니다.",
+    "{detail} 현재 목록이 비어 있다는 뜻은 아니에요.",
     "{detail} This doesn't mean the list is empty.",
   ),
   emptyTitle: defineBilingualText("cafesPage", "emptyTitle", "조건에 맞는 커뮤니티가 없어요.", "No communities match your filters."),
@@ -115,7 +115,7 @@ const COPY = {
   rulesPlaceholder: defineBilingualText(
     "cafesPage",
     "rulesPlaceholder",
-    "서로 존중하기|비방과 혐오 표현을 금지합니다.",
+    "서로 존중하기|비방과 혐오 표현을 금지해요.",
     "Respect each other|No harassment or hate speech.",
   ),
   tagsPlaceholder: defineBilingualText("cafesPage", "tagsPlaceholder", "로판, 리뷰, 창작", "romance fantasy, reviews, creation"),
@@ -125,10 +125,10 @@ const COPY = {
   invalidCreateResponse: defineBilingualText(
     "cafesPage",
     "invalidCreateResponse",
-    "커뮤니티 생성 응답이 유효하지 않습니다.",
+    "커뮤니티 생성 응답이 유효하지 않아요.",
     "Invalid community creation response.",
   ),
-  createError: defineBilingualText("cafesPage", "createError", "커뮤니티를 만들지 못했습니다.", "Couldn't create the community."),
+  createError: defineBilingualText("cafesPage", "createError", "커뮤니티를 만들지 못했어요.", "Couldn't create the community."),
 } as const;
 
 const SORTS = [

@@ -27,11 +27,11 @@ export type VirtualThreeThemeWriteResult =
   | { readonly accepted: false; readonly notice: VirtualThreeThemeNotice };
 
 export const VIRTUAL_THREE_THEME_NOTICES = {
-  invalidSaved: { code: 'invalid-saved-choice', level: 'error', ko: '저장된 3D 테마 선택을 읽지 못했습니다. 목록에서 다시 선택해 주세요.', en: 'The saved 3D theme choice is invalid. Choose a listed theme again.' },
-  unavailable: { code: 'storage-unavailable', level: 'error', ko: '이 브라우저의 테마 저장소를 사용할 수 없습니다. 선택은 현재 탭에서만 유지됩니다.', en: 'Theme storage is unavailable in this browser. Choices remain in this tab only.' },
-  writeFailed: { code: 'storage-write-failed', level: 'error', ko: '3D 테마를 이 브라우저에 저장하지 못했습니다. 현재 탭의 선택은 적용됐지만 다시 열면 유지되지 않을 수 있습니다.', en: 'The 3D theme could not be saved in this browser. This tab uses the choice, but reopening may lose it.' },
-  unknown: { code: 'unknown-theme', level: 'error', ko: '알 수 없는 3D 테마는 적용하거나 저장할 수 없습니다.', en: 'Unknown 3D themes cannot be applied or saved.' },
-  notHydrated: { code: 'not-hydrated', level: 'error', ko: '이 공간의 3D 테마 선택을 읽는 중입니다.', en: 'The 3D theme choice for this space is still loading.' },
+  invalidSaved: { code: 'invalid-saved-choice', level: 'error', ko: '저장된 3D 테마 선택을 읽지 못했어요. 목록에서 다시 선택해 주세요.', en: 'The saved 3D theme choice is invalid. Choose a listed theme again.' },
+  unavailable: { code: 'storage-unavailable', level: 'error', ko: '이 브라우저의 테마 저장소를 사용할 수 없어요. 선택은 현재 탭에서만 유지돼요.', en: 'Theme storage is unavailable in this browser. Choices remain in this tab only.' },
+  writeFailed: { code: 'storage-write-failed', level: 'error', ko: '3D 테마를 이 브라우저에 저장하지 못했어요. 현재 탭의 선택은 적용됐지만 다시 열면 유지되지 않을 수 있어요.', en: 'The 3D theme could not be saved in this browser. This tab uses the choice, but reopening may lose it.' },
+  unknown: { code: 'unknown-theme', level: 'error', ko: '알 수 없는 3D 테마는 적용하거나 저장할 수 없어요.', en: 'Unknown 3D themes cannot be applied or saved.' },
+  notHydrated: { code: 'not-hydrated', level: 'error', ko: '이 공간의 3D 테마 선택을 읽는 중이에요.', en: 'The 3D theme choice for this space is still loading.' },
 } as const satisfies Record<string, VirtualThreeThemeNotice>;
 
 export function isVirtualThreeThemeScopeId(value: unknown): value is string {
@@ -42,7 +42,7 @@ export function isVirtualThreeThemeScopeId(value: unknown): value is string {
   });
 }
 export function virtualThreeThemeStorageKey(spaceScopeId: string): string {
-  if (!isVirtualThreeThemeScopeId(spaceScopeId)) throw new TypeError('3D 테마 저장에는 유효한 공간 scope ID가 필요합니다.');
+  if (!isVirtualThreeThemeScopeId(spaceScopeId)) throw new TypeError('3D 테마 저장에는 유효한 공간 scope ID가 필요해요.');
   return `${VIRTUAL_THREE_THEME_STORAGE_KEY}:${encodeURIComponent(spaceScopeId)}`;
 }
 export function parseVirtualThreeThemeChoice(value: unknown, spaceScopeId: string): VirtualThreeThemeChoice | null {

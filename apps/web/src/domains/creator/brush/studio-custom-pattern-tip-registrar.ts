@@ -128,7 +128,7 @@ export function computeSelectionContentBounds(
   if (width <= 0 || height <= 0 || rgba.length < width * height * 4) {
     throw new CustomPatternTipRegistrationError(
       "invalid-buffer",
-      "RGBA 버퍼 크기와 가로·세로 해상도가 일치하지 않습니다.",
+      "RGBA 버퍼 크기와 가로·세로 해상도가 일치하지 않아요.",
     );
   }
   let minX = width;
@@ -236,7 +236,7 @@ export function registerCustomPatternTipFromPixels(
   if (!bounds) {
     throw new CustomPatternTipRegistrationError(
       "blank-selection",
-      "선택 영역이 비어 있어 브러시 팁을 등록할 수 없습니다.",
+      "선택 영역이 비어 있어 브러시 팁을 등록할 수 없어요.",
     );
   }
 
@@ -295,7 +295,7 @@ export function registerCustomPatternTipFromPixels(
   if (maxAlpha === 0) {
     throw new CustomPatternTipRegistrationError(
       "blank-selection",
-      "유효한 픽셀 대비를 찾지 못해 패턴 브러시 팁을 생성할 수 없습니다.",
+      "유효한 픽셀 대비를 찾지 못해 패턴 브러시 팁을 생성할 수 없어요.",
     );
   }
 
@@ -345,10 +345,10 @@ export function deserializeCustomPatternTip(json: string): StudioCustomPatternTi
   try {
     raw = JSON.parse(json);
   } catch {
-    throw new CustomPatternTipRegistrationError("invalid-serialized", "브러시 팁 JSON 파싱에 실패했습니다.");
+    throw new CustomPatternTipRegistrationError("invalid-serialized", "브러시 팁 JSON 파싱에 실패했어요.");
   }
   if (!raw || typeof raw !== "object") {
-    throw new CustomPatternTipRegistrationError("invalid-serialized", "브러시 팁 객체가 올바르지 않습니다.");
+    throw new CustomPatternTipRegistrationError("invalid-serialized", "브러시 팁 객체가 올바르지 않아요.");
   }
   const obj = raw as Record<string, unknown>;
   if (
@@ -362,11 +362,11 @@ export function deserializeCustomPatternTip(json: string): StudioCustomPatternTi
     || typeof obj["height"] !== "number"
     || typeof obj["alphaMapBase64"] !== "string"
   ) {
-    throw new CustomPatternTipRegistrationError("invalid-serialized", "필수 브러시 팁 필드가 누락되었거나 형식이 틀립니다.");
+    throw new CustomPatternTipRegistrationError("invalid-serialized", "필수 브러시 팁 필드가 누락되었거나 형식이 틀려요.");
   }
   const decodedAlpha = base64ToBytes(obj["alphaMapBase64"]);
   if (decodedAlpha.length !== obj["width"] * obj["height"]) {
-    throw new CustomPatternTipRegistrationError("invalid-serialized", "알파 맵 바이트 길이가 해상도와 일치하지 않습니다.");
+    throw new CustomPatternTipRegistrationError("invalid-serialized", "알파 맵 바이트 길이가 해상도와 일치하지 않아요.");
   }
   return obj as unknown as StudioCustomPatternTipRecord;
 }

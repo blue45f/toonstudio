@@ -1372,5 +1372,5 @@ export function mapStudioHybridDccRayFaceIndex(
   try {
     const hit = pickStudioHybridDccSurfaceTriangle(source.mesh, faceIndex, verified.value.index.faceById, verified.value.provenance);
     return hit ? success(hit) : failure(diagnostic("element-not-found", "Renderer faceIndex is outside the mesh triangle range."));
-  } catch (error) { return meshInvalid(error instanceof Error ? error.message : "공유 표면의 선택 대응을 확인하지 못했습니다."); }
+  } catch (error) { return meshInvalid(error instanceof Error ? error.message : "공유 표면의 선택 대응을 확인하지 못했어요."); }
 }

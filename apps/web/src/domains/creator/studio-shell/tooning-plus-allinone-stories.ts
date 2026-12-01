@@ -202,7 +202,7 @@ export function buildDialogueForBeat(
         en: `The core rule is simple: verify these three checks for "${safeKwEn}".`,
       },
       climax: {
-        ko: `기억하세요: '${safeKwKo}' 습관이 안전하고 당당한 창작의 시작입니다.`,
+        ko: `기억하세요: '${safeKwKo}' 습관이 안전하고 당당한 창작의 시작이에요.`,
         en: `Key takeaway: practicing "${safeKwEn}" protects every creator's work.`,
       },
     },

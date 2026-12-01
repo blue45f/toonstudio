@@ -62,7 +62,7 @@ const PROVIDER_BY_ID = new Map(
 
 export class BrushStudioV6PigmentProviderUnavailableError extends Error {
   constructor(readonly pigmentNodeId: string) {
-    super(`안료 프로바이더 ${pigmentNodeId}는 이 재료 런타임에 연결되지 않았습니다.`);
+    super(`안료 프로바이더 ${pigmentNodeId}는 이 재료 런타임에 연결되지 않았어요.`);
     this.name = "BrushStudioV6PigmentProviderUnavailableError";
   }
 }

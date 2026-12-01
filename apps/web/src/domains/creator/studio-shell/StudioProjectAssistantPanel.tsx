@@ -247,7 +247,7 @@ function StudioProjectAssistantPanelBody({
     setError(null);
     setStatusMessage(
       bt(
-        "초안 생성 요청을 취소했어요. 입력한 내용은 그대로 남아 있습니다.",
+        "초안 생성 요청을 취소했어요. 입력한 내용은 그대로 남아 있어요.",
         "Canceled drafting. Your input text is preserved.",
       ),
     );
@@ -418,7 +418,7 @@ function StudioProjectAssistantPanelBody({
     if (removedCount > 0) {
       setStatusMessage(
         bt(
-          `방금 추가한 ${removedCount}컷만 되돌렸어요. 기존 컷은 그대로 유지됩니다.`,
+          `방금 추가한 ${removedCount}컷만 되돌렸어요. 기존 컷은 그대로 유지돼요.`,
           `Reverted only the ${removedCount} added beat(s). Existing beats remain untouched.`,
         ),
       );
@@ -449,7 +449,7 @@ function StudioProjectAssistantPanelBody({
           </h2>
           <p className="mt-2 text-sm leading-6 text-fg-2">
             {bt(
-              "아이디어 확장, 대본 컷 나누기, 말풍선 대사 손보기, 회차 소개글 점검을 돕습니다. 모든 제안은 원본을 건드리지 않고 사본으로만 덧붙입니다.",
+              "아이디어 확장, 대본 컷 나누기, 말풍선 대사 손보기, 회차 소개글 점검을 도와요. 모든 제안은 원본을 건드리지 않고 사본으로만 덧붙여요.",
               "Expand story angles, split scripts into panels, polish speech balloons, or review episode blurbs—always saved as copies without overwriting originals.",
             )}
           </p>
@@ -562,7 +562,7 @@ function StudioProjectAssistantPanelBody({
             {bt("요청 내용", "Request")}
           </label>
           <span className="text-[0.68rem] text-fg-3">
-            {bt("탭을 옮겨도 작성 중인 초안이 유지됩니다", "Draft kept across tabs")}
+            {bt("탭을 옮겨도 작성 중인 초안이 유지돼요", "Draft kept across tabs")}
           </span>
         </div>
         <button
@@ -605,7 +605,7 @@ function StudioProjectAssistantPanelBody({
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p data-testid="openai-assist-billing-notice" className="text-xs leading-5 text-fg-3">
           {bt(
-            "API 키는 서버에 보관하고 이메일·연락처는 전송 전에 마스킹합니다. 이 기능은 유료 충전을 실행하지 않으며, 계정의 크레딧 잔액·자동 충전·과금 한도는 별도 확인이 필요합니다.",
+            "API 키는 서버에 보관하고 이메일·연락처는 전송 전에 마스킹해요. 이 기능은 유료 충전을 실행하지 않으며, 계정의 크레딧 잔액·자동 충전·과금 한도는 별도 확인이 필요해요.",
             "API keys stay on the server, and emails and phone numbers are masked before sending. This feature does not purchase credits. Account credit balance, auto-recharge, and spending limits require a separate check.",
           )}
         </p>

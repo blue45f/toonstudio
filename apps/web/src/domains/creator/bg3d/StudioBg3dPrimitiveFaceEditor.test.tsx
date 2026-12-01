@@ -252,7 +252,7 @@ describe("실제 원본 상자의 정밀 면 편집 dialog", () => {
     beginPreview(); await commitTool();
     const editedHash = screen.getByTestId("viewport-hash").textContent;
     fireEvent.click(originalApply());
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain(failure === "false" ? "원본 반영을 거부" : "편집 결과를 원본에 반영하지 못했습니다"));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain(failure === "false" ? "원본 반영을 거부" : "편집 결과를 원본에 반영하지 못했어요"));
     expect(host.closed).not.toHaveBeenCalled();
     expect(screen.getByTestId("viewport-hash").textContent).toBe(editedHash);
     expect(originalApply().disabled).toBe(false);
@@ -294,7 +294,7 @@ describe("실제 원본 상자의 정밀 면 편집 dialog", () => {
     const base = context(), source = workspaceComponentSelectionSource(base.workspace);
     if (!source) throw new Error("실제 면 원본이 필요합니다.");
     const selected = mutateStudioHybridDccComponentSelection(base.selection, { mode: "face", operation: "replace", ids: [2], activeId: 2, source });
-    if (!selected.ok) throw new Error("면 선택이 필요합니다.");
+    if (!selected.ok) throw new Error("면 선택이 필요해요.");
     const edited = commitStudioHybridDccFaceModeling(base.workspace, selected.value, {
       tool: "follow-me", path: Array.from({ length: 52 }, (_, index) => ({ x: 0, y: 0.5 + index * 0.05, z: 0 })),
     });

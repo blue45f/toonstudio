@@ -36,7 +36,7 @@ export function ProductionRiskResponseComposer({ aggregate, risk, action, actorA
       id: `risk-response:${crypto.randomUUID()}`, projectId: aggregate.projectId, riskId: risk.id,
       revision: 1, strategy: action.actionType === "outsource" ? "transfer" : "mitigate",
       actionType: action.actionType, title: action.title,
-      description: description.trim() || `${risk.title}의 영향을 줄이기 위한 운영 대응입니다.`,
+      description: description.trim() || `${risk.title}의 영향을 줄이기 위한 운영 대응이에요.`,
       ownerAssignmentId: owner || null, dueAt: risk.responseDueAt,
       linkedTaskId: risk.affectedTaskIds[0] ?? null,
       linkedChangeRequestId: null, linkedChangeOrderId: null,
@@ -44,7 +44,7 @@ export function ProductionRiskResponseComposer({ aggregate, risk, action, actorA
       status: "proposed", approvedAt: null, startedAt: null, completedAt: null, cancelledAt: null,
       createdAt: now, updatedAt: now,
     };
-      await execute({ type: "upsert-risk-response", response }, `${action.title} 대응안을 제안했습니다.`);
+      await execute({ type: "upsert-risk-response", response }, `${action.title} 대응안을 제안했어요.`);
       onClose();
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : t("productionHub.status.riskResponseSaveFailed", "대응안을 저장하지 못했어요. 잠시 후 다시 시도해 주세요."));
@@ -55,7 +55,7 @@ export function ProductionRiskResponseComposer({ aggregate, risk, action, actorA
   return (
     <form className="space-y-3 rounded-xl border border-accent/35 bg-panel p-4" onSubmit={(event) => void submit(event)}>
       <h3 className="text-sm font-black text-fg">대응안 작성</h3>
-      <p className="text-xs text-fg-2">{action.title} · 관리자의 승인 이후 대응을 시작할 수 있습니다.</p>
+      <p className="text-xs text-fg-2">{action.title} · 관리자의 승인 이후 대응을 시작할 수 있어요.</p>
       <label className="block text-xs font-bold text-fg">예상 효과
         <textarea required maxLength={4000} value={expectedEffect} onChange={(event) => setExpectedEffect(event.target.value)} disabled={!canEdit || saving} rows={2} className="mt-1 w-full rounded-lg border border-line bg-card p-2 text-sm" />
       </label>

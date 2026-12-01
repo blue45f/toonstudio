@@ -75,7 +75,7 @@ export function StudioVirtualSpaceActionSheet({
           <p><Hand size={14} aria-hidden /> {room ? bt(room.labelKo, room.labelEn) : bt("공간 오브젝트", "World object")}</p>
           <h2 id="studio-vspace-action-title">{bt(interaction.labelKo, interaction.labelEn)}</h2>
           <span>{modal ? bt(
-            "가까이 왔습니다. 실행할 동작을 선택하세요. 아무 기능도 자동으로 실행하지 않습니다.",
+            "가까이 왔어요. 실행할 동작을 선택하세요. 아무 기능도 자동으로 실행하지 않아요.",
             "You are close enough. Choose an action; proximity never starts a tool automatically.",
           ) : bt(
             "가까이 왔어요. 실행할 동작을 선택하세요. 걸어서 멀어지면 이 카드는 닫혀요.",
@@ -93,11 +93,11 @@ export function StudioVirtualSpaceActionSheet({
           <p>{bt(selectedAction.descriptionKo, selectedAction.descriptionEn)}</p>
           <small>{selectedAction.risk === "authority"
             ? bt(
-              "권한이 필요한 화면을 엽니다. 실제 변경·게시·초대는 다음 화면에서 다시 확인합니다.",
+              "권한이 필요한 화면을 열어요. 실제 변경, 게시, 초대는 다음 화면에서 다시 확인해요.",
               "This opens an authority-gated screen. Changes, publishing and invitations require another explicit confirmation there.",
             )
             : bt(
-              "팀원에게 협업 요청을 보냅니다. 상대방이 수락하기 전에는 대화나 미디어가 시작되지 않습니다.",
+              "팀원에게 협업 요청을 보내요. 상대방이 수락하기 전에는 대화나 미디어가 시작되지 않아요.",
               "This sends a collaboration request. Conversation and media do not start until the other participants accept.",
             )}</small>
         </div>
@@ -121,7 +121,7 @@ export function StudioVirtualSpaceActionSheet({
         </button>)}
       </div>}
       <footer><AlertTriangle size={14} aria-hidden />{bt(
-        "대화·회의·검수 초대는 상대방의 수락 후 시작되고, 마이크·카메라는 별도로 직접 켭니다.",
+        "대화, 회의, 검수 초대는 상대방의 수락 후 시작되고, 마이크·카메라는 별도로 직접 켜요.",
         "Conversation, meeting and review invitations start only after consent; microphone and camera remain explicit choices.",
       )}</footer>
     </section>

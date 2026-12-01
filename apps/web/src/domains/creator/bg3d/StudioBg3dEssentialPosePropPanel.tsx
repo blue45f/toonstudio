@@ -81,21 +81,21 @@ export function StudioBg3dEssentialPosePropPanel({
     pendingImport.current = controller;
     setBusyId(entry.id);
     onBusyChange?.(true);
-    setStatusMessage(`${entry.labelKo} GLB 모델을 준비하고 있습니다...`);
+    setStatusMessage(`${entry.labelKo} GLB 모델을 준비하고 있어요...`);
     try {
       const file = await fetchStudioBg3dEssentialGlbAsFile(entry, fetch, controller.signal);
       if (controller.signal.aborted) return;
       const imported = await onFile(file, entry, controller.signal);
       if (controller.signal.aborted) return;
       if (imported === false) {
-        setStatusMessage(`${entry.labelKo} 가져오기를 마치지 못했습니다. 모델 목록의 안내를 확인해 주세요.`);
+        setStatusMessage(`${entry.labelKo} 가져오기를 마치지 못했어요. 모델 목록의 안내를 확인해 주세요.`);
       } else {
-        setStatusMessage(imported ? `${entry.labelKo} 모델을 가져왔습니다.` : `${entry.labelKo} 모델을 가져오기 경로로 전달했습니다.`);
+        setStatusMessage(imported ? `${entry.labelKo} 모델을 가져왔어요.` : `${entry.labelKo} 모델을 가져오기 경로로 전달했어요.`);
       }
     } catch (error) {
       if (controller.signal.aborted) return;
       setStatusMessage(
-        error instanceof Error ? error.message : `${entry.labelKo} 모델을 가져오지 못했습니다.`,
+        error instanceof Error ? error.message : `${entry.labelKo} 모델을 가져오지 못했어요.`,
       );
     } finally {
       if (pendingImport.current === controller) {
@@ -199,7 +199,7 @@ export function StudioBg3dEssentialPosePropPanel({
             >
               <div className="mb-1.5 flex items-center justify-between gap-2">
                 <span className="text-[0.64rem] font-bold text-fg">
-                  {activeTurnaroundEntry.labelKo} · 3면도 데생 가이드 (정면·측면·후면)
+                  {activeTurnaroundEntry.labelKo} · 3면도 데생 가이드 (정면, 측면, 후면)
                 </span>
                 <button
                   type="button"
@@ -280,7 +280,7 @@ export function StudioBg3dEssentialPosePropPanel({
                       <button
                         type="button"
                         data-testid={`bg3d-essential-turnaround-btn-${entry.id}`}
-                        title="정면·측면·후면 3면도 데생 가이드 보기"
+                        title="정면, 측면, 후면 3면도 데생 가이드 보기"
                         onClick={() =>
                           setActiveTurnaroundEntry((prev) =>
                             prev?.id === entry.id ? null : entry,

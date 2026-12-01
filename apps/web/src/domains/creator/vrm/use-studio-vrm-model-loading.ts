@@ -155,8 +155,8 @@ export function useStudioVrmModelLoading({
           requestId,
           new Error(
             isBundledVrmRightsBlocked(entry.id)
-              ? "이 번들 VRM은 재배포·상업 이용 권리가 확인되지 않아 불러올 수 없습니다."
-              : "등록되지 않은 번들 VRM은 불러올 수 없습니다.",
+              ? "이 번들 VRM은 재배포·상업 이용 권리가 확인되지 않아 불러올 수 없어요."
+              : "등록되지 않은 번들 VRM은 불러올 수 없어요.",
           ),
         );
         return;
@@ -176,7 +176,7 @@ export function useStudioVrmModelLoading({
           : await getStoredVrmModel(entry.id);
         if (requestId !== loadRequestRef.current) return;
         if (!storedModel) {
-          throw new Error("저장된 VRM 파일을 찾지 못했습니다.");
+          throw new Error("저장된 VRM 파일을 찾지 못했어요.");
         }
 
         const objectUrl = URL.createObjectURL(storedModel.blob);
@@ -265,13 +265,13 @@ export function useStudioVrmModelLoading({
       if (memoryOnly) {
         setLibraryError(
           refreshSucceeded
-            ? creatorStorageText("선택한 캐릭터를 저장하지 못해 현재 탭에만 유지합니다. 새로고침하면 사라집니다. 저장 공간을 확보하고 다시 업로드해 주세요. 이 기기에 저장되기 전에는 프로젝트에 추가할 수 없습니다.", "The selected character could not be saved and remains in this tab only. It will be lost on refresh. Free device storage and upload it again. It cannot be added to a project until saved on this device.")
-            : "일부 VRM은 현재 탭 메모리에만 유지되며, 저장된 라이브러리 새로고침에도 실패했습니다. 현재 목록과 페이지 위치를 보존했습니다. 다시 불러오기를 시도해 주세요.",
+            ? creatorStorageText("선택한 캐릭터를 저장하지 못해 현재 탭에만 유지해요. 새로고침하면 사라져요. 저장 공간을 확보하고 다시 업로드해 주세요. 이 기기에 저장되기 전에는 프로젝트에 추가할 수 없어요.", "The selected character could not be saved and remains in this tab only. It will be lost on refresh. Free device storage and upload it again. It cannot be added to a project until saved on this device.")
+            : "일부 VRM은 현재 탭 메모리에만 유지되며, 저장된 라이브러리 새로고침에도 실패했어요. 현재 목록과 페이지 위치를 보존했어요. 다시 불러오기를 시도해 주세요.",
         );
       } else if (!refreshSucceeded) {
         setLibraryError(libraryErrorMessage(
           refreshFailure,
-          "VRM 저장은 완료했지만 라이브러리 새로고침에 실패했습니다. 현재 목록과 페이지 위치를 보존했습니다.",
+          "VRM 저장은 완료했지만 라이브러리 새로고침에 실패했어요. 현재 목록과 페이지 위치를 보존했어요.",
         ));
       }
 
@@ -281,7 +281,7 @@ export function useStudioVrmModelLoading({
       }
     } catch (caughtError: unknown) {
       setLibraryStatus("error");
-      setLibraryError(libraryErrorMessage(caughtError, "VRM 파일을 라이브러리에 저장하지 못했습니다."));
+      setLibraryError(libraryErrorMessage(caughtError, "VRM 파일을 라이브러리에 저장하지 못했어요."));
     } finally {
       setIsUploading(false);
     }
@@ -314,7 +314,7 @@ export function useStudioVrmModelLoading({
       loadModelFromLibraryEntry(entry);
     } catch (caughtError: unknown) {
       setLibraryStatus("error");
-      setLibraryError(libraryErrorMessage(caughtError, "생성한 VRM을 라이브러리에 넣지 못했습니다."));
+      setLibraryError(libraryErrorMessage(caughtError, "생성한 VRM을 라이브러리에 넣지 못했어요."));
     } finally {
       setIsUploading(false);
     }
@@ -367,7 +367,7 @@ export function useStudioVrmModelLoading({
         setLibraryStatus("error");
         setLibraryError(libraryErrorMessage(
           refreshFailure,
-          "VRM 삭제는 완료했지만 라이브러리 새로고침에 실패했습니다. 삭제 항목만 제거하고 현재 목록과 페이지 위치를 보존했습니다.",
+          "VRM 삭제는 완료했지만 라이브러리 새로고침에 실패했어요. 삭제 항목만 제거하고 현재 목록과 페이지 위치를 보존했어요.",
         ));
       }
       if (activeModelId === entry.id) {
@@ -375,7 +375,7 @@ export function useStudioVrmModelLoading({
       }
     } catch (caughtError: unknown) {
       setLibraryStatus("error");
-      setLibraryError(libraryErrorMessage(caughtError, "VRM을 삭제하지 못했습니다."));
+      setLibraryError(libraryErrorMessage(caughtError, "VRM을 삭제하지 못했어요."));
     } finally {
       setDeletingModelId(null);
     }

@@ -274,7 +274,7 @@ export function PlotrDualSubwayTimelineView({
       {/* 지하철 노선도 SVG 시각화 */}
       {layout.stations.length === 0 ? (
         <p className="rounded-xl border border-dashed border-line bg-card px-4 py-6 text-center text-xs text-fg-2">
-          아직 사건 역이 없어요. 위에서 장르 샘플을 고르거나 사건 역을 추가하면 인물 노선도가 자동으로 이어집니다.
+          아직 사건 역이 없어요. 위에서 장르 샘플을 고르거나 사건 역을 추가하면 인물 노선도가 자동으로 이어져요.
         </p>
       ) : (
         <div className="overflow-x-auto overscroll-contain rounded-xl border border-line bg-card p-3">

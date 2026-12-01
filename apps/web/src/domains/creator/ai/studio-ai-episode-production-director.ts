@@ -648,7 +648,7 @@ export function planStudioAiEpisodeProduction(
       category: "character",
       values: anchors.characters,
       title: "캐릭터 기준이 없어요",
-      resolution: "이름·얼굴·헤어·체형을 캐릭터 기준란에 고정하세요.",
+      resolution: "이름, 얼굴, 헤어, 체형을 캐릭터 기준란에 고정하세요.",
       severity: "blocker",
     },
     {
@@ -680,7 +680,7 @@ export function planStudioAiEpisodeProduction(
       category: "style",
       values: anchors.styles,
       title: "화풍 기준이 없어요",
-      resolution: "선 굵기·채색·명암·질감 기준을 한 문장으로 지정하세요.",
+      resolution: "선 굵기, 채색, 명암, 질감 기준을 한 문장으로 지정하세요.",
       severity: "warning",
     },
     {
@@ -688,7 +688,7 @@ export function planStudioAiEpisodeProduction(
       category: "props",
       values: anchors.props,
       title: "고정 소품 기준이 없어요",
-      resolution: "서사에 중요한 무기·액세서리·휴대품만 고정하세요.",
+      resolution: "서사에 중요한 무기, 액세서리, 휴대품만 고정하세요.",
       severity: "notice",
     },
   ];
@@ -797,7 +797,7 @@ export function planStudioAiEpisodeProduction(
         cutNumber: current.cutNumber,
         title: `컷 ${current.cutNumber}까지 같은 샷이 반복돼요`,
         description: `${current.shotScale} 구도가 3컷 연속 이어져 스크롤 리듬이 평평해질 수 있습니다.`,
-        resolution: "감정 클로즈업·공간 롱숏·행동 디테일 중 하나로 변주하세요.",
+        resolution: "감정 클로즈업, 공간 롱숏, 행동 디테일 중 하나로 변주하세요.",
         params: { shotScale: current.shotScale },
       });
     }

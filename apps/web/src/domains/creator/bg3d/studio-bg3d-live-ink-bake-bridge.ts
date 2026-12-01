@@ -149,14 +149,14 @@ export function buildBakedManuscriptCutLayer(input: {
     return {
       ok: false,
       code: "INVALID_DIMENSIONS",
-      messageKo: "3D 뷰포트 캡처 해상도가 유효하지 않습니다. 장면을 다시 렌더해 주세요.",
+      messageKo: "3D 뷰포트 캡처 해상도가 유효하지 않아요. 장면을 다시 렌더해 주세요.",
     };
   }
   if (!capture.inkPassRef.trim() || !capture.shadedPassRef.trim()) {
     return {
       ok: false,
       code: "MISSING_CAPTURE",
-      messageKo: "선화(Live Ink) 또는 3D 음영 캡처 결과가 준비되지 않았습니다.",
+      messageKo: "선화(Live Ink) 또는 3D 음영 캡처 결과가 준비되지 않았어요.",
     };
   }
 

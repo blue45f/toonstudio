@@ -30,7 +30,7 @@ export const CUT_ASPECT_RATIO_UI: Readonly<Record<CutAspectRatio, CutAspectRatio
       labelEn: "21:9 Wide action",
       descriptionKo: "가로로 긴 파노라마. 전투·추격의 박력.",
       descriptionEn: "Long panorama. Action and chase impact.",
-      tooltipKo: "21:9 와이드 — 가로로 긴 액션 컷. 전투·추격·전경 제시용.",
+      tooltipKo: "21:9 와이드 컷이에요. 가로로 길어서 전투나 추격, 전경을 보여 줄 때 좋아요.",
       tooltipEn: "21:9 wide — long action cut. Battles, chases, vistas.",
     }),
     "1:1-square-medium": Object.freeze({
@@ -38,7 +38,7 @@ export const CUT_ASPECT_RATIO_UI: Readonly<Record<CutAspectRatio, CutAspectRatio
       labelEn: "1:1 Square medium",
       descriptionKo: "인물 반신을 담는 표준 대화 컷.",
       descriptionEn: "Standard medium shot for dialogue.",
-      tooltipKo: "1:1 미디엄 — 인물 반신을 담는 표준 대화·일상 컷.",
+      tooltipKo: "1:1 미디엄 컷이에요. 인물 반신을 담아 대화나 일상 장면에 써요.",
       tooltipEn: "1:1 medium — standard waist-up dialogue shot.",
     }),
     "9:16-vertical-climax": Object.freeze({
@@ -46,7 +46,7 @@ export const CUT_ASPECT_RATIO_UI: Readonly<Record<CutAspectRatio, CutAspectRatio
       labelEn: "9:16 Vertical climax",
       descriptionKo: "세로로 긴 클로즈업. 감정의 절정.",
       descriptionEn: "Tall close-up. Emotional climax.",
-      tooltipKo: "9:16 세로 — 클로즈업·감정 절정용. 웹툰 스크롤에 최적.",
+      tooltipKo: "9:16 세로 컷이에요. 클로즈업이나 감정이 절정일 때 쓰고, 웹툰 스크롤에 잘 맞아요.",
       tooltipEn: "9:16 vertical — close-ups and climaxes. Built for webtoon scroll.",
     }),
     "16:9-cinematic": Object.freeze({
@@ -54,7 +54,7 @@ export const CUT_ASPECT_RATIO_UI: Readonly<Record<CutAspectRatio, CutAspectRatio
       labelEn: "16:9 Cinematic",
       descriptionKo: "영화 같은 와이드. 장면 전환·회상용.",
       descriptionEn: "Cinematic wide. Scene changes and flashbacks.",
-      tooltipKo: "16:9 시네마틱 — 영화 같은 화면비. 장면 전환·회상용.",
+      tooltipKo: "16:9 시네마틱 컷이에요. 영화 같은 화면비라 장면 전환이나 회상에 써요.",
       tooltipEn: "16:9 cinematic — filmic framing for transitions.",
     }),
   });

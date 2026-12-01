@@ -35,10 +35,10 @@ export function MarketDeviceInstallStatus({
   const update = snapshot.state === "update-available";
   const Icon = current ? CheckCircle2 : update ? RefreshCw : CircleDashed;
   const explanation = current
-    ? "Studio 저장소 커밋과 이 릴리스의 버전·매니페스트 해시가 일치합니다."
+    ? "Studio 저장소 커밋과 이 릴리스의 버전·매니페스트 해시가 일치해요."
     : update
-      ? "현재 기기에는 이전 버전이 설치되어 있습니다. Studio에서 최신 릴리스를 검증한 뒤 교체할 수 있습니다."
-      : "아직 설치하지 않았거나 브라우저 데이터가 정리되었습니다. Studio에서 실제 저장소를 다시 확인할 수 있습니다.";
+      ? "현재 기기에는 이전 버전이 설치되어 있어요. Studio에서 최신 릴리스를 검증한 뒤 교체할 수 있어요."
+      : "아직 설치하지 않았거나 브라우저 데이터가 정리되었어요. Studio에서 실제 저장소를 다시 확인할 수 있어요.";
 
   return (
     <div
@@ -67,7 +67,7 @@ export function MarketDeviceInstallStatus({
       </p>
       {!compact ? (
         <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
-          {explanation} 이 표시는 현재 브라우저의 로컬 설치 증거이며 계정 소장·클라우드 확인 이력과는 별개입니다.
+          {explanation} 이 표시는 현재 브라우저의 로컬 설치 증거이며 계정 소장·클라우드 확인 이력과는 별개예요.
         </p>
       ) : null}
     </div>

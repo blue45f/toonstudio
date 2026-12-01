@@ -311,10 +311,10 @@ function sectionMarkdown(heading: string, findings: readonly PlausibilityExportF
 export function plausibilityExportToMarkdown(doc: PlausibilityExportDocument): string {
   const { summary } = doc;
   const lines: string[] = [];
-  lines.push(`# 개연성 점검 리포트 — ${md(doc.project.title)}`, "");
+  lines.push(`# 개연성 점검 리포트: ${md(doc.project.title)}`, "");
   lines.push(`- 생성 시각: ${formatUtc(doc.generatedAtIso)} (${doc.generatedAtIso})`);
   lines.push(`- 점검 범위: ${md(doc.scope.label)} (사용 중인 장면 ${doc.scope.sceneCount}개)`);
-  lines.push(`- 점검 가능 범위(커버리지): **${summary.coverage.percent}%** — 장면 ${summary.coverage.sceneCount}개 × 9칸 중 ${summary.coverage.coveredCells}/${summary.coverage.totalCells}칸을 점검할 수 있었어요`);
+  lines.push(`- 점검 가능 범위(커버리지): **${summary.coverage.percent}%**, 장면 ${summary.coverage.sceneCount}개 × 9칸 중 ${summary.coverage.coveredCells}/${summary.coverage.totalCells}칸을 점검할 수 있었어요`);
   lines.push(`- 개연성 점수: **${summary.score.value} / 100** (참고값, 점수 신뢰: ${summary.trustLabel})`);
   lines.push(`- 확인할 항목: 오류 ${summary.counts.error} · 경고 ${summary.counts.warning} · 제안 ${summary.counts.suggestion}`);
   const handledTotal = Object.values(summary.handledCounts).reduce((sum, value) => sum + value, 0);
@@ -333,7 +333,7 @@ export function plausibilityExportToMarkdown(doc: PlausibilityExportDocument): s
   lines.push("", `감점 합계 ${summary.score.totalPenalty}점 → 100 − ${summary.score.totalPenalty} = **${summary.score.value}점**`, "");
 
   lines.push("## 점검 가능 범위", "");
-  lines.push("입력하지 않은 칸은 '문제 없음'이 아니라 '점검 불가'입니다.", "");
+  lines.push("입력하지 않은 칸은 '문제 없음'이 아니라 '점검 불가'예요.", "");
   lines.push("| 칸 | 점검한 장면 | 전체 장면 |", "| --- | ---: | ---: |");
   for (const item of summary.coverage.items) lines.push(`| ${md(item.label)} | ${item.covered} | ${item.total} |`);
   lines.push("");

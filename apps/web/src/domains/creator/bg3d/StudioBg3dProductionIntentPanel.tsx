@@ -84,7 +84,7 @@ export function StudioBg3dProductionIntentPanel() {
     runtime.onSetLineArtPreview?.(plan.definition.lineArtPreview);
     runtime.onSetTransparentBackground?.(plan.definition.transparentBackground);
     setAppliedMessage(
-      `${plan.definition.label} 프리셋을 적용했습니다. 출력 전 컷과 패키지 계획을 확인하세요.`,
+      `${plan.definition.label} 프리셋을 적용했어요. 출력 전 컷과 패키지 계획을 확인하세요.`,
     );
   };
 
@@ -100,7 +100,7 @@ export function StudioBg3dProductionIntentPanel() {
     runtime.onSetLineArtPreview?.(previousState.lineArtPreview);
     runtime.onSetTransparentBackground?.(previousState.transparentBackground);
     setPreviousState(null);
-    setAppliedMessage("이전 제작 설정을 복원했습니다.");
+    setAppliedMessage("이전 제작 설정을 복원했어요.");
   };
 
   return (
@@ -118,7 +118,7 @@ export function StudioBg3dProductionIntentPanel() {
             전체 제작 프리셋
           </h3>
           <p className="mt-1 text-[0.57rem] leading-relaxed text-fg-3">
-            컷 선택·현재 LT에 맞는 패스·PSD·콘택트 시트·선화·배경 알파를 작업 목적에 맞춰 함께 설정합니다.
+            컷 선택·현재 LT에 맞는 패스, PSD, 콘택트 시트, 선화, 배경 알파를 작업 목적에 맞춰 함께 설정해요.
           </p>
         </div>
         <span className="rounded-full border border-good/40 bg-good/10 px-2 py-1 text-[0.52rem] font-bold text-good">
@@ -165,7 +165,7 @@ export function StudioBg3dProductionIntentPanel() {
             </p>
           ) : runtime.productionShots.length === 0 ? (
             <p className="text-[0.54rem] leading-relaxed text-warn">
-              프리셋 설정은 미리 적용됩니다. 현재 장면을 컷으로 저장하면 배치 선택 단계가 이어집니다.
+              프리셋 설정은 미리 적용돼요. 현재 장면을 컷으로 저장하면 배치 선택 단계가 이어져요.
             </p>
           ) : null}
         </div>

@@ -140,10 +140,10 @@ describe("EngineeringTrackHub UI 및 역할별 빠른 점프", () => {
 
     const tracksList = screen.getByRole("list", { name: "4개 기술 트랙" });
     expect(within(tracksList).getAllByRole("heading", { level: 3 }).map((el) => el.textContent)).toEqual([
-      "한눈에 보기",
-      "아키텍처 & 실무 코드",
+      "개요와 비교",
+      "아키텍처와 실무 코드",
       "기술 세미나 발표",
-      "신뢰·라이브러리·용어",
+      "신뢰와 참고 자료",
     ]);
 
     const compareLink = within(tracksList).getByRole("link", { name: /경쟁 비교/u });
@@ -205,7 +205,7 @@ describe("하위 페이지 4-트랙 목차·전환 바 및 구간 이동 키보�
     );
 
     const trackBar = screen.getByRole("navigation", { name: "현재 트랙 빠른 이동" });
-    expect(trackBar.textContent).toContain("트랙 2 · 아키텍처 & 실무 코드");
+    expect(trackBar.textContent).toContain("트랙 2 · 아키텍처와 실무 코드");
     const barHrefs = within(trackBar).getAllByRole("link").map((link) => link.getAttribute("href"));
     expect(barHrefs).toEqual([
       "/about/technology/architecture",

@@ -244,7 +244,7 @@ function HandPresetCard({
         type="button"
         onClick={() => onApply(preset)}
         aria-label={preset.name}
-        title={`${preset.name} — 클릭하면 손에 바로 적용 · ${preset.description}`}
+        title={`${preset.name}. ${preset.description} 클릭하면 손에 바로 적용돼요.`}
         className="flex w-full flex-col rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <StudioHandPresetSilhouette preset={preset} />
@@ -510,11 +510,11 @@ export function StudioMagicPoserPanel({
 
   function handleCopyPose(): void {
     if (!scene) {
-      setCloneNotice(frozenStatus4Text("studio.frozenStatus4.magic.cloneNoScene", "3D 씬이 연결되지 않아 포즈를 복사할 수 없습니다."));
+      setCloneNotice(frozenStatus4Text("studio.frozenStatus4.magic.cloneNoScene", "3D 씬이 연결되지 않아 포즈를 복사할 수 없어요."));
       return;
     }
     setClonedPose(cloneStudioMannequinPose(scene.getPose()));
-    setCloneNotice(frozenStatus4Text("studio.frozenStatus4.magic.cloneCopied", "현재 포즈를 복사했습니다. 붙여넣기로 언제든 되돌릴 수 있습니다."));
+    setCloneNotice(frozenStatus4Text("studio.frozenStatus4.magic.cloneCopied", "현재 포즈를 복사했어요. 붙여넣기로 언제든 되돌릴 수 있어요."));
   }
 
   function handlePastePose(): void {
@@ -523,7 +523,7 @@ export function StudioMagicPoserPanel({
       return;
     }
     applyPoseToScene(cloneStudioMannequinPose(clonedPose));
-    setCloneNotice(frozenStatus4Text("studio.frozenStatus4.magic.clonePasted", "복사한 포즈를 적용했습니다."));
+    setCloneNotice(frozenStatus4Text("studio.frozenStatus4.magic.clonePasted", "복사한 포즈를 적용했어요."));
   }
 
   function handleApplyExpression(comboId: string): void {
@@ -537,8 +537,8 @@ export function StudioMagicPoserPanel({
   if (!scene) {
     return (
       <div className={cn("rounded-xl border border-dashed p-6 text-center", className)}>
-        <p className="text-sm font-semibold">{frozenStatus4Text("studio.frozenStatus4.magic.emptyNoScene", "3D 씬이 연결되지 않았습니다")}</p>
-        <p className="mt-1 text-xs text-fg-3">{frozenStatus4Text("studio.frozenStatus4.magic.emptyNoSceneDesc", "데생 인형 씬이 준비되면 포즈·손·조명·카메라·체형·표정을 여기서 조절할 수 있습니다.")}</p>
+        <p className="text-sm font-semibold">{frozenStatus4Text("studio.frozenStatus4.magic.emptyNoScene", "3D 씬이 연결되지 않았어요")}</p>
+        <p className="mt-1 text-xs text-fg-3">{frozenStatus4Text("studio.frozenStatus4.magic.emptyNoSceneDesc", "데생 인형 씬이 준비되면 포즈, 손, 조명, 카메라, 체형, 표정을 여기서 조절할 수 있어요.")}</p>
       </div>
     );
   }
@@ -565,7 +565,7 @@ export function StudioMagicPoserPanel({
           type="button"
           onClick={handleUndoPose}
           disabled={!historyDescription.canUndo}
-          title={historyDescription.canUndo ? `이전 포즈로 되돌리기 (${historyDescription.undoCount}개)` : frozenStatus4Text("studio.frozenStatus4.magic.undoEmpty", "되돌릴 변경이 없습니다")}
+          title={historyDescription.canUndo ? `이전 포즈로 되돌리기 (${historyDescription.undoCount}개)` : frozenStatus4Text("studio.frozenStatus4.magic.undoEmpty", "되돌릴 변경이 없어요")}
           aria-label={`포즈 되돌리기${historyDescription.canUndo ? ` (${historyDescription.undoCount}개 가능)` : ""}`}
           className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-[0.7rem] font-semibold text-fg-2 transition-colors hover:border-accent/60 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
         >
@@ -575,7 +575,7 @@ export function StudioMagicPoserPanel({
           type="button"
           onClick={handleRedoPose}
           disabled={!historyDescription.canRedo}
-          title={historyDescription.canRedo ? `다시 실행하기 (${historyDescription.redoCount}개)` : frozenStatus4Text("studio.frozenStatus4.magic.redoEmpty", "다시 실행할 변경이 없습니다")}
+          title={historyDescription.canRedo ? `다시 실행하기 (${historyDescription.redoCount}개)` : frozenStatus4Text("studio.frozenStatus4.magic.redoEmpty", "다시 실행할 변경이 없어요")}
           aria-label={`포즈 다시실행${historyDescription.canRedo ? ` (${historyDescription.redoCount}개 가능)` : ""}`}
           className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-[0.7rem] font-semibold text-fg-2 transition-colors hover:border-accent/60 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
         >
@@ -602,16 +602,16 @@ export function StudioMagicPoserPanel({
           <StudioPoseFirstRunGuide
             scope="magic-poser-hand"
             icon={Hand}
-            title="손 프리셋 — 10초 가이드"
+            title="손 프리셋 10초 사용법"
             steps={[
-              { ko: "손 모양 카드를 클릭하면 3D 손에 바로 적용됩니다 (실시간 미리보기).", en: "Click a hand card to apply it to the 3D hand instantly." },
-              { ko: "왼손·오른손·양손을 선택하세요. 좌우 미러를 켜면 오른손목 각도를 반사합니다.", en: "Select the left, right or both hands. Mirror reflects the right wrist angle." },
-              { ko: "손가락 슬라이더 5개로 굽힘을 미세 조절할 수 있습니다.", en: "Fine-tune each finger with the five curl sliders." },
+              { ko: "손 모양 카드를 클릭하면 3D 손에 바로 적용돼요 (실시간 미리보기).", en: "Click a hand card to apply it to the 3D hand instantly." },
+              { ko: "왼손, 오른손, 양손을 선택하세요. 좌우 미러를 켜면 오른손목 각도를 반사해요.", en: "Select the left, right or both hands. Mirror reflects the right wrist angle." },
+              { ko: "손가락 슬라이더 5개로 굽힘을 미세 조절할 수 있어요.", en: "Fine-tune each finger with the five curl sliders." },
             ]}
           />
           <StudioSectionHeader
             title={`손 프리셋 ${STUDIO_MANNEQUIN_HAND_PRESETS.length}종`}
-            description="카드를 누르면 선택한 손목과 다섯 손가락에 적용됩니다."
+            description="카드를 누르면 선택한 손목과 다섯 손가락에 적용돼요."
           />
           <div className="mb-2 flex flex-wrap items-center gap-1.5">
             <StudioToggleChip active={handSide === "left" && !handBoth} onClick={() => { setHandSide("left"); setHandBoth(false); }}>
@@ -670,7 +670,7 @@ export function StudioMagicPoserPanel({
                     type="button"
                     onClick={() => handleApplyHandPreset(preset)}
                     aria-label={`${preset.name} 손 프리셋 적용`}
-                    title={`${preset.name} — 클릭하면 바로 적용`}
+                    title={`${preset.name}. 클릭하면 바로 적용돼요.`}
                     className="inline-flex max-w-full items-center gap-1 truncate rounded-full border border-accent/40 bg-accent-soft/30 px-2.5 py-1 text-[0.68rem] font-semibold text-fg-2 transition-colors hover:bg-accent-soft/60"
                   >
                     <span className="truncate">{preset.name}</span>
@@ -711,12 +711,12 @@ export function StudioMagicPoserPanel({
             ))}
           </div>
           {filteredHandPresets.length === 0 && (
-            <p className="mt-2 text-xs text-fg-3">{frozenStatus4Text("studio.frozenStatus4.magic.handSearchEmpty", "검색 결과가 없습니다. 다른 단어로 검색해 보세요.")}</p>
+            <p className="mt-2 text-xs text-fg-3">{frozenStatus4Text("studio.frozenStatus4.magic.handSearchEmpty", "검색 결과가 없어요. 다른 단어로 검색해 보세요.")}</p>
           )}
           <p role="status" className="mt-2 text-[0.66rem] text-fg-3">
             {lastHand
               ? frozenStatus4Text("studio.frozenStatus4.magic.handApplied", { name: lastHand.name, side: lastHand.side === "both" ? frozenStatus4Text("studio.frozenStatus4.magic.sideBoth", "양손") : lastHand.side === "left" ? frozenStatus4Text("studio.frozenStatus4.magic.sideLeft", "왼손") : frozenStatus4Text("studio.frozenStatus4.magic.sideRight", "오른손"), mirror: lastHand.mirrored ? frozenStatus4Text("studio.frozenStatus4.magic.mirrorFragment", " · 미러") : "" }, "적용된 손: {name} · {side}{mirror}")
-              : frozenStatus4Text("studio.frozenStatus4.magic.handNone", "아직 적용된 손 프리셋이 없습니다. 카드를 클릭해 보세요.")}
+              : frozenStatus4Text("studio.frozenStatus4.magic.handNone", "아직 적용된 손 프리셋이 없어요. 카드를 클릭해 보세요.")}
           </p>
           <div className="mt-2 space-y-1" onPointerDownCapture={resetHistoryGesture}>
             {STUDIO_HAND_FINGER_ORDER.map((finger) => (
@@ -739,13 +739,13 @@ export function StudioMagicPoserPanel({
         <section aria-label="라이팅 스튜디오">
           <StudioSectionHeader
             title="라이팅 스튜디오"
-            description="시간대 프리셋과 그림자 옵션을 조절하세요. LT 명암 힌트는 선화 변환 시 참고값입니다."
+            description="시간대 프리셋과 그림자 옵션을 조절하세요. LT 명암 힌트는 선화 변환 시 참고값이에요."
           />
           <div className="mb-2 flex flex-wrap gap-1.5" role="group" aria-label="조명 프리셋">
             <StudioToggleChip
               active={lightingReadout.usesDefaultRig}
               onClick={() => commitLightingRig(createStudioMannequinLightingRig())}
-              title="처음 열 때의 기본 3점 조명(키·필·림)으로 되돌립니다."
+              title="처음 열 때의 기본 3점 조명(키, 필, 림)으로 되돌려요."
             >
               기본 3점
             </StudioToggleChip>
@@ -777,8 +777,8 @@ export function StudioMagicPoserPanel({
           </dl>
           <p role="status" className="mt-2 text-[0.66rem] text-fg-3">
             {scene.setLightingRig
-              ? frozenStatus4Text("studio.frozenStatus4.magic.lightingLive", "조명 변경이 3D 뷰포트 조명에 실시간으로 반영됩니다.")
-              : frozenStatus4Text("studio.frozenStatus4.magic.lightingHintOnly", "이 호스트는 조명을 뷰포트에 연결하지 않아 LT 명암 힌트만 갱신됩니다.")}
+              ? frozenStatus4Text("studio.frozenStatus4.magic.lightingLive", "조명 변경이 3D 뷰포트 조명에 실시간으로 반영돼요.")
+              : frozenStatus4Text("studio.frozenStatus4.magic.lightingHintOnly", "이 호스트는 조명을 뷰포트에 연결하지 않아 LT 명암 힌트만 갱신돼요.")}
           </p>
         </section>
       )}
@@ -787,7 +787,7 @@ export function StudioMagicPoserPanel({
         <section aria-label="카메라 북마크">
           <StudioSectionHeader
             title="카메라 북마크"
-            description="자주 쓰는 앵글을 저장해 두었다가 한 번에 불러옵니다."
+            description="자주 쓰는 앵글을 저장해 두었다가 한 번에 불러와요."
           />
           <StudioSliderRow
             label="FOV"
@@ -844,7 +844,7 @@ export function StudioMagicPoserPanel({
             ))}
           </ul>
           {bookmarks.length === 0 && (
-            <p className="mt-2 text-xs text-fg-3">{frozenStatus4Text("studio.frozenStatus4.magic.bookmarksEmpty", "저장된 북마크가 없습니다. 위에서 이름을 입력하고 저장해 보세요.")}</p>
+            <p className="mt-2 text-xs text-fg-3">{frozenStatus4Text("studio.frozenStatus4.magic.bookmarksEmpty", "저장된 북마크가 없어요. 위에서 이름을 입력하고 저장해 보세요.")}</p>
           )}
         </section>
       )}
@@ -853,7 +853,7 @@ export function StudioMagicPoserPanel({
         <section aria-label="체형 모프">
           <StudioSectionHeader
             title="체형 모프"
-            description="근육·체지방·슬림을 −100~+100으로 조절하고 두신 프리셋을 고릅니다."
+            description="근육, 체지방, 슬림을 −100~+100으로 조절하고 두신 프리셋을 골라요."
           />
           <div className="space-y-1">
             {(
@@ -894,7 +894,7 @@ export function StudioMagicPoserPanel({
         <section aria-label="포즈 복제">
           <StudioSectionHeader
             title="포즈 복제"
-            description="현재 포즈를 깊은 복사해 두었다가 언제든 되돌릴 수 있습니다."
+            description="현재 포즈를 깊은 복사해 두었다가 언제든 되돌릴 수 있어요."
           />
           <div className="flex gap-1.5">
             <button
@@ -915,7 +915,7 @@ export function StudioMagicPoserPanel({
           </div>
           {cloneNotice && <p className="mt-2 text-xs text-fg-3">{cloneNotice}</p>}
           {!clonedPose && !cloneNotice && (
-            <p className="mt-2 text-xs text-fg-3">{frozenStatus4Text("studio.frozenStatus4.magic.cloneEmpty", "아직 복사한 포즈가 없습니다.")}</p>
+            <p className="mt-2 text-xs text-fg-3">{frozenStatus4Text("studio.frozenStatus4.magic.cloneEmpty", "아직 복사한 포즈가 없어요.")}</p>
           )}
         </section>
       )}
@@ -924,7 +924,7 @@ export function StudioMagicPoserPanel({
         <section aria-label="조작 핸들 가이드">
           <StudioSectionHeader
             title="조작 핸들 가이드"
-            description="3D 뷰에서 드래그할 수 있는 핸들 4종의 역할입니다."
+            description="3D 뷰에서 드래그할 수 있는 핸들 4종의 역할이에요."
           />
           <ul className="space-y-2">
             {STUDIO_MANNEQUIN_HANDLE_GUIDES.map((guide) => (
@@ -944,7 +944,7 @@ export function StudioMagicPoserPanel({
         <section aria-label="VRM 표정">
           <StudioSectionHeader
             title="VRM 표정 블렌드셰이프"
-            description="표정 콤보를 고르면 연결된 VRM 캐릭터에 적용됩니다."
+            description="표정 콤보를 고르면 연결된 VRM 캐릭터에 적용돼요."
           />
           <StudioSliderRow
             label="표정 강도"
@@ -982,7 +982,7 @@ export function StudioMagicPoserPanel({
           </div>
           {!onApplyExpression && (
             <p className="mt-2 text-xs text-fg-3">
-              {frozenStatus4Text("studio.frozenStatus4.magic.expressionNoVrm", "VRM 캐릭터가 연결되지 않아 표정이 3D에 반영되지 않습니다. 표정 스펙만 선택됩니다.")}
+              {frozenStatus4Text("studio.frozenStatus4.magic.expressionNoVrm", "VRM 캐릭터가 연결되지 않아 표정이 3D에 반영되지 않아요. 표정 스펙만 선택돼요.")}
             </p>
           )}
         </section>

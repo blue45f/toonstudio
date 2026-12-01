@@ -97,29 +97,29 @@ export function diagnoseStudioBg3dGlbUnitAndAxis(
   if (unitAnomaly === "millimeters-1000x") {
     headlines.push("GLB 밀리미터(mm · 1000×) 단위 감지");
     messages.push(
-      `원본 치수(최대 ${rawMaxExtent.toFixed(0)}단위)가 밀리미터 기준으로 내보내져 장면 기준 크기로 자동 정규화했습니다.`,
+      `원본 치수(최대 ${rawMaxExtent.toFixed(0)}단위)가 밀리미터 기준으로 내보내져 장면 기준 크기로 자동 정규화했어요.`,
     );
   } else if (unitAnomaly === "centimeters-100x") {
     headlines.push("GLB 센티미터(cm · 100×) 단위 감지");
     messages.push(
-      `원본 치수(최대 ${rawMaxExtent.toFixed(1)}단위)가 센티미터 기준으로 감지되어 장면 배율로 자동 맞춤했습니다.`,
+      `원본 치수(최대 ${rawMaxExtent.toFixed(1)}단위)가 센티미터 기준으로 감지되어 장면 배율로 자동 맞춤했어요.`,
     );
   } else if (unitAnomaly === "microscopic-0.01x") {
     headlines.push("GLB 초소형(0.01×) 배율 감지");
     messages.push(
-      `원본 치수(최대 ${rawMaxExtent.toFixed(4)}m)가 매우 작아 100배 확대 기준 미리보기를 적용했습니다.`,
+      `원본 치수(최대 ${rawMaxExtent.toFixed(4)}m)가 매우 작아 100배 확대 기준 미리보기를 적용했어요.`,
     );
   }
 
   if (axisAnomaly === "z-up-suspected") {
     headlines.push("위쪽 축(Z-up → Y-up) 오류 의심");
     messages.push(
-      "Z축이 높이 방향인 채 내보내져 모델이 옆/뒤로 누워 있을 수 있습니다. 배치 후 'Z-up 세우기·바닥 맞춤' 버튼으로 즉시 보정하세요.",
+      "Z축이 높이 방향인 채 내보내져 모델이 옆/뒤로 누워 있을 수 있어요. 배치 후 'Z-up 세우기·바닥 맞춤' 버튼으로 즉시 보정하세요.",
     );
   } else if (axisAnomaly === "sunk-below-floor") {
     headlines.push("모델 피벗 바닥 아래 매몰 감지");
     messages.push(
-      "원본 피벗이 모델 상단에 있어 바닥 아래로 잠길 수 있습니다. '바닥 맞춤'으로 최저점을 Y=0에 접지하세요.",
+      "원본 피벗이 모델 상단에 있어 바닥 아래로 잠길 수 있어요. '바닥 맞춤'으로 최저점을 Y=0에 접지하세요.",
     );
   }
 
@@ -132,7 +132,7 @@ export function diagnoseStudioBg3dGlbUnitAndAxis(
     headlineKo: hasWarning ? headlines.join(" · ") : "GLB 단위(m)·위쪽 축(Y-up) 정상",
     guidanceKo: hasWarning
       ? messages.join(" ")
-      : "glTF 2.0 표준 미터(1m) 및 Y-up 기준과 일치합니다.",
+      : "glTF 2.0 표준 미터(1m) 및 Y-up 기준과 일치해요.",
     recommendedScaleFactor,
     recommendedXRotationDeg,
   };

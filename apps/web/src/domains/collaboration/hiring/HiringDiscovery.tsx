@@ -74,7 +74,7 @@ function CandidateDiscovery({ slot }: { slot: HiringSlot }) {
       await hiringMatchingClient.send(slot.postId, slot.id, { candidateId: candidate.userId, expectedRevision: slot.revision, ...request }, controller.signal);
       if (sending.current !== controller || controller.signal.aborted) return;
       requests.current.delete(candidate.userId); setSent((value) => new Set([...value, candidate.userId]));
-      setNote(t("collaboration.hiringDiscovery.offerSavedExpires", { date: new Date(request.expiresAt).toLocaleString("ko-KR") }, "제안 저장을 확인했어요. 답변 만료는 {date}입니다. 아직 열람·수락된 것은 아닙니다."));
+      setNote(t("collaboration.hiringDiscovery.offerSavedExpires", { date: new Date(request.expiresAt).toLocaleString("ko-KR") }, "제안 저장을 확인했어요. 답변은 {date}에 만료돼요. 아직 열람하거나 수락한 것은 아니에요."));
     } catch (cause) {
       const message = await getApiErrorMessage(cause, t("collaboration.hiringDiscovery.offerResultUnconfirmed", "제안 결과를 확인하지 못했어요. 같은 요청으로 다시 확인할 수 있어요."));
       if (sending.current === controller && !controller.signal.aborted) setError(message);
@@ -83,7 +83,7 @@ function CandidateDiscovery({ slot }: { slot: HiringSlot }) {
   const hasNext = Boolean(page?.next && !trail.includes(page.next));
   return <section className="space-y-3 border-t border-line pt-4" aria-label="지금 작업 가능한 후보" aria-busy={busy !== null}>
     <h4 className="font-bold">지금 작업 가능한 후보</h4>
-    <p className="text-xs text-fg-3">공개에 동의한 후보를 조건과 작업 여력을 먼저 확인한 뒤 계정 식별자 순으로 한 페이지 최대 30명씩 표시합니다. 능력 순위나 전체 인원 수가 아니며, 다음 페이지에서도 최신 상태를 확인합니다.</p>
+    <p className="text-xs text-fg-3">공개에 동의한 후보를 조건과 작업 여력을 먼저 확인한 뒤 계정 식별자 순으로 한 페이지 최대 30명씩 표시해요. 능력 순위나 전체 인원 수가 아니며, 다음 페이지에서도 최신 상태를 확인해요.</p>
     <div className="flex flex-wrap gap-2"><button type="button" className={collabButton} disabled={busy !== null || !open} onClick={() => { void discover([undefined]); }}>조건에 맞는 후보 찾기</button>
       {busy === "search" && <button type="button" className={collabButton} onClick={cancelSearch}>후보 조회 취소</button>}
       {error && <button type="button" className={collabButton} disabled={busy !== null || !open} onClick={() => { void discover(trail); }}>현재 페이지 다시 조회</button>}</div>
@@ -106,6 +106,6 @@ function CandidateDiscovery({ slot }: { slot: HiringSlot }) {
       <button type="button" className={collabButton} disabled={busy !== null || trail.length === 1} onClick={() => { void discover([undefined]); }}>처음부터 다시 조회</button>
       <button type="button" className={collabButton} disabled={busy !== null || !hasNext} onClick={() => { if (page?.next && hasNext) void discover([...trail, page.next]); }}>다음 후보</button>
     </nav>}
-    <p className="text-xs text-fg-3">조회 결과는 조회 시점의 정보입니다. 제안을 저장할 때 서버에서 동의·차단·가능 시간·작업 여력을 다시 확인합니다. 자동으로 제안을 보내거나 문서 권한을 부여하지 않습니다.</p>
+    <p className="text-xs text-fg-3">조회 결과는 조회 시점의 정보예요. 제안을 저장할 때 서버에서 동의·차단·가능 시간·작업 여력을 다시 확인해요. 자동으로 제안을 보내거나 문서 권한을 부여하지 않아요.</p>
   </section>;
 }

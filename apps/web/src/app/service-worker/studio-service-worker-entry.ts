@@ -392,7 +392,7 @@ scope.addEventListener("push", (event) => {
   event.waitUntil(scope.registration.showNotification(
     payload.title?.trim() || "ToonStudio 제작 알림",
     {
-      body: payload.body?.trim() || "제작 프로젝트에 새 소식이 있습니다.",
+      body: payload.body?.trim() || "제작 프로젝트에 새 소식이 있어요.",
       icon: "/icon-192.png",
       badge: "/favicon-96.png",
       tag: payload.tag?.trim() || "toonstudio-production",

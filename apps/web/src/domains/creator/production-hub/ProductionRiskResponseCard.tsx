@@ -90,7 +90,7 @@ export function ProductionRiskResponseCard({
         actualEffect: toStatus === "completed" ? resultNote.trim() : null,
         reason: toStatus === "cancelled" ? resultNote.trim() : null,
         expectedResponseRevision: response.revision ?? 0,
-      }, `${response.title} 대응을 ${STATUS_LABELS[toStatus]} 상태로 변경했습니다.`);
+      }, `${response.title} 대응을 ${STATUS_LABELS[toStatus]} 상태로 변경했어요.`);
       if (toStatus === "proposed") setResultNote("");
     } catch (transitionError) {
       setError(transitionError instanceof Error ? transitionError.message : t("productionHub.status.riskResponseTransitionFailed", "대응 상태를 변경하지 못했어요. 잠시 후 다시 시도해 주세요."));
@@ -136,7 +136,7 @@ export function ProductionRiskResponseCard({
             rows={2}
             disabled={!canEdit || busy}
             className="mt-1.5 w-full rounded-lg border border-line bg-card px-3 py-2 text-xs leading-5 text-fg outline-none focus:border-accent disabled:opacity-65"
-            placeholder="완료 효과나 취소 사유를 기록하세요. 완료·취소 처리에는 기록이 필수입니다."
+            placeholder="완료 효과나 취소 사유를 기록하세요. 완료·취소 처리에는 기록이 필수예요."
           />
         </label>
       ) : null}

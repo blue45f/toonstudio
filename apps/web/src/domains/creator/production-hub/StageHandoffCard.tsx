@@ -304,7 +304,7 @@ export function StageHandoffCard({
         <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg px-1 text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
           <span>
             {bt(
-              "PPT 정밀 정렬·불리언·발표 · 경쟁사 특수 드로잉 6종 스위트",
+              "PPT 정밀 정렬, 불리언, 발표 · 경쟁사 특수 드로잉 6종 스위트",
               "PPT Precision Layout, Boolean & Presentation · 6 Pro Drawing Engines",
             )}
           </span>
@@ -318,7 +318,7 @@ export function StageHandoffCard({
               fallback={
                 <p role="status" className="text-xs leading-5 text-fg-2">
                   {bt(
-                    "PPT 정밀 레이아웃 · 특수 드로잉 스위트를 불러오는 중입니다.",
+                    "PPT 정밀 레이아웃 · 특수 드로잉 스위트를 불러오는 중이에요.",
                     "Loading PPT precision layout and special drawing suite.",
                   )}
                 </p>

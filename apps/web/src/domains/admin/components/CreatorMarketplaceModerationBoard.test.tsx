@@ -148,9 +148,9 @@ describe("CreatorMarketplaceModerationBoard", () => {
       .toContain("검수 API에 연결하지 못했습니다.");
 
     fireEvent.click(screen.getByRole("button", { name: "목록 다시 불러오기" }));
-    expect(await screen.findByText("검수 대기 중인 Creator Market 신고가 없습니다."))
+    expect(await screen.findByText("검수 대기 중인 Creator Market 신고가 없어요."))
       .toBeTruthy();
-    expect(screen.getByText("이 표시는 현재 열린 신고 큐만 비어 있다는 뜻입니다."))
+    expect(screen.getByText("지금은 열린 신고 큐만 비어 있다는 뜻이에요."))
       .toBeTruthy();
     expect(mocks.listQueue).toHaveBeenNthCalledWith(
       2,
@@ -173,7 +173,7 @@ describe("CreatorMarketplaceModerationBoard", () => {
     expect(screen.getByText("a".repeat(64))).toBeTruthy();
     expect(screen.getByText("2.0 KB")).toBeTruthy();
     expect(screen.getByText(/현재 상태 · 배급자 목록 내림/u)).toBeTruthy();
-    expect(screen.getByText(/복원 액션으로 다시 게시되지 않습니다/u)).toBeTruthy();
+    expect(screen.getByText(/관리자가 복원해도 다시 게시되지 않아요/u)).toBeTruthy();
     expect(screen.queryByRole("link", { name: "현재 공개 상세 확인" })).toBeNull();
     expect(screen.getByText("1–1번째 열린 신고")).toBeTruthy();
 
@@ -235,9 +235,9 @@ describe("CreatorMarketplaceModerationBoard", () => {
     });
     await waitFor(() => expect(screen.queryByText(item.evidence.name)).toBeNull());
     expect(screen.getByRole("status").textContent)
-      .toContain("연관된 열린 신고 2건 처리");
+      .toContain("연관된 열린 신고 2건을 처리했어요");
     expect(screen.getByRole("status").textContent)
-      .toContain("배급자 목록 내림은 유지됩니다");
+      .toContain("배급자 목록 내림은 그대로예요");
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("status")));
   });
 
@@ -367,7 +367,7 @@ describe("CreatorMarketplaceModerationBoard", () => {
     (restore as HTMLButtonElement).blur();
 
     expect((await screen.findByRole("alert")).textContent)
-      .toContain("작성한 검수 메모는 유지되었습니다");
+      .toContain("작성한 검수 메모는 그대로 있어요");
     expect(note.value).toBe("오탐 확인 후 관리자 숨김 해제");
     expect(screen.getByText(item.evidence.name)).toBeTruthy();
     expect(mocks.moderate).toHaveBeenCalledTimes(1);
@@ -388,7 +388,7 @@ describe("CreatorMarketplaceModerationBoard", () => {
       },
     );
     expect((await screen.findByRole("status")).textContent)
-      .toContain("관리자 숨김 없이 공개 가능한 상태입니다");
+      .toContain("관리자 숨김 없이 공개할 수 있는 상태예요");
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("status")));
   });
 
@@ -410,7 +410,7 @@ describe("CreatorMarketplaceModerationBoard", () => {
     renderBoard();
 
     await screen.findByText(item.evidence.name);
-    expect(screen.getByText(/증거 확인 후 이 신고만 기각할 수 있습니다/u))
+    expect(screen.getByText(/증거를 확인한 뒤 이 신고만 기각할 수 있어요/u))
       .toBeTruthy();
     const note = screen.getByLabelText("해결 메모 (필수)") as HTMLTextAreaElement;
     fireEvent.change(note, { target: { value: "  보존 증거 확인 후 원본 없는 신고 종결  " } });
@@ -436,7 +436,7 @@ describe("CreatorMarketplaceModerationBoard", () => {
     note.focus();
     pending.reject(new Error("원본 없는 신고 종결에 실패했습니다."));
     expect((await screen.findByRole("alert")).textContent)
-      .toContain("작성한 검수 메모는 유지되었습니다");
+      .toContain("작성한 검수 메모는 그대로 있어요");
     expect(note.value).toBe("  보존 증거 확인 후 원본 없는 신고 종결  ");
     expect(screen.getByText(item.evidence.name)).toBeTruthy();
     expect(mocks.dismissOrphan).toHaveBeenCalledTimes(1);
@@ -446,9 +446,9 @@ describe("CreatorMarketplaceModerationBoard", () => {
     await waitFor(() => expect(mocks.dismissOrphan).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.queryByText(item.evidence.name)).toBeNull());
     expect(screen.getByRole("status").textContent)
-      .toContain("원본 릴리스가 없어 신고 1건만 기각했습니다");
+      .toContain("원본 릴리스가 없어 신고 1건만 기각했어요");
     expect(screen.getByRole("status").textContent)
-      .toContain("리소스 공개 상태는 변경하지 않았습니다");
+      .toContain("리소스 공개 상태는 바꾸지 않았어요");
     expect(mocks.moderate).not.toHaveBeenCalled();
   });
 });

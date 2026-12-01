@@ -151,7 +151,7 @@ export function StudioSubToolPalette({
           })}
         </div>
         <p id={`${id}-scope`} className="text-[0.65rem] leading-relaxed text-fg-3">
-          {searching ? "전체 대표 도구에서 검색합니다." : "획 특징 예시와 용도로 선택하세요."}
+          {searching ? "전체 대표 도구에서 검색해요." : "획 특징 예시와 용도로 선택하세요."}
         </p>
       </div>
 
@@ -207,12 +207,12 @@ export function StudioSubToolPalette({
               </div>
             );
           })}
-          {!currentTools.length ? <div className="p-4 text-center text-xs leading-relaxed text-fg-3">{searching ? t("studio.brushCanvasStatus.brush.subToolSearchEmpty", "일치하는 대표 도구가 없습니다. 다른 표현은 전체 라이브러리에서 찾을 수 있습니다.") : t("studio.brushCanvasStatus.brush.subToolEmpty", "도구가 없습니다.")}</div> : null}
+          {!currentTools.length ? <div className="p-4 text-center text-xs leading-relaxed text-fg-3">{searching ? t("studio.brushCanvasStatus.brush.subToolSearchEmpty", "일치하는 대표 도구가 없어요. 다른 표현은 전체 라이브러리에서 찾을 수 있어요.") : t("studio.brushCanvasStatus.brush.subToolEmpty", "도구가 없어요.")}</div> : null}
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 text-[0.65rem] leading-relaxed text-fg-3">
         <span>
-          {allTools.some((tool) => tool.id === activeSubToolId) ? "세부 변형은 전체 라이브러리에서 선택할 수 있습니다." : "현재 브러시는 전체 라이브러리의 항목입니다. 선택은 그대로 유지됩니다."}
+          {allTools.some((tool) => tool.id === activeSubToolId) ? "세부 변형은 전체 라이브러리에서 선택할 수 있어요." : "현재 브러시는 전체 라이브러리의 항목이에요. 선택은 그대로 유지돼요."}
         </span>
         <a
           href={STUDIO_BRUSH_CREATE_ROUTE}

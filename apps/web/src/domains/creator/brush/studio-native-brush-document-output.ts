@@ -14,7 +14,7 @@ export async function encodeNativeBrushDocumentFrame(
   try {
     validateNativeBrushSurface(surface);
     validateNativeBrushClipEdges(clipEdges);
-    if (!frame) throw new Error("선택한 엔진이 빈 획을 반환하여 원본을 유지했습니다.");
+    if (!frame) throw new Error("선택한 엔진이 빈 획을 반환하여 원본을 유지했어요.");
     if (frame.kind === "pixels") {
       // The packed WASM output already contains straight RGBA8 alpha. Do not expand/read an
       // entire 2048² canvas just to rediscover its visibility and boundary contact.

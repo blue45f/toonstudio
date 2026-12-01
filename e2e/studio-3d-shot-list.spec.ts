@@ -47,7 +47,7 @@ test("원고 배경에서 고정한 두 컷의 촬영표를 TXT로 받고 다시
   expect(chart.indexOf("주인공 눈높이")).toBeGreaterThan(0);
   await testInfo.attach("두-컷-촬영표.txt", { body: Buffer.from(chart), contentType: "text/plain" });
   await panel.getByRole("button", { name: "로컬 저장", exact: true }).click();
-  await expect(panel.getByRole("status").filter({ hasText: "로컬 컷 프로젝트를 저장했습니다." })).toBeVisible({ timeout: 30_000 });
+  await expect(panel.getByRole("status").filter({ hasText: "로컬 컷 프로젝트를 저장했어요." })).toBeVisible({ timeout: 30_000 });
   await page.reload({ waitUntil: "domcontentloaded" });
   await enter();
   await panel.getByRole("button", { name: /주인공 눈높이/u }).click();

@@ -52,13 +52,13 @@ export type StudioBg3dProjectLibraryErrorCode =
   | "import-project-mismatch";
 
 const ERROR_MESSAGES: Readonly<Record<StudioBg3dProjectLibraryErrorCode, string>> = Object.freeze({
-  "export-model-missing": "프로젝트의 3D 모델을 로컬 검증 라이브러리에서 찾을 수 없습니다.",
-  "export-model-mismatch": "프로젝트의 3D 모델 정보가 로컬 검증 자산과 일치하지 않습니다.",
-  "export-model-untrusted": "프로젝트의 3D 모델이 내보내기 안전 검사를 통과하지 못했습니다.",
-  "export-model-restricted": "파일 내보내기를 허용하지 않은 모델이 있어 archive를 만들지 않았습니다. 서비스 내 장면 편집과 적용은 계속할 수 있습니다.",
-  "import-attachment-missing": "프로젝트 archive에 필요한 3D 모델 파일이 없습니다.",
-  "import-attachment-mismatch": "프로젝트 archive의 3D 모델 정보가 장면 문서와 일치하지 않습니다.",
-  "import-project-mismatch": "검증한 프로젝트와 복구할 3D 장면 원본이 일치하지 않습니다.",
+  "export-model-missing": "프로젝트의 3D 모델을 로컬 검증 라이브러리에서 찾을 수 없어요.",
+  "export-model-mismatch": "프로젝트의 3D 모델 정보가 로컬 검증 자산과 일치하지 않아요.",
+  "export-model-untrusted": "프로젝트의 3D 모델이 내보내기 안전 검사를 통과하지 못했어요.",
+  "export-model-restricted": "파일 내보내기를 허용하지 않은 모델이 있어 archive를 만들지 않았어요. 서비스 내 장면 편집과 적용은 계속할 수 있어요.",
+  "import-attachment-missing": "프로젝트 archive에 필요한 3D 모델 파일이 없어요.",
+  "import-attachment-mismatch": "프로젝트 archive의 3D 모델 정보가 장면 문서와 일치하지 않아요.",
+  "import-project-mismatch": "검증한 프로젝트와 복구할 3D 장면 원본이 일치하지 않아요.",
 });
 
 export class StudioBg3dProjectLibraryError extends Error {
@@ -432,7 +432,7 @@ async function compensateBg3dImport(
   if (disposition.created.length === 0 && disposition.removedDeletions.length === 0) return;
   if (!(await dependencies.compensateImported(disposition))) {
     throw new Error(
-      "프로젝트 적용 실패 뒤 3D 모델 저장소가 변경되어 새로 만든 모델을 안전하게 되돌리지 못했습니다.",
+      "프로젝트 적용 실패 뒤 3D 모델 저장소가 변경되어 새로 만든 모델을 안전하게 되돌리지 못했어요.",
     );
   }
 }
@@ -486,7 +486,7 @@ export async function installPreparedStudioBg3dProjectArchiveModelsAndApply<Appl
       } catch (rollbackCause) {
         throw new AggregateError(
           [cause, rollbackCause],
-          "3D 모델 archive 적용과 보상에 실패했습니다.",
+          "3D 모델 archive 적용과 보상에 실패했어요.",
           { cause: rollbackCause },
         );
       }

@@ -265,8 +265,8 @@ export function StudioVirtualSpaceCustomizationPanel({
           <button type="submit" disabled={!normalizedNickname || normalizedNickname === nickname}>{bt("저장", "Save")}</button>
         </div>
         <small data-invalid={nicknameDraft.length > 0 && !normalizedNickname || undefined}>{normalizedNickname
-          ? bt("팀원 목록과 캐릭터 이름표에 즉시 반영됩니다.", "Updates teammate lists and your character nameplate immediately.")
-          : bt("2~16자의 한글·영문·숫자·공백을 사용해 주세요.", "Use 2–16 letters, numbers or spaces.")}</small>
+          ? bt("팀원 목록과 캐릭터 이름표에 즉시 반영돼요.", "Updates teammate lists and your character nameplate immediately.")
+          : bt("2~16자의 한글, 영문, 숫자, 공백을 사용해 주세요.", "Use 2–16 letters, numbers or spaces.")}</small>
       </form>
     </fieldset>
     <fieldset data-office-role-presets="true">
@@ -355,7 +355,7 @@ export function StudioVirtualSpaceCustomizationPanel({
     </fieldset>
     <fieldset>
       <legend>{bt("배경 장소", "Background district")}</legend>
-      <p>{bt("장소마다 식생·조명·환경음·랜드마크 연출이 달라집니다.", "Each district changes foliage, lighting, ambience and landmark presentation.")}</p>
+      <p>{bt("장소마다 식생, 조명, 환경음, 랜드마크 연출이 달라져요.", "Each district changes foliage, lighting, ambience and landmark presentation.")}</p>
       <p>{decorationSyncEnabled
         ? bt("이 장소의 배경과 가구 배치는 내 계정에 저장해요. 시간대와 날씨는 이 브라우저의 모든 장소에 적용돼요.", "Your account saves this district and furniture layout. Time and weather apply to every place in this browser.")
         : bt("이 브라우저에 장소별 배경과 가구 배치를 저장해요. 시간대와 날씨는 모든 장소에 적용돼요.", "This browser saves the district and furniture for each place. Time and weather apply to all places.")}</p>
@@ -365,7 +365,7 @@ export function StudioVirtualSpaceCustomizationPanel({
         <button type="button" onClick={() => onRecoverDecorations?.("device")}>{bt("이 기기 배치로 저장", "Save this device’s layout")}</button>
       </div>}
       {decorationSyncStatus === "device-error" && <div role="status">
-        <p>{bt("현재 배치를 이 기기에 저장하지 못했습니다.", "The current layout could not be saved on this device.")}</p>
+        <p>{bt("현재 배치를 이 기기에 저장하지 못했어요.", "The current layout could not be saved on this device.")}</p>
         <button type="button" className="min-h-11" onClick={() => onRecoverDecorations?.("retry")}>{bt("기기 저장 다시 시도", "Retry device save")}</button>
       </div>}
       {decorationSyncStatus === "local" && <div>
@@ -403,7 +403,7 @@ export function StudioVirtualSpaceCustomizationPanel({
     </fieldset>
     <fieldset>
       <legend>{bt("공간 프리셋", "Space preset")}</legend>
-      <p>{bt("기능과 충돌 영역은 유지하고 안전한 내장 오브젝트만 배치합니다.", "Keep tools and collision rules while placing safe bundled objects only.")}</p>
+      <p>{bt("기능과 충돌 영역은 유지하고 안전한 내장 오브젝트만 배치해요.", "Keep tools and collision rules while placing safe bundled objects only.")}</p>
       <div className="studio-vspace-customization-presets">
         {(Object.keys(PRESET_LABELS) as StudioVirtualDecorPresetKey[]).map((key) => <button key={key} type="button"
           aria-pressed={decorations.presetKey === key} onClick={() => commit(world ? studioVirtualDecorationPresetForWorld(key, world, selfPoint)

@@ -4,6 +4,6 @@
   "avatar.processing": "처리 중…",
   "avatar.select": "이미지 변경",
   "avatar.remove": "이미지 삭제",
-  "avatar.uploadHint": "JPG/PNG/WEBP 이미지만 사용 가능하며 크롭 후 미리보기가 표시됩니다.",
+  "avatar.uploadHint": "JPG, PNG, WEBP 이미지만 쓸 수 있어요. 이미지를 자르면 미리보기가 나와요.",
   "avatar.changeAria": "프로필 이미지 변경"
 }

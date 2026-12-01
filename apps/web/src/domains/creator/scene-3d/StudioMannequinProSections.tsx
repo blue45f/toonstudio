@@ -184,7 +184,7 @@ export function StudioMannequinBodySection({
         </div>
       ) : null}
 
-      <StudioSectionHeader title="체형 프리셋" description="다양한 등신 비율 및 신장 파라미터를 선택하세요." />
+      <StudioSectionHeader title="체형 프리셋" description="등신 비율과 키를 골라 보세요." />
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="체형 프리셋">
         {(Object.keys(STUDIO_MANNEQUIN_BODY_PRESETS) as StudioMannequinBodyPresetId[]).map((presetId) => (
           <StudioPanelChip
@@ -281,7 +281,7 @@ export function StudioMannequinBodySection({
       <div className="space-y-3 border-t border-line/60 pt-3">
         <StudioSectionHeader
           title="해부학 비례"
-          description="흉곽·골반 깊이와 상완·전완·허벅지·종아리를 독립 조절해 같은 등신에서도 실제 인체에 가까운 테이퍼와 질량 분포를 만듭니다."
+          description="흉곽·골반 깊이와 상완, 전완, 허벅지, 종아리를 독립 조절해 같은 등신에서도 실제 인체에 가까운 테이퍼와 질량 분포를 만들어요."
         />
         <div className="space-y-2">
           {ANATOMY_SLIDERS.map(({ key, label, step }) => {
@@ -304,7 +304,7 @@ export function StudioMannequinBodySection({
       </div>
 
       <div className="space-y-3 border-t border-line/60 pt-3">
-        <StudioSectionHeader title="얼굴 비율" description="웹툰·애니 스타일의 머리 형태와 턱선·눈·코 비율을 조절합니다." />
+        <StudioSectionHeader title="얼굴 비율" description="웹툰·애니 스타일의 머리 형태와 턱선, 눈, 코 비율을 조절해요." />
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="헤드 프리셋">
           {(Object.keys(STUDIO_MANNEQUIN_HEAD_PRESETS) as StudioMannequinHeadPresetId[]).map((headId) => (
             <StudioPanelChip
@@ -338,7 +338,7 @@ export function StudioMannequinBodySection({
 
       {onImportCsp3dp || onExportCsp3dp ? (
         <div className="space-y-2 border-t border-line/60 pt-3">
-          <StudioSectionHeader title="클립스튜디오 체형(.3dp) 호환" description="CLIP STUDIO PAINT 체형 소재(.3dp XML)를 불러오거나 내보냅니다." />
+          <StudioSectionHeader title="클립스튜디오 체형(.3dp) 호환" description="CLIP STUDIO PAINT 체형 소재(.3dp XML)를 불러오거나 내보내요." />
           <div className="flex flex-wrap gap-1.5">
             {onImportCsp3dp ? (
               <button type="button" onClick={onImportCsp3dp} className={buttonClass({ size: "sm", variant: "outline", className: TOUCH_OUTLINE_BTN })}>
@@ -437,7 +437,7 @@ function HandSetupPad2D({
         ref={padRef}
         role="slider"
         tabIndex={0}
-        aria-label="2D 핸드 셋업 패드 — 좌우 화살표로 손가락 벌림, 상하 화살표로 주먹 쥐기 조절"
+        aria-label="2D 핸드 셋업 패드: 좌우 화살표로 손가락을 벌리고, 위아래 화살표로 주먹 쥐기를 조절해요"
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(clench * 100)}
@@ -501,7 +501,7 @@ function HandSetupPad2D({
 export function StudioMannequinJointSection({
   selectedJointId,
   rotation,
-  noJointSelectedText = "선택된 관절이 없습니다. 뷰포트의 마네킹을 클릭하면 해당 부위 관절이 선택됩니다.",
+  noJointSelectedText = "선택된 관절이 없어요. 뷰포트의 마네킹을 클릭하면 해당 부위 관절이 선택돼요.",
   jointLocks = {},
   scapulohumeralRhythm = true,
   guideVisibility = STUDIO_MANNEQUIN_DEFAULT_GUIDE_VISIBILITY,
@@ -567,7 +567,7 @@ export function StudioMannequinJointSection({
     <div className="space-y-3">
       <StudioSectionHeader
         title="관절"
-        description="몸 드래그로 관절 회전, 손·발 핸들 드래그로 IK, 포커스 후 방향키로 2° 정밀 회전합니다."
+        description="몸 드래그로 관절 회전, 손·발 핸들 드래그로 IK, 포커스 후 방향키로 2° 정밀 회전해요."
         action={
           selectedJointId ? (
             <button
@@ -612,14 +612,14 @@ export function StudioMannequinJointSection({
             <StudioToggleChip
               active={isSelectedLocked}
               onClick={() => onToggleJointLock(selectedJointId)}
-              title="잠긴 관절은 IK 드래그·포즈 프리셋·미러 시 고정됩니다"
+              title="잠긴 관절은 IK 드래그·포즈 프리셋·미러 시 고정돼요"
             >
               {isSelectedLocked ? <Lock size={12} aria-hidden /> : <Unlock size={12} aria-hidden />}
               {isSelectedLocked ? "선택 관절 잠금 해제" : "선택 관절 잠금"}
             </StudioToggleChip>
           ) : null}
           {lockedCount > 0 && onClearAllJointLocks ? (
-            <StudioPanelChip onClick={onClearAllJointLocks} title="모든 관절 잠금을 한 번에 해제합니다">
+            <StudioPanelChip onClick={onClearAllJointLocks} title="모든 관절 잠금을 한 번에 해제해요">
               잠금 전체 해제 ({lockedCount})
             </StudioPanelChip>
           ) : null}
@@ -627,7 +627,7 @@ export function StudioMannequinJointSection({
             <StudioToggleChip
               active={scapulohumeralRhythm}
               onClick={() => onToggleScapulohumeralRhythm(!scapulohumeralRhythm)}
-              title="팔을 들어 올릴 때 쇄골·견갑골이 2:1 해부학 비율로 자연 동반 회전합니다"
+              title="팔을 들어 올릴 때 쇄골·견갑골이 2:1 해부학 비율로 자연 동반 회전해요"
             >
               견갑상완 리듬 {scapulohumeralRhythm ? "ON" : "OFF"}
             </StudioToggleChip>
@@ -689,7 +689,7 @@ export function StudioMannequinJointSection({
         <div className="space-y-2 rounded-xl border border-line/70 bg-card/50 p-2.5">
           <div className="flex items-center justify-between gap-2">
             <span className="flex items-center gap-1 text-xs font-semibold text-fg-2">
-              <Sparkles size={13} className="text-accent" aria-hidden /> 동세·콘트라포스토·시선
+              <Sparkles size={13} className="text-accent" aria-hidden /> 동세, 콘트라포스토, 시선
             </span>
             {gestureAnalysis ? (
               <span role="status" aria-live="polite" className="text-[0.7rem] text-fg-3">
@@ -709,7 +709,7 @@ export function StudioMannequinJointSection({
               </>
             ) : null}
             {onLookAtCamera ? (
-              <StudioPanelChip onClick={onLookAtCamera} title="현재 카메라를 향해 가슴(15%)·목(35%)·머리(50%) 시선을 배분합니다">
+              <StudioPanelChip onClick={onLookAtCamera} title="현재 카메라를 향해 가슴(15%)·목(35%)·머리(50%) 시선을 배분해요">
                 <Eye size={12} aria-hidden /> 카메라 시선 응시
               </StudioPanelChip>
             ) : null}
@@ -735,7 +735,7 @@ export function StudioMannequinJointSection({
               </StudioToggleChip>
             ))}
             {(activeContrapposto || activeHandContacts.left || activeHandContacts.right) && onClearSemanticContacts ? (
-              <StudioPanelChip onClick={onClearSemanticContacts} title="현재 자세를 유지한 채 체형 연동 접촉·콘트라포스토 고정을 해제합니다">
+              <StudioPanelChip onClick={onClearSemanticContacts} title="현재 자세를 유지한 채 체형 연동 접촉·콘트라포스토 고정을 해제해요">
                 접촉 고정 해제
               </StudioPanelChip>
             ) : null}
@@ -775,7 +775,7 @@ export function StudioMannequinJointSection({
 
       {onImportCspPep || onExportCspPep ? (
         <div className="space-y-2 border-t border-line/60 pt-3">
-          <StudioSectionHeader title="클립스튜디오 포즈(.pep) 호환" description="CLIP STUDIO PAINT 56본 포즈 파일(.pep XML, 손가락 30관절 포함)을 양방향 변환합니다." />
+          <StudioSectionHeader title="클립스튜디오 포즈(.pep) 호환" description="CLIP STUDIO PAINT 56본 포즈 파일(.pep XML, 손가락 30관절 포함)을 양방향 변환해요." />
           <div className="flex flex-wrap gap-1.5">
             {onImportCspPep ? (
               <button type="button" onClick={onImportCspPep} className={buttonClass({ size: "sm", variant: "outline", className: TOUCH_OUTLINE_BTN })}>

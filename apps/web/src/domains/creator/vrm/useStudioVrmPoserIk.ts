@@ -137,7 +137,7 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserHost): void {
     setActiveCategory(categoryForStudioVrmJointHandle(effector) ?? "torso");
     handlePanelTabChange("pose");
     setJointHandleStatus(
-      `${BONE_LABELS[effector] ?? effector} IK 폴 선택 · 팔꿈치·무릎이 향할 방향을 조절합니다.`,
+      `${BONE_LABELS[effector] ?? effector} IK 폴 선택 · 팔꿈치·무릎이 향할 방향을 조절해요.`,
     );
   }
 
@@ -183,7 +183,7 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserHost): void {
     const currentVrm = vrmRef.current;
     const coordinateScene = captureRef.current.scene;
     if (!currentVrm || !coordinateScene || webcamActive || idleAnimation || isCapturing) {
-      setJointHandleStatus("실시간 추적·대기 애니메이션·캡처 중에는 관절 핸들을 편집할 수 없습니다.");
+      setJointHandleStatus("실시간 추적·대기 애니메이션·캡처 중에는 관절 핸들을 편집할 수 없어요.");
       return null;
     }
     const control = options.control ?? "target";
@@ -203,7 +203,7 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserHost): void {
         applyStudioVrmRotationPose(currentVrm, activeTransaction.baseline, bodyScale);
         activeTransaction.latest = null;
       }
-      setJointHandleStatus("IK 목표 또는 폴 좌표가 장면 안전 범위를 벗어나 시작 자세로 되돌렸습니다.");
+      setJointHandleStatus("IK 목표 또는 폴 좌표가 장면 안전 범위를 벗어나 시작 자세로 되돌렸어요.");
       return null;
     }
     const targetWorld = new THREE.Vector3(
@@ -216,7 +216,7 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserHost): void {
       : undefined;
     const chain = STUDIO_VRM_USER_IK_CHAINS[effector];
     if ([chain.upper, chain.lower, chain.end].some((boneName) => lockedPoseBones.includes(boneName))) {
-      setJointHandleStatus("잠긴 관절이 포함된 손·발 체인은 IK로 움직일 수 없습니다. 먼저 해당 관절의 잠금을 해제해 주세요.");
+      setJointHandleStatus("잠긴 관절이 포함된 손·발 체인은 IK로 움직일 수 없어요. 먼저 해당 관절의 잠금을 해제해 주세요.");
       return null;
     }
     if (footPlantEnabled) {
@@ -225,7 +225,7 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserHost): void {
         return [plantedChain.upper, plantedChain.lower, plantedChain.end];
       });
       if (plantedLegBones.some((boneName) => lockedPoseBones.includes(boneName))) {
-        setJointHandleStatus("양발 고정에 참여하는 다리에 잠긴 관절이 있습니다. 다리 잠금을 해제하거나 양발 고정을 꺼 주세요.");
+        setJointHandleStatus("양발 고정에 참여하는 다리에 잠긴 관절이 있어요. 다리 잠금을 해제하거나 양발 고정을 꺼 주세요.");
         return null;
       }
     }
@@ -244,7 +244,7 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserHost): void {
       }
       const baseline = bakeStudioVrmRuntimePose(currentVrm);
       if (!baseline) {
-        setJointHandleStatus("이 캐릭터의 현재 관절 자세를 읽지 못했습니다.");
+        setJointHandleStatus("이 캐릭터의 현재 관절 자세를 읽지 못했어요.");
         return null;
       }
       transaction = {
@@ -296,7 +296,7 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserHost): void {
       ) {
         applyStudioVrmRotationPose(currentVrm, transaction.baseline, bodyScale);
         transaction.latest = null;
-        setJointHandleStatus("유지 중인 고정점 체인에 잠긴 관절이 있습니다. 관절 잠금 또는 고정점 유지를 해제해 주세요.");
+        setJointHandleStatus("유지 중인 고정점 체인에 잠긴 관절이 있어요. 관절 잠금 또는 고정점 유지를 해제해 주세요.");
         return null;
       }
       const target = studioVrmSceneLocalPointToWorld(coordinateScene, constraint.target);
@@ -306,7 +306,7 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserHost): void {
       if (!target || (constraint.pole && !pole)) {
         applyStudioVrmRotationPose(currentVrm, transaction.baseline, bodyScale);
         transaction.latest = null;
-        setJointHandleStatus("유지 중인 고정점의 장면 좌표를 해석하지 못해 IK 계산을 중단했습니다.");
+        setJointHandleStatus("유지 중인 고정점의 장면 좌표를 해석하지 못해 IK 계산을 중단했어요.");
         return null;
       }
       lockedTargets.push({
@@ -342,7 +342,7 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserHost): void {
     if (!result) {
       applyStudioVrmRotationPose(currentVrm, transaction.baseline, bodyScale);
       transaction.latest = null;
-      setJointHandleStatus("선택한 손·발의 IK 체인을 계산하지 못했습니다. 모델의 휴머노이드 본 구성을 확인해 주세요.");
+      setJointHandleStatus("선택한 손·발의 IK 체인을 계산하지 못했어요. 모델의 휴머노이드 본 구성을 확인해 주세요.");
       return null;
     }
     if (!canCommitStudioVrmIkResult(result)) {
@@ -370,15 +370,15 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserHost): void {
     setJointHandleStatus(
       "constraints" in guardedResult
         ? guardedResult.constraints.length > 1
-          ? `다중 체인 ${guardedResult.constraints.length}개를 ${guardedResult.iterations}회 반복 계산 중 · 양발 고정과 활성 ${STUDIO_VRM_USER_IK_CHAINS[effector].kind === "hand" ? "손" : "발"} 목표를 함께 유지합니다.`
-          : "전신 이동과 활성 IK 체인을 함께 미리 보는 중입니다."
+          ? `다중 체인 ${guardedResult.constraints.length}개를 ${guardedResult.iterations}회 반복 계산 중 · 양발 고정과 활성 ${STUDIO_VRM_USER_IK_CHAINS[effector].kind === "hand" ? "손" : "발"} 목표를 함께 유지해요.`
+          : "전신 이동과 활성 IK 체인을 함께 미리 보는 중이에요."
         : guardedResult.clamped
-        ? "목표가 팔·다리 길이를 벗어나 도달 가능한 최대 위치에서 미리 보는 중입니다."
+        ? "목표가 팔·다리 길이를 벗어나 도달 가능한 최대 위치에서 미리 보는 중이에요."
         : anatomicalGuard.hyperextensionCount > 0
-          ? "어깨·팔꿈치·무릎 과신전을 방지해 해부학 안전 범위 안에서 미리 보는 중입니다."
+          ? "어깨, 팔꿈치, 무릎 과신전을 방지해 해부학 안전 범위 안에서 미리 보는 중이에요."
           : guardedResult.limited
-            ? "관절 보호 범위 안으로 부드럽게 제한해 미리 보는 중입니다."
-            : "IK 자세 미리보기 · 놓으면 한 번만 포즈에 적용됩니다.",
+            ? "관절 보호 범위 안으로 부드럽게 제한해 미리 보는 중이에요."
+            : "IK 자세 미리보기 · 놓으면 한 번만 포즈에 적용돼요.",
     );
     return guardedResult;
   }
@@ -446,7 +446,7 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserHost): void {
       : null;
     if (!targetLocal || (transaction.poleWorld && !poleLocal)) {
       cancelJointIkTransaction({ remountHandles: false });
-      setJointHandleStatus("IK 목표를 장면 좌표로 저장하지 못했습니다.");
+      setJointHandleStatus("IK 목표를 장면 좌표로 저장하지 못했어요.");
       return;
     }
     const existingConstraint = ikConstraints.find((constraint: StudioVrmIkConstraint) => constraint.effector === effector);
@@ -516,7 +516,7 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserHost): void {
       ? studioVrmSceneLocalPointToWorld(coordinateScene, constraint.target)
       : null;
     if (!targetWorld) {
-      setJointHandleStatus("활성 IK 목표를 찾지 못해 폴 방향을 이동할 수 없습니다.");
+      setJointHandleStatus("활성 IK 목표를 찾지 못해 폴 방향을 이동할 수 없어요.");
       return null;
     }
     return previewJointHandleIk(effector, targetWorld, {
@@ -537,7 +537,7 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserHost): void {
     if (transaction?.effector === effector) {
       cancelJointIkTransaction({
         remountHandles: false,
-        status: "IK 이동을 취소하고 시작 자세로 되돌렸습니다.",
+        status: "IK 이동을 취소하고 시작 자세로 되돌렸어요.",
       });
     }
     setJointHandleInteracting(false);
@@ -548,7 +548,7 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserHost): void {
     if (!currentVrm || webcamActive || idleAnimation || isCapturing) return;
     const baked = bakeStudioVrmRuntimePose(currentVrm);
     if (!baked) {
-      setJointHandleStatus("현재 자세를 관절 편집값으로 변환하지 못했습니다.");
+      setJointHandleStatus("현재 자세를 관절 편집값으로 변환하지 못했어요.");
       return;
     }
     setActivePoseId("manual-pose");
@@ -559,7 +559,7 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserHost): void {
       ...baked,
       translations: poseTranslations,
     }, bodyScale);
-    setJointHandleStatus("현재 보이는 자세를 회전 기반 관절 편집값으로 동기화했습니다.");
+    setJointHandleStatus("현재 보이는 자세를 회전 기반 관절 편집값으로 동기화했어요.");
   }
 
   function applyActionSilhouettePreset(
@@ -594,9 +594,9 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserHost): void {
     setJointHandleStatus(
       solution.enabled
         ? solution.clamped
-          ? "시선 핀 적용 완료 · 목·머리·안구 안전 가동 범위에서 제한됨"
-          : "시선 핀 적용 완료 · 목·머리·안구가 목표 좌표를 향합니다."
-        : "시선 핀을 해제했습니다.",
+          ? "시선 핀 적용 완료 · 목, 머리, 안구 안전 가동 범위에서 제한됨"
+          : "시선 핀 적용 완료 · 목, 머리, 안구가 목표 좌표를 향해요."
+        : "시선 핀을 해제했어요.",
     );
     return solution;
   }

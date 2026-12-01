@@ -355,7 +355,7 @@ export function useStudioInspectorAsideModel(
   };
   const lockedCompositeSourceReason =
     (rasterPreparationSummary?.lockedVisibleSourceIds.length ?? 0) > 0
-      ? "페이지 합성본으로 바꿀 표시 레이어 중 잠긴 레이어가 있습니다. 해당 레이어의 잠금을 해제한 뒤 다시 시도하세요."
+      ? "페이지 합성본으로 바꿀 표시 레이어 중 잠긴 레이어가 있어요. 해당 레이어의 잠금을 해제한 뒤 다시 시도하세요."
       : null;
   const activeInspectorPixelSelectionTool: StudioInspectorPixelSelectionToolId | null =
     colorRangePickActive

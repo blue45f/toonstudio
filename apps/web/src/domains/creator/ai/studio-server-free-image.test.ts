@@ -254,7 +254,7 @@ describe("서버 무료 이미지 AI 클라이언트", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(generateFreeServerCharacterImage("https://example.invalid/char.png", "옥상", { maxEdge: 512 }))
-      .resolves.toMatchObject({ ok: false, code: "invalid_input", error: "기준 이미지를 읽지 못했습니다." });
+      .resolves.toMatchObject({ ok: false, code: "invalid_input", error: "기준 이미지를 읽지 못했어요." });
     await expect(generateFreeServerCharacterImage("data:image/png;base64,Y2hhcg==", "   ", { maxEdge: 512 }))
       .resolves.toMatchObject({ ok: false, code: "invalid_input" });
     expect(fetchMock).not.toHaveBeenCalled();

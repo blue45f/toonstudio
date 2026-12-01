@@ -158,7 +158,7 @@ export function formatSessionSummaryExportText(summaryExport: ReviewSessionSumma
     `참여자: ${summaryExport.participantNames.join(", ") || "없음"}`,
   ];
   if (summaryExport.decisions.length === 0) {
-    lines.push("이 세션에서 남긴 판정은 없습니다.");
+    lines.push("이 세션에서 남긴 판정은 없어요.");
   } else {
     for (const decision of summaryExport.decisions) lines.push(`- ${formatSessionDecisionLine(decision)}`);
   }

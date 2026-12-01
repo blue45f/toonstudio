@@ -225,7 +225,7 @@ describe("MarketOrdersPage", () => {
     expect(card.getByText("₩700")).toBeTruthy();
     expect(card.getByText(/취소 시각/).textContent).toContain(formatMarketDateTime(canceledAt));
     expect(card.getByRole("link", { name: "영수증" }).getAttribute("href")).toBe("https://receipt.example.com/partial");
-    expect(card.getByRole("link", { name: "에셋 상세" }).getAttribute("href")).toBe("/market/resource/resource-partial");
+    expect(card.getByRole("link", { name: "소재 상세" }).getAttribute("href")).toBe("/market/resource/resource-partial");
     expect(screen.getByText("환불 반영 결제액").parentElement?.textContent).toContain("₩12,700");
     expect(screen.getByText("조회된 주문 중 확인된 금액만 포함")).toBeTruthy();
     expect(screen.getByText("금액 확인 필요")).toBeTruthy();

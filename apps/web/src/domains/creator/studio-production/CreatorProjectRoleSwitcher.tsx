@@ -71,7 +71,7 @@ export function CreatorProjectRoleSwitcher({
     void persistProfile(
       withCreatorProjectRolePreference(profile.creatorRoleProfile, projectKey, role),
       `role:${role}`,
-      r3c04StatusText("studio.r3c04Status.production.roleSwitcher.roleSaveFailed", "프로젝트 작업 모드를 저장하지 못했습니다."),
+      r3c04StatusText("studio.r3c04Status.production.roleSwitcher.roleSaveFailed", "프로젝트 작업 모드를 저장하지 못했어요."),
     );
   };
 
@@ -80,7 +80,7 @@ export function CreatorProjectRoleSwitcher({
     void persistProfile(
       withCreatorProjectNotificationPreference(profile.creatorRoleProfile, projectKey, next),
       "notification",
-      r3c04StatusText("studio.r3c04Status.production.roleSwitcher.notificationSaveFailed", "프로젝트 알림 설정을 저장하지 못했습니다."),
+      r3c04StatusText("studio.r3c04Status.production.roleSwitcher.notificationSaveFailed", "프로젝트 알림 설정을 저장하지 못했어요."),
     );
   };
   return (

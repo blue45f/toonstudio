@@ -51,21 +51,21 @@ const COMPONENT = ["x", "y", "z", "w"] as const;
 
 /** 셰이더 부동소수 리터럴. JS 의 왕복 표기를 그대로 쓰고 소수점·지수가 없으면 `.0` 을 붙인다(GLSL 정수 리터럴 방지). */
 export function formatLatentPigmentShaderFloat(value: number): string {
-  if (!Number.isFinite(value)) throw new RangeError(`셰이더 상수는 유한한 수여야 합니다(받은 값: ${String(value)}).`);
+  if (!Number.isFinite(value)) throw new RangeError(`셰이더 상수는 유한한 수여야 해요(받은 값: ${String(value)}).`);
   const text = String(Object.is(value, -0) ? 0 : value);
   return /[.eE]/u.test(text) ? text : `${text}.0`;
 }
 
 function checkTableSize(size: number): number {
   if (!Number.isSafeInteger(size) || size < LATENT_PIGMENT_TABLE_MIN_SIZE || size > LATENT_PIGMENT_TABLE_MAX_SIZE) {
-    throw new RangeError(`잠재 안료 표 크기가 올바르지 않습니다(받은 값: ${String(size)}).`);
+    throw new RangeError(`잠재 안료 표 크기가 올바르지 않아요(받은 값: ${String(size)}).`);
   }
   return size;
 }
 
 function checkBindingIndex(value: number, label: string): number {
   if (!Number.isSafeInteger(value) || value < 0 || value > 1000) {
-    throw new RangeError(`${label} 번호가 올바르지 않습니다(받은 값: ${String(value)}).`);
+    throw new RangeError(`${label} 번호가 올바르지 않아요(받은 값: ${String(value)}).`);
   }
   return value;
 }
@@ -276,18 +276,18 @@ highp float latent_pigment_packed_float(highp float index) {
 
 export function buildLatentPigmentGlsl(options: LatentPigmentGlslOptions = {}): string {
   const version = options.version ?? 300;
-  if (version !== 100 && version !== 300) throw new RangeError("GLSL 버전은 100 또는 300이어야 합니다.");
+  if (version !== 100 && version !== 300) throw new RangeError("GLSL 버전은 100 또는 300이어야 해요.");
   const layout = options.tableLayout ?? (version === 100 ? "atlas-2d" : "texture-3d");
   if (layout !== "texture-3d" && layout !== "atlas-2d") {
-    throw new RangeError(`표 배치가 올바르지 않습니다(받은 값: ${String(layout)}).`);
+    throw new RangeError(`표 배치가 올바르지 않아요(받은 값: ${String(layout)}).`);
   }
-  if (version === 100 && layout !== "atlas-2d") throw new RangeError("WebGL1은 2D 안료 아틀라스가 필요합니다.");
+  if (version === 100 && layout !== "atlas-2d") throw new RangeError("WebGL1은 2D 안료 아틀라스가 필요해요.");
   const encoding = options.textureEncoding ?? "float32";
-  if (encoding !== "float32" && encoding !== "packed-float32") throw new RangeError("안료 텍스처 인코딩이 올바르지 않습니다.");
-  if (encoding === "packed-float32" && layout !== "atlas-2d") throw new RangeError("안료 바이트 표는 2D 아틀라스가 필요합니다.");
+  if (encoding !== "float32" && encoding !== "packed-float32") throw new RangeError("안료 텍스처 인코딩이 올바르지 않아요.");
+  if (encoding === "packed-float32" && layout !== "atlas-2d") throw new RangeError("안료 바이트 표는 2D 아틀라스가 필요해요.");
   const sampler = options.samplerName ?? "u_latentPigmentTable";
   if (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/u.test(sampler) || sampler.startsWith("gl_")) {
-    throw new RangeError(`샘플러 이름이 올바르지 않습니다(받은 값: ${sampler}).`);
+    throw new RangeError(`샘플러 이름이 올바르지 않아요(받은 값: ${sampler}).`);
   }
   const size = checkTableSize(options.tableSize ?? LATENT_PIGMENT_TABLE_DEFAULT_SIZE);
   const polynomial = latentPigmentPolynomialStatements("glsl").map((line) => `  ${line}`).join("\n");
@@ -419,7 +419,7 @@ export interface LatentPigmentWebGpuTableUpload {
 export function latentPigmentWebGpuTableUpload(table: LatentPigmentTable): LatentPigmentWebGpuTableUpload {
   const size = checkTableSize(table.size);
   if (table.concentrations.length !== size * size * size * LATENT_PIGMENT_TABLE_COMPONENTS) {
-    throw new TypeError("잠재 안료 표의 길이가 크기와 맞지 않습니다.");
+    throw new TypeError("잠재 안료 표의 길이가 크기와 맞지 않아요.");
   }
   return Object.freeze({
     dimension: "3d",

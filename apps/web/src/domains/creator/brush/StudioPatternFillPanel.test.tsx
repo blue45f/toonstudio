@@ -38,7 +38,7 @@ describe("StudioPatternFillPanel expanded swatches", () => {
     const search = screen.getByRole("searchbox", { name: "패턴 검색" });
 
     fireEvent.change(search, { target: { value: "존재하지않는무늬xyz" } });
-    expect(screen.getByText("일치하는 패턴이 없습니다")).toBeTruthy();
+    expect(screen.getByText("일치하는 패턴이 없어요")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "패턴 검색어 지우기" }));
     expect((search as HTMLInputElement).value).toBe("");
     expect(screen.getByRole("status").textContent).toContain("패턴 24개");

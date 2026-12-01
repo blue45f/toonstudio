@@ -48,13 +48,13 @@ function isUnknownArray(value: unknown): value is readonly unknown[] {
 
 function assertString(value: unknown, path: string): asserts value is string {
   if (typeof value !== "string" || value.trim().length === 0) {
-    throw new Error(`${path}는 비어 있지 않은 문자열이어야 합니다.`);
+    throw new Error(`${path}는 비어 있지 않은 문자열이어야 해요.`);
   }
 }
 
 function assertFiniteNumber(value: unknown, path: string): asserts value is number {
   if (typeof value !== "number" || !Number.isFinite(value)) {
-    throw new Error(`${path}는 유한한 숫자여야 합니다.`);
+    throw new Error(`${path}는 유한한 숫자여야 해요.`);
   }
 }
 
@@ -62,7 +62,7 @@ function assertOptionalStringArray(record: Record<string, unknown>, key: string,
   const value = record[key];
   if (value === undefined) return;
   if (!isUnknownArray(value) || value.some((item) => typeof item !== "string" || item.length === 0)) {
-    throw new Error(`${path}.${key}는 문자열 배열이어야 합니다.`);
+    throw new Error(`${path}.${key}는 문자열 배열이어야 해요.`);
   }
 }
 
@@ -74,9 +74,9 @@ function assertOptionalRecordArray(
 ): void {
   const value = record[key];
   if (value === undefined) return;
-  if (!isUnknownArray(value)) throw new Error(`${path}.${key}는 배열이어야 합니다.`);
+  if (!isUnknownArray(value)) throw new Error(`${path}.${key}는 배열이어야 해요.`);
   value.forEach((item, index) => {
-    if (!isRecord(item)) throw new Error(`${path}.${key}[${index}]는 객체여야 합니다.`);
+    if (!isRecord(item)) throw new Error(`${path}.${key}[${index}]는 객체여야 해요.`);
     validate(item, `${path}.${key}[${index}]`);
   });
 }
@@ -89,24 +89,24 @@ function assertOptionalInteger(record: Record<string, unknown>, key: string, pat
   const value = record[key];
   if (value === undefined) return;
   if (typeof value !== "number" || !Number.isSafeInteger(value)) {
-    throw new Error(`${path}.${key}는 정수여야 합니다.`);
+    throw new Error(`${path}.${key}는 정수여야 해요.`);
   }
 }
 
 function assertOptionalString(record: Record<string, unknown>, key: string, path: string): void {
   if (record[key] !== undefined && typeof record[key] !== "string") {
-    throw new Error(`${path}.${key}는 문자열이어야 합니다.`);
+    throw new Error(`${path}.${key}는 문자열이어야 해요.`);
   }
 }
 
 function assertOneOf(value: unknown, allowed: readonly string[], path: string): void {
   if (typeof value !== "string" || !allowed.includes(value)) {
-    throw new Error(`${path}가 지원되지 않습니다.`);
+    throw new Error(`${path}가 지원되지 않아요.`);
   }
 }
 
 function assertStoryworldCharacter(value: unknown, path: string): void {
-  if (!isRecord(value)) throw new Error(`${path}는 객체여야 합니다.`);
+  if (!isRecord(value)) throw new Error(`${path}는 객체여야 해요.`);
   assertString(value.id, `${path}.id`);
   assertString(value.name, `${path}.name`);
   assertOptionalString(value, "goal", path);
@@ -117,7 +117,7 @@ function assertStoryworldCharacter(value: unknown, path: string): void {
   assertOptionalStringArray(value, "secretFactIds", path);
   assertOptionalInteger(value, "birthYear", path);
   if (value.motion !== undefined) {
-    if (!isRecord(value.motion)) throw new Error(`${path}.motion은 객체여야 합니다.`);
+    if (!isRecord(value.motion)) throw new Error(`${path}.motion은 객체여야 해요.`);
     for (const key of ["reveal", "emphasis", "expressionNotes", "voiceNote"]) {
       assertOptionalString(value.motion, key, `${path}.motion`);
     }
@@ -125,7 +125,7 @@ function assertStoryworldCharacter(value: unknown, path: string): void {
 }
 
 function assertStoryworldFact(value: unknown, path: string): void {
-  if (!isRecord(value)) throw new Error(`${path}는 객체여야 합니다.`);
+  if (!isRecord(value)) throw new Error(`${path}는 객체여야 해요.`);
   assertString(value.id, `${path}.id`);
   assertString(value.label, `${path}.label`);
   assertString(value.subjectId, `${path}.subjectId`);
@@ -136,13 +136,13 @@ function assertStoryworldFact(value: unknown, path: string): void {
 }
 
 function assertScenePlausibility(value: unknown, path: string): void {
-  if (!isRecord(value)) throw new Error(`${path}는 객체여야 합니다.`);
+  if (!isRecord(value)) throw new Error(`${path}는 객체여야 해요.`);
   if (value.roles !== undefined) {
-    if (!isUnknownArray(value.roles)) throw new Error(`${path}.roles는 배열이어야 합니다.`);
+    if (!isUnknownArray(value.roles)) throw new Error(`${path}.roles는 배열이어야 해요.`);
     value.roles.forEach((role, index) => assertOneOf(role, ROLE_VALUES, `${path}.roles[${index}]`));
   }
   if (value.answers !== undefined) {
-    if (!isRecord(value.answers)) throw new Error(`${path}.answers는 객체여야 합니다.`);
+    if (!isRecord(value.answers)) throw new Error(`${path}.answers는 객체여야 해요.`);
     for (const [question, state] of Object.entries(value.answers)) {
       assertOneOf(question, QUESTION_VALUES, `${path}.answers의 질문 이름`);
       assertOneOf(state, ANSWER_STATE_VALUES, `${path}.answers.${question}`);
@@ -155,15 +155,15 @@ function assertScenePlausibility(value: unknown, path: string): void {
     assertOptionalString(item, "note", itemPath);
   });
   if (value.coincidence !== undefined) {
-    if (!isRecord(value.coincidence)) throw new Error(`${path}.coincidence는 객체여야 합니다.`);
+    if (!isRecord(value.coincidence)) throw new Error(`${path}.coincidence는 객체여야 해요.`);
     assertOneOf(value.coincidence.clue, CLUE_VALUES, `${path}.coincidence.clue`);
     assertOptionalStringArray(value.coincidence, "clueSceneIds", `${path}.coincidence`);
   }
 }
 
 function assertSceneSource(value: unknown, path: string): void {
-  if (!isRecord(value)) throw new Error(`${path}는 객체여야 합니다.`);
-  if (typeof value.excerpt !== "string") throw new Error(`${path}.excerpt는 문자열이어야 합니다.`);
+  if (!isRecord(value)) throw new Error(`${path}는 객체여야 해요.`);
+  if (typeof value.excerpt !== "string") throw new Error(`${path}.excerpt는 문자열이어야 해요.`);
   assertOneOf(value.boundary, BOUNDARY_VALUES, `${path}.boundary`);
   assertOptionalString(value, "marker", path);
   assertOptionalString(value, "copy", path);
@@ -173,7 +173,7 @@ function assertSceneSource(value: unknown, path: string): void {
 }
 
 function assertStoryworldScene(value: unknown, path: string): void {
-  if (!isRecord(value)) throw new Error(`${path}는 객체여야 합니다.`);
+  if (!isRecord(value)) throw new Error(`${path}는 객체여야 해요.`);
   assertString(value.id, `${path}.id`);
   assertString(value.title, `${path}.title`);
   assertOptionalString(value, "description", path);
@@ -188,7 +188,7 @@ function assertStoryworldScene(value: unknown, path: string): void {
   assertOptionalInteger(value, "storyYear", path);
   if (value.episodeNumber !== undefined) {
     if (typeof value.episodeNumber !== "number" || !Number.isSafeInteger(value.episodeNumber) || value.episodeNumber < 1) {
-      throw new Error(`${path}.episodeNumber는 1 이상의 정수여야 합니다.`);
+      throw new Error(`${path}.episodeNumber는 1 이상의 정수여야 해요.`);
     }
   }
 
@@ -197,13 +197,13 @@ function assertStoryworldScene(value: unknown, path: string): void {
     if (item.comparator !== undefined && ![
       "exists", "not-exists", "equals", "not-equals", "greater-than", "less-than",
     ].includes(String(item.comparator))) {
-      throw new Error(`${itemPath}.comparator가 지원되지 않습니다.`);
+      throw new Error(`${itemPath}.comparator가 지원되지 않아요.`);
     }
   });
   assertOptionalRecordArray(value, "effects", path, (item, itemPath) => {
     assertString(item.factId, `${itemPath}.factId`);
     if (!["set", "delete", "increment", "decrement"].includes(String(item.op))) {
-      throw new Error(`${itemPath}.op가 지원되지 않습니다.`);
+      throw new Error(`${itemPath}.op가 지원되지 않아요.`);
     }
   });
   assertOptionalRecordArray(value, "knowledgeUses", path, (item, itemPath) => {
@@ -215,7 +215,7 @@ function assertStoryworldScene(value: unknown, path: string): void {
     if (!isUnknownArray(item.audiences) || item.audiences.some((audience) =>
       typeof audience !== "string" || audience.length === 0
     )) {
-      throw new Error(`${itemPath}.audiences는 문자열 배열이어야 합니다.`);
+      throw new Error(`${itemPath}.audiences는 문자열 배열이어야 해요.`);
     }
   });
   assertOptionalRecordArray(value, "emotionalBeats", path, (item, itemPath) => {
@@ -233,17 +233,17 @@ function assertStoryworldScene(value: unknown, path: string): void {
     assertString(item.assetId, `${itemPath}.assetId`);
     assertString(item.label, `${itemPath}.label`);
     if (!["cleared", "restricted", "unknown", "expired"].includes(String(item.licenseStatus))) {
-      throw new Error(`${itemPath}.licenseStatus가 지원되지 않습니다.`);
+      throw new Error(`${itemPath}.licenseStatus가 지원되지 않아요.`);
     }
   });
   assertOptionalRecordArray(value, "statedAges", path, (item, itemPath) => {
     assertString(item.characterId, `${itemPath}.characterId`);
     const age = item.age;
     assertFiniteNumber(age, `${itemPath}.age`);
-    if (age < 0) throw new Error(`${itemPath}.age는 0 이상이어야 합니다.`);
+    if (age < 0) throw new Error(`${itemPath}.age는 0 이상이어야 해요.`);
   });
   if (value.production !== undefined) {
-    if (!isRecord(value.production)) throw new Error(`${path}.production은 객체여야 합니다.`);
+    if (!isRecord(value.production)) throw new Error(`${path}.production은 객체여야 해요.`);
     for (const key of [
       "drawingMinutes", "letteringMinutes", "renderMinutes", "reviewMinutes", "uniqueAssetCount", "complexity",
     ]) {
@@ -252,7 +252,7 @@ function assertStoryworldScene(value: unknown, path: string): void {
     assertOptionalStringArray(value.production, "assigneeIds", `${path}.production`);
   }
   if (value.accessibility !== undefined && !isRecord(value.accessibility)) {
-    throw new Error(`${path}.accessibility는 객체여야 합니다.`);
+    throw new Error(`${path}.accessibility는 객체여야 해요.`);
   }
   if (value.plausibility !== undefined) assertScenePlausibility(value.plausibility, `${path}.plausibility`);
   if (value.source !== undefined) assertSceneSource(value.source, `${path}.source`);
@@ -338,33 +338,33 @@ function cleanScene(scene: Record<string, unknown>): Record<string, unknown> {
  * 1판 문서는 새 필드를 더하지 않고 `schemaVersion`만 올려 돌려준다.
  */
 export function normalizeStoryworldProject(value: unknown): StoryworldProject {
-  if (!isRecord(value)) throw new Error("최상위 값은 객체여야 합니다.");
+  if (!isRecord(value)) throw new Error("최상위 값은 객체여야 해요.");
   if (
     value.schemaVersion !== STUDIO_STORYWORLD_SCHEMA_VERSION
     && value.schemaVersion !== STUDIO_STORYWORLD_LEGACY_SCHEMA_VERSION
   ) {
-    throw new Error(`schemaVersion은 ${STUDIO_STORYWORLD_LEGACY_SCHEMA_VERSION} 또는 ${STUDIO_STORYWORLD_SCHEMA_VERSION}이어야 합니다.`);
+    throw new Error(`schemaVersion은 ${STUDIO_STORYWORLD_LEGACY_SCHEMA_VERSION} 또는 ${STUDIO_STORYWORLD_SCHEMA_VERSION}이어야 해요.`);
   }
   assertString(value.id, "project.id");
   assertString(value.title, "project.title");
   if (!isUnknownArray(value.characters) || !isUnknownArray(value.facts) || !isUnknownArray(value.scenes)) {
-    throw new Error("characters, facts, scenes는 배열이어야 합니다.");
+    throw new Error("characters, facts, scenes는 배열이어야 해요.");
   }
   if (
     value.characters.length > STORYWORLD_DOCUMENT_LIMITS.characters
     || value.facts.length > STORYWORLD_DOCUMENT_LIMITS.facts
     || value.scenes.length > STORYWORLD_DOCUMENT_LIMITS.scenes
   ) {
-    throw new Error("로컬 분석 한도는 인물 64명, 사실 512개, 장면 256개입니다.");
+    throw new Error("로컬 분석 한도는 인물 64명, 사실 512개, 장면 256개예요.");
   }
   value.characters.forEach((item, index) => assertStoryworldCharacter(item, `characters[${index}]`));
   value.facts.forEach((item, index) => assertStoryworldFact(item, `facts[${index}]`));
   value.scenes.forEach((item, index) => assertStoryworldScene(item, `scenes[${index}]`));
   if (value.setupContracts !== undefined) {
-    if (!isUnknownArray(value.setupContracts)) throw new Error("setupContracts는 배열이어야 합니다.");
+    if (!isUnknownArray(value.setupContracts)) throw new Error("setupContracts는 배열이어야 해요.");
     value.setupContracts.forEach((item, index) => {
       const path = `setupContracts[${index}]`;
-      if (!isRecord(item)) throw new Error(`${path}는 객체여야 합니다.`);
+      if (!isRecord(item)) throw new Error(`${path}는 객체여야 해요.`);
       assertString(item.id, `${path}.id`);
       assertString(item.label, `${path}.label`);
       assertOptionalFiniteNumber(item, "payoffDueByOrder", path);
@@ -372,10 +372,10 @@ export function normalizeStoryworldProject(value: unknown): StoryworldProject {
     });
   }
   if (value.motifs !== undefined) {
-    if (!isUnknownArray(value.motifs)) throw new Error("motifs는 배열이어야 합니다.");
+    if (!isUnknownArray(value.motifs)) throw new Error("motifs는 배열이어야 해요.");
     value.motifs.forEach((item, index) => {
       const path = `motifs[${index}]`;
-      if (!isRecord(item)) throw new Error(`${path}는 객체여야 합니다.`);
+      if (!isRecord(item)) throw new Error(`${path}는 객체여야 해요.`);
       assertString(item.id, `${path}.id`);
       assertString(item.label, `${path}.label`);
       assertOptionalFiniteNumber(item, "minOccurrences", path);
@@ -389,7 +389,7 @@ export function normalizeStoryworldProject(value: unknown): StoryworldProject {
 
 /** JSON 문자열을 읽어 스토리월드 문서로 돌려준다. 1MB 초과·구조 오류는 오류로 거절한다. */
 export function parseStoryworldProject(text: string): StoryworldProject {
-  if (text.length > STORYWORLD_DOCUMENT_MAX_TEXT_LENGTH) throw new Error("스토리월드 JSON은 1MB 이하여야 합니다.");
+  if (text.length > STORYWORLD_DOCUMENT_MAX_TEXT_LENGTH) throw new Error("스토리월드 JSON은 1MB 이하여야 해요.");
   const value: unknown = JSON.parse(text);
   return normalizeStoryworldProject(value);
 }
@@ -401,18 +401,18 @@ export function parseStoryworldProject(text: string): StoryworldProject {
 export function friendlyStoryworldFileError(caught: unknown): string {
   const raw = caught instanceof Error ? caught.message : "";
   if (raw.includes("1MB")) {
-    return "설정 파일이 너무 큽니다(1MB 초과). 파일을 나누거나 불필요한 내용을 줄인 뒤 다시 불러와 주세요.";
+    return "설정 파일이 너무 커요(1MB 초과). 파일을 나누거나 불필요한 내용을 줄인 뒤 다시 불러와 주세요.";
   }
   if (raw.includes("schemaVersion")) {
-    return "이 화면에서 저장한 설정 파일이 아닌 것 같습니다. '설정 파일로 저장'으로 받은 파일을 골랐는지 확인한 뒤 다시 불러와 주세요.";
+    return "이 화면에서 저장한 설정 파일이 아닌 것 같아요. '설정 파일로 저장'으로 받은 파일을 골랐는지 확인한 뒤 다시 불러와 주세요.";
   }
   // 한도 초과는 파일이 망가진 것이 아니다. 아래 일반 안내(손상 확인)로 떨어지지 않게 한도와 할 일을 알린다.
   if (raw.includes("로컬 분석 한도")) {
     const { characters, facts, scenes } = STORYWORLD_DOCUMENT_LIMITS;
-    return `한 번에 점검할 수 있는 크기를 넘었습니다. 인물 ${characters}명, 사실 ${facts}개, 장면 ${scenes}개까지 불러올 수 있습니다. 항목을 줄이거나 작품을 나눈 뒤 다시 불러와 주세요.`;
+    return `한 번에 점검할 수 있는 크기를 넘었어요. 인물 ${characters}명, 사실 ${facts}개, 장면 ${scenes}개까지 불러올 수 있어요. 항목을 줄이거나 작품을 나눈 뒤 다시 불러와 주세요.`;
   }
   if (/characters|facts|scenes|setupContracts|motifs/.test(raw)) {
-    return "설정 파일에서 인물·사실·장면 중 빠졌거나 형식이 다른 항목이 있습니다. 원본 파일을 열어 빠진 항목을 채운 뒤 다시 불러와 주세요.";
+    return "설정 파일에서 인물, 사실, 장면 중 빠졌거나 형식이 다른 항목이 있어요. 원본 파일을 열어 빠진 항목을 채운 뒤 다시 불러와 주세요.";
   }
-  return "설정 파일을 읽을 수 없습니다. 파일이 손상되지 않았는지 확인하고, 이 화면에서 저장한 설정 파일을 골라 다시 불러와 주세요.";
+  return "설정 파일을 읽을 수 없어요. 파일이 손상되지 않았는지 확인하고, 이 화면에서 저장한 설정 파일을 골라 다시 불러와 주세요.";
 }

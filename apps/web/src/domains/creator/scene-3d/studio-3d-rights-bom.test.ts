@@ -146,7 +146,7 @@ describe("Studio3DRightsBOM", () => {
     const bom = makeBOM();
     const credits = bom.generateWebtoonEndCardCredits();
 
-    expect(credits).toContain("## 🎨 3D 에셋");
+    expect(credits).toContain("## 🎨 3D 소재");
     expect(credits).toContain("학교 배경 3D 모델");
     expect(credits).toContain("© ToonStudio Studios");
   });

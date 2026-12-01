@@ -10,7 +10,7 @@ import { MarketFamilyPicker } from "./MarketFamilyPicker";
 
 afterEach(cleanup);
 
-const LABELS = ["전체", "템플릿", "2D 에셋", "3D", "브러시", "색·보정"];
+const LABELS = ["전체", "템플릿", "2D 소재", "3D", "브러시", "색·보정"];
 
 function picker(node: ReactNode) {
   return render(

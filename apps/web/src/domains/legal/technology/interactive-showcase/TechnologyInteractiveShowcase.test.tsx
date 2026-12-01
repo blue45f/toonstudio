@@ -249,7 +249,7 @@ describe("5개 쇼케이스 위젯 렌더링 · 상호작용 · 접근성 역할
     expect(murimButton.getAttribute("aria-pressed")).toBe("true");
     expect(container.querySelector('[data-genre-plate="murim"]')?.getAttribute("data-selected")).toBe("true");
 
-    const matrixTable = screen.getByRole("table", { name: /운영 스택과 Waves 1~24 확장 엔진 대조표/u });
+    const matrixTable = screen.getByRole("table", { name: /운영 스택과 웨이브 1~24 확장 엔진 대조표/u });
     expect(within(matrixTable).getAllByRole("row")).toHaveLength(9); // 헤더 1 + 운영 기반 8행
   });
 });

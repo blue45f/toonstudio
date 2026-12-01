@@ -315,7 +315,7 @@ function IssueLedger({
       {issues.length === 0 ? (
         <div className="mt-3 flex min-h-20 items-center gap-3 rounded-xl border border-dashed border-line px-4 text-xs text-fg-3">
           <CheckCircle2 size={17} className="shrink-0 text-good" aria-hidden />
-          {isError ? frozenStatus2Text("studio.frozenStatus2.publishPkg.noBlockingErrors", "파일 계획에 차단 오류가 없습니다.") : frozenStatus2Text("studio.frozenStatus2.publishPkg.noMoreWarnings", "추가로 확인할 경고가 없습니다.")}
+          {isError ? frozenStatus2Text("studio.frozenStatus2.publishPkg.noBlockingErrors", "파일 계획에 차단 오류가 없어요.") : frozenStatus2Text("studio.frozenStatus2.publishPkg.noMoreWarnings", "추가로 확인할 경고가 없어요.")}
         </div>
       ) : (
         <>
@@ -588,7 +588,7 @@ export function StudioPublishPackagePanel({
           </div>
 
           <StudioPublishPackageReadinessSummary readiness={readiness} onReviewRequiredChecks={onReviewRequiredChecks}
-            summary={readiness.canExport ? frozenStatus2Text("studio.frozenStatus2.publishPkg.summaryNoBlockers", { count: readiness.warningCount.toLocaleString("ko-KR") }, "차단 오류 없음 · 경고 {count}건은 내보내기 전에 확인하세요.") : frozenStatus2Text("studio.frozenStatus2.publishPkg.summaryBlockers", { count: readiness.blockingIssueCount.toLocaleString("ko-KR") }, "차단 오류 {count}건을 해결해야 실제 파일 생성을 시작할 수 있습니다.")} />
+            summary={readiness.canExport ? frozenStatus2Text("studio.frozenStatus2.publishPkg.summaryNoBlockers", { count: readiness.warningCount.toLocaleString("ko-KR") }, "차단 오류 없음 · 경고 {count}건은 내보내기 전에 확인하세요.") : frozenStatus2Text("studio.frozenStatus2.publishPkg.summaryBlockers", { count: readiness.blockingIssueCount.toLocaleString("ko-KR") }, "차단 오류 {count}건을 해결해야 실제 파일 생성을 시작할 수 있어요.")} />
         </header>
 
         <nav
@@ -991,7 +991,7 @@ export function StudioPublishPackagePanel({
                 {plan.artifacts.length === 0 ? (
                   <div className="mt-3 flex min-h-28 flex-col items-center justify-center rounded-xl border border-dashed border-line px-4 text-center">
                     <FileArchive size={20} className="text-fg-3" aria-hidden />
-                    <p className="mt-2 text-xs font-semibold text-fg-2">{frozenStatus2Text("studio.frozenStatus2.publishPkg.noPlannedFiles", "계획된 파일이 없습니다.")}</p>
+                    <p className="mt-2 text-xs font-semibold text-fg-2">{frozenStatus2Text("studio.frozenStatus2.publishPkg.noPlannedFiles", "계획된 파일이 없어요.")}</p>
                     <p className="mt-1 text-[0.68rem] text-fg-3">{frozenStatus2Text("studio.frozenStatus2.publishPkg.noPlannedFilesDesc", "회차 이미지 원본과 설정을 확인하세요.")}</p>
                   </div>
                 ) : (
@@ -1087,7 +1087,7 @@ export function StudioPublishPackagePanel({
           </div>
           {!readiness.canExport && onBeginExport && (
             <p id="publish-package-export-blocked" className="mt-1 text-right text-[0.65rem] text-bad">
-              {frozenStatus2Text("studio.frozenStatus2.publishPkg.exportBlockedReason", { count: readiness.blockingIssueCount.toLocaleString("ko-KR") }, "차단 오류 {count}건을 해결하면 실제 파일 생성을 시작할 수 있습니다.")}
+              {frozenStatus2Text("studio.frozenStatus2.publishPkg.exportBlockedReason", { count: readiness.blockingIssueCount.toLocaleString("ko-KR") }, "차단 오류 {count}건을 해결하면 실제 파일 생성을 시작할 수 있어요.")}
             </p>
           )}
         </footer>

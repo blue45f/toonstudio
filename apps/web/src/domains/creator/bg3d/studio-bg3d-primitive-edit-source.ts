@@ -90,7 +90,7 @@ function resolveSelection(host: StudioBg3dPrimitiveEditSourceHost): StudioBg3dPr
   readonly ok: true; readonly primitive: BgPrimitive; readonly runtime: StudioBg3dPrimitiveEditRuntime;
 } {
   if (host.open !== true || !host.modalAssetSessionRef.current || host.isPrimitiveEditInteractionLocked()) {
-    return failure("selection-unavailable", "현재 장면의 편집이 잠겨 있습니다. 진행 중인 작업이 끝난 뒤 다시 시도하세요.");
+    return failure("selection-unavailable", "현재 장면의 편집이 잠겨 있어요. 진행 중인 작업이 끝난 뒤 다시 시도하세요.");
   }
   const runtime = host.physicsRuntimeSourceRef.current;
   const ids = host.selectedIdsRef?.current ?? host.selectedIds;
@@ -98,23 +98,23 @@ function resolveSelection(host: StudioBg3dPrimitiveEditSourceHost): StudioBg3dPr
   const selectedId = ids.values().next().value;
   const entities = [...runtime.primitives, ...runtime.customModels];
   if (entities.length > STUDIO_BG3D_SCENE_DOCUMENT_MAX_NODES || new Set(entities.map(({ id }) => id)).size !== entities.length) {
-    return failure("invalid-source", "장면의 오브젝트 개수 또는 ID가 올바르지 않아 편집을 시작할 수 없습니다.");
+    return failure("invalid-source", "장면의 오브젝트 개수 또는 ID가 올바르지 않아 편집을 시작할 수 없어요.");
   }
   const primitive = runtime.primitives.find(({ id }) => id === selectedId);
-  if (!primitive || primitive.kind !== "box") return failure("unsupported-source", "현재는 기본 상자만 원본을 직접 편집할 수 있습니다.");
+  if (!primitive || primitive.kind !== "box") return failure("unsupported-source", "현재는 기본 상자만 원본을 직접 편집할 수 있어요.");
   if (primitive.parentId != null || entities.some(({ parentId }) => parentId === primitive.id)
     || primitive.componentRef !== undefined || primitive.linkedSourceId !== undefined
     || entities.some(({ linkedSourceId }) => linkedSourceId === primitive.id)) {
-    return failure("unsupported-source", "부모·자식·컴포넌트·연결 복제 관계가 없는 독립 상자만 지원합니다.");
+    return failure("unsupported-source", "부모, 자식, 컴포넌트, 연결 복제 관계가 없는 독립 상자만 지원해요.");
   }
   const visible = collectStudioBg3dEffectivelyVisibleEntityIds(entities, readStudioBg3dHiddenTagSet(runtime.document));
   if (!visible.has(primitive.id) || primitive.locked === true) {
-    return failure("selection-unavailable", "숨기거나 잠긴 상자는 편집할 수 없습니다. 숨긴 태그도 확인하세요.");
+    return failure("selection-unavailable", "숨기거나 잠긴 상자는 편집할 수 없어요. 숨긴 태그도 확인하세요.");
   }
   if (primitive.texturePaint !== undefined || primitive.surface !== undefined || !neutralMaterial(primitive)) {
-    return failure("unsupported-material", "표면 페인트·절차 재질·재질 조정이 없는 기본 단색 상자만 지원합니다.");
+    return failure("unsupported-material", "표면 페인트·절차 재질·재질 조정이 없는 기본 단색 상자만 지원해요.");
   }
-  if (!validTransform(primitive)) return failure("invalid-source", "상자의 위치·회전·크기·색상이 정본 범위를 벗어났습니다.");
+  if (!validTransform(primitive)) return failure("invalid-source", "상자의 위치, 회전, 크기, 색상이 정본 범위를 벗어났어요.");
   return { ok: true, primitive, runtime };
 }
 
@@ -122,10 +122,10 @@ function canonicalSelection(host: StudioBg3dPrimitiveEditSourceHost): StudioBg3d
   const selected = resolveSelection(host);
   if (!selected.ok) return selected;
   if (!serializeStudioBg3dSceneDocument(selected.runtime.document)) {
-    return failure("document-rejected", "현재 장면을 손실 없이 저장할 수 없어 편집을 시작하지 않았습니다.");
+    return failure("document-rejected", "현재 장면을 손실 없이 저장할 수 없어 편집을 시작하지 않았어요.");
   }
   if (selected.runtime.document.nodes.some((node) => node.castsShadow === false || node.receivesShadow === false)) {
-    return failure("document-rejected", "장면에 그림자 투사 또는 수신이 꺼진 노드가 있어 직접 편집을 진행할 수 없습니다. 이 설정을 유지한 원본 교체는 아직 지원하지 않습니다.");
+    return failure("document-rejected", "장면에 그림자 투사 또는 수신이 꺼진 노드가 있어 직접 편집을 진행할 수 없어요. 이 설정을 유지한 원본 교체는 아직 지원하지 않아요.");
   }
   const adapted = tryAdaptStudioBg3dRuntimeToDocument({
     ...selected.runtime, baseDocument: selected.runtime.document,
@@ -135,18 +135,18 @@ function canonicalSelection(host: StudioBg3dPrimitiveEditSourceHost): StudioBg3d
     || adapted.value.counts.emittedPrimitives !== selected.runtime.primitives.length
     || adapted.value.counts.emittedCustomModels !== selected.runtime.customModels.length
     || adapted.value.diagnostics.length > 0) {
-    return failure("document-rejected", "현재 장면의 노드·모델 원본을 손실 없이 확인할 수 없습니다.");
+    return failure("document-rejected", "현재 장면의 노드·모델 원본을 손실 없이 확인할 수 없어요.");
   }
   const attachments = new Map(adapted.value.document.attachments.map((attachment) => [attachment.id, JSON.stringify(attachment)]));
   if (selected.runtime.document.attachments.some((attachment) =>
     attachments.get(attachment.id) !== JSON.stringify(normalizeStudioBg3dGlbAttachment(attachment)))) {
-    return failure("document-rejected", "기존 모델 원본 연결이 현재 장면 변환에서 누락되거나 달라져 직접 편집을 진행할 수 없습니다. 기존 원본 정보를 보존하기 위해 교체하지 않았습니다.");
+    return failure("document-rejected", "기존 모델 원본 연결이 현재 장면 변환에서 누락되거나 달라져 직접 편집을 진행할 수 없어요. 기존 원본 정보를 보존하기 위해 교체하지 않았어요.");
   }
   const node = adapted.value.document.nodes.find(({ id }) => id === selected.primitive.id);
-  if (!node || node.kind !== "primitive" || node.primitiveKind !== "box") return failure("invalid-source", "선택한 상자의 정본을 찾지 못했습니다.");
+  if (!node || node.kind !== "primitive" || node.primitiveKind !== "box") return failure("invalid-source", "선택한 상자의 정본을 찾지 못했어요.");
   if ((selected.primitive.name !== undefined && selected.primitive.name !== node.name)
     || JSON.stringify([...(selected.primitive.tags ?? [])].sort()) !== JSON.stringify([...(node.tags ?? [])].sort())) {
-    return failure("invalid-source", "상자의 이름·태그를 정본으로 손실 없이 보존할 수 없습니다.");
+    return failure("invalid-source", "상자의 이름·태그를 정본으로 손실 없이 보존할 수 없어요.");
   }
   return { ...selected, document: adapted.value.document, node };
 }
@@ -158,7 +158,7 @@ export function inspectStudioBg3dPrimitiveEditSource(host: StudioBg3dPrimitiveEd
     return selected.ok ? { nodeId: selected.primitive.id, name: selected.primitive.name || "상자", blockedReason: null }
       : { nodeId: null, name: "", blockedReason: selected.messageKo };
   } catch {
-    return { nodeId: null, name: "", blockedReason: "현재 상자 정보를 읽지 못했습니다. 다시 시도하세요." };
+    return { nodeId: null, name: "", blockedReason: "현재 상자 정보를 읽지 못했어요. 다시 시도하세요." };
   }
 }
 
@@ -168,7 +168,7 @@ export function captureStudioBg3dPrimitiveEditSource(host: StudioBg3dPrimitiveEd
     const selected = canonicalSelection(host);
     if (!selected.ok) return selected;
     const modalSession = host.modalAssetSessionRef.current;
-    if (!modalSession) return failure("session-changed", "편집기 세션이 바뀌었습니다. 상자를 다시 선택하세요.");
+    if (!modalSession) return failure("session-changed", "편집기 세션이 바뀌었어요. 상자를 다시 선택하세요.");
     const primitive: BgPrimitive = { ...selected.primitive, position: [...selected.primitive.position],
       rotation: [...selected.primitive.rotation], scale: [...selected.primitive.scale],
       ...(selected.primitive.tags ? { tags: Object.freeze([...selected.primitive.tags]) } : {}),
@@ -179,7 +179,7 @@ export function captureStudioBg3dPrimitiveEditSource(host: StudioBg3dPrimitiveEd
     snapshots.add(snapshot);
     return { ok: true, snapshot };
   } catch {
-    return failure("document-rejected", "현재 장면의 안전한 원본 사본을 만들지 못했습니다.");
+    return failure("document-rejected", "현재 장면의 안전한 원본 사본을 만들지 못했어요.");
   }
 }
 
@@ -189,15 +189,15 @@ export function revalidateStudioBg3dPrimitiveEditSource(
   snapshot: StudioBg3dPrimitiveEditSourceSnapshot,
 ): StudioBg3dPrimitiveEditSourceValidation {
   try {
-    if (!snapshots.has(snapshot)) return failure("source-changed", "확인되지 않은 원본 사본입니다. 편집을 다시 시작하세요.");
-    if (host.modalAssetSessionRef.current !== snapshot.modalSession) return failure("session-changed", "편집기 세션이 바뀌어 원본을 교체하지 않았습니다.");
+    if (!snapshots.has(snapshot)) return failure("source-changed", "확인되지 않은 원본 사본이에요. 편집을 다시 시작하세요.");
+    if (host.modalAssetSessionRef.current !== snapshot.modalSession) return failure("session-changed", "편집기 세션이 바뀌어 원본을 교체하지 않았어요.");
     const current = canonicalSelection(host);
     if (!current.ok) return current;
     if (current.primitive.id !== snapshot.sourceNodeId || JSON.stringify(current.node) !== snapshot.canonicalFingerprint) {
-      return failure("source-changed", "원본 상자가 편집 중에 바뀌었습니다. 최신 원본에서 다시 시작하세요.");
+      return failure("source-changed", "원본 상자가 편집 중에 바뀌었어요. 최신 원본에서 다시 시작하세요.");
     }
     return current;
   } catch {
-    return failure("source-changed", "현재 원본을 확인하지 못해 교체하지 않았습니다.");
+    return failure("source-changed", "현재 원본을 확인하지 못해 교체하지 않았어요.");
   }
 }

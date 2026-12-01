@@ -40,7 +40,7 @@ const WITHOUT_SIGN_IN: readonly EntryDestination[] = [
     href: "/help",
     icon: LifeBuoy,
     title: ["도움말", "Help center"],
-    description: ["계정·저장·복구 방법을 확인해요.", "Check how accounts, saving and recovery work."],
+    description: ["계정과 저장, 복구 방법을 확인해요.", "Check how accounts, saving and recovery work."],
     cta: ["열기", "Open"],
   },
 ];

@@ -158,7 +158,7 @@ export function StudioAdvancedRulerPanel({
   const [proRulersOpened, setProRulersOpened] = useState(false);
   const selected = selectedRuler(document);
   const atLimit = document.rulers.length >= STUDIO_ADVANCED_RULER_MAX_COUNT;
-  const disabledTitle = disabledReason ?? r3c07StatusText("studio.panelStatus.r3c07.advancedRuler.editUnavailable", "현재 문서에서는 자를 편집할 수 없습니다.");
+  const disabledTitle = disabledReason ?? r3c07StatusText("studio.panelStatus.r3c07.advancedRuler.editUnavailable", "현재 문서에서는 자를 편집할 수 없어요.");
 
   return (
     <div className="space-y-2 border-t border-line/35 pt-2.5">

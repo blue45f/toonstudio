@@ -404,7 +404,7 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
                       ? "획을 문서에 복구했습니다."
                       : outcome.status === "refused"
                         ? outcome.reason
-                        : r3c07StatusText("studio.panelStatus.r3c07.reliabilityRail.recoveryUnavailable", "지금은 복구할 수 없습니다. 편집기가 준비된 뒤 다시 시도하세요."),
+                        : r3c07StatusText("studio.panelStatus.r3c07.reliabilityRail.recoveryUnavailable", "지금은 복구할 수 없어요. 편집기가 준비된 뒤 다시 시도하세요."),
                   );
                 }}
                 className="ml-auto min-h-11 shrink-0 rounded-lg bg-accent/20 px-3 py-2 font-bold text-accent hover:bg-accent/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"

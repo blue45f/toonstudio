@@ -206,11 +206,11 @@ export function buildReviewRequestPlan(
   draft: ReviewRequestDraft,
   input: { readonly id: string; readonly localize: ProductionLocalize; readonly at: string },
 ): ProductionReviewRequestPlan {
-  if (!Number.isFinite(Date.parse(input.at)) || validateReviewRequestDraft(draft, new Date(input.at)).length) throw new Error("검수할 작업·검수자·항목·마감과 체크포인트를 확인하세요.");
+  if (!Number.isFinite(Date.parse(input.at)) || validateReviewRequestDraft(draft, new Date(input.at)).length) throw new Error("검수할 작업, 검수자, 항목, 마감과 체크포인트를 확인하세요.");
   const task = deriveReviewRequestTasks(aggregate, draft.episodeId).find((entry) => entry.id === draft.taskId);
   if (!task) throw new Error("현재 회차의 실제 작업을 선택하세요.");
-  if (!["in-progress", "internal-review"].includes(task.status)) throw new Error("작업 보드에서 입력을 준비하고 작업을 시작한 뒤 검수를 요청하세요. 상태를 자동으로 건너뛰지 않습니다.");
-  if (!productionTaskHasCurrentReviewOutputs(task, aggregate)) throw new Error("모든 산출물에 작업의 고정 입력과 일치하는 현재 제출본이 있어야 합니다. 먼저 원고를 제출하세요.");
+  if (!["in-progress", "internal-review"].includes(task.status)) throw new Error("작업 보드에서 입력을 준비하고 작업을 시작한 뒤 검수를 요청하세요. 상태를 자동으로 건너뛰지 않아요.");
+  if (!productionTaskHasCurrentReviewOutputs(task, aggregate)) throw new Error("모든 산출물에 작업의 고정 입력과 일치하는 현재 제출본이 있어야 해요. 먼저 원고를 제출하세요.");
   if (task.outputDeliverableIds.some((id) => { const output = aggregate.deliverables.find((entry) => entry.id === id), submission = aggregate.submissions.find((entry) => entry.id === output?.currentSubmissionId); return !policyForProductionSubmission(aggregate, submission ?? null); })) throw new Error("현재 산출물마다 적용할 제작 검수 기준을 먼저 설정하세요.");
   const reviewer = deriveReviewRequestReviewers(aggregate, draft.episodeId, task.id, input.at).find((entry) => entry.assignmentId === draft.reviewerAssignmentId && draft.lane && entry.lanes.includes(draft.lane));
   if (!reviewer) throw new Error("현재 작업 범위·기간과 검수 정책에 맞는 연결 검수자와 항목을 선택하세요.");

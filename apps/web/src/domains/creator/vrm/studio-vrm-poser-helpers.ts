@@ -343,6 +343,6 @@ export function getErrorMessage(caughtError: unknown, fallback: string) {
 }
 
 export function getVrmLoadErrorMessage(caughtError: unknown) {
-  const message = getErrorMessage(caughtError, "VRM을 불러오지 못했습니다.");
+  const message = getErrorMessage(caughtError, "VRM을 불러오지 못했어요.");
   return /Unexpected token '<'|<!doctype/i.test(message) ? HTML_FALLBACK_VRM_ERROR : message;
 }

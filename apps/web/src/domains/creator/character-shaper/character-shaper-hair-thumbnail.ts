@@ -76,7 +76,7 @@ function acquireRenderer(): THREE.WebGLRenderer | null {
   } catch (error) {
     // WebGL 이 없는 환경(헤드리스 소프트웨어 미지원 등)에서는 선화 도해를 그대로 쓴다.
     rendererFailed = true;
-    console.warn("[character-shaper] 헤어 썸네일 렌더러를 만들 수 없어 도해를 표시합니다.", error);
+    console.warn("[character-shaper] 헤어 썸네일 렌더러를 만들 수 없어 도해를 표시해요.", error);
     return null;
   }
 }

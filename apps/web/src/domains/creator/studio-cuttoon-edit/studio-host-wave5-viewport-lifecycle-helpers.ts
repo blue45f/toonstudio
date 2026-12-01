@@ -134,7 +134,7 @@ export function runStudioToggleFullscreen({
     ? document.exitFullscreen?.()
     : studioRootRef.current?.requestFullscreen?.();
   void operation?.catch(() => {
-    announceDrawingShortcut("브라우저에서 전체화면을 허용하지 않았습니다");
+    announceDrawingShortcut("브라우저에서 전체화면을 허용하지 않았어요");
   });
 }
 

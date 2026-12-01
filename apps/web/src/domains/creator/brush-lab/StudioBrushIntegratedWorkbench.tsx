@@ -58,12 +58,12 @@ export function StudioBrushIntegratedWorkbench({ scope }: { readonly scope: stri
         setSnapshot(requested.program);
         setGeneration((current) => current + 1);
         setNotice(requested.productBrushId
-          ? `${requested.productBrushId} 제품 브러시의 특성을 참고한 새 레시피를 열었습니다. 원본 엔진·설정을 그대로 편집하는 기능은 아닙니다.`
-          : `${requested.program.name} 레시피를 열었습니다.`);
+          ? `${requested.productBrushId} 제품 브러시의 특성을 참고한 새 레시피를 열었어요. 원본 엔진·설정을 그대로 편집하는 기능은 아니에요.`
+          : `${requested.program.name} 레시피를 열었어요.`);
       } catch {
         setInitialProgram(requested.program);
         setSnapshot(requested.program);
-        setNotice("브라우저 저장소를 사용할 수 없어 이번 세션에서만 레시피를 엽니다.");
+        setNotice("브라우저 저장소를 사용할 수 없어 이번 세션에서만 레시피를 열어요.");
       }
     } else {
       try {
@@ -77,25 +77,25 @@ export function StudioBrushIntegratedWorkbench({ scope }: { readonly scope: stri
                 if (loaded.migration) setPendingMigration(loaded);
                 else {
                   setInitialProgram(loaded.program); setSnapshot(loaded.program);
-                  setNotice(`‘${loaded.program.name}’의 실제 재료 설정을 열었습니다. 원본은 보존하고 저장 시 새 브러시로 추가합니다.${loaded.persistent ? "" : " 현재 라이브러리는 세션 전용입니다."}`);
+                  setNotice(`‘${loaded.program.name}’의 실제 재료 설정을 열었어요. 원본은 보존하고 저장 시 새 브러시로 추가해요.${loaded.persistent ? "" : " 현재 라이브러리는 세션 전용이에요."}`);
                 }
               } else {
-                setNotice(translateNow("studio.brushCanvasStatus.brushLab.changedDuringLoad", "불러오는 동안 편집 내용이 변경되어 가장 최근의 저장된 편집 내용을 유지했습니다."));
+                setNotice(translateNow("studio.brushCanvasStatus.brushLab.changedDuringLoad", "불러오는 동안 편집 내용이 변경되어 가장 최근의 저장된 편집 내용을 유지했어요."));
               }
               setGeneration((current) => current + 1);
             } catch {
-              setLoadError(translateNow("studio.brushCanvasStatus.brushLab.storageCheckFailed", "편집 저장소를 확인하지 못했습니다. 원본은 변경하지 않았습니다."));
+              setLoadError(translateNow("studio.brushCanvasStatus.brushLab.storageCheckFailed", "편집 저장소를 확인하지 못했어요. 원본은 변경하지 않았어요."));
             }
             setReady(true);
           }, (error: unknown) => {
             if (cancelled) return;
-            setLoadError(error instanceof Error ? error.message : translateNow("studio.brushCanvasStatus.brushLab.originalReadFailed", "브러시 원본을 읽지 못했습니다."));
+            setLoadError(error instanceof Error ? error.message : translateNow("studio.brushCanvasStatus.brushLab.originalReadFailed", "브러시 원본을 읽지 못했어요."));
             setReady(true);
           });
           return () => { cancelled = true; window.removeEventListener(BRUSH_V6_PROGRAM_EVENT, capture); };
         }
       } catch {
-        setLoadError(translateNow("studio.brushCanvasStatus.brushLab.savedReadFailed", "저장된 편집 내용을 읽지 못했습니다. 기존 설정을 덮어쓰지 않았습니다."));
+        setLoadError(translateNow("studio.brushCanvasStatus.brushLab.savedReadFailed", "저장된 편집 내용을 읽지 못했어요. 기존 설정을 덮어쓰지 않았어요."));
       }
     }
     setReady(true);
@@ -112,27 +112,27 @@ export function StudioBrushIntegratedWorkbench({ scope }: { readonly scope: stri
   }
 
   if (loadError) return <section role="alert" className="space-y-3 rounded-xl border border-warning p-4">
-    <h2 className="font-bold">브러시 원본을 변경하지 않았습니다</h2><p>{loadError}</p>
+    <h2 className="font-bold">브러시 원본을 변경하지 않았어요</h2><p>{loadError}</p>
     <a href="/studio/assets/brushes" className="inline-flex min-h-11 items-center">브러시 목록으로</a>
   </section>;
 
   if (pendingMigration?.migration) {
     const source = pendingMigration.migration.sourceSavedBrush;
     return <section role="alert" className="space-y-3 rounded-xl border border-warning p-4">
-      <h2 className="font-bold">이전 Mixbox 브러시의 원본을 보존했습니다</h2>
-      <p className="text-sm">자체 잠재 안료로 가져오면 팁·입력·질감 설정은 보존하며 색 결과가 달라질 수 있습니다. 라이브러리 원본과 기존 원고 데이터를 수정하지 않고 저장 시 새 브러시로 추가합니다.</p>
+      <h2 className="font-bold">이전 Mixbox 브러시의 원본을 보존했어요</h2>
+      <p className="text-sm">자체 잠재 안료로 가져오면 팁·입력·질감 설정은 보존하며 색 결과가 달라질 수 있어요. 라이브러리 원본과 기존 원고 데이터를 수정하지 않고 저장 시 새 브러시로 추가해요.</p>
       <button type="button" className="min-h-11 rounded border px-3" onClick={() => downloadBrushStudioSource(source, "brush-original.json")}>원본 파일 내려받기</button>
       <button type="button" className="min-h-11 rounded border px-3" onClick={() => {
         try {
           if (window.localStorage.getItem(brushStudioV6StorageKey(scope)) === null) {
             setInitialProgram(pendingMigration.program); setSnapshot(pendingMigration.program);
-            setNotice("이전 브러시를 자체 잠재 안료로 가져왔습니다. 원본은 라이브러리에 보존되며 새 획의 색 결과는 달라질 수 있습니다.");
+            setNotice("이전 브러시를 자체 잠재 안료로 가져왔어요. 원본은 라이브러리에 보존되며 새 획의 색 결과는 달라질 수 있어요.");
           } else {
-            setNotice("이주를 준비하는 동안 저장된 편집 내용이 변경되어 가장 최근의 초안을 유지했습니다.");
+            setNotice("이주를 준비하는 동안 저장된 편집 내용이 변경되어 가장 최근의 초안을 유지했어요.");
           }
           setPendingMigration(null); setGeneration((current) => current + 1);
         } catch {
-          setLoadError(t("studio.brushCanvasStatus.brushLab.storageCheckFailed", "편집 저장소를 확인하지 못했습니다. 원본은 변경하지 않았습니다."));
+          setLoadError(t("studio.brushCanvasStatus.brushLab.storageCheckFailed", "편집 저장소를 확인하지 못했어요. 원본은 변경하지 않았어요."));
         }
       }}>자체 안료로 가져오기</button>
       <a href="/studio/assets/brushes" className="inline-flex min-h-11 items-center">브러시 목록으로</a>
@@ -150,7 +150,7 @@ export function StudioBrushIntegratedWorkbench({ scope }: { readonly scope: stri
       <div className="rounded-2xl border border-line bg-card/45 p-4">
         <p className="text-xs leading-5 text-fg-3">
           완성한 브러시는 ‘스튜디오에 브러시 저장’으로 라이브러리에 추가하세요.
-          원고에서 사용한 재료 설정은 획마다 보존되며, 그리기와 내보내기에 같은 접촉 계산을 사용합니다.
+          원고에서 사용한 재료 설정은 획마다 보존되며, 그리기와 내보내기에 같은 접촉 계산을 사용해요.
         </p>
         <div className="mt-3">
           <MarketplaceBrushStudioBridge snapshot={snapshot} visible={snapshot !== null} />

@@ -52,10 +52,10 @@ registerI18nLocaleEntries("ko", {
   "studio.producerError.bible.kind.scene": "장면",
   "studio.producerError.bible.kind.location": "장소",
   "studio.producerError.bible.kind.prop": "소품",
-  "studio.producerError.bible.issueDanglingCharacter": "{entryKind} \"{name}\"이(가) 캐릭터 바이블에 없는 ID \"{referenceId}\"을(를) 참조합니다.",
-  "studio.producerError.bible.issueDanglingInternal": "{entryKind} \"{name}\"이(가) 없는 {targetKind} ID \"{referenceId}\"을(를) 참조합니다.",
-  "studio.producerError.bible.issueDanglingAsset": "{entryKind} \"{name}\"이(가) 로컬 에셋에 없는 ID \"{referenceId}\"을(를) 참조합니다.",
-  "studio.producerError.bible.issueKindMismatch": "참조 \"{referenceId}\"은(는) {targetKind}이지만 {expectedKind} 연결에 들어 있습니다.",
+  "studio.producerError.bible.issueDanglingCharacter": "{entryKind} \"{name}\"이(가) 캐릭터 바이블에 없는 ID \"{referenceId}\"을(를) 참조해요.",
+  "studio.producerError.bible.issueDanglingInternal": "{entryKind} \"{name}\"이(가) 없는 {targetKind} ID \"{referenceId}\"을(를) 참조해요.",
+  "studio.producerError.bible.issueDanglingAsset": "{entryKind} \"{name}\"이(가) 로컬 소재에 없는 ID \"{referenceId}\"을(를) 참조해요.",
+  "studio.producerError.bible.issueKindMismatch": "참조 \"{referenceId}\"은(는) {targetKind}이지만 {expectedKind} 연결에 들어 있어요.",
 });
 
 registerI18nLocaleEntries("en", {
@@ -162,14 +162,14 @@ export function resolveStudioProductionBibleIssue(issue: StudioProductionBibleRe
   if (issue.code === "DANGLING_CHARACTER") {
     return resolveProducerError(
       "studio.producerError.bible.issueDanglingCharacter",
-      "{entryKind} \"{name}\"이(가) 캐릭터 바이블에 없는 ID \"{referenceId}\"을(를) 참조합니다.",
+      "{entryKind} \"{name}\"이(가) 캐릭터 바이블에 없는 ID \"{referenceId}\"을(를) 참조해요.",
       { entryKind, name, referenceId },
     );
   }
   if (issue.code === "DANGLING_ASSET") {
     return resolveProducerError(
       "studio.producerError.bible.issueDanglingAsset",
-      "{entryKind} \"{name}\"이(가) 로컬 에셋에 없는 ID \"{referenceId}\"을(를) 참조합니다.",
+      "{entryKind} \"{name}\"이(가) 로컬 소재에 없는 ID \"{referenceId}\"을(를) 참조해요.",
       { entryKind, name, referenceId },
     );
   }
@@ -180,14 +180,14 @@ export function resolveStudioProductionBibleIssue(issue: StudioProductionBibleRe
       : expectedKind;
     return resolveProducerError(
       "studio.producerError.bible.issueKindMismatch",
-      "참조 \"{referenceId}\"은(는) {targetKind}이지만 {expectedKind} 연결에 들어 있습니다.",
+      "참조 \"{referenceId}\"은(는) {targetKind}이지만 {expectedKind} 연결에 들어 있어요.",
       { referenceId, targetKind, expectedKind },
     );
   }
   const targetKind = kindLabel(issue.field === "linkedLocationIds" ? "location" : "prop");
   return resolveProducerError(
     "studio.producerError.bible.issueDanglingInternal",
-    "{entryKind} \"{name}\"이(가) 없는 {targetKind} ID \"{referenceId}\"을(를) 참조합니다.",
+    "{entryKind} \"{name}\"이(가) 없는 {targetKind} ID \"{referenceId}\"을(를) 참조해요.",
     { entryKind, name, targetKind, referenceId },
   );
 }

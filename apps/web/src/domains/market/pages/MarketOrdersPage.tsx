@@ -127,7 +127,7 @@ export function MarketOrdersPage() {
         loading: false,
         error: caught instanceof Error && caught.message
           ? caught.message
-          : t("주문 내역을 불러오지 못했습니다.", "Could not load your orders."),
+          : t("주문 내역을 불러오지 못했어요.", "Could not load your orders."),
       }));
     }
   }, [t, userId]);
@@ -251,7 +251,7 @@ export function MarketOrdersPage() {
           </div>
           <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-fg-2">
             {t(
-              "유료 소재의 주문 상태와 영수증을 확인하세요. 현재 사용할 수 있는 소재는 내 에셋 보관함에서 확인할 수 있습니다.",
+              "유료 소재의 주문 상태와 영수증을 확인하세요. 현재 사용할 수 있는 소재는 내 소재에서 확인할 수 있어요.",
               "Review paid asset orders and receipts. Check My Assets for the resources available to you.",
             )}
           </p>
@@ -266,7 +266,7 @@ export function MarketOrdersPage() {
             className={buttonClass({ variant: "outline", size: "sm", className: "gap-1.5" })}
           >
             <Library className="size-3.5" aria-hidden="true" />
-            {t("내 에셋 보관함", "My Assets")}
+            {t("내 소재", "My Assets")}
           </Link>
           {userId ? (
             <button
@@ -289,7 +289,7 @@ export function MarketOrdersPage() {
         <div role="status" className="mt-8 rounded-2xl border border-line bg-card p-8 text-center">
           <LoaderCircle className="mx-auto size-8 animate-spin text-accent" aria-hidden="true" />
           <p className="mt-3 text-sm text-fg-2">
-            {t("계정 정보를 확인하고 있습니다…", "Checking your session…")}
+            {t("계정 정보를 확인하고 있어요…", "Checking your session…")}
           </p>
         </div>
       ) : !userId ? (
@@ -300,7 +300,7 @@ export function MarketOrdersPage() {
           </h2>
           <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-fg-2">
             {t(
-              "주문 원장과 영수증은 계정 단위로 보호됩니다. 로그인하면 구매한 유료 소재와 영수증을 바로 조회할 수 있습니다.",
+              "주문 원장과 영수증은 계정 단위로 보호돼요. 로그인하면 구매한 유료 소재와 영수증을 바로 조회할 수 있어요.",
               "Order ledgers and receipts are protected per account. Sign in to view your purchases and receipts.",
             )}
           </p>
@@ -393,8 +393,8 @@ export function MarketOrdersPage() {
                 type="search"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                aria-label={t("주문번호 또는 에셋명 검색", "Search by order ID or asset name")}
-                placeholder={t("주문번호·에셋명 검색…", "Search order ID or asset…")}
+                aria-label={t("주문번호 또는 소재명 검색", "Search by order ID or asset name")}
+                placeholder={t("주문번호·소재명 검색…", "Search order ID or asset…")}
                 className="min-h-11 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-xs text-fg focus:border-accent focus:outline-none lg:min-h-9"
               />
             </div>
@@ -425,12 +425,12 @@ export function MarketOrdersPage() {
               <h2 className="mt-3 text-base font-bold text-fg">
                 {orders.length === 0
                   ? t("아직 결제한 마켓 주문 내역이 없어요", "No market orders yet")
-                  : t("선택한 조건에 맞는 주문이 없습니다", "No orders match your filter")}
+                  : t("선택한 조건에 맞는 주문이 없어요", "No orders match your filter")}
               </h2>
               <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-fg-2 sm:text-sm">
                 {orders.length === 0
                   ? t(
-                    "무료 공개 소재는 결제 없이 내 에셋 보관함(/market/library)에 바로 담기며, 유료 소재를 결제하면 이곳에 주문번호와 영수증이 기록됩니다.",
+                    "무료 공개 소재는 결제 없이 내 소재(/market/library)에 바로 담기며, 유료 소재를 결제하면 이곳에 주문번호와 영수증이 기록돼요.",
                     "Free resources go straight to My Assets without checkout; paid package orders and receipts appear here.",
                   )
                   : t("상태 필터나 검색어를 초기화해 전체 주문을 확인해 보세요.", "Reset your status filter or search query.")}
@@ -446,7 +446,7 @@ export function MarketOrdersPage() {
                   href="/market/library"
                   className={buttonClass({ variant: "outline", size: "sm" })}
                 >
-                  {t("내 에셋 보관함 확인", "Open My Assets")}
+                  {t("내 소재 확인", "Open My Assets")}
                 </Link>
               </div>
             </div>
@@ -542,7 +542,7 @@ export function MarketOrdersPage() {
                               className: "gap-1 text-xs",
                             })}
                           >
-                            {t("에셋 상세", "Asset details")}
+                            {t("소재 상세", "Asset details")}
                             <ArrowUpRight className="size-3.5" aria-hidden="true" />
                           </Link>
                         </div>

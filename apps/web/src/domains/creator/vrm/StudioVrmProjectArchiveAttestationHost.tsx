@@ -194,7 +194,7 @@ function ArchiveAttestationLoadingDialog({
               aria-live="polite"
               className="mt-1 text-xs leading-relaxed text-fg-2"
             >
-              archive에 포함될 모델의 확인 화면을 준비하고 있습니다.
+              archive에 포함될 모델의 확인 화면을 준비하고 있어요.
             </p>
           </div>
         </div>

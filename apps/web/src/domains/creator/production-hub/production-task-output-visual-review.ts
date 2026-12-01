@@ -9,7 +9,7 @@ import { createStudioRevisionCandidates } from "./production-studio-revision-bri
 import { resolveSubmissionVisualReview, type PinnedSubmissionVisualSource,
   type SubmissionVisualReviewData } from "./production-submission-visual-review";
 
-const mismatch = () => new Error("이 작업에 고정한 원고 사용 범위와 저장된 검수 원고가 다릅니다.");
+const mismatch = () => new Error("이 작업에 고정한 원고 사용 범위와 저장된 검수 원고가 달라요.");
 type Revisions = Readonly<Record<string, readonly StudioRevisionRecord[]>>;
 type Reviews = Readonly<Record<string, readonly StudioReviewSummary[]>>;
 

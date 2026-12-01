@@ -191,8 +191,8 @@ export function buildLocalAccessibleSceneNarration(
     );
 
     const vivid = clampLen(
-      `${baseScene}${spatial} 인물 주변의 명암 대비와 미세한 시선 떨림이 긴장감을 또렷하게 전합니다.`,
-      `${baseScene} 화면 중앙 인물의 표정 변화에 초점이 모입니다.`,
+      `${baseScene}${spatial} 인물 주변의 명암 대비와 미세한 시선 떨림이 긴장감을 또렷하게 전해요.`,
+      `${baseScene} 화면 중앙 인물의 표정 변화에 초점이 모여요.`,
       16,
       380,
     );
@@ -213,7 +213,7 @@ export function buildLocalAccessibleSceneNarration(
     const sfxList = cut.sfxKo ?? [];
     const audioCueKo =
       sfxList.length > 0
-        ? `효과음 '${sfxList.join(", ")}' — 화면 속 움직임과 맞물리는 현장 음향 단서`
+        ? `효과음 '${sfxList.join(", ")}': 화면 속 움직임과 맞물리는 현장 음향 단서`
         : "정적 속 옷자락 스치는 미세한 공간음";
 
     const hasSuspense = /폭발|충격|정적|눈물|칼|뒤돌아|발견/u.test(baseScene);
@@ -241,13 +241,13 @@ export function buildLocalAccessibleSceneNarration(
 
   return {
     episodeOrientationKo: clampLen(
-      `${clean.workTitleKo} — ${clean.episodeTitleKo}(${clean.genre}) 총 ${cuts.length}컷 화면 해설입니다. 각 컷은 공간 구도, 인물 동작과 표정, 대사, 효과음 순서로 안내합니다.`,
-      "이번 회차의 공간과 인물 배치를 컷 순서대로 차분히 안내합니다.",
+      `${clean.workTitleKo} — ${clean.episodeTitleKo}(${clean.genre}) 총 ${cuts.length}컷 화면 해설이에요. 각 컷은 공간 구도, 인물 동작과 표정, 대사, 효과음 순서로 안내해요.`,
+      "이번 회차의 공간과 인물 배치를 컷 순서대로 차분히 안내해요.",
       12,
       420,
     ),
     screenReaderGuideKo:
-      "좌우 스와이프로 컷 단위 핵심 대체텍스트를 빠르게 훑거나, 연속 낭독에서 생생한 장면 묘사와 대사를 순서대로 들을 수 있습니다.",
+      "좌우 스와이프로 컷 단위 핵심 대체텍스트를 빠르게 훑거나, 연속 낭독에서 생생한 장면 묘사와 대사를 순서대로 들을 수 있어요.",
     cuts,
   };
 }
@@ -443,12 +443,12 @@ export function scoreAssistOutputQuality<T = unknown>(
     }
   } else if (typeof input.output === "string") {
     schemaValid = input.output.trim().length > 0;
-    if (!schemaValid) schemaIssues.push("root: 빈 문자열 출력입니다.");
+    if (!schemaValid) schemaIssues.push("root: 빈 문자열 출력이에요.");
   } else if (input.output && typeof input.output === "object") {
     schemaValid = Object.keys(input.output as Record<string, unknown>).length > 0;
-    if (!schemaValid) schemaIssues.push("root: 빈 객체 출력입니다.");
+    if (!schemaValid) schemaIssues.push("root: 빈 객체 출력이에요.");
   } else {
-    schemaIssues.push("root: 유효한 구조화 객체가 아닙니다.");
+    schemaIssues.push("root: 유효한 구조화 객체가 아니에요.");
   }
   const schemaScore = schemaValid ? 35 : 0;
 
@@ -502,7 +502,7 @@ export function scoreAssistOutputQuality<T = unknown>(
   if (!lengthWithinBounds) failureReasons.push(`출력 글자 수 범위 이탈(${measuredCharLength}자)`);
 
   const summaryKo = passed
-    ? `품질 심사 통과(${totalScore}점/100점): 스키마 정합성, 개인정보 무유출(0건), 자연스러운 한국어 문체, 길이 경계를 모두 만족합니다.`
+    ? `품질 심사 통과(${totalScore}점/100점): 스키마 정합성, 개인정보 무유출(0건), 자연스러운 한국어 문체, 길이 경계를 모두 만족해요.`
     : `품질 보완 필요(${totalScore}점/100점): ${failureReasons.join(", ")} 항목을 확인하세요.`;
 
   return {
@@ -594,13 +594,13 @@ export async function runCrossModelQualityJudge<T = unknown>(
         editorialScore: Math.min(100, Math.max(0, Math.round(scoreNum))),
         strengthKo: clampLen(
           obj.strengthKo,
-          "웹툰 실무 규격과 한국어 구어 호흡이 안정적으로 맞물립니다.",
+          "웹툰 실무 규격과 한국어 구어 호흡이 안정적으로 맞물려요.",
           4,
           260,
         ),
         improvementTipKo: clampLen(
           obj.improvementTipKo,
-          "장르별 고유 어휘 밀도를 한층 더 살리면 완성도가 높아집니다.",
+          "장르별 고유 어휘 밀도를 한층 더 살리면 완성도가 높아져요.",
           4,
           260,
         ),
@@ -609,8 +609,8 @@ export async function runCrossModelQualityJudge<T = unknown>(
     buildLocalFallback: () => ({
       editorialScore: baseReport.totalScore,
       strengthKo: baseReport.passed
-        ? "스키마 정합성과 한국어 문체, 개인정보 보호 기준을 모두 충족합니다."
-        : "사전 품질 게이트에서 보완 지점이 명확히 식별되었습니다.",
+        ? "스키마 정합성과 한국어 문체, 개인정보 보호 기준을 모두 충족해요."
+        : "사전 품질 게이트에서 보완 지점이 명확히 식별됐어요.",
       improvementTipKo: baseReport.passed
         ? "컷 전환 직전 여운과 캐릭터별 고유 말버릇을 함께 대조해 보세요."
         : baseReport.summaryKo.slice(0, 240),

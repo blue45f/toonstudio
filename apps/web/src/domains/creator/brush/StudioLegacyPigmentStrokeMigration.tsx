@@ -54,28 +54,28 @@ export function StudioLegacyPigmentStrokeMigration(props: StudioLegacyPigmentStr
       && now.accessGeneration === snapshot.ticket.accessGeneration && now.documentGeneration === snapshot.ticket.documentGeneration;
   };
   const download = () => {
-    if (!current()) { setNotice(t("studio.legacyPigment.stale", "그림이 변경됐습니다. 현재 페이지에서 다시 확인해 주세요.")); return; }
+    if (!current()) { setNotice(t("studio.legacyPigment.stale", "그림이 변경됐어요. 현재 페이지에서 다시 확인해 주세요.")); return; }
     try {
       const blob = new Blob([JSON.stringify({ format: "toonstudio-legacy-pigment-source", version: 1,
         pageId: snapshot.pageId, elements: snapshot.elements, groups: snapshot.groups, animTimeline: snapshot.animTimeline }, null, 2)], { type: "application/json" });
       downloadBlob(blob, "toonstudio-original-pigment-strokes.json");
-    } catch (error) { setNotice(error instanceof Error ? error.message : t("studio.legacyPigment.failed", "자체 혼색 사본을 만들지 못했습니다. 원본은 유지됩니다.")); }
+    } catch (error) { setNotice(error instanceof Error ? error.message : t("studio.legacyPigment.failed", "자체 혼색 사본을 만들지 못했어요. 원본은 유지돼요.")); }
   };
   const migrate = () => {
-    if (props.blocked || !current()) { setNotice(t("studio.legacyPigment.stale", "그림이 변경됐습니다. 현재 페이지에서 다시 확인해 주세요.")); return; }
+    if (props.blocked || !current()) { setNotice(t("studio.legacyPigment.stale", "그림이 변경됐어요. 현재 페이지에서 다시 확인해 주세요.")); return; }
     try {
-      if (!props.canApply(snapshot.ticket)) throw new Error(t("studio.legacyPigment.denied", "현재 편집 권한으로 전환할 수 없습니다. 원본은 유지됩니다."));
+      if (!props.canApply(snapshot.ticket)) throw new Error(t("studio.legacyPigment.denied", "현재 편집 권한으로 전환할 수 없어요. 원본은 유지돼요."));
       const plan = planLegacyPigmentStrokeCopies(snapshot.elements, snapshot.groups, () => crypto.randomUUID(), { archiveInGroup: !props.masterEditMode });
-      if (!plan.sourceIds.length || !current() || !props.canApply(snapshot.ticket)) throw new Error(t("studio.legacyPigment.stale", "그림이 변경됐습니다. 현재 페이지에서 다시 확인해 주세요."));
-      if (!props.commit(plan.elements, { groups: plan.groups, ...(snapshot.animTimeline ? { animTimeline: snapshot.animTimeline } : {}) }, snapshot.pageId)) throw new Error(t("studio.legacyPigment.denied", "현재 편집 권한으로 전환할 수 없습니다. 원본은 유지됩니다."));
-    } catch (error) { setNotice(error instanceof Error ? error.message : t("studio.legacyPigment.failed", "자체 혼색 사본을 만들지 못했습니다. 원본은 유지됩니다.")); }
+      if (!plan.sourceIds.length || !current() || !props.canApply(snapshot.ticket)) throw new Error(t("studio.legacyPigment.stale", "그림이 변경됐어요. 현재 페이지에서 다시 확인해 주세요."));
+      if (!props.commit(plan.elements, { groups: plan.groups, ...(snapshot.animTimeline ? { animTimeline: snapshot.animTimeline } : {}) }, snapshot.pageId)) throw new Error(t("studio.legacyPigment.denied", "현재 편집 권한으로 전환할 수 없어요. 원본은 유지돼요."));
+    } catch (error) { setNotice(error instanceof Error ? error.message : t("studio.legacyPigment.failed", "자체 혼색 사본을 만들지 못했어요. 원본은 유지돼요.")); }
   };
   return <section aria-label={t("studio.legacyPigment.title", "이전 혼색 획 확인")} className="border-b border-line bg-card px-4 py-3 text-fg">
     <h2 className="text-sm font-bold">{t("studio.legacyPigment.title", "이전 혼색 획 확인")}</h2>
-    <p className="mt-1 text-xs leading-5 text-fg-2">{t("studio.legacyPigment.explanation", "이 원고에는 예전 Mixbox로 그린 획이 있습니다. 색이 조용히 바뀌지 않도록 해당 획의 재생·내보내기를 멈췄습니다. 자체 혼색 사본은 색이 달라질 수 있습니다. 전환하면 이전 획은 숨긴 원본으로 남습니다.")}</p>
+    <p className="mt-1 text-xs leading-5 text-fg-2">{t("studio.legacyPigment.explanation", "이 원고에는 예전 Mixbox로 그린 획이 있어요. 색이 조용히 바뀌지 않도록 해당 획의 재생·내보내기를 멈췄어요. 자체 혼색 사본은 색이 달라질 수 있어요. 전환하면 이전 획은 숨긴 원본으로 남아요.")}</p>
     <p className="mt-1 text-xs leading-5 text-fg-2">{props.masterEditMode || props.masterConfirmationRequired
-      ? t("studio.legacyPigment.master", "마스터에 있는 획은 마스터 편집에서 확인하세요. 마스터 변경은 실행 취소 기록에 포함되지 않으며, 숨긴 원본 획은 레이어에서 보관합니다.")
-      : t("studio.legacyPigment.undo", "전환한 획의 레이어 위치·클리핑·애니메이션은 유지합니다. 이전 데이터는 별도 숨김 그룹에 보관하며, 한 번의 실행 취소로 전환 전체를 되돌릴 수 있습니다.")}</p>
+      ? t("studio.legacyPigment.master", "마스터에 있는 획은 마스터 편집에서 확인하세요. 마스터 변경은 실행 취소 기록에 포함되지 않으며, 숨긴 원본 획은 레이어에서 보관해요.")
+      : t("studio.legacyPigment.undo", "전환한 획의 레이어 위치·클리핑·애니메이션은 유지해요. 이전 데이터는 별도 숨김 그룹에 보관하며, 한 번의 실행 취소로 전환 전체를 되돌릴 수 있어요.")}</p>
     <div className="mt-2 flex flex-wrap gap-2">
       <button type="button" onClick={download} className={`min-h-11 rounded-lg border border-line px-3 text-xs font-semibold ${STUDIO_FOCUS_RING}`}>{t("studio.legacyPigment.download", "원본 파일 내려받기")}</button>
       {props.masterConfirmationRequired

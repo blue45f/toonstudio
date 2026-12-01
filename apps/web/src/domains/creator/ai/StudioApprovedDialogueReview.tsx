@@ -17,7 +17,7 @@ const labels = {
     ask: "OpenAI로 대사 의미 비교", pending: "두 대사를 비교하고 있어요.", cancel: "비교 취소",
     retry: "의미 비교 다시 시도", failed: "AI 비교 결과를 확인하지 못했어요. 원문은 위에서 볼 수 있어요.",
     auth: "로그인한 뒤 AI 비교를 사용할 수 있어요.", unconfigured: "서버의 OpenAI 연결이 필요해요.",
-    empty: "AI가 근거를 제시한 의미 변화가 없습니다.", size: "AI 비교는 한 버전당 2,000자까지 가능해요.",
+    empty: "AI가 근거를 제시한 의미 변화가 없어요.", size: "AI 비교는 한 버전당 2,000자까지 가능해요.",
     approved: "승인본", current: "수정본", missing: "대사 없음", negation: "부정 표현", deadline: "시한",
     actor: "행동 주체", relationship: "인물 관계", other: "의미 변화",
   },

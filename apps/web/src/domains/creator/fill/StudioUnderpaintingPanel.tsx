@@ -215,7 +215,7 @@ export function StudioUnderpaintingPanel({
         <div>
           <h2 className="text-sm font-bold text-fg">언더페인팅 자동 채색</h2>
           <p className="mt-0.5 text-xs text-fg-2">
-            원본 선화를 건드리지 않고 아래층에 3층 클리핑 채색을 분리합니다.
+            원본 선화를 건드리지 않고 아래층에 3층 클리핑 채색을 분리해요.
           </p>
         </div>
         <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-accent/40 bg-accent-soft px-2.5 py-1 text-[11px] font-bold text-accent">
@@ -283,7 +283,7 @@ export function StudioUnderpaintingPanel({
           <p className="mt-0.5 text-fg-2 tabular-nums">
             {tilePlan.usedTiling
               ? `세로 ${UNDERPAINTING_TALL_ASPECT_THRESHOLD.toFixed(1)}배 초과 — ${tilePlan.tiles.length}타일 · ${tilePlan.overlapPx}px 오버랩 페더링으로 3층 분리 지원`
-              : "단일 타일 처리 범위입니다. 세로 2.0배가 넘으면 256px 페더링 타일링이 자동 켜집니다."}
+              : "단일 타일 처리 범위예요. 세로 2.0배가 넘으면 256px 페더링 타일링이 자동 켜져요."}
           </p>
         </div>
       </div>

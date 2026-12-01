@@ -32,7 +32,7 @@ export function ResearchCoverageMap({ summary, onAnchor }: { summary: ResearchWo
       <div>
         <p className="text-sm font-semibold text-accent">근거 공백 지도</p>
         <h3 id="research-coverage-title" className="mt-1 text-xl font-bold">자료가 많은가보다 무엇이 비어 있는가</h3>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">저장한 자료와 직접 작성한 기획에서 확인되는 사실만 분류합니다. 자동 고증 점수나 권리 판정은 제공하지 않습니다.</p>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">저장한 자료와 직접 작성한 기획에서 확인되는 사실만 분류해요. 자동 고증 점수나 권리 판정은 제공하지 않아요.</p>
       </div>
       <p className="rounded-full border border-line bg-panel px-4 py-2 text-sm text-fg-2">근거 확보 {covered}/{coverage.length} · 보완 {attention}</p>
     </header>

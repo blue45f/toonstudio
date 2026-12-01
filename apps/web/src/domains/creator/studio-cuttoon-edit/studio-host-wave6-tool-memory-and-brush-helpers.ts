@@ -291,7 +291,7 @@ export function runStudioTimelapseRecordingStart({
   readonly preserveStudioViewBeforeCapture: () => void;
   readonly setTimelapseCapturing: Dispatch<SetStateAction<boolean>>;
 }): void {
-  invalidateAdvancedFillWork("타임랩스 캡처를 시작해 미적용 채우기 미리보기를 취소했습니다.");
+  invalidateAdvancedFillWork("타임랩스 캡처를 시작해 미적용 채우기 미리보기를 취소했어요.");
   clearAdvancedFillTapGesture();
   setAdvancedFillActive(false);
   timelapseOriginalHiRef.current = pagesHi;

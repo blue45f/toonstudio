@@ -203,7 +203,7 @@ export function SpatialLightboxDeskSection({
         <ul className="mt-2.5 flex flex-col gap-2">
           {visibleStickers.length === 0 ? (
             <li className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-fg-3">
-              선택한 컷에 고정된 3D 피드백 스티커가 없습니다.
+              선택한 컷에 고정된 3D 피드백 스티커가 없어요.
             </li>
           ) : (
             visibleStickers.map((sticker) => (

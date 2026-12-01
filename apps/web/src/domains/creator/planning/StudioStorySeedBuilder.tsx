@@ -218,7 +218,7 @@ export function StudioStorySeedBuilder({
     inFlightAbortRef.current?.abort();
     inFlightAbortRef.current = null;
     setPhase("editing");
-    setStatusNotice("씨앗 초안 생성을 취소했어요. 선택한 장르와 키워드는 그대로 남아 있습니다.");
+    setStatusNotice("씨앗 초안 생성을 취소했어요. 선택한 장르와 키워드는 그대로 남아 있어요.");
   };
 
   const effectiveTarget: LockedSeedTarget = lockedTarget ?? {
@@ -276,7 +276,7 @@ export function StudioStorySeedBuilder({
       <header className="mb-3">
         <h3 className="text-base font-bold text-fg">이야기의 씨앗으로 시작하기</h3>
         <p className="mt-0.5 text-sm text-fg-3">
-          장르와 키워드 몇 개면 회차 기획의 첫 초안이 만들어져요. 초안은 골격이에요 — 고르고, 채우고, 고치는 건 작가 몫입니다.
+          장르와 키워드 몇 개면 회차 기획의 첫 초안이 만들어져요. 초안은 골격이에요. 고르고, 채우고, 고치는 건 작가 몫이에요.
         </p>
         {provider.kind === "ai" ? (
           <div className="mt-2">
@@ -286,7 +286,7 @@ export function StudioStorySeedBuilder({
           <StudioAiConnectionNotice
             kind="not-connected"
             className="mt-2"
-            detail={r3c04StatusText("studio.r3c04Status.planning.storySeed.providerNotConnected", "외부 AI 제공자는 연결 전입니다. 대신 기본 제안(로컬·결정적)이 지금 바로 동작합니다 — 같은 입력은 항상 같은 초안이고, 횟수 제한이 없습니다.")}
+            detail={r3c04StatusText("studio.r3c04Status.planning.storySeed.providerNotConnected", "외부 AI 제공자는 아직 연결 전이에요. 대신 기본 제안(로컬·결정적)이 지금 바로 동작해요. 같은 입력에는 늘 같은 초안이 나오고, 횟수 제한이 없어요.")}
           />
         )}
       </header>
@@ -312,7 +312,7 @@ export function StudioStorySeedBuilder({
             ))}
           </div>
           {genre.trim() !== "" && !genreKnown && (
-            <p className="mt-1 text-xs text-fg-3">목록에 없는 장르예요. 기본 골격으로 초안을 만듭니다.</p>
+            <p className="mt-1 text-xs text-fg-3">목록에 없는 장르예요. 기본 골격으로 초안을 만들어요.</p>
           )}
         </div>
 
@@ -338,7 +338,7 @@ export function StudioStorySeedBuilder({
               type="button"
               onClick={() => addKeyword(keywordInput)}
               disabled={keywordCapped}
-              title={keywordCapped ? `키워드는 최대 ${KEYWORD_LIMIT}개까지 넣을 수 있습니다` : undefined}
+              title={keywordCapped ? `키워드는 최대 ${KEYWORD_LIMIT}개까지 넣을 수 있어요` : undefined}
               className="min-h-11 rounded-lg border border-line bg-card px-3.5 text-sm font-medium text-fg-2 hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
             >
               추가
@@ -409,7 +409,7 @@ export function StudioStorySeedBuilder({
             <p className="mb-2 text-xs text-fg-3">
               세계관 허브·캐릭터 시트에서 가져온 설정이에요. 주인공·무대를 비우면 캐릭터·장소
               이름으로 초안을 만들고, 세계관 설정은 줄거리의 배경으로 반영돼요. 인용한 설정은
-              초안의 출처로 남아 회차 인계 카드에도 표시됩니다.
+              초안의 출처로 남아 회차 인계 카드에도 표시돼요.
             </p>
             <ul className="grid gap-1.5" aria-label="설정 인용 목록">
               {settingRefs.map((ref) => {
@@ -484,7 +484,7 @@ export function StudioStorySeedBuilder({
             <span className="text-xs text-fg-3">장르를 먼저 골라 주세요.</span>
           )}
           <span className="text-xs text-fg-3">
-            {provider.kind === "ai" ? "AI 제안" : "기본 제안(규칙 기반) — 횟수 제한 없이 쓸 수 있어요"}
+            {provider.kind === "ai" ? "AI 제안" : "기본 제안(규칙 기반): 횟수 제한 없이 쓸 수 있어요"}
           </span>
         </div>
         {statusNotice && (
@@ -571,7 +571,7 @@ export function StudioStorySeedBuilder({
               </div>
             )}
           <fieldset>
-            <legend className="mb-1 text-xs font-semibold text-fg-2">로그라인 후보 — 하나를 고르세요</legend>
+            <legend className="mb-1 text-xs font-semibold text-fg-2">로그라인 후보: 하나를 고르세요</legend>
             <div className="grid gap-1.5">
               {draft.loglineCandidates.map((candidate, index) => (
                 <label

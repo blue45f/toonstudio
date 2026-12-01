@@ -60,7 +60,7 @@ export function TopReviewedList({
             <li className="rounded-xl border border-dashed border-line bg-panel/35 px-3 py-5 text-center text-xs text-fg-3">
               {status === "unavailable"
                 ? bt("리뷰 집계를 지금은 불러올 수 없어요.", "Review totals aren't available right now.")
-                : bt("아직 집계된 리뷰가 없습니다.", "No reviews have been counted yet.")}
+                : bt("아직 집계된 리뷰가 없어요.", "No reviews have been counted yet.")}
             </li>
           ) : null}
           {items.map((item, index) => {

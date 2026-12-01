@@ -63,7 +63,7 @@ export function runStudioOpenLocalFormalSave({
 }): boolean {
   if (!context || !storage) {
     setError(bi(
-      "이 원고가 속한 프로젝트를 찾지 못했습니다. 내 작업에서 다시 열어 주세요.",
+      "이 원고가 속한 프로젝트를 찾지 못했어요. 내 작업에서 다시 열어 주세요.",
       "The project for this document could not be found. Reopen it from My work.",
     ));
     return false;
@@ -101,7 +101,7 @@ export async function runStudioSaveLocalProjectFile({
   if (formalSaveInFlightRef.current || !targetWindow || !storage) return;
   if (!context) {
     setFormalSaveError(bi(
-      "프로젝트 정보를 읽지 못했습니다. 내 작업에서 다시 열어 주세요.",
+      "프로젝트 정보를 읽지 못했어요. 내 작업에서 다시 열어 주세요.",
       "Project information could not be read. Reopen it from My work.",
     ));
     return;
@@ -155,8 +155,8 @@ export async function runStudioSaveLocalProjectFile({
     setFormalSaveOpen(false);
     announceDrawingShortcut(
       method === "file-picker"
-        ? bi("편집 가능한 프로젝트 원본을 저장했습니다.", "Saved the editable project original.")
-        : bi("편집 가능한 프로젝트 원본을 다운로드했습니다.", "Downloaded the editable project original."),
+        ? bi("편집 가능한 프로젝트 원본을 저장했어요.", "Saved the editable project original.")
+        : bi("편집 가능한 프로젝트 원본을 다운로드했어요.", "Downloaded the editable project original."),
     );
   } catch (cause) {
     if (!(cause instanceof DOMException && cause.name === "AbortError")) {
@@ -165,7 +165,7 @@ export async function runStudioSaveLocalProjectFile({
         cause instanceof Error && cause.message.trim()
           ? cause.message.trim().slice(0, 500)
           : bi(
-              "프로젝트 원본을 저장하지 못했습니다. 임시 자동저장본은 유지됩니다.",
+              "프로젝트 원본을 저장하지 못했어요. 임시 자동저장본은 유지돼요.",
               "The project original could not be saved. The temporary autosave remains available.",
             ),
       );

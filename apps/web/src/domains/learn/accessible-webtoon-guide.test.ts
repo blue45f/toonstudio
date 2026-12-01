@@ -210,7 +210,7 @@ describe("사실 근거 대조", () => {
     for (const label of ["애플리케이션 설정", "작업 환경 빠른 맞춤", "집중·접근성", "터치 우선", "마우스·키보드", "OS 움직임 감소"]) {
       expect(settingsCenter.includes(label), `설정 센터에 없는 문구: ${label}`).toBe(true);
     }
-    expect(settingsCenter).toContain("큰 조작 영역과 멀티터치 탐색을 우선해 실수 입력을 줄입니다.");
+    expect(settingsCenter).toContain("큰 조작 영역과 멀티터치 탐색을 우선해 실수 입력을 줄여요.");
     const settingsKo = read("apps/web/public/i18n/studio/settings/ko.json");
     expect(settingsKo).toContain('"studio.settings.other.motionReduceLabel": "동작 줄이기"');
     expect(settingsKo).toContain('"studio.settings.tabs.shortcuts": "단축키"');

@@ -93,7 +93,7 @@ export function planStudioDocumentMergeBake(
     return {
       ok: false,
       code: "invalid-merge-plan",
-      reason: "병합 계획의 원본 레이어 목록이 올바르지 않습니다.",
+      reason: "병합 계획의 원본 레이어 목록이 올바르지 않아요.",
     };
   }
   const availableIds = new Set(input.elements.map((element) => element.id));
@@ -101,7 +101,7 @@ export function planStudioDocumentMergeBake(
     return {
       ok: false,
       code: "invalid-merge-plan",
-      reason: "병합할 원본 레이어가 변경되었거나 사라졌습니다. 레이어를 다시 선택하세요.",
+      reason: "병합할 원본 레이어가 변경되었거나 사라졌어요. 레이어를 다시 선택하세요.",
     };
   }
 
@@ -114,7 +114,7 @@ export function planStudioDocumentMergeBake(
     return {
       ok: false,
       code: "invalid-merge-plan",
-      reason: "숨김 상태가 바뀐 레이어가 있어 병합을 중단했습니다. 표시 상태를 확인한 뒤 다시 시도하세요.",
+      reason: "숨김 상태가 바뀐 레이어가 있어 병합을 중단했어요. 표시 상태를 확인한 뒤 다시 시도하세요.",
     };
   }
   return { ok: true, plan: { merge: input.plan, raster: raster.plan } };

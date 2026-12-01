@@ -128,7 +128,7 @@ function need<T>(value: T | undefined, detail: string): T {
 function normalizedError(error: unknown): StudioCoplanarEdgeDissolveWorkspaceError {
   return error instanceof StudioCoplanarEdgeDissolveWorkspaceError ? error
     : new StudioCoplanarEdgeDissolveWorkspaceError("invalid-result",
-      error instanceof Error ? error.message : "공유 모서리 치유 결과를 작업공간에 연결하지 못했습니다.");
+      error instanceof Error ? error.message : "공유 모서리 치유 결과를 작업공간에 연결하지 못했어요.");
 }
 
 function selectionSnapshot(selection: StudioHybridDccComponentSelection): string {
@@ -141,7 +141,7 @@ function selectionSource(current: StudioHybridDccCoplanarEdgeDissolveCurrent): S
     fail("invalid-selection", "현재 오브젝트에서 치유할 공유 모서리를 선택해 주세요.");
   }
   const selected = validateStudioHybridDccComponentSelection(current.selection, source);
-  if (!selected.ok) fail("invalid-selection", "현재 메시와 공유 모서리 선택의 버전 또는 ID가 다릅니다.");
+  if (!selected.ok) fail("invalid-selection", "현재 메시와 공유 모서리 선택의 버전 또는 ID가 달라요.");
   return source;
 }
 
@@ -149,7 +149,7 @@ function canonicalCopy(mesh: StudioEditableMesh, expectedHash: string): {
   readonly snapshot: StudioEditableMeshSnapshot; readonly mesh: StudioEditableMesh;
 } {
   if (!hasSupportedStudioCoplanarEdgeDissolveChannels(mesh)) {
-    fail("unsupported-uv", "단일 코너 UV 외의 추가 메시 채널·메타데이터는 치유로 보존할 수 없습니다.");
+    fail("unsupported-uv", "단일 코너 UV 외의 추가 메시 채널·메타데이터는 치유로 보존할 수 없어요.");
   }
   const authority = validateStudioEditableMeshSerializableAuthority(mesh);
   if (!authority.ok) fail(authority.code === "budget-exceeded" ? "budget-exceeded" : "invalid-result", authority.detail);
@@ -157,7 +157,7 @@ function canonicalCopy(mesh: StudioEditableMesh, expectedHash: string): {
   const snapshot = serializeStudioEditableMesh({ ...mesh });
   const copy = deserializeStudioEditableMesh(snapshot);
   if (hashStudioEditableMesh(mesh) !== expectedHash || hashStudioEditableMesh(copy) !== expectedHash) {
-    fail("invalid-result", "정본 메시를 복사하는 동안 hash 또는 직렬화 결과가 달라졌습니다.");
+    fail("invalid-result", "정본 메시를 복사하는 동안 hash 또는 직렬화 결과가 달라졌어요.");
   }
   return { snapshot, mesh: copy };
 }
@@ -166,34 +166,34 @@ function assertCurrentState(source: CapturedSource, current: StudioHybridDccCopl
   const workspace = current.workspace;
   if (workspace !== source.workspace || workspace.session !== source.session || workspace.session.state.stateHash !== source.stateHash
     || workspace.activeAssetId !== source.assetId || current.selection !== source.selection) {
-    fail("stale-context", "요청 뒤 작업공간·오브젝트 또는 선택이 바뀌었습니다.");
+    fail("stale-context", "요청 뒤 작업공간·오브젝트 또는 선택이 바뀌었어요.");
   }
   const live = workspaceComponentSelectionSource(workspace);
   if (live && !hasSupportedStudioCoplanarEdgeDissolveChannels(live.mesh)) {
-    fail("unsupported-uv", "단일 코너 UV 외의 추가 메시 채널·메타데이터는 치유로 보존할 수 없습니다.");
+    fail("unsupported-uv", "단일 코너 UV 외의 추가 메시 채널·메타데이터는 치유로 보존할 수 없어요.");
   }
   if (!live || live.mesh !== source.mesh || live.meshRevision !== source.sourceMeshRevision
     || live.sourceHash !== source.sourceMeshHash || hashStudioEditableMesh(live.mesh) !== source.sourceMeshHash) {
-    fail("stale-context", "요청 뒤 원본 메시 또는 편집 버전이 바뀌었습니다.");
+    fail("stale-context", "요청 뒤 원본 메시 또는 편집 버전이 바뀌었어요.");
   }
   const selected = validateStudioHybridDccComponentSelection(current.selection, live);
   if (!selected.ok || selectionSnapshot(current.selection) !== source.selectionSnapshot) {
-    fail("stale-context", "요청 뒤 공유 모서리 선택이 바뀌었습니다.");
+    fail("stale-context", "요청 뒤 공유 모서리 선택이 바뀌었어요.");
   }
 }
 
 function assertLive(source: CapturedSource, provided?: StudioHybridDccCoplanarEdgeDissolveCurrent): void {
-  if (source.signal?.aborted) fail("aborted", "공유 모서리 치유 요청을 취소했습니다.");
-  if (!source.isCurrent()) fail("stale-context", "더 이상 현재 편집 요청이 아닙니다.");
+  if (source.signal?.aborted) fail("aborted", "공유 모서리 치유 요청을 취소했어요.");
+  if (!source.isCurrent()) fail("stale-context", "더 이상 현재 편집 요청이 아니에요.");
   if (provided) assertCurrentState(source, provided);
   assertCurrentState(source, source.readCurrent());
-  if (source.signal?.aborted) fail("aborted", "공유 모서리 치유 요청을 취소했습니다.");
-  if (!source.isCurrent()) fail("stale-context", "더 이상 현재 편집 요청이 아닙니다.");
+  if (source.signal?.aborted) fail("aborted", "공유 모서리 치유 요청을 취소했어요.");
+  if (!source.isCurrent()) fail("stale-context", "더 이상 현재 편집 요청이 아니에요.");
 }
 
 function origin(mesh: StudioEditableMesh, edgeId: number): number {
-  const halfEdge = need(mesh.halfEdges[edgeId], "대응하는 half-edge가 없습니다.");
-  return need(mesh.halfEdges[halfEdge.prev], "대응하는 원본 코너가 없습니다.").vertex;
+  const halfEdge = need(mesh.halfEdges[edgeId], "대응하는 half-edge가 없어요.");
+  return need(mesh.halfEdges[halfEdge.prev], "대응하는 원본 코너가 없어요.").vertex;
 }
 
 function selectedSeam(mesh: StudioEditableMesh, ids: readonly number[]): {
@@ -201,10 +201,10 @@ function selectedSeam(mesh: StudioEditableMesh, ids: readonly number[]): {
 } {
   const removed = new Set<number>(), faceIds = new Set<number>();
   for (const id of ids) {
-    const edge = need(mesh.halfEdges[id], "선택한 원본 모서리가 없습니다.");
+    const edge = need(mesh.halfEdges[id], "선택한 원본 모서리가 없어요.");
     const twin = mesh.halfEdges[edge.twin];
     if (!twin || twin.twin !== id || edge.face < 0 || twin.face < 0 || edge.face === twin.face) {
-      fail("invalid-selection", "서로 다른 두 면이 공유한 모서리만 치유할 수 있습니다.");
+      fail("invalid-selection", "서로 다른 두 면이 공유한 모서리만 치유할 수 있어요.");
     }
     faceIds.add(edge.face); faceIds.add(twin.face);
     removed.add(id); removed.add(twin.id);
@@ -225,15 +225,15 @@ type ComputedSuccess = Extract<StudioCoplanarEdgeDissolveResult, { readonly ok: 
 
 function validateVertices(source: StudioEditableMesh, mesh: StudioEditableMesh, result: ComputedSuccess): void {
   if (mesh.vertices.length !== source.vertices.length || result.vertexRemap.length !== source.vertices.length) {
-    fail("invalid-result", "치유 결과의 전체 정점 대응 수가 다릅니다.");
+    fail("invalid-result", "치유 결과의 전체 정점 대응 수가 달라요.");
   }
   for (const before of source.vertices) {
-    const after = need(mesh.vertices[before.id], "치유 결과의 정점이 없습니다.");
-    const remap = need(result.vertexRemap[before.id], "전체 정점 대응이 없습니다.");
+    const after = need(mesh.vertices[before.id], "치유 결과의 정점이 없어요.");
+    const remap = need(result.vertexRemap[before.id], "전체 정점 대응이 없어요.");
     if (remap.sourceVertexId !== before.id || remap.resultVertexIds.length !== 1 || remap.resultVertexIds[0] !== before.id
       || after.id !== before.id || after.crease !== before.crease || after.position.x !== before.position.x
       || after.position.y !== before.position.y || after.position.z !== before.position.z) {
-      fail("invalid-result", "원본 정점의 ID·위치·crease를 그대로 보존하지 않은 결과입니다.");
+      fail("invalid-result", "원본 정점의 ID, 위치, crease를 그대로 보존하지 않은 결과예요.");
     }
   }
 }
@@ -243,15 +243,15 @@ function validateFaces(source: StudioEditableMesh, mesh: StudioEditableMesh, res
   const [keep, drop] = pair;
   if (mesh.faces.length !== source.faces.length - 1 || result.faceRemap.length !== source.faces.length
     || result.sourceFaceIds.length !== 2 || result.sourceFaceIds[0] !== keep || result.sourceFaceIds[1] !== drop
-    || result.mergedFaceId !== keep) fail("invalid-result", "두 원본 면과 병합 면의 전체 대응이 다릅니다.");
+    || result.mergedFaceId !== keep) fail("invalid-result", "두 원본 면과 병합 면의 전체 대응이 달라요.");
   const mapped: number[] = [];
   for (const before of source.faces) {
     const id = before.id === drop ? keep : before.id > drop ? before.id - 1 : before.id;
-    const after = need(mesh.faces[id], "치유 결과의 면이 없습니다.");
-    const remap = need(result.faceRemap[before.id], "전체 면 대응이 없습니다.");
+    const after = need(mesh.faces[id], "치유 결과의 면이 없어요.");
+    const remap = need(result.faceRemap[before.id], "전체 면 대응이 없어요.");
     if (remap.sourceFaceId !== before.id || remap.resultFaceIds.length !== 1 || remap.resultFaceIds[0] !== id
       || after.materialSlot !== before.materialSlot || after.smooth !== before.smooth) {
-      fail("invalid-result", "원본 면의 대응·재질·smooth를 보존하지 않은 결과입니다.");
+      fail("invalid-result", "원본 면의 대응, 재질, smooth를 보존하지 않은 결과예요.");
     }
     mapped.push(id);
   }
@@ -266,41 +266,41 @@ function validateEdges(source: StudioEditableMesh, mesh: StudioEditableMesh, res
     || result.removedHalfEdgeIds.length !== expectedRemoved.length
     || expectedRemoved.some((id, index) => result.removedHalfEdgeIds[index] !== id)
     || (source.uvLayer === undefined) !== (mesh.uvLayer === undefined)) {
-    fail("invalid-result", "전체 모서리 대응·명시한 삭제 범위 또는 UV 존재 여부가 다릅니다.");
+    fail("invalid-result", "전체 모서리 대응·명시한 삭제 범위 또는 UV 존재 여부가 달라요.");
   }
   const mapped: number[] = [], seen = new Set<number>();
   for (const before of source.halfEdges) {
-    const remap = need(result.halfEdgeRemap[before.id], "전체 half-edge 대응이 없습니다.");
+    const remap = need(result.halfEdgeRemap[before.id], "전체 half-edge 대응이 없어요.");
     if (remap.sourceHalfEdgeId !== before.id || remap.resultHalfEdgeIds.length !== (removed.has(before.id) ? 0 : 1)) {
-      fail("invalid-result", "선택하지 않은 모서리가 삭제되었거나 전체 대응이 빠졌습니다.");
+      fail("invalid-result", "선택하지 않은 모서리가 삭제되었거나 전체 대응이 빠졌어요.");
     }
-    const id = removed.has(before.id) ? -1 : need(remap.resultHalfEdgeIds[0], "살아남는 모서리의 대응이 없습니다.");
+    const id = removed.has(before.id) ? -1 : need(remap.resultHalfEdgeIds[0], "살아남는 모서리의 대응이 없어요.");
     if (id >= 0 && (!Number.isSafeInteger(id) || !mesh.halfEdges[id] || seen.has(id))) {
-      fail("invalid-result", "살아남는 모서리의 결과 대응이 중복되거나 범위를 벗어났습니다.");
+      fail("invalid-result", "살아남는 모서리의 결과 대응이 중복되거나 범위를 벗어났어요.");
     }
-    if (!removed.has(before.id) && id < 0) fail("invalid-result", "살아남는 모서리가 삭제 ID를 가리킵니다.");
+    if (!removed.has(before.id) && id < 0) fail("invalid-result", "살아남는 모서리가 삭제 ID를 가리켜요.");
     if (id >= 0) seen.add(id);
     mapped.push(id);
   }
-  if (seen.size !== mesh.halfEdges.length) fail("invalid-result", "대응하지 않는 결과 모서리가 있습니다.");
+  if (seen.size !== mesh.halfEdges.length) fail("invalid-result", "대응하지 않는 결과 모서리가 있어요.");
   for (const before of source.halfEdges) {
-    const id = need(mapped[before.id], "원본 모서리 대응이 없습니다.");
+    const id = need(mapped[before.id], "원본 모서리 대응이 없어요.");
     if (id < 0) continue;
-    const after = need(mesh.halfEdges[id], "살아남는 결과 모서리가 없습니다.");
-    const twin = before.twin < 0 ? -1 : need(mapped[before.twin], "원본 twin 대응이 없습니다.");
+    const after = need(mesh.halfEdges[id], "살아남는 결과 모서리가 없어요.");
+    const twin = before.twin < 0 ? -1 : need(mapped[before.twin], "원본 twin 대응이 없어요.");
     if (origin(mesh, id) !== origin(source, before.id) || after.vertex !== before.vertex
       || after.face !== faces[before.face] || after.twin !== twin || after.crease !== before.crease) {
-      fail("invalid-result", "생존 유향 모서리의 origin·끝점·면·twin·crease가 원본과 다릅니다.");
+      fail("invalid-result", "생존 유향 모서리의 origin, 끝점, 면, twin, crease가 원본과 달라요.");
     }
     if (!pair.includes(before.face) && (after.next !== mapped[before.next] || after.prev !== mapped[before.prev])) {
-      fail("invalid-result", "병합 대상 밖 원본 면의 코너 연결이 바뀌었습니다.");
+      fail("invalid-result", "병합 대상 밖 원본 면의 코너 연결이 바뀌었어요.");
     }
     if (source.uvLayer !== undefined) {
-      const beforeUv = need(source.uvLayer.corners[before.id], "원본 UV 코너가 없습니다.");
-      const afterUv = need(mesh.uvLayer?.corners[id], "결과 UV 코너가 없습니다.");
+      const beforeUv = need(source.uvLayer.corners[before.id], "원본 UV 코너가 없어요.");
+      const afterUv = need(mesh.uvLayer?.corners[id], "결과 UV 코너가 없어요.");
       if (beforeUv.halfEdgeId !== before.id || afterUv.halfEdgeId !== id
         || beforeUv.u !== afterUv.u || beforeUv.v !== afterUv.v) {
-        fail("invalid-result", "살아남는 원본 origin 코너의 UV를 그대로 복사하지 않은 결과입니다.");
+        fail("invalid-result", "살아남는 원본 origin 코너의 UV를 그대로 복사하지 않은 결과예요.");
       }
     }
   }
@@ -309,7 +309,7 @@ function validateEdges(source: StudioEditableMesh, mesh: StudioEditableMesh, res
 
 function admitResult(source: CapturedSource, computed: ComputedSuccess): ResultMetadata {
   if (computed.sourceMeshHash !== source.sourceMeshHash || computed.sourceMeshRevision !== source.sourceMeshRevision
-    || computed.resultMeshHash === source.sourceMeshHash) fail("invalid-result", "계산 결과가 요청한 원본 버전과 다릅니다.");
+    || computed.resultMeshHash === source.sourceMeshHash) fail("invalid-result", "계산 결과가 요청한 원본 버전과 달라요.");
   const before = deserializeStudioEditableMesh(source.sourceSnapshot);
   const copied = canonicalCopy(computed.mesh, computed.resultMeshHash);
   const seam = selectedSeam(before, source.selection.elementIds);
@@ -325,7 +325,7 @@ function admitResult(source: CapturedSource, computed: ComputedSuccess): ResultM
 
 function privatePlan(plan: StudioHybridDccCoplanarEdgeDissolvePlan): IssuedPlan {
   const issued = issuedPlans.get(plan);
-  if (!issued) fail("invalid-plan", "이 작업공간에서 준비하지 않은 치유 계획입니다.");
+  if (!issued) fail("invalid-plan", "이 작업공간에서 준비하지 않은 치유 계획이에요.");
   return issued;
 }
 
@@ -336,10 +336,10 @@ export async function prepareStudioHybridDccCoplanarEdgeDissolve(
 ): Promise<StudioHybridDccCoplanarEdgeDissolvePlan> {
   try {
     if (!Number.isSafeInteger(preparation.generation) || preparation.generation < 0) {
-      fail("invalid-source", "편집 요청 세대가 올바르지 않습니다.");
+      fail("invalid-source", "편집 요청 세대가 올바르지 않아요.");
     }
-    if (preparation.signal?.aborted) fail("aborted", "공유 모서리 치유 요청을 취소했습니다.");
-    if (!preparation.isCurrent()) fail("stale-context", "더 이상 현재 편집 요청이 아닙니다.");
+    if (preparation.signal?.aborted) fail("aborted", "공유 모서리 치유 요청을 취소했어요.");
+    if (!preparation.isCurrent()) fail("stale-context", "더 이상 현재 편집 요청이 아니에요.");
     const original = selectionSource(current), copied = canonicalCopy(original.mesh, original.sourceHash);
     const source: CapturedSource = {
       assetId: original.assetId, generation: preparation.generation,
@@ -388,7 +388,7 @@ function faceSelection(assetId: string, mesh: StudioEditableMesh, revision: numb
     mode: "face", operation: "replace", ids: [mergedFaceId], activeId: mergedFaceId,
     source: { assetId, mesh, meshRevision: revision, sourceHash: hash },
   });
-  if (!selected.ok) fail("invalid-result", "병합한 면의 선택을 만들지 못했습니다.");
+  if (!selected.ok) fail("invalid-result", "병합한 면의 선택을 만들지 못했어요.");
   return selected.value;
 }
 
@@ -399,11 +399,11 @@ export function previewStudioHybridDccCoplanarEdgeDissolve(
 ): StudioHybridDccCoplanarEdgeDissolveWorkspaceResult {
   try {
     const issued = privatePlan(plan);
-    if (issued.state !== "prepared") fail("plan-already-attempted", "이미 확정을 시도한 계획은 다시 사용할 수 없습니다.");
+    if (issued.state !== "prepared") fail("plan-already-attempted", "이미 확정을 시도한 계획은 다시 사용할 수 없어요.");
     assertLive(issued.source, current);
     const mesh = deserializeStudioEditableMesh(issued.result.snapshot), workspace = current.workspace;
     const geometry = workspace.session.state.geometry;
-    const record = need(geometry.records[issued.source.assetId], "미리보기 원본 geometry가 없습니다.");
+    const record = need(geometry.records[issued.source.assetId], "미리보기 원본 geometry가 없어요.");
     const preview: StudioHybridDccWorkspace = {
       ...workspace,
       session: { ...workspace.session, state: { ...workspace.session.state,
@@ -428,7 +428,7 @@ export function commitStudioHybridDccCoplanarEdgeDissolve(
   plan: StudioHybridDccCoplanarEdgeDissolvePlan,
 ): StudioHybridDccCoplanarEdgeDissolveWorkspaceResult {
   const issued = privatePlan(plan);
-  if (issued.state !== "prepared") fail("plan-already-attempted", "이미 확정을 시도한 계획은 다시 사용할 수 없습니다.");
+  if (issued.state !== "prepared") fail("plan-already-attempted", "이미 확정을 시도한 계획은 다시 사용할 수 없어요.");
   // 실패해도 두 번째 후보를 만들지 않는다. 요청의 현재성 조회와는 별개인 단일 시도 상태다.
   issued.state = "failed";
   try {
@@ -436,7 +436,7 @@ export function commitStudioHybridDccCoplanarEdgeDissolve(
     const mesh = deserializeStudioEditableMesh(issued.result.snapshot);
     const session = hybridDccCommitGeometry(current.workspace.session, issued.source.assetId, mesh);
     const workspace = synchronizeWorkspaceGeometryAuthority(current.workspace, session);
-    const record = need(session.state.geometry.records[issued.source.assetId], "확정한 geometry가 없습니다.");
+    const record = need(session.state.geometry.records[issued.source.assetId], "확정한 geometry가 없어요.");
     const selection = faceSelection(record.assetId, record.mesh, record.revision, record.meshHash, issued.result.mergedFaceId);
     assertLive(issued.source, current);
     issued.state = "candidate-created";

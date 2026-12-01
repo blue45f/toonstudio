@@ -59,7 +59,7 @@ export function StudioSurfaceBoundStrokeControls({
         checked={config.enabled}
         disabled={disabled}
         label="표면 구속 3D 직드로잉"
-        description="메시 삼각형 표면에 선을 고정해 포즈를 바꿔도 선이 함께 따라갑니다."
+        description="메시 삼각형 표면에 선을 고정해 포즈를 바꿔도 선이 함께 따라가요."
         labelClassName="text-xs font-semibold text-fg"
         descriptionClassName="text-[0.6875rem] text-fg-3"
         onChange={(enabled) => onChangeConfig({ ...config, enabled })}
@@ -70,7 +70,7 @@ export function StudioSurfaceBoundStrokeControls({
           checked={config.mirrorX}
           disabled={disabled || !config.enabled}
           label="좌우 대칭(X) 자동 복제"
-          description="한쪽 얼굴·의상에 그린 선을 반대쪽 표면에 대칭 고정합니다."
+          description="한쪽 얼굴·의상에 그린 선을 반대쪽 표면에 대칭 고정해요."
           labelClassName="text-xs font-medium text-fg-2"
           descriptionClassName="text-[0.6875rem] text-fg-3"
           onChange={(mirrorX) => onChangeConfig({ ...config, mirrorX })}
@@ -79,7 +79,7 @@ export function StudioSurfaceBoundStrokeControls({
           checked={config.liveDeformFollow}
           disabled={disabled || !config.enabled}
           label="포즈 변형 실시간 추종"
-          description="관절 회전·표정 블렌드셰이프마다 스트로크 정점을 다시 계산합니다."
+          description="관절 회전·표정 블렌드셰이프마다 스트로크 정점을 다시 계산해요."
           labelClassName="text-xs font-medium text-fg-2"
           descriptionClassName="text-[0.6875rem] text-fg-3"
           onChange={(liveDeformFollow) => onChangeConfig({ ...config, liveDeformFollow })}

@@ -193,7 +193,7 @@ function buildStages(values: {
     {
       id: "capture",
       label: "발견",
-      description: "장면에 필요한 첫 근거를 보드에 저장합니다.",
+      description: "장면에 필요한 첫 근거를 보드에 저장해요.",
       criterion: "자료 1개 이상",
       href: "/research/assets",
       action: "첫 자료 찾기",
@@ -202,7 +202,7 @@ function buildStages(values: {
     {
       id: "compare",
       label: "교차 확인",
-      description: "서로 다른 제공처의 자료를 나란히 살펴봅니다.",
+      description: "서로 다른 제공처의 자료를 나란히 살펴봐요.",
       criterion: "자료 3개 · 제공처 2곳 이상",
       href: "/research/books",
       action: "판본·자료 더 찾기",
@@ -211,7 +211,7 @@ function buildStages(values: {
     {
       id: "shape",
       label: "이야기 설계",
-      description: "조사 결과를 인물·욕망·갈등·전환점으로 바꿉니다.",
+      description: "조사 결과를 인물·욕망·갈등·전환점으로 바꿔요.",
       criterion: "기획 항목 4개 이상",
       href: "/story-lab",
       action: "스토리 연구실 열기",
@@ -220,7 +220,7 @@ function buildStages(values: {
     {
       id: "prepare",
       label: "제작 준비",
-      description: "연재·출판에 필요한 확인 항목을 실제로 점검합니다.",
+      description: "연재·출판에 필요한 확인 항목을 실제로 점검해요.",
       criterion: "준비 체크 1개 이상",
       href: "/publishing",
       action: "준비 상태 점검",
@@ -301,7 +301,7 @@ export function buildResearchCoverage(summary: ResearchWorkspaceSummary): Resear
       label: "시각 레퍼런스",
       evidence: visualCount ? `공개 미술 자료 ${visualCount}개` : "확인된 시각 자료 없음",
       description: visualCount
-        ? "형태·재료·복식·공간을 화면으로 확인할 근거가 있습니다. 실제 사용 범위는 각 원문 조건을 따릅니다."
+        ? "형태·재료·복식·공간을 화면으로 확인할 근거가 있어요. 실제 사용 범위는 각 원문 조건을 따라요."
         : "장면의 형태와 시대성을 추측만으로 결정하기 전에 공개 이용이 확인된 시각 자료를 저장하세요.",
       status: visualCount ? "covered" : "missing",
       href: "/research/assets",
@@ -313,8 +313,8 @@ export function buildResearchCoverage(summary: ResearchWorkspaceSummary): Resear
       label: "작품·판본 맥락",
       evidence: editionCount ? `도서·판본 자료 ${editionCount}개` : "확인된 판본 자료 없음",
       description: editionCount
-        ? "작품명·작가·ISBN과 출판 메타데이터를 통해 시각 자료와 다른 종류의 맥락을 확보했습니다."
-        : "원작·판본·출판 정보를 함께 보면 시대와 설정을 한 이미지에만 의존하는 위험을 줄일 수 있습니다.",
+        ? "작품명, 작가, ISBN과 출판 메타데이터로 시각 자료와 다른 종류의 맥락을 확보했어요."
+        : "원작·판본·출판 정보를 함께 보면 시대와 설정을 한 이미지에만 의존하는 위험을 줄일 수 있어요.",
       status: editionCount ? "covered" : "missing",
       href: "/research/books",
       action: editionCount ? "판본 더 비교" : "판본 근거 찾기",
@@ -325,10 +325,10 @@ export function buildResearchCoverage(summary: ResearchWorkspaceSummary): Resear
       label: "제공처 다양성",
       evidence: `${summary.providerCount}개 제공처 · 저장 ${summary.savedCount}개`,
       description: summary.providerCount >= 2
-        ? "서로 다른 유형의 제공처를 비교할 수 있습니다. 제목과 설명이 비슷해도 원문 범위와 이용조건은 각각 확인하세요."
+        ? "서로 다른 유형의 제공처를 비교할 수 있어요. 제목과 설명이 비슷해도 원문 범위와 이용조건은 각각 확인하세요."
         : summary.savedCount
-          ? "현재 자료가 한 제공처에 치우쳐 있습니다. 다른 유형의 근거를 추가해 과도한 추정을 줄이세요."
-          : "첫 자료를 저장한 뒤 다른 제공처의 근거를 하나 더해 비교할 수 있습니다.",
+          ? "현재 자료가 한 제공처에 치우쳐 있어요. 다른 유형의 근거를 추가해 과도한 추정을 줄이세요."
+          : "첫 자료를 저장한 뒤 다른 제공처의 근거를 하나 더해 비교할 수 있어요.",
       status: summary.providerCount >= 2 ? "covered" : summary.savedCount ? "attention" : "missing",
       href: visualCount ? "/research/books" : "/research/assets",
       action: summary.providerCount >= 2 ? "근거 더 넓히기" : "다른 제공처 찾기",
@@ -341,10 +341,10 @@ export function buildResearchCoverage(summary: ResearchWorkspaceSummary): Resear
         ? `원문 조건 확인 ${summary.rightsReviewCount}개 · 재확인 ${summary.staleCount}개`
         : "점검할 저장 자료 없음",
       description: !summary.savedCount
-        ? "자료를 저장하면 이용조건 분류와 제공처별 조회일 재확인 신호를 함께 보여줍니다."
+        ? "자료를 저장하면 이용조건 분류와 제공처별 조회일 재확인 신호를 함께 보여줘요."
         : governanceIssues
-          ? "메타데이터 이용과 이미지·본문 재사용은 다릅니다. 제작 또는 제출 전에 표시된 원문과 조회일을 다시 확인하세요."
-          : "현재 저장 자료는 표시된 재확인 기준 안에 있습니다. 이 상태가 권리 허가나 링크 생존을 보증하지는 않습니다.",
+          ? "메타데이터 이용과 이미지·본문 재사용은 달라요. 제작 또는 제출 전에 표시된 원문과 조회일을 다시 확인하세요."
+          : "현재 저장 자료는 표시된 재확인 기준 안에 있어요. 이 상태가 권리 허가나 링크 생존을 보증하지는 않아요.",
       status: !summary.savedCount ? "missing" : governanceIssues ? "attention" : "covered",
       href: summary.savedCount ? "#saved-board" : "/research/assets",
       action: summary.savedCount ? "저장 자료 점검" : "자료 저장하기",
@@ -355,10 +355,10 @@ export function buildResearchCoverage(summary: ResearchWorkspaceSummary): Resear
       label: "이야기 전환",
       evidence: `기획 항목 ${summary.storyCompleted}/${summary.storyTotal}`,
       description: summary.storyCompleted >= 4
-        ? "조사 결과가 인물과 갈등의 선택으로 일부 전환되었습니다. 빈 항목을 채우며 첫 화 구조를 다듬으세요."
+        ? "조사 결과가 인물과 갈등의 선택으로 일부 전환되었어요. 빈 항목을 채우며 첫 화 구조를 다듬으세요."
         : summary.storyCompleted
           ? "자료를 모으는 것에서 멈추지 말고 주인공·욕망·장애물·전환점 중 빈 항목을 구체화하세요."
-          : "근거를 이야기의 선택으로 바꾸는 기록이 아직 없습니다. 핵심 네 항목부터 시작하세요.",
+          : "근거를 이야기의 선택으로 바꾸는 기록이 아직 없어요. 핵심 네 항목부터 시작하세요.",
       status: summary.storyCompleted >= 4 ? "covered" : summary.storyCompleted ? "attention" : "missing",
       href: "/story-lab",
       action: summary.storyCompleted ? "이야기 계속 설계" : "Story Lab 시작",
@@ -369,8 +369,8 @@ export function buildResearchCoverage(summary: ResearchWorkspaceSummary): Resear
       label: "제작·제출 점검",
       evidence: `출판 준비 체크 ${summary.publishingCompleted}개`,
       description: summary.publishingCompleted
-        ? "권리·원고·소개 자료 중 실제 확인한 항목이 있습니다. 남은 조건은 제출 직전에 원문과 대조하세요."
-        : "제작을 시작하기 전에 권리, 원고 규격, 소개 자료 중 한 항목이라도 확인하면 막판 재작업을 줄일 수 있습니다.",
+        ? "권리·원고·소개 자료 중 실제 확인한 항목이 있어요. 남은 조건은 제출 직전에 원문과 대조하세요."
+        : "제작을 시작하기 전에 권리, 원고 규격, 소개 자료 중 한 항목이라도 확인하면 막판 재작업을 줄일 수 있어요.",
       status: summary.publishingCompleted ? "covered" : "missing",
       href: "/publishing",
       action: summary.publishingCompleted ? "준비 상태 계속 점검" : "제출 조건 확인",
@@ -383,7 +383,7 @@ export function researchNextAction(summary: ResearchWorkspaceSummary): ResearchN
     return {
       eyebrow: "지금 시작하기",
       title: "첫 장면의 근거를 하나 저장하세요",
-      description: "복식·소품·공간처럼 화면에 바로 반영할 수 있는 공개 자료부터 모으면 다음 단계가 선명해집니다.",
+      description: "복식·소품·공간처럼 화면에 바로 반영할 수 있는 공개 자료부터 모으면 다음 단계가 선명해져요.",
       href: "/research/assets",
       label: "창작 레퍼런스 열기",
     };
@@ -393,7 +393,7 @@ export function researchNextAction(summary: ResearchWorkspaceSummary): ResearchN
     return {
       eyebrow: "다음 추천",
       title: "한 출처에 기대지 말고 비교 근거를 더하세요",
-      description: "시각 자료와 판본·서지 정보를 함께 보면 시대·소품·설정의 과도한 추정을 줄일 수 있습니다.",
+      description: "시각 자료와 판본·서지 정보를 함께 보면 시대·소품·설정의 과도한 추정을 줄일 수 있어요.",
       href: hasVisualSource ? "/research/books" : "/research/assets",
       label: hasVisualSource ? "글로벌 판본 탐색" : "시각 자료 더 찾기",
     };
@@ -402,7 +402,7 @@ export function researchNextAction(summary: ResearchWorkspaceSummary): ResearchN
     return {
       eyebrow: "다음 추천",
       title: "모은 자료를 이야기의 선택으로 바꾸세요",
-      description: "주인공, 욕망, 장애물, 첫 화 전환점 중 네 가지부터 정리하면 조사만 반복하는 상태를 벗어날 수 있습니다.",
+      description: "주인공, 욕망, 장애물, 첫 화 전환점 중 네 가지부터 정리하면 조사만 반복하는 상태를 벗어날 수 있어요.",
       href: "/story-lab",
       label: "스토리 연구실 열기",
     };
@@ -411,7 +411,7 @@ export function researchNextAction(summary: ResearchWorkspaceSummary): ResearchN
     return {
       eyebrow: "재확인 필요",
       title: `${summary.staleCount}개 자료의 원문 상태를 다시 확인하세요`,
-      description: "지원공고와 외부 메타데이터는 바뀔 수 있습니다. 제작·제출 전에 원문과 조회일을 갱신하세요.",
+      description: "지원공고와 외부 메타데이터는 바뀔 수 있어요. 제작·제출 전에 원문과 조회일을 갱신하세요.",
       href: "#saved-board",
       label: "저장 자료 점검",
     };
@@ -420,15 +420,15 @@ export function researchNextAction(summary: ResearchWorkspaceSummary): ResearchN
     return {
       eyebrow: "다음 추천",
       title: "제작 이후의 제출 조건을 미리 점검하세요",
-      description: "권리, 원고 규격, 소개 자료를 한 항목이라도 확인해 두면 막판 재작업을 줄일 수 있습니다.",
+      description: "권리, 원고 규격, 소개 자료를 한 항목이라도 확인해 두면 막판 재작업을 줄일 수 있어요.",
       href: "/publishing",
       label: "연재·출판 준비실 열기",
     };
   }
   return {
     eyebrow: "제작으로 연결",
-    title: "조사와 기획을 실제 장면으로 옮길 차례입니다",
-    description: "저장한 출처와 기획 브리프를 곁에 두고 첫 장면을 제작하세요. 원문 이용조건 확인은 계속 유지해야 합니다.",
+    title: "조사와 기획을 실제 장면으로 옮길 차례예요",
+    description: "저장한 출처와 기획 브리프를 곁에 두고 첫 장면을 제작하세요. 원문 이용조건 확인은 계속 유지해야 해요.",
     href: "/studio",
     label: "스튜디오 열기",
     reloadDocument: true,
@@ -491,7 +491,7 @@ export function buildResearchBriefMarkdown(
   const story = storyMarkdown(workspace.story).replace("# 웹툰 기획 워크시트", "## 이야기 설계");
   const sources = workspace.saved.length
     ? attributionMarkdown(workspace.saved).replace("# 창작 자료 출처 기록", "## 조사 자료와 출처")
-    : "## 조사 자료와 출처\n\n아직 저장한 자료가 없습니다.";
+    : "## 조사 자료와 출처\n\n아직 저장한 자료가 없어요.";
   const deadline = summary.nearestDeadline
     ? `${summary.nearestDeadline.title} · ${deadlineLabel(summary.nearestDeadline.deadline, now)}`
     : "확인된 예정 마감 없음";
@@ -499,11 +499,11 @@ export function buildResearchBriefMarkdown(
 
   return [
     "# ToonStudio 창작 리서치 브리프",
-    "이 문서는 현재 브라우저의 창작 보드와 직접 작성한 기획을 묶은 작업용 기록입니다. 권리 허가서나 법률 검토를 대신하지 않습니다.",
+    "이 문서는 현재 브라우저의 창작 보드와 직접 작성한 기획을 묶은 작업용 기록이에요. 권리 허가서나 법률 검토를 대신하지 않아요.",
     `- 생성일: ${generatedAt}\n- 저장 자료: ${summary.savedCount}개\n- 제공처: ${summary.providerCount}곳\n- 작성한 기획 항목: ${summary.storyCompleted}/${summary.storyTotal}\n- 다가오는 마감: ${deadline}`,
     focus,
     story,
     sources,
-    "## 제작 전 최종 확인\n\n- 메타데이터와 도서 소개 자료는 이미지·본문 재사용 허가가 아닙니다.\n- 지원사업 일정과 접수 조건은 제출 직전에 공식 원문에서 다시 확인하세요.\n- 출처 표기와 이용조건은 실제 사용 범위에 맞게 별도로 검토하세요.",
+    "## 제작 전 최종 확인\n\n- 메타데이터와 도서 소개 자료는 이미지·본문 재사용 허가가 아니에요.\n- 지원사업 일정과 접수 조건은 제출 직전에 공식 원문에서 다시 확인하세요.\n- 출처 표기와 이용조건은 실제 사용 범위에 맞게 별도로 검토하세요.",
   ].filter(Boolean).join("\n\n");
 }

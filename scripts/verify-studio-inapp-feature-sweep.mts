@@ -723,7 +723,7 @@ const STEPS: readonly StudioInAppStep[] = Object.freeze([
         if (await history.getAttribute("aria-pressed") !== "true") throw new Error("windowed history did not open");
         await history.click();
         if (await history.getAttribute("aria-pressed") !== "false") throw new Error("windowed history did not close");
-        const assets = belt.getByRole("button", { name: "템플릿·에셋", exact: true });
+        const assets = belt.getByRole("button", { name: "템플릿·소재", exact: true });
         await assets.click();
         if (await assets.getAttribute("aria-expanded") !== "true") throw new Error("windowed asset menu did not expand");
         await page.locator('[data-studio-tool-popover="asset-group"]').waitFor({ state: "visible" });

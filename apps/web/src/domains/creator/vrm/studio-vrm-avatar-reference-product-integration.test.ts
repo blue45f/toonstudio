@@ -39,7 +39,7 @@ describe("Avatar reference recommendation product wiring", () => {
     expect(catalogueRuntimeSource).toContain('mode: "same-origin"');
     expect(panelSource).toContain("추천 기준 다시 불러오기");
     expect(panelSource).toContain("mediaPipeConsentGranted");
-    expect(panelSource).toContain("이용·성능 메타데이터를 처리할 수 있습니다");
+    expect(panelSource).toContain("이용·성능 메타데이터를 처리할 수 있어요");
     expect(panelSource).toContain("MediaPipe API 약관");
   });
 
@@ -52,7 +52,7 @@ describe("Avatar reference recommendation product wiring", () => {
     expect(poserSource).toContain("avatarForgeReferenceCatalogue.catalogueRevision");
     expect(poserSource).toContain("if (avatarForgeReferencePreviewActive) return false");
     expect(poserSource).toContain("onPreviewClear={() => setAvatarForgeReferencePreview(null)}");
-    expect(panelSource).toContain("아직 프로젝트와 되돌리기 기록에는 반영되지 않았습니다");
+    expect(panelSource).toContain("아직 프로젝트와 되돌리기 기록에는 반영되지 않았어요");
     expect(productSource).not.toMatch(/localStorage|indexedDB|sessionStorage|FileSystem/u);
   });
 

@@ -329,7 +329,7 @@ export const RESEARCH_PAPERS_ARCHITECTURE: readonly ResearchPaperArchitectureCar
     status: "current",
     title: bi("7밴드 감산 분광 혼색 (Kubelka-Munk 이론)", "7-Band Subtractive Spectral Mixing (Kubelka-Munk)"),
     takeaway: bi(
-      "제3자 비상업 LUT 없이 420~670nm 7파장 기저와 유리화 역공식을 WGSL vec4 SIMD 2레지스터로 직접 구현해 파랑+노랑이 맑은 녹색으로 섞입니다.",
+      "제3자 비상업 LUT 없이 420~670nm 7파장 기저와 유리화 역공식을 WGSL vec4 SIMD 2레지스터로 직접 구현해 파랑+노랑이 맑은 녹색으로 섞여요.",
       "Clean-room 420-670nm 7-band basis and rationalized inverse formula in 2-register WGSL SIMD so blue + yellow mixes cleanly into vivid green.",
     ),
     repoModules: [
@@ -345,7 +345,7 @@ export const RESEARCH_PAPERS_ARCHITECTURE: readonly ResearchPaperArchitectureCar
     status: "current",
     title: bi("로컬-퍼스트 소프트웨어 (Local-First Software)", "Local-First Software Architecture"),
     takeaway: bi(
-      "서버가 아니라 기기 OPFS 위 SQLite WASM을 1차 권위로 두어 오프라인 0ms 자동 저장, 비정상 종료 WAL 복구, 월 ₩0 단위경제를 동시 달성합니다.",
+      "서버가 아니라 기기 OPFS 위 SQLite WASM을 1차 권위로 두어 오프라인 0ms 자동 저장, 비정상 종료 WAL 복구, 월 ₩0 단위경제를 동시 달성해요.",
       "Places SQLite WASM over OPFS as primary write authority for 0ms local saves, WAL self-healing and zero cloud storage lock-in.",
     ),
     repoModules: [
@@ -361,7 +361,7 @@ export const RESEARCH_PAPERS_ARCHITECTURE: readonly ResearchPaperArchitectureCar
     status: "current",
     title: bi("충돌 없는 실시간 분산 병합 (YATA / Yjs CRDT)", "Conflict-Free Shared Editing (YATA / Yjs CRDT)"),
     takeaway: bi(
-      "작가·어시스턴트·PD가 오프라인과 온라인을 오가며 동시 편집해도 잠금 없이 결정론적으로 수렴하며, 장기 세션 컴팩션 테스트로 메모리 팽창을 막습니다.",
+      "작가·어시스턴트·PD가 오프라인과 온라인을 오가며 동시 편집해도 잠금 없이 결정론적으로 수렴하며, 장기 세션 컴팩션 테스트로 메모리 팽창을 막아요.",
       "Deterministic lock-free convergence across offline and live collaborators backed by automated long-session compaction tests.",
     ),
     repoModules: [
@@ -377,7 +377,7 @@ export const RESEARCH_PAPERS_ARCHITECTURE: readonly ResearchPaperArchitectureCar
     status: "current",
     title: bi("구심 Catmull-Rom 곡선 기반 120~240Hz 스타일러스 예측", "Centripetal Catmull-Rom 120-240Hz Stylus Prediction"),
     takeaway: bi(
-      "α=0.5 구심 매개변수화로 고속 펜 획의 고리(cusp)·오버슈트를 없애고, `predicted-preview` 권위를 확정 획과 분리해 체감 지연을 1프레임 앞당깁니다.",
+      "α=0.5 구심 매개변수화로 고속 펜 획의 고리(cusp)·오버슈트를 없애고, `predicted-preview` 권위를 확정 획과 분리해 체감 지연을 1프레임 앞당겨요.",
       "Eliminates cusps and overshoot with α=0.5 parameterization while isolating predicted preview strokes from committed ink.",
     ),
     repoModules: [
@@ -392,7 +392,7 @@ export const RESEARCH_PAPERS_ARCHITECTURE: readonly ResearchPaperArchitectureCar
     status: "expanding",
     title: bi("랜덤 액세스 뉴럴 텍스처 압축(NTC) & WebGPU 타일 LRU", "Random-Access Neural Texture Compression & WebGPU Tile LRU"),
     takeaway: bi(
-      "현재 256px Dirty-Tile 128 MiB LRU 캐시와 뷰포트 컬링을 실가동 중이며, 차기 트랙으로 8K PBR·배경 텍스처의 WebGPU 뉴럴 디코드 R&D를 연계합니다.",
+      "현재 256px Dirty-Tile 128 MiB LRU 캐시와 뷰포트 컬링을 실가동 중이며, 차기 트랙으로 8K PBR·배경 텍스처의 WebGPU 뉴럴 디코드 R&D를 연계해요.",
       "Active 256px 128 MiB Dirty-Tile LRU & viewport culling today, paving the roadmap toward WebGPU random-access neural texture decoding.",
     ),
     repoModules: [
@@ -408,7 +408,7 @@ export const RESEARCH_PAPERS_ARCHITECTURE: readonly ResearchPaperArchitectureCar
     status: "current",
     title: bi("Wasm64 4 GiB+ 선형 주소 공간 & 열 압력 동적 LOD", "Wasm64 Linear Memory & Thermal Compute Pressure LOD"),
     takeaway: bi(
-      "32비트 WASM 한계를 넘는 8K 아레나·1 GiB 로컬 3D 임포트 거버너와 CPU 열 압력 4단계(`nominal→critical`) 자동 프레임 양보를 통합했습니다.",
+      "32비트 WASM 한계를 넘는 8K 아레나·1 GiB 로컬 3D 임포트 거버너와 CPU 열 압력 4단계(`nominal→critical`) 자동 프레임 양보를 통합했어요.",
       "Unlocks 8K arenas and 1 GiB local 3D imports beyond 32-bit WASM limits paired with 4-tier thermal LOD scaling.",
     ),
     repoModules: [
@@ -424,7 +424,7 @@ export const RESEARCH_PAPERS_ARCHITECTURE: readonly ResearchPaperArchitectureCar
     status: "current",
     title: bi("장시간 10,000획 GC 제로 링버퍼 & OPFS Undo 스필", "10,000-Stroke Zero-Alloc Ring Buffer & OPFS Undo Spill"),
     takeaway: bi(
-      "고정 Float32Array 링버퍼, 128타일 LRU 상한, 메모리 Undo 20단계 초과분 OPFS 스필로 장시간 드로잉에서도 프레임과 힙을 평탄하게 유지합니다.",
+      "고정 Float32Array 링버퍼, 128타일 LRU 상한, 메모리 Undo 20단계 초과분 OPFS 스필로 장시간 드로잉에서도 프레임과 힙을 평탄하게 유지해요.",
       "Combines a fixed Float32Array ring buffer, 128-tile LRU cap and 20-step OPFS Undo spill to keep long sessions flat in memory.",
     ),
     repoModules: [

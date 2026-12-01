@@ -77,7 +77,7 @@ describe("character file export", () => {
     const pending = session.freezeSettledPose();
     h.vrm = {};
     grip.ready(true);
-    await expect(pending).rejects.toThrow("캐릭터가 바뀌었습니다");
+    await expect(pending).rejects.toThrow("캐릭터가 바뀌었어요");
     expect(h.setIsCapturing).not.toHaveBeenCalledWith(true);
     session.release();
     grip.dispose();
@@ -87,13 +87,13 @@ describe("character file export", () => {
     const h = host(); const session = acquireCharacterExportSession(h, () => h);
     session.assertCurrent();
     h.captureVisualAuthorityRef.current = { identity: "edited" };
-    expect(session.assertCurrent).toThrow("캐릭터가 바뀌었습니다");
+    expect(session.assertCurrent).toThrow("캐릭터가 바뀌었어요");
     session.release();
   });
   it("rejects replacement of the model, renderer, or painted texture revision", () => {
     const h = host(); const session = acquireCharacterExportSession(h, () => h);
     h.captureRef.current.gl = {};
-    expect(session.assertCurrent).toThrow("캐릭터가 바뀌었습니다");
+    expect(session.assertCurrent).toThrow("캐릭터가 바뀌었어요");
     session.release();
   });
   it("does not release a later export after the runtime resets the operation ref", () => {
@@ -120,7 +120,7 @@ describe("character file export", () => {
     const h = host(); const session = acquireCharacterExportSession(h, () => h);
     session.cancel(); session.release();
     expect(session.signal.aborted).toBe(true);
-    expect(session.assertCurrent).toThrow("취소했습니다");
+    expect(session.assertCurrent).toThrow("취소했어요");
     expect(h.releaseVrmCaptureOperation).toHaveBeenCalledTimes(1);
     const newer = acquireCharacterExportSession(h, () => h);
     h.captureOperationRef.current = "insert";

@@ -203,7 +203,7 @@ export function scanRegionalComplianceAndBrands(
         severity: "block",
         ruleCode: `${input.region}-TM-BRAND`,
         matchedToken: rawMatch,
-        reasonKo: `실제 상표권 브랜드(${brand.canonical})가 배경·소품에 직접 노출되어 ${input.region} 출판 시 법적 분쟁 위험이 있습니다.`,
+        reasonKo: `실제 상표권 브랜드(${brand.canonical})가 배경·소품에 직접 노출되어 ${input.region} 출판 시 법적 분쟁 위험이 있어요.`,
         remediationType: "brand-parody-replace",
         remediationLabelKo: `패러디 대체 텍스트("${brand.parodySuggestion}") 또는 로고 모자이크 레이어 생성`,
         suggestedReplacementText: brand.parodySuggestion,
@@ -228,7 +228,7 @@ export function scanRegionalComplianceAndBrands(
             severity: alcEval.severity,
             ruleCode: `${input.region}-ALC-${input.targetRating.replace("+", "")}`,
             matchedToken: rawMatch,
-            reasonKo: `${COMPLIANCE_REGION_POLICIES[input.region].labelKo} ${input.targetRating} 등급 기준 주류 상표·용기 노출 제한 대상입니다.`,
+            reasonKo: `${COMPLIANCE_REGION_POLICIES[input.region].labelKo} ${input.targetRating} 등급 기준 주류 상표·용기 노출 제한 대상이에요.`,
             remediationType: alcEval.remediationType,
             remediationLabelKo: alcEval.remediationLabelKo,
             overlayLayerSpec: {
@@ -266,7 +266,7 @@ export function scanRegionalComplianceAndBrands(
         severity: evaluation.severity,
         ruleCode: `${input.region}-${rule.category.toUpperCase()}-${input.targetRating.replace("+", "")}`,
         matchedToken: rawMatch,
-        reasonKo: `${COMPLIANCE_REGION_POLICIES[input.region].labelKo} ${input.targetRating} 기준에서 '${rule.labelKo}' 항목이 탐지되었습니다.`,
+        reasonKo: `${COMPLIANCE_REGION_POLICIES[input.region].labelKo} ${input.targetRating} 기준에서 '${rule.labelKo}' 항목이 탐지됐어요.`,
         remediationType: evaluation.remediationType,
         remediationLabelKo: evaluation.remediationLabelKo,
         overlayLayerSpec: {
@@ -476,7 +476,7 @@ export function auditKoreanGrammarAndSpeechRegister(
             suggestedText: converted,
             reasonKo: `${contract.speakerName} → ${contract.listenerName} 관계(${contract.relationshipNoteKo})는 ${
               contract.expectedRegister === "honorific" ? "존댓말" : "반말"
-            }로 등록되어 있으나 ${detected === "honorific" ? "존댓말" : "반말"} 어미가 검출되었습니다.`,
+            }로 등록되어 있으나 ${detected === "honorific" ? "존댓말" : "반말"} 어미가 검출됐어요.`,
           });
           workingText = converted;
         }
@@ -584,7 +584,7 @@ export function auditEyeLineAndPropContinuity(
                 leftChar.gazeDirection,
               )})과 오른쪽 '${rightChar.characterName}'(${gazeLabelKo(
                 rightChar.gazeDirection,
-              )})의 시선이 서로 맞지 않습니다.`,
+              )})의 시선이 서로 맞지 않아요.`,
               fixSuggestionKo: "화면 왼쪽 인물은 오른쪽 시선, 오른쪽 인물은 왼쪽 시선으로 맞추세요.",
             });
           }
@@ -606,7 +606,7 @@ export function auditEyeLineAndPropContinuity(
               kind: "AXIS_180_VIOLATION",
               severity: "block",
               participantsKo: `${leftChar.characterName} ↔ ${rightChar.characterName}`,
-              reasonKo: `${prevAxis.anchorCutNumber}컷에서 설정된 180도 가상선을 넘어 ${cut.cutNumber}컷에서 두 인물의 화면 좌우 배치가 반전되었습니다.`,
+              reasonKo: `${prevAxis.anchorCutNumber}컷에서 설정된 180도 가상선을 넘어 ${cut.cutNumber}컷에서 두 인물의 화면 좌우 배치가 반전됐어요.`,
               fixSuggestionKo: `${cut.cutNumber}컷을 좌우 반전(Flip H)하거나 카메라 축 이동 중간컷을 삽입하세요.`,
             });
           }
@@ -636,7 +636,7 @@ export function auditEyeLineAndPropContinuity(
                 expectedGaze,
               )}'이어야 하나 ${cut.cutNumber}컷에서 '${gazeLabelKo(
                 speaker.gazeDirection,
-              )}'을 바라봐 180도 시선 법칙에 위배됩니다.`,
+              )}'을 바라봐 180도 시선 법칙에 위배돼요.`,
               fixSuggestionKo: `인물 시선을 '${gazeLabelKo(expectedGaze)}'으로 반전하거나 시선 전환 연출컷을 추가하세요.`,
             });
           }
@@ -665,7 +665,7 @@ export function auditEyeLineAndPropContinuity(
             severity: cutGap <= 2 ? "block" : "warn",
             reasonKo: `${prev.cutNumber}컷에서 ${handLabelKo(prev.hand)}에 들었던 '${prop.propName}'이(가) 전환 연출 없이 ${cut.cutNumber}컷에서 ${handLabelKo(
               prop.hand,
-            )}으로 급변했습니다.`,
+            )}으로 급변했어요.`,
             fixSuggestionKo: `'${prop.propName}' 소품 레이어를 ${handLabelKo(
               prev.hand,
             )}으로 교정하거나 손을 바꿔 쥐는 동작을 명시하세요.`,

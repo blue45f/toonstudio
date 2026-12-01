@@ -130,7 +130,7 @@ export function useStudioHybridDccCoplanarEdgeDissolve(input: StudioCoplanarEdge
       || (previous?.context === context && previous.computing)) return;
     if (!validSelection) {
       setDraft({ ...blank(context), status: "failed", error: studioCoplanarEdgeDissolveError(
-        new StudioCoplanarEdgeDissolveWorkspaceError("invalid-selection", "현재 원본의 공유 모서리 선택이 필요합니다.")) });
+        new StudioCoplanarEdgeDissolveWorkspaceError("invalid-selection", "현재 원본의 공유 모서리 선택이 필요해요.")) });
       return;
     }
     invalidate();
@@ -167,7 +167,7 @@ export function useStudioHybridDccCoplanarEdgeDissolve(input: StudioCoplanarEdge
     try {
       run(studioCoplanarEdgeDissolveCommandLabel(), (workspace, selection) => {
         try {
-          if (!guard()) throw new StudioCoplanarEdgeDissolveWorkspaceError("stale-context", "현재 문서·선택·요청 세대가 바뀌었습니다.");
+          if (!guard()) throw new StudioCoplanarEdgeDissolveWorkspaceError("stale-context", "현재 문서, 선택, 요청 세대가 바뀌었어요.");
           const result = commitStudioHybridDccCoplanarEdgeDissolve({ workspace, selection }, plan);
           request.expected = { stateHash: result.workspace.session.state.stateHash,
             commandCount: result.workspace.session.state.commandCount, assetId: plan.assetId, meshHash: plan.resultMeshHash };

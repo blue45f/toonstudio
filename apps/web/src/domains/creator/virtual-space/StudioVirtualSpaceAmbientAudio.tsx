@@ -322,7 +322,7 @@ export function StudioVirtualSpaceAmbientAudio({
     ) : null}
     <div className="mt-2 border-t border-line pt-2">
       <p className="text-sm font-medium">{bt("효과음", "Sound effects")}</p>
-      <p className="text-xs">{bt("발소리·오브젝트·입퇴장 소리는 이 기기에서만 나요. 가까운 동료의 소리만 들리고, 멀면 자연스럽게 작아져요.", "Footsteps, object, and join/leave sounds play only on this device. You hear nearby teammates; distance makes them fade.")}</p>
+      <p className="text-xs">{bt("발소리, 오브젝트, 입퇴장 소리는 이 기기에서만 나요. 가까운 동료의 소리만 들리고, 멀면 자연스럽게 작아져요.", "Footsteps, object, and join/leave sounds play only on this device. You hear nearby teammates; distance makes them fade.")}</p>
       <button className="mt-2 min-h-11 rounded-lg border border-line px-3 text-sm" type="button" aria-pressed={sound.effectsEnabled}
         onClick={() => updateSound({ ...sound, effectsEnabled: !sound.effectsEnabled })}>
         {sound.effectsEnabled ? bt("효과음 끄기", "Turn sound effects off") : bt("효과음 켜기", "Turn sound effects on")}

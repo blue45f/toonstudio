@@ -67,7 +67,7 @@ function BoardGraph({ board }: { readonly board: StoryworldBoard }) {
         ))}
       </svg>
       <figcaption>
-        실선은 참여·장소, 점선은 장면 의존 관계입니다. 사실의 관계는 아래 사실 카드의 주체 표기로 확인합니다.
+        실선은 참여·장소, 점선은 장면 의존 관계예요. 사실의 관계는 아래 사실 카드의 주체 표기로 확인해요.
       </figcaption>
     </figure>
   );
@@ -228,8 +228,8 @@ export function StudioStoryworldBoard({ project, onOpenData, onEditElement }: {
           <Shapes aria-hidden size={30} />
           <h2 id="storyworld-board-title">{t("studio.storyworldStatus.board.emptyElements", "아직 세계관 요소가 없어요")}</h2>
           <p>
-            인물·장면·사실을 만들면 이 자리에 요소 카드와 관계 그래프가 나타납니다.
-            요소는 ‘설정 파일’ 화면에서 직접 적거나, 저장해 둔 설정 파일을 ‘설정 불러오기’로 불러올 수 있습니다.
+            인물, 장면, 사실을 만들면 이 자리에 요소 카드와 관계 그래프가 나타나요.
+            요소는 ‘설정 파일’ 화면에서 직접 적거나, 저장해 둔 설정 파일을 ‘설정 불러오기’로 불러올 수 있어요.
           </p>
           <button className="storyworld-button storyworld-button--primary" onClick={onOpenData} type="button">
             <LayoutGrid aria-hidden size={16} />
@@ -249,7 +249,7 @@ export function StudioStoryworldBoard({ project, onOpenData, onEditElement }: {
       <div className="storyworld-panel__heading">
         <div>
           <h2 id="storyworld-board-title">세계관 보드</h2>
-          <p>설정에 적힌 인물·장면·장소·사실 {board.elementCount}개와 그 관계를 한눈에 봅니다.</p>
+          <p>설정에 적힌 인물, 장면, 장소, 사실 {board.elementCount}개와 그 관계를 한 화면에서 봐요.</p>
         </div>
         <span className="storyworld-board__relations">관계 {board.relations.length}개</span>
       </div>
@@ -264,7 +264,7 @@ export function StudioStoryworldBoard({ project, onOpenData, onEditElement }: {
 
       <BoardGraph board={board} />
       {board.graphOmission === "too-large" ? (
-        <p className="storyworld-board-note">요소가 많아 관계 그래프는 접었습니다. 관계는 아래 카드의 표기로 확인하세요.</p>
+        <p className="storyworld-board-note">요소가 많아 관계 그래프는 접었어요. 관계는 아래 카드의 표기로 확인하세요.</p>
       ) : null}
 
       <div className="storyworld-board-groups">

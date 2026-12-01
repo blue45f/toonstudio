@@ -44,7 +44,7 @@ describe("resolveStudioBg3dInsertBackgroundMode", () => {
     expect(resolveStudioBg3dInsertBackgroundMode({ transparent: 1 })).toMatchObject({
       ok: false,
       code: "invalid-transparent",
-      reason: "3D 삽입 투명 배경 설정이 올바르지 않습니다.",
+      reason: "3D 삽입 투명 배경 설정이 올바르지 않아요.",
     });
     expect(resolveStudioBg3dInsertBackgroundMode({ transparent: "true" })).toMatchObject({
       ok: false,
@@ -55,7 +55,7 @@ describe("resolveStudioBg3dInsertBackgroundMode", () => {
     ).toMatchObject({
       ok: false,
       code: "invalid-clear-color",
-      reason: "3D 삽입 배경 색상이 올바르지 않습니다.",
+      reason: "3D 삽입 배경 색상이 올바르지 않아요.",
     });
     expect(resolveStudioBg3dInsertBackgroundMode(null as never)).toMatchObject({
       ok: false,
@@ -102,7 +102,7 @@ describe("resolveStudioBg3dInsertBackgroundFromDocument", () => {
     ).toMatchObject({
       ok: false,
       code: "invalid-background-mode",
-      reason: "3D 삽입 배경 모드가 올바르지 않습니다.",
+      reason: "3D 삽입 배경 모드가 올바르지 않아요.",
     });
   });
 });

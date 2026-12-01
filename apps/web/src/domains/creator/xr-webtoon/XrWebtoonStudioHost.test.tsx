@@ -128,7 +128,7 @@ describe("XrWebtoonStudioHost", () => {
     fireEvent.click(screen.getByRole("button", { name: "웹툰 컷으로 만들기" }));
     await waitFor(() => expect(presenter.captureCut).toHaveBeenCalledTimes(1));
     await waitFor(() =>
-      expect(screen.getByText(/렌더가 끝났습니다/)).toBeTruthy(),
+      expect(screen.getByText(/렌더가 끝났어요/)).toBeTruthy(),
     );
     const anchor = document.querySelector("a[download]") as HTMLAnchorElement | null;
     expect(clickSpy).toHaveBeenCalled();

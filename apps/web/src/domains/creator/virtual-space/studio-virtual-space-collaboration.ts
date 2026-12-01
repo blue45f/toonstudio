@@ -473,7 +473,7 @@ export function followModeCopy(
     case "reconnecting":
       return { ko: "리더를 다시 찾는 중…", en: "Looking for the leader…" };
     case "leader-left":
-      return { ko: "리더가 자리를 떠났습니다. 다른 팀원을 선택하세요.", en: "The leader has left. Choose another teammate." };
+      return { ko: "리더가 자리를 떠났어요. 다른 팀원을 선택하세요.", en: "The leader has left. Choose another teammate." };
     case "idle":
     default:
       return { ko: "", en: "" };

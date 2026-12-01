@@ -135,12 +135,12 @@ describe("StudioBg3dMeasurementPanel", () => {
     expect(props.onDocumentChange).toHaveBeenLastCalledWith(expect.objectContaining({
       guides: [],
     }), props.document);
-    expect(screen.getByLabelText("측정 가이드 알림").textContent).toContain("삭제했습니다");
+    expect(screen.getByLabelText("측정 가이드 알림").textContent).toContain("삭제했어요");
   });
 
   it("장면 명령이 저장을 거부하면 성공 안내를 표시하지 않는다", () => {
     const onDocumentChange = vi.fn((): StudioBg3dMeasurementCommandResult => ({
-      ok: false, code: "document-rejected", messageKo: "저장할 수 없습니다.",
+      ok: false, code: "document-rejected", messageKo: "저장할 수 없어요.",
     }));
     const { props } = renderPanel({ onDocumentChange });
     fireEvent.click(screen.getByRole("button", { name: "현재 측정을 영구 가이드로 고정" }));
@@ -148,13 +148,13 @@ describe("StudioBg3dMeasurementPanel", () => {
       guides: [expect.objectContaining({ id: "measure-guide-0001" })],
     }), props.document);
     expect(screen.getByLabelText("측정 가이드 알림").textContent).toContain("손실 없이 저장할 수 없어");
-    expect(screen.getByLabelText("측정 가이드 알림").textContent).not.toContain("고정했습니다");
+    expect(screen.getByLabelText("측정 가이드 알림").textContent).not.toContain("고정했어요");
     expect(props.document.guides).toEqual([]);
   });
 
   it("오래된 화면의 단위 변경 거부를 현재 상태 재시도 안내로 표시한다", () => {
     const onDocumentChange = vi.fn((): StudioBg3dMeasurementCommandResult => ({
-      ok: false, code: "source-changed", messageKo: "원본이 바뀌었습니다.",
+      ok: false, code: "source-changed", messageKo: "원본이 바뀌었어요.",
     }));
     const { props } = renderPanel({ onDocumentChange });
     fireEvent.click(screen.getByRole("radio", { name: "m" }));

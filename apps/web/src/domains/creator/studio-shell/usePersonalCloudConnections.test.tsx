@@ -237,7 +237,7 @@ describe("usePersonalCloudConnections", () => {
       await result.current.reload();
     });
     expect(result.current.loading).toBe(false);
-    expect(result.current.error).toBe("개인 저장소 연결 상태를 확인하지 못했습니다.");
+    expect(result.current.error).toBe("개인 저장소 연결 상태를 확인하지 못했어요.");
 
     cloudMocks.listPersonalCloudConnections.mockRejectedValueOnce(new Error("오".repeat(600)));
     await act(async () => {
@@ -266,7 +266,7 @@ describe("usePersonalCloudConnections", () => {
     await act(async () => {
       await result.current.disconnect("onedrive");
     });
-    expect(result.current.error).toBe("개인 저장소 연결을 해제하지 못했습니다.");
+    expect(result.current.error).toBe("개인 저장소 연결을 해제하지 못했어요.");
     expect(result.current.busyProvider).toBeNull();
     expect(result.current.connections).toEqual(recovered);
   });

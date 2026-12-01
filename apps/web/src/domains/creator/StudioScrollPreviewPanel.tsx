@@ -185,7 +185,7 @@ function RhythmSummaryCard({
         </div>
         {analysis.insights.length === 0 ? (
           <p className="rounded-lg border border-dashed border-line px-2.5 py-3 text-[0.68rem] leading-4 text-fg-3">
-            {r3c07StatusText("studio.panelStatus.r3c07.scrollPreview.noIssues", "현재 분석 예산 안에서 큰 리듬 문제를 찾지 못했습니다.")}
+            {r3c07StatusText("studio.panelStatus.r3c07.scrollPreview.noIssues", "현재 분석 예산 안에서 큰 리듬 문제를 찾지 못했어요.")}
           </p>
         ) : (
           analysis.insights.slice(0, 5).map((insight, index) => {

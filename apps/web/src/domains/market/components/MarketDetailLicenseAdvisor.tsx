@@ -110,7 +110,7 @@ export function MarketDetailLicenseAdvisor({
         </h2>
         <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
           {t(
-            "제공자가 안내한 이용 조건과 호환 정보입니다. 작업에 적용하기 전에 세부 조건을 확인하세요.",
+            "제공자가 안내한 이용 조건과 호환 정보예요. 작업에 적용하기 전에 세부 조건을 확인하세요.",
             "These usage terms and compatibility details are provided by the publisher. Check the conditions before using the material in your work.",
           )}
         </p>
@@ -161,7 +161,7 @@ export function MarketDetailLicenseAdvisor({
             </p>
             <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">
               {t(
-                "배급자 manifest의 공개값이며 ToonStudio의 독립 감정이나 보증 배지가 아닙니다.",
+                "배급자 manifest의 공개값이며 ToonStudio의 독립 감정이나 보증 배지가 아니에요.",
                 "Publisher-declared manifest disclosure, not an independent legal certification.",
               )}
             </p>
@@ -200,7 +200,7 @@ export function MarketDetailLicenseAdvisor({
             ) : (
               <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">
                 {t(
-                  "배급자가 원본 제작자로 선언한 릴리스입니다.",
+                  "배급자가 원본 제작자로 선언한 릴리스예요.",
                   "Release declared as authored by the publisher.",
                 )}
               </p>
@@ -338,11 +338,11 @@ export function MarketDetailLicenseAdvisor({
               {compliance.isCompliant
                 ? !commercialAllowed
                   ? t(
-                      "인원·재배포 위반은 없으나 CC BY-NC 사용권이므로 비상업 작품에만 사용할 수 있습니다.",
+                      "인원·재배포 위반은 없으나 CC BY-NC 사용권이므로 비상업 작품에만 사용할 수 있어요.",
                       "Seat count is valid, but CC BY-NC restricts usage to non-commercial works.",
                     )
                   : t(
-                      "선택한 작업 인원 및 사용 범위 기준에 부합합니다.",
+                      "선택한 작업 인원 및 사용 범위 기준에 부합해요.",
                       "Complies with the selected seat count and usage scope.",
                     )
                 : compliance.violationReason}

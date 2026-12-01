@@ -366,7 +366,7 @@ export function StudioBg3dBlenderFantasyWebtoonPanel({
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-3 py-2.5">
         <div className="inline-flex items-center gap-2 text-sm font-semibold text-fg">
           <SlidersHorizontal size={16} strokeWidth={1.5} className="shrink-0 text-fg-2" aria-hidden />
-          <span>ToonStudio 3D 장면·선화·룩데브 작업대</span>
+          <span>ToonStudio 3D 장면, 선화, 룩데브 작업대</span>
         </div>
         <span data-testid="bg3d-blender-summary-badge" className="rounded-md border border-line bg-raised px-2.5 py-1 font-mono text-xs font-medium tabular-nums text-fg-2">
           웹툰 조명 시인성 {lightingEvaluation.webtoonReadabilityGrade} · 어검 {weaponSolveResult.blades.length}자루 · 몬스터 체인 {monsterSolveResult.solvedLimbs.length}개 · 군단 {crowdResult.totalAgents}기 (VRAM -{crowdResult.vramReductionPercent}%)
@@ -377,7 +377,7 @@ export function StudioBg3dBlenderFantasyWebtoonPanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-2 text-xs font-semibold text-fg">
             <Flame size={16} strokeWidth={1.5} className="shrink-0 text-fg-2" aria-hidden />
-            1. 장면 조명·배광·색온도·볼륨 설정
+            1. 장면 조명, 배광, 색온도, 볼륨 설정
           </span>
           <span data-testid="bg3d-blender-lighting-readout" className="font-mono text-xs tabular-nums text-fg-2">
             합성 조도 {lightingEvaluation.combinedDiffuseHex} · 림 {lightingEvaluation.combinedRimIntensity} · 볼륨 {lightingEvaluation.combinedVolumetricGlow} · 대비율 {lightingEvaluation.contrastRatio}:1 ({lightingEvaluation.webtoonReadabilityGrade}등급)

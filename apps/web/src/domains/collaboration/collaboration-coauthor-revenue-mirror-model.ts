@@ -114,7 +114,7 @@ export function evaluateCoauthorRevenueMirror(
   }));
 
   const statusSummaryKo = !allocationBalanced
-    ? `배터리 지분 불일치 경고: 연재 RS 합계(${totalSharePct}%) 및 2차 판권 합계(${totalSecondaryRightsPct}%)가 각각 정확히 100%여야 Monday.com 미러 원장에 게시됩니다.`
+    ? `배터리 지분 불일치 경고: 연재 RS 합계(${totalSharePct}%) 및 2차 판권 합계(${totalSecondaryRightsPct}%)가 각각 정확히 100%여야 Monday.com 미러 원장에 게시돼요.`
     : `포스타입·Monday.com 공동창작 RS 원장 정합성 통과 (100% 배분 완료 · 미러 컬럼 ${mirroredLaneCount}/4개 동기화 · 월 배분 가능 순수익 ${netDistributableKrw.toLocaleString("ko-KR")}원)`;
 
   const statusSummaryEn = !allocationBalanced

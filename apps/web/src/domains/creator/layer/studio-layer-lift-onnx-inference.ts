@@ -50,7 +50,7 @@ function rasterizeWithCanvas(
   sourceCanvas.width = input.width;
   sourceCanvas.height = input.height;
   const sourceContext = sourceCanvas.getContext("2d");
-  if (!sourceContext) throw new Error("캔버스를 만들 수 없습니다.");
+  if (!sourceContext) throw new Error("캔버스를 만들 수 없어요.");
   const imageData = new ImageData(
     new Uint8ClampedArray(input.rgba),
     input.width,
@@ -64,16 +64,16 @@ function rasterizeWithCanvas(
   const modelContext = modelCanvas.getContext("2d", {
     willReadFrequently: true,
   });
-  if (!modelContext) throw new Error("캔버스를 만들 수 없습니다.");
+  if (!modelContext) throw new Error("캔버스를 만들 수 없어요.");
   modelContext.drawImage(sourceCanvas, 0, 0, inputSize, inputSize);
   return modelContext.getImageData(0, 0, inputSize, inputSize).data;
 }
 
 function createAbortError(): Error {
   if (typeof DOMException === "function") {
-    return new DOMException("레이어 리프트를 취소했습니다.", "AbortError");
+    return new DOMException("레이어 리프트를 취소했어요.", "AbortError");
   }
-  const error = new Error("레이어 리프트를 취소했습니다.");
+  const error = new Error("레이어 리프트를 취소했어요.");
   error.name = "AbortError";
   return error;
 }

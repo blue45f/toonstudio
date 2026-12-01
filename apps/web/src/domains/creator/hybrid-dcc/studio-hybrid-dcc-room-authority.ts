@@ -78,7 +78,7 @@ function safeInstanceId(value: string): string {
     .replace(/[^A-Za-z0-9_-]+/gu, "-")
     .replace(/^-+|-+$/gu, "")
     .slice(0, STUDIO_HYBRID_DCC_ROOM_AUTHORITY_LIMITS.maxInstanceIdCodeUnits);
-  if (!normalized) throw new Error("방 인스턴스 ID가 올바르지 않습니다.");
+  if (!normalized) throw new Error("방 인스턴스 ID가 올바르지 않아요.");
   return normalized;
 }
 
@@ -277,7 +277,7 @@ function meshForPart(part: StudioBg3dRoomPart): StudioEditableMesh {
   if (part.kind === "plane") return PLANE_AUTHORITY_MESH;
   if (part.kind === "pyramid") return PYRAMID_AUTHORITY_MESH;
   if (part.kind === "triangularPrism") return TRIANGULAR_PRISM_AUTHORITY_MESH;
-  throw new Error(`Hybrid DCC에서 아직 편집할 수 없는 방 파츠입니다: ${part.kind}`);
+  throw new Error(`Hybrid DCC에서 아직 편집할 수 없는 방 파츠예요: ${part.kind}`);
 }
 
 function semanticKind(part: StudioBg3dRoomPart): StudioHybridDccRoomAuthorityAsset["semanticKind"] {
@@ -361,7 +361,7 @@ function buildFromSpec(
   const spec = clampStudioBg3dRoomSpec(rawSpec);
   const parts = buildStudioBg3dRoomParts(spec);
   if (parts.length === 0 || parts.length > STUDIO_HYBRID_DCC_ROOM_AUTHORITY_LIMITS.maxParts) {
-    throw new Error(`방 파츠 수가 안전 범위를 벗어났습니다: ${parts.length}`);
+    throw new Error(`방 파츠 수가 안전 범위를 벗어났어요: ${parts.length}`);
   }
   const assets = parts.map((part, index): StudioHybridDccRoomAuthorityAsset => {
     const color = part.color.toLowerCase() as `#${string}`;
@@ -421,6 +421,6 @@ export function buildStudioHybridDccRoomPresetAuthority(
   instanceId = presetId,
 ): StudioHybridDccRoomAuthorityBuild {
   const preset = getStudioBg3dRoomPreset(presetId);
-  if (!preset) throw new Error(`알 수 없는 방 프리셋입니다: ${presetId}`);
+  if (!preset) throw new Error(`알 수 없는 방 프리셋이에요: ${presetId}`);
   return buildFromSpec(preset.spec, instanceId, preset.id);
 }

@@ -77,15 +77,15 @@ export function StudioCompanionWindowManager({ disabled, onOpenSurface, getOpenS
     if (success) setOpened((previous) => ({ ...previous, [surface]: previous[surface] ?? profile.openMode }));
     setNotice({ error: !success, text: success
       ? profile.openMode === "tab"
-        ? r45CreatorStatusText("r45cat1.creator.companionManager.openedTab", { label }, "{label} 탭을 열거나 앞으로 가져오도록 요청했습니다.")
-        : r45CreatorStatusText("r45cat1.creator.companionManager.openedWindow", { label }, "{label} 창을 열거나 앞으로 가져오도록 요청했습니다.")
+        ? r45CreatorStatusText("r45cat1.creator.companionManager.openedTab", { label }, "{label} 탭을 열거나 앞으로 가져오도록 요청했어요.")
+        : r45CreatorStatusText("r45cat1.creator.companionManager.openedWindow", { label }, "{label} 창을 열거나 앞으로 가져오도록 요청했어요.")
       : `${studioCompanionPopupGuidance().text}${r3c07StatusText("studio.panelStatus.r3c07.companionManager.popupRetrySuffix", " 새 탭 방식으로 바꾸거나 다시 시도해 주세요.")}` });
   }
   function closeSurface(surface: DedicatedCompanionSurface) {
     const closed = onCloseSurface?.(surface) ?? false;
     if (closed) setOpened((previous) => { const next = { ...previous }; delete next[surface]; return next; });
     setNotice({ error: !closed, text: closed ? "보조 화면을 닫았습니다. 원고는 기본 편집기에 그대로 있습니다."
-      : r3c07StatusText("studio.panelStatus.r3c07.companionManager.closeFailed", "창을 닫을 수 없습니다. 직접 닫아 주세요. 다른 페이지로 이동한 창은 닫지 않습니다.") });
+      : r3c07StatusText("studio.panelStatus.r3c07.companionManager.closeFailed", "창을 닫을 수 없어요. 직접 닫아 주세요. 다른 페이지로 이동한 창은 닫지 않아요.") });
   }
   function togglePin(surface: DedicatedCompanionSurface) {
     changeProfile({ ...profile, pinnedSurfaces: profile.pinnedSurfaces.includes(surface)

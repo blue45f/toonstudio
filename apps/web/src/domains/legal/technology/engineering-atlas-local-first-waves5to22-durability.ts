@@ -11,7 +11,7 @@ export const ENGINEERING_ATLAS_LOCAL_FIRST_WAVES5TO22_DURABILITY: readonly Engin
     category: "local-first",
     name: "Waves 5·6·10·11 OPFS mmap · FastCDC · Reed-Solomon · .tsarc",
     title: t(
-      "Waves 5·6·10·11 OPFS 64KiB 페이저 · FastCDC 델타 · GF(256) 복구 & .tsarc 카트리지",
+      "웨이브 5, 6, 10, 11: OPFS 64KiB 페이저, FastCDC 델타, GF(256) 복구, .tsarc 카트리지",
       "Waves 5·6·10·11 OPFS 64 KiB pager, FastCDC delta, GF(256) Reed-Solomon & .tsarc",
     ),
     status: "experimental",
@@ -25,11 +25,11 @@ export const ENGINEERING_ATLAS_LOCAL_FIRST_WAVES5TO22_DURABILITY: readonly Engin
         "Re-serializing multi-hundred-MB manuscripts on every save stalls I/O, fixed-size chunking invalidates all trailing hashes on byte insertions, and long-term creator archives require resilience against partial media loss.",
       ),
       t(
-        "Wave 5 mmap-multiqueue-autoscaler.ts 는 OPFS SyncAccessHandle 위에 64KiB 정렬 가상 윈도와 인접 더티 구간 병합 플러시를 구현하고, Wave 6 cdc-rabinkarp-delta-pack.ts 는 Gear/Rabin-Karp 롤링 해시 콘텐츠 정의 청킹(CDC)으로 바이트 이동에도 변하지 않는 델타 패치를 생성합니다.",
+        "Wave 5 mmap-multiqueue-autoscaler.ts는 OPFS SyncAccessHandle 위에 64KiB 정렬 가상 윈도와 인접 더티 구간 병합 플러시를 구현하고, Wave 6 cdc-rabinkarp-delta-pack.ts는 Gear/Rabin-Karp 롤링 해시 콘텐츠 정의 청킹(CDC)으로 바이트 이동에도 변하지 않는 델타 패치를 생성합니다.",
         "Wave 5 maps 64 KiB aligned virtual windows with coalesced dirty flushes over OPFS SyncAccessHandle, while Wave 6 builds shift-resistant binary delta patches via Gear/Rabin-Karp content-defined chunking.",
       ),
       t(
-        "Wave 10 reed-solomon-visual-recovery.ts 의 GF(256)(원시 다항식 0x11d) 코시 조직적 행렬·벌레캠프-매시 복구 키트와 Wave 11 lufs-mastering-tsarc-archive.ts 의 SHA-256 머클 포함 증명 기반 10년 장기 보존용 .tsarc 카트리지까지 초기 번들 0B로 검증했습니다(Current: 단위 검증 완료, Target: 프로젝트 백업·장기 보관 내보내기 연동).",
+        "Wave 10 reed-solomon-visual-recovery.ts의 GF(256)(원시 다항식 0x11d) 코시 조직적 행렬·벌레캠프-매시 복구 키트와 Wave 11 lufs-mastering-tsarc-archive.ts의 SHA-256 머클 포함 증명 기반 10년 장기 보존용 .tsarc 카트리지까지 초기 번들 0B로 검증했습니다(Current: 단위 검증 완료, Target: 프로젝트 백업·장기 보관 내보내기 연동).",
         "Wave 10 adds GF(256) (0x11d) Cauchy systematic Reed-Solomon shard recovery for brushes, OKLCH palettes and keys, paired with Wave 11 Merkle-verified .tsarc archival cartridges at 0 B eager impact (Current: unit-verified; Target: backup & archival export wiring).",
       ),
     ],
@@ -62,7 +62,7 @@ export const ENGINEERING_ATLAS_LOCAL_FIRST_WAVES5TO22_DURABILITY: readonly Engin
       {
         feature: t("OPFS 64KiB 가상 윈도 페이저 & 콘텐츠 정의(CDC) 회차 델타 패커", "OPFS 64 KiB mmap pager & content-defined (CDC) episode delta packer"),
         role: t(
-          "워커 동기 파일 핸들 위에서 64KiB 페이지 캐시·더티 병합 쓰기와 바이트 삽입 내성 리비전 차분 압축을 수행합니다.",
+          "워커 동기 파일 핸들 위에서 64KiB 페이지 캐시·더티 병합 쓰기와 바이트 삽입 내성 리비전 차분 압축을 합니다.",
           "Manages 64 KiB page windows with coalesced writes and shift-resilient rolling-hash delta patches.",
         ),
         paths: [
@@ -74,7 +74,7 @@ export const ENGINEERING_ATLAS_LOCAL_FIRST_WAVES5TO22_DURABILITY: readonly Engin
       {
         feature: t("GF(256) 리드-솔로몬 오프라인 시드 복구 & .tsarc 아카이브 카트리지", "GF(256) Reed-Solomon seed recovery & .tsarc archival cartridge"),
         role: t(
-          "브러시·팔레트·서명키 지문을 다중 패리티 샤드로 분산 보호하고 머클 루트 기반 .tsarc 장기 보관 본을 검증합니다.",
+          "브러시, 팔레트, 서명키 지문을 다중 패리티 샤드로 분산 보호하고 머클 루트 기반 .tsarc 장기 보관 본을 검증합니다.",
           "Protects creator seeds via Cauchy Reed-Solomon parity shards and packs Merkle-verified .tsarc cartridges.",
         ),
         paths: [
@@ -94,14 +94,14 @@ export const ENGINEERING_ATLAS_LOCAL_FIRST_WAVES5TO22_DURABILITY: readonly Engin
           ["  for (let bit = 0; bit < 8; bit += 1) {"],
           ["    if ((b & 1) !== 0) prod ^= a;"],
           ["    const carry = a & 0x80;"],
-          ["    a = ((a << 1) & 0xff) ^ (carry !== 0 ? 0x1d : 0);", "최상위 비트 넘침 시 x^8 + x^4 + x^3 + x^2 + 1 로 환원", "reduce modulo 0x11d on high-bit overflow"],
+          ["    a = ((a << 1) & 0xff) ^ (carry !== 0 ? 0x1d : 0);", "최상위 비트 넘침 시 x^8 + x^4 + x^3 + x^2 + 1로 환원", "reduce modulo 0x11d on high-bit overflow"],
           ["    b >>>= 1;"],
           ["  }"],
           ["  return prod;"],
           ["}"],
         ]),
         explain: t(
-          "reed-solomon-visual-recovery.ts 는 이 유한체 연산 위에서 코시(Cauchy) 행렬 역행렬을 구해 일부 백업 QR/텍스트 샤드가 유실되거나 깨져도 원본을 비트 단위로 되살립니다.",
+          "reed-solomon-visual-recovery.ts는 이 유한체 연산 위에서 코시(Cauchy) 행렬 역행렬을 구해 일부 백업 QR/텍스트 샤드가 유실되거나 깨져도 원본을 비트 단위로 되살립니다.",
           "reed-solomon-visual-recovery.ts inverts Cauchy submatrices over GF(256) to reconstruct exact bytes from surviving backup shards.",
         ),
         source: "apps/web/src/domains/creator/wasm64-wave10-omega/reed-solomon-visual-recovery.ts",
@@ -134,7 +134,7 @@ export const ENGINEERING_ATLAS_LOCAL_FIRST_WAVES5TO22_DURABILITY: readonly Engin
       ),
       questions: [
         {
-          question: t("브라우저 OPFS 데이터만으로 영구 백업을 대신할 수 있나요?", "Does OPFS alone replace external backups?"),
+          question: t("브라우저 OPFS 데이터만으로 영구 백업을 대신할 수 있습니까?", "Does OPFS alone replace external backups?"),
           answer: t(
             "아닙니다. 브라우저 프로필 초기화나 기기 고장 시 OPFS도 함께 지워질 수 있으므로, .tsarc 카트리지와 리드-솔로몬 복구 샤드를 외부 디스크나 개인 클라우드로 내보내도록 안내합니다.",
             "No. Clearing a browser profile or losing a device wipes OPFS too, so .tsarc cartridges and Reed-Solomon shards are designed for external export.",
@@ -168,11 +168,11 @@ export const ENGINEERING_ATLAS_LOCAL_FIRST_WAVES5TO22_DURABILITY: readonly Engin
         "Large local tile volumes kept over months risk silent bit-rot or torn writes after crashes, yet scanning an entire project mid-stroke would stall 60/120 Hz pen responsiveness.",
       ),
       t(
-        "opfs-merkle-scrubber.ts 는 리프(0x00 접두사)와 내부 노드(0x01 접두사) 도메인을 분리한 RFC 6962 호환 SHA-256 이진 머클 트리를 구축하고, 유휴 콜백마다 엄격한 시간 예산(기본 1.5ms · 하드 상한 2.0ms) 안에서 라운드-로빈으로 타일을 조금씩 대조합니다.",
+        "opfs-merkle-scrubber.ts는 리프(0x00 접두사)와 내부 노드(0x01 접두사) 도메인을 분리한 RFC 6962 호환 SHA-256 이진 머클 트리를 구축하고, 유휴 콜백마다 엄격한 시간 예산(기본 1.5ms · 하드 상한 2.0ms) 안에서 라운드-로빈으로 타일을 조금씩 대조합니다.",
         "opfs-merkle-scrubber.ts builds domain-separated RFC 6962 SHA-256 binary Merkle trees (0x00 leaf / 0x01 node prefixes) and scrubs tiles round-robin inside a strict <=2.0 ms idle-tick budget.",
       ),
       t(
-        "해시 불일치(비트 반전·영점화·절단)가 발견되면 1차로 커밋된 이중 저널 복제본에서, 2차로 동일 스트라이프의 형제 타일들과 XOR 패리티 블록 결합으로 바이트를 재구성한 뒤 루트 해시 일치까지 재검증하고 원자적으로 되써 넣습니다(Current: 단위 검증 완료·0B 번들, Target: 백그라운드 스토리지 헬스 워커 연동).",
+        "해시 불일치(비트 반전, 영점화, 절단)가 발견되면 1차로 커밋된 이중 저널 복제본에서, 2차로 동일 스트라이프의 형제 타일들과 XOR 패리티 블록 결합으로 바이트를 재구성한 뒤 루트 해시 일치까지 재검증하고 원자적으로 되써 넣습니다(Current: 단위 검증 완료·0B 번들, Target: 백그라운드 스토리지 헬스 워커 연동).",
         "When bit-flip, zero-fill or truncation is detected, the scrubber heals the tile first from a verified journal replica or second via sibling XOR stripe parity, re-verifies the Merkle leaf, and atomically writes it back (Current: unit-verified; Target: storage health worker wiring).",
       ),
     ],
@@ -271,7 +271,7 @@ export const ENGINEERING_ATLAS_LOCAL_FIRST_WAVES5TO22_DURABILITY: readonly Engin
       ),
       questions: [
         {
-          question: t("한 스트라이프에서 두 개 이상의 타일이 동시에 깨지면 어떻게 처리하나요?", "What happens if two tiles in the same XOR stripe corrupt at once?"),
+          question: t("한 스트라이프에서 두 개 이상의 타일이 동시에 깨지면 어떻게 처리합니까?", "What happens if two tiles in the same XOR stripe corrupt at once?"),
           answer: t(
             "단일 XOR 패리티로 복원한 결과의 SHA-256 리프 해시가 원래 머클 해시와 일치하지 않으므로 잘못된 덮어쓰기를 즉시 중단하고 unrecoverable 사건으로 정직하게 격리·보고합니다.",
             "The recomputed SHA-256 leaf digest fails the Merkle check, so writeback is aborted and an explicit unrecoverable incident is reported.",

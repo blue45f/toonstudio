@@ -350,17 +350,17 @@ export function StudioToonAutomationWorkspace({
       maxSegmentChars: 64,
       onEnd: () => {
         speechSessionRef.current = null;
-        setNotice(frozenStatus5Text("studio.frozenStatus5.automation.reviewDone", "자연스러운 호흡으로 음성 검수를 마쳤습니다."));
+        setNotice(frozenStatus5Text("studio.frozenStatus5.automation.reviewDone", "자연스러운 호흡으로 음성 검수를 마쳤어요."));
       },
       onError: () => {
         speechSessionRef.current = null;
-        setNotice(frozenStatus5Text("studio.frozenStatus5.automation.reviewPlayFailed", "이 브라우저에서 음성 검수를 재생하지 못했습니다."));
+        setNotice(frozenStatus5Text("studio.frozenStatus5.automation.reviewPlayFailed", "이 브라우저에서 음성 검수를 재생하지 못했어요."));
       },
     });
     speechSessionRef.current = session;
     setNotice(session
-      ? "별도 과금 없는 시스템 음성으로 발음·호흡을 보정해 대본 일부를 검수합니다."
-      : frozenStatus5Text("studio.frozenStatus5.automation.reviewUnavailable", "이 브라우저에서는 음성 검수를 사용할 수 없습니다."));
+      ? "별도 과금 없는 시스템 음성으로 발음·호흡을 보정해 대본 일부를 검수해요."
+      : frozenStatus5Text("studio.frozenStatus5.automation.reviewUnavailable", "이 브라우저에서는 음성 검수를 사용할 수 없어요."));
   };
 
   const fillAnimationPrompts = () => {
@@ -386,7 +386,7 @@ export function StudioToonAutomationWorkspace({
     const next = [
       ...document.animation.segments,
       {
-        id: `shot-${createSecureRandomUuid("안전한 애니메이션 구간 ID를 만들 수 없습니다.")}`,
+        id: `shot-${createSecureRandomUuid("안전한 애니메이션 구간 ID를 만들 수 없어요.")}`,
         label: `장면 ${document.animation.segments.length + 1}`,
         startMs: 0,
         endMs: STUDIO_TOON_AUTOMATION_TARGET_DURATION_MS,
@@ -433,7 +433,7 @@ export function StudioToonAutomationWorkspace({
             </p>
             <h2 className="text-lg font-black tracking-tight">웹툰·30초 애니메이션 통합 제작</h2>
             <p className="mt-1 text-xs leading-relaxed text-fg-3">
-              대본, 캐릭터 3면 기준, 프롬프트 규칙, 말풍선·나레이션, 음성·BGM과 애니메이션 구간을 한 세션 revision으로 관리합니다.
+              대본, 캐릭터 3면 기준, 프롬프트 규칙, 말풍선·나레이션, 음성·BGM과 애니메이션 구간을 한 세션 revision으로 관리해요.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -512,7 +512,7 @@ export function StudioToonAutomationWorkspace({
                 <div className="flex flex-wrap items-start gap-2">
                   <div>
                     <h3 className="text-sm font-black">제작 준비 상태</h3>
-                    <p className="mt-1 text-xs text-fg-3">비어 있는 항목은 저장되지만 최종 생성 전 체크리스트에서 차단됩니다.</p>
+                    <p className="mt-1 text-xs text-fg-3">비어 있는 항목은 저장되지만 최종 생성 전 체크리스트에서 차단돼요.</p>
                   </div>
                   <button type="button" className={cn(PRIMARY, "ml-auto")} onClick={onOpenDirector}>
                     <Sparkles size={14} aria-hidden /> 컷 구성·이미지 제작
@@ -538,7 +538,7 @@ export function StudioToonAutomationWorkspace({
                   <ImageIcon size={16} className="text-accent" aria-hidden />
                   <div>
                     <h3 className="text-sm font-black">시나리오 참조 이미지</h3>
-                    <p className="text-[0.66rem] text-fg-3">Studio 자산 ID를 최대 {STUDIO_TOON_AUTOMATION_MAX_SCENARIO_REFERENCES}개 연결합니다. 실제 이미지 bytes는 세션 JSON에 넣지 않습니다.</p>
+                    <p className="text-[0.66rem] text-fg-3">Studio 자산 ID를 최대 {STUDIO_TOON_AUTOMATION_MAX_SCENARIO_REFERENCES}개 연결해요. 실제 이미지 bytes는 세션 JSON에 넣지 않아요.</p>
                   </div>
                 </div>
                 <div className="mt-3 flex gap-2">
@@ -589,7 +589,7 @@ export function StudioToonAutomationWorkspace({
 
               <section className={CARD}>
                 <h3 className="text-sm font-black">실제 제작 공간 연결</h3>
-                <p className="mt-1 text-xs text-fg-3">설정 문서만 흉내 내지 않고 기존 Studio의 편집·캐릭터·애니매틱 엔진으로 이어집니다.</p>
+                <p className="mt-1 text-xs text-fg-3">설정 문서만 흉내 내지 않고 기존 Studio의 편집, 캐릭터, 애니매틱 엔진으로 이어져요.</p>
                 <div className="mt-3 grid gap-2 sm:grid-cols-3">
                   <button type="button" className={BUTTON} onClick={() => onOpenSurface("comic")}>
                     웹툰 편집기 열기
@@ -625,7 +625,7 @@ export function StudioToonAutomationWorkspace({
                 <div className="flex flex-wrap items-start gap-2">
                   <div>
                     <h3 className="text-sm font-black">캐릭터 후보 → 기준 3면 → 음성</h3>
-                    <p className="mt-1 text-xs text-fg-3">후보 갤러리에서 선택한 뒤 캐릭터, 스타일 1, 스타일 2 기준을 고정하고 화자 음성을 연결합니다.</p>
+                    <p className="mt-1 text-xs text-fg-3">후보 갤러리에서 선택한 뒤 캐릭터, 스타일 1, 스타일 2 기준을 고정하고 화자 음성을 연결해요.</p>
                   </div>
                   <button type="button" className={cn(PRIMARY, "ml-auto")} onClick={addCharacter} disabled={disabled || document.characters.length >= STUDIO_TOON_AUTOMATION_MAX_CHARACTERS}>
                     <Plus size={14} aria-hidden /> 캐릭터 추가
@@ -670,7 +670,7 @@ export function StudioToonAutomationWorkspace({
                     </label>
                   </div>
                   <label className="mt-3 block text-xs font-semibold text-fg-2">
-                    외형·의상·표정·식별 특징
+                    외형, 의상, 표정, 식별 특징
                     <textarea
                       value={character.description}
                       onChange={(event) => updateCharacter(character.id, (current) => patchCharacter(current, { description: event.target.value.slice(0, 4_000) }))}
@@ -750,8 +750,8 @@ export function StudioToonAutomationWorkspace({
               {document.characters.length === 0 ? (
                 <section className="rounded-2xl border border-dashed border-line p-10 text-center">
                   <UserRound size={28} className="mx-auto text-fg-3" aria-hidden />
-                  <p className="mt-3 text-sm font-bold">{frozenStatus5Text("studio.frozenStatus5.automation.charactersEmpty", "등록된 캐릭터가 없습니다.")}</p>
-                  <p className="mt-1 text-xs text-fg-3">작품 바이블의 캐릭터 기준과 별도로, 생성 후보·3면 기준·화자 음성을 묶어 관리합니다.</p>
+                  <p className="mt-3 text-sm font-bold">{frozenStatus5Text("studio.frozenStatus5.automation.charactersEmpty", "등록된 캐릭터가 없어요.")}</p>
+                  <p className="mt-1 text-xs text-fg-3">작품 바이블의 캐릭터 기준과 별도로, 생성 후보·3면 기준·화자 음성을 묶어 관리해요.</p>
                   <button type="button" className={cn(PRIMARY, "mt-4")} onClick={addCharacter} disabled={disabled}>
                     첫 캐릭터 추가
                   </button>
@@ -765,7 +765,7 @@ export function StudioToonAutomationWorkspace({
               <div className="flex flex-wrap items-start gap-2">
                 <div>
                   <h3 className="text-sm font-black">프로젝트 프롬프트 규칙</h3>
-                  <p className="mt-1 text-xs text-fg-3">웹툰과 애니메이션이 같은 캐릭터·장면 규칙을 공유하며, 기본값으로 되돌려도 세션 revision에 기록됩니다.</p>
+                  <p className="mt-1 text-xs text-fg-3">웹툰과 애니메이션이 같은 캐릭터·장면 규칙을 공유하며, 기본값으로 되돌려도 세션 revision에 기록돼요.</p>
                 </div>
               </div>
               <div className="mt-4 grid gap-4 xl:grid-cols-2">
@@ -798,7 +798,7 @@ export function StudioToonAutomationWorkspace({
                   <Palette size={16} className="text-accent" aria-hidden />
                   <div>
                     <h3 className="text-sm font-black">화풍과 디자인 자산</h3>
-                    <p className="text-[0.66rem] text-fg-3">프리셋, 사용자 정의 지침, 투명 PNG 디자인 자산 ID를 함께 저장합니다.</p>
+                    <p className="text-[0.66rem] text-fg-3">프리셋, 사용자 정의 지침, 투명 PNG 디자인 자산 ID를 함께 저장해요.</p>
                   </div>
                 </div>
                 <div className="mt-3 grid gap-3 md:grid-cols-2">
@@ -957,7 +957,7 @@ export function StudioToonAutomationWorkspace({
                   <Mic2 size={16} className="text-accent" aria-hidden />
                   <div>
                     <h3 className="text-sm font-black">나레이션 음성·BGM</h3>
-                    <p className="text-[0.66rem] text-fg-3">브라우저 TTS는 즉시 검수하고, 외부 공급자 키는 서버 구성에서만 관리합니다.</p>
+                    <p className="text-[0.66rem] text-fg-3">브라우저 TTS는 즉시 검수하고, 외부 공급자 키는 서버 구성에서만 관리해요.</p>
                   </div>
                 </div>
                 <div className="mt-3 grid gap-3 md:grid-cols-3">
@@ -1055,7 +1055,7 @@ export function StudioToonAutomationWorkspace({
                 <div className="flex flex-wrap items-start gap-2">
                   <div>
                     <h3 className="text-sm font-black">30초 애니메이션 준비</h3>
-                    <p className="mt-1 text-xs text-fg-3">시나리오 → 콘티·프리뷰 → 구간 수정 → 음성·BGM → 최종 영상으로 이어지는 고정 길이 작업입니다.</p>
+                    <p className="mt-1 text-xs text-fg-3">시나리오 → 콘티, 프리뷰 → 구간 수정 → 음성, BGM → 최종 영상으로 이어지는 고정 길이 작업이에요.</p>
                   </div>
                   <button type="button" className={cn(PRIMARY, "ml-auto")} onClick={() => onOpenSurface("animation")}>
                     <Film size={14} aria-hidden /> 애니매틱 작업대 열기
@@ -1119,7 +1119,7 @@ export function StudioToonAutomationWorkspace({
                 <div className="flex flex-wrap items-start gap-2">
                   <div>
                     <h3 className="text-sm font-black">구간별 움직임·카메라 프롬프트</h3>
-                    <p className="mt-1 text-xs text-fg-3">모든 구간은 0초부터 30초까지 틈 없이 이어져야 최종 체크리스트를 통과합니다.</p>
+                    <p className="mt-1 text-xs text-fg-3">모든 구간은 0초부터 30초까지 틈 없이 이어져야 최종 체크리스트를 통과해요.</p>
                   </div>
                   <div className="ml-auto flex flex-wrap gap-2">
                     <button type="button" className={BUTTON} onClick={fillAnimationPrompts} disabled={disabled}>
@@ -1187,7 +1187,7 @@ export function StudioToonAutomationWorkspace({
                         </button>
                       </div>
                       <label className="mt-3 block text-[0.66rem] font-semibold text-fg-2">
-                        움직임·카메라·연속성 프롬프트
+                        움직임, 카메라, 연속성 프롬프트
                         <textarea
                           value={segment.prompt}
                           onChange={(event) => updateSegment(segment.id, (current) => ({ ...current, prompt: event.target.value.slice(0, 4_000) }))}
@@ -1220,7 +1220,7 @@ export function StudioToonAutomationWorkspace({
             <div className="space-y-4">
               <section className={CARD}>
                 <h3 className="text-sm font-black">검수·다운로드 산출물</h3>
-                <p className="mt-1 text-xs text-fg-3">대용량 파일은 Studio 자산 저장소에 두고 세션에는 ID와 검수 상태만 저장합니다.</p>
+                <p className="mt-1 text-xs text-fg-3">대용량 파일은 Studio 자산 저장소에 두고 세션에는 ID와 검수 상태만 저장해요.</p>
                 <div className="mt-4 grid gap-3 md:grid-cols-2">
                   {(Object.keys(document.artifacts) as Array<keyof StudioToonAutomationDocument["artifacts"]>).map((field) => (
                     <label key={field} className="text-xs font-semibold text-fg-2">
@@ -1240,7 +1240,7 @@ export function StudioToonAutomationWorkspace({
 
               <section className={CARD}>
                 <h3 className="text-sm font-black">휴대 가능한 제작 패키지</h3>
-                <p className="mt-1 text-xs text-fg-3">프로젝트 JSON은 전체 설정과 자산 참조를, TXT는 공급자 중립 프롬프트와 30초 구간 지시를 담습니다.</p>
+                <p className="mt-1 text-xs text-fg-3">프로젝트 JSON은 전체 설정과 자산 참조를, TXT는 공급자 중립 프롬프트와 30초 구간 지시를 담아요.</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button
                     type="button"
@@ -1275,19 +1275,19 @@ export function StudioToonAutomationWorkspace({
                   <Settings2 size={16} className="text-accent" aria-hidden />
                   <div>
                     <h3 className="text-sm font-black">기능 내재화 원칙</h3>
-                    <p className="text-[0.66rem] text-fg-3">외부 서비스 화면이나 소스·브랜드 자산을 복제하지 않고, 관찰 가능한 제작 동작을 ToonStudio 네이티브 모델로 구현합니다.</p>
+                    <p className="text-[0.66rem] text-fg-3">외부 서비스 화면이나 소스·브랜드 자산을 복제하지 않고, 관찰 가능한 제작 동작을 ToonStudio 네이티브 모델로 구현해요.</p>
                   </div>
                 </div>
                 <ul className="mt-3 grid gap-2 text-xs sm:grid-cols-2">
                   {[
-                    "프로젝트 자동저장·클라우드 revision·충돌 복구",
-                    "장면별 이미지 후보·부분 수리·레이어 분리",
+                    "프로젝트 자동저장, 클라우드 revision, 충돌 복구",
+                    "장면별 이미지 후보, 부분 수리, 레이어 분리",
                     "캐릭터 후보·3면 기준·화자별 음성",
                     "프로젝트 프롬프트 규칙·기본값",
-                    "나레이션·말풍선·화풍·사용자 디자인 자산",
-                    "30초 구간 타임라인·프리뷰 수정·BGM",
-                    "스토리·프레임·캐릭터 시트 자산 참조",
-                    "JSON·TXT·Studio 애니매틱·영상 내보내기",
+                    "나레이션, 말풍선, 화풍, 사용자 디자인 자산",
+                    "30초 구간 타임라인, 프리뷰 수정, BGM",
+                    "스토리, 프레임, 캐릭터 시트 자산 참조",
+                    "JSON, TXT, Studio 애니매틱, 영상 내보내기",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2 rounded-lg border border-line bg-card p-2.5">
                       <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-good" aria-hidden />

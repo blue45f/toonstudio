@@ -305,7 +305,7 @@ function hasOnlyKeys(value: unknown, keys: readonly string[]): boolean {
 }
 
 function abortError(): Error {
-  const error = new Error("컷 일괄 렌더를 취소했습니다.");
+  const error = new Error("컷 일괄 렌더를 취소했어요.");
   error.name = "AbortError";
   return error;
 }

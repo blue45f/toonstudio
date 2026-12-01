@@ -331,12 +331,12 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                   }
                   proportionPresetNote={
                     proportionRigReceipt?.presetResolution?.clamped
-                      ? `${proportionRigReceipt.presetResolution.targetHeadUnits}두신 목표를 이 모델의 안전 범위에서 ${formatStudioVrmHeadUnits(proportionRigReceipt.presetResolution.achievedHeadUnits)}까지 적용했습니다.`
+                      ? `${proportionRigReceipt.presetResolution.targetHeadUnits}두신 목표를 이 모델의 안전 범위에서 ${formatStudioVrmHeadUnits(proportionRigReceipt.presetResolution.achievedHeadUnits)}까지 적용했어요.`
                       : null
                   }
                   proportionUnavailableReason={
                     proportionRigStatus === "unavailable" || proportionRigStatus === "reload-required"
-                      ? proportionRigMessage || frozenStatus4Text("studio.frozenStatus4.vrmA.rigStatusUnknown", "리그 준비 상태를 확인할 수 없습니다.")
+                      ? proportionRigMessage || frozenStatus4Text("studio.frozenStatus4.vrmA.rigStatusUnknown", "리그 준비 상태를 확인할 수 없어요.")
                       : null
                   }
                   semanticFaceMorphProfile={semanticFaceMorphProfile}
@@ -391,7 +391,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                 status={texturePaintStatus}
                 restoreError={
                   texturePaintPersistenceStatus === "error"
-                    ? texturePaintPersistenceError || frozenStatus4Text("studio.frozenStatus4.vrmA.paintRestoreFailed", "저장된 표면 페인팅을 복원하지 못했습니다.")
+                    ? texturePaintPersistenceError || frozenStatus4Text("studio.frozenStatus4.vrmA.paintRestoreFailed", "저장된 표면 페인팅을 복원하지 못했어요.")
                     : null
                 }
                 strokeActive={texturePaintStrokeActive}
@@ -439,7 +439,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                     ))}
                   </div>
                 ) : (
-                  <p className="rounded-xl border border-dashed border-line bg-card/45 px-3 py-4 text-xs leading-relaxed text-fg-3">{frozenStatus4Text("studio.frozenStatus4.vrmA.emptyNoExpressions", "이 VRM에는 사용할 수 있는 표정 프리셋이 없습니다.")}</p>
+                  <p className="rounded-xl border border-dashed border-line bg-card/45 px-3 py-4 text-xs leading-relaxed text-fg-3">{frozenStatus4Text("studio.frozenStatus4.vrmA.emptyNoExpressions", "이 VRM에는 사용할 수 있는 표정 프리셋이 없어요.")}</p>
                 )}
 
                 {/* 표정 조합 프리셋(studio-pose-presets) — 여러 blendshape를 섞은 만화식 표정을 원클릭 적용 */}
@@ -553,7 +553,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                   }
 
                   return (
-                    <p className="text-center py-2 text-[0.68rem] text-fg-3">{frozenStatus4Text("studio.frozenStatus4.vrmA.emptyNoCategoryExpressions", "이 카테고리에 해당하는 표정이 없습니다.")}</p>
+                    <p className="text-center py-2 text-[0.68rem] text-fg-3">{frozenStatus4Text("studio.frozenStatus4.vrmA.emptyNoCategoryExpressions", "이 카테고리에 해당하는 표정이 없어요.")}</p>
                   );
                 })()}
 
@@ -623,7 +623,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                     <div className="min-w-0">
                       <p className="text-[0.7rem] font-bold text-fg">직접 관절 조작 · 손발 IK</p>
                       <p className="mt-0.5 text-[0.65rem] leading-relaxed text-fg-3">
-                        원형 관절은 끌어서 직접 회전하고, 손·발 마름모는 IK 위치, 주황색 P는 굽힘 방향을 조절합니다. 우클릭·길게 누르기로 잠글 수 있습니다.
+                        원형 관절은 끌어서 직접 회전하고, 손·발 마름모는 IK 위치, 주황색 P는 굽힘 방향을 조절해요. 우클릭·길게 누르기로 잠글 수 있어요.
                       </p>
                     </div>
                     <button
@@ -662,7 +662,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                             onClick={() => {
                               cancelJointIkTransaction();
                               setIkHandleDragMode(mode.id);
-                              setJointHandleStatus(mode.id === "depth" ? frozenStatus4Text("studio.frozenStatus4.vrmA.ikDepthMode", "깊이 이동 · 위로 끌면 멀리, 아래로 끌면 가까이 이동합니다.") : frozenStatus4Text("studio.frozenStatus4.vrmA.ikScreenMode", "화면 이동 · 현재 화면과 나란한 평면에서 움직입니다."));
+                              setJointHandleStatus(mode.id === "depth" ? frozenStatus4Text("studio.frozenStatus4.vrmA.ikDepthMode", "깊이 이동 · 위로 끌면 멀리, 아래로 끌면 가까이 이동해요.") : frozenStatus4Text("studio.frozenStatus4.vrmA.ikScreenMode", "화면 이동 · 현재 화면과 나란한 평면에서 움직여요."));
                             }}
                             className={cx(
                               "min-h-11 min-w-11 flex-1 rounded-lg border px-2 text-[0.66rem] font-bold transition-colors disabled:opacity-45",
@@ -693,7 +693,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                             onClick={() => {
                               cancelJointIkTransaction();
                               setIkHandleAxisLock(axis.id);
-                              setJointHandleStatus(frozenStatus4Text("studio.frozenStatus4.vrmA.axisModeStatus", { mode: axis.description }, "관절 회전은 로컬 축, 손·발 IK는 장면 축 기준의 {mode} 모드입니다."));
+                              setJointHandleStatus(frozenStatus4Text("studio.frozenStatus4.vrmA.axisModeStatus", { mode: axis.description }, "관절 회전은 로컬 축, 손·발 IK는 장면 축 기준의 {mode} 모드예요."));
                             }}
                             className={cx(
                               "min-h-11 min-w-11 flex-1 rounded-lg border px-2 text-[0.66rem] font-bold transition-colors disabled:opacity-45",
@@ -710,7 +710,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                   </div>
                   {webcamActive || idleAnimation ? (
                     <p className="mt-1.5 text-[0.65rem] text-warn" role="status">
-                      {frozenStatus4Text("studio.frozenStatus4.vrmA.trackingBlocksHandles", "실시간 추적 또는 대기 애니메이션을 끄면 관절 핸들을 편집할 수 있습니다.")}
+                      {frozenStatus4Text("studio.frozenStatus4.vrmA.trackingBlocksHandles", "실시간 추적 또는 대기 애니메이션을 끄면 관절 핸들을 편집할 수 있어요.")}
                     </p>
                   ) : null}
                   {jointHandleStatus ? (
@@ -766,14 +766,14 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                         bodyScale,
                       });
                     }
-                    setJointHandleStatus(frozenStatus4Text("studio.frozenStatus4.vrmA.rootReset", "저장된 root·골반·척추 이동을 초기화했습니다."));
+                    setJointHandleStatus(frozenStatus4Text("studio.frozenStatus4.vrmA.rootReset", "저장된 root·골반·척추 이동을 초기화했어요."));
                   }}
                   onConstraintEnabledChange={(effector, enabled) => {
                     commitIkConstraintSettings(
                       ikConstraints.map((constraint: StudioVrmIkConstraint) => (
                         constraint.effector === effector ? { ...constraint, enabled } : constraint
                       )),
-                      enabled ? frozenStatus4Text("studio.frozenStatus4.vrmA.pinEnabled", "고정점을 다시 활성화했습니다.") : frozenStatus4Text("studio.frozenStatus4.vrmA.pinDisabled", "고정점을 계산과 화면에서 제외했습니다."),
+                      enabled ? frozenStatus4Text("studio.frozenStatus4.vrmA.pinEnabled", "고정점을 다시 활성화했어요.") : frozenStatus4Text("studio.frozenStatus4.vrmA.pinDisabled", "고정점을 계산과 화면에서 제외했어요."),
                     );
                   }}
                   onConstraintLockedChange={(effector, locked) => {
@@ -781,14 +781,14 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                       ikConstraints.map((constraint: StudioVrmIkConstraint) => (
                         constraint.effector === effector ? { ...constraint, locked } : constraint
                       )),
-                      locked ? frozenStatus4Text("studio.frozenStatus4.vrmA.pinLockKept", "다른 포즈 편집 중에도 고정점을 유지합니다.") : frozenStatus4Text("studio.frozenStatus4.vrmA.pinLockReleased", "고정점 유지 잠금을 해제했습니다."),
+                      locked ? frozenStatus4Text("studio.frozenStatus4.vrmA.pinLockKept", "다른 포즈 편집 중에도 고정점을 유지해요.") : frozenStatus4Text("studio.frozenStatus4.vrmA.pinLockReleased", "고정점 유지 잠금을 해제했어요."),
                     );
                   }}
                   onConstraintRemove={(effector) => {
                     if (selectedIkPole === effector) setSelectedIkPole(null);
                     commitIkConstraintSettings(
                       removeStudioVrmIkConstraint(ikConstraints, effector),
-                      frozenStatus4Text("studio.frozenStatus4.vrmA.pinRemoved", "손·발 고정점을 삭제했습니다."),
+                      frozenStatus4Text("studio.frozenStatus4.vrmA.pinRemoved", "손·발 고정점을 삭제했어요."),
                     );
                   }}
                 />
@@ -863,10 +863,10 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                 {poseResultCount === 0 ? (
                   <p className="rounded-xl border border-dashed border-line/55 bg-card/20 py-4 text-center text-[0.68rem] italic text-fg-3">
                     {poseQ
-                      ? frozenStatus4Text("studio.frozenStatus4.vrmA.poseSearchEmpty", { query: poseQuery }, "“{query}” 검색 결과가 없습니다.")
+                      ? frozenStatus4Text("studio.frozenStatus4.vrmA.poseSearchEmpty", { query: poseQuery }, "“{query}” 검색 결과가 없어요.")
                       : poseBucket === "recent"
-                        ? frozenStatus4Text("studio.frozenStatus4.vrmA.poseRecentEmpty", "최근에 쓴 포즈가 없습니다. 포즈를 선택하면 여기에 쌓입니다.")
-                        : frozenStatus4Text("studio.frozenStatus4.vrmA.poseCategoryEmpty", "이 분류에 맞는 포즈가 없습니다.")}
+                        ? frozenStatus4Text("studio.frozenStatus4.vrmA.poseRecentEmpty", "최근에 쓴 포즈가 없어요. 포즈를 선택하면 여기에 쌓여요.")
+                        : frozenStatus4Text("studio.frozenStatus4.vrmA.poseCategoryEmpty", "이 분류에 맞는 포즈가 없어요.")}
                   </p>
                 ) : null}
 
@@ -968,7 +968,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                   ) : null}
                   
                   {savedPoses.length === 0 ? (
-                    <p className="text-center py-4 text-[0.68rem] text-fg-3/60 italic bg-card/20 rounded-xl border border-dashed border-line/55">{frozenStatus4Text("studio.frozenStatus4.vrmA.customPosesEmpty", "저장된 커스텀 포즈가 없습니다.")}</p>
+                    <p className="text-center py-4 text-[0.68rem] text-fg-3/60 italic bg-card/20 rounded-xl border border-dashed border-line/55">{frozenStatus4Text("studio.frozenStatus4.vrmA.customPosesEmpty", "저장된 커스텀 포즈가 없어요.")}</p>
                   ) : (
                     <div className="grid grid-cols-2 gap-2">
                       {savedPoses.filter((pose: CustomPose) => poseMatches(pose)).map((pose: CustomPose) => (

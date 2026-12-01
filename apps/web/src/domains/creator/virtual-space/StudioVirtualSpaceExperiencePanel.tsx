@@ -64,7 +64,7 @@ export function StudioVirtualSpaceExperiencePanel({
       {group(value.controlMode, STUDIO_VIRTUAL_CONTROL_MODES, LABELS.controlMode, (controlMode) => patch({ controlMode }))}{group(value.handedness, STUDIO_VIRTUAL_HANDEDNESS, LABELS.handedness, (handedness) => patch({ handedness }))}</fieldset>
     <fieldset><legend><Gauge size={15} aria-hidden />{bt("그래픽 품질", "Graphics quality")}</legend>
       {group(value.qualityPreset, STUDIO_VIRTUAL_QUALITY_PRESETS, LABELS.qualityPreset, (qualityPreset) => patch({ qualityPreset }))}
-      <p>{bt("자동 모드는 프레임 속도와 기기 성능을 보고 단계적으로 조절합니다.", "Auto adjusts gradually using frame rate and device capability.")}</p></fieldset>
+      <p>{bt("자동 모드는 프레임 속도와 기기 성능을 보고 단계적으로 조절해요.", "Auto adjusts gradually using frame rate and device capability.")}</p></fieldset>
     <fieldset><legend><Camera size={15} aria-hidden />{bt("카메라", "Camera")}</legend>
       {group(value.cameraMode, STUDIO_VIRTUAL_CAMERA_MODES, LABELS.cameraMode, (cameraMode) => patch({ cameraMode }))}
       {onCapture ? <button type="button" className="studio-vspace-photo-capture" onClick={onCapture}>
@@ -80,8 +80,8 @@ export function StudioVirtualSpaceExperiencePanel({
     <fieldset><legend><BatteryCharging size={15} aria-hidden />{bt("입장 위치", "Entry location")}</legend>{group(value.startLocation, STUDIO_VIRTUAL_START_LOCATIONS, LABELS.startLocation, (startLocation) => patch({ startLocation }))}</fieldset>
     <section className="studio-vspace-runtime-health" data-health={health} aria-label={bt("로컬 성능 상태", "Local performance status")}>
       <strong>{health === "good" ? bt("성능 양호", "Performance good") : health === "poor" ? bt("성능 제한", "Performance constrained") : bt("성능 조정 중", "Performance adapting")}</strong>
-      <span>{metrics.fps ? `${metrics.fps.toFixed(1)} FPS · ${metrics.qualityTier}` : bt("월드 실행 후 측정됩니다.", "Measured after the world starts.")}</span>
-      <small>{bt("닉네임·채팅·문서 내용은 성능 측정에 포함하지 않습니다.", "Performance metrics never include nicknames, chat or document content.")}</small>
+      <span>{metrics.fps ? `${metrics.fps.toFixed(1)} FPS · ${metrics.qualityTier}` : bt("월드 실행 후 측정돼요.", "Measured after the world starts.")}</span>
+      <small>{bt("닉네임, 채팅, 문서 내용은 성능 측정에 포함하지 않아요.", "Performance metrics never include nicknames, chat or document content.")}</small>
     </section>
   </section>;
 }

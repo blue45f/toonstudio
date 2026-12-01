@@ -197,7 +197,7 @@ export function StudioBg3dProductionWorkflowPanel({
       setActionError(
         error instanceof Error && error.message.trim().length > 0
           ? error.message
-          : t("studio.bg3dPanelStatus.productionWorkflow.actionFailed", "3D 제작 작업을 완료하지 못했습니다. 장면 상태를 확인한 뒤 다시 시도하세요."),
+          : t("studio.bg3dPanelStatus.productionWorkflow.actionFailed", "3D 제작 작업을 완료하지 못했어요. 장면 상태를 확인한 뒤 다시 시도하세요."),
       );
     } finally {
       setLocalBusy(false);
@@ -235,7 +235,7 @@ export function StudioBg3dProductionWorkflowPanel({
             </span>
           </div>
           <p className="mt-1 text-[0.6rem] leading-relaxed text-fg-3">
-            장면 → 캐릭터·포즈 → 카메라·컷 → 룩·선화 → 출력·2D 전달을 같은 문서 상태로 연결합니다.
+            장면부터 캐릭터와 포즈, 카메라와 컷, 룩과 선화, 출력과 2D 전달까지 한 문서 상태로 이어서 작업해요.
           </p>
         </div>
         <button

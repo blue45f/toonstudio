@@ -316,7 +316,7 @@ export function loadStudioThreeZoneDioramas(
       try { geometry.dispose(); } catch (error) { failures.push(error); }
     }
     record.root.clear();
-    if (failures.length) throw new AggregateError(failures, "디오라마 자원 해제에 실패했습니다.");
+    if (failures.length) throw new AggregateError(failures, "디오라마 자원 해제에 실패했어요.");
   };
   for (const spec of STUDIO_THREE_ZONE_DIORAMAS) {
     const finish = pending.begin();
@@ -364,7 +364,7 @@ export function loadStudioThreeZoneDioramas(
 
         model.updateMatrixWorld(true);
         const rawBox = dioramaBounds(model, excluded);
-        if (rawBox.isEmpty()) throw new Error("디오라마에 표시할 geometry가 없습니다.");
+        if (rawBox.isEmpty()) throw new Error("디오라마에 표시할 geometry가 없어요.");
         const rawSize = new THREE.Vector3();
         rawBox.getSize(rawSize);
 
@@ -387,7 +387,7 @@ export function loadStudioThreeZoneDioramas(
         scene.add(wrapper);
       } catch (error) {
         owned.delete(record);
-        try { release(record); } catch (cleanupError) { throw new AggregateError([error, cleanupError], "디오라마 준비와 해제에 실패했습니다.", { cause: cleanupError }); }
+        try { release(record); } catch (cleanupError) { throw new AggregateError([error, cleanupError], "디오라마 준비와 해제에 실패했어요.", { cause: cleanupError }); }
         throw error;
       }
     };
@@ -411,7 +411,7 @@ export function loadStudioThreeZoneDioramas(
       const records = [...owned], failures: unknown[] = [];
       owned.clear();
       for (const record of records) { try { release(record); } catch (error) { failures.push(error); } }
-      if (failures.length) throw new AggregateError(failures, "디오라마 전체 해제에 실패했습니다.");
+      if (failures.length) throw new AggregateError(failures, "디오라마 전체 해제에 실패했어요.");
     },
   };
 }

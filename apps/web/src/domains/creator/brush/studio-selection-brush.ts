@@ -68,7 +68,7 @@ export async function readStudioPatternSelection(request: StudioPatternSelection
     }, { signal });
     src = rendered.dataUrl;
   }
-  if (!src) throw new Error("선택한 그림의 픽셀을 읽을 수 없습니다.");
+  if (!src) throw new Error("선택한 그림의 픽셀을 읽을 수 없어요.");
   const { data, width, height } = await loadStudioHistogramImageData(src, { signal, maxDimension: 2048 });
   if (element.type !== "image") return { width, height, rgba: data };
   const mask = isSelectionUsable(selection)

@@ -366,7 +366,7 @@ export function PlotrVisualCutPreviewCard({
       >
         <svg
           role="img"
-          aria-label={`${cut.sceneTitle} 비주얼 스토리보드 프리뷰 — ${framingMeta.labelKo}, ${mood.labelKo} 조명, ${axisLabelKo}`}
+          aria-label={`${cut.sceneTitle} 비주얼 스토리보드 프리뷰: ${framingMeta.labelKo}, ${mood.labelKo} 조명, ${axisLabelKo}`}
           viewBox="0 0 360 210"
           className="block aspect-[12/7] w-full"
         >

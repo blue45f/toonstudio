@@ -37,10 +37,10 @@ export function studioVrmAvatarReferenceCatalogueDiagnosticMessage(
   code: StudioVrmAvatarReferenceCatalogueDiagnosticCode | null,
 ): string {
   if (code === "network" || code === "http" || code === "timeout" || code === "fetch-unavailable") {
-    return "추천 기준을 불러오지 못했습니다. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.";
+    return "추천 기준을 불러오지 못했어요. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.";
   }
-  if (code === "aborted") return "추천 기준 불러오기가 중단되었습니다. 다시 시도해 주세요.";
-  return "추천 기준 파일을 안전하게 검증하지 못했습니다. 다시 시도해 주세요.";
+  if (code === "aborted") return "추천 기준 불러오기가 중단됐어요. 다시 시도해 주세요.";
+  return "추천 기준 파일을 안전하게 검증하지 못했어요. 다시 시도해 주세요.";
 }
 
 /**

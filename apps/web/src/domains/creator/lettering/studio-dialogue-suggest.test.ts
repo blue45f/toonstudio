@@ -95,7 +95,7 @@ describe("parseDialogueSuggestResponse", () => {
     const result = parseDialogueSuggestResponse("죄송하지만 이 요청은 처리할 수 없습니다.");
     expect(result.ok).toBe(false);
     if (result.ok) return;
-    expect(result.error).toContain("찾을 수 없습니다");
+    expect(result.error).toContain("찾을 수 없어요");
   });
 
   it("returns ok:false for malformed JSON (unbalanced brackets content)", () => {

@@ -123,7 +123,7 @@ export function StudioExpandedToolsDrawer({
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [activeLaunched, setActiveLaunched] = useState<ActiveLaunchedTool | null>(null);
   const [statusMessage, setStatusMessage] = useState<string>(
-    "카테고리를 선택하거나 도구명·단축키·기존 툴 별칭으로 검색하세요.",
+    "카테고리를 고르거나 도구 이름, 단축키, 다른 툴에서 쓰던 이름으로 찾아보세요.",
   );
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -138,7 +138,7 @@ export function StudioExpandedToolsDrawer({
   const handleReturnToList = useCallback(() => {
     pendingFocusRestoreRef.current = true;
     setActiveLaunched(null);
-    setStatusMessage("도구 목록으로 돌아왔습니다.");
+    setStatusMessage("도구 목록으로 돌아왔어요.");
   }, []);
 
   const handleEscape = useEffectEvent((event: globalThis.KeyboardEvent) => {
@@ -214,7 +214,7 @@ export function StudioExpandedToolsDrawer({
     if (launchRequest.current !== null && (normalizedNext !== normalizedQuery || nextCategory !== activeCategory)) {
       launchRequest.current = null;
       setLoadingId(null);
-      setStatusMessage(bt("도구 열기를 취소했습니다. 목록에서 다시 선택할 수 있습니다.", "Opening the tool was canceled. Select a tool from the list to open it."));
+      setStatusMessage(bt("도구 열기를 취소했어요. 목록에서 다시 선택할 수 있어요.", "Opening the tool was canceled. Select a tool from the list to open it."));
     }
     setSelectedCategory(category);
     setQuery(nextQuery);
@@ -250,7 +250,7 @@ export function StudioExpandedToolsDrawer({
       lastLaunchedCardIdRef.current = card.command.id;
       gridScrollTop.current = gridRef.current?.scrollTop ?? 0;
       setLoadingId(card.command.id);
-      setStatusMessage(`${card.command.koreanLabel} 모듈을 지연 불러오는 중입니다...`);
+      setStatusMessage(`${card.command.koreanLabel} 모듈을 지연 불러오는 중이에요...`);
       try {
         const loaded = await loadEcosystemModule(card.command.panelLoaderId);
         if (request !== launchRequest.current) return;
@@ -262,15 +262,15 @@ export function StudioExpandedToolsDrawer({
         ) {
           setStatusMessage(
             card.command.unavailableReason ??
-              `${card.command.koreanLabel} 기능은 준비 예정입니다.`,
+              `${card.command.koreanLabel} 기능은 준비 예정이에요.`,
           );
         } else {
-          setStatusMessage(`${card.command.koreanLabel} 도구를 열었습니다.`);
+          setStatusMessage(`${card.command.koreanLabel} 도구를 열었어요.`);
         }
         setActiveLaunched({ card, loadedModule: loaded });
         onLaunchTool?.(card.command, loaded);
       } catch (caught) {
-        const detail = caught instanceof Error ? caught.message : "모듈 로드에 실패했습니다.";
+        const detail = caught instanceof Error ? caught.message : "모듈 로드에 실패했어요.";
         if (request === launchRequest.current) setStatusMessage(`${card.command.koreanLabel} 불러오기 실패: ${detail}`);
       } finally {
         if (request === launchRequest.current) {
@@ -311,7 +311,7 @@ export function StudioExpandedToolsDrawer({
                 data-testid="expanded-tool-runner-loading"
                 className="flex flex-1 items-center justify-center p-6 text-xs text-fg-2"
               >
-                {activeLaunched.card.command.koreanLabel} 실행 화면을 불러오는 중입니다...
+                {activeLaunched.card.command.koreanLabel} 실행 화면을 불러오는 중이에요...
               </div>
             )}
           >
@@ -386,7 +386,7 @@ export function StudioExpandedToolsDrawer({
                 value={query}
                 onChange={(event) => handleFilterChange(selectedCategory, event.currentTarget.value)}
                 data-testid="expanded-tools-search-input"
-                placeholder="한국어 도구명 · 단축키 · 익숙한 툴 용어 검색"
+                placeholder="도구 이름, 단축키, 익숙한 툴 이름으로 찾기"
                 className="min-h-11 w-full rounded-lg border border-line bg-card py-2 pl-9 pr-3 text-sm text-fg placeholder:text-fg-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               />
             </div>
@@ -462,7 +462,7 @@ export function StudioExpandedToolsDrawer({
                 data-testid="expanded-tools-empty"
                 className="rounded-xl border border-line bg-panel p-6 text-center text-sm text-fg-2"
               >
-                검색어와 일치하는 도구가 없습니다. 다른 한국어 이름이나 기존 툴 별칭으로 찾아보세요.
+                검색어와 일치하는 도구가 없어요. 다른 한국어 이름이나 기존 툴 별칭으로 찾아보세요.
               </div>
             ) : (
               <div className={cn("grid grid-cols-1 gap-2.5", !embeddedInModal && "sm:grid-cols-2")}>

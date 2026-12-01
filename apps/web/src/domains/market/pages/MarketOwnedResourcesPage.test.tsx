@@ -68,7 +68,7 @@ describe("MarketOwnedResourcesPage listing confirmation", () => {
 
     await screen.findByRole("button", { name: delisted ? "공개 목록에서 내리기" : "재공개" });
     expect(screen.getByRole("status").textContent).toContain(
-      delisted ? "공개 목록에 다시 올렸습니다." : "공개 목록에서 내렸습니다.",
+      delisted ? "공개 목록에 다시 올렸어요." : "공개 목록에서 내렸어요.",
     );
     expect(delisted ? mocks.relist : mocks.delist).toHaveBeenCalledWith(release(delisted).resource.id);
     fireEvent.click(screen.getByRole("button", { name: "새로고침" }));
@@ -81,7 +81,7 @@ describe("MarketOwnedResourcesPage listing confirmation", () => {
     render(view());
     fireEvent.click(await screen.findByRole("button", { name: "공개 목록에서 내리기" }));
     await screen.findByRole("alert");
-    expect(screen.getByRole("status").textContent).toContain("공개 목록에서 내렸습니다.");
+    expect(screen.getByRole("status").textContent).toContain("공개 목록에서 내렸어요.");
   });
 
   it("does not announce success or refresh another account after a late mutation", async () => {
@@ -105,7 +105,7 @@ describe("MarketOwnedResourcesPage listing confirmation", () => {
     const { rerender } = render(view());
     fireEvent.click(await screen.findByRole("button", { name: "공개 목록에서 내리기" }));
     await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(2));
-    expect(screen.getByRole("status").textContent).toContain("공개 목록에서 내렸습니다.");
+    expect(screen.getByRole("status").textContent).toContain("공개 목록에서 내렸어요.");
     mocks.session.mockReturnValue(session("owner-b"));
     rerender(view());
     await act(async () => { pending.resolve(page(true)); await pending.promise; });
@@ -158,7 +158,7 @@ describe("MarketOwnedResourcesPage bulk processing", () => {
     expect(mocks.relist).toHaveBeenCalledWith("res-delisted");
     expect(mocks.delist).not.toHaveBeenCalled();
     await waitFor(() =>
-      expect(screen.getByRole("status").textContent).toContain("선택한 에셋 1개를 공개 목록에 다시 올렸습니다."),
+      expect(screen.getByRole("status").textContent).toContain("선택한 소재 1개를 공개 목록에 다시 올렸어요."),
     );
   });
 
@@ -174,7 +174,7 @@ describe("MarketOwnedResourcesPage bulk processing", () => {
     await waitFor(() => expect(mocks.delist).toHaveBeenCalledTimes(1));
     expect(mocks.delist).toHaveBeenCalledWith("res-listed");
     await waitFor(() =>
-      expect(screen.getByRole("status").textContent).toContain("선택한 에셋 1개를 공개 목록에서 내렸습니다."),
+      expect(screen.getByRole("status").textContent).toContain("선택한 소재 1개를 공개 목록에서 내렸어요."),
     );
   });
 

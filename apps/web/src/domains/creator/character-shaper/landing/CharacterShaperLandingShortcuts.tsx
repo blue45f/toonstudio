@@ -20,7 +20,7 @@ export function CharacterShaperLandingShortcuts() {
         </h3>
         <p className="mb-3 mt-1 text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
           {bt(
-            "휴대폰·태블릿에서는 이 네 가지만 알면 됩니다. 마우스는 끌기·휠로 같은 동작을 합니다.",
+            "휴대폰·태블릿에서는 이 네 가지만 알면 돼요. 마우스는 끌기·휠로 같은 동작을 해요.",
             "On a phone or tablet, these four are all you need. With a mouse, drag and the wheel do the same.",
           )}
         </p>
@@ -52,7 +52,7 @@ export function CharacterShaperLandingShortcuts() {
         </h3>
         <p className="mb-3 mt-1 text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
           {bt(
-            "마우스 없이도 슬롯을 오가고 되돌릴 수 있습니다. ⌘ 표기는 macOS 기준입니다.",
+            "마우스 없이도 슬롯을 오가고 되돌릴 수 있어요. ⌘ 표기는 macOS 기준이에요.",
             "Move between slots and undo without a mouse. ⌘ notation follows macOS.",
           )}
         </p>

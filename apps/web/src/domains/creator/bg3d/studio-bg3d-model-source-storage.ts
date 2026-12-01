@@ -36,17 +36,17 @@ export interface StudioBg3dModelSourceStoragePorts {
 type SourceErrorCode = "invalid-file" | "rights-conflict" | "source-changed" | "source-unavailable" | "source-restriction-conflict";
 export class StudioBg3dModelSourceStorageError extends Error {
   constructor(readonly code: SourceErrorCode) {
-    super({ "invalid-file": "모델 출처 입력을 검증하지 못했습니다.", "rights-conflict": "파생 모델과 실제 원본의 권리가 다릅니다.",
-      "source-changed": "모델 원본 또는 출처 제한이 바뀌어 저장하지 않았습니다.",
-      "source-unavailable": "현재 모델 원본의 저장·출처 권위를 확인하지 못했습니다.",
-      "source-restriction-conflict": "같은 바이트에 서로 다른 출처 제한이 있어 기존 기록을 변경하지 않았습니다." }[code]);
+    super({ "invalid-file": "모델 출처 입력을 검증하지 못했어요.", "rights-conflict": "파생 모델과 실제 원본의 권리가 달라요.",
+      "source-changed": "모델 원본 또는 출처 제한이 바뀌어 저장하지 않았어요.",
+      "source-unavailable": "현재 모델 원본의 저장·출처 권위를 확인하지 못했어요.",
+      "source-restriction-conflict": "같은 바이트에 서로 다른 출처 제한이 있어 기존 기록을 변경하지 않았어요." }[code]);
     this.name = "StudioBg3dModelSourceStorageError";
   }
 }
 function fail(code: SourceErrorCode): never { throw new StudioBg3dModelSourceStorageError(code); }
 function hash(value: unknown): value is Hash { return typeof value === "string" && /^sha256:[a-f0-9]{64}$/u.test(value); }
 function active(signal?: AbortSignal): void {
-  if (signal?.aborted) throw signal.reason instanceof Error ? signal.reason : new DOMException("모델 저장을 취소했습니다.", "AbortError");
+  if (signal?.aborted) throw signal.reason instanceof Error ? signal.reason : new DOMException("모델 저장을 취소했어요.", "AbortError");
 }
 function fields(input: unknown): ReadonlyMap<string, unknown> {
   if (input === null || typeof input !== "object" || Array.isArray(input)) return fail("invalid-file");

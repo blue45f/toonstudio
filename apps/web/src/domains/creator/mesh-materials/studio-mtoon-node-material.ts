@@ -25,7 +25,7 @@ function colorReference(name: string): VectorNode { return vector3Node(materialR
 /** SDK 기본 GL clip bias 1e-6는 window depth 5e-7이다. 원본 본체는 이동하지 않는다. */
 export function studioMToonNodeOutlineClipBias(coordinateSystem: number, reversedDepthBuffer: boolean, isOutline: boolean): number {
   if (!isOutline) return 0;
-  if (coordinateSystem !== WebGLCoordinateSystem && coordinateSystem !== WebGPUCoordinateSystem) throw new Error("MToon 외곽선의 clip 좌표계를 확인하지 못했습니다.");
+  if (coordinateSystem !== WebGLCoordinateSystem && coordinateSystem !== WebGPUCoordinateSystem) throw new Error("MToon 외곽선의 clip 좌표계를 확인하지 못했어요.");
   const zeroToOne = coordinateSystem === WebGPUCoordinateSystem || reversedDepthBuffer;
   return (reversedDepthBuffer ? -1 : 1) * (zeroToOne ? 5e-7 : 1e-6);
 }
@@ -107,7 +107,7 @@ function textureReferenceCopyTarget<Target extends MToonNodeMaterial>(target: Ta
       if (method !== "copy") return Reflect.get(texture, method, texture);
       return (sourceTexture: Texture): Texture => {
         if (!(sourceTexture instanceof Texture) || !Reflect.set(material, property, sourceTexture, material)) {
-          throw new Error("MToon 복사의 공유 텍스처 참조를 보존하지 못했습니다.");
+          throw new Error("MToon 복사의 공유 텍스처 참조를 보존하지 못했어요.");
         }
         return sourceTexture;
       };
@@ -162,7 +162,7 @@ export class StudioMToonNodeMaterial extends MToonNodeMaterial {
       && plainNodeInputs(this) && hasStudioMToonRuntimeFactors(this) });
   }
   override setup(builder: NodeBuilder): void {
-    if (!readStudioMToonRuntimeIdentity(this)) throw new Error("MToon WebGPU 빌드 전 노드 계약이 바뀌었습니다.");
+    if (!readStudioMToonRuntimeIdentity(this)) throw new Error("MToon WebGPU 빌드 전 노드 계약이 바뀌었어요.");
     const previous = { colorNode: this.colorNode, normalNode: this.normalNode, emissiveNode: this.emissiveNode,
       shadeColorNode: this.shadeColorNode, shadingShiftNode: this.shadingShiftNode, rimMultiplyNode: this.rimMultiplyNode };
     this.#building += 1;
@@ -173,16 +173,16 @@ export class StudioMToonNodeMaterial extends MToonNodeMaterial {
     } finally { Object.assign(this, previous); this.#building -= 1; }
   }
   override setupLightingModel(): MToonLightingModel {
-    if (!this.#building && !readStudioMToonRuntimeIdentity(this)) throw new Error("MToon WebGPU 노드 계약이 바뀌어 재질을 구성할 수 없습니다.");
+    if (!this.#building && !readStudioMToonRuntimeIdentity(this)) throw new Error("MToon WebGPU 노드 계약이 바뀌어 재질을 구성할 수 없어요.");
     return new StudioMToonLightingModel(this);
   }
   override setupNormal(builder?: NodeBuilder): ReturnType<MToonNodeMaterial["setupNormal"]> {
-    if (!this.#building && !readStudioMToonRuntimeIdentity(this)) throw new Error("MToon WebGPU 법선 노드 계약이 바뀌었습니다.");
+    if (!this.#building && !readStudioMToonRuntimeIdentity(this)) throw new Error("MToon WebGPU 법선 노드 계약이 바뀌었어요.");
     // Three는 이 callback을 setup의 finally 이후에도 평가하므로 임시 normalNode에 의존하지 않는다.
     return this.uvAnimationMaskTexture ? animatedNormal(this) : sdkNormal.call(this, builder);
   }
   override setupPosition(builder: NodeBuilder) {
-    if (!this.#building && !readStudioMToonRuntimeIdentity(this)) throw new Error("MToon WebGPU 위치 노드 계약이 바뀌었습니다.");
+    if (!this.#building && !readStudioMToonRuntimeIdentity(this)) throw new Error("MToon WebGPU 위치 노드 계약이 바뀌었어요.");
     const previous = this.positionNode;
     try {
       if (this.isOutline && this.outlineWidthMode !== "none") this.positionNode = outlinePosition(this);
@@ -191,14 +191,14 @@ export class StudioMToonNodeMaterial extends MToonNodeMaterial {
     } finally { this.positionNode = previous; }
   }
   override setupVertex(builder: NodeBuilder): ReturnType<MToonNodeMaterial["setupVertex"]> {
-    if (!this.#building && !readStudioMToonRuntimeIdentity(this)) throw new Error("MToon WebGPU clip 노드 계약이 바뀌었습니다.");
+    if (!this.#building && !readStudioMToonRuntimeIdentity(this)) throw new Error("MToon WebGPU clip 노드 계약이 바뀌었어요.");
     const clip = vector4Node(sdkVertex.call(this, builder));
     const bias = studioMToonNodeOutlineClipBias(builder.renderer.coordinateSystem, builder.renderer.reversedDepthBuffer, this.isOutline);
     // setupPosition의 local vec3가 아닌 최종 clip vec4에서만 먼 쪽으로 이동한다.
     return bias === 0 ? clip : clip.add(vec4(0, 0, clip.w.mul(bias), 0));
   }
   override copy(source: MToonNodeMaterial): this {
-    if (source instanceof StudioMToonNodeMaterial && !readStudioMToonRuntimeIdentity(source)) throw new Error("변조된 MToon 노드 재질을 복제할 수 없습니다.");
+    if (source instanceof StudioMToonNodeMaterial && !readStudioMToonRuntimeIdentity(source)) throw new Error("변조된 MToon 노드 재질을 복제할 수 없어요.");
     super.copy.call(textureReferenceCopyTarget(this), source);
     // Three r186 NodeMaterial.copy는 상속된 alphaTest setter와 내부 _alphaTest를 모두 생략한다.
     this.alphaTest = source.alphaTest;

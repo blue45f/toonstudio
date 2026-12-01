@@ -183,13 +183,13 @@ function isAbortError(error: unknown): boolean {
 }
 
 function networkErrorMessage(error: unknown): string {
-  if (isAbortError(error)) return aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소되었습니다.");
+  if (isAbortError(error)) return aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소됐어요.");
   // 브라우저 fetch 실패의 error.message는 "Failed to fetch" 같은 원문 영문이라 그대로 노출하지
   // 않는다 — 사용자가 원인(CORS·오프라인·엔드포인트 오타)을 추측할 수 있는 한국어로 안내한다.
   if (error instanceof TypeError) {
     return aiErrorText("studio.aiError.client.endpointUnreachable", "엔드포인트에 연결할 수 없어요. 주소·네트워크 상태와 CORS 허용 여부를 확인해 주세요.");
   }
-  return error instanceof Error ? error.message : aiErrorText("studio.aiError.client.networkRequestFailed", "네트워크 요청에 실패했습니다.");
+  return error instanceof Error ? error.message : aiErrorText("studio.aiError.client.networkRequestFailed", "네트워크 요청에 실패했어요.");
 }
 
 function createStudioAiAbortError(): Error {
@@ -259,19 +259,19 @@ async function parseHttpResponse(res: Response, signal?: AbortSignal): Promise<S
     // fetch가 헤더를 받은 뒤 응답 body를 읽는 도중 취소될 수도 있다. 이 경우에도 요청 단계에서
     // 취소된 것과 같은 network_error 계약을 유지한다(parse_error로 오인하지 않는다).
     if (signal?.aborted || isAbortError(error)) {
-      return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소되었습니다.") };
+      return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소됐어요.") };
     }
-    return { ok: false, code: "parse_error", error: aiErrorText("studio.aiError.client.responseBodyReadFailed", "응답 본문을 읽지 못했습니다.") };
+    return { ok: false, code: "parse_error", error: aiErrorText("studio.aiError.client.responseBodyReadFailed", "응답 본문을 읽지 못했어요.") };
   }
   if (!res.ok) {
     const message = extractErrorMessage(text) ?? (res.statusText || aiErrorText("studio.aiError.client.unknownError", "알 수 없는 오류"));
-    return { ok: false, code: "http_error", error: aiErrorText("studio.aiError.client.httpRequestFailed", { status: res.status, message }, "요청이 실패했습니다 (HTTP {status}): {message}") };
+    return { ok: false, code: "http_error", error: aiErrorText("studio.aiError.client.httpRequestFailed", { status: res.status, message }, "요청이 실패했어요 (HTTP {status}): {message}") };
   }
   if (!text) return { ok: true, data: {} };
   try {
     return { ok: true, data: JSON.parse(text) };
   } catch {
-    return { ok: false, code: "parse_error", error: aiErrorText("studio.aiError.client.responseNotJson", "응답을 해석하지 못했습니다(JSON 형식이 아닙니다).") };
+    return { ok: false, code: "parse_error", error: aiErrorText("studio.aiError.client.responseNotJson", "응답을 해석하지 못했어요(JSON 형식이 아니에요).") };
   }
 }
 
@@ -350,12 +350,12 @@ function unifiedCloudFailure(error: unknown): StudioAiResult<never> {
     return { ok: false, code: "http_error", error: error.message };
   }
   if (isAbortError(error)) {
-    return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소되었습니다.") };
+    return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소됐어요.") };
   }
   return {
     ok: false,
     code: "network_error",
-    error: error instanceof Error ? error.message : aiErrorText("studio.aiError.client.cloudRequestFailed", "클라우드 AI 요청에 실패했습니다."),
+    error: error instanceof Error ? error.message : aiErrorText("studio.aiError.client.cloudRequestFailed", "클라우드 AI 요청에 실패했어요."),
   };
 }
 
@@ -468,7 +468,7 @@ function readImageEditResult(result: StudioAiResult<unknown>): StudioAiResult<{ 
     return {
       ok: false,
       code: "parse_error",
-      error: aiErrorText("studio.aiError.client.imageDataMissing", "응답에서 이미지 데이터(b64_json)를 찾을 수 없습니다."),
+      error: aiErrorText("studio.aiError.client.imageDataMissing", "응답에서 이미지 데이터(b64_json)를 찾을 수 없어요."),
     };
   }
   return { ok: true, data: { dataUrl: `data:image/png;base64,${b64}` } };
@@ -497,7 +497,7 @@ export async function generateBackgroundImage(
   }, opts.signal);
   if (!result.ok) return result;
   const b64 = extractFirstB64Json(result.data);
-  if (!b64) return { ok: false, code: "parse_error", error: aiErrorText("studio.aiError.client.imageDataMissing", "응답에서 이미지 데이터(b64_json)를 찾을 수 없습니다.") };
+  if (!b64) return { ok: false, code: "parse_error", error: aiErrorText("studio.aiError.client.imageDataMissing", "응답에서 이미지 데이터(b64_json)를 찾을 수 없어요.") };
   const model = extractGeneratedModel(result.data, settings.imageModel);
   const { width, height } = parseImageSize(normalizeOpenAiImageSize(model, size));
   return { ok: true, data: { dataUrl: `data:image/png;base64,${b64}`, width, height, model } };
@@ -518,7 +518,7 @@ export async function colorizeLineArt(
 ): Promise<StudioAiResult<{ dataUrl: string }>> {
   const trimmed = prompt.trim();
   if (!trimmed) return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.colorizePromptRequired", "채색 지시 프롬프트를 입력하세요.") };
-  if (!lineArtSrc) return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.colorizeImageMissing", "채색할 이미지가 없습니다.") };
+  if (!lineArtSrc) return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.colorizeImageMissing", "채색할 이미지가 없어요.") };
   if (!isStudioAiConfigured(settings)) {
     return { ok: false, code: "not_configured", error: aiErrorText("studio.aiError.client.apiKeyRequired", "설정에서 API 키를 등록하세요.") };
   }
@@ -526,7 +526,7 @@ export async function colorizeLineArt(
   try {
     blob = dataUrlToBlob(lineArtSrc);
   } catch (e) {
-    return { ok: false, code: "invalid_input", error: e instanceof Error ? e.message : aiErrorText("studio.aiError.client.imageReadFailed", "이미지를 읽지 못했습니다.") };
+    return { ok: false, code: "invalid_input", error: e instanceof Error ? e.message : aiErrorText("studio.aiError.client.imageReadFailed", "이미지를 읽지 못했어요.") };
   }
   const form = new FormData();
   form.set("image", blob, "lineart.png");
@@ -577,7 +577,7 @@ export async function convertImageToAnimeStyle(
   purpose: WebtoonStylePurposeId = "episode",
   opts: { signal?: AbortSignal } = {}
 ): Promise<StudioAiResult<{ dataUrl: string }>> {
-  if (!imageSrc) return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.animeImageMissing", "변환할 이미지가 없습니다.") };
+  if (!imageSrc) return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.animeImageMissing", "변환할 이미지가 없어요.") };
   if (!isStudioAiConfigured(settings)) {
     return { ok: false, code: "not_configured", error: aiErrorText("studio.aiError.client.apiKeyRequired", "설정에서 API 키를 등록하세요.") };
   }
@@ -585,7 +585,7 @@ export async function convertImageToAnimeStyle(
   try {
     blob = dataUrlToBlob(imageSrc);
   } catch (e) {
-    return { ok: false, code: "invalid_input", error: e instanceof Error ? e.message : aiErrorText("studio.aiError.client.imageReadFailed", "이미지를 읽지 못했습니다.") };
+    return { ok: false, code: "invalid_input", error: e instanceof Error ? e.message : aiErrorText("studio.aiError.client.imageReadFailed", "이미지를 읽지 못했어요.") };
   }
   const form = new FormData();
   form.set("image", blob, "source.png");
@@ -648,7 +648,7 @@ export async function generateConsistentCharacterImage(
   try {
     blob = dataUrlToBlob(referenceImageSrc);
   } catch (e) {
-    return { ok: false, code: "invalid_input", error: e instanceof Error ? e.message : aiErrorText("studio.aiError.client.referenceImageReadFailed", "기준 이미지를 읽지 못했습니다.") };
+    return { ok: false, code: "invalid_input", error: e instanceof Error ? e.message : aiErrorText("studio.aiError.client.referenceImageReadFailed", "기준 이미지를 읽지 못했어요.") };
   }
   const form = new FormData();
   form.set("image", blob, "character-reference.png");
@@ -677,7 +677,7 @@ export async function generateImageWithRoleReferences(
     return {
       ok: false,
       code: "invalid_input",
-      error: aiErrorText("studio.aiError.client.referenceListInvalid", "기준 이미지 목록이 올바르지 않습니다."),
+      error: aiErrorText("studio.aiError.client.referenceListInvalid", "기준 이미지 목록이 올바르지 않아요."),
     };
   }
   let preparedResult: StudioAiResult<
@@ -689,7 +689,7 @@ export async function generateImageWithRoleReferences(
     return {
       ok: false,
       code: "invalid_input",
-      error: aiErrorText("studio.aiError.client.referenceInfoReadFailed", "기준 이미지 정보를 안전하게 읽지 못했습니다."),
+      error: aiErrorText("studio.aiError.client.referenceInfoReadFailed", "기준 이미지 정보를 안전하게 읽지 못했어요."),
     };
   }
   if (!preparedResult.ok) return preparedResult;
@@ -704,7 +704,7 @@ export async function generateImageWithRoleReferences(
     return {
       ok: false,
       code: "network_error",
-      error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소되었습니다."),
+      error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소됐어요."),
     };
   }
 
@@ -759,7 +759,7 @@ export async function generateImageWithRoleReferences(
     return {
       ok: false,
       code: "invalid_input",
-      error: aiErrorText("studio.aiError.client.promptAndReferenceTooLong", { count: formatNumber(STUDIO_AI_ROLE_REFERENCE_REQUEST_LIMITS.maxPromptCharacters) }, "장면 프롬프트와 기준 이미지 지시문의 합계는 {count}자를 넘을 수 없습니다."),
+      error: aiErrorText("studio.aiError.client.promptAndReferenceTooLong", { count: formatNumber(STUDIO_AI_ROLE_REFERENCE_REQUEST_LIMITS.maxPromptCharacters) }, "장면 프롬프트와 기준 이미지 지시문의 합계는 {count}자를 넘을 수 없어요."),
     };
   }
 
@@ -780,7 +780,7 @@ export async function generateImageWithRoleReferences(
       return {
         ok: false,
         code: "network_error",
-        error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소되었습니다."),
+        error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소됐어요."),
       };
     }
     const entry = preparedByReferenceId.get(binding.referenceId);
@@ -788,7 +788,7 @@ export async function generateImageWithRoleReferences(
       return {
         ok: false,
         code: "invalid_input",
-        error: aiErrorText("studio.aiError.client.referenceBindingFailed", "기준 이미지 binding을 해석하지 못했습니다."),
+        error: aiErrorText("studio.aiError.client.referenceBindingFailed", "기준 이미지 binding을 해석하지 못했어요."),
       };
     }
     const metadata = inspectStudioAiReferenceImageDataUrl(entry.dataUrl);
@@ -801,7 +801,7 @@ export async function generateImageWithRoleReferences(
       return {
         ok: false,
         code: "invalid_input",
-        error: aiErrorText("studio.aiError.client.referenceTotalSizeExceeded", { count: formatNumber(STUDIO_AI_ROLE_REFERENCE_REQUEST_LIMITS.maxTotalDecodedBytes) }, "기준 이미지의 전체 디코딩 크기는 {count}바이트를 넘을 수 없습니다."),
+        error: aiErrorText("studio.aiError.client.referenceTotalSizeExceeded", { count: formatNumber(STUDIO_AI_ROLE_REFERENCE_REQUEST_LIMITS.maxTotalDecodedBytes) }, "기준 이미지의 전체 디코딩 크기는 {count}바이트를 넘을 수 없어요."),
       };
     }
     inspected.push({
@@ -820,7 +820,7 @@ export async function generateImageWithRoleReferences(
       return {
         ok: false,
         code: "network_error",
-        error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소되었습니다."),
+        error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소됐어요."),
       };
     }
 
@@ -834,7 +834,7 @@ export async function generateImageWithRoleReferences(
         return {
           ok: false,
           code: "invalid_input",
-          error: aiErrorText("studio.aiError.client.referenceFormatOrSizeMismatch", "기준 이미지의 형식 또는 디코딩 크기가 선언과 일치하지 않습니다."),
+          error: aiErrorText("studio.aiError.client.referenceFormatOrSizeMismatch", "기준 이미지의 형식 또는 디코딩 크기가 선언과 일치하지 않아요."),
         };
       }
       if (
@@ -846,20 +846,20 @@ export async function generateImageWithRoleReferences(
         return {
           ok: false,
           code: "invalid_input",
-          error: aiErrorText("studio.aiError.client.referenceMimeMismatch", "기준 이미지의 실제 파일 형식이 MIME 선언과 일치하지 않습니다."),
+          error: aiErrorText("studio.aiError.client.referenceMimeMismatch", "기준 이미지의 실제 파일 형식이 MIME 선언과 일치하지 않아요."),
         };
       }
       if (opts.signal?.aborted) {
         return {
           ok: false,
           code: "network_error",
-          error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소되었습니다."),
+          error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소됐어요."),
         };
       }
     } catch (error) {
       return {
         ok: false, code: opts.signal?.aborted ? "network_error" : "invalid_input",
-        error: opts.signal?.aborted ? aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소되었습니다.") : error instanceof Error ? error.message : aiErrorText("studio.aiError.client.referenceImageReadFailed", "기준 이미지를 읽지 못했습니다."),
+        error: opts.signal?.aborted ? aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소됐어요.") : error instanceof Error ? error.message : aiErrorText("studio.aiError.client.referenceImageReadFailed", "기준 이미지를 읽지 못했어요."),
       };
     }
     admitted.push({
@@ -872,7 +872,7 @@ export async function generateImageWithRoleReferences(
     return {
       ok: false,
       code: "network_error",
-      error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소되었습니다."),
+      error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소됐어요."),
     };
   }
   const form = new FormData();
@@ -921,7 +921,7 @@ export async function suggestSceneComposition(
   }, transport);
   if (!result.ok) return result;
   const content = extractFirstChatContent(result.data);
-  if (!content) return { ok: false, code: "parse_error", error: aiErrorText("studio.aiError.client.suggestionTextMissing", "응답에서 제안 텍스트를 찾을 수 없습니다.") };
+  if (!content) return { ok: false, code: "parse_error", error: aiErrorText("studio.aiError.client.suggestionTextMissing", "응답에서 제안 텍스트를 찾을 수 없어요.") };
   return {
     ok: true,
     data: {
@@ -976,7 +976,7 @@ export async function generateScenarioScenes(
   }, { ...transport, signal });
   if (!result.ok) return result;
   const content = extractFirstChatContent(result.data);
-  if (!content) return { ok: false, code: "parse_error", error: aiErrorText("studio.aiError.client.scenarioTextMissing", "응답에서 장면 구성 텍스트를 찾을 수 없습니다.") };
+  if (!content) return { ok: false, code: "parse_error", error: aiErrorText("studio.aiError.client.scenarioTextMissing", "응답에서 장면 구성 텍스트를 찾을 수 없어요.") };
   const parsed = parseScenarioScenesResponse(content);
   if (!parsed.ok) return { ok: false, code: "parse_error", error: parsed.error };
   return {
@@ -1032,7 +1032,7 @@ export async function generateStudioWriterRoomDraft(
   if (!result.ok) return result;
   const content = extractFirstChatContent(result.data);
   if (!content) {
-    return { ok: false, code: "parse_error", error: aiErrorText("studio.aiError.client.writerRoomDraftMissing", "응답에서 Writer Room 초안을 찾을 수 없습니다.") };
+    return { ok: false, code: "parse_error", error: aiErrorText("studio.aiError.client.writerRoomDraftMissing", "응답에서 Writer Room 초안을 찾을 수 없어요.") };
   }
   const parsed = parseStudioWriterRoomAiDraft(content, input.stage);
   if (!parsed.ok) return { ok: false, code: "parse_error", error: parsed.error };
@@ -1059,7 +1059,7 @@ export async function translateDialogueBatch(
   glossary: string,
   transport: StudioTextAiTransport = DEFAULT_TEXT_AI_TRANSPORT
 ): Promise<StudioAiResult<StudioTextAiData<{ translations: { id: string; text: string }[] }>>> {
-  if (items.length === 0) return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.dialogueEmpty", "번역할 대사가 없습니다.") };
+  if (items.length === 0) return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.dialogueEmpty", "번역할 대사가 없어요.") };
   if (!isStudioTextAiConfigured(settings, transport)) {
     return { ok: false, code: "not_configured", error: aiErrorText("studio.aiError.client.serverLoginOrApiKeyRequired", "서버 AI에 로그인하거나 설정에서 API 키를 등록하세요.") };
   }
@@ -1074,7 +1074,7 @@ export async function translateDialogueBatch(
   }, transport);
   if (!result.ok) return result;
   const content = extractFirstChatContent(result.data);
-  if (!content) return { ok: false, code: "parse_error", error: aiErrorText("studio.aiError.client.translationTextMissing", "응답에서 번역 텍스트를 찾을 수 없습니다.") };
+  if (!content) return { ok: false, code: "parse_error", error: aiErrorText("studio.aiError.client.translationTextMissing", "응답에서 번역 텍스트를 찾을 수 없어요.") };
   const parsed = parseTranslationResponse(content, items.map((it) => it.id));
   if (!parsed.ok) return { ok: false, code: "parse_error", error: parsed.error };
   return {
@@ -1125,7 +1125,7 @@ export async function suggestDialogueLines(
   }, effectiveTransport);
   if (!result.ok) return result;
   const content = extractFirstChatContent(result.data);
-  if (!content) return { ok: false, code: "parse_error", error: aiErrorText("studio.aiError.client.dialogueSuggestionMissing", "응답에서 대사 제안을 찾을 수 없습니다.") };
+  if (!content) return { ok: false, code: "parse_error", error: aiErrorText("studio.aiError.client.dialogueSuggestionMissing", "응답에서 대사 제안을 찾을 수 없어요.") };
   const parsed = parseDialogueSuggestResponse(content);
   if (!parsed.ok) return { ok: false, code: "parse_error", error: parsed.error };
   return {
@@ -1182,7 +1182,7 @@ export async function suggestColorPalette(
   }, transport);
   if (!result.ok) return result;
   const content = extractFirstChatContent(result.data);
-  if (!content) return { ok: false, code: "parse_error", error: aiErrorText("studio.aiError.client.paletteSuggestionMissing", "응답에서 팔레트 제안을 찾을 수 없습니다.") };
+  if (!content) return { ok: false, code: "parse_error", error: aiErrorText("studio.aiError.client.paletteSuggestionMissing", "응답에서 팔레트 제안을 찾을 수 없어요.") };
   const parsed = parsePaletteSuggestResponse(content);
   if (!parsed.ok) return { ok: false, code: "parse_error", error: parsed.error };
   return {

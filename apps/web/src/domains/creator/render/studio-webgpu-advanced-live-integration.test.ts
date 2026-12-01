@@ -373,7 +373,7 @@ describe("Studio advanced WebGPU live-ink integration", () => {
     for (const provider of ["습식 매체", "동적 브러시", "리테인드 매체"]) {
       expect(flushSource).toContain(`rejectActiveSelectedLiveSurface(\n          "${provider}"`);
     }
-    expect(flushSource).toContain("다른 렌더러로 전환하지 않습니다.");
+    expect(flushSource).toContain("다른 렌더러로 전환하지 않아요.");
     const selectedProviderSource = flushSource.slice(
       flushSource.indexOf("if (liveWetInkDraftDirectRef.current)"),
       flushSource.indexOf("if (liveStampDraftDirectRef.current)"),

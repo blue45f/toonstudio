@@ -95,12 +95,12 @@ export function tallyTeamVote(session: TeamVoteSession): {
 export function validateTeamVoteOptions(
   options: readonly TeamVoteOption[],
 ): { readonly ok: true } | { readonly ok: false; readonly reason: string } {
-  if (options.length < 2) return { ok: false, reason: "선택지는 2개 이상이어야 합니다." };
+  if (options.length < 2) return { ok: false, reason: "선택지는 2개 이상이어야 해요." };
   const seen = new Set<string>();
   for (const option of options) {
-    if (!option.id.trim()) return { ok: false, reason: "선택지 id가 비어 있습니다." };
-    if (!option.label.trim()) return { ok: false, reason: "선택지 이름이 비어 있습니다." };
-    if (seen.has(option.id)) return { ok: false, reason: `선택지 id가 겹칩니다: ${option.id}` };
+    if (!option.id.trim()) return { ok: false, reason: "선택지 id가 비어 있어요." };
+    if (!option.label.trim()) return { ok: false, reason: "선택지 이름이 비어 있어요." };
+    if (seen.has(option.id)) return { ok: false, reason: `선택지 id가 겹쳐요: ${option.id}` };
     seen.add(option.id);
   }
   return { ok: true };

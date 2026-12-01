@@ -89,7 +89,7 @@ export function subscribeChangesImpl<const Fields extends readonly StudioCrdtCha
     if (projectionFields !== null) {
       for (const field of projectionFields) {
         if (!STUDIO_CRDT_CHANGE_SNAPSHOT_FIELD_SET.has(field)) {
-          throw new Error(`지원하지 않는 CRDT 변경 스냅샷 필드입니다: ${field}`);
+          throw new Error(`지원하지 않는 CRDT 변경 스냅샷 필드예요: ${field}`);
         }
       }
     }
@@ -271,7 +271,7 @@ export function subscribeBatchedUpdates(host: StudioCrdtDocumentHost,
 export function applyUpdate(host: StudioCrdtDocumentHost, update: Uint8Array, origin: unknown = STUDIO_CRDT_ORIGIN_REMOTE): void {
     assertAlive(host);
     if (update.byteLength === 0 || update.byteLength > STUDIO_CRDT_UPDATE_MAX_BYTES) {
-      throw new Error("증분 CRDT 업데이트 크기가 허용 범위를 벗어났습니다.");
+      throw new Error("증분 CRDT 업데이트 크기가 허용 범위를 벗어났어요.");
     }
     Y.applyUpdate(host.doc, update, origin);
   }
@@ -308,7 +308,7 @@ export function encodeMissingUpdateBase64(host: StudioCrdtDocumentHost, serverSt
     const update = encodeMissingUpdate(host, serverStateVectorBase64);
     if (update.byteLength > STUDIO_CRDT_UPDATE_MAX_BYTES) {
       throw new Error(
-        "오프라인 변경분이 단일 업로드 한도를 초과했습니다. 연결 상태를 유지한 채 대기 중인 증분 업데이트를 다시 전송해 주세요."
+        "오프라인 변경분이 단일 업로드 한도를 초과했어요. 연결 상태를 유지한 채 대기 중인 증분 업데이트를 다시 전송해 주세요."
       );
     }
     return encodeStudioCrdtUpdate(update);

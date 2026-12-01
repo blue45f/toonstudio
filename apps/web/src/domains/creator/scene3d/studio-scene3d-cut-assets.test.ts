@@ -143,7 +143,7 @@ describe("컷 원본 모델 준비와 소유권 이전", () => {
     const value = fixture(1);
     const model = value.records[0];
     value.resolveModel.mockResolvedValueOnce({ record: { ...model, rights: { ...model.rights, commercialUse: false } }, deletionReceipt: null });
-    await expect(prepareStudioScene3dCutAssets(value.args)).rejects.toThrow(/해시·크기·권한/);
+    await expect(prepareStudioScene3dCutAssets(value.args)).rejects.toThrow(/해시, 크기, 권한/);
     value.resolveModel.mockResolvedValueOnce({ record: null, deletionReceipt: null });
     await expect(prepareStudioScene3dCutAssets(value.args)).rejects.toThrow(/원본을 찾지/);
     expect(value.admitModel).not.toHaveBeenCalled();

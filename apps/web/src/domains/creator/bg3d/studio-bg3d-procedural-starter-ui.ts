@@ -51,24 +51,24 @@ export function describeStudioBg3dProceduralInsertionFailure(
 ): string {
   switch (reason) {
     case "node-budget-exceeded":
-      return "장면 노드 예산이 부족합니다. 사용하지 않는 도형·모델을 줄인 뒤 다시 추가해 주세요.";
+      return "장면 노드 예산이 부족해요. 사용하지 않는 도형·모델을 줄인 뒤 다시 추가해 주세요.";
     case "triangle-budget-exceeded":
-      return "장면 삼각형 예산이 부족합니다. 고밀도 모델을 숨기는 대신 삭제하거나 더 가벼운 모델로 바꿔 주세요.";
+      return "장면 삼각형 예산이 부족해요. 고밀도 모델을 숨기는 대신 삭제하거나 더 가벼운 모델로 바꿔 주세요.";
     case "draw-call-budget-exceeded":
-      return "장면 드로우콜 예산이 부족합니다. 재질과 파츠가 많은 모델을 정리한 뒤 다시 추가해 주세요.";
+      return "장면 드로우콜 예산이 부족해요. 재질과 파츠가 많은 모델을 정리한 뒤 다시 추가해 주세요.";
     case "material-budget-exceeded":
-      return "장면 재질 예산이 부족합니다. 재질 슬롯이 많은 모델을 정리한 뒤 다시 추가해 주세요.";
+      return "장면 재질 예산이 부족해요. 재질 슬롯이 많은 모델을 정리한 뒤 다시 추가해 주세요.";
     case "instance-id-exhausted":
-      return "같은 에셋 인스턴스가 너무 많아 새 식별자를 만들지 못했습니다.";
+      return "같은 소재 인스턴스가 너무 많아 새 식별자를 만들지 못했어요.";
     case "node-id-collision":
-      return "장면 노드 식별자가 겹쳐 삽입을 중단했습니다. 장면을 다시 연 뒤 시도해 주세요.";
+      return "장면 노드 식별자가 겹쳐 삽입을 중단했어요. 장면을 다시 연 뒤 시도해 주세요.";
     case "invalid-budget":
-      return "현재 장면의 안전 예산을 확인할 수 없습니다. 모델 분석 또는 장면 복원이 끝난 뒤 다시 시도해 주세요.";
+      return "현재 장면의 안전 예산을 확인할 수 없어요. 모델 분석 또는 장면 복원이 끝난 뒤 다시 시도해 주세요.";
     case "invalid-transform":
-      return "삽입 위치가 안전 범위를 벗어나 추가하지 않았습니다.";
+      return "삽입 위치가 안전 범위를 벗어나 추가하지 않았어요.";
     case "invalid-instance-id":
-      return "안전한 인스턴스 식별자를 만들지 못해 추가하지 않았습니다.";
+      return "안전한 인스턴스 식별자를 만들지 못해 추가하지 않았어요.";
     case "unknown-asset":
-      return "이 스타터 에셋을 찾을 수 없습니다. 패널을 다시 열어 주세요.";
+      return "이 스타터 소재를 찾을 수 없어요. 패널을 다시 열어 주세요.";
   }
 }

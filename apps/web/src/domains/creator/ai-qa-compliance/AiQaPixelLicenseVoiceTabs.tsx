@@ -102,7 +102,7 @@ export function PixelHunterTabView({
           <strong>{bt("좌표 핀 목록", "Detected Pin Coordinates")}</strong>
           <ul className="qa-list" style={{ marginTop: "0.625rem" }} data-testid="qa-pixel-artifact-list">
             {report.artifacts.length === 0 ? (
-              <li className="qa-item">{bt("모든 채색 빈틈·넘침·잔여물 픽셀이 정리되었습니다.", "All pixel artifacts are cleaned.")}</li>
+              <li className="qa-item">{bt("모든 채색 빈틈, 넘침, 잔여물 픽셀이 정리됐어요.", "All pixel artifacts are cleaned.")}</li>
             ) : (
               report.artifacts.map((pin) => (
                 <li key={pin.id} className="qa-item">
@@ -229,7 +229,7 @@ export function CommercialRightsGateTabView({
           <div>
             <div className="qa-row">
               {report.canPublish ? <ShieldCheck size={16} aria-hidden /> : <ShieldX size={16} aria-hidden />}
-              <strong>{bt("6. 출판 전 폰트·3D·브러시 상업 라이선스 게이트", "6. Pre-Publish Commercial Rights Gate")}</strong>
+              <strong>{bt("6. 출판 전 폰트, 3D, 브러시 상업 라이선스 게이트", "6. Pre-Publish Commercial Rights Gate")}</strong>
               <span
                 className="qa-badge"
                 data-testid="qa-rights-verdict"
@@ -240,8 +240,8 @@ export function CommercialRightsGateTabView({
             </div>
             <p className="qa-item-meta">
               {report.canPublish
-                ? bt("모든 폰트·3D·브러시의 상업 라이선스가 검증되어 출판 가능합니다.", "All assets verified for commercial publishing.")
-                : `차단 에셋 ${report.blockedCount}건(영향 컷: ${report.blockedCutNumbers.join(", ")}컷) — Fail-Closed 정책으로 출판이 잠겨 있습니다.`}
+                ? bt("모든 폰트, 3D, 브러시의 상업 라이선스가 검증되어 출판 가능해요.", "All assets verified for commercial publishing.")
+                : `차단 소재 ${report.blockedCount}건(영향 컷: ${report.blockedCutNumbers.join(", ")}컷): Fail-Closed 정책으로 출판이 잠겨 있어요.`}
             </p>
           </div>
           {!report.canPublish ? (
@@ -260,7 +260,7 @@ export function CommercialRightsGateTabView({
 
       <ul className="qa-list" data-testid="qa-rights-violations">
         {report.violations.length === 0 ? (
-          <li className="qa-item">{bt("출판 차단 에셋이 없습니다. 상업 연재 내보내기를 진행할 수 있습니다.", "No blocked assets remaining.")}</li>
+          <li className="qa-item">{bt("출판 차단 소재가 없어요. 상업 연재 내보내기를 진행할 수 있어요.", "No blocked assets remaining.")}</li>
         ) : (
           report.violations.map((v) => {
             const firstAlt = v.recommendedAlternatives[0];

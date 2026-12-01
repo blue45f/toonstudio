@@ -67,7 +67,7 @@ function isPlainRecord(value: unknown): value is JsonRecord {
 function canonicalContentHash(value: string): string {
   const normalized = value.trim().toLowerCase();
   if (!CONTENT_HASH_PATTERN.test(normalized)) {
-    throw new TypeError("VRM license receipt에는 canonical sha256 콘텐츠 해시가 필요합니다.");
+    throw new TypeError("VRM license receipt에는 canonical sha256 콘텐츠 해시가 필요해요.");
   }
   return normalized;
 }
@@ -77,12 +77,12 @@ function canonicalJson(value: unknown): string {
     return JSON.stringify(value);
   }
   if (typeof value === "number") {
-    if (!Number.isFinite(value)) throw new TypeError("VRM license source는 JSON 값이어야 합니다.");
+    if (!Number.isFinite(value)) throw new TypeError("VRM license source는 JSON 값이어야 해요.");
     return JSON.stringify(value);
   }
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
   if (!isPlainRecord(value)) {
-    throw new TypeError("VRM license source는 plain JSON 객체여야 합니다.");
+    throw new TypeError("VRM license source는 plain JSON 객체여야 해요.");
   }
   return `{${Object.keys(value)
     .sort()
@@ -101,12 +101,12 @@ function selectedSource(
     return { kind: "unknown", code, message: authority.message };
   }
   if (!isPlainRecord(gltfJson) || !isPlainRecord(gltfJson.extensions)) {
-    throw new TypeError("검증된 VRM license source를 다시 선택할 수 없습니다.");
+    throw new TypeError("검증된 VRM license source를 다시 선택할 수 없어요.");
   }
   if (authority.receipt.spec === "vrm1") {
     const extension = gltfJson.extensions.VRMC_vrm;
     if (!isPlainRecord(extension) || !isPlainRecord(extension.meta)) {
-      throw new TypeError("검증된 VRM 1.0 license source가 없습니다.");
+      throw new TypeError("검증된 VRM 1.0 license source가 없어요.");
     }
     // Persist only the already bounded normalized scalar. A malformed raw specVersion may be an
     // arbitrary object; retaining it would reopen an unbounded JSON traversal outside the parser.
@@ -120,7 +120,7 @@ function selectedSource(
   }
   const extension = gltfJson.extensions.VRM;
   if (!isPlainRecord(extension) || !isPlainRecord(extension.meta)) {
-    throw new TypeError("검증된 VRM 0.x license source가 없습니다.");
+    throw new TypeError("검증된 VRM 0.x license source가 없어요.");
   }
   return { kind: "vrm0", meta: extension.meta };
 }
@@ -129,7 +129,7 @@ function parsePersistedAuthority(raw: string, expectedHash: string): StudioVrmLi
   if (TEXT_ENCODER.encode(raw).byteLength > STUDIO_VRM_LICENSE_AUTHORITY_MAX_RECORD_BYTES) {
     return unknownStudioVrmLicenseAuthority(
       "receipt-unavailable",
-      "저장된 VRM 이용 조건 receipt가 byte budget을 초과했습니다.",
+      "저장된 VRM 이용 조건 receipt가 byte budget을 초과했어요.",
     );
   }
   let parsed: unknown;
@@ -138,7 +138,7 @@ function parsePersistedAuthority(raw: string, expectedHash: string): StudioVrmLi
   } catch {
     return unknownStudioVrmLicenseAuthority(
       "receipt-unavailable",
-      "저장된 VRM 이용 조건 receipt JSON이 손상되었습니다.",
+      "저장된 VRM 이용 조건 receipt JSON이 손상됐어요.",
     );
   }
   if (
@@ -150,7 +150,7 @@ function parsePersistedAuthority(raw: string, expectedHash: string): StudioVrmLi
   ) {
     return unknownStudioVrmLicenseAuthority(
       "receipt-unavailable",
-      "저장된 VRM 이용 조건 receipt의 schema 또는 콘텐츠 해시가 일치하지 않습니다.",
+      "저장된 VRM 이용 조건 receipt의 schema 또는 콘텐츠 해시가 일치하지 않아요.",
     );
   }
   const source = parsed.source;
@@ -176,7 +176,7 @@ function parsePersistedAuthority(raw: string, expectedHash: string): StudioVrmLi
   }
   return unknownStudioVrmLicenseAuthority(
     "receipt-unavailable",
-    "저장된 VRM 이용 조건 source가 올바르지 않습니다.",
+    "저장된 VRM 이용 조건 source가 올바르지 않아요.",
   );
 }
 
@@ -203,7 +203,7 @@ export function createStudioVrmLicenseAuthorityStore(
       };
       const raw = canonicalJson(envelope);
       if (TEXT_ENCODER.encode(raw).byteLength > STUDIO_VRM_LICENSE_AUTHORITY_MAX_RECORD_BYTES) {
-        throw new RangeError("VRM license receipt가 저장 byte budget을 초과했습니다.");
+        throw new RangeError("VRM license receipt가 저장 byte budget을 초과했어요.");
       }
       await (await acquireDatabase()).kvSet(
         STUDIO_VRM_LICENSE_AUTHORITY_NAMESPACE,

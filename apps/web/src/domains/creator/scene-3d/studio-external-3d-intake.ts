@@ -81,11 +81,11 @@ export function validateStudioExternal3dIntakeRequest(
     Record<string, unknown>
   >;
   const reasonsKo: string[] = [];
-  if (!isKind(source.kind)) reasonsKo.push("생성 종류가 character·garment·prop 중 하나가 아닙니다.");
+  if (!isKind(source.kind)) reasonsKo.push("생성 종류가 character·garment·prop 중 하나가 아니에요.");
   const prompt = typeof source.prompt === "string" ? source.prompt.trim() : "";
-  if (prompt.length < 1) reasonsKo.push("프롬프트가 비어 있습니다.");
+  if (prompt.length < 1) reasonsKo.push("프롬프트가 비어 있어요.");
   if (prompt.length > STUDIO_EXTERNAL_3D_PROMPT_MAX_LENGTH) {
-    reasonsKo.push(`프롬프트가 ${STUDIO_EXTERNAL_3D_PROMPT_MAX_LENGTH}자를 넘습니다.`);
+    reasonsKo.push(`프롬프트가 ${STUDIO_EXTERNAL_3D_PROMPT_MAX_LENGTH}자를 넘어요.`);
   }
   if (reasonsKo.length > 0) return { ok: false, reasonsKo: Object.freeze(reasonsKo) };
   return {
@@ -159,7 +159,7 @@ export function planStudioExternal3dIntake(
       liveCallAllowed: false,
       cliArgs: null,
       blockersKo: Object.freeze([
-        "Tripo 자격증명이 없습니다. 라이브 호출을 시도하지 않고 소유자 확인 항목으로 남깁니다.",
+        "Tripo 자격증명이 없어요. 라이브 호출을 시도하지 않고 소유자 확인 항목으로 남겨요.",
       ]),
     });
   }
@@ -171,7 +171,7 @@ export function planStudioExternal3dIntake(
       liveCallAllowed: false,
       cliArgs: null,
       blockersKo: Object.freeze([
-        "외부 생성은 크레딧을 소모하므로 소유자 확인 없이는 실행하지 않습니다.",
+        "외부 생성은 크레딧을 소모하므로 소유자 확인 없이는 실행하지 않아요.",
       ]),
     });
   }
@@ -224,7 +224,7 @@ export function validateStudioExternal3dIntakeResult(
 ): StudioExternal3dAdmissionDecision {
   const reasonsKo: string[] = [];
   if (!result.fileName.endsWith(".glb")) {
-    reasonsKo.push("결과 파일이 GLB가 아닙니다.");
+    reasonsKo.push("결과 파일이 GLB가 아니에요.");
   }
   const budget = STUDIO_EXTERNAL_3D_TRIANGLE_BUDGET[result.kind];
   if (
@@ -233,7 +233,7 @@ export function validateStudioExternal3dIntakeResult(
     || result.triangleCount < 0
     || result.triangleCount > budget
   ) {
-    reasonsKo.push(`삼각형 수가 ${result.kind} 예산(${budget})을 넘습니다.`);
+    reasonsKo.push(`삼각형 수가 ${result.kind} 예산(${budget})을 넘어요.`);
   }
   const license = result.license;
   if (license === "CC0-1.0" || license === "original") {
@@ -243,12 +243,12 @@ export function validateStudioExternal3dIntakeResult(
   }
   if (license === "tripo-free-user-output") {
     reasonsKo.push(
-      "Tripo 무료 사용자 출력은 키트 허용 라이선스(CC0-1.0·original)에 없습니다. "
-      + "소유자가 상업 이용 계획과 약관 스냅샷을 확인하기 전에는 입고하지 않습니다.",
+      "Tripo 무료 사용자 출력은 키트 허용 라이선스(CC0-1.0·original)에 없어요. "
+      + "소유자가 상업 이용 계획과 약관 스냅샷을 확인하기 전에는 입고하지 않아요.",
     );
     return { admission: "held", reasonsKo: Object.freeze(reasonsKo) };
   }
-  reasonsKo.push("알 수 없는 라이선스 표기입니다.");
+  reasonsKo.push("알 수 없는 라이선스 표기예요.");
   return { admission: "rejected", reasonsKo: Object.freeze(reasonsKo) };
 }
 

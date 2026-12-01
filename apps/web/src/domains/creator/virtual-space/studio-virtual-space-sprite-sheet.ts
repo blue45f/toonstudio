@@ -63,7 +63,7 @@ export const spriteSheetConfigSchema = z.object({
   /** 화면 표시 높이(px). 너비는 셀 비율을 유지한다. */
   displayHeight: z.number().int().min(48).max(256).default(128),
 }).refine((config) => (config.walkFrames ?? config.framesPerDirection) <= config.framesPerDirection, {
-  message: "걷기 프레임 수는 방향당 프레임 수를 넘을 수 없습니다.",
+  message: "걷기 프레임 수는 방향당 프레임 수를 넘을 수 없어요.",
   path: ["walkFrames"],
 });
 
@@ -259,7 +259,7 @@ export function resolveCustomSpriteSheetImage(
   const cached = PRESET_IMAGE_CACHE.get(key);
   if (cached) return cached;
   const preset = studioSpriteSheetPreset(key);
-  if (!preset) throw new Error(`알 수 없는 스프라이트 프리셋입니다: ${key}`);
+  if (!preset) throw new Error(`알 수 없는 스프라이트 프리셋이에요: ${key}`);
   const sheet = buildProceduralCharacterSheet(preset.palette, preset.parts, deps);
   PRESET_IMAGE_CACHE.set(key, sheet.dataUrl);
   return sheet.dataUrl;
@@ -319,9 +319,9 @@ export function readSpriteSheetDataUrl(file: Blob): Promise<string> {
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === "string" && reader.result.startsWith("data:image/png")) resolve(reader.result);
-      else reject(new Error("PNG data URL을 읽지 못했습니다."));
+      else reject(new Error("PNG data URL을 읽지 못했어요."));
     };
-    reader.onerror = () => reject(new Error("파일을 읽지 못했습니다."));
+    reader.onerror = () => reject(new Error("파일을 읽지 못했어요."));
     reader.readAsDataURL(file);
   });
 }
@@ -347,7 +347,7 @@ export function readSpriteSheetDimensions(dataUrl: string): Promise<{ readonly w
     function loadViaImageElement(): void {
       const image = new Image();
       image.onload = () => resolve({ width: image.naturalWidth, height: image.naturalHeight });
-      image.onerror = () => reject(new Error("이미지 크기를 재지 못했습니다."));
+      image.onerror = () => reject(new Error("이미지 크기를 재지 못했어요."));
       image.src = dataUrl;
     }
   });

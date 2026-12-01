@@ -188,7 +188,7 @@ export function negotiateExtremeWebGpuProfile(
   const featureSet = new Set<string>();
   let featureCount = 0;
   if (webgpuAvailable && features) for (const feature of features) {
-    if (++featureCount > 256) throw new RangeError("기능 토큰 개수 상한을 초과했습니다.");
+    if (++featureCount > 256) throw new RangeError("기능 토큰 개수 상한을 초과했어요.");
     featureSet.add(feature);
   }
 
@@ -211,21 +211,21 @@ export function negotiateExtremeWebGpuProfile(
 
   const reasons: string[] = [
     tier === "wasm-simd-fallback"
-      ? "WebGPU 소스 후보가 없습니다. 호환 티어명은 wasm-simd-fallback이지만 이 모듈의 참조 계산은 JS이며 WASM SIMD는 미연결입니다."
+      ? "WebGPU 소스 후보가 없어요. 호환 티어명은 wasm-simd-fallback이지만 이 모듈의 참조 계산은 JS이며 WASM SIMD는 미연결이에요."
       : tier === "extreme-subgroup-f16"
-        ? "입력 목록에 subgroups + shader-f16이 있어 8B/px 분광 소스를 후보로 선택합니다."
+        ? "입력 목록에 subgroups + shader-f16이 있어 8B/px 분광 소스를 후보로 선택해요."
         : tier === "modern-f16"
-          ? "`shader-f16` 지원으로 반정밀도 분광 혼색을 사용하고 타일 빈닝은 표준 `workgroupBarrier` 폴백을 선택합니다."
+          ? "`shader-f16` 지원으로 반정밀도 분광 혼색을 사용하고 타일 빈닝은 표준 `workgroupBarrier` 폴백을 선택해요."
           : subgroups
-            ? "입력 목록에 subgroups가 있지만 순서 보존 배리어 스캔과 f32 분광 소스를 선택합니다."
-            : "코어 WebGPU 환경으로 `workgroupBarrier` 타일 빈닝과 `f32` 분광 혼색을 선택합니다.",
+            ? "입력 목록에 subgroups가 있지만 순서 보존 배리어 스캔과 f32 분광 소스를 선택해요."
+            : "코어 WebGPU 환경으로 `workgroupBarrier` 타일 빈닝과 `f32` 분광 혼색을 선택해요.",
   ];
-  reasons.unshift("입력 features에 따른 소스 후보 선택이며 device 생성·실행·패리티·대역폭은 미검증입니다.");
-  if (timestampQuery) reasons.push("timestamp-query 지원 목록은 확인했지만 QuerySet·readback·실측 수집은 미연결입니다.");
-  if (bgra8unormStorage) reasons.push("bgra8unorm-storage 지원 목록은 확인했지만 현재 소스는 버퍼 출력이며 스왑체인 기록은 미연결입니다.");
-  if (indirectFirstInstance) reasons.push("indirect-first-instance 지원 목록은 확인했지만 간접 드로우 실행은 미연결입니다.");
-  if (subgroups) reasons.push("서브그룹 invocation 순서와 local index의 일치는 검증되지 않아 순서 보존 배리어 스캔을 선택합니다.");
-  reasons.push("Sparse Strip WGSL의 signed-area 근사는 겹친 윤곽의 fill-rule 면적을 보존하지 않아 실행 후보에서 제외합니다. CPU 참조 계산만 제공합니다.");
+  reasons.unshift("입력 features에 따른 소스 후보 선택이며 device 생성·실행·패리티·대역폭은 미검증이에요.");
+  if (timestampQuery) reasons.push("timestamp-query 지원 목록은 확인했지만 QuerySet·readback·실측 수집은 미연결이에요.");
+  if (bgra8unormStorage) reasons.push("bgra8unorm-storage 지원 목록은 확인했지만 현재 소스는 버퍼 출력이며 스왑체인 기록은 미연결이에요.");
+  if (indirectFirstInstance) reasons.push("indirect-first-instance 지원 목록은 확인했지만 간접 드로우 실행은 미연결이에요.");
+  if (subgroups) reasons.push("서브그룹 invocation 순서와 local index의 일치는 검증되지 않아 순서 보존 배리어 스캔을 선택해요.");
+  reasons.push("Sparse Strip WGSL의 signed-area 근사는 겹친 윤곽의 fill-rule 면적을 보존하지 않아 실행 후보에서 제외해요. CPU 참조 계산만 제공해요.");
 
   const tileBinVariant: TileBinShaderVariant = !webgpuAvailable ? "cpu-wasm-fallback" : "barrier-prefix-sum";
   const spectralBrushVariant: SpectralBrushShaderVariant = !webgpuAvailable ? "cpu-wasm-fallback" : shaderF16 ? "f16-spectral-km7" : "f32-spectral-km7";
@@ -386,8 +386,8 @@ export function emulateF16SpectralKm7Mix(input: EmulateSpectralKm7Input): Emulat
   const [width, height] = extremeDimensions(input.params.width, input.params.height);
   const pixelCount = width * height;
   extremeFiniteArray(input.canvasRgba, pixelCount * 4); extremeFiniteArray(input.strokeMask, pixelCount);
-  if (isF16) for (let i = 0; i < pixelCount * 4; i += 1) if (!Number.isFinite(q(input.canvasRgba[i] ?? 0))) throw new RangeError("f16 캔버스 표현 범위를 초과했습니다.");
-  if (Object.values(input.params).some((value) => typeof value === "number" && !Number.isFinite(value))) throw new RangeError("분광 파라미터는 유한 수치여야 합니다.");
+  if (isF16) for (let i = 0; i < pixelCount * 4; i += 1) if (!Number.isFinite(q(input.canvasRgba[i] ?? 0))) throw new RangeError("f16 캔버스 표현 범위를 초과했어요.");
+  if (Object.values(input.params).some((value) => typeof value === "number" && !Number.isFinite(value))) throw new RangeError("분광 파라미터는 유한 수치여야 해요.");
   const out = new Float32Array(pixelCount * 4);
   const [br, bg, bb, ba] = [clampQ(input.params.pigmentR ?? 0.12, 0, 1, q), clampQ(input.params.pigmentG ?? 0.24, 0, 1, q), clampQ(input.params.pigmentB ?? 0.72, 0, 1, q), clampQ(input.params.pigmentA ?? 1, 0, 1, q)];
   const [flow, mixStr, tintA, tintB, gamma] = [clampQ(input.params.flowOpacity ?? 1, 0, 1, q), clampQ(input.params.mixStrength ?? 0.6, 0, 1, q), clampQ(input.params.tintCanvas ?? 1, 0.1, 8, q), clampQ(input.params.tintBrush ?? 1, 0.1, 8, q), clampQ(input.params.concentrationGamma ?? 1.65, 0.5, 3, q)];
@@ -518,7 +518,7 @@ export function emulateSparseStripRaster(input: EmulateSparseStripInput): Emulat
   const coverage = new Float32Array(totalCanvasPixels);
   const rgba = new Float32Array(totalCanvasPixels * 4);
   const [inkR, inkG, inkB, inkA] = input.inkColor ?? [0.08, 0.1, 0.14, 1];
-  if (![inkR, inkG, inkB, inkA].every((value) => Number.isFinite(value) && value >= 0 && value <= 1)) throw new RangeError("잉크 채널은 0..1 유한 수치여야 합니다.");
+  if (![inkR, inkG, inkB, inkA].every((value) => Number.isFinite(value) && value >= 0 && value <= 1)) throw new RangeError("잉크 채널은 0..1 유한 수치여야 해요.");
   const defaultRule = input.fillRule ?? "nonzero";
   const evaluatedMask = new Uint8Array(totalCanvasPixels);
   let evaluatedPixels = 0;
@@ -533,7 +533,7 @@ export function emulateSparseStripRaster(input: EmulateSparseStripInput): Emulat
         const px = strip.originX + lx;
         if (px < 0 || px >= w) continue;
         const idx = py * w + px;
-        if (evaluatedMask[idx] !== 0) throw new RangeError("겹치는 스트립은 GPU 출력 경쟁을 피하기 위해 지원하지 않습니다.");
+        if (evaluatedMask[idx] !== 0) throw new RangeError("겹치는 스트립은 GPU 출력 경쟁을 피하기 위해 지원하지 않아요.");
         evaluatedMask[idx] = 1; evaluatedPixels += 1;
         const cov = exactStripPixelCoverage(strip, px, py, rule);
         coverage[idx] = cov;

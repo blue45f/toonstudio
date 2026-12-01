@@ -50,7 +50,7 @@ export function MusicExternalImportPanel({
       return;
     }
     if (trackCount >= 20) {
-      onError(subStatusText("studio.subStatus.musicExt.storageFull", "보관함은 최대 20곡입니다. 기존 음원을 다운로드한 뒤 삭제해 공간을 확보해 주세요."));
+      onError(subStatusText("studio.subStatus.musicExt.storageFull", "보관함은 최대 20곡이에요. 기존 음원을 다운로드한 뒤 삭제해 공간을 확보해 주세요."));
       return;
     }
     if (!file) {
@@ -69,9 +69,9 @@ export function MusicExternalImportPanel({
       setFile(null);
       setRightsConfirmed(false);
       setFileInputKey((value) => value + 1);
-      onNotice(subStatusText("studio.subStatus.musicExt.saved", { provider: provider.name }, "{provider} 결과를 검증해 이 기기 보관함에 저장했습니다."));
+      onNotice(subStatusText("studio.subStatus.musicExt.saved", { provider: provider.name }, "{provider} 결과를 검증해 이 기기 보관함에 저장했어요."));
     } catch (reason) {
-      onError(resolveStudioMusicPageError(reason) ?? (reason instanceof Error ? reason.message : subStatusText("studio.subStatus.musicExt.importFailed", "외부 음원을 가져오지 못했습니다.")));
+      onError(resolveStudioMusicPageError(reason) ?? (reason instanceof Error ? reason.message : subStatusText("studio.subStatus.musicExt.importFailed", "외부 음원을 가져오지 못했어요.")));
     } finally {
       setBusy(false);
     }

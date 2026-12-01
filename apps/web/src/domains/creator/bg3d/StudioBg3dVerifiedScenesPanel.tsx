@@ -24,7 +24,7 @@ export function StudioBg3dVerifiedScenesPanel({ disabled, onApply, onLinked }: S
   useEffect(() => () => active.current?.abort(), []);
   if (!scene) return null;
   const selected = scene;
-  const failed = t("studio.bg3d.verified.failed", "장면을 배치하지 못했습니다. 편집기 안내를 확인하고 다시 시도하세요.");
+  const failed = t("studio.bg3d.verified.failed", "장면을 배치하지 못했어요. 편집기 안내를 확인하고 다시 시도하세요.");
   const cause = notice?.cause;
   const errorText = cause instanceof VerifiedSceneLinkError
     ? t("studio.bg3d.verified.error." + cause.code, cause.message) + (cause.credit ? " " + cause.credit : "")
@@ -70,7 +70,7 @@ export function StudioBg3dVerifiedScenesPanel({ disabled, onApply, onLinked }: S
         {scene.attributionText && <p>{scene.attributionText}</p>}
         <label className="flex min-h-11 items-center gap-2">
           <input type="checkbox" checked={confirmed} onChange={event => setConfirmed(event.target.checked)} />
-          {t("studio.bg3d.verified.confirm", "이 모델을 사용할 권리를 확인했습니다")}
+          {t("studio.bg3d.verified.confirm", "이 모델을 사용할 권리를 확인했어요")}
         </label>
         <button type="button" disabled={!confirmed} onClick={() => void apply(null)}
           className="min-h-11 w-full rounded-lg border border-line bg-card px-3 text-fg disabled:opacity-50">
@@ -86,9 +86,9 @@ export function StudioBg3dVerifiedScenesPanel({ disabled, onApply, onLinked }: S
             }} />
         </label>
       </fieldset>
-      {busy && <p role="status">{t("studio.bg3d.verified.wait", "기기의 모델을 확인하고 장면에 배치하고 있습니다.")}</p>}
+      {busy && <p role="status">{t("studio.bg3d.verified.wait", "기기의 모델을 확인하고 장면에 배치하고 있어요.")}</p>}
       {notice && <p className="mt-2 text-xs" role={notice.applied ? "status" : "alert"}>
-        {notice.applied ? t("studio.bg3d.verified.done", "장면을 적용했습니다. 내 템플릿으로 저장할 수 있습니다.") : errorText}
+        {notice.applied ? t("studio.bg3d.verified.done", "장면을 적용했어요. 내 템플릿으로 저장할 수 있어요.") : errorText}
       </p>}
     </section>
   );

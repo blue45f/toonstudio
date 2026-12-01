@@ -117,7 +117,7 @@ export function CreateStartGrandAtelierSection({
       rankBadge: bt("세로 스크롤", "Vertical scroll"),
       title: bt("네이버·카카오 표준 웹툰", "Standard Vertical Webtoon"),
       body: bt(
-        "모바일 가독 폭 가이드와 기본 컷 프레임·선화 레이어가 자동 준비됩니다",
+        "모바일 가독 폭 가이드와 기본 컷 프레임·선화 레이어가 자동 준비돼요",
         "Pre-configured with mobile reading guides, panel frames, and ink layers",
       ),
       cta: bt("1클릭 바로 그리기", "Draw in 1 click"),
@@ -130,7 +130,7 @@ export function CreateStartGrandAtelierSection({
       rankBadge: bt("정방형 4컷", "Square 4-panel"),
       title: bt("인스타툰 · 4컷 일상 만화", "Instatoon · 4-Panel Comic"),
       body: bt(
-        "정방형 4컷 분할 격자와 말풍선 세트가 준비된 가벼운 캔버스로 시작합니다",
+        "정방형 4컷 분할 격자와 말풍선 세트가 준비된 가벼운 캔버스로 시작해요",
         "Start on a square 4-panel grid with speech balloon presets ready",
       ),
       cta: bt("4컷 캔버스 열기", "Open 4-panel canvas"),
@@ -143,7 +143,7 @@ export function CreateStartGrandAtelierSection({
       rankBadge: bt("이야기 우선", "Story first"),
       title: bt("이야기·웹소설 대본으로 시작", "Start from Story or Webnovel"),
       body: bt(
-        "대사·지문만 적으면 페이지별 콘티 박스와 말풍선을 차례대로 배치합니다",
+        "대사·지문만 적으면 페이지별 콘티 박스와 말풍선을 차례대로 배치해요",
         "Write dialogue or notes to lay out storyboard panels and balloons",
       ),
       cta: bt("스토리 보드 열기", "Open storyboard flow"),
@@ -156,7 +156,7 @@ export function CreateStartGrandAtelierSection({
       rankBadge: bt("외부 원고 호환", "External file"),
       title: bt("포토샵·클튜 파일 이어그리기", "Continue PSD or Clip File"),
       body: bt(
-        "기존 PSD·이미지·백업 파일의 레이어를 살려 그대로 불러옵니다",
+        "기존 PSD·이미지·백업 파일의 레이어를 살려 그대로 불러와요",
         "Import existing PSDs, images, or archives with layers intact",
       ),
       cta: bt("내 기기에서 파일 열기", "Import from device"),
@@ -272,7 +272,7 @@ export function CreateStartGrandAtelierSection({
                 </p>
                 <h2 className="mt-0.5 text-sm font-semibold text-fg [word-break:keep-all] sm:text-base">
                   {bt(
-                    "3D 캐릭터·배경·브러시 실험실·팀 작업실을 바로 엽니다",
+                    "3D 캐릭터, 배경, 브러시 실험실, 팀 작업실을 바로 열어요",
                     "Open 3D character, background, brush lab, and team rooms directly",
                   )}
                 </h2>
@@ -328,7 +328,7 @@ export function CreateStartGrandAtelierSection({
               </div>
               <p className="mt-1 text-xs leading-5 text-fg-2 [word-break:keep-all]">
                 {bt(
-                  "원하는 픽셀 폭·높이와 인쇄 해상도, 팀 공동작업을 한 화면에서 지정합니다",
+                  "원하는 픽셀 폭·높이와 인쇄 해상도, 팀 공동작업을 한 화면에서 지정해요",
                   "Set custom pixel dimensions, print DPI, and team collaboration in one place",
                 )}
               </p>
@@ -430,7 +430,7 @@ export function CreateStartGrandAtelierSection({
             <Suspense
               fallback={
                 <p className="py-4 text-center text-xs text-fg-3">
-                  {bt("올인원 프로 스위트를 불러오는 중입니다…", "Loading All-in-One Pro Suite...")}
+                  {bt("올인원 프로 스위트를 불러오는 중이에요…", "Loading All-in-One Pro Suite...")}
                 </p>
               }
             >

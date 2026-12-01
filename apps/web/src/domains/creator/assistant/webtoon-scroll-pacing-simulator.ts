@@ -68,11 +68,11 @@ export const PACING_BAND_SOURCES: Readonly<
   },
   "suspense-cliffhanger": {
     sourced: false,
-    basis: "출처 없음 — 공식 전환 구간(1000px)과 기존 공백 경고선(1200px) 사이의 휴리스틱",
+    basis: "출처 없음: 공식 전환 구간(1000px)과 기존 공백 경고선(1200px) 사이의 휴리스틱",
   },
   "excessive-void": {
     sourced: false,
-    basis: "출처 없음 — 이 저장소에 먼저 있던 1200px 경고선을 유지",
+    basis: "출처 없음: 이 저장소에 먼저 있던 1200px 경고선을 유지",
   },
 };
 
@@ -156,7 +156,7 @@ export class WebtoonScrollPacingSimulator {
         estimatedReadingSeconds: { casual: 0, skimmer: 0, immersive: 0 },
         pacingHealthScore: 100,
         warnings: [],
-        summary: "패널이 없습니다.",
+        summary: "패널이 없어요.",
       };
     }
 
@@ -177,7 +177,7 @@ export class WebtoonScrollPacingSimulator {
 
       if (beat.beatType === "excessive-void") {
         warnings.push(
-          `${i + 1}번~${i + 2}번 컷 사이 여백(${gutter}px)이 너무 길어 독자 이탈 위험이 있습니다.`,
+          `${i + 1}번~${i + 2}번 컷 사이 여백(${gutter}px)이 너무 길어 독자 이탈 위험이 있어요.`,
         );
       }
     }
@@ -188,7 +188,7 @@ export class WebtoonScrollPacingSimulator {
       if (b.beatType === "action-rush") {
         consecutiveRush++;
         if (consecutiveRush >= 5) {
-          warnings.push("연속 5컷 이상 급박한 컷 간격이 이어져 가독성 피로가 유발될 수 있습니다.");
+          warnings.push("연속 5컷 이상 급박한 컷 간격이 이어져 가독성 피로가 유발될 수 있어요.");
           break;
         }
       } else {
@@ -209,8 +209,8 @@ export class WebtoonScrollPacingSimulator {
       }
       if (maxPanelsPerScreen > CANVAS_MAX_PANELS_PER_SCREEN) {
         warnings.push(
-          `한 화면(${viewport}px)에 컷이 최대 ${maxPanelsPerScreen}개까지 동시에 보입니다. ` +
-            `WEBTOON CANVAS 공식 가이드는 화면당 ${CANVAS_MAX_PANELS_PER_SCREEN}컷 이하를 권장합니다.`,
+          `한 화면(${viewport}px)에 컷이 최대 ${maxPanelsPerScreen}개까지 동시에 보여요. ` +
+            `WEBTOON CANVAS 공식 가이드는 화면당 ${CANVAS_MAX_PANELS_PER_SCREEN}컷 이하를 권장해요.`,
         );
       }
     }
@@ -269,7 +269,7 @@ export class WebtoonScrollPacingSimulator {
         beatType: "action-rush",
         label: "급박한 액션/타격 비트",
         guidance:
-          `빠른 템포의 연속 컷이나 충격적인 순간 연출에 쓰는 간격입니다. ` +
+          `빠른 템포의 연속 컷이나 충격적인 순간 연출에 쓰는 간격이에요. ` +
           `다만 WEBTOON CANVAS 공식 가이드의 최소 컷 간격 ${CANVAS_MIN_GUTTER_PX}px보다 좁으므로, ` +
           `의도한 연출이 아니라면 ${CANVAS_MIN_GUTTER_PX}px 이상으로 벌리세요.`,
       };
@@ -279,7 +279,7 @@ export class WebtoonScrollPacingSimulator {
         ...base,
         beatType: "dialogue-beat",
         label: "표준 대화/호흡 비트",
-        guidance: "인물의 리액션과 대사 교환이 자연스럽게 이어지는 표준 호흡입니다.",
+        guidance: "인물의 리액션과 대사 교환이 자연스럽게 이어지는 표준 호흡이에요.",
       };
     }
     if (gutterPx <= CANVAS_SCENE_TRANSITION_PX.max) {
@@ -288,9 +288,9 @@ export class WebtoonScrollPacingSimulator {
         beatType: "scene-transition",
         label: "장면/공간 전환 비트",
         guidance:
-          `시간의 경과나 다른 장소로의 이동을 체감시키는 여백입니다. ` +
+          `시간의 경과나 다른 장소로의 이동을 체감시키는 여백이에요. ` +
           `WEBTOON CANVAS 공식 가이드가 장면·시간 전환에 권장하는 ` +
-          `${CANVAS_SCENE_TRANSITION_PX.min}~${CANVAS_SCENE_TRANSITION_PX.max}px 구간입니다.`,
+          `${CANVAS_SCENE_TRANSITION_PX.min}~${CANVAS_SCENE_TRANSITION_PX.max}px 구간이에요.`,
       };
     }
     if (gutterPx <= EXCESSIVE_VOID_PX) {
@@ -299,7 +299,7 @@ export class WebtoonScrollPacingSimulator {
         beatType: "suspense-cliffhanger",
         label: "클리프행어/서스펜스 비트",
         guidance:
-          "공식 장면 전환 구간보다 긴 여백으로, 스크롤을 멈추고 긴장감이나 정적의 여운을 극대화합니다.",
+          "공식 장면 전환 구간보다 긴 여백으로, 스크롤을 멈추고 긴장감이나 정적의 여운을 극대화해요.",
       };
     }
     return {

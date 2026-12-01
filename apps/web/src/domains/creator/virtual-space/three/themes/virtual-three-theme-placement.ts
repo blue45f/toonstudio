@@ -52,7 +52,7 @@ export function createVirtualThreeThemePlacementPlanner(manifest: StudioVirtualS
     node.updateWorldMatrix(true, true);
     const bounds = new THREE.Box3().setFromObject(node);
     if (bounds.isEmpty()) continue;
-    if (![bounds.min.x, bounds.min.z, bounds.max.x, bounds.max.z].every(Number.isFinite)) throw new TypeError("기존 3D 장비의 실제 경계를 확인할 수 없습니다.");
+    if (![bounds.min.x, bounds.min.z, bounds.max.x, bounds.max.z].every(Number.isFinite)) throw new TypeError("기존 3D 장비의 실제 경계를 확인할 수 없어요.");
     const margin = 0.2 / STUDIO_THREE_SCALE;
     occupied.push({ x: bounds.min.x / STUDIO_THREE_SCALE - margin, y: bounds.min.z / STUDIO_THREE_SCALE - margin,
       width: (bounds.max.x - bounds.min.x) / STUDIO_THREE_SCALE + margin * 2, height: (bounds.max.z - bounds.min.z) / STUDIO_THREE_SCALE + margin * 2 });
@@ -62,7 +62,7 @@ export function createVirtualThreeThemePlacementPlanner(manifest: StudioVirtualS
   })).sort((a, b) => b.width * b.height - a.width * a.height || a.y - b.y || a.x - b.x);
   return {
     place(size, kind) {
-      if (![size.x, size.y, size.z].every((value) => Number.isFinite(value) && value > 0)) throw new TypeError("3D 테마 모델의 경계가 유효하지 않습니다.");
+      if (![size.x, size.y, size.z].every((value) => Number.isFinite(value) && value > 0)) throw new TypeError("3D 테마 모델의 경계가 유효하지 않아요.");
       const width = size.x / STUDIO_THREE_SCALE, depth = size.z / STUDIO_THREE_SCALE;
       const margin = kind === "enclosure" ? 8 : 12;
       for (const site of candidates) {
@@ -77,7 +77,7 @@ export function createVirtualThreeThemePlacementPlanner(manifest: StudioVirtualS
           return { position: new THREE.Vector3((x + width / 2) * STUDIO_THREE_SCALE, 0, (y + depth / 2) * STUDIO_THREE_SCALE), footprint, sourceFootprintId: site.sourceId };
         }
       }
-      throw new Error("기존 이동 동선과 장비를 보존할 수 있는 3D 테마 배치 공간이 부족합니다.");
+      throw new Error("기존 이동 동선과 장비를 보존할 수 있는 3D 테마 배치 공간이 부족해요.");
     },
   };
 }

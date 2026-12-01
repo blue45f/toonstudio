@@ -483,7 +483,7 @@ export function StudioProductionInsightsPanel({
 
                 {insights.assets.totalCount === 0 ? (
                   <p className="mt-3 rounded-xl border border-dashed border-line bg-card/25 px-3 py-5 text-center text-xs leading-relaxed text-fg-3">
-                    {panelStatusText("studio.panelStatus.productionInsights.assetsEmpty", "집계할 이미지·소재 에셋이 없습니다. 에셋을 추가하고 AI 생성 또는 편집 표지를 남기면 출처 현황이 표시됩니다.")}
+                    {panelStatusText("studio.panelStatus.productionInsights.assetsEmpty", "집계할 이미지나 소재가 없어요. 소재를 추가하고 AI 생성 또는 편집 표지를 남기면 출처 현황이 표시돼요.")}
                   </p>
                 ) : (
                   <div className="mt-3 rounded-xl border border-line bg-card/35 p-3.5">
@@ -648,7 +648,7 @@ export function StudioProductionInsightsPanel({
             ) : (
               <p className="mt-2.5 flex items-start gap-2 rounded-xl border border-good/30 bg-good/10 px-3 py-2.5 text-xs leading-relaxed text-good" role="status">
                 <CheckCircle2 size={14} className="mt-0.5 shrink-0" aria-hidden />
-                {r44CreatorStatusText("r44cat1.creator.productionInsights.cleanStatus", "잘못된 항목이나 입력 한도 적용 없이 전달된 문서 구조 전체를 계산했습니다.")}
+                {r44CreatorStatusText("r44cat1.creator.productionInsights.cleanStatus", "잘못된 항목이나 입력 한도 적용 없이 전달된 문서 구조 전체를 계산했어요.")}
               </p>
             )}
           </section>

@@ -234,7 +234,7 @@ describe("StudioPoserPage (/studio/poser)", () => {
   it("REA 포저 투시 워크벤치에서 카메라 렌즈·관절 보정을 한국어로 표시하고 en 로케일에서 한글을 포함하지 않는다", () => {
     useI18n.setState({ lang: "ko" });
     renderPage();
-    expect(screen.getByTestId("studio-poser-varco3d-workbench-toggle").textContent).toContain("에셋 140종 · 리깅 66종");
+    expect(screen.getByTestId("studio-poser-varco3d-workbench-toggle").textContent).toContain("소재 140종 · 리깅 66종");
     const bar = screen.getByTestId("studio-poser-rea-foreshortening-bar");
     expect(bar.textContent).not.toContain("Clip Studio");
     expect(screen.getByTestId("poser-rea-lens-manga-18mm-foreshorten").getAttribute("aria-pressed")).toBe("true");

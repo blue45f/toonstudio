@@ -168,7 +168,7 @@ export function inspectAndNormalizeRefineryMesh(
   let positions = new Float32Array(rawPositions);
   let indices = new Uint32Array(rawIndices);
   const vCountRaw = Math.floor(positions.length / 3);
-  if (vCountRaw < 3 || indices.length < 3) throw new Error("유효한 3D 메시 정점/삼각형이 없습니다.");
+  if (vCountRaw < 3 || indices.length < 3) throw new Error("유효한 3D 메시 정점/삼각형이 없어요.");
 
   let minX = Infinity; let maxX = -Infinity; let minY = Infinity; let maxY = -Infinity; let minZ = Infinity; let maxZ = -Infinity;
   for (let v = 0; v < vCountRaw; v += 1) {
@@ -404,7 +404,7 @@ export function createLocalBlockoutProviderAdapter(providerId: Gen3dProviderId =
     providerId,
     usesGplRemeshBinary: providerId === "toonbridge-local",
     async generate(request, _idempotencyKey, signal): Promise<RefineryRawMesh> {
-      if (signal?.aborted) throw new Error("3D 생성 요청이 실행 전에 취소되었습니다.");
+      if (signal?.aborted) throw new Error("3D 생성 요청이 실행 전에 취소됐어요.");
       const pos: number[] = []; const idx: number[] = [];
       const blocks = request.blockoutPrimitives && request.blockoutPrimitives.length > 0
         ? request.blockoutPrimitives
@@ -434,12 +434,12 @@ export function createLocalBlockoutProviderAdapter(providerId: Gen3dProviderId =
 export async function runSketchToToon3dRefinery(
   request: SketchBlockoutGenerationRequest, adapter?: Gen3dProviderAdapter, signal?: AbortSignal,
 ): Promise<SketchToToon3dRefineryResult> {
-  if (signal?.aborted) throw new Error("3D 리파이너리 파이프라인이 취소되었습니다.");
+  if (signal?.aborted) throw new Error("3D 리파이너리 파이프라인이 취소됐어요.");
   const activeAdapter = adapter ?? createLocalBlockoutProviderAdapter(request.provider);
   const idempotencyKey = computeRefineryIdempotencyKey(request);
   const costEstimate = estimateRefineryCost(request);
   const raw = await activeAdapter.generate(request, idempotencyKey, signal);
-  if (signal?.aborted) throw new Error("3D 리파이너리 파이프라인이 생성 직후 취소되었습니다.");
+  if (signal?.aborted) throw new Error("3D 리파이너리 파이프라인이 생성 직후 취소됐어요.");
 
   const normalized = inspectAndNormalizeRefineryMesh(raw.positions, raw.indices, {
     targetHeightMeters: request.targetHeightMeters, maxTriangles: costEstimate.targetMaxTriangles,

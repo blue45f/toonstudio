@@ -70,7 +70,7 @@ describe("StudioVrmProjectArchiveAttestationDialog", () => {
 
     fireEvent.click(
       screen.getByLabelText(
-        "표시된 모든 크레딧 원문을 순서와 내용 변경 없이 archive에 보존합니다.",
+        "표시된 모든 크레딧 원문을 순서와 내용 변경 없이 archive에 보존해요.",
       ),
     );
     expect((submit as HTMLButtonElement).disabled).toBe(false);
@@ -103,7 +103,7 @@ describe("StudioVrmProjectArchiveAttestationDialog", () => {
     fireEvent.click(screen.getAllByLabelText("확인하지 못함")[0]);
     fireEvent.click(
       screen.getByLabelText(
-        "표시된 모든 크레딧 원문을 순서와 내용 변경 없이 archive에 보존합니다.",
+        "표시된 모든 크레딧 원문을 순서와 내용 변경 없이 archive에 보존해요.",
       ),
     );
 

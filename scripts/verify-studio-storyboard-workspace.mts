@@ -32,7 +32,7 @@ async function openStoryboard() {
   await surface().locator('[data-studio-storyboard-workspace="true"]').waitFor({ timeout: 30000 });
 }
 async function saved() {
-  await surface().getByText("스토리보드와 미디어를 이 기기에 저장했습니다.", { exact: true }).waitFor({ timeout: 30000 });
+  await surface().getByText("스토리보드와 미디어를 이 기기에 저장했어요.", { exact: true }).waitFor({ timeout: 30000 });
 }
 async function archive(name: string) {
   await saved();

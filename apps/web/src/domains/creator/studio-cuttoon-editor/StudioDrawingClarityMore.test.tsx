@@ -130,7 +130,7 @@ describe("목적 화면으로 여는 드로잉 더보기", () => {
     const search = screen.getByRole("searchbox", { name: "원고 명령 검색" });
     const type = (value: string) => fireEvent.change(search, { target: { value } });
     type("없는검색어");
-    expect(screen.getByText("일치하는 도구나 필터가 없습니다.")).toBeTruthy();
+    expect(screen.getByText("일치하는 도구나 필터가 없어요.")).toBeTruthy();
     type(" 브러시 ");
     expect(screen.getByRole("button", { name: "내 브러시 관리" })).toBeTruthy();
     type("블러");

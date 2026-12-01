@@ -34,9 +34,9 @@ export async function publishTeamVrmCutLayer(input: {
 }) {
   const { result, previous } = input;
   const cut = result.bg3dScene.pinnedVersionedCut;
-  if (result.magicFilterMask || !cut?.source.linkedVrm) throw new Error("팀 VRM 컷은 고정한 컬러 장면만 저장할 수 있습니다.");
+  if (result.magicFilterMask || !cut?.source.linkedVrm) throw new Error("팀 VRM 컷은 고정한 컬러 장면만 저장할 수 있어요.");
   const source = serializeStudioBg3dSceneDocument(result.bg3dScene);
-  if (!source) throw new Error("팀 컷 원본을 읽을 수 없습니다.");
+  if (!source) throw new Error("팀 컷 원본을 읽을 수 없어요.");
   const signal = result.cutWorkSignal ?? new AbortController().signal;
   const png = await readBoundedStudioWorkAssetLocalImage(result.compositePngDataUrl, signal);
   const placed = createCanvasImageElement({ id: "", src: result.compositePngDataUrl, canvasWidth: CANVAS_W, canvasHeight: input.canvasHeight,
@@ -55,11 +55,11 @@ export async function publishTeamVrmCutLayer(input: {
       current: input.current, resources: result.cutWorkResources, writeContext: input.writeContext,
       consent: plan => requestStudioVrmProjectArchiveUseContext({ ...plan, destination: "team-cut" }) }, signal);
     signal.throwIfAborted();
-    if (!input.current()) throw new Error("작품 또는 편집 권한이 변경되어 이전 원고에 레이어를 추가하지 않았습니다.");
+    if (!input.current()) throw new Error("작품 또는 편집 권한이 변경되어 이전 원고에 레이어를 추가하지 않았어요.");
     const src = studioWorkAssetSourceUri({ elementType: "image", assetId: anchorId });
     const existing = input.existing(anchorId);
     if (!existing) return input.add({ ...image, src });
-    if (existing.type !== "image" || existing.src !== src) throw new Error("다른 레이어가 같은 식별자를 사용합니다. 원고를 다시 열어 주세요.");
+    if (existing.type !== "image" || existing.src !== src) throw new Error("다른 레이어가 같은 식별자를 사용해요. 원고를 다시 열어 주세요.");
     return true;
   }
   const operation = publish();

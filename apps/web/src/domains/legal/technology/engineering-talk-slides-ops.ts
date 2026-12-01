@@ -27,14 +27,14 @@ const FREE_INFRA = sourcedTable(
     [
       "cloudflare-durable-objects",
       t("Cloudflare Durable Objects", "Cloudflare Durable Objects"),
-      t("방마다 접속·커서·화면 공유 신호", "Per-room presence, cursors, screen-share signals"),
+      t("방마다 접속, 커서, 화면 공유 신호", "Per-room presence, cursors, screen-share signals"),
       t("우리 상한 방당 64연결 · 09-26", "Our cap: 64 connections per room · 09-26"),
       statusCell("live"),
     ],
     [
       "render-free-web-service",
       t("Render Free web service", "Render Free web service"),
-      t("Core API(로그인·권한·원장)", "Core API (sign-in, permissions, ledger)"),
+      t("Core API(로그인, 권한, 원장)", "Core API (sign-in, permissions, ledger)"),
       t("15분 무요청 시 절전 · 월 750시간 · 10-07", "Sleeps after 15 min idle · 750 hours a month · 10-07"),
       statusCell("live"),
     ],
@@ -63,7 +63,7 @@ const FREE_INFRA = sourcedTable(
       "ai-browser-budget-ledger",
       t("Browser budget ledger", "Browser budget ledger"),
       t("개인 무료 AI 호출 전 한도 예약", "Reserves budget before a free-key AI call"),
-      t("같은 주소·모델·키마다 하루 25회 · 64,000토큰 · 11-05", "Per address, model and key: 25 calls a day · 64,000 tokens · 11-05"),
+      t("같은 주소, 모델, 키마다 하루 25회 · 64,000토큰 · 11-05", "Per address, model and key: 25 calls a day · 64,000 tokens · 11-05"),
       statusCell("live"),
     ],
     [
@@ -95,7 +95,7 @@ const OPEN_API = sourcedTable(
     [
       "polyhaven",
       t("Poly Haven", "Poly Haven"),
-      t("CC0 3D·HDRI·텍스처 → 3D 재료실", "CC0 3D, HDRIs, textures → the 3D material room"),
+      t("CC0 3D, HDRI, 텍스처 → 3D 재료실", "CC0 3D, HDRIs, textures → the 3D material room"),
       t("썸네일·출처 호스트 고정, 큰 파일은 원문", "Pinned thumbnail and source hosts; big files stay at the origin"),
       statusCell("live"),
     ],
@@ -138,7 +138,7 @@ const OPEN_API = sourcedTable(
       "developer-manifest",
       t("ToonStudio developer manifest", "ToonStudio developer manifest"),
       t("우리가 여는 쪽: 계약 선언 JSON 1개", "What we open: 1 contract-declaration JSON"),
-      t("API 키·OAuth·범위 강제는 아직 없음", "No API keys, OAuth or scope enforcement yet"),
+      t("API 키, OAuth, 범위 강제는 아직 없음", "No API keys, OAuth or scope enforcement yet"),
       statusCell("documented"),
     ],
   ],
@@ -161,7 +161,7 @@ export const OPS_SLIDES = [
     eyebrow: t("05 · 품질과 검증", "05 · QUALITY AND VERIFICATION"),
     title: t("좋은 데모를 반복 가능한 증거로 바꿉니다", "Turning a good demo into repeatable evidence"),
     lead: t(
-      "타입·린트 → 단위·컴포넌트 → 브라우저 E2E·접근성 → 성능·보안·라이선스 순서로 게이트를 나눴습니다.",
+      "타입·린트, 단위·컴포넌트, 브라우저 E2E·접근성, 성능, 보안, 라이선스 순서로 게이트를 나눴습니다.",
       "Gates are layered: types and lint → unit and component → browser E2E and accessibility → performance, security and licenses.",
     ),
     facts: [
@@ -172,12 +172,12 @@ export const OPS_SLIDES = [
     ],
     points: [
       t("래칫: 레거시 경계 위반은 상한(0·0)에 묶여 늘면 CI가 실패 — 도메인 간 깊은 import 실측은 0", "Ratchet: legacy boundary violations are capped (0 and 0) and CI fails if they grow — measured deep imports are 0"),
-      t("접근성: 코어 스모크는 모션 감소 설정에서 axe·터치·초점 복귀와 소재 검색 Enter·Escape를 검사 — 강제 색상은 수동 매트릭스, 키보드 탐색 전수 검증은 아님", "Accessibility: the core smoke uses reduced motion and checks axe, touch, focus return and Enter/Escape in material search — forced colors remain in the manual matrix; this is not exhaustive keyboard navigation coverage"),
+      t("접근성: 코어 스모크는 모션 감소 설정에서 axe, 터치, 초점 복귀와 소재 검색 Enter·Escape를 검사 — 강제 색상은 수동 매트릭스, 키보드 탐색 전수 검증은 아님", "Accessibility: the core smoke uses reduced motion and checks axe, touch, focus return and Enter/Escape in material search — forced colors remain in the manual matrix; this is not exhaustive keyboard navigation coverage"),
       t("5,100+는 수집 규모이지 매 PR 게이트가 아님 — 병합을 막는 코어는 큐레이션한 1101개 대상, 정본은 CI", "5,100+ is the collected scale, not a per-PR gate — the merge-blocking core lists 1101 curated targets, and CI is the source of truth"),
     ],
     stack: ["Vitest", "Testing Library", "Playwright", "@axe-core/playwright", "GitHub Actions"],
     notes: t(
-      "2026-11-26 Git 추적 파일을 센 값입니다. 웹 테스트 파일 5,100개 이상, E2E 스펙 110개, 워크플로 107개입니다.\n래칫: 앱 간 import는 0, 레거시 shared→domain(0)과 도메인 간 깊은 import(0)는 상한이라 늘면 CI가 실패하며, 깊은 import 실측은 0입니다.\n접근성은 코어 스모크가 모션 감소 설정에서 axe·터치·초점 복귀와 소재 검색 Enter·Escape를 검사합니다. 강제 색상은 수동 매트릭스이며 키보드 탐색 전수 검증은 아닙니다. 근거는 architecture-boundary-ratchet.json입니다. 다음은 성능입니다. 질문이 나오면 ‘Architecture boundary ratchet’ 카드를 엽니다.",
+      "2026-11-26 Git 추적 파일 기준입니다. 웹 테스트 파일 5,100개 이상, E2E 스펙 110개, 워크플로 107개입니다.\n래칫: 앱 간 import는 0, 레거시 shared→domain(0)과 도메인 간 깊은 import(0)는 상한이라 늘면 CI가 실패하며, 깊은 import 실측은 0입니다.\n접근성은 코어 스모크가 모션 감소 설정에서 axe, 터치, 초점 복귀와 소재 검색 Enter·Escape를 검사합니다. 강제 색상은 수동 매트릭스이며 키보드 탐색 전수 검증은 아닙니다. 근거는 architecture-boundary-ratchet.json입니다. 다음은 성능입니다. 질문이 나오면 ‘Architecture boundary ratchet’ 카드를 엽니다.",
       "These are Git-tracked file counts as of 2026-11-26. Web test files exceed 5,100, with 110 E2E specs and 107 workflows.\nRatchet: cross-app imports stay at 0, and legacy shared→domain (0) and cross-domain deep imports (0) are caps, so CI fails if they grow; measured deep imports are 0.\nAccessibility: the core smoke uses reduced motion and checks axe, touch, focus return and Enter/Escape in material search. Forced colors remain in the manual matrix; this is not exhaustive keyboard navigation coverage. The basis is architecture-boundary-ratchet.json. Next, performance. If asked, open the ‘Architecture boundary ratchet’ card.",
     ),
     chapterId: "quality",
@@ -235,7 +235,7 @@ export const OPS_SLIDES = [
     eyebrow: t("05 · AI 개발 방식", "05 · BUILDING WITH AI"),
     title: t("AI의 ‘다 했어요’를 확인하는 문", "Gates that check an AI's “done”"),
     lead: t(
-      "규칙은 AGENTS.md 한 곳이고, 완료 판정은 AI의 말이 아니라 하네스·훅·CI와 사람의 승인이 합니다.",
+      "규칙은 AGENTS.md 한 곳이고, 완료 판정은 AI의 말이 아니라 하네스, 훅, CI와 사람의 승인이 합니다.",
       "One rulebook in AGENTS.md; ‘done’ is judged by the harness, hooks, CI and a human approval, not by the AI's word.",
     ),
     points: [
@@ -279,7 +279,7 @@ export const OPS_SLIDES = [
     points: [],
     table: FREE_INFRA.table,
     notes: t(
-      "무료 요금제 위에 세웠습니다. 지도 26곳 중 8곳이고, 무료는 한도가 있는 조건이라 지도에 적힌 값만 기록일과 함께 옮겼습니다.\n두 줄을 봐 주세요. Neon은 무료 한도에 막혀 원장을 옮긴 사례라 legacy로 보존만 하고, 서버 공유 무료 AI 풀은 확인된 공급자가 없어 설정 필요입니다. 시식은 공짜여도 계산대는 따로입니다. 근거는 engineering-map-free-tier.ts입니다. 다음은 Open API입니다. 질문이 나오면 ‘Federated free data plane’ 카드를 엽니다.",
+      "무료 요금제 위에 세웠습니다. 지도 26곳 중 8곳이고, 무료는 한도가 있는 조건이라 지도에 적힌 값만 기록일과 함께 옮겼습니다.\n두 줄을 봐 주십시오. Neon은 무료 한도에 막혀 원장을 옮긴 사례라 legacy로 보존만 하고, 서버 공유 무료 AI 풀은 확인된 공급자가 없어 설정 필요입니다. 시식은 공짜여도 계산대는 따로입니다. 근거는 engineering-map-free-tier.ts입니다. 다음은 Open API입니다. 질문이 나오면 ‘Federated free data plane’ 카드를 엽니다.",
       "We built on free tiers: 8 of the 26 services in the map. Free is a limited condition, so limits are transcribed only as written in the map, with their recorded dates.\nTwo rows deserve a look. Neon is where the ledger moved after hitting a free limit, so it is only kept as legacy, and the server's shared free AI pool has no confirmed provider, so it is still setup required. A tasting stand is free, the checkout is not. The basis is engineering-map-free-tier.ts. Next, Open APIs. If asked, open the ‘Federated free data plane’ card.",
     ),
     evidence: [
@@ -298,7 +298,7 @@ export const OPS_SLIDES = [
     eyebrow: t("06 · Open API 활용", "06 · USING OPEN APIS"),
     title: t("남이 열어 둔 창구를, 믿기 전에 거르며 빌립니다", "Borrowing others' open windows, filtering before trusting"),
     lead: t(
-      "43곳 중 운영 경로 18 · 설정 필요 24 · 문서화 1 — 정해진 시간·크기·출처 안에서만 받고 권리가 확인된 것만 올립니다.",
+      "43곳 중 운영 경로 18 · 설정 필요 24 · 문서화 1 — 정해진 시간, 크기, 출처 안에서만 받고 권리가 확인된 것만 올립니다.",
       "Of 43: 18 live, 24 setup required, 1 documented — responses are taken only within set time, size and origin, and only rights-cleared items are promoted.",
     ),
     points: [],
@@ -363,7 +363,7 @@ export const OPS_SLIDES = [
       "Four lessons you can take to any other product.",
     ),
     points: [
-      t("데이터마다 주인을 하나로 정하면 협업·오프라인·AI가 서로를 망가뜨리지 않습니다", "One owner per data type keeps collaboration, offline work and AI from breaking each other"),
+      t("데이터마다 주인을 하나로 정하면 협업, 오프라인, AI가 서로를 망가뜨리지 않습니다", "One owner per data type keeps collaboration, offline work and AI from breaking each other"),
       t("상태를 정직하게 표시합니다: 운영 중·설정 필요·실험을 섞지 않습니다", "Label status honestly: never mix live, configured and experimental"),
       t("모호한 실패는 몰래 재시도하지 않고 사용자에게 보여줍니다", "Show ambiguous failures instead of silently retrying"),
       t("데모에서 찾은 버그는 회귀 테스트로 남깁니다", "Every bug found in a demo becomes a regression test"),
@@ -396,7 +396,7 @@ export const OPS_SLIDES = [
     ),
     points: [
       t("구현과 적용은 다릅니다: 테스트가 있어도 제품이 부르지 않는 모듈은 ‘연결 대기’로 따로 분류", "Implemented is not wired: tested modules the product never calls are tracked as awaiting wiring"),
-      t("P2P 허들은 원격 3명까지(64·23·8·3 사다리) — 큰 회의·방송은 SFU 같은 구조가 필요하고 구현이 없음", "Huddles cap at 3 remote peers (64·23·8·3 ladder); large meetings need an SFU-like design that does not exist yet"),
+      t("P2P 허들은 원격 3명까지(64, 23, 8, 3 사다리) — 큰 회의·방송은 SFU 같은 구조가 필요하고 구현이 없음", "Huddles cap at 3 remote peers (64·23·8·3 ladder); large meetings need an SFU-like design that does not exist yet"),
       t("무료 인프라의 대가는 콜드 스타트와 SLA 부재 — 필요하면 비용·책임을 함께 승인해 올림", "Free infrastructure costs cold starts and no SLA — cost and responsibility are upgraded together by approval"),
       t("브라우저 저장소는 영구 백업이 아님 — 내보내기·개인 클라우드를 안내", "Browser storage is not a permanent backup — export and personal cloud are recommended"),
     ],
@@ -425,7 +425,7 @@ export const OPS_SLIDES = [
     eyebrow: t("08 · 질의응답", "08 · Q&A"),
     title: t("질문 받겠습니다", "Questions welcome"),
     lead: t(
-      "답은 구현된 경로, 실제로 검증한 결과, 아직 확인하지 않은 범위로 나눠 드립니다. QR로 도감과 지도를 직접 열어 보세요.",
+      "답은 구현된 경로, 실제로 검증한 결과, 아직 확인하지 않은 범위로 나눠 드립니다. QR로 도감과 지도를 직접 열어 보십시오.",
       "Answers are split into the implemented path, what was actually verified and what is not yet verified. Scan the QR code to open the atlas and maps yourself.",
     ),
     points: [],

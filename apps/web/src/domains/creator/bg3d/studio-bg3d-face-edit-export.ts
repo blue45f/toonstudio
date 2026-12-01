@@ -23,7 +23,7 @@ export function exportStudioBg3dFaceEditAsset(
   const material = writeStudioBg3dPrimitiveEditMaterialGlb(exported.bytes, colorSrgb);
   if (!material.ok) return { ok: false, stage: "material", messageKo: material.messageKo };
   const record = workspace.session.state.geometry.records[context.assetId];
-  if (!record) return { ok: false, stage: "authoring", messageKo: "확정한 원본 메시의 권위를 찾지 못했습니다." };
+  if (!record) return { ok: false, stage: "authoring", messageKo: "확정한 원본 메시의 권위를 찾지 못했어요." };
   const authoring = createStudioBg3dPrimitiveEditAuthoring({ assetId: context.assetId,
     revision: exported.sourceRevision, mesh: record.mesh, objectTransformAtExport: context.initialTransform, colorSrgb });
   if (!authoring.ok) return { ok: false, stage: "authoring", messageKo: authoring.messageKo };

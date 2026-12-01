@@ -282,11 +282,11 @@ function sanitizeSize(value: unknown, field: string, errors: StudioTileEffectErr
     return undefined;
   }
   if (size < 1) {
-    warnings.push(`${field} 값을 1로 보정했습니다.`);
+    warnings.push(`${field} 값을 1로 보정했어요.`);
     return 1;
   }
   if (size > MAX_TILE_EFFECT_SPAN) {
-    warnings.push(`${field} 값을 ${MAX_TILE_EFFECT_SPAN}로 보정했습니다.`);
+    warnings.push(`${field} 값을 ${MAX_TILE_EFFECT_SPAN}로 보정했어요.`);
     return MAX_TILE_EFFECT_SPAN;
   }
   return size;
@@ -422,8 +422,8 @@ export function createTileEffect(
         if (parsedRadius === undefined) {
           return { ok: false, errors: [...errors, { code: "invalid-radius", field: "radius" }] };
         }
-        if (parsedRadius < 1) { warnings.push(`반경을 1타일로 보정했습니다.`); radius = 1; }
-        else if (parsedRadius > MAX_BGM_RADIUS_TILES) { warnings.push(`반경을 ${MAX_BGM_RADIUS_TILES}타일로 보정했습니다.`); radius = MAX_BGM_RADIUS_TILES; }
+        if (parsedRadius < 1) { warnings.push(`반경을 1타일로 보정했어요.`); radius = 1; }
+        else if (parsedRadius > MAX_BGM_RADIUS_TILES) { warnings.push(`반경을 ${MAX_BGM_RADIUS_TILES}타일로 보정했어요.`); radius = MAX_BGM_RADIUS_TILES; }
         else radius = parsedRadius;
       }
       let volume = DEFAULT_BGM_VOLUME;
@@ -432,8 +432,8 @@ export function createTileEffect(
         if (parsedVolume === undefined) {
           return { ok: false, errors: [...errors, { code: "invalid-volume", field: "volume" }] };
         }
-        if (parsedVolume < 0) { warnings.push(`볼륨을 0으로 보정했습니다.`); volume = 0; }
-        else if (parsedVolume > 1) { warnings.push(`볼륨을 1로 보정했습니다.`); volume = 1; }
+        if (parsedVolume < 0) { warnings.push(`볼륨을 0으로 보정했어요.`); volume = 0; }
+        else if (parsedVolume > 1) { warnings.push(`볼륨을 1로 보정했어요.`); volume = 1; }
         else volume = parsedVolume;
       }
       return { ok: true, effect: { ...base, kind, url: raw, radius, volume }, warnings };

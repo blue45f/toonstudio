@@ -31,7 +31,7 @@ let snapshot: AiSnapshot = {
   configuration: structuredClone(EMPTY_AI_CONFIGURATION),
   revision: 0,
   persisted: false,
-  notice: "클라우드 API 키는 현재 브라우저 문서의 메모리에만 보관됩니다.",
+  notice: "클라우드 API 키는 현재 브라우저 문서의 메모리에만 보관돼요.",
 };
 const listeners = new Set<() => void>();
 const activeRequests = new Set<AbortController>();
@@ -118,7 +118,7 @@ export function setUserAiConfiguration(configuration: UserAiConfiguration) {
   forgetRemovedRoutes(snapshot.configuration, next);
   publish(
     next,
-    "클라우드 AI 라우팅을 메모리에 적용했습니다. 암호화 저장 전에는 디스크에 키를 기록하지 않습니다.",
+    "클라우드 AI 라우팅을 메모리에 적용했어요. 암호화 저장 전에는 디스크에 키를 기록하지 않아요.",
     false,
   );
 }
@@ -273,7 +273,7 @@ export function requireUserAiConnection(
 ): UserAiResolvedConnection {
   const connection = userAiConnection(capability);
   if (!connection) {
-    throw new Error("통합 AI 설정에서 사용할 클라우드 공급자·API 키·모델 경로를 구성하세요.");
+    throw new Error("통합 AI 설정에서 사용할 클라우드 공급자, API 키, 모델 경로를 구성하세요.");
   }
   return connection;
 }
@@ -297,7 +297,7 @@ export function userAiLegacySettings(configuration = snapshot.configuration) {
 export function lockUserAi(broadcast = true) {
   publish(
     structuredClone(EMPTY_AI_CONFIGURATION),
-    "클라우드 AI 보관함을 잠그고 진행 중인 요청을 취소했습니다. 요청은 자동 재전송하지 않습니다.",
+    "클라우드 AI 보관함을 잠그고 진행 중인 요청을 취소했어요. 요청은 자동 재전송하지 않아요.",
   );
   if (broadcast) {
     try {
@@ -321,12 +321,12 @@ export async function persistUserAiVault(passphrase: string) {
   const configuration = snapshot.configuration;
   const ciphertext = await encryptUserAiVault(configuration, passphrase);
   if (revision !== snapshot.revision) {
-    throw new Error("암호화 중 설정이 변경되었습니다. 다시 저장하세요.");
+    throw new Error("암호화 중 설정이 변경됐어요. 다시 저장하세요.");
   }
   storage().setItem(USER_AI_VAULT_KEY, ciphertext);
   publish(
     configuration,
-    "이 기기에 암호화 저장했습니다. 비밀번호는 저장하지 않으며 새 탭에서는 직접 잠금 해제해야 합니다.",
+    "이 기기에 암호화 저장했어요. 비밀번호는 저장하지 않으며 새 탭에서는 직접 잠금 해제해야 해요.",
     true,
   );
 }
@@ -334,17 +334,17 @@ export async function persistUserAiVault(passphrase: string) {
 export async function unlockUserAiVault(passphrase: string) {
   const revision = snapshot.revision;
   const ciphertext = storage().getItem(USER_AI_VAULT_KEY);
-  if (!ciphertext) throw new Error("이 기기에 저장된 보관함이 없습니다.");
+  if (!ciphertext) throw new Error("이 기기에 저장된 보관함이 없어요.");
   const configuration = await decryptUserAiVault(ciphertext, passphrase);
   if (
     revision !== snapshot.revision
     || storage().getItem(USER_AI_VAULT_KEY) !== ciphertext
   ) {
-    throw new Error("잠금 해제 중 설정이 변경되었습니다. 다시 시도하세요.");
+    throw new Error("잠금 해제 중 설정이 변경됐어요. 다시 시도하세요.");
   }
   publish(
     configuration,
-    "보관함 잠금을 해제했습니다. 키는 현재 문서의 메모리에서만 사용됩니다.",
+    "보관함 잠금을 해제했어요. 키는 현재 문서의 메모리에서만 사용돼요.",
     true,
   );
 }
@@ -354,7 +354,7 @@ export function deleteUserAiVault() {
   lockUserAi();
   publish(
     structuredClone(EMPTY_AI_CONFIGURATION),
-    "이 기기의 보관함을 삭제했습니다. 공급자 측 키 폐기는 공급자 콘솔에서 진행하세요.",
+    "이 기기의 보관함을 삭제했어요. 공급자 측 키 폐기는 공급자 콘솔에서 진행하세요.",
     false,
   );
 }
@@ -369,7 +369,7 @@ export function registerUserAiRequest(controller: AbortController): () => void {
 /** Migration is explicit: local and private-network endpoints are rejected instead of retained. */
 export function migrateLegacyUserAi(): boolean {
   if (snapshot.configuration.connections.length) {
-    throw new Error("기존 통합 연결을 자동 덮어쓰지 않습니다. 연결을 먼저 보관하세요.");
+    throw new Error("기존 통합 연결을 자동 덮어쓰지 않아요. 연결을 먼저 보관하세요.");
   }
   const key = "toonstudio-studio-ai-settings";
   const sources = [globalThis.sessionStorage, storage()];
@@ -377,7 +377,7 @@ export function migrateLegacyUserAi(): boolean {
   if (!raw) return false;
   const parsed: unknown = JSON.parse(raw);
   if (!parsed || typeof parsed !== "object") {
-    throw new Error("기존 AI 설정을 확인할 수 없습니다.");
+    throw new Error("기존 AI 설정을 확인할 수 없어요.");
   }
   const configuration = normalizeUserAiConfiguration({
     version: 1,
@@ -399,13 +399,13 @@ export function migrateLegacyUserAi(): boolean {
   });
   publish(
     configuration,
-    "이전 클라우드 설정을 메모리로 가져왔습니다. 비용 정책을 확인하기 전에는 요청하지 않습니다.",
+    "이전 클라우드 설정을 메모리로 가져왔어요. 비용 정책을 확인하기 전에는 요청하지 않아요.",
     false,
   );
   for (const source of sources) source.removeItem(key);
   publish(
     configuration,
-    "기존 평문 설정을 제거했습니다. 클라우드 비용 정책과 모델 우선순위를 다시 확인하세요.",
+    "기존 평문 설정을 제거했어요. 클라우드 비용 정책과 모델 우선순위를 다시 확인하세요.",
     false,
   );
   return true;

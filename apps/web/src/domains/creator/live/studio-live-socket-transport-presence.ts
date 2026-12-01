@@ -647,7 +647,7 @@ export function deliver<K extends StudioLiveMessageKind>(this: StudioLiveSocketT
   } catch {
     this.emitStatus({
       state: "error",
-      message: "팀 서버에서 받은 공동작업 신호를 안전하게 처리하지 못했습니다.",
+      message: "팀 서버에서 받은 공동작업 신호를 안전하게 처리하지 못했어요.",
       recoverable: true,
     });
   }

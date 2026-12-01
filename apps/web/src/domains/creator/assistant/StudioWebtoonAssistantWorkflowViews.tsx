@@ -246,7 +246,7 @@ export function StudioWorkflowPacksPanel({
   function handleImportPack() {
     const parsed = parseStudioWorkflowPack(importJson);
     if (!parsed) {
-      setImportError("올바른 Studio Workflow Pack JSON(schemaVersion: 1 또는 2) 형식이 아닙니다.");
+      setImportError("올바른 Studio Workflow Pack JSON(schemaVersion: 1 또는 2) 형식이 아니에요.");
       return;
     }
     setImportError(null);
@@ -309,7 +309,7 @@ export function StudioWorkflowPacksPanel({
           </span>
         </div>
         <p className="text-[0.65rem] text-fg-3">
-          플랫폼 규격, 피부톤 팔레트, 투시 구도, 3D 조명·브러시 프리셋을 하나의 팩으로 저장·협업 동기화하고 상업 연재용 rights-bom-receipt.json을 발급합니다.
+          플랫폼 규격, 피부톤 팔레트, 투시 구도, 3D 조명·브러시 프리셋을 하나의 팩으로 저장·협업 동기화하고 상업 연재용 rights-bom-receipt.json을 발급해요.
         </p>
 
         {deepLinkPack ? (
@@ -442,7 +442,7 @@ export function StudioWorkflowPacksPanel({
 
         <details className="mt-1 rounded-lg border border-line bg-card px-2.5 py-1.5">
           <summary className="cursor-pointer text-[0.66rem] font-bold text-fg-2">
-            상업 정산 · MG 선정산 · 10단계 글로벌·무빙툰·독자 트러스트 배지 ({activePackForSimulation.name})
+            상업 정산 · MG 선정산 · 10단계 글로벌, 무빙툰, 독자 트러스트 배지 ({activePackForSimulation.name})
           </summary>
           <div className="mt-2 flex flex-col gap-2">
             <StudioCreatorGovernanceAlertsBanner titleSlug={activePackForSimulation.id} />

@@ -122,7 +122,7 @@ export class StudioPeerScreenSignalingRoomAdapter implements StudioPeerScreenSig
     private readonly workId: string,
     private readonly now: () => number = Date.now,
   ) {
-    if (!ID_PATTERN.test(workId)) throw new TypeError("화면 공유 P2P work ID가 올바르지 않습니다.");
+    if (!ID_PATTERN.test(workId)) throw new TypeError("화면 공유 P2P work ID가 올바르지 않아요.");
     this.participant = room.participant;
     this.unsubscribeRoom = room.subscribe((event) => this.receiveRoom(event));
     this.unsubscribeFabric = fabric.subscribe("screen-signal-v2", (event) => {

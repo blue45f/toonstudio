@@ -158,7 +158,7 @@ describe("AccessibleTooltipLayer", () => {
     const tooltip = revealByHover(button);
 
     expect(tooltip.textContent).toContain("작업 메뉴");
-    expect(tooltip.textContent).toContain("누르면 관련 메뉴나 패널을 엽니다.");
+    expect(tooltip.textContent).toContain("누르면 관련 메뉴나 패널이 열려요.");
     expect(tooltip.textContent).toContain("Alt+M");
     expect(tooltip.getAttribute("data-positioned")).toBe("true");
     expect(button.getAttribute("aria-describedby")).toContain(tooltip.id);
@@ -415,7 +415,7 @@ describe("AccessibleTooltipLayer", () => {
     revealByHover(explore);
     const tooltip = screen.getByRole("tooltip");
     expect(tooltip.textContent).toContain("취향과 분위기에 맞는 새 작품을 찾는 입구");
-    expect(tooltip.textContent).not.toContain("현재 열려 있습니다");
+    expect(tooltip.textContent).not.toContain("지금 열려 있어요");
     expect(Number.parseFloat(tooltip.style.top)).toBeGreaterThanOrEqual(56 + 160 + 10);
 
     // 서브메뉴 항목으로 포인터가 내려가면 상위 트리거의 툴팁이 지연 없이 즉시 닫힌다.

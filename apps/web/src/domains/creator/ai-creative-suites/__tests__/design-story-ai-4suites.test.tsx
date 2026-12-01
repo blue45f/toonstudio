@@ -606,7 +606,7 @@ describe("StudioDesignStoryAi4SuitesPanel UI · 접근성 · 지연 마운트 �
     const disclosure = cloud.getAttribute("aria-describedby");
     expect(disclosure).toBeTruthy();
     expect(document.getElementById(disclosure ?? "")?.textContent)
-      .toContain("문구, 작품 제목, 브랜드 말투를 서버에 보냅니다");
+      .toContain("문구, 작품 제목, 브랜드 말투를 서버에 보내요");
     fireEvent.click(cloud);
     await waitFor(() => expect(result()).toContain("합성 클라우드 홍보 제목"));
     expect(result()).toContain("무료 클라우드에서 생성");

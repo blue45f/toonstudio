@@ -54,7 +54,7 @@ export function createStudioThreeHdriLifecycle(
   let activePreset: StudioThreeLightingPreset | null = null;
   let disposed = false, failureCount = 0;
   const stopped = () => disposed || isDisposed();
-  const cancelled = () => new DOMException("HDRI 준비가 종료됐습니다.", "AbortError");
+  const cancelled = () => new DOMException("HDRI 준비가 종료됐어요.", "AbortError");
 
   const convert = (hdr: THREE.Texture, preset: StudioThreeLightingPreset) => {
     let output: THREE.WebGLRenderTarget | undefined;
@@ -80,7 +80,7 @@ export function createStudioThreeHdriLifecycle(
       try { output.dispose(); } catch (error) { failures.push(error); }
     }
     if (failures.length === 1) throw failures[0];
-    if (failures.length > 1) throw new AggregateError(failures, "HDRI 준비와 자원 해제에 실패했습니다.");
+    if (failures.length > 1) throw new AggregateError(failures, "HDRI 준비와 자원 해제에 실패했어요.");
   };
 
   const preparePreset = (preset: StudioThreeLightingPreset): Promise<void> => {
@@ -133,7 +133,7 @@ export function createStudioThreeHdriLifecycle(
       for (const target of targets) {
         try { target.dispose(); } catch (error) { failures.push(error); }
       }
-      if (failures.length) throw new AggregateError(failures, "HDRI 출력 target 해제에 실패했습니다.");
+      if (failures.length) throw new AggregateError(failures, "HDRI 출력 target 해제에 실패했어요.");
     },
   };
 }

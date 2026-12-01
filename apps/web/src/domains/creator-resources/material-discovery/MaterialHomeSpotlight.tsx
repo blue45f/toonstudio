@@ -34,7 +34,7 @@ const COPY = {
     eyebrow: "INTEGRATED MATERIAL DISCOVERY",
     licenseBadge: "CC0 상업 라이선스 자동 검증",
     title: "배경·소품 고민은\n여기서 끝내세요",
-    body: "경쟁사처럼 외부 사이트를 오가며 출처를 수동 확인할 필요가 없습니다. ToonStudio는 3D 배경·브러시·텍스처·포즈·효과음을 한 곳에서 찾고, 상업 라이선스를 자동 검증해 원클릭으로 스튜디오 캔버스에 올립니다.",
+    body: "경쟁사처럼 외부 사이트를 오가며 출처를 수동 확인할 필요가 없어요. ToonStudio는 3D 배경·브러시·텍스처·포즈·효과음을 한 곳에서 찾고, 상업 라이선스를 자동 검증해 원클릭으로 스튜디오 캔버스에 올려요.",
     categories: ["3D 배경", "브러시", "텍스처", "포즈", "효과음", "HDRI 조명"],
     safetyBadges: [
       { icon: ShieldCheck, label: "상업 라이선스 자동 검증" },

@@ -370,7 +370,7 @@ function resolveActiveTierSummary(
       needsUserKeyPrompt: false,
       signalTone: "cool",
       headlineKo: "오프라인 ₩0 로컬 모드로 작업 중",
-      sublineKo: "네트워크 전송과 비용 없이 기기 내부 WebGPU/ONNX 엔진만 사용합니다.",
+      sublineKo: "네트워크 전송과 비용 없이 기기 내부 WebGPU/ONNX 엔진만 사용해요.",
     };
   }
   if (tier1.status !== "exhausted") {
@@ -380,7 +380,7 @@ function resolveActiveTierSummary(
       signalTone: tier1.status === "low" ? "warn" : "good",
       headlineKo: "최상 품질 무료 AI 사용 가능",
       sublineKo: tier1.status === "low"
-        ? `1단계 Gemini 무료 한도가 적게 남았어요. 바닥나면 2단계 OpenRouter 무료(${tier2.modelId})로 자동 전환됩니다.`
+        ? `1단계 Gemini 무료 한도가 적게 남았어요. 바닥나면 2단계 OpenRouter 무료(${tier2.modelId})로 자동 전환돼요.`
         : `1단계 최상급 품질(${tier1.modelId})로 자동 연결돼 있어요. 별도 설정 없이 바로 작업하세요.`,
     };
   }
@@ -401,14 +401,14 @@ function resolveActiveTierSummary(
       needsUserKeyPrompt: false,
       signalTone: "good",
       headlineKo: "내 API 키로 최상 품질 연결됨",
-      sublineKo: `${tier3.providerLabelKo}(${tier3.modelId})로 바로 작업합니다. 키는 상위 보안 저장소에 위임됩니다.`,
+      sublineKo: `${tier3.providerLabelKo}(${tier3.modelId})로 바로 작업해요. 키는 상위 보안 저장소에 위임돼요.`,
     };
   }
   return {
     activeTier: tier4,
     needsUserKeyPrompt: true,
     signalTone: "bad",
-    headlineKo: "무료 토큰 모두 소진 — 내 API 키 연결 필요",
+    headlineKo: "무료 토큰 모두 소진: 내 API 키 연결 필요",
     sublineKo: "1·2단계 무료 토큰을 모두 사용했어요. 3초 안내로 무료 개인 키를 연결하거나 오프라인 ₩0 모드로 바로 이어가세요.",
   };
 }
@@ -445,7 +445,7 @@ export function selectBestAvailableAiTier(
       : 0,
     status: tier1Status,
     resetWindowKo: "일일 무료 한도 자동 초기화",
-    summaryKo: "최상급 품질 무료 우선 호출 — 처음 켠 순간 별도 설정 없이 바로 사용합니다.",
+    summaryKo: "최상급 품질 무료 우선 호출: 처음 켠 순간 별도 설정 없이 바로 사용해요.",
   });
 
   const tier2: AiTierQuotaSnapshot = Object.freeze({
@@ -463,7 +463,7 @@ export function selectBestAvailableAiTier(
       : 0,
     status: tier2Status,
     resetWindowKo: "무료 풀 자동 승계",
-    summaryKo: "1단계 무료 한도가 끝나면 코딩·비전·텍스트 무료 최상위 모델로 끊김 없이 이어집니다.",
+    summaryKo: "1단계 무료 한도가 끝나면 코딩, 비전, 텍스트 무료 최상위 모델로 끊김 없이 이어져요.",
   });
 
   const tier3: AiTierQuotaSnapshot = Object.freeze({
@@ -480,7 +480,7 @@ export function selectBestAvailableAiTier(
     status: byokConfigured ? "ready" : "user-key-required",
     resetWindowKo: byokConfigured ? `연결됨 · ${state.userByok?.keyFingerprint ?? "확인됨"}` : "무료 소진 시 3초 연결",
     summaryKo: byokConfigured
-      ? "사용자 본인 키를 브라우저 보안 설정 위임으로 직접 호출합니다."
+      ? "사용자 본인 키를 브라우저 보안 설정 위임으로 직접 호출해요."
       : "Gemini·OpenRouter·OpenAI·Anthropic·Local Ollama 키를 원클릭으로 연결할 수 있어요.",
   });
 
@@ -497,7 +497,7 @@ export function selectBestAvailableAiTier(
     remainingRatio: state.localOfflineReady ? 1 : 0,
     status: state.localOfflineReady ? "ready" : "exhausted",
     resetWindowKo: "무제한 · 기기 내 ₩0 실행",
-    summaryKo: "인터넷이나 키가 없어도 브라우저 WebGPU/ONNX·절차적 어시스트로 계속 작업합니다.",
+    summaryKo: "인터넷이나 키가 없어도 브라우저 WebGPU/ONNX·절차적 어시스트로 계속 작업해요.",
   });
 
   const tiers: readonly AiTierQuotaSnapshot[] = Object.freeze([tier1, tier2, tier3, tier4]);

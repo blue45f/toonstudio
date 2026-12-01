@@ -123,7 +123,7 @@ export function MarketPalettePreview({
       </div>
 
       <div className="flex min-h-8 items-center justify-between gap-3 border-t border-line bg-panel/30 px-4 py-2 text-[0.68rem] text-fg-3">
-        <span>색상 타일을 선택하면 HEX 코드를 클립보드에 복사합니다.</span>
+        <span>색상 타일을 선택하면 HEX 코드를 클립보드에 복사해요.</span>
         {copiedColor ? (
           <span className="font-semibold text-good inline-flex items-center gap-1" aria-live="polite">
             <Check className="h-3 w-3" aria-hidden="true" /> {copiedColor} 복사 완료

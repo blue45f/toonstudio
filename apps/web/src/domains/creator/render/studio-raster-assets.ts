@@ -263,12 +263,12 @@ export const STUDIO_ILLUSTRATION_RASTER_ASSETS: readonly StudioRasterAsset[] = O
       id: `builtin-raster-${asset.id}`,
       label: asset.title,
       description: asset.kind === "bubble-decoration"
-        ? "장식 일러스트와 별도로 편집할 수 있는 대사를 함께 배치합니다."
+        ? "장식 일러스트와 별도로 편집할 수 있는 대사를 함께 배치해요."
         : asset.kind === "texture"
-          ? "원본 질감을 이미지 레이어로 배치하고 불투명도와 합성 방식을 조정할 수 있습니다."
+          ? "원본 질감을 이미지 레이어로 배치하고 불투명도와 합성 방식을 조정할 수 있어요."
           : asset.kind === "effect-overlay"
-            ? "투명한 효과 원본을 장면 위에 배치하고 크기·합성 방식을 조정할 수 있습니다."
-            : "투명 배경 원본으로 보존한 장면 소품 일러스트입니다.",
+            ? "투명한 효과 원본을 장면 위에 배치하고 크기·합성 방식을 조정할 수 있어요."
+            : "투명 배경 원본으로 보존한 장면 소품 일러스트예요.",
       kind: asset.kind,
       collection: asset.collection,
       src: `/assets/studio/illustration-20260926/${filename}.png`,

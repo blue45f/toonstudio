@@ -157,7 +157,7 @@ export const STUDIO_VRM_USAGE_PRESETS: readonly {
   {
     id: "open",
     label: "자유 이용",
-    hint: "상업 이용·재배포·개변까지 허용, 크레딧 불필요",
+    hint: "상업 이용, 재배포, 개변까지 허용, 크레딧 불필요",
     conditions: {
       ...RESTRICTED_FLAGS,
       avatarPermission: "everyone",
@@ -288,13 +288,13 @@ export function validateStudioVrmGenerateExportMeta(
   };
 
   const name = clean(draft.avatarName);
-  if (!name) issues.push({ field: "avatarName", message: "아바타 이름은 꼭 적어야 합니다." });
+  if (!name) issues.push({ field: "avatarName", message: "아바타 이름은 꼭 적어야 해요." });
   tooLong("avatarName", name, limits.avatarName);
 
   const authors = list(clean(draft.authors), /[,\n]/u);
   if (authors.length === 0) issues.push({ field: "authors", message: "제작자를 한 명 이상 적어 주세요." });
   if (authors.length > limits.authors) {
-    issues.push({ field: "authors", message: `제작자는 ${limits.authors}명까지 적을 수 있습니다.` });
+    issues.push({ field: "authors", message: `제작자는 ${limits.authors}명까지 적을 수 있어요.` });
   }
   if (authors.some((author) => author.length > limits.author)) {
     issues.push({ field: "authors", message: `제작자 이름은 한 명당 ${limits.author}자 이하로 적어 주세요.` });
@@ -309,7 +309,7 @@ export function validateStudioVrmGenerateExportMeta(
 
   const references = list(clean(draft.references), /\n/u);
   if (references.length > limits.references) {
-    issues.push({ field: "references", message: `참조는 ${limits.references}개까지 적을 수 있습니다.` });
+    issues.push({ field: "references", message: `참조는 ${limits.references}개까지 적을 수 있어요.` });
   }
   if (references.some((reference) => reference.length > limits.reference)) {
     issues.push({ field: "references", message: `참조는 한 줄에 ${limits.reference}자 이하로 적어 주세요.` });
@@ -420,7 +420,7 @@ export type StudioVrmThumbnailInspection =
 
 export const STUDIO_VRM_THUMBNAIL_MAX_BYTES = 4 * 1024 * 1024;
 /** 파일을 읽기 전에 크기로 거를 때도 같은 문구를 쓴다. */
-export const STUDIO_VRM_THUMBNAIL_TOO_LARGE_REASON = "썸네일은 4MB 이하 이미지만 넣을 수 있습니다.";
+export const STUDIO_VRM_THUMBNAIL_TOO_LARGE_REASON = "썸네일은 4MB 이하 이미지만 넣을 수 있어요.";
 export const STUDIO_VRM_THUMBNAIL_MIN_SIZE = 64;
 export const STUDIO_VRM_THUMBNAIL_MAX_SIZE = 4_096;
 /** VRM 1.0 이 권장하는 썸네일 크기(정사각형). */
@@ -464,14 +464,14 @@ function jpegSize(bytes: Uint8Array): { width: number; height: number } | null {
  * 정사각형이 아니면 `square: false` — VRM 1.0 은 정사각형을 요구하므로 호출자가 잘라서 넣는다.
  */
 export function inspectStudioVrmThumbnailBytes(bytes: Uint8Array<ArrayBuffer>): StudioVrmThumbnailInspection {
-  if (bytes.byteLength === 0) return { ok: false, reason: "빈 이미지 파일입니다." };
+  if (bytes.byteLength === 0) return { ok: false, reason: "빈 이미지 파일이에요." };
   if (bytes.byteLength > STUDIO_VRM_THUMBNAIL_MAX_BYTES) {
     return { ok: false, reason: STUDIO_VRM_THUMBNAIL_TOO_LARGE_REASON };
   }
   const png = pngSize(bytes);
   const jpeg = png ? null : jpegSize(bytes);
   const size = png ?? jpeg;
-  if (!size) return { ok: false, reason: "PNG 또는 JPEG 이미지만 썸네일로 넣을 수 있습니다." };
+  if (!size) return { ok: false, reason: "PNG 또는 JPEG 이미지만 썸네일로 넣을 수 있어요." };
   const { width, height } = size;
   if (
     Math.min(width, height) < STUDIO_VRM_THUMBNAIL_MIN_SIZE
@@ -479,7 +479,7 @@ export function inspectStudioVrmThumbnailBytes(bytes: Uint8Array<ArrayBuffer>): 
   ) {
     return {
       ok: false,
-      reason: `썸네일은 가로·세로 ${STUDIO_VRM_THUMBNAIL_MIN_SIZE}~${STUDIO_VRM_THUMBNAIL_MAX_SIZE}px 사이여야 합니다.`,
+      reason: `썸네일은 가로·세로 ${STUDIO_VRM_THUMBNAIL_MIN_SIZE}~${STUDIO_VRM_THUMBNAIL_MAX_SIZE}px 사이여야 해요.`,
     };
   }
   return {

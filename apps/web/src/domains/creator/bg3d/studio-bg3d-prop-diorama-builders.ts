@@ -554,7 +554,7 @@ export const STUDIO_BG3D_ASSET3D_GLB_CALIBRATION_CATALOG: readonly StudioBg3dAss
     },
     {
       assetId: "classroom-podium-desk",
-      labelKo: "VARCO 3D 학원물 교탁 & 출석부·노트북·마이크 월드빌드",
+      labelKo: "VARCO 3D 학원물 교탁 & 출석부, 노트북, 마이크 월드빌드",
       url: "/models/varco3d/classroom-podium-desk.glb",
       rawSizeMeters: [1.2, 0.95, 0.65], rawMinY: 0, pivotAtBase: true,
       calibratedScale: 1.0, groundYOffset: 0, humanScaleDimensionsMeters: [1.2, 0.95, 0.65],
@@ -610,7 +610,7 @@ export const STUDIO_BG3D_ASSET3D_GLB_CALIBRATION_CATALOG: readonly StudioBg3dAss
     },
     {
       assetId: "cafe-espresso-bar",
-      labelKo: "VARCO 3D 일상물 에스프레소 머신·그라인더·쇼케이스 바 카운터",
+      labelKo: "VARCO 3D 일상물 에스프레소 머신, 그라인더, 쇼케이스 바 카운터",
       url: "/models/varco3d/cafe-espresso-bar.glb",
       rawSizeMeters: [1.8, 1.15, 0.8], rawMinY: 0, pivotAtBase: true,
       calibratedScale: 1.0, groundYOffset: 0, humanScaleDimensionsMeters: [1.8, 1.15, 0.8],

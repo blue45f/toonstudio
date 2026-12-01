@@ -23,11 +23,11 @@ export const ENGINEERING_ATLAS_REALTIME_INFINITE_P2P: readonly EngineeringAtlasE
         "Simultaneous 120 Hz multi-artist drawing on an infinite canvas hits four bottlenecks at once: tile RAM bloat, draw-call stalls, relay-server bandwidth bills and GC pauses from high-rate allocations. apps/web/src/domains/creator/wasm64-infinite-collab/ tackles all four inside lazy-loaded modules with 0 B eager-graph impact.",
       ),
       t(
-        "① infinite-vector-tile-streamer.ts 는 16 GiB+ OPFS 가상 타일 위에서 쿼드트리 공간 색인과 줌 연동 LOD(RDP 폴리라인 단순화·뷰포트 선행 프리페치·CPU/GPU 상주 예산)로 보이는 타일만 스트리밍합니다. ② webgpu-collab-compositor.ts 는 여러 피어의 임시 스트로크와 타일을 더티-렉트 병합 후 단일 패스로 합성해 단위 테스트 실측 기준 드로우콜을 97.4% 줄였습니다(미지원 시 CPU 컴포지터 폴백).",
+        "① infinite-vector-tile-streamer.ts는 16 GiB+ OPFS 가상 타일 위에서 쿼드트리 공간 색인과 줌 연동 LOD(RDP 폴리라인 단순화·뷰포트 선행 프리페치·CPU/GPU 상주 예산)로 보이는 타일만 스트리밍합니다. ② webgpu-collab-compositor.ts는 여러 피어의 임시 스트로크와 타일을 더티-렉트 병합 후 단일 패스로 합성해 단위 테스트 실측 기준 드로우콜을 97.4% 줄였습니다(미지원 시 CPU 컴포지터 폴백).",
         "(1) infinite-vector-tile-streamer.ts streams visible tiles over a 16 GiB+ OPFS quadtree with zoom-driven LOD, RDP simplification and lookahead prefetch. (2) webgpu-collab-compositor.ts merges multi-peer dirty rects into unified composite passes, cutting draw calls by 97.4% in tests with a deterministic CPU fallback.",
       ),
       t(
-        "③ p2p-lossless-delta-asset-sync.ts 는 WebRTC RTCDataChannel 의 16 KiB SCTP 프레임 한도 안에서 64비트 FNV-1a 매니페스트 차분과 무손실 XOR+RLE 델타 슬라이딩 윈도우 동기화를 수행합니다. 테스트 실측에서 대역폭 99.22% 절감, 서버 경유 0 B, 3피어 혼돈(순서 뒤바뀜·중복·드롭) 수렴 0-byte-diff 를 검증했습니다. ④ heap-zero-gc-object-pool.ts 는 120Hz 10만 스트로크 스트레스 테스트에서 객체 재사용률 99.9987%, 누수 0건을 달성했습니다.",
+        "③ p2p-lossless-delta-asset-sync.ts는 WebRTC RTCDataChannel의 16 KiB SCTP 프레임 한도 안에서 64비트 FNV-1a 매니페스트 차분과 무손실 XOR+RLE 델타 슬라이딩 윈도우 동기화를 합니다. 테스트 실측에서 대역폭 99.22% 절감, 서버 경유 0 B, 3피어 혼돈(순서 뒤바뀜, 중복, 드롭) 수렴 0-byte-diff를 검증했습니다. ④ heap-zero-gc-object-pool.ts는 120Hz 10만 스트로크 스트레스 테스트에서 객체 재사용률 99.9987%, 누수 0건을 달성했습니다.",
         "(3) p2p-lossless-delta-asset-sync.ts runs 64-bit FNV-1a manifest diffs and lossless XOR+RLE sliding-window delta sync inside WebRTC's 16 KiB SCTP frame limit—measured at 99.22% bandwidth reduction, 0 B server traffic and 0-byte-diff convergence under 3-peer chaos. (4) heap-zero-gc-object-pool.ts achieved 99.9987% reuse and 0 leaks across 100K strokes at 120 Hz.",
       ),
       t(
@@ -46,11 +46,11 @@ export const ENGINEERING_ATLAS_REALTIME_INFINITE_P2P: readonly EngineeringAtlasE
       kind: "sequence",
       title: t("WebRTC 16 KiB P2P 무손실 델타와 WebGPU 더티-렉트 합성", "WebRTC 16 KiB P2P lossless delta & WebGPU dirty-rect composite"),
       caption: t(
-        "서버 경유 0 B 로 FNV-1a 64비트 매니페스트 차이만 XOR+RLE 16 KiB 청크로 주고받아 0-byte-diff 수렴합니다.",
+        "서버 경유 0 B로 FNV-1a 64비트 매니페스트 차이만 XOR+RLE 16 KiB 청크로 주고받아 0-byte-diff 수렴합니다.",
         "Peers exchange only FNV-1a manifest diffs in 16 KiB XOR+RLE chunks at 0 B server cost, converging with 0-byte diff.",
       ),
       alt: t(
-        "피어 A 가 Zero-GC 풀에서 스트로크를 처리하고 64비트 FNV-1a 타일 매니페스트를 WebRTC DataChannel 로 피어 B 에 보냅니다. 피어 B 는 없는 타일만 요청하고, 피어 A 가 XOR+RLE 델타를 16 KiB SCTP 프레임으로 스트리밍하면, 피어 B 가 SHA-256 검산 뒤 WebGPU 더티-렉트 컴포지터로 합성합니다.",
+        "피어 A가 Zero-GC 풀에서 스트로크를 처리하고 64비트 FNV-1a 타일 매니페스트를 WebRTC DataChannel로 피어 B에 보냅니다. 피어 B는 없는 타일만 요청하고, 피어 A가 XOR+RLE 델타를 16 KiB SCTP 프레임으로 스트리밍하면, 피어 B가 SHA-256 검산 뒤 WebGPU 더티-렉트 컴포지터로 합성합니다.",
         "Peer A processes strokes in the Zero-GC pool and sends a 64-bit FNV-1a tile manifest over WebRTC DataChannel to Peer B. Peer B requests only differing tiles, Peer A streams 16 KiB SCTP XOR+RLE frames, and Peer B verifies SHA-256 before compositing via the WebGPU dirty-rect compositor.",
       ),
       actors: [
@@ -124,7 +124,7 @@ export const ENGINEERING_ATLAS_REALTIME_INFINITE_P2P: readonly EngineeringAtlasE
           ["}"],
         ]),
         explain: t(
-          "실제 p2p-lossless-delta-asset-sync.ts 는 각 청크에 매직 헤더·시퀀스·총 청크 수·FNV-1a/SHA-256 검증을 붙이고 슬라이딩 윈도우 백프레셔로 재전송을 관리합니다.",
+          "실제 p2p-lossless-delta-asset-sync.ts는 각 청크에 매직 헤더, 시퀀스, 총 청크 수·FNV-1a/SHA-256 검증을 붙이고 슬라이딩 윈도우 백프레셔로 재전송을 관리합니다.",
           "The production p2p-lossless-delta-asset-sync.ts wraps each chunk with headers, sequence IDs, FNV-1a/SHA-256 verification and sliding-window backpressure.",
         ),
         source: "apps/web/src/domains/creator/wasm64-infinite-collab/p2p-lossless-delta-asset-sync.ts",
@@ -148,7 +148,7 @@ export const ENGINEERING_ATLAS_REALTIME_INFINITE_P2P: readonly EngineeringAtlasE
     chapterIds: ["collaborative-crdt-boundary", "webrtc-media-authority", "performance"],
     talk: {
       pitch: t(
-        "초대형 무한 캔버스 협업을 서버 비용 0원으로 돌리기 위해 16 GiB+ OPFS 쿼드트리 스트리머, 드로우콜 97.4%를 줄이는 WebGPU 더티-렉트 컴포지터, 대역폭 99.22%를 아끼는 16 KiB SCTP XOR+RLE P2P 동기화, 재사용률 99.9987% Zero-GC 객체 풀을 구현해 3피어 혼돈 테스트까지 0-byte-diff 로 통과했습니다.",
+        "초대형 무한 캔버스 협업을 서버 비용 0원으로 돌리기 위해 16 GiB+ OPFS 쿼드트리 스트리머, 드로우콜 97.4%를 줄이는 WebGPU 더티-렉트 컴포지터, 대역폭 99.22%를 아끼는 16 KiB SCTP XOR+RLE P2P 동기화, 재사용률 99.9987% Zero-GC 객체 풀을 구현해 3피어 혼돈 테스트까지 0-byte-diff로 통과했습니다.",
         "For zero-server-cost infinite-canvas collaboration, we built and stress-tested a 16 GiB+ OPFS quadtree streamer, a WebGPU dirty-rect compositor (97.4% fewer draws), 16 KiB SCTP XOR+RLE P2P sync (99.22% less traffic, 0-byte-diff across 3 chaotic peers) and a 99.9987%-reuse Zero-GC pool.",
       ),
       analogy: t(
@@ -157,22 +157,22 @@ export const ENGINEERING_ATLAS_REALTIME_INFINITE_P2P: readonly EngineeringAtlasE
       ),
       questions: [
         {
-          question: t("왜 P2P 청크 크기를 16 KiB 로 제한했나요?", "Why cap P2P chunks at 16 KiB?"),
+          question: t("왜 P2P 청크 크기를 16 KiB로 제한했습니까?", "Why cap P2P chunks at 16 KiB?"),
           answer: t(
-            "브라우저마다 WebRTC SCTP 최대 메시지 크기가 달라 큰 버퍼를 한 번에 보내면 채널이 끊어집니다. 16 KiB 상한은 Firefox·Chromium·WebKit 전역에서 안전하게 통과하는 교집합입니다.",
+            "브라우저마다 WebRTC SCTP 최대 메시지 크기가 달라 큰 버퍼를 한 번에 보내면 채널이 끊어집니다. 16 KiB 상한은 Firefox, Chromium, WebKit 전역에서 안전하게 통과하는 교집합입니다.",
             "Max SCTP message limits vary across browsers and oversized sends drop channels; 16 KiB is the safe cross-browser ceiling across Chromium, Firefox and WebKit.",
           ),
         },
         {
-          question: t("NAT 뒤에 있는 사용자끼리 P2P 가 막히면 어떻게 되나요?", "What happens when strict NAT blocks direct P2P?"),
+          question: t("NAT 뒤에 있는 사용자끼리 P2P가 막히면 어떻게 됩니까?", "What happens when strict NAT blocks direct P2P?"),
           answer: t(
-            "STUN 전용 P2P 가 연결되지 않으면 기존 인증된 Socket.IO/Yjs 실험 경로 또는 로컬 저장 우선 모드로 정직하게 안내하며 유료 TURN 중계를 몰래 켜지 않습니다.",
+            "STUN 전용 P2P가 연결되지 않으면 기존 인증된 Socket.IO/Yjs 실험 경로 또는 로컬 저장 우선 모드로 정직하게 안내하며 유료 TURN 중계를 몰래 켜지 않습니다.",
             "When STUN-only P2P cannot punch through NAT, the app falls back transparently to authenticated relay/local-first modes without silently turning on paid TURN billing.",
           ),
         },
       ],
       pitfall: t(
-        "97.4% 드로우콜 절감·99.22% 대역폭 절감·99.9987% 재사용률은 wasm64-infinite-collab.test.ts 의 통제된 스트레스·혼돈 시뮬레이션 실측치이며, 실제 네트워크 지연과 본편 협업 방 통합 후에는 별도 현장 측정이 필요합니다.",
+        "97.4% 드로우콜 절감·99.22% 대역폭 절감·99.9987% 재사용률은 wasm64-infinite-collab.test.ts의 통제된 스트레스·혼돈 시뮬레이션 실측치이며, 실제 네트워크 지연과 본편 협업 방 통합 후에는 별도 현장 측정이 필요합니다.",
         "The 97.4% draw-call cut, 99.22% bandwidth saving and 99.9987% pool reuse come from controlled stress and chaos tests (wasm64-infinite-collab.test.ts); live multi-region rooms require separate field measurements after integration.",
       ),
     },

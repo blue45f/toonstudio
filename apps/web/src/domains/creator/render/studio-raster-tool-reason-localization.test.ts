@@ -39,7 +39,7 @@ describe("raster tool reason localization", () => {
   it("localizes every sentence of an assembled two-sentence reason", () => {
     expect(
       localizeStudioRasterToolReason(
-        "선택한 이미지 레이어가 숨겨져 있습니다. 표시한 뒤 픽셀을 편집하세요.",
+        "선택한 이미지 레이어가 숨겨져 있어요. 표시한 뒤 픽셀을 편집하세요.",
         englishT,
       ),
     ).toBe("The selected image layer is hidden. Show it, then edit its pixels.");
@@ -48,7 +48,7 @@ describe("raster tool reason localization", () => {
   it("localizes reasons that interpolate a tool name", () => {
     expect(
       localizeStudioRasterToolReason(
-        "현재 선택은 리퀴파이의 픽셀 대상이 아닙니다. 원본 레이어를 유지한 채 표시 화면의 편집용 래스터 복사본을 만들 수 있어요.",
+        "현재 선택은 리퀴파이의 픽셀 대상이 아니에요. 원본 레이어를 유지한 채 표시 화면의 편집용 래스터 복사본을 만들 수 있어요.",
         englishT,
       ),
     ).toBe(
@@ -59,14 +59,14 @@ describe("raster tool reason localization", () => {
   it("localizes the pixel-count pattern", () => {
     expect(
       localizeStudioRasterToolReason(
-        "채울 수 있는 이미지가 3개입니다. 대상 레이어를 하나 선택하세요.",
+        "채울 수 있는 이미지가 3개예요. 대상 레이어를 하나 선택하세요.",
         englishT,
       ),
     ).toBe("There are 3 fillable images. Please select a single target layer.");
   });
 
   it("gives English to a locale that is neither ko nor en (pending translation)", () => {
-    expect(localizeStudioRasterToolReason("편집할 표시 콘텐츠가 없습니다.", japaneseT)).toBe(
+    expect(localizeStudioRasterToolReason("편집할 표시 콘텐츠가 없어요.", japaneseT)).toBe(
       "There is no visible content to edit.",
     );
   });
@@ -78,7 +78,7 @@ describe("raster tool reason localization", () => {
   });
 
   it("keeps the whole reason when the interpolated tool name is unknown", () => {
-    const reason = "현재 선택은 새도구의 픽셀 대상이 아닙니다.";
+    const reason = "현재 선택은 새도구의 픽셀 대상이 아니에요.";
     expect(localizeStudioRasterToolReason(reason, englishT)).toBe(reason);
   });
 
@@ -129,7 +129,7 @@ describe("coverage against the live availability matrix", () => {
       label: "잠긴 이미지",
       context: {
         selectedType: "image",
-        selectedMutationBlockedReason: "선택한 이미지 레이어가 숨겨져 있습니다.",
+        selectedMutationBlockedReason: "선택한 이미지 레이어가 숨겨져 있어요.",
       },
     },
     {

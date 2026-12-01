@@ -81,13 +81,13 @@ function checkedPixelBytes(
     !Number.isSafeInteger(pixels) ||
     pixels > STUDIO_RASTER_INTERCHANGE_LIMITS.maxPixels
   ) {
-    return fail("INVALID_DIMENSIONS", "래스터 크기 또는 총 픽셀 수가 안전 한도를 벗어났습니다.");
+    return fail("INVALID_DIMENSIONS", "래스터 크기 또는 총 픽셀 수가 안전 한도를 벗어났어요.");
   }
   if (!Number.isSafeInteger(maximumPixels) || maximumPixels < 1) {
-    return fail("INVALID_DIMENSIONS", "래스터 디코드 픽셀 예산이 올바르지 않습니다.");
+    return fail("INVALID_DIMENSIONS", "래스터 디코드 픽셀 예산이 올바르지 않아요.");
   }
   if (pixels > maximumPixels) {
-    return fail("OUTPUT_TOO_LARGE", `래스터 디코드 크기가 직접 처리 안전 상한(${maximumPixels.toLocaleString("en-US")}픽셀)을 초과합니다.`);
+    return fail("OUTPUT_TOO_LARGE", `래스터 디코드 크기가 직접 처리 안전 상한(${maximumPixels.toLocaleString("en-US")}픽셀)을 초과해요.`);
   }
   return pixels * 4;
 }
@@ -98,24 +98,24 @@ function validateBitmap(bitmap: StudioRgbaBitmap): Uint8Array | Uint8ClampedArra
     !(bitmap.data instanceof Uint8Array) &&
     !(bitmap.data instanceof Uint8ClampedArray)
   ) {
-    return fail("INVALID_PIXELS", "RGBA 픽셀 데이터는 8-bit typed array여야 합니다.");
+    return fail("INVALID_PIXELS", "RGBA 픽셀 데이터는 8-bit typed array여야 해요.");
   }
   if (bitmap.data.byteLength !== expected) {
-    return fail("INVALID_PIXELS", "RGBA 픽셀 버퍼 길이가 이미지 크기와 일치하지 않습니다.");
+    return fail("INVALID_PIXELS", "RGBA 픽셀 버퍼 길이가 이미지 크기와 일치하지 않아요.");
   }
   return bitmap.data;
 }
 
 function validateInput(bytes: Uint8Array): void {
-  if (bytes.byteLength === 0) fail("INVALID_FORMAT", "빈 래스터 파일입니다.");
+  if (bytes.byteLength === 0) fail("INVALID_FORMAT", "빈 래스터 파일이에요.");
   if (bytes.byteLength > STUDIO_RASTER_INTERCHANGE_LIMITS.maxInputBytes) {
-    fail("INPUT_TOO_LARGE", "래스터 파일은 192MB 이하여야 합니다.");
+    fail("INPUT_TOO_LARGE", "래스터 파일은 192MB 이하여야 해요.");
   }
 }
 
 function checkedOutputSize(size: number): number {
   if (!Number.isSafeInteger(size) || size < 1 || size > STUDIO_RASTER_INTERCHANGE_LIMITS.maxOutputBytes) {
-    return fail("OUTPUT_TOO_LARGE", "래스터 출력 크기가 256MB 안전 한도를 벗어났습니다.");
+    return fail("OUTPUT_TOO_LARGE", "래스터 출력 크기가 256MB 안전 한도를 벗어났어요.");
   }
   return size;
 }
@@ -183,29 +183,29 @@ function encodeBmp(bitmap: StudioRgbaBitmap): StudioRasterEncoded {
     bytes: output,
     extension: ".bmp",
     mimeType: "image/bmp",
-    warnings: lossy ? ["BMP 24-bit 호환 출력을 위해 투명 픽셀을 흰색 배경에 합성했습니다."] : [],
+    warnings: lossy ? ["BMP 24-bit 호환 출력을 위해 투명 픽셀을 흰색 배경에 합성했어요."] : [],
     lossy,
   };
 }
 
 function decodeBmp(bytes: Uint8Array, maximumPixels?: number): StudioRasterDecoded {
   if (bytes.length < 54 || bytes[0] !== 0x42 || bytes[1] !== 0x4d) {
-    return fail("INVALID_FORMAT", "BMP 헤더가 올바르지 않습니다.");
+    return fail("INVALID_FORMAT", "BMP 헤더가 올바르지 않아요.");
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const pixelOffset = view.getUint32(10, true);
   const dibSize = view.getUint32(14, true);
   if (dibSize < 40 || pixelOffset < 14 + dibSize || pixelOffset > bytes.length) {
-    return fail("UNSUPPORTED_VARIANT", "BITMAPINFOHEADER 이상인 BMP만 지원합니다.");
+    return fail("UNSUPPORTED_VARIANT", "BITMAPINFOHEADER 이상인 BMP만 지원해요.");
   }
   const width = view.getInt32(18, true);
   const signedHeight = view.getInt32(22, true);
   const planes = view.getUint16(26, true);
   const bits = view.getUint16(28, true);
   const compression = view.getUint32(30, true);
-  if (width <= 0 || signedHeight === 0) fail("INVALID_DIMENSIONS", "BMP 크기가 올바르지 않습니다.");
+  if (width <= 0 || signedHeight === 0) fail("INVALID_DIMENSIONS", "BMP 크기가 올바르지 않아요.");
   if (planes !== 1 || (bits !== 24 && bits !== 32)) {
-    fail("UNSUPPORTED_VARIANT", "압축되지 않은 24/32-bit RGB BMP만 지원합니다.");
+    fail("UNSUPPORTED_VARIANT", "압축되지 않은 24/32-bit RGB BMP만 지원해요.");
   }
   // BI_BITFIELDS(3)는 Windows/GIMP가 32-bit BMP를 저장하는 사실상 표준 경로다. 마스크가 정확히
   // 표준 BGRA(V4/V5의 알파 포함 또는 40-byte header의 3-마스크 불투명) 배치일 때만 무압축 32-bit
@@ -214,7 +214,7 @@ function decodeBmp(bytes: Uint8Array, maximumPixels?: number): StudioRasterDecod
   if (compression === 3) {
     const maskEnd = dibSize >= 56 ? 70 : 66;
     if (bits !== 32 || bytes.length < maskEnd || pixelOffset < maskEnd) {
-      fail("UNSUPPORTED_VARIANT", "표준 BGRA 마스크의 32-bit BI_BITFIELDS BMP만 지원합니다.");
+      fail("UNSUPPORTED_VARIANT", "표준 BGRA 마스크의 32-bit BI_BITFIELDS BMP만 지원해요.");
     }
     const redMask = view.getUint32(54, true);
     const greenMask = view.getUint32(58, true);
@@ -224,15 +224,15 @@ function decodeBmp(bytes: Uint8Array, maximumPixels?: number): StudioRasterDecod
       redMask !== 0x00ff_0000 || greenMask !== 0x0000_ff00 || blueMask !== 0x0000_00ff ||
       (bitfieldsAlphaMask !== 0 && bitfieldsAlphaMask !== 0xff00_0000)
     ) {
-      fail("UNSUPPORTED_VARIANT", "표준 BGRA 마스크의 32-bit BI_BITFIELDS BMP만 지원합니다.");
+      fail("UNSUPPORTED_VARIANT", "표준 BGRA 마스크의 32-bit BI_BITFIELDS BMP만 지원해요.");
     }
   } else if (compression !== 0) {
-    fail("UNSUPPORTED_VARIANT", "압축되지 않은 24/32-bit RGB BMP만 지원합니다.");
+    fail("UNSUPPORTED_VARIANT", "압축되지 않은 24/32-bit RGB BMP만 지원해요.");
   }
   const height = Math.abs(signedHeight);
   const pixelBytes = checkedPixelBytes(width, height, maximumPixels);
   const rowBytes = Math.ceil((width * (bits / 8)) / 4) * 4;
-  if (pixelOffset + rowBytes * height > bytes.length) fail("INVALID_FORMAT", "BMP 픽셀 데이터가 잘렸습니다.");
+  if (pixelOffset + rowBytes * height > bytes.length) fail("INVALID_FORMAT", "BMP 픽셀 데이터가 잘렸어요.");
   const output = new Uint8ClampedArray(pixelBytes);
   const warnings: string[] = [];
   const alphaChannelPresent = bits === 32 && (compression !== 3 || bitfieldsAlphaMask !== 0);
@@ -241,7 +241,7 @@ function decodeBmp(bytes: Uint8Array, maximumPixels?: number): StudioRasterDecod
     for (let offset = pixelOffset + 3; offset < pixelOffset + rowBytes * height; offset += 4) {
       nonZeroAlpha ||= bytes[offset] !== 0;
     }
-    if (!nonZeroAlpha) warnings.push("32-bit BMP의 알파 바이트가 모두 0이어서 불투명 RGB로 해석했습니다.");
+    if (!nonZeroAlpha) warnings.push("32-bit BMP의 알파 바이트가 모두 0이어서 불투명 RGB로 해석했어요.");
   }
   for (let y = 0; y < height; y += 1) {
     const sourceY = signedHeight < 0 ? y : height - y - 1;
@@ -278,7 +278,7 @@ function encodeTga(bitmap: StudioRgbaBitmap): StudioRasterEncoded {
 }
 
 function decodeTga(bytes: Uint8Array, maximumPixels?: number): StudioRasterDecoded {
-  if (bytes.length < 18) fail("INVALID_FORMAT", "TGA 헤더가 잘렸습니다.");
+  if (bytes.length < 18) fail("INVALID_FORMAT", "TGA 헤더가 잘렸어요.");
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const idLength = bytes[0]!;
   const colorMapType = bytes[1]!;
@@ -288,13 +288,13 @@ function decodeTga(bytes: Uint8Array, maximumPixels?: number): StudioRasterDecod
   const bits = bytes[16]!;
   const descriptor = bytes[17]!;
   if (colorMapType !== 0 || imageType !== 2 || (bits !== 24 && bits !== 32)) {
-    fail("UNSUPPORTED_VARIANT", "색상표·압축이 없는 24/32-bit true-color TGA만 지원합니다.");
+    fail("UNSUPPORTED_VARIANT", "색상표·압축이 없는 24/32-bit true-color TGA만 지원해요.");
   }
   const pixelBytes = checkedPixelBytes(width, height, maximumPixels);
   const sourceOffset = 18 + idLength;
   const bytesPerPixel = bits / 8;
   if (sourceOffset + width * height * bytesPerPixel > bytes.length) {
-    fail("INVALID_FORMAT", "TGA 픽셀 데이터가 잘렸습니다.");
+    fail("INVALID_FORMAT", "TGA 픽셀 데이터가 잘렸어요.");
   }
   const topOrigin = (descriptor & 0x20) !== 0;
   const rightOrigin = (descriptor & 0x10) !== 0;
@@ -331,7 +331,7 @@ function encodePpm(bitmap: StudioRgbaBitmap): StudioRasterEncoded {
     bytes: output,
     extension: ".ppm",
     mimeType: "image/x-portable-pixmap",
-    warnings: lossy ? ["PPM에는 알파 채널이 없어 투명 픽셀을 흰색 배경에 합성했습니다."] : [],
+    warnings: lossy ? ["PPM에는 알파 채널이 없어 투명 픽셀을 흰색 배경에 합성했어요."] : [],
     lossy,
   };
 }
@@ -366,27 +366,27 @@ function nextNetpbmToken(bytes: Uint8Array, state: NetpbmTokenState): string {
   while (state.offset < bytes.length && bytes[state.offset]! > 0x20 && bytes[state.offset] !== 0x23) {
     state.offset += 1;
   }
-  if (start === state.offset) fail("INVALID_FORMAT", "Netpbm 헤더 토큰이 부족합니다.");
+  if (start === state.offset) fail("INVALID_FORMAT", "Netpbm 헤더 토큰이 부족해요.");
   return String.fromCharCode(...bytes.subarray(start, state.offset));
 }
 
 function decodePpm(bytes: Uint8Array, maximumPixels?: number): StudioRasterDecoded {
   const state = { offset: 0 };
   if (nextNetpbmToken(bytes, state) !== "P6") {
-    fail("UNSUPPORTED_VARIANT", "바이너리 PPM(P6)만 지원합니다.");
+    fail("UNSUPPORTED_VARIANT", "바이너리 PPM(P6)만 지원해요.");
   }
   const width = Number(nextNetpbmToken(bytes, state));
   const height = Number(nextNetpbmToken(bytes, state));
   const maximum = Number(nextNetpbmToken(bytes, state));
-  if (maximum !== 255) fail("UNSUPPORTED_VARIANT", "8-bit(MAXVAL 255) PPM만 지원합니다.");
+  if (maximum !== 255) fail("UNSUPPORTED_VARIANT", "8-bit(MAXVAL 255) PPM만 지원해요.");
   const pixelBytes = checkedPixelBytes(width, height, maximumPixels);
   if (state.offset >= bytes.length || bytes[state.offset]! > 0x20) {
-    fail("INVALID_FORMAT", "PPM 헤더와 픽셀 사이의 공백 구분자가 없습니다.");
+    fail("INVALID_FORMAT", "PPM 헤더와 픽셀 사이의 공백 구분자가 없어요.");
   }
   if (bytes[state.offset] === 0x0d && bytes[state.offset + 1] === 0x0a) state.offset += 2;
   else state.offset += 1;
   if (state.offset + width * height * 3 !== bytes.length) {
-    fail("INVALID_FORMAT", "PPM 픽셀 데이터 길이가 이미지 크기와 일치하지 않습니다.");
+    fail("INVALID_FORMAT", "PPM 픽셀 데이터 길이가 이미지 크기와 일치하지 않아요.");
   }
   const output = new Uint8ClampedArray(pixelBytes);
   for (let source = state.offset, target = 0; source < bytes.length; source += 3, target += 4) {
@@ -408,14 +408,14 @@ function decodePam(bytes: Uint8Array, maximumPixels?: number): StudioRasterDecod
     end = offset + endMarker.length;
     break;
   }
-  if (end < 0) fail("INVALID_FORMAT", "PAM ENDHDR 헤더를 찾지 못했습니다.");
+  if (end < 0) fail("INVALID_FORMAT", "PAM ENDHDR 헤더를 찾지 못했어요.");
   let header: string;
   try {
     header = new TextDecoder("ascii", { fatal: true }).decode(bytes.subarray(0, end));
   } catch {
-    return fail("INVALID_FORMAT", "PAM 헤더가 ASCII 텍스트가 아닙니다.");
+    return fail("INVALID_FORMAT", "PAM 헤더가 ASCII 텍스트가 아니에요.");
   }
-  if (!header.startsWith("P7\n")) fail("INVALID_FORMAT", "PAM(P7) 헤더가 아닙니다.");
+  if (!header.startsWith("P7\n")) fail("INVALID_FORMAT", "PAM(P7) 헤더가 아니에요.");
   const fields = new Map<string, string>();
   for (const line of header.split("\n").slice(1)) {
     const clean = line.replace(/#.*$/u, "").trim();
@@ -428,11 +428,11 @@ function decodePam(bytes: Uint8Array, maximumPixels?: number): StudioRasterDecod
   const depth = Number(fields.get("DEPTH"));
   const maximum = Number(fields.get("MAXVAL"));
   if (maximum !== 255 || (depth !== 3 && depth !== 4)) {
-    fail("UNSUPPORTED_VARIANT", "8-bit RGB/RGBA PAM만 지원합니다.");
+    fail("UNSUPPORTED_VARIANT", "8-bit RGB/RGBA PAM만 지원해요.");
   }
   const pixelBytes = checkedPixelBytes(width, height, maximumPixels);
   if (end + width * height * depth !== bytes.length) {
-    fail("INVALID_FORMAT", "PAM 픽셀 데이터 길이가 이미지 크기와 일치하지 않습니다.");
+    fail("INVALID_FORMAT", "PAM 픽셀 데이터 길이가 이미지 크기와 일치하지 않아요.");
   }
   const output = new Uint8ClampedArray(pixelBytes);
   for (let source = end, target = 0; source < bytes.length; source += depth, target += 4) {
@@ -541,14 +541,14 @@ function decodeQoi(bytes: Uint8Array, maximumPixels?: number): StudioRasterDecod
     bytes.length < 22 || bytes[0] !== 0x71 || bytes[1] !== 0x6f ||
     bytes[2] !== 0x69 || bytes[3] !== 0x66
   ) {
-    return fail("INVALID_FORMAT", "QOI 헤더가 올바르지 않습니다.");
+    return fail("INVALID_FORMAT", "QOI 헤더가 올바르지 않아요.");
   }
   const width = readU32be(bytes, 4);
   const height = readU32be(bytes, 8);
   const channels = bytes[12]!;
   const colorSpace = bytes[13]!;
   if ((channels !== 3 && channels !== 4) || colorSpace > 1) {
-    fail("UNSUPPORTED_VARIANT", "QOI 채널/색 공간 플래그가 올바르지 않습니다.");
+    fail("UNSUPPORTED_VARIANT", "QOI 채널/색 공간 플래그가 올바르지 않아요.");
   }
   const pixelBytes = checkedPixelBytes(width, height, maximumPixels);
   const output = new Uint8ClampedArray(pixelBytes);
@@ -560,16 +560,16 @@ function decodeQoi(bytes: Uint8Array, maximumPixels?: number): StudioRasterDecod
   let source = 14;
   let target = 0;
   while (target < output.length) {
-    if (source >= bytes.length - 8) fail("INVALID_FORMAT", "QOI 픽셀 스트림이 잘렸습니다.");
+    if (source >= bytes.length - 8) fail("INVALID_FORMAT", "QOI 픽셀 스트림이 잘렸어요.");
     const tag = bytes[source++]!;
     let run = 1;
     if (tag === 0xfe) {
-      if (source + 3 > bytes.length - 8) fail("INVALID_FORMAT", "QOI RGB opcode가 잘렸습니다.");
+      if (source + 3 > bytes.length - 8) fail("INVALID_FORMAT", "QOI RGB opcode가 잘렸어요.");
       r = bytes[source++]!;
       g = bytes[source++]!;
       b = bytes[source++]!;
     } else if (tag === 0xff) {
-      if (source + 4 > bytes.length - 8) fail("INVALID_FORMAT", "QOI RGBA opcode가 잘렸습니다.");
+      if (source + 4 > bytes.length - 8) fail("INVALID_FORMAT", "QOI RGBA opcode가 잘렸어요.");
       r = bytes[source++]!;
       g = bytes[source++]!;
       b = bytes[source++]!;
@@ -587,7 +587,7 @@ function decodeQoi(bytes: Uint8Array, maximumPixels?: number): StudioRasterDecod
         g = (g + ((tag >>> 2) & 0x03) - 2) & 0xff;
         b = (b + (tag & 0x03) - 2) & 0xff;
       } else if (family === 0x80) {
-        if (source >= bytes.length - 8) fail("INVALID_FORMAT", "QOI LUMA opcode가 잘렸습니다.");
+        if (source >= bytes.length - 8) fail("INVALID_FORMAT", "QOI LUMA opcode가 잘렸어요.");
         const next = bytes[source++]!;
         const dg = (tag & 0x3f) - 32;
         r = (r + dg + (next >>> 4) - 8) & 0xff;
@@ -602,7 +602,7 @@ function decodeQoi(bytes: Uint8Array, maximumPixels?: number): StudioRasterDecod
     index[hash + 1] = g;
     index[hash + 2] = b;
     index[hash + 3] = a;
-    if (target + run * 4 > output.length) fail("INVALID_FORMAT", "QOI run이 픽셀 범위를 벗어났습니다.");
+    if (target + run * 4 > output.length) fail("INVALID_FORMAT", "QOI run이 픽셀 범위를 벗어났어요.");
     for (let count = 0; count < run; count += 1) {
       output[target++] = r;
       output[target++] = g;
@@ -612,13 +612,13 @@ function decodeQoi(bytes: Uint8Array, maximumPixels?: number): StudioRasterDecod
   }
   const end = bytes.subarray(source, source + 8);
   if (end.length !== 8 || end.some((value, indexValue) => value !== (indexValue === 7 ? 1 : 0))) {
-    fail("INVALID_FORMAT", "QOI 종료 마커가 올바르지 않습니다.");
+    fail("INVALID_FORMAT", "QOI 종료 마커가 올바르지 않아요.");
   }
-  if (source + 8 !== bytes.length) fail("INVALID_FORMAT", "QOI 종료 뒤에 예기치 않은 데이터가 있습니다.");
+  if (source + 8 !== bytes.length) fail("INVALID_FORMAT", "QOI 종료 뒤에 예기치 않은 데이터가 있어요.");
   return {
     bitmap: { width, height, data: output },
     format: "qoi",
-    warnings: channels === 3 ? ["QOI가 RGB 채널로 표시되어 모든 픽셀을 불투명으로 해석했습니다."] : [],
+    warnings: channels === 3 ? ["QOI가 RGB 채널로 표시되어 모든 픽셀을 불투명으로 해석했어요."] : [],
   };
 }
 
@@ -661,9 +661,9 @@ export function decodeStudioRasterInterchange(
   const bytes = source instanceof Uint8Array ? source : new Uint8Array(source);
   validateInput(bytes);
   const format = sniffStudioRasterInterchange(bytes);
-  if (!format) fail("INVALID_FORMAT", "BMP/TGA/PPM/PAM/QOI/TIFF 파일을 식별하지 못했습니다.");
+  if (!format) fail("INVALID_FORMAT", "BMP/TGA/PPM/PAM/QOI/TIFF 파일을 식별하지 못했어요.");
   if (expectedFormat && expectedFormat !== format) {
-    fail("INVALID_FORMAT", `파일 내용은 .${format}인데 .${expectedFormat}로 지정되었습니다.`);
+    fail("INVALID_FORMAT", `파일 내용은 .${format}인데 .${expectedFormat}로 지정됐어요.`);
   }
   switch (format) {
     case "bmp": return decodeBmp(bytes, options.maximumPixels);

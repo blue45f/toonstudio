@@ -10,6 +10,6 @@ export function deriveStudioHybridDccSplitCornerNormals(mesh: StudioEditableMesh
   if (!plan.ok) throw new Error(plan.issue.detail);
   if (mesh.faces.some(({ smooth }) => smooth) && (
     mesh.vertices.some(({ crease }) => crease !== 0) || mesh.halfEdges.some(({ crease }) => crease !== 0)
-  )) throw new Error("crease 음영은 별도 smoothing-island 계약이 필요합니다.");
+  )) throw new Error("crease 음영은 별도 smoothing-island 계약이 필요해요.");
   return projectStudioMeshSurfaceForRender(mesh, plan.value).cornerNormals;
 }

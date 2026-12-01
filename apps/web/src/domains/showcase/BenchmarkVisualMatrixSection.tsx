@@ -49,9 +49,9 @@ interface InspectedHeatmapCell {
 const SECTION_COPY = {
   ko: {
     eyebrowHeatmap: "VISUAL HEATMAP · 7 TOOLS × 9 AXES",
-    heatmapHeading: "7종 도구 × 9대 축 한눈에 보는 히트맵 도표",
+    heatmapHeading: "7종 도구와 9대 축을 비교한 히트맵",
     heatmapSubtitle:
-      "5대 탈-바이올렛 안료와 기호로 각 도구의 공식 스펙 상태를 한 화면에서 비교합니다. 셀을 누르면 상세 근거가 열리고 경쟁사 열을 누르면 1:1 맞대결이 전환됩니다.",
+      "5대 탈-바이올렛 안료와 기호로 각 도구의 공식 스펙 상태를 한 화면에서 비교해요. 셀을 누르면 상세 근거가 열리고 경쟁사 열을 누르면 1:1 맞대결이 전환돼요.",
     heatmapFilterAria: "비교 축 분야 필터",
     heatmapAxisCol: "비교 축 (9대 기준)",
     heatmapSelectOpponentSuffix: "1:1 맞대결 선택",
@@ -59,7 +59,7 @@ const SECTION_COPY = {
     eyebrowH2h: "HEAD-TO-HEAD · 1:1 MATCHUP",
     h2hHeading: "1:1 맞대결 비교기 · 우위 · 상대 강점 · 왕복 호환",
     h2hSubtitle:
-      "경쟁사 1종을 고르면 ToonStudio가 앞서는 영역뿐 아니라 상대 도구의 검증된 강점과 함께 쓰는 왕복 포맷 경로까지 숨기지 않고 보여줍니다.",
+      "경쟁사 1종을 고르면 ToonStudio가 앞서는 영역뿐 아니라 상대 도구의 검증된 강점과 함께 쓰는 왕복 포맷 경로까지 숨기지 않고 보여줘요.",
     h2hSelectorAria: "1:1 맞대결 경쟁 도구 선택",
     h2hLeadsTitle: "ToonStudio가 앞서는 영역",
     h2hCompetitorTitleSuffix: "강점 (정직 표기)",

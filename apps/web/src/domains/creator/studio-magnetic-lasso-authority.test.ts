@@ -78,7 +78,7 @@ describe("Studio magnetic-lasso execution authority", () => {
     expect(pageSource).toContain('(pixelTool === "lasso" || pixelTool === "poly-lasso")');
     expect(pageSource).toContain('status: "unavailable"');
     expect(pointerSource).toContain('magneticLassoResolution.status === "rejected"');
-    expect(pointerSource).toContain("일반 올가미로 자동 전환하지 않습니다.");
+    expect(pointerSource).toContain("일반 올가미로 자동 전환하지 않아요.");
     expect(pointerSource.indexOf('magneticLassoResolution.status === "rejected"'))
       .toBeLessThan(pointerSource.indexOf("beginPolyLassoSession("));
     expect(pointerSource.indexOf('magneticLassoResolution.status === "rejected"'))

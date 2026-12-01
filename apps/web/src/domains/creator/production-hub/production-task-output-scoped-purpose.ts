@@ -23,7 +23,7 @@ export function scopedTaskOutputPurposes(policy: StudioScopedWritePolicy, aggreg
 export async function refreshScopedTaskOutputPurpose(purpose: TaskOutputScopedPurpose, aggregate: ProductionProjectAggregate, task: ProductionTask, actorId: string, signal?: AbortSignal): Promise<TaskOutputScopedPurpose> {
   const policy = await getStudioScopedWritePolicy(aggregate.workId, signal);
   const current = scopedTaskOutputPurposes(policy, aggregate, task, actorId, Date.now()).find((entry) => entry.key === purpose.key && entry.taskId === purpose.taskId && entry.assignmentId === purpose.assignmentId);
-  if (!current) throw new Error("선택한 작업의 담당 편집·제출 배정이 변경됐습니다. 입력을 유지한 채 현재 배정을 다시 확인하세요.");
+  if (!current) throw new Error("선택한 작업의 담당 편집·제출 배정이 변경됐어요. 입력을 유지한 채 현재 배정을 다시 확인하세요.");
   return current;
 }
 export function validateScopedTaskOutputSelection(purpose: TaskOutputScopedPurpose, command: SubmitProductionTaskOutputCommand): void {

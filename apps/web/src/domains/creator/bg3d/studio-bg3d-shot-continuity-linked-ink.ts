@@ -203,7 +203,7 @@ export function evaluateShotOverrideContinuity(
     status === "pass"
       ? artisticOverrideActive
         ? `예술적 허용(과장 구도) 적용으로 연속성 게이트 통과 (S_CD=${effectiveScd})`
-        : `인접 컷 간 카메라·조명·180도 축 연속성 정상 (S_CD=${effectiveScd})`
+        : `인접 컷 간 카메라, 조명, 180도 축 연속성 정상 (S_CD=${effectiveScd})`
       : status === "warn"
         ? `의도적 컷 전환 확인 권장 (S_CD=${effectiveScd}): 초점거리 ${blendedFocalLengthRecommendationMm}mm 중간 보간 또는 예술적 허용 태그 가능`
         : `샷 오버라이드 단절 감지 (S_CD=${effectiveScd}): 180도 액션 축 복원 및 이전 컷 조명·화각(${blendedFocalLengthRecommendationMm}mm) 50% 블렌딩 자동 보정 필요`;
@@ -621,7 +621,7 @@ export function evaluateVerifyAiPreflightGates(
       score: v09Score,
       passed: zFightingArtifactPct <= 0.1,
       measuredValueKo: `Z-Fighting ${round2(zFightingArtifactPct)}% (≤0.1%)`,
-      autoRemediationKo: "Near/Far Clipping 최적화 및 겹침 메쉬 오프셋",
+      autoRemediationKo: "Near/Far Clipping 조정과 겹친 메시 오프셋",
     },
     {
       id: "V10_SCROLL_FLOW",

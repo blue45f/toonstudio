@@ -131,7 +131,7 @@ export function ProductionShotGridMediaMatrixSuite() {
       ),
     );
     setHandoffBanner(
-      "선택한 컷 버전의 업스트림 에셋 핀을 최신 PublishedFile 리비전으로 일괄 리바인딩하고 새 리비전(REV)으로 승격했습니다.",
+      "선택한 컷 버전의 업스트림 소재 핀을 최신 PublishedFile 리비전으로 일괄 리바인딩하고 새 리비전(REV)으로 승격했어요.",
     );
   };
 
@@ -147,7 +147,7 @@ export function ProductionShotGridMediaMatrixSuite() {
           : asset,
       ),
     );
-    setHandoffBanner("업스트림 에셋의 신규 리비전을 퍼블리시했습니다. 하위 컷 버전의 Out-of-Date 경고를 확인하세요.");
+    setHandoffBanner("업스트림 소재의 신규 리비전을 퍼블리시했어요. 하위 컷 버전의 Out-of-Date 경고를 확인하세요.");
   };
 
   const handleMatrixStatusChange = (
@@ -160,11 +160,11 @@ export function ProductionShotGridMediaMatrixSuite() {
     if (result.autoPromotedStep) {
       const promotedMeta = getShotGridStepMeta(result.autoPromotedStep);
       setHandoffBanner(
-        `${cutCode}의 ${getShotGridStepMeta(step).labelKo} 공정이 승인/확정되어 후속 공정 '${promotedMeta.labelKo}' 상태가 자동으로 [WTG → RDY(착수 가능)]로 인계되었습니다.`,
+        `${cutCode}의 ${getShotGridStepMeta(step).labelKo} 공정이 승인/확정되어 후속 공정 '${promotedMeta.labelKo}' 상태가 자동으로 [WTG → RDY(착수 가능)]로 인계됐어요.`,
       );
     } else {
       setHandoffBanner(
-        `${cutCode} · ${getShotGridStepMeta(step).labelKo} 상태가 [${getShotGridStatusMeta(nextStatus).shortCode}]로 변경되었습니다.`,
+        `${cutCode} · ${getShotGridStepMeta(step).labelKo} 상태가 [${getShotGridStatusMeta(nextStatus).shortCode}]로 변경됐어요.`,
       );
     }
   };
@@ -182,11 +182,11 @@ export function ProductionShotGridMediaMatrixSuite() {
               ShotGrid / Flow Production Tracking 내재화
             </span>
             <span className="text-xs text-fg-3">
-              고사양 미디어 버전 · PublishedFile 에셋 계보 · Screening Room 슬레이트
+              고사양 미디어 버전 · PublishedFile 소재 계보 · Screening Room 슬레이트
             </span>
           </div>
           <h3 className="mt-1 text-base font-bold text-fg">
-            컷 미디어 버전 트리 & 업스트림 에셋 리비전 계보(Lineage) 관제실
+            컷 미디어 버전 트리 & 업스트림 소재 리비전 계보(Lineage) 관제실
           </h3>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -268,8 +268,8 @@ export function ProductionShotGridMediaMatrixSuite() {
                       }
                     >
                       {verHealth.isUpToDate
-                        ? "에셋 리비전 최신"
-                        : `구버전 에셋 ${verHealth.outdatedAssets.length}건`}
+                        ? "소재 리비전 최신"
+                        : `구버전 소재 ${verHealth.outdatedAssets.length}건`}
                     </span>
                   </div>
                 </button>
@@ -283,10 +283,10 @@ export function ProductionShotGridMediaMatrixSuite() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wider text-fg-2">
-                선택 버전 에셋 계보(PublishedFile Lineage) & 슬레이트
+                선택 버전 소재 계보(PublishedFile Lineage) & 슬레이트
               </h4>
               <p className="text-xs text-fg-3">
-                3D 배경·캐릭터 시트 업스트림 리비전 불일치 시 즉시 감지하여 리바인딩합니다.
+                3D 배경·캐릭터 시트 업스트림 리비전 불일치 시 즉시 감지하여 리바인딩해요.
               </p>
             </div>
             {!lineageHealth.isUpToDate ? (
@@ -296,7 +296,7 @@ export function ProductionShotGridMediaMatrixSuite() {
                 onClick={() => handleSyncUpstreamPins(selectedVersion.versionId)}
                 className="rounded-lg bg-warn px-3 py-1.5 text-xs font-bold text-canvas hover:opacity-90"
               >
-                최신 업스트림 에셋으로 일괄 리바인딩 (+v00{selectedVersion.revisionNumber + 1})
+                최신 업스트림 소재로 일괄 리바인딩 (+v00{selectedVersion.revisionNumber + 1})
               </button>
             ) : null}
           </div>

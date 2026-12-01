@@ -76,13 +76,13 @@ export function MarketGuestLoginNotice({
       <p className="flex items-center gap-1.5 text-xs font-semibold text-fg">
         <LogIn className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
         {bt(
-          "이 에셋을 받으려면 로그인이 필요해요",
+          "이 소재를 받으려면 로그인이 필요해요",
           "You need to sign in to get this asset",
         )}
       </p>
       <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
         {bt(
-          "내 에셋에 추가한 에셋은 로그인한 계정에 보관돼요. 먼저 로그인하면 지금 보고 있는 이 에셋을 그대로 추가할 수 있어요.",
+          "내 소재에 추가한 소재는 로그인한 계정에 보관돼요. 먼저 로그인하면 지금 보고 있는 이 소재를 그대로 추가할 수 있어요.",
           "Assets you add are kept in your signed-in account. Sign in first, and you can add the asset you are viewing right away.",
         )}
       </p>

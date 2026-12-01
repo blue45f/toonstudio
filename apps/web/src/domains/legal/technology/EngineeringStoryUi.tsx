@@ -15,6 +15,7 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { AboutSectionNav } from "../AboutSectionNav";
+import { DocumentToneSurface } from "../document-tone-surface";
 import {
   ENGINEERING_HUB_TRACKS,
   hubTrackForPageId,
@@ -256,7 +257,7 @@ function EngineeringCatalogMenu({ currentId }: { readonly currentId: Engineering
   return (
     <details ref={menuRef} className="group rounded-2xl border border-line/70 bg-panel/70 print:hidden" data-engineering-catalog-menu="">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-3 text-sm font-bold text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
-        <span>{bi("기술 문서 메뉴·목차", "Documents & index")}</span>
+        <span>{bi("기술 문서 메뉴와 목차", "Documents & index")}</span>
         <span className="flex min-w-0 items-center gap-2 text-xs text-fg-2">
           <span className="hidden rounded-full border border-line bg-card px-2 py-0.5 text-[0.68rem] font-bold text-fg-3 sm:inline-flex">
             {formatI18nTemplate(String(bi("트랙 {value0} · {value1}", "Track {value0} · {value1}")), {
@@ -275,7 +276,7 @@ function EngineeringCatalogMenu({ currentId }: { readonly currentId: Engineering
         </nav>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3">
           <p className="text-xs text-fg-3">
-            {bi("경쟁 툴 기능·비용 비교는 트랙 1 연관 페이지에서 바로 확인합니다.", "Tool feature and cost comparisons open directly from Track 1.")}
+            {bi("경쟁 툴의 기능과 비용 비교는 트랙 1에서 바로 열 수 있습니다.", "Tool feature and cost comparisons open directly from Track 1.")}
           </p>
           <Link
             href="/about/compare"
@@ -530,15 +531,18 @@ function HubCard({ alignEnd = false }: { readonly alignEnd?: boolean }) {
         <LayoutGrid size={14} aria-hidden="true" />
         {bi("기술 허브", "Engineering hub")}
       </span>
-      <span className="text-lg font-black text-fg group-hover:text-accent">{bi("읽는 길 한눈에 보기", "See every reading route")}</span>
-      <span className="text-sm leading-6 text-fg-2">{bi("4개 트랙과 3분·15분·30분 읽기 코스를 한 화면에서 고릅니다.", "Pick one of the four tracks or a 3/15/30-minute reading course on one screen.")}</span>
+      <span className="text-lg font-black text-fg group-hover:text-accent">{bi("읽는 길 모두 보기", "See every reading route")}</span>
+      <span className="text-sm leading-6 text-fg-2">{bi("네 트랙과 3분, 15분, 30분 읽기 코스를 한 화면에서 고릅니다.", "Pick one of the four tracks or a 3/15/30-minute reading course on one screen.")}</span>
     </Link>
   );
 }
 
 /* ── 공통 페이지 틀 ────────────────────────────────────────── */
 
-/** 기술 하위 페이지 공통 틀: 4-트랙 목차 메뉴 → 현재 트랙 빠른 전환 띠 → 본문 → 이어보기. */
+/**
+ * 기술 하위 페이지 공통 틀. 4-트랙 목차 메뉴, 현재 트랙 빠른 전환 띠, 본문, 이어보기 순서로 놓는다.
+ * 기술 문서는 설명 문서 표면(합니다체)으로 선언한다(tone-policy.ts의 explanation).
+ */
 export function EngineeringPageFrame({
   pageId,
   children,
@@ -554,13 +558,15 @@ export function EngineeringPageFrame({
   readonly pager?: boolean;
 }) {
   return (
-    <Container size="wide" className={cx(variant === "catalog" ? "py-3 sm:py-5" : "py-4 sm:py-6", className)}>
-      <EngineeringCatalogMenu currentId={pageId} />
-      <EngineeringTrackSiblingBar currentId={pageId} />
-      <div className="min-w-0 max-w-5xl mx-auto">
-        {children}
-        {pager ? <EngineeringPathPager current={pageId} /> : null}
-      </div>
-    </Container>
+    <DocumentToneSurface kind="explanation">
+      <Container size="wide" className={cx(variant === "catalog" ? "py-3 sm:py-5" : "py-4 sm:py-6", className)}>
+        <EngineeringCatalogMenu currentId={pageId} />
+        <EngineeringTrackSiblingBar currentId={pageId} />
+        <div className="min-w-0 max-w-5xl mx-auto">
+          {children}
+          {pager ? <EngineeringPathPager current={pageId} /> : null}
+        </div>
+      </Container>
+    </DocumentToneSurface>
   );
 }

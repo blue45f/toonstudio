@@ -112,7 +112,7 @@ export function buildStudioLayerLiftForegroundDiagnostics(
       code: "AMBIGUOUS_REGION",
       severity: "warning",
       layerId,
-      message: "전경 경계에 신뢰도가 비슷한 영역이 있어 검수가 필요합니다.",
+      message: "전경 경계에 신뢰도가 비슷한 영역이 있어 검수가 필요해요.",
     }));
   }
   if (boundaryTouchesCanvas(prepared)) {
@@ -120,7 +120,7 @@ export function buildStudioLayerLiftForegroundDiagnostics(
       code: "PARTIAL_BOUNDARY",
       severity: "warning",
       layerId,
-      message: "전경이 원본 가장자리에 닿아 일부 경계가 잘렸을 수 있습니다.",
+      message: "전경이 원본 가장자리에 닿아 일부 경계가 잘렸을 수 있어요.",
     }));
   }
   return Object.freeze(result);

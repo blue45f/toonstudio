@@ -97,18 +97,18 @@ function availableNodes(source: StudioBg3dSelectionArraySource): number {
 function readSelection(host: StudioBg3dSelectionArrayHost): Selection | StudioBg3dSelectionArrayFailure {
   const source = host.physicsRuntimeSourceRef?.current;
   if (!isStudioBg3dWorkbenchInsertionAvailable(host) || !source) {
-    return failure("selection-unavailable", "현재 장면의 편집이 잠겨 있어 반복 배치할 수 없습니다.");
+    return failure("selection-unavailable", "현재 장면의 편집이 잠겨 있어 반복 배치할 수 없어요.");
   }
   const ids = host.selectedIds;
   if (!ids || ids.size === 0) return failure("invalid-selection", "반복 배치할 도형을 선택하세요.");
   const entities = [...source.primitives, ...source.customModels];
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
   if (byId.size !== entities.length || entities.some(({ id }) => !id)) {
-    return failure("invalid-selection", "장면의 오브젝트 ID가 중복되거나 비어 있어 반복 배치할 수 없습니다.");
+    return failure("invalid-selection", "장면의 오브젝트 ID가 중복되거나 비어 있어 반복 배치할 수 없어요.");
   }
   const primitiveIds = new Set(source.primitives.map(({ id }) => id));
   if ([...ids].some((id) => !primitiveIds.has(id))) {
-    return failure("invalid-selection", "선택에 외부 모델이나 사라진 오브젝트가 포함되어 있습니다. 기본 도형만 선택하세요.");
+    return failure("invalid-selection", "선택에 외부 모델이나 사라진 오브젝트가 포함되어 있어요. 기본 도형만 선택하세요.");
   }
   const selected = source.primitives.filter(({ id }) => ids.has(id));
   const visible = collectStudioBg3dEffectivelyVisibleEntityIds(entities, readStudioBg3dHiddenTagSet(source.document));
@@ -116,17 +116,17 @@ function readSelection(host: StudioBg3dSelectionArrayHost): Selection | StudioBg
     const seen = new Set<string>();
     let cursor: BgPrimitive | BgCustomModelInstance | undefined = primitive;
     while (cursor) {
-      if (seen.has(cursor.id)) return failure("invalid-selection", "선택한 도형의 부모 계층에 순환이 있습니다.");
+      if (seen.has(cursor.id)) return failure("invalid-selection", "선택한 도형의 부모 계층에 순환이 있어요.");
       seen.add(cursor.id);
       if (cursor.locked === true || !visible.has(cursor.id)) {
-        return failure("selection-unavailable", "숨기거나 잠긴 도형은 반복 배치할 수 없습니다. 부모와 숨긴 태그도 확인하세요.");
+        return failure("selection-unavailable", "숨기거나 잠긴 도형은 반복 배치할 수 없어요. 부모와 숨긴 태그도 확인하세요.");
       }
       if (!supportedTransform(cursor)) {
-        return failure("unsupported-transform", "선택한 도형 또는 부모의 변환이 유효하지 않습니다. 위치와 양수 크기 범위를 확인하세요.");
+        return failure("unsupported-transform", "선택한 도형 또는 부모의 변환이 유효하지 않아요. 위치와 양수 크기 범위를 확인하세요.");
       }
       if (!cursor.parentId) break;
       cursor = byId.get(cursor.parentId);
-      if (!cursor) return failure("invalid-selection", "선택한 도형의 부모를 찾을 수 없습니다.");
+      if (!cursor) return failure("invalid-selection", "선택한 도형의 부모를 찾을 수 없어요.");
     }
   }
   return { ok: true, selected, entities, availableNodeCount: availableNodes(source), source };
@@ -164,7 +164,7 @@ function buildPlan(selection: Selection, request: StudioBg3dSelectionArrayReques
   if (!command.ok) return failure("invalid-token", command.messageKo);
   const addedNodeCount = selection.selected.length * command.count;
   if (addedNodeCount > selection.availableNodeCount) {
-    return failure("node-budget-exceeded", `사본 ${addedNodeCount}개는 현재 추가 가능한 도형 ${selection.availableNodeCount}개를 초과합니다.`);
+    return failure("node-budget-exceeded", `사본 ${addedNodeCount}개는 현재 추가 가능한 도형 ${selection.availableNodeCount}개를 초과해요.`);
   }
   // 페인트 자체만으로도 문서 상한을 넘기면 전체 사본을 깊은 복제하거나 직렬화하기 전에 거부한다.
   const encoder = new TextEncoder();
@@ -173,7 +173,7 @@ function buildPlan(selection: Selection, request: StudioBg3dSelectionArrayReques
   const currentPaintBytes = selection.source.primitives.reduce((sum, primitive) => sum + paintBytes(primitive), 0);
   const addedPaintBytes = selection.selected.reduce((sum, primitive) => sum + paintBytes(primitive), 0) * command.count;
   if (currentPaintBytes + addedPaintBytes > STUDIO_BG3D_SCENE_DOCUMENT_MAX_BYTES) {
-    return failure("document-budget-exceeded", "페인트를 포함한 사본이 장면 저장 용량을 초과합니다. 복제 수를 줄이거나 장면을 나누세요.");
+    return failure("document-budget-exceeded", "페인트를 포함한 사본이 장면 저장 용량을 초과해요. 복제 수를 줄이거나 장면을 나누세요.");
   }
   const deltas: Matrix4[] = [];
   if (request.mode === "linear") {
@@ -185,7 +185,7 @@ function buildPlan(selection: Selection, request: StudioBg3dSelectionArrayReques
     for (const placement of placements) {
       if (placement.copyIndex === 0) continue;
       const key = JSON.stringify(placement.position);
-      if (positions.has(key)) return failure("duplicate-placement", "간격이 너무 작아 사본이 원본이나 다른 사본과 겹칩니다.");
+      if (positions.has(key)) return failure("duplicate-placement", "간격이 너무 작아 사본이 원본이나 다른 사본과 겹쳐요.");
       positions.add(key);
       deltas.push(new Matrix4().makeTranslation(...placement.position));
     }
@@ -198,10 +198,10 @@ function buildPlan(selection: Selection, request: StudioBg3dSelectionArrayReques
     const angles = [0];
     for (let index = 1; index <= command.count; index += 1) {
       const degrees = step * index;
-      if (!Number.isFinite(degrees)) return failure("invalid-request", "회전 각도 계산 범위를 초과했습니다.");
+      if (!Number.isFinite(degrees)) return failure("invalid-request", "회전 각도 계산 범위를 초과했어요.");
       const normalized = ((degrees % 360) + 360) % 360;
       if (angles.some((angle) => Math.min(Math.abs(angle - normalized), 360 - Math.abs(angle - normalized)) < 1e-7)) {
-        return failure("duplicate-placement", "360° 끝점이 원본 또는 다른 사본과 겹칩니다. 복제 수나 각도를 줄이세요.");
+        return failure("duplicate-placement", "360° 끝점이 원본 또는 다른 사본과 겹쳐요. 복제 수나 각도를 줄이세요.");
       }
       angles.push(normalized);
       deltas.push(radialDelta(request.axis, normalized, request.pivot));
@@ -213,7 +213,7 @@ function buildPlan(selection: Selection, request: StudioBg3dSelectionArrayReques
   for (const root of roots) {
     const world = calculateStudioBg3dThreeWorldMatrix(selection.entities, root.id);
     if (!world || !decomposeStudioBg3dThreeLocalMatrix(world)) {
-      return failure("unsupported-transform", "선택 밖 부모의 비균일 크기 때문에 기울어짐이 생깁니다. 부모도 함께 선택하거나 부모 변환을 정리하세요.");
+      return failure("unsupported-transform", "선택 밖 부모의 비균일 크기 때문에 기울어짐이 생겨요. 부모도 함께 선택하거나 부모 변환을 정리하세요.");
     }
     rootWorld.set(root.id, world);
   }
@@ -237,7 +237,7 @@ function buildPlan(selection: Selection, request: StudioBg3dSelectionArrayReques
     for (const primitive of copies) {
       const sourceId = primitive.id;
       const copyId = copyIds.get(sourceId);
-      if (!copyId) return failure("invalid-selection", "선택한 도형의 복제 ID를 계산하지 못했습니다.");
+      if (!copyId) return failure("invalid-selection", "선택한 도형의 복제 ID를 계산하지 못했어요.");
       primitive.id = copyId;
       const parentCopyId = primitive.parentId ? copyIds.get(primitive.parentId) : undefined;
       primitive.parentId = parentCopyId ?? null;
@@ -251,7 +251,7 @@ function buildPlan(selection: Selection, request: StudioBg3dSelectionArrayReques
         const world = rootWorld.get(sourceId);
         const transformed = world ? decomposeStudioBg3dThreeLocalMatrix(delta.clone().multiply(world)) : null;
         if (!transformed) {
-          return failure("unsupported-transform", "복제 결과가 장면의 위치 또는 크기 범위를 초과하거나 변환을 보존할 수 없습니다.");
+          return failure("unsupported-transform", "복제 결과가 장면의 위치 또는 크기 범위를 초과하거나 변환을 보존할 수 없어요.");
         }
         primitive.position = [stabilizeBoundary(transformed.position[0], -10_000, 10_000),
           stabilizeBoundary(transformed.position[1], -10_000, 10_000), stabilizeBoundary(transformed.position[2], -10_000, 10_000)];
@@ -262,7 +262,7 @@ function buildPlan(selection: Selection, request: StudioBg3dSelectionArrayReques
         primitive.scale = [stabilizeBoundary(transformed.scale[0], 0.001, 1_000),
           stabilizeBoundary(transformed.scale[1], 0.001, 1_000), stabilizeBoundary(transformed.scale[2], 0.001, 1_000)];
         if (!supportedTransform(primitive)) {
-          return failure("unsupported-transform", "복제 결과가 장면의 위치 또는 크기 범위를 초과합니다.");
+          return failure("unsupported-transform", "복제 결과가 장면의 위치 또는 크기 범위를 초과해요.");
         }
       }
       primitives.push(primitive);
@@ -288,10 +288,10 @@ export function createStudioBg3dSelectionArrayFromHost(host: StudioBg3dSelection
     if (!adapted.ok || adapted.value.counts.droppedPrimitives !== 0 || adapted.value.counts.droppedCustomModels !== 0
       || adapted.value.counts.emittedPrimitives !== candidate.length
       || adapted.value.counts.emittedCustomModels !== selection.source.customModels.length) {
-      return failure("document-budget-exceeded", "사본과 기존 모델·페인트를 손실 없이 저장할 수 없습니다. 장면 용량과 모델 연결을 확인하세요.");
+      return failure("document-budget-exceeded", "사본과 기존 모델·페인트를 손실 없이 저장할 수 없어요. 장면 용량과 모델 연결을 확인하세요.");
     }
     if (!insert(plan.primitives, "선택 도형 반복 배치")) {
-      return failure("admission-rejected", "장면이 잠겼거나 추가할 수 없어 반복 배치를 반영하지 못했습니다.");
+      return failure("admission-rejected", "장면이 잠겼거나 추가할 수 없어 반복 배치를 반영하지 못했어요.");
     }
     return { ok: true, addedNodeCount: plan.primitives.length, copyCount: plan.copyCount,
       selectedNodeCount: plan.selectedNodeCount, normalizedToken: plan.normalizedToken };

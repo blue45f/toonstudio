@@ -54,7 +54,7 @@ describe("StudioBg3dProfessionalReadinessPanel", () => {
   it("uses plain Korean copy without internal SceneDocument jargon while loading", () => {
     render(<StudioBg3dProfessionalReadinessPanel />);
     const status = screen.getByRole("status");
-    expect(status.textContent).toContain("장면 구성과 3D 렌더 패스 준비 상태를 확인하고 있습니다.");
+    expect(status.textContent).toContain("장면 구성과 3D 렌더 패스 준비 상태를 확인하고 있어요.");
     expect(status.textContent).not.toContain("canonical SceneDocument");
   });
 

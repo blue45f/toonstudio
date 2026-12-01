@@ -48,7 +48,7 @@ export function StudioRigWeightsPanel({ model, skin, target, busy, canUndo, onUn
     <details className="rounded-lg border border-line p-2">
       <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">스킨 웨이트 옮기기</summary>
       <p className="text-xs text-fg-2">
-        선택한 메시에서 기존 관절의 영향을 <strong>{target.name}</strong>에 나눕니다. 다음 파일 변경 전까지 마지막
+        선택한 메시에서 기존 관절의 영향을 <strong>{target.name}</strong>에 나눠요. 다음 파일 변경 전까지 마지막
         변경을 되돌릴 수 있어요.
       </p>
       <label className="mt-2 block text-xs">

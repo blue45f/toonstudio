@@ -20,7 +20,7 @@ const EVENT_GUIDE = [
     titleEn: "Official vs. community",
     summary: "운영 공지는 공식 이벤트 허브에서, 창작자·팬 소식은 이곳에서",
     summaryEn: "Official announcements live in the event hub; creator and fan news lives here",
-    detail: "ToonStudio이 직접 운영하는 프로모션은 공식 이벤트 허브에서 확인하고, 이곳에서는 창작자·팬·행사 주최자가 정보를 나눕니다.",
+    detail: "ToonStudio가 직접 운영하는 프로모션은 공식 이벤트 허브에서 확인하고, 이곳에서는 창작자와 팬, 행사 주최자가 정보를 나눠요.",
     detailEn: "Promotions run directly by ToonStudio appear in the official event hub; this board is where creators, fans, and organizers share information.",
   },
   {
@@ -111,7 +111,7 @@ export function CommunityEventsPage() {
             icon: CalendarDays,
             title: communityStatusText("community.status.events.emptyTitle", "아직 올라온 이벤트 소식이 없어요"),
             description:
-              "전시·공모전·팬 행사·창작 모임 소식을 가장 먼저 나눠보세요. 날짜·장소·신청 방법을 함께 적으면 참여가 쉬워집니다.",
+              "전시, 공모전, 팬 행사, 창작 모임 소식을 가장 먼저 나눠 보세요. 날짜와 장소, 신청 방법을 함께 적으면 참여하기 쉬워져요.",
             primary: { href: "#fan-cafe-composer", label: "첫 이벤트 글 쓰기" },
             secondary: { href: "/events", label: "공식 이벤트 보기" },
           }}
@@ -120,7 +120,7 @@ export function CommunityEventsPage() {
       <SiteDisclosure title={t("게시판 이용 안내 · 다른 행사 찾기", "Board guide and other events")} className="mt-6">
         <Link to="/ecosystem/fandom" className="inline-flex min-h-11 items-center rounded-lg border border-line px-4 text-sm font-medium text-fg-2 hover:text-fg">{t("팬덤 · 코스프레 허브", "Fandom and cosplay hub")}</Link>
       <section aria-label={t("공식 이벤트와 커뮤니티 게시판 비교", "Comparing official events and the community board")} className="mt-8">
-        <h2 className="text-lg font-semibold tracking-tight text-fg">{t("둘의 차이 한눈에 보기", "The two channels at a glance")}</h2>
+        <h2 className="text-lg font-semibold tracking-tight text-fg">{t("두 채널은 이렇게 달라요", "The two channels at a glance")}</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <EventChannelCard
             icon={BadgeCheck}

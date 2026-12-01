@@ -123,7 +123,7 @@ export function StudioContextualLearningPanel({
       </section>
 
       <p className="rounded-lg border border-line bg-card px-3 py-2 text-[0.61rem] leading-relaxed text-fg-3">
-        {tx("학습 링크는 현재 작업을 잃지 않도록 새 탭에서 엽니다. 외부 자료는 검증된 공식·공공 출처의 원문으로 이동합니다.")}
+        {tx("학습 링크는 현재 작업을 잃지 않도록 새 탭에서 열어요. 외부 자료는 검증된 공식·공공 출처의 원문으로 이동해요.")}
       </p>
     </div>
   );

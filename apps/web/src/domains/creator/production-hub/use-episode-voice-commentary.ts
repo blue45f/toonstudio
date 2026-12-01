@@ -61,7 +61,7 @@ function voiceHostCurrent(lifetime: VoiceHostLifetime | null): lifetime is Voice
 }
 
 function abortedPlayback(): DOMException {
-  return new DOMException("음성 재생의 소유자 또는 선택이 바뀌었습니다.", "AbortError");
+  return new DOMException("음성 재생의 소유자 또는 선택이 바뀌었어요.", "AbortError");
 }
 
 export function useEpisodeVoiceCommentary({

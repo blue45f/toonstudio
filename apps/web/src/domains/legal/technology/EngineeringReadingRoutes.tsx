@@ -68,7 +68,7 @@ export function EngineeringHubStart({ className }: { readonly className?: string
       </h2>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
         {bi(
-          "큰 그림 도식으로 전체 구조를 잡고, 영역별 라이브러리 선택 이유를 바로 이어 봅니다.",
+          "큰 그림 도식으로 전체 구조를 잡고, 영역마다 라이브러리를 고른 이유를 이어서 봅니다.",
           "Start with the system map for structure, then check why each library was chosen.",
         )}
       </p>
@@ -200,11 +200,11 @@ export function EngineeringReadingRoutes({ className }: { readonly className?: s
     <section className={className} aria-labelledby="engineering-routes-title">
       <p className="eyebrow text-accent">READING ROUTES · THREE WAYS IN</p>
       <h2 id="engineering-routes-title" className="mt-2 text-balance text-2xl font-black tracking-tight text-fg sm:text-3xl">
-        {bi("시간과 목적에 맞는 길을 고르세요", "Pick the route that fits your time and goal")}
+        {bi("시간과 목적에 맞는 길 고르기", "Pick the route that fits your time and goal")}
       </h2>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
         {bi(
-          "정독 기준으로 훑어보기·이해하기·깊이 파고들기 세 길과 각 단계의 실측 읽기·발표 시간을 묶었습니다.",
+          "훑어보기, 이해하기, 깊이 파고들기의 세 가지 길입니다. 단계마다 정독 기준으로 잰 읽기 시간이나 발표 시간을 더해 적었습니다.",
           "Full-read paths at three depths, with durations summed from each page's measured reading or talk time.",
         )}
       </p>
@@ -227,11 +227,11 @@ export function EngineeringReadingFlow({ className }: { readonly className?: str
     <section className={className} aria-labelledby="engineering-flow-title">
       <p className="eyebrow text-accent">THE WHOLE ROUTE ON ONE PAGE</p>
       <h2 id="engineering-flow-title" className="mt-2 text-balance text-2xl font-black tracking-tight text-fg sm:text-3xl">
-        {bi("한눈에 보는 읽는 순서", "The reading order at a glance")}
+        {bi("한 장으로 보는 읽는 순서", "The reading order at a glance")}
       </h2>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
         {bi(
-          "큰 그림 → 근거(1~4단계) → 발표(5단계) 흐름과 필요할 때 꺼내 보는 찾아보기 도구를 한 장에 담았습니다.",
+          "큰 그림에서 시작해 1~4단계에서 근거를 쌓고 5단계에서 발표하는 흐름입니다. 필요할 때 꺼내 보는 찾아보기 도구도 같은 도식에 담았습니다.",
           "Big picture → evidence (steps 1–4) → talk (step 5), with dashed links to on-demand reference tools.",
         )}
       </p>

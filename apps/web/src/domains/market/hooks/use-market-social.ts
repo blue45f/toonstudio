@@ -174,7 +174,7 @@ async function loadStore(
         status: "error",
         error: errorMessage(
           error,
-          "마켓 댓글과 리뷰를 불러오지 못했습니다.",
+          "마켓 댓글과 리뷰를 불러오지 못했어요.",
         ),
       });
     })
@@ -283,7 +283,7 @@ async function mutateStore(
   mutation: (signal: AbortSignal) => Promise<CreatorMarketplaceSocialPage>,
 ): Promise<void> {
   if (store.snapshot.pendingAction) {
-    throw new Error("다른 마켓 작업이 진행 중입니다.");
+    throw new Error("다른 마켓 작업이 진행 중이에요.");
   }
   const controller = new AbortController();
   store.mutationController = controller;
@@ -296,7 +296,7 @@ async function mutateStore(
   } catch (error) {
     if (controller.signal.aborted) return;
     publish(store, {
-      error: errorMessage(error, "마켓 작업을 완료하지 못했습니다."),
+      error: errorMessage(error, "마켓 작업을 완료하지 못했어요."),
     });
     throw error;
   } finally {

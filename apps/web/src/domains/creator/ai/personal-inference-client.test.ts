@@ -33,6 +33,6 @@ describe("personal inference error codes (T3)", () => {
     expect(caught).toBeInstanceOf(PersonalInferenceError);
     expect(caught).toBeInstanceOf(Error);
     expect((caught as PersonalInferenceError).code).toBe("invalid_job");
-    expect((caught as PersonalInferenceError).message).toBe("클라우드 추론 작업 응답이 올바르지 않습니다.");
+    expect((caught as PersonalInferenceError).message).toBe("클라우드 추론 작업 응답이 올바르지 않아요.");
   });
 });

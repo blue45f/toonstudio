@@ -84,7 +84,7 @@ export function validateUserAiBaseUrl(value: string, allowPath = true): string {
   const normalized = validateCloudAiBaseUrl(value);
   const url = new URL(normalized);
   if (!allowPath && url.pathname !== "/") {
-    throw new Error("관리형 클라우드 런타임 주소는 경로 없는 HTTPS origin이어야 합니다.");
+    throw new Error("관리형 클라우드 런타임 주소는 경로 없는 HTTPS origin이어야 해요.");
   }
   return normalized;
 }
@@ -96,7 +96,7 @@ export function validateUserAiPath(value: string): string {
     || path.includes("//")
     || path.split("/").some((part) => part === "." || part === "..")
   ) {
-    throw new Error("API 경로는 /로 시작하는 안전한 상대 경로여야 합니다.");
+    throw new Error("API 경로는 /로 시작하는 안전한 상대 경로여야 해요.");
   }
   return path;
 }
@@ -314,7 +314,7 @@ export async function completeWithUserTextKey(
       ok: false,
       error: error instanceof Error
         ? error.message
-        : "무료 AI 제공자에 연결하지 못했습니다.",
+        : "무료 AI 제공자에 연결하지 못했어요.",
       code: error instanceof UserAiTransportError ? error.code : "request-failed",
       ...(error instanceof UserAiEmptyTruncatedError ? { truncated: true } : {}),
     };
@@ -346,7 +346,7 @@ export async function testCreatorRuntime(
     return response.ok
       ? {
         ok: true,
-        message: "관리형 클라우드 추론 런타임이 응답했습니다. 모델별 실제 생성은 별도 검증이 필요합니다.",
+        message: "관리형 클라우드 추론 런타임이 응답했어요. 모델별 실제 생성은 별도 검증이 필요해요.",
       }
       : {
         ok: false,
@@ -357,7 +357,7 @@ export async function testCreatorRuntime(
       ok: false,
       message: error instanceof Error
         ? error.message
-        : "관리형 클라우드 런타임에 연결하지 못했습니다.",
+        : "관리형 클라우드 런타임에 연결하지 못했어요.",
     };
   }
 }

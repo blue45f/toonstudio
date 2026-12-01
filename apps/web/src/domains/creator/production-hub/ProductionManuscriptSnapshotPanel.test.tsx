@@ -140,7 +140,7 @@ describe("ProductionManuscriptSnapshotPanel", () => {
     expect(screen.getByRole("listitem", { name: "v1 스냅샷" })).toBeTruthy();
     expect(screen.getByDisplayValue("콘티 수정 전")).toBeTruthy();
     expect(screen.getByText("HEAD · 현재 작업본")).toBeTruthy();
-    expect(screen.getByText("v1 스냅샷을 저장했습니다. 메모는 목록에서 언제든 수정할 수 있습니다.")).toBeTruthy();
+    expect(screen.getByText("v1 스냅샷을 저장했어요. 메모는 목록에서 언제든 수정할 수 있어요.")).toBeTruthy();
   });
 
   it("auto-increments version names across snapshots", () => {
@@ -188,7 +188,7 @@ describe("ProductionManuscriptSnapshotPanel", () => {
     fireEvent.click(within(oldCard).getByRole("button", { name: "복원" }));
 
     expect(screen.getByRole("heading", { name: "스냅샷 복원" })).toBeTruthy();
-    expect(screen.getByText(/기존 이력을 덮어쓰지 않고 새 체크포인트를 만듭니다/)).toBeTruthy();
+    expect(screen.getByText(/기존 이력을 덮어쓰지 않고 새 체크포인트를 만들어요/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "복원하기" }));
     await waitFor(() => expect(f.restoreRevision).toHaveBeenCalledTimes(1));
@@ -201,7 +201,7 @@ describe("ProductionManuscriptSnapshotPanel", () => {
       }),
     );
     await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
-    expect(screen.getByText("새 복원 체크포인트를 만들었습니다. 과거와 현재 버전은 모두 보존됩니다.")).toBeTruthy();
+    expect(screen.getByText("새 복원 체크포인트를 만들었어요. 과거와 현재 버전은 모두 보존돼요.")).toBeTruthy();
   });
 
   it("복원이 실패하면 확인창을 연 뒤 바뀐 표시 언어로 오류를 알린다", async () => {

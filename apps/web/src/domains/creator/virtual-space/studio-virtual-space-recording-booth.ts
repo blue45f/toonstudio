@@ -76,7 +76,7 @@ export function validateStudioRecordingBoothConfig(config: StudioRecordingBoothC
   }
   if (!(STUDIO_REVERB_PRESETS as readonly string[]).includes(config.reverb)) errors.push("알 수 없는 reverb 프리셋");
   if (!Number.isFinite(config.maxDurationSec) || config.maxDurationSec <= 0 || config.maxDurationSec > 3600) {
-    errors.push("maxDurationSec은 1~3600초 사이여야 한다");
+    errors.push("maxDurationSec은 1~3600초 사이여야 해요");
   }
   return Object.freeze(errors);
 }

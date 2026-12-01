@@ -151,7 +151,7 @@ export function EngineeringChapterLibrary() {
           </h2>
           <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2">
             {bi(
-              "챕터마다 왜 만들었는지(문제), 무엇을 골랐는지(선택), 사용자에게 무엇이 달라지는지(가치), 무엇을 포기했는지(대가)를 근거와 함께 기록했습니다. 카드를 열면 제작 스토리의 해당 챕터 본문으로 이어집니다.",
+              "챕터마다 왜 만들었는지, 무엇을 골랐는지, 사용자에게 무엇이 달라지는지, 무엇을 포기했는지를 근거와 함께 적었습니다. 카드를 열면 제작 스토리의 해당 챕터 본문으로 이어집니다.",
               "Every chapter records the problem, the decision, the user value and the trade-off with inspectable evidence. Opening a card continues into that chapter in the engineering story.",
             )}
           </p>

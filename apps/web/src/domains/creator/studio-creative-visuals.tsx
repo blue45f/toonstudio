@@ -58,7 +58,7 @@ const SHAPE_PICKER_TIP_BY_KIND: Readonly<Record<string, string>> = {
 
 function shapePickerUnavailableReason(item: StudioShapePickerItem): string | undefined {
   if (!item.disabled) return undefined;
-  return item.unavailableReason ?? r3c07StatusText("studio.panelStatus.r3c07.creativeVisuals.shapeUnavailable", "현재 작업 상태에서는 이 도형을 사용할 수 없습니다.");
+  return item.unavailableReason ?? r3c07StatusText("studio.panelStatus.r3c07.creativeVisuals.shapeUnavailable", "현재 작업 상태에서는 이 도형을 사용할 수 없어요.");
 }
 
 /** Shared semantic contract for both the inspector grid and compact shape strip. */

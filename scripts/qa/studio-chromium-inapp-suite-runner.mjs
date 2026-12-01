@@ -110,7 +110,7 @@ const KNOWN_JIRA = Object.freeze([
   ["KAN-18", /Lift3D.*접근성 이름|unnamed control.*accent-accent|range.*accessible name/iu],
   ["KAN-19", /studio-central-3d-editor.*(resolved to 2|duplicate|strict mode)/iu],
   ["KAN-29", /원기둥 추가.*프레임이 바뀌지|cylinder.*frame.*(unchanged|did not change)/iu],
-  ["KAN-33", /text\/html.*JavaScript MIME|stale.*chunk|새 버전이 준비됐습니다/iu],
+  ["KAN-33", /text\/html.*JavaScript MIME|stale.*chunk|새 버전이 준비됐(?:습니다|어요)/iu],
   ["KAN-47", /Living Ink.*(granulation|ellipse|axis|fiber)|sumi-atmosphere|cai-wei-fiber/iu],
   ["KAN-48", /living-ink-controls|living-ink-system unavailable/iu],
   ["KAN-49", /device-lost.*fencing|runtime became device-lost|Device lost during dispatch/iu],

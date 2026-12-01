@@ -522,7 +522,7 @@ describe("StudioCanonicalVNextDryMediaCanvas authority handoff", () => {
     expect(canvas?.style.visibility).toBe("hidden");
     expect(snapshot?.style.visibility).toBe("visible");
     expect(view.getByRole("alert").textContent).toContain(
-      "다른 렌더러로 자동 전환하지 않았습니다",
+      "다른 렌더러로 자동 전환하지 않았어요",
     );
     await new Promise((resolve) => setTimeout(resolve, 220));
     expect(harness.createSurfaceCalls).toBe(1);
@@ -584,7 +584,7 @@ describe("StudioCanonicalVNextDryMediaCanvas authority handoff", () => {
       "canvas[data-studio-canonical-vnext-dry-media='true']",
     )?.style.visibility).toBe("hidden");
     expect(view.getByRole("alert").textContent).toContain(
-      "다른 렌더러로 자동 전환하지 않았습니다",
+      "다른 렌더러로 자동 전환하지 않았어요",
     );
   });
 

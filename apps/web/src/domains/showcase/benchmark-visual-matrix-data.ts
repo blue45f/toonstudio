@@ -164,7 +164,7 @@ export const HEAD_TO_HEAD_PROFILES: Readonly<Record<CompetitorToolId, HeadToHead
     competitorId: "csp",
     headline: bi("웹툰 표준 설치형 도구 vs 설치 0초 브라우저 올인원 OS", "Desktop Webtoon Standard vs. Zero-Install Browser OS"),
     summary: bi(
-      "Clip Studio Paint는 웹툰 펜선·벡터 지우개·ASSETS 소재 생태계의 검증된 표준입니다. ToonStudio는 3D 배경 조립·비파괴 연출 코치·Rights BOM 출고·실시간 링크 협업을 한 탭으로 묶어 공정 전환 마찰을 줄입니다.",
+      "Clip Studio Paint는 웹툰 펜선·벡터 지우개·ASSETS 소재 생태계의 검증된 표준이에요. ToonStudio는 3D 배경 조립·비파괴 연출 코치·Rights BOM 출고·실시간 링크 협업을 한 탭으로 묶어 공정 전환 마찰을 줄여요.",
       "Clip Studio Paint is the proven standard for comic vector lineart and ASSETS libraries. ToonStudio unites 3D staging, non-destructive directing coaches, Rights BOM preflight and live browser collaboration in one tab.",
     ),
     toonstudioLeads: [
@@ -196,7 +196,7 @@ export const HEAD_TO_HEAD_PROFILES: Readonly<Record<CompetitorToolId, HeadToHead
       },
     ],
     honestVerdict: bi(
-      "CSP 숙련 작가는 펜선 공정을 유지하면서 3D 배경·비파괴 연출 코치·Rights BOM 출고만 ToonStudio로 연결하는 PSD 왕복 조합이 가장 현실적입니다.",
+      "CSP 숙련 작가는 펜선 공정을 유지하면서 3D 배경·비파괴 연출 코치·Rights BOM 출고만 ToonStudio로 연결하는 PSD 왕복 조합이 가장 현실적이에요.",
       "Experienced CSP artists can keep their favorite inking workflow and round-trip PSDs into ToonStudio for 3D staging, directing coaches and Rights BOM delivery.",
     ),
   },
@@ -204,7 +204,7 @@ export const HEAD_TO_HEAD_PROFILES: Readonly<Record<CompetitorToolId, HeadToHead
     competitorId: "procreate",
     headline: bi("iPad 터치 일러스트 표준 vs 크로스-OS 웹툰 연재 작업대", "iPad Touch Illustration Leader vs. Cross-OS Webtoon Workbench"),
     summary: bi(
-      "Procreate는 iPad와 Apple Pencil 환경에서 Apple Pencil을 활용한 드로잉과 브러시 설정과 1회 일시불 과금을 제공합니다. ToonStudio는 OS 제한 없이 데스크톱·태블릿에서 3D 세트·말풍선 식자·협업·출고까지 완주하도록 설계됐습니다.",
+      "Procreate는 iPad와 Apple Pencil 환경에서 Apple Pencil을 활용한 드로잉과 브러시 설정과 1회 일시불 과금을 제공해요. ToonStudio는 OS 제한 없이 데스크톱·태블릿에서 3D 세트·말풍선 식자·협업·출고까지 완주하도록 설계됐어요.",
       "Procreate delivers iPad drawing and brush controls for Apple Pencil for a one-time fee. ToonStudio removes OS lock-in so creators finish 3D sets, lettering, collaboration and delivery across desktop and tablet.",
     ),
     toonstudioLeads: [
@@ -236,7 +236,7 @@ export const HEAD_TO_HEAD_PROFILES: Readonly<Record<CompetitorToolId, HeadToHead
       },
     ],
     honestVerdict: bi(
-      "iPad 러프·일러스트는 Procreate로 그리고, 세로 웹툰 조립·3D 배경·말풍선·출고는 ToonStudio에서 마무리하는 조합이 깔끔합니다.",
+      "iPad 러프·일러스트는 Procreate로 그리고, 세로 웹툰 조립·3D 배경·말풍선·출고는 ToonStudio에서 마무리하는 조합이 깔끔해요.",
       "Use Procreate for pure iPad sketching and finish vertical episode assembly, 3D sets, lettering and preflight in ToonStudio.",
     ),
   },
@@ -244,13 +244,13 @@ export const HEAD_TO_HEAD_PROFILES: Readonly<Record<CompetitorToolId, HeadToHead
     competitorId: "photoshop",
     headline: bi("출판·합성·색보정 표준 vs 웹툰 전용 3D·연출·로컬 엔진", "Print & Compositing Standard vs. Purpose-Built Webtoon Engine"),
     summary: bi(
-      "Adobe Photoshop은 CMYK 인쇄, 정밀 색보정, 스마트 오브젝트, 에이전시 PSD 호환의 절대 표준입니다. ToonStudio는 지속 구독 고정비와 외부 스크립트 의존 없이 웹툰 3D 세트·말풍선·비파괴 코치·Rights BOM을 기본 제공합니다.",
+      "Adobe Photoshop은 CMYK 인쇄, 정밀 색보정, 스마트 오브젝트, 에이전시 PSD 호환의 절대 표준이에요. ToonStudio는 지속 구독 고정비와 외부 스크립트 의존 없이 웹툰 3D 세트·말풍선·비파괴 코치·Rights BOM을 기본 제공해요.",
       "Adobe Photoshop remains the benchmark for CMYK print proofing, color grading and Smart Objects. ToonStudio focuses on webtoon-native 3D staging, lettering, directing coaches and Rights BOM without mandatory seat subscriptions.",
     ),
     toonstudioLeads: [
       bi("내장 WebGPU 3D 배경 세트·VRM 캐릭터 포즈·선화 브리지(Photoshop은 내장 3D 워크스페이스 종료)", "Built-in WebGPU 3D rooms, VRM rigs & live ink bridge (Photoshop retired its native 3D workspace)"),
       bi("세로 스크롤 안전선, 얼굴 회피 말풍선 배치, 1~60컷 설정집 붉은펜 코치 등 웹툰 특화 자동화", "Webtoon-native vertical scroll guides, face-avoiding balloon layout & 1-60 cut drift coaching"),
-      bi("로컬 브라우저 연산 기반 베타 ₩0 구조와 출고 직전 에셋 상업 권리 BOM 자동 검증", "Local-first KRW 0 open beta with automated commercial asset Rights BOM verification"),
+      bi("로컬 브라우저 연산 기반 베타 ₩0 구조와 출고 직전 소재 상업 권리 BOM 자동 검증", "Local-first KRW 0 open beta with automated commercial asset Rights BOM verification"),
     ],
     competitorStrengths: [
       bi("CMYK 단행본 인쇄 프로파일, 정밀 톤 커브·색보정, 16/32비트 전문 래스터 합성 엔진", "Industry-leading CMYK print profiles, precision tone curves & deep 16/32-bit compositing"),
@@ -276,7 +276,7 @@ export const HEAD_TO_HEAD_PROFILES: Readonly<Record<CompetitorToolId, HeadToHead
       },
     ],
     honestVerdict: bi(
-      "주간 웹툰 연재 파이프라인은 ToonStudio 한 탭에서 처리하고, 단행본 CMYK 인쇄 교정이나 고난도 포토 리터칭만 Photoshop과 PSD로 왕복하는 구성이 효율적입니다.",
+      "주간 웹툰 연재 파이프라인은 ToonStudio 한 탭에서 처리하고, 단행본 CMYK 인쇄 교정이나 고난도 포토 리터칭만 Photoshop과 PSD로 왕복하는 구성이 효율적이에요.",
       "Run weekly webtoon episodes in ToonStudio and bring in Photoshop via PSD whenever CMYK print proofing or heavy photo retouching is needed.",
     ),
   },
@@ -284,7 +284,7 @@ export const HEAD_TO_HEAD_PROFILES: Readonly<Record<CompetitorToolId, HeadToHead
     competitorId: "rebelle7",
     headline: bi("물리 유체 수채·유화 최고봉 vs 웹툰 전 공정 + KM7 분광 브러시", "Physical Fluid Painting Peak vs. Full Webtoon OS + KM7 Spectral"),
     summary: bi(
-      "Rebelle 7은 실시간 중력 수채 번짐, 두꺼운 유화 임파스토, 실물 종이 요철 시뮬레이션의 업계 기준입니다. ToonStudio는 브라우저 WebGPU 7밴드 KM 분광 혼색으로 회화 감각을 끌어올리면서 3D·식자·협업·출고까지 연결합니다.",
+      "Rebelle 7은 실시간 중력 수채 번짐, 두꺼운 유화 임파스토, 실물 종이 요철 시뮬레이션의 업계 기준이에요. ToonStudio는 브라우저 WebGPU 7밴드 KM 분광 혼색으로 회화 감각을 끌어올리면서 3D·식자·협업·출고까지 연결해요.",
       "Rebelle 7 is the gold standard for real-time gravity watercolor diffusion and thick oil impasto. ToonStudio pairs browser WebGPU 7-band KM spectral mixing with full 3D sets, lettering, collaboration and delivery.",
     ),
     toonstudioLeads: [
@@ -316,7 +316,7 @@ export const HEAD_TO_HEAD_PROFILES: Readonly<Record<CompetitorToolId, HeadToHead
       },
     ],
     honestVerdict: bi(
-      "극사실 물리 수채·유화 표지와 명장면 원화는 Rebelle 7의 독보적 강점을 활용하고, 연재 본편 조립·식자·협업·출고는 ToonStudio로 결합하는 분업이 이상적입니다.",
+      "극사실 물리 수채·유화 표지와 명장면 원화는 Rebelle 7의 독보적 강점을 활용하고, 연재 본편 조립·식자·협업·출고는 ToonStudio로 결합하는 분업이 이상적이에요.",
       "Leverage Rebelle 7 for hyper-tactile watercolor covers and hero spreads while running serialized episode assembly and delivery in ToonStudio.",
     ),
   },
@@ -324,7 +324,7 @@ export const HEAD_TO_HEAD_PROFILES: Readonly<Record<CompetitorToolId, HeadToHead
     competitorId: "blender",
     headline: bi("전문 3D DCC 절대 강자 vs 웹툰 작가용 브라우저 3D+2D 브리지", "Full 3D DCC Powerhouse vs. Webtoon-First Browser 3D+2D Bridge"),
     summary: bi(
-      "Blender는 폴리곤 모델링, 스컬프팅, 리깅, Cycles/EEVEE 렌더, Grease Pencil을 아우르는 완전 무료 오픈소스 3D 표준입니다. ToonStudio는 Blender를 대체하려 경쟁하기보다 GLB/VRM 반입으로 웹툰 컷 선화·2D 채색·식자·출고를 즉시 잇습니다.",
+      "Blender는 폴리곤 모델링, 스컬프팅, 리깅, Cycles/EEVEE 렌더, Grease Pencil을 아우르는 완전 무료 오픈소스 3D 표준이에요. ToonStudio는 Blender를 대체하려 경쟁하기보다 GLB/VRM 반입으로 웹툰 컷 선화·2D 채색·식자·출고를 즉시 이어요.",
       "Blender is the free open-source pinnacle of 3D modeling, sculpting, rigging and rendering. Rather than replacing Blender, ToonStudio pairs with it via GLB/VRM to turn 3D scenes straight into webtoon lineart, 2D paint, lettering and delivery.",
     ),
     toonstudioLeads: [
@@ -356,7 +356,7 @@ export const HEAD_TO_HEAD_PROFILES: Readonly<Record<CompetitorToolId, HeadToHead
       },
     ],
     honestVerdict: bi(
-      "Blender와 ToonStudio는 대체 관계가 아니라 최강의 오픈 포맷 파트너입니다. Blender로 만든 GLB/VRM 자산을 ToonStudio에서 웹툰 회차로 빠르게 연출·출고하세요.",
+      "Blender와 ToonStudio는 대체 관계가 아니라 최강의 오픈 포맷 파트너예요. Blender로 만든 GLB/VRM 자산을 ToonStudio에서 웹툰 회차로 빠르게 연출·출고하세요.",
       "Blender and ToonStudio are ideal open-format partners: craft custom GLB/VRM assets in Blender and turn them into finished episodes inside ToonStudio.",
     ),
   },
@@ -364,7 +364,7 @@ export const HEAD_TO_HEAD_PROFILES: Readonly<Record<CompetitorToolId, HeadToHead
     competitorId: "ibispaint",
     headline: bi("모바일 대중 입문 최강자 vs 멀티기기·3D·협업·출고 프로 워크플로우", "Mobile Accessibility Leader vs. Pro 3D, Collab & Delivery Workflow"),
     summary: bi(
-      "ibisPaint는 스마트폰·태블릿에서 가볍게 시작하는 높은 접근성과 QR 브러시 공유 커뮤니티가 강점입니다. ToonStudio는 광고·PC 시간 제한 없이 데스크톱·태블릿 웹에서 3D 세트·분광 혼색·팀 협업·Rights BOM 출고까지 확장합니다.",
+      "ibisPaint는 스마트폰·태블릿에서 가볍게 시작하는 높은 접근성과 QR 브러시 공유 커뮤니티가 강점이에요. ToonStudio는 광고·PC 시간 제한 없이 데스크톱·태블릿 웹에서 3D 세트·분광 혼색·팀 협업·Rights BOM 출고까지 확장해요.",
       "ibisPaint excels at approachable phone/tablet drawing with a huge QR brush community. ToonStudio scales across desktop and tablet browsers without ads or desktop time limits, adding 3D sets, KM7 spectral mixing, team collaboration and Rights BOM delivery.",
     ),
     toonstudioLeads: [
@@ -396,7 +396,7 @@ export const HEAD_TO_HEAD_PROFILES: Readonly<Record<CompetitorToolId, HeadToHead
       },
     ],
     honestVerdict: bi(
-      "스마트폰 틈새 스케치는 ibisPaint의 가벼움을 살리고, 본격적인 3D 배경·분광 채색·팀 검수·상업 출고는 ToonStudio로 올리는 2단 흐름이 매끄럽습니다.",
+      "스마트폰 틈새 스케치는 ibisPaint의 가벼움을 살리고, 본격적인 3D 배경·분광 채색·팀 검수·상업 출고는 ToonStudio로 올리는 2단 흐름이 매끄러워요.",
       "Keep ibisPaint for ultra-light phone sketching and promote drafts via PSD into ToonStudio for 3D sets, team review and commercial preflight.",
     ),
   },
@@ -462,7 +462,7 @@ export const WORKFLOW_ENVIRONMENTS: readonly WorkflowEnvironmentComparison[] = [
       },
     ],
     coexistenceNote: bi(
-      "기존에 쓰던 CSP 선화 파일이나 Blender 3D 소품은 `.psd`·`.glb`로 그대로 반입해 섞어 쓸 수 있습니다.",
+      "기존에 쓰던 CSP 선화 파일이나 Blender 3D 소품은 `.psd`·`.glb`로 그대로 반입해 섞어 쓸 수 있어요.",
       "Existing CSP lineart and Blender props can still enter the tab anytime via `.psd` and `.glb` round-trips.",
     ),
   },
@@ -508,7 +508,7 @@ export const WORKFLOW_ENVIRONMENTS: readonly WorkflowEnvironmentComparison[] = [
       {
         order: 6,
         toolLabel: bi("수동 저작권 취합", "Manual rights audit"),
-        action: bi("팀원별 사용 에셋·폰트 영수증을 출고 직전 수동 취합", "Collect each artist's 3D/font receipts manually before release"),
+        action: bi("팀원별 사용 소재·폰트 영수증을 출고 직전 수동 취합", "Collect each artist's 3D/font receipts manually before release"),
       },
     ],
     toonstudioSteps: [
@@ -529,7 +529,7 @@ export const WORKFLOW_ENVIRONMENTS: readonly WorkflowEnvironmentComparison[] = [
       },
     ],
     coexistenceNote: bi(
-      "대규모 20인 이상 장기 동시 편집 실증은 현재 확대 중이며, 단행본 CMYK 최종 교정은 Photoshop과 PSD 왕복 병행을 권장합니다.",
+      "대규모 20인 이상 장기 동시 편집 실증은 현재 확대 중이며, 단행본 CMYK 최종 교정은 Photoshop과 PSD 왕복 병행을 권장해요.",
       "Long-session validation for 20+ concurrent users is expanding; keep Photoshop in the loop via PSD for final CMYK print proofing.",
     ),
   },
@@ -589,7 +589,7 @@ export const WORKFLOW_ENVIRONMENTS: readonly WorkflowEnvironmentComparison[] = [
       },
     ],
     coexistenceNote: bi(
-      "iPad에서 Procreate로 러프를 그리고, PSD로 주고받을 수 있는 레이어 범위를 확인한 뒤 ToonStudio에서 컷을 정리할 수 있습니다.",
+      "iPad에서 Procreate로 러프를 그리고, PSD로 주고받을 수 있는 레이어 범위를 확인한 뒤 ToonStudio에서 컷을 정리할 수 있어요.",
       "Draft roughs in Procreate on iPad, then check which layers transfer through PSD before arranging the panels in ToonStudio.",
     ),
   },

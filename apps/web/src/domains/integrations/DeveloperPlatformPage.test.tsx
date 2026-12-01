@@ -56,7 +56,7 @@ describe("DeveloperPlatformPage", () => {
     );
 
     const retryButton = await screen.findByRole("button", { name: "다시 확인" });
-    expect(screen.getByRole("alert").textContent).toContain("개발자 계약을 불러오지 못했습니다.");
+    expect(screen.getByRole("alert").textContent).toContain("개발자 계약을 불러오지 못했어요.");
 
     fireEvent.click(retryButton);
 

@@ -4,7 +4,7 @@ export type StudioBg3dMetricInstanceScale = [number, number, number];
 
 export class StudioBg3dModelMetricPolicyError extends Error {
   constructor() {
-    super("원본 미터 치수를 문서의 배율 범위 안에서 보존할 수 없어 모델을 배치하지 않았습니다.");
+    super("원본 미터 치수를 문서의 배율 범위 안에서 보존할 수 없어 모델을 배치하지 않았어요.");
     this.name = "StudioBg3dModelMetricPolicyError";
   }
 }

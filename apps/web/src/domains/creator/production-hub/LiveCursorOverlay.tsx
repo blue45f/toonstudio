@@ -113,10 +113,10 @@ export function LiveCursorOverlay({
                     type="button"
                     onClick={onFollowResume}
                     className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent shadow-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
-                    title={bt("내가 직접 움직여서 잠시 멈췄어요. 누르면 다시 따라갑니다.", "Paused because you scrolled yourself. Tap to follow again.")}
+                    title={bt("내가 직접 움직여서 잠시 멈췄어요. 누르면 다시 따라가요.", "Paused because you scrolled yourself. Tap to follow again.")}
                   >
                     <Play className="size-3" aria-hidden="true" />
-                    {bt(`${view.displayName}님 화면 일시정지 — 다시 따라가기`, `Paused — follow ${view.displayName} again`)}
+                    {bt(`${view.displayName}님 화면 일시정지: 다시 따라가기`, `Paused — follow ${view.displayName} again`)}
                   </button>
                   <button
                     type="button"
@@ -140,7 +140,7 @@ export function LiveCursorOverlay({
                   title={bt("따라가기 그만두기. 직접 스크롤하면 일시정지돼요.", "Stop following. Scrolling yourself pauses it.")}
                 >
                   <Pause className="size-3" aria-hidden="true" />
-                  {bt(`${view.displayName}님 화면 따라가는 중 — 눌러서 해제`, `Following ${view.displayName} — tap to stop`)}
+                  {bt(`${view.displayName}님 화면 따라가는 중: 눌러서 해제`, `Following ${view.displayName} — tap to stop`)}
                 </button>
               );
             }
@@ -176,8 +176,8 @@ export function LiveCursorOverlay({
               selfObserveBlocked ? "border-warn/60 bg-warn/15 text-warn" : "border-line bg-card/90 text-fg-2 hover:bg-raised hover:text-fg",
             )}
             title={selfObserveBlocked
-              ? bt("지금은 아무도 내 화면을 따라올 수 없어요. 누르면 허용합니다.", "Nobody can follow your screen right now. Tap to allow.")
-              : bt("다른 사람이 내 화면을 따라오지 못하게 합니다. 따라오는 중이면 즉시 해제돼요.", "Stop others from following your screen. Anyone following is released right away.")}
+              ? bt("지금은 아무도 내 화면을 따라올 수 없어요. 누르면 허용해요.", "Nobody can follow your screen right now. Tap to allow.")
+              : bt("다른 사람이 내 화면을 따라오지 못하게 해요. 따라오는 중이면 즉시 해제돼요.", "Stop others from following your screen. Anyone following is released right away.")}
           >
             <EyeOff className="size-3" aria-hidden="true" />
             {selfObserveBlocked ? bt("따라오기 차단 중", "Following blocked") : bt("내 화면 따라오기 차단", "Block following me")}

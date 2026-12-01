@@ -101,7 +101,7 @@ describe("StudioBg3dAdvancedWorkbenchHub", () => {
     const before = JSON.stringify(live);
     const camera = vi.fn();
     render(<StudioBg3dAdvancedWorkbenchHub {...createStudioBg3dWorkbenchHostPorts(host)} onApplySceneCamera={camera} />);
-    expect(screen.getByText("현재 3D 장면에는 적용하거나 저장하지 않습니다.", { exact: false })).toBeTruthy();
+    expect(screen.getByText("현재 3D 장면에는 적용하거나 저장하지 않아요.", { exact: false })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /촉촉한 봄비/u }));
     expect(screen.getByTestId("bg3d-workbench-last-action").textContent).toContain("기상 미리보기:");
     fireEvent.change(screen.getByRole("slider", { name: /태양 고도/u }), { target: { value: "60" } });
@@ -436,7 +436,7 @@ describe("StudioBg3dAdvancedWorkbenchHub", () => {
     render(<StudioBg3dAdvancedWorkbenchHub defaultTab="spatial-modeler" onInsertScenePrimitives={() => false} />);
     fireEvent.click(screen.getByTestId("spatial-modeler-arch-insert-scene-btn"));
     expect(screen.getByTestId("bg3d-workbench-dcc-compat-badge").textContent).toContain("3D 배치 0개");
-    expect(screen.getByTestId("bg3d-workbench-last-action").textContent).toContain("배치하지 못했습니다");
+    expect(screen.getByTestId("bg3d-workbench-last-action").textContent).toContain("배치하지 못했어요");
     expect(screen.getByTestId("spatial-modeler-workbench-status").textContent).not.toContain("배치 완료");
   });
 
@@ -449,7 +449,7 @@ describe("StudioBg3dAdvancedWorkbenchHub", () => {
   it("선택 요약과 배열 명령을 실제 공간 모델러 패널로 전달하고 성공 결과만 Hub 배치 수에 누적한다", () => {
     const execute = vi.fn<StudioBg3dExecuteSelectionArray>()
       .mockReturnValueOnce({ ok: true, addedNodeCount: 4, copyCount: 2, selectedNodeCount: 2, normalizedToken: "*2" })
-      .mockReturnValueOnce({ ok: false, code: "selection-unavailable", messageKo: "선택이 변경되어 반복 배치하지 못했습니다." })
+      .mockReturnValueOnce({ ok: false, code: "selection-unavailable", messageKo: "선택이 변경되어 반복 배치하지 못했어요." })
       .mockReturnValueOnce({ ok: true, addedNodeCount: 2, copyCount: 1, selectedNodeCount: 2, normalizedToken: "*1" });
     render(<StudioBg3dAdvancedWorkbenchHub defaultTab="spatial-modeler"
       arraySelection={{ selectedPrimitiveCount: 2, availableNodeCount: 50, blockedReason: null }} onExecuteSelectionArray={execute} />);
@@ -463,7 +463,7 @@ describe("StudioBg3dAdvancedWorkbenchHub", () => {
 
     fireEvent.change(screen.getByLabelText("복제 명령"), { target: { value: "*1" } });
     fireEvent.click(screen.getByTestId("bg3d-array-execute"));
-    expect(screen.getByTestId("bg3d-array-result").textContent).toBe("선택이 변경되어 반복 배치하지 못했습니다.");
+    expect(screen.getByTestId("bg3d-array-result").textContent).toBe("선택이 변경되어 반복 배치하지 못했어요.");
     expect(screen.getByTestId("bg3d-workbench-dcc-compat-badge").textContent).toContain("3D 배치 4개");
     fireEvent.click(screen.getByTestId("bg3d-array-execute"));
     expect(execute).toHaveBeenCalledTimes(3);

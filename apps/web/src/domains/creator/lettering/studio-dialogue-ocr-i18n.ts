@@ -51,7 +51,7 @@ registerI18nLocaleEntries("ko", {
   "studio.dialogueOcr.kind.bubbleText": "말풍선 안",
   "studio.dialogueOcr.kind.freeText": "말풍선 밖",
   "studio.dialogueOcr.confidence": "· 인식 신뢰도 {percent}%",
-  "studio.dialogueOcr.confidence.low": "— 원문을 꼭 확인하세요",
+  "studio.dialogueOcr.confidence.low": "· 원문을 꼭 확인하세요",
   "studio.dialogueOcr.blocked": "· 반영 보류: {reason}",
   "studio.dialogueOcr.blockReason.untranslated": "아직 번역이 없어요",
   "studio.dialogueOcr.blockReason.unreviewed": "아직 검수 승인이 없어요",

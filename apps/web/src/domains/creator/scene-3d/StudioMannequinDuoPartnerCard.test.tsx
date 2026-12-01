@@ -55,7 +55,7 @@ describe("StudioMannequinDuoPartnerCard", () => {
   it("배치 요약·조작 대상 전환·상대 동작 버튼을 제공한다", () => {
     const view = duoView();
     render(<StudioMannequinDuoPartnerCard duo={view} />);
-    expect(screen.getByRole("heading", { name: "2인 구도 — 상대 인형" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "2인 구도: 상대 인형" })).toBeTruthy();
     expect(screen.getByRole("status").textContent).toContain("팔짱 끼고 서기");
 
     const group = screen.getByRole("group", { name: "조작할 인형" });

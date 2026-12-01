@@ -93,7 +93,7 @@ describe("StudioBg3dCutStripPanel — 3D 씬 → 컷 직행", () => {
     expect(placed.cutNumber).toBe(3);
     expect(placed.sceneMeta.sceneId).toBe("scene-ep12-cafe");
     expect(placed.sceneMeta.camera.fovDegrees).toBe(42);
-    expect(screen.getByRole("status").textContent).toContain("카메라·포즈·조명이 함께 저장돼");
+    expect(screen.getByRole("status").textContent).toContain("카메라, 포즈, 조명이 함께 저장돼");
   });
 
   it("shows the scene badge only on linked cuts and returns to the scene on demand", () => {

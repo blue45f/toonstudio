@@ -219,7 +219,7 @@ function holdDescription(hold: StudioBg3dInferenceHold): string {
 
 function lockAnnouncement(axis: StudioBg3dInferenceAxis, locked: boolean): string {
   return locked
-    ? `${STUDIO_BG3D_INFERENCE_AXIS_STYLE[axis].label} 잠금 — ${describeStudioBg3dInferenceAxis(axis).split(" · ").slice(1).join(", ")}`
+    ? `${STUDIO_BG3D_INFERENCE_AXIS_STYLE[axis].label} 잠금: ${describeStudioBg3dInferenceAxis(axis).split(" · ").slice(1).join(", ")}`
     : `${STUDIO_BG3D_INFERENCE_AXIS_STYLE[axis].label} 잠금 해제`;
 }
 
@@ -229,7 +229,7 @@ function toggleAxisLock(
 ): StudioBg3dInferenceReduction {
   if (!state.referencePoint) {
     return reduction(
-      withNotice(state, "먼저 시작점을 잡아야 축을 잠글 수 있습니다.", "warn", true),
+      withNotice(state, "먼저 시작점을 잡아야 축을 잠글 수 있어요.", "warn", true),
       true,
     );
   }
@@ -241,7 +241,7 @@ function toggleAxisLock(
 function toggleRelationLock(state: StudioBg3dInferenceSessionState): StudioBg3dInferenceReduction {
   if (!state.referencePoint) {
     return reduction(
-      withNotice(state, "먼저 시작점을 잡아야 평행·수직을 잠글 수 있습니다.", "warn", true),
+      withNotice(state, "먼저 시작점을 잡아야 평행·수직을 잠글 수 있어요.", "warn", true),
       true,
     );
   }
@@ -261,7 +261,7 @@ function toggleRelationLock(state: StudioBg3dInferenceSessionState): StudioBg3dI
     return reduction(
       withNotice(
         state,
-        "잠글 평행·수직 추론이 없습니다. 기준 모서리와 평행하거나 수직인 표시가 나올 때 ↓ 키를 누르세요.",
+        "잠글 평행·수직 추론이 없어요. 기준 모서리와 평행하거나 수직인 표시가 나올 때 ↓ 키를 누르세요.",
         "warn",
         true,
       ),
@@ -278,7 +278,7 @@ function toggleRelationLock(state: StudioBg3dInferenceSessionState): StudioBg3dI
   return reduction(
     withNotice(
       { ...state, lock },
-      `${result.kind === "parallel" ? "평행" : "수직"} 잠금 — ${result.relation.label}`,
+      `${result.kind === "parallel" ? "평행" : "수직"} 잠금: ${result.relation.label}`,
       "info",
       true,
     ),
@@ -329,7 +329,7 @@ function submitVcb(
   }
   const direction = resolveStudioBg3dInferenceApplyDirection(state);
   if (!direction || !state.referencePoint) {
-    const message = "길이를 적용할 방향이 없습니다. 시작점을 잡은 뒤 커서를 움직이거나 방향키로 축을 잠그세요.";
+    const message = "길이를 적용할 방향이 없어요. 시작점을 잡은 뒤 커서를 움직이거나 방향키로 축을 잠그세요.";
     return reduction(
       withNotice({ ...state, vcb: { ...state.vcb, error: message } }, `입력 오류: ${message}`, "error", true),
       true,
@@ -368,15 +368,15 @@ function handleKeyDown(
     const next: StudioBg3dInferenceSessionState = { ...state, shiftDown: true, hold };
     return reduction(
       hold
-        ? withNotice(next, `추론 유지 — ${holdDescription(hold)}`, "info", true)
-        : withNotice(next, "유지할 추론이 없습니다. 끝점·축 정렬 같은 표시가 나올 때 Shift를 누르세요.", "info", false),
+        ? withNotice(next, `추론 유지: ${holdDescription(hold)}`, "info", true)
+        : withNotice(next, "유지할 추론이 없어요. 끝점·축 정렬 같은 표시가 나올 때 Shift를 누르세요.", "info", false),
       false,
     );
   }
   if (event.key === "Alt") {
     if (event.repeat || state.altDown) return reduction(state, false);
     return reduction(
-      withNotice({ ...state, altDown: true }, "추론 일시 해제 — Alt를 놓으면 다시 켜집니다.", "info", false),
+      withNotice({ ...state, altDown: true }, "추론을 잠시 껐어요. Alt를 놓으면 다시 켜져요.", "info", false),
       false,
     );
   }
@@ -385,7 +385,7 @@ function handleKeyDown(
   if (event.key === "Escape") {
     if (state.vcb.text !== "") {
       return reduction(
-        withNotice({ ...state, vcb: { text: "", error: null } }, "입력을 지웠습니다.", "info", true),
+        withNotice({ ...state, vcb: { text: "", error: null } }, "입력을 지웠어요.", "info", true),
         true,
       );
     }
@@ -398,7 +398,7 @@ function handleKeyDown(
       hoverReferences: [],
       lastResult: null,
     };
-    return reduction(withNotice(cleared, "취소했습니다.", "info", true), true, [{ type: "cancel" }]);
+    return reduction(withNotice(cleared, "취소했어요.", "info", true), true, [{ type: "cancel" }]);
   }
 
   if (event.key === "Enter") {

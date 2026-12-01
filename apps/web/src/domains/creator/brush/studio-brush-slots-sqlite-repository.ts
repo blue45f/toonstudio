@@ -101,7 +101,7 @@ function unavailable(error: unknown, operation: string): never {
   if (error instanceof StudioBrushQuickSlotsSqliteRepositoryError) throw error;
   throw new StudioBrushQuickSlotsSqliteRepositoryError(
     "unavailable",
-    `브러시 퀵 슬롯 SQLite ${operation}를 완료하지 못했습니다: ${
+    `브러시 퀵 슬롯 SQLite ${operation}를 완료하지 못했어요: ${
       error instanceof Error ? error.message : String(error)
     }`,
     { cause: error },
@@ -114,7 +114,7 @@ function canonicalIdentifier(
   maxLength: number,
 ): string {
   if (typeof value !== "string") {
-    invalid(`브러시 퀵 슬롯 ${field}가 문자열이 아닙니다.`);
+    invalid(`브러시 퀵 슬롯 ${field}가 문자열이 아니에요.`);
   }
   const normalized = value.trim();
   if (
@@ -122,7 +122,7 @@ function canonicalIdentifier(
     || Array.from(normalized).length > maxLength
     || normalized.includes("\u0000")
   ) {
-    invalid(`브러시 퀵 슬롯 ${field}가 비어 있거나 허용 길이를 벗어났습니다.`);
+    invalid(`브러시 퀵 슬롯 ${field}가 비어 있거나 허용 길이를 벗어났어요.`);
   }
   return normalized;
 }
@@ -140,14 +140,14 @@ function canonicalScope(scope: StudioBrushQuickSlotsScope): StudioBrushQuickSlot
 
 function canonicalRevision(value: unknown, field: string): number {
   if (!Number.isSafeInteger(value) || (value as number) < 0) {
-    invalid(`브러시 퀵 슬롯 ${field}이 안전한 0 이상의 정수가 아닙니다.`);
+    invalid(`브러시 퀵 슬롯 ${field}이 안전한 0 이상의 정수가 아니에요.`);
   }
   return value as number;
 }
 
 function canonicalTimestamp(value: unknown): number {
   if (!Number.isSafeInteger(value) || (value as number) < 0) {
-    invalid("브러시 퀵 슬롯 updatedAt이 안전한 0 이상의 정수가 아닙니다.");
+    invalid("브러시 퀵 슬롯 updatedAt이 안전한 0 이상의 정수가 아니에요.");
   }
   return value as number;
 }
@@ -199,7 +199,7 @@ function snapshotFromEnvelope(
     || envelope.version !== STUDIO_BRUSH_QUICK_SLOTS_SCHEMA_VERSION
     || !Array.isArray(envelope.slots)
   ) {
-    invalid("브러시 퀵 슬롯 SQLite 행의 스키마 또는 버전이 올바르지 않습니다.");
+    invalid("브러시 퀵 슬롯 SQLite 행의 스키마 또는 버전이 올바르지 않아요.");
   }
   const scope = canonicalScope({
     ownerScope: envelope.ownerScope as string,
@@ -211,7 +211,7 @@ function snapshotFromEnvelope(
   for (const candidate of envelope.slots) {
     const record = objectRecord(candidate);
     if (record === null || !Number.isInteger(record.slotIndex)) {
-      invalid("브러시 퀵 슬롯 SQLite 행에 유효한 slotIndex가 없습니다.");
+      invalid("브러시 퀵 슬롯 SQLite 행에 유효한 slotIndex가 없어요.");
     }
     const slotIndex = record.slotIndex as number;
     if (
@@ -220,11 +220,11 @@ function snapshotFromEnvelope(
       || occupied.has(slotIndex)
       || slotIndex <= previousSlotIndex
     ) {
-      invalid("브러시 퀵 슬롯 SQLite 행의 slotIndex가 중복되었거나 정렬되지 않았습니다.");
+      invalid("브러시 퀵 슬롯 SQLite 행의 slotIndex가 중복되었거나 정렬되지 않았어요.");
     }
     const slot = normalizeStudioBrushSlot(record);
     if (slot === null) {
-      invalid("브러시 퀵 슬롯 SQLite 행에 알 수 없는 브러시가 있습니다.");
+      invalid("브러시 퀵 슬롯 SQLite 행에 알 수 없는 브러시가 있어요.");
     }
     occupied.add(slotIndex);
     previousSlotIndex = slotIndex;
@@ -244,16 +244,16 @@ export function parseStudioBrushQuickSlotsSnapshot(
   try {
     const record = objectRecord(JSON.parse(raw));
     if (record === null) {
-      invalid("브러시 퀵 슬롯 SQLite 행이 객체가 아닙니다.");
+      invalid("브러시 퀵 슬롯 SQLite 행이 객체가 아니에요.");
     }
     const snapshot = snapshotFromEnvelope(record);
     if (serializeStudioBrushQuickSlotsSnapshot(snapshot) !== raw) {
-      invalid("브러시 퀵 슬롯 SQLite 행이 손상되었거나 비정규 형식입니다.");
+      invalid("브러시 퀵 슬롯 SQLite 행이 손상되었거나 비정규 형식이에요.");
     }
     return snapshot;
   } catch (error) {
     if (error instanceof StudioBrushQuickSlotsSqliteRepositoryError) throw error;
-    invalid("브러시 퀵 슬롯 SQLite 행을 해석하지 못했습니다.", { cause: error });
+    invalid("브러시 퀵 슬롯 SQLite 행을 해석하지 못했어요.", { cause: error });
   }
 }
 
@@ -272,7 +272,7 @@ function nextSnapshot(
   updatedAt: number,
 ): StudioBrushQuickSlotsSnapshot {
   if (current.revision >= Number.MAX_SAFE_INTEGER) {
-    invalid("브러시 퀵 슬롯 revision이 더 이상 증가할 수 없습니다.");
+    invalid("브러시 퀵 슬롯 revision이 더 이상 증가할 수 없어요.");
   }
   return {
     ownerScope: current.ownerScope,
@@ -320,7 +320,7 @@ export function createStudioBrushQuickSlotsSqliteRepository(
       snapshot.ownerScope !== canonical.ownerScope
       || snapshot.deviceProfile !== canonical.deviceProfile
     ) {
-      invalid("브러시 퀵 슬롯 SQLite 키와 저장 scope가 일치하지 않습니다.");
+      invalid("브러시 퀵 슬롯 SQLite 키와 저장 scope가 일치하지 않아요.");
     }
     return snapshot;
   }
@@ -357,7 +357,7 @@ export function createStudioBrushQuickSlotsSqliteRepository(
       current.ownerScope !== canonical.ownerScope
       || current.deviceProfile !== canonical.deviceProfile
     ) {
-      invalid("브러시 퀵 슬롯 SQLite 키와 저장 scope가 일치하지 않습니다.");
+      invalid("브러시 퀵 슬롯 SQLite 키와 저장 scope가 일치하지 않아요.");
     }
     if (current.revision !== canonicalExpectedRevision) {
       throw new StudioBrushQuickSlotsSqliteRepositoryError(
@@ -381,7 +381,7 @@ export function createStudioBrushQuickSlotsSqliteRepository(
         key,
       );
       if (verified !== canonicalRaw) {
-        throw new Error("브러시 퀵 슬롯 SQLite 저장 후 byte 검증에 실패했습니다.");
+        throw new Error("브러시 퀵 슬롯 SQLite 저장 후 byte 검증에 실패했어요.");
       }
     } catch (error) {
       try {
@@ -389,7 +389,7 @@ export function createStudioBrushQuickSlotsSqliteRepository(
       } catch (rollbackError) {
         throw new StudioBrushQuickSlotsSqliteRepositoryError(
           "unavailable",
-          "브러시 퀵 슬롯 SQLite 저장과 이전 상태 복구가 모두 실패했습니다.",
+          "브러시 퀵 슬롯 SQLite 저장과 이전 상태 복구가 모두 실패했어요.",
           { cause: new AggregateError([error, rollbackError]) },
         );
       }

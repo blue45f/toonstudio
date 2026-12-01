@@ -92,7 +92,7 @@ export async function saveStudioRigWork(
       await store.sweep({ graceMs: 0 });
     } catch (error) {
       // 정리만 실패하면 다음 저장에서 회수한다. 이미 커밋한 원고는 다시 쓰지 않는다.
-      console.warn("GLB 작업 파일 정리를 다음 저장으로 미룹니다.", error);
+      console.warn("GLB 작업 파일 정리를 다음 저장으로 미뤄요.", error);
     }
     return next;
   });

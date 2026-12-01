@@ -263,7 +263,7 @@ export function createStudioCanvasKitQualityEngine(
         return {
           ok: false,
           reason:
-            "현재 Skia 고품질 변환은 실선 또는 1·2값 점선 패턴만 지원해요. 복합 점선은 별도 지오메트리 단계가 필요합니다.",
+            "현재 Skia 고품질 변환은 실선 또는 1·2값 점선 패턴만 지원해요. 복합 점선은 별도 지오메트리 단계가 필요해요.",
         };
       }
 

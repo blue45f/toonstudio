@@ -578,7 +578,7 @@ export function StudioReferencePanel({
       .catch(() => {
         if (requestIdRef.current !== requestId) return;
         setLibraryStatus("error");
-        setLibraryError(frozenStatusText("studio.frozenStatus.reference.libraryLoadFailed", "에셋 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요."));
+        setLibraryError(frozenStatusText("studio.frozenStatus.reference.libraryLoadFailed", "소재 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요."));
       });
     return () => {
       if (requestIdRef.current === requestId) requestIdRef.current += 1;
@@ -599,12 +599,12 @@ export function StudioReferencePanel({
     }
     if (!selectedColorSource) {
       setColorAnalysisStatus("error");
-      setColorAnalysisError(frozenStatusText("studio.frozenStatus.reference.sourceNotFound", "원본 에셋을 찾을 수 없어 색상을 분석할 수 없습니다."));
+      setColorAnalysisError(frozenStatusText("studio.frozenStatus.reference.sourceNotFound", "원본 소재를 찾을 수 없어 색상을 분석할 수 없어요."));
       return;
     }
     if (!isStudioReferenceLocalRasterDataUrl(selectedColorSource)) {
       setColorAnalysisStatus("error");
-      setColorAnalysisError(frozenStatusText("studio.frozenStatus.reference.localRasterOnly", "로컬 PNG, JPG, WebP 또는 GIF 참고 이미지에서만 색상을 추출할 수 있습니다."));
+      setColorAnalysisError(frozenStatusText("studio.frozenStatus.reference.localRasterOnly", "로컬 PNG, JPG, WebP 또는 GIF 참고 이미지에서만 색상을 추출할 수 있어요."));
       return;
     }
 
@@ -626,7 +626,7 @@ export function StudioReferencePanel({
         if (cancelled || (error instanceof DOMException && error.name === "AbortError")) return;
         setColorAnalysisStatus("error");
         setColorAnalysisError(
-          error instanceof Error ? error.message : frozenStatusText("studio.frozenStatus.reference.colorAnalysisFailed", "참고 이미지 색상 분석에 실패했습니다.")
+          error instanceof Error ? error.message : frozenStatusText("studio.frozenStatus.reference.colorAnalysisFailed", "참고 이미지 색상 분석에 실패했어요.")
         );
       });
 
@@ -682,7 +682,7 @@ export function StudioReferencePanel({
       })
       .catch(() => {
         if (!isReferenceImportActive(ticket)) return;
-        setLibraryError(frozenStatusText("studio.frozenStatus.reference.legacyHashFailed", "이전 참고 이미지의 콘텐츠 해시를 계산하지 못했습니다."));
+        setLibraryError(frozenStatusText("studio.frozenStatus.reference.legacyHashFailed", "이전 참고 이미지의 콘텐츠 해시를 계산하지 못했어요."));
       });
   }, [assets, libraryStatus, open, preferencesAuthority, settings.assetId, settings.flipped]);
 
@@ -845,7 +845,7 @@ export function StudioReferencePanel({
       }
     } catch {
       if (!isReferenceImportActive(ticket)) return;
-      setLibraryError(frozenStatusText("studio.frozenStatus.reference.addToBoardFailed", "이미지를 레퍼런스 캔버스에 추가할 수 없습니다. 콘텐츠 해시 지원을 확인해 주세요."));
+      setLibraryError(frozenStatusText("studio.frozenStatus.reference.addToBoardFailed", "이미지를 레퍼런스 캔버스에 추가할 수 없어요. 콘텐츠 해시 지원을 확인해 주세요."));
     } finally {
       if (importGenerationRef.current === ticket.generation && mountedRef.current) {
         assetAddInFlightRef.current = false;
@@ -857,7 +857,7 @@ export function StudioReferencePanel({
   async function importRemoteReference(): Promise<void> {
     if (importInFlightRef.current || assetAddInFlightRef.current) return;
     if (latestDocumentRef.current.items.length >= STUDIO_REFERENCE_BOARD_MAX_ITEMS) {
-      setImportStatus(frozenStatusText("studio.frozenStatus.reference.boardLimit", { max: STUDIO_REFERENCE_BOARD_MAX_ITEMS }, "레퍼런스 캔버스에는 최대 {max}개까지 추가할 수 있습니다."));
+      setImportStatus(frozenStatusText("studio.frozenStatus.reference.boardLimit", { max: STUDIO_REFERENCE_BOARD_MAX_ITEMS }, "레퍼런스 캔버스에는 최대 {max}개까지 추가할 수 있어요."));
       return;
     }
     const sourceUrl = remoteUrl.trim();
@@ -873,7 +873,7 @@ export function StudioReferencePanel({
     importInFlightRef.current = true;
     setImportingRemote(true);
     setLibraryError(null);
-    setImportStatus(frozenStatusText("studio.frozenStatus.reference.checkingUrl", "공개 URL과 이미지 형식을 안전하게 확인하고 있습니다…"));
+    setImportStatus(frozenStatusText("studio.frozenStatus.reference.checkingUrl", "공개 URL과 이미지 형식을 안전하게 확인하고 있어요…"));
     try {
       const imported = await importStudioRemoteReferenceImage(sourceUrl, controller.signal);
       if (!isReferenceImportActive(ticket)) return;
@@ -898,22 +898,22 @@ export function StudioReferencePanel({
       if (!isReferenceImportActive(ticket)) return;
       const current = latestDocumentRef.current;
       const item = buildReferenceItem(asset, current.items.length);
-      if (!item) throw new Error(frozenStatusText("studio.frozenStatus.reference.remoteIdFailed", "원격 참고 이미지의 콘텐츠 식별자를 만들지 못했습니다."));
+      if (!item) throw new Error(frozenStatusText("studio.frozenStatus.reference.remoteIdFailed", "원격 참고 이미지의 콘텐츠 식별자를 만들지 못했어요."));
       const next = addStudioReferenceBoardItem(current, item);
-      if (next === current) throw new Error(frozenStatusText("studio.frozenStatus.reference.addFailed", "레퍼런스 캔버스에 이미지를 추가할 수 없습니다."));
+      if (next === current) throw new Error(frozenStatusText("studio.frozenStatus.reference.addFailed", "레퍼런스 캔버스에 이미지를 추가할 수 없어요."));
       if (!emitDocumentChange(next)) {
-        setImportStatus(frozenStatusText("studio.frozenStatus.reference.lockedSavedPersonal", "현재 문서가 잠겨 있어 레퍼런스 캔버스에는 추가하지 못했습니다. 이미지는 개인 에셋에 저장했습니다."));
+        setImportStatus(frozenStatusText("studio.frozenStatus.reference.lockedSavedPersonal", "현재 문서가 잠겨 있어 레퍼런스 캔버스에는 추가하지 못했어요. 이미지는 개인 소재에 저장했어요."));
         return;
       }
       setSelectedItemId(item.id);
       setInspectorOpen(false);
       setPickerOpen(false);
       setRemoteUrl("");
-      setImportStatus(frozenStatusText("studio.frozenStatus.reference.remoteAdded", { name: asset.name }, "{name} 원격 참고 이미지를 추가했습니다."));
+      setImportStatus(frozenStatusText("studio.frozenStatus.reference.remoteAdded", { name: asset.name }, "{name} 원격 참고 이미지를 추가했어요."));
     } catch (error: unknown) {
       if (!isReferenceImportActive(ticket)) return;
-      setImportStatus(controller.signal.aborted ? frozenStatusText("studio.frozenStatus.reference.remoteCancelled", "원격 참고 이미지 가져오기를 취소했습니다.")
-        : error instanceof Error ? error.message : frozenStatusText("studio.frozenStatus.reference.remoteFailed", "원격 참고 이미지를 가져오지 못했습니다."));
+      setImportStatus(controller.signal.aborted ? frozenStatusText("studio.frozenStatus.reference.remoteCancelled", "원격 참고 이미지 가져오기를 취소했어요.")
+        : error instanceof Error ? error.message : frozenStatusText("studio.frozenStatus.reference.remoteFailed", "원격 참고 이미지를 가져오지 못했어요."));
     } finally {
       if (remoteImportAbortRef.current === controller) remoteImportAbortRef.current = null;
       if (importGenerationRef.current === ticket.generation) {
@@ -929,9 +929,9 @@ export function StudioReferencePanel({
     const plan = planStudioReferenceImports(sourceFiles, remainingSlots);
     if (plan.files.length === 0) {
       if (plan.overflow.length > 0 || remainingSlots <= 0) {
-        setImportStatus(frozenStatusText("studio.frozenStatus.reference.boardLimit", { max: STUDIO_REFERENCE_BOARD_MAX_ITEMS }, "레퍼런스 캔버스에는 최대 {max}개까지 추가할 수 있습니다."));
+        setImportStatus(frozenStatusText("studio.frozenStatus.reference.boardLimit", { max: STUDIO_REFERENCE_BOARD_MAX_ITEMS }, "레퍼런스 캔버스에는 최대 {max}개까지 추가할 수 있어요."));
       } else if (sourceFiles.length > 0) {
-        setImportStatus(frozenStatusText("studio.frozenStatus.reference.imageTypesOnly", "PNG, JPG, WebP 또는 GIF 이미지 파일만 가져올 수 있습니다."));
+        setImportStatus(frozenStatusText("studio.frozenStatus.reference.imageTypesOnly", "PNG, JPG, WebP 또는 GIF 이미지 파일만 가져올 수 있어요."));
       }
       return;
     }
@@ -946,7 +946,7 @@ export function StudioReferencePanel({
     const ticket = beginReferenceImport();
     importInFlightRef.current = true;
     setImportingFiles(true);
-    setImportStatus(frozenStatusText("studio.frozenStatus.reference.processingFiles", "참고 이미지를 안전하게 처리하고 있습니다…"));
+    setImportStatus(frozenStatusText("studio.frozenStatus.reference.processingFiles", "참고 이미지를 안전하게 처리하고 있어요…"));
     setLibraryError(null);
     const savedAssets: StudioAsset[] = [];
     const failures: string[] = [];
@@ -968,7 +968,7 @@ export function StudioReferencePanel({
           savedAssets.push(asset);
         } catch (error: unknown) {
           if (!isReferenceImportActive(ticket)) return;
-          failures.push(error instanceof Error ? error.message : frozenStatusText("studio.frozenStatus.reference.fileImportFailed", { name: file.name }, "{name} 파일을 가져오지 못했습니다."));
+          failures.push(error instanceof Error ? error.message : frozenStatusText("studio.frozenStatus.reference.fileImportFailed", { name: file.name }, "{name} 파일을 가져오지 못했어요."));
         }
       }
 
@@ -988,7 +988,7 @@ export function StudioReferencePanel({
         if (next.items.length >= STUDIO_REFERENCE_BOARD_MAX_ITEMS) break;
         const item = buildReferenceItem(asset, next.items.length);
         if (!item) {
-          failures.push(frozenStatusText("studio.frozenStatus.reference.contentIdFailed", { name: asset.name }, "{name} 콘텐츠 식별자를 만들지 못했습니다."));
+          failures.push(frozenStatusText("studio.frozenStatus.reference.contentIdFailed", { name: asset.name }, "{name} 콘텐츠 식별자를 만들지 못했어요."));
           continue;
         }
         const withItem = addStudioReferenceBoardItem(next, item);
@@ -1008,14 +1008,14 @@ export function StudioReferencePanel({
         + plan.overflow.length
         + Math.max(0, savedAssets.length - addedItems.length);
       if (!accepted) {
-        setImportStatus(frozenStatusText("studio.frozenStatus.reference.lockedSavedFiles", "현재 문서가 잠겨 있어 레퍼런스 캔버스에는 추가하지 못했습니다. 파일은 개인 에셋에 저장했습니다."));
+        setImportStatus(frozenStatusText("studio.frozenStatus.reference.lockedSavedFiles", "현재 문서가 잠겨 있어 레퍼런스 캔버스에는 추가하지 못했어요. 파일은 개인 소재에 저장했어요."));
       } else if (addedItems.length === 0) {
-        setImportStatus(failures[0] ?? frozenStatusText("studio.frozenStatus.reference.noImportable", "가져올 수 있는 참고 이미지가 없습니다."));
+        setImportStatus(failures[0] ?? frozenStatusText("studio.frozenStatus.reference.noImportable", "가져올 수 있는 참고 이미지가 없어요."));
       } else {
         const details = [
-          frozenStatusText("studio.frozenStatus.reference.addedCount", { count: addedItems.length }, "{count}개 참고 이미지를 추가했습니다."),
+          frozenStatusText("studio.frozenStatus.reference.addedCount", { count: addedItems.length }, "{count}개 참고 이미지를 추가했어요."),
           failures.length > 0 ? frozenStatusText("studio.frozenStatus.reference.failureCount", { count: failures.length, first: failures[0] ?? "" }, "{count}개 실패: {first}") : null,
-          skippedCount > 0 ? frozenStatusText("studio.frozenStatus.reference.skippedCount", { count: skippedCount }, "{count}개는 형식 또는 보드 한도로 건너뛰었습니다.") : null,
+          skippedCount > 0 ? frozenStatusText("studio.frozenStatus.reference.skippedCount", { count: skippedCount }, "{count}개는 형식 또는 보드 한도로 건너뛰었어요.") : null,
         ].filter(Boolean);
         setImportStatus(details.join(" "));
       }
@@ -1065,7 +1065,7 @@ export function StudioReferencePanel({
     onRegisterPaletteColorRef.current?.(hex);
     setRegisteredPaletteColors((previous) => registerStudioReferencePickedColor(previous, hex).colors);
     setPickedColor(hex);
-    setColorInteractionStatus(frozenStatusText("studio.frozenStatus.reference.colorPicked", { hex }, "{hex} 색상을 기본색으로 선택했습니다."));
+    setColorInteractionStatus(frozenStatusText("studio.frozenStatus.reference.colorPicked", { hex }, "{hex} 색상을 기본색으로 선택했어요."));
   }
 
   function sampleReferenceItemAtPoint(
@@ -1088,7 +1088,7 @@ export function StudioReferencePanel({
     }
     const boardRect = board.getBoundingClientRect();
     if (boardRect.width <= 0 || boardRect.height <= 0) {
-      setColorInteractionStatus(frozenStatusText("studio.frozenStatus.reference.boardSizeUnknown", "레퍼런스 캔버스 크기를 확인하지 못했습니다."));
+      setColorInteractionStatus(frozenStatusText("studio.frozenStatus.reference.boardSizeUnknown", "레퍼런스 캔버스 크기를 확인하지 못했어요."));
       return;
     }
     const displayWidth = item.asset.width ?? asset.width ?? cache.raster.width;
@@ -1390,10 +1390,10 @@ export function StudioReferencePanel({
       applyArrangedDocument(
         next,
         sort === "name"
-          ? frozenStatusText("studio.frozenStatus.reference.arrangedName", "레퍼런스 높이를 맞추고 이름순으로 정돈했습니다.")
+          ? frozenStatusText("studio.frozenStatus.reference.arrangedName", "레퍼런스 높이를 맞추고 이름순으로 정돈했어요.")
           : sort === "size"
-            ? frozenStatusText("studio.frozenStatus.reference.arrangedSize", "레퍼런스 높이를 맞추고 크기순으로 정돈했습니다.")
-            : frozenStatusText("studio.frozenStatus.reference.arrangedDefault", "레퍼런스를 한눈에 비교할 수 있도록 정돈했습니다."),
+            ? frozenStatusText("studio.frozenStatus.reference.arrangedSize", "레퍼런스 높이를 맞추고 크기순으로 정돈했어요.")
+            : frozenStatusText("studio.frozenStatus.reference.arrangedDefault", "레퍼런스를 나란히 비교할 수 있게 정돈했어요."),
       );
       return;
     }
@@ -1413,8 +1413,8 @@ export function StudioReferencePanel({
         applyArrangedDocument(
           next,
           hues.size < total
-            ? frozenStatusText("studio.frozenStatus.reference.arrangedHuePartial", { missing: total - hues.size }, "레퍼런스 높이를 맞추고 대표 색상순으로 정돈했습니다. 색상을 구하지 못한 {missing}장은 뒤에 뒀어요.")
-            : frozenStatusText("studio.frozenStatus.reference.arrangedHue", "레퍼런스 높이를 맞추고 대표 색상순으로 정돈했습니다."),
+            ? frozenStatusText("studio.frozenStatus.reference.arrangedHuePartial", { missing: total - hues.size }, "레퍼런스 높이를 맞추고 대표 색상순으로 정돈했어요. 색상을 구하지 못한 {missing}장은 뒤에 뒀어요.")
+            : frozenStatusText("studio.frozenStatus.reference.arrangedHue", "레퍼런스 높이를 맞추고 대표 색상순으로 정돈했어요."),
         );
       })
       .catch(() => {
@@ -1723,7 +1723,7 @@ export function StudioReferencePanel({
                   ? eyedropperActive && isSelected
                     ? `${label} — 클릭해서 원본 색상 추출`
                     : `${label} — 드래그해서 이동`
-                  : frozenStatusText("studio.frozenStatus.reference.itemNotFoundTitle", { label }, "{label} — 원본 에셋을 찾을 수 없음")}
+                  : frozenStatusText("studio.frozenStatus.reference.itemNotFoundTitle", { label }, "{label}: 원본 소재를 찾을 수 없어요")}
                 className={cx(
                   "group absolute grid touch-none select-none place-items-center border bg-card/20 p-0 outline-none",
                   eyedropperActive && isSelected && "cursor-crosshair",
@@ -1941,7 +1941,7 @@ export function StudioReferencePanel({
             </label>
             <div className="min-h-0 flex-1 overflow-y-auto">
               {libraryStatus === "loading" ? (
-                <div className="space-y-1.5" aria-label={frozenStatusText("studio.frozenStatus.reference.loadingAssets", "에셋 목록 불러오는 중")}>
+                <div className="space-y-1.5" aria-label={frozenStatusText("studio.frozenStatus.reference.loadingAssets", "소재 목록 불러오는 중")}>
                   {Array.from({ length: 6 }, (_, index) => (
                     <div key={index} className="h-14 animate-pulse rounded-lg border border-line bg-card" />
                   ))}
@@ -1955,12 +1955,12 @@ export function StudioReferencePanel({
                     className={cx(CONTROL_BUTTON, "border-line bg-card text-fg-2 hover:bg-raised")}
                     onClick={retryLoadAssets}
                   >
-                    frozenStatusText("studio.frozenStatus.reference.retry", "다시 시도")
+                    {frozenStatusText("studio.frozenStatus.reference.retry", "다시 시도")}
                   </button>
                 </div>
               ) : assets.length === 0 ? (
                 <p className="px-3 py-7 text-center text-[0.68rem] leading-relaxed text-fg-3">
-                  {frozenStatusText("studio.frozenStatus.reference.emptyAssets", "저장된 에셋이 없어요. 위 버튼에서 바로 가져오거나 캔버스에 파일을 놓아 주세요.")}
+                  {frozenStatusText("studio.frozenStatus.reference.emptyAssets", "저장된 소재가 없어요. 위 버튼에서 바로 가져오거나 캔버스에 파일을 놓아 주세요.")}
                 </p>
               ) : filteredAssets.length === 0 ? (
                 <p className="px-3 py-7 text-center text-[0.68rem] text-fg-3">
@@ -2091,7 +2091,7 @@ export function StudioReferencePanel({
               title={
                 effectiveSelectedAsset
                   ? "선택한 이미지를 현재 페이지의 비출력 가이드로 사용합니다."
-                  : frozenStatusText("studio.frozenStatus.reference.assetNotFoundOnDevice", "이 기기에서 원본 에셋을 찾을 수 없습니다.")
+                  : frozenStatusText("studio.frozenStatus.reference.assetNotFoundOnDevice", "이 기기에서 원본 소재를 찾을 수 없어요.")
               }
               onClick={() => {
                 if (!effectiveSelectedAsset || !onStartDrawingPractice) return;
@@ -2111,7 +2111,7 @@ export function StudioReferencePanel({
                 title={
                   effectiveSelectedAsset
                     ? "선택한 이미지를 비교 검수 소스 풀에 넣습니다."
-                    : frozenStatusText("studio.frozenStatus.reference.assetNotFoundOnDevice", "이 기기에서 원본 에셋을 찾을 수 없습니다.")
+                    : frozenStatusText("studio.frozenStatus.reference.assetNotFoundOnDevice", "이 기기에서 원본 소재를 찾을 수 없어요.")
                 }
                 onClick={() => {
                   if (!effectiveSelectedAsset) return;
@@ -2254,7 +2254,7 @@ export function StudioReferencePanel({
 
                 {colorAnalysisStatus === "ready" && paletteColors.length === 0 ? (
                   <p role="status" className="mt-2 text-[0.64rem] leading-relaxed text-fg-3">
-                    {frozenStatusText("studio.frozenStatus.reference.noDominantColor", "불투명한 픽셀이 없어 추출할 주요 색상이 없습니다.")}
+                    {frozenStatusText("studio.frozenStatus.reference.noDominantColor", "불투명한 픽셀이 없어 추출할 주요 색상이 없어요.")}
                   </p>
                 ) : null}
 

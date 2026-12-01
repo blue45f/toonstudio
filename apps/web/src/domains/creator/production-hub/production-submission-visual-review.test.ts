@@ -154,7 +154,7 @@ describe("제출 원고 시각 검수 정본", () => {
     vi.mocked(getStudioReviewPreviews).mockResolvedValueOnce(previewResponse(source, [0], cursor))
       .mockResolvedValueOnce({ ...suffix, subject: { ...suffix.subject, [key]: key === "rootGraphHash" ? "f".repeat(64) : "foreign-subject" } });
     const prefix = vi.fn();
-    await expect(loadPinnedSubmissionPreviews(source, { onValidatedPrefix: prefix })).rejects.toThrow("버전이 일치하지 않습니다");
+    await expect(loadPinnedSubmissionPreviews(source, { onValidatedPrefix: prefix })).rejects.toThrow("버전이 일치하지 않아요");
     expect(prefix).toHaveBeenCalledOnce();
   });
   it.each(["hash", "ordinal", "digest", "mappingOrdinal", "serverRevision", "pageId"] as const)("후반 %s 불일치는 prefix 이후에도 검수 성공으로 반환하지 않는다", async (kind) => {
@@ -167,19 +167,19 @@ describe("제출 원고 시각 검수 정본", () => {
     vi.mocked(getStudioReviewPreviews).mockResolvedValueOnce(previewResponse(source, [0], cursor))
       .mockResolvedValueOnce({ ...suffix, previews: [invalid] });
     const prefix = vi.fn();
-    await expect(loadPinnedSubmissionPreviews(source, { onValidatedPrefix: prefix })).rejects.toThrow("버전이 일치하지 않습니다");
+    await expect(loadPinnedSubmissionPreviews(source, { onValidatedPrefix: prefix })).rejects.toThrow("버전이 일치하지 않아요");
     expect(prefix).toHaveBeenCalledOnce();
   });
   it("완료 cursor가 와도 원본 manifest의 페이지가 빠져 있으면 최종 성공으로 반환하지 않는다", async () => {
     const { source } = pagedSource(), prefix = vi.fn();
     vi.mocked(getStudioReviewPreviews).mockResolvedValueOnce(previewResponse(source, [0]));
-    await expect(loadPinnedSubmissionPreviews(source, { onValidatedPrefix: prefix })).rejects.toThrow("버전이 일치하지 않습니다");
+    await expect(loadPinnedSubmissionPreviews(source, { onValidatedPrefix: prefix })).rejects.toThrow("버전이 일치하지 않아요");
     expect(prefix).not.toHaveBeenCalled();
   });
   it("잘못된 cursor가 붙은 batch는 검증한 prefix로도 전달하지 않는다", async () => {
     const { source } = pagedSource(), prefix = vi.fn();
     vi.mocked(getStudioReviewPreviews).mockResolvedValueOnce(previewResponse(source, [0], "next"));
-    await expect(loadPinnedSubmissionPreviews(source, { onValidatedPrefix: prefix })).rejects.toThrow("버전이 일치하지 않습니다");
+    await expect(loadPinnedSubmissionPreviews(source, { onValidatedPrefix: prefix })).rejects.toThrow("버전이 일치하지 않아요");
     expect(prefix).not.toHaveBeenCalled();
   });
   it("진행 중 요청을 취소하면 늦은 suffix와 추가 callback을 적용하지 않는다", async () => {
@@ -201,7 +201,7 @@ describe("제출 원고 시각 검수 정본", () => {
     await expect(loadPinnedSubmissionPreviews(source, { signal: controller.signal, onValidatedPrefix: prefix })).rejects.toMatchObject({ name: "AbortError" });
     const ref = source.revision.blobRefs[0];
     if (!ref) throw new Error("manifest fixture가 없습니다.");
-    await expect(loadPinnedSubmissionPreviews({ ...source, revision: { ...source.revision, blobRefs: [ref, ref] } }, { onValidatedPrefix: prefix })).rejects.toThrow("버전이 일치하지 않습니다");
+    await expect(loadPinnedSubmissionPreviews({ ...source, revision: { ...source.revision, blobRefs: [ref, ref] } }, { onValidatedPrefix: prefix })).rejects.toThrow("버전이 일치하지 않아요");
     expect(getStudioReviewPreviews).not.toHaveBeenCalled();
     expect(prefix).not.toHaveBeenCalled();
   });
@@ -209,17 +209,17 @@ describe("제출 원고 시각 검수 정본", () => {
     const { source, cursor } = pagedSource();
     vi.mocked(getStudioReviewPreviews).mockResolvedValueOnce(previewResponse(source, [0], cursor))
       .mockResolvedValueOnce({ ok: false, reason: "version-mismatch" });
-    await expect(loadPinnedSubmissionPreviews(source)).rejects.toThrow("버전이 일치하지 않습니다");
+    await expect(loadPinnedSubmissionPreviews(source)).rejects.toThrow("버전이 일치하지 않아요");
     vi.mocked(getStudioReviewPreviews).mockResolvedValueOnce(previewResponse(source, [0], cursor))
       .mockResolvedValueOnce(previewResponse(source, [2], cursor));
-    await expect(loadPinnedSubmissionPreviews(source)).rejects.toThrow("끝까지 확인하지 못했습니다");
+    await expect(loadPinnedSubmissionPreviews(source)).rejects.toThrow("끝까지 확인하지 못했어요");
     expect(getStudioReviewPreviews).toHaveBeenCalledTimes(4);
   });
   it("서버가 closed를 반환하면 역사 버전을 다른 이미지로 대체하지 않는다", async () => {
     const f = submissionVisualFixture();
     const source = resolveSubmissionVisualReview(f.aggregate, f.submission, f.project, f.revisions, f.reviews).submission;
     vi.mocked(getStudioReviewPreviews).mockResolvedValue({ ok: false, reason: "closed" });
-    await expect(loadPinnedSubmissionPreviews(source)).rejects.toThrow("검수가 닫혔습니다");
+    await expect(loadPinnedSubmissionPreviews(source)).rejects.toThrow("검수가 닫혔어요");
     expect(getStudioReviewPreviews).toHaveBeenCalledTimes(1);
   });
   it("실제 producer의 별도 project 범위 snapshot을 서버 증명된 episode 원본에 명시 연결한다", async () => {

@@ -47,13 +47,13 @@ export function validateStudioGalleryFrames(frames: readonly StudioGalleryFrame[
     const prefix = frame?.id ? `gallery frame ${frame.id}` : "gallery frame";
     if (!frame || typeof frame !== "object") { errors.push("gallery frame is invalid"); continue; }
     if (typeof frame.id !== "string" || !frame.id.trim() || ids.has(frame.id)) {
-      errors.push(`${prefix}: id가 비었거나 중복이다`);
+      errors.push(`${prefix}: id가 비었거나 중복이에요`);
     }
     ids.add(frame.id);
     if (!frame.titleKo.trim() || !frame.titleEn.trim()) errors.push(`${prefix}: 제목이 비었다`);
     if (!frame.artistNoteKo.trim() || !frame.artistNoteEn.trim()) errors.push(`${prefix}: 작가 노트가 비었다`);
     if (!/^https:\/\//.test(frame.imageUrl) && !frame.imageUrl.startsWith("/")) {
-      errors.push(`${prefix}: imageUrl은 https:// 또는 / 로 시작해야 한다`);
+      errors.push(`${prefix}: imageUrl은 https:// 또는 /로 시작해야 해요`);
     }
     if (!Number.isFinite(frame.position?.x) || !Number.isFinite(frame.position?.y)) {
       errors.push(`${prefix}: position이 올바르지 않다`);
@@ -101,7 +101,7 @@ export function createDocentTour(
 ): StudioDocentTour {
   const ids = frames.map((frame) => frame.id);
   const frameIds = order ? order.filter((id) => ids.includes(id)) : ids;
-  if (frameIds.length === 0) throw new Error("투어할 액자가 없다");
+  if (frameIds.length === 0) throw new Error("투어할 액자가 없어요");
   return { frameIds: Object.freeze([...frameIds]), currentIndex: 0 };
 }
 

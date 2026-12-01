@@ -30,7 +30,7 @@ export function StudioVirtualSpaceThemePicker({ value, onChange }: StudioVirtual
         {bt("공간 테마", "Space theme")}
       </legend>
       <p className="studio-theme-picker__note">
-        {bt("바닥·벽·배경의 스타일을 통째로 바꿉니다. 이 기기에 저장돼 다시 들어와도 유지돼요.",
+        {bt("바닥, 벽, 배경의 스타일을 통째로 바꿔요. 이 기기에 저장돼 다시 들어와도 유지돼요.",
           "Restyles floors, walls and the backdrop as one set. Saved on this device and kept when you return.")}
       </p>
       <div className="studio-theme-picker__grid">

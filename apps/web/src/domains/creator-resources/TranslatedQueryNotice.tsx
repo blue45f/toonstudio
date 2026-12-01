@@ -41,25 +41,25 @@ export function TranslatedQueryNotice({
     <section aria-label="검색어 변환 안내" className="space-y-2 rounded-xl border border-line bg-panel p-3">
       <p role="status" className="text-sm leading-6 text-fg-2">
         {translation.source === "original"
-          ? <>한글 검색어를 영어로 바꾸지 못해 <strong className="text-fg">‘{translation.original}’</strong> 원문으로 검색합니다. 아래에서 영문 검색어를 직접 입력할 수 있습니다.</>
-          : <>‘{translation.original}’ → <strong className="text-fg">‘{translation.effectiveQuery}’</strong>{resourceStatusText("resources.status.translatedNotice.searchingSuffix", "(으)로 검색 중입니다.")} <span className="text-fg-3">변환 방식: {sourceLabel}</span></>}
-        {overridden && <span className="text-fg-3"> · 직접 고친 검색어입니다.</span>}
+          ? <>한글 검색어를 영어로 바꾸지 못해 <strong className="text-fg">‘{translation.original}’</strong> 원문으로 검색해요. 아래에서 영문 검색어를 직접 입력할 수 있어요.</>
+          : <>‘{translation.original}’ → <strong className="text-fg">‘{translation.effectiveQuery}’</strong>{resourceStatusText("resources.status.translatedNotice.searchingSuffix", "(으)로 검색 중이에요.")} <span className="text-fg-3">변환 방식: {sourceLabel}</span></>}
+        {overridden && <span className="text-fg-3"> · 직접 고친 검색어예요.</span>}
       </p>
       {translation.unresolved.length > 0 && translation.source === "dictionary" && (
         <p className="text-xs leading-5 text-fg-3">
-          사전에 없는 표현 ‘{translation.unresolved.join(", ")}’은(는) 원문 그대로 함께 검색합니다.
+          사전에 없는 표현 ‘{translation.unresolved.join(", ")}’은(는) 원문 그대로 함께 검색해요.
         </p>
       )}
       {modelPending && (
         <p role="status" className="text-xs leading-5 text-fg-3">
           {modelProgress
-            ? <>번역 모델을 내려받는 중입니다… {modelProgress.file}{modelProgress.ratio !== null ? ` ${Math.round(modelProgress.ratio * 100)}%` : ""} (처음 한 번만 {MODEL_SIZE_LABEL}를 받습니다)</>
-            : <>번역 모델을 불러와 더 정확한 영문 검색어를 만드는 중입니다… (처음 한 번만 {MODEL_SIZE_LABEL} 모델을 내려받습니다)</>}
+            ? <>번역 모델을 내려받는 중이에요… {modelProgress.file}{modelProgress.ratio !== null ? ` ${Math.round(modelProgress.ratio * 100)}%` : ""} (처음 한 번만 {MODEL_SIZE_LABEL}를 받아요)</>
+            : <>번역 모델을 불러와 더 정확한 영문 검색어를 만드는 중이에요… (처음 한 번만 {MODEL_SIZE_LABEL} 모델을 내려받아요)</>}
         </p>
       )}
       {translation.source === "model" && (
         <p className="text-xs leading-5 text-fg-3">
-          번역 모델: Helsinki-NLP opus-mt-ko-en(Apache-2.0) — 브라우저 안에서만 실행되며 검색어를 서버로 보내지 않습니다.
+          번역 모델: Helsinki-NLP opus-mt-ko-en(Apache-2.0) — 브라우저 안에서만 실행되며 검색어를 서버로 보내지 않아요.
         </p>
       )}
       <form

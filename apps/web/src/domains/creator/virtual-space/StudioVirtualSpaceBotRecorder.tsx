@@ -59,13 +59,13 @@ function WorkspaceRecorder({ zones, defaultZoneId, onAssetize, scope }: Recorder
     mounted.current = true;
     let live = true;
     void listWorkspaceVideos(scope, () => {
-      if (live) setNotice(bt("이전 녹화 목록을 열지 못했습니다. 녹화 탭을 다시 열어 주세요.", "Could not open older recordings. Reopen the recording tab to try again."));
+      if (live) setNotice(bt("이전 녹화 목록을 열지 못했어요. 녹화 탭을 다시 열어 주세요.", "Could not open older recordings. Reopen the recording tab to try again."));
     }).then(items => {
       if (live) setRecordings(current => {
         const existing = new Set(current.map(item => item.id));
         return [...current, ...items.map(entry => entry.recording).filter(item => !existing.has(item.id))];
       });
-    }).catch(() => { if (live) setNotice(bt("이 기기의 녹화 목록을 열지 못했습니다.", "Could not open the recordings on this device.")); });
+    }).catch(() => { if (live) setNotice(bt("이 기기의 녹화 목록을 열지 못했어요.", "Could not open the recordings on this device.")); });
     return () => { live = false; mounted.current = false; active.current?.stop(); };
   }, [bt, scope]);
 
@@ -93,7 +93,7 @@ function WorkspaceRecorder({ zones, defaultZoneId, onAssetize, scope }: Recorder
     if (mounted.current) { setRecorder(result.state); setBusy(true); }
     try {
       if (!video || !item) {
-        if (mounted.current) setNotice(bt("저장할 영상이 없습니다. 화면을 확인하고 다시 녹화해 주세요.", "No video was captured. Check your source and record again."));
+        if (mounted.current) setNotice(bt("저장할 영상이 없어요. 화면을 확인하고 다시 녹화해 주세요.", "No video was captured. Check your source and record again."));
         return;
       }
       unsaved.current.set(item.id, video);
@@ -101,9 +101,9 @@ function WorkspaceRecorder({ zones, defaultZoneId, onAssetize, scope }: Recorder
       try {
         listed = (await saveWorkspaceVideo({ scope, recording: item }, video)).recording;
         unsaved.current.delete(item.id);
-        if (mounted.current) setNotice(bt("이 기기에 녹화를 저장했습니다.", "Recording saved on this device."));
+        if (mounted.current) setNotice(bt("이 기기에 녹화를 저장했어요.", "Recording saved on this device."));
       } catch {
-        if (mounted.current) setNotice(bt("기기 저장 공간을 확인해 주세요. 창을 닫기 전에 영상을 다운로드할 수 있습니다.", "Device storage failed. Download the recording before closing."));
+        if (mounted.current) setNotice(bt("기기 저장 공간을 확인해 주세요. 창을 닫기 전에 영상을 다운로드할 수 있어요.", "Device storage failed. Download the recording before closing."));
       }
       if (mounted.current) setRecordings(items => [listed, ...items.filter(entry => entry.id !== listed.id)]);
     } finally {
@@ -126,8 +126,8 @@ function WorkspaceRecorder({ zones, defaultZoneId, onAssetize, scope }: Recorder
       setRecorder(state.current);
     } catch (error) {
       if (mounted.current) setNotice(typeof error === "object" && error !== null && "name" in error && error.name === "NotAllowedError"
-        ? bt("화면 공유가 시작되지 않았습니다. 녹화할 탭이나 창을 선택해 주세요.", "Screen sharing did not start. Select a tab or window to record.")
-        : bt("이 소스에서 영상을 받을 수 없습니다. 3D 보기를 연 뒤 다시 시도하거나 탭·창을 선택해 주세요.", "This source is unavailable. Open the 3D viewport or select a tab or window."));
+        ? bt("화면 공유가 시작되지 않았어요. 녹화할 탭이나 창을 선택해 주세요.", "Screen sharing did not start. Select a tab or window to record.")
+        : bt("이 소스에서 영상을 받을 수 없어요. 3D 보기를 연 뒤 다시 시도하거나 탭·창을 선택해 주세요.", "This source is unavailable. Open the 3D viewport or select a tab or window."));
     } finally {
       pending.current = false;
       if (mounted.current) setBusy(false);
@@ -152,14 +152,14 @@ function WorkspaceRecorder({ zones, defaultZoneId, onAssetize, scope }: Recorder
       if (!mounted.current) return;
       if (!video?.size) throw new Error("empty");
       downloadBlob(video, `${item.title}-${item.startedAt}.${video.type.includes("mp4") ? "mp4" : "webm"}`);
-    } catch { if (mounted.current) setNotice(bt("녹화 파일을 열지 못했습니다.", "Could not open this recording.")); }
+    } catch { if (mounted.current) setNotice(bt("녹화 파일을 열지 못했어요.", "Could not open this recording.")); }
   }
   async function remove(item: StudioBotRecording) {
     try {
       if (!unsaved.current.has(item.id)) await removeWorkspaceVideo(scope, item.id);
       unsaved.current.delete(item.id);
       if (mounted.current) setRecordings(items => items.filter(entry => entry.id !== item.id));
-    } catch { if (mounted.current) setNotice(bt("녹화 파일을 삭제하지 못했습니다.", "Could not delete this recording.")); }
+    } catch { if (mounted.current) setNotice(bt("녹화 파일을 삭제하지 못했어요.", "Could not delete this recording.")); }
   }
 
   const statusCopy =
@@ -185,7 +185,7 @@ function WorkspaceRecorder({ zones, defaultZoneId, onAssetize, scope }: Recorder
       </header>
       <p role="note">
         {bt(
-          "구역별로 작업 영상을 이 기기에 저장합니다. 탭이나 창을 녹화할 때는 브라우저에서 공유할 화면과 소리를 선택하세요.",
+          "구역별로 작업 영상을 이 기기에 저장해요. 탭이나 창을 녹화할 때는 브라우저에서 공유할 화면과 소리를 선택하세요.",
           "Record work by room on this device. For a tab or window, choose the screen and audio to share in your browser.",
         )}
       </p>
@@ -272,7 +272,7 @@ function WorkspaceRecorder({ zones, defaultZoneId, onAssetize, scope }: Recorder
 
       <h3>{bt("녹화물 목록", "Recordings")}</h3>
       {recordings.length === 0 ? (
-        <p>{bt("아직 녹화물이 없습니다. 녹화를 시작하면 여기에 목록이 쌓입니다.", "No recordings yet. Start a recording and they will be listed here.")}</p>
+        <p>{bt("아직 녹화물이 없어요. 녹화를 시작하면 여기에 목록이 쌓여요.", "No recordings yet. Start a recording and they will be listed here.")}</p>
       ) : (
         <ul>
           {recordings.map(recording => {
@@ -291,7 +291,7 @@ function WorkspaceRecorder({ zones, defaultZoneId, onAssetize, scope }: Recorder
                   <button type="button" onClick={() => void remove(recording)}>{bt("기기에서 삭제", "Delete from device")}</button>
                   {onAssetize ? (
                     <button type="button" onClick={() => onAssetize(recording)}>
-                      {bt("에셋으로 편입", "Add to assets")}
+                      {bt("소재로 넣기", "Add to assets")}
                     </button>
                   ) : null}
                 </div>

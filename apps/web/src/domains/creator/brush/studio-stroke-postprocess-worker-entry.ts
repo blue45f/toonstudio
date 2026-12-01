@@ -26,7 +26,7 @@ workerScope.onmessage = (event) => {
           identity.requestId,
           identity.generationId,
           "invalid-request",
-          new Error("획 후보정 Worker는 한 세대에 하나의 요청만 허용합니다."),
+          new Error("획 후보정 Worker는 한 세대에 하나의 요청만 허용해요."),
         ),
         [],
       );

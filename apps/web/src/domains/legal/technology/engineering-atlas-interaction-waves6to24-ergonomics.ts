@@ -11,7 +11,7 @@ export const ENGINEERING_ATLAS_INTERACTION_WAVES6TO24_ERGONOMICS: readonly Engin
     category: "interaction",
     name: "Waves 6·11·12·21 Scroll Cinema · Saccade · 180° Axis · 9:16 Director",
     title: t(
-      "Waves 6·11·12·21 임계 감쇠 스크롤 · 안구 도약 · 180° 연출축 & 9:16 숏폼 디렉터",
+      "웨이브 6, 11, 12, 21: 임계 감쇠 스크롤, 안구 도약, 180° 연출축, 9:16 숏폼 디렉터",
       "Waves 6·11·12·21 damped scroll rig, saccade load, 180° axis & 9:16 shortform director",
     ),
     status: "experimental",
@@ -25,11 +25,11 @@ export const ENGINEERING_ATLAS_INTERACTION_WAVES6TO24_ERGONOMICS: readonly Engin
         "Bouncy scroll springs trigger motion discomfort, reverse-Z balloon layouts and 180°-axis violations confuse readers, and cropping vertical strips into 9:16 Reels or 120×120 thumbnails often clips dialogue.",
       ),
       t(
-        "Wave 6 은 오버슈트 없는 해석적 임계 감쇠(ζ = 1) 4평면 시차 스크롤 리그와 Bellman-Ford 음수 사이클 시간선 모순 탐지기를 제공하고, Wave 11·12 는 안구 도약(Saccade) 독서 피로도 추정기 및 180° 연출 축 연속성·다국어 팽창 말풍선 맞춤 솔버를 구현합니다.",
+        "Wave 6은 오버슈트 없는 해석적 임계 감쇠(ζ = 1) 4평면 시차 스크롤 리그와 Bellman-Ford 음수 사이클 시간선 모순 탐지기를 제공하고, Wave 11·12는 안구 도약(Saccade) 독서 피로도 추정기 및 180° 연출 축 연속성·다국어 팽창 말풍선 맞춤 솔버를 구현합니다.",
         "Wave 6 provides an analytical critically damped (ζ = 1) 4-plane scroll rig and a Bellman-Ford narrative timeline solver, while Waves 11–12 audit oculomotor saccade load and 180° camera-axis continuity.",
       ),
       t(
-        "Wave 21 shortform-director-thumbnail-auditor.ts 는 세로 원고에서 말풍선 잘림 0건(0 clipped balloons)을 보장하는 1080×1920(9:16) 비트 동기화 Ken-Burns 카메라 궤적과 120×120·160×210 모바일 스토어 썸네일 가독성 감사를 수행합니다(Current: 단위 검증 완료·0B 번들, Target: 리더 프리뷰·홍보 영상 익스포터 연동).",
+        "Wave 21 shortform-director-thumbnail-auditor.ts는 세로 원고에서 말풍선 잘림 0건(0 clipped balloons)을 보장하는 1080×1920(9:16) 비트 동기화 Ken-Burns 카메라 궤적과 120×120·160×210 모바일 스토어 썸네일 가독성 감사를 합니다(Current: 단위 검증 완료·0B 번들, Target: 리더 프리뷰·홍보 영상 익스포터 연동).",
         "Wave 21 directs beat-synced 1080×1920 (9:16) Ken-Burns shortform camera paths with 0 clipped balloons and audits 120×120 / 160×210 storefront thumbnail legibility (Current: unit-verified; Target: reader preview & promo exporter).",
       ),
     ],
@@ -69,7 +69,7 @@ export const ENGINEERING_ATLAS_INTERACTION_WAVES6TO24_ERGONOMICS: readonly Engin
       {
         feature: t("임계 감쇠 스크롤 시네마 리그 & Bellman-Ford 시간선 연속성 솔버", "Critically damped scroll cinema rig & Bellman-Ford timeline solver"),
         role: t(
-          "프레임률 독립적인 해석적 임계 감쇠 카메라 스텝과 회차 간 시간·부상·복장 상태머신 모순 탐지를 수행합니다.",
+          "프레임률 독립적인 해석적 임계 감쇠 카메라 스텝과 회차 간 시간, 부상, 복장 상태머신 모순 탐지를 합니다.",
           "Steps framerate-independent critically damped parallax cameras and detects cross-episode timeline contradictions.",
         ),
         paths: [
@@ -125,7 +125,7 @@ export const ENGINEERING_ATLAS_INTERACTION_WAVES6TO24_ERGONOMICS: readonly Engin
         title: "MDN · prefers-reduced-motion Media Feature",
         url: "https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion",
         kind: "docs",
-        note: t("전정기관 민감 독자를 위한 스크롤 시차·카메라 모션 감쇠 기준", "Accessibility media query disabling parallax motion when requested"),
+        note: t("전정기관이 민감한 독자를 배려한 스크롤 시차·카메라 모션 감쇠 기준", "Accessibility media query disabling parallax motion when requested"),
       },
     ],
     chapterIds: ["product-intent", "quality"],
@@ -140,7 +140,7 @@ export const ENGINEERING_ATLAS_INTERACTION_WAVES6TO24_ERGONOMICS: readonly Engin
       ),
       questions: [
         {
-          question: t("모바일 스토어 120×120px 썸네일 감사는 어떤 실패를 걸러 내나요?", "What defects does the 120×120 px storefront thumbnail auditor catch?"),
+          question: t("모바일 스토어 120×120px 썸네일 감사는 어떤 실패를 걸러 냅니까?", "What defects does the 120×120 px storefront thumbnail auditor catch?"),
           answer: t(
             "면적 평균(Area-Box) 축소 후 주인공 얼굴 영역의 국소 휘도 대비와 윤곽 에지 밀도가 기준치 밑으로 무너져 목록에서 회색 덩어리로 보이는 표지를 사전에 경고합니다.",
             "After exact area-box downsampling, it flags covers whose focal face contrast or silhouette edge density collapses into an indistinct blur.",
@@ -160,7 +160,7 @@ export const ENGINEERING_ATLAS_INTERACTION_WAVES6TO24_ERGONOMICS: readonly Engin
     category: "interaction",
     name: "Wave 24 Speculative Markov Prefetch · Fitts Radial HUD & Chord Solver",
     title: t(
-      "Wave 24 2차 마르코프 ≤2ms 선행 프리페처 & 피츠 법칙 44px 방사형 HUD · 단축키 최적화",
+      "웨이브 24: 2ms 이하 2차 마르코프 선행 프리페처, 피츠 법칙 44px 방사형 HUD, 단축키 배치",
       "Wave 24 2nd-order Markov <=2 ms prefetcher, Fitts >=44 px radial HUD & chord solver",
     ),
     status: "experimental",
@@ -170,15 +170,15 @@ export const ENGINEERING_ATLAS_INTERACTION_WAVES6TO24_ERGONOMICS: readonly Engin
     ),
     background: [
       t(
-        "초기 번들 0B 원칙을 지키기 위해 20여 개 고급 wasm64-* 엔진을 전부 지연 로드하면 첫 도구 전환 순간 미세한 청크 로드 대기가 생길 수 있고, 태블릿 펜 작업 중 화면 구석 작은 아이콘을 찾아 왕복하거나 브라우저 예약 단축키(⌘W·⌘T·⌘R)와 충돌하는 문제도 잦습니다.",
+        "초기 번들 0B 원칙을 지키기 위해 20여 개 고급 wasm64-* 엔진을 전부 지연 로드하면 첫 도구 전환 순간 미세한 청크 로드 대기가 생길 수 있고, 태블릿 펜 작업 중 화면 구석 작은 아이콘을 찾아 왕복하거나 브라우저 예약 단축키(⌘W, ⌘T, ⌘R)와 충돌하는 문제도 잦습니다.",
         "Lazy-loading 20+ advanced wasm64-* engines keeps eager bundle impact at 0 B but risks a cold-load pause on stage switches, while tiny corner icons and browser-reserved shortcuts slow down tablet pen workflows.",
       ),
       t(
-        "Wave 24 markov-intent-prefetch-orchestrator.ts 는 8대 스튜디오 공정(콘티→3D배경→선화→밑색→명암·톤→식자→프리플라이트→출고) 사이의 작가 작업 이력을 라플라스 평활화 2차→1차 백오프 마르코프 연쇄로 온라인 학습해, 데이터 절약 모드·발열 쓰로틀링이 아닐 때만 ≤2ms 유휴 예산 안에서 다음 모듈을 조용히 예열합니다.",
+        "Wave 24 markov-intent-prefetch-orchestrator.ts는 8대 스튜디오 공정(콘티→3D배경→선화→밑색→명암·톤→식자→프리플라이트→출고) 사이의 작가 작업 이력을 라플라스 평활화 2차→1차 백오프 마르코프 연쇄로 온라인 학습해, 데이터 절약 모드·발열 쓰로틀링이 아닐 때만 ≤2ms 유휴 예산 안에서 다음 모듈을 조용히 예열합니다.",
         "Wave 24 learns 2nd-to-1st-order Laplace-smoothed Markov transitions across the 8 canonical studio stages and prewarms top-k lazy modules inside <=2 ms idle slices while respecting Save-Data and thermal guards.",
       ),
       t(
-        "fitts-radial-hud-chord-optimizer.ts 와 single-hand-chord-resolver.ts 는 섀넌-피츠 난이도 지수 ID = log2(1 + D/W) 분기 한정(Branch-and-Bound) 탐색으로 고빈도 도구를 동·서·남·북 1차 축에 배치하고 모든 슬라이스·터치 패드에 ≥44×44px 비겹침 히트 영역과 무충돌 한 손 단축키를 보장합니다(Current: 단위 검증 완료·0B 번들, Target: 스튜디오 펜 파이 메뉴·단축키 편집기 연동).",
+        "fitts-radial-hud-chord-optimizer.ts와 single-hand-chord-resolver.ts는 섀넌-피츠 난이도 지수 ID = log2(1 + D/W) 분기 한정(Branch-and-Bound) 탐색으로 고빈도 도구를 동, 서, 남, 북 1차 축에 배치하고 모든 슬라이스·터치 패드에 ≥44×44px 비겹침 히트 영역과 무충돌 한 손 단축키를 보장합니다(Current: 단위 검증 완료·0B 번들, Target: 스튜디오 펜 파이 메뉴·단축키 편집기 연동).",
         "fitts-radial-hud-chord-optimizer.ts uses Shannon-Fitts ID = log2(1 + D/W) branch-and-bound to assign frequent tools to cardinal slices with >=44×44 px non-overlapping hit boxes and conflict-free single-hand chords (Current: unit-verified; Target: Studio pen pie-menu & shortcut editor).",
       ),
     ],
@@ -197,7 +197,7 @@ export const ENGINEERING_ATLAS_INTERACTION_WAVES6TO24_ERGONOMICS: readonly Engin
         "Minimizes pen travel via >=44 px radial slices during strokes and prewarms predicted lazy modules during <=2 ms idle gaps.",
       ),
       alt: t(
-        "작가가 현재 공정에서 펜 작업을 수행하면 피츠 8분할 HUD가 ≥44×44px 비겹침 타깃과 무충돌 한 손 단축키로 즉시 도구를 전환하고, 공정 이력을 받은 2차 마르코프 오케스트레이터가 발열·네트워크 점검 후 ≤2ms 유휴 시간에 다음 wasm64 모듈을 선행 로드합니다.",
+        "작가가 현재 공정에서 펜 작업을 하면 피츠 8분할 HUD가 ≥44×44px 비겹침 타깃과 무충돌 한 손 단축키로 즉시 도구를 전환하고, 공정 이력을 받은 2차 마르코프 오케스트레이터가 발열·네트워크 점검 후 ≤2ms 유휴 시간에 다음 wasm64 모듈을 선행 로드합니다.",
         "Author strokes trigger >=44×44 px Fitts 8-slice radial switches and conflict-free chords, while stage transitions feed the 2nd-order Markov orchestrator to prewarm upcoming wasm64 modules within <=2 ms idle windows.",
       ),
       actors: [
@@ -270,7 +270,7 @@ export const ENGINEERING_ATLAS_INTERACTION_WAVES6TO24_ERGONOMICS: readonly Engin
         title: "W3C · WCAG 2.2 Success Criterion 2.5.8 Target Size (Minimum) & 2.5.5 (44×44px)",
         url: "https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html",
         kind: "spec",
-        note: t("터치·펜 입력 오조작 방지를 위한 44×44 CSS 픽셀 포인터 타깃 기준", "W3C accessibility guidance for >=44×44 CSS pixel pointer targets"),
+        note: t("터치와 펜 입력의 오조작을 막는 44×44 CSS 픽셀 포인터 타깃 기준", "W3C accessibility guidance for >=44×44 CSS pixel pointer targets"),
       },
     ],
     chapterIds: ["performance", "quality"],
@@ -285,7 +285,7 @@ export const ENGINEERING_ATLAS_INTERACTION_WAVES6TO24_ERGONOMICS: readonly Engin
       ),
       questions: [
         {
-          question: t("모바일 테더링이나 배터리 발열 상태에서도 마르코프 프리페처가 백그라운드 로딩을 강행하나요?", "Does the Markov prefetcher still download chunks on metered data or hot devices?"),
+          question: t("모바일 테더링이나 배터리 발열 상태에서도 마르코프 프리페처가 백그라운드 로딩을 강행합니까?", "Does the Markov prefetcher still download chunks on metered data or hot devices?"),
           answer: t(
             "아닙니다. saveData 켜짐, 2g/slow-2g 네트워크, 또는 발열 상태(serious/critical)가 감지되면 즉시 프리페치를 건너뛰고 명시적 사유(save-data-enabled, thermal-throttled)를 기록합니다.",
             "No. Save-Data, slow-2g/2g links or serious/critical thermal states immediately suppress prefetching with an explicit skip reason.",

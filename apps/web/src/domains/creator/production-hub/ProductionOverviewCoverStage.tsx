@@ -63,7 +63,7 @@ export function ProductionOverviewCoverStage({ aggregate }: { readonly aggregate
               <Sparkles className="size-4 shrink-0 text-accent" aria-hidden="true" />
               <span className="min-w-0 [word-break:keep-all]">
                 {bt(
-                  "초보 간소화 뷰 · 원클릭 스타터 킷 · 음성 명령 · 1초 안전 복구",
+                  "초보자용 간소화 보기, 원클릭 스타터 킷, 음성 명령, 1초 안전 복구",
                   "Beginner Simple View · 1-Click Starter Kits · Voice Commands · 1s Safe Recovery",
                 )}
               </span>
@@ -79,7 +79,7 @@ export function ProductionOverviewCoverStage({ aggregate }: { readonly aggregate
                 fallback={
                   <div role="status" className="rounded-xl border border-line bg-panel p-4 text-xs text-fg-2">
                     {bt(
-                      "초보 간소화 뷰와 원클릭 스타터 킷을 불러오는 중입니다.",
+                      "초보 간소화 뷰와 원클릭 스타터 킷을 불러오는 중이에요.",
                       "Loading beginner adaptive workspace and starter kits.",
                     )}
                   </div>

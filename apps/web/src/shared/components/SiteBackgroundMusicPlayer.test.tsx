@@ -215,7 +215,7 @@ describe("SiteBackgroundMusicPlayer", () => {
     await catalogueReady();
     await expandPlayer();
     fireEvent.click(screen.getByRole("button", { name: "음악 재생" }));
-    await screen.findByText("음악 재생을 시작하지 못했습니다. 재생 버튼을 다시 눌러 주세요.");
+    await screen.findByText("음악 재생을 시작하지 못했어요. 재생 버튼을 다시 눌러 주세요.");
     // opt-in 복원과 오류 상태가 함께 남아도 성공/재생으로 해석하지 않는다.
     mocks.enabled = true;
     view.rerender(<MemoryRouter initialEntries={["/ranking"]}><SiteBackgroundMusicPlayer /></MemoryRouter>);
@@ -311,7 +311,7 @@ describe("SiteBackgroundMusicPlayer", () => {
     await waitFor(() => expect(mocks.setEnabled).toHaveBeenCalledWith(false));
 
     await expandPlayer();
-    expect(await screen.findByText("검수 완료된 오리지널 OST가 아직 게시되지 않았습니다.")).toBeTruthy();
+    expect(await screen.findByText("검수 완료된 오리지널 OST가 아직 게시되지 않았어요.")).toBeTruthy();
   });
 
   it("fails closed when the same-origin catalogue is unavailable", async () => {
@@ -357,7 +357,7 @@ describe("SiteBackgroundMusicPlayer", () => {
     await catalogueReady();
     fireEvent.click(screen.getByRole("button", { name: "OST 재생" }));
     await expandPlayer();
-    expect(await screen.findByText("음악 재생을 시작하지 못했습니다. 재생 버튼을 다시 눌러 주세요.")).toBeTruthy();
+    expect(await screen.findByText("음악 재생을 시작하지 못했어요. 재생 버튼을 다시 눌러 주세요.")).toBeTruthy();
     expect(mocks.setEnabled).not.toHaveBeenCalledWith(true);
     expect(mocks.setEnabled).toHaveBeenCalledWith(false);
   });

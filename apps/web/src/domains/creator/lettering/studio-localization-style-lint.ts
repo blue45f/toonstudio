@@ -539,7 +539,7 @@ function ruleAllcapsDialogue(text: string): readonly Omit<RawFinding, "ruleId">[
       end: start + match[0].length,
       line: null,
       excerpt: match[0],
-      message: `영문 대사는 대문자로 씁니다. "${match[0]}"가 소문자입니다.`,
+      message: `영문 대사는 대문자로 써요. "${match[0]}"가 소문자예요.`,
       suggestion: match[0].toUpperCase(),
     });
   }
@@ -571,7 +571,7 @@ function ruleEllipsisThreeDots(
         end: start + run.length,
         line: null,
         excerpt: run,
-        message: '말줄임표는 "…" 한 글자로 씁니다.',
+        message: '말줄임표는 "…" 한 글자로 써요.',
         suggestion: "…",
       });
       continue;
@@ -582,7 +582,7 @@ function ruleEllipsisThreeDots(
       end: start + run.length,
       line: null,
       excerpt: run,
-      message: `말줄임표는 점 ${ELLIPSIS_DOT_COUNT}개입니다. 여기는 ${dots}개입니다.`,
+      message: `말줄임표는 점 ${ELLIPSIS_DOT_COUNT}개로 써요. 여기는 ${dots}개예요.`,
       suggestion: "…",
     });
   }
@@ -602,7 +602,7 @@ function ruleInterrobangOrder(text: string): readonly Omit<RawFinding, "ruleId">
       end: start + match[0].length,
       line: null,
       excerpt: match[0],
-      message: '"!?"는 뒤집힌 형태입니다. "?!"로 씁니다.',
+      message: '"!?"는 뒤집힌 형태예요. "?!"로 써요.',
       suggestion: "?!",
     });
   }
@@ -623,7 +623,7 @@ function rulePunctuationRunLimit(text: string): readonly Omit<RawFinding, "ruleI
       end: start + match[0].length,
       line: null,
       excerpt: match[0],
-      message: `? 와 ! 는 최대 ${MAX_TERMINAL_PUNCTUATION_RUN}개까지 연속할 수 있습니다. 여기는 ${match[0].length}개입니다.`,
+      message: `? 와 ! 는 최대 ${MAX_TERMINAL_PUNCTUATION_RUN}개까지 연속할 수 있어요. 여기는 ${match[0].length}개예요.`,
       suggestion: match[0].slice(0, MAX_TERMINAL_PUNCTUATION_RUN),
     });
   }
@@ -653,7 +653,7 @@ function ruleBannedSourceLocaleMark(
       end: start + match[0].length,
       line: null,
       excerpt: match[0],
-      message: `영문 대사에 원문 표기 "${match[0]}"가 남아 있습니다.`,
+      message: `영문 대사에 원문 표기 "${match[0]}"가 남아 있어요.`,
       suggestion: null,
     });
   }
@@ -699,7 +699,7 @@ function ruleBannedDialogueMark(
       end: start + hit.length,
       line: null,
       excerpt: hit,
-      message: `영문 대사에 "${hit}"는 쓰지 않습니다.`,
+      message: `영문 대사에 "${hit}"는 쓰지 않아요.`,
       suggestion: null,
     });
   }
@@ -741,7 +741,7 @@ function ruleSentenceFinalPunctuation(text: string): readonly Omit<RawFinding, "
       end: trimmed.length,
       line: null,
       excerpt: last[1],
-      message: "문장이 구두점 없이 끝납니다. 원문에 없어도 영문 대사는 구두점을 찍습니다.",
+      message: "문장이 구두점 없이 끝나요. 원문에 없어도 영문 대사는 구두점을 찍어요.",
       suggestion: `${last[1]}.`,
     },
   ];
@@ -760,7 +760,7 @@ function ruleSfxSingleWord(text: string): readonly Omit<RawFinding, "ruleId">[] 
       end,
       line: null,
       excerpt: text.slice(start, end),
-      message: `효과음은 한 단어로 씁니다. 여기는 ${tokens.length}단어입니다.`,
+      message: `효과음은 한 단어로 써요. 여기는 ${tokens.length}단어예요.`,
       suggestion: tokens[0].text,
     },
   ];
@@ -804,7 +804,7 @@ function ruleSfxRootForm(text: string): readonly Omit<RawFinding, "ruleId">[] {
         end: token.end,
         line: null,
         excerpt: token.text,
-        message: `효과음은 동사 원형으로 씁니다. "${token.text}"는 ${label} 형태입니다.`,
+        message: `효과음은 동사 원형으로 써요. "${token.text}"는 ${label} 형태예요.`,
         suggestion: stem,
       });
       break;
@@ -828,7 +828,7 @@ function ruleSfxStandalonePunctuation(text: string): readonly Omit<RawFinding, "
       end: trimmed.length,
       line: null,
       excerpt: match[0],
-      message: `말풍선에 효과음만 있을 때는 끝 구두점 "${match[0]}"를 뗍니다.`,
+      message: `말풍선에 효과음만 있을 때는 끝 구두점 "${match[0]}"를 떼요.`,
       suggestion: trimmed.slice(0, start),
     },
   ];
@@ -857,7 +857,7 @@ function ruleLineBreakAfterArticle(
       end: offsets[i] + token.end,
       line: i,
       excerpt: token.text,
-      message: `관사 "${token.text}" 바로 뒤에서 줄을 바꾸지 않습니다. 다음 낱말과 같은 줄에 둡니다.`,
+      message: `관사 "${token.text}" 바로 뒤에서 줄을 바꾸지 않아요. 다음 낱말과 같은 줄에 둬요.`,
       suggestion: null,
     });
   }
@@ -894,7 +894,7 @@ function ruleLineBreakBeforeHyphen(
       end: offsets[i] + indent + 1,
       line: i,
       excerpt: "-",
-      message: "하이픈은 앞줄 끝에 남깁니다. 하이픈으로 시작하는 줄은 대시(말끊김)로 읽힙니다.",
+      message: "하이픈은 앞줄 끝에 남겨요. 하이픈으로 시작하는 줄은 대시(말끊김)로 읽혀요.",
       suggestion: null,
     });
   }
@@ -924,7 +924,7 @@ function ruleBalloonSilhouetteHourglass(
       end: offsets[i] + lines[i].length,
       line: i,
       excerpt: lines[i],
-      message: `${i + 1}번째 줄이 위아래 줄보다 짧아 모래시계 실루엣이 됩니다. 가운데를 넓히거나 줄바꿈 위치를 옮기세요.`,
+      message: `${i + 1}번째 줄이 위아래 줄보다 짧아 모래시계 실루엣이 돼요. 가운데를 넓히거나 줄바꿈 위치를 옮기세요.`,
       suggestion: null,
     });
   }

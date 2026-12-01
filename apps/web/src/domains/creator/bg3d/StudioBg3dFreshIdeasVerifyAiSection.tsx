@@ -338,7 +338,7 @@ export function StudioBg3dFreshIdeasVerifyAiSection({
             className={`inline-flex min-h-10 items-center gap-2 rounded-lg border border-accent bg-raised px-3 py-1.5 text-xs font-medium text-fg hover:bg-panel ${MOTION_PRESS}`}
           >
             <Gem size={16} strokeWidth={1.5} className="shrink-0 text-fg-2" aria-hidden />
-            <span>로판 살롱 4단계 원클릭 (3200K·프리즘·1.35px)</span>
+            <span>로판 살롱 4단계 원클릭 (3200K, 프리즘, 1.35px)</span>
           </button>
           <button
             type="button"
@@ -348,7 +348,7 @@ export function StudioBg3dFreshIdeasVerifyAiSection({
             className={`inline-flex min-h-10 items-center gap-2 rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-medium text-fg-2 hover:bg-raised ${MOTION_PRESS}`}
           >
             <Swords size={16} strokeWidth={1.5} className="shrink-0 text-fg-3" aria-hidden />
-            <span>액션 전투 세트 (심연 역광·판금·2.8px G펜)</span>
+            <span>액션 전투 세트 (심연 역광, 판금, 2.8px G펜)</span>
           </button>
         </div>
       </div>

@@ -86,7 +86,7 @@ export function ReviewSessionBar({
     return (
       <div data-review-session="error" className="flex flex-wrap items-center gap-3 rounded-2xl border border-warn/35 bg-warn/10 px-3 py-2.5" role="alert">
         <p className="min-w-0 text-xs font-semibold leading-5 text-fg">
-          {bt("세션 상태를 불러오지 못했습니다.", "The session state could not be loaded.")}
+          {bt("세션 상태를 불러오지 못했어요.", "The session state could not be loaded.")}
           <span className="text-fg-2"> {error}</span>
         </p>
       </div>
@@ -102,7 +102,7 @@ export function ReviewSessionBar({
           <Users className="size-4 shrink-0 text-fg-3" aria-hidden="true" />
           <p className="text-xs font-semibold leading-5 text-fg" role="status">
             {bt(
-              `함께 보기가 끝났습니다. 참여 ${summary.participantCount}명 · 승인 ${summary.approvals}건 · 수정 요청 ${summary.changeRequests}건이 기록됐어요.`,
+              `함께 보기가 끝났어요. 참여 ${summary.participantCount}명 · 승인 ${summary.approvals}건 · 수정 요청 ${summary.changeRequests}건이 기록됐어요.`,
               `The review session ended. ${summary.participantCount} joined · ${summary.approvals} approvals · ${summary.changeRequests} change requests recorded.`,
             )}
           </p>
@@ -125,7 +125,7 @@ export function ReviewSessionBar({
           </ul>
         ) : (
           <p className="mt-1 text-[0.6875rem] leading-4 text-fg-3">
-            {bt("이 세션에서 남긴 판정은 없습니다.", "No decisions were recorded in this session.")}
+            {bt("이 세션에서 남긴 판정은 없어요.", "No decisions were recorded in this session.")}
           </p>
         )}
         {summaryExport ? (
@@ -136,7 +136,7 @@ export function ReviewSessionBar({
           >
             <ScrollText className="size-3.5 shrink-0" aria-hidden="true" />
             {bt(
-              "이 요약이 회차 검수 기록에 붙었어요. 다음 단계 인계에도 자동으로 포함됩니다.",
+              "이 요약이 회차 검수 기록에 붙었어요. 다음 단계 인계에도 자동으로 포함돼요.",
               "This summary is attached to the episode's review record and will be included in the next handoff.",
             )}
           </p>
@@ -153,7 +153,7 @@ export function ReviewSessionBar({
           <Users className="size-4 shrink-0 text-fg-3" aria-hidden="true" />
           <p className="min-w-0 text-xs font-semibold leading-5 text-fg">
             {bt(
-              "함께 보기를 시작하면, 세션 동안만 서로의 커서와 보고 있는 위치가 보입니다.",
+              "함께 보기를 시작하면, 세션 동안만 서로의 커서와 보고 있는 위치가 보여요.",
               "Start a shared viewing session — cursors and positions are visible only during the session.",
             )}
           </p>
@@ -166,7 +166,7 @@ export function ReviewSessionBar({
             </button>
           ) : (
             <span className="text-[0.6875rem] font-semibold text-fg-3">
-              {bt("열린 세션이 없습니다", "No session is open")}
+              {bt("열린 세션이 없어요", "No session is open")}
             </span>
           )}
         </div>
@@ -179,7 +179,7 @@ export function ReviewSessionBar({
     return (
       <div data-review-session="open" className="flex flex-wrap items-center gap-3 rounded-2xl border border-accent/40 bg-accent/10 px-3 py-2.5">
         <p className="min-w-0 text-xs font-semibold leading-5 text-fg" role="status">
-          {bt("함께 보기 세션이 열려 있습니다. 참여하면 서로의 커서가 보이기 시작해요.", "A shared viewing session is open. Join to start seeing each other's cursors.")}
+          {bt("함께 보기 세션이 열려 있어요. 참여하면 서로의 커서가 보이기 시작해요.", "A shared viewing session is open. Join to start seeing each other's cursors.")}
         </p>
         <div className="ml-auto">
           {selfActorId ? (
@@ -200,8 +200,8 @@ export function ReviewSessionBar({
         <CircleDot className="size-4 shrink-0 text-accent" aria-hidden="true" />
         <p className="min-w-0 text-xs font-semibold leading-5 text-fg" role="status">
           {selfParticipant?.attention === "focus"
-            ? bt("집중 모드입니다. 내 위치는 다른 사람에게 보이지 않아요.", "You are in focus mode. Your position is hidden from others.")
-            : bt("함께 보는 중입니다. 서로의 커서와 위치가 보여요.", "Viewing together. Cursors and positions are visible to each other.")}
+            ? bt("집중 모드예요. 내 위치는 다른 사람에게 보이지 않아요.", "You are in focus mode. Your position is hidden from others.")
+            : bt("함께 보는 중이에요. 서로의 커서와 위치가 보여요.", "Viewing together. Cursors and positions are visible to each other.")}
         </p>
       </div>
 
@@ -261,7 +261,7 @@ export function ReviewSessionBar({
                   onClick={() => onLocateParticipant(participant.actorId)}
                   className="inline-flex min-h-8 items-center gap-1 rounded-full border border-accent/40 bg-card px-2 text-[0.6875rem] font-bold text-accent outline-none transition-colors hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
                   aria-label={bt(`${participant.displayName}님 위치로 이동`, `Go to where ${participant.displayName} is`)}
-                  title={bt(`${participant.displayName}님이 보는 화면으로 이동합니다`, `Jump to what ${participant.displayName} is viewing`)}
+                  title={bt(`${participant.displayName}님이 보는 화면으로 이동해요`, `Jump to what ${participant.displayName} is viewing`)}
                 >
                   <Navigation className="size-3" aria-hidden="true" />
                   {bt("이동", "Go")}

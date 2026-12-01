@@ -35,7 +35,7 @@ export function MarketAssetRecipePreview({
   const parameters = Object.entries(recipe.parameters ?? {}).slice(0, 8);
   const reference = recipe.runtimeRef ?? recipe.recipeId;
   const verifiedAsset = findStudioMarketplaceCc0Asset(reference);
-  const deliveryLabel = recipe.runtimeRef ? "Studio 내장 에셋 참조" : "절차형 에셋 레시피";
+  const deliveryLabel = recipe.runtimeRef ? "Studio 내장 소재 참조" : "절차형 소재 레시피";
 
   return (
     <section
@@ -47,7 +47,7 @@ export function MarketAssetRecipePreview({
         <div className="flex min-w-0 items-center gap-2">
           <Boxes className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
           <h2 id="market-asset-recipe-heading" className="truncate text-xs font-semibold text-fg">
-            에셋 적용 정보 · {recipe.name}
+            소재 적용 정보 · {recipe.name}
           </h2>
         </div>
         <span className="inline-flex min-h-6 items-center rounded bg-raised px-2 text-[0.65rem] text-fg-2">
@@ -81,7 +81,7 @@ export function MarketAssetRecipePreview({
                 ))}
               </ul>
             ) : (
-              <span className="text-xs text-fg-2">기본 설정으로 적용됩니다.</span>
+              <span className="text-xs text-fg-2">기본 설정으로 적용돼요.</span>
             )}
           </dd>
         </div>
@@ -91,7 +91,7 @@ export function MarketAssetRecipePreview({
         id="market-asset-recipe-note"
         className="border-t border-line bg-panel/30 px-4 py-2 text-[0.68rem] leading-relaxed text-fg-3"
       >
-        이 정보는 설치 전에 적용 대상을 확인하기 위한 실제 manifest 값입니다. 최종 모습은 Studio 캔버스에서 확인하세요.
+        이 정보는 설치 전에 적용 대상을 확인하기 위한 실제 manifest 값이에요. 최종 모습은 Studio 캔버스에서 확인하세요.
       </p>
     </section>
   );

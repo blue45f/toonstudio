@@ -980,7 +980,7 @@ export function StudioProductionBiblePanelSurface({
                   label="연결 장소"
                   value={selectedEntry.linkedLocationIds}
                   options={locations}
-                  emptyHint={frozenStatus3Text("studio.frozenStatus3.bible.emptyNoLocations", "등록된 다른 장소가 없습니다.")}
+                  emptyHint={frozenStatus3Text("studio.frozenStatus3.bible.emptyNoLocations", "등록된 다른 장소가 없어요.")}
                   onChange={(linkedLocationIds) => patchEntry({ linkedLocationIds })}
                 />
                 <LinkField
@@ -988,7 +988,7 @@ export function StudioProductionBiblePanelSurface({
                   label="연결 소품"
                   value={selectedEntry.linkedPropIds}
                   options={props}
-                  emptyHint={frozenStatus3Text("studio.frozenStatus3.bible.emptyNoProps", "등록된 다른 소품이 없습니다.")}
+                  emptyHint={frozenStatus3Text("studio.frozenStatus3.bible.emptyNoProps", "등록된 다른 소품이 없어요.")}
                   onChange={(linkedPropIds) => patchEntry({ linkedPropIds })}
                 />
                 <LinkField

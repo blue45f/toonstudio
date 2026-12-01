@@ -27,7 +27,7 @@ const BUTTON = cn(
   "inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-[0.75rem] font-semibold text-fg-2",
   "transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none", STUDIO_FOCUS_RING,
 );
-function reasonOf(error: unknown): string { return error instanceof Error && error.message ? error.message : r3c04StatusText("studio.r3c04Status.shaper.blender.readFailed", "패키지를 읽지 못했습니다."); }
+function reasonOf(error: unknown): string { return error instanceof Error && error.message ? error.message : r3c04StatusText("studio.r3c04Status.shaper.blender.readFailed", "패키지를 읽지 못했어요."); }
 
 export function CharacterShaperBlenderPackage({ h, disabled = false }: CharacterShaperBlenderPackageProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -62,7 +62,7 @@ export function CharacterShaperBlenderPackage({ h, disabled = false }: Character
     installingRef.current = true;
     setState({ kind: "installing" });
     try {
-      if (typeof h.handleGeneratedVrmFile !== "function") throw new Error(r3c04StatusText("studio.r3c04Status.shaper.blender.installUnavailable", "이 화면에서는 모델을 설치할 수 없습니다."));
+      if (typeof h.handleGeneratedVrmFile !== "function") throw new Error(r3c04StatusText("studio.r3c04Status.shaper.blender.installUnavailable", "이 화면에서는 모델을 설치할 수 없어요."));
       await h.handleGeneratedVrmFile(value.runtimeFile);
       // The host queues loading and may report its own error: do not claim a completed render here.
       if (!task?.signal.aborted) setState({ kind: "sent", name: value.manifest.displayName });
@@ -74,14 +74,14 @@ export function CharacterShaperBlenderPackage({ h, disabled = false }: Character
     <section aria-label="Blender 캐릭터 패키지" aria-busy={busy} className="space-y-2">
       <p className="text-[0.7rem] leading-relaxed text-fg-3">
         Blender에서 내보낸 <code>character-package.json</code>과 모델 파일, 폴더 또는 <code>.toonchar.zip</code>을 선택하세요.
-        파일은 서버로 보내지 않고 이 기기에서 검증합니다. 브라우저에서 Blender를 실행하지는 않습니다.
+        파일은 서버로 보내지 않고 이 기기에서 검증해요. 브라우저에서 Blender를 실행하지는 않아요.
       </p>
       <details className="text-[0.7rem] leading-relaxed text-fg-3">
         <summary className={cn("cursor-pointer rounded py-2", STUDIO_FOCUS_RING)}>Blender에서 준비하는 방법과 지원 범위</summary>
-        <p>Blender의 ToonStudio 패널에서 Export Edited Character Package를 누르면 현재 수정본이 새 리비전으로 저장됩니다.
-          원본 .blend는 로컬에 보관되며 ZIP에는 실행용 모델과 검토 자료만 포함됩니다.</p>
-        <p>.blend 직접 실행, 실시간 양방향 동기화, Cycles 재질의 완전한 재현은 지원하지 않습니다.
-          GLB는 VRM 전용 포즈·표정 기능이 제한될 수 있습니다. SHA-256은 파일 일치 여부를 확인하며 제작자 신원을 인증하지 않습니다.</p>
+        <p>Blender의 ToonStudio 패널에서 Export Edited Character Package를 누르면 현재 수정본이 새 리비전으로 저장돼요.
+          원본 .blend는 로컬에 보관되며 ZIP에는 실행용 모델과 검토 자료만 포함돼요.</p>
+        <p>.blend 직접 실행, 실시간 양방향 동기화, Cycles 재질의 완전한 재현은 지원하지 않아요.
+          GLB는 VRM 전용 포즈·표정 기능이 제한될 수 있어요. SHA-256은 파일 일치 여부를 확인하며 제작자 신원을 인증하지 않아요.</p>
         <p>설치·제작 문서: <code>{CHARACTER_SHAPER_BLENDER_DOC_PATH}</code></p>
       </details>
       <label className="block space-y-1 text-[0.7rem] text-fg-3">
@@ -117,17 +117,17 @@ export function CharacterShaperBlenderPackage({ h, disabled = false }: Character
           <dt>변형 타깃 / 애니메이션</dt><dd>{state.value.morphTargets} / {state.value.animations}</dd>
           <dt>무결성</dt><dd>SHA-256 일치</dd>
         </dl>
-        {!state.value.hasVrm && <p className="text-[0.7rem] text-fg-3">VRM 확장이 없는 GLB입니다. VRM 전용 포즈·표정 기능은 제한됩니다.</p>}
-        <p className="text-[0.7rem] text-fg-3">아직 현재 모델은 바뀌지 않았습니다. 아래 버튼을 누르면 모델 로더에 전달합니다.</p>
+        {!state.value.hasVrm && <p className="text-[0.7rem] text-fg-3">VRM 확장이 없는 GLB예요. VRM 전용 포즈·표정 기능은 제한돼요.</p>}
+        <p className="text-[0.7rem] text-fg-3">아직 현재 모델은 바뀌지 않았어요. 아래 버튼을 누르면 모델 로더에 전달해요.</p>
         <button type="button" disabled={disabled} onClick={() => { void install(); }} className={BUTTON}>검증한 모델을 스튜디오로 가져오기</button>
       </div>}
       <p id={statusId} role="status" aria-live="polite" className={cn("text-[0.68rem] leading-relaxed", state.kind === "error" ? "text-bad" : "text-fg-3")}>
-        {state.kind === "error" ? r3c04StatusText("studio.r3c04Status.shaper.blender.loadFailedWithReason", { reason: state.reason }, "불러오지 못했습니다 — {reason}")
-          : state.kind === "reading" ? r3c04StatusText("studio.r3c04Status.shaper.blender.reading", "패키지 구조·품질·SHA-256을 확인하는 중입니다.")
-          : state.kind === "preview" ? r3c04StatusText("studio.r3c04Status.shaper.blender.previewPassed", "검증을 통과했습니다. 모델 정보를 확인하고 가져오기를 눌러 주세요.")
-          : state.kind === "installing" ? r3c04StatusText("studio.r3c04Status.shaper.blender.installing", "검증한 모델을 전달하는 중입니다.")
-          : state.kind === "sent" ? r3c04StatusText("studio.r3c04Status.shaper.blender.sentWithName", { name: state.name }, "{name} 파일을 모델 로더에 전달했습니다. 최종 결과는 모델 화면에서 확인하세요.")
-          : r3c04StatusText("studio.r3c04Status.shaper.blender.empty", "아직 불러온 패키지가 없습니다.")}
+        {state.kind === "error" ? r3c04StatusText("studio.r3c04Status.shaper.blender.loadFailedWithReason", { reason: state.reason }, "불러오지 못했어요: {reason}")
+          : state.kind === "reading" ? r3c04StatusText("studio.r3c04Status.shaper.blender.reading", "패키지 구조·품질·SHA-256을 확인하는 중이에요.")
+          : state.kind === "preview" ? r3c04StatusText("studio.r3c04Status.shaper.blender.previewPassed", "검증을 통과했어요. 모델 정보를 확인하고 가져오기를 눌러 주세요.")
+          : state.kind === "installing" ? r3c04StatusText("studio.r3c04Status.shaper.blender.installing", "검증한 모델을 전달하는 중이에요.")
+          : state.kind === "sent" ? r3c04StatusText("studio.r3c04Status.shaper.blender.sentWithName", { name: state.name }, "{name} 파일을 모델 로더에 전달했어요. 최종 결과는 모델 화면에서 확인하세요.")
+          : r3c04StatusText("studio.r3c04Status.shaper.blender.empty", "아직 불러온 패키지가 없어요.")}
       </p>
       {(() => {
         const preflight = evaluateVrmGen3dShaperPreflight({

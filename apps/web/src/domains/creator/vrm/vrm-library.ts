@@ -239,7 +239,7 @@ const BUNDLED_MODELS: SampleVrm[] = [
     licenseNotice: {
       label: "니코니 솔리드 라이선스",
       summary:
-        "Alicia Solid · © DWANGO Co., Ltd. — 니코니 솔리드 라이선스가 적용됩니다. 재배포·2차 이용 시 이 라이선스 고지가 필요합니다.",
+        "Alicia Solid · © DWANGO Co., Ltd. — 니코니 솔리드 라이선스가 적용돼요. 재배포·2차 이용 시 이 라이선스 고지가 필요해요.",
       licenseUrl: "https://3d.nicovideo.jp/alicia/rule.html",
     },
   },
@@ -1025,7 +1025,7 @@ function thumbnailToDataUrl(thumbnail: StudioVrmThumbnailAsset): string {
   if (typeof globalThis.btoa !== "function") {
     throw new StudioVrmAssetRepositoryError(
       "unavailable",
-      "이 환경에서는 VRM thumbnail base64를 만들 수 없습니다.",
+      "이 환경에서는 VRM thumbnail base64를 만들 수 없어요.",
       undefined,
       "thumbnail-base64-unavailable",
     );
@@ -1509,7 +1509,7 @@ export async function deleteStoredVrmModel(
 
   throw new StudioVrmAssetRepositoryError(
     "conflict",
-    "저장된 VRM은 프로젝트에서 콘텐츠 해시로 참조될 수 있어 현재 삭제할 수 없습니다. 프로젝트 참조 소유권 검사가 제공될 때까지 원본을 보존합니다.",
+    "저장된 VRM은 프로젝트에서 콘텐츠 해시로 참조될 수 있어 현재 삭제할 수 없어요. 프로젝트 참조 소유권 검사가 제공될 때까지 원본을 보존해요.",
     undefined,
     "delete-conflict",
   );

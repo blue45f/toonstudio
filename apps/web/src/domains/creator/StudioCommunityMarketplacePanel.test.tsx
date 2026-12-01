@@ -65,7 +65,7 @@ describe("StudioCommunityMarketplacePanel", () => {
     for (const label of ["소재", "브러시", "필터", "팔레트", "템플릿", "3D"]) {
       expect(html).toContain(label);
     }
-    expect(html).toContain("이름·설명·태그 검색");
+    expect(html).toContain("이름, 설명, 태그 검색");
     expect(html).toContain("검색");
     expect(source).not.toContain("<h5");
     expect(source).toContain('<h3 className="text-[0.7rem] font-black text-fg">');
@@ -91,7 +91,7 @@ describe("StudioCommunityMarketplacePanel", () => {
     expect(html).toContain("마켓에 게시");
     expect(html).toContain("릴리스 버전 (SemVer)");
     expect(html).toContain('maxLength="40"');
-    expect(html).not.toContain("이름·설명·태그 검색");
+    expect(html).not.toContain("이름, 설명, 태그 검색");
   });
 
   it("communityView를 읽을 때 다른 Studio query를 변경하지 않는다", () => {
@@ -139,7 +139,7 @@ describe("StudioCommunityMarketplacePanel", () => {
     expect(source).toContain("resourceVersion: normalizedResourceVersion");
     expect(source).toContain("await publishCreatorMarketplaceResource(manifest)");
     expect(source).toContain("await deleteCreatorMarketplaceResource(record.id)");
-    expect(source).toContain("비공개 릴리스 이력은 내 공유 목록에 유지됩니다");
+    expect(source).toContain("비공개 릴리스 이력은 내 공유 목록에 유지돼요");
     expect(source).toContain("releaseNotes");
   });
 
@@ -152,20 +152,20 @@ describe("StudioCommunityMarketplacePanel", () => {
     // 액션 라벨은 frozenD1 라벨 키로 해석한다 (설계 §1.2). 이 라벨은 재검증 문장의 목적어 자리에만
     // 들어가므로 목적격 조사까지 담는다("{action} 중단했습니다" → "로컬 설치를 중단했습니다").
     expect(source).toContain('frozenD1Text("studio.frozenD1.community.actionLocalInstall", "로컬 설치를")');
-    expect(source).toContain('frozenD1Text("studio.frozenD1.community.actionAssetInsert", "에셋 삽입을")');
+    expect(source).toContain('frozenD1Text("studio.frozenD1.community.actionAssetInsert", "소재 삽입을")');
     // 문장 생산 3곳은 완결 키 호출이며 ko 폴백이 §1.3 확정 문안과 바이트 일치한다.
     expect(source).toContain('"studio.frozenD1.community.revalidationNotFound"');
     expect(source).toContain(
-      '"{name}의 공개 상태를 더 이상 확인할 수 없어 {action} 중단했습니다. 관리자 숨김, 배급자 목록 내림 또는 배급자 계정 상태 변경일 수 있습니다. 공개 목록을 새로고침한 뒤 다시 시도해 주세요."',
+      '"{name}의 공개 상태를 더 이상 확인할 수 없어 {action} 중단했어요. 관리자 숨김, 배급자 목록 내림 또는 배급자 계정 상태 변경일 수 있어요. 공개 목록을 새로고침한 뒤 다시 시도해 주세요."',
     );
     expect(source).toContain('"studio.frozenD1.community.revalidationUnconfirmed"');
     expect(source).toContain(
-      '"{name}의 현재 공개 상태를 다시 확인하지 못해 {action} 안전하게 중단했습니다. {detail} 다시 시도해 주세요."',
+      '"{name}의 현재 공개 상태를 다시 확인하지 못해 {action} 안전하게 중단했어요. {detail} 다시 시도해 주세요."',
     );
     expect(source).toContain('frozenD1Text("studio.frozenD1.community.revalidationDetailFallback", "네트워크 상태를 확인해 주세요.")');
     expect(source).toContain('"studio.frozenD1.community.revalidationEvidenceChanged"');
     expect(source).toContain(
-      '"{name}의 현재 공개 릴리스 증거가 이 카드와 달라 {action} 중단했습니다. 공개 목록을 새로고침한 뒤 정확한 최신 릴리스에서 다시 시도해 주세요."',
+      '"{name}의 현재 공개 릴리스 증거가 이 카드와 달라 {action} 중단했어요. 공개 목록을 새로고침한 뒤 정확한 최신 릴리스에서 다시 시도해 주세요."',
     );
     // 구 절단 조립(조사 포함)은 남지 않는다.
     expect(source).not.toContain("은(는) 더 이상 공개 상태");

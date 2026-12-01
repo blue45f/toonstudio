@@ -421,7 +421,7 @@ function convertColorLookup(
 }
 
 const UNSUPPORTED_REASONS: Readonly<Partial<Record<StudioAdjustmentKind, string>>> = {
-  lab: "Lab 조정은 PSD 조정 레이어에 대응 종류가 없어 네이티브 조정 레이어로 기록할 수 없습니다.",
+  lab: "Lab 조정은 PSD 조정 레이어에 대응 종류가 없어 네이티브 조정 레이어로 기록할 수 없어요.",
 };
 
 /**
@@ -472,7 +472,7 @@ export function convertStudioAdjustmentToPsd(
         kind,
         reason:
           UNSUPPORTED_REASONS[kind] ??
-          `알 수 없는 Studio 조정 종류(${kind})는 PSD 조정 레이어로 기록할 수 없습니다.`,
+          `알 수 없는 Studio 조정 종류(${kind})는 PSD 조정 레이어로 기록할 수 없어요.`,
       };
   }
 }
@@ -593,7 +593,7 @@ export function serializeAdjustmentLayerPsdDescriptor(
   const notes: string[] = [];
   if (isOklabResampled) {
     notes.push(
-      "OKLab 지각 균일 보간 그라데이션 맵을 17스톱 고밀도 PSD 스톱으로 재샘플링해 색감 왜곡을 최소화했습니다.",
+      "OKLab 지각 균일 보간 그라데이션 맵을 17스톱 고밀도 PSD 스톱으로 재샘플링해 색감 왜곡을 최소화했어요.",
     );
   }
 

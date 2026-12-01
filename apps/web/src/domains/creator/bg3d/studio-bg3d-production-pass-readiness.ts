@@ -88,28 +88,28 @@ function resolvePassIssue(
     case "lt-composite":
       return ltCompositeReady
         ? null
-        : "선화와 톤이 모두 꺼져 있어 LT 합성 레이어가 생성되지 않습니다.";
+        : "선화와 톤이 모두 꺼져 있어 LT 합성 레이어가 생성되지 않아요.";
     case "main-line":
       return mainLineReady
         ? null
-        : "주선 출력이 꺼져 있거나 선 강도가 0입니다.";
+        : "주선 출력이 꺼져 있거나 선 강도가 0이에요.";
     case "texture-line":
       if (textureLineReady) return null;
       return textureLineSuppressed
-        ? "내부선 억제 강도가 100%라 질감선이 모두 지워져 질감선 패스가 생성되지 않습니다."
-        : "주선 또는 질감선 출력이 꺼져 있거나 질감선 강도가 0입니다.";
+        ? "내부선 억제 강도가 100%라 질감선이 모두 지워져 질감선 패스가 생성되지 않아요."
+        : "주선 또는 질감선 출력이 꺼져 있거나 질감선 강도가 0이에요.";
     case "color":
       return colorReady
         ? null
         : look.toneType === "color"
-          ? "컬러 톤 모드가 꺼져 있거나 불투명도가 0입니다."
-          : "현재 톤 출력 형식이 컬러가 아니므로 컬러 패스가 생성되지 않습니다.";
+          ? "컬러 톤 모드가 꺼져 있거나 불투명도가 0이에요."
+          : "현재 톤 출력 형식이 컬러가 아니므로 컬러 패스가 생성되지 않아요.";
     case "tone":
       return toneReady
         ? null
         : look.toneType === "color"
-          ? "현재 톤 출력 형식이 컬러이므로 별도 톤 패스가 생성되지 않습니다."
-          : "톤 모드가 꺼져 있거나 불투명도가 0입니다.";
+          ? "현재 톤 출력 형식이 컬러이므로 별도 톤 패스가 생성되지 않아요."
+          : "톤 모드가 꺼져 있거나 불투명도가 0이에요.";
   }
 }
 
@@ -136,7 +136,7 @@ export function evaluateStudioBg3dProductionPassReadiness(
     readyPasses: Object.freeze(readyPasses),
     issues: Object.freeze(issues),
     blockingReason: issues.length > 0
-      ? `${issues.length}개 선택 패스가 현재 LT 설정과 맞지 않습니다. 패스 선택을 정리하거나 LT 설정을 조정하세요.`
+      ? `${issues.length}개 선택 패스가 현재 LT 설정과 맞지 않아요. 패스 선택을 정리하거나 LT 설정을 조정하세요.`
       : null,
   });
 }

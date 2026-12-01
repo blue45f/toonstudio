@@ -34,7 +34,7 @@ describe("ProductionActivityWorkspace", () => {
       />,
     );
 
-    expect(screen.getByText("총 8건의 변경이 기록돼 있습니다.")).toBeTruthy();
+    expect(screen.getByText("총 8건의 변경이 기록돼 있어요.")).toBeTruthy();
     expect(screen.getAllByText("강민서 작가").length).toBeGreaterThan(0);
     expect(screen.getAllByText("윤하림 작가").length).toBeGreaterThan(0);
     expect(screen.getByText(/프로젝트 생성/)).toBeTruthy();
@@ -67,7 +67,7 @@ describe("ProductionActivityWorkspace", () => {
       />,
     );
 
-    expect(screen.getByText("기록된 활동이 없습니다")).toBeTruthy();
+    expect(screen.getByText("기록된 활동이 없어요")).toBeTruthy();
   });
 });
 
@@ -102,7 +102,7 @@ describe("ProductionActivityWorkspace 버전·공유 합류", () => {
     await waitFor(() => {
       expect(screen.getByText(/버전 스냅샷 생성/)).toBeTruthy();
     });
-    expect(screen.getByText("총 9건의 활동이 기록돼 있습니다.")).toBeTruthy();
+    expect(screen.getByText("총 9건의 활동이 기록돼 있어요.")).toBeTruthy();
     expect(screen.getByText(/1화 원고 — 검수본 v3/)).toBeTruthy();
     const link = screen.getByRole("link", { name: "버전 보기" });
     expect(link.getAttribute("href")).toBe(VERSION_ENTRY.href);
@@ -123,10 +123,10 @@ describe("ProductionActivityWorkspace 버전·공유 합류", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/버전·공유 활동을 불러오지 못했습니다/)).toBeTruthy();
+      expect(screen.getByText(/버전·공유 활동을 불러오지 못했어요/)).toBeTruthy();
     });
     expect(screen.getByRole("button", { name: "다시 시도" })).toBeTruthy();
-    expect(screen.getByText("총 8건의 변경이 기록돼 있습니다.")).toBeTruthy();
+    expect(screen.getByText("총 8건의 변경이 기록돼 있어요.")).toBeTruthy();
     expect(screen.getByText(/프로젝트 생성/)).toBeTruthy();
   });
 
@@ -143,7 +143,7 @@ describe("ProductionActivityWorkspace 버전·공유 합류", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/일부만 표시합니다/)).toBeTruthy();
+      expect(screen.getByText(/일부만 표시해요/)).toBeTruthy();
     });
     expect(screen.getByText(/버전 스냅샷 생성/)).toBeTruthy();
   });

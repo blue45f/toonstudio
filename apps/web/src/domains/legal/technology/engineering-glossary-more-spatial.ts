@@ -32,11 +32,11 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
       "A structure that nests triangles in boxes within boxes so ‘which triangles does this ray or region touch?’ is answered without testing every one.",
     ),
     analogy: t(
-      "도서관에서 책을 한 권씩 뒤지는 대신 ‘층 → 서가 → 칸’ 순서로 좁혀 가는 것과 같습니다.",
+      "도서관에서 책을 한 권씩 뒤지는 대신 ‘층, 서가, 칸’ 순서로 좁혀 가는 것과 같습니다.",
       "Like narrowing down a library by floor, then shelf, then slot instead of checking every book.",
     ),
     inToonstudio: t(
-      "three-mesh-bvh 0.9.13 위에 예산이 있는 공급자 모듈(studio-three-mesh-bvh-provider.ts: 삼각형 2,000,000·깊이 48·동시 작업 4 등)을 만들어 두었지만, 앱 코드에서 이 모듈을 부르는 곳은 테스트 밖에서 찾지 못했습니다(구현됨·미연결). 다만 불리언 연산 라이브러리 three-bvh-csg 가 three-mesh-bvh 를 안에서 쓰므로 패키지는 CSG Worker 에 들어 있습니다. LT 변환의 1차 경로는 BVH 가 아니라 이미지 기반 Sobel 이며, BVH 는 향후 숨은선 제거 가속 후보로만 기록돼 있습니다.",
+      "three-mesh-bvh 0.9.13 위에 예산이 있는 공급자 모듈(studio-three-mesh-bvh-provider.ts: 삼각형 2,000,000·깊이 48·동시 작업 4 등)을 만들어 두었지만, 앱 코드에서 이 모듈을 부르는 곳은 테스트 밖에서 찾지 못했습니다(구현됨·미연결). 다만 불리언 연산 라이브러리 three-bvh-csg가 three-mesh-bvh를 안에서 쓰므로 패키지는 CSG Worker에 들어 있습니다. LT 변환의 1차 경로는 BVH가 아니라 이미지 기반 Sobel이며, BVH는 향후 숨은선 제거 가속 후보로만 기록돼 있습니다.",
       "A budgeted provider module (studio-three-mesh-bvh-provider.ts: 2,000,000 triangles, depth 48, 4 concurrent operations and so on) exists on top of three-mesh-bvh 0.9.13, but no caller outside tests was found (implemented, not wired). The package itself does ship in the CSG Worker, because the boolean library three-bvh-csg uses it internally. LT conversion's primary path is image-based Sobel, not BVH; BVH is only noted as a future hidden-line speed-up.",
     ),
     chapters: ["web-3d-engine", "web-3d-dcc-pipeline"],
@@ -55,7 +55,7 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
       "Like playing with two lumps of clay: stick them together, cut one out with a cookie cutter, or keep just the overlapping piece.",
     ),
     inToonstudio: t(
-      "manifold-3d 3.5.1 을 감싼 공급자(studio-manifold-mesh-provider.ts)가 union·difference·intersection 을 하며, 입력 삼각형 500,000·출력 1,000,000·출력 128MiB·동시 작업 1개로 제한합니다. 하이브리드 DCC 의 모디파이어 스택과 3D 전문가 도구의 솔리드 합성이 이를 씁니다(studio-solid-boolean-backend.ts). 원본 manifold-3d 의 new Function 호출은 패치로 걷어 unsafe-eval 없이 돕니다.",
+      "manifold-3d 3.5.1을 감싼 공급자(studio-manifold-mesh-provider.ts)가 union, difference, intersection을 하며, 입력 삼각형 500,000·출력 1,000,000·출력 128MiB·동시 작업 1개로 제한합니다. 하이브리드 DCC의 모디파이어 스택과 3D 전문가 도구의 솔리드 합성이 이를 씁니다(studio-solid-boolean-backend.ts). 원본 manifold-3d의 new Function 호출은 패치로 걷어 unsafe-eval 없이 돕니다.",
       "A provider around manifold-3d 3.5.1 (studio-manifold-mesh-provider.ts) performs union, difference and intersection, limited to 500,000 input and 1,000,000 output triangles, 128 MiB of output and one concurrent job. The hybrid DCC modifier stack and the 3D specialist solid compound use it (studio-solid-boolean-backend.ts). A patch removes manifold-3d's new Function call so it runs without unsafe-eval.",
     ),
     chapters: ["precision-geometry", "web-3d-dcc-pipeline"],
@@ -66,7 +66,7 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
     category: "spatial",
     term: t("UV · UV 아틀라스", "UV · UV atlas"),
     definition: t(
-      "UV 는 3D 표면을 평평한 그림판에 펴 놓았을 때의 좌표이고, UV 아틀라스는 여러 조각을 한 장의 그림판에 효율적으로 배치한 것입니다.",
+      "UV는 3D 표면을 평평한 그림판에 펴 놓았을 때의 좌표이고, UV 아틀라스는 여러 조각을 한 장의 그림판에 효율적으로 배치한 것입니다.",
       "UV is the flat coordinate system you get by unfolding a 3D surface onto a sheet; a UV atlas packs many such pieces onto one sheet efficiently.",
     ),
     analogy: t(
@@ -74,7 +74,7 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
       "Like unfolding a box into a net and drawing on it; packing several nets tightly on one sheet saves paper.",
     ),
     inToonstudio: t(
-      "xatlasjs 0.2.0 으로 UV 를 자동 전개하는 공급자(xatlas-uv/studio-xatlas-uv-provider.ts)가 Worker 로 구현돼 있습니다. 다만 xatlas-uv 폴더 밖에서 이 공급자를 부르는 코드는 찾지 못해 ‘구현됨·미연결’ 상태입니다. 발표에서 ‘UV 자동 전개를 제공한다’고 말하지 않습니다.",
+      "xatlasjs 0.2.0으로 UV를 자동 전개하는 공급자(xatlas-uv/studio-xatlas-uv-provider.ts)가 Worker로 구현돼 있습니다. 다만 xatlas-uv 폴더 밖에서 이 공급자를 부르는 코드는 찾지 못해 ‘구현됨·미연결’ 상태입니다. 발표에서 ‘UV 자동 전개를 제공한다’고 말하지 않습니다.",
       "A Worker-based provider (xatlas-uv/studio-xatlas-uv-provider.ts) that auto-unwraps UVs with xatlasjs 0.2.0 is implemented, but no code outside the xatlas-uv folder calls it, so it is ‘implemented, not wired’. The talk does not claim automatic UV unwrapping as a feature.",
     ),
     chapters: ["web-3d-dcc-pipeline", "precision-geometry"],
@@ -85,7 +85,7 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
     category: "spatial",
     term: t("KTX2 · Basis (GPU 텍스처 압축)", "KTX2 · Basis (GPU texture compression)"),
     definition: t(
-      "3D 모델의 텍스처를 작게 압축해 담고, 기기의 GPU 가 이해하는 형식으로 바꿔 쓰는 컨테이너(KTX2)와 압축 방식(Basis)입니다.",
+      "3D 모델의 텍스처를 작게 압축해 담고, 기기의 GPU가 이해하는 형식으로 바꿔 쓰는 컨테이너(KTX2)와 압축 방식(Basis)입니다.",
       "A container (KTX2) and compression scheme (Basis) that stores 3D textures small and converts them into whatever format the device's GPU understands.",
     ),
     analogy: t(
@@ -93,7 +93,7 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
       "Like packing in a travel vacuum bag and unpacking to local standards at the hotel (the device): small to carry, adapted on arrival.",
     ),
     inToonstudio: t(
-      "GLB 의 필수 확장 허용 목록에 KHR_texture_basisu 가 들어 있고(studio-bg3d-meshopt.ts), 변환기를 쓰기 전에 입력 바이트를 검사하는 입장 한도를 둡니다. 변환 입력 64MiB 상한과 SHA-256 으로 인증된 능력만 허용합니다(studio-bg3d-ktx2-transcoder-contract.ts). ktx2-encoder 0.6.0 의 new Function 호출은 패치로 걷었습니다.",
+      "GLB의 필수 확장 허용 목록에 KHR_texture_basisu가 들어 있고(studio-bg3d-meshopt.ts), 변환기를 쓰기 전에 입력 바이트를 검사하는 입장 한도를 둡니다. 변환 입력 64MiB 상한과 SHA-256으로 인증된 능력만 허용합니다(studio-bg3d-ktx2-transcoder-contract.ts). ktx2-encoder 0.6.0의 new Function 호출은 패치로 걷었습니다.",
       "KHR_texture_basisu is on the GLB required-extension allowlist (studio-bg3d-meshopt.ts), and admission limits inspect the bytes before a transcoder may see them: a 64 MiB input cap and a capability attested by SHA-256 (studio-bg3d-ktx2-transcoder-contract.ts). A patch removes the new Function call from ktx2-encoder 0.6.0.",
     ),
     chapters: ["web-3d-dcc-pipeline", "web-3d-engine"],
@@ -112,7 +112,7 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
       "Like filling the gaps in moving boxes and nesting them so the same load fits fewer trucks.",
     ),
     inToonstudio: t(
-      "표준 허용 목록(STUDIO_BG3D_CANONICAL_REQUIRED_GLTF_EXTENSIONS)에는 EXT_meshopt_compression·KHR_mesh_quantization·KHR_texture_basisu·EXT_texture_webp 가 있고 Draco(KHR_draco_mesh_compression)는 없습니다. 디코더는 동적 import 로 3D 작업실에 들어갈 때만 내려받아, 3D를 안 쓰는 사용자는 WASM 비용을 내지 않습니다(studio-bg3d-meshopt.ts).",
+      "표준 허용 목록(STUDIO_BG3D_CANONICAL_REQUIRED_GLTF_EXTENSIONS)에는 EXT_meshopt_compression, KHR_mesh_quantization, KHR_texture_basisu, EXT_texture_webp가 있고 Draco(KHR_draco_mesh_compression)는 없습니다. 디코더는 동적 import로 3D 작업실에 들어갈 때만 내려받아, 3D를 안 쓰는 사용자는 WASM 비용을 내지 않습니다(studio-bg3d-meshopt.ts).",
       "The canonical allowlist (STUDIO_BG3D_CANONICAL_REQUIRED_GLTF_EXTENSIONS) holds EXT_meshopt_compression, KHR_mesh_quantization, KHR_texture_basisu and EXT_texture_webp, and not Draco (KHR_draco_mesh_compression). The decoder is a dynamic import fetched only when the 3D workspace is entered, so users who never use 3D do not pay the WASM cost (studio-bg3d-meshopt.ts).",
     ),
     chapters: ["web-3d-dcc-pipeline", "performance-budget"],
@@ -131,7 +131,7 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
       "Like writing ‘this is glossy plastic’ instead of ‘paint it red’: day or night, the material's nature shows by itself.",
     ),
     inToonstudio: t(
-      "소품 GLB 의 재질은 Three.js MeshStandardMaterial 로 읽습니다. glTF 구조 복제본은 캐시가 가진 재질을 공유하므로, userData.toonspectrum_tintable 이 표시된 재질만 복제해 색을 바꿔 공유 캐시를 오염시키지 않습니다(vrm/studio-vrm-prop-material.ts). 캐릭터는 PBR 이 아니라 MToon 으로 그립니다.",
+      "소품 GLB의 재질은 Three.js MeshStandardMaterial로 읽습니다. glTF 구조 복제본은 캐시가 가진 재질을 공유하므로, userData.toonspectrum_tintable이 표시된 재질만 복제해 색을 바꿔 공유 캐시를 오염시키지 않습니다(vrm/studio-vrm-prop-material.ts). 캐릭터는 PBR이 아니라 MToon으로 그립니다.",
       "Prop GLB materials are read as Three.js MeshStandardMaterial. Structural clones of a glTF share cache-owned materials, so only materials flagged userData.toonspectrum_tintable are cloned before recolouring, keeping the shared cache clean (vrm/studio-vrm-prop-material.ts). Characters are drawn with MToon, not PBR.",
     ),
     chapters: ["web-3d-engine", "threejs-r3f"],
@@ -150,7 +150,7 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
       "Like redrawing a photo on a cel-animation sheet: shadows come in two or three steps, present or not.",
     ),
     inToonstudio: t(
-      "같은 VRM 을 WebGPU 와 WebGL 두 엔진으로 그리면 색이 다릅니다. 번들 VRM 한 개·한 장면 실측에서 합성 최대 차이가 164~169/255 였고, 같은 엔진 두 번은 0이라 원인은 MToon 구현입니다(docs/studio-bg3d-vrm-mtoon-backend-color-divergence-2026-08-29.md). 윤곽 일치만 게이트로 삼고 색은 비교하지 않았던 빈틈을 이 측정이 드러냈습니다.",
+      "같은 VRM을 WebGPU와 WebGL 두 엔진으로 그리면 색이 다릅니다. 번들 VRM 한 개·한 장면 실측에서 합성 최대 차이가 164~169/255 였고, 같은 엔진 두 번은 0이라 원인은 MToon 구현입니다(docs/studio-bg3d-vrm-mtoon-backend-color-divergence-2026-08-29.md). 윤곽 일치만 게이트로 삼고 색은 비교하지 않았던 빈틈을 이 측정이 드러냈습니다.",
       "The same VRM drawn by the WebGPU and WebGL engines comes out in different colours. One bundled VRM in one scene showed a maximum composite difference of 164-169/255 while two runs on the same engine matched exactly, which points at MToon itself (docs/studio-bg3d-vrm-mtoon-backend-color-divergence-2026-08-29.md). The gate had compared silhouettes only, and this measurement exposed that colour had never been checked.",
     ),
     chapters: ["vrm-standard", "web-3d-engine"],
@@ -161,7 +161,7 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
     category: "spatial",
     term: t("휴머노이드 본 (표준 뼈 이름)", "Humanoid bones (standard bone names)"),
     definition: t(
-      "VRM 이 정한 사람 뼈대의 표준 이름 목록(hips, spine, head, leftHand …)입니다. 어떤 캐릭터든 같은 이름으로 포즈를 줄 수 있습니다.",
+      "VRM이 정한 사람 뼈대의 표준 이름 목록(hips, spine, head, leftHand …)입니다. 어떤 캐릭터든 같은 이름으로 포즈를 줄 수 있습니다.",
       "VRM's standard list of human skeleton names (hips, spine, head, leftHand ...), letting any character be posed by the same names.",
     ),
     analogy: t(
@@ -169,7 +169,7 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
       "Like anatomy terms: in any hospital, ‘right elbow’ points to the same place.",
     ),
     inToonstudio: t(
-      "studio-humanoid-bones.ts 의 STUDIO_HUMANOID_BONE_NAMES 가 단일 허용 목록입니다. 저장된 포즈가 임의의 장면 노드 이름을 가리키지 못하게 해, 한 가져오기 도구에 묶이는 일과 신뢰할 수 없는 파일이 엉뚱한 노드를 건드리는 일을 막습니다. 이 덕에 포즈·손발 IK·웹캠 추적이 어떤 VRM 에도 같은 이름으로 적용됩니다.",
+      "studio-humanoid-bones.ts의 STUDIO_HUMANOID_BONE_NAMES가 단일 허용 목록입니다. 저장된 포즈가 임의의 장면 노드 이름을 가리키지 못하게 해, 한 가져오기 도구에 묶이는 일과 신뢰할 수 없는 파일이 엉뚱한 노드를 건드리는 일을 막습니다. 이 덕에 포즈·손발 IK·웹캠 추적이 어떤 VRM에도 같은 이름으로 적용됩니다.",
       "STUDIO_HUMANOID_BONE_NAMES in studio-humanoid-bones.ts is the single allowlist. Saved poses cannot address arbitrary scene-node names, which avoids coupling to one importer and stops untrusted files from touching unrelated nodes. Poses, hand and foot IK and webcam tracking therefore work on any VRM by the same names.",
     ),
     chapters: ["vrm-standard", "web-3d-engine"],
@@ -188,7 +188,7 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
       "Like a window you wear instead of glasses: the window (device) tracks where you are and the app paints the view outside.",
     ),
     inToonstudio: t(
-      "studio-webxr-session.ts 는 기존 Three.js 렌더러를 위한 좁은 세션 권한 모듈로, immersive-ar·immersive-vr 두 모드의 지원 여부(supported / unsupported / unknown)를 먼저 확인합니다. XRSession·참조 공간·프레임은 프로젝트 데이터가 아니므로 문서나 OPFS 에 저장하지 않습니다. 실기기 검증 범위는 코드로 확인하지 못했습니다(미확인).",
+      "studio-webxr-session.ts는 기존 Three.js 렌더러용 좁은 세션 권한 모듈로, immersive-ar·immersive-vr 두 모드의 지원 여부(supported / unsupported / unknown)를 먼저 확인합니다. XRSession·참조 공간·프레임은 프로젝트 데이터가 아니므로 문서나 OPFS에 저장하지 않습니다. 실기기 검증 범위는 코드로 확인하지 못했습니다(미확인).",
       "studio-webxr-session.ts is a narrow session-authority module for the existing Three.js renderer; it first reports support (supported / unsupported / unknown) for immersive-ar and immersive-vr. XRSession, reference spaces and frames are not project data and are never serialized into a document or OPFS. How far real-device verification goes could not be confirmed from code (unconfirmed).",
     ),
     chapters: ["nextgen-web-experiments", "web-3d-engine"],
@@ -198,7 +198,7 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
     category: "spatial",
     term: t("Tiled 맵 (타일맵)", "Tiled map (tilemap)"),
     definition: t(
-      "세계를 같은 크기의 타일 칸으로 나누고 칸마다 어떤 그림 조각을 놓을지 번호로 적어 둔 지도 형식입니다. 무료 지도 편집기 Tiled 의 JSON 이 널리 쓰입니다.",
+      "세계를 같은 크기의 타일 칸으로 나누고 칸마다 어떤 그림 조각을 놓을지 번호로 적어 둔 지도 형식입니다. 무료 지도 편집기 Tiled의 JSON이 널리 쓰입니다.",
       "A map format that divides the world into equal tiles and records, per cell, a number saying which picture piece to place. The JSON of the free editor Tiled is widely used.",
     ),
     analogy: t(
@@ -206,7 +206,7 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
       "Like graph paper with a sticker number in each square: the pictures live on one sticker sheet, the map is just the numbering.",
     ),
     inToonstudio: t(
-      "기본 가상 스튜디오 월드가 Tiled JSON(apps/web/public/assets/virtual-studio/world/default-world.json: orthogonal 640×480칸·칸 크기 2px·레이어 12개)입니다. 타일 번호(gid)는 STUDIO_WORLD_TILE_GID_MASK = 0x0fffffff 로 아래 28비트만 번호로 읽고, 월드를 코드가 아니라 데이터로 적어 둡니다.",
+      "기본 가상 스튜디오 월드가 Tiled JSON(apps/web/public/assets/virtual-studio/world/default-world.json: orthogonal 640×480칸·칸 크기 2px·레이어 12개)입니다. 타일 번호(gid)는 STUDIO_WORLD_TILE_GID_MASK = 0x0fffffff로 아래 28비트만 번호로 읽고, 월드를 코드가 아니라 데이터로 적어 둡니다.",
       "The default virtual-studio world is Tiled JSON (apps/web/public/assets/virtual-studio/world/default-world.json: orthogonal, 640x480 cells, 2 px per cell, 12 layers). A tile id (gid) is read from the low 28 bits via STUDIO_WORLD_TILE_GID_MASK = 0x0fffffff, and the world is written as data rather than code.",
     ),
     chapters: ["virtual-studio-world-authority", "spatial-collaboration-products"],
@@ -225,7 +225,7 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
       "Like a navigator that skips exploring every dead end and tries the promising roads toward the destination first.",
     ),
     inToonstudio: t(
-      "가상 스튜디오에서 클릭한 곳으로 걸어갈 길을 찾습니다(virtual-space/studio-virtual-space-world-pathfinding.ts). 힙(CellHeap)과 gScore·fScore·cameFrom 으로 탐색하고, 한 번에 펼치는 칸을 MAX_EXPANSIONS = 150,000 으로 제한하며 경로 캐시는 2,000개까지 둡니다. 대각선 모서리를 깎지 않도록 여유(CORNER_CLEARANCE_CELLS = 0.5)를 줍니다.",
+      "가상 스튜디오에서 클릭한 곳으로 걸어갈 길을 찾습니다(virtual-space/studio-virtual-space-world-pathfinding.ts). 힙(CellHeap)과 gScore, fScore, cameFrom으로 탐색하고, 한 번에 펼치는 칸을 MAX_EXPANSIONS = 150,000으로 제한하며 경로 캐시는 2,000개까지 둡니다. 대각선 모서리를 깎지 않도록 여유(CORNER_CLEARANCE_CELLS = 0.5)를 줍니다.",
       "In the virtual studio it finds the path to a clicked spot (virtual-space/studio-virtual-space-world-pathfinding.ts). It searches with a heap (CellHeap) and gScore, fScore and cameFrom, caps one search at MAX_EXPANSIONS = 150,000 cells and keeps up to 2,000 cached paths. A clearance margin (CORNER_CLEARANCE_CELLS = 0.5) stops paths from cutting diagonal corners.",
     ),
     chapters: ["virtual-studio-world-authority", "spatial-collaboration-products"],
@@ -244,7 +244,7 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
       "Like an air-conditioner thermostat: on at 26 and off at 24 means it does not click on and off around 25.",
     ),
     inToonstudio: t(
-      "가상 스튜디오의 근처 대화는 120px 안에 300ms 머물러야 들어가고(STUDIO_ACOUSTIC_ENTER_RADIUS/ENTER_MS), 156px 밖에 800ms 있어야 나갑니다(EXIT_RADIUS/EXIT_MS). 경계에서 어정쩡하게 서 있어도 대화가 켜졌다 꺼지지 않습니다(virtual-space/studio-virtual-space-acoustics.ts). 이 숫자는 설계값이며 부하·체감 시험 결과가 아닙니다. 도감 카드 proximity-hysteresis-160-220 의 160/220px 는 화면에 연결되지 않은 별도 설계 상수입니다.",
+      "가상 스튜디오의 근처 대화는 120px 안에 300ms 머물러야 들어가고(STUDIO_ACOUSTIC_ENTER_RADIUS/ENTER_MS), 156px 밖에 800ms 있어야 나갑니다(EXIT_RADIUS/EXIT_MS). 경계에서 어정쩡하게 서 있어도 대화가 켜졌다 꺼지지 않습니다(virtual-space/studio-virtual-space-acoustics.ts). 이 숫자는 설계값이며 부하·체감 시험 결과가 아닙니다. 도감 카드 proximity-hysteresis-160-220의 160/220px는 화면에 연결되지 않은 별도 설계 상수입니다.",
       "Nearby conversation in the virtual studio starts only after staying within 120 px for 300 ms (STUDIO_ACOUSTIC_ENTER_RADIUS/ENTER_MS) and ends only after being beyond 156 px for 800 ms (EXIT_RADIUS/EXIT_MS), so standing on the edge does not toggle the call on and off (virtual-space/studio-virtual-space-acoustics.ts). The numbers are design values, not measured results. The 160/220 px of the atlas card proximity-hysteresis-160-220 is a separate design constant that is not wired to the screen.",
     ),
     chapters: ["virtual-studio-world-authority", "webrtc-media-authority"],
@@ -255,7 +255,7 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
     category: "spatial",
     term: t("B-Rep · 테셀레이션", "B-Rep · tessellation"),
     definition: t(
-      "B-Rep 은 입체를 ‘면·모서리·꼭짓점’의 수학 곡면으로 정확히 기록하는 CAD 방식이고, 테셀레이션은 그 곡면을 화면용 삼각형으로 잘게 쪼개는 일입니다.",
+      "B-Rep은 입체를 ‘면, 모서리, 꼭짓점’의 수학 곡면으로 정확히 기록하는 CAD 방식이고, 테셀레이션은 그 곡면을 화면용 삼각형으로 잘게 쪼개는 일입니다.",
       "B-Rep records a solid exactly as mathematical faces, edges and vertices (the CAD way); tessellation slices those curved faces into triangles for display.",
     ),
     analogy: t(
@@ -263,7 +263,7 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
       "The difference between a sphere's exact formula (B-Rep) and a flat gore map glued onto a globe (tessellation): one is exact, the other is visible and light.",
     ),
     inToonstudio: t(
-      "opencascade.js 1.1.1(OpenCascade, LGPL-2.1)을 별도 WASM 모듈로 동적 로드해 정밀 입체 연산을 합니다(studio-occt-wasm-facade.ts). 스튜디오 셸 번들에는 들어가지 않고 Worker 로 부르며(studio-occt-worker-client.ts), 결과는 삼각형으로 쪼갠 편집 메시와 ‘위상 영수증’(경계 모서리·비다양체 모서리 수)으로 대조합니다.",
+      "opencascade.js 1.1.1(OpenCascade, LGPL-2.1)을 별도 WASM 모듈로 동적 로드해 정밀 입체 연산을 합니다(studio-occt-wasm-facade.ts). 스튜디오 셸 번들에는 들어가지 않고 Worker로 부르며(studio-occt-worker-client.ts), 결과는 삼각형으로 쪼갠 편집 메시와 ‘위상 영수증’(경계 모서리·비다양체 모서리 수)으로 대조합니다.",
       "opencascade.js 1.1.1 (OpenCascade, LGPL-2.1) is loaded dynamically as a separate WASM module for precise solid operations (studio-occt-wasm-facade.ts). It stays out of the studio shell bundle and is called through a Worker (studio-occt-worker-client.ts); results are checked against the tessellated edit mesh with a topology receipt (boundary-edge and non-manifold-edge counts).",
     ),
     chapters: ["precision-geometry", "web-3d-dcc-pipeline"],
@@ -282,7 +282,7 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
       "Like not lighting or painting props hidden behind a stage curtain. Checking coarse regions first lets you skip an entire hidden cluster in one glance.",
     ),
     inToonstudio: t(
-      "crates/studio-wasm64-drawing-core/src/atelier_stage_3d_kernel.rs 의 cull_scene_frustum_and_hiz 가 64×36·5단계 보수적 소프트웨어 Hi-Z 피라미드와 6평면 프러스텀 컬링을 수행하고, prism-spatial-render-engine.ts 가 4종 웹툰 씬의 4~8단계 Hi-Z·LOD 절감 계획(참조 모델)을 계산합니다.",
+      "crates/studio-wasm64-drawing-core/src/atelier_stage_3d_kernel.rs의 cull_scene_frustum_and_hiz가 64×36·5단계 보수적 소프트웨어 Hi-Z 피라미드와 6평면 프러스텀 컬링을 하고, prism-spatial-render-engine.ts가 4종 웹툰 씬의 4~8단계 Hi-Z·LOD 절감 계획(참조 모델)을 계산합니다.",
       "cull_scene_frustum_and_hiz in crates/studio-wasm64-drawing-core/src/atelier_stage_3d_kernel.rs runs 6-plane frustum culling with a 64x36 five-level conservative software Hi-Z pyramid, while prism-spatial-render-engine.ts models 4-to-8-level Hi-Z and LOD reductions across four webtoon scenes as a CPU reference model.",
     ),
     chapters: ["web-3d-engine", "performance-budget"],
@@ -301,7 +301,7 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
       "Like leak-testing a sealed glass bottle before pouring water in: checking every seam as a matched pair catches any gap or triple-joined wall right away.",
     ),
     inToonstudio: t(
-      "편집용 3D 메시는 studio-editable-half-edge-mesh.ts 가 정점·half-edge(next·prev·twin)·면으로 권위를 쥐고 비다양체 모서리를 사전 차단합니다. OpenCascade(studio-occt-wasm-facade.ts)의 B-Rep 결과도 boundaryEdgeCount=0·nonManifoldEdgeCount=0 인 위상 영수증(watertight)을 통과해야 문서에 들어옵니다.",
+      "편집용 3D 메시는 studio-editable-half-edge-mesh.ts가 정점·half-edge(next, prev, twin)·면으로 권위를 쥐고 비다양체 모서리를 사전 차단합니다. OpenCascade(studio-occt-wasm-facade.ts)의 B-Rep 결과도 boundaryEdgeCount=0·nonManifoldEdgeCount=0인 위상 영수증(watertight)을 통과해야 문서에 들어옵니다.",
       "Editable 3D meshes keep geometry authority in studio-editable-half-edge-mesh.ts using vertices, half-edges (next, prev, twin) and faces, blocking non-manifold edges up front. OpenCascade B-Rep results (studio-occt-wasm-facade.ts) must also pass a watertight topology receipt (boundaryEdgeCount=0, nonManifoldEdgeCount=0) before entering the document.",
     ),
     chapters: ["precision-geometry", "web-3d-dcc-pipeline"],
@@ -312,7 +312,7 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
     category: "spatial",
     term: t("WebGPU Compute 스크린스페이스 GI · PCSS · SAH BVH", "WebGPU Compute screen-space GI, PCSS & SAH BVH"),
     definition: t(
-      "네이티브 하드웨어 RT 코어(DXR·Vulkan RT) 대신 브라우저 표준 WebGPU Compute 셰이더와 32B SAH BVH·Hi-Z 컬링으로 소프트 섀도우·간접광·반사를 근사하는 무비용 3D 렌더링 계층입니다.",
+      "네이티브 하드웨어 RT 코어(DXR·Vulkan RT) 대신 브라우저 표준 WebGPU Compute 셰이더와 32B SAH BVH·Hi-Z 컬링으로 소프트 섀도우, 간접광, 반사를 근사하는 무비용 3D 렌더링 계층입니다.",
       "A zero-cost browser 3D layer approximating soft shadows (PCSS), screen-space GI and reflections with standard WebGPU Compute shaders, a 32B SAH BVH and Hi-Z culling rather than native hardware RT cores.",
     ),
     analogy: t(
@@ -320,7 +320,7 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
       "Instead of dedicated hardware ray-tracing rigs, browser GPU compute shaders and Hi-Z visibility maps shade soft shadows and bounce light only where the camera looks.",
     ),
     inToonstudio: t(
-      "이 브랜치의 Rust 32B 12-버킷 SAH BVH(bvh3d_sah_raycast_kernel.rs)·Frustum+Hi-Z 커널·4단계 LOD 인스턴싱·무저장소 절차적 BG3D 기반 위에, 병렬 차세대 3D 트랙의 WebGPU Compute GI·PCSS·FFT 오디오 반응형 셰이더를 단계 통합합니다.",
+      "이 브랜치의 Rust 32B 12-버킷 SAH BVH(bvh3d_sah_raycast_kernel.rs)·Frustum+Hi-Z 커널·4단계 LOD 인스턴싱·무저장소 절차적 BG3D 기반 위에, 병렬 차세대 3D 트랙의 WebGPU Compute GI, PCSS, FFT 오디오 반응형 셰이더를 단계 통합합니다.",
       "Builds on this branch's verified Rust 32B SAH BVH, Frustum+Hi-Z culling, 4-tier LOD instancing and procedural BG3D starter pack, staging parallel WebGPU Compute GI, PCSS and FFT audio-reactive 3D shaders.",
     ),
     chapters: ["web-3d-engine", "nextgen-web-experiments"],
@@ -350,15 +350,15 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
     category: "spatial",
     term: t("3D 메시 자동 힐러 & 3DGS 기수 정렬 · SH 리라이팅", "3D mesh topology healer & 3DGS radix/SH relighting"),
     definition: t(
-      "중복 정점·퇴화면·역법선·구멍을 0결함 수밀 솔리드로 자동 치유하고, 3D Gaussian Splat 의 16/32비트 기수 정렬과 구면조화함수(SH) 시간대·날씨 리라이팅을 로컬로 돌리는 파이프라인입니다.",
+      "중복 정점, 퇴화면, 역법선, 구멍을 0결함 수밀 솔리드로 자동 치유하고, 3D Gaussian Splat의 16/32비트 기수 정렬과 구면조화함수(SH) 시간대·날씨 리라이팅을 로컬로 돌리는 파이프라인입니다.",
       "A local 3D pipeline healing defective meshes to 0-defect watertight solids while running 16/32-bit 3DGS depth radix sorting and spherical-harmonics time-of-day/weather relighting.",
     ),
     analogy: t(
-      "구멍 난 종이 모형을 1ms 만에 말끔히 붙이고, 3D 사진 배경에 새벽·노을·야간 조명과 눈·비 효과만 갈아 끼워 웹툰 톤으로 맞추는 3D 배경 작업실입니다.",
+      "구멍 난 종이 모형을 1ms 만에 말끔히 붙이고, 3D 사진 배경에 새벽, 노을, 야간 조명과 눈·비 효과만 갈아 끼워 웹툰 톤으로 맞추는 3D 배경 작업실입니다.",
       "Like repairing a torn prop in 1 ms and swapping dawn, sunset, night and weather lighting onto a 3DGS backdrop for webtoon NPR.",
     ),
     inToonstudio: t(
-      "mesh-topology-healer.ts(결함 0·수밀 부피 +1.0·1.01ms), WebGpu3dgsSplatSorter(4,096 스플랫 5.57ms), sh-3dgs-relight-weather.ts(새벽·정오·노을·야간 SH L0/L1 + 안개/비/눈)를 검증했습니다.",
+      "mesh-topology-healer.ts(결함 0·수밀 부피 +1.0·1.01ms), WebGpu3dgsSplatSorter(4,096 스플랫 5.57ms), sh-3dgs-relight-weather.ts(새벽, 정오, 노을, 야간 SH L0/L1 + 안개/비/눈)를 검증했습니다.",
       "Verified across mesh-topology-healer.ts (0 defects, +1.0 volume, 1.01 ms), WebGpu3dgsSplatSorter (4,096 splats in 5.57 ms) and sh-3dgs-relight-weather.ts.",
     ),
     chapters: ["web-3d-engine", "virtual-studio-world-authority"],
@@ -396,7 +396,7 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
       "Like shading only the focal spot densely, dispatching 5,000 crowd props in one batch and drawing action motion smears from bone velocity.",
     ),
     inToonstudio: t(
-      "foveated-instancing-and-haptic-brush.ts 가 셰이딩 75.38% 절감·5,000 인스턴스 99.02% 드로우콜 절감(4.74ms)을, camera-pnp-motion-smear.ts 가 본 스미어·방사 집중선 합성을 검증했습니다.",
+      "foveated-instancing-and-haptic-brush.ts가 셰이딩 75.38% 절감·5,000 인스턴스 99.02% 드로우콜 절감(4.74ms)을, camera-pnp-motion-smear.ts가 본 스미어·방사 집중선 합성을 검증했습니다.",
       "foveated-instancing-and-haptic-brush.ts verified 75.38% shading and 99.02% draw-call reduction (4.74 ms for 5,000 instances), paired with bone smear/speedline synthesis.",
     ),
     chapters: ["web-3d-engine", "performance"],

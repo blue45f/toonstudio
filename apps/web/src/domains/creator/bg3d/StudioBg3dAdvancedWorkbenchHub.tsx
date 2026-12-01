@@ -83,23 +83,23 @@ const STUDIO_BG3D_WORKBENCH_TABS: readonly WorkbenchTabMeta[] = Object.freeze([
   { id: "spatial-fx", labelKo: "입체 효과음·말풍선", groupKo: "웹툰 연출" },
   { id: "cut-strip", labelKo: "컷 스트립·연속성", groupKo: "웹툰 연출" },
   { id: "shaper-tooning", labelKo: "셰이퍼·캐릭터 스튜디오", groupKo: "웹툰 연출" },
-  { id: "character-animator", labelKo: "등신대·표정·모션", groupKo: "캐릭터·DCC" },
+  { id: "character-animator", labelKo: "등신대, 표정, 모션", groupKo: "캐릭터·DCC" },
   { id: "cloner", labelKo: "절차적 클로너", groupKo: "캐릭터·DCC" },
   { id: "deformers", labelKo: "디포머·CSG 불리언", groupKo: "캐릭터·DCC" },
   { id: "dynamic-components", labelKo: "다이나믹 컴포넌트", groupKo: "캐릭터·DCC" },
   { id: "spatial-modeler", labelKo: "공간 모델러", groupKo: "캐릭터·DCC" },
-  { id: "dcc-pipeline", labelKo: "DCC·도시·렌즈·품질", groupKo: "캐릭터·DCC" },
-  { id: "vrm-hybrid-dcc", labelKo: "VRM·아바타·하이브리드 DCC", groupKo: "캐릭터·DCC" },
+  { id: "dcc-pipeline", labelKo: "DCC, 도시, 렌즈, 품질", groupKo: "캐릭터·DCC" },
+  { id: "vrm-hybrid-dcc", labelKo: "VRM, 아바타, 하이브리드 DCC", groupKo: "캐릭터·DCC" },
   { id: "place-set-package", labelKo: "장소 세트 예시", groupKo: "세트·XR" },
   { id: "spatial-webtoon", labelKo: "AR·VR 공간 웹툰", groupKo: "세트·XR" },
-  { id: "virtual-space-collab", labelKo: "가상 공간 협업·소셜·미니앱", groupKo: "세트·XR" },
+  { id: "virtual-space-collab", labelKo: "가상 공간 협업, 소셜, 미니앱", groupKo: "세트·XR" },
 ]);
 
 const INITIAL_CUTS: readonly StoryboardCut[] = Object.freeze([
   {
     id: "cut-hub-1",
     cutNumber: 1,
-    title: "1컷 — 학원 복도 롱샷",
+    title: "1컷: 학원 복도 롱샷",
     aspectRatio: "16:9-cinematic",
     cameraPosition: [0, 1.6, 6],
     cameraTarget: [0, 1.4, 0],
@@ -110,7 +110,7 @@ const INITIAL_CUTS: readonly StoryboardCut[] = Object.freeze([
   {
     id: "cut-hub-2",
     cutNumber: 2,
-    title: "2컷 — 주인공 감정 클로즈업",
+    title: "2컷: 주인공 감정 클로즈업",
     aspectRatio: "9:16-vertical-climax",
     cameraPosition: [0, 1.55, 2.4],
     cameraTarget: [0, 1.5, 0],
@@ -250,19 +250,19 @@ export function StudioBg3dAdvancedWorkbenchHub({
 
   const handleInsertScenePrimitives = (primitives: readonly BgPrimitive[], labelKo: string) => {
     if (disabled || !onInsertScenePrimitives || primitives.length === 0) {
-      setLastActionSummary(t("studio.bg3d.workbench.insertion.openScene", "배치하지 못했습니다. 편집 가능한 3D 배경 장면을 열어 주세요."));
+      setLastActionSummary(t("studio.bg3d.workbench.insertion.openScene", "배치하지 못했어요. 편집 가능한 3D 배경 장면을 열어 주세요."));
       return false;
     }
     try {
       if (!onInsertScenePrimitives(primitives, labelKo)) {
-        setLastActionSummary(t("studio.bg3d.workbench.insertion.rejected", "배치하지 못했습니다. 장면의 편집 잠금과 도형 한도를 확인해 주세요."));
+        setLastActionSummary(t("studio.bg3d.workbench.insertion.rejected", "배치하지 못했어요. 장면의 편집 잠금과 도형 한도를 확인해 주세요."));
         return false;
       }
       setInsertedPrimitiveCount((count) => count + primitives.length);
       setLastActionSummary(`${labelKo} · 장면 배치 완료`);
       return true;
     } catch {
-      setLastActionSummary(t("studio.bg3d.workbench.insertion.failed", "장면에 배치하지 못했습니다. 장면 상태를 확인해 주세요."));
+      setLastActionSummary(t("studio.bg3d.workbench.insertion.failed", "장면에 배치하지 못했어요. 장면 상태를 확인해 주세요."));
       return false;
     }
   };
@@ -655,7 +655,7 @@ export function StudioBg3dAdvancedWorkbenchHub({
         {activeTab === "place-set-package" ? (
           <div className="p-3">
             <p role="note" className="mb-3 rounded-lg border border-line bg-panel p-3 text-sm leading-relaxed text-fg-2">
-              {bt("장소 세트 예시 미리보기입니다. 아래 버전과 사용처는 샘플이며 현재 원고의 장면·저장 상태가 아닙니다. 정본 발행과 회차 이동은 연결되어 있지 않습니다.", "This is a sample place-set preview. The versions and usages below are examples, not the current manuscript's scene or save status. Publishing and episode navigation are not connected.")}
+              {bt("장소 세트 예시 미리보기예요. 아래 버전과 사용처는 샘플이며 현재 원고의 장면·저장 상태가 아니에요. 정본 발행과 회차 이동은 연결되어 있지 않아요.", "This is a sample place-set preview. The versions and usages below are examples, not the current manuscript's scene or save status. Publishing and episode navigation are not connected.")}
             </p>
             <StudioBg3dPlaceSetImpactBadge notices={placeSetNotices} acknowledgedIds={acknowledgedNoticeIds} />
             <StudioBg3dPlaceSetPackagePanel

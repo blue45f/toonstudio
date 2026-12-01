@@ -140,7 +140,7 @@ function resolveMode(selectionCount: number): SelectionPromptBarMode {
 
 function modeBadgeText(mode: SelectionPromptBarMode, count: number): string {
   if (mode === "create") return "0개 선택 · 새로 생성";
-  if (mode === "edit") return "1개 선택 · 수정 · 화풍 · 심화 보정";
+  if (mode === "edit") return "1개 선택 · 수정, 화풍, 심화 보정";
   return `${count}개 선택 · 번호순 참조 합성`;
 }
 
@@ -155,7 +155,7 @@ function placeholderForMode(
   if (mode === "edit") {
     return subMode === "restyle"
       ? `"${firstLabel}"의 구도는 유지하고 바꿀 화풍 디테일을 적어 보세요 (선택)`
-      : `"${firstLabel}"에서 고칠 표정·의상·배경을 적어 보세요`;
+      : `"${firstLabel}"에서 고칠 표정, 의상, 배경을 적어 보세요`;
   }
   return "#1 인물을 #2 배경에 자연스럽게 배치해 주세요";
 }

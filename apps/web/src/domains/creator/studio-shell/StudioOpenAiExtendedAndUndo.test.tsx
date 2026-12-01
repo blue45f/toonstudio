@@ -534,7 +534,7 @@ describe("OpenAI 14모드 확장 렌더링·세션 복원·원문 비교·부분
         .toEqual(baselineSuite.storyBeats);
       expect(screen.getByRole("button", { name: "기획 컷 목록에 사본으로 추가" }).getAttribute("disabled")).toBeNull();
       expect(screen.queryByTestId("openai-undo-appended-beats-btn")).toBeNull();
-      expect(screen.getByRole("alert").textContent).toContain("프로젝트 기능 변경 내용을 저장하지 못했습니다");
+      expect(screen.getByRole("alert").textContent).toContain("프로젝트 기능 변경 내용을 저장하지 못했어요");
     }
 
     append();
@@ -565,7 +565,7 @@ describe("OpenAI 14모드 확장 렌더링·세션 복원·원문 비교·부분
       expect(ensureStudioProjectFeatureSuite(window.localStorage, "project-undo-test").storyBeats)
         .toEqual(beforeUndo.storyBeats);
       expect(screen.getByTestId("openai-undo-appended-beats-btn").getAttribute("disabled")).toBeNull();
-      expect(screen.getByRole("alert").textContent).toContain("프로젝트 기능 변경 내용을 저장하지 못했습니다");
+      expect(screen.getByRole("alert").textContent).toContain("프로젝트 기능 변경 내용을 저장하지 못했어요");
     }
 
     undo();

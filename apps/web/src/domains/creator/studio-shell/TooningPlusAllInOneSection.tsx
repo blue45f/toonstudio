@@ -130,7 +130,7 @@ export function TooningPlusAllInOneSection({
     setExportFormat("none");
     setStatusMessage(
       ko
-        ? `'${scenario.labelKo}' 4컷 샘플을 불러왔습니다. 바로 연출과 말풍선을 확인해 보세요.`
+        ? `'${scenario.labelKo}' 4컷 샘플을 불러왔어요. 바로 연출과 말풍선을 확인해 보세요.`
         : `Loaded 4-cut sample "${scenario.labelEn}". Ready to direct and arrange bubbles.`,
     );
   };
@@ -235,7 +235,7 @@ export function TooningPlusAllInOneSection({
     setPlan((prev) => autoArrangeAllPlanCuts(prev));
     setStatusMessage(
       ko
-        ? "모든 컷의 말풍선과 효과음을 인물과 겹치지 않게 다시 배치했습니다."
+        ? "모든 컷의 말풍선과 효과음을 인물과 겹치지 않게 다시 배치했어요."
         : "Re-arranged all speech bubbles and SFX stamps clear of every speaker.",
     );
   };
@@ -258,7 +258,7 @@ export function TooningPlusAllInOneSection({
     onSelectWorkspacePreset?.("storyboard");
     setStatusMessage(
       ko
-        ? `${plan.cuts.length}컷 구성을 2D 스튜디오 작업 보드로 전달했습니다.`
+        ? `${plan.cuts.length}컷 구성을 2D 스튜디오 작업 보드로 전달했어요.`
         : `Delivered ${plan.cuts.length} panels to the 2D Studio storyboard workspace.`,
     );
   };
@@ -269,7 +269,7 @@ export function TooningPlusAllInOneSection({
     }
     setStatusMessage(
       ko
-        ? `${exportFormat === "json" ? "JSON 패킷" : "텍스트 분업표"}을 복사했습니다.`
+        ? `${exportFormat === "json" ? "JSON 패킷" : "텍스트 분업표"}을 복사했어요.`
         : `Copied ${exportFormat === "json" ? "JSON packet" : "text brief"} to clipboard.`,
     );
   };
@@ -291,7 +291,7 @@ export function TooningPlusAllInOneSection({
           </h3>
           <p className="tp-hero-desc [word-break:keep-all]">
             {ko
-              ? "스토리 기획부터 3D 포즈·표정 연출, 스마트 말풍선·효과음, 6단계 팀 분업까지 한 번에 완성합니다."
+              ? "스토리 기획부터 3D 포즈·표정 연출, 스마트 말풍선·효과음, 6단계 팀 분업까지 한 번에 완성해요."
               : "Move smoothly from story planning to 3D pose direction, smart speech bubbles, SFX, and 6-stage team division."}
           </p>
         </div>

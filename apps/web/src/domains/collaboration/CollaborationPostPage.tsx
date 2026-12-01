@@ -91,7 +91,7 @@ function PostContent({ id, userId }: { id: string; userId: string | null }) {
   const publicMetaTitle = shareable ? post?.title ?? bt("구인·의뢰 공고", "Gig post") : bt("구인·의뢰 공고", "Gig post");
   const publicMetaDescription = shareable
     ? shareDescription
-    : bt("웹툰 제작을 함께할 창작자와 작업 의뢰를 찾는 공간입니다.", "A place to find creators and gigs for building webtoons.");
+    : bt("웹툰 제작을 함께할 창작자와 작업 의뢰를 찾는 공간이에요.", "A place to find creators and gigs for building webtoons.");
 
   useDocumentTitle(post ? `${post.title} · ${bt("구인·의뢰", "Gigs")}` : bt("구인·의뢰 공고", "Gig post"));
   useMetaDescription(post ? publicMetaDescription : null);
@@ -127,7 +127,7 @@ function PostContent({ id, userId }: { id: string; userId: string | null }) {
     finally { setBusy(false); }
   };
   async function remove() {
-    if (busy || !globalThis.confirm(bt("공고를 삭제할까요? 되돌릴 수 없으며, 지원서 내용과 연락처도 삭제됩니다.", "Delete this post? This can't be undone, and applications and contacts are deleted too."))) return;
+    if (busy || !globalThis.confirm(bt("공고를 삭제할까요? 되돌릴 수 없으며, 지원서 내용과 연락처도 삭제돼요.", "Delete this post? This can't be undone, and applications and contacts are deleted too."))) return;
     setBusy(true);
     try { await collaborationClient.remove(id); navigate("/collaborate?view=mine"); }
     catch (reason) { setError(await getApiErrorMessage(reason, bt("공고를 삭제하지 못했어요.", "Couldn't delete the post."))); setBusy(false); }
@@ -154,7 +154,7 @@ function PostContent({ id, userId }: { id: string; userId: string | null }) {
           <h1 className="mt-5 break-words text-2xl font-bold leading-snug text-fg sm:text-4xl">{post.title}</h1>
           <p className="mt-5 text-2xl font-bold text-accent">{collaborationBudget(post)}</p>
           <p className="mt-4 text-sm text-fg-3"><Link href={`/u/${encodeURIComponent(post.author.id)}`} className="font-semibold text-fg-2 underline-offset-4 hover:text-accent hover:underline">{post.author.name}</Link> · {new Date(post.createdAt).toLocaleDateString("ko-KR")} {bt("등록", "posted")}</p>
-          {post.hidden && <div className="mt-4"><CollabNotice error>{bt("운영자가 비공개 처리한 공고입니다. 공개 목록에는 나타나지 않으며 새 지원을 받지 않아요.", "This post was hidden by a moderator. It doesn't appear in public lists and takes no new applications.")}</CollabNotice></div>}
+          {post.hidden && <div className="mt-4"><CollabNotice error>{bt("운영자가 비공개 처리한 공고예요. 공개 목록에는 나타나지 않으며 새 지원을 받지 않아요.", "This post was hidden by a moderator. It doesn't appear in public lists and takes no new applications.")}</CollabNotice></div>}
         </header>
         {userId ? <HiringPostPanel key={`${id}:${reload}`} postId={id} postVersion={post.version} canManage={data.canManage} /> : <HiringPublicPositions postId={id} />}
         {[
@@ -170,7 +170,7 @@ function PostContent({ id, userId }: { id: string; userId: string | null }) {
         {userId && <ReportForm id={id} busy={busy} act={act} />}
       </div>
       <aside className="min-w-0 space-y-5">
-        <section className="rounded-2xl border border-line bg-panel p-5"><h2 className="font-bold text-fg">{bt("협업 조건 한눈에", "Terms at a glance")}</h2>
+        <section className="rounded-2xl border border-line bg-panel p-5"><h2 className="font-bold text-fg">{bt("협업 조건 요약", "Terms at a glance")}</h2>
           <dl className="mt-4 space-y-4 text-sm">
             <div><dt className="text-fg-3">{bt("보수 방식", "Pay model")}</dt><dd className="mt-1 font-semibold text-fg">{label(COLLABORATION_PAY[post.payType])}</dd></div>
             <div><dt className="text-fg-3">{bt("작업 방식", "Work mode")}</dt><dd className="mt-1 text-fg">{label(COLLABORATION_MODES[post.workMode])}{post.details.location ? ` · ${post.details.location}` : ""}</dd></div>

@@ -119,7 +119,7 @@ describe("UV 작업공간 편집", () => {
     expect(() => workspaceTransformUvIslands(original, selection, { kind: "translate", value: { x: Infinity, y: 0 } })).toThrow(/유한/u);
     expect(() => workspaceTransformUvIslands(original, selection, { kind: "translate", value: { x: 1e40, y: 0 } })).toThrow(/Float32/u);
     const changed = translated(original).workspace;
-    expect(() => workspaceTransformUvIslands(changed, selection, { kind: "rotate", angleRad: 1 })).toThrow(/다릅니다/u);
+    expect(() => workspaceTransformUvIslands(changed, selection, { kind: "rotate", angleRad: 1 })).toThrow(/달라요/u);
     expect(() => createStudioHybridDccUvSelection(original, [999])).toThrow(/없는/u);
     expect(JSON.stringify(original.session.state)).toBe(saved);
   });
@@ -128,15 +128,15 @@ describe("UV 작업공간 편집", () => {
     const original = workspaceUnwrapUvActive(cube());
     const selection = createStudioHybridDccUvSelection(original, [0]);
     const other = workspaceUnwrapUvActive(workspaceAddUnitCube(original, "other"));
-    expect(() => workspaceTransformUvIslands(other, selection, { kind: "rotate", angleRad: 1 })).toThrow(/다릅니다/u);
+    expect(() => workspaceTransformUvIslands(other, selection, { kind: "rotate", angleRad: 1 })).toThrow(/달라요/u);
     const imported = decodeStudioHybridDccWorkfile(encodeStudioHybridDccWorkfile(original), { documentId: "new-doc" });
-    expect(() => workspaceTransformUvIslands(imported, selection, { kind: "rotate", angleRad: 1 })).toThrow(/다릅니다/u);
+    expect(() => workspaceTransformUvIslands(imported, selection, { kind: "rotate", angleRad: 1 })).toThrow(/달라요/u);
     const topologyChanged = workspaceExtrudeActive(original, 0.2);
     const changedMesh = mesh(topologyChanged);
     expect(changedMesh.uvLayer).toBeDefined();
     expect(changedMesh.uvLayer!.topologyHash).not.toBe(mesh(original).uvLayer!.topologyHash);
     expect(changedMesh.uvLayer!.corners).toHaveLength(changedMesh.halfEdges.length);
-    expect(() => workspaceTransformUvIslands(topologyChanged, selection, { kind: "rotate", angleRad: 1 })).toThrow(/다릅니다/u);
+    expect(() => workspaceTransformUvIslands(topologyChanged, selection, { kind: "rotate", angleRad: 1 })).toThrow(/달라요/u);
   });
 
   it("3D 위치 편집은 코너 UV를 보존하며 old UV selection fence는 새 geometry revision을 거부한다", () => {
@@ -149,7 +149,7 @@ describe("UV 작업공간 편집", () => {
     const moved = workspaceTransformComponents(original, selected.value, { kind: "translate", value: { x: 3, y: 2, z: 1 } }).workspace;
     expect(mesh(moved).uvLayer).toBe(mesh(original).uvLayer);
     expect(model(moved).uvHash).toBe(model(original).uvHash);
-    expect(() => workspaceTransformUvIslands(moved, createStudioHybridDccUvSelection(original, [0]), { kind: "rotate", angleRad: 1 })).toThrow(/다릅니다/u);
+    expect(() => workspaceTransformUvIslands(moved, createStudioHybridDccUvSelection(original, [0]), { kind: "rotate", angleRad: 1 })).toThrow(/달라요/u);
   });
 
   it("UV를 포함한 snapshot에 과거 무UV fingerprint나 다른 UVhash를 붙여 복원할 수 없다", () => {

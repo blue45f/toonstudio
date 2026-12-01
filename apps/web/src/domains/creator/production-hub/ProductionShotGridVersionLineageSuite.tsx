@@ -79,11 +79,11 @@ export function ProductionShotGridVersionLineageSuite() {
   const handleStatusChange = (versionId: string, nextStatus: ShotGridStatusCode) => {
     const result = transitionShotGridVersionStatus(versions, versionId, nextStatus);
     if (!result.updated) {
-      setStatusFeedback("최종 마감(FIN) 상태인 버전은 잠겨 있어 상태를 되돌릴 수 없습니다.");
+      setStatusFeedback("최종 마감(FIN) 상태인 버전은 잠겨 있어 상태를 되돌릴 수 없어요.");
       return;
     }
     setVersions(result.versions);
-    setStatusFeedback(`버전 상태를 '${SHOTGRID_STATUS_META[nextStatus].labelKo}'(으)로 변경했습니다.`);
+    setStatusFeedback(`버전 상태를 '${SHOTGRID_STATUS_META[nextStatus].labelKo}'(으)로 변경했어요.`);
   };
 
   const handleAppendVersion = () => {
@@ -131,7 +131,7 @@ export function ProductionShotGridVersionLineageSuite() {
     setVersions((prev) => [...prev, created]);
     setBeforeVersionId(latest.id);
     setAfterVersionId(nextId);
-    setStatusFeedback(`${nextCode} 버전을 등록하고 수정 전(${latest.versionCode}) ↔ 수정 후(${nextCode}) 비교로 전환했습니다.`);
+    setStatusFeedback(`${nextCode} 버전을 등록하고 수정 전(${latest.versionCode}) ↔ 수정 후(${nextCode}) 비교로 전환했어요.`);
   };
 
   return (
@@ -149,7 +149,7 @@ export function ProductionShotGridVersionLineageSuite() {
             원고 버전 계보(v001→v00N) · 수정 전(Before) ↔ 수정 후(After) 컷별 히스토리 추적기
           </h3>
           <p style={{ margin: "0.2rem 0 0", fontSize: "0.78rem", color: "#475569" }}>
-            노블코믹스·대형 스튜디오 공정별로 수정 전 원고와 수정 후 원고의 컷 단위 색차(ΔE), 픽셀 변경률, PD 리테이크 반영 여부 및 원본 파일(.clip/.psd/.skp) 의존성을 추적합니다.
+            노블코믹스·대형 스튜디오 공정별로 수정 전 원고와 수정 후 원고의 컷 단위 색차(ΔE), 픽셀 변경률, PD 리테이크 반영 여부 및 원본 파일(.clip/.psd/.skp) 의존성을 추적해요.
           </p>
         </div>
 
@@ -184,7 +184,7 @@ export function ProductionShotGridVersionLineageSuite() {
             <input
               type="search"
               aria-label="ShotGrid 버전 히스토리 검색"
-              placeholder="버전·작가·수정 내역 검색"
+              placeholder="버전, 작가, 수정 내역 검색"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               style={{ ...INPUT_STYLE, marginLeft: 6 }}
@@ -393,7 +393,7 @@ export function ProductionShotGridVersionLineageSuite() {
 
           <div style={BOX_STYLE}>
             <h4 style={{ margin: 0, fontSize: "0.84rem", fontWeight: 800, color: "#0f172a" }}>
-              PublishedFile 원본 에셋(.clip/.psd/.skp) 업스트림·다운스트림 의존성 추적
+              PublishedFile 원본 소재(.clip/.psd/.skp) 업스트림·다운스트림 의존성 추적
             </h4>
             <select
               aria-label="PublishedFile 기준 원본 파일 선택"

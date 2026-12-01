@@ -226,7 +226,7 @@ export function StudioRea15PlatformsWorkbenchPanel({
       } else if (activeTab === "sketchup-blender-petalica-magma-recraft") {
         const res = await runSketchupBlenderPetalicaMagmaRecraftStudioAssist(assistInput);
         setSketchupStudioEnv(res);
-        onAppendDirectionLine(`[공간 모델러·Blender·Petalica·Magma·Recraft (${res.modelUsed})] ${res.report.hybridStudioExecutiveSummaryKo}`);
+        onAppendDirectionLine(`[공간 모델러, Blender, Petalica, Magma, Recraft (${res.modelUsed})] ${res.report.hybridStudioExecutiveSummaryKo}`);
       } else if (activeTab === "tapas-tappytoon-ridi-postype-sudowrite-novelcrafter") {
         const res = await runTapasTappytoonRidiPostypeSudowriteNovelcrafterAssist(assistInput);
         setTapasCodexEnv(res);
@@ -234,7 +234,7 @@ export function StudioRea15PlatformsWorkbenchPanel({
       } else {
         const res = await runMixamoMarvelousCoolorsNoonnuBlambotToonboomEagleAssist(assistInput);
         setMixamoToonboomEnv(res);
-        onAppendDirectionLine(`[Mixamo·Marvelous·Coolors·눈누·Blambot·ToonBoom·Eagle (${res.modelUsed})] ${res.report.productionPipelineSummaryKo}`);
+        onAppendDirectionLine(`[Mixamo, Marvelous, Coolors, 눈누, Blambot, ToonBoom, Eagle (${res.modelUsed})] ${res.report.productionPipelineSummaryKo}`);
       }
     } finally {
       setIsRunning(false);
@@ -251,7 +251,7 @@ export function StudioRea15PlatformsWorkbenchPanel({
         <div className="flex items-center gap-1.5">
           <Palette className="size-3.5 text-accent" aria-hidden="true" />
           <span className="font-bold text-fg">
-            Phase 7 · 100대 웹툰·스토리보드·3D·드로잉·오디오·무빙툰·출판·식자·애니메이션 AI 플랫폼 전수 REA UI/UX 디자인 토큰 & 16대 AI 워크벤치
+            Phase 7 · 100대 웹툰, 스토리보드, 3D, 드로잉, 오디오, 무빙툰, 출판, 식자, 애니메이션 AI 플랫폼 전수 REA UI/UX 디자인 토큰 & 16대 AI 워크벤치
           </span>
           <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[0.54rem] font-semibold text-accent">
             100개 플랫폼 · 102 브라우저 캡처 · 205만+ AST 노드 검증

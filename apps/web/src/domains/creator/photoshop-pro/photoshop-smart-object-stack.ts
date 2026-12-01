@@ -92,7 +92,7 @@ export const SMART_FILTER_CATALOG_LABELS: Readonly<Partial<Record<StudioAdjustme
 export const PHOTOSHOP_SMART_FILTER_RECIPES: readonly SmartFilterRecipePreset[] = Object.freeze<readonly SmartFilterRecipePreset[]>([
   {
     id: "webtoon-crisp-finish", label: "웹툰 인물 선명 마무리",
-    description: "윤곽을 또렷하게 살리고 어두운 음영만 자연스럽게 밝혀 줍니다.",
+    description: "윤곽을 또렷하게 살리고 어두운 음영만 자연스럽게 밝혀 줘요.",
     entries: [
       { engine: "high-pass", label: "질감·윤곽 강조", opacity: 0.45, blendMode: "overlay", params: { radius: 2 } },
       { engine: "shadow-highlight", label: "어두운 곳·밝은 곳 살리기", opacity: 0.7, blendMode: "normal", params: { shadows: 24, highlights: 12 } },
@@ -100,7 +100,7 @@ export const PHOTOSHOP_SMART_FILTER_RECIPES: readonly SmartFilterRecipePreset[] 
   },
   {
     id: "dreamy-orton-glow", label: "몽환적 소프트 빛 번짐",
-    description: "부드러운 흐림을 밝게 겹쳐 로맨스 컷의 포근한 빛을 만듭니다.",
+    description: "부드러운 흐림을 밝게 겹쳐 로맨스 컷의 포근한 빛을 만들어요.",
     entries: [
       { engine: "gaussian-blur", label: "부드러운 흐림", opacity: 0.42, blendMode: "screen", params: { radius: 4 } },
       { engine: "brightness-contrast", label: "밝기·대비 보정", opacity: 0.65, blendMode: "soft-light", params: { brightness: 0.08, contrast: 14 } },
@@ -108,7 +108,7 @@ export const PHOTOSHOP_SMART_FILTER_RECIPES: readonly SmartFilterRecipePreset[] 
   },
   {
     id: "vintage-film-mood", label: "회상 장면 필름 스냅",
-    description: "따뜻한 색감에 미세한 필름 입자를 원본 손상 없이 얹습니다.",
+    description: "따뜻한 색감에 미세한 필름 입자를 원본 손상 없이 얹어요.",
     entries: [
       { engine: "sepia", label: "따뜻한 회상 톤", opacity: 0.5, blendMode: "color", params: {} },
       { engine: "noise", label: "필름 입자 더하기", opacity: 0.35, blendMode: "soft-light", params: { amount: 18, seed: 2026 } },

@@ -33,7 +33,7 @@ const FRONT_BACK_ALIGNMENT: ArchitectureGuideSection = {
       "Each unit passes an SHA gate, and the arrived bundle sifts out a mismatch with the server by precache hash and protocol version.",
     ),
     alt: t(
-      "운영자가 승인한 SHA 를 먼저 DB 워크플로에 넣으면 main 의 조상인지 확인하고 원장에 체크섬과 SHA 를 남깁니다. 다음으로 Core API 를 손으로 올리고 origin 검증 스크립트가 live·ready 응답 계약을 확인합니다. 마지막으로 같은 SHA 로 정적 웹을 배포하면 스크립트가 규칙 검사와 빌드와 sw.js 점검을 하고 새 번들을 보냅니다. 번들의 새 버전 표지는 SHA 가 아니라 프리캐시 목록의 해시(buildId)이며, 서버는 다른 프로토콜 버전의 실시간 메시지를 거절합니다.",
+      "운영자가 승인한 SHA를 먼저 DB 워크플로에 넣으면 main의 조상인지 확인하고 원장에 체크섬과 SHA를 남깁니다. 다음으로 Core API를 손으로 올리고 origin 검증 스크립트가 live·ready 응답 계약을 확인합니다. 마지막으로 같은 SHA로 정적 웹을 배포하면 스크립트가 규칙 검사와 빌드와 sw.js 점검을 하고 새 번들을 보냅니다. 번들의 새 버전 표지는 SHA가 아니라 프리캐시 목록의 해시(buildId)이며, 서버는 다른 프로토콜 버전의 실시간 메시지를 거절합니다.",
       "The operator enters the approved SHA into the DB workflow first, which checks that it is an ancestor of main and keeps the checksum and SHA in the ledger. Next the Core API is deployed by hand and an origin script checks the live and ready reply contract. Last, deploying the static site with the same SHA makes the script run the rules check, build and sw.js check, then ship the new bundle. The bundle's new-version marker is a hash of the precache list (buildId), not the SHA, and the server refuses realtime messages of another protocol version.",
     ),
     actors: [
@@ -48,7 +48,7 @@ const FRONT_BACK_ALIGNMENT: ArchitectureGuideSection = {
       {
         from: "db",
         to: "db",
-        label: t("체크섬·SHA 를 원장에 기록", "ledger keeps checksum, SHA"),
+        label: t("체크섬·SHA를 원장에 기록", "ledger keeps checksum, SHA"),
         note: t("구조·권한 검증이 끝나야 다음", "next only after verification"),
       },
       { from: "op", to: "api", label: t("Render 수동 배포", "manual Render deploy"), note: t("autoDeployTrigger 꺼짐", "autoDeployTrigger is off") },
@@ -61,7 +61,7 @@ const FRONT_BACK_ALIGNMENT: ArchitectureGuideSection = {
       {
         from: "op",
         to: "web",
-        label: t("같은 SHA 로 production 배포", "production deploy, same SHA"),
+        label: t("같은 SHA로 production 배포", "production deploy, same SHA"),
         note: t("승인 문구·40자리·main·깨끗한 트리·HEAD", "phrase, 40 chars, main, clean, HEAD"),
       },
       { from: "web", to: "web", label: t("규칙 --check · 빌드 · sw.js 점검", "rules --check, build, sw.js check"), note: t("어긋나면 배포 중단", "a mismatch stops the deploy") },
@@ -70,7 +70,7 @@ const FRONT_BACK_ALIGNMENT: ArchitectureGuideSection = {
         to: "tab",
         label: t("새 HTML · sw.js", "new HTML + sw.js"),
         style: "dashed",
-        note: t("buildId 는 프리캐시 목록 해시, SHA 아님", "buildId hashes the precache list, not the SHA"),
+        note: t("buildId는 프리캐시 목록 해시, SHA 아님", "buildId hashes the precache list, not the SHA"),
       },
       { from: "tab", to: "api", label: t("저장 요청 + CSRF 헤더", "save request + CSRF header"), note: t("헤더 이름은 contracts 한 파일", "header name from one contracts file") },
       {
@@ -84,25 +84,25 @@ const FRONT_BACK_ALIGNMENT: ArchitectureGuideSection = {
         to: "tab",
         label: t("다른 버전이면 거절", "another version is refused"),
         style: "dashed",
-        note: t("z.literal(8) · 서버는 자기 SHA 를 답하지 않음", "z.literal(8); the server never states its SHA"),
+        note: t("z.literal(8) · 서버는 자기 SHA를 답하지 않음", "z.literal(8); the server never states its SHA"),
       },
     ],
   },
   steps: [
     t(
-      "운영자가 승인한 main SHA 하나로 DB → Core API → 정적 웹 순서를 정하고, 단위마다 같은 SHA 를 씁니다.",
+      "운영자가 승인한 main SHA 하나로 DB → Core API → 정적 웹 순서를 정하고, 단위마다 같은 SHA를 씁니다.",
       "One approved main SHA sets the order database, Core API, static site, and every unit uses that same SHA.",
     ),
     t(
-      "DB 워크플로는 SHA 가 main 의 조상인지 확인하고, SQL 체크섬과 SHA 를 원장에 남깁니다.",
+      "DB 워크플로는 SHA가 main의 조상인지 확인하고, SQL 체크섬과 SHA를 원장에 남깁니다.",
       "The DB workflow checks that the SHA is an ancestor of main and keeps the SQL checksum and the SHA in the ledger.",
     ),
     t(
-      "Core API 를 올린 뒤 verify:render-core-origin 이 live·ready 응답 계약을 확인해야 화면을 올립니다.",
+      "Core API를 올린 뒤 verify:render-core-origin이 live·ready 응답 계약을 확인해야 화면을 올립니다.",
       "After the Core API is up, verify:render-core-origin must confirm the live and ready reply contract before the screen ships.",
     ),
     t(
-      "정적 웹 스크립트는 HEAD 가 승인 SHA 와 같을 때만 규칙 검사·빌드·sw.js 점검·배포를 돌립니다.",
+      "정적 웹 스크립트는 HEAD가 승인 SHA와 같을 때만 규칙 검사, 빌드, sw.js 점검·배포를 돌립니다.",
       "The static-site script runs the rules check, build, sw.js check and deploy only when HEAD equals the approved SHA.",
     ),
     t(
@@ -120,11 +120,11 @@ const FRONT_BACK_ALIGNMENT: ArchitectureGuideSection = {
       "The screen (front end) and the server (back end) are built and shipped separately. If they see code from different moments, the screen may send a name the server no longer expects, or a file the screen looks for may be gone. So the promise of the same commit (the SHA) is the baseline, and code, not human memory, checks at each step that the promise holds.",
     ),
     t(
-      "SHA(커밋의 40자리 지문) 관문은 코드로 세 곳에 있습니다. 정적 웹 배포 스크립트는 승인 문구, 소문자 40자리 SHA, main 브랜치, 깨끗한 작업 트리, HEAD 일치를 모두 요구하고, DB 워크플로는 release_sha 가 main 의 조상인지 확인한 뒤 원장에 남기며, 수동 컨테이너 워크플로는 이미지 태그에 SHA 를 새깁니다. 서버와 화면 사이의 약속은 packages/contracts 와 프로토콜 버전 문이 맡고, 화면 쪽 새 버전 표지는 프리캐시 목록 해시 buildId 와 해시 이름 파일이 맡습니다.",
+      "SHA(커밋의 40자리 지문) 관문은 코드로 세 곳에 있습니다. 정적 웹 배포 스크립트는 승인 문구, 소문자 40자리 SHA, main 브랜치, 깨끗한 작업 트리, HEAD 일치를 모두 요구하고, DB 워크플로는 release_sha가 main의 조상인지 확인한 뒤 원장에 남기며, 수동 컨테이너 워크플로는 이미지 태그에 SHA를 새깁니다. 서버와 화면 사이의 약속은 packages/contracts와 프로토콜 버전 문이 맡고, 화면 쪽 새 버전 표지는 프리캐시 목록 해시 buildId와 해시 이름 파일이 맡습니다.",
       "The SHA (a 40-character fingerprint of a commit) gate sits in code in three places. The static deploy script demands the approval phrase, a lowercase 40-character SHA, the main branch, a clean worktree and HEAD equal to the SHA, the DB workflow checks that release_sha is an ancestor of main before keeping it in the ledger, and the manual container workflow stamps the SHA into the image tag. The promise between server and screen is carried by packages/contracts and a protocol-version gate, and the screen's new-version marker is carried by a precache-list-hash buildId and hashed file names.",
     ),
     t(
-      "다만 SHA 가 번들이나 서버 응답에 새겨져 있지는 않습니다. 운영 사이트에서 '지금 어느 커밋인가'는 코드로 읽을 수 없고 릴리스 기록과 대시보드로 확인해야 합니다. 배포 순서도 사람이 따르는 절차라 어기면 막는 코드는 없고, 정적 웹은 CI 의 dist 가 아니라 운영자 환경에서 다시 빌드합니다. 빌드 때 SHA 를 번들과 헬스 응답에 넣는 방법은 흔한 대안이지만 지금은 설계 후보일 뿐입니다.",
+      "다만 SHA가 번들이나 서버 응답에 새겨져 있지는 않습니다. 운영 사이트에서 '지금 어느 커밋인가'는 코드로 읽을 수 없고 릴리스 기록과 대시보드로 확인해야 합니다. 배포 순서도 사람이 따르는 절차라 어기면 막는 코드는 없고, 정적 웹은 CI의 dist가 아니라 운영자 환경에서 다시 빌드합니다. 빌드 때 SHA를 번들과 헬스 응답에 넣는 방법은 흔한 대안이지만 지금은 설계 후보일 뿐입니다.",
       "However, the SHA is not stamped into the bundle or the server replies. Which commit is live on the production site cannot be read from the code and has to be checked in the release record and the dashboards. The release order is a procedure people follow and no code blocks a wrong order, and the static site is rebuilt in the operator's environment rather than taken from CI's dist. Stamping the SHA into the bundle and the health reply at build time is a common alternative, but today it is only a design candidate.",
     ),
   ],
@@ -132,7 +132,7 @@ const FRONT_BACK_ALIGNMENT: ArchitectureGuideSection = {
     {
       what: t("정적 웹 SHA 승인 문", "The SHA approval gate for the static site"),
       role: t(
-        "production 배포는 승인 문구·40자리 SHA·main·깨끗한 트리·HEAD 일치를 모두 통과해야 검사와 배포가 시작됩니다.",
+        "production 배포는 승인 문구·40자리 SHA, main, 깨끗한 트리·HEAD 일치를 모두 통과해야 검사와 배포가 시작됩니다.",
         "A production deploy starts its checks and release only after the approval phrase, a 40-character SHA, main, a clean tree and HEAD equal to the SHA all pass.",
       ),
       paths: ["scripts/deploy-cloudflare-static.mjs", "scripts/deploy-cloudflare-static.test.mjs"],
@@ -140,7 +140,7 @@ const FRONT_BACK_ALIGNMENT: ArchitectureGuideSection = {
     {
       what: t("DB 원장과 이미지의 SHA 기록", "SHA records in the DB ledger and the image"),
       role: t(
-        "DB 워크플로는 SHA 가 main 의 조상인지 보고 원장에 남기고, 컨테이너 워크플로는 이미지 태그에 SHA 를 새깁니다.",
+        "DB 워크플로는 SHA가 main의 조상인지 보고 원장에 남기고, 컨테이너 워크플로는 이미지 태그에 SHA를 새깁니다.",
         "The DB workflow checks that the SHA is an ancestor of main and keeps it in the ledger, and the container workflow stamps the SHA into the image tag.",
       ),
       paths: [
@@ -165,7 +165,7 @@ const FRONT_BACK_ALIGNMENT: ArchitectureGuideSection = {
     {
       what: t("Core API origin 검증", "Core API origin verification"),
       role: t(
-        "배포한 API 가 live·ready 응답 계약대로인지, 리다이렉트와 Vercel 흔적이 없는지 화면을 올리기 전 절차로 확인합니다.",
+        "배포한 API가 live·ready 응답 계약대로인지, 리다이렉트와 Vercel 흔적이 없는지 화면을 올리기 전 절차로 확인합니다.",
         "Before the screen ships, a step confirms that the deployed API follows the live and ready contract, with no redirects or Vercel traces.",
       ),
       paths: ["scripts/verify-render-core-origin.mjs", ".github/workflows/production-readiness.yml"],
@@ -173,7 +173,7 @@ const FRONT_BACK_ALIGNMENT: ArchitectureGuideSection = {
     {
       what: t("공유 계약과 버전 문", "Shared contract and version gate"),
       role: t(
-        "CSRF 헤더 이름은 contracts 한 파일에서, CRDT 프로토콜 8은 웹·API 상수와 통합 시험과 서버의 z.literal 로 맞춥니다.",
+        "CSRF 헤더 이름은 contracts 한 파일에서, CRDT 프로토콜 8은 웹·API 상수와 통합 시험과 서버의 z.literal로 맞춥니다.",
         "The CSRF header name comes from one contracts file, and CRDT protocol 8 is aligned by web and API constants, an integration test and the server's z.literal.",
       ),
       paths: [
@@ -186,13 +186,13 @@ const FRONT_BACK_ALIGNMENT: ArchitectureGuideSection = {
   ],
   decisions: [
     {
-      choice: t("승인 SHA 로 관문을 열고 번들엔 새기지 않음", "Open gates with the approved SHA, not stamp it into the bundle"),
+      choice: t("승인 SHA로 관문을 열고 번들엔 새기지 않음", "Open gates with the approved SHA, not stamp it into the bundle"),
       because: t(
-        "buildId 를 프리캐시 내용에서 뽑으므로 내용이 같으면 같고, 바뀐 것이 없는 재빌드가 같은 서비스 워커를 다시 설치시키지 않습니다.",
+        "buildId를 프리캐시 내용에서 뽑으므로 내용이 같으면 같고, 바뀐 것이 없는 재빌드가 같은 서비스 워커를 다시 설치시키지 않습니다.",
         "The buildId comes from the precache content, so identical content gives an identical buildId and a rebuild with no change does not make browsers reinstall the same service worker.",
       ),
       cost: t(
-        "SHA 를 번들에 넣지 않은 이유를 적은 문서는 찾지 못했고, 지금 운영이 어느 커밋인지 코드로 읽을 수 없습니다.",
+        "SHA를 번들에 넣지 않은 이유를 적은 문서는 찾지 못했고, 지금 운영이 어느 커밋인지 코드로 읽을 수 없습니다.",
         "No document explaining why the SHA is not stamped into the bundle was found, and which commit is live cannot be read from code.",
       ),
     },
@@ -203,7 +203,7 @@ const FRONT_BACK_ALIGNMENT: ArchitectureGuideSection = {
         "One file imported by both sides cannot drift, tests compare the copies, and the server refuses realtime messages of another version.",
       ),
       cost: t(
-        "교차 시험이 없는 복사본은 리뷰에 의존하고, 일반 HTTP API 에는 클라이언트 버전을 확인하는 장치를 찾지 못했습니다.",
+        "교차 시험이 없는 복사본은 리뷰에 의존하고, 일반 HTTP API에는 클라이언트 버전을 확인하는 장치를 찾지 못했습니다.",
         "Copies without a cross test rely on review, and no client-version check was found for the ordinary HTTP API.",
       ),
     },
@@ -214,29 +214,29 @@ const FRONT_BACK_ALIGNMENT: ArchitectureGuideSection = {
         "An additive-only database change keeps working with old tabs and old server binaries still around.",
       ),
       cost: t(
-        "두 번 나눠 내는 순서는 문서 정책이며 코드가 강제하지 않고, DB 는 자동으로 되돌리지 않습니다.",
+        "두 번 나눠 내는 순서는 문서 정책이며 코드가 강제하지 않고, DB는 자동으로 되돌리지 않습니다.",
         "The two-part order is a documented policy that code does not enforce, and the database is not rolled back automatically.",
       ),
     },
   ],
   pitfall: t(
-    "'프런트와 백엔드가 같은 SHA 로 묶여 있다'고 말하지 마세요. 같은 승인 SHA 를 쓰는 것은 절차이고, 번들과 API 응답은 SHA 를 말하지 않습니다. 운영의 현재 SHA 와 대시보드는 열람하지 않았습니다.",
+    "'프런트와 백엔드가 같은 SHA로 묶여 있다'고 말하면 안 됩니다. 같은 승인 SHA를 쓰는 것은 절차이고, 번들과 API 응답은 SHA를 말하지 않습니다. 운영의 현재 SHA와 대시보드는 열람하지 않았습니다.",
     "Do not say front end and back end are bound by the same SHA. Using the same approved SHA is a procedure, and neither the bundle nor the API replies state a SHA. The dashboards and the SHA currently live were not inspected.",
   ),
   facts: [
     {
       value: "40",
-      label: t("승인 SHA 의 자릿수(소문자 16진, 배포 스크립트가 요구)", "Length of the approved SHA (lowercase hex, demanded by the deploy script)"),
+      label: t("승인 SHA의 자릿수(소문자 16진, 배포 스크립트가 요구)", "Length of the approved SHA (lowercase hex, demanded by the deploy script)"),
       source: "scripts/deploy-cloudflare-static.mjs",
     },
     {
       value: "12",
-      label: t("buildId 의 길이(프리캐시 계획 해시의 앞 12자리)", "Length of the buildId (first 12 characters of a hash of the precache plan)"),
+      label: t("buildId의 길이(프리캐시 계획 해시의 앞 12자리)", "Length of the buildId (first 12 characters of a hash of the precache plan)"),
       source: "apps/web/src/app/service-worker/studio-service-worker-precache-plan.ts",
     },
     {
       value: "8",
-      label: t("서버가 z.literal 로 강제하는 실시간 CRDT 프로토콜 버전(웹도 같은 값)", "Realtime CRDT protocol version the server enforces with z.literal (the web declares the same)"),
+      label: t("서버가 z.literal로 강제하는 실시간 CRDT 프로토콜 버전(웹도 같은 값)", "Realtime CRDT protocol version the server enforces with z.literal (the web declares the same)"),
       source: "apps/api/src/modules/creator/studio-live.protocol.ts",
     },
   ],

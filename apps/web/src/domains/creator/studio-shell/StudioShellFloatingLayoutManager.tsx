@@ -244,7 +244,7 @@ export function StudioShellFloatingLayoutManager() {
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-black text-fg">임시 캔버스 집중 보기</p>
                       <p className="mt-1 text-[0.68rem] leading-5 text-fg-3">
-                        기존 표시 설정은 그대로 보관했습니다. 복원하면 집중 보기 전 구성으로 즉시 돌아갑니다.
+                        기존 표시 설정은 그대로 보관했어요. 복원하면 집중 보기 전 구성으로 즉시 돌아가요.
                       </p>
                     </div>
                     <button
@@ -436,7 +436,7 @@ export function StudioShellFloatingLayoutManager() {
                     shell.setAutoHideWhileDrawing(!shell.autoHideWhileDrawing);
                     setNotice(shell.autoHideWhileDrawing
                       ? "펜 드로잉 자동 숨김을 껐어요."
-                      : "펜으로 그리는 동안 플로팅 UI를 자동으로 숨깁니다.");
+                      : "펜으로 그리는 동안 플로팅 UI를 자동으로 숨겨요.");
                   }}
                 >
                   <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-raised text-accent">
@@ -447,10 +447,10 @@ export function StudioShellFloatingLayoutManager() {
                       펜으로 그리는 동안 자동 숨김
                     </span>
                     <span className="mt-1 block text-[0.68rem] leading-5 text-fg-3">
-                      캔버스에서 펜 스트로크가 시작되면 상시 플로팅 UI와 보기 버튼을 잠시 숨기고, 마지막 스트로크가 끝난 뒤 자동으로 복원합니다.
+                      캔버스에서 펜 스트로크가 시작되면 상시 플로팅 UI와 보기 버튼을 잠시 숨기고, 마지막 스트로크가 끝난 뒤 자동으로 복원해요.
                     </span>
                     <span className="mt-1 block text-[0.65rem] leading-5 text-accent">
-                      저장 오류·오프라인 경고·참여 중인 통화처럼 안전상 필요한 제어는 계속 표시됩니다.
+                      저장 오류·오프라인 경고·참여 중인 통화처럼 안전상 필요한 제어는 계속 표시돼요.
                     </span>
                   </span>
                   <span className="shrink-0 rounded-full bg-raised px-2 py-1 text-[0.65rem] font-black text-fg-2">
@@ -464,7 +464,7 @@ export function StudioShellFloatingLayoutManager() {
                   위지윅 배치 편집
                 </h3>
                 <p className="mt-1 text-[0.68rem] leading-5 text-fg-3">
-                  웹툰 원고 도구 패널은 열어 둔 상태에서 이동·크기 조절할 수 있습니다. 플랫폼 규격은 기존 작업 패널과 함께 분리·도킹할 수 있습니다.
+                  웹툰 원고 도구 패널은 열어 둔 상태에서 이동·크기 조절할 수 있어요. 플랫폼 규격은 기존 작업 패널과 함께 분리·도킹할 수 있어요.
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button

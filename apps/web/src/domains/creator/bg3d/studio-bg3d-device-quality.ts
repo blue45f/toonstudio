@@ -123,42 +123,42 @@ export interface StudioBg3dGlbValidationPolicy {
 }
 
 const REASON_MESSAGES: Readonly<Record<StudioBg3dQualityReasonCode, string>> = Object.freeze({
-  "user-mobile-override": "사용자가 모바일 3D 품질을 선택했습니다.",
-  "user-desktop-override": "사용자가 데스크톱 3D 품질을 선택했습니다.",
+  "user-mobile-override": "사용자가 모바일 3D 품질을 선택했어요.",
+  "user-desktop-override": "사용자가 데스크톱 3D 품질을 선택했어요.",
   "invalid-preference-mobile-fallback":
-    "알 수 없는 품질 선택을 안전한 모바일 품질로 대체했습니다.",
-  "auto-mobile-viewport": "좁은 작업 화면에 맞춰 모바일 3D 품질을 선택했습니다.",
-  "auto-coarse-pointer": "터치 중심 입력 환경에 맞춰 모바일 3D 품질을 선택했습니다.",
-  "auto-save-data": "데이터 절약 설정을 존중해 모바일 3D 품질을 선택했습니다.",
-  "auto-low-device-memory": "기기 메모리 여유를 고려해 모바일 3D 품질을 선택했습니다.",
-  "auto-low-hardware-concurrency": "기기 처리 코어 수를 고려해 모바일 3D 품질을 선택했습니다.",
+    "알 수 없는 품질 선택을 안전한 모바일 품질로 대체했어요.",
+  "auto-mobile-viewport": "좁은 작업 화면에 맞춰 모바일 3D 품질을 선택했어요.",
+  "auto-coarse-pointer": "터치 중심 입력 환경에 맞춰 모바일 3D 품질을 선택했어요.",
+  "auto-save-data": "데이터 절약 설정을 존중해 모바일 3D 품질을 선택했어요.",
+  "auto-low-device-memory": "기기 메모리 여유를 고려해 모바일 3D 품질을 선택했어요.",
+  "auto-low-hardware-concurrency": "기기 처리 코어 수를 고려해 모바일 3D 품질을 선택했어요.",
   "auto-missing-or-invalid-viewport":
-    "화면 크기를 신뢰할 수 없어 안전한 모바일 3D 품질을 선택했습니다.",
+    "화면 크기를 신뢰할 수 없어 안전한 모바일 3D 품질을 선택했어요.",
   "auto-missing-or-invalid-pointer":
-    "포인터 성능 정보를 확인할 수 없어 안전한 모바일 3D 품질을 선택했습니다.",
+    "포인터 성능 정보를 확인할 수 없어 안전한 모바일 3D 품질을 선택했어요.",
   "auto-missing-or-invalid-save-data":
-    "데이터 절약 설정을 확인할 수 없어 안전한 모바일 3D 품질을 선택했습니다.",
+    "데이터 절약 설정을 확인할 수 없어 안전한 모바일 3D 품질을 선택했어요.",
   "auto-missing-or-invalid-device-memory":
-    "기기 메모리 정보를 확인할 수 없어 안전한 모바일 3D 품질을 선택했습니다.",
+    "기기 메모리 정보를 확인할 수 없어 안전한 모바일 3D 품질을 선택했어요.",
   "auto-missing-or-invalid-hardware-concurrency":
-    "기기 처리 코어 수를 확인할 수 없어 안전한 모바일 3D 품질을 선택했습니다.",
-  "auto-desktop-capable": "화면과 기기 성능 신호가 데스크톱 3D 품질 기준을 충족합니다.",
-  "capture-mode": "캡처 품질을 적용하되 픽셀 안전 한도는 유지합니다.",
-  "invalid-css-size-clamped": "잘못된 화면 크기를 안전 계산 상한으로 대체했습니다.",
-  "oversized-css-size-clamped": "지나치게 큰 화면 크기를 안전 계산 상한으로 제한했습니다.",
+    "기기 처리 코어 수를 확인할 수 없어 안전한 모바일 3D 품질을 선택했어요.",
+  "auto-desktop-capable": "화면과 기기 성능 신호가 데스크톱 3D 품질 기준을 충족해요.",
+  "capture-mode": "캡처 품질을 적용하되 픽셀 안전 한도는 유지해요.",
+  "invalid-css-size-clamped": "잘못된 화면 크기를 안전 계산 상한으로 대체했어요.",
+  "oversized-css-size-clamped": "지나치게 큰 화면 크기를 안전 계산 상한으로 제한했어요.",
   "invalid-device-pixel-ratio-fallback":
-    "기기 픽셀 비율을 확인할 수 없어 안전한 기본값을 사용했습니다.",
-  "device-pixel-ratio-clamped": "기기 픽셀 비율을 안전 계산 범위로 제한했습니다.",
-  "profile-value-sanitized": "유효하지 않은 품질 프로필 값을 안전 범위로 제한했습니다.",
-  "absolute-pixel-cap-applied": "호스트가 지정한 절대 픽셀 한도를 적용했습니다.",
+    "기기 픽셀 비율을 확인할 수 없어 안전한 기본값을 사용했어요.",
+  "device-pixel-ratio-clamped": "기기 픽셀 비율을 안전 계산 범위로 제한했어요.",
+  "profile-value-sanitized": "유효하지 않은 품질 프로필 값을 안전 범위로 제한했어요.",
+  "absolute-pixel-cap-applied": "호스트가 지정한 절대 픽셀 한도를 적용했어요.",
   "invalid-absolute-pixel-cap-restricted":
-    "잘못된 절대 픽셀 한도를 가장 보수적인 한도로 대체했습니다.",
-  "profile-dpr-max-limited": "품질 프로필의 최대 픽셀 비율을 적용했습니다.",
-  "device-dpr-limited": "기기의 픽셀 비율을 적용했습니다.",
-  "pixel-budget-limited": "렌더 픽셀 예산을 지키기 위해 픽셀 비율을 낮췄습니다.",
+    "잘못된 절대 픽셀 한도를 가장 보수적인 한도로 대체했어요.",
+  "profile-dpr-max-limited": "품질 프로필의 최대 픽셀 비율을 적용했어요.",
+  "device-dpr-limited": "기기의 픽셀 비율을 적용했어요.",
+  "pixel-budget-limited": "렌더 픽셀 예산을 지키기 위해 픽셀 비율을 낮췄어요.",
   "profile-dpr-min-bypassed-for-safety":
-    "렌더 픽셀 예산을 지키기 위해 프로필의 최소 픽셀 비율보다 낮게 조정했습니다.",
-  "shadows-disabled-by-scene": "장면 렌더 설정에서 그림자가 꺼져 있어 그림자를 생략합니다.",
+    "렌더 픽셀 예산을 지키기 위해 프로필의 최소 픽셀 비율보다 낮게 조정했어요.",
+  "shadows-disabled-by-scene": "장면 렌더 설정에서 그림자가 꺼져 있어 그림자를 생략해요.",
 });
 
 function reason(

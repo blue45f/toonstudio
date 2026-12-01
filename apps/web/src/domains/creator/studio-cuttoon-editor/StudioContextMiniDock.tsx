@@ -146,7 +146,7 @@ function StudioNumericScrubber({
       onPointerUp={handlePointerEnd}
       onPointerCancel={handlePointerEnd}
       onKeyDown={handleKeyDown}
-      title={`${label} ${safeValue}${unit} — 좌우로 드래그해 조절`}
+      title={`${label} ${safeValue}${unit}, 좌우로 끌어서 조절해요`}
       className={cn(
         "relative inline-flex min-h-11 min-w-[5.75rem] select-none items-center justify-between gap-2 overflow-hidden rounded-[var(--atelier-radius-inner,10px)] border border-line bg-card px-2.5 text-xs font-medium text-fg tabular-nums touch-none transition-colors duration-150 motion-reduce:transition-none",
         disabled ? "cursor-not-allowed opacity-45" : "cursor-ew-resize hover:border-line-strong hover:bg-raised",

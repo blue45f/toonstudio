@@ -78,7 +78,7 @@ export function requestCrdtSync(this: StudioLiveSocketTransportHost, request: St
   if (!parsed) {
     return Promise.reject(createStudioCrdtPermanentError(
       "invalid_payload",
-      "CRDT 동기화 요청이 올바르지 않습니다.",
+      "CRDT 동기화 요청이 올바르지 않아요.",
       "client-validation"
     ));
   }
@@ -94,7 +94,7 @@ export function requestCrdtSync(this: StudioLiveSocketTransportHost, request: St
     } catch {
       return Promise.reject(createStudioCrdtPermanentError(
         "invalid_payload",
-        "CRDT 상태 벡터를 바이너리 전송 형식으로 구성하지 못했습니다.",
+        "CRDT 상태 벡터를 바이너리 전송 형식으로 구성하지 못했어요.",
         "client-validation"
       ));
     }
@@ -112,7 +112,7 @@ export function publishCrdtUpdate(this: StudioLiveSocketTransportHost, request: 
   if (!parsed) {
     return Promise.reject(createStudioCrdtPermanentError(
       "invalid_payload",
-      "CRDT 업데이트가 올바르지 않습니다.",
+      "CRDT 업데이트가 올바르지 않아요.",
       "client-validation"
     ));
   }
@@ -131,7 +131,7 @@ export function publishCrdtUpdate(this: StudioLiveSocketTransportHost, request: 
     } catch {
       return Promise.reject(createStudioCrdtPermanentError(
         "invalid_payload",
-        "CRDT 업데이트를 바이너리 전송 형식으로 구성하지 못했습니다.",
+        "CRDT 업데이트를 바이너리 전송 형식으로 구성하지 못했어요.",
         "client-validation"
       ));
     }
@@ -168,7 +168,7 @@ export function acquireLock(this: StudioLiveSocketTransportHost, request: Studio
       resource: request.resource,
       requestId: request.requestId,
       code: "invalid_request",
-      message: "편집 잠금 요청이 올바르지 않습니다.",
+      message: "편집 잠금 요청이 올바르지 않아요.",
     });
   }
   if (!this.ready || this.pendingInitialSnapshot || !this.selfConnectionId) {
@@ -178,8 +178,8 @@ export function acquireLock(this: StudioLiveSocketTransportHost, request: Studio
       requestId: request.requestId,
       code: this.accessRevoked ? "access_revoked" : "not_ready",
       message: this.accessRevoked
-        ? "팀 권한이 해제되어 편집 잠금을 요청할 수 없습니다."
-        : "팀 공동작업 연결이 준비되지 않았습니다.",
+        ? "팀 권한이 해제되어 편집 잠금을 요청할 수 없어요."
+        : "팀 공동작업 연결이 준비되지 않았어요.",
     });
   }
   if (this.pendingLockReleases.has(request.resource)) {
@@ -188,7 +188,7 @@ export function acquireLock(this: StudioLiveSocketTransportHost, request: Studio
       resource: request.resource,
       requestId: request.requestId,
       code: "release_pending",
-      message: "이 편집 영역의 이전 잠금을 해제하는 중입니다.",
+      message: "이 편집 영역의 이전 잠금을 해제하는 중이에요.",
     });
   }
   if (this.pendingLockReleaseByRequestId.has(request.requestId)) {
@@ -197,7 +197,7 @@ export function acquireLock(this: StudioLiveSocketTransportHost, request: Studio
       resource: request.resource,
       requestId: request.requestId,
       code: "duplicate_request_id",
-      message: "같은 요청 식별자로 편집 잠금 해제가 이미 진행 중입니다.",
+      message: "같은 요청 식별자로 편집 잠금 해제가 이미 진행 중이에요.",
     });
   }
   this.pruneAbandonedLockAcquisitions();
@@ -207,7 +207,7 @@ export function acquireLock(this: StudioLiveSocketTransportHost, request: Studio
       resource: request.resource,
       requestId: request.requestId,
       code: "duplicate_request_id",
-      message: "응답이 지연된 이전 편집 잠금 요청 식별자는 다시 사용할 수 없습니다.",
+      message: "응답이 지연된 이전 편집 잠금 요청 식별자는 다시 사용할 수 없어요.",
     });
   }
   const duplicate = this.pendingLockAcquisitions.get(request.requestId);
@@ -218,7 +218,7 @@ export function acquireLock(this: StudioLiveSocketTransportHost, request: Studio
       resource: request.resource,
       requestId: request.requestId,
       code: "duplicate_request_id",
-      message: "같은 편집 잠금 요청 식별자가 이미 사용 중입니다.",
+      message: "같은 편집 잠금 요청 식별자가 이미 사용 중이에요.",
     });
   }
   const pendingRequestId = this.pendingLockRequestByResource.get(request.resource);
@@ -230,7 +230,7 @@ export function acquireLock(this: StudioLiveSocketTransportHost, request: Studio
         resource: request.resource,
         requestId: request.requestId,
         code: "duplicate_resource_request",
-        message: "같은 편집 영역의 잠금 요청이 이미 진행 중입니다.",
+        message: "같은 편집 영역의 잠금 요청이 이미 진행 중이에요.",
       });
     }
     this.pendingLockRequestByResource.delete(request.resource);
@@ -259,7 +259,7 @@ export function acquireLock(this: StudioLiveSocketTransportHost, request: Studio
       status: "timeout",
       resource: request.resource,
       requestId: request.requestId,
-      message: "팀 서버의 편집 잠금 응답 시간이 초과되었습니다.",
+      message: "팀 서버의 편집 잠금 응답 시간이 초과됐어요.",
     });
   }, this.lockAckTimeoutMs);
 
@@ -287,7 +287,7 @@ export function acquireLock(this: StudioLiveSocketTransportHost, request: Studio
         resource: request.resource,
         requestId: request.requestId,
         code: "transport_error",
-        message: eventMessage(error, "편집 잠금 요청을 보내지 못했습니다."),
+        message: eventMessage(error, "편집 잠금 요청을 보내지 못했어요."),
       });
     }
   }
@@ -306,7 +306,7 @@ export function releaseLock(this: StudioLiveSocketTransportHost, request: Studio
       requestId: request.requestId,
       claimId: request.claimId,
       code: "invalid_request",
-      message: "편집 잠금 해제 요청이 올바르지 않습니다.",
+      message: "편집 잠금 해제 요청이 올바르지 않아요.",
     });
   }
   if (!this.ready || this.pendingInitialSnapshot || !this.selfConnectionId) {
@@ -317,8 +317,8 @@ export function releaseLock(this: StudioLiveSocketTransportHost, request: Studio
       claimId: request.claimId,
       code: this.accessRevoked ? "access_revoked" : "not_ready",
       message: this.accessRevoked
-        ? "팀 권한이 해제되어 편집 잠금을 해제할 수 없습니다."
-        : "팀 공동작업 연결이 준비되지 않았습니다.",
+        ? "팀 권한이 해제되어 편집 잠금을 해제할 수 없어요."
+        : "팀 공동작업 연결이 준비되지 않았어요.",
     });
   }
   const duplicateRequest = this.pendingLockReleaseByRequestId.get(request.requestId);
@@ -333,7 +333,7 @@ export function releaseLock(this: StudioLiveSocketTransportHost, request: Studio
       requestId: request.requestId,
       claimId: request.claimId,
       code: "duplicate_request_id",
-      message: "같은 편집 잠금 해제 요청 식별자가 이미 사용 중입니다.",
+      message: "같은 편집 잠금 해제 요청 식별자가 이미 사용 중이에요.",
     });
   }
   const duplicate = this.pendingLockReleases.get(request.resource);
@@ -348,7 +348,7 @@ export function releaseLock(this: StudioLiveSocketTransportHost, request: Studio
       requestId: request.requestId,
       claimId: request.claimId,
       code: "release_pending",
-      message: "이 편집 영역의 다른 잠금 해제가 이미 진행 중입니다.",
+      message: "이 편집 영역의 다른 잠금 해제가 이미 진행 중이에요.",
     });
   }
   if (this.pendingLockAcquisitions.has(request.requestId)) {
@@ -358,7 +358,7 @@ export function releaseLock(this: StudioLiveSocketTransportHost, request: Studio
       requestId: request.requestId,
       claimId: request.claimId,
       code: "duplicate_request_id",
-      message: "같은 요청 식별자로 편집 잠금 획득이 이미 진행 중입니다.",
+      message: "같은 요청 식별자로 편집 잠금 획득이 이미 진행 중이에요.",
     });
   }
   const current = this.locksByResource.get(request.resource);
@@ -372,7 +372,7 @@ export function releaseLock(this: StudioLiveSocketTransportHost, request: Studio
       requestId: request.requestId,
       claimId: request.claimId,
       code: "stale_claim",
-      message: "이미 변경된 편집 잠금은 이전 임대로 해제할 수 없습니다.",
+      message: "이미 변경된 편집 잠금은 이전 임대로 해제할 수 없어요.",
     });
   }
 
@@ -402,7 +402,7 @@ export function releaseLock(this: StudioLiveSocketTransportHost, request: Studio
       resource: request.resource,
       requestId: request.requestId,
       claimId: request.claimId,
-      message: "팀 서버의 편집 잠금 해제 응답 시간이 초과되었습니다.",
+      message: "팀 서버의 편집 잠금 해제 응답 시간이 초과됐어요.",
     });
   }, releaseTimeoutMs);
 
@@ -428,7 +428,7 @@ export function releaseLock(this: StudioLiveSocketTransportHost, request: Studio
         requestId: request.requestId,
         claimId: request.claimId,
         code: "transport_error",
-        message: eventMessage(error, "편집 잠금 해제 요청을 보내지 못했습니다."),
+        message: eventMessage(error, "편집 잠금 해제 요청을 보내지 못했어요."),
       });
     }
   }
@@ -602,7 +602,7 @@ export function send(this: StudioLiveSocketTransportHost, envelope: StudioLiveEn
         pending.timeout = this.scheduleTimeout(() => {
           this.rejectPendingVoiceAdmission(
             pending,
-            "음성 작업실 참가 응답 시간이 초과되었습니다. 다시 참가해 주세요."
+            "음성 작업실 참가 응답 시간이 초과됐어요. 다시 참가해 주세요."
           );
         }, this.voiceJoinAckTimeoutMs);
         this.socket.emit(
@@ -786,7 +786,7 @@ export function send(this: StudioLiveSocketTransportHost, envelope: StudioLiveEn
   } catch {
     this.emitStatus({
       state: "error",
-      message: "팀 서버에 공동작업 메시지를 보내지 못했습니다.",
+      message: "팀 서버에 공동작업 메시지를 보내지 못했어요.",
       recoverable: true,
     });
     return false;

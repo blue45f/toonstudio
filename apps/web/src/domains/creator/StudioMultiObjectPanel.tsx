@@ -228,7 +228,7 @@ export function StudioMultiObjectPanel({
         </span>
         {objects.length === 0 ? (
           <p className="rounded-lg border border-dashed border-line/70 bg-card/60 p-3 text-[0.7rem] leading-relaxed text-fg-3">
-            {r3c07StatusText("studio.panelStatus.r3c07.multiObject.objectsEmpty", "배치된 3D 소품이 없습니다. 룸 프리셋을 적용하거나 모델을 추가하세요.")}
+            {r3c07StatusText("studio.panelStatus.r3c07.multiObject.objectsEmpty", "배치된 3D 소품이 없어요. 룸 프리셋을 적용하거나 모델을 추가하세요.")}
           </p>
         ) : (
           <div className="max-h-48 space-y-0.5 overflow-y-auto rounded-md border border-line/50 bg-card/40 p-1">

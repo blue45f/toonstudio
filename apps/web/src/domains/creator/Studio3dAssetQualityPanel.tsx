@@ -105,7 +105,7 @@ export function Studio3dAssetQualityPanel({
       const saved = emptyScene || await onBeforeEnable();
       if (generation.current !== token || getStudio3dAssetQualitySnapshot() !== selection) return;
       if (!saved) {
-        setError(panelStatusText("studio.panelStatus.assetQuality3d.checkpointIncomplete", "장면 사본 저장을 완료하지 못해 자동 모드를 유지했습니다. 저장 공간과 장면 상태를 확인해 주세요."));
+        setError(panelStatusText("studio.panelStatus.assetQuality3d.checkpointIncomplete", "장면 사본 저장을 완료하지 못해 자동 모드를 유지했어요. 저장 공간과 장면 상태를 확인해 주세요."));
         return;
       }
       enableStudio3dHighAssetQuality();
@@ -113,7 +113,7 @@ export function Studio3dAssetQualityPanel({
       setAcknowledged(false);
     } catch {
       if (generation.current === token) {
-        setError(panelStatusText("studio.panelStatus.assetQuality3d.checkpointSaveFailed", "장면 사본을 저장하지 못했습니다. 고품질 설정은 적용하지 않았습니다."));
+        setError(panelStatusText("studio.panelStatus.assetQuality3d.checkpointSaveFailed", "장면 사본을 저장하지 못했어요. 고품질 설정은 적용하지 않았어요."));
       }
     } finally {
       if (generation.current === token) setSaving(false);
@@ -129,7 +129,7 @@ export function Studio3dAssetQualityPanel({
       </p>
       <div className="flex flex-wrap gap-2" role="group" aria-label="3D 모델 메모리 모드 선택">
         <button type="button" className={BUTTON} aria-pressed={mode === "auto"} disabled={saving} onClick={() => {
-          resetStudio3dAssetQualityMode(panelStatusText("studio.panelStatus.assetQuality3d.backToAuto", "자동 모드로 돌아왔습니다. 다음 모델 불러오기부터 안전 한도를 적용합니다."));
+          resetStudio3dAssetQualityMode(panelStatusText("studio.panelStatus.assetQuality3d.backToAuto", "자동 모드로 돌아왔어요. 다음 모델 불러오기부터 안전 한도를 적용해요."));
           setConfirming(false); setAcknowledged(false); setError(null);
         }}>자동 · 기본</button>
         <button type="button" className={BUTTON} aria-pressed={mode === "high"} disabled={!active || disabled || saving || gpuUnavailable || mode === "high"} onClick={() => {
@@ -139,7 +139,7 @@ export function Studio3dAssetQualityPanel({
       {confirming && mode === "auto" && <div className="space-y-2 rounded-lg border border-line bg-card p-3">
         <p className="text-xs leading-relaxed text-fg-2">
           고품질 원본은 느려짐·발열·페이지 재로딩을 유발할 수 있습니다.
-          {emptyScene ? panelStatusText("studio.panelStatus.assetQuality3d.emptySceneSkip", " 현재 배경 장면이 비어 있어 사본 저장은 생략합니다.") : " 전환 전에 현재 배경 장면을 이 기기의 템플릿 라이브러리에 사본으로 저장합니다."}
+          {emptyScene ? panelStatusText("studio.panelStatus.assetQuality3d.emptySceneSkip", " 현재 배경 장면이 비어 있어 사본 저장은 생략해요.") : " 전환 전에 현재 배경 장면을 이 기기의 템플릿 라이브러리에 사본으로 저장합니다."}
           이는 전체 작품의 백업을 대신하지 않습니다.
         </p>
         <label className="flex min-h-11 items-start gap-2 text-xs leading-relaxed text-fg-2">

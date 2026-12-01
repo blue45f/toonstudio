@@ -36,7 +36,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Like a sensor reading how firmly you hold a brush, how flat you lay it and how you twist your wrist: the same brush draws differently when any of the three changes.",
     ),
     inToonstudio: t(
-      "studio-pointer-input.ts 가 pressure·tangentialPressure·tiltX/Y·altitude/azimuth 각도·twist·접촉 크기를 한 규격(V2 채널)으로 다듬고, 값이 이상하면 invalid-pressure 같은 사유와 함께 거절합니다. 스탬프 브러시는 필압을 0~1 로 맞추고 값이 없으면 0.5 로 봅니다(normalizedPressure).",
+      "studio-pointer-input.ts가 pressure, tangentialPressure, tiltX/Y, altitude/azimuth 각도, twist, 접촉 크기를 한 규격(V2 채널)으로 다듬고, 값이 이상하면 invalid-pressure 같은 사유와 함께 거절합니다. 스탬프 브러시는 필압을 0~1로 맞추고 값이 없으면 0.5로 봅니다(normalizedPressure).",
       "studio-pointer-input.ts normalizes pressure, tangentialPressure, tiltX/Y, altitude/azimuth angles, twist and contact size into one V2 channel shape and rejects odd values with a reason such as invalid-pressure. The stamp brush clamps pressure to 0-1 and treats a missing value as 0.5 (normalizedPressure).",
     ),
     chapters: ["brush-engine", "brush-pipeline"],
@@ -55,7 +55,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Like an adaptive shock absorber: on slow ground it damps the buzz, at speed it loosens so the steering stays light.",
     ),
     inToonstudio: t(
-      "파인라이너·기술 펜·젤 펜처럼 2~5px 가는 선 펜 별칭에만 적용합니다(studio-thin-line-ink-input-v1.ts). 안정화 값이 0 일 때 모든 미세 떨림이 붓 자국 중심이 되는 문제를 막으려는 것입니다. 최소 컷오프 0.95Hz·beta 0.02, 속도는 CSS px/s 로 재서 확대해도 필터가 달라지지 않습니다(brush/studio-stroke-one-euro-v1.ts).",
+      "파인라이너·기술 펜·젤 펜처럼 2~5px 가는 선 펜 별칭에만 적용합니다(studio-thin-line-ink-input-v1.ts). 안정화 값이 0일 때 모든 미세 떨림이 붓 자국 중심이 되는 문제를 막으려는 것입니다. 최소 컷오프 0.95Hz·beta 0.02, 속도는 CSS px/s로 재서 확대해도 필터가 달라지지 않습니다(brush/studio-stroke-one-euro-v1.ts).",
       "Applied only to thin-line pen aliases of 2-5 px such as fineliner, technical pen and gel pen (studio-thin-line-ink-input-v1.ts), because with the stabilizer at 0 every tiny wiggle becomes a dab centre. Minimum cutoff 0.95 Hz and beta 0.02, with speed measured in CSS px/s so zooming never retunes the filter (brush/studio-stroke-one-euro-v1.ts).",
     ),
     chapters: ["brush-engine", "brush-pipeline"],
@@ -74,7 +74,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Like pressing a rubber stamp at regular spacing to form a line: tight spacing looks smooth, wide spacing looks dotted.",
     ),
     inToonstudio: t(
-      "스탬프 브러시 한 획의 붓 자국은 STUDIO_STAMP_BRUSH_MAX_DABS = 100,000 개가 상한입니다(brush/studio-brush-stamp-engine.ts). 번짐·혼색 같은 효과도 붓 자국 하나마다 ‘바닥색을 묻히고 얹는’ 모델로 계산합니다(brush/studio-wet-mix.ts). 질감 지터는 Math.random 이 아니라 씨앗과 붓 자국 번호로 만드는 결정적 해시(stampJitter, studio-brush-stamp-engine.ts)로 정해, 같은 번호는 늘 같은 값입니다.",
+      "스탬프 브러시 한 획의 붓 자국은 STUDIO_STAMP_BRUSH_MAX_DABS = 100,000 개가 상한입니다(brush/studio-brush-stamp-engine.ts). 번짐·혼색 같은 효과도 붓 자국 하나마다 ‘바닥색을 묻히고 얹는’ 모델로 계산합니다(brush/studio-wet-mix.ts). 질감 지터는 Math.random이 아니라 씨앗과 붓 자국 번호로 만드는 결정적 해시(stampJitter, studio-brush-stamp-engine.ts)로 정해, 같은 번호는 늘 같은 값입니다.",
       "A stamp-brush stroke is capped at STUDIO_STAMP_BRUSH_MAX_DABS = 100,000 dabs (brush/studio-brush-stamp-engine.ts). Effects such as smudge and colour mixing are modelled per dab: pick up the colour underneath, then deposit (brush/studio-wet-mix.ts). Texture jitter does not use Math.random; it comes from a deterministic hash of the seed and dab index (stampJitter, studio-brush-stamp-engine.ts), so the same index always gets the same value.",
     ),
     chapters: ["brush-engine", "brush-pipeline"],
@@ -93,7 +93,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Like keeping a recipe instead of a photo of the dish: same ingredients and steps (input) give the same dish whenever you cook it.",
     ),
     inToonstudio: t(
-      "획은 저장된 점과 필압으로 렌더마다 다시 계획되며(studio-element-model.ts 의 DrawEl), 무작위 값은 Math.random 이 아니라 씨앗과 번호로 만드는 해시(stampJitter)라 같은 입력이면 같은 질감입니다. 대가로 종이 모델 같은 보정은 키(paperModel)를 붙여 도입해야 합니다. 키 없이 고치면 기존 페이지가 조용히 다시 칠해지기 때문입니다.",
+      "획은 저장된 점과 필압으로 렌더마다 다시 계획되며(studio-element-model.ts의 DrawEl), 무작위 값은 Math.random이 아니라 씨앗과 번호로 만드는 해시(stampJitter)라 같은 입력이면 같은 질감입니다. 대가로 종이 모델 같은 보정은 키(paperModel)를 붙여 도입해야 합니다. 키 없이 고치면 기존 페이지가 조용히 다시 칠해지기 때문입니다.",
       "Strokes are re-planned on every render from stored points and pressures (DrawEl in studio-element-model.ts), and randomness is a hash of a seed and an index (stampJitter), not Math.random, so identical input yields identical texture. The cost: corrections such as the paper model must be introduced behind a key (paperModel), because fixing without one would silently repaint every existing page.",
     ),
     chapters: ["brush-preview-commit", "brush-engine"],
@@ -112,7 +112,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Like riding one taxi to the destination: switching cars midway jolts the passenger (the stroke) and muddles the fare.",
     ),
     inToonstudio: t(
-      "pointer-down 에서 living-ink → hokusai → stamp → gpu → live-ink → wet-ink → dynamic → konva 순으로 첫 가능한 레인을 골라 획 끝까지 고정합니다(brush/studio-stroke-surface-route.ts, ADR-0018). 실패해도 다른 레인으로 넘기지 않고 실패를 드러냅니다. 마지막 konva 레인이 Canvas2D 커밋의 종단 경로입니다.",
+      "pointer-down에서 living-ink, hokusai, stamp, gpu, live-ink, wet-ink, dynamic, konva 순으로 첫 가능한 레인을 골라 획 끝까지 고정합니다(brush/studio-stroke-surface-route.ts, ADR-0018). 실패해도 다른 레인으로 넘기지 않고 실패를 드러냅니다. 마지막 konva 레인이 Canvas2D 커밋의 종단 경로입니다.",
       "At pointer-down the first capable lane in the order living-ink, hokusai, stamp, gpu, live-ink, wet-ink, dynamic, konva is chosen and fixed until the stroke ends (brush/studio-stroke-surface-route.ts, ADR-0018). A failure is surfaced rather than handed to another lane. The final konva lane is the Canvas2D commit of last resort.",
     ),
     chapters: ["brush-render-authority", "brush-engine"],
@@ -131,7 +131,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Like a kitchen that sends each finished plate straight out instead of waiting for the whole course; the table setting may briefly look out of step.",
     ),
     inToonstudio: t(
-      "한 프레임 가까이를 줄이는 대신 페이지와 정확히 같은 순간에 표시된다는 보장이 사라집니다. 그래서 지연을 줄이려고 쓰고 곧 버리는 라이브 잉크 오버레이 캔버스에만 desynchronized 를 요청하고(studio-low-latency-canvas.ts, 실패하면 일반 2D 컨텍스트), 되읽기가 잦은 캔버스는 willReadFrequently 를 씁니다. 역할별 표·점검·모순 거절(studio-lowlatency-surface-policy.ts)은 구현·시험만 있고 아직 제품에 연결되지 않았습니다.",
+      "한 프레임 가까이를 줄이는 대신 페이지와 정확히 같은 순간에 표시된다는 보장이 사라집니다. 그래서 지연을 줄이려고 쓰고 곧 버리는 라이브 잉크 오버레이 캔버스에만 desynchronized를 요청하고(studio-low-latency-canvas.ts, 실패하면 일반 2D 컨텍스트), 되읽기가 잦은 캔버스는 willReadFrequently를 씁니다. 역할별 표, 점검, 모순 거절(studio-lowlatency-surface-policy.ts)은 구현·시험만 있고 아직 제품에 연결되지 않았습니다.",
       "It can remove nearly a frame of latency but loses the guarantee of appearing atomically with the page. So desynchronized is requested only for live-ink overlay canvases that are written and discarded (studio-low-latency-canvas.ts, falling back to a plain 2D context if refused), while canvases that are read back often use willReadFrequently. The per-role table, the probe and the rejection of contradictory combinations (studio-lowlatency-surface-policy.ts) are implemented and tested only, and not yet wired into the product.",
     ),
     chapters: ["brush-render-authority", "performance"],
@@ -150,7 +150,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Like rewriting only the changed pages of a notebook and pointing at the same unchanged pages: a hundred snapshots add only the edited pages.",
     ),
     inToonstudio: t(
-      "studio-tiledoc-store.ts 의 설계 주석 기준입니다. 4000×6000 쪽에 40px 획 하나를 그려도 91.5MiB 레이어 비트맵 대신 1MiB 타일 하나만 할당하고, 스냅샷은 픽셀 복사 없이 타일 지도만 붙잡습니다. 저장이 끝난(markPersisted) 타일만 메모리에서 내릴 수 있게 해 되돌리기 데이터를 지우지 않습니다. WebGPU 타일 문서 엔진(studio-tiledoc-*)의 저장소입니다.",
+      "studio-tiledoc-store.ts의 설계 주석 기준입니다. 4000×6000 쪽에 40px 획 하나를 그려도 91.5MiB 레이어 비트맵 대신 1MiB 타일 하나만 할당하고, 스냅샷은 픽셀 복사 없이 타일 지도만 붙잡습니다. 저장이 끝난(markPersisted) 타일만 메모리에서 내릴 수 있게 해 되돌리기 데이터를 지우지 않습니다. WebGPU 타일 문서 엔진(studio-tiledoc-*)의 저장소입니다.",
       "Per the design notes in studio-tiledoc-store.ts: a 40 px stroke on a 4000x6000 page allocates one 1 MiB tile instead of a 91.5 MiB layer bitmap, and a snapshot retains the tile map without copying pixels. Only tiles already persisted (markPersisted) may be evicted from memory, so undo data is never destroyed. It is the store of the WebGPU tiled-document engine (studio-tiledoc-*).",
     ),
     chapters: ["brush-render-authority", "performance-budget"],
@@ -169,7 +169,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Like a times table: looking the answer up beats recomputing it, and everybody finds the same result.",
     ),
     inToonstudio: t(
-      "밝기·레벨·커브 보정은 CPU 가 R·G·B 각 256칸(768칸)의 표를 한 번 만들고 GPU 는 조회만 해서, CPU 결과와 비트까지 같게 맞춥니다(render/studio-gpu-filter-apply.ts, studio-adjustment-layer-runtime.ts). 자격 검사에서 표까지 미리 만들면 슬라이더 한 번에 두 번씩 만드는 낭비가 생겨, 검사는 가볍게 두고 표는 실제 실행 때만 만듭니다(코드 주석).",
+      "밝기, 레벨, 커브 보정은 CPU가 R, G, B 각 256칸(768칸)의 표를 한 번 만들고 GPU는 조회만 해서, CPU 결과와 비트까지 같게 맞춥니다(render/studio-gpu-filter-apply.ts, studio-adjustment-layer-runtime.ts). 자격 검사에서 표까지 미리 만들면 슬라이더 한 번에 두 번씩 만드는 낭비가 생겨, 검사는 가볍게 두고 표는 실제 실행 때만 만듭니다(코드 주석).",
       "For brightness, levels and curves the CPU builds a table once (256 entries each for R, G and B, 768 in total) and the GPU only looks values up, matching the CPU result bit for bit (render/studio-gpu-filter-apply.ts, studio-adjustment-layer-runtime.ts). A code comment explains why the eligibility check stays light: building the table there too made it twice per slider tick, so the table is built only at execution.",
     ),
     chapters: ["brush-render-authority", "performance"],
@@ -180,7 +180,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
     category: "brush",
     term: t("혼합 모드 (Blend mode)", "Blend modes"),
     definition: t(
-      "위 레이어의 색을 아래 레이어와 어떻게 섞을지 정하는 규칙입니다. 곱하기·스크린·오버레이 같은 이름이 붙어 있습니다.",
+      "위 레이어의 색을 아래 레이어와 어떻게 섞을지 정하는 규칙입니다. 곱하기, 스크린, 오버레이 같은 이름이 붙어 있습니다.",
       "Rules for how a layer's colour combines with what lies beneath: multiply, screen, overlay and so on.",
     ),
     analogy: t(
@@ -188,7 +188,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Like choosing how to stack transparent film: just lay it on, add light, or multiply like a shadow; each looks different.",
     ),
     inToonstudio: t(
-      "붓 한 획은 수십 개의 스탬프라서 혼합 모드를 스탬프마다 적용하면 같은 물리가 반복돼 곱하기는 검정으로, 제외는 정확히 127 로 무너집니다(코드 주석의 실측). 그래서 BlendIsolationGroup 이 획 전체를 비트맵 한 장으로 굽고 나서 혼합 모드를 딱 한 번만 적용합니다. darken·lighten 만 반복해도 멱등이라 우연히 맞았습니다.",
+      "붓 한 획은 수십 개의 스탬프라서 혼합 모드를 스탬프마다 적용하면 같은 물리가 반복돼 곱하기는 검정으로, 제외는 정확히 127로 무너집니다(코드 주석의 실측). 그래서 BlendIsolationGroup이 획 전체를 비트맵 한 장으로 굽고 나서 혼합 모드를 딱 한 번만 적용합니다. darken·lighten만 반복해도 멱등이라 우연히 맞았습니다.",
       "A brush stroke is dozens of stamps, so applying a blend mode per stamp repeats the same maths and collapses multiply to black and exclusion to exactly 127 (measured, per a code comment). BlendIsolationGroup therefore bakes the whole stroke into one bitmap and applies the blend mode exactly once. Only darken and lighten had looked right, because they are idempotent.",
     ),
     chapters: ["brush-engine", "brush-pipeline"],
@@ -207,7 +207,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "The difference between mixing two paints on a palette and overlapping two lights on a screen: the first subtracts light, the second adds it.",
     ),
     inToonstudio: t(
-      "studio-spectral-wgm-mix-v1.ts 는 libmypaint(ISC 라이선스)의 10밴드 가중 기하평균 안료 혼합기를 옮긴 것으로, 밴드 수는 STUDIO_SPECTRAL_WGM_BAND_COUNT = 10 입니다. 혼색 브러시(studio-wet-mix.ts)가 이 혼합기를 씁니다. 코드 주석은 Mixbox 자산을 쓰지 않는다고 적었고, 계산은 JS 엔진마다 결정적이지만 C 원본과 비트까지 같지는 않습니다.",
+      "studio-spectral-wgm-mix-v1.ts는 libmypaint(ISC 라이선스)의 10밴드 가중 기하평균 안료 혼합기를 옮긴 것으로, 밴드 수는 STUDIO_SPECTRAL_WGM_BAND_COUNT = 10입니다. 혼색 브러시(studio-wet-mix.ts)가 이 혼합기를 씁니다. 코드 주석은 Mixbox 자산을 쓰지 않는다고 적었고, 계산은 JS 엔진마다 결정적이지만 C 원본과 비트까지 같지는 않습니다.",
       "studio-spectral-wgm-mix-v1.ts ports libmypaint's 10-band weighted-geometric-mean pigment mixer (ISC licence), with STUDIO_SPECTRAL_WGM_BAND_COUNT = 10. The colour-mixing brush (studio-wet-mix.ts) uses it. A code comment states no Mixbox assets are involved, and results are deterministic per JS engine but not bit-equal to the C original.",
     ),
     chapters: ["brush-engine", "brush-pipeline"],
@@ -226,7 +226,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Like sprinkling sand on the edge of a stair so the step looks like a gentle slope: no new information, but it reads as smooth.",
     ),
     inToonstudio: t(
-      "고비트로 합성해도 화면과 PNG 는 8비트라서, 양자화 직전에 1 LSB 미만의 결정적 디더(ordered Bayer 8×8·blue-noise·triangular, (seed, x, y, channel) 의 순수 함수, Math.random 금지)를 더하도록 구현·시험해 두었지만(studio-highbit-dither.ts), 제품 내보내기 경로에는 아직 연결되지 않았습니다. ‘다시 내보내면 바이트까지 같다’는 코드 주석의 설계 요건이며 제품에서 확인한 사실이 아닙니다.",
+      "고비트로 합성해도 화면과 PNG는 8비트라서, 양자화 직전에 1 LSB 미만의 결정적 디더(ordered Bayer 8×8, blue-noise, triangular, (seed, x, y, channel)의 순수 함수, Math.random 금지)를 더하도록 구현·시험해 두었지만(studio-highbit-dither.ts), 제품 내보내기 경로에는 아직 연결되지 않았습니다. ‘다시 내보내면 바이트까지 같다’는 코드 주석의 설계 요건이며 제품에서 확인한 사실이 아닙니다.",
       "Compositing may run at high bit depth, but screen and PNG are 8-bit, so a deterministic sub-1-LSB dither (ordered Bayer 8x8, blue-noise and triangular, a pure function of (seed, x, y, channel), Math.random banned) was implemented and tested for use just before quantization (studio-highbit-dither.ts), but it is not yet wired into the product export path. That re-exporting gives identical bytes is a design requirement stated in a code comment, not a fact verified in the product.",
     ),
     chapters: ["brush-engine", "brush-pipeline"],
@@ -244,7 +244,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Like the manual of a travel adapter: you need it to know which adapter fits which country's socket.",
     ),
     inToonstudio: t(
-      "studio-canvaskit-icc-profile.ts 는 ICC 프로파일 읽기 전용 코어입니다. 헤더 128바이트와 태그를 길이 검사로 읽고, 행렬/TRC 방식 RGB 프로파일은 RGB→XYZ(D50) 변환으로 쓸 수 있습니다. LUT 방식(실제 CMYK 출력 프로파일 대부분)은 읽기만 하고 ‘변환 불가’ 사유를 돌려주므로, 이 저장소는 ‘ICC 기반 CMYK 교정’을 한다고 말하지 않습니다.",
+      "studio-canvaskit-icc-profile.ts는 ICC 프로파일 읽기 전용 코어입니다. 헤더 128바이트와 태그를 길이 검사로 읽고, 행렬/TRC 방식 RGB 프로파일은 RGB→XYZ(D50) 변환으로 쓸 수 있습니다. LUT 방식(실제 CMYK 출력 프로파일 대부분)은 읽기만 하고 ‘변환 불가’ 사유를 돌려주므로, 이 저장소는 ‘ICC 기반 CMYK 교정’을 한다고 말하지 않습니다.",
       "studio-canvaskit-icc-profile.ts is a read-only ICC core. It reads the 128-byte header and tags with length checks, and matrix/TRC RGB profiles become usable RGB-to-XYZ (D50) transforms. LUT-based profiles (most real CMYK output profiles) are parsed but returned with an ‘unsupported’ reason, so this repository does not claim ICC-based CMYK proofing.",
     ),
     chapters: ["brush-render-authority", "quality"],
@@ -300,7 +300,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Like switching on the backup generator and carrying on after a blackout; if it happens three times, you switch to manual work for the day.",
     ),
     inToonstudio: t(
-      "studio-device-loss-recovery.ts 는 부작용 없는 상태 기계로, 손실이 나면 새 에포크(epoch)를 시작해 이전 GPU 자원을 무효로 보고 CPU 대기열을 새 장치에서 다시 실행합니다. 같은 세션에서 STUDIO_DEVICE_LOSS_PERMANENT_THRESHOLD = 3 번째 손실이 오면 GPU 사용을 포기합니다. 기본으로 다른 공급자를 몰래 고르지 않습니다.",
+      "studio-device-loss-recovery.ts는 부작용 없는 상태 기계로, 손실이 나면 새 에포크(epoch)를 시작해 이전 GPU 자원을 무효로 보고 CPU 대기열을 새 장치에서 다시 실행합니다. 같은 세션에서 STUDIO_DEVICE_LOSS_PERMANENT_THRESHOLD = 3 번째 손실이 오면 GPU 사용을 포기합니다. 기본으로 다른 공급자를 몰래 고르지 않습니다.",
       "studio-device-loss-recovery.ts is a side-effect-free state machine: on loss it starts a new epoch, treats earlier GPU resources as invalid and replays the CPU queue on the new device. At STUDIO_DEVICE_LOSS_PERMANENT_THRESHOLD = 3 losses in a session it gives up on the GPU. By default it never silently picks a different provider.",
     ),
     chapters: ["brush-render-authority", "performance"],
@@ -319,7 +319,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Like a book editor who, seeing a full stop stranded at the start of a line, drags the previous word down with it.",
     ),
     inToonstudio: t(
-      "studio-vertical-text.ts 는 세로쓰기 조판 순수 코어로, 열 첫머리에 올 수 없는 문장부호를 되돌려 보내는 최소 금칙(VERTICAL_KINSOKU_BACKTRACK_LIMIT = 32)을 갖습니다. lettering/studio-kinsoku-line-break.ts 는 isKinsokuBreakAllowed·balanceRaggedLines 를 제공합니다. 다만 가로 말풍선의 줄바꿈에는 아직 연결되지 않았다고 도감 카드가 적습니다(상태: 설정됨).",
+      "studio-vertical-text.ts는 세로쓰기 조판 순수 코어로, 열 첫머리에 올 수 없는 문장부호를 되돌려 보내는 최소 금칙(VERTICAL_KINSOKU_BACKTRACK_LIMIT = 32)을 갖습니다. lettering/studio-kinsoku-line-break.ts는 isKinsokuBreakAllowed·balanceRaggedLines를 제공합니다. 다만 가로 말풍선의 줄바꿈에는 아직 연결되지 않았다고 도감 카드가 적습니다(상태: 설정됨).",
       "studio-vertical-text.ts is a pure vertical-typesetting core with minimal kinsoku that pushes punctuation barred from a column start back (VERTICAL_KINSOKU_BACKTRACK_LIMIT = 32). lettering/studio-kinsoku-line-break.ts provides isKinsokuBreakAllowed and balanceRaggedLines. The atlas card notes, however, that it is not yet wired into horizontal speech-bubble line breaking (status: configured).",
     ),
     chapters: ["on-device-translation", "brush-pipeline"],
@@ -338,7 +338,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Like capping a drawer at ‘5 kg’ instead of ‘200 sheets’: one sheet might be a slip of paper or a thick blueprint.",
     ),
     inToonstudio: t(
-      "STUDIO_PAGES_HISTORY_RETAINED_BYTES_BUDGET = 192MiB 입니다(studio-history-retention-budget.ts). 코드 주석의 Chrome 실측으로 편집 한 번의 비용이 376B 에서 협업 문서의 6.46MiB 까지 갈려, 개수 상한 200 은 작은 편집엔 500배 보수적이고 큰 문서엔 1.29GiB 로 무력했습니다. 히스토리는 메모리 전용이라 버려도 저장된 작업은 잃지 않습니다.",
+      "STUDIO_PAGES_HISTORY_RETAINED_BYTES_BUDGET = 192MiB 입니다(studio-history-retention-budget.ts). 코드 주석의 Chrome 실측으로 편집 한 번의 비용이 376B에서 협업 문서의 6.46MiB까지 갈려, 개수 상한 200은 작은 편집엔 500배 보수적이고 큰 문서엔 1.29GiB로 무력했습니다. 히스토리는 메모리 전용이라 버려도 저장된 작업은 잃지 않습니다.",
       "STUDIO_PAGES_HISTORY_RETAINED_BYTES_BUDGET is 192 MiB (studio-history-retention-budget.ts). Chrome measurements in the code comment show one edit costing anywhere from 376 B to 6.46 MiB for a collaborative document, so a count cap of 200 was 500 times too conservative for small edits and useless for large ones at 1.29 GiB. History is memory-only, so trimming never loses saved work.",
     ),
     chapters: ["performance-budget", "performance"],
@@ -357,7 +357,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Overlapping two window screens creates distracting wavy bands (moire), whereas evenly dusted sand never does. Breaking strict grid alignment keeps tone shading clean at any zoom.",
     ),
     inToonstudio: t(
-      "screentone/screentone-moire-guard.ts 가 겹톤 각도 차(권장 30°·위험 15° 미만)와 120%·150% 분수 DPR 의 정수 디바이스 픽셀 스냅을 검사하고, 비주기 모래망점(sand)을 지원합니다. studio-highbit-dither.ts 의 R2 블루노이즈 디더는 구현·시험돼 있으나 내보내기 경로에는 아직 연결 전입니다.",
+      "screentone/screentone-moire-guard.ts가 겹톤 각도 차(권장 30°·위험 15° 미만)와 120%·150% 분수 DPR의 정수 디바이스 픽셀 스냅을 검사하고, 비주기 모래망점(sand)을 지원합니다. studio-highbit-dither.ts의 R2 블루노이즈 디더는 구현·시험돼 있으나 내보내기 경로에는 아직 연결 전입니다.",
       "screentone/screentone-moire-guard.ts checks stacked tone angle separation (30 deg ideal, under 15 deg high risk), snaps pitches to integer device pixels at fractional DPR (120%/150%) and pairs with non-periodic sand tones. R2 blue-noise dithering in studio-highbit-dither.ts is implemented and tested but not yet wired into export.",
     ),
     chapters: ["brush-engine", "brush-pipeline"],
@@ -376,7 +376,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Dragging a brush across wet paint pulls the color underneath into a trailing tail, and sweeping fast leaves a smooth ribbon of bristles instead of a dotted chain of stamps.",
     ),
     inToonstudio: t(
-      "brush/studio-wet-mix.ts 와 studio-oil-wet-into-wet.ts 가 도장마다 바닥색을 샘플링해 붓 웰(well)에 묻히고(pickup), 붓 로드 소모(loadDepletion)와 38·7·10밴드 쿠벨카-뭉크 분광 혼색을 적용합니다. 유화·수채 캐리어(studio-oil-ribbon-carrier.ts, studio-wet-ribbon-carrier.ts)는 획을 연속 리본 경로로 만듭니다.",
+      "brush/studio-wet-mix.ts와 studio-oil-wet-into-wet.ts가 도장마다 바닥색을 샘플링해 붓 웰(well)에 묻히고(pickup), 붓 로드 소모(loadDepletion)와 38, 7, 10밴드 쿠벨카-뭉크 분광 혼색을 적용합니다. 유화·수채 캐리어(studio-oil-ribbon-carrier.ts, studio-wet-ribbon-carrier.ts)는 획을 연속 리본 경로로 만듭니다.",
       "brush/studio-wet-mix.ts and studio-oil-wet-into-wet.ts sample canvas pixels into a brush well (pickup), deplete fresh paint along travel (loadDepletion) and blend with 38-, 7- or 10-band Kubelka-Munk spectral math. The oil and wet carriers (studio-oil-ribbon-carrier.ts, studio-wet-ribbon-carrier.ts) turn strokes into continuous ribbon geometry.",
     ),
     chapters: ["brush-engine", "brush-pipeline"],
@@ -387,15 +387,15 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
     category: "brush",
     term: t("SoA (Struct-of-Arrays) 공유 렌더 상태 트리", "SoA (Struct-of-Arrays) shared render-state tree"),
     definition: t(
-      "레이어마다 모든 속성을 한 객체에 묶는 대신, 좌표·투명도·블렌드 모드 같은 같은 속성끼리 연속 TypedArray 열로 모아 캐시 적중과 스레드 공유를 높이는 자료구조입니다.",
+      "레이어마다 모든 속성을 한 객체에 묶는 대신, 좌표, 투명도, 블렌드 모드 같은 같은 속성끼리 연속 TypedArray 열로 모아 캐시 적중과 스레드 공유를 높이는 자료구조입니다.",
       "A layout that stores each layer property (bounds, opacity, blend mode) in its own contiguous TypedArray column rather than per-layer objects, improving cache locality and shared-memory reads.",
     ),
     analogy: t(
-      "학생마다 키·몸무게·성적을 개인 봉투에 따로 넣는 대신 ‘키 명단’과 ‘성적 명단’을 표 열별로 묶어 두면, 키 평균만 낼 때 다른 종이를 뒤적이지 않고 한 번에 훑을 수 있는 것과 같습니다.",
+      "학생마다 키, 몸무게, 성적을 개인 봉투에 따로 넣는 대신 ‘키 명단’과 ‘성적 명단’을 표 열별로 묶어 두면, 키 평균만 낼 때 다른 종이를 뒤적이지 않고 한 번에 훑을 수 있는 것과 같습니다.",
       "Like keeping separate lists for heights and scores instead of individual folders: when you only need heights, you scan one clean sheet without opening every folder.",
     ),
     inToonstudio: t(
-      "wasm64-zero-copy-ipc/wasm64-soa-render-state-tree.ts 가 12개의 64B 정렬 TypedArray 열(layerIds·boundsX/Y/W/H·opacity·dirtyGeneration 등)을 공유 아레나에 직접 배치해 JSON 직렬화 없이 워커와 렌더러가 함께 읽습니다. 단위·통합 테스트로 검증됐습니다.",
+      "wasm64-zero-copy-ipc/wasm64-soa-render-state-tree.ts가 12개의 64B 정렬 TypedArray 열(layerIds, boundsX/Y/W/H, opacity, dirtyGeneration 등)을 공유 아레나에 직접 배치해 JSON 직렬화 없이 워커와 렌더러가 함께 읽습니다. 단위·통합 테스트로 검증됐습니다.",
       "wasm64-zero-copy-ipc/wasm64-soa-render-state-tree.ts lays out 12 64-byte-aligned TypedArray columns (layerIds, boundsX/Y/W/H, opacity, dirtyGeneration, etc.) inside the shared arena for zero-serialization worker/renderer reads, verified by unit tests.",
     ),
     chapters: ["brush-render-authority", "worker-architecture"],
@@ -406,7 +406,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
     category: "brush",
     term: t("XOR-Delta + RLE 무손실 타일 언두 압축", "XOR-Delta + RLE lossless tile undo compression"),
     definition: t(
-      "편집 전후 타일 픽셀의 비트 차이(XOR)만 구해 변화가 없는 0 구간을 길이 부호(RLE)로 묶고, 같은 패킷 하나로 Undo·Redo 를 0바이트 오차로 복원하는 압축 기법입니다.",
+      "편집 전후 타일 픽셀의 비트 차이(XOR)만 구해 변화가 없는 0 구간을 길이 부호(RLE)로 묶고, 같은 패킷 하나로 Undo·Redo를 0바이트 오차로 복원하는 압축 기법입니다.",
       "A lossless undo scheme that XORs before/after tile pixels, run-length encodes unchanged zero spans, and reuses the single symmetric packet for zero-diff Undo and Redo.",
     ),
     analogy: t(
@@ -414,7 +414,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Like jotting ‘skip 500 unchanged cells, flip cell 501’ instead of photocopying the whole sheet each edit; applying the same note again restores the original.",
     ),
     inToonstudio: t(
-      "wasm64-zero-copy-ipc/wasm64-tile-undo-compressor.ts 와 Rust 커널 wasm_xor_tile_delta_bytes 가 256×256 RGBA8(256KiB) 타일을 단일 패스로 압축합니다. 테스트 실측에서 RAM 98.19% 절감(55.17×·0B 오차)을 확인했고 고엔트로피 타일은 raw-xor(+16B)로 보호합니다.",
+      "wasm64-zero-copy-ipc/wasm64-tile-undo-compressor.ts와 Rust 커널 wasm_xor_tile_delta_bytes가 256×256 RGBA8(256KiB) 타일을 단일 패스로 압축합니다. 테스트 실측에서 RAM 98.19% 절감(55.17×·0B 오차)을 확인했고 고엔트로피 타일은 raw-xor(+16B)로 보호합니다.",
       "wasm64-zero-copy-ipc/wasm64-tile-undo-compressor.ts and the Rust kernel wasm_xor_tile_delta_bytes compress 256x256 RGBA8 tiles in a single pass. Tests verified 98.19% RAM savings (55.17x, 0-byte diff) with a raw-xor (+16 B) cap on high-entropy tiles.",
     ),
     chapters: ["performance-budget", "storage"],
@@ -433,7 +433,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Feeding 100 loose stickers into a press stops 100 times, whereas arranging them tightly on one sheet (Skyline) and printing matching inks together (batching) cuts passes drastically.",
     ),
     inToonstudio: t(
-      "wasm64-render-batcher/wasm64-texture-atlas-packer.ts 가 Skyline Bottom-Left(2048×2048·1px 거터·LRU 퇴거·더티 사각형 부분 업로드)를 구현하고, wasm64-draw-call-coalescer.ts 가 64B 고정 버퍼로 비겹침 드로우 콜을 병합합니다. 현재 모듈·테스트 검증을 마쳤습니다.",
+      "wasm64-render-batcher/wasm64-texture-atlas-packer.ts가 Skyline Bottom-Left(2048×2048·1px 거터·LRU 퇴거·더티 사각형 부분 업로드)를 구현하고, wasm64-draw-call-coalescer.ts가 64B 고정 버퍼로 비겹침 드로우 콜을 병합합니다. 현재 모듈·테스트 검증을 마쳤습니다.",
       "wasm64-render-batcher/wasm64-texture-atlas-packer.ts implements Skyline Bottom-Left packing (2048x2048, 1 px gutter, LRU eviction, dirty-rect uploads) and wasm64-draw-call-coalescer.ts merges non-overlapping calls in a 64-byte buffer. Module tests are verified.",
     ),
     chapters: ["brush-engine", "performance-budget"],
@@ -444,7 +444,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
     category: "brush",
     term: t("Konva 중립 인터페이스 분리 & Vello Phase 1-2 브리지", "Konva neutral decoupling & Vello Phase 1-2 runtime bridge"),
     definition: t(
-      "기존 Konva 구체 타입 결합을 중립 계약으로 끊고, 가이드·말풍선·한국어 세로쓰기를 피처 플래그 뒤의 Vello 로 넘기며 오류 시 Konva 로 자동 폴백하는 무중단 전환 구조입니다.",
+      "기존 Konva 구체 타입 결합을 중립 계약으로 끊고, 가이드, 말풍선, 한국어 세로쓰기를 피처 플래그 뒤의 Vello로 넘기며 오류 시 Konva로 자동 폴백하는 무중단 전환 구조입니다.",
       "A staged migration decoupling concrete Konva types onto neutral contracts while routing guides, balloons and Korean vertical text to feature-flagged Vello with automatic Konva fallback.",
     ),
     analogy: t(
@@ -452,7 +452,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Like building a new bridge (Vello) beside a live highway, opening it behind a switch, and instantly routing traffic back to the original lane (Konva) if any fault appears.",
     ),
     inToonstudio: t(
-      "Phase 0 에서 비-JSX Konva 결합을 59→1파일(98.3%)로 줄이고 Wave 1–2 중복 18.88 MiB·opencv-js·pixi.js 를 분리했습니다. studio-vello-viewport-runtime-bridge.ts 가 안전 기본값 false 로 Phase 1-2 를 통합하며 GPU 유실 시 Konva 로 즉시 폴백합니다.",
+      "Phase 0에서 비-JSX Konva 결합을 59→1파일(98.3%)로 줄이고 Wave 1–2 중복 18.88 MiB, opencv-js, pixi.js를 분리했습니다. studio-vello-viewport-runtime-bridge.ts가 안전 기본값 false로 Phase 1-2를 통합하며 GPU 유실 시 Konva로 즉시 폴백합니다.",
       "Phase 0 cut non-JSX Konva coupling from 59 to 1 file (98.3%) and decoupled 18.88 MiB plus opencv-js and pixi.js. studio-vello-viewport-runtime-bridge.ts defaults to false and reverts immediately to Konva on GPU loss.",
     ),
     chapters: ["architecture", "brush-render-authority"],
@@ -463,7 +463,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
     category: "brush",
     term: t("Wave 2–3 안전 Rust 62 C-ABI WASM64 & ARM64 .dylib", "Wave 2–3 safe Rust 62 C-ABI WASM64 & ARM64 .dylib"),
     definition: t(
-      "외부 크레이트 0개·#![deny(unsafe_code)] 안전 Rust 단일 소스로 PSB·SAH BVH·IK·오디오 DSP·벡터·슬라이서·CMYK 62개 C-ABI WASM 과 Apple Silicon 네이티브 .dylib 를 함께 빌드하는 코어입니다.",
+      "외부 크레이트 0개·#![deny(unsafe_code)] 안전 Rust 단일 소스로 PSB·SAH BVH, IK, 오디오 DSP, 벡터, 슬라이서, CMYK 62개 C-ABI WASM과 Apple Silicon 네이티브 .dylib를 함께 빌드하는 코어입니다.",
       "A zero-crate #![deny(unsafe_code)] Rust core compiling PSB, SAH BVH, IK, Audio DSP, vector, slicer and CMYK kernels into both a 62-export WASM64 binary and an Apple Silicon native .dylib.",
     ),
     analogy: t(
@@ -471,7 +471,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Like printing both a compact web engine (301.37 KiB) and a native macOS engine (542.72 KiB) from one verified blueprint so both produce identical 0-diff outputs.",
     ),
     inToonstudio: t(
-      "crates/studio-wasm64-drawing-core 가 확장 WASM 301.37 KiB(62 exports·SIMD 4,145개)와 ARM64 .dylib 542.72 KiB(61 심볼·NEON 6,332개)를 빌드합니다. M2 Max 실측에서 벡터 15.32×/6.96×·블러 7.98×/4.07×·오디오 DSP 2.41×(0-diff)를 확인했습니다.",
+      "crates/studio-wasm64-drawing-core가 확장 WASM 301.37 KiB(62 exports·SIMD 4,145개)와 ARM64 .dylib 542.72 KiB(61 심볼·NEON 6,332개)를 빌드합니다. M2 Max 실측에서 벡터 15.32×/6.96×·블러 7.98×/4.07×·오디오 DSP 2.41×(0-diff)를 확인했습니다.",
       "crates/studio-wasm64-drawing-core builds a 301.37 KiB WASM (62 exports, 4,145 SIMD) and a 542.72 KiB ARM64 .dylib (61 symbols, 6,332 NEON). M2 Max 0-diff benchmarks hit 15.32x/6.96x vector, 7.98x/4.07x blur and 2.41x Audio DSP.",
     ),
     chapters: ["wasm-fixed-simd", "performance"],
@@ -490,7 +490,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Like cutting a long scroll only across blank margins so drawings stay intact, then keeping one copy of 100 identical white patches with index tags.",
     ),
     inToonstudio: t(
-      "crates/studio-wasm64-drawing-core/src/webtoon_slicer_dedup_kernel.rs 가 행별 잉크 밀도로 안전 절단선을 계산하고 64비트 FNV-1a 타일 중복제거를 수행합니다. M2 Max 실측에서 Native 24.52×·WASM 19.82×(0-diff) 가속을 검증했습니다.",
+      "crates/studio-wasm64-drawing-core/src/webtoon_slicer_dedup_kernel.rs가 행별 잉크 밀도로 안전 절단선을 계산하고 64비트 FNV-1a 타일 중복제거를 합니다. M2 Max 실측에서 Native 24.52×·WASM 19.82×(0-diff) 가속을 검증했습니다.",
       "webtoon_slicer_dedup_kernel.rs scores row ink density for safe cut lines and runs 64-bit FNV-1a tile deduplication, measured on Apple M2 Max at 24.52x Native and 19.82x WASM with 0-diff parity.",
     ),
     chapters: ["wasm-fixed-simd", "performance"],
@@ -501,7 +501,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
     category: "brush",
     term: t("WebGPU 멀티패스 DAG & 일시 VRAM 에일리어싱", "WebGPU multi-pass DAG & transient VRAM aliasing"),
     definition: t(
-      "렌더 패스 의존성을 DAG 로 위상 정렬해 불필요한 패스를 걷어 내고, 생존 구간이 겹치지 않는 중간 텍스처끼리 같은 VRAM 슬롯을 재사용하는 GPU 메모리 최적화 기법입니다.",
+      "렌더 패스 의존성을 DAG로 위상 정렬해 불필요한 패스를 걷어 내고, 생존 구간이 겹치지 않는 중간 텍스처끼리 같은 VRAM 슬롯을 재사용하는 GPU 메모리 최적화 기법입니다.",
       "A GPU memory optimizer that topologically compiles render passes, prunes dead passes and aliases physical VRAM slots across non-overlapping transient textures.",
     ),
     analogy: t(
@@ -509,7 +509,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Like reusing the same prop warehouse across non-overlapping film shoots while loading only visible 1024 px tiles of giant scrolls.",
     ),
     inToonstudio: t(
-      "wasm64-multipass-copilot-ledger/webgpu-multipass-render-graph.ts 가 Dead-Pass Culling·RAW/WAR/WAW 배리어와 구간 에일리어싱으로 표준 5단계 VRAM 을 352→144 MiB(59.09%), 8K×16K 가상 타일을 97.76% 절감했습니다.",
+      "wasm64-multipass-copilot-ledger/webgpu-multipass-render-graph.ts가 Dead-Pass Culling·RAW/WAR/WAW 배리어와 구간 에일리어싱으로 표준 5단계 VRAM을 352→144 MiB(59.09%), 8K×16K 가상 타일을 97.76% 절감했습니다.",
       "wasm64-multipass-copilot-ledger/webgpu-multipass-render-graph.ts cuts 5-stage transient VRAM from 352 to 144 MiB (59.09%) and 8K×16K vertical tiled memory by 97.76% with automatic hazard barriers.",
     ),
     chapters: ["brush-render-authority", "performance"],
@@ -520,7 +520,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
     category: "brush",
     term: t("Wet Paper LBM v2 & 곡선 3중 외곽선 MSDF SFX", "Wet Paper LBM v2 & curved triple-outline MSDF SFX"),
     definition: t(
-      "한지·황목·중목 종이 결 위에서 격자 볼츠만(LBM)으로 수채 모세관 번짐·입상화를 계산하고, 가변 폰트 3중 외곽선 효과음을 베지어·방사 곡선에 배치하는 0-토큰 작화 커널입니다.",
+      "한지, 황목, 중목 종이 결 위에서 격자 볼츠만(LBM)으로 수채 모세관 번짐·입상화를 계산하고, 가변 폰트 3중 외곽선 효과음을 베지어·방사 곡선에 배치하는 0-토큰 작화 커널입니다.",
       "Zero-token drawing kernels simulating capillary watercolor wicking/granulation across three paper grains via LBM alongside curved triple-outline variable-axis MSDF sound effects.",
     ),
     analogy: t(
@@ -528,7 +528,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Like combining real hanji watercolor wicking with curved, three-outline comic sound effects directly inside the browser at zero tokens.",
     ),
     inToonstudio: t(
-      "wasm64-supergap-drawing-3d/ 의 wet-paper-lbm-v2.ts·curved-msdf-sfx.ts·wet-paper-msdf-sfx-autoflat.ts 가 3종 종이 WGSL/CPU 파리티, 한글 베지어·영문 방사 SFX, 열린 선화 갭 닫기 오토 플랫팅을 검증했습니다.",
+      "wasm64-supergap-drawing-3d/ 의 wet-paper-lbm-v2.ts, curved-msdf-sfx.ts, wet-paper-msdf-sfx-autoflat.ts가 3종 종이 WGSL/CPU 파리티, 한글 베지어·영문 방사 SFX, 열린 선화 갭 닫기 오토 플랫팅을 검증했습니다.",
       "wet-paper-lbm-v2.ts, curved-msdf-sfx.ts and wet-paper-msdf-sfx-autoflat.ts verify 3-paper WGSL/CPU parity, Hangul Bezier & EN radial SFX and zero-token vector gap auto-flatting.",
     ),
     chapters: ["brush-engine", "brush-render-authority"],
@@ -539,7 +539,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
     category: "brush",
     term: t("8Hz 손떨림 FFT 보정 · 링잉 0 선화 초해상도 · 햅틱 마찰", "8 Hz tremor FFT, ringing-free lineart SR & haptic friction"),
     definition: t(
-      "초기 스트로크를 FFT 로 분석해 8Hz 손떨림 대역만 One-Euro/칼만으로 눌러 90° 모서리를 살리고, 링잉 0건 2×/4× 선화 확대와 4종 지면 마찰 촉각을 묶은 드로잉 보조입니다.",
+      "초기 스트로크를 FFT로 분석해 8Hz 손떨림 대역만 One-Euro/칼만으로 눌러 90° 모서리를 살리고, 링잉 0건 2×/4× 선화 확대와 4종 지면 마찰 촉각을 묶은 드로잉 보조입니다.",
       "A drawing suite calibrating 8 Hz hand-tremor FFT cutoffs (>45% RMS drop while keeping 90° corners), ringing-free 2×/4× lineart upscaling and 4-paper haptic friction.",
     ),
     analogy: t(
@@ -547,7 +547,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Like pairing a personalized pen stabilizer, a halo-free ink magnifier and tactile paper textures on one offline canvas.",
     ),
     inToonstudio: t(
-      "tremor-fft-calibrator.ts(RMS >45% 저감), adaptive-brush-dynamics-and-lineart-upscaler.ts(링잉 헤일로 0), HapticBrushFrictionEngine(켄트·세목·중목·캔버스 배럴롤)을 단위 테스트로 검증했습니다.",
+      "tremor-fft-calibrator.ts(RMS >45% 저감), adaptive-brush-dynamics-and-lineart-upscaler.ts(링잉 헤일로 0), HapticBrushFrictionEngine(켄트, 세목, 중목, 캔버스 배럴롤)을 단위 테스트로 검증했습니다.",
       "Verified across tremor-fft-calibrator.ts (>45% RMS drop), adaptive-brush-dynamics-and-lineart-upscaler.ts (0 ringing halos) and HapticBrushFrictionEngine (4 paper substrates).",
     ),
     chapters: ["brush-engine", "browser-local-compute"],
@@ -585,7 +585,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Like keeping gentle reading light on comic paper while spotlighting magic effects on HDR displays and aligning precision gold-foil dies for print.",
     ),
     inToonstudio: t(
-      "hdr-pq-ribbon-brush-lookat.ts(ST.2084·ISO-21496-1·r·κ<0.85 리본 붓), wang-tile-assistant-sheet-spot-foil.ts(±0.1mm 별색 판), episode-oklch-color-script.ts 및 B4/A4 톰보·17³ LUT를 검증했습니다.",
+      "hdr-pq-ribbon-brush-lookat.ts(ST.2084, ISO-21496-1, r, κ<0.85 리본 붓), wang-tile-assistant-sheet-spot-foil.ts(±0.1mm 별색 판), episode-oklch-color-script.ts 및 B4/A4 톰보·17³ LUT를 검증했습니다.",
       "Verified across hdr-pq-ribbon-brush-lookat.ts, wang-tile-assistant-sheet-spot-foil.ts (±0.1 mm foil trap), episode-oklch-color-script.ts and Wave 19 B4/A4 crop-marks + 17³ LUT.",
     ),
     chapters: ["brush-engine", "licenses"],

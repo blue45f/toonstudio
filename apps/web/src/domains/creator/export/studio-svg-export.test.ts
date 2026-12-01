@@ -3982,14 +3982,14 @@ describe("결과 메타·헬퍼", () => {
 
   it("svgExportResultMessage — 전부 벡터 보존/제외/근사를 정직하게 요약한다", () => {
     const clean = exportPageToSvg(page([rectEl()]));
-    expect(svgExportResultMessage(clean)).toBe("SVG 저장 완료 — 요소 1개 벡터 변환 · 전부 벡터 보존");
+    expect(svgExportResultMessage(clean)).toBe("SVG 저장 완료: 요소 1개 벡터 변환 · 전부 벡터 보존");
     const mixed = exportPageToSvg(
       page([
         rectEl({ id: "e1", kind: "freehand", mode: "eraser", points: [0, 0, 10, 0, 20, 10] }),
         { id: "i2", type: "image", src: "data:image/png;base64,AAA", x: 0, y: 0, width: 10, height: 10, rotation: 0, brightness: 0.4 },
       ])
     );
-    expect(svgExportResultMessage(mixed)).toBe("SVG 저장 완료 — 요소 2개 벡터 변환 · 근사 1개");
+    expect(svgExportResultMessage(mixed)).toBe("SVG 저장 완료: 요소 2개 벡터 변환 · 근사 1개");
   });
 
   it("svgExportFileName — 래스터 내보내기와 같은 제목 규칙(.svg)", () => {

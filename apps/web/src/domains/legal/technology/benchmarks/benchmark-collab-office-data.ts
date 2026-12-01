@@ -71,7 +71,7 @@ const COLLAB_TOOLS: readonly BenchmarkToolProfile[] = [
     pricing: t("무료 + 공간/인원 확장 구독", "Freemium + space/capacity subscription"),
     platform: t("웹 · 모바일 브라우저", "Web & mobile browser"),
     benchmarkTakeaway: t(
-      "한국 팀에 익숙한 2D 아바타 이동, 미니앱·투표·공간 예약 UX를 참고",
+      "한국 팀에 익숙한 2D 아바타 이동, 미니앱, 투표, 공간 예약 UX를 참고",
       "Referenced for approachable 2D avatar navigation, mini-apps, polls and room booking UX",
     ),
     honestStrength: t(
@@ -99,7 +99,7 @@ const COLLAB_TOOLS: readonly BenchmarkToolProfile[] = [
     id: "creco",
     name: "Creco",
     shortName: "Creco",
-    role: t("한국 웹툰 스튜디오 전용 원고 검수·일정·협업 툴", "Korean webtoon studio review, scheduling & collaboration tool"),
+    role: t("한국 웹툰 스튜디오 전용 원고 검수, 일정, 협업 툴", "Korean webtoon studio review, scheduling & collaboration tool"),
     pricing: t("팀/에이전시 SaaS 구독", "Team / agency SaaS subscription"),
     platform: t("웹 브라우저", "Web browser"),
     benchmarkTakeaway: t(
@@ -155,7 +155,7 @@ export const BENCHMARK_COLLAB_OFFICE_DATASET: BenchmarkDataset = {
     "Realtime Collaboration, Review & Virtual Office Benchmark (14 Items × 8 Tools)",
   ),
   subtitle: t(
-    "Yjs CRDT 오프라인 우선 동기화, 동시 드로잉, 리뷰 핀·버전 비교, 웹툰 분업 OS, 가상 스튜디오 2D/3D 모션·먼지·WebAudio를 8개 협업 플랫폼과 대조했습니다.",
+    "Yjs CRDT 오프라인 우선 동기화, 동시 드로잉, 리뷰 핀·버전 비교, 웹툰 분업 OS, 가상 스튜디오 2D/3D 모션, 먼지, WebAudio를 8개 협업 플랫폼과 대조했습니다.",
     "Architecture-level comparison of Yjs CRDT offline sync, live drawing, review pins, Division OS and virtual studio craft across 8 platforms.",
   ),
   scopeNote: t(
@@ -172,18 +172,18 @@ export const BENCHMARK_COLLAB_OFFICE_DATASET: BenchmarkDataset = {
     },
     {
       id: "draw-review-division",
-      label: t("드로잉·검수·분업", "Draw, Review & Division"),
+      label: t("드로잉, 검수, 분업", "Draw, Review & Division"),
       description: t("동시 드로잉·좌표 리뷰 핀·버전 비교·Division OS 권한/락", "Live drawing, spatial review pins, version compare & Division OS RBAC"),
     },
     {
       id: "virtual-office-craft",
-      label: t("가상 오피스·모션·SFX", "Virtual Office & SFX"),
+      label: t("가상 오피스, 모션, SFX", "Virtual Office & SFX"),
       description: t("2D/3D 공간·비중복 아바타·안정 모션·먼지 파티클·WebAudio SFX", "2D/3D spaces, unique avatars, stable motion, dust FX & WebAudio SFX"),
     },
     {
       id: "ops-sovereignty",
-      label: t("회의·비용·데이터 주권", "Meetings, Cost & Sovereignty"),
-      description: t("투표·공간 예약·화이트보드·팀 비용·로컬 데이터 주권", "Polls, room booking, whiteboard, seat pricing & local data ownership"),
+      label: t("회의, 비용, 데이터 주권", "Meetings, Cost & Sovereignty"),
+      description: t("투표·공간 예약, 화이트보드, 팀 비용·로컬 데이터 주권", "Polls, room booking, whiteboard, seat pricing & local data ownership"),
     },
   ],
   rows: [
@@ -198,7 +198,7 @@ export const BENCHMARK_COLLAB_OFFICE_DATASET: BenchmarkDataset = {
         "Extends browser instant access by allowing immediate guest work and local OPFS/SQLite durability before sign-in",
       ),
       evidenceSummary: t(
-        "브라우저에서 설치나 계정 강제 없이 스튜디오·캔버스·가상 공간 로컬 미리보기를 즉시 엽니다.",
+        "브라우저에서 설치나 계정 강제 없이 스튜디오, 캔버스, 가상 공간 로컬 미리보기를 즉시 엽니다.",
         "Opens the studio, canvas and local virtual space preview directly in-browser without mandatory sign-up.",
       ),
       evidencePaths: [
@@ -352,7 +352,7 @@ export const BENCHMARK_COLLAB_OFFICE_DATASET: BenchmarkDataset = {
         figma: c("full", "캔버스 좌표 코멘트 핀 매우 우수", "Polished spatial canvas comment pins"),
         creco: c("full", "웹툰 컷 좌표 핀·버전 비교 특화", "Specialized webtoon cut pins & compare"),
         miro: c("partial", "보드 코멘트 핀(컷 버전 비교 제한)", "Board comments; limited cut version diff"),
-        frameio: c("full", "프레임 정밀 핀·드로잉·비교 업계 표준", "Industry standard for frame-accurate review"),
+        frameio: c("full", "프레임 정밀 핀, 드로잉, 비교 업계 표준", "Industry standard for frame-accurate review"),
       },
     },
     {
@@ -433,7 +433,7 @@ export const BENCHMARK_COLLAB_OFFICE_DATASET: BenchmarkDataset = {
         "Connects Gather/ZEP-style 2D virtual studios directly to live manuscripts with an optional 3D spatial view",
       ),
       evidenceSummary: t(
-        "경량 2D 오피스 렌더러와 Three.js 3D 가상 공간이 같은 스튜디오 프로젝트·화이트보드·리뷰 패널에 연결됩니다.",
+        "경량 2D 오피스 렌더러와 Three.js 3D 가상 공간이 같은 스튜디오 프로젝트, 화이트보드, 리뷰 패널에 연결됩니다.",
         "Lightweight 2D office renderer and Three.js 3D mode connect directly to studio projects, boards and review panels.",
       ),
       evidencePaths: [
@@ -459,14 +459,14 @@ export const BENCHMARK_COLLAB_OFFICE_DATASET: BenchmarkDataset = {
       id: "unique-avatars",
       subGroupId: "virtual-office-craft",
       title: t("비중복 고유 아바타 & 창작자 역할 프리셋", "Unique Non-Duplicate Avatars & Creator Presets"),
-      metricTag: t("고유 팔레트·의상·역할 소품", "Unique palettes · role outfits & props"),
+      metricTag: t("고유 팔레트, 의상, 역할 소품", "Unique palettes · role outfits & props"),
       toonstudioMaturity: "current",
       benchmarkOrigin: t(
         "가상 오피스에서 NPC와 팀원 외형이 겹쳐 보이는 문제를 해결하기 위해 비중복 외형·창작 직군 프리셋을 체계화",
         "Structured unique appearance palettes and creator-role presets so avatars and NPCs stay visually distinct",
       ),
       evidenceSummary: t(
-        "아바타 커스터마이저와 2D 오피스 외형 정의가 헤어·의상·색조 조합을 분리해 팀원·NPC를 명확히 구분합니다.",
+        "아바타 커스터마이저와 2D 오피스 외형 정의가 헤어, 의상, 색조 조합을 분리해 팀원·NPC를 명확히 구분합니다.",
         "Avatar customizer and office2d appearance system separate hair, outfit and color palettes across roles.",
       ),
       evidencePaths: [
@@ -495,7 +495,7 @@ export const BENCHMARK_COLLAB_OFFICE_DATASET: BenchmarkDataset = {
       metricTag: t("발 접지 고정 · prefers-reduced-motion", "Bottom-center lock · reduced-motion safe"),
       toonstudioMaturity: "current",
       benchmarkOrigin: t(
-        "웹 가상 공간 아바타의 흔들림·크기 요동 피로를 없애고 정갈한 보행·달리기·점프 리듬과 접근성 모션 감소를 적용",
+        "웹 가상 공간 아바타의 흔들림·크기 요동 피로를 없애고 정갈한 보행, 달리기, 점프 리듬과 접근성 모션 감소를 적용",
         "Eliminated visual jitter/size wobble with grounded walk/run/jump cycles and `prefers-reduced-motion` support",
       ),
       evidenceSummary: t(
@@ -512,10 +512,10 @@ export const BENCHMARK_COLLAB_OFFICE_DATASET: BenchmarkDataset = {
         "Designed for lightweight browser office comfort rather than full-body VRChat-style skeletal physics.",
       ),
       cells: {
-        toonstudio: c("full", "등신 고정·걷기/달리기/점프·저모션 준수", "Height-locked walk/run/jump + reduced motion"),
+        toonstudio: c("full", "등신 고정, 걷기/달리기/점프, 저모션 준수", "Height-locked walk/run/jump + reduced motion"),
         magma: c("none", "아바타 이동 모션 없음", "No avatar locomotion"),
         gather: c("partial", "4방향 기본 도트 보행(점프/달리기 제한)", "Basic 4-dir pixel walk; limited sprint/jump"),
-        zep: c("full", "걷기·달리기·점프·이모트 모션 지원", "Walk, run, jump and emotes supported"),
+        zep: c("full", "걷기, 달리기, 점프, 이모트 모션 지원", "Walk, run, jump and emotes supported"),
         figma: c("none", "아바타 이동 모션 없음", "No avatar locomotion"),
         creco: c("none", "아바타 이동 모션 없음", "No avatar locomotion"),
         miro: c("none", "아바타 이동 모션 없음", "No avatar locomotion"),
@@ -529,7 +529,7 @@ export const BENCHMARK_COLLAB_OFFICE_DATASET: BenchmarkDataset = {
       metricTag: t("나무/카펫/석재/잔디 색조 연동", "Wood/carpet/stone/grass tint match"),
       toonstudioMaturity: "current",
       benchmarkOrigin: t(
-        "2D 게임급 공간 생동감을 위해 걷기·달리기·급회전·점프 착지 시 바닥 재질에 맞는 경량 먼지 파티클을 직접 구현",
+        "2D 게임급 공간 생동감을 위해 걷기, 달리기, 급회전, 점프 착지 시 바닥 재질에 맞는 경량 먼지 파티클을 직접 구현",
         "Implemented lightweight surface-matched dust puffs on walk, sprint, sharp turn and jump landing",
       ),
       evidenceSummary: t(
@@ -563,7 +563,7 @@ export const BENCHMARK_COLLAB_OFFICE_DATASET: BenchmarkDataset = {
       metricTag: t("외부 음원 저작권 0 · 거리 패닝", "Zero audio licensing · distance panning"),
       toonstudioMaturity: "current",
       benchmarkOrigin: t(
-        "외부 효과음 파일 저작권·대역폭 부담 없이 WebAudio API로 발소리·점프·알림·공간 패닝을 100% 절차 합성",
+        "외부 효과음 파일 저작권·대역폭 부담 없이 WebAudio API로 발소리, 점프, 알림, 공간 패닝을 100% 절차 합성",
         "Synthesizes footsteps, jump whooshes, chimes and spatial panning procedurally via WebAudio at zero asset cost",
       ),
       evidenceSummary: t(
@@ -583,7 +583,7 @@ export const BENCHMARK_COLLAB_OFFICE_DATASET: BenchmarkDataset = {
         toonstudio: c("full", "₩0 절차적 WebAudio SFX + 공간 패닝", "KRW 0 procedural WebAudio SFX & spatial panner"),
         magma: c("none", "공간 오디오/효과음 미지원", "No spatial audio or SFX"),
         gather: c("full", "근접 음성/화상·환경음 오디오 우수", "Strong proximity voice/video & ambience"),
-        zep: c("full", "근접 오디오·배경음·효과음 지원", "Proximity audio, BGM & sound effects"),
+        zep: c("full", "근접 오디오, 배경음, 효과음 지원", "Proximity audio, BGM & sound effects"),
         figma: c("partial", "FigJam 이모지 효과음·음성 채팅(유료)", "FigJam audio cues & paid voice chat"),
         creco: c("none", "공간 오디오 미지원", "No spatial audio"),
         miro: c("none", "공간 오디오 미지원", "No spatial audio"),
@@ -617,10 +617,10 @@ export const BENCHMARK_COLLAB_OFFICE_DATASET: BenchmarkDataset = {
         toonstudio: c("full", "투표·공간 예약·P2P 화이트보드 내장", "Built-in polls, room booking & whiteboard"),
         magma: c("none", "회의 예약·투표 미지원", "No room booking or polls"),
         gather: c("full", "회의실 구역·캘린더 연동 예약 지원", "Private zones & calendar room booking"),
-        zep: c("full", "투표·미니앱·행사 공간 운영 지원", "Polls, mini-apps & event room controls"),
-        figma: c("full", "FigJam 투표·타이머·화이트보드 최강", "Top-tier FigJam polls, timers & boards"),
+        zep: c("full", "투표, 미니앱, 행사 공간 운영 지원", "Polls, mini-apps & event room controls"),
+        figma: c("full", "FigJam 투표, 타이머, 화이트보드 최강", "Top-tier FigJam polls, timers & boards"),
         creco: c("partial", "일정 캘린더 중심(화이트보드 없음)", "Schedule tracking; no whiteboard"),
-        miro: c("full", "투표·워크숍·무한 화이트보드 업계 표준", "Industry-standard voting & whiteboards"),
+        miro: c("full", "투표, 워크숍, 무한 화이트보드 업계 표준", "Industry-standard voting & whiteboards"),
         frameio: c("none", "화이트보드·공간 예약 미지원", "No whiteboard or room booking"),
       },
     },

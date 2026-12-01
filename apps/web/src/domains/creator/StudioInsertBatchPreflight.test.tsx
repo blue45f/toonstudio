@@ -142,7 +142,7 @@ describe("StudioInsertBatchPreflight", () => {
       }),
     );
     expect(
-      await screen.findByText(/2개 이미지를 균형 그리드로 삽입했습니다/u),
+      await screen.findByText(/2개 이미지를 균형 그리드로 삽입했어요/u),
     ).toBeTruthy();
     const emptyInsertButton = screen.getByRole("button", {
       name: "준비된 이미지 0개 삽입",

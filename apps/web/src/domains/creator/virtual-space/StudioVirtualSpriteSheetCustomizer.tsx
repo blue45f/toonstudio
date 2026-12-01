@@ -259,9 +259,9 @@ export function StudioVirtualSpriteSheetCustomizer(props: {
     if (!validation.ok) {
       setUploadError(
         validation.reason === "type"
-          ? bt("PNG 파일만 올릴 수 있습니다.", "Only PNG files can be uploaded.")
+          ? bt("PNG 파일만 올릴 수 있어요.", "Only PNG files can be uploaded.")
           : bt(
-              `파일이 너무 큽니다. ${(STUDIO_SPRITE_SHEET_MAX_FILE_BYTES / 1024).toFixed(0)}KB 이하의 PNG를 올려주세요.`,
+              `파일이 너무 커요. ${(STUDIO_SPRITE_SHEET_MAX_FILE_BYTES / 1024).toFixed(0)}KB 이하의 PNG를 올려주세요.`,
               `The file is too large. Please upload a PNG under ${(STUDIO_SPRITE_SHEET_MAX_FILE_BYTES / 1024).toFixed(0)}KB.`,
             ),
       );
@@ -289,13 +289,13 @@ export function StudioVirtualSpriteSheetCustomizer(props: {
         updateDraft({ image: dataUrl });
         setGridInfo(
           bt(
-            `이미지 크기 ${width}×${height}px — 격자를 자동으로 찾지 못했습니다. 아래에서 직접 맞춰주세요.`,
+            `이미지 크기는 ${width}×${height}px예요. 격자를 자동으로 찾지 못했어요. 아래에서 직접 맞춰 주세요.`,
             `Image is ${width}×${height}px — couldn't auto-detect the grid. Adjust it below.`,
           ),
         );
       }
     } catch {
-      setUploadError(bt("이미지를 읽지 못했습니다. 다른 PNG로 다시 시도해주세요.", "Couldn't read the image. Please try another PNG."));
+      setUploadError(bt("이미지를 읽지 못했어요. 다른 PNG로 다시 시도해주세요.", "Couldn't read the image. Please try another PNG."));
     }
   };
 
@@ -311,14 +311,14 @@ export function StudioVirtualSpriteSheetCustomizer(props: {
   const applySheet = () => {
     const parsed = spriteSheetConfigSchema.safeParse(draft);
     if (!parsed.success) {
-      setStatus(bt("설정이 올바르지 않습니다. 숫자 범위를 확인해주세요.", "The settings are invalid. Please check the numeric ranges."));
+      setStatus(bt("설정이 올바르지 않아요. 숫자 범위를 확인해주세요.", "The settings are invalid. Please check the numeric ranges."));
       return;
     }
     const ok = onSave({ ...profile, spriteSheet: parsed.data });
     setStatus(
       ok
-        ? bt("스프라이트 시트를 적용했습니다. 가상 오피스에서 바로 반영됩니다.", "Sprite sheet applied. It takes effect in the virtual office right away.")
-        : bt("저장에 실패했습니다. 다시 시도해주세요.", "Save failed. Please try again."),
+        ? bt("스프라이트 시트를 적용했어요. 가상 오피스에서 바로 반영돼요.", "Sprite sheet applied. It takes effect in the virtual office right away.")
+        : bt("저장에 실패했어요. 다시 시도해주세요.", "Save failed. Please try again."),
     );
   };
 
@@ -328,8 +328,8 @@ export function StudioVirtualSpriteSheetCustomizer(props: {
     const ok = onSave(next);
     setStatus(
       ok
-        ? bt("커스텀 시트를 지우고 기본 캐릭터로 되돌렸습니다.", "Custom sheet removed. Back to the default character.")
-        : bt("저장에 실패했습니다. 다시 시도해주세요.", "Save failed. Please try again."),
+        ? bt("커스텀 시트를 지우고 기본 캐릭터로 되돌렸어요.", "Custom sheet removed. Back to the default character.")
+        : bt("저장에 실패했어요. 다시 시도해주세요.", "Save failed. Please try again."),
     );
   };
 
@@ -343,7 +343,7 @@ export function StudioVirtualSpriteSheetCustomizer(props: {
       <h3 style={{ fontSize: 15, margin: "0 0 4px" }}>{bt("커스텀 스프라이트 시트", "Custom sprite sheet")}</h3>
       <p style={{ fontSize: 12.5, opacity: 0.75, margin: "0 0 8px" }}>
         {bt(
-          "PNG 시트를 올리면 내 아바타가 그 캐릭터로 바뀝니다. 방향별 행(4/8방향)과 프레임 열을 맞춰주세요.",
+          "PNG 시트를 올리면 내 아바타가 그 캐릭터로 바뀌어요. 방향별 행(4/8방향)과 프레임 열을 맞춰주세요.",
           "Upload a PNG sheet to turn your avatar into that character. Match the direction rows (4/8) and frame columns.",
         )}
       </p>
@@ -353,7 +353,7 @@ export function StudioVirtualSpriteSheetCustomizer(props: {
         </p>
       ) : (
         <p style={{ fontSize: 12.5, opacity: 0.7, margin: "0 0 8px" }}>
-          {bt("현재는 기본 캐릭터를 사용 중입니다.", "Currently using the default character.")}
+          {bt("현재는 기본 캐릭터를 사용 중이에요.", "Currently using the default character.")}
         </p>
       )}
 
@@ -501,7 +501,7 @@ export function StudioVirtualSpriteSheetCustomizer(props: {
       {/* 감정 표정 */}
       <span style={labelStyle}>{bt("감정 표정 미리보기", "Emotion preview")}</span>
       <p style={{ fontSize: 12, opacity: 0.7, margin: "0 0 6px" }}>
-        {bt("이모트·상태에 따라 바뀌는 얼굴 표정입니다 (프로시저럴 캐릭터 기준).", "Face expressions that change with emotes and status (procedural character).")}
+        {bt("이모트·상태에 따라 바뀌는 얼굴 표정이에요 (프로시저럴 캐릭터 기준).", "Face expressions that change with emotes and status (procedural character).")}
       </p>
       <div style={groupStyle} role="group" aria-label={bt("감정", "Emotion")}>
         {emotionPreviews.map((item) => (

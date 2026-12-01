@@ -43,7 +43,7 @@ describe("실제 원고 범위 등록·공정 배정·회수 관리", () => {
     const f = setup();
     vi.mocked(getStudioScopedWritePolicy).mockResolvedValue({ ...f.policy, canManage: false, fullEdit: false });
     render(<ProductionScopedWritePanel aggregate={f.aggregate} />);
-    expect(await screen.findByText("현재 계정은 편집 범위를 관리할 수 없습니다.")).toBeTruthy();
+    expect(await screen.findByText("현재 계정은 편집 범위를 관리할 수 없어요.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "담당 편집 배정" })).toBeNull();
     expect(manageStudioScopedWritePolicy).not.toHaveBeenCalled();
   });
@@ -141,7 +141,7 @@ describe("실제 원고 범위 등록·공정 배정·회수 관리", () => {
     const revoke = await screen.findByRole("button", { name: "원고 범위 회수" });
     expect(revoke.hasAttribute("disabled")).toBe(true);
     expect(revoke.getAttribute("aria-describedby")).toBeTruthy();
-    expect(screen.getByText("직군 보호에 연결된 범위는 보존합니다. 편집 배정 회수 또는 재작업을 사용하세요.")).toBeTruthy();
+    expect(screen.getByText("직군 보호에 연결된 범위는 보존해요. 편집 배정 회수 또는 재작업을 사용하세요.")).toBeTruthy();
     fireEvent.click(revoke);
     expect(manageStudioScopedWritePolicy).not.toHaveBeenCalled();
   });

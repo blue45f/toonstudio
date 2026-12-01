@@ -238,7 +238,7 @@ export function StudioDialogueReviewSection({
                           onChange={(e) => setDraft(row.id, e.target.value)}
                           disabled={row.locked}
                           rows={Math.min(4, Math.max(1, shownText.split("\n").length))}
-                          placeholder={untranslated ? t("studio.brushCanvasStatus.lettering.reviewNoTranslationPlaceholder", "번역이 없어요 — 직접 입력해 저장할 수 있어요") : undefined}
+                          placeholder={untranslated ? t("studio.brushCanvasStatus.lettering.reviewNoTranslationPlaceholder", "번역이 없어요. 직접 입력해 저장할 수 있어요") : undefined}
                           aria-label={`${group.pageIndex + 1}페이지 대사 번역`}
                           className="w-full resize-y rounded-lg border border-line bg-card px-2 py-1 text-[0.7rem] leading-snug text-fg outline-none transition-colors placeholder:text-fg-4 focus:border-accent/50 disabled:opacity-60"
                         />

@@ -71,7 +71,7 @@ describe("선택 작업에서 현재 제출본으로 이어지는 검수", () =>
     const noCurrent = { ...aggregate, deliverables: aggregate.deliverables.map((entry) => entry.id === deliverable.id ? { ...entry, currentSubmissionId: null } : entry) };
     render(<ProductionReviewWorkspace aggregate={noCurrent} canEdit roleLens="art" execute={vi.fn(async () => undefined)} targetTaskId={task.id} />);
     expect((screen.getByRole("combobox", { name: "검수 제출본" }) as HTMLSelectElement).value).toBe("");
-    expect(screen.getByText(/이 작업에 연결된 현재 제출본이 없습니다/)).toBeTruthy();
+    expect(screen.getByText(/이 작업에 연결된 현재 제출본이 없어요/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "승인" }).hasAttribute("disabled")).toBe(true);
     expect(screen.getByRole("button", { name: "수정" }).hasAttribute("disabled")).toBe(true);
   });

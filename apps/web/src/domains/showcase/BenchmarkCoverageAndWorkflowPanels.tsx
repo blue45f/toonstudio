@@ -46,7 +46,7 @@ const PANEL_COPY = {
     chartHeading: "9축 공개 스펙 커버리지 레이더 · 바 도표",
     chartHonestyBadge: "공개 스펙 커버리지 지수 · 실측 성능 아님",
     chartHonestyNote:
-      "각 축에 ToonStudio가 부여한 기능 등급(현재 구현·타사 강점 100 / 전환 중 65 / 제한 35 / 목표 25 / 미지원 0)을 정규화한 기능 폭 지수입니다. FPS·렌더 속도·화질 실측값이 아닙니다.",
+      "각 축에 ToonStudio가 부여한 기능 등급(현재 구현·타사 강점 100 / 전환 중 65 / 제한 35 / 목표 25 / 미지원 0)을 정규화한 기능 폭 지수예요. FPS·렌더 속도·화질 실측값이 아니에요.",
     chartModeRadar: "레이더 도표",
     chartModeBar: "비교 막대 도표",
     chartModeAria: "커버리지 도표 보기 방식",
@@ -55,7 +55,7 @@ const PANEL_COPY = {
     eyebrowWorkflow: "WORKFLOW SWITCH · PIPELINE FLOW",
     workflowHeading: "작업 환경별 툴 체인 전환 비교",
     workflowSubtitle:
-      "추정 시간 절감률 대신 실제 공정 단계 수와 앱 전환 흐름을 나란히 대조합니다.",
+      "추정 시간 절감률 대신 실제 공정 단계 수와 앱 전환 흐름을 나란히 대조해요.",
     workflowEnvAria: "작업 환경 선택",
     workflowLegacyHeading: "기존 멀티-툴 파이프라인",
     workflowStudioHeading: "ToonStudio 올인원 브라우저 탭",

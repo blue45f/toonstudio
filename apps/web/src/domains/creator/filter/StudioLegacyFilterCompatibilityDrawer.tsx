@@ -635,7 +635,7 @@ export function StudioLegacyFilterCompatibilityDrawer({
         />
       </button>
       <p className="mt-1 px-1.5 text-[0.65rem] leading-relaxed text-fg-3">
-        신규 보정은 위 스마트 필터(비파괴 86종)를 권장합니다. 기존 문서에 저장된 개별 필터 값만 여기서 이어서 수정할 수 있습니다.
+        신규 보정은 위 스마트 필터(비파괴 86종)를 권장해요. 기존 문서에 저장된 개별 필터 값만 여기서 이어서 수정할 수 있어요.
       </p>
       {open ? (
         <div className="mt-2.5 space-y-2 border-t border-line/50 pt-2">

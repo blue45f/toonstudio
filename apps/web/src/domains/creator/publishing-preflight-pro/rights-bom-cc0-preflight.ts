@@ -301,14 +301,14 @@ export interface UnifiedFivePlatformPreflightResult {
 function isAssetBlocked(asset: PreflightRightsBomAsset): readonly string[] {
   const reasons: string[] = [];
   if (asset.licenseCode === "CC-BY-NC") {
-    reasons.push("비상업 라이선스(CC-BY-NC) — 유료 연재·출판 사용 불가");
+    reasons.push("비상업 라이선스(CC-BY-NC): 유료 연재·출판 사용 불가");
   } else if (asset.licenseCode === "EDITORIAL-ONLY") {
-    reasons.push("보도/편집 전용(EDITORIAL-ONLY) — 상업 웹툰 납품 차단");
+    reasons.push("보도/편집 전용(EDITORIAL-ONLY): 상업 웹툰 납품 차단");
   } else if (asset.licenseCode === "UNKNOWN") {
-    reasons.push("라이선스 출처 미확인(UNKNOWN) — 권리 증명 전 출고 차단");
+    reasons.push("라이선스 출처 미확인(UNKNOWN): 권리 증명 전 출고 차단");
   }
   if (!asset.commercialAllowed && reasons.length === 0) {
-    reasons.push("상업적 이용 권한 미승인 에셋");
+    reasons.push("상업적 이용 권한 미승인 소재");
   }
   if (!asset.verified) {
     reasons.push("Rights BOM 라이선스 영수증 미검증 상태");
@@ -361,7 +361,7 @@ export function recommendCc0Replacement(asset: PreflightRightsBomAsset): {
   const reasonKo =
     bestMatchedTags.length > 0
       ? `동일 카테고리(${asset.category}) + 키워드 일치(${bestMatchedTags.slice(0, 3).join(", ")}) 검증 CC0 대체`
-      : `동일 카테고리(${asset.category}) 상업 검증 완료 CC0 표준 대체 에셋`;
+      : `동일 카테고리(${asset.category}) 상업 검증 완료 CC0 표준 대체 소재`;
 
   return { item: bestItem, matchScore: bestScore, reasonKo };
 }
@@ -399,8 +399,8 @@ export function evaluateRightsBomForPreflight(
   const blockingAssetIds = blocked.map((i) => i.asset.assetId);
   const exportBlocked = blocked.length > 0;
   const summaryKo = exportBlocked
-    ? `Rights BOM 출고 차단 · 비상업/미확인 에셋 ${blocked.length}건 감지 — 검증된 CC0 대체 에셋으로 교체하세요.`
-    : `Rights BOM 통과 · 에셋 ${items.length}건 모두 상업 출판 라이선스 확인 완료`;
+    ? `Rights BOM 출고 차단 · 비상업/미확인 소재 ${blocked.length}건 감지: 검증된 CC0 대체 소재로 교체하세요.`
+    : `Rights BOM 통과 · 소재 ${items.length}건 모두 상업 출판 라이선스 확인 완료`;
 
   return Object.freeze({
     status: exportBlocked ? "BLOCKED" : "READY",
@@ -484,10 +484,10 @@ export function runUnifiedFivePlatformPreflight(input: {
 
   if (rightsBomAudit.exportBlocked) {
     blockingReasonsKo.push(
-      `Rights BOM 비상업/미확인 에셋 ${rightsBomAudit.blockedCount}건 (${rightsBomAudit.blockingAssetIds.join(", ")})`,
+      `Rights BOM 비상업/미확인 소재 ${rightsBomAudit.blockedCount}건 (${rightsBomAudit.blockingAssetIds.join(", ")})`,
     );
   } else {
-    checkMessagesKo.push(`Rights BOM 에셋 ${rightsBomAudit.totalAssets}건 상업 라이선스 통과`);
+    checkMessagesKo.push(`Rights BOM 소재 ${rightsBomAudit.totalAssets}건 상업 라이선스 통과`);
   }
 
   let smartSlicePlan: SmartCutSafeSlicerPlan | null = null;
@@ -506,10 +506,10 @@ export function runUnifiedFivePlatformPreflight(input: {
     const lowDpiCount = input.cuts.filter((c) => c.dpi < 300).length;
     const nonCmykCount = input.cuts.filter((c) => c.colorProfile !== "CMYK").length;
     if (lowDpiCount > 0) {
-      checkMessagesKo.push(`300DPI 미만 컷 ${lowDpiCount}건 — 인쇄용 고해상도 업샘플/원본 링크 확인 필요`);
+      checkMessagesKo.push(`300DPI 미만 컷 ${lowDpiCount}건: 인쇄용 고해상도 업샘플/원본 링크 확인 필요`);
     }
     if (nonCmykCount > 0) {
-      checkMessagesKo.push(`비CMYK 컷 ${nonCmykCount}건 — ${preset.iccProfile} 프로파일 자동 분판 변환 예정`);
+      checkMessagesKo.push(`비CMYK 컷 ${nonCmykCount}건: ${preset.iccProfile} 프로파일 자동 분판 변환 예정`);
     }
     checkMessagesKo.push(`재단 여백 ${preset.bleedMm}mm · 총 잉크량 ${preset.maxInkCoveragePct}% 이하 제한 적용`);
   } else if (preset.id === "sns-shortform-9-16") {
@@ -517,7 +517,7 @@ export function runUnifiedFivePlatformPreflight(input: {
       c.balloons.some((b) => (b.y + b.height) / Math.max(1, c.heightPx) > 0.78),
     ).length;
     checkMessagesKo.push(
-      `9:16 (1080×1920) 하단 ${preset.safeHudBottomPx}px UI 안전 구역 점검 — 하단 대사 겹침 위험 ${hudRiskCuts}컷`,
+      `9:16 (1080×1920) 하단 ${preset.safeHudBottomPx}px UI 안전 구역 점검: 하단 대사 겹침 위험 ${hudRiskCuts}컷`,
     );
   }
 

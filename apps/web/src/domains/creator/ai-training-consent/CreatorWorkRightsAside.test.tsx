@@ -38,9 +38,9 @@ describe("CreatorWorkRightsAside", () => {
       />,
     );
     expect(screen.getByText("AI 학습 불허 표기")).toBeTruthy();
-    expect(screen.getByText("작가가 AI 학습에 쓰지 말아 달라고 표시했습니다.")).toBeTruthy();
-    expect(screen.getByText(/별도 계약을 대체하지 않습니다/)).toBeTruthy();
-    expect(screen.getByText(/강제할 수 없습니다/)).toBeTruthy();
+    expect(screen.getByText("작가가 AI 학습에 쓰지 말아 달라고 표시했어요.")).toBeTruthy();
+    expect(screen.getByText(/별도 계약을 대체하지 않아요/)).toBeTruthy();
+    expect(screen.getByText(/강제할 수 없어요/)).toBeTruthy();
 
     rerender(
       <CreatorWorkRightsAside
@@ -49,8 +49,8 @@ describe("CreatorWorkRightsAside", () => {
       />,
     );
     expect(screen.getByText("AI 학습 허용 표기")).toBeTruthy();
-    expect(screen.getByText("작가가 AI 학습에 써도 좋다고 표시했습니다.")).toBeTruthy();
-    expect(screen.getByText(/별도 계약을 대체하지 않습니다/)).toBeTruthy();
+    expect(screen.getByText("작가가 AI 학습에 써도 좋다고 표시했어요.")).toBeTruthy();
+    expect(screen.getByText(/별도 계약을 대체하지 않아요/)).toBeTruthy();
   });
 
   it("aiTraining 필드가 없는 이전 응답은 켜 둔 레거시 값만 허용 표기로 읽는다", () => {

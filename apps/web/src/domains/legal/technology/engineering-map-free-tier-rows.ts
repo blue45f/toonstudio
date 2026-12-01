@@ -58,7 +58,7 @@ export const FREE_TIER_INFRA_ROWS: readonly EngineeringMapRow[] = [
     name: "Cloudflare Workers",
     cells: {
       use: t(
-        "정적 파일이 아닌 요청(로그인·API·실시간·링크 미리보기 등)만 먼저 받아 알맞은 서버로 전달하는 문지기입니다. 서버가 잠든 동안에도 '살아 있음' 확인에는 직접 답합니다.",
+        "정적 파일이 아닌 요청(로그인, API, 실시간, 링크 미리보기 등)만 먼저 받아 알맞은 서버로 전달하는 문지기입니다. 서버가 잠든 동안에도 '살아 있음' 확인에는 직접 답합니다.",
         "A gatekeeper that takes only non-static requests (sign-in, API, realtime, link previews) and forwards them to the right server. It answers the 'is it alive' health check itself while the server sleeps.",
       ),
       limit: t(
@@ -171,7 +171,7 @@ export const FREE_TIER_INFRA_ROWS: readonly EngineeringMapRow[] = [
     name: "Render Free web service",
     cells: {
       use: t(
-        "Core API(로그인·권한·결제·원장 트랜잭션을 맡는 서버)를 Render 무료 웹 서비스로 돌립니다. 정적 화면과 생존 확인은 Cloudflare가 대신 답해서 이 서버를 깨우지 않습니다.",
+        "Core API(로그인, 권한, 결제, 원장 트랜잭션을 맡는 서버)를 Render 무료 웹 서비스로 돌립니다. 정적 화면과 생존 확인은 Cloudflare가 대신 답해서 이 서버를 깨우지 않습니다.",
         "Runs the Core API (the server for sign-in, permissions, payments and ledger transactions) as a Render free web service. Cloudflare answers static pages and health checks, so this server is not woken for them.",
       ),
       limit: t(
@@ -200,7 +200,7 @@ export const FREE_TIER_INFRA_ROWS: readonly EngineeringMapRow[] = [
     name: "Supabase PostgreSQL",
     cells: {
       use: t(
-        "회원·세션·작품·커뮤니티·결제·협업 등 서비스의 '기록'을 보관하는 원장 DB입니다. 지금 쓰기 권위는 여기 하나이고, 데이터마다 쓰기 권위를 하나만 두는 것이 규칙입니다.",
+        "회원, 세션, 작품, 커뮤니티, 결제, 협업 등 서비스의 '기록'을 보관하는 원장 DB입니다. 지금 쓰기 권위는 여기 하나이고, 데이터마다 쓰기 권위를 하나만 두는 것이 규칙입니다.",
         "The ledger database that keeps the service's records: members, sessions, artwork, community, payments and collaboration. It is the only current write authority, and each kind of data keeps exactly one.",
       ),
       limit: t(
@@ -287,7 +287,7 @@ export const FREE_TIER_INFRA_ROWS: readonly EngineeringMapRow[] = [
     name: "Backblaze B2",
     cells: {
       use: t(
-        "백업·보관용 창고 후보입니다. 비공개 파일을 R2·Supabase·B2 중 용도별로 고정해 저장하는 어댑터는 있지만, R2 파일이 자동으로 B2에 복제되는 것은 아닙니다.",
+        "백업·보관용 창고 후보입니다. 비공개 파일을 R2, Supabase, B2 중 용도별로 고정해 저장하는 어댑터는 있지만, R2 파일이 자동으로 B2에 복제되는 것은 아닙니다.",
         "A candidate store for backups and archives. An adapter can pin private files to R2, Supabase or B2 by purpose, but R2 files are not copied to B2 automatically.",
       ),
       limit: t(
@@ -351,7 +351,7 @@ export const FREE_TIER_INFRA_ROWS: readonly EngineeringMapRow[] = [
         `${NO_RECORD_EN}. The limit depends on each browser and device, so no server cost arises. Policy ratio 0.95 (device-owned).`,
       ),
       "on-exceed": t(
-        "서버가 잠들거나 멈춰도 정적 화면·카탈로그·로컬 편집은 계속됩니다(상태 점검에서 두 기능을 항상 사용 가능으로 고정). 클라우드 저장·협업·게시는 기능별로 따로 '사용 불가'가 표시됩니다.",
+        "서버가 잠들거나 멈춰도 정적 화면, 카탈로그, 로컬 편집은 계속됩니다(상태 점검에서 두 기능을 항상 사용 가능으로 고정). 클라우드 저장, 협업, 게시는 기능별로 따로 '사용 불가'가 표시됩니다.",
         "If the server sleeps or stops, the static app, the catalog and local editing keep working (the health report pins those two as always available). Cloud save, collaboration and publishing are flagged unavailable one by one.",
       ),
       kind: INFRA,
@@ -455,7 +455,7 @@ export const FREE_TIER_INFRA_ROWS: readonly EngineeringMapRow[] = [
     name: "Federation candidates",
     cells: {
       use: t(
-        "나중에 독립된 데이터(계정·프로젝트·감사 기록·AI 작업 등)를 옮길 수 있는 후보 9곳입니다. 인증·측정값·연결 코드·권한·시험이 끝나기 전에는 운영 처리량으로 계산하지 않습니다.",
+        "나중에 독립된 데이터(계정, 프로젝트, 감사 기록·AI 작업 등)를 옮길 수 있는 후보 9곳입니다. 인증, 측정값, 연결 코드, 권한, 시험이 끝나기 전에는 운영 처리량으로 계산하지 않습니다.",
         "Nine candidates that could later hold independent data such as accounts, projects, audit records and AI jobs. Until authentication, usage readings, connection code, permissions and tests are done, they do not count as production capacity.",
       ),
       limit: t(
@@ -513,11 +513,11 @@ export const FREE_TIER_AI_ROWS: readonly EngineeringMapRow[] = [
     name: "Browser budget ledger",
     cells: {
       use: t(
-        "개인 무료 키로 AI를 부를 때, 보내기 전에 오늘 몇 번·토큰 몇 개까지 쓸지를 브라우저 장부에 먼저 잡아 둡니다. 장부에는 횟수와 시각만 남기고 프롬프트·응답·키는 저장하지 않습니다.",
+        "개인 무료 키로 AI를 부를 때, 보내기 전에 오늘 몇 번·토큰 몇 개까지 쓸지를 브라우저 장부에 먼저 잡아 둡니다. 장부에는 횟수와 시각만 남기고 프롬프트, 응답, 키는 저장하지 않습니다.",
         "When a personal free key calls an AI, the browser first reserves in a ledger how many calls and tokens may be used today. The ledger keeps only counts and times, never prompts, replies or keys.",
       ),
       limit: t(
-        "우리가 건 상한(공급자 한도 아님): 같은 주소·모델·키마다 하루(UTC) 25회·예약 토큰 64,000개·출력 1,024 토큰, 요청 256 KiB·응답 2 MiB.",
+        "우리가 건 상한(공급자 한도 아님): 같은 주소, 모델, 키마다 하루(UTC) 25회·예약 토큰 64,000개·출력 1,024 토큰, 요청 256 KiB·응답 2 MiB.",
         "Our caps, not provider limits: per address, model and key per UTC day 25 calls, 64,000 reserved tokens and 1,024 output tokens, 256 KiB per request and 2 MiB per reply.",
       ),
       "on-exceed": t(
@@ -540,7 +540,7 @@ export const FREE_TIER_AI_ROWS: readonly EngineeringMapRow[] = [
     name: "Personal free keys",
     cells: {
       use: t(
-        "사용자가 자기 무료 API 키를 붙이면 브라우저가 공급자로 바로 보냅니다: Gemini·Groq·Mistral·SambaNova·Cerebras·Hugging Face·Qwen·Z.AI·SiliconFlow·OpenRouter. 키는 우리 서버를 거치지 않고 기본은 메모리에만 둡니다.",
+        "사용자가 자기 무료 API 키를 붙이면 브라우저가 공급자로 바로 보냅니다: Gemini, Groq, Mistral, SambaNova, Cerebras, Hugging Face, Qwen, Z.AI, SiliconFlow, OpenRouter. 키는 우리 서버를 거치지 않고 기본은 메모리에만 둡니다.",
         "When users add their own free API key, the browser sends requests straight to the provider: Gemini, Groq, Mistral, SambaNova, Cerebras, Hugging Face, Qwen, Z.AI, SiliconFlow or OpenRouter. Keys never pass through our server and by default stay in memory only.",
       ),
       limit: t(
@@ -568,7 +568,7 @@ export const FREE_TIER_AI_ROWS: readonly EngineeringMapRow[] = [
     name: "Shared free pool",
     cells: {
       use: t(
-        "키가 없는 로그인 사용자도 글·대사·번역·콘티 도움을 받도록, 서버가 무료 티어 9곳을 Gemini→Qwen→Groq→SambaNova→Z.AI→Mistral→Cloudflare→OpenRouter→SiliconFlow 순으로 시도하게 만들었습니다(운영자 확인이 끝난 곳만 참여).",
+        "키가 없는 로그인 사용자도 글, 대사, 번역, 콘티 도움을 받도록, 서버가 무료 티어 9곳을 Gemini, Qwen, Groq, SambaNova, Z.AI, Mistral, Cloudflare, OpenRouter, SiliconFlow 순으로 시도하게 만들었습니다(운영자 확인이 끝난 곳만 참여).",
         "So logged-in users without a key still get help with text, dialogue, translation and storyboards, the server is built to try nine free tiers in this order: Gemini, Qwen, Groq, SambaNova, Z.AI, Mistral, Cloudflare, OpenRouter, SiliconFlow (only operator-confirmed providers take part).",
       ),
       limit: t(
@@ -623,7 +623,7 @@ export const FREE_TIER_AI_ROWS: readonly EngineeringMapRow[] = [
     name: "Paid routes (gated)",
     cells: {
       use: t(
-        "돈이 드는 경로는 따로 잠가 둡니다. 사용자가 직접 결제하는 키(BYOK)는 사용자가 명시적으로 켠 뒤에만 쓰고, 서버 유료 AI(음성·효과음·번역·3D·이미지 검사)는 운영에서 기본 꺼짐입니다.",
+        "돈이 드는 경로는 따로 잠가 둡니다. 사용자가 직접 결제하는 키(BYOK)는 사용자가 명시적으로 켠 뒤에만 쓰고, 서버 유료 AI(음성, 효과음, 번역, 3D, 이미지 검사)는 운영에서 기본 꺼짐입니다.",
         "Routes that cost money are locked separately. A key the user pays for (BYOK) is used only after the user turns it on explicitly, and server-side paid AI (voice, sound effects, translation, 3D, image checks) is off by default in production.",
       ),
       limit: t(
@@ -682,7 +682,7 @@ export const FREE_TIER_DEVICE_AND_TOOL_ROWS: readonly EngineeringMapRow[] = [
     name: "MediaPipe Vision",
     cells: {
       use: t(
-        "웹캠·사진으로 얼굴·손·몸 자세를 따라 3D 아바타와 마네킹을 움직이고, 인물 배경을 분리하고, 아바타 참고 이미지를 추천합니다. 영상은 서버로 보내지 않고 기기 안에서 처리합니다.",
+        "웹캠·사진으로 얼굴, 손, 몸 자세를 따라 3D 아바타와 마네킹을 움직이고, 인물 배경을 분리하고, 아바타 참고 이미지를 추천합니다. 영상은 서버로 보내지 않고 기기 안에서 처리합니다.",
         "Follows face, hand and body pose from a webcam or photo to move 3D avatars and mannequins, separates a person from the background and suggests avatar reference images. Video is processed on the device and not sent to a server.",
       ),
       limit: t(
@@ -737,7 +737,7 @@ export const FREE_TIER_DEVICE_AND_TOOL_ROWS: readonly EngineeringMapRow[] = [
     name: "GitHub Actions",
     cells: {
       use: t(
-        "코드를 합치기 전에 타입·린트·테스트·빌드·접근성 검사를 자동으로 돌립니다(워크플로 101개). 운영 배포는 일부러 여기서 하지 않고, 배포 명령이 workflow에 들어오면 검사기가 실패시킵니다.",
+        "코드를 합치기 전에 타입, 린트, 테스트, 빌드, 접근성 검사를 자동으로 돌립니다(워크플로 101개). 운영 배포는 일부러 여기서 하지 않고, 배포 명령이 workflow에 들어오면 검사기가 실패시킵니다.",
         "Runs type, lint, test, build and accessibility checks automatically before code is merged (101 workflows). Production deploys are deliberately not done here, and a policy checker fails the build if a deploy command enters a workflow.",
       ),
       limit: t(

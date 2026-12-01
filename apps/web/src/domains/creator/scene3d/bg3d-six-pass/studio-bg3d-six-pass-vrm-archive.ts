@@ -20,10 +20,10 @@ export async function projectWithStudioSixPassVrmArchiveHistory(project: StudioP
       if (seen.has(hash)) continue;
       seen.add(hash);
       const bytes = await read(hash);
-      if (!bytes) throw new Error("보존한 6패스 장면을 찾을 수 없어 VRM 원본을 확인하지 못했습니다.");
+      if (!bytes) throw new Error("보존한 6패스 장면을 찾을 수 없어 VRM 원본을 확인하지 못했어요.");
       verifyStudioBg3dSixPassBundleSceneBytes(manifest, bytes);
       const scene = parseStudioBg3dSceneDocument(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-      if (!scene) throw new Error("보존한 6패스의 장면 본문을 읽을 수 없습니다.");
+      if (!scene) throw new Error("보존한 6패스의 장면 본문을 읽을 수 없어요.");
       const cast = scene.pinnedVersionedCut?.source.linkedVrm;
       // 동봉 모델만 쓰고 채색 파일이 없는 컷은 외부 바이트를 참조하지 않는다.
       const characters = cast?.characters.filter(({ vrmScene }) => vrmScene.model.source === "attachment" || vrmScene.surfacePaint.textures.length)
@@ -40,7 +40,7 @@ export function projectWithCurrentStudioSixPassVrmArchiveHistory(current: Studio
   return { ...current, pagesList: current.pagesList.map(page => {
     const snapshot = prepared.pagesList.find(candidate => candidate.id === page.id);
     if (JSON.stringify(page.bg3dLtBundles) !== JSON.stringify(snapshot?.bg3dLtBundles))
-      throw new Error("6패스 이력이 바뀌었습니다. 최신 원고에서 아카이브를 다시 만들어 주세요.");
+      throw new Error("6패스 이력이 바뀌었어요. 최신 원고에서 아카이브를 다시 만들어 주세요.");
     return snapshot?.bg3dArchiveVrmHistory ? { ...page, bg3dArchiveVrmHistory: snapshot.bg3dArchiveVrmHistory } : page;
   }) };
 }

@@ -26,11 +26,11 @@ export const ENGINEERING_ATLAS_DRAWING_WAVES5TO24_CRAFT: readonly EngineeringAtl
         "Flattened raster line-art loses editable vector paths and pressure profiles, overlapping speech balloons demand tedious boolean cleanup, and dense screentones trigger moire fringes on mobile viewports.",
       ),
       t(
-        "Wave 5 differentiable-stroke-inverse.ts 는 유클리드 거리 변환과 중심축 골격화로 3차 베지어·필압을 역추정하고, Wave 6 sdf-balloon-cut-sculptor.ts 와 fft-screentone-moire-detector.ts 는 다항식 smin 말풍선 등치선(2ms 이내)과 2D Radix-2 FFT 기반 15°/45°/75° 안전 망점 각도를 계산합니다.",
+        "Wave 5 differentiable-stroke-inverse.ts는 유클리드 거리 변환과 중심축 골격화로 3차 베지어·필압을 역추정하고, Wave 6 sdf-balloon-cut-sculptor.ts와 fft-screentone-moire-detector.ts는 다항식 smin 말풍선 등치선(2ms 이내)과 2D Radix-2 FFT 기반 15°/45°/75° 안전 망점 각도를 계산합니다.",
         "Wave 5 differentiable-stroke-inverse.ts recovers cubic Beziers and vertex pressure via Euclidean distance transforms, while Wave 6 sculpts smin balloon contours (<2 ms) and solves moire-safe 15°/45°/75° halftone angles via 2D Radix-2 FFT.",
       ),
       t(
-        "Wave 7 kalman-stylus-semantic-archiver.ts 의 6상태 등가속도 칼만-에르미트 예측기(4~8ms)와 무손실 원고 아카이버, Wave 8 arap-normal-flash-safety.ts · glyph-subset-dp-spacetime.ts 의 ARAP 포즈 변형 및 회차 대사 한글 서브셋(TSGF)까지 초기 번들 0B 지연 로드로 검증했습니다(Current: 단위 검증 완료, Target: 벡터 편집·내보내기 도구 직결).",
+        "Wave 7 kalman-stylus-semantic-archiver.ts의 6상태 등가속도 칼만-에르미트 예측기(4~8ms)와 무손실 원고 아카이버, Wave 8 arap-normal-flash-safety.ts · glyph-subset-dp-spacetime.ts의 ARAP 포즈 변형 및 회차 대사 한글 서브셋(TSGF)까지 초기 번들 0B 지연 로드로 검증했습니다(Current: 단위 검증 완료, Target: 벡터 편집·내보내기 도구 직결).",
         "Wave 7 adds 4–8 ms 6-state Kalman-Hermite stylus prediction and lossless layer archiving, paired with Wave 8 ARAP mesh deformation and TSGF Hangul dialogue font subsetting at 0 B eager bundle cost (Current: unit-verified; Target: studio vector & export tool wiring).",
       ),
     ],
@@ -83,7 +83,7 @@ export const ENGINEERING_ATLAS_DRAWING_WAVES5TO24_CRAFT: readonly EngineeringAtl
       {
         feature: t("6상태 칼만-에르미트 펜 예측 · ARAP 변형 · TSGF 한글 서브셋", "6-state Kalman stylus, ARAP morphing & TSGF Hangul subsetter"),
         role: t(
-          "주사율 맞춤형 펜촉 선행 예측, 무손실 레이어 아카이브, ARAP 메쉬 변형 및 사용 음절 한정 폰트 서브셋을 수행합니다.",
+          "주사율 맞춤형 펜촉 선행 예측, 무손실 레이어 아카이브, ARAP 메쉬 변형 및 사용 음절 한정 폰트 서브셋을 합니다.",
           "Runs 6-state Kalman stylus lookahead, lossless semantic archiving, ARAP morphing and TSGF Hangul subsetting.",
         ),
         paths: [
@@ -106,7 +106,7 @@ export const ENGINEERING_ATLAS_DRAWING_WAVES5TO24_CRAFT: readonly EngineeringAtl
           ["}"],
         ]),
         explain: t(
-          "sdf-balloon-cut-sculptor.ts 는 타원·둥근사각형·베지어 꼬리 거리장을 polynomialSmoothMin 으로 합친 뒤 Marching Squares 로 내·외곽 테두리를 추출합니다.",
+          "sdf-balloon-cut-sculptor.ts는 타원, 둥근사각형, 베지어 꼬리 거리장을 polynomialSmoothMin으로 합친 뒤 Marching Squares로 내·외곽 테두리를 추출합니다.",
           "sdf-balloon-cut-sculptor.ts blends ellipse, rounded-rect and Bezier-tail SDFs via polynomialSmoothMin before Marching Squares contour extraction.",
         ),
         source: "apps/web/src/domains/creator/wasm64-wave6-moonshot/sdf-balloon-cut-sculptor.ts",
@@ -139,7 +139,7 @@ export const ENGINEERING_ATLAS_DRAWING_WAVES5TO24_CRAFT: readonly EngineeringAtl
       ),
       questions: [
         {
-          question: t("칼만 예측 좌표가 실제 펜 끝 위치와 어긋나면 선이 튀지 않나요?", "Does Kalman lookahead overshoot sharp pen turns?"),
+          question: t("칼만 예측 좌표가 실제 펜 끝 위치와 어긋나면 선이 튀지 않습니까?", "Does Kalman lookahead overshoot sharp pen turns?"),
           answer: t(
             "임시 예측 세그먼트는 프리뷰 레이어에만 그리고, 실제 포인터 이벤트가 도착하면 확정 에르미트 곡선으로 즉시 치환해 영구 오차를 남기지 않습니다.",
             "Predicted segments render only on the transient preview layer and are replaced by exact Hermite spans once real samples arrive.",
@@ -159,7 +159,7 @@ export const ENGINEERING_ATLAS_DRAWING_WAVES5TO24_CRAFT: readonly EngineeringAtl
     category: "drawing",
     name: "Waves 11–15 Kubelka-Munk · P3→CMYK · Blue-Noise · DCEL",
     title: t(
-      "Waves 11–15 8밴드 분광 혼색 · P3→CMYK 색역 · 블루노이즈 톤 · DCEL 채색",
+      "웨이브 11~15: 8밴드 분광 혼색, P3에서 CMYK로 옮기는 색역, 블루노이즈 톤, DCEL 채색",
       "Waves 11–15 8-band Kubelka-Munk, P3→CMYK gamut, blue-noise tone & DCEL fill",
     ),
     status: "experimental",
@@ -173,11 +173,11 @@ export const ENGINEERING_ATLAS_DRAWING_WAVES5TO24_CRAFT: readonly EngineeringAtl
         "Naive RGB averaging turns yellow-plus-blue muddy gray, while direct Display-P3 to press CMYK conversion causes ink-limit (TAC) smudging and clipped highlights.",
       ),
       t(
-        "Wave 11 saccade-kubelka-homography.ts 는 400~700nm 8밴드 반사율의 흡수·산란 계수(K/S)로 선명한 감산 혼색을 계산하고, Wave 12 semantic-diff-gamut-mapper.ts 는 Display-P3→sRGB→ISO-Coated CMYK(TAC ≤ 300%) 지각적 소프트-니 색역 압축을 수행합니다.",
+        "Wave 11 saccade-kubelka-homography.ts는 400~700nm 8밴드 반사율의 흡수·산란 계수(K/S)로 선명한 감산 혼색을 계산하고, Wave 12 semantic-diff-gamut-mapper.ts는 Display-P3→sRGB→ISO-Coated CMYK(TAC ≤ 300%) 지각적 소프트-니 색역 압축을 합니다.",
         "Wave 11 mixes 8-band (400–700 nm) Kubelka-Munk K/S spectra for vibrant subtractive greens, while Wave 12 maps Display-P3 to ISO-Coated CMYK within TAC <= 300%.",
       ),
       t(
-        "Wave 14 의 Void-and-Cluster 블루노이즈 스크린톤·탄성 강모 갈필(sss-skin-bristle-cinema-halation.ts)과 Wave 15 의 반간선 평면 분할(DCEL) 빈틈 0건 채우기·가역 정수 Haar+LOCO-I 점진 무손실 컷 코덱까지 단위 검증을 마쳤습니다(Current: 단위 검증 완료·0B 번들, Target: 브러시·페인트통·출판 파이프라인 연동).",
+        "Wave 14의 Void-and-Cluster 블루노이즈 스크린톤·탄성 강모 갈필(sss-skin-bristle-cinema-halation.ts)과 Wave 15의 반간선 평면 분할(DCEL) 빈틈 0건 채우기·가역 정수 Haar+LOCO-I 점진 무손실 컷 코덱까지 단위 검증을 마쳤습니다(Current: 단위 검증 완료·0B 번들, Target: 브러시, 페인트통, 출판 파이프라인 연동).",
         "Wave 14 adds Void-and-Cluster rosette-free screentones and split-bristle dry-brush simulation, paired with Wave 15 half-edge DCEL zero-gap planar fill and lossless integer Haar + LOCO-I progressive cut coding (Current: unit-verified, 0 B eager; Target: paint & print wiring).",
       ),
     ],
@@ -222,7 +222,7 @@ export const ENGINEERING_ATLAS_DRAWING_WAVES5TO24_CRAFT: readonly EngineeringAtl
       {
         feature: t("블루노이즈 스크린톤 · 갈필 브러시 · DCEL 평면 채색 · Haar+LOCO-I 코덱", "Blue-noise tone, split-bristle, DCEL planar fill & Haar+LOCO-I"),
         role: t(
-          "로제트 간섭 없는 블루노이즈 망점, 강모 갈라짐·먹물 고임, DCEL 평면 면 채색 및 점진적 무손실 압축을 수행합니다.",
+          "로제트 간섭 없는 블루노이즈 망점, 강모 갈라짐·먹물 고임, DCEL 평면 면 채색 및 점진적 무손실 압축을 합니다.",
           "Synthesizes blue-noise halftones, split-bristle strokes, DCEL bounded faces and reversible Haar+LOCO-I packets.",
         ),
         paths: [
@@ -249,7 +249,7 @@ export const ENGINEERING_ATLAS_DRAWING_WAVES5TO24_CRAFT: readonly EngineeringAtl
           ["}"],
         ]),
         explain: t(
-          "saccade-kubelka-homography.ts 는 8개 파장 대역마다 K/S 를 농도 가중 합산한 뒤 다시 반사율과 선형 sRGB 로 적분해 채도 손실을 막습니다.",
+          "saccade-kubelka-homography.ts는 8개 파장 대역마다 K/S를 농도 가중 합산한 뒤 다시 반사율과 선형 sRGB로 적분해 채도 손실을 막습니다.",
           "saccade-kubelka-homography.ts blends per-wavelength K/S ratios by pigment concentration before integrating back to linear sRGB.",
         ),
         source: "apps/web/src/domains/creator/wasm64-wave11-apex/saccade-kubelka-homography.ts",
@@ -282,7 +282,7 @@ export const ENGINEERING_ATLAS_DRAWING_WAVES5TO24_CRAFT: readonly EngineeringAtl
       ),
       questions: [
         {
-          question: t("래스터 채우기와 달리 반간선(DCEL) 평면 채색은 어떤 장점이 있나요?", "Why use half-edge DCEL fill instead of pixel flood-fill?"),
+          question: t("래스터 채우기와 달리 반간선(DCEL) 평면 채색은 어떤 장점이 있습니까?", "Why use half-edge DCEL fill instead of pixel flood-fill?"),
           answer: t(
             "안티에일리어싱 경계에서 생기는 1px 흰 테두리(Halo) 없이 닫힌 면의 정확한 벡터 위상을 구하므로 해상도를 바꿔도 채색 경계가 깨지지 않습니다.",
             "DCEL resolves exact bounded vector faces without anti-aliasing halo gaps, remaining sharp at any export DPI.",
@@ -316,11 +316,11 @@ export const ENGINEERING_ATLAS_DRAWING_WAVES5TO24_CRAFT: readonly EngineeringAtl
         "Finishing serial and print comics demands crisp G-pen acute ink pooling, binding-aware spine width and page creep compensation, removal of invisible 1–3 px eraser dust, and Mach-band-free color grading.",
       ),
       t(
-        "Wave 16 은 서예·G펜 예각 먹물 맺힘과 무복사(CoW) 256×256 타일 스냅샷 트리를, Wave 17 은 한국 인쇄 용지 규격별 책등 두께·크리프 프리플라이트와 타 인물 얼굴 AABB를 피하는 탄성 말풍선 꼬리 솔버를 구현합니다.",
+        "Wave 16은 서예·G펜 예각 먹물 맺힘과 무복사(CoW) 256×256 타일 스냅샷 트리를, Wave 17은 한국 인쇄 용지 규격별 책등 두께·크리프 프리플라이트와 타 인물 얼굴 AABB를 피하는 탄성 말풍선 꼬리 솔버를 구현합니다.",
         "Wave 16 implements G-pen acute ink-trap sculpting and Copy-on-Write 256×256 tile snapshot trees, while Wave 17 computes Korean paper-stock spine/creep preflight and face-avoiding elastic balloon tails.",
       ),
       t(
-        "Wave 18 의 출고 전 1~3px 티끌·알파 후광 현미경 클리너와 이진 벡터 애니메이션(.tvani) 코덱, Wave 19 의 상업지 B4·동인지 A4 모서리 톰보(재단선)·아트나이프 톤 깎기·17³ 사면체 보간(.cube) LUT 베이커까지 검증을 완료했습니다(Current: 단위 검증 완료·0B 번들, Target: 원고 마감·인쇄 프리플라이트 패널 연결).",
+        "Wave 18의 출고 전 1~3px 티끌·알파 후광 현미경 클리너와 이진 벡터 애니메이션(.tvani) 코덱, Wave 19의 상업지 B4·동인지 A4 모서리 톰보(재단선)·아트나이프 톤 깎기·17³ 사면체 보간(.cube) LUT 베이커까지 검증을 완료했습니다(Current: 단위 검증 완료·0B 번들, Target: 원고 마감·인쇄 프리플라이트 패널 연결).",
         "Wave 18 adds a 1–3 px stray-pixel/alpha-halo microscope cleaner and compact .tvani binary vector animation codec, joined by Wave 19 B4/A4 crop-mark templates, tone-knife scraping and 17³ tetrahedral .cube LUT grading (Current: unit-verified; Target: preflight & finishing drawer).",
       ),
     ],
@@ -372,7 +372,7 @@ export const ENGINEERING_ATLAS_DRAWING_WAVES5TO24_CRAFT: readonly EngineeringAtl
       {
         feature: t("1px 현미경 클리너 · .tvani 벡터 코덱 · B4/A4 톰보 & 17³ 사면체 LUT", "1 px microscope cleaner, .tvani codec, B4/A4 crop-marks & 17³ LUT"),
         role: t(
-          "미세 지우개 티끌 제거, 초소형 이진 벡터 애니메이션 직렬화, 만화 원고지 가이드 생성 및 사면체 3D LUT 보정을 수행합니다.",
+          "미세 지우개 티끌 제거, 초소형 이진 벡터 애니메이션 직렬화, 만화 원고지 가이드 생성 및 사면체 3D LUT 보정을 합니다.",
           "Cleans stray pixels, encodes .tvani binary animations, lays out B4/A4 crop-marks and applies 17³ tetrahedral LUTs.",
         ),
         paths: [
@@ -395,7 +395,7 @@ export const ENGINEERING_ATLAS_DRAWING_WAVES5TO24_CRAFT: readonly EngineeringAtl
           ["}"],
         ]),
         explain: t(
-          "print-spine-elastic-tail-deepzoom.ts 는 미색모조·스노우지 등 실제 인쇄 용지 두께(Caliper)에서 책등 폭과 속지별 크리프 이동량을 함께 계산합니다.",
+          "print-spine-elastic-tail-deepzoom.ts는 미색모조·스노우지 등 실제 인쇄 용지 두께(Caliper)에서 책등 폭과 속지별 크리프 이동량을 함께 계산합니다.",
           "print-spine-elastic-tail-deepzoom.ts derives both spine width and per-sheet creep offsets from Korean paper-stock caliper presets.",
         ),
         source: "apps/web/src/domains/creator/wasm64-wave17-finalcraft/print-spine-elastic-tail-deepzoom.ts",
@@ -428,7 +428,7 @@ export const ENGINEERING_ATLAS_DRAWING_WAVES5TO24_CRAFT: readonly EngineeringAtl
       ),
       questions: [
         {
-          question: t("일반 삼선형(Trilinear) 보간 대신 사면체(Tetrahedral) 3D LUT를 쓰는 이유는 무엇인가요?", "Why use tetrahedral 3D LUT interpolation over trilinear?"),
+          question: t("일반 삼선형(Trilinear) 보간 대신 사면체(Tetrahedral) 3D LUT를 쓰는 이유는 무엇입니까?", "Why use tetrahedral 3D LUT interpolation over trilinear?"),
           answer: t(
             "단위 정육면체를 대각선 기준 6개 사면체로 쪼개 한 샘플당 8개 대신 4개 꼭짓점만 선형 결합하므로 어두운 하늘 그라데이션에서도 마하 밴딩 계단이 크게 줄어듭니다.",
             "Splitting each cube cell into 6 tetrahedra interpolates 4 vertices instead of 8, suppressing Mach banding across smooth sky gradients.",
@@ -462,17 +462,17 @@ export const ENGINEERING_ATLAS_DRAWING_WAVES5TO24_CRAFT: readonly EngineeringAtl
         "Repeating tile patterns expose obvious grid seams, ornamental ribbon brushes self-intersect on tight inner bends, and 60-cut episodes easily drift in white balance across scenes.",
       ),
       t(
-        "Wave 21 wang-tile-assistant-sheet-spot-foil.ts 는 비주기 4방향 왕 타일 합성기, 채색 어시스턴트 인계용 컬러키 시트, 단행본 한정판 금박·은박·홀로그램·부분 UV 별색 분판기(±0.1mm 트래핑·녹아웃)를 제공합니다.",
+        "Wave 21 wang-tile-assistant-sheet-spot-foil.ts는 비주기 4방향 왕 타일 합성기, 채색 어시스턴트 인계용 컬러키 시트, 단행본 한정판 금박, 은박, 홀로그램, 부분 UV 별색 분판기(±0.1mm 트래핑·녹아웃)를 제공합니다.",
         "Wave 21 synthesizes seam-free aperiodic 4-edge Wang tiles, assistant color-key handoff sheets and ±0.1 mm trapped spot-foil/spot-UV press plates.",
       ),
       t(
-        "Wave 22 hdr-pq-ribbon-brush-lookat.ts 는 확산 백색 203 nits 고정 위에서 마법·검기 이펙트만 1,000 nits 로 올리는 SMPTE ST.2084 PQ · ISO-21496-1 게인맵과 가우스-르장드르 호길이 곡률 안전(r·κ < 0.85) 리본 브러시를, Wave 23 episode-oklch-color-script.ts 는 60~80컷 회차 전체의 OKLCH 바코드·감정선 화이트밸런스 조화를 수행합니다(Current: 단위 검증 완료, Target: 브러시·출판·회차 검수 연동).",
+        "Wave 22 hdr-pq-ribbon-brush-lookat.ts는 확산 백색 203 nits 고정 위에서 마법·검기 이펙트만 1,000 nits로 올리는 SMPTE ST.2084 PQ · ISO-21496-1 게인맵과 가우스-르장드르 호길이 곡률 안전(r·κ < 0.85) 리본 브러시를, Wave 23 episode-oklch-color-script.ts는 60~80컷 회차 전체의 OKLCH 바코드·감정선 화이트밸런스 조화를 합니다(Current: 단위 검증 완료, Target: 브러시, 출판, 회차 검수 연동).",
         "Wave 22 anchors paper white at 203 nits while boosting VFX to 1,000 nits via ST.2084 PQ & ISO-21496-1 gain-maps alongside curvature-safe (r·κ < 0.85) Gauss-Legendre ribbon brushes, while Wave 23 harmonizes 60–80 cut OKLCH episode color-scripts (Current: unit-verified; Target: brush & episode QA wiring).",
       ),
     ],
     keyPoints: [
       t("비주기 4방향 왕 타일 원단 합성 & 어시스턴트 컬러키 인계 시트", "Aperiodic 4-edge Wang-tile fabrics & assistant color-key sheets"),
-      t("±0.1mm 트래핑 · 녹아웃 단행본 금박·은박·부분 UV 별색 분판기", "±0.1 mm trapped gold/silver foil & spot-UV plate separator"),
+      t("±0.1mm 트래핑 · 녹아웃 단행본 금박, 은박, 부분 UV 별색 분판기", "±0.1 mm trapped gold/silver foil & spot-UV plate separator"),
       t("203nits 종이 백색 보존 + 1,000nits 이펙트 PQ · ISO-21496-1 게인맵", "203-nit paper-white + 1,000-nit VFX ST.2084 & ISO-21496-1 gain-map"),
       t("가우스-르장드르 곡률 안전(r·κ<0.85) 리본 붓 & 60컷 OKLCH 컬러 스크립트", "Curvature-safe (r·κ<0.85) ribbon brush & 60-cut OKLCH color-script"),
     ],
@@ -504,7 +504,7 @@ export const ENGINEERING_ATLAS_DRAWING_WAVES5TO24_CRAFT: readonly EngineeringAtl
       {
         feature: t("비주기 왕 타일 합성 · 어시스턴트 인계 시트 · 금/은박 별색 분판", "Wang-tile synthesizer, assistant handoff sheet & spot-foil plates"),
         role: t(
-          "모서리 색 일치 비주기 원단 생성, 채색 인계용 OKLCH 스와치·광원 시트, ±0.1mm 트래핑 별색 판 분리를 수행합니다.",
+          "모서리 색 일치 비주기 원단 생성, 채색 인계용 OKLCH 스와치·광원 시트, ±0.1mm 트래핑 별색 판 분리를 합니다.",
           "Generates edge-matched Wang tiles, assistant color-key sheets and ±0.1 mm trapped spot-foil/UV separation plates.",
         ),
         paths: [
@@ -571,7 +571,7 @@ export const ENGINEERING_ATLAS_DRAWING_WAVES5TO24_CRAFT: readonly EngineeringAtl
       ),
       questions: [
         {
-          question: t("회상 장면처럼 작가가 일부러 푸르스름하게 칠한 컷도 컬러 스크립트가 지워 버리나요?", "Does the 60-cut color-script flatten intentional flashback tints?"),
+          question: t("회상 장면처럼 작가가 일부러 푸르스름하게 칠한 컷도 컬러 스크립트가 지워 버립니까?", "Does the 60-cut color-script flatten intentional flashback tints?"),
           answer: t(
             "NarrativeBeatTag(flashback, dream, climax 등)가 지정된 구간은 의도된 색채 전환으로 보존하고, 같은 시간대·장소 안에서의 비의도적 화이트밸런스 이탈만 완만하게 보정합니다.",
             "Cuts tagged as flashback, dream or climax preserve their intentional palette shift; only unintended drift within the same scene is gently harmonized.",

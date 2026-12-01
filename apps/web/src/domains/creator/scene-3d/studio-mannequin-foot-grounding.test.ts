@@ -156,7 +156,7 @@ describe("groundStudioMannequinPose", () => {
   it("무릎·바닥·공중 자세를 전신 접촉으로 분류한다", () => {
     const presetPose = (id: string) => {
       const preset = STUDIO_MANNEQUIN_POSE_PRESETS.find((entry) => entry.id === id);
-      if (!preset) throw new Error(`${id} 프리셋을 찾지 못했습니다.`);
+      if (!preset) throw new Error(`${id} 프리셋을 찾지 못했어요.`);
       return groundStudioMannequinPresetPoseForBody(preset.pose, undefined, preset.ground);
     };
     const kneel = groundStudioMannequinPose(presetPose("kneel"), spec);

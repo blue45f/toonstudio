@@ -88,7 +88,7 @@ export function evaluateLabelPolicyCompliance(
 ): { readonly compliant: boolean; readonly violations: readonly string[] } {
   const violations: string[] = [];
   if (policy.requireCommercialAssets && !episode.commercialCleared) {
-    violations.push("상업 에셋 미승인");
+    violations.push("상업 소재 미승인");
   }
   if (policy.requireAiTrainingOptOut && !episode.aiOptOut) {
     violations.push("AI 학습 금지(TDMRep) 누락");

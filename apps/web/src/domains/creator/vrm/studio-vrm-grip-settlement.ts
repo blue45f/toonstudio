@@ -4,7 +4,7 @@ type Wait = (signal?: AbortSignal) => Promise<void> | undefined;
 const active = new WeakMap<VRM, Set<Wait>>();
 
 function aborted() {
-  return new DOMException("소품 장착 상태가 바뀌거나 캡처가 취소되었습니다.", "AbortError");
+  return new DOMException("소품 장착 상태가 바뀌거나 캡처가 취소됐어요.", "AbortError");
 }
 
 /** 이미 준비된 프레임은 클릭 시점에 곧바로 동결하고, 미완료 장착 세대만 기다린다. */

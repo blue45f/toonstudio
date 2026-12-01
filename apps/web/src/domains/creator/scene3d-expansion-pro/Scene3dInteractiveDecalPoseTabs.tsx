@@ -239,8 +239,8 @@ export function Scene3dInteractiveDecalPoseTabs({
         <div className="s3e-card">
           <h3 className="s3e-card-title">6. 3D 벽면·간판 위 2D 브러시 직접 투영 데칼</h3>
           <p className="s3e-card-desc">
-            한글 간판·포스터·2D 낙서를 3D 벽면 법선과 UV 평면에 투시 호모그래피로 밀착 투영하며,
-            경계 클리핑과 사선 왜곡 보정을 자동 계산합니다.
+            한글 간판, 포스터, 2D 낙서를 3D 벽면 법선과 UV 평면에 투시 호모그래피로 밀착 투영하며,
+            경계 클리핑과 사선 왜곡 보정을 자동 계산해요.
           </p>
           <div className="s3e-field">
             <label htmlFor={`${baseId}-decal-text`}>투영할 한글 간판·문구</label>

@@ -114,11 +114,11 @@ const STUDIO_SHORTCUT_ACTION_ID_SET: ReadonlySet<string> = new Set(
 );
 
 const BROWSER_RESERVED_CHORDS: ReadonlyMap<string, string> = new Map([
-  ["Mod+W", "브라우저 탭 닫기와 겹쳐 작업 창이 닫힐 수 있습니다."],
-  ["Mod+T", "브라우저 새 탭 열기와 겹칠 수 있습니다."],
-  ["Mod+N", "브라우저 새 창 열기와 겹칠 수 있습니다."],
-  ["Mod+R", "브라우저 새로고침과 겹칠 수 있습니다."],
-  ["F5", "브라우저 새로고침과 겹칠 수 있습니다."],
+  ["Mod+W", "브라우저 탭 닫기와 겹쳐 작업 창이 닫힐 수 있어요."],
+  ["Mod+T", "브라우저 새 탭 열기와 겹칠 수 있어요."],
+  ["Mod+N", "브라우저 새 창 열기와 겹칠 수 있어요."],
+  ["Mod+R", "브라우저 새로고침과 겹칠 수 있어요."],
+  ["F5", "브라우저 새로고침과 겹칠 수 있어요."],
 ]);
 
 const DIAL_TRIGGER_FALLBACK_CANDIDATES: readonly string[] = Object.freeze([
@@ -205,7 +205,7 @@ export function createDefaultShortcutAndDialProfile(
     name: overrides?.name?.trim() || "툰스튜디오 표준",
     descriptionKo:
       overrides?.descriptionKo?.trim() ||
-      "기본 단축키와 5개 작업 상황별 8방향 퀵 다이얼 표준 구성입니다.",
+      "기본 단축키와 5개 작업 상황별 8방향 퀵 다이얼 표준 구성이에요.",
     updatedAtIso: overrides?.updatedAtIso ?? "2026-11-22T00:00:00.000Z",
     shortcuts: Object.freeze(mergedShortcuts),
     dialTriggerShortcut: normalizeProfileShortcutChord(
@@ -228,7 +228,7 @@ export const BUILTIN_SHORTCUT_AND_DIAL_PROFILES: readonly StudioShortcutAndDialP
     createDefaultShortcutAndDialProfile({
       id: "webtoon-inking-speed",
       name: "선화 집중 속도형",
-      descriptionKo: "펜·지우개·투명색·좌우 반전을 왼손 중심에 모으고 데드존 18px로 빠르게 선택합니다.",
+      descriptionKo: "펜, 지우개, 투명색, 좌우 반전을 왼손 쪽에 모으고 데드존 18px로 빠르게 골라요.",
       shortcutOverrides: {
         "tool-pen": "P",
         "tool-pixel": "B",
@@ -254,7 +254,7 @@ export const BUILTIN_SHORTCUT_AND_DIAL_PROFILES: readonly StudioShortcutAndDialP
     createDefaultShortcutAndDialProfile({
       id: "tablet-one-hand",
       name: "태블릿·한손 제스처",
-      descriptionKo: "펜·터치 오작동을 줄이기 위해 데드존 22px와 넓은 경계 여유각을 적용합니다.",
+      descriptionKo: "펜·터치 오작동을 줄이기 위해 데드존 22px와 넓은 경계 여유각을 적용해요.",
       shortcutOverrides: {
         "flip-canvas": "H",
         "brush-smaller": "[",
@@ -325,8 +325,8 @@ export function detectShortcutProfileConflicts(
         displayChord: formatStudioShortcutChord(chordKey),
         severity: "error",
         reasonKo: hasDialTrigger
-          ? "8방향 퀵 다이얼 호출키가 기존 단축키와 겹칩니다."
-          : `${entries.length}개 명령이 같은 단축키에 배정되어 뒤쪽 명령이 실행되지 않습니다.`,
+          ? "8방향 퀵 다이얼 호출키가 기존 단축키와 겹쳐요."
+          : `${entries.length}개 명령이 같은 단축키에 배정되어 뒤쪽 명령이 실행되지 않아요.`,
         entries: Object.freeze([...entries]),
       });
     }
@@ -443,14 +443,14 @@ export function importShortcutProfileFromJson(rawJson: string): ShortcutProfileI
     return {
       ok: false,
       errorCode: "empty-input",
-      errorMessageKo: "가져올 프로필 JSON 내용이 비어 있습니다.",
+      errorMessageKo: "가져올 프로필 JSON 내용이 비어 있어요.",
     };
   }
   if (trimmed.length > STUDIO_SHORTCUT_PROFILE_MAX_BYTES) {
     return {
       ok: false,
       errorCode: "payload-too-large",
-      errorMessageKo: "프로필 JSON 크기가 허용 한도(100KB)를 넘었습니다.",
+      errorMessageKo: "프로필 JSON 크기가 허용 한도(100KB)를 넘었어요.",
     };
   }
 
@@ -461,7 +461,7 @@ export function importShortcutProfileFromJson(rawJson: string): ShortcutProfileI
     return {
       ok: false,
       errorCode: "invalid-json",
-      errorMessageKo: "JSON 형식이 올바르지 않습니다. 쉼표와 괄호를 확인해 주세요.",
+      errorMessageKo: "JSON 형식이 올바르지 않아요. 쉼표와 괄호를 확인해 주세요.",
     };
   }
 
@@ -469,7 +469,7 @@ export function importShortcutProfileFromJson(rawJson: string): ShortcutProfileI
     return {
       ok: false,
       errorCode: "invalid-root",
-      errorMessageKo: "프로필 JSON 최상위 구조가 객체가 아닙니다.",
+      errorMessageKo: "프로필 JSON 최상위 구조가 객체가 아니에요.",
     };
   }
 
@@ -477,7 +477,7 @@ export function importShortcutProfileFromJson(rawJson: string): ShortcutProfileI
     return {
       ok: false,
       errorCode: "unsupported-version",
-      errorMessageKo: `지원하지 않는 프로필 버전(${String(parsed.schemaVersion ?? "없음")})입니다. 버전 ${STUDIO_SHORTCUT_PROFILE_SCHEMA_VERSION} 형식만 가져올 수 있습니다.`,
+      errorMessageKo: `지원하지 않는 프로필 버전(${String(parsed.schemaVersion ?? "없음")})이라 가져올 수 없어요. 버전 ${STUDIO_SHORTCUT_PROFILE_SCHEMA_VERSION} 형식만 가져올 수 있어요.`,
     };
   }
 
@@ -488,17 +488,17 @@ export function importShortcutProfileFromJson(rawJson: string): ShortcutProfileI
   if (isPlainRecord(parsed.shortcuts)) {
     for (const [key, value] of Object.entries(parsed.shortcuts)) {
       if (!STUDIO_SHORTCUT_ACTION_ID_SET.has(key)) {
-        warnings.push(`알 수 없는 단축키 동작(${key})을 건너뛰었습니다.`);
+        warnings.push(`알 수 없는 단축키 동작(${key})을 건너뛰었어요.`);
         continue;
       }
       if (typeof value !== "string") {
-        warnings.push(`단축키(${key}) 값이 문자열이 아니어서 기본값으로 복구했습니다.`);
+        warnings.push(`단축키(${key}) 값이 문자열이 아니어서 기본값으로 복구했어요.`);
         continue;
       }
       shortcuts[key as StudioShortcutActionId] = normalizeProfileShortcutChord(value);
     }
   } else if (parsed.shortcuts !== undefined) {
-    warnings.push("단축키 목록 형식이 올바르지 않아 기본 단축키로 복구했습니다.");
+    warnings.push("단축키 목록 형식이 올바르지 않아 기본 단축키로 복구했어요.");
   }
 
   const dialContexts = cloneDefaultRadialDialContextSlots();
@@ -507,7 +507,7 @@ export function importShortcutProfileFromJson(rawJson: string): ShortcutProfileI
       const rawSlots = parsed.dialContexts[contextId];
       if (rawSlots === undefined) continue;
       if (!Array.isArray(rawSlots)) {
-        warnings.push(`${contextId} 퀵 다이얼 슬롯 형식이 손상되어 기본 프리셋을 사용했습니다.`);
+        warnings.push(`${contextId} 퀵 다이얼 슬롯 형식이 손상되어 기본 프리셋을 사용했어요.`);
         continue;
       }
       const nextSlots: RadialDialActionId[] = [];
@@ -522,7 +522,7 @@ export function importShortcutProfileFromJson(rawJson: string): ShortcutProfileI
         }
       }
       if (repairedCount > 0) {
-        warnings.push(`${contextId} 퀵 다이얼의 비정상 슬롯 ${repairedCount}건을 기본 동작으로 채웠습니다.`);
+        warnings.push(`${contextId} 퀵 다이얼의 비정상 슬롯 ${repairedCount}건을 기본 동작으로 채웠어요.`);
       }
       dialContexts[contextId] = Object.freeze(nextSlots);
     }
@@ -541,7 +541,7 @@ export function importShortcutProfileFromJson(rawJson: string): ShortcutProfileI
     descriptionKo:
       typeof parsed.descriptionKo === "string"
         ? parsed.descriptionKo.trim().slice(0, 200)
-        : "JSON에서 가져온 커스텀 단축키·8방향 다이얼 프로필입니다.",
+        : "JSON에서 가져온 커스텀 단축키·8방향 다이얼 프로필이에요.",
     updatedAtIso:
       typeof parsed.updatedAtIso === "string" && parsed.updatedAtIso.trim().length > 0
         ? parsed.updatedAtIso.trim()

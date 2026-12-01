@@ -88,14 +88,14 @@ export type StudioVrmBroadcastPreviewPlan =
 
 const BLOCKER_MESSAGES: Readonly<Record<StudioVrmBroadcastBlocker, string>> = Object.freeze({
   "model-unavailable": "방송 화면에 표시할 VRM 모델을 먼저 불러오세요.",
-  "model-loading": "VRM 모델과 장면 준비가 끝난 뒤 방송 화면을 열 수 있습니다.",
-  "asset-mutation": "모델 업로드·삭제·라이브러리 갱신이 끝난 뒤 방송 화면을 열 수 있습니다.",
-  capture: "캡처·공유 처리가 끝난 뒤 방송 화면을 열 수 있습니다.",
-  "creative-persistence": "포즈·상태 저장이 끝난 뒤 방송 화면을 열 수 있습니다.",
-  "texture-paint": "표면 페인트 저장 또는 취소가 끝난 뒤 방송 화면을 열 수 있습니다.",
-  "pose-transaction": "포즈·체형·관절 계산이 끝난 뒤 방송 화면을 열 수 있습니다.",
-  "camera-motion": "턴테이블 회전을 멈춘 뒤 현재 카메라 그대로 방송 화면을 열 수 있습니다.",
-  "tracking-transition": "카메라 추적 준비·보정이 끝난 뒤 방송 화면을 열 수 있습니다.",
+  "model-loading": "VRM 모델과 장면 준비가 끝난 뒤 방송 화면을 열 수 있어요.",
+  "asset-mutation": "모델 업로드, 삭제, 라이브러리 갱신이 끝난 뒤 방송 화면을 열 수 있어요.",
+  capture: "캡처·공유 처리가 끝난 뒤 방송 화면을 열 수 있어요.",
+  "creative-persistence": "포즈·상태 저장이 끝난 뒤 방송 화면을 열 수 있어요.",
+  "texture-paint": "표면 페인트 저장 또는 취소가 끝난 뒤 방송 화면을 열 수 있어요.",
+  "pose-transaction": "포즈, 체형, 관절 계산이 끝난 뒤 방송 화면을 열 수 있어요.",
+  "camera-motion": "턴테이블 회전을 멈춘 뒤 현재 카메라 그대로 방송 화면을 열 수 있어요.",
+  "tracking-transition": "카메라 추적 준비·보정이 끝난 뒤 방송 화면을 열 수 있어요.",
 });
 
 export function studioVrmBroadcastBackgroundById(
@@ -133,7 +133,7 @@ export function planStudioVrmBroadcastFramebuffer(input: Readonly<{
   ) {
     return rejectStudioVrmBroadcastFramebuffer(
       "invalid-css-edge",
-      "방송 뷰포트의 실제 CSS 크기를 안전한 범위에서 확인할 수 없습니다.",
+      "방송 뷰포트의 실제 CSS 크기를 안전한 범위에서 확인할 수 없어요.",
     );
   }
   if (
@@ -143,7 +143,7 @@ export function planStudioVrmBroadcastFramebuffer(input: Readonly<{
   ) {
     return rejectStudioVrmBroadcastFramebuffer(
       "invalid-dpr",
-      "이 디스플레이의 픽셀 배율을 안전한 범위에서 확인할 수 없습니다.",
+      "이 디스플레이의 픽셀 배율을 안전한 범위에서 확인할 수 없어요.",
     );
   }
 
@@ -162,7 +162,7 @@ export function planStudioVrmBroadcastFramebuffer(input: Readonly<{
   if (!Number.isFinite(boundedDpr)) {
     return rejectStudioVrmBroadcastFramebuffer(
       "framebuffer-byte-overflow",
-      "방송 프레임버퍼 예상 크기를 안전한 정수 범위에서 계산할 수 없습니다.",
+      "방송 프레임버퍼 예상 크기를 안전한 정수 범위에서 계산할 수 없어요.",
     );
   }
 
@@ -176,7 +176,7 @@ export function planStudioVrmBroadcastFramebuffer(input: Readonly<{
   if (dprSteps < minimumDprSteps) {
     return rejectStudioVrmBroadcastFramebuffer(
       "framebuffer-byte-budget",
-      "64 MiB 방송 프레임버퍼 예산 안에서 읽을 수 있는 해상도를 확보할 수 없습니다.",
+      "64 MiB 방송 프레임버퍼 예산 안에서 읽을 수 있는 해상도를 확보할 수 없어요.",
     );
   }
 
@@ -192,7 +192,7 @@ export function planStudioVrmBroadcastFramebuffer(input: Readonly<{
     ) {
       return rejectStudioVrmBroadcastFramebuffer(
         "framebuffer-byte-overflow",
-        "방송 프레임버퍼 픽셀 크기를 안전한 정수 범위에서 계산할 수 없습니다.",
+        "방송 프레임버퍼 픽셀 크기를 안전한 정수 범위에서 계산할 수 없어요.",
       );
     }
     if (
@@ -209,7 +209,7 @@ export function planStudioVrmBroadcastFramebuffer(input: Readonly<{
     if (!Number.isSafeInteger(framebufferPixels) || !Number.isSafeInteger(estimatedBytes)) {
       return rejectStudioVrmBroadcastFramebuffer(
         "framebuffer-byte-overflow",
-        "방송 프레임버퍼 예상 바이트를 안전한 정수 범위에서 계산할 수 없습니다.",
+        "방송 프레임버퍼 예상 바이트를 안전한 정수 범위에서 계산할 수 없어요.",
       );
     }
     if (estimatedBytes > STUDIO_VRM_BROADCAST_FRAMEBUFFER_MAX_BYTES) {
@@ -243,7 +243,7 @@ export function planStudioVrmBroadcastFramebuffer(input: Readonly<{
 
   return rejectStudioVrmBroadcastFramebuffer(
     "framebuffer-edge-limit",
-    "방송 프레임버퍼의 한 변을 안전한 GPU 범위 안에 맞출 수 없습니다.",
+    "방송 프레임버퍼의 한 변을 안전한 GPU 범위 안에 맞출 수 없어요.",
   );
 }
 

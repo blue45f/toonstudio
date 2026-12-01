@@ -35,12 +35,12 @@ export function bindStudioCuttoonStagePointersRelease(
     physicsFrameUnverified: () =>
       frozenStatus6Text(
         "studio.frozenStatus6.pointersRelease.physicsFrameUnverified",
-        "최종 물리 프레임을 검증하지 못했습니다.",
+        "최종 물리 프레임을 검증하지 못했어요.",
       ),
     textureResultUnverified: () =>
       frozenStatus6Text(
         "studio.frozenStatus6.pointersRelease.textureResultUnverified",
-        "최종 질감 결과를 검증하지 못했습니다.",
+        "최종 질감 결과를 검증하지 못했어요.",
       ),
   });
 
@@ -288,7 +288,7 @@ export function bindStudioCuttoonStagePointersRelease(
       }
       rejectStudioLivingInkFailedStroke(
         livingInkStroke,
-        "물리 계산 또는 표시 영수증이 중단되었습니다.",
+        "물리 계산 또는 표시 영수증이 중단됐어요.",
       );
       return "handled";
     }
@@ -310,7 +310,7 @@ export function bindStudioCuttoonStagePointersRelease(
       }
       rejectStudioHokusaiFailedStroke(
         hokusaiStroke,
-        "Worker 또는 표면 영수증이 중단되었습니다.",
+        "Worker 또는 표면 영수증이 중단됐어요.",
       );
       return "handled";
     }

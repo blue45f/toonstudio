@@ -88,10 +88,10 @@ export function resolveStudioScene3dLinkedLayerRoundTrip(input: {
 }): StudioScene3dLinkedLayerBridgeResult {
   const pageDocument = parseStudioLinked3dRenderDocument(input.linked3dRender);
   if (!pageDocument) {
-    return failure("invalid-linked-document", "Linked 3D sidecar 문서가 손상되었습니다.");
+    return failure("invalid-linked-document", "Linked 3D sidecar 문서가 손상됐어요.");
   }
   const link = pageDocument.links.find(({ bundleId }) => bundleId === input.bundleId);
-  if (!link) return failure("missing-link", "선택한 3D bundle의 연결 정보를 찾지 못했습니다.");
+  if (!link) return failure("missing-link", "선택한 3D bundle의 연결 정보를 찾지 못했어요.");
   const crossReference = validateStudioLinked3dRenderDocumentAgainstPage({
     value: pageDocument,
     elements: input.elements,
@@ -101,13 +101,13 @@ export function resolveStudioScene3dLinkedLayerRoundTrip(input: {
     if (crossReference.code === "missing-shot") {
       return failure(
         "shot-mismatch",
-        "Canvas에 연결된 Shot과 SceneDocument의 활성 Shot이 다릅니다.",
+        "Canvas에 연결된 Shot과 SceneDocument의 활성 Shot이 달라요.",
         linkedDetailParams(crossReference),
       );
     }
     return failure(
       "page-cross-reference-invalid",
-      "Canvas 레이어·3D Stage·pass receipt 교차참조가 일치하지 않습니다.",
+      "Canvas 레이어·3D Stage·pass receipt 교차참조가 일치하지 않아요.",
       linkedDetailParams(crossReference),
     );
   }
@@ -116,25 +116,25 @@ export function resolveStudioScene3dLinkedLayerRoundTrip(input: {
     if (sceneLookup.reason === "diverged") {
       return failure(
         "scene-revision-diverged",
-        "연결된 레이어들의 BG3D SceneDocument가 서로 달라 canonical 장면을 고를 수 없습니다.",
+        "연결된 레이어들의 BG3D SceneDocument가 서로 달라 canonical 장면을 고를 수 없어요.",
       );
     }
     return failure(
       "missing-canonical-scene",
-      "연결된 레이어에서 하나의 canonical BG3D SceneDocument를 복원하지 못했습니다.",
+      "연결된 레이어에서 하나의 canonical BG3D SceneDocument를 복원하지 못했어요.",
     );
   }
   const scene = sceneLookup.scene;
   if (scene.activeShotId !== link.shotId) {
     return failure(
       "shot-mismatch",
-      "Canvas에 연결된 Shot과 SceneDocument의 활성 Shot이 다릅니다.",
+      "Canvas에 연결된 Shot과 SceneDocument의 활성 Shot이 달라요.",
     );
   }
   if (link.passRevision.sceneHash !== link.passRevision.sourceHash) {
     return failure(
       "scene-revision-diverged",
-      "저장된 line pass가 다른 SceneDocument revision을 가리킵니다.",
+      "저장된 line pass가 다른 SceneDocument revision을 가리켜요.",
     );
   }
   const sharedSceneSession = createStudioShared3dSceneSessionForStage(
@@ -203,7 +203,7 @@ export function projectStudioScene3dLinkedLayerEdit(
     ...projection.issues.map(({ message }) => message),
     ...(preservesShotIdentity
       ? []
-      : ["Linked 3D round-trip은 Canvas와 결박된 Shot ID를 변경할 수 없습니다."]),
+      : ["Linked 3D round-trip은 Canvas와 결박된 Shot ID를 변경할 수 없어요."]),
   ];
   return Object.freeze({
     ok: blockingMessages.length === 0,

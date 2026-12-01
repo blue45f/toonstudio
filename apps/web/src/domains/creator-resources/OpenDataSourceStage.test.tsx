@@ -64,7 +64,7 @@ describe("공개 데이터 상세 무대 파일럿 (웨이브 15 — 전파 후�
     expect(art?.getAttribute("src")).toBe("/brand/research-sources-20261008/nasa.webp");
     // 제목·한 줄 정체성·소개가 무대 안에 있다.
     expect(stage.contains(screen.getByRole("heading", { name: "NASA 우주·과학 레퍼런스" }))).toBe(true);
-    expect(stage.textContent).toContain("NASA가 공개한 행성·성운·우주선 이미지 자료실입니다");
+    expect(stage.textContent).toContain("NASA가 공개한 행성·성운·우주선 이미지 자료실이에요");
     expect(stage.textContent).toContain("가입·키 없이 즉시 검색");
     // 허브로 돌아가는 동선과 공식 사이트 행동이 무대 안에 있다.
     expect(stage.querySelector('[data-resource-source-info] a[href="/research/open-data"]')).toBeTruthy();
@@ -79,7 +79,7 @@ describe("공개 데이터 상세 무대 파일럿 (웨이브 15 — 전파 후�
     const stage = screen.getByRole("region", { name: "공개 데이터 제공처 소개" });
     expect(stage.querySelector<HTMLImageElement>("img")?.getAttribute("src")).toBe("/brand/research-sources-20261008/gbif.webp");
     expect(stage.contains(screen.getByRole("heading", { name: "생물·크리처 디자인 도감" }))).toBe(true);
-    expect(stage.textContent).toContain("전 세계 생물종 관찰 기록과 사진으로 크리처의 근거를 찾습니다");
+    expect(stage.textContent).toContain("전 세계 생물종 관찰 기록과 사진으로 크리처의 근거를 찾아요");
   });
 
   it("파일럿이 아닌 기본 래퍼는 기존 마스트헤드를 유지한다", () => {
@@ -123,7 +123,7 @@ describe("공개 데이터 상세 무대 완결 (웨이브 17 — 전용 장면 
     const stage = screen.getByRole("region", { name: "공개 데이터 제공처 소개" });
     expect(stage.querySelector<HTMLImageElement>("img")?.getAttribute("src")).toBe("/brand/research-sources-20261008/ambientcg.webp");
     expect(stage.contains(screen.getByRole("heading", { name: "CC0 PBR·3D 소재 검색" }))).toBe(true);
-    expect(stage.textContent).toContain("CC0 PBR 재질과 3D 소재를 공개하는 라이브러리입니다");
+    expect(stage.textContent).toContain("CC0 PBR 재질과 3D 소재를 공개하는 라이브러리예요");
     expect(stage.textContent).toContain("가입·키 없이 즉시 검색");
     expect(stage.querySelector('[data-resource-source-info] a[href="/research/open-data"]')).toBeTruthy();
   });
@@ -134,7 +134,7 @@ describe("공개 데이터 상세 무대 완결 (웨이브 17 — 전용 장면 
     const stage = screen.getByRole("region", { name: "공개 데이터 제공처 소개" });
     expect(stage.querySelector<HTMLImageElement>("img")?.getAttribute("src")).toBe("/brand/research-sources-20261008/neis.webp");
     expect(stage.contains(screen.getByRole("heading", { name: "학교물 배경 설정" }))).toBe(true);
-    expect(stage.textContent).toContain("전국 학교의 기본정보를 모은 교육 행정 데이터입니다");
+    expect(stage.textContent).toContain("전국 학교의 기본정보를 모은 교육 행정 데이터예요");
     expect(stage.textContent).toContain("무료 서버 키 연결형");
     expect(stage.querySelector('[data-resource-source-info] a[href="/research/open-data"]')).toBeTruthy();
   });

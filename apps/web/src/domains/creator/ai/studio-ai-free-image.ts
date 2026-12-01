@@ -62,7 +62,7 @@ export async function generateFreeServerBackgroundImage(
   if (!trimmed) return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.backgroundPromptRequired", "배경 프롬프트를 입력하세요.") };
   const englishPrompt = await freeImageEnglishPrompt(trimmed, opts.signal);
   if (opts.signal?.aborted) {
-    return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소되었습니다.") };
+    return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소됐어요.") };
   }
   const result = await generateStudioServerFreeImage({ prompt: englishPrompt }, opts.signal);
   if (!result.ok) return result;
@@ -107,12 +107,12 @@ export async function generateFreeServerCharacterImage(
   if (!referenceSrc) return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.characterReferenceRequired", "기준 캐릭터 이미지를 선택하세요.") };
   const reference = await prepareStudioFreeImageReference(referenceSrc, opts.maxEdge);
   if (opts.signal?.aborted) {
-    return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소되었습니다.") };
+    return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소됐어요.") };
   }
-  if (!reference) return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.referenceImageReadFailed", "기준 이미지를 읽지 못했습니다.") };
+  if (!reference) return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.referenceImageReadFailed", "기준 이미지를 읽지 못했어요.") };
   const englishPrompt = await freeImageEnglishPrompt(trimmed, opts.signal);
   if (opts.signal?.aborted) {
-    return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소되었습니다.") };
+    return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소됐어요.") };
   }
   const legend = `Reference images:\nimage 0: ${FREE_IMAGE_REFERENCE_ROLE_TEXT.character}.`;
   const result = await generateStudioServerFreeImage(
@@ -148,7 +148,7 @@ export async function generateFreeServerReferenceImage(
     payloads.push(payload);
   }
   if (opts.signal?.aborted) {
-    return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소되었습니다.") };
+    return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소됐어요.") };
   }
   if (payloads.length === 0) {
     const plain = await generateFreeServerBackgroundImage(trimmed, { signal: opts.signal });
@@ -156,7 +156,7 @@ export async function generateFreeServerReferenceImage(
   }
   const englishPrompt = await freeImageEnglishPrompt(trimmed, opts.signal);
   if (opts.signal?.aborted) {
-    return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소되었습니다.") };
+    return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소됐어요.") };
   }
   const result = await generateStudioServerFreeImage(
     { prompt: `${freeImageReferenceLegend(usable)}\n\nScene: ${englishPrompt}`, references: payloads },

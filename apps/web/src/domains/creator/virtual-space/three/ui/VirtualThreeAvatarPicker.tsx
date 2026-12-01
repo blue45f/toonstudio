@@ -101,7 +101,7 @@ export function VirtualThreeAvatarPicker({ avatarIndex, onSelect, entry = false 
   return (
     <fieldset className="virtual-three-avatar-picker">
       <legend>{bt("3D 아바타", "3D avatar")}</legend>
-      <p>{entry ? bt("입장할 때 사용할 모델을 고르세요.", "Choose the model you will use in the studio.") : bt("모델을 고르면 현재 3D 공간의 내 아바타에 바로 반영됩니다.", "Choose a model to update your avatar in the current 3D space.")}</p>
+      <p>{entry ? bt("입장할 때 사용할 모델을 고르세요.", "Choose the model you will use in the studio.") : bt("모델을 고르면 현재 3D 공간의 내 아바타에 바로 반영돼요.", "Choose a model to update your avatar in the current 3D space.")}</p>
       {heroChoices.length > 0 ? (
         <div className="virtual-three-avatar-picker__group" data-testid="three-avatar-group-hero">
           <h4 className="virtual-three-avatar-picker__group-title">
@@ -122,7 +122,7 @@ export function VirtualThreeAvatarPicker({ avatarIndex, onSelect, entry = false 
           </div>
         </div>
       ) : null}
-      {choices.length === 0 ? <p role="status">{bt("선택할 수 있는 3D 아바타가 없습니다.", "No 3D avatars are available for selection.")}</p> : null}
+      {choices.length === 0 ? <p role="status">{bt("선택할 수 있는 3D 아바타가 없어요.", "No 3D avatars are available for selection.")}</p> : null}
     </fieldset>
   );
 }

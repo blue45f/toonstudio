@@ -306,7 +306,7 @@ describe("3. StudioAiTeammateAndAssetSearchHub UI 인터랙션 & 접근성·계�
     fireEvent.click(screen.getByRole("tab", { name: /스마트 소재 검색/u }));
 
     const searchBox = screen.getByRole("searchbox", {
-      name: "자연어·감정·상황 스마트 소재 검색",
+      name: "자연어, 감정, 상황 스마트 소재 검색",
     });
     fireEvent.change(searchBox, { target: { value: "비 오는 밤 옥상 고백씬" } });
 

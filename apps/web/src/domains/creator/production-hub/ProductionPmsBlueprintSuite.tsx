@@ -228,7 +228,7 @@ export function ProductionPmsBlueprintSuite() {
       }),
     );
     setAutomationNotice(
-      "선화(task-ep12-lineart) 마감을 +2일 연기하고 종속된 밑색·명암·후보정 일정을 연쇄 이동했습니다.",
+      "선화(task-ep12-lineart) 마감을 +2일 연기하고 종속된 밑색, 명암, 후보정 일정을 연쇄 이동했어요.",
     );
   };
 
@@ -244,10 +244,10 @@ export function ProductionPmsBlueprintSuite() {
             Multi-Assistant Blueprint &amp; PMS Engine
           </p>
           <h3 className="mt-0.5 text-base font-black text-fg">
-            어시스턴트 협업 파일 인계 · 맞춤 역산 캘린더 · 에셋 캐스팅 · 쿼터 · 노션형 다중 뷰 DB
+            어시스턴트 협업 파일 인계 · 맞춤 역산 캘린더 · 소재 캐스팅 · 쿼터 · 노션형 다중 뷰 DB
           </h3>
           <p className="mt-0.5 text-xs text-fg-2">
-            선화·밑색·명암·3D배경·후보정 분업 파일 네이밍 검증과 Kitsu형 상태 자동화, 툰메이트형 역산 스케줄러, 노션형 다중 뷰 롤업을 통합 지원합니다.
+            선화, 밑색, 명암, 3D배경, 후보정 분업 파일 네이밍 검증과 Kitsu형 상태 자동화, 툰메이트형 역산 스케줄러, 노션형 다중 뷰 롤업을 통합 지원해요.
           </p>
         </div>
         <span
@@ -349,7 +349,7 @@ export function ProductionPmsBlueprintSuite() {
             </button>
           </div>
           <p className="text-[0.6875rem] text-fg-2">
-            선화 완료 시 후속 밑색 공정이 자동으로 <code>ready</code>로 바뀌며 선화 최신 <code>.clip</code> 파일과 프리뷰가 밑색 입력 슬롯에 자동 복사됩니다.
+            선화 완료 시 후속 밑색 공정이 자동으로 <code>ready</code>로 바뀌며 선화 최신 <code>.clip</code> 파일과 프리뷰가 밑색 입력 슬롯에 자동 복사돼요.
           </p>
         </div>
       </div>

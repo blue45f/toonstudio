@@ -57,7 +57,7 @@ export async function selectStudioSmallRegions(src: string, options: StudioSmall
   canvas.height = Math.min(256, height);
   try {
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    if (!ctx) throw new Error("원고의 픽셀을 읽을 수 없습니다.");
+    if (!ctx) throw new Error("원고의 픽셀을 읽을 수 없어요.");
     for (let y = 0; y < height; y += canvas.height) {
       signal.throwIfAborted();
       const rows = Math.min(canvas.height, height - y);
@@ -75,7 +75,7 @@ export async function selectStudioSmallRegions(src: string, options: StudioSmall
     const result = await worker.execute({ operation: "connected-components", requestEpoch: 0, connectivity: 8, image: { width, height, channels: 1, data } }, signal);
     signal.throwIfAborted();
     if (!result.ok) throw new Error(result.detail);
-    if (result.artifact.operation !== "connected-components") throw new Error("픽셀 영역을 확인할 수 없습니다.");
+    if (result.artifact.operation !== "connected-components") throw new Error("픽셀 영역을 확인할 수 없어요.");
     return studioSmallRegionSelection(result.artifact, options);
   } finally {
     worker.dispose();

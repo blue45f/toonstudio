@@ -19,7 +19,7 @@ try {
     try {
       await page.goto(`${origin}/tools/browser-harnesses/virtual-world-authoring.html`);
       await page.getByRole("heading", { name: "공간 편집 실동작 검증" }).waitFor();
-      await page.getByText("직접 배치·정렬·크기 편집", { exact: true }).click();
+      await page.getByText("직접 배치, 정렬, 크기 편집", { exact: true }).click();
       const editor = page.getByRole("region", { name: "직접 배치 편집", exact: true });
       const map = editor.getByRole("group", { name: "공간 배치 지도", exact: true });
       await editor.getByRole("checkbox", { name: "시험 소품 A", exact: true }).check();
@@ -126,7 +126,7 @@ try {
     });
     const page = await recovery.newPage(); page.setDefaultTimeout(20000);
     await page.goto(`${origin}/tools/browser-harnesses/virtual-world-authoring.html`);
-    await expect(page.getByRole("alert")).toContainText("초안은 그대로 유지됩니다");
+    await expect(page.getByRole("alert")).toContainText("초안은 그대로 유지돼요");
     const before = await page.locator("#world-state").textContent();
     const navigation = page.waitForNavigation({ waitUntil: "load" });
     await page.getByRole("button", { name: "공간 초안 저장 후 페이지 새로고침", exact: true }).click();

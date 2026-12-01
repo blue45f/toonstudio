@@ -48,7 +48,7 @@ export function accessStudioSpaceRecord(
     const db = await acquireStudioLocalDatabase();
     const stored = await db.kvGet(namespace, key);
     const current: unknown = stored === null ? window.localStorage.getItem(key) : JSON.parse(stored);
-    if (current !== null && typeof current !== "string") throw new Error("저장된 작업실 항목의 형식이 올바르지 않습니다.");
+    if (current !== null && typeof current !== "string") throw new Error("저장된 작업실 항목의 형식이 올바르지 않아요.");
     if (!isCurrent()) return current;
     const next = change?.(current);
     const value = next ? next.value : current;

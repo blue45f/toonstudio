@@ -208,10 +208,10 @@ const defaultMeasurer: StudioAdvanceMeasurer = (char, fontSizePx) => estimateAdv
 const NO_LINE_START = ")]}〉》」』】〕,.、。，．!?！？:;：；ㆍ·…";
 
 const BASIC_REFERENCE_LIMITATIONS: readonly string[] = [
-  "커닝(kern)·합자(liga) 등 OpenType 피처가 적용되지 않습니다.",
-  "아랍어·데바나가리처럼 문자가 서로 결합하는 문자 체계는 올바르게 배치되지 않습니다.",
-  "양방향(BiDi) 재정렬을 하지 않아 히브리어·아랍어가 섞이면 순서가 틀립니다.",
-  "글리프 인덱스를 알 수 없어 PDF 임베드에는 별도 글꼴 메트릭이 필요합니다.",
+  "커닝(kern)·합자(liga) 등 OpenType 피처가 적용되지 않아요.",
+  "아랍어·데바나가리처럼 문자가 서로 결합하는 문자 체계는 올바르게 배치되지 않아요.",
+  "양방향(BiDi) 재정렬을 하지 않아 히브리어·아랍어가 섞이면 순서가 틀려요.",
+  "글리프 인덱스를 알 수 없어 PDF 임베드에는 별도 글꼴 메트릭이 필요해요.",
 ];
 
 export interface StudioBasicQualityEngineOptions {
@@ -266,14 +266,14 @@ export function createBasicQualityEngine(
       return {
         ok: false,
         reason:
-          "고품질 패스 연산 엔진이 없어요. 지금은 폴리곤 근사(studio-path-boolean)만 가능하고, 곡선은 직선 조각으로 바뀝니다.",
+          "고품질 패스 연산 엔진이 없어요. 지금은 폴리곤 근사(studio-path-boolean)만 가능하고, 곡선은 직선 조각으로 바뀌어요.",
       };
     },
 
     strokeToPath(): StudioPathOpsResult {
       return {
         ok: false,
-        reason: "획을 패스로 굽는 기능은 고품질 엔진이 있어야 해요(선 두께가 그대로 유지됩니다).",
+        reason: "획을 패스로 굽는 기능은 고품질 엔진이 있어야 해요(선 두께가 그대로 유지돼요).",
       };
     },
   };
@@ -397,8 +397,8 @@ export async function resolveQualityEngine(): Promise<StudioQualityEngine> {
       } catch (error) {
         lastLoadError =
           error instanceof Error
-            ? `CanvasKit 엔진을 불러오지 못했어요(${error.message}). 선택한 엔진을 사용할 수 없습니다.`
-            : "CanvasKit 엔진을 불러오지 못했어요. 선택한 엔진을 사용할 수 없습니다.";
+            ? `CanvasKit 엔진을 불러오지 못했어요(${error.message}). 선택한 엔진을 사용할 수 없어요.`
+            : "CanvasKit 엔진을 불러오지 못했어요. 선택한 엔진을 사용할 수 없어요.";
         pending = null;
         throw new StudioEngineUnavailableError({
           providerId: "canvaskit",
@@ -441,16 +441,16 @@ export const CANVASKIT_BUNDLE_FACTS: readonly StudioCanvasKitBundleFacts[] = [
     variant: "canvaskit 0.41.1 (기본 배포본)",
     approxRawBytes: 7_159_342,
     approxBrotliBytes: 2_500_000,
-    note: "WASM 원본 크기는 로컬 실측, brotli 크기는 참고치. PathOps·Paragraph를 포함합니다.",
+    note: "WASM 원본 크기는 로컬 실측, brotli 크기는 참고치. PathOps·Paragraph를 포함해요.",
   },
   {
     variant: "canvaskit 0.41.1/full",
     approxRawBytes: 8_080_104,
     approxBrotliBytes: 2_900_000,
-    note: "WASM 원본 크기는 로컬 실측. Skottie 등 추가 모듈이 포함된 비교용 변형입니다.",
+    note: "WASM 원본 크기는 로컬 실측. Skottie 등 추가 모듈이 포함된 비교용 변형이에요.",
   },
 ];
 
 /** 채택 판단 요약(한국어) — 숫자가 미측정이라는 사실을 항상 함께 낸다. */
 export const CANVASKIT_ADOPTION_NOTE =
-  "CanvasKit 0.41.1은 별도 lazy JS/WASM 자산으로 불러오며, 현재 Skia PathOps와 획→채움 경로 품질 공급자로 사용합니다. WASM 원본 크기는 실측했고 압축 수치는 참고치입니다.";
+  "CanvasKit 0.41.1은 별도 lazy JS/WASM 자산으로 불러오며, 현재 Skia PathOps와 획→채움 경로 품질 공급자로 사용해요. WASM 원본 크기는 실측했고 압축 수치는 참고치예요.";

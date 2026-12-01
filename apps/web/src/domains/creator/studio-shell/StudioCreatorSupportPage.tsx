@@ -70,7 +70,7 @@ export function StudioCreatorSupportPage() {
     if (!("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(bt(
-      "작가 지원 센터입니다. 스토리 기획, 제작 운영, 어시스트 인력, 판권, 현지화, 사용 환경 지원 경로를 한 곳에서 확인할 수 있습니다.",
+      "작가 지원 센터예요. 스토리 기획, 제작 운영, 어시스트 인력, 판권, 현지화, 사용 환경 지원 경로를 한 곳에서 확인할 수 있어요.",
       "This is the creator support center. Find support paths for story development, production, staffing, rights, localization and environment setup.",
     ));
     utterance.lang = document.documentElement.lang?.startsWith("en") ? "en-US" : "ko-KR";
@@ -94,7 +94,7 @@ export function StudioCreatorSupportPage() {
             <div>
               <p className="flex items-center gap-2 text-[0.68rem] font-black uppercase tracking-[0.16em] text-accent"><HeartHandshake size={16} /> CREATOR SUPPORT</p>
               <h1 className="mt-3 text-3xl font-black tracking-tight text-fg sm:text-4xl">{bt("창작부터 계약 준비까지 지원 흐름을 한곳에", "Creator support from drafting to deal readiness")}</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2">{bt("기능을 나열하는 도움말이 아니라 지금 하는 작업에 맞는 다음 화면, 환경 진단, 제작 지원, 인력 소싱, 판권 준비로 바로 연결합니다.", "Instead of a feature list, jump from your current task to the right workspace, environment checks, production support, staffing or rights readiness.")}</p>
+              <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2">{bt("기능을 나열하는 도움말이 아니라 지금 하는 작업에 맞는 다음 화면, 환경 진단, 제작 지원, 인력 소싱, 판권 준비로 바로 연결해요.", "Instead of a feature list, jump from your current task to the right workspace, environment checks, production support, staffing or rights readiness.")}</p>
               <div className="mt-5 flex flex-wrap gap-2">
                 <a href="#support-request" onClick={() => { if (brief.current) brief.current.open = true; }} className={buttonClass({ className: "gap-2" })}><Download size={16} aria-hidden="true" /> {bt("지원 브리프 작성", "Create a support brief")}</a>
                 <a href="#product-tour" onClick={() => { if (video.current) video.current.open = true; }} className={buttonClass({ variant: "quiet", className: "gap-2" })}><PlayCircle size={16} /> {bt("영상 가이드", "Video guide")}</a>
@@ -110,7 +110,7 @@ export function StudioCreatorSupportPage() {
               <details className="rounded-3xl border border-accent/20 bg-accent-soft/15 p-5"><summary className="min-h-12 cursor-pointer py-3 text-sm font-semibold text-fg">{bt("화면별 도움 안내", "Help inside each workspace")}</summary>
                 <Headphones className="size-8 text-accent" />
                 <h2 className="mt-3 text-lg font-black text-fg">{bt("페이지별 설명도 작업 흐름 안에서", "Contextual help inside every project section")}</h2>
-                <p className="mt-2 text-xs leading-6 text-fg-2">{bt("프로젝트의 Story, Production, Export 등 각 화면 하단에서 현재 화면을 음성으로 듣거나 제품 투어로 이동할 수 있습니다. 자동 재생은 하지 않습니다.", "Story, Production, Export and other project sections now offer optional voice guidance and a link to the product tour. Nothing auto-plays.")}</p>
+                <p className="mt-2 text-xs leading-6 text-fg-2">{bt("프로젝트의 Story, Production, Export 등 각 화면 하단에서 현재 화면을 음성으로 듣거나 제품 투어로 이동할 수 있어요. 자동 재생은 하지 않아요.", "Story, Production, Export and other project sections now offer optional voice guidance and a link to the product tour. Nothing auto-plays.")}</p>
               </details>
             </div>
           </div>
@@ -122,7 +122,7 @@ export function StudioCreatorSupportPage() {
               aria-label={bt("AI 고객센터 불러오는 중", "Loading AI support center")}
               className="mt-5 rounded-3xl border border-line bg-card p-6 text-sm text-fg-2 shadow-sm"
             >
-              {bt("AI 고객센터 · 1:1 실시간 채팅상담실을 준비하고 있습니다…", "Preparing AI support center live chat…")}
+              {bt("AI 고객센터 · 1:1 실시간 채팅상담실을 준비하고 있어요…", "Preparing AI support center live chat…")}
             </section>
           )}
         >
@@ -151,7 +151,7 @@ export function StudioCreatorSupportPage() {
         <details ref={video} className="mt-5 rounded-3xl border border-line bg-card p-5 shadow-sm sm:p-6"><summary className="min-h-12 cursor-pointer py-3 font-semibold text-fg">{bt("영상으로 제작 흐름 보기", "Watch the workflow guide")}</summary><section id="product-tour">
           <p className="text-[0.65rem] font-black uppercase tracking-[0.16em] text-accent">PRODUCT TOUR</p>
           <h2 className="mt-2 text-2xl font-black text-fg">{bt("영상으로 전체 제작 흐름 보기", "Watch the full production workflow")}</h2>
-          <p className="mt-2 text-sm leading-6 text-fg-2">{bt("기존 Remotion 제품 투어 렌더를 재사용합니다. 모바일에서는 전체 화면으로 열어 단계별 흐름을 확인할 수 있습니다.", "Reuses the existing Remotion product-tour render. On mobile, open it full-screen to follow the workflow.")}</p>
+          <p className="mt-2 text-sm leading-6 text-fg-2">{bt("기존 Remotion 제품 투어 렌더를 재사용해요. 모바일에서는 전체 화면으로 열어 단계별 흐름을 확인할 수 있어요.", "Reuses the existing Remotion product-tour render. On mobile, open it full-screen to follow the workflow.")}</p>
           <video className="mt-4 aspect-video w-full rounded-2xl border border-line bg-black object-contain" controls preload="metadata" poster="/brand/toonstudio-product-tour-poster.jpg">
             <source src="/brand/toonstudio-product-tour.mp4" type="video/mp4" />
             <track kind="captions" src="/brand/toonstudio-product-tour.ko.vtt" srcLang="ko" label="한국어" default />
@@ -164,7 +164,7 @@ export function StudioCreatorSupportPage() {
           <h2 id="support-request-title" tabIndex={-1} className="mt-2 text-xl font-black text-fg">{bt("지원 요청 브리프 만들기", "Create a support request brief")}</h2>
           <div id="support-request-privacy" className="mt-4 rounded-2xl border border-line bg-panel p-4 text-sm leading-6 text-fg-2">
             <p className="font-bold text-fg">{bt("이 브라우저에 저장 · 파일로 내보내기", "Save in this browser · export a file")}</p>
-            <p className="mt-1">{bt("상담 접수나 전송은 되지 않습니다. 작성한 내용과 연락 방법은 저장 버튼을 누르면 이 브라우저와 내보낸 JSON 파일에 보관됩니다. 공용 기기에서는 개인정보를 입력하지 마세요.", "This does not submit or send a support ticket. Saving keeps your brief and contact details in this browser and the exported JSON file. Do not enter personal information on a shared device.")}</p>
+            <p className="mt-1">{bt("상담 접수나 전송은 되지 않아요. 작성한 내용과 연락 방법은 저장 버튼을 누르면 이 브라우저와 내보낸 JSON 파일에 보관돼요. 공용 기기에서는 개인정보를 입력하지 마세요.", "This does not submit or send a support ticket. Saving keeps your brief and contact details in this browser and the exported JSON file. Do not enter personal information on a shared device.")}</p>
           </div>
           <div className="mt-4 grid gap-3 lg:grid-cols-[14rem_minmax(0,1fr)]">
             <label className="text-xs font-bold text-fg-2">{bt("지원 유형", "Support type")}<select className="mt-1 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg" value={category} onChange={(event) => { setCategory(event.target.value as SupportCategory); clearSaveStatus(); }}><option value="story">{bt("스토리/시놉시스", "Story / synopsis")}</option><option value="production">{bt("제작 운영", "Production")}</option><option value="staffing">{bt("인력 소싱", "Staffing")}</option><option value="rights">{bt("판권/계약 준비", "Rights / deal prep")}</option><option value="localization">{bt("번역/현지화", "Localization")}</option><option value="environment">{bt("기술/환경", "Technical setup")}</option></select></label>
@@ -177,8 +177,8 @@ export function StudioCreatorSupportPage() {
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <button type="button" disabled={!summary.trim()} onClick={saveRequest} className={buttonClass({ className: "gap-2" })}><Download size={16} /> {bt("요청 브리프 저장·내보내기", "Save & export request")}</button>
-            {saved ? <span role="status" className="text-xs font-bold text-success">{bt("브라우저에 초안을 저장했습니다.", "Draft saved in this browser.")}</span> : null}
-            {saveFailed ? <span role="alert" className="text-xs font-bold text-warning">{bt("브라우저에 초안을 저장하지 못했습니다. 내보낸 파일을 보관해 주세요.", "Could not save the browser draft. Keep the exported file.")}</span> : null}
+            {saved ? <span role="status" className="text-xs font-bold text-success">{bt("브라우저에 초안을 저장했어요.", "Draft saved in this browser.")}</span> : null}
+            {saveFailed ? <span role="alert" className="text-xs font-bold text-warning">{bt("브라우저에 초안을 저장하지 못했어요. 내보낸 파일을 보관해 주세요.", "Could not save the browser draft. Keep the exported file.")}</span> : null}
           </div>
         </section></details>
       </Container>

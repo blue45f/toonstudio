@@ -170,7 +170,7 @@ export function mountStudioThreeStageRuntime(
   } catch (error: unknown) {
     const detail = error instanceof Error && error.message.trim() ? error.message.trim() : null;
     actions.setBootFailureReason(
-      detail ?? getLatest().bt("이 브라우저에서 WebGL 3D 렌더러를 시작하지 못했습니다.", "Could not start the WebGL 3D renderer in this browser."),
+      detail ?? getLatest().bt("이 브라우저에서 WebGL 3D 렌더러를 시작하지 못했어요.", "Could not start the WebGL 3D renderer in this browser."),
     );
     getLatest().callbacks.onEngineStatusChange?.("error");
     return null;
@@ -790,7 +790,7 @@ export function mountStudioThreeStageRuntime(
       for (const release of [() => reloadActorVrm.dispose(), () => themeController.dispose(), () => decorationsController.dispose(), () => liveScreenController.dispose(), () => proximityRing.dispose(), () => footstepFx.dispose(), () => destGeo.dispose(), () => destMat.dispose(), () => dirLight.dispose(), () => fillLight.dispose(), () => interiorPointLight.dispose(), () => postPipeline.dispose(), () => hdriController.dispose(), () => renderer.dispose()]) {
         try { release(); } catch (error) { failures.push(error); }
       }
-      if (failures.length) throw new AggregateError(failures, "3D 무대 자원 해제에 실패했습니다.");
+      if (failures.length) throw new AggregateError(failures, "3D 무대 자원 해제에 실패했어요.");
     },
   };
 }

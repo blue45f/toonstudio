@@ -27,7 +27,7 @@ try {
   await page.goto(`${base}/fortune?content=almanac`); await page.getByLabel("조회할 달", { exact: true }).fill("2024-02");
   await page.getByRole("button", { name: "만세력 달력 열기", exact: true }).click();
   await page.getByRole("button", { name: "공공 데이터로 대조하기", exact: true }).click();
-  await page.getByText("추가 데이터를 확인할 수 없어 기본 로컬 해석을 유지합니다.", { exact: true }).waitFor();
+  await page.getByText("추가 데이터를 확인할 수 없어 기본 로컬 해석을 유지해요.", { exact: true }).waitFor();
   await page.getByRole("button", { name: /2024-02-29 음력/ }).click();
   await page.getByText("2024-02-29 ·", { exact: false }).waitFor();
   await page.goto(`${base}/fortune?content=zodiac`); await page.getByPlaceholder("1990-06-15").first().fill("1990-06-15");

@@ -250,7 +250,7 @@ export function SeriesForm({
       const saved = initial ? await updateSeries(initial.id, input) : await createSeries(input);
       onSaved(saved);
     } catch (err) {
-      setError(err instanceof Error ? err.message : r3c07StatusText("studio.panelStatus.r3c07.communityUi.seriesSaveFailed", "시리즈를 저장하지 못했습니다."));
+      setError(err instanceof Error ? err.message : r3c07StatusText("studio.panelStatus.r3c07.communityUi.seriesSaveFailed", "시리즈를 저장하지 못했어요."));
     } finally {
       setSubmitting(false);
     }

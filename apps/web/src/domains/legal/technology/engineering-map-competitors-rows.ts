@@ -34,7 +34,7 @@ const DRAWING: readonly EngineeringMapRow[] = [
       "A commercial drawing program for comic and webtoon pages. The repository notes that page management, speech balloons, 3D figure reference and animation sit inside one program.",
     ),
     learned: t(
-      "배움: 페이지 관리 창, 말풍선, 자·대칭 자 같은 만화 작업 흐름. 다르게 한 점: 이름·화면·소재를 따라 하지 않는 clean-room(공개 자료만 보고 새로 설계) 원칙. 안 한 점: .clip 파일 직접 호환(독점 형식·서버 비용·브라우저 보안).",
+      "배움: 페이지 관리 창, 말풍선, 자·대칭 자 같은 만화 작업 흐름. 다르게 한 점: 이름, 화면, 소재를 따라 하지 않는 clean-room(공개 자료만 보고 새로 설계) 원칙. 안 한 점: .clip 파일 직접 호환(독점 형식·서버 비용·브라우저 보안).",
       "Learned: the page window, speech balloons, and ruler and symmetry-ruler workflow. Done differently: a clean-room rule (redesign from public material only), so no names, screens or materials are copied. Not adopted: opening .clip files directly (proprietary format, server cost, browser security).",
     ),
     overlap: t(
@@ -62,7 +62,7 @@ const DRAWING: readonly EngineeringMapRow[] = [
       "An open-source digital painting program. Its stroke stabilizer, selection tools and soft proofing (a print-color preview) were compared.",
     ),
     learned: t(
-      "배움: 손 떨림 보정 3가지 방식, 선택 영역 넓히기·줄이기·테두리, 소프트 프루핑, 스프레이의 균등 분산 수식(수학만). 안 한 점: GPL이라 Krita 코어 코드는 가져오지 않음(ADR 0008).",
+      "배움: 손 떨림 보정 3가지 방식, 선택 영역 넓히기, 줄이기, 테두리, 소프트 프루핑, 스프레이의 균등 분산 수식(수학만). 안 한 점: GPL이라 Krita 코어 코드는 가져오지 않음(ADR 0008).",
       "Learned: three stabilizer modes, grow/shrink/border selection, soft proofing, and the spray's even-scatter formula (math only). Not adopted: because of its GPL license, Krita's core code is not copied (ADR 0008).",
     ),
     overlap: t(
@@ -111,7 +111,7 @@ const DRAWING: readonly EngineeringMapRow[] = [
       "A general-purpose commercial image editor. Smart filters, content-aware fill and PSD (Photoshop file format) compatibility were compared.",
     ),
     learned: t(
-      "배움: 원본을 지키는 비파괴 레이어·필터와 PSD 왕복 기대 수준. 다르게 한 점: ‘완전 호환’이라 하지 않고 항목별로 보존·변환·래스터화·차단을 공개. 안 한 점: Photoshop API 연동(기업용).",
+      "배움: 원본을 지키는 비파괴 레이어·필터와 PSD 왕복 기대 수준. 다르게 한 점: ‘완전 호환’이라 하지 않고 항목별로 보존, 변환, 래스터화, 차단을 공개. 안 한 점: Photoshop API 연동(기업용).",
       "Learned: non-destructive layers and filters, and the PSD round-trip bar. Done differently: no blanket compatibility claim; each item is reported as preserved, converted, rasterized or blocked. Not adopted: Photoshop API integration (enterprise only).",
     ),
     overlap: t(
@@ -135,7 +135,7 @@ const DRAWING: readonly EngineeringMapRow[] = [
       "A drawing app used for comics. Its comic project and page management and cloud versioning were compared.",
     ),
     learned: t(
-      "배움: 만화 프로젝트·페이지 관리, 모바일 명령 바, 말풍선 문법의 다양성(한·영·일 용도 동의어 검색으로 반영), 초보자도 이해하는 짧은 안내와 즉시 실행 보정(적용 전 프리플라이트).",
+      "배움: 만화 프로젝트·페이지 관리, 모바일 명령 바, 말풍선 문법의 다양성(한, 영, 일 용도 동의어 검색으로 반영), 초보자도 이해하는 짧은 안내와 즉시 실행 보정(적용 전 프리플라이트).",
       "Learned: comic project and page management, a mobile command bar, variety in balloon grammar (reflected as Korean, English and Japanese synonym search), and short guidance with one-click fixes for beginners (the pre-apply preflight).",
     ),
     overlap: t(
@@ -198,7 +198,7 @@ const DRAWING: readonly EngineeringMapRow[] = [
       "A 'natural media' painting program that imitates paint and paper. Rebelle (pigment mixing, watercolor bleed) and ArtRage (oil, canvas texture) were compared in the same group.",
     ),
     learned: t(
-      "배움: 기능 개수가 아니라 엔진 파라미터(안료 혼색, 번짐, 임파스토 조명)로 판단. 안 한 점: 상용 코드·프리셋·에셋 반입(clean-room 규칙).",
+      "배움: 기능 개수가 아니라 엔진 파라미터(안료 혼색, 번짐, 임파스토 조명)로 판단. 안 한 점: 상용 코드, 프리셋, 에셋 반입(clean-room 규칙).",
       "Learned: judge by engine parameters (pigment mixing, bleed, impasto lighting), not feature counts. Not adopted: importing commercial code, presets or assets (clean-room rule).",
     ),
     overlap: t("오픈소스 자연 매체 브러시 엔진(Hokusai).", "The open-source natural-media brush engine (Hokusai)."),
@@ -220,7 +220,7 @@ const COLLAB: readonly EngineeringMapRow[] = [
     domain: D.collab,
     url: "https://www.figma.com/",
     what: t(
-      "여럿이 한 화면을 동시에 편집하는 디자인 도구입니다. 커서 공유·따라가기·댓글·버전 방식이 협업 설계의 참고 대상이었습니다.",
+      "여럿이 한 화면을 동시에 편집하는 디자인 도구입니다. 커서 공유, 따라가기, 댓글, 버전 방식이 협업 설계의 참고 대상이었습니다.",
       "A design tool where several people edit one canvas at once. Its shared cursors, follow mode, comments and versions informed the collaboration design.",
     ),
     learned: t(
@@ -228,7 +228,7 @@ const COLLAB: readonly EngineeringMapRow[] = [
       "Learned: a hide-cursors control, five-second cursor chat, cursor priority in large rooms. Done differently: using CRDT (a data method that merges simultaneous edits) is not claimed to equal Figma-level multi-user editing. Not adopted: Figma REST integration.",
     ),
     overlap: t(
-      "Studio 실시간 협업: 커서·따라가기·커서 채팅·댓글, 명령 팔레트.",
+      "Studio 실시간 협업: 커서, 따라가기, 커서 채팅·댓글, 명령 팔레트.",
       "Studio live collaboration: cursors, follow, cursor chat, comments, command palette.",
     ),
     evidence: [
@@ -305,7 +305,7 @@ const COLLAB: readonly EngineeringMapRow[] = [
       "Learned: roles, permissions, layer ownership, comments and versions as one bundle. Done differently: no assumption that Magma is pure P2P inside. Our own 'parity+' table is not used as evidence (no replacement or parity claims).",
     ),
     overlap: t(
-      "실시간 협업 서버(게이트웨이·CRDT·편집 잠금)와 댓글, 버전 비교.",
+      "실시간 협업 서버(게이트웨이, CRDT, 편집 잠금)와 댓글, 버전 비교.",
       "Live collaboration server (gateway, CRDT, edit locks), comments and revision compare.",
     ),
     evidence: [
@@ -344,11 +344,11 @@ const COLLAB: readonly EngineeringMapRow[] = [
     domain: D.collab,
     url: "https://workadventu.re/",
     what: t(
-      "오픈소스 가상 공간입니다. 회의·조용한·제한·개인·잠금 영역과 확성기(megaphone)를 지도에서 정의하는 방식이 참고 대상이었습니다.",
+      "오픈소스 가상 공간입니다. 회의, 조용한, 제한, 개인, 잠금 영역과 확성기(megaphone)를 지도에서 정의하는 방식이 참고 대상이었습니다.",
       "An open-source virtual space. Defining meeting, silent, restricted, personal and lockable areas, plus a megaphone, in the map itself was the reference.",
     ),
     learned: t(
-      "배움: 영역 종류(회의·조용함·제한·개인·잠금)를 지도 데이터로 선언하는 계약과 캐릭터 레이어. 이 제품만의 채택하지 않은 점은 문서에 따로 적혀 있지 않습니다.",
+      "배움: 영역 종류(회의, 조용함, 제한, 개인, 잠금)를 지도 데이터로 선언하는 계약과 캐릭터 레이어. 이 제품만의 채택하지 않은 점은 문서에 따로 적혀 있지 않습니다.",
       "Learned: declaring area types (meeting, silent, restricted, personal, lockable) as map data, and character layers. No product-specific exclusion is recorded in the documents.",
     ),
     overlap: t("가상 스튜디오의 월드 매니페스트(방·구역 선언)와 캐릭터 아틀라스.", "Virtual Studio world manifest (rooms and zones) and character atlas."),
@@ -369,7 +369,7 @@ const COLLAB: readonly EngineeringMapRow[] = [
       "An online virtual space. Its split between spatial and room audio, closed rooms, floor broadcast, recording scope and status was the reference.",
     ),
     learned: t(
-      "배움: 거리에 따라 들리는 음성과 방 전체 음성을 다른 경험으로 나누고, 누가 듣는지·상태(가능·자리비움·집중)를 사용자가 알 수 있게 표시. 이 제품만의 채택하지 않은 점은 문서에 없음.",
+      "배움: 거리에 따라 들리는 음성과 방 전체 음성을 다른 경험으로 나누고, 누가 듣는지·상태(가능, 자리비움, 집중)를 사용자가 알 수 있게 표시. 이 제품만의 채택하지 않은 점은 문서에 없음.",
       "Learned: treat distance-based voice and room-wide voice as different experiences, and show users who receives them and the status (available, away, focusing). No product-specific exclusion is recorded.",
     ),
     overlap: t("가상 스튜디오의 음성·영상 연결 진단(RTC diagnostics).", "Virtual Studio voice and video connection diagnostics (RTC diagnostics)."),
@@ -394,7 +394,7 @@ const THREE_D: readonly EngineeringMapRow[] = [
       "An open-source 3D creation suite. Its Line Art and Freestyle outlines and batch rendering are used only as an outside specialist and quality-check tool.",
     ),
     learned: t(
-      "배움: 자동화할 수 있는 제작 도구로서 모델 구조·리그·렌더·내보내기를 검증. 다르게 한 점: 브라우저 장면 문서의 권위를 대체하지 않고 검증된 패키지로만 들여옴.",
+      "배움: 자동화할 수 있는 제작 도구로서 모델 구조, 리그, 렌더, 내보내기를 검증. 다르게 한 점: 브라우저 장면 문서의 권위를 대체하지 않고 검증된 패키지로만 들여옴.",
       "Learned: its role as an automatable tool for checking topology, rigging, render and export. Done differently: it never replaces the browser scene document's authority; output enters only as verified packages.",
     ),
     overlap: t("3D 자산 품질 점검(Blender QA) 단계와 Blender 연동 도구.", "The 3D asset quality-check stage (Blender QA) and the Blender bridge tool."),
@@ -410,7 +410,7 @@ const THREE_D: readonly EngineeringMapRow[] = [
       "A 3D modeling tool for architecture and spaces. Its scene, tag and component structure and GLB (a 3D file format) export were compared.",
     ),
     learned: t(
-      "배움: 배경 장면·카메라·재사용 부품(컴포넌트) 구조와 대규모 3D 자산 탐색. 안 한 점: SKP 파일 직접 해석기는 만들지 않고 공식 GLB 내보내기를 거침(CAD 정밀도는 전문 도구로 격리).",
+      "배움: 배경 장면, 카메라, 재사용 부품(컴포넌트) 구조와 대규모 3D 자산 탐색. 안 한 점: SKP 파일 직접 해석기는 만들지 않고 공식 GLB 내보내기를 거침(CAD 정밀도는 전문 도구로 격리).",
       "Learned: scene, camera and reusable-component structure, plus browsing large 3D asset libraries. Not adopted: no native SKP parser; files go through the official GLB export (CAD precision is isolated in specialist tools).",
     ),
     overlap: t(
@@ -446,11 +446,11 @@ const THREE_D: readonly EngineeringMapRow[] = [
     domain: D.threeD,
     url: "https://vroid.com/en/studio",
     what: t(
-      "VRM 아바타 캐릭터를 만드는 도구입니다. 프리셋·슬라이더·텍스처 조절 방식이 비교 대상이었습니다.",
+      "VRM 아바타 캐릭터를 만드는 도구입니다. 프리셋, 슬라이더, 텍스처 조절 방식이 비교 대상이었습니다.",
       "A tool for making VRM avatar characters. Its presets, sliders and texture painting were compared.",
     ),
     learned: t(
-      "배움: 프리셋·슬라이더·직접 그리기·머리카락 가이드로 캐릭터 제작의 문턱을 낮춤. 다르게 한 점: 도형 기반 샘플을 전문가 품질로 표시하지 않고 제대로 만든 자산의 반입은 따로 운영.",
+      "배움: 프리셋, 슬라이더, 직접 그리기·머리카락 가이드로 캐릭터 제작의 문턱을 낮춤. 다르게 한 점: 도형 기반 샘플을 전문가 품질로 표시하지 않고 제대로 만든 자산의 반입은 따로 운영.",
       "Learned: presets, sliders, direct texture painting and hair guides lower the barrier to making characters. Done differently: simple primitive samples are not shown as professional quality; authored assets are admitted separately.",
     ),
     overlap: t("캐릭터 셰이퍼의 부위 슬롯·안전 범위와 VRM 내보내기.", "Character Shaper part slots, safe ranges and VRM delivery."),
@@ -471,11 +471,11 @@ const THREE_D: readonly EngineeringMapRow[] = [
       "A tool for realistic digital-human characters. Only its quality bar for face structure and LODs (distance-based simplification) is referenced; no runtime or assets are included.",
     ),
     learned: t(
-      "배움: 얼굴 구조·재질·LOD·보정 변형을 점검하는 품질 기준. 안 한 점: MetaHuman 런타임·자산을 넣지 않고 동등한 품질이라고도 주장하지 않음(참고 기준 전용).",
+      "배움: 얼굴 구조, 재질, LOD, 보정 변형을 점검하는 품질 기준. 안 한 점: MetaHuman 런타임·자산을 넣지 않고 동등한 품질이라고도 주장하지 않음(참고 기준 전용).",
       "Learned: a review bar for face topology, materials, LODs and corrective deformation. Not adopted: no MetaHuman runtime or assets, and no claim of equivalent quality (reference only).",
     ),
     overlap: t(
-      "캐릭터 자산 입수 심사(정면·실루엣·재질·변형 점수 기준).",
+      "캐릭터 자산 입수 심사(정면, 실루엣, 재질, 변형 점수 기준).",
       "Character asset admission scoring (golden view, silhouette, material, deformation).",
     ),
     evidence: [FIELD_NOTES, "docs/studio-3d-webtoon-tool-benchmark-2026-07-19.md", "docs/reports/shaper-competitive-benchmark-2026-09-12.md"],
@@ -538,7 +538,7 @@ const THREE_D: readonly EngineeringMapRow[] = [
       "A 3D scene tool for webtoon backgrounds served at ablur.acon3d.com (the 09-03 document names CartoonTech as the developer, so the documents disagree). Keeping SketchUp scenes, per-cut cameras and multi-pass output (color, line, shadow) were the reference; its official page states 'Not AI'.",
     ),
     learned: t(
-      "배움: 컷 단위 카메라, 분위기 조명, 여러 패스(색·선·그림자·재질 ID) 일괄 렌더, 레이어 PSD. 다르게 한 점: AI 기능으로 소개하지 않음. 안 한 점: SKP 직접 해석 대신 공식 GLB 안내.",
+      "배움: 컷 단위 카메라, 분위기 조명, 여러 패스(색, 선, 그림자, 재질 ID) 일괄 렌더, 레이어 PSD. 다르게 한 점: AI 기능으로 소개하지 않음. 안 한 점: SKP 직접 해석 대신 공식 GLB 안내.",
       "Learned: per-cut cameras, mood lighting, batch rendering of passes (color, line, shadow, material ID) and layered PSD. Done differently: never described as an AI feature. Not adopted: no native SKP parser; users are pointed to the official GLB export.",
     ),
     overlap: t("배경 3D 멀티 패스 내보내기와 컷 연속성 도구.", "Background 3D multi-pass exporter and shot-continuity tools."),
@@ -671,7 +671,7 @@ const STORYBOARD: readonly EngineeringMapRow[] = [
       "A review and approval service for video and other content. Share links with expiry and passwords, and links that return to a specific frame, were the reference.",
     ),
     learned: t(
-      "배움: 만료·암호·댓글이 붙는 검토 링크, 발표 모드, ‘접근 회수는 내보내기가 아님’. 다르게 한 점: Legacy와 V4 기능을 섞지 않고 유료 등급으로 기능 비용을 추정하지 않음.",
+      "배움: 만료, 암호, 댓글이 붙는 검토 링크, 발표 모드, ‘접근 회수는 내보내기가 아님’. 다르게 한 점: Legacy와 V4 기능을 섞지 않고 유료 등급으로 기능 비용을 추정하지 않음.",
       "Learned: review links with expiry, passwords and comments, a presentation mode, and 'revoking access is not exporting'. Done differently: Legacy and V4 features are not mixed, and paid tiers are not used to estimate feature cost.",
     ),
     overlap: t(
@@ -726,7 +726,7 @@ const DESIGN: readonly EngineeringMapRow[] = [
       "Learned: a short template, edit, share and download path with progressive disclosure of advanced features. Done differently: polished film never stands in for real product metrics or usage.",
     ),
     overlap: t(
-      "기술 자료의 공유·다운로드·발표 모드(발표 덱)와 홍보 영상.",
+      "기술 자료의 공유, 다운로드, 발표 모드(발표 덱)와 홍보 영상.",
       "Sharing, download and presentation modes of the tech pages (the talk deck), and the promotional film.",
     ),
     evidence: [

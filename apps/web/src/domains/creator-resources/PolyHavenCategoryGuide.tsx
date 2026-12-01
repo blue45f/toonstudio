@@ -127,7 +127,7 @@ export function PolyHavenCategoryGuide({ onRunSearch }: { onRunSearch: (q: strin
     <div className="space-y-6 py-2 text-left">
       <div>
         <h3 className="text-base font-bold">검색 전에 둘러보기</h3>
-        <p className="mt-1 text-sm leading-6 text-fg-2">종류별로 많이 내려받은 실제 자료입니다. 타일을 누르면 같은 종류 검색을 바로 실행합니다.</p>
+        <p className="mt-1 text-sm leading-6 text-fg-2">종류별로 많이 내려받은 실제 자료예요. 타일을 누르면 같은 종류 검색을 바로 실행해요.</p>
       </div>
       {POLYHAVEN_CATEGORIES.map((category) => {
         const state = states[category.kind];

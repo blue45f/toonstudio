@@ -30,7 +30,7 @@ export function getStudioWetMixModelPreference(): StudioWetMixModel {
 /** 섞는 방식을 바꾼다. 알 수 없는 값은 거부하고 현재 값을 그대로 둔다. 바뀐 경우에만 구독자에게 알린다. */
 export function setStudioWetMixModelPreference(value: unknown): StudioWetMixModel {
   if (!isStudioWetMixModel(value)) {
-    throw new TypeError(`알 수 없는 혼색 방식입니다(받은 값: ${String(value)}).`);
+    throw new TypeError(`알 수 없는 혼색 방식이에요(받은 값: ${String(value)}).`);
   }
   if (value === currentModel) return currentModel;
   currentModel = value;

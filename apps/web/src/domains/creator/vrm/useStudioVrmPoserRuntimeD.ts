@@ -337,7 +337,7 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserHost): void {
       if (!targetEntry) {
         setStatus("error");
         setLibraryStatus("error");
-        setLibraryError("이 장면이 사용하는 VRM 모델을 찾지 못했습니다. 프로젝트 모델 attachment를 먼저 복원해 주세요.");
+        setLibraryError("이 장면이 사용하는 VRM 모델을 찾지 못했어요. 프로젝트 모델 attachment를 먼저 복원해 주세요.");
         return;
       }
       // Skip only when this model is actually installed. A matching target id alone is not
@@ -422,7 +422,7 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserHost): void {
         setLibraryEntries(entries);
         setLibraryNextCursor(null);
         setLibraryStatus("error");
-        setLibraryError(getErrorMessage(caughtError, "저장된 VRM 라이브러리를 불러오지 못했습니다."));
+        setLibraryError(getErrorMessage(caughtError, "저장된 VRM 라이브러리를 불러오지 못했어요."));
         loadResolvedEntry(entries);
       }
     })();
@@ -465,7 +465,7 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserHost): void {
         });
         setLibraryNextCursor(refreshed?.nextCursor ?? null);
         setLibraryStatus("error");
-        setLibraryError("다른 작업에서 VRM 라이브러리가 변경되어 첫 페이지부터 안전하게 다시 불러왔습니다.");
+        setLibraryError("다른 작업에서 VRM 라이브러리가 변경되어 첫 페이지부터 안전하게 다시 불러왔어요.");
         return;
       }
       setLibraryEntries((current: VrmLibraryEntry[]) => {
@@ -483,7 +483,7 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserHost): void {
       setLibraryStatus("ready");
     } catch (caughtError: unknown) {
       setLibraryStatus("error");
-      setLibraryError(getErrorMessage(caughtError, "저장된 VRM 다음 페이지를 불러오지 못했습니다."));
+      setLibraryError(getErrorMessage(caughtError, "저장된 VRM 다음 페이지를 불러오지 못했어요."));
     } finally {
       setIsLoadingLibraryPage(false);
     }
@@ -518,7 +518,7 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserHost): void {
       setLibraryStatus("error");
       setLibraryError(getErrorMessage(
         caughtError,
-        "VRM 라이브러리를 다시 불러오지 못했습니다. 현재 목록을 유지하고 있습니다.",
+        "VRM 라이브러리를 다시 불러오지 못했어요. 현재 목록을 유지하고 있어요.",
       ));
     } finally {
       setIsLoadingLibraryPage(false);
@@ -559,7 +559,7 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserHost): void {
       }).catch((caughtError: unknown) => {
         if (controller.signal.aborted || thumbnailWindowAbortRef.current !== controller) return;
         setLibraryStatus("error");
-        setLibraryError(getErrorMessage(caughtError, "표시 중인 VRM 썸네일을 불러오지 못했습니다."));
+        setLibraryError(getErrorMessage(caughtError, "표시 중인 VRM 썸네일을 불러오지 못했어요."));
       });
     },
     [],
@@ -657,10 +657,10 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserHost): void {
           return;
         }
         saveVrmThumbnail(activeLibraryEntry.id, thumbnail).catch((caughtError: unknown) => {
-          setLibraryError(getErrorMessage(caughtError, "썸네일을 저장하지 못했습니다."));
+          setLibraryError(getErrorMessage(caughtError, "썸네일을 저장하지 못했어요."));
         });
       } catch (caughtError) {
-        setLibraryError(getErrorMessage(caughtError, "썸네일을 만들지 못했습니다."));
+        setLibraryError(getErrorMessage(caughtError, "썸네일을 만들지 못했어요."));
       } finally {
         finish();
       }
@@ -676,7 +676,7 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserHost): void {
     if (pendingGrip) {
       void pendingGrip.then(scheduleCapture, (error: unknown) => {
         if (!controller.signal.aborted && !(error instanceof Error && error.name === "AbortError")) {
-          setLibraryError(getErrorMessage(error, "썸네일을 만들지 못했습니다."));
+          setLibraryError(getErrorMessage(error, "썸네일을 만들지 못했어요."));
         }
       });
     } else {

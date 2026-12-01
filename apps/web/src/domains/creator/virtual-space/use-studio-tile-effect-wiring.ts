@@ -38,7 +38,7 @@ export function useStudioTileEffectWiring(input: {
       const effects = await readStudioTileEffects(decorationScope);
       if (request === version.request) setStored({ view, effects });
     } catch {
-      if (request === version.request) notify(bt("저장한 타일을 불러오지 못했습니다.", "Could not load saved tiles."), "warn");
+      if (request === version.request) notify(bt("저장한 타일을 불러오지 못했어요.", "Could not load saved tiles."), "warn");
     }
   }, [decorationScope, view, bt, notify, version]);
   useEffect(() => { void reloadTileEffects(); return () => { ++version.request; }; }, [reloadTileEffects, version]);
@@ -50,7 +50,7 @@ export function useStudioTileEffectWiring(input: {
     loadTileEffects(next);
     const request = version.request;
     if (!await writeStudioTileEffects(next, decorationScope) && request === version.request)
-      notify(bt("타일 변경을 이 기기에 저장하지 못했습니다.", "Could not save the tile changes on this device."), "warn");
+      notify(bt("타일 변경을 이 기기에 저장하지 못했어요.", "Could not save the tile changes on this device."), "warn");
   }, [decorationScope, loadTileEffects, notify, bt, version]);
   // 타일 편집기로 배치한 silent 구역도 같은 음소 파이프라인에 태운다.
   const tileSilentZones = useMemo<readonly StudioSilentZone[]>(() => tileEffects.flatMap((effect) => {

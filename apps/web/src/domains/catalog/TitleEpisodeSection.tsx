@@ -379,7 +379,7 @@ export function TitleEpisodeSection({
               <p className="mt-1 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
                 {externalGuide.state === "ready"
                   ? bi(
-                      "작품은 아래 공식 연재 플랫폼에서 감상할 수 있어요. 회차별 제목과 공개일이 연결되면 이곳에 표시됩니다.",
+                      "작품은 아래 공식 연재 플랫폼에서 감상할 수 있어요. 회차별 제목과 공개일이 연결되면 이곳에 표시돼요.",
                       "Read this title on an official platform below. Episode titles and dates will appear here once they are connected.",
                     )
                   : externalGuide.state === "no-url"
@@ -388,7 +388,7 @@ export function TitleEpisodeSection({
                         "Episode titles and dates for this title are only published on its serial platforms. We know the platforms, but a direct link isn't ready yet — keep exploring from the options below.",
                       )
                     : bi(
-                        "이 작품의 회차 제목·공개일은 아직 연결되지 않았어요. 회차별 정보가 연결되면 이 자리에 최신 회차부터 표시됩니다. 아래 동선에서 작품을 계속 둘러볼 수 있어요.",
+                        "이 작품의 회차 제목·공개일은 아직 연결되지 않았어요. 회차별 정보가 연결되면 이 자리에 최신 회차부터 표시돼요. 아래 동선에서 작품을 계속 둘러볼 수 있어요.",
                         "Episode information for this title isn't connected yet. Once it is, episodes will appear here starting with the latest — keep exploring from the options below.",
                       )}
               </p>

@@ -48,7 +48,7 @@ function parseCanonicalCalibration(raw: string): TrackingCalibration {
   if (calibration === null || serializeCalibration(calibration) !== raw) {
     throw new StudioVrmTrackingCalibrationRepositoryError(
       "invalid",
-      "VRM 트래킹 캘리브레이션 SQLite 행이 손상되었거나 비정규 형식입니다.",
+      "VRM 트래킹 캘리브레이션 SQLite 행이 손상되었거나 비정규 형식이에요.",
     );
   }
   return calibration;
@@ -60,7 +60,7 @@ function canonicalCalibration(calibration: TrackingCalibration): string {
   if (parsed === null || serializeCalibration(parsed) !== serialized) {
     throw new StudioVrmTrackingCalibrationRepositoryError(
       "invalid",
-      "VRM 트래킹 캘리브레이션에 유한하지 않거나 누락된 값이 있습니다.",
+      "VRM 트래킹 캘리브레이션에 유한하지 않거나 누락된 값이 있어요.",
     );
   }
   return serializeCalibration(parsed);
@@ -70,7 +70,7 @@ function unavailable(error: unknown, operation: string): never {
   if (error instanceof StudioVrmTrackingCalibrationRepositoryError) throw error;
   throw new StudioVrmTrackingCalibrationRepositoryError(
     "unavailable",
-    `VRM 트래킹 캘리브레이션 SQLite ${operation}를 완료하지 못했습니다: ${
+    `VRM 트래킹 캘리브레이션 SQLite ${operation}를 완료하지 못했어요: ${
       error instanceof Error ? error.message : String(error)
     }`,
     { cause: error },

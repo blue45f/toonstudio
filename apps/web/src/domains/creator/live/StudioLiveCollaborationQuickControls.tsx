@@ -38,15 +38,15 @@ const CURSOR_MODE_COPY: Record<
 > = {
   all: {
     label: "모든 커서",
-    description: "활동 중인 팀원의 커서를 함께 봅니다.",
+    description: "활동 중인 팀원의 커서를 함께 봐요.",
   },
   followed: {
     label: "따라가기만",
-    description: "집중해서 따라가는 한 사람의 커서만 봅니다.",
+    description: "집중해서 따라가는 한 사람의 커서만 봐요.",
   },
   hidden: {
     label: "커서 숨김",
-    description: "원고와 댓글 핀만 남기고 원격 커서를 숨깁니다.",
+    description: "원고와 댓글 핀만 남기고 원격 커서를 숨겨요.",
   },
 };
 
@@ -199,7 +199,7 @@ export function StudioLiveCollaborationQuickControls({
                 <h3 className="text-xs font-semibold text-fg">집중 협업 보기</h3>
               </div>
               <p className="mt-1 text-[11px] leading-relaxed break-keep text-fg-3">
-                원고 동기화는 유지하고 내 화면의 커서 밀도만 조절합니다.
+                원고 동기화는 유지하고 내 화면의 커서 밀도만 조절해요.
               </p>
             </div>
             <button
@@ -231,7 +231,7 @@ export function StudioLiveCollaborationQuickControls({
                         disabled={disabled}
                         title={
                           disabled
-                            ? "아래 팀원 중 한 명을 선택하면 집중 커서 모드를 사용할 수 있습니다."
+                            ? "아래 팀원 중 한 명을 선택하면 집중 커서 모드를 사용할 수 있어요."
                             : CURSOR_MODE_COPY[mode].description
                         }
                         className={cn(
@@ -271,7 +271,7 @@ export function StudioLiveCollaborationQuickControls({
               <span className="min-w-0 flex-1">
                 <span className="block text-xs font-medium">실시간 획 트레일</span>
                 <span className="mt-0.5 block text-[11px] leading-relaxed text-fg-3">
-                  끄면 포인터만 표시해 저사양 기기와 대규모 세션의 렌더 비용을 줄입니다.
+                  끄면 포인터만 표시해 저사양 기기와 대규모 세션의 렌더 비용을 줄여요.
                 </span>
               </span>
               <span
@@ -344,7 +344,7 @@ export function StudioLiveCollaborationQuickControls({
                 </div>
               ) : (
                 <p className="mt-2 rounded-lg border border-dashed border-line px-3 py-3 text-[11px] leading-relaxed text-fg-3">
-                  다른 팀원이 접속하면 여기서 바로 따라갈 수 있습니다.
+                  다른 팀원이 접속하면 여기서 바로 따라갈 수 있어요.
                 </p>
               )}
             </section>

@@ -47,7 +47,7 @@ export function AiBeforeAfter({ beforeSrc, afterSrc, beforeLabel, afterLabel }: 
           {t("비교할 이미지가 없어요", "No images to compare")}
         </p>
         <p className="ai-compare__empty-hint">
-          {t("선화를 불러오고 AI 채색을 실행하면 전후 비교가 표시됩니다", "Load line art and run AI coloring to see the comparison")}
+          {t("선화를 불러오고 AI 채색을 실행하면 전후 비교가 표시돼요", "Load line art and run AI coloring to see the comparison")}
         </p>
       </div>
     );

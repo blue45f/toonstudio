@@ -53,7 +53,7 @@ export function SerialCenterOverview({
         if (active) setProjects(result.projects);
       })
       .catch(async (cause: unknown) => {
-        if (active) setError(await getApiErrorMessage(cause, integrationsStatusText("integrations.status.serial.loadFailed", "연재 현황을 불러오지 못했습니다.")));
+        if (active) setError(await getApiErrorMessage(cause, integrationsStatusText("integrations.status.serial.loadFailed", "연재 현황을 불러오지 못했어요.")));
       })
       .finally(() => {
         if (active) setLoading(false);

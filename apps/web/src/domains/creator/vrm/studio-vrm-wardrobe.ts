@@ -364,7 +364,7 @@ const WARDROBE_ITEM_BASES: readonly WardrobeItemBase[] = [
   { id: "cardigan", label: "가디건", slot: "outer", emoji: "🧶", defaultColor: "#d6b98c", hint: "포근한 일상 컷에." },
   { id: "armor", label: "플레이트 아머", slot: "outer", emoji: "🛡️", defaultColor: "#9aa3b2", hint: "기사·판타지 컷. 어깨 견갑이 포인트." },
   { id: "robe", label: "마법사 로브", slot: "outer", emoji: "🪄", defaultColor: "#3a2b55", hint: "마법사·사제 컷. 소매가 넓어요." },
-  { id: "labcoat", label: "의료 가운", slot: "outer", emoji: "🥼", defaultColor: "#f8fafc", hint: "의사·연구원 컷. 긴 흰 가운과 포켓이 포함됩니다." },
+  { id: "labcoat", label: "의료 가운", slot: "outer", emoji: "🥼", defaultColor: "#f8fafc", hint: "의사·연구원 컷. 긴 흰 가운과 포켓이 포함돼요." },
   // 상의
   { id: "tshirt", label: "티셔츠", slot: "top", emoji: "👕", defaultColor: "#e5e7eb", hint: "만능 기본템. 반팔이에요." },
   { id: "shirt", label: "셔츠", slot: "top", emoji: "👔", defaultColor: "#f8fafc", hint: "긴팔+카라. 단추 라인이 살아있어요." },
@@ -372,15 +372,15 @@ const WARDROBE_ITEM_BASES: readonly WardrobeItemBase[] = [
   { id: "sailor", label: "세일러 톱", slot: "top", emoji: "⚓", defaultColor: "#f8fafc", hint: "교복·마린 컷. 뒷카라와 리본 포함." },
   { id: "tank", label: "탱크톱", slot: "top", emoji: "🎽", defaultColor: "#94a3b8", hint: "여름·트레이닝 컷." },
   { id: "dress", label: "원피스", slot: "top", emoji: "👗", defaultColor: "#e8a6bd", hint: "상의+스커트 일체형. 하의 없이 단독 착용 추천." },
-  { id: "scrubs", label: "의료 스크럽 상의", slot: "top", emoji: "🩺", defaultColor: "#0f766e", hint: "의사·간호사·응급구조사 컷. 반소매 V넥 작업복입니다." },
+  { id: "scrubs", label: "의료 스크럽 상의", slot: "top", emoji: "🩺", defaultColor: "#0f766e", hint: "의사, 간호사, 응급구조사 컷. 반소매 V넥 작업복이에요." },
   // 하의
-  { id: "pleated", label: "플리츠 스커트", slot: "bottom", emoji: "🩳", defaultColor: "#1e293b", hint: "신체 충돌을 계산하는 가벼운 천 물리 스커트예요. 천끼리의 자기 충돌은 아직 지원하지 않습니다." },
-  { id: "longskirt", label: "롱스커트", slot: "bottom", emoji: "👗", defaultColor: "#6e2434", hint: "신체의 허벅지와 종아리를 따라 움직이는 천 물리 롱스커트예요. 천끼리의 자기 충돌은 아직 지원하지 않습니다." },
+  { id: "pleated", label: "플리츠 스커트", slot: "bottom", emoji: "🩳", defaultColor: "#1e293b", hint: "신체 충돌을 계산하는 가벼운 천 물리 스커트예요. 천끼리의 자기 충돌은 아직 지원하지 않아요." },
+  { id: "longskirt", label: "롱스커트", slot: "bottom", emoji: "👗", defaultColor: "#6e2434", hint: "신체의 허벅지와 종아리를 따라 움직이는 천 물리 롱스커트예요. 천끼리의 자기 충돌은 아직 지원하지 않아요." },
   { id: "shorts", label: "반바지", slot: "bottom", emoji: "🩳", defaultColor: "#334155", hint: "여름·활동 컷." },
   { id: "pants", label: "슬림 팬츠", slot: "bottom", emoji: "👖", defaultColor: "#1c1c22", hint: "정장·데일리 컷." },
   { id: "wide", label: "와이드 팬츠", slot: "bottom", emoji: "👖", defaultColor: "#4b5563", hint: "밑단이 넓게 퍼지는 실루엣." },
   { id: "jeans", label: "청바지", slot: "bottom", emoji: "👖", defaultColor: "#3b5b85", hint: "캐주얼 만능. 밑단 롤업 디테일." },
-  { id: "scrubpants", label: "의료 스크럽 팬츠", slot: "bottom", emoji: "🩺", defaultColor: "#115e59", hint: "병원 근무복의 여유 있는 일자 팬츠입니다." },
+  { id: "scrubpants", label: "의료 스크럽 팬츠", slot: "bottom", emoji: "🩺", defaultColor: "#115e59", hint: "병원 근무복의 여유 있는 일자 팬츠예요." },
   // 신발
   { id: "sneakers", label: "스니커즈", slot: "shoes", emoji: "👟", defaultColor: "#f1f5f9", hint: "캐주얼 기본. 색으로 포인트를." },
   { id: "boots", label: "앵클부츠", slot: "shoes", emoji: "🥾", defaultColor: "#5a4632", hint: "가을·여행 컷." },
@@ -388,7 +388,7 @@ const WARDROBE_ITEM_BASES: readonly WardrobeItemBase[] = [
   { id: "heels", label: "하이힐", slot: "shoes", emoji: "👠", defaultColor: "#991b1b", hint: "드레스·파티 컷." },
   { id: "loafers", label: "로퍼", slot: "shoes", emoji: "🥿", defaultColor: "#451a03", hint: "교복·오피스 컷." },
   { id: "sandals", label: "샌들", slot: "shoes", emoji: "🩴", defaultColor: "#d6b98c", hint: "여름·바캉스 컷." },
-  { id: "clogs", label: "의료 클로그", slot: "shoes", emoji: "🩴", defaultColor: "#f1f5f9", hint: "병원·실험실 근무용으로 발등을 감싸는 가벼운 신발입니다." },
+  { id: "clogs", label: "의료 클로그", slot: "shoes", emoji: "🩴", defaultColor: "#f1f5f9", hint: "병원·실험실 근무용으로 발등을 감싸는 가벼운 신발이에요." },
 ] as const;
 
 /**

@@ -399,7 +399,7 @@ export function MessagesPage() {
         <div role="alert" className="rounded-3xl border border-warn/35 bg-card p-8 text-center shadow-sm sm:p-12">
           <Mail size={36} className="mx-auto text-warn" aria-hidden="true" />
           <h1 className="mt-4 text-2xl font-bold">메시지</h1>
-          <p className="mt-2 text-sm leading-relaxed text-fg-2">{t("messages.status.page.sessionCheckFailed", "로그인 상태를 확인하지 못했어요. 현재 주소는 유지되며 연결이 돌아오면 다시 확인할 수 있습니다.")}</p>
+          <p className="mt-2 text-sm leading-relaxed text-fg-2">{t("messages.status.page.sessionCheckFailed", "로그인 상태를 확인하지 못했어요. 현재 주소는 유지되며 연결이 돌아오면 다시 확인할 수 있어요.")}</p>
           <button type="button" onClick={() => window.location.reload()} className={buttonClass({ size: "sm", variant: "outline", className: "mt-5" })}>다시 확인</button>
         </div>
       </Container>
@@ -510,7 +510,7 @@ export function MessagesPage() {
                 icon={MessageSquareText}
                 art="notifications"
                 title="대화를 선택해 주세요."
-                description={t("messages.status.page.noThreadSelectedDescription", "왼쪽 목록에서 대화를 고르면 여기서 이어서 이야기할 수 있어요. 메시지 요청은 수락하기 전까지 추가 메시지가 오지 않습니다.")}
+                description={t("messages.status.page.noThreadSelectedDescription", "왼쪽 목록에서 대화를 고르면 여기서 이어서 이야기할 수 있어요. 메시지 요청은 수락하기 전까지 추가 메시지가 오지 않아요.")}
                 primary={{ href: "/messages/new", label: "새 메시지 쓰기" }}
                 className="w-full max-w-lg"
               />
@@ -555,7 +555,7 @@ export function MessagesPage() {
 
               {selectedThread.blocked && (
                 <div className="flex items-center gap-2 border-b border-danger/20 bg-danger-soft px-4 py-2 text-xs text-danger">
-                  <BellOff size={14} /> {t("messages.status.page.blockedBanner", "차단 관계에서는 새 메시지를 보낼 수 없습니다.")}
+                  <BellOff size={14} /> {t("messages.status.page.blockedBanner", "차단 관계에서는 새 메시지를 보낼 수 없어요.")}
                 </div>
               )}
 

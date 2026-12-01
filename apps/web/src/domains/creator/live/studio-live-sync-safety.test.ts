@@ -12,7 +12,7 @@ function telemetry(
 ): StudioCrdtSyncTelemetry {
   return {
     state: "ready",
-    message: "팀 원고가 실시간으로 동기화됩니다.",
+    message: "팀 원고가 실시간으로 동기화돼요.",
     pendingCount: 0,
     persistenceDurability: "durable",
     transportReady: true,
@@ -54,7 +54,7 @@ describe("studio live sync safety", () => {
       phase: "initializing",
       operationSyncReady: false,
       editsDurablyProtected: false,
-      message: "원고 보호 경로를 마무리하는 중입니다.",
+      message: "원고 보호 경로를 마무리하는 중이에요.",
     });
     const presentation = presentStudioLiveSyncSnapshot(snapshot);
     expect(presentation).toMatchObject({

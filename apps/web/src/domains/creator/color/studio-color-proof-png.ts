@@ -8,7 +8,7 @@ function chunk(type: string, data: Uint8Array): Uint8Array<ArrayBuffer> {
 }
 async function deflate(bytes: Uint8Array<ArrayBuffer>, signal?: AbortSignal): Promise<Uint8Array<ArrayBuffer>> {
   signal?.throwIfAborted();
-  if (typeof CompressionStream !== "function") throw new Error("이 브라우저에서 ICC PNG 압축을 지원하지 않습니다.");
+  if (typeof CompressionStream !== "function") throw new Error("이 브라우저에서 ICC PNG 압축을 지원하지 않아요.");
   const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate"));
   const reader = stream.getReader();
   const abort = () => { void reader.cancel(signal?.reason).catch(() => undefined); };
@@ -42,7 +42,7 @@ export async function encodeStudioColorProofPng(input: {
   const { rgba, width, height, profileBytes, signal } = input;
   signal?.throwIfAborted();
   if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1
-    || width * height > 16_777_216 || rgba.length !== width * height * 4) throw new Error("ICC PNG 크기가 올바르지 않습니다.");
+    || width * height > 16_777_216 || rgba.length !== width * height * 4) throw new Error("ICC PNG 크기가 올바르지 않아요.");
   const ihdr = new Uint8Array(13); const view = new DataView(ihdr.buffer);
   view.setUint32(0, width); view.setUint32(4, height); ihdr[8] = 8; ihdr[9] = 6;
   const rows = new Uint8Array((width * 4 + 1) * height);

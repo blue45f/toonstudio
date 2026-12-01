@@ -53,7 +53,7 @@ export function evaluateWorkflowPackTeamPolicy(
   for (const field of policy.lockedFields) {
     if (activeValues[field] !== pack[field]) {
       violations.push(
-        `${FIELD_LABELS[field]} 잠금 위반: 팀 기준(${pack[field]})과 현재 값(${activeValues[field]})이 다릅니다.`,
+        `${FIELD_LABELS[field]} 잠금 위반: 팀 기준(${pack[field]})과 현재 값(${activeValues[field]})이 달라요.`,
       );
     }
   }

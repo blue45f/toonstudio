@@ -534,7 +534,7 @@ export function validateWgslShaderContract(
   const issues: string[] = [];
 
   const delimitersBalanced = checkBalancedDelimiters(code);
-  if (!delimitersBalanced) issues.push("WGSL 괄호((), {}, []) 균형이 맞지 않습니다.");
+  if (!delimitersBalanced) issues.push("WGSL 괄호((), {}, []) 균형이 맞지 않아요.");
 
   const entryPoints: string[] = [];
   const workgroupSizes: (readonly [number, number, number])[] = [];
@@ -545,16 +545,16 @@ export function validateWgslShaderContract(
     entryPoints.push(m[4] ?? "");
     workgroupSizes.push([wx, wy, wz] as const);
     if (wx < 1 || wy < 1 || wz < 1 || wx * wy * wz > 256) {
-      issues.push(`유효하지 않은 @workgroup_size(${wx}, ${wy}, ${wz}) 선언입니다.`);
+      issues.push(`유효하지 않은 @workgroup_size(${wx}, ${wy}, ${wz}) 선언이에요.`);
     }
   }
 
   const hasComputeEntry = entryPoints.length > 0;
-  if (requireCompute && !hasComputeEntry) issues.push("@compute @workgroup_size(...) 진입점이 누락되었습니다.");
+  if (requireCompute && !hasComputeEntry) issues.push("@compute @workgroup_size(...) 진입점이 누락됐어요.");
   if (options?.expectedWorkgroupSize && workgroupSizes.length > 0) {
     const [ex, ey, ez] = options.expectedWorkgroupSize;
     if (!workgroupSizes.every(([x, y, z]) => x === ex && y === ey && z === ez)) {
-      issues.push(`기대한 @workgroup_size(${ex}, ${ey}, ${ez})와 일치하지 않습니다.`);
+      issues.push(`기대한 @workgroup_size(${ex}, ${ey}, ${ez})와 일치하지 않아요.`);
     }
   }
 
@@ -577,16 +577,16 @@ export function validateWgslShaderContract(
     "u",
   ).test(code);
   if (requireBoundsGuard && !hasBoundsGuard) {
-    issues.push(`경계 가드 if (${gidName}.x >= ... || ${gidName}.y >= ...) { return; }가 누락되었습니다.`);
+    issues.push(`경계 가드 if (${gidName}.x >= ... || ${gidName}.y >= ...) { return; }가 누락됐어요.`);
   }
 
   const hasUniformityViolationRisk = /\b(?:workgroupBarrier|storageBarrier|textureBarrier)\s*\(/u.test(code) && hasBoundsGuard;
-  if (hasUniformityViolationRisk) issues.push("비균일 경계 return 이후 배리어 호출은 WGSL uniformity 위반 위험이 있습니다.");
-  if (/\b(?:meta|active|filter)\b/u.test(code)) issues.push("Chromium WGSL 예약어(meta/active/filter)가 식별자로 포함되었습니다.");
+  if (hasUniformityViolationRisk) issues.push("비균일 경계 return 이후 배리어 호출은 WGSL uniformity 위반 위험이 있어요.");
+  if (/\b(?:meta|active|filter)\b/u.test(code)) issues.push("Chromium WGSL 예약어(meta/active/filter)가 식별자로 포함됐어요.");
 
   const uniformStructBytes = measureUniformStructs(code);
   for (const [name, bytes] of Object.entries(uniformStructBytes)) {
-    if (bytes === 0 || bytes % 16 !== 0) issues.push(`Uniform 구조체 ${name} 크기(${bytes}B)가 16바이트 정렬이 아닙니다.`);
+    if (bytes === 0 || bytes % 16 !== 0) issues.push(`Uniform 구조체 ${name} 크기(${bytes}B)가 16바이트 정렬이 아니에요.`);
   }
 
   return Object.freeze({

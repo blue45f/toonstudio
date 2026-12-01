@@ -91,7 +91,7 @@ export function CollaborationStepConfirmSpecSuite() {
           </h2>
           <p className="mt-1 text-xs leading-5 text-fg-2">
             {bt(
-              "선화·밑색 확정 이후 구도나 포즈를 뒤집는 '이전 공정 역행 수정' 요청 시 작업자 권익 보호를 위해 역행 재작업 할증비를 자동 산출하고, Notion 스타일 동기화 브러시·컬러시트 블록을 검증합니다.",
+              "선화·밑색 확정 이후 구도나 포즈를 뒤집는 '이전 공정 역행 수정' 요청 시 작업자 권익 보호를 위해 역행 재작업 할증비를 자동 산출하고, Notion 스타일 동기화 브러시·컬러시트 블록을 검증해요.",
               "Protects artists from uncompensated upstream rework (e.g. changing rough poses during flat/shading stages) and verifies synced brush/palette specification blocks."
             )}
           </p>

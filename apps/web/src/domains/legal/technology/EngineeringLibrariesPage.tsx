@@ -107,7 +107,7 @@ export function EngineeringLibrariesPage() {
       <EngineeringPageIntro
         pageId="libraries"
         eyebrow="LIBRARIES · WHAT IT IS BUILT WITH, AND WHY"
-        title={bi("무엇으로 만들었고, 왜 그것을 골랐나", "What it is built with, and why we chose it")}
+        title={bi("무엇으로 만들었고, 왜 그것을 골랐는지", "What it is built with, and why we chose it")}
         description={bi(
           "브러시 엔진, VRM 캐릭터, 3D, 협업, 저장, AI까지 여덟 영역의 주요 라이브러리를 소개합니다. 먼저 구조를 왜 이렇게 나눴는지, 그다음 왜 이 라이브러리를 골랐는지를 풀었고, 문서에서 근거를 찾지 못한 이유는 쓰지 않았습니다.",
           "The main libraries in eight areas, from brush engines and VRM characters to 3D, collaboration, storage and AI. Each area first explains why the structure was split this way, then why each library was chosen, and reasons we could not find in the documents are not written.",

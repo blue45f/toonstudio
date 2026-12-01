@@ -281,7 +281,7 @@ export function StudioStoryboardGridPanel({
     <div className="grid min-h-60 place-items-center rounded-2xl border border-dashed border-line bg-card/30 p-8 text-center">
       <div>
         <Search className="mx-auto mb-3 text-fg-3" size={28} aria-hidden />
-        <p className="text-sm font-semibold text-fg">{frozenStatus5Text("studio.frozenStatus5.storyboardGrid.pagesEmpty", "조건에 맞는 페이지가 없습니다.")}</p>
+        <p className="text-sm font-semibold text-fg">{frozenStatus5Text("studio.frozenStatus5.storyboardGrid.pagesEmpty", "조건에 맞는 페이지가 없어요.")}</p>
         <button
           type="button"
           onClick={() => {

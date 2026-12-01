@@ -45,7 +45,7 @@ export function StudioDrawingClaritySaveButton({ session: s }: {
       saveSummary = ""; // 비활성 버튼의 title에서 편집 권한 안내를 읽는다.
     } else if (signals.leadership !== "follower" && signals.lastFailureAtMs === null) {
       saveSummary = bt(
-        "원고에 반영되지 않은 획이 있습니다. 획 복구를 확인하세요.",
+        "원고에 반영되지 않은 획이 있어요. 획 복구를 확인하세요.",
         "Some strokes still need to be added to the manuscript. Check stroke recovery.",
       );
     }

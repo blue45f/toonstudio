@@ -77,7 +77,7 @@ export function ProductionGrandAtelierCollabHub() {
     if (nextPresetId !== jobPresetId) {
       const summary = describeCollabHubPresetTransition(jobPresetId, nextPresetId);
       setRoleTransition(summary);
-      setStatusNotice(bt(`직무 역할이 '${summary.previousRoleKo}' → '${summary.currentRoleKo}'(으)로 전환되었습니다. ${summary.nextActionsKo}`, `Role switched: ${summary.previousRoleEn} → ${summary.currentRoleEn}. ${summary.nextActionsEn}`));
+      setStatusNotice(bt(`직무 역할을 바꿨어요(이전 '${summary.previousRoleKo}', 지금 '${summary.currentRoleKo}'). ${summary.nextActionsKo}`, `Role switched: ${summary.previousRoleEn} → ${summary.currentRoleEn}. ${summary.nextActionsEn}`));
     }
     setJobPresetId(nextPresetId);
   };
@@ -172,12 +172,12 @@ export function ProductionGrandAtelierCollabHub() {
       // 클립보드 권한이 제한된 환경에서도 URL 쿼리 동기화로 고정 링크를 보존한다.
     }
     setReviewCopied(true);
-    setStatusNotice(bt(`고정 검수 링크(${deepLink.episodeId} · ${selectedCutId} · ${viewedSession.versionId})를 복사했습니다.`, `Copied review link (${deepLink.episodeId} · ${selectedCutId} · ${viewedSession.versionId}).`));
+    setStatusNotice(bt(`고정 검수 링크를 복사했어요 (${deepLink.episodeId}, ${selectedCutId}, ${viewedSession.versionId}).`, `Copied review link (${deepLink.episodeId} · ${selectedCutId} · ${viewedSession.versionId}).`));
   };
 
   const mismatchMessage = deepLink.cutIssue || deepLink.revisionIssue
     ? bt(
-        "검수 링크의 컷 또는 리비전 식별자가 현재 원고 이력과 일치하지 않아 다른 대상으로 조용히 대체하지 않았습니다.",
+        "검수 링크의 컷이나 리비전이 지금 원고 이력과 맞지 않아요. 다른 대상으로 바꿔 열지 않았어요.",
         "Cut or revision in the review link did not match this manuscript's history; did not silently substitute another target.",
       )
     : null;
@@ -189,7 +189,7 @@ export function ProductionGrandAtelierCollabHub() {
       // 클립보드 미지원 환경에서도 링크는 읽기 전용 필드로 노출된다.
     }
     setInviteCopied(true);
-    setStatusNotice(bt("팀 + 12화 원고 동시 연결 초대 링크를 복사했습니다.", "Copied unified team + Ep.12 invite link."));
+    setStatusNotice(bt("팀과 12화 원고에 함께 연결되는 초대 링크를 복사했어요.", "Copied unified team + Ep.12 invite link."));
   };
 
   const handleSendInvite = () => {
@@ -202,7 +202,7 @@ export function ProductionGrandAtelierCollabHub() {
       ...current,
     ]);
     setInviteHandle("");
-    setStatusNotice(bt(`${trimmed} 님을 '${activePreset.titleKo}' 권한으로 연결했습니다.`, `Invited ${trimmed} as ${activePreset.titleEn}.`));
+    setStatusNotice(bt(`${trimmed} 님을 '${activePreset.titleKo}' 권한으로 연결했어요.`, `Invited ${trimmed} as ${activePreset.titleEn}.`));
   };
 
   const ensureMutable = (current: StudioReviewSession, nowIso: string): StudioReviewSession => {
@@ -255,14 +255,14 @@ export function ProductionGrandAtelierCollabHub() {
       setCommentBody("");
       setStatusNotice(
         planned.alreadyExisted
-          ? bt(`${targetId}에 같은 핀 댓글이 이미 한 번 기록되어 중복 생성하지 않았습니다.`, `Same pin comment already exists once at ${targetId}; skipped duplicate.`)
-          : bt(`${targetId} 위치에 검수 핀 댓글을 남겼습니다.`, `Added pin comment at ${targetId}.`),
+          ? bt(`${targetId}에 같은 핀 댓글이 이미 있어서 다시 만들지 않았어요.`, `Same pin comment already exists once at ${targetId}; skipped duplicate.`)
+          : bt(`${targetId} 위치에 검수 핀 댓글을 남겼어요.`, `Added pin comment at ${targetId}.`),
       );
     } catch (cause) {
       setPinError(
         cause instanceof Error
-          ? `${cause.message} — 작성한 핀 댓글과 좌표를 그대로 유지했습니다.`
-          : bt("핀 댓글을 저장하지 못했습니다. 작성한 내용과 좌표를 유지했습니다.", "Could not save pin comment. Your text and coordinates were preserved."),
+          ? `${cause.message} 작성한 핀 댓글과 좌표는 그대로 있어요.`
+          : bt("핀 댓글을 저장하지 못했어요. 작성한 내용과 좌표는 그대로 있으니 다시 보내 주세요.", "Could not save pin comment. Your text and coordinates were preserved."),
       );
     }
   };
@@ -289,7 +289,7 @@ export function ProductionGrandAtelierCollabHub() {
     const approved = recordStudioReviewDecision(working, {
       reviewerId: "demo-reviewer-pd",
       decision: "approved",
-      note: "컷별 검수 및 채색 대비 확인 완료",
+      note: "컷별 검수와 채색 대비 확인 완료",
       decidedAt: nowIso,
     });
     const reconciled = reconcileConcurrentStudioReviewMutation(storage, COLLAB_HUB_PROJECT_ID, approved);
@@ -303,14 +303,14 @@ export function ProductionGrandAtelierCollabHub() {
       });
       setStatusNotice(
         bt(
-          `구버전(${approved.versionId}) 승인으로만 기록했습니다. 최신본(${reconciled.latestHead.versionId}) 승인이나 최신 상태는 덮어쓰지 않았습니다.`,
+          `구버전(${approved.versionId}) 승인으로만 기록했어요. 최신본(${reconciled.latestHead.versionId}) 승인과 최신 상태는 그대로 두었어요.`,
           `Recorded as older revision (${approved.versionId}) approval; latest (${reconciled.latestHead.versionId}) state was preserved.`,
         ),
       );
       return;
     }
     setStaleMutationNotice(null);
-    setStatusNotice(bt("12화 원고 검수를 최종 승인 완료 상태로 전환했습니다.", "Marked Episode 12 review as approved."));
+    setStatusNotice(bt("12화 원고 검수를 최종 승인 완료로 바꿨어요.", "Marked Episode 12 review as approved."));
   };
 
   const handleRequestRevisionStage = () => {
@@ -334,14 +334,14 @@ export function ProductionGrandAtelierCollabHub() {
       });
       setStatusNotice(
         bt(
-          `구버전(${updated.versionId}) 수정 요청 응답으로 처리하여 최신본(${reconciled.latestHead.versionId}) 상태를 덮지 않았습니다.`,
+          `구버전(${updated.versionId}) 수정 요청으로만 처리했어요. 최신본(${reconciled.latestHead.versionId}) 상태는 그대로 두었어요.`,
           `Handled on older revision (${updated.versionId}); preserved latest (${reconciled.latestHead.versionId}).`,
         ),
       );
       return;
     }
     setStaleMutationNotice(null);
-    setStatusNotice(bt("수정 중(보완 요청) 단계로 전환했습니다.", "Switched stage to revision in progress."));
+    setStatusNotice(bt("수정 중(보완 요청) 단계로 바꿨어요.", "Switched stage to revision in progress."));
   };
 
   const handleSaveCheckpoint = () => {
@@ -355,7 +355,7 @@ export function ProductionGrandAtelierCollabHub() {
       nowIso,
     );
     setHistory(nextHistory);
-    setStatusNotice(bt("현재 원고·핀 상태를 이력 타임라인에 보관했습니다.", "Saved current checkpoint to history timeline."));
+    setStatusNotice(bt("지금 원고와 핀 상태를 이력 타임라인에 보관했어요.", "Saved current checkpoint to history timeline."));
   };
 
   const handleRestoreRevision = (versionId: string) => {
@@ -371,7 +371,7 @@ export function ProductionGrandAtelierCollabHub() {
     setSession(result.restored);
     setHistory(result.history);
     if (isHistoricalView) syncHubReviewUrl(selectedCutId, result.restored.versionId);
-    setStatusNotice(bt(`${versionId} 시점으로 안전 복원했습니다 (직전 상태 자동 백업 완료).`, `Safely restored ${versionId} (previous state backed up).`));
+    setStatusNotice(bt(`${versionId} 시점으로 안전하게 복원했어요. 직전 상태는 자동으로 백업해 두었어요.`, `Safely restored ${versionId} (previous state backed up).`));
   };
 
   const handleResubmitHubRevision = (input: {
@@ -399,7 +399,7 @@ export function ProductionGrandAtelierCollabHub() {
     }
     setStatusNotice(
       bt(
-        `${nextVersionId} 새 리비전을 재제출했습니다. 기존 승인 없이 0/${transition.next.requiredReviewerIds.length || 1}부터 재검수합니다.`,
+        `${nextVersionId} 새 리비전을 다시 제출했어요. 기존 승인은 넘어오지 않아 0/${transition.next.requiredReviewerIds.length || 1}부터 다시 검수해요.`,
         `Resubmitted ${nextVersionId}. Approvals reset to 0/${transition.next.requiredReviewerIds.length || 1}.`,
       ),
     );
@@ -424,7 +424,7 @@ export function ProductionGrandAtelierCollabHub() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 id="grand-atelier-collab-hub-title" className="text-lg font-semibold tracking-tight text-fg [word-break:keep-all] sm:text-xl">
-                {bt("초대 · 직무 권한 · 실시간 컷 · 핀 검수 · 이력 원스톱 관제실", "5-Pillar Collaboration Control Room")}
+                {bt("협업 관제실 (초대, 직무 권한, 실시간 컷, 핀 검수, 이력)", "5-Pillar Collaboration Control Room")}
               </h2>
               <span className="rounded-full border border-accent/35 bg-accent-soft px-2.5 py-0.5 text-[0.68rem] font-semibold text-accent">
                 {bt("합성 데모 · 고객 데이터 없음", "Synthetic demo · zero customer data")}
@@ -432,7 +432,7 @@ export function ProductionGrandAtelierCollabHub() {
             </div>
             <p className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">
               {bt(
-                "깊은 하위 탭을 찾지 않고 한 화면에서 팀 초대, 4대 웹툰 직무 잠금, 컷 점유 따라가기, 전후 핀 검수, 안전 이력 복원을 바로 실행합니다.",
+                "하위 탭을 뒤지지 않고 한 화면에서 팀 초대, 웹툰 직무 4가지 권한 잠금, 컷 점유 따라가기, 전후 핀 검수, 안전 이력 복원을 바로 할 수 있어요.",
                 "Invite collaborators, configure 4 webtoon job locks, follow cut occupancy, review coordinate pins, and restore history on one screen.",
               )}
             </p>
@@ -493,11 +493,11 @@ export function ProductionGrandAtelierCollabHub() {
             <div>
               <h3 className="flex items-center gap-2 text-sm font-semibold text-fg">
                 <Users size={16} className="text-accent" aria-hidden="true" />
-                {bt("③ 실시간 공동 작업 & 컷 점유 현황", "3. Live Co-Editing & Cut Occupancy")}
+                {bt("③ 실시간 공동 작업과 컷 점유 현황", "3. Live Co-Editing & Cut Occupancy")}
               </h3>
               <p className="mt-0.5 text-xs text-fg-2">
                 {bt(
-                  "누가 몇 번 컷을 작업 중인지 충돌 없이 확인하고 '따라가기'로 해당 컷 시점으로 즉시 이동합니다.",
+                  "누가 몇 번 컷을 작업 중인지 확인하고, '따라가기'를 누르면 그 컷 시점으로 바로 이동해요.",
                   "See which collaborator occupies each cut and jump straight to their viewport.",
                 )}
               </p>
@@ -558,7 +558,7 @@ export function ProductionGrandAtelierCollabHub() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="flex items-center gap-2 text-sm font-semibold text-fg">
               <MapPin size={16} className="text-accent" aria-hidden="true" />
-              {bt("④ 좌표 핀 댓글 · 전후 비교 · 3단계 검수 승인", "4. Coordinate Pin Review · Diff · 3-Stage Approval")}
+              {bt("④ 좌표 핀 댓글, 전후 비교, 3단계 검수 승인", "4. Coordinate Pin Review · Diff · 3-Stage Approval")}
             </h3>
             <div className="flex flex-wrap items-center gap-1.5">
               <button
@@ -722,7 +722,7 @@ export function ProductionGrandAtelierCollabHub() {
               placeholder={
                 permissions.canComment
                   ? `${formatCutPinTargetId({ ...pinCoord, cutId: selectedCutId })} — ${bt("수정 피드백 입력", "Write pin feedback")}`
-                  : bt("외부 열람자 권한에서는 댓글 작성이 잠겨 있습니다", "Comments are locked in Viewer role")
+                  : bt("외부 열람자 권한에서는 댓글을 쓸 수 없어요", "Comments are locked in Viewer role")
               }
               className="min-h-11 flex-1 rounded-xl border border-line bg-panel px-3 text-xs text-fg placeholder:text-fg-3 disabled:opacity-50"
             />

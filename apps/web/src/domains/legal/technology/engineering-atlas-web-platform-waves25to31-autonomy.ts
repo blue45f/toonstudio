@@ -29,11 +29,11 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WAVES25TO31_AUTONOMY: readonly Engin
         "Long-running webtoon production faces mixed-script baseline sag, red-green CVD confusion, inverted speech balloons, mirrored scar mistakes, nauseating camera shake and duplicated assets across episodes.",
       ),
       t(
-        "Waves 25~27 커널은 한글 중심축 dyEm·Knuth-Plass 무외톨이 줄바꿈·WebCodecs VBV(언더/오버플로 0)·Undo 128 MiB 거버너, Brettel LMS 색각 시뮬레이션·OKLCH 보정·임파스토 사광·좌우 반전 원장, 48kHz 펜 마찰음·말풍선 DAG·EPUB 3.3 패키저를 순수 TS 로 구현합니다.",
+        "Waves 25~27 커널은 한글 중심축 dyEm·Knuth-Plass 무외톨이 줄바꿈·WebCodecs VBV(언더/오버플로 0)·Undo 128 MiB 거버너, Brettel LMS 색각 시뮬레이션·OKLCH 보정·임파스토 사광·좌우 반전 원장, 48kHz 펜 마찰음·말풍선 DAG·EPUB 3.3 패키저를 순수 TS로 구현합니다.",
         "Waves 25–27 implement Hangul central-axis kerning & Knuth-Plass line breaking, WebCodecs VBV & 128 MiB undo governor, Brettel LMS daltonizing & flip-scar continuity, plus 48 kHz stylus friction audio, balloon DAG and EPUB 3.3 packaging.",
       ),
       t(
-        "Wave 28 은 동적 대칭 여백(>=28%) 코치, 롤 <=2.5°·0.1~0.45Hz 고역통과 멀미 차단 역경직 셰이크, FNV-1a+SHA-256 2단계 지문 기반 50화 에셋 중복 제거기(70%+ 절감, 끊어진 참조 0)를 더합니다(Current: 단위 검증 완료·0B 초기 번들, Target: 출고·편집 보조 패널 연결).",
+        "Wave 28은 동적 대칭 여백(>=28%) 코치, 롤 <=2.5°·0.1~0.45Hz 고역통과 멀미 차단 역경직 셰이크, FNV-1a+SHA-256 2단계 지문 기반 50화 에셋 중복 제거기(70%+ 절감, 끊어진 참조 0)를 더합니다(Current: 단위 검증 완료·0B 초기 번들, Target: 출고·편집 보조 패널 연결).",
         "Wave 28 adds dynamic-symmetry (>=28% negative space) coaching, <=2.5 deg roll vestibular-safe hit-stop shake and FNV-1a+SHA-256 cross-episode deduplication (>70% savings, 0 dangling refs; Current: unit-verified, 0 B eager; Target: studio QA panel wiring).",
       ),
     ],
@@ -66,7 +66,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WAVES25TO31_AUTONOMY: readonly Engin
       {
         feature: t("한글 혼용 광학 커닝 · WebCodecs VBV · LMS 색각 보정", "Hangul optical kerning, WebCodecs VBV & LMS CVD remapper"),
         role: t(
-          "말풍선 영숫자 중심축 보정·무외톨이 줄바꿈, 60/120fps VBV 비트 배분, 적·녹·청황색맹 OKLCH 분리를 수행합니다.",
+          "말풍선 영숫자 중심축 보정·무외톨이 줄바꿈, 60/120fps VBV 비트 배분, 적, 녹, 청황색맹 OKLCH 분리를 합니다.",
           "Handles mixed-script baseline alignment, 60/120 fps VBV bit allocation and protan/deutan/tritan OKLCH separation.",
         ),
         paths: [
@@ -78,7 +78,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WAVES25TO31_AUTONOMY: readonly Engin
       {
         feature: t("말풍선 읽기 순서 DAG · EPUB 3.3 패키저 · 전정 안전 셰이크", "Balloon reading-order DAG, EPUB 3.3 packager & vestibular shake"),
         role: t(
-          "대사 순서 역전 최소 이동 교정, EPUB 3.3 고정 레이아웃 생성, 멀미 대역 차단 역경직 셰이크 및 50화 중복 제거를 수행합니다.",
+          "대사 순서 역전 최소 이동 교정, EPUB 3.3 고정 레이아웃 생성, 멀미 대역 차단 역경직 셰이크 및 50화 중복 제거를 합니다.",
           "Resolves balloon order inversions, emits EPUB 3.3 pre-paginated manifests, clamps nauseating shake and deduplicates series blobs.",
         ),
         paths: [
@@ -100,7 +100,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WAVES25TO31_AUTONOMY: readonly Engin
           ["}"],
         ]),
         explain: t(
-          "실제 motion-sickness-safe-camera-shake.ts 는 2차 버터워스 고역통과 필터로 0.1~0.45Hz 멀미 대역까지 85% 이상 감쇠합니다.",
+          "실제 motion-sickness-safe-camera-shake.ts는 2차 버터워스 고역통과 필터로 0.1~0.45Hz 멀미 대역까지 85% 이상 감쇠합니다.",
           "motion-sickness-safe-camera-shake.ts adds a 2nd-order Butterworth high-pass filter attenuating the 0.1–0.45 Hz nausea band by >85%.",
         ),
         source: "apps/web/src/domains/creator/wasm64-wave28-panel-composition-motion-qa/motion-sickness-safe-camera-shake.ts",
@@ -133,7 +133,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WAVES25TO31_AUTONOMY: readonly Engin
       ),
       questions: [
         {
-          question: t("캐릭터 뒷모습 컷에서도 흉터나 가르마 좌우 반전 경고가 잘못 울리지 않나요?", "Do back-view shots trigger false horizontal-flip warnings on scars or hair partings?"),
+          question: t("캐릭터 뒷모습 컷에서도 흉터나 가르마 좌우 반전 경고가 잘못 울리지 않습니까?", "Do back-view shots trigger false horizontal-flip warnings on scars or hair partings?"),
           answer: t(
             "아닙니다. 카메라 전·후면 포즈(front vs back) 기하 패리티를 먼저 계산해 정상 뒷모습은 통과시키고 실제 정면 좌우 반전 실수만 잡아냅니다.",
             "No—camera front/back parity is resolved geometrically first, so genuine back views pass with zero false positives.",
@@ -167,18 +167,18 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WAVES25TO31_AUTONOMY: readonly Engin
         "Promotional motion comics need zero-license 2D breathing/blinking puppets and audio-reactive SFX vectors, while mobile strips need wall-of-text cognitive-load pacing.",
       ),
       t(
-        "Wave 29 는 반전 삼각형 0건의 Bowyer-Watson 들로네 퍼펫·오디오 포락선 의성어 합성기·390×844 모바일 인지 부하 감사기를 제공하고, Wave 30 은 초기 번들 0B Waves 1~30 역량 카탈로그·6범주 36항목 출고 마스터 프리플라이트·펜 120Hz 불변 발열/배터리 거버너를 구축합니다.",
+        "Wave 29는 반전 삼각형 0건의 Bowyer-Watson 들로네 퍼펫·오디오 포락선 의성어 합성기·390×844 모바일 인지 부하 감사기를 제공하고, Wave 30은 초기 번들 0B Waves 1~30 역량 카탈로그·6범주 36항목 출고 마스터 프리플라이트·펜 120Hz 불변 발열/배터리 거버너를 구축합니다.",
         "Wave 29 ships a flip-free Bowyer-Watson 2D puppet, audio-to-SFX Bézier synthesizer and 390x844 cognitive-load auditor; Wave 30 adds a 0 B Waves 1–30 registry, 36-check master preflight gate and stylus-unthrottled thermal governor.",
       ),
       t(
-        "Wave 31 은 PRODUCT.md 의 44px 단일 컨텍스트 바·7메뉴 예산·82% 이상 캔버스 가시 면적과 비중첩 HUD 배치를 수학적으로 강제하고, 소실점·동심 타원·N축 대칭 만화 자 스냅을 제공합니다(Current: 단위 검증 완료·0B 초기 번들, Target: 편집기 셸·프리플라이트 모달 직결).",
+        "Wave 31은 PRODUCT.md의 44px 단일 컨텍스트 바·7메뉴 예산·82% 이상 캔버스 가시 면적과 비중첩 HUD 배치를 수학적으로 강제하고, 소실점·동심 타원·N축 대칭 만화 자 스냅을 제공합니다(Current: 단위 검증 완료·0B 초기 번들, Target: 편집기 셸·프리플라이트 모달 직결).",
         "Wave 31 enforces PRODUCT.md's 44 px context bar, <=7-menu budget, >=82% unobstructed canvas and non-overlapping HUDs alongside perspective/ellipse/symmetry comic rulers (Current: unit-verified, 0 B eager; Target: shell & preflight modal wiring).",
       ),
     ],
     keyPoints: [
       t("수밀 Bowyer-Watson 2D 퍼펫 · 오디오 의성어 벡터 · 모바일 인지 부하 감사", "Watertight 2D Delaunay puppet, audio SFX contours & mobile load audit"),
       t("초기 번들 0B Waves 1~30 역량 카탈로그 & 3계층 하드웨어 폴백 리졸버", "0 B Waves 1–30 capability catalog & 3-tier hardware fallback resolver"),
-      t("포털·인쇄·오디오·접근성·권리·PII 36항목 출고 마스터 프리플라이트", "36-check omnichannel preflight across slice, CMYK, LUFS, a11y, BOM & PII"),
+      t("포털, 인쇄, 오디오, 접근성, 권리, PII 36항목 출고 마스터 프리플라이트", "36-check omnichannel preflight across slice, CMYK, LUFS, a11y, BOM & PII"),
       t("펜 120Hz 불변 발열 거버너 · >=82% 성역 뷰포트 · 정밀 소실점/대칭 만화 자", "120 Hz stylus-safe thermal governor, >=82% canvas solver & comic rulers"),
     ],
     diagram: {
@@ -204,7 +204,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WAVES25TO31_AUTONOMY: readonly Engin
       {
         feature: t("2D 들로네 퍼펫 아이들러 · 오디오 의성어 · 모바일 인지 부하 감사", "2D Delaunay puppet idler, audio SFX contours & mobile load auditor"),
         role: t(
-          "정지 레이어 일러스트의 호흡·눈깜빡임·진자 변형, 음향 기반 의성어 윤곽선 생성, 과밀 대사 여백 추천을 수행합니다.",
+          "정지 레이어 일러스트의 호흡, 눈깜빡임, 진자 변형, 음향 기반 의성어 윤곽선 생성, 과밀 대사 여백 추천을 합니다.",
           "Animates layered 2D characters, synthesizes audio-driven Korean SFX paths and recommends mobile breathing gutters.",
         ),
         paths: [
@@ -239,7 +239,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WAVES25TO31_AUTONOMY: readonly Engin
           ["}"],
         ]),
         explain: t(
-          "실제 sacred-canvas-viewport-solver.ts 는 44px 상단 바·7개 메뉴 예산과 플로팅 HUD 배지 간 >=8px 비중첩 배치를 함께 풉니다.",
+          "실제 sacred-canvas-viewport-solver.ts는 44px 상단 바·7개 메뉴 예산과 플로팅 HUD 배지 간 >=8px 비중첩 배치를 함께 풉니다.",
           "sacred-canvas-viewport-solver.ts jointly enforces the 44 px bar, <=7 menus and >=8 px non-overlapping HUD placement.",
         ),
         source: "apps/web/src/domains/creator/wasm64-wave31-monolith-layout-kernel/sacred-canvas-viewport-solver.ts",
@@ -272,7 +272,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WAVES25TO31_AUTONOMY: readonly Engin
       ),
       questions: [
         {
-          question: t("태블릿이 심하게 발열(critical)하면 펜 선이 끊기거나 입력 주기가 줄어드나요?", "Does critical tablet heat throttle stylus stroke sampling?"),
+          question: t("태블릿이 심하게 발열(critical)하면 펜 선이 끊기거나 입력 주기가 줄어듭니까?", "Does critical tablet heat throttle stylus stroke sampling?"),
           answer: t(
             "아닙니다. 유휴 백그라운드 스크러빙(0ms)과 그림자 캐스케이드·파티클 배율만 먼저 내리고, 펜 접촉 중 포인터 샘플링(stylusSamplingUnthrottled)은 항상 100% 유지합니다.",
             "Never—background idle work and secondary visual effects shed first while active stylus sampling stays 100% unthrottled.",

@@ -102,7 +102,7 @@ export function StudioScene3dAssetToolsPanel({
     if (!active.current) {
       generation.current++;
       setBusy(false);
-      setError(t("작업을 취소했습니다.", "The job was cancelled."));
+      setError(t("작업을 취소했어요.", "The job was cancelled."));
     }
   }
   async function load(file: File | undefined, second: boolean) {
@@ -189,7 +189,7 @@ export function StudioScene3dAssetToolsPanel({
     try {
       // 원본을 확인하지 못하는 이전 브리지에서도 서비스 내 가공과 적용은 계속 허용한다.
       if (!bridge?.assertSourceFileExportAllowed) throw new Error(t(
-        "선택 모델의 파일 저장 조건을 확인하지 못했습니다. 서비스 내 가공과 적용은 계속할 수 있습니다.",
+        "선택 모델의 파일 저장 조건을 확인하지 못했어요. 서비스 내 가공과 적용은 계속할 수 있어요.",
         "The selected model's file export conditions could not be verified. Processing and applying it in the service remain available.",
       ));
       await bridge.assertSourceFileExportAllowed(input, controller.signal);
@@ -202,12 +202,12 @@ export function StudioScene3dAssetToolsPanel({
       try { anchor.click(); } finally { anchor.remove(); }
     } catch (error) {
       if (ticket === generation.current) setError(controller.signal.aborted
-        ? t("작업을 취소했습니다.", "The job was cancelled.")
-        : error instanceof Error ? error.message : t("모델 파일을 저장하지 못했습니다.", "The model file could not be saved."));
+        ? t("작업을 취소했어요.", "The job was cancelled.")
+        : error instanceof Error ? error.message : t("모델 파일을 저장하지 못했어요.", "The model file could not be saved."));
     } finally {
       if (url !== null) {
         try { URL.revokeObjectURL(url); }
-        catch { console.warn("모델 파일 임시 주소 정리를 확인하지 못했습니다."); }
+        catch { console.warn("모델 파일 임시 주소 정리를 확인하지 못했어요."); }
       }
       if (ticket === generation.current) { active.current = null; setBusy(false); }
     }
@@ -255,7 +255,7 @@ export function StudioScene3dAssetToolsPanel({
       if (ticket === generation.current)
         setError(
           controller.signal.aborted
-            ? t("작업을 취소했습니다.", "The job was cancelled.")
+            ? t("작업을 취소했어요.", "The job was cancelled.")
             : error instanceof Error
               ? error.message
               : "Processing failed.",
@@ -281,7 +281,7 @@ export function StudioScene3dAssetToolsPanel({
       </h3>
       <p className="text-xs leading-relaxed text-fg-2">
         {t(
-          "자체 포함 GLB를 브라우저 안에서 가공합니다. 원본을 덮어쓰거나 업로드하지 않습니다. 파생 GLB는 에셋 라이브러리로 다시 가져올 수 있습니다.",
+          "자체 포함 GLB를 브라우저 안에서 가공해요. 원본을 덮어쓰거나 업로드하지 않아요. 파생 GLB는 소재 라이브러리로 다시 가져올 수 있어요.",
           "Process self-contained GLBs locally in your browser. Originals are never overwritten or uploaded. Import derived GLBs through the asset library.",
         )}
       </p>
@@ -290,7 +290,7 @@ export function StudioScene3dAssetToolsPanel({
           {t("선택 모델에서 원본 가져오기", "Use selected model as source")}
         </button>
         <p className="text-xs text-fg-3">{selection?.available ? `${t("현재 선택", "Current selection")}: ${selection.label}` : selection?.reason}</p>
-        <p className="text-xs text-fg-3">{t("압축·LOD·접선·텍스처 결과를 선택 인스턴스에만 적용합니다. 위치·크기를 보존하며 Undo/Redo는 기존 장면 이력을 사용합니다.", "Apply compression, LOD, tangent or texture results to the selected instance only. Placement and size are preserved using the existing scene Undo/Redo history.")}</p>
+        <p className="text-xs text-fg-3">{t("압축, LOD, 접선, 텍스처 결과를 선택 인스턴스에만 적용해요. 위치·크기를 보존하며 Undo/Redo는 기존 장면 이력을 사용해요.", "Apply compression, LOD, tangent or texture results to the selected instance only. Placement and size are preserved using the existing scene Undo/Redo history.")}</p>
       </div>}
       <label className="block text-xs">
         {t("원본 GLB", "Source GLB")}
@@ -346,7 +346,7 @@ export function StudioScene3dAssetToolsPanel({
       </div>
       <details className="rounded-lg border border-line p-2">
         <summary className="cursor-pointer py-2 text-xs font-semibold">{t("KTX2 텍스처·LOD 릴리스 생성", "KTX2 texture and LOD release")}</summary>
-        <p className="my-2 text-xs text-fg-3">{t("색상·노멀 맵의 색 공간을 구분해 KTX2를 생성합니다. 릴리스는 정적 모델의 LOD 3종과 검증 보고서를 만듭니다. 원본·카탈로그 승인은 변경하지 않습니다.", "Encode transfer-aware KTX2 textures. Release mode generates three static-model LODs and a receipt. Originals and catalog approval remain unchanged.")}</p>
+        <p className="my-2 text-xs text-fg-3">{t("색상·노멀 맵의 색 공간을 구분해 KTX2를 생성해요. 릴리스는 정적 모델의 LOD 3종과 검증 보고서를 만들어요. 원본·카탈로그 승인은 변경하지 않아요.", "Encode transfer-aware KTX2 textures. Release mode generates three static-model LODs and a receipt. Originals and catalog approval remain unchanged.")}</p>
         <label className="my-2 block text-xs">{t("색상 텍스처 품질", "Color texture quality")}<select value={textureMode} disabled={locked} onChange={(event) => setTextureMode(event.currentTarget.value as typeof textureMode)} className="ml-2 bg-panel p-2"><option value="uastc">UASTC · {t("고품질", "High quality")}</option><option value="etc1s">ETC1S · {t("작은 파일", "Smaller files")}</option></select></label>
         <label className="my-2 block text-xs">{t("텍스처 최대 한 변", "Texture maximum edge")}<select value={maxTextureSize} disabled={locked} onChange={(event) => setMaxTextureSize(Number(event.currentTarget.value) as typeof maxTextureSize)} className="ml-2 bg-panel p-2">{[512,1024,2048].map((size)=><option key={size} value={size}>{size}px</option>)}</select></label>
         <div className="flex flex-wrap gap-2"><button className={BUTTON} disabled={locked} onClick={() => void run({kind:"textures", textureMode, maxTextureSize})}>{t("KTX2 파생본 생성", "Generate KTX2 derivative")}</button>
@@ -358,7 +358,7 @@ export function StudioScene3dAssetToolsPanel({
         </summary>
         <p className="my-2 text-xs text-fg-3">
           {t(
-            "구조 확인에서 노드 이름을 읽은 뒤, 시작 관절과 끝 관절을 선택하세요. 애니메이션 없는 GLB의 3~16개 노드 체인을 처리합니다. 관통·전신 균형은 보장하지 않습니다.",
+            "구조 확인에서 노드 이름을 읽은 뒤, 시작 관절과 끝 관절을 선택하세요. 애니메이션 없는 GLB의 3~16개 노드 체인을 처리해요. 관통·전신 균형은 보장하지 않아요.",
             "Inspect the hierarchy, then choose a root and endpoint name. Supports 3–16-node chains in GLBs without animation clips. Body contact and whole-body balance are not guaranteed.",
           )}
         </p>
@@ -446,13 +446,13 @@ export function StudioScene3dAssetToolsPanel({
       <details className="rounded-lg border border-line p-2">
         <summary className="cursor-pointer py-2 text-xs font-semibold">
           {t(
-            "불리언 합치기·빼기·교집합",
+            "불리언 합치기, 빼기, 교집합",
             "Boolean union, difference and intersection",
           )}
         </summary>
         <p className="my-2 text-xs text-fg-3">
           {t(
-            "BVH 미리보기는 단일 프리미티브, Manifold는 파일당 최대 32개 메시 부품을 지원합니다. 재질별 조각은 같은 메시 안에서 닫힌 형상이어야 합니다. 두 GLB 합계는 128MiB 이하이며 텍스처·재질은 보존하지 않는 형상 전용 결과입니다.",
+            "BVH 미리보기는 단일 프리미티브, Manifold는 파일당 최대 32개 메시 부품을 지원해요. 재질별 조각은 같은 메시 안에서 닫힌 형상이어야 해요. 두 GLB 합계는 128MiB 이하이며 텍스처·재질은 보존하지 않는 형상 전용 결과예요.",
             "BVH preview supports one primitive; Manifold supports up to 32 mesh nodes per file. Material partitions within each node must form a closed solid. Combined GLBs must not exceed 128 MiB. Results are geometry-only: textures and materials are not preserved.",
           )}
         </p>
@@ -517,7 +517,7 @@ export function StudioScene3dAssetToolsPanel({
         </summary>
         <p className="my-2 text-xs text-fg-3">
           {t(
-            "미터 단위·Y-up 정적 배경용입니다. 아직 가상 공간의 실시간 이동 제어기는 아닙니다.",
+            "미터 단위·Y-up 정적 배경용이에요. 아직 가상 공간의 실시간 이동 제어기는 아니에요.",
             "For static environments in meters with Y-up. This is not a live virtual-space movement controller.",
           )}
         </p>
@@ -568,9 +568,9 @@ export function StudioScene3dAssetToolsPanel({
             placeholder="0, 0, 2" className="mt-1 block w-full rounded border border-line bg-panel p-2"
             onChange={(event) => setWaypointText(event.currentTarget.value)} />
         </label>
-        {!validWaypoints && <p role="alert" className="text-xs text-danger">{t("각 줄에 XYZ 좌표 3개를 입력하세요. 최대 8개 경유지를 지원합니다.", "Enter three XYZ values per line, with up to 8 waypoints.")}</p>}
-        {!navigationInput.ok && navigationInput.reason === "settings" && <p role="alert" className="text-xs text-danger">{t("좌표·반경·높이·단차를 확인하세요. 높이는 최소 3개 수직 셀, 단차는 캐릭터 높이보다 작아야 하며 서로 다른 이동 지점이 필요합니다.", "Check coordinates and agent settings: height needs at least 3 vertical cells, the step must be lower than the agent, and the route needs distinct positions.")}</p>}
-        <p className="text-xs text-fg-3">{t("주황 선은 이동 경로, 노란 표식은 순서대로 방문하는 지점입니다. 미리보기 표시는 표면 위로 약간 띄우며 실제 좌표는 JSON에 보존합니다.", "The orange line shows the route; yellow markers show ordered stops. The preview is offset above the surface; exact coordinates are preserved in JSON.")}</p>
+        {!validWaypoints && <p role="alert" className="text-xs text-danger">{t("각 줄에 XYZ 좌표 3개를 입력하세요. 최대 8개 경유지를 지원해요.", "Enter three XYZ values per line, with up to 8 waypoints.")}</p>}
+        {!navigationInput.ok && navigationInput.reason === "settings" && <p role="alert" className="text-xs text-danger">{t("좌표, 반경, 높이, 단차를 확인하세요. 높이는 최소 3개 수직 셀, 단차는 캐릭터 높이보다 작아야 하며 서로 다른 이동 지점이 필요해요.", "Check coordinates and agent settings: height needs at least 3 vertical cells, the step must be lower than the agent, and the route needs distinct positions.")}</p>}
+        <p className="text-xs text-fg-3">{t("주황 선은 이동 경로, 노란 표식은 순서대로 방문하는 지점이에요. 미리보기 표시는 표면 위로 약간 띄우며 실제 좌표는 JSON에 보존해요.", "The orange line shows the route; yellow markers show ordered stops. The preview is offset above the surface; exact coordinates are preserved in JSON.")}</p>
         <div className="grid grid-cols-2 gap-2">
           {([
             [t("캐릭터 반경(m)", "Agent radius (m)"), agentRadius, setAgentRadius, 0.05, 2, 0.05],
@@ -603,7 +603,7 @@ export function StudioScene3dAssetToolsPanel({
           </button>
         </div>
       )}
-      {appliedName && <p role="status" className="text-xs font-semibold">{t("선택 객체에 적용했습니다. 기존 실행 취소로 원본을 복원할 수 있습니다.", "Applied to the selected object. Use the existing Undo command to restore its source.")} {appliedName}</p>}
+      {appliedName && <p role="status" className="text-xs font-semibold">{t("선택 객체에 적용했어요. 기존 실행 취소로 원본을 복원할 수 있어요.", "Applied to the selected object. Use the existing Undo command to restore its source.")} {appliedName}</p>}
     {error && (
         <p role="alert" className="break-words text-xs text-danger">
           {t("처리 결과", "Processing result")}: {error}
@@ -672,7 +672,7 @@ export function StudioScene3dAssetToolsPanel({
           )}
           <p className="text-xs text-fg-3">
             {t(
-              "자동 품질 승인은 수행하지 않습니다. KTX2 변환은 해당 도구에서만 수행하며 결과를 검토한 뒤 사용하세요.",
+              "자동 품질 승인은 수행하지 않아요. KTX2 변환은 해당 도구에서만 수행하며 결과를 검토한 뒤 사용하세요.",
               "No automatic quality approval is performed. KTX2 conversion runs only through its explicit tool. Review the artifacts before use.",
             )}
           </p>

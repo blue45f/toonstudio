@@ -554,7 +554,7 @@ export function StudioVroidShaperProPanel({
             <span className="min-w-0">
               <span className="block truncate text-xs font-bold text-fg">VRoid · Shaper Pro 아틀리에</span>
               <span className="block truncate text-[0.66rem] text-fg-3">
-                헤어·얼굴 36종·등신대·의상·표정 18종·포즈IK 1클릭 전환
+                헤어·얼굴 36종, 등신대, 의상, 표정 18종·포즈IK 1클릭 전환
               </span>
             </span>
           </span>

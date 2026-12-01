@@ -38,8 +38,8 @@ import type {
 export const STUDIO_GPU_LIVE_INK_PROVIDER_LABEL = "WebGPU 라이브 잉크";
 
 registerI18nLocaleEntries("ko", {
-  "studio.strokeRecovery.budgetSalvaged": "이 획이 라이브 미리보기의 처리 한도에 도달해 미리보기를 중단했습니다. 보관된 획은 상태 레일의 '획 복구'에서 복구할 수 있습니다. 펜을 뗀 뒤 짧은 획으로 나누거나 대칭 수를 줄여 다시 그려 주세요.",
-  "studio.strokeRecovery.budgetCancelled": "이 획이 라이브 미리보기의 처리 한도에 도달해 현재 획을 취소했습니다. 펜을 뗀 뒤 짧은 획으로 나누거나 대칭 수를 줄여 다시 그려 주세요.",
+  "studio.strokeRecovery.budgetSalvaged": "이 획이 라이브 미리보기의 처리 한도에 도달해 미리보기를 중단했어요. 보관된 획은 상태 레일의 '획 복구'에서 복구할 수 있어요. 펜을 뗀 뒤 짧은 획으로 나누거나 대칭 수를 줄여 다시 그려 주세요.",
+  "studio.strokeRecovery.budgetCancelled": "이 획이 라이브 미리보기의 처리 한도에 도달해 현재 획을 취소했어요. 펜을 뗀 뒤 짧은 획으로 나누거나 대칭 수를 줄여 다시 그려 주세요.",
 });
 registerI18nEnglishSourceEntries({
   "studio.strokeRecovery.budgetSalvaged": "This stroke reached the live preview limit, so its preview was stopped. The retained stroke is available in Stroke Recovery on the status rail. Lift the pen, then draw shorter strokes or reduce the symmetry count.",
@@ -55,13 +55,13 @@ export function studioRejectedLiveSurfaceMessage(
 ): string {
   if (reason === "stroke-budget-exceeded") {
     return salvaged
-      ? translateNow("studio.strokeRecovery.budgetSalvaged", "이 획이 라이브 미리보기의 처리 한도에 도달해 미리보기를 중단했습니다. 보관된 획은 상태 레일의 '획 복구'에서 복구할 수 있습니다. 펜을 뗀 뒤 짧은 획으로 나누거나 대칭 수를 줄여 다시 그려 주세요.")
-      : translateNow("studio.strokeRecovery.budgetCancelled", "이 획이 라이브 미리보기의 처리 한도에 도달해 현재 획을 취소했습니다. 펜을 뗀 뒤 짧은 획으로 나누거나 대칭 수를 줄여 다시 그려 주세요.");
+      ? translateNow("studio.strokeRecovery.budgetSalvaged", "이 획이 라이브 미리보기의 처리 한도에 도달해 미리보기를 중단했어요. 보관된 획은 상태 레일의 '획 복구'에서 복구할 수 있어요. 펜을 뗀 뒤 짧은 획으로 나누거나 대칭 수를 줄여 다시 그려 주세요.")
+      : translateNow("studio.strokeRecovery.budgetCancelled", "이 획이 라이브 미리보기의 처리 한도에 도달해 현재 획을 취소했어요. 펜을 뗀 뒤 짧은 획으로 나누거나 대칭 수를 줄여 다시 그려 주세요.");
   }
   return salvaged
-    ? `${providerLabel} 엔진을 더 이상 사용할 수 없어 현재 획의 미리보기를 중단했습니다. `
-      + `완성된 획은 상태 레일의 '획 복구'로 되살릴 수 있습니다. ${detail}`
-    : `${providerLabel} 엔진을 더 이상 사용할 수 없어 현재 획을 취소했습니다. ${detail}`;
+    ? `${providerLabel} 엔진을 더 이상 사용할 수 없어 현재 획의 미리보기를 중단했어요. `
+      + `완성된 획은 상태 레일의 '획 복구'로 되살릴 수 있어요. ${detail}`
+    : `${providerLabel} 엔진을 더 이상 사용할 수 없어 현재 획을 취소했어요. ${detail}`;
 }
 
 /**
@@ -81,13 +81,13 @@ export function restoreStudioRejectedStrokeIntoDocument(
   }>,
 ): ReturnType<StudioRejectedStrokeRestorer> {
   if (record.scopeKey !== context?.scopeKey) {
-    return { status: "refused", recordId: record.id, reason: "다른 프로젝트에서 그린 획입니다. 원래 문서에서 복구하세요." };
+    return { status: "refused", recordId: record.id, reason: "다른 프로젝트에서 그린 획이에요. 원래 문서에서 복구하세요." };
   }
   if (record.pageId !== activePageId) {
     return {
       status: "refused",
       recordId: record.id,
-      reason: "다른 페이지에서 그린 획입니다. 그 페이지로 이동한 뒤 복구하세요.",
+      reason: "다른 페이지에서 그린 획이에요. 그 페이지로 이동한 뒤 복구하세요.",
     };
   }
   const restoredId = record.restoredStrokeId ?? nextId();
@@ -100,7 +100,7 @@ export function restoreStudioRejectedStrokeIntoDocument(
     return {
       status: "refused",
       recordId: record.id,
-      reason: "이전 페이지의 획이 아직 저장 대기 중입니다. 동기화가 끝난 뒤 다시 복구하세요.",
+      reason: "이전 페이지의 획이 아직 저장 대기 중이에요. 동기화가 끝난 뒤 다시 복구하세요.",
     };
   }
   return { status: "restored", recordId: record.id, restoredStrokeId: restored.id };
@@ -168,7 +168,7 @@ export function useStudioRejectedStrokeRecoveryHost(
       // 프로젝트 변경 또는 StrictMode 재마운트 뒤 도착한 이전 세대의 읽기를 적용하지 않는다.
       if (current) hydrateStudioRejectedStrokeRecords(scopeKey, records);
     }).catch(() => {
-      if (current) setStudioRejectedStrokeStorageError(scopeKey, translateBilingualPair("studio.recoveryNotice", "이 원고의 획 복구 목록을 읽지 못했습니다.", "Could not read the stroke recovery list for this manuscript."));
+      if (current) setStudioRejectedStrokeStorageError(scopeKey, translateBilingualPair("studio.recoveryNotice", "이 원고의 획 복구 목록을 읽지 못했어요.", "Could not read the stroke recovery list for this manuscript."));
     });
     return () => {
       current = false;
@@ -194,7 +194,7 @@ export function useStudioRejectedStrokeRecoveryHost(
   return {
     checkpointPendingStroke: (stroke, pageId, sourceGeneration) => checkpointStudioPendingStroke({
       stroke, pageId, sourceGeneration, scopeKey, restoredStrokeId: uid(),
-      provider: "선택한 렌더러 입력 준비", reason: "준비 중 보관한 원본 입력입니다.",
+      provider: "선택한 렌더러 입력 준비", reason: "준비 중 보관한 원본 입력이에요.",
     }),
     releasePendingStrokeCheckpoint: (strokeId, accepted) => releaseStudioPendingStrokeCheckpoint(scopeKey, strokeId, accepted),
     salvageRejectedStroke: (stroke, providerLabel, reason, pageId, sourceGeneration) =>

@@ -39,7 +39,7 @@ export const SERVICE_WORKER_APP_SHELL_POLICY: EngineeringAtlasEntry = {
   ],
   keyPoints: [
     t("분류는 브라우저 없이 테스트되는 순수 함수", "Classification is a pure function, testable without a browser"),
-    t("쓰기·Range·다른 출처 요청은 가로채지 않음", "Writes, Range and cross-origin requests are not intercepted"),
+    t("쓰기, Range, 다른 출처 요청은 가로채지 않음", "Writes, Range and cross-origin requests are not intercepted"),
     t("무효화 축 둘: 프리캐시는 빌드 ID, 런타임은 계약 버전", "Two invalidation axes: build ID for precache, contract version for runtime"),
     t("해로운 캐시는 스스로 지우는 자가 치유", "Harmful cache entries delete themselves (self-healing)"),
   ],
@@ -142,7 +142,7 @@ export const SERVICE_WORKER_APP_SHELL_POLICY: EngineeringAtlasEntry = {
         "};",
       ]),
       explain: t(
-        "분류가 URL·메서드·요청 모드만 보는 순수 함수라서 브라우저 없이 단위 테스트할 수 있습니다. 실제 코드는 여기에 다른 출처 거르기, 개별 예외 경로, 표지 이미지 등 10개 종류를 더 다룹니다.",
+        "분류가 URL, 메서드, 요청 모드만 보는 순수 함수라서 브라우저 없이 단위 테스트할 수 있습니다. 실제 코드는 여기에 다른 출처 거르기, 개별 예외 경로, 표지 이미지 등 10개 종류를 더 다룹니다.",
         "Because classification only looks at the URL, method and request mode, it can be unit-tested without a browser. The real code adds the cross-origin check, a few special paths and cover images, ten classes in total.",
       ),
       verify: "types",
@@ -198,28 +198,28 @@ export const SERVICE_WORKER_APP_SHELL_POLICY: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("Workbox 같은 라이브러리는 안 쓰나요?", "Why not a library like Workbox?"),
+        question: t("Workbox 같은 라이브러리는 안 씁니까?", "Why not a library like Workbox?"),
         answer: t(
           "직접 구현했습니다. 라우팅 판단을 의존성 없는 순수 함수로 두어 브라우저 없이 단위 테스트할 수 있고, 격리 헤더 검증·자가 치유·원자적 프리캐시를 직접 통제합니다. 다만 라이브러리를 고르지 않은 이유를 적은 문서는 저장소에서 찾지 못했습니다.",
           "It is implemented directly. Keeping routing as dependency-free pure functions makes it unit-testable without a browser and keeps isolation-header checks, self-healing and the atomic precache under our control. I did not find a document that records why a library was not chosen.",
         ),
       },
       {
-        question: t("배포하면 사용자의 캐시가 다 날아가나요?", "Does a deploy wipe the user’s cache?"),
+        question: t("배포하면 사용자의 캐시가 다 날아갑니까?", "Does a deploy wipe the user’s cache?"),
         answer: t(
-          "아니요. 런타임 버킷 이름은 계약 버전(현재 5)에만 묶여 있어 해시가 붙은 파일은 배포마다 버리지 않습니다. 빌드 ID로 바뀌는 것은 앱 셸 프리캐시뿐입니다.",
+          "아닙니다. 런타임 버킷 이름은 계약 버전(현재 5)에만 묶여 있어 해시가 붙은 파일은 배포마다 버리지 않습니다. 빌드 ID로 바뀌는 것은 앱 셸 프리캐시뿐입니다.",
           "No. Runtime bucket names depend only on the contract version (currently 5), so hashed files survive deploys. Only the app-shell precache changes with the build ID.",
         ),
       },
       {
-        question: t("작품 데이터도 캐시되나요?", "Is artwork data cached too?"),
+        question: t("작품 데이터도 캐시됩니까?", "Is artwork data cached too?"),
         answer: t(
           "아닙니다. Service Worker는 Cache API로 앱 셸만 다루고, 작품은 OPFS 저널과 SQLite에 있습니다. 쓰기 요청과 /api/ 호출은 캐시하지 않으며, 표지 이미지 프록시만 따로 캐시합니다.",
           "No. The Service Worker handles only the app shell through the Cache API, while artwork lives in the OPFS journal and SQLite. Writes and /api/ calls are not cached; only the cover-image proxy has its own bucket.",
         ),
       },
       {
-        question: t("큰 모델 파일은 어떻게 하나요?", "What about large model files?"),
+        question: t("큰 모델 파일은 어떻게 합니까?", "What about large model files?"),
         answer: t(
           "프리캐시에서는 빼지만 런타임에서는 heavy 버킷(64개)에 캐시 우선으로 담습니다. ‘대형 WASM 제외’는 프리캐시에만 해당하는 말입니다.",
           "They are excluded from the precache but stored cache-first in the runtime heavy bucket (64 entries). ‘Large WASM excluded’ applies to the precache only.",
@@ -227,7 +227,7 @@ export const SERVICE_WORKER_APP_SHELL_POLICY: EngineeringAtlasEntry = {
       },
     ],
     pitfall: t(
-      "‘대형 WASM은 캐시하지 않는다’고 말하지 마세요. 프리캐시에서만 빠지고 런타임 heavy 버킷에는 담깁니다. docs/studio-service-worker.md의 ‘critical 10 URL / 975 KiB’는 낡은 수치이고 코드의 예산은 2,560 KiB, 정적 critical URL은 23개입니다. 첫 방문 오프라인은 지원하지 않으며, Service Worker는 운영 빌드에서만 등록됩니다.",
+      "‘대형 WASM은 캐시하지 않는다’고 말하면 안 됩니다. 프리캐시에서만 빠지고 런타임 heavy 버킷에는 담깁니다. docs/studio-service-worker.md의 ‘critical 10 URL / 975 KiB’는 낡은 수치이고 코드의 예산은 2,560 KiB, 정적 critical URL은 23개입니다. 첫 방문 오프라인은 지원하지 않으며, Service Worker는 운영 빌드에서만 등록됩니다.",
       "Do not say ‘large WASM is not cached’: it is left out of the precache only and does land in the runtime heavy bucket. The ‘critical 10 URLs / 975 KiB’ in docs/studio-service-worker.md is stale; the code budget is 2,560 KiB with 23 static critical URLs. Offline on a first visit is unsupported, and the Service Worker registers only in production builds.",
     ),
   },
@@ -308,7 +308,7 @@ export const USER_APPROVED_UPDATE_KILL_SWITCH: EngineeringAtlasEntry = {
     {
       feature: t("스튜디오 · 새 버전 알림 카드", "Studio · new-version card"),
       role: t(
-        "Shadow DOM 카드로 새 버전을 알리고, 안전 상태에 따라 버튼을 켜고 끄며, 30분 주기와 탭 복귀·포커스·온라인 복귀 때 업데이트를 확인합니다.",
+        "Shadow DOM 카드로 새 버전을 알리고, 안전 상태에 따라 버튼을 켜고 끄며, 30분 주기와 탭 복귀, 포커스, 온라인 복귀 때 업데이트를 확인합니다.",
         "Announces the new version in a Shadow DOM card, enables or disables its button by safety state, and checks for updates every 30 minutes and on tab return, focus and coming back online.",
       ),
       paths: [`${SW}/studio-service-worker-registration.ts#applyStudioServiceWorkerUpdate`],
@@ -413,7 +413,7 @@ export const USER_APPROVED_UPDATE_KILL_SWITCH: EngineeringAtlasEntry = {
     },
   ],
   links: [
-    { title: "web.dev · The service worker lifecycle", url: "https://web.dev/articles/service-worker-lifecycle", kind: "guide", note: t("waiting 과 skipWaiting 의 의미", "What waiting and skipWaiting mean") },
+    { title: "web.dev · The service worker lifecycle", url: "https://web.dev/articles/service-worker-lifecycle", kind: "guide", note: t("waiting과 skipWaiting의 의미", "What waiting and skipWaiting mean") },
     { title: "MDN · ServiceWorkerGlobalScope.skipWaiting()", url: "https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerGlobalScope/skipWaiting", kind: "docs" },
     { title: "MDN · ServiceWorkerRegistration.update()", url: "https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerRegistration/update", kind: "docs" },
     { title: "MDN · Clients.claim()", url: "https://developer.mozilla.org/en-US/docs/Web/API/Clients/claim", kind: "docs" },
@@ -431,21 +431,21 @@ export const USER_APPROVED_UPDATE_KILL_SWITCH: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("사용자가 계속 안 누르면요?", "What if the user never presses it?"),
+        question: t("사용자가 계속 안 누르면 어떻게 됩니까?", "What if the user never presses it?"),
         answer: t(
           "강제하지 않습니다. ‘나중에’로 닫을 수 있고, 새 워커는 아무것도 제어하지 않고 아무 캐시도 지우지 않으므로 실행 중인 빌드는 이미 가진 청크로 계속 동작합니다.",
           "Nothing is forced. The card can be dismissed, and the waiting Worker controls nothing and deletes no cache, so the running build keeps working with the chunks it already has.",
         ),
       },
       {
-        question: t("다른 탭에 저장 안 된 작업이 있으면요?", "What about unsaved work in another tab?"),
+        question: t("다른 탭에 저장 안 된 작업이 있으면 어떻게 됩니까?", "What about unsaved work in another tab?"),
         answer: t(
           "레지스트리는 같은 탭 안의 상태만 압니다. 다른 탭의 작업은 문서 리더 락과 브라우저의 beforeunload 이탈 확인이 지킵니다.",
           "The registry only knows its own tab. Work in other tabs is protected by the document leader lock and the browser’s beforeunload confirmation.",
         ),
       },
       {
-        question: t("킬 스위치를 쓰면 작품이 지워지나요?", "Does a kill switch delete artwork?"),
+        question: t("킬 스위치를 쓰면 작품이 지워집니까?", "Does a kill switch delete artwork?"),
         answer: t(
           "아닙니다. 킬 스위치는 워커 등록 해제와 이 앱이 소유한 Cache API 항목 삭제만 합니다. 작품은 OPFS와 SQLite에 있어 영향이 없습니다.",
           "No. A kill switch only unregisters Workers and deletes cache entries this app owns. Artwork lives in OPFS and SQLite and is unaffected.",
@@ -482,7 +482,7 @@ export const SERVER_DOWN_FALLBACK_DEADLINE: EngineeringAtlasEntry = {
       "If the server is down or the network is slow and a blank white screen appears, an artist can do nothing. When /studio is opened, ToonStudio waits at most four seconds for the network and, without a good answer in time, shows the same studio screen already prepared on the device. If even that is missing, a tiny ‘emergency drawing’ app opens as the last resort.",
     ),
     t(
-      "순서는 3단 폴백입니다. ① 오프라인 팩 전체 검증을 통과한 ‘준비된 셸’ ② 팩 검증이 덜 끝났어도 같은 Studio 셸(다른 편집기로 보내지 않음) ③ 둘 다 없을 때만 긴급 복구 드로잉. 폴백으로 바꾸는 경우는 네트워크 예외, 4초 초과, 408과 5xx뿐이고 401·403·404·429는 진짜 서버 응답이므로 숨기지 않습니다. 셸은 COOP/COEP 격리 헤더까지 맞는 응답만 인정해, 격리가 꺼진 화면을 내주지 않습니다.",
+      "순서는 3단 폴백입니다. ① 오프라인 팩 전체 검증을 통과한 ‘준비된 셸’ ② 팩 검증이 덜 끝났어도 같은 Studio 셸(다른 편집기로 보내지 않음) ③ 둘 다 없을 때만 긴급 복구 드로잉. 폴백으로 바꾸는 경우는 네트워크 예외, 4초 초과, 408과 5xx뿐이고 401, 403, 404, 429는 진짜 서버 응답이므로 숨기지 않습니다. 셸은 COOP/COEP 격리 헤더까지 맞는 응답만 인정해, 격리가 꺼진 화면을 내주지 않습니다.",
       "The order is a three-step fallback. ① The ‘prepared shell’ that passed full offline-pack verification. ② The same Studio shell even if pack verification is incomplete (the artist is not redirected to a different editor). ③ Only if neither exists, the emergency drawing app. It switches only on a network error, a timeout beyond four seconds, 408 or 5xx; 401, 403, 404 and 429 are real server answers and are not hidden. A shell counts only if its COOP/COEP isolation headers are right, so a non-isolated page is never served.",
     ),
     t(
@@ -490,14 +490,14 @@ export const SERVER_DOWN_FALLBACK_DEADLINE: EngineeringAtlasEntry = {
       "Not only ‘no connection’ but ‘connected yet the server is slow or down’ (lie-fi) is common, so the decision uses a deadline rather than signals like navigator.onLine. The emergency drawing app keeps its files and storage (IndexedDB) separate from the main app, so it can open even if the main bundle is broken. Fallback responses carry a Server-Timing marker (cached-shell) that is diagnostic only and does not mean anything was saved.",
     ),
     t(
-      "한계: 오프라인이라고 모든 것이 되는 것은 아닙니다. 첫 방문 오프라인은 지원하지 않고, 협업·AI·게시는 서버가 필요합니다. 긴급 복구 드로잉의 작품은 메인 원고와 형식이 달라 PNG나 원고 파일로 내보내 이어 작업해야 합니다. 긴급 앱은 두 종류(/offline-drawing: 서비스 워커가 최후 폴백으로 제공, /offline-draw/: 오프라인 안내 페이지의 버튼이 여는 독립 앱)이므로 구분해서 말해야 합니다.",
+      "한계: 오프라인이라고 모든 것이 되는 것은 아닙니다. 첫 방문 오프라인은 지원하지 않고, 협업, AI, 게시는 서버가 필요합니다. 긴급 복구 드로잉의 작품은 메인 원고와 형식이 달라 PNG나 원고 파일로 내보내 이어 작업해야 합니다. 긴급 앱은 두 종류(/offline-drawing: 서비스 워커가 최후 폴백으로 제공, /offline-draw/: 오프라인 안내 페이지의 버튼이 여는 독립 앱)이므로 구분해서 말해야 합니다.",
       "Limits: offline does not mean everything works. A first visit offline is unsupported, and co-editing, AI and publishing need the server. Work in the emergency drawing app has a different format from a main manuscript, so it must be exported as PNG or a manuscript file to continue. There are two emergency apps (/offline-drawing, served by the Service Worker as the last fallback, and /offline-draw/, a standalone app opened from the offline notice page), so keep them distinct when speaking.",
     ),
   ],
   keyPoints: [
     t("4초 데드라인 안에 정상 응답이 없을 때만 폴백", "Fall back only when no good answer arrives within 4 seconds"),
     t("3단: 준비된 셸 → 같은 Studio 셸 → 긴급 복구 드로잉", "Three steps: prepared shell, same Studio shell, emergency drawing"),
-    t("401·403·404·429는 진짜 응답이라 숨기지 않음", "401, 403, 404 and 429 are real answers and stay visible"),
+    t("401, 403, 404, 429는 진짜 응답이라 숨기지 않음", "401, 403, 404 and 429 are real answers and stay visible"),
   ],
   diagram: {
     id: "server-down-fallback-deadline-diagram",
@@ -564,7 +564,7 @@ export const SERVER_DOWN_FALLBACK_DEADLINE: EngineeringAtlasEntry = {
     {
       feature: t("품질 게이트 · 오프라인 복원력 검증", "Quality gate · offline resilience checks"),
       role: t(
-        "순수 헬퍼 테스트는 코어 회귀 샤드에서 돌고, 실브라우저 시나리오(오프라인 리로드·503·IDB 포크)는 수동 릴리스 게이트입니다.",
+        "순수 헬퍼 테스트는 코어 회귀 샤드에서 돌고, 실브라우저 시나리오(오프라인 리로드, 503, IDB 포크)는 수동 릴리스 게이트입니다.",
         "Pure-helper tests run in the core regression shard, while the real-browser scenarios (offline reload, 503, IDB fork) are a manual release gate.",
       ),
       paths: ["scripts/studio-offline-resilience.test.mjs", "scripts/verify-local-first-browser.mjs", "docs/studio-offline-resilience-2026-09-13.md"],
@@ -650,21 +650,21 @@ export const SERVER_DOWN_FALLBACK_DEADLINE: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("왜 navigator.onLine을 안 쓰나요?", "Why not use navigator.onLine?"),
+        question: t("왜 navigator.onLine을 안 씁니까?", "Why not use navigator.onLine?"),
         answer: t(
           "‘연결은 됐는데 서버가 죽은’ 상태는 onLine이 true라 감지하지 못합니다. 그래서 시간 제한과 응답 상태 코드로 판단합니다.",
           "A device that is connected while the server is dead still reports onLine as true, so it cannot detect that case. The decision uses a time limit and the response status instead.",
         ),
       },
       {
-        question: t("폴백 화면에서 저장한 작업은 어디로 가나요?", "Where does work saved on the fallback screen go?"),
+        question: t("폴백 화면에서 저장한 작업은 어디로 갑니까?", "Where does work saved on the fallback screen go?"),
         answer: t(
           "같은 Studio 셸이 열린 경우에는 평소처럼 기기 안 OPFS 저널과 SQLite에 기록됩니다. 긴급 복구 드로잉은 별도 형식·별도 저장소(IndexedDB)라 메인 원고와 자동으로 합쳐지지 않으며 PNG나 원고 파일로 내보내 이어서 작업합니다.",
           "When the same Studio shell opens, work is recorded in the on-device OPFS journal and SQLite as usual. The emergency drawing app uses its own format and storage (IndexedDB), is never merged with the main manuscript automatically, and is continued by exporting a PNG or manuscript file.",
         ),
       },
       {
-        question: t("서버가 정말 복구되면 자동으로 돌아오나요?", "Does it return automatically when the server recovers?"),
+        question: t("서버가 정말 복구되면 자동으로 돌아옵니까?", "Does it return automatically when the server recovers?"),
         answer: t(
           "다음 내비게이션에서 다시 네트워크를 먼저 시도하는 network-first 구조라 서버가 살아 있으면 정상 화면으로 돌아옵니다. 정상 응답이 오면 쿼리 없는 정규 셸만 새 셸로 갱신합니다.",
           "Navigation is network-first, so the next navigation tries the network again and returns to the normal screen once the server is alive. On a good response only the query-free canonical shell is refreshed.",
@@ -672,7 +672,7 @@ export const SERVER_DOWN_FALLBACK_DEADLINE: EngineeringAtlasEntry = {
       },
     ],
     pitfall: t(
-      "‘오프라인이면 다 된다’고 말하지 마세요. 첫 방문 오프라인은 불가하고 협업·AI·게시는 서버가 필요합니다. 긴급 앱이 두 종류(/offline-drawing, /offline-draw/)라는 점을 섞지 마세요. 실브라우저 시나리오(scripts/verify-local-first-browser.mjs)는 package.json과 CI에 연결돼 있지 않은 수동 릴리스 게이트이며, 이 문서를 쓴 시점에 실행한 결과는 확인하지 못했습니다.",
+      "‘오프라인이면 다 된다’고 말하면 안 됩니다. 첫 방문 오프라인은 불가하고 협업, AI, 게시는 서버가 필요합니다. 긴급 앱이 두 종류(/offline-drawing, /offline-draw/)라는 점을 섞으면 안 됩니다. 실브라우저 시나리오(scripts/verify-local-first-browser.mjs)는 package.json과 CI에 연결돼 있지 않은 수동 릴리스 게이트이며, 이 문서를 쓴 시점에 실행한 결과는 확인하지 못했습니다.",
       "Do not say ‘everything works offline’: a first visit offline is impossible and co-editing, AI and publishing need the server. Do not mix up the two emergency apps (/offline-drawing and /offline-draw/). The real-browser scenarios (scripts/verify-local-first-browser.mjs) are a manual release gate that is not wired into package.json or CI, and I could not confirm a run result.",
     ),
   },
@@ -709,7 +709,7 @@ export const PRECACHE_BUDGET_OFFLINE_CORE: EngineeringAtlasEntry = {
       "The common practice is to precache only the app shell and cache the rest as it is used. Pinning that boundary in numbers rather than prose makes a quiet increase over many commits show up in the build. A code comment records that a 2026-10-01 measurement put the entry closure 0.11% over the old 2 MiB limit (2,099,509 B), and the limit was set to 2.25 MiB; on 2026-10-22 status-copy dictionaries entered the app shell, the closure reached 2,365,965 B, and the limit was raised to 2.5 MiB. The build ID is also a content hash, not a clock, so nothing is reinstalled when nothing changed.",
     ),
     t(
-      "한계: 첫 방문 오프라인은 지원하지 않고, 모든 브러시·폰트·3D 모델이 오프라인으로 준비되는 것은 아닙니다. ‘팩 준비 완료’는 앱 코드가 기기에 있다는 뜻이지 ‘작품이 저장됐다’는 뜻이 아닙니다. 그리고 이 팩은 브라우저 저장소 안에 있으므로, 사이트 데이터를 지우면 함께 사라지고 다시 준비해야 합니다.",
+      "한계: 첫 방문 오프라인은 지원하지 않고, 모든 브러시, 폰트, 3D 모델이 오프라인으로 준비되는 것은 아닙니다. ‘팩 준비 완료’는 앱 코드가 기기에 있다는 뜻이지 ‘작품이 저장됐다’는 뜻이 아닙니다. 그리고 이 팩은 브라우저 저장소 안에 있으므로, 사이트 데이터를 지우면 함께 사라지고 다시 준비해야 합니다.",
       "Limits: offline on a first visit is unsupported, and not every brush, font or 3D model is prepared for offline use. ‘Pack ready’ means the app code is on the device, not that any artwork has been saved. The pack lives in browser storage, so clearing site data removes it and it must be prepared again.",
     ),
   ],
@@ -760,7 +760,7 @@ export const PRECACHE_BUDGET_OFFLINE_CORE: EngineeringAtlasEntry = {
     {
       feature: t("빌드 · 서비스 워커 생성 플러그인", "Build · the Service Worker plugin"),
       role: t(
-        "Vite 매니페스트에서 critical·warm·오프라인 팩을 계획하고, 예산을 넘으면 오류로 빌드를 중단하며, 내용 해시 빌드 ID를 넣어 sw.js를 만듭니다.",
+        "Vite 매니페스트에서 critical, warm, 오프라인 팩을 계획하고, 예산을 넘으면 오류로 빌드를 중단하며, 내용 해시 빌드 ID를 넣어 sw.js를 만듭니다.",
         "Plans critical, warm and offline-pack lists from the Vite manifest, aborts the build with an error when over budget, and emits sw.js with a content-hash build ID.",
       ),
       paths: [`${SW}/studio-service-worker-precache-plan.ts#planStudioServiceWorkerPrecache`, "apps/web/vite.config.ts#studioServiceWorkerPlugin"],
@@ -768,7 +768,7 @@ export const PRECACHE_BUDGET_OFFLINE_CORE: EngineeringAtlasEntry = {
     {
       feature: t("스튜디오 · 오프라인 드로잉 팩", "Studio · the offline drawing pack"),
       role: t(
-        "라우터·인스펙터·자동저장·SQLite Worker/WASM 등 그리기에 필요한 15개 뿌리 모듈의 묶음을 팩으로 정하고, 런타임 정리에서 밀려나지 않게 프리캐시에 고정합니다.",
+        "라우터, 인스펙터, 자동저장, SQLite Worker/WASM 등 그리기에 필요한 15개 뿌리 모듈의 묶음을 팩으로 정하고, 런타임 정리에서 밀려나지 않게 프리캐시에 고정합니다.",
         "Defines the pack from fifteen root modules (router, inspector, autosave, SQLite Worker and WASM and more) needed for drawing, and pins it in the precache so runtime trimming cannot evict it.",
       ),
       paths: [`${SW}/studio-service-worker-drawing-plan.ts`, `${SW}/studio-service-worker-offline.ts#prepareStudioOfflineResources`],
@@ -777,7 +777,7 @@ export const PRECACHE_BUDGET_OFFLINE_CORE: EngineeringAtlasEntry = {
     {
       feature: t("스튜디오 · 자동 준비와 오프라인 패널", "Studio · automatic preparation and the offline panel"),
       role: t(
-        "모든 /studio 경로에서 조건을 순수 함수로 판단해 준비하거나 건너뛰고, 패널에서 상태·진단·수동 재시도를 보여 줍니다.",
+        "모든 /studio 경로에서 조건을 순수 함수로 판단해 준비하거나 건너뛰고, 패널에서 상태, 진단, 수동 재시도를 보여 줍니다.",
         "On every /studio path a pure function decides to prepare or skip, and the panel shows status, diagnostics and a manual retry.",
       ),
       paths: [`${CREATOR}/offline/studio-offline-automation.ts#decideStudioOfflineAutomaticPreparation`, `${CREATOR}/offline/StudioOfflineRuntime.tsx`, `${CREATOR}/offline/StudioOfflinePanel.tsx`],
@@ -787,7 +787,7 @@ export const PRECACHE_BUDGET_OFFLINE_CORE: EngineeringAtlasEntry = {
   samples: [
     {
       kind: "teaching",
-      title: t("예산 게이트: 넘으면 빌드를 멈춘다", "A budget gate: stop the build when over"),
+      title: t("예산 게이트: 넘으면 빌드를 멈춥니다", "A budget gate: stop the build when over"),
       language: "ts",
       ...sampleLines([
         ["const BUDGET = { criticalBytes: 2560 * 1024, warmBytes: 512 * 1024 } as const; // 2,560 KiB · 512 KiB", "const BUDGET = { criticalBytes: 2560 * 1024, warmBytes: 512 * 1024 } as const; // 2,560 KiB and 512 KiB"],
@@ -863,21 +863,21 @@ export const PRECACHE_BUDGET_OFFLINE_CORE: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("왜 스튜디오 전체를 프리캐시하지 않나요?", "Why not precache the entire studio?"),
+        question: t("왜 스튜디오 전체를 프리캐시하지 않습니까?", "Why not precache the entire studio?"),
         answer: t(
           "코드 주석에는 스튜디오 라우트 묶음이 약 5.4 MB, 청크 194개이고 스튜디오로 이동할 때 브라우저가 어차피 전부 받는다고 적혀 있어, 미리 받으면 중복입니다. 대신 cache-first가 그것을 런타임 버킷에 담아 한 번 열면 오프라인에서도 열립니다. 이 수치는 이번 검토에서 다시 재지 않았습니다.",
           "A code comment says the studio route closure is about 5.4 MB in 194 chunks and the browser downloads all of it anyway when navigating to the studio, so pre-downloading would duplicate it. Instead cache-first stores it in a runtime bucket, so one visit is enough for offline use. I did not re-measure these figures in this review.",
         ),
       },
       {
-        question: t("‘준비 완료’ 표시가 거짓일 수 있지 않나요?", "Could the ‘ready’ flag be false?"),
+        question: t("‘준비 완료’ 표시가 거짓일 수 있지 않습니까?", "Could the ‘ready’ flag be false?"),
         answer: t(
           "쓰기가 끝난 뒤 전체 목록을 다시 읽어 빠진 것이 있으면 완료로 보고하지 않습니다. 저장 공간 부족으로 일부가 밀려나도 ‘완료’가 되지 않도록 한 설계입니다.",
           "After writing, the whole list is read again, and anything missing means it is not reported as complete. Even if low storage evicts part of the pack, it will not be reported as ‘complete’.",
         ),
       },
       {
-        question: t("데이터 요금이 걱정되는 사용자는요?", "What about users worried about data costs?"),
+        question: t("데이터 요금이 걱정되는 사용자는 어떻게 됩니까?", "What about users worried about data costs?"),
         answer: t(
           "데이터 절약(saveData)이 켜져 있거나, 탭이 숨겨져 있거나, 저장 공간이 90% 이상이면 자동 다운로드를 건너뜁니다. 수동 재시도 버튼은 복구용이고 정상 사용의 선행 절차가 아닙니다.",
           "Automatic download is skipped when data saver is on, the tab is hidden, or storage is at 90% or more. The manual retry button is for recovery, not a required step of normal use.",

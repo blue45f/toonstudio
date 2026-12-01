@@ -164,7 +164,7 @@ export function CharacterGroomPanel({ authoring, runtime, previewPrefix, compact
     {group ? <>
       <label className="block space-y-1 text-xs text-fg-2"><span>{t("studio.character.groom.name", "그룹 이름")}</span><input className={INPUT} value={group.name} maxLength={100} disabled={groupDisabled} onChange={(event) => { const name = event.currentTarget.value; change((current) => editCharacterGroomGroup(current, group.groupId, (entry) => ({ ...entry, name }))); }} /></label>
       <button type="button" role="switch" aria-checked={group.visible} className={BUTTON} disabled={groupDisabled} onClick={() => change((current) => editCharacterGroomGroup(current, group.groupId, (entry) => ({ ...entry, visible: !entry.visible })))}>{t("studio.character.groom.visible", "그룹 표시")}</button>
-      {group.locked ? <p className="text-xs text-warn">{t("studio.character.groom.locked", "잠긴 그룹입니다. 원본 보호를 위해 편집할 수 없습니다.")}</p> : null}
+      {group.locked ? <p className="text-xs text-warn">{t("studio.character.groom.locked", "잠긴 그룹이에요. 원본을 지키려고 편집을 막아 두었어요.")}</p> : null}
       <div className="grid grid-cols-2 gap-2">{profileControls.map((control) => <label className="space-y-1 text-xs text-fg-2" key={control.key}>
         <span>{control.label}</span><input type="number" className={INPUT} min={control.min} max={control.max} step={control.step} value={group.profile[control.key]} disabled={groupDisabled} onChange={(event) => profileChange(control.key, event.currentTarget.valueAsNumber)} />
       </label>)}</div>

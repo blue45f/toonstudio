@@ -222,7 +222,7 @@ export function Studio3dWasm64LookdevPanel({
           </h2>
           <p className="text-xs text-fg-2">
             {pick(
-              "SAH BVH·오토 LOD·GPU Instancing으로 드로우콜을 압축하고 깊이 가변 윤곽선·SSAO·DoF·3D LUT로 2D 컷과 색감을 맞춥니다.",
+              "SAH BVH·오토 LOD·GPU Instancing으로 드로우콜을 압축하고 깊이 가변 윤곽선, SSAO, DoF, 3D LUT로 2D 컷과 색감을 맞춰요.",
               "Compresses draw calls with SAH BVH, Auto-LOD & GPU Instancing while matching 3D NPR, SSAO, DoF & 3D LUT color to 2D cuts.",
             )}
           </p>

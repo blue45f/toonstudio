@@ -439,17 +439,17 @@ export const STUDIO_FREE_REPAIR_CANVAS_IO: StudioFreeRepairImageIo = {
 const cancelled = <T>(): StudioAiResult<T> => ({
   ok: false,
   code: "network_error",
-  error: aiErrorText("studio.aiError.media.repairRequestCancelled", "수리 요청이 취소되었습니다."),
+  error: aiErrorText("studio.aiError.media.repairRequestCancelled", "수리 요청이 취소됐어요."),
 });
 const invalidImages = <T>(): StudioAiResult<T> => ({
   ok: false,
   code: "invalid_input",
-  error: aiErrorText("studio.aiError.media.repairImageOrMaskInvalid", "수리 이미지 또는 마스크가 올바르지 않습니다."),
+  error: aiErrorText("studio.aiError.media.repairImageOrMaskInvalid", "수리 이미지 또는 마스크가 올바르지 않아요."),
 });
 const unparseableResult = <T>(): StudioAiResult<T> => ({
   ok: false,
   code: "parse_error",
-  error: aiErrorText("studio.aiError.media.repairResultUnparseable", "수리 결과를 해석하지 못했습니다."),
+  error: aiErrorText("studio.aiError.media.repairResultUnparseable", "수리 결과를 해석하지 못했어요."),
 });
 
 async function settle<T>(work: () => Promise<T> | T): Promise<T | null> {
@@ -565,7 +565,7 @@ export async function runStudioFreeImageMaskEdit(
   const output = box ? cutStudioFreeRepairRaster(full, box) : full;
   const imageDataUrl = await settle(() => io.write(output));
   if (!imageDataUrl?.startsWith(PNG_DATA_URL_PREFIX) || imageDataUrl.length <= PNG_DATA_URL_PREFIX.length) {
-    return { ok: false, code: "parse_error", error: aiErrorText("studio.aiError.media.repairResultImageMissing", "수리 결과 이미지가 없습니다.") };
+    return { ok: false, code: "parse_error", error: aiErrorText("studio.aiError.media.repairResultImageMissing", "수리 결과 이미지가 없어요.") };
   }
   return {
     ok: true,
@@ -612,7 +612,7 @@ export async function repairStudioAiComicImageRegionWithFreeImage(input: {
     return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.media.repairPromptRequired", "수리 지시를 입력해 주세요.") };
   }
   if (!isStudioFreeRepairTarget(input.target)) {
-    return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.media.repairUnavailable", "마스크 영역 수리를 사용할 수 없습니다.") };
+    return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.media.repairUnavailable", "마스크 영역 수리를 사용할 수 없어요.") };
   }
   return runStudioFreeImageMaskEdit({
     sourceImageDataUrl: input.sourceImageDataUrl,
