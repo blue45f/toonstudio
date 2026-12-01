@@ -58,7 +58,12 @@ function stubMockCanvasContext() {
   };
   return vi
     .spyOn(HTMLCanvasElement.prototype, "getContext")
-    .mockImplementation(() => ctx as unknown as CanvasRenderingContext2D);
+    .mockImplementation(
+      ((contextId: string) =>
+        contextId === "2d"
+          ? (ctx as unknown as CanvasRenderingContext2D)
+          : null) as unknown as typeof HTMLCanvasElement.prototype.getContext,
+    );
 }
 
 beforeEach(() => {
