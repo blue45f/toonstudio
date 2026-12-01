@@ -80,7 +80,7 @@ Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
 | 수채 젖은 가장자리 필터(폭·세기, 순위 41 일부) | ibisPaint 강좌(Wet Edge) | 필터 갤러리 `artistic.wet-edge`(같은 PR). 레이어 효과·브러시와 공유하는 커널은 아님 |
 | 선화 추출 3점 레벨(어두운·중간·밝은 점, 종이 → 투명, 순위 12 일부) | MediBang 설명서(Line Extraction) | 필터 갤러리 `sketch.line-levels`(같은 PR) |
 | 수미나가시(먹·물 동심 고리, 부채질 흐름·소용돌이·빗질 한 방향/오가기, 원본 그림 흘리기, 순위 99 일부) | Lu·Jaffer 외 "Mathematical Marbling"(IEEE CG&A 2012), Jaffer 공개 노트(Dropping Paint·Mathematics·Serpentine) | 필터 갤러리 `render.suminagashi`([blue45f/toonstudio#3044](https://github.com/blue45f/toonstudio/pull/3044)). 3D NPR 수채·사진 자동 수채(기존 `watercolor` 엔진)·무지개 자동 스플랫은 그대로 |
-| 브러시 보조색 섞기(필압·속도·기울기로 보조 그리기 색 쪽으로)·획마다 색 변화가 실제 획 색에 들어감, CSP 고급 설정이 정규화·저장·협업·커밋 재생·SVG 내보내기에 남음(순위 75 일부) | CSP 사용 설명서([Color jitter](https://help.clip-studio.com/en-us/manual_en/810_subtools/C.htm): 붓끝 색 바꾸기·획마다 무작위·보조 그리기 색과 섞기) | 브러시 동역학 dab 의 `subColorMix`·`strokeColorShift`, 정규화의 `cspBrushExtensions` 보존(이 줄을 더한 PR). 기본 프리셋의 인과 적층 파이프라인은 아직 CSP 확장을 계획하지 않음(5절) |
+| 브러시 보조색 섞기(필압·속도·기울기로 보조 그리기 색 쪽으로)·획마다 색 변화가 실제 획 색에 들어감, CSP 고급 설정이 정규화·저장·협업·커밋 재생·SVG 내보내기에 남음(순위 75 일부) | CSP 사용 설명서([Color jitter](https://help.clip-studio.com/en-us/manual_en/810_subtools/C.htm): 붓끝 색 바꾸기·획마다 무작위·보조 그리기 색과 섞기) | 브러시 동역학 dab 의 `subColorMix`·`strokeColorShift`, 정규화의 `cspBrushExtensions` 보존([blue45f/toonstudio#3045](https://github.com/blue45f/toonstudio/pull/3045)). 보조색·획 색은 기본 프리셋의 인과 적층 계획에도 연결(이 줄을 고친 PR). 들어가기/빼기·모서리·체류·괘선·패턴은 인과 계획에서 아직(5절) |
 
 2026-11-30 main 에는 다른 작업(커밋 `b82d0862a`, "기존 드로잉 엔진을 원고 편집과 브러시 설정에 연결")이 아래 4절의 1·4·5·6·10·12위에
 해당하는 기능을 연결했다: 올가미 지우개(`fill/studio-lasso-eraser.ts`), 틈 메우기 펜과 작은 영역 선택(`selection/studio-gap-repair-pen.ts`·
@@ -127,9 +127,11 @@ Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
 - 브러시 설정의 CSP 고급 설정(들어가기/빼기·모서리 뾰족·체류 농도·괘선·패턴·보조색·획 색)은 2026-11-30 까지 브러시 동역학
   정규화(`normalizeStudioBrushDynamicsSettings`)가 버려 브러시 선택 스냅숏·정규 JSON(저장·협업)·커밋 재생·SVG 내보내기에서
   사라졌고, 보조색·획 색은 계획이 만든 `rgbTint`(전경색을 받지 못해 [24, 24, 24]·[220, 96, 64] 로 계산)를 어느 렌더도 읽지 않았다.
-  빈자리 12차가 정규화 보존과 색 연결을 고쳤다. 다만 기본 프리셋은 인과 적층 파이프라인(`causal-deposit-v4-taper-spacing`)으로
-  dab 을 계획하고 이 파이프라인은 CSP 확장을 아직 계획하지 않아, CSP 고급 설정은 그 핀이 없는 일반 계획 경로(가져온 ABR·SUT
-  브러시 등)에서만 획에 나타난다. `brush/studio-brush-stroke-color-dynamics.ts` 머리말은 CSP 정적 분석(REA) 근거를 적는다.
+  빈자리 12차가 정규화 보존과 색 연결을 고쳤다. 기본 프리셋은 인과 적층 파이프라인(`causal-deposit-v4-taper-spacing`)으로
+  dab 을 계획하는데, 빈자리 13차가 그 계획(`dabAt`)에도 보조색·획 색을 연결했다(dab 마다 자기 입력 표본과 획 시드로 정해 그리는
+  중 앞부분이 바뀌지 않는다). 들어가기/빼기·모서리 뾰족·체류 농도·괘선·패턴은 인과 계획의 간격·접두 영수증과 얽혀 아직 그 핀이
+  없는 일반 계획 경로(가져온 ABR·SUT 브러시 등)에서만 획에 나타난다. `brush/studio-brush-stroke-color-dynamics.ts` 머리말은 CSP
+  정적 분석(REA) 근거를 적는다.
   이번 연결은 CSP 사용 설명서의 Color jitter 설명과 같은 동작만 이었다.
 - 상표·이름: 타사 기능명(StreamLine 등)은 UI 문구로 쓰지 않는다. QR Code 는 DENSO WAVE 의 등록상표다.
 - 자산: 브러시·그레인·톤·무늬 이미지와 프리셋 색 조합은 복제하지 않는다. 절차적으로 만들거나 CC0 출처를 쓴다.
