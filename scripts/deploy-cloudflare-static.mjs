@@ -22,7 +22,7 @@ import {
   buildCloudflareTokenConflictGuidance,
   buildSelfHealingExecPath,
 } from "./lib/deploy-manifest-briefing.mjs";
-import { inspectReleaseCi } from "./release-required-ci.mjs";
+import { inspectReleaseCi, readGitHubMainTipSha } from "./release-required-ci.mjs";
 
 const STANDING_APPROVAL_PATH = "deploy/cloudflare-static/STANDING_APPROVAL.json";
 const ENVIRONMENT_CONTRACT_PATH = "config/deployment/environment-contract.json";
@@ -222,7 +222,7 @@ function requireCurrentRelease(sha) {
     if (origin !== `${sha}\trefs/heads/main`) fail("원격 origin/main이 검증한 HEAD와 다릅니다.");
     const ci = inspectReleaseCi(sha, { repoSlug: GITHUB_REPO_SLUG });
     if (!ci.allGreen) fail(`현재 main push CI를 확인하세요 (core=${ci.gates.core}, verify=${ci.gates.verify}, ${ci.runStatus}).`);
-    const tip = execFileSync("gh", ["api", `repos/${GITHUB_REPO_SLUG}/git/ref/heads/main`, "--jq", ".object.sha"], options).trim();
+    const tip = readGitHubMainTipSha(GITHUB_REPO_SLUG, { timeout: 45_000, execFileImpl: execFileSync });
     if (tip !== sha) fail("정식 GitHub 저장소의 main이 검증한 HEAD와 다릅니다.");
   } catch {
     fail("원격 main 또는 GitHub 필수 CI 상태를 확인할 수 없어 배포를 중지했습니다.");

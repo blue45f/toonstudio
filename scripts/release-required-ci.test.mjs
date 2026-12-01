@@ -2,6 +2,7 @@ const { test } = process.env.VITEST ? await import("vitest") : await import("nod
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { inspectCommitRequiredGates } from "./dispatch-cloud-deploy.mjs";
+import { inspectReleaseCi, readGitHubMainTipSha } from "./release-required-ci.mjs";
 
 const sha = "a".repeat(40);
 const repo = "blue45f/toonstudio";
@@ -77,4 +78,62 @@ test("수동 배포 워크플로도 같은 읽기 전용 판별기를 실행한�
   assert.match(workflow,/actions: read/u);
   assert.match(workflow,/node scripts\/release-required-ci\.mjs "\$GITHUB_REPOSITORY" "\$RELEASE_SHA" "\$ANY_LIVE"/u);
   assert.doesNotMatch(workflow,/commits\/\$RELEASE_SHA\/check-runs/u);
+});
+
+test("CA 번들 프록시 환경에서 gh가 x509 오류를 낼 때만 검증된 curl 폴백으로 페이지네이션과 main SHA를 조회한다", () => {
+  const curlCalls = [];
+  const execFileImpl = (command, args, options) => {
+    if (command === "gh" && args[0] === "auth" && args[1] === "token") return "test-token-value\n";
+    if (command === "gh") {
+      throw Object.assign(new Error("gh tls failed"), {
+        stderr: "Get https://api.github.com: tls: failed to verify certificate: x509: certificate signed by unknown authority",
+      });
+    }
+    assert.equal(command, "curl");
+    assert(!args.includes("-k") && !args.includes("--insecure"));
+    assert(!args.join(" ").includes("test-token-value"));
+    assert.match(String(options?.input ?? ""), /Authorization: Bearer test-token-value/u);
+    const url = args.at(-1);
+    curlCalls.push(url);
+    if (url === `https://api.github.com/repos/${repo}/actions/workflows/ci.yml/runs?branch=main&event=push&head_sha=${sha}&per_page=100`) {
+      return `HTTP/1.1 200 Connection established\r\n\r\nHTTP/2 200 \r\ncontent-type: application/json\r\n\r\n${JSON.stringify({ workflow_runs: [canonical] })}`;
+    }
+    if (url === `https://api.github.com/repos/${repo}/actions/runs/220/attempts/2/jobs?per_page=100`) {
+      return `HTTP/2 200 \r\nlink: <https://api.github.com/repos/${repo}/actions/runs/220/attempts/2/jobs?per_page=100&page=2>; rel="next"\r\n\r\n${JSON.stringify({ jobs: [required[0]] })}`;
+    }
+    if (url === `https://api.github.com/repos/${repo}/actions/runs/220/attempts/2/jobs?per_page=100&page=2`) {
+      return `HTTP/2 200 \r\n\r\n${JSON.stringify({ jobs: [required[1]] })}`;
+    }
+    if (url === `https://api.github.com/repos/${repo}/git/ref/heads/main`) {
+      return `HTTP/1.1 200 Connection established\r\n\r\nHTTP/2 200 \r\n\r\n${JSON.stringify({ object: { sha } })}`;
+    }
+    throw new Error(`unexpected curl url: ${url}`);
+  };
+  const result = inspectReleaseCi(sha, {
+    repoSlug: repo,
+    execEnv: { SSL_CERT_FILE: "/etc/ssl/proxy-ca.pem" },
+    execFileImpl,
+  });
+  assert.equal(result.allGreen, true);
+  assert.equal(readGitHubMainTipSha(repo, {
+    execEnv: { CURL_CA_BUNDLE: "/etc/ssl/proxy-ca.pem" },
+    execFileImpl,
+  }), sha);
+  assert.equal(curlCalls.length, 5);
+});
+
+test("일반 gh 실패나 CA 번들이 없는 환경에서는 curl 폴백을 시도하지 않고 fail-closed 중단한다", () => {
+  let curlCalled = false;
+  const execFileImpl = (command) => {
+    if (command === "curl") {
+      curlCalled = true;
+      throw new Error("should not call curl");
+    }
+    throw Object.assign(new Error("network down"), { stderr: "HTTP 503" });
+  };
+  assert.throws(
+    () => inspectReleaseCi(sha, { repoSlug: repo, execEnv: { SSL_CERT_FILE: "/etc/ssl/proxy-ca.pem" }, execFileImpl }),
+    /필수 CI 실행 정보/u,
+  );
+  assert.equal(curlCalled, false);
 });
