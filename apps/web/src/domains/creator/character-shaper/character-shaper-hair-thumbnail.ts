@@ -7,7 +7,7 @@
  * 단순화한다 — 카드가 보여 주는 것은 "이 모델에 이 스타일을 씌우면 생기는 헤어 실루엣·색" 이다.
  *
  * WebGL 컨텍스트 · 직렬 요청 큐 · 캐시는 얼굴 파츠 카드(G11)와 함께 쓰는 공용 모듈
- * (`character-shaper-offscreen-renderer.ts`)에 있다. 같은 요청(헤어 + 두상)은 캐시에서 바로 돌려준다.
+ * (`character-offscreen-renderer.ts`)에 있다. 같은 요청(헤어 + 두상)은 캐시에서 바로 돌려준다.
  */
 import * as THREE from "three";
 
@@ -26,7 +26,7 @@ import {
   acquireCharacterShaperOffscreenRenderer,
   encodeCharacterShaperCanvas,
   enqueueCharacterShaperOffscreenJob,
-} from "./character-shaper-offscreen-renderer";
+} from "./character-offscreen-renderer";
 
 import type { StudioVrmHeadFit } from "../vrm/studio-vrm-head-fit";
 

@@ -44,7 +44,7 @@ import { SwitchIndicator } from "@/shared/components/ui/switch";
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
-import "./character-shaper-i18n";
+import "./character-builder-i18n";
 
 type DrawerMode = CharacterShaperReferenceDrawerProps["mode"];
 

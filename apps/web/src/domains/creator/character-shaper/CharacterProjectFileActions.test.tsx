@@ -8,7 +8,7 @@ import { CharacterProjectError } from "../character-platform/project/character-p
 import { fixtureDocument } from "../character-platform/project/character-project.test-fixture";
 
 import { CHARACTER_PROJECT_FILE_I18N_EN, CHARACTER_PROJECT_FILE_I18N_KO } from "./character-project-file-i18n";
-import { CharacterShaperProjectFileActions, CharacterShaperProjectFileStatus } from "./CharacterShaperProjectFileActions";
+import { CharacterShaperProjectFileActions, CharacterShaperProjectFileStatus } from "./CharacterProjectFileActions";
 import {
   forgetCharacterProjectFileSessionForTests,
   useCharacterProjectFile,

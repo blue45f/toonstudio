@@ -20,7 +20,7 @@ import {
   studioDepthAnythingModelIdForSize,
 } from "./studio-onnx-depth-anything";
 
-const MODEL_PATH = new URL("../assets/depth-anything-v2-small-q4f16.onnx", import.meta.url);
+const MODEL_PATH = new URL("../assets/depth-anything-small-q4f16.onnx", import.meta.url);
 
 function shapeOf(schemas: readonly { readonly name: string; readonly elementType: string; readonly shape: readonly number[] }[]) {
   return schemas.map((schema) => [schema.name, schema.elementType, [...schema.shape]]);
@@ -31,8 +31,8 @@ describe("깊이 추정 모델 등록", () => {
     expect(() => validateStudioOnnxModelDescriptor(STUDIO_DEPTH_ANYTHING_DESCRIPTOR)).not.toThrow();
     expect(() => validateStudioOnnxModelDescriptor(STUDIO_DEPTH_ANYTHING_COMPACT_DESCRIPTOR)).not.toThrow();
     expect([STUDIO_DEPTH_ANYTHING_MODEL_ID, STUDIO_DEPTH_ANYTHING_COMPACT_MODEL_ID, STUDIO_DEPTH_ANYTHING_MODEL_VERSION]).toEqual([
-      "depth-anything-v2-small-q4f16",
-      "depth-anything-v2-small-q4f16-392",
+      "depth-anything-small-q4f16",
+      "depth-anything-small-q4f16-392",
       "1",
     ]);
     expect(shapeOf(STUDIO_DEPTH_ANYTHING_DESCRIPTOR.inputs)).toEqual([["pixel_values", "float32", [1, 3, 518, 518]]]);

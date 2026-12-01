@@ -40,7 +40,7 @@ const ABOVE: El = { id: "text", type: "image", src: "data:image/png;base64,T", x
 const AI_PROVENANCE: StudioPublishAiProvenance = {
   action: "edited",
   provider: "toonstudio-on-device",
-  model: "depth-anything-v2-small-q4f16",
+  model: "depth-anything-small-q4f16",
   createdAt: "2026-12-01T00:00:00.000Z",
 };
 

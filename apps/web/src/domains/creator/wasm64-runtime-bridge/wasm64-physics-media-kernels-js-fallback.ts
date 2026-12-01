@@ -1,5 +1,5 @@
 /**
- * `crates/studio-wasm64-fast-kernels/src/wave2_kernels.rs` 2차 실물 커널 4종과
+ * `crates/studio-wasm64-fast-kernels/src/physics_media_kernels.rs` 2차 실물 커널 4종과
  * 정밀 동등성을 보장하는 순수 JS 레퍼런스/폴백 구현 및 공통 입력 검증기.
  */
 

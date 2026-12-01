@@ -97,7 +97,7 @@ export const ENGINEERING_MODEL_ASSET_LICENSES: readonly EngineeringModelAssetLic
     note: { ko: "2026-11-30 확인: 모델 파일은 원본과 바이트까지 같습니다. 함께 배포하는 글자 사전 korean-ppocrv5-mobile-rec-dict.json(71,345 B)은 같은 리비전 inference.yml의 character_dict를 JSON 배열로 형식만 바꾼 파생본이고(Apache-2.0 제4조 b), 바꾼 사실은 사전 자산 고지에 적었습니다.", en: "Reviewed 2026-11-30: the model file is byte-identical to the upstream file. The bundled character dictionary korean-ppocrv5-mobile-rec-dict.json (71,345 B) is a derivative that only reformats the character_dict of the same revision's inference.yml as a JSON array (Apache-2.0 section 4(b)); the change is stated in the dictionary's asset notice." },
   },
   {
-    file: "depth-anything-v2-small-q4f16.onnx",
+    file: "depth-anything-small-q4f16.onnx",
     license: "Apache-2.0",
     rightsStatus: "declared-permissive",
     bytes: 19126267,

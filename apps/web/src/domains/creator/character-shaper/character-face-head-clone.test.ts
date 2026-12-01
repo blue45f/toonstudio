@@ -20,7 +20,7 @@ import {
 } from "./character-face-head-clone";
 import { characterFaceCrop } from "./character-face-thumbnail-crop";
 import { applyCharacterIrisTint } from "./character-shaper-iris-tint";
-import { characterFaceCropCamera } from "./character-shaper-face-thumbnail";
+import { characterFaceCropCamera } from "./character-face-thumbnail";
 
 import type { CharacterFaceRenderState } from "./character-face-render-plan";
 
