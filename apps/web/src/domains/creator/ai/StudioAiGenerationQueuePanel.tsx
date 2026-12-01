@@ -32,12 +32,9 @@ import {
   type StudioAiQueueArtifact,
   type StudioAiQueueJobRunner,
 } from "./studio-ai-generation-queue-store";
-import { requestStudioFreeLayerEdit, studioFreeLayerEditRouteNoticeKey } from "./studio-free-image-layer-edit-request";
+import { StudioAiQueueMovedSkillsNotice } from "./StudioAiQueueMovedSkillsNotice";
 
-import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-
-import "./studio-free-image-layer-edit-i18n";
 
 export interface StudioAiGenerationQueuePanelProps {
   readonly documentId: string;
@@ -61,7 +58,6 @@ type QueueFilterId = "all" | "attention" | "active" | "done";
 const COMPOSER_SKILLS: readonly StudioAiSkillId[] = [
   "line-cleanup",
   "flat-color",
-  "relight",
   "character-consistency",
   "dialogue-rewrite",
   "storyboard",
@@ -153,7 +149,6 @@ export function StudioAiGenerationQueuePanel({
   const [applyError, setApplyError] = useState<string | null>(null);
   const [applyingJobId, setApplyingJobId] = useState<string | null>(null);
   const formId = useId();
-  const t = useT();
 
   useEffect(() => {
     void store.hydrate();
@@ -363,16 +358,7 @@ export function StudioAiGenerationQueuePanel({
             </div>
           </div>
         </div>
-        <p className="flex flex-wrap items-center gap-2 text-[0.68rem] text-fg-3" data-studio-ai-queue-layer-edit="true">
-          {t("studio.freeImageLayerEdit.queue.moved", "영역 채우기·캔버스 확장은 그림 레이어에서 실제 결과로 해요.")}
-          <button type="button" onClick={() => {
-            const routed = requestStudioFreeLayerEdit("fill");
-            const [noticeKey, noticeKo] = studioFreeLayerEditRouteNoticeKey(routed.outcome);
-            announce(t(noticeKey, { reason: routed.reason ?? "" }, noticeKo));
-          }} className="inline-flex min-h-11 items-center rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg">
-            {t("studio.freeImageLayerEdit.queue.open", "AI 지우기·채우기·넓히기 열기")}
-          </button>
-        </p>
+        <StudioAiQueueMovedSkillsNotice announce={announce} />
 
         <label className="flex flex-col gap-1 text-xs font-semibold text-fg-2">
           <span>요청 내용</span>

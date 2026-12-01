@@ -11,6 +11,12 @@ import {
   takeStudioFreeLayerEditRequest,
   type StudioFreeLayerEditOpenOutcome,
 } from "../ai/studio-free-image-layer-edit-request";
+import {
+  isStudioShadingAssistOpenDetail,
+  STUDIO_SHADING_ASSIST_OPEN_EVENT,
+  takeStudioShadingAssistRequest,
+  type StudioShadingAssistOpenOutcome,
+} from "../shading/studio-shading-assist-open-request";
 import { createStudioProjectDocument } from "../studio-project-document-store";
 import { createStudioProject } from "../studio-project-library-store";
 import type { StudioProjectKind } from "../studio-project-definition";
@@ -28,12 +34,24 @@ const listener = (event: Event) => {
   if (outcome === "unsupported") detail.reason = "팀 문서에서 함께 쓰는 소재 원본은 픽셀을 직접 고칠 수 없어요.";
 };
 
-function renderMode(kind: Extract<StudioProjectKind, "image" | "illustration">) {
+const shadingRequests: Array<string | null> = [];
+let shadingOutcome: StudioShadingAssistOpenOutcome = "opened";
+const shadingListener = (event: Event) => {
+  const detail = event instanceof CustomEvent ? event.detail : null;
+  if (!isStudioShadingAssistOpenDetail(detail)) return;
+  shadingRequests.push(detail.geometry);
+  if (shadingOutcome === "unhandled") return;
+  detail.outcome = shadingOutcome;
+  if (shadingOutcome === "unsupported") detail.reason = "숨긴 레이어예요. 보이게 한 뒤 다시 눌러 주세요.";
+};
+
+function renderMode(kind: Extract<StudioProjectKind, "image" | "illustration" | "three-d">) {
   const project = createStudioProject(window.localStorage, { title: kind === "image" ? "사진 보정" : "일러스트", kind });
   const document = createStudioProjectDocument(window.localStorage, project.id, { title: "첫 문서", kind });
+  const workspace = kind === "image" ? "image" : kind === "three-d" ? "3d" : "draw";
   render(
     <MemoryRouter>
-      <StudioModeExperienceBoundary projectId={project.id} documentId={document.id} workspace={kind === "image" ? "image" : "draw"} locale="ko">
+      <StudioModeExperienceBoundary projectId={project.id} documentId={document.id} workspace={workspace} locale="ko">
         <div />
       </StudioModeExperienceBoundary>
     </MemoryRouter>,
@@ -52,11 +70,16 @@ beforeEach(() => {
   requests.length = 0;
   outcome = "opened";
   window.addEventListener(STUDIO_FREE_LAYER_EDIT_OPEN_EVENT, listener);
+  shadingRequests.length = 0;
+  shadingOutcome = "opened";
+  window.addEventListener(STUDIO_SHADING_ASSIST_OPEN_EVENT, shadingListener);
 });
 
 afterEach(() => {
   window.removeEventListener(STUDIO_FREE_LAYER_EDIT_OPEN_EVENT, listener);
   takeStudioFreeLayerEditRequest();
+  window.removeEventListener(STUDIO_SHADING_ASSIST_OPEN_EVENT, shadingListener);
+  takeStudioShadingAssistRequest();
   window.localStorage.clear();
   cleanup();
 });
@@ -91,5 +114,26 @@ describe("모드 패널 AI 액션 → 그림 레이어 AI 편집", () => {
     renderMode("illustration");
     expect(clickAction("러프 → 선화")).toBe("AI 메뉴에서 해당 작업을 이어서 선택하세요.");
     expect(requests).toEqual([]);
+  });
+});
+
+describe("모드 패널 조명 액션 → 자동 명암 AI 입체(REA 9회차)", () => {
+  it("3D 모드의 조명 프리셋은 팔레트 탭 대신 자동 명암을 AI 입체로 열기를 요청하고 결과별로 알린다", () => {
+    renderMode("three-d");
+    expect(clickAction("조명 프리셋")).toBe("자동 명암을 AI 입체로 열었어요.");
+    shadingOutcome = "no-image";
+    expect(clickAction("조명 프리셋")).toBe("캔버스에서 그림 레이어를 먼저 골라 주세요. 1분 안에 고르면 바로 열려요.");
+    shadingOutcome = "unsupported";
+    expect(clickAction("조명 프리셋")).toBe("이 그림에는 쓸 수 없어요: 숨긴 레이어예요. 보이게 한 뒤 다시 눌러 주세요.");
+    shadingOutcome = "unhandled";
+    expect(clickAction("조명 프리셋")).toBe("작업 패널(속성)을 열고 그림 레이어를 골라 주세요.");
+    expect(shadingRequests).toEqual(["depth", "depth", "depth", "depth"]);
+    expect(requests).toEqual([]);
+  });
+
+  it("다른 3D 액션은 예전 경로를 쓰고 열기 요청을 보내지 않는다", () => {
+    renderMode("three-d");
+    expect(clickAction("구도 제안")).toBe("AI 메뉴에서 해당 작업을 이어서 선택하세요.");
+    expect(shadingRequests).toEqual([]);
   });
 });

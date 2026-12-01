@@ -19,6 +19,8 @@ import {
   type StudioFreeLayerEditMode,
 } from "../ai/studio-free-image-layer-edit-request";
 import "../ai/studio-free-image-layer-edit-i18n";
+import { requestStudioShadingAssistOpen, studioShadingAssistRouteNoticeKey } from "../shading/studio-shading-assist-open-request";
+import "../shading/studio-shading-depth-i18n";
 import { studioModeHandoffsFor, executeStudioModeHandoff } from "../studio-mode-handoff";
 import { studioProjectFormatProfile } from "../studio-project-format-catalog";
 import type { StudioWorkspaceMode } from "../studio-project-definition";
@@ -76,7 +78,6 @@ const AI_ACTION_TOOL: Readonly<Record<string, "배경" | "캐릭터" | "구도" 
   "rough-to-line": "캐릭터",
   "pose-reference": "캐릭터",
   colorize: "팔레트",
-  "lighting-pass": "팔레트",
   "cover-layout": "구도",
   "promo-variants": "구도",
   "copy-suggest": "대사",
@@ -90,7 +91,6 @@ const AI_ACTION_TOOL: Readonly<Record<string, "배경" | "캐릭터" | "구도" 
   "shot-duration": "구도",
   "pose-from-text": "캐릭터",
   "composition-suggest": "구도",
-  "lighting-preset": "팔레트",
   "scene-layout": "구도",
   "panel-to-motion": "구도",
   "auto-keyframe": "구도",
@@ -110,6 +110,9 @@ const LAYER_EDIT_ACTIONS: Readonly<Record<string, StudioFreeLayerEditMode>> = {
   "inpaint-selection": "fill",
   "expand-image": "expand",
 };
+
+/** 그림 레이어 "자동 명암"을 AI 입체로 여는 액션(예전에는 색 조합 추천 팔레트 탭을 열었다, REA 9회차). */
+const SHADING_ACTIONS: ReadonlySet<string> = new Set(["lighting-pass", "lighting-preset"]);
 
 type StudioLocalizedLabel = Readonly<{ ko: string; en: string }>;
 
@@ -385,6 +388,12 @@ export function StudioModeExperienceBoundary({
                     key={actionId}
                     type="button"
                     onClick={() => {
+                      if (SHADING_ACTIONS.has(actionId)) {
+                        const routed = requestStudioShadingAssistOpen("depth");
+                        const [noticeKey, noticeKo] = studioShadingAssistRouteNoticeKey(routed.outcome);
+                        setNotice(t(noticeKey, { reason: routed.reason ?? "" }, noticeKo));
+                        return;
+                      }
                       const layerEditMode = LAYER_EDIT_ACTIONS[actionId];
                       if (layerEditMode) {
                         const routed = requestStudioFreeLayerEdit(layerEditMode);

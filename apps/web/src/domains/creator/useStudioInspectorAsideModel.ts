@@ -18,6 +18,12 @@ import {
   type StudioRasterToolAvailabilityContext,
 } from "./render/studio-raster-tool-availability";
 import { localizeStudioInspectorRasterPolicy } from "./render/studio-raster-tool-reason-localization";
+import {
+  isStudioShadingAssistOpenDetail,
+  resolveStudioShadingAssistOpenRequest,
+  STUDIO_SHADING_ASSIST_OPEN_EVENT,
+  STUDIO_SHADING_ASSIST_TARGET_COPY,
+} from "./shading/studio-shading-assist-open-request";
 import { CANVAS_W } from "./studio-assets";
 import { BRUSH_PRESETS } from "./studio-brush";
 import { isCropRectNoop } from "./studio-crop";
@@ -548,6 +554,26 @@ export function useStudioInspectorAsideModel(
     window.addEventListener(STUDIO_FREE_LAYER_EDIT_OPEN_EVENT, openFreeLayerEdit);
     return () => window.removeEventListener(STUDIO_FREE_LAYER_EDIT_OPEN_EVENT, openFreeLayerEdit);
   }, [selected, masterEditMode, groups, activeSurfaceReviewLocked, collaborationDocumentLocked, selectedWorkAssetDestructiveEditReason, inspectorDrawing, visibleRightPanelOpen, inspectorLayout, changeInspectorLayout, setRightPanelOpen, setTool, t]);
+
+  // 같은 열기 요청 패턴으로 "자동 명암"을 AI 입체로 연다(REA 9회차). 보정 패널이 그려질 때만(filter 사용 가능) 열었다고 답한다.
+  const shadingFilterAvailable = rasterAvailability("filter").entry.enabled;
+  useEffect(() => {
+    const openShadingAssist = (event: Event) => {
+      const detail = event instanceof CustomEvent ? event.detail : null;
+      if (!isStudioShadingAssistOpenDetail(detail)) return;
+      const decision = resolveStudioShadingAssistOpenRequest({
+        selected, masterEditMode, groups, reviewLocked: activeSurfaceReviewLocked, collaborationLocked: collaborationDocumentLocked,
+        filterAvailable: shadingFilterAvailable, drawing: inspectorDrawing, panelOpen: visibleRightPanelOpen, layout: inspectorLayout,
+      });
+      detail.outcome = decision.outcome;
+      if (decision.code) detail.reason = t(...STUDIO_SHADING_ASSIST_TARGET_COPY[decision.code]);
+      if (decision.effects.selectTool) setTool("select");
+      if (decision.effects.openRightPanel) setRightPanelOpen(true);
+      if (decision.effects.layout) changeInspectorLayout(decision.effects.layout);
+    };
+    window.addEventListener(STUDIO_SHADING_ASSIST_OPEN_EVENT, openShadingAssist);
+    return () => window.removeEventListener(STUDIO_SHADING_ASSIST_OPEN_EVENT, openShadingAssist);
+  }, [selected, masterEditMode, groups, activeSurfaceReviewLocked, collaborationDocumentLocked, shadingFilterAvailable, inspectorDrawing, visibleRightPanelOpen, inspectorLayout, changeInspectorLayout, setRightPanelOpen, setTool, t]);
 
   const shouldMountImageInspectorTab = (tab: StudioImageInspectorSection) =>
     activeImageInspectorTab === tab || activatedImageInspectorTabs.has(tab);
