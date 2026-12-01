@@ -70,7 +70,7 @@ export const STUDIO_DCC_FORMAT_MATRIX: readonly StudioFormatEntry[] = [
   { id: "c4d", extensions: [".c4d"], category: "mesh", grade: "X", path: "C4D bridge", priority: "P4", notes: "" },
   { id: "blend", extensions: [".blend"], category: "mesh", grade: "C", path: "Blender exporter bridge", priority: "P3", notes: "" },
   { id: "skp", extensions: [".skp"], category: "mesh", grade: "B", path: "OpenSKP JS parser in a Worker -> normalized GLB (browser-direct)", priority: "P3", notes: "partial: SketchUp 2013+, <=256MiB desktop / 32MiB mobile, 90s limit; static geometry only (no scenes/camera/animation); hidden components/tags may be included; unit confirm UI; unofficial parser (not Trimble)" },
-  { id: "clip", extensions: [".clip"], category: "document", grade: "X", path: "not reverse-engineered", priority: "P5", notes: "export via CSP" },
+  { id: "clip", extensions: [".clip"], category: "document", grade: "B", path: "studio-format-gateway chunked-sqlite + sqlite-wasm", priority: "P2", notes: "partial: raster/vector/text/adjustment/fill editable; effects, 3D/material, keyframes as rendered image; original file not retained" },
   { id: "ztl", extensions: [".ztl"], category: "mesh", grade: "X", path: "ZBrush bridge", priority: "P4", notes: "" },
   { id: "hip", extensions: [".hip"], category: "mesh", grade: "X", path: "Houdini bridge", priority: "P4", notes: "" },
   { id: "sldprt", extensions: [".sldprt", ".sldasm"], category: "cad", grade: "C", path: "OCCT SolidWorks-grade feature parity (not proprietary binary)", priority: "P3", notes: "extrude/revolve/boolean/fillet/chamfer/loft via opencascade.js; .sldprt binary still native bridge" },

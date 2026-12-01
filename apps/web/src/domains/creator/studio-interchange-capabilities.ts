@@ -7,6 +7,8 @@
  * codec. It is kept separate from `available` so product copy never promises a button that does
  * not exist yet.
  */
+import { STUDIO_CLIP_INTERCHANGE_CAPABILITY_DEFINITION } from "./studio-interchange-capability-clip";
+
 export type StudioInterchangeCategory =
   | "3d"
   | "animation"
@@ -175,7 +177,7 @@ export interface StudioInterchangeCapability {
 
 const MiB = 1024 * 1024;
 
-type StudioInterchangeCapabilityDefinition =
+export type StudioInterchangeCapabilityDefinition =
   Omit<
     StudioInterchangeCapability,
     | "conformance"
@@ -1191,13 +1193,11 @@ const STUDIO_INTERCHANGE_CAPABILITY_DEFINITIONS: readonly StudioInterchangeCapab
     notes: ["VRM 파일 업로드와 포즈·표정·소품 결합을 지원합니다."],
     recommendedBridge: ["VRM 제작/재내보내기는 VRoid Studio 또는 Blender 사용"],
   },
-  ...([
-    ["clip", "CLIP STUDIO FORMAT", [".clip"], ["PSD", "PNG", "SVG"]],
-    ["ai", "Adobe Illustrator", [".ai"], ["SVG", "PDF", "PSD", "PNG"]],
-  ] as const).map(([id, label, extensions, bridge]): StudioInterchangeCapabilityDefinition => ({
-    id,
-    label,
-    extensions,
+  STUDIO_CLIP_INTERCHANGE_CAPABILITY_DEFINITION,
+  {
+    id: "ai",
+    label: "Adobe Illustrator",
+    extensions: [".ai"],
     mime: ["application/octet-stream"],
     category: "document",
     import: "unsupported",
@@ -1208,9 +1208,9 @@ const STUDIO_INTERCHANGE_CAPABILITY_DEFINITIONS: readonly StudioInterchangeCapab
     sizeBudget: {},
     status: "bridge-only",
     notes: ["직접 호환을 지원한다고 표시하지 않습니다."],
-    recommendedBridge: bridge,
+    recommendedBridge: ["SVG", "PDF", "PSD", "PNG"],
     proprietary: true,
-  })),
+  },
   ...([
     ["sut", "CLIP STUDIO brush", [".sut"]],
     ["sutg", "CLIP STUDIO brush group", [".sutg"]],
