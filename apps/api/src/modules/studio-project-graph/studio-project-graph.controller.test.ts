@@ -13,7 +13,10 @@ import {
   requireStudioIdempotencyKey,
   StudioProjectGraphController,
 } from "./studio-project-graph.controller";
-import { CreateStudioArtifactDto } from "./studio-project-graph.dto";
+import {
+  CreateStudioArtifactDto,
+  StudioRevisionConflictQueryDto,
+} from "./studio-project-graph.dto";
 import { StudioProjectGraphService } from "./studio-project-graph.service";
 
 const HASH = "a".repeat(64);
@@ -22,11 +25,13 @@ const service = {
   commitRevision: vi.fn(),
   createArtifact: vi.fn(),
   createCompatibilityReport: vi.fn(),
+  createConflictCopy: vi.fn(),
   createProject: vi.fn(),
   createReview: vi.fn(),
   createReviewComment: vi.fn(),
   decideReview: vi.fn(),
   getReview: vi.fn(),
+  getRevisionConflict: vi.fn(),
   listCompatibilityReports: vi.fn(),
   listReviews: vi.fn(),
   reopenReviewComment: vi.fn(),
@@ -225,5 +230,102 @@ describe("Studio ProjectGraph request contracts", () => {
       "editor-1",
       "comment-1",
     );
+  });
+
+  it("validates conflict detail query parameters", () => {
+    const pipe = new ZodValidationPipe(StudioRevisionConflictQueryDto);
+    const query = {
+      baseRevisionId: "revision-base",
+      currentRevisionId: "revision-current",
+    };
+    expect(pipe.transform(
+      query,
+      { type: "query", metatype: undefined, data: undefined },
+    )).toEqual(query);
+    expect(() => pipe.transform(
+      { currentRevisionId: "revision-current" },
+      { type: "query", metatype: undefined, data: undefined },
+    )).toThrow(BadRequestException);
+    expect(() => pipe.transform(
+      { ...query, unexpected: true },
+      { type: "query", metatype: undefined, data: undefined },
+    )).toThrow(BadRequestException);
+  });
+
+  it("forwards conflict detail reads and conflict copies with exact arguments", async () => {
+    service.getRevisionConflict.mockResolvedValue({
+      artifactId: "artifact-1",
+      headRevisionId: "revision-current",
+      base: { revisionId: "revision-base" },
+      current: { revisionId: "revision-current" },
+      changesSinceBase: [],
+    });
+    service.createConflictCopy.mockResolvedValue({
+      artifactId: "artifact-1",
+      revisionId: "revision-copy",
+      headRevisionId: "revision-current",
+      conflictCopyId: "revision-copy",
+      replayed: false,
+    });
+    const copyInput = {
+      revisionId: "revision-copy",
+      kind: "checkpoint" as const,
+      parentIds: ["revision-base"],
+      rootGraphHash: HASH,
+      blobRefs: [],
+      deviceId: "device-1",
+      createdAt: "2026-12-01T08:30:00.000Z",
+      message: "충돌한 내 작업",
+      conflictedHeadRevisionId: "revision-current",
+      command: {
+        id: "command-1",
+        type: "document.page.update",
+        scope: { projectId: "project-1" },
+        payloadHash: HASH,
+        issuedAt: "2026-12-01T08:30:00.000Z",
+        patches: [],
+        inversePatches: [],
+        invalidations: [],
+      },
+    };
+
+    await expect(controller().getRevisionConflict(
+      { artifactId: "artifact-1" },
+      { baseRevisionId: "revision-base", currentRevisionId: "revision-current" },
+      "editor-1",
+    )).resolves.toMatchObject({ headRevisionId: "revision-current" });
+    await expect(controller().createConflictCopy(
+      { artifactId: "artifact-1" },
+      copyInput,
+      "conflict-copy-1",
+      "editor-1",
+    )).resolves.toMatchObject({ conflictCopyId: "revision-copy" });
+
+    expect(service.getRevisionConflict).toHaveBeenCalledWith(
+      "editor-1",
+      "artifact-1",
+      "revision-base",
+      "revision-current",
+    );
+    expect(service.createConflictCopy).toHaveBeenCalledWith(
+      "editor-1",
+      "artifact-1",
+      "conflict-copy-1",
+      copyInput,
+    );
+  });
+
+  it("rejects unauthenticated conflict reads and copies before reaching the service", () => {
+    expect(() => controller().getRevisionConflict(
+      { artifactId: "artifact-1" },
+      { baseRevisionId: "revision-base", currentRevisionId: "revision-current" },
+    )).toThrow(ForbiddenException);
+    expect(() => controller().createConflictCopy(
+      { artifactId: "artifact-1" },
+      {} as never,
+      "conflict-copy-1",
+    )).toThrow(ForbiddenException);
+    expect(service.getRevisionConflict).not.toHaveBeenCalled();
+    expect(service.createConflictCopy).not.toHaveBeenCalled();
   });
 });
