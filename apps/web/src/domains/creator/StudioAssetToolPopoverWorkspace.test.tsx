@@ -214,7 +214,7 @@ describe("StudioAssetToolPopoverWorkspace", () => {
     fireEvent.click(controls.getByRole("button", { name: "통합 탐색" }));
     expect(controls.getByRole("searchbox", { name: "소재 통합 검색" })).toBeTruthy();
     expect(controls.getByRole("button", { name: "통합 탐색" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.queryByRole("button", { name: "에셋 탭" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "소재 탭" })).toBeNull();
   });
 
   it("routes backgrounds through the existing background inserter", async () => {

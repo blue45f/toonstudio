@@ -68,7 +68,7 @@ export type StudioCharacterShaperProps = StudioVrmPoserProps & {
 
 /**
  * 스튜디오 안에서 캐릭터 셰이퍼를 여는 표면. 렌더 실패는 [StudioSurfaceErrorBoundary]가 받아
- * 원고와 편집 기록을 그대로 둔 채 "계속 열 수 없습니다" 안내와 다시 시도·닫기를 보인다.
+ * 원고와 편집 기록을 그대로 둔 채 "계속 열 수 없어요" 안내와 다시 시도·닫기를 보인다.
  * 경계는 열림 여부와 상관없이 항상 같은 자리에 있어(트리 모양 불변) 닫혔다 다시 열어도 런타임 상태가 남는다.
  */
 export function StudioCharacterShaper({ recoverFromRenderFailure = true, ...props }: StudioCharacterShaperProps) {

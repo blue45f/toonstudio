@@ -872,7 +872,7 @@ async function runMode(
     // the touch-hold hint coach can intercept a synthetic hover+click.
     const assetTrigger = page
       .locator('[data-studio-tool-belt="true"] button[aria-haspopup="menu"]')
-      .filter({ hasText: "템플릿·에셋", visible: true });
+      .filter({ hasText: "템플릿·소재", visible: true });
     if (await assetTrigger.count() > 0) {
       menus.push(await probeMenuWithinViewport(
         page,
