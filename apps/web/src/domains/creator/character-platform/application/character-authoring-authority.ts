@@ -231,6 +231,12 @@ function mergeRecordDelta<T>(
   return merged;
 }
 
+/** 의상 부위 색(G09)은 선택 필드다 — 값이 없으면 키를 남기지 않는다. */
+function withGarments(look: CharacterDocumentV3["look"], garments: CharacterDocumentV3["look"]["garments"]): CharacterDocumentV3["look"] {
+  const { garments: _previous, ...rest } = look;
+  return garments ? { ...rest, garments } : rest;
+}
+
 function mergeProjectionDelta(
   current: CharacterDocumentV3,
   previous: CharacterDocumentV3,
@@ -257,7 +263,8 @@ function mergeProjectionDelta(
       handPose: mergeRecordDelta(current.recipe.handPose, previous.recipe.handPose, next.recipe.handPose),
     },
     deformation: { layers: deformation },
-    look: { ...current.look, colors: mergeRecordDelta(current.look.colors, previous.look.colors, next.look.colors) },
+    look: withGarments({ ...current.look, colors: mergeRecordDelta(current.look.colors, previous.look.colors, next.look.colors) },
+      changed(previous.look.garments, next.look.garments, current.look.garments)),
     expression: changed(previous.expression, next.expression, current.expression),
     pose: {
       ...(poseChanged ? next.pose : current.pose),
@@ -336,6 +343,7 @@ function mergeCompatibilityProjection(
     look: {
       colors: projection.look.colors,
       materialOverrides: document.look.materialOverrides,
+      ...(projection.look.garments ? { garments: projection.look.garments } : {}),
     },
     expression: projection.expression,
     pose: projection.pose,

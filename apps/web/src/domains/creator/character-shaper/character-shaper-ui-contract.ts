@@ -1,3 +1,4 @@
+import type { CharacterGarmentLookV3 } from "../contracts/character-document-v3/character-garment-look";
 import type { StudioLtInsertLayers } from "../lt-convert/studio-lt-raster-output";
 /**
  * Character Shaper — UI/binding contract shared by the shell, the panels, and the host binding.
@@ -99,6 +100,8 @@ export interface CharacterShaperBinding {
   commitSemanticMorphs(morphs: CharacterHostSnapshot["semanticMorphs"], label: string): void;
   commitHairParams(hair: Record<string, unknown>, label: string): void;
   commitColor(target: keyof CharacterRecipe["colors"], color: string | null): void;
+  /** G09: 의상 부위별 색 · 무늬를 저작 문서 한 단계로 확정한다(문서 권한 모드). 없으면 편집기가 호스트를 바로 바꾼다. */
+  commitGarmentLook?(garments: CharacterGarmentLookV3 | undefined, label: string): { readonly ok: boolean; readonly reason: string | null };
   /**
    * Shaper-grade pure session twin (recommend / photo pose / mirror / save).
    * Optional so lightweight test harnesses stay small; production binding always provides these.

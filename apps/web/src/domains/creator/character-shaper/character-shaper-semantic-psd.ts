@@ -49,6 +49,8 @@ import {
 } from "./character-shaper-cooperative-raster";
 import { CHARACTER_INK_HEX, isEmptyPass } from "./character-shaper-image-math";
 import { isolateCharacterMask } from "./character-shaper-mask-scope";
+import { captureCharacterGarmentRegionPass, collectCharacterGarmentRegionGroups } from "./character-psd-garment-region-capture";
+import type { CharacterGarmentRegionLegendEntry } from "./character-psd-garment-regions";
 import {
   characterMaterialsOf,
   collectCharacterLineSources,
@@ -131,6 +133,8 @@ export interface CharacterSemanticCaptureResult {
    * them, or — when the model draws none — edges extracted from the flat colours.
    */
   readonly lineSource: "outline" | "extracted";
+  /** G09: legend of the `garment-regions` pass (absent when no flat splits into garment regions). */
+  readonly garmentRegions?: readonly CharacterGarmentRegionLegendEntry[];
 }
 
 export interface ExportCharacterSemanticPsdInput
@@ -719,8 +723,19 @@ export async function captureCharacterSemanticPasses(
     );
   }
 
+  // G09: 상의 · 하의 · 신발 밑색을 의상 부위로 나눌 번호 패스. 부위 마스크도 위와 같은 격리 렌더다.
+  const regionGroups = collectCharacterGarmentRegionGroups(vrm, input.garmentRoots ?? []);
+  const regions = await captureCharacterGarmentRegionPass(regionGroups, width * height, async (keep) => {
+    await yieldCharacterRasterWork({ signal, assertCurrent: input.assertCurrent });
+    const isolated = await render("garment-regions", () => stackRestores(() => hideCharacterLines(lines),
+      () => isolateCharacterMask(index.meshes, keep)));
+    return alphaOnlyCooperatively(isolated, rasterOptions("garment-regions"));
+  });
+  if (regions) passes.push({ id: "garment-regions", width, height, rgba: regions.rgba });
+
   assertCurrent();
-  return { passes, skipped, lineSource: lines.outlines.length > 0 ? "outline" : "extracted" };
+  return { passes, skipped, lineSource: lines.outlines.length > 0 ? "outline" : "extracted",
+    ...(regions ? { garmentRegions: regions.legend } : {}) };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -732,7 +747,7 @@ export async function exportCharacterSemanticPsd(
   input: ExportCharacterSemanticPsdInput,
   dependencies: CharacterSemanticCaptureDependencies & { readonly assemblePsd?: typeof assembleCharacterPsdInWorker } = DEFAULT_DEPENDENCIES,
 ): Promise<CharacterSemanticPsdResult> {
-  const { passes, skipped, lineSource } = await captureCharacterSemanticPasses(input, dependencies);
+  const { passes, skipped, lineSource, garmentRegions } = await captureCharacterSemanticPasses(input, dependencies);
   if (input.signal?.aborted) throw abortError();
   input.assertCurrent?.();
   validateCharacterPsdPasses(passes, skipped, input.title);
@@ -743,6 +758,7 @@ export async function exportCharacterSemanticPsd(
     title: input.title, signal: input.signal, timeoutMs: input.timeoutMs,
     ...(input.createHairLayer !== undefined ? { createHairLayer: input.createHairLayer } : {}),
     extractedLines: lineSource === "extracted",
+    ...(garmentRegions ? { garmentRegions } : {}),
     // Only the native capture dependency creates storage owned exclusively by this export.
     ownership: dependencies === DEFAULT_DEPENDENCIES ? "transfer" : "copy",
   });

@@ -8,7 +8,9 @@
 //  - 사이징은 모델별 골격 실측 치수(WardrobeMetrics)로 계산 → 어떤 VRM에도 자동 핏.
 //  - 부착 본은 VRM 필수 humanoid 본만 사용(spine/hips/팔다리/발) — chest·neck 등 옵셔널 본 미의존.
 
+import { sanitizeGarmentRegionStyles, withoutGarmentImagePatterns, type GarmentColorRegionId, type GarmentRegionStyles } from "../contracts/character-document-v3/character-garment-look";
 import { cutStudioVrmBlazerPanels } from "./studio-vrm-blazer-cut";
+import { declareGarmentColorRegions } from "./studio-vrm-wardrobe-region-declarations";
 import {
   sampleBodySilhouette,
   sanitizeBodySilhouette,
@@ -177,9 +179,7 @@ export function mergeWardrobeCostumeVisibility(
   meshes: readonly { key: string; slot: CostumeSlot }[],
   autoHide: boolean,
 ): CostumeState {
-  if (!autoHide) {
-    return { hidden: [...costume.hidden], recolor: { ...costume.recolor } };
-  }
+  if (!autoHide) return { ...costume, hidden: [...costume.hidden], recolor: { ...costume.recolor } };
 
   const hiddenSlots = new Set<CostumeSlot>();
   for (const slot of WARDROBE_SLOTS) {
@@ -193,10 +193,7 @@ export function mergeWardrobeCostumeVisibility(
     .filter((mesh) => hiddenSlots.has(mesh.slot))
     .map((mesh) => mesh.key);
 
-  return {
-    hidden: Array.from(new Set([...costume.hidden, ...wardrobeMeshKeys])),
-    recolor: { ...costume.recolor },
-  };
+  return { ...costume, hidden: Array.from(new Set([...costume.hidden, ...wardrobeMeshKeys])), recolor: { ...costume.recolor } };
 }
 
 /* ── 골격 실측 치수 ──────────────────────────────────────────────────── */
@@ -478,9 +475,7 @@ export interface WardrobeOptions {
   autoHideOriginal: boolean;
 }
 
-export const DEFAULT_WARDROBE_OPTIONS: Readonly<WardrobeOptions> = Object.freeze({
-  autoHideOriginal: true,
-});
+export const DEFAULT_WARDROBE_OPTIONS: Readonly<WardrobeOptions> = Object.freeze({ autoHideOriginal: true });
 
 export interface WardrobeEquip {
   itemId: string;
@@ -490,6 +485,8 @@ export interface WardrobeEquip {
   /** Auto keeps the rendered shell outside the body and lower garment layers without mutating fit. */
   fitMode: WardrobeFitMode;
   fabricId: WardrobeFabricId;
+  /** G09 장착 v2: 부위별 색 · 무늬. 없으면(v1 문서) 모든 영역이 `color`(조각의 디자인색은 그대로)를 따른다. */
+  regions?: GarmentRegionStyles;
 }
 
 export type WardrobeState = Partial<Record<WardrobeSlot, WardrobeEquip>>;
@@ -522,6 +519,7 @@ function normalizeWardrobeEquip(slot: WardrobeSlot, raw: unknown): WardrobeEquip
   const entry = raw as Partial<Record<keyof WardrobeEquip, unknown>>;
   const def = wardrobeItemById(String(entry.itemId ?? ""));
   if (!def || def.slot !== slot) return null;
+  const regions = sanitizeGarmentRegionStyles(entry.regions);
   return {
     itemId: def.id,
     color: normalizeHex(entry.color, def.defaultColor),
@@ -530,6 +528,7 @@ function normalizeWardrobeEquip(slot: WardrobeSlot, raw: unknown): WardrobeEquip
     fabricId: typeof entry.fabricId === "string" && wardrobeFabricById(entry.fabricId)
       ? entry.fabricId as WardrobeFabricId
       : def.defaultFabricId,
+    ...(regions ? { regions } : {}),
   };
 }
 
@@ -584,9 +583,7 @@ export function parseWardrobeDocument(raw: unknown): ParsedWardrobeDocument {
 }
 
 /** 임의 입력(저장 문서)을 안전한 장착 상태로 정규화한다. 슬롯-아이템 불일치·미지의 아이템은 버린다. */
-export function parseWardrobe(raw: unknown): WardrobeState {
-  return parseWardrobeDocument(raw).slots;
-}
+export function parseWardrobe(raw: unknown): WardrobeState { return parseWardrobeDocument(raw).slots; }
 
 export function serializeWardrobe(
   state: WardrobeState,
@@ -596,7 +593,7 @@ export function serializeWardrobe(
   for (const slot of WARDROBE_SLOTS) {
     const equip = normalizeWardrobeEquip(slot, state[slot]);
     if (!equip) continue;
-    slots[slot] = { ...equip };
+    slots[slot] = withoutGarmentImagePatterns(equip); // 이미지 무늬는 장면 문서에 싣지 않는다(저작 문서 · 프로젝트 파일에만).
   }
   normalizeWardrobeSlotOccupancy(slots);
   const count = WARDROBE_SLOTS.reduce((total, slot) => total + (slots[slot] ? 1 : 0), 0);
@@ -801,6 +798,8 @@ export interface GarmentPart {
   squash?: Vec3;
   /** 파츠 색 오버라이드(hex). 생략 시 아이템 색. */
   color?: string;
+  /** G09 색 영역(몸판 · 깃 · 단추 …). `buildGarmentParts` 가 모든 조각에 선언한다. */
+  colorRegion?: GarmentColorRegionId;
   roughness?: number;
   metalness?: number;
 }
@@ -1779,5 +1778,5 @@ export function buildGarmentParts(itemId: string, metricsRaw: WardrobeMetrics, f
   }
 
   if (def.id !== "blazer") parts.push(...shoulderYokes(cut, parts));
-  return parts;
+  return declareGarmentColorRegions(def.id, parts, m.up);
 }

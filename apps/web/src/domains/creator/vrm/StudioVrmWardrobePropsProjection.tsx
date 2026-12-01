@@ -13,17 +13,15 @@ import {
 } from "./studio-vrm-body-silhouette";
 import { harmonizeStudioVrmPropObject } from "./studio-vrm-custom-part-harmonizer";
 import {
-  STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY, applyStudioVrmGarmentMToonStyle,
   attachStudioVrmGarmentOutlineMesh, createStudioVrmGarmentMToonMaterial,
   createStudioVrmGarmentWeaveNormalTexture, disposeStudioVrmGarmentOwnedMatcap,
   sampleStudioVrmBodyMtoonProfile, syncStudioVrmCustomPartToActiveVrm,
-  syncStudioVrmGarmentOutlineColor, type StudioVrmBodyMtoonProfile,
+  type StudioVrmBodyMtoonProfile,
 } from "./studio-vrm-custom-part-material";
 import {
   buildLimbSegmentProfile, projectLimbSample, sanitizeLimbProfiles,
   type LimbProfileSample, type LimbProfiles, type LimbSegmentId, type LimbSide,
 } from "./studio-vrm-limb-profile";
-import { isStudioVrmMtoonMaterial } from "./studio-vrm-mtoon-brand";
 import { PHYSICS_PREVIEW_MAX_DELTA } from "./studio-vrm-physics";
 import { refineVrmGripFingerWrap } from "./studio-vrm-poser-utils";
 import {
@@ -55,6 +53,7 @@ import {
   type StudioVrmSkinnedGarmentReceipt,
 } from "./studio-vrm-skinned-garment";
 import { createStudioVrmSurfaceVertexSampler } from "./studio-vrm-surface-vertex-sampler";
+import { useStudioVrmGarmentRegionMaterials } from "./useStudioVrmGarmentRegionMaterials";
 import {
   buildGarmentParts,
   sanitizeWardrobeMetrics,
@@ -1060,16 +1059,6 @@ function createGarmentMaterial(
   return createStudioVrmGarmentMToonMaterial(part, itemColor, fabricId, weaveTexture, profile);
 }
 
-function applyGarmentMaterialStyle(
-  material: MToonMaterial,
-  part: GarmentPart,
-  itemColor: string,
-  fabricId: WardrobeEquip["fabricId"],
-  weaveTexture: THREE.DataTexture | null,
-) {
-  applyStudioVrmGarmentMToonStyle(material, part, itemColor, fabricId, weaveTexture);
-}
-
 function disposeGarmentMaterials(materials: readonly THREE.Material[]) {
   const textures = new Set<THREE.Texture>();
   for (const material of materials) {
@@ -1331,47 +1320,8 @@ function StudioVrmSelectedWardrobeAttachment({
     return () => onAttachmentStatus(slot, equip.itemId, "detached");
   }, [equip.itemId, onAttachmentStatus, renderable.complete, slot]);
 
-  // 색상·원단만 바뀔 때 geometry/Skeleton을 다시 만들면 현재 포즈가 새 bind pose가 된다.
-  // 재질만 제자리에서 갱신해 포즈·핏·스키닝 표면을 그대로 유지한다.
-  useLayoutEffect(() => {
-    const materials = new Set<MToonMaterial>();
-    for (const entry of entries) {
-      entry.object.traverse((object) => {
-        const mesh = object as THREE.Mesh;
-        if (!mesh.isMesh || mesh.userData[STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY] === true) return;
-        const meshMaterials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-        for (const material of meshMaterials) {
-          const mtoon = material as MToonMaterial;
-          if (isStudioVrmMtoonMaterial(mtoon) && mtoon.isOutline !== true) materials.add(mtoon);
-        }
-      });
-    }
-    if (materials.size === 0) return;
-
-    const fabricChanged = [...materials].some(
-      (material) => material.userData.studioVrmGarmentFabricId !== equip.fabricId,
-    );
-    const replacementWeave = fabricChanged ? createGarmentWeaveTexture(equip.fabricId) : null;
-    const retiredTextures = new Set<THREE.Texture>();
-    let replacementUsed = false;
-
-    for (const material of materials) {
-      const part = material.userData.studioVrmGarmentPart as GarmentPart | undefined;
-      if (!part) continue;
-      const previousWeave = material.normalMap;
-      const nextWeave = fabricChanged ? replacementWeave : previousWeave as THREE.DataTexture | null;
-      applyGarmentMaterialStyle(material, part, equip.color, equip.fabricId, nextWeave);
-      if (replacementWeave && material.normalMap === replacementWeave) replacementUsed = true;
-      if (previousWeave && previousWeave !== material.normalMap) retiredTextures.add(previousWeave);
-    }
-    const primary = [...materials][0];
-    if (primary) {
-      for (const entry of entries) syncStudioVrmGarmentOutlineColor(entry.object, primary);
-    }
-
-    retiredTextures.forEach((texture) => texture.dispose());
-    if (replacementWeave && !replacementUsed) replacementWeave.dispose();
-  }, [entries, equip.color, equip.fabricId]);
+  // 색상·원단·부위별 색·무늬만 바뀔 때는 재질만 제자리에서 갱신한다(포즈·핏·스키닝 표면 유지).
+  useStudioVrmGarmentRegionMaterials(entries, equip);
 
   // GPU 버퍼 정리 — StrictMode의 setup→cleanup→setup에서는 같은 object 폐기를 취소하고,
   // 실제 아이템/색/핏 교체나 언마운트에서만 다음 microtask에 해제한다.

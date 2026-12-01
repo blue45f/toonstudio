@@ -117,6 +117,13 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
     commitSemanticMorphs: (morphs, label) => precision([{ kind: "semantic-morph", morphs }], label),
     commitHairParams: (hair, label) => precision([{ kind: "forge-hair", hair }], label),
     commitColor: (target, color) => precision([], `색상: ${target}`, { [target]: color }),
+    commitGarmentLook: (garments, label) => {
+      if (busyReason || authoring.authority.getSnapshot().previewDocument) return { ok: false, reason: busyReason ?? "미리보기를 적용하거나 취소해 주세요." };
+      const current = authoring.authority.getSnapshot().document;
+      const { garments: _previous, ...look } = current.look;
+      const receipt = dispatchTarget({ ...current, look: garments ? { ...look, garments } : look }, label);
+      return { ok: receipt.status === "applied" || receipt.status === "noop", reason: receipt.status === "applied" || receipt.status === "noop" ? null : receipt.reason };
+    },
     applyGradeRecommend: (image) => {
       if (busyReason || authoring.authority.getSnapshot().previewDocument) return { ok: false, reason: busyReason ?? "미리보기를 적용하거나 취소해 주세요." };
       const current = authoring.authority.getSnapshot().document;

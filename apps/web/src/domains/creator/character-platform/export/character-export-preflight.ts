@@ -104,6 +104,7 @@ const PASS_LABELS: Readonly<Record<CharacterSemanticPassId, string>> = Object.fr
   "mask-bottom": "하의",
   "mask-shoes": "신발",
   "mask-accessory": "액세서리",
+  "garment-regions": "의상 부위",
 });
 
 const PSD_PASS_ORDER: readonly CharacterSemanticPassId[] = Object.freeze([
