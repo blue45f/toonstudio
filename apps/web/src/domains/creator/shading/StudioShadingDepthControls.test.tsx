@@ -62,7 +62,9 @@ describe("자동 명암 형태 읽기 컨트롤", () => {
     renderControls(depth);
     expect(screen.getByText(/그림은 기기를 떠나지 않아요/u).textContent).toContain("처음 한 번 모델 약 19.1MB를 내려받아요.");
     expect(screen.getByText(/눈·머리카락 같은 세부는 틀릴 수 있어요/u)).toBeTruthy();
-    expect(screen.getByText(/선화와 밑색을 합친 사본/u)).toBeTruthy();
+    // REA 10: 근거가 약했던 "합친 사본" 안내 대신 실제 기능인 "선화 참조"를 가리킨다.
+    expect(screen.getByText(/위 '선화 참조'에서 골라 주세요\. 합칠 필요는 없어요\./u)).toBeTruthy();
+    expect(screen.queryByText(/합친 사본/u)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "형태 읽기" }));
     expect(depth.start).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "AI 없이 실루엣 입체로 보기" }));

@@ -22,6 +22,9 @@
  *    실루엣 팽창, Y 위 법선)를 받아 t = 0.5 + 0.5·(N·L)로 음영을 정한다. 경계 50이 명암 경계선(N·L = 0)이다.
  *  - (REA 9회차) lightLayer: 림·하이라이트를 미리보기 대신 빛 버퍼(light, 스크린 레이어용)에 쓴다. 알파는 원본
  *    알파로 미리 잘려 있다. 끄면 예전처럼 미리보기에 림을 섞는다(호환).
+ *  - (REA 10회차) 선 벽(lineWalls): 실루엣 모델에서 참조 선화의 선을 투명처럼 다뤄 선으로 나뉜 부위마다 거리 필드를
+ *    따로 만들고, 바깥 실루엣 들어올림과 세기 β로 섞는다. 림도 부위 테두리에 생긴다. 선 벽이 없거나 β = 0이면 예전과
+ *    바이트까지 같다. 입력 data는 바꾸지 않는다.
  *
  * 광원 방위각 규약(화면 공간): 0°=위쪽 광원, 시계 방향 증가(90°=오른쪽,
  * 180°=아래쪽, 270°=왼쪽). 3D용 studio-light-shadow-gizmo의 구면 규약과
@@ -190,6 +193,37 @@ export function normalizeShadingAssistOptions(
   return normalized;
 }
 
+/**
+ * 참조 선화에서 읽은 선 벽(작업 해상도, 1 = 선). 엔진은 원본 좌표를 비율로 옮겨 가장 가까운 벽 픽셀을 읽는다.
+ * strength β 0..1(기본 0.5)은 부위별 들어올림과 바깥 실루엣 들어올림의 섞기 비율이다.
+ */
+export interface StudioShadingLineWalls {
+  readonly data: Uint8Array;
+  readonly width: number;
+  readonly height: number;
+  readonly strength?: number;
+}
+
+/** 선 벽 세기 β(0..1). 숫자가 아니면 0.5. */
+export function studioShadingLineWallStrength(walls: StudioShadingLineWalls | null | undefined): number {
+  if (!walls) return 0;
+  const value = walls.strength;
+  return typeof value === "number" && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0.5;
+}
+
+/** 선 벽을 width×height 픽셀에 가장 가까운 표본으로 옮긴다(크기가 맞지 않는 벽은 null). */
+export function sampleStudioShadingLineWalls(walls: StudioShadingLineWalls, width: number, height: number): Uint8Array | null {
+  if (walls.width < 1 || walls.height < 1 || walls.data.length < walls.width * walls.height) return null;
+  const out = new Uint8Array(width * height);
+  const columns = new Int32Array(width);
+  for (let x = 0; x < width; x += 1) columns[x] = Math.min(walls.width - 1, Math.floor(((x + 0.5) * walls.width) / width));
+  for (let y = 0; y < height; y += 1) {
+    const row = Math.min(walls.height - 1, Math.floor(((y + 0.5) * walls.height) / height)) * walls.width;
+    for (let x = 0; x < width; x += 1) out[y * width + x] = walls.data[row + columns[x]] ? 1 : 0;
+  }
+  return out;
+}
+
 /** 방위각(화면 공간) → 광원이 위치한 방향의 단위 벡터 [dx, dy] (y는 아래가 +). */
 export function shadingAssistLightVector(azimuthDeg: number): readonly [number, number] {
   const rad = ((azimuthDeg % 360) * Math.PI) / 180;
@@ -251,11 +285,13 @@ export function sampleShadingNormalField(field: StudioShadingNormalField, x: num
 /**
  * 불투명 실루엣 내부 픽셀마다 가장 가까운 투명 경계(또는 캔버스 외곽)까지의
  * 맨해튼/챔퍼 근사 거리 필드(px, 1 이상)를 2-패스 O(N)으로 계산한다.
+ * blocked(픽셀마다 1 = 벽)를 주면 그 픽셀도 투명처럼 다룬다(REA 10회차 선 벽).
  */
 export function computeOpaqueSilhouetteDistanceField(
   data: Uint8ClampedArray,
   width: number,
   height: number,
+  blocked?: Uint8Array | null,
 ): Float32Array {
   const dist = new Float32Array(width * height);
   const inf = width + height + 1;
@@ -263,7 +299,7 @@ export function computeOpaqueSilhouetteDistanceField(
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const idx = y * width + x;
-      if (data[idx * 4 + 3]! <= 0) {
+      if (data[idx * 4 + 3]! <= 0 || (blocked && blocked[idx])) {
         dist[idx] = 0;
         continue;
       }
@@ -318,6 +354,7 @@ export function buildStudioShadingAssistDraft(
   source: StudioImageDataLike,
   options?: Partial<ShadingAssistOptions> | null,
   geometry?: StudioShadingNormalField | null,
+  lineWalls?: StudioShadingLineWalls | null,
 ): ShadingAssistDraft {
   const opts = normalizeShadingAssistOptions(options);
   const { width, height, data } = source;
@@ -424,6 +461,13 @@ export function buildStudioShadingAssistDraft(
       }
     }
   }
+  // 선 벽(실루엣 모델만): 부위별 거리 필드. 림도 이 거리로 부위 테두리에 생긴다.
+  const partBeta = shadingModel === "spherical-volume" ? studioShadingLineWallStrength(lineWalls) : 0;
+  const blocked = partBeta > 0 && lineWalls ? sampleStudioShadingLineWalls(lineWalls, width, height) : null;
+  const partDist = blocked ? computeOpaqueSilhouetteDistanceField(data, width, height, blocked) : null;
+  let maxPartDist = 1;
+  if (partDist) for (let i = 0; i < partDist.length; i += 1) if (partDist[i] > maxPartDist) maxPartDist = partDist[i];
+  const rimDist = partDist ?? silhouetteDist;
 
   const maskData = new Uint8ClampedArray(width * height * 4);
   const previewData = new Uint8ClampedArray(data); // 원본 복사 — 입력 불변 보장
@@ -459,7 +503,11 @@ export function buildStudioShadingAssistDraft(
       } else if (shadingModel === "spherical-volume" && silhouetteDist) {
         const distNorm = Math.min(1, silhouetteDist[pixelIndex] / Math.max(1, maxSilhouetteDist));
         // 구면 볼륨 보정: 중심부는 볼록하게 빛을 더 받고 외곽 실루엣으로 갈수록 곡면 감쇠
-        const sphericalLift = Math.sqrt(Math.max(0, 1 - (1 - distNorm) * (1 - distNorm))) * 0.22;
+        let sphericalLift = Math.sqrt(Math.max(0, 1 - (1 - distNorm) * (1 - distNorm))) * 0.22;
+        if (partDist) {
+          const partNorm = Math.min(1, partDist[pixelIndex] / maxPartDist);
+          sphericalLift = (1 - partBeta) * sphericalLift + partBeta * Math.sqrt(Math.max(0, 1 - (1 - partNorm) * (1 - partNorm))) * 0.22;
+        }
         t = Math.min(1, Math.max(0, t * 0.82 + sphericalLift));
       }
 
@@ -486,8 +534,8 @@ export function buildStudioShadingAssistDraft(
       }
 
       // 광원을 향한 실루엣 외곽 림라이트(평면·실루엣 모델)
-      if (shadingModel !== "depth" && rimStrength01 > 0 && silhouetteDist) {
-        const d = silhouetteDist[pixelIndex];
+      if (shadingModel !== "depth" && rimStrength01 > 0 && rimDist) {
+        const d = rimDist[pixelIndex];
         if (d > 0 && d <= rimWidthPx && t >= 0.55) {
           const rimFalloff = 1 - (d - 1) / Math.max(1, rimWidthPx);
           const rimAlpha = Math.min(1, rimFalloff * rimStrength01 * ((t - 0.5) * 2));

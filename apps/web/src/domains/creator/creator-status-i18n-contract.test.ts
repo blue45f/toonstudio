@@ -65,6 +65,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
  * 12차 등록 (REA 9 자동 명암 AI 입체, 2026-12-01): shading/StudioShadingDepthControls·StudioShadingPreview·
  * useStudioShadingDepth, ai/StudioAiQueueMovedSkillsNotice 4파일. 표시 정본은 studio.shadingDepth.*
  * (shading/studio-shading-depth-i18n 등록) 키(studio-shading-depth-i18n 계약과 짝).
+ * 13차 등록 (REA 10 자동 명암 선화 참조, 2026-12-01): shading/StudioShadingLineArtControls·useStudioShadingLineArt 2파일.
+ * 표시 정본은 studio.shadingLineArt.* (shading/studio-shading-lineart-i18n 등록) 키(studio-shading-lineart-i18n 계약과 짝).
  * 파일 크기 래칫 기준선 파일 3개(StudioInspectorImageToolsSection·
  * StudioBg3dEditorSidebarExtras·StudioLift3dPage)는 훅 대신
  * StudioPanelLoading의 labelKey/labelFallback 소품으로 키를 경유한다.
@@ -444,6 +446,8 @@ const GUARDED_FILES = [
   "shading/StudioShadingDepthControls.tsx",
   "shading/StudioShadingPreview.tsx",
   "shading/useStudioShadingDepth.ts",
+  "shading/StudioShadingLineArtControls.tsx",
+  "shading/useStudioShadingLineArt.ts",
   "scene-assembly/StudioSceneAssemblyPanel.tsx",
   "spatial/SpatialWebtoonReader.tsx",
   "spatial/SpatialWebtoonReaderLauncher.tsx",

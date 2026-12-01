@@ -10,6 +10,13 @@
  *  5. 매끄럽게: 마스크 정규화 가우스 h_s = G(h·M)/G(M)(박스 세 번 근사), σ = σ₀·max(Ww, Hw)/384.
  *  6. 법선 — 필터 갤러리 노멀 맵(map.normal-map)과 같은 규약: 높이 h_s·S(S = κ·0.104·max(Ww, Hw)), 3×3 소벨, 가장자리
  *     반복, n = normalize(−gx, +gy, Z = 2), Y 위. M 밖은 (0, 0, 1). 미리보기 색은 같은 (n + 1)/2·255 사상이다.
+ *
+ * (REA 10회차) 참조 선화의 선 벽 B(1 = 선)가 있으면:
+ *  - 부위 팽창: P = M ∧ ¬B 안에서 가장 가까운 벽(투명 ∪ 선)까지의 거리로 같은 식의 partInflation을 만든다(dmax는 P 안 99%).
+ *  - 섞기 infl = (1 − β)·inflation + β·partInflation(β = 부위 나누기 세기, 기본 0.5).
+ *  - 매끄럽게: 가우스 대신 벽을 넘지 않는 도메인 변환 재귀 필터(Gastal·Oliveira 2011, RF, 3회). 선 픽셀의 높이는 벽 아닌
+ *    4이웃의 평균이다(선 위 소벨이 절벽이 되지 않게).
+ *  - 벽이 없거나 β = 0이면 예전과 바이트까지 같다.
  */
 import {
   computeOpaqueSilhouetteDistanceField,
@@ -52,7 +59,14 @@ export interface StudioShadingGeometryBase {
   /** 마스크 안 정규화 깊이(깊이가 없으면 null). */
   readonly depth: Float32Array | null;
   readonly inflation: Float32Array;
+  /** 선 벽(1 = 선, 마스크 밖 0). 없으면 null. */
+  readonly barrier: Uint8Array | null;
+  /** 선 벽까지 거리로 만든 부위 팽창(벽이 없으면 null). */
+  readonly partInflation: Float32Array | null;
 }
+
+/** 형태 슬라이더 + 부위 나누기 세기 β(0..1, 선 벽이 있을 때만 쓴다). */
+export type StudioShadingShapeInput = Partial<StudioShadingShape> & { readonly partStrength?: number };
 
 export interface StudioShadingGeometryField extends StudioShadingNormalField {
   readonly mask: Uint8Array;
@@ -119,8 +133,24 @@ export function resampleStudioShadingDepth(depth: StudioShadingDepthMap, width: 
   return out;
 }
 
-/** 슬라이더와 무관한 앞 단계. image는 작업 해상도 RGBA(알파만 쓴다). */
-export function prepareStudioShadingGeometry(image: StudioImageDataLike, depth: StudioShadingDepthMap | null): StudioShadingGeometryBase {
+/** 거리 필드 → √(1 − (1 − min(1, d/dmax))²) 팽창(dmax = 영역 안 99% 백분위, 영역 밖 0). */
+function inflate(distance: Float32Array, region: Uint8Array, inside: number): Float32Array {
+  const dmax = Math.max(1, inside > 0 ? percentile(maskedSorted(distance, region, inside), 0.99) : 1);
+  const out = new Float32Array(region.length);
+  for (let index = 0; index < region.length; index += 1) {
+    if (!region[index]) continue;
+    const r = 1 - Math.min(1, distance[index] / dmax);
+    out[index] = Math.sqrt(Math.max(0, 1 - r * r));
+  }
+  return out;
+}
+
+/** 슬라이더와 무관한 앞 단계. image는 작업 해상도 RGBA(알파만 쓴다). barrier는 같은 크기의 선 벽(1 = 선). */
+export function prepareStudioShadingGeometry(
+  image: StudioImageDataLike,
+  depth: StudioShadingDepthMap | null,
+  barrier: Uint8Array | null = null,
+): StudioShadingGeometryBase {
   const { width, height, data } = image;
   const count = width * height;
   const mask = new Uint8Array(count);
@@ -143,15 +173,31 @@ export function prepareStudioShadingGeometry(image: StudioImageDataLike, depth: 
       normalizedDepth[index] = mask[index] && span > 1e-6 ? clamp((raw[index] - lo) / span, 0, 1) : 0;
     }
   }
-  const distance = computeOpaqueSilhouetteDistanceField(data, width, height);
-  const dmax = Math.max(1, inside > 0 ? percentile(maskedSorted(distance, mask, inside), 0.99) : 1);
-  const inflation = new Float32Array(count);
-  for (let index = 0; index < count; index += 1) {
-    if (!mask[index]) continue;
-    const r = 1 - Math.min(1, distance[index] / dmax);
-    inflation[index] = Math.sqrt(Math.max(0, 1 - r * r));
+  const inflation = inflate(computeOpaqueSilhouetteDistanceField(data, width, height), mask, inside);
+  // 선 벽: 마스크 밖은 버리고, 마스크 안 선 픽셀이 하나도 없으면 벽이 없는 것과 같다.
+  let walls: Uint8Array | null = null;
+  let partInside = 0;
+  if (barrier && barrier.length === count) {
+    walls = new Uint8Array(count);
+    let wallCount = 0;
+    for (let index = 0; index < count; index += 1) {
+      if (!mask[index]) continue;
+      if (barrier[index]) {
+        walls[index] = 1;
+        wallCount += 1;
+      } else {
+        partInside += 1;
+      }
+    }
+    if (wallCount === 0) walls = null;
   }
-  return { width, height, mask, depth: normalizedDepth, inflation };
+  let partInflation: Float32Array | null = null;
+  if (walls) {
+    const region = new Uint8Array(count);
+    for (let index = 0; index < count; index += 1) region[index] = mask[index] && !walls[index] ? 1 : 0;
+    partInflation = inflate(computeOpaqueSilhouetteDistanceField(data, width, height, walls), region, partInside);
+  }
+  return { width, height, mask, depth: normalizedDepth, inflation, barrier: walls, partInflation };
 }
 
 /** 박스 세 번으로 가우스 σ를 근사하는 반경들(Kutskir, "Fastest Gaussian Blur"). */
@@ -222,29 +268,94 @@ export function computeStudioShadingSobelNormals(
   return out;
 }
 
-/** 슬라이더를 적용해 높이·법선을 만든다(설계 7.1절 4~7단계). */
-export function finishStudioShadingGeometry(base: StudioShadingGeometryBase, shapeInput: Partial<StudioShadingShape>): StudioShadingGeometryField {
-  const shape = normalizeStudioShadingShape(shapeInput);
+/**
+ * 벽을 넘지 않는 매끄럽게(도메인 변환 재귀 필터, 3회). 각 회 σ_i = σ·√3·2^(3−i)/√(4³−1), a = exp(−√2/σ_i)로 가로·세로를
+ * 정방향·역방향 한 번씩 훑고, 벽(walls = 1) 픽셀을 지나는 이웃 사이에서는 섞지 않는다. 벽 픽셀 값은 바뀌지 않는다.
+ */
+export function smoothStudioShadingHeightsWithWalls(values: Float32Array, walls: Uint8Array, width: number, height: number, sigma: number): Float32Array {
+  const out = Float32Array.from(values);
+  const iterations = 3;
+  for (let pass = 0; pass < iterations; pass += 1) {
+    const sigmaPass = (sigma * Math.sqrt(3) * 2 ** (iterations - pass - 1)) / Math.sqrt(4 ** iterations - 1);
+    if (!(sigmaPass > 1e-6)) continue;
+    const a = Math.exp(-Math.SQRT2 / sigmaPass);
+    for (let y = 0; y < height; y += 1) {
+      const row = y * width;
+      for (let k = row + 1; k < row + width; k += 1) if (!walls[k] && !walls[k - 1]) out[k] += a * (out[k - 1] - out[k]);
+      for (let k = row + width - 2; k >= row; k -= 1) if (!walls[k] && !walls[k + 1]) out[k] += a * (out[k + 1] - out[k]);
+    }
+    for (let x = 0; x < width; x += 1) {
+      for (let k = x + width; k < width * height; k += width) if (!walls[k] && !walls[k - width]) out[k] += a * (out[k - width] - out[k]);
+      for (let k = x + width * (height - 2); k >= 0; k -= width) if (!walls[k] && !walls[k + width]) out[k] += a * (out[k + width] - out[k]);
+    }
+  }
+  return out;
+}
+
+/** 선 벽이 있을 때의 높이(부위 팽창 섞기·벽 매끄럽게·선 픽셀은 이웃 평균). */
+function wallAwareHeights(base: StudioShadingGeometryBase, shape: StudioShadingShape, beta: number, barrier: Uint8Array, partInflation: Float32Array): Float32Array {
   const { width, height, mask, depth, inflation } = base;
   const count = width * height;
   const rho = depth ? shape.roundness : 1;
   const raw = new Float32Array(count);
-  const weight = new Float32Array(count);
+  const walls = new Uint8Array(count);
+  for (let index = 0; index < count; index += 1) {
+    if (!mask[index] || barrier[index]) walls[index] = 1;
+    if (!mask[index]) continue;
+    const infl = (1 - beta) * inflation[index] + beta * partInflation[index];
+    raw[index] = (1 - rho) * (depth ? depth[index] : 0) + rho * infl;
+  }
+  const smoothed = smoothStudioShadingHeightsWithWalls(raw, walls, width, height, (shape.smoothing * Math.max(width, height)) / 384);
+  const heights = new Float32Array(count);
   for (let index = 0; index < count; index += 1) {
     if (!mask[index]) continue;
-    raw[index] = (1 - rho) * (depth ? depth[index] : 0) + rho * inflation[index];
-    weight[index] = 1;
+    if (!barrier[index]) {
+      heights[index] = clamp(smoothed[index], 0, 1);
+      continue;
+    }
+    const x = index % width;
+    let sum = 0;
+    let n = 0;
+    for (const neighbor of [x > 0 ? index - 1 : -1, x < width - 1 ? index + 1 : -1, index - width, index + width]) {
+      if (neighbor < 0 || neighbor >= count || walls[neighbor]) continue;
+      sum += smoothed[neighbor];
+      n += 1;
+    }
+    heights[index] = clamp(n > 0 ? sum / n : smoothed[index], 0, 1);
   }
-  const sigma = (shape.smoothing * Math.max(width, height)) / 384;
-  const blurredHeight = gaussianBlur(raw, width, height, sigma);
-  const blurredWeight = gaussianBlur(weight, width, height, sigma);
+  return heights;
+}
+
+/** 슬라이더를 적용해 높이·법선을 만든다(설계 7.1절 4~7단계). */
+export function finishStudioShadingGeometry(base: StudioShadingGeometryBase, shapeInput: StudioShadingShapeInput): StudioShadingGeometryField {
+  const shape = normalizeStudioShadingShape(shapeInput);
+  const { width, height, mask, depth, inflation } = base;
+  const count = width * height;
+  const partStrength = shapeInput.partStrength;
+  const beta = typeof partStrength === "number" && Number.isFinite(partStrength) ? clamp(partStrength, 0, 1) : 0.5;
   const heights = new Float32Array(count);
   const scaled = new Float32Array(count);
   const scale = shape.relief * 0.104 * Math.max(width, height);
-  for (let index = 0; index < count; index += 1) {
-    if (!mask[index] || blurredWeight[index] <= 1e-6) continue;
-    heights[index] = clamp(blurredHeight[index] / blurredWeight[index], 0, 1);
-    scaled[index] = heights[index] * scale;
+  if (base.barrier && base.partInflation && beta > 0) {
+    heights.set(wallAwareHeights(base, shape, beta, base.barrier, base.partInflation));
+    for (let index = 0; index < count; index += 1) scaled[index] = heights[index] * scale;
+  } else {
+    const rho = depth ? shape.roundness : 1;
+    const raw = new Float32Array(count);
+    const weight = new Float32Array(count);
+    for (let index = 0; index < count; index += 1) {
+      if (!mask[index]) continue;
+      raw[index] = (1 - rho) * (depth ? depth[index] : 0) + rho * inflation[index];
+      weight[index] = 1;
+    }
+    const sigma = (shape.smoothing * Math.max(width, height)) / 384;
+    const blurredHeight = gaussianBlur(raw, width, height, sigma);
+    const blurredWeight = gaussianBlur(weight, width, height, sigma);
+    for (let index = 0; index < count; index += 1) {
+      if (!mask[index] || blurredWeight[index] <= 1e-6) continue;
+      heights[index] = clamp(blurredHeight[index] / blurredWeight[index], 0, 1);
+      scaled[index] = heights[index] * scale;
+    }
   }
   const normals = computeStudioShadingSobelNormals(scaled, width, height, STUDIO_SHADING_NORMAL_Z) as Float32Array;
   for (let index = 0; index < count; index += 1) {
@@ -260,9 +371,10 @@ export function finishStudioShadingGeometry(base: StudioShadingGeometryBase, sha
 export function buildStudioShadingGeometry(
   image: StudioImageDataLike,
   depth: StudioShadingDepthMap | null,
-  shape: Partial<StudioShadingShape>,
+  shape: StudioShadingShapeInput,
+  barrier: Uint8Array | null = null,
 ): StudioShadingGeometryField {
-  return finishStudioShadingGeometry(prepareStudioShadingGeometry(image, depth), shape);
+  return finishStudioShadingGeometry(prepareStudioShadingGeometry(image, depth, barrier), shape);
 }
 
 /** 법선을 노멀 맵과 같은 색 (n + 1)/2·255로 그린다(알파 255). */

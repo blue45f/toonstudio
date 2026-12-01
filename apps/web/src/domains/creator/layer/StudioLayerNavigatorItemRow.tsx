@@ -340,8 +340,8 @@ export const StudioLayerNavigatorItemRow = memo(
           stableHandlers.onToggleItemReference && {
             flag: "reference" as const, active: item.fillReference === true, disabled: trioDisabled,
             label: "참조", icon: ScanLine, iconActiveClass: "text-cool",
-            ariaLabel: `${item.label} 채우기 기준 선화로 쓰기${item.fillReference ? " 해제" : ""} (참조 레이어)`,
-            title: "채우기 기준 선화로 쓰기 (참조 레이어 · 문서 내 1개)",
+            ariaLabel: `${item.label} 채우기·자동 명암 기준 선화로 쓰기${item.fillReference ? " 해제" : ""} (참조 레이어)`,
+            title: "채우기·자동 명암 기준 선화로 쓰기 (참조 레이어 · 문서 내 1개)",
           },
         ] as const).filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))
       : [];

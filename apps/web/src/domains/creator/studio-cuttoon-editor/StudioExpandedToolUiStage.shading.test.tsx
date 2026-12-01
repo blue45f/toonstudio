@@ -10,6 +10,7 @@ import {
 } from "../shading/studio-shading-assist-open-request";
 
 import { StudioExpandedToolUiStage } from "./StudioExpandedToolUiStage";
+import { commitUnderpaintingJob } from "./studio-expanded-tool-live-adapters";
 
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -69,6 +70,49 @@ describe("확장 도구 서랍 · 자동 음영 보조 실행", () => {
     outcome = "no-image";
     const { onActivity, onCloseDrawer } = renderStage();
     fireEvent.click(screen.getByRole("button", { name: "선택한 그림에서 열기" }));
+    expect(onActivity).toHaveBeenCalledWith("캔버스에서 그림 레이어를 먼저 골라 주세요. 1분 안에 고르면 바로 열려요.");
+    expect(onCloseDrawer).not.toHaveBeenCalled();
+  });
+});
+
+describe("확장 도구 서랍 · 3층 언더페인팅(REA 10회차)", () => {
+  function renderUnderpainting(onActivity = vi.fn(), onCloseDrawer = vi.fn()) {
+    const UnderpaintingPanel = vi.fn(() => <p>예제 언더페인팅 패널</p>);
+    render(
+      <StudioExpandedToolUiStage
+        loaderId="underpainting-panel"
+        primaryExportName="StudioUnderpaintingPanel"
+        loadedModule={{ StudioUnderpaintingPanel: UnderpaintingPanel }}
+        projectId="underpainting-test"
+        onBack={vi.fn()}
+        onActivity={onActivity}
+        onCloseDrawer={onCloseDrawer}
+      />,
+    );
+    return { onActivity, onCloseDrawer, UnderpaintingPanel };
+  }
+
+  it("예제 패널을 그리지 않고 문서에 그리지 않는다고 밝힌 뒤, 단추로 실제 자동 명암 열기를 요청한다", () => {
+    const { onActivity, onCloseDrawer, UnderpaintingPanel } = renderUnderpainting();
+    expect(UnderpaintingPanel).not.toHaveBeenCalled();
+    expect(screen.getByText("3층 자동 채색은 아직 문서에 그리지 않아요. 선화를 '참조'로 두고 밑색 레이어에서 '자동 명암'을 쓰면 그림자·빛 레이어를 실제로 만들어요.")).toBeTruthy();
+    expect(screen.queryByText(/반영했어요/u)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "선택한 그림에서 자동 명암 열기" }));
+    expect(requests).toEqual([null]);
+    expect(onActivity).toHaveBeenCalledWith("자동 명암을 열었어요. 선화 레이어를 '참조'로 두면 선으로 부위를 나눠 읽어요.");
+    expect(onActivity.mock.calls.flat().join(" ")).not.toMatch(/반영했어요/u);
+    expect(onCloseDrawer).toHaveBeenCalledTimes(1);
+  });
+
+  it("예전 기록은 문서에 반영되지 않았다고 밝혀 보여 주고, 그림이 없으면 서랍을 닫지 않는다", () => {
+    commitUnderpaintingJob("underpainting-test", {
+      cutId: "cut-01", lineartLayerId: "layer-lineart", characterPalettes: {}, markingStrokes: [], outputMode: "base_shadow_highlight",
+      shadingLevel: "cel_highlight", propagateFromFirstCut: true, shadowOpacity: 0.48, highlightOpacity: 0.58,
+    });
+    outcome = "no-image";
+    const { onActivity, onCloseDrawer } = renderUnderpainting();
+    expect(screen.getByTestId("underpainting-history").textContent).toContain("이전 기록(문서에는 반영되지 않았어요)");
+    fireEvent.click(screen.getByRole("button", { name: "선택한 그림에서 자동 명암 열기" }));
     expect(onActivity).toHaveBeenCalledWith("캔버스에서 그림 레이어를 먼저 골라 주세요. 1분 안에 고르면 바로 열려요.");
     expect(onCloseDrawer).not.toHaveBeenCalled();
   });
