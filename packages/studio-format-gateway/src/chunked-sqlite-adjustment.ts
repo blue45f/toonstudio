@@ -2,10 +2,12 @@
  * `.clip` 색조 보정 레이어의 설정(`Layer.FilterLayerInfo`)에서 머리와 설정 바이트를 읽는다. 사실의 출처와 근거 수준은 설계 문서 3.10절에 있다.
  *
  * - 머리는 `u32 BE 종류`, `u32 BE 설정 크기`이고 그 뒤가 설정이다(S1 스키마 목록과 S2 10절이 같게 적었다).
- * - 종류 번호의 이름(1~9)은 S2 10절만 적었다. 모르는 번호는 이름 없이 번호만 남긴다.
- * - 보정은 적용하지 않고 설정 바이트도 해석하지 않는다(사본만 돌려준다).
+ * - 종류 번호 1~9의 이름은 S2 10절과 R1(CSP 5.1.5의 종류별 객체를 만드는 함수)이 같고, 10~12는 R1만 알려 준다(13차 개정). 모르는 번호는 이름
+ *   없이 번호만 남긴다.
+ * - 보정은 적용하지 않는다. 설정 바이트의 사본과 함께 종류별 값(`parameters`, `chunked-sqlite-adjustment-parameters.ts`)을 싣는다(13차 개정).
  */
 
+import { parseClipAdjustmentParameters } from "./chunked-sqlite-adjustment-parameters";
 import { ClipDocumentError } from "./chunked-sqlite-document-types";
 import { clipDiagnosticText } from "./chunked-sqlite-issues";
 import { readClipLayerCell } from "./chunked-sqlite-layer-cells";
@@ -32,6 +34,9 @@ const KINDS: ReadonlyMap<number, ClipAdjustmentKind> = new Map([
   [7, "posterize"],
   [8, "threshold"],
   [9, "gradient-map"],
+  [10, "texture-map"],
+  [11, "grayscale"],
+  [12, "binary-trace"],
 ]);
 
 /** 설정 칸 하나를 푼 결과. `issue`는 알릴 것이 있을 때만 있다(`resource`면 한도 진단이다). */
@@ -61,13 +66,13 @@ export function parseClipAdjustmentInfo(cell: ClipSqliteValue): ClipAdjustmentPa
   const unknown = kind === null ? { code: "clip-adjustment-kind-unknown", message: `색조 보정 종류 번호 ${typeCode}는 명세에 없다(설정 바이트는 그대로 싣는다)`, resource: false } : null;
   if (cell.byteLength > CLIP_ADJUSTMENT_INFO_MAX_BYTES) {
     return {
-      adjustment: { typeCode, kind, settings: null },
+      adjustment: { typeCode, kind, settings: null, parameters: null },
       issue: { code: "clip-adjustment-info-too-large", message: `FilterLayerInfo가 한도 ${CLIP_ADJUSTMENT_INFO_MAX_BYTES}바이트를 넘어 설정 바이트를 읽지 않았다`, resource: true },
     };
   }
   if (HEADER_BYTES + settingsBytes !== cell.byteLength) {
     return {
-      adjustment: { typeCode, kind, settings: null },
+      adjustment: { typeCode, kind, settings: null, parameters: null },
       issue: {
         code: "clip-adjustment-info-invalid",
         message: `FilterLayerInfo 머리의 설정 크기(${settingsBytes}바이트)가 BLOB 길이(${cell.byteLength}바이트)에서 머리를 뺀 값과 맞지 않아 설정 바이트를 읽지 않았다`,
@@ -75,7 +80,15 @@ export function parseClipAdjustmentInfo(cell: ClipSqliteValue): ClipAdjustmentPa
       },
     };
   }
-  return { adjustment: { typeCode, kind, settings: cell.slice(HEADER_BYTES) }, issue: unknown };
+  const settings = cell.slice(HEADER_BYTES);
+  const parameters = kind === null ? null : parseClipAdjustmentParameters(kind, settings);
+  if (typeof parameters === "string") {
+    return {
+      adjustment: { typeCode, kind, settings, parameters: null },
+      issue: { code: "clip-adjustment-settings-invalid", message: `색조 보정 설정을 종류에 맞게 풀지 못했다(설정 바이트는 그대로 싣는다): ${parameters}`, resource: false },
+    };
+  }
+  return { adjustment: { typeCode, kind, settings, parameters }, issue: unknown };
 }
 
 /** 설정을 읽을 레이어: 결과 배열의 위치, `Layer.MainId`, 진단에 붙일 경로. */
@@ -88,7 +101,7 @@ export interface ClipAdjustmentTarget {
 /**
  * 대상 레이어(색조 보정 레이어)의 `FilterLayerInfo`를 레이어 16개씩 레이어 행에서 다시 읽어 푼다(`readClipLayerCell`). 결과는 대상의
  * `index`로 찾는다. 열이 없거나 칸을 읽지 못한 레이어는 결과에 없다(`ClipLayer.adjustment`가 null). 결과에 싣는 설정 바이트의 합이
- * `documentMaxBytes`를 넘으면 그 레이어부터 설정 없이 종류만 싣고 한 번 알린다. 판독기가 실패해도 가져오기를 멈추지 않고 알린다(중단
+ * `documentMaxBytes`를 넘으면 그 레이어부터 설정과 값 없이 종류만 싣고 한 번 알린다. 판독기가 실패해도 가져오기를 멈추지 않고 알린다(중단
  * 신호는 그대로 던진다).
  */
 export async function readClipLayerAdjustments(
@@ -124,7 +137,7 @@ export async function readClipLayerAdjustments(
         target.path,
       );
     }
-    return { ...adjustment, settings: null };
+    return { ...adjustment, settings: null, parameters: null };
   };
   try {
     const present = await readClipLayerCell(

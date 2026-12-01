@@ -582,16 +582,16 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
       compositeMode: "normal", compositeRaw: 0, passThrough: false,
       placement: { layerOffsetX: 0, layerOffsetY: 0, renderOffsetX: 0, renderOffsetY: 0, maskOffsetX: 0, maskOffsetY: 0, maskRenderOffsetX: 0, maskRenderOffsetY: 0, drawToRenderOffscreenType: null },
       drawColor: null, drawColorEnabled: false, expressionColor: null, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null, text: null, vector: null,
-      effectsAttached: false, effects: null, adjustment: { typeCode: 3, kind: "tone-curve", settings: new Uint8Array(0) }, gradient: null,
+      effectsAttached: false, effects: null, adjustment: { typeCode: 3, kind: "tone-curve", settings: new Uint8Array(0), parameters: null }, gradient: null,
     };
-    const unknown: ClipLayer = { ...base, index: 1, id: 8, adjustment: { typeCode: 12, kind: null, settings: null } };
+    const unknown: ClipLayer = { ...base, index: 1, id: 8, adjustment: { typeCode: 13, kind: null, settings: null, parameters: null } };
     const missing: ClipLayer = { ...base, index: 2, id: 9, adjustment: null };
     const edged: ClipLayer = { ...base, index: 3, id: 10, kind: "raster", layerType: 1, adjustment: null, effectsAttached: true };
 
     const input = buildPreflightInputFromClipLayers([base, unknown, missing, edged], { sourceFileName: "adjust.clip" });
     expect(input.layers.map((layer) => [layer.adjustmentType, layer.effects])).toEqual([
       ["curves", undefined],
-      ["clip-adjustment-12", undefined],
+      ["clip-adjustment-13", undefined],
       [undefined, undefined],
       // 효과 설정을 읽지 못한 레이어는 종류 없는 효과 하나로 넘긴다.
       [undefined, [{ type: "clip-layer-effect", name: "CSP 레이어 효과(테두리·톤 등)", enabled: true }]],

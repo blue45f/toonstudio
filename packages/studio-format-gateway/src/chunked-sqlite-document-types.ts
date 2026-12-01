@@ -429,7 +429,10 @@ export interface ClipLayerEffects {
   } | null;
 }
 
-/** 색조 보정의 종류. 번호(S2 10절만 적었다): 1 밝기·대비, 2 레벨 보정, 3 톤 커브, 4 색상·채도·명도, 5 컬러 밸런스, 6 계조 반전, 7 포스터화, 8 2값화, 9 그라데이션 맵. */
+/**
+ * 색조 보정의 종류. 번호: 1 밝기·대비, 2 레벨 보정, 3 톤 커브, 4 색상·채도·명도, 5 컬러 밸런스, 6 계조 반전, 7 포스터화, 8 2값화, 9 그라데이션 맵
+ * (S2 10절과 R1이 같다), 10 텍스처 맵, 11 그레이스케일, 12 2값 트레이스(R1만: CSP 5.1.5의 종류별 객체를 만드는 함수와 설정 구조체 이름, 13차 개정).
+ */
 export type ClipAdjustmentKind =
   | "brightness-contrast"
   | "levels"
@@ -439,7 +442,10 @@ export type ClipAdjustmentKind =
   | "invert"
   | "posterize"
   | "threshold"
-  | "gradient-map";
+  | "gradient-map"
+  | "texture-map"
+  | "grayscale"
+  | "binary-trace";
 
 /** `Layer.FilterLayerInfo`의 머리와 설정(설계 문서 3.10절): `u32 BE 종류`, `u32 BE 설정 크기`, 설정 바이트. */
 export interface ClipAdjustment {
@@ -452,7 +458,54 @@ export interface ClipAdjustment {
    * BLOB 길이와 맞지 않거나(`clip-adjustment-info-invalid`) BLOB이 한도를 넘으면(`clip-adjustment-info-too-large`) null이다.
    */
   readonly settings: Uint8Array | null;
+  /**
+   * 설정을 종류별로 푼 값(13차 개정, 설계 문서 3.10절). 설정 바이트가 없거나, 종류를 모르거나, 풀지 않는 종류(2값 트레이스)거나, 바이트가
+   * 모자라거나 모양이 맞지 않으면(`clip-adjustment-settings-invalid`) null이다.
+   */
+  readonly parameters: ClipAdjustmentParameters | null;
 }
+
+/** 레벨 보정 기록 하나. 값은 16비트(0~65535)이고 8비트 값을 두 번 쓴 꼴로 저장된다(R0: 0x6363 = 99). */
+export interface ClipLevelsChannel {
+  readonly inputBlack: number;
+  /** 감마점(기본 0x7FFF). */
+  readonly gamma: number;
+  readonly inputWhite: number;
+  readonly outputBlack: number;
+  readonly outputWhite: number;
+}
+
+/** 빨강·초록·파랑의 정수 값(컬러 밸런스, −100~100). */
+export interface ClipRgbValues {
+  readonly r: number;
+  readonly g: number;
+  readonly b: number;
+}
+
+/**
+ * 색조 보정 설정의 종류별 값(13차 개정). 배치는 CSP 5.1.5의 종류별 읽기 함수(R1), 칸의 뜻은 제3자 명세 S1의 검증 기록 V6b를 따랐다. 레벨·커브의
+ * 기록 32개가 어느 채널(마스터·R·G·B 등)인지는 확인하지 않았다(R0에서 바뀐 기록은 0번과 3번이었다).
+ */
+export type ClipAdjustmentParameters =
+  | { readonly kind: "brightness-contrast"; readonly brightness: number; readonly contrast: number }
+  | { readonly kind: "levels"; readonly channels: readonly ClipLevelsChannel[] }
+  | { readonly kind: "tone-curve"; readonly curves: readonly (readonly { readonly x: number; readonly y: number }[])[] }
+  | { readonly kind: "hue-saturation-value"; readonly hue: number; readonly saturation: number; readonly value: number }
+  | {
+      readonly kind: "color-balance";
+      readonly preserveLuminosity: boolean;
+      readonly shadows: ClipRgbValues;
+      readonly midtones: ClipRgbValues;
+      readonly highlights: ClipRgbValues;
+    }
+  | { readonly kind: "posterize"; readonly levels: number }
+  | { readonly kind: "threshold"; readonly threshold: number }
+  | {
+      readonly kind: "gradient-map";
+      /** 스톱·혼색·밝기 보정(3.12절과 같다). 설정에 그라데이션이 없으면 null(CSP는 기본 그라데이션을 쓴다). */
+      readonly gradient: { readonly stops: readonly ClipGradientStop[]; readonly blendMethod: number; readonly luminanceCorrection: number } | null;
+    }
+  | { readonly kind: "invert" | "texture-map" | "grayscale" };
 
 /** 그라데이션 스톱 하나(설계 문서 3.12절). */
 export interface ClipGradientStop {
