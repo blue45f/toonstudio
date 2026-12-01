@@ -3,11 +3,13 @@
  *
  * 계획(planStudioDynamicBrush)은 획 색을 모르므로 색과 무관한 값만 dab 에 둔다: 보조색으로 섞을 비율 subColorMix(필압·속도·기울기
  * 입력원, 반전·곡선·최대 혼합량)와 한 획 전체의 HSV 이동 strokeColorShift(획 시드). 색 해석(resolveNormalizedStudioBrushDabColor)이
- * 실제 획 색과 브러시 두 번째 색(없으면 흰색)으로 섞고, 캔버스 마크·SVG 내보내기·라이브 테스트 패드가 같은 함수를 쓴다.
+ * 실제 획 색과 브러시 두 번째 색(없으면 흰색)으로 섞고, 캔버스 마크·SVG 내보내기·라이브 테스트 패드가 같은 함수를 쓴다. 기본
+ * 프리셋의 인과 적층 계획(causal-deposit)도 dab 마다 자기 입력 표본으로 같은 값을 둔다(접두 안정).
  * 예전에는 계획이 전경색을 받지 못해 [24, 24, 24]·[220, 96, 64] 로 만든 rgbTint 를 어느 렌더도 읽지 않아 두 설정이 획을 바꾸지 않았다.
  */
 import { describe, expect, it } from "vitest";
 
+import { planStudioCausalDynamicBrushDepositsV2 } from "../studio-causal-dynamic-brush-deposit-v2";
 import {
   planStudioDynamicBrushCoverageMarks,
 } from "../studio-dynamic-brush-coverage-renderer";
@@ -29,6 +31,7 @@ import {
 } from "./studio-brush-material-dynamics";
 import {
   DEFAULT_STUDIO_CSP_BRUSH_EXTENSIONS,
+  studioStrokeColorShift,
   type StudioStrokeColorAndScaleConfig,
 } from "./studio-brush-stroke-color-dynamics";
 
@@ -162,6 +165,55 @@ describe("브러시 계획 · 보조색 섞음 비율과 획 HSV 이동", () => 
     expect(Math.abs(shift[0])).toBeLessThanOrEqual(30);
     expect(Math.abs(shift[1])).toBeLessThanOrEqual(0.2);
     expect(Math.abs(shift[2])).toBeLessThanOrEqual(0.1);
+  });
+});
+
+describe("인과 적층 계획(기본 프리셋) · 보조색 섞음 비율과 획 HSV 이동", () => {
+  const preset = studioBrushDynamicsPresetSettings("ink-particle");
+  const color = { subColorMixSource: "pressure" as const, subColorMaxMix: 1, perStrokeColorJitter: true, strokeHueJitterDeg: 20 };
+  const settings = normalizeStudioBrushDynamicsSettings({ ...preset, seed: 77, ...strokeColor(color) });
+  const points = [0, 0, 40, 0, 80, 0, 120, 0], pressures = [0.1, 0.4, 0.7, 1];
+  const causal = (count: number, dynamics = settings) => {
+    const planned = planStudioCausalDynamicBrushDepositsV2({
+      points: points.slice(0, count * 2), pressures: pressures.slice(0, count), settings: dynamics, maximumDabs: 4096,
+    });
+    if (!planned.ok) throw new Error("expected a causal plan");
+    return planned.dabs;
+  };
+
+  it("기본 프리셋은 인과 적층 파이프라인이고, dab 마다 필압 섞음 비율과 한 획의 HSV 이동을 둔다", () => {
+    expect(settings.depositPipeline).toBe(preset.depositPipeline);
+    expect(settings.depositPipeline).toMatch(/^causal-deposit/);
+    const dabs = causal(4);
+    expect(dabs.length).toBeGreaterThan(10);
+    const mixes = dabs.map((entry) => entry.subColorMix ?? 0);
+    expect(mixes[0]!).toBeLessThan(0.2);
+    expect(mixes.at(-1)!).toBeGreaterThan(0.95);
+    const shift = studioStrokeColorShift(settings.cspBrushExtensions!.strokeColorAndScale, settings.seed);
+    for (const entry of dabs) expect(entry.strokeColorShift).toEqual(shift);
+  });
+
+  it("앞부분만 계획해도 같은 dab 의 값이 같고(접두 안정), CSP 설정이 없으면 키가 생기지 않는다", () => {
+    const full = causal(4), prefix = causal(3);
+    for (const entry of prefix) {
+      const same = full.find((candidate) => candidate.index === entry.index)!;
+      expect([entry.subColorMix, entry.strokeColorShift]).toEqual([same.subColorMix, same.strokeColorShift]);
+    }
+    const plain = causal(4, normalizeStudioBrushDynamicsSettings({ ...preset, seed: 77 }));
+    expect(plain.some((entry) => "subColorMix" in entry || "strokeColorShift" in entry)).toBe(false);
+  });
+
+  it("기본 프리셋 SVG 내보내기도 필압 보조색 섞기로 높은 필압 쪽이 흰색에 가깝다", () => {
+    const element: SvgExportEl = {
+      id: "causal-sub-color", type: "draw", kind: "freehand", brush: "ink-particle", points: [10, 20, 120, 22], pressures: [0.05, 1],
+      stroke: "#102030", strokeWidth: 10,
+      brushDynamics: normalizeStudioBrushDynamicsSettings({ ...preset, ...strokeColor({ subColorMixSource: "pressure", subColorMaxMix: 1 }) }),
+    };
+    const svg = exportPageToSvg({ width: 200, height: 60, bg: "#ffffff", elements: [element] }).svg;
+    const colors = Array.from(svg.matchAll(/(?:fill|color)="(#[0-9a-f]{6})"/g), (match) => match[1]!).filter((value) => value !== "#ffffff");
+    const sums = colors.map((value) => rgb(value).reduce((sum, channel) => sum + channel, 0));
+    expect(new Set(colors).size).toBeGreaterThan(3);
+    expect(Math.max(...sums)).toBeGreaterThan(rgb("#102030").reduce((sum, channel) => sum + channel, 0) + 300);
   });
 });
 

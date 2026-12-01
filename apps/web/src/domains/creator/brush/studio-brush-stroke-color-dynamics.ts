@@ -187,6 +187,23 @@ export function studioSubColorMixWeight(
   return Math.pow(oriented, normalized.subColorCurve) * normalized.subColorMaxMix;
 }
 
+const NO_CSP_DAB_COLOR = Object.freeze({});
+
+/** CSP colour fields for one dab from its own input sample and the stroke seed (prefix-stable); none without CSP colour. */
+export function studioCspDabColorFields(
+  settings: Readonly<{ seed: number; maxSpeed: number; cspBrushExtensions?: NormalizedStudioCspBrushExtensions | null }>,
+  sample: Readonly<{ pressure: number; speed: number; tiltX: number; tiltY: number }>,
+): { subColorMix?: number; strokeColorShift?: readonly [number, number, number] } {
+  const config = settings.cspBrushExtensions?.strokeColorAndScale;
+  if (!config) return NO_CSP_DAB_COLOR;
+  const shift = studioStrokeColorShift(config, settings.seed), mix = studioSubColorMixWeight(config, {
+    pressure: sample.pressure,
+    speedNormalized: Math.min(1, Math.max(0, sample.speed / Math.max(0.05, settings.maxSpeed))),
+    tiltMagnitude: Math.min(1, Math.hypot(sample.tiltX, sample.tiltY) / 90),
+  });
+  return { ...(mix > 0 ? { subColorMix: mix } : {}), ...(shift ? { strokeColorShift: shift } : {}) };
+}
+
 /** One HSV shift [hue °, saturation, value] per stroke seed, or null when per-stroke colour change is off. */
 export function studioStrokeColorShift(
   config: StudioStrokeColorAndScaleConfig,
