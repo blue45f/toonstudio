@@ -227,8 +227,8 @@ export const LIBRARY_AREA_AI_ON_DEVICE: LibraryGuideArea = {
         "One paid model makes cost grow with usage, and a single AI gateway means we stop when it stops. So direct provider keys sit alongside the shared server pool.",
       ),
       cost: t(
-        "서버 공유 풀은 운영자 확인 전이라 '설정 필요'입니다. 허용 목록은 공급자 정책이 바뀔 수 있어 검토일(2026-09-16)을 남기고, 운영 CSP가 허용한 AI 주소는 4곳뿐이라 나머지는 막힐 수 있습니다.",
-        "The shared server pool awaits operator confirmation, so it is marked setup required. The allowlist records its review date (2026-09-16) because provider policies change, and the production CSP allows only four AI hosts, so others may be blocked.",
+        "서버 공유 풀은 운영자 확인 전이라 '설정 필요'입니다. 허용 목록은 공급자 정책이 바뀔 수 있어 검토일(2026-09-16)을 남기고, 운영 CSP가 허용한 AI 주소는 6곳뿐이라 나머지는 막힐 수 있습니다.",
+        "The shared server pool awaits operator confirmation, so it is marked setup required. The allowlist records its review date (2026-09-16) because provider policies change, and the production CSP allows only six AI hosts, so others may be blocked.",
       ),
       paths: [
         "apps/web/src/shared/ai/free-ai-policy.ts",

@@ -104,6 +104,9 @@ describe("Cloudflare static gateway", () => {
     }
     expect(COMMON_SECURITY_HEADERS["Content-Security-Policy"]).toContain("https://commons.wikimedia.org");
     expect(COMMON_SECURITY_HEADERS["Content-Security-Policy"]).toContain(
+      "https://generativelanguage.googleapis.com",
+    );
+    expect(COMMON_SECURITY_HEADERS["Content-Security-Policy"]).toContain(
       "style-src 'self' 'unsafe-inline' https://accounts.google.com",
     );
   });
