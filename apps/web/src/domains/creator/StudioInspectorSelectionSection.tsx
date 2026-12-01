@@ -37,6 +37,7 @@ import { StudioInspectorMutationLockNotice } from "./StudioInspectorUtilityPanel
 import { StudioPanelLoading } from "./StudioLazySurfaceFallback";
 import { StudioRasterToolRecoveryPanel } from "./StudioRasterToolRecoveryPanel";
 import { StudioSkewPanel } from "./StudioSkewPanel";
+import { STUDIO_LAYER_BLEND_I18N_KO } from "./layer/studio-layer-blend-i18n";
 
 import type { El } from "./studio-element-model";
 import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
@@ -554,6 +555,9 @@ export function StudioInspectorSelectionSection({
                     <option value="darken">어둡게 (Darken)</option>
                     <option value="lighten">밝게 (Lighten)</option>
                     <option value="color-dodge">색상 닷지 (Color Dodge)</option>
+                    <option value="lighter">
+                      {tPanelLoading("studio.layerBlend.addGlow", STUDIO_LAYER_BLEND_I18N_KO["studio.layerBlend.addGlow"])}
+                    </option>
                     <option value="color-burn">색상 번 (Color Burn)</option>
                     <option value="hard-light">하드 라이트 (Hard Light)</option>
                     <option value="soft-light">소프트 라이트 (Soft Light)</option>

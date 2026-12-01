@@ -220,7 +220,7 @@ export function containingPanel(el: SvgExportEl, all: readonly SvgExportEl[]): S
   return best;
 }
 
-// CSS mix-blend-mode 로 그대로 표현 가능한 합성 모드(레이어 인스펙터 선택지 전부 포함).
+// CSS mix-blend-mode 로 그대로 표현 가능한 합성 모드(레이어 인스펙터 선택지 전부 포함, lighter 는 아래 함수가 옮김).
 export const CSS_BLEND_MODES = new Set([
   "multiply",
   "screen",
@@ -238,3 +238,12 @@ export const CSS_BLEND_MODES = new Set([
   "color",
   "luminosity",
 ]);
+
+/**
+ * 요소 합성 값 → CSS mix-blend-mode. `lighter`(더하기(발광), Canvas `lighter`)는 CSS Compositing Level 2 의
+ * `plus-lighter` 로 옮긴다. CSS 로 표현할 수 없는 값은 null.
+ */
+export function studioSvgCssBlendMode(blend: string): string | null {
+  if (blend === "lighter") return "plus-lighter";
+  return CSS_BLEND_MODES.has(blend) ? blend : null;
+}

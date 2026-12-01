@@ -31,18 +31,23 @@ function createPatternImage(width: number, height: number): StudioImageDataLike 
 }
 
 describe("studio-raster-mesh-transform", () => {
-  it("제어 격자 크기를 2..8 x 2..8 범위로 클램프하고 대칭 4분할 삼각형을 생성한다", () => {
+  it("제어 격자 크기를 2..13 x 2..13(칸 1~12) 범위로 클램프하고 대칭 4분할 삼각형을 생성한다", () => {
     const clampedSmall = createRasterMeshLattice(64, 48, 1, 0);
     expect(clampedSmall.rows).toBe(RASTER_MESH_GRID_MIN);
     expect(clampedSmall.cols).toBe(RASTER_MESH_GRID_MIN);
     expect(clampedSmall.nodes).toHaveLength(4);
     expect(subdivideRasterMeshTriangles(clampedSmall)).toHaveLength(4);
 
-    const clampedLarge = createRasterMeshLattice(64, 48, 99, 12);
+    expect(RASTER_MESH_GRID_MAX).toBe(13);
+    const clampedLarge = createRasterMeshLattice(64, 48, 99, 40);
     expect(clampedLarge.rows).toBe(RASTER_MESH_GRID_MAX);
     expect(clampedLarge.cols).toBe(RASTER_MESH_GRID_MAX);
-    expect(clampedLarge.nodes).toHaveLength(64);
-    expect(subdivideRasterMeshTriangles(clampedLarge)).toHaveLength(7 * 7 * 4);
+    expect(clampedLarge.nodes).toHaveLength(169);
+    expect(subdivideRasterMeshTriangles(clampedLarge)).toHaveLength(12 * 12 * 4);
+
+    // MediBang 의 칸 수 1~12 = 제어점 줄 2~13 — 그 사이 값은 그대로 쓴다.
+    const twelveByNine = createRasterMeshLattice(64, 48, 12, 9);
+    expect([twelveByNine.rows, twelveByNine.cols]).toEqual([12, 9]);
   });
 
   it("항등(identity) 제어 격자는 반투명·투명 경계를 포함해 입력 RGBA를 바이트 단위로 그대로 재현한다", () => {
@@ -91,5 +96,55 @@ describe("studio-raster-mesh-transform", () => {
     const shiftedIdx = (10 * width + 14) * 4;
     expect(out.data[shiftedIdx]).toBeGreaterThan(200);
     expect(out.data[shiftedIdx + 3]).toBeGreaterThan(200);
+  });
+});
+
+describe("제어점 연동(MediBang 메시 변형 Vertical·Horizontal Link)", () => {
+  const moved = (before: ReturnType<typeof createRasterMeshLattice>, after: ReturnType<typeof createRasterMeshLattice>) =>
+    after.nodes
+      .map((node, index) => ({ node, index }))
+      .filter(({ node, index }) => node.x !== before.nodes[index]!.x || node.y !== before.nodes[index]!.y)
+      .map(({ node }) => `${node.row},${node.col}`);
+
+  it("연동이 없으면 잡은 점만 움직인다", () => {
+    const lattice = createRasterMeshLattice(100, 80, 4, 4);
+    const next = moveRasterMeshNode(lattice, 1, 2, 70, 30, {});
+    expect(moved(lattice, next)).toEqual(["1,2"]);
+    expect(moveRasterMeshNode(lattice, 1, 2, 70, 30)).toEqual(next);
+  });
+
+  it("세로 연동은 같은 세로줄 전체를 잡은 점과 같은 만큼 옮긴다", () => {
+    const lattice = createRasterMeshLattice(100, 80, 4, 4);
+    const target = getRasterMeshNode(lattice, 1, 2)!;
+    const next = moveRasterMeshNode(lattice, 1, 2, target.x + 7, target.y - 3, { vertical: true });
+    expect(moved(lattice, next)).toEqual(["0,2", "1,2", "2,2", "3,2"]);
+    for (let row = 0; row < 4; row += 1) {
+      const before = getRasterMeshNode(lattice, row, 2)!;
+      const after = getRasterMeshNode(next, row, 2)!;
+      expect(after.x - before.x).toBeCloseTo(7, 9);
+      expect(after.y - before.y).toBeCloseTo(-3, 9);
+      // 쉬는 자리(rest)는 그대로라 초기화하면 원래 격자로 돌아간다.
+      expect([after.restX, after.restY]).toEqual([before.restX, before.restY]);
+    }
+    expect(resetRasterMeshLattice(next)).toEqual(lattice);
+  });
+
+  it("가로 연동은 같은 가로줄, 둘 다 켜면 세로줄과 가로줄을 함께 옮긴다", () => {
+    const lattice = createRasterMeshLattice(100, 80, 3, 4);
+    const target = getRasterMeshNode(lattice, 2, 1)!;
+    const row = moveRasterMeshNode(lattice, 2, 1, target.x + 5, target.y, { horizontal: true });
+    expect(moved(lattice, row)).toEqual(["2,0", "2,1", "2,2", "2,3"]);
+
+    const both = moveRasterMeshNode(lattice, 2, 1, target.x + 5, target.y + 4, { vertical: true, horizontal: true });
+    expect(moved(lattice, both)).toEqual(["0,1", "1,1", "2,0", "2,1", "2,2", "2,3"]);
+    expect(getRasterMeshNode(both, 2, 1)).toMatchObject({ x: target.x + 5, y: target.y + 4 });
+  });
+
+  it("범위 밖 점이나 유한하지 않은 좌표는 연동이 켜져 있어도 격자를 그대로 둔다", () => {
+    const lattice = createRasterMeshLattice(100, 80, 4, 4);
+    const link = { vertical: true, horizontal: true };
+    expect(moveRasterMeshNode(lattice, 4, 0, 10, 10, link)).toBe(lattice);
+    expect(moveRasterMeshNode(lattice, 0, -1, 10, 10, link)).toBe(lattice);
+    expect(moveRasterMeshNode(lattice, 1, 1, Number.NaN, 10, link)).toBe(lattice);
   });
 });
