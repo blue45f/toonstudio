@@ -52,7 +52,8 @@ export interface ClipTextGroup {
   readonly layout: ClipTextLayout | null;
   /**
    * CSP가 그려 둔 글자 이미지(레코드 50)의 왼쪽 위를 놓는 캔버스 좌표(22차 개정, R1·R0): 말풍선 중심 + 레코드 42의 왼쪽 위 + 레이어
-   * 오프셋(설계 문서 3.8절). 이미지가 없거나, 회전·기울기·뒤집기·정렬 오프셋이 있거나, 자리를 정할 수 없으면 null.
+   * 오프셋(설계 문서 3.8절). 회전·기울기·뒤집기는 CSP의 변환 식대로 더 옮긴다(23차 개정). 이미지가 없거나, 정렬 오프셋(레코드 53)이
+   * 있거나, 자리를 정할 수 없으면 null.
    */
   readonly imageOrigin: { readonly x: number; readonly y: number } | null;
 }

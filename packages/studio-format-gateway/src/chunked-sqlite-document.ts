@@ -98,7 +98,7 @@ export const CLIP_BY_DESIGN_UNSUPPORTED_CODES: ReadonlySet<string> = new Set([
   "clip-layer-kind-not-rendered",
   "clip-layer-text-glyphs-only",
   "clip-text-image-absent",
-  "clip-text-image-transformed",
+  "clip-text-image-aligned",
   "clip-layer-cache-only",
   "clip-layer-adjustment-not-applied",
   "clip-layer-effect-not-applied",

@@ -88,20 +88,20 @@ describe("importChunkedSqliteDocument: 텍스트 레이어의 글자 이미지(2
   });
 
   it("픽셀을 풀지 않아도 자리는 싣고, 놓지 못한 까닭은 알리지 않는다", async () => {
-    const result = await importSpec(glyphSpec({ second: { bounds: [0, 0, 1, 1], renderedOffscreenId: 502, extra: [{ id: 58, payload: u32le(1671) }] } }), { decodePixels: false });
+    const result = await importSpec(glyphSpec({ second: { bounds: [0, 0, 1, 1], renderedOffscreenId: 502, extra: [{ id: 53, payload: u32le(1) }] } }), { decodePixels: false });
     const layer = textLayer(result.layers);
 
     expect(layer.pixels).toBeNull();
     expect(layer.text?.groups.map((group) => group.imageOrigin)).toEqual([{ x: 15, y: 26 }, null]);
-    expect(layer.text?.groups[1]?.layout).toMatchObject({ rotationDegrees: 167.1 - 180 });
+    expect(layer.text?.groups[1]?.layout).toMatchObject({ alignmentOffset: true });
     expect(codes(result.unsupported)).toEqual(["clip-layer-text-glyphs-only"]);
   });
 
-  it("회전한 묶음·그려 둔 이미지가 없는 묶음·없는 오프스크린은 놓지 않고 알리며 나머지는 놓는다", async () => {
-    const rotated = await importSpec(glyphSpec({ second: { bounds: [0, 0, 1, 1], renderedOffscreenId: 502, extra: [{ id: 58, payload: u32le(1671) }] } }));
-    expect(textLayer(rotated.layers).extent).toEqual({ x: 15, y: 26, width: 4, height: 3 });
-    expect(codes(rotated.unsupported).sort()).toEqual(["clip-layer-text-glyphs-only", "clip-text-image-transformed"]);
-    expect(rotated.unsupported.find((issue) => issue.code === "clip-text-image-transformed")?.path).toBe('layers[0] (id 2 "대사") 글자 묶음 2');
+  it("정렬 오프셋이 있는 묶음·그려 둔 이미지가 없는 묶음·없는 오프스크린은 놓지 않고 알리며 나머지는 놓는다", async () => {
+    const aligned = await importSpec(glyphSpec({ second: { bounds: [0, 0, 1, 1], renderedOffscreenId: 502, extra: [{ id: 53, payload: u32le(1) }] } }));
+    expect(textLayer(aligned.layers).extent).toEqual({ x: 15, y: 26, width: 4, height: 3 });
+    expect(codes(aligned.unsupported).sort()).toEqual(["clip-layer-text-glyphs-only", "clip-text-image-aligned"]);
+    expect(aligned.unsupported.find((issue) => issue.code === "clip-text-image-aligned")?.path).toBe('layers[0] (id 2 "대사") 글자 묶음 2');
 
     const absent = await importSpec(glyphSpec({ second: { bounds: [0, 0, 1, 1], renderedOffscreenId: 0 } }));
     expect(codes(absent.unsupported).sort()).toEqual(["clip-layer-text-glyphs-only", "clip-text-image-absent"]);
@@ -109,6 +109,16 @@ describe("importChunkedSqliteDocument: 텍스트 레이어의 글자 이미지(2
     const missing = await importSpec(glyphSpec({ second: { bounds: [0, 0, 1, 1], renderedOffscreenId: 999 } }));
     expect(codes(missing.unsupported).sort()).toEqual(["clip-layer-text-glyphs-only", "clip-text-image-unreachable"]);
     expect(textLayer(missing.layers).extent).toEqual({ x: 15, y: 26, width: 4, height: 3 });
+  });
+
+  it("돌린 묶음은 CSP의 변환 식대로 옮겨 놓는다(23차 개정)", async () => {
+    // 둘째 묶음: 말풍선 중심 (35, 45) + 레코드 42 (−2, −1) + 오프셋 (5, 6) = (38, 50). 3x2 틀을 90도 돌리면 (1, −1) 더 옮긴다.
+    const result = await importSpec(glyphSpec({ second: { bounds: [-2, -1, 1, 1], balloonIndex: 1, renderedOffscreenId: 502, size: [3, 2], extra: [{ id: 58, payload: u32le(2700) }] } }));
+    const layer = textLayer(result.layers);
+
+    expect(layer.text?.groups[1]?.imageOrigin).toEqual({ x: 39, y: 49 });
+    expect(pixelAt(layer, 40, 49)).toEqual([200, 100, 50, 255]);
+    expect(codes(result.unsupported)).toEqual(["clip-layer-text-glyphs-only"]);
   });
 
   it("말풍선 번호에 맞는 말풍선이 없으면 CSP처럼 중심 없이 놓고 경고한다", async () => {

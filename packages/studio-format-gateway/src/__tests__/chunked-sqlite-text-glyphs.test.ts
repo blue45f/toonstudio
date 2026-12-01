@@ -85,24 +85,60 @@ describe("placeClipTextImage: 글자 이미지의 자리(22차 개정, R1·R0)",
     expect(placeClipTextImage(group({ bounds: null }), [], 0, 0)).toMatchObject({ placed: false, code: "clip-text-image-unplaced" });
   });
 
+  it("정렬 오프셋(레코드 53)이 있으면 놓지 않는다", () => {
+    expect(placeClipTextImage(group({ layout: { ...PLAIN_LAYOUT, alignmentOffset: true } }), [], 0, 0)).toMatchObject({ placed: false, code: "clip-text-image-aligned" });
+  });
+
+  /** 레코드 42·63이 10x4인 묶음을 (0, 0)에 둘 때의 자리. */
+  const box = (layout: Partial<ClipTextLayout>, size: { readonly width: number; readonly height: number } | null = { width: 10, height: 4 }) =>
+    placeClipTextImage(group({ bounds: { left: 0, top: 0, right: 10, bottom: 4 }, size, layout: { ...PLAIN_LAYOUT, ...layout } }), [], 0, 0);
+
   it.each([
-    ["회전", { rotationDegrees: -12.9 }],
-    ["가로 기울기", { skewXDegrees: -27.3 }],
-    ["세로 기울기", { skewYDegrees: 1 }],
-    ["좌우 뒤집기", { flipHorizontal: true }],
-    ["상하 뒤집기", { flipVertical: true }],
-    ["정렬 오프셋", { alignmentOffset: true }],
-    ["새 판이어도 회전", { rendererVersion: 1003, modernLayout: true, rotationDegrees: 90 }],
-  ])("%s이 있으면 놓지 않는다", (_label, layout: Partial<ClipTextLayout>) => {
-    expect(placeClipTextImage(group({ layout: { ...PLAIN_LAYOUT, ...layout } }), [], 0, 0)).toMatchObject({ placed: false, code: "clip-text-image-transformed" });
+    ["변환 없음", {}, 0, 0],
+    ["90도 회전(중심 (5, 2)로 돌린 틀의 왼쪽 위)", { rotationDegrees: 90 }, 3, -3],
+    ["−90도 회전", { rotationDegrees: -90 }, 3, -3],
+    ["180도 회전", { rotationDegrees: 180 }, 0, 0],
+    ["좌우 뒤집기(캐시는 뒤집혀 그려져 있어 자리는 그대로)", { flipHorizontal: true }, 0, 0],
+    ["상하 뒤집기", { flipVertical: true }, 0, 0],
+    ["가로 기울기 45도(위 변이 왼쪽으로 2)", { skewXDegrees: 45 }, -2, 0],
+    ["세로 기울기 45도", { skewYDegrees: 45 }, 0, -5],
+  ])("%s → (%i, %i)만큼 옮긴다(23차 개정, R1)", (_label, layout: Partial<ClipTextLayout>, x, y) => {
+    expect(box(layout)).toEqual({ placed: true, x, y, balloonMissing: false });
+  });
+
+  it("R0의 돌린 묶음과 같은 값: 72x26을 −12.9도 돌리면 (−2, −9), 130x39(캐시 130x42)를 −9.7도 돌리면 (−2, −11)", () => {
+    expect(placeClipTextImage(group({ bounds: { left: 0, top: 0, right: 72, bottom: 26 }, size: { width: 72, height: 26 }, layout: { ...PLAIN_LAYOUT, rotationDegrees: 1671 / 10 - 180 } }), [], 0, 0)).toMatchObject({ x: -2, y: -9 });
+    expect(placeClipTextImage(group({ bounds: { left: 0, top: 0, right: 130, bottom: 39 }, size: { width: 130, height: 42 }, layout: { ...PLAIN_LAYOUT, rotationDegrees: 1703 / 10 - 180 } }), [], 0, 0)).toMatchObject({ x: -2, y: -11 });
+    // 회전 −0.3도와 가로 기울기 −27.3도: 틀 758x249, 캐시 758x273
+    expect(placeClipTextImage(group({ bounds: { left: 0, top: 0, right: 758, bottom: 249 }, size: { width: 758, height: 273 }, layout: { ...PLAIN_LAYOUT, rotationDegrees: 1797 / 10 - 180, skewXDegrees: 627 / 10 - 90 } }), [], 0, 0)).toMatchObject({ x: -76, y: -2 });
+  });
+
+  it("레코드 63이 없으면 캐시 외접을 비어 있는 것으로 보고 모서리만 옮긴다", () => {
+    expect(box({ rotationDegrees: 90 }, null)).toMatchObject({ placed: true, x: 7, y: -3 });
+  });
+
+  it("캐시 외접이 비면(높이 0) CSP처럼 외접의 왼쪽 위를 0으로 본다", () => {
+    expect(box({ flipHorizontal: true }, { width: 10, height: 0 })).toMatchObject({ placed: true, x: 10, y: 0 });
+  });
+
+  it("뒤집기는 틀 중심으로 뒤집어 캐시가 틀보다 크면 그 차이만큼 옮긴다", () => {
+    expect(box({ flipHorizontal: true }, { width: 12, height: 4 })).toMatchObject({ placed: true, x: -2, y: 0 });
+    expect(box({ flipVertical: true }, { width: 10, height: 6 })).toMatchObject({ placed: true, x: 0, y: -2 });
+    expect(box({ flipHorizontal: true, rotationDegrees: 90 }, { width: 12, height: 4 })).toMatchObject({ placed: true, x: 2, y: -5 });
+  });
+
+  it("CSP처럼 기울인 뒤 돌린다", () => {
+    expect(box({ rotationDegrees: 90, skewXDegrees: 45 })).toMatchObject({ placed: true, x: 3, y: -5 });
   });
 
   it("판이 1002보다 크고 레코드 66이 1이면 CSP처럼 기울기와 정렬 오프셋을 보지 않는다", () => {
     const modern = { ...PLAIN_LAYOUT, rendererVersion: 1003, modernLayout: true };
-    expect(placeClipTextImage(group({ layout: { ...modern, skewXDegrees: 10, skewYDegrees: -5, alignmentOffset: true } }), [], 0, 0)).toMatchObject({ placed: true });
-    expect(placeClipTextImage(group({ layout: { ...modern, rendererVersion: 1002, skewXDegrees: 10 } }), [], 0, 0)).toMatchObject({ placed: false });
-    expect(placeClipTextImage(group({ layout: { ...modern, rendererVersion: 1002, skewYDegrees: 10 } }), [], 0, 0)).toMatchObject({ placed: false });
-    expect(placeClipTextImage(group({ layout: { ...modern, modernLayout: false, alignmentOffset: true } }), [], 0, 0)).toMatchObject({ placed: false });
+    expect(box({ ...modern, skewXDegrees: 45, skewYDegrees: 45, alignmentOffset: true })).toMatchObject({ placed: true, x: 0, y: 0 });
+    expect(box({ ...modern, rendererVersion: 1002, skewXDegrees: 45 })).toMatchObject({ placed: true, x: -2, y: 0 });
+    expect(box({ ...modern, modernLayout: false, skewYDegrees: 45 })).toMatchObject({ placed: true, x: 0, y: -5 });
+    // 회전은 판과 상관없이 쓴다.
+    expect(box({ ...modern, rotationDegrees: 90 })).toMatchObject({ placed: true, x: 3, y: -3 });
+    expect(placeClipTextImage(group({ layout: { ...modern, modernLayout: false, alignmentOffset: true } }), [], 0, 0)).toMatchObject({ placed: false, code: "clip-text-image-aligned" });
     // 배경은 자리를 바꾸지 않는다(배경은 그리지 않는다).
     expect(placeClipTextImage(group({ layout: { ...PLAIN_LAYOUT, background: true } }), [], 0, 0)).toMatchObject({ placed: true });
     // 서식이 없으면(layout null) 변환이 없는 것으로 본다.
