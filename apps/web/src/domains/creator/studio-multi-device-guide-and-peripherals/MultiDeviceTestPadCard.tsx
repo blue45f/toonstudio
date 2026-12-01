@@ -44,7 +44,7 @@ export interface MultiDeviceTestPadCardProps {
   readonly midiMappedSummaryKo: string;
   readonly gamepadStickOutput: GamepadStickOutput;
   readonly triggerDescriptor: AdaptiveTriggerDescriptor;
-  readonly watchDeadlineHaptic: SmartwatchDeadlineHapticTick;
+  readonly watchDeadlineHaptic: SmartwatchDeadlineHapticTick | null;
   readonly einkUrl: string;
   readonly einkPacket: EinkStrokeDeltaPacket;
   readonly onApplyPreset: (presetId: PeripheralPresetId) => void;
@@ -364,7 +364,7 @@ export function MultiDeviceTestPadCard({
                 </button>
               </div>
               <p className="text-xs text-fg-2 [word-break:keep-all]">
-                {watchDeadlineHaptic.labelKo}
+                {watchDeadlineHaptic ? watchDeadlineHaptic.labelKo : "마감 타이머 대기 (비의료 알림 전용)"}
               </p>
             </div>
           ) : null}

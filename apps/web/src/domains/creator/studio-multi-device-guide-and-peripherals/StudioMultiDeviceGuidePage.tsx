@@ -33,7 +33,9 @@ import {
   PERIPHERAL_KEYMAP_PRESETS,
   assignPeripheralActionBinding,
   buildEinkRedlineViewUrl,
+  completeQrPhonePairingHandshake,
   createAdaptiveTriggerDescriptor,
+  createEinkBandwidthTokenBucket,
   createFootPedalClutchState,
   createQrPhonePairingSession,
   createSmartwatchDeadlineHapticTick,
@@ -55,6 +57,7 @@ import {
   type PeripheralPresetId,
   type PeripheralStudioActionId,
   type QrPhonePairingSession,
+  type SmartwatchDeadlineHapticTick,
 } from "./peripheral-bus-adapters";
 import { VrmFaceLockPreviewDisclosure } from "./VrmFaceLockPreviewDisclosure";
 
@@ -115,10 +118,11 @@ export function StudioMultiDeviceGuidePage({
     "eink-redline-board": "교정 레드라인 압축 시험으로 15 KB/s 이하 대역폭 가드를 확인하세요.",
   }));
 
-  const [qrNonce, setQrNonce] = useState(1);
-  const [qrSession, setQrSession] = useState<QrPhonePairingSession>(() =>
-    createQrPhonePairingSession("https://www.toonstudio.cloud", INITIAL_SESSION_ANCHOR_MS, 1),
-  );
+  const [qrSession, setQrSession] = useState<QrPhonePairingSession>(() => {
+    const initial = createQrPhonePairingSession("https://www.toonstudio.cloud", INITIAL_SESSION_ANCHOR_MS);
+    return completeQrPhonePairingHandshake(initial, INITIAL_SESSION_ANCHOR_MS + 1000) ?? initial;
+  });
+  const qrSeqRef = useRef(0);
   const [selectedSwatchCssOklch, setSelectedSwatchCssOklch] = useState<string>(
     QR_PALETTE_OKLCH_SWATCHES[0]!.cssOklch,
   );
@@ -144,9 +148,10 @@ export function StudioMultiDeviceGuidePage({
     [],
   );
 
-  const [watchDeadlineHaptic, setWatchDeadlineHaptic] = useState(() =>
+  const [watchDeadlineHaptic, setWatchDeadlineHaptic] = useState<SmartwatchDeadlineHapticTick | null>(() =>
     createSmartwatchDeadlineHapticTick(15, "주간 원고 마감"),
   );
+  const einkBucketRef = useRef(createEinkBandwidthTokenBucket({ initialNowMs: 0 }));
   const [einkPacket, setEinkPacket] = useState(() =>
     encodeEinkStrokeDeltaPacket(SAMPLE_EINK_STROKES, 1),
   );
@@ -261,37 +266,64 @@ export function StudioMultiDeviceGuidePage({
 
   const handleRefreshQr = (): void => {
     const startedAt = nowPerfMs();
-    const nextNonce = qrNonce + 1;
-    setQrNonce(nextNonce);
-    const next = createQrPhonePairingSession(
+    const now = Date.now();
+    const fresh = createQrPhonePairingSession(
       typeof window !== "undefined" && window.location?.origin ? window.location.origin : "https://www.toonstudio.cloud",
-      Date.now(),
-      nextNonce,
+      now,
+      { allowDevLocalhost: true },
     );
-    setQrSession(next);
-    recordFeedback("qr-phone-palette", `새 30초 QR 세션(${next.sessionId}) 발급 완료`, startedAt);
+    const paired = completeQrPhonePairingHandshake(fresh, now) ?? fresh;
+    qrSeqRef.current = 0;
+    setQrSession(paired);
+    recordFeedback("qr-phone-palette", `새 CSPRNG QR 세션(${paired.sessionId.slice(0, 11)}…) 발급 완료`, startedAt);
   };
 
   const handleTriggerQrSwatch = (swatch: (typeof QR_PALETTE_OKLCH_SWATCHES)[number]): void => {
     const startedAt = nowPerfMs();
+    const prevSeq = qrSeqRef.current;
+    const nextSeq = prevSeq + 1;
+    const eventTimeMs = qrSession.pairedAtMs !== null ? qrSession.pairedAtMs + nextSeq * 100 : qrSession.createdAtMs + 1000;
     setSelectedSwatchCssOklch(swatch.cssOklch);
     const result = mapQrPhoneRemoteEvent(
-      { kind: "palette-swatch", labelKo: swatch.labelKo, l: swatch.l, c: swatch.c, h: swatch.h },
+      {
+        kind: "palette-swatch",
+        sessionId: qrSession.sessionId,
+        seq: nextSeq,
+        labelKo: swatch.labelKo,
+        l: swatch.l,
+        c: swatch.c,
+        h: swatch.h,
+      },
+      qrSession,
+      eventTimeMs,
+      prevSeq,
     );
+    qrSeqRef.current = result.nextSeq;
     if (result.busCommand) dispatchStudioHardwareCommand(result.busCommand);
     recordFeedback("qr-phone-palette", result.summaryKo, startedAt, swatch.id);
   };
 
   const handleNudgeQrLight = (deltaAzimuthDeg: number): void => {
     const startedAt = nowPerfMs();
+    const prevSeq = qrSeqRef.current;
+    const nextSeq = prevSeq + 1;
+    const eventTimeMs = qrSession.pairedAtMs !== null ? qrSession.pairedAtMs + nextSeq * 100 : qrSession.createdAtMs + 1000;
     const nextAzimuth = ((lightAzimuthDeg + deltaAzimuthDeg + 180) % 360 + 360) % 360 - 180;
     setLightAzimuthDeg(nextAzimuth);
-    const result = mapQrPhoneRemoteEvent({
-      kind: "light-angle",
-      azimuthDeg: nextAzimuth,
-      elevationDeg: 35,
-      intensity: 0.85,
-    });
+    const result = mapQrPhoneRemoteEvent(
+      {
+        kind: "light-angle",
+        sessionId: qrSession.sessionId,
+        seq: nextSeq,
+        azimuthDeg: nextAzimuth,
+        elevationDeg: 35,
+        intensity: 0.85,
+      },
+      qrSession,
+      eventTimeMs,
+      prevSeq,
+    );
+    qrSeqRef.current = result.nextSeq;
     setLightRigSummaryKo(result.summaryKo);
     if (result.busCommand) dispatchStudioHardwareCommand(result.busCommand);
     recordFeedback("qr-phone-palette", result.summaryKo, startedAt, "qr-light");
@@ -373,12 +405,15 @@ export function StudioMultiDeviceGuidePage({
     const startedAt = nowPerfMs();
     const nextTick = createSmartwatchDeadlineHapticTick(10, "마감 직전 검수");
     setWatchDeadlineHaptic(nextTick);
-    recordFeedback("smartwatch-ble-bridge", nextTick.labelKo, startedAt, "watch-haptic");
+    recordFeedback("smartwatch-ble-bridge", nextTick?.labelKo ?? "유효하지 않은 타이머 설정", startedAt, "watch-haptic");
   };
 
   const handleRunEinkRedlineSample = (): void => {
     const startedAt = nowPerfMs();
-    const packet = encodeEinkStrokeDeltaPacket(SAMPLE_EINK_STROKES, 1);
+    const packet = encodeEinkStrokeDeltaPacket(SAMPLE_EINK_STROKES, 1, {
+      tokenBucket: einkBucketRef.current,
+      nowMs: startedAt,
+    });
     setEinkPacket(packet);
     recordFeedback(
       "eink-redline-board",
@@ -440,9 +475,11 @@ export function StudioMultiDeviceGuidePage({
                     </span>
                     <span
                       className={`shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
-                        cap.supported
+                        cap.status === "ready"
                           ? "border-good bg-good-soft text-good"
-                          : "border-line bg-warning-soft text-warn"
+                          : cap.status === "tap-to-grant-permission"
+                            ? "border-accent bg-accent-soft text-accent"
+                            : "border-line bg-warning-soft text-warn"
                       }`}
                     >
                       {cap.badgeTextKo}

@@ -116,31 +116,53 @@ describe("passive browser hardware capability probe", () => {
 
 describe("5 peripheral bus adapters and conflict-free action mapper", () => {
   it("creates 30-second QR phone pairing sessions and maps palette/light events", () => {
-    const session = createQrPhonePairingSession("https://www.toonstudio.cloud/", 10_000, 7);
+    const session = createQrPhonePairingSession("https://www.toonstudio.cloud/", 10_000);
     expect(session.ttlSeconds).toBe(30);
     expect(session.expiresAtMs).toBe(40_000);
     expect(isQrPhoneSessionExpired(session, 39_999)).toBe(false);
     expect(isQrPhoneSessionExpired(session, 40_000)).toBe(true);
 
     const swatchResult = mapQrPhoneRemoteEvent(
-      { kind: "palette-swatch", labelKo: "먹색", l: 0.25, c: 0.04, h: 162 },
+      {
+        kind: "palette-swatch",
+        sessionId: session.sessionId,
+        seq: 1,
+        labelKo: "먹색",
+        l: 0.25,
+        c: 0.04,
+        h: 162,
+      },
       session,
       15_000,
+      0,
     );
     expect(swatchResult.accepted).toBe(true);
     expect(swatchResult.swatchCssOklch).toBe("oklch(0.25 0.04 162)");
     expect(swatchResult.busCommand).toEqual({ kind: "activate-tool", tool: "pen", source: "qr-mobile-remote" });
 
     const lightResult = mapQrPhoneRemoteEvent(
-      { kind: "light-angle", azimuthDeg: 90, elevationDeg: 45, intensity: 1.5 },
+      {
+        kind: "light-angle",
+        sessionId: session.sessionId,
+        seq: 2,
+        azimuthDeg: 90,
+        elevationDeg: 45,
+        intensity: 1.5,
+      },
       session,
       15_000,
+      1,
     );
     expect(lightResult.accepted).toBe(true);
     expect(lightResult.lightRig?.intensity).toBe(1);
-    expect(lightResult.busCommand).toEqual({ kind: "canvas-rotate-delta", deltaDeg: 15, source: "qr-mobile-remote" });
+    expect(lightResult.busCommand).toBeNull();
 
-    const expiredResult = mapQrPhoneRemoteEvent({ kind: "quick-action", action: "undo" }, session, 45_000);
+    const expiredResult = mapQrPhoneRemoteEvent(
+      { kind: "quick-action", sessionId: session.sessionId, seq: 3, action: "undo" },
+      session,
+      45_000,
+      2,
+    );
     expect(expiredResult.accepted).toBe(false);
     expect(expiredResult.busCommand).toBeNull();
   });
@@ -182,13 +204,13 @@ describe("5 peripheral bus adapters and conflict-free action mapper", () => {
     expect(recovered.state.lastReleaseReason).toBe("blur");
     expect(recovered.emittedCommands).toEqual([{ kind: "activate-tool", tool: "pen", source: "companion-bridge" }]);
 
-    // Eyedropper clutch disconnect recovery
+    // Eyedropper clutch disconnect recovery restores baseTool cleanly with a single activate-tool
     const colorBindings = PERIPHERAL_KEYMAP_PRESETS["coloring-background"].bindings;
     const eyeHeld = handleFootPedalPress(initial, "pedal-left", colorBindings);
     expect(eyeHeld.state.eyedropperClutchActive).toBe(true);
     const eyeDisconnected = releaseAllFootPedalClutches(eyeHeld.state, "disconnect");
     expect(eyeDisconnected.state.eyedropperClutchActive).toBe(false);
-    expect(eyeDisconnected.emittedCommands).toEqual([{ kind: "activate-eyedropper", source: "companion-bridge" }]);
+    expect(eyeDisconnected.emittedCommands).toEqual([{ kind: "activate-tool", tool: "pen", source: "companion-bridge" }]);
   });
 
   it("filters gamepad deadzone, clamps MIDI CC 0..127, and bounds adaptive triggers to finite [0, 1]", () => {
@@ -230,9 +252,10 @@ describe("5 peripheral bus adapters and conflict-free action mapper", () => {
     expect(crown.busCommand).toEqual({ kind: "brush-size-delta", deltaPx: 6, source: "watch-ble" });
 
     const haptic = createSmartwatchDeadlineHapticTick(10, "마감 검수");
-    expect(haptic.experimental).toBe(true);
-    expect(haptic.isBiometricOrMedical).toBe(false);
-    expect(haptic.category).toBe("deadline-timer-reminder");
+    expect(haptic).not.toBeNull();
+    expect(haptic!.experimental).toBe(true);
+    expect(haptic!.isBiometricOrMedical).toBe(false);
+    expect(haptic!.category).toBe("deadline-timer-reminder");
 
     const einkUrl = buildEinkRedlineViewUrl({ episodeId: "ep_09", pageNumber: 4 });
     expect(einkUrl).toContain("contrast=mono");

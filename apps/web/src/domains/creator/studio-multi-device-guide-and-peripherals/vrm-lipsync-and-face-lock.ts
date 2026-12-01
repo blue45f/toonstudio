@@ -2,17 +2,18 @@
  * VRM 라이브 ARKit 52-블렌드셰이프 / MediaPipe 표정 스냅 · 한국어 바이젬(Viseme) 대사 립싱크 ·
  * 페이스락(Face-Lock) 캐릭터 비율 앵커 엔진.
  *
- * - 모든 수치 입력은 유한성(`Number.isFinite`)과 `[0, 1]` 범위로 안전하게 클램프한다.
- * - 한국어 한글 자모(초성 양순음 `ㅁㅂㅃㅍ` + 중성 모음 `ㅏㅓㅗㅜㅡㅣㅐㅔㅘㅝ` + 종성)를
+ * - 모든 수치 입력은 유한성(`Number.isFinite`)과 안전 범위를 검증하며, 비유한 목표 시선은 현재 시선으로 폴백한다.
+ * - 한국어 대사는 `NFC` 정규화 후 한글 자모(양순 초성 + 겹받침 포함 양순 종성 6종 + 음운 정확 모음)를
  *   타이밍이 맞물린 입모양(`aa`, `oh`, `ou`, `ee`, `ih`, `closed`)으로 결정적 분해한다.
- * - 장기 연재 작화 붕괴 방지를 위해 캐릭터별 눈선·콧대·턱폭·귀높이 비율 편차를 계측한다(`<= 5%` 안전, `> 8%` 경고).
+ * - 페이스락 비율 검증은 비유한/0/음수 측정값을 정본으로 치환하지 않고 `"unmeasured"`로 fail-closed 판정하며,
+ *   미반올림 편차(epsilon `1e-9`)로 `<= 5%` 안전 / `> 8%` 작화 붕괴 경고를 정확히 구분한다.
  */
 
 const clamp01 = (value: number): number =>
   Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0;
 
-const clampRange = (value: number, min: number, max: number): number =>
-  Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : min;
+const clampRange = (value: number, min: number, max: number, fallback = Math.min(max, Math.max(min, 0))): number =>
+  Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
 
 const roundTo = (value: number, digits = 3): number => {
   if (!Number.isFinite(value)) return 0;
@@ -74,6 +75,8 @@ export const ARKIT_SAMPLE_EMOTION_PRESETS: Readonly<Record<ComicEmotionArchetype
   wink: Object.freeze({ eyeBlinkLeft: 0.92, eyeBlinkRight: 0.05, mouthSmileLeft: 0.62, mouthSmileRight: 0.56 }),
 });
 
+const NEUTRAL_EMOTION_CUTOFF = 0.22;
+
 export interface VrmExpressionSnapResult {
   readonly emotionId: ComicEmotionArchetypeId;
   readonly labelKo: string;
@@ -121,7 +124,10 @@ export function snapArkitBlendshapesToEmotion(rawInput: ArkitBlendshapeInput): V
   const wink = blinkAsymmetry >= 0.45 ? clamp01(blinkAsymmetry * 0.7 + mouthSmile * 0.3) : 0;
 
   const peakNonNeutral = Math.max(surprise, anger, smile, determination, sadness, flustered, wink);
-  const neutral = clamp01(1 - peakNonNeutral * 1.45);
+  // 0.22 미만에서는 무표정이 우세하고, 0.22 이상에서는 비무표정 최고 감정이 정확히 승자가 된다.
+  const neutral = peakNonNeutral < NEUTRAL_EMOTION_CUTOFF
+    ? clamp01(1 - peakNonNeutral * 2.5)
+    : clamp01(NEUTRAL_EMOTION_CUTOFF * (1 - peakNonNeutral));
 
   const scores: Readonly<Record<ComicEmotionArchetypeId, number>> = Object.freeze({
     surprise: roundTo(surprise, 3),
@@ -141,10 +147,6 @@ export function snapArkitBlendshapesToEmotion(rawInput: ArkitBlendshapeInput): V
       winner = id;
       winnerScore = scores[id];
     }
-  }
-  if (peakNonNeutral < 0.22) {
-    winner = "neutral";
-    winnerScore = scores.neutral;
   }
 
   return Object.freeze({
@@ -171,29 +173,32 @@ export interface GazeTargetVector {
   readonly depthMeters: number;
 }
 
-/** 시선 목표 벡터에 지수 감쇠(exponential damping)를 적용해 미세 떨림 없는 자연스러운 눈동자 이동을 만든다. */
+/**
+ * 시선 목표 벡터에 지수 감쇠(exponential damping)를 적용한다.
+ * 목표 성분이 비유한(`NaN`/`Infinity`)이면 극단값(-1)이 아니라 현재 시선 성분을 유지한다.
+ */
 export function dampGazeTargetVector(
   current: GazeTargetVector,
   target: GazeTargetVector,
   dtSec: number,
   dampingLambda = 12,
 ): GazeTargetVector {
-  const safeDt = clampRange(dtSec, 0, 0.25);
-  const safeLambda = clampRange(dampingLambda, 0.5, 60);
+  const safeDt = clampRange(dtSec, 0, 0.25, 0);
+  const safeLambda = clampRange(dampingLambda, 0.5, 60, 12);
   const alpha = 1 - Math.exp(-safeLambda * safeDt);
 
-  const curYaw = clampRange(current.yaw, -1, 1);
-  const curPitch = clampRange(current.pitch, -1, 1);
-  const curDepth = clampRange(current.depthMeters, 0.2, 10);
+  const curYaw = clampRange(current.yaw, -1, 1, 0);
+  const curPitch = clampRange(current.pitch, -1, 1, 0);
+  const curDepth = clampRange(current.depthMeters, 0.2, 10, 1.5);
 
-  const tgtYaw = clampRange(target.yaw, -1, 1);
-  const tgtPitch = clampRange(target.pitch, -1, 1);
-  const tgtDepth = clampRange(target.depthMeters, 0.2, 10);
+  const tgtYaw = clampRange(target.yaw, -1, 1, curYaw);
+  const tgtPitch = clampRange(target.pitch, -1, 1, curPitch);
+  const tgtDepth = clampRange(target.depthMeters, 0.2, 10, curDepth);
 
   return Object.freeze({
-    yaw: roundTo(clampRange(curYaw + (tgtYaw - curYaw) * alpha, -1, 1), 4),
-    pitch: roundTo(clampRange(curPitch + (tgtPitch - curPitch) * alpha, -1, 1), 4),
-    depthMeters: roundTo(clampRange(curDepth + (tgtDepth - curDepth) * alpha, 0.2, 10), 3),
+    yaw: roundTo(clampRange(curYaw + (tgtYaw - curYaw) * alpha, -1, 1, curYaw), 4),
+    pitch: roundTo(clampRange(curPitch + (tgtPitch - curPitch) * alpha, -1, 1, curPitch), 4),
+    depthMeters: roundTo(clampRange(curDepth + (tgtDepth - curDepth) * alpha, 0.2, 10, curDepth), 3),
   });
 }
 
@@ -221,54 +226,64 @@ const HANGUL_SYLLABLE_END = 0xd7a3;
 const CHOSEONG_LIST = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
 const JUNGSEONG_LIST = "ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ";
 const BILABIAL_INITIAL_INDICES = new Set([6, 7, 8, 17]); // ㅁ, ㅂ, ㅃ, ㅍ
-const BILABIAL_FINAL_INDICES = new Set([16, 17, 26]); // ㅁ, ㅂ, ㅍ
+// 양순 단받침(ㅁ 16, ㅂ 17, ㅍ 26) + 양순 겹받침(ㄻ 10, ㄿ 14, ㅄ 18)
+const BILABIAL_FINAL_INDICES = new Set([10, 14, 16, 17, 18, 26]);
 
-function mapJungseongToVisemes(jungIdx: number): readonly KoreanVisemeShape[] {
+interface VowelVisemeStep {
+  readonly viseme: KoreanVisemeShape;
+  readonly weight: number;
+}
+
+function mapJungseongToVisemes(jungIdx: number): readonly VowelVisemeStep[] {
   switch (jungIdx) {
     case 0: // ㅏ
     case 2: // ㅑ
-      return ["aa"];
+      return [{ viseme: "aa", weight: 0.92 }];
     case 1: // ㅐ
     case 3: // ㅒ
     case 5: // ㅔ
     case 7: // ㅖ
-      return ["ee"];
-    case 4: // ㅓ
+      return [{ viseme: "ee", weight: 0.86 }];
+    case 4: // ㅓ (비원순 반개모음: 약화된 oh)
     case 6: // ㅕ
+      return [{ viseme: "oh", weight: 0.68 }];
     case 8: // ㅗ
     case 12: // ㅛ
-      return ["oh"];
+      return [{ viseme: "oh", weight: 0.9 }];
     case 9: // ㅘ
-      return ["ou", "aa"];
+      return [{ viseme: "ou", weight: 0.82 }, { viseme: "aa", weight: 0.9 }];
     case 10: // ㅙ
+    case 11: // ㅚ [we]
     case 15: // ㅞ
-      return ["ou", "ee"];
+      return [{ viseme: "ou", weight: 0.84 }, { viseme: "ee", weight: 0.86 }];
     case 13: // ㅜ
     case 17: // ㅠ
-    case 18: // ㅡ
-      return ["ou"];
+      return [{ viseme: "ou", weight: 0.9 }];
     case 14: // ㅝ
-      return ["ou", "oh"];
-    case 11: // ㅚ
-    case 16: // ㅟ
+      return [{ viseme: "ou", weight: 0.84 }, { viseme: "oh", weight: 0.7 }];
+    case 16: // ㅟ [wi]
+      return [{ viseme: "ou", weight: 0.84 }, { viseme: "ih", weight: 0.88 }];
+    case 18: // ㅡ [ɯ] (비원순 평순 모음)
+      return [{ viseme: "ih", weight: 0.72 }];
     case 19: // ㅢ
     case 20: // ㅣ
-      return ["ih"];
+      return [{ viseme: "ih", weight: 0.88 }];
     default:
-      return ["aa"];
+      return [{ viseme: "aa", weight: 0.85 }];
   }
 }
 
-/** 한국어 말풍선 대사 문자열을 자모 분해해 시간축 바이젬(`aa/oh/ou/ee/ih/closed`) 시퀀스로 합성한다. */
+/** 한국어 말풍선 대사 문자열을 `NFC` 정규화 후 자모 분해해 시간축 바이젬 시퀀스로 합성한다. */
 export function synthesizeKoreanDialogueVisemes(
   dialogueText: string,
   syllableDurationMs = 130,
 ): KoreanDialogueLipSyncTimeline {
-  const safeDuration = Math.round(clampRange(syllableDurationMs, 50, 400));
+  const normalizedText = typeof dialogueText === "string" ? dialogueText.normalize("NFC") : "";
+  const safeDuration = Math.round(clampRange(syllableDurationMs, 50, 400, 130));
   const frames: KoreanVisemeFrame[] = [];
   let cursorMs = 0;
 
-  for (const ch of dialogueText) {
+  for (const ch of normalizedText) {
     const code = ch.charCodeAt(0);
     if (code >= HANGUL_SYLLABLE_START && code <= HANGUL_SYLLABLE_END) {
       const offset = code - HANGUL_SYLLABLE_START;
@@ -280,7 +295,7 @@ export function synthesizeKoreanDialogueVisemes(
 
       const hasBilabialInitial = BILABIAL_INITIAL_INDICES.has(choIdx);
       const hasBilabialFinal = BILABIAL_FINAL_INDICES.has(jongIdx);
-      const vowelShapes = mapJungseongToVisemes(jungIdx);
+      const vowelSteps = mapJungseongToVisemes(jungIdx);
 
       const initialMs = hasBilabialInitial ? Math.round(safeDuration * 0.25) : 0;
       const finalMs = hasBilabialFinal ? Math.round(safeDuration * 0.2) : 0;
@@ -298,14 +313,15 @@ export function synthesizeKoreanDialogueVisemes(
         cursorMs += initialMs;
       }
 
-      const sliceMs = Math.max(20, Math.round(vowelTotalMs / vowelShapes.length));
-      for (let i = 0; i < vowelShapes.length; i += 1) {
-        const endMs = i === vowelShapes.length - 1 ? cursorMs + (vowelTotalMs - sliceMs * i) : cursorMs + sliceMs;
+      const sliceMs = Math.max(20, Math.round(vowelTotalMs / vowelSteps.length));
+      for (let i = 0; i < vowelSteps.length; i += 1) {
+        const endMs = i === vowelSteps.length - 1 ? cursorMs + (vowelTotalMs - sliceMs * i) : cursorMs + sliceMs;
+        const step = vowelSteps[i]!;
         frames.push(Object.freeze({
           startMs: cursorMs,
           endMs,
-          viseme: vowelShapes[i]!,
-          weight: 0.88,
+          viseme: step.viseme,
+          weight: step.weight,
           char: ch,
           jamoLabel: jungChar,
         }));
@@ -341,7 +357,7 @@ export function synthesizeKoreanDialogueVisemes(
   }
 
   return Object.freeze({
-    dialogueText,
+    dialogueText: normalizedText,
     totalDurationMs: cursorMs,
     frames: Object.freeze(frames),
   });
@@ -364,7 +380,7 @@ export function sampleKoreanVisemeAtTime(
 // === 3. 페이스락(Face-Lock) 캐릭터 비율 앵커 & 작화 붕괴 편차 감지기 ===
 
 export type FaceLockMetricKey = "eyeLineRatio" | "noseBridgeRatio" | "jawWidthRatio" | "earHeightRatio";
-export type FaceLockDriftSeverity = "safe" | "caution" | "drift-warning";
+export type FaceLockDriftSeverity = "safe" | "caution" | "drift-warning" | "unmeasured";
 
 export interface FaceProportionRatios {
   readonly eyeLineRatio: number;
@@ -396,6 +412,7 @@ export interface FaceLockDriftReport {
   readonly episodeNumber: number;
   readonly status: FaceLockDriftSeverity;
   readonly isSafe: boolean;
+  readonly withinSafeTolerance: boolean;
   readonly maxDriftPercent: number;
   readonly meanDriftPercent: number;
   readonly metrics: readonly FaceLockMetricDrift[];
@@ -405,6 +422,9 @@ export interface FaceLockDriftReport {
 
 export const FACE_LOCK_SAFE_THRESHOLD_PERCENT = 5;
 export const FACE_LOCK_WARNING_THRESHOLD_PERCENT = 8;
+const FACE_LOCK_MIN_VALID_RATIO = 0.05;
+const FACE_LOCK_MAX_VALID_RATIO = 1;
+const FACE_LOCK_EPSILON = 1e-9;
 
 const FACE_LOCK_METRIC_LABELS_KO: Readonly<Record<FaceLockMetricKey, string>> = Object.freeze({
   eyeLineRatio: "눈선 높이",
@@ -413,9 +433,9 @@ const FACE_LOCK_METRIC_LABELS_KO: Readonly<Record<FaceLockMetricKey, string>> = 
   earHeightRatio: "귀 위치 높이",
 });
 
-function sanitizeRatio(value: number, fallback: number): number {
+function sanitizeCanonicalRatio(value: number, fallback: number): number {
   if (!Number.isFinite(value) || value <= 0) return fallback;
-  return roundTo(clampRange(value, 0.05, 1), 4);
+  return roundTo(clampRange(value, FACE_LOCK_MIN_VALID_RATIO, FACE_LOCK_MAX_VALID_RATIO, fallback), 4);
 }
 
 /** 캐릭터의 정본 얼굴 비율 앵커(Face-Lock Blueprint)를 생성한다. */
@@ -428,31 +448,34 @@ export function createFaceLockBlueprint(params: {
   return Object.freeze({
     characterId: params.characterId.trim() || "char-main",
     characterName: params.characterName.trim() || "주인공",
-    canonicalEpisodeNumber: Math.max(1, Math.round(clampRange(params.canonicalEpisodeNumber ?? 1, 1, 9999))),
+    canonicalEpisodeNumber: Math.max(1, Math.round(clampRange(params.canonicalEpisodeNumber ?? 1, 1, 9999, 1))),
     ratios: Object.freeze({
-      eyeLineRatio: sanitizeRatio(params.ratios.eyeLineRatio, 0.48),
-      noseBridgeRatio: sanitizeRatio(params.ratios.noseBridgeRatio, 0.24),
-      jawWidthRatio: sanitizeRatio(params.ratios.jawWidthRatio, 0.62),
-      earHeightRatio: sanitizeRatio(params.ratios.earHeightRatio, 0.22),
+      eyeLineRatio: sanitizeCanonicalRatio(params.ratios.eyeLineRatio, 0.48),
+      noseBridgeRatio: sanitizeCanonicalRatio(params.ratios.noseBridgeRatio, 0.24),
+      jawWidthRatio: sanitizeCanonicalRatio(params.ratios.jawWidthRatio, 0.62),
+      earHeightRatio: sanitizeCanonicalRatio(params.ratios.earHeightRatio, 0.22),
     }),
   });
 }
 
-function classifyDriftPercent(absPercent: number): FaceLockDriftSeverity {
-  if (absPercent <= FACE_LOCK_SAFE_THRESHOLD_PERCENT) return "safe";
-  if (absPercent > FACE_LOCK_WARNING_THRESHOLD_PERCENT) return "drift-warning";
+function classifyUnroundedDriftPercent(unroundedAbsPercent: number): "safe" | "caution" | "drift-warning" {
+  if (unroundedAbsPercent <= FACE_LOCK_SAFE_THRESHOLD_PERCENT + FACE_LOCK_EPSILON) return "safe";
+  if (unroundedAbsPercent > FACE_LOCK_WARNING_THRESHOLD_PERCENT + FACE_LOCK_EPSILON) return "drift-warning";
   return "caution";
 }
 
 /**
  * 회차별 측정 비율과 정본 Face-Lock 앵커를 비교해 작화 편차(`<= 5%` 안전, `> 8%` 경고)를 계산한다.
+ * - 비유한·0·음수 측정값 또는 손상된 정본 비율은 정본으로 대체하지 않고 `"unmeasured"`로 fail-closed 판정한다.
+ * - `[0.05, 1]` 범위 밖의 측정값은 클램핑으로 오차를 숨기지 않고 `"drift-warning"`으로 판정한다.
+ * - 경계 판정은 반올림 이전 원시 편차(epsilon `1e-9`) 기준으로 수행한다.
  */
 export function evaluateFaceLockProportionDrift(
   blueprint: FaceLockBlueprint,
   measured: FaceProportionRatios,
   episodeNumber: number,
 ): FaceLockDriftReport {
-  const safeEpisode = Math.max(1, Math.round(clampRange(episodeNumber, 1, 9999)));
+  const safeEpisode = Math.max(1, Math.round(clampRange(episodeNumber, 1, 9999, 1)));
   const keys: readonly FaceLockMetricKey[] = [
     "eyeLineRatio",
     "noseBridgeRatio",
@@ -463,44 +486,92 @@ export function evaluateFaceLockProportionDrift(
   const metrics: FaceLockMetricDrift[] = [];
   let maxDriftPercent = 0;
   let sumDriftPercent = 0;
+  let validMetricCount = 0;
+  let hasUnmeasured = false;
+  let hasDriftWarning = false;
+  let hasCaution = false;
   let worstMetric: FaceLockMetricDrift | null = null;
 
   for (const key of keys) {
-    const canonicalValue = blueprint.ratios[key];
-    const measuredValue = sanitizeRatio(measured[key], canonicalValue);
-    const signedDriftPercent = roundTo(((measuredValue - canonicalValue) / canonicalValue) * 100, 2);
-    const absDriftPercent = roundTo(Math.abs(signedDriftPercent), 2);
-    const severity = classifyDriftPercent(absDriftPercent);
+    const rawCanonical = blueprint?.ratios?.[key];
+    const rawMeasured = measured?.[key];
+    const canonicalValid =
+      typeof rawCanonical === "number" &&
+      Number.isFinite(rawCanonical) &&
+      rawCanonical >= FACE_LOCK_MIN_VALID_RATIO &&
+      rawCanonical <= FACE_LOCK_MAX_VALID_RATIO;
+    const measuredValid = typeof rawMeasured === "number" && Number.isFinite(rawMeasured) && rawMeasured > 0;
+
+    if (!canonicalValid || !measuredValid) {
+      hasUnmeasured = true;
+      const item: FaceLockMetricDrift = Object.freeze({
+        metric: key,
+        labelKo: FACE_LOCK_METRIC_LABELS_KO[key],
+        canonicalValue: canonicalValid ? roundTo(rawCanonical, 4) : 0,
+        measuredValue: measuredValid ? roundTo(rawMeasured, 4) : 0,
+        signedDriftPercent: 0,
+        absDriftPercent: 100,
+        severity: "unmeasured",
+      });
+      metrics.push(item);
+      maxDriftPercent = Math.max(maxDriftPercent, 100);
+      if (!worstMetric || worstMetric.severity !== "unmeasured") worstMetric = item;
+      continue;
+    }
+
+    const unroundedSigned = ((rawMeasured - rawCanonical) / rawCanonical) * 100;
+    const unroundedAbs = Math.abs(unroundedSigned);
+    const outOfPhysicalBounds = rawMeasured < FACE_LOCK_MIN_VALID_RATIO || rawMeasured > FACE_LOCK_MAX_VALID_RATIO;
+    const severity: FaceLockDriftSeverity = outOfPhysicalBounds
+      ? "drift-warning"
+      : classifyUnroundedDriftPercent(unroundedAbs);
+
+    if (severity === "drift-warning") hasDriftWarning = true;
+    else if (severity === "caution") hasCaution = true;
+
+    const absDriftPercent = roundTo(unroundedAbs, 2);
+    const signedDriftPercent = roundTo(unroundedSigned, 2);
     const item: FaceLockMetricDrift = Object.freeze({
       metric: key,
       labelKo: FACE_LOCK_METRIC_LABELS_KO[key],
-      canonicalValue,
-      measuredValue,
+      canonicalValue: roundTo(rawCanonical, 4),
+      measuredValue: roundTo(rawMeasured, 4),
       signedDriftPercent,
       absDriftPercent,
       severity,
     });
     metrics.push(item);
+    validMetricCount += 1;
     sumDriftPercent += absDriftPercent;
     if (absDriftPercent >= maxDriftPercent) {
       maxDriftPercent = absDriftPercent;
-      worstMetric = item;
+      if (!hasUnmeasured) worstMetric = item;
     }
   }
 
-  const meanDriftPercent = roundTo(sumDriftPercent / metrics.length, 2);
-  const status = classifyDriftPercent(maxDriftPercent);
+  const meanDriftPercent = validMetricCount > 0 ? roundTo(sumDriftPercent / validMetricCount, 2) : 100;
+  const status: FaceLockDriftSeverity = hasUnmeasured
+    ? "unmeasured"
+    : hasDriftWarning
+      ? "drift-warning"
+      : hasCaution
+        ? "caution"
+        : "safe";
   const isSafe = status === "safe";
 
-  const summaryKo = status === "safe"
-    ? `${safeEpisode}화 비율 안정 (최대 편차 ${maxDriftPercent}% · 5% 이내)`
-    : status === "caution"
-      ? `${safeEpisode}화 미세 편차 주의 (최대 편차 ${maxDriftPercent}%)`
-      : `${safeEpisode}화 작화 붕괴 경고 (최대 편차 ${maxDriftPercent}% · 8% 초과)`;
+  const summaryKo = status === "unmeasured"
+    ? `${safeEpisode}화 비율 측정 실패 — 재측정 필요`
+    : status === "safe"
+      ? `${safeEpisode}화 비율 안정 (최대 편차 ${maxDriftPercent}% · 5% 이내)`
+      : status === "caution"
+        ? `${safeEpisode}화 미세 편차 주의 (최대 편차 ${maxDriftPercent}%)`
+        : `${safeEpisode}화 작화 붕괴 경고 (최대 편차 ${maxDriftPercent}% · 8% 초과)`;
 
-  const correctionHintKo = !worstMetric || status === "safe"
-    ? "정본 시트와 비율이 잘 맞습니다. 그대로 선화를 진행해도 됩니다."
-    : `${worstMetric.labelKo}이(가) 정본(${blueprint.canonicalEpisodeNumber}화)보다 ${worstMetric.signedDriftPercent > 0 ? `+${worstMetric.signedDriftPercent}% 커` : `${worstMetric.signedDriftPercent}% 작아`}졌습니다. 가이드선으로 비율을 맞춰 주세요.`;
+  const correctionHintKo = status === "unmeasured"
+    ? `${worstMetric?.labelKo ?? "얼굴 비율"} 측정값이 비어 있거나 범위를 벗어났습니다. 정면 얼굴 랜드마크를 다시 감지해 주세요.`
+    : !worstMetric || status === "safe"
+      ? "정본 시트와 비율이 잘 맞습니다. 그대로 선화를 진행해도 됩니다."
+      : `${worstMetric.labelKo}이(가) 정본(${blueprint.canonicalEpisodeNumber}화)보다 ${worstMetric.signedDriftPercent > 0 ? `+${worstMetric.signedDriftPercent}% 커` : `${worstMetric.signedDriftPercent}% 작아`}졌습니다. 가이드선으로 비율을 맞춰 주세요.`;
 
   return Object.freeze({
     characterId: blueprint.characterId,
@@ -508,6 +579,7 @@ export function evaluateFaceLockProportionDrift(
     episodeNumber: safeEpisode,
     status,
     isSafe,
+    withinSafeTolerance: isSafe,
     maxDriftPercent,
     meanDriftPercent,
     metrics: Object.freeze(metrics),
