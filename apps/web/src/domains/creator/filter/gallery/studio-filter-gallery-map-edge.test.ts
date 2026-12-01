@@ -61,6 +61,7 @@ function extreme(effect: StudioFilterGalleryEffectDef, side: "min" | "max"): Stu
       case "select": return [spec.key, (side === "min" ? spec.options[0] : spec.options[spec.options.length - 1])?.value ?? spec.default];
       case "color": return [spec.key, side === "min" ? "#000000" : "#ffffff"];
       case "toggle": return [spec.key, side === "max"];
+      case "text": return [spec.key, side === "min" ? "" : spec.default];
     }
   }));
 }

@@ -87,6 +87,7 @@ Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
 | 아이리스 흐림(순위 91 일부) | Photopea 설명서 [Blur Gallery Filter](https://www.photopea.com/learn/blur-gallery)(Iris Blur: 타원 가운데 흐림 0, 윤곽 쪽으로 정한 값까지 서서히 커짐) | 필터 갤러리 `blur.iris`([blue45f/toonstudio#3053](https://github.com/blue45f/toonstudio/pull/3053)). 캔버스 조절점 대신 슬라이더, 여러 핀의 필드 흐림·경로 흐림은 아직 |
 | 옆·진행 방향 흩어짐(순위 76 일부) | Procreate 핸드북 v5.4(Brush Studio › Stroke path › Jitter Lateral·Jitter Linear: 도장을 획에 수직·같은 방향으로 옮김) | 브러시 동역학 `scatterLateral`·`scatterLinear`(산포 원의 옆·진행 몫 0~100%), 브러시 스튜디오 산포 묶음 슬라이더 2개([blue45f/toonstudio#3053](https://github.com/blue45f/toonstudio/pull/3053)). 원형도 가로/세로·비틀기 기준은 아직 |
 | 혼색 물감 흐림·흐림 무작위·섞기 무작위(순위 46 일부) | Procreate 핸드북 v5.4(Brush Studio › Wet Mix › Blur·Blur Jitter·Wetness Jitter) | 혼색 브러시 `blur`·`blurJitter`·`wetnessJitter`(탭 단위 선택, 혼색 패널 슬라이더 3개)(이 줄을 더한 PR). 흐림은 발자국 안 R/4 상자 흐림, 무작위는 획 첫 점과 도장 순번의 해시. Dilution·Charge·Attack·Pull·Grade 의 나머지 세부와 입력 매핑은 아직 |
+| QR 코드 그리기(순위 70) | ibisPaint X 강좌 [Filter (Draw): QR Code](https://ibispaint.com/lecture/index.jsp?no=145)(글자를 넣고 크기·색을 고른 뒤 위치를 정함) | 필터 갤러리 `render.qr-code`(이 줄을 더한 PR). 기호는 qrcode 패키지(MIT), 그리기는 픽셀마다 모듈 넓이를 나눈 상자 적분. 위치는 끌기 대신 % 슬라이더, 오류 정정·여백·밝은 칸 칠하기는 더함 |
 
 2026-11-30 main 에는 다른 작업(커밋 `b82d0862a`, "기존 드로잉 엔진을 원고 편집과 브러시 설정에 연결")이 아래 4절의 1·4·5·6·10·12위에
 해당하는 기능을 연결했다: 올가미 지우개(`fill/studio-lasso-eraser.ts`), 틈 메우기 펜과 작은 영역 선택(`selection/studio-gap-repair-pen.ts`·

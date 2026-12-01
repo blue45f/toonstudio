@@ -5,6 +5,7 @@
  * 커널이 서로 다른 범위를 쓰는 일을 막는다.
  */
 import { booleanParam, colorParam, numberParam, stringParam } from "./studio-filter-gallery-kernel-utils";
+import { clipStudioFilterGalleryText } from "./studio-filter-gallery-types";
 
 import type { StudioFilterGalleryParamSpec, StudioFilterGalleryParams } from "./studio-filter-gallery-types";
 
@@ -12,6 +13,7 @@ export type Rgb = readonly [number, number, number];
 export type SliderSpec = Extract<StudioFilterGalleryParamSpec, { readonly control: "slider" }>;
 export type ColorSpec = Extract<StudioFilterGalleryParamSpec, { readonly control: "color" }>;
 export type ToggleSpec = Extract<StudioFilterGalleryParamSpec, { readonly control: "toggle" }>;
+export type TextSpec = Extract<StudioFilterGalleryParamSpec, { readonly control: "text" }>;
 export type Option<T extends string> = { readonly value: T; readonly label: string };
 export interface SelectSpec<T extends string> {
   readonly key: string;
@@ -43,6 +45,10 @@ export const paramToggle = (key: string, label: string, value: boolean): ToggleS
 /** #rrggbb 색 명세. */
 export const paramColor = (key: string, label: string, value: string): ColorSpec => ({ key, label, control: "color", default: value });
 
+/** 한 줄 글자 입력 명세. maxLength 는 받을 수 있는 최대 글자 수(코드 포인트)다. */
+export const paramText = (key: string, label: string, value: string, maxLength: number): TextSpec =>
+  ({ key, label, control: "text", default: value, maxLength });
+
 /** 슬라이더 값을 명세 범위로 잘라 읽는다(숫자가 아니면 기본값). */
 export const readSlider = (params: StudioFilterGalleryParams, spec: SliderSpec): number =>
   numberParam(params, spec.key, spec.default, spec.min, spec.max);
@@ -50,6 +56,12 @@ export const readSlider = (params: StudioFilterGalleryParams, spec: SliderSpec):
 /** 선택 값을 읽는다(선택지 밖이면 기본값). */
 export const readSelect = <T extends string>(params: StudioFilterGalleryParams, spec: SelectSpec<T>): T =>
   stringParam(params, spec.key, spec.options.map((option) => option.value), spec.default);
+
+/** 글자 값을 읽는다(글자가 아니면 기본값). 제어 문자를 빼고 최대 글자 수로 자른다. */
+export function readText(params: StudioFilterGalleryParams, spec: TextSpec): string {
+  const raw = params[spec.key];
+  return typeof raw === "string" ? clipStudioFilterGalleryText(raw, spec.maxLength) : spec.default;
+}
 
 /** 토글 값을 읽는다(불리언이 아니면 기본값). */
 export const readToggle = (params: StudioFilterGalleryParams, spec: ToggleSpec): boolean =>
