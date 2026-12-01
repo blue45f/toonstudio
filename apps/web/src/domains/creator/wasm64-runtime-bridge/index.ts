@@ -127,4 +127,4 @@ export {
   type Wave2KernelsBackend,
   type Wave2KernelsMetadata,
   type Wave2KernelsRuntime,
-} from "./wasm64-wave2-kernels-loader";
+} from "./wasm64-extended-kernels-loader";

@@ -71,6 +71,8 @@ test("규칙 A + #4/#5/#9/#10: 이력·버전·접합·유니코드 우회를 �
     "apps/api/src/openapi-v3-spec.ts",
     "apps/api/src/storage/AwsSigV4Signer.ts",
     "apps/web/src/domains/creator/assets/korean-ppocrv5-mobile-rec.onnx",
+    "apps/web/src/domains/creator/assets/depth-anything-v2-small-q4f16.onnx",
+    "apps/web/src/domains/creator/assets/depth-anything-v2-small-q4f16.LICENSE.md",
     "apps/web/src/shared/lib/rfc9842-zstd-dict.ts",
     "apps/api/src/http/http2-http3-transport.ts",
     "apps/web/src/domains/creator/webgl2-fallback.ts",
