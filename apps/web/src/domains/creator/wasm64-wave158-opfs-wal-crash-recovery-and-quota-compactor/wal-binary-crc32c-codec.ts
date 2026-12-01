@@ -224,6 +224,17 @@ export function decodeJsonPayload(payload: Uint8Array): unknown {
   return JSON.parse(text) as unknown;
 }
 
+/** 예외를 던지지 않고 UTF-8 JSON 페이로드를 파싱한다(손상 페이로드 부팅 크래시 방지). */
+export function tryDecodeJsonPayload(
+  payload: Uint8Array
+): { readonly ok: true; readonly value: unknown } | { readonly ok: false } {
+  try {
+    return { ok: true, value: decodeJsonPayload(payload) };
+  } catch {
+    return { ok: false };
+  }
+}
+
 /**
  * 단일 WAL 레코드를 고정 헤더 + 페이로드 + Castagnoli CRC-32C 푸터 바이너리 프레임으로 인코딩한다.
  */
@@ -407,10 +418,30 @@ export function decodeWalFrameAt(
   };
 }
 
+/** 실패 지점 이후에 CRC-32C가 유효한 후속 WAL 프레임이 존재하는지 탐색한다. */
+function hasValidFrameAfter(stream: Uint8Array, fromOffset: number): boolean {
+  const firstMagicByte = (WAL_FRAME_MAGIC >>> 24) & 0xff;
+  for (let pos = fromOffset + 1; pos + WAL_FRAME_OVERHEAD_BYTES <= stream.length; pos += 1) {
+    if (stream[pos] === firstMagicByte && decodeWalFrameAt(stream, pos).ok) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** 남은 꼬리 바이트가 전원 차단 사전 할당(all-zero fill)인지 판별한다. */
+function isAllZeroTail(stream: Uint8Array, fromOffset: number): boolean {
+  if (fromOffset >= stream.length) return false;
+  for (let pos = fromOffset; pos < stream.length; pos += 1) {
+    if (stream[pos] !== 0) return false;
+  }
+  return true;
+}
+
 /**
  * 바이너리 WAL 스트림 전체를 앞에서부터 순차 스캔한다.
- * - EOF 끝단 잘림(torn write)은 마지막 정상 바이트 오프셋으로 안전 절단한다.
- * - 중간 프레임 손상(CRC 불일치·매직 불일치·버전 불일치)은 즉시 Fail-Closed 중단한다.
+ * - 실패 지점 뒤에 CRC가 유효한 프레임이 있으면 무조건 중간 손상(Fail-Closed)으로 중단한다.
+ * - 후속 유효 프레임이 없는 끝단 잘림·전원 차단 0-패딩 꼬리는 안전 절단한다.
  */
 export function scanWalStream(stream: Uint8Array): WalStreamScanResult {
   const records: WalFrameRecord[] = [];
@@ -426,11 +457,13 @@ export function scanWalStream(stream: Uint8Array): WalStreamScanResult {
       continue;
     }
 
-    if (
+    const validFrameFollows = hasValidFrameAfter(stream, offset);
+    const isTruncatedReason =
       decoded.reason === "truncated_header" ||
       decoded.reason === "truncated_payload" ||
-      decoded.reason === "truncated_crc"
-    ) {
+      decoded.reason === "truncated_crc";
+
+    if (!validFrameFollows && isTruncatedReason) {
       return {
         records,
         totalInputBytes: stream.length,
@@ -442,6 +475,23 @@ export function scanWalStream(stream: Uint8Array): WalStreamScanResult {
       };
     }
 
+    if (!validFrameFollows && decoded.reason === "magic_mismatch" && isAllZeroTail(stream, offset)) {
+      return {
+        records,
+        totalInputBytes: stream.length,
+        validByteEndOffset: offset,
+        truncatedTailBytes: stream.length - offset,
+        tornWriteDetected: true,
+        tornWriteReason: "truncated_header",
+        corruptionStop: null,
+      };
+    }
+
+    const corruptionReason = isTruncatedReason ? "crc_mismatch" : decoded.reason;
+    const corruptionDetail = validFrameFollows && isTruncatedReason
+      ? `${decoded.detail} (후속 유효 프레임이 존재해 중간 헤더 손상으로 차단했어요.)`
+      : decoded.detail;
+
     return {
       records,
       totalInputBytes: stream.length,
@@ -450,10 +500,10 @@ export function scanWalStream(stream: Uint8Array): WalStreamScanResult {
       tornWriteDetected: false,
       tornWriteReason: null,
       corruptionStop: {
-        reason: decoded.reason,
+        reason: corruptionReason,
         byteOffset: decoded.byteOffset,
         lsnBeforeCorruption: lastValidLsn,
-        detail: decoded.detail,
+        detail: corruptionDetail,
         expectedCrc32c: decoded.expectedCrc32c,
         actualCrc32c: decoded.actualCrc32c,
       },

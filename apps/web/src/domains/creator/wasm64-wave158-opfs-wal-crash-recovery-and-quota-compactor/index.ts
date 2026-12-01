@@ -110,12 +110,13 @@ export function runOpfsWalCrashRecoveryAndQuotaPlan(
 ): OpfsWalRecoveryOrchestrationResult {
   const rawWalSha256Hex = computeSha256Hex(input.walStream);
   const replay = replayWalStream(input.walStream, input.replayOptions);
-  const compaction = input.skipCompaction
-    ? null
-    : compactWalStream(input.walStream, {
-        defaultEpisodeId: input.replayOptions?.defaultEpisodeId,
-        ...input.compactionOptions,
-      });
+  const compaction =
+    input.skipCompaction || replay.corruptedMiddleFrame !== null
+      ? null
+      : compactWalStream(input.walStream, {
+          defaultEpisodeId: input.replayOptions?.defaultEpisodeId,
+          ...input.compactionOptions,
+        });
   const quotaPlan = planOpfsQuotaGarbageCollection(input.quotaInput);
   const report = buildWalRecoveryReport({
     replay,

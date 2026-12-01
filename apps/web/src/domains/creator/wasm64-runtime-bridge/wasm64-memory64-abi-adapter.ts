@@ -355,11 +355,19 @@ export function createDualAddressWidthWasmAdapter<TExports>(
   const rawFree = rawExports.wasm_free as WasmExportFn | undefined;
 
   if (!memory64Active) {
+    // wasm32에서 선형 메모리가 2GiB를 넘으면 `wasm_alloc` 반환값이 음수 signed i32로 들어올 수 있어 `>>> 0`로 정규화한다.
+    const adaptedWasm32: Record<string, unknown> = { ...rawExports };
+    if (typeof rawAlloc === "function") {
+      adaptedWasm32.wasm_alloc = (byteLen: number | bigint): number => {
+        const n = typeof byteLen === "bigint" ? Number(byteLen) : byteLen >>> 0;
+        return Number(rawAlloc(n)) >>> 0;
+      };
+    }
     return {
       addressBits: 32,
       memory64Active: false,
       rawExports,
-      adaptedExports: rawExports as unknown as TExports,
+      adaptedExports: adaptedWasm32 as unknown as TExports,
       allocBigInt: (byteLen) => {
         if (!rawAlloc) throw new Error("wasm_alloc export가 존재하지 않아요");
         const n = typeof byteLen === "bigint" ? Number(byteLen) : byteLen >>> 0;

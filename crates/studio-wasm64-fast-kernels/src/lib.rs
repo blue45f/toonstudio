@@ -61,9 +61,40 @@ fn ranges_overlap(a_start: usize, a_len: usize, b_start: usize, b_len: usize) ->
     if a_len == 0 || b_len == 0 {
         return false;
     }
-    let a_end = a_start.saturating_add(a_len);
-    let b_end = b_start.saturating_add(b_len);
+    let Some(a_end) = a_start.checked_add(a_len) else {
+        return true;
+    };
+    let Some(b_end) = b_start.checked_add(b_len) else {
+        return true;
+    };
     a_start < b_end && b_start < a_end
+}
+
+/// FFI 슬라이스 생성 전 `isize::MAX` 상한, 포인터 덧셈 오버플로 및 WASM 선형 메모리 경계를 검증한다.
+#[inline]
+fn ffi_range_valid(ptr_addr: usize, bytes: usize) -> bool {
+    if bytes > isize::MAX as usize {
+        return false;
+    }
+    let Some(end) = ptr_addr.checked_add(bytes) else {
+        return false;
+    };
+    #[cfg(target_family = "wasm")]
+    {
+        #[cfg(target_arch = "wasm64")]
+        let pages = core::arch::wasm64::memory_size::<0>() as u64;
+        #[cfg(target_arch = "wasm32")]
+        let pages = core::arch::wasm32::memory_size::<0>() as u64;
+        let mem_bytes_u64 = pages.saturating_mul(65_536);
+        if (end as u64) > mem_bytes_u64 {
+            return false;
+        }
+    }
+    #[cfg(not(target_family = "wasm"))]
+    {
+        let _ = end;
+    }
+    true
 }
 
 #[inline]
@@ -80,12 +111,12 @@ pub mod wasm_ffi {
     use core::slice;
 
     use crate::{
-        atrous_denoise_step_rgba, count_to_i32, hairline_dark_ridge_binarize_u8, map_kernel_error,
-        meijster_edt2d_sq_f32, oil_bristle_stamp_accumulate_rgba, pack_bc1_tile_rgba_to_64bit,
-        ranges_overlap, sdf_gap_close_flood_fill_u8, subink_antibleed_dilate_u8, OilBristleConfig,
-        FAST_KERNELS_ABI_VERSION, FAST_KERNELS_CAPABILITIES, FAST_KERNELS_EXT_CAPABILITIES,
-        FFI_ERR_INVALID_DIMENSIONS, FFI_ERR_INVALID_PARAMETER, FFI_ERR_NULL_OR_ALIAS,
-        WASM_ALLOC_ALIGN,
+        atrous_denoise_step_rgba, count_to_i32, ffi_range_valid, hairline_dark_ridge_binarize_u8,
+        map_kernel_error, meijster_edt2d_sq_f32, oil_bristle_stamp_accumulate_rgba,
+        pack_bc1_tile_rgba_to_64bit, ranges_overlap, sdf_gap_close_flood_fill_u8,
+        subink_antibleed_dilate_u8, OilBristleConfig, FAST_KERNELS_ABI_VERSION,
+        FAST_KERNELS_CAPABILITIES, FAST_KERNELS_EXT_CAPABILITIES, FFI_ERR_INVALID_DIMENSIONS,
+        FFI_ERR_INVALID_PARAMETER, FFI_ERR_NULL_OR_ALIAS, FFI_ERR_OUT_OF_BOUNDS, WASM_ALLOC_ALIGN,
     };
 
     /// ABI 버전(`1`)을 반환한다.
@@ -168,10 +199,15 @@ pub mod wasm_ffi {
         if pixels == 0 {
             return FFI_ERR_INVALID_DIMENSIONS;
         }
+        if !ffi_range_valid(mask_ptr as usize, pixels)
+            || !ffi_range_valid(out_dist_sq_ptr as usize, out_bytes)
+        {
+            return FFI_ERR_OUT_OF_BOUNDS;
+        }
         if ranges_overlap(mask_ptr as usize, pixels, out_dist_sq_ptr as usize, out_bytes) {
             return FFI_ERR_NULL_OR_ALIAS;
         }
-        // SAFETY: null/정렬/오버플로/비중첩을 위에서 검증했다.
+        // SAFETY: null/정렬/오버플로/선형 메모리 경계/비중첩을 위에서 검증했다.
         let (mask, out_dist) = unsafe {
             (
                 slice::from_raw_parts(mask_ptr, pixels),
@@ -216,12 +252,18 @@ pub mod wasm_ffi {
         if pixels == 0 {
             return FFI_ERR_INVALID_DIMENSIONS;
         }
+        if !ffi_range_valid(lineart_ptr as usize, pixels)
+            || !ffi_range_valid(dist_sq_ptr as usize, dist_bytes)
+            || !ffi_range_valid(out_fill_ptr as usize, pixels)
+        {
+            return FFI_ERR_OUT_OF_BOUNDS;
+        }
         if ranges_overlap(lineart_ptr as usize, pixels, out_fill_ptr as usize, pixels)
             || ranges_overlap(dist_sq_ptr as usize, dist_bytes, out_fill_ptr as usize, pixels)
         {
             return FFI_ERR_NULL_OR_ALIAS;
         }
-        // SAFETY: null/정렬/오버플로/비중첩을 검증했다.
+        // SAFETY: null/정렬/오버플로/선형 메모리 경계/비중첩을 검증했다.
         let (lineart, dist_sq, out_fill) = unsafe {
             (
                 slice::from_raw_parts(lineart_ptr, pixels),
@@ -274,10 +316,15 @@ pub mod wasm_ffi {
         else {
             return FFI_ERR_INVALID_DIMENSIONS;
         };
+        if !ffi_range_valid(rgba_ptr as usize, rgba_len)
+            || !ffi_range_valid(out_bc1_ptr as usize, bc1_len)
+        {
+            return FFI_ERR_OUT_OF_BOUNDS;
+        }
         if ranges_overlap(rgba_ptr as usize, rgba_len, out_bc1_ptr as usize, bc1_len) {
             return FFI_ERR_NULL_OR_ALIAS;
         }
-        // SAFETY: null/4배수 크기/오버플로/비중첩을 검증했다.
+        // SAFETY: null/4배수 크기/오버플로/선형 메모리 경계/비중첩을 검증했다.
         let (rgba, out_bc1) = unsafe {
             (
                 slice::from_raw_parts(rgba_ptr, rgba_len),
@@ -328,17 +375,23 @@ pub mod wasm_ffi {
         let Some(stamps_bytes) = stamps_f32_len.checked_mul(mem::size_of::<f32>()) else {
             return FFI_ERR_INVALID_DIMENSIONS;
         };
+        if !ffi_range_valid(canvas_ptr as usize, canvas_len) {
+            return FFI_ERR_OUT_OF_BOUNDS;
+        }
         if stamps_f32_len > 0 {
             if stamps_ptr.is_null()
                 || !(stamps_ptr as usize).is_multiple_of(mem::align_of::<f32>())
             {
                 return FFI_ERR_NULL_OR_ALIAS;
             }
+            if !ffi_range_valid(stamps_ptr as usize, stamps_bytes) {
+                return FFI_ERR_OUT_OF_BOUNDS;
+            }
             if ranges_overlap(canvas_ptr as usize, canvas_len, stamps_ptr as usize, stamps_bytes) {
                 return FFI_ERR_NULL_OR_ALIAS;
             }
         }
-        // SAFETY: null/정렬/오버플로/비중첩을 검증했다.
+        // SAFETY: null/정렬/오버플로/선형 메모리 경계/비중첩을 검증했다.
         let canvas = unsafe { slice::from_raw_parts_mut(canvas_ptr, canvas_len) };
         let stamps = if stamps_f32_len == 0 {
             &[]
@@ -392,6 +445,11 @@ pub mod wasm_ffi {
         if pixels == 0 {
             return FFI_ERR_INVALID_DIMENSIONS;
         }
+        if !ffi_range_valid(src_rgba_ptr as usize, rgba_len)
+            || !ffi_range_valid(dst_rgba_ptr as usize, rgba_len)
+        {
+            return FFI_ERR_OUT_OF_BOUNDS;
+        }
         if ranges_overlap(
             src_rgba_ptr as usize,
             rgba_len,
@@ -400,7 +458,7 @@ pub mod wasm_ffi {
         ) {
             return FFI_ERR_NULL_OR_ALIAS;
         }
-        // SAFETY: null/오버플로/비중첩을 위에서 검증했다.
+        // SAFETY: null/오버플로/선형 메모리 경계/비중첩을 위에서 검증했다.
         let (src, dst) = unsafe {
             (
                 slice::from_raw_parts(src_rgba_ptr, rgba_len),
@@ -446,10 +504,15 @@ pub mod wasm_ffi {
         if global_threshold > 255 || ridge_threshold > 255 {
             return FFI_ERR_INVALID_PARAMETER;
         }
+        if !ffi_range_valid(gray_ptr as usize, pixels)
+            || !ffi_range_valid(out_bits_ptr as usize, pixels)
+        {
+            return FFI_ERR_OUT_OF_BOUNDS;
+        }
         if ranges_overlap(gray_ptr as usize, pixels, out_bits_ptr as usize, pixels) {
             return FFI_ERR_NULL_OR_ALIAS;
         }
-        // SAFETY: null/오버플로/파라미터 범위/비중첩을 위에서 검증했다.
+        // SAFETY: null/오버플로/선형 메모리 경계/파라미터 범위/비중첩을 위에서 검증했다.
         let (gray, out_bits) = unsafe {
             (
                 slice::from_raw_parts(gray_ptr, pixels),
@@ -496,12 +559,18 @@ pub mod wasm_ffi {
         if ink_floor > 255 {
             return FFI_ERR_INVALID_PARAMETER;
         }
+        if !ffi_range_valid(ink_alpha_ptr as usize, pixels)
+            || !ffi_range_valid(labels_in_ptr as usize, pixels)
+            || !ffi_range_valid(labels_out_ptr as usize, pixels)
+        {
+            return FFI_ERR_OUT_OF_BOUNDS;
+        }
         if ranges_overlap(ink_alpha_ptr as usize, pixels, labels_out_ptr as usize, pixels)
             || ranges_overlap(labels_in_ptr as usize, pixels, labels_out_ptr as usize, pixels)
         {
             return FFI_ERR_NULL_OR_ALIAS;
         }
-        // SAFETY: null/오버플로/파라미터 범위/비중첩을 위에서 검증했다.
+        // SAFETY: null/오버플로/선형 메모리 경계/파라미터 범위/비중첩을 위에서 검증했다.
         let (ink_alpha, labels_in, labels_out) = unsafe {
             (
                 slice::from_raw_parts(ink_alpha_ptr, pixels),
@@ -1092,5 +1161,15 @@ mod tests {
                 ) > 0
             );
         }
+    }
+
+    #[test]
+    fn fable52_ffi_range_and_overlap_guards_reject_overflow_and_isize_max() {
+        // 포인터 덧셈 랩어라운드는 겹침(true) 및 범위 초과(false)로 Fail-Closed 차단해야 한다.
+        assert!(ranges_overlap(usize::MAX - 8, 16, 0, 16));
+        assert!(ranges_overlap(0, 16, usize::MAX - 8, 16));
+        assert!(!ffi_range_valid(usize::MAX - 8, 16));
+        assert!(!ffi_range_valid(16, (isize::MAX as usize).saturating_add(1)));
+        assert!(ffi_range_valid(64, 128));
     }
 }

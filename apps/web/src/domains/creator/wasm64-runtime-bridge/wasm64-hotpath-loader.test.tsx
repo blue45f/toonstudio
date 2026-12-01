@@ -272,6 +272,42 @@ describe("실물 Rust studio-wasm64-drawing-core.wasm 런타임 핫패스 브리
     expect(jsSuite.backendMode).toBe("js-fallback");
     expect(jsSuite.allByteExactMatch).toBe(true);
   });
+
+  it("Fable 5.2 감사 회귀 방지: 잘못된 버퍼 길이·음수 dirtyRect·뷰 수명 분리·슬롯 오버플로를 차단한다", async () => {
+    const wasmBytes = loadRealWasmBytes();
+    const runtime = await createStudioWasm64HotpathFromBytes(wasmBytes);
+    try {
+      const tiny = new Uint8Array(4 * 4 * 4).fill(180);
+      // 1) 입력 버퍼 길이 불일치 즉시 RangeError 거부 (인접 힙 읽기/잔여 타일 누출 방지)
+      expect(() => runtime.gaussianBlurRgba(new Uint8Array(4), 4, 4)).toThrow(RangeError);
+      expect(() =>
+        runtime.gaussianBlurRgba(tiny, 4, 4, { selectionMask: new Uint8Array(1) }),
+      ).toThrow(RangeError);
+      expect(() =>
+        runtime.applyImpastoLightingRgba(tiny, new Float32Array(2), 4, 4),
+      ).toThrow(RangeError);
+      expect(() =>
+        runtime.mixPigmentsKm16Strip(tiny, new Uint8Array(4), 0.5),
+      ).toThrow(RangeError);
+      // 2) 음수/범위 초과 dirtyRect 및 비정수·초대형 크기 거부
+      expect(() =>
+        runtime.compositeTileDirtyRect(tiny, tiny, 4, 4, {
+          dirtyRect: { x: -1, y: 0, width: 2, height: 2 },
+        }),
+      ).toThrow(RangeError);
+      expect(() => runtime.unsharpMaskRgba(tiny, Number.NaN, 4)).toThrow(RangeError);
+      // 3) runZeroCopyUnsharp 반환 뷰가 후속 대용량 호출·dispose 뒤에도 detach되거나 오염되지 않음
+      const res = runtime.runZeroCopyUnsharp((v) => v.set(tiny), 4, 4);
+      const snapshotBefore = new Uint8Array(res.outputView);
+      const bigger = new Uint8Array(64 * 64 * 4).fill(42);
+      runtime.gaussianBlurRgba(bigger, 64, 64);
+      runtime.dispose();
+      expect(res.outputView.byteLength).toBe(snapshotBefore.byteLength);
+      expect(Array.from(res.outputView)).toEqual(Array.from(snapshotBefore));
+    } finally {
+      runtime.dispose();
+    }
+  });
 });
 
 describe("StudioWasm64HotpathPanel UI · 상호작용 · Calm Atelier 정적 위생", () => {
