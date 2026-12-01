@@ -1,10 +1,12 @@
 /**
  * 수동(패시브) 브라우저 하드웨어 기능 프로브.
  *
- * - 페이지 진입 시 어떠한 권한 팝업(`requestDevice`, `requestMIDIAccess` 등)도 호출하지 않고
- *   `navigator` / `window` 객체의 기능 존재 여부만 안전하게 판별한다.
- * - Safari · iPadOS의 Web Bluetooth / WebHID / WebMIDI 미지원 한계를 숨기지 않고 정직하게 안내하며,
- *   모든 브라우저에서 즉시 동작하는 3종(QR 폰 팔레트, 키보드형 풋 페달, E-Ink 교정 보드)을 강조한다.
+ * - 페이지 진입 시 어떠한 권한 팝업(`requestDevice`, `requestMIDIAccess`, `requestPermission` 등)도
+ *   호출하지 않고 `navigator` / `window` 객체의 기능 존재 여부만 안전하게 판별한다.
+ * - 비보안 컨텍스트(`isSecureContext !== true`)에서는 기능 존재 여부보다 먼저 HTTPS 필요 상태를 알리며(fail-closed),
+ *   iOS의 `DeviceOrientationEvent.requestPermission` 존재 시 "탭하여 권한 허용" 상태를 정직하게 표기한다.
+ * - Safari · iPadOS의 Web Bluetooth / WebHID / WebMIDI 미지원 한계를 숨기지 않고 안내하며,
+ *   모든 브라우저 공용 3종(QR 폰 팔레트, 키보드형 풋 페달, E-Ink 교정 보드)을 강조한다.
  */
 
 export type HardwareCapabilityId =
@@ -27,6 +29,7 @@ export type CapabilityAvailabilityStatus =
   | "ready"
   | "chromium-recommended"
   | "secure-context-required"
+  | "tap-to-grant-permission"
   | "qr-no-install";
 
 export interface BrowserHardwareProbeEnv {
@@ -40,6 +43,7 @@ export interface BrowserHardwareProbeEnv {
   readonly hasGetGamepads?: boolean;
   readonly hasRtcPeerConnection?: boolean;
   readonly hasDeviceOrientationEvent?: boolean;
+  readonly requiresDeviceOrientationPermission?: boolean;
   readonly hasPointerEvent?: boolean;
 }
 
@@ -94,6 +98,7 @@ export const BROWSER_PROBE_PRESETS: Readonly<
     hasGetGamepads: true,
     hasRtcPeerConnection: true,
     hasDeviceOrientationEvent: true,
+    requiresDeviceOrientationPermission: false,
     hasPointerEvent: true,
   }),
   "safari-macos": Object.freeze({
@@ -107,6 +112,7 @@ export const BROWSER_PROBE_PRESETS: Readonly<
     hasGetGamepads: true,
     hasRtcPeerConnection: true,
     hasDeviceOrientationEvent: false,
+    requiresDeviceOrientationPermission: false,
     hasPointerEvent: true,
   }),
   "safari-ipados": Object.freeze({
@@ -120,6 +126,7 @@ export const BROWSER_PROBE_PRESETS: Readonly<
     hasGetGamepads: true,
     hasRtcPeerConnection: true,
     hasDeviceOrientationEvent: true,
+    requiresDeviceOrientationPermission: true,
     hasPointerEvent: true,
   }),
   "firefox-desktop": Object.freeze({
@@ -133,6 +140,7 @@ export const BROWSER_PROBE_PRESETS: Readonly<
     hasGetGamepads: true,
     hasRtcPeerConnection: true,
     hasDeviceOrientationEvent: false,
+    requiresDeviceOrientationPermission: false,
     hasPointerEvent: true,
   }),
 });
@@ -147,16 +155,21 @@ interface NavigatorHardwareLike {
   readonly getGamepads?: unknown;
 }
 
+interface DeviceOrientationConstructorLike {
+  readonly requestPermission?: unknown;
+}
+
 interface WindowHardwareLike {
   readonly isSecureContext?: boolean;
   readonly RTCPeerConnection?: unknown;
-  readonly DeviceOrientationEvent?: unknown;
+  readonly DeviceOrientationEvent?: DeviceOrientationConstructorLike;
   readonly PointerEvent?: unknown;
 }
 
 function readPassiveRuntimeEnv(): BrowserHardwareProbeEnv {
   const nav = typeof navigator !== "undefined" ? (navigator as unknown as NavigatorHardwareLike) : undefined;
   const win = typeof window !== "undefined" ? (window as unknown as WindowHardwareLike) : undefined;
+  const orientationCtor = win?.DeviceOrientationEvent;
 
   return {
     userAgent: typeof nav?.userAgent === "string" ? nav.userAgent : "",
@@ -164,13 +177,15 @@ function readPassiveRuntimeEnv(): BrowserHardwareProbeEnv {
     maxTouchPoints: typeof nav?.maxTouchPoints === "number" && Number.isFinite(nav.maxTouchPoints)
       ? Math.max(0, Math.trunc(nav.maxTouchPoints))
       : 0,
-    isSecureContext: win ? win.isSecureContext !== false : true,
+    // fail-closed: 속성이 undefined이거나 false이면 비보안 컨텍스트로 판정한다.
+    isSecureContext: win?.isSecureContext === true,
     hasBluetooth: Boolean(nav && "bluetooth" in nav && nav.bluetooth),
     hasHid: Boolean(nav && "hid" in nav && nav.hid),
     hasRequestMidiAccess: typeof nav?.requestMIDIAccess === "function",
     hasGetGamepads: typeof nav?.getGamepads === "function",
     hasRtcPeerConnection: typeof win?.RTCPeerConnection === "function",
-    hasDeviceOrientationEvent: typeof win?.DeviceOrientationEvent !== "undefined",
+    hasDeviceOrientationEvent: typeof orientationCtor !== "undefined",
+    requiresDeviceOrientationPermission: typeof orientationCtor?.requestPermission === "function",
     hasPointerEvent: typeof win?.PointerEvent !== "undefined",
   };
 }
@@ -182,27 +197,53 @@ function buildCapabilityItem(params: {
   readonly rawSupported: boolean;
   readonly requiresSecureContext: boolean;
   readonly isSecureContext: boolean;
+  readonly requiresTapPermission?: boolean;
 }): BrowserCapabilityItem {
-  const supported = params.rawSupported && (!params.requiresSecureContext || params.isSecureContext);
-  let status: CapabilityAvailabilityStatus = "ready";
-  let badgeTextKo = "바로 사용 가능";
+  // 비보안 HTTP에서는 브라우저가 API 자체를 숨기므로 보안 컨텍스트 검사를 최우선으로 수행한다.
+  if (params.requiresSecureContext && !params.isSecureContext) {
+    return Object.freeze({
+      id: params.id,
+      labelKo: params.labelKo,
+      plainDescriptionKo: params.plainDescriptionKo,
+      supported: false,
+      requiresSecureContext: params.requiresSecureContext,
+      status: "secure-context-required",
+      badgeTextKo: "HTTPS 보안 연결 필요",
+    });
+  }
 
   if (!params.rawSupported) {
-    status = "chromium-recommended";
-    badgeTextKo = "Chrome·Edge 필요";
-  } else if (params.requiresSecureContext && !params.isSecureContext) {
-    status = "secure-context-required";
-    badgeTextKo = "HTTPS 보안 연결 필요";
+    return Object.freeze({
+      id: params.id,
+      labelKo: params.labelKo,
+      plainDescriptionKo: params.plainDescriptionKo,
+      supported: false,
+      requiresSecureContext: params.requiresSecureContext,
+      status: "chromium-recommended",
+      badgeTextKo: "Chrome·Edge 필요",
+    });
+  }
+
+  if (params.requiresTapPermission) {
+    return Object.freeze({
+      id: params.id,
+      labelKo: params.labelKo,
+      plainDescriptionKo: params.plainDescriptionKo,
+      supported: true,
+      requiresSecureContext: params.requiresSecureContext,
+      status: "tap-to-grant-permission",
+      badgeTextKo: "탭하여 권한 허용",
+    });
   }
 
   return Object.freeze({
     id: params.id,
     labelKo: params.labelKo,
     plainDescriptionKo: params.plainDescriptionKo,
-    supported,
+    supported: true,
     requiresSecureContext: params.requiresSecureContext,
-    status,
-    badgeTextKo,
+    status: "ready",
+    badgeTextKo: "바로 사용 가능",
   });
 }
 
@@ -216,7 +257,7 @@ export function probeBrowserHardwareCapabilities(
   const ua = env.userAgent ?? "";
   const platform = env.platform ?? "";
   const maxTouchPoints = Math.max(0, Math.trunc(env.maxTouchPoints ?? 0));
-  const isSecureContext = env.isSecureContext !== false;
+  const isSecureContext = env.isSecureContext === true;
 
   const isIpadOs = /iPad/i.test(ua) || ((/Macintosh|Mac OS X/i.test(ua) || /Mac/i.test(platform)) && maxTouchPoints > 1);
   const isEdge = /Edg|EdgiOS|EdgA/i.test(ua);
@@ -274,7 +315,7 @@ export function probeBrowserHardwareCapabilities(
       labelKo: "게임패드(Joy-Con · DualSense)",
       plainDescriptionKo: "아날로그 스틱으로 캔버스를 360도 회전하고 버튼에 단축키를 묶습니다.",
       rawSupported: Boolean(env.hasGetGamepads),
-      requiresSecureContext: false,
+      requiresSecureContext: true,
       isSecureContext,
     }),
     webRtc: buildCapabilityItem({
@@ -290,8 +331,9 @@ export function probeBrowserHardwareCapabilities(
       labelKo: "기기 기울기·방향 감지",
       plainDescriptionKo: "모바일 기기를 기울여 3D 조명 각도와 카메라 구도를 맞춥니다.",
       rawSupported: Boolean(env.hasDeviceOrientationEvent),
-      requiresSecureContext: false,
+      requiresSecureContext: true,
       isSecureContext,
+      requiresTapPermission: Boolean(env.requiresDeviceOrientationPermission),
     }),
     pointerPen: buildCapabilityItem({
       id: "pointerPen",
@@ -340,28 +382,46 @@ export function probeBrowserHardwareCapabilities(
       worksInCurrentBrowser: gamepadOrMidiReady,
       worksInAllBrowsers: false,
       experimental: false,
-      status: capabilities.webMidi.supported ? "ready" : "chromium-recommended",
-      badgeTextKo: capabilities.webMidi.supported
-        ? "바로 사용 가능"
-        : capabilities.gamepad.supported
-          ? "게임패드 가능 · MIDI는 Chrome·Edge 필요"
-          : "Chrome·Edge 필요",
-      reasonKo: capabilities.webMidi.supported
-        ? "게임패드 아날로그 스틱과 MIDI 노브를 모두 바로 인식합니다."
-        : capabilities.gamepad.supported
-          ? "게임패드 입력은 바로 되지만 MIDI 다이얼 연결에는 Chrome·Edge가 필요합니다."
-          : "게임패드·MIDI 다이얼 연결에는 데스크톱 Chrome·Edge 사용을 권장합니다.",
+      status: !isSecureContext
+        ? "secure-context-required"
+        : capabilities.webMidi.supported
+          ? "ready"
+          : "chromium-recommended",
+      badgeTextKo: !isSecureContext
+        ? "HTTPS 보안 연결 필요"
+        : capabilities.webMidi.supported
+          ? "바로 사용 가능"
+          : capabilities.gamepad.supported
+            ? "게임패드 가능 · MIDI는 Chrome·Edge 필요"
+            : "Chrome·Edge 필요",
+      reasonKo: !isSecureContext
+        ? "게임패드와 MIDI 연결은 HTTPS 또는 localhost 보안 연결에서 활성화됩니다."
+        : capabilities.webMidi.supported
+          ? "게임패드 아날로그 스틱과 MIDI 노브를 모두 바로 인식합니다."
+          : capabilities.gamepad.supported
+            ? "게임패드 입력은 바로 되지만 MIDI 다이얼 연결에는 Chrome·Edge가 필요합니다."
+            : "게임패드·MIDI 다이얼 연결에는 데스크톱 Chrome·Edge 사용을 권장합니다.",
     }),
     "smartwatch-ble-bridge": Object.freeze({
       deviceId: "smartwatch-ble-bridge",
       worksInCurrentBrowser: capabilities.webBluetooth.supported,
       worksInAllBrowsers: false,
       experimental: true,
-      status: capabilities.webBluetooth.supported ? "ready" : "chromium-recommended",
-      badgeTextKo: capabilities.webBluetooth.supported ? "바로 사용 가능" : "Chrome·Edge 필요",
-      reasonKo: capabilities.webBluetooth.supported
-        ? "실험적 기능: 데스크톱 블루투스 연결로 워치 크라운과 마감 타이머 알림을 연결합니다."
-        : "실험적 기능: Safari·iPadOS에서는 블루투스 웹 연결이 막혀 있어 데스크톱 Chrome·Edge가 필요합니다.",
+      status: !isSecureContext
+        ? "secure-context-required"
+        : capabilities.webBluetooth.supported
+          ? "ready"
+          : "chromium-recommended",
+      badgeTextKo: !isSecureContext
+        ? "HTTPS 보안 연결 필요"
+        : capabilities.webBluetooth.supported
+          ? "바로 사용 가능"
+          : "Chrome·Edge 필요",
+      reasonKo: !isSecureContext
+        ? "실험적 기능: HTTPS 보안 주소에서만 블루투스 주변기기 연결이 열립니다."
+        : capabilities.webBluetooth.supported
+          ? "실험적 기능: 데스크톱 블루투스 연결로 워치 크라운과 마감 타이머 알림을 연결합니다."
+          : "실험적 기능: Safari·iPadOS에서는 블루투스 웹 연결이 막혀 있어 데스크톱 Chrome·Edge가 필요합니다.",
     }),
     "eink-redline-board": Object.freeze({
       deviceId: "eink-redline-board",
@@ -381,11 +441,13 @@ export function probeBrowserHardwareCapabilities(
   const missingAdvancedWebApis =
     !capabilities.webBluetooth.supported || !capabilities.webHid.supported || !capabilities.webMidi.supported;
 
-  const safariLimitationNoticeKo = isSafari || isIpadOs
-    ? `${browserLabelKo}에서는 Web Bluetooth · WebHID · WebMIDI가 지원되지 않아 다이얼·워치 직접 연결은 Chrome · Edge를 권장합니다. 대신 구형 폰 QR 팔레트, 키보드형 풋 페달, E-Ink 교정 보드 ${universalDevicesCount}종은 지금 이 브라우저에서도 설치 없이 바로 쓸 수 있습니다.`
-    : missingAdvancedWebApis
-      ? `${browserLabelKo}에서는 일부 고급 직접 연결(블루투스·HID·MIDI)이 제한됩니다. 다이얼·워치 직접 연결은 Chrome · Edge를 권장하며, QR 팔레트·풋 페달·E-Ink 교정 보드는 지금 바로 사용할 수 있습니다.`
-      : null;
+  const safariLimitationNoticeKo = !isSecureContext
+    ? `현재 연결은 비보안(HTTP) 상태라 블루투스·HID·MIDI·게임패드가 잠겨 있습니다. HTTPS 주소로 열어 주시고, 구형 폰 QR 팔레트·키보드형 풋 페달·E-Ink 교정 보드 ${universalDevicesCount}종은 바로 시험할 수 있습니다.`
+    : isSafari || isIpadOs
+      ? `${browserLabelKo}에서는 Web Bluetooth · WebHID · WebMIDI가 지원되지 않아 다이얼·워치 직접 연결은 Chrome · Edge를 권장합니다. 대신 구형 폰 QR 팔레트, 키보드형 풋 페달, E-Ink 교정 보드 ${universalDevicesCount}종은 지금 이 브라우저에서도 설치 없이 바로 쓸 수 있습니다.`
+      : missingAdvancedWebApis
+        ? `${browserLabelKo}에서는 일부 고급 직접 연결(블루투스·HID·MIDI)이 제한됩니다. 다이얼·워치 직접 연결은 Chrome · Edge를 권장하며, QR 팔레트·풋 페달·E-Ink 교정 보드는 지금 바로 사용할 수 있습니다.`
+        : null;
 
   const headlineSummaryKo = `${browserLabelKo} 기준 보조 기기 5종 중 ${readyDevicesCount}종을 바로 연결할 수 있습니다.`;
 

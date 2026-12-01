@@ -7,6 +7,7 @@ import { BROWSER_PROBE_PRESETS, probeBrowserHardwareCapabilities } from "./brows
 import {
   PERIPHERAL_KEYMAP_PRESETS,
   createAdaptiveTriggerDescriptor,
+  createEinkBandwidthTokenBucket,
   createFootPedalClutchState,
   createSmartwatchDeadlineHapticTick,
   encodeEinkStrokeDeltaPacket,
@@ -37,16 +38,22 @@ export {
 } from "./browser-hardware-capability-probe";
 
 export {
+  ALLOWED_STUDIO_HOSTS,
   DEFAULT_FOOT_PEDAL_KEYMAP,
+  DEFAULT_TRUSTED_STUDIO_ORIGIN,
   EINK_MAX_BYTES_PER_SECOND,
   PERIPHERAL_ACTION_META_MAP,
   PERIPHERAL_KEYMAP_PRESETS,
   PERIPHERAL_STUDIO_ACTIONS,
+  QR_PAIRED_SESSION_LIFETIME_MS,
   QR_PAIRING_TTL_SECONDS,
   QR_REMOTE_CHANNEL_NAME,
   assignPeripheralActionBinding,
   buildEinkRedlineViewUrl,
+  clampFinite,
+  completeQrPhonePairingHandshake,
   createAdaptiveTriggerDescriptor,
+  createEinkBandwidthTokenBucket,
   createFootPedalClutchState,
   createQrPhonePairingSession,
   createSmartwatchDeadlineHapticTick,
@@ -54,7 +61,10 @@ export {
   encodeEinkStrokeDeltaPacket,
   handleFootPedalPress,
   handleFootPedalRelease,
+  isQrPhonePairedSessionActive,
   isQrPhoneSessionExpired,
+  isValidPeripheralControlSlot,
+  isValidPeripheralStudioAction,
   mapPeripheralActionToHardwareCommand,
   mapQrPhoneRemoteEvent,
   mapSmartwatchCrownTicks,
@@ -62,14 +72,21 @@ export {
   processGamepadAnalogStick,
   releaseAllFootPedalClutches,
   resolveFootPedalSwitchByKey,
+  roundFinite,
+  sanitizeTrustedStudioOrigin,
+  updateFootPedalKeymap,
   type AdaptiveTriggerDescriptor,
   type AdaptiveTriggerMode,
   type BindingAssignmentResult,
+  type EinkBandwidthConsumeResult,
+  type EinkBandwidthTokenBucket,
   type EinkRedlineStroke,
   type EinkStrokeDeltaPacket,
   type EinkStrokePoint,
   type FootPedalClutchState,
   type FootPedalKeymap,
+  type FootPedalKeymapUpdateResult,
+  type FootPedalPressedEntry,
   type FootPedalSwitchId,
   type FootPedalTransitionResult,
   type GamepadStickOutput,
@@ -77,6 +94,7 @@ export {
   type MidiDialTargetParameter,
   type PeripheralActionMap,
   type PeripheralBusDispatchOutcome,
+  type PeripheralCommandMapOptions,
   type PeripheralControlSlotId,
   type PeripheralPresetDefinition,
   type PeripheralPresetId,
@@ -152,9 +170,12 @@ export function runMultiDeviceGuideSelfCheck(): MultiDeviceGuideSelfCheckReport 
   const midiMapped = mapWebMidiCcToStudioParameter({ rawCcValue: 200, target: "brush-opacity", previousValue: 50 });
   const trigger = createAdaptiveTriggerDescriptor("brush-resistance", Number.NaN, 2);
   const watchHaptic = createSmartwatchDeadlineHapticTick(15);
-  const eink = encodeEinkStrokeDeltaPacket([
-    { id: "r1", points: [{ x: 10, y: 10 }, { x: 40, y: 20 }, { x: 80, y: 35 }] },
-  ]);
+  const bucket = createEinkBandwidthTokenBucket({ initialNowMs: 0 });
+  const eink = encodeEinkStrokeDeltaPacket(
+    [{ id: "r1", points: [{ x: 10, y: 10 }, { x: 40, y: 20 }, { x: 80, y: 35 }] }],
+    1,
+    { tokenBucket: bucket, nowMs: 0 },
+  );
   const snap = snapArkitBlendshapesToEmotion(ARKIT_SAMPLE_EMOTION_PRESETS.surprise);
   const visemes = synthesizeKoreanDialogueVisemes("바보");
   const blueprint = createFaceLockBlueprint({
@@ -186,8 +207,8 @@ export function runMultiDeviceGuideSelfCheck(): MultiDeviceGuideSelfCheckReport 
     }),
     Object.freeze({
       id: "smartwatch-non-biometric-and-eink-guard",
-      passed: watchHaptic.experimental && watchHaptic.isBiometricOrMedical === false && eink.withinBandwidthGuard,
-      detail: `watchNonBio=${!watchHaptic.isBiometricOrMedical}, einkKBps=${eink.kilobytesPerSecond}`,
+      passed: watchHaptic !== null && watchHaptic.experimental && watchHaptic.isBiometricOrMedical === false && eink.withinBandwidthGuard,
+      detail: `watchNonBio=${watchHaptic !== null && !watchHaptic.isBiometricOrMedical}, einkKBps=${eink.kilobytesPerSecond}`,
     }),
     Object.freeze({
       id: "vrm-lipsync-and-face-lock",
