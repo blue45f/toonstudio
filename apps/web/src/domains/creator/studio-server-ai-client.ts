@@ -308,6 +308,56 @@ export function useStudioServerFreeImageStatus(): StudioServerFreeImageStatus | 
   );
 }
 
+/**
+ * 무료 이미지 생성 응답이 알려 준 오늘(UTC) 장수. 상태 응답에는 남은 장수가 없어 생성 응답·한도 오류에서 받아 둔다.
+ * 하루 잠금은 사용자 장수가 0일 때뿐이다. 서버는 서비스 전체 한도와 제공자의 짧은 속도 제한을 같은 코드
+ * (FREE_AI_IMAGE_POOL_EXHAUSTED)로 알려서, 그때는 coolingDownUntil까지 잠시만 쉬고 시각이 지나면 저절로 푼다.
+ */
+export type StudioServerFreeImageQuota = {
+  readonly userRemaining?: number;
+  readonly userDailyLimit?: number;
+  readonly coolingDownUntil?: number;
+  readonly utcDate: string;
+};
+
+export const STUDIO_SERVER_FREE_IMAGE_COOLDOWN_MS = 60_000;
+let latestFreeImageQuota: StudioServerFreeImageQuota | null = null;
+const freeImageQuotaListeners = new Set<() => void>();
+const utcDateOf = (now: Date) => now.toISOString().slice(0, 10);
+
+/** 오늘(UTC) 받은 장수. 날짜가 지났으면 null(UTC 자정에 장수가 다시 찬다). */
+export function readStudioServerFreeImageQuota(now: Date = new Date()): StudioServerFreeImageQuota | null {
+  return latestFreeImageQuota?.utcDate === utcDateOf(now) ? latestFreeImageQuota : null;
+}
+
+function publishStudioServerFreeImageQuota(next: Omit<StudioServerFreeImageQuota, "utcDate">): void {
+  latestFreeImageQuota = { ...next, utcDate: utcDateOf(new Date()) };
+  for (const listener of freeImageQuotaListeners) listener();
+}
+
+function coolDownStudioServerFreeImage(known: StudioServerFreeImageQuota | null): void {
+  const until = Date.now() + STUDIO_SERVER_FREE_IMAGE_COOLDOWN_MS;
+  publishStudioServerFreeImageQuota({ ...known, coolingDownUntil: until });
+  globalThis.setTimeout(() => {
+    const current = latestFreeImageQuota;
+    if (current?.coolingDownUntil !== until) return;
+    const { coolingDownUntil: _ended, ...rest } = current;
+    latestFreeImageQuota = rest;
+    for (const listener of freeImageQuotaListeners) listener();
+  }, STUDIO_SERVER_FREE_IMAGE_COOLDOWN_MS);
+}
+
+function subscribeStudioServerFreeImageQuota(listener: () => void): () => void {
+  freeImageQuotaListeners.add(listener);
+  return () => {
+    freeImageQuotaListeners.delete(listener);
+  };
+}
+
+export function useStudioServerFreeImageQuota(): StudioServerFreeImageQuota | null {
+  return useSyncExternalStore(subscribeStudioServerFreeImageQuota, readStudioServerFreeImageQuota, () => null);
+}
+
 const OPERATION_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{15,127}$/u;
 export function canonicalStudioServerAiOperationId(value: unknown): string | null {
   return typeof value === "string" && OPERATION_ID.test(value) ? value : null;
@@ -663,6 +713,10 @@ export async function generateStudioServerFreeImage(
       totalTimeout: STUDIO_SERVER_FREE_IMAGE_TIMEOUT_MS + 5_000,
     });
     const image = parseStudioServerFreeImage(raw);
+    if (image?.userRemaining !== undefined) {
+      const { userRemaining, userDailyLimit } = image;
+      publishStudioServerFreeImageQuota({ userRemaining, ...(userDailyLimit === undefined ? {} : { userDailyLimit }) });
+    }
     if (image) return { ok: true, data: image };
     return { ok: false, code: "parse_error", error: aiErrorText("studio.aiError.server.freeImageResponseInvalid", "무료 이미지 AI 응답에서 그림을 찾지 못했어요.") };
   } catch (error) {
@@ -677,10 +731,13 @@ export async function generateStudioServerFreeImage(
     if (code === "FREE_AI_LOGIN_REQUIRED") {
       return { ok: false, code: "login_required", error: aiErrorText("studio.aiError.server.freeImageLoginRequired", "로그인하면 무료 이미지 AI로 바로 그릴 수 있어요. 로그인하지 않으려면 통합 AI 설정에서 내 이미지 API 키를 연결하세요.") };
     }
+    const knownQuota = readStudioServerFreeImageQuota();
     if (code === "FREE_AI_IMAGE_DAILY_LIMIT") {
+      publishStudioServerFreeImageQuota({ ...knownQuota, userRemaining: 0 });
       return { ok: false, code: "free_exhausted", error: aiErrorText("studio.aiError.server.freeImageDailyLimit", "오늘 만들 수 있는 무료 이미지를 모두 만들었어요. UTC 자정 이후 다시 시도하거나 통합 AI 설정에서 내 이미지 API 키를 연결하세요.") };
     }
     if (code === "FREE_AI_IMAGE_POOL_EXHAUSTED") {
+      coolDownStudioServerFreeImage(knownQuota);
       return { ok: false, code: "free_exhausted", error: aiErrorText("studio.aiError.server.freeImagePoolExhausted", "오늘 서비스 전체의 무료 이미지 한도가 소진됐어요. UTC 자정 이후 다시 시도하거나 통합 AI 설정에서 내 이미지 API 키를 연결하세요.") };
     }
     if (code === "FREE_AI_IMAGE_UNAVAILABLE") {
