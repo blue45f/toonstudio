@@ -296,12 +296,20 @@ export interface ClipLayer {
   readonly editLocked: boolean;
   /** `LayerLock` 비트 4(투명 픽셀 잠금). 제3자 명세 S2만 적었다(단일 출처 가정). */
   readonly transparencyLocked: boolean;
-  /** `Layer.LayerLock` 원본 값. 나머지 비트의 의미는 모른다. */
+  /**
+   * `Layer.LayerLock` 원본 값. CSP는 비트 0·4·5·6을 쓴다. 비트 5는 화상 픽셀 잠금, 비트 6은 위치 잠금으로 보이지만 근거가 순서뿐이라 풀지 않는다
+   * (설계 문서 3.3절, 15차 개정).
+   */
   readonly lockRaw: number;
   /** 아래 레이어에 클리핑되는지. */
   readonly clipToBelow: boolean;
-  /** `Layer.LayerFolder` 원본 값(비트 0 = 폴더). 비트 4의 의미는 명세들이 서로 다르게 적어 해석하지 않는다. */
+  /** `Layer.LayerFolder` 원본 값(비트 0 = 폴더, 비트 4 = 접힘). */
   readonly folderFlags: number;
+  /**
+   * 폴더가 레이어 팔레트에서 접혀 있는지(`LayerFolder` 비트 0과 4가 모두 켜짐). 합성과 무관한 표시 상태다. 두 명세가 비트 4를 서로 반대로 적었고,
+   * 15차 개정에서 R1로 접힘임을 확인했다(설계 문서 4절).
+   */
+  readonly folderCollapsed: boolean;
   /** 0~1. 원본은 0~256(256 = 100%)이다. */
   readonly opacity: number;
   readonly opacityRaw: number;
@@ -459,8 +467,8 @@ export interface ClipAdjustment {
    */
   readonly settings: Uint8Array | null;
   /**
-   * 설정을 종류별로 푼 값(13차 개정, 설계 문서 3.10절). 설정 바이트가 없거나, 종류를 모르거나, 풀지 않는 종류(2값 트레이스)거나, 바이트가
-   * 모자라거나 모양이 맞지 않으면(`clip-adjustment-settings-invalid`) null이다.
+   * 설정을 종류별로 푼 값(13차 개정, 2값 트레이스는 15차 개정, 설계 문서 3.10절). 설정 바이트가 없거나, 종류를 모르거나, 바이트가 모자라거나
+   * 모양이 맞지 않으면(`clip-adjustment-settings-invalid`) null이다.
    */
   readonly parameters: ClipAdjustmentParameters | null;
 }
@@ -508,7 +516,29 @@ export type ClipAdjustmentParameters =
       /** 스톱·혼색·밝기 보정(3.12절과 같다). 설정에 그라데이션이 없으면 null(CSP는 기본 그라데이션을 쓴다). */
       readonly gradient: { readonly stops: readonly ClipGradientStop[]; readonly blendMethod: number; readonly luminanceCorrection: number } | null;
     }
-  | { readonly kind: "invert" | "texture-map" | "grayscale" };
+  | { readonly kind: "invert" | "texture-map" | "grayscale" }
+  /** 2값 트레이스(15차 개정): 주선과 색 트레스 선의 색을 정하는 설정. 값은 32비트로 펼친 값(0~0xFFFFFFFF)이다. */
+  | {
+      readonly kind: "binary-trace";
+      /** 첫 값(뜻 모름. CSP의 내보내기 설정은 늘 0xD2D2D2D2를 쓰고 픽셀 함수는 읽지 않는다). */
+      readonly firstValue: number;
+      /** 주선: HSV 명도가 `threshold` 이하인 픽셀을 이 색(8비트)으로 바꾼다. 없으면 null. */
+      readonly mainLine: { readonly threshold: number; readonly color: { readonly r: number; readonly g: number; readonly b: number } } | null;
+      /** 색 트레스 선(저장 순서). */
+      readonly colorLines: readonly ClipBinaryTraceLine[];
+    };
+
+/** 2값 트레이스의 색 트레스 선 하나(15차 개정, 설계 문서 3.10절). */
+export interface ClipBinaryTraceLine {
+  /** 색상 범위의 시작·끝(0~0xFFFFFFFF가 0~360도). 시작이 끝보다 크면 0도를 넘어 감긴 범위다(CSP의 빨강 기본값: 0xE1E1E1E2~0x1E1E1E1E). */
+  readonly hueFrom: number;
+  readonly hueTo: number;
+  /** 이 선으로 볼 최소 채도와 최소 명도(HSV). */
+  readonly minSaturation: number;
+  readonly minValue: number;
+  /** 선의 색(8비트). 맞는 픽셀은 이 색으로 바뀐다. */
+  readonly color: { readonly r: number; readonly g: number; readonly b: number };
+}
 
 /** 그라데이션 스톱 하나(설계 문서 3.12절). */
 export interface ClipGradientStop {

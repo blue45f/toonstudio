@@ -239,7 +239,24 @@ describe("importChunkedSqliteDocument: 레이어 속성", () => {
     });
 
     expect(layerNamed(result, "plain")).toMatchObject({ clipToBelow: false, editLocked: false, transparencyLocked: false, lockRaw: 0, uuid: "00000000-0000-4000-8000-000000000002" });
-    expect(layerNamed(result, "g")).toMatchObject({ kind: "folder", clipToBelow: true, editLocked: true, transparencyLocked: true, lockRaw: 17, folderFlags: 17, uuid: "11111111-2222-4333-8444-555555555555" });
+    expect(layerNamed(result, "g")).toMatchObject({ kind: "folder", clipToBelow: true, editLocked: true, transparencyLocked: true, lockRaw: 17, folderFlags: 17, folderCollapsed: true, uuid: "11111111-2222-4333-8444-555555555555" });
+    expect(layerNamed(result, "plain").folderCollapsed).toBe(false);
+  });
+
+  it("폴더 플래그의 비트 0(폴더)과 비트 4(접힘)가 모두 켜져야 접힌 폴더다(15차 개정, R1)", async () => {
+    const result = await importSpec({
+      layers: [
+        { id: 1, children: [2, 3, 4] },
+        { id: 2, name: "open", folder: true, overrides: { LayerFolder: 1 } },
+        { id: 3, name: "closed", folder: true, overrides: { LayerFolder: 0x11 } },
+        rasterLayer(4, "flag-only", 2, 2, { overrides: { LayerFolder: 0x10 } }),
+      ],
+    });
+    expect([layerNamed(result, "open"), layerNamed(result, "closed"), layerNamed(result, "flag-only")].map((layer) => [layer.kind, layer.folderFlags, layer.folderCollapsed])).toEqual([
+      ["folder", 1, false],
+      ["folder", 0x11, true],
+      ["raster", 0x10, false],
+    ]);
   });
 
   it("잠금은 비트 0(편집)과 비트 4(투명 픽셀)만 풀어 읽고 나머지 비트는 원본 값으로만 남긴다", async () => {

@@ -300,12 +300,53 @@ describe("parseClipAdjustmentInfo: 종류별 설정 값(13차 개정, CSP 5.1.5�
     expect(parametersOf(9, be32(0)).adjustment?.parameters).toEqual({ kind: "gradient-map", gradient: null });
   });
 
-  it("계조 반전·텍스처 맵·그레이스케일은 값 없이 종류만, 2값 트레이스는 풀지 않는다(설정 바이트만)", () => {
+  it("계조 반전·텍스처 맵·그레이스케일은 값 없이 종류만 싣는다", () => {
     expect(parametersOf(6, []).adjustment).toEqual({ typeCode: 6, kind: "invert", settings: new Uint8Array(0), parameters: { kind: "invert" } });
     expect(parametersOf(10, [1, 2]).adjustment).toMatchObject({ kind: "texture-map", parameters: { kind: "texture-map" } });
     expect(parametersOf(11, []).adjustment).toMatchObject({ kind: "grayscale", parameters: { kind: "grayscale" } });
-    expect(parametersOf(12, [0, 0, 0, 1]).adjustment).toEqual({ typeCode: 12, kind: "binary-trace", settings: Uint8Array.of(0, 0, 0, 1), parameters: null });
-    expect(parametersOf(12, [0, 0, 0, 1]).issue).toBeNull();
+  });
+
+  it("2값 트레이스는 첫 값, 주선(명도 문턱·색), 색 트레스 선(색상 범위·최소 채도·최소 명도·색)을 읽는다(CSP 내보내기 기본값, 15차 개정)", () => {
+    // R1: CSP의 내보내기 기본 설정(주선 검정·명도 150/255 이하, 빨강·파랑·초록 선). 색은 8비트 값을 32비트로 펼쳐 저장한다.
+    const line = (hueFrom: number, hueTo: number, r: number, g: number, b: number) => be32(hueFrom, hueTo, 0x60606060, 0x96969696, r, g, b);
+    const settings = [
+      ...be32(0xd2d2d2d2, 1, 0x96969696, 0, 0, 0, 3),
+      ...line(0xe1e1e1e2, 0x1e1e1e1e, 0xffffffff, 0, 0),
+      ...line(0x8c8c8c8d, 0xc8c8c8c9, 0, 0, 0xffffffff),
+      ...line(0x37373737, 0x73737373, 0, 0xffffffff, 0),
+    ];
+    const parsed = parametersOf(12, settings);
+    expect(parsed.issue).toBeNull();
+    const common = { minSaturation: 0x60606060, minValue: 0x96969696 };
+    expect(parsed.adjustment?.parameters).toEqual({
+      kind: "binary-trace",
+      firstValue: 0xd2d2d2d2,
+      mainLine: { threshold: 0x96969696, color: { r: 0, g: 0, b: 0 } },
+      colorLines: [
+        { hueFrom: 0xe1e1e1e2, hueTo: 0x1e1e1e1e, ...common, color: { r: 255, g: 0, b: 0 } },
+        { hueFrom: 0x8c8c8c8d, hueTo: 0xc8c8c8c9, ...common, color: { r: 0, g: 0, b: 255 } },
+        { hueFrom: 0x37373737, hueTo: 0x73737373, ...common, color: { r: 0, g: 255, b: 0 } },
+      ],
+    });
+  });
+
+  it("2값 트레이스의 주선 칸은 0이 아니면 있다고 읽고, 선이 없으면 빈 목록이며, 남는 바이트는 보지 않는다", () => {
+    expect(parametersOf(12, be32(7, 0, 0)).adjustment?.parameters).toEqual({ kind: "binary-trace", firstValue: 7, mainLine: null, colorLines: [] });
+    expect(parametersOf(12, [...be32(7, 0, 0), 9]).adjustment?.parameters).toEqual({ kind: "binary-trace", firstValue: 7, mainLine: null, colorLines: [] });
+    expect(parametersOf(12, be32(0, 2, 0x12345678, 0x80ffffff, 0x7f000000, 0x01020304, 0)).adjustment?.parameters).toEqual({
+      kind: "binary-trace",
+      firstValue: 0,
+      mainLine: { threshold: 0x12345678, color: { r: 0x80, g: 0x7f, b: 0x01 } },
+      colorLines: [],
+    });
+    // 주선 칸은 i32 전체를 본다(낮은 바이트가 0이어도 있다).
+    expect(parametersOf(12, be32(0, 0x10000, 5, 0, 0, 0, 0)).adjustment?.parameters).toMatchObject({ mainLine: { threshold: 5 } });
+    expect(parametersOf(12, be32(0, 0, 1, 1, 2, 3, 4, 0x11000000, 0x22000000, 0x33000000)).adjustment?.parameters).toEqual({
+      kind: "binary-trace",
+      firstValue: 0,
+      mainLine: null,
+      colorLines: [{ hueFrom: 1, hueTo: 2, minSaturation: 3, minValue: 4, color: { r: 0x11, g: 0x22, b: 0x33 } }],
+    });
   });
 
   it.each([
@@ -319,6 +360,12 @@ describe("parseClipAdjustmentInfo: 종류별 설정 값(13차 개정, CSP 5.1.5�
     [3, curveSettings(new Map(), (slot) => (slot === 2 ? 33 : 2)), "톤 커브 2의 점 수 33가 자리 수 32를 넘는다"],
     [9, be32(9, 0), "그라데이션 맵의 GradationData 길이 9가 남은 4바이트보다 길다"],
     [9, [...be32(4), ...be32(0)], "그라데이션 맵: GradationData가 머리(16바이트)보다 짧다(4바이트)"],
+    [12, [0, 0, 0, 1], "설정이 4바이트라서 이 종류가 읽는 8바이트에 모자란다"],
+    [12, be32(0, 0), "설정이 8바이트라서 이 종류가 읽는 12바이트에 모자란다"],
+    [12, be32(0, 1, 0, 0, 0, 0), "설정이 24바이트라서 이 종류가 읽는 28바이트에 모자란다"],
+    [12, be32(0, 0, 2, 1, 2, 3, 4, 5, 6, 7), "설정이 40바이트라서 이 종류가 읽는 68바이트에 모자란다"],
+    [12, [...be32(0, 0, 1, 1, 2, 3, 4, 5, 6), 0, 0, 0], "설정이 39바이트라서 이 종류가 읽는 40바이트에 모자란다"],
+    [12, be32(0, 0, 0xffffffff), "2값 트레이스의 색 선 수 -1가 음수다"],
   ] as const)("종류 %i의 설정이 모자라거나 모양이 맞지 않으면 설정 바이트는 싣고 값은 null로 두며 알린다", (type, settings, detail) => {
     const parsed = parametersOf(type, settings);
     expect(parsed.adjustment).toMatchObject({ typeCode: type, settings: Uint8Array.from(settings), parameters: null });

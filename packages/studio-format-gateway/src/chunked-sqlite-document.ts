@@ -105,6 +105,8 @@ export const CLIP_BY_DESIGN_UNSUPPORTED_CODES: ReadonlySet<string> = new Set([
 /** `LayerLock` 비트(제3자 명세 S2만 적었다): 비트 0 = 편집 잠금, 비트 4 = 투명 픽셀 잠금. */
 const LOCK_EDIT_BIT = 1;
 const LOCK_TRANSPARENCY_BIT = 16;
+/** `LayerFolder` 비트 0(폴더)과 비트 4(팔레트에서 접힘, R1: CSP의 행 목록 함수는 이 비트가 켜진 폴더의 아래 레이어를 넣지 않는다). */
+const FOLDER_COLLAPSED_BITS = 0x11;
 
 // ---------------------------------------------------------------------------
 // 한도·입력
@@ -420,6 +422,7 @@ function buildLayer(
     lockRaw: row.lock,
     clipToBelow: row.clip !== 0,
     folderFlags: row.folder,
+    folderCollapsed: (row.folder & FOLDER_COLLAPSED_BITS) === FOLDER_COLLAPSED_BITS,
     opacity: Math.min(1, Math.max(0, opacityRaw / 256)),
     opacityRaw,
     compositeRaw: row.composite,
