@@ -1,0 +1,216 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  Headers,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  Param,
+  Post,
+  Put,
+  Query,
+} from "@nestjs/common";
+
+import { EducationAssignmentService } from "./education-assignment.service";
+import { EducationInstitutionService } from "./education-institution.service";
+import { EducationLicenseService } from "./education-license.service";
+
+@Controller()
+export class EducationController {
+  constructor(
+    @Inject(EducationInstitutionService)
+    private readonly institutions: EducationInstitutionService,
+    @Inject(EducationAssignmentService)
+    private readonly assignments: EducationAssignmentService,
+    @Inject(EducationLicenseService)
+    private readonly licenses: EducationLicenseService,
+  ) {}
+
+  @Post("education/institutions")
+  createInstitution(
+    @Headers("x-user-id") userId: string | undefined,
+    @Body() body: unknown,
+  ) {
+    return this.institutions.createInstitution(userId, body);
+  }
+
+  @Get("education/institutions")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  listMyInstitutions(@Headers("x-user-id") userId: string | undefined) {
+    return this.institutions.listMyInstitutions(userId);
+  }
+
+  @Post("education/institutions/:institutionId/classes")
+  createClass(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("institutionId") institutionId: string,
+    @Body() body: unknown,
+  ) {
+    return this.institutions.createClass(userId, institutionId, body);
+  }
+
+  @Get("education/institutions/:institutionId/classes")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  listClasses(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("institutionId") institutionId: string,
+  ) {
+    return this.institutions.listClasses(userId, institutionId);
+  }
+
+  @Get("education/classes/me")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  listMyClasses(@Headers("x-user-id") userId: string | undefined) {
+    return this.institutions.listMyClasses(userId);
+  }
+
+  @Post("education/classes/:classId/invites")
+  createInvite(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("classId") classId: string,
+    @Body() body: unknown,
+  ) {
+    return this.institutions.createInvite(userId, classId, body);
+  }
+
+  @Get("education/classes/:classId/invites")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  listInvites(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("classId") classId: string,
+  ) {
+    return this.institutions.listInvites(userId, classId);
+  }
+
+  @Post("education/classes/join")
+  @HttpCode(HttpStatus.OK)
+  joinClassWithInvite(
+    @Headers("x-user-id") userId: string | undefined,
+    @Body() body: unknown,
+  ) {
+    return this.institutions.joinClassWithInvite(userId, body);
+  }
+
+  @Get("education/classes/:classId/members")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  listClassMembers(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("classId") classId: string,
+  ) {
+    return this.institutions.listClassMembers(userId, classId);
+  }
+
+  @Post("education/classes/:classId/assignments")
+  createAssignment(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("classId") classId: string,
+    @Body() body: unknown,
+  ) {
+    return this.assignments.createAssignment(userId, classId, body);
+  }
+
+  @Get("education/classes/:classId/assignments")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  listAssignments(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("classId") classId: string,
+  ) {
+    return this.assignments.listAssignments(userId, classId);
+  }
+
+  @Post("education/assignments/:assignmentId/submissions")
+  @HttpCode(HttpStatus.OK)
+  submitAssignment(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("assignmentId") assignmentId: string,
+    @Body() body: unknown,
+  ) {
+    return this.assignments.submitAssignment(userId, assignmentId, body);
+  }
+
+  @Get("education/assignments/:assignmentId/submissions")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  listSubmissions(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("assignmentId") assignmentId: string,
+  ) {
+    return this.assignments.listSubmissions(userId, assignmentId);
+  }
+
+  @Post("education/submissions/:submissionId/grades")
+  @HttpCode(HttpStatus.OK)
+  gradeSubmission(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("submissionId") submissionId: string,
+    @Body() body: unknown,
+  ) {
+    return this.assignments.gradeSubmission(userId, submissionId, body);
+  }
+
+  @Post("education/submissions/:submissionId/pass")
+  @HttpCode(HttpStatus.OK)
+  markSubmissionPassed(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("submissionId") submissionId: string,
+  ) {
+    return this.assignments.markSubmissionPassed(userId, submissionId);
+  }
+
+  @Get("education/classes/:classId/lesson-plan")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  getLessonPlan(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("classId") classId: string,
+  ) {
+    return this.licenses.getLessonPlan(userId, classId);
+  }
+
+  @Put("education/classes/:classId/lesson-plan")
+  @HttpCode(HttpStatus.OK)
+  saveLessonPlan(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("classId") classId: string,
+    @Body() body: unknown,
+  ) {
+    return this.licenses.saveLessonPlan(userId, classId, body);
+  }
+
+  @Post("education/institutions/:institutionId/licenses")
+  recordLicense(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("institutionId") institutionId: string,
+    @Body() body: unknown,
+  ) {
+    return this.licenses.recordLicense(userId, institutionId, body);
+  }
+
+  @Get("education/institutions/:institutionId/licenses")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  listLicenses(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("institutionId") institutionId: string,
+  ) {
+    return this.licenses.listLicenses(userId, institutionId);
+  }
+
+  @Post("education/institutions/:institutionId/licenses/:licenseId/void")
+  @HttpCode(HttpStatus.OK)
+  voidLicense(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("institutionId") institutionId: string,
+    @Param("licenseId") licenseId: string,
+  ) {
+    return this.licenses.voidLicense(userId, institutionId, licenseId);
+  }
+
+  @Get("admin/education/licenses")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  listAdminLicenses(
+    @Headers("x-user-id") userId: string | undefined,
+    @Query("limit") limit?: string,
+  ) {
+    return this.licenses.listAdminLicenses(userId, limit);
+  }
+}

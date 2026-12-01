@@ -30,6 +30,12 @@ const LazyClassroomCritiqueRubricPanel = lazy(() =>
   })),
 );
 
+const LazyEducationInstitutionPanel = lazy(() =>
+  import("./EducationInstitutionPanel").then((m) => ({
+    default: m.EducationInstitutionPanel,
+  })),
+);
+
 const LazyKaistoryLearningPlatformSection = lazy(() =>
   import("./KaistoryLearningPlatformSection").then((m) => ({
     default: m.KaistoryLearningPlatformSection,
@@ -260,7 +266,7 @@ export function LearningClassroomPage() {
           <MotionIllustration name="layers" size="lg" animated={false} />
           <strong className="tabular-nums">{plan.weeks.length}주</strong>
           <span>{template.title}</span>
-          <p>현재 버전은 브라우저 로컬 수업 설계예요. 학생 명단·성적·LTI 동기화는 서버형 Classroom의 다음 단계예요.</p>
+          <p>수업 계획은 이 기기에 저장되고, 기관 반에서는 서버에 저장해 반 구성원과 공유할 수 있어요. LTI 동기화는 다음 단계예요.</p>
         </aside>
       </header>
 
@@ -482,7 +488,7 @@ export function LearningClassroomPage() {
               <MotionTimeline
                 className="mt-6"
                 items={[
-                  { title: "학생·반 관리", description: "Organization / Class / Teacher / Student 계정과 역할을 서버에 연결해요.", meta: "01" },
+                  { title: "학생·반 관리", description: "기관 반에서 학생·반·과제·성적을 서버로 관리해요. 아래 기관 반 관리에서 바로 시작할 수 있어요.", meta: "01" },
                   { title: "Canvas 피드백", description: "제출본 위에 핀·화살표·드로오버·음성 피드백을 남기고 수정 이력을 비교해요.", meta: "02" },
                   { title: "Rubric · 성적", description: "콘티·작화·채색 등 평가 기준을 템플릿화하고 과제별 평가 기록을 남겨요.", meta: "03" },
                   { title: "LTI 1.3", description: "학교 LMS에서 수업을 열고 향후 과제·성적을 상호 연동할 수 있는 경계를 준비해요.", meta: "04" },
@@ -493,6 +499,10 @@ export function LearningClassroomPage() {
           </div>
         </SiteTabPanel>
       </section>
+
+      <Suspense fallback={null}>
+        <LazyEducationInstitutionPanel localPlan={plan} onLoadServerPlan={(next) => persist(next)} />
+      </Suspense>
 
       <Suspense fallback={null}>
         <LazyClassroomCritiqueRubricPanel assignments={plan.assignments} classroomName={plan.name} />
