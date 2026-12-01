@@ -165,8 +165,14 @@
 
 .brand-film-storyboard__detail > :not(.brand-film-storyboard__detail-media) { position: relative; }
 
-/* 상세 패널의 자식 span 규칙(시간 표기)보다 배지가 우선하도록 선택자를 구체화한다. */
-.brand-film-storyboard__detail > span.brand-film-storyboard__clip-badge {
+.brand-film-storyboard__clip-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand-film-storyboard__clip-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -180,7 +186,31 @@
   letter-spacing: normal;
 }
 
-.brand-film-storyboard__detail > span { color: var(--mk-accent); font-size: 12px; font-weight: 800; letter-spacing: 0.12em; }
+.brand-film-storyboard__clip-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--mk-line);
+  border-radius: 999px;
+  background: var(--mk-surface);
+  color: var(--mk-fg);
+  font-size: 12px;
+  font-weight: 700;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.brand-film-storyboard__clip-toggle:hover {
+  border-color: var(--mk-accent);
+}
+
+.brand-film-storyboard__clip-toggle:focus-visible {
+  outline: 2px solid var(--mk-accent);
+  outline-offset: 2px;
+}
+
+.brand-film-storyboard__detail > span { color: var(--mk-accent); font-size: 12px; font-weight: 800; letter-spacing: 0.06em; }
 .brand-film-storyboard__detail h3 { font-size: clamp(24px, 2.4vw, 32px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.3; }
 .brand-film-storyboard__detail p { color: var(--mk-fg-2); font-size: 15px; line-height: 1.8; }
 
@@ -232,5 +262,6 @@
   .brand-film-storyboard__detail a { border: 1px solid CanvasText; }
   .brand-film-storyboard__detail a { background: ButtonFace; color: ButtonText; }
   .brand-film-storyboard__detail-media { display: none; }
-  .brand-film-storyboard__clip-badge { border: 1px solid CanvasText; background: Canvas; color: CanvasText; }
+  .brand-film-storyboard__clip-badge,
+  .brand-film-storyboard__clip-toggle { border: 1px solid CanvasText; background: Canvas; color: CanvasText; }
 }

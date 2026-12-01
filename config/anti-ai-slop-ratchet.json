@@ -4,12 +4,12 @@
   "scope": "apps/web/src/**/*.{ts,tsx,css} (non-test)",
   "updatedAt": "2026-12-01",
   "counts": {
-    "sparklesIconOrEmoji": 1023,
-    "bgClipTextGradient": 13,
-    "transitionAll": 117,
+    "sparklesIconOrEmoji": 1211,
+    "bgClipTextGradient": 8,
+    "transitionAll": 120,
     "aiHypeKorean": 375,
-    "decorativePulsePing": 118,
-    "trackingWidestKicker": 392,
-    "backdropBlurGlass": 450
+    "decorativePulsePing": 145,
+    "trackingWidestKicker": 469,
+    "backdropBlurGlass": 564
   }
 }
