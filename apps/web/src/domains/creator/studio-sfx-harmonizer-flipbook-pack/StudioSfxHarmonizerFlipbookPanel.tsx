@@ -2,29 +2,24 @@
  * ToonStudio 비파괴 SFX 다국어 치환 · 3D-2D 조명/선굵기 조화기 · 도킹 미니 플립북 통합 패널.
  *
  * - Calm Atelier 순수 OKLCH/시맨틱 토큰 전용(원시 색상 · 전역 전환 · 장식 아이콘 · 브라우저 스토리지 0건).
- * - 모든 인터랙티브 제어는 min-h-11(>= 44px), [word-break:keep-all], tabular-nums, motion-reduce를 준수한다.
+ * - WAI-ARIA Tablist(로빙 tabIndex · 화살표/Home/End · hidden 패널 유지), 강제 색상 포커스 링,
+ *   실시간 `prefers-reduced-motion` 구독, 패시브 스크롤 속도/저전력 보호, 무드리프트 재생 타이머를 준수한다.
  */
 
+import { Check, Eye, EyeOff, Film, Languages, Pause, Play, ShieldCheck, Sun } from "lucide-react";
 import {
-  CheckCircle2,
-  Eye,
-  EyeOff,
-  Film,
-  Languages,
-  Layers,
-  Pause,
-  Play,
-  ShieldCheck,
-  Sun,
-} from "lucide-react";
-import { useEffect, useId, useMemo, useState, type ReactElement } from "react";
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactElement,
+} from "react";
 
 import { Switch } from "@/shared/components/ui/switch";
 
 import {
-  CANONICAL_KOREAN_SFX_TOKENS,
-  SFX_LOCALE_METADATA,
-  SUPPORTED_SFX_LOCALES,
   createDemoCleanPlateSfxLayer,
   localizeCleanPlateSfxLayer,
   type CanonicalKoreanSfxToken,
@@ -32,48 +27,57 @@ import {
   type SupportedSfxLocale,
 } from "./clean-plate-sfx-localizer";
 import {
+  DEFAULT_SCROLL_STOP_THRESHOLD_PX_PER_SEC,
   FLIPBOOK_LOOP_MODES,
   MAX_FLIPBOOK_CUT_BYTES,
   computeOnionSkinWeights,
-  createFlipbookPresetCut,
   resolveFlipbookPlaybackState,
   type FlipbookLoopMode,
   type FlipbookMotionPresetId,
 } from "./mini-flipbook-motion-cut";
+import { createFlipbookPresetCut } from "./mini-flipbook-presets";
 import {
-  FlipbookStagePreviewSvg,
-  HarmonizerCompassSvg,
-  SfxTrajectoryPreviewSvg,
-} from "./StudioSfxHarmonizerFlipbookPreviews";
+  PANEL_BTN_ACTIVE,
+  PANEL_BTN_IDLE,
+  PANEL_BTN_SOLID,
+  PANEL_FOCUS_RING,
+  SHADOW_TINT_PRESETS,
+  type ShadowTintPreset,
+} from "./panel-style-tokens";
+import { FlipbookStagePreviewSvg } from "./StudioSfxHarmonizerFlipbookPreviews";
+import {
+  HarmonizerTabPanel,
+  SfxLocalizerTabPanel,
+} from "./StudioSfxHarmonizerTabSections";
 import {
   createDefaultUnharmonizedBg3D,
   createDemoCharacter2DDescriptor,
-  formatOklchTripletCss,
   harmonize3dBackgroundTo2dCharacter,
   type CelBandCount,
-  type OklchTriplet,
 } from "./three-d-to-two-d-harmonizer";
+import {
+  detectLowPowerDeviceHint,
+  usePassiveScrollVelocity,
+  useSystemPrefersReducedMotion,
+} from "./useFlipbookEnvironmentGuards";
 
 export type SfxHarmonizerFlipbookTabId = "sfx" | "harmonizer" | "flipbook";
+
+const TAB_ORDER: readonly SfxHarmonizerFlipbookTabId[] = Object.freeze([
+  "sfx",
+  "harmonizer",
+  "flipbook",
+]);
 
 export interface StudioSfxHarmonizerFlipbookPanelProps {
   readonly initialTab?: SfxHarmonizerFlipbookTabId;
   readonly initialLocale?: SupportedSfxLocale;
   readonly initialReducedMotion?: boolean;
+  readonly initialLowPowerDevice?: boolean;
+  readonly customSfxTextOverride?: string;
+  readonly obstacleRectsOverride?: readonly Rect2D[];
   readonly className?: string;
 }
-
-interface ShadowTintPreset {
-  readonly id: "dusk-cool" | "warm-ink" | "moss-shade";
-  readonly labelKo: string;
-  readonly color: OklchTriplet;
-}
-
-const SHADOW_TINT_PRESETS: readonly ShadowTintPreset[] = Object.freeze([
-  { id: "dusk-cool", labelKo: "저녁 청회", color: { l: 0.44, c: 0.075, h: 245 } },
-  { id: "warm-ink", labelKo: "따뜻한 먹", color: { l: 0.38, c: 0.042, h: 58 } },
-  { id: "moss-shade", labelKo: "이끼 그늘", color: { l: 0.42, c: 0.068, h: 158 } },
-]);
 
 const DEMO_SPEECH_BALLOON_OBSTACLE: Rect2D = Object.freeze({
   x: 156,
@@ -98,12 +102,9 @@ const LOOP_MODE_LABELS_KO: Readonly<Record<FlipbookLoopMode, string>> = Object.f
   "once-on-stop": "1회 정지",
 });
 
-const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-canvas";
-const BTN_BASE = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold [word-break:keep-all] transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none ${FOCUS_RING}`;
-const BTN_IDLE = `${BTN_BASE} border-line bg-card text-fg hover:border-line-strong hover:bg-raised`;
-const BTN_ACTIVE = `${BTN_BASE} border-accent bg-accent-soft text-accent`;
-const BTN_SOLID = `${BTN_BASE} border-accent bg-accent text-on-accent hover:opacity-95`;
+function readMonotonicNowMs(): number {
+  return typeof performance !== "undefined" ? performance.now() : Date.now();
+}
 
 export function StudioSfxHarmonizerFlipbookPanel(
   props: StudioSfxHarmonizerFlipbookPanelProps,
@@ -113,6 +114,7 @@ export function StudioSfxHarmonizerFlipbookPanel(
   const azimuthSliderId = `${baseId}-azimuth`;
   const inkSliderId = `${baseId}-ink-width`;
   const presetSelectId = `${baseId}-flipbook-preset`;
+  const tabButtonRefs = useRef<Array<HTMLButtonElement | null>>([null, null, null]);
 
   const [activeTab, setActiveTab] = useState<SfxHarmonizerFlipbookTabId>(
     props.initialTab ?? "sfx",
@@ -132,21 +134,40 @@ export function StudioSfxHarmonizerFlipbookPanel(
   const [loopMode, setLoopMode] = useState<FlipbookLoopMode>("loop");
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [onionSkinEnabled, setOnionSkinEnabled] = useState<boolean>(true);
-  const [reducedMotionLock, setReducedMotionLock] = useState<boolean>(
+  const [manualReducedMotionLock, setManualReducedMotionLock] = useState<boolean>(
     props.initialReducedMotion ?? false,
   );
+  const [lowPowerOverride] = useState<boolean>(
+    props.initialLowPowerDevice ?? detectLowPowerDeviceHint(),
+  );
   const [selectedFrameIndex, setSelectedFrameIndex] = useState<number>(0);
-  const [elapsedMs, setElapsedMs] = useState<number>(0);
+  const [playbackElapsedMs, setPlaybackElapsedMs] = useState<number>(0);
+  const playStartAnchorRef = useRef<number>(0);
+
+  const systemReducedMotion = useSystemPrefersReducedMotion();
+  const effectiveReducedMotion = systemReducedMotion || manualReducedMotionLock;
+
+  useEffect(() => {
+    if (effectiveReducedMotion && isPlaying) {
+      setIsPlaying(false);
+    }
+  }, [effectiveReducedMotion, isPlaying]);
 
   const sfxLayer = useMemo(() => createDemoCleanPlateSfxLayer(sfxToken), [sfxToken]);
+  const activeObstacles = useMemo<readonly Rect2D[]>(() => {
+    if (props.obstacleRectsOverride) return props.obstacleRectsOverride;
+    return balloonGuardEnabled ? [DEMO_SPEECH_BALLOON_OBSTACLE] : [];
+  }, [props.obstacleRectsOverride, balloonGuardEnabled]);
+
   const sfxLocalized = useMemo(
     () =>
       localizeCleanPlateSfxLayer({
         layer: sfxLayer,
         targetLocale: sfxLocale,
-        obstacleRects: balloonGuardEnabled ? [DEMO_SPEECH_BALLOON_OBSTACLE] : [],
+        obstacleRects: activeObstacles,
+        customLocalizedText: props.customSfxTextOverride,
       }),
-    [sfxLayer, sfxLocale, balloonGuardEnabled],
+    [sfxLayer, sfxLocale, activeObstacles, props.customSfxTextOverride],
   );
 
   const activeShadowPreset =
@@ -173,19 +194,44 @@ export function StudioSfxHarmonizerFlipbookPanel(
     [flipbookPreset, loopMode],
   );
 
+  const scrollGuard = usePassiveScrollVelocity(
+    activeTab === "flipbook",
+    flipbookSpec.scrollStopVelocityThresholdPxPerSec ?? DEFAULT_SCROLL_STOP_THRESHOLD_PX_PER_SEC,
+  );
+
+  // 9fps 등 비약수 FPS에서도 누적 반올림 드리프트가 생기지 않도록 performance.now() 기준 경과 시간을 계산한다.
   useEffect(() => {
-    if (!isPlaying || reducedMotionLock || activeTab !== "flipbook") return undefined;
-    const stepMs = Math.ceil(1000 / flipbookSpec.fps);
+    if (!isPlaying || effectiveReducedMotion || lowPowerOverride || activeTab !== "flipbook") {
+      return undefined;
+    }
+    const tickIntervalMs = 25;
+    const finalFrameStep = flipbookSpec.frames.length - 1;
     const timer = globalThis.setInterval(() => {
-      setElapsedMs((prev) => prev + stepMs);
-    }, stepMs);
+      const nextElapsed = Math.max(0, readMonotonicNowMs() - playStartAnchorRef.current);
+      setPlaybackElapsedMs(nextElapsed);
+      if (flipbookSpec.loopMode === "once-on-stop") {
+        const currentStep = Math.floor((nextElapsed / 1000) * flipbookSpec.fps + 1e-9);
+        if (currentStep >= finalFrameStep) {
+          setSelectedFrameIndex(finalFrameStep);
+          setIsPlaying(false);
+        }
+      }
+    }, tickIntervalMs);
     return () => {
       globalThis.clearInterval(timer);
     };
-  }, [isPlaying, reducedMotionLock, activeTab, flipbookSpec.fps]);
+  }, [
+    isPlaying,
+    effectiveReducedMotion,
+    lowPowerOverride,
+    activeTab,
+    flipbookSpec.fps,
+    flipbookSpec.frames.length,
+    flipbookSpec.loopMode,
+  ]);
 
   const effectiveElapsedMs = isPlaying
-    ? elapsedMs
+    ? playbackElapsedMs
     : Math.ceil((selectedFrameIndex * 1000) / flipbookSpec.fps);
 
   const flipbookPlayback = useMemo(
@@ -193,12 +239,24 @@ export function StudioSfxHarmonizerFlipbookPanel(
       resolveFlipbookPlaybackState({
         spec: flipbookSpec,
         elapsedMs: effectiveElapsedMs,
-        isPlaying,
-        scrollVelocityPxPerSec: 0,
-        prefersReducedMotion: reducedMotionLock,
-        lowPowerDevice: false,
+        scrollStoppedAtMs:
+          flipbookSpec.loopMode === "once-on-stop" && scrollGuard.scrollStoppedAtMs > 0
+            ? scrollGuard.scrollStoppedAtMs
+            : undefined,
+        isPlaying: isPlaying && !effectiveReducedMotion,
+        scrollVelocityPxPerSec: scrollGuard.scrollVelocityPxPerSec,
+        prefersReducedMotion: effectiveReducedMotion,
+        lowPowerDevice: lowPowerOverride,
       }),
-    [flipbookSpec, effectiveElapsedMs, isPlaying, reducedMotionLock],
+    [
+      flipbookSpec,
+      effectiveElapsedMs,
+      scrollGuard.scrollStoppedAtMs,
+      scrollGuard.scrollVelocityPxPerSec,
+      isPlaying,
+      effectiveReducedMotion,
+      lowPowerOverride,
+    ],
   );
 
   const onionSkins = useMemo(
@@ -207,33 +265,75 @@ export function StudioSfxHarmonizerFlipbookPanel(
         activeFrameIndex: flipbookPlayback.activeFrameIndex,
         frameCount: flipbookSpec.frames.length,
         loopMode: flipbookSpec.loopMode,
-        enabled: onionSkinEnabled && !reducedMotionLock,
+        currentStepIndex: flipbookPlayback.currentStepIndex,
+        pingPongDirection: flipbookPlayback.pingPongDirection,
+        enabled: onionSkinEnabled && !effectiveReducedMotion,
       }),
     [
       flipbookPlayback.activeFrameIndex,
+      flipbookPlayback.currentStepIndex,
+      flipbookPlayback.pingPongDirection,
       flipbookSpec.frames.length,
       flipbookSpec.loopMode,
       onionSkinEnabled,
-      reducedMotionLock,
+      effectiveReducedMotion,
     ],
   );
 
   const activeFrame =
     flipbookSpec.frames[flipbookPlayback.activeFrameIndex] ?? flipbookSpec.frames[0];
 
+  const handleTogglePlay = (): void => {
+    if (effectiveReducedMotion || lowPowerOverride) return;
+    if (isPlaying) {
+      const frozenFrame = flipbookPlayback.activeFrameIndex;
+      setSelectedFrameIndex(frozenFrame);
+      setPlaybackElapsedMs(Math.ceil((frozenFrame * 1000) / flipbookSpec.fps));
+      setIsPlaying(false);
+      return;
+    }
+    const startFrame =
+      flipbookSpec.loopMode === "once-on-stop" &&
+      selectedFrameIndex >= flipbookSpec.frames.length - 1
+        ? 0
+        : selectedFrameIndex;
+    const baseElapsed = Math.ceil((startFrame * 1000) / flipbookSpec.fps);
+    playStartAnchorRef.current = readMonotonicNowMs() - baseElapsed;
+    setSelectedFrameIndex(startFrame);
+    setPlaybackElapsedMs(baseElapsed);
+    setIsPlaying(true);
+  };
+
   const handleSelectFrame = (frameIndex: number): void => {
     setIsPlaying(false);
     setSelectedFrameIndex(frameIndex);
-    setElapsedMs(Math.ceil((frameIndex * 1000) / flipbookSpec.fps));
+    setPlaybackElapsedMs(Math.ceil((frameIndex * 1000) / flipbookSpec.fps));
   };
 
   const handleChangeFlipbookPreset = (
     nextPreset: Exclude<FlipbookMotionPresetId, "custom">,
   ): void => {
+    const nextSpec = createFlipbookPresetCut(nextPreset);
     setFlipbookPreset(nextPreset);
+    setLoopMode(nextSpec.loopMode);
+    setIsPlaying(false);
     setSelectedFrameIndex(0);
-    setElapsedMs(0);
+    setPlaybackElapsedMs(0);
   };
+
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, currentIdx: number): void => {
+    let nextIdx: number | null = null;
+    if (event.key === "ArrowRight") nextIdx = (currentIdx + 1) % TAB_ORDER.length;
+    else if (event.key === "ArrowLeft") nextIdx = (currentIdx - 1 + TAB_ORDER.length) % TAB_ORDER.length;
+    else if (event.key === "Home") nextIdx = 0;
+    else if (event.key === "End") nextIdx = TAB_ORDER.length - 1;
+    if (nextIdx === null) return;
+    event.preventDefault();
+    setActiveTab(TAB_ORDER[nextIdx]);
+    tabButtonRefs.current[nextIdx]?.focus();
+  };
+
+  const playDisabled = effectiveReducedMotion || lowPowerOverride;
 
   return (
     <section
@@ -263,369 +363,212 @@ export function StudioSfxHarmonizerFlipbookPanel(
         aria-label="스튜디오 마무리 도구 탭"
         className="grid grid-cols-3 gap-1.5 border-t border-line/60 pt-3"
       >
-        <button
-          type="button"
-          role="tab"
-          id={`${baseId}-tab-sfx`}
-          aria-selected={activeTab === "sfx"}
-          aria-controls={`${baseId}-panel-sfx`}
-          onClick={() => setActiveTab("sfx")}
-          className={activeTab === "sfx" ? BTN_ACTIVE : BTN_IDLE}
-        >
-          <Languages className="size-4 shrink-0" aria-hidden="true" />
-          <span>비파괴 SFX</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id={`${baseId}-tab-harmonizer`}
-          aria-selected={activeTab === "harmonizer"}
-          aria-controls={`${baseId}-panel-harmonizer`}
-          onClick={() => setActiveTab("harmonizer")}
-          className={activeTab === "harmonizer" ? BTN_ACTIVE : BTN_IDLE}
-        >
-          <Sun className="size-4 shrink-0" aria-hidden="true" />
-          <span>3D↔2D 조화기</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id={`${baseId}-tab-flipbook`}
-          aria-selected={activeTab === "flipbook"}
-          aria-controls={`${baseId}-panel-flipbook`}
-          onClick={() => setActiveTab("flipbook")}
-          className={activeTab === "flipbook" ? BTN_ACTIVE : BTN_IDLE}
-        >
-          <Film className="size-4 shrink-0" aria-hidden="true" />
-          <span>미니 플립북</span>
-        </button>
+        {(
+          [
+            { id: "sfx", label: "비파괴 SFX", icon: Languages },
+            { id: "harmonizer", label: "3D↔2D 조화기", icon: Sun },
+            { id: "flipbook", label: "미니 플립북", icon: Film },
+          ] as const
+        ).map((tab, index) => {
+          const Icon = tab.icon;
+          const selected = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              ref={(el) => {
+                tabButtonRefs.current[index] = el;
+              }}
+              type="button"
+              role="tab"
+              id={`${baseId}-tab-${tab.id}`}
+              tabIndex={selected ? 0 : -1}
+              aria-selected={selected}
+              aria-controls={`${baseId}-panel-${tab.id}`}
+              onClick={() => setActiveTab(tab.id)}
+              onKeyDown={(event) => handleTabKeyDown(event, index)}
+              className={selected ? PANEL_BTN_ACTIVE : PANEL_BTN_IDLE}
+            >
+              <Icon className="size-4 shrink-0" aria-hidden="true" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {activeTab === "sfx" && (
-        <div
-          role="tabpanel"
-          id={`${baseId}-panel-sfx`}
-          aria-labelledby={`${baseId}-tab-sfx`}
-          className="mt-4 space-y-3"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <label htmlFor={sfxSelectId} className="text-xs font-medium text-fg-2 [word-break:keep-all]">
-                기준 효과음
-              </label>
-              <select
-                id={sfxSelectId}
-                value={sfxToken}
-                onChange={(event) => setSfxToken(event.target.value as CanonicalKoreanSfxToken)}
-                className={`min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg ${FOCUS_RING}`}
-              >
-                {CANONICAL_KOREAN_SFX_TOKENS.map((token) => (
-                  <option key={token} value={token}>
-                    {token}
-                  </option>
-                ))}
-              </select>
-            </div>
+      <SfxLocalizerTabPanel
+        panelId={`${baseId}-panel-sfx`}
+        tabId={`${baseId}-tab-sfx`}
+        hidden={activeTab !== "sfx"}
+        sfxSelectId={sfxSelectId}
+        sfxToken={sfxToken}
+        onSfxTokenChange={setSfxToken}
+        sfxLocale={sfxLocale}
+        onSfxLocaleChange={setSfxLocale}
+        balloonGuardEnabled={balloonGuardEnabled}
+        onBalloonGuardChange={setBalloonGuardEnabled}
+        sfxLayer={sfxLayer}
+        sfxLocalized={sfxLocalized}
+        previewObstacle={activeObstacles[0] ?? null}
+      />
 
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-fg-2 [word-break:keep-all]">말풍선 자동 회피</span>
-              <Switch
-                aria-label="말풍선 장애물 자동 회피 켜기"
-                checked={balloonGuardEnabled}
-                onCheckedChange={setBalloonGuardEnabled}
-              />
-            </div>
-          </div>
+      <HarmonizerTabPanel
+        panelId={`${baseId}-panel-harmonizer`}
+        tabId={`${baseId}-tab-harmonizer`}
+        hidden={activeTab !== "harmonizer"}
+        azimuthSliderId={azimuthSliderId}
+        inkSliderId={inkSliderId}
+        charAzimuthDeg={charAzimuthDeg}
+        onCharAzimuthChange={setCharAzimuthDeg}
+        charInkWidthPx={charInkWidthPx}
+        onCharInkWidthChange={setCharInkWidthPx}
+        celBandCount={celBandCount}
+        onToggleCelBandCount={() => setCelBandCount(celBandCount === 2 ? 3 : 2)}
+        shadowPresetId={shadowPresetId}
+        onShadowPresetChange={setShadowPresetId}
+        bgBeforeAzimuthDeg={bgBefore.keyLightAzimuthDeg}
+        harmonization={harmonization}
+      />
 
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="효과음 언어 선택">
-            {SUPPORTED_SFX_LOCALES.map((loc) => {
-              const meta = SFX_LOCALE_METADATA[loc];
-              const isSelected = sfxLocale === loc;
+      {/* Tab 3: Dockable Mini-Flipbook */}
+      <div
+        role="tabpanel"
+        id={`${baseId}-panel-flipbook`}
+        aria-labelledby={`${baseId}-tab-flipbook`}
+        tabIndex={0}
+        hidden={activeTab !== "flipbook"}
+        className="mt-4 space-y-3"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor={presetSelectId} className="sr-only">
+              모션 컷 프리셋 선택
+            </label>
+            <select
+              id={presetSelectId}
+              value={flipbookPreset}
+              onChange={(event) =>
+                handleChangeFlipbookPreset(
+                  event.target.value as Exclude<FlipbookMotionPresetId, "custom">,
+                )
+              }
+              className={`min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg ${PANEL_FOCUS_RING}`}
+            >
+              {FLIPBOOK_PRESET_CHOICES.map((choice) => (
+                <option key={choice.id} value={choice.id}>
+                  {choice.labelKo}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              disabled={playDisabled}
+              onClick={handleTogglePlay}
+              className={
+                playDisabled
+                  ? `${PANEL_BTN_IDLE} cursor-not-allowed opacity-50`
+                  : isPlaying
+                    ? PANEL_BTN_ACTIVE
+                    : PANEL_BTN_SOLID
+              }
+            >
+              {isPlaying && !playDisabled ? (
+                <>
+                  <Pause className="size-3.5 shrink-0" aria-hidden="true" />
+                  일시 정지
+                </>
+              ) : (
+                <>
+                  <Play className="size-3.5 shrink-0" aria-hidden="true" />
+                  재생
+                </>
+              )}
+            </button>
+
+            {FLIPBOOK_LOOP_MODES.map((mode) => {
+              const selected = loopMode === mode;
               return (
-                <button
-                  key={loc}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => setSfxLocale(loc)}
-                  className={isSelected ? BTN_SOLID : BTN_IDLE}
-                >
-                  {meta.nativeLabel}
-                </button>
-              );
-            })}
-          </div>
-
-          <SfxTrajectoryPreviewSvg
-            layer={sfxLayer}
-            localized={sfxLocalized}
-            localeKey={sfxLocale}
-            balloonObstacle={balloonGuardEnabled ? DEMO_SPEECH_BALLOON_OBSTACLE : null}
-          />
-
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-2.5 text-xs text-fg-2">
-            <span data-testid="sfx-result-summary" className="[word-break:keep-all]">
-              <strong className="text-fg">{sfxLocalized.localizedText}</strong> · 방향{" "}
-              {sfxLocalized.orientation === "vertical" ? "세로쓰기" : "가로쓰기"} · 호장{" "}
-              <span className="tabular-nums">{sfxLocalized.totalArcLengthPx}px</span>
-            </span>
-            <span className="inline-flex items-center gap-1 font-medium text-good tabular-nums">
-              <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
-              충돌 {sfxLocalized.obstacleOverlapsRemaining}건 · 원본 그림 손상{" "}
-              {sfxLocalized.artworkPixelsMutated}px
-            </span>
-          </div>
-        </div>
-      )}
-
-      {activeTab === "harmonizer" && (
-        <div
-          role="tabpanel"
-          id={`${baseId}-panel-harmonizer`}
-          aria-labelledby={`${baseId}-tab-harmonizer`}
-          className="mt-4 space-y-3"
-        >
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-3 rounded-xl bg-card p-3">
-              <div className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <label htmlFor={azimuthSliderId} className="font-medium text-fg [word-break:keep-all]">
-                    2D 캐릭터 주광 방위각
-                  </label>
-                  <span data-testid="harmonizer-azimuth-readout" className="font-semibold text-accent tabular-nums">
-                    {charAzimuthDeg}°
-                  </span>
-                </div>
-                <input
-                  id={azimuthSliderId}
-                  type="range"
-                  min={0}
-                  max={359}
-                  step={1}
-                  value={charAzimuthDeg}
-                  onChange={(event) => setCharAzimuthDeg(Number(event.target.value))}
-                  className="min-h-11 w-full accent-accent"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <label htmlFor={inkSliderId} className="font-medium text-fg [word-break:keep-all]">
-                    2D 평균 펜선 굵기
-                  </label>
-                  <span className="font-semibold text-fg tabular-nums">
-                    {charInkWidthPx.toFixed(1)}px
-                  </span>
-                </div>
-                <input
-                  id={inkSliderId}
-                  type="range"
-                  min={0.8}
-                  max={5.0}
-                  step={0.1}
-                  value={charInkWidthPx}
-                  onChange={(event) => setCharInkWidthPx(Number(event.target.value))}
-                  className="min-h-11 w-full accent-accent"
-                />
-              </div>
-
-              <div className="flex flex-wrap gap-1.5">
-                {SHADOW_TINT_PRESETS.map((preset) => (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    aria-pressed={shadowPresetId === preset.id}
-                    onClick={() => setShadowPresetId(preset.id)}
-                    className={shadowPresetId === preset.id ? BTN_ACTIVE : BTN_IDLE}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="size-3 rounded-full border border-line-strong"
-                      style={{ backgroundColor: formatOklchTripletCss(preset.color) }}
-                    />
-                    {preset.labelKo}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => setCelBandCount(celBandCount === 2 ? 3 : 2)}
-                  className={BTN_IDLE}
-                >
-                  <Layers className="size-3.5 shrink-0" aria-hidden="true" />
-                  {celBandCount}단 셀 음영
-                </button>
-              </div>
-            </div>
-
-            <div className="flex flex-col justify-between gap-2 rounded-xl bg-card p-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-fg-2 [word-break:keep-all]">이질감 점수 변화</span>
-                <span data-testid="harmonizer-score-drop" className="text-sm font-bold text-good tabular-nums">
-                  {harmonization.harmonizationMismatchScoreBefore} →{" "}
-                  {harmonization.harmonizationMismatchScoreAfter}
-                </span>
-              </div>
-
-              <HarmonizerCompassSvg
-                charAzimuthDeg={charAzimuthDeg}
-                bgBeforeAzimuthDeg={bgBefore.keyLightAzimuthDeg}
-                harmonization={harmonization}
-              />
-
-              <dl className="grid grid-cols-2 gap-x-3 gap-y-1 border-t border-line/60 pt-2 text-xs tabular-nums">
-                <div>
-                  <dt className="text-fg-3">근/원경 외곽선</dt>
-                  <dd className="font-semibold text-fg">
-                    {harmonization.uniforms.outlineWidthNearPx.toFixed(2)} /{" "}
-                    {harmonization.uniforms.outlineWidthFarPx.toFixed(2)}px
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-fg-3">림라이트 · 흔들림</dt>
-                  <dd className="font-semibold text-fg">
-                    {harmonization.uniforms.rimLightStrength.toFixed(2)} ·{" "}
-                    {harmonization.uniforms.handJitterAmplitudePx.toFixed(2)}px
-                  </dd>
-                </div>
-              </dl>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {activeTab === "flipbook" && (
-        <div
-          role="tabpanel"
-          id={`${baseId}-panel-flipbook`}
-          aria-labelledby={`${baseId}-tab-flipbook`}
-          className="mt-4 space-y-3"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <label htmlFor={presetSelectId} className="sr-only">
-                모션 컷 프리셋 선택
-              </label>
-              <select
-                id={presetSelectId}
-                value={flipbookPreset}
-                onChange={(event) =>
-                  handleChangeFlipbookPreset(
-                    event.target.value as Exclude<FlipbookMotionPresetId, "custom">,
-                  )
-                }
-                className={`min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg ${FOCUS_RING}`}
-              >
-                {FLIPBOOK_PRESET_CHOICES.map((choice) => (
-                  <option key={choice.id} value={choice.id}>
-                    {choice.labelKo}
-                  </option>
-                ))}
-              </select>
-
-              <button
-                type="button"
-                disabled={reducedMotionLock}
-                onClick={() => setIsPlaying((prev) => !prev)}
-                className={
-                  reducedMotionLock
-                    ? `${BTN_IDLE} cursor-not-allowed opacity-50`
-                    : isPlaying
-                      ? BTN_ACTIVE
-                      : BTN_SOLID
-                }
-              >
-                {isPlaying && !reducedMotionLock ? (
-                  <>
-                    <Pause className="size-3.5 shrink-0" aria-hidden="true" />
-                    일시 정지
-                  </>
-                ) : (
-                  <>
-                    <Play className="size-3.5 shrink-0" aria-hidden="true" />
-                    재생
-                  </>
-                )}
-              </button>
-
-              {FLIPBOOK_LOOP_MODES.map((mode) => (
                 <button
                   key={mode}
                   type="button"
-                  aria-pressed={loopMode === mode}
+                  aria-pressed={selected}
                   onClick={() => setLoopMode(mode)}
-                  className={loopMode === mode ? BTN_ACTIVE : BTN_IDLE}
+                  className={selected ? PANEL_BTN_ACTIVE : PANEL_BTN_IDLE}
                 >
+                  {selected && <Check className="size-3 shrink-0" aria-hidden="true" />}
                   {LOOP_MODE_LABELS_KO[mode]}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="flex items-center gap-1.5 text-xs text-fg-2">
-                {onionSkinEnabled ? (
-                  <Eye className="size-3.5 shrink-0 text-accent" aria-hidden="true" />
-                ) : (
-                  <EyeOff className="size-3.5 shrink-0" aria-hidden="true" />
-                )}
-                <span className="[word-break:keep-all]">어니언 스킨</span>
-                <Switch
-                  aria-label="어니언 스킨 표시 전환"
-                  checked={onionSkinEnabled}
-                  onCheckedChange={setOnionSkinEnabled}
-                />
-              </div>
-
-              <div className="flex items-center gap-1.5 text-xs text-fg-2">
-                <span className="[word-break:keep-all]">모션 줄이기 정지</span>
-                <Switch
-                  aria-label="모션 줄이기 대표 정지 프레임 잠금"
-                  checked={reducedMotionLock}
-                  onCheckedChange={(checked) => {
-                    setReducedMotionLock(checked);
-                    if (checked) setIsPlaying(false);
-                  }}
-                />
-              </div>
-            </div>
-          </div>
-
-          <FlipbookStagePreviewSvg
-            spec={flipbookSpec}
-            activeFrameIndex={flipbookPlayback.activeFrameIndex}
-            activeFrame={activeFrame}
-            onionSkins={onionSkins}
-          />
-
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="플립북 프레임 스트립">
-            {flipbookSpec.frames.map((frame) => {
-              const isCurrent = frame.frameIndex === flipbookPlayback.activeFrameIndex;
-              const isHero = frame.frameIndex === flipbookSpec.heroStaticFrameIndex;
-              return (
-                <button
-                  key={frame.frameIndex}
-                  type="button"
-                  disabled={reducedMotionLock && !isHero}
-                  aria-pressed={isCurrent}
-                  onClick={() => handleSelectFrame(frame.frameIndex)}
-                  className={isCurrent ? BTN_SOLID : BTN_IDLE}
-                >
-                  <span className="tabular-nums">#{frame.frameIndex + 1}</span>
-                  {isHero && <span className="text-[11px] opacity-85">대표</span>}
                 </button>
               );
             })}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-2.5 text-xs text-fg-2">
-            <span data-testid="flipbook-playback-status" className="[word-break:keep-all]">
-              {flipbookPlayback.statusLabelKo}
-            </span>
-            <span className="font-medium text-fg tabular-nums">
-              메모리 {(flipbookPlayback.totalBytes / 1024).toFixed(1)} /{" "}
-              {Math.round(MAX_FLIPBOOK_CUT_BYTES / 1024)} KiB
-            </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-1.5 text-xs text-fg-2">
+              {onionSkinEnabled ? (
+                <Eye className="size-3.5 shrink-0 text-accent" aria-hidden="true" />
+              ) : (
+                <EyeOff className="size-3.5 shrink-0" aria-hidden="true" />
+              )}
+              <span className="[word-break:keep-all]">어니언 스킨</span>
+              <Switch
+                aria-label="어니언 스킨 표시 전환"
+                checked={onionSkinEnabled}
+                onCheckedChange={setOnionSkinEnabled}
+              />
+            </div>
+
+            <div className="flex items-center gap-1.5 text-xs text-fg-2">
+              <span className="[word-break:keep-all]">모션 줄이기 정지</span>
+              <Switch
+                aria-label="모션 줄이기 대표 정지 프레임 잠금"
+                checked={effectiveReducedMotion}
+                disabled={systemReducedMotion}
+                onCheckedChange={(checked) => {
+                  setManualReducedMotionLock(checked);
+                  if (checked) setIsPlaying(false);
+                }}
+              />
+            </div>
           </div>
         </div>
-      )}
+
+        <FlipbookStagePreviewSvg
+          spec={flipbookSpec}
+          activeFrameIndex={flipbookPlayback.activeFrameIndex}
+          activeFrame={activeFrame}
+          onionSkins={onionSkins}
+        />
+
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="플립북 프레임 스트립">
+          {flipbookSpec.frames.map((frame) => {
+            const isCurrent = frame.frameIndex === flipbookPlayback.activeFrameIndex;
+            const isHero = frame.frameIndex === flipbookSpec.heroStaticFrameIndex;
+            return (
+              <button
+                key={frame.frameIndex}
+                type="button"
+                disabled={playDisabled && !isHero}
+                aria-pressed={isCurrent}
+                onClick={() => handleSelectFrame(frame.frameIndex)}
+                className={isCurrent ? PANEL_BTN_SOLID : PANEL_BTN_IDLE}
+              >
+                <span className="tabular-nums">#{frame.frameIndex + 1}</span>
+                {isHero && <span className="text-[11px] opacity-85">대표</span>}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-2.5 text-xs text-fg-2">
+          <span data-testid="flipbook-playback-status" className="[word-break:keep-all]">
+            {flipbookPlayback.statusLabelKo}
+          </span>
+          <span className="font-medium text-fg tabular-nums">
+            메모리 {(flipbookPlayback.totalBytes / 1024).toFixed(1)} /{" "}
+            {Math.round(MAX_FLIPBOOK_CUT_BYTES / 1024)} KiB
+          </span>
+        </div>
+      </div>
     </section>
   );
 }

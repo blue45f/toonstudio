@@ -20,6 +20,8 @@ const SVG_TOKENS = Object.freeze({
   balloonFill: "oklch(0.96 0.008 84 / 0.92)",
   balloonStroke: "oklch(0.42 0.018 70)",
   mutedText: "var(--color-fg-2, oklch(0.45 0.014 74))",
+  errorStroke: "var(--color-bad, oklch(0.58 0.20 25))",
+  errorFill: "oklch(0.66 0.20 25 / 0.12)",
   bgBeforeArrow: "oklch(0.64 0.18 28)",
   charArrow: "oklch(0.58 0.14 156)",
 });
@@ -48,7 +50,11 @@ export function SfxTrajectoryPreviewSvg({
     <svg
       role="img"
       data-testid="sfx-trajectory-svg"
-      aria-label={`비파괴 효과음 궤적 미리보기: ${localized.localizedText}`}
+      aria-label={
+        localized.ok
+          ? `비파괴 효과음 궤적 미리보기: ${localized.localizedText}`
+          : `효과음 배치 실패 안내: ${localized.messageKo}`
+      }
       viewBox="0 0 460 224"
       className="h-auto w-full rounded-xl bg-canvas"
     >
@@ -60,9 +66,9 @@ export function SfxTrajectoryPreviewSvg({
         height={layer.safeBox.height}
         rx={8}
         fill="none"
-        stroke={SVG_TOKENS.grid}
+        stroke={localized.ok ? SVG_TOKENS.grid : SVG_TOKENS.errorStroke}
         strokeDasharray="4 4"
-        strokeWidth={1}
+        strokeWidth={1.2}
       />
       <path
         d={bezierPathD}
@@ -94,24 +100,50 @@ export function SfxTrajectoryPreviewSvg({
           </text>
         </g>
       )}
-      {localized.glyphs.map((glyph) => (
-        <text
-          key={`${localeKey}-${glyph.index}-${glyph.glyph}`}
-          x={glyph.x}
-          y={glyph.y}
-          textAnchor="middle"
-          dominantBaseline="central"
-          fontSize={glyph.fontSizePx}
-          fontWeight={800}
-          fill={localized.fillColorCss}
-          stroke={localized.outlineColorCss}
-          strokeWidth={2.2}
-          paintOrder="stroke fill"
-          transform={`rotate(${glyph.rotationDeg} ${glyph.x} ${glyph.y}) skewX(${glyph.slantDeg})`}
-        >
-          {glyph.glyph}
-        </text>
-      ))}
+      {localized.ok ? (
+        localized.glyphs.map((glyph) => (
+          <text
+            key={`${localeKey}-${glyph.index}-${glyph.glyph}`}
+            data-testid={`sfx-glyph-${glyph.index}`}
+            x={0}
+            y={0}
+            textAnchor="middle"
+            dominantBaseline="central"
+            fontSize={glyph.fontSizePx}
+            fontWeight={800}
+            fill={localized.fillColorCss}
+            stroke={localized.outlineColorCss}
+            strokeWidth={2.2}
+            paintOrder="stroke fill"
+            transform={`translate(${glyph.x} ${glyph.y}) rotate(${glyph.rotationDeg}) skewX(${glyph.slantDeg})`}
+          >
+            {glyph.glyph}
+          </text>
+        ))
+      ) : (
+        <g data-testid="sfx-preview-error-state">
+          <rect
+            x={36}
+            y={156}
+            width={388}
+            height={40}
+            rx={8}
+            fill={SVG_TOKENS.errorFill}
+            stroke={SVG_TOKENS.errorStroke}
+            strokeWidth={1.2}
+          />
+          <text
+            x={230}
+            y={180}
+            textAnchor="middle"
+            fontSize={11}
+            fontWeight={600}
+            fill={SVG_TOKENS.errorStroke}
+          >
+            안전 영역 내 충돌 없는 배치 불가 (원본 그림 손상 0px 유지)
+          </text>
+        </g>
+      )}
     </svg>
   );
 }

@@ -143,6 +143,10 @@ export const SFX_MULTILINGUAL_LEXICON: Readonly<
   }),
 });
 
+// 제어 문자(C0/C1)와 Bidi 제어·제로폭 문자를 제거한다(U+202A–202E, U+2066–2069, U+200E–200F, U+200B).
+const UNSAFE_SFX_CONTROL_RE =
+  /[\p{Cc}\u200B\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/gu;
+
 export function isSupportedSfxLocale(value: string): value is SupportedSfxLocale {
   return (SUPPORTED_SFX_LOCALES as readonly string[]).includes(value);
 }
@@ -152,12 +156,24 @@ export function isCanonicalKoreanSfxToken(value: string): value is CanonicalKore
 }
 
 /**
- * 태국어 성조·모음 결합 문자(Combining Marks)가 분리되지 않도록 그래핌 단위로 분할한다.
+ * NFC 정규화 및 제어·Bidi 문자 제거 후 Intl.Segmenter(미지원 시 무손실 정규식 폴백)로
+ * 국제 그래핌 클러스터를 분할한다. 태국어 결합 모음·성조와 선행 결합 문자를 보존한다.
  */
-export function splitSfxGraphemes(text: string): readonly string[] {
-  const trimmed = text.trim();
-  if (trimmed.length === 0) return [];
-  const matches = trimmed.match(/\P{M}\p{M}*/gu);
-  if (matches && matches.length > 0) return matches;
-  return Array.from(trimmed);
+export function splitSfxGraphemes(text: string, locale?: string): readonly string[] {
+  const sanitized = text.normalize("NFC").replace(UNSAFE_SFX_CONTROL_RE, "").trim();
+  if (sanitized.length === 0) return [];
+
+  if (typeof Intl !== "undefined" && typeof Intl.Segmenter === "function") {
+    const safeLocale = locale && isSupportedSfxLocale(locale) ? locale : "und";
+    const segmenter = new Intl.Segmenter(safeLocale, { granularity: "grapheme" });
+    const segments: string[] = [];
+    for (const part of segmenter.segment(sanitized)) {
+      if (part.segment.length > 0) segments.push(part.segment);
+    }
+    if (segments.length > 0) return segments;
+  }
+
+  const fallbackMatches = sanitized.match(/(?:\P{M}\p{M}*|\p{M}+)/gu);
+  if (fallbackMatches && fallbackMatches.length > 0) return fallbackMatches;
+  return Array.from(sanitized);
 }

@@ -4,8 +4,8 @@
  * - 2D 캐릭터의 주광 방위각·고도각, OKLCH 그림자 톤, 평균 손그림 펜선 두께, 필압 흔들림(jitter),
  *   셀 음영 단수(2 | 3)를 해석해 3D 배경 셰이더 유니폼을 물리적으로 자연스럽게 합성한다.
  * - 원형 방위각 최단 거리(`355° ↔ 4° = 9°`)와 OKLab ΔE 그림자 색차, 대칭 선굵기 비율 오차로
- *   조화 전/후 이질감 점수(0..100)를 정직하게 계산한다.
- * - `NaN`/`Infinity` 등 비유한 입력은 모두 fail-closed로 감지하며 안전한 유한 범위로 고정한다.
+ *   조화 전/후 이질감 점수(0..100) 및 부호 있는 변화량(`mismatchDeltaPoints`)을 정직하게 계산한다.
+ * - 이미 일치한 배경은 불필요하게 악화시키지 않고 보존하며, `NaN`/`Infinity` 입력은 fail-closed로 처리한다.
  */
 
 export type CelBandCount = 2 | 3;
@@ -80,11 +80,15 @@ export interface Harmonize3DTo2DResult {
   readonly ok: boolean;
   readonly status: "harmonized" | "clamped-fallback";
   readonly sanitizedFields: readonly string[];
+  readonly preservedExistingAlignment: boolean;
   readonly uniforms: SynthesizedBg3DShaderUniforms;
   readonly mismatchBefore: HarmonizationMismatchBreakdown;
   readonly mismatchAfter: HarmonizationMismatchBreakdown;
   readonly harmonizationMismatchScoreBefore: number;
   readonly harmonizationMismatchScoreAfter: number;
+  /** 부호 있는 이질감 변화량(양수 = 개선, 0 = 동일, 음수 = 회귀). */
+  readonly mismatchDeltaPoints: number;
+  /** 하위 호환 별칭(부호 유지, 회귀를 0으로 숨기지 않음). */
   readonly mismatchReductionPoints: number;
   readonly summaryKo: string;
 }
@@ -104,22 +108,46 @@ export const HARMONIZER_SAFE_BOUNDS = Object.freeze({
   maxRimStrength: 0.85,
 });
 
-const DEFAULT_CHARACTER_AZIMUTH_DEG = 35;
-const DEFAULT_CHARACTER_ELEVATION_DEG = 42;
-const DEFAULT_INK_WIDTH_PX = 2.0;
-const DEFAULT_JITTER_PX = 0.45;
-const DEFAULT_SHADOW_OKLCH: OklchTriplet = Object.freeze({ l: 0.42, c: 0.055, h: 248 });
+export const HARMONIZER_DEFAULTS = Object.freeze({
+  characterAzimuthDeg: 35,
+  characterElevationDeg: 42,
+  bgAzimuthDeg: 148,
+  bgElevationDeg: 74,
+  inkWidthPx: 2.0,
+  bgOutlineNearPx: 0.55,
+  bgOutlineFarPx: 0.3,
+  jitterPx: 0.45,
+  rimLightStrength: 0.08,
+  shadowOklch: Object.freeze<OklchTriplet>({ l: 0.42, c: 0.055, h: 248 }),
+  bgShadowOklch: Object.freeze<OklchTriplet>({ l: 0.31, c: 0.012, h: 120 }),
+});
 
-export function normalizeAzimuthDeg(deg: number): number {
-  if (!Number.isFinite(deg)) return 0;
-  const wrapped = deg % 360;
-  const positive = wrapped < 0 ? wrapped + 360 : wrapped;
-  return Number((positive === 360 ? 0 : positive).toFixed(4));
+export const MAX_OKLAB_DELTA_E_PENALTY = 1;
+
+export function isFiniteOklchTriplet(color: OklchTriplet | null | undefined): color is OklchTriplet {
+  return Boolean(
+    color &&
+      Number.isFinite(color.l) &&
+      Number.isFinite(color.c) &&
+      Number.isFinite(color.h),
+  );
 }
 
 /**
- * 원형 방위각의 최단 각도 차이를 [0, 180] 범위로 계산한다.
- * 예: 355° ↔ 4° = 9° (351°가 아님).
+ * 방위각을 소수 넷째 자리에서 먼저 반올림한 뒤 `[0, 360)` 구간으로 정규화한다.
+ * 예: `359.99996` / `-1e-6` → `0` (`360` 반환 방지).
+ */
+export function normalizeAzimuthDeg(deg: number): number {
+  if (!Number.isFinite(deg)) return 0;
+  const wrapped = ((deg % 360) + 360) % 360;
+  const rounded = Math.round(wrapped * 10_000) / 10_000;
+  const normalized = rounded % 360;
+  return normalized === 0 ? 0 : normalized;
+}
+
+/**
+ * 원형 방위각의 최단 각도 차이를 `[0, 180]` 범위로 계산한다.
+ * 예: `355° ↔ 4° = 9°` (`351°`가 아님).
  */
 export function computeCircularAzimuthDeltaDeg(azimuthA: number, azimuthB: number): number {
   if (!Number.isFinite(azimuthA) || !Number.isFinite(azimuthB)) return 180;
@@ -130,9 +158,15 @@ export function computeCircularAzimuthDeltaDeg(azimuthA: number, azimuthB: numbe
   return Number(shortest.toFixed(4));
 }
 
+/**
+ * OKLCH 색상을 직교 OKLab 좌표로 변환한다. 비유한 입력은 fail-closed로 `NaN` 좌표를 반환한다.
+ */
 export function oklchToOklab(color: OklchTriplet): OklabTriplet {
-  const l = Number.isFinite(color.l) ? Math.min(1, Math.max(0, color.l)) : 0.5;
-  const c = Number.isFinite(color.c) ? Math.min(0.4, Math.max(0, color.c)) : 0;
+  if (!isFiniteOklchTriplet(color)) {
+    return { l: Number.NaN, a: Number.NaN, b: Number.NaN };
+  }
+  const l = Math.min(1, Math.max(0, color.l));
+  const c = Math.min(0.4, Math.max(0, color.c));
   const hRad = (normalizeAzimuthDeg(color.h) * Math.PI) / 180;
   return {
     l,
@@ -143,8 +177,12 @@ export function oklchToOklab(color: OklchTriplet): OklabTriplet {
 
 /**
  * 두 OKLCH 색상 간의 OKLab 유클리드 색차(ΔE_OK)를 계산한다.
+ * 비유한 색상 입력 시 일치(0)로 오판하지 않고 최대 페널티(`1.0`)를 반환한다.
  */
 export function computeOklabDeltaE(colorA: OklchTriplet, colorB: OklchTriplet): number {
+  if (!isFiniteOklchTriplet(colorA) || !isFiniteOklchTriplet(colorB)) {
+    return MAX_OKLAB_DELTA_E_PENALTY;
+  }
   const labA = oklchToOklab(colorA);
   const labB = oklchToOklab(colorB);
   const dl = labA.l - labB.l;
@@ -154,38 +192,53 @@ export function computeOklabDeltaE(colorA: OklchTriplet, colorB: OklchTriplet): 
 }
 
 export function formatOklchTripletCss(color: OklchTriplet): string {
-  const l = Math.min(1, Math.max(0, Number.isFinite(color.l) ? color.l : 0.42));
-  const c = Math.min(0.4, Math.max(0, Number.isFinite(color.c) ? color.c : 0.05));
-  const h = normalizeAzimuthDeg(color.h);
+  const l = Math.min(
+    1,
+    Math.max(0, Number.isFinite(color.l) ? color.l : HARMONIZER_DEFAULTS.shadowOklch.l),
+  );
+  const c = Math.min(
+    0.4,
+    Math.max(0, Number.isFinite(color.c) ? color.c : HARMONIZER_DEFAULTS.shadowOklch.c),
+  );
+  const h = normalizeAzimuthDeg(
+    Number.isFinite(color.h) ? color.h : HARMONIZER_DEFAULTS.shadowOklch.h,
+  );
   return `oklch(${l.toFixed(3)} ${c.toFixed(3)} ${h.toFixed(1)})`;
 }
 
 /**
- * 방위각·고도각(도)을 단위 길이 3차원 광원 방향 벡터 [x, y, z]로 변환한다.
+ * 방위각·고도각(도)을 단위 길이 3차원 광원 방향 벡터 `[x, y, z]`로 변환한다.
+ *
+ * 좌표 규약(오른손 좌표계, Y-up, 표면→광원 `to-light` 방향):
+ * - `azimuth = 0°, elevation = 0°` → `[0, 0, 1]` (`+Z`)
+ * - `azimuth = 90°, elevation = 0°` → `[1, 0, 0]` (`+X`)
+ * - `elevation = 90°` (천정) → `[0, 1, 0]` (`+Y`, 89°로 몰래 깎지 않음)
+ * - `elevation = -90°` (천저) → `[0, -1, 0]` (`-Y`)
  */
 export function sphericalAnglesToUnitDir(
   azimuthDeg: number,
   elevationDeg: number,
 ): readonly [number, number, number] {
-  const safeAzRad = (normalizeAzimuthDeg(azimuthDeg) * Math.PI) / 180;
-  const safeEl = Math.min(
-    HARMONIZER_SAFE_BOUNDS.maxElevationDeg,
-    Math.max(
-      HARMONIZER_SAFE_BOUNDS.minElevationDeg,
-      Number.isFinite(elevationDeg) ? elevationDeg : DEFAULT_CHARACTER_ELEVATION_DEG,
-    ),
-  );
-  const safeElRad = (safeEl * Math.PI) / 180;
-  const cosEl = Math.cos(safeElRad);
-  const x = cosEl * Math.sin(safeAzRad);
-  const y = Math.sin(safeElRad);
-  const z = cosEl * Math.cos(safeAzRad);
-  const len = Math.hypot(x, y, z) || 1;
-  return [
-    Number((x / len).toFixed(5)),
-    Number((y / len).toFixed(5)),
-    Number((z / len).toFixed(5)),
-  ] as const;
+  const safeAz = Number.isFinite(azimuthDeg)
+    ? normalizeAzimuthDeg(azimuthDeg)
+    : HARMONIZER_DEFAULTS.characterAzimuthDeg;
+  const safeEl = Number.isFinite(elevationDeg)
+    ? Math.min(90, Math.max(-90, elevationDeg))
+    : HARMONIZER_DEFAULTS.characterElevationDeg;
+
+  const azRad = (safeAz * Math.PI) / 180;
+  const elRad = (safeEl * Math.PI) / 180;
+  const cosEl = Math.cos(elRad);
+  const rawX = cosEl * Math.sin(azRad);
+  const rawY = Math.sin(elRad);
+  const rawZ = cosEl * Math.cos(azRad);
+  const len = Math.hypot(rawX, rawY, rawZ) || 1;
+
+  const clean = (v: number): number => {
+    const rounded = Number((v / len).toFixed(5));
+    return Math.abs(rounded) < 1e-12 ? 0 : rounded;
+  };
+  return [clean(rawX), clean(rawY), clean(rawZ)] as const;
 }
 
 function sanitizeFiniteNumber(
@@ -210,17 +263,18 @@ function sanitizeFiniteNumber(
 function sanitizeOklchTriplet(
   value: OklchTriplet | null | undefined,
   prefix: string,
+  fallback: OklchTriplet,
   sanitizedFields: string[],
 ): OklchTriplet {
   if (!value) {
     sanitizedFields.push(prefix);
-    return DEFAULT_SHADOW_OKLCH;
+    return fallback;
   }
   const l = sanitizeFiniteNumber(
     value.l,
     HARMONIZER_SAFE_BOUNDS.minShadowL,
     HARMONIZER_SAFE_BOUNDS.maxShadowL,
-    DEFAULT_SHADOW_OKLCH.l,
+    fallback.l,
     `${prefix}.l`,
     sanitizedFields,
   );
@@ -228,11 +282,11 @@ function sanitizeOklchTriplet(
     value.c,
     HARMONIZER_SAFE_BOUNDS.minShadowC,
     HARMONIZER_SAFE_BOUNDS.maxShadowC,
-    DEFAULT_SHADOW_OKLCH.c,
+    fallback.c,
     `${prefix}.c`,
     sanitizedFields,
   );
-  let h = DEFAULT_SHADOW_OKLCH.h;
+  let h = fallback.h;
   if (!Number.isFinite(value.h)) {
     sanitizedFields.push(`${prefix}.h`);
   } else {
@@ -273,31 +327,49 @@ function buildToonRampStops(celBandCount: CelBandCount, shadowL: number): readon
 
 /**
  * 2D 캐릭터 기준과 3D 배경 상태 사이의 이질감 점수(0..100)를 계산한다.
+ * 비유한 입력이 하나라도 포함되면 fail-closed 최대 이질감(100)을 반환한다.
  */
 export function computeHarmonizationMismatch(
   character2d: Character2DLayerDescriptor,
   bg3d: Background3DShaderState,
 ): HarmonizationMismatchBreakdown {
+  const inputsValid =
+    Number.isFinite(character2d.keyLightAzimuthDeg) &&
+    Number.isFinite(bg3d.keyLightAzimuthDeg) &&
+    Number.isFinite(character2d.keyLightElevationDeg) &&
+    Number.isFinite(bg3d.keyLightElevationDeg) &&
+    isFiniteOklchTriplet(character2d.shadowColorOklch) &&
+    isFiniteOklchTriplet(bg3d.ambientShadowTintOklch) &&
+    Number.isFinite(character2d.avgInkLineWidthPx) &&
+    character2d.avgInkLineWidthPx > 0 &&
+    Number.isFinite(bg3d.outlineWidthNearPx) &&
+    bg3d.outlineWidthNearPx > 0 &&
+    (character2d.celBandCount === 2 || character2d.celBandCount === 3) &&
+    (bg3d.celBandCount === 2 || bg3d.celBandCount === 3);
+
+  if (!inputsValid) {
+    return {
+      score: 100,
+      azimuthDeltaDeg: 180,
+      elevationDeltaDeg: 180,
+      shadowDeltaEOk: MAX_OKLAB_DELTA_E_PENALTY,
+      lineWeightRatio: 0,
+      celBandMismatch: true,
+    };
+  }
+
   const azimuthDeltaDeg = computeCircularAzimuthDeltaDeg(
     character2d.keyLightAzimuthDeg,
     bg3d.keyLightAzimuthDeg,
   );
-  const charEl = Number.isFinite(character2d.keyLightElevationDeg)
-    ? character2d.keyLightElevationDeg
-    : DEFAULT_CHARACTER_ELEVATION_DEG;
-  const bgEl = Number.isFinite(bg3d.keyLightElevationDeg) ? bg3d.keyLightElevationDeg : 60;
-  const elevationDeltaDeg = Number(Math.abs(charEl - bgEl).toFixed(3));
+  const elevationDeltaDeg = Number(
+    Math.abs(character2d.keyLightElevationDeg - bg3d.keyLightElevationDeg).toFixed(3),
+  );
   const shadowDeltaEOk = computeOklabDeltaE(character2d.shadowColorOklch, bg3d.ambientShadowTintOklch);
 
-  const safeCharInk =
-    Number.isFinite(character2d.avgInkLineWidthPx) && character2d.avgInkLineWidthPx > 0.1
-      ? character2d.avgInkLineWidthPx
-      : DEFAULT_INK_WIDTH_PX;
-  const safeBgOutline =
-    Number.isFinite(bg3d.outlineWidthNearPx) && bg3d.outlineWidthNearPx > 0.1
-      ? bg3d.outlineWidthNearPx
-      : 1.0;
-  const lineWeightRatio = Number((safeBgOutline / safeCharInk).toFixed(4));
+  const lineWeightRatio = Number(
+    (bg3d.outlineWidthNearPx / character2d.avgInkLineWidthPx).toFixed(4),
+  );
   const lineWeightLogError = Math.abs(Math.log2(lineWeightRatio));
   const celBandMismatch = character2d.celBandCount !== bg3d.celBandCount;
 
@@ -327,14 +399,14 @@ export function computeHarmonizationMismatch(
 
 export function createDefaultUnharmonizedBg3D(): Background3DShaderState {
   return {
-    keyLightAzimuthDeg: 148,
-    keyLightElevationDeg: 74,
-    ambientShadowTintOklch: { l: 0.31, c: 0.012, h: 120 },
-    outlineWidthNearPx: 0.55,
-    outlineWidthFarPx: 0.3,
+    keyLightAzimuthDeg: HARMONIZER_DEFAULTS.bgAzimuthDeg,
+    keyLightElevationDeg: HARMONIZER_DEFAULTS.bgElevationDeg,
+    ambientShadowTintOklch: HARMONIZER_DEFAULTS.bgShadowOklch,
+    outlineWidthNearPx: HARMONIZER_DEFAULTS.bgOutlineNearPx,
+    outlineWidthFarPx: HARMONIZER_DEFAULTS.bgOutlineFarPx,
     handJitterAmplitudePx: 0,
     celBandCount: 3,
-    rimLightStrength: 0.08,
+    rimLightStrength: HARMONIZER_DEFAULTS.rimLightStrength,
   };
 }
 
@@ -359,7 +431,7 @@ export function harmonize3dBackgroundTo2dCharacter(
   const sanitizedFields: string[] = [];
   const rawChar = input.character2d;
 
-  let keyLightAzimuthDeg = DEFAULT_CHARACTER_AZIMUTH_DEG;
+  let keyLightAzimuthDeg: number = HARMONIZER_DEFAULTS.characterAzimuthDeg;
   if (!Number.isFinite(rawChar.keyLightAzimuthDeg)) {
     sanitizedFields.push("character2d.keyLightAzimuthDeg");
   } else {
@@ -371,7 +443,7 @@ export function harmonize3dBackgroundTo2dCharacter(
       rawChar.keyLightElevationDeg,
       HARMONIZER_SAFE_BOUNDS.minElevationDeg,
       HARMONIZER_SAFE_BOUNDS.maxElevationDeg,
-      DEFAULT_CHARACTER_ELEVATION_DEG,
+      HARMONIZER_DEFAULTS.characterElevationDeg,
       "character2d.keyLightElevationDeg",
       sanitizedFields,
     ).toFixed(2),
@@ -380,6 +452,7 @@ export function harmonize3dBackgroundTo2dCharacter(
   const shadowColorOklch = sanitizeOklchTriplet(
     rawChar.shadowColorOklch,
     "character2d.shadowColorOklch",
+    HARMONIZER_DEFAULTS.shadowOklch,
     sanitizedFields,
   );
 
@@ -388,7 +461,7 @@ export function harmonize3dBackgroundTo2dCharacter(
       rawChar.avgInkLineWidthPx,
       HARMONIZER_SAFE_BOUNDS.minOutlinePx,
       HARMONIZER_SAFE_BOUNDS.maxOutlinePx,
-      DEFAULT_INK_WIDTH_PX,
+      HARMONIZER_DEFAULTS.inkWidthPx,
       "character2d.avgInkLineWidthPx",
       sanitizedFields,
     ).toFixed(3),
@@ -399,7 +472,7 @@ export function harmonize3dBackgroundTo2dCharacter(
       rawChar.strokeJitterAmplitudePx,
       HARMONIZER_SAFE_BOUNDS.minJitterPx,
       HARMONIZER_SAFE_BOUNDS.maxJitterPx,
-      DEFAULT_JITTER_PX,
+      HARMONIZER_DEFAULTS.jitterPx,
       "character2d.strokeJitterAmplitudePx",
       sanitizedFields,
     ).toFixed(3),
@@ -415,7 +488,7 @@ export function harmonize3dBackgroundTo2dCharacter(
     HARMONIZER_SAFE_BOUNDS.maxRimStrength,
     Math.max(
       HARMONIZER_SAFE_BOUNDS.minRimStrength,
-      0.52 - (keyLightElevationDeg / 180) + (celBandCount === 2 ? 0.08 : 0.02),
+      0.52 - keyLightElevationDeg / 180 + (celBandCount === 2 ? 0.08 : 0.02),
     ),
   );
   const rimLightStrength = Number(
@@ -445,25 +518,26 @@ export function harmonize3dBackgroundTo2dCharacter(
   const rawBg = input.currentBg3d ?? createDefaultUnharmonizedBg3D();
   const bgAz = Number.isFinite(rawBg.keyLightAzimuthDeg)
     ? normalizeAzimuthDeg(rawBg.keyLightAzimuthDeg)
-    : (sanitizedFields.push("currentBg3d.keyLightAzimuthDeg"), 148);
+    : (sanitizedFields.push("currentBg3d.keyLightAzimuthDeg"), HARMONIZER_DEFAULTS.bgAzimuthDeg);
   const bgEl = sanitizeFiniteNumber(
     rawBg.keyLightElevationDeg,
     HARMONIZER_SAFE_BOUNDS.minElevationDeg,
     HARMONIZER_SAFE_BOUNDS.maxElevationDeg,
-    74,
+    HARMONIZER_DEFAULTS.bgElevationDeg,
     "currentBg3d.keyLightElevationDeg",
     sanitizedFields,
   );
   const bgShadow = sanitizeOklchTriplet(
     rawBg.ambientShadowTintOklch,
     "currentBg3d.ambientShadowTintOklch",
+    HARMONIZER_DEFAULTS.bgShadowOklch,
     sanitizedFields,
   );
   const bgOutlineNear = sanitizeFiniteNumber(
     rawBg.outlineWidthNearPx,
     HARMONIZER_SAFE_BOUNDS.minOutlinePx,
     HARMONIZER_SAFE_BOUNDS.maxOutlinePx,
-    0.6,
+    HARMONIZER_DEFAULTS.bgOutlineNearPx,
     "currentBg3d.outlineWidthNearPx",
     sanitizedFields,
   );
@@ -471,7 +545,7 @@ export function harmonize3dBackgroundTo2dCharacter(
     rawBg.outlineWidthFarPx,
     0.2,
     bgOutlineNear,
-    Math.min(0.3, bgOutlineNear),
+    Math.min(HARMONIZER_DEFAULTS.bgOutlineFarPx, bgOutlineNear),
     "currentBg3d.outlineWidthFarPx",
     sanitizedFields,
   );
@@ -499,7 +573,6 @@ export function harmonize3dBackgroundTo2dCharacter(
     celBandCount: bgCelBand,
   };
 
-  // 배경 선 굵기는 전경 캐릭터를 해치지 않도록 92% 근경, 45% 원경으로 원근 감쇠한다.
   const outlineWidthNearPx = Number(
     Math.min(
       HARMONIZER_SAFE_BOUNDS.maxOutlinePx,
@@ -516,14 +589,12 @@ export function harmonize3dBackgroundTo2dCharacter(
     ).toFixed(3),
   );
   const ambientShadowTintOklch: OklchTriplet = {
-    l: Number(
-      Math.min(HARMONIZER_SAFE_BOUNDS.maxShadowL, shadowColorOklch.l + 0.025).toFixed(4),
-    ),
+    l: Number(Math.min(HARMONIZER_SAFE_BOUNDS.maxShadowL, shadowColorOklch.l + 0.025).toFixed(4)),
     c: Number(Math.max(0, shadowColorOklch.c * 0.92).toFixed(4)),
     h: shadowColorOklch.h,
   };
 
-  const uniforms: SynthesizedBg3DShaderUniforms = {
+  let uniforms: SynthesizedBg3DShaderUniforms = {
     outlineWidthNearPx,
     outlineWidthFarPx,
     handJitterAmplitudePx,
@@ -537,7 +608,8 @@ export function harmonize3dBackgroundTo2dCharacter(
     toonRampStops: buildToonRampStops(celBandCount, ambientShadowTintOklch.l),
   };
 
-  const harmonizedBgState: Background3DShaderState = {
+  const mismatchBefore = computeHarmonizationMismatch(cleanChar, cleanBeforeBg);
+  let mismatchAfter = computeHarmonizationMismatch(cleanChar, {
     keyLightAzimuthDeg: uniforms.keyLightAzimuthDeg,
     keyLightElevationDeg: uniforms.keyLightElevationDeg,
     ambientShadowTintOklch: uniforms.ambientShadowTintOklch,
@@ -546,25 +618,51 @@ export function harmonize3dBackgroundTo2dCharacter(
     handJitterAmplitudePx: uniforms.handJitterAmplitudePx,
     celBandCount: uniforms.celBandCount,
     rimLightStrength: uniforms.rimLightStrength,
-  };
+  });
 
-  const mismatchBefore = computeHarmonizationMismatch(cleanChar, cleanBeforeBg);
-  const mismatchAfter = computeHarmonizationMismatch(cleanChar, harmonizedBgState);
-  const mismatchReductionPoints = Math.max(0, mismatchBefore.score - mismatchAfter.score);
   const ok = sanitizedFields.length === 0;
+  let preservedExistingAlignment = false;
+
+  // 이미 더 잘 정렬된 배경은 스타일 오프셋으로 악화시키지 않고 기존 일치 값을 유지한다.
+  if (ok && mismatchAfter.score >= mismatchBefore.score) {
+    preservedExistingAlignment = true;
+    uniforms = {
+      outlineWidthNearPx: cleanBeforeBg.outlineWidthNearPx,
+      outlineWidthFarPx: cleanBeforeBg.outlineWidthFarPx,
+      handJitterAmplitudePx: cleanBeforeBg.handJitterAmplitudePx,
+      ambientShadowTintOklch: cleanBeforeBg.ambientShadowTintOklch,
+      ambientShadowTintCss: formatOklchTripletCss(cleanBeforeBg.ambientShadowTintOklch),
+      keyLightAzimuthDeg: cleanBeforeBg.keyLightAzimuthDeg,
+      keyLightElevationDeg: cleanBeforeBg.keyLightElevationDeg,
+      keyLightDirNormalized: sphericalAnglesToUnitDir(
+        cleanBeforeBg.keyLightAzimuthDeg,
+        cleanBeforeBg.keyLightElevationDeg,
+      ),
+      rimLightStrength,
+      celBandCount: cleanBeforeBg.celBandCount,
+      toonRampStops: buildToonRampStops(cleanBeforeBg.celBandCount, cleanBeforeBg.ambientShadowTintOklch.l),
+    };
+    mismatchAfter = mismatchBefore;
+  }
+
+  const mismatchDeltaPoints = mismatchBefore.score - mismatchAfter.score;
 
   return {
     ok,
     status: ok ? "harmonized" : "clamped-fallback",
     sanitizedFields,
+    preservedExistingAlignment,
     uniforms,
     mismatchBefore,
     mismatchAfter,
     harmonizationMismatchScoreBefore: mismatchBefore.score,
     harmonizationMismatchScoreAfter: mismatchAfter.score,
-    mismatchReductionPoints,
-    summaryKo: ok
-      ? `3D 배경 조명·그림자·선굵기 동기화 완료 (이질감 ${mismatchBefore.score} → ${mismatchAfter.score})`
-      : `비유한·범위초과 입력 ${sanitizedFields.length}건을 안전 경계로 보정했습니다 (이질감 ${mismatchBefore.score} → ${mismatchAfter.score})`,
+    mismatchDeltaPoints,
+    mismatchReductionPoints: mismatchDeltaPoints,
+    summaryKo: !ok
+      ? `비유한·범위초과 입력 ${sanitizedFields.length}건을 안전 경계로 보정했습니다 (이질감 ${mismatchBefore.score} → ${mismatchAfter.score})`
+      : preservedExistingAlignment
+        ? `기존 3D 배경 정렬이 이미 최적 상태라 값을 유지했습니다 (이질감 ${mismatchAfter.score})`
+        : `3D 배경 조명·그림자·선굵기 동기화 완료 (이질감 ${mismatchBefore.score} → ${mismatchAfter.score})`,
   };
 }

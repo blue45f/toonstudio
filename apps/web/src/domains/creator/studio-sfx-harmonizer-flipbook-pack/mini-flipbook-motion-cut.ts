@@ -1,11 +1,9 @@
 /**
  * 도킹형 미니 플립북(2~6프레임) 및 2.5D 스크롤 정지 모션 컷 엔진.
  *
- * - Procreate Dreams 2 스타일의 경량 2..6프레임 델타 벡터 레이어를 컷당 512 KiB 이하 예산으로 관리한다.
- * - 재생 FPS(4..12), 루프 모드(loop | ping-pong | once-on-stop), 스크롤 정지 임계값(<= 40 px/s)을
- *   결정론적으로 계산하며, 음수·NaN·Infinity 시간값에서도 안전하게 프레임 인덱스를 반환한다.
- * - 접근성·저사양 보호: `prefersReducedMotion === true` 또는 `lowPowerDevice === true`이면
- *   즉시 대표 정지 키프레임(`heroStaticFrameIndex`)에 잠가 프레임 끊김과 시각 피로를 방지한다.
+ * - 2..6프레임 델타 벡터 레이어를 문자열 바이트까지 포함한 컷당 512 KiB 이하 예산으로 관리한다.
+ * - `once-on-stop` 정지 시점 앵커(`scrollStoppedAtMs`), `ping-pong` 진행 방향 인식 어니언 스킨,
+ *   비정형/null 입력 fail-closed 검증, 접근성·저전력·스크롤 속도 잠금을 제공한다.
  */
 
 export const MIN_FLIPBOOK_FRAMES = 2;
@@ -13,7 +11,16 @@ export const MAX_FLIPBOOK_FRAMES = 6;
 export const MIN_FLIPBOOK_FPS = 4;
 export const MAX_FLIPBOOK_FPS = 12;
 export const MAX_FLIPBOOK_CUT_BYTES = 512 * 1024;
+export const MAX_FLIPBOOK_STROKE_WIDTH_PX = 64;
 export const DEFAULT_SCROLL_STOP_THRESHOLD_PX_PER_SEC = 40;
+
+export const FLIPBOOK_STRING_LIMITS = Object.freeze({
+  maxCutIdChars: 128,
+  maxTitleChars: 160,
+  maxFrameLabelChars: 80,
+  maxStrokeIdChars: 96,
+  maxColorCssChars: 64,
+});
 
 export const FLIPBOOK_MOTION_PRESETS = [
   "hair-breeze",
@@ -64,6 +71,10 @@ export type FlipbookValidationErrorCode =
   | "INVALID_FPS"
   | "INVALID_LOOP_MODE"
   | "INVALID_HERO_FRAME_INDEX"
+  | "INVALID_FRAME_INDEX_SEQUENCE"
+  | "DUPLICATE_STROKE_ID"
+  | "INVALID_STROKE_COLOR"
+  | "STRING_LIMIT_EXCEEDED"
   | "NON_FINITE_FRAME_DATA"
   | "MEMORY_BUDGET_EXCEEDED";
 
@@ -81,11 +92,14 @@ export type FlipbookStaticFallbackReason =
   | "low-power-device"
   | "paused-by-user"
   | "scrolling-above-threshold"
-  | "invalid-spec-budget-exceeded";
+  | "invalid-spec-budget-exceeded"
+  | "invalid-spec-malformed";
 
 export interface FlipbookPlaybackInput {
   readonly spec: MiniFlipbookCutSpec;
   readonly elapsedMs: number;
+  /** `once-on-stop` 모드에서 스크롤이 정지한 기준 시각(ms). */
+  readonly scrollStoppedAtMs?: number;
   readonly isPlaying: boolean;
   readonly scrollVelocityPxPerSec: number;
   readonly prefersReducedMotion: boolean;
@@ -95,6 +109,9 @@ export interface FlipbookPlaybackInput {
 export interface FlipbookPlaybackState {
   readonly playbackActive: boolean;
   readonly activeFrameIndex: number;
+  readonly currentStepIndex: number;
+  readonly pingPongDirection: 1 | -1;
+  readonly onceCycleCompleted: boolean;
   readonly heroStaticFrameIndex: number;
   readonly staticFallbackReason: FlipbookStaticFallbackReason | null;
   readonly totalBytes: number;
@@ -116,6 +133,10 @@ export interface OnionSkinConfig {
   readonly frameCount: number;
   readonly loopMode: FlipbookLoopMode;
   readonly enabled: boolean;
+  /** `ping-pong` 왕복 방향 판별용 현재 정수 스텝 인덱스(선택). */
+  readonly currentStepIndex?: number;
+  /** `ping-pong` 진행 방향(`1`: 정방향, `-1`: 역방향, `currentStepIndex` 미전달 시 사용). */
+  readonly pingPongDirection?: 1 | -1;
   readonly maxPreviousFrames?: number;
   readonly maxNextFrames?: number;
   readonly baseOpacity?: number;
@@ -126,22 +147,67 @@ export const ONION_SKIN_TINTS_OKLCH = Object.freeze({
   nextCool: "oklch(0.64 0.12 224)",
 });
 
+const STRICT_OKLCH_CSS_RE =
+  /^oklch\(\s*\d+(?:\.\d+)?\s+\d+(?:\.\d+)?\s+\d+(?:\.\d+)?(?:\s*\/\s*\d+(?:\.\d+)?)?\s*\)$/u;
+
 const BYTES_PER_FRAME_HEADER = 96;
 const BYTES_PER_STROKE_HEADER = 64;
 const BYTES_PER_POINT_F64 = 16;
+const TEXT_ENCODER = typeof TextEncoder === "function" ? new TextEncoder() : null;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === "object" && !Array.isArray(value));
+}
+
+function measureConservativeStringBytes(value: unknown): number {
+  if (typeof value !== "string") return 0;
+  const utf16Bytes = value.length * 2;
+  const utf8Bytes = TEXT_ENCODER ? TEXT_ENCODER.encode(value).length : value.length * 3;
+  return Math.max(utf16Bytes, utf8Bytes);
+}
 
 /**
- * 미니 플립북 컷의 결정론적 메모리 점유량(바이트)을 산출한다.
+ * 미니 플립북 컷(또는 프레임 배열)의 모든 문자열·벡터 좌표·페이로드 바이트를 보수적으로 합산한다.
  */
-export function estimateFlipbookCutMemoryBytes(frames: readonly FlipbookMotionFrame[]): number {
+export function estimateFlipbookCutMemoryBytes(
+  input: MiniFlipbookCutSpec | readonly FlipbookMotionFrame[],
+): number {
   let total = 256;
+  let frames: readonly FlipbookMotionFrame[];
+
+  if (Array.isArray(input)) {
+    frames = input;
+  } else if (isRecord(input) && Array.isArray(input.frames)) {
+    total += measureConservativeStringBytes(input.cutId);
+    total += measureConservativeStringBytes(input.preset);
+    total += measureConservativeStringBytes(input.titleKo);
+    total += measureConservativeStringBytes(input.loopMode);
+    frames = input.frames as readonly FlipbookMotionFrame[];
+  } else {
+    return Number.POSITIVE_INFINITY;
+  }
+
   for (const frame of frames) {
-    total += BYTES_PER_FRAME_HEADER;
+    if (!isRecord(frame) || !Array.isArray(frame.deltaStrokes)) {
+      return Number.POSITIVE_INFINITY;
+    }
+    total += BYTES_PER_FRAME_HEADER + measureConservativeStringBytes(frame.labelKo);
     for (const stroke of frame.deltaStrokes) {
-      total += BYTES_PER_STROKE_HEADER + stroke.points.length * BYTES_PER_POINT_F64;
+      if (!isRecord(stroke) || !Array.isArray(stroke.points)) {
+        return Number.POSITIVE_INFINITY;
+      }
+      total +=
+        BYTES_PER_STROKE_HEADER +
+        measureConservativeStringBytes(stroke.id) +
+        measureConservativeStringBytes(stroke.colorOklch) +
+        stroke.points.length * BYTES_PER_POINT_F64;
     }
     if (frame.extraPayloadBytes !== undefined) {
-      if (!Number.isFinite(frame.extraPayloadBytes) || frame.extraPayloadBytes < 0) {
+      if (
+        typeof frame.extraPayloadBytes !== "number" ||
+        !Number.isFinite(frame.extraPayloadBytes) ||
+        frame.extraPayloadBytes < 0
+      ) {
         return Number.POSITIVE_INFINITY;
       }
       total += Math.ceil(frame.extraPayloadBytes);
@@ -150,119 +216,162 @@ export function estimateFlipbookCutMemoryBytes(frames: readonly FlipbookMotionFr
   return total;
 }
 
+function validationFail(
+  errorCode: FlipbookValidationErrorCode,
+  messageKo: string,
+  totalBytes = 0,
+): FlipbookSpecValidationResult {
+  const ratio = Number.isFinite(totalBytes)
+    ? Number(Math.min(9.99, totalBytes / MAX_FLIPBOOK_CUT_BYTES).toFixed(4))
+    : 1;
+  return {
+    ok: false,
+    totalBytes,
+    budgetBytes: MAX_FLIPBOOK_CUT_BYTES,
+    budgetUtilizationRatio: ratio,
+    errorCode,
+    messageKo,
+  };
+}
+
 /**
- * 미니 플립북 컷 명세가 2~6프레임·4~12fps·512 KiB 메모리 예산을 만족하는지 검증한다.
+ * 미니 플립북 컷 명세가 2~6프레임·4~12fps·문자열 상한·OKLCH 색상·512 KiB 메모리 예산을
+ * 만족하는지 예외 없이 fail-closed 검증한다.
  */
 export function validateFlipbookCutSpec(spec: MiniFlipbookCutSpec): FlipbookSpecValidationResult {
-  const frameCount = spec.frames.length;
+  const raw: unknown = spec;
+  if (!isRecord(raw) || !Array.isArray(raw.frames)) {
+    return validationFail("NON_FINITE_FRAME_DATA", "플립북 컷 명세 또는 frames 배열이 올바른 객체 형식이 아닙니다.");
+  }
+
+  if (typeof raw.cutId !== "string" || typeof raw.titleKo !== "string" || raw.cutId.trim().length === 0) {
+    return validationFail("NON_FINITE_FRAME_DATA", "컷 식별자(cutId)와 제목(titleKo)은 비어 있지 않은 문자열이어야 합니다.");
+  }
+
+  const frames = raw.frames as readonly unknown[];
+  const frameCount = frames.length;
   if (frameCount < MIN_FLIPBOOK_FRAMES || frameCount > MAX_FLIPBOOK_FRAMES) {
-    return {
-      ok: false,
-      totalBytes: 0,
-      budgetBytes: MAX_FLIPBOOK_CUT_BYTES,
-      budgetUtilizationRatio: 0,
-      errorCode: "INVALID_FRAME_COUNT",
-      messageKo: `미니 플립북은 ${MIN_FLIPBOOK_FRAMES}~${MAX_FLIPBOOK_FRAMES}프레임만 허용합니다(현재 ${frameCount}프레임).`,
-    };
+    return validationFail(
+      "INVALID_FRAME_COUNT",
+      `미니 플립북은 ${MIN_FLIPBOOK_FRAMES}~${MAX_FLIPBOOK_FRAMES}프레임만 허용합니다(현재 ${frameCount}프레임).`,
+    );
   }
 
-  if (!Number.isFinite(spec.fps) || spec.fps < MIN_FLIPBOOK_FPS || spec.fps > MAX_FLIPBOOK_FPS) {
-    return {
-      ok: false,
-      totalBytes: 0,
-      budgetBytes: MAX_FLIPBOOK_CUT_BYTES,
-      budgetUtilizationRatio: 0,
-      errorCode: "INVALID_FPS",
-      messageKo: `재생 FPS는 ${MIN_FLIPBOOK_FPS}~${MAX_FLIPBOOK_FPS} 범위의 유한 숫자여야 합니다.`,
-    };
+  if (typeof raw.fps !== "number" || !Number.isFinite(raw.fps) || raw.fps < MIN_FLIPBOOK_FPS || raw.fps > MAX_FLIPBOOK_FPS) {
+    return validationFail("INVALID_FPS", `재생 FPS는 ${MIN_FLIPBOOK_FPS}~${MAX_FLIPBOOK_FPS} 범위의 유한 숫자여야 합니다.`);
   }
 
-  if (!(FLIPBOOK_LOOP_MODES as readonly string[]).includes(spec.loopMode)) {
-    return {
-      ok: false,
-      totalBytes: 0,
-      budgetBytes: MAX_FLIPBOOK_CUT_BYTES,
-      budgetUtilizationRatio: 0,
-      errorCode: "INVALID_LOOP_MODE",
-      messageKo: "지원하지 않는 플립북 루프 모드입니다.",
-    };
+  if (typeof raw.loopMode !== "string" || !(FLIPBOOK_LOOP_MODES as readonly string[]).includes(raw.loopMode)) {
+    return validationFail("INVALID_LOOP_MODE", "지원하지 않는 플립북 루프 모드입니다.");
   }
 
   if (
-    !Number.isInteger(spec.heroStaticFrameIndex) ||
-    spec.heroStaticFrameIndex < 0 ||
-    spec.heroStaticFrameIndex >= frameCount
+    typeof raw.heroStaticFrameIndex !== "number" ||
+    !Number.isInteger(raw.heroStaticFrameIndex) ||
+    raw.heroStaticFrameIndex < 0 ||
+    raw.heroStaticFrameIndex >= frameCount
   ) {
-    return {
-      ok: false,
-      totalBytes: 0,
-      budgetBytes: MAX_FLIPBOOK_CUT_BYTES,
-      budgetUtilizationRatio: 0,
-      errorCode: "INVALID_HERO_FRAME_INDEX",
-      messageKo: "대표 정지 키프레임 인덱스가 프레임 범위를 벗어났습니다.",
-    };
+    return validationFail("INVALID_HERO_FRAME_INDEX", "대표 정지 키프레임 인덱스가 프레임 범위를 벗어났습니다.");
   }
 
-  for (const frame of spec.frames) {
-    if (
-      frame.extraPayloadBytes !== undefined &&
-      (!Number.isFinite(frame.extraPayloadBytes) || frame.extraPayloadBytes < 0)
-    ) {
-      return {
-        ok: false,
-        totalBytes: Number.POSITIVE_INFINITY,
-        budgetBytes: MAX_FLIPBOOK_CUT_BYTES,
-        budgetUtilizationRatio: 1,
-        errorCode: "NON_FINITE_FRAME_DATA",
-        messageKo: "프레임 페이로드 크기 값이 유효하지 않습니다.",
-      };
+  const totalBytes = estimateFlipbookCutMemoryBytes(spec);
+  if (!Number.isFinite(totalBytes) || totalBytes > MAX_FLIPBOOK_CUT_BYTES) {
+    const labelKib = Number.isFinite(totalBytes) ? `${Math.round(totalBytes / 1024)} KiB` : "비유한 크기";
+    return validationFail(
+      "MEMORY_BUDGET_EXCEEDED",
+      `모션 컷 용량(${labelKib})이 상한(512 KiB)을 초과했습니다.`,
+      totalBytes,
+    );
+  }
+
+  if (
+    raw.cutId.length > FLIPBOOK_STRING_LIMITS.maxCutIdChars ||
+    raw.titleKo.length > FLIPBOOK_STRING_LIMITS.maxTitleChars
+  ) {
+    return validationFail("STRING_LIMIT_EXCEEDED", "cutId 또는 titleKo 문자열이 허용 길이 상한을 초과했습니다.", totalBytes);
+  }
+
+  const seenStrokeIds = new Set<string>();
+  for (let pos = 0; pos < frames.length; pos += 1) {
+    const frame = frames[pos];
+    if (!isRecord(frame) || !Array.isArray(frame.deltaStrokes) || typeof frame.labelKo !== "string") {
+      return validationFail("NON_FINITE_FRAME_DATA", `프레임 #${pos + 1}의 구조가 유효하지 않습니다.`, totalBytes);
     }
-    for (const stroke of frame.deltaStrokes) {
-      if (!Number.isFinite(stroke.strokeWidthPx) || stroke.strokeWidthPx <= 0) {
-        return {
-          ok: false,
-          totalBytes: 0,
-          budgetBytes: MAX_FLIPBOOK_CUT_BYTES,
-          budgetUtilizationRatio: 0,
-          errorCode: "NON_FINITE_FRAME_DATA",
-          messageKo: "델타 스트로크 두께가 유한 양수가 아닙니다.",
-        };
+    if (frame.frameIndex !== pos) {
+      return validationFail(
+        "INVALID_FRAME_INDEX_SEQUENCE",
+        `프레임 인덱스(${String(frame.frameIndex)})가 배열 위치(${pos})와 일치하지 않습니다.`,
+        totalBytes,
+      );
+    }
+    if (frame.labelKo.length > FLIPBOOK_STRING_LIMITS.maxFrameLabelChars) {
+      return validationFail("STRING_LIMIT_EXCEEDED", `프레임 #${pos + 1} 라벨이 허용 길이를 초과했습니다.`, totalBytes);
+    }
+
+    for (const stroke of frame.deltaStrokes as readonly unknown[]) {
+      if (!isRecord(stroke) || !Array.isArray(stroke.points) || typeof stroke.id !== "string" || typeof stroke.colorOklch !== "string") {
+        return validationFail("NON_FINITE_FRAME_DATA", `프레임 #${pos + 1} 스트로크 객체가 유효하지 않습니다.`, totalBytes);
       }
-      for (const pt of stroke.points) {
-        if (!Number.isFinite(pt.x) || !Number.isFinite(pt.y)) {
-          return {
-            ok: false,
-            totalBytes: 0,
-            budgetBytes: MAX_FLIPBOOK_CUT_BYTES,
-            budgetUtilizationRatio: 0,
-            errorCode: "NON_FINITE_FRAME_DATA",
-            messageKo: "프레임 벡터 스트로크에 비유한 좌표가 포함되어 있습니다.",
-          };
+      if (stroke.id.trim().length === 0 || stroke.id.length > FLIPBOOK_STRING_LIMITS.maxStrokeIdChars) {
+        return validationFail("STRING_LIMIT_EXCEEDED", "스트로크 식별자 길이가 허용 범위를 벗어났습니다.", totalBytes);
+      }
+      if (seenStrokeIds.has(stroke.id)) {
+        return validationFail("DUPLICATE_STROKE_ID", `중복된 스트로크 식별자가 감지되었습니다: ${stroke.id}`, totalBytes);
+      }
+      seenStrokeIds.add(stroke.id);
+
+      if (stroke.colorOklch.length > FLIPBOOK_STRING_LIMITS.maxColorCssChars || !STRICT_OKLCH_CSS_RE.test(stroke.colorOklch)) {
+        return validationFail("INVALID_STROKE_COLOR", `스트로크 색상은 엄격한 oklch(...) 형식이어야 합니다: ${stroke.id}`, totalBytes);
+      }
+      if (
+        typeof stroke.strokeWidthPx !== "number" ||
+        !Number.isFinite(stroke.strokeWidthPx) ||
+        stroke.strokeWidthPx <= 0 ||
+        stroke.strokeWidthPx > MAX_FLIPBOOK_STROKE_WIDTH_PX
+      ) {
+        return validationFail("NON_FINITE_FRAME_DATA", `스트로크 두께는 0 초과 ${MAX_FLIPBOOK_STROKE_WIDTH_PX}px 이하 유한 숫자여야 합니다.`, totalBytes);
+      }
+      if (
+        stroke.opacity !== undefined &&
+        (typeof stroke.opacity !== "number" || !Number.isFinite(stroke.opacity) || stroke.opacity < 0 || stroke.opacity > 1)
+      ) {
+        return validationFail("NON_FINITE_FRAME_DATA", "스트로크 불투명도는 0..1 범위의 유한 숫자여야 합니다.", totalBytes);
+      }
+      for (const pt of stroke.points as readonly unknown[]) {
+        if (!isRecord(pt) || typeof pt.x !== "number" || typeof pt.y !== "number" || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) {
+          return validationFail("NON_FINITE_FRAME_DATA", "프레임 벡터 스트로크에 비유한 좌표가 포함되어 있습니다.", totalBytes);
         }
       }
     }
-  }
-
-  const totalBytes = estimateFlipbookCutMemoryBytes(spec.frames);
-  const ratio = Number(Math.min(9.99, totalBytes / MAX_FLIPBOOK_CUT_BYTES).toFixed(4));
-  if (!Number.isFinite(totalBytes) || totalBytes > MAX_FLIPBOOK_CUT_BYTES) {
-    return {
-      ok: false,
-      totalBytes,
-      budgetBytes: MAX_FLIPBOOK_CUT_BYTES,
-      budgetUtilizationRatio: ratio,
-      errorCode: "MEMORY_BUDGET_EXCEEDED",
-      messageKo: `모션 컷 용량(${Math.round(totalBytes / 1024)} KiB)이 상한(512 KiB)을 초과했습니다.`,
-    };
   }
 
   return {
     ok: true,
     totalBytes,
     budgetBytes: MAX_FLIPBOOK_CUT_BYTES,
-    budgetUtilizationRatio: ratio,
+    budgetUtilizationRatio: Number(Math.min(9.99, totalBytes / MAX_FLIPBOOK_CUT_BYTES).toFixed(4)),
     messageKo: `모션 컷 검증 통과 (${(totalBytes / 1024).toFixed(1)} / 512 KiB)`,
   };
+}
+
+function foldStepToFrameIndex(step: number, frameCount: number, loopMode: FlipbookLoopMode): number {
+  if (frameCount <= 1 || step <= 0) return 0;
+  if (loopMode === "once-on-stop") {
+    return Math.min(frameCount - 1, step);
+  }
+  if (loopMode === "ping-pong") {
+    const period = 2 * (frameCount - 1);
+    const phase = ((step % period) + period) % period;
+    return phase < frameCount ? phase : period - phase;
+  }
+  return ((step % frameCount) + frameCount) % frameCount;
+}
+
+function resolvePingPongDirection(step: number, frameCount: number): 1 | -1 {
+  if (frameCount <= 1 || step < 0) return 1;
+  const period = 2 * (frameCount - 1);
+  const phase = ((step % period) + period) % period;
+  return phase < frameCount - 1 ? 1 : -1;
 }
 
 /**
@@ -282,18 +391,7 @@ export function resolveFlipbookFrameIndex(params: {
 
   const clampedFps = Math.min(MAX_FLIPBOOK_FPS, Math.max(MIN_FLIPBOOK_FPS, fps));
   const step = Math.floor((elapsedMs / 1000) * clampedFps + 1e-9);
-
-  if (loopMode === "once-on-stop") {
-    return Math.min(frameCount - 1, step);
-  }
-
-  if (loopMode === "ping-pong") {
-    const period = 2 * (frameCount - 1);
-    const phase = step % period;
-    return phase < frameCount ? phase : period - phase;
-  }
-
-  return step % frameCount;
+  return foldStepToFrameIndex(step, frameCount, loopMode);
 }
 
 /**
@@ -302,22 +400,32 @@ export function resolveFlipbookFrameIndex(params: {
  */
 export function resolveFlipbookPlaybackState(input: FlipbookPlaybackInput): FlipbookPlaybackState {
   const validation = validateFlipbookCutSpec(input.spec);
+  const frameCount = isRecord(input.spec) && Array.isArray(input.spec.frames) ? input.spec.frames.length : 0;
   const safeHero =
+    isRecord(input.spec) &&
+    typeof input.spec.heroStaticFrameIndex === "number" &&
     Number.isInteger(input.spec.heroStaticFrameIndex) &&
     input.spec.heroStaticFrameIndex >= 0 &&
-    input.spec.heroStaticFrameIndex < input.spec.frames.length
+    input.spec.heroStaticFrameIndex < frameCount
       ? input.spec.heroStaticFrameIndex
       : 0;
 
   if (!validation.ok) {
+    const reason: FlipbookStaticFallbackReason =
+      validation.errorCode === "MEMORY_BUDGET_EXCEEDED"
+        ? "invalid-spec-budget-exceeded"
+        : "invalid-spec-malformed";
     return {
       playbackActive: false,
       activeFrameIndex: safeHero,
+      currentStepIndex: safeHero,
+      pingPongDirection: 1,
+      onceCycleCompleted: false,
       heroStaticFrameIndex: safeHero,
-      staticFallbackReason: "invalid-spec-budget-exceeded",
+      staticFallbackReason: reason,
       totalBytes: validation.totalBytes,
       budgetBytes: MAX_FLIPBOOK_CUT_BYTES,
-      budgetWithinLimit: false,
+      budgetWithinLimit: validation.errorCode !== "MEMORY_BUDGET_EXCEEDED",
       statusLabelKo: validation.messageKo,
     };
   }
@@ -326,6 +434,9 @@ export function resolveFlipbookPlaybackState(input: FlipbookPlaybackInput): Flip
     return {
       playbackActive: false,
       activeFrameIndex: safeHero,
+      currentStepIndex: safeHero,
+      pingPongDirection: 1,
+      onceCycleCompleted: false,
       heroStaticFrameIndex: safeHero,
       staticFallbackReason: "prefers-reduced-motion",
       totalBytes: validation.totalBytes,
@@ -339,6 +450,9 @@ export function resolveFlipbookPlaybackState(input: FlipbookPlaybackInput): Flip
     return {
       playbackActive: false,
       activeFrameIndex: safeHero,
+      currentStepIndex: safeHero,
+      pingPongDirection: 1,
+      onceCycleCompleted: false,
       heroStaticFrameIndex: safeHero,
       staticFallbackReason: "low-power-device",
       totalBytes: validation.totalBytes,
@@ -348,22 +462,35 @@ export function resolveFlipbookPlaybackState(input: FlipbookPlaybackInput): Flip
     };
   }
 
+  const effectiveElapsedMs =
+    input.spec.loopMode === "once-on-stop" && input.scrollStoppedAtMs !== undefined
+      ? Number.isFinite(input.elapsedMs) && Number.isFinite(input.scrollStoppedAtMs)
+        ? Math.max(0, input.elapsedMs - input.scrollStoppedAtMs)
+        : 0
+      : Number.isFinite(input.elapsedMs) && input.elapsedMs > 0
+        ? input.elapsedMs
+        : 0;
+
+  const clampedFps = Math.min(MAX_FLIPBOOK_FPS, Math.max(MIN_FLIPBOOK_FPS, input.spec.fps));
+  const stepIndex = Math.floor((effectiveElapsedMs / 1000) * clampedFps + 1e-9);
+  const resolvedFrame = foldStepToFrameIndex(stepIndex, input.spec.frames.length, input.spec.loopMode);
+  const pingPongDirection = resolvePingPongDirection(stepIndex, input.spec.frames.length);
+  const onceCycleCompleted =
+    input.spec.loopMode === "once-on-stop" && stepIndex >= input.spec.frames.length - 1;
+
   if (!input.isPlaying) {
-    const pausedFrame = resolveFlipbookFrameIndex({
-      frameCount: input.spec.frames.length,
-      fps: input.spec.fps,
-      loopMode: input.spec.loopMode,
-      elapsedMs: input.elapsedMs,
-    });
     return {
       playbackActive: false,
-      activeFrameIndex: pausedFrame,
+      activeFrameIndex: resolvedFrame,
+      currentStepIndex: stepIndex,
+      pingPongDirection,
+      onceCycleCompleted,
       heroStaticFrameIndex: safeHero,
       staticFallbackReason: "paused-by-user",
       totalBytes: validation.totalBytes,
       budgetBytes: MAX_FLIPBOOK_CUT_BYTES,
       budgetWithinLimit: true,
-      statusLabelKo: `일시 정지 · 프레임 #${pausedFrame + 1}`,
+      statusLabelKo: `일시 정지 · 프레임 #${resolvedFrame + 1}`,
     };
   }
 
@@ -378,6 +505,9 @@ export function resolveFlipbookPlaybackState(input: FlipbookPlaybackInput): Flip
     return {
       playbackActive: false,
       activeFrameIndex: safeHero,
+      currentStepIndex: safeHero,
+      pingPongDirection: 1,
+      onceCycleCompleted: false,
       heroStaticFrameIndex: safeHero,
       staticFallbackReason: "scrolling-above-threshold",
       totalBytes: validation.totalBytes,
@@ -387,27 +517,24 @@ export function resolveFlipbookPlaybackState(input: FlipbookPlaybackInput): Flip
     };
   }
 
-  const activeFrameIndex = resolveFlipbookFrameIndex({
-    frameCount: input.spec.frames.length,
-    fps: input.spec.fps,
-    loopMode: input.spec.loopMode,
-    elapsedMs: input.elapsedMs,
-  });
-
   return {
     playbackActive: true,
-    activeFrameIndex,
+    activeFrameIndex: resolvedFrame,
+    currentStepIndex: stepIndex,
+    pingPongDirection,
+    onceCycleCompleted,
     heroStaticFrameIndex: safeHero,
     staticFallbackReason: null,
     totalBytes: validation.totalBytes,
     budgetBytes: MAX_FLIPBOOK_CUT_BYTES,
     budgetWithinLimit: true,
-    statusLabelKo: `재생 중 · 프레임 #${activeFrameIndex + 1} / ${input.spec.frames.length} (${input.spec.fps}fps)`,
+    statusLabelKo: `재생 중 · 프레임 #${resolvedFrame + 1} / ${input.spec.frames.length} (${input.spec.fps}fps)`,
   };
 }
 
 /**
  * 어니언 스킨 오버레이 가중치를 계산한다(이전 프레임: 따뜻한 틴트, 다음 프레임: 차가운 틴트).
+ * `ping-pong` 모드에서는 현재 진행 스텝/방향을 반영해 역방향 구간에서도 이전·다음 고스트를 정확히 매핑한다.
  */
 export function computeOnionSkinWeights(config: OnionSkinConfig): readonly OnionSkinOverlayWeight[] {
   if (!config.enabled || !Number.isInteger(config.frameCount) || config.frameCount < 2) {
@@ -423,6 +550,46 @@ export function computeOnionSkinWeights(config: OnionSkinConfig): readonly Onion
   const seen = new Set<number>([active]);
   const overlays: OnionSkinOverlayWeight[] = [];
 
+  if (config.loopMode === "ping-pong") {
+    const period = 2 * (config.frameCount - 1);
+    const syntheticStep =
+      config.currentStepIndex !== undefined && Number.isFinite(config.currentStepIndex)
+        ? Math.max(0, Math.floor(config.currentStepIndex))
+        : config.pingPongDirection === -1
+          ? period - active
+          : active;
+
+    for (let d = 1; d <= maxPrev; d += 1) {
+      const prevStep = syntheticStep - d;
+      if (prevStep < 0) continue;
+      const candidate = foldStepToFrameIndex(prevStep, config.frameCount, "ping-pong");
+      if (seen.has(candidate)) continue;
+      seen.add(candidate);
+      overlays.push({
+        frameIndex: candidate,
+        role: "previous",
+        distance: d,
+        opacity: Number((baseOpacity * Math.pow(0.52, d - 1)).toFixed(3)),
+        tintOklch: ONION_SKIN_TINTS_OKLCH.previousWarm,
+      });
+    }
+
+    for (let d = 1; d <= maxNext; d += 1) {
+      const candidate = foldStepToFrameIndex(syntheticStep + d, config.frameCount, "ping-pong");
+      if (seen.has(candidate)) continue;
+      seen.add(candidate);
+      overlays.push({
+        frameIndex: candidate,
+        role: "next",
+        distance: d,
+        opacity: Number((baseOpacity * Math.pow(0.52, d - 1)).toFixed(3)),
+        tintOklch: ONION_SKIN_TINTS_OKLCH.nextCool,
+      });
+    }
+
+    return overlays;
+  }
+
   for (let d = 1; d <= maxPrev; d += 1) {
     const rawIdx = active - d;
     const candidate =
@@ -431,28 +598,25 @@ export function computeOnionSkinWeights(config: OnionSkinConfig): readonly Onion
         : rawIdx;
     if (candidate < 0 || candidate >= config.frameCount || seen.has(candidate)) continue;
     seen.add(candidate);
-    const decay = Math.pow(0.52, d - 1);
     overlays.push({
       frameIndex: candidate,
       role: "previous",
       distance: d,
-      opacity: Number((baseOpacity * decay).toFixed(3)),
+      opacity: Number((baseOpacity * Math.pow(0.52, d - 1)).toFixed(3)),
       tintOklch: ONION_SKIN_TINTS_OKLCH.previousWarm,
     });
   }
 
   for (let d = 1; d <= maxNext; d += 1) {
     const rawIdx = active + d;
-    const candidate =
-      config.loopMode === "loop" ? rawIdx % config.frameCount : rawIdx;
+    const candidate = config.loopMode === "loop" ? rawIdx % config.frameCount : rawIdx;
     if (candidate < 0 || candidate >= config.frameCount || seen.has(candidate)) continue;
     seen.add(candidate);
-    const decay = Math.pow(0.52, d - 1);
     overlays.push({
       frameIndex: candidate,
       role: "next",
       distance: d,
-      opacity: Number((baseOpacity * decay).toFixed(3)),
+      opacity: Number((baseOpacity * Math.pow(0.52, d - 1)).toFixed(3)),
       tintOklch: ONION_SKIN_TINTS_OKLCH.nextCool,
     });
   }
@@ -460,167 +624,3 @@ export function computeOnionSkinWeights(config: OnionSkinConfig): readonly Onion
   return overlays;
 }
 
-export function createFlipbookPresetCut(
-  preset: Exclude<FlipbookMotionPresetId, "custom"> = "hair-breeze",
-): MiniFlipbookCutSpec {
-  const ink = "oklch(0.24 0.02 68)";
-  const accent = "oklch(0.68 0.16 42)";
-  const cool = "oklch(0.70 0.11 224)";
-
-  if (preset === "eye-blink") {
-    return {
-      cutId: "flipbook-eye-blink-01",
-      preset: "eye-blink",
-      titleKo: "자연스러운 눈 깜빡임",
-      fps: 8,
-      loopMode: "ping-pong",
-      heroStaticFrameIndex: 0,
-      scrollStopVelocityThresholdPxPerSec: DEFAULT_SCROLL_STOP_THRESHOLD_PX_PER_SEC,
-      frames: [
-        {
-          frameIndex: 0,
-          labelKo: "열림(대표)",
-          deltaStrokes: [
-            { id: "eb-0-top", points: [{ x: 118, y: 74 }, { x: 180, y: 54 }, { x: 242, y: 74 }], strokeWidthPx: 3.2, colorOklch: ink },
-            { id: "eb-0-bot", points: [{ x: 124, y: 92 }, { x: 180, y: 102 }, { x: 236, y: 92 }], strokeWidthPx: 2.0, colorOklch: ink },
-          ],
-        },
-        {
-          frameIndex: 1,
-          labelKo: "반감김",
-          deltaStrokes: [
-            { id: "eb-1-top", points: [{ x: 118, y: 79 }, { x: 180, y: 69 }, { x: 242, y: 79 }], strokeWidthPx: 3.4, colorOklch: ink },
-            { id: "eb-1-bot", points: [{ x: 124, y: 90 }, { x: 180, y: 96 }, { x: 236, y: 90 }], strokeWidthPx: 2.0, colorOklch: ink },
-          ],
-        },
-        {
-          frameIndex: 2,
-          labelKo: "거의 감김",
-          deltaStrokes: [
-            { id: "eb-2-top", points: [{ x: 118, y: 84 }, { x: 180, y: 82 }, { x: 242, y: 84 }], strokeWidthPx: 3.6, colorOklch: ink },
-          ],
-        },
-        {
-          frameIndex: 3,
-          labelKo: "완전 감김",
-          deltaStrokes: [
-            { id: "eb-3-lid", points: [{ x: 116, y: 87 }, { x: 180, y: 93 }, { x: 244, y: 87 }], strokeWidthPx: 3.8, colorOklch: ink },
-          ],
-        },
-      ],
-    };
-  }
-
-  if (preset === "rain-fall") {
-    return {
-      cutId: "flipbook-rain-fall-01",
-      preset: "rain-fall",
-      titleKo: "빗방울 낙하 루프",
-      fps: 10,
-      loopMode: "loop",
-      heroStaticFrameIndex: 1,
-      scrollStopVelocityThresholdPxPerSec: DEFAULT_SCROLL_STOP_THRESHOLD_PX_PER_SEC,
-      frames: [0, 1, 2, 3].map((idx) => ({
-        frameIndex: idx,
-        labelKo: `빗줄기 ${idx + 1}`,
-        deltaStrokes: [
-          {
-            id: `rf-${idx}-a`,
-            points: [{ x: 96 + idx * 8, y: 20 + idx * 24 }, { x: 86 + idx * 8, y: 52 + idx * 24 }],
-            strokeWidthPx: 2.2,
-            colorOklch: cool,
-          },
-          {
-            id: `rf-${idx}-b`,
-            points: [{ x: 214 - idx * 6, y: 34 + ((idx * 28) % 90) }, { x: 204 - idx * 6, y: 68 + ((idx * 28) % 90) }],
-            strokeWidthPx: 2.4,
-            colorOklch: cool,
-          },
-          {
-            id: `rf-${idx}-c`,
-            points: [{ x: 292, y: 16 + idx * 26 }, { x: 282, y: 48 + idx * 26 }],
-            strokeWidthPx: 2.0,
-            colorOklch: cool,
-          },
-        ],
-      })),
-    };
-  }
-
-  if (preset === "blade-glint") {
-    return {
-      cutId: "flipbook-blade-glint-01",
-      preset: "blade-glint",
-      titleKo: "검신 빛반사 컷",
-      fps: 9,
-      loopMode: "once-on-stop",
-      heroStaticFrameIndex: 2,
-      scrollStopVelocityThresholdPxPerSec: DEFAULT_SCROLL_STOP_THRESHOLD_PX_PER_SEC,
-      frames: [0, 1, 2, 3].map((idx) => {
-        const cx = 104 + idx * 54;
-        const cy = 114 - idx * 18;
-        return {
-          frameIndex: idx,
-          labelKo: `반사 ${idx + 1}`,
-          deltaStrokes: [
-            {
-              id: `bg-${idx}-edge`,
-              points: [{ x: 64, y: 128 }, { x: 306, y: 42 }],
-              strokeWidthPx: 2.8,
-              colorOklch: ink,
-            },
-            {
-              id: `bg-${idx}-glint`,
-              points: [{ x: cx - 12, y: cy - 12 }, { x: cx + 12, y: cy + 12 }],
-              strokeWidthPx: 3.4,
-              colorOklch: accent,
-            },
-          ],
-        };
-      }),
-    };
-  }
-
-  // 기본 프리셋: hair-breeze (5프레임 바람결 머리카락 루프)
-  return {
-    cutId: "flipbook-hair-breeze-01",
-    preset: "hair-breeze",
-    titleKo: "바람에 흩날리는 머리카락",
-    fps: 6,
-    loopMode: "loop",
-    heroStaticFrameIndex: 0,
-    scrollStopVelocityThresholdPxPerSec: DEFAULT_SCROLL_STOP_THRESHOLD_PX_PER_SEC,
-    frames: [0, 1, 2, 3, 4].map((idx) => {
-      const wave = Math.sin((idx / 5) * Math.PI * 2) * 14;
-      const tipLift = Math.cos((idx / 5) * Math.PI * 2) * 9;
-      return {
-        frameIndex: idx,
-        labelKo: idx === 0 ? "기준 자세(대표)" : `바람결 ${idx + 1}`,
-        deltaStrokes: [
-          {
-            id: `hb-${idx}-main`,
-            points: [
-              { x: 96, y: 42 },
-              { x: 164, y: 66 + wave * 0.5 },
-              { x: 238, y: 78 + wave },
-              { x: 304, y: 68 + tipLift },
-            ],
-            strokeWidthPx: 3.2,
-            colorOklch: ink,
-          },
-          {
-            id: `hb-${idx}-strand`,
-            points: [
-              { x: 108, y: 60 },
-              { x: 178, y: 94 + wave * 0.65 },
-              { x: 256, y: 108 + wave * 0.9 },
-              { x: 316, y: 96 + tipLift * 0.8 },
-            ],
-            strokeWidthPx: 2.2,
-            colorOklch: accent,
-          },
-        ],
-      };
-    }),
-  };
-}

@@ -3,10 +3,27 @@
  *
  * - 원고 픽셀을 단 1px도 변경하지 않고(`cleanPlatePreserved: true`, `artworkPixelsMutated: 0`)
  *   독립 벡터·브러시 레이어로 효과음을 보관한다.
- * - 호장 매개변수화 3차 베지어 샘플링으로 5개 언어 글리프를 균등 재배치하며,
- *   인접 말풍선 장애물 사각형을 자동 회피하고 해결 불가 조건은 fail-closed로 거부한다.
+ * - 실제 누적 전진 폭 기반 중앙 정렬 배치, 변환(rotate·skewX·stroke) 4꼭짓점 AABB,
+ *   연속 글리프 중심 선분·유니온 박스 충돌 회피, 전역 최소 비용 탐색을 수행한다.
  */
 
+import {
+  clampFinite,
+  computeHorizontalGlyphRotationDeg,
+  computeTransformedGlyphAabb,
+  computeUnionBounds,
+  computeVerticalGlyphRotationDeg,
+  isRectValid,
+  normalizeReadingTrajectory,
+  rectContainedIn,
+  rectsOverlap,
+  sampleCubicBezierPath,
+  segmentIntersectsRect,
+  type BezierPathSample,
+  type CubicBezierTrajectory,
+  type Point2D,
+  type Rect2D,
+} from "./sfx-bezier-geometry";
 import {
   SFX_LOCALE_METADATA,
   SFX_MULTILINGUAL_LEXICON,
@@ -37,25 +54,22 @@ export type {
   SfxWritingOrientation,
   SupportedSfxLocale,
 } from "./sfx-lexicon-catalog";
-
-export interface Point2D {
-  readonly x: number;
-  readonly y: number;
-}
-
-export interface Rect2D {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-}
-
-export interface CubicBezierTrajectory {
-  readonly p0: Point2D;
-  readonly p1: Point2D;
-  readonly p2: Point2D;
-  readonly p3: Point2D;
-}
+export {
+  computeHorizontalGlyphRotationDeg,
+  computeTransformedGlyphAabb,
+  computeVerticalGlyphRotationDeg,
+  normalizeReadingTrajectory,
+  sampleCubicBezierPath,
+  segmentIntersectsRect,
+  wrapAngle180,
+} from "./sfx-bezier-geometry";
+export type {
+  BezierPathSample,
+  CubicBezierTrajectory,
+  Point2D,
+  Rect2D,
+  SampledBezierPathResult,
+} from "./sfx-bezier-geometry";
 
 export interface OklchColorToken {
   readonly l: number;
@@ -80,24 +94,6 @@ export interface CleanPlateSfxLayer {
   readonly artworkPixelsMutated: 0;
 }
 
-export interface BezierPathSample {
-  readonly index: number;
-  readonly arcFraction: number;
-  readonly t: number;
-  readonly x: number;
-  readonly y: number;
-  readonly tangentDeg: number;
-  readonly normalX: number;
-  readonly normalY: number;
-}
-
-export interface SampledBezierPathResult {
-  readonly ok: boolean;
-  readonly totalArcLength: number;
-  readonly samples: readonly BezierPathSample[];
-  readonly errorCode?: "INVALID_TRAJECTORY" | "INVALID_SAMPLE_COUNT";
-}
-
 export interface LocalizedSfxGlyphPlacement {
   readonly index: number;
   readonly glyph: string;
@@ -113,7 +109,9 @@ export interface LocalizedSfxGlyphPlacement {
 export type SfxLocalizationErrorCode =
   | "UNSUPPORTED_LOCALE"
   | "EMPTY_OR_UNKNOWN_TOKEN"
+  | "INVALID_SAMPLE_COUNT"
   | "INVALID_TRAJECTORY"
+  | "TRAJECTORY_TOO_SHORT"
   | "INVALID_SAFE_BOX"
   | "INVALID_LAYER_METRICS"
   | "SAFE_BOX_COLLISION_UNRESOLVABLE";
@@ -149,14 +147,9 @@ export interface LocalizeCleanPlateSfxOptions {
   readonly customLocalizedText?: string;
 }
 
-const ARC_LUT_STEPS = 128;
-const MIN_CURVE_LENGTH_PX = 1e-3;
+export const MIN_READABLE_SFX_FONT_PX = 12;
+export const MAX_SFX_GLYPH_COUNT = 256;
 const OBSTACLE_CLEARANCE_PX = 4;
-
-function clampFinite(value: number, min: number, max: number, fallback: number): number {
-  if (!Number.isFinite(value)) return fallback;
-  return Math.min(max, Math.max(min, value));
-}
 
 function normalizeDeg(deg: number): number {
   const wrapped = deg % 360;
@@ -174,157 +167,18 @@ export function formatOklchToken(token: OklchColorToken): string {
   return `oklch(${base})`;
 }
 
-function isPointFinite(point: Point2D | null | undefined): point is Point2D {
-  return Boolean(point && Number.isFinite(point.x) && Number.isFinite(point.y));
-}
-
-function isRectValid(rect: Rect2D | null | undefined): rect is Rect2D {
-  return Boolean(
-    rect &&
-      Number.isFinite(rect.x) &&
-      Number.isFinite(rect.y) &&
-      Number.isFinite(rect.width) &&
-      Number.isFinite(rect.height) &&
-      rect.width > 0 &&
-      rect.height > 0,
+function computeCenteredArcFractions(
+  glyphCount: number,
+  glyphAdvancePx: number,
+  totalArcLengthPx: number,
+): readonly number[] {
+  if (glyphCount <= 1) return [0.5];
+  const rawSpanFraction = ((glyphCount - 1) * glyphAdvancePx) / Math.max(1e-3, totalArcLengthPx);
+  const spanFraction = Math.min(0.84, Math.max(0.04, rawSpanFraction));
+  const startFraction = 0.5 - spanFraction / 2;
+  return Array.from({ length: glyphCount }, (_, idx) =>
+    Number((startFraction + (idx / (glyphCount - 1)) * spanFraction).toFixed(5)),
   );
-}
-
-function evalCubicPoint(tr: CubicBezierTrajectory, t: number): Point2D {
-  const u = 1 - t;
-  const u2 = u * u;
-  const t2 = t * t;
-  const b0 = u2 * u;
-  const b1 = 3 * u2 * t;
-  const b2 = 3 * u * t2;
-  const b3 = t2 * t;
-  return {
-    x: b0 * tr.p0.x + b1 * tr.p1.x + b2 * tr.p2.x + b3 * tr.p3.x,
-    y: b0 * tr.p0.y + b1 * tr.p1.y + b2 * tr.p2.y + b3 * tr.p3.y,
-  };
-}
-
-function evalCubicDerivative(tr: CubicBezierTrajectory, t: number): Point2D {
-  const u = 1 - t;
-  return {
-    x: 3 * u * u * (tr.p1.x - tr.p0.x) + 6 * u * t * (tr.p2.x - tr.p1.x) + 3 * t * t * (tr.p3.x - tr.p2.x),
-    y: 3 * u * u * (tr.p1.y - tr.p0.y) + 6 * u * t * (tr.p2.y - tr.p1.y) + 3 * t * t * (tr.p3.y - tr.p2.y),
-  };
-}
-
-/**
- * 3차 베지어 궤적을 호장(arc-length) 기준으로 균등 매개변수화해 지정 개수만큼 샘플링한다.
- */
-export function sampleCubicBezierPath(
-  trajectory: CubicBezierTrajectory,
-  sampleCount: number,
-  options?: { readonly marginFraction?: number },
-): SampledBezierPathResult {
-  if (
-    !isPointFinite(trajectory.p0) ||
-    !isPointFinite(trajectory.p1) ||
-    !isPointFinite(trajectory.p2) ||
-    !isPointFinite(trajectory.p3)
-  ) {
-    return { ok: false, totalArcLength: 0, samples: [], errorCode: "INVALID_TRAJECTORY" };
-  }
-  if (!Number.isInteger(sampleCount) || sampleCount < 1 || sampleCount > 256) {
-    return { ok: false, totalArcLength: 0, samples: [], errorCode: "INVALID_SAMPLE_COUNT" };
-  }
-
-  const cumulative = new Float64Array(ARC_LUT_STEPS + 1);
-  let prev = evalCubicPoint(trajectory, 0);
-  for (let i = 1; i <= ARC_LUT_STEPS; i += 1) {
-    const pt = evalCubicPoint(trajectory, i / ARC_LUT_STEPS);
-    cumulative[i] = cumulative[i - 1] + Math.hypot(pt.x - prev.x, pt.y - prev.y);
-    prev = pt;
-  }
-
-  const totalArcLength = cumulative[ARC_LUT_STEPS];
-  if (!Number.isFinite(totalArcLength) || totalArcLength < MIN_CURVE_LENGTH_PX) {
-    return { ok: false, totalArcLength: 0, samples: [], errorCode: "INVALID_TRAJECTORY" };
-  }
-
-  const margin = clampFinite(options?.marginFraction ?? (sampleCount === 1 ? 0.5 : 0.08), 0, 0.45, 0.08);
-  const samples: BezierPathSample[] = [];
-
-  for (let index = 0; index < sampleCount; index += 1) {
-    const arcFraction =
-      sampleCount === 1 ? 0.5 : margin + (index / (sampleCount - 1)) * (1 - margin * 2);
-    const targetDist = arcFraction * totalArcLength;
-
-    let lo = 0;
-    let hi = ARC_LUT_STEPS;
-    while (lo < hi) {
-      const mid = (lo + hi) >>> 1;
-      if (cumulative[mid] < targetDist) lo = mid + 1;
-      else hi = mid;
-    }
-
-    const segIdx = Math.max(1, lo);
-    const span = cumulative[segIdx] - cumulative[segIdx - 1];
-    const localAlpha = span > 1e-9 ? (targetDist - cumulative[segIdx - 1]) / span : 0;
-    const t = Math.min(1, Math.max(0, (segIdx - 1 + localAlpha) / ARC_LUT_STEPS));
-
-    const pt = evalCubicPoint(trajectory, t);
-    let deriv = evalCubicDerivative(trajectory, t);
-    let len = Math.hypot(deriv.x, deriv.y);
-    if (len < 1e-6) {
-      deriv = { x: trajectory.p3.x - trajectory.p0.x, y: trajectory.p3.y - trajectory.p0.y };
-      len = Math.max(1e-6, Math.hypot(deriv.x, deriv.y));
-    }
-
-    samples.push({
-      index,
-      arcFraction: Number(arcFraction.toFixed(4)),
-      t: Number(t.toFixed(5)),
-      x: Number(pt.x.toFixed(2)),
-      y: Number(pt.y.toFixed(2)),
-      tangentDeg: Number(((Math.atan2(deriv.y, deriv.x) * 180) / Math.PI).toFixed(2)),
-      normalX: Number((-deriv.y / len).toFixed(4)),
-      normalY: Number((deriv.x / len).toFixed(4)),
-    });
-  }
-
-  return { ok: true, totalArcLength: Number(totalArcLength.toFixed(2)), samples };
-}
-
-function rectsOverlap(a: Rect2D, b: Rect2D, clearancePx: number): boolean {
-  return (
-    a.x < b.x + b.width + clearancePx &&
-    a.x + a.width + clearancePx > b.x &&
-    a.y < b.y + b.height + clearancePx &&
-    a.y + a.height + clearancePx > b.y
-  );
-}
-
-function rectContainedIn(inner: Rect2D, outer: Rect2D): boolean {
-  return (
-    inner.x >= outer.x - 0.5 &&
-    inner.y >= outer.y - 0.5 &&
-    inner.x + inner.width <= outer.x + outer.width + 0.5 &&
-    inner.y + inner.height <= outer.y + outer.height + 0.5
-  );
-}
-
-function computeUnionBounds(rects: readonly Rect2D[]): Rect2D {
-  if (rects.length === 0) return { x: 0, y: 0, width: 0, height: 0 };
-  let minX = Number.POSITIVE_INFINITY;
-  let minY = Number.POSITIVE_INFINITY;
-  let maxX = Number.NEGATIVE_INFINITY;
-  let maxY = Number.NEGATIVE_INFINITY;
-  for (const r of rects) {
-    if (r.x < minX) minX = r.x;
-    if (r.y < minY) minY = r.y;
-    if (r.x + r.width > maxX) maxX = r.x + r.width;
-    if (r.y + r.height > maxY) maxY = r.y + r.height;
-  }
-  return {
-    x: Number(minX.toFixed(2)),
-    y: Number(minY.toFixed(2)),
-    width: Number(Math.max(0, maxX - minX).toFixed(2)),
-    height: Number(Math.max(0, maxY - minY).toFixed(2)),
-  };
 }
 
 function buildGlyphPlacements(params: {
@@ -332,6 +186,8 @@ function buildGlyphPlacements(params: {
   readonly samples: readonly BezierPathSample[];
   readonly fontSizePx: number;
   readonly aspectRatio: number;
+  readonly widthScale: number;
+  readonly strokeWidthPx: number;
   readonly orientation: SfxWritingOrientation;
   readonly slantDeg: number;
   readonly dx: number;
@@ -339,33 +195,51 @@ function buildGlyphPlacements(params: {
   readonly scale: number;
   readonly pivot: Point2D;
 }): readonly LocalizedSfxGlyphPlacement[] {
-  const { graphemes, samples, fontSizePx, aspectRatio, orientation, slantDeg, dx, dy, scale, pivot } = params;
+  const {
+    graphemes,
+    samples,
+    fontSizePx,
+    aspectRatio,
+    widthScale,
+    strokeWidthPx,
+    orientation,
+    slantDeg,
+    dx,
+    dy,
+    scale,
+    pivot,
+  } = params;
   const scaledFont = Number((fontSizePx * scale).toFixed(2));
-  const glyphW = scaledFont * aspectRatio;
+  const glyphW = scaledFont * aspectRatio * widthScale;
   const glyphH = scaledFont;
+  const scaledStroke = strokeWidthPx * scale;
 
   return graphemes.map((glyph, index) => {
     const sample = samples[index] ?? samples[samples.length - 1];
     const x = Number((pivot.x + (sample.x - pivot.x) * scale + dx).toFixed(2));
     const y = Number((pivot.y + (sample.y - pivot.y) * scale + dy).toFixed(2));
-    const rawRotation =
+    const rotationDeg =
       orientation === "vertical"
-        ? sample.tangentDeg * 0.25
-        : Math.max(-45, Math.min(45, sample.tangentDeg));
+        ? computeVerticalGlyphRotationDeg(sample.tangentDeg)
+        : computeHorizontalGlyphRotationDeg(sample.tangentDeg);
+    const bounds = computeTransformedGlyphAabb({
+      cx: x,
+      cy: y,
+      width: glyphW,
+      height: glyphH,
+      rotationDeg,
+      slantDeg,
+      strokeWidthPx: scaledStroke,
+    });
     return {
       index,
       glyph,
       x,
       y,
-      rotationDeg: Number(rawRotation.toFixed(2)),
+      rotationDeg,
       slantDeg: Number(slantDeg.toFixed(2)),
       fontSizePx: scaledFont,
-      bounds: {
-        x: Number((x - glyphW / 2).toFixed(2)),
-        y: Number((y - glyphH / 2).toFixed(2)),
-        width: Number(glyphW.toFixed(2)),
-        height: Number(glyphH.toFixed(2)),
-      },
+      bounds,
       arcFraction: sample.arcFraction,
     };
   });
@@ -373,15 +247,58 @@ function buildGlyphPlacements(params: {
 
 function countObstacleOverlaps(
   glyphs: readonly LocalizedSfxGlyphPlacement[],
+  unionBounds: Rect2D,
   obstacles: readonly Rect2D[],
 ): number {
-  let count = 0;
+  if (obstacles.length === 0 || glyphs.length === 0) return 0;
+  let overlaps = 0;
+
   for (const glyph of glyphs) {
     if (obstacles.some((obstacle) => rectsOverlap(glyph.bounds, obstacle, OBSTACLE_CLEARANCE_PX))) {
-      count += 1;
+      overlaps += 1;
     }
   }
-  return count;
+
+  for (let i = 1; i < glyphs.length; i += 1) {
+    const prev = glyphs[i - 1];
+    const curr = glyphs[i];
+    if (
+      obstacles.some((obstacle) =>
+        segmentIntersectsRect(prev, curr, obstacle, OBSTACLE_CLEARANCE_PX),
+      )
+    ) {
+      overlaps += 1;
+    }
+  }
+
+  if (
+    overlaps === 0 &&
+    obstacles.some((obstacle) => rectsOverlap(unionBounds, obstacle, OBSTACLE_CLEARANCE_PX))
+  ) {
+    overlaps += 1;
+  }
+
+  return overlaps;
+}
+
+function hasSevereSelfOverlap(
+  glyphs: readonly LocalizedSfxGlyphPlacement[],
+  orientation: SfxWritingOrientation,
+  aspectRatio: number,
+  widthScale: number,
+): boolean {
+  if (glyphs.length < 2) return false;
+  const minClearFactor = orientation === "vertical" ? 0.62 : Math.min(0.85, aspectRatio * widthScale) * 0.62;
+  for (let i = 0; i < glyphs.length; i += 1) {
+    for (let j = i + 1; j < glyphs.length; j += 1) {
+      const a = glyphs[i];
+      const b = glyphs[j];
+      const dist = Math.hypot(b.x - a.x, b.y - a.y);
+      const minAllowed = Math.min(a.fontSizePx, b.fontSizePx) * minClearFactor;
+      if (dist < minAllowed) return true;
+    }
+  }
+  return false;
 }
 
 function buildFailResult(
@@ -445,26 +362,69 @@ export function localizeCleanPlateSfxLayer(options: LocalizeCleanPlateSfxOptions
   const localeMeta = SFX_LOCALE_METADATA[targetLocale];
   const rawLocalizedText =
     options.customLocalizedText !== undefined ? options.customLocalizedText.trim() : lexiconEntry.text;
-  const graphemes = splitSfxGraphemes(rawLocalizedText);
+  const graphemes = splitSfxGraphemes(rawLocalizedText, targetLocale);
+
   if (graphemes.length === 0) {
     return buildFailResult(targetLocale, layer, "EMPTY_OR_UNKNOWN_TOKEN", "치환할 효과음 문자열이 비어 있습니다.");
   }
+  if (graphemes.length > MAX_SFX_GLYPH_COUNT) {
+    return buildFailResult(
+      targetLocale,
+      layer,
+      "INVALID_SAMPLE_COUNT",
+      `효과음 글리프 수(${graphemes.length}자)가 최대 허용치(${MAX_SFX_GLYPH_COUNT}자)를 초과했습니다.`,
+    );
+  }
 
-  const sampled = sampleCubicBezierPath(layer.trajectory, graphemes.length);
-  if (!sampled.ok) {
+  const normalizedTrajectory = normalizeReadingTrajectory(layer.trajectory, lexiconEntry.orientation);
+  const probe = sampleCubicBezierPath(normalizedTrajectory, 1);
+  if (!probe.ok) {
     return buildFailResult(targetLocale, layer, "INVALID_TRAJECTORY", "베지어 궤적 좌표가 유한하지 않거나 길이가 0에 가깝습니다.");
+  }
+
+  const usableSpan = probe.totalArcLength * 0.84;
+  const glyphAdvanceFactor =
+    lexiconEntry.orientation === "vertical"
+      ? 1.0 + lexiconEntry.letterSpacingEm
+      : localeMeta.glyphAspectRatio * lexiconEntry.widthScale + lexiconEntry.letterSpacingEm;
+  const maxFittingFontSize = usableSpan / Math.max(1, graphemes.length * glyphAdvanceFactor);
+
+  if (maxFittingFontSize < MIN_READABLE_SFX_FONT_PX) {
+    return {
+      ...buildFailResult(
+        targetLocale,
+        layer,
+        "TRAJECTORY_TOO_SHORT",
+        `효과음 궤적 길이(${probe.totalArcLength}px)가 ${graphemes.length}글자를 최소 가독 크기(${MIN_READABLE_SFX_FONT_PX}px)로 배치하기에 너무 짧습니다.`,
+      ),
+      localizedText: rawLocalizedText,
+      orientation: lexiconEntry.orientation,
+      totalArcLengthPx: probe.totalArcLength,
+    };
+  }
+
+  const effectiveFontSizePx = Number(
+    Math.min(
+      layer.baseFontSizePx * lexiconEntry.visualWeight,
+      maxFittingFontSize,
+      layer.baseFontSizePx * 1.15,
+    ).toFixed(2),
+  );
+  const glyphAdvancePx = effectiveFontSizePx * glyphAdvanceFactor;
+  const centeredFractions = computeCenteredArcFractions(
+    graphemes.length,
+    glyphAdvancePx,
+    probe.totalArcLength,
+  );
+  const sampled = sampleCubicBezierPath(normalizedTrajectory, graphemes.length, {
+    arcFractions: centeredFractions,
+  });
+  if (!sampled.ok) {
+    return buildFailResult(targetLocale, layer, "INVALID_TRAJECTORY", "베지어 궤적 샘플링에 실패했습니다.");
   }
 
   const validObstacles = (options.obstacleRects ?? []).filter(isRectValid);
   const clampedSlant = clampFinite(layer.slantDeg, -35, 35, -10);
-  const usableSpan = sampled.totalArcLength * 0.84;
-  const glyphAdvanceFactor =
-    localeMeta.glyphAspectRatio * lexiconEntry.widthScale + lexiconEntry.letterSpacingEm;
-  const maxFittingFontSize = usableSpan / Math.max(1, graphemes.length * glyphAdvanceFactor);
-  const effectiveFontSizePx = Number(
-    Math.max(12, Math.min(layer.baseFontSizePx * lexiconEntry.visualWeight, maxFittingFontSize, layer.baseFontSizePx * 1.15)).toFixed(2),
-  );
-
   const midSample = sampled.samples[Math.floor(sampled.samples.length / 2)];
   const pivot: Point2D = { x: midSample.x, y: midSample.y };
 
@@ -473,6 +433,8 @@ export function localizeCleanPlateSfxLayer(options: LocalizeCleanPlateSfxOptions
     samples: sampled.samples,
     fontSizePx: effectiveFontSizePx,
     aspectRatio: localeMeta.glyphAspectRatio,
+    widthScale: lexiconEntry.widthScale,
+    strokeWidthPx: layer.strokeWidthPx,
     orientation: lexiconEntry.orientation,
     slantDeg: clampedSlant,
     dx: 0,
@@ -483,12 +445,19 @@ export function localizeCleanPlateSfxLayer(options: LocalizeCleanPlateSfxOptions
   let chosenBounds = computeUnionBounds(chosenGlyphs.map((g) => g.bounds));
   let chosenOffset = { dx: 0, dy: 0 };
   let chosenScale = 1;
-  let chosenOverlaps = countObstacleOverlaps(chosenGlyphs, validObstacles);
+  let chosenOverlaps = countObstacleOverlaps(chosenGlyphs, chosenBounds, validObstacles);
   let chosenContained = rectContainedIn(chosenBounds, layer.safeBox);
   let obstacleAvoidanceApplied = false;
 
-  if (chosenOverlaps > 0 || !chosenContained) {
-    const scales = [1, 0.9, 0.8, 0.7];
+  const initialSelfOverlap = hasSevereSelfOverlap(
+    chosenGlyphs,
+    lexiconEntry.orientation,
+    localeMeta.glyphAspectRatio,
+    lexiconEntry.widthScale,
+  );
+
+  if (chosenOverlaps > 0 || !chosenContained || initialSelfOverlap) {
+    const scales = [1, 0.9, 0.8, 0.7, 0.6];
     const stepDistances = [0, 14, 28, 44, 64, 88, 116, 148];
     const dirs: readonly Point2D[] = [
       { x: midSample.normalX, y: midSample.normalY },
@@ -503,12 +472,14 @@ export function localizeCleanPlateSfxLayer(options: LocalizeCleanPlateSfxOptions
       { x: 0.707, y: 0.707 },
     ];
 
-    let bestDistSq = Number.POSITIVE_INFINITY;
+    let bestCost = Number.POSITIVE_INFINITY;
     let foundClean = false;
 
     for (const scale of scales) {
+      if (effectiveFontSizePx * scale < MIN_READABLE_SFX_FONT_PX) continue;
       for (const dist of stepDistances) {
-        for (const dir of dirs) {
+        const candidateDirs = dist === 0 ? [{ x: 0, y: 0 }] : dirs;
+        for (const dir of candidateDirs) {
           const dx = Number((dir.x * dist).toFixed(2));
           const dy = Number((dir.y * dist).toFixed(2));
           const candidate = buildGlyphPlacements({
@@ -516,6 +487,8 @@ export function localizeCleanPlateSfxLayer(options: LocalizeCleanPlateSfxOptions
             samples: sampled.samples,
             fontSizePx: effectiveFontSizePx,
             aspectRatio: localeMeta.glyphAspectRatio,
+            widthScale: lexiconEntry.widthScale,
+            strokeWidthPx: layer.strokeWidthPx,
             orientation: lexiconEntry.orientation,
             slantDeg: clampedSlant,
             dx,
@@ -525,11 +498,21 @@ export function localizeCleanPlateSfxLayer(options: LocalizeCleanPlateSfxOptions
           });
           const bounds = computeUnionBounds(candidate.map((g) => g.bounds));
           if (!rectContainedIn(bounds, layer.safeBox)) continue;
-          if (countObstacleOverlaps(candidate, validObstacles) > 0) continue;
+          if (countObstacleOverlaps(candidate, bounds, validObstacles) > 0) continue;
+          if (
+            hasSevereSelfOverlap(
+              candidate,
+              lexiconEntry.orientation,
+              localeMeta.glyphAspectRatio,
+              lexiconEntry.widthScale,
+            )
+          ) {
+            continue;
+          }
 
-          const scoreDistSq = dx * dx + dy * dy + (1 - scale) * 4000;
-          if (scoreDistSq < bestDistSq) {
-            bestDistSq = scoreDistSq;
+          const cost = dx * dx + dy * dy + (1 - scale) * 4000;
+          if (cost < bestCost) {
+            bestCost = cost;
             chosenGlyphs = candidate;
             chosenBounds = bounds;
             chosenOffset = { dx, dy };
@@ -540,14 +523,17 @@ export function localizeCleanPlateSfxLayer(options: LocalizeCleanPlateSfxOptions
             foundClean = true;
           }
         }
-        if (foundClean) break;
       }
-      if (foundClean) break;
     }
 
     if (!foundClean) {
       return {
-        ...buildFailResult(targetLocale, layer, "SAFE_BOX_COLLISION_UNRESOLVABLE", "안전 영역 안에서 말풍선과 겹치지 않는 효과음 위치를 찾지 못했습니다."),
+        ...buildFailResult(
+          targetLocale,
+          layer,
+          "SAFE_BOX_COLLISION_UNRESOLVABLE",
+          "안전 영역 안에서 말풍선·글리프와 겹치지 않는 효과음 위치를 찾지 못했습니다.",
+        ),
         localizedText: rawLocalizedText,
         orientation: lexiconEntry.orientation,
         totalArcLengthPx: sampled.totalArcLength,
