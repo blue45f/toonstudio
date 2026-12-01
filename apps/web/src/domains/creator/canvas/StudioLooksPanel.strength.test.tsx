@@ -20,7 +20,7 @@ function renderPanel() {
       onPaste={onPaste}
       onResetAll={onResetAll}
       canPaste
-      favoriteState={{ favorites: [], recent: [] }}
+      favoriteState={{ version: 1, favorites: [], recent: [] }}
       onToggleFavorite={vi.fn()}
     />,
   );
