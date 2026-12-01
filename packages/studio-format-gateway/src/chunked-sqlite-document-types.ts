@@ -755,7 +755,7 @@ export interface ClipVectorContent {
 export type ClipCanvasUnit = "px" | "cm" | "mm" | "inch" | "pica" | "pt" | "q" | "jis-point" | "didot-point";
 
 export interface ClipCanvasInfo {
-  /** `Canvas.MainId`. */
+  /** `Canvas.MainId`. 행이 여럿이면 CSP처럼 `Project.ProjectCanvas`가 가리키는 행이다(21차 개정, R1). */
   readonly id: number;
   /** 단위 코드(0 px, 1 cm, 2 mm, 3 inch, 4 파이카, 5 pt, 6 Q, 7 JIS 포인트, 8 디도 포인트. 16차 개정에서 R1로 확인). 알 수 없는 코드면 null. */
   readonly unit: ClipCanvasUnit | null;
