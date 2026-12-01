@@ -1,11 +1,11 @@
 /**
- * 웹툰 30종 빈출 포즈 카탈로그 · 멀티컷 선화/셀톤/Depth/Normal/ID-Mask 일괄 추출 탭 섹션 UI.
+ * 웹툰 30종 빈출 포즈 카탈로그 · 멀티컷 선화/셀톤/Depth(EXR)/Normal(EXR)/ID-Mask 일괄 추출 탭 섹션 UI.
  *
  * - Calm Atelier 시맨틱 토큰 전용(원시 색상 · 전역 전환 · Web Storage 미사용).
- * - 강제 색상 모드 포커스 · min-h-11 터치 영역 · [word-break:keep-all] · tabular-nums 준수.
+ * - forced-colors 체크/시스템색상 상태 표시 · role="status" 라이브 리전 · min-h-11 준수.
  */
 
-import { Camera, Layers, UserCheck } from "lucide-react";
+import { Camera, Check, Layers, UserCheck } from "lucide-react";
 import { useId, useMemo, useState, type ReactElement } from "react";
 
 import type { AspectRatioPresetId } from "./isotropic-npr-ink-contract";
@@ -20,7 +20,7 @@ const FOCUS_RING =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-canvas";
 const BTN_BASE = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold [word-break:keep-all] transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none ${FOCUS_RING}`;
 const BTN_IDLE = `${BTN_BASE} border-line bg-card text-fg hover:border-line-strong hover:bg-raised`;
-const BTN_ACTIVE = `${BTN_BASE} border-accent bg-accent-soft text-accent`;
+const BTN_ACTIVE = `${BTN_BASE} border-accent bg-accent-soft text-accent forced-colors:border-[Highlight] forced-colors:bg-[Highlight] forced-colors:text-[HighlightText] forced-colors:underline`;
 
 const POSE_CATEGORIES: readonly { readonly id: WebtoonPoseCategoryId; readonly labelKo: string }[] =
   Object.freeze([
@@ -33,11 +33,11 @@ const POSE_CATEGORIES: readonly { readonly id: WebtoonPoseCategoryId; readonly l
 
 const BATCH_PASS_OPTIONS: readonly { readonly id: BatchRenderPassId; readonly labelKo: string }[] =
   Object.freeze([
-    { id: "line-art", labelKo: "등방 선화" },
-    { id: "cel-tone", labelKo: "셀톤 명암" },
-    { id: "depth-linear", labelKo: "선형 Depth" },
-    { id: "normal-view", labelKo: "뷰 Normal" },
-    { id: "object-id-mask", labelKo: "객체 ID-Mask" },
+    { id: "line-art", labelKo: "등방 선화(PNG)" },
+    { id: "cel-tone", labelKo: "셀톤 명암(PNG)" },
+    { id: "depth-linear", labelKo: "선형 Depth(EXR)" },
+    { id: "normal-view", labelKo: "뷰 Normal(EXR)" },
+    { id: "object-id-mask", labelKo: "객체 ID-Mask(PNG)" },
   ]);
 
 export interface PoseAndMultiCutTabSectionProps {
@@ -87,6 +87,7 @@ export function PoseAndMultiCutTabSection(props: PoseAndMultiCutTabSectionProps)
           fileSizeMb: 7.4,
           maxTextureResPx: 2048,
           materialSlots: 5,
+          nonManifoldEdges: 0,
         },
         cutCount,
         aspectPresetId,
@@ -107,7 +108,6 @@ export function PoseAndMultiCutTabSection(props: PoseAndMultiCutTabSectionProps)
 
   return (
     <div className="grid gap-4 lg:grid-cols-2" data-testid="poses-multicut-section">
-      {/* 웹툰 30종 빈출 포즈 카탈로그 */}
       <section className="flex flex-col gap-3 rounded-2xl border border-line bg-panel p-4">
         <header className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -122,35 +122,43 @@ export function PoseAndMultiCutTabSection(props: PoseAndMultiCutTabSectionProps)
         </header>
 
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="웹툰 포즈 장르 분류">
-          {POSE_CATEGORIES.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              aria-pressed={poseCategory === cat.id}
-              onClick={() => {
-                setPoseCategory(cat.id);
-                const first = WEBTOON_ESSENTIAL_30_POSES.find((p) => p.category === cat.id);
-                if (first) setSelectedPoseId(first.id);
-              }}
-              className={poseCategory === cat.id ? BTN_ACTIVE : BTN_IDLE}
-            >
-              {cat.labelKo}
-            </button>
-          ))}
+          {POSE_CATEGORIES.map((cat) => {
+            const active = poseCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setPoseCategory(cat.id);
+                  const first = WEBTOON_ESSENTIAL_30_POSES.find((p) => p.category === cat.id);
+                  if (first) setSelectedPoseId(first.id);
+                }}
+                className={active ? BTN_ACTIVE : BTN_IDLE}
+              >
+                {active && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                {cat.labelKo}
+              </button>
+            );
+          })}
         </div>
 
         <div className="grid grid-cols-2 gap-2">
-          {categoryPoses.map((pose) => (
-            <button
-              key={pose.id}
-              type="button"
-              aria-pressed={activePose?.id === pose.id}
-              onClick={() => setSelectedPoseId(pose.id)}
-              className={activePose?.id === pose.id ? BTN_ACTIVE : BTN_IDLE}
-            >
-              {pose.nameKo}
-            </button>
-          ))}
+          {categoryPoses.map((pose) => {
+            const selected = activePose?.id === pose.id;
+            return (
+              <button
+                key={pose.id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => setSelectedPoseId(pose.id)}
+                className={selected ? BTN_ACTIVE : BTN_IDLE}
+              >
+                {selected && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                {pose.nameKo}
+              </button>
+            );
+          })}
         </div>
 
         {activePose && (
@@ -166,7 +174,6 @@ export function PoseAndMultiCutTabSection(props: PoseAndMultiCutTabSectionProps)
         )}
       </section>
 
-      {/* Stage 4: 1개 씬 → 멀티컷 Depth · Normal · ID-Mask 일괄 추출기 */}
       <section className="flex flex-col gap-3 rounded-2xl border border-line bg-panel p-4">
         <header className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -210,7 +217,11 @@ export function PoseAndMultiCutTabSection(props: PoseAndMultiCutTabSectionProps)
                 onClick={() => togglePass(passOpt.id)}
                 className={active ? BTN_ACTIVE : BTN_IDLE}
               >
-                <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                {active ? (
+                  <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                ) : (
+                  <Layers className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                )}
                 {passOpt.labelKo}
               </button>
             );
@@ -218,17 +229,23 @@ export function PoseAndMultiCutTabSection(props: PoseAndMultiCutTabSectionProps)
         </div>
 
         <div className="rounded-xl border border-line bg-card p-3 text-xs">
-          <p className="font-semibold text-fg [word-break:keep-all]" data-testid="multicut-summary">
+          <p
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            className="font-semibold text-fg [word-break:keep-all]"
+            data-testid="multicut-summary"
+          >
             {batchManifest.summaryKo}
           </p>
           <p className="mt-1 text-fg-2 tabular-nums">
-            예상 VRAM {batchManifest.estimatedVramMb}MB · 화면비 {aspectPresetId} · 선 굵기{" "}
+            예상 VRAM {batchManifest.estimatedVramMb}MB (4× MSAA) · 화면비 {aspectPresetId} · 선 굵기{" "}
             {targetInkPx.toFixed(1)}px
           </p>
           <ul className="mt-2 flex flex-col gap-1 text-[11px] text-fg-3 tabular-nums">
             {batchManifest.cuts.slice(0, 3).map((cut) => (
               <li key={cut.cameraId}>
-                컷 #{String(cut.cutIndex).padStart(2, "0")} ({cut.focalLengthMm}mm) →{" "}
+                컷 #{String(cut.cutIndex).padStart(2, "0")} ({cut.focalLengthMm}mm · FOV {cut.verticalFovDeg}°) →{" "}
                 {cut.outputFiles.slice(0, 3).join(", ")}
                 {cut.outputFiles.length > 3 ? ` 외 ${cut.outputFiles.length - 3}건` : ""}
               </li>

@@ -1,9 +1,10 @@
 /**
  * 웹툰 NPR 5대 셰이딩 프리셋 · Three.js SRGBColorSpace 셀 램프 빌더 · 조명 제거(De-light) PBR 알베도 정규화기.
  *
- * - Three.js 0.184 규격: SRGBColorSpace DataTexture는 RGBAFormat + UnsignedByteType 필수,
- *   .r 채널이 툰 조도 램프 lookup에 사용된다.
- * - 기본 posterize(x, N)의 하이라이트 탈락((N-1)/N) 버그를 수정한 quantizeToneRank 제공.
+ * - P1-13: 해상도 비례 블러 반경(단변의 8%) + O(W·H) 러닝-썸(sliding-window) 분리 블러.
+ * - P1-14: 블랙포인트 보호(smoothstep), 최대 게인 4× 상한, 하이라이트 클립 시 색상 보존 디새츄레이션.
+ * - P1-15: 옵션 유한성(Number.isFinite) 검증, Float32Array 경량 버퍼, 최대 16MP(4096²) 상한, 엄격한 정규화 판정.
+ * - P2-1: 알파 가중 블러 및 alpha===0 텍셀 완전 보존으로 투명 컷아웃 경계 헤일로 차단.
  */
 
 export type WebtoonNprPresetId =
@@ -41,11 +42,15 @@ export interface DelightAlbedoOptions {
   readonly blurRadiusPx?: number;
   readonly highlightRollOff?: number;
   readonly shadowLift?: number;
+  readonly blackPointLuminance?: number;
+  readonly maxGain?: number;
 }
 
 export interface DelightAlbedoResult {
   readonly width: number;
   readonly height: number;
+  readonly appliedBlurRadiusPx: number;
+  readonly opaquePixelCount: number;
   readonly outputRgba: Uint8ClampedArray;
   readonly meanLuminanceBefore: number;
   readonly meanLuminanceAfter: number;
@@ -57,11 +62,24 @@ export interface DelightAlbedoResult {
   readonly neutralizedBakedLighting: boolean;
 }
 
+export const MAX_DELIGHT_PIXEL_COUNT = 4096 * 4096;
+
 const EPSILON = 1e-6;
 
 function roundTo(value: number, digits: number): number {
   const scale = 10 ** digits;
   return Math.round(value * scale) / scale;
+}
+
+function assertFiniteOptional(name: string, value: number | undefined): void {
+  if (value !== undefined && !Number.isFinite(value)) {
+    throw new RangeError(`${name} 옵션은 유한한 숫자여야 합니다(입력: ${String(value)}).`);
+  }
+}
+
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.min(1, Math.max(0, (x - edge0) / Math.max(EPSILON, edge1 - edge0)));
+  return t * t * (3 - 2 * t);
 }
 
 export const WEBTOON_NPR_STYLE_PRESETS: readonly WebtoonNprStylePreset[] = Object.freeze([
@@ -143,7 +161,7 @@ export const WEBTOON_NPR_STYLE_PRESETS: readonly WebtoonNprStylePreset[] = Objec
 ]);
 
 export function linearToSrgbByte(linearValue: number): number {
-  const clamped = Math.min(1, Math.max(0, linearValue));
+  const clamped = Math.min(1, Math.max(0, Number.isFinite(linearValue) ? linearValue : 0));
   const encoded =
     clamped <= 0.0031308
       ? clamped * 12.92
@@ -156,17 +174,17 @@ export function srgbByteToLinear(byteValue: number): number {
   return norm <= 0.04045 ? norm / 12.92 : ((norm + 0.055) / 1.055) ** 2.4;
 }
 
-/**
- * Three.js SRGBColorSpace DataTexture 규격(RGBAFormat + UnsignedByteType)에 맞는
- * 셀 램프 RGBA 바이트 배열을 생성한다. (.r 채널이 툰 조도 lookup에 사용됨)
- */
 export function buildSrgbToonGradientRampBytes(linearStops: readonly number[]): Uint8Array {
   if (linearStops.length === 0) {
     throw new RangeError("linearStops는 최소 1개 이상의 명암 단계를 포함해야 합니다.");
   }
   const bytes = new Uint8Array(linearStops.length * 4);
   for (let i = 0; i < linearStops.length; i += 1) {
-    const srgbByte = linearToSrgbByte(linearStops[i] ?? 1);
+    const raw = linearStops[i];
+    if (raw === undefined || !Number.isFinite(raw)) {
+      throw new RangeError("linearStops의 모든 값은 유한 숫자여야 합니다.");
+    }
+    const srgbByte = linearToSrgbByte(raw);
     const offset = i * 4;
     bytes[offset] = srgbByte;
     bytes[offset + 1] = srgbByte;
@@ -176,88 +194,152 @@ export function buildSrgbToonGradientRampBytes(linearStops: readonly number[]): 
   return bytes;
 }
 
-/**
- * Three.js 기본 posterize(x, steps)의 하이라이트 탈락((N-1)/N 상한) 버그를 수정한 양자화 함수.
- */
 export function quantizeToneRank(value: number, steps: number): number {
-  const safeSteps = Math.max(2, Math.floor(steps));
-  const clamped = Math.min(1, Math.max(0, value));
+  const safeSteps = Math.max(2, Math.floor(Number.isFinite(steps) ? steps : 2));
+  const clamped = Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0));
   const bucket = Math.min(safeSteps - 1, Math.floor(clamped * safeSteps));
   return bucket / (safeSteps - 1);
 }
 
-function computeSeparableBoxBlur(
-  input: Float64Array,
+/**
+ * O(W·H) 알파 가중 분리 러닝-썸(sliding-window) 박스 블러.
+ * 투명(alpha=0) 텍셀은 가중치 0으로 제외하여 컷아웃 경계 헤일로 번짐을 차단한다.
+ */
+function computeAlphaWeightedRunningBlur(
+  lum: Float32Array,
+  alphaWeight: Float32Array,
   width: number,
   height: number,
   radius: number,
-): Float64Array {
-  const temp = new Float64Array(width * height);
-  const out = new Float64Array(width * height);
+): Float32Array {
   const r = Math.max(1, Math.floor(radius));
+  const pixelCount = width * height;
+  const hLum = new Float32Array(pixelCount);
+  const hAlpha = new Float32Array(pixelCount);
 
+  // 가로 패스 (O(W) 슬라이딩 윈도우)
   for (let y = 0; y < height; y += 1) {
     const row = y * width;
+    let sumL = 0;
+    let sumA = 0;
+    const initEnd = Math.min(width - 1, r);
+    for (let x = 0; x <= initEnd; x += 1) {
+      const a = alphaWeight[row + x] ?? 0;
+      sumL += (lum[row + x] ?? 0) * a;
+      sumA += a;
+    }
     for (let x = 0; x < width; x += 1) {
-      let sum = 0;
-      let count = 0;
-      const x0 = Math.max(0, x - r);
-      const x1 = Math.min(width - 1, x + r);
-      for (let kx = x0; kx <= x1; kx += 1) {
-        sum += input[row + kx] ?? 0;
-        count += 1;
+      hLum[row + x] = sumL;
+      hAlpha[row + x] = sumA;
+      const leave = x - r;
+      if (leave >= 0) {
+        const aL = alphaWeight[row + leave] ?? 0;
+        sumL -= (lum[row + leave] ?? 0) * aL;
+        sumA -= aL;
       }
-      temp[row + x] = sum / Math.max(1, count);
+      const enter = x + r + 1;
+      if (enter < width) {
+        const aE = alphaWeight[row + enter] ?? 0;
+        sumL += (lum[row + enter] ?? 0) * aE;
+        sumA += aE;
+      }
     }
   }
 
+  // 세로 패스 (O(H) 슬라이딩 윈도우)
+  const out = new Float32Array(pixelCount);
   for (let x = 0; x < width; x += 1) {
+    let sumL = 0;
+    let sumA = 0;
+    const initEnd = Math.min(height - 1, r);
+    for (let y = 0; y <= initEnd; y += 1) {
+      sumL += hLum[y * width + x] ?? 0;
+      sumA += hAlpha[y * width + x] ?? 0;
+    }
     for (let y = 0; y < height; y += 1) {
-      let sum = 0;
-      let count = 0;
-      const y0 = Math.max(0, y - r);
-      const y1 = Math.min(height - 1, y + r);
-      for (let ky = y0; ky <= y1; ky += 1) {
-        sum += temp[ky * width + x] ?? 0;
-        count += 1;
+      out[y * width + x] = sumA > EPSILON ? sumL / sumA : 0;
+      const leave = y - r;
+      if (leave >= 0) {
+        sumL -= hLum[leave * width + x] ?? 0;
+        sumA -= hAlpha[leave * width + x] ?? 0;
       }
-      out[y * width + x] = sum / Math.max(1, count);
+      const enter = y + r + 1;
+      if (enter < height) {
+        sumL += hLum[enter * width + x] ?? 0;
+        sumA += hAlpha[enter * width + x] ?? 0;
+      }
     }
   }
   return out;
 }
 
-function summarizeLuminance(values: Float64Array): {
-  mean: number;
-  std: number;
-  range: number;
-} {
+/**
+ * 클립 시 색상 틀어짐(hue shift)을 막는 하이라이트 보존 디새츄레이션.
+ */
+function desaturateOnHighlightClip(
+  r: number,
+  g: number,
+  b: number,
+  targetY: number,
+): readonly [number, number, number] {
+  const maxC = Math.max(r, g, b);
+  if (maxC <= 1) {
+    return [Math.max(0, r), Math.max(0, g), Math.max(0, b)];
+  }
+  const y = Math.min(0.99, Math.max(0, targetY));
+  const denom = Math.max(EPSILON, maxC - y);
+  const t = Math.min(1, Math.max(0, (1 - y) / denom));
+  return [
+    Math.min(1, Math.max(0, y + (r - y) * t)),
+    Math.min(1, Math.max(0, y + (g - y) * t)),
+    Math.min(1, Math.max(0, y + (b - y) * t)),
+  ];
+}
+
+function summarizeOpaqueLuminance(
+  values: Float32Array,
+  alphaWeight: Float32Array,
+): { mean: number; std: number; range: number; count: number } {
   let sum = 0;
+  let weightSum = 0;
+  let count = 0;
   let minVal = Number.POSITIVE_INFINITY;
   let maxVal = Number.NEGATIVE_INFINITY;
+
   for (let i = 0; i < values.length; i += 1) {
+    const a = alphaWeight[i] ?? 0;
+    if (a <= 0) continue;
     const v = values[i] ?? 0;
-    sum += v;
+    sum += v * a;
+    weightSum += a;
+    count += 1;
     if (v < minVal) minVal = v;
     if (v > maxVal) maxVal = v;
   }
-  const mean = sum / Math.max(1, values.length);
+
+  if (count === 0 || weightSum <= EPSILON) {
+    return { mean: 0, std: 0, range: 0, count: 0 };
+  }
+  const mean = sum / weightSum;
   let varSum = 0;
   for (let i = 0; i < values.length; i += 1) {
+    const a = alphaWeight[i] ?? 0;
+    if (a <= 0) continue;
     const diff = (values[i] ?? 0) - mean;
-    varSum += diff * diff;
+    varSum += diff * diff * a;
   }
   return {
     mean,
-    std: Math.sqrt(varSum / Math.max(1, values.length)),
+    std: Math.sqrt(varSum / weightSum),
     range: maxVal - minVal,
+    count,
   };
 }
 
 /**
  * 조명 제거(De-light) PBR 알베도 텍스처 정규화기.
- * 구워진 방향성 그림자·과노출 하이라이트의 저주파 휘도 편차를 결정론적으로 평탄화하여
- * 2D 컷 재조명 시 발생하는 이중 그림자 충돌을 제거한다.
+ * - 해상도 비례 블러 반경(단변 8%)으로 국소 알베도 디테일(머리카락·피부·의상)을 유지하면서 저주파 조명장만 평탄화한다.
+ * - 블랙포인트(잉크선·동공)를 보호하고 최대 게인(기본 4×)을 제한해 암부 노이즈 증폭을 차단한다.
  */
 export function delightRgbAlbedos(
   rgba: Uint8ClampedArray | Uint8Array,
@@ -269,62 +351,106 @@ export function delightRgbAlbedos(
     throw new RangeError("width와 height는 양의 정수여야 합니다.");
   }
   const pixelCount = width * height;
+  if (pixelCount > MAX_DELIGHT_PIXEL_COUNT) {
+    throw new RangeError(
+      `텍스처 픽셀 수(${pixelCount})가 안전 상한(${MAX_DELIGHT_PIXEL_COUNT})을 초과했습니다.`,
+    );
+  }
   if (rgba.length !== pixelCount * 4) {
     throw new RangeError(
       `RGBA 버퍼 길이(${rgba.length})가 width*height*4(${pixelCount * 4})와 일치하지 않습니다.`,
     );
   }
 
-  const strength = Math.min(1, Math.max(0, options?.strength ?? 0.85));
-  const highlightRollOff = Math.min(1, Math.max(0, options?.highlightRollOff ?? 0.35));
-  const shadowLift = Math.min(1, Math.max(0, options?.shadowLift ?? 0.25));
-  const blurRadiusPx =
-    options?.blurRadiusPx ?? Math.max(1, Math.min(8, Math.floor(Math.min(width, height) / 3)));
+  assertFiniteOptional("strength", options?.strength);
+  assertFiniteOptional("targetLuminance", options?.targetLuminance);
+  assertFiniteOptional("blurRadiusPx", options?.blurRadiusPx);
+  assertFiniteOptional("highlightRollOff", options?.highlightRollOff);
+  assertFiniteOptional("shadowLift", options?.shadowLift);
+  assertFiniteOptional("blackPointLuminance", options?.blackPointLuminance);
+  assertFiniteOptional("maxGain", options?.maxGain);
 
-  const linearR = new Float64Array(pixelCount);
-  const linearG = new Float64Array(pixelCount);
-  const linearB = new Float64Array(pixelCount);
-  const lumBefore = new Float64Array(pixelCount);
+  const strength = Math.min(1, Math.max(0, options?.strength ?? 0.85));
+  const highlightRollOff = Math.min(1, Math.max(0, options?.highlightRollOff ?? 0.3));
+  const shadowLift = Math.min(1, Math.max(0, options?.shadowLift ?? 0.18));
+  const blackPoint = Math.min(0.1, Math.max(0.005, options?.blackPointLuminance ?? 0.015));
+  const maxGain = Math.min(6, Math.max(1, options?.maxGain ?? 4.0));
+
+  const proportionalDefaultRadius = Math.max(2, Math.round(Math.min(width, height) * 0.08));
+  const blurRadiusPx =
+    options?.blurRadiusPx !== undefined
+      ? Math.max(1, Math.min(Math.max(width, height), Math.floor(options.blurRadiusPx)))
+      : proportionalDefaultRadius;
+
+  // 메모리 절감: Float32Array 3개(휘도 · 알파 가중치 · 블러 조명장)만 할당
+  const lumBefore = new Float32Array(pixelCount);
+  const alphaWeight = new Float32Array(pixelCount);
 
   for (let i = 0; i < pixelCount; i += 1) {
     const o = i * 4;
+    const aByte = rgba[o + 3] ?? 0;
+    alphaWeight[i] = aByte / 255;
+    if (aByte === 0) continue;
     const r = srgbByteToLinear(rgba[o] ?? 0);
     const g = srgbByteToLinear(rgba[o + 1] ?? 0);
     const b = srgbByteToLinear(rgba[o + 2] ?? 0);
-    linearR[i] = r;
-    linearG[i] = g;
-    linearB[i] = b;
     lumBefore[i] = 0.2126 * r + 0.7152 * g + 0.0722 * b;
   }
 
-  const beforeStats = summarizeLuminance(lumBefore);
+  const beforeStats = summarizeOpaqueLuminance(lumBefore, alphaWeight);
   const targetLuminance = Math.min(
     0.85,
-    Math.max(0.18, options?.targetLuminance ?? Math.max(0.32, Math.min(0.62, beforeStats.mean))),
+    Math.max(0.18, options?.targetLuminance ?? Math.max(0.3, Math.min(0.62, beforeStats.mean))),
   );
-  const lowFreqField = computeSeparableBoxBlur(lumBefore, width, height, blurRadiusPx);
+  const lowFreqField = computeAlphaWeightedRunningBlur(
+    lumBefore,
+    alphaWeight,
+    width,
+    height,
+    blurRadiusPx,
+  );
 
   const outputRgba = new Uint8ClampedArray(pixelCount * 4);
-  const lumAfter = new Float64Array(pixelCount);
+  const lumAfter = new Float32Array(pixelCount);
 
   for (let i = 0; i < pixelCount; i += 1) {
     const o = i * 4;
-    const y = lumBefore[i] ?? 0;
-    const lowY = Math.max(0.03, lowFreqField[i] ?? targetLuminance);
-
-    const highPassY = y * (targetLuminance / lowY);
-    let balancedY = y * (1 - strength) + highPassY * strength;
-    if (balancedY < targetLuminance) {
-      balancedY += (targetLuminance - balancedY) * shadowLift * strength;
-    } else if (balancedY > targetLuminance) {
-      balancedY -= (balancedY - targetLuminance) * highlightRollOff * strength;
+    const aByte = rgba[o + 3] ?? 0;
+    if (aByte === 0) {
+      outputRgba[o] = rgba[o] ?? 0;
+      outputRgba[o + 1] = rgba[o + 1] ?? 0;
+      outputRgba[o + 2] = rgba[o + 2] ?? 0;
+      outputRgba[o + 3] = 0;
+      continue;
     }
-    balancedY = Math.min(0.98, Math.max(0.02, balancedY));
 
-    const gain = y > EPSILON ? balancedY / y : 1;
-    const rOut = y > EPSILON ? Math.min(1, Math.max(0, (linearR[i] ?? 0) * gain)) : balancedY;
-    const gOut = y > EPSILON ? Math.min(1, Math.max(0, (linearG[i] ?? 0) * gain)) : balancedY;
-    const bOut = y > EPSILON ? Math.min(1, Math.max(0, (linearB[i] ?? 0) * gain)) : balancedY;
+    const rLin = srgbByteToLinear(rgba[o] ?? 0);
+    const gLin = srgbByteToLinear(rgba[o + 1] ?? 0);
+    const bLin = srgbByteToLinear(rgba[o + 2] ?? 0);
+    const y = lumBefore[i] ?? 0;
+
+    // 블랙포인트 보호: 순수 검은 잉크선·동공(y <= blackPoint)은 회색으로 들뜨지 않도록 보존
+    const blackProtectionWeight = smoothstep(blackPoint, blackPoint * 4, y);
+    const effStrength = strength * blackProtectionWeight;
+
+    const lowY = Math.max(blackPoint * 2, lowFreqField[i] ?? targetLuminance);
+    const highPassY = y * (targetLuminance / lowY);
+    let balancedY = y * (1 - effStrength) + highPassY * effStrength;
+    if (balancedY < targetLuminance) {
+      balancedY += (targetLuminance - balancedY) * shadowLift * effStrength;
+    } else if (balancedY > targetLuminance) {
+      balancedY -= (balancedY - targetLuminance) * highlightRollOff * effStrength;
+    }
+    balancedY = Math.min(0.98, Math.max(0, balancedY));
+
+    const rawGain = y > EPSILON ? balancedY / y : 1;
+    const clampedGain = Math.min(maxGain, Math.max(1 / maxGain, rawGain));
+    const [rOut, gOut, bOut] = desaturateOnHighlightClip(
+      rLin * clampedGain,
+      gLin * clampedGain,
+      bLin * clampedGain,
+      balancedY,
+    );
 
     const rByte = linearToSrgbByte(rOut);
     const gByte = linearToSrgbByte(gOut);
@@ -333,7 +459,7 @@ export function delightRgbAlbedos(
     outputRgba[o] = rByte;
     outputRgba[o + 1] = gByte;
     outputRgba[o + 2] = bByte;
-    outputRgba[o + 3] = rgba[o + 3] ?? 255;
+    outputRgba[o + 3] = aByte;
 
     lumAfter[i] =
       0.2126 * srgbByteToLinear(rByte) +
@@ -341,15 +467,23 @@ export function delightRgbAlbedos(
       0.0722 * srgbByteToLinear(bByte);
   }
 
-  const afterStats = summarizeLuminance(lumAfter);
+  const afterStats = summarizeOpaqueLuminance(lumAfter, alphaWeight);
   const varianceReductionRatio =
     beforeStats.std > EPSILON
       ? roundTo(Math.max(0, 1 - afterStats.std / beforeStats.std), 4)
       : 0;
+  const neutralizedBakedLighting =
+    beforeStats.count > 0 &&
+    afterStats.mean > 0.01 &&
+    (beforeStats.std <= 0.02
+      ? afterStats.std <= beforeStats.std + 0.005
+      : afterStats.std < beforeStats.std * 0.95);
 
   return {
     width,
     height,
+    appliedBlurRadiusPx: blurRadiusPx,
+    opaquePixelCount: beforeStats.count,
     outputRgba,
     meanLuminanceBefore: roundTo(beforeStats.mean, 4),
     meanLuminanceAfter: roundTo(afterStats.mean, 4),
@@ -358,6 +492,6 @@ export function delightRgbAlbedos(
     dynamicRangeBefore: roundTo(beforeStats.range, 4),
     dynamicRangeAfter: roundTo(afterStats.range, 4),
     varianceReductionRatio,
-    neutralizedBakedLighting: afterStats.std < beforeStats.std || beforeStats.std <= 0.02,
+    neutralizedBakedLighting,
   };
 }

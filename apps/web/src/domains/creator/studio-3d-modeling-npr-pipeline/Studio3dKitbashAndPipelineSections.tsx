@@ -1,13 +1,14 @@
 /**
  * 3D 형태 편집·부품 조립 BOM · 4단계 3D 에셋 파이프라인 탭 섹션 UI.
  *
- * - Calm Atelier 시맨틱 토큰 전용(원시 색상 · 전역 전환 · Web Storage 미사용).
- * - 강제 색상 모드 포커스 · min-h-11 터치 영역 · [word-break:keep-all] · tabular-nums 준수.
+ * - P2-4: 창문·아치 뚫기와 모서리 다듬기(2단)를 독립·동시 합성하도록 수정.
+ * - P2-15/17/18: forced-colors 체크/시스템색상 표시, role="status" 라이브 리전, WCAG 2.5.3 Label-in-Name 준수.
  */
 
 import {
   AlertTriangle,
   Box,
+  Check,
   CheckCircle2,
   Cpu,
   Plus,
@@ -45,8 +46,8 @@ const FOCUS_RING =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-canvas";
 const BTN_BASE = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold [word-break:keep-all] transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none ${FOCUS_RING}`;
 const BTN_IDLE = `${BTN_BASE} border-line bg-card text-fg hover:border-line-strong hover:bg-raised`;
-const BTN_ACTIVE = `${BTN_BASE} border-accent bg-accent-soft text-accent`;
-const BTN_SOLID = `${BTN_BASE} border-accent bg-accent text-on-accent hover:opacity-95`;
+const BTN_ACTIVE = `${BTN_BASE} border-accent bg-accent-soft text-accent forced-colors:border-[Highlight] forced-colors:bg-[Highlight] forced-colors:text-[HighlightText] forced-colors:underline`;
+const BTN_SOLID = `${BTN_BASE} border-accent bg-accent text-on-accent hover:opacity-95 forced-colors:border-[Highlight]`;
 
 const GENRE_FILTERS: readonly { readonly id: KitbashGenreId; readonly labelKo: string }[] =
   Object.freeze([
@@ -80,10 +81,12 @@ export function KitbashEditorTabSection(props: KitbashEditorTabSectionProps): Re
     const ops: Parametric3dOperation[] = [
       { kind: "sketch-extrude", labelKo: "평면 벽체 돌출", profile: "rect", widthM: 2.6, depthM: 0.36, heightM: 3.2 },
     ];
+    // P2-4: 창문 뚫기와 모서리 다듬기를 독립적으로 동시에 합성
+    if (enableBevel) {
+      ops.push({ kind: "edge-bevel", labelKo: "모서리 2단 마이크로 베벨", segments: 2, bevelWidthM: 0.04 });
+    }
     if (enableCutout) {
       ops.push({ kind: "boolean-difference", labelKo: "창문 개구부 뚫기", openingWidthM: 1.4, openingHeightM: 1.85, sillHeightM: 0.75 });
-    } else if (enableBevel) {
-      ops.push({ kind: "edge-bevel", labelKo: "모서리 2단 마이크로 베벨", segments: 2, bevelWidthM: 0.04 });
     }
     if (arrayCount > 1) {
       ops.push({ kind: "linear-array", labelKo: `모듈 ${arrayCount}열 선형 배열`, axis: "x", count: arrayCount, spacingM: 3.0 });
@@ -115,7 +118,6 @@ export function KitbashEditorTabSection(props: KitbashEditorTabSectionProps): Re
 
   return (
     <div className="grid gap-4 lg:grid-cols-2" data-testid="kitbash-editor-section">
-      {/* 좌측: 3D 형태 편집 연산 그래프 & 다양체 0결함 게이트 */}
       <section className="flex flex-col gap-3 rounded-2xl border border-line bg-panel p-4">
         <header className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -123,6 +125,9 @@ export function KitbashEditorTabSection(props: KitbashEditorTabSectionProps): Re
             <h3 className="text-sm font-bold text-fg [word-break:keep-all]">3D 형태 편집기 연산 그래프</h3>
           </div>
           <span
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
             data-testid="manifold-gate-badge"
             className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums ${
               activeManifold.passed ? "border-good bg-good-soft text-good" : "border-bad bg-bad-soft text-bad"
@@ -139,15 +144,19 @@ export function KitbashEditorTabSection(props: KitbashEditorTabSectionProps): Re
 
         <div className="grid grid-cols-2 gap-2">
           <button type="button" aria-pressed={enableCutout} onClick={() => setEnableCutout((v) => !v)} className={enableCutout ? BTN_ACTIVE : BTN_IDLE}>
+            {enableCutout && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
             창문·아치 뚫기 {enableCutout ? "켜짐" : "꺼짐"}
           </button>
           <button type="button" aria-pressed={enableBevel} onClick={() => setEnableBevel((v) => !v)} className={enableBevel ? BTN_ACTIVE : BTN_IDLE}>
+            {enableBevel && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
             모서리 다듬기(2단) {enableBevel ? "켜짐" : "꺼짐"}
           </button>
           <button type="button" aria-pressed={enableMirror} onClick={() => setEnableMirror((v) => !v)} className={enableMirror ? BTN_ACTIVE : BTN_IDLE}>
+            {enableMirror && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
             좌우 대칭 복제 {enableMirror ? "켜짐" : "꺼짐"}
           </button>
           <button type="button" aria-pressed={simulateOpenEdgeDefect} onClick={() => setSimulateOpenEdgeDefect((v) => !v)} className={simulateOpenEdgeDefect ? BTN_ACTIVE : BTN_IDLE}>
+            {simulateOpenEdgeDefect && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
             결함 차단 점검 {simulateOpenEdgeDefect ? "시뮬레이션" : "정상"}
           </button>
         </div>
@@ -170,11 +179,11 @@ export function KitbashEditorTabSection(props: KitbashEditorTabSectionProps): Re
         </div>
 
         <dl className="grid grid-cols-2 gap-2 rounded-xl border border-line bg-card p-3 text-xs sm:grid-cols-3">
-          <div><dt className="text-fg-3">비다양체 엣지</dt><dd className="font-bold tabular-nums text-fg">{activeManifold.nonManifoldEdgeCount}건</dd></div>
+          <div><dt className="text-fg-3">비다양체 · 보우타이</dt><dd className="font-bold tabular-nums text-fg">{activeManifold.nonManifoldEdgeCount} / {activeManifold.bowtieVertexCount}</dd></div>
           <div><dt className="text-fg-3">느슨한 정점 · 와이어</dt><dd className="font-bold tabular-nums text-fg">{activeManifold.looseVertexCount} / {activeManifold.wireEdgeCount}</dd></div>
-          <div><dt className="text-fg-3">영면적 삼각형</dt><dd className="font-bold tabular-nums text-fg">{activeManifold.zeroAreaTriangleCount}건</dd></div>
+          <div><dt className="text-fg-3">영면적 · 반전 셸</dt><dd className="font-bold tabular-nums text-fg">{activeManifold.zeroAreaTriangleCount} / {activeManifold.invertedShellCount}</dd></div>
           <div><dt className="text-fg-3">실측 치수(m)</dt><dd className="font-bold tabular-nums text-fg">{evaluated.dimensionsM[0]}×{evaluated.dimensionsM[1]}×{evaluated.dimensionsM[2]}</dd></div>
-          <div><dt className="text-fg-3">삼각형 · 정점</dt><dd className="font-bold tabular-nums text-fg">{activeManifold.triangleCount} / {activeManifold.vertexCount}</dd></div>
+          <div><dt className="text-fg-3">삼각형 · 정점</dt><dd className="font-bold tabular-nums text-fg" data-testid="manifold-tri-vert-count">{activeManifold.triangleCount} / {activeManifold.vertexCount}</dd></div>
           <div><dt className="text-fg-3">바닥 Z=0 접지</dt><dd className="font-bold tabular-nums text-fg">{activeManifold.floorGroundedZ0 ? "Z=0.000m" : `Z=${activeManifold.minZ}m`}</dd></div>
         </dl>
 
@@ -187,7 +196,6 @@ export function KitbashEditorTabSection(props: KitbashEditorTabSectionProps): Re
         )}
       </section>
 
-      {/* 우측: 저작권 클린 부품 카탈로그 & 자동 Rights BOM 증명서 */}
       <section className="flex flex-col gap-3 rounded-2xl border border-line bg-panel p-4">
         <header className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -200,16 +208,21 @@ export function KitbashEditorTabSection(props: KitbashEditorTabSectionProps): Re
         </header>
 
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="웹툰 장르별 부품 분류">
-          {GENRE_FILTERS.map((item) => (
-            <button key={item.id} type="button" aria-pressed={genre === item.id} onClick={() => setGenre(item.id)} className={genre === item.id ? BTN_ACTIVE : BTN_IDLE}>
-              {item.labelKo}
-            </button>
-          ))}
+          {GENRE_FILTERS.map((item) => {
+            const selected = genre === item.id;
+            return (
+              <button key={item.id} type="button" aria-pressed={selected} onClick={() => setGenre(item.id)} className={selected ? BTN_ACTIVE : BTN_IDLE}>
+                {selected && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                {item.labelKo}
+              </button>
+            );
+          })}
         </div>
 
         <ul className="flex max-h-56 flex-col gap-2 overflow-y-auto overscroll-contain pr-1">
           {genreParts.map((part) => {
-            const countInBom = bomEntries.find((e) => e.part.id === part.id)?.quantity ?? 0;
+            const countInBom = bomEntries.find((e) => (e.partId ?? e.part?.id) === part.id)?.quantity ?? 0;
+            const visibleBtnText = countInBom > 0 ? `${countInBom}개 추가` : "추가";
             return (
               <li key={part.id} className="flex items-center justify-between gap-2 rounded-xl border border-line bg-card p-3">
                 <div className="min-w-0 flex-1">
@@ -229,9 +242,14 @@ export function KitbashEditorTabSection(props: KitbashEditorTabSectionProps): Re
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   )}
-                  <button type="button" aria-label={`${part.nameKo} BOM에 추가`} onClick={() => onAddPart(part.id)} className={BTN_SOLID}>
+                  <button
+                    type="button"
+                    aria-label={`${part.nameKo} BOM ${visibleBtnText}`}
+                    onClick={() => onAddPart(part.id)}
+                    className={BTN_SOLID}
+                  >
                     <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span className="tabular-nums">{countInBom > 0 ? `${countInBom}개` : "추가"}</span>
+                    <span className="tabular-nums">{visibleBtnText}</span>
                   </button>
                 </div>
               </li>
@@ -250,13 +268,19 @@ export function KitbashEditorTabSection(props: KitbashEditorTabSectionProps): Re
               className={`min-h-11 w-48 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg ${FOCUS_RING}`}
             />
           </div>
-          <p className="font-medium text-fg [word-break:keep-all]" data-testid="bom-certificate-summary">
+          <p
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            className="font-medium text-fg [word-break:keep-all]"
+            data-testid="bom-certificate-summary"
+          >
             {bomCert.summaryKo}
           </p>
           <div className="flex flex-wrap gap-2 text-[11px] tabular-nums text-fg-2">
             <span>총 삼각형 {bomCert.totalTriangles.toLocaleString("ko-KR")}</span>
             <span>· 인간/CC0 {Math.round(bomCert.humanCleanRatio * 100)}%</span>
-            <span>· 다이제스트 {bomCert.integrityDigest}</span>
+            <span>· {bomCert.integrityDigest.slice(0, 23)}…</span>
           </div>
         </div>
       </section>
@@ -317,7 +341,6 @@ export function AssetPipelineTabSection(props: AssetPipelineTabSectionProps): Re
 
   return (
     <div className="grid gap-4 lg:grid-cols-2" data-testid="asset-pipeline-section">
-      {/* Stage 1 + Stage 2 */}
       <section className="flex flex-col gap-3 rounded-2xl border border-line bg-panel p-4">
         <header className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -327,6 +350,9 @@ export function AssetPipelineTabSection(props: AssetPipelineTabSectionProps): Re
             </h3>
           </div>
           <span
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
             data-testid="pipeline-stage1-status"
             className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
               plan.stage1.status === "fail-closed"
@@ -342,25 +368,33 @@ export function AssetPipelineTabSection(props: AssetPipelineTabSectionProps): Re
 
         <div className="flex flex-wrap gap-2">
           <button type="button" aria-pressed={assetKind === "character"} onClick={() => setAssetKind("character")} className={assetKind === "character" ? BTN_ACTIVE : BTN_IDLE}>
+            {assetKind === "character" && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
             3D 캐릭터 스튜디오
           </button>
           <button type="button" aria-pressed={assetKind === "background-prop"} onClick={() => setAssetKind("background-prop")} className={assetKind === "background-prop" ? BTN_ACTIVE : BTN_IDLE}>
+            {assetKind === "background-prop" && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
             3D 배경·소품 제작실
           </button>
           <button type="button" aria-pressed={!cloudCreditsAvailable} onClick={() => setCloudCreditsAvailable((v) => !v)} className={!cloudCreditsAvailable ? BTN_ACTIVE : BTN_IDLE}>
+            {!cloudCreditsAvailable && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
             클라우드 크레딧 {cloudCreditsAvailable ? "정상" : "0원 시뮬레이션"}
           </button>
         </div>
 
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="3D 생성 공급자 선택">
           <button type="button" aria-pressed={selectionMode === "auto"} onClick={() => setSelectionMode("auto")} className={selectionMode === "auto" ? BTN_ACTIVE : BTN_IDLE}>
+            {selectionMode === "auto" && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
             자동 최적화
           </button>
-          {DEFAULT_3D_PROVIDER_ADAPTERS.map((adapter) => (
-            <button key={adapter.providerId} type="button" aria-pressed={selectionMode === adapter.providerId} onClick={() => setSelectionMode(adapter.providerId)} className={selectionMode === adapter.providerId ? BTN_ACTIVE : BTN_IDLE}>
-              {adapter.displayNameKo}
-            </button>
-          ))}
+          {DEFAULT_3D_PROVIDER_ADAPTERS.map((adapter) => {
+            const active = selectionMode === adapter.providerId;
+            return (
+              <button key={adapter.providerId} type="button" aria-pressed={active} onClick={() => setSelectionMode(adapter.providerId)} className={active ? BTN_ACTIVE : BTN_IDLE}>
+                {active && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                {adapter.displayNameKo}
+              </button>
+            );
+          })}
         </div>
 
         <div className="grid gap-3 rounded-xl border border-line bg-card p-3 sm:grid-cols-2">
@@ -393,7 +427,6 @@ export function AssetPipelineTabSection(props: AssetPipelineTabSectionProps): Re
         </div>
       </section>
 
-      {/* Stage 3: GLB 품질 예산 게이트 */}
       <section className="flex flex-col gap-3 rounded-2xl border border-line bg-panel p-4">
         <header className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -401,6 +434,9 @@ export function AssetPipelineTabSection(props: AssetPipelineTabSectionProps): Re
             <h3 className="text-sm font-bold text-fg [word-break:keep-all]">Stage 3: GLB 품질 예산 게이트</h3>
           </div>
           <span
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
             data-testid="glbforge-status-badge"
             className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
               plan.stage3.passed ? "border-good bg-good-soft text-good" : "border-warn bg-warning-soft text-warn"
@@ -411,12 +447,17 @@ export function AssetPipelineTabSection(props: AssetPipelineTabSectionProps): Re
         </header>
 
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="GLB 품질 예산 프로필">
-          {(Object.keys(GLBFORGE_QUALITY_PROFILES) as GlbForgeProfileId[]).map((pid) => (
-            <button key={pid} type="button" aria-pressed={glbProfileId === pid} onClick={() => setGlbProfileId(pid)} className={glbProfileId === pid ? BTN_ACTIVE : BTN_IDLE}>
-              {pid}
-            </button>
-          ))}
+          {(Object.keys(GLBFORGE_QUALITY_PROFILES) as GlbForgeProfileId[]).map((pid) => {
+            const selected = glbProfileId === pid;
+            return (
+              <button key={pid} type="button" aria-pressed={selected} onClick={() => setGlbProfileId(pid)} className={selected ? BTN_ACTIVE : BTN_IDLE}>
+                {selected && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                {pid}
+              </button>
+            );
+          })}
           <button type="button" aria-pressed={heavyAssetSimulation} onClick={() => setHeavyAssetSimulation((v) => !v)} className={heavyAssetSimulation ? BTN_ACTIVE : BTN_IDLE}>
+            {heavyAssetSimulation && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
             {heavyAssetSimulation ? "고용량 초과 시뮬레이션 중" : "고용량 초과 점검"}
           </button>
         </div>

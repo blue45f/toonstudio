@@ -3,10 +3,13 @@
  */
 
 export {
+  MAX_DELIGHT_PIXEL_COUNT,
   VIEWPORT_ASPECT_PRESETS,
   WEBTOON_NPR_STYLE_PRESETS,
   buildSrgbToonGradientRampBytes,
   computeIsotropicOutlineContract,
+  computeMtoonOutlineWidthFactor,
+  createViewportOutlineSyncController,
   delightRgbAlbedos,
   linearToSrgbByte,
   quantizeToneRank,
@@ -20,9 +23,11 @@ export {
   type IsotropicOutlineContractResult,
   type IsotropicTslPipelineContract,
   type MToonOutlineWidthModeValue,
+  type MToonRuntimeConvention,
   type OutlineAngleMeasurement,
   type UnifyVrmMtoonOutlineOptions,
   type UnifyVrmMtoonOutlineResult,
+  type ViewportOutlineSyncController,
   type VrmMtoonLikeMaterial,
   type VrmSceneNodeLike,
   type WebtoonNprPresetId,
@@ -30,9 +35,11 @@ export {
 } from "./isotropic-npr-ink-contract";
 
 export {
+  ALLOWED_COMMERCIAL_LICENSES,
   CLEAN_HUMAN_KITBASH_CATALOG,
   buildKitbashRightsBomCertificate,
   evaluateParametricOperationGraph,
+  sha256Hex,
   validateManifoldMeshTopology,
   type IndexedMesh3d,
   type KitbashBomEntryInput,
@@ -44,6 +51,7 @@ export {
   type Parametric3dOperation,
   type ParametricGraphEvaluationResult,
   type TriangleIndices,
+  type Vec2Tuple,
   type Vec3Tuple,
 } from "./parametric-3d-kitbash-editor";
 
@@ -55,6 +63,8 @@ export {
   buildMultiCutBatchExtractionManifest,
   buildPartSegmentationManifest,
   evaluateGlbForgeBudget,
+  isManifestFreeOfSecrets,
+  normalize3dProviderId,
   planAndEvaluate3dAssetPipeline,
   type Asset3dProviderId,
   type AssetKind,
@@ -65,9 +75,11 @@ export {
   type GlbForgePrescription,
   type GlbForgeProfileId,
   type GlbForgeQualityProfile,
+  type Legacy3dAdapterAlias,
   type MultiCutBatchExtractionInput,
   type MultiCutBatchExtractionManifest,
   type MultiCutFrustumManifestItem,
+  type Neutral3dProviderId,
   type Pipeline3dPlanInput,
   type Pipeline3dPlanResult,
   type ProviderAdapterCapability,
