@@ -708,13 +708,13 @@ describe("readClipLayerRows: 값과 진단", () => {
     ]);
     expect(warnings.toArray().map((issue) => [issue.code, issue.message])).toEqual([
       ["clip-layer-value-invalid", "Layer 정수 열의 값이 안전 정수가 아니라 기본값으로 읽었다: LayerOpacity 2개, LayerOffsetX 1개"],
-      ["clip-layer-visibility-missing", "LayerVisibility가 없거나 NULL인 레이어 2개를 보임으로 읽었다(S1 02는 참/거짓 열의 NULL을 0으로 적었지만 이 열은 비트 필드라 따르지 않았다)"],
+      ["clip-layer-visibility-missing", "LayerVisibility가 없거나 NULL인 레이어 2개를 보임으로 읽었다(CSP도 NULL이면 레이어의 기본값 1을 둔다. 열이 없을 때는 확인하지 못했다)"],
     ]);
 
     const noColumn = fakeContext({ Layer: { columns: columns.filter((name) => name !== "LayerVisibility"), rows: [row({ MainId: 2 }), row({ MainId: 3 })] } });
     await readClipLayerRows(noColumn.ctx, 1);
     expect(noColumn.warnings.toArray().map((issue) => issue.message)).toEqual([
-      "LayerVisibility가 없거나 NULL인 레이어 2개를 보임으로 읽었다(S1 02는 참/거짓 열의 NULL을 0으로 적었지만 이 열은 비트 필드라 따르지 않았다)",
+      "LayerVisibility가 없거나 NULL인 레이어 2개를 보임으로 읽었다(CSP도 NULL이면 레이어의 기본값 1을 둔다. 열이 없을 때는 확인하지 못했다)",
     ]);
   });
 
