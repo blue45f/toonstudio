@@ -22,6 +22,7 @@ import type {
   NormalizedStudioBrushColorDynamicsSettings,
   NormalizedStudioBrushGrainSettings,
   StudioBrushColorDynamicsSettings,
+  StudioBrushDabColorShift,
   StudioBrushGrainSettings,
 } from "./studio-brush-material-dynamics";
 import type {
@@ -729,10 +730,10 @@ export interface StudioDynamicBrushDab {
   scatter: number;
   angle: number;
   roundness: number;
-  /** CSP sub-colour mix weight 0..1 toward the brush's second colour. */
+  /** Mix weight 0..1 toward the brush's second colour (CSP sub colour, Procreate colour pressure/tilt). */
   subColorMix?: number;
-  /** CSP per-stroke HSV shift [hue °, saturation, value]. */
-  strokeColorShift?: readonly [number, number, number];
+  /** CSP per-stroke HSV shift plus the Procreate pen-input hue/saturation/lightness shift. */
+  strokeColorShift?: StudioBrushDabColorShift;
   /** Optional active CSP pattern brush motif identifier. */
   patternMotifId?: string;
   /** Optional dip-pen twin-rail split gap (px) and active flag. */

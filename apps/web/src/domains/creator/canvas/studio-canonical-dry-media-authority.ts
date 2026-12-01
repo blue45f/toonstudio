@@ -94,12 +94,16 @@ export function studioCanonicalDryMediaDynamicsIneligibilityReason(
   if ((settings?.tipLayers?.length ?? 0) > 0 || settings?.dualBrush?.enabled === true) {
     return "unsupported-multi-tip";
   }
-  const color = settings?.colorDynamics;
+  const color = settings?.colorDynamics, cspColor = settings?.cspBrushExtensions?.strokeColorAndScale;
+  // Per-dab colour (pen-input colour, CSP sub colour/per-stroke shift) stays on the document renderer.
   if ((color?.foregroundBackgroundMix ?? 0) !== 0
     || (color?.foregroundBackgroundJitter ?? 0) !== 0
     || (color?.hueJitter ?? 0) !== 0
     || (color?.saturationJitter ?? 0) !== 0
-    || (color?.valueJitter ?? 0) !== 0) return "unsupported-color-dynamics";
+    || (color?.valueJitter ?? 0) !== 0
+    || color?.inputColor
+    || cspColor?.perStrokeColorJitter
+    || (cspColor && cspColor.subColorMixSource !== "off" && cspColor.subColorMaxMix > 0)) return "unsupported-color-dynamics";
   return settings?.grain?.source ? "unsupported-grain-source" : null;
 }
 
