@@ -13,7 +13,10 @@ import * as persistence from "./home-demo-persistence";
 import {
   clearHomeDemoStrokes,
   COMPANION_DEVICES_ROUTE,
+  CREATOR_ENGINE_BENEFIT_CARDS,
+  ENGINEERING_GUIDES_ROUTE,
   HONEST_COMPARE_ROUTE,
+  INFRASTRUCTURE_ARCHITECTURE_ROUTE,
   isValidSketchStroke,
   loadHomeDemoStrokes,
   MAX_DEMO_STROKES,
@@ -39,7 +42,9 @@ const SOURCE_FILES = [
   "apps/web/src/domains/marketing/home-identity-proof/home-identity-proof.css",
 ] as const;
 
-const FORBIDDEN_FRONT_DOOR_COPY = /운영비\s*0원|105개\s*엔진|WASM64|\bOPFS\b|\bWAL\b/u;
+const FORBIDDEN_FRONT_DOOR_COPY = /무상\s*인프라|운영비\s*0원|105개\s*엔진|WASM64|\bOPFS\b|\bWAL\b/u;
+const FORBIDDEN_COMPETITOR_COPY =
+  /\b(?:nanobanana|shaper|procreate|figma|photoshop|clip[-\s]?studio|canva|notion|plotr|creco)\b|포토샵|노션/iu;
 const initialLang = useI18n.getState().lang;
 
 function stubMockCanvasContext() {
@@ -334,8 +339,31 @@ describe("Demo 3 접근성(P2-6) · 정직 비교·보조 기기(P1-2/P2-7) · �
     expect(document.body.textContent).not.toMatch(FORBIDDEN_FRONT_DOOR_COPY);
     expect(screen.getByRole("link", { name: "가입 없이 바로 그려보기" }).getAttribute("href")).toBe(TRY_STUDIO_ROUTE);
     expect(screen.getByRole("link", { name: "경쟁 도구 7종 정직 비교표 보기" }).getAttribute("href")).toBe(HONEST_COMPARE_ROUTE);
-    expect(screen.getByRole("link", { name: "내 기기·환경 호환성 확인" }).getAttribute("href")).toBe(COMPANION_DEVICES_ROUTE);
+    expect(COMPANION_DEVICES_ROUTE).toBe("/devices");
+    expect(screen.getByRole("link", { name: "내 기기·환경 호환성 확인" }).getAttribute("href")).toBe("/devices");
     expect(document.querySelector("section.hip-devices")?.getAttribute("aria-labelledby")).toBe("home-companion-devices-title");
+
+    // 3대 창작자 체감 혜택 카드 및 하단 1클릭 진입 링크 검증
+    const showcase = document.querySelector<HTMLElement>("[data-engine-value-showcase]");
+    if (!showcase) throw new Error("홈 3대 창작자 혜택 카드 섹션이 필요합니다.");
+    expect(CREATOR_ENGINE_BENEFIT_CARDS).toHaveLength(3);
+    expect(showcase.querySelectorAll("[data-engine-benefit-card]")).toHaveLength(3);
+    expect(showcase.textContent).toContain("내 집 PC를 나만의 4K 원격 렌더 팜으로");
+    expect(showcase.textContent).toContain("인터넷이 끊겨도 0.2초 즉시 저장·복구");
+    expect(showcase.textContent).toContain("창작자 원고 주권 · 온디바이스 저작권 증명");
+    expect(showcase.textContent).toContain("C2PA 원본 증명");
+    expect(showcase.textContent).not.toMatch(FORBIDDEN_FRONT_DOOR_COPY);
+    expect(showcase.textContent).not.toMatch(FORBIDDEN_COMPETITOR_COPY);
+
+    expect(within(showcase).getByRole("link", { name: "분산 아키텍처·인프라 구성도 보기" }).getAttribute("href")).toBe(
+      INFRASTRUCTURE_ARCHITECTURE_ROUTE,
+    );
+    expect(within(showcase).getByRole("link", { name: "보조 디바이스 연결 가이드" }).getAttribute("href")).toBe(
+      "/devices",
+    );
+    expect(within(showcase).getByRole("link", { name: "기술 매뉴얼 전체 보기" }).getAttribute("href")).toBe(
+      ENGINEERING_GUIDES_ROUTE,
+    );
 
     // 영어 모드에서 한글이 남지 않는다.
     cleanup();
@@ -369,5 +397,8 @@ describe("Demo 3 접근성(P2-6) · 정직 비교·보조 기기(P1-2/P2-7) · �
     expect(css).toContain("touch-action: none");
     expect(css).toContain("user-select: none");
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toContain("@media (forced-colors: active)");
+    expect(css).toContain(".hip-engine-frame");
+    expect(css).toContain(".hip-engine-card");
   });
 });

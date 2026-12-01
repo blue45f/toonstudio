@@ -44,10 +44,30 @@ export interface CompanionHardwareItem {
   readonly detail: BilingualCopy;
 }
 
+export interface CreatorEngineBenefitCard {
+  readonly id: "home-gpu-farm" | "offline-instant-save" | "manuscript-sovereignty";
+  readonly badge: BilingualCopy;
+  readonly title: BilingualCopy;
+  readonly detail: BilingualCopy;
+  readonly highlight: BilingualCopy;
+}
+
+export interface CreatorEngineQuickLink {
+  readonly id: "infrastructure" | "devices" | "guides";
+  readonly href:
+    | typeof INFRASTRUCTURE_ARCHITECTURE_ROUTE
+    | typeof COMPANION_DEVICES_ROUTE
+    | typeof ENGINEERING_GUIDES_ROUTE;
+  readonly label: BilingualCopy;
+  readonly primary?: boolean;
+}
+
 /** 실제 등록된 공개·스튜디오 경로 정본(marketing-destinations.test 검증 대상). */
 export const HONEST_COMPARE_ROUTE = "/about/compare" as const;
 export const TRY_STUDIO_ROUTE = "/studio" as const;
-export const COMPANION_DEVICES_ROUTE = "/studio/environment" as const;
+export const COMPANION_DEVICES_ROUTE = "/devices" as const;
+export const INFRASTRUCTURE_ARCHITECTURE_ROUTE = "/about/technology/infrastructure" as const;
+export const ENGINEERING_GUIDES_ROUTE = "/about/technology/guides" as const;
 
 /** 타사가 앞서는 지점을 먼저 인정한 뒤 왕복 제거와 기기 우선 저장의 이점을 나란히 밝힌다. */
 export const HONEST_CONTRAST_ROWS: readonly HonestContrastRow[] = [
@@ -116,6 +136,69 @@ export const COMPANION_HARDWARE_ITEMS: readonly CompanionHardwareItem[] = [
     id: "eink-board",
     title: { ko: "전자잉크 보조 보드", en: "E-ink reference board" },
     detail: { ko: "콘티와 대본을 눈이 편한 보조 화면에 고정", en: "Keep scripts and storyboards on an eye-friendly screen" },
+  },
+];
+
+/** 작가가 작업실에서 체감하는 3대 핵심 창작 엔진 혜택 카드. */
+export const CREATOR_ENGINE_BENEFIT_CARDS: readonly CreatorEngineBenefitCard[] = [
+  {
+    id: "home-gpu-farm",
+    badge: { ko: "원격 4K 렌더링", en: "Remote 4K rendering" },
+    title: { ko: "내 집 PC를 나만의 4K 원격 렌더 팜으로", en: "Turn your home PC into a private 4K render farm" },
+    detail: {
+      ko: "외출 중 태블릿·노트북에서도 집 데스크톱 GPU로 3D·4K 컷을 암호화 직결 렌더링하며, 미공개 원고가 외부 서버를 거치지 않습니다.",
+      en: "Render 3D scenes and 4K cuts over an encrypted direct link to your home desktop GPU from a tablet or laptop—without routing unreleased pages through external servers.",
+    },
+    highlight: {
+      ko: "집 PC가 꺼져 있으면 작업 중인 기기 GPU로 끊김 없이 이어집니다.",
+      en: "If your home PC is offline, rendering continues smoothly on your current device GPU.",
+    },
+  },
+  {
+    id: "offline-instant-save",
+    badge: { ko: "오프라인 즉시 저장", en: "Instant offline save" },
+    title: { ko: "인터넷이 끊겨도 0.2초 즉시 저장·복구", en: "0.2s local save and recovery even offline" },
+    detail: {
+      ko: "브라우저 로컬 엔진 우선 편집으로 대용량 원고도 지연 없이 작업하고, 재연결 시 팀원과 안전하게 동기화합니다.",
+      en: "Work on large episodes with zero lag using browser-first local editing, then sync safely with your team as soon as you reconnect.",
+    },
+    highlight: {
+      ko: "기차 안이나 카페 Wi-Fi가 흔들려도 마감 작업이 멈추지 않습니다.",
+      en: "Unstable train or cafe Wi-Fi never stops your deadline workflow.",
+    },
+  },
+  {
+    id: "manuscript-sovereignty",
+    badge: { ko: "원고 주권 · 저작권 보호", en: "Manuscript sovereignty" },
+    title: { ko: "창작자 원고 주권 · 온디바이스 저작권 증명", en: "Creator manuscript sovereignty & on-device provenance" },
+    detail: {
+      ko: "미공개 원고는 AI 학습 경로에서 원천 격리하고, 내 기기에서 직접 C2PA 원본 증명을 생성합니다.",
+      en: "Keep unreleased manuscripts isolated from AI training paths and sign C2PA origin credentials directly on your own device.",
+    },
+    highlight: {
+      ko: "출고 전 소재 라이선스와 창작자 원본 이력을 한 번에 확인합니다.",
+      en: "Verify asset licenses and authorship proof together before release.",
+    },
+  },
+];
+
+/** 홈 창작 엔진 혜택 카드 하단 1클릭 기술·기기 진입 링크. */
+export const CREATOR_ENGINE_QUICK_LINKS: readonly CreatorEngineQuickLink[] = [
+  {
+    id: "infrastructure",
+    href: INFRASTRUCTURE_ARCHITECTURE_ROUTE,
+    label: { ko: "분산 아키텍처·인프라 구성도 보기", en: "View distributed architecture & infrastructure map" },
+    primary: true,
+  },
+  {
+    id: "devices",
+    href: COMPANION_DEVICES_ROUTE,
+    label: { ko: "보조 디바이스 연결 가이드", en: "Companion device connection guide" },
+  },
+  {
+    id: "guides",
+    href: ENGINEERING_GUIDES_ROUTE,
+    label: { ko: "기술 매뉴얼 전체 보기", en: "View all technical manuals" },
   },
 ];
 

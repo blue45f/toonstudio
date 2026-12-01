@@ -2,9 +2,13 @@ import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
+  Cpu,
   Footprints,
   Gamepad2,
+  HardDrive,
+  Network,
   Scale,
+  ShieldCheck,
   Smartphone,
   Sparkles,
 } from "lucide-react";
@@ -15,10 +19,14 @@ import Link from "@/shared/navigation/router-link";
 import {
   COMPANION_DEVICES_ROUTE,
   COMPANION_HARDWARE_ITEMS,
+  CREATOR_ENGINE_BENEFIT_CARDS,
+  CREATOR_ENGINE_QUICK_LINKS,
   HONEST_COMPARE_ROUTE,
   HONEST_CONTRAST_ROWS,
   TRY_STUDIO_ROUTE,
   type CompanionHardwareItem,
+  type CreatorEngineBenefitCard,
+  type CreatorEngineQuickLink,
 } from "./home-identity-proof-data";
 import "./home-identity-proof.css";
 
@@ -31,6 +39,28 @@ function renderDeviceIcon(id: CompanionHardwareItem["id"]) {
     case "joycon-midi":
       return <Gamepad2 size={15} aria-hidden="true" />;
     case "eink-board":
+      return <BookOpen size={15} aria-hidden="true" />;
+  }
+}
+
+function renderEngineBenefitIcon(id: CreatorEngineBenefitCard["id"]) {
+  switch (id) {
+    case "home-gpu-farm":
+      return <Cpu size={16} aria-hidden="true" />;
+    case "offline-instant-save":
+      return <HardDrive size={16} aria-hidden="true" />;
+    case "manuscript-sovereignty":
+      return <ShieldCheck size={16} aria-hidden="true" />;
+  }
+}
+
+function renderQuickLinkIcon(id: CreatorEngineQuickLink["id"]) {
+  switch (id) {
+    case "infrastructure":
+      return <Network size={15} aria-hidden="true" />;
+    case "devices":
+      return <Smartphone size={15} aria-hidden="true" />;
+    case "guides":
       return <BookOpen size={15} aria-hidden="true" />;
   }
 }
@@ -97,6 +127,71 @@ export function HomeHonestCompareAndDevicesBand() {
           {bi("경쟁 도구 7종 정직 비교표 보기", "See the honest 7-tool comparison")}
         </Link>
       </div>
+
+      <section
+        className="hip-engine-showcase"
+        data-engine-value-showcase=""
+        aria-labelledby="home-engine-benefits-title"
+      >
+        <div className="hip-engine-head">
+          <span className="hip-engine-kicker">
+            <ShieldCheck size={14} aria-hidden="true" />
+            {bi("작업실에서 체감하는 3대 창작 엔진 혜택", "Three studio-ready engine benefits")}
+          </span>
+          <h3 id="home-engine-benefits-title">
+            {bi(
+              "내 장비의 성능과 원고 주권을 그대로 지키는 창작 구조",
+              "Built around your own hardware performance and manuscript ownership",
+            )}
+          </h3>
+        </div>
+
+        <div className="hip-engine-frame">
+          <ul
+            className="hip-engine-grid"
+            aria-label={bi("창작 엔진 3대 핵심 혜택 목록", "Three core studio engine benefits")}
+          >
+            {CREATOR_ENGINE_BENEFIT_CARDS.map((card, index) => (
+              <li
+                key={card.id}
+                className="hip-engine-card"
+                data-engine-benefit-card={card.id}
+              >
+                <div className="hip-engine-card-top">
+                  <span className="hip-engine-badge">
+                    {renderEngineBenefitIcon(card.id)}
+                    <span>{bi(card.badge.ko, card.badge.en)}</span>
+                  </span>
+                  <span className="hip-engine-index hip-tabular" aria-hidden="true">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                </div>
+                <h4 className="hip-tabular">{bi(card.title.ko, card.title.en)}</h4>
+                <p className="hip-engine-detail">{bi(card.detail.ko, card.detail.en)}</p>
+                <p className="hip-engine-highlight">{bi(card.highlight.ko, card.highlight.en)}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <nav
+          className="hip-engine-links"
+          aria-label={bi("아키텍처 · 기기 · 기술 매뉴얼 바로가기", "Architecture, devices & technical manual links")}
+        >
+          {CREATOR_ENGINE_QUICK_LINKS.map((link) => (
+            <Link
+              key={link.id}
+              href={link.href}
+              data-engine-quick-link={link.id}
+              className={link.primary ? "hip-engine-link hip-engine-link--primary min-h-11" : "hip-engine-link min-h-11"}
+            >
+              {renderQuickLinkIcon(link.id)}
+              <span>{bi(link.label.ko, link.label.en)}</span>
+              <ArrowRight size={14} aria-hidden="true" />
+            </Link>
+          ))}
+        </nav>
+      </section>
 
       <section className="hip-devices" aria-labelledby="home-companion-devices-title">
         <div className="hip-devices-head">

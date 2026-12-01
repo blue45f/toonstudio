@@ -123,8 +123,9 @@ describe("적용 가이드", () => {
     const live = PUBLISHED_ENGINEERING_GUIDES.filter((guide) => guide.status === "live");
     expect(screen.getByText(new RegExp(`${String(live.length)}개 / 전체 ${String(PUBLISHED_ENGINEERING_GUIDES.length)}개 가이드`, "u"))).toBeTruthy();
     expect(screen.getByRole("heading", { name: /성능 예산|Performance budget/u })).toBeTruthy();
-    // 청사진 + 가이드 + 경계
-    expect(expectTocTargetsExist(firstToc(/적용 가이드 목차|Implementation guide contents/u))).toBe(live.length + 2);
+    // 청사진 + 가이드 + 보조 디바이스 매뉴얼 + 경계
+    expect(expectTocTargetsExist(firstToc(/적용 가이드 목차|Implementation guide contents/u))).toBe(live.length + 3);
+    expect(document.getElementById("companion-devices")).not.toBeNull();
   });
 });
 
