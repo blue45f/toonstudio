@@ -2,6 +2,7 @@ import { Download, DollarSign, Gauge, ShieldAlert } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { AdminPaidOperationsToggle } from "./AdminMembershipPolicy";
+import { AdminIncidentStatus } from "./AdminIncidentStatus";
 import {
   adminButtonClass,
   adminFetch,
@@ -19,8 +20,6 @@ import { getApiErrorMessage } from "@/platform/api";
 
 interface AppConfig {
   monetizationEnabled: boolean;
-  /** 구독 요금 모드. 서버가 주지 않으면 무료("free")로 취급한다. */
-  billingMode?: "free" | "paid";
   showCovers: boolean;
   showPricing: boolean;
   showAvailability: boolean;
@@ -244,76 +243,6 @@ function MonetizationToggle({
         />
       </div>
       <p className="text-xs leading-relaxed text-fg-3">{t("admin.ops.monetizationDesc")}</p>
-    </div>
-  );
-}
-
-function BillingModeSection({
-  uid,
-  config,
-  onSaved,
-}: {
-  uid: string;
-  config: AppConfig;
-  onSaved: (mode: "free" | "paid") => void;
-}) {
-  const t = useT();
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const mode = config.billingMode ?? "free";
-
-  const save = async (next: "free" | "paid") => {
-    if (next === mode || saving) return;
-    setSaving(true);
-    setError(null);
-    try {
-      const updated = await adminFetch<AppConfig>("/config", uid, {
-        method: "POST",
-        body: JSON.stringify({ billingMode: next }),
-      });
-      onSaved(updated?.billingMode ?? next);
-    } catch (e) {
-      setError((e as AdminApiError).message);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          className={
-            "min-h-11 rounded-lg border px-4 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent "
-            + (mode === "free"
-              ? "border-good/40 bg-good/10 text-good"
-              : "border-line bg-panel text-fg-3")
-          }
-          aria-pressed={mode === "free"}
-          disabled={saving}
-          onClick={() => void save("free")}
-        >
-          {t("admin.ops.billingModeFree")}
-        </button>
-        <button
-          type="button"
-          className={
-            "min-h-11 rounded-lg border px-4 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent "
-            + (mode === "paid"
-              ? "border-warn/40 bg-warn/10 text-warn"
-              : "border-line bg-panel text-fg-3")
-          }
-          aria-pressed={mode === "paid"}
-          disabled={saving}
-          onClick={() => void save("paid")}
-        >
-          {t("admin.ops.billingModePaid")}
-        </button>
-        {saving && <span className="text-xs text-fg-3">{t("admin.ops.billingModeSaving")}</span>}
-      </div>
-      <p className="text-xs leading-relaxed text-fg-3">{t("admin.ops.billingModeNote")}</p>
-      {error && <AdminNotice title={t("admin.ops.billingModeSaveFailed")} body={error} />}
     </div>
   );
 }
@@ -615,10 +544,6 @@ export function AdminOps({ uid }: { uid: string }) {
     }
   }, [uid]);
 
-  const saveBillingMode = useCallback((mode: "free" | "paid") => {
-    setConfig((current) => (current ? { ...current, billingMode: mode } : current));
-  }, []);
-
   if (configError && !config) {
     return <div className="flex flex-col gap-6"><AdminPreparationEntries /><AdminNotice title={t("admin.ops.loadError")} body={configError} /></div>;
   }
@@ -633,14 +558,6 @@ export function AdminOps({ uid }: { uid: string }) {
       {configError && <AdminNotice title={t("admin.ops.loadError")} body={configError} />}
 
       <AdminPaidOperationsToggle uid={uid} />
-
-      <Section
-        icon={<DollarSign size={15} />}
-        title={t("admin.ops.billingModeTitle")}
-        description={t("admin.ops.billingModeDesc")}
-      >
-        <BillingModeSection uid={uid} config={config} onSaved={saveBillingMode} />
-      </Section>
 
       <Section
         icon={<DollarSign size={15} />}
@@ -664,6 +581,14 @@ export function AdminOps({ uid }: { uid: string }) {
         description={t("admin.ops.benchmarkDesc")}
       >
         <AdminBenchmarkPanel uid={uid} />
+      </Section>
+
+      <Section
+        icon={<ShieldAlert size={15} />}
+        title="서비스 상태·장애 알림"
+        description="서버 상태를 주기적으로 점검하고, 장애가 생기면 대표에게 알립니다. 가동률과 기능별 상태를 한눈에 확인하세요."
+      >
+        <AdminIncidentStatus uid={uid} />
       </Section>
 
     </div>
