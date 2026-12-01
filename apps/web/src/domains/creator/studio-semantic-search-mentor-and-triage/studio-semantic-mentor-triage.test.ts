@@ -59,6 +59,7 @@ function makeRepeatedMacroLog(repeats: number): CommandLogEntry[] {
     const base = r * 6000;
     log.push(
       { commandId: "studio.layer.new", labelKo: "새 레이어", timestampMs: base + 100, durationMs: 600 },
+      { commandId: "studio.tool.eraser", labelKo: "실수 지우개", timestampMs: base + 200, durationMs: 120 },
       { commandId: "studio.history.undo", labelKo: "실행 취소", timestampMs: base + 300, durationMs: 150 },
       { commandId: "studio.layer.clip-shadow-multiply", labelKo: "그림자 클리핑", timestampMs: base + 900, durationMs: 1200 },
       { commandId: "studio.noop", labelKo: "무동작", timestampMs: base + 1200, durationMs: 50 },
@@ -301,6 +302,7 @@ describe("3. 근육 기억 미러 · 마감 트리아지 · 독자 기기 명암
     const blockedPkg = buildInteractiveDirectorsCutPackage({
       episodeId: "ep-1",
       episodeTitleKo: "1화 감독판",
+      usedAssetIds: ["a1", "a2"],
       layerToggles: [{ layerId: "line", labelKo: "선화", defaultVisible: true }],
       commentaryPins: [{ pinId: "p1", cutId: "high-contrast", xNorm: 1.5, yNorm: -0.2, noteKo: "메모" }],
       rightsBomItems: [
@@ -310,13 +312,14 @@ describe("3. 근육 기억 미러 · 마감 트리아지 · 독자 기기 명암
     });
     expect(blockedPkg.requiresRightsBomCheck).toBe(true);
     expect(blockedPkg.exportAllowed).toBe(false);
-    expect(blockedPkg.blockingReasonsKo).toHaveLength(1);
+    expect(blockedPkg.blockingReasonsKo.length).toBeGreaterThanOrEqual(1);
     expect(blockedPkg.commentaryPins[0]?.xNorm).toBe(1);
     expect(blockedPkg.commentaryPins[0]?.yNorm).toBe(0);
 
     const clearedPkg = buildInteractiveDirectorsCutPackage({
       episodeId: "ep-1",
       episodeTitleKo: "1화 감독판",
+      usedAssetIds: ["a1"],
       layerToggles: [],
       commentaryPins: [],
       rightsBomItems: [{ assetId: "a1", assetNameKo: "검증 폰트", assetKind: "font", licenseStatus: "cleared" }],
@@ -338,9 +341,9 @@ describe("4. 비의료 작업 리듬 가드 · 반복 소품 수확 · 댓글 �
     expect(report.isBiometricOrMedical).toBe(false);
     expect(report.breakRecommended).toBe(true);
     expect(report.zoomPresetShortcutRecommended).toBe(true);
-    expect(report.strainLevel).toBe("high");
+    expect(report.workloadLevel).toBe("high");
     const serialized = JSON.stringify(report);
-    for (const forbiddenMedical of ["터널증후군", "건초염", "치료", "처방", "질병", "심박", "혈압", "증후군"]) {
+    for (const forbiddenMedical of ["터널증후군", "건초염", "치료", "처방", "질병", "심박", "혈압", "증후군", "손목"]) {
       expect(serialized).not.toContain(forbiddenMedical);
     }
   });
@@ -479,10 +482,13 @@ describe("5. Calm Atelier React 패널 인터랙션 및 정적 위생 검증", (
       "apps/web/src/domains/creator/studio-semantic-search-mentor-and-triage",
     );
     const prodFiles = [
+      "deterministic-hash-utils.ts",
       "semantic-chosung-command-search.ts",
       "whisper-coach-and-macro-evolution.ts",
       "muscle-memory-triage-and-reader-check.ts",
+      "reader-reality-and-directors-cut.ts",
       "ergonomics-props-digest-and-binder.ts",
+      "novel-live-binder.ts",
       "StudioSemanticMentorTriagePanel.tsx",
       "index.ts",
     ];

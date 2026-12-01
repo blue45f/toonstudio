@@ -1,6 +1,6 @@
 /**
  * Track-12: 무전문용어 증상·한글 초성(ㄱ~ㅎ) 시맨틱 ⌘K 커맨드 검색 엔진.
- * 순수·결정론적·선형 시간(ReDoS 0건) 알고리즘으로 초성·증상 문장·영문 별칭을 매칭한다.
+ * 순수·결정론적·선형 시간(ReDoS 0건) 알고리즘으로 초성·혼합 자모·증상 문장·영문 별칭을 매칭한다.
  */
 
 export type StudioSemanticCommandCategory =
@@ -48,6 +48,7 @@ export interface NormalizedSearchQuery {
   readonly chosungSpaced: string;
   readonly chosungCompact: string;
   readonly isChosungOnly: boolean;
+  readonly hasStandaloneChosung: boolean;
   readonly wasTruncated: boolean;
 }
 
@@ -75,6 +76,11 @@ const KOREAN_STOPWORDS: ReadonlySet<string> = new Set([
   "이", "가", "은", "는", "을", "를", "에", "에서", "으로", "로", "랑", "이랑",
   "와", "과", "도", "만", "너무", "자꾸", "좀", "더", "잘", "안", "못",
 ]);
+
+const KOREAN_POLITE_ENDINGS: readonly string[] = [
+  "싶어요", "했어요", "하세요", "이에요", "습니다", "ㅂ니다", "예요", "어요",
+  "아요", "해요", "니다", "까요", "나요", "네요", "세요", "요",
+];
 
 export const DEFAULT_STUDIO_SEMANTIC_COMMANDS: readonly StudioSemanticCommandEntry[] = [
   {
@@ -111,7 +117,7 @@ export const DEFAULT_STUDIO_SEMANTIC_COMMANDS: readonly StudioSemanticCommandEnt
     category: "drawing",
     symptomPhrasesKo: ["선이 자꾸 떨려요", "펜선이 울퉁불퉁해요", "깔끔한 직선이나 곡선이 안 그려져요"],
     aliases: ["stabilizer", "smoothing", "lazy brush", "jitter", "pen smooth"],
-    shortcutHint: "S",
+    shortcutHint: "⇧S",
   },
   {
     commandId: "studio.color.harmonize-bg-char",
@@ -138,7 +144,7 @@ export const DEFAULT_STUDIO_SEMANTIC_COMMANDS: readonly StudioSemanticCommandEnt
     category: "coloring",
     symptomPhrasesKo: ["배경이 밋밋하고 허전해요", "명암 칠할 시간이 없어요", "만화 느낌 나는 음영을 넣고 싶어요"],
     aliases: ["tone", "screentone", "halftone", "dot pattern", "speed tone"],
-    shortcutHint: "⌘T",
+    shortcutHint: "⌘⇧T",
   },
   {
     commandId: "studio.layer.gap-close-fill",
@@ -192,7 +198,7 @@ export const DEFAULT_STUDIO_SEMANTIC_COMMANDS: readonly StudioSemanticCommandEnt
     category: "lettering",
     symptomPhrasesKo: ["원작 소설 대사 옮겨 적기가 번거로워요", "수정된 소설 대사가 컷에 반영됐는지 헷갈려요", "콘티랑 글 원고를 같이 보고 싶어요"],
     aliases: ["novel", "script", "binder", "sync", "storyboard"],
-    shortcutHint: "⌘⇧N",
+    shortcutHint: "⌘⌥N",
   },
   {
     commandId: "studio.prop.scene-harvester",
@@ -205,10 +211,10 @@ export const DEFAULT_STUDIO_SEMANTIC_COMMANDS: readonly StudioSemanticCommandEnt
   },
   {
     commandId: "studio.ergonomics.break-guide",
-    actionLabelKo: "손목·휴식 리듬 확인",
+    actionLabelKo: "작업·휴식 리듬 확인",
     whyItHelpsKo: "연속 작업 시간과 줌 반복 횟수를 참고해 가벼운 스트레칭과 단축 줌을 권합니다.",
     category: "workflow",
-    symptomPhrasesKo: ["손목이 뻐근하고 오래 그렸어요", "확대 축소를 너무 자주 해서 피곤해요", "쉬는 타이밍을 알려 줬으면 좋겠어요"],
+    symptomPhrasesKo: ["오래 그려서 피곤해요", "확대 축소를 너무 자주 해서 피곤해요", "쉬는 타이밍을 알려 줬으면 좋겠어요"],
     aliases: ["break", "stretch", "ergonomics", "rest", "zoom preset"],
     shortcutHint: "⌘⇧B",
   },
@@ -245,7 +251,38 @@ function isControlCharCode(code: number): boolean {
   return (code >= 0x00 && code <= 0x1f) || (code >= 0x7f && code <= 0x9f);
 }
 
-/** 제어 문자·단독 서로게이트를 선형 스캔으로 제거하고 길이를 제한한다(ReDoS 안전). */
+function isZeroWidthOrBidiCode(code: number): boolean {
+  return (
+    (code >= 0x200b && code <= 0x200f) ||
+    (code >= 0x202a && code <= 0x202e) ||
+    code === 0x2060 ||
+    code === 0xfeff
+  );
+}
+
+function isUnicodeSpaceCode(code: number): boolean {
+  return (
+    code === 0x20 ||
+    code === 0x09 ||
+    code === 0x0a ||
+    code === 0x0d ||
+    code === 0x00a0 ||
+    code === 0x1680 ||
+    (code >= 0x2000 && code <= 0x200a) ||
+    code === 0x202f ||
+    code === 0x205f ||
+    code === 0x3000
+  );
+}
+
+function isChosungSeparator(ch: string): boolean {
+  return ch === " " || ch === "·" || ch === "-" || ch === "_";
+}
+
+/**
+ * 제어 문자·단독 서로게이트·제로폭/양방향 제어 문자를 선형 스캔으로 제거하고
+ * NFC 정규화(호환 자모 ㄱ 유지) + UTF-16 코드 유닛 길이 상한을 강제한다(ReDoS 안전).
+ */
 export function sanitizeBoundedText(raw: unknown, maxLength: number = MAX_SEARCH_QUERY_LENGTH): {
   readonly text: string;
   readonly originalLength: number;
@@ -256,37 +293,52 @@ export function sanitizeBoundedText(raw: unknown, maxLength: number = MAX_SEARCH
   }
   const safeMax = Number.isFinite(maxLength) && maxLength > 0 ? Math.floor(maxLength) : MAX_SEARCH_QUERY_LENGTH;
   const originalLength = raw.length;
-  const scanLimit = Math.min(originalLength, safeMax * 4);
+  let preSliceEnd = Math.min(originalLength, safeMax * 4);
+  if (preSliceEnd > 0 && preSliceEnd < originalLength) {
+    const lastCode = raw.charCodeAt(preSliceEnd - 1);
+    if (lastCode >= 0xd800 && lastCode <= 0xdbff) preSliceEnd -= 1;
+  }
+  const slicedHitCap = preSliceEnd < originalLength;
+  const normalizedSlice = raw.slice(0, preSliceEnd).normalize("NFC");
   const chars: string[] = [];
+  let codeUnits = 0;
   let prevSpace = true;
+  let i = 0;
 
-  for (let i = 0; i < scanLimit && chars.length < safeMax; i += 1) {
-    const code = raw.charCodeAt(i);
+  for (; i < normalizedSlice.length; i += 1) {
+    const code = normalizedSlice.charCodeAt(i);
+    if (isZeroWidthOrBidiCode(code)) continue;
     if (code >= 0xd800 && code <= 0xdbff) {
-      const next = i + 1 < scanLimit ? raw.charCodeAt(i + 1) : 0;
+      const next = i + 1 < normalizedSlice.length ? normalizedSlice.charCodeAt(i + 1) : 0;
       if (next >= 0xdc00 && next <= 0xdfff) {
-        chars.push(raw.slice(i, i + 2));
+        if (codeUnits + 2 > safeMax) break;
+        chars.push(normalizedSlice.slice(i, i + 2));
+        codeUnits += 2;
         prevSpace = false;
         i += 1;
       }
       continue;
     }
     if (code >= 0xdc00 && code <= 0xdfff) continue;
-    const ch = raw[i];
-    if (isControlCharCode(code) || ch === " " || ch === "\t" || ch === "\n" || ch === "\r") {
+    if (isControlCharCode(code) || isUnicodeSpaceCode(code)) {
       if (!prevSpace) {
+        if (codeUnits + 1 > safeMax) break;
         chars.push(" ");
+        codeUnits += 1;
         prevSpace = true;
       }
       continue;
     }
-    chars.push(ch);
+    if (codeUnits + 1 > safeMax) break;
+    chars.push(normalizedSlice[i]);
+    codeUnits += 1;
     prevSpace = false;
   }
 
   let text = chars.join("");
   if (text.endsWith(" ")) text = text.slice(0, -1);
-  return { text, originalLength, wasTruncated: originalLength > safeMax && text.length >= safeMax };
+  const wasTruncated = slicedHitCap || i < normalizedSlice.length;
+  return { text, originalLength, wasTruncated };
 }
 
 /** 한글 완성형 음절(0xAC00..0xD7A3)을 19개 초성으로 분해한다. */
@@ -307,7 +359,7 @@ export function extractHangulChosung(input: string): string {
     if (CHOSUNG_SET.has(ch)) {
       out.push(ch);
       prevSpace = false;
-    } else if ((ch === " " || ch === "·" || ch === "-" || ch === "_") && !prevSpace) {
+    } else if (isChosungSeparator(ch) && !prevSpace) {
       out.push(" ");
       prevSpace = true;
     }
@@ -320,11 +372,18 @@ export function isChosungOnlyQuery(input: string): boolean {
   let hasChosung = false;
   for (let i = 0; i < input.length; i += 1) {
     const ch = input[i];
-    if (ch === " ") continue;
+    if (isChosungSeparator(ch)) continue;
     if (!CHOSUNG_SET.has(ch)) return false;
     hasChosung = true;
   }
   return hasChosung;
+}
+
+function hasAnyStandaloneChosung(input: string): boolean {
+  for (let i = 0; i < input.length; i += 1) {
+    if (CHOSUNG_SET.has(input[i])) return true;
+  }
+  return false;
 }
 
 function stripSpacesLower(input: string): string {
@@ -339,6 +398,17 @@ function stripSpacesLower(input: string): string {
   return out;
 }
 
+function stripKoreanPoliteEndings(compact: string): string {
+  let stem = compact;
+  for (const ending of KOREAN_POLITE_ENDINGS) {
+    if (stem.endsWith(ending)) {
+      stem = stem.slice(0, -ending.length);
+      break;
+    }
+  }
+  return stem;
+}
+
 export function normalizeSemanticQuery(raw: unknown): NormalizedSearchQuery {
   const { text, originalLength, wasTruncated } = sanitizeBoundedText(raw, MAX_SEARCH_QUERY_LENGTH);
   const normalized = text.toLowerCase();
@@ -350,6 +420,7 @@ export function normalizeSemanticQuery(raw: unknown): NormalizedSearchQuery {
     chosungSpaced,
     chosungCompact: stripSpacesLower(chosungSpaced),
     isChosungOnly: isChosungOnlyQuery(text),
+    hasStandaloneChosung: hasAnyStandaloneChosung(text),
     wasTruncated,
   };
 }
@@ -361,6 +432,21 @@ function isOrderedSubsequence(needle: string, haystack: string): boolean {
     if (haystack[hi] === needle[ni]) ni += 1;
   }
   return ni === needle.length;
+}
+
+/** 혼합 자모/완성형 질의 매칭: 자모는 초성으로, 완성형 음절·영문은 정확 문자로 비교한다. */
+function matchMixedHangulTarget(queryCompact: string, targetCompact: string): "exact" | "prefix" | "none" {
+  if (queryCompact.length === 0 || queryCompact.length > targetCompact.length) return "none";
+  for (let i = 0; i < queryCompact.length; i += 1) {
+    const qCh = queryCompact[i];
+    const tCh = targetCompact[i];
+    if (CHOSUNG_SET.has(qCh)) {
+      if (extractHangulChosung(tCh) !== qCh) return "none";
+    } else if (qCh !== tCh) {
+      return "none";
+    }
+  }
+  return queryCompact.length === targetCompact.length ? "exact" : "prefix";
 }
 
 function tokenizeWords(input: string): readonly string[] {
@@ -377,38 +463,40 @@ function tokenizeWords(input: string): readonly string[] {
     if (isValid) {
       token += lower[i];
     } else if (token.length > 0) {
-      if (!KOREAN_STOPWORDS.has(token)) cleaned.push(token);
+      const stemmed = stripKoreanPoliteEndings(token);
+      if (stemmed.length >= 2 && !KOREAN_STOPWORDS.has(stemmed)) cleaned.push(stemmed);
       token = "";
     }
   }
-  if (token.length > 0 && !KOREAN_STOPWORDS.has(token)) cleaned.push(token);
+  if (token.length > 0) {
+    const stemmed = stripKoreanPoliteEndings(token);
+    if (stemmed.length >= 2 && !KOREAN_STOPWORDS.has(stemmed)) cleaned.push(stemmed);
+  }
   return cleaned;
 }
 
 function buildBigrams(compact: string): ReadonlySet<string> {
   const grams = new Set<string>();
-  if (compact.length < 2) {
-    if (compact.length === 1) grams.add(compact);
-    return grams;
-  }
+  if (compact.length < 2) return grams;
   for (let i = 0; i < compact.length - 1; i += 1) {
     grams.add(compact.slice(i, i + 2));
   }
   return grams;
 }
 
-function computeBigramOverlapRatio(a: ReadonlySet<string>, b: ReadonlySet<string>): number {
-  if (a.size === 0 || b.size === 0) return 0;
+function countBigramOverlap(a: ReadonlySet<string>, b: ReadonlySet<string>): { readonly hits: number; readonly ratio: number } {
+  if (a.size === 0 || b.size === 0) return { hits: 0, ratio: 0 };
   let hits = 0;
   for (const gram of a) {
     if (b.has(gram)) hits += 1;
   }
-  return hits / Math.max(1, Math.min(a.size, b.size));
+  return { hits, ratio: hits / Math.max(1, Math.min(a.size, b.size)) };
 }
 
 function scoreCommandEntry(
   entry: StudioSemanticCommandEntry,
   query: NormalizedSearchQuery,
+  queryStemCompact: string,
   queryTokens: readonly string[],
   queryBigrams: ReadonlySet<string>,
 ): StudioSemanticSearchMatch | null {
@@ -432,17 +520,18 @@ function scoreCommandEntry(
   if (query.compact.length > 0) {
     if (labelCompact === query.compact) {
       promote(100, "exact-label", `정확한 기능 이름 일치 · ${entry.actionLabelKo}`);
-    } else if (labelCompact.startsWith(query.compact) || labelLower.includes(query.normalized)) {
+    } else if (labelCompact.startsWith(query.compact) || (query.compact.length >= 2 && labelLower.includes(query.normalized))) {
       promote(88, "exact-label", `기능 이름 일치 · ${entry.actionLabelKo}`);
     }
   }
 
-  if (query.chosungCompact.length > 0 && (query.isChosungOnly || query.chosungCompact.length >= 2)) {
+  // P1-7: 순수 초성 매칭은 isChosungOnly일 때만 수행, 혼합 자모는 문자 단위 정확/초성 비교 수행
+  if (query.isChosungOnly && query.chosungCompact.length > 0) {
     if (labelChosungSpaced === query.chosungSpaced || labelChosungCompact === query.chosungCompact) {
       promote(96, "chosung", `초성 일치 (${labelChosungSpaced}) → ${entry.actionLabelKo}`);
     } else if (labelChosungCompact.startsWith(query.chosungCompact) || labelChosungSpaced.startsWith(query.chosungSpaced)) {
       promote(86, "chosung", `초성 앞부분 일치 (${labelChosungSpaced})`);
-    } else if (query.isChosungOnly && isOrderedSubsequence(query.chosungCompact, labelChosungCompact)) {
+    } else if (isOrderedSubsequence(query.chosungCompact, labelChosungCompact)) {
       const ratio = query.chosungCompact.length / Math.max(1, labelChosungCompact.length);
       promote(Math.round(62 + ratio * 20), "chosung", `초성 순서 일치 (${labelChosungSpaced})`);
     }
@@ -457,30 +546,37 @@ function scoreCommandEntry(
         promote(84, "chosung", `초성 별칭 앞부분 일치 (${aliasChosungSpaced})`);
       }
     }
+  } else if (query.hasStandaloneChosung && query.compact.length >= 2) {
+    const labelMix = matchMixedHangulTarget(query.compact, labelCompact);
+    if (labelMix === "exact") promote(95, "chosung", `혼합 초성 일치 → ${entry.actionLabelKo}`);
+    else if (labelMix === "prefix") promote(85, "chosung", `혼합 초성 앞부분 일치 → ${entry.actionLabelKo}`);
+    for (const alias of entry.aliases) {
+      const aliasMix = matchMixedHangulTarget(query.compact, stripSpacesLower(alias));
+      if (aliasMix === "exact") promote(93, "chosung", `혼합 초성 별칭 일치 → ${entry.actionLabelKo}`);
+      else if (aliasMix === "prefix") promote(82, "chosung", `혼합 초성 별칭 앞부분 일치 → ${entry.actionLabelKo}`);
+    }
   }
 
   if (query.compact.length >= 2) {
     for (const alias of entry.aliases) {
       const aliasLower = alias.toLowerCase();
       const aliasCompact = stripSpacesLower(aliasLower);
-      if (aliasCompact === query.compact) {
-        promote(94, "alias", `도구 별칭 일치 (${alias})`);
-      } else if (aliasCompact.startsWith(query.compact) || aliasLower.includes(query.normalized)) {
-        promote(82, "alias", `도구 별칭 연결 (${alias})`);
-      } else if (query.normalized.includes(aliasLower) && aliasLower.length >= 3) {
-        promote(78, "alias", `별칭 키워드 포함 (${alias})`);
-      }
+      if (aliasCompact === query.compact) promote(94, "alias", `도구 별칭 일치 (${alias})`);
+      else if (aliasCompact.startsWith(query.compact) || aliasLower.includes(query.normalized)) promote(82, "alias", `도구 별칭 연결 (${alias})`);
+      else if (query.normalized.includes(aliasLower) && aliasLower.length >= 3) promote(78, "alias", `별칭 키워드 포함 (${alias})`);
     }
   }
 
-  if (!query.isChosungOnly && query.compact.length >= 2) {
+  // P2-1: 어미 제거 후 유효 길이 >= 3 및 2개 이상 바이그램 일치 조건 강제
+  if (!query.isChosungOnly && queryStemCompact.length >= 3) {
     for (const phrase of entry.symptomPhrasesKo) {
       const phraseCompact = stripSpacesLower(phrase);
-      if (phraseCompact === query.compact) {
+      const phraseStem = stripKoreanPoliteEndings(phraseCompact);
+      if (phraseCompact === query.compact || phraseStem === queryStemCompact) {
         promote(98, "symptom", `증상 일치: "${phrase}"`);
         continue;
       }
-      if (phraseCompact.includes(query.compact) || query.compact.includes(phraseCompact)) {
+      if (phraseStem.includes(queryStemCompact) || (phraseStem.length >= 3 && queryStemCompact.includes(phraseStem))) {
         promote(90, "symptom", `증상 연결: "${phrase}"`);
         continue;
       }
@@ -493,17 +589,20 @@ function scoreCommandEntry(
           tokenHits += 1;
         }
       }
-      const bigramRatio = computeBigramOverlapRatio(queryBigrams, buildBigrams(phraseCompact));
+      const overlap = countBigramOverlap(queryBigrams, buildBigrams(phraseStem));
       const tokenRatio = queryTokens.length > 0 ? tokenHits / queryTokens.length : 0;
-      const blended = bigramRatio * 55 + tokenRatio * 42;
-      if (blended >= 32) {
-        promote(Math.min(92, Math.round(blended)), "symptom", `비슷한 고민 해결: "${phrase}"`);
+      if (overlap.hits >= 2 || tokenHits >= 2) {
+        const blended = overlap.ratio * 55 + tokenRatio * 42;
+        if (blended >= 32) {
+          promote(Math.min(92, Math.round(blended)), "symptom", `비슷한 고민 해결: "${phrase}"`);
+        }
       }
     }
 
-    const whyOverlap = computeBigramOverlapRatio(queryBigrams, buildBigrams(stripSpacesLower(entry.whyItHelpsKo)));
-    if (whyOverlap >= 0.45) {
-      promote(Math.round(30 + whyOverlap * 35), "partial", "기능 설명과 연관됨");
+    const whyStem = stripKoreanPoliteEndings(stripSpacesLower(entry.whyItHelpsKo));
+    const whyOverlap = countBigramOverlap(queryBigrams, buildBigrams(whyStem));
+    if (whyOverlap.hits >= 2 && whyOverlap.ratio >= 0.45) {
+      promote(Math.round(30 + whyOverlap.ratio * 35), "partial", "기능 설명과 연관됨");
     }
   }
 
@@ -549,11 +648,12 @@ export function searchStudioCommands(
     };
   }
 
+  const queryStemCompact = stripKoreanPoliteEndings(query.compact);
   const queryTokens = tokenizeWords(query.normalized);
-  const queryBigrams = buildBigrams(query.compact);
+  const queryBigrams = buildBigrams(queryStemCompact);
   const scored: StudioSemanticSearchMatch[] = [];
   for (const entry of catalog) {
-    const match = scoreCommandEntry(entry, query, queryTokens, queryBigrams);
+    const match = scoreCommandEntry(entry, query, queryStemCompact, queryTokens, queryBigrams);
     if (match !== null) scored.push(match);
   }
   scored.sort((a, b) => (b.score !== a.score ? b.score - a.score : a.commandId.localeCompare(b.commandId)));

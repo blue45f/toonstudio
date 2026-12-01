@@ -34,6 +34,7 @@ import {
   buildInteractiveDirectorsCutPackage,
   buildMuscleMemoryKeymap,
   evaluateReaderRealityAndScroll,
+  getResolvedDisplayChord,
   listMuscleMemoryProfiles,
   type MuscleMemoryProfileId,
   type ReaderPanelContrastInput,
@@ -97,6 +98,7 @@ const SAMPLE_COMMAND_LOG: readonly CommandLogEntry[] = [
   { commandId: "studio.layer.new", labelKo: "새 레이어", timestampMs: 1000, durationMs: 700 },
   { commandId: "studio.layer.clip-shadow-multiply", labelKo: "그림자 클리핑", timestampMs: 2000, durationMs: 1200 },
   { commandId: "studio.fill.lineart-colorize", labelKo: "선화 채색", timestampMs: 3500, durationMs: 1800 },
+  { commandId: "studio.tool.eraser", labelKo: "실수 지우개", timestampMs: 4000, durationMs: 300 },
   { commandId: "studio.history.undo", labelKo: "실행 취소", timestampMs: 4200, durationMs: 200 },
   { commandId: "studio.layer.new", labelKo: "새 레이어", timestampMs: 6000, durationMs: 650 },
   { commandId: "studio.layer.clip-shadow-multiply", labelKo: "그림자 클리핑", timestampMs: 7100, durationMs: 1150 },
@@ -178,6 +180,7 @@ export function StudioSemanticMentorTriagePanel(props: StudioSemanticMentorTriag
       buildInteractiveDirectorsCutPackage({
         episodeId: "ep-12",
         episodeTitleKo: "12화 감독판",
+        usedAssetIds: ["font-01", "brush-02"],
         layerToggles: [
           { layerId: "lineart", labelKo: "선화 레이어", defaultVisible: true },
           { layerId: "rough", labelKo: "러프 콘티 보기", defaultVisible: false },
@@ -187,7 +190,7 @@ export function StudioSemanticMentorTriagePanel(props: StudioSemanticMentorTriag
       }),
     [],
   );
-  const ergonomicsReport = useMemo(() => evaluateCreatorErgonomicsGuard(SAMPLE_ERGONOMICS), []);
+  const ergonomicsReport = useMemo(() => evaluateCreatorErgonomicsGuard(SAMPLE_ERGONOMICS, keymap), [keymap]);
   const propReport = useMemo(() => harvestRecurringSceneProps(SAMPLE_SCENE_PROPS), []);
   const commentDigest = useMemo(() => buildCreatorSafeCommentDigest(SAMPLE_COMMENTS), []);
   const baselineNovelBindings = useMemo(() => parseAndBindNovelToToon(INITIAL_NOVEL_DRAFT).bindings, []);
@@ -266,7 +269,9 @@ export function StudioSemanticMentorTriagePanel(props: StudioSemanticMentorTriag
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-semibold text-fg [word-break:keep-all]">{item.actionLabelKo}</span>
-                    <span className="rounded bg-raised px-1.5 py-0.5 text-[10px] text-fg-2 tabular-nums">{item.shortcutHint}</span>
+                    <span className="rounded bg-raised px-1.5 py-0.5 text-[10px] text-fg-2 tabular-nums">
+                      {getResolvedDisplayChord(keymap, item.commandId) ?? item.shortcutHint}
+                    </span>
                   </div>
                   <p className="mt-0.5 text-[11px] text-fg-2 [word-break:keep-all]">{item.whyItHelpsKo}</p>
                 </div>
