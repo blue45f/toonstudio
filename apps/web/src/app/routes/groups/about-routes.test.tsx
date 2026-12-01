@@ -80,4 +80,22 @@ describe("ToonStudio introduction route family", () => {
       "드로잉 비교",
     ]);
   });
+
+  it("registers /about/technology/3d-benchmarks with child-owned title, breadcrumb and learn stage design", () => {
+    const pathname = "/about/technology/3d-benchmarks";
+    const translate = ((key: string) => key) as unknown as Parameters<typeof resolveRouteTitle>[1];
+    expect(legalRoutes).toContainEqual(
+      expect.objectContaining({ id: "legal-about-technology-3d-benchmarks", path: pathname }),
+    );
+    expect(isPublicCreativeRoute(pathname)).toBe(true);
+    expect(resolveRouteTitle(pathname, translate)).toBe("웹툰·창작 3D 보조 서비스 19종 상호 비교 벤치마크");
+    expect(shouldAppRouterOwnDocumentTitle({ pathname })).toBe(false);
+    expect(resolveRouteStageDesign(pathname)).toMatchObject({ domain: "learn", artPlacement: "chrome" });
+    expect(resolveBreadcrumbTrail(pathname).map((item) => item.ko)).toEqual([
+      "홈",
+      "소개",
+      "기술",
+      "3D 서비스 비교",
+    ]);
+  });
 });

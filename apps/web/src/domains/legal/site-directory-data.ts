@@ -624,6 +624,13 @@ export const SITEMAP_EXTENDED_DESTINATION_GROUPS: readonly ExtendedDestinationGr
         "Per-technology background, diagrams, sample code, where it is used and references",
       ),
       destination(
+        "/about/technology/3d-benchmarks",
+        "웹툰·창작 3D 보조 서비스 19종 상호 비교",
+        "3D assist peer-to-peer benchmarks",
+        "Tooning Plus, CSP 3D (4.x), 3D Shaper, VRoid, ABLER, Snaptoon, Toonit, Magic Poser, EasyPoser, Poseit, DesignDoll 등 19종 1:1~1:4 상호 비교",
+        "Interactive 1:1–1:4 peer-to-peer benchmark across 19 webtoon 3D assist, posing, staging and AI 3D services",
+      ),
+      destination(
         "/about/technology/benchmarks",
         "세부 항목별 5대 기술 벤치마크",
         "Granular technical benchmarks",

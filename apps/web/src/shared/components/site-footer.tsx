@@ -130,6 +130,7 @@ export function SiteFooter() {
             <Link href="/tech">{bi("기술 구조 · MCP API", "Tech · MCP API")}</Link>
             <Link href="/about/technology/infrastructure">{bi("분산 인프라 구성도", "Infrastructure Blueprint")}</Link>
             <Link href="/about/technology/exclusive-capabilities">{bi("독자 기술 · 신기능", "Exclusive capabilities")}</Link>
+            <Link href="/about/technology/3d-benchmarks">{bi("3D 서비스 상호 비교", "3D peer benchmarks")}</Link>
             <Link href="/brand-film">{bi("브랜드 필름", "Brand film")}</Link>
             <Link href="/promo-library">{bi("홍보 영상 자료실", "Promo video library")}</Link>
             <Link href="/install">{bi("앱 설치", "Install app")}</Link>

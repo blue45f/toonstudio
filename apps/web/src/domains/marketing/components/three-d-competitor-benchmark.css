@@ -1,0 +1,316 @@
+/*
+ * 3D 전용 서비스 간 상호 비교 벤치마크 페이지 스타일 (`/about/technology/3d-benchmarks`).
+ *
+ * Calm Atelier 디자인 토큰:
+ * - Alabaster (#FAF8F3) -> Warm Linen (#F3F0E8) -> Pure Card (#FFFFFF)
+ * - Soft Forest Border rgba(34, 62, 48, 0.12) & Botanical Forest (#1F4435)
+ * - 보라/파랑 네온, 글로우 오브, 블러 글래스, 전역 일괄 전환 금지
+ * - dark / starlight / midnight 테마, forced-colors, prefers-contrast: more,
+ *   prefers-reduced-motion 완전 대응
+ */
+
+.tdb-root {
+  --tdb-canvas: #FAF8F3;
+  --tdb-linen: #F3F0E8;
+  --tdb-card: #FFFFFF;
+  --tdb-border: rgba(34, 62, 48, 0.12);
+  --tdb-border-strong: rgba(34, 62, 48, 0.28);
+  --tdb-forest: #1F4435;
+  --tdb-forest-soft: rgba(31, 68, 53, 0.10);
+  --tdb-on-forest: #FFFFFF;
+  --tdb-ink: #1C2923;
+  --tdb-ink-muted: #46574F;
+  --tdb-ink-subtle: #5B6C63;
+  --tdb-terracotta: #A84A26;
+  --tdb-terracotta-soft: rgba(168, 74, 38, 0.12);
+  --tdb-slate: #2D5166;
+  --tdb-slate-soft: rgba(45, 81, 102, 0.12);
+  --tdb-amber: #8A5A00;
+  --tdb-amber-soft: rgba(138, 90, 0, 0.12);
+  --tdb-neutral: #6B5B53;
+  --tdb-neutral-soft: rgba(107, 91, 83, 0.10);
+  --tdb-shadow: 0 2px 10px rgba(28, 41, 35, 0.04);
+
+  word-break: keep-all;
+  font-variant-numeric: tabular-nums;
+  color: var(--tdb-ink);
+}
+
+:root[data-theme="dark"] .tdb-root,
+:root[data-design-theme="starlight"] .tdb-root,
+:root[data-design-theme="midnight"] .tdb-root {
+  --tdb-canvas: var(--color-canvas);
+  --tdb-linen: var(--color-panel);
+  --tdb-card: var(--color-card);
+  --tdb-border: var(--color-line);
+  --tdb-border-strong: var(--color-line-strong);
+  --tdb-forest: var(--color-good);
+  --tdb-forest-soft: color-mix(in oklch, var(--color-good) 16%, var(--color-card));
+  --tdb-on-forest: var(--color-canvas);
+  --tdb-ink: var(--color-fg);
+  --tdb-ink-muted: var(--color-fg-2);
+  --tdb-ink-subtle: var(--color-fg-3);
+  --tdb-terracotta: var(--color-warn);
+  --tdb-terracotta-soft: color-mix(in oklch, var(--color-warn) 16%, var(--color-card));
+  --tdb-slate: var(--color-cool);
+  --tdb-slate-soft: color-mix(in oklch, var(--color-cool) 16%, var(--color-card));
+  --tdb-amber: var(--color-warn);
+  --tdb-amber-soft: color-mix(in oklch, var(--color-warn) 15%, var(--color-card));
+  --tdb-neutral: var(--color-fg-3);
+  --tdb-neutral-soft: var(--color-raised);
+  --tdb-shadow: none;
+}
+
+.tdb-shell {
+  background-color: var(--tdb-canvas);
+  border: 1px solid var(--tdb-border);
+  box-shadow: var(--tdb-shadow);
+}
+
+.tdb-linen {
+  background-color: var(--tdb-linen);
+  border: 1px solid var(--tdb-border);
+}
+
+.tdb-card {
+  background-color: var(--tdb-card);
+  border: 1px solid var(--tdb-border);
+  box-shadow: var(--tdb-shadow);
+}
+
+.tdb-eyebrow {
+  color: var(--tdb-forest);
+  letter-spacing: 0.06em;
+}
+
+.tdb-ink {
+  color: var(--tdb-ink);
+}
+
+.tdb-muted {
+  color: var(--tdb-ink-muted);
+}
+
+.tdb-subtle {
+  color: var(--tdb-ink-subtle);
+}
+
+.tdb-divider {
+  border-color: var(--tdb-border);
+}
+
+.tdb-interactive {
+  transition:
+    background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tdb-interactive:focus-visible,
+.tdb-scroll-panel:focus-visible,
+.tdb-input:focus-visible {
+  outline: 2px solid var(--tdb-forest);
+  outline-offset: 2px;
+}
+
+.tdb-nav-pill {
+  background-color: var(--tdb-card);
+  border: 1px solid var(--tdb-border);
+  color: var(--tdb-ink-muted);
+}
+
+.tdb-nav-pill:hover {
+  border-color: var(--tdb-border-strong);
+  color: var(--tdb-ink);
+}
+
+.tdb-nav-pill-active {
+  background-color: var(--tdb-forest);
+  border: 1px solid var(--tdb-forest);
+  color: var(--tdb-on-forest);
+}
+
+.tdb-nav-pill-active:hover {
+  color: var(--tdb-on-forest);
+}
+
+.tdb-chip {
+  background-color: var(--tdb-card);
+  border: 1px solid var(--tdb-border);
+  color: var(--tdb-ink-muted);
+}
+
+.tdb-chip:hover {
+  border-color: var(--tdb-border-strong);
+  color: var(--tdb-ink);
+}
+
+.tdb-chip-active {
+  background-color: var(--tdb-forest-soft);
+  border: 1px solid var(--tdb-forest);
+  color: var(--tdb-forest);
+}
+
+.tdb-primary-btn {
+  background-color: var(--tdb-forest);
+  border: 1px solid var(--tdb-forest);
+  color: var(--tdb-on-forest);
+}
+
+.tdb-primary-btn:hover {
+  border-color: var(--tdb-ink);
+}
+
+.tdb-outline-btn {
+  background-color: var(--tdb-card);
+  border: 1px solid var(--tdb-border-strong);
+  color: var(--tdb-ink);
+}
+
+.tdb-outline-btn:hover {
+  background-color: var(--tdb-linen);
+  border-color: var(--tdb-forest);
+  color: var(--tdb-forest);
+}
+
+.tdb-input {
+  background-color: var(--tdb-card);
+  border: 1px solid var(--tdb-border-strong);
+  color: var(--tdb-ink);
+}
+
+.tdb-input::placeholder {
+  color: var(--tdb-ink-subtle);
+}
+
+.tdb-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 9999px;
+  border: 1px solid var(--tdb-border);
+  padding: 0.18rem 0.58rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.tdb-badge-forest {
+  background-color: var(--tdb-forest-soft);
+  border-color: var(--tdb-forest);
+  color: var(--tdb-forest);
+}
+
+.tdb-badge-terracotta {
+  background-color: var(--tdb-terracotta-soft);
+  border-color: var(--tdb-terracotta);
+  color: var(--tdb-terracotta);
+}
+
+.tdb-badge-slate {
+  background-color: var(--tdb-slate-soft);
+  border-color: var(--tdb-slate);
+  color: var(--tdb-slate);
+}
+
+.tdb-badge-amber {
+  background-color: var(--tdb-amber-soft);
+  border-color: var(--tdb-amber);
+  color: var(--tdb-amber);
+}
+
+.tdb-badge-neutral {
+  background-color: var(--tdb-neutral-soft);
+  border-color: var(--tdb-border-strong);
+  color: var(--tdb-neutral);
+}
+
+.tdb-slot-0 {
+  border-color: var(--tdb-forest);
+  background-color: var(--tdb-forest-soft);
+  color: var(--tdb-forest);
+}
+
+.tdb-slot-1 {
+  border-color: var(--tdb-terracotta);
+  background-color: var(--tdb-terracotta-soft);
+  color: var(--tdb-terracotta);
+}
+
+.tdb-slot-2 {
+  border-color: var(--tdb-slate);
+  background-color: var(--tdb-slate-soft);
+  color: var(--tdb-slate);
+}
+
+.tdb-slot-3 {
+  border-color: var(--tdb-amber);
+  background-color: var(--tdb-amber-soft);
+  color: var(--tdb-amber);
+}
+
+.tdb-leader-cell {
+  background-color: var(--tdb-forest-soft);
+}
+
+.tdb-scroll-panel {
+  overscroll-behavior: contain;
+}
+
+.tdb-svg-frame {
+  background-color: var(--tdb-card);
+  border: 1px solid var(--tdb-border);
+}
+
+.tdb-table th,
+.tdb-table td {
+  border-bottom: 1px solid var(--tdb-border);
+  vertical-align: top;
+}
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  .tdb-shell,
+  .tdb-linen,
+  .tdb-card,
+  .tdb-nav-pill,
+  .tdb-nav-pill-active,
+  .tdb-chip,
+  .tdb-chip-active,
+  .tdb-outline-btn,
+  .tdb-primary-btn,
+  .tdb-badge,
+  .tdb-svg-frame,
+  .tdb-input {
+    box-shadow: none !important;
+    border-width: 2px;
+  }
+
+  .tdb-interactive:focus-visible,
+  .tdb-scroll-panel:focus-visible,
+  .tdb-input:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  .tdb-nav-pill-active,
+  .tdb-chip-active,
+  .tdb-primary-btn,
+  .tdb-root [aria-pressed="true"],
+  .tdb-root [aria-current="page"] {
+    background-color: SelectedItem;
+    color: SelectedItemText;
+    border-color: SelectedItem;
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tdb-interactive {
+    transition: none !important;
+    transform: none !important;
+    scale: none !important;
+  }
+}

@@ -43,6 +43,7 @@ import {
   SupportUsPage,
   TechnologyPage,
   TermsPage,
+  ThreeDToolsBenchmarkPage,
   WebtoonWorkflowPage,
 } from "./legal-route-pages";
 
@@ -53,6 +54,7 @@ export const legalRoutes = defineAppRoutes([
   { id: "legal-about-technology-architecture", path: "/about/technology/architecture", element: <EngineeringArchitecturePage /> },
   { id: "legal-about-technology-infrastructure", path: "/about/technology/infrastructure", element: <EngineeringInfrastructureBlueprintPage /> },
   { id: "legal-about-technology-exclusive-capabilities", path: "/about/technology/exclusive-capabilities", element: <ExclusiveCapabilitiesPage /> },
+  { id: "legal-about-technology-3d-benchmarks", path: "/about/technology/3d-benchmarks", element: <ThreeDToolsBenchmarkPage /> },
   { id: "legal-about-technology-libraries", path: "/about/technology/libraries", element: <EngineeringLibrariesPage /> },
   { id: "legal-about-technology-story", path: "/about/technology/story", element: <EngineeringStoryPage /> },
   { id: "legal-about-technology-playbook", path: "/about/technology/playbook", element: <EngineeringPlaybookPage /> },

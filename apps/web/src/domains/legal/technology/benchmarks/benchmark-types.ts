@@ -197,12 +197,23 @@ export const BENCHMARK_CATEGORY_NAV: readonly BenchmarkCategoryNavItem[] = [
   },
 ];
 
+const THREE_D_PEER_BENCHMARK_PATH = "/about/technology/3d-benchmarks";
 const DRAWING_COMPARE_SUITE_PATH = "/about/technology/drawing-compare";
 const SERVICE_COMPARE_SUITE_PATH = "/about/compare";
 const TECH_HUB_SUITE_PATH = "/about/technology";
 const TECH_LIBRARIES_SUITE_PATH = "/about/technology/libraries";
 
 export const BENCHMARK_CROSS_LINKS: readonly BenchmarkCrossLink[] = [
+  {
+    id: "three-d-peer-benchmarks",
+    path: THREE_D_PEER_BENCHMARK_PATH,
+    label: { ko: "3D 보조 서비스 19종 상호 비교", en: "19-tool 3D peer-to-peer benchmark" },
+    description: {
+      ko: "Tooning Plus, CSP 3D (4.x), 3D Shaper, VRoid, ABLER, Snaptoon, Toonit, Magic Poser, EasyPoser, Poseit, DesignDoll을 서로 1:1~1:4 대조합니다.",
+      en: "Compare 19 webtoon 3D assist, posing, staging and AI 3D tools directly against each other across 10 axes.",
+    },
+    badge: { ko: "3D 상호 비교", en: "3D Peer Matrix" },
+  },
   {
     id: "drawing-compare",
     path: DRAWING_COMPARE_SUITE_PATH,

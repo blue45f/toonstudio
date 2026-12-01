@@ -64,6 +64,10 @@ export const ExclusiveCapabilitiesPage = lazyRetry(
   () => import("@/domains/showcase/public/ecosystem-benchmark-deck").then((module) => ({ default: module.ExclusiveCapabilitiesPage })),
   "ExclusiveCapabilitiesPage",
 );
+export const ThreeDToolsBenchmarkPage = lazyRetry(
+  () => import("@/domains/showcase/public/three-d-tools-benchmark").then((module) => ({ default: module.ThreeDToolsBenchmarkPage })),
+  "ThreeDToolsBenchmarkPage",
+);
 export const EngineeringLibrariesPage = lazyRetry(
   () => import("@/domains/legal/technology/EngineeringLibrariesPage").then((module) => ({ default: module.EngineeringLibrariesPage })),
   "EngineeringLibrariesPage",

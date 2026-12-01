@@ -77,8 +77,9 @@ const COPY = {
     evidenceLabel: "참조 저장소 코드",
     emptyText: "선택한 영역과 구현 상태에 해당하는 항목이 없습니다.",
     resetBtn: "필터 초기화",
-    navTitle: "벤치마크·인프라·보조 기기 허브로 이어 보기",
+    navTitle: "벤치마크·3D 상호 비교·인프라·보조 기기 허브로 이어 보기",
     navBenchmarks: "25개 사이트 벤치마크 허브",
+    navThreeDBenchmarks: "3D 서비스 19종 상호 비교",
     navInfra: "인프라·비용 설계",
     navDevices: "보조 기기 허브 (/devices)",
     navStudio: "스튜디오 바로 열기",
@@ -109,8 +110,9 @@ const COPY = {
     evidenceLabel: "Referenced repository paths",
     emptyText: "No capability matches the selected domain and status filter.",
     resetBtn: "Reset filters",
-    navTitle: "Continue to Benchmarks, Infrastructure & Multi-Device Hub",
+    navTitle: "Continue to Benchmarks, 3D Peer Matrix, Infrastructure & Multi-Device Hub",
     navBenchmarks: "25-Site Benchmark Hub",
+    navThreeDBenchmarks: "3D Services Peer Benchmark (19 Tools)",
     navInfra: "Infrastructure Architecture",
     navDevices: "Multi-Device Hub (/devices)",
     navStudio: "Open Studio",
@@ -427,6 +429,10 @@ export function ExclusiveCapabilitiesPage(
           <div className="flex flex-wrap gap-2">
             <Link href="/about/technology/benchmarks" className="eb-outline-btn eb-interactive inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold">
               <span>{copy.navBenchmarks}</span>
+              <ArrowRight size={13} aria-hidden="true" />
+            </Link>
+            <Link href="/about/technology/3d-benchmarks" className="eb-outline-btn eb-interactive inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold">
+              <span>{copy.navThreeDBenchmarks}</span>
               <ArrowRight size={13} aria-hidden="true" />
             </Link>
             <Link href="/about/technology/infrastructure" className="eb-outline-btn eb-interactive inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold">
