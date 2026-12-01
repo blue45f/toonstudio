@@ -209,7 +209,7 @@ interface StudioFilterGalleryStack {
 공개 강좌 주소를 함께 적었다(강좌는 범위·기본값을 밝히지 않아 범위·기본값은 여기서 정했다).
 
 <!-- gallery-table:start -->
-총 142종 · 예술 효과 17 · 붓 터치 7 · 스케치 16 · 텍스처 6 · 스타일화 9 · 왜곡 12 · 픽셀화 10 · 렌더 15 · 노이즈 6 · 흐림 9 · 색 16 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 8
+총 143종 · 예술 효과 17 · 붓 터치 7 · 스케치 16 · 텍스처 6 · 스타일화 9 · 왜곡 12 · 픽셀화 10 · 렌더 15 · 노이즈 7 · 흐림 9 · 색 16 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 8
 
 ### 예술 효과 (`artistic`)
 
@@ -353,6 +353,7 @@ interface StudioFilterGalleryStack {
 | `noise.hsv-noise` | HSV 노이즈 | 색상·채도·명도를 따로 정한 폭 안에서 무작위로 흔들어 색 얼룩 같은 노이즈를 만듭니다. | GIMP · HSV 노이즈 | 고정도, 색상 폭, 채도 폭, 명도 폭 | 3.5 |
 | `noise.procedural` | 절차적 노이즈 | 구름·뭉게·능선 양식의 프랙털 노이즈를 크기·옥타브·난류(영역 휨)로 빚어 흑백 또는 채널마다 다른 색으로 원본에 더하거나 덮습니다. | Procreate · 노이즈(Noise)<br>https://help.procreate.com/procreate/handbook/adjustments/adjustments-noise | 양식, 크기, 옥타브, 난류, 채널, 더하기, 양 | 4 |
 | `noise.remove-tones` | 톤 지우기 | 스캔·병합한 원고에서 점 크기 이하로 떨어진 망점(스크린톤 점)을 찾아 흰색·투명으로 지우거나, 점이 덮던 비율의 회색 면으로 바꿉니다. 이어진 선화와 선에 닿은 점은 남깁니다. | CLIP STUDIO PAINT · 톤 삭제(Remove tones: Delete tones / Change tones to grayscale)<br>https://help.clip-studio.com/en-us/manual_en/390_filters/Smart_Tools.htm | 방식, 점 크기, 어두움 문턱 | 0.7 |
+| `noise.smart-smoothing` | 스마트 스무딩 | 키운 그림의 계단 같은 픽셀 결을 매끄럽게 펴고 선은 조금 세웁니다. 세기 약·중·강은 2·3·4배로 키운 그림에 맞추고, 노이즈 제거를 켜면 점 잡음도 걷습니다. | CLIP STUDIO PAINT · 스마트 스무딩(Smart Smoothing: 세기 약·중·강, 노이즈 제거)<br>https://help.clip-studio.com/en-us/manual_en/390_filters/Smart_Tools.htm | 세기, 노이즈 제거, 섞기 | 1.5 |
 
 ### 흐림 (`blur`)
 
@@ -478,6 +479,12 @@ interface StudioFilterGalleryStack {
   만들고 그리기만 새로 썼다. 위치는 캔버스 위 끌기 대신 % 슬라이더이고, 오류 정정 단계·여백·밝은 칸 칠하기는 여기서 더했다.
   글자 입력을 위해 갤러리 매개변수에 한 줄 글자 칸(`text`, 제어 문자 빼고 최대 글자 수로 자름)을 더했다. "QR Code" 는
   DENSO WAVE INCORPORATED 의 등록상표다.
+- 스마트 스무딩(`noise.smart-smoothing`): CLIP STUDIO PAINT 사용 설명서 [Smart Tools](https://help.clip-studio.com/en-us/manual_en/390_filters/Smart_Tools.htm)
+  의 Smart Smoothing(해상도를 바꾸거나 변형해 키운 그림의 픽셀 노이즈를 줄이고 매끄럽게 함, 세기 약·중·강은 2·3·4배로 키운 그림용,
+  노이즈 제거 선택). 설명서 기능은 학습 모델이지만 여기서는 결정적 근사다. 노이즈 제거를 켜면 3×3 중앙값, 이어서 배율 k 로 넓이
+  평균해 줄이고 Catmull-Rom 큐빅(가장 가까운 두 표본 사이로 잘라 링잉 없음)으로 다시 키운 뒤 반경 ⌈k/2⌉ 상자 흐림 기준
+  언샤프 마스크(40%)로 선을 조금 세운다. 알파를 곱한 값으로 계산하고, 칸 정렬은 그림 왼쪽 위 기준이다. 단계·언샤프 양은 여기서
+  정했다.
 - 톤 지우기(`noise.remove-tones`): CLIP STUDIO PAINT 사용 설명서 [Smart Tools](https://help.clip-studio.com/en-us/manual_en/390_filters/Smart_Tools.htm)
   의 Remove tones(래스터 레이어의 스크린톤을 지우거나 회색으로 바꿈). 설명서 기능은 서버 해석이지만 여기서는 기기 안 연결 성분
   분석(점 크기 이하로 떨어진 어두운 묶음 = 망점)으로 근사한다.
