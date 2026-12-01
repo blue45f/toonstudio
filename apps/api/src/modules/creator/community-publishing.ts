@@ -41,6 +41,8 @@ import {
 
 import {
   CREATOR_WORK_REPORT_REASONS,
+  assertSeriesNotOnHiatus,
+  listHiatusSeriesIds,
   parseManifest,
   selectReleaseSource,
   workIsDirectlyReadable,
@@ -50,6 +52,8 @@ import {
 
 export {
   CREATOR_WORK_REPORT_REASONS,
+  assertSeriesNotOnHiatus,
+  listHiatusSeriesIds,
   parseManifest,
   selectReleaseSource,
   workIsDirectlyReadable,
@@ -462,6 +466,12 @@ function publicationResponse(row: typeof creatorWorkPublications.$inferSelect) {
   };
 }
 
+export {
+  listScheduledCreatorPublications,
+  type ScheduledCreatorPublicationItem,
+  type ScheduledCreatorPublicationList,
+} from "./community-publishing-scheduling";
+
 async function assertReleasePublishable(
   transaction: CreatorCommunityTransaction,
   userId: string,
@@ -509,6 +519,18 @@ export async function publishCreatorWorkRelease(
     const source = await selectReleaseSource(transaction, workId);
     if (!source || source.userId !== userId) {
       throw new Error("작품 소유자만 게시할 수 있습니다.");
+    }
+    // 휴재 중인 시리즈는 새 회차 게시(즉시·예약)만 막는다. 이미 공개된 회차의
+    // 교체(새 릴리스 게시)·재예약은 허용한다.
+    const [existingPublication] = await transaction
+      .select({ state: creatorWorkPublications.state })
+      .from(creatorWorkPublications)
+      .where(eq(creatorWorkPublications.workId, workId))
+      .limit(1);
+    const isNewPublication =
+      !existingPublication || existingPublication.state === "unpublished";
+    if (isNewPublication) {
+      await assertSeriesNotOnHiatus(transaction, source.seriesId);
     }
     const scheduledAt = input.scheduledAt ? new Date(input.scheduledAt) : null;
     if (scheduledAt && !Number.isFinite(scheduledAt.getTime())) {

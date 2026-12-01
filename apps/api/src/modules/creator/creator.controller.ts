@@ -29,6 +29,7 @@ import {
   CreatorAssetParamsDto,
   CreatorDraftCollaborationRoomParamsDto,
   CreatorExternalPublicationParamsDto,
+  CreatorSeriesParamsDto,
   CreatorSharedWorksListQueryDto,
   CreatorTeamListQueryDto,
   CreatorTeamMemberParamsDto,
@@ -38,13 +39,16 @@ import {
   CreatorWorkPageMediaParamsDto,
   CreatorWorkParamsDto,
   CreatorWorkReadQueryDto,
+  CreatorWorkReleaseParamsDto,
   CreatorWorkRevisionListParamsDto,
   CreatorWorkRevisionListQueryDto,
   CreatorWorkRevisionParamsDto,
+  DecideCreatorWorkReleaseDto,
   InviteCreatorTeamMemberDto,
   ModerateCreatorAssetDto,
   PromoteCreatorDraftCollaborationRoomDto,
   PublishCreatorAssetDto,
+  PublishCreatorWorkReleaseDto,
   ProvisionCreatorDraftCollaborationRoomDto,
   ReportCreatorAssetDto,
   ReportCreatorWorkDto,
@@ -56,6 +60,7 @@ import {
   UpdateCreatorWorkDto,
 } from "./creator.dto";
 import { CreatorService } from "./creator.service";
+import { CreatorSelfPublishingService } from "./creator-self-publishing.service";
 
 import type { Response } from "express";
 
@@ -69,7 +74,11 @@ function enforceUserOrError(userId: string | null | undefined) {
 export class CreatorController {
   // `tsx watch` does not emit Nest's design:paramtypes metadata, so use an
   // explicit token to keep development and compiled production behavior equal.
-  constructor(@Inject(CreatorService) private readonly creatorService: CreatorService) {}
+  constructor(
+    @Inject(CreatorService) private readonly creatorService: CreatorService,
+    @Inject(CreatorSelfPublishingService)
+    private readonly selfPublishingService: CreatorSelfPublishingService,
+  ) {}
 
   @Get("/creator/works")
   @Header("Cache-Control", "no-store, max-age=0")
@@ -402,6 +411,45 @@ export class CreatorController {
     return this.creatorService.createWorkRelease(uid, params.id);
   }
 
+  // ── 릴리스 승인·게시(자체 연재) ───────────────────────────────────────
+  @Post("/creator/works/:id/releases/:releaseId/decide")
+  async decideWorkRelease(
+    @Param(new ZodValidationPipe(CreatorWorkReleaseParamsDto)) params: CreatorWorkReleaseParamsDto,
+    @Body(new ZodValidationPipe(DecideCreatorWorkReleaseDto)) body: DecideCreatorWorkReleaseDto,
+    @Headers("x-user-id") userId?: string
+  ) {
+    const uid = enforceUserOrError(userId);
+    return this.selfPublishingService.decideWorkRelease(uid, params.id, params.releaseId, body);
+  }
+
+  @Post("/creator/works/:id/releases/:releaseId/publish")
+  async publishWorkRelease(
+    @Param(new ZodValidationPipe(CreatorWorkReleaseParamsDto)) params: CreatorWorkReleaseParamsDto,
+    @Body(new ZodValidationPipe(PublishCreatorWorkReleaseDto)) body: PublishCreatorWorkReleaseDto,
+    @Headers("x-user-id") userId?: string
+  ) {
+    const uid = enforceUserOrError(userId);
+    return this.selfPublishingService.publishWorkRelease(uid, params.id, params.releaseId, body);
+  }
+
+  @Post("/creator/works/:id/unpublish")
+  async unpublishWork(
+    @Param(new ZodValidationPipe(CreatorWorkParamsDto)) params: CreatorWorkParamsDto,
+    @Headers("x-user-id") userId?: string
+  ) {
+    const uid = enforceUserOrError(userId);
+    return this.selfPublishingService.unpublishWork(uid, params.id);
+  }
+
+  @Post("/creator/works/:id/scheduled-publication/cancel")
+  async cancelScheduledPublication(
+    @Param(new ZodValidationPipe(CreatorWorkParamsDto)) params: CreatorWorkParamsDto,
+    @Headers("x-user-id") userId?: string
+  ) {
+    const uid = enforceUserOrError(userId);
+    return this.selfPublishingService.cancelScheduledPublication(uid, params.id);
+  }
+
   @Get("/creator/works/:id/external-publications")
   @Header("Cache-Control", "no-store, max-age=0")
   async listExternalPublications(
@@ -630,6 +678,27 @@ export class CreatorController {
     const uid = enforceUserOrError(userId);
     const admin = await isAdminUser(uid);
     return this.creatorService.deleteSeries(uid, id, admin);
+  }
+
+  // ── 자체 연재 운영(예약 목록·통계, 소유자 전용) ───────────────────────
+  @Get("/creator/series/:seriesId/scheduled-publications")
+  @Header("Cache-Control", "no-store, max-age=0")
+  async listScheduledPublications(
+    @Param(new ZodValidationPipe(CreatorSeriesParamsDto)) params: CreatorSeriesParamsDto,
+    @Headers("x-user-id") userId?: string
+  ) {
+    const uid = enforceUserOrError(userId);
+    return this.selfPublishingService.listScheduledPublications(uid, params.seriesId);
+  }
+
+  @Get("/creator/series/:seriesId/stats")
+  @Header("Cache-Control", "no-store, max-age=0")
+  async getSeriesStats(
+    @Param(new ZodValidationPipe(CreatorSeriesParamsDto)) params: CreatorSeriesParamsDto,
+    @Headers("x-user-id") userId?: string
+  ) {
+    const uid = enforceUserOrError(userId);
+    return this.selfPublishingService.getSeriesStats(uid, params.seriesId);
   }
 
   // ── 창작 챌린지(주간 주제 이벤트) ─────────────────────────────────────

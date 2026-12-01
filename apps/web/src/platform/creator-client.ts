@@ -441,7 +441,7 @@ async function mutateWorkOrThrow(
 }
 
 // api 래퍼는 "/api" 이후 경로를 받는다(내부에서 apiPath 가 "/api" 를 붙임).
-const BASE = "/creator";
+export const BASE = "/creator";
 
 // 현재 로그인 사용자 id(없으면 null). 세션 훅/유틸을 재사용한다 — 새 storage key 금지.
 export function getCurrentUserId(): string | null {
@@ -450,7 +450,7 @@ export function getCurrentUserId(): string | null {
 
 // ky HTTPError 를 fallback 메시지로 감싸 throw 한다(기존 readOrThrow 의 에러 텍스트 유지).
 // data == null(빈 본문)이면 fallback 으로 throw — 기존 동작과 동일.
-async function callOrThrow<T>(run: () => Promise<T>, fallback: string): Promise<T> {
+export async function callOrThrow<T>(run: () => Promise<T>, fallback: string): Promise<T> {
   let data: T;
   try {
     data = await run();
