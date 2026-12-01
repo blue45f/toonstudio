@@ -191,7 +191,7 @@ interface StudioFilterGalleryStack {
 공개 강좌 주소를 함께 적었다(강좌는 범위·기본값을 밝히지 않아 범위·기본값은 여기서 정했다).
 
 <!-- gallery-table:start -->
-총 137종 · 예술 효과 17 · 붓 터치 7 · 스케치 15 · 텍스처 6 · 스타일화 9 · 왜곡 12 · 픽셀화 10 · 렌더 14 · 노이즈 6 · 흐림 8 · 색 15 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 7
+총 138종 · 예술 효과 17 · 붓 터치 7 · 스케치 15 · 텍스처 6 · 스타일화 9 · 왜곡 12 · 픽셀화 10 · 렌더 14 · 노이즈 6 · 흐림 9 · 색 15 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 7
 
 ### 예술 효과 (`artistic`)
 
@@ -343,6 +343,7 @@ interface StudioFilterGalleryStack {
 | `blur.average` | 평균색 | 그림 전체를 그 평균색 한 가지로 칠합니다(알파는 그대로라 모양은 남습니다). 섞기로 원본과 섞습니다. | Photopea · 평균(Average) | 섞기 | 0.35 |
 | `blur.frosted-glass` | 젖빛 유리 | 픽셀마다 가까운 픽셀을 무작위로 가져와 젖빛 유리 너머로 보는 듯 흐립니다. 보통은 모든 방향, 확대는 가운데에서 바깥 방향, 이동은 각도 방향으로만 퍼뜨립니다. | ibisPaint X · 젖빛 유리(Frosted Glass: 보통·확대·이동) | 종류, 반경, 편차, 각도 | 2.6 |
 | `blur.lens-bokeh` | 렌즈 흐림 | 카메라 렌즈처럼 원·다각형 조리개 모양으로 흐리며, 빛 문턱보다 밝은 곳에 밝기만큼 무게를 더 줘 빛 방울(보케)이 번져 보이게 합니다. | MediBang Paint · 렌즈 블러(Lens Blur: 반경·밝기)<br>ibisPaint X · 렌즈 블러(Lens Blur: 반경·밝기·방향) | 반경, 밝기, 빛 문턱, 조리개, 방향 | 6.5 |
+| `blur.iris` | 아이리스 흐림 | 타원 가운데는 또렷하게 두고 윤곽으로 갈수록 흐려지게 합니다. 타원 밖은 흐림 값만큼 흐려 초점이 맞은 듯 보입니다(선명한 안쪽 비율, 픽셀마다 다른 반경을 누적합 표 상자 흐림 3번으로, 알파 곱 평면). | Photopea · 흐림 갤러리 아이리스 흐림(Blur Gallery: Iris Blur) | 중심 X, 중심 Y, 가로 크기, 세로 크기, 기울기, 선명한 안쪽, 흐림 | 10 |
 | `blur.motion` | 움직임 흐림 | 각도 방향 직선을 따라 거리만큼 평균해 움직이는 느낌을 줍니다. 앞으로·뒤로를 고르면 한쪽으로만 꼬리를 끌고, 가운데 무겁게 방식은 원래 자리를 더 남깁니다. | CLIP STUDIO PAINT · 움직임 흐림(Motion blur: 세기·각도·흐림 방향·방식)<br>Procreate · 원근 흐림 방향(Perspective Blur: Directional)<br>https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm | 거리, 각도, 흐림 방향, 방식 | 5.7 |
 | `blur.radial` | 방사 흐림 | 중심에서 뻗는 반직선을 따라 평균해 중심으로 빨려 들거나 튀어나오는 줌 느낌을 줍니다. 바깥쪽·안쪽을 고르면 한쪽으로만 꼬리를 끌고, 중심은 그림 크기의 % 로 옮깁니다. | CLIP STUDIO PAINT · 방사 흐림(Radial blur: 세기·방향·방식·중심)<br>Procreate · 원근 흐림 위치(Perspective Blur: Positional)<br>https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm | 세기, 중심 X, 중심 Y, 방향, 방식 | 16 |
 | `blur.spin` | 회전 흐림 | 중심 둘레의 원·타원 호를 따라 회전각만큼 평균해 도는 느낌을 줍니다. 오른쪽·왼쪽을 고르면 한쪽으로만 꼬리를 끌고, 모양(100% 원)과 기울기로 타원을 정합니다. | CLIP STUDIO PAINT · 회전 흐림(Spin blur: 세기·방향·모양·기울기·중심)<br>https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm | 세기(회전각), 중심 X, 중심 Y, 방향, 모양, 기울기, 방식 | 18.3 |
@@ -440,6 +441,9 @@ interface StudioFilterGalleryStack {
 - 렌즈 흐림(`blur.lens-bokeh`): MediBang Paletta 설명서 [Blur](https://medibangpaint.com/en/medibang-pro/manual/effects/blur_types/)의
   Lens Blur(빛을 강조하며 흐림, 반경·밝기)와 ibisPaint X 강좌 [Filter (Blur): Lens Blur](https://ibispaint.com/lecture/index.jsp?no=120)
   (반경·밝기·방향). 강좌가 "방향"의 뜻을 밝히지 않아 조리개(다각형) 회전으로 정했고, 빛 문턱·조리개 모양은 여기서 더했다.
+- 아이리스 흐림(`blur.iris`): Photopea 설명서 [Blur Gallery Filter](https://www.photopea.com/learn/blur-gallery)의 Iris Blur(그림 위
+  타원, 가운데 흐림 0 에서 윤곽 쪽으로 정한 값까지 서서히 커짐). 캔버스 조절점 대신 슬라이더로 받고, 선명한 안쪽 비율은 여기서
+  더했다. 여러 핀의 필드 흐림·경로 흐림은 아직 없다.
 - 결정화(`pixelate.crystallize`): CLIP STUDIO PAINT 사용 설명서 [Filters](https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm)
   의 Crystallize(결정·보석 같은 무작위 모자이크, 칸 크기, 무작위도는 0 이면 완전한 격자, 타일링은 텍스처로 이음매 없이 반복되게
   가장자리를 맞춤). 칸은 씨앗점마다 가장 가까운 영역(보로노이)이고 칸 색은 격자 모자이크와 같은 알파 가중 평균이다.

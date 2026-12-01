@@ -14,6 +14,7 @@ import { STUDIO_FILTER_GALLERY_COLOR_AND_LINES_EFFECTS } from "./studio-filter-g
 import { STUDIO_FILTER_GALLERY_COLOR_EFFECTS } from "./studio-filter-gallery-color";
 import { STUDIO_FILTER_GALLERY_CRYSTALLIZE_EFFECTS } from "./studio-filter-gallery-crystallize";
 import { STUDIO_FILTER_GALLERY_DIRECTIONAL_BLUR_EFFECTS } from "./studio-filter-gallery-directional-blur";
+import { STUDIO_FILTER_GALLERY_IRIS_BLUR_EFFECTS } from "./studio-filter-gallery-iris-blur";
 import { STUDIO_FILTER_GALLERY_DISTORT_EFFECTS } from "./studio-filter-gallery-distort";
 import { STUDIO_FILTER_GALLERY_GLITCH_EFFECTS } from "./studio-filter-gallery-glitch";
 import { STUDIO_FILTER_GALLERY_INK_EDGE_EFFECTS } from "./studio-filter-gallery-ink-edges";
@@ -89,6 +90,7 @@ const FAMILIES: readonly (readonly StudioFilterGalleryEffectDef[])[] = [
   STUDIO_FILTER_GALLERY_REMOVE_TONES_EFFECTS,
   STUDIO_FILTER_GALLERY_BLUR_EFFECTS,
   STUDIO_FILTER_GALLERY_BLUR_EXTRA_EFFECTS,
+  STUDIO_FILTER_GALLERY_IRIS_BLUR_EFFECTS,
   STUDIO_FILTER_GALLERY_DIRECTIONAL_BLUR_EFFECTS,
   STUDIO_FILTER_GALLERY_COLOR_EFFECTS,
   STUDIO_FILTER_GALLERY_SPECTRAL_PIGMENT_EFFECTS,
