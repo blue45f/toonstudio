@@ -72,10 +72,30 @@ function TechnologyStoryFilm({ variant }: { readonly variant: TechnologyFilmVari
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
   );
   const progress = (frame + 1) / durationInFrames;
-  const ink = "#f3f4e9";
-  const muted = "#bfd0b8";
-  const green = "#193629";
-  const accent = "#cce690";
+  /*
+   * Remotion은 렌더링 시점에 CSS 변수를 읽지 않으므로 DESIGN.md의 의미 토큰
+   * 값을 그대로 쓴다(apps/web/src/app/styles/design-themes.css의 dark 테마).
+   * 필름의 초록 강조는 --color-good, 기본 행동·번호 칩은 --color-accent다.
+   */
+  const FILM = {
+    canvas: "oklch(0.155 0.008 70)", // --color-canvas (dark)
+    panel: "oklch(0.185 0.009 68)", // --color-panel (dark)
+    card: "oklch(0.208 0.01 66)", // --color-card (dark)
+    raised: "oklch(0.247 0.011 64)", // --color-raised (dark)
+    line: "oklch(0.305 0.012 64)", // --color-line (dark)
+    fg: "oklch(0.95 0.01 85)", // --color-fg (dark)
+    fg2: "oklch(0.745 0.012 78)", // --color-fg-2 (dark)
+    fg3: "oklch(0.655 0.012 76)", // --color-fg-3 (dark)
+    accent: "oklch(0.72 0.185 42)", // --color-accent (dark)
+    onAccent: "oklch(0.2 0.02 60)", // --color-on-accent (dark)
+    good: "oklch(0.8 0.15 150)", // --color-good (dark) — 필름의 초록 강조
+    dot: "oklch(0.745 0.012 78 / 0.07)", // --color-fg-2 (dark) 7% — 장부 헤어라인 도트
+    shadow: "oklch(0.155 0.008 70 / 0.33)", // --color-canvas (dark) 33%
+  } as const;
+  const ink = FILM.fg;
+  const muted = FILM.fg2;
+  const green = FILM.canvas;
+  const accent = FILM.good;
 
   return (
     <AbsoluteFill
@@ -88,7 +108,7 @@ function TechnologyStoryFilm({ variant }: { readonly variant: TechnologyFilmVari
     >
       <AbsoluteFill
         style={{
-          backgroundImage: "radial-gradient(#d9efc013 1px, transparent 1px)",
+          backgroundImage: `radial-gradient(${FILM.dot} 1px, transparent 1px)`,
           backgroundSize: portrait ? "18px 18px" : "22px 22px",
         }}
       />
@@ -100,7 +120,7 @@ function TechnologyStoryFilm({ variant }: { readonly variant: TechnologyFilmVari
           width: width * 0.66,
           height: width * 0.66,
           borderRadius: "50%",
-          background: "#2b5037",
+          background: FILM.raised,
           transform: `translateY(${interpolate(frame, [0, durationInFrames], [26, -36])}px)`,
         }}
       />
@@ -183,12 +203,12 @@ function TechnologyStoryFilm({ variant }: { readonly variant: TechnologyFilmVari
           style={{
             alignSelf: portrait ? "stretch" : "center",
             transform: `translateY(${(1 - enter) * 54}px) rotate(${interpolate(localFrame, [0, localDuration], [-1.5, 0.6])}deg)`,
-            border: "1px solid #abc39c55",
+            border: `1px solid ${FILM.line}`,
             borderRadius: portrait ? 26 : 30,
-            background: "#f3f4e9",
-            color: "#263f2d",
+            background: FILM.card,
+            color: FILM.fg,
             padding: portrait ? 28 : 30,
-            boxShadow: "0 30px 90px #071c1055",
+            boxShadow: `0 30px 90px ${FILM.shadow}`,
           }}
         >
           <header
@@ -198,8 +218,8 @@ function TechnologyStoryFilm({ variant }: { readonly variant: TechnologyFilmVari
               justifyContent: "space-between",
               gap: 20,
               paddingBottom: 20,
-              borderBottom: "1px solid #b6c7ad",
-              color: "#6c8067",
+              borderBottom: `1px solid ${FILM.line}`,
+              color: FILM.fg3,
               fontSize: 11,
               letterSpacing: 1.5,
             }}
@@ -218,9 +238,9 @@ function TechnologyStoryFilm({ variant }: { readonly variant: TechnologyFilmVari
                   alignItems: "center",
                   gap: 14,
                   minHeight: portrait ? 58 : 54,
-                  border: "1px solid #c1ceb9",
+                  border: `1px solid ${FILM.line}`,
                   borderRadius: 16,
-                  background: index === sceneIndex % scene.points.length ? "#e0eacb" : "#fff",
+                  background: index === sceneIndex % scene.points.length ? FILM.raised : FILM.card,
                   padding: "11px 15px",
                 }}
               >
@@ -232,8 +252,8 @@ function TechnologyStoryFilm({ variant }: { readonly variant: TechnologyFilmVari
                     height: 30,
                     flexShrink: 0,
                     borderRadius: "50%",
-                    background: "#31533b",
-                    color: "#fff",
+                    background: FILM.accent,
+                    color: FILM.onAccent,
                     fontSize: 11,
                     fontWeight: 900,
                   }}
@@ -252,13 +272,13 @@ function TechnologyStoryFilm({ variant }: { readonly variant: TechnologyFilmVari
               gridTemplateColumns: "repeat(3, 1fr)",
               gap: 10,
               fontSize: portrait ? 10 : 11,
-              color: "#62765e",
+              color: FILM.fg2,
               textAlign: "center",
             }}
           >
-            <span style={{ borderRadius: 10, background: "#edf1e6", padding: "10px 6px" }}>STATUS</span>
-            <span style={{ borderRadius: 10, background: "#edf1e6", padding: "10px 6px" }}>EVIDENCE</span>
-            <span style={{ borderRadius: 10, background: "#edf1e6", padding: "10px 6px" }}>FALLBACK</span>
+            <span style={{ borderRadius: 10, background: FILM.raised, padding: "10px 6px" }}>STATUS</span>
+            <span style={{ borderRadius: 10, background: FILM.raised, padding: "10px 6px" }}>EVIDENCE</span>
+            <span style={{ borderRadius: 10, background: FILM.raised, padding: "10px 6px" }}>FALLBACK</span>
           </div>
         </section>
       </div>
@@ -280,7 +300,7 @@ function TechnologyStoryFilm({ variant }: { readonly variant: TechnologyFilmVari
         <span>문제 → 경계 → 검증 → 재사용 · Problem → Boundary → Evidence → Reuse</span>
         <span>{String(sceneIndex + 1).padStart(2, "0")} / {String(scenes.length).padStart(2, "0")}</span>
       </div>
-      <div style={{ position: "absolute", insetInline: 0, bottom: 0, height: 6, background: "#294936" }}>
+      <div style={{ position: "absolute", insetInline: 0, bottom: 0, height: 6, background: FILM.panel }}>
         <div style={{ width: `${progress * 100}%`, height: "100%", background: accent }} />
       </div>
     </AbsoluteFill>

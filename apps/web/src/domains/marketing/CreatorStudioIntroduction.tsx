@@ -1,4 +1,5 @@
 import { FolderKanban } from "lucide-react";
+import { lazy, Suspense } from "react";
 
 import { ProductIntentStart } from "@/domains/creator-resources/public/product-intent-start";
 import { PageEntrance } from "@/shared/components/page-entrance/PageEntrance";
@@ -14,12 +15,24 @@ import { StudioSupportLinks } from "./StudioSupportLinks";
 import "./intent-start.css";
 import "./studio-tour.css";
 
+/**
+ * 문서 내려받기는 소개 서사의 첫 화면이 아니다. 내려받기 문서 원본이
+ * 경쟁 비교·기술 도감까지 끌어오므로 별도 청크로 나눠, 소개가 펼쳐질 때
+ * 첫 렌더를 막지 않는다.
+ */
+const StudioTourDownload = lazy(() =>
+  import("./StudioTourDownload").then((module) => ({
+    default: module.StudioTourDownload,
+  })),
+);
+
 const SCOPE = "domains.marketing.CreatorHomeExperience";
 
 export function CreatorStudioIntroduction() {
   const language = useI18n((state) => state.lang);
   const bi = useBilingualLocalizer(SCOPE);
   const identity = PRODUCT_IDENTITY[resolveProductLocale(language)];
+  const docLocale: "ko" | "en" = language.toLowerCase().startsWith("ko") ? "ko" : "en";
 
   return (
     <PageEntrance variant="rise"><>
@@ -58,6 +71,19 @@ export function CreatorStudioIntroduction() {
         </h2>
         <StudioSupportLinks />
       </section>
+
+      <div className="cf-shell">
+        <Suspense fallback={null}>
+          <StudioTourDownload
+            locale={docLocale}
+            heading={bi("작업실 둘러보기를 문서로 내려받기", "Download the studio tour")}
+            description={bi(
+              "화면 구성 다섯 영역과 먼저 해 볼 행동, 지원 입구를 PDF·DOCX·Markdown 정리본으로 저장합니다.",
+              "Save the five screen areas, what to try first in each, and the support entries as a PDF, DOCX or Markdown summary.",
+            )}
+          />
+        </Suspense>
+      </div>
 
       <StudioIntroClosing />
 

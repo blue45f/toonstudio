@@ -1,16 +1,19 @@
 import { ArrowRight, CheckCircle2, Compass, Layers, Scale, ShieldCheck, Sparkles } from "lucide-react";
 
 import { CompetitorComparisonMatrix } from "./CompetitorComparisonMatrix";
+import { DocumentDownloadSection } from "./DocumentDownloadSection";
 import {
   COMPARISON_AXES,
   COMPARISON_SNAPSHOT_DATE,
   COMPETITOR_PROFILES,
   CURRENT_VS_TARGET_BOUNDARIES,
   DECISION_SCENARIOS,
+  collectAllComparisonEvidencePaths,
   countComparisonCriteria,
   getCompetitorProfile,
   type BilingualCopy,
 } from "./competitor-comparison-data";
+import { buildCompetitorComparisonDocument } from "./technical-document-downloads";
 
 import { SitePageHeader } from "@/domains/legal/public/site-page-header";
 import { Container } from "@/shared/components/section";
@@ -41,6 +44,9 @@ const COPY = {
     factLicenseLabel: "비상업 mixbox 의존성 (자동 감사)",
     honestyNote:
       "기준일 2026-11-22 코드·문서 실측 기준이에요. 각 항목은 현재 구현(Current)·전환 중(In progress)·향후 목표(Target)를 구분해 표기하며, 타사 금액은 지역·환율·프로모션 변동이 크므로 임의 원화 추정 대신 공식 과금 구조만 적었어요.",
+    downloadTitle: "비교표를 문서로 내려받기",
+    downloadBody:
+      "8종 프로필 표와 5개 축 실측 대조, 상황별 선택 가이드, Current/Target 경계를 PDF·DOCX·Markdown 정리본으로 저장합니다.",
     profilesEyebrow: "8-TOOL LANDSCAPE",
     profilesTitle: "비교 대상 8종의 역할, 과금 구조, 호환성",
     profilesSubtitle:
@@ -88,6 +94,9 @@ const COPY = {
     factLicenseLabel: "Non-commercial mixbox packages",
     honestyNote:
       "Measured from the 2026-11-22 repository and docs. Every capability separates Current, In progress and Target states. Competitor pricing lists official billing structures rather than stale currency estimates.",
+    downloadTitle: "Download the comparison",
+    downloadBody:
+      "Save the 8-tool profile table, the 5-axis verified comparison, the decision guide and the Current/Target boundary as a PDF, DOCX or Markdown summary.",
     profilesEyebrow: "8-TOOL LANDSCAPE",
     profilesTitle: "Roles, pricing structures & interoperability across all 8 tools",
     profilesSubtitle:
@@ -125,6 +134,7 @@ export function CompetitorComparisonPage() {
   const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
   const copy = COPY[locale];
   const totalCriteria = countComparisonCriteria();
+  const evidencePaths = collectAllComparisonEvidencePaths();
 
   useDocumentTitle(copy.docTitle);
   useMetaDescription(copy.metaDescription);
@@ -185,6 +195,11 @@ export function CompetitorComparisonPage() {
         </dl>
         <p className="mt-3 max-w-4xl break-keep text-xs leading-6 text-fg-3">
           {copy.honestyNote}
+        </p>
+        <p className="mt-1.5 max-w-4xl break-keep text-xs leading-6 text-fg-3">
+          {locale === "ko"
+            ? `실측 근거로 인용한 저장소 경로 ${evidencePaths.length}건은 모두 이 저장소에 실제로 있는 파일·문서이며, 테스트가 존재를 고정합니다.`
+            : `All ${evidencePaths.length} repository paths cited as evidence are real files and documents in this repository, pinned by tests.`}
         </p>
       </section>
 
@@ -372,6 +387,14 @@ export function CompetitorComparisonPage() {
           ))}
         </div>
       </section>
+
+      <DocumentDownloadSection
+        document={buildCompetitorComparisonDocument(locale)}
+        locale={locale}
+        heading={copy.downloadTitle}
+        description={copy.downloadBody}
+        testId="competitor-comparison-download"
+      />
 
       {/* 다음 행동 및 관련 경로 */}
       <section

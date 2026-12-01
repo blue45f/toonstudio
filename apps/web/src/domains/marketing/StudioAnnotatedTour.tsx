@@ -65,6 +65,10 @@ export function StudioAnnotatedTour() {
               </li>
             ))}
           </ul>
+          <p className="mt-3 break-keep text-sm leading-6 text-fg-2">
+            <strong className="font-bold text-fg">{bi("먼저 해 보기", "Try this first")}: </strong>
+            {copy.firstStep}
+          </p>
           <Link href={region.href} className={buttonClass({ size: "lg", className: "mt-4 w-full whitespace-normal text-center sm:w-auto" })}>
             {copy.cta}<ArrowRight size={17} aria-hidden="true" />
           </Link>

@@ -12,7 +12,9 @@ import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
 
 import { FEATURES_AMBIENT_CLIP } from "./brand-clips";
+import { DocumentDownloadSection } from "./DocumentDownloadSection";
 import { StudioFeatureAtlasMenu } from "./flagship-showcase/StudioFeatureAtlasMenu";
+import { buildFeaturesOverviewDocument } from "./technical-document-downloads";
 import { featureOverviewCategoryClip } from "./tool-clips";
 import {
   FEATURE_OVERVIEW_CATEGORIES,
@@ -24,6 +26,7 @@ import {
   FEATURE_OVERVIEW_PLATFORM_COUNT,
   type FeatureOverviewText,
 } from "./features-overview-data";
+import { WORKFLOW_STAGES } from "./public/workflow-stages";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("FeaturesOverviewPage", ko, en);
@@ -56,6 +59,16 @@ const PAGE_COPY = {
     ambientBadge: "생성형 AI 배경 영상",
     ctaSitemap: "사이트맵에서 전체 찾기",
     ctaSupport: "문의하기",
+    workflowEyebrow: "SEVEN PRODUCTION STAGES",
+    workflowTitle: "기획에서 연재 운영까지 일곱 단계",
+    workflowBody:
+      "기능은 영역별로 나뉘어 있지만, 한 편의 웹툰은 일곱 단계를 순서대로 거칩니다. 각 단계는 실제 작업공간 한 곳으로 이어지고, 단계의 결과물이 다음 담당자와 다음 작업공간의 입력이 돼요. 지금 있는 단계를 골라 바로 시작하세요.",
+    workflowOutputs: "결과물",
+    workflowStageCta: "제작 과정에서 보기",
+    workflowMore: "제작 과정 자세히 보기",
+    downloadTitle: "기능 지도를 문서로 내려받기",
+    downloadBody:
+      "이 페이지의 영역별 기능과 제작 7단계, 사업계획서 기준(요금제·제품 규모·검증 목표)을 PDF·DOCX·Markdown 정리본으로 저장합니다.",
   },
   en: {
     eyebrow: "TOONSTUDIO FEATURES",
@@ -82,6 +95,16 @@ const PAGE_COPY = {
     ambientBadge: "AI-generated backdrop",
     ctaSitemap: "Search the full sitemap",
     ctaSupport: "Contact support",
+    workflowEyebrow: "SEVEN PRODUCTION STAGES",
+    workflowTitle: "Seven stages from planning to release",
+    workflowBody:
+      "Features are grouped by area, but one webtoon moves through seven stages in order. Each stage leads to one real workspace, and each stage's output becomes the next owner's input. Pick the stage you are in and start there.",
+    workflowOutputs: "Outputs",
+    workflowStageCta: "See it in the production flow",
+    workflowMore: "See the full production flow",
+    downloadTitle: "Download the feature map",
+    downloadBody:
+      "Save this page's features by area, the seven production stages and the business-plan basis (pricing, product scale, validation goals) as a PDF, DOCX or Markdown summary.",
   },
 } as const;
 
@@ -148,6 +171,7 @@ export function FeaturesOverviewPage() {
   const language = useI18n((state) => state.lang);
   const copy = bi((PAGE_COPY).ko, (PAGE_COPY).en);
   const locale = language.toLowerCase().startsWith("ko") ? "ko-KR" : "en-US";
+  const docLocale: "ko" | "en" = language.toLowerCase().startsWith("ko") ? "ko" : "en";
 
   useDocumentTitle(copy.pageTitle);
   useMetaDescription(copy.metaDescription);
@@ -212,6 +236,68 @@ export function FeaturesOverviewPage() {
           <p>{snapshotNote}</p>
           <p>{copy.conditionsNote}</p>
         </div>
+      </section>
+
+      {/* 제작 7단계: 영역별 기능 지도를 한 편의 제작 흐름으로 이어 읽는다.
+          단계·결과물·바로가기는 /about/workflow의 WORKFLOW_STAGES와 같은 원본이다. */}
+      <section className="mt-12 sm:mt-16" aria-labelledby="features-workflow-title">
+        <p className="font-display text-xs font-bold uppercase tracking-[0.12em] text-accent">
+          {copy.workflowEyebrow}
+        </p>
+        <h2
+          id="features-workflow-title"
+          className="mt-1 break-keep text-xl font-bold tracking-[-0.02em] text-fg sm:text-2xl"
+        >
+          {copy.workflowTitle}
+        </h2>
+        <p className="mt-2 max-w-3xl break-keep text-sm leading-6 text-fg-2">
+          {copy.workflowBody}
+        </p>
+        <ol className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {WORKFLOW_STAGES.map((stage, index) => {
+            const stageCopy = bi(stage.ko, stage.en);
+            return (
+              <li
+                key={stage.id}
+                data-testid={`features-workflow-stage-${stage.id}`}
+                className="flex flex-col rounded-3xl border border-line bg-card/75 p-4"
+              >
+                <p className="font-display text-xs font-bold tracking-[0.12em] text-accent">
+                  {String(index + 1).padStart(2, "0")}
+                </p>
+                <h3 className="mt-1 break-keep text-sm font-bold leading-6 text-fg sm:text-base">
+                  {stageCopy.title}
+                </h3>
+                <p className="mt-1 break-keep text-xs leading-5 text-fg-2 sm:text-sm">
+                  {stageCopy.summary}
+                </p>
+                <p className="mt-2 border-t border-line/60 pt-2 text-xs leading-5 text-fg-3">
+                  <strong className="font-semibold text-fg-2">{copy.workflowOutputs}: </strong>
+                  {stageCopy.outputs.join(", ")}
+                </p>
+                <Link
+                  href={`/about/workflow?stage=${stage.id}`}
+                  className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                >
+                  {copy.workflowStageCta}
+                  <ArrowRight size={13} aria-hidden="true" />
+                </Link>
+              </li>
+            );
+          })}
+          <li className="flex flex-col justify-between rounded-3xl border border-accent/40 bg-panel p-4">
+            <p className="break-keep text-sm font-bold leading-6 text-fg">
+              {copy.workflowMore}
+            </p>
+            <Link
+              href="/about/workflow"
+              className={buttonClass({ variant: "outline", size: "md", className: "mt-3 min-h-11 self-start" })}
+            >
+              {copy.workflowMore}
+              <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          </li>
+        </ol>
       </section>
 
       <nav className="mt-8 flex flex-wrap gap-2" aria-label={copy.jumpLabel}>
@@ -374,6 +460,14 @@ export function FeaturesOverviewPage() {
           </Link>
         </div>
       </section>
+
+      <DocumentDownloadSection
+        document={buildFeaturesOverviewDocument(docLocale)}
+        locale={docLocale}
+        heading={copy.downloadTitle}
+        description={copy.downloadBody}
+        testId="features-download"
+      />
     </Container>
   );
 }

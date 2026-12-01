@@ -276,7 +276,7 @@ export function TechnologyPage() {
         </p>
         <ul className="mt-6 grid gap-3 sm:grid-cols-2" aria-label={bi("제품 영상", "Product films")}>
           {[
-            { href: "/product-tour", poster: "/brand/toonstudio-product-tour-poster.jpg", time: "9:18", ko: { title: "9분 제품 투어", meta: "챕터 10개, 한국어와 영어 자막" }, en: { title: "9-minute product tour", meta: "10 chapters · KO/EN captions" } },
+            { href: "/product-tour", poster: "/brand/toonstudio-product-tour-poster.jpg", time: "4:52", ko: { title: "4분 52초 제품 투어", meta: "챕터 10개, 한국어와 영어 자막" }, en: { title: "4-minute 52-second product tour", meta: "10 chapters · KO/EN captions" } },
             { href: "/brand-film", poster: "/brand/toonstudio-film-poster.jpg", time: "0:24", ko: { title: "24초 브랜드 필름", meta: "창작 흐름을 짧게 보여 주는 영상" }, en: { title: "24-second brand film", meta: "The creative flow, in brief" } },
           ].map((film) => {
             const copy = bi(film.ko, film.en);

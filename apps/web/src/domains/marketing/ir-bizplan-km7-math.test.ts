@@ -46,15 +46,15 @@ describe("7밴드 KM 분광 안료 및 단위경제성 수학 정본", () => {
 
   it("단위경제성 계산기가 베타 ₩0 고정비·LTV:CAC·Payback·BEP를 정확히 산출한다", () => {
     const lean = computeUnitEconomics(UNIT_ECONOMICS_PRESETS[0].input);
-    expect(lean.monthlyGrossRevenueKrw).toBe(19_900 * 50);
-    expect(lean.contributionPerUserKrw).toBe(17_400);
-    expect(lean.grossMarginPct).toBeCloseTo((17_400 / 19_900) * 100, 2);
+    expect(lean.monthlyGrossRevenueKrw).toBe(9_900 * 50);
+    expect(lean.contributionPerUserKrw).toBe(7_400);
+    expect(lean.grossMarginPct).toBeCloseTo((7_400 / 9_900) * 100, 2);
     expect(lean.breakevenSubscribers).toBe(1);
-    expect(lean.ltvToCacRatio).toBeGreaterThan(5);
-    expect(lean.paybackMonths).toBeCloseTo(35_000 / 17_400, 3);
+    expect(lean.ltvToCacRatio).toBeCloseTo(7_400 / 0.07 / 35_000, 2);
+    expect(lean.paybackMonths).toBeCloseTo(35_000 / 7_400, 3);
 
     const growth = computeUnitEconomics(UNIT_ECONOMICS_PRESETS[1].input);
-    expect(growth.breakevenSubscribers).toBe(Math.ceil(450_000 / (19_900 - 2_800)));
+    expect(growth.breakevenSubscribers).toBe(Math.ceil(450_000 / (9_900 - 2_800)));
 
     const negativeMargin = computeUnitEconomics({
       monthlyArpuKrw: 5_000,

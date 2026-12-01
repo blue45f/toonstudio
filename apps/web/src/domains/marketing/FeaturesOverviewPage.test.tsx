@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { FeaturesOverviewPage } from "./FeaturesOverviewPage";
 import { FEATURE_OVERVIEW_CATEGORIES } from "./features-overview-data";
+import { WORKFLOW_STAGES } from "./public/workflow-stages";
 
 afterEach(() => {
   cleanup();
@@ -124,5 +125,39 @@ describe("FeaturesOverviewPage", () => {
     ).toBeTruthy();
     const cta = screen.getByRole("link", { name: /사이트맵에서 전체 찾기/u });
     expect(cta.getAttribute("href")).toBe("/sitemap");
+  });
+
+  it("제작 7단계를 영역 지도와 같은 원본으로 보여 주고 각 단계 작업공간으로 이어진다", () => {
+    const { container } = renderPage();
+    expect(
+      screen.getByRole("heading", { name: "기획에서 연재 운영까지 일곱 단계" }),
+    ).toBeTruthy();
+    expect(WORKFLOW_STAGES).toHaveLength(7);
+    for (const stage of WORKFLOW_STAGES) {
+      const card = container.querySelector(`[data-testid="features-workflow-stage-${stage.id}"]`);
+      expect(card, stage.id).toBeTruthy();
+      expect(within(card as HTMLElement).getByRole("heading", { name: stage.ko.title })).toBeTruthy();
+      // 단계 카드는 작업공간 링크를 중복하지 않고, 해당 단계를 여는
+      // 제작 과정 딥링크(?stage=)로 이어진다.
+      expect(
+        within(card as HTMLElement).getByRole("link", { name: "제작 과정에서 보기" }).getAttribute("href"),
+      ).toBe(`/about/workflow?stage=${stage.id}`);
+      for (const output of stage.ko.outputs) {
+        expect((card as HTMLElement).textContent).toContain(output);
+      }
+    }
+    expect(
+      screen.getByRole("link", { name: "제작 과정 자세히 보기" }).getAttribute("href"),
+    ).toBe("/about/workflow");
+  });
+
+  it("기능 지도 내려받기 구역이 PDF·DOCX·Markdown 버튼을 보여 준다", () => {
+    renderPage();
+    expect(
+      screen.getByRole("heading", { name: "기능 지도를 문서로 내려받기" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "PDF로 내려받기" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "DOCX로 내려받기" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Markdown으로 내려받기" })).toBeTruthy();
   });
 });

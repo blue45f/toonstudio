@@ -1,7 +1,7 @@
 import { ArrowRight, Clapperboard } from "lucide-react";
 import Link from "@/shared/navigation/router-link";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
-import { CHAPTER_JUMPS, IR_FILM_POSTER, IR_FILM_SRC } from "./ir-pitch-data";
+import { BUSINESS_MODEL, CHAPTER_JUMPS, IR_FILM_POSTER, IR_FILM_SRC, REVENUE_GOALS } from "./ir-pitch-data";
 import { IrBriefSection } from "./IrBriefLayout";
 import { formatProductTourDuration, PRODUCT_TOUR, productTourChapterHref } from "./product-tour-content";
 
@@ -21,5 +21,25 @@ export function IrBriefOverview() {
         {CHAPTER_JUMPS.map(chapter => <Link key={chapter.start} href={productTourChapterHref(chapter.start)} className="inline-flex min-h-12 items-center gap-1 font-semibold text-accent">{bi(chapter.ko, chapter.en)}<ArrowRight size={13} aria-hidden /></Link>)}
       </figcaption>
     </figure>
+  </details>
+  <details className="mt-4 rounded-2xl border border-line bg-card p-4">
+    <summary className="min-h-12 cursor-pointer py-3 text-sm font-semibold text-fg">{bi("요금제와 중장기 매출 목표", "Pricing and mid-term revenue targets")}</summary>
+    <h2 className="mt-4 text-xl font-black text-fg">{bi("요금제 — 부가세 별도 · 과금은 2027년 6월부터", "Pricing — VAT excluded · billing from June 2027")}</h2>
+    <ul className="mt-3 grid gap-3">
+      {BUSINESS_MODEL.map((tier) => (
+        <li key={tier.ko.tier} className="rounded-xl border border-line bg-panel/60 p-4">
+          <strong className="text-sm text-fg">{bi(tier.ko.tier, tier.en.tier)}</strong>
+          <p className="mt-1 text-sm leading-7 text-fg-2">{bi(tier.ko.body, tier.en.body)}</p>
+        </li>
+      ))}
+    </ul>
+    <h3 className="mt-5 text-base font-bold text-fg">{bi("중장기 매출 목표 — 목표이며 실적이 아닙니다", "Mid-term revenue targets — targets, not results")}</h3>
+    <ul className="mt-2 grid gap-1.5">
+      {REVENUE_GOALS.map((goal) => (
+        <li key={goal.ko} className="text-sm leading-6 text-fg-2">
+          <strong className="text-fg">{goal.value}</strong> — {bi(goal.ko, goal.en)}
+        </li>
+      ))}
+    </ul>
   </details></IrBriefSection>;
 }

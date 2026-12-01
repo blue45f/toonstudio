@@ -120,6 +120,41 @@ export interface BrowserProbeEnv {
 
 const bi = (ko: string, en: string): BilingualText => ({ ko, en });
 
+/**
+ * `/tech`를 읽는 방법. 탭이 일곱 개라 처음 보는 사람이 어디서부터
+ * 봐야 할지 알 수 있게, 계층 → 파이프라인 → 게이트 → 라이브 프로브
+ * 순서로 안내한다. 상태 표기는 아키텍처 카드와 같은 뜻이다.
+ */
+export const TECH_SHOWCASE_READING_GUIDE: {
+  readonly title: BilingualText;
+  readonly steps: readonly BilingualText[];
+  readonly statusNote: BilingualText;
+} = {
+  title: bi("이 페이지를 읽는 방법", "How to read this page"),
+  steps: [
+    bi(
+      "아키텍처 탭에서 네 개 계층(L1 GPU/WASM, L2 로컬 DB와 CRDT, L3 영상과 권리, L4 엣지 하이브리드)을 먼저 본다.",
+      "Start with the architecture tab's four layers (L1 GPU/WASM, L2 local DB & CRDT, L3 video & rights, L4 edge hybrid).",
+    ),
+    bi(
+      "Remotion 탭에서 영상 파이프라인과 코드 레시피를, AI 하네스 탭에서 자동화 게이트를 확인한다.",
+      "Then check the Remotion pipeline and code recipes, and the automation gates in the AI harness tab.",
+    ),
+    bi(
+      "차세대 웹 API 탭의 라이브 프로브는 이 브라우저의 실제 지원 여부를 보여 준다. 미지원이면 표에 적힌 폴백 전략이 동작한다.",
+      "The next-gen web APIs tab probes live support in this browser. When an API is unsupported, the listed fallback strategy applies.",
+    ),
+    bi(
+      "발표 덱 탭은 같은 내용을 18장 슬라이드로 발표할 때 쓴다.",
+      "The presentation tab turns the same material into an 18-slide deck.",
+    ),
+  ],
+  statusNote: bi(
+    "“현재 구현”은 지금 동작하는 것이고, “점진 확장”은 진행 중인 영역이다. 미실측 수치나 미구현 기능 과장은 싣지 않는다.",
+    "“Current” works now; “expanding” is still in progress. No unmeasured figures or unimplemented features are presented as done.",
+  ),
+};
+
 export const TECH_ARCHITECTURE_CARDS: readonly TechArchitectureCard[] = [
   {
     id: "webgpu-wasm64",
@@ -177,8 +212,8 @@ export const TECH_ARCHITECTURE_CARDS: readonly TechArchitectureCard[] = [
     title: bi("Remotion 웹툰 애니매틱 · 쇼츠 결정론적 렌더링", "Remotion Webtoon Animatics & Deterministic Shorts"),
     subtitle: bi("같은 React 컴포지션으로 브라우저 <Player>와 Headless MP4를 동시에", "One React composition powers both live browser <Player> and Headless MP4"),
     whyInteresting: bi(
-      "웹툰 컷·말풍선·자막·카메라 패닝을 타임라인 영상 편집기가 아니라 순수 React 함수(`frame => JSX`)로 선언해요. 코드 수정 즉시 16:9·9:16·1:1 포맷과 자막 VTT가 결정론적으로 재생성돼요.",
-      "Declares comic panels, captions and camera pans as pure React functions (`frame => JSX`), generating 16:9, 9:16, 1:1 MP4s and VTT subtitles deterministically.",
+      "웹툰 컷·말풍선·자막·카메라 패닝을 타임라인 영상 편집기가 아니라 순수 React 함수(`frame => JSX`)로 선언해요. 코드 수정 즉시 16:9·9:16·1:1 포맷과 자막 VTT가 결정론적으로 재생성돼요. 예비 사용자용 4분 52초 제품 투어(/product-tour)와 달리, 이 탭은 개발자가 컴포지션 코드를 직접 읽고 레시피로 재사용하는 기술 검증 표면입니다.",
+      "Declares comic panels, captions and camera pans as pure React functions (`frame => JSX`), generating 16:9, 9:16, 1:1 MP4s and VTT subtitles deterministically. Unlike the 4m 52s prospect-facing product tour at /product-tour, this tab is a developer surface for reading the composition code and reusing it as recipes.",
     ),
     status: "current",
     stackTags: ["Remotion 4", "@remotion/player", "React 19", "Headless H.264"],

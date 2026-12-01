@@ -141,8 +141,8 @@ export const CAPABILITIES = [
 
 export const BUSINESS_MODEL = [
   { ko: { tier: "Free", body: "기획·드로잉·협업의 기본 흐름을 무료로 제공하고, AI는 크레딧 한도 안에서 이용하는 방향입니다. 사용 가능한 범위와 추가 비용은 실행 전에 확인합니다." }, en: { tier: "Free", body: "The plan is to offer the basic planning, drawing and collaboration flow for free, with AI use within credit limits. Check availability and additional costs before running AI." } },
-  { ko: { tier: "Pro", body: "고급 제작 기능, 저장·버전 관리와 자동화를 묶은 개인 유료 플랜을 검토하고 있어요. 월 19,900원은 개인 플랜 예시 가격이며 팀 가격이 아니에요. 아직 확정된 가격은 아니에요." }, en: { tier: "Pro", body: "We are considering an individual paid plan for advanced tools, storage, versions and automation. KRW 19,900 a month is an example price for an individual plan, not a team price or a confirmed price." } },
-  { ko: { tier: "Team · Education", body: "팀의 권한·공정·자산 관리와 교육용 반·과제 운영을 위한 플랜을 검토하고 있어요. 팀 가격은 미결정이며, 사용 검증 후 정합니다." }, en: { tier: "Team · Education", body: "We are considering plans for team permissions, workflow and assets, and for classes and assignments. Team pricing is undecided and will follow usage validation." } },
+  { ko: { tier: "개인 구독", body: "고급 제작 기능, 저장·버전 관리와 자동화를 묶은 개인 유료 플랜이에요. 개인 구독은 월 9,900원(20GB, 부가세 별도)이며, 과금은 2027년 6월부터 시작합니다." }, en: { tier: "Personal", body: "An individual paid plan bundling advanced tools, storage, versions and automation. Personal subscription is KRW 9,900 a month (20 GB, VAT excluded); billing starts June 2027." } },
+  { ko: { tier: "Team · Education", body: "팀의 권한·공정·자산 관리와 교육용 반·과제 운영을 위한 플랜이에요. 팀 5석 월 29,000원(80GB), 팀 15석 월 79,000원(250GB), 부가세 별도이며, 과금은 2027년 6월부터 시작합니다. 제작사 요금은 월 99만 원으로 2년차에 엽니다." }, en: { tier: "Team · Education", body: "Plans for team permissions, workflow and assets, and for classes and assignments. Team 5 seats KRW 29,000 a month (80 GB) and 15 seats KRW 79,000 a month (250 GB), VAT excluded; billing starts June 2027. The studio plan is KRW 990,000 a month from year 2." } },
   { ko: { tier: "Marketplace", body: "향후 계획이에요. 브러시·소재·3D·템플릿을 사고팔고, 산 것은 제작 화면에 바로 갖다 쓰는 거래 수수료 모델로 준비하고 있어요. 아직 운영 중인 마켓은 아니에요." }, en: { tier: "Marketplace", body: "A future plan, not a running market: brushes, materials, 3D and templates traded on transaction fees, usable right in the studio." } },
 ] as const;
 
@@ -158,6 +158,15 @@ export const VALIDATION_GOALS = [
   { value: "30명", ko: "무료 베타 창작자", en: "Free beta creators" },
   { value: "10명+", ko: "직무별 심층 인터뷰", en: "In-depth interviews by role" },
   { value: "3–6개월", ko: "유료로 쓸 의향 검증", en: "Willingness-to-pay validation" },
+] as const;
+
+/** 최종 제출 사업계획서 기준 중장기 매출 목표 — 목표이며 실적이 아니다. 과금은 2027년 6월부터 시작한다. */
+export const REVENUE_GOALS = [
+  { value: "0.37억 원", ko: "1년차 목표 매출 (~2027.11)", en: "Year 1 target revenue (~Nov 2027)" },
+  { value: "3.35억 원", ko: "2년차 목표 매출 (~2028.11)", en: "Year 2 target revenue (~Nov 2028)" },
+  { value: "12.70억 원", ko: "3년차 목표 매출 (~2029.11)", en: "Year 3 target revenue (~Nov 2029)" },
+  { value: "28.90억 원", ko: "4년차 목표 매출 (~2030.11)", en: "Year 4 target revenue (~Nov 2030)" },
+  { value: "50.46억 원", ko: "5년차 목표 매출 (~2031.11)", en: "Year 5 target revenue (~Nov 2031)" },
 ] as const;
 
 export const ASKS = [

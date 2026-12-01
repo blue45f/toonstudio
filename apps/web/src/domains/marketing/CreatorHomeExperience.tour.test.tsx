@@ -92,6 +92,9 @@ describe("/about/studio 소개 서사", () => {
     const first = STUDIO_REGIONS[0];
     expect(within(tour).getByRole("heading", { level: 3 }).textContent).toBe(first?.ko.title);
     expect(tour.querySelector("article a")?.getAttribute("href")).toBe(first?.href);
+    // 각 영역에는 바로 해 볼 한 가지 행동이 붙는다.
+    expect(tour.textContent).toContain("먼저 해 보기");
+    expect(tour.textContent).toContain(first?.ko.firstStep ?? "");
 
     // 번호 버튼으로 고르기
     fireEvent.click(buttons[1] as HTMLElement);
@@ -111,6 +114,18 @@ describe("/about/studio 소개 서사", () => {
     // 장식 그림은 보조기술에서 숨기고, 핀은 키보드 순서에 넣지 않는다.
     expect(document.querySelector(".isw-window")?.getAttribute("aria-hidden")).toBe("true");
     expect(pins.every((pin) => pin.tabIndex === -1)).toBe(true);
+  });
+
+  it("작업실 둘러보기 문서 내려받기 구역이 지원 섹션 뒤에 있다", async () => {
+    await renderAt("/about/studio");
+    // 내려받기 구역은 별도 청크라서 나타날 때까지 기다린다.
+    const download = await screen.findByTestId("studio-tour-download");
+    expect(within(download as HTMLElement).getByRole("heading", { name: "작업실 둘러보기를 문서로 내려받기" })).toBeTruthy();
+    expect(within(download as HTMLElement).getByRole("button", { name: "PDF로 내려받기" })).toBeTruthy();
+    expect(within(download as HTMLElement).getByRole("button", { name: "DOCX로 내려받기" })).toBeTruthy();
+    expect(within(download as HTMLElement).getByRole("button", { name: "Markdown으로 내려받기" })).toBeTruthy();
+    const support = document.getElementById("creator-support");
+    expect(support && download && (support.compareDocumentPosition(download) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy();
   });
 
   it("바로 시작 섹션은 시작 선택기를 한 번만 그리고 모든 시작점으로 이어진다", async () => {
@@ -177,7 +192,7 @@ describe("/ 공개 홈", () => {
     const next = [...flow.querySelectorAll("a")].find((link) => link.textContent?.startsWith("다음"));
     expect(next?.getAttribute("href")).toBe("/about");
     const learnMore = screen.getByRole("navigation", { name: "서비스 더 알아보기" });
-    expect(within(learnMore).getByRole("link", { name: "9분 제품 투어" }).getAttribute("href")).toBe("/product-tour");
+    expect(within(learnMore).getByRole("link", { name: "4분 52초 제품 투어" }).getAttribute("href")).toBe("/product-tour");
     for (const sectionId of ["creator-flow", "creator-principles", "creator-support", "creator-bridge"]) {
       expect(document.getElementById(sectionId)).toBeNull();
     }

@@ -246,7 +246,7 @@ export const SCENE_NODES_B: ReactNode[] = [
     <div className="scene-inner top" key="s21">
       <p className="kicker rv">Business Model · Unit Economics</p>
       <h2 className="headline rv">무료로 시작해, 팀으로 확장하고,<br />에셋 마켓까지 <em>이어지는</em> 구조</h2>
-      <p className="lede rv">가격 정책은 심플하게, <strong>기본 무료 + AI 크레딧 중심</strong>입니다. 팀 가격은 미정이며 사용 검증 후 정합니다. 적어 둔 유료 가격은 <strong>예시(미확정)</strong>이고, 실제 창작자 검증을 거쳐 정합니다. 서비스도 아직 베타라, 쓰면서 다듬어 가는 중이에요.</p>
+      <p className="lede rv">가격 정책은 심플하게, <strong>기본 무료 + AI 크레딧 중심</strong>입니다. 개인 구독 월 9,900원(20GB), 팀 5석 월 29,000원(80GB), 팀 15석 월 79,000원(250GB), 부가세 별도이며, 과금은 2027년 6월부터 시작합니다. 제작사 요금은 월 99만 원으로 2년차에 엽니다. 서비스도 아직 베타라, 쓰면서 다듬어 가는 중이에요.</p>
       <div className="tiers rv">
         <div className="tier">
           <div className="t-name">Free<small>개인 창작자 누구나</small></div>
@@ -254,14 +254,14 @@ export const SCENE_NODES_B: ReactNode[] = [
           <div className="price">₩0</div>
         </div>
         <div className="tier hot">
-          <div className="t-name">Pro<small>본격 연재 창작자</small></div>
-          <p>대용량 원고, 제작 도구와 버전 관리 등 연재 생산성을 높이는 기능을 묶은 개인 유료 플랜을 검토하고 있어요. 유료 전환 시점과 제공 범위는 사용자 검증 후 정합니다.</p>
-          <div className="price">월 19,900원<small>유료화 시점 예시 가격 — 미확정, 개인 플랜 예시이며 팀 가격이 아님</small></div>
+          <div className="t-name">개인 구독<small>본격 연재 창작자</small></div>
+          <p>대용량 원고, 제작 도구와 버전 관리 등 연재 생산성을 높이는 기능을 묶은 개인 유료 플랜이에요. 1인 창작자·프리랜서용으로 납품 이력과 AI 보조를 제공합니다.</p>
+          <div className="price">월 9,900원<small>20GB · 부가세 별도 · 2027년 6월 과금 시작</small></div>
         </div>
         <div className="tier">
           <div className="t-name">Team · Education<small>스튜디오 · 학원 · 학교</small></div>
-          <p>역할 기반 권한, 검수·승인 흐름, 팀 자산 관리를 묶은 조직용 플랜과 교육기관용 플랜을 검토하고 있어요. 팀 가격은 미정이며 사용 검증 후 정합니다.</p>
-          <div className="price">미결정<small>팀 가격 미결정 — 사용 검증 후 결정</small></div>
+          <p>역할 기반 권한, 검수·승인 흐름, 팀 자산 관리를 묶은 조직용 플랜과 교육기관용 플랜이에요. 팀 5석 월 29,000원(80GB), 팀 15석 월 79,000원(250GB), 부가세 별도이며, 과금은 2027년 6월부터 시작합니다. 제작사 요금은 월 99만 원으로 2년차에 엽니다.</p>
+          <div className="price">월 29,000원부터<small>팀 5석 29,000원 · 팀 15석 79,000원 — 부가세 별도</small></div>
         </div>
         <div className="tier">
           <div className="t-name">Asset Marketplace<small>창작 마켓</small></div>
@@ -277,9 +277,9 @@ export const SCENE_NODES_B: ReactNode[] = [
         </div>
         <div className="mp-arrow" aria-hidden="true">→</div>
         <div className="mp-step hot">
-          <span className="mp-tag">사용 검증 이후</span>
-          <b>유료 플랜 검토</b>
-          <p>개인 Pro 월 19,900원은 예시·미확정이며, 팀 가격은 미정입니다. 유료 전환 시점과 무료 제공 범위는 검증 후 정합니다.</p>
+          <span className="mp-tag">2027년 6월 과금 시작</span>
+          <b>유료 플랜 — 요금제 확정</b>
+          <p>개인 구독 월 9,900원(20GB), 팀 5석 29,000원(80GB), 팀 15석 79,000원(250GB), 부가세 별도. 제작사 월 99만 원은 2년차에 엽니다. 무료 제공 범위는 검증 후 정합니다.</p>
         </div>
       </div>
       <div className="rv" style={{ marginTop: 22 }}>
@@ -307,7 +307,7 @@ export const SCENE_NODES_B: ReactNode[] = [
         <div className="road-step">
           <div className="when">PHASE 3</div>
           <div className="goal-num">3–6<small>개월</small><span className="goal-tag">목표</span></div>
-          <p>Pro 예시 가격(월 19,900원 · 미확정, 개인 플랜 예시이며 팀 가격이 아님)을 실제 결제 의사로 검증하는 유료 검증 기간을 운영해요.</p>
+          <p>개인 구독 월 9,900원(20GB)과 팀 요금(5석 29,000원 · 15석 79,000원, 부가세 별도)을 실제 결제 의사로 검증하는 유료 검증 기간을 운영해요.</p>
         </div>
       </div>
       <h3 className="sub-head rv" style={{ marginTop: 46 }}>고객 검증 — <em>전문가·제작팀부터</em> 시작합니다</h3>
@@ -346,7 +346,7 @@ export const SCENE_NODES_B: ReactNode[] = [
           <h3>지금 필요한 도움 — Ask</h3>
           <ul className="ask-list">
             <li><span className="n">1</span><div><b>초기 창작자 코호트 연결</b><span>무료 베타 30명 검증에 함께할 웹툰 창작자·스튜디오와의 연결</span></div></li>
-            <li><span className="n">2</span><div><b>BM 검증 자문</b><span>Pro 예시 가격과 Team·Education 도입 방식(팀 가격 미결정)에 대한 검증 피드백</span></div></li>
+            <li><span className="n">2</span><div><b>BM 검증 자문</b><span>개인 구독 9,900원·팀 5석 29,000원·팀 15석 79,000원 요금제와 Team·Education 도입 방식에 대한 검증 피드백</span></div></li>
             <li><span className="n">3</span><div><b>콘텐츠 산업 네트워크</b><span>플랫폼·CP·교육기관 등 웹툰 산업 현장과의 접점</span></div></li>
             <li><span className="n">4</span><div><b>후속 투자 자문</b><span>검증 결과 이후의 투자 유치 전략과 준비에 대한 조언</span></div></li>
           </ul>

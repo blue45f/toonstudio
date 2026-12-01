@@ -136,6 +136,65 @@ function EvidenceBlock({
   );
 }
 
+function StatusLegend({ locale }: { readonly locale: "ko" | "en" }) {
+  const explanations: Record<CapabilityStatus, BilingualCopy> = {
+    current: {
+      ko: "이미 구현돼 지금 쓸 수 있어요.",
+      en: "Implemented and available now.",
+    },
+    partial: {
+      ko: "일부는 되지만 전환·검증 중이에요.",
+      en: "Partly working; migration or validation is in progress.",
+    },
+    target: {
+      ko: "아직 구현 전인 향후 목표예요.",
+      en: "A future goal, not yet implemented.",
+    },
+    "native-strength": {
+      ko: "해당 도구가 원래 강한 영역이에요.",
+      en: "The area where that tool is natively strongest.",
+    },
+    limited: {
+      ko: "일부만 해당하거나 보조로 써요.",
+      en: "Only partly applicable, or used as a helper.",
+    },
+    none: {
+      ko: "해당 도구의 영역이 아니에요.",
+      en: "Outside that tool's scope.",
+    },
+  };
+  const statuses: readonly CapabilityStatus[] = [
+    "current",
+    "partial",
+    "target",
+    "native-strength",
+    "limited",
+    "none",
+  ];
+  return (
+    <div className="mt-4 rounded-2xl border border-line/70 bg-card/60 p-4">
+      <p className="text-xs font-bold text-fg">
+        {locale === "ko" ? "상태 표기 읽는 방법" : "How to read the status labels"}
+      </p>
+      <dl className="mt-2.5 grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
+        {statuses.map((status) => (
+          <div key={status} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <dt>
+              <StatusBadge status={status} locale={locale} />
+            </dt>
+            <dd className="text-xs leading-5 text-fg-2">{pick(explanations[status], locale)}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-2.5 text-xs leading-5 text-fg-3">
+        {locale === "ko"
+          ? "ToonStudio 칸의 상태는 저장소 실측 근거와 함께 표기해요. 타사 칸의 ‘핵심 강점’은 그 도구가 원래 강한 영역이라는 뜻이지, ToonStudio보다 낫다는 순위가 아니에요."
+          : "ToonStudio cells carry repository evidence with their status. A competitor's “core strength” means that tool's native strong area, not a ranking above ToonStudio."}
+      </p>
+    </div>
+  );
+}
+
 const OTHER_COMPETITORS = COMPETITOR_PROFILES.filter((profile) => profile.id !== "toonstudio");
 
 export function CompetitorComparisonMatrix({ locale }: CompetitorComparisonMatrixProps) {
@@ -216,6 +275,8 @@ export function CompetitorComparisonMatrix({ locale }: CompetitorComparisonMatri
           <StatusBadge status="limited" locale={locale} />
         </div>
       </div>
+
+      <StatusLegend locale={locale} />
 
       {/* 5개 비교 축 탭 */}
       <div

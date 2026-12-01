@@ -64,13 +64,25 @@ describe("사업계획서 페이지 본문 데이터", () => {
     }
   });
 
-  it("Q3에서 팀 가격 미결정과 크레딧 중심 방향을 명시한다", () => {
+  it("Q3에서 최종 제출본 요금제(개인 9,900원·팀 29,000원/79,000원)와 크레딧 중심 방향을 명시한다", () => {
     const q3 = BUSINESS_PLAN_SECTIONS.find((section) => section.id === "q3");
-    expect(q3?.title).toContain("팀 가격은 지금 정하지 않는다");
+    expect(q3?.title).toContain("개인 9,900원");
     expect(q3?.lead).toContain("크레딧");
-    const pricing = q3?.tables.flatMap((table) => table.rows).find((row) => row[0] === "ToonStudio (방향)");
-    expect(pricing?.[2]).toContain("개인 Pro 월 19,900원은 예시 가격이며 미확정");
-    expect(pricing?.[2]).not.toContain("월 9,900원");
+    const pricing = q3?.tables.flatMap((table) => table.rows).find((row) => row[0] === "ToonStudio (요금제)");
+    expect(pricing?.[1]).toContain("개인 구독 월 9,900원");
+    expect(pricing?.[1]).toContain("팀 5석 월 29,000원");
+    expect(pricing?.[1]).toContain("팀 15석 월 79,000원");
+    expect(pricing?.[2]).toContain("부가세 별도");
+    expect(pricing?.[2]).toContain("2027년 6월");
+    expect(JSON.stringify(q3)).not.toContain("19,900원");
+    const revenue = q3?.tables.find((table) => table.caption.startsWith("중장기 매출 목표"));
+    expect(revenue?.rows.map((row) => row[1])).toEqual([
+      "0.37억 원",
+      "3.35억 원",
+      "12.70억 원",
+      "28.90억 원",
+      "50.46억 원",
+    ]);
   });
 
   it("붙임에서 기능 설명과 검증 목표를 구분하고 미검증 수량을 제공량으로 표시하지 않는다", () => {

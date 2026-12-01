@@ -153,4 +153,24 @@ describe("CompetitorComparisonPage", () => {
       expect(existsSync(path.join(REPO_ROOT, repoPath)), `missing cited evidence file: ${repoPath}`).toBe(true);
     }
   });
+
+  it("states how many evidence paths exist and explains all six status labels", () => {
+    renderPage();
+    const evidenceCount = collectAllComparisonEvidencePaths().length;
+    expect(screen.getByText(new RegExp(`저장소 경로 ${evidenceCount}건`, "u"))).toBeTruthy();
+    // 상태 범례: 상단 요약 배지에는 없는 향후 목표·영역 외까지 여섯 상태를 모두 푼다.
+    expect(screen.getByText("상태 표기 읽는 방법")).toBeTruthy();
+    expect(screen.getAllByText("향후 목표").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("영역 외").length).toBeGreaterThan(0);
+    expect(screen.getByText("아직 구현 전인 향후 목표예요.")).toBeTruthy();
+    expect(screen.getByText("해당 도구의 영역이 아니에요.")).toBeTruthy();
+  });
+
+  it("shows the document download section with PDF, DOCX and Markdown buttons", () => {
+    renderPage();
+    expect(screen.getByRole("heading", { name: "비교표를 문서로 내려받기" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "PDF로 내려받기" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "DOCX로 내려받기" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Markdown으로 내려받기" })).toBeTruthy();
+  });
 });

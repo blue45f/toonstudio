@@ -39,20 +39,23 @@ describe("IR 피치 데이터의 현재 운영·제품 목표 구분", () => {
     expect(VALIDATION_GOALS.map((g) => g.value)).toEqual(["30명", "10명+", "3–6개월"]);
   });
 
-  it("한·영 비즈니스 모델에서 AI 크레딧 한도와 개인 예시 가격·팀 가격 미결정을 구분한다", () => {
+  it("한·영 비즈니스 모델에서 AI 크레딧 한도와 최종 제출본 요금제(개인 9,900원·팀 29,000원/79,000원)를 구분한다", () => {
     const free = BUSINESS_MODEL.find((m) => m.ko.tier === "Free");
     expect(free?.ko.body).toContain("크레딧 한도");
     expect(free?.en.body).toContain("credit limits");
     expect(JSON.stringify(free)).not.toMatch(/1만|10,000|전 기능|every feature/);
-    const pro = BUSINESS_MODEL.find((m) => m.ko.tier === "Pro");
-    expect(pro?.ko.body).toContain("예시 가격");
-    expect(pro?.ko.body).toContain("확정된 가격은 아니에요");
-    expect(pro?.ko.body).toContain("개인 플랜");
-    expect(pro?.en.body).toContain("individual plan");
-    expect(pro?.en.body).toContain("not a team price or a confirmed price");
+    const pro = BUSINESS_MODEL.find((m) => m.ko.tier === "개인 구독");
+    expect(pro?.ko.body).toContain("월 9,900원");
+    expect(pro?.ko.body).toContain("20GB");
+    expect(pro?.ko.body).toContain("2027년 6월");
+    expect(pro?.en.body).toContain("KRW 9,900");
+    expect(pro?.en.body).toContain("Personal subscription");
     const team = BUSINESS_MODEL.find((m) => m.ko.tier === "Team · Education");
-    expect(team?.ko.body).toContain("팀 가격은 미결정");
-    expect(team?.en.body).toContain("Team pricing is undecided");
+    expect(team?.ko.body).toContain("팀 5석 월 29,000원");
+    expect(team?.ko.body).toContain("팀 15석 월 79,000원");
+    expect(team?.ko.body).toContain("2027년 6월");
+    expect(team?.en.body).toContain("KRW 29,000");
+    expect(team?.en.body).toContain("KRW 79,000");
   });
 
   it("한·영 고객 확보 계획은 전문 제작팀 검증을 먼저 두고 교육기관 확대를 뒤에 둔다", () => {

@@ -136,8 +136,8 @@ export const IR_SHARED_VERIFIED_METRICS: readonly SharedVerifiedMetric[] = [
 
 /** 2026-11-22 기준 검증 목표 (성과가 아님을 명시). */
 export const IR_SHARED_TARGET_SUMMARY: BilingualText = {
-  ko: "검증 목표(미달성): IR 1차 코호트 무료 베타 30명 · 직무별 인터뷰 10명+ · 유료 의사 검증 3~6개월 / 사업계획서 중기 목표 작가 5,000명 · MAU 20,000명 · 구독자 1,000명",
-  en: "Validation targets (unachieved): IR cohort 30 beta creators · 10+ role interviews · 3–6 mo willingness-to-pay / mid-term plan targets 5,000 creators · 20,000 MAU · 1,000 paid subscribers",
+  ko: "검증 목표(미달성): IR 1차 코호트 무료 베타 30명 · 직무별 인터뷰 10명+ · 유료 의사 검증 3~6개월 / 사업계획서 중기 목표 작가 5,000명 · MAU 20,000명 · 작품 1,000편 · 구독자 1,000명",
+  en: "Validation targets (unachieved): IR cohort 30 beta creators · 10+ role interviews · 3–6 mo willingness-to-pay / mid-term plan targets 5,000 creators · 20,000 MAU · 1,000 works · 1,000 paid subscribers",
 };
 
 /** 2026-11-22 메인 브랜치에 병합된 자체 클린룸 엔진 8종. */
@@ -246,10 +246,10 @@ export const UNIT_ECONOMICS_PRESETS: readonly EconomicsScenarioPreset[] = [
     id: "beta-lean",
     labelKo: "베타 ₩0 고정비 (보수적 가정)",
     labelEn: "Beta KRW 0 fixed (conservative assumption)",
-    noteKo: "개인 예시 단가 ₩19,900(미확정) · 유료 50명 가정 · AI 크레딧 상한으로 인당 변동비 ₩2,500 제한",
-    noteEn: "Unconfirmed example price KRW 19,900 · 50 paid users assumed · AI credit cap holds variable cost at KRW 2,500",
+    noteKo: "개인 구독 ₩9,900/월(부가세 별도, 2027년 6월 과금 시작) · 유료 50명 가정 · AI 크레딧 상한으로 인당 변동비 ₩2,500 제한",
+    noteEn: "Personal subscription KRW 9,900/mo (VAT excluded, billing from June 2027) · 50 paid users assumed · AI credit cap holds variable cost at KRW 2,500",
     input: {
-      monthlyArpuKrw: 19_900,
+      monthlyArpuKrw: 9_900,
       paidSubscribers: 50,
       monthlyChurnPct: 7,
       cacKrw: 35_000,
@@ -261,10 +261,10 @@ export const UNIT_ECONOMICS_PRESETS: readonly EconomicsScenarioPreset[] = [
     id: "early-growth",
     labelKo: "유료 인프라 전환기 (가정)",
     labelEn: "Early paid infra phase (assumption)",
-    noteKo: "유료 300명 가정 · 월 고정 인프라 ₩45만 승급 반영 · 1인+AI 운영 체계 유지",
-    noteEn: "300 paid users assumed · includes KRW 450K/mo upgraded infra fixed cost under lean operation",
+    noteKo: "개인 구독 ₩9,900/월 기준 · 유료 300명 가정 · 월 고정 인프라 ₩45만 승급 반영 · 1인+AI 운영 체계 유지",
+    noteEn: "Personal subscription KRW 9,900/mo basis · 300 paid users assumed · includes KRW 450K/mo upgraded infra fixed cost under lean operation",
     input: {
-      monthlyArpuKrw: 19_900,
+      monthlyArpuKrw: 9_900,
       paidSubscribers: 300,
       monthlyChurnPct: 5,
       cacKrw: 45_000,
@@ -276,8 +276,8 @@ export const UNIT_ECONOMICS_PRESETS: readonly EconomicsScenarioPreset[] = [
     id: "studio-mix",
     labelKo: "스튜디오 혼합 검증안 (가정)",
     labelEn: "Studio mix test case (assumption)",
-    noteKo: "팀 가격은 미결정 상태이며, 좌석 혼합 평균 단가 ₩32,000을 단순 감도 분석 입력값으로 가정",
-    noteEn: "Team pricing is undecided; KRW 32,000 blended ARPU is used strictly for sensitivity analysis",
+    noteKo: "팀 요금은 5석 월 29,000원·15석 월 79,000원(부가세 별도)으로 확정됐으며, 좌석 혼합 평균 단가 ₩32,000은 단순 감도 분석 입력값으로 가정",
+    noteEn: "Team pricing is fixed at KRW 29,000/mo for 5 seats and KRW 79,000/mo for 15 seats (VAT excluded); KRW 32,000 blended ARPU is used strictly for sensitivity analysis",
     input: {
       monthlyArpuKrw: 32_000,
       paidSubscribers: 1_000,

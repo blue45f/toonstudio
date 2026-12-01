@@ -40,8 +40,8 @@ describe("IR 인터랙티브 체감 위젯 및 심사 방어 섹션", () => {
     expect(output.textContent).toContain("1명");
 
     fireEvent.click(screen.getByRole("button", { name: "유료 인프라 전환기 (가정)" }));
-    expect(output.textContent).toContain("27명");
-    expect(output.textContent).toContain("₩5,970,000");
+    expect(output.textContent).toContain("64명");
+    expect(output.textContent).toContain("₩2,970,000");
   });
 
   it("5대 핵심 Q&A 아코디언이 개별 토글과 전체 펼치기·접기를 지원한다", () => {

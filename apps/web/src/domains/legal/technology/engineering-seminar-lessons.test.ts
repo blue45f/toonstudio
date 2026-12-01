@@ -546,10 +546,11 @@ const LESSON_FACTS: readonly LessonFact[] = [
     },
   },
   {
-    lesson: "seminar-media", claim: "제품 투어 영상 9분 18초(558초)", needles: ["9분 18초", "product-tour-manifest.json"],
+    // 2026-12-01 다듬기: 투어 558초 → 292초. 대본(engineering-seminar-curriculum.ts)도 "4분 52초"로 고침.
+    lesson: "seminar-media", claim: "제품 투어 영상 4분 52초(292초)", needles: ["4분 52초", "product-tour-manifest.json"],
     check: () => {
       const manifest = JSON.parse(readText("apps", "web", "public", "brand", "product-tour-manifest.json")) as { readonly duration: number };
-      expect(manifest.duration).toBe(9 * 60 + 18);
+      expect(manifest.duration).toBe(4 * 60 + 52);
     },
   },
   {
@@ -561,14 +562,14 @@ const LESSON_FACTS: readonly LessonFact[] = [
     },
   },
   {
-    lesson: "seminar-open-source", claim: "pnpm 패치 N개와 포크 1개(wgpu 30.0.1의 기능·보안 패치), braces의 중첩 깊이 100 가드 패치", needles: ["포크는 하나", "wgpu 30.0.1", "패치 두 개", "toon-fabric", "crates/vendor/wgpu-toon", "patches/braces@3.0.3.patch", "깊이 100", "외부 Mixbox는 제거"],
+    lesson: "seminar-open-source", claim: "pnpm 패치 N개와 포크 2개(wgpu 30.0.1의 기능·보안 패치, braces의 중첩 깊이 100 가드)", needles: ["포크는 둘", "wgpu 30.0.1", "패치 두 개", "toon-fabric", "crates/vendor/wgpu-toon", "patches/braces", "깊이 100", "외부 Mixbox는 제거"],
     check: () => {
       // 패치 개수는 하드코딩하지 않고 pnpm-workspace.yaml 의 patchedDependencies 에서 센다. 패치 파일 수와도 맞아야 한다.
       const count = patchedDependencyCount();
       expect(readdirSync(repo("patches")).filter((name) => name.endsWith(".patch"))).toHaveLength(count);
       const lesson = lessons.find((candidate) => candidate.id === "seminar-open-source");
       expect(lesson?.script.ko).toContain(`pnpm 패치 ${count}개`);
-      expect(lesson?.takeaway.ko).toContain(`패치 ${count}개와 포크 1개`);
+      expect(lesson?.takeaway.ko).toContain(`패치 ${count}개와 포크 2개`);
       expect(lesson?.points[0]?.ko).toContain(`패치 ${count}개`);
       const cargo = readText("crates", "vendor", "wgpu-toon", "Cargo.toml");
       expect(cargo).toMatch(/name = "wgpu"\s+version = "30\.0\.1"/u);
@@ -584,9 +585,9 @@ const LESSON_FACTS: readonly LessonFact[] = [
       ]);
       expect(lesson?.script.ko).toContain("보안·빌드 도구 수정");
       expect(lesson?.script.en).toContain("The rustix security update and build-tool fix apply to all builds.");
-      // braces: 레지스트리 3.0.3에 중첩 깊이 100 가드 패치를 얹는다(2026-12-01, Scorecard #805).
-      expect(flat("pnpm-workspace.yaml")).toContain("braces@3.0.3: patches/braces@3.0.3.patch");
-      expect(readText("patches", "braces@3.0.3.patch")).toContain("MAX_DEPTH: 100,");
+      // braces: 취약 범위를 저장소 포크(patches/braces)로 대체하고, 포크는 중첩 깊이 100 가드를 가진다.
+      expect(flat("pnpm-workspace.yaml")).toContain("'braces@>=3.0.0 <3.0.4': 'file:patches/braces'");
+      expect(readText("patches", "braces", "lib", "constants.js")).toContain("MAX_DEPTH: 100,");
       expect(flat("THIRD_PARTY_NOTICES.md")).toContain("Remotion License");
     },
   },

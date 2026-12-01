@@ -158,6 +158,9 @@ export const TECH_SHOWCASE_PAGE_COPY = {
     remotionAlt: "Remotion 코드 기반 영상 파이프라인 그래픽",
     footerHint: "경쟁 도구 6종과의 투명 비교 매트릭스나 스튜디오 캔버스에서 직접 확인해 보세요.",
     footerNavAria: "다음 탐색 경로",
+    downloadTitle: "기술 쇼케이스를 문서로 내려받기",
+    downloadBody:
+      "아키텍처 카드와 Remotion 파이프라인, AI 하네스, 차세대 웹 API 표, 기술 도감 미디어 항목을 PDF·DOCX·Markdown 정리본으로 저장합니다.",
   },
   en: {
     eyebrow: "NEXT-GEN WEB ENGINEERING · REMOTION · AI HARNESS",
@@ -210,6 +213,9 @@ export const TECH_SHOWCASE_PAGE_COPY = {
     remotionAlt: "Remotion video-as-code pipeline illustration",
     footerHint: "Verify our specs in the 7-tool benchmark or launch the live browser studio.",
     footerNavAria: "Next destinations",
+    downloadTitle: "Download the tech showcase",
+    downloadBody:
+      "Save the architecture cards, Remotion pipeline, AI harness, next-gen web API table and atlas media entries as a PDF, DOCX or Markdown summary.",
   },
 } as const;
 

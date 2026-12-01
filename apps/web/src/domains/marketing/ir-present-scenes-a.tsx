@@ -164,18 +164,18 @@ export const SCENE_NODES_A: ReactNode[] = [
       <div className="stats rv">
         <div className="stat">
           <div className="num">테마</div>
-          <div className="label">bg3d 테마 팩</div>
+          <div className="label">bg3d 테마 팩 42개</div>
           <div className="desc">장르·시대·공간에 맞는 3D 배경을 구성하는 도구예요.</div>
         </div>
         <div className="stat">
           <div className="num">3D</div>
-          <div className="label">3D 배경 에셋</div>
+          <div className="label">3D 배경 에셋 14,928개</div>
           <div className="desc">배경 씬에 소재를 놓고 구도와 원근을 조절해요. 소재마다 이용 조건을 확인합니다.</div>
         </div>
         <div className="stat">
           <div className="num">장면</div>
-          <div className="label">배경 프리셋</div>
-          <div className="desc">자주 쓰는 배경 구성을 한 번에 불러오는 프리빌트 프리셋이에요.</div>
+          <div className="label">배경 프리셋 9개</div>
+          <div className="desc">자주 쓰는 배경 구성을 한 번에 불러오는 프리빌트 프리셋이에요. 배경 제작 프리셋 226개도 함께 제공합니다.</div>
         </div>
         <div className="stat">
           <div className="num">작화</div>
@@ -183,7 +183,7 @@ export const SCENE_NODES_A: ReactNode[] = [
           <div className="desc">선화·채색에 맞는 브러시를 고르고 작업해요. 실험 기능과 기본 작화 도구는 구분합니다.</div>
         </div>
       </div>
-      <p className="stats-note rv">이 소개는 기능 범위를 설명합니다. 현재 제공 수량, 전체 기능의 안정성, 실제 원고 제작 효과는 별도 검증이 필요해요.</p>
+      <p className="stats-note rv">수량은 최종 제출 사업계획서 기준(테마 팩 42개 · 3D 배경 에셋 14,928개 · 배경 프리셋 9개 · 배경 제작 프리셋 226개)입니다. 전체 기능의 안정성과 실제 원고 제작 효과는 별도 검증이 필요해요.</p>
     </div>
   ),
   /* 06 역할별 UX */
@@ -418,8 +418,8 @@ export const SCENE_NODES_A: ReactNode[] = [
       </div>
       <div className="pos-legend rv">
         <span><i style={{ background: "var(--accent)" }} />공정 안에서 제공</span>
-        <span><i style={{ background: "rgba(255,176,58,.5)" }} />부분 제공 · 보조 수준</span>
-        <span><i style={{ background: "rgba(255,238,224,.12)" }} />범위 밖 (외부 도구 필요)</span>
+        <span><i style={{ background: "color-mix(in oklch, var(--amber) 50%, transparent)" }} />부분 제공 · 보조 수준</span>
+        <span><i style={{ background: "color-mix(in oklch, var(--ink) 12%, transparent)" }} />범위 밖 (외부 도구 필요)</span>
       </div>
     </div>
   ),
