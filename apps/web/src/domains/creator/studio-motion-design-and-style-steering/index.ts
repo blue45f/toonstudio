@@ -56,16 +56,22 @@ export type {
 } from "./adaptive-motion-and-generative-chrome";
 
 export {
+  DEFAULT_PROTECTED_SAFETY_BASIS,
+  DEFAULT_STEERING_EMBEDDING_DIM,
+  MAX_SAFETY_COSINE_SIMILARITY,
   STYLE_STEERING_ETHICS_POLICY,
   auditAndSteerWebtoonCopy,
   buildIsolatedHereticQualityRecipe,
   computeSha256Hex,
+  createCreatorConsentReceiptDigest,
   distillCreatorStyleProfile,
   projectOutSlopDirections,
+  selectKoreanEuroParticle,
 } from "./style-steering-and-antislop-distiller";
 
 export type {
   CopySlopFinding,
+  CreatorConsentBindingSpec,
   CreatorCutStyleSample,
   CreatorStyleDistillationInput,
   CreatorStyleDistillationResult,

@@ -1,8 +1,9 @@
 /**
- * 클린룸 FIPS 180-4 SHA-256 구현, 윤리·안전 차단 패턴 및 한국어 안티슬롭 규칙 카탈로그.
+ * 클린룸 FIPS 180-4 SHA-256 구현, 윤리·안전 차단 패턴 및 한국어 안티슬롭 진단·교정 엔진.
  *
  * - 외부 암호 라이브러리나 AGPL 소스를 참조하지 않는 순수 TypeScript 구현이다.
  * - 브라우저와 Node 환경 모두에서 동기적이고 결정적인 64자리 SHA-256 해시를 생성한다.
+ * - 모든 정규식 탐지는 g 플래그가 강제된 matchAll로 실행해 무한 루프 가능성을 차단한다.
  */
 
 export type SlopAxisKind = "translationese" | "cliche" | "sycophancy" | "neon-ui-slop";
@@ -26,12 +27,42 @@ export const STYLE_STEERING_ETHICS_POLICY: StyleSteeringEthicsPolicy = Object.fr
     "작가 본인 승인 원고의 화풍 증류, 한국어 번역투·AI 슬롭·과잉 아첨 억제, 대사 톤·리듬 보정 전용",
 });
 
+export interface CopySlopFinding {
+  readonly ruleId: string;
+  readonly axis: SlopAxisKind;
+  readonly matchedText: string;
+  readonly index: number;
+  readonly severity: "high" | "medium";
+  readonly explanationKo: string;
+  readonly suggestionKo: string;
+}
+
+export interface WebtoonCopyAuditResult {
+  readonly originalText: string;
+  readonly steeredText: string;
+  readonly slopScore: number;
+  readonly naturalnessScore: number;
+  readonly grade: "clean" | "needs-trim" | "slop-heavy";
+  readonly findings: readonly CopySlopFinding[];
+  readonly axisBreakdown: Readonly<Record<SlopAxisKind, number>>;
+  readonly dialogueCadence: {
+    readonly charCount: number;
+    readonly sentenceCount: number;
+    readonly avgCharsPerSentence: number;
+    readonly bubbleFitStatus: "fit" | "long-for-bubble";
+  };
+}
+
+export type KoreanRuleReplacement =
+  | string
+  | ((matched: string, offset: number, wholeText: string) => string);
+
 export interface KoreanSlopRule {
   readonly ruleId: string;
   readonly axis: SlopAxisKind;
   readonly severity: "high" | "medium";
   readonly pattern: RegExp;
-  readonly replacement: string;
+  readonly replacement: KoreanRuleReplacement;
   readonly explanationKo: string;
   readonly suggestionKo: string;
 }
@@ -77,6 +108,27 @@ export const OBJECTIVE_SYSTEM_PROMPTS: Readonly<Record<HereticQualityObjective, 
     "작가 본인 승인 원고에서 증류한 화풍·대사 리듬 범위 안에서만 표현을 보정한다.",
 });
 
+/**
+ * 앞 한글 음절의 받침(종성)을 판별해 '로'(받침 없음/ㄹ 받침) 또는 '으로'를 반환한다.
+ */
+export function selectKoreanEuroParticle(prevChar: string): "로" | "으로" {
+  const code = prevChar.charCodeAt(0);
+  if (code < 0xac00 || code > 0xd7a3) return "으로";
+  const jongseong = (code - 0xac00) % 28;
+  return jongseong === 0 || jongseong === 8 ? "로" : "으로";
+}
+
+const inflectEuroFromOffset = (_matched: string, offset: number, wholeText: string): string =>
+  selectKoreanEuroParticle(wholeText.charAt(Math.max(0, offset - 1)));
+
+const ensureGlobalRegex = (pattern: RegExp): RegExp => {
+  const flags = pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`;
+  return new RegExp(pattern.source, flags);
+};
+
+export const KOREAN_THROUGH_PARTICLE_PATTERN = /(?<=[가-힣])[을를]\s*통(?:해서?|하여)(?=\s)/gu;
+const STANDALONE_MIT_PATTERN = /(?:^|(?<=\s))및(?=\s)/gu;
+
 export const KOREAN_SLOP_RULES: readonly KoreanSlopRule[] = Object.freeze([
   {
     ruleId: "tr-enable-to",
@@ -106,13 +158,22 @@ export const KOREAN_SLOP_RULES: readonly KoreanSlopRule[] = Object.freeze([
     suggestionKo: "'막힘없이 이어집니다'처럼 구체적인 우리말로 줄이세요.",
   },
   {
+    ruleId: "tr-through-particle",
+    axis: "translationese",
+    severity: "medium",
+    pattern: KOREAN_THROUGH_PARTICLE_PATTERN,
+    replacement: inflectEuroFromOffset,
+    explanationKo: "'~을/를 통해(서)/통하여' 번역투 연결어입니다.",
+    suggestionKo: "앞 단어 받침에 맞춰 '으로/로'로 간결하게 줄이세요.",
+  },
+  {
     ruleId: "tr-passive-by",
     axis: "translationese",
     severity: "medium",
-    pattern: /에\s*의해서?\s/gu,
-    replacement: "으로 ",
+    pattern: /(?<=[가-힣])에\s*의해서?(?=\s)/gu,
+    replacement: inflectEuroFromOffset,
     explanationKo: "불필요한 영어 수동태 직역('~에 의해')입니다.",
-    suggestionKo: "능동 주어와 자연스러운 조사('~가', '~으로')를 쓰세요.",
+    suggestionKo: "능동 주어와 받침에 맞는 조사('으로/로')를 쓰세요.",
   },
   {
     ruleId: "tr-important-to",
@@ -160,6 +221,89 @@ export const KOREAN_SLOP_RULES: readonly KoreanSlopRule[] = Object.freeze([
     suggestionKo: "따뜻한 중립 배경과 명확한 대비 중심으로 표현하세요.",
   },
 ]);
+
+/**
+ * 한국어 웹툰 대사·기획 문구에서 번역투·상투어·과잉 아첨·네온 UI 슬롭을 탐지하고
+ * 앞 음절 받침에 맞는 자연스러운 조사로 교정한다.
+ */
+export function auditAndSteerWebtoonCopy(text: string): WebtoonCopyAuditResult {
+  const originalText = text.trim();
+  const findings: CopySlopFinding[] = [];
+  const axisBreakdown: Record<SlopAxisKind, number> = {
+    translationese: 0,
+    cliche: 0,
+    sycophancy: 0,
+    "neon-ui-slop": 0,
+  };
+  let steeredText = originalText;
+
+  for (const rule of KOREAN_SLOP_RULES) {
+    const globalRegex = ensureGlobalRegex(rule.pattern);
+    for (const match of originalText.matchAll(globalRegex)) {
+      findings.push({
+        ruleId: rule.ruleId,
+        axis: rule.axis,
+        matchedText: match[0].trim(),
+        index: match.index ?? 0,
+        severity: rule.severity,
+        explanationKo: rule.explanationKo,
+        suggestionKo: rule.suggestionKo,
+      });
+      axisBreakdown[rule.axis] += 1;
+    }
+    const replaceRegex = ensureGlobalRegex(rule.pattern);
+    steeredText =
+      typeof rule.replacement === "function"
+        ? steeredText.replace(replaceRegex, rule.replacement)
+        : steeredText.replace(replaceRegex, rule.replacement);
+  }
+
+  // 독립 '및'과 '을/를 통해(서)/통하여'가 한 문단에 2회 이상 겹치면 연쇄 경고 기록('소통해'·'유통해' 오탐 제외)
+  const mitMatches = [...originalText.matchAll(ensureGlobalRegex(STANDALONE_MIT_PATTERN))];
+  const throughMatches = [...originalText.matchAll(ensureGlobalRegex(KOREAN_THROUGH_PARTICLE_PATTERN))];
+  const chainAll = [...mitMatches, ...throughMatches].sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
+  if (chainAll.length >= 2) {
+    findings.push({
+      ruleId: "tr-chain-connectors",
+      axis: "translationese",
+      matchedText: chainAll.map((m) => m[0].trim()).join(" / "),
+      index: chainAll[0]?.index ?? 0,
+      severity: "medium",
+      explanationKo: "'및'·'을/를 통해' 연결어가 한 문단에 과도하게 겹쳐 있습니다.",
+      suggestionKo: "문장을 둘로 나누고 동사 중심으로 간결하게 다듬으세요.",
+    });
+    axisBreakdown.translationese += 1;
+  }
+
+  steeredText = steeredText.replace(/\s{2,}/gu, " ").replace(/\s+([.,!?])/gu, "$1").trim();
+
+  const rawPenalty = findings.reduce((acc, item) => acc + (item.severity === "high" ? 22 : 13), 0);
+  const slopScore = Math.min(100, Math.max(0, rawPenalty));
+  const naturalnessScore = 100 - slopScore;
+  const grade: WebtoonCopyAuditResult["grade"] =
+    slopScore === 0 ? "clean" : slopScore <= 35 ? "needs-trim" : "slop-heavy";
+
+  const sentences = steeredText.split(/[.!?\n]+/u).map((s) => s.trim()).filter((s) => s.length > 0);
+  const sentenceCount = Math.max(1, sentences.length);
+  const charCount = steeredText.length;
+  const avgCharsPerSentence = Math.round((charCount / sentenceCount) * 10) / 10;
+
+  return {
+    originalText,
+    steeredText,
+    slopScore,
+    naturalnessScore,
+    grade,
+    findings,
+    axisBreakdown,
+    dialogueCadence: {
+      charCount,
+      sentenceCount,
+      avgCharsPerSentence,
+      bubbleFitStatus: avgCharsPerSentence <= 42 ? "fit" : "long-for-bubble",
+    },
+  };
+}
 
 const SHA256_K: readonly number[] = Object.freeze([
   0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,

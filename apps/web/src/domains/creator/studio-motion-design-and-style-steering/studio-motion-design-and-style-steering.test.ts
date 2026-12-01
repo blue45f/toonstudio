@@ -35,12 +35,13 @@ import {
 const MODULE_DIR = dirname(fileURLToPath(import.meta.url));
 const CATALOG_SRC = readFileSync(resolve(MODULE_DIR, "creative-intent-chrome-catalog.ts"), "utf8");
 const CRYPTO_RULES_SRC = readFileSync(resolve(MODULE_DIR, "cleanroom-sha256-and-slop-rules.ts"), "utf8");
+const RECIPE_SRC = readFileSync(resolve(MODULE_DIR, "isolated-heretic-quality-recipe.ts"), "utf8");
 const MOTION_SRC = readFileSync(resolve(MODULE_DIR, "adaptive-motion-and-generative-chrome.ts"), "utf8");
 const STEER_SRC = readFileSync(resolve(MODULE_DIR, "style-steering-and-antislop-distiller.ts"), "utf8");
 const PANEL_SRC = readFileSync(resolve(MODULE_DIR, "StudioAdaptiveMotionAndStylePanel.tsx"), "utf8");
 const INDEX_SRC = readFileSync(resolve(MODULE_DIR, "index.ts"), "utf8");
 const TEST_SRC = readFileSync(resolve(MODULE_DIR, "studio-motion-design-and-style-steering.test.ts"), "utf8");
-const PROD_SOURCES = `${CATALOG_SRC}\n${CRYPTO_RULES_SRC}\n${MOTION_SRC}\n${STEER_SRC}\n${PANEL_SRC}\n${INDEX_SRC}`;
+const PROD_SOURCES = `${CATALOG_SRC}\n${CRYPTO_RULES_SRC}\n${RECIPE_SRC}\n${MOTION_SRC}\n${STEER_SRC}\n${PANEL_SRC}\n${INDEX_SRC}`;
 
 const dot = (a: readonly number[], b: readonly number[]): number =>
   a.reduce((sum, val, idx) => sum + val * b[idx], 0);
@@ -493,6 +494,7 @@ describe("Track-8: 어댑티브 모션·생성형 크롬 UI 및 클린룸 스타
 
       expect(CATALOG_SRC.split("\n").length).toBeLessThanOrEqual(680);
       expect(CRYPTO_RULES_SRC.split("\n").length).toBeLessThanOrEqual(680);
+      expect(RECIPE_SRC.split("\n").length).toBeLessThanOrEqual(680);
       expect(MOTION_SRC.split("\n").length).toBeLessThanOrEqual(680);
       expect(STEER_SRC.split("\n").length).toBeLessThanOrEqual(680);
       expect(PANEL_SRC.split("\n").length).toBeLessThanOrEqual(680);

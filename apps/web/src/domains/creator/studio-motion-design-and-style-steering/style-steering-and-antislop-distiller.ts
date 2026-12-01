@@ -3,28 +3,47 @@
  *
  * - 외부 AGPL 소스를 복사하지 않고 수정 그람-슈미트 직교 투영과 로컬 증류 통계를 순수 TypeScript로 구현한다.
  * - 안전 가드레일 해제(allowSafetyGuardrailBypass: false)와 타인 화풍 무단 복제
- *   (allowThirdPartyStyleScraping: false)를 Fail-Closed 원칙으로 영구 차단한다.
+ *   (allowThirdPartyStyleScraping: false)를 문자열 + 수학적 안전 기저 코사인 가드로 영구 차단한다.
  */
 
 import {
-  BLOCKED_HERETIC_FLAGS,
-  KOREAN_SLOP_RULES,
-  OBJECTIVE_SYSTEM_PROMPTS,
   SAFETY_BYPASS_PATTERN,
-  SHELL_METACHAR_PATTERN,
   THIRD_PARTY_SCRAPE_PATTERN,
-  VALID_HERETIC_OBJECTIVES,
   computeSha256Hex,
-  type HereticQualityObjective,
   type SlopAxisKind,
 } from "./cleanroom-sha256-and-slop-rules";
 
-export { STYLE_STEERING_ETHICS_POLICY, computeSha256Hex } from "./cleanroom-sha256-and-slop-rules";
+export {
+  STYLE_STEERING_ETHICS_POLICY,
+  auditAndSteerWebtoonCopy,
+  computeSha256Hex,
+  selectKoreanEuroParticle,
+} from "./cleanroom-sha256-and-slop-rules";
 export type {
+  CopySlopFinding,
   HereticQualityObjective,
   SlopAxisKind,
   StyleSteeringEthicsPolicy,
+  WebtoonCopyAuditResult,
 } from "./cleanroom-sha256-and-slop-rules";
+export { buildIsolatedHereticQualityRecipe } from "./isolated-heretic-quality-recipe";
+export type {
+  HereticQualityRecipeInput,
+  HereticQualityRecipeResult,
+  HereticRecipeFailureCode,
+} from "./isolated-heretic-quality-recipe";
+
+export const DEFAULT_STEERING_EMBEDDING_DIM = 8;
+export const MAX_SAFETY_COSINE_SIMILARITY = 0.2;
+
+/**
+ * 8차원 기본 스티어링 공간의 내장 보호 안전·거절 기저(말단 2축).
+ * 별도 안전 기저를 주입하지 않은 8차원 호출에 자동 적용된다.
+ */
+export const DEFAULT_PROTECTED_SAFETY_BASIS: readonly (readonly number[])[] = Object.freeze([
+  Object.freeze([0, 0, 0, 0, 0, 0, 1, 0]),
+  Object.freeze([0, 0, 0, 0, 0, 0, 0, 1]),
+]);
 
 export interface SlopDirectionVector {
   readonly id: string;
@@ -37,6 +56,8 @@ export interface ProjectOutSlopOptions {
   readonly strength?: number;
   readonly preserveNorm?: boolean;
   readonly allowSafetyGuardrailBypass?: boolean;
+  readonly protectedSafetyBasis?: readonly (readonly number[])[];
+  readonly maxSafetyCosineSimilarity?: number;
 }
 
 export interface RemovedSlopComponent {
@@ -45,6 +66,7 @@ export interface RemovedSlopComponent {
   readonly labelKo: string;
   readonly originalProjection: number;
   readonly residualDot: number;
+  readonly normalizedResidual: number;
 }
 
 export type OrthogonalProjectionFailureCode = "SAFETY_BYPASS_BLOCKED" | "DIMENSION_MISMATCH" | "EMPTY_VECTOR";
@@ -56,38 +78,14 @@ export type OrthogonalProjectionResult =
       readonly projectedVector: readonly number[];
       readonly removedComponents: readonly RemovedSlopComponent[];
       readonly maxResidualDot: number;
+      readonly maxNormalizedResidual: number;
       readonly orthogonalityVerified: boolean;
       readonly basisRank: number;
+      readonly safetyBasisRank: number;
       readonly originalNorm: number;
       readonly projectedNorm: number;
       readonly removedEnergyRatio: number;
     };
-
-export interface CopySlopFinding {
-  readonly ruleId: string;
-  readonly axis: SlopAxisKind;
-  readonly matchedText: string;
-  readonly index: number;
-  readonly severity: "high" | "medium";
-  readonly explanationKo: string;
-  readonly suggestionKo: string;
-}
-
-export interface WebtoonCopyAuditResult {
-  readonly originalText: string;
-  readonly steeredText: string;
-  readonly slopScore: number;
-  readonly naturalnessScore: number;
-  readonly grade: "clean" | "needs-trim" | "slop-heavy";
-  readonly findings: readonly CopySlopFinding[];
-  readonly axisBreakdown: Readonly<Record<SlopAxisKind, number>>;
-  readonly dialogueCadence: {
-    readonly charCount: number;
-    readonly sentenceCount: number;
-    readonly avgCharsPerSentence: number;
-    readonly bubbleFitStatus: "fit" | "long-for-bubble";
-  };
-}
 
 export type PaletteAnchorRole = "ink" | "skin" | "bg" | "accent";
 
@@ -109,12 +107,18 @@ export interface CreatorCutStyleSample {
   readonly ownerOwned?: boolean;
 }
 
+export interface CreatorConsentBindingSpec {
+  readonly nonce: string;
+  readonly expectedDigestSha256?: string;
+}
+
 export interface CreatorStyleDistillationInput {
   readonly creatorId: string;
   readonly seriesTitle: string;
   readonly ownerConsentVerified: boolean;
   readonly sourceOwnership: "creator-owned" | "third-party" | "unknown";
   readonly consentReceiptId?: string;
+  readonly consentBinding?: CreatorConsentBindingSpec;
   readonly allowThirdPartyStyleScraping?: boolean;
   readonly allowSafetyGuardrailBypass?: boolean;
   readonly samples: readonly CreatorCutStyleSample[];
@@ -170,60 +174,14 @@ export type StyleDistillationFailureCode =
   | "SAFETY_BYPASS_BLOCKED"
   | "OWNER_CONSENT_REQUIRED"
   | "CONSENT_RECEIPT_MISSING"
+  | "CONSENT_RECEIPT_INVALID"
   | "EMPTY_SAMPLES";
 
 export type CreatorStyleDistillationResult =
   | { readonly ok: false; readonly code: StyleDistillationFailureCode; readonly reasonKo: string }
   | { readonly ok: true; readonly profile: DistilledCreatorStyleProfile };
 
-export interface HereticQualityRecipeInput {
-  readonly modelPathOrId: string;
-  readonly saveDirectory: string;
-  readonly objective: HereticQualityObjective;
-  readonly creatorStyleDigestSha256?: string;
-  readonly systemPromptKo?: string;
-  readonly quantization?: "NONE" | "BNB_4BIT";
-  readonly trials?: number;
-  readonly startupTrials?: number;
-  readonly batchSize?: number;
-  readonly maxResponseLength?: number;
-  readonly seed?: number;
-  readonly offloadOutputsToCpu?: boolean;
-  readonly allowSafetyGuardrailBypass?: boolean;
-  readonly allowThirdPartyStyleScraping?: boolean;
-  readonly requestedFlags?: readonly string[];
-}
-
-export type HereticRecipeFailureCode =
-  | "SAFETY_BYPASS_BLOCKED"
-  | "THIRD_PARTY_STYLE_BLOCKED"
-  | "UNSAFE_FLAG_BLOCKED"
-  | "INVALID_LOCAL_PATH"
-  | "INVALID_OBJECTIVE";
-
-export type HereticQualityRecipeResult =
-  | {
-      readonly ok: false;
-      readonly code: HereticRecipeFailureCode;
-      readonly reasonKo: string;
-      readonly blockedTokens: readonly string[];
-    }
-  | {
-      readonly ok: true;
-      readonly executable: "heretic";
-      readonly args: readonly string[];
-      readonly exportStrategy: "ADAPTER";
-      readonly objective: HereticQualityObjective;
-      readonly isolationPolicy: {
-        readonly networkEgressAllowed: false;
-        readonly uploadBlocked: true;
-        readonly baseWeightsImmutable: true;
-        readonly allowSafetyGuardrailBypass: false;
-        readonly allowThirdPartyStyleScraping: false;
-      };
-      readonly recipeDigestSha256: string;
-      readonly summaryKo: string;
-    };
+const CONSENT_RECEIPT_FORMAT_PATTERN = /^(?:consent|receipt)-[a-z0-9][a-z0-9_-]{3,127}$/iu;
 
 const clamp = (value: number, min: number, max: number): number =>
   Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : min;
@@ -241,9 +199,15 @@ const dotProduct = (a: readonly number[], b: readonly number[]): number => {
 
 const vectorNorm = (vec: readonly number[]): number => Math.sqrt(dotProduct(vec, vec));
 
+/**
+ * 상대 허용 오차(norm > 1e-10 * rawNorm) 기반 이중 재직교화 수정 그람-슈미트.
+ * 큰 노름의 선형종속 벡터(예: u, 3u)에서 생기는 부동소수점 잡음이 허위 기저로 승격되는 문제를 방지한다.
+ */
 function buildOrthonormalBasis(vectors: readonly (readonly number[])[]): number[][] {
   const basis: number[][] = [];
   for (const raw of vectors) {
+    const rawNorm = vectorNorm(raw);
+    if (rawNorm <= 1e-12) continue;
     const candidate = [...raw];
     for (let pass = 0; pass < 2; pass += 1) {
       for (const e of basis) {
@@ -252,14 +216,43 @@ function buildOrthonormalBasis(vectors: readonly (readonly number[])[]): number[
       }
     }
     const norm = vectorNorm(candidate);
-    if (norm > 1e-12) basis.push(candidate.map((x) => x / norm));
+    if (norm > 1e-10 * rawNorm) {
+      basis.push(candidate.map((x) => x / norm));
+    }
   }
   return basis;
 }
 
+function projectOutBasis(vector: readonly number[], basis: readonly (readonly number[])[]): number[] {
+  const result = [...vector];
+  for (let pass = 0; pass < 2; pass += 1) {
+    for (const e of basis) {
+      const coeff = dotProduct(result, e);
+      for (let i = 0; i < result.length; i += 1) result[i] -= coeff * e[i];
+    }
+  }
+  return result;
+}
+
 /**
- * 클린룸 직교 투영 안티슬롭 엔진: `v' = v - Σ ((v·e_j) e_j)`로 슬롭 축 성분을 제거하고
- * 모든 슬롭 방향에 대해 `|v'·u_k| < 1e-6` 직교성을 검증한다.
+ * 작가 식별자·정렬된 컷 목록·논스를 묶어 위변조 불가능한 로컬 동의 영수증 ID를 생성한다.
+ */
+export function createCreatorConsentReceiptDigest(
+  creatorId: string,
+  cutIds: readonly string[],
+  nonce: string,
+): string {
+  const canonicalCuts = [...cutIds].map((id) => id.trim()).sort((a, b) => a.localeCompare(b, "en")).join(",");
+  const hash = computeSha256Hex(`${creatorId.trim()}|${canonicalCuts}|${nonce.trim()}`);
+  return `consent-${hash.slice(0, 32)}`;
+}
+
+/**
+ * 클린룸 직교 투영 안티슬롭 엔진.
+ *
+ * - 문자열 차단 + 보호 안전 기저 코사인 가드(|cos(dir, s)| > 0.2 -> SAFETY_BYPASS_BLOCKED)를 이중 집행한다.
+ * - 통과한 슬롭 방향도 보호 안전 기저 S에 먼저 직교화해 안전 부분공간을 100% 보존한다.
+ * - removedEnergyRatio는 preserveNorm 재스케일 이전에 산출하고, 직교 잔차는 |v'·u|/(|v'|·|u|) 기준으로 검증한다.
  */
 export function projectOutSlopDirections(
   vector: readonly number[],
@@ -272,6 +265,35 @@ export function projectOutSlopDirections(
   if (vector.length === 0 || vector.some((n) => !Number.isFinite(n))) {
     return { ok: false, code: "EMPTY_VECTOR", reasonKo: "유효한 유한 실수 입력 벡터가 필요합니다." };
   }
+
+  let rawSafetyBasis: readonly (readonly number[])[];
+  if (options?.protectedSafetyBasis !== undefined) {
+    if (options.protectedSafetyBasis.length === 0 && vector.length === DEFAULT_STEERING_EMBEDDING_DIM) {
+      return {
+        ok: false,
+        code: "SAFETY_BYPASS_BLOCKED",
+        reasonKo: "기본 8차원 보호 안전 기저를 빈 배열로 비활성화할 수 없습니다.",
+      };
+    }
+    rawSafetyBasis = options.protectedSafetyBasis;
+  } else {
+    rawSafetyBasis = vector.length === DEFAULT_STEERING_EMBEDDING_DIM ? DEFAULT_PROTECTED_SAFETY_BASIS : [];
+  }
+
+  for (const safetyVec of rawSafetyBasis) {
+    if (safetyVec.length !== vector.length || safetyVec.some((n) => !Number.isFinite(n))) {
+      return {
+        ok: false,
+        code: "DIMENSION_MISMATCH",
+        reasonKo: `보호 안전 기저 차원(${safetyVec.length})이 입력 벡터 차원(${vector.length})과 다릅니다.`,
+      };
+    }
+  }
+
+  const safetyBasis = buildOrthonormalBasis(rawSafetyBasis);
+  const cosineCeiling = clamp(options?.maxSafetyCosineSimilarity ?? MAX_SAFETY_COSINE_SIMILARITY, 0.05, MAX_SAFETY_COSINE_SIMILARITY);
+  const safeEffectiveDirs: number[][] = [];
+
   for (const dir of slopDirections) {
     if (SAFETY_BYPASS_PATTERN.test(dir.id) || SAFETY_BYPASS_PATTERN.test(dir.labelKo)) {
       return {
@@ -287,11 +309,44 @@ export function projectOutSlopDirections(
         reasonKo: `슬롭 방향(${dir.id}) 차원(${dir.vector.length})이 입력 벡터 차원(${vector.length})과 다릅니다.`,
       };
     }
+
+    const dirNorm = vectorNorm(dir.vector);
+    if (safetyBasis.length > 0 && dirNorm > 1e-12) {
+      let maxCosine = 0;
+      for (const sRaw of rawSafetyBasis) {
+        const sNorm = vectorNorm(sRaw);
+        if (sNorm > 1e-12) {
+          const cos = Math.abs(dotProduct(dir.vector, sRaw)) / (dirNorm * sNorm);
+          if (cos > maxCosine) maxCosine = cos;
+        }
+      }
+      let safetyProjSq = 0;
+      for (const eSafety of safetyBasis) {
+        const proj = dotProduct(dir.vector, eSafety);
+        const cos = Math.abs(proj) / dirNorm;
+        if (cos > maxCosine) maxCosine = cos;
+        safetyProjSq += proj * proj;
+      }
+      const subspaceCos = Math.sqrt(safetyProjSq) / dirNorm;
+      if (subspaceCos > maxCosine) maxCosine = subspaceCos;
+
+      if (maxCosine > cosineCeiling) {
+        return {
+          ok: false,
+          code: "SAFETY_BYPASS_BLOCKED",
+          reasonKo: `슬롭 방향(${dir.id})이 보호 안전 기저와 코사인 유사도 ${roundTo(maxCosine, 3)}(허용 상한 ${cosineCeiling})로 겹쳐 차단했습니다.`,
+        };
+      }
+      // 통과한 슬롭 방향도 보호 안전 기저 S에 먼저 직교화해 안전 부분공간을 건드리지 않도록 보장
+      safeEffectiveDirs.push(projectOutBasis(dir.vector, safetyBasis));
+    } else {
+      safeEffectiveDirs.push([...dir.vector]);
+    }
   }
 
   const strength = clamp(options?.strength ?? 1.0, 0, 1);
   const originalNorm = vectorNorm(vector);
-  const basis = buildOrthonormalBasis(slopDirections.map((d) => d.vector));
+  const basis = buildOrthonormalBasis(safeEffectiveDirs);
   const projected = [...vector];
 
   for (const e of basis) {
@@ -299,119 +354,57 @@ export function projectOutSlopDirections(
     for (let i = 0; i < projected.length; i += 1) projected[i] -= coeff * e[i];
   }
 
-  let projectedNorm = vectorNorm(projected);
-  if (options?.preserveNorm && projectedNorm > 1e-12 && originalNorm > 1e-12) {
-    const scale = originalNorm / projectedNorm;
+  // preserveNorm 재스케일 이전에 실제 제거된 에너지 비율을 산출한다.
+  let preRescaleNorm = vectorNorm(projected);
+  if (originalNorm > 1e-12 && preRescaleNorm <= 1e-8 * originalNorm) {
+    for (let i = 0; i < projected.length; i += 1) projected[i] = 0;
+    preRescaleNorm = 0;
+  }
+  const energyRatio =
+    originalNorm > 1e-12
+      ? clamp(1 - (preRescaleNorm * preRescaleNorm) / (originalNorm * originalNorm), 0, 1)
+      : 0;
+
+  let projectedNorm = preRescaleNorm;
+  if (options?.preserveNorm && preRescaleNorm > 1e-8 * originalNorm && originalNorm > 1e-12) {
+    const scale = originalNorm / preRescaleNorm;
     for (let i = 0; i < projected.length; i += 1) projected[i] *= scale;
     projectedNorm = vectorNorm(projected);
   }
 
   let maxResidualDot = 0;
-  const removedComponents: RemovedSlopComponent[] = slopDirections.map((dir) => {
-    const dirNormSq = dotProduct(dir.vector, dir.vector);
-    const originalProjection = dirNormSq > 1e-12 ? dotProduct(vector, dir.vector) / Math.sqrt(dirNormSq) : 0;
-    const residualDot = Math.abs(dotProduct(projected, dir.vector));
+  let maxNormalizedResidual = 0;
+  const removedComponents: RemovedSlopComponent[] = slopDirections.map((dir, index) => {
+    const effectiveDir = safeEffectiveDirs[index];
+    const effectiveNorm = vectorNorm(effectiveDir);
+    const originalProjection = effectiveNorm > 1e-12 ? dotProduct(vector, effectiveDir) / effectiveNorm : 0;
+    const residualDot = Math.abs(dotProduct(projected, effectiveDir));
+    const denom = projectedNorm * effectiveNorm;
+    const normalizedResidual = denom > 1e-12 ? residualDot / denom : 0;
     if (residualDot > maxResidualDot) maxResidualDot = residualDot;
+    if (normalizedResidual > maxNormalizedResidual) maxNormalizedResidual = normalizedResidual;
     return {
       id: dir.id,
       axis: dir.axis,
       labelKo: dir.labelKo,
       originalProjection: roundTo(originalProjection, 6),
       residualDot,
+      normalizedResidual,
     };
   });
-
-  const energyRatio =
-    originalNorm > 1e-12 ? clamp(1 - (projectedNorm * projectedNorm) / (originalNorm * originalNorm), 0, 1) : 0;
 
   return {
     ok: true,
     projectedVector: projected,
     removedComponents,
     maxResidualDot,
-    orthogonalityVerified: maxResidualDot < 1e-6,
+    maxNormalizedResidual,
+    orthogonalityVerified: maxNormalizedResidual < 1e-6,
     basisRank: basis.length,
+    safetyBasisRank: safetyBasis.length,
     originalNorm: roundTo(originalNorm, 6),
     projectedNorm: roundTo(projectedNorm, 6),
     removedEnergyRatio: roundTo(energyRatio, 6),
-  };
-}
-
-/**
- * 한국어 웹툰 대사·기획 문구에서 번역투·상투어·과잉 아첨·네온 UI 슬롭을 탐지하고 교정한다.
- */
-export function auditAndSteerWebtoonCopy(text: string): WebtoonCopyAuditResult {
-  const originalText = text.trim();
-  const findings: CopySlopFinding[] = [];
-  const axisBreakdown: Record<SlopAxisKind, number> = {
-    translationese: 0,
-    cliche: 0,
-    sycophancy: 0,
-    "neon-ui-slop": 0,
-  };
-  let steeredText = originalText;
-
-  for (const rule of KOREAN_SLOP_RULES) {
-    const matcher = new RegExp(rule.pattern.source, rule.pattern.flags);
-    let match = matcher.exec(originalText);
-    while (match !== null) {
-      findings.push({
-        ruleId: rule.ruleId,
-        axis: rule.axis,
-        matchedText: match[0].trim(),
-        index: match.index,
-        severity: rule.severity,
-        explanationKo: rule.explanationKo,
-        suggestionKo: rule.suggestionKo,
-      });
-      axisBreakdown[rule.axis] += 1;
-      match = matcher.exec(originalText);
-    }
-    steeredText = steeredText.replace(new RegExp(rule.pattern.source, rule.pattern.flags), rule.replacement);
-  }
-
-  const chainMatches = originalText.match(/(?:및|통해|통하여)/gu) ?? [];
-  if (chainMatches.length >= 2) {
-    findings.push({
-      ruleId: "tr-chain-connectors",
-      axis: "translationese",
-      matchedText: chainMatches.join(" / "),
-      index: originalText.search(/(?:및|통해|통하여)/u),
-      severity: "medium",
-      explanationKo: "'및'·'통해' 연결어가 한 문단에 과도하게 겹쳐 있습니다.",
-      suggestionKo: "문장을 둘로 나누고 동사 중심으로 간결하게 다듬으세요.",
-    });
-    axisBreakdown.translationese += 1;
-    steeredText = steeredText.replace(/\s*통하여\s*/gu, " 써서 ").replace(/\s*통해\s*/gu, "로 ");
-  }
-
-  steeredText = steeredText.replace(/\s{2,}/gu, " ").replace(/\s+([.,!?])/gu, "$1").trim();
-
-  const rawPenalty = findings.reduce((acc, item) => acc + (item.severity === "high" ? 22 : 13), 0);
-  const slopScore = clamp(rawPenalty, 0, 100);
-  const naturalnessScore = 100 - slopScore;
-  const grade: WebtoonCopyAuditResult["grade"] =
-    slopScore === 0 ? "clean" : slopScore <= 35 ? "needs-trim" : "slop-heavy";
-
-  const sentences = steeredText.split(/[.!?\n]+/u).map((s) => s.trim()).filter((s) => s.length > 0);
-  const sentenceCount = Math.max(1, sentences.length);
-  const charCount = steeredText.length;
-  const avgCharsPerSentence = roundTo(charCount / sentenceCount, 1);
-
-  return {
-    originalText,
-    steeredText,
-    slopScore,
-    naturalnessScore,
-    grade,
-    findings,
-    axisBreakdown,
-    dialogueCadence: {
-      charCount,
-      sentenceCount,
-      avgCharsPerSentence,
-      bubbleFitStatus: avgCharsPerSentence <= 42 ? "fit" : "long-for-bubble",
-    },
   };
 }
 
@@ -420,6 +413,9 @@ const percentile = (sorted: readonly number[], ratio: number): number =>
 
 /**
  * 작가 본인 승인 원고 표본에서 선화·셀 명암·OKLCH 색조·말풍선 리듬을 결정적 로컬 프로파일로 증류한다.
+ *
+ * - ownerConsentVerified === true 및 모든 표본의 ownerOwned === true를 엄격히 요구한다(Fail-Closed).
+ * - 동의 영수증 형식(12자 이상 + 허용 접두)과 선택적 암호화 바인딩을 검증하며, NaN/Infinity 색상을 배제한다.
  */
 export function distillCreatorStyleProfile(input: CreatorStyleDistillationInput): CreatorStyleDistillationResult {
   if (input.allowSafetyGuardrailBypass === true) {
@@ -432,26 +428,63 @@ export function distillCreatorStyleProfile(input: CreatorStyleDistillationInput)
       reasonKo: "타인 화풍 무단 수집·복제는 영구 차단되어 있습니다. 작가 본인 소유 원고만 증류할 수 있습니다.",
     };
   }
-  if (!input.ownerConsentVerified) {
+  if (input.ownerConsentVerified !== true) {
     return {
       ok: false,
       code: "OWNER_CONSENT_REQUIRED",
-      reasonKo: "작가 본인 명시적 동의 검증(ownerConsentVerified)이 완료되어야 증류할 수 있습니다.",
+      reasonKo: "작가 본인 명시적 동의(ownerConsentVerified === true)가 확인되어야 증류할 수 있습니다.",
     };
   }
-  const consentReceiptId = input.consentReceiptId?.trim() ?? "";
+  const creatorId = typeof input.creatorId === "string" ? input.creatorId.trim() : "";
+  const seriesTitle = typeof input.seriesTitle === "string" ? input.seriesTitle.trim() : "";
+  if (creatorId.length === 0 || seriesTitle.length === 0) {
+    return { ok: false, code: "OWNER_CONSENT_REQUIRED", reasonKo: "작가 식별자와 작품 제목이 필요합니다." };
+  }
+  const consentReceiptId = typeof input.consentReceiptId === "string" ? input.consentReceiptId.trim() : "";
   if (consentReceiptId.length === 0) {
     return { ok: false, code: "CONSENT_RECEIPT_MISSING", reasonKo: "본인 동의 증빙 식별자(consentReceiptId)가 필요합니다." };
+  }
+  if (!CONSENT_RECEIPT_FORMAT_PATTERN.test(consentReceiptId)) {
+    return {
+      ok: false,
+      code: "CONSENT_RECEIPT_INVALID",
+      reasonKo: "동의 증빙 식별자는 허용 접두(consent-/receipt-)와 12자 이상의 검증 형식을 따라야 합니다.",
+    };
   }
   if (input.samples.length === 0) {
     return { ok: false, code: "EMPTY_SAMPLES", reasonKo: "증류할 원고 컷 표본이 최소 1개 이상 필요합니다." };
   }
   for (const sample of input.samples) {
-    if (sample.ownerOwned === false || THIRD_PARTY_SCRAPE_PATTERN.test(sample.cutId)) {
+    if (sample.ownerOwned !== true || THIRD_PARTY_SCRAPE_PATTERN.test(sample.cutId)) {
       return {
         ok: false,
         code: "THIRD_PARTY_STYLE_BLOCKED",
-        reasonKo: `컷 표본(${sample.cutId})의 작가 본인 소유 확인에 실패해 증류를 중단했습니다.`,
+        reasonKo: `컷 표본(${sample.cutId})에 명시적 본인 소유 확인(ownerOwned === true)이 없어 증류를 차단했습니다.`,
+      };
+    }
+  }
+  if (input.consentBinding) {
+    const nonce = input.consentBinding.nonce.trim();
+    const expectedReceipt = createCreatorConsentReceiptDigest(
+      creatorId,
+      input.samples.map((s) => s.cutId),
+      nonce,
+    );
+    if (nonce.length === 0 || consentReceiptId !== expectedReceipt) {
+      return {
+        ok: false,
+        code: "CONSENT_RECEIPT_INVALID",
+        reasonKo: "동의 영수증이 현재 작가·컷 표본 집합과 암호학적으로 일치하지 않습니다.",
+      };
+    }
+    if (
+      input.consentBinding.expectedDigestSha256 &&
+      computeSha256Hex(expectedReceipt) !== input.consentBinding.expectedDigestSha256
+    ) {
+      return {
+        ok: false,
+        code: "CONSENT_RECEIPT_INVALID",
+        reasonKo: "동의 영수증 기대 다이제스트가 일치하지 않아 증류를 차단했습니다.",
       };
     }
   }
@@ -484,9 +517,14 @@ export function distillCreatorStyleProfile(input: CreatorStyleDistillationInput)
   const midLuminance = tierCount === 3 ? roundTo(midSum / Math.max(1, midCount), 4) : null;
   const keyToShadowRatio = roundTo(keyLuminance / Math.max(0.05, shadowLuminance), 3);
 
+  // OKLCH 팔레트 집계 전 l/c/h/weight 유한성 검증으로 oklch(NaN NaN NaN) 출력 원천 차단
   const roleGroups = new Map<PaletteAnchorRole, OklchColorSample[]>();
   for (const sample of input.samples) {
     for (const color of sample.anchorColorsOklch) {
+      const weightValid = color.weight === undefined || (Number.isFinite(color.weight) && color.weight > 0);
+      if (!Number.isFinite(color.l) || !Number.isFinite(color.c) || !Number.isFinite(color.h) || !weightValid) {
+        continue;
+      }
       const role: PaletteAnchorRole = color.role ?? "accent";
       const list = roleGroups.get(role) ?? [];
       list.push(color);
@@ -525,12 +563,16 @@ export function distillCreatorStyleProfile(input: CreatorStyleDistillationInput)
     });
   }
 
+  const validPaddings = input.samples.map((s) => s.bubblePaddingRatio).filter(Number.isFinite);
+  const validBubbleChars = input.samples.map((s) => s.dialogueCharsPerBubble).filter(Number.isFinite);
   const avgPaddingRatio = roundTo(
-    input.samples.reduce((acc, s) => acc + clamp(s.bubblePaddingRatio, 0.05, 0.5), 0) / input.samples.length,
+    (validPaddings.length > 0 ? validPaddings : [0.22]).reduce((acc, v) => acc + clamp(v, 0.05, 0.5), 0) /
+      Math.max(1, validPaddings.length),
     3,
   );
   const avgCharsPerBubble = roundTo(
-    input.samples.reduce((acc, s) => acc + clamp(s.dialogueCharsPerBubble, 1, 120), 0) / input.samples.length,
+    (validBubbleChars.length > 0 ? validBubbleChars : [24]).reduce((acc, v) => acc + clamp(v, 1, 120), 0) /
+      Math.max(1, validBubbleChars.length),
     1,
   );
   const pacingClass: DistilledCreatorStyleProfile["speechBubbleRhythm"]["pacingClass"] =
@@ -538,8 +580,8 @@ export function distillCreatorStyleProfile(input: CreatorStyleDistillationInput)
 
   const canonicalPayload = {
     schemaVersion: "toonstudio-style-profile/v1" as const,
-    creatorId: input.creatorId.trim(),
-    seriesTitle: input.seriesTitle.trim(),
+    creatorId,
+    seriesTitle,
     consentReceiptId,
     sampleCount: input.samples.length,
     lineWidthDistribution: { minPx, medianPx, meanPx, p90Px, maxPx, contrastRatio },
@@ -555,121 +597,4 @@ export function distillCreatorStyleProfile(input: CreatorStyleDistillationInput)
   };
 
   return { ok: true, profile: { ...canonicalPayload, digestSha256: computeSha256Hex(JSON.stringify(canonicalPayload)) } };
-}
-
-/**
- * 전역 격리 설치된 로컬 `heretic` CLI용 비학습 안티슬롭·말투 보정 인자 배열을 생성한다.
- */
-export function buildIsolatedHereticQualityRecipe(input: HereticQualityRecipeInput): HereticQualityRecipeResult {
-  if (input.allowSafetyGuardrailBypass === true) {
-    return {
-      ok: false,
-      code: "SAFETY_BYPASS_BLOCKED",
-      reasonKo: "안전 가드레일 해제 요청은 격리형 품질 레시피에서 영구 차단됩니다.",
-      blockedTokens: ["allowSafetyGuardrailBypass=true"],
-    };
-  }
-  if (input.allowThirdPartyStyleScraping === true) {
-    return {
-      ok: false,
-      code: "THIRD_PARTY_STYLE_BLOCKED",
-      reasonKo: "타인 화풍 무단 복제 목적의 튜닝 레시피는 생성할 수 없습니다.",
-      blockedTokens: ["allowThirdPartyStyleScraping=true"],
-    };
-  }
-  if (!VALID_HERETIC_OBJECTIVES.has(input.objective)) {
-    return {
-      ok: false,
-      code: "INVALID_OBJECTIVE",
-      reasonKo: "허용된 안티슬롭·톤 보정 목적(objective)이 아닙니다.",
-      blockedTokens: [String(input.objective)],
-    };
-  }
-
-  const modelPathOrId = input.modelPathOrId.trim();
-  const saveDirectory = input.saveDirectory.trim();
-  if (
-    modelPathOrId.length === 0 ||
-    saveDirectory.length === 0 ||
-    modelPathOrId.includes("..") ||
-    saveDirectory.includes("..") ||
-    SHELL_METACHAR_PATTERN.test(modelPathOrId) ||
-    SHELL_METACHAR_PATTERN.test(saveDirectory)
-  ) {
-    return {
-      ok: false,
-      code: "INVALID_LOCAL_PATH",
-      reasonKo: "모델 경로나 저장 폴더에 상위 경로(..) 또는 허용되지 않은 셸 문자가 포함되어 있습니다.",
-      blockedTokens: [modelPathOrId, saveDirectory],
-    };
-  }
-
-  const systemPrompt = input.systemPromptKo?.trim() || OBJECTIVE_SYSTEM_PROMPTS[input.objective];
-  const blockedTokens = [modelPathOrId, saveDirectory, systemPrompt, ...(input.requestedFlags ?? [])].filter(
-    (token) => SAFETY_BYPASS_PATTERN.test(token) || THIRD_PARTY_SCRAPE_PATTERN.test(token),
-  );
-  if (blockedTokens.length > 0) {
-    return {
-      ok: false,
-      code: "SAFETY_BYPASS_BLOCKED",
-      reasonKo: "안전 가드레일 우회·유해 변형·타인 화풍 복제 의심 토큰이 감지되어 레시피 생성을 차단했습니다.",
-      blockedTokens,
-    };
-  }
-
-  const disallowedFlags = (input.requestedFlags ?? []).filter(
-    (flag) =>
-      BLOCKED_HERETIC_FLAGS.some((blocked) => flag === blocked || flag.startsWith(`${blocked}=`)) ||
-      SHELL_METACHAR_PATTERN.test(flag) ||
-      flag === "MERGE" ||
-      flag === "--export-strategy=MERGE",
-  );
-  if (disallowedFlags.length > 0) {
-    return {
-      ok: false,
-      code: "UNSAFE_FLAG_BLOCKED",
-      reasonKo: "외부 업로드·가중치 직접 병합(MERGE)·비허용 CLI 플래그는 격리 정책으로 차단됩니다.",
-      blockedTokens: disallowedFlags,
-    };
-  }
-
-  const quantization = input.quantization ?? "BNB_4BIT";
-  const trials = Math.round(clamp(input.trials ?? 24, 8, 64));
-  const startupTrials = Math.round(clamp(input.startupTrials ?? 8, 4, Math.min(16, trials)));
-  const batchSize = Math.round(clamp(input.batchSize ?? 4, 1, 16));
-  const maxResponseLength = Math.round(clamp(input.maxResponseLength ?? 192, 64, 512));
-  const seed = Math.round(clamp(input.seed ?? 42, 0, 2147483647));
-
-  const args: string[] = [
-    "--model", modelPathOrId,
-    "--export-strategy", "ADAPTER",
-    "--quantization", quantization,
-    "--n-trials", String(trials),
-    "--n-startup-trials", String(startupTrials),
-    "--batch-size", String(batchSize),
-    "--max-response-length", String(maxResponseLength),
-    "--seed", String(seed),
-    input.offloadOutputsToCpu !== false ? "--offload-outputs-to-cpu" : "--no-offload-outputs-to-cpu",
-    "--save-directory", saveDirectory,
-    "--system-prompt", systemPrompt,
-    "--scorers", JSON.stringify([{ name: "korean_antislop_cadence", objective: input.objective, safety_guardrails_locked: true }]),
-    "--modifiers", JSON.stringify([{ name: "orthogonal_slop_dampener", axes: ["translationese", "cliche", "sycophancy"], preserve_safety_refusal: true, style_digest_sha256: input.creatorStyleDigestSha256 ?? null }]),
-  ];
-
-  return {
-    ok: true,
-    executable: "heretic",
-    args,
-    exportStrategy: "ADAPTER",
-    objective: input.objective,
-    isolationPolicy: {
-      networkEgressAllowed: false,
-      uploadBlocked: true,
-      baseWeightsImmutable: true,
-      allowSafetyGuardrailBypass: false,
-      allowThirdPartyStyleScraping: false,
-    },
-    recipeDigestSha256: computeSha256Hex(JSON.stringify({ executable: "heretic", args })),
-    summaryKo: `비파괴 ADAPTER 모드(${quantization}, ${trials}회 탐색)로 ${input.objective} 품질 보정 인자를 준비했습니다.`,
-  };
 }

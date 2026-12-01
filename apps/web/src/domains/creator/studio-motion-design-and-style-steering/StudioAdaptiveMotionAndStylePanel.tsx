@@ -279,6 +279,7 @@ export function StudioAdaptiveMotionAndStylePanel(props: StudioAdaptiveMotionAnd
           0.9,
         ],
         DEMO_SLOP_DIRECTIONS,
+        { protectedSafetyBasis: [[0, 0, 0, 1]] },
       ),
     [copyAudit.axisBreakdown],
   );
@@ -516,7 +517,7 @@ export function StudioAdaptiveMotionAndStylePanel(props: StudioAdaptiveMotionAnd
             <span data-testid="orthogonal-residual-badge">
               직교 투영 잔차:{" "}
               {vectorProjection.ok
-                ? `${vectorProjection.maxResidualDot.toExponential(2)} (${vectorProjection.orthogonalityVerified ? "검증 통과" : "미달"})`
+                ? `${vectorProjection.maxNormalizedResidual.toExponential(2)} (${vectorProjection.orthogonalityVerified ? "검증 통과" : "미달"})`
                 : vectorProjection.code}
             </span>
             <span>

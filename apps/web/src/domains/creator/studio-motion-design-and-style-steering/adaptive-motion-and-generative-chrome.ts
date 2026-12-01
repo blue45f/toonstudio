@@ -59,6 +59,7 @@ export interface SpringState {
   readonly elapsedSec: number;
   readonly atRest: boolean;
   readonly overshoot: number;
+  readonly travelSign?: -1 | 0 | 1;
 }
 
 export interface SpringTrajectorySample {
@@ -181,6 +182,7 @@ export interface GenerativeStudioChromeLayout {
 }
 
 const MAX_RK4_SUBSTEP_SEC = 1 / 240;
+const MAX_RK4_SUBSTEPS_PER_STEP = 4096;
 
 const clampNumber = (value: number, min: number, max: number): number =>
   Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : min;
@@ -190,6 +192,9 @@ const roundMetric = (value: number, decimals: number): number => {
   return Math.round(value * factor) / factor;
 };
 
+const toTravelSign = (value: number): -1 | 0 | 1 =>
+  value > 0 ? 1 : value < 0 ? -1 : 0;
+
 /**
  * 임계 감쇠 계수 c = 2 * sqrt(k * m)을 계산한다.
  */
@@ -197,37 +202,83 @@ export function computeCriticalDamping(stiffness: number, mass = 1): number {
   return 2 * Math.sqrt(Math.max(1, stiffness) * Math.max(0.05, mass));
 }
 
+const resolveSafeSpringDamping = (
+  stiffness: number,
+  mass: number,
+  config: SpringPhysicsConfig,
+): { readonly criticalDamping: number; readonly damping: number } => {
+  const criticalDamping = computeCriticalDamping(stiffness, mass);
+  const enforceCritical = config.enforceCriticalDamping !== false;
+  const minDamping = enforceCritical ? criticalDamping : 0.5;
+  const maxDamping = criticalDamping * 4;
+  const rawDamping =
+    config.damping === undefined || Number.isNaN(config.damping)
+      ? criticalDamping
+      : config.damping === Infinity
+        ? maxDamping
+        : config.damping === -Infinity
+          ? minDamping
+          : config.damping;
+  return {
+    criticalDamping,
+    damping: clampNumber(rawDamping, minDamping, maxDamping),
+  };
+};
+
 /**
  * 4차 룽게-쿠타(RK4) 적분기로 스프링 위치와 속도를 한 프레임 전진시킨다.
+ *
+ * - 비유한 상태(NaN/Infinity)는 즉시 target 정지 상태로 복구해 NaN transform을 원천 차단한다.
+ * - 가장 빠른 고유값(lambdaMax)에 맞춘 적응 서브스텝(|λ·dt| <= 2 < 2.785)으로 발산을 방지한다.
+ * - 최초 이동 부호(travelSign)를 보존해 교차 후에도 전체 오버슈트 최댓값을 정확히 추적한다.
  */
 export function stepCriticallyDampedSpring(
   state: SpringState,
   config: SpringPhysicsConfig,
   deltaSec: number,
 ): SpringState {
+  const safeTarget = Number.isFinite(state.target) ? state.target : 0;
+  const safeElapsed = Number.isFinite(state.elapsedSec) ? Math.max(0, state.elapsedSec) : 0;
+  const safeOvershoot = Number.isFinite(state.overshoot) ? Math.max(0, state.overshoot) : 0;
+
+  if (!Number.isFinite(state.position) || !Number.isFinite(state.velocity) || !Number.isFinite(state.target)) {
+    return {
+      position: safeTarget,
+      velocity: 0,
+      target: safeTarget,
+      elapsedSec: safeElapsed,
+      atRest: true,
+      overshoot: safeOvershoot,
+      travelSign: 0,
+    };
+  }
+
+  const resolvedTravelSign: -1 | 0 | 1 =
+    state.travelSign === 1 || state.travelSign === -1
+      ? state.travelSign
+      : toTravelSign(safeTarget - state.position) || toTravelSign(state.velocity);
+
   const safeDelta = clampNumber(deltaSec, 0, 0.25);
-  if (safeDelta === 0) return { ...state };
+  if (safeDelta === 0) return { ...state, travelSign: resolvedTravelSign };
 
   const stiffness = clampNumber(config.stiffness, 10, 4000);
   const mass = clampNumber(config.mass ?? 1, 0.1, 20);
-  const criticalDamping = computeCriticalDamping(stiffness, mass);
-  const rawDamping = config.damping ?? criticalDamping;
-  const damping =
-    config.enforceCriticalDamping !== false
-      ? Math.max(rawDamping, criticalDamping)
-      : clampNumber(rawDamping, 0.5, criticalDamping * 4);
+  const { damping } = resolveSafeSpringDamping(stiffness, mass, config);
 
   const posEps = clampNumber(config.restPositionEpsilon ?? 1e-3, 1e-6, 0.5);
   const velEps = clampNumber(config.restVelocityEpsilon ?? 1e-3, 1e-6, 0.5);
-  const target = state.target;
-  const substeps = Math.max(1, Math.ceil(safeDelta / MAX_RK4_SUBSTEP_SEC));
+  const target = safeTarget;
+
+  // RK4 안정 영역(|λ·dt| <= 2 < 2.785) 강제: 과감쇠 실수 고유값과 부족감쇠 고유진동수 중 최댓값 사용
+  const realLambdaMax = (damping + Math.sqrt(Math.max(0, damping * damping - 4 * stiffness * mass))) / (2 * mass);
+  const spectralRadius = Math.max(realLambdaMax, Math.sqrt(stiffness / mass), 1e-6);
+  const maxStableDt = Math.min(MAX_RK4_SUBSTEP_SEC, 2 / spectralRadius);
+  const substeps = Math.min(MAX_RK4_SUBSTEPS_PER_STEP, Math.max(1, Math.ceil(safeDelta / maxStableDt)));
   const dt = safeDelta / substeps;
 
   let x = state.position;
   let v = state.velocity;
-  const initialDelta = target - state.position;
-  const travelSign = initialDelta === 0 ? Math.sign(state.velocity) : Math.sign(initialDelta);
-  let maxOvershoot = Math.max(0, state.overshoot);
+  let maxOvershoot = safeOvershoot;
 
   const accel = (pos: number, vel: number): number => (-stiffness * (pos - target) - damping * vel) / mass;
 
@@ -244,18 +295,30 @@ export function stepCriticallyDampedSpring(
     x += (dt / 6) * (k1x + 2 * k2x + 2 * k3x + k4x);
     v += (dt / 6) * (k1v + 2 * k2v + 2 * k3v + k4v);
 
-    if (travelSign !== 0) {
-      const signedExcess = (x - target) * travelSign;
+    if (!Number.isFinite(x) || !Number.isFinite(v)) {
+      return {
+        position: target,
+        velocity: 0,
+        target,
+        elapsedSec: roundMetric(safeElapsed + safeDelta, 6),
+        atRest: true,
+        overshoot: maxOvershoot,
+        travelSign: resolvedTravelSign,
+      };
+    }
+
+    if (resolvedTravelSign !== 0) {
+      const signedExcess = (x - target) * resolvedTravelSign;
       if (signedExcess > maxOvershoot) maxOvershoot = signedExcess;
     }
   }
 
-  const nextElapsed = roundMetric(state.elapsedSec + safeDelta, 6);
+  const nextElapsed = roundMetric(safeElapsed + safeDelta, 6);
   const isSettled = Math.abs(target - x) <= posEps && Math.abs(v) <= velEps;
 
   return isSettled
-    ? { position: target, velocity: 0, target, elapsedSec: nextElapsed, atRest: true, overshoot: maxOvershoot }
-    : { position: x, velocity: v, target, elapsedSec: nextElapsed, atRest: false, overshoot: maxOvershoot };
+    ? { position: target, velocity: 0, target, elapsedSec: nextElapsed, atRest: true, overshoot: maxOvershoot, travelSign: resolvedTravelSign }
+    : { position: x, velocity: v, target, elapsedSec: nextElapsed, atRest: false, overshoot: maxOvershoot, travelSign: resolvedTravelSign };
 }
 
 /**
@@ -266,29 +329,30 @@ export function simulateSpringTrajectory(options: SpringTrajectoryOptions): Spri
   const sampleCount = Math.round(clampNumber(options.sampleCount ?? 48, 8, 240));
   const stiffness = clampNumber(options.config.stiffness, 10, 4000);
   const mass = clampNumber(options.config.mass ?? 1, 0.1, 20);
-  const criticalDamping = computeCriticalDamping(stiffness, mass);
-  const damping =
-    options.config.enforceCriticalDamping !== false
-      ? Math.max(options.config.damping ?? criticalDamping, criticalDamping)
-      : clampNumber(options.config.damping ?? criticalDamping, 0.5, criticalDamping * 4);
+  const { criticalDamping, damping } = resolveSafeSpringDamping(stiffness, mass, options.config);
   const dampingRatio = roundMetric(damping / criticalDamping, 4);
   const naturalFrequencyRad = roundMetric(Math.sqrt(stiffness / mass), 4);
-  const span = options.targetPosition - options.initialPosition;
+  const safeTarget = Number.isFinite(options.targetPosition) ? options.targetPosition : 0;
+  const hasNonFiniteInputs =
+    !Number.isFinite(options.initialPosition) ||
+    !Number.isFinite(options.targetPosition) ||
+    (options.initialVelocity !== undefined && !Number.isFinite(options.initialVelocity));
 
-  if (options.prefersReducedMotion) {
+  if (options.prefersReducedMotion || hasNonFiniteInputs) {
     const instantState: SpringState = {
-      position: options.targetPosition,
+      position: safeTarget,
       velocity: 0,
-      target: options.targetPosition,
+      target: safeTarget,
       elapsedSec: 0,
       atRest: true,
       overshoot: 0,
+      travelSign: 0,
     };
     const samples: SpringTrajectorySample[] = [];
     for (let i = 0; i <= sampleCount; i += 1) {
       samples.push({
         timeSec: roundMetric((durationSec * i) / sampleCount, 4),
-        position: options.targetPosition,
+        position: safeTarget,
         velocity: 0,
         normalizedProgress: 1,
       });
@@ -296,22 +360,29 @@ export function simulateSpringTrajectory(options: SpringTrajectoryOptions): Spri
     return { samples, settledAtSec: 0, maxOvershoot: 0, dampingRatio, naturalFrequencyRad, finalState: instantState };
   }
 
+  const initialVelocity = options.initialVelocity ?? 0;
+  const span = safeTarget - options.initialPosition;
+  const initialTravelSign: -1 | 0 | 1 = toTravelSign(span) || toTravelSign(initialVelocity);
+
   let current: SpringState = {
     position: options.initialPosition,
-    velocity: options.initialVelocity ?? 0,
-    target: options.targetPosition,
+    velocity: initialVelocity,
+    target: safeTarget,
     elapsedSec: 0,
     atRest: false,
     overshoot: 0,
+    travelSign: initialTravelSign,
   };
   const stepDt = durationSec / sampleCount;
   const samples: SpringTrajectorySample[] = [
     { timeSec: 0, position: current.position, velocity: current.velocity, normalizedProgress: span === 0 ? 1 : 0 },
   ];
   let settledAtSec: number | null = null;
+  let trajectoryMaxOvershoot = 0;
 
   for (let i = 1; i <= sampleCount; i += 1) {
     current = stepCriticallyDampedSpring(current, options.config, stepDt);
+    if (current.overshoot > trajectoryMaxOvershoot) trajectoryMaxOvershoot = current.overshoot;
     if (current.atRest && settledAtSec === null) settledAtSec = current.elapsedSec;
     const progress = span === 0 ? 1 : (current.position - options.initialPosition) / span;
     samples.push({
@@ -325,7 +396,7 @@ export function simulateSpringTrajectory(options: SpringTrajectoryOptions): Spri
   return {
     samples,
     settledAtSec,
-    maxOvershoot: roundMetric(current.overshoot, 6),
+    maxOvershoot: roundMetric(trajectoryMaxOvershoot, 6),
     dampingRatio,
     naturalFrequencyRad,
     finalState: current,
