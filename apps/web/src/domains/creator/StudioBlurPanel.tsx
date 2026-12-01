@@ -1,7 +1,7 @@
 /**
  * Studio Blur Panel
  * 선택된 이미지의 흐림 갤러리(Blur) 인스펙터 — 원클릭 흐림 프리셋 +
- * 흐림 종류(가우시안/모션/스핀/줌) 선택 + 세기·반경·각도 슬라이더.
+ * 흐림 종류(가우시안/모션/스핀/줌) 선택 + 세기·반경·각도 슬라이더, 스핀·줌이면 중심점(CSP 방사·줌 흐림의 중심) 슬라이더.
  * studio-blur 엔진의 BlurFx를 props로 읽고 onPatch/onApplyPreset/onReset으로만 쓴다.
  * StudioPage에서 분리한 순수 프레젠테이션 컴포넌트(상태 없음).
  */
@@ -10,6 +10,7 @@ import { RotateCcw } from "lucide-react";
 import { StudioCanonicalFilterNotice } from "./filter/StudioCanonicalFilterNotice";
 import {
   BLURFX_ANGLE_RANGE,
+  BLURFX_CENTER_RANGE,
   BLURFX_PRESETS,
   BLURFX_RADIUS_RANGE,
   BLURFX_STRENGTH_RANGE,
@@ -29,16 +30,20 @@ const LABEL_ROW = "flex items-center justify-between gap-2 text-xs text-fg-2";
 const RANGE_CLASS = "w-24 accent-accent cursor-pointer";
 const READOUT_CLASS = "w-8 text-right text-[10px] tabular-nums text-fg-3";
 
-// 세기·반경·각도 슬라이더 정의 — 표시 순서·한글 라벨·범위. 각도는 모션 전용임을 title로 안내한다.
+// 세기·반경·각도·중심 슬라이더 정의 — 표시 순서·한글 라벨·범위. 각도는 모션 전용임을 title로 안내하고,
+// 중심점은 스핀·줌에서만 보인다.
 const BLURFX_SLIDERS: {
-  key: "strength" | "radius" | "angle";
+  key: "strength" | "radius" | "angle" | "centerX" | "centerY";
   label: string;
   range: { min: number; max: number; step: number };
   title?: string;
+  types?: readonly BlurFxType[];
 }[] = [
   { key: "strength", label: "세기", range: BLURFX_STRENGTH_RANGE },
   { key: "radius", label: "반경", range: BLURFX_RADIUS_RANGE },
   { key: "angle", label: "각도", range: BLURFX_ANGLE_RANGE, title: "각도는 모션 흐림에서만 적용돼요." },
+  { key: "centerX", label: "중심 X", range: BLURFX_CENTER_RANGE, title: "스핀·줌 흐림의 중심이에요(이미지 너비의 %).", types: ["spin", "zoom"] },
+  { key: "centerY", label: "중심 Y", range: BLURFX_CENTER_RANGE, title: "스핀·줌 흐림의 중심이에요(이미지 높이의 %).", types: ["spin", "zoom"] },
 ];
 
 export function StudioBlurPanel({
@@ -97,8 +102,8 @@ export function StudioBlurPanel({
 
       {/* 세기·반경·각도 슬라이더 — 범위는 BLURFX_STRENGTH_RANGE·BLURFX_RADIUS_RANGE·BLURFX_ANGLE_RANGE에서. */}
       <div className="space-y-2">
-        {BLURFX_SLIDERS.map(({ key, label, range, title }) => {
-          const current = value[key];
+        {BLURFX_SLIDERS.filter(({ types }) => !types || types.includes(value.type)).map(({ key, label, range, title }) => {
+          const current = value[key] ?? BLURFX_CENTER_RANGE.default;
           return (
             <label key={key} className={LABEL_ROW} title={title}>
               {label}

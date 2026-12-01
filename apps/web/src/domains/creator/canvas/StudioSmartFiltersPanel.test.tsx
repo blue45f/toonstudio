@@ -301,7 +301,10 @@ describe("StudioSmartFiltersPanel", () => {
     expect(html).toContain("색상 모드");
     expect(html).toContain("CMYK 컬러 망점");
     expect(html).toContain("망점 크기");
-    expect(html.match(/type="range"/g)?.length).toBe(5);
+    // 회전 블러 4개(회전 범위·세기·중심 X·중심 Y, CSP 방사 흐림의 중심점) + 컬러 하프톤 3개.
+    expect(html).toContain("중심 X");
+    expect(html).toContain("중심 Y");
+    expect(html.match(/type="range"/g)?.length).toBe(7);
   });
 });
 

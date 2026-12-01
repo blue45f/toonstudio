@@ -431,6 +431,15 @@ describe("studio filter pack 패치 매핑", () => {
     ).toEqual({ blurFx: { type: "zoom", strength: 70, radius: 20, angle: 0 } });
   });
 
+  it("방사형/줌 블러 중심점을 옮기면 blurFx 에 중심을 싣고, 가운데면 생략한다(CSP 방사·줌 흐림의 중심)", () => {
+    expect(
+      studioFilterDraftToPatch(packDraft("radial-blur", { strength: 60, angle: 12, centerX: 30, centerY: 50 })),
+    ).toEqual({ blurFx: { type: "spin", strength: 60, radius: 12, angle: 0, centerX: 30 } });
+    expect(STUDIO_FILTER_PACK_DEFS["zoom-blur"].fromImage?.({ blurFx: { type: "zoom", strength: 70, radius: 20, angle: 0, centerY: 80 } }))
+      .toEqual({ strength: 70, amount: 20, centerX: 50, centerY: 80 });
+    expect(STUDIO_FILTER_PACK_DEFS["radial-blur"].defaults).toMatchObject({ centerX: 50, centerY: 50 });
+  });
+
   it("스캔라인은 grain scanline, 렌즈 플레어는 light lensFlare로 매핑된다", () => {
     expect(
       studioFilterDraftToPatch(packDraft("scanline", { darkness: 45, spacing: 2 })),

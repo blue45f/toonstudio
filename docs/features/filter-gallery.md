@@ -486,6 +486,9 @@ interface StudioFilterGalleryStack {
   표시로 옮기는 중심, Spin blur: 세기·방향 양쪽/오른쪽/왼쪽 회전·모양(1.0 이면 원, 크면 세로로 긴 타원)·기울기·중심)과 Procreate
   핸드북 조정의 Perspective Blur(위치·방향). 중심은 캔버스 위 끌기 대신 그림 크기의 % 슬라이더로 옮기고, 세기의 범위·단위
   (움직임 1~200px, 방사 0~100%, 회전 0~90°)와 Smooth 무게는 여기서 정했다.
+  - 같은 근거로 갤러리 밖의 회전·줌 흐림(블러 패널·스마트 필터 `spin-blur`·`zoom-blur`·필터 팩 방사형·줌 블러가 함께
+    쓰는 `blurFx` 스핀·줌)에도 중심 X·Y(그림 너비·높이의 %, 기본 50)를 둔다. 가운데면 저장 값에서 생략하므로 이전 문서와
+    프리셋은 그대로 보이고, 스핀·줌 커널은 중심 픽셀 좌표 (너비−1)·X%, (높이−1)·Y% 를 축으로 삼는다.
 - 두 색 노이즈(`render.two-tone-noise`): MediBang Paint 사용 설명서 [Custom Noise](https://medibangpaint.com/en/medibang-pro/manual/effects/custom_noise/)
   (색 1·2, 불투명도, X·Y, 각도, 옥타브, 지속성, 컷오프, 감마, 오프셋, 합성 방식). 설명서의 X·Y("가로·세로 기울기")는 가로·세로로
   늘이는 비율로, 오프셋("주 색의 채도")은 값 전체를 미는 치우침으로 정했다. 포스터화 단계는 MediBang Paint 16.0 릴리스 노트에 적힌
