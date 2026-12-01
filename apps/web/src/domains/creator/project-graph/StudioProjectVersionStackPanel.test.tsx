@@ -200,6 +200,7 @@ describe("StudioProjectVersionStackPanel", () => {
   it("opens the conflict dialog on a 409 and retries the restore against the new head", async () => {
     api.restoreStudioRevision
       .mockRejectedValueOnce(new StudioRevisionConflictError({
+        code: "studio_revision_conflict",
         currentRevisionId: "revision-new-head",
         current: {
           revisionId: "revision-new-head",
@@ -262,6 +263,7 @@ describe("StudioProjectVersionStackPanel", () => {
 
   it("keeps the other side and reloads the list when the user chooses keep-theirs", async () => {
     api.restoreStudioRevision.mockRejectedValueOnce(new StudioRevisionConflictError({
+      code: "studio_revision_conflict",
       currentRevisionId: "revision-new-head",
     }));
     api.getStudioRevisionConflict.mockResolvedValue({
