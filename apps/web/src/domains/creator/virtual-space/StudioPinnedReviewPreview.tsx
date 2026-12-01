@@ -7,12 +7,12 @@ import type { StudioVirtualSpaceReviewSubject } from "./studio-virtual-space-rev
 import { useStudioPinnedReviewPreviews } from "./use-studio-pinned-review-previews";
 import { StudioReviewSpatialAnnotation, type StudioReviewAnnotationControl, type StudioReviewAnnotationNote } from "./StudioReviewSpatialAnnotation";
 
-const LazyStudioCrecoCollabViewerPanel = lazyRetry(
+const LazyStudioPinReviewViewerPanel = lazyRetry(
   () =>
-    import("../creco-collab-viewer/StudioCrecoCollabViewerPanel").then((module) => ({
-      default: module.StudioCrecoCollabViewerPanel,
+    import("../pin-review-viewer/StudioPinReviewViewerPanel").then((module) => ({
+      default: module.StudioPinReviewViewerPanel,
     })),
-  "StudioCrecoCollabViewerPanel",
+  "StudioPinReviewViewerPanel",
 );
 
 export function StudioReviewImage({ preview, label, className = "block h-auto w-full rounded-lg", figureClassName = "mt-3" }: {
@@ -43,7 +43,7 @@ export function StudioPinnedReviewPreview({ subject, onRevoked, annotation, note
   readonly onCursorChange?: (cursor: string | null) => void;
 }) {
   const bt = useBilingual("StudioPinnedReviewPreview");
-  const [crecoViewerOpen, setCrecoViewerOpen] = useState(false);
+  const [pinReviewViewerOpen, setPinReviewViewerOpen] = useState(false);
   const { result, cursor, setCursor, refresh } = useStudioPinnedReviewPreviews(subject, onRevoked, initialCursor);
   useEffect(() => {
     if (result?.ok) onPreviewsChange?.(result.previews);
@@ -82,31 +82,31 @@ export function StudioPinnedReviewPreview({ subject, onRevoked, annotation, note
       : bt("검수 미리보기를 확인 중…", "Checking snapshot previews…")}</p>}
     {result && !result.ok ? <button type="button" className="min-h-11 px-3" onClick={() => { annotation?.onSelect(null); refresh(); }}>{bt("미리보기 다시 확인", "Check preview again")}</button> : null}
     <details
-      data-testid="studio-creco-collab-viewer-disclosure"
+      data-testid="studio-pin-review-viewer-disclosure"
       className="mt-4 rounded-xl border border-line bg-panel p-3"
-      onToggle={(event) => setCrecoViewerOpen(event.currentTarget.open)}
+      onToggle={(event) => setPinReviewViewerOpen(event.currentTarget.open)}
     >
       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-semibold text-fg">
         <span className="min-w-0 [word-break:keep-all]">
           {bt(
-            "CRECO++ 웹툰 공정 비교·뷰어 핀 피드백·AI 음영, 버전, 활동 로그",
-            "CRECO++ Webtoon Stage Compare · Pin Feedback · AI Shading · Versions · Activity Log",
+            "웹툰 공정 비교·뷰어 핀 피드백·AI 음영, 버전, 활동 로그",
+            "Webtoon Stage Compare · Pin Feedback · AI Shading · Versions · Activity Log",
           )}
         </span>
       </summary>
-      {crecoViewerOpen ? (
+      {pinReviewViewerOpen ? (
         <div className="mt-3 border-t border-line pt-3">
           <Suspense
             fallback={
               <div className="rounded-xl border border-line bg-card p-3 text-xs text-fg-2">
                 {bt(
-                  "CRECO++ 웹툰 협업 비교 뷰어와 무료 AI 음영 스튜디오를 불러오는 중이에요.",
-                  "Loading CRECO++ collaboration compare viewer and free AI shading studio.",
+                  "웹툰 공정 비교 뷰어와 무료 AI 음영 스튜디오를 불러오는 중이에요.",
+                  "Loading webtoon stage compare viewer and free AI shading studio.",
                 )}
               </div>
             }
           >
-            <LazyStudioCrecoCollabViewerPanel />
+            <LazyStudioPinReviewViewerPanel />
           </Suspense>
         </div>
       ) : null}

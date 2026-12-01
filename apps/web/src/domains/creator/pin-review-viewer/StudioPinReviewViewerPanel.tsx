@@ -1,4 +1,4 @@
-import "./creco-collab-viewer.css";
+import "./pin-review-viewer.css";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -30,7 +30,7 @@ import {
   type RedlinePoint,
   type RedlineTone,
   type ToonStudioCanvasJumpPayload,
-} from "./creco-version-compare-engine";
+} from "./pin-review-version-compare-engine";
 import {
   CRECO_SHORTCUT_DEFINITIONS,
   calculateSeatEconomics,
@@ -41,37 +41,37 @@ import {
   type CrecoGovernanceState,
   type StageAclLevel,
   type StageAction,
-} from "./creco-shading-acl-audit-engine";
-import { StudioCrecoCompareLanesSection } from "./StudioCrecoCompareLanesSection";
-import { StudioCrecoPinFeedbackSection } from "./StudioCrecoPinFeedbackSection";
+} from "./pin-review-shading-acl-audit-engine";
+import { StudioPinReviewCompareLanesSection } from "./StudioPinReviewCompareLanesSection";
+import { StudioPinReviewFeedbackSection } from "./StudioPinReviewFeedbackSection";
 import {
-  StudioCrecoShadingAndGovernanceSection,
-  type SecondaryCrecoTab,
-} from "./StudioCrecoShadingAndGovernanceSection";
+  StudioPinReviewShadingAndGovernanceSection,
+  type SecondaryPinReviewTab,
+} from "./StudioPinReviewShadingAndGovernanceSection";
 
-type CrecoMainTab = "compare-pins" | SecondaryCrecoTab;
+type PinReviewMainTab = "compare-pins" | SecondaryPinReviewTab;
 
-export interface StudioCrecoCollabViewerPanelProps {
+export interface StudioPinReviewViewerPanelProps {
   readonly onCanvasJump?: (payload: ToonStudioCanvasJumpPayload) => void;
 }
 
 /**
- * CRECO++ 클린룸 내재화 웹툰 협업 비교 뷰어:
+ * 웹툰 공정 비교·핀 리뷰 협업 뷰어:
  * - 5계층 불변 버전 트리 & 1클릭 불변 버전 생성 & 단일 공유 링크 자동 포인팅
  * - 탭 전환 없는 최대 4열 다중 공정 동시 동기 스크롤 비교 · 가로 오버뷰 · 0~100% 와이프 핸들
  * - 세로 스크롤 뷰어 핀 + 벡터 드로잉 레드라인 피드백 + 0.1초 캔버스 레이어 직결 점프
  * - ₩0 무료 AI 어시스턴트 음영 비교 · 세부 공정 ACL/보안 링크/해시 체인 활동 로그 · 6대 플랫폼 & 대타 인수인계
  */
-export function StudioCrecoCollabViewerPanel({
+export function StudioPinReviewViewerPanel({
   onCanvasJump,
-}: StudioCrecoCollabViewerPanelProps = {}) {
+}: StudioPinReviewViewerPanelProps = {}) {
   const [workspace, setWorkspace] = useState<CrecoCollabWorkspaceState>(
     createInitialCrecoWorkspaceState,
   );
   const [governance, setGovernance] = useState<CrecoGovernanceState>(
     createInitialGovernanceState,
   );
-  const [activeTab, setActiveTab] = useState<CrecoMainTab>("compare-pins");
+  const [activeTab, setActiveTab] = useState<PinReviewMainTab>("compare-pins");
   const [selectedStageId, setSelectedStageId] = useState<CrecoStageId>("lineart");
   const [versionSummaryInput, setVersionSummaryInput] = useState<string>("");
   const [pinModeActive, setPinModeActive] = useState<boolean>(false);
@@ -398,9 +398,9 @@ export function StudioCrecoCollabViewerPanel({
   return (
     <div
       className="ccv-shell"
-      data-testid="studio-creco-collab-viewer-panel"
+      data-testid="studio-pin-review-viewer-panel"
       role="region"
-      aria-label="CRECO++ 웹툰 공정 비교·핀 피드백·무료 AI 음영·ACL 협업 뷰어"
+      aria-label="웹툰 공정 비교·핀 피드백·무료 AI 음영·ACL 협업 뷰어"
     >
       <div className="ccv-stack">
         <header className="ccv-header">
@@ -411,7 +411,7 @@ export function StudioCrecoCollabViewerPanel({
                 {workspace.tree.episode.title}
               </p>
               <h2 className="ccv-title">
-                CRECO++ 웹툰 공정 협업 뷰어 · 4열 동시 비교 · 무료 AI 음영 · 0.1초 캔버스 직결
+                웹툰 공정 협업 뷰어 · 4열 동시 비교 · 무료 AI 음영 · 0.1초 캔버스 직결
               </h2>
               <p className="ccv-subtitle">{workspace.tree.episode.treatment}</p>
             </div>
@@ -426,7 +426,7 @@ export function StudioCrecoCollabViewerPanel({
             </div>
           </div>
 
-          <div className="ccv-tablist" role="tablist" aria-label="CRECO++ 협업 기능 탭">
+          <div className="ccv-tablist" role="tablist" aria-label="협업 뷰어 기능 탭">
             {(
               [
                 { id: "compare-pins", label: "4열 공정 비교 · 버전 · 핀/레드라인" },
@@ -579,7 +579,7 @@ export function StudioCrecoCollabViewerPanel({
               </div>
             </section>
 
-            <StudioCrecoCompareLanesSection
+            <StudioPinReviewCompareLanesSection
               workspace={workspace}
               cutCount={cutCount}
               wipeBeforeVersion={wipeBeforeVersion}
@@ -604,7 +604,7 @@ export function StudioCrecoCollabViewerPanel({
               }
             />
 
-            <StudioCrecoPinFeedbackSection
+            <StudioPinReviewFeedbackSection
               feedbacks={workspace.feedbacks}
               activeCutIndex={workspace.compare.activeCutIndex}
               pinModeActive={pinModeActive}
@@ -638,7 +638,7 @@ export function StudioCrecoCollabViewerPanel({
             />
           </>
         ) : (
-          <StudioCrecoShadingAndGovernanceSection
+          <StudioPinReviewShadingAndGovernanceSection
             activeTab={activeTab}
             activeCutIndex={workspace.compare.activeCutIndex}
             activeStageId={selectedStageId}
@@ -660,3 +660,8 @@ export function StudioCrecoCollabViewerPanel({
     </div>
   );
 }
+
+export {
+  StudioPinReviewViewerPanel as StudioCrecoCollabViewerPanel,
+  type StudioPinReviewViewerPanelProps as StudioCrecoCollabViewerPanelProps,
+};

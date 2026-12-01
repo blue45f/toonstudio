@@ -117,9 +117,9 @@ const ILLUSTRATED_V14_ROOM_MODULES: readonly IllustratedV14RoomModuleSpec[] = [
   },
 ];
 
-// 사용자 브라우저에 이미 저장된 선택을 그대로 읽도록 저장 키 값은 예전 이름을 유지한다.
+// 브라우저에 일러스트 무대의 마지막 테마·캐스트 선택을 보관하는 UI 전용 키.
 const ILLUSTRATED_STAGE_STORAGE_KEY =
-  "toonspectrum:nano-banana-studio-selection:v1";
+  "toonspectrum:illustrated-stage-selection:v1";
 
 export interface IllustratedPersistedSelection {
   readonly themeId: IllustratedStudioThemeId;

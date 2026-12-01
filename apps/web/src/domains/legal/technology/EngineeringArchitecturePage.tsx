@@ -121,7 +121,7 @@ export function EngineeringArchitecturePage() {
         className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-accent/35 bg-card/75 p-5 shadow-sm print:hidden"
       >
         <div className="grid gap-1">
-          <p className="flex items-center gap-2 font-display text-xs font-black uppercase tracking-[0.14em] text-accent">
+          <p className="flex items-center gap-2 font-display text-xs font-black uppercase tracking-wide text-accent">
             <Network size={14} aria-hidden="true" />
             {bi("시각적 인프라 구성도 · 과금 보호", "Visual Infrastructure Blueprint · Budget Guard")}
           </p>

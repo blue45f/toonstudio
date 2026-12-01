@@ -279,13 +279,13 @@ export function maskSensitiveSupportInput(v) { return v; }`,
     "apps/web/src/domains/creator/photoshop-pro/photoshop-camera-raw-channels.ts",
     "apps/web/src/domains/creator/photoshop-pro/photoshop-retouch-frequency.ts",
     "apps/web/src/domains/creator/photoshop-pro/PhotoshopProStudioWorkbench.tsx",
-    "apps/web/src/domains/creator/ai-creative-suites/canva-magic-studio-engine.ts",
-    "apps/web/src/domains/creator/ai-creative-suites/figma-ai-layout-engine.ts",
-    "apps/web/src/domains/creator/ai-creative-suites/tooning-plotr-story-engine.ts",
-    "apps/web/src/domains/creator/ai-creative-suites/firefly-graph-relight-engine.ts",
-    "apps/web/src/domains/creator/ai-creative-suites/csp-ai-smart-assist-engine.ts",
-    "apps/web/src/domains/creator/ai-creative-suites/krita-comfy-live-canvas-engine.ts",
-    "apps/web/src/domains/creator/ai-creative-suites/naver-ai-painter-engine.ts",
+    "apps/web/src/domains/creator/ai-creative-suites/layout-smart-template-engine.ts",
+    "apps/web/src/domains/creator/ai-creative-suites/component-ai-layout-engine.ts",
+    "apps/web/src/domains/creator/ai-creative-suites/story-beat-layout-engine.ts",
+    "apps/web/src/domains/creator/ai-creative-suites/node-graph-relight-engine.ts",
+    "apps/web/src/domains/creator/ai-creative-suites/comic-ai-smart-assist-engine.ts",
+    "apps/web/src/domains/creator/ai-creative-suites/live-node-canvas-engine.ts",
+    "apps/web/src/domains/creator/ai-creative-suites/auto-color-painter-engine.ts",
     "apps/web/src/domains/creator/ai-creative-suites/StudioDesignStoryAi4SuitesPanel.tsx",
     "apps/web/src/domains/creator/ai-creative-suites/StudioVisualAi4SuitesPanel.tsx",
     "apps/web/src/domains/creator/stage-3d-compositor/stage-3d-bg-character-compositor.ts",
@@ -638,7 +638,7 @@ export const MOBILE_THUMB_DOCK_ACTIONS = [];`,
   it("축 7·8·10 핵심 자산·RBAC·워터마크·무과금 402/429 가드 삭제 시 점수 하락 및 BLOCKED가 발생한다", () => {
     const tmp = createPassingRepoFixture();
     try {
-      fs.rmSync(path.join(tmp, "apps/web/src/domains/creator/ai-creative-suites/canva-magic-studio-engine.ts"));
+      fs.rmSync(path.join(tmp, "apps/web/src/domains/creator/ai-creative-suites/layout-smart-template-engine.ts"));
       fs.rmSync(path.join(tmp, "apps/web/src/domains/creator/photoshop-pro/photoshop-layer-fx-compositor.ts"));
       fs.rmSync(path.join(tmp, "apps/web/src/domains/creator/production-hub/division-os/binary-lock-forensic-guard.ts"));
       writeFixtureFile(tmp, "scripts/verify-free-ai-assist-zero-cost.mjs", `// guard removed`);

@@ -5,7 +5,7 @@
  * 6) 단축키 빠른 조작 매퍼 및 6대 플랫폼 다중 규격 내보내기 재수출
  */
 
-import type { CrecoStageId } from "./creco-version-compare-types";
+import type { CrecoStageId } from "./pin-review-version-compare-types";
 import {
   CRECO_SHORTCUT_DEFINITIONS,
   WEBTOON_PLATFORM_SPECS,
@@ -14,7 +14,7 @@ import {
   type ExportQualityTier,
   type ExportResizeMode,
   type WebtoonPlatformId,
-} from "./creco-export-shortcuts-engine";
+} from "./pin-review-export-shortcuts-engine";
 
 export {
   CRECO_SHORTCUT_DEFINITIONS,

@@ -1,15 +1,15 @@
 import { useMemo, useState } from "react";
 
-import { getStageMeta } from "./creco-version-compare-engine";
+import { getStageMeta } from "./pin-review-version-compare-engine";
 import {
   WEBTOON_PLATFORM_SPECS,
   buildMultiSpecExportManifest,
   type ExportQualityTier,
   type ExportResizeMode,
   type WebtoonPlatformId,
-} from "./creco-export-shortcuts-engine";
+} from "./pin-review-export-shortcuts-engine";
 
-export interface StudioCrecoExportHandoffSectionProps {
+export interface StudioPinReviewExportHandoffSectionProps {
   readonly projectAbbreviation: string;
   readonly episodeNumber: number;
   readonly activeVersionLabel: string;
@@ -19,7 +19,7 @@ export interface StudioCrecoExportHandoffSectionProps {
   readonly onAnnounce: (message: string) => void;
 }
 
-export function StudioCrecoExportHandoffSection({
+export function StudioPinReviewExportHandoffSection({
   projectAbbreviation,
   episodeNumber,
   activeVersionLabel,
@@ -27,7 +27,7 @@ export function StudioCrecoExportHandoffSection({
   cutCount,
   unresolvedPinCount,
   onAnnounce,
-}: StudioCrecoExportHandoffSectionProps) {
+}: StudioPinReviewExportHandoffSectionProps) {
   const [selectedPlatforms, setSelectedPlatforms] = useState<readonly WebtoonPlatformId[]>([
     "naver-webtoon",
     "kakao-webtoon",

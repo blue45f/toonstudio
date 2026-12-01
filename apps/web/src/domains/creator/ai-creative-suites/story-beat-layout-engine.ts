@@ -9,7 +9,7 @@
  *   자동 컷선·여백(Gutter)·말풍선 읽기 동선(Z-flow/세로 스크롤)·선화 정리 보조기
  */
 
-import { parseOklchString, type OklchColor } from "./figma-ai-layout-engine";
+import { parseOklchString, type OklchColor } from "./component-ai-layout-engine";
 
 export type CharacterAuthorType = "official-preset" | "creator-custom" | "school-class" | "enterprise-team";
 export type TooningStepKey = "face" | "expression" | "hair" | "outfit" | "pose" | "prop";

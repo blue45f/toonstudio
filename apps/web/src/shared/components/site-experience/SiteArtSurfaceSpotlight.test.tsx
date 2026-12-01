@@ -46,7 +46,7 @@ describe("SiteArtSurfaceSpotlight", () => {
 
     // Ensure technical model badges like "Illustrated Pro · ..." are not rendered
     expect(container.querySelector(".nb-site-spotlight__visual-badge")).toBeNull();
-    expect(container.textContent).not.toMatch(/NanoBanana|나노바나나|Cel-Brush Engine/iu);
+    expect(container.textContent).not.toMatch(/NanoBanana|나노바나나|Cel-Brush Engine/iu); // naming-hygiene-allow-test
 
     // 3 visual step cards are rendered with distinct generated artwork backgrounds
     const stepCards = container.querySelectorAll(".nb-site-spotlight__step-card");
