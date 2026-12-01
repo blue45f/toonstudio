@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 
+import { useEnvironmentMotionGuards } from "./route-enter-motion-adapter";
 import {
   SIMULATOR_ROUTE_OPTIONS,
   VIEW_TRANSITION_SIMULATION_PRESETS,
@@ -27,6 +28,7 @@ import {
   APP_SHELL_DEFINITIONS,
   APP_SHELL_IDS,
   executeDocumentViewTransition,
+  resolveEffectiveReducedMotion,
   resolveRouteTransitionPlan,
   type AppShellId,
   type NavigationDirection,
@@ -62,6 +64,7 @@ export function SubRouterArchitecturePanel({
 }: SubRouterArchitecturePanelProps) {
   const fromSelectId = useId();
   const toSelectId = useId();
+  const envGuards = useEnvironmentMotionGuards();
 
   const [fromPath, setFromPath] = useState(initialFromPath);
   const [toPath, setToPath] = useState(initialToPath);
@@ -80,17 +83,19 @@ export function SubRouterArchitecturePanel({
   const [cachedCount, setCachedCount] = useState(0);
   const [restoredSnapshot, setRestoredSnapshot] = useState<RouteRestorationSnapshot | null>(null);
 
+  const effectiveReducedMotion = Boolean(reducedMotion || envGuards.forceInstant);
+
   const plan = useMemo(
     () =>
       resolveRouteTransitionPlan({
         fromPath,
         toPath,
-        reducedMotion,
+        reducedMotion: effectiveReducedMotion,
         estimatedNetworkMs: slowNetwork ? 2_200 : 180,
         isRapidClickBurst: rapidClickBurst,
         navigationDirection: direction,
       }),
-    [direction, fromPath, rapidClickBurst, reducedMotion, slowNetwork, toPath],
+    [direction, effectiveReducedMotion, fromPath, rapidClickBurst, slowNetwork, toPath],
   );
 
   const architectureSummary = useMemo(() => summarizeSubRouterArchitecture(), []);
@@ -108,11 +113,21 @@ export function SubRouterArchitecturePanel({
   }, [fromPath, toPath]);
 
   const handleRunTransition = () => {
-    void executeDocumentViewTransition(plan, () => {
-      // 시뮬레이터 내부 상태만 갱신한다.
-    }).then((result) => {
-      setLastExecutionStatus(result.status);
+    const freshPlan = resolveRouteTransitionPlan({
+      fromPath,
+      toPath,
+      reducedMotion: resolveEffectiveReducedMotion({ explicitReducedMotion: reducedMotion }),
+      estimatedNetworkMs: slowNetwork ? 2_200 : 180,
+      isRapidClickBurst: rapidClickBurst,
+      navigationDirection: direction,
     });
+    void executeDocumentViewTransition(freshPlan, () => {
+      // 시뮬레이터 내부 상태만 갱신한다.
+    })
+      .then((result) => {
+        setLastExecutionStatus(result.status);
+      })
+      .catch(() => undefined);
   };
 
   const handleSaveScrollDemo = () => {
@@ -156,7 +171,7 @@ export function SubRouterArchitecturePanel({
           </button>
         </header>
 
-        <div className="flex flex-wrap gap-2" aria-label="대표 전환 시나리오">
+        <div role="group" className="flex flex-wrap gap-2" aria-label="대표 전환 시나리오">
           {VIEW_TRANSITION_SIMULATION_PRESETS.map((preset) => (
             <button
               key={preset.id}
@@ -235,20 +250,23 @@ export function SubRouterArchitecturePanel({
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2" aria-label="안전 차단 가드 토글">
+        <div role="group" className="flex flex-wrap gap-2" aria-label="안전 차단 가드 토글">
           <button
             type="button"
-            aria-pressed={reducedMotion}
+            aria-pressed={effectiveReducedMotion}
             data-testid="vt-toggle-reduced-motion"
             onClick={() => setReducedMotion((prev) => !prev)}
             className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium ${INTERACTIVE_TRANSITION} ${
-              reducedMotion
+              effectiveReducedMotion
                 ? "border-warn bg-warning-soft text-fg"
                 : "border-line bg-card text-fg-2 hover:bg-raised"
             }`}
           >
             <ShieldAlert className="size-4" aria-hidden="true" />
-            <span>동작 줄이기 ({reducedMotion ? "켜짐" : "꺼짐"})</span>
+            <span>
+              동작 줄이기 ({effectiveReducedMotion ? "켜짐" : "꺼짐"}
+              {envGuards.forceInstant ? " · 환경 강제" : ""})
+            </span>
           </button>
 
           <button

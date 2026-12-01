@@ -21,6 +21,7 @@ import {
   SCROLL_RESTORATION_MAX_ENTRIES_CAP,
   SubRouterArchitecturePanel,
   summarizeSubRouterArchitecture,
+  titleCoverTransitionName,
   useContextAwareRouteEnterMotion,
   type ViewTransitionDocumentLike,
 } from "./index";
@@ -67,7 +68,7 @@ describe("4대 독립 앱 셸 분류 및 View Transitions 정책 엔진", () => 
       durationMs: 220,
       useViewTransition: true,
       directionClass: "vt-direction-push",
-      sharedElementName: "ts-title-cover-crimson-ink-07",
+      sharedElementName: titleCoverTransitionName("Crimson_Ink_07"),
     });
 
     const back = resolveRouteTransitionPlan({
@@ -80,7 +81,7 @@ describe("4대 독립 앱 셸 분류 및 View Transitions 정책 엔진", () => 
       durationMs: 200,
       useViewTransition: true,
       directionClass: "vt-direction-pop",
-      sharedElementName: "ts-title-cover-crimson-ink-07",
+      sharedElementName: titleCoverTransitionName("Crimson_Ink_07"),
     });
   });
 
@@ -454,7 +455,9 @@ describe("모바일 3단계 스텝퍼 & 서브라우터 아키텍처 패널 UI",
 
     expect(screen.getByTestId("vt-resolved-mode").textContent).toBe("shared-morph");
     expect(screen.getByTestId("vt-resolved-duration").textContent).toBe("220ms");
-    expect(screen.getByTestId("vt-shared-morph-tag").textContent).toBe("ts-title-cover-starlight-01");
+    expect(screen.getByTestId("vt-shared-morph-tag").textContent).toBe(
+      titleCoverTransitionName("starlight-01"),
+    );
 
     // 동작 줄이기 토글 시 즉시 0ms로 전환
     fireEvent.click(screen.getByTestId("vt-toggle-reduced-motion"));

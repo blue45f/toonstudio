@@ -7,6 +7,7 @@
  */
 
 import {
+  classifyAppShell,
   normalizeTransitionPath,
   type AppShellId,
 } from "./view-transition-policy";
@@ -15,6 +16,7 @@ export type SubRoutePreloadPriority = "immediate" | "hover-intent" | "on-demand"
 
 export interface SubRouteEntry {
   readonly id: string;
+  readonly shellId: AppShellId;
   readonly pathPattern: string;
   readonly examplePath: string;
   readonly label: string;
@@ -22,6 +24,28 @@ export interface SubRouteEntry {
   readonly preserveScroll: boolean;
   readonly preserveFilters: boolean;
   readonly preloadPriority: SubRoutePreloadPriority;
+}
+
+export type SubRouteTarget = SubRouteEntry;
+
+interface RawSubRouteEntry extends Omit<SubRouteEntry, "shellId"> {
+  readonly shellId?: AppShellId;
+}
+
+interface RawBloatedPageSplitSpec extends Omit<BloatedPageSplitSpec, "subRoutes"> {
+  readonly subRoutes: readonly RawSubRouteEntry[];
+}
+
+function finalizeManifest(
+  rawSpecs: readonly RawBloatedPageSplitSpec[],
+): readonly BloatedPageSplitSpec[] {
+  return rawSpecs.map((spec) => ({
+    ...spec,
+    subRoutes: spec.subRoutes.map((entry) => ({
+      ...entry,
+      shellId: entry.shellId ?? classifyAppShell(entry.examplePath),
+    })),
+  }));
 }
 
 export interface BloatedPageSplitSpec {
@@ -40,7 +64,7 @@ export interface BloatedPageSplitSpec {
   readonly subRoutes: readonly SubRouteEntry[];
 }
 
-export const BLOATED_PAGE_SPLIT_MANIFEST: readonly BloatedPageSplitSpec[] = [
+export const BLOATED_PAGE_SPLIT_MANIFEST: readonly BloatedPageSplitSpec[] = finalizeManifest([
   {
     id: "studio-tools-companion",
     title: "스튜디오 보조 도구 · 컴패니언",
@@ -90,6 +114,7 @@ export const BLOATED_PAGE_SPLIT_MANIFEST: readonly BloatedPageSplitSpec[] = [
       },
       {
         id: "companion-devices",
+        shellId: "guide-compare-lab",
         pathPattern: "/devices",
         examplePath: "/devices",
         label: "기기·펜 연결 안내",
@@ -515,46 +540,64 @@ export const BLOATED_PAGE_SPLIT_MANIFEST: readonly BloatedPageSplitSpec[] = [
       },
     ],
   },
-];
+]);
 
 export interface SubRouterMatch {
   readonly spec: BloatedPageSplitSpec;
   readonly subRoute: SubRouteEntry;
+  readonly effectiveShellId: AppShellId;
   readonly params: Readonly<Record<string, string>>;
+}
+
+function safeDecodeParamSegment(rawSegment: string): string {
+  try {
+    return decodeURIComponent(rawSegment);
+  } catch {
+    return rawSegment;
+  }
 }
 
 function matchPathPattern(
   pattern: string,
   pathname: string,
-): Record<string, string> | null {
+): Readonly<Record<string, string>> | null {
   const patternParts = pattern.split("/").filter(Boolean);
   const pathParts = pathname.split("/").filter(Boolean);
   if (patternParts.length !== pathParts.length) return null;
 
-  const params: Record<string, string> = {};
+  const params = Object.create(null) as Record<string, string>;
   for (let index = 0; index < patternParts.length; index += 1) {
     const expected = patternParts[index];
     const actual = pathParts[index];
     if (!expected || !actual) return null;
     if (expected.startsWith(":")) {
-      params[expected.slice(1)] = actual;
-    } else if (expected !== actual) {
+      const paramName = expected.slice(1);
+      if (paramName && paramName !== "__proto__" && paramName !== "constructor" && paramName !== "prototype") {
+        params[paramName] = safeDecodeParamSegment(actual);
+      }
+    } else if (expected.toLowerCase() !== actual.toLowerCase()) {
       return null;
     }
   }
-  return params;
+  return Object.freeze(params);
 }
 
 /**
- * 경로에 해당하는 분해 대상 페이지와 서브라우트 항목, 동적 파라미터를 해석한다.
+ * 경로에 해당하는 분해 대상 페이지와 서브라우트 항목, 실효 셸 ID, 디코딩된 동적 파라미터를 해석한다.
  */
 export function matchSubRouterSplit(rawPath: string): SubRouterMatch | null {
-  const { pathname } = normalizeTransitionPath(rawPath);
+  const normalized = normalizeTransitionPath(rawPath);
+  if (normalized.rejectedExternal) return null;
   for (const spec of BLOATED_PAGE_SPLIT_MANIFEST) {
     for (const subRoute of spec.subRoutes) {
-      const params = matchPathPattern(subRoute.pathPattern, pathname);
+      const params = matchPathPattern(subRoute.pathPattern, normalized.pathname);
       if (params) {
-        return { spec, subRoute, params };
+        return {
+          spec,
+          subRoute,
+          effectiveShellId: subRoute.shellId,
+          params,
+        };
       }
     }
   }
@@ -615,8 +658,10 @@ export function summarizeSubRouterArchitecture(): SubRouterArchitectureSummary {
 }
 
 export {
+  buildScrollRestorationKey,
   createRouteScrollRestorationStore,
   SCROLL_RESTORATION_MAX_ENTRIES_CAP,
+  type RouteRestorationLookupOptions,
   type RouteRestorationSaveInput,
   type RouteRestorationSnapshot,
   type RouteScrollRestorationStore,

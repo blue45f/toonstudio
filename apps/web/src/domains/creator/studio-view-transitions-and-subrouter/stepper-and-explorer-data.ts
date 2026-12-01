@@ -128,10 +128,11 @@ export function buildMobileCreateLaunchHref(input: {
   readonly starterId: MobileStarterOptionId;
   readonly title?: string;
 }): string {
+  const format = findMobileFormatOption(input.formatId);
   const starter = findMobileStarterOption(input.starterId);
   const params = new URLSearchParams();
-  params.set("format", input.formatId);
-  params.set("starter", input.starterId);
+  params.set("format", format.id);
+  params.set("starter", starter.id);
   const trimmedTitle = input.title?.trim().slice(0, 64);
   if (trimmedTitle) {
     params.set("title", trimmedTitle);

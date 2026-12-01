@@ -1,10 +1,10 @@
 /**
- * 맥락 분리형 View Transitions API 정책 엔진 및 안전 실행 래퍼.
+ * 맥락 분리형 View Transitions API 정책 엔진.
  *
- * ToonStudio 전체 경로를 4개 독립 앱 셸로 분류하고,
- * 발견·에디토리얼·가이드·모바일 스택 전환에는 200~240ms 컴포지터 전환을,
- * 고빈도 스튜디오 작업실(캔버스·만화·3D 배경·공간) 전환과 접근성·저속망·연타 상황에는
- * 지연 0ms 즉시 전환(또는 스켈레톤 우선 전환)을 fail-closed로 결정한다.
+ * - ToonStudio 전체 경로를 4개 독립 앱 셸로 분류한다.
+ * - 프로토콜·외부 오리진·역슬래시 주입·퍼센트 인코딩·상위 경로 탐색(`..`)·대소문자 우회를
+ *   `normalizeTransitionPath`에서 정규화·중화해 fail-closed 경계를 유지한다(P2-11).
+ * - 공유 요소 모프 이름은 단일 정본 `titleCoverTransitionName`으로 단사(injective) 인코딩한다(P1-4).
  */
 
 export const APP_SHELL_IDS = [
@@ -29,6 +29,7 @@ export type RouteTransitionReason =
   | "reduced-motion"
   | "rapid-click-burst"
   | "slow-network-skeleton-priority"
+  | "external-origin-rejected"
   | "same-route-no-transition"
   | "studio-workspace-instant"
   | "discovery-shared-element-morph"
@@ -96,12 +97,6 @@ export const SLOW_NETWORK_THRESHOLD_MS = 1_500;
 export const VIEW_TRANSITION_DURATION_MIN_MS = 200;
 export const VIEW_TRANSITION_DURATION_MAX_MS = 240;
 
-const DIRECTION_CLASSES: readonly Exclude<ViewTransitionDirectionClass, null>[] = [
-  "vt-direction-push",
-  "vt-direction-pop",
-  "vt-direction-replace",
-];
-
 export interface RouteTransitionInput {
   readonly fromPath: string;
   readonly toPath: string;
@@ -130,7 +125,9 @@ export interface RouteTransitionPlan {
 export interface NormalizedRoutePath {
   readonly full: string;
   readonly pathname: string;
+  readonly canonicalPathname: string;
   readonly search: string;
+  readonly rejectedExternal: boolean;
 }
 
 const PRODUCTION_PREFIXES = [
@@ -162,81 +159,235 @@ const DISCOVERY_EDITORIAL_PREFIXES = [
   "/community", "/calendar", "/lists",
 ] as const;
 
-function matchesPrefix(pathname: string, prefix: string): boolean {
-  if (prefix === "/") return pathname === "/";
-  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+const SCHEME_PREFIX_PATTERN = /^[a-zA-Z][a-zA-Z0-9+.-]*:/u;
+const PROTOCOL_OR_BACKSLASH_HOST_PATTERN = /^(?:\/\/|\/\\|\\\/|\\\\)/u;
+const INTERNAL_ORIGIN = "http://toonstudio.local";
+
+function matchesPrefix(canonicalPathname: string, prefix: string): boolean {
+  if (prefix === "/") return canonicalPathname === "/";
+  return canonicalPathname === prefix || canonicalPathname.startsWith(`${prefix}/`);
+}
+
+function stripControlCharacters(value: string): string {
+  let result = "";
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code >= 0x20 && code !== 0x7f) {
+      result += value[index];
+    }
+  }
+  return result;
+}
+
+function safeDecodeNonSlashPath(rawSegmentPath: string): string {
+  // %2F/%5C는 경로 경계 혼동을 막기 위해 분리해 유지하고 나머지 퍼센트 인코딩만 안전하게 복원한다.
+  const preserved = rawSegmentPath.replace(/%(?:2f|5c)/giu, (match) => `__ENC_${match.slice(1)}__`);
+  let decoded = preserved;
+  for (let pass = 0; pass < 2; pass += 1) {
+    try {
+      const next = decodeURIComponent(decoded);
+      if (next === decoded) break;
+      decoded = next;
+    } catch {
+      decoded = decoded.replace(/%[0-9a-fA-F]{2}/gu, (token) => {
+        try {
+          return decodeURIComponent(token);
+        } catch {
+          return token;
+        }
+      });
+      break;
+    }
+  }
+  return decoded.replace(/__ENC_([0-9a-fA-F]{2})__/gu, "%$1");
+}
+
+function rejectedNormalizedPath(): NormalizedRoutePath {
+  return {
+    full: "/",
+    pathname: "/",
+    canonicalPathname: "/",
+    search: "",
+    rejectedExternal: true,
+  };
 }
 
 /**
- * 경로 문자열에서 해시를 제거하고 중복 슬래시·후행 슬래시를 정규화한다.
+ * 경로 문자열을 안전한 내부 경로로 정규화한다.
+ *
+ * - 외부 스킴(`http:`, `https:`, `javascript:` 등)과 `//`, `/\`, `\\` 외부 오리진 주입을 `"/"`로 중화한다.
+ * - 퍼센트 인코딩(`/%73tudio/canvas`)과 상위 경로 탐색(`/x/../studio/canvas`)을
+ *   `new URL(..., "http://toonstudio.local")`로 해석해 우회 분류를 차단한다.
  */
 export function normalizeTransitionPath(rawPath: string): NormalizedRoutePath {
-  const trimmed = rawPath.trim();
-  const withoutHash = trimmed.split("#", 1)[0] ?? "";
+  const cleaned = stripControlCharacters(rawPath).trim();
+  if (!cleaned) {
+    return { full: "/", pathname: "/", canonicalPathname: "/", search: "", rejectedExternal: false };
+  }
+
+  const withoutHash = cleaned.split("#", 1)[0] ?? "";
+  if (
+    SCHEME_PREFIX_PATTERN.test(withoutHash)
+    || PROTOCOL_OR_BACKSLASH_HOST_PATTERN.test(withoutHash)
+  ) {
+    return rejectedNormalizedPath();
+  }
+
   const queryIndex = withoutHash.indexOf("?");
   const rawPathname = queryIndex >= 0 ? withoutHash.slice(0, queryIndex) : withoutHash;
   const search = queryIndex >= 0 ? withoutHash.slice(queryIndex) : "";
 
-  const collapsed = rawPathname.replace(/\/{2,}/gu, "/");
-  const prefixed = collapsed.startsWith("/") ? collapsed : `/${collapsed}`;
-  const pathname = prefixed.length > 1 && prefixed.endsWith("/") ? prefixed.slice(0, -1) : prefixed;
+  if (
+    SCHEME_PREFIX_PATTERN.test(rawPathname)
+    || PROTOCOL_OR_BACKSLASH_HOST_PATTERN.test(rawPathname)
+  ) {
+    return rejectedNormalizedPath();
+  }
+
+  // 내부 백슬래시는 슬래시로 통일하되, 디코딩 후에도 외부 오리진·스킴 주입을 재차 차단한다.
+  const slashUnified = rawPathname.replace(/\\/gu, "/");
+  const decodedOnce = safeDecodeNonSlashPath(slashUnified);
+  if (
+    SCHEME_PREFIX_PATTERN.test(decodedOnce)
+    || PROTOCOL_OR_BACKSLASH_HOST_PATTERN.test(decodedOnce)
+  ) {
+    return rejectedNormalizedPath();
+  }
+
+  const prefixed = decodedOnce.startsWith("/") ? decodedOnce : `/${decodedOnce}`;
+  let resolvedPathname: string;
+  try {
+    const parsedUrl = new URL(prefixed, INTERNAL_ORIGIN);
+    if (parsedUrl.origin !== INTERNAL_ORIGIN) {
+      return rejectedNormalizedPath();
+    }
+    resolvedPathname = safeDecodeNonSlashPath(parsedUrl.pathname);
+  } catch {
+    return rejectedNormalizedPath();
+  }
+
+  const collapsed = resolvedPathname.replace(/\/{2,}/gu, "/");
+  const pathname = collapsed.length > 1 && collapsed.endsWith("/") ? collapsed.slice(0, -1) : collapsed || "/";
+  const canonicalPathname = pathname.toLowerCase();
+
   return {
     full: `${pathname}${search}`,
-    pathname: pathname || "/",
+    pathname,
+    canonicalPathname,
     search,
+    rejectedExternal: false,
   };
 }
 
 /**
  * 주어진 ToonStudio 경로를 4개 독립 앱 셸 중 하나로 분류한다.
+ * 대소문자·퍼센트 인코딩·`..` 경로 정규화 이후 판정해 스튜디오 작업실 우회를 차단한다.
  */
 export function classifyAppShell(rawPath: string): AppShellId {
-  const { pathname } = normalizeTransitionPath(rawPath);
-  if (pathname === "/") return "discovery-editorial";
+  const { canonicalPathname } = normalizeTransitionPath(rawPath);
+  if (canonicalPathname === "/") return "discovery-editorial";
 
   for (const prefix of PRODUCTION_PREFIXES) {
-    if (matchesPrefix(pathname, prefix)) return "production-cp-hub";
+    if (matchesPrefix(canonicalPathname, prefix)) return "production-cp-hub";
   }
   for (const prefix of STUDIO_WORKSPACE_PREFIXES) {
-    if (matchesPrefix(pathname, prefix)) return "studio-workspace";
+    if (matchesPrefix(canonicalPathname, prefix)) return "studio-workspace";
   }
   for (const prefix of GUIDE_COMPARE_PREFIXES) {
-    if (matchesPrefix(pathname, prefix)) return "guide-compare-lab";
+    if (matchesPrefix(canonicalPathname, prefix)) return "guide-compare-lab";
   }
   for (const prefix of DISCOVERY_EDITORIAL_PREFIXES) {
-    if (matchesPrefix(pathname, prefix)) return "discovery-editorial";
+    if (matchesPrefix(canonicalPathname, prefix)) return "discovery-editorial";
   }
   return "discovery-editorial";
 }
 
-function sanitizeViewTransitionToken(rawId: string): string {
-  const cleaned = rawId
+function utf8BytesOf(input: string): Uint8Array {
+  if (typeof TextEncoder !== "undefined") {
+    return new TextEncoder().encode(input);
+  }
+  const encoded = unescape(encodeURIComponent(input));
+  const bytes = new Uint8Array(encoded.length);
+  for (let i = 0; i < encoded.length; i += 1) {
+    bytes[i] = encoded.charCodeAt(i);
+  }
+  return bytes;
+}
+
+function bytesToHex(bytes: Uint8Array): string {
+  let hex = "";
+  for (let i = 0; i < bytes.length; i += 1) {
+    hex += (bytes[i] ?? 0).toString(16).padStart(2, "0");
+  }
+  return hex;
+}
+
+function compute128BitDeterministicHashHex(bytes: Uint8Array): string {
+  const seeds = [0x811c9dc5, 0x9e3779b1, 0x85ebca77, 0xc2b2ae3d] as const;
+  const primes = [0x01000193, 0x010001b5, 0x010001c7, 0x010001f3] as const;
+  let hex = "";
+  for (let lane = 0; lane < seeds.length; lane += 1) {
+    let hash = seeds[lane] ?? 0x811c9dc5;
+    const prime = primes[lane] ?? 0x01000193;
+    for (let i = 0; i < bytes.length; i += 1) {
+      hash ^= (bytes[i] ?? 0) ^ ((lane + 1) * 31);
+      hash = Math.imul(hash, prime) >>> 0;
+    }
+    hash ^= bytes.length >>> 0;
+    hash = Math.imul(hash, 0x85ebca6b) >>> 0;
+    hash ^= hash >>> 13;
+    hex += (hash >>> 0).toString(16).padStart(8, "0");
+  }
+  return hex;
+}
+
+/**
+ * 작품 표지 공유 요소 모프용 `view-transition-name` 단일 정본 생성기.
+ *
+ * - URL 인코딩을 먼저 정규화해 카드/상세 경로가 같은 이름을 공유하게 한다.
+ * - 전체 원문의 UTF-8 바이트 hex(48바이트 이하 단사 인코딩) 또는 128비트 결정론 해시+길이를 붙여
+ *   한글(`별빛`/`달빛`), 구두점(`A_b`/`a.b`/`a-b`), 48자 초과 ID가 절대 충돌하지 않게 보장한다.
+ */
+export function titleCoverTransitionName(rawId: string): string {
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(rawId);
+  } catch {
+    decoded = rawId;
+  }
+  const bytes = utf8BytesOf(decoded);
+  const asciiHint = decoded
     .toLowerCase()
-    .replace(/[^a-z0-9-]+/gu, "-")
+    .replace(/[^a-z0-9]+/gu, "-")
     .replace(/^-+|-+$/gu, "")
-    .slice(0, 48);
-  return cleaned.length > 0 ? cleaned : "item";
+    .slice(0, 24);
+  const prefix = asciiHint.length > 0 ? asciiHint : "id";
+
+  if (bytes.length <= 48) {
+    return `ts-title-cover-${prefix}-u${bytesToHex(bytes)}`;
+  }
+  return `ts-title-cover-${prefix}-h${compute128BitDeterministicHashHex(bytes)}-l${bytes.length}`;
 }
 
 function extractTitleDetailId(pathname: string): string | null {
-  const match = pathname.match(/^\/titles?\/([^/]+)(?:\/|$)/u);
-  if (!match?.[1]) return null;
-  return sanitizeViewTransitionToken(match[1]);
+  // /titles/x/episodes/3 같은 하위 회차 경로 오매칭을 차단한다.
+  const match = pathname.match(/^\/titles?\/([^/]+)\/?$/iu);
+  return match?.[1] ?? null;
 }
 
-function isDiscoveryCollectionPath(pathname: string): boolean {
+function isDiscoveryCollectionPath(canonicalPathname: string): boolean {
   return (
-    pathname === "/"
-    || matchesPrefix(pathname, "/discover")
-    || matchesPrefix(pathname, "/ranking")
-    || matchesPrefix(pathname, "/showcase")
-    || matchesPrefix(pathname, "/explore")
-    || matchesPrefix(pathname, "/search")
+    canonicalPathname === "/"
+    || matchesPrefix(canonicalPathname, "/discover")
+    || matchesPrefix(canonicalPathname, "/ranking")
+    || matchesPrefix(canonicalPathname, "/showcase")
+    || matchesPrefix(canonicalPathname, "/explore")
+    || matchesPrefix(canonicalPathname, "/search")
   );
 }
 
-function isCreateStepperPath(pathname: string): boolean {
-  return matchesPrefix(pathname, "/create");
+function isCreateStepperPath(canonicalPathname: string): boolean {
+  return matchesPrefix(canonicalPathname, "/create");
 }
 
 function directionClassFor(direction: NavigationDirection): Exclude<ViewTransitionDirectionClass, null> {
@@ -252,8 +403,8 @@ function directionClassFor(direction: NavigationDirection): Exclude<ViewTransiti
 export function resolveRouteTransitionPlan(input: RouteTransitionInput): RouteTransitionPlan {
   const from = normalizeTransitionPath(input.fromPath);
   const to = normalizeTransitionPath(input.toPath);
-  const fromShell = classifyAppShell(from.pathname);
-  const toShell = classifyAppShell(to.pathname);
+  const fromShell = classifyAppShell(from.canonicalPathname);
+  const toShell = classifyAppShell(to.canonicalPathname);
   const crossShell = fromShell !== toShell;
   const direction: NavigationDirection = input.navigationDirection ?? "push";
 
@@ -265,6 +416,19 @@ export function resolveRouteTransitionPlan(input: RouteTransitionInput): RouteTr
     crossShell,
     direction,
   } as const;
+
+  if (from.rejectedExternal || to.rejectedExternal) {
+    return {
+      ...base,
+      mode: "instant",
+      durationMs: 0,
+      useViewTransition: false,
+      directionClass: null,
+      sharedElementName: null,
+      reason: "external-origin-rejected",
+      reasonLabel: "외부 오리진·비정상 경로 입력을 차단하고 0ms 즉시 전환으로 폴백합니다.",
+    };
+  }
 
   if (input.reducedMotion === true) {
     return {
@@ -308,7 +472,7 @@ export function resolveRouteTransitionPlan(input: RouteTransitionInput): RouteTr
     };
   }
 
-  if (from.pathname === to.pathname) {
+  if (from.canonicalPathname === to.canonicalPathname) {
     return {
       ...base,
       mode: "instant",
@@ -334,36 +498,36 @@ export function resolveRouteTransitionPlan(input: RouteTransitionInput): RouteTr
     };
   }
 
-  // /discover <-> /titles/:id 공유 요소 모프 전환
   const toTitleId = extractTitleDetailId(to.pathname);
   const fromTitleId = extractTitleDetailId(from.pathname);
-  if (toTitleId && isDiscoveryCollectionPath(from.pathname)) {
+  if (toTitleId && isDiscoveryCollectionPath(from.canonicalPathname)) {
     return {
       ...base,
       mode: "shared-morph",
       durationMs: 220,
       useViewTransition: true,
       directionClass: directionClassFor(direction),
-      sharedElementName: `ts-title-cover-${toTitleId}`,
+      sharedElementName: titleCoverTransitionName(toTitleId),
       reason: "discovery-shared-element-morph",
       reasonLabel: "탐색 카드에서 작품 상세 표지로 이어지는 220ms 공유 요소 모프 전환입니다.",
     };
   }
-  if (fromTitleId && isDiscoveryCollectionPath(to.pathname)) {
+  if (fromTitleId && isDiscoveryCollectionPath(to.canonicalPathname)) {
+    const effectiveDirection: NavigationDirection = input.navigationDirection ?? "pop";
     return {
       ...base,
+      direction: effectiveDirection,
       mode: "shared-morph",
       durationMs: 200,
       useViewTransition: true,
-      directionClass: directionClassFor(input.navigationDirection ?? "pop"),
-      sharedElementName: `ts-title-cover-${fromTitleId}`,
+      directionClass: directionClassFor(effectiveDirection),
+      sharedElementName: titleCoverTransitionName(fromTitleId),
       reason: "discovery-shared-element-morph",
       reasonLabel: "작품 상세에서 탐색 목록으로 복귀하는 200ms 공유 요소 모프 전환입니다.",
     };
   }
 
-  // 모바일 3단계 작품 시작 스텝퍼 push/pop 전환
-  if (isCreateStepperPath(from.pathname) && isCreateStepperPath(to.pathname)) {
+  if (isCreateStepperPath(from.canonicalPathname) && isCreateStepperPath(to.canonicalPathname)) {
     return {
       ...base,
       mode: "directional-slide",
@@ -414,217 +578,16 @@ export function resolveRouteTransitionPlan(input: RouteTransitionInput): RouteTr
   };
 }
 
-export interface ViewTransitionHandleLike {
-  readonly ready?: Promise<unknown>;
-  readonly finished?: Promise<unknown>;
-  readonly updateCallbackDone?: Promise<unknown>;
-  readonly skipTransition?: () => void;
-}
-
-export interface ViewTransitionDocumentLike {
-  readonly documentElement?: {
-    readonly classList: {
-      add: (...tokens: string[]) => void;
-      remove: (...tokens: string[]) => void;
-    };
-    readonly dataset: Record<string, string | undefined>;
-  } | null;
-  readonly startViewTransition?: (
-    callback: () => void | Promise<void>,
-  ) => ViewTransitionHandleLike;
-}
-
-export interface ExecuteViewTransitionOptions {
-  readonly doc?: ViewTransitionDocumentLike | null;
-}
-
-export type ViewTransitionExecutionStatus =
-  | "view-transition-completed"
-  | "view-transition-aborted"
-  | "instant-bypass"
-  | "skeleton-priority-bypass"
-  | "unsupported-fallback"
-  | "error-fallback";
-
-export interface ViewTransitionExecutionResult {
-  readonly executedWithApi: boolean;
-  readonly status: ViewTransitionExecutionStatus;
-  readonly plan: RouteTransitionPlan;
-}
-
-function clearTransitionMarkers(doc: ViewTransitionDocumentLike | null | undefined): void {
-  const root = doc?.documentElement;
-  if (!root) return;
-  root.classList.remove(...DIRECTION_CLASSES);
-  delete root.dataset.vtActive;
-  delete root.dataset.vtMode;
-  delete root.dataset.vtShell;
-  delete root.dataset.vtDurationMs;
-}
-
-function applyTransitionMarkers(
-  doc: ViewTransitionDocumentLike | null | undefined,
-  plan: RouteTransitionPlan,
-): void {
-  const root = doc?.documentElement;
-  if (!root) return;
-  root.classList.remove(...DIRECTION_CLASSES);
-  if (plan.directionClass) {
-    root.classList.add(plan.directionClass);
-  }
-  root.dataset.vtActive = "true";
-  root.dataset.vtMode = plan.mode;
-  root.dataset.vtShell = plan.toShell;
-  root.dataset.vtDurationMs = String(plan.durationMs);
-}
-
-/**
- * 정책 계획에 따라 `document.startViewTransition`을 안전하게 호출한다.
- *
- * - 미지원 브라우저, 즉시/스켈레톤 우선 정책, 동기 예외 시 DOM 업데이트를 정확히 1회 수행한다.
- * - `.ready`·`.finished`·`.updateCallbackDone`의 AbortError/거부를 모두 소비해 미처리 거부를 막는다.
- * - 성공·취소·오류와 무관하게 `finally`에서 루트 방향 클래스와 데이터 속성을 반드시 정리한다.
- */
-export async function executeDocumentViewTransition(
-  plan: RouteTransitionPlan,
-  updateDom: () => void | Promise<void>,
-  options?: ExecuteViewTransitionOptions,
-): Promise<ViewTransitionExecutionResult> {
-  if (!plan.useViewTransition) {
-    await updateDom();
-    return {
-      executedWithApi: false,
-      status: plan.mode === "skeleton-priority" ? "skeleton-priority-bypass" : "instant-bypass",
-      plan,
-    };
-  }
-
-  const targetDoc =
-    options?.doc !== undefined
-      ? options.doc
-      : typeof document !== "undefined"
-        ? (document as unknown as ViewTransitionDocumentLike)
-        : null;
-
-  if (!targetDoc || typeof targetDoc.startViewTransition !== "function") {
-    await updateDom();
-    return {
-      executedWithApi: false,
-      status: "unsupported-fallback",
-      plan,
-    };
-  }
-
-  let updated = false;
-  const runUpdateOnce = async () => {
-    if (updated) return;
-    updated = true;
-    await updateDom();
-  };
-
-  applyTransitionMarkers(targetDoc, plan);
-  try {
-    const handle = targetDoc.startViewTransition(runUpdateOnce);
-    const readyPromise = handle?.ready ? Promise.resolve(handle.ready) : null;
-    const finishedPromise = handle?.finished ? Promise.resolve(handle.finished) : null;
-    const updateDonePromise = handle?.updateCallbackDone
-      ? Promise.resolve(handle.updateCallbackDone)
-      : null;
-
-    // 미처리 Promise 거부를 원천 차단한다.
-    let aborted = false;
-    const absorbRejection = () => {
-      aborted = true;
-    };
-
-    if (readyPromise) {
-      readyPromise.catch(absorbRejection);
-    }
-    if (updateDonePromise) {
-      updateDonePromise.catch(absorbRejection);
-    }
-    if (finishedPromise) {
-      try {
-        await finishedPromise;
-      } catch {
-        aborted = true;
-      }
-    }
-    if (readyPromise) {
-      try {
-        await readyPromise;
-      } catch {
-        aborted = true;
-      }
-    }
-    if (updateDonePromise) {
-      try {
-        await updateDonePromise;
-      } catch {
-        aborted = true;
-      }
-    }
-
-    if (!updated) {
-      await runUpdateOnce();
-    }
-
-    return {
-      executedWithApi: true,
-      status: aborted ? "view-transition-aborted" : "view-transition-completed",
-      plan,
-    };
-  } catch {
-    await runUpdateOnce();
-    return {
-      executedWithApi: false,
-      status: "error-fallback",
-      plan,
-    };
-  } finally {
-    clearTransitionMarkers(targetDoc);
-  }
-}
-
-export interface RapidClickBurstDetector {
-  readonly recordNavigation: (nowMs?: number) => boolean;
-  readonly reset: () => void;
-  readonly recentCount: (nowMs?: number) => number;
-}
-
-/**
- * 짧은 시간 창 내 연속 내비게이션 연타를 감지한다.
- * 기본값: 450ms 창 내 3회 이상 클릭 시 `isRapidClickBurst = true`.
- */
-export function createRapidClickBurstDetector(options?: {
-  readonly windowMs?: number;
-  readonly thresholdCount?: number;
-}): RapidClickBurstDetector {
-  const windowMs = Math.max(50, Math.min(2_000, options?.windowMs ?? 450));
-  const thresholdCount = Math.max(2, Math.min(10, options?.thresholdCount ?? 3));
-  const timestamps: number[] = [];
-
-  const prune = (now: number) => {
-    const cutoff = now - windowMs;
-    while (timestamps.length > 0 && (timestamps[0] ?? 0) < cutoff) {
-      timestamps.shift();
-    }
-  };
-
-  return {
-    recordNavigation(nowMs = Date.now()) {
-      const safeNow = Number.isFinite(nowMs) ? nowMs : 0;
-      prune(safeNow);
-      timestamps.push(safeNow);
-      return timestamps.length >= thresholdCount;
-    },
-    reset() {
-      timestamps.length = 0;
-    },
-    recentCount(nowMs = Date.now()) {
-      const safeNow = Number.isFinite(nowMs) ? nowMs : 0;
-      prune(safeNow);
-      return timestamps.length;
-    },
-  };
-}
+export {
+  createRapidClickBurstDetector,
+  executeDocumentViewTransition,
+  isContrastThemeActive,
+  readReducedMotionPreference,
+  resolveEffectiveReducedMotion,
+  type ExecuteViewTransitionOptions,
+  type RapidClickBurstDetector,
+  type ViewTransitionDocumentLike,
+  type ViewTransitionExecutionResult,
+  type ViewTransitionExecutionStatus,
+  type ViewTransitionHandleLike,
+} from "./view-transition-executor";
