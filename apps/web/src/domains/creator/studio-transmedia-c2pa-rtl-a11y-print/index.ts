@@ -1,0 +1,125 @@
+/**
+ * Track-21 통합 배럴:
+ * 3-Way 트랜스미디어 IP 컴파일러 · C2PA Soft-Binding & 옵트인 AI-Cloak 보호 실드 ·
+ * 아랍어 RTL 보호 미러링 & 일본어 세로쓰기 조판 · WCAG/EPUB3 내레이션 ·
+ * 세로 웹툰→B5/A5 단행본 자동 조판 · Calm Atelier 통합 UI 패널.
+ */
+
+export {
+  compileEpisodeThreeWay,
+  compileRenpyScript,
+  compileShortFormShotList,
+  compileSsmlAudioDrama,
+  escapeRenpyString,
+  escapeXmlEntity,
+  sanitizeRenpyIdentifier,
+  type CompileThreeWayOptions,
+  type DialogueChoiceSpec,
+  type DialogueEmotion,
+  type EpisodeCutSpec,
+  type EpisodeDialogueLine,
+  type EpisodeLayerSpec,
+  type EpisodeSfxCue,
+  type EpisodeStructuredScript,
+  type LayerDepthBand,
+  type RenpyCharacterDefinition,
+  type RenpyCompileResult,
+  type ShortFormCameraKeyframe,
+  type ShortFormCameraMove,
+  type ShortFormParallaxLayer,
+  type ShortFormShotItem,
+  type ShortFormShotListResult,
+  type SsmlCompileResult,
+  type SsmlSpeakerProfile,
+  type ThreeWayTransmediaBundle,
+} from "./transmedia-ip-compiler";
+
+export {
+  applyDeterministicAiCloakPerturbation,
+  bytesToHex,
+  computePerceptualHashes,
+  constantTimeEqualHex,
+  createC2paSoftBindingManifest,
+  hammingDistanceHex64,
+  hmacSha256Hex,
+  sha256Bytes,
+  sha256Hex,
+  verifyC2paSoftBindingManifest,
+  type AiCloakPerturbationInput,
+  type AiCloakPerturbationResult,
+  type C2paActionKind,
+  type C2paManifestAssertions,
+  type C2paSoftBindingManifest,
+  type C2paTrainingMiningEntry,
+  type C2paVerificationResult,
+  type CreateC2paManifestInput,
+  type PerceptualSoftBindingHashes,
+  type RgbaImageBuffer,
+} from "./c2pa-and-ai-cloak-shield";
+
+export {
+  UNICODE_LRI,
+  UNICODE_PDI,
+  UNICODE_RLI,
+  isolateArabicBidiText,
+  mirrorEpisodeForArabicRtl,
+  parseJapaneseRubyMarkup,
+  typesetJapaneseTategaki,
+  type ArabicRtlMirrorResult,
+  type KinsokuAdjustmentRecord,
+  type MirroredRtlElement,
+  type MirroredRtlPanel,
+  type RtlBalloonTailSide,
+  type RtlElementKind,
+  type RtlFlipPolicy,
+  type RtlPageInput,
+  type RtlPanelElementInput,
+  type RtlPanelInput,
+  type TategakiColumn,
+  type TategakiGlyphCell,
+  type TategakiInputSegment,
+  type TategakiRubySegment,
+  type TategakiTextSegment,
+  type TategakiTypesetOptions,
+  type TategakiTypesetResult,
+} from "./global-rtl-and-tategaki-typesetter";
+
+export {
+  compileAccessibleComicNarration,
+  reflowVerticalWebtoonToTankobon,
+  type AccessibleCharacterExpression,
+  type AccessibleCutInput,
+  type AccessibleDialogueSpec,
+  type AccessibleEpisodeInput,
+  type AccessibleNarrationCompileResult,
+  type AccessibleNarrationCue,
+  type AccessibleSfxSpec,
+  type PlacedTankobonPanel,
+  type SpineBalloonIntrusionWarning,
+  type TankobonBindingDirection,
+  type TankobonPageLayout,
+  type TankobonPageSafeAreaMm,
+  type TankobonPageSide,
+  type TankobonReflowOptions,
+  type TankobonReflowResult,
+  type TankobonTrimMetrics,
+  type TankobonTrimPreset,
+  type VerticalCutBalloonBox,
+  type VerticalWebtoonCutForPrint,
+  type WcagAuditIssue,
+  type WcagAuditIssueKind,
+} from "./a11y-narration-and-tankobon-reflow";
+
+export {
+  SAMPLE_ACCESSIBLE_EPISODE,
+  SAMPLE_ARABIC_RTL_PAGE,
+  SAMPLE_JAPANESE_TATEGAKI_MARKUP,
+  SAMPLE_TANKOBON_CUTS,
+  SAMPLE_TRANSMEDIA_EPISODE,
+  createSampleWebtoonCanvasBuffer,
+} from "./track21-sample-fixtures";
+
+export {
+  TransmediaProtectionGlobalPrintPanel,
+  type TransmediaProtectionGlobalPrintPanelProps,
+} from "./TransmediaProtectionGlobalPrintPanel";
