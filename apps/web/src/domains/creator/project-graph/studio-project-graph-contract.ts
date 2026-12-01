@@ -113,6 +113,96 @@ export type StudioRevisionCommitResponse = z.infer<
   typeof studioRevisionCommitResponseSchema
 >;
 
+// ── 실시간 협업 충돌 (409 studio_revision_conflict) ───────────────────────
+// 서버 계약: 낙관적 동시성(If-Match) 실패 시 409 본문에 현재 헤드 정보를 담아
+// 돌려주고, GET conflicts 로 기준 이후 변경을, POST conflict-copies 로
+// 충돌 사본(체크포인트 분기, 헤드 이동 없음)을 제공한다.
+
+/** 409 본문의 `current` — 헤드를 차지한 리비전의 요약. */
+export const studioRevisionConflictCurrentSchema = z
+  .object({
+    revisionId: studioEntityIdSchema,
+    kind: revisionKindSchema,
+    createdBy: studioEntityIdSchema.nullable(),
+    createdByName: z.string().trim().max(120).nullable(),
+    createdAt: isoTimestampSchema,
+    message: z.string().max(500).nullable(),
+  })
+  .strict();
+export type StudioRevisionConflictCurrent = z.infer<
+  typeof studioRevisionConflictCurrentSchema
+>;
+
+/** 409 응답 본문. 서버가 추가 필드를 붙여도 읽을 수 있게 passthrough. */
+export const studioRevisionConflictBodySchema = z
+  .object({
+    code: z.literal("studio_revision_conflict"),
+    currentRevisionId: studioEntityIdSchema,
+    current: studioRevisionConflictCurrentSchema.optional(),
+  })
+  .passthrough();
+export type StudioRevisionConflictBody = z.infer<
+  typeof studioRevisionConflictBodySchema
+>;
+
+/** GET conflicts 응답의 한쪽(기준/현재) 리비전. */
+export const studioRevisionConflictSideSchema = z
+  .object({
+    revisionId: studioEntityIdSchema,
+    kind: revisionKindSchema,
+    createdBy: studioEntityIdSchema.nullable(),
+    createdByName: z.string().trim().max(120).nullable(),
+    createdAt: isoTimestampSchema,
+    message: z.string().max(500).nullable(),
+    rootGraphHash: sha256Schema,
+  })
+  .strict();
+export type StudioRevisionConflictSide = z.infer<
+  typeof studioRevisionConflictSideSchema
+>;
+
+/** GET conflicts 응답의 기준 이후 변경 1건. */
+export const studioRevisionConflictChangeSchema = z
+  .object({
+    commandType: z.string().trim().min(1).max(120),
+    actorUserId: studioEntityIdSchema.nullable(),
+    actorName: z.string().trim().max(120).nullable(),
+    issuedAt: isoTimestampSchema,
+    sequence: z.number().int().positive(),
+  })
+  .strict();
+export type StudioRevisionConflictChange = z.infer<
+  typeof studioRevisionConflictChangeSchema
+>;
+
+/** GET /artifacts/:artifactId/conflicts 응답. */
+export const studioRevisionConflictDetailSchema = z
+  .object({
+    artifactId: studioEntityIdSchema,
+    headRevisionId: studioEntityIdSchema,
+    base: studioRevisionConflictSideSchema,
+    current: studioRevisionConflictSideSchema,
+    changesSinceBase: z.array(studioRevisionConflictChangeSchema),
+  })
+  .strict();
+export type StudioRevisionConflictDetail = z.infer<
+  typeof studioRevisionConflictDetailSchema
+>;
+
+/** POST conflict-copies 응답 — 충돌 사본은 헤드를 움직이지 않는다. */
+export const studioRevisionConflictCopyResponseSchema = z
+  .object({
+    artifactId: studioEntityIdSchema,
+    revisionId: studioEntityIdSchema,
+    headRevisionId: studioEntityIdSchema,
+    conflictCopyId: studioEntityIdSchema,
+    replayed: z.boolean(),
+  })
+  .strict();
+export type StudioRevisionConflictCopyResponse = z.infer<
+  typeof studioRevisionConflictCopyResponseSchema
+>;
+
 export const studioProjectCreateResponseSchema = z
   .object({
     projectId: studioEntityIdSchema,
