@@ -191,7 +191,7 @@ interface StudioFilterGalleryStack {
 공개 강좌 주소를 함께 적었다(강좌는 범위·기본값을 밝히지 않아 범위·기본값은 여기서 정했다).
 
 <!-- gallery-table:start -->
-총 141종 · 예술 효과 17 · 붓 터치 7 · 스케치 15 · 텍스처 6 · 스타일화 9 · 왜곡 12 · 픽셀화 10 · 렌더 15 · 노이즈 6 · 흐림 9 · 색 16 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 8
+총 142종 · 예술 효과 17 · 붓 터치 7 · 스케치 16 · 텍스처 6 · 스타일화 9 · 왜곡 12 · 픽셀화 10 · 렌더 15 · 노이즈 6 · 흐림 9 · 색 16 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 8
 
 ### 예술 효과 (`artistic`)
 
@@ -243,6 +243,7 @@ interface StudioFilterGalleryStack {
 | `sketch.reticulation` | 망사 효과 | 필름 유제가 수축한 듯 그림자에서는 뭉치고 밝은 곳에서는 옅게 흩어지는 입자로 다시 그립니다. | Photoshop · 망사 효과(Reticulation) | 밀도, 전경 레벨, 배경 레벨, 잉크 색, 종이 색 | 4 |
 | `sketch.torn-edges` | 찢긴 가장자리 | 프랙털 노이즈로 흔든 문턱으로 형태를 잘라 찢어 붙인 종이 조각처럼 잉크색과 종이색 두 색만 남깁니다. | Photoshop · 찢긴 가장자리 | 이미지 균형, 매끄러움, 대비, 잉크 색, 종이 색 | 9 |
 | `sketch.water-paper` | 물 종이 | 젖은 섬유질 종이에 물감이 번지듯 색을 무작위 짧은 섬유 방향으로 흘려 얼룩지게 섞습니다. | Photoshop · 물 종이 | 섬유 길이, 밝기, 대비 | 8 |
+| `sketch.pencil-drawing` | 연필화 | 연필로 그린 것처럼 옅게 씻은 종이 위에 윤곽선과 해칭을 그립니다. 해칭은 어두운 곳일수록 진하고, 굵기·거칠기·각도를 고르며 회색조로 낼 수 있습니다. | CLIP STUDIO PAINT · 연필화(Pencil drawing)<br>https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm | 윤곽선 그리기, 해칭 그리기, 해칭 굵기, 해칭 거칠기, 해칭 각도, 회색조로 출력 | 1.2 |
 | `sketch.screentone` | 망점 톤 | 만화 원고의 스크린톤처럼 선수·각도·위치로 깐 망점을 원본 명암·고정 농도·그라데이션만큼 채웁니다. 원·사각·마름모·타원·선·십자·X·별·모래 모양과 잉크색·원본 색 점·풀컬러(CMYK) 방식을 고를 수 있습니다. | CLIP STUDIO PAINT · 스크린톤(Screentones: 선수·농도·모양·각도, 톤 패턴 옮기기)<br>https://help.clip-studio.com/en-us/manual_en/540_comic/Screentones.htm<br>ibisPaint X · 스크린톤(Screen Tone: 칠한 진하기를 망점 농도로)<br>https://ibispaint.com/lecture/index.jsp?no=29 | 색, 망점 모양, 선수, 해상도 기준, 각도, 농도 기준, 농도, 위치 X, 위치 Y, 잉크 색, 종이 색, 종이 투명 | 4.2 |
 | `sketch.lines-and-tones` | 선화·톤 변환 | 사진·그림에서 윤곽선을 뽑아 굵기를 맞추고, 어두운 곳은 검정으로, 중간 명암은 몇 단계의 망점(또는 회색)으로 바꿔 만화 원고처럼 만듭니다. | CLIP STUDIO PAINT · 선화와 톤으로 변환(Convert to lines and tones: 선 굵기·세기·조각 지우기·추출 전 포스터화·검정 채움, 톤 포스터화·회색·모양·각도·선수)<br>https://help.clip-studio.com/en-us/manual_en/390_filters/Convert_to_lines_and_tones_(EX_only).htm | 선 굵기, 선 세기, 조각 지우기, 추출 전 포스터화, 검정 채움, 톤 단계, 회색 톤, 망점 모양, 선수, 해상도 기준, 각도, 잉크 색, 종이 투명 | 8.2 |
 | `sketch.line-levels` | 선화 추출(레벨) | 스캔하거나 찍은 손그림의 밝은 종이를 투명하게 지우고 어두운 선만 남깁니다. 어두운 점·중간 점·밝은 점으로 어디까지를 선으로 볼지 정하고, 선 색은 원래 색이나 잉크 색으로 고릅니다. | MediBang Paint · 선화 추출(Line Extraction: 어두운 점·중간 점·밝은 점)<br>https://medibangpaint.com/en/medibang-pro/manual/effects/line_extraction/ | 어두운 점, 중간 점(감마), 밝은 점, 색, 잉크 색 | 0.2 |
@@ -502,6 +503,10 @@ interface StudioFilterGalleryStack {
   의 Normal map(그림을 텍스처용 노멀 맵으로 바꿈, 강도는 Z 축 크기로 값이 클수록 XY 가 옅어짐, Y 방향은 Y 위(OpenGL·Clip Studio 3D
   표준)·Y 아래(DirectX)). 높이를 휘도 × 알파로 보고 3×3 소벨 기울기를 쓰는 것, Z = 강도 ÷ 10 은 여기서 정했다. 팩 필터의
   `normal-map` 은 Y 아래 방향 한 가지라 그대로 둔다.
+- 연필화(`sketch.pencil-drawing`): CLIP STUDIO PAINT 사용 설명서 [Filters](https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm)
+  의 Pencil drawing(연필로 그린 듯한 윤곽선과 해칭, 윤곽선·해칭 켜기, 해칭 굵기, 해칭 거칠기(굵기·길이가 무작위로), 해칭 각도,
+  회색조 출력). 바탕을 옅게 씻는 몫(45%)·윤곽선 문턱·선 간격(굵기 × 2.2 + 2px)·거칠기의 흔들림·끊김 식·흑연 색은 여기서
+  정했다. 팩 필터 `pencil-art` 는 그대로 둔다.
 
 ## 5. 한계와 다음 차례
 
