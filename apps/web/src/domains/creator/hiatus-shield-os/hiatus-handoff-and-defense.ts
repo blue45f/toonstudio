@@ -125,7 +125,7 @@ export function buildStyleLockHandoffKit(params: {
       specId: "brush-char-contour",
       purposeKo: "인물 외곽선 (주선)",
       purposeEn: "Character Outer Contour",
-      brushName: "ToonStudio G-Pen Crisp v2",
+      brushName: "선명한 외곽선 G펜",
       minPx: round1(Math.max(0.8, targetPx - 0.6)),
       targetPx,
       maxPx: round1(targetPx + 0.8),

@@ -5,7 +5,7 @@ import {
   CRECO_STAGE_CATALOG,
   getStageMeta,
   type CrecoStageId,
-} from "./creco-version-compare-engine";
+} from "./pin-review-version-compare-engine";
 import {
   SHADING_LIGHT_PRESETS,
   SHADING_TONE_PRESETS,
@@ -23,13 +23,13 @@ import {
   type ShadingTonePresetId,
   type StageAclLevel,
   type StageAction,
-} from "./creco-shading-acl-audit-engine";
-import { StudioCrecoExportHandoffSection } from "./StudioCrecoExportHandoffSection";
+} from "./pin-review-shading-acl-audit-engine";
+import { StudioPinReviewExportHandoffSection } from "./StudioPinReviewExportHandoffSection";
 
-export type SecondaryCrecoTab = "ai-shading" | "acl-audit" | "export-handoff";
+export type SecondaryPinReviewTab = "ai-shading" | "acl-audit" | "export-handoff";
 
-export interface StudioCrecoShadingAndGovernanceSectionProps {
-  readonly activeTab: SecondaryCrecoTab;
+export interface StudioPinReviewShadingAndGovernanceSectionProps {
+  readonly activeTab: SecondaryPinReviewTab;
   readonly activeCutIndex: number;
   readonly activeStageId: CrecoStageId;
   readonly activeVersionLabel: string;
@@ -80,7 +80,7 @@ const STAGE_ACTION_OPTIONS: readonly { readonly id: StageAction; readonly label:
   { id: "download", label: "원본 다운로드 (download)" },
 ];
 
-export function StudioCrecoShadingAndGovernanceSection({
+export function StudioPinReviewShadingAndGovernanceSection({
   activeTab,
   activeCutIndex,
   activeStageId,
@@ -96,7 +96,7 @@ export function StudioCrecoShadingAndGovernanceSection({
   onEvaluateAclAction,
   onUpdateSharePolicy,
   onAnnounce,
-}: StudioCrecoShadingAndGovernanceSectionProps) {
+}: StudioPinReviewShadingAndGovernanceSectionProps) {
   const [lightDirection, setLightDirection] = useState<ShadingLightDirection>("top-left");
   const [edgeStyle, setEdgeStyle] = useState<ShadingEdgeStyle>("cel-hard");
   const [shadowDensityPct, setShadowDensityPct] = useState<number>(62);
@@ -166,7 +166,7 @@ export function StudioCrecoShadingAndGovernanceSection({
 
   if (activeTab === "export-handoff") {
     return (
-      <StudioCrecoExportHandoffSection
+      <StudioPinReviewExportHandoffSection
         projectAbbreviation={projectAbbreviation}
         episodeNumber={episodeNumber}
         activeVersionLabel={activeVersionLabel}

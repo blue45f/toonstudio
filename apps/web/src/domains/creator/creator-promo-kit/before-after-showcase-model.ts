@@ -49,7 +49,7 @@ export const SHOWCASE_CATEGORY_LABEL_KO: Readonly<Record<ShowcaseCategory, strin
 export const DEFAULT_BEFORE_AFTER_SHOWCASE_PRESETS: readonly BeforeAfterShowcaseAsset[] = Object.freeze([
   Object.freeze({
     id: "ink-wash-rough-brush-v2",
-    title: "수묵 거친 필압 브러시 v2",
+    title: "수묵 거친 필압 브러시",
     creatorHandle: "@studio_atelier",
     category: "custom-brush",
     summary: "기본 벡터 펜선 위에 한지 번짐·건필 텍스처를 1클릭으로 얹어 웹툰 감정선을 살립니다.",

@@ -13,7 +13,7 @@ import {
   planMagicGrabSeparation,
   runMagicSwitchReflow,
   runMagicWriteZeroBill,
-} from "../canva-magic-studio-engine";
+} from "../layout-smart-template-engine";
 import {
   auditDesignSystemAndBubbleContrast,
   computeRelativeLuminance,
@@ -24,7 +24,7 @@ import {
   parseOklchString,
   smartRenameAndOrganizeLayers,
   suggestAccessibleOklchForeground,
-} from "../figma-ai-layout-engine";
+} from "../component-ai-layout-engine";
 import { StudioDesignStoryAi4SuitesPanel } from "../StudioDesignStoryAi4SuitesPanel";
 import {
   buildPlotrLayoutAndLineCleanupPlan,
@@ -44,7 +44,7 @@ import {
   updateCharacterCategory,
   updateCharacterResource,
   verifySixAngleIdentityConsistency,
-} from "../tooning-plotr-story-engine";
+} from "../story-beat-layout-engine";
 
 afterEach(cleanup);
 

@@ -9,9 +9,9 @@ import {
   type RedlinePoint,
   type RedlineTone,
   type ToonStudioCanvasJumpPayload,
-} from "./creco-version-compare-engine";
+} from "./pin-review-version-compare-engine";
 
-export interface StudioCrecoPinFeedbackSectionProps {
+export interface StudioPinReviewFeedbackSectionProps {
   readonly feedbacks: readonly CrecoPinFeedback[];
   readonly activeCutIndex: number;
   readonly pinModeActive: boolean;
@@ -56,7 +56,7 @@ function pointsToPolyline(points: readonly RedlinePoint[]): string {
   return points.map((pt) => `${pt.xPct},${pt.yPct}`).join(" ");
 }
 
-export function StudioCrecoPinFeedbackSection({
+export function StudioPinReviewFeedbackSection({
   feedbacks,
   activeCutIndex,
   pinModeActive,
@@ -77,7 +77,7 @@ export function StudioCrecoPinFeedbackSection({
   onPlacePinFeedback,
   onCanvasJump,
   onToggleResolve,
-}: StudioCrecoPinFeedbackSectionProps) {
+}: StudioPinReviewFeedbackSectionProps) {
   const drawingActiveRef = useRef<boolean>(false);
   const activeCutFeedbacks = feedbacks.filter((fb) => fb.cutIndex === activeCutIndex);
 
