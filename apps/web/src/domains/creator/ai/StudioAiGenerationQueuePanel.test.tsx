@@ -10,6 +10,11 @@ import {
   takeStudioFreeLayerEditRequest,
 } from "./studio-free-image-layer-edit-request";
 import {
+  isStudioShadingAssistOpenDetail,
+  STUDIO_SHADING_ASSIST_OPEN_EVENT,
+  takeStudioShadingAssistRequest,
+} from "../shading/studio-shading-assist-open-request";
+import {
   createStudioAiGenerationQueueStore,
   resetStudioAiGenerationQueueStoresForTest,
 } from "./studio-ai-generation-queue-store";
@@ -195,6 +200,35 @@ describe("StudioAiGenerationQueuePanel (AC-001)", () => {
     } finally {
       window.removeEventListener(STUDIO_FREE_LAYER_EDIT_OPEN_EVENT, listener);
       takeStudioFreeLayerEditRequest();
+    }
+  });
+
+  it("작성 목록에서 조명 보정도 빼고, 옮긴 작업 안내의 자동 명암 버튼은 AI 입체 열기를 요청한다", () => {
+    useI18n.setState({ lang: "ko" });
+    const geometries: Array<string | null> = [];
+    const listener = (event: Event) => {
+      const detail = event instanceof CustomEvent ? event.detail : null;
+      if (!isStudioShadingAssistOpenDetail(detail)) return;
+      geometries.push(detail.geometry);
+      detail.outcome = "no-image";
+    };
+    window.addEventListener(STUDIO_SHADING_ASSIST_OPEN_EVENT, listener);
+    try {
+      const onAnnounce = vi.fn();
+      const store = createStudioAiGenerationQueueStore({ documentId: "doc-relight", storage: createMemoryStorage() });
+      render(<StudioAiGenerationQueuePanel documentId="doc-relight" store={store} onAnnounce={onAnnounce} />);
+      const skills = Array.from(screen.getByLabelText("AI 작업 종류").querySelectorAll("option")).map((option) => option.getAttribute("value"));
+      expect(skills).not.toContain("relight");
+      expect(skills).toContain("line-cleanup");
+      expect(screen.getByText(/조명 보정은 그림 레이어의 '자동 명암'\(AI 입체\)에서 실제 결과로 해요\./u)).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "자동 명암 열기" }));
+      expect(geometries).toEqual(["depth"]);
+      expect(onAnnounce).toHaveBeenCalledWith("캔버스에서 그림 레이어를 먼저 골라 주세요. 1분 안에 고르면 바로 열려요.");
+      // REA 8 안내 버튼도 같은 컴포넌트에 그대로 있다.
+      expect(screen.getByRole("button", { name: "AI 지우기·채우기·넓히기 열기" })).toBeTruthy();
+    } finally {
+      window.removeEventListener(STUDIO_SHADING_ASSIST_OPEN_EVENT, listener);
+      takeStudioShadingAssistRequest();
     }
   });
 

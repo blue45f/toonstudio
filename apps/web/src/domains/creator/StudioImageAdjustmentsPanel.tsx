@@ -2,13 +2,14 @@ import { studioLiveAdjustmentDescriptorError } from "./contracts/studio-work-ass
 import { StudioLiveAdjustmentControls } from "./StudioLiveAdjustmentControls";
 import { StudioLegacyFilterCompatibilityDrawer } from "./filter/StudioLegacyFilterCompatibilityDrawer";
 import { ChevronDown } from "lucide-react";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from "react";
 
 import { isIdentityCurveChannels, normalizeCurve } from "./studio-curves";
 import { createStudioEffectId } from "./studio-effect-favorites";
 import { isIdentityLevelsChannels, normalizeLevels } from "./studio-levels";
 import { extractFilterFields, looksResetPatch } from "./studio-looks";
 import { applyPhotoWebtoonPreset, resetPhotoWebtoonPreset } from "./studio-photo-webtoon-preset";
+import { getStudioShadingAssistRequestSnapshot, subscribeStudioShadingAssistRequest } from "./shading/studio-shading-assist-open-request";
 import { useStudioHistogramSource } from "./useStudioHistogramSource";
 
 import type { LayerStylePatch } from "./layer/studio-layer-styles";
@@ -163,6 +164,8 @@ export function StudioImageAdjustmentsPanel({
   // 히스토그램 원본 픽셀 — src 키 LRU 캐시라 선택/src 변경 시에만 디코드되고
   // 레벨·톤커브 두 패널이 같은 디코드 1회를 공유한다.
   const histogramSource = useStudioHistogramSource(selected.src);
+  // 모드 패널·생성 큐 등의 "자동 명암 열기" 대기 요청이 있으면 섹션을 펼친다(요청은 섹션 패널이 꺼낸다).
+  const shadingRequested = useSyncExternalStore(subscribeStudioShadingAssistRequest, getStudioShadingAssistRequestSnapshot, () => null) !== null;
   const t = useT();
   const sectionLoading = t("studio.imageAdjustments.sectionLoading");
   const sectionTitle = {
@@ -349,7 +352,7 @@ export function StudioImageAdjustmentsPanel({
       </AdjustmentSection>
 
       {onCommitShading ? (
-        <AdjustmentSection title={sectionTitle.shadingAssist} loadingLabel={sectionLoading}>
+        <AdjustmentSection title={sectionTitle.shadingAssist} loadingLabel={sectionLoading} forceOpen={shadingRequested}>
           <StudioShadingAssistWiredPanel selected={selected} readableImageSrc={readableImageSrc} onCommitShading={onCommitShading} destructiveEditDisabledReason={destructiveEditDisabledReason} />
         </AdjustmentSection>
       ) : null}

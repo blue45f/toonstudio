@@ -10,6 +10,7 @@ import {
   ScanText,
   Settings2,
   Sparkles,
+  Sun,
   WandSparkles,
 } from "lucide-react";
 import { Suspense, useCallback } from "react";
@@ -43,6 +44,7 @@ import { requestStudioAiEpisodeProductionOpen } from "./studio-ai-episode-produc
 import { preloadStudioAiEpisodeProductionModal } from "./studio-ai-episode-production-loader";
 import { requestStudioAiSuperSuiteOpen } from "./studio-ai-super-suite-intent";
 import { requestStudioFreeLayerEdit, studioFreeLayerEditRouteNoticeKey } from "./studio-free-image-layer-edit-request";
+import { requestStudioShadingAssistOpen, studioShadingAssistRouteNoticeKey } from "../shading/studio-shading-assist-open-request";
 import { preloadStudioAiSuperSuiteModal } from "./studio-ai-super-suite-loader";
 import { StudioAiEpisodeProductionGateway } from "./StudioAiEpisodeProductionGateway";
 import { StudioAiGenerationQueueGateway } from "./StudioAiGenerationQueueGateway";
@@ -63,6 +65,7 @@ import { useT } from "@/shared/lib/i18n";
 
 import "../lettering/studio-dialogue-ocr-i18n";
 import "./studio-free-image-layer-edit-i18n";
+import "../shading/studio-shading-depth-i18n";
 
 export interface StudioAiToolPopoverBodyProps {
   readonly toolBelt: StudioToolBeltContentProps;
@@ -208,6 +211,12 @@ export function StudioAiToolPopoverBody({
   const openLayerEdit = () => {
     const routed = requestStudioFreeLayerEdit("remove");
     const [noticeKey, noticeKo] = studioFreeLayerEditRouteNoticeKey(routed.outcome);
+    setMenu(null);
+    announceDrawingShortcut(t(noticeKey, { reason: routed.reason ?? "" }, noticeKo));
+  };
+  const openShadingDepth = () => {
+    const routed = requestStudioShadingAssistOpen("depth");
+    const [noticeKey, noticeKo] = studioShadingAssistRouteNoticeKey(routed.outcome);
     setMenu(null);
     announceDrawingShortcut(t(noticeKey, { reason: routed.reason ?? "" }, noticeKo));
   };
@@ -433,6 +442,20 @@ export function StudioAiToolPopoverBody({
                     <span className="min-w-0">
                       <strong className="block truncate text-[0.66rem] font-black text-fg">{t("studio.aiToolPopover.layerEdit", "그림 레이어 AI 지우기·채우기·넓히기")}</strong>
                       <span className="block truncate text-[0.55rem] text-fg-3">{t("studio.aiToolPopover.layerEditHint", "선택한 그림에서 열어요 · 지우기는 기기에서 무제한")}</span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={openShadingDepth}
+                    data-studio-ai-shading-depth-launcher="true"
+                    className="flex min-h-12 w-full min-w-0 items-center gap-2 rounded-xl border border-line bg-card/55 px-2.5 py-2 text-left transition-colors hover:border-accent/45 hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  >
+                    <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-accent/10 text-accent">
+                      <Sun size={14} aria-hidden />
+                    </span>
+                    <span className="min-w-0">
+                      <strong className="block truncate text-[0.66rem] font-black text-fg">{t("studio.aiToolPopover.shadingDepth", "그림 레이어 AI 입체 명암")}</strong>
+                      <span className="block truncate text-[0.55rem] text-fg-3">{t("studio.aiToolPopover.shadingDepthHint", "선택한 그림에서 열어요 · 기기 안·무제한")}</span>
                     </span>
                   </button>
                   <section

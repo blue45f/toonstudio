@@ -1,9 +1,9 @@
 /**
- * 자동 명암 "AI 입체"(REA 9회차) 화면의 ko/en 문구 사전.
+ * 자동 명암 "AI 입체"(REA 9회차) 화면과 진입 버튼의 ko/en 문구 사전.
  *
  * `registerI18nLocaleEntries`로 ko/en 키를 등록한다(REA 7·8과 같은 지연 등록 패턴). 화면은 `t(key, 한국어 기본 문구)`로
  * 부르므로 키가 없어도 한국어가 보이고, 기본 문구는 아래 ko 값과 같아야 한다. 이 문구를 그리는 청크(형태 컨트롤·미리보기·
- * 자동 명암 패널)가 이 모듈을 side-effect import 해서 그 청크가
+ * 자동 명암 패널·모드 경계·생성 큐 안내·확장 도구 무대·AI 도구 팝오버)가 이 모듈을 side-effect import 해서 그 청크가
  * 평가될 때 동기로 등록된다(스튜디오 진입 그래프에는 들어가지 않는다). 기존 자동 명암 패널의 한국어 문구는 이번 회차에
  * 옮기지 않는다(보류). 스튜디오 JSON 팩(키 수 래칫)에는 넣지 않는다. 자리표시는 `{이름}`이다. 키 짝·자리표시·실제 참조·
  * 기본 문구 일치는 studio-shading-depth-i18n.test.ts가 고정한다.
@@ -69,6 +69,24 @@ registerI18nLocaleEntries("ko", {
   "studio.shadingDepth.error.masterEdit": "마스터 편집 중에는 명암을 넣을 수 없어요. 마스터 편집을 끝낸 뒤 다시 눌러 주세요.",
   "studio.shadingDepth.error.clipped": "아래로 클리핑된 그림은 원본을 함께 남길 수 없어요. 클리핑을 풀거나 '명암 레이어 만들기'를 눌러 주세요.",
   "studio.shadingDepth.error.locked": "잠긴 레이어에는 바로 합성할 수 없어요. 잠금을 풀거나 '명암 레이어 만들기'를 눌러 주세요.",
+  "studio.shadingDepth.route.opened": "자동 명암을 AI 입체로 열었어요.",
+  "studio.shadingDepth.route.noImage": "캔버스에서 그림 레이어를 먼저 골라 주세요. 1분 안에 고르면 바로 열려요.",
+  "studio.shadingDepth.route.unsupported": "이 그림에는 쓸 수 없어요: {reason}",
+  "studio.shadingDepth.route.unhandled": "작업 패널(속성)을 열고 그림 레이어를 골라 주세요.",
+  "studio.shadingDepth.target.masterEdit": "마스터 편집 중에는 쓸 수 없어요. 마스터 편집을 끝낸 뒤 다시 눌러 주세요.",
+  "studio.shadingDepth.target.hidden": "숨긴 레이어예요. 보이게 한 뒤 다시 눌러 주세요.",
+  "studio.shadingDepth.target.reviewLocked": "검토 잠금이 걸려 있어요. 검토 잠금을 푼 뒤 다시 눌러 주세요.",
+  "studio.shadingDepth.target.collabLocked": "공동 작업 잠금 중이에요. 잠금이 풀린 뒤 다시 눌러 주세요.",
+  "studio.shadingDepth.target.adjustment": "조정 레이어에는 명암을 넣을 그림이 없어요. 그림 레이어를 선택해 주세요.",
+  "studio.shadingDepth.target.animated": "움직이는 그림(셀 애니메이션·GIF)에는 쓸 수 없어요. 정지 그림 레이어를 선택해 주세요.",
+  "studio.shadingDepth.target.filterUnavailable": "지금은 이 그림에 보정 도구를 쓸 수 없어요. 빠른 수정 탭의 안내를 확인해 주세요.",
+  "studio.shadingDepth.queue.relocated": "조명 보정은 그림 레이어의 '자동 명암'(AI 입체)으로 옮겼어요. 이 작업은 초안을 만들지 않아요.",
+  "studio.shadingDepth.queue.moved": "조명 보정은 그림 레이어의 '자동 명암'(AI 입체)에서 실제 결과로 해요.",
+  "studio.shadingDepth.queue.open": "자동 명암 열기",
+  "studio.shadingDepth.expanded.body": "자동 음영 보조는 선택한 그림 레이어에서 실제로 동작해요.",
+  "studio.shadingDepth.expanded.open": "선택한 그림에서 열기",
+  "studio.aiToolPopover.shadingDepth": "그림 레이어 AI 입체 명암",
+  "studio.aiToolPopover.shadingDepthHint": "선택한 그림에서 열어요 · 기기 안·무제한",
 });
 
 registerI18nLocaleEntries("en", {
@@ -130,4 +148,22 @@ registerI18nLocaleEntries("en", {
   "studio.shadingDepth.error.masterEdit": "Shading can't be added while editing the master. Finish master editing and press again.",
   "studio.shadingDepth.error.clipped": "A layer clipped to the one below can't keep its original. Remove the clipping or press Make shading layers.",
   "studio.shadingDepth.error.locked": "A locked layer can't be merged into. Unlock it or press Make shading layers.",
+  "studio.shadingDepth.route.opened": "Opened auto shading with AI depth.",
+  "studio.shadingDepth.route.noImage": "Select an image layer first; it opens if you pick one within a minute.",
+  "studio.shadingDepth.route.unsupported": "Not available for this image: {reason}",
+  "studio.shadingDepth.route.unhandled": "Open the properties panel and select an image layer.",
+  "studio.shadingDepth.target.masterEdit": "Not available while editing the master. Finish master editing and press again.",
+  "studio.shadingDepth.target.hidden": "The layer is hidden. Show it and press again.",
+  "studio.shadingDepth.target.reviewLocked": "A review lock is on. Remove the review lock and press again.",
+  "studio.shadingDepth.target.collabLocked": "A collaboration lock is on. Press again once it is released.",
+  "studio.shadingDepth.target.adjustment": "An adjustment layer has no picture to shade. Select an image layer.",
+  "studio.shadingDepth.target.animated": "Not available for moving images (cel animation or GIF). Select a still image layer.",
+  "studio.shadingDepth.target.filterUnavailable": "Adjustment tools can't be used on this image right now. Check the guidance in the Quick fixes tab.",
+  "studio.shadingDepth.queue.relocated": "Lighting correction moved to \"Auto shading\" (AI depth) on image layers; this job no longer makes drafts.",
+  "studio.shadingDepth.queue.moved": "Lighting correction now gives real results in \"Auto shading\" (AI depth) on image layers.",
+  "studio.shadingDepth.queue.open": "Open auto shading",
+  "studio.shadingDepth.expanded.body": "Auto shading works on the selected image layer.",
+  "studio.shadingDepth.expanded.open": "Open on the selected image",
+  "studio.aiToolPopover.shadingDepth": "AI depth shading on image layers",
+  "studio.aiToolPopover.shadingDepthHint": "Opens on the selected image · on device, unlimited",
 });

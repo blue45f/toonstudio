@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { STUDIO_SHADING_ASSIST_TARGET_COPY } from "./studio-shading-assist-open-request";
 import { STUDIO_SHADING_DEPTH_ERROR_COPY } from "./useStudioShadingDepth";
 
 import { findForbiddenAliases, findToneViolations, violatesErrorPattern } from "@/shared/language";
@@ -20,10 +21,16 @@ const CONSUMERS: Readonly<Record<string, string>> = {
   preview: read("./StudioShadingPreview.tsx"),
   hook: read("./useStudioShadingDepth.ts"),
   panel: read("./StudioShadingAssistWiredPanel.tsx"),
+  request: read("./studio-shading-assist-open-request.ts"),
+  modeBoundary: read("../studio-shell/StudioModeExperienceBoundary.tsx"),
+  queueNotice: read("../ai/StudioAiQueueMovedSkillsNotice.tsx"),
+  queueArtifacts: read("../ai/studio-ai-generation-queue-artifacts.ts"),
+  expandedStage: read("../studio-cuttoon-editor/StudioExpandedToolUiStage.tsx"),
+  popover: read("../ai/StudioAiToolPopoverBody.tsx"),
 };
 const ALL_CONSUMERS = Object.values(CONSUMERS).join("\n");
-const OWNED_KEY = /^studio\.shadingDepth\.[A-Za-z0-9.]+$/u;
-const OWNED_KEY_LITERAL = /"(studio\.shadingDepth\.[A-Za-z0-9.]+)"/gu;
+const OWNED_KEY = /^studio\.(?:shadingDepth\.[A-Za-z0-9.]+|aiToolPopover\.shadingDepth(?:Hint)?)$/u;
+const OWNED_KEY_LITERAL = /"(studio\.(?:shadingDepth\.[A-Za-z0-9.]+|aiToolPopover\.shadingDepth(?:Hint)?))"/gu;
 
 function unescapeLiteral(raw: string): string {
   const value: unknown = JSON.parse(`"${raw}"`);
@@ -65,7 +72,7 @@ describe("자동 명암 AI 입체 문구 사전", () => {
   const { ko, en } = blocks();
 
   it("ko/en 키가 짝을 이루고 en에는 한글이 없으며 자리표시가 같다", () => {
-    expect(Object.keys(ko).length).toBeGreaterThan(50);
+    expect(Object.keys(ko).length).toBeGreaterThan(70);
     expect(Object.keys(en).sort()).toEqual(Object.keys(ko).sort());
     for (const key of Object.keys(ko)) {
       expect(OWNED_KEY.test(key), `소유하지 않는 키: ${key}`).toBe(true);
@@ -84,8 +91,10 @@ describe("자동 명암 AI 입체 문구 사전", () => {
     }
   });
 
-  it("실패 사유마다 문구가 있고 자리표시는 정해진 것만 쓴다", () => {
+  it("거절·실패 사유마다 문구가 있고 자리표시는 정해진 것만 쓴다", () => {
+    for (const code of Object.keys(STUDIO_SHADING_ASSIST_TARGET_COPY)) expect(ko[`studio.shadingDepth.target.${code}`], code).toBeTruthy();
     for (const [code, [key]] of Object.entries(STUDIO_SHADING_DEPTH_ERROR_COPY)) expect(ko[key], code).toBeTruthy();
+    expect(placeholders(ko["studio.shadingDepth.route.unsupported"] ?? "")).toEqual(["reason"]);
     expect(placeholders(ko["studio.shadingDepth.error.modelLoadStatus"] ?? "")).toEqual(["status"]);
     expect(placeholders(ko["studio.shadingDepth.ai.stage.download"] ?? "")).toEqual(["percent"]);
     expect(placeholders(ko["studio.shadingDepth.layer.shadow"] ?? "")).toEqual(["name"]);

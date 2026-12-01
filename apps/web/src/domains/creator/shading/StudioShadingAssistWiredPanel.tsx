@@ -11,7 +11,7 @@
  * (onCommitShading → studio-shading-layer-commit-plan). 프리셋·출력 결정은 studio-shading-assist-presets로 옮겼다.
  */
 import { Compass, Eye, Layers, Sparkles, WandSparkles } from "lucide-react";
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
 import { STUDIO_DEPTH_ANYTHING_MODEL_ID, STUDIO_DEPTH_WORK_MAX_SIDE } from "../onnx-depth/studio-onnx-depth-anything";
@@ -31,6 +31,11 @@ import {
   type ShadingAssistOptions,
 } from "../studio-shading-assist";
 
+import {
+  getStudioShadingAssistRequestSnapshot,
+  subscribeStudioShadingAssistRequest,
+  takeStudioShadingAssistRequest,
+} from "./studio-shading-assist-open-request";
 import {
   computedShadingParamsToOptionPatch,
   resolveShadingLayerOutput,
@@ -144,6 +149,8 @@ export function StudioShadingAssistWiredPanel({
     readonly work: StudioImageDataLike;
     readonly natural: { readonly width: number; readonly height: number };
   } | null>(null);
+  const rootRef = useRef<HTMLElement | null>(null);
+  const geometryGroupRef = useRef<HTMLDivElement | null>(null);
   const commitRef = useRef(onCommitShading);
   const mountedRef = useRef(true);
   useLayoutEffect(() => {
@@ -204,6 +211,18 @@ export function StudioShadingAssistWiredPanel({
     }
     setOptions((prev) => normalizeShadingAssistOptions({ ...prev, shadingModel: next === "flat" ? "linear" : "spherical-volume" }));
   };
+
+  // 모드 패널·생성 큐·확장 도구·AI 도구 팝오버의 열기 요청을 꺼내 AI 입체를 고르고 섹션을 보이게 한다(자동 실행은 없음).
+  const pendingRequest = useSyncExternalStore(subscribeStudioShadingAssistRequest, getStudioShadingAssistRequestSnapshot, () => null);
+  useEffect(() => {
+    if (!pendingRequest) return;
+    const request = takeStudioShadingAssistRequest();
+    if (request?.geometry !== "depth") return;
+    setLightLayerOn(true);
+    setOptions((prev) => normalizeShadingAssistOptions({ ...prev, shadingModel: "depth", toneSteps: 2, coverage: 50, softness: 30 }));
+    rootRef.current?.scrollIntoView?.({ block: "nearest" });
+    geometryGroupRef.current?.focus();
+  }, [pendingRequest]);
 
   const lightBallValue: ShadingLightBallState = {
     azimuthDeg: options.azimuthDeg,
@@ -340,6 +359,7 @@ export function StudioShadingAssistWiredPanel({
 
   return (
     <section
+      ref={rootRef}
       aria-label="자동 명암 보조"
       data-testid="studio-shading-assist-wired-panel"
       className={cn(
@@ -354,6 +374,7 @@ export function StudioShadingAssistWiredPanel({
         shape={shape}
         onShapeChange={(patch) => setShape((prev) => ({ ...prev, ...patch }))}
         disabled={busy}
+        groupRef={geometryGroupRef}
       />
 
       {/* 상단: 간편 9방향 광원 프리셋 + 캔버스 광원 볼 토글 */}

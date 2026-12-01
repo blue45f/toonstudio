@@ -482,6 +482,7 @@ export function StudioStoryToWebtoonStartupWorkbench({
           type="button"
           data-testid="story-to-webtoon-mode-iclight-instantid-yolo-relight"
           aria-pressed={engineMode === "iclight-instantid-yolo-relight"}
+          title={ko ? "실제 재조명은 그림 레이어 ▸ 자동 명암 ▸ AI 입체" : "Real relighting: image layer ▸ Auto shading ▸ AI depth"}
           onClick={() => {
             setEngineMode("iclight-instantid-yolo-relight");
             setLayoutFormat("vertical-webtoon-scroll");
@@ -495,8 +496,8 @@ export function StudioStoryToWebtoonStartupWorkbench({
         >
           <Sparkles size={12} aria-hidden="true" />
           {ko
-            ? "⑥ 2D 법선 재조명 & 만화 컷·말풍선 검출 (IC-Light · Clipdrop · InstantID · YOLOv8)"
-            : "6. 2D Normal Relighting & Comic Detector (IC-Light · Clipdrop · InstantID · YOLOv8)"}
+            ? "⑥ 2D 법선 재조명 & 만화 컷·말풍선 검출 (IC-Light · Clipdrop · InstantID · YOLOv8) (미리보기)"
+            : "6. 2D Normal Relighting & Comic Detector (IC-Light · Clipdrop · InstantID · YOLOv8) (preview)"}
         </button>
         <button
           type="button"

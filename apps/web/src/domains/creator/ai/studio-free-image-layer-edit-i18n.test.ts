@@ -25,6 +25,9 @@ const CONSUMERS: Readonly<Record<string, string>> = {
   target: read("./studio-free-image-layer-edit-target.ts"),
   popover: read("./StudioAiToolPopoverBody.tsx"),
   queuePanel: read("./StudioAiGenerationQueuePanel.tsx"),
+  // REA 9회차에 큐 안내는 옮긴 작업 안내 컴포넌트로, 실패 문구는 큐 산출물 모듈의 표로 옮겼다.
+  queueNotice: read("./StudioAiQueueMovedSkillsNotice.tsx"),
+  queueArtifacts: read("./studio-ai-generation-queue-artifacts.ts"),
   queueStore: read("./studio-ai-generation-queue-store.ts"),
   modeBoundary: read("../studio-shell/StudioModeExperienceBoundary.tsx"),
 };
