@@ -28,7 +28,11 @@ import {
   type StudioBrushTextureSettingsV1,
 } from "./studio-brush-texture-combine-v1";
 
-import { studioBrushInputColorField, type StudioBrushInputColorSettings } from "./studio-brush-input-color-dynamics";
+import {
+  studioBrushInputColorField,
+  studioBrushStrokeSecondaryJitterField,
+  type StudioBrushInputColorSettings,
+} from "./studio-brush-input-color-dynamics";
 
 export type {
   StudioBrushR8GrainAssetReference,
@@ -82,6 +86,8 @@ export interface StudioBrushColorDynamicsSettings {
   pigmentMixProgramId?: string | null;
   /** Procreate Color Pressure/Tilt/barrel roll amounts per pen input (studio-brush-input-color-dynamics). */
   inputColor?: StudioBrushInputColorSettings | null;
+  /** Procreate Stroke color jitter › Secondary color 0..1 (studio-brush-input-color-dynamics). */
+  strokeSecondaryJitter?: number;
 }
 
 export interface NormalizedStudioBrushColorDynamicsSettings {
@@ -97,6 +103,8 @@ export interface NormalizedStudioBrushColorDynamicsSettings {
   pigmentMixProgramId?: StudioSpectralWgmColorMixProgramId;
   /** Present only with a non-zero amount. */
   inputColor?: StudioBrushInputColorSettings;
+  /** Present only with a non-zero amount. */
+  strokeSecondaryJitter?: number;
 }
 
 export interface StudioBrushGrainSettings {
@@ -283,6 +291,7 @@ export function normalizeStudioBrushColorDynamicsSettings(
     // Appended like the pin above and omitted at 0, so legacy canonical JSON is unchanged.
     ...valueJitterBalanceField(source.valueJitterBalance),
     ...studioBrushInputColorField(source.inputColor),
+    ...studioBrushStrokeSecondaryJitterField(source.strokeSecondaryJitter),
   };
 }
 
