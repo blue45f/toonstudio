@@ -53,6 +53,9 @@ allowBuilds:
   # pnpm 11 strict의 ERR_PNPM_IGNORED_BUILDS로 install이 실패하지 않게 한다.
   onnxruntime-node: false
   iso-constants: false
+  # electron-winstaller의 Windows 7z 아키텍처 선택 스크립트는 웹·API·CI 런타임에 불필요하므로
+  # pnpm 11 strict의 ERR_PNPM_IGNORED_BUILDS 실패를 방지하도록 명시적으로 거부한다.
+  electron-winstaller: false
 
 overrides:
   # glob 7의 callback API는 유지하고 Promise API를 쓰는 rimraf 4/6 경로만 올린다.
