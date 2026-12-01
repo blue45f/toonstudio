@@ -36,9 +36,9 @@ const INTENSITY: readonly {
   label: string;
   description: string;
 }[] = [
-  { value: "gentle", label: "편안하게", description: "전체·12세 작품을 우선합니다." },
-  { value: "balanced", label: "균형 있게", description: "19세 작품은 추천에서 제외합니다." },
-  { value: "unrestricted", label: "제한 없음", description: "연령 필터는 적용하지 않습니다." },
+  { value: "gentle", label: "편안하게", description: "전체·12세 작품을 우선해요." },
+  { value: "balanced", label: "균형 있게", description: "19세 작품은 추천에서 제외해요." },
+  { value: "unrestricted", label: "제한 없음", description: "연령 필터는 적용하지 않아요." },
 ];
 
 const FORMAT_OPTIONS = [
@@ -202,8 +202,8 @@ export function TasteOnboardingPage() {
         <p className="eyebrow mt-4 text-accent">TASTE ONBOARDING</p>
         <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">나의 취향 스펙트럼 만들기</h1>
         <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-fg-2">
-          장르와 좋아한 작품을 고르면 추천의 시작점을 만듭니다. 아래 회피 태그는 카탈로그에
-          같은 태그가 명시된 작품에만 적용하며, 공식 콘텐츠 경고를 대신하지 않습니다.
+          장르와 좋아한 작품을 고르면 추천의 시작점을 만들어요. 아래 회피 태그는 카탈로그에
+          같은 태그가 명시된 작품에만 적용하며, 공식 콘텐츠 경고를 대신하지 않아요.
         </p>
       </header>
 
@@ -211,7 +211,7 @@ export function TasteOnboardingPage() {
         <ErrorState
           className="mx-auto mt-5 max-w-2xl"
           title={engagementStatusText("engagement.status.taste.popularLoadFailedTitle", "인기 작품 목록을 불러오지 못했어요")}
-          message="장르와 형식만 선택해도 취향 설정을 완료할 수 있습니다."
+          message="장르와 형식만 선택해도 취향 설정을 완료할 수 있어요."
           onRetry={() => setLoadTick((tick) => tick + 1)}
         />
       ) : null}
@@ -238,7 +238,7 @@ export function TasteOnboardingPage() {
         {step === 1 ? (
           <div className="mt-6">
             <h2 className="font-black text-fg">좋아하는 장르를 2개 이상 골라 주세요</h2>
-            <p className="mt-1 text-xs leading-5 text-fg-3">고르는 대로 위 스펙트럼 바가 장르 색으로 채워집니다.</p>
+            <p className="mt-1 text-xs leading-5 text-fg-3">고르는 대로 위 스펙트럼 바가 장르 색으로 채워져요.</p>
             <div role="group" aria-label="선호 장르" className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
               {ONBOARDING_GENRES.map((genre) => {
                 const selected = selectedGenres.includes(genre);
@@ -366,7 +366,7 @@ export function TasteOnboardingPage() {
               </span>
               <div>
                 <h2 className="font-black text-fg">감상 강도</h2>
-                <p className="mt-1 text-xs leading-5 text-fg-3">언제든 다시 바꿀 수 있으며, 선택 내용은 현재 브라우저의 추천 화면에 사용됩니다.</p>
+                <p className="mt-1 text-xs leading-5 text-fg-3">언제든 다시 바꿀 수 있고, 고른 내용은 이 브라우저의 추천 화면에 쓰여요.</p>
               </div>
             </div>
             <div role="group" aria-label="감상 강도" className="mt-5 grid gap-2 sm:grid-cols-3">
@@ -401,7 +401,7 @@ export function TasteOnboardingPage() {
               </span>
               <div>
                 <h2 className="font-black text-fg">회피 태그</h2>
-                <p className="mt-1 text-xs leading-5 text-fg-3">고른 태그가 명시된 작품은 추천에서 제외합니다. 공식 콘텐츠 경고를 대신하지 않습니다.</p>
+                <p className="mt-1 text-xs leading-5 text-fg-3">고른 태그가 명시된 작품은 추천에서 제외해요. 공식 콘텐츠 경고를 대신하지 않아요.</p>
               </div>
             </div>
             <div role="group" aria-label="회피 태그" className="mt-5 flex flex-wrap gap-2">

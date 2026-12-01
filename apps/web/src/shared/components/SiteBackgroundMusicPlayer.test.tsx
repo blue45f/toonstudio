@@ -319,7 +319,7 @@ describe("SiteBackgroundMusicPlayer", () => {
     renderAt("/");
     await expandPlayer();
 
-    expect(await screen.findByText("사이트 OST 목록을 불러오지 못했습니다.")).toBeTruthy();
+    expect(await screen.findByText("사이트 OST 목록을 불러오지 못했어요.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "OST 재생" }) as HTMLButtonElement).disabled).toBe(true);
     expect(mocks.register).toHaveBeenCalledWith([]);
     expect(mocks.setEnabled).toHaveBeenCalledWith(false);

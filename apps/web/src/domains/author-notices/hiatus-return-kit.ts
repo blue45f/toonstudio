@@ -122,11 +122,11 @@ export function buildHiatusNoticeKit(input: HiatusKitInput): HiatusKit | null {
           kind: "hiatus",
           title: `「${workTitle}」 잠시 쉬어 갈게요`,
           body: [
-            `안녕하세요, ${authorName}예요.`,
+            `안녕하세요, ${authorName} 작가예요.`,
             ``,
-            `「${workTitle}」가 ${reason} 잠시 쉬어 가요.`,
+            `「${workTitle}」 연재가 ${reason} 잠시 쉬어 가요.`,
             `쉬는 기간은 ${startLabel}부터 ${endLabel}까지, 총 ${weeks}주예요.`,
-            `복귀 예정일은 ${resumeLabel} — 이날 새 회차로 돌아올게요.`,
+            `복귀 예정일은 ${resumeLabel}, 이날 새 회차로 돌아올게요.`,
             ...(detail ? [``, `조금 더 적어 두면: ${detail}`] : []),
             ``,
             `기다려 주셔서 늘 고마워요. 잘 쉬고 더 재미있는 이야기로 돌아올게요!`,
@@ -138,9 +138,9 @@ export function buildHiatusNoticeKit(input: HiatusKitInput): HiatusKit | null {
           body: [
             `안녕하세요, ${authorName}입니다.`,
             ``,
-            `「${workTitle}」가 ${reason} 잠시 휴재에 들어갑니다.`,
+            `「${workTitle}」 연재가 ${reason} 잠시 휴재에 들어갑니다.`,
             `휴재 기간: ${startLabel} ~ ${endLabel} (총 ${weeks}주)`,
-            `복귀 예정일: ${resumeLabel} — 이날 새 회차로 찾아뵙겠습니다.`,
+            `복귀 예정일: ${resumeLabel}. 이날 새 회차로 찾아뵙겠습니다.`,
             ...(detail ? [``, `작가의 말: ${detail}`] : []),
             ``,
             `기다려 주시는 독자 여러분께 죄송하고 감사한 마음입니다. 더 좋은 작품으로 돌아오겠습니다.`,
@@ -149,7 +149,7 @@ export function buildHiatusNoticeKit(input: HiatusKitInput): HiatusKit | null {
 
   const bannerText =
     input.tone === "community"
-      ? `「${workTitle}」 휴재 중 — ${resumeLabel}에 돌아와요`
+      ? `「${workTitle}」 휴재 중, ${resumeLabel}에 돌아와요`
       : `「${workTitle}」 휴재 중 · ${resumeLabel} 연재 재개 예정`;
 
   return Object.freeze({
@@ -255,11 +255,11 @@ export function buildReturnRecapKit(input: ReturnRecapInput): ReturnRecapKit | n
     `안녕하세요, ${authorName}입니다.`,
     ``,
     resumeLabel
-      ? `기다려 주셔서 감사합니다. 「${workTitle}」가 ${resumeLabel} 돌아옵니다.`
+      ? `기다려 주셔서 감사합니다. 「${workTitle}」 연재가 ${resumeLabel} 돌아옵니다.`
       : `기다려 주셔서 감사합니다. 「${workTitle}」 연재를 다시 시작합니다.`,
-    `복귀 전에 지난 이야기를 짧게 정리해 드릴게요.`,
+    `복귀 전에 지난 이야기를 짧게 정리해 드리겠습니다.`,
     ``,
-    `[복귀 전 리캡 — 지난 이야기]`,
+    `[복귀 전 리캡: 지난 이야기]`,
     ...storyLines.map((line) => `· ${line}`),
     ...(cliffhanger
       ? [``, `이야기는 여기서 끊겼습니다: ${lastEpisode.episodeNumber}화는 "${cliffhanger}"(으)로 끝났습니다.`]

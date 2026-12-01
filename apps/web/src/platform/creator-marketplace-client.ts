@@ -165,7 +165,7 @@ export function normalizeCreatorMarketplaceListParams(
   if (parsedSearch && !parsedSearch.success) {
     invalidListQuery(
       "search",
-      `검색어는 ${CREATOR_MARKETPLACE_RESOURCE_QUERY_SEARCH_MAX_CHARACTERS}자 이하여야 합니다.`
+      `검색어는 ${CREATOR_MARKETPLACE_RESOURCE_QUERY_SEARCH_MAX_CHARACTERS}자 이하여야 해요.`
     );
   }
 
@@ -175,7 +175,7 @@ export function normalizeCreatorMarketplaceListParams(
   if (parsedTag && !parsedTag.success) {
     invalidListQuery(
       "tag",
-      `태그는 ${CREATOR_MARKETPLACE_RESOURCE_QUERY_TAG_MAX_CHARACTERS}자 이하여야 합니다.`
+      `태그는 ${CREATOR_MARKETPLACE_RESOURCE_QUERY_TAG_MAX_CHARACTERS}자 이하여야 해요.`
     );
   }
 
@@ -184,7 +184,7 @@ export function normalizeCreatorMarketplaceListParams(
     ? undefined
     : CreatorMarketplaceResourceKindSchema.safeParse(rawKind);
   if (parsedKind && !parsedKind.success) {
-    invalidListQuery("kind", "지원하지 않는 리소스 종류입니다.");
+    invalidListQuery("kind", "지원하지 않는 리소스 종류예요.");
   }
 
   const rawLicense = typeof params.license === "string"
@@ -194,14 +194,14 @@ export function normalizeCreatorMarketplaceListParams(
     ? undefined
     : CreatorMarketplaceResourceLicenseSchema.safeParse(rawLicense);
   if (parsedLicense && !parsedLicense.success) {
-    invalidListQuery("license", "지원하지 않는 라이선스입니다.");
+    invalidListQuery("license", "지원하지 않는 라이선스예요.");
   }
 
   const parsedPublisher = params.publisher === undefined
     ? undefined
     : CreatorMarketplaceResourcePublisherQuerySchema.safeParse(params.publisher);
   if (parsedPublisher && !parsedPublisher.success) {
-    invalidListQuery("publisher", "배급자 식별자 형식이 올바르지 않습니다.");
+    invalidListQuery("publisher", "배급자 식별자 형식이 올바르지 않아요.");
   }
 
   const rawSort = typeof params.sort === "string" ? params.sort.trim() : params.sort;
@@ -209,18 +209,18 @@ export function normalizeCreatorMarketplaceListParams(
     ? undefined
     : CreatorMarketplaceResourceSortSchema.safeParse(rawSort);
   if (parsedSort && !parsedSort.success) {
-    invalidListQuery("sort", "지원하지 않는 정렬 기준입니다.");
+    invalidListQuery("sort", "지원하지 않는 정렬 기준이에요.");
   }
   if (
     parsedSort?.success
     && parsedSort.data === "relevance"
     && !(parsedSearch?.success && parsedSearch.data)
   ) {
-    invalidListQuery("sort", "관련도순 정렬에는 검색어가 필요합니다.");
+    invalidListQuery("sort", "관련도순 정렬에는 검색어가 필요해요.");
   }
 
   if (params.containsAi !== undefined && typeof params.containsAi !== "boolean") {
-    invalidListQuery("containsAi", "AI 사용 여부 조건 형식이 올바르지 않습니다.");
+    invalidListQuery("containsAi", "AI 사용 여부 조건 형식이 올바르지 않아요.");
   }
 
   const rawEngine = typeof params.engine === "string" ? params.engine.trim() : params.engine;
@@ -228,11 +228,11 @@ export function normalizeCreatorMarketplaceListParams(
     ? undefined
     : CreatorMarketplaceResourceEngineSchema.safeParse(rawEngine);
   if (parsedEngine && !parsedEngine.success) {
-    invalidListQuery("engine", "지원하지 않는 호환 엔진입니다.");
+    invalidListQuery("engine", "지원하지 않는 호환 엔진이에요.");
   }
 
   if (params.commercial !== undefined && typeof params.commercial !== "boolean") {
-    invalidListQuery("commercial", "상업 이용 가능 여부 조건 형식이 올바르지 않습니다.");
+    invalidListQuery("commercial", "상업 이용 가능 여부 조건 형식이 올바르지 않아요.");
   }
 
   const rawOrigin = typeof params.origin === "string" ? params.origin.trim() : params.origin;
@@ -240,7 +240,7 @@ export function normalizeCreatorMarketplaceListParams(
     ? undefined
     : CreatorMarketplaceResourceProvenanceOriginSchema.safeParse(rawOrigin);
   if (parsedOrigin && !parsedOrigin.success) {
-    invalidListQuery("origin", "지원하지 않는 제작 출처입니다.");
+    invalidListQuery("origin", "지원하지 않는 제작 출처예요.");
   }
 
   return {
@@ -286,7 +286,7 @@ export async function createCreatorMarketplaceBuiltinDelivery(
       runtimeRef.slice(expectedPrefix.length)
     )
   ) {
-    throw new Error("지원되는 안정적인 built-in 참조가 아닙니다.");
+    throw new Error("지원되는 안정적인 built-in 참조가 아니에요.");
   }
   return {
     mode: "builtin-ref" as const,

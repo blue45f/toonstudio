@@ -1163,7 +1163,7 @@ function MemberBoard({ uid, selfId, canManageMembers }: {
                   onUpdated={(targetId, value) => {
                     setDetail((current) => current?.user.id === targetId ? { ...current, user: { ...current.user, isTestAccount: value } } : current);
                     setMembers((current) => current.map((member) => member.id === targetId ? { ...member, isTestAccount: value } : member));
-                    showToast("계정 구분을 저장했습니다.");
+                    showToast("계정 구분을 저장했어요.");
                   }} />
               </div>
             </section>
@@ -1309,11 +1309,11 @@ function TestAccountEditor({ actorId, targetId, targetName, value, canManage, on
       );
       if (!activeRef.current) return;
       if (!result.ok || result.id !== targetId || result.isTestAccount !== !value) {
-        throw new Error(bi("저장 결과를 확인하지 못했습니다. 회원 상세 정보를 다시 열어 주세요.", "Unable to confirm the saved result. Reopen the member details."));
+        throw new Error(bi("저장 결과를 확인하지 못했어요. 회원 상세 정보를 다시 열어 주세요.", "Unable to confirm the saved result. Reopen the member details."));
       }
       onUpdated(targetId, result.isTestAccount);
     } catch (failure) {
-      if (activeRef.current) setError(failure instanceof Error ? failure.message : bi("계정 구분을 저장하지 못했습니다.", "Unable to save the account classification."));
+      if (activeRef.current) setError(failure instanceof Error ? failure.message : bi("계정 구분을 저장하지 못했어요.", "Unable to save the account classification."));
     } finally {
       pendingRef.current = false;
       if (activeRef.current) setBusy(false);
@@ -1322,7 +1322,7 @@ function TestAccountEditor({ actorId, targetId, targetName, value, canManage, on
   return <section aria-label={bi("내부 테스트 계정 관리", "Internal test account management")} className="space-y-3 rounded-2xl border border-line bg-canvas/40 p-4">
     <h3 className="font-semibold text-fg">{bi("내부 품질 검증 계정", "Internal QA account")}</h3>
     <AdminMemberTestAccountBadge value={value} />
-    <p className="text-xs leading-relaxed text-fg-3">{bi("이 구분은 관리자 화면에서만 표시됩니다. 공개 프로필과 닉네임, 권한은 바뀌지 않습니다. 테스트 글·댓글은 검증 후 정리하세요.", "This classification is visible only in admin views. Public profiles, names and permissions stay unchanged. Clean up test posts and comments after verification.")}</p>
+    <p className="text-xs leading-relaxed text-fg-3">{bi("이 구분은 관리자 화면에서만 표시돼요. 공개 프로필과 닉네임, 권한은 바뀌지 않아요. 테스트 글·댓글은 검증 후 정리하세요.", "This classification is visible only in admin views. Public profiles, names and permissions stay unchanged. Clean up test posts and comments after verification.")}</p>
     {!available && <p role="status" className="text-xs text-fg-3">{bi("API 배포·마이그레이션 상태를 확인한 뒤 상세 정보를 다시 열어 주세요.", "Check the API deployment and migration, then reopen the member details.")}</p>}
     {canManage && available && <form onSubmit={(event) => { event.preventDefault(); void save(); }} className="space-y-3">
       <label className="block text-sm text-fg-2">{bi("변경 사유", "Reason for change")}
@@ -1331,13 +1331,13 @@ function TestAccountEditor({ actorId, targetId, targetName, value, canManage, on
       </label>
       <label className="flex min-h-11 items-center gap-2 text-xs text-fg-2">
         <input type="checkbox" checked={confirmed} disabled={busy} onChange={(event) => setConfirmed(event.target.checked)} />
-        {formatI18nTemplate(bi("{name} 회원을 {kind} 계정으로 구분하고 변경 사유를 감사 기록에 남깁니다.", "Classify {name} as a {kind} account and record the reason in the audit log."), { name: targetName, kind: value ? bi("일반", "regular") : bi("테스트", "test") })}
+        {formatI18nTemplate(bi("{name} 회원을 {kind} 계정으로 구분하고 변경 사유를 감사 기록에 남겨요.", "Classify {name} as a {kind} account and record the reason in the audit log."), { name: targetName, kind: value ? bi("일반", "regular") : bi("테스트", "test") })}
       </label>
       <button type="submit" disabled={busy || !confirmed || !reason.trim()} className="min-h-11 rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent disabled:opacity-50">
         {busy ? bi("계정 구분 저장 중...", "Saving classification...") : value ? bi("일반 계정으로 변경", "Mark as regular account") : bi("테스트 계정으로 지정", "Mark as test account")}
       </button>
     </form>}
-    {!canManage && <p className="text-xs text-fg-3">{bi("계정 구분 변경은 관리자만 실행할 수 있습니다.", "Only administrators can change this classification.")}</p>}
+    {!canManage && <p className="text-xs text-fg-3">{bi("계정 구분 변경은 관리자만 실행할 수 있어요.", "Only administrators can change this classification.")}</p>}
     {error && <p role="alert" className="text-sm text-bad">{error}</p>}
   </section>;
 }

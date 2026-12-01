@@ -442,7 +442,7 @@ function getFallbackTarotInterpretation(card: TarotCard, character: FortuneChara
         `가온: "망설임이 칼날을 흔든다. 오늘은 중심을 굳건히 잡고 눈앞의 수련에만 집중하라."`;
     default:
       return `[1컷 - 에이전트가 카드를 펼친다]\n` +
-        `에이전트: "당신이 뽑은 카드는 ${card.name}(${directionStr}). '${card.keywords[0]}'의 에너지가 흐릅니다."\n\n` +
+        `에이전트: "뽑으신 카드는 ${card.name}(${directionStr}). '${card.keywords[0]}'의 에너지가 흘러요."\n\n` +
         `[2컷 - 차분히 조언하는 에이전트]\n` +
         `에이전트: "오늘은 차분하고 지혜로운 선택을 하세요."`;
   }
@@ -514,7 +514,7 @@ function getFallbackSajuInterpretation(saju: SajuResult, character: FortuneChara
         `가온: "타고난 날을 갈되, 부족한 결은 채워라. 그래야 검도 사람도 부러지지 않는다."`;
     default:
       return `[1컷 - 에이전트가 사주를 풀이한다]\n` +
-        `에이전트: "일간 ${dm}, 일주 ${dayPillar}. ${analysis.strength} 사주이고 ${analysis.dominantTenGod} 기운이 두드러집니다."\n\n` +
+        `에이전트: "일간 ${dm}, 일주 ${dayPillar}. ${analysis.strength} 사주이고 ${analysis.dominantTenGod} 기운이 두드러져요."\n\n` +
         `[2컷 - 십성 분포를 설명하는 에이전트]\n` +
         `에이전트: "비겁 ${tg.비겁}·식상 ${tg.식상}·재성 ${tg.재성}·관성 ${tg.관성}·인성 ${tg.인성}. ${useStr}."`;
   }
@@ -577,7 +577,7 @@ function getFallbackTodayInterpretation(data: TodayFortuneResult, character: For
           `가온: "'${data.time}'에 네 수련이 빛을 발한다. 숫자는 '${data.luckyNumber}'. 흔들리지 말고 단단하게 나아가라."`;
       default:
         return `[1컷 - 에이전트가 오늘의 운세를 풀이한다]\n` +
-          `에이전트: "오늘 운세 지수는 ${data.score}%, 행운의 컬러는 '${data.color}', 방향은 '${data.direction}'입니다."\n\n` +
+          `에이전트: "오늘 운세 지수는 ${data.score}%, 행운의 컬러는 '${data.color}', 방향은 '${data.direction}'이에요."\n\n` +
           `[2컷 - 따뜻하게 인사하는 에이전트]\n` +
           `에이전트: "행운의 시간대 '${data.time}', 숫자 '${data.luckyNumber}'과 함께 편안한 하루 보내세요."`;
     }
@@ -603,7 +603,7 @@ function getFallbackCompatibilityInterpretation(score: number, character: Fortun
           `[2컷 - 장난스레 아라 머리맡으로 뛰어내리는 도깨비 단우]\n` +
           `단우: "어디 어디? 우와, 궁합 지수가 ${score}%나 되네! 이 정도면 방망이 뚝딱 안 해도 알아서 달달하게 잘 놀겠구먼!"\n\n` +
           `[3컷 - 차분히 찻잔을 내려놓는 아라]\n` +
-          `아라: "맞아요, 단우 씨. 서로 부족한 기운을 채워주며 한 편의 예쁜 성장 웹툰 같은 관계를 이어갈 수 있는 좋은 궁합이랍니다."`;
+          `아라: "맞아요, 단우 씨. 서로 부족한 기운을 채워주며 한 편의 예쁜 성장 웹툰 같은 관계를 이어갈 수 있는 좋은 궁합이에요."`;
       case "danwoo":
         return `[1컷 - 도깨비 방망이를 어깨에 얹고 흐뭇하게 웃는 단우]\n` +
           `단우: "으하하! 너희 둘의 오행 기운을 냄비에 넣고 끓여봤는데 상성이 아주 펄펄 끓는다! 궁합 지수는 ${score}%!"\n\n` +
@@ -615,7 +615,7 @@ function getFallbackCompatibilityInterpretation(score: number, character: Fortun
         return `[1컷 - 신비로운 보랏빛 점술 테이블 위에 타로 카드를 부채꼴로 펼치는 레오나]\n` +
           `레오나: "두 분의 사주 은하수가 서로를 향해 부드러운 궤도를 그리며 수렴하고 있어요. 조화율은 ${score}%..."\n\n` +
           `[2컷 - 책장을 넘기며 안경을 고쳐 쓰는 사서 아라]\n` +
-          `아라: "도서관 고서에 적힌 조화의 흐름과도 정확히 일치하네요. 상생의 기운이 아주 맑게 흐르고 있습니다."\n\n` +
+          `아라: "도서관 고서에 적힌 조화의 흐름과도 정확히 일치하네요. 상생의 기운이 아주 맑게 흐르고 있어요."\n\n` +
           `[3컷 - 별자리를 가리키며 매혹적으로 웃는 레오나]\n` +
           `레오나: "맞아요. 가끔 은하수의 폭풍이 불더라도 두 분은 별빛처럼 서로를 구원해 줄 운명적인 소울메이트가 될 거예요."`;
       case "gaon":
@@ -627,7 +627,7 @@ function getFallbackCompatibilityInterpretation(score: number, character: Fortun
           `가온: "흥, 시끄러운 점술가 같으니. 하지만... 서로의 검끝이 흔들릴 때 든든한 바람이 되어줄 귀한 인연임은 분명하다. 소중히 다스려라."`;
       default:
         return `[1컷 - 운세를 풀이하는 캐릭터 에이전트]\n` +
-          `에이전트: "두 분의 궁합 지수는 ${score}%입니다. 서로 양보하고 존중한다면 아주 훌륭한 관계를 유지할 수 있습니다."`;
+          `에이전트: "두 분의 궁합 지수는 ${score}%예요. 서로 양보하고 존중하면 아주 좋은 관계를 이어갈 수 있어요."`;
     }
   })();
   return themeIntro + base;
@@ -653,7 +653,7 @@ function getFallbackPrescription(query: string, character: FortuneCharacter): st
         `단우: "활력 뿜뿜한 꿀잼 작품들 골라왔어. 바로 읽어봐, 기분이 확 좋아질걸!"`;
     case "leona":
       return `[1컷 - 레오나가 사연을 별빛에 비춰 가만히 응시한다]\n` +
-        `레오나: "보내주신 별빛의 방황, ‘${query}’을 들여다봅니다."\n` +
+        `레오나: "보내주신 별빛의 방황, ‘${query}’을 들여다봐요."\n` +
         `효과음: 반짝\n\n` +
         `[2컷 - 손끝으로 흔들리는 별을 어루만지는 레오나]\n` +
         `레오나: "궤도가 흔들리는 건, 당신이 성장의 은하수를 지나는 중이기 때문이에요."\n\n` +
@@ -669,7 +669,7 @@ function getFallbackPrescription(query: string, character: FortuneCharacter): st
         `가온: "날선 마음을 다듬고 다시 나아갈 힘을 길러줄 것들을 골라뒀다. 잡념을 비우고 마음의 힘을 길러라."`;
     default:
       return `[1컷 - 에이전트가 당신의 고민을 헤아린다]\n` +
-        `에이전트: "당신의 고민 ‘${query}’에 깊이 공감합니다."\n\n` +
+        `에이전트: "보내 주신 고민 ‘${query}’에 깊이 공감해요."\n\n` +
         `[2컷 - 추천 도서를 건네는 에이전트]\n` +
         `에이전트: "지친 마음을 위로해 줄 작품들과 함께 기분 전환의 시간을 가져보세요."`;
   }

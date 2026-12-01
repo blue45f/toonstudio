@@ -296,7 +296,7 @@ describe("카카오 · 구글 사용자 친화적 한글 오류 분류기", () =
       "google",
     );
     expect(linkRequired.recommendedAction).toBe("link-existing-account");
-    expect(linkRequired.messageKo).toContain("자동 병합하지 않습니다");
+    expect(linkRequired.messageKo).toContain("자동 병합하지 않아요");
 
     const transient = classifyOAuthRecoveryError({ status: 503 }, "google");
     expect(transient.retryable).toBe(true);

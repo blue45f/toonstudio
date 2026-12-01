@@ -16,7 +16,7 @@ describe("CutsFandomCoCreationBar", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "30대+ 서사·직장인" }));
-    expect(screen.getByText(/30대\+ 성인 독자 취향 맞춤/)).toBeTruthy();
+    expect(screen.getByText(/30대 이상 성인 독자 취향에 맞춘/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /숨겨진 조력자 시점 프리퀄 3컷/ }));
     expect(screen.getByText("143명 참여")).toBeTruthy();

@@ -53,7 +53,7 @@ describe("메시지 말풍선", () => {
 
   it("삭제된 메시지는 원문 대신 삭제 안내로 가린다", () => {
     renderBubble({ ...BASE, body: "지워진 원문", deletedAt: "2026-10-02T01:00:00.000Z" });
-    expect(screen.getByText("삭제된 메시지입니다.")).toBeTruthy();
+    expect(screen.getByText("삭제된 메시지예요.")).toBeTruthy();
     expect(screen.queryByText("지워진 원문")).toBeNull();
     // 삭제된 메시지에는 신고 행동을 붙이지 않는다
     expect(screen.queryByRole("button", { name: "메시지 신고" })).toBeNull();

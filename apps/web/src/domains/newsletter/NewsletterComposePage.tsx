@@ -86,21 +86,21 @@ const AUDIENCE_SEGMENT_OPTIONS: readonly {
     id: "all-subscribers",
     ko: "전체 구독 독자 발송",
     en: "All Subscribers",
-    detailKo: "필명을 구독한 모든 활성 독자 이메일 목록에 동시 발송합니다.",
+    detailKo: "필명을 구독한 모든 활성 독자 이메일 목록에 동시 발송해요.",
     detailEn: "Broadcasts to all active reader email addresses subscribed to your pen name.",
   },
   {
     id: "superfan-top10pct",
     ko: "상위 10% 열혈 팬 세그먼트",
     en: "Top 10% Superfans",
-    detailKo: "최근 5회 연속 열람·완독률을 기록한 상위 10% 코어 독자층에 우선 발송합니다.",
+    detailKo: "최근 5회 연속 열람·완독률을 기록한 상위 10% 코어 독자층에 우선 발송해요.",
     detailEn: "Targets the top 10% core readers with 5+ consecutive issue opens and full reads.",
   },
   {
     id: "dormant-30d-winback",
     ko: "30일 미열람 독자 재활성",
     en: "30-Day Dormant Winback",
-    detailKo: "최근 30일간 열람 이력이 없는 휴면 구독자에게 하이라이트 요약본을 보냅니다.",
+    detailKo: "최근 30일간 열람 이력이 없는 휴면 구독자에게 하이라이트 요약본을 보내요.",
     detailEn: "Re-engages subscribers inactive for 30+ days with a curated story highlight digest.",
   },
 ];
@@ -272,7 +272,7 @@ export function NewsletterComposePage() {
                 `Email sent to ${result.record?.recipientCount ?? 0} recipients via Resend.`,
               )
             : t(
-                `발송을 기록했어요. 수신 ${result.record?.recipientCount ?? 0}명 · 실제 이메일은 메일 서비스 연결 후 발송됩니다.`,
+                `발송을 기록했어요. 수신 ${result.record?.recipientCount ?? 0}명 · 실제 이메일은 메일 서비스 연결 후 발송돼요.`,
                 `Send recorded for ${result.record?.recipientCount ?? 0} recipients. Actual email goes out once a mail service is connected.`,
               ),
         });
@@ -330,7 +330,7 @@ export function NewsletterComposePage() {
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-fg-2">
             {t(
-              "새 화가 나오면 구독자에게 이메일 한 통으로 소식을 전하세요. 발송은 주 1회 묶음을 기본으로 안내합니다.",
+              "새 화가 나오면 구독자에게 이메일 한 통으로 소식을 전하세요. 발송은 주 1회 묶음을 기본으로 안내해요.",
               "Tell your subscribers about a new episode with one email. Subscribers are guided to a weekly digest by default.",
             )}
           </p>
@@ -464,7 +464,7 @@ export function NewsletterComposePage() {
             <h2 className="text-base font-semibold text-fg">{t("작가 이름", "Author name")}</h2>
             <p className="mt-1 text-sm text-fg-2">
               {t(
-                "독자가 구독한 작가 이름과 같아야 구독자 수와 발송 대상이 연결됩니다.",
+                "독자가 구독한 작가 이름과 같아야 구독자 수와 발송 대상이 연결돼요.",
                 "Use the same name readers subscribed to, so subscriber counts and recipients line up.",
               )}
             </p>
@@ -527,7 +527,7 @@ export function NewsletterComposePage() {
             {editingSent && (
               <p className="mt-3 text-sm text-fg-2">
                 {t(
-                  "발송이 끝난 글은 수정할 수 없어요. 내용은 아래 미리보기에서 확인할 수 있습니다.",
+                  "발송이 끝난 글은 수정할 수 없어요. 내용은 아래 미리보기에서 확인할 수 있어요.",
                   "Sent newsletters can't be edited. You can review the content in the preview below.",
                 )}
               </p>
@@ -600,11 +600,11 @@ export function NewsletterComposePage() {
                 <span className="text-xs text-fg-3">
                   {resendConfigured
                     ? t(
-                        "Resend 키가 등록돼 있어요. 발송하면 실제 메일이 나갑니다.",
+                        "Resend 키가 등록돼 있어요. 발송하면 실제 메일이 나가요.",
                         "A Resend key is registered. Sending delivers real email.",
                       )
                     : t(
-                        "지금은 로컬 기록 전용이에요. 실제 이메일은 메일 서비스 연결 후 발송됩니다.",
+                        "지금은 로컬 기록 전용이에요. 실제 이메일은 메일 서비스 연결 후 발송돼요.",
                         "Local record only for now. Actual email goes out once a mail service is connected.",
                       )}{" "}
                   <Link to="/settings/api-keys" className="font-medium text-accent hover:underline">
@@ -630,7 +630,7 @@ export function NewsletterComposePage() {
               </p>
               <div className="mt-4 flex flex-col gap-3">
                 {preview.paragraphs.length === 0 ? (
-                  <p className="text-sm text-fg-3">{t("본문이 여기에 표시됩니다.", "The body appears here.")}</p>
+                  <p className="text-sm text-fg-3">{t("본문이 여기에 표시돼요.", "The body appears here.")}</p>
                 ) : (
                   preview.paragraphs.map((paragraph, index) => (
                     <p key={index} className="whitespace-pre-line text-sm leading-relaxed text-fg-2">
@@ -642,7 +642,7 @@ export function NewsletterComposePage() {
               <hr className="my-5 border-line" />
               <p className="text-xs leading-relaxed text-fg-3">
                 {t(
-                  `이 메일은 ${preview.fromName || "작가"} 뉴스레터를 구독해서 받았어요. 더 이상 받고 싶지 않으면 구독 해지(${preview.unsubscribePath})에서 끌 수 있습니다.`,
+                  `이 메일은 ${preview.fromName || "작가"} 뉴스레터를 구독해서 받았어요. 더 이상 받고 싶지 않으면 구독 해지(${preview.unsubscribePath})에서 끌 수 있어요.`,
                   `You received this because you subscribed to this author's newsletter. You can unsubscribe anytime at ${preview.unsubscribePath}.`,
                 )}
               </p>

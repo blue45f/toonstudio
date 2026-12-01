@@ -69,7 +69,7 @@ export function FalKeyConnectCard() {
     setStoredKey("");
     setDraft("");
     setPhase("idle");
-    setMessage("연결을 해제했습니다. 이 탭의 저장된 키를 지웠습니다.");
+    setMessage("연결을 해제했어요. 이 탭의 저장된 키를 지웠어요.");
   }
 
   function connect() {
@@ -79,7 +79,7 @@ export function FalKeyConnectCard() {
       setMessage(
         issue === "empty"
           ? "fal.ai API 키를 입력하세요."
-          : "키가 너무 짧습니다. fal 대시보드에서 복사한 키 전체를 붙여넣으세요.",
+          : "키가 너무 짧아요. fal 대시보드에서 복사한 키 전체를 붙여넣으세요.",
       );
       return;
     }
@@ -127,7 +127,7 @@ export function FalKeyConnectCard() {
 
       <p className="mt-3 text-sm leading-6 text-fg-2">
         fal.ai에서 발급한 내 API 키를 등록하면 스튜디오의 캐릭터 도구에서 참조 이미지로 LoRA를
-        학습하고, 학습된 모델로 생성할 수 있어요. 학습·생성 요금은 본인의 fal 계정에 청구됩니다.{" "}
+        학습하고, 학습된 모델로 생성할 수 있어요. 학습·생성 요금은 본인의 fal 계정에 청구돼요.{" "}
         <a
           href={STUDIO_FAL_API_KEYS_URL}
           target="_blank"
@@ -172,7 +172,7 @@ export function FalKeyConnectCard() {
               />
             </label>
             <p id="fal-key-hint" className="text-[0.7rem] leading-5 text-fg-3">
-              등록만으로는 아무것도 호출하지 않습니다. 키는 학습·생성을 직접 실행할 때만 쓰입니다.
+              등록만으로는 아무것도 호출하지 않아요. 키는 학습·생성을 직접 실행할 때만 쓰여요.
             </p>
           </div>
         )}

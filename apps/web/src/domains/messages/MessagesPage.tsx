@@ -328,7 +328,7 @@ export function MessagesPage() {
   async function blockOtherUser() {
     const target = selectedThread?.otherUser;
     if (!target || busy || selectedThread?.blocked) return;
-    if (!window.confirm(`${target.name} 님을 차단할까요? 이후 새 메시지를 주고받을 수 없습니다.`)) return;
+    if (!window.confirm(`${target.name} 님을 차단할까요? 이후 새 메시지를 주고받을 수 없어요.`)) return;
     setBusy("block");
     try {
       await messagingClient.blockUser(target.id);
@@ -414,7 +414,7 @@ export function MessagesPage() {
           <div className="p-8 text-center sm:p-12">
             <Mail size={36} className="mx-auto text-accent" />
             <h1 className="mt-4 text-2xl font-bold">로그인 후 메시지를 확인할 수 있어요.</h1>
-            <p className="mt-2 text-sm leading-relaxed text-fg-2">로그인하면 작품 피드백과 협업 제안을 안전하게 주고받을 수 있습니다.</p>
+            <p className="mt-2 text-sm leading-relaxed text-fg-2">로그인하면 작품 피드백과 협업 제안을 안전하게 주고받을 수 있어요.</p>
             <button
               type="button"
               onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "messages", mode: "login" })}
@@ -542,8 +542,8 @@ export function MessagesPage() {
 
               {selectedThread.incomingRequest && (
                 <section className="border-b border-line bg-warning-soft/60 px-4 py-4 sm:px-6">
-                  <p className="text-sm font-semibold">{selectedThread.otherUser.name} 님의 메시지 요청입니다.</p>
-                  <p className="mt-1 text-xs text-fg-2">수락한 뒤에만 서로 추가 메시지를 보낼 수 있습니다.</p>
+                  <p className="text-sm font-semibold">{selectedThread.otherUser.name} 님의 메시지 요청이에요.</p>
+                  <p className="mt-1 text-xs text-fg-2">수락한 뒤에만 서로 추가 메시지를 보낼 수 있어요.</p>
                   <div className="mt-3 flex gap-2">
                     <button type="button" onClick={() => void acceptRequest()} disabled={Boolean(busy)} className={buttonClass({ size: "sm", variant: "solid", className: "gap-1.5" })}>
                       <Check size={14} /> 수락
@@ -636,7 +636,7 @@ export function MessagesPage() {
               <h2 id="message-report-title" className="text-lg font-bold">메시지 신고</h2>
               <button type="button" onClick={() => setReportTarget(null)} className="grid size-9 place-items-center rounded-xl hover:bg-raised" aria-label="신고 창 닫기"><X size={17} /></button>
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-fg-2">신고한 메시지와 주변 대화가 운영 검토용 증거로 안전하게 보관됩니다.</p>
+            <p className="mt-2 text-xs leading-relaxed text-fg-2">신고한 메시지와 주변 대화가 운영 검토용 증거로 안전하게 보관돼요.</p>
             <label className="mt-4 block text-sm font-medium">
               신고 사유
               <select value={reportReason} onChange={(event) => setReportReason(event.target.value as MessagingReportReason)} className="mt-2 h-11 w-full rounded-xl border border-line bg-bg px-3 text-sm outline-none focus:border-accent">

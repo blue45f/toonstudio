@@ -9,7 +9,7 @@ import { CafesPage } from "./CafesPage";
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   getApiErrorMessage: vi.fn(async () =>
-    "일부 온라인 기능을 일시적으로 사용할 수 없습니다.",
+    "일부 온라인 기능을 일시적으로 사용할 수 없어요.",
   ),
   state: { userId: null as string | null, sessionToken: null as string | null },
 }));

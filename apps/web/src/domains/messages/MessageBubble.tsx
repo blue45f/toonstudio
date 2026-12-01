@@ -53,7 +53,7 @@ export function MessageBubble({
             message.mine ? "rounded-br-md" : "rounded-bl-md"
           )}
         >
-          삭제된 메시지입니다.
+          삭제된 메시지예요.
         </div>
       </div>
     );

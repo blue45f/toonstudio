@@ -29,7 +29,7 @@ export function FandomCosplayPage() {
       art: GUIDE_ART[1],
       title: bt("개인정보 · 미성년자 보호", "Privacy · minor protection"),
       text: bt(
-        "집·학교 등 정확한 위치와 개인 연락처 노출을 피하고 미성년자가 포함된 콘텐츠는 보호자·행사 규정을 우선합니다.",
+        "집이나 학교처럼 정확한 위치와 개인 연락처는 드러내지 말고, 미성년자가 나오는 콘텐츠는 보호자와 행사 규정을 먼저 따라 주세요.",
         "Keep exact locations and personal contacts private; for content involving minors, guardian and event rules come first.",
       ),
     },
@@ -48,7 +48,7 @@ export function FandomCosplayPage() {
     <CreatorEcosystemLayout
       title={bt("팬덤 · 코스프레 허브", "Fandom · cosplay hub")}
       intro={bt(
-        "기존 팬아트 커뮤니티의 이미지 첨부·댓글·검색·신고 기능을 그대로 활용해 코스프레와 행사 정보를 작품 팬덤 안에서 연결합니다.",
+        "팬아트 커뮤니티의 이미지 첨부, 댓글, 검색, 신고 기능을 그대로 써서 코스프레와 행사 정보를 작품 팬덤 안에서 나눠요.",
         "Uses the existing fan-art community's image, comment, search, and report features to connect cosplay and event info inside each fandom.",
       )}
     >
@@ -63,7 +63,7 @@ export function FandomCosplayPage() {
             </div>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
               {bt(
-                "처음부터 코스프레 유형으로 열립니다. 캐릭터명·작품명·의상 제작·사진가·행사명을 태그로 남기면 검색과 크레딧 관리가 쉬워집니다.",
+                "처음부터 코스프레 유형으로 열려요. 캐릭터명, 작품명, 의상 제작, 사진가, 행사명을 태그로 남기면 검색과 크레딧 관리가 쉬워져요.",
                 "Opens on the cosplay type by default. Tagging character, work, costume maker, photographer, and event names makes search and credits easy.",
               )}
             </p>
@@ -110,7 +110,7 @@ export function FandomCosplayPage() {
           </div>
           <p className="max-w-xl text-sm leading-6 text-fg-2">
             {bt(
-              "코스프레 피드에 올리기 전에 한 번만 읽어 주세요. 서로의 동의와 크레딧이 팬덤을 오래갑니다.",
+              "코스프레 피드에 올리기 전에 한 번만 읽어 주세요. 서로 동의하고 크레딧을 밝혀야 팬덤이 오래가요.",
               "Read once before posting to the cosplay feed — consent and credit keep fandom going.",
             )}
           </p>
@@ -150,7 +150,7 @@ export function FandomCosplayPage() {
             </h2>
             <p className="mt-3 text-sm leading-7 text-fg-2">
               {bt(
-                "행사명·날짜·장소를 태그로 남기면 같은 행사를 찾는 팬이 모입니다. 오프라인 만남 전에는 공개 장소에서 만나고, 일정은 지인에게 공유해 주세요.",
+                "행사명·날짜·장소를 태그로 남기면 같은 행사를 찾는 팬이 모여요. 오프라인 만남 전에는 공개 장소에서 만나고, 일정은 지인에게 공유해 주세요.",
                 "Tag the event name, date, and venue to gather fans heading to the same event. Meet in public places for offline meetups and share your plans with someone you trust.",
               )}
             </p>

@@ -151,7 +151,7 @@ export function HiatusReturnKitPanel({
       </h3>
       <p className="mt-1 text-xs leading-5 text-fg-3">
         {t(
-          "사유와 기간만 넣으면 휴재 공지 초안과 복귀 리캡 초안이 조립돼요. 저장은 항상 초안으로만 되고, 게시는 작가가 결정합니다.",
+          "사유와 기간만 넣으면 휴재 공지 초안과 복귀 리캡 초안이 조립돼요. 저장은 항상 초안으로만 되고, 게시는 작가가 결정해요.",
           "Enter a reason and a period to assemble a hiatus notice draft and a return recap draft. Everything saves as a draft — publishing is your call.",
         )}
       </p>

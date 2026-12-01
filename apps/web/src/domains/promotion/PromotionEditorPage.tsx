@@ -65,7 +65,7 @@ function PromotionEditor({ id, userId }: { id?: string; userId: string }) {
   const [recovery] = useState(() => id ? null : readPromotionDraft(userId));
   const [draft, setDraft] = useState<Draft>(() => recovery?.status === "restored" ? recovery.value.draft : initialPromotionDraft());
   const [tags, setTags] = useState(() => recovery?.status === "restored" ? recovery.value.tags : "");
-  const [draftStatus, setDraftStatus] = useState(() => bt("이 탭에 초안을 자동 임시 저장합니다. 탭을 닫으면 없어질 수 있어요.", "Drafts auto-save in this tab. They may be lost if you close the tab."));
+  const [draftStatus, setDraftStatus] = useState(() => bt("이 탭에 초안을 자동 임시 저장해요. 탭을 닫으면 없어질 수 있어요.", "Drafts auto-save in this tab. They may be lost if you close the tab."));
   const published = useRef(false);
   const [version, setVersion] = useState<number | null>(null), [loading, setLoading] = useState(!!id);
   const [error, setError] = useState(""), [sending, setSending] = useState(false), [coverBusy, setCoverBusy] = useState(false);
@@ -80,7 +80,7 @@ function PromotionEditor({ id, userId }: { id?: string; userId: string }) {
     const save = () => {
       if (published.current || useApp.getState().userId !== userId) return;
       const result = savePromotionDraft(userId, { draft, tags });
-      setDraftStatus(result === "unavailable" ? bt("이 브라우저에서는 임시 저장하지 못했어요. 화면을 닫기 전에 입력 내용을 복사해 주세요.", "Temporary saving isn't available in this browser. Copy your input before closing.") : result === "saved" ? bt("이 탭에 초안 저장됨 · 아직 공개되지 않았어요. 탭을 닫으면 없어질 수 있어요.", "Draft saved in this tab · not published yet. It may be lost if you close the tab.") : bt("이 탭에 초안을 자동 임시 저장합니다. 탭을 닫으면 없어질 수 있어요.", "Drafts auto-save in this tab. They may be lost if you close the tab."));
+      setDraftStatus(result === "unavailable" ? bt("이 브라우저에서는 임시 저장하지 못했어요. 화면을 닫기 전에 입력 내용을 복사해 주세요.", "Temporary saving isn't available in this browser. Copy your input before closing.") : result === "saved" ? bt("이 탭에 초안 저장됨 · 아직 공개되지 않았어요. 탭을 닫으면 없어질 수 있어요.", "Draft saved in this tab · not published yet. It may be lost if you close the tab.") : bt("이 탭에 초안을 자동 임시 저장해요. 탭을 닫으면 없어질 수 있어요.", "Drafts auto-save in this tab. They may be lost if you close the tab."));
     };
     const timer = window.setTimeout(save, 300);
     window.addEventListener("pagehide", save);
@@ -94,7 +94,7 @@ function PromotionEditor({ id, userId }: { id?: string; userId: string }) {
       if (controller.signal.aborted) return;
       if (!data.canManage) throw new Error(bt("작성자만 수정할 수 있어요.", "Only the author can edit."));
       const parsed = validatePromotion(data.post);
-      if (!parsed.value) throw new Error(bt("기존 글을 확인하지 못했어요. 빈 양식으로 덮어쓰지 않습니다.", "Couldn't verify the existing post. It won't be overwritten with an empty form."));
+      if (!parsed.value) throw new Error(bt("기존 글을 확인하지 못했어요. 빈 양식으로 덮어쓰지 않아요.", "Couldn't verify the existing post. It won't be overwritten with an empty form."));
       setDraft({ ...parsed.value, rightsConfirmed: false }); setTags(parsed.value.tags.join(", ")); setVersion(data.post.version);
       setOrigin({ author: data.post.author, createdAt: data.post.createdAt });
     }).catch(async (cause: unknown) => {
@@ -133,7 +133,7 @@ function PromotionEditor({ id, userId }: { id?: string; userId: string }) {
         if (!id) clearPromotionDraft(userId);
         navigate(`/community/promote/${encodeURIComponent(targetId)}`);
       }
-    } catch (cause) { const message = await getApiErrorMessage(cause, bt("등록하지 못했어요. 입력 내용은 유지됩니다.", "Couldn't publish. Your input is kept.")); if (live.current) setError(message); }
+    } catch (cause) { const message = await getApiErrorMessage(cause, bt("등록하지 못했어요. 입력 내용은 유지돼요.", "Couldn't publish. Your input is kept.")); if (live.current) setError(message); }
     finally { busy.current = false; if (live.current) setSending(false); }
   };
   // 미리보기는 보드가 쓰는 카드 컴포넌트에 초안을 게시물 모양으로 넘겨 그린다.
@@ -212,7 +212,7 @@ function PromotionEditor({ id, userId }: { id?: string; userId: string }) {
               <label>{bt("홍보 영상 주소", "Promo video URL")}
                 <input type="url" required={draft.kind === "trailer"} maxLength={1000} value={draft.videoUrl} onChange={(event) => field("videoUrl", event.target.value)} placeholder={bt("YouTube·Shorts 또는 공개 Vimeo 영상 링크", "YouTube · Shorts or public Vimeo link")} />
               </label>
-              <p className="pc-notice">{bt("영상 파일을 직접 저장하지 않고 링크로 연결합니다. YouTube·Vimeo에서 게시 및 임베드 권한을 확인해 주세요. 파일 업로드·영상 변환은 이 화면에서 제공하지 않습니다.", "Videos are linked, not stored. Check publishing and embedding permissions on YouTube · Vimeo. File upload and video conversion aren't offered here.")}</p>
+              <p className="pc-notice">{bt("영상 파일을 직접 저장하지 않고 링크로 연결해요. YouTube·Vimeo에서 게시 및 임베드 권한을 확인해 주세요. 파일 업로드·영상 변환은 이 화면에서 제공하지 않아요.", "Videos are linked, not stored. Check publishing and embedding permissions on YouTube · Vimeo. File upload and video conversion aren't offered here.")}</p>
               <PromotionVideo url={draft.videoUrl} title={draft.seriesTitle || bt("미리보기", "Preview")} />
             </section>
             <section aria-labelledby="pc-form-cover-title">
@@ -228,11 +228,11 @@ function PromotionEditor({ id, userId }: { id?: string; userId: string }) {
               </label>
               <div className="pc-notice">
                 <strong>{bt("공개 전에 확인해 주세요", "Before you publish")}</strong>
-                <p>{bt("본인이 창작했거나 게시 허락을 받은 작품만 소개해 주세요. 무단 복제·성인물·개인정보 노출·도배는 허용하지 않습니다. 최근 24시간 5개, 계정당 총 100개까지 등록할 수 있습니다.", "Only introduce works you created or have permission to share. Plagiarism, adult content, personal data exposure, and flooding are not allowed. Up to 5 posts per 24 hours and 100 per account.")}</p>
+                <p>{bt("본인이 창작했거나 게시 허락을 받은 작품만 소개해 주세요. 무단 복제·성인물·개인정보 노출·도배는 허용하지 않아요. 최근 24시간 5개, 계정당 총 100개까지 등록할 수 있어요.", "Only introduce works you created or have permission to share. Plagiarism, adult content, personal data exposure, and flooding are not allowed. Up to 5 posts per 24 hours and 100 per account.")}</p>
               </div>
               <label className="pc-check">
                 <input type="checkbox" checked={draft.rightsConfirmed} onChange={(event) => field("rightsConfirmed", event.target.checked)} required />
-                <span>{bt("작품·표지·영상·사용 음원의 게시 권한이 있으며, 공개 가능한 콘텐츠임을 확인했습니다.", "I confirm I hold publishing rights for the work, cover, video, and audio, and that the content is safe to publish.")}</span>
+                <span>{bt("작품·표지·영상·사용 음원의 게시 권한이 있으며, 공개 가능한 콘텐츠임을 확인했어요.", "I confirm I hold publishing rights for the work, cover, video, and audio, and that the content is safe to publish.")}</span>
               </label>
               <PromotionReadiness draft={draft} tags={tags} />
               <button className="pc-button pc-primary" type="submit" disabled={sending || coverBusy}>
@@ -244,7 +244,7 @@ function PromotionEditor({ id, userId }: { id?: string; userId: string }) {
         </form>
         <aside hidden={activeScreen !== "preview"} className="pc-preview pc-preview-task" aria-labelledby="pc-preview-title">
           <h2 id="pc-preview-title">{bt("홍보 보드 미리보기", "Promotion board preview")}</h2>
-          <p className="pc-caption">{bt("입력하는 내용이 홍보 보드에 게시될 카드에 바로 반영됩니다. 눌러도 이동하지 않는 미리보기 전용 표시예요.", "Your input appears right away on the card as it will be posted on the promotion board. This preview does not navigate when clicked.")}</p>
+          <p className="pc-caption">{bt("입력하는 내용이 홍보 보드에 게시될 카드에 바로 반영돼요. 눌러도 이동하지 않는 미리보기 전용 표시예요.", "Your input appears right away on the card as it will be posted on the promotion board. This preview does not navigate when clicked.")}</p>
           {hasPreviewContent ? (
             <PromotionCard post={previewPost} interactive={false} />
           ) : (

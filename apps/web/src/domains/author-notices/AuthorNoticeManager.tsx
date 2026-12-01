@@ -121,7 +121,7 @@ export function AuthorNoticeManager({
       }
       setNotice({
         kind: "success",
-        text: t("초안을 저장했어요. 게시하면 독자 페이지에 보입니다.", "Draft saved. Publish it to show it on reader pages."),
+        text: t("초안을 저장했어요. 게시하면 독자 페이지에 보여요.", "Draft saved. Publish it to show it on reader pages."),
       });
     }
     resetForm();
@@ -154,7 +154,7 @@ export function AuthorNoticeManager({
       text:
         next === "published"
           ? t("공지를 게시했어요.", "Notice published.")
-          : t("게시 취소했어요. 초안으로 돌아갔습니다.", "Notice unpublished and back to draft."),
+          : t("게시 취소했어요. 초안으로 돌아갔어요.", "Notice unpublished and back to draft."),
     });
   };
 

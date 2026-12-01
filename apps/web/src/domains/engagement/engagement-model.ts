@@ -373,7 +373,7 @@ export function hiatusResumeNotificationForTitle(
     scheduledTitleName: title.title,
     category: "release",
     title: `${title.title} 휴재 복귀 · 연재가 재개됐어요`,
-    body: "휴재 대기 중이던 작품의 연재 상태가 연재중으로 바뀌었습니다. 최신 회차를 제공 플랫폼에서 확인해 보세요.",
+    body: "휴재 대기 중이던 작품의 연재 상태가 연재중으로 바뀌었어요. 최신 회차를 제공 플랫폼에서 확인해 보세요.",
     href: `/title/${encodeURIComponent(title.slug)}`,
     createdAt: Number.isFinite(parsed.getTime()) ? parsed.toISOString() : new Date().toISOString(),
     readAt: null,
@@ -507,7 +507,7 @@ export function assessGrowthExperiment(
       state: "collecting",
       leaderId: null,
       confidence: null,
-      reason: `각 변형에 최소 ${experiment.minimumSample.toLocaleString("ko-KR")}회 노출이 필요합니다.`,
+      reason: `각 변형에 최소 ${experiment.minimumSample.toLocaleString("ko-KR")}회 노출이 필요해요.`,
       results,
     };
   }
@@ -529,7 +529,7 @@ export function assessGrowthExperiment(
       state: "inconclusive",
       leaderId: null,
       confidence,
-      reason: "표본은 채웠지만 95% 신뢰 수준에서 차이를 확인하지 못했습니다.",
+      reason: "표본은 채웠지만 95% 신뢰 수준에서 차이를 확인하지 못했어요.",
       results,
     };
   }
@@ -538,7 +538,7 @@ export function assessGrowthExperiment(
     state: "directional",
     leaderId: leader.variantId,
     confidence,
-    reason: "현재 표본에서 방향성 있는 차이가 확인됐습니다. 최종안은 사람이 맥락과 품질을 함께 검토해 선택해야 합니다.",
+    reason: "현재 표본에서 방향성 있는 차이가 확인됐어요. 최종안은 사람이 맥락과 품질을 함께 검토해 선택해야 해요.",
     results,
   };
 }

@@ -19,10 +19,10 @@ export default function FourPanel() {
   const updatePanel = (patch: Partial<ComicPanel>) => change({ ...board, panels: board.panels.map((panel) => panel.id === active.id ? { ...panel, ...patch } : panel) });
   const ready = board.panels.every((p) => p.strokes.some((s) => !s.erase) || p.caption.trim());
   return <div className="play-lab-content">
-    <div className="play-exercise-heading"><div><span className="play-eyebrow">FOUR-PANEL STUDIO · THINK IN SCENES</span><h2>머릿속 이야기를, 네 개의 컷으로.</h2><p>컷을 선택해 스케치와 대사를 넣으세요. 드래그 또는 이동 버튼으로 순서를 바꿀 수 있습니다.</p></div></div>
+    <div className="play-exercise-heading"><div><span className="play-eyebrow">FOUR-PANEL STUDIO · THINK IN SCENES</span><h2>머릿속 이야기를, 네 개의 컷으로.</h2><p>컷을 선택해 스케치와 대사를 넣으세요. 드래그 또는 이동 버튼으로 순서를 바꿀 수 있어요.</p></div></div>
     <div className="play-actions" aria-label="콘티 시작 템플릿">{BOARD_PRESETS.map((preset, index) => <button type="button" className="play-chip" key={preset.name} onClick={() => {
-      if (!window.confirm("새 템플릿으로 바꾸면 현재 제목·그림·대사가 교체됩니다. 중요한 콘티를 먼저 JSON 파일로 저장하셨나요?")) return;
-      const next = createBoard(index); change(next); setActiveId(next.panels[0].id); setMessage("새로운 콘티 템플릿을 적용했습니다.");
+      if (!window.confirm("새 템플릿으로 바꾸면 현재 제목·그림·대사가 교체돼요. 중요한 콘티를 먼저 JSON 파일로 저장하셨나요?")) return;
+      const next = createBoard(index); change(next); setActiveId(next.panels[0].id); setMessage("새로운 콘티 템플릿을 적용했어요.");
     }}>{preset.name}</button>)}</div>
     <label className="play-field"><span>작품 제목</span><input value={board.title} maxLength={80} onChange={(event) => change({ ...board, title: event.target.value })} /></label>
     <div className="play-board-grid">{board.panels.map((panel, index) => <article className="play-panel-card" key={panel.id} data-active={panel.id === active.id} draggable onDragStart={(event) => { event.dataTransfer.setData("text/plain", panel.id); event.dataTransfer.effectAllowed = "move"; }} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); const from = board.panels.findIndex((p) => p.id === event.dataTransfer.getData("text/plain")); change(movePanel(board, from, index)); }}>
@@ -42,14 +42,14 @@ export default function FourPanel() {
           const parsed: unknown = JSON.parse(await file.text());
           if (!validBoard(parsed)) throw new Error(playStatusText("play.status.fourPanel.unsupportedFile", "지원하지 않는 콘티 파일이에요. 현재 작업은 변경하지 않았어요."));
           if (!window.confirm("현재 콘티를 파일의 내용으로 교체할까요? 현재 작업을 먼저 저장해 주세요.")) return;
-          change(parsed); setActiveId(parsed.panels[0].id); setMessage("콘티를 복원했습니다.");
+          change(parsed); setActiveId(parsed.panels[0].id); setMessage("콘티를 복원했어요.");
         } catch (error) { setMessage(error instanceof Error ? error.message : playStatusText("play.status.fourPanel.openFailed", "파일을 열지 못했어요. 현재 작업은 유지돼요.")); }
       }} /></label>
-      <button className="play-button primary" type="button" disabled={!ready || completed} onClick={() => { setCompleted(true); setMessage(recordResult({ id: runId, game: "four-panel", label: board.title || "4컷 콘티" }) ? "네 컷 완성! 내 창작 기록에 남겼습니다." : "콘티를 완성했습니다. 기록 저장이 차단되어 있으니 파일로 보관해 주세요."); }}>4컷 완성</button>
+      <button className="play-button primary" type="button" disabled={!ready || completed} onClick={() => { setCompleted(true); setMessage(recordResult({ id: runId, game: "four-panel", label: board.title || "4컷 콘티" }) ? "네 컷 완성! 내 창작 기록에 남겼어요." : "콘티를 완성했어요. 기록 저장이 차단되어 있으니 파일로 보관해 주세요."); }}>4컷 완성</button>
       <SharePageButton path="/play?game=four-panel" text="4컷 콘티 — 머릿속 이야기를 네 개의 컷으로" />
     </div>
     <ExportDrawing svg={boardSvg(board)} name="toonstudio-storyboard" width={1280} height={1220} />
-    <p className="play-note">네 컷 모두에 그림 또는 대사를 넣으면 완성 기록을 남길 수 있어요. 긴 연출 메모는 이미지에서 줄여 표시하며 JSON·텍스트에는 전체를 보관합니다.</p>
+    <p className="play-note">네 컷 모두에 그림 또는 대사를 넣으면 완성 기록을 남길 수 있어요. 긴 연출 메모는 이미지에서 줄여 표시하며 JSON·텍스트에는 전체를 보관해요.</p>
     <p className="play-feedback" role="status">{message}</p><DraftNotice saved={saved} /><StudioBridge />
   </div>;
 }

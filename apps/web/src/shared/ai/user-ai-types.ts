@@ -270,7 +270,7 @@ function normalizeApiKeys(source: Record<string, unknown>): UserAiApiKeyProfile[
     };
   });
   if (new Set(result.map((item) => item.id)).size !== result.length) {
-    throw new Error("중복된 API 키 프로필 ID입니다.");
+    throw new Error("중복된 API 키 프로필 ID가 있어요.");
   }
   if (!result.some((item) => item.enabled)) throw new Error("활성 API 키가 하나 이상 필요해요.");
   return result;
@@ -308,7 +308,7 @@ function normalizeModels(source: Record<string, unknown>): UserAiModelProfile[] 
     };
   });
   if (new Set(result.map((item) => item.id)).size !== result.length) {
-    throw new Error("중복된 AI 모델 프로필 ID입니다.");
+    throw new Error("중복된 AI 모델 프로필 ID가 있어요.");
   }
   if (!result.some((item) => item.enabled)) throw new Error("활성 AI 모델이 하나 이상 필요해요.");
   return result;
@@ -493,7 +493,7 @@ export function normalizeUserAiConfiguration(value: unknown): UserAiConfiguratio
     };
   });
   if (new Set(connections.map((item) => item.id)).size !== connections.length) {
-    throw new Error("중복된 AI 연결 ID입니다.");
+    throw new Error("중복된 AI 연결 ID가 있어요.");
   }
   const sourceAssignments = raw.assignments as Record<string, unknown>;
   const assignments = { ...EMPTY_ASSIGNMENTS } as Record<UserAiCapability, string | null>;

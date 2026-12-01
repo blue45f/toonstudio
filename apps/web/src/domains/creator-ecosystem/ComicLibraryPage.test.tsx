@@ -53,7 +53,7 @@ afterEach(cleanup);
 describe("만화 라이브러리 페이지", () => {
   it("게스트에게는 로그인 후 저장할 수 있다고 안내한다", () => {
     renderPage();
-    expect(screen.getByText("내 책장 저장은 로그인 후 사용할 수 있습니다.")).toBeTruthy();
+    expect(screen.getByText("내 책장 저장은 로그인 후 사용할 수 있어요.")).toBeTruthy();
     expect(mocks.apiGet).not.toHaveBeenCalled();
   });
 

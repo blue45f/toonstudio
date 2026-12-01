@@ -107,7 +107,7 @@ function PromotionPost({ id, userId }: { id: string; userId: string | null }) {
   const publicMetaTitle = shareable ? shareTitle : bt("작가 홍보", "Creator spotlight");
   const publicMetaDescription = shareable
     ? shareDescription
-    : bt("웹툰 신작과 창작자의 작업 이야기를 소개하는 공간입니다.", "A place introducing new webtoons and creators' stories.");
+    : bt("웹툰 신작과 창작자의 작업 이야기를 소개하는 공간이에요.", "A place introducing new webtoons and creators' stories.");
 
   useDocumentTitle(post ? `${post.title} · ${bt("작가 홍보", "Creator spotlight")}` : bt("작가 홍보 · ToonStudio", "Creator spotlight · ToonStudio"));
   useMetaDescription(post ? publicMetaDescription : null);
@@ -175,7 +175,7 @@ function PromotionPost({ id, userId }: { id: string; userId: string | null }) {
     } catch (cause) {
       const message = await getApiErrorMessage(
         cause,
-        bt("요청을 처리하지 못했어요. 작성 내용은 유지됩니다.", "Couldn't process the request. Your input is kept."),
+        bt("요청을 처리하지 못했어요. 작성 내용은 유지돼요.", "Couldn't process the request. Your input is kept."),
       );
       if (live.current) setError(message);
     } finally {
@@ -234,9 +234,9 @@ function PromotionPost({ id, userId }: { id: string; userId: string | null }) {
             {post.hidden || post.archived ? (
               <p className="pc-notice">
                 {post.hidden
-                  ? bt("운영자에 의해 비공개 처리된 게시물입니다.", "This post was hidden by moderators.")
-                  : bt("작성자가 보관한 게시물입니다.", "This post was archived by the author.")}{" "}
-                {bt("공개 목록에는 나타나지 않습니다.", "It doesn't appear in public lists.")}</p>
+                  ? bt("운영자에 의해 비공개 처리된 게시물이에요.", "This post was hidden by moderators.")
+                  : bt("작성자가 보관한 게시물이에요.", "This post was archived by the author.")}{" "}
+                {bt("공개 목록에는 나타나지 않아요.", "It doesn't appear in public lists.")}</p>
             ) : null}
             {post.contentWarning ? (
               <p className="pc-notice"><strong>{bt("콘텐츠 안내", "Content notes")}</strong> · {post.contentWarning}</p>
@@ -323,7 +323,7 @@ function PromotionPost({ id, userId }: { id: string; userId: string | null }) {
                   onClick={() => void mutate(
                     () => promotionClient.archive(id, !post.archived, post.version),
                     post.archived
-                      ? bt("공개 목록에 복원했어요. 운영 비공개 상태는 유지됩니다.", "Restored to public lists. Moderator-hidden status is kept.")
+                      ? bt("공개 목록에 복원했어요. 운영 비공개 상태는 유지돼요.", "Restored to public lists. Moderator-hidden status is kept.")
                       : bt("게시물을 보관했어요.", "Archived the post."),
                   )}
                 >
@@ -361,7 +361,7 @@ function PromotionPost({ id, userId }: { id: string; userId: string | null }) {
             maxLength={1000}
             maxDepth={4}
             title={bt("응원·피드백", "Cheers · feedback")}
-            description={bt("작품에 대한 구체적인 피드백과 따뜻한 응원을 나누고, 댓글에도 답해 보세요.", "Share specific feedback and warm support, and reply to comments.")}
+            description={bt("작품 피드백과 따뜻한 응원을 구체적으로 나누고, 댓글에도 답해 보세요.", "Share specific feedback and warm support, and reply to comments.")}
             placeholder={bt("좋았던 장면이나 궁금한 이야기를 나눠 주세요.", "Tell us about a favorite scene or something you're curious about.")}
             draftStorageKey={`promotion-comment-drafts:${id}:${userId ?? "guest"}`}
             className="pc-comments"
@@ -382,7 +382,7 @@ function PromotionPost({ id, userId }: { id: string; userId: string | null }) {
                   event.preventDefault();
                   void mutate(
                     () => promotionClient.report(id, reason),
-                    bt("신고를 접수했어요. 운영자가 검토합니다.", "Report received. Moderators will review it."),
+                    bt("신고를 접수했어요. 운영자가 검토해요.", "Report received. Moderators will review it."),
                     () => setReason(""),
                   );
                 }}
@@ -395,7 +395,7 @@ function PromotionPost({ id, userId }: { id: string; userId: string | null }) {
                     value={reason}
                     onChange={(event) => setReason(event.target.value)}
                     rows={4}
-                    placeholder={bt("구체적인 사유와 확인할 수 있는 출처를 적어 주세요. 신고 내용은 공개 댓글에 표시되지 않습니다.", "Describe the reason with verifiable sources. Reports don't appear in public comments.")}
+                    placeholder={bt("구체적인 사유와 확인할 수 있는 출처를 적어 주세요. 신고 내용은 공개 댓글에 표시되지 않아요.", "Describe the reason with verifiable sources. Reports don't appear in public comments.")}
                   />
                 </label>
                 <button className="pc-button" disabled={busy || loading} type="submit">{bt("신고 보내기", "Send report")}</button>

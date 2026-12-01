@@ -35,7 +35,7 @@ const family = (route: string) => (pathname: string) => pathname === route || pa
 
 const PURPOSE_DEFAULTS: Record<SiteRoutePurpose, Omit<SiteRouteUxContract, "canonicalPath">> = {
   create: {
-    pagePurpose: text("작품을 직접 만들고 편집합니다.", "Create and edit the work directly."),
+    pagePurpose: text("작품을 직접 만들고 편집해요.", "Create and edit the work directly."),
     primaryAction: text("작업 시작", "Start creating"),
     contextLevel: "global",
     mobilePolicy: "full",
@@ -44,7 +44,7 @@ const PURPOSE_DEFAULTS: Record<SiteRoutePurpose, Omit<SiteRouteUxContract, "cano
     audiences: ["solo-creator", "team", "specialist"],
   },
   discover: {
-    pagePurpose: text("작품·소재·정보를 찾아 다음 작업에 활용합니다.", "Find stories, assets and insight for the next task."),
+    pagePurpose: text("작품과 소재, 정보를 찾아 다음 작업에 써요.", "Find stories, assets and insight for the next task."),
     primaryAction: text("찾아보기", "Explore"),
     contextLevel: "global",
     mobilePolicy: "full",
@@ -53,7 +53,7 @@ const PURPOSE_DEFAULTS: Record<SiteRoutePurpose, Omit<SiteRouteUxContract, "cano
     audiences: ["solo-creator", "team", "reader"],
   },
   learn: {
-    pagePurpose: text("현재 제작 단계에 필요한 사용법을 확인합니다.", "Learn what you need for the current production step."),
+    pagePurpose: text("현재 제작 단계에 필요한 사용법을 확인해요.", "Learn what you need for the current production step."),
     primaryAction: text("가이드 보기", "Open guide"),
     contextLevel: "global",
     mobilePolicy: "full",
@@ -62,7 +62,7 @@ const PURPOSE_DEFAULTS: Record<SiteRoutePurpose, Omit<SiteRouteUxContract, "cano
     audiences: ["solo-creator", "team", "specialist"],
   },
   connect: {
-    pagePurpose: text("함께 만들 사람과 의견을 연결합니다.", "Connect the people and feedback needed to finish the work."),
+    pagePurpose: text("함께 만들 사람과 의견을 연결해요.", "Connect the people and feedback needed to finish the work."),
     primaryAction: text("함께하기", "Collaborate"),
     contextLevel: "global",
     mobilePolicy: "full",
@@ -71,7 +71,7 @@ const PURPOSE_DEFAULTS: Record<SiteRoutePurpose, Omit<SiteRouteUxContract, "cano
     audiences: ["solo-creator", "team", "specialist", "reviewer"],
   },
   manage: {
-    pagePurpose: text("작품·회차·파일과 제작 진행을 한곳에서 관리합니다.", "Manage the work, episodes, files and production progress in one place."),
+    pagePurpose: text("작품과 회차, 파일, 제작 진행 상황을 한곳에서 관리해요.", "Manage the work, episodes, files and production progress in one place."),
     primaryAction: text("다음 작업 열기", "Open next task"),
     contextLevel: "project",
     mobilePolicy: "review",
@@ -80,7 +80,7 @@ const PURPOSE_DEFAULTS: Record<SiteRoutePurpose, Omit<SiteRouteUxContract, "cano
     audiences: ["solo-creator", "team", "specialist"],
   },
   trust: {
-    pagePurpose: text("서비스의 정책·지원 범위와 안전 기준을 확인합니다.", "Review service policies, support scope and safety standards."),
+    pagePurpose: text("서비스의 정책·지원 범위와 안전 기준을 확인해요.", "Review service policies, support scope and safety standards."),
     primaryAction: null,
     contextLevel: "global",
     mobilePolicy: "full",
@@ -93,7 +93,7 @@ const PURPOSE_DEFAULTS: Record<SiteRoutePurpose, Omit<SiteRouteUxContract, "cano
 export const SITE_ROUTE_UX_OVERRIDES: readonly SiteRouteUxOverride[] = [
   {
     matches: exact("/offline"),
-    pagePurpose: text("연결 상태와 기기에 보관된 콘텐츠를 확인합니다.", "Check the connection status and content stored on this device."),
+    pagePurpose: text("연결 상태와 기기에 보관된 콘텐츠를 확인해요.", "Check the connection status and content stored on this device."),
     primaryAction: text("연결·기기 작업 확인", "Check connection and on-device work"),
     contextLevel: "global",
     mobilePolicy: "full",
@@ -103,7 +103,7 @@ export const SITE_ROUTE_UX_OVERRIDES: readonly SiteRouteUxOverride[] = [
   },
   {
     matches: exact("/"),
-    pagePurpose: text("기획부터 연재까지 웹툰 제작의 전체 흐름을 이해하고 시작합니다.", "Understand and start the complete webtoon workflow from planning to publishing."),
+    pagePurpose: text("기획부터 연재까지 웹툰 제작의 전체 흐름을 이해하고 시작해요.", "Understand and start the complete webtoon workflow from planning to publishing."),
     primaryAction: text("새 작품 시작", "Start a new work"),
     contextLevel: "global",
     mobilePolicy: "full",
@@ -113,7 +113,7 @@ export const SITE_ROUTE_UX_OVERRIDES: readonly SiteRouteUxOverride[] = [
   },
   {
     matches: family("/production/projects"),
-    pagePurpose: text("회차·역할·일정·작업물·검토 상태를 하나의 제작 흐름으로 운영합니다.", "Run episodes, roles, schedules, deliverables and review as one production flow."),
+    pagePurpose: text("회차, 역할, 일정, 작업물, 검토 상태를 한 제작 흐름으로 관리해요.", "Run episodes, roles, schedules, deliverables and review as one production flow."),
     primaryAction: text("다음 작업 시작", "Start next task"),
     contextLevel: "project",
     mobilePolicy: "review",
@@ -123,7 +123,7 @@ export const SITE_ROUTE_UX_OVERRIDES: readonly SiteRouteUxOverride[] = [
   },
   {
     matches: exact("/production"),
-    pagePurpose: text("기획·작화·협업·검수·연재 준비를 작품별로 이어갑니다.", "Connect planning, art, collaboration, review and publishing for each work."),
+    pagePurpose: text("기획부터 작화, 협업, 검수, 연재 준비까지 작품별로 이어가요.", "Connect planning, art, collaboration, review and publishing for each work."),
     primaryAction: text("제작 프로젝트 열기", "Open a production project"),
     contextLevel: "global",
     mobilePolicy: "full",
@@ -133,7 +133,7 @@ export const SITE_ROUTE_UX_OVERRIDES: readonly SiteRouteUxOverride[] = [
   },
   {
     matches: exact("/story-lab"),
-    pagePurpose: text("작품 설정·캐릭터·시즌·회차와 대본을 제작 기준으로 정리합니다.", "Shape the world, characters, seasons, episodes and scripts as production-ready source material."),
+    pagePurpose: text("작품 설정과 캐릭터, 시즌, 회차, 대본을 제작 기준으로 정리해요.", "Shape the world, characters, seasons, episodes and scripts as production-ready source material."),
     primaryAction: text("첫 회차 구성", "Build the first episode"),
     contextLevel: "project",
     mobilePolicy: "full",
@@ -143,7 +143,7 @@ export const SITE_ROUTE_UX_OVERRIDES: readonly SiteRouteUxOverride[] = [
   },
   {
     matches: exact("/studio/new"),
-    pagePurpose: text("현재 가진 아이디어·대본·원고에서 새 작품을 시작합니다.", "Start a new work from the idea, script or files you already have."),
+    pagePurpose: text("지금 가진 아이디어나 대본, 원고로 새 작품을 시작해요.", "Start a new work from the idea, script or files you already have."),
     primaryAction: text("작품 만들기", "Create work"),
     contextLevel: "global",
     mobilePolicy: "full",
@@ -153,7 +153,7 @@ export const SITE_ROUTE_UX_OVERRIDES: readonly SiteRouteUxOverride[] = [
   },
   {
     matches: exact("/studio/bg3d"),
-    pagePurpose: text("장소·인물·소품을 고르고 구도와 작화 스타일을 정해 현재 컷에 적용합니다.", "Choose places, characters and props, frame the shot, and apply it to the current panel."),
+    pagePurpose: text("장소·인물·소품을 고르고 구도와 작화 스타일을 정해 현재 컷에 적용해요.", "Choose places, characters and props, frame the shot, and apply it to the current panel."),
     primaryAction: text("장면 만들기", "Create a scene"),
     contextLevel: "scene",
     mobilePolicy: "full",
@@ -163,7 +163,7 @@ export const SITE_ROUTE_UX_OVERRIDES: readonly SiteRouteUxOverride[] = [
   },
   {
     matches: family("/studio/assets"),
-    pagePurpose: text("브러시·캐릭터·배경·폰트·오디오와 사용 권리를 함께 관리합니다.", "Manage brushes, characters, backgrounds, fonts, audio and usage rights together."),
+    pagePurpose: text("브러시, 캐릭터, 배경, 폰트, 오디오와 사용 권리를 함께 관리해요.", "Manage brushes, characters, backgrounds, fonts, audio and usage rights together."),
     primaryAction: text("소재 추가", "Add an asset"),
     contextLevel: "project",
     mobilePolicy: "full",
@@ -173,7 +173,7 @@ export const SITE_ROUTE_UX_OVERRIDES: readonly SiteRouteUxOverride[] = [
   },
   {
     matches: exact("/studio/publish"),
-    pagePurpose: text("승인본을 기준으로 규격·권리를 검사하고 게시본을 만듭니다.", "Check format and rights against an approved version and create the release."),
+    pagePurpose: text("승인본을 기준으로 규격·권리를 검사하고 게시본을 만들어요.", "Check format and rights against an approved version and create the release."),
     primaryAction: text("게시 준비 검사", "Run publishing checks"),
     contextLevel: "episode",
     mobilePolicy: "review",
@@ -183,7 +183,7 @@ export const SITE_ROUTE_UX_OVERRIDES: readonly SiteRouteUxOverride[] = [
   },
   {
     matches: family("/studio/p"),
-    pagePurpose: text("현재 작품의 기획·원고·3D·소재·검토와 연재 준비를 이어갑니다.", "Continue planning, art, 3D, assets, review and publishing for the current work."),
+    pagePurpose: text("지금 작품의 기획, 원고, 3D, 소재, 검토, 연재 준비를 이어가요.", "Continue planning, art, 3D, assets, review and publishing for the current work."),
     primaryAction: text("이어서 작업", "Continue working"),
     contextLevel: "project",
     mobilePolicy: "review",
@@ -193,7 +193,7 @@ export const SITE_ROUTE_UX_OVERRIDES: readonly SiteRouteUxOverride[] = [
   },
   {
     matches: exact("/studio"),
-    pagePurpose: text("최근 작품·공유 작업·복구 가능한 초안에서 바로 이어서 작업합니다.", "Continue recent projects, shared work and recoverable drafts."),
+    pagePurpose: text("최근 작품, 공유 작업, 복구할 수 있는 초안에서 바로 이어서 작업해요.", "Continue recent projects, shared work and recoverable drafts."),
     primaryAction: text("이어서 작업", "Continue working"),
     contextLevel: "global",
     mobilePolicy: "full",
@@ -203,7 +203,7 @@ export const SITE_ROUTE_UX_OVERRIDES: readonly SiteRouteUxOverride[] = [
   },
   {
     matches: family("/market"),
-    pagePurpose: text("현재 작품에 바로 사용할 소재를 찾고 권리를 확인합니다.", "Find assets ready for the current work and verify usage rights."),
+    pagePurpose: text("현재 작품에 바로 사용할 소재를 찾고 권리를 확인해요.", "Find assets ready for the current work and verify usage rights."),
     primaryAction: text("소재 찾아보기", "Browse assets"),
     contextLevel: "global",
     mobilePolicy: "full",
@@ -213,7 +213,7 @@ export const SITE_ROUTE_UX_OVERRIDES: readonly SiteRouteUxOverride[] = [
   },
   {
     matches: family("/collaborate"),
-    pagePurpose: text("작업 범위·역할·마감과 완료 기준으로 함께 만들 사람을 연결합니다.", "Connect collaborators through clear scope, roles, deadlines and completion criteria."),
+    pagePurpose: text("작업 범위와 역할, 마감, 완료 기준을 정하고 함께 만들 사람과 연결해요.", "Connect collaborators through clear scope, roles, deadlines and completion criteria."),
     primaryAction: text("협업 시작", "Start collaborating"),
     contextLevel: "global",
     mobilePolicy: "full",
@@ -223,7 +223,7 @@ export const SITE_ROUTE_UX_OVERRIDES: readonly SiteRouteUxOverride[] = [
   },
   {
     matches: family("/learn"),
-    pagePurpose: text("현재 제작 단계와 막힌 문제에서 필요한 사용법을 찾습니다.", "Find guidance from the current production step or the problem blocking you."),
+    pagePurpose: text("현재 제작 단계와 막힌 문제에서 필요한 사용법을 찾아요.", "Find guidance from the current production step or the problem blocking you."),
     primaryAction: text("필요한 도움 찾기", "Find help"),
     contextLevel: "global",
     mobilePolicy: "full",

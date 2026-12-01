@@ -78,17 +78,17 @@ export function diffPricingTransitions(
     const currentLabel = PRICING_LABEL_KO[curr.pricing];
 
     let kind: PricingTransitionKind = "model-change";
-    let summaryKo = `${platformName} 이용 방식이 ${previousLabel}에서 ${currentLabel}로 변경되었습니다.`;
+    let summaryKo = `${platformName}의 이용 조건이 ${previousLabel}에서 ${currentLabel} 방식으로 바뀌었어요.`;
 
     if (curr.pricing === "free") {
       kind = "free-conversion";
-      summaryKo = `${platformName}에서 완전 무료로 전환되었습니다 (모델 기준).`;
+      summaryKo = `${platformName}에서 완전 무료로 전환됐어요 (모델 기준).`;
     } else if (curr.pricing === "wait-free" && prev.pricing === "paid") {
       kind = "wait-free-conversion";
-      summaryKo = `${platformName}에서 기다리면 무료로 전환되었습니다 (모델 기준).`;
+      summaryKo = `${platformName}에서 기다리면 무료로 전환됐어요 (모델 기준).`;
     } else if (curr.pricing === "subscription") {
       kind = "subscription-added";
-      summaryKo = `${platformName} 월정액 구독 대상에 포함되었습니다 (모델 기준).`;
+      summaryKo = `${platformName} 월정액 구독 대상에 포함됐어요 (모델 기준).`;
     }
 
     events.push({
@@ -113,7 +113,7 @@ export function diffPricingTransitions(
       kind: "completed-binge",
       previousLabel: STATUS_LABEL_KO[previous.status],
       currentLabel: STATUS_LABEL_KO.completed,
-      summaryKo: `${STATUS_LABEL_KO[previous.status]}에서 완결로 전환되어 전 회차 정주행이 가능합니다.`,
+      summaryKo: `${STATUS_LABEL_KO[previous.status]}에서 완결로 바뀌어 전 회차를 정주행할 수 있어요.`,
       modelBasedOnly: true,
     });
   }

@@ -334,7 +334,7 @@ describe("creator client revision conflicts", () => {
       nextOffset: null,
     });
 
-    await expect(listSharedAssetCatalog()).rejects.toThrow("카탈로그 응답이 너무 큽니다");
+    await expect(listSharedAssetCatalog()).rejects.toThrow("목록 응답이 너무 커요");
   });
 
   it("검수 큐도 목록 크기 가드를 공유한다", async () => {
@@ -377,7 +377,7 @@ describe("creator client revision conflicts", () => {
     ]);
 
     await expect(listSharedAssetModerationQueue()).rejects.toThrow(
-      "공유 에셋 목록 응답이 안전한 전송 크기를 초과했습니다"
+      "공유 소재 목록 응답이 안전한 전송 크기를 초과했어요"
     );
   });
 });
@@ -438,7 +438,7 @@ describe("creator client revision response contracts", () => {
     const error = await listWorkRevisions("private-work").catch((cause: unknown) => cause);
 
     expect(error).toBeInstanceOf(WorkRevisionResponseContractError);
-    expect(String(error)).toBe("WorkRevisionResponseContractError: 작품 버전 응답 형식이 올바르지 않습니다.");
+    expect(String(error)).toBe("WorkRevisionResponseContractError: 작품 버전 응답 형식이 올바르지 않아요.");
     expect(error).not.toHaveProperty("cause");
     expect(toApiError).not.toHaveBeenCalled();
   });

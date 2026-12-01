@@ -111,18 +111,18 @@ function suspended(reason: string): SiteBgmExperience {
 export function resolveSiteBgmExperience(pathname: string): SiteBgmExperience {
   const path = pathname.split("?")[0]?.split("#")[0] || "/";
   const segments = path.split("/").filter(Boolean);
-  if (hasPrefix(path, ["/studio/assets/audio", "/music"])) return suspended("음악 제작 화면에서는 미리듣기와 겹치지 않도록 사이트 OST를 잠시 멈춥니다.");
-  if (hasPrefix(path, ["/studio/animatic", "/studio/promo", "/studio/spatial", "/studio/live", "/create/promo", "/showcase/promo", "/read/spatial"])) return suspended("오디오가 포함된 제작 도구에서는 사이트 OST를 잠시 멈춥니다.");
-  if (hasPrefix(path, ["/play", "/messages", "/collaboration"])) return suspended("게임·통화·메시지 소리를 방해하지 않도록 사이트 OST를 잠시 멈춥니다.");
+  if (hasPrefix(path, ["/studio/assets/audio", "/music"])) return suspended("음악 제작 화면에서는 미리듣기와 겹치지 않도록 사이트 OST를 잠시 멈춰요.");
+  if (hasPrefix(path, ["/studio/animatic", "/studio/promo", "/studio/spatial", "/studio/live", "/create/promo", "/showcase/promo", "/read/spatial"])) return suspended("오디오가 포함된 제작 도구에서는 사이트 OST를 잠시 멈춰요.");
+  if (hasPrefix(path, ["/play", "/messages", "/collaboration"])) return suspended("게임·통화·메시지 소리를 방해하지 않도록 사이트 OST를 잠시 멈춰요.");
   // 가상 스튜디오는 자체 공간 사운드·근접 음성이 있고, 화면 하단을 이동 조작과 HUD가 사용한다.
   if (hasPrefix(path, ["/studio/space", "/home", "/hub", "/team"]) || /^\/studio\/p\/[^/]+\/space(?:\/|$)/u.test(path)) {
-    return suspended("가상 스튜디오의 공간 사운드·음성 대화와 겹치지 않도록 사이트 OST를 잠시 멈춥니다.");
+    return suspended("가상 스튜디오의 공간 사운드·음성 대화와 겹치지 않도록 사이트 OST를 잠시 멈춰요.");
   }
   // 영상·발표 화면은 자체 음성·자막과 발표 진행이 우선이다.
   if (hasPrefix(path, ["/product-tour", "/brand-film", "/about/technology/videos", "/about/technology/deck"])) {
-    return suspended("영상 재생과 발표 진행을 방해하지 않도록 사이트 OST를 잠시 멈춥니다.");
+    return suspended("영상 재생과 발표 진행을 방해하지 않도록 사이트 OST를 잠시 멈춰요.");
   }
-  if (hasPrefix(path, ["/admin", "/auth", "/login", "/signup", "/account", "/settings", "/my", "/me"])) return suspended("로그인·계정·관리 화면에서는 사이트 OST를 잠시 멈춥니다.");
+  if (hasPrefix(path, ["/admin", "/auth", "/login", "/signup", "/account", "/settings", "/my", "/me"])) return suspended("로그인·계정·관리 화면에서는 사이트 OST를 잠시 멈춰요.");
   if (path === "/") return THEMES.home;
 
   if (segments[0] === "studio" && segments[1] === "p" && segments.length >= 4) {
@@ -347,7 +347,7 @@ export function loadSiteOstManifest(signal?: AbortSignal): Promise<readonly Site
       // 변경 가능한 목록을 재검증해 새로 게시한 곡도 표시한다.
       cache: "no-cache",
     });
-    if (!response.ok) throw new Error("사이트 OST 목록을 불러오지 못했습니다.");
+    if (!response.ok) throw new Error("사이트 OST 목록을 불러오지 못했어요.");
     return parseSiteBgmManifest(await response.json());
   }, signal);
 }

@@ -26,15 +26,15 @@ function TokenList({ values }: { values: readonly string[] }) {
 
 const START_STEPS = [
   {
-    ko: ["무슨 API인가", "공개 카탈로그 조회와 사용자 승인 프로젝트 기능을 REST API로 호출하고, 변경 알림은 서명 Webhook으로, 도구 연결은 MCP로 받습니다."],
+    ko: ["어떤 API인가요", "공개 카탈로그 조회와 사용자 승인 프로젝트 기능을 REST API로 호출하고, 변경 알림은 서명 Webhook으로, 도구 연결은 MCP로 받아요."],
     en: ["What API is it", "Call the public catalog and user-authorized project features over REST, receive change notifications through signed webhooks, and connect tools through MCP."],
   },
   {
-    ko: ["어떤 권한인가", "접근 범위는 OAuth scope가 정합니다. API 키 발급·OAuth 앱 심사·MCP 외부 공개는 운영자 활성화가 필요한 단계라, 그 전까지는 이 계약 공개가 시작점입니다."],
+    ko: ["어떤 권한이 필요한가요", "접근 범위는 OAuth scope가 정해요. API 키 발급·OAuth 앱 심사·MCP 외부 공개는 운영자 활성화가 필요한 단계라, 그 전까지는 이 계약 공개가 시작점이에요."],
     en: ["Which grant applies", "OAuth scopes define the access boundary. API key issuance, OAuth app review and public MCP exposure are operator activation steps, so this published contract is the starting point until then."],
   },
   {
-    ko: ["어디서 시작하나", "첫 요청으로 계약을 불러와 버전을 고정하고, 아래 본문에서 scope·이벤트·액션을 확인하세요. 공급자별 연결 상태는 연동 센터에서 봅니다."],
+    ko: ["어디서 시작하나요", "첫 요청으로 계약을 불러와 버전을 고정하고, 아래 본문에서 scope·이벤트·액션을 확인하세요. 공급자별 연결 상태는 연동 센터에서 봐요."],
     en: ["Where to start", "Load the contract with the first request, pin its version, then check the scopes, events and actions below. Per-provider connection state lives in the integration center."],
   },
 ] as const;
@@ -83,7 +83,7 @@ function DeveloperStartGuide({ ko }: { ko: boolean }) {
             <pre className="overflow-x-auto rounded-xl border border-line bg-canvas p-4 text-xs leading-6 text-fg"><code>GET /api/integrations/developer-manifest</code></pre>
             <p className="mt-3 text-sm leading-6 text-fg-2">
               {ko
-                ? "이 화면이 실제로 호출하는 주소입니다. 응답의 schema·scopes·events·actions·webhook·safety가 아래 본문 그대로 그려집니다."
+                ? "이 화면이 실제로 호출하는 주소예요. 응답의 schema·scopes·events·actions·webhook·safety가 아래 본문 그대로 그려져요."
                 : "This is the exact endpoint this page calls. Its schema, scopes, events, actions, webhook and safety fields are rendered verbatim below."}
             </p>
           </div>
@@ -98,7 +98,7 @@ function DeveloperStartGuide({ ko }: { ko: boolean }) {
       </nav>
       <p className="mt-3 text-xs leading-5 text-fg-3">
         {ko
-          ? "창작 기능에 연결하는 외부 서비스 키는 설정의 API 키 화면에서 관리합니다. 이 페이지의 개발자 계약과는 별개의 키입니다."
+          ? "창작 기능에 연결하는 외부 서비스 키는 설정의 API 키 화면에서 관리해요. 이 페이지의 개발자 계약과는 별개의 키예요."
           : "External service keys connected to creation features are managed on the API key settings screen — separate from the developer contract on this page."}
       </p>
     </section>
@@ -119,21 +119,21 @@ const WEBHOOK_EVENT_OPTIONS: readonly {
     id: "episode-published-hmac",
     ko: "회차 발행 HMAC 서명 웹훅",
     en: "Episode Published HMAC",
-    detailKo: "신규 회차 패키지 발행 시 X-ToonStudio-Signature-256 헤더로 서명된 이벤트를 전송합니다.",
+    detailKo: "새 회차 패키지를 발행하면 X-ToonStudio-Signature-256 헤더로 서명한 이벤트를 보내요.",
     detailEn: "Dispatches X-ToonStudio-Signature-256 signed payloads when an episode package is published.",
   },
   {
     id: "asset-bundle-verified",
-    ko: "에셋 번들 무결성 검증",
+    ko: "소재 번들 무결성 검증",
     en: "Asset Bundle Verified",
-    detailKo: "3D 배경·브러시 번들의 SHA-256 해시와 라이선스 메타데이터 검증 완료 이벤트를 알립니다.",
+    detailKo: "3D 배경과 브러시 번들의 SHA-256 해시, 라이선스 메타데이터 검증이 끝나면 알려요.",
     detailEn: "Emits SHA-256 digest and license verification events for 3D and brush asset bundles.",
   },
   {
     id: "crdt-snapshot-sealed",
     ko: "CRDT 캔버스 스냅샷 봉인",
     en: "CRDT Snapshot Sealed",
-    detailKo: "공동 작업 캔버스의 리비전 스냅샷이 불변 체크포인트로 봉인될 때 트리거됩니다.",
+    detailKo: "공동 작업 캔버스의 리비전 스냅샷이 바꿀 수 없는 체크포인트로 봉인되면 실행돼요.",
     detailEn: "Triggers when a collaborative canvas CRDT revision is sealed as an immutable checkpoint.",
   },
 ];
@@ -156,7 +156,7 @@ const SANDBOX_SCOPE_OPTIONS: readonly {
     id: "layer-filter-worker",
     ko: "레이어 필터 WebWorker",
     en: "Layer Filter Worker",
-    detailKo: "격리된 WebWorker에서 선택 레이어에 톤·하프톤·색보정 필터만 수행하는 플러그인 범위",
+    detailKo: "격리된 WebWorker에서 선택 레이어에 톤·하프톤·색보정 필터만 실행하는 플러그인 범위",
     detailEn: "Isolated WebWorker scope applying screentone and color grading filters to active layers",
   },
   {
@@ -204,7 +204,7 @@ export function DeveloperPlatformPage() {
       eyebrow={ko ? "API · Webhook · MCP" : "API · Webhook · MCP"}
       title={ko ? "개발자 플랫폼" : "Developer platform"}
       description={ko
-        ? "공개 카탈로그와 사용자 승인 프로젝트 기능을 REST API·서명 Webhook·MCP 도구로 확장하기 위한 권한 계약입니다. 원본 파일 접근은 별도 강한 권한으로 분리됩니다."
+        ? "공개 카탈로그와 사용자가 승인한 프로젝트 기능을 REST API, 서명 Webhook, MCP 도구로 넓혀 쓸 때 따르는 권한 계약이에요. 원본 파일에 접근하려면 더 강한 권한이 따로 필요해요."
         : "A scoped contract for public catalog, user-authorized project APIs, signed webhooks and MCP tools. Raw project files require a separate strong grant."}
     >
       <TaskScreenNavigation label={ko ? "개발자 작업 선택" : "Developer tasks"} activeScreen={activeScreen} defaultScreen="contract" items={[
@@ -226,7 +226,7 @@ export function DeveloperPlatformPage() {
           className="block aspect-[3/1] w-full object-cover motion-safe:animate-fade-up"
         />
         <figcaption className="absolute bottom-3 left-3 rounded-full bg-black/45 px-2.5 py-1 text-[0.65rem] font-semibold text-white/90 backdrop-blur-sm">
-          {ko ? "브랜드 콘셉트 아트 · 실제 화면이 아닙니다" : "Brand concept art · not a product screen"}
+          {ko ? "브랜드 콘셉트 아트 · 실제 화면이 아니에요" : "Brand concept art · not a product screen"}
         </figcaption>
       </figure>
       <DeveloperStartGuide ko={ko} />
@@ -317,14 +317,14 @@ export function DeveloperPlatformPage() {
       </section>
       </div>
       <div hidden={activeScreen !== "contract"}>
-      {!manifest && !error ? <IntegrationLoading message={ko ? "개발자 계약을 불러오고 있습니다." : "Loading developer contract."} /> : null}
+      {!manifest && !error ? <IntegrationLoading message={ko ? "개발자 계약을 불러오고 있어요." : "Loading developer contract."} /> : null}
       {error ? <IntegrationError message={error} onRetry={retry} /> : null}
       {manifest ? (
         <>
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card p-5">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-fg-3">{manifest.schema}</p>
-              <p className="mt-1 text-sm text-fg-2">{ko ? `${manifest.providers}개 공급자 계약이 동일한 안전 경계를 사용합니다.` : `${manifest.providers} providers share the same safety boundary.`}</p>
+              <p className="mt-1 text-sm text-fg-2">{ko ? `${manifest.providers}개 공급자 계약이 동일한 안전 경계를 사용해요.` : `${manifest.providers} providers share the same safety boundary.`}</p>
             </div>
             <button type="button" onClick={() => downloadIntegrationJson("toonstudio-developer-manifest.json", manifest)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line px-3 text-sm font-semibold text-fg">
               <Download size={15} aria-hidden /> {ko ? "Manifest 다운로드" : "Download manifest"}
@@ -368,7 +368,7 @@ export function DeveloperPlatformPage() {
             </dl>
             <p className="mt-4 text-sm leading-6 text-fg-2">
               {ko
-                ? "API 키 발급·OAuth 앱 심사·MCP 외부 공개는 운영자 활성화가 필요한 별도 단계입니다. 이 화면은 현재 구현된 범위와 권한 계약을 숨기지 않고 공개합니다."
+                ? "API 키 발급·OAuth 앱 심사·MCP 외부 공개는 운영자 활성화가 필요한 별도 단계예요. 이 화면은 현재 구현된 범위와 권한 계약을 숨기지 않고 공개해요."
                 : "API key issuance, OAuth app review and public MCP exposure remain explicit operator activation steps. This surface exposes the implemented contract without implying activation."}
             </p>
           </section>

@@ -27,7 +27,7 @@ async function fetchTitles(ids: readonly string[], signal: AbortSignal): Promise
     });
     if (!response.ok) throw new Error(`연재 예정 작품 조회 실패 (${response.status})`);
     const payload = await response.json() as { items?: Title[] };
-    if (!Array.isArray(payload.items)) throw new Error("연재 예정 작품 응답 형식이 올바르지 않습니다.");
+    if (!Array.isArray(payload.items)) throw new Error("연재 예정 작품 응답 형식이 올바르지 않아요.");
     return payload.items;
   }));
   return responses.flat();

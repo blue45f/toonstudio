@@ -176,7 +176,7 @@ async function loadVerifiedFetch(): Promise<((url: string) => Promise<Response>)
           const bytes = new Uint8Array(await response.arrayBuffer());
           const verdict = await verifyContentBytes(bytes, cid);
           if (verdict !== "match") {
-            throw new Error(`게이트웨이가 돌려준 내용이 CID와 일치하지 않습니다 (${verdict}).`);
+            throw new Error(`게이트웨이가 돌려준 내용이 CID와 일치하지 않아요 (${verdict}).`);
           }
           return new Response(bytes.slice().buffer, {
             status: response.status,
@@ -190,7 +190,7 @@ async function loadVerifiedFetch(): Promise<((url: string) => Promise<Response>)
           clearTimeout(timer);
         }
       }
-      throw lastError instanceof Error ? lastError : new Error("게이트웨이에서 콘텐츠를 가져오지 못했습니다.");
+      throw lastError instanceof Error ? lastError : new Error("게이트웨이에서 콘텐츠를 가져오지 못했어요.");
     };
   })();
   return verifiedFetchPromise;
@@ -207,9 +207,9 @@ export async function fetchVerifiedContent(
   fetchImpl?: (url: string) => Promise<Response>,
 ): Promise<Response> {
   const uri = toIpfsUri(cidInput);
-  if (!uri) throw new Error("CID 형식이 올바르지 않습니다.");
+  if (!uri) throw new Error("CID 형식이 올바르지 않아요.");
   const fetcher = fetchImpl ?? (await loadVerifiedFetch());
-  if (!fetcher) throw new Error("검증 가져오기를 초기화하지 못했습니다.");
+  if (!fetcher) throw new Error("검증 가져오기를 초기화하지 못했어요.");
   return fetcher(uri);
 }
 

@@ -173,7 +173,7 @@ export function completeCollectionMerge(
 
 export function failCollectionMerge(handle: CollectionMergeHandle, error: unknown): void {
   const isCurrent = collectionMergeBarriers.get(handle.userId) === handle;
-  const normalized = error instanceof Error ? error : new Error("컬렉션 병합에 실패했습니다.");
+  const normalized = error instanceof Error ? error : new Error("컬렉션 병합에 실패했어요.");
   // Keep a failed current barrier installed until the next login/merge attempt replaces it. This
   // prevents queued writes from targeting a pre-remap guest ID after a partial merge response.
   handle.settle(isCurrent

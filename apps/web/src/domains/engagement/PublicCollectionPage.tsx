@@ -132,7 +132,7 @@ export function PublicCollectionPage() {
               <h1 className="mt-2 break-words text-3xl font-black tracking-tight text-fg">{snapshot.name}</h1>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-fg-2">{snapshot.description}</p>
               <p className="mt-3 text-xs text-fg-3">
-                {snapshot.titleIds.length}편 · 공유 시점의 작품 구성이 링크에 고정된 스냅샷입니다. 원본 컬렉션의 이후 변경은 자동 반영되지 않습니다.
+                {snapshot.titleIds.length}편 · 공유 시점의 작품 구성이 링크에 고정된 스냅샷이에요. 원본 컬렉션의 이후 변경은 자동 반영되지 않아요.
               </p>
               <p
                 data-testid="public-collection-share-url"
@@ -189,7 +189,7 @@ export function PublicCollectionPage() {
         <div className="mt-8 rounded-3xl border border-dashed border-line bg-card/50 p-12 text-center">
           <ListChecks className="mx-auto size-10 text-fg-3" aria-hidden="true" />
           <h2 className="mt-4 font-black text-fg">{engagementStatusText("engagement.status.publicCollection.emptyTitle", "현재 카탈로그에서 확인할 수 있는 작품이 없어요")}</h2>
-          <p className="mt-2 text-sm text-fg-3">작품 식별자는 복제되며, 다시 카탈로그에 들어오면 내 컬렉션에서 확인할 수 있습니다.</p>
+          <p className="mt-2 text-sm text-fg-3">작품 식별자는 복제되며, 다시 카탈로그에 들어오면 내 컬렉션에서 확인할 수 있어요.</p>
         </div>
       )}
     </Container>

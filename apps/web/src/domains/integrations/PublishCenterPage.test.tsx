@@ -228,7 +228,7 @@ describe("PublishCenterPage 게시 준비 계약", () => {
     renderPage(); await prepareInputs(); fireEvent.click(prepareButton());
     await preparedFiles();
     expect(document.querySelector("[data-publish-preparation-actions]")?.classList.contains("sticky")).toBe(true);
-    expect(screen.getByText("게시 정보 파일이 준비됐어요. 외부 게시와 예약은 아직 실행되지 않았습니다.")).toBeTruthy();
+    expect(screen.getByText("게시 정보 파일이 준비됐어요. 외부 게시와 예약은 아직 실행되지 않았어요.")).toBeTruthy();
     expect(screen.queryByText("규격 검사를 통과했습니다.")).toBeNull();
     expect(screen.queryByText("바로 실행")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "게시 정보 파일 받기" }));
@@ -242,7 +242,7 @@ describe("PublishCenterPage 게시 준비 계약", () => {
     await preparedFiles();
     expect(screen.getByText("채널 정보 확인 필요")).toBeTruthy();
     expect(screen.queryByText("게시 정보 JSON 준비됨")).toBeNull();
-    expect(screen.getByText("채널 정보를 확인하세요. 게시가 실행되지 않았습니다.")).toBeTruthy();
+    expect(screen.getByText("채널 정보를 확인하세요. 게시가 실행되지 않았어요.")).toBeTruthy();
   });
 
   it("실패해도 입력을 유지하고 같은 내용으로 재시도한다", async () => {
@@ -458,7 +458,7 @@ describe("게시 정보 준비의 단계·복귀 계약", () => {
     renderPage(); await prepareInputs();
     fireEvent.change(screen.getByLabelText("작품 대표 주소"), { target: { value: "not a url" } }); fireEvent.click(prepareButton());
     await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("작품 대표 주소")));
-    expect(screen.getByRole("alert").textContent).toContain("입력한 내용은 유지됩니다");
+    expect(screen.getByRole("alert").textContent).toContain("입력한 내용은 유지돼요");
     expect(mocks.buildPublishPackage).not.toHaveBeenCalled();
   });
 

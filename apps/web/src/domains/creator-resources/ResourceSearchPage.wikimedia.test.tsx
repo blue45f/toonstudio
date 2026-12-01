@@ -45,7 +45,7 @@ function searchResponse(title: string, dailyViews?: { date: string; views: numbe
     status: "ready",
     items: [wikimediaItem(title, dailyViews)],
     hasMore: false,
-    message: "한국어 위키백과 문서의 최근 30일 조회 추이입니다.",
+    message: "한국어 위키백과 문서의 최근 30일 조회 추이예요.",
     fetchedAt: "2026-10-05T00:00:00.000Z",
     total: 1,
   });

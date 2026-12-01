@@ -62,9 +62,9 @@ export function IntegrationCenterPage() {
       eyebrow={ko ? "설정 · 외부 시스템" : "Settings · external systems"}
       title={ko ? "통합 연동 센터" : "Integration center"}
       description={ko
-        ? "저장소·업무·커뮤니케이션·제작·게시·권리·결제 공급자를 한곳에서 확인합니다. 계정 연결만 된 상태와 실제 실행 가능한 상태를 분리해 표시합니다."
+        ? "저장소, 업무, 커뮤니케이션, 제작, 게시, 권리, 결제 공급자를 한곳에서 확인해요. 계정만 연결된 상태와 실제로 실행할 수 있는 상태를 나눠서 보여 줘요."
         : "Review storage, work, communication, creation, publishing, trust and commerce providers in one place. Connected and executable states stay distinct."}
-      art={{ kind: "collaborate", caption: ko ? "브랜드 콘셉트 아트 · 실제 화면이 아닙니다" : "Brand concept art · not a product screen" }}
+      art={{ kind: "collaborate", caption: ko ? "브랜드 콘셉트 아트 · 실제 화면이 아니에요" : "Brand concept art · not a product screen" }}
     >
       <TaskScreenNavigation label={ko ? "연동 작업 선택" : "Integration tasks"} activeScreen={activeScreen} defaultScreen="providers" items={[
         { id: "providers", label: ko ? "서비스 찾기" : "Find a service" },
@@ -83,11 +83,11 @@ export function IntegrationCenterPage() {
           </span>
           <span>
             <span className="block font-bold text-fg">
-              {ko ? "API 키 허브 — 내 키 한곳에서 관리" : "API key hub — manage my keys in one place"}
+              {ko ? "API 키 허브: 내 키를 한곳에서 관리" : "API key hub — manage my keys in one place"}
             </span>
             <span className="mt-1 block text-sm text-fg-2">
               {ko
-                ? "키는 일부만 표시됩니다. 연결 상태를 확인하고 필요한 서비스만 연결하세요."
+                ? "키는 일부만 표시돼요. 연결 상태를 확인하고 필요한 서비스만 연결하세요."
                 : "Keys are partially hidden. Review connection status and connect the services you need."}
             </span>
           </span>
@@ -119,7 +119,7 @@ export function IntegrationCenterPage() {
             <h2 className="font-bold text-fg">{ko ? "안전한 연동 원칙" : "Safe integration policy"}</h2>
             <p className="mt-1 text-sm leading-6 text-fg-2">
               {ko
-                ? "공식 OAuth·API·서명 Webhook만 사용하고, 외부 서비스 비밀번호 저장과 비공식 브라우저 자동화는 제공하지 않습니다. 키가 없거나 승인이 끝나지 않은 공급자는 실행하지 않습니다."
+                ? "공식 OAuth·API·서명 Webhook만 사용하고, 외부 서비스 비밀번호 저장과 비공식 브라우저 자동화는 제공하지 않아요. 키가 없거나 승인이 끝나지 않은 공급자는 실행하지 않아요."
                 : "Only official OAuth, APIs and signed webhooks are used. Password storage and unofficial browser automation are excluded, and inactive providers never execute."}
             </p>
           </div>
@@ -178,7 +178,7 @@ export function IntegrationCenterPage() {
             <SearchX size={22} aria-hidden />
           </span>
           <p className="mt-4 text-base font-bold text-fg">
-            {ko ? "조건에 맞는 연동이 없습니다." : "No integrations match the filters."}
+            {ko ? "조건에 맞는 연동이 없어요." : "No integrations match the filters."}
           </p>
           <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-fg-2">
             {ko

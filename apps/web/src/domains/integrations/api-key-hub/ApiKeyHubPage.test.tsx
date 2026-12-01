@@ -33,15 +33,15 @@ describe("ApiKeyHubPage 첫 화면 맥락", () => {
     fireEvent.click(screen.getByText("키별 용도·보관·전송 안내", { selector: "summary" }));
     expect(screen.getByText("어떤 키가 무슨 기능을 켜나요?")).toBeTruthy();
     // 키가 없으면 해당 기능이 어떻게 되는지까지 안내한다.
-    expect(screen.getByText(/키가 없으면 사진 검색이 비활성화됩니다/)).toBeTruthy();
-    expect(screen.getByText(/키가 없으면 발송 대신 발송 기록만 남습니다/)).toBeTruthy();
+    expect(screen.getByText(/키가 없으면 사진 검색이 비활성화돼요/)).toBeTruthy();
+    expect(screen.getByText(/키가 없으면 발송 대신 발송 기록만 남아요/)).toBeTruthy();
   });
 
   it("연결된 키가 없으면 상태 요약이 0개 연결을 알리고 전부 연결할 필요가 없다고 안내한다", () => {
     renderPage();
 
     expect(screen.getByText("4개 중 0개 연결됨")).toBeTruthy();
-    expect(screen.getByText(/전부 연결할 필요는 없습니다/)).toBeTruthy();
+    expect(screen.getByText(/전부 연결할 필요는 없어요/)).toBeTruthy();
   });
 
   it("세션에 저장된 키가 있으면 상태 요약과 칩에 연결됨으로 반영된다", () => {

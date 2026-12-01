@@ -36,7 +36,7 @@ function canonicalSnapshot(value: PublicCollectionSnapshot): PublicCollectionSna
     .map((titleId) => titleId.trim())
     .filter((titleId) => titleId.length > 0 && titleId.length <= 120))]
     .slice(0, MAX_TITLES);
-  if (!name || titleIds.length === 0) throw new Error("공개 리스트에는 이름과 작품이 필요합니다.");
+  if (!name || titleIds.length === 0) throw new Error("공개 리스트에는 이름과 작품이 필요해요.");
   return { version: 1, name, emoji, description, titleIds, createdAt };
 }
 
@@ -44,13 +44,13 @@ export function encodePublicCollectionSnapshot(value: PublicCollectionSnapshot):
   const canonical = canonicalSnapshot(value);
   const base64 = bytesToBase64(new TextEncoder().encode(JSON.stringify(canonical)));
   const token = base64.replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/u, "");
-  if (token.length > TOKEN_LIMIT) throw new Error("공개 리스트 링크가 너무 큽니다.");
+  if (token.length > TOKEN_LIMIT) throw new Error("공개 리스트 링크가 너무 커요.");
   return token;
 }
 
 export function decodePublicCollectionSnapshot(token: string): PublicCollectionSnapshot {
   if (!token || token.length > TOKEN_LIMIT || !/^[A-Za-z0-9_-]+$/u.test(token)) {
-    throw new Error("공개 리스트 링크가 올바르지 않습니다.");
+    throw new Error("공개 리스트 링크가 올바르지 않아요.");
   }
   const padded = token.replaceAll("-", "+").replaceAll("_", "/")
     .padEnd(Math.ceil(token.length / 4) * 4, "=");
@@ -58,10 +58,10 @@ export function decodePublicCollectionSnapshot(token: string): PublicCollectionS
   try {
     parsed = JSON.parse(new TextDecoder().decode(base64ToBytes(padded)));
   } catch {
-    throw new Error("공개 리스트 링크를 읽을 수 없습니다.");
+    throw new Error("공개 리스트 링크를 읽을 수 없어요.");
   }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error("공개 리스트 데이터가 올바르지 않습니다.");
+    throw new Error("공개 리스트 데이터가 올바르지 않아요.");
   }
   const candidate = parsed as Partial<PublicCollectionSnapshot>;
   if (
@@ -72,7 +72,7 @@ export function decodePublicCollectionSnapshot(token: string): PublicCollectionS
     || typeof candidate.createdAt !== "string"
     || !Array.isArray(candidate.titleIds)
   ) {
-    throw new Error("지원하지 않는 공개 리스트 형식입니다.");
+    throw new Error("지원하지 않는 공개 리스트 형식이에요.");
   }
   return canonicalSnapshot(candidate as PublicCollectionSnapshot);
 }

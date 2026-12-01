@@ -103,7 +103,7 @@ export type NewsletterResendDeliver = (
  * 스토어는 이 오류를 잡아 실패 이력으로 기록한다.
  */
 export class NewsletterMailDeliveryError extends Error {
-  constructor(message = "메일 발송 서비스가 요청을 처리하지 못했습니다.") {
+  constructor(message = "메일 발송 서비스가 요청을 처리하지 못했어요.") {
     super(message);
     this.name = "NewsletterMailDeliveryError";
   }
@@ -126,7 +126,7 @@ async function deliverViaNewsletterRelay(
     !Number.isFinite(response.acceptedCount) ||
     response.acceptedCount < 0
   ) {
-    throw new NewsletterMailDeliveryError("메일 발송 서비스가 올바르지 않은 결과를 돌려줬습니다.");
+    throw new NewsletterMailDeliveryError("메일 발송 서비스가 올바르지 않은 결과를 돌려줬어요.");
   }
   return response;
 }
@@ -150,7 +150,7 @@ export function createResendNewsletterMailAdapter(
     async send(request) {
       const apiKey = options.apiKey.trim();
       if (!apiKey) {
-        throw new NewsletterMailDeliveryError("Resend 키가 등록되어 있지 않습니다.");
+        throw new NewsletterMailDeliveryError("Resend 키가 등록되어 있지 않아요.");
       }
       let result: NewsletterResendDeliveryResult;
       try {

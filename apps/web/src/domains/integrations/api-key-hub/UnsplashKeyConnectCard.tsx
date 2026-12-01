@@ -72,7 +72,7 @@ export function UnsplashKeyConnectCard() {
     setStoredKey("");
     setDraft("");
     setPhase("idle");
-    setMessage("연결을 해제했습니다. 이 탭의 저장된 키를 지웠습니다.");
+    setMessage("연결을 해제했어요. 이 탭의 저장된 키를 지웠어요.");
   }
 
   async function connect() {
@@ -80,13 +80,13 @@ export function UnsplashKeyConnectCard() {
     if (issue) {
       setPhase("error");
       setMessage(
-        issue === "empty" ? "Access Key를 입력하세요." : "키가 너무 짧습니다. 복사한 키 전체를 붙여넣으세요.",
+        issue === "empty" ? "Access Key를 입력하세요." : "키가 너무 짧아요. 복사한 키 전체를 붙여넣으세요.",
       );
       return;
     }
     const candidate = draft.trim();
     setPhase("testing");
-    setMessage("Unsplash에 연결을 확인하고 있습니다…");
+    setMessage("Unsplash에 연결을 확인하고 있어요…");
     // 실제 API 호출로 키 유효성을 검증한다 — 가벼운 검색 1회, 결과는 버린다.
     const result = await searchStockPhotos("paper texture", candidate, { page: 1 });
     if (!result.ok) {
@@ -107,7 +107,7 @@ export function UnsplashKeyConnectCard() {
     setDraft("");
     setPhase("success");
     setJustConnected(true);
-    setMessage("연결됐습니다! 스튜디오에서 스톡 사진을 검색할 수 있어요.");
+    setMessage("연결됐어요! 스튜디오에서 스톡 사진을 검색할 수 있어요.");
   }
 
   return (
@@ -187,7 +187,7 @@ export function UnsplashKeyConnectCard() {
               />
             </label>
             <p id="unsplash-key-hint" className="text-[0.7rem] leading-5 text-fg-3">
-              붙여넣으면 자동으로 연결 테스트를 거쳐 저장됩니다. 입력 중에는 어디에도 전송되지 않아요.
+              붙여넣으면 자동으로 연결 테스트를 거쳐 저장돼요. 입력 중에는 어디에도 전송되지 않아요.
             </p>
           </div>
         )}
@@ -212,8 +212,8 @@ export function UnsplashKeyConnectCard() {
             type="button"
             onClick={() => void connect()}
             disabled={phase === "testing" || formatIssue !== null}
-            title={phase === "testing" ? "연결을 확인하는 중입니다." : formatIssue ?? undefined}
-            data-unavailable-reason={phase === "testing" ? "연결을 확인하는 중입니다." : formatIssue ?? undefined}
+            title={phase === "testing" ? "연결을 확인하는 중이에요." : formatIssue ?? undefined}
+            data-unavailable-reason={phase === "testing" ? "연결을 확인하는 중이에요." : formatIssue ?? undefined}
             className={PRIMARY}
           >
             {phase === "testing" ? (
