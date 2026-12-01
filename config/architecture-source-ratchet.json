@@ -1,11 +1,11 @@
 {
   "lintStrictMaxWarnings": 1,
   "creatorRootFiles": 2499,
-  "webAdminFiles": 54,
+  "webAdminFiles": 58,
   "apiServerFiles": 28,
   "apiHttpFiles": 13,
   "apiAdapterFiles": 78,
-  "apiDatabaseFiles": 189,
+  "apiDatabaseFiles": 192,
   "packagesCoreFiles": 150,
   "desktopSyncAgentFiles": 0,
   "trackedQaFiles": 0,
