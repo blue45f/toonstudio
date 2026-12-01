@@ -15,6 +15,7 @@ import { useStudioHistogramSource } from "./useStudioHistogramSource";
 
 import type { LayerStylePatch } from "./layer/studio-layer-styles";
 import type { StudioShadingCommitOutcome, StudioShadingCommitRequest } from "./shading/studio-shading-layer-commit-plan";
+import type { StudioShadingLayerContext } from "./shading/studio-shading-lineart-reference";
 import type { ImageFilterFields } from "./render/studio-konva-filter-fields";
 import type { CurvePoint, CurveRgbChannels } from "./studio-curves";
 import type { StudioEffectFavoriteState, StudioEffectId } from "./studio-effect-favorites";
@@ -50,6 +51,8 @@ interface StudioImageAdjustmentsPanelProps {
   onPatch: (patch: Partial<El>) => void;
   /** 자동 명암 결과(레이어 두 장·바로 합성)를 커밋 한 번으로 넣는다. 없으면 자동 명암 섹션을 그리지 않는다. */
   onCommitShading?: (request: StudioShadingCommitRequest) => StudioShadingCommitOutcome;
+  /** 자동 명암 "선화 참조" 후보를 고를 문서 레이어(REA 10회차). */
+  shadingLayers?: StudioShadingLayerContext;
   effectFavoriteState: StudioEffectFavoriteState;
   onToggleEffectFavorite: (effectId: StudioEffectId) => void;
   onRememberEffectRecent: (effectId: StudioEffectId) => void;
@@ -156,7 +159,7 @@ function AdjustmentSection({
 
 export function StudioImageAdjustmentsPanel({
   selected, readableImageSrc, destructiveEditDisabledReason, onSelectDust,
-  filterClipboard, onSetFilterClipboard, onPatch, onCommitShading,
+  filterClipboard, onSetFilterClipboard, onPatch, onCommitShading, shadingLayers,
   effectFavoriteState, onToggleEffectFavorite, onRememberEffectRecent,
 }: StudioImageAdjustmentsPanelProps) {
   // 채널(r/g/b) 곡선·레벨 필드(curveCh/levelsCh) — ImageEl 타입 선언에는 아직 없어
@@ -354,7 +357,7 @@ export function StudioImageAdjustmentsPanel({
 
       {onCommitShading ? (
         <AdjustmentSection title={sectionTitle.shadingAssist} loadingLabel={sectionLoading} forceOpen={shadingRequested}>
-          <StudioShadingAssistWiredPanel selected={selected} readableImageSrc={readableImageSrc} onCommitShading={onCommitShading} destructiveEditDisabledReason={destructiveEditDisabledReason} />
+          <StudioShadingAssistWiredPanel selected={selected} readableImageSrc={readableImageSrc} onCommitShading={onCommitShading} destructiveEditDisabledReason={destructiveEditDisabledReason} shadingLayers={shadingLayers} />
         </AdjustmentSection>
       ) : null}
 

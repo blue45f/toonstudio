@@ -106,6 +106,8 @@ export interface StudioShadingLineArtState {
   readonly showWalls: boolean;
   /** id를 고르거나 null로 끈다. */
   readonly select: (id: string | null) => void;
+  /** 끈 것을 되돌려 기본 선화(참조 → 위쪽 선화 역할)를 쓴다. */
+  readonly restoreDefault: () => void;
   readonly setPartStrength: (value: number) => void;
   readonly setShowWalls: (value: boolean) => void;
   /** 커밋 직전: 미리보기를 만든 선 벽이 지금 문서의 선 벽과 같은지. */
@@ -211,6 +213,7 @@ export function useStudioShadingLineArt(input: UseStudioShadingLineArtInput): St
         : { code: "noOverlap" };
 
   const select = useCallback((id: string | null) => setChoice(id === null ? { kind: "off" } : { kind: "layer", id }), []);
+  const restoreDefault = useCallback(() => setChoice({ kind: "auto" }), []);
   const setPartStrength = useCallback((value: number) => setPartStrengthState(Math.min(100, Math.max(0, Math.round(value)))), []);
   const isCurrent = useCallback((captured: StudioShadingLineWalls | null) => (captured?.data ?? null) === latestDataRef.current, []);
 
@@ -228,6 +231,7 @@ export function useStudioShadingLineArt(input: UseStudioShadingLineArtInput): St
     partStrength,
     showWalls,
     select,
+    restoreDefault,
     setPartStrength,
     setShowWalls,
     isCurrent,

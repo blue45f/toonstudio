@@ -172,7 +172,7 @@ export function StudioShadingDepthControls({
 
           <p className="text-[0.68rem] text-fg-3">
             {t("studio.shadingDepth.ai.limits", "AI 입체는 앞뒤와 둥근 정도를 짐작할 뿐이라 눈·머리카락 같은 세부는 틀릴 수 있어요. 결과는 새 레이어라 지우개로 고칠 수 있어요. 이미 칠한 그림자는 지우지 않아요. 밑색만 칠한 레이어에서 가장 잘 맞아요.")}{" "}
-            {t("studio.shadingDepth.ai.lineartTip", "선화가 다른 레이어에 있으면 선화와 밑색을 합친 사본에서 써 보세요.")}
+            {t("studio.shadingDepth.ai.lineartTip", "선화가 다른 레이어에 있으면 위 '선화 참조'에서 골라 주세요. 합칠 필요는 없어요.")}
           </p>
         </div>
       ) : null}
