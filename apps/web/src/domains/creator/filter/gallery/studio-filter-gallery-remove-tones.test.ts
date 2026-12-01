@@ -1,7 +1,7 @@
 /**
  * 필터 갤러리 · 톤 지우기(noise.remove-tones) 시험.
  *
- * - 계약: id·분류·참조·매개변수 명세, 등록부 순서(노이즈 분류 끝), 시드 무관, 작은 그림·양 끝 값, 명세 범위로 읽기, context.scale.
+ * - 계약: id·분류·참조·매개변수 명세, 등록부 순서(노이즈 분류에서 스마트 스무딩 바로 앞), 시드 무관, 작은 그림·양 끝 값, 명세 범위로 읽기, context.scale.
  * - 흰색으로·투명하게: 점 크기 이하 망점(번진 가장자리 포함)이 사라지고 선·종이는 그대로, 선에 닿은 망점과 점 크기보다 큰 점·
  *   문턱보다 밝은 점은 남는다. 투명 바탕 레이어의 망점도 지운다. 숨은 RGB 는 결과에 새지 않는다.
  * - 회색으로: 톤 영역이 점이 덮던 비율의 고른 회색 면이 되고, 선을 넘어 패널 밖으로 새지 않으며, 먼 종이는 그대로다.
@@ -80,9 +80,10 @@ describe("필터 갤러리 · 톤 지우기 계약", () => {
     ]);
   });
 
-  it("등록부의 노이즈 분류 끝에 있고 스택 작업량은 기본값에서 선언 cost, 회색으로에서 실측 배율이다", () => {
+  it("등록부의 노이즈 분류에서 스마트 스무딩 바로 앞에 있고 스택 작업량은 기본값에서 선언 cost, 회색으로에서 실측 배율이다", () => {
     const noise = STUDIO_FILTER_GALLERY_EFFECTS.filter((candidate) => candidate.category === "noise").map((candidate) => candidate.id);
-    expect(noise.at(-1)).toBe("noise.remove-tones");
+    expect(noise.at(-2)).toBe("noise.remove-tones");
+    expect(noise.at(-1)).toBe("noise.smart-smoothing");
     const registered = findStudioFilterGalleryEffect(effect.id)!;
     expect(registered.costFor?.(DEFAULTS)).toBe(effect.cost);
     expect(registered.costFor?.({ ...DEFAULTS, mode: "gray" })).toBeCloseTo(effect.cost * 2.1, 9);

@@ -48,13 +48,45 @@ function premultiply(data: Uint8ClampedArray): Float32Array {
   return out;
 }
 
-/** 채널마다 3×3 중앙값(가장자리는 안쪽 이웃만). */
+/** 아홉 값의 중앙값 — 19번 비교·교환하는 공개 정렬 망(Paeth·Smith 의 median-of-9)이라 배열 정렬보다 훨씬 빠르다. */
+function median9(v: Float32Array): number {
+  const swap = (a: number, b: number): void => {
+    if (v[a]! > v[b]!) {
+      const t = v[a]!;
+      v[a] = v[b]!;
+      v[b] = t;
+    }
+  };
+  swap(1, 2); swap(4, 5); swap(7, 8);
+  swap(0, 1); swap(3, 4); swap(6, 7);
+  swap(1, 2); swap(4, 5); swap(7, 8);
+  swap(0, 3); swap(5, 8); swap(4, 7);
+  swap(3, 6); swap(1, 4); swap(2, 5);
+  swap(4, 7); swap(4, 2); swap(6, 4);
+  swap(4, 2);
+  return v[4]!;
+}
+
+/** 채널마다 3×3 중앙값(가장자리는 안쪽 이웃만, 짝수 개면 위쪽 중앙값). 안쪽 픽셀은 정렬 망, 가장자리만 배열 정렬. */
 function median3x3(src: Float32Array, width: number, height: number): Float32Array {
   const out = new Float32Array(src.length);
+  const nine = new Float32Array(9);
   const window: number[] = [];
   for (let y = 0; y < height; y += 1) {
+    const interiorRow = y > 0 && y < height - 1;
     for (let x = 0; x < width; x += 1) {
+      const interior = interiorRow && x > 0 && x < width - 1;
       for (let channel = 0; channel < 4; channel += 1) {
+        const target = (y * width + x) * 4 + channel;
+        if (interior) {
+          let index = 0;
+          for (let dy = -1; dy <= 1; dy += 1) {
+            const row = (y + dy) * width;
+            for (let dx = -1; dx <= 1; dx += 1) nine[index++] = src[(row + x + dx) * 4 + channel]!;
+          }
+          out[target] = median9(nine);
+          continue;
+        }
         window.length = 0;
         for (let dy = -1; dy <= 1; dy += 1) {
           const sy = y + dy;
@@ -66,7 +98,7 @@ function median3x3(src: Float32Array, width: number, height: number): Float32Arr
           }
         }
         window.sort((a, b) => a - b);
-        out[(y * width + x) * 4 + channel] = window[window.length >> 1]!;
+        out[target] = window[window.length >> 1]!;
       }
     }
   }
@@ -184,7 +216,10 @@ const smartSmoothing: StudioFilterGalleryEffectDef = {
   description: "키운 그림의 계단 같은 픽셀 결을 매끄럽게 펴고 선은 조금 세워요. 세기는 몇 배로 키운 그림인지에 맞춰 골라요.",
   references: ["CLIP STUDIO PAINT · 스마트 스무딩(Smart Smoothing: 세기 약·중·강, 노이즈 제거)"],
   params: [SS_INTENSITY, SS_REMOVE_NOISE, SS_MIX],
-  cost: 1.5,
+  // 2026-12-01 실측(문서 3절 방법, 512² 사진형 그림): 기본값 약 6.5단위 × 1.15 = 7.5, 노이즈 제거를 켜면 3×3 중앙값이 더해져
+  // 약 15.1~17.4단위 × 1.15 라 17.4 를 낸다(세기 중·강은 기본보다 가볍다).
+  cost: 7.5,
+  costFor: (params) => (readToggle(params, SS_REMOVE_NOISE) ? 17.4 : 7.5),
   apply(image, params) {
     const mix = readSlider(params, SS_MIX) / 100;
     const { data, width, height } = image;

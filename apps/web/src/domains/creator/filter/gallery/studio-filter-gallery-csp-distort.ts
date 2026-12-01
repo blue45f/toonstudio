@@ -13,7 +13,8 @@
  *     거리 r 의 원본 반지름을 r·(1 − 0.5·d·r²) 로 둔다. 원본 밖은 투명하다.
  * 표본은 쌍선형(remapImage)이다. 무작위성이 없고 매개변수가 그림 크기에 대한 비율이라 context.scale 은 쓰지 않는다.
  *
- * cost 는 같은 remapImage 를 쓰는 극좌표 실측(2.3)과 같은 픽셀당 좌표 계산 한 번이라 2.3 으로 두었다.
+ * cost 는 2026-12-01 실측이다(문서 3절 방법, 512² 사진형 그림 기본값 × 1.15): 곡면 3.4(구면 기준, 원통 약 2.6), 파노라마 변환
+ * 2.3(실측 약 2.3), 기하 왜곡 2.3(실측 약 1.8).
  */
 import { remapImage } from "./studio-filter-gallery-kernel-utils";
 import { paramChoices, paramSelect, paramSlider, readSelect, readSlider } from "./studio-filter-gallery-param-specs";
@@ -56,7 +57,7 @@ const curvedSurface: StudioFilterGalleryEffectDef = {
     "그림을 원통이나 공 겉면에 비친 것처럼 휘게 해요. 세기가 양수면 앞으로 볼록, 음수면 뒤로 오목해지고, 범위를 반지름·모양으로 좁힐 수 있어요.",
   references: ["CLIP STUDIO PAINT · 곡면(Curved surface: 세기·방식·각도·범위·반지름·모양)"],
   params: [CS_STRENGTH, CS_METHOD, CS_ANGLE, CS_AREA, CS_RADIUS, CS_SHAPE, CS_CENTER_X, CS_CENTER_Y],
-  cost: 2.3,
+  cost: 3.4,
   apply(image, params) {
     const { width, height } = image;
     const strength = readSlider(params, CS_STRENGTH) / 100;
