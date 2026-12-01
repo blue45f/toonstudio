@@ -369,10 +369,13 @@ export function createDefaultRoleCockpitWorkspace(
       episodeNumber: 14,
       totalPayoutPoolKrw: 4_500_000,
       authoritativeCompiledAtMs: authoritativeNowMs,
+      signingSecret: DEMO_WATERMARK_SIGNING_SECRET,
       requirePdApproval: true,
       walEntries: [
         {
           entryId: "wal-01",
+          titleId: "title-clockwork",
+          episodeNumber: 14,
           memberId: "writer-jiyoon",
           memberName: "이지윤",
           creditRole: "planning",
@@ -382,6 +385,8 @@ export function createDefaultRoleCockpitWorkspace(
         },
         {
           entryId: "wal-02",
+          titleId: "title-clockwork",
+          episodeNumber: 14,
           memberId: "writer-jiyoon",
           memberName: "이지윤",
           creditRole: "writing",
@@ -391,6 +396,8 @@ export function createDefaultRoleCockpitWorkspace(
         },
         {
           entryId: "wal-03",
+          titleId: "title-clockwork",
+          episodeNumber: 14,
           memberId: "main-seojun",
           memberName: "정서준",
           creditRole: "line-art",
@@ -400,6 +407,8 @@ export function createDefaultRoleCockpitWorkspace(
         },
         {
           entryId: "wal-04",
+          titleId: "title-clockwork",
+          episodeNumber: 14,
           memberId: "assist-minsu",
           memberName: "김민수",
           creditRole: "coloring",
@@ -409,6 +418,8 @@ export function createDefaultRoleCockpitWorkspace(
         },
         {
           entryId: "wal-05",
+          titleId: "title-clockwork",
+          episodeNumber: 14,
           memberId: "bg3d-haneul",
           memberName: "박하늘",
           creditRole: "background",
@@ -418,6 +429,8 @@ export function createDefaultRoleCockpitWorkspace(
         },
         {
           entryId: "wal-06",
+          titleId: "title-clockwork",
+          episodeNumber: 14,
           memberId: "letter-seohyun",
           memberName: "윤서현",
           creditRole: "lettering",
@@ -427,6 +440,8 @@ export function createDefaultRoleCockpitWorkspace(
         },
         {
           entryId: "wal-07",
+          titleId: "title-clockwork",
+          episodeNumber: 14,
           memberId: "pd-soojin",
           memberName: "강수진",
           creditRole: "pd",

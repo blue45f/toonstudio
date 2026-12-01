@@ -9,6 +9,7 @@ import {
 } from "./cockpit-default-workspace";
 import {
   compileProductionCreditsAndPayout,
+  createWatermarkNonceReplayGuard,
   evaluateMultiTitlePdDashboard,
   issueWatermarkedReviewSession,
   verifyWatermarkedReviewSession,
@@ -81,22 +82,44 @@ export function runRoleSpecializedCockpitSelfCheck(
     ttlSeconds: 1800,
     signingSecret: DEMO_WATERMARK_SIGNING_SECRET,
   });
+  const replayGuard = createWatermarkNonceReplayGuard();
   const verifyValid = verifyWatermarkedReviewSession({
     token,
     signingSecret: DEMO_WATERMARK_SIGNING_SECRET,
     authoritativeNowMs: authoritativeNowMs + 60_000,
     expectedTitleId: "title-clockwork",
+    expectedEpisodeId: "ep-014",
     expectedRecipientId: "ext-reviewer-01",
+    revokedSessionIds: [],
+    consumeNonce: replayGuard.consumeNonce,
+  });
+  const verifyReplayed = verifyWatermarkedReviewSession({
+    token,
+    signingSecret: DEMO_WATERMARK_SIGNING_SECRET,
+    authoritativeNowMs: authoritativeNowMs + 61_000,
+    expectedTitleId: "title-clockwork",
+    expectedEpisodeId: "ep-014",
+    expectedRecipientId: "ext-reviewer-01",
+    revokedSessionIds: [],
+    consumeNonce: replayGuard.consumeNonce,
   });
   const verifyTampered = verifyWatermarkedReviewSession({
     token: { ...token, signature: `ffff${token.signature.slice(4)}` },
     signingSecret: DEMO_WATERMARK_SIGNING_SECRET,
     authoritativeNowMs: authoritativeNowMs + 60_000,
+    expectedTitleId: "title-clockwork",
+    expectedEpisodeId: "ep-014",
+    expectedRecipientId: "ext-reviewer-01",
+    revokedSessionIds: [],
   });
   const verifyExpired = verifyWatermarkedReviewSession({
     token,
     signingSecret: DEMO_WATERMARK_SIGNING_SECRET,
     authoritativeNowMs: authoritativeNowMs + 1900_000,
+    expectedTitleId: "title-clockwork",
+    expectedEpisodeId: "ep-014",
+    expectedRecipientId: "ext-reviewer-01",
+    revokedSessionIds: [],
   });
   const credits = compileProductionCreditsAndPayout(seed.productionCredits);
 
@@ -142,11 +165,13 @@ export function runRoleSpecializedCockpitSelfCheck(
         token.allowSourceDownload === false &&
         verifyValid.valid &&
         verifyValid.allowSourceDownload === false &&
+        !verifyReplayed.valid &&
+        verifyReplayed.reasonCode === "SESSION_REPLAYED" &&
         !verifyTampered.valid &&
         verifyTampered.reasonCode === "SIGNATURE_INVALID" &&
         !verifyExpired.valid &&
         verifyExpired.reasonCode === "TOKEN_EXPIRED",
-      detailKo: "워터마크 스트리밍 토큰 정상·서명위변조 차단·만료 차단 검증 완료",
+      detailKo: "워터마크 스트리밍 토큰 정상·리플레이·서명위변조·만료 Fail-Closed 검증 완료",
     },
     {
       id: "wal-credits-100-percent",
@@ -154,8 +179,9 @@ export function runRoleSpecializedCockpitSelfCheck(
         credits.totalShareBasisPoints === 10_000 &&
         credits.totalSharePercent === 100 &&
         credits.totalAllocatedPayoutKrw === seed.productionCredits.totalPayoutPoolKrw &&
+        credits.localIntegrityDigestAlgorithm === "HMAC-SHA256" &&
         credits.localIntegrityDigestSha256.length === 64,
-      detailKo: `기여도 합계 ${credits.totalSharePercent.toFixed(2)}% · 정산액 일치 및 SHA-256 서명 완료`,
+      detailKo: `기여도 합계 ${credits.totalSharePercent.toFixed(2)}% · 정산액 일치 및 HMAC-SHA256 서명 완료`,
     },
   ];
 

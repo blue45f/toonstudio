@@ -5,13 +5,21 @@
 
 import { estimateWrappedLinesAndGlyphUnits } from "./assistant-and-handoff-workflows";
 import {
+  CUT_BEAT_MOODS,
+  FORESHADOW_NODE_KINDS,
   RoleCockpitError,
+  assertAllowedLiteral,
   assertFiniteInRange,
   assertIntegerInRange,
+  assertOwnEnum,
   assertRoleCapabilityAuthorized,
   assertSafeIdentifier,
+  assertSafeMachineId,
+  resolveAuthoritativeActorGrant,
   roundTo,
   type CutBeatMood,
+  type ForeshadowNodeKind,
+  type ResolveActorGrantFn,
   type ScriptDialogueLocale,
   type StudioSpecializedRoleId,
 } from "./role-cockpit-types";
@@ -62,6 +70,7 @@ export interface ScriptToBalloonSyncInput {
   readonly episodeId: string;
   readonly actorId: string;
   readonly actorRole: StudioSpecializedRoleId | string;
+  readonly resolveActorGrant?: ResolveActorGrantFn;
   readonly viewportWidthPx?: number;
   readonly scrollViewportHeightPx?: number;
   readonly cuts: readonly ScriptCutDraft[];
@@ -122,7 +131,7 @@ export interface ForeshadowNodeInput {
   readonly title: string;
   readonly episodeNumber: number;
   readonly cutIndex: number;
-  readonly kind: "plant" | "clue" | "payoff";
+  readonly kind: ForeshadowNodeKind;
   readonly targetPlantId?: string;
   readonly summary: string;
 }
@@ -165,11 +174,11 @@ export interface ForeshadowCausalityResult {
   readonly conflicts: readonly ForeshadowConflict[];
 }
 
-const LOCALE_GLYPH_MULTIPLIER: Readonly<Record<ScriptDialogueLocale, number>> = {
+const LOCALE_GLYPH_MULTIPLIER: Readonly<Record<ScriptDialogueLocale, number>> = Object.freeze({
   ko: 1.0,
   ja: 1.03,
   en: 0.94,
-};
+});
 
 function compareEpisodeTimeline(
   left: { readonly episodeNumber: number; readonly cutIndex: number },
@@ -184,10 +193,15 @@ function compareEpisodeTimeline(
 export function simulateScriptToBalloonSync(
   input: ScriptToBalloonSyncInput,
 ): ScriptToBalloonSyncResult {
-  const episodeId = assertSafeIdentifier(input.episodeId, "episodeId");
-  assertRoleCapabilityAuthorized({
+  const episodeId = assertSafeMachineId(input.episodeId, "episodeId");
+  const grant = resolveAuthoritativeActorGrant({
     actorId: input.actorId,
-    roleId: input.actorRole,
+    claimedRole: input.actorRole,
+    resolveActorGrant: input.resolveActorGrant,
+  });
+  assertRoleCapabilityAuthorized({
+    actorId: grant.actorId,
+    roleId: grant.roleId,
     capability: "edit-script-dialogue",
   });
   assertFiniteInRange(input.viewportWidthPx ?? 800, "viewportWidthPx", 320, 2400);
@@ -214,23 +228,25 @@ export function simulateScriptToBalloonSync(
   let shortPunchyCutCount = 0;
 
   for (const cut of input.cuts) {
-    const cutId = assertSafeIdentifier(cut.cutId, "cutId");
+    const cutId = assertSafeMachineId(cut.cutId, "cutId");
+    const beatMood = assertAllowedLiteral(CUT_BEAT_MOODS, cut.beatMood, `${cutId}.beatMood`);
     const sequenceIndex = assertIntegerInRange(cut.sequenceIndex, `${cutId}.sequenceIndex`, 0, 5000);
     const panelHeightPx = assertFiniteInRange(cut.panelHeightPx, `${cutId}.panelHeightPx`, 120, 6000);
     const gutterAfterPx = assertFiniteInRange(cut.gutterAfterPx, `${cutId}.gutterAfterPx`, 0, 2000);
 
     totalScrollHeightPx += panelHeightPx + gutterAfterPx;
     totalGutterPx += gutterAfterPx;
-    if (cut.beatMood === "action" || cut.beatMood === "reveal") actionRevealCutCount += 1;
-    if (cut.beatMood === "silence" || gutterAfterPx >= 260) silenceOrLongGutterCount += 1;
+    if (beatMood === "action" || beatMood === "reveal") actionRevealCutCount += 1;
+    if (beatMood === "silence" || gutterAfterPx >= 260) silenceOrLongGutterCount += 1;
 
     const balloonResults: BalloonFitAnalysis[] = [];
     let cutWeightedChars = 0;
     let cutOverflows = 0;
 
     for (const balloon of cut.balloons) {
-      const balloonId = assertSafeIdentifier(balloon.balloonId, `${cutId}.balloonId`);
+      const balloonId = assertSafeMachineId(balloon.balloonId, `${cutId}.balloonId`);
       const speaker = assertSafeIdentifier(balloon.speaker, `${balloonId}.speaker`);
+      const localeMultiplier = assertOwnEnum(LOCALE_GLYPH_MULTIPLIER, balloon.locale, `${balloonId}.locale`);
       const boxWidthPx = assertFiniteInRange(balloon.boxWidthPx, `${balloonId}.boxWidthPx`, 48, 1800);
       const boxHeightPx = assertFiniteInRange(balloon.boxHeightPx, `${balloonId}.boxHeightPx`, 36, 2400);
       const fontSizePx = assertFiniteInRange(balloon.fontSizePx, `${balloonId}.fontSizePx`, 10, 96);
@@ -247,12 +263,7 @@ export function simulateScriptToBalloonSync(
       }
 
       const linePx = fontSizePx * lineHeightRatio;
-      const measured = estimateWrappedLinesAndGlyphUnits(
-        balloon.text,
-        usableWidthPx,
-        fontSizePx,
-        LOCALE_GLYPH_MULTIPLIER[balloon.locale],
-      );
+      const measured = estimateWrappedLinesAndGlyphUnits(balloon.text, usableWidthPx, fontSizePx, localeMultiplier);
       const requiredHeightPx = roundTo(measured.lines * linePx, 1);
       const maxCapacityLines = Math.max(1, Math.floor(usableHeightPx / linePx));
       const capacityFillRatio = roundTo(requiredHeightPx / usableHeightPx, 3);
@@ -307,7 +318,7 @@ export function simulateScriptToBalloonSync(
     cutSummaries.push({
       cutId,
       sequenceIndex,
-      beatMood: cut.beatMood,
+      beatMood,
       panelHeightPx,
       gutterAfterPx,
       totalWeightedChars: roundTo(cutWeightedChars, 2),
@@ -344,8 +355,7 @@ export function simulateScriptToBalloonSync(
     ),
     1,
   );
-  const densityPenalty =
-    weightedCharsPerViewport > 42 ? Math.min(35, (weightedCharsPerViewport - 42) * 1.4) : 0;
+  const densityPenalty = weightedCharsPerViewport > 42 ? Math.min(35, (weightedCharsPerViewport - 42) * 1.4) : 0;
   const overflowPenalty = Math.min(40, overflowBalloonCount * 14);
   const overallPacingScore = roundTo(
     Math.min(100, Math.max(0, 100 - Math.abs(urgencyScore - lingerScore) * 0.25 - densityPenalty - overflowPenalty)),
@@ -386,7 +396,7 @@ export function simulateScriptToBalloonSync(
 export function analyzeForeshadowCausalityGraph(
   input: ForeshadowCausalityInput,
 ): ForeshadowCausalityResult {
-  const seriesId = assertSafeIdentifier(input.seriesId, "seriesId");
+  const seriesId = assertSafeMachineId(input.seriesId, "seriesId");
   const currentEpisodeNumber = assertIntegerInRange(input.currentEpisodeNumber, "currentEpisodeNumber", 1, 10000);
   const staleThreshold = assertIntegerInRange(input.staleEpisodeThreshold ?? 12, "staleEpisodeThreshold", 1, 500);
 
@@ -394,19 +404,20 @@ export function analyzeForeshadowCausalityGraph(
   const nodeMap = new Map<string, ForeshadowNodeInput>();
 
   for (const node of input.nodes) {
-    const id = assertSafeIdentifier(node.id, "foreshadow.id");
+    const id = assertSafeMachineId(node.id, "foreshadow.id");
     if (nodeMap.has(id)) {
       throw new RoleCockpitError("INVALID_INPUT", `중복된 복선 노드 식별자(${id})가 존재합니다.`);
     }
+    const kind = assertAllowedLiteral(FORESHADOW_NODE_KINDS, node.kind, `${id}.kind`);
     const cleaned: ForeshadowNodeInput = {
       id,
       title: assertSafeIdentifier(node.title, `${id}.title`),
       episodeNumber: assertIntegerInRange(node.episodeNumber, `${id}.episodeNumber`, 1, 10000),
       cutIndex: assertIntegerInRange(node.cutIndex, `${id}.cutIndex`, 0, 5000),
-      kind: node.kind,
+      kind,
       targetPlantId:
         node.targetPlantId !== undefined
-          ? assertSafeIdentifier(node.targetPlantId, `${id}.targetPlantId`)
+          ? assertSafeMachineId(node.targetPlantId, `${id}.targetPlantId`)
           : undefined,
       summary: node.summary.trim(),
     };

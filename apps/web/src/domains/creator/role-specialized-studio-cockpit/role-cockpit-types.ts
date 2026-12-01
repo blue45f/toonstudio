@@ -1,6 +1,6 @@
 /**
  * 5대 비-메인작가 직군(글 작가 · 채색/선화 보조 · PD/편집자 · 식자/현지화 · 배경/3D)
- * 전용 협업·검수 콕핏 타입 계약과 Fable 5.2 Fail-Closed 입력 검증기.
+ * 전용 협업·검수 콕핏 타입 계약과 Fable 5.2 Fail-Closed 입력·권한 검증기.
  */
 
 export const ROLE_COCKPIT_SCHEMA_VERSION = "role-cockpit-v1" as const;
@@ -44,11 +44,20 @@ export const ROLE_CAPABILITY_IDS = [
 
 export type RoleCapabilityId = (typeof ROLE_CAPABILITY_IDS)[number];
 
+export const CUT_BEAT_MOODS = ["action", "dialogue", "reveal", "silence"] as const;
+export const MANUSCRIPT_COLOR_SPACES = ["sRGB", "Display-P3", "CMYK"] as const;
+export const FORESHADOW_NODE_KINDS = ["plant", "clue", "payoff"] as const;
+export const ASSISTANT_STYLE_ROLE_SLOTS = ["skin", "hair", "accent"] as const;
+export const SCRIPT_DIALOGUE_LOCALES = ["ko", "en", "ja"] as const;
+export const LOCALIZATION_TARGET_LOCALES = ["en", "de", "th", "ja"] as const;
+
 export type TargetWebtoonPlatformId = "naver" | "kakao" | "global-scroll";
-export type ScriptDialogueLocale = "ko" | "en" | "ja";
-export type LocalizationTargetLocale = "en" | "de" | "th" | "ja";
-export type CutBeatMood = "action" | "dialogue" | "reveal" | "silence";
-export type ManuscriptColorSpace = "sRGB" | "Display-P3" | "CMYK";
+export type ScriptDialogueLocale = (typeof SCRIPT_DIALOGUE_LOCALES)[number];
+export type LocalizationTargetLocale = (typeof LOCALIZATION_TARGET_LOCALES)[number];
+export type CutBeatMood = (typeof CUT_BEAT_MOODS)[number];
+export type ManuscriptColorSpace = (typeof MANUSCRIPT_COLOR_SPACES)[number];
+export type ForeshadowNodeKind = (typeof FORESHADOW_NODE_KINDS)[number];
+export type AssistantStyleRoleSlot = (typeof ASSISTANT_STYLE_ROLE_SLOTS)[number];
 
 export type RoleCockpitErrorCode =
   | "NON_FINITE_NUMBER"
@@ -88,7 +97,23 @@ export interface SpecializedRoleProfile {
   readonly maxVisibleActions: number;
 }
 
+/** 서버 권한 원장에서 조회하는 작업자 권위 권한 그랜트. */
+export interface ActorAuthorizationGrant {
+  readonly actorId: string;
+  readonly roleId: StudioSpecializedRoleId;
+  readonly assignedPanelIds?: readonly string[];
+}
+
+export type ResolveActorGrantFn = (
+  actorId: string,
+) => ActorAuthorizationGrant | null | undefined;
+
 const FORBIDDEN_OBJECT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+const MACHINE_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/u;
+const PANEL_SCOPED_CAPABILITIES = new Set<RoleCapabilityId>([
+  "paint-assigned-panels",
+  "adjust-cel-shading",
+]);
 
 /** 5대 직군 메타데이터와 허용 권한 매트릭스(화이트리스트 기반 Fail-Closed). */
 export const STUDIO_ROLE_PROFILES: Readonly<Record<StudioSpecializedRoleId, SpecializedRoleProfile>> =
@@ -226,28 +251,104 @@ export interface RoleAccessDecision {
   readonly reasonKo: string;
 }
 
-/** 프로토타입 오염 키 및 제어 문자 여부를 검사한다. */
+function isDisallowedFormatOrControlCode(code: number): boolean {
+  return (
+    code <= 0x1f ||
+    (code >= 0x7f && code <= 0x9f) ||
+    code === 0x00ad ||
+    code === 0x061c ||
+    (code >= 0x200b && code <= 0x200f) ||
+    (code >= 0x2028 && code <= 0x202e) ||
+    (code >= 0x2060 && code <= 0x206f) ||
+    code === 0xfeff
+  );
+}
+
+/** 짝이 맞지 않는 UTF-16 서로게이트 코드 유닛이 존재하는지 검사한다. */
+export function hasUnpairedSurrogate(text: string): boolean {
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    if (code >= 0xd800 && code <= 0xdbff) {
+      if (i + 1 >= text.length) return true;
+      const low = text.charCodeAt(i + 1);
+      if (low < 0xdc00 || low > 0xdfff) return true;
+      i += 1;
+    } else if (code >= 0xdc00 && code <= 0xdfff) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * 사람 판독용 레이블/식별자 안전성 검사(F8):
+ * NFC 정규화 후 제어·비가시·양방향 제어·줄 구분자·BOM·단독 서로게이트·오염 키를 차단한다.
+ */
 export function isSafeIdentifier(value: unknown): value is string {
   if (typeof value !== "string") return false;
-  const trimmed = value.trim();
-  if (trimmed.length === 0 || trimmed.length > 128) return false;
-  if (FORBIDDEN_OBJECT_KEYS.has(trimmed)) return false;
-  for (let i = 0; i < trimmed.length; i += 1) {
-    const code = trimmed.charCodeAt(i);
-    if (code <= 0x1f || code === 0x7f) return false;
+  if (hasUnpairedSurrogate(value)) return false;
+  const normalized = value.normalize("NFC").trim();
+  if (normalized.length === 0 || normalized.length > 128) return false;
+  if (FORBIDDEN_OBJECT_KEYS.has(normalized)) return false;
+  for (let i = 0; i < normalized.length; i += 1) {
+    if (isDisallowedFormatOrControlCode(normalized.charCodeAt(i))) return false;
   }
   return true;
 }
 
-/** 안전한 식별자를 검증하고 공백이 제거된 문자열을 반환한다. */
+/** 안전한 표시 이름/식별자를 검증하고 NFC 정규화된 문자열을 반환한다. */
 export function assertSafeIdentifier(value: unknown, fieldName: string): string {
   if (!isSafeIdentifier(value)) {
     throw new RoleCockpitError(
       "INVALID_IDENTIFIER",
-      `${fieldName} 값이 비어 있거나 허용되지 않은 식별자 형식입니다.`,
+      `${fieldName} 값이 비어 있거나 허용되지 않은 제어·비가시·오염 문자입니다.`,
     );
   }
-  return value.trim();
+  return value.normalize("NFC").trim();
+}
+
+/** 기계용 식별자(sessionId·titleId·recipientId·memberId·nonce 등) 엄격 검증(F8). */
+export function isSafeMachineId(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    !FORBIDDEN_OBJECT_KEYS.has(value) &&
+    MACHINE_ID_PATTERN.test(value)
+  );
+}
+
+/** 기계용 식별자를 검증하고 원문을 반환한다(점`.`·공백·제어문자 불허). */
+export function assertSafeMachineId(value: unknown, fieldName: string): string {
+  if (!isSafeMachineId(value)) {
+    throw new RoleCockpitError(
+      "INVALID_IDENTIFIER",
+      `${fieldName} 값은 영문·숫자·밑줄·하이픈(1~128자) 형식의 기계 식별자여야 합니다.`,
+    );
+  }
+  return value;
+}
+
+/** 프로토타입 체인 키(__proto__·constructor·toString) 우회를 차단하는 열거형 테이블 조회(F4). */
+export function assertOwnEnum<T>(
+  table: Readonly<Record<string, T>>,
+  key: unknown,
+  fieldName: string,
+): T {
+  if (typeof key !== "string" || !Object.prototype.hasOwnProperty.call(table, key)) {
+    throw new RoleCockpitError("INVALID_INPUT", `${fieldName} 값이 허용된 열거형 목록에 없습니다.`);
+  }
+  return table[key];
+}
+
+/** 문자열 리터럴 화이트리스트 검증(F4). */
+export function assertAllowedLiteral<T extends string>(
+  allowed: readonly T[],
+  value: unknown,
+  fieldName: string,
+): T {
+  if (typeof value !== "string" || !(allowed as readonly string[]).includes(value)) {
+    throw new RoleCockpitError("INVALID_INPUT", `${fieldName} 값이 허용 목록에 없습니다.`);
+  }
+  return value as T;
 }
 
 /** 모든 수치 입력에 Number.isFinite 및 경계 범위를 강제한다. */
@@ -258,10 +359,7 @@ export function assertFiniteInRange(
   max: number,
 ): number {
   if (typeof value !== "number" || !Number.isFinite(value)) {
-    throw new RoleCockpitError(
-      "NON_FINITE_NUMBER",
-      `${fieldName} 값은 유한한 숫자여야 합니다.`,
-    );
+    throw new RoleCockpitError("NON_FINITE_NUMBER", `${fieldName} 값은 유한한 숫자여야 합니다.`);
   }
   if (value < min || value > max) {
     throw new RoleCockpitError(
@@ -281,16 +379,16 @@ export function assertIntegerInRange(
 ): number {
   const num = assertFiniteInRange(value, fieldName, min, max);
   if (!Number.isInteger(num)) {
-    throw new RoleCockpitError(
-      "OUT_OF_RANGE",
-      `${fieldName} 값(${num})은 정수여야 합니다.`,
-    );
+    throw new RoleCockpitError("OUT_OF_RANGE", `${fieldName} 값(${num})은 정수여야 합니다.`);
   }
   return num;
 }
 
 /** OKLCH 색 좌표의 유한성과 물리 범위를 검증한다. */
 export function assertValidOklchColor(color: OklchColor, fieldName: string): OklchColor {
+  if (!color || typeof color !== "object") {
+    throw new RoleCockpitError("INVALID_INPUT", `${fieldName} OKLCH 색 객체가 비어 있습니다.`);
+  }
   const l = assertFiniteInRange(color.l, `${fieldName}.l`, 0, 1);
   const c = assertFiniteInRange(color.c, `${fieldName}.c`, 0, 0.45);
   const h = assertFiniteInRange(color.h, `${fieldName}.h`, 0, 360);
@@ -301,9 +399,7 @@ export function assertValidOklchColor(color: OklchColor, fieldName: string): Okl
 export function formatOklchColor(color: OklchColor, alpha?: number): string {
   const valid = assertValidOklchColor(color, "oklch");
   const base = `${valid.l.toFixed(3)} ${valid.c.toFixed(3)} ${valid.h.toFixed(1)}`;
-  if (alpha === undefined) {
-    return `oklch(${base})`;
-  }
+  if (alpha === undefined) return `oklch(${base})`;
   const safeAlpha = assertFiniteInRange(alpha, "oklch.alpha", 0, 1);
   return `oklch(${base} / ${safeAlpha.toFixed(2)})`;
 }
@@ -312,19 +408,88 @@ export function formatOklchColor(color: OklchColor, alpha?: number): string {
 export function isStudioSpecializedRoleId(value: unknown): value is StudioSpecializedRoleId {
   return (
     typeof value === "string" &&
-    (STUDIO_SPECIALIZED_ROLE_IDS as readonly string[]).includes(value)
+    (STUDIO_SPECIALIZED_ROLE_IDS as readonly string[]).includes(value) &&
+    Object.prototype.hasOwnProperty.call(STUDIO_ROLE_PROFILES, value)
   );
 }
 
-/** Fail-Closed 역할·권한·배정 컷 접근 검사기. */
+/** 서버 권위 그랜트 리졸버가 주입된 경우 역할·배정 컷을 서버 사실로 바인딩한다(F2). */
+export function resolveAuthoritativeActorGrant(params: {
+  readonly actorId: unknown;
+  readonly claimedRole?: unknown;
+  readonly claimedAssignedPanelIds?: unknown;
+  readonly resolveActorGrant?: ResolveActorGrantFn;
+}): {
+  readonly actorId: string;
+  readonly roleId: StudioSpecializedRoleId;
+  readonly assignedPanelIds?: readonly string[];
+} {
+  const actorId = assertSafeMachineId(params.actorId, "actorId");
+  if (typeof params.resolveActorGrant === "function") {
+    const grant = params.resolveActorGrant(actorId);
+    if (!grant || grant.actorId !== actorId || !isStudioSpecializedRoleId(grant.roleId)) {
+      throw new RoleCockpitError(
+        "UNAUTHORIZED_ROLE_ACTION",
+        "서버 권한 원장에서 유효한 작업자 그랜트를 확인할 수 없어 차단했습니다.",
+      );
+    }
+    if (params.claimedRole !== undefined && params.claimedRole !== grant.roleId) {
+      throw new RoleCockpitError(
+        "UNAUTHORIZED_ROLE_ACTION",
+        "요청 직군이 서버 권한 원장과 일치하지 않아 요청을 차단했습니다.",
+      );
+    }
+    if (grant.assignedPanelIds !== undefined) {
+      if (!Array.isArray(grant.assignedPanelIds)) {
+        throw new RoleCockpitError("PANEL_SCOPE_VIOLATION", "서버 배정 컷 목록 형식이 올바르지 않습니다.");
+      }
+      const authoritativePanels = grant.assignedPanelIds.map((panelId, idx) =>
+        assertSafeMachineId(panelId, `grant.assignedPanelIds[${idx}]`),
+      );
+      if (params.claimedAssignedPanelIds !== undefined) {
+        if (!Array.isArray(params.claimedAssignedPanelIds)) {
+          throw new RoleCockpitError("PANEL_SCOPE_VIOLATION", "배정 컷 목록은 배열이어야 합니다.");
+        }
+        const authSet = new Set(authoritativePanels);
+        for (const claimed of params.claimedAssignedPanelIds) {
+          if (!isSafeMachineId(claimed) || !authSet.has(claimed)) {
+            throw new RoleCockpitError(
+              "PANEL_SCOPE_VIOLATION",
+              "클라이언트가 요청한 배정 컷 범위가 서버 권한 원장을 초과하여 차단했습니다.",
+            );
+          }
+        }
+      }
+      return { actorId, roleId: grant.roleId, assignedPanelIds: authoritativePanels };
+    }
+    return { actorId, roleId: grant.roleId };
+  }
+
+  if (!isStudioSpecializedRoleId(params.claimedRole)) {
+    throw new RoleCockpitError("UNAUTHORIZED_ROLE_ACTION", "등록되지 않은 직군 역할이므로 요청을 차단했습니다.");
+  }
+  let assignedPanelIds: readonly string[] | undefined;
+  if (params.claimedAssignedPanelIds !== undefined) {
+    if (!Array.isArray(params.claimedAssignedPanelIds)) {
+      throw new RoleCockpitError("PANEL_SCOPE_VIOLATION", "배정 컷 목록은 문자열 배열이어야 합니다.");
+    }
+    assignedPanelIds = params.claimedAssignedPanelIds.map((panelId, idx) =>
+      assertSafeMachineId(panelId, `assignedPanelIds[${idx}]`),
+    );
+  }
+  return { actorId, roleId: params.claimedRole, assignedPanelIds };
+}
+
+/** Fail-Closed 역할·권한·배정 컷 접근 검사기(F1·F4·F8). */
 export function evaluateRoleCapabilityAccess(params: {
   readonly actorId: string;
   readonly roleId: string;
   readonly capability: RoleCapabilityId;
   readonly targetPanelId?: string;
   readonly assignedPanelIds?: readonly string[];
+  readonly scopeCheck?: "enforce" | "role-only";
 }): RoleAccessDecision {
-  if (!isSafeIdentifier(params.actorId)) {
+  if (!isSafeMachineId(params.actorId)) {
     return {
       allowed: false,
       roleId: String(params.roleId),
@@ -342,7 +507,7 @@ export function evaluateRoleCapabilityAccess(params: {
       reasonKo: "등록되지 않은 직군 역할이므로 요청을 차단했습니다.",
     };
   }
-  const profile = STUDIO_ROLE_PROFILES[params.roleId];
+  const profile = assertOwnEnum(STUDIO_ROLE_PROFILES, params.roleId, "roleId");
   if (!profile.allowedCapabilities.includes(params.capability)) {
     return {
       allowed: false,
@@ -352,25 +517,39 @@ export function evaluateRoleCapabilityAccess(params: {
       reasonKo: `${profile.labelKo} 직군에는 해당 작업 권한이 없어 차단했습니다.`,
     };
   }
-  if (params.targetPanelId !== undefined) {
-    if (!isSafeIdentifier(params.targetPanelId)) {
+
+  const requiresPanelScope =
+    PANEL_SCOPED_CAPABILITIES.has(params.capability) && params.scopeCheck !== "role-only";
+  if (requiresPanelScope || params.targetPanelId !== undefined) {
+    if (params.targetPanelId === undefined || !isSafeMachineId(params.targetPanelId)) {
       return {
         allowed: false,
         roleId: params.roleId,
         capability: params.capability,
         reasonCode: "PANEL_SCOPE_DENIED",
-        reasonKo: "대상 컷 식별자가 유효하지 않아 편집을 차단했습니다.",
+        reasonKo: "컷 단위 권한 검사에 유효한 대상 컷 ID가 누락되어 편집을 차단했습니다.",
       };
     }
-    if (params.roleId === "assistant-colorist") {
-      const assigned = new Set(params.assignedPanelIds ?? []);
-      if (!assigned.has(params.targetPanelId.trim())) {
+    if (requiresPanelScope || params.roleId === "assistant-colorist") {
+      if (!Array.isArray(params.assignedPanelIds)) {
         return {
           allowed: false,
           roleId: params.roleId,
           capability: params.capability,
           reasonCode: "PANEL_SCOPE_DENIED",
-          reasonKo: `배정된 컷 목록에 없는 컷(${params.targetPanelId.trim()}) 편집을 차단했습니다.`,
+          reasonKo: "배정 컷 목록이 배열 형식이 아니므로 편집을 차단했습니다.",
+        };
+      }
+      const assigned = new Set(
+        params.assignedPanelIds.filter((item): item is string => isSafeMachineId(item)),
+      );
+      if (!assigned.has(params.targetPanelId)) {
+        return {
+          allowed: false,
+          roleId: params.roleId,
+          capability: params.capability,
+          reasonCode: "PANEL_SCOPE_DENIED",
+          reasonKo: `배정된 컷 목록에 없는 컷(${params.targetPanelId}) 편집을 차단했습니다.`,
         };
       }
     }
@@ -391,6 +570,7 @@ export function assertRoleCapabilityAuthorized(params: {
   readonly capability: RoleCapabilityId;
   readonly targetPanelId?: string;
   readonly assignedPanelIds?: readonly string[];
+  readonly scopeCheck?: "enforce" | "role-only";
 }): void {
   const decision = evaluateRoleCapabilityAccess(params);
   if (!decision.allowed) {

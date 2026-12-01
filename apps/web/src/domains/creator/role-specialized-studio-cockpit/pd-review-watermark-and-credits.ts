@@ -1,17 +1,24 @@
 /**
  * PD/편집자 멀티-타이틀 통합 검수 콕핏(번다운·설정 충돌·플랫폼 규격·병목 재할당) 및
- * 동적 워터마크 스트리밍 · WAL 기여도 정산 통합 진입점.
+ * 동적 워터마크 스트리밍 · WAL 기여도 정산 통합 진입점(F2·F4·F8·F12 하드닝 적용).
  */
 
 import {
+  MANUSCRIPT_COLOR_SPACES,
   PLATFORM_DELIVERY_SPECS,
   RoleCockpitError,
+  STUDIO_SPECIALIZED_ROLE_IDS,
+  assertAllowedLiteral,
   assertFiniteInRange,
   assertIntegerInRange,
+  assertOwnEnum,
   assertRoleCapabilityAuthorized,
   assertSafeIdentifier,
+  assertSafeMachineId,
+  resolveAuthoritativeActorGrant,
   roundTo,
   type ManuscriptColorSpace,
+  type ResolveActorGrantFn,
   type StudioSpecializedRoleId,
   type TargetWebtoonPlatformId,
 } from "./role-cockpit-types";
@@ -20,17 +27,21 @@ export {
   MAX_WATERMARK_SESSION_TTL_SECONDS,
   MIN_WATERMARK_SESSION_TTL_SECONDS,
   compileProductionCreditsAndPayout,
+  createWatermarkNonceReplayGuard,
   issueWatermarkedReviewSession,
   verifyWatermarkedReviewSession,
   type CompileProductionCreditsInput,
   type ContributorPayoutRow,
   type IssueWatermarkedReviewSessionInput,
   type ProductionCreditsAndPayoutResult,
+  type ProductionCreditsServerPolicy,
   type RoleCreditSummaryRow,
   type VerifyWatermarkedReviewSessionInput,
   type VerifyWatermarkedReviewSessionResult,
   type WalContributionLogEntry,
+  type WatermarkNonceConsumeFn,
   type WatermarkOverlaySpec,
+  type WatermarkRevocationCheckFn,
   type WatermarkVerificationReasonCode,
   type WatermarkedReviewSessionToken,
 } from "./watermark-stream-and-credits-engine";
@@ -73,6 +84,7 @@ export interface MultiTitleEpisodeStatusInput {
 export interface MultiTitlePdDashboardInput {
   readonly actorId: string;
   readonly actorRole: StudioSpecializedRoleId | string;
+  readonly resolveActorGrant?: ResolveActorGrantFn;
   readonly authoritativeNowMs: number;
   readonly titles: readonly MultiTitleEpisodeStatusInput[];
   readonly collaboratorPool: readonly StudioCollaboratorCapacityInput[];
@@ -143,18 +155,18 @@ export interface MultiTitlePdDashboardResult {
 export function evaluateMultiTitlePdDashboard(
   input: MultiTitlePdDashboardInput,
 ): MultiTitlePdDashboardResult {
-  assertRoleCapabilityAuthorized({
+  const grant = resolveAuthoritativeActorGrant({
     actorId: input.actorId,
-    roleId: input.actorRole,
+    claimedRole: input.actorRole,
+    resolveActorGrant: input.resolveActorGrant,
+  });
+  assertRoleCapabilityAuthorized({
+    actorId: grant.actorId,
+    roleId: grant.roleId,
     capability: "review-multi-title-dashboard",
   });
-  const nowMs = assertIntegerInRange(
-    input.authoritativeNowMs,
-    "authoritativeNowMs",
-    1_000_000_000_000,
-    9_999_999_999_999,
-  );
-  if (input.titles.length === 0) {
+  const nowMs = assertIntegerInRange(input.authoritativeNowMs, "authoritativeNowMs", 1_000_000_000_000, 9_999_999_999_999);
+  if (!Array.isArray(input.titles as unknown) || input.titles.length === 0) {
     throw new RoleCockpitError("INVALID_INPUT", "검수할 작품 목록이 비어 있습니다.");
   }
 
@@ -171,22 +183,18 @@ export function evaluateMultiTitlePdDashboard(
   >();
 
   for (const member of input.collaboratorPool) {
-    const memberId = assertSafeIdentifier(member.memberId, "collaborator.memberId");
+    const memberId = assertSafeMachineId(member.memberId, "collaborator.memberId");
     const memberName = assertSafeIdentifier(member.memberName, `${memberId}.memberName`);
+    const roleId = assertAllowedLiteral(STUDIO_SPECIALIZED_ROLE_IDS, member.roleId, `${memberId}.roleId`);
     const maxCapacityHours = assertFiniteInRange(member.maxCapacityHours, `${memberId}.maxCapacityHours`, 1, 168);
-    const currentAssignedHours = assertFiniteInRange(
-      member.currentAssignedHours,
-      `${memberId}.currentAssignedHours`,
-      0,
-      300,
-    );
+    const currentAssignedHours = assertFiniteInRange(member.currentAssignedHours, `${memberId}.currentAssignedHours`, 0, 300);
     poolMap.set(memberId, {
       memberId,
       memberName,
-      roleId: member.roleId,
+      roleId,
       maxCapacityHours,
       currentAssignedHours,
-      availableForReassignment: member.availableForReassignment,
+      availableForReassignment: member.availableForReassignment === true,
     });
   }
 
@@ -199,15 +207,13 @@ export function evaluateMultiTitlePdDashboard(
   let totalPlatformViolations = 0;
 
   for (const title of input.titles) {
-    const titleId = assertSafeIdentifier(title.titleId, "title.titleId");
+    const titleId = assertSafeMachineId(title.titleId, "title.titleId");
     const titleName = assertSafeIdentifier(title.titleName, `${titleId}.titleName`);
+    // F4: 프로토타입 체인 키(__proto__·constructor 등) 우회 차단
+    const spec = assertOwnEnum(PLATFORM_DELIVERY_SPECS, title.targetPlatform, `${titleId}.targetPlatform`);
+    const colorSpace = assertAllowedLiteral(MANUSCRIPT_COLOR_SPACES, title.colorSpace, `${titleId}.colorSpace`);
     const episodeNumber = assertIntegerInRange(title.episodeNumber, `${titleId}.episodeNumber`, 1, 10000);
-    const deadlineMs = assertIntegerInRange(
-      title.deadlineMs,
-      `${titleId}.deadlineMs`,
-      1_000_000_000_000,
-      9_999_999_999_999,
-    );
+    const deadlineMs = assertIntegerInRange(title.deadlineMs, `${titleId}.deadlineMs`, 1_000_000_000_000, 9_999_999_999_999);
     const totalPanels = assertIntegerInRange(title.totalPanels, `${titleId}.totalPanels`, 1, 500);
     const completedPanels = assertIntegerInRange(title.completedPanels, `${titleId}.completedPanels`, 0, totalPanels);
     const canvasWidthPx = assertIntegerInRange(title.canvasWidthPx, `${titleId}.canvasWidthPx`, 320, 4096);
@@ -217,10 +223,7 @@ export function evaluateMultiTitlePdDashboard(
       title.idealRemainingPanelsByDay.length === 0 ||
       title.idealRemainingPanelsByDay.length !== title.actualRemainingPanelsByDay.length
     ) {
-      throw new RoleCockpitError(
-        "INVALID_INPUT",
-        `작품(${titleId})의 이상/실제 번다운 일별 데이터 길이가 일치하지 않습니다.`,
-      );
+      throw new RoleCockpitError("INVALID_INPUT", `작품(${titleId})의 이상/실제 번다운 일별 데이터 길이가 일치하지 않습니다.`);
     }
     for (let i = 0; i < title.idealRemainingPanelsByDay.length; i += 1) {
       assertFiniteInRange(title.idealRemainingPanelsByDay[i], `${titleId}.ideal[${i}]`, 0, 1000);
@@ -228,7 +231,6 @@ export function evaluateMultiTitlePdDashboard(
     }
     maxDays = Math.max(maxDays, title.idealRemainingPanelsByDay.length);
 
-    const spec = PLATFORM_DELIVERY_SPECS[title.targetPlatform];
     const violationsKo: string[] = [];
     if (canvasWidthPx < spec.minWidthPx || canvasWidthPx > spec.maxWidthPx) {
       violationsKo.push(`${spec.labelKo} 가로 규격(${spec.minWidthPx}~${spec.maxWidthPx}px) 위반: 현재 ${canvasWidthPx}px`);
@@ -238,8 +240,8 @@ export function evaluateMultiTitlePdDashboard(
         `${spec.labelKo} 권장 컷 수(${spec.minRecommendedPanels}~${spec.maxRecommendedPanels}컷) 이탈: 현재 ${panelCount}컷`,
       );
     }
-    if (title.colorSpace !== spec.requiredColorSpace) {
-      violationsKo.push(`${spec.labelKo} 납품 색 공간(${spec.requiredColorSpace}) 불일치: 현재 ${title.colorSpace}`);
+    if (colorSpace !== spec.requiredColorSpace) {
+      violationsKo.push(`${spec.labelKo} 납품 색 공간(${spec.requiredColorSpace}) 불일치: 현재 ${colorSpace}`);
     }
     totalPlatformViolations += violationsKo.length;
 
@@ -250,10 +252,7 @@ export function evaluateMultiTitlePdDashboard(
     const completionRatePct = roundTo((completedPanels / totalPanels) * 100, 1);
     const hoursUntilDeadline = roundTo((deadlineMs - nowMs) / 3_600_000, 1);
     const lastIdx = title.actualRemainingPanelsByDay.length - 1;
-    const burndownLagPanels = roundTo(
-      title.actualRemainingPanelsByDay[lastIdx] - title.idealRemainingPanelsByDay[lastIdx],
-      1,
-    );
+    const burndownLagPanels = roundTo(title.actualRemainingPanelsByDay[lastIdx] - title.idealRemainingPanelsByDay[lastIdx], 1);
 
     let riskLevel: MultiTitleHealthCard["riskLevel"] = "on-track";
     if ((hoursUntilDeadline <= 24 && remainingPanels > 0) || burndownLagPanels >= 12 || violationsKo.length > 0) {
@@ -267,7 +266,7 @@ export function evaluateMultiTitlePdDashboard(
       titleId,
       titleName,
       episodeNumber,
-      targetPlatform: title.targetPlatform,
+      targetPlatform: spec.platformId,
       completionRatePct,
       remainingPanels,
       hoursUntilDeadline,
@@ -284,8 +283,9 @@ export function evaluateMultiTitlePdDashboard(
     });
 
     for (const assignment of title.assignments) {
-      const memberId = assertSafeIdentifier(assignment.memberId, `${titleId}.assignment.memberId`);
+      const memberId = assertSafeMachineId(assignment.memberId, `${titleId}.assignment.memberId`);
       const memberName = assertSafeIdentifier(assignment.memberName, `${memberId}.memberName`);
+      const roleId = assertAllowedLiteral(STUDIO_SPECIALIZED_ROLE_IDS, assignment.roleId, `${memberId}.roleId`);
       const assignedPanels = assertIntegerInRange(assignment.assignedPanels, `${memberId}.assignedPanels`, 0, 500);
       const donePanels = assertIntegerInRange(assignment.completedPanels, `${memberId}.completedPanels`, 0, assignedPanels);
       const estHours = assertFiniteInRange(assignment.estimatedHoursRemaining, `${memberId}.estimatedHoursRemaining`, 0, 240);
@@ -304,7 +304,7 @@ export function evaluateMultiTitlePdDashboard(
         titleName,
         memberId,
         memberName,
-        roleId: assignment.roleId,
+        roleId,
         remainingPanels: workerRemainingPanels,
         estimatedHoursRemaining: estHours,
         utilizationRatio,
@@ -314,51 +314,59 @@ export function evaluateMultiTitlePdDashboard(
             : `마감 임박 작품에서 잔여 ${workerRemainingPanels}컷(${estHours}시간) 집중`,
       });
 
-      const bestCandidate = [...poolMap.values()]
+      const hoursPerPanel = estHours > 0 ? estHours / workerRemainingPanels : 1;
+      const candidates = [...poolMap.values()]
         .filter(
           (candidate) =>
             candidate.memberId !== memberId &&
-            candidate.roleId === assignment.roleId &&
+            candidate.roleId === roleId &&
             candidate.availableForReassignment &&
             candidate.currentAssignedHours / candidate.maxCapacityHours < 0.72,
         )
         .sort(
           (a, b) =>
             b.maxCapacityHours * 0.9 - b.currentAssignedHours - (a.maxCapacityHours * 0.9 - a.currentAssignedHours),
-        )[0];
+        );
 
-      if (!bestCandidate) continue;
-      const safeSpareHours = Math.max(0, bestCandidate.maxCapacityHours * 0.9 - bestCandidate.currentAssignedHours);
-      const excessHours = poolMember
-        ? Math.max(2, poolMember.currentAssignedHours - poolMember.maxCapacityHours * 0.85)
-        : Math.max(2, estHours * 0.4);
-      const transferHours = roundTo(Math.min(safeSpareHours, excessHours, estHours), 1);
-      if (transferHours < 1) continue;
+      // F12: 컷 수·시간 일관성 검증 + 90% 상한 엄수 + 원본 작업자 부하 차감
+      for (const candidate of candidates) {
+        const safeSpareHours = Math.max(0, candidate.maxCapacityHours * 0.9 - candidate.currentAssignedHours);
+        const excessHours = poolMember
+          ? Math.max(0, poolMember.currentAssignedHours - poolMember.maxCapacityHours * 0.85)
+          : Math.max(0, estHours * 0.4);
+        const budgetHours = Math.min(safeSpareHours, excessHours, estHours);
+        if (budgetHours < 0.25) continue;
 
-      const hoursPerPanel = estHours > 0 ? estHours / workerRemainingPanels : 1;
-      const transferPanels = Math.max(
-        1,
-        Math.min(workerRemainingPanels, Math.floor(transferHours / Math.max(0.25, hoursPerPanel))),
-      );
-      bestCandidate.currentAssignedHours = roundTo(bestCandidate.currentAssignedHours + transferHours, 1);
-      const targetUtilizationAfterRatio = roundTo(
-        bestCandidate.currentAssignedHours / bestCandidate.maxCapacityHours,
-        2,
-      );
+        const transferPanels = Math.min(workerRemainingPanels, Math.floor(budgetHours / Math.max(0.25, hoursPerPanel)));
+        if (transferPanels < 1) continue;
 
-      reassignmentSuggestions.push({
-        titleId,
-        titleName,
-        roleId: assignment.roleId,
-        fromMemberId: memberId,
-        fromMemberName: memberName,
-        toMemberId: bestCandidate.memberId,
-        toMemberName: bestCandidate.memberName,
-        suggestedTransferPanels: transferPanels,
-        suggestedTransferHours: transferHours,
-        targetUtilizationAfterRatio,
-        rationaleKo: `${memberName} 병목 컷 중 ${transferPanels}컷(${transferHours}시간)을 여유 인력 ${bestCandidate.memberName}(이관 후 부하 ${Math.round(targetUtilizationAfterRatio * 100)}%)에게 분산 권장`,
-      });
+        const transferHours = roundTo(transferPanels * hoursPerPanel, 1);
+        if (transferHours < 0.25 || transferHours > safeSpareHours + 1e-6) continue;
+
+        candidate.currentAssignedHours = roundTo(candidate.currentAssignedHours + transferHours, 1);
+        if (poolMember) {
+          poolMember.currentAssignedHours = roundTo(Math.max(0, poolMember.currentAssignedHours - transferHours), 1);
+        }
+        const targetUtilizationAfterRatio = roundTo(
+          candidate.currentAssignedHours / candidate.maxCapacityHours,
+          2,
+        );
+
+        reassignmentSuggestions.push({
+          titleId,
+          titleName,
+          roleId,
+          fromMemberId: memberId,
+          fromMemberName: memberName,
+          toMemberId: candidate.memberId,
+          toMemberName: candidate.memberName,
+          suggestedTransferPanels: transferPanels,
+          suggestedTransferHours: transferHours,
+          targetUtilizationAfterRatio,
+          rationaleKo: `${memberName} 병목 컷 중 ${transferPanels}컷(${transferHours}시간)을 여유 인력 ${candidate.memberName}(이관 후 부하 ${Math.round(targetUtilizationAfterRatio * 100)}%)에게 분산 권장`,
+        });
+        break;
+      }
     }
   }
 
