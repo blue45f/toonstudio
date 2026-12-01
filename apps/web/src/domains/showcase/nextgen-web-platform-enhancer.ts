@@ -2,7 +2,7 @@ import { getNextgenLabSettingsSnapshot } from "@/shared/lib/nextgen-lab-settings
 import { buildSpeculationRulesJson, STUDIO_PRERENDER_URLS } from "@/shared/lib/speculation-rules";
 
 /**
- * 차세대 크롬 웹 플랫폼 API 점진적 향상 헬퍼:
+ * 최신 크롬 웹 플랫폼 API 점진적 향상 헬퍼:
  * - View Transitions API (`startSafeViewTransition`)
  * - Speculation Rules API (`installSpeculationRulesOnce`)
  * - 모션 감소 / 고대비 환경 감지 (`readMotionAndContrastPreferences`)

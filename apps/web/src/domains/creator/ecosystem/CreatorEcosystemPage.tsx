@@ -8,14 +8,15 @@ import {
   BookOpen,
   CheckCircle2,
   ClipboardCheck,
+  Compass,
   Download,
   Languages,
+  Layers,
   PackagePlus,
+  PenTool,
   ScanSearch,
-  Sparkles,
   Upload,
   Users,
-  WandSparkles,
   Wrench,
   type LucideIcon,
 } from "lucide-react";
@@ -55,16 +56,16 @@ import {
 
 const ECOSYSTEM_SECTIONS = [
   { id: "ecosystem-samples", ko: "샘플 작품", en: "Sample works", icon: BookOpen },
-  { id: "ecosystem-illustrations", ko: "샘플 일러스트", en: "Illustrations", icon: Sparkles },
+  { id: "ecosystem-illustrations", ko: "샘플 일러스트", en: "Illustrations", icon: Layers },
   { id: "ecosystem-scene-packs", ko: "장면 팩", en: "Scene packs", icon: PackagePlus },
-  { id: "ecosystem-practice", ko: "안내형 실습", en: "Guided practice", icon: WandSparkles },
+  { id: "ecosystem-practice", ko: "안내형 실습", en: "Guided practice", icon: Compass },
   { id: "ecosystem-preflight", ko: "원고 검수", en: "Preflight", icon: ScanSearch },
   { id: "ecosystem-continuity", ko: "설정 변경", en: "Continuity", icon: ClipboardCheck },
   { id: "ecosystem-localization", ko: "번역 관리", en: "Localization", icon: Languages },
   { id: "ecosystem-beta", ko: "베타 독자", en: "Beta readers", icon: Users },
   { id: "ecosystem-process", ko: "제작 과정", en: "Process", icon: Upload },
   { id: "ecosystem-workbench", ko: "상세 워크벤치", en: "Workbench", icon: Wrench },
-  { id: "ecosystem-read-create", ko: "감상→창작", en: "Read to create", icon: Sparkles },
+  { id: "ecosystem-read-create", ko: "감상→창작", en: "Read to create", icon: PenTool },
 ] as const satisfies readonly { readonly id: string; readonly ko: string; readonly en: string; readonly icon: LucideIcon }[];
 
 type EcosystemSectionId = (typeof ECOSYSTEM_SECTIONS)[number]["id"];
@@ -103,7 +104,7 @@ async function readJsonFile(file: File, maximum = 1_500_000): Promise<unknown> {
 }
 
 function SectionHeading({ icon: Icon, eyebrow, title, description }: {
-  readonly icon: typeof Sparkles;
+  readonly icon: LucideIcon;
   readonly eyebrow: string;
   readonly title: string;
   readonly description: string;
@@ -345,7 +346,7 @@ export function CreatorEcosystemPage() {
 
       <section id="ecosystem-illustrations" role="tabpanel" aria-labelledby={ecosystemTabId("ecosystem-illustrations")} hidden={active !== "ecosystem-illustrations"} className="mt-6 scroll-mt-24">
         <SectionHeading
-          icon={Sparkles}
+          icon={Layers}
           eyebrow="CURATED ILLUSTRATIONS"
           title={translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "검수 완료 샘플 일러스트")}
           description={translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "재사용 소재라기보다 한 장면의 분위기·원근·광원 예시로 가치가 큰 결과물을 샘플 작품으로 큐레이션했어요. 모두 1152×2048 원본 전체를 검수한 ToonStudio 1차 AI 생성 이미지이며, 같은 원본을 마켓 배경으로도 사용할 수 있어요.")}
@@ -389,7 +390,7 @@ export function CreatorEcosystemPage() {
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{SCENE_PACKS.map((pack) => { const installed = state.installedScenePackIds.includes(pack.id); return <article key={pack.id} className={CARD}><h3 className="font-bold text-fg">{pack.title}</h3><ul className="mt-2 space-y-1 text-xs text-fg-3">{pack.includes.map((item) => <li key={item}>· {item}</li>)}</ul><button type="button" aria-pressed={installed} className={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "en", "{v0} mt-4 w-full {v1}"), { v0: String(BUTTON), v1: String(installed ? "border-good/40 bg-good/10 text-good" : "") })} onClick={() => togglePack(pack.id)}>{installed ? <CheckCircle2 size={15} /> : <PackagePlus size={15} />}{installed ? translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "작업대에 추가됨") : translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "작업대에 추가")}</button></article>; })}</div>
       </section>
 
-      <section id="ecosystem-practice" role="tabpanel" aria-labelledby={ecosystemTabId("ecosystem-practice")} hidden={active !== "ecosystem-practice"} className="mt-6 scroll-mt-24"><SectionHeading icon={WandSparkles} eyebrow="GUIDED PRACTICE" title={translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "실제 완료를 기준으로 하는 안내형 실습")} description={translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "화면을 읽었다고 끝내지 않고 저장·내보내기·재검사까지 체크해요.")} />
+      <section id="ecosystem-practice" role="tabpanel" aria-labelledby={ecosystemTabId("ecosystem-practice")} hidden={active !== "ecosystem-practice"} className="mt-6 scroll-mt-24"><SectionHeading icon={Compass} eyebrow="GUIDED PRACTICE" title={translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "실제 완료를 기준으로 하는 안내형 실습")} description={translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "화면을 읽었다고 끝내지 않고 저장·내보내기·재검사까지 체크해요.")} />
         <div className="grid gap-3 lg:grid-cols-3">{GUIDED_LESSONS.map((lesson) => { const completed = state.lessonSteps[lesson.id] ?? []; return <article key={lesson.id} className={CARD}><h3 className="font-bold text-fg">{lesson.title}</h3><p className="mt-1 text-xs text-fg-3">{completed.length}/{lesson.steps.length} {translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "완료")}</p><div className="mt-3 grid gap-1">{lesson.steps.map((step) => <label key={step} className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm text-fg-2 hover:bg-raised"><input type="checkbox" checked={completed.includes(step)} onChange={() => toggleLessonStep(lesson.id, step)} />{step}</label>)}</div></article>; })}</div>
       </section>
 
@@ -397,7 +398,7 @@ export function CreatorEcosystemPage() {
         <div className="grid gap-4 lg:grid-cols-2"><div className={CARD}><label className="grid gap-2 text-sm font-bold text-fg">{translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "원고 점검 JSON")}<textarea className={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "en", "{v0} min-h-72 font-mono text-xs"), { v0: String(INPUT) })} value={preflightSource} onChange={(event) => setPreflightSource(event.target.value)} /></label><div className="mt-3 flex flex-wrap gap-2"><button type="button" className={BUTTON} onClick={runPreflightFromSource}><ClipboardCheck size={15} /> {translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "점검")}</button><button type="button" className={BUTTON} onClick={applySafeFixes} disabled={!preflightDocument}>{translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "안전 수정 적용")}</button><button type="button" className={BUTTON} onClick={() => preflightDocument && downloadJson("toonstudio-preflight-fixed.json", preflightDocument)} disabled={!preflightDocument}><Download size={15} /> {translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "수정본")}</button></div></div><div className={CARD}><h3 className="font-bold text-fg">{translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "점검 결과")}</h3>{!findings.length ? <p className="mt-3 text-sm text-fg-3">{translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "점검을 실행하거나 현재 오류가 없어요.")}</p> : <ul className="mt-3 grid gap-2">{findings.map((finding, index) => <li key={`${finding.code}-${index}`} className={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "en", "rounded-lg border p-3 text-xs {v0}"), { v0: String(finding.severity === "error" ? "border-bad/40 bg-bad/10" : "border-warn/40 bg-warn/10") })}><strong>{finding.code}</strong><p className="mt-1">{finding.message}</p><code className="mt-1 block text-fg-3">{finding.path}</code></li>)}</ul>}</div></div>
       </section>
 
-      <section id="ecosystem-continuity" role="tabpanel" aria-labelledby={ecosystemTabId("ecosystem-continuity")} hidden={active !== "ecosystem-continuity"} className="mt-6 scroll-mt-24"><SectionHeading icon={Sparkles} eyebrow="STORY CONTINUITY" title={translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "회차별 설정 변경 영향")} description={translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "캐릭터·의상·소품·장소 값을 회차 순서로 비교하고, 설명 없는 변경만 경고해요.")} />
+      <section id="ecosystem-continuity" role="tabpanel" aria-labelledby={ecosystemTabId("ecosystem-continuity")} hidden={active !== "ecosystem-continuity"} className="mt-6 scroll-mt-24"><SectionHeading icon={Layers} eyebrow="STORY CONTINUITY" title={translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "회차별 설정 변경 영향")} description={translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "캐릭터·의상·소품·장소 값을 회차 순서로 비교하고, 설명 없는 변경만 경고해요.")} />
         <div className="grid gap-4 lg:grid-cols-[0.8fr_1.2fr]"><div className={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "en", "{v0} grid gap-2"), { v0: String(CARD) })}><input className={INPUT} inputMode="numeric" value={continuityDraft.episode} onChange={(event) => setContinuityDraft((current) => ({ ...current, episode: event.target.value }))} aria-label={translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "회차")} placeholder={translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "회차")} /><input className={INPUT} value={continuityDraft.entity} onChange={(event) => setContinuityDraft((current) => ({ ...current, entity: event.target.value }))} aria-label={translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "대상")} /><input className={INPUT} value={continuityDraft.field} onChange={(event) => setContinuityDraft((current) => ({ ...current, field: event.target.value }))} aria-label={translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "설정 필드")} /><input className={INPUT} value={continuityDraft.value} onChange={(event) => setContinuityDraft((current) => ({ ...current, value: event.target.value }))} aria-label={translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "값")} /><textarea className={INPUT} value={continuityDraft.transitionReason} onChange={(event) => setContinuityDraft((current) => ({ ...current, transitionReason: event.target.value }))} aria-label={translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "변경 이유")} placeholder={translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "변경 이유가 있으면 입력")} /><button type="button" className={BUTTON} onClick={addContinuityFact}>{translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "설정 기록 추가")}</button></div><div className={CARD}><div className="max-h-64 overflow-auto"><table className="w-full text-left text-xs"><thead><tr className="text-fg-3"><th>{translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "회차")}</th><th>{translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "대상")}</th><th>{translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "필드")}</th><th>{translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "값")}</th><th>{translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "설명")}</th></tr></thead><tbody>{state.continuityFacts.map((fact) => <tr key={fact.id} className="border-t border-line"><td className="py-2">{fact.episode}</td><td>{fact.entity}</td><td>{fact.field}</td><td>{fact.value}</td><td>{fact.transitionReason || "—"}</td></tr>)}</tbody></table></div>{continuityIssues.length ? <ul className="mt-3 grid gap-2">{continuityIssues.map((issue) => <li key={`${issue.previousId}-${issue.currentId}`} className="rounded-lg border border-warn/40 bg-warn/10 p-2 text-xs">{issue.message}</li>)}</ul> : <p className="mt-3 text-xs text-good">{translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "설명 없는 설정 충돌이 없어요.")}</p>}</div></div>
       </section>
 
@@ -419,7 +420,7 @@ export function CreatorEcosystemPage() {
         <CreatorEcosystemWorkbench />
       </section>
 
-      <section id="ecosystem-read-create" role="tabpanel" aria-labelledby={ecosystemTabId("ecosystem-read-create")} hidden={active !== "ecosystem-read-create"} className="mb-12 mt-6 scroll-mt-24"><SectionHeading icon={Sparkles} eyebrow="READ → LEARN → CREATE" title={translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "감상에서 창작 연습으로 연결")} description={translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "특정 작품을 복제하지 않고 장르에서 관찰한 감정·구도 원리를 자체 장면으로 다시 연습해요.")} />
+      <section id="ecosystem-read-create" role="tabpanel" aria-labelledby={ecosystemTabId("ecosystem-read-create")} hidden={active !== "ecosystem-read-create"} className="mb-12 mt-6 scroll-mt-24"><SectionHeading icon={PenTool} eyebrow="READ → LEARN → CREATE" title={translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "감상에서 창작 연습으로 연결")} description={translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "특정 작품을 복제하지 않고 장르에서 관찰한 감정·구도 원리를 자체 장면으로 다시 연습해요.")} />
         <div className={CARD}><label className="grid max-w-xs gap-1 text-sm font-bold text-fg">{translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "관심 장르")}<select className={INPUT} value={readerGenre} onChange={(event) => setReaderGenre(event.target.value)}>{["로맨스", "일상", "액션", "미스터리", "판타지", "공포"].map((genre) => <option key={genre}>{genre}</option>)}</select></label><blockquote className="mt-4 border-l-2 border-accent pl-4 text-sm leading-7 text-fg-2">{readerPrompt}</blockquote><div className="mt-4 flex flex-wrap gap-2"><Link to="/explore" className={BUTTON}>{translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "작품 탐색")}</Link><Link to="/learn" className={BUTTON}>{translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "관련 학습")}</Link><Link to="/studio/templates" className={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "en", "{v0} bg-accent text-on-accent"), { v0: String(BUTTON) })}>{translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "자체 예제로 제작 시작")}</Link></div></div>
       </section>
         <SectionTabsFooter

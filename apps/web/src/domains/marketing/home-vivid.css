@@ -63,10 +63,10 @@
 .home-vivid .vivid-hero h1 > span {
   display: inline-block;
   color: var(--vivid-coral);
-  background: linear-gradient(105deg, var(--vivid-coral) 25%, var(--vivid-amber));
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklch, var(--vivid-amber) 48%, transparent);
+  text-decoration-thickness: 0.14em;
+  text-underline-offset: 0.14em;
 }
 .home-vivid .vivid-hero-copy > p {
   max-width: 40ch;
@@ -274,10 +274,10 @@
 }
 :root[data-design-theme="contrast"] .home-vivid .vivid-hero,
 :root[data-design-theme="contrast"] .home-vivid .vivid-task { background: var(--color-panel); border: 2px solid var(--color-fg); }
-:root[data-design-theme="contrast"] .home-vivid .vivid-hero h1 > span { background: none; -webkit-text-fill-color: currentColor; color: var(--color-fg); }
+:root[data-design-theme="contrast"] .home-vivid .vivid-hero h1 > span { color: var(--color-fg); text-decoration-color: currentColor; }
 @media (forced-colors: active) {
   .home-vivid .vivid-hero, .home-vivid .vivid-task { background: Canvas; border: 2px solid CanvasText; }
-  .home-vivid .vivid-hero h1 > span { background: none; color: CanvasText; -webkit-text-fill-color: CanvasText; }
+  .home-vivid .vivid-hero h1 > span { color: CanvasText; text-decoration-color: CanvasText; }
   .home-vivid .vivid-primary, .home-vivid .vivid-secondary, .home-vivid .vivid-task-icon { border: 1px solid ButtonText; color: ButtonText; background: ButtonFace; box-shadow: none; }
   .home-vivid .vivid-art-spark, .home-vivid .vivid-art-orbit, .home-vivid .vivid-task::after { display: none; }
   .home-vivid .vivid-comic-panel { box-shadow: none; }

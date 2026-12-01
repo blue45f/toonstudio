@@ -24,12 +24,10 @@ import {
   Settings2,
   ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
   Store,
   Upload,
   UserRound,
   UsersRound,
-  WandSparkles,
   Workflow,
   Wrench,
   type LucideIcon,
@@ -46,7 +44,7 @@ interface DistrictVisual {
 }
 
 const DISTRICT_VISUALS: Readonly<Record<CampusDistrictId, DistrictVisual>> = {
-  plaza: { icon: Sparkles, kicker: { ko: "CREATOR WORLD", en: "CREATOR WORLD" }, signals: { ko: ["만들기", "발견하기", "연결하기"], en: ["Create", "Discover", "Connect"] } },
+  plaza: { icon: Compass, kicker: { ko: "CREATOR WORLD", en: "CREATOR WORLD" }, signals: { ko: ["만들기", "발견하기", "연결하기"], en: ["Create", "Discover", "Connect"] } },
   atelier: { icon: Brush, kicker: { ko: "MY CREATIVE LAB", en: "MY CREATIVE LAB" }, signals: { ko: ["원고", "캐릭터", "소재"], en: ["Canvas", "Character", "Assets"] } },
   production: { icon: Clapperboard, kicker: { ko: "PRODUCTION STAGE", en: "PRODUCTION STAGE" }, signals: { ko: ["기획", "협업", "검수"], en: ["Plan", "Collaborate", "Review"] } },
   market: { icon: Store, kicker: { ko: "ASSET DISTRICT", en: "ASSET DISTRICT" }, signals: { ko: ["탐색", "체험", "라이선스"], en: ["Browse", "Try", "License"] } },
@@ -58,16 +56,16 @@ const DISTRICT_VISUALS: Readonly<Record<CampusDistrictId, DistrictVisual>> = {
 };
 
 const DESTINATION_ICONS: Readonly<Record<string, LucideIcon>> = {
-  explore: Compass, events: CalendarDays, opportunities: WandSparkles,
+  explore: Compass, events: CalendarDays, opportunities: Compass,
   works: Library, new: FilePlus2, assets: Layers3, import: Upload,
   team: UsersRound, production: Workflow, collaborate: MessageCircle, organizations: Building2,
   browse: Search, fit: FlaskConical, compare: SlidersHorizontal, library: Library,
   wishlist: Heart, publish: Send, manage: ShieldCheck,
-  search: Search, ranking: Sparkles, research: BookOpen, calendar: CalendarDays, insights: WandSparkles,
-  showcase: Images, community: MessageCircle, challenges: Sparkles, creators: UserRound,
-  learn: GraduationCap, recipes: FlaskConical, manual: BookOpen, ai: WandSparkles,
+  search: Search, ranking: Layers3, research: BookOpen, calendar: CalendarDays, insights: SlidersHorizontal,
+  showcase: Images, community: MessageCircle, challenges: Compass, creators: UserRound,
+  learn: GraduationCap, recipes: FlaskConical, manual: BookOpen, ai: SlidersHorizontal,
   trace: Brush, tools: Wrench,
-  tarot: Sparkles, saju: BookOpen, lucky: Palette, rest: MoonStar, play: Play,
+  tarot: MoonStar, saju: BookOpen, lucky: Palette, rest: MoonStar, play: Play,
   help: BookOpen, settings: Settings2, account: UserRound, terms: ShieldCheck,
 };
 

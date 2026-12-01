@@ -3,7 +3,7 @@ import { sampleSource, t } from "./engineering-atlas-web-platform-helpers";
 import type { EngineeringAtlasEntry } from "./engineering-atlas-types";
 
 /**
- * 기술 도감 · three-d · 차세대 무비용 3D 렌더링(WebGPU Compute GI/PCSS/SAH BVH·Hi-Z/LOD·절차적 건축·FFT) &
+ * 기술 도감 · three-d · 무비용 웹 3D 렌더링(WebGPU Compute GI/PCSS/SAH BVH·Hi-Z/LOD·절차적 건축·FFT) &
  * 물리·리타게팅·텍스처·CRDT·시선 연동 조명 2장.
  * 계약과 작성 규칙은 engineering-atlas-types.ts 를 따른다.
  */
@@ -20,7 +20,7 @@ export const THREE_D_NEXTGEN_CARDS: readonly EngineeringAtlasEntry[] = [
     ),
     background: [
       t(
-        "웹툰 배경 3D 뷰포트에서 조명, 그림자, 반사를 서버 렌더 팜이나 수백 MB 상용 씬 파일 없이 구현하려면 GPU 컴퓨트와 절차적 생성을 결합해야 합니다. ToonStudio의 차세대 무비용 3D 렌더링 계층은 WebGPU Compute 셰이더 위에서 스크린스페이스 GI, PCSS 소프트 섀도우, 32B 정렬 12-버킷 SAH BVH 기반 반사·굴절 탐색을 하는 구조로 설계했습니다.",
+        "웹툰 배경 3D 뷰포트에서 조명, 그림자, 반사를 서버 렌더 팜이나 수백 MB 상용 씬 파일 없이 구현하려면 GPU 컴퓨트와 절차적 생성을 결합해야 합니다. ToonStudio의 무비용 웹 3D 렌더링 계층은 WebGPU Compute 셰이더 위에서 스크린스페이스 GI, PCSS 소프트 섀도우, 32B 정렬 12-버킷 SAH BVH 기반 반사·굴절 탐색을 하는 구조로 설계했습니다.",
         "Delivering soft shadows, global illumination and reflections in a browser 3D viewport without render farms or bloated scene archives requires GPU compute and procedural synthesis. ToonStudio's zero-cost 3D render stack structures screen-space GI, PCSS soft shadows and 32B-aligned 12-bucket SAH BVH reflection/refraction queries on WebGPU Compute.",
       ),
       t(
@@ -32,7 +32,7 @@ export const THREE_D_NEXTGEN_CARDS: readonly EngineeringAtlasEntry[] = [
         "Visibility optimization pairs 6-plane Frustum + 5-level conservative Hi-Z occlusion culling (atelier_stage_3d_kernel.rs, wasm64-3d-bvh-lod-instancing.ts) with 4-tier distance LOD and instanced/indirect draws. Zero-storage procedural architecture and PBR synthesis cut storage overhead, extending to realtime FFT audio-reactive 3D effects.",
       ),
       t(
-        "현재 구현(Current)과 확장 로드맵(Target): 32B 12-버킷 SAH BVH 커널(bvh3d_sah_raycast_kernel.rs)·Frustum+Hi-Z 컬링 커널(atelier_stage_3d_kernel.rs)·WASM64 4단계 LOD/인스턴싱 엔진(wasm64-3d-bvh-lod-instancing.ts)·절차적 BG3D 스타터 팩은 이 브랜치에서 테스트 검증을 마쳤습니다. WebGPU Compute 스크린스페이스 GI, PCSS, 간접 드로우·FFT 오디오 반응형 셰이더 모듈의 본편 3D 뷰포트 통합은 차세대 3D 병렬 트랙에서 단계적으로 합류합니다.",
+        "현재 구현(Current)과 확장 로드맵(Target): 32B 12-버킷 SAH BVH 커널(bvh3d_sah_raycast_kernel.rs)·Frustum+Hi-Z 컬링 커널(atelier_stage_3d_kernel.rs)·WASM64 4단계 LOD/인스턴싱 엔진(wasm64-3d-bvh-lod-instancing.ts)·절차적 BG3D 스타터 팩은 이 브랜치에서 테스트 검증을 마쳤습니다. WebGPU Compute 스크린스페이스 GI, PCSS, 간접 드로우·FFT 오디오 반응형 셰이더 모듈의 본편 3D 뷰포트 통합은 3D 컴퓨트 병렬 작업에서 단계적으로 합류합니다.",
         "Current vs Roadmap: the 32B 12-bucket SAH BVH kernel, Frustum+Hi-Z kernel, WASM64 4-tier LOD/instancing engine and procedural BG3D starter pack are verified in this branch. Integrating the parallel WebGPU Compute GI/PCSS/indirect-draw and FFT audio-reactive shader modules into the main 3D viewport follows a staged rollout.",
       ),
     ],
@@ -45,7 +45,7 @@ export const THREE_D_NEXTGEN_CARDS: readonly EngineeringAtlasEntry[] = [
     diagram: {
       id: "nextgen-3d-webgpu-gi-culling-procedural-diagram",
       kind: "graph",
-      title: t("차세대 무비용 3D 렌더링·컬링·절차적 합성 흐름", "Next-gen ₩0 3D rendering, culling and procedural synthesis flow"),
+      title: t("무비용 웹 3D 렌더링·컬링·절차적 합성 흐름", "Next-gen ₩0 3D rendering, culling and procedural synthesis flow"),
       caption: t(
         "절차적 씬과 SAH BVH를 Frustum+Hi-Z·LOD로 걸러 브라우저 WebGPU Compute GI·PCSS 패스로 넘깁니다.",
         "Procedural scenes and SAH BVH pass Frustum+Hi-Z and LOD culling into browser WebGPU Compute GI and PCSS passes.",
@@ -146,7 +146,7 @@ export const THREE_D_NEXTGEN_CARDS: readonly EngineeringAtlasEntry[] = [
     chapterIds: ["web-3d-engine", "performance", "nextgen-web-experiments"],
     talk: {
       pitch: t(
-        "차세대 무비용 3D 파이프라인은 32B SAH BVH·Frustum+Hi-Z 컬링·4단계 LOD·무저장소 절차적 건축 위에 브라우저 WebGPU Compute 기반 스크린스페이스 GI·PCSS 소프트 섀도우·FFT 오디오 반응형 이펙트를 얹는 구조입니다. 네이티브 DXR/Vulkan RT 코어가 아닌 브라우저 Compute 범위라는 점을 분명히 밝힙니다.",
+        "무비용 웹 3D 파이프라인은 32B SAH BVH·Frustum+Hi-Z 컬링·4단계 LOD·무저장소 절차적 건축 위에 브라우저 WebGPU Compute 기반 스크린스페이스 GI·PCSS 소프트 섀도우·FFT 오디오 반응형 이펙트를 얹는 구조입니다. 네이티브 DXR/Vulkan RT 코어가 아닌 브라우저 Compute 범위라는 점을 분명히 밝힙니다.",
         "Our next-gen ₩0 3D stack layers browser WebGPU Compute screen-space GI, PCSS soft shadows and FFT audio-reactive FX onto a 32B SAH BVH, Frustum+Hi-Z culling, 4-tier LOD and zero-storage procedural stages—explicitly browser Compute rather than hardware DXR/Vulkan RT.",
       ),
       analogy: t(
@@ -211,7 +211,7 @@ export const THREE_D_NEXTGEN_CARDS: readonly EngineeringAtlasEntry[] = [
         "(3) Texture and lookdev stages combine 4x4 block compression, 2x upscaling and NPR UV baking (studio-bg3d-six-pass-project-contract.ts) to keep toon textures light. (4) Collaboration and staging link cross-platform 3D CRDT metadata sync with eye-gaze/head-pose-driven 3D lighting (gaze-pose-light-controller.ts, studio-bg3d-lighting-studio.ts).",
       ),
       t(
-        "현재 구현(Current)과 확장 로드맵(Target): 이 브랜치에서는 55본 휴머노이드 계약·Rust 2-Bone+CCD 전신 IK 커널·가상 3D 물리 커널(virtual_3d_physics_kernel.rs)·WebNN 어시스트 훅·6패스 룩뎁 계약·시선(eye-gaze) 및 3D 조명 스튜디오가 구현·검증돼 있습니다. QEM 경량화·120Hz XPBD 의상/헤어·4×4 블록 압축·3D CRDT 동기화의 병렬 시뮬레이션 모듈은 차세대 3D 트랙 통합과 브라우저 회귀 검증을 거쳐 단계적으로 스튜디오 UI에 활성화합니다.",
+        "현재 구현(Current)과 확장 로드맵(Target): 이 브랜치에서는 55본 휴머노이드 계약·Rust 2-Bone+CCD 전신 IK 커널·가상 3D 물리 커널(virtual_3d_physics_kernel.rs)·WebNN 어시스트 훅·6패스 룩뎁 계약·시선(eye-gaze) 및 3D 조명 스튜디오가 구현·검증돼 있습니다. QEM 경량화·120Hz XPBD 의상/헤어·4×4 블록 압축·3D CRDT 동기화의 병렬 시뮬레이션 모듈은 3D 물리 통합과 브라우저 회귀 검증을 거쳐 단계적으로 스튜디오 UI에 활성화합니다.",
         "Current vs Roadmap: this branch verifies the 55-bone humanoid spec, Rust 2-Bone+CCD IK, virtual 3D physics kernel, WebNN assist hook, 6-pass lookdev contract, eye-gaze rig and lighting studio. Parallel QEM, 120 Hz XPBD cloth/hair, 4x4 block compression and 3D CRDT modules enter the main studio UI progressively after integration and browser checks.",
       ),
     ],

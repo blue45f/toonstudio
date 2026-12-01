@@ -124,7 +124,7 @@ export function StudioBg3dDeformersPanel({
             key={item.id}
             type="button"
             onClick={() => handleKindSelect(item.id)}
-            className={`flex flex-col items-start rounded-lg border p-2 text-left transition-all ${
+            className={`flex flex-col items-start rounded-lg border p-2 text-left transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
               kind === item.id
                 ? "border-accent bg-accent/10 font-bold text-accent shadow-sm"
                 : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg"
@@ -165,7 +165,7 @@ export function StudioBg3dDeformersPanel({
                 key={a}
                 type="button"
                 onClick={() => handleAxisSelect(a)}
-                className={`w-7 rounded py-0.5 font-mono text-[0.68rem] font-bold uppercase transition-all ${
+                className={`w-7 rounded py-0.5 font-mono text-[0.68rem] font-bold uppercase transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
                   axis === a
                     ? "bg-accent text-on-accent"
                     : "border border-line bg-raised text-fg-2 hover:text-fg"
@@ -221,7 +221,7 @@ export function StudioBg3dDeformersPanel({
                 });
                 onApplyCsgBooleanPlan?.(nextPlan);
               }}
-              className={`rounded border px-2 py-1 text-left text-[0.66rem] transition-all ${
+              className={`rounded border px-2 py-1 text-left text-[0.66rem] transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
                 csgOperation === op.id
                   ? "border-accent bg-accent/10 font-bold text-accent"
                   : "border-line bg-raised/50 text-fg-2 hover:text-fg"
@@ -258,7 +258,7 @@ export function StudioBg3dDeformersPanel({
             maxBound: 1.0,
           })
         }
-        className="flex items-center justify-center gap-1.5 rounded-lg bg-accent py-2 text-[0.72rem] font-bold text-on-accent shadow-sm transition-all hover:bg-accent/90"
+        className="flex items-center justify-center gap-1.5 rounded-lg bg-accent py-2 text-[0.72rem] font-bold text-on-accent shadow-sm transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:bg-accent/90"
       >
         <Sparkles className="size-3.5" />
         <span>선택 3D 메쉬에 디포머 변형 적용</span>

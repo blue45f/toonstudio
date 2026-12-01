@@ -124,12 +124,19 @@ function boundedString(value: string, field: string, max = 240): string {
   return normalized;
 }
 
-function boundedCredits(value: number, field: string): number {
-  if (!Number.isFinite(value) || value < 0 || value > 1_000_000) {
+function boundedCredits(value: number, field: string, min = 0): number {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > 1_000_000) {
     throw new RangeError(`${field} is outside the supported range.`);
   }
   return Math.round(value * 1_000) / 1_000;
 }
+
+const VALID_3D_GENERATION_MODES: ReadonlySet<Studio3dGenerationMode> = new Set([
+  "text-to-3d",
+  "image-to-3d",
+  "multiview-to-3d",
+  "texture-only",
+]);
 
 const NON_TERMINAL = new Set<Studio3dGenerationJobState>([
   "queued",
@@ -180,6 +187,9 @@ const TRANSITIONS: Readonly<
 });
 
 function validateRequest(request: Studio3dGenerationJobRequestSummary): Studio3dGenerationJobRequestSummary {
+  if (!VALID_3D_GENERATION_MODES.has(request.mode)) {
+    throw new TypeError(`Unsupported 3D generation mode: ${String(request.mode)}.`);
+  }
   if (!request.inputContentHashes.every((hash) => /^[a-f0-9]{16,128}$/u.test(hash))) {
     throw new TypeError("3D generation input hashes are invalid.");
   }
@@ -292,7 +302,7 @@ export class Studio3dGenerationJobLedger {
     const request = validateRequest(input.request);
     const requestHash = sha256(stableJson(request));
     const idempotencyKeyHash = sha256(`${userId}\u0000${key}`);
-    const estimatedCredits = boundedCredits(input.estimatedCredits, "estimatedCredits");
+    const estimatedCredits = boundedCredits(input.estimatedCredits, "estimatedCredits", 1);
     return this.store.withUserLock(userId, async () => {
       const existing = await this.store.getByIdempotencyHash(userId, idempotencyKeyHash);
       if (existing) {
@@ -300,6 +310,16 @@ export class Studio3dGenerationJobLedger {
         return Object.freeze({ record: existing, duplicate: true });
       }
       const quota = await this.quotaForUser(userId);
+      if (
+        !Number.isFinite(quota.maxConcurrentJobs) ||
+        quota.maxConcurrentJobs < 1 ||
+        !Number.isFinite(quota.dailyCreditBudget) ||
+        quota.dailyCreditBudget < 0 ||
+        !Number.isFinite(quota.monthlyCreditBudget) ||
+        quota.monthlyCreditBudget < 0
+      ) {
+        throw new Error("3D generation quota configuration is invalid.");
+      }
       const usage = await this.usage(userId);
       if (usage.concurrentJobs >= quota.maxConcurrentJobs) throw new Error("3D generation concurrency limit reached.");
       if (usage.dailyCredits + estimatedCredits > quota.dailyCreditBudget) throw new Error("daily 3D generation credit budget exceeded.");

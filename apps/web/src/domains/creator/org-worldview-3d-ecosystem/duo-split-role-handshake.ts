@@ -95,12 +95,24 @@ export interface DuoStageHandshakeResult {
 export function validateDuoSplitRoleHandshake(
   input: DuoStageHandshakeInput,
 ): DuoStageHandshakeResult {
+  const episodeId = normalizeNonEmptyText(input.episodeId);
+  const cutId = normalizeNonEmptyText(input.cutId);
+  const actingPartnerId = normalizeNonEmptyText(input.actingPartnerId);
+  const cameraRigId =
+    input.cameraPlacement && typeof input.cameraPlacement === "object"
+      ? normalizeNonEmptyText(input.cameraPlacement.cameraRigId)
+      : null;
+
   if (
-    !normalizeNonEmptyText(input.episodeId) ||
-    !normalizeNonEmptyText(input.cutId) ||
-    !normalizeNonEmptyText(input.actingPartnerId) ||
+    !episodeId ||
+    !cutId ||
+    !actingPartnerId ||
+    !cameraRigId ||
     !isSafePositiveTimestampMs(input.serverNowMs) ||
     !DUO_SCOPE_SET.has(input.requestedWriteScope) ||
+    !Array.isArray(input.partners) ||
+    input.partners.length !== 2 ||
+    !Array.isArray(input.activeLocks) ||
     !Number.isFinite(input.cameraPlacement.focalLengthMm) ||
     input.cameraPlacement.focalLengthMm <= 0 ||
     !Number.isFinite(input.cameraPlacement.pinLayerX) ||
@@ -117,10 +129,14 @@ export function validateDuoSplitRoleHandshake(
   }
 
   const [partnerA, partnerB] = input.partners;
+  const partnerAId = normalizeNonEmptyText(partnerA?.partnerId);
+  const partnerBId = normalizeNonEmptyText(partnerB?.partnerId);
   if (
-    !normalizeNonEmptyText(partnerA.partnerId) ||
-    !normalizeNonEmptyText(partnerB.partnerId) ||
-    partnerA.partnerId === partnerB.partnerId
+    !partnerAId ||
+    !partnerBId ||
+    partnerAId === partnerBId ||
+    !Array.isArray(partnerA.writeScopes) ||
+    !Array.isArray(partnerB.writeScopes)
   ) {
     return {
       allowed: false,
@@ -159,10 +175,10 @@ export function validateDuoSplitRoleHandshake(
   }
 
   const actor =
-    partnerA.partnerId === input.actingPartnerId
-      ? partnerA
-      : partnerB.partnerId === input.actingPartnerId
-        ? partnerB
+    partnerAId === actingPartnerId
+      ? { assignment: partnerA, id: partnerAId }
+      : partnerBId === actingPartnerId
+        ? { assignment: partnerB, id: partnerBId }
         : null;
   if (!actor) {
     return {
@@ -175,28 +191,48 @@ export function validateDuoSplitRoleHandshake(
     };
   }
 
-  if (!actor.writeScopes.includes(input.requestedWriteScope)) {
+  if (!actor.assignment.writeScopes.includes(input.requestedWriteScope)) {
     return {
       allowed: false,
       reasonCode: "WRITE_SCOPE_UNAUTHORIZED",
-      messageKo: `${actor.displayNameKo}에게 배정되지 않은 영역(${input.requestedWriteScope}) 쓰기를 차단했습니다.`,
+      messageKo: `${actor.assignment.displayNameKo}에게 배정되지 않은 영역(${input.requestedWriteScope}) 쓰기를 차단했습니다.`,
       overlappingScopes: [],
       canonDriftAlerts: [],
       pinLayerSyncHash: null,
     };
   }
 
+  for (const lock of input.activeLocks) {
+    const holderId = normalizeNonEmptyText(lock?.holderPartnerId);
+    if (
+      !lock ||
+      !holderId ||
+      !DUO_SCOPE_SET.has(lock.scope) ||
+      !Number.isFinite(lock.expiresAtMs) ||
+      !isSafePositiveTimestampMs(lock.expiresAtMs)
+    ) {
+      return {
+        allowed: false,
+        reasonCode: "INVALID_INPUT",
+        messageKo: "활성 영역 잠금 정보(보유자·영역·만료 시각)가 유효하지 않아 Fail-Closed로 차단했습니다.",
+        overlappingScopes: [],
+        canonDriftAlerts: [],
+        pinLayerSyncHash: null,
+      };
+    }
+  }
+
   const conflictingLock = input.activeLocks.find(
     (lock) =>
       lock.scope === input.requestedWriteScope &&
-      lock.holderPartnerId !== actor.partnerId &&
+      lock.holderPartnerId.trim() !== actor.id &&
       lock.expiresAtMs > input.serverNowMs,
   );
   if (conflictingLock) {
     return {
       allowed: false,
       reasonCode: "WRITE_SCOPE_LOCKED_BY_PARTNER",
-      messageKo: `상대 작업자(${conflictingLock.holderPartnerId})가 해당 영역을 잠금 중입니다.`,
+      messageKo: `상대 작업자(${conflictingLock.holderPartnerId.trim()})가 해당 영역을 잠금 중입니다.`,
       overlappingScopes: [],
       canonDriftAlerts: [],
       pinLayerSyncHash: null,
@@ -207,7 +243,7 @@ export function validateDuoSplitRoleHandshake(
   if (input.scriptStageCanon.timeOfDay !== input.live3dStageState.lightingTimeOfDay) {
     canonDriftAlerts.push({
       category: "time_of_day",
-      targetId: input.cutId,
+      targetId: cutId,
       expectedValue: input.scriptStageCanon.timeOfDay,
       actualValue: input.live3dStageState.lightingTimeOfDay,
       messageKo: `대본 시간대(${input.scriptStageCanon.timeOfDay})와 3D 조명(${input.live3dStageState.lightingTimeOfDay})이 어긋납니다.`,
@@ -216,18 +252,27 @@ export function validateDuoSplitRoleHandshake(
   if (input.scriptStageCanon.weather !== input.live3dStageState.weatherPreset) {
     canonDriftAlerts.push({
       category: "weather",
-      targetId: input.cutId,
+      targetId: cutId,
       expectedValue: input.scriptStageCanon.weather,
       actualValue: input.live3dStageState.weatherPreset,
       messageKo: `대본 날씨(${input.scriptStageCanon.weather})와 3D 스테이지 날씨(${input.live3dStageState.weatherPreset})가 다릅니다.`,
     });
   }
-  for (const characterId of Object.keys(input.scriptStageCanon.characterWardrobes).sort(
-    compareCodeUnits,
-  )) {
+  const wardrobes = input.scriptStageCanon.characterWardrobes;
+  const costumes = input.live3dStageState.characterCostumes;
+  for (const characterId of Object.keys(wardrobes).sort(compareCodeUnits)) {
     if (isForbiddenObjectKey(characterId)) continue;
-    const expectedCostume = input.scriptStageCanon.characterWardrobes[characterId];
-    const actualCostume = input.live3dStageState.characterCostumes[characterId] ?? "미배치";
+    const expectedCostume = Object.prototype.hasOwnProperty.call(wardrobes, characterId)
+      ? wardrobes[characterId]
+      : undefined;
+    if (typeof expectedCostume !== "string") continue;
+    const actualCostume =
+      costumes &&
+      typeof costumes === "object" &&
+      Object.prototype.hasOwnProperty.call(costumes, characterId) &&
+      typeof costumes[characterId] === "string"
+        ? costumes[characterId]
+        : "미배치";
     if (expectedCostume !== actualCostume) {
       canonDriftAlerts.push({
         category: "character_wardrobe",
@@ -240,18 +285,18 @@ export function validateDuoSplitRoleHandshake(
   }
 
   const pinLayerSyncHash = computeOrgLedgerSha256("toonstudio.duo.handshake.sync.v1", {
-    episodeId: input.episodeId,
-    cutId: input.cutId,
-    actingPartnerId: actor.partnerId,
+    episodeId,
+    cutId,
+    actingPartnerId: actor.id,
     requestedWriteScope: input.requestedWriteScope,
-    cameraPlacement: input.cameraPlacement,
+    cameraPlacement: { ...input.cameraPlacement, cameraRigId },
     serverNowMs: input.serverNowMs,
   });
 
   return {
     allowed: true,
     reasonCode: "ALLOW",
-    messageKo: `${actor.displayNameKo}의 ${input.requestedWriteScope} 핀 레이어 동기화를 승인했습니다.`,
+    messageKo: `${actor.assignment.displayNameKo}의 ${input.requestedWriteScope} 핀 레이어 동기화를 승인했습니다.`,
     overlappingScopes: [],
     canonDriftAlerts,
     pinLayerSyncHash,
@@ -285,13 +330,18 @@ export function settleDuoRevenueAndCreditLedger(input: {
   readonly rightsBomIds: readonly string[];
   readonly settledAtMs: number;
 }): DuoRevenueAndCreditLedgerResult {
+  const titleId = normalizeNonEmptyText(input.titleId);
+  const episodeId = normalizeNonEmptyText(input.episodeId);
   if (
+    !titleId ||
+    !episodeId ||
     !isSafeNonNegativeInt(input.sharedCreditPool) ||
-    !isSafePositiveTimestampMs(input.settledAtMs)
+    !isSafePositiveTimestampMs(input.settledAtMs) ||
+    !Array.isArray(input.rightsBomIds)
   ) {
     return {
       ok: false,
-      messageKo: "공유 크레딧 풀과 정산 시각은 0 이상의 안전한 정수여야 합니다.",
+      messageKo: "작품 ID·회차 ID·공유 크레딧 풀·정산 시각이 유효해야 합니다.",
       grossRevenueKrw: 0,
       sharedCreditPool: 0,
       krwAllocations: [],
@@ -345,8 +395,8 @@ export function settleDuoRevenueAndCreditLedger(input: {
     ...new Set(input.rightsBomIds.map((id) => id.trim()).filter(Boolean)),
   ].sort(compareCodeUnits);
   const ledgerDigest = computeOrgLedgerSha256("toonstudio.duo.revenue.credit.ledger.v1", {
-    titleId: input.titleId,
-    episodeId: input.episodeId,
+    titleId,
+    episodeId,
     grossRevenueKrw: krwResult.grossAmountKrw,
     sharedCreditPool: input.sharedCreditPool,
     krwAllocations: krwResult.allocations,

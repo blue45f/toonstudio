@@ -85,7 +85,7 @@ function QuickAction({ icon, eyebrow, title, description, visual, visualPosition
       <span className="mb-4 inline-flex size-9 items-center justify-center rounded-xl bg-raised text-fg-2 transition group-hover:bg-accent/10 group-hover:text-accent">
         {icon}
       </span>
-      <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-fg-2">
+      <span className="text-[11px] font-semibold uppercase tracking-wide text-fg-2">
         {eyebrow}
       </span>
       <span className="mt-1 text-sm font-semibold text-fg">{title}</span>
@@ -166,7 +166,7 @@ function HomePanel({
           <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/5 to-white/[0.05]" />
           <div className="absolute inset-x-3 bottom-3 flex flex-wrap gap-1.5">
             {["30초 가이드", "문제 진단", "작업 복구"].map((label) => (
-              <span key={label} className="rounded-full border border-white/20 bg-black/55 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-sm">{label}</span>
+              <span key={label} className="rounded-full border border-white/20 bg-black/75 px-2.5 py-1 text-[10px] font-semibold text-white">{label}</span>
             ))}
           </div>
         </div>
@@ -176,7 +176,7 @@ function HomePanel({
         <section aria-labelledby="current-tool-help-heading" className="rounded-2xl border border-line bg-card p-5 sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">지금 선택한 도구</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-accent">지금 선택한 도구</p>
               <h3 id="current-tool-help-heading" className="mt-1 truncate text-lg font-bold text-fg">
                 {guide?.title ?? toolHelp.label}
               </h3>
@@ -206,7 +206,7 @@ function HomePanel({
       <section aria-labelledby="help-paths-heading">
         <div className="mb-3 flex items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-fg-2">빠른 경로</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-fg-2">빠른 경로</p>
             <h3 id="help-paths-heading" className="mt-1 text-lg font-bold text-fg">목적에 맞는 도움말 열기</h3>
           </div>
           <p className="hidden text-xs text-fg-2 sm:block">검색, 학습, 진단, 복구</p>
@@ -272,7 +272,7 @@ function HomePanel({
       <section aria-labelledby="popular-fixes-heading">
         <div className="mb-3 flex items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-fg-2">자주 막히는 지점</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-fg-2">자주 막히는 지점</p>
             <h3 id="popular-fixes-heading" className="mt-1 text-lg font-bold text-fg">먼저 확인할 문제</h3>
           </div>
           <button
@@ -363,7 +363,7 @@ function ToolPanel({
         </p>
         {guide ? (
           <div className="mt-5 rounded-2xl border border-accent/20 bg-accent/8 p-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">완료하면</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-accent">완료하면</p>
             <p className="mt-1 text-sm font-medium leading-6 text-fg">{guide.outcome}</p>
           </div>
         ) : null}
@@ -374,7 +374,7 @@ function ToolPanel({
           <section aria-labelledby="quick-guide-heading" className="rounded-2xl border border-line bg-card p-5 sm:p-6">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-fg-2">30초 가이드</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-fg-2">30초 가이드</p>
                 <h3 id="quick-guide-heading" className="mt-1 text-lg font-bold text-fg">가장 짧은 성공 경로</h3>
               </div>
               <span className="rounded-full bg-raised px-2.5 py-1 text-xs font-medium text-fg-2">{guide.steps.length}단계</span>
@@ -561,7 +561,7 @@ function TroubleshootingPanel({
   return (
     <div className="mx-auto w-full max-w-4xl px-5 py-6 sm:px-8 sm:py-8">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Troubleshooting</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-accent">Troubleshooting</p>
         <h2 className="mt-2 text-2xl font-bold tracking-tight text-fg">증상부터 찾는 문제 해결</h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-fg-2">
           기능 이름을 몰라도 괜찮아요. 보이는 증상을 검색하고 위에서부터 차례로 확인하면 원인을 빠르게 좁힐 수 있어요.
@@ -751,7 +751,7 @@ export function StudioContextHelpDialog({
   return createPortal(
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-[2147483000] flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm sm:p-5"
+      className="fixed inset-0 z-[2147483000] flex items-center justify-center bg-black/70 p-3 sm:p-5"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -769,7 +769,7 @@ export function StudioContextHelpDialog({
             <HelpCircle className="size-5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-fg-2">ToonStudio Help</p>
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-fg-2">ToonStudio Help</p>
             <h1 id="studio-context-help-title" className="truncate text-sm font-bold text-fg">{title}</h1>
           </div>
           <div className="ml-auto flex items-center gap-2">
@@ -836,7 +836,7 @@ export function StudioContextHelpDialog({
           </aside>
 
           <div className="min-w-0 flex-1 overflow-y-auto overscroll-contain">
-            <div className="sticky top-0 z-10 flex gap-1 overflow-x-auto border-b border-line bg-canvas/95 p-2 backdrop-blur md:hidden" aria-label="도움말 탐색">
+            <div className="sticky top-0 z-10 flex gap-1 overflow-x-auto border-b border-line bg-canvas p-2 md:hidden" aria-label="도움말 탐색">
               {internalNav.map((item) => (
                 <button
                   key={item.id}

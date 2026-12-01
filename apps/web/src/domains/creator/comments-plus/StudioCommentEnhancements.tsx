@@ -231,10 +231,7 @@ export function ThreadStatusChip({
       {resolved ? (
         <Check className="size-3.5" aria-hidden="true" />
       ) : (
-        <span className="relative flex size-2.5" aria-hidden="true">
-          <span className="absolute inline-flex size-full animate-ping rounded-full bg-warn opacity-60 motion-reduce:animate-none" />
-          <span className="relative inline-flex size-2.5 rounded-full bg-warn" />
-        </span>
+        <span className="inline-flex size-2 rounded-full bg-warn" aria-hidden="true" />
       )}
       {label}
     </>

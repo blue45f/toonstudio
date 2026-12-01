@@ -104,11 +104,11 @@ function CategoryRowSkeleton({ category }: { category: PolyHavenCategory }) {
   return (
     <div className="grid grid-cols-2 gap-4 lg:grid-cols-4" aria-hidden="true">
       {Array.from({ length: POLYHAVEN_CATEGORY_TILE_COUNT }, (_, index) => (
-        <div key={index} className="overflow-hidden rounded-2xl border border-line bg-panel">
-          <div className={`w-full animate-pulse bg-raised [motion-reduce:animate-none] ${category.kind === "hdri" ? "aspect-[2/1]" : "aspect-[4/3]"}`} />
+        <div key={index} className="overflow-hidden rounded-2xl border border-line bg-panel motion-safe:animate-pulse motion-reduce:animate-none">
+          <div className={`w-full bg-raised ${category.kind === "hdri" ? "aspect-[2/1]" : "aspect-[4/3]"}`} />
           <div className="space-y-2 p-4">
-            <div className="h-4 w-3/4 animate-pulse rounded bg-raised [motion-reduce:animate-none]" />
-            <div className="h-3 w-1/2 animate-pulse rounded bg-raised [motion-reduce:animate-none]" />
+            <div className="h-4 w-3/4 rounded bg-raised" />
+            <div className="h-3 w-1/2 rounded bg-raised" />
           </div>
         </div>
       ))}

@@ -550,7 +550,7 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
         "apps/web/src/domains/creator/filter/studio-filter-mask.ts",
       ],
       honestLimit: t(
-        "중첩 스마트 오브젝트(Smart Object 내부의 스마트 필터 재귀 편집) 깊이는 Photoshop이 독보적입니다.",
+        "중첩 스마트 오브젝트(Smart Object 내부의 스마트 필터 재귀 편집) 깊이는 Photoshop이 가장 깊습니다.",
         "Deeply nested recursive Smart Objects remain unique to desktop Adobe Photoshop.",
       ),
       cells: {
@@ -632,7 +632,7 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
       competitorName: "Adobe Photoshop",
       area: t("사진 리터칭·Camera Raw·중첩 스마트 오브젝트", "Photo retouching, Camera Raw & nested Smart Objects"),
       competitorEdge: t(
-        "32-bit HDR 사진 보정, Camera Raw, Neural Filters, 중첩 스마트 오브젝트 생태계는 여전히 독보적입니다.",
+        "32-bit HDR 사진 보정, Camera Raw, Neural Filters, 중첩 스마트 오브젝트 생태계는 여전히 가장 성숙합니다.",
         "Unrivaled in 32-bit HDR photo grading, Camera Raw, Neural Filters and deeply nested Smart Objects.",
       ),
       toonstudioPosition: t(

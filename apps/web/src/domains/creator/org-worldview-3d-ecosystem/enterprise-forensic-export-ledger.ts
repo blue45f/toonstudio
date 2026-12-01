@@ -7,6 +7,7 @@
 import {
   computeOrgLedgerHmacSha256,
   computeOrgLedgerSha256,
+  constantTimeEqualString,
   isSafeNonNegativeInt,
   isSafePositiveTimestampMs,
   isValidSha256Digest,
@@ -104,22 +105,58 @@ export function bindForensicOutsourceWatermark(input: {
   };
 }
 
-/** 외주 포렌식 워터마크의 무결성과 서명을 상수 시간 비교로 Fail-Closed 검증한다. */
+const VALID_FORENSIC_WATERMARK_CHANNELS: ReadonlySet<string> = Object.freeze(
+  new Set(["mesh_vertex_quantization", "npr_render_frequency"]),
+);
+
+/** 외주 포렌식 워터마크의 무결성·watermarkId 바인딩·서명을 상수 시간 비교로 Fail-Closed 검증한다. */
 export function verifyForensicOutsourceWatermark(
   binding: ForensicWatermarkBinding,
   signingSecret: string,
 ): boolean {
+  if (!binding || typeof binding !== "object") return false;
   if (!isValidSigningSecret(signingSecret)) return false;
-  const recomputedFingerprint = computeOrgLedgerSha256("toonstudio.enterprise.forensic.payload.v1", {
-    vendorId: binding.vendorId,
-    titleId: binding.titleId,
-    episodeId: binding.episodeId,
-    assetId: binding.assetId,
-    assetChecksum: binding.assetChecksum,
-    channels: binding.channels,
-    issuedAtMs: binding.issuedAtMs,
-  });
-  if (recomputedFingerprint !== binding.payloadFingerprint) return false;
+  if (
+    typeof binding.watermarkId !== "string" ||
+    !isValidSha256Digest(binding.assetChecksum) ||
+    !isValidSha256Digest(binding.payloadFingerprint) ||
+    !isSafePositiveTimestampMs(binding.issuedAtMs)
+  ) {
+    return false;
+  }
+  for (const field of [binding.vendorId, binding.titleId, binding.episodeId, binding.assetId]) {
+    const clean = normalizeNonEmptyText(field);
+    if (!clean || clean !== field || hasUnsafeIdentifierChars(clean)) {
+      return false;
+    }
+  }
+  if (
+    !Array.isArray(binding.channels) ||
+    binding.channels.length === 0 ||
+    binding.channels.some(
+      (channel) => typeof channel !== "string" || !VALID_FORENSIC_WATERMARK_CHANNELS.has(channel),
+    ) ||
+    new Set(binding.channels).size !== binding.channels.length
+  ) {
+    return false;
+  }
+  let recomputedFingerprint: Sha256Digest;
+  try {
+    recomputedFingerprint = computeOrgLedgerSha256("toonstudio.enterprise.forensic.payload.v1", {
+      vendorId: binding.vendorId,
+      titleId: binding.titleId,
+      episodeId: binding.episodeId,
+      assetId: binding.assetId,
+      assetChecksum: binding.assetChecksum,
+      channels: binding.channels,
+      issuedAtMs: binding.issuedAtMs,
+    });
+  } catch {
+    return false;
+  }
+  if (!constantTimeEqualString(recomputedFingerprint, binding.payloadFingerprint)) return false;
+  const expectedWatermarkId = `fwm-${recomputedFingerprint.slice(7, 23)}`;
+  if (!constantTimeEqualString(binding.watermarkId, expectedWatermarkId)) return false;
   return verifyOrgLedgerHmacSha256(
     signingSecret,
     "toonstudio.enterprise.forensic.mac.v1",
@@ -205,10 +242,12 @@ export function evaluateMultiMediaExportGate(
     }
     if (
       rightsBom.licenseExpiresAtMs !== null &&
-      request.serverNowMs > rightsBom.licenseExpiresAtMs
+      (!Number.isFinite(rightsBom.licenseExpiresAtMs) ||
+        !isSafePositiveTimestampMs(rightsBom.licenseExpiresAtMs) ||
+        request.serverNowMs > rightsBom.licenseExpiresAtMs)
     ) {
       blockCodes.push("LICENSE_EXPIRED");
-      blockReasonsKo.push("에셋 상업 라이선스 유효기간이 만료되었습니다.");
+      blockReasonsKo.push("에셋 상업 라이선스 유효기간이 만료되었거나 유효하지 않습니다.");
     }
     if (!rightsBom.allowedIpScopes.includes(requiredIpScope)) {
       blockCodes.push("IP_SCOPE_NOT_COVERED");
@@ -229,12 +268,21 @@ export function evaluateMultiMediaExportGate(
     }
   }
 
-  if (compression.nonManifoldEdgeCount > 0 || compression.looseVertexCount > 0) {
+  if (
+    !Number.isFinite(compression.nonManifoldEdgeCount) ||
+    !Number.isInteger(compression.nonManifoldEdgeCount) ||
+    compression.nonManifoldEdgeCount !== 0 ||
+    !Number.isFinite(compression.looseVertexCount) ||
+    !Number.isInteger(compression.looseVertexCount) ||
+    compression.looseVertexCount !== 0
+  ) {
     blockCodes.push("NON_MANIFOLD_TOPOLOGY");
-    blockReasonsKo.push("비매니폴드 엣지 또는 고립 정점이 남아 있어 3D 마스터 출고를 차단했습니다.");
+    blockReasonsKo.push("비매니폴드 엣지 또는 고립 정점이 남아 있거나 검증값이 유효하지 않아 3D 마스터 출고를 차단했습니다.");
   }
   if (request.target === "game_glb_lod") {
-    const lodSet = new Set(request.asset.supportedLodLevels);
+    const lodSet = Array.isArray(request.asset.supportedLodLevels)
+      ? new Set(request.asset.supportedLodLevels)
+      : new Set<number>();
     if (!lodSet.has(0) || !lodSet.has(1) || !lodSet.has(2)) {
       blockCodes.push("MISSING_GAME_LOD0_TO_2");
       blockReasonsKo.push("게임용 GLB 출고에는 LOD0·LOD1·LOD2 단계가 모두 포함되어야 합니다.");
@@ -247,6 +295,8 @@ export function evaluateMultiMediaExportGate(
   if (
     request.target === "merch_3mf" &&
     (request.asset.watertightWallThicknessMm === null ||
+      typeof request.asset.watertightWallThicknessMm !== "number" ||
+      !Number.isFinite(request.asset.watertightWallThicknessMm) ||
       request.asset.watertightWallThicknessMm < 1.2)
   ) {
     blockCodes.push("MERCH_WALL_THICKNESS_UNSAFE");

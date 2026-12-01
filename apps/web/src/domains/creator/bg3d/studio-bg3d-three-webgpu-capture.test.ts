@@ -113,7 +113,7 @@ function createFakeWebGpuRenderer(options: FakeRendererOptions = {}) {
     setRenderTarget(target: THREE.RenderTarget | null) { state.renderTarget = target; },
     getClearColor(target: THREE.Color) { return target.copy(state.clearColor); },
     getClearAlpha() { return state.clearAlpha; },
-    setClearColor(value: number | THREE.Color, alpha: number) {
+    setClearColor(value: number | THREE.Color, alpha = 1) {
       state.clearColor = value instanceof THREE.Color ? value.clone() : new THREE.Color(value);
       state.clearHex = state.clearColor.getHex(); state.clearAlpha = alpha;
     },

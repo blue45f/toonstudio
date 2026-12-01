@@ -420,12 +420,12 @@ function UnsavedInvitationInbox({
           <div
             aria-busy="true"
             aria-label={frozenStatus2Text("studio.frozenStatus2.team.invitationsLoading", "받은 팀 초대 불러오는 중")}
-            className="mt-3 space-y-3"
+            className="mt-3 space-y-3 motion-safe:animate-pulse motion-reduce:animate-none"
           >
             {[0, 1].map((index) => (
               <div className="flex items-start gap-3 py-3" key={index}>
-                <span className="size-10 animate-pulse rounded-full bg-raised motion-reduce:animate-none" />
-                <span className="h-20 flex-1 animate-pulse rounded-xl bg-raised/70 motion-reduce:animate-none" />
+                <span className="size-10 rounded-full bg-raised" />
+                <span className="h-20 flex-1 rounded-xl bg-raised/70" />
               </div>
             ))}
           </div>
@@ -762,13 +762,13 @@ export function StudioTeamPanelView({
 
   if (loading) {
     return (
-      <div aria-busy="true" aria-label={frozenStatus2Text("studio.frozenStatus2.team.workspaceLoading", "팀 작업 공간 불러오는 중")} className="space-y-4 px-4 py-5">
-        <div className="h-16 animate-pulse rounded-xl bg-raised/70 motion-reduce:animate-none" />
+      <div aria-busy="true" aria-label={frozenStatus2Text("studio.frozenStatus2.team.workspaceLoading", "팀 작업 공간 불러오는 중")} className="space-y-4 px-4 py-5 motion-safe:animate-pulse motion-reduce:animate-none">
+        <div className="h-16 rounded-xl bg-raised/70" />
         <div className="space-y-2">
           {[0, 1, 2].map((index) => (
             <div key={index} className="flex items-center gap-3 py-2">
-              <span className="size-10 animate-pulse rounded-full bg-raised motion-reduce:animate-none" />
-              <span className="h-8 flex-1 animate-pulse rounded-lg bg-raised/70 motion-reduce:animate-none" />
+              <span className="size-10 rounded-full bg-raised" />
+              <span className="h-8 flex-1 rounded-lg bg-raised/70" />
             </div>
           ))}
         </div>
@@ -1644,7 +1644,7 @@ export function StudioTeamPanel({
   const panel = (
     // 닫기는 Escape와 명시적 버튼으로도 제공된다. 이 핸들러는 포인터 백드롭 전용이다.
     <div
-      className="fixed inset-0 z-[90] w-full bg-[oklch(0.08_0.01_70/0.72)] backdrop-blur-[2px]"
+      className="fixed inset-0 z-[90] w-full bg-[oklch(0.08_0.01_70/0.76)]"
       data-testid="studio-team-panel-backdrop"
       onPointerDown={handleBackdropPointerDown}
     >

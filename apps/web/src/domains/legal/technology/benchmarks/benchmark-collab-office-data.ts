@@ -610,7 +610,7 @@ export const BENCHMARK_COLLAB_OFFICE_DATASET: BenchmarkDataset = {
         "apps/web/src/domains/creator/virtual-space/StudioVirtualSpaceWhiteboard.tsx",
       ],
       honestLimit: t(
-        "수천 종 비즈니스 다이어그램·애자일 워크숍 템플릿 생태계는 Miro와 FigJam이 압도적으로 풍부합니다.",
+        "수천 종 비즈니스 다이어그램·애자일 워크숍 템플릿 생태계는 Miro와 FigJam이 훨씬 풍부합니다.",
         "Miro and FigJam far outstrip ToonStudio in business workshop templates and enterprise integrations.",
       ),
       cells: {

@@ -198,6 +198,10 @@ export const BENCHMARK_CATEGORY_NAV: readonly BenchmarkCategoryNavItem[] = [
 ];
 
 const THREE_D_PEER_BENCHMARK_PATH = "/about/technology/3d-benchmarks";
+const AI_PEER_BENCHMARK_PATH = "/about/technology/ai-benchmarks";
+const COLLAB_PEER_BENCHMARK_PATH = "/about/technology/collab-benchmarks";
+const MARKET_PEER_BENCHMARK_PATH = "/about/technology/market-benchmarks";
+const OFFICE_PEER_BENCHMARK_PATH = "/about/technology/virtual-office-benchmarks";
 const DRAWING_COMPARE_SUITE_PATH = "/about/technology/drawing-compare";
 const SERVICE_COMPARE_SUITE_PATH = "/about/compare";
 const TECH_HUB_SUITE_PATH = "/about/technology";
@@ -213,6 +217,46 @@ export const BENCHMARK_CROSS_LINKS: readonly BenchmarkCrossLink[] = [
       en: "Compare 19 webtoon 3D assist, posing, staging and AI 3D tools directly against each other across 10 axes.",
     },
     badge: { ko: "3D 상호 비교", en: "3D Peer Matrix" },
+  },
+  {
+    id: "ai-peer-benchmarks",
+    path: AI_PEER_BENCHMARK_PATH,
+    label: { ko: "AI 보조·생성 9종 상호 비교", en: "9-service AI peer benchmark" },
+    description: {
+      ko: "Tooning Plus AI, Gentoon, Plotr AI, CSP AI Assist, Firefly, Midjourney, ComfyUI, Tripo/Meshy를 2~4종 자유 대조합니다.",
+      en: "Compare 9 webtoon and creative AI services directly against each other across 8 axes.",
+    },
+    badge: { ko: "AI 상호 비교", en: "AI Peer Matrix" },
+  },
+  {
+    id: "collab-peer-benchmarks",
+    path: COLLAB_PEER_BENCHMARK_PATH,
+    label: { ko: "협업·리뷰 7종 상호 비교", en: "7-service collaboration peer benchmark" },
+    description: {
+      ko: "Creco, Figma, Frame.io, Notion/Plotr, ShotGrid/Kitsu, Google Drive를 웹툰 분업·검수 8대 축으로 대조합니다.",
+      en: "Compare 7 webtoon review, realtime canvas and pipeline tools side by side.",
+    },
+    badge: { ko: "협업 상호 비교", en: "Collab Matrix" },
+  },
+  {
+    id: "market-peer-benchmarks",
+    path: MARKET_PEER_BENCHMARK_PATH,
+    label: { ko: "소재 마켓 8종 상호 비교", en: "8-service marketplace peer benchmark" },
+    description: {
+      ko: "ACON3D, Clip Studio ASSETS, Snaptoon, VRoid Hub, Booth, Fab, Poly Haven을 라이선스·삽입 축으로 대조합니다.",
+      en: "Compare 8 webtoon and 3D asset marketplaces across licensing, CC0 access and insertion.",
+    },
+    badge: { ko: "마켓 상호 비교", en: "Market Matrix" },
+  },
+  {
+    id: "virtual-office-peer-benchmarks",
+    path: OFFICE_PEER_BENCHMARK_PATH,
+    label: { ko: "가상 오피스 6종 상호 비교", en: "6-service virtual office peer benchmark" },
+    description: {
+      ko: "Gather, ZEP, SoWork, Discord/Huddle, FigJam/Miro를 공간 존재감·음성·화이트보드 축으로 대조합니다.",
+      en: "Compare 6 virtual offices, voice backbones and whiteboards side by side.",
+    },
+    badge: { ko: "오피스 상호 비교", en: "Office Matrix" },
   },
   {
     id: "drawing-compare",

@@ -314,8 +314,8 @@ const BYOK_PAID_APPROVAL_GATE: EngineeringAtlasEntry = {
       },
     ],
     pitfall: t(
-      "'모든 키가 서버를 거치지 않는다'고 말하면 3D 키 때문에 틀립니다. 또 운영 CSP connect-src에 허용된 AI 호스트는 api.openai.com, openrouter.ai, api.z.ai, api.deepseek.com뿐이라, Gemini·Groq 등 다른 무료 프리셋의 브라우저 직통 호출이 운영에서 막히는지는 실브라우저로 확인하지 못했습니다(미확인, 정적 대조만).",
-      "Saying 'no key ever touches our server' is wrong because of the 3D key. Also, the only AI hosts allowed in the production CSP connect-src are api.openai.com, openrouter.ai, api.z.ai and api.deepseek.com, so whether direct browser calls to other free presets such as Gemini or Groq are blocked in production was not checked in a real browser (unverified; static comparison only).",
+      "'모든 키가 서버를 거치지 않는다'고 말하면 3D 키 때문에 틀립니다. 또 운영 CSP connect-src에 허용된 AI 호스트는 api.openai.com, api.anthropic.com, generativelanguage.googleapis.com, openrouter.ai, api.z.ai, api.deepseek.com 6곳뿐이라, Groq·Mistral 등 다른 무료 프리셋의 브라우저 직통 호출이 운영에서 막히는지는 실브라우저로 확인하지 못했습니다(미확인, 정적 대조만).",
+      "Saying 'no key ever touches our server' is wrong because of the 3D key. Also, the only AI hosts allowed in the production CSP connect-src are api.openai.com, api.anthropic.com, generativelanguage.googleapis.com, openrouter.ai, api.z.ai and api.deepseek.com, so whether direct browser calls to other free presets such as Groq or Mistral are blocked in production was not checked in a real browser (unverified; static comparison only).",
     ),
   },
   technologies: ["Web Crypto API", "PBKDF2", "AES-GCM", "BYOK"],

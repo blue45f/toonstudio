@@ -368,7 +368,7 @@ export function StudioQuickShapeGuide(): ReactElement {
                 setReplayKey((k) => k + 1);
               }}
               onKeyDown={(e) => handleShapeKeyDown(index, e)}
-              className="rounded-xl px-2.5 py-1.5 text-xs font-bold transition-all focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="rounded-xl px-2.5 py-1.5 text-xs font-bold transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2"
               style={
                 active
                   ? {
@@ -481,7 +481,7 @@ export function StudioQuickShapeGuide(): ReactElement {
           style={{ background: perfect ? "var(--color-accent)" : "var(--color-line)" }}
         >
           <span
-            className="absolute top-0.5 h-5 w-5 rounded-full shadow transition-all"
+            className="absolute top-0.5 h-5 w-5 rounded-full shadow transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none"
             style={{
               left: perfect ? "1.375rem" : "0.125rem",
               background: "var(--color-on-accent)",

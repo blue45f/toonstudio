@@ -68,6 +68,22 @@ export const ThreeDToolsBenchmarkPage = lazyRetry(
   () => import("@/domains/showcase/public/three-d-tools-benchmark").then((module) => ({ default: module.ThreeDToolsBenchmarkPage })),
   "ThreeDToolsBenchmarkPage",
 );
+export const AiToolsBenchmarkPage = lazyRetry(
+  () => import("@/domains/showcase/public/domain-tools-benchmarks").then((module) => ({ default: module.AiToolsBenchmarkPage })),
+  "AiToolsBenchmarkPage",
+);
+export const CollabToolsBenchmarkPage = lazyRetry(
+  () => import("@/domains/showcase/public/domain-tools-benchmarks").then((module) => ({ default: module.CollabToolsBenchmarkPage })),
+  "CollabToolsBenchmarkPage",
+);
+export const MarketToolsBenchmarkPage = lazyRetry(
+  () => import("@/domains/showcase/public/domain-tools-benchmarks").then((module) => ({ default: module.MarketToolsBenchmarkPage })),
+  "MarketToolsBenchmarkPage",
+);
+export const VirtualOfficeBenchmarkPage = lazyRetry(
+  () => import("@/domains/showcase/public/domain-tools-benchmarks").then((module) => ({ default: module.VirtualOfficeBenchmarkPage })),
+  "VirtualOfficeBenchmarkPage",
+);
 export const EngineeringLibrariesPage = lazyRetry(
   () => import("@/domains/legal/technology/EngineeringLibrariesPage").then((module) => ({ default: module.EngineeringLibrariesPage })),
   "EngineeringLibrariesPage",

@@ -383,4 +383,62 @@ describe("StudioChunkedUploadService", () => {
     const remaining = await store.listChunks(session.sessionId);
     expect(remaining.map((chunk) => chunk.chunkIndex)).toEqual([0]);
   });
+
+  it("SEC-001: 타 테넌트 활성 세션이 동일 sha256 청크를 참조 중이면 중단·완료·만료 정리 시 공유 derived 객체를 삭제하지 않는다", async () => {
+    const sharedChunk = Buffer.alloc(STUDIO_CHUNK_SIZE_BYTES, 0x2a);
+    const uniqueTailA = Buffer.alloc(128, 0x11);
+    const uniqueTailB = Buffer.alloc(256, 0x22);
+
+    // 1) abortSession: OTHER가 세션을 중단해도 OWNER의 동일 sha256 청크 객체는 보존된다
+    const ownerSession = await service.createSession(OWNER, {
+      fileName: "owner.bin",
+      contentType: "application/octet-stream",
+      totalBytes: sharedChunk.byteLength + uniqueTailA.byteLength,
+    });
+    const otherSession = await service.createSession(OTHER, {
+      fileName: "other.bin",
+      contentType: "application/octet-stream",
+      totalBytes: sharedChunk.byteLength + uniqueTailB.byteLength,
+    });
+    const uploadedOwner = await service.putChunk(OWNER, ownerSession.sessionId, 0, sharedChunk);
+    await service.putChunk(OTHER, otherSession.sessionId, 0, sharedChunk);
+    await service.abortSession(OTHER, otherSession.sessionId);
+
+    const sharedDigest = `sha256:${uploadedOwner.sha256}`;
+    expect(storedObjects.has(sharedDigest)).toBe(true);
+    expect(deletedObjects).not.toContain(sharedDigest);
+
+    // 2) completeSession: 다른 활성 세션(thirdSession)이 같은 청크를 들고 있을 때 OWNER가 완료해도 공유 청크를 지우지 않는다
+    const thirdSession = await service.createSession(OTHER, {
+      fileName: "other-active.bin",
+      contentType: "application/octet-stream",
+      totalBytes: sharedChunk.byteLength + uniqueTailB.byteLength,
+    });
+    await service.putChunk(OTHER, thirdSession.sessionId, 0, sharedChunk);
+    await service.putChunk(OWNER, ownerSession.sessionId, 1, uniqueTailA);
+    const ownerDone = await service.completeSession(OWNER, ownerSession.sessionId);
+    expect(ownerDone.byteLength).toBe(sharedChunk.byteLength + uniqueTailA.byteLength);
+    expect(storedObjects.has(sharedDigest)).toBe(true);
+
+    // 3) purgeExpiredSessions: 만료된 세션 정리 중에도 활성 thirdSession의 공유 청크는 보존된다
+    const expiredSession = await service.createSession(OWNER, {
+      fileName: "expired.bin",
+      contentType: "application/octet-stream",
+      totalBytes: sharedChunk.byteLength,
+    });
+    await service.putChunk(OWNER, expiredSession.sessionId, 0, sharedChunk);
+    const mutable = (
+      store as unknown as { sessions: Map<string, { expiresAt: Date }> }
+    ).sessions.get(expiredSession.sessionId);
+    if (mutable) mutable.expiresAt = new Date(Date.now() - 1_000);
+    await service.purgeExpiredSessions(new Date());
+    expect(storedObjects.has(sharedDigest)).toBe(true);
+
+    // 마지막 활성 세션이 완료되면 비로소 공유 청크 derived 객체가 정리된다
+    await service.putChunk(OTHER, thirdSession.sessionId, 1, uniqueTailB);
+    const thirdDone = await service.completeSession(OTHER, thirdSession.sessionId);
+    expect(thirdDone.byteLength).toBe(sharedChunk.byteLength + uniqueTailB.byteLength);
+    expect(storedObjects.has(sharedDigest)).toBe(false);
+    expect(deletedObjects).toContain(sharedDigest);
+  });
 });

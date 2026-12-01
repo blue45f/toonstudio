@@ -7,7 +7,7 @@
  * - 5 Archetypal Character Skin Tone presets with highlight, base, and 1st/2nd cel shadows.
  */
 
-import { Check, Sparkles } from "lucide-react";
+import { Check, Palette } from "lucide-react";
 import { useState } from "react";
 
 import {
@@ -98,7 +98,7 @@ export function StudioWebtoonCelShadePanel({
       <div
         role="tablist"
         aria-label="웹툰 채색 모드"
-        className="flex rounded-xl border border-line/70 bg-raised/50 p-1 backdrop-blur-sm"
+        className="flex rounded-xl border border-line/70 bg-raised p-1"
       >
         <button
           type="button"
@@ -106,7 +106,7 @@ export function StudioWebtoonCelShadePanel({
           aria-selected={subTab === "hue-shift"}
           aria-label="쿨톤 음영 자동 생성기"
           onClick={() => setSubTab("hue-shift")}
-          className={`flex-1 rounded-lg py-1 text-[0.65rem] font-medium transition-all ${
+          className={`flex-1 rounded-lg py-1 text-[0.65rem] font-medium transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
             subTab === "hue-shift"
               ? "bg-card text-accent font-semibold shadow-sm border border-accent/40"
               : "text-fg-3 hover:text-fg"
@@ -120,7 +120,7 @@ export function StudioWebtoonCelShadePanel({
           aria-selected={subTab === "skin-tones"}
           aria-label="인물 피부톤 프리셋"
           onClick={() => setSubTab("skin-tones")}
-          className={`flex-1 rounded-lg py-1 text-[0.65rem] font-medium transition-all ${
+          className={`flex-1 rounded-lg py-1 text-[0.65rem] font-medium transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
             subTab === "skin-tones"
               ? "bg-card text-accent font-semibold shadow-sm border border-accent/40"
               : "text-fg-3 hover:text-fg"
@@ -166,7 +166,7 @@ export function StudioWebtoonCelShadePanel({
                   aria-checked={isSelected}
                   aria-label={`${step.label} ${step.hex} 선택`}
                   onClick={() => onSelectColor(step.hex)}
-                  className={`flex flex-col items-center gap-1 rounded-xl border p-1.5 transition-all duration-150 hover:-translate-y-0.5 active:scale-95 ${
+                  className={`flex flex-col items-center gap-1 rounded-xl border p-1.5 transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none duration-150 hover:-translate-y-0.5 active:scale-95 ${
                     isSelected
                       ? "border-accent bg-accent-soft/35 ring-1 ring-accent shadow-sm"
                       : "border-line/70 bg-card/60 hover:bg-card hover:border-line-strong"
@@ -199,9 +199,9 @@ export function StudioWebtoonCelShadePanel({
               type="button"
               aria-label="이 음영 세트를 내 팔레트로 저장"
               onClick={handleSaveShadePalette}
-              className="mt-1 flex items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent/10 px-3 py-1.5 text-[0.66rem] font-semibold text-accent transition-all hover:bg-accent/20 hover:border-accent/60 active:scale-[0.98] shadow-sm"
+              className="mt-1 flex items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent/10 px-3 py-1.5 text-[0.66rem] font-semibold text-accent transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:bg-accent/20 hover:border-accent/60 active:scale-[0.98] shadow-sm"
             >
-              <Sparkles className="size-3" aria-hidden />
+              <Palette className="size-3" aria-hidden />
               {savedBadge ? "음영 세트를 저장했어요!" : "이 음영 세트를 내 팔레트로 저장"}
             </button>
           )}
@@ -237,7 +237,7 @@ export function StudioWebtoonCelShadePanel({
                         aria-checked={isSelected}
                         aria-label={`${preset.name} ${stageNames[i] ?? ""} ${hex} 선택`}
                         onClick={() => onSelectColor(hex)}
-                        className={`flex-1 h-7 rounded-lg border border-white/20 shadow-sm transition-all hover:scale-105 active:scale-95 ${
+                        className={`flex-1 h-7 rounded-lg border border-white/20 shadow-sm transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:scale-105 active:scale-95 ${
                           isSelected ? "ring-2 ring-accent ring-offset-1 ring-offset-panel" : ""
                         }`}
                         style={{ backgroundColor: hex }}

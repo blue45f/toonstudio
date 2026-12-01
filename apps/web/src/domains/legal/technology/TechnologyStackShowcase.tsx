@@ -108,7 +108,7 @@ const RENDERER_ROWS = [
   },
   {
     name: "Vello",
-    explain: { ko: "GPU로 2D 그림을 그리는 차세대 렌더러", en: "A next-generation 2D renderer that draws with the GPU" },
+    explain: { ko: "GPU로 2D 그림을 그리는 최신 렌더러", en: "A next-generation 2D renderer that draws with the GPU" },
     strength: { ko: "많은 도형도 부드럽게", en: "Smooth with many shapes" },
     fit: { ko: "WebGPU를 지원하는 최신 브라우저", en: "Recent browsers with WebGPU" },
     status: {

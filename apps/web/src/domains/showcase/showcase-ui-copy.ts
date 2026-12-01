@@ -1,5 +1,5 @@
 /**
- * 경쟁사 벤치마크(`/compare/studio`) 및 차세대 기술 쇼케이스(`/tech`) UI 카피 정본.
+ * 경쟁사 벤치마크(`/compare/studio`) 및 웹 기술 쇼케이스(`/tech`) UI 카피 정본.
  *
  * 한국어 자연어 원칙(번역투 금지)과 영문 동선 완결성(한글 혼입 0건)을 한곳에서 관리한다.
  */
@@ -16,7 +16,7 @@ export const BENCHMARK_PAGE_COPY = {
     subtitle:
       "Clip Studio Paint · Procreate · Adobe Photoshop · Rebelle 7 · Blender · ibisPaint와 툰스튜디오를 9대 핵심 축으로 대조했어요. 허위 수치나 과장 배수 없이 공개 공식 스펙, 실제 저장소 근거, 타사 강점까지 투명하게 공개해요.",
     startStudio: "₩0 베타 스튜디오 열기",
-    openTechLab: "차세대 기술 쇼케이스(/tech)",
+    openTechLab: "웹 기술 쇼케이스(/tech)",
     backToWorkCompare: "독자용 두 작품 비교(/compare)",
     deepCompareLink: "기존 5축 심층 비교(/about/compare)",
     highContrastOn: "고대비 모드 켜짐",
@@ -28,12 +28,12 @@ export const BENCHMARK_PAGE_COPY = {
     kpiAxes: "공개 스펙 비교 축",
     kpiPersonas: "창작자 페르소나 필터",
     kpiBeta: "현재 베타 이용 요금",
-    probeTitle: "라이브 브라우저 하드웨어 · 차세대 웹 API 신호등",
+    probeTitle: "라이브 브라우저 하드웨어 · 최신 웹 API 신호등",
     probeSubtitle: "현재 접속한 브라우저에서 ToonStudio 웹 엔진 가속 기능을 실시간 감지해요.",
     probeRefresh: "다시 측정",
     probeSupported: "지원됨",
     probeFallback: "폴백 활성",
-    probeTierNextgen: "차세대 가속 준비 완료",
+    probeTierNextgen: "브라우저 가속 준비 완료",
     probeTierProgressive: "점진적 향상 활성",
     probeTierBaseline: "안전 폴백 모드",
     probeHardwarePrefix: "감지 환경",
@@ -109,9 +109,9 @@ export const BENCHMARK_PAGE_COPY = {
 export const TECH_SHOWCASE_PAGE_COPY = {
   ko: {
     eyebrow: "NEXT-GEN WEB ENGINEERING · REMOTION · AI HARNESS",
-    title: "브라우저 한 탭에 담은 차세대 웹·Remotion·AI 기술 쇼케이스",
+    title: "브라우저 한 탭에 담은 최신 웹·Remotion·AI 기술 쇼케이스",
     subtitle:
-      "WebGPU 7-band 분광 브러시, SQLite WASM + OPFS 로컬 정본, Yjs CRDT, Remotion 웹툰 쇼츠 코드 레시피, 병렬 AI 스웜 하네스, 차세대 크롬 웹 API 8선까지 IT 개발자와 기획자가 흥미롭게 살펴볼 실제 아키텍처를 정리했어요.",
+      "WebGPU 7-band 분광 브러시, SQLite WASM + OPFS 로컬 정본, Yjs CRDT, Remotion 웹툰 쇼츠 코드 레시피, 병렬 AI 스웜 하네스, 최신 크롬 웹 API 8선까지 IT 개발자와 기획자가 흥미롭게 살펴볼 실제 아키텍처를 정리했어요.",
     ctaPresentationDeck: "실전 18장 기술 발표 덱 · WebRTC · 희귀 웹 API 18종",
     ctaCompare: "경쟁사 벤치마크(/compare/studio)",
     ctaTour: "Remotion 제품 투어 보기",
@@ -123,7 +123,7 @@ export const TECH_SHOWCASE_PAGE_COPY = {
     tabArchitecture: "아키텍처 지도",
     tabRemotion: "Remotion 파이프라인",
     tabAiSkills: "AI 개발 스킬",
-    tabChromeApis: "차세대 크롬 API 라이브 프로브",
+    tabChromeApis: "최신 크롬 API 라이브 프로브",
     tabLlmMcpApi: "범용 LLM · CLI · MCP · API",
     tabPapersRd: "논문 근거 · 전 페이지 UX 설계",
     archHeading: "ToonStudio 8대 핵심 엔지니어링 아키텍처",
@@ -142,9 +142,9 @@ export const TECH_SHOWCASE_PAGE_COPY = {
     aiHeading: "AI 에이전트 하네스 & 병렬 스웜 개발 체계",
     aiSubtitle:
       "단순 프롬프트 의존이 아니라 단일 계약(AGENTS.md), 워크트리 격리, 자동 래칫 게이트로 품질 회귀를 커밋·CI 단계에서 미리 막아요.",
-    probeHeading: "차세대 크롬(Chrome) 웹 플랫폼 API 8선 라이브 프로브",
+    probeHeading: "최신 크롬(Chrome) 웹 플랫폼 API 8선 라이브 프로브",
     probeSubtitle:
-      "현재 브라우저가 지원하는 차세대 웹 API를 즉시 진단하고, 미지원 환경의 안전 폴백 전략을 함께 보여줘요.",
+      "현재 브라우저가 지원하는 최신 웹 API를 즉시 진단하고, 미지원 환경의 안전 폴백 전략을 함께 보여줘요.",
     probeRefresh: "라이브 재측정",
     probeTestTransition: "View Transition 테스트",
     probeSupported: "브라우저 지원",
@@ -153,14 +153,14 @@ export const TECH_SHOWCASE_PAGE_COPY = {
     probeTransitionLabel: "최근 View Transition 결과",
     probeUseLabel: "ToonStudio 적용 지점",
     probeFallbackLabel: "미지원 폴백",
-    emblemAlt: "ToonStudio 차세대 기술 연구실 엠블럼",
+    emblemAlt: "ToonStudio 웹 기술 연구실 엠블럼",
     webgpuAlt: "WebGPU 및 WASM 파이프라인 그래픽",
     remotionAlt: "Remotion 코드 기반 영상 파이프라인 그래픽",
     footerHint: "경쟁 도구 6종과의 투명 비교 매트릭스나 스튜디오 캔버스에서 직접 확인해 보세요.",
     footerNavAria: "다음 탐색 경로",
     downloadTitle: "기술 쇼케이스를 문서로 내려받기",
     downloadBody:
-      "아키텍처 카드와 Remotion 파이프라인, AI 하네스, 차세대 웹 API 표, 기술 도감 미디어 항목을 PDF·DOCX·Markdown 정리본으로 저장합니다.",
+      "아키텍처 카드와 Remotion 파이프라인, AI 하네스, 최신 웹 API 표, 기술 도감 미디어 항목을 PDF·DOCX·Markdown 정리본으로 저장합니다.",
   },
   en: {
     eyebrow: "NEXT-GEN WEB ENGINEERING · REMOTION · AI HARNESS",

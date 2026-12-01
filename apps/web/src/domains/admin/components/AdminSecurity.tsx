@@ -140,14 +140,14 @@ export function AdminSecurity({ userId }: AdminSecurityProps) {
           <button
             onClick={() => setConfirmingRevoke(true)}
             disabled={revoking}
-            className="px-4 py-2 bg-bad/10 hover:bg-bad/20 text-bad border border-bad/30 rounded-xl text-sm font-medium transition-all flex items-center gap-2"
+            className="px-4 py-2 bg-bad/10 hover:bg-bad/20 text-bad border border-bad/30 rounded-xl text-sm font-medium transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none flex items-center gap-2"
           >
             <Key className="w-4 h-4 text-bad" />
             {revoking ? t("admin.security.revoking") : t("admin.security.revokeSessions")}
           </button>
           <button
             onClick={openModal}
-            className="px-4 py-2 bg-accent hover:bg-accent-2 text-on-accent font-medium rounded-xl text-sm transition-all flex items-center gap-2 shadow-lg shadow-accent/20"
+            className="px-4 py-2 bg-accent hover:bg-accent-2 text-on-accent font-medium rounded-xl text-sm transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none flex items-center gap-2 shadow-lg shadow-accent/20"
           >
             <Plus className="w-4 h-4" />
             {t("admin.security.addIp")}

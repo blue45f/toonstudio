@@ -431,4 +431,187 @@ describe("기업 RBAC · 글로벌 8개 권역 · 포렌식 워터마크 · C2PA
       }),
     ).toThrow(RangeError);
   });
+
+  it("SEC-007/SEC-009: watermarkId 치환, NaN Fail-Open 출고 우회, 프로토타입 toString 조회, 공백 패딩 중복 파트너 ID를 Fail-Closed 차단한다", () => {
+    // 1) 포렌식 워터마크 watermarkId 치환 및 잘못된 메타데이터 차단
+    const wm = bindForensicOutsourceWatermark({
+      vendorId: "vendor-seoul-bg-09",
+      titleId: "title-chronicle",
+      episodeId: "ep-42",
+      assetId: "asset-hero-mech-01",
+      assetChecksum: SAMPLE_GEOM_SHA,
+      issuedAtMs: FIXED_NOW_MS,
+      signingSecret: TEST_HMAC_SECRET,
+    });
+    expect(verifyForensicOutsourceWatermark(wm, TEST_HMAC_SECRET)).toBe(true);
+    expect(
+      verifyForensicOutsourceWatermark({ ...wm, watermarkId: "fwm-0000000000000000" }, TEST_HMAC_SECRET),
+    ).toBe(false);
+    expect(
+      verifyForensicOutsourceWatermark({ ...wm, assetChecksum: "sha256:bad" }, TEST_HMAC_SECRET),
+    ).toBe(false);
+    expect(
+      verifyForensicOutsourceWatermark({ ...wm, issuedAtMs: Number.NaN }, TEST_HMAC_SECRET),
+    ).toBe(false);
+    expect(
+      verifyForensicOutsourceWatermark({ ...wm, channels: [] }, TEST_HMAC_SECRET),
+    ).toBe(false);
+
+    // 2) evaluateMultiMediaExportGate: NaN 라이선스 만료·NaN 비매니폴드·NaN 벽두께 Fail-Closed 차단
+    const baseAsset = makeEnterpriseAsset();
+    const nanExpiryDecision = evaluateMultiMediaExportGate({
+      tier: "enterprise",
+      target: "merch_3mf",
+      asset: {
+        ...baseAsset,
+        rightsBom: { ...baseAsset.rightsBom, licenseExpiresAtMs: Number.NaN },
+        compression: {
+          ...baseAsset.compression,
+          nonManifoldEdgeCount: Number.NaN,
+          looseVertexCount: Number.NaN,
+        },
+        watertightWallThicknessMm: Number.NaN,
+      },
+      commercialExport: true,
+      recipientKind: "internal_team",
+      serverNowMs: FIXED_NOW_MS,
+    });
+    expect(nanExpiryDecision.allowed).toBe(false);
+    expect(nanExpiryDecision.blockCodes).toEqual(
+      expect.arrayContaining([
+        "LICENSE_EXPIRED",
+        "NON_MANIFOLD_TOPOLOGY",
+        "MERCH_WALL_THICKNESS_UNSAFE",
+      ]),
+    );
+
+    // 3) duo-split-role-handshake: 공백 패딩 중복 partnerId, NaN lock 만료, cameraRigId 공백, partners 길이, toString 프로토타입 조회 방어
+    const writer: DuoPartnerAssignment = {
+      partnerId: "partner-writer",
+      displayNameKo: "글작가",
+      roleKind: "script_director",
+      writeScopes: ["story_camera_beat", "bg3d_lighting_rig"],
+    };
+    const artist: DuoPartnerAssignment = {
+      partnerId: "partner-artist",
+      displayNameKo: "그림작가",
+      roleKind: "main_artist",
+      writeScopes: ["ink_paint_layer", "lettering_sfx"],
+    };
+
+    const paddedDup = validateDuoSplitRoleHandshake({
+      episodeId: "ep-14",
+      cutId: "ep14-cut-09",
+      actingPartnerId: "partner-writer",
+      requestedWriteScope: "story_camera_beat",
+      partners: [writer, { ...artist, partnerId: "  partner-writer  " }],
+      activeLocks: [],
+      serverNowMs: FIXED_NOW_MS,
+      cameraPlacement: { cameraRigId: "cam-1", focalLengthMm: 35, pinLayerX: 10, pinLayerY: 20 },
+      scriptStageCanon: { timeOfDay: "day", weather: "clear", characterWardrobes: {} },
+      live3dStageState: { lightingTimeOfDay: "day", weatherPreset: "clear", characterCostumes: {} },
+    });
+    expect(paddedDup.allowed).toBe(false);
+    expect(paddedDup.reasonCode).toBe("INVALID_INPUT");
+
+    const nanLock = validateDuoSplitRoleHandshake({
+      episodeId: "ep-14",
+      cutId: "ep14-cut-09",
+      actingPartnerId: "partner-writer",
+      requestedWriteScope: "bg3d_lighting_rig",
+      partners: [writer, artist],
+      activeLocks: [
+        { scope: "bg3d_lighting_rig", holderPartnerId: "partner-artist", expiresAtMs: Number.NaN },
+      ],
+      serverNowMs: FIXED_NOW_MS,
+      cameraPlacement: { cameraRigId: "cam-1", focalLengthMm: 35, pinLayerX: 10, pinLayerY: 20 },
+      scriptStageCanon: { timeOfDay: "day", weather: "clear", characterWardrobes: {} },
+      live3dStageState: { lightingTimeOfDay: "day", weatherPreset: "clear", characterCostumes: {} },
+    });
+    expect(nanLock.allowed).toBe(false);
+    expect(nanLock.reasonCode).toBe("INVALID_INPUT");
+
+    const emptyCamRig = validateDuoSplitRoleHandshake({
+      episodeId: "ep-14",
+      cutId: "ep14-cut-09",
+      actingPartnerId: "partner-writer",
+      requestedWriteScope: "story_camera_beat",
+      partners: [writer, artist],
+      activeLocks: [],
+      serverNowMs: FIXED_NOW_MS,
+      cameraPlacement: { cameraRigId: "   ", focalLengthMm: 35, pinLayerX: 10, pinLayerY: 20 },
+      scriptStageCanon: { timeOfDay: "day", weather: "clear", characterWardrobes: {} },
+      live3dStageState: { lightingTimeOfDay: "day", weatherPreset: "clear", characterCostumes: {} },
+    });
+    expect(emptyCamRig.allowed).toBe(false);
+    expect(emptyCamRig.reasonCode).toBe("INVALID_INPUT");
+
+    const wrongPartnerLen = validateDuoSplitRoleHandshake({
+      episodeId: "ep-14",
+      cutId: "ep14-cut-09",
+      actingPartnerId: "partner-writer",
+      requestedWriteScope: "story_camera_beat",
+      partners: [writer] as unknown as readonly [DuoPartnerAssignment, DuoPartnerAssignment],
+      activeLocks: [],
+      serverNowMs: FIXED_NOW_MS,
+      cameraPlacement: { cameraRigId: "cam-1", focalLengthMm: 35, pinLayerX: 10, pinLayerY: 20 },
+      scriptStageCanon: { timeOfDay: "day", weather: "clear", characterWardrobes: {} },
+      live3dStageState: { lightingTimeOfDay: "day", weatherPreset: "clear", characterCostumes: {} },
+    });
+    expect(wrongPartnerLen.allowed).toBe(false);
+    expect(wrongPartnerLen.reasonCode).toBe("INVALID_INPUT");
+
+    // 프로토타입 키("toString")가 characterCostumes에서 함수로 읽히지 않고 "미배치"로 처리된다
+    const protoLookup = validateDuoSplitRoleHandshake({
+      episodeId: "ep-14",
+      cutId: "ep14-cut-10",
+      actingPartnerId: "partner-writer",
+      requestedWriteScope: "story_camera_beat",
+      partners: [writer, artist],
+      activeLocks: [],
+      serverNowMs: FIXED_NOW_MS,
+      cameraPlacement: { cameraRigId: "cam-1", focalLengthMm: 35, pinLayerX: 10, pinLayerY: 20 },
+      scriptStageCanon: {
+        timeOfDay: "day",
+        weather: "clear",
+        characterWardrobes: { toString: "hero-cape" },
+      },
+      live3dStageState: {
+        lightingTimeOfDay: "day",
+        weatherPreset: "clear",
+        characterCostumes: {},
+      },
+    });
+    expect(protoLookup.allowed).toBe(true);
+    const toStringAlert = protoLookup.canonDriftAlerts.find((a) => a.targetId === "toString");
+    expect(toStringAlert?.actualValue).toBe("미배치");
+
+    // settleDuoRevenueAndCreditLedger는 빈 titleId/episodeId를 거부한다
+    expect(
+      settleDuoRevenueAndCreditLedger({
+        titleId: "   ",
+        episodeId: "ep-01",
+        grossRevenueKrw: 10_000,
+        sharedCreditPool: 10,
+        stakeholders: [
+          { stakeholderId: "a", displayName: "A", role: "original-creator", shareBps: 10_000 },
+        ],
+        rightsBomIds: [],
+        settledAtMs: FIXED_NOW_MS,
+      }).ok,
+    ).toBe(false);
+    expect(
+      settleDuoRevenueAndCreditLedger({
+        titleId: "title-1",
+        episodeId: "",
+        grossRevenueKrw: 10_000,
+        sharedCreditPool: 10,
+        stakeholders: [
+          { stakeholderId: "a", displayName: "A", role: "original-creator", shareBps: 10_000 },
+        ],
+        rightsBomIds: [],
+        settledAtMs: FIXED_NOW_MS,
+      }).ok,
+    ).toBe(false);
+  });
 });

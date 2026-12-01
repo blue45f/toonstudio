@@ -269,7 +269,7 @@ export function KaistoryLearningPlatformSection() {
           aria-controls="kaistory-learn-panel-kaion"
           onClick={() => setActiveTab("kaion")}
           className={cn(
-            "flex flex-col items-start rounded-2xl border p-3 text-left transition-all",
+            "flex flex-col items-start rounded-2xl border p-3 text-left transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none",
             activeTab === "kaion"
               ? "border-accent bg-accent-soft/45 shadow-sm"
               : "border-line bg-panel/60 text-fg-2 hover:text-fg",
@@ -292,7 +292,7 @@ export function KaistoryLearningPlatformSection() {
           aria-controls="kaistory-learn-panel-kaitoon"
           onClick={() => setActiveTab("kaitoon")}
           className={cn(
-            "flex flex-col items-start rounded-2xl border p-3 text-left transition-all",
+            "flex flex-col items-start rounded-2xl border p-3 text-left transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none",
             activeTab === "kaitoon"
               ? "border-accent bg-accent-soft/45 shadow-sm"
               : "border-line bg-panel/60 text-fg-2 hover:text-fg",
@@ -315,7 +315,7 @@ export function KaistoryLearningPlatformSection() {
           aria-controls="kaistory-learn-panel-stem"
           onClick={() => setActiveTab("stem_hub")}
           className={cn(
-            "flex flex-col items-start rounded-2xl border p-3 text-left transition-all",
+            "flex flex-col items-start rounded-2xl border p-3 text-left transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none",
             activeTab === "stem_hub"
               ? "border-accent bg-accent-soft/45 shadow-sm"
               : "border-line bg-panel/60 text-fg-2 hover:text-fg",

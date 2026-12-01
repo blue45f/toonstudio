@@ -26,7 +26,7 @@ function createFakeKtx2Runtime(overrides: Partial<StudioBg3dKtx2RendererRuntime>
   const dispose = vi.fn();
   const runtime: StudioBg3dKtx2RendererRuntime = {
     loader: fakeKtx2Loader,
-    transcoderId: "three-0.184.0-basis-universal",
+    transcoderId: "three@0.184.0/basis_transcoder",
     workerLimit: 1,
     hasDecodeFailure: () => false,
     dispose,

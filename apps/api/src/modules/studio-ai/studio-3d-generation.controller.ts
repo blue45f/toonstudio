@@ -18,6 +18,7 @@ import {
 
 import {
   Studio3dGenerationService,
+  validateStudio3dGenerationCreateInput,
   type Studio3dGenerationCreateInput,
 } from "./studio-3d-generation.service";
 
@@ -115,16 +116,19 @@ export class Studio3dGenerationController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
-    if (!idempotencyKey?.trim()) {
+    const authenticatedUserId = requireUserId(userId);
+    const cleanIdempotencyKey = idempotencyKey?.trim() ?? "";
+    if (!cleanIdempotencyKey || cleanIdempotencyKey.length > 200) {
       throw new BadRequestException("3D 생성 작업 식별자가 필요해요.");
     }
     const userKey = requireProviderApiKey(providerApiKey);
+    const validatedInput = validateStudio3dGenerationCreateInput(input);
     const client = clientSignal(request, response);
     try {
       return await this.service.create(
-        requireUserId(userId),
-        idempotencyKey,
-        input,
+        authenticatedUserId,
+        cleanIdempotencyKey,
+        validatedInput,
         userKey,
         client.signal,
       );
@@ -142,12 +146,14 @@ export class Studio3dGenerationController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
+    const authenticatedUserId = requireUserId(userId);
+    const userKey = requireProviderApiKey(providerApiKey);
     const client = clientSignal(request, response);
     try {
       return await this.service.advance(
-        requireUserId(userId),
+        authenticatedUserId,
         jobId,
-        requireProviderApiKey(providerApiKey),
+        userKey,
         client.signal,
       );
     } finally {
@@ -162,10 +168,12 @@ export class Studio3dGenerationController {
     @Headers("x-studio-3d-provider-key") providerApiKey: string | undefined,
     @Param("jobId") jobId: string,
   ) {
+    const authenticatedUserId = requireUserId(userId);
+    const userKey = requireProviderApiKey(providerApiKey);
     return this.service.cancel(
-      requireUserId(userId),
+      authenticatedUserId,
       jobId,
-      requireProviderApiKey(providerApiKey),
+      userKey,
     );
   }
 
