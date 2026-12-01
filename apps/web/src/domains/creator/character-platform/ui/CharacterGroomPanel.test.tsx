@@ -13,7 +13,8 @@ import { CharacterGroomPanel } from "./CharacterGroomPanel";
 import type { CharacterAuthoringAuthorityHookResult } from "./use-character-authoring-authority";
 import type { CharacterGroomRuntimeState } from "../groom/use-character-groom-runtime";
 
-vi.mock("@/shared/lib/i18n", () => ({ useT: () => (_key: string, fallback: string) => fallback }));
+// 패널이 불러오는 문구 사전(character-platform-i18n)이 모듈 평가 때 등록을 호출하므로 등록 함수도 함께 둔다.
+vi.mock("@/shared/lib/i18n", () => ({ useT: () => (_key: string, fallback: string) => fallback, registerI18nLocaleEntries: vi.fn() }));
 afterEach(cleanup);
 
 function fixture(options: { readonly supported?: boolean; readonly hydrated?: boolean; readonly anchored?: boolean; readonly anchorAttached?: boolean; readonly notices?: readonly string[]; readonly compact?: boolean } = {}) {

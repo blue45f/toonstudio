@@ -39,6 +39,8 @@ import {
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
+import "./studio-lt-convert-i18n";
+
 export type { StudioPhotoLtBackgroundPlacement } from "./studio-photo-lt-background";
 
 type PanelStatus = "empty" | "decoding" | "ready" | "error";

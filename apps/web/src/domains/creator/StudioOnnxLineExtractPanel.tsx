@@ -13,6 +13,7 @@ import { uid } from "./studio-id";
 import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
 import { buildManuscriptLineLayerInsertion, resolveManuscriptLineMaterial } from "./lt-convert/studio-manuscript-line-target";
 import "./lt-convert/studio-manuscript-line-labels";
+import "./lt-convert/studio-lt-convert-i18n";
 
 interface StudioLineExtractProps {
   readonly src: string;

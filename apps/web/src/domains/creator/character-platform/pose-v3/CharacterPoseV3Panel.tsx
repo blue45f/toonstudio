@@ -16,6 +16,8 @@ import type { CharacterPoseRuntime } from "./use-character-pose-runtime";
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
 
+import "../character-platform-i18n";
+
 const BUTTON = cn("min-h-11 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg hover:bg-raised disabled:opacity-40 disabled:cursor-not-allowed", STUDIO_FOCUS_RING);
 const LABELS: Record<CharacterPoseEffectorBone, string> = { leftHand: "왼손", rightHand: "오른손", leftFoot: "왼발", rightFoot: "오른발" };
 const MIRROR_MAP: Record<CharacterPoseEffectorBone, CharacterPoseEffectorBone> = {

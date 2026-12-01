@@ -15,6 +15,8 @@ import { useT } from "@/shared/lib/i18n";
 import { SwitchIndicator } from "@/shared/components/ui/switch";
 import { cn } from "@/shared/lib/utils";
 
+import "./localization/studio-panel-labels-i18n";
+
 export interface StudioPaperSurfacePickerProps {
   readonly controlsDisabled: boolean;
   readonly paperGrainKind: PaperGrainKind;

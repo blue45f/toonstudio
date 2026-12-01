@@ -3,6 +3,8 @@ import { useT } from "@/shared/lib/i18n";
 import type { StudioBg3dPrimitiveEditPorts } from "./studio-bg3d-primitive-edit-ports";
 import type { StudioBg3dFaceEditWorkspace } from "./studio-bg3d-face-edit-workspace";
 
+import "./studio-bg3d-panels-i18n";
+
 const FaceEditor = lazy(() => import("./StudioBg3dPrimitiveFaceEditor").then((module) => ({ default: module.StudioBg3dPrimitiveFaceEditor })));
 
 /** 원본 선택을 명시적으로 넘기며, 정밀 모델러는 편집 버튼을 누른 뒤에만 연다. */
