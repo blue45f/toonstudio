@@ -591,7 +591,7 @@ export function StudioVrmAvatarForgePanel({
                     ...state,
                     presetId: undefined,
                     bodyPresetId: undefined,
-                    proportions: preset.proportions,
+                    proportions: { ...preset.proportions, bodyShape: state.proportions.bodyShape },
                   });
                   return (
                     <button

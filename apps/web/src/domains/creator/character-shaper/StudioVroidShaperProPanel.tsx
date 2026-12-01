@@ -434,7 +434,8 @@ export function StudioVroidShaperProPanel({
       h.handleAvatarForgeChange({
         ...forgeState,
         presetId: nextPresetId,
-        proportions: resolved.proportions,
+        // 등신대는 관절 비율만 바꾼다 — 다른 두신 프리셋처럼 체형 둘레는 그대로 둔다.
+        proportions: { ...resolved.proportions, bodyShape: forgeState.proportions.bodyShape },
       });
     }
     if (typeof h.invalidateViewport === "function") h.invalidateViewport();

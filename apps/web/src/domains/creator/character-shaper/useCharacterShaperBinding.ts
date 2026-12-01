@@ -557,7 +557,7 @@ export function useCharacterShaperBinding(
           const base = step.bodyPresetId ? applyAvatarForgeBodyPreset(forgeDraft(), step.bodyPresetId) : forgeDraft();
           const preset = STUDIO_VRM_PROPORTION_PRESETS.find((item) => item.id === step.presetId);
           mergedForge = preset
-            ? sanitizeAvatarForgeState({ ...base, presetId: undefined, proportions: preset.proportions })
+            ? sanitizeAvatarForgeState({ ...base, presetId: undefined, proportions: { ...preset.proportions, bodyShape: base.proportions.bodyShape } })
             : base;
           break;
         }

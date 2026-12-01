@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { STUDIO_HUMANOID_BONE_NAMES } from "../studio-humanoid-bones";
 
+import { STUDIO_VRM_BODY_SHAPE_GAINS } from "./studio-vrm-body-shape-core";
 import { STUDIO_VRM_REFERENCE_BONE_SNAPSHOT } from "./studio-vrm-proportion-core";
 import {
   createStudioVrmProportionVrmAdapter,
@@ -157,5 +158,39 @@ describe("three-vrm proportion adapter", () => {
     expect(head.quaternion.toArray()).toEqual(restHeadRotation);
     expect(hips.position.toArray()).toEqual(restHipsPosition);
     expect(scene.position.toArray()).toEqual([0, 0, 0]);
+  });
+
+  it("multiplies a girth-region collider's radius by that region's factor, absolute from rest", () => {
+    const { byName, vrm } = createRig();
+    const collider = (bone: string, radius: number, tail?: THREE.Vector3) => {
+      const node = new THREE.Object3D();
+      Object.assign(node, { shape: { offset: new THREE.Vector3(), radius, ...(tail ? { tail } : {}) } });
+      byName.get(bone)?.add(node);
+      return node as THREE.Object3D & { shape: { radius: number } };
+    };
+    const thigh = collider("leftUpperLeg", 0.05);
+    const torso = collider("spine", 0.1, new THREE.Vector3(0, 0.2, 0));
+    const skull = collider("head", 0.09);
+    vrm.scene.updateMatrixWorld(true);
+    Object.assign(vrm, {
+      springBoneManager: { setInitState: vi.fn(), reset: vi.fn(), colliders: [thigh, torso, skull], joints: new Set() },
+    });
+    const adapter = createStudioVrmProportionVrmAdapter({
+      vrm,
+      getCurrentModelGeneration: () => 9,
+      reapplyAuthoredPose: () => true,
+    });
+    // 이 장면에는 스킨 메시가 없으니 둘레 훅도 없다(리그 런타임이 "body-shape-unavailable" 로 남긴다).
+    expect(adapter.applyBodyShape).toBeUndefined();
+
+    expect(adapter.syncSpringBoneColliderShapes?.(1, new Set(), { thighThickness: 1, waistWidth: 1, neckThickness: 1 })).toBe(true);
+    const gains = STUDIO_VRM_BODY_SHAPE_GAINS;
+    expect(thigh.shape.radius).toBeCloseTo(0.05 * (1 + gains.thighThickness), 12);
+    expect(torso.shape.radius).toBeCloseTo(0.1 * (1 + gains.waistWidth + 1 + 0.5 * gains.waistWidth) / 2, 12);
+    expect(skull.shape.radius).toBe(0.09);
+
+    expect(adapter.syncSpringBoneColliderShapes?.(1, new Set(), undefined)).toBe(true);
+    expect(thigh.shape.radius).toBe(0.05);
+    expect(torso.shape.radius).toBe(0.1);
   });
 });

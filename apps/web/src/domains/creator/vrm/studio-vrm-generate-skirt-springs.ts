@@ -19,6 +19,7 @@ import type {
   StudioVrmExportSpring,
   StudioVrmExportSpringBoneConfig,
 } from "./studio-vrm-export-vrm-extension";
+import type { StudioVrmColliderRadiusFactor } from "./studio-vrm-generate-hair-colliders";
 import type { StudioVrmRig, StudioVrmRigBone } from "./studio-vrm-humanoid-rig";
 import type { StudioVrmSkirtRig } from "./studio-vrm-generate-skirt-rig";
 
@@ -36,15 +37,15 @@ type LegCapsule = {
   readonly radius: number;
 };
 
-function legCapsules(rig: StudioVrmRig): readonly LegCapsule[] {
+/** 허벅지 캡슐. `factor` 는 구운 둘레의 콜라이더 배율(허벅지 굵기를 따른다, studio-vrm-body-shape-bake). */
+function legCapsules(rig: StudioVrmRig, factor?: StudioVrmColliderRadiusFactor): readonly LegCapsule[] {
   const radius = STUDIO_VRM_SKIRT_LEG_RADIUS * studioVrmBodyUnit(rig);
-  return (["leftUpperLeg", "rightUpperLeg"] as const).map((bone) => ({
-    name: bone === "leftUpperLeg" ? "LeftLeg" : "RightLeg",
-    bone,
-    start: rig.worldRest[bone],
-    end: rig.worldRest[bone === "leftUpperLeg" ? "leftLowerLeg" : "rightLowerLeg"],
-    radius,
-  }));
+  return (["leftUpperLeg", "rightUpperLeg"] as const).map((bone) => {
+    const start = rig.worldRest[bone];
+    const end = rig.worldRest[bone === "leftUpperLeg" ? "leftLowerLeg" : "rightLowerLeg"];
+    const middle: [number, number, number] = [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2, (start[2] + end[2]) / 2];
+    return { name: bone === "leftUpperLeg" ? "LeftLeg" : "RightLeg", bone, start, end, radius: radius * (factor?.(bone, middle) ?? 1) };
+  });
 }
 
 /** 점에서 캡슐 겉면까지의 거리(안이면 음수). three-vrm 의 캡슐 판정과 같은 식이다. */
@@ -65,8 +66,9 @@ export function buildStudioVrmSkirtSpringBone(
   rig: StudioVrmRig,
   firstSkirtNode: number,
   boneNode: (bone: StudioVrmRigBone) => number,
+  factor?: StudioVrmColliderRadiusFactor,
 ): StudioVrmExportSpringBoneConfig {
-  const capsules = legCapsules(rig);
+  const capsules = legCapsules(rig, factor);
   const { h } = studioVrmTorsoAnchors(rig);
   const nominal = STUDIO_VRM_SKIRT_HIT_RADIUS * studioVrmBodyUnit(rig);
   const colliders: StudioVrmExportCapsuleCollider[] = capsules.map((capsule) => ({

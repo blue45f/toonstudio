@@ -749,3 +749,35 @@ describe("휴머노이드 유효성 검증", () => {
     );
   });
 });
+
+describe("체형 둘레(bodyShape)", () => {
+  const shaped = { ...NEUTRAL_STUDIO_VRM_PROPORTIONS, legLength: 1.1, bodyShape: { thighThickness: 0.6, chestDepth: -2, waistWidth: 0 } };
+
+  it("정규화 · 파싱 · 직렬화가 둘레를 지키고 [-1, 1] 로 자른다", () => {
+    const expected = { thighThickness: 0.6, chestDepth: -1 };
+    expect(sanitizeStudioVrmProportions(shaped).bodyShape).toEqual(expected);
+    expect(parseStudioVrmProportions(JSON.stringify(shaped)).bodyShape).toEqual(expected);
+    expect(serializeStudioVrmProportions(shaped).bodyShape).toEqual(expected);
+    // 저장본 왕복.
+    expect(parseStudioVrmProportions(JSON.stringify(serializeStudioVrmProportions(shaped))))
+      .toEqual(sanitizeStudioVrmProportions(shaped));
+  });
+
+  it("중립 둘레는 키를 남기지 않아 중립 비율의 JSON 이 그대로다", () => {
+    const neutralJson = JSON.stringify(sanitizeStudioVrmProportions(NEUTRAL_STUDIO_VRM_PROPORTIONS));
+    for (const bodyShape of [undefined, {}, { thighThickness: 0 }, { hipWidth: "x" }, null]) {
+      const proportions = sanitizeStudioVrmProportions({ ...NEUTRAL_STUDIO_VRM_PROPORTIONS, bodyShape });
+      expect(proportions).not.toHaveProperty("bodyShape");
+      expect(JSON.stringify(proportions)).toBe(neutralJson);
+    }
+    expect(JSON.stringify(sanitizeStudioVrmProportions({ ...NEUTRAL_STUDIO_VRM_PROPORTIONS, bodyShape: { hipWidth: 0.2 } })))
+      .not.toBe(neutralJson);
+  });
+
+  it("관절 플랜 · 타깃은 둘레를 읽지 않는다", () => {
+    const { bodyShape: _bodyShape, ...joints } = shaped;
+    expect(resolveVrmProportionPlan(shaped)).toEqual(resolveVrmProportionPlan(joints));
+    expect(resolveVrmProportionPlan({ ...NEUTRAL_STUDIO_VRM_PROPORTIONS, bodyShape: { thighThickness: 1 } })).toEqual([]);
+    expect(resolveVrmProportionBoneTargets(shaped)).toEqual(resolveVrmProportionBoneTargets(joints));
+  });
+});
