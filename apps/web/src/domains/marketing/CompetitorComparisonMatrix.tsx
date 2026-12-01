@@ -7,8 +7,8 @@ import {
   Compass,
   FileCode2,
   Minus,
-  Sparkles,
   Star,
+  Target,
 } from "lucide-react";
 import { useState } from "react";
 
@@ -43,7 +43,7 @@ function StatusIcon({ status }: { readonly status: CapabilityStatus }) {
     case "partial":
       return <Clock size={14} className="shrink-0 text-warn" aria-hidden="true" />;
     case "target":
-      return <Sparkles size={14} className="shrink-0 text-cool" aria-hidden="true" />;
+      return <Target size={14} className="shrink-0 text-cool" aria-hidden="true" />;
     case "native-strength":
       return <Star size={14} className="shrink-0 text-cool" aria-hidden="true" />;
     case "limited":
@@ -253,7 +253,7 @@ export function CompetitorComparisonMatrix({ locale }: CompetitorComparisonMatri
     >
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
+          <p className="font-display text-xs font-bold tracking-[0.06em] text-accent uppercase">
             {locale === "ko" ? "5-AXIS CAPABILITY MATRIX" : "5-AXIS CAPABILITY MATRIX"}
           </p>
           <h2

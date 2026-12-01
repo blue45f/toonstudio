@@ -3,11 +3,11 @@ import {
   ArrowLeft,
   ArrowRight,
   Download,
+  Film,
   LayoutGrid,
   List,
   RotateCcw,
   Search,
-  Sparkles,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
@@ -204,7 +204,7 @@ function PromoVideoCard({ item }: { readonly item: PromoVideoItem }) {
         {note ? <p className="promo-library__note">{note}</p> : null}
         <div className="promo-library__meta">
           <span className="mk-badge">
-            <Sparkles size={13} aria-hidden="true" />
+            <Film size={13} aria-hidden="true" />
             {copy.conceptBadge}
           </span>
           <span className="promo-library__spec">

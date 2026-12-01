@@ -174,7 +174,7 @@ function AdCarousel({
               type="button"
               onClick={() => emblaApi?.scrollTo(i)}
               className={cn(
-                "h-1.5 rounded-full transition-all duration-200",
+                "h-1.5 rounded-full transition-[width,background-color] duration-200 motion-reduce:transition-none",
                 i === selected ? "w-5 bg-accent" : "w-1.5 bg-line-strong hover:bg-fg-3"
               )}
               tabIndex={-1}

@@ -1,9 +1,9 @@
 import { restStatusText } from "../rest-status-i18n";
 import { apiFetch } from "@/platform/api";
 import {
+  AlertCircle,
   RefreshCw,
   RotateCcw,
-  Sparkles,
   Wand2,
   Shuffle,
   SlidersHorizontal,
@@ -324,7 +324,7 @@ export function RecommendView({
     <div className="flex flex-col gap-16 animate-fade-in">
       {error && (
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-warn/40 bg-[oklch(0.82_0.15_80/0.08)] p-5 text-sm text-fg-2">
-          <Sparkles size={18} className="shrink-0 text-warn" />
+          <AlertCircle size={18} className="shrink-0 text-warn" aria-hidden="true" />
           <p className="flex-1">
             {restStatusText("rest.status.recommend.loadFailed", "추천을 불러오지 못했어요. 장르 선택은 그대로 두고 다시 시도할 수 있어요.")}
           </p>
@@ -533,7 +533,7 @@ export function RecommendView({
       ) : (
         <div className="rounded-2xl border border-line bg-panel/35 p-6 sm:p-8 flex flex-col items-center text-center space-y-4 max-w-xl mx-auto my-4 shadow-md">
           <div className="size-12 rounded-full bg-accent-soft/30 flex items-center justify-center text-accent">
-            <Sparkles size={22} className="animate-pulse-soft" />
+            <SlidersHorizontal size={22} aria-hidden="true" />
           </div>
           <div className="space-y-1">
             <h3 className="text-lg font-bold text-fg">
@@ -549,7 +549,7 @@ export function RecommendView({
             onClick={() => {
               setShowOnboarding(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-5 py-2.5 text-xs font-semibold text-on-accent hover:bg-accent/90 transition-all cursor-pointer shadow-md"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-5 py-2.5 text-xs font-semibold text-on-accent hover:bg-accent/90 transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none cursor-pointer shadow-md"
           >
             <Wand2 size={13} />
             10초 취향 테스트 시작

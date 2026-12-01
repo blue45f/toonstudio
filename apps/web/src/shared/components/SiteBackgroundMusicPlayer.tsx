@@ -19,7 +19,6 @@ import {
   Pause,
   Play,
   SkipForward,
-  Sparkles,
   Volume2,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -354,8 +353,8 @@ export function SiteBackgroundMusicPlayer({ suspended: externallySuspended = fal
         <div ref={panelRef} data-site-ost-panel="true" className={cn("flex w-[min(26rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-panel/95 shadow-2xl backdrop-blur-xl", dock ? "fixed right-3 top-20 sm:absolute sm:right-0 sm:top-14" : "mb-2")}>
           <div className="flex shrink-0 items-start justify-between gap-3 border-b border-line px-4 py-3">
             <div className="min-w-0">
-              <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.12em] text-accent">
-                <Sparkles className="size-3.5" aria-hidden="true" /> TOONSTUDIO ORIGINAL OST
+              <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.06em] text-accent">
+                <Music2 className="size-3.5" aria-hidden="true" /> TOONSTUDIO ORIGINAL OST
               </p>
               <p className="mt-1 truncate text-sm font-black text-fg">{themeLabel}</p>
               <p className="mt-1 text-xs leading-5 text-fg-2">{themeDescription}</p>
@@ -457,7 +456,7 @@ export function SiteBackgroundMusicPlayer({ suspended: externallySuspended = fal
         </button>
         <button ref={pillToggle} type="button" onClick={toggleExpanded} className={cn("flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-full px-2 text-left hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-md:size-11 max-md:flex-none max-md:justify-center max-md:px-0", compactPill && "size-11 flex-none justify-center px-0")} aria-expanded={expanded}>
           <Music2 className={compactPill ? "size-4 shrink-0 text-fg-2" : "hidden size-4 shrink-0 text-fg-2 max-md:block"} aria-hidden="true" />
-          <span className={cn("size-2 shrink-0 rounded-full", compactPill ? "hidden" : "max-md:hidden", playing ? "animate-pulse bg-good" : hasPublishedOst ? "bg-fg-3" : "bg-warn")} aria-hidden="true" />
+          <span className={cn("size-2 shrink-0 rounded-full", compactPill ? "hidden" : "max-md:hidden", playing ? "bg-good" : hasPublishedOst ? "bg-fg-3" : "bg-warn")} aria-hidden="true" />
           <span className={compactPill ? "sr-only" : "min-w-0 flex-1 max-md:sr-only"}>
             <span className="block truncate text-[0.6875rem] font-bold text-fg-3">{korean ? "오리지널 애니·웹툰 OST" : "Original animation · webtoon OST"}</span>
             <span className="block truncate text-xs font-black text-fg">{activeLabel}</span>

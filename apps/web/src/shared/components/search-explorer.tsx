@@ -765,7 +765,7 @@ export function SearchExplorer({
                   type="button"
                   key={`${token.key}:${token.category}`}
                   onClick={() => removeToken(token)}
-                  className="inline-flex items-center gap-1 rounded-full border border-line bg-panel/45 px-2.5 py-1 text-[0.7rem] text-fg-2 transition-all duration-150 hover:border-accent/50 hover:text-fg max-md:min-h-11 pointer-coarse:min-h-11"
+                  className="inline-flex items-center gap-1 rounded-full border border-line bg-panel/45 px-2.5 py-1 text-[0.7rem] text-fg-2 transition-[background-color,border-color,color] duration-150 hover:border-accent/50 hover:text-fg motion-reduce:transition-none max-md:min-h-11 pointer-coarse:min-h-11"
                   aria-label={t("search.explorer.token.remove").replace("{label}", token.label)}
                 >
                   <span>{token.label}</span>

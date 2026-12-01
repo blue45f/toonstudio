@@ -1,6 +1,6 @@
 import "./vibrant-page-motion.css";
 
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight, Layers } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useInRouterContext } from "react-router-dom";
 
@@ -104,7 +104,7 @@ export function VibrantVisualEmptyState({
             className="vp-emblem-fallback"
             data-testid={`vibrant-empty-fallback-${spec.id}`}
           >
-            <Sparkles size={26} strokeWidth={1.6} aria-hidden="true" />
+            <Layers size={26} strokeWidth={1.6} aria-hidden="true" />
           </span>
         ) : (
           <img

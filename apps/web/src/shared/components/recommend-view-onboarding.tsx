@@ -1,4 +1,4 @@
-import { Sparkles, Wand2, X } from "lucide-react";
+import { Check, SlidersHorizontal, X } from "lucide-react";
 import { useState } from "react";
 
 import { MiniPoster } from "./rank-row";
@@ -40,18 +40,18 @@ export function RecommendOnboarding({
   };
 
   return (
-    <div className="rounded-2xl border border-line bg-panel/75 p-4 sm:p-8 max-w-2xl mx-auto my-6 space-y-6 shadow-xl relative overflow-hidden backdrop-blur-md animate-fade-in">
+    <div className="rounded-2xl border border-line bg-panel p-4 sm:p-8 max-w-2xl mx-auto my-6 space-y-6 shadow-xl relative overflow-hidden animate-fade-in">
       {/* Progress Bar */}
       <div className="flex items-center justify-between text-xs text-fg-3">
         <span className="font-semibold text-accent flex items-center gap-1">
-          <Sparkles size={13} />
+          <SlidersHorizontal size={13} aria-hidden="true" />
           취향 찾기
         </span>
-        <span>{onboardingStep}/3단계</span>
+        <span className="tabular-nums">{onboardingStep}/3단계</span>
       </div>
       <div className="h-1.5 w-full bg-line/40 rounded-full overflow-hidden">
         <div
-          className="h-full bg-accent transition-all duration-300"
+          className="h-full bg-accent transition-[width] duration-300 motion-reduce:transition-none"
           style={{ width: `${(onboardingStep / 3) * 100}%` }}
         />
       </div>
@@ -82,7 +82,7 @@ export function RecommendOnboarding({
                     boxShadow: selected ? `0 0 12px -3px ${color}40` : undefined,
                   }}
                   className={cn(
-                    "rounded-xl border border-line bg-card p-3 text-sm font-semibold transition-all hover:bg-raised/85 cursor-pointer flex items-center justify-center h-12",
+                    "rounded-xl border border-line bg-card p-3 text-sm font-semibold transition-[background-color,border-color,color] duration-150 hover:bg-raised/85 motion-reduce:transition-none cursor-pointer flex items-center justify-center h-12",
                     selected ? "text-fg font-bold" : "text-fg-2 hover:border-line-strong"
                   )}
                 >
@@ -100,7 +100,7 @@ export function RecommendOnboarding({
               <button
                 type="button"
                 onClick={onCancel}
-                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-5 py-2.5 text-xs font-semibold text-fg-2 hover:bg-raised cursor-pointer transition-all"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-5 py-2.5 text-xs font-semibold text-fg-2 hover:bg-raised cursor-pointer transition-[background-color,border-color,color] duration-150 motion-reduce:transition-none"
               >
                 <X size={13} aria-hidden="true" />
                 닫기
@@ -110,7 +110,7 @@ export function RecommendOnboarding({
               type="button"
               disabled={selectedGenres.length < 2}
               onClick={() => setOnboardingStep(2)}
-              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-6 py-2.5 text-xs font-semibold text-on-accent shadow-md hover:bg-accent/90 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-6 py-2.5 text-xs font-semibold text-on-accent shadow-md hover:bg-accent/90 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-[background-color,opacity,transform] duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
             >
               다음 단계로
             </button>
@@ -139,7 +139,7 @@ export function RecommendOnboarding({
                       );
                     }}
                     className={cn(
-                      "relative flex flex-col items-center p-2 rounded-xl border bg-card transition-all hover:scale-[1.02] cursor-pointer",
+                      "relative flex flex-col items-center p-2 rounded-xl border bg-card transition-[background-color,border-color,transform] duration-150 hover:scale-[1.02] motion-reduce:transition-none motion-reduce:transform-none cursor-pointer",
                       selected
                         ? "border-accent bg-accent-soft/30 ring-2 ring-accent/10"
                         : "border-line"
@@ -166,14 +166,14 @@ export function RecommendOnboarding({
             <button
               type="button"
               onClick={() => setOnboardingStep(1)}
-              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-card px-5 py-2.5 text-xs font-semibold text-fg-2 hover:bg-raised cursor-pointer transition-all"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-card px-5 py-2.5 text-xs font-semibold text-fg-2 hover:bg-raised cursor-pointer transition-[background-color,border-color,color] duration-150 motion-reduce:transition-none"
             >
               이전으로
             </button>
             <button
               type="button"
               onClick={() => setOnboardingStep(3)}
-              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-6 py-2.5 text-xs font-semibold text-on-accent shadow-md hover:bg-accent/90 cursor-pointer transition-all"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-6 py-2.5 text-xs font-semibold text-on-accent shadow-md hover:bg-accent/90 cursor-pointer transition-[background-color,transform] duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
             >
               {selectedTitles.length > 0 ? "다음 단계로" : "선택 없이 건너뛰기"}
             </button>
@@ -202,7 +202,7 @@ export function RecommendOnboarding({
                     type="button"
                     onClick={() => setSelectedFormat(opt.value as "all" | "webtoon" | "webnovel")}
                     className={cn(
-                      "min-h-11 flex-1 rounded-xl border p-3 text-xs font-semibold transition-all cursor-pointer",
+                      "min-h-11 flex-1 rounded-xl border p-3 text-xs font-semibold transition-[background-color,border-color,color] duration-150 motion-reduce:transition-none cursor-pointer",
                       selectedFormat === opt.value
                         ? "border-accent bg-accent-soft/30 text-accent shadow-sm"
                         : "border-line bg-card text-fg-2 hover:bg-raised"
@@ -227,7 +227,7 @@ export function RecommendOnboarding({
                     type="button"
                     onClick={() => setSelectedStatus(opt.value as "all" | "ongoing" | "completed")}
                     className={cn(
-                      "min-h-11 flex-1 rounded-xl border p-3 text-xs font-semibold transition-all cursor-pointer",
+                      "min-h-11 flex-1 rounded-xl border p-3 text-xs font-semibold transition-[background-color,border-color,color] duration-150 motion-reduce:transition-none cursor-pointer",
                       selectedStatus === opt.value
                         ? "border-accent bg-accent-soft/30 text-accent shadow-sm"
                         : "border-line bg-card text-fg-2 hover:bg-raised"
@@ -244,16 +244,16 @@ export function RecommendOnboarding({
             <button
               type="button"
               onClick={() => setOnboardingStep(2)}
-              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-card px-5 py-2.5 text-xs font-semibold text-fg-2 hover:bg-raised cursor-pointer transition-all"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-card px-5 py-2.5 text-xs font-semibold text-fg-2 hover:bg-raised cursor-pointer transition-[background-color,border-color,color] duration-150 motion-reduce:transition-none"
             >
               이전으로
             </button>
             <button
               type="button"
               onClick={handleComplete}
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-accent px-6 py-2.5 text-xs font-bold text-on-accent shadow-lg hover:bg-accent/90 cursor-pointer transition-all animate-pulse-soft"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-accent px-6 py-2.5 text-xs font-bold text-on-accent shadow-lg hover:bg-accent/90 cursor-pointer transition-[background-color,transform] duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
             >
-              <Wand2 size={13} />
+              <Check size={13} aria-hidden="true" />
               이 취향으로 추천받기
             </button>
           </div>

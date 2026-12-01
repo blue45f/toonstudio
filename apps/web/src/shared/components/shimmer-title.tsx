@@ -5,12 +5,11 @@ import { cn } from "@/shared/lib/utils";
 /**
  * ShimmerTitle — 공용 강조 타이틀.
  *
- * fx.css 의 `.shimmer-title`(그라데이션 시머 + 글로우, bg-clip-text)을 입혀 텍스트가 끊김 없이
- * 흐르는 웜 스펙트럼으로 빛납니다. 탭하면 그 지점에 파티클 "팡"(triggerParticleBurst) +
- * 'pop' 효과음(playSfx)이 발화해 데이터 색인의 "한 권"을 펼치는 듯한 미세 보상감을 줍니다.
+ * 그라디언트 텍스트 클립 대신 고대비 솔리드 액센트 잉크로 가독성을 유지하고,
+ * 탭·키보드 활성화 시 해당 지점에 파티클(triggerParticleBurst)과 'pop' 효과음(playSfx)으로
+ * 절제된 촉각 피드백을 제공합니다.
  *
- * - 의미상 장식 모션이라 a11y 텍스트는 children 그대로(읽기 가능). 키보드(Enter/Space)도 발화.
- * - reduced-motion 사용자에겐 fx.css 가 시머/글로우를 끄고 또렷한 솔리드 액센트로 복원합니다.
+ * - 의미상 장식 상호작용이라 a11y 텍스트는 children 그대로(읽기 가능). 키보드(Enter/Space)도 발화.
  * - 기본 태그는 <span>(히어로 <h1> 안의 accent 구간을 감싸기 좋게). `as` 로 교체 가능.
  *
  * 사용 예:
@@ -63,7 +62,10 @@ export function ShimmerTitle({
       data-no-sfx
       role="button"
       tabIndex={0}
-      className={cn("shimmer-title", className)}
+      className={cn(
+        "inline-block cursor-pointer select-none text-accent decoration-accent/40 underline-offset-4 transition-[color,transform] duration-150 hover:text-fg hover:underline active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none motion-reduce:transform-none",
+        className,
+      )}
       onPointerDown={handlePointerDown}
       onKeyDown={handleKeyDown}
       {...rest}

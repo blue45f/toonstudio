@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, Brush, Clapperboard, Rocket, Sparkles, type LucideIcon } from "lucide-react";
+import { ArrowRight, BookOpen, Brush, Clapperboard, Film, Rocket, type LucideIcon } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 
@@ -39,7 +39,7 @@ const CHAPTERS: readonly Chapter[] = [
     image960: "/brand/atelier-process-960.webp",
     title: { ko: "아이디어를 첫 장면으로", en: "Turn an idea into a first scene" },
     body: {
-      ko: "기획과 대본을 완벽하게 준비한 뒤 시작할 필요가 없어요. 지금 가진 아이디어에서 바로 장면과 컷으로 이어가요.",
+      ko: "기획과 대본을 처음부터 다 준비한 뒤 시작할 필요가 없어요. 지금 가진 아이디어에서 바로 장면과 컷으로 이어가요.",
       en: "You do not need a perfect plan first. Start from the material you have and move directly into scenes and panels.",
     },
     action: { ko: "기획에서 시작", en: "Start planning" },
@@ -206,7 +206,7 @@ export function BrandFilmStoryboard() {
               <Link href={active.href}>{activeAction}<ArrowRight size={15} aria-hidden="true" /></Link>
               {activeClip ? (
                 <span className="brand-film-storyboard__clip-badge">
-                  <Sparkles size={13} aria-hidden="true" />
+                  <Film size={13} aria-hidden="true" />
                   {copy.clipBadge}
                 </span>
               ) : null}

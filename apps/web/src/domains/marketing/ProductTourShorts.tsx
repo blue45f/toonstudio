@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react";
+import { Film } from "lucide-react";
 
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -39,7 +39,7 @@ export function ProductTourShorts() {
                 <h3>{copy.title}</h3>
                 <p>{copy.body}</p>
                 <div className="product-tour__short-meta">
-                  <span className="mk-badge"><Sparkles size={13} aria-hidden="true" />{bi("개념 영상", "Concept clip")}</span>
+                  <span className="mk-badge"><Film size={13} aria-hidden="true" />{bi("개념 영상", "Concept clip")}</span>
                   <span className="product-tour__short-duration">{short.durationLabel}</span>
                 </div>
               </div>

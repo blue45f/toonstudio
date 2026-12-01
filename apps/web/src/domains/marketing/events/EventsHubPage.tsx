@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarDays, Gift, Megaphone, MessagesSquare, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, CalendarDays, Gift, Megaphone, MessagesSquare, ShieldCheck } from "lucide-react";
 
 import Link from "@/shared/navigation/router-link";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
@@ -59,7 +59,7 @@ export function EventsHubPage() {
   usePageSocialMeta({ canonicalPath: "/events", title, description });
 
   const tabs: readonly IntroTab<EventsTab>[] = [
-    { id: "official", label: t("page.events.board.official"), icon: Sparkles },
+    { id: "official", label: t("page.events.board.official"), icon: CalendarDays },
     { id: "guide", label: t("page.events.guide.title"), icon: Megaphone },
     { id: "community", label: t("page.events.board.community"), icon: MessagesSquare },
   ];

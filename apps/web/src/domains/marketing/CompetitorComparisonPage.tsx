@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2, Compass, Layers, Scale, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, CheckCircle2, Compass, Layers, Scale, ShieldCheck, Target } from "lucide-react";
 
 import { CompetitorComparisonMatrix } from "./CompetitorComparisonMatrix";
 import { DocumentDownloadSection } from "./DocumentDownloadSection";
@@ -208,7 +208,7 @@ export function CompetitorComparisonPage() {
 
       {/* 8종 도구 프로필 & 호환성 요약 */}
       <section className="mt-12 sm:mt-16" aria-labelledby="compare-profiles-heading">
-        <p className="font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
+        <p className="font-display text-xs font-bold tracking-[0.06em] text-accent uppercase">
           {copy.profilesEyebrow}
         </p>
         <h2
@@ -274,7 +274,7 @@ export function CompetitorComparisonPage() {
       <section className="mt-12 sm:mt-16" aria-labelledby="compare-decision-guide-heading">
         <div className="flex items-center gap-2 text-accent">
           <Compass size={16} aria-hidden="true" />
-          <p className="font-display text-xs font-bold tracking-[0.12em] uppercase">
+          <p className="font-display text-xs font-bold tracking-[0.06em] uppercase">
             {copy.guideEyebrow}
           </p>
         </div>
@@ -338,7 +338,7 @@ export function CompetitorComparisonPage() {
       >
         <div className="flex items-center gap-2 text-accent">
           <ShieldCheck size={16} aria-hidden="true" />
-          <p className="font-display text-xs font-bold tracking-[0.12em] uppercase">
+          <p className="font-display text-xs font-bold tracking-[0.06em] uppercase">
             {copy.boundaryEyebrow}
           </p>
         </div>
@@ -376,7 +376,7 @@ export function CompetitorComparisonPage() {
               </div>
               <div className="rounded-2xl bg-raised/60 px-4 py-3">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-cool">
-                  <Sparkles size={14} aria-hidden="true" />
+                  <Target size={14} aria-hidden="true" />
                   <span>{copy.targetBadge}</span>
                 </div>
                 <p className="mt-1.5 break-keep text-xs leading-6 text-fg-2 sm:text-sm">

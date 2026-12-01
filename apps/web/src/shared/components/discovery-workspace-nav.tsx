@@ -1,5 +1,5 @@
 import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
-import { Compass, Search, Sparkles, type LucideIcon } from "lucide-react";
+import { Compass, Search, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
@@ -38,7 +38,7 @@ const DESTINATIONS: readonly DiscoveryDestination[] = [
   },
   {
     id: "recommend",
-    icon: Sparkles,
+    icon: SlidersHorizontal,
     ko: "취향 추천",
     en: "Recommendations",
     koDescription: "선택과 평가로 추천 다듬기",

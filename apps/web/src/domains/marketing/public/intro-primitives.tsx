@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check, CirclePlay, House, Info, PenTool, Sparkles, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CirclePlay, Compass, House, Info, PenTool, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -159,7 +159,7 @@ export function IntroStepStrip({ steps, label, className }: {
               <span className="grid size-9 place-items-center rounded-xl border border-accent/25 bg-accent-soft text-accent">
                 <Icon size={17} aria-hidden="true" />
               </span>
-              <span className="font-display text-xs font-bold tracking-[0.14em] text-accent" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+              <span className="font-display text-xs font-bold tracking-[0.06em] text-accent tabular-nums" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
             </span>
             <span className="break-keep text-base font-bold text-fg">{step.title}</span>
             <span className="break-keep text-sm leading-6 text-fg-2">{step.detail}</span>
@@ -258,7 +258,7 @@ export function AboutJourneyPager({ current, variant = "card", className }: {
 
 const FLOW_ICONS: Readonly<Record<ServiceFlowStep, LucideIcon>> = {
   home: House,
-  about: Sparkles,
+  about: Compass,
   tour: CirclePlay,
   start: PenTool,
 };

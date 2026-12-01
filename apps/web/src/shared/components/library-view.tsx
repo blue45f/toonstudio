@@ -1,6 +1,6 @@
 import { restStatusText } from "../rest-status-i18n";
 import { apiFetch } from "@/platform/api";
-import { Sparkles, BookHeart, Star, Compass, BellRing, Trash2 } from "lucide-react";
+import { BookHeart, Star, Compass, BellRing, Trash2 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -379,7 +379,7 @@ export function LibraryView({
               {recs.length > 0 && (
                 <div>
                   <div className="mb-4 flex items-center gap-2">
-                    <Sparkles size={16} className="text-accent" />
+                    <Compass size={16} className="text-accent" aria-hidden="true" />
                     <h3 className="font-semibold">취향 저격 추천</h3>
                   </div>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
