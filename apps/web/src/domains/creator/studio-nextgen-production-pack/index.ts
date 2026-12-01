@@ -12,13 +12,12 @@
 import {
   canonicalJsonStringify,
   computeSha256Utf8Hex,
-  createSampleOpfsWalRecoveryScenario,
 } from "../wasm64-wave158-opfs-wal-crash-recovery-and-quota-compactor";
 import {
   createSampleHairlineInkScenario,
 } from "../wasm64-wave162-600dpi-monochrome-ink-hairline-preservation-kernel";
 import {
-  createSampleAuthorshipTelemetry,
+  createSampleAuthorshipWalScenario,
   packageWalTimelapseHumanAuthorship,
   verifyAuthorshipHashChain,
 } from "./wal-timelapse-human-authorship-packager";
@@ -37,12 +36,16 @@ import {
 export {
   buildWalTimelapseTimeline,
   computeDeterministic64Hex,
+  computeManifestSealPayloadSha256Hex,
   computePortableDigestAsync,
   computePortableDigestSync,
   createSampleAuthorshipTelemetry,
+  createSampleAuthorshipWalScenario,
   packageWalTimelapseHumanAuthorship,
   packageWalTimelapseHumanAuthorshipAsync,
+  serializeAuthorshipChainLinkPreimage,
   verifyAuthorshipHashChain,
+  type AuthorshipChainOpKind,
   type AuthorshipHashChainLink,
   type BrushStrokePointSample,
   type BrushStrokeTelemetryEvent,
@@ -51,10 +54,12 @@ export {
   type HumanAuthorshipMetrics,
   type HumanAuthorshipTier,
   type IdleGapCompressionSpan,
+  type ManifestSealInputs,
   type PortableDigestResult,
   type PortableHashEngine,
   type StrokeOriginKind,
   type TimelapseKeyframe,
+  type TimelapseOpKind,
   type TimelapseSamplingMode,
   type TimelapseTargetDurationSec,
   type TimelapseTimelineOptions,
@@ -95,6 +100,8 @@ export {
 } from "./print-goods-cmyk-600dpi-bundler";
 
 export {
+  MAX_SELF_HEALING_CHUNK_COUNT,
+  SHA256_HEX_PATTERN,
   buildChunkMerkleTree,
   buildMerkleLevelsFromLeafHashes,
   computeMerkleInternalHashHex,
@@ -104,11 +111,14 @@ export {
   encodeChunkBitmap,
   generateMerkleProof,
   hasChunkInBitmap,
+  hexToBytes,
+  isValidSha256Hex,
   joinChunksToBytes,
   reconstructCorruptedChunk,
   runSelfHealingMerkleRepair,
   schedulePeerChunkRepairs,
   splitBytesIntoChunks,
+  validateSelfHealingManifest,
   verifyMerkleProof,
   type ChunkCorruptionDetection,
   type ChunkMerkleTree,
@@ -164,13 +174,13 @@ function buildCompactPrintSafeRgba(width: number, height: number): Uint8ClampedA
  * (지연 로드 호출 전용 — 초기 앱 진입 그래프에는 포함하지 않는다.)
  */
 export function runNextgenProductionPackSelfCheck(): NextgenProductionPackSelfCheckResult {
-  // 1) WAL 타임랩스 & 인간 창작 증명 점검
-  const walScenario = createSampleOpfsWalRecoveryScenario();
+  // 1) WAL 타임랩스 & 인간 창작 증명 점검 (WAL 커밋 스트로크와 1:1 정합 텔레메트리 사용)
+  const walScenario = createSampleAuthorshipWalScenario();
   const authorshipPkg = packageWalTimelapseHumanAuthorship({
     walStream: walScenario.walStream,
     workTitleKo: "자가점검 42화 원고",
     creatorHandle: "self-check-artist",
-    strokeTelemetry: createSampleAuthorshipTelemetry(),
+    strokeTelemetry: walScenario.telemetry,
     timelineOptions: { targetDurationSec: 30, samplingMode: "density-weighted" },
   });
   const chainCheck = verifyAuthorshipHashChain(authorshipPkg.manifest);

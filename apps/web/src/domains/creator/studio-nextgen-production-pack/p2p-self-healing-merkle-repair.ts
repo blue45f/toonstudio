@@ -2,31 +2,30 @@
  * 오프라인 P2P 버전 공유 및 분산 에셋 그리드용 자가 치유 머클 복구 프로토콜
  * (Self-Healing Merkle Chunk Repair).
  *
- * - XOR 패리티 스트라이프(N+1)로 단일 손상·유실 청크를 외부 서버 없이
- *   로컬에서 비트 단위 완벽 복구(`reconstructCorruptedChunk`)
- * - 다중 손상 시 평판·지연·가용 청크 비트맵·부하 분산 기반으로 정상 피어 후보를 스케줄링하고,
- *   수신 청크마다 머클 포함 증명을 교차 검증해 비잔틴(변조) 피어를 자동 배제한 뒤 전체 루트를 재검증
+ * - 매니페스트 형상·64자리 SHA-256·패리티 길이·루트 일치 사전 검증(실패 시 크래시 없이 `unrecoverable`)
+ * - XOR 패리티 스트라이프(N+1)로 단일 손상·유실 청크를 외부 서버 없이 로컬에서 비트 단위 완벽 복구
+ * - 다중 손상 시 평판·지연·가용 청크 비트맵·부하 분산 기반으로 피어를 스케줄링하되,
+ *   변조 응답 또는 예외 발생 피어는 즉시 `bannedPeers`에 격리해 후속 청크에서 배제
+ * - 피어가 스트라이프의 1개 청크를 복구하면 즉시 같은 스트라이프의 남은 손상 청크에
+ *   로컬 XOR 패리티 복구를 연쇄 재시도해 네트워크 왕복을 줄이고 완복구율을 높임
  */
 
 import {
   computeSha256Hex,
 } from "../wasm64-wave158-opfs-wal-crash-recovery-and-quota-compactor";
 import {
+  MAX_SELF_HEALING_CHUNK_COUNT,
   buildChunkMerkleTree,
   buildMerkleLevelsFromLeafHashes,
-  computeMerkleInternalHashHex,
   computeMerkleLeafHashHex,
-  encodeChunkBitmap,
   generateMerkleProof,
   hasChunkInBitmap,
-  joinChunksToBytes,
+  isValidSha256Hex,
   splitBytesIntoChunks,
   verifyMerkleProof,
   type ChunkCorruptionDetection,
   type ChunkMerkleTree,
   type LocalXorReconstructionResult,
-  type MerkleInclusionProof,
-  type MerkleProofSibling,
   type P2pRepairPeerCandidate,
   type PeerRepairPlanEntry,
   type PeerRepairTransferRecord,
@@ -39,33 +38,7 @@ import {
   type XorParityStripe,
 } from "./p2p-merkle-primitives";
 
-export {
-  buildChunkMerkleTree,
-  buildMerkleLevelsFromLeafHashes,
-  computeMerkleInternalHashHex,
-  computeMerkleLeafHashHex,
-  encodeChunkBitmap,
-  generateMerkleProof,
-  hasChunkInBitmap,
-  joinChunksToBytes,
-  splitBytesIntoChunks,
-  verifyMerkleProof,
-  type ChunkCorruptionDetection,
-  type ChunkMerkleTree,
-  type LocalXorReconstructionResult,
-  type MerkleInclusionProof,
-  type MerkleProofSibling,
-  type P2pRepairPeerCandidate,
-  type PeerRepairPlanEntry,
-  type PeerRepairTransferRecord,
-  type RankedPeerCandidate,
-  type RejectedPeerChunkAttempt,
-  type SelfHealingAssetManifest,
-  type SelfHealingRepairInput,
-  type SelfHealingRepairReport,
-  type SelfHealingRepairStatus,
-  type XorParityStripe,
-};
+export * from "./p2p-merkle-primitives";
 
 const DEFAULT_CHUNK_SIZE_BYTES = 4096;
 const DEFAULT_STRIPE_DATA_CHUNKS = 4;
@@ -80,6 +53,78 @@ function round4(value: number): number {
   if (!Number.isFinite(value)) return 0;
   const rounded = Math.round(value * 10_000) / 10_000;
   return Object.is(rounded, -0) ? 0 : rounded;
+}
+
+function resolveSafeMinReputation(value: number | undefined): number {
+  return typeof value === "number" && Number.isFinite(value)
+    ? clamp(value, 0, 1)
+    : DEFAULT_MIN_PEER_REPUTATION;
+}
+
+/**
+ * 자가 치유 매니페스트의 형상·경계·64-hex·패리티 크기·루트 일치 여부를 검증한다.
+ */
+export function validateSelfHealingManifest(
+  manifest: SelfHealingAssetManifest,
+): { readonly valid: true; readonly levels: readonly (readonly string[])[] } | { readonly valid: false; readonly reasonKo: string } {
+  if (!manifest || typeof manifest !== "object") {
+    return { valid: false, reasonKo: "매니페스트 객체가 비어 있어요." };
+  }
+  if (!Number.isInteger(manifest.chunkCount) || manifest.chunkCount < 1 || manifest.chunkCount > MAX_SELF_HEALING_CHUNK_COUNT) {
+    return { valid: false, reasonKo: `chunkCount는 1..${String(MAX_SELF_HEALING_CHUNK_COUNT)} 정수여야 해요.` };
+  }
+  if (!Number.isInteger(manifest.chunkSizeBytes) || manifest.chunkSizeBytes < 16) {
+    return { valid: false, reasonKo: "chunkSizeBytes는 16 이상의 정수여야 해요." };
+  }
+  if (!Array.isArray(manifest.leafHashes) || manifest.leafHashes.length !== manifest.chunkCount) {
+    return { valid: false, reasonKo: "leafHashes 길이가 chunkCount와 일치하지 않아요." };
+  }
+  if (!Array.isArray(manifest.chunkLengths) || manifest.chunkLengths.length !== manifest.chunkCount) {
+    return { valid: false, reasonKo: "chunkLengths 길이가 chunkCount와 일치하지 않아요." };
+  }
+  for (let i = 0; i < manifest.chunkCount; i += 1) {
+    const len = manifest.chunkLengths[i];
+    if (typeof len !== "number" || !Number.isInteger(len) || len < 0 || len > manifest.chunkSizeBytes) {
+      return { valid: false, reasonKo: `${String(i)}번 청크 길이가 유효 범위를 벗어났어요.` };
+    }
+    if (!isValidSha256Hex(manifest.leafHashes[i])) {
+      return { valid: false, reasonKo: `${String(i)}번 리프 해시가 소문자 64자리 hex가 아니에요.` };
+    }
+  }
+  if (!isValidSha256Hex(manifest.merkleRootHex)) {
+    return { valid: false, reasonKo: "merkleRootHex가 소문자 64자리 hex가 아니에요." };
+  }
+  if (!Number.isInteger(manifest.stripeDataChunks) || manifest.stripeDataChunks < 2) {
+    return { valid: false, reasonKo: "stripeDataChunks는 2 이상의 정수여야 해요." };
+  }
+  if (!Array.isArray(manifest.parityStripes)) {
+    return { valid: false, reasonKo: "parityStripes 배열이 누락됐어요." };
+  }
+  for (let s = 0; s < manifest.parityStripes.length; s += 1) {
+    const stripe = manifest.parityStripes[s];
+    if (
+      !stripe ||
+      !(stripe.parityBytes instanceof Uint8Array) ||
+      !Number.isInteger(stripe.stripeBlockByteLength) ||
+      stripe.stripeBlockByteLength < 0 ||
+      stripe.stripeBlockByteLength > manifest.chunkSizeBytes ||
+      stripe.parityBytes.length !== stripe.stripeBlockByteLength ||
+      !isValidSha256Hex(stripe.paritySha256Hex) ||
+      !Array.isArray(stripe.dataChunkIndices) ||
+      !Array.isArray(stripe.originalChunkLengths) ||
+      stripe.dataChunkIndices.length !== stripe.originalChunkLengths.length
+    ) {
+      return { valid: false, reasonKo: `${String(s)}번 패리티 스트라이프 형상 또는 길이가 유효하지 않아요.` };
+    }
+  }
+
+  const levels = buildMerkleLevelsFromLeafHashes(manifest.leafHashes);
+  const recomputedRoot = levels[levels.length - 1]?.[0] ?? "";
+  if (recomputedRoot !== manifest.merkleRootHex) {
+    return { valid: false, reasonKo: "leafHashes로 재계산한 머클 루트가 manifest.merkleRootHex와 일치하지 않아요." };
+  }
+
+  return { valid: true, levels };
 }
 
 /**
@@ -197,7 +242,10 @@ export function reconstructCorruptedChunk(
       failureReason: "chunk_not_in_stripe",
     };
   }
-  if (computeSha256Hex(stripe.parityBytes) !== stripe.paritySha256Hex) {
+  if (
+    stripe.parityBytes.length !== stripe.stripeBlockByteLength ||
+    computeSha256Hex(stripe.parityBytes) !== stripe.paritySha256Hex
+  ) {
     return {
       ok: false,
       stripeIndex: stripe.stripeIndex,
@@ -268,19 +316,24 @@ export function schedulePeerChunkRepairs(
   unresolvedChunkIndices: readonly number[],
   stripeDataChunks: number,
   peers: readonly P2pRepairPeerCandidate[],
-  minPeerReputation = DEFAULT_MIN_PEER_REPUTATION,
+  minPeerReputation?: number,
+  bannedPeerIds?: ReadonlySet<string>,
 ): readonly PeerRepairPlanEntry[] {
+  const safeMinRep = resolveSafeMinReputation(minPeerReputation);
+  const safeStripeWidth = Number.isInteger(stripeDataChunks) && stripeDataChunks >= 2 ? stripeDataChunks : 2;
   const assignedLoad = new Map<string, number>();
   const sortedChunks = [...unresolvedChunkIndices].sort((a, b) => a - b);
   const plan: PeerRepairPlanEntry[] = [];
 
   for (const chunkIndex of sortedChunks) {
-    const stripeIndex = Math.floor(chunkIndex / Math.max(2, stripeDataChunks));
+    const stripeIndex = Math.floor(chunkIndex / safeStripeWidth);
     const eligible: RankedPeerCandidate[] = [];
 
     for (const peer of peers) {
+      if (bannedPeerIds !== undefined && bannedPeerIds.has(peer.peerId)) continue;
+      if (typeof peer.reputationScore !== "number" || !Number.isFinite(peer.reputationScore)) continue;
       const rep = clamp(peer.reputationScore, 0, 1);
-      if (rep < minPeerReputation || !hasChunkInBitmap(peer.availableChunkBitmap, chunkIndex)) continue;
+      if (rep < safeMinRep || !hasChunkInBitmap(peer.availableChunkBitmap, chunkIndex)) continue;
       const latency = Math.max(0, Number.isFinite(peer.latencyMs) ? peer.latencyMs : 9999);
       const load = assignedLoad.get(peer.peerId) ?? 0;
       const score = round4((rep * 0.65 + (1 / (1 + latency / 100)) * 0.35) * (1 / (1 + load * 0.2)));
@@ -301,56 +354,117 @@ export function schedulePeerChunkRepairs(
   return plan;
 }
 
+function tryLocalXorForChunk(
+  chunkIndex: number,
+  manifest: SelfHealingAssetManifest,
+  merkleLevels: readonly (readonly string[])[],
+  healedChunks: (Uint8Array | null)[],
+): boolean {
+  const stripe = manifest.parityStripes[Math.floor(chunkIndex / manifest.stripeDataChunks)];
+  if (stripe === undefined) return false;
+  const localAttempt = reconstructCorruptedChunk(chunkIndex, healedChunks, stripe, manifest.leafHashes);
+  if (!localAttempt.ok || localAttempt.recoveredBytes === null) return false;
+  const proof = generateMerkleProof(merkleLevels, chunkIndex);
+  if (!verifyMerkleProof(chunkIndex, localAttempt.recoveredBytes, proof, manifest.merkleRootHex)) {
+    return false;
+  }
+  healedChunks[chunkIndex] = localAttempt.recoveredBytes;
+  return true;
+}
+
 /**
  * 전체 자가 치유 머클 복구 파이프라인을 실행한다:
- * 1) 손상 탐지 → 2) 로컬 XOR 패리티 복구 → 3) 다중 손상 피어 스케줄링 & 머클 증명 검증 → 4) 전체 루트 재검증.
+ * 0) 매니페스트 형상·루트 검증 → 1) 손상 탐지 → 2) 로컬 XOR 패리티 복구 →
+ * 3) 비잔틴 배제·예외 격리 피어 복구 + 스트라이프 XOR 연쇄 재시도 → 4) 전체 머클 루트 재검증.
  */
 export function runSelfHealingMerkleRepair(input: SelfHealingRepairInput): SelfHealingRepairReport {
   const { manifest } = input;
+  const validation = validateSelfHealingManifest(manifest);
+  if (!validation.valid) {
+    const assetId = typeof manifest?.assetId === "string" ? manifest.assetId : "unknown-asset";
+    const expectedRoot = typeof manifest?.merkleRootHex === "string" ? manifest.merkleRootHex : "";
+    return {
+      assetId,
+      status: "unrecoverable",
+      manifestValidationErrorKo: validation.reasonKo,
+      corruptedChunks: [],
+      repairedLocallyIndices: [],
+      peerRepairPlan: [],
+      repairedFromPeers: [],
+      rejectedPeerAttempts: [],
+      bannedPeerIds: [],
+      unresolvedChunkIndices: [],
+      healedChunks: [],
+      expectedMerkleRootHex: expectedRoot,
+      reverifiedMerkleRootHex: null,
+      merkleRootVerified: false,
+      summaryKo: `[${assetId}] 매니페스트 무결성 검증 실패로 복구를 중단했어요: ${validation.reasonKo}`,
+    };
+  }
+
+  const merkleLevels = validation.levels;
   const healedChunks: (Uint8Array | null)[] = Array.from({ length: manifest.chunkCount }, (_, i) => {
     const raw = input.localChunks[i];
     return raw !== null && raw !== undefined ? raw.slice() : null;
   });
 
   const corruptedChunks = detectCorruptedChunks(healedChunks, manifest);
-  const merkleLevels = buildMerkleLevelsFromLeafHashes(manifest.leafHashes);
   const repairedLocallyIndices: number[] = [];
-  const stillCorrupted: number[] = [];
+  const remainingSet = new Set<number>();
 
   for (const fault of corruptedChunks) {
-    const stripe = manifest.parityStripes[Math.floor(fault.chunkIndex / manifest.stripeDataChunks)];
-    if (stripe !== undefined) {
-      const localAttempt = reconstructCorruptedChunk(fault.chunkIndex, healedChunks, stripe, manifest.leafHashes);
-      if (localAttempt.ok && localAttempt.recoveredBytes !== null) {
-        const proof = generateMerkleProof(merkleLevels, fault.chunkIndex);
-        if (verifyMerkleProof(fault.chunkIndex, localAttempt.recoveredBytes, proof, manifest.merkleRootHex)) {
-          healedChunks[fault.chunkIndex] = localAttempt.recoveredBytes;
-          repairedLocallyIndices.push(fault.chunkIndex);
-          continue;
-        }
-      }
+    if (tryLocalXorForChunk(fault.chunkIndex, manifest, merkleLevels, healedChunks)) {
+      repairedLocallyIndices.push(fault.chunkIndex);
+    } else {
+      remainingSet.add(fault.chunkIndex);
     }
-    stillCorrupted.push(fault.chunkIndex);
   }
 
-  const peerRepairPlan = schedulePeerChunkRepairs(
-    stillCorrupted,
-    manifest.stripeDataChunks,
-    input.peers ?? [],
-    input.minPeerReputation ?? DEFAULT_MIN_PEER_REPUTATION,
-  );
+  const safeMinReputation = resolveSafeMinReputation(input.minPeerReputation);
+  const bannedPeers = new Set<string>();
+  const peerRepairPlan: PeerRepairPlanEntry[] = [];
+  const plannedChunkSet = new Set<number>();
   const repairedFromPeers: PeerRepairTransferRecord[] = [];
   const rejectedPeerAttempts: RejectedPeerChunkAttempt[] = [];
-  const unresolvedChunkIndices: number[] = [];
+  const peers = input.peers ?? [];
 
-  for (const entry of peerRepairPlan) {
-    const proof = generateMerkleProof(merkleLevels, entry.chunkIndex);
-    const expectedLen = manifest.chunkLengths[entry.chunkIndex] ?? 0;
-    let recovered = false;
+  while (remainingSet.size > 0) {
+    const roundPlan = schedulePeerChunkRepairs(
+      Array.from(remainingSet),
+      manifest.stripeDataChunks,
+      peers,
+      safeMinReputation,
+      bannedPeers,
+    );
+    for (const entry of roundPlan) {
+      if (!plannedChunkSet.has(entry.chunkIndex)) {
+        plannedChunkSet.add(entry.chunkIndex);
+        peerRepairPlan.push(entry);
+      }
+    }
 
-    if (input.fetchChunkFromPeer !== undefined) {
+    if (input.fetchChunkFromPeer === undefined) break;
+
+    let madeProgress = false;
+    for (const entry of roundPlan) {
+      if (!remainingSet.has(entry.chunkIndex)) continue;
+      const proof = generateMerkleProof(merkleLevels, entry.chunkIndex);
+      const expectedLen = manifest.chunkLengths[entry.chunkIndex] ?? 0;
+
       for (const candidate of entry.rankedPeers) {
-        const fetched = input.fetchChunkFromPeer(candidate.peerId, entry.chunkIndex);
+        if (bannedPeers.has(candidate.peerId)) continue;
+        let fetched: Uint8Array | null | undefined;
+        try {
+          fetched = input.fetchChunkFromPeer(candidate.peerId, entry.chunkIndex);
+        } catch (caught) {
+          bannedPeers.add(candidate.peerId);
+          rejectedPeerAttempts.push({
+            chunkIndex: entry.chunkIndex,
+            peerId: candidate.peerId,
+            reasonKo: `피어 조회 중 예외가 발생해 즉시 격리했어요: ${caught instanceof Error ? caught.message : String(caught)}`,
+          });
+          continue;
+        }
         if (fetched === null || fetched === undefined) {
           rejectedPeerAttempts.push({
             chunkIndex: entry.chunkIndex,
@@ -360,23 +474,42 @@ export function runSelfHealingMerkleRepair(input: SelfHealingRepairInput): SelfH
           continue;
         }
         if (fetched.length !== expectedLen || !verifyMerkleProof(entry.chunkIndex, fetched, proof, manifest.merkleRootHex)) {
+          bannedPeers.add(candidate.peerId);
           rejectedPeerAttempts.push({
             chunkIndex: entry.chunkIndex,
             peerId: candidate.peerId,
-            reasonKo: "수신 청크가 머클 포함 증명 검증에 실패해 변조 청크로 차단했어요.",
+            reasonKo: "수신 청크가 머클 포함 증명 검증에 실패해 비잔틴 피어로 즉시 격리했어요.",
           });
           continue;
         }
+
         healedChunks[entry.chunkIndex] = fetched.slice();
         repairedFromPeers.push({ chunkIndex: entry.chunkIndex, peerId: candidate.peerId, verifiedByMerkleProof: true });
-        recovered = true;
+        remainingSet.delete(entry.chunkIndex);
+        madeProgress = true;
+
+        // 피어 복구 직후 같은 스트라이프의 남은 손상 청크에 로컬 XOR 패리티 연쇄 복구 시도
+        const healedStripeIdx = Math.floor(entry.chunkIndex / manifest.stripeDataChunks);
+        let xorProgress = true;
+        while (xorProgress) {
+          xorProgress = false;
+          for (const otherIdx of Array.from(remainingSet)) {
+            if (Math.floor(otherIdx / manifest.stripeDataChunks) !== healedStripeIdx) continue;
+            if (tryLocalXorForChunk(otherIdx, manifest, merkleLevels, healedChunks)) {
+              repairedLocallyIndices.push(otherIdx);
+              remainingSet.delete(otherIdx);
+              xorProgress = true;
+            }
+          }
+        }
         break;
       }
     }
 
-    if (!recovered) unresolvedChunkIndices.push(entry.chunkIndex);
+    if (!madeProgress) break;
   }
 
+  const unresolvedChunkIndices = Array.from(remainingSet).sort((a, b) => a - b);
   let reverifiedMerkleRootHex: string | null = null;
   let merkleRootVerified = false;
   if (unresolvedChunkIndices.length === 0) {
@@ -395,20 +528,23 @@ export function runSelfHealingMerkleRepair(input: SelfHealingRepairInput): SelfH
   else if (repairedLocallyIndices.length > 0 || repairedFromPeers.length > 0) status = "partially-repaired";
   else status = "unrecoverable";
 
+  const bannedPeerIds = Array.from(bannedPeers).sort();
   const summaryKo =
     `[${manifest.assetId}] 손상 ${String(corruptedChunks.length)}청크 탐지 · ` +
     `로컬 XOR 복구 ${String(repairedLocallyIndices.length)}건 · ` +
-    `피어 복구 ${String(repairedFromPeers.length)}건(거부 ${String(rejectedPeerAttempts.length)}건) · ` +
+    `피어 복구 ${String(repairedFromPeers.length)}건(거부 ${String(rejectedPeerAttempts.length)}건, 격리 피어 ${String(bannedPeerIds.length)}개) · ` +
     `머클 루트 재검증 ${merkleRootVerified ? "통과" : "미완료"}.`;
 
   return {
     assetId: manifest.assetId,
     status,
+    manifestValidationErrorKo: null,
     corruptedChunks,
     repairedLocallyIndices,
     peerRepairPlan,
     repairedFromPeers,
     rejectedPeerAttempts,
+    bannedPeerIds,
     unresolvedChunkIndices,
     healedChunks,
     expectedMerkleRootHex: manifest.merkleRootHex,

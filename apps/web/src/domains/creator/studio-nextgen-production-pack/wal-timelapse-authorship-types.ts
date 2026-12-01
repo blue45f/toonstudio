@@ -1,6 +1,6 @@
 /**
  * WAL 타임랩스 · 인간 창작 증명 매니페스트 타입 계약,
- * 포터블 SHA-256 / 64비트 결정적 폴백 다이제스트, 해시 체인 검증기.
+ * 포터블 SHA-256 / 64비트 결정적 폴백 다이제스트, 봉인 링크 포함 해시 체인 검증기.
  */
 
 import {
@@ -19,6 +19,13 @@ export type HumanAuthorshipTier =
   | "ai-heavy"
   | "insufficient-telemetry";
 export type PortableHashEngine = "webcrypto-sha256" | "pure-ts-fips180-4";
+export type TimelapseOpKind =
+  | "STROKE_APPEND"
+  | "LAYER_PATCH"
+  | "PANEL_UPDATE"
+  | "CHECKPOINT"
+  | "TELEMETRY_STROKE";
+export type AuthorshipChainOpKind = TimelapseOpKind | "MANIFEST_SEAL";
 
 export interface BrushStrokePointSample {
   readonly x: number;
@@ -64,7 +71,7 @@ export interface TimelapseKeyframe {
   readonly sourceLsn: number | null;
   readonly sourceTimestampMs: number;
   readonly activeWorkOffsetMs: number;
-  readonly opKind: "STROKE_APPEND" | "LAYER_PATCH" | "PANEL_UPDATE" | "CHECKPOINT" | "TELEMETRY_STROKE";
+  readonly opKind: TimelapseOpKind;
   readonly layerId: string | null;
   readonly cumulativeCommittedOps: number;
   readonly cumulativeStrokeCount: number;
@@ -99,6 +106,8 @@ export interface HumanAuthorshipMetrics {
   readonly aiAssistedStrokeRatio: number;
   readonly humanStrokeCount: number;
   readonly aiStrokeCount: number;
+  readonly verifiedTelemetryStrokeCount: number;
+  readonly ignoredUnverifiedTelemetryCount: number;
   readonly humanAuthorshipScore: number;
   readonly classification: HumanAuthorshipTier;
 }
@@ -108,11 +117,22 @@ export interface AuthorshipHashChainLink {
   readonly sourceLsn: number | null;
   readonly sourceEventId: string;
   readonly timestampMs: number;
-  readonly opKind: TimelapseKeyframe["opKind"];
+  readonly opKind: AuthorshipChainOpKind;
+  readonly isAiOrigin: boolean;
+  readonly layerId: string | null;
+  readonly strokeId: string | null;
   readonly prevHashHex: string;
   readonly payloadHashHex: string;
   readonly linkHashHex: string;
   readonly fallback64Hex: string;
+}
+
+export interface ManifestSealInputs {
+  readonly metrics: HumanAuthorshipMetrics;
+  readonly sortedAiLayerIds: readonly string[];
+  readonly extraUndoCount: number;
+  readonly creatorHandle: string;
+  readonly timelineSha256Hex: string;
 }
 
 export interface C2paCompatibleLocalManifest {
@@ -130,6 +150,10 @@ export interface C2paCompatibleLocalManifest {
   readonly walStreamFallback64Hex: string;
   readonly recoveredStateSha256Hex: string;
   readonly timelapseTimelineSha256Hex: string;
+  readonly sealedMetrics: HumanAuthorshipMetrics;
+  readonly sealedAiLayerIds: readonly string[];
+  readonly sealedExtraUndoCount: number;
+  readonly sealPayloadSha256Hex: string;
   readonly hashChainGenesisHex: string;
   readonly hashChainHeadHex: string;
   readonly hashChainLength: number;
@@ -244,7 +268,48 @@ export async function computePortableDigestAsync(
   };
 }
 
-/** 로컬 C2PA 호환 매니페스트의 SHA-256 해시 체인 무결성과 비-CA 명시 규칙을 검증한다. */
+/** 매니페스트 최종 봉인(seal) 링크의 정규 SHA-256 페이로드 다이제스트를 계산한다. */
+export function computeManifestSealPayloadSha256Hex(seal: ManifestSealInputs): string {
+  const normalizedAiLayerIds = Array.from(new Set(seal.sortedAiLayerIds)).sort();
+  return computeSha256Utf8Hex(
+    canonicalJsonStringify({
+      metrics: seal.metrics,
+      sortedAiLayerIds: normalizedAiLayerIds,
+      extraUndoCount: seal.extraUndoCount,
+      creatorHandle: seal.creatorHandle,
+      timelineSha256Hex: seal.timelineSha256Hex,
+    }),
+  );
+}
+
+/** 해시 체인 단일 링크의 정규 프리이미지 문자열을 생성한다. */
+export function serializeAuthorshipChainLinkPreimage(link: {
+  readonly sequence: number;
+  readonly sourceLsn: number | null;
+  readonly sourceEventId: string;
+  readonly timestampMs: number;
+  readonly opKind: AuthorshipChainOpKind;
+  readonly isAiOrigin: boolean;
+  readonly layerId: string | null;
+  readonly strokeId: string | null;
+  readonly prevHashHex: string;
+  readonly payloadHashHex: string;
+}): string {
+  return canonicalJsonStringify({
+    sequence: link.sequence,
+    sourceLsn: link.sourceLsn,
+    sourceEventId: link.sourceEventId,
+    timestampMs: link.timestampMs,
+    opKind: link.opKind,
+    isAiOrigin: link.isAiOrigin,
+    layerId: link.layerId,
+    strokeId: link.strokeId,
+    prevHashHex: link.prevHashHex,
+    payloadHashHex: link.payloadHashHex,
+  });
+}
+
+/** 로컬 C2PA 호환 매니페스트의 SHA-256 해시 체인·봉인 링크·비-CA 명시 규칙을 검증한다. */
 export function verifyAuthorshipHashChain(
   manifest: C2paCompatibleLocalManifest,
 ): HashChainVerificationResult {
@@ -269,6 +334,13 @@ export function verifyAuthorshipHashChain(
       failureReasonKo: "제네시스 해시가 WAL 스트림 원본 해시와 일치하지 않아요.",
     };
   }
+  if (manifest.chainLinks.length === 0) {
+    return {
+      valid: false,
+      checkedLinks: 0,
+      failureReasonKo: "해시 체인에 최종 봉인(MANIFEST_SEAL) 링크가 없어요.",
+    };
+  }
 
   let expectedPrev = expectedGenesis;
   for (let i = 0; i < manifest.chainLinks.length; i += 1) {
@@ -281,17 +353,7 @@ export function verifyAuthorshipHashChain(
         failureReasonKo: `${String(i)}번 링크의 이전 해시 연결이 끊겼어요.`,
       };
     }
-    const recomputed = computePortableDigestSync(
-      canonicalJsonStringify({
-        sequence: link.sequence,
-        sourceLsn: link.sourceLsn,
-        sourceEventId: link.sourceEventId,
-        timestampMs: link.timestampMs,
-        opKind: link.opKind,
-        prevHashHex: link.prevHashHex,
-        payloadHashHex: link.payloadHashHex,
-      }),
-    );
+    const recomputed = computePortableDigestSync(serializeAuthorshipChainLinkPreimage(link));
     if (recomputed.sha256Hex !== link.linkHashHex || recomputed.fallback64Hex !== link.fallback64Hex) {
       return {
         valid: false,
@@ -300,6 +362,50 @@ export function verifyAuthorshipHashChain(
       };
     }
     expectedPrev = link.linkHashHex;
+  }
+
+  const lastLink = manifest.chainLinks[manifest.chainLinks.length - 1];
+  const expectedSealPayload = computeManifestSealPayloadSha256Hex({
+    metrics: manifest.sealedMetrics,
+    sortedAiLayerIds: manifest.sealedAiLayerIds,
+    extraUndoCount: manifest.sealedExtraUndoCount,
+    creatorHandle: manifest.creatorHandle,
+    timelineSha256Hex: manifest.timelapseTimelineSha256Hex,
+  });
+
+  if (
+    lastLink === undefined ||
+    lastLink.opKind !== "MANIFEST_SEAL" ||
+    manifest.sealPayloadSha256Hex !== expectedSealPayload ||
+    lastLink.payloadHashHex !== expectedSealPayload
+  ) {
+    return {
+      valid: false,
+      checkedLinks: manifest.chainLinks.length,
+      failureReasonKo: "최종 봉인 링크의 지표·AI 레이어·작성자·타임라인 해시가 변조됐어요.",
+    };
+  }
+
+  // assertion 사본에 담긴 지표도 봉인 지표와 일치하는지 교차 확인
+  const metricsAssertion = manifest.assertions.find(
+    (item) => item.label === "toonstudio.human-authorship-metrics.v1",
+  );
+  if (metricsAssertion !== undefined) {
+    const data = metricsAssertion.data;
+    if (
+      data.classification !== manifest.sealedMetrics.classification ||
+      data.humanAuthorshipScore !== manifest.sealedMetrics.humanAuthorshipScore ||
+      data.pressureEntropyBits !== manifest.sealedMetrics.pressureEntropyBits ||
+      data.velocityEntropyBits !== manifest.sealedMetrics.velocityEntropyBits ||
+      data.aiAssistedLayerRatio !== manifest.sealedMetrics.aiAssistedLayerRatio ||
+      data.aiAssistedStrokeRatio !== manifest.sealedMetrics.aiAssistedStrokeRatio
+    ) {
+      return {
+        valid: false,
+        checkedLinks: manifest.chainLinks.length,
+        failureReasonKo: "매니페스트 어서션의 창작 지표가 봉인된 해시 지표와 불일치해요.",
+      };
+    }
   }
 
   if (expectedPrev !== manifest.hashChainHeadHex || manifest.chainLinks.length !== manifest.hashChainLength) {

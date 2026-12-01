@@ -1,10 +1,12 @@
 /**
- * OPFS 바이너리 WAL(Wave 158) + 브러시 스트로크 텔레메트리 기반
+ * OPFS 바이너리 WAL(Wave 158) + 검증된 브러시 스트로크 텔레메트리 기반
  * 결정적 타임랩스 타임라인 빌더 및 인간 창작 증명(Human-Authorship Proof) 로컬 패키저.
  *
  * - Wave 158 `scanWalStream` / `replayWalStream` / `computeSha256Hex`를 직접 연동한다.
- * - 커밋 완료된 WAL 프레임만 타임라인과 해시 체인에 포함하고, 중단/미커밋 트랜잭션은
- *   수정·되돌리기 비율 산출 지표에만 반영한다.
+ * - 스트로크·레이어 집계 분모는 오직 커밋된 `replay.recoveredState`만 신뢰하며,
+ *   외부 텔레메트리는 커밋 WAL의 `(strokeId, layerId)`가 일치하는 경우에만 중복 제거 후 반영한다.
+ * - 각 해시 체인 링크는 `isAiOrigin`/`layerId`/`strokeId`와 전체 샘플 SHA-256을 결속하고,
+ *   최종 `MANIFEST_SEAL` 링크로 지표·AI 레이어·작성자·타임라인 해시를 체인 헤드에 봉인한다.
  * - C2PA 호환 로컬 매니페스트는 `externalCaSigned: false`로 명시한다.
  */
 
@@ -15,14 +17,16 @@ import {
   decodeJsonPayload,
   replayWalStream,
   scanWalStream,
+  type MaterializedStroke,
   type WalFrameRecord,
   type WalReplayResult,
 } from "../wasm64-wave158-opfs-wal-crash-recovery-and-quota-compactor";
 import {
+  computeManifestSealPayloadSha256Hex,
   computePortableDigestAsync,
   computePortableDigestSync,
+  serializeAuthorshipChainLinkPreimage,
   type AuthorshipHashChainLink,
-  type BrushStrokePointSample,
   type BrushStrokeTelemetryEvent,
   type C2paCompatibleLocalManifest,
   type HumanAuthorshipMetrics,
@@ -30,6 +34,7 @@ import {
   type IdleGapCompressionSpan,
   type PortableDigestResult,
   type TimelapseKeyframe,
+  type TimelapseOpKind,
   type TimelapseSamplingMode,
   type TimelapseTargetDurationSec,
   type TimelapseTimelineOptions,
@@ -39,17 +44,26 @@ import {
 } from "./wal-timelapse-authorship-types";
 
 export * from "./wal-timelapse-authorship-types";
+export {
+  createSampleAuthorshipTelemetry,
+  createSampleAuthorshipWalScenario,
+} from "./wal-timelapse-authorship-samples";
 
 interface NormalizedWorkEvent {
   readonly eventId: string;
   readonly sourceLsn: number | null;
   readonly timestampMs: number;
-  readonly opKind: TimelapseKeyframe["opKind"];
+  readonly opKind: TimelapseOpKind;
   readonly layerId: string | null;
   readonly strokeId: string | null;
   readonly isStroke: boolean;
   readonly isAiOrigin: boolean;
   readonly payloadDigestHex: string;
+}
+
+interface VerifiedTelemetryIndex {
+  readonly byStrokeId: ReadonlyMap<string, BrushStrokeTelemetryEvent>;
+  readonly ignoredCount: number;
 }
 
 const DEFAULT_FPS = 24;
@@ -68,6 +82,10 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
+function finiteOrDefault(value: number | undefined, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
 function safeDecodeWalPayload(record: WalFrameRecord): Record<string, unknown> {
   if (record.payload.length === 0) return {};
   try {
@@ -81,40 +99,84 @@ function safeDecodeWalPayload(record: WalFrameRecord): Record<string, unknown> {
   }
 }
 
+/**
+ * 커밋된 `replay.recoveredState.strokes`와 `(strokeId, layerId)`가 정확히 일치하는
+ * 텔레메트리만 중복 제거해 채택하고, WAL에 없는 유령 스트로크·중복 항목은 차단한다.
+ */
+function buildVerifiedTelemetryIndex(
+  replay: WalReplayResult,
+  telemetry: readonly BrushStrokeTelemetryEvent[],
+): VerifiedTelemetryIndex {
+  const committedByStrokeId = new Map<string, MaterializedStroke>();
+  for (const stroke of replay.recoveredState.strokes) {
+    committedByStrokeId.set(stroke.strokeId, stroke);
+  }
+
+  const byStrokeId = new Map<string, BrushStrokeTelemetryEvent>();
+  let ignoredCount = 0;
+
+  for (const item of telemetry) {
+    const committed = committedByStrokeId.get(item.strokeId);
+    if (committed === undefined || committed.layerId !== item.layerId || byStrokeId.has(item.strokeId)) {
+      ignoredCount += 1;
+      continue;
+    }
+    byStrokeId.set(item.strokeId, item);
+  }
+
+  return { byStrokeId, ignoredCount };
+}
+
+/** 단일 검증 텔레메트리 스트로크의 전체 샘플 정규 SHA-256과 `isUndoOrErase`를 결속한 다이제스트를 계산한다. */
+function computeTelemetryPayloadDigestHex(item: BrushStrokeTelemetryEvent): string {
+  const samplesSha256Hex = computeSha256Utf8Hex(canonicalJsonStringify(item.samples));
+  return computeSha256Utf8Hex(
+    canonicalJsonStringify({
+      strokeId: item.strokeId,
+      layerId: item.layerId,
+      timestampMs: item.timestampMs,
+      durationMs: item.durationMs,
+      source: item.source,
+      isUndoOrErase: item.isUndoOrErase === true,
+      sampleCount: item.samples.length,
+      samplesSha256Hex,
+    }),
+  );
+}
+
 function extractCommittedWorkEvents(
   walStream: Uint8Array,
   replay: WalReplayResult,
-  telemetry: readonly BrushStrokeTelemetryEvent[],
+  verifiedTelemetry: ReadonlyMap<string, BrushStrokeTelemetryEvent>,
   aiLayerSet: ReadonlySet<string>,
 ): readonly NormalizedWorkEvent[] {
   const scan = scanWalStream(walStream);
   const committedTxIds = new Set<number>();
-  for (let i = 0; i < replay.transactions.length; i += 1) {
-    const tx = replay.transactions[i];
-    if (tx !== undefined && tx.status === "committed") committedTxIds.add(tx.txId);
-  }
-
-  const telemetryByStrokeId = new Map<string, BrushStrokeTelemetryEvent>();
-  for (let i = 0; i < telemetry.length; i += 1) {
-    const item = telemetry[i];
-    if (item !== undefined) telemetryByStrokeId.set(item.strokeId, item);
+  for (const tx of replay.transactions) {
+    if (tx.status === "committed") committedTxIds.add(tx.txId);
   }
 
   const events: NormalizedWorkEvent[] = [];
-  const seenStrokeIds = new Set<string>();
 
-  for (let i = 0; i < scan.records.length; i += 1) {
-    const rec = scan.records[i];
-    if (rec === undefined) continue;
+  for (const rec of scan.records) {
     if (rec.opType === "TX_BEGIN" || rec.opType === "TX_COMMIT" || rec.opType === "TX_ABORT") continue;
     if (rec.opType !== "CHECKPOINT" && !committedTxIds.has(rec.txId)) continue;
 
     const payloadObj = safeDecodeWalPayload(rec);
     const layerId = typeof payloadObj.layerId === "string" ? payloadObj.layerId : null;
     const strokeId = typeof payloadObj.strokeId === "string" ? payloadObj.strokeId : null;
-    if (strokeId !== null) seenStrokeIds.add(strokeId);
+    const matched = strokeId !== null ? verifiedTelemetry.get(strokeId) : undefined;
+    const walPayloadSha256Hex = computeSha256Hex(rec.payload);
+    const payloadDigestHex =
+      matched !== undefined
+        ? computeSha256Utf8Hex(
+            canonicalJsonStringify({
+              walPayloadSha256Hex,
+              telemetryDigestHex: computeTelemetryPayloadDigestHex(matched),
+            }),
+          )
+        : walPayloadSha256Hex;
 
-    const matched = strokeId !== null ? telemetryByStrokeId.get(strokeId) : undefined;
     events.push({
       eventId: `wal-lsn-${String(rec.lsn)}`,
       sourceLsn: rec.lsn,
@@ -124,32 +186,7 @@ function extractCommittedWorkEvents(
       strokeId,
       isStroke: rec.opType === "STROKE_APPEND",
       isAiOrigin: (layerId !== null && aiLayerSet.has(layerId)) || matched?.source === "ai-assist",
-      payloadDigestHex: computeSha256Hex(rec.payload),
-    });
-  }
-
-  for (let i = 0; i < telemetry.length; i += 1) {
-    const item = telemetry[i];
-    if (item === undefined || item.isUndoOrErase === true || seenStrokeIds.has(item.strokeId)) continue;
-    events.push({
-      eventId: `stroke-${item.strokeId}`,
-      sourceLsn: null,
-      timestampMs: item.timestampMs,
-      opKind: "TELEMETRY_STROKE",
-      layerId: item.layerId,
-      strokeId: item.strokeId,
-      isStroke: true,
-      isAiOrigin: item.source === "ai-assist" || aiLayerSet.has(item.layerId),
-      payloadDigestHex: computeSha256Utf8Hex(
-        canonicalJsonStringify({
-          strokeId: item.strokeId,
-          layerId: item.layerId,
-          timestampMs: item.timestampMs,
-          durationMs: item.durationMs,
-          source: item.source,
-          sampleCount: item.samples.length,
-        }),
-      ),
+      payloadDigestHex,
     });
   }
 
@@ -211,7 +248,7 @@ function pickDeterministicSampleIndices(
 }
 
 /**
- * OPFS WAL 커밋 스트림과 브러시 이벤트로부터 휴지 구간이 압축된
+ * OPFS WAL 커밋 스트림과 검증된 브러시 이벤트로부터 휴지 구간이 압축된
  * 결정적 타임랩스 키프레임 타임라인(15초/30초/60초)을 생성한다.
  */
 export function buildWalTimelapseTimeline(
@@ -221,17 +258,34 @@ export function buildWalTimelapseTimeline(
   aiLayerIds: readonly string[] = [],
   options: TimelapseTimelineOptions = {},
 ): WalTimelapseTimeline {
-  const targetDurationSec: TimelapseTargetDurationSec = options.targetDurationSec ?? 30;
-  const fps = Math.max(12, Math.min(60, Math.round(options.fps ?? DEFAULT_FPS)));
-  const samplingMode: TimelapseSamplingMode = options.samplingMode ?? "density-weighted";
-  const idleGapThresholdMs = Math.max(1_000, Math.round(options.idleGapThresholdMs ?? DEFAULT_IDLE_THRESHOLD_MS));
-  const compressedIdleHoldMs = Math.max(100, Math.round(options.compressedIdleHoldMs ?? DEFAULT_IDLE_HOLD_MS));
+  const targetDurationSec: TimelapseTargetDurationSec =
+    options.targetDurationSec === 15 || options.targetDurationSec === 30 || options.targetDurationSec === 60
+      ? options.targetDurationSec
+      : 30;
+  const fps = Math.max(12, Math.min(60, Math.round(finiteOrDefault(options.fps, DEFAULT_FPS))));
+  const samplingMode: TimelapseSamplingMode = options.samplingMode === "uniform" ? "uniform" : "density-weighted";
+  const idleGapThresholdMs = Math.max(
+    1_000,
+    Math.round(finiteOrDefault(options.idleGapThresholdMs, DEFAULT_IDLE_THRESHOLD_MS)),
+  );
+  // compressedIdleHoldMs가 idleGapThresholdMs를 넘으면 음수 압축량·activeWorkMs > rawElapsedMs가 되므로 상한 고정
+  const compressedIdleHoldMs = Math.min(
+    idleGapThresholdMs,
+    Math.max(100, Math.round(finiteOrDefault(options.compressedIdleHoldMs, DEFAULT_IDLE_HOLD_MS))),
+  );
   const desiredKeyframes = Math.max(
     2,
-    Math.round(options.targetKeyframeCount ?? defaultKeyframeCountForDuration(targetDurationSec)),
+    Math.round(finiteOrDefault(options.targetKeyframeCount, defaultKeyframeCountForDuration(targetDurationSec))),
   );
 
-  const events = extractCommittedWorkEvents(walStream, replay, strokeTelemetry, new Set<string>(aiLayerIds));
+  const verifiedTelemetry = buildVerifiedTelemetryIndex(replay, strokeTelemetry);
+  const events = extractCommittedWorkEvents(
+    walStream,
+    replay,
+    verifiedTelemetry.byStrokeId,
+    new Set<string>(aiLayerIds),
+  );
+
   const offsetsMs: number[] = [];
   const idleGapsCompressed: IdleGapCompressionSpan[] = [];
   let compressedIdleMs = 0;
@@ -273,8 +327,8 @@ export function buildWalTimelapseTimeline(
 
   const cumulativeStrokes: number[] = [];
   let runningStrokes = 0;
-  for (let i = 0; i < events.length; i += 1) {
-    if (events[i]?.isStroke === true) runningStrokes += 1;
+  for (const ev of events) {
+    if (ev.isStroke) runningStrokes += 1;
     cumulativeStrokes.push(runningStrokes);
   }
 
@@ -340,7 +394,7 @@ export function buildWalTimelapseTimeline(
     rawElapsedMs,
     activeWorkMs,
     compressedIdleMs,
-    compressionRatio: rawElapsedMs > 0 ? round4(compressedIdleMs / rawElapsedMs) : 0,
+    compressionRatio: rawElapsedMs > 0 ? round4(clamp(compressedIdleMs / rawElapsedMs, 0, 1)) : 0,
     idleGapsCompressed,
     keyframes,
     timelineSha256Hex,
@@ -351,8 +405,8 @@ function computeShannonEntropyBits(values: readonly number[], minVal: number, ma
   if (values.length < 2 || maxVal <= minVal) return 0;
   const bins = new Int32Array(ENTROPY_BIN_COUNT);
   const span = maxVal - minVal;
-  for (let i = 0; i < values.length; i += 1) {
-    const binIdx = Math.floor(clamp(((values[i] ?? minVal) - minVal) / span, 0, 0.999999) * ENTROPY_BIN_COUNT);
+  for (const val of values) {
+    const binIdx = Math.floor(clamp((val - minVal) / span, 0, 0.999999) * ENTROPY_BIN_COUNT);
     bins[binIdx] = (bins[binIdx] ?? 0) + 1;
   }
   let entropy = 0;
@@ -366,69 +420,78 @@ function computeShannonEntropyBits(values: readonly number[], minVal: number, ma
   return round4(entropy);
 }
 
+/**
+ * 커밋된 `replay.recoveredState`만을 분모 기준으로 삼아 필압·속도·수정·AI 비율을 계산한다.
+ * WAL에 없는 외부 유령 스트로크·레이어는 분모를 희석하지 못하도록 전면 배제한다.
+ */
 function computeAuthorshipMetrics(
   replay: WalReplayResult,
-  telemetry: readonly BrushStrokeTelemetryEvent[],
+  verifiedIndex: VerifiedTelemetryIndex,
   aiLayerSet: ReadonlySet<string>,
-  extraUndoCount: number,
+  safeExtraUndoCount: number,
 ): HumanAuthorshipMetrics {
   const pressures: number[] = [];
   const logVelocities: number[] = [];
   let telemetryUndoCount = 0;
   let humanStrokeCount = 0;
   let aiStrokeCount = 0;
-  const allLayerIds = new Set<string>();
+
+  const committedLayerIds = new Set<string>();
   const aiObservedLayers = new Set<string>();
 
   for (const layer of replay.recoveredState.layers) {
-    allLayerIds.add(layer.layerId);
+    committedLayerIds.add(layer.layerId);
     if (aiLayerSet.has(layer.layerId)) aiObservedLayers.add(layer.layerId);
   }
 
-  const telemetryStrokeIds = new Set<string>();
-  for (const stroke of telemetry) {
-    telemetryStrokeIds.add(stroke.strokeId);
-    allLayerIds.add(stroke.layerId);
-    const isAi = stroke.source === "ai-assist" || aiLayerSet.has(stroke.layerId);
-    if (isAi) aiObservedLayers.add(stroke.layerId);
-    if (stroke.isUndoOrErase === true) telemetryUndoCount += 1;
-    else if (isAi) aiStrokeCount += 1;
-    else humanStrokeCount += 1;
-
-    for (let j = 0; j < stroke.samples.length; j += 1) {
-      const pt = stroke.samples[j];
-      if (pt === undefined) continue;
-      pressures.push(clamp(pt.pressure, 0, 1));
-      const prev = j > 0 ? stroke.samples[j - 1] : undefined;
-      if (prev !== undefined) {
-        logVelocities.push(Math.log1p(Math.hypot(pt.x - prev.x, pt.y - prev.y) / Math.max(1, pt.timestampMs - prev.timestampMs)));
-      }
-    }
-  }
-
   for (const stroke of replay.recoveredState.strokes) {
-    if (telemetryStrokeIds.has(stroke.strokeId)) continue;
-    allLayerIds.add(stroke.layerId);
-    if (aiLayerSet.has(stroke.layerId)) {
+    committedLayerIds.add(stroke.layerId);
+    const matched = verifiedIndex.byStrokeId.get(stroke.strokeId);
+    const isAi = aiLayerSet.has(stroke.layerId) || matched?.source === "ai-assist";
+    if (isAi) {
       aiObservedLayers.add(stroke.layerId);
       aiStrokeCount += 1;
     } else {
       humanStrokeCount += 1;
     }
+
+    if (matched !== undefined) {
+      if (matched.isUndoOrErase === true) telemetryUndoCount += 1;
+      for (let j = 0; j < matched.samples.length; j += 1) {
+        const pt = matched.samples[j];
+        if (pt === undefined) continue;
+        if (Number.isFinite(pt.pressure)) pressures.push(clamp(pt.pressure, 0, 1));
+        const prev = j > 0 ? matched.samples[j - 1] : undefined;
+        if (
+          prev !== undefined &&
+          Number.isFinite(pt.x) &&
+          Number.isFinite(pt.y) &&
+          Number.isFinite(prev.x) &&
+          Number.isFinite(prev.y) &&
+          Number.isFinite(pt.timestampMs) &&
+          Number.isFinite(prev.timestampMs)
+        ) {
+          logVelocities.push(
+            Math.log1p(Math.hypot(pt.x - prev.x, pt.y - prev.y) / Math.max(1, pt.timestampMs - prev.timestampMs)),
+          );
+        }
+      }
+    }
   }
 
   const pressureEntropyBits = computeShannonEntropyBits(pressures, 0, 1);
   const velocityEntropyBits = computeShannonEntropyBits(logVelocities, 0, 3.5);
-  const revisionEventCount = replay.abortedTxCount + telemetryUndoCount + Math.max(0, Math.round(extraUndoCount));
+  const revisionEventCount = replay.abortedTxCount + telemetryUndoCount + safeExtraUndoCount;
   const totalStrokes = humanStrokeCount + aiStrokeCount;
-  const totalActionAttempts = Math.max(1, replay.committedOpCount + totalStrokes + revisionEventCount);
+  const totalActionAttempts = Math.max(1, replay.committedOpCount + revisionEventCount);
   const revisionAndUndoRatio = round4(clamp(revisionEventCount / totalActionAttempts, 0, 1));
-  const aiAssistedLayerRatio = allLayerIds.size > 0 ? round4(aiObservedLayers.size / allLayerIds.size) : 0;
+  const aiAssistedLayerRatio =
+    committedLayerIds.size > 0 ? round4(aiObservedLayers.size / committedLayerIds.size) : 0;
   const aiAssistedStrokeRatio = totalStrokes > 0 ? round4(aiStrokeCount / totalStrokes) : 0;
 
   let classification: HumanAuthorshipTier = "insufficient-telemetry";
   let score = 0;
-  if (totalStrokes > 0 || pressures.length > 0) {
+  if (totalStrokes > 0) {
     const entropyFactor = clamp((pressureEntropyBits + velocityEntropyBits) / 5.5, 0, 1);
     const revisionHumanFactor = clamp(revisionAndUndoRatio / 0.12, 0, 1);
     const humanRatioFactor = 1 - clamp(aiAssistedStrokeRatio * 0.7 + aiAssistedLayerRatio * 0.3, 0, 1);
@@ -449,6 +512,8 @@ function computeAuthorshipMetrics(
     aiAssistedStrokeRatio,
     humanStrokeCount,
     aiStrokeCount,
+    verifiedTelemetryStrokeCount: verifiedIndex.byStrokeId.size,
+    ignoredUnverifiedTelemetryCount: verifiedIndex.ignoredCount,
     humanAuthorshipScore: score,
     classification,
   };
@@ -458,6 +523,8 @@ function buildAuthorshipHashChain(
   episodeId: string,
   walStreamSha256Hex: string,
   events: readonly NormalizedWorkEvent[],
+  sealPayloadSha256Hex: string,
+  sealTimestampMs: number,
 ): { readonly genesisHex: string; readonly headHex: string; readonly links: readonly AuthorshipHashChainLink[] } {
   const genesisHex = computeSha256Utf8Hex(
     canonicalJsonStringify({ domain: "toonstudio.authorship-chain.v1", episodeId, walStreamSha256Hex }),
@@ -468,30 +535,39 @@ function buildAuthorshipHashChain(
   for (let i = 0; i < events.length; i += 1) {
     const ev = events[i];
     if (ev === undefined) continue;
-    const digest = computePortableDigestSync(
-      canonicalJsonStringify({
-        sequence: i,
-        sourceLsn: ev.sourceLsn,
-        sourceEventId: ev.eventId,
-        timestampMs: ev.timestampMs,
-        opKind: ev.opKind,
-        prevHashHex,
-        payloadHashHex: ev.payloadDigestHex,
-      }),
-    );
-    links.push({
+    const base = {
       sequence: i,
       sourceLsn: ev.sourceLsn,
       sourceEventId: ev.eventId,
       timestampMs: ev.timestampMs,
       opKind: ev.opKind,
+      isAiOrigin: ev.isAiOrigin,
+      layerId: ev.layerId,
+      strokeId: ev.strokeId,
       prevHashHex,
       payloadHashHex: ev.payloadDigestHex,
-      linkHashHex: digest.sha256Hex,
-      fallback64Hex: digest.fallback64Hex,
-    });
+    };
+    const digest = computePortableDigestSync(serializeAuthorshipChainLinkPreimage(base));
+    links.push({ ...base, linkHashHex: digest.sha256Hex, fallback64Hex: digest.fallback64Hex });
     prevHashHex = digest.sha256Hex;
   }
+
+  // 마지막 봉인(seal) 링크로 metrics · sortedAiLayerIds · extraUndoCount · creatorHandle · timelineSha256Hex 결속
+  const sealBase = {
+    sequence: links.length,
+    sourceLsn: null,
+    sourceEventId: "manifest-seal",
+    timestampMs: sealTimestampMs,
+    opKind: "MANIFEST_SEAL" as const,
+    isAiOrigin: false,
+    layerId: null,
+    strokeId: null,
+    prevHashHex,
+    payloadHashHex: sealPayloadSha256Hex,
+  };
+  const sealDigest = computePortableDigestSync(serializeAuthorshipChainLinkPreimage(sealBase));
+  links.push({ ...sealBase, linkHashHex: sealDigest.sha256Hex, fallback64Hex: sealDigest.fallback64Hex });
+  prevHashHex = sealDigest.sha256Hex;
 
   return { genesisHex, headHex: prevHashHex, links };
 }
@@ -501,23 +577,40 @@ function assembleAuthorshipPackage(
   walDigest: PortableDigestResult,
 ): WalTimelapseAuthorshipPackage {
   const walReplay = replayWalStream(input.walStream, { defaultEpisodeId: input.episodeId });
-  const aiLayerIds = input.aiLayerIds ?? [];
-  const aiLayerSet = new Set<string>(aiLayerIds);
+  const sortedAiLayerIds = Array.from(new Set(input.aiLayerIds ?? [])).sort();
+  const aiLayerSet = new Set<string>(sortedAiLayerIds);
   const telemetry = input.strokeTelemetry ?? [];
+  const safeExtraUndoCount = Math.max(0, Math.round(finiteOrDefault(input.extraUndoCount, 0)));
 
-  const timeline = buildWalTimelapseTimeline(input.walStream, walReplay, telemetry, aiLayerIds, input.timelineOptions);
-  const metrics = computeAuthorshipMetrics(walReplay, telemetry, aiLayerSet, input.extraUndoCount ?? 0);
-  const events = extractCommittedWorkEvents(input.walStream, walReplay, telemetry, aiLayerSet);
-  const chain = buildAuthorshipHashChain(walReplay.episodeId, walDigest.sha256Hex, events);
+  const verifiedIndex = buildVerifiedTelemetryIndex(walReplay, telemetry);
+  const timeline = buildWalTimelapseTimeline(input.walStream, walReplay, telemetry, sortedAiLayerIds, input.timelineOptions);
+  const metrics = computeAuthorshipMetrics(walReplay, verifiedIndex, aiLayerSet, safeExtraUndoCount);
+  const events = extractCommittedWorkEvents(input.walStream, walReplay, verifiedIndex.byStrokeId, aiLayerSet);
+
   const workTitleKo = input.workTitleKo ?? `${walReplay.episodeId} 연재 원고`;
   const creatorHandle = input.creatorHandle ?? "local-creator";
+  const sealPayloadSha256Hex = computeManifestSealPayloadSha256Hex({
+    metrics,
+    sortedAiLayerIds,
+    extraUndoCount: safeExtraUndoCount,
+    creatorHandle,
+    timelineSha256Hex: timeline.timelineSha256Hex,
+  });
+  const sealTimestampMs = events.length > 0 ? (events[events.length - 1]?.timestampMs ?? 0) : 0;
+  const chain = buildAuthorshipHashChain(
+    walReplay.episodeId,
+    walDigest.sha256Hex,
+    events,
+    sealPayloadSha256Hex,
+    sealTimestampMs,
+  );
 
   const manifest: C2paCompatibleLocalManifest = {
     schema: "toonstudio.c2pa-compatible-local-manifest.v1",
     c2paVersionHint: "2.1-local-unsigned",
     externalCaSigned: false,
     trustDisclaimerKo:
-      "이 매니페스트는 로컬 OPFS WAL과 브러시 입력 이력을 SHA-256 해시 체인으로 봉인한 자체 검증 기록이며, 외부 인증기관(CA) 또는 타임스탬프 기관(TSA)의 공증 서명이 포함되지 않았습니다.",
+      "이 매니페스트는 로컬 OPFS WAL과 검증된 브러시 입력 이력을 SHA-256 해시 체인으로 봉인한 자체 검증 기록이며, 외부 인증기관(CA) 또는 타임스탬프 기관(TSA)의 공증 서명이 포함되지 않았습니다.",
     claimGenerator: "ToonStudio Next-Gen Production Pack (Wave 158 WAL Bridge)",
     instanceId: `urn:toonstudio:local-proof:${walReplay.episodeId}:${chain.headHex.slice(0, 16)}`,
     episodeId: walReplay.episodeId,
@@ -528,6 +621,10 @@ function assembleAuthorshipPackage(
     walStreamFallback64Hex: walDigest.fallback64Hex,
     recoveredStateSha256Hex: walReplay.stateSha256Hex,
     timelapseTimelineSha256Hex: timeline.timelineSha256Hex,
+    sealedMetrics: metrics,
+    sealedAiLayerIds: sortedAiLayerIds,
+    sealedExtraUndoCount: safeExtraUndoCount,
+    sealPayloadSha256Hex,
     hashChainGenesisHex: chain.genesisHex,
     hashChainHeadHex: chain.headHex,
     hashChainLength: chain.links.length,
@@ -539,9 +636,7 @@ function assembleAuthorshipPackage(
             {
               action: "c2pa.created",
               digitalSourceType:
-                metrics.classification === "ai-heavy"
-                  ? "compositeWithTrainedAlgorithmicMedia"
-                  : "digitalArt",
+                metrics.classification === "ai-heavy" ? "compositeWithTrainedAlgorithmicMedia" : "digitalArt",
             },
           ],
           committedWalOps: walReplay.committedOpCount,
@@ -558,6 +653,8 @@ function assembleAuthorshipPackage(
           revisionAndUndoRatio: metrics.revisionAndUndoRatio,
           aiAssistedLayerRatio: metrics.aiAssistedLayerRatio,
           aiAssistedStrokeRatio: metrics.aiAssistedStrokeRatio,
+          verifiedTelemetryStrokeCount: metrics.verifiedTelemetryStrokeCount,
+          ignoredUnverifiedTelemetryCount: metrics.ignoredUnverifiedTelemetryCount,
         },
       },
       {
@@ -597,36 +694,4 @@ export async function packageWalTimelapseHumanAuthorshipAsync(
     forceFallback: input.forceFallbackHash,
   });
   return assembleAuthorshipPackage(input, walDigest);
-}
-
-/** 자가 점검 및 테스트용 결정적 인간 필압·속도 텔레메트리 픽스처를 생성한다. */
-export function createSampleAuthorshipTelemetry(
-  baseTimestampMs = 1764300000000,
-): readonly BrushStrokeTelemetryEvent[] {
-  const events: BrushStrokeTelemetryEvent[] = [];
-  for (let s = 0; s < 8; s += 1) {
-    const startMs = baseTimestampMs + 400 + s * 650 + (s >= 4 ? 120_000 : 0);
-    const samples: BrushStrokePointSample[] = [];
-    for (let p = 0; p < 10; p += 1) {
-      const t = p / 9;
-      const pressure = round4(0.18 + 0.72 * Math.sin(t * Math.PI) * (0.82 + ((s + p) % 3) * 0.08));
-      samples.push({
-        x: round4(120 + s * 35 + p * (8 + (p % 4) * 3.5)),
-        y: round4(200 + Math.sin((s + p) * 0.65) * 42 + p * 6),
-        pressure: clamp(pressure, 0.05, 0.99),
-        timestampMs: startMs + p * (14 + (p % 3) * 7),
-        tiltDeg: 18 + ((s * 5 + p * 3) % 24),
-      });
-    }
-    events.push({
-      strokeId: s === 0 ? "stroke-001" : `stroke-tele-${String(s + 1).padStart(3, "0")}`,
-      layerId: "layer-ink",
-      timestampMs: startMs,
-      durationMs: 240,
-      source: "human-stylus",
-      samples,
-      isUndoOrErase: s === 6,
-    });
-  }
-  return events;
 }

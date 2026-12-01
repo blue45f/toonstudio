@@ -2,6 +2,7 @@
  * P2P 자가 치유 머클 복구 프로토콜의 기본 암호화·트리·비트맵 프리미티브.
  *
  * - 도메인 분리 SHA-256 머클 리프(`0x00`) / 내부 노드(`0x01`)
+ * - 엄격한 64자리 소문자 hex 검증 및 비-hex/홀수 길이 거부 `hexToBytes`
  * - 이진 머클 트리 구축 및 O(log N) 포함 증명 생성·검증
  * - 청크 분할·결합 및 피어 가용 청크 비트맵 인코딩·조회
  */
@@ -9,6 +10,9 @@
 import {
   computeSha256Hex,
 } from "../wasm64-wave158-opfs-wal-crash-recovery-and-quota-compactor";
+
+export const SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/;
+export const MAX_SELF_HEALING_CHUNK_COUNT = 65_536;
 
 export interface MerkleProofSibling {
   readonly position: "left" | "right";
@@ -125,11 +129,13 @@ export interface SelfHealingRepairInput {
 export interface SelfHealingRepairReport {
   readonly assetId: string;
   readonly status: SelfHealingRepairStatus;
+  readonly manifestValidationErrorKo: string | null;
   readonly corruptedChunks: readonly ChunkCorruptionDetection[];
   readonly repairedLocallyIndices: readonly number[];
   readonly peerRepairPlan: readonly PeerRepairPlanEntry[];
   readonly repairedFromPeers: readonly PeerRepairTransferRecord[];
   readonly rejectedPeerAttempts: readonly RejectedPeerChunkAttempt[];
+  readonly bannedPeerIds: readonly string[];
   readonly unresolvedChunkIndices: readonly number[];
   readonly healedChunks: readonly (Uint8Array | null)[];
   readonly expectedMerkleRootHex: string;
@@ -141,12 +147,25 @@ export interface SelfHealingRepairReport {
 const LEAF_DOMAIN_TAG = 0x00;
 const INTERNAL_DOMAIN_TAG = 0x01;
 const DEFAULT_CHUNK_SIZE_BYTES = 4096;
+const STRICT_EVEN_HEX_PATTERN = /^[0-9a-f]+$/i;
 
-function hexToBytes(hex: string): Uint8Array {
-  const byteLen = Math.floor(hex.length / 2);
+/** 값이 정확한 소문자 64자리 SHA-256 16진수 문자열인지 검사한다. */
+export function isValidSha256Hex(value: unknown): value is string {
+  return typeof value === "string" && SHA256_HEX_PATTERN.test(value);
+}
+
+/**
+ * 16진수 문자열을 엄격하게 바이트 배열로 디코딩한다.
+ * 빈 문자열·홀수 길이·비-hex 문자가 포함되면 0x00/절삭 없이 즉시 예외를 발생시킨다.
+ */
+export function hexToBytes(hex: string): Uint8Array {
+  if (typeof hex !== "string" || hex.length === 0 || hex.length % 2 !== 0 || !STRICT_EVEN_HEX_PATTERN.test(hex)) {
+    throw new RangeError(`유효하지 않은 16진수 문자열이에요(짝수 길이 hex 필요): "${String(hex).slice(0, 24)}"`);
+  }
+  const byteLen = hex.length / 2;
   const out = new Uint8Array(byteLen);
   for (let i = 0; i < byteLen; i += 1) {
-    out[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16) & 0xff;
+    out[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
   }
   return out;
 }
@@ -163,6 +182,9 @@ export function computeMerkleLeafHashHex(chunkIndex: number, chunkBytes: Uint8Ar
 
 /** 도메인 태그 `0x01` + 좌/우 32바이트 해시로 내부 머클 노드 SHA-256 해시를 계산한다. */
 export function computeMerkleInternalHashHex(leftHashHex: string, rightHashHex: string): string {
+  if (!isValidSha256Hex(leftHashHex) || !isValidSha256Hex(rightHashHex)) {
+    throw new RangeError("내부 머클 노드 해시 입력은 소문자 64자리 SHA-256 hex여야 해요.");
+  }
   const left = hexToBytes(leftHashHex);
   const right = hexToBytes(rightHashHex);
   const framed = new Uint8Array(1 + left.length + right.length);
@@ -230,6 +252,11 @@ export function buildMerkleLevelsFromLeafHashes(
 ): readonly (readonly string[])[] {
   if (leafHashes.length === 0) {
     throw new RangeError("리프 해시 목록이 비어 있어요.");
+  }
+  for (let i = 0; i < leafHashes.length; i += 1) {
+    if (!isValidSha256Hex(leafHashes[i])) {
+      throw new RangeError(`${String(i)}번 리프 해시가 유효한 64자리 SHA-256 hex가 아니에요.`);
+    }
   }
   const levels: (readonly string[])[] = [[...leafHashes]];
   let current: readonly string[] = leafHashes;
@@ -308,11 +335,14 @@ export function verifyMerkleProof(
   expectedRootHex: string,
 ): boolean {
   if (proof.chunkIndex !== chunkIndex) return false;
+  if (!isValidSha256Hex(expectedRootHex) || !isValidSha256Hex(proof.leafHashHex) || !isValidSha256Hex(proof.rootHex)) {
+    return false;
+  }
   let hashHex = computeMerkleLeafHashHex(chunkIndex, chunkBytes);
   if (hashHex !== proof.leafHashHex) return false;
   for (let i = 0; i < proof.siblings.length; i += 1) {
     const sibling = proof.siblings[i];
-    if (sibling === undefined) continue;
+    if (sibling === undefined || !isValidSha256Hex(sibling.hashHex)) return false;
     hashHex =
       sibling.position === "left"
         ? computeMerkleInternalHashHex(sibling.hashHex, hashHex)

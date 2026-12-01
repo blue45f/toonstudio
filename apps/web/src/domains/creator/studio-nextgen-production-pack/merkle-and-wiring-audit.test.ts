@@ -143,9 +143,11 @@ describe("4) P2P 자가 치유 머클 복구 프로토콜 (`p2p-self-healing-mer
     });
 
     expect(report.status).toBe("repaired-with-peers");
-    expect(report.repairedLocallyIndices).toEqual([6]);
+    expect(report.bannedPeerIds).toEqual(["peer-byzantine"]);
     expect(report.rejectedPeerAttempts.some((a) => a.peerId === "peer-byzantine")).toBe(true);
-    expect(report.repairedFromPeers.map((r) => r.chunkIndex)).toEqual([0, 1]);
+    // 0번 청크를 정상 피어로 복구하면 즉시 같은 스트라이프의 1번 청크는 로컬 XOR 패리티로 연쇄 복구됨
+    expect(report.repairedFromPeers.map((r) => r.chunkIndex)).toEqual([0]);
+    expect([...report.repairedLocallyIndices].sort((a, b) => a - b)).toEqual([1, 6]);
     expect(report.repairedFromPeers.every((r) => r.verifiedByMerkleProof)).toBe(true);
     expect(report.merkleRootVerified).toBe(true);
     expect(report.reverifiedMerkleRootHex).toBe(pkg.manifest.merkleRootHex);

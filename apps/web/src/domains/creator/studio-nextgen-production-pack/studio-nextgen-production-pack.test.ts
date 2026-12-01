@@ -11,6 +11,7 @@ import {
   computePortableDigestAsync,
   computePortableDigestSync,
   createSampleAuthorshipTelemetry,
+  createSampleAuthorshipWalScenario,
   kelvinToApproximateSrgb,
   packageWalTimelapseHumanAuthorship,
   packageWalTimelapseHumanAuthorshipAsync,
@@ -34,8 +35,16 @@ function makeSolidRgba(r: number, g: number, b: number, a = 255, count = 256): U
 
 describe("1) OPFS WAL 타임랩스 및 인간 창작 증명 패키저 (Wave 158 실연동)", () => {
   it("15초/30초/60초 목표 길이와 균등·밀도 가중 샘플링, 휴지 구간 압축을 결정적으로 생성한다", () => {
-    const scenario = createSampleOpfsWalRecoveryScenario();
-    const telemetry = createSampleAuthorshipTelemetry();
+    const wave158Scenario = createSampleOpfsWalRecoveryScenario();
+    const scenario = createSampleAuthorshipWalScenario();
+    const telemetry = scenario.telemetry;
+
+    const wave158Pkg = packageWalTimelapseHumanAuthorship({
+      walStream: wave158Scenario.walStream,
+      strokeTelemetry: createSampleAuthorshipTelemetry(),
+    });
+    expect(wave158Pkg.walReplay.tornWriteTruncated).toBe(true);
+    expect(verifyAuthorshipHashChain(wave158Pkg.manifest).valid).toBe(true);
 
     const pkg15 = packageWalTimelapseHumanAuthorship({
       walStream: scenario.walStream,
