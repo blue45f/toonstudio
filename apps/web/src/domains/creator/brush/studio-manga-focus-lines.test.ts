@@ -109,7 +109,7 @@ describe('StudioMangaFocusLines', () => {
     } else if (typeof document !== 'undefined') {
         // Mock for happy-dom/jsdom if canvas lacks full features
         const originalCreateElement = document.createElement.bind(document);
-        vi.spyOn(document, 'createElement').mockImplementation((tag: string) => {
+        vi.spyOn(document, 'createElement').mockImplementation(((tag: string) => {
           if (tag === 'canvas') {
             return {
               width: 10,
@@ -124,7 +124,7 @@ describe('StudioMangaFocusLines', () => {
             } as unknown as HTMLCanvasElement;
           }
           return originalCreateElement(tag);
-        });
+        }) as unknown as typeof document.createElement);
      }
 
     // We also mock Path2D to prevent errors in purely nodish environments without canvas polyfills

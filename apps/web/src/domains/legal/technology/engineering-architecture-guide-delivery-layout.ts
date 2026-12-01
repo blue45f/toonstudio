@@ -31,16 +31,16 @@ const MONOREPO_LAYOUT: ArchitectureGuideSection = {
       "Apps do not know each other, each app depends in one direction, and violations are locked by count.",
     ),
     alt: t(
-      "맨 위의 앱 6개(제품 5, 실험 1)는 서로의 소스를 가져다 쓰지 않습니다. 웹 앱 안은 app, domains, platform, shared 네 영역으로 나뉘어 위에서 아래로만 의존하고, 기능은 도메인 폴더에 모입니다. 공유 패키지 13개는 둘 이상의 앱이 쓸 때 올리는 것이 원칙이고(스튜디오 엔진·명령 등 6개는 지금 웹 전용), 앱·패키지 소스 안에서는 다른 앱을 건드리는 시험을 막고(교차 시험은 tests/integration), 맨 아래 래칫이 나쁜 import 개수를 JSON 상한에 못 박습니다.",
-      "The 6 apps at the top (5 product, 1 lab) never import each other's source. Inside the web app there are four areas, app, domains, platform and shared, which depend only downward, and features gather in domain folders. The 13 shared packages follow the rule of promoting code when two or more apps use it (6 studio engine and command packages are web-only today), tests that touch another app are barred from app and package source (cross-app tests live in tests/integration), and the ratchet at the bottom nails the count of bad imports to a JSON ceiling.",
+      "맨 위의 앱 7개(제품 6, 실험 1)는 서로의 소스를 가져다 쓰지 않습니다. 웹 앱 안은 app, domains, platform, shared 네 영역으로 나뉘어 위에서 아래로만 의존하고, 기능은 도메인 폴더에 모입니다. 공유 패키지 13개는 둘 이상의 앱이 쓸 때 올리는 것이 원칙이고(스튜디오 엔진·명령 등 6개는 지금 웹 전용), 앱·패키지 소스 안에서는 다른 앱을 건드리는 시험을 막고(교차 시험은 tests/integration), 맨 아래 래칫이 나쁜 import 개수를 JSON 상한에 못 박습니다.",
+      "The 7 apps at the top (6 product, 1 lab) never import each other's source. Inside the web app there are four areas, app, domains, platform and shared, which depend only downward, and features gather in domain folders. The 13 shared packages follow the rule of promoting code when two or more apps use it (6 studio engine and command packages are web-only today), tests that touch another app are barred from app and package source (cross-app tests live in tests/integration), and the ratchet at the bottom nails the count of bad imports to a JSON ceiling.",
     ),
     layers: [
       {
         id: "apps",
-        label: t("앱 6개 · 제품 5, 실험 1", "6 apps: 5 product, 1 lab"),
-        sub: t("web · admin-web · api · mobile · desktop-sync + 실험 1개", "web · admin-web · api · mobile · desktop-sync + 1 lab"),
+        label: t("앱 7개 · 제품 6, 실험 1", "7 apps: 6 product, 1 lab"),
+        sub: t("web · admin-web · api · mobile · desktop · desktop-sync + 실험 1개", "web · admin-web · api · mobile · desktop · desktop-sync + 1 lab"),
         tone: "neutral",
-        chips: ["Vite", "NestJS", "Capacitor"],
+        chips: ["Vite", "NestJS", "Capacitor", "Electron"],
       },
       {
         id: "areas",
@@ -83,8 +83,8 @@ const MONOREPO_LAYOUT: ArchitectureGuideSection = {
   },
   steps: [
     t(
-      "저장소 한 곳에 앱 6개(apps)와 공유 패키지 13개(packages)를 두고 pnpm 작업공간으로 묶습니다.",
-      "One repository holds 6 apps and 13 shared packages, tied together as a pnpm workspace.",
+      "저장소 한 곳에 앱 7개(apps)와 공유 패키지 13개(packages)를 두고 pnpm 작업공간으로 묶습니다.",
+      "One repository holds 7 apps and 13 shared packages, tied together as a pnpm workspace.",
     ),
     t(
       "앱끼리는 서로의 소스를 가져다 쓰지 않습니다. 함께 쓸 약속만 packages로 나눕니다.",
@@ -210,7 +210,7 @@ const MONOREPO_LAYOUT: ArchitectureGuideSection = {
     "Saying all boundaries are at zero is wrong. Direct imports between apps are zero, but as of 2026-10-08, 25 web shared-to-domains imports, 6 platform files exempted from the platform-to-domains ban, and deep cross-domain imports (ceiling 58) remain.",
   ),
   facts: [
-    { value: "6", label: t("apps 폴더의 앱 수(제품 5 · 실험 1)", "Apps in the apps folder (5 product, 1 lab)"), source: "apps" },
+    { value: "7", label: t("apps 폴더의 앱 수(제품 6 · 실험 1)", "Apps in the apps folder (6 product, 1 lab)"), source: "apps" },
     { value: "13", label: t("packages 폴더의 공유 패키지 수(Rust 크레이트 폴더 1개 포함)", "Shared packages in the packages folder (including one Rust crate folder)"), source: "packages" },
     {
       value: "17",

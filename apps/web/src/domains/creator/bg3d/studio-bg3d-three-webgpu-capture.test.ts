@@ -325,7 +325,11 @@ describe("WebGPU capture resource and HDR execution", () => {
     const originalSetClearColor = renderer.setClearColor.bind(renderer);
     renderer.setClearColor = (color: number | THREE.Color, alpha?: number) => {
       observedClears.push({ hex: new THREE.Color(color).getHex(), alpha });
-      originalSetClearColor(color, alpha);
+      if (alpha === undefined) {
+        originalSetClearColor(color);
+      } else {
+        originalSetClearColor(color, alpha);
+      }
     };
     const adapter = createStudioBg3dThreeWebGpuCaptureAdapter({
       renderer: renderer as never,

@@ -37,8 +37,8 @@ export type StudioVrmGltfCodecWarningCode =
 
 /** 실제 Three.js GLTFLoader와 테스트용 경량 모의 로더를 모두 수용하는 구조적 계약. */
 export interface StudioVrmGltfCodecLoaderTarget {
-  setMeshoptDecoder?: (decoder: unknown) => unknown;
-  setKTX2Loader?: (loader: unknown) => unknown;
+  setMeshoptDecoder?(decoder: unknown): unknown;
+  setKTX2Loader?(loader: unknown): unknown;
 }
 
 export interface ConfigureStudioVrmGltfCodecsOptions {
