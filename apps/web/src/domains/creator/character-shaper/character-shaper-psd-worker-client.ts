@@ -20,7 +20,8 @@ export interface CharacterPsdWorkerLike {
 export interface CharacterPsdWorkerOptions {
   readonly title: string;
   readonly createHairLayer?: boolean;
-  readonly extractLuminanceOutline?: boolean;
+  /** See `BuildCharacterSemanticPsdOptions.extractedLines`. */
+  readonly extractedLines?: boolean;
   readonly signal?: AbortSignal;
   readonly timeoutMs?: number;
   readonly startupTimeoutMs?: number;
@@ -60,7 +61,7 @@ export function assembleCharacterPsdInWorker(
     request = {
       version: CHARACTER_PSD_WORKER_VERSION, kind: "assemble", requestId, title: options.title,
       ...(options.createHairLayer !== undefined ? { createHairLayer: options.createHairLayer } : {}),
-      ...(options.extractLuminanceOutline !== undefined ? { extractLuminanceOutline: options.extractLuminanceOutline } : {}),
+      ...(options.extractedLines !== undefined ? { extractedLines: options.extractedLines } : {}),
       skipped: skipped.map(({ pass, reason }) => ({ pass, reason })),
       passes: passes.map(({ id, width, height, rgba }) => ({
         id, width, height,

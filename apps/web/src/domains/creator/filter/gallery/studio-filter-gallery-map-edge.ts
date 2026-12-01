@@ -528,7 +528,7 @@ function squaredDistance1d(f: Float64Array, n: number, d: Float64Array, v: Int32
 }
 
 /** 정확한 유클리드 거리(열 방향 → 행 방향 1차원 변환 두 번). inside 1 인 픽셀에서 가장 가까운 0 픽셀까지의 거리. */
-function euclideanDistance(inside: Uint8Array, width: number, height: number): Float32Array {
+export function euclideanDistance(inside: Uint8Array, width: number, height: number): Float32Array {
   const grid = new Float32Array(width * height);
   const size = Math.max(width, height);
   const f = new Float64Array(size), d = new Float64Array(size), v = new Int32Array(size), z = new Float64Array(size + 1);

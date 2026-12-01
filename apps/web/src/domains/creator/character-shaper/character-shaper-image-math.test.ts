@@ -9,6 +9,8 @@ import {
   maskMultiply,
   nearBlackAlpha,
   sobelEdgeAlpha,
+  sobelEdgeSplit,
+  splitCharacterOutlineInk,
   subtractClamped,
   unionAlpha,
 } from "./character-shaper-image-math";
@@ -213,6 +215,48 @@ describe("character shaper image math — line extraction", () => {
 
   it("rejects a buffer whose length does not match the given size", () => {
     expect(() => sobelEdgeAlpha(rgba([0, 0, 0, 0]), 4, 4)).toThrow(/맞지 않아요/u);
+  });
+});
+
+describe("character shaper image math — line split", () => {
+  it("sends each Sobel pixel to the silhouette or the colour layer, together exactly sobelEdgeAlpha", () => {
+    // A two-tone square: the silhouette edge is outer contour, the colour seam inside it is an inner line.
+    const size = 10;
+    const source = new Uint8ClampedArray(size * size * 4);
+    for (let y = 2; y < 8; y += 1) {
+      for (let x = 2; x < 8; x += 1) source.set(x < 5 ? [240, 220, 200, 255] : [40, 50, 90, 255], (y * size + x) * 4);
+    }
+    const reference = sobelEdgeAlpha(source, size, size);
+    const { outer, inner } = sobelEdgeSplit(source, size, size);
+    for (let i = 0; i < reference.length; i += 4) {
+      expect(outer[i + 3] === 0 || inner[i + 3] === 0).toBe(true);
+      expect(Math.max(outer[i + 3], inner[i + 3])).toBe(reference[i + 3]);
+      expect([...outer.slice(i, i + 3)]).toEqual([...reference.slice(i, i + 3)]);
+      expect([...inner.slice(i, i + 3)]).toEqual([...reference.slice(i, i + 3)]);
+    }
+    // Left edge of the square (silhouette) is outer; the seam between the two colours is inner.
+    expect(outer[(4 * size + 2) * 4 + 3]).toBeGreaterThan(0);
+    expect(inner[(4 * size + 2) * 4 + 3]).toBe(0);
+    expect(inner[(4 * size + 4) * 4 + 3]).toBeGreaterThan(0);
+    expect(outer[(4 * size + 4) * 4 + 3]).toBe(0);
+  });
+
+  it("classifies toon outline ink by the clean silhouette, edge pixels included", () => {
+    // 5×1: empty | soft edge | body | body | empty.
+    const base = rgba([0, 0, 0, 0], [200, 200, 200, 96], [200, 200, 200, 255], [200, 200, 200, 255], [0, 0, 0, 0]);
+    const ink = rgba([10, 10, 10, 255], [10, 10, 10, 160], [30, 20, 10, 200], [0, 0, 0, 0], [10, 10, 10, 90]);
+    const before = ink.slice();
+    const { outer, inner } = splitCharacterOutlineInk(ink, base, 5, 1);
+    // Outside the body, and the soft edge pixel touching the outside, are the outer contour.
+    expect(alphaChannel(outer)).toEqual([255, 160, 0, 0, 90]);
+    // Ink over the fully covered body is an inner line, with its own colour.
+    expect(alphaChannel(inner)).toEqual([0, 0, 200, 0, 0]);
+    expect([...inner.slice(8, 12)]).toEqual([30, 20, 10, 200]);
+    expect(ink).toEqual(before);
+    // A soft pixel with no empty neighbour (translucent material inside the body) stays inner.
+    const translucent = splitCharacterOutlineInk(rgba([9, 9, 9, 255]), rgba([200, 200, 200, 128]), 1, 1);
+    expect(alphaChannel(translucent.inner)).toEqual([255]);
+    expect(() => splitCharacterOutlineInk(ink, base, 4, 1)).toThrow(TypeError);
   });
 });
 

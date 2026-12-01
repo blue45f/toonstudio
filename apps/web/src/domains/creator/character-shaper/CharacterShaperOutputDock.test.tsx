@@ -522,7 +522,8 @@ it("참조 작업면의 출력 설정은 팝오버로 열리고 Escape로 닫으
   expect(panel.id).toBe(trigger.getAttribute("aria-controls"));
   expect(trigger.getAttribute("aria-expanded")).toBe("true");
   expect((screen.getByTestId("shaper-dock-psd-hair-split") as HTMLInputElement).checked).toBe(true);
-  expect((screen.getByTestId("shaper-dock-psd-outline-alpha") as HTMLInputElement).checked).toBe(true);
+  expect(screen.queryByTestId("shaper-dock-psd-outline-alpha")).toBeNull();
+  expect(screen.getByRole("checkbox", { name: "머리카락 그룹 분리 (선 · 음영 · 밑색)" })).toBeTruthy();
   fireEvent.click(screen.getByTestId("shaper-dock-psd-hair-split"));
   expect((screen.getByTestId("shaper-dock-psd-hair-split") as HTMLInputElement).checked).toBe(false);
   fireEvent.keyDown(window, { key: "Escape" });
@@ -555,8 +556,8 @@ it("공유 preflight 옵션을 바꾸면 실제 PSD 출력 인자도 동일한 �
     const preflight = createCharacterExportPreflight({ format: "psd", ...size, transparent: true,
       profile: binding.profile, compatibility: createCharacterCompatibilityReport(binding.profile), hasSurfacePaint: false, canonical: false,
       ...psdOptions });
-    return <><button onClick={() => { setPsdOptions({ createHairLayer: false, extractLuminanceOutline: false }); setExportEdge(1024); setFraming({ aspect: "portrait", guide: "none", safeArea: false }); }}>검수에서 출력 설정</button>
-      <output data-testid="shared-preflight">{preflight.width}×{preflight.height}/{preflight.shaperHairThreeLayers?.length ? "hair" : "no-hair"}/{preflight.shaperLuminanceOutlineFormula ?? "no-luma"}</output></>;
+    return <><button onClick={() => { setPsdOptions({ createHairLayer: false }); setExportEdge(1024); setFraming({ aspect: "portrait", guide: "none", safeArea: false }); }}>검수에서 출력 설정</button>
+      <output data-testid="shared-preflight">{preflight.width}×{preflight.height}/{preflight.hairGroupLayers.length ? "hair" : "no-hair"}</output></>;
   }
   function SharedDock() {
     const { framing, setFraming } = useCharacterShaperOutputSettings();
@@ -565,11 +566,12 @@ it("공유 preflight 옵션을 바꾸면 실제 PSD 출력 인자도 동일한 �
   }
   render(<CharacterShaperSessionSettingsProvider><Preflight /><SharedDock /></CharacterShaperSessionSettingsProvider>);
   fireEvent.click(screen.getByRole("button", { name: "검수에서 출력 설정" }));
-  expect(screen.getByTestId("shared-preflight").textContent).toBe("768×1024/no-hair/no-luma");
+  expect(screen.getByTestId("shared-preflight").textContent).toBe("768×1024/no-hair");
   expect((screen.getByTestId("shaper-dock-psd-hair-split") as HTMLInputElement).checked).toBe(false);
   fireEvent.click(screen.getByRole("button", { name: "PSD 내보내기" }));
   await waitFor(() => expect(exportCharacterSemanticPsd).toHaveBeenCalled());
-  expect(exportCharacterSemanticPsd.mock.calls[0]?.[0]).toMatchObject({ createHairLayer: false, extractLuminanceOutline: false, width: 768, height: 1024 });
+  expect(exportCharacterSemanticPsd.mock.calls[0]?.[0]).toMatchObject({ createHairLayer: false, width: 768, height: 1024 });
+  expect(exportCharacterSemanticPsd.mock.calls[0]?.[0]).not.toHaveProperty("extractLuminanceOutline");
 });
 
 

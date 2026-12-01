@@ -10,11 +10,15 @@ import { STUDIO_FILTER_GALLERY_ARTISTIC_EXTRA_EFFECTS } from "./studio-filter-ga
 import { STUDIO_FILTER_GALLERY_BLUR_EXTRA_EFFECTS } from "./studio-filter-gallery-blur-extra";
 import { STUDIO_FILTER_GALLERY_BRUSH_STROKES_EFFECTS } from "./studio-filter-gallery-brush-strokes";
 import { STUDIO_FILTER_GALLERY_CHROMATIC_ABERRATION_EFFECTS } from "./studio-filter-gallery-chromatic-aberration";
+import { STUDIO_FILTER_GALLERY_COLOR_AND_LINES_EFFECTS } from "./studio-filter-gallery-color-and-lines";
 import { STUDIO_FILTER_GALLERY_COLOR_EFFECTS } from "./studio-filter-gallery-color";
 import { STUDIO_FILTER_GALLERY_CRYSTALLIZE_EFFECTS } from "./studio-filter-gallery-crystallize";
+import { STUDIO_FILTER_GALLERY_DIRECTIONAL_BLUR_EFFECTS } from "./studio-filter-gallery-directional-blur";
 import { STUDIO_FILTER_GALLERY_DISTORT_EFFECTS } from "./studio-filter-gallery-distort";
 import { STUDIO_FILTER_GALLERY_GLITCH_EFFECTS } from "./studio-filter-gallery-glitch";
+import { STUDIO_FILTER_GALLERY_INK_EDGE_EFFECTS } from "./studio-filter-gallery-ink-edges";
 import { STUDIO_FILTER_GALLERY_DECOR_EFFECTS, STUDIO_FILTER_GALLERY_LIGHT_EFFECTS } from "./studio-filter-gallery-light-decor";
+import { STUDIO_FILTER_GALLERY_LINES_AND_TONES_EFFECTS } from "./studio-filter-gallery-lines-and-tones";
 import { STUDIO_FILTER_GALLERY_EDGE_EFFECTS, STUDIO_FILTER_GALLERY_MAP_EFFECTS } from "./studio-filter-gallery-map-edge";
 import { STUDIO_FILTER_GALLERY_BLUR_EFFECTS, STUDIO_FILTER_GALLERY_NOISE_EFFECTS } from "./studio-filter-gallery-noise";
 import { withStudioFilterGalleryMeasuredCost } from "./studio-filter-gallery-measured-cost";
@@ -24,13 +28,18 @@ import { STUDIO_FILTER_GALLERY_PIXELATE_EFFECTS } from "./studio-filter-gallery-
 import { STUDIO_FILTER_GALLERY_PIXELATE_LATTICE_EFFECTS } from "./studio-filter-gallery-pixelate-lattice";
 import { STUDIO_FILTER_GALLERY_POLAR_EFFECTS } from "./studio-filter-gallery-polar";
 import { STUDIO_FILTER_GALLERY_PROCEDURAL_NOISE_EFFECTS } from "./studio-filter-gallery-procedural-noise";
+import { STUDIO_FILTER_GALLERY_REMOVE_TONES_EFFECTS } from "./studio-filter-gallery-remove-tones";
 import { STUDIO_FILTER_GALLERY_RENDER_EFFECTS } from "./studio-filter-gallery-render";
 import { STUDIO_FILTER_GALLERY_REPLACE_COLOR_EFFECTS } from "./studio-filter-gallery-replace-color";
 import { STUDIO_FILTER_GALLERY_SHEER_EFFECTS } from "./studio-filter-gallery-sheer";
+import { STUDIO_FILTER_GALLERY_SCREENTONE_EFFECTS } from "./studio-filter-gallery-screentone";
 import { STUDIO_FILTER_GALLERY_SKETCH_EFFECTS } from "./studio-filter-gallery-sketch";
 import { STUDIO_FILTER_GALLERY_SPECTRAL_PIGMENT_EFFECTS } from "./studio-filter-gallery-spectral-pigment";
+import { STUDIO_FILTER_GALLERY_SUMINAGASHI_EFFECTS } from "./studio-filter-gallery-suminagashi";
 import { STUDIO_FILTER_GALLERY_STYLIZE_EFFECTS } from "./studio-filter-gallery-stylize";
 import { STUDIO_FILTER_GALLERY_TEXTURE_EFFECTS } from "./studio-filter-gallery-texture-stylize";
+import { STUDIO_FILTER_GALLERY_TRADITIONAL_PATTERN_EFFECTS } from "./studio-filter-gallery-traditional-pattern";
+import { STUDIO_FILTER_GALLERY_TWO_TONE_NOISE_EFFECTS } from "./studio-filter-gallery-two-tone-noise";
 import { STUDIO_FILTER_GALLERY_WAVE_GRADATION_EFFECTS } from "./studio-filter-gallery-wave-gradation";
 import {
   STUDIO_FILTER_GALLERY_CATEGORIES,
@@ -50,8 +59,12 @@ import type {
 const FAMILIES: readonly (readonly StudioFilterGalleryEffectDef[])[] = [
   STUDIO_FILTER_GALLERY_ARTISTIC_EFFECTS,
   STUDIO_FILTER_GALLERY_ARTISTIC_EXTRA_EFFECTS,
+  STUDIO_FILTER_GALLERY_COLOR_AND_LINES_EFFECTS,
   STUDIO_FILTER_GALLERY_BRUSH_STROKES_EFFECTS,
   STUDIO_FILTER_GALLERY_SKETCH_EFFECTS,
+  STUDIO_FILTER_GALLERY_SCREENTONE_EFFECTS,
+  STUDIO_FILTER_GALLERY_LINES_AND_TONES_EFFECTS,
+  STUDIO_FILTER_GALLERY_INK_EDGE_EFFECTS,
   STUDIO_FILTER_GALLERY_TEXTURE_EFFECTS,
   STUDIO_FILTER_GALLERY_SHEER_EFFECTS,
   STUDIO_FILTER_GALLERY_STYLIZE_EFFECTS,
@@ -66,10 +79,15 @@ const FAMILIES: readonly (readonly StudioFilterGalleryEffectDef[])[] = [
   STUDIO_FILTER_GALLERY_PIXELATE_LATTICE_EFFECTS,
   STUDIO_FILTER_GALLERY_RENDER_EFFECTS,
   STUDIO_FILTER_GALLERY_WAVE_GRADATION_EFFECTS,
+  STUDIO_FILTER_GALLERY_TRADITIONAL_PATTERN_EFFECTS,
+  STUDIO_FILTER_GALLERY_TWO_TONE_NOISE_EFFECTS,
+  STUDIO_FILTER_GALLERY_SUMINAGASHI_EFFECTS,
   STUDIO_FILTER_GALLERY_NOISE_EFFECTS,
   STUDIO_FILTER_GALLERY_PROCEDURAL_NOISE_EFFECTS,
+  STUDIO_FILTER_GALLERY_REMOVE_TONES_EFFECTS,
   STUDIO_FILTER_GALLERY_BLUR_EFFECTS,
   STUDIO_FILTER_GALLERY_BLUR_EXTRA_EFFECTS,
+  STUDIO_FILTER_GALLERY_DIRECTIONAL_BLUR_EFFECTS,
   STUDIO_FILTER_GALLERY_COLOR_EFFECTS,
   STUDIO_FILTER_GALLERY_SPECTRAL_PIGMENT_EFFECTS,
   STUDIO_FILTER_GALLERY_REPLACE_COLOR_EFFECTS,

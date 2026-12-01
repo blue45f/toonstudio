@@ -30,7 +30,7 @@ registerI18nLocaleEntries("ko", {
   "studio.r3c04Status.shaper.outputDock.noCharacter": "내보낼 캐릭터가 없어요.",
   "studio.r3c04Status.shaper.outputDock.captureStartFailed": "캡처를 시작하지 못했어요.",
   "studio.r3c04Status.shaper.outputDock.progressPng": "PNG로 굽는 중",
-  "studio.r3c04Status.shaper.outputDock.progressPsd": "레이어를 나누는 중 · 밑색 · 음영 · 하이라이트 · 주선",
+  "studio.r3c04Status.shaper.outputDock.progressPsd": "레이어를 나누는 중 · 밑색 · 음영 · 하이라이트 · 선화",
   "studio.r3c04Status.shaper.outputDock.progressSheet": "다각도 설정화 준비 중",
   "studio.r3c04Status.shaper.outputDock.clothSyncFailed": "의상 천 물리를 현재 포즈에 맞추지 못했어요. 다시 시도해 주세요.",
   "studio.r3c04Status.shaper.outputDock.downloadUnavailable": "이 브라우저에서는 파일을 내려받을 수 없어요.",

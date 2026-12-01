@@ -2,7 +2,7 @@
 import { writePsd, type BlendMode, type Layer, type Psd } from "ag-psd";
 
 import { isEmptyPass } from "./character-shaper-image-math";
-import { partitionCharacterPsdCoverage } from "./character-shaper-psd-coverage";
+import { partitionCharacterPsdCoverage, trapCharacterPsdCoverageUnderLine } from "./character-shaper-psd-coverage";
 import { clearCharacterPsdHairPixels, separateCharacterPsdHair, withoutCharacterPsdHair } from "./character-shaper-psd-hair";
 import { validateCharacterPsdPasses, CHARACTER_PSD_MAX_OUTPUT_BYTES } from "./character-shaper-psd-worker-protocol";
 
@@ -15,8 +15,14 @@ export interface CharacterSemanticSkip {
 }
 export interface BuildCharacterSemanticPsdOptions {
   readonly title: string;
+  /** Give the hair its own group: its lines, its shading and its flat colour. */
   readonly createHairLayer?: boolean;
-  readonly extractLuminanceOutline?: boolean;
+  /**
+   * The outer and inner line passes were extracted from the flat colours (the model draws no toon
+   * outline), so the viewport never showed them. They are kept as hidden references, which keeps
+   * the default layer stack equal to the preview and to the merged image.
+   */
+  readonly extractedLines?: boolean;
 }
 export interface CharacterSemanticPsdResult {
   readonly blob: Blob;
@@ -56,15 +62,21 @@ export const CHARACTER_PSD_GROUP_NAMES = Object.freeze({
   shadow: "음영",
   highlight: "하이라이트",
   paint: "표면 드로잉",
-  line: "주선",
+  line: "선화",
+  hair: "머리카락",
 });
 
 /** The colourist keeps adding layers into these groups, so the first child names the pixels. */
-const CHARACTER_PSD_CHILD_NAMES = Object.freeze({
+export const CHARACTER_PSD_CHILD_NAMES = Object.freeze({
   shadow: "어두운 면",
   highlight: "밝은 면",
   paint: "브러시 획",
-  line: "윤곽선",
+  lineOuter: "외곽선",
+  lineInner: "내부선",
+  lineInk: "3D 펜선",
+  hairLine: "머리 선",
+  hairShadow: "머리 음영",
+  hairBase: "머리 밑색",
   flatsWhole: "밑색 (전체)",
 });
 
@@ -126,6 +138,16 @@ function collectLayerNames(layers: readonly Layer[]): string[] {
   return names;
 }
 
+/**
+ * `ag-psd` writes `children[0]` as the bottom layer: it becomes the first layer record, the one
+ * Photoshop may treat as a background (`writePsd` passes `index === 0` as the background flag), and
+ * psd-tools' compositor and ImageMagick both draw it first. ag-psd's README_PSD says the opposite,
+ * so the layers here are built in panel order, top first, and flipped once just before writing.
+ */
+function stackOrder(layers: readonly Layer[]): Layer[] {
+  return layers.map((layer) => layer.children ? { ...layer, children: stackOrder(layer.children) } : layer).reverse();
+}
+
 function firstVisibleRaster(layers: readonly Layer[]): Layer["imageData"] {
   for (const layer of layers) {
     if (layer.hidden) continue;
@@ -137,14 +159,16 @@ function firstVisibleRaster(layers: readonly Layer[]): Layer["imageData"] {
 
 /**
  * Assemble the passes into one PSD in the order a colourist expects to find them:
- * Hidden extraction references → isolated character (highlight → shadow → flats) → hidden Beauty.
- * Colour layers are opaque within their owned regions; a parent raster mask applies Beauty alpha
- * once. Normal isolated groups and byte/sRGB Multiply/Screen follow W3C Compositing Level 1.
+ * line art (3D pen → inner lines → outer contour) → hidden extraction references → isolated
+ * character (hair → highlight → shadow → flats) → hidden Beauty. The colour passes are captured
+ * without any line draw, so the line layers sit on top of clean flats and can be switched off or
+ * recoloured on their own. Colour layers are opaque within their owned regions; a parent raster
+ * mask applies the clean silhouette (flat alpha) once. Normal isolated groups and byte/sRGB Multiply/Screen follow W3C Compositing Level 1.
  * https://www.w3.org/TR/compositing-1/ — sections 6, 8 and 10.
  *
- * `ag-psd` writes `children[0]` as the topmost layer, so this array is already in panel order — no
- * reversal. Passes that never arrived, and masks that came back empty, are added to the receipt's
- * `skipped` list instead of becoming blank layers.
+ * The layers are listed in panel order (top first) and written bottom first (`stackOrder`); the
+ * receipt keeps panel order. Passes that never arrived, and masks that came back empty, are added to
+ * the receipt's `skipped` list instead of becoming blank layers.
  */
 export function buildCharacterSemanticPsd(
   passes: readonly CharacterSemanticPass[],
@@ -183,21 +207,31 @@ export function buildCharacterSemanticPsd(
     semanticMasks.push({ id: mask, rgba: pass.rgba });
   }
 
-  const coverage = base
-    ? partitionCharacterPsdCoverage(base.rgba, (beauty ?? base).rgba, semanticMasks.map((mask) => mask.rgba)) : null;
-  const line = byId.get("line");
+  const extracted = options.extractedLines === true;
+  const lineOuter = byId.get("line-outer");
+  const lineInner = byId.get("line-inner");
+  const lineInk = byId.get("line-ink");
+  // The flat pass is captured without line draws, so its alpha is the clean silhouette the colour
+  // layers own; the outer contour lies outside it on its own layer. Where the contour shares an
+  // anti-aliased edge pixel with the body, the colour is trapped under it so the stack still
+  // composites to the preview there.
+  const appearance = flat && lineOuter && !extracted
+    ? trapCharacterPsdCoverageUnderLine(flat.rgba, lineOuter.rgba, beauty?.rgba) : base?.rgba;
+  const coverage = base && appearance
+    ? partitionCharacterPsdCoverage(base.rgba, appearance, semanticMasks.map((mask) => mask.rgba)) : null;
   const shadow = byId.get("shadow");
   const highlight = byId.get("highlight");
   const hairIndex = semanticMasks.findIndex((mask) => mask.id === "mask-hair");
   const ownedHair = coverage?.parts[hairIndex];
+  // Only an inner line over fully covered colour moves into the hair group. At a translucent edge
+  // the hair group's silhouette mask would clip the line a second time, so it stays in the line art.
+  const hairLines = lineInner && flat && !extracted ? linesOverOpaqueColour(lineInner.rgba, flat.rgba) : undefined;
   const requestedHair = options.createHairLayer && flat && ownedHair
     ? separateCharacterPsdHair({ flat: flat.rgba, ownedHair, shadow: shadow?.rgba, highlight: highlight?.rgba,
-      line: line ? (options.extractLuminanceOutline ? extractShaperPsdOutlineAlpha(line.rgba) : line.rgba) : undefined }) : null;
+      line: hairLines }) : null;
   const hair = requestedHair && requestedHair.pixels > 0 ? requestedHair : null;
-  if (options.createHairLayer && !hair) note("mask-hair", "헤어 분리에 필요한 실제 밑색·보이는 헤어 픽셀이 없어 헤어 그룹을 만들지 않았어요.");
-  if (hair && !shadow) note("shadow", "독립된 음영 패스가 없어 Hair Shadow를 만들지 않았어요.");
-  if (hair && !line) note("line", "추출할 선화 패스가 없어 Hair Line을 만들지 않았어요.");
-  if (hair && line) note("line", "Hair Line은 밑색에 이미 포함된 경계를 추출한 참고 레이어이므로 중복 합성을 막기 위해 기본 숨김으로 저장해요.");
+  if (options.createHairLayer && !hair) note("mask-hair", "머리카락을 나눌 밑색이나 화면에 보이는 머리카락 픽셀이 없어 머리카락 그룹을 만들지 않았어요.");
+  if (hair && !shadow) note("shadow", "따로 뽑은 음영 패스가 없어 머리 음영을 만들지 않았어요.");
   const bodyPixels = (rgba: Uint8ClampedArray) => hair ? withoutCharacterPsdHair(rgba, hair.ownership) : rgba;
   if (hair && coverage) {
     for (const part of coverage.parts) clearCharacterPsdHairPixels(part, hair.ownership);
@@ -219,10 +253,19 @@ export function buildCharacterSemanticPsd(
   const extractedGroup = (name: string, child: Layer): Layer => ({
     ...group(base ? `${name} (추출 참고 · 기본 숨김)` : name, "normal", [child]), hidden: Boolean(base),
   });
-  if (line) {
-    const lineRgba = options.extractLuminanceOutline ? extractShaperPsdOutlineAlpha(line.rgba) : line.rgba;
-    children.push(extractedGroup(CHARACTER_PSD_GROUP_NAMES.line,
-      rasterLayer(CHARACTER_PSD_CHILD_NAMES.line, width, height, lineRgba)));
+  const lineChildren: Layer[] = [];
+  if (lineInk) lineChildren.push(rasterLayer(CHARACTER_PSD_CHILD_NAMES.lineInk, width, height, lineInk.rgba));
+  // An inner line that moved into the hair group leaves the line art, so the two copies never stack.
+  const innerPixels = lineInner ? hair && hairLines ? withoutMovedLines(lineInner.rgba, hairLines, hair.ownership) : lineInner.rgba : null;
+  const extractedFlag = extracted ? { hidden: true } : {};
+  if (innerPixels && !isEmptyPass(innerPixels)) {
+    lineChildren.push(rasterLayer(CHARACTER_PSD_CHILD_NAMES.lineInner, width, height, innerPixels, extractedFlag));
+  }
+  if (lineOuter) lineChildren.push(rasterLayer(CHARACTER_PSD_CHILD_NAMES.lineOuter, width, height, lineOuter.rgba, extractedFlag));
+  if (lineChildren.length > 0) children.push(group(CHARACTER_PSD_GROUP_NAMES.line, "normal", lineChildren));
+  if (extracted && (lineOuter || lineInner)) {
+    note(lineOuter ? "line-outer" : "line-inner",
+      "툰 외곽선이 없는 모델이라 밑색의 경계에서 선을 뽑았어요. 미리보기와 똑같이 보이도록 외곽선과 내부선은 기본으로 숨겨 두었어요.");
   }
   const paint = byId.get("surface-paint");
   if (paint) {
@@ -230,15 +273,13 @@ export function buildCharacterSemanticPsd(
       rasterLayer(CHARACTER_PSD_CHILD_NAMES.paint, width, height, paint.rgba)));
   }
   if (hair) {
-    colourGroups.push(
-      buildShaperHairThreeLayerGroup({
-        width,
-        height,
-        hairBaseRgba: hair.base,
-        shadowRgba: hair.shadow && !isEmptyPass(hair.shadow) ? hair.shadow : undefined,
-        lineRgba: hair.line && !isEmptyPass(hair.line) ? hair.line : undefined,
-      }),
-    );
+    colourGroups.push(buildCharacterHairGroup({
+      width,
+      height,
+      base: hair.base,
+      shadow: hair.shadow && !isEmptyPass(hair.shadow) ? hair.shadow : undefined,
+      line: hair.line && !isEmptyPass(hair.line) ? hair.line : undefined,
+    }));
   }
   if (highlight) {
     colourGroups.push(group(CHARACTER_PSD_GROUP_NAMES.highlight, "screen", [
@@ -271,7 +312,7 @@ export function buildCharacterSemanticPsd(
   const psd: Psd = {
     width,
     height,
-    children,
+    children: stackOrder(children),
     // ag-psd does not composite layers and otherwise writes an opaque black merged image.
     // Store the captured appearance as the preview. Independent layer-composition tests verify
     // the default colour stack in byte/sRGB space; Photoshop/CSP colour preferences are separate.
@@ -308,40 +349,39 @@ export function buildCharacterSemanticPsd(
   };
 }
 
-/**
- * SHAPER `PsdWriter::ExtractOutline` (`0x060002ac`) 내재화:
- * R 채널 휘도를 반전(`a = 1 - r`)하여 순수 잉크 알파 채널로 변환한다.
- */
-export function extractShaperPsdOutlineAlpha(
-  rgba: Uint8ClampedArray,
-  inkRgb: readonly [number, number, number] = [0, 0, 0],
-): Uint8ClampedArray {
-  const out = new Uint8ClampedArray(rgba.length);
-  for (let i = 0; i + 3 < rgba.length; i += 4) {
-    const rNorm = rgba[i]! / 255;
-    const srcAlpha = rgba[i + 3]! / 255;
-    out[i] = inkRgb[0];
-    out[i + 1] = inkRgb[1];
-    out[i + 2] = inkRgb[2];
-    out[i + 3] = Math.round(Math.max(0, Math.min(1, (1 - rNorm) * srcAlpha)) * 255);
+/** The line's pixels over fully covered colour; translucent and empty pixels are left out. */
+function linesOverOpaqueColour(line: Uint8ClampedArray, flat: Uint8ClampedArray): Uint8ClampedArray {
+  const result = new Uint8ClampedArray(line.length);
+  for (let i = 0; i < line.length; i += 4) {
+    if (flat[i + 3] === 255) result.set(line.subarray(i, i + 4), i);
   }
-  return out;
+  return result;
+}
+
+/** The line without the pixels another group took over (`moved` is non-empty there). */
+function withoutMovedLines(line: Uint8ClampedArray, moved: Uint8ClampedArray, ownership: Uint8Array): Uint8ClampedArray {
+  const result = new Uint8ClampedArray(line);
+  for (let pixel = 0; pixel < ownership.length; pixel += 1) {
+    if (ownership[pixel] && moved[pixel * 4 + 3] > 0) result.fill(0, pixel * 4, pixel * 4 + 4);
+  }
+  return result;
 }
 
 /**
- * SHAPER `PsdWriter::WritePSD` (`0x060002aa`) `createHairLayer` 3-레이어 그룹(`Hair Base` / `Hair Shadow` Multiply / `Hair Line`) 생성기.
+ * The hair's own group: its flat colour at the bottom, its shading multiplied and its inner lines
+ * on top, both clipped to the flat colour so they never spill past the hair.
  */
-export function buildShaperHairThreeLayerGroup(input: {
+export function buildCharacterHairGroup(input: {
   readonly width: number;
   readonly height: number;
-  readonly hairBaseRgba: Uint8ClampedArray;
-  readonly shadowRgba?: Uint8ClampedArray;
-  readonly lineRgba?: Uint8ClampedArray;
+  readonly base: Uint8ClampedArray;
+  readonly shadow?: Uint8ClampedArray;
+  readonly line?: Uint8ClampedArray;
 }): Layer {
-  const { width, height, hairBaseRgba, shadowRgba, lineRgba } = input;
-  return group("헤어 (SHAPER 3-Layer)", "normal", [
-    ...(lineRgba ? [rasterLayer("Hair Line", width, height, lineRgba, { blendMode: "normal", clipping: true, hidden: true })] : []),
-    ...(shadowRgba ? [rasterLayer("Hair Shadow", width, height, shadowRgba, { blendMode: "multiply", clipping: true })] : []),
-    rasterLayer("Hair Base", width, height, hairBaseRgba, { blendMode: "normal" }),
+  const { width, height, base, shadow, line } = input;
+  return group(CHARACTER_PSD_GROUP_NAMES.hair, "normal", [
+    ...(line ? [rasterLayer(CHARACTER_PSD_CHILD_NAMES.hairLine, width, height, line, { clipping: true })] : []),
+    ...(shadow ? [rasterLayer(CHARACTER_PSD_CHILD_NAMES.hairShadow, width, height, shadow, { blendMode: "multiply", clipping: true })] : []),
+    rasterLayer(CHARACTER_PSD_CHILD_NAMES.hairBase, width, height, base),
   ]);
 }

@@ -190,7 +190,7 @@ describe("semantic PSD cooperative product routing", () => {
     expect(observations.filter((entry) => entry.map !== null && entry.shade === "ffffff")).toHaveLength(2);
     expect(observations.some((entry) => !entry.visible[0] && entry.visible[1])).toBe(true);
     expect(result.passes.map((pass) => pass.id)).toEqual(expect.arrayContaining(["beauty", "flat", "surface-paint", "mask-face", "mask-hair"]));
-    expect(progress.some((event) => event.phase === "derive" && event.pass === "line")).toBe(true);
+    expect(progress.some((event) => event.phase === "derive" && event.pass === "line-outer")).toBe(true);
     expect(fixture.snapshot()).toEqual(before);
   });
 

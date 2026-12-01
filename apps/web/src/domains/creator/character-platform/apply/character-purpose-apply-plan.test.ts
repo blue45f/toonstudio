@@ -6,14 +6,15 @@ describe("character purpose-based apply planner", () => {
   it("chooses a useful bundle without requiring users to know pass names", () => {
     const plan = planCharacterPurposeApply({
       purpose: "line-and-color",
-      availablePasses: ["flat", "line", "shadow", "mask-face"],
+      availablePasses: ["flat", "line-outer", "shadow", "mask-face"],
       replaceLinkedGroup: false,
     });
     expect(plan.ready).toBe(true);
     expect(plan.atomic).toBe(true);
     expect(plan.passes.filter((pass) => pass.status === "planned").map((pass) => pass.pass)).toEqual([
-      "flat", "line", "shadow", "mask-face",
+      "flat", "line-outer", "shadow", "mask-face",
     ]);
+    expect(plan.passes.find((pass) => pass.pass === "line-inner")?.status).toBe("skipped");
     expect(plan.passes.find((pass) => pass.pass === "highlight")?.status).toBe("skipped");
   });
 

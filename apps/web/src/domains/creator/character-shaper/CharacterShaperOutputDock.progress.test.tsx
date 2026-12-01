@@ -91,8 +91,10 @@ describe("CharacterShaperOutputDock cooperative progress", () => {
     act(() => state.input.onProgress?.({ pass: "flat", phase: "render", completed: 1, total: 4 }));
     expect(screen.getByRole("status").textContent).toContain("PSD 밑색 렌더링 중 · 25%");
     expect(screen.getByRole("status").parentElement?.className).toContain("absolute");
-    act(() => state.input.onProgress?.({ pass: "line", phase: "derive", completed: 12, total: 16 }));
-    expect(screen.getByRole("status").textContent).toContain("PSD 주선 계산 중 · 75%");
+    act(() => state.input.onProgress?.({ pass: "line-outer", phase: "derive", completed: 12, total: 16 }));
+    expect(screen.getByRole("status").textContent).toContain("PSD 외곽선 계산 중 · 75%");
+    act(() => state.input.onProgress?.({ pass: "line-ink", phase: "render", completed: 1, total: 2 }));
+    expect(screen.getByRole("status").textContent).toContain("PSD 3D 펜선 렌더링 중 · 50%");
     act(() => state.input.onProgress?.({ pass: "mask-eyes", phase: "render", completed: 2, total: 2 }));
     expect(screen.getByRole("status").textContent).toContain("눈 마스크 렌더링 중 · 100%");
     act(() => state.input.onCaptured?.());
@@ -113,7 +115,7 @@ describe("CharacterShaperOutputDock cooperative progress", () => {
     const before = screen.getByRole("status").textContent;
     fireEvent.click(screen.getByRole("button", { name: "내보내기 취소" }));
     expect(state.input.signal?.aborted).toBe(true);
-    act(() => state.input.onProgress?.({ pass: "line", phase: "derive", completed: 1, total: 1 }));
+    act(() => state.input.onProgress?.({ pass: "line-inner", phase: "derive", completed: 1, total: 1 }));
     expect(screen.getByRole("status").textContent).toBe(before);
     await rejectCancelled(state);
     expect(screen.getByRole("status").textContent).toContain("내보내기를 취소했어요.");

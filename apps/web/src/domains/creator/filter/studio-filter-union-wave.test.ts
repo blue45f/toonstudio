@@ -283,6 +283,34 @@ describe("studio filter union wave", () => {
     expect(viaPipeline.data).toEqual(direct.data);
   });
 
+  it("passes the polar direction and nearest sampling through the render attrs (smart filter settings)", () => {
+    const konva: KonvaLike = { Filters: {} };
+    registerStudioKonvaFilters(konva);
+    const base = defaultEffect("polar-coordinates")!;
+    const render = (effect: typeof base) => {
+      const built = buildImageFilters({ filterUnionWave: effect }, konva);
+      const image = patternedImage(37, 29);
+      applyImageFilters(image, built.filters, built.attrs);
+      return { attrs: built.attrs, data: image.data };
+    };
+    const direct = (effect: typeof base) => {
+      const image = patternedImage(37, 29);
+      applyStudioFilterUnionWave(image, effect);
+      return image.data;
+    };
+    for (const effect of [
+      { ...base, mode: "polar-to-rectangular" as const },
+      { ...base, interpolation: "nearest" as const },
+      { ...base, mode: "polar-to-rectangular" as const, interpolation: "nearest" as const },
+    ]) {
+      const rendered = render(effect);
+      expect(rendered.attrs).toMatchObject({ filterUnionMode: effect.mode, filterUnionInterpolation: effect.interpolation });
+      expect(rendered.data).toEqual(direct(effect));
+      expect(rendered.data).not.toEqual(direct(base));
+    }
+    expect(render(base).attrs).toMatchObject({ filterUnionMode: "rectangular-to-polar", filterUnionInterpolation: "bilinear" });
+  });
+
   it("round-trips persisted fields through dialog reopen, preview patch, and reset defaults", () => {
     for (const kind of STUDIO_FILTER_UNION_WAVE_KINDS) {
       const firstPatch = studioFilterPackValuesToPatch(kind, {});

@@ -60,8 +60,8 @@ function manifest() {
       }],
     },
     exports: {
-      supportedPasses: ["beauty", "flat", "line"],
-      psdLayerMap: { beauty: "미리보기", flat: "밑색", line: "주선" },
+      supportedPasses: ["beauty", "flat", "line-outer", "line-inner"],
+      psdLayerMap: { beauty: "미리보기", flat: "밑색", "line-outer": "외곽선", "line-inner": "내부선" },
     },
     quality: {
       reportFile: "quality-report.json",

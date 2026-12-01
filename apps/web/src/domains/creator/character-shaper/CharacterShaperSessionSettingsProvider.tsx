@@ -24,7 +24,7 @@ export function CharacterShaperSessionSettingsProvider({ children, gazeAvailable
   readonly gazeAvailable?: boolean;
   readonly locked?: boolean;
 }) {
-  const [psdOptions, setPsdOptions] = useState<CharacterShaperPsdOptions>({ createHairLayer: true, extractLuminanceOutline: true });
+  const [psdOptions, setPsdOptions] = useState<CharacterShaperPsdOptions>({ createHairLayer: true });
   const [exportEdge, setExportEdge] = useState<CharacterExportEdge>(2048);
   const [framing, setFraming] = useState(DEFAULT_CHARACTER_OUTPUT_FRAMING);
   const [cameraStyle, setCameraStyle] = useState<ShaperCameraControlStyle>("unity");

@@ -246,4 +246,30 @@ describe("advanced brush material controls", () => {
     const withSat = onSettingsChange.mock.calls.at(-1)?.[0];
     expect(withSat.colorDynamics.saturationJitter).toBe(0.35);
   });
+
+  it("splits value jitter into lightness and darkness ranges (Procreate Color dynamics)", () => {
+    const settings = normalizeStudioBrushDynamicsSettings({
+      ...studioBrushDynamicsPresetSettings("ink-particle"),
+      colorDynamics: { valueJitter: 0.2 },
+    });
+    const onSettingsChange = vi.fn();
+    const view = render(
+      <StudioBrushColorDynamicsControls settings={settings} onSettingsChange={onSettingsChange} />
+    );
+    // 예전 명도 지터 0.2 는 밝게·어둡게 20% 씩이다.
+    expect((screen.getByLabelText("밝게 지터 (Lightness)") as HTMLInputElement).value).toBe("0.2");
+    expect((screen.getByLabelText("어둡게 지터 (Darkness)") as HTMLInputElement).value).toBe("0.2");
+
+    fireEvent.change(screen.getByLabelText("어둡게 지터 (Darkness)"), { target: { value: "0" } });
+    const lighterOnly = onSettingsChange.mock.calls.at(-1)?.[0];
+    expect(lighterOnly.colorDynamics.valueJitter).toBeCloseTo(0.1, 9);
+    expect(lighterOnly.colorDynamics.valueJitterBalance).toBe(1);
+
+    view.rerender(<StudioBrushColorDynamicsControls settings={lighterOnly} onSettingsChange={onSettingsChange} />);
+    expect((screen.getByLabelText("밝게 지터 (Lightness)") as HTMLInputElement).value).toBe("0.2");
+    fireEvent.change(screen.getByLabelText("어둡게 지터 (Darkness)"), { target: { value: "0.2" } });
+    const symmetric = onSettingsChange.mock.calls.at(-1)?.[0];
+    expect(symmetric.colorDynamics.valueJitter).toBeCloseTo(0.2, 9);
+    expect(symmetric.colorDynamics).not.toHaveProperty("valueJitterBalance");
+  });
 });

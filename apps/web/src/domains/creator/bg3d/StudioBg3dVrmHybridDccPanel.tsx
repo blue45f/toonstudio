@@ -43,6 +43,7 @@ import {
 } from "../scene-3d/studio-external-3d-intake";
 import { GEN3D_MCP_GENERATED_MODELS } from "../scene-3d/studio-gen3d-ecosystem-engine";
 import { getStudioBg3dTripoGlbCalibration } from "./studio-bg3d-rea-webtoon-background-engine";
+import { BG3D_HYBRID_DCC_CHARACTER_PASSES } from "./studio-bg3d-hybrid-dcc-character-passes";
 import {
   StudioScene3dDocumentCommandError,
   createStudioScene3dTransformOperation,
@@ -176,21 +177,7 @@ export function StudioBg3dVrmHybridDccPanel({
   const characterPlatformDiag = useMemo(() => {
     const applyPlan = planCharacterPurposeApply({
       purpose: applyPurpose,
-      availablePasses: [
-        "beauty",
-        "flat",
-        "line",
-        "shadow",
-        "highlight",
-        "mask-face",
-        "mask-hair",
-        "mask-top",
-        "mask-bottom",
-        "depth",
-        "normal",
-        "part-id",
-        "surface-paint",
-      ],
+      availablePasses: BG3D_HYBRID_DCC_CHARACTER_PASSES,
       replaceLinkedGroup: true,
     });
 

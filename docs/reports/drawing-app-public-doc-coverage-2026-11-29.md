@@ -65,8 +65,21 @@ Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
 | 회전 대칭 갈래 수 2~32(홀수 포함) | MediBang 강좌(회전 대칭 펜의 "수", 꽃잎 5갈래) | 대칭 갈래 수 선택지 2·3·4·5·6·8·10·12·16·24·32(같은 PR) |
 | 사각 모자이크 큰 칸 2~256·회전(순위 23) | MediBang 설명서, ibisPaint 강좌 | `pixelate.square`([blue45f/toonstudio#3035](https://github.com/blue45f/toonstudio/pull/3035)) |
 | 렌즈 흐림 빛 강조·조리개(순위 20) | MediBang 설명서, ibisPaint 강좌 | `blur.lens-bokeh`(같은 PR) |
-| 결정화(칸 크기·무작위도·타일링, 순위 82 일부) | CSP 사용 설명서(Filters › Crystallize), Photopea 4.2 안내 | `pixelate.crystallize`(이 줄을 더한 PR) |
+| 결정화(칸 크기·무작위도·타일링, 순위 82 일부) | CSP 사용 설명서(Filters › Crystallize), Photopea 4.2 안내 | `pixelate.crystallize`([blue45f/toonstudio#3036](https://github.com/blue45f/toonstudio/pull/3036)) |
 | 획 시작 무작위 회전, 획마다 한 번 정하는 입력(순위 76 일부) | Procreate 핸드북(Shape › Randomized), Krita 설명서(Sensors › Fuzzy Stroke) | 브러시 동역학 입력원 `stroke-random`("획 무작위", 각도에 켜면 −180~180°)(같은 PR) |
+| 전통 문양 일곱 가지(순위 58) | MediBang 안내(和柄フィルター: 이름·크기·각도·밀도·투명 바탕·색 바꾸기·무작위 색) | `render.traditional-pattern`([blue45f/toonstudio#3037](https://github.com/blue45f/toonstudio/pull/3037)) |
+| 극좌표 역변환(극 → 직교)·최근접 보간이 스마트 필터에서 실제로 그려짐(순위 63 일부) | CSP 사용 설명서, ibisPaint 강좌 | 렌더 속성 누락 수정(같은 PR) |
+| 단일 브러시 `.brush` 가져오기(순위 30 일부) | Procreate 핸드북(브러시 가져오기·공유) | 브러시 파일 선택기·형식 감지에 `.brush` 추가, 기존 `.brushset` 해석기가 루트 `Brush.archive` 를 읽음(같은 PR). `.brushlibrary` 는 아직 없음 |
+| 톤 지우기·회색으로(순위 80) | CSP 사용 설명서(Smart Tools › Remove tones) | `noise.remove-tones`([blue45f/toonstudio#3038](https://github.com/blue45f/toonstudio/pull/3038)) |
+| 색 지터 밝게·어둡게 분리(순위 67 일부) | Procreate 핸드북(Brush Studio › Color dynamics) | 색 동역학 `valueJitterBalance`, 브러시 설정의 밝게·어둡게 지터 슬라이더(같은 PR) |
+| 움직임·방사·회전 흐림의 방향·거리·옮기는 중심(순위 17 일부) | CSP 사용 설명서(Filters › Blur), Procreate 핸드북(Perspective Blur) | 필터 갤러리 `blur.motion`·`blur.radial`·`blur.spin`([blue45f/toonstudio#3040](https://github.com/blue45f/toonstudio/pull/3040)). 중심은 캔버스 위 끌기 대신 % 슬라이더 |
+| 커스텀 노이즈의 두 색·지속성·컷오프·감마·오프셋·늘이기·각도·포스터화(순위 83 일부) | MediBang 설명서(Custom Noise) | 필터 갤러리 `render.two-tone-noise`([blue45f/toonstudio#3042](https://github.com/blue45f/toonstudio/pull/3042)). 프리셋·공유 코드는 없음 |
+| 망점 톤 생성: 선수·농도·각도·위치, 원·사각·마름모·타원·선·십자·X·별·모래, 원본 명암·고정·그라데이션 농도, 풀컬러(순위 13 일부) | CSP 사용 설명서(Screentones), ibisPaint 강좌(Screen Tone) | 필터 갤러리 `sketch.screentone`(같은 PR) |
+| 사진·그림 → 만화 원고(선 + 명도 구간 톤, 순위 14 일부) | CSP 사용 설명서(Convert to lines and tones) | 필터 갤러리 `sketch.lines-and-tones`(같은 PR). 아티스틱(색면) 변환·3D 캡처 입력은 없음 |
+| 사진 → 애니메이션 배경(색면 + 선, 색만·선만, 순위 14 일부) | CSP 사용 설명서(Filters › Artistic) | 필터 갤러리 `artistic.color-and-lines`([blue45f/toonstudio#3043](https://github.com/blue45f/toonstudio/pull/3043)) |
+| 수채 젖은 가장자리 필터(폭·세기, 순위 41 일부) | ibisPaint 강좌(Wet Edge) | 필터 갤러리 `artistic.wet-edge`(같은 PR). 레이어 효과·브러시와 공유하는 커널은 아님 |
+| 선화 추출 3점 레벨(어두운·중간·밝은 점, 종이 → 투명, 순위 12 일부) | MediBang 설명서(Line Extraction) | 필터 갤러리 `sketch.line-levels`(같은 PR) |
+| 수미나가시(먹·물 동심 고리, 부채질 흐름·소용돌이·빗질 한 방향/오가기, 원본 그림 흘리기, 순위 99 일부) | Lu·Jaffer 외 "Mathematical Marbling"(IEEE CG&A 2012), Jaffer 공개 노트(Dropping Paint·Mathematics·Serpentine) | 필터 갤러리 `render.suminagashi`(이 줄을 더한 PR). 3D NPR 수채·사진 자동 수채(기존 `watercolor` 엔진)·무지개 자동 스플랫은 그대로 |
 
 2026-11-30 main 에는 다른 작업(커밋 `b82d0862a`, "기존 드로잉 엔진을 원고 편집과 브러시 설정에 연결")이 아래 4절의 1·4·5·6·10·12위에
 해당하는 기능을 연결했다: 올가미 지우개(`fill/studio-lasso-eraser.ts`), 틈 메우기 펜과 작은 영역 선택(`selection/studio-gap-repair-pen.ts`·
@@ -94,9 +107,10 @@ Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
 | 9 | 래스터 그라데이션 도구 | ibisPaint | M | 도형·배경 전용 엔진 |
 | 10 | 그라데이션 맵 편집기·사용자 라이브러리 | Procreate·MediBang | M | 다른 작업이 사용자 라이브러리 연결(3절) |
 | 11 | 팁·그레인 만들기 + 무이음 자동 반복 | 네 앱 | M | 등록기 엔진만 |
-| 12 | 선화 추출 통합 대화상자 | CSP·MediBang | M | 다른 작업이 원고 선화 추출 대화상자 연결(3절) |
-| 13 | 망점(톤) 체계 확장 | 네 앱 | M | 5모양·16타일 |
-| 17 | 블러 중심·방향·거리 확장 | 네 앱 | M | 중심 고정 |
+| 12 | 선화 추출 통합 대화상자 | CSP·MediBang | M | 다른 작업이 원고 선화 추출 대화상자 연결(3절). 필터 갤러리 선화 추출(레벨, 3점 레벨·종이 → 투명) |
+| 13 | 망점(톤) 체계 확장 | 네 앱 | M | 필터 갤러리 망점 톤(선수·농도·각도·위치·9모양·풀컬러, 3절). 톤 레이어 대화상자·명도 구간 분리·망점 브러시는 아직 |
+| 14 | 사진·3D → 웹툰 배경 변환(만화 선+톤 / 아티스틱 색면+선) | CSP·ibisPaint | M | 필터 갤러리 선화·톤 변환·색·선 아티스틱(3절). 3D 캡처 입력·선/톤 레이어 나누기·변환 프리셋은 아직 |
+| 17 | 블러 중심·방향·거리 확장 | 네 앱 | M | 필터 갤러리에 움직임·방사·회전 흐림(중심·방향·거리, 3절). 스마트 필터의 회전·줌 블러는 아직 화면 중심 고정 |
 
 ## 5. 근거 경계와 확인할 것
 
