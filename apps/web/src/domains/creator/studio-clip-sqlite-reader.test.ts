@@ -56,7 +56,7 @@ function createFakeLoader(calls: FakeDatabaseCalls, tables: Record<string, { sql
       for (const alias of aliases) row[alias] = alias === "c0" ? "hello" : 7;
       return [row];
     },
-    checkRc(resultCode: number): typeof database {
+    checkRc(resultCode: number): unknown {
       if (resultCode !== 0) throw new Error(`rc ${resultCode}`);
       return database;
     },
