@@ -23,6 +23,7 @@ import {
   type ExclusiveCapabilityDomainId,
 } from "./exclusive-capabilities-data";
 
+import { OrgScale3dEcosystemSection } from "@/domains/marketing/public/org-scale-3d-ecosystem";
 import { PageShell } from "@/shared/components/layout/PageShell";
 import { useI18n } from "@/shared/lib/i18n";
 import { wrapSvgText } from "@/shared/lib/svg-text-wrap";
@@ -415,6 +416,8 @@ export function ExclusiveCapabilitiesPage(
             ))}
           </div>
         )}
+
+        <OrgScale3dEcosystemSection locale={locale} />
 
         <nav aria-label={copy.navTitle} className="eb-shell flex flex-wrap items-center justify-between gap-3 rounded-2xl p-5">
           <div className="flex items-center gap-2 text-sm font-bold eb-ink">

@@ -1,0 +1,207 @@
+/*
+ * 4단계 조직 규모별 3D 에셋·세계관 공유 생태계 & 멀티-툴 3D 파이프라인 스타일.
+ *
+ * Calm Atelier 디자인 토큰:
+ * - Alabaster (#FAF8F3) -> Warm Linen (#F3F0E8) -> Pure Card (#FFFFFF)
+ * - Soft Forest Border rgba(34, 62, 48, 0.12) & Botanical Forest (#1F4435)
+ * - 다크 테마, 고대비(prefers-contrast / forced-colors), 인쇄, 모션 축소 대응
+ */
+
+.ose-root {
+  --ose-canvas: #FAF8F3;
+  --ose-linen: #F3F0E8;
+  --ose-card: #FFFFFF;
+  --ose-border: rgba(34, 62, 48, 0.12);
+  --ose-border-strong: rgba(34, 62, 48, 0.28);
+  --ose-forest: #1F4435;
+  --ose-forest-soft: rgba(31, 68, 53, 0.10);
+  --ose-on-forest: #FFFFFF;
+  --ose-ink: #1C2923;
+  --ose-ink-muted: #4A5A52;
+  --ose-ink-subtle: #5C6D64;
+  --ose-amber: #8A5A00;
+  --ose-amber-soft: rgba(138, 90, 0, 0.12);
+  --ose-shadow: 0 2px 10px rgba(28, 41, 35, 0.04);
+
+  word-break: keep-all;
+  font-variant-numeric: tabular-nums;
+  color: var(--ose-ink);
+}
+
+:root[data-theme="dark"] .ose-root,
+:root[data-design-theme="starlight"] .ose-root,
+:root[data-design-theme="midnight"] .ose-root {
+  --ose-canvas: var(--color-canvas);
+  --ose-linen: var(--color-panel);
+  --ose-card: var(--color-card);
+  --ose-border: var(--color-line);
+  --ose-border-strong: var(--color-line-strong);
+  --ose-forest: var(--color-good);
+  --ose-forest-soft: color-mix(in oklch, var(--color-good) 16%, var(--color-card));
+  --ose-on-forest: var(--color-canvas);
+  --ose-ink: var(--color-fg);
+  --ose-ink-muted: var(--color-fg-2);
+  --ose-ink-subtle: var(--color-fg-3);
+  --ose-amber: var(--color-warn);
+  --ose-amber-soft: color-mix(in oklch, var(--color-warn) 15%, var(--color-card));
+  --ose-shadow: none;
+}
+
+.ose-shell {
+  background-color: var(--ose-canvas);
+  border: 1px solid var(--ose-border);
+  box-shadow: var(--ose-shadow);
+}
+
+.ose-linen {
+  background-color: var(--ose-linen);
+  border: 1px solid var(--ose-border);
+}
+
+.ose-card {
+  background-color: var(--ose-card);
+  border: 1px solid var(--ose-border);
+  box-shadow: var(--ose-shadow);
+}
+
+.ose-card-featured {
+  background-color: var(--ose-card);
+  border: 1px solid var(--ose-forest);
+  box-shadow: var(--ose-shadow);
+}
+
+.ose-eyebrow {
+  color: var(--ose-forest);
+}
+
+.ose-ink {
+  color: var(--ose-ink);
+}
+
+.ose-muted {
+  color: var(--ose-ink-muted);
+}
+
+.ose-subtle {
+  color: var(--ose-ink-subtle);
+}
+
+.ose-divider {
+  border-color: var(--ose-border);
+}
+
+.ose-interactive {
+  transition:
+    background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ose-interactive:focus-visible {
+  outline: 2px solid var(--ose-forest);
+  outline-offset: 2px;
+}
+
+.ose-tab {
+  background-color: var(--ose-card);
+  border: 1px solid var(--ose-border);
+  color: var(--ose-ink-muted);
+}
+
+.ose-tab:hover {
+  border-color: var(--ose-border-strong);
+  color: var(--ose-ink);
+}
+
+.ose-tab-active {
+  background-color: var(--ose-forest);
+  border: 1px solid var(--ose-forest);
+  color: var(--ose-on-forest);
+}
+
+.ose-tab-active:hover {
+  color: var(--ose-on-forest);
+}
+
+.ose-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 9999px;
+  border: 1px solid var(--ose-border);
+  padding: 0.2rem 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.ose-badge-current {
+  background-color: var(--ose-forest-soft);
+  border-color: var(--ose-forest);
+  color: var(--ose-forest);
+}
+
+.ose-badge-roadmap {
+  background-color: var(--ose-amber-soft);
+  border-color: var(--ose-amber);
+  color: var(--ose-amber);
+}
+
+.ose-badge-match {
+  background-color: var(--ose-forest);
+  border-color: var(--ose-forest);
+  color: var(--ose-on-forest);
+}
+
+.ose-svg-frame {
+  background-color: var(--ose-card);
+  border: 1px solid var(--ose-border);
+}
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  .ose-shell,
+  .ose-linen,
+  .ose-card,
+  .ose-card-featured,
+  .ose-tab,
+  .ose-badge,
+  .ose-svg-frame {
+    box-shadow: none !important;
+    border-width: 2px;
+  }
+
+  .ose-interactive:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  .ose-tab-active,
+  .ose-root [aria-selected="true"] {
+    background-color: SelectedItem;
+    color: SelectedItemText;
+    border-color: SelectedItem;
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ose-interactive {
+    transition: none !important;
+    transform: none !important;
+    scale: none !important;
+  }
+}
+
+@media print {
+  .ose-shell,
+  .ose-card,
+  .ose-card-featured,
+  .ose-svg-frame {
+    box-shadow: none !important;
+    background-color: #FFFFFF !important;
+    border-color: #1C2923 !important;
+  }
+}
