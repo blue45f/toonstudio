@@ -60,6 +60,7 @@ import {
   resampleFlatStrokeWithCentripetalV2,
 } from "./studio-brush-natural-media-dab-bridge";
 import { sharpenStrokeCornerSamples } from "./studio-stroke-corner-sharpen";
+import { smoothStudioBrushPressureSeries } from "./studio-brush-pressure-smoothing";
 import { studioBrushStrokeFalloffOpacity } from "./studio-brush-stroke-falloff";
 import { transformStrokeWithRuledLine } from "./studio-stroke-ruled-line";
 
@@ -329,6 +330,13 @@ function planStudioDynamicBrushFromInput(
   detachSettings = true
 ): StudioDynamicBrushPlan {
   const settings = settingsForPlan(input, normalizedSettings, detachSettings);
+  if (settings.pressureSmoothing && Array.isArray(input.pressures) && input.pressures.length > 1) {
+    // 필압 평활(studio-brush-pressure-smoothing): 원래 점 순서대로 거른 필압을 이후 모든 표본·재표본화가 쓴다.
+    const pressures = smoothStudioBrushPressureSeries(
+      input.points, input.pressures, settings.pressureSmoothing, settings.fallbackPressure,
+    );
+    input = { ...input, pressures };
+  }
   let points = sanitizeStrokePoints(input.points);
   if (points.length === 0) {
     return { dabs: [], sourcePointCount: 0, totalLength: 0, capped: false, settings };

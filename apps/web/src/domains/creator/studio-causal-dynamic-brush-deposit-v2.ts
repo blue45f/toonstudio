@@ -27,6 +27,7 @@ import {
   studioBrushScatterAxisOffset,
 } from "./brush/studio-brush-dynamics-scatter-count";
 import { studioDabColorFields } from "./brush/studio-brush-stroke-color-dynamics";
+import { smoothStudioBrushSamplePressure } from "./brush/studio-brush-pressure-smoothing";
 import { studioBrushStrokeFalloffOpacity } from "./brush/studio-brush-stroke-falloff";
 import {
   STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_COORDINATE_ABS as MAX_COORDINATE_ABS,
@@ -600,8 +601,10 @@ function appendStudioCausalDynamicBrushDepositsCore(
   let dabCapped = false;
   const dabs: StudioDynamicBrushDab[] = [];
 
-  for (const next of samples) {
-    if (!sampleIsValid(next)) return failure("invalid-input");
+  for (const raw of samples) {
+    if (!sampleIsValid(raw)) return failure("invalid-input");
+    // 필압 평활: 앞 샘플이 이미 거른 필압을 들고 있어 실시간 덧붙이기와 저장 뒤 재생이 같다.
+    const next = smoothStudioBrushSamplePressure(previousSample, raw, settings.pressureSmoothing);
     const start = previousSample;
     const dx = next.x - start.x;
     const dy = next.y - start.y;

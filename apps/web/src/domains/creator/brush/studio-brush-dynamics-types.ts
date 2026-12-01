@@ -244,6 +244,8 @@ export interface StudioBrushDynamicsSettings {
   stampsPerPositionJitter?: number;
   /** Procreate Fall Off 0..1 (studio-brush-stroke-falloff). */
   strokeFalloff?: number;
+  /** Krita Smooth Pressure-style smoothing 0..1 (studio-brush-pressure-smoothing). */
+  pressureSmoothing?: number;
   /** Procreate Jitter Lateral·Linear shares 0..1 of the scatter disk (studio-brush-dynamics-scatter-count). */
   scatterLateral?: number;
   scatterLinear?: number;
@@ -568,6 +570,8 @@ export interface NormalizedStudioBrushDynamicsSettings {
   stampsPerPositionJitter?: number;
   /** 0..1; omitted at zero. */
   strokeFalloff?: number;
+  /** 0..1; omitted at zero. */
+  pressureSmoothing?: number;
   /** 0..1; omitted at 1 (round scatter). */
   scatterLateral?: number;
   scatterLinear?: number;
