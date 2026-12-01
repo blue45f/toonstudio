@@ -180,8 +180,10 @@ export function StudioExpandedToolUiStage({
       return renderModuleComponent<StudioShadingAssistWiredPanelProps>(loadedModule, primaryExportName, {
         selected: createSampleShadingImageEl(), readableImageSrc: "workbench://sample-character",
         decodeSource: decodeSampleShadingImage, encodePng: encodeSampleWorkbenchPng,
-        onPatch: () => onActivity("현재 레이어 음영 설정을 반영했어요."),
-        onCreateShadingLayer: (payload) => { onActivity(`${payload.name} 음영 레이어를 생성했어요.`); return true; },
+        onCommitShading: (request) => {
+          onActivity(request.kind === "bake" ? "현재 레이어에 음영을 합성했어요." : `${request.shadow.name} 음영 레이어를 생성했어요.`);
+          return { ok: true, kind: request.kind };
+        },
       });
     case "shading-light-ball-overlay":
       return renderModuleComponent<StudioShadingLightBallOverlayProps>(loadedModule, primaryExportName, {

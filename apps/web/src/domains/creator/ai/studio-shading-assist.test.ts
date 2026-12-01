@@ -155,3 +155,54 @@ describe("buildStudioShadingAssistDraft", () => {
     );
   });
 });
+
+function fnv(bytes: Uint8ClampedArray): string {
+  let hash = 0x811c9dc5;
+  for (const byte of bytes) hash = Math.imul(hash ^ byte, 0x01000193) >>> 0;
+  return hash.toString(16).padStart(8, "0");
+}
+
+function regressionFixture(): StudioImageDataLike {
+  const width = 12;
+  const height = 10;
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const inDisc = Math.hypot(x - 4.5, y - 4.5) <= 4;
+      const inBar = x >= 6 && x <= 10 && y >= 3 && y <= 8;
+      if (inDisc || inBar) data.set([(x * 23) % 256, (y * 37) % 256, 180, inBar && !inDisc ? 200 : 255], (y * width + x) * 4);
+    }
+  }
+  return { data, width, height };
+}
+
+describe("buildStudioShadingAssistDraft — 빛 레이어(REA 9회차)", () => {
+  it("평면·실루엣에서 빛 레이어를 켜면 실루엣 림이 미리보기 대신 빛 버퍼로 간다", () => {
+    const source = makeImage(8, 8, [220, 180, 150, 255]);
+    const options = { azimuthDeg: 270, strength: 80, blendMode: "multiply" as const, shadingModel: "spherical-volume" as const, rimLightStrength: 75, rimLightWidthPx: 2 };
+    const layered = buildStudioShadingAssistDraft(source, { ...options, lightLayer: true });
+    if (layered.status !== "created" || !layered.light) throw new Error("빛 버퍼 없음");
+    expect(layered.preview.data[(3 * 8 + 0) * 4]).toBe(220);
+    expect(maskAlphaAt(layered.light, 0, 3)).toBeGreaterThan(0);
+    expect(maskAlphaAt(layered.light, 7, 3)).toBe(0);
+  });
+
+  it("빛 레이어를 끄면 REA 9 이전 엔진과 바이트까지 같은 결과다(회귀)", () => {
+    // 기대 해시는 바꾸기 전 엔진(git 9ec301e0의 studio-shading-assist.ts)으로 같은 입력을 돌려 얻었다.
+    const silhouette = buildStudioShadingAssistDraft(regressionFixture(), {
+      shadingModel: "spherical-volume", rimLightStrength: 60, rimLightWidthPx: 3, blendMode: "multiply", coverage: 55, softness: 30, toneSteps: 3, azimuthDeg: 300,
+    });
+    const linear = buildStudioShadingAssistDraft(regressionFixture(), {
+      shadingModel: "linear", blendMode: "linear-burn", strength: 70, coverage: 40, softness: 10, toneSteps: 0, azimuthDeg: 135, rimLightStrength: 25,
+    });
+    if (silhouette.status !== "created" || linear.status !== "created") throw new Error("초안 없음");
+    expect([fnv(silhouette.mask.data), fnv(silhouette.preview.data), silhouette.shadedPixelCount, silhouette.rimLightPixelCount]).toEqual(["e608a5af", "84065b39", 36, 32]);
+    expect([fnv(linear.mask.data), fnv(linear.preview.data), linear.shadedPixelCount, linear.rimLightPixelCount]).toEqual(["e10084dd", "84c1c87f", 29, 31]);
+    expect(silhouette.light).toBeUndefined();
+  });
+
+  it("옵션 정규화가 빛 레이어를 통과시킨다", () => {
+    expect(normalizeShadingAssistOptions({ lightLayer: true }).lightLayer).toBe(true);
+    expect(normalizeShadingAssistOptions({ lightLayer: false }).lightLayer).toBeUndefined();
+  });
+});

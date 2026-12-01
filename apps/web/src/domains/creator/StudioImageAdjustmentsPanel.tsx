@@ -12,6 +12,7 @@ import { applyPhotoWebtoonPreset, resetPhotoWebtoonPreset } from "./studio-photo
 import { useStudioHistogramSource } from "./useStudioHistogramSource";
 
 import type { LayerStylePatch } from "./layer/studio-layer-styles";
+import type { StudioShadingCommitOutcome, StudioShadingCommitRequest } from "./shading/studio-shading-layer-commit-plan";
 import type { ImageFilterFields } from "./render/studio-konva-filter-fields";
 import type { CurvePoint, CurveRgbChannels } from "./studio-curves";
 import type { StudioEffectFavoriteState, StudioEffectId } from "./studio-effect-favorites";
@@ -45,7 +46,8 @@ interface StudioImageAdjustmentsPanelProps {
   filterClipboard: Partial<ImageFilterFields> | null;
   onSetFilterClipboard: (value: Partial<ImageFilterFields> | null) => void;
   onPatch: (patch: Partial<El>) => void;
-  onCreateShadingLayer?: (payload: { readonly dataUrl: string; readonly name: string; readonly blendMode: "source-over" | "multiply"; readonly clipBelow: boolean }) => boolean | void;
+  /** 자동 명암 결과(레이어 두 장·바로 합성)를 커밋 한 번으로 넣는다. 없으면 자동 명암 섹션을 그리지 않는다. */
+  onCommitShading?: (request: StudioShadingCommitRequest) => StudioShadingCommitOutcome;
   effectFavoriteState: StudioEffectFavoriteState;
   onToggleEffectFavorite: (effectId: StudioEffectId) => void;
   onRememberEffectRecent: (effectId: StudioEffectId) => void;
@@ -152,7 +154,7 @@ function AdjustmentSection({
 
 export function StudioImageAdjustmentsPanel({
   selected, readableImageSrc, destructiveEditDisabledReason, onSelectDust,
-  filterClipboard, onSetFilterClipboard, onPatch, onCreateShadingLayer,
+  filterClipboard, onSetFilterClipboard, onPatch, onCommitShading,
   effectFavoriteState, onToggleEffectFavorite, onRememberEffectRecent,
 }: StudioImageAdjustmentsPanelProps) {
   // 채널(r/g/b) 곡선·레벨 필드(curveCh/levelsCh) — ImageEl 타입 선언에는 아직 없어
@@ -346,9 +348,11 @@ export function StudioImageAdjustmentsPanel({
         <StudioColorMatchSection selected={selected} onPatch={onPatch} />
       </AdjustmentSection>
 
-      <AdjustmentSection title={sectionTitle.shadingAssist} loadingLabel={sectionLoading}>
-        <StudioShadingAssistWiredPanel selected={selected} readableImageSrc={readableImageSrc} onPatch={onPatch} onCreateShadingLayer={onCreateShadingLayer} destructiveEditDisabledReason={destructiveEditDisabledReason} />
-      </AdjustmentSection>
+      {onCommitShading ? (
+        <AdjustmentSection title={sectionTitle.shadingAssist} loadingLabel={sectionLoading}>
+          <StudioShadingAssistWiredPanel selected={selected} readableImageSrc={readableImageSrc} onCommitShading={onCommitShading} destructiveEditDisabledReason={destructiveEditDisabledReason} />
+        </AdjustmentSection>
+      ) : null}
 
       <AdjustmentSection title="선화 정리 · 먼지 제거 · 분위기 색감" loadingLabel={sectionLoading}>
         <StudioLineCleanupAndDustSection
